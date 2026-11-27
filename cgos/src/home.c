@@ -54,7 +54,7 @@ static void keep_visible(void)
     if(row >= scroll + ROWS) scroll = row - ROWS + 1;
 }
 
-static void draw(void)
+static void draw_screen(void)
 {
     dclear(OS_BLACK);
     dimage(OS_X, OS_Y, &img_statusbar_home);
@@ -76,6 +76,11 @@ static void draw(void)
     dpixel(OS_X + 377, top, OS_WHITE);
     dpixel(OS_X + 374, top + thumb - 1, OS_WHITE);
     dpixel(OS_X + 377, top + thumb - 1, OS_WHITE);
+}
+
+static void draw(void)
+{
+    draw_screen();
     dupdate();
 }
 
@@ -89,6 +94,13 @@ int home_run(void)
 
         if(k == K_OK || k == K_EXE)
             return sel;
+        if(k == K_TOOLS) {
+            static char const *const items[] = { "Switch to Casio OS", "Add-ins" };
+            int c = popup_menu("CG100+", items, 2, draw_screen);
+            if(c == 0) return HOME_TO_CASIO;
+            if(c == 1) return APP_ADDINS;
+            continue;
+        }
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
                 sel = i;

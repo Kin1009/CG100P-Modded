@@ -20,8 +20,16 @@ extern char const *const app_names[APP_COUNT];
 
 typedef enum { GO_HOME, GO_QUIT } os_next_t;
 
+/* What the HOME screen asks main() to do */
+#define HOME_TO_CASIO  -2      /* leave CG100+ for the stock OS */
+
 /* HOME screen. Returns the index of the app to open. */
 int home_run(void);
+/* The OS's list popup over the screen that behind() draws (without dupdate).
+   Returns the item picked, or -1 (BACK). */
+int popup_menu(char const *title, char const *const *items, int n, void (*behind)(void));
+/* Calculate */
+os_next_t calc_run(void);
 /* An app that is not built yet. */
 os_next_t app_placeholder(int app);
 
