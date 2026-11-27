@@ -5,7 +5,12 @@
    rows of 1 byte (width <= 8) or 2 bytes (wider), leftmost pixel in the
    MSB. The width is also the advance.
 
-   OSF_MATH: fixed cells of 24 rows x 3 bytes from ' ', advance 18 px.
+   OSF_MATH: fixed cells of 24 rows x 3 bytes (72 bytes) at 0x8049b184 + 72 n,
+   drawn with column 0 at the pen and row 0 at the top of the 24 px line;
+   advance 18 px. The cell for a Casio code comes from the OS's own lookup
+   (0x80076558): one-byte codes 0x00-0xD8 are cells 0-216; two-byte codes
+   are first cell + second byte, with E7 -> 218, E6 -> 394, E5 -> 649,
+   7F -> 903 (found and checked by the glyph survey, osdata/glyphs/REPORT.md).
 
    Offsets found in the OS image and checked pixel for pixel against the
    emulator: see ~/dev/cg100/CG100-KNOWLEDGE.md (laptop). */
@@ -22,7 +27,7 @@ static propfont_t const fonts[] = {
     [OSF_NARROW] = { 0x804bd75c, 0x804bde7c, 16 },
 };
 
-#define MATH_BASE  0x8049ba86u
+#define MATH_BASE  0x8049b184u
 #define MATH_ADV   18
 
 static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
@@ -56,11 +61,26 @@ static int prop_char(int x, int y, propfont_t const *f, unsigned c, uint16_t col
     return w;
 }
 
-static void math_char(int x, int y, unsigned c, uint16_t color)
+/* Cell of a Casio character at s; *len gets its byte length. -1 if none. */
+int math_cell(unsigned char const *s, int *len)
 {
-    if(c < 32 || c > 126)
+    static struct { uint8_t lead; uint8_t last; int16_t first; } const pages[] = {
+        { 0xE7, 0xAF, 218 }, { 0xE6, 0xFE, 394 }, { 0xE5, 0xFD, 649 }, { 0x7F, 0xC7, 903 },
+    };
+    for(unsigned i = 0; i < sizeof pages / sizeof *pages; i++)
+        if(s[0] == pages[i].lead) {
+            *len = 2;
+            return (s[1] <= pages[i].last) ? pages[i].first + s[1] : -1;
+        }
+    *len = 1;
+    return (s[0] <= 0xD8) ? s[0] : -1;
+}
+
+static void math_char(int x, int y, int cell, uint16_t color)
+{
+    if(cell < 0)
         return;
-    uint32_t g = MATH_BASE + 72 * (c - 32);
+    uint32_t g = MATH_BASE + 72 * cell;
     for(int r = 0; r < 24; r++) {
         uint32_t bits = (rd8(g + 3 * r) << 16) | (rd8(g + 3 * r + 1) << 8) | rd8(g + 3 * r + 2);
         if(!bits)
@@ -74,9 +94,13 @@ static void math_char(int x, int y, unsigned c, uint16_t color)
 static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int draw)
 {
     if(font == OSF_MATH) {
-        for(; *s; s++, x += MATH_ADV)
+        while(*s) {
+            int len, cell = math_cell((unsigned char const *)s, &len);
             if(draw)
-                math_char(x, y, (unsigned char)*s, color);
+                math_char(x, y, cell, color);
+            x += MATH_ADV;
+            s += len;
+        }
         return x;
     }
     propfont_t const *f = &fonts[font];

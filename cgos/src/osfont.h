@@ -18,5 +18,17 @@ typedef enum {
 int os_text(int x, int y, osfont_t font, uint16_t color, char const *str);
 int os_text_width(osfont_t font, char const *str);
 int os_text_height(osfont_t font);
+/* Maths-font cell of the Casio character at s (one or two bytes, *len set). */
+int math_cell(unsigned char const *s, int *len);
+
+/* Casio character codes used in Calculate */
+#define CH_MUL    "\xA9"
+#define CH_DIV    "\xB9"
+#define CH_SQRT   "\x86"
+#define CH_NEG    "\x87"      /* the answer's negative sign */
+#define CH_EXP    "\x0F"      /* x10^ exponent mark */
+#define CH_PI     "\xE6\x4F"
+#define CH_SQUARE "\xE5\xC2"
+#define CH_INV    "\xE5\xCA
 
 #endif

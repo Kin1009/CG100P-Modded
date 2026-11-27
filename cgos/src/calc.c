@@ -3,12 +3,12 @@
    Screen geometry from captures of the real app (OS 02.20):
    - status bar rows 0-22 and tab bar rows 193-215 (images cut from the OS);
    - content rows 23-192: lines every 24 px from y = 25 (7 lines);
-   - text in the OS's maths font (OSF_MATH, 18 px advance); a cell's origin
-     is 8 px left of the pen, so the first character's pen x is 0;
-   - an expression is left-aligned, its result right-aligned so that the
-     last cell ends at x = 375;
-   - cursor: a 3 x 22 bar at the pen x, rows y-1 .. y+20; an empty line
-     also shows the 17 x 20 input box at x 0-16, rows y .. y+19.
+   - text in the OS's maths font (OSF_MATH, 18 px advance) on lines at
+     y = 24 k, first character at x = 0;
+   - an expression is left-aligned, its result right-aligned to x = 377;
+   - cursor: a 3 x 22 bar at the pen x, rows y .. y+21; an empty line
+     also shows the 17 x 20 input box at x 0-16, rows y+1 .. y+20.
+   Text is kept in Casio's character codes (× = A9, √ = 86, ² = E5C2...).
 
    This version types linear expressions and evaluates them in double
    precision; the exact engine, 2D input and the menus come next. */
@@ -24,12 +24,12 @@
 
 extern bopti_image_t img_calc_status, img_calc_tabs;
 
-#define LINE0     25
+#define LINE0     24
 #define PITCH     24
 #define LINES     7
-#define RIGHT     375
+#define RIGHT     377     /* right edge of a result */
 #define ADV       18
-#define MAXLEN    40
+#define MAXLEN    60
 #define MAXHIST   30
 
 typedef struct {
@@ -139,7 +139,7 @@ static void format(double v, char *out, size_t size)
     char digits[11], buf[40];
     int n = 0;
     if(v == 0) { snprintf(out, size, "0"); return; }
-    if(v < 0) { buf[n++] = 0x2d; v = -v; }
+    if(v < 0) { buf[n++] = (char)0x87; v = -v; }     /* Casio's negative sign */
 
     int e = (int)floor(log10(v));
     double scaled = v / pow(10, e - 9);           /* 10 digits before the point */
@@ -154,7 +154,9 @@ static void format(double v, char *out, size_t size)
     if(e >= 10 || e < -2) {
         buf[n++] = digits[0];
         if(last > 0) { buf[n++] = 0x2e; for(int i = 1; i <= last; i++) buf[n++] = digits[i]; }
-        n += snprintf(buf + n, sizeof buf - n, "E%d", e);
+        buf[n++] = 0x0F;                                 /* exponent mark */
+        if(e < 0) { buf[n++] = (char)0x87; e = -e; }
+        n += snprintf(buf + n, sizeof buf - n, "%d", e);
     }
     else if(e >= 0) {
         for(int i = 0; i <= e; i++) buf[n++] = digits[i];
@@ -169,8 +171,33 @@ static void format(double v, char *out, size_t size)
     snprintf(out, size, "%s", buf);
 }
 
-static void evaluate(char const *s, char *out, size_t size)
+/* Casio codes -> the parser's ASCII */
+static void to_ascii(char const *s, char *out, size_t size)
 {
+    static struct { char const *casio, *ascii; } const map[] = {
+        { CH_MUL, "*" }, { CH_DIV, "/" }, { CH_SQRT, "sqrt" }, { CH_NEG, "-" },
+        { CH_EXP, "*10^" }, { CH_PI, "pi" }, { CH_SQUARE, "^2" }, { CH_INV, "^(-1)" },
+    };
+    size_t n = 0;
+    while(*s && n + 8 < size) {
+        int done = 0;
+        for(unsigned i = 0; i < sizeof map / sizeof *map && !done; i++) {
+            size_t l = strlen(map[i].casio);
+            if(!strncmp(s, map[i].casio, l)) {
+                n += snprintf(out + n, size - n, "%s", map[i].ascii);
+                s += l;
+                done = 1;
+            }
+        }
+        if(!done) out[n++] = *s++;
+    }
+    out[n] = 0;
+}
+
+static void evaluate(char const *casio, char *out, size_t size)
+{
+    char s[2 * MAXLEN + 32];
+    to_ascii(casio, s, sizeof s);
     p = s;
     err = 0;
     double v = expr();
@@ -187,7 +214,16 @@ static void evaluate(char const *s, char *out, size_t size)
 
 static void math_text(int pen_x, int y, char const *s)
 {
-    os_text(OS_X + pen_x - 8, OS_Y + y, OSF_MATH, OS_BLACK, s);
+    os_text(OS_X + pen_x, OS_Y + y, OSF_MATH, OS_BLACK, s);
+}
+
+/* Characters (not bytes) in a Casio string, or in its first n bytes */
+static int nchars(char const *s, int n)
+{
+    int c = 0, len;
+    for(int i = 0; i < n && s[i]; i += len, c++)
+        math_cell((unsigned char const *)s + i, &len);
+    return c;
 }
 
 static void draw(void)
@@ -205,8 +241,8 @@ static void draw(void)
         if(row >= 0 && row < LINES)
             math_text(0, LINE0 + PITCH * row, hist[i].expr);
         if(row + 1 >= 0 && row + 1 < LINES) {
-            int w = ADV * (int)strlen(hist[i].result);
-            math_text(RIGHT - 16 - w + ADV - 2, LINE0 + PITCH * (row + 1), hist[i].result);
+            int w = ADV * nchars(hist[i].result, 1 << 30);
+            math_text(RIGHT - w, LINE0 + PITCH * (row + 1), hist[i].result);
         }
     }
 
@@ -214,10 +250,10 @@ static void draw(void)
     if(row >= 0 && row < LINES) {
         math_text(0, y, line);
         if(len == 0) {                              /* empty input box */
-            drect_border(OS_X, OS_Y + y, OS_X + 16, OS_Y + y + 19, C_NONE, 1, OS_BLACK);
+            drect_border(OS_X, OS_Y + y + 1, OS_X + 16, OS_Y + y + 20, C_NONE, 1, OS_BLACK);
         }
-        int cx = ADV * cur;
-        drect(OS_X + cx, OS_Y + y - 1, OS_X + cx + 2, OS_Y + y + 20, OS_BLACK);
+        int cx = ADV * nchars(line, cur);
+        drect(OS_X + cx, OS_Y + y, OS_X + cx + 2, OS_Y + y + 21, OS_BLACK);
     }
 
     dimage(OS_X, OS_Y + 193, &img_calc_tabs);
@@ -237,13 +273,26 @@ static void insert(char const *s)
     cur += n;
 }
 
+/* Byte length of the character that ends at byte offset `at` */
+static int char_before(int at)
+{
+    int i = 0, len = 1;
+    while(i < at) {
+        math_cell((unsigned char const *)line + i, &len);
+        if(i + len >= at) break;
+        i += len;
+    }
+    return at - i;
+}
+
 static void backspace(void)
 {
     if(cur == 0)
         return;
-    memmove(line + cur - 1, line + cur, len - cur + 1);
-    len--;
-    cur--;
+    int n = char_before(cur);
+    memmove(line + cur - n, line + cur, len - cur + 1);
+    len -= n;
+    cur -= n;
 }
 
 os_next_t calc_run(void)
@@ -251,10 +300,10 @@ os_next_t calc_run(void)
     static struct { int key; char const *text; } const keymap[] = {
         { K_0, "0" }, { K_1, "1" }, { K_2, "2" }, { K_3, "3" }, { K_4, "4" },
         { K_5, "5" }, { K_6, "6" }, { K_7, "7" }, { K_8, "8" }, { K_9, "9" },
-        { K_DOT, "." }, { K_PLUS, "+" }, { K_MINUS, "-" }, { K_MUL, "*" },
-        { K_DIV, "/" }, { K_LPAR, "(" }, { K_RPAR, ")" }, { K_POW, "^" },
-        { K_SQUARE, "^2" }, { K_SQRT, "sqrt(" }, { K_SIN, "sin(" },
-        { K_COS, "cos(" }, { K_TAN, "tan(" }, { K_EXP10, "*10^" },
+        { K_DOT, "." }, { K_PLUS, "+" }, { K_MINUS, "-" }, { K_MUL, CH_MUL },
+        { K_DIV, CH_DIV }, { K_LPAR, "(" }, { K_RPAR, ")" }, { K_POW, "^" },
+        { K_SQUARE, CH_SQUARE }, { K_SQRT, CH_SQRT "(" }, { K_SIN, "sin(" },
+        { K_COS, "cos(" }, { K_TAN, "tan(" }, { K_EXP10, CH_EXP },
     };
 
     key_wait_release();
@@ -274,9 +323,12 @@ os_next_t calc_run(void)
             line[0] = 0;
         }
         if(k == K_LEFT && cur > 0)
-            cur--;
-        if(k == K_RIGHT && cur < len)
-            cur++;
+            cur -= char_before(cur);
+        if(k == K_RIGHT && cur < len) {
+            int n;
+            math_cell((unsigned char const *)line + cur, &n);
+            cur += n;
+        }
         if((k == K_EXE || k == K_OK) && len > 0) {
             if(nhist == MAXHIST) {
                 memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));
