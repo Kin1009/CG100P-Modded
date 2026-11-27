@@ -5,7 +5,7 @@ project(CGOS VERSION 0.1 LANGUAGES C ASM)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../lib/cg100.cmake)
 
 file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
-cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CGOS"
+cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+"
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   SOURCES ${CGOS_SOURCES}
   ASSETS assets/home_cells.png assets/statusbar_home.png)
