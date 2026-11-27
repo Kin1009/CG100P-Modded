@@ -3,9 +3,10 @@
 
    gint's fxlink bulk interface carries the messages. Screenshots are gint's
    standard "fxlink/image" message. Keys are our own message, application "cg":
-     type "keys": payload = the codes of the keys held down (0 to 8 bytes);
-                  replaces the previous set, so an empty payload releases all
-     type "shot": no payload; answer with a screenshot of what is on screen
+     type "k" + hex pairs: the codes of the keys held down, e.g. "k7484"
+                  (up to 7); replaces the previous set, so "k" releases all
+     type "shot": answer with a screenshot of what is on screen
+   Neither has a payload.
    keys.c merges the remote keys into every keyboard reading. */
 #include "cg.h"
 
@@ -39,6 +40,13 @@ bool cg_remote_connected(void)
     return g_open && usb_is_open();
 }
 
+static int hex(char c)
+{
+    return (c >= '0' && c <= '9') ? c - '0'
+         : (c >= 'a' && c <= 'f') ? c - 'a' + 10
+         : (c >= 'A' && c <= 'F') ? c - 'A' + 10 : 0;
+}
+
 void cg_remote_poll(void)
 {
     if(!g_open || !usb_is_open())
@@ -48,13 +56,16 @@ void cg_remote_poll(void)
     while(usb_fxlink_handle_messages(&h)) {
         bool ours = !strncmp(h.application, "cg", 16);
 
-        if(ours && !strncmp(h.type, "keys", 16) && h.size <= 8) {
-            uint8_t codes[8];
+        if(ours && h.type[0] == 'k') {
+            /* The codes travel in the type itself, as hex pairs: reading a
+               payload from the pipe made the next screenshot lose its first
+               packet on the calculator. */
             if(h.size > 0)
-                usb_read_sync(usb_ff_bulk_input(), codes, h.size, false);
+                usb_fxlink_drop_transaction();
             memset(cg_remote_rows, 0, sizeof cg_remote_rows);
-            for(uint32_t i = 0; i < h.size; i++) {
-                int row = codes[i] >> 4, col = 7 - (codes[i] & 15);
+            for(int i = 1; i + 1 < 16 && h.type[i] && h.type[i + 1]; i += 2) {
+                int code = (hex(h.type[i]) << 4) | hex(h.type[i + 1]);
+                int row = code >> 4, col = 7 - (code & 15);
                 if(row < 12 && col >= 0)
                     cg_remote_rows[row] |= 1 << col;
             }
