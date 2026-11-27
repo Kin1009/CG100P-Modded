@@ -14,6 +14,7 @@
    precision; the exact engine, 2D input and the menus come next. */
 #include "os.h"
 #include "osfont.h"
+#include "math2d.h"
 
 #include <math.h>
 #ifndef M_PI
@@ -33,15 +34,14 @@ extern bopti_image_t img_calc_status, img_calc_tabs;
 #define MAXHIST   30
 
 typedef struct {
-    char expr[MAXLEN + 1];
-    char result[24];
+    expr_t *expr;           /* what was typed (2D) */
+    char result[24];        /* Casio-coded result text */
 } entry_t;
 
 static entry_t hist[MAXHIST];
 static int nhist = 0;
-static char line[MAXLEN + 1];
-static int len = 0, cur = 0;
-static int scroll = 0;              /* history lines hidden above the screen */
+static expr_t *line;        /* the input line */
+static cursor_t cur;
 
 //--- Evaluation (double, for now) ---------------------------------------------
 
@@ -171,33 +171,8 @@ static void format(double v, char *out, size_t size)
     snprintf(out, size, "%s", buf);
 }
 
-/* Casio codes -> the parser's ASCII */
-static void to_ascii(char const *s, char *out, size_t size)
+static void evaluate(char const *s, char *out, size_t size)
 {
-    static struct { char const *casio, *ascii; } const map[] = {
-        { CH_MUL, "*" }, { CH_DIV, "/" }, { CH_SQRT, "sqrt" }, { CH_NEG, "-" },
-        { CH_EXP, "*10^" }, { CH_PI, "pi" }, { CH_SQUARE, "^2" }, { CH_INV, "^(-1)" },
-    };
-    size_t n = 0;
-    while(*s && n + 8 < size) {
-        int done = 0;
-        for(unsigned i = 0; i < sizeof map / sizeof *map && !done; i++) {
-            size_t l = strlen(map[i].casio);
-            if(!strncmp(s, map[i].casio, l)) {
-                n += snprintf(out + n, size - n, "%s", map[i].ascii);
-                s += l;
-                done = 1;
-            }
-        }
-        if(!done) out[n++] = *s++;
-    }
-    out[n] = 0;
-}
-
-static void evaluate(char const *casio, char *out, size_t size)
-{
-    char s[2 * MAXLEN + 32];
-    to_ascii(casio, s, sizeof s);
     p = s;
     err = 0;
     double v = expr();
@@ -212,18 +187,19 @@ static void evaluate(char const *casio, char *out, size_t size)
 
 //--- Drawing -------------------------------------------------------------------
 
-static void math_text(int pen_x, int y, char const *s)
+/* Lines are boxes stacked 2 px apart: a box spans L - up .. L + down. */
+#define GAP 3
+#define TOP 24
+#define BOTTOM 192
+
+static void text_line(int pen_x, int L, char const *s)
 {
-    os_text(OS_X + pen_x, OS_Y + y, OSF_MATH, OS_BLACK, s);
+    os_text(OS_X + pen_x, OS_Y + L, OSF_MATH, OS_BLACK, s);
 }
 
-/* Characters (not bytes) in a Casio string, or in its first n bytes */
-static int nchars(char const *s, int n)
+static int result_width(char const *s)
 {
-    int c = 0, len;
-    for(int i = 0; i < n && s[i]; i += len, c++)
-        math_cell((unsigned char const *)s + i, &len);
-    return c;
+    return os_text_width(OSF_MATH, s);
 }
 
 static void draw_screen(void);
@@ -234,73 +210,44 @@ static void draw(void)
     dupdate();
 }
 
+/* Total height of the lines from history entry `from` to the input line */
+static int lines_height(int from)
+{
+    int h = 0, w, up, down;
+    for(int i = from; i < nhist; i++) {
+        m2_measure(hist[i].expr, &w, &up, &down);
+        h += up + down + GAP;
+        h += 21 + GAP;                            /* the result line */
+    }
+    m2_measure(line, &w, &up, &down);
+    return h + up + down + 1;
+}
+
 static void draw_screen(void)
 {
     dclear(OS_BLACK);
     drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
     dimage(OS_X, OS_Y, &img_calc_status);
 
-    /* Lines: each history entry is 2 lines, then the input line */
-    int total = 2 * nhist + 1;
-    if(total - scroll > LINES)
-        scroll = total - LINES;
-    int row = -scroll;
-    for(int i = 0; i < nhist; i++, row += 2) {
-        if(row >= 0 && row < LINES)
-            math_text(0, LINE0 + PITCH * row, hist[i].expr);
-        if(row + 1 >= 0 && row + 1 < LINES) {
-            int w = ADV * nchars(hist[i].result, 1 << 30);
-            math_text(RIGHT - w, LINE0 + PITCH * (row + 1), hist[i].result);
-        }
+    /* Show as many of the latest entries as fit, input line at the bottom */
+    int from = 0;
+    while(from < nhist && TOP + lines_height(from) > BOTTOM)
+        from++;
+    int top = TOP, w, up, down;
+    for(int i = from; i < nhist; i++) {
+        m2_measure(hist[i].expr, &w, &up, &down);
+        m2_draw(hist[i].expr, 0, top + up, NULL);
+        top += up + down + GAP;
+        text_line(RIGHT - result_width(hist[i].result), top, hist[i].result);
+        top += 21 + GAP;
     }
-
-    int y = LINE0 + PITCH * row;
-    if(row >= 0 && row < LINES) {
-        math_text(0, y, line);
-        if(len == 0) {                              /* empty input box */
-            drect_border(OS_X, OS_Y + y + 1, OS_X + 16, OS_Y + y + 20, C_NONE, 1, OS_BLACK);
-        }
-        int cx = ADV * nchars(line, cur);
-        drect(OS_X + cx, OS_Y + y, OS_X + cx + 2, OS_Y + y + 21, OS_BLACK);
-    }
+    m2_measure(line, &w, &up, &down);
+    m2_draw(line, 0, top + up, &cur);
 
     dimage(OS_X, OS_Y + 193, &img_calc_tabs);
 }
 
 //--- Input -------------------------------------------------------------------
-
-static void insert(char const *s)
-{
-    int n = strlen(s);
-    if(len + n > MAXLEN)
-        return;
-    memmove(line + cur + n, line + cur, len - cur + 1);
-    memcpy(line + cur, s, n);
-    len += n;
-    cur += n;
-}
-
-/* Byte length of the character that ends at byte offset `at` */
-static int char_before(int at)
-{
-    int i = 0, len = 1;
-    while(i < at) {
-        math_cell((unsigned char const *)line + i, &len);
-        if(i + len >= at) break;
-        i += len;
-    }
-    return at - i;
-}
-
-static void backspace(void)
-{
-    if(cur == 0)
-        return;
-    int n = char_before(cur);
-    memmove(line + cur - n, line + cur, len - cur + 1);
-    len -= n;
-    cur -= n;
-}
 
 os_next_t calc_run(void)
 {
@@ -308,11 +255,15 @@ os_next_t calc_run(void)
         { K_0, "0" }, { K_1, "1" }, { K_2, "2" }, { K_3, "3" }, { K_4, "4" },
         { K_5, "5" }, { K_6, "6" }, { K_7, "7" }, { K_8, "8" }, { K_9, "9" },
         { K_DOT, "." }, { K_PLUS, "+" }, { K_MINUS, "-" }, { K_MUL, CH_MUL },
-        { K_DIV, CH_DIV }, { K_LPAR, "(" }, { K_RPAR, ")" }, { K_POW, "^" },
-        { K_SQUARE, CH_SQUARE }, { K_SQRT, CH_SQRT "(" }, { K_SIN, "sin(" },
-        { K_COS, "cos(" }, { K_TAN, "tan(" }, { K_EXP10, CH_EXP },
+        { K_DIV, CH_DIV }, { K_LPAR, "(" }, { K_RPAR, ")" },
+        { K_SIN, "sin(" }, { K_COS, "cos(" }, { K_TAN, "tan(" }, { K_EXP10, CH_EXP },
     };
 
+    if(!line) {
+        line = m2_new(NULL, 0, false);
+        cur.e = line;
+        cur.pos = 0;
+    }
     key_wait_release();
     while(1) {
         draw();
@@ -324,47 +275,51 @@ os_next_t calc_run(void)
             static char const *const items[] = {
                 "m" CH_MUL "n", "Delete Line", "Delete All", "Prime Factorization" };
             int c = popup_menu("Tools", items, 4, draw_screen);
-            if(c == 1 && nhist > 0) {                 /* Delete Line: the last entry */
-                nhist--;
-            }
+            if(c == 1 && nhist > 0)                   /* Delete Line: the last entry */
+                m2_free(hist[--nhist].expr);
             if(c == 2) {
                 static char const *const yn[] = { "OK", "Cancel" };
                 if(popup_menu("Delete All?", yn, 2, draw_screen) == 0) {
-                    nhist = 0;
-                    len = cur = 0;
-                    line[0] = 0;
-                    scroll = 0;
+                    while(nhist > 0)
+                        m2_free(hist[--nhist].expr);
+                    m2_clear(line);
+                    cur.e = line;
+                    cur.pos = 0;
                 }
             }
             continue;
         }
         for(unsigned i = 0; i < sizeof keymap / sizeof *keymap; i++)
             if(k == keymap[i].key)
-                insert(keymap[i].text);
-        if(k == K_DEL)
-            backspace();
+                m2_insert_string(&cur, keymap[i].text);
+        if(k == K_FRAC)   m2_insert_frac(&cur);
+        if(k == K_SQRT)   m2_insert_sqrt(&cur);
+        if(k == K_POW)    m2_insert_pow(&cur, NULL);
+        if(k == K_SQUARE) m2_insert_pow(&cur, "2");
+        if(k == K_DEL)    m2_delete(&cur);
+        if(k == K_LEFT)   m2_left(&cur);
+        if(k == K_RIGHT)  m2_right(&cur);
+        if(k == K_UP)     m2_up(&cur);
+        if(k == K_DOWN)   m2_down(&cur);
         if(k == K_AC) {
-            len = cur = 0;
-            line[0] = 0;
+            m2_clear(line);
+            cur.e = line;
+            cur.pos = 0;
         }
-        if(k == K_LEFT && cur > 0)
-            cur -= char_before(cur);
-        if(k == K_RIGHT && cur < len) {
-            int n;
-            math_cell((unsigned char const *)line + cur, &n);
-            cur += n;
-        }
-        if((k == K_EXE || k == K_OK) && len > 0) {
+        if((k == K_EXE || k == K_OK) && !m2_empty(line)) {
             if(nhist == MAXHIST) {
+                m2_free(hist[0].expr);
                 memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));
                 nhist--;
             }
-            strcpy(hist[nhist].expr, line);
-            evaluate(line, hist[nhist].result, sizeof hist[nhist].result);
+            char ascii[256];
+            m2_to_ascii(line, ascii, sizeof ascii);
+            hist[nhist].expr = line;
+            evaluate(ascii, hist[nhist].result, sizeof hist[nhist].result);
             nhist++;
-            len = cur = 0;
-            line[0] = 0;
-            scroll = 0;
+            line = m2_new(NULL, 0, false);
+            cur.e = line;
+            cur.pos = 0;
         }
     }
 }
