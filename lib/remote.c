@@ -8,8 +8,7 @@
      type "shot": no payload; answer with a screenshot of what is on screen
      type "osshot": no payload; answer with the OS's screen buffer instead
                   (the MPM menu as it was when the add-in was launched)
-     type "put":  payload = 12-byte NUL-padded 8.3 name, then the file; saved
-                  to storage, answered with text "put <name> <size> <rc>"
+     types "putb", "putc", "pute": a file upload in chunks (see put_begin)
      type "restart": leave the add-in with code 3; MPM then starts it again
                   (from storage, so a file sent with "put" takes effect)
    keys.c merges the remote keys into every keyboard reading. */
@@ -70,32 +69,78 @@ static void os_screenshot(void)
     usb_commit_sync(pipe);
 }
 
-/* Receive a "put": read the whole payload, then save it with file_write(). */
-static void receive_file(uint32_t size)
-{
-    char name[13] = { 0 }, reply[64];
-    int pipe = usb_ff_bulk_input();
-    uint8_t *buf = (size > 12) ? malloc(size - 12 + 1) : NULL;
-    uint32_t got = 0;
-    int rc = -200;
+/* File upload in chunks, each acknowledged, so no single USB transfer is
+   large:
+     "putb": payload = 12-byte NUL-padded name + 4-byte big-endian total size
+     "putc": payload = up to 1024 bytes, appended
+     "pute": no payload; the USB link is closed, the file saved, the link
+             opened again, and the result sent as text "put <name> <size> <rc>"
+   Every putb/putc is answered with the text "ok <bytes so far>". */
+static char g_put_name[13];
+static uint8_t *g_put_buf;
+static uint32_t g_put_size, g_put_got;
 
+static void reply(char const *fmt, uint32_t a)
+{
+    char t[48];
+    snprintf(t, sizeof t, fmt, (unsigned)a);
+    usb_fxlink_text(t, 0);
+}
+
+static int read_payload(void *dst, uint32_t size)
+{
+    uint32_t got = 0;
     while(got < size) {
-        timeout_t tm = timeout_make_ms(3000);
-        uint8_t tmp[512];
-        int want = size - got < sizeof tmp ? (int)(size - got) : (int)sizeof tmp;
-        int n = usb_read_sync_timeout(pipe, tmp, want, false, &tm);
+        timeout_t tm = timeout_make_ms(2000);
+        int n = usb_read_sync_timeout(usb_ff_bulk_input(), (uint8_t *)dst + got, size - got, false, &tm);
         if(n <= 0)
-            break;
-        for(int i = 0; i < n; i++, got++) {
-            if(got < 12) name[got] = tmp[i];
-            else if(buf) buf[got - 12] = tmp[i];
-        }
+            return -1;
+        got += n;
     }
-    if(got == size && buf)
-        rc = file_write(name, buf, size - 12);
-    free(buf);
-    snprintf(reply, sizeof reply, "put %s %u %d", name, (unsigned)(size - 12), rc);
-    usb_fxlink_text(reply, 0);
+    return 0;
+}
+
+static void put_begin(uint32_t size)
+{
+    uint8_t head[16];
+    free(g_put_buf);
+    g_put_buf = NULL;
+    g_put_got = 0;
+    if(size != 16 || read_payload(head, 16) < 0) { reply("error %u", 1); return; }
+    memcpy(g_put_name, head, 12);
+    g_put_name[12] = 0;
+    g_put_size = ((uint32_t)head[12] << 24) | (head[13] << 16) | (head[14] << 8) | head[15];
+    g_put_buf = malloc(g_put_size + 1);
+    if(!g_put_buf) { reply("error %u", 2); return; }
+    reply("ok %u", 0);
+}
+
+static void put_chunk(uint32_t size)
+{
+    static uint8_t tmp[1024];
+    if(size > sizeof tmp || read_payload(tmp, size) < 0) { reply("error %u", 3); return; }
+    if(!g_put_buf || g_put_got + size > g_put_size) { reply("error %u", 4); return; }
+    memcpy(g_put_buf + g_put_got, tmp, size);
+    g_put_got += size;
+    reply("ok %u", g_put_got);
+}
+
+static void put_end(void)
+{
+    char t[64];
+    int rc = -200;
+    if(g_put_buf && g_put_got == g_put_size) {
+        /* Saving is an OS call: give the OS its USB back while it runs */
+        usb_close();
+        rc = file_write(g_put_name, g_put_buf, g_put_size);
+        usb_interface_t const *interfaces[] = { &usb_ff_bulk, NULL };
+        usb_open(interfaces, GINT_CALL_NULL);
+        usb_open_wait();
+    }
+    free(g_put_buf);
+    g_put_buf = NULL;
+    snprintf(t, sizeof t, "put %s %u %d", g_put_name, (unsigned)g_put_got, rc);
+    usb_fxlink_text(t, 0);
 }
 
 void cg_remote_poll(void)
@@ -123,8 +168,11 @@ void cg_remote_poll(void)
                 usb_fxlink_drop_transaction();
             usb_fxlink_screenshot(true);
         }
-        else if(ours && !strncmp(h.type, "put", 16)) {
-            receive_file(h.size);
+        else if(ours && !strncmp(h.type, "putb", 16)) put_begin(h.size);
+        else if(ours && !strncmp(h.type, "putc", 16)) put_chunk(h.size);
+        else if(ours && !strncmp(h.type, "pute", 16)) {
+            if(h.size > 0) usb_fxlink_drop_transaction();
+            put_end();
         }
         else if(ours && !strncmp(h.type, "restart", 16)) {
             if(h.size > 0)
