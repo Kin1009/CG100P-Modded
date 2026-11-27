@@ -40,7 +40,7 @@ cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
   cmake_parse_arguments(A "" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL" "SOURCES;ASSETS" ${ARGN})
-  file(GLOB CG_LIB_SOURCES "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/tlb/*.c" "${CG_LIB_DIR}/tlb/*.S")
+  file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/tlb/*.c" "${CG_LIB_DIR}/tlb/*.S")
   if(A_ASSETS)
     fxconv_declare_assets(${A_ASSETS} WITH_METADATA)
   endif()
