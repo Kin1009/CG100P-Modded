@@ -226,7 +226,15 @@ static int nchars(char const *s, int n)
     return c;
 }
 
+static void draw_screen(void);
+
 static void draw(void)
+{
+    draw_screen();
+    dupdate();
+}
+
+static void draw_screen(void)
 {
     dclear(OS_BLACK);
     drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
@@ -257,7 +265,6 @@ static void draw(void)
     }
 
     dimage(OS_X, OS_Y + 193, &img_calc_tabs);
-    dupdate();
 }
 
 //--- Input -------------------------------------------------------------------
@@ -313,6 +320,24 @@ os_next_t calc_run(void)
 
         if(k == K_HOME)
             return GO_HOME;
+        if(k == K_TOOLS) {
+            static char const *const items[] = {
+                "m" CH_MUL "n", "Delete Line", "Delete All", "Prime Factorization" };
+            int c = popup_menu("Tools", items, 4, draw_screen);
+            if(c == 1 && nhist > 0) {                 /* Delete Line: the last entry */
+                nhist--;
+            }
+            if(c == 2) {
+                static char const *const yn[] = { "OK", "Cancel" };
+                if(popup_menu("Delete All?", yn, 2, draw_screen) == 0) {
+                    nhist = 0;
+                    len = cur = 0;
+                    line[0] = 0;
+                    scroll = 0;
+                }
+            }
+            continue;
+        }
         for(unsigned i = 0; i < sizeof keymap / sizeof *keymap; i++)
             if(k == keymap[i].key)
                 insert(keymap[i].text);
