@@ -1,8 +1,8 @@
 /* CGOS: the HOME screen, pixel for pixel.
 
-   Layout (from captures of the real calculator's screen): a 23-row black status bar, then a grid
+   Layout (from captures of the real OS: the calculator's own screen and Casio's emulator, which match pixel for pixel): a 23-row black status bar, then a grid
    of 92 x 64 cells, 4 columns, 3 rows visible, starting at y = 24. Every cell
-   (icon, badge, name) is an image cut from the real calculator's screen, in an unselected and a
+   (icon, badge, name) is an image cut from the real OS, in an unselected and a
    selected version: assets/home_cells.png, 21 columns x 2 rows. The scrollbar
    is 4 pixels wide at x = 374.
 
@@ -25,13 +25,14 @@ extern bopti_image_t img_home_cells, img_statusbar_home;
 #define TOTAL_ROWS ((APP_COUNT + COLS - 1) / COLS)
 #define MAX_SCROLL (TOTAL_ROWS - ROWS)
 
-/* The order on Sayer's calculator (international model, OS 02.20), read from
-   its own screen with cg100-screen. The US emulator orders them differently. */
+/* HOME order with Country = United Kingdom (System > Country), the setting
+   Sayer chose. Other countries order the apps differently (International,
+   United States): the order comes from this setting, not the hardware. */
 char const *const app_names[APP_COUNT] = {
-    "Calculate", "Statistics", "Distribution", "Spreadsheet", "Graph&Table",
-    "Dyna Graph", "Conic Graphs", "3D Graph", "Recursion", "Equation",
-    "Num Ineq", "Python", "Base-N", "Financial", "Geometry", "Database",
-    "Prob Sim", "E-CON5", "Memory", "System", "Exam Mode",
+    "Calculate", "Equation", "Distribution", "Statistics", "Graph&Table",
+    "Num Ineq", "Recursion", "Conic Graphs", "3D Graph", "Dyna Graph",
+    "Spreadsheet", "Database", "Python", "Base-N", "Financial", "Geometry",
+    "Prob Sim", "Memory", "System", "Exam Mode", "E-CON5",
 };
 
 /* Badge keys: 1-9 then A-L (the letters printed above these keys). */
