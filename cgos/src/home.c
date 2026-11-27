@@ -67,6 +67,11 @@ static void draw(void)
     int thumb = 190 * ROWS / TOTAL_ROWS;
     int top = OS_Y + 24 + 190 * scroll / TOTAL_ROWS;
     drect(OS_X + 374, top, OS_X + 377, top + thumb - 1, OS_BLACK);
+    /* The real thumb has its four corner pixels cut off */
+    dpixel(OS_X + 374, top, OS_WHITE);
+    dpixel(OS_X + 377, top, OS_WHITE);
+    dpixel(OS_X + 374, top + thumb - 1, OS_WHITE);
+    dpixel(OS_X + 377, top + thumb - 1, OS_WHITE);
     dupdate();
 }
 
