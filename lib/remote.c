@@ -8,12 +8,19 @@
      type "shot": no payload; answer with a screenshot of what is on screen
      type "osshot": no payload; answer with the OS's screen buffer instead
                   (the MPM menu as it was when the add-in was launched)
+     type "put":  payload = 12-byte NUL-padded 8.3 name, then the file; saved
+                  to storage, answered with text "put <name> <size> <rc>"
+     type "restart": leave the add-in with code 3; MPM then starts it again
+                  (from storage, so a file sent with "put" takes effect)
    keys.c merges the remote keys into every keyboard reading. */
 #include "cg.h"
 
 #include <gint/usb.h>
 #include <gint/usb-ff-bulk.h>
 #include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <gint/defs/timeout.h>
 
 static bool g_open;
 uint8_t cg_remote_rows[12];   /* same layout as the matrix rows in keys.c */
@@ -63,6 +70,34 @@ static void os_screenshot(void)
     usb_commit_sync(pipe);
 }
 
+/* Receive a "put": read the whole payload, then save it with file_write(). */
+static void receive_file(uint32_t size)
+{
+    char name[13] = { 0 }, reply[64];
+    int pipe = usb_ff_bulk_input();
+    uint8_t *buf = (size > 12) ? malloc(size - 12 + 1) : NULL;
+    uint32_t got = 0;
+    int rc = -200;
+
+    while(got < size) {
+        timeout_t tm = timeout_make_ms(3000);
+        uint8_t tmp[512];
+        int want = size - got < sizeof tmp ? (int)(size - got) : (int)sizeof tmp;
+        int n = usb_read_sync_timeout(pipe, tmp, want, false, &tm);
+        if(n <= 0)
+            break;
+        for(int i = 0; i < n; i++, got++) {
+            if(got < 12) name[got] = tmp[i];
+            else if(buf) buf[got - 12] = tmp[i];
+        }
+    }
+    if(got == size && buf)
+        rc = file_write(name, buf, size - 12);
+    free(buf);
+    snprintf(reply, sizeof reply, "put %s %u %d", name, (unsigned)(size - 12), rc);
+    usb_fxlink_text(reply, 0);
+}
+
 void cg_remote_poll(void)
 {
     if(!g_open || !usb_is_open())
@@ -87,6 +122,15 @@ void cg_remote_poll(void)
             if(h.size > 0)
                 usb_fxlink_drop_transaction();
             usb_fxlink_screenshot(true);
+        }
+        else if(ours && !strncmp(h.type, "put", 16)) {
+            receive_file(h.size);
+        }
+        else if(ours && !strncmp(h.type, "restart", 16)) {
+            if(h.size > 0)
+                usb_fxlink_drop_transaction();
+            usb_fxlink_text("restarting", 0);
+            exit(3);                 /* gint returns 3 to MPM, which starts us again */
         }
         else if(ours && !strncmp(h.type, "osshot", 16)) {
             if(h.size > 0)
