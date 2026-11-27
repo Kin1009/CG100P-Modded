@@ -1,5 +1,6 @@
-/* CGOS: a clone of the fx-CG100's OS as an add-in. So far: the HOME screen.
-   Leave with TOOLS on the HOME screen. */
+/* CG100+: a clone of the fx-CG100's OS as an add-in, started by MPM when you
+   press TOOLS on the real HOME screen. Its "Add-ins" app returns 2, which
+   tells MPM to show the add-in list (with "Casio OS" to leave). */
 #include "os.h"
 #include "osfont.h"
 
@@ -30,13 +31,16 @@ int main(void)
 {
     if(!cg_init())
         return 1;
+    int rc = 0;
     while(1) {
         int app = home_run();
-        if(app < 0)
+        if(app == APP_ADDINS) {
+            rc = 2;                 /* MPM shows its add-in list, then BACK returns here */
             break;
+        }
         if(app_placeholder(app) == GO_QUIT)
             break;
     }
     cg_quit();
-    return 0;
+    return rc;
 }

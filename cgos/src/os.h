@@ -12,13 +12,15 @@
 #define OS_WHITE 0xffff
 #define OS_BLACK 0x0000
 
-/* The 21 apps of the HOME screen, in the OS's order. */
-#define APP_COUNT 21
+/* The 21 apps of the HOME screen, in the OS's order, then CG100+'s own
+   "Add-ins" (opens MPM's add-in list). */
+#define APP_COUNT 22
+#define APP_ADDINS 21
 extern char const *const app_names[APP_COUNT];
 
 typedef enum { GO_HOME, GO_QUIT } os_next_t;
 
-/* HOME screen. Returns the index of the app to open, or -1 to leave CGOS. */
+/* HOME screen. Returns the index of the app to open. */
 int home_run(void);
 /* An app that is not built yet. */
 os_next_t app_placeholder(int app);

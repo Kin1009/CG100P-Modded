@@ -13,7 +13,8 @@
    - the view scrolls by the least needed to keep the selection visible;
    - page up selects the first visible app, or if already there the page
      before; page down the same with the last visible app;
-   - an app's badge key (1-9, A-L) opens it directly. */
+   - an app's badge key (1-9, A-L) opens it directly.
+   CG100+ adds a 22nd cell, "Add-ins" (badge +), after E-CON5. */
 #include "os.h"
 
 extern bopti_image_t img_home_cells, img_statusbar_home;
@@ -33,6 +34,7 @@ char const *const app_names[APP_COUNT] = {
     "Num Ineq", "Recursion", "Conic Graphs", "3D Graph", "Dyna Graph",
     "Spreadsheet", "Database", "Python", "Base-N", "Financial", "Geometry",
     "Prob Sim", "Memory", "System", "Exam Mode", "E-CON5",
+    "Add-ins",
 };
 
 /* Badge keys: 1-9 then A-L (the letters printed above these keys). */
@@ -40,6 +42,7 @@ static int const badge_keys[APP_COUNT] = {
     K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9,
     K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE, K_EXP,
     K_COMMA, K_SIN, K_COS, K_TAN, K_LPAR, K_RPAR,
+    K_PLUS,                 /* Add-ins: the "+" badge */
 };
 
 static int sel = 0, scroll = 0;
@@ -86,8 +89,6 @@ int home_run(void)
 
         if(k == K_OK || k == K_EXE)
             return sel;
-        if(k == K_TOOLS)          /* HOME then TOOLS leaves, as it enters MPM on the real OS */
-            return -1;
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
                 sel = i;
