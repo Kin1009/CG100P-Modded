@@ -220,6 +220,62 @@ static void screen_save(void)
     }
 }
 
+//--- Casio fonts (probe) ---
+
+/* Asks the OS to draw its own fonts into its own screen buffer, which the
+   laptop then reads with `cg100-remote osshot`. First step towards using
+   Casio's fonts in our add-ins. OS 02.20 addresses, checked against the OS
+   image (casiowin.yaml in ~/dev/mpm-0220). */
+#include <gint/gint.h>
+
+typedef void (*os_print_t)(int *x, int *y, char const *str, int mode, int xlimit,
+    int zero1, int zero2, int fg, int bg, int writeflag, int zero3);
+typedef void (*os_minimini_t)(int *x, int *y, char const *str, int mode1,
+    int color3bit, int mode2);
+
+static int os_font_probe(void)
+{
+    void (*allclr)(void) = (void *)0x8007b998;         /* Bdisp_AllClr_VRAM */
+    os_print_t printmini = (void *)0x80078040;          /* PrintMini */
+    os_print_t mmprint_ref = (void *)0x801e6d08;        /* MMPrintRef */
+    os_minimini_t minimini = (void *)0x80077178;        /* PrintMiniMini */
+
+    static char const *const rows[] = {
+        " !\"#$%&'()*+,-./0123456789:;<=>?",
+        "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_",
+        "`abcdefghijklmnopqrstuvwxyz{|}~",
+    };
+    allclr();
+    int y0 = 2;
+    for(int i = 0; i < 3; i++) {
+        int x = 2, y = y0;
+        printmini(&x, &y, rows[i], 0x42, -1, 0, 0, 0x0000, -1, 1, 0);
+        y0 += 20;
+    }
+    for(int i = 0; i < 3; i++) {
+        int x = 2, y = y0;
+        mmprint_ref(&x, &y, rows[i], 0x42, -1, 0, 0, 0x0000, -1, 1, 0);
+        y0 += 26;
+    }
+    for(int i = 0; i < 3; i++) {
+        int x = 2, y = y0;
+        minimini(&x, &y, rows[i], 0x40, 0, 0);
+        y0 += 12;
+    }
+    return 0;
+}
+
+static void screen_casio_fonts(void)
+{
+    if(!ui_confirm("Casio fonts",
+        "Asks the OS to draw its own fonts into its own screen buffer, for the "
+        "laptop to read. Nothing changes on this screen. First try: it may "
+        "restart the calculator.\n\nRun it?"))
+        return;
+    gint_world_switch(GINT_CALL(os_font_probe));
+    ui_message("Casio fonts", "Drawn. Read it from the laptop with:\ncg100-remote osshot");
+}
+
 //--- System ---
 
 static void screen_system(void)
@@ -252,18 +308,19 @@ int main(void)
         return 1;
 
     static char const *const items[] = {
-        "Keys", "Sprites", "Fonts", "Save file", "System", "Quit",
+        "Keys", "Sprites", "Fonts", "Save file", "System", "Casio fonts", "Quit",
     };
     int pick = 0;
     while(1) {
-        pick = ui_menu("Base test", items, 6, pick);
-        if(pick < 0 || pick == 5)
+        pick = ui_menu("Base test", items, 7, pick);
+        if(pick < 0 || pick == 6)
             break;
         if(pick == 0) screen_keys();
         if(pick == 1) screen_sprites();
         if(pick == 2) screen_fonts();
         if(pick == 3) screen_save();
         if(pick == 4) screen_system();
+        if(pick == 5) screen_casio_fonts();
     }
 
     cg_quit();
