@@ -41,6 +41,17 @@ uint32_t cg_image_size(void);
    from an endless loop. On by default. */
 void cg_kill_chord(bool enabled);
 
+//--- Remote link --------------------------------------------------------------
+
+/* With the calculator on USB, `cg100-remote` on the laptop takes screenshots
+   and presses keys in the running add-in. cg_init() opens the link unless
+   cg_remote is set to false first; cg_quit() closes it. Key presses arrive
+   through keys_update() / key_wait() like real ones. */
+extern bool cg_remote;
+bool cg_remote_start(void);
+void cg_remote_stop(void);
+bool cg_remote_connected(void);
+
 //--- Keys ---------------------------------------------------------------------
 
 /* Codes are (row << 4) | (7 - column), read straight from the keyboard chip.

@@ -25,6 +25,8 @@ static volatile bool g_abort_armed;
 /* Set to true before cg_init() to show each start-up step on screen. If the
    add-in dies while starting, the last line shown names the step. */
 bool cg_trace = false;
+/* The remote link is opened by cg_init() unless this is set to false first. */
+bool cg_remote = true;
 
 static void trace(int step, char const *what)
 {
@@ -154,16 +156,23 @@ bool cg_init(void)
         timer_start(g_timer);
     }
 
-    trace(4, "waiting for keys to be released");
+    /* The remote link (screenshots and key presses from the laptop). Skipped
+       on a safe start. */
+    if(cg_remote && !safe) {
+        trace(4, "opening the USB link");
+        cg_remote_start();
+    }
+    trace(5, "waiting for keys to be released");
     key_wait_release();
     keys_update();
-    trace(5, "started");
+    trace(6, "started");
     return true;
 }
 
 void cg_quit(void)
 {
     key_wait_release();
+    cg_remote_stop();
     g_abort_armed = false;
     if(g_timer >= 0) {
         timer_stop(g_timer);

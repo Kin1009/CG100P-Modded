@@ -15,12 +15,17 @@ static int g_rep_code = -1;
 static uint32_t g_rep_at;
 static bool g_rep_fire;
 
+/* remote.c: keys held from the laptop, and the poll that updates them */
+extern uint8_t cg_remote_rows[12];
+void cg_remote_poll(void);
+
 static void scan(uint8_t rows[12])
 {
+    cg_remote_poll();
     for(int i = 0; i < 6; i++) {
         uint16_t w = KEYSC[i];
-        rows[2 * i] = w & 0xff;
-        rows[2 * i + 1] = w >> 8;
+        rows[2 * i] = (w & 0xff) | cg_remote_rows[2 * i];
+        rows[2 * i + 1] = (w >> 8) | cg_remote_rows[2 * i + 1];
     }
 }
 
@@ -89,8 +94,10 @@ int key_any_pressed(void)
 
 bool key_any_down(void)
 {
-    for(int i = 0; i < 6; i++)
-        if(KEYSC[i])
+    uint8_t rows[12];
+    scan(rows);
+    for(int i = 0; i < 12; i++)
+        if(rows[i])
             return true;
     return false;
 }
