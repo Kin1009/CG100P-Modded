@@ -25,6 +25,17 @@ Toolchain: `~/dev/cgdoom-cg100/toolchain` (sh-elf-gcc 16.2, fxSDK, the CG100 gin
 Calculator plugged in, USB flash drive mode. Both copy/delete, sync and eject.
 Then HOME, TOOLS, pick the add-in, EXE.
 
+## Drive a running add-in from the laptop
+
+    cg100-remote shot                    # screenshot of the calculator -> PNG path
+    cg100-remote DOWN DOWN OK shot=x.png # press keys in turn, then a screenshot
+    cg100-remote hold=RIGHT:800 wait=500 # hold a key, pause
+    cg100-remote keys                    # the key names
+
+Works in every add-in built on the base while it runs with the cable in (cg_init() opens
+the link; DEL at launch or `cg_remote = false` skips it). It cannot start an add-in or copy
+a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still done by hand.
+
 ## What the base gives an add-in (lib/cg.h)
 
 - `cg_init()` / `cg_quit()`: calculator check, code-page protection, a millisecond clock.
