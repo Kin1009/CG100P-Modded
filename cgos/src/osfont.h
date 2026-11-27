@@ -29,6 +29,6 @@ int math_cell(unsigned char const *s, int *len);
 #define CH_EXP    "\x0F"      /* x10^ exponent mark */
 #define CH_PI     "\xE6\x4F"
 #define CH_SQUARE "\xE5\xC2"
-#define CH_INV    "\xE5\xCA
+#define CH_INV    "\xE5\xCA"
 
 #endif
