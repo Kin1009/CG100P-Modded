@@ -131,22 +131,42 @@ static double expr(void)
     return v;
 }
 
-/* Norm1-style: 10 significant digits, trailing zeros dropped. */
+/* Norm1-style: 10 significant digits, trailing zeros dropped; plain
+   decimals for 0.01 <= |v| < 10^10, otherwise mantissa and exponent.
+   Done by hand: the C library's %f/%e printing does not work here. */
 static void format(double v, char *out, size_t size)
 {
+    char digits[11], buf[40];
+    int n = 0;
     if(v == 0) { snprintf(out, size, "0"); return; }
-    double a = fabs(v);
-    if(a >= 1e10 || a < 1e-2)
-        snprintf(out, size, "%.9e", v);
-    else {
-        int ip = (int)floor(log10(a)) + 1;
-        snprintf(out, size, "%.*f", 10 - ip > 0 ? 10 - ip : 0, v);
-        if(strchr(out, '.')) {
-            char *e = out + strlen(out) - 1;
-            while(*e == '0') *e-- = 0;
-            if(*e == '.') *e = 0;
-        }
+    if(v < 0) { buf[n++] = 0x2d; v = -v; }
+
+    int e = (int)floor(log10(v));
+    double scaled = v / pow(10, e - 9);           /* 10 digits before the point */
+    long long m = (long long)(scaled + 0.5);
+    if(m >= 10000000000LL) { m /= 10; e++; }
+    if(m < 1000000000LL)   { m *= 10; e--; }
+    for(int i = 9; i >= 0; i--) { digits[i] = 0x30 + m % 10; m /= 10; }
+    digits[10] = 0;
+    int last = 9;
+    while(last > 0 && digits[last] == 0x30) last--;  /* significant digits 0..last */
+
+    if(e >= 10 || e < -2) {
+        buf[n++] = digits[0];
+        if(last > 0) { buf[n++] = 0x2e; for(int i = 1; i <= last; i++) buf[n++] = digits[i]; }
+        n += snprintf(buf + n, sizeof buf - n, "E%d", e);
     }
+    else if(e >= 0) {
+        for(int i = 0; i <= e; i++) buf[n++] = digits[i];
+        if(last > e) { buf[n++] = 0x2e; for(int i = e + 1; i <= last; i++) buf[n++] = digits[i]; }
+    }
+    else {
+        buf[n++] = 0x30; buf[n++] = 0x2e;
+        for(int i = 0; i < -e - 1; i++) buf[n++] = 0x30;
+        for(int i = 0; i <= last; i++) buf[n++] = digits[i];
+    }
+    buf[n] = 0;
+    snprintf(out, size, "%s", buf);
 }
 
 static void evaluate(char const *s, char *out, size_t size)
