@@ -1,0 +1,12 @@
+icon-*.png:
+  custom-type: skip
+
+home_cells.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_home_cells
+
+statusbar_home.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_statusbar_home
