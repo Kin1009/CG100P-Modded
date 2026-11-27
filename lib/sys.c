@@ -124,8 +124,12 @@ size_t cg_ram_free(void)
     return total;
 }
 
+/* fxlibc leaves %f/%e/%g out of printf unless asked (it saves space) */
+extern void __printf_enable_fp(void);
+
 bool cg_init(void)
 {
+    __printf_enable_fp();
     /* No OS call, heap or UTLB change before this check. */
     if(!supported()) {
         dclear(C_WHITE);
