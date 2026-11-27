@@ -1,15 +1,23 @@
 /* CGOS: a clone of the fx-CG100's OS as an add-in. So far: the HOME screen.
    Leave with TOOLS on the HOME screen. */
 #include "os.h"
+#include "osfont.h"
 
 os_next_t app_placeholder(int app)
 {
     key_wait_release();
     dclear(OS_BLACK);
     drect(OS_X, OS_Y + 23, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
-    text(OS_X + 8, OS_Y + 3, OS_WHITE, &font_m, "%s", app_names[app]);
-    text(OS_X + 8, OS_Y + 40, OS_BLACK, &font_m, "Not built yet.");
-    text(OS_X + 8, OS_Y + 64, OS_BLACK, &font_m, "HOME or BACK returns.");
+    os_text(OS_X + 4, OS_Y + 3, OSF_MENU, OS_WHITE, app_names[app]);
+    os_text(OS_X + 8, OS_Y + 34, OSF_MENU, OS_BLACK, "Not built yet. HOME or BACK returns.");
+    /* Font check: every OS font, read from flash */
+    int y = OS_Y + 64;
+    os_text(OS_X + 8, y, OSF_MENU, OS_BLACK, "Menu: Prime Factorization");      y += 20;
+    os_text(OS_X + 8, y, OSF_BOLD, OS_BLACK, "Bold: AaBbMmWw 0123456789");      y += 20;
+    os_text(OS_X + 8, y, OSF_SMALL, OS_BLACK, "Small: AaBbMmWw 0123456789");    y += 13;
+    os_text(OS_X + 8, y, OSF_SERIF, OS_BLACK, "Serif: AaBbMmWw 0123456789");    y += 13;
+    os_text(OS_X + 8, y, OSF_NARROW, OS_BLACK, "Narrow: AaBbMmWw 0123456789");  y += 18;
+    os_text(OS_X + 3, y, OSF_MATH, OS_BLACK, "sin(30)+1/2");
     dupdate();
     while(1) {
         int k = key_wait();
