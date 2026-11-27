@@ -34,12 +34,8 @@ int main(void)
     int rc = 0;
     while(1) {
         int app = home_run();
-        if(app == HOME_TO_CASIO)
-            break;                  /* rc 0: MPM goes back to the stock OS */
-        if(app == APP_ADDINS) {
-            rc = 2;                 /* MPM shows its add-in list, then BACK returns here */
-            break;
-        }
+        if(app == HOME_EXIT)
+            break;                  /* back to MPM's add-in list */
         os_next_t next = (app == 0) ? calc_run() : app_placeholder(app);
         if(next == GO_QUIT)
             break;

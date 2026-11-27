@@ -34,7 +34,6 @@ char const *const app_names[APP_COUNT] = {
     "Num Ineq", "Recursion", "Conic Graphs", "3D Graph", "Dyna Graph",
     "Spreadsheet", "Database", "Python", "Base-N", "Financial", "Geometry",
     "Prob Sim", "Memory", "System", "Exam Mode", "E-CON5",
-    "Add-ins",
 };
 
 /* Badge keys: 1-9 then A-L (the letters printed above these keys). */
@@ -42,7 +41,6 @@ static int const badge_keys[APP_COUNT] = {
     K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9,
     K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE, K_EXP,
     K_COMMA, K_SIN, K_COS, K_TAN, K_LPAR, K_RPAR,
-    K_PLUS,                 /* Add-ins: the "+" badge */
 };
 
 static int sel = 0, scroll = 0;
@@ -95,10 +93,9 @@ int home_run(void)
         if(k == K_OK || k == K_EXE)
             return sel;
         if(k == K_TOOLS) {
-            static char const *const items[] = { "Switch to Casio OS", "Add-ins" };
-            int c = popup_menu("CG100+", items, 2, draw_screen);
-            if(c == 0) return HOME_TO_CASIO;
-            if(c == 1) return APP_ADDINS;
+            static char const *const items[] = { "Exit CG100+" };
+            if(popup_menu("CG100+", items, 1, draw_screen) == 0)
+                return HOME_EXIT;
             continue;
         }
         for(int i = 0; i < APP_COUNT; i++)
