@@ -6,6 +6,8 @@
      type "keys": payload = the codes of the keys held down (0 to 8 bytes);
                   replaces the previous set, so an empty payload releases all
      type "shot": no payload; answer with a screenshot of what is on screen
+     type "osshot": no payload; answer with the OS's screen buffer instead
+                  (the MPM menu as it was when the add-in was launched)
    keys.c merges the remote keys into every keyboard reading. */
 #include "cg.h"
 
@@ -39,6 +41,28 @@ bool cg_remote_connected(void)
     return g_open && usb_is_open();
 }
 
+/* The OS's own screen buffer (384 x 216 at 0xAC000000 on OS 02.00 and 02.20).
+   Nothing touches it while an add-in runs, so it still holds the last screen
+   the OS world drew: the MPM menu the add-in was launched from. */
+static void os_screenshot(void)
+{
+    enum { W = 384, H = 216 };
+    usb_fxlink_header_t header;
+    usb_fxlink_image_t sub;
+    int size = W * H * 2;
+
+    usb_fxlink_fill_header(&header, "fxlink", "image", size + sizeof sub);
+    sub.width = __builtin_bswap32(W);
+    sub.height = __builtin_bswap32(H);
+    sub.pixel_format = __builtin_bswap32(USB_FXLINK_IMAGE_RGB565);
+
+    int pipe = usb_ff_bulk_output();
+    usb_write_sync(pipe, &header, sizeof header, false);
+    usb_write_sync(pipe, &sub, sizeof sub, false);
+    usb_write_sync(pipe, (void const *)0xac000000, size, false);
+    usb_commit_sync(pipe);
+}
+
 void cg_remote_poll(void)
 {
     if(!g_open || !usb_is_open())
@@ -63,6 +87,11 @@ void cg_remote_poll(void)
             if(h.size > 0)
                 usb_fxlink_drop_transaction();
             usb_fxlink_screenshot(true);
+        }
+        else if(ours && !strncmp(h.type, "osshot", 16)) {
+            if(h.size > 0)
+                usb_fxlink_drop_transaction();
+            os_screenshot();
         }
         else if(h.size > 0)
             usb_fxlink_drop_transaction();
