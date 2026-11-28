@@ -96,27 +96,20 @@ static void backlight_set(int l) { sim_bl = l; }
 static int backlight_from_os_level(int l) { int t[6] = {0, 20, 24, 29, 31, 34}; return t[l]; }
 #endif
 
-/* Backlight Level: CG100+ has 34 steps where the OS has 5 (its 5 levels are
-   steps 20, 24, 29, 31 and 34). LEFT/RIGHT change it at once; it is saved
-   when the page closes. */
+/* Backlight Level: Casio's own page (cut from the real OS through Screen
+   Receiver: bl_a = the page at level 1, bl_z = the slider band at level 5;
+   any dot position rebuilds the real frames exactly). CG100+ has 34 steps
+   where the OS has 5; the dot moves in finer steps along the same track. */
+extern bopti_image_t img_bl_a, img_bl_z;
+
 static void draw_backlight(int level)
 {
-    title("Backlight Level");
-    int x0 = OS_X + 32, x1 = OS_X + 352, y = OS_Y + 92;
-    /* the bar: one cell per step, filled up to the level */
-    for(int i = 1; i <= BACKLIGHT_MAX; i++) {
-        int a = x0 + (x1 - x0) * (i - 1) / BACKLIGHT_MAX, b = x0 + (x1 - x0) * i / BACKLIGHT_MAX - 2;
-        drect(a, y, b, y + 23, i <= level ? 0x001f : 0xc618);
-    }
-    char t[24] = "Level ";
-    int n = 6;
-    if(level >= 10) t[n++] = 0 + level / 10;
-    t[n++] = 0 + level % 10;
-    for(char const *u = " of 34"; *u; u++) t[n++] = *u;
-    t[n] = 0;
-    os_text(OS_X + (OS_W - os_text_width(OSF_MATH, t)) / 2, y + 34, OSF_MATH, OS_BLACK, t);
-    os_text(x0, y - 26, OSF_MENU, OS_BLACK, "Dark");
-    os_text(x1 - os_text_width(OSF_MENU, "Light"), y - 26, OSF_MENU, OS_BLACK, "Light");
+    dclear(OS_BLACK);
+    dimage(OS_X, OS_Y, &img_bl_a);
+    int left = 66 + (level - 1) * 240 / (BACKLIGHT_MAX - 1);   /* dot's left column: 66 .. 306 */
+    if(left - 3 > 0) dsubimage(OS_X, OS_Y + 96, &img_bl_z, 0, 0, left - 3, 24, DIMAGE_NONE);
+    drect(OS_X + left - 3, OS_Y + 96, OS_X + left + 14, OS_Y + 119, OS_WHITE);
+    dsubimage(OS_X + left, OS_Y + 96, &img_bl_a, 66, 96, 12, 24, DIMAGE_NONE);
 }
 
 static os_next_t backlight_page(void)

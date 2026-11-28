@@ -1,40 +1,62 @@
-"""Add-in icons in the OS's HOME style: line art in Casio navy and orange on
-white; the selected icon is the same art in white on the black rounded
-highlight (x 6-85, y 5-42, corners cut 3/2/1 px). No label: MPM draws it."""
-import sys
+"""Casio-HOME-style icons for add-ins (92x64, unselected + selected), drawn
+with flat shapes in Casio's icon colours. Selected = Casio's own mapping and
+black rounded box, measured from the real HOME cells."""
 from PIL import Image, ImageDraw
-NAVY, ORANGE, WHITE, BLACK = (8, 40, 128), (240, 84, 0), (255, 255, 255), (0, 0, 0)
+import sys
+BG=(248,252,248); NAVY=(8,40,128); OR=(240,84,0); LB=(0,108,232); BK=(0,0,0)
+SEL={BG:BK, NAVY:BG, BK:BG, OR:(248,164,24), LB:(144,208,248)}
+PAL=[BG,NAVY,OR,LB,BK]
+S=8
+ref=Image.open('a/home_sel.png').convert('RGB').crop((17*92,0,18*92,44))
+refu=Image.open('a/home_u2.png').convert('RGB').crop((92,0,184,44))
+# box mask rows 5..42: per row, extent of pixels that are not background in the selected cell
+box=[]
+for y in range(44):
+    xs=[x for x in range(92) if ref.getpixel((x,y))!=(248,252,248)]
+    box.append((xs[0],xs[-1]) if xs and 5<=y<=42 else None)
 
-def highlight(d):
-    for y in range(5, 43):
-        inset = {5: 3, 6: 2, 7: 1, 40: 1, 41: 2, 42: 3}.get(y, 0)
-        d.line([(6 + inset, y), (85 - inset, y)], fill=BLACK)
+def snap(img):
+    out=Image.new('RGB',(92,64),BG)
+    small=img.resize((92,64),Image.BOX)
+    big=img.load()
+    for y in range(64):
+        for x in range(92):
+            # majority colour of the SxS block
+            from collections import Counter
+            c=Counter(big[x*S+i,y*S+j] for i in range(S) for j in range(S)).most_common(1)[0][0]
+            out.putpixel((x,y),c)
+    return out
 
-def art_cg100(d, fg, acc):
-    d.rounded_rectangle([27, 9, 64, 38], radius=4, outline=fg, width=3)      # calculator body
-    d.rectangle([33, 14, 58, 19], fill=fg)                                   # display
-    d.rectangle([43, 23, 48, 34], fill=acc); d.rectangle([40, 26, 51, 31], fill=acc)  # "+"
+def finish(draw_fn, name):
+    big=Image.new('RGB',(92*S,64*S),BG); d=ImageDraw.Draw(big)
+    draw_fn(d, lambda v: v*S)
+    u=snap(big)
+    s=u.copy()
+    for y in range(64):
+        for x in range(92):
+            p=u.getpixel((x,y))
+            inbox = box[y] is not None and box[y][0]<=x<=box[y][1] if y<44 else False
+            if inbox: s.putpixel((x,y), SEL.get(p,p))
+    u.save(name+'-uns.png'); s.save(name+'-sel.png')
+    return u,s
 
-def art_test(d, fg, acc):
-    d.rectangle([28, 10, 63, 37], outline=fg, width=3)
-    d.line([(35, 24), (42, 31), (56, 16)], fill=acc, width=4)
-
-def art_hello(d, fg, acc):
-    d.rounded_rectangle([30, 10, 61, 37], radius=5, outline=fg, width=3)
-    d.rectangle([40, 19, 51, 28], fill=acc)
-
-ARTS = {"cgos": art_cg100, "demo": art_test, "hello": art_hello}
-
-def make(kind, out_dir):
-    for sel in (False, True):
-        im = Image.new("RGB", (92, 64), WHITE)
-        d = ImageDraw.Draw(im)
-        if sel:
-            highlight(d)
-            ARTS[kind](d, WHITE, ORANGE)
-        else:
-            ARTS[kind](d, NAVY, ORANGE)
-        im.save("%s/icon-%s.png" % (out_dir, "sel" if sel else "uns"))
-
-if __name__ == "__main__":
-    make(sys.argv[1], sys.argv[2])
+def apple(d,k):
+    # body: two overlapping circles + bite on the right
+    d.ellipse([k(27),k(13),k(47),k(40)],fill=NAVY)
+    d.ellipse([k(39),k(13),k(59),k(40)],fill=NAVY)
+    d.polygon([k(41),k(14),k(46),k(18),k(51),k(14)],fill=BG)   # dimple at the top
+    d.polygon([k(40),k(39),k(46),k(36),k(52),k(39),k(46),k(41)],fill=BG)  # dimple at the bottom
+    d.rectangle([k(41.5),k(7),k(44),k(16)],fill=BK)          # stem
+    d.polygon([k(44),k(12), k(52),k(5), k(58),k(7), k(50),k(13)],fill=OR)  # leaf
+def skull(d,k):
+    d.ellipse([k(28),k(6),k(64),k(36)],fill=NAVY)            # cranium
+    d.rounded_rectangle([k(34),k(26),k(58),k(41)],radius=k(3),fill=NAVY)  # jaw
+    d.ellipse([k(33),k(17),k(43),k(27)],fill=OR)             # eyes
+    d.ellipse([k(49),k(17),k(59),k(27)],fill=OR)
+    d.polygon([k(46),k(26),k(43),k(31),k(49),k(31)],fill=BG)  # nose
+    for x in (38,43,48,53):                                  # teeth gaps
+        d.rectangle([k(x),k(34),k(x+1),k(41)],fill=BG)
+a=finish(apple,'ba'); b=finish(skull,'doom')
+W=Image.new('RGB',(92*6,64),BG)
+for i,im in enumerate([a[0],a[1],b[0],b[1],refu,ref.resize((92,44))]): W.paste(im,(i*92,0))
+W.resize((92*6*3,64*3),Image.NEAREST).save('icons-preview.png')
