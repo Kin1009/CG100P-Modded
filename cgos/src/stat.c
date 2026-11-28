@@ -229,7 +229,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         popup_frame(35, ph);
         put_text(43, 45, OSF_MENU, OS_BLACK, title);
         if(sel != top) popup_row(47, false, true, false);
-        int dx = cur >= 0 ? 18 : 0;
+        int dx = cur >= 0 || cur == -2 ? 18 : 0;
         for(int k = 0; k < vis; k++) {
             int i = top + k, y = 72 + 25 * k;
             bool s = (i == sel);
@@ -419,12 +419,52 @@ static void colour_value(int i, int y, bool sel)
     if(i == 5) popup_swatch(296, y, popup_colours[list_colour[lcol]], sel ? OS_WHITE : OS_BLACK);
 }
 
+/* "Delete All Lists?": popup_ask's dialog with the whole frame, and the
+   title 4 rows lower (measured) */
+static int ask(char const *title, char const *const *items, int n, void (*behind)(void))
+{
+    int sel = 0;
+    key_wait_release();
+    while(1) {
+        behind();
+        popup_dim();
+        popup_frame(35, 132);
+        put_text(43, 49, OSF_MENU, OS_BLACK, title);
+        for(int k = 0; k < n; k++) {
+            int y = 111 + 25 * k;
+            popup_row(y, k == sel, false, false);
+            popup_badge(40, y - 2, k, k == sel);
+            put_text(67, y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
+        }
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_OK || k == K_EXE) break;
+        if(k == K_1) { sel = 0; break; }
+        if(k == K_2 && n >= 2) { sel = 1; break; }
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }
+    }
+    key_wait_release();
+    return sel;
+}
+
 static void list_tools(void)
 {
     static char const *const top[7] = { "Sort/Jump", "Edit", "Delete", "Insert", "View Window",
         "Color", "CSV" };
     popup_art = colour_value;
-    int r = labels_menu("Tools", top, 7, 1u | (1u << 2) | (1u << 5) | (1u << 6), draw_list);
+    int r;
+    if(lrow >= 1)
+        r = labels_menu("Tools", top, 7, 1u | (1u << 2) | (1u << 5) | (1u << 6), draw_list);
+    else {      /* measured: one row fewer with the cursor off the data */
+        static char const *const t6[6] = { "Sort/Jump", "Edit", "Delete", "Insert",
+            "View Window", "CSV" };
+        popup_art = NULL;
+        r = labels_menu("Tools", t6, 6, 1u | (1u << 2) | (1u << 5), draw_list);
+        if(r == 5) r = 6;
+    }
     popup_art = NULL;
     if(r == 0) {
         static char const *const s[4] = { "Sort Ascending", "Sort Descending", "Jump to Top",
@@ -443,7 +483,7 @@ static void list_tools(void)
         if(q == 1) len[lcol] = 0;
         if(q == 2) {
             static char const *const yn[2] = { "OK", "Cancel" };
-            if(popup_ask("Delete All Lists?", yn, 2, draw_list) == 0) {
+            if(ask("Delete All Lists?", yn, 2, draw_list) == 0) {
                 memset(len, 0, sizeof len);
                 lrow = 1;
                 ltop = 1;
@@ -557,7 +597,7 @@ static int form_lines(int *k)
         if(itype == T_Z) k[n++] = F_SIGMA;
         k[n++] = F_TLIST; k[n++] = F_TFREQ;
     }
-    k[n++] = F_EXEC;
+    if(!(screen == SC_SUB && graphs[gsel].type == G_NONE)) k[n++] = F_EXEC;
     return n;
 }
 
@@ -657,7 +697,7 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
             for(int r = 1; r < 16; r++)
                 for(int i = 1; i < 27; i++) {
                     bool corner = (r == 1 || r == 15) && (i == 1 || i == 26);
-                    if(!corner && ((cx + 18 + i + y + 3 + r) & 1))
+                    if(!corner && !((cx + 18 + i + y + 3 + r) & 1))
                         px(cx + 18 + i, y + 3 + r, popup_colours[sw - 10]);
                 }
         }
@@ -816,7 +856,7 @@ static void test_type_popup(void)
         if(r < 0 || r > 2) return;
         sel = r;
         int q = pick("Select Hypothesis Test:", r == 0 ? zs : r == 1 ? ts : cs,
-                     r == 0 ? 4 : r == 1 ? 3 : 2, -1, 0, 0, draw_form);
+                     r == 0 ? 4 : r == 1 ? 3 : 2, -2, 0, 0, draw_form);
         if(go_home) return;
         if(q < 0) continue;
         if(q == 0 && r < 2) ttype = r;      /* the other tests are not built */
@@ -835,7 +875,7 @@ static void interval_type_popup(void)
         int r = pick("Select Confidence Interval:", top, 2, itype, 3, sel, draw_form);
         if(r < 0) return;
         sel = r;
-        int q = pick("Select Confidence Interval:", r == 0 ? zs : ts, r == 0 ? 4 : 2, -1, 0, 0,
+        int q = pick("Select Confidence Interval:", r == 0 ? zs : ts, r == 0 ? 4 : 2, -2, 0, 0,
                      draw_form);
         if(go_home) return;
         if(q < 0) continue;
@@ -1120,7 +1160,10 @@ static void frame(bool grid, double ystep, bool labels, bool yname)
         bits(369, ay - 12, x_glyph, 8, 15, OS_BLACK);
         if(labels) bits(0, ay + 5, o_glyph, 13, 10, OS_BLACK);
     }
-    if(yname) bits(ax + 5, 27, y_glyph, 12, 12, OS_BLACK);
+    if(yname) {
+        bits(ax + 5, 27, y_glyph, 12, 12, OS_BLACK);
+        px(ax + 17, 32, OS_WHITE);      /* measured: the grid line breaks here */
+    }
 }
 
 static void mark(int x, int y, int kind, uint16_t c)
