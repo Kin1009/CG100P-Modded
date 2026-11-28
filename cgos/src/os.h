@@ -129,6 +129,8 @@ os_next_t gt_run(void);
 os_next_t eq_run(void);
 /* Distribution */
 os_next_t dist_run(void);
+/* Statistics */
+os_next_t stat_run(void);
 /* An app that is not built yet. */
 os_next_t app_placeholder(int app);
 

@@ -60,6 +60,7 @@ int main(void)
             break;
         }
         os_next_t next = (app == 0) ? calc_run() : (app == 1) ? run_framed(eq_run) : (app == 2) ? dist_run()
+            : (app == 3) ? run_framed(stat_run)
             : (app == 4) ? gt_run() : (app == 18) ? sys_run() : app_placeholder(app);
         if(next == GO_QUIT)
             break;

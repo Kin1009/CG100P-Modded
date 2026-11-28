@@ -328,7 +328,8 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         int y0 = popup_whole_frame ? t0 + (track - 1) * top / n : t0 + (track * top + n / 2) / n;
         int y1 = y0 + len - 1;
         if(popup_whole_frame) {
-            /* both ends cut from the 126 rows (fits 7 to 26 items, Graph&Table) */
+            /* both ends cut from the 126 rows, each rounded on its own (fits
+               7 to 26 items, Graph&Table; Statistics' 19 Settings) */
             y0 = t0 + 126 * top / n;
             y1 = t0 + 126 * (top + POP_ROWS) / n - 1;
         }
