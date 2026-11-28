@@ -188,6 +188,20 @@ void cg_remote_poll(void)
             if(h.size > 0) usb_fxlink_drop_transaction();
             put_end();
         }
+        else if(ours && !strncmp(h.type, "mem", 16)) {
+            /* where memory comes from: the biggest block malloc gives (and
+               its address), next to the stack, VRAM and our own code */
+            char t[160];
+            uint32_t best = 0; void *at = NULL;
+            for(uint32_t s = 4u << 20; s >= 16u << 10; s -= 16u << 10) {
+                void *q = malloc(s);
+                if(q) { best = s; at = q; free(q); break; }
+            }
+            int local;
+            snprintf(t, sizeof t, "mem max %u at %p..%p stack %p vram %p code %p",
+                (unsigned)best, at, (char *)at + best, (void *)&local, (void *)gint_vram, (void *)&put_begin);
+            usb_fxlink_text(t, 0);
+        }
         else if(ours && !strncmp(h.type, "putstat", 16)) {
             put_stat();
         }
