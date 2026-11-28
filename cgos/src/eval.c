@@ -50,18 +50,34 @@ static int64_t gcd64(int64_t a, int64_t b)
     return a;
 }
 
-static bool small(__int128 v) { return v > -LIM && v < LIM; }
+static bool small(int64_t v) { return v > -LIM && v < LIM; }
+
+/* Checked 64-bit products and sums: an overflow sets ovf, and the next
+   norm() refuses (the value then falls back to its double) */
+static bool ovf;
+static int64_t M(int64_t a, int64_t b)
+{
+    int64_t r;
+    if(__builtin_mul_overflow(a, b, &r)) { ovf = true; return 0; }
+    return r;
+}
+static int64_t A(int64_t a, int64_t b)
+{
+    int64_t r;
+    if(__builtin_add_overflow(a, b, &r)) { ovf = true; return 0; }
+    return r;
+}
 
 /* p/q in lowest terms with q > 0; false if too big */
-static bool norm(__int128 pp, __int128 qq, int64_t *p_, int64_t *q_)
+static bool norm(int64_t pp, int64_t qq, int64_t *p_, int64_t *q_)
 {
+    if(ovf) { ovf = false; return false; }
     if(qq == 0) return false;
     if(qq < 0) { pp = -pp; qq = -qq; }
-    __int128 a = pp < 0 ? -pp : pp, b = qq;
-    while(b) { __int128 t = a % b; a = b; b = t; }
+    int64_t a = gcd64(pp, qq);
     if(a > 1) { pp /= a; qq /= a; }
     if(!small(pp) || !small(qq)) return false;
-    *p_ = (int64_t)pp; *q_ = (int64_t)qq;
+    *p_ = pp; *q_ = qq;
     return true;
 }
 
@@ -103,8 +119,8 @@ static bool add_term(value_t *v, ev_term_t t)
     if(t.p == 0) return true;
     for(int i = 0; i < v->n; i++) {
         if(v->t[i].s == t.s && v->t[i].pi == t.pi) {
-            __int128 pp = (__int128)v->t[i].p * t.q + (__int128)t.p * v->t[i].q;
-            __int128 qq = (__int128)v->t[i].q * t.q;
+            int64_t pp = A(M(v->t[i].p, t.q), M(t.p, v->t[i].q));
+            int64_t qq = M(v->t[i].q, t.q);
             if(!norm(pp, qq, &v->t[i].p, &v->t[i].q)) return false;
             if(v->t[i].p == 0) {
                 memmove(&v->t[i], &v->t[i + 1], (v->n - i - 1) * sizeof *v->t);
@@ -141,9 +157,10 @@ static value_t v_sub(value_t a, value_t b) { return v_add(a, v_neg(b)); }
 /* s1 * s2 = k^2 * s, s square-free */
 static bool sqrt_mul(int64_t s1, int64_t s2, int64_t *k, int32_t *s)
 {
-    __int128 n = (__int128)s1 * s2;
-    if(n > 100000000) return false;
-    int64_t m = (int64_t)n, kk = 1;
+    int64_t n = M(s1, s2);
+    if(ovf) { ovf = false; return false; }
+    if(n > 100000000 || n < 0) return false;
+    int64_t m = n, kk = 1;
     for(int64_t f = 2; f * f <= m; f++)
         while(m % (f * f) == 0) { m /= f * f; kk *= f; }
     *k = kk; *s = (int32_t)m;
@@ -163,7 +180,7 @@ static value_t v_mul(value_t a, value_t b)
             if(a.t[i].pi + b.t[j].pi > 1) return r;
             if(!sqrt_mul(a.t[i].s, b.t[j].s, &k, &t.s)) return r;
             t.pi = a.t[i].pi + b.t[j].pi;
-            if(!norm((__int128)a.t[i].p * b.t[j].p * k, (__int128)a.t[i].q * b.t[j].q, &t.p, &t.q))
+            if(!norm(M(M(a.t[i].p, b.t[j].p), k), M(a.t[i].q, b.t[j].q), &t.p, &t.q))
                 return r;
             if(!add_term(&x, t)) return r;
         }
@@ -178,7 +195,7 @@ static value_t v_inv(value_t b)
     if(b.n == 1 && !b.t[0].pi) {
         value_t x = rational(0, 1);
         ev_term_t t = { 0, 0, b.t[0].s, 0 };
-        if(!norm((__int128)b.t[0].q, (__int128)b.t[0].p * b.t[0].s, &t.p, &t.q)) return r;
+        if(!norm(b.t[0].q, M(b.t[0].p, b.t[0].s), &t.p, &t.q)) return r;
         add_term(&x, t);
         x.d = 1 / b.d;
         return x;
@@ -224,9 +241,12 @@ static int64_t iroot(int64_t n, int k)
     int64_t r = (int64_t)llround(pow((double)n, 1.0 / k));
     for(int64_t c = r - 1; c <= r + 1; c++) {
         if(c < 0) continue;
-        __int128 x = 1;
-        for(int i = 0; i < k && x <= n; i++) x *= c;
-        if(x == n) return c;
+        int64_t x = 1;
+        bool big = false;
+        for(int i = 0; i < k && x <= n; i++) {
+            if(__builtin_mul_overflow(x, c, &x)) { big = true; break; }
+        }
+        if(!big && x == n) return c;
     }
     return -1;
 }
@@ -301,7 +321,7 @@ static bool angle_in_pi(value_t x, int64_t *num, int64_t *den)
         return true;
     }
     if(x.t[0].pi) return false;
-    return norm((__int128)x.t[0].p, (__int128)x.t[0].q * (ev_angle == ANGLE_DEG ? 180 : 200), num, den);
+    return norm(x.t[0].p, M(x.t[0].q, ev_angle == ANGLE_DEG ? 180 : 200), num, den);
 }
 
 static value_t surd(int64_t p, int64_t q, int s)
@@ -657,14 +677,16 @@ static bool exact_form(value_t v, cursor_t *c)
     for(int i = 0; i < v.n; i++)
         for(int j = i + 1; j < v.n; j++)
             if(v.t[j].s < v.t[i].s) { ev_term_t t = v.t[i]; v.t[i] = v.t[j]; v.t[j] = t; }
-    __int128 D = 1;
+    int64_t D = 1;
     for(int i = 0; i < v.n; i++) {
-        D = D / gcd64((int64_t)D, v.t[i].q) * v.t[i].q;
+        D = M(D / gcd64(D, v.t[i].q), v.t[i].q);
+        if(ovf) { ovf = false; return false; }
         if(!small(D)) return false;
     }
     int64_t n[EV_TERMS], digits = digits_of((int64_t)D);
     for(int i = 0; i < v.n; i++) {
-        n[i] = v.t[i].p * (int64_t)(D / v.t[i].q);
+        n[i] = M(v.t[i].p, D / v.t[i].q);
+        if(ovf) { ovf = false; return false; }
         digits += digits_of(n[i]) + (v.t[i].s != 1 ? digits_of(v.t[i].s) : 0);
     }
     if(digits > 10) return false;
@@ -701,6 +723,7 @@ char const *ev_message(int code)
 int ev_line(char const *ascii, expr_t *out)
 {
     p = ascii;
+    ovf = false;
     err = EV_OK;
     saw_decimal = saw_exact = false;
     value_t v = expr();
