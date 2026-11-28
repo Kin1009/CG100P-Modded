@@ -8,7 +8,7 @@ file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+"
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   SOURCES ${CGOS_SOURCES}
-  ASSETS assets/home_u0.png assets/home_u1.png assets/home_u2.png assets/home_sel.png assets/statusbar_home.png assets/calc_status.png assets/calc_tabs.png
+  ASSETS assets/statusbar_home.png assets/calc_status.png assets/calc_tabs.png
   assets/mod_shift.png assets/mod_alpha.png assets/mod_alock.png
   assets/calc_status_deg.png assets/calc_status_gra.png
   assets/tabs_vec.png assets/tabs_mat.png assets/status_list.png
@@ -17,4 +17,4 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+"
   assets/gt_buttons_draw.png assets/gt_buttons_table.png assets/gt_header_sel.png
   assets/sys_status.png
   assets/dist_status.png assets/dist_status_res.png assets/dist_status_full.png assets/dist_tabs_select.png assets/dist_tabs_setup.png
-  assets/dist_tabs_results.png assets/dist_corner.png assets/dist_icons.png assets/dist_tail.png assets/dist_poptail.png assets/dist_execute.png)
+  assets/dist_tabs_results.png assets/dist_corner.png assets/dist_tail.png assets/dist_poptail.png assets/dist_execute.png)

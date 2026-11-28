@@ -165,9 +165,7 @@ dist_corner.png:
   name: img_dist_corner
 
 dist_icons.png:
-  type: bopti-image
-  profile: p8_rgb565
-  name: img_dist_icons
+  custom-type: skip
 
 dist_tail.png:
   type: bopti-image
@@ -185,21 +183,13 @@ dist_execute.png:
   name: img_dist_execute
 
 home_u0.png:
-  type: bopti-image
-  profile: p8_rgb565
-  name: img_home_u0
+  custom-type: skip
 
 home_u1.png:
-  type: bopti-image
-  profile: p8_rgb565
-  name: img_home_u1
+  custom-type: skip
 
 home_u2.png:
-  type: bopti-image
-  profile: p8_rgb565
-  name: img_home_u2
+  custom-type: skip
 
 home_sel.png:
-  type: bopti-image
-  profile: p8_rgb565
-  name: img_home_sel
+  custom-type: skip

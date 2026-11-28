@@ -147,7 +147,7 @@ static void put_chunk(uint32_t size)
 /* One block of the LZ format cg100-remote packs with: a token (literal
    count << 4 | match length - 4, 15 = more bytes follow), the literals, then
    a 2-byte offset back into the output; the block ends after literals. */
-static int lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax)
+int cg_lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax)
 {
     uint8_t const *se = s + slen;
     uint8_t *d = dst, *de = dst + dmax;
@@ -179,7 +179,7 @@ static int put_save_packed(void)
         uint32_t rlen = (h[4] << 24) | (h[5] << 16) | (h[6] << 8) | h[7];
         in += 8;
         if(clen > g_put_size - in || rlen > sizeof out) return -201;
-        if(lz_unpack(g_put_buf + in, clen, out, rlen) != (int)rlen) return -202;
+        if(cg_lz_unpack(g_put_buf + in, clen, out, rlen) != (int)rlen) return -202;
         rc = file_write_part(g_put_name, off, out, rlen, g_put_total);
         in += clen;
         off += rlen;

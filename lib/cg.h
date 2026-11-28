@@ -49,6 +49,8 @@ void cg_kill_chord(bool enabled);
    through keys_update() / key_wait() like real ones. */
 extern bool cg_remote;
 bool cg_remote_start(void);
+/* One block of cg100-remote's LZ format; returns the unpacked size or -1 */
+int cg_lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax);
 void cg_remote_stop(void);
 bool cg_remote_connected(void);
 

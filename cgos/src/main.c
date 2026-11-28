@@ -75,12 +75,15 @@ os_next_t app_placeholder(int app)
     }
 }
 
+int assets_unpack(void);
+
 int main(void)
 {
     if(!cg_init())
         return 1;
     int rc = 0;
     calc_load_settings();
+    assets_unpack();          /* big images, LZ-packed in packed_assets.c */
     while(1) {
         int app = home_run();
         if(app == HOME_EXIT)
