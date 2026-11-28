@@ -214,9 +214,9 @@ int popup_menu(char const *title, char const *const *labels, int n, void (*behin
 #define ASK_H   132
 #define ASK_ITEM0 111
 
-static void stretched_panel(int y0, int h)
+static void stretched_panel(int y0, int h, int from)
 {
-    for(int r = 0; r < h; r++) {
+    for(int r = from; r < h; r++) {
         int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
             int i = sr * ERR_W + c;
@@ -235,7 +235,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
     while(1) {
         behind();
         popup_dim();
-        stretched_panel(ASK_Y, ASK_H);
+        stretched_panel(ASK_Y, ASK_H, 0);
         os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, title);
         for(int k = 0; k < n; k++) {
             int y = ASK_ITEM0 + PITCH * k;
@@ -299,7 +299,21 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
    dialog's frame at any height, and a list row's selection bar and badge. */
 void popup_frame(int y, int h)
 {
-    stretched_panel(y, h);
+    /* measured: the list popup's top corners over the question dialog's
+       sides and bottom */
+    stretched_panel(y, h, 16);
+    for(int r = 0; r < 16; r++)
+        for(int c = 0; c < POP_W; c++) {
+            int i = r * POP_W + c;
+            int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            if(v) px(POP_X + c, y + r, v == 1 ? OS_WHITE : OS_BLACK);
+        }
+    /* the cut edges' checks fall one row out at some heights: these pixels
+       are black at every height */
+    for(int r = 8; r < h - 8; r++) { px(POP_X, y + r, OS_BLACK); px(POP_X + POP_W - 1, y + r, OS_BLACK); }
+    int b = y + h - 1;
+    px(28, b - 7, OS_BLACK);
+    for(int i = 0; i < 5; i++) px(356 - i, b - 5 + i, OS_BLACK);
 }
 
 void popup_row(int y, bool sel, bool dotted, bool checked)
@@ -332,7 +346,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
     while(1) {
         behind();
         popup_dim();
-        stretched_panel(54, 107);
+        stretched_panel(54, 107, 0);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
         for(int x = 32; x <= 344; x += 2) px(x, 108, OS_BLACK);
         m2_draw(e, 54, 120, &c);

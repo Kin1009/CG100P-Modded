@@ -359,13 +359,13 @@ static bool edit_line(int kind, int first)
     return done;
 }
 
-/* The Tail list: the OS's question frame with a row per tail, its picture and
-   its text (measured: 4 items from row 72 in a panel at 35; 3 from row 98 in
-   one at 62). Returns the tail picked, or -1. */
+/* The Tail list: the list popup's panel at the height its rows need, each with
+   the tail's picture and text (measured: 4 items from row 72, 3 from row 98;
+   the panel starts 37 rows above the first). Returns the tail picked, or -1. */
 static int tail_popup(void)
 {
     int n = info[dsel].ntails, cur = st[dsel].tail, sel = cur;
-    int y0 = n == 4 ? 72 : 98, py = n == 4 ? 35 : 62, ph = n == 4 ? 143 : 117;
+    int y0 = n == 4 ? 72 : 98, py = y0 - 37, ph = 25 * (n - 1) + 68;
     key_wait_release();
     while(1) {
         draw_setup(NULL, NULL);
