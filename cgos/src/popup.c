@@ -251,7 +251,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
 bool keypad_type(cursor_t *c, int k);
 bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
 {
-    cursor_t c = { e, e->n };
+    cursor_t c = { e, first == -2 ? 0 : e->n };   /* -2: cursor before the old value */
     if(first >= 0) keypad_type(&c, first);
     key_wait_release();
     while(1) {

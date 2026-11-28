@@ -433,24 +433,51 @@ static void trace(void)
 }
 static void behind_func(void) { draw_functions(NULL, -1); }
 
+static double tmin = 0, tmax = 2 * M_PI, tpitch = M_PI / 60;
+static double zoom_hist[8][6];
+static int nzoom_hist;
+static double orig[6] = { -6.3, 6.3, 1, -3.1, 3.1, 1 };
+
+static void push_window(void)
+{
+    if(nzoom_hist == 8) { memmove(zoom_hist, zoom_hist + 1, sizeof zoom_hist[0] * 7); nzoom_hist--; }
+    double w[6] = { xmin, xmax, xscl, ymin, ymax, yscl };
+    memcpy(zoom_hist[nzoom_hist++], w, sizeof w);
+}
+
+static void set_window(double const *w)
+{
+    xmin = w[0]; xmax = w[1]; xscl = w[2]; ymin = w[3]; ymax = w[4]; yscl = w[5];
+}
+
+static void behind_func(void);
+
+/* View Window (measured list): Draw, Pre-set Windows >, x Minimum, x Maximum,
+   x Scale, x Dot Value, y Minimum, y Maximum, y Scale, T,θ Minimum/Maximum/
+   Pitch. OK on a value opens the entry dialog with the old value after the
+   cursor (what is typed goes in front of it, as on the OS). */
 static void view_window(void)
 {
-    static char v[6][16];
+    static char v[11][20];
     int sel = 0;
     while(1) {
-        double vv[6] = { xmin, xmax, xscl, ymin, ymax, yscl };
-        for(int q = 0; q < 6; q++) ev_num_text(vv[q], 10, '-', v[q], 16);
-        popitem_t it[8] = {
+        double dot = (xmax - xmin) / (GX1 - GX0);
+        double vv[11] = { xmin, xmax, xscl, dot, ymin, ymax, yscl, tmin, tmax, tpitch, 0 };
+        for(int q = 0; q < 10; q++) ev_num_text(vv[q], q == 3 ? 6 : 10, (char)0x87, v[q], 20);
+        popitem_t it[12] = {
             { "", "Draw", 0 }, { "Pre-set Windows", NULL, POP_CHEVRON },
             { "\x90 Minimum", v[0], 0 }, { "\x90 Maximum", v[1], 0 }, { "\x90 Scale", v[2], 0 },
-            { "y Minimum", v[3], 0 }, { "y Maximum", v[4], 0 }, { "y Scale", v[5], 0 },
+            { "\x90 Dot Value", v[3], 0 },
+            { "\xE6\xF1 Minimum", v[4], 0 }, { "\xE6\xF1 Maximum", v[5], 0 }, { "\xE6\xF1 Scale", v[6], 0 },
+            { "T,\xE6\x47 Minimum", v[7], 0 }, { "T,\xE6\x47 Maximum", v[8], 0 }, { "T,\xE6\x47 Pitch", v[9], 0 },
         };
-        sel = popup_list("View Window", it, 8, sel, behind_func);
+        sel = popup_list("View Window", it, 12, sel, behind_func);
         if(sel <= 0) return;
         if(sel == 1) {
             static popitem_t const pre[4] = { { "Initialize", NULL, 0 }, { "Trigonometric", NULL, 0 },
                                              { "Standard", NULL, 0 }, { "Square", NULL, 0 } };
             int p = popup_list("Pre-set Windows", pre, 4, 0, behind_func);
+            if(p >= 0) push_window();
             if(p == 0) { xmin = -6.3; xmax = 6.3; xscl = 1; ymin = -3.1; ymax = 3.1; yscl = 1; }
             if(p == 1) { xmin = -3 * M_PI; xmax = 3 * M_PI; xscl = M_PI / 2; ymin = -1.6; ymax = 1.6; yscl = 0.5; }
             if(p == 2) { xmin = -10; xmax = 10; xscl = 1; ymin = -10; ymax = 10; yscl = 1; }
@@ -459,8 +486,120 @@ static void view_window(void)
                 ymin = c - h; ymax = c + h;
             }
             sel = 0;
+            continue;
         }
+        static char const *const labels[12] = { 0, 0, "\x90 Minimum:", "\x90 Maximum:", "\x90 Scale:",
+            "\x90 Dot Value:", "\xE6\xF1 Minimum:", "\xE6\xF1 Maximum:", "\xE6\xF1 Scale:",
+            "T,\xE6\x47 Minimum:", "T,\xE6\x47 Maximum:", "T,\xE6\x47 Pitch:" };
+        double *dst[12] = { 0, 0, &xmin, &xmax, &xscl, NULL, &ymin, &ymax, &yscl, &tmin, &tmax, &tpitch };
+        expr_t *e = m2_new(NULL, 0, false);
+        cursor_t c = { e, 0 };
+        char old[24];
+        ev_num_text(sel == 5 ? dot : *dst[sel], 10, (char)0x87, old, sizeof old);
+        m2_insert_string(&c, old);
+        bool ok = popup_input(labels[sel], e, behind_func, -2);
+        double val;
+        char ascii[96];
+        m2_to_ascii(e, ascii, sizeof ascii);
+        if(ok && ev_value(ascii, &val)) {
+            push_window();
+            if(sel == 5) { double cx = (xmin + xmax) / 2; xmin = cx - val * (GX1 - GX0) / 2; xmax = cx + val * (GX1 - GX0) / 2; }
+            else *dst[sel] = val;
+        }
+        m2_free(e);
     }
+}
+
+/* Zoom (Tools > Zoom): In/Out by the factors (2, 2) about the centre, Auto
+   (y range from the graphs over the x range), Square, Integer (1 per dot),
+   Round (dot 0.1), Original (as first drawn), Previous. */
+static double zfx = 2, zfy = 2;
+static void draw_pointer(int cx, int cy);
+static void fn_label(int i);
+
+/* "Select center position" (Zoom In/Out, measured): trace-like pointer on
+   the first graph, X=/Y= readout, IN/OUT at the bottom right; OK picks */
+static bool pick_center(char const *what, double *px, double *py)
+{
+    /* a free pointer from the middle of the window (measured: X=0 Y=0 on the
+       Standard window); arrows move it 3 px */
+    int col = (GX0 + GX1) / 2, row = sy((ymin + ymax) / 2);
+    while(1) {
+        double x = xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0);
+        double y = ymin + (GY1 - row) * (ymax - ymin) / (GY1 - GY0);
+        if(fabs(x) < 1e-12 * (xmax - xmin)) x = 0;
+        if(fabs(y) < 1e-12 * (ymax - ymin)) y = 0;
+        no_tabs = true;
+        draw_graph();
+        no_tabs = false;
+        drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
+        os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, "Select center position");
+        draw_pointer(col, row);
+        char t[48], a[24];
+        ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
+        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        ev_num_text(y, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "Y=%s", a);
+        os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        int w = os_text_width(OSF_MENU, what);
+        os_text(OS_X + 378 - w, OS_Y + 174, OSF_MENU, OS_BLACK, what);
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_HOME) return false;
+        if(k == K_OK || k == K_EXE) { *px = x; *py = y; return true; }
+        if(k == K_RIGHT) col += 3;
+        if(k == K_LEFT) col -= 3;
+        if(k == K_UP) row -= 3;
+        if(k == K_DOWN) row += 3;
+    }
+}
+
+static void zoom(int z)
+{
+    double cx = (xmin + xmax) / 2, cy = (ymin + ymax) / 2;
+    double hx = (xmax - xmin) / 2, hy = (ymax - ymin) / 2;
+    if(z == 9) { if(nzoom_hist) set_window(zoom_hist[--nzoom_hist]); return; }
+    if(z == 2 || z == 3) {
+        double px, py;
+        if(!pick_center(z == 2 ? "IN" : "OUT", &px, &py)) return;
+        cx = px; cy = py;
+    }
+    push_window();
+    switch(z) {
+    case 2: hx /= zfx; hy /= zfy; break;
+    case 3: hx *= zfx; hy *= zfy; break;
+    case 4: hy = hx * (GY1 - GY0) / (GX1 - GX0); break;
+    case 5: hx = (GX1 - GX0) / 2.0; hy = (GY1 - GY0) / 2.0; cx = round(cx); cy = round(cy); break;
+    case 6: hx = 0.1 * (GX1 - GX0) / 2; hy = hx * (GY1 - GY0) / (GX1 - GX0); break;
+    case 7: set_window(orig); return;
+    case 0: {
+        double lo = 1e300, hi = -1e300;
+        for(int i = 0; i < nfn; i++) {
+            if(!fn[i].on || m2_empty(fn[i].e)) continue;
+            for(int x = GX0; x <= GX1; x += 2) {
+                bool ok;
+                double v = fval(i, xmin + (x - GX0) * (xmax - xmin) / (GX1 - GX0), &ok);
+                if(ok && !isnan(v) && fabs(v) < 1e50) { if(v < lo) lo = v; if(v > hi) hi = v; }
+            }
+        }
+        if(lo <= hi) { double m = (hi - lo) * 0.05 + 1e-9; cy = (lo + hi) / 2; hy = (hi - lo) / 2 + m; }
+        break; }
+    case 8: {
+        double v;
+        expr_t *e = m2_new(NULL, 0, false);
+        bool ok = popup_input("x Factor:", e, behind_func, -1);
+        char ascii[64];
+        m2_to_ascii(e, ascii, sizeof ascii);
+        if(ok && ev_value(ascii, &v) && v > 0) zfx = v;
+        m2_clear(e);
+        ok = popup_input("y Factor:", e, behind_func, -1);
+        m2_to_ascii(e, ascii, sizeof ascii);
+        if(ok && ev_value(ascii, &v) && v > 0) zfy = v;
+        m2_free(e);
+        nzoom_hist--;
+        return; }
+    default: nzoom_hist--; return;
+    }
+    xmin = cx - hx; xmax = cx + hx; ymin = cy - hy; ymax = cy + hy;
 }
 
 
@@ -870,6 +1009,14 @@ os_next_t gt_run(void)
                     if(s >= 0) gsolve(s);
                 }
                 if(t == 2) trace();
+                if(t == 4) {
+                    static popitem_t const zl[10] = { { "Zoom Auto", NULL, 0 }, { "Zoom Box", NULL, 0 },
+                        { "Zoom In", NULL, 0 }, { "Zoom Out", NULL, 0 }, { "Zoom Square", NULL, 0 },
+                        { "Zoom Integer", NULL, 0 }, { "Zoom Round", NULL, 0 }, { "Zoom Original", NULL, 0 },
+                        { "Zoom In/Out Factors", NULL, 0 }, { "Zoom Previous", NULL, 0 } };
+                    int z = popup_list("Zoom", zl, 10, 0, behind_graph);
+                    if(z >= 0) zoom(z);
+                }
             }
             if(k == K_BACK) tab = 0;
         }
