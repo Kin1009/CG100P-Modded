@@ -9,7 +9,7 @@
 | `emu/eqtest.py`, all scraped Equation screens | **239 of 239 exact** (194 of 194 distinct frames), 0 differing pixels. In the typing frames the blinking cursor is masked, as in `disttest.py` |
 | `emu/eqmanual.py`, screenshots from Casio's manual | 6 of 7 have 0 differing pixels (the manual's pictures are black and white, so shape only). The seventh differs only in its blue heading: it sits left of where OS 02.20 draws it, and the scrape agrees with CG100+ |
 | `cgos/tests/eqroots_test.py`, against NumPy | 6036 polynomials and 3000 linear systems, 0 failures. Every case built from integer, fraction, surd or complex roots came back in exact form |
-| Random keys under AddressSanitizer and UBSan | 2373 runs, no failures. 32 scripted sequences with leak checking: nothing from the new files |
+| Random keys under AddressSanitizer and UBSan | 1204 runs on the final code (and 1169 on an earlier version), no failures. 32 scripted sequences with leak checking: nothing from the new files |
 | `simtest.py` / `disttest.py` / `gttest2.py` | 261/273, 226/226, 223/238: unchanged. Run on my private simulator build with copies of the scripts pointed at it |
 | `./build.sh cgos` | succeeds, no warnings from the new files, `CGOS.g3a` 503,860 B |
 
