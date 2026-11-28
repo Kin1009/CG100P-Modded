@@ -11,6 +11,7 @@
 #include <gint/bfile.h>
 #include <gint/gint.h>
 #include <gint/kmalloc.h>
+#include <gint/usb.h>
 #include <string.h>
 
 #define ERR_NAME    -100   /* not an 8.3 name */
@@ -21,7 +22,7 @@
 
 #define WRITE_CHUNK (32 << 10)
 
-enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART };
+enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART, OP_FIND };
 
 typedef struct {
     uint16_t path[32];
@@ -30,6 +31,8 @@ typedef struct {
     int size;
     int offset, total;   /* OP_WRITE_PART (offset: OP_READ_PART too) */
     int result;
+    uint16_t found[0x10b];          /* OP_FIND */
+    struct BFile_FileInfo info;     /* OP_FIND */
 } job_t;
 
 static job_t *g_job;      /* P1 */
@@ -197,12 +200,45 @@ static int os_job(void *arg)
         break;
     }
 
+    case OP_FIND: {
+        /* MPM's own filter and order (FindAddins), so list positions agree */
+        int h = -1, n = 0;
+        rc = BFile_FindFirst(j->path, &h, j->found, &j->info);
+        while(rc == 0 && n < j->size) {
+            if(j->info.type != 0x00 && j->info.file_size >= 0x7002) {
+                file_entry_t *e = (file_entry_t *)j->buf + n;
+                int k = 0;
+                for(; k < 15 && j->found[k]; k++) e->name[k] = (char)j->found[k];
+                e->name[k] = 0;
+                e->size = j->info.file_size;
+                n++;
+            }
+            rc = BFile_FindNext(h, j->found, &j->info);
+        }
+        BFile_FindClose(h);
+        j->result = n;
+        break;
+    }
+
     case OP_DELETE:
         rc = BFile_Remove(j->path);
         j->result = (rc >= 0 || rc == BFile_EntryNotFound) ? 0 : rc;
         break;
     }
     return 0;
+}
+
+/* The OS call with the USB link open freezes the calculator (seen when
+   CG100+ started with the cable in and read the add-in list). Close the
+   link around every OS call and open it again after. */
+static void os_call(job_t *job)
+{
+    bool usb = usb_is_open();
+    if(usb) cg_remote_stop();
+    gint_world_switch(GINT_CALL(os_job, (void *)job));
+    gtlb_repair();
+    g_os_calls++;
+    if(usb) cg_remote_start();
 }
 
 static int run(int op, char const *name, uint8_t *p1buf, int size)
@@ -225,9 +261,7 @@ static int run(int op, char const *name, uint8_t *p1buf, int size)
     g_job->size = size;
     g_job->result = -1;
 
-    gint_world_switch(GINT_CALL(os_job, (void *)g_job));
-    gtlb_repair();
-    g_os_calls++;
+    os_call(g_job);
     return g_job->result;
 }
 
@@ -408,4 +442,31 @@ cg_protect_t cg_protect_info(void)
         .safe_start = gtlb_stats.safe,
     };
     return p;
+}
+
+/* The storage files matching a pattern such as "*.g3a" (folders and files
+   shorter than a g3a header left out, as MPM does), in the OS's order */
+int file_list(char const *pattern, file_entry_t *out, int max)
+{
+    if(max <= 0)
+        return 0;
+    if(!g_job && !(g_job = p1_alloc(sizeof *g_job)))
+        return ERR_MEMORY;
+    uint8_t *buf = p1_alloc(max * sizeof(file_entry_t));
+    if(!buf)
+        return ERR_MEMORY;
+    static char const prefix[] = "\\\\fls0\\";
+    int n = 0;
+    for(int i = 0; prefix[i]; i++) g_job->path[n++] = (uint8_t)prefix[i];
+    for(int i = 0; pattern[i] && n < 31; i++) g_job->path[n++] = (uint8_t)pattern[i];
+    g_job->path[n] = 0;
+    g_job->op = OP_FIND;
+    g_job->buf = buf;
+    g_job->size = max;
+    g_job->result = -1;
+    os_call(g_job);
+    int rc = g_job->result;
+    if(rc > 0) memcpy(out, buf, rc * sizeof(file_entry_t));
+    kfree(buf);
+    return rc;
 }

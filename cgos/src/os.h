@@ -31,6 +31,7 @@ typedef enum { GO_HOME, GO_QUIT } os_next_t;
 
 /* What the HOME screen asks main() to do */
 #define HOME_EXIT      -2      /* leave CG100+, back to the add-in list */
+#define HOME_ADDIN     1000    /* + n: start add-in n of MPM's list */
 
 /* HOME screen. Returns the index of the app to open. */
 int home_run(void);
