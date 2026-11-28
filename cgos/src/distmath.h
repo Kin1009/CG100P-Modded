@@ -135,7 +135,7 @@ static void dm_gamma_pq(double a, double x, double *lo, double *hi)
             d = 1 / d;
             double del = d * c;
             h *= del;
-            if(fabs(del - 1) < DM_EPS * 2) break;
+            if(fabs(del - 1) < DM_EPS * 4) break;     /* 1 +- 1 ulp */
         }
         *hi = h * pre; *lo = 1 - *hi;
     }
@@ -160,7 +160,7 @@ static double dm_betacf(double a, double b, double x)
         d = 1 / d;
         double del = d * c;
         h *= del;
-        if(fabs(del - 1) < DM_EPS * 2) break;
+        if(fabs(del - 1) < DM_EPS * 4) break;     /* 1 +- 1 ulp */
     }
     return h;
 }
@@ -447,11 +447,13 @@ static bool dm_inverse(dist_t const *D, int tail, double p, double *x)
         bool below = upper ? h > p : l < p;     /* the answer is above m */
         if(below) lo = m; else hi = m;
         if(hi - lo <= 1e-15 * fabs(m)) break;
+        /* an answer of 0 (the middle of Normal or t) needs no more */
+        if((D->d == D_NORMAL || D->d == D_STUDENT) && hi - lo < 1e-14) break;
     }
     double r = lo + (hi - lo) / 2;
     if((D->d == D_NORMAL || D->d == D_STUDENT) && fabs(r) < 1e-13) r = 0;
     *x = D->d == D_NORMAL ? D->a + D->b * r : r;
-    return true;
+    return fabs(*x) <= 1e99;        /* beyond the calculator's range: no answer */
 }
 
 #endif

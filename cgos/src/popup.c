@@ -346,7 +346,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
     while(1) {
         behind();
         popup_dim();
-        stretched_panel(54, 107, 0);
+        popup_frame(53, 108);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
         for(int x = 32; x <= 344; x += 2) px(x, 108, OS_BLACK);
         m2_draw(e, 54, 120, &c);

@@ -100,7 +100,7 @@ static void bar(int x0, int y0, int x1, int y1, uint16_t c)
     drect(OS_X + x0, OS_Y + y0, OS_X + x1, OS_Y + y1, c);
 }
 
-static int text(int x, int y, osfont_t f, uint16_t c, char const *s)
+static int put_text(int x, int y, osfont_t f, uint16_t c, char const *s)
 {
     return os_text(OS_X + x, OS_Y + y, f, c, s) - OS_X;
 }
@@ -193,12 +193,12 @@ static void draw_select(void)
     if(dsel > ltop + 2) ltop = dsel - 2;
     blank();
     image(0, 0, &img_dist_status);
-    text(0, 24, OSF_MATH, BLUE, "Select Distribution");
+    put_text(0, 24, OSF_MATH, BLUE, "Select Distribution");
     for(int k = 0; k < 3; k++) {
         int i = ltop + k, y = 48 + 48 * k;
         bool s = (i == dsel);
         if(s) bar(0, y, 378, y + 47, OS_BLACK);
-        text(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, info[i].name);
+        put_text(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, info[i].name);
         part(304, y, &img_dist_icons, 0, 48 * (i + (s ? D_COUNT : 0)), 72, 48);
     }
     scrollbar(D_COUNT, 3, ltop);
@@ -260,7 +260,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
     if(rtop > n - 6) rtop = n > 6 ? n - 6 : 0;
     blank();
     image(0, 0, &img_dist_status);
-    text(0, 24, OSF_MATH, BLUE, info[dsel].name);
+    put_text(0, 24, OSF_MATH, BLUE, info[dsel].name);
     for(int slot = 0; slot < 6 && rtop + slot < n; slot++) {
         int i = rtop + slot, y = 48 + 24 * slot, k = kind[i];
         bool sel = (i == row), editing = sel && edit;
@@ -271,14 +271,14 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         bool inv = sel && !editing;
         uint16_t fg = inv ? OS_WHITE : OS_BLACK;
         if(inv) bar(0, y, 377, y + 23, OS_BLACK);
-        text(k == R_TAIL ? 0 : 18, y, OSF_MATH, fg, line_label(k));
-        text(162, y, OSF_MATH, fg, ":");
+        put_text(k == R_TAIL ? 0 : 18, y, OSF_MATH, fg, line_label(k));
+        put_text(162, y, OSF_MATH, fg, ":");
         if(k == R_TAIL) {
             part(180, y, &img_dist_tail, inv ? 36 : 0, 24 * st[dsel].tail, 36, 24);
-            text(216, y, OSF_MATH, fg, tail_text[st[dsel].tail]);
+            put_text(216, y, OSF_MATH, fg, tail_text[st[dsel].tail]);
         }
-        else if(k == R_DATA) text(180, y, OSF_MATH, fg, "Variable");
-        else if(k == R_DZ) text(180, y, OSF_MATH, fg, st[dsel].dz ? "On" : "Off");
+        else if(k == R_DATA) put_text(180, y, OSF_MATH, fg, "Variable");
+        else if(k == R_DZ) put_text(180, y, OSF_MATH, fg, st[dsel].dz ? "On" : "Off");
         else if(k == R_COLOUR)
             popup_swatch(180, y + 3, popup_colours[st[dsel].colour], fg);
         else if(editing) {
@@ -289,7 +289,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         else {
             char t[32];
             num(*value_of(k), t, sizeof t);
-            text(180, y, OSF_MATH, fg, t);
+            put_text(180, y, OSF_MATH, fg, t);
         }
         if(inv) {
             if(k == R_TAIL || k == R_DATA || k == R_DZ || k == R_COLOUR)
@@ -359,7 +359,7 @@ static int tail_popup(void)
         draw_setup(NULL, NULL);
         popup_dim();
         popup_frame(py, ph);
-        text(43, y0 - 27, OSF_MENU, OS_BLACK, "Tail:");
+        put_text(43, y0 - 27, OSF_MENU, OS_BLACK, "Tail:");
         if(sel != 0) popup_row(y0 - 25, false, true, false);    /* the rule under the title */
         for(int i = 0; i < n; i++) {
             int y = y0 + 25 * i;
@@ -367,7 +367,7 @@ static int tail_popup(void)
             popup_row(y, s, i + 1 != sel && i < n - 1, i == cur);
             popup_badge(58, y - 2, i, s);
             part(83, y - 2, &img_dist_poptail, s ? 40 : 0, 22 * i, 40, 22);
-            text(127, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, tail_text[i]);
+            put_text(127, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, tail_text[i]);
         }
         dupdate();
         int k = key_wait();
@@ -529,8 +529,8 @@ static win_t window(void)
     w.ystep = (top >= 0.2 && top <= 0.5) ? 0.1 : ladder(top / 4.4);
     w.cmin = w.xmin; w.cmax = w.xmax; w.cscale = w.scale;
     if(dsel == D_CHI2 && D.a == 1) {
-        /* measured: the curve is placed a little apart from the grid */
-        w.cmin = -1.5013; w.cmax = 11.4754; w.cscale = 245.906; w.cbase = 190.1755;
+        /* measured: the curve's scale is a little above the grid's */
+        w.cmin = -1.49875; w.cmax = 11.50057; w.cscale = 248.324; w.cbase = 190.252;
     }
     return w;
 }
@@ -611,8 +611,8 @@ static void axis_label(int x, int y, osfont_t f, char const *t, int clip)
     for(int j = 0; j < h; j++)              /* keep what is above the clip row */
         for(int i = 0; i < tw; i++)
             keep[j * 64 + i] = gint_vram[DWIDTH * (OS_Y + y + j) + OS_X + x + i];
-    text(x + 1, y + 1, f, OS_WHITE, t);
-    text(x, y, f, OS_BLACK, t);
+    put_text(x + 1, y + 1, f, OS_WHITE, t);
+    put_text(x, y, f, OS_BLACK, t);
     for(int j = 0; j < h; j++)
         for(int i = 0; i < tw; i++) px(x + i, y + j, keep[j * 64 + i]);
 }
@@ -739,7 +739,7 @@ static void field(int x, int w, double v, int len, bool on)
     char t[48];
     field_text(v, len, t, sizeof t);
     if(on) bar(x, 24, x + w - 1, 42, OS_BLACK);
-    text(x + w - os_text_width(OSF_MENU, t), 25, OSF_MENU, on ? OS_WHITE : OS_BLACK, t);
+    put_text(x + w - os_text_width(OSF_MENU, t), 25, OSF_MENU, on ? OS_WHITE : OS_BLACK, t);
 }
 
 /* "name=value" on row 48; returns where the next one starts */
@@ -747,9 +747,9 @@ static int item(int x, char const *name, double v)
 {
     char t[32];
     ev_num_text(v, 10, NEG, t, sizeof t);
-    x = text(x, 48, OSF_MENU, OS_BLACK, name);
-    x = text(x, 48, OSF_MENU, OS_BLACK, "=");
-    int w = text(x, 48, OSF_MENU, OS_BLACK, t) - x;
+    x = put_text(x, 48, OSF_MENU, OS_BLACK, name);
+    x = put_text(x, 48, OSF_MENU, OS_BLACK, "=");
+    int w = put_text(x, 48, OSF_MENU, OS_BLACK, t) - x;
     return x + (w + 4 > 76 ? w + 4 : 76);
 }
 
@@ -762,19 +762,19 @@ static void draw_results(void)
 
     int x;
     if(s->tail == TAIL_RANGE) {
-        x = text(0, 25, OSF_MENU, OS_BLACK, "P(");
+        x = put_text(0, 25, OSF_MENU, OS_BLACK, "P(");
         field(x, 72, s->lo, 6, focus == 0);
-        x = text(x + 72, 25, OSF_MENU, OS_BLACK, "\x10X\x10");
+        x = put_text(x + 72, 25, OSF_MENU, OS_BLACK, "\x10X\x10");
         field(x, 72, s->hi, 6, focus == 1);
         x += 72;
     }
     else {
-        x = text(0, 25, OSF_MENU, OS_BLACK,
+        x = put_text(0, 25, OSF_MENU, OS_BLACK,
                  s->tail == TAIL_LE ? "P(X\x10" : s->tail == TAIL_GE ? "P(X\x12" : "P(X=");
         field(x, 72, s->x, 6, focus == 0);
         x += 72;
     }
-    x = text(x, 25, OSF_MENU, OS_BLACK, ")=");
+    x = put_text(x, 25, OSF_MENU, OS_BLACK, ")=");
     field(x, 156, prob, 12, focus == nfields() - 1);
 
     int n = 0;
@@ -787,6 +787,13 @@ static void draw_results(void)
     else image(0, 193, &img_dist_tabs_results);
 }
 
+/* Behind "Enter Value" the status bar is the plain one again */
+static void behind_value(void)
+{
+    draw_results();
+    image(0, 0, &img_dist_status);
+}
+
 /* Type a new value into the highlighted field. On the probability this is
    the inverse calculation. */
 static void edit_result(int first)
@@ -795,7 +802,7 @@ static void edit_result(int first)
     bool on_p = focus == nfields() - 1;
     if(on_p && (s->tail == TAIL_RANGE || s->tail == TAIL_EQ)) return;
     expr_t *e = m2_new(NULL, 0, false);
-    if(popup_value("Enter Value", e, draw_results, first) && !m2_empty(e)) {
+    if(popup_value("Enter Value", e, behind_value, first) && !m2_empty(e)) {
         char ascii[160];
         m2_to_ascii(e, ascii, sizeof ascii);
         double v;
