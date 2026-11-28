@@ -50,7 +50,11 @@ static int shade_fn = -1;
 static double shade_lo, shade_hi;
 static bool guide_on;
 static double guide_x, guide_y;
-static bool no_tabs;           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
+static bool no_tabs;
+static bool graph_full;           /* after a tool: the tab bar stays away */
+#define NMARK 16
+static double mark_x[NMARK], mark_y[NMARK];
+static int nmark;                 /* points kept with OK in Trace */           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
 static int hilite = -1, hilite2 = -1, label2 = -1;        /* G-Solve graph selection: this one is drawn yellow */
 static double xmin = -6.3, xmax = 6.3, xscl = 1, ymin = -3.1, ymax = 3.1, yscl = 1;
 
@@ -472,6 +476,15 @@ static void shade_area(void)
     }
 }
 
+static void guides(double x, double y)
+{
+    int gx = sx(x), gy = sy(y), ax0 = sx(0), ay0 = sy(0);
+    for(int k = 3; k < abs(gy - ay0); k += 3) plot(gx, ay0 + (gy < ay0 ? -k : k), OS_BLACK);
+    for(int k = 3; k < abs(gx - ax0); k += 3) plot(ax0 + (gx < ax0 ? -k : k), gy, OS_BLACK);
+}
+
+static void coord_text(double x, double y, char *out, int size);
+
 #ifndef LABEL_NEG
 #define LABEL_NEG ((char)0x87)
 #endif
@@ -552,11 +565,17 @@ static void draw_graph(void)
             px = x; py = y;
         }
     }
-    /* G-Solve: dotted lines from the result to both axes, over the curves */
-    if(guide_on) {
-        int gx = sx(guide_x), gy = sy(guide_y), ax0 = sx(0), ay0 = sy(0);
-        for(int k = 3; k < abs(gy - ay0); k += 3) plot(gx, ay0 + (gy < ay0 ? -k : k), OS_BLACK);
-        for(int k = 3; k < abs(gx - ax0); k += 3) plot(ax0 + (gx < ax0 ? -k : k), gy, OS_BLACK);
+    /* Trace and G-Solve: dotted lines from the point to both axes */
+    if(guide_on) guides(guide_x, guide_y);
+    for(int i = 0; i < nmark; i++) {
+        guides(mark_x[i], mark_y[i]);
+        int cx = sx(mark_x[i]), cy = sy(mark_y[i]);
+        static uint8_t const half[9] = { 2, 3, 4, 4, 4, 4, 4, 3, 2 };
+        for(int r = 0; r < 9; r++)
+            for(int d = -half[r]; d <= half[r]; d++) plot(cx + d, cy - 4 + r, 0xf800);
+        char t[40];
+        coord_text(mark_x[i], mark_y[i], t, sizeof t);
+        os_text(OS_X + cx - 8 - os_text_width(OSF_SMALL, t), OS_Y + cy - 11, OSF_SMALL, OS_BLACK, t);
     }
     draw_sketches();
     if(!no_tabs) {
@@ -565,7 +584,28 @@ static void draw_graph(void)
     }
 }
 
-static void behind_graph(void) { draw_graph(); }
+static void full_marks(void)
+{
+    for(int r = 0; r < FULL_ICON_H; r++)
+        for(int c = 0; c < FULL_ICON_W; c++)
+            gint_vram[DWIDTH * (OS_Y + 3 + r) + OS_X + 320 + c] =
+                (full_icon[r * ((FULL_ICON_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1 ? OS_BLACK : OS_WHITE;
+    for(int r = 0; r < FULL_PEEK_H; r++)
+        for(int c = 0; c < FULL_PEEK_W; c++)
+            if((full_peek[r * ((FULL_PEEK_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1)
+                gint_vram[DWIDTH * (OS_Y + 213 + r) + OS_X + 332 + c] = OS_BLACK;
+}
+
+static void graph_screen(void)
+{
+    if(!graph_full) { draw_graph(); return; }
+    no_tabs = true;
+    draw_graph();
+    no_tabs = false;
+    full_marks();
+}
+
+static void behind_graph(void) { graph_screen(); }
 
 /* Trace (measured, Standard window): the graph without the tab bar, the
    status bar "[OK]: Show coordinates", the function in its colour (menu
@@ -600,54 +640,83 @@ static void fn_label_at(int i, int y)
     os_text(OS_X, OS_Y + y, OSF_MENU, colours[i % 3], t);
 }
 
+static bool ask_number(char const *label, double *v, int first, void (*under)(void));
+static struct { int fi, col; double x; bool coords; } tr;
+
+static void trace_screen(void)
+{
+    bool ok;
+    double y = fval(tr.fi, tr.x, &ok);
+    no_tabs = true;
+    guide_on = ok;
+    guide_x = tr.x;
+    guide_y = y;
+    draw_graph();
+    guide_on = false;
+    no_tabs = false;
+    dimage(OS_X, OS_Y, &img_gt_status_trace);
+    fn_label(tr.fi);
+    char xs[24], ys[24] = "", t[64];
+    ev_num_text(tr.x, 10, (char)0x87, xs, sizeof xs);
+    if(ok) {
+        ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
+        int cx = sx(tr.x), cy = sy(y);
+        draw_pointer(cx, cy);
+        if(tr.coords) {
+            coord_text(tr.x, y, t, sizeof t);
+            os_text(OS_X + cx + 9, OS_Y + cy + 2, OSF_SMALL, OS_BLACK, t);
+        }
+    }
+    snprintf(t, sizeof t, "X=%s", xs);
+    os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+    snprintf(t, sizeof t, "Y=%s", ys);
+    os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+}
+
+/* Trace: LEFT/RIGHT move 3 columns, UP/DOWN change graph, a number goes to
+   that x, OK keeps the point with its coordinates, BACK leaves */
 static void trace(void)
 {
-    int fi = 0;
-    while(fi < nfn && (!fn[fi].on || m2_empty(fn[fi].e))) fi++;
-    if(fi >= nfn) return;
-    int col = (GX0 + GX1) / 2;
-    bool coords = true;
+    tr.fi = 0;
+    while(tr.fi < nfn && (!fn[tr.fi].on || m2_empty(fn[tr.fi].e))) tr.fi++;
+    if(tr.fi >= nfn) return;
+    tr.col = (GX0 + GX1) / 2;
+    tr.x = xmin + (tr.col - GX0) * (xmax - xmin) / (GX1 - GX0);
+    tr.coords = true;
     key_wait_release();
     while(1) {
-        double x = xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0);
-        if(fabs(x) < 1e-12 * (xmax - xmin)) x = 0;
-        bool ok;
-        double y = fval(fi, x, &ok);
-        no_tabs = true;
-        draw_graph();
-        no_tabs = false;
-        dimage(OS_X, OS_Y, &img_gt_status_trace);
-        fn_label(fi);
-        char xs[24], ys[24], t[64];
-        ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
-        if(ok) ev_num_text(y, 10, (char)0x87, ys, sizeof ys); else snprintf(ys, sizeof ys, "");
-        if(ok) {
-            int cy = sy(y);
-            draw_pointer(col, cy);
-            if(coords) {
-                coord_text(x, y, t, sizeof t);
-                os_text(OS_X + col + 9, OS_Y + cy + 2, OSF_SMALL, OS_BLACK, t);
-            }
-        }
-        snprintf(t, sizeof t, "X=%s", xs);
-        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
-        snprintf(t, sizeof t, "Y=%s", ys);
-        os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        if(fabs(tr.x) < 1e-12 * (xmax - xmin)) tr.x = 0;
+        trace_screen();
         dupdate();
         int k = key_wait();
-        if(k == K_BACK || k == K_AC || k == K_EXE) break;
-        if(k == K_HOME) break;
-        if(k == K_RIGHT) col += 3;
-        if(k == K_LEFT) col -= 3;
-        if(k == K_OK) coords = !coords;
+        if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
+        if(k == K_RIGHT || k == K_LEFT) {
+            tr.col += k == K_RIGHT ? 3 : -3;
+            if(tr.col < GX0) tr.col = GX0;
+            if(tr.col > GX1) tr.col = GX1;
+            tr.x = xmin + (tr.col - GX0) * (xmax - xmin) / (GX1 - GX0);
+        }
+        if(k == K_OK && nmark < NMARK) {
+            bool ok;
+            double y = fval(tr.fi, tr.x, &ok);
+            if(ok) { mark_x[nmark] = tr.x; mark_y[nmark] = y; nmark++; }
+        }
+        if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
+            double v;
+            if(ask_number("X:", &v, k, trace_screen)) {
+                tr.x = v;
+                tr.col = sx(v);
+            }
+        }
         if(k == K_DOWN || k == K_UP) {
             int d = k == K_DOWN ? 1 : nfn - 1;
             for(int s = 0; s < nfn; s++) {
-                fi = (fi + d) % nfn;
-                if(fn[fi].on && !m2_empty(fn[fi].e)) break;
+                tr.fi = (tr.fi + d) % nfn;
+                if(fn[tr.fi].on && !m2_empty(fn[tr.fi].e)) break;
             }
         }
     }
+    graph_full = true;
 }
 static void behind_func(void) { draw_functions(NULL, -1); }
 
@@ -1597,7 +1666,7 @@ os_next_t gt_run(void)
     key_wait_release();
     while(1) {
         if(tab == 0) draw_functions(NULL, -1);
-        else if(tab == 1) draw_graph();
+        else if(tab == 1) graph_screen();
         else draw_table();
         dupdate();
         int k = key_wait();
@@ -1605,6 +1674,8 @@ os_next_t gt_run(void)
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             tab = (tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             points_mode = 0;
+            graph_full = false;
+            nmark = 0;
             if(tab == 1 && show_vwin) view_window(behind_func, true);
             if(tab == 2) table_ready();
             continue;
@@ -1640,7 +1711,7 @@ os_next_t gt_run(void)
             int rows = frows();
             if(k == K_DOWN) fsel = fsel >= rows + 1 ? -1 : fsel + 1;
             if(k == K_UP) fsel = fsel <= -1 ? rows + 1 : fsel - 1;
-            if(fsel == rows && (k == K_OK || k == K_EXE)) { tab = 1; points_mode = 0; continue; }
+            if(fsel == rows && (k == K_OK || k == K_EXE)) { tab = 1; points_mode = 0; graph_full = false; nmark = 0; continue; }
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { tab = 2; table_ready(); trow = ttop = tcol = 0; continue; }
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { if(view_window(behind_func, true)) { tab = 1; points_mode = 0; } continue; }
             if(fsel < 0 || fsel >= rows) continue;
@@ -1662,7 +1733,7 @@ os_next_t gt_run(void)
                         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
                         { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
                     int s = popup_list("Tools > Graph Solve", gs, 8, 0, behind_graph);
-                    if(s >= 0) gsolve(s);
+                    if(s >= 0) { gsolve(s); graph_full = true; }
                 }
                 if(t == 2) trace();
                 if(t == 3) popup_message("Equation does not", "have a parameter .", behind_graph);
@@ -1672,7 +1743,7 @@ os_next_t gt_run(void)
                         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
                         { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
                     int s = popup_list("Tools > Sketch", sl, 11, 0, behind_graph);
-                    if(s >= 0) sketch(s);
+                    if(s >= 0) { sketch(s); graph_full = true; if(s == 0) nmark = 0; }
                 }
                 if(t == 4) {
                     static popitem_t const zl[10] = { { "Zoom Auto", NULL, 0 }, { "Zoom Box", NULL, 0 },
@@ -1680,7 +1751,7 @@ os_next_t gt_run(void)
                         { "Zoom Integer", NULL, 0 }, { "Zoom Round", NULL, 0 }, { "Zoom Original", NULL, 0 },
                         { "Zoom In/Out Factors", NULL, 0 }, { "Zoom Previous", NULL, 0 } };
                     int z = popup_list("Tools > Zoom", zl, 10, 0, behind_graph);
-                    if(z >= 0) zoom(z);
+                    if(z >= 0) { zoom(z); graph_full = true; }
                 }
             }
             if(k == K_SETTINGS) gt_settings(behind_graph);
