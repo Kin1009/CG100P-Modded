@@ -6,14 +6,30 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef enum { IT_CHAR, IT_FRAC, IT_SQRT, IT_POW } itemkind_t;
+typedef enum {
+    IT_CHAR,    /* one Casio character, or a token (code >= TOK_BASE) */
+    IT_FRAC,    /* a / b */
+    IT_SQRT,    /* √a */
+    IT_POW,     /* raised a (exponent) */
+    IT_MIXED,   /* a b/c */
+    IT_NROOT,   /* a-th root of b (a small, top left) */
+    IT_LOGB,    /* log_a(b) */
+    IT_POWB,    /* empty base a raised to b: ^ or x² with nothing before them */
+} itemkind_t;
+
+/* Tokens: several characters typed and deleted as one (sin(, Ans...) */
+#define TOK_BASE 0xF000
+enum {
+    TOK_SIN = TOK_BASE, TOK_COS, TOK_TAN, TOK_ASIN, TOK_ACOS, TOK_ATAN,
+    TOK_LOG, TOK_LN, TOK_ANS, TOK_COUNT_
+};
 
 typedef struct expr expr_t;
 
 typedef struct {
     uint8_t kind;
     uint16_t code;          /* IT_CHAR: Casio code (one byte, or lead << 8 | second) */
-    expr_t *a, *b;          /* slots: FRAC a = numerator, b = denominator; SQRT/POW a */
+    expr_t *a, *b, *c;      /* slots, in typing order */
 } item_t;
 
 struct expr {
@@ -21,7 +37,7 @@ struct expr {
     item_t *it;
     expr_t *parent;         /* NULL for a line */
     int parent_item;        /* index of the template in the parent */
-    bool small;             /* drawn in the small font (exponents) */
+    bool small;             /* drawn in the small font (exponents, indices) */
 };
 
 typedef struct { expr_t *e; int pos; } cursor_t;
@@ -30,10 +46,12 @@ expr_t *m2_new(expr_t *parent, int parent_item, bool small);
 void m2_free(expr_t *e);
 void m2_clear(expr_t *e);
 bool m2_empty(expr_t const *e);
+expr_t *m2_copy(expr_t const *e, expr_t *parent, int parent_item);
 
 /* Editing at the cursor */
 void m2_insert_char(cursor_t *c, uint16_t code);
 void m2_insert_string(cursor_t *c, char const *casio);   /* Casio-coded string */
+void m2_insert_template(cursor_t *c, int kind);           /* cursor goes in its first slot */
 void m2_insert_frac(cursor_t *c);
 void m2_insert_sqrt(cursor_t *c);
 void m2_insert_pow(cursor_t *c, char const *exp);         /* exp NULL: empty */
@@ -45,11 +63,14 @@ bool m2_down(cursor_t *c);
 
 /* Layout: width, rows above and below the main line's top L */
 void m2_measure(expr_t const *e, int *w, int *up, int *down);
-/* Draw with the main line's top at L; if c is given, draw the cursor too */
+/* Draw with the main line's top at L. With a cursor (the input line), the
+   cursor is drawn and brackets are blue, as Calculate does. */
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c);
+/* Only rows y0..y1 are drawn from now on (screen rows, 0 = top) */
+void m2_clip(int y0, int y1);
+void m2_draw_color(expr_t const *e, int x, int L, uint16_t color);
 
-/* Plain-ASCII form for the evaluator: fractions -> ((a)/(b)), roots -> sqrt(a),
-   powers -> ^(a), Casio codes -> ASCII names. */
+/* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
 void m2_to_ascii(expr_t const *e, char *out, int size);
 
 #endif

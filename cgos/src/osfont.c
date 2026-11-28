@@ -30,7 +30,12 @@ static propfont_t const fonts[] = {
 #define MATH_BASE  0x8049b184u
 #define MATH_ADV   18
 
+#ifdef M2_HOST
+extern uint8_t const *m2_os;      /* simulator: the OS image, file offset = address - 0x80000000 */
+static inline uint8_t rd8(uint32_t a) { return m2_os[a - 0x80000000u]; }
+#else
 static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
+#endif
 
 static void plot(int x, int y, uint16_t color)
 {

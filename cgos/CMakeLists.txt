@@ -8,4 +8,5 @@ file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CGOS"
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   SOURCES ${CGOS_SOURCES}
-  ASSETS assets/home_cells.png assets/statusbar_home.png assets/calc_status.png assets/calc_tabs.png)
+  ASSETS assets/home_cells.png assets/statusbar_home.png assets/calc_status.png assets/calc_tabs.png
+  assets/mod_shift.png assets/mod_alpha.png assets/mod_alock.png)

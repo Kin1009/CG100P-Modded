@@ -32,6 +32,23 @@ static uint16_t const radical_tick[8] = {
 
 //--- Pixels -----------------------------------------------------------------
 
+#define OS_BLUE 0x001f            /* Calculate's brackets in the input line */
+
+/* Tokens: Casio-coded text drawn character by character */
+static char const *const tokens[TOK_COUNT_ - TOK_BASE] = {
+    [TOK_SIN - TOK_BASE]  = "sin(",          [TOK_COS - TOK_BASE]  = "cos(",
+    [TOK_TAN - TOK_BASE]  = "tan(",          [TOK_ASIN - TOK_BASE] = "sin\xE5\xCA(",
+    [TOK_ACOS - TOK_BASE] = "cos\xE5\xCA(", [TOK_ATAN - TOK_BASE] = "tan\xE5\xCA(",
+    [TOK_LOG - TOK_BASE]  = "log(",          [TOK_LN - TOK_BASE]   = "ln(",
+    [TOK_ANS - TOK_BASE]  = "Ans",
+};
+static char const *const tok_ascii[TOK_COUNT_ - TOK_BASE] = {
+    "sin(", "cos(", "tan(", "asin(", "acos(", "atan(", "log(", "ln(", "Ans",
+};
+
+static uint16_t ink = OS_BLACK;   /* colour of the text being drawn */
+static bool blue_brackets;        /* drawing the input line */
+
 #ifdef M2_HOST
 extern uint8_t const *m2_os;      /* host test: the OS image, file offset = address - 0x80000000 */
 static inline uint8_t rd8(uint32_t a) { return m2_os[a - 0x80000000u]; }
@@ -39,11 +56,16 @@ static inline uint8_t rd8(uint32_t a) { return m2_os[a - 0x80000000u]; }
 static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
 #endif
 
+static int clip0 = 0, clip1 = OS_H - 1;   /* rows that may be drawn */
+
+void m2_clip(int y0, int y1) { clip0 = y0; clip1 = y1; }
+
 static void px(int x, int y)
 {
+    if(y < clip0 || y > clip1) return;
     x += OS_X; y += OS_Y;
     if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT)
-        gint_vram[DWIDTH * y + x] = OS_BLACK;
+        gint_vram[DWIDTH * y + x] = ink;
 }
 
 static void hline(int x0, int x1, int y) { for(int x = x0; x <= x1; x++) px(x, y); }
@@ -55,14 +77,48 @@ static void outline(int x, int y, int w, int h)
     vline(x, y, y + h - 1); vline(x + w - 1, y, y + h - 1);
 }
 
-static void glyph(int x, int y, uint16_t code, bool small)
+static void glyph1(int x, int y, uint16_t code, bool small);
+
+/* A character or token; brackets turn blue in the input line */
+static int glyph(int x, int y, uint16_t code, bool small)
 {
+    int adv = small ? SMALL_ADV : BIG_ADV;
+    if(code >= TOK_BASE) {
+        unsigned char const *t = (unsigned char const *)tokens[code - TOK_BASE];
+        int x0 = x, len;
+        while(*t) {
+            math_cell(t, &len);
+            glyph1(x, y, len == 2 ? (t[0] << 8 | t[1]) : t[0], small);
+            x += adv;
+            t += len;
+        }
+        return x - x0;
+    }
+    glyph1(x, y, code, small);
+    return adv;
+}
+
+static int code_width(uint16_t code, bool small)
+{
+    int adv = small ? SMALL_ADV : BIG_ADV;
+    if(code < TOK_BASE)
+        return adv;
+    int n = 0, len;
+    for(unsigned char const *t = (unsigned char const *)tokens[code - TOK_BASE]; *t; t += len, n++)
+        math_cell(t, &len);
+    return n * adv;
+}
+
+static void glyph1(int x, int y, uint16_t code, bool small)
+{
+    uint16_t saved = ink;
+    if(blue_brackets && (code == '(' || code == ')'))
+        ink = OS_BLUE;
     unsigned char s[3] = { (unsigned char)(code >> 8), (unsigned char)code, 0 };
     int len, cell;
     if(code < 0x100) { s[0] = code; s[1] = 0; }
     cell = math_cell(s, &len);
-    if(cell < 0)
-        return;
+    if(cell < 0) { ink = saved; return; }
     if(!small) {
         uint32_t g = 0x8049b184u + 72 * cell;
         for(int r = 0; r < 24; r++) {
@@ -73,7 +129,7 @@ static void glyph(int x, int y, uint16_t code, bool small)
     }
     else {
         /* small maths font: one-byte codes only for now */
-        if(code > 0xD8) return;
+        if(code > 0xD8) { ink = saved; return; }
         uint32_t g = 0x804ae804u + 36 * code;
         for(int r = 0; r < 18; r++) {
             unsigned b = (rd8(g + 2 * r) << 8) | rd8(g + 2 * r + 1);
@@ -81,6 +137,7 @@ static void glyph(int x, int y, uint16_t code, bool small)
                 if((b >> (15 - i)) & 1) px(x + i, y + r);
         }
     }
+    ink = saved;
 }
 
 //--- Tree -------------------------------------------------------------------
@@ -99,7 +156,8 @@ static void free_item(item_t *it)
 {
     if(it->a) m2_free(it->a);
     if(it->b) m2_free(it->b);
-    it->a = it->b = NULL;
+    if(it->c) m2_free(it->c);
+    it->a = it->b = it->c = NULL;
 }
 
 void m2_clear(expr_t *e)
@@ -122,12 +180,41 @@ bool m2_empty(expr_t const *e)
     return e->n == 0;
 }
 
+expr_t *m2_copy(expr_t const *e, expr_t *parent, int parent_item)
+{
+    expr_t *d = m2_new(parent, parent_item, e->small);
+    if(!d) return NULL;
+    if(e->n) {
+        d->it = malloc(e->n * sizeof *d->it);
+        if(!d->it) { free(d); return NULL; }
+        d->cap = d->n = e->n;
+        for(int i = 0; i < e->n; i++) {
+            d->it[i] = e->it[i];
+            if(e->it[i].a) d->it[i].a = m2_copy(e->it[i].a, d, i);
+            if(e->it[i].b) d->it[i].b = m2_copy(e->it[i].b, d, i);
+            if(e->it[i].c) d->it[i].c = m2_copy(e->it[i].c, d, i);
+        }
+    }
+    return d;
+}
+
+/* The slots of a template, in typing order */
+static int slots(item_t const *it, expr_t **s)
+{
+    int n = 0;
+    if(it->a) s[n++] = it->a;
+    if(it->b) s[n++] = it->b;
+    if(it->c) s[n++] = it->c;
+    return n;
+}
+
 /* Children remember their index in the parent: fix after a shift */
 static void renumber(expr_t *e, int from)
 {
     for(int i = from; i < e->n; i++) {
         if(e->it[i].a) e->it[i].a->parent_item = i;
         if(e->it[i].b) e->it[i].b->parent_item = i;
+        if(e->it[i].c) e->it[i].c->parent_item = i;
     }
 }
 
@@ -168,43 +255,42 @@ void m2_insert_string(cursor_t *c, char const *s)
     }
 }
 
-static void insert_template(cursor_t *c, int kind, bool two)
+void m2_insert_template(cursor_t *c, int kind)
 {
     int at = c->pos;
     item_t *it = insert_item(c);
     if(!it) return;
     it->kind = kind;
-    bool small = c->e->small || kind == IT_POW;
-    it->a = m2_new(c->e, at, small);
-    if(two) it->b = m2_new(c->e, at, small);
+    bool sm = c->e->small;
+    switch(kind) {
+    case IT_FRAC:
+        it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, sm); break;
+    case IT_SQRT:
+        it->a = m2_new(c->e, at, sm); break;
+    case IT_POW:
+        it->a = m2_new(c->e, at, true); break;
+    case IT_MIXED:
+        it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, sm); it->c = m2_new(c->e, at, sm); break;
+    case IT_NROOT:
+    case IT_LOGB:
+        it->a = m2_new(c->e, at, true); it->b = m2_new(c->e, at, sm); break;
+    case IT_POWB:
+        it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, true); break;
+    }
     c->e = it->a;
     c->pos = 0;
 }
 
-void m2_insert_frac(cursor_t *c) { insert_template(c, IT_FRAC, true); }
-void m2_insert_sqrt(cursor_t *c) { insert_template(c, IT_SQRT, false); }
+void m2_insert_frac(cursor_t *c) { m2_insert_template(c, IT_FRAC); }
+void m2_insert_sqrt(cursor_t *c) { m2_insert_template(c, IT_SQRT); }
 
 void m2_insert_pow(cursor_t *c, char const *exp)
 {
-    insert_template(c, IT_POW, false);
+    m2_insert_template(c, IT_POW);
     if(exp) {
         m2_insert_string(c, exp);
         m2_right(c);                       /* leave the exponent */
     }
-}
-
-static void exit_after(cursor_t *c)
-{
-    expr_t *e = c->e;
-    c->pos = e->parent_item + 1;
-    c->e = e->parent;
-}
-
-static void exit_before(cursor_t *c)
-{
-    expr_t *e = c->e;
-    c->pos = e->parent_item;
-    c->e = e->parent;
 }
 
 void m2_right(cursor_t *c)
@@ -217,9 +303,12 @@ void m2_right(cursor_t *c)
         return;
     }
     if(!e->parent) return;
-    item_t *t = &e->parent->it[e->parent_item];
-    if(t->kind == IT_FRAC && e == t->a) { c->e = t->b; c->pos = 0; }
-    else exit_after(c);
+    expr_t *s[3];
+    int n = slots(&e->parent->it[e->parent_item], s);
+    for(int i = 0; i < n - 1; i++)
+        if(s[i] == e) { c->e = s[i + 1]; c->pos = 0; return; }
+    c->pos = e->parent_item + 1;
+    c->e = e->parent;
 }
 
 void m2_left(cursor_t *c)
@@ -229,24 +318,33 @@ void m2_left(cursor_t *c)
         item_t *it = &e->it[c->pos - 1];
         if(it->kind == IT_CHAR) c->pos--;
         else {
-            expr_t *slot = (it->kind == IT_FRAC) ? it->b : it->a;
-            c->e = slot;
-            c->pos = slot->n;
+            expr_t *s[3];
+            int n = slots(it, s);
+            c->e = s[n - 1];
+            c->pos = c->e->n;
         }
         return;
     }
     if(!e->parent) return;
-    item_t *t = &e->parent->it[e->parent_item];
-    if(t->kind == IT_FRAC && e == t->b) { c->e = t->a; c->pos = t->a->n; }
-    else exit_before(c);
+    expr_t *s[3];
+    int n = slots(&e->parent->it[e->parent_item], s);
+    for(int i = 1; i < n; i++)
+        if(s[i] == e) { c->e = s[i - 1]; c->pos = c->e->n; return; }
+    c->pos = e->parent_item;
+    c->e = e->parent;
 }
 
+/* UP/DOWN move between a fraction's numerator and denominator */
 static bool vertical(cursor_t *c, bool down)
 {
     for(expr_t *e = c->e; e && e->parent; e = e->parent) {
         item_t *t = &e->parent->it[e->parent_item];
-        if(t->kind != IT_FRAC) continue;
-        expr_t *to = down ? t->b : t->a;
+        expr_t *num, *den;
+        if(t->kind == IT_FRAC)       { num = t->a; den = t->b; }
+        else if(t->kind == IT_MIXED) { num = t->b; den = t->c; }
+        else continue;
+        if(e != num && e != den) continue;
+        expr_t *to = down ? den : num;
         if(to == e) continue;
         c->e = to;
         c->pos = (c->pos < to->n) ? c->pos : to->n;
@@ -274,7 +372,10 @@ void m2_delete(cursor_t *c)
     expr_t *p = e->parent;
     int i = e->parent_item;
     item_t *t = &p->it[i];
-    if((t->a && t->a->n) || (t->b && t->b->n)) { m2_left(c); return; }
+    expr_t *s[3];
+    int n = slots(t, s);
+    for(int k = 0; k < n; k++)
+        if(s[k]->n) { m2_left(c); return; }
     free_item(t);
     memmove(&p->it[i], &p->it[i + 1], (p->n - i - 1) * sizeof *p->it);
     p->n--;
@@ -283,33 +384,86 @@ void m2_delete(cursor_t *c)
     c->pos = i;
 }
 
-//--- Layout -----------------------------------------------------------------
+//--- Layout -------------------------------------------------------------------
 
 /* Rows a slot reaches above its main line, as fraction spacing counts them:
    the top row of a template's border sits in the gap (measured with √). */
 static int inner_up(int up) { return up > 0 ? up - 1 : up; }
+
+typedef struct { int barw, t_num, t_bar, t_den, down, aw, bw; } fracgeom_t;
+
+/* A fraction: positions relative to its top T = L - AXIS */
+static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
+{
+    fracgeom_t g;
+    int au, ad, bu, bd;
+    m2_measure(num, &g.aw, &au, &ad);
+    m2_measure(den, &g.bw, &bu, &bd);
+    g.barw = (g.aw > g.bw ? g.aw : g.bw) + 7;
+    g.t_num = 1 + inner_up(au);
+    g.t_bar = g.t_num + ad + 3;
+    g.t_den = g.t_bar + 5 + inner_up(bu);
+    g.down = g.t_den + bd - AXIS;
+    return g;
+}
+
+/* nth root: index slot (small) at x + 4, its line 8 rows above the
+   radical's bar; the radical starts at x + index width - 6 (measured with
+   an empty index and with 3, OS 02.20) */
+#define NROOT_IX      4
+#define NROOT_DX(iw)  ((iw) - 6)
+/* log_a(b): the template reaches one row above its line; the base (small
+   font) at x + 55 on a line 11 rows lower, then "(" at x + 54 + base width */
+#define LOG_W     (3 * BIG_ADV)
+#define LOGB_SUB  11
+/* a b/c: the whole part starts 3 px in */
+#define MIXED_X   3
 
 static void measure_item(item_t const *it, bool small, int *w, int *up, int *down)
 {
     int aw, au, ad, bw, bu, bd;
     switch(it->kind) {
     case IT_CHAR:
-        *w = small ? SMALL_ADV : BIG_ADV; *up = 0; *down = small ? 17 : 21;
+        *w = code_width(it->code, small); *up = 0; *down = small ? 17 : 21;
         break;
     case IT_FRAC: {
+        fracgeom_t g = frac_geom(it->a, it->b);
+        *w = g.barw + 1; *up = AXIS; *down = g.down;
+        break; }
+    case IT_MIXED: {
         m2_measure(it->a, &aw, &au, &ad);
-        m2_measure(it->b, &bw, &bu, &bd);
-        int barw = (aw > bw ? aw : bw) + 7;
-        int t_num = 1 + inner_up(au), t_bar = t_num + ad + 3, t_den = t_bar + 5 + inner_up(bu);
-        *w = barw + 1; *up = AXIS; *down = t_den + bd - AXIS;
+        fracgeom_t g = frac_geom(it->b, it->c);
+        *w = MIXED_X + aw + g.barw + 1;
+        *up = au > AXIS ? au : AXIS;
+        *down = ad > g.down ? ad : g.down;
         break; }
     case IT_SQRT:
         m2_measure(it->a, &aw, &au, &ad);
         *w = aw + 21; *up = inner_up(au) + 5; *down = ad;
         break;
+    case IT_NROOT: {
+        m2_measure(it->a, &aw, &au, &ad);
+        m2_measure(it->b, &bw, &bu, &bd);
+        int rup = inner_up(bu) + 5;            /* the radical's top above L */
+        int iup = rup + 8 + au;                /* the index's line is 8 rows above the bar */
+        *w = NROOT_DX(aw) + bw + 21;
+        *up = iup > rup ? iup : rup; *down = bd;
+        break; }
     case IT_POW:
         m2_measure(it->a, &aw, &au, &ad);
-        *w = aw + 3; *up = au + 6; *down = 21;     /* exponent at x+1, 2 px after it */
+        *w = aw + 3; *up = au + 6; *down = small ? 17 : 21;
+        break;
+    case IT_LOGB:
+        m2_measure(it->a, &aw, &au, &ad);
+        m2_measure(it->b, &bw, &bu, &bd);
+        *w = LOG_W + aw + bw + 2 * BIG_ADV;
+        *up = bu + 1; *down = bd;              /* one row above the line (measured) */
+        if(LOGB_SUB + ad > *down) *down = LOGB_SUB + ad;
+        break;
+    case IT_POWB:
+        m2_measure(it->a, &aw, &au, &ad);
+        m2_measure(it->b, &bw, &bu, &bd);
+        *w = aw + bw + 3; *up = (bu + 6 > au) ? bu + 6 : au; *down = ad;
         break;
     }
 }
@@ -339,16 +493,45 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
     if(at < e->n)
         measure_item(&e->it[at], e->small, &w, &up, &down);
     int cw = e->small ? 2 : 3;
+    uint16_t saved = ink;
+    ink = OS_BLACK;
     for(int i = 0; i < cw; i++)
         vline(x + i, L - up, L + down);
+    ink = saved;
+}
+
+static void radical(int x, int top, int H, int barw)
+{
+    hline(x + 12, x + 15 + barw + 3, top);
+    hline(x + 12, x + 15 + barw + 3, top + 1);
+    for(int r = 0; r < H; r++) {
+        int col = (25 * (H - 1) - 10 * r) / (2 * (H - 1));
+        hline(x + col, x + col + 2, top + r);
+    }
+    for(int r = 0; r < 8; r++)
+        for(int b = 0; b < 15; b++)
+            if((radical_tick[r] >> (14 - b)) & 1) px(x + b, top + H - 10 + r);
+}
+
+static void draw_frac(expr_t const *num, expr_t const *den, int x, int L, cursor_t const *c)
+{
+    fracgeom_t g = frac_geom(num, den);
+    int T = L - AXIS;
+    m2_draw(num, x + 1 + (g.barw - g.aw - 1) / 2, T + g.t_num, c);
+    hline(x + 1, x + g.barw, T + g.t_bar);
+    hline(x + 1, x + g.barw, T + g.t_bar + 1);
+    m2_draw(den, x + 1 + (g.barw - g.bw - 1) / 2, T + g.t_den, c);
 }
 
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
 {
+    bool top_call = !e->parent && c;
+    if(top_call) blue_brackets = true;
     if(e->n == 0) {
         if(e->small) outline(x, L + 1, 10, 14);
         else         outline(x + 1, L + 1, 16, 20);
         if(c && c->e == e) draw_cursor(e, 0, x, L);
+        if(top_call) blue_brackets = false;
         return;
     }
     for(int i = 0; i <= e->n; i++) {
@@ -363,38 +546,67 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
         case IT_CHAR:
             glyph(x, L, it->code, e->small);
             break;
-        case IT_FRAC: {
-            int aw, au, ad, bw, bu, bd;
+        case IT_FRAC:
+            draw_frac(it->a, it->b, x, L, c);
+            break;
+        case IT_MIXED: {
+            int aw, au, ad;
             m2_measure(it->a, &aw, &au, &ad);
-            m2_measure(it->b, &bw, &bu, &bd);
-            int barw = (aw > bw ? aw : bw) + 7, T = L - AXIS;
-            int t_num = 1 + inner_up(au), t_bar = t_num + ad + 3, t_den = t_bar + 5 + inner_up(bu);
-            m2_draw(it->a, x + 1 + (barw - aw - 1) / 2, T + t_num, c);
-            hline(x + 1, x + barw, T + t_bar);
-            hline(x + 1, x + barw, T + t_bar + 1);
-            m2_draw(it->b, x + 1 + (barw - bw - 1) / 2, T + t_den, c);
+            m2_draw(it->a, x + MIXED_X, L, c);
+            draw_frac(it->b, it->c, x + MIXED_X + aw, L, c);
             break; }
         case IT_SQRT: {
             int aw, au, ad;
             m2_measure(it->a, &aw, &au, &ad);
-            int top = L - 5 - inner_up(au), H = (L + ad) - top + 1;
-            hline(x + 12, x + 15 + aw + 3, top);
-            hline(x + 12, x + 15 + aw + 3, top + 1);
-            for(int r = 0; r < H; r++) {
-                int col = (25 * (H - 1) - 10 * r) / (2 * (H - 1));
-                hline(x + col, x + col + 2, top + r);
-            }
-            for(int r = 0; r < 8; r++)
-                for(int b = 0; b < 15; b++)
-                    if((radical_tick[r] >> (14 - b)) & 1) px(x + b, top + H - 10 + r);
+            int top = L - 5 - inner_up(au);
+            radical(x, top, (L + ad) - top + 1, aw);
             m2_draw(it->a, x + 15, L, c);
+            break; }
+        case IT_NROOT: {
+            int aw, au, ad, bw, bu, bd;
+            m2_measure(it->a, &aw, &au, &ad);
+            m2_measure(it->b, &bw, &bu, &bd);
+            int dx = NROOT_DX(aw), top = L - 5 - inner_up(bu);
+            m2_draw(it->a, x + NROOT_IX, top - 8, c);
+            radical(x + dx, top, (L + bd) - top + 1, bw);
+            m2_draw(it->b, x + dx + 15, L, c);
             break; }
         case IT_POW:
             m2_draw(it->a, x + 1, L - 6, c);
             break;
+        case IT_LOGB: {
+            int aw, au, ad, bw, bu, bd;
+            m2_measure(it->a, &aw, &au, &ad);
+            m2_measure(it->b, &bw, &bu, &bd);
+            int xx = x, Lg = L;
+            xx += glyph(xx, Lg, 'l', false);
+            xx += glyph(xx, Lg, 'o', false);
+            xx += glyph(xx, Lg, 'g', false);
+            m2_draw(it->a, xx + 1, Lg + LOGB_SUB, c);
+            xx += aw;
+            xx += glyph(xx, Lg, '(', false);
+            m2_draw(it->b, xx, Lg, c);
+            xx += bw;
+            glyph(xx, Lg, ')', false);
+            break; }
+        case IT_POWB: {
+            int aw, au, ad;
+            m2_measure(it->a, &aw, &au, &ad);
+            m2_draw(it->a, x, L, c);
+            m2_draw(it->b, x + aw + 1, L - 6, c);
+            break; }
         }
         x += w;
     }
+    if(top_call) blue_brackets = false;
+}
+
+void m2_draw_color(expr_t const *e, int x, int L, uint16_t color)
+{
+    uint16_t saved = ink;
+    ink = color;
+    m2_draw(e, x, L, NULL);
+    ink = saved;
 }
 
 //--- Text form --------------------------------------------------------------
@@ -406,18 +618,24 @@ static int put(char *out, int n, int size, char const *s)
     return n;
 }
 
+/* Fractions -> ((a)/(b)), mixed -> (a+(b)/(c)), roots -> sqrt(a) and
+   root(a,b), powers -> ^(a), log_a(b) -> logb(a,b), tokens -> sin( ..., Ans;
+   Casio codes -> ASCII names (pi, e, deg, x, theta, i, ->). */
 static int ascii_expr(expr_t const *e, char *out, int n, int size)
 {
     static struct { uint16_t code; char const *ascii; } const map[] = {
-        { 0xA9, "*" }, { 0xB9, "/" }, { 0x86, "sqrt" }, { 0x87, "-" }, { 0x0F, "*10^" },
-        { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE5CA, "^(-1)" },
+        { 0xA9, "*" }, { 0xB9, "/" }, { 0x86, "sqrt" }, { 0x87, "~" }, { 0x0F, "*10^" },
+        { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE5CA, "^(-1)" }, { 0x8C, "deg" },
+        { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "<" }, { 0xE691, ">" },
+        { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
     };
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
         switch(it->kind) {
         case IT_CHAR: {
             char const *s = NULL;
-            for(unsigned k = 0; k < sizeof map / sizeof *map; k++)
+            if(it->code >= TOK_BASE) s = tok_ascii[it->code - TOK_BASE];
+            for(unsigned k = 0; !s && k < sizeof map / sizeof *map; k++)
                 if(map[k].code == it->code) s = map[k].ascii;
             if(s) n = put(out, n, size, s);
             else if(it->code < 0x80) { char t[2] = { (char)it->code, 0 }; n = put(out, n, size, t); }
@@ -430,14 +648,44 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             n = ascii_expr(it->b, out, n, size);
             n = put(out, n, size, "))");
             break;
+        case IT_MIXED:
+            n = put(out, n, size, "mixed(");
+            n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->b, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->c, out, n, size);
+            n = put(out, n, size, ")");
+            break;
         case IT_SQRT:
             n = put(out, n, size, "sqrt(");
             n = ascii_expr(it->a, out, n, size);
             n = put(out, n, size, ")");
             break;
+        case IT_NROOT:
+            n = put(out, n, size, "root(");
+            n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->b, out, n, size);
+            n = put(out, n, size, ")");
+            break;
         case IT_POW:
             n = put(out, n, size, "^(");
             n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ")");
+            break;
+        case IT_POWB:
+            n = put(out, n, size, "(");
+            n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ")^(");
+            n = ascii_expr(it->b, out, n, size);
+            n = put(out, n, size, ")");
+            break;
+        case IT_LOGB:
+            n = put(out, n, size, "logb(");
+            n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->b, out, n, size);
             n = put(out, n, size, ")");
             break;
         }

@@ -20,3 +20,18 @@ calc_tabs.png:
   type: bopti-image
   profile: rgb565
   name: img_calc_tabs
+
+mod_shift.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_mod_shift
+
+mod_alpha.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_mod_alpha
+
+mod_alock.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_mod_alock
