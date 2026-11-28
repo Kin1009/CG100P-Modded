@@ -185,3 +185,13 @@ dist_execute.png:
   type: bopti-image
   profile: rgb565
   name: img_dist_execute
+
+stat_status.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_stat_status
+
+stat_tabs.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_stat_tabs
