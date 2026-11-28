@@ -355,8 +355,9 @@ static void status_prompt(char const *text)
 #define GY0 27
 #define GY1 213
 
-static int sx(double x) { return GX0 + (int)lround((x - xmin) / (xmax - xmin) * (GX1 - GX0)); }
-static int sy(double y) { return GY1 - (int)lround((y - ymin) / (ymax - ymin) * (GY1 - GY0)); }
+static int to_px(double v) { return !(v > -20000) ? -20000 : v > 20000 ? 20000 : (int)lround(v); }
+static int sx(double x) { return GX0 + to_px((x - xmin) / (xmax - xmin) * (GX1 - GX0)); }
+static int sy(double y) { return GY1 - to_px((y - ymin) / (ymax - ymin) * (GY1 - GY0)); }
 
 static void plot(int x, int y, uint16_t c)
 {
@@ -507,6 +508,15 @@ static void guides(double x, double y)
 
 static void coord_text(double x, double y, char *out, int size);
 
+/* How many multiples of scl lie in lo..hi, and the first (counted, so that a
+   scale too small to step the values cannot hang the drawing) */
+static int ticks_in(double lo, double hi, double scl, double *first)
+{
+    double k0 = ceil(lo / scl - 1e-9), n = floor(hi / scl + 1e-9) - k0 + 1;
+    *first = k0;
+    return n >= 1 && n <= 400 ? (int)n : 0;
+}
+
 /* A label on the graph: a white copy one pixel down and right, then black */
 static void graph_label(int x, int y, char const *t)
 {
@@ -526,30 +536,33 @@ static void draw_graph(void)
     double kx = (GX1 - GX0) / (xmax - xmin), ky = (GY1 - GY0) / (ymax - ymin);
     /* the cyan grid, when both scales' lines are well apart (measured: there
        after Zoom In and Zoom Box, not on the Standard or Auto windows) */
+    double k0;
+    int nt;
     if(xscl > 0 && yscl > 0 && xscl * kx >= 16 && yscl * ky >= 16) {
-        for(double t = ceil(xmin / xscl - 1e-9) * xscl; t <= xmax + 1e-9 * xscl; t += xscl)
-            for(int y = GY0; y <= GY1; y++) plot(sx(t), y, 0x07ff);
-        for(double t = ceil(ymin / yscl - 1e-9) * yscl; t <= ymax + 1e-9 * yscl; t += yscl)
-            for(int x = GX0; x <= GX1; x++) plot(x, sy(t), 0x07ff);
+        nt = ticks_in(xmin, xmax, xscl, &k0);
+        for(int i = 0; i < nt; i++)
+            for(int y = GY0; y <= GY1; y++) plot(sx((k0 + i) * xscl), y, 0x07ff);
+        nt = ticks_in(ymin, ymax, yscl, &k0);
+        for(int i = 0; i < nt; i++)
+            for(int x = GX0; x <= GX1; x++) plot(x, sy((k0 + i) * yscl), 0x07ff);
     }
     /* axes and ticks */
     int ax = sy(0), ay = sx(0);
     bool xon = ax >= GY0 && ax <= GY1, yon = ay >= GX0 && ay <= GX1;
     if(xon) for(int x = GX0; x <= GX1; x++) plot(x, ax, OS_BLACK);
     if(yon) for(int y = GY0; y <= GY1; y++) plot(ay, y, OS_BLACK);
-    if(xscl > 0 && ymin > 0 && xscl * kx >= 4)      /* the axis below the screen */
-        for(double t = ceil(xmin / xscl - 1e-9) * xscl; t <= xmax + 1e-9 * xscl; t += xscl)
-            for(int d = 0; d < 3; d++) plot(sx(t), GY1 - d, OS_BLACK);
-    if(xscl > 0 && xon && xscl * kx >= 4)
-        for(double t = ceil(xmin / xscl - 1e-9) * xscl; t <= xmax + 1e-9 * xscl; t += xscl) {
-            int px = sx(t);
-            for(int d = 1; d <= 3; d++) plot(px, ax - d, OS_BLACK);
-        }
-    if(yscl > 0 && yon && yscl * ky >= 4)
-        for(double t = ceil(ymin / yscl - 1e-9) * yscl; t <= ymax + 1e-9 * yscl; t += yscl) {
-            int py = sy(t);
-            for(int d = 1; d <= 3; d++) plot(ay + d, py, OS_BLACK);
-        }
+    if(xscl > 0 && xscl * kx >= 4 && (xon || ymin > 0)) {
+        /* (with the axis below the screen the ticks sit on the bottom edge) */
+        int base = xon ? ax - 1 : GY1;
+        nt = ticks_in(xmin, xmax, xscl, &k0);
+        for(int i = 0; i < nt; i++)
+            for(int d = 0; d < 3; d++) plot(sx((k0 + i) * xscl), base - d, OS_BLACK);
+    }
+    if(yscl > 0 && yon && yscl * ky >= 4) {
+        nt = ticks_in(ymin, ymax, yscl, &k0);
+        for(int i = 0; i < nt; i++)
+            for(int d = 1; d <= 3; d++) plot(ay + d, sy((k0 + i) * yscl), OS_BLACK);
+    }
     /* labels in the small font, x below the axis centred on the tick, y left
        of the axis centred on it. Measured: where the ticks are close (x under
        24 px, y under 12) only the outermost one a margin inside each end is
@@ -562,8 +575,10 @@ static void draw_graph(void)
         bool dense = xscl * kx < 24;
         int m = dense ? 14 : 1;
         double k0 = ceil((xmin + m / kx) / xscl - 1e-6), k1 = floor((xmax - m / kx) / xscl + 1e-6);
-        for(double k = k0; k <= k1 && k1 - k0 < 200; k += 1) {
-            if(dense && k != k0 && k != k1) { k = k1 - 1; continue; }
+        int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
+        for(int i = 0; i < n; i++) {
+            double k = k0 + i;
+            if(dense && i != 0 && i != n - 1) continue;
             if(fabs(k) < 0.5) continue;
             ev_num_text(k * xscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
@@ -574,8 +589,10 @@ static void draw_graph(void)
         bool dense = yscl * ky < 12;
         int m = dense ? 5 : 1;
         double k0 = ceil((ymin + m / ky) / yscl - 1e-6), k1 = floor((ymax - m / ky) / yscl + 1e-6);
-        for(double k = k1; k >= k0 && k1 - k0 < 200; k -= 1) {
-            if(dense && k != k0 && k != k1) { k = k0 + 1; continue; }
+        int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
+        for(int i = 0; i < n; i++) {
+            double k = k1 - i;
+            if(dense && i != 0 && i != n - 1) continue;
             if(fabs(k) < 0.5) continue;
             ev_num_text(k * yscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
@@ -1027,6 +1044,10 @@ static bool pick_center(char const *what, double *px, double *py)
         if(k == K_LEFT) col -= 3;
         if(k == K_UP) row -= 3;
         if(k == K_DOWN) row += 3;
+        if(col < GX0) col = GX0;
+        if(col > GX1) col = GX1;
+        if(row < GY0) row = GY0;
+        if(row > GY1) row = GY1;
     }
 }
 
@@ -2076,7 +2097,7 @@ os_next_t gt_run(void)
                 static popitem_t const dl[2] = { { "Delete Formula", NULL, 0 }, { "Delete All", NULL, 0 } };
                 int d = popup_list("Tools > Delete", dl, 2, 0, behind_func);
                 static char const *const yn[2] = { "OK", "Cancel" };
-                if(d == 0 && fsel < nfn) {
+                if(d == 0 && fsel >= 0 && fsel < nfn) {
                     m2_free(fn[fsel].e);
                     memmove(fn + fsel, fn + fsel + 1, sizeof *fn * (nfn - fsel - 1));
                     nfn--;
