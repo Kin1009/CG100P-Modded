@@ -65,6 +65,20 @@ static void badge(int x, int y, int k, bool sel)
         }
 }
 
+uint16_t const popup_colours[POPUP_COLOURS] = { 0x0000, 0x001f, 0xf800, 0xf81f, 0x07e0, 0x07ff, 0xffe0 };
+
+/* A 28 x 16 colour swatch with rounded corners, outlined in edge */
+static void swatch(int x, int y, uint16_t fill, uint16_t edge)
+{
+    for(int r = 0; r < 16; r++)
+        for(int c = 0; c < 28; c++) {
+            int cx = c < 14 ? c : 27 - c, cy = r < 8 ? r : 15 - r;
+            if(cx + cy == 0) continue;
+            bool line = cx == 0 || cy == 0 || (cx == 1 && cy == 1);
+            px(x + c, y + r, line ? edge : fill);
+        }
+}
+
 static void draw(char const *title, popitem_t const *items, int n, int sel, int top,
                  void (*behind)(void))
 {
@@ -112,6 +126,10 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             for(int r = 0; r < 18; r++)
                 for(int i = 0; i < w; i++)
                     if((b[r * nb + i / 8] >> (7 - i % 8)) & 1) px(TEXT_X + dx + i, y + r, fg);
+        }
+        else if(it->label[0] == '\x03') {      /* a colour swatch and its name */
+            swatch(TEXT_X + dx, y + 1, popup_colours[(it->label[1] - '0') % POPUP_COLOURS], fg);
+            os_text(OS_X + TEXT_X + dx + 35, OS_Y + y, OSF_MENU, fg, it->label + 2);
         }
         else os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, fg, it->label);
         if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
@@ -196,16 +214,16 @@ int popup_menu(char const *title, char const *const *labels, int n, void (*behin
 #define ASK_H   132
 #define ASK_ITEM0 111
 
-static void ask_panel(void)
+static void stretched_panel(int y0, int h)
 {
-    for(int r = 0; r < ASK_H; r++) {
-        int sr = r < 14 ? r : r >= ASK_H - 14 ? ERR_H - (ASK_H - r) : 14;
+    for(int r = 0; r < h; r++) {
+        int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
             int i = sr * ERR_W + c;
             int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(v == 3) v = 1;
             if(sr >= 20 && sr < ERR_H - 14 && v == 2 && c > 10 && c < ERR_W - 15) v = 1;
-            if(v) px(ERR_X + c, ASK_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
+            if(v) px(ERR_X + c, y0 + r, v == 1 ? OS_WHITE : OS_BLACK);
         }
     }
 }
@@ -217,7 +235,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
     while(1) {
         behind();
         popup_dim();
-        ask_panel();
+        stretched_panel(ASK_Y, ASK_H);
         os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, title);
         for(int k = 0; k < n; k++) {
             int y = ASK_ITEM0 + PITCH * k;
@@ -265,6 +283,58 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
                 if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
+        m2_draw(e, 54, 120, &c);
+        for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
+        if(k == K_BACK) { key_wait_release(); return false; }
+        if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        keypad_type(&c, k);
+    }
+}
+
+
+/* For popups with their own rows (Distribution's Tail list): the question
+   dialog's frame at any height, and a list row's selection bar and badge. */
+void popup_frame(int y, int h)
+{
+    stretched_panel(y, h);
+}
+
+void popup_row(int y, bool sel, bool dotted, bool checked)
+{
+    if(sel)
+        for(int r = y - 4; r <= y + 21; r++) {
+            bool edge = (r == y - 4 || r == y + 21);
+            for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++) px(x, r, OS_BLACK);
+        }
+    else if(dotted)
+        for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
+    if(checked)
+        for(int r = 0; r < 7; r++)
+            for(int b = 0; b < 10; b++)
+                if((check_bits[r] >> (15 - b)) & 1) px(44 + b, y + 5 + r, sel ? OS_WHITE : 0x001f);
+}
+
+void popup_badge(int x, int y, int k, bool sel)
+{
+    badge(x, y, k, sel);
+}
+
+/* "Enter Value" (measured, Distribution): popup_input's expression and
+   underline in a taller panel with the title at the top over a dotted rule */
+bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
+{
+    cursor_t c = { e, e->n };
+    if(first >= 0) keypad_type(&c, first);
+    key_wait_release();
+    while(1) {
+        behind();
+        popup_dim();
+        stretched_panel(54, 107);
+        os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
+        for(int x = 32; x <= 344; x += 2) px(x, 108, OS_BLACK);
         m2_draw(e, 54, 120, &c);
         for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();

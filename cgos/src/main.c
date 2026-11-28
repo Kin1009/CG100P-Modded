@@ -57,7 +57,8 @@ int main(void)
         int app = home_run();
         if(app == HOME_EXIT)
             break;                  /* back to MPM's add-in list */
-        os_next_t next = (app == 0) ? calc_run() : (app == 4) ? gt_run() : app_placeholder(app);
+        os_next_t next = (app == 0) ? calc_run() : (app == 2) ? dist_run()
+            : (app == 4) ? gt_run() : app_placeholder(app);
         if(next == GO_QUIT)
             break;
     }
