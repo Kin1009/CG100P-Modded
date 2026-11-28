@@ -181,6 +181,9 @@ static void edit_row(int i, int first)
         editing_new = true;
     }
     cursor_t c = { fn[i].e, fn[i].e->n };
+    /* BACK cancels: the row goes back to what it was (manual, "To edit a function") */
+    expr_t *saved = m2_copy(fn[i].e, NULL, 0);
+    bool cancelled = false;
     if(first >= 0) {
         /* typing on a row starts it afresh with that key */
         m2_clear(fn[i].e);
@@ -193,12 +196,14 @@ static void edit_row(int i, int first)
         int k = key_wait();
         if(k == K_EXE || k == K_OK) break;
         if(k == K_AC) { m2_clear(fn[i].e); c.e = fn[i].e; c.pos = 0; continue; }
-        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
         keypad_type(&c, k);
     }
+    if(cancelled && saved) { m2_free(fn[i].e); fn[i].e = saved; saved = NULL; }
+    if(saved) m2_free(saved);
     editing_new = false;
     if(m2_empty(fn[i].e) && i == nfn - 1) { m2_free(fn[i].e); nfn--; }
-    else if(fsel < NFUNC - 1) fsel = i + 1;
+    else if(!cancelled && fsel < NFUNC - 1) fsel = i + 1;
 }
 
 
@@ -2131,8 +2136,8 @@ os_next_t gt_run(void)
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { tab = 2; table_ready(); trow = ttop = tcol = 0; continue; }
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { if(view_window(behind_func, true)) { tab = 1; points_mode = 0; } continue; }
             if(fsel < 0 || fsel >= rows) continue;
-            if(k == K_OK || k == K_EXE || k == K_RIGHT) edit_row(fsel, -1);
-            else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK && k != K_LEFT
+            if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, -1);   /* manual: l, r or E */
+            else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK
                     && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && k != K_FORMAT
                     && k != K_PGUP && k != K_PGDOWN)
                 edit_row(fsel, k);
