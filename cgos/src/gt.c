@@ -339,13 +339,20 @@ static void seg3(int x0, int y0, int x1, int y1, uint16_t c)
     }
 }
 
-/* A curve from one column's sample to the next (measured): a vertical run
-   split between the two columns, the middle pixel with the first */
-static void join3(int x0, int y0, int x1, int y1, uint16_t c)
+/* The OS's graph line (measured, exact on y=x²-2x-3, sin x and 2x+1): the
+   curve is sampled every third column from column 3, and the samples are
+   joined by 3 px lines; where a line passes exactly between two pixels it
+   takes the one nearer its first point */
+static void curve_line(int x0, int y0, int x1, int y1, uint16_t c)
 {
-    int n = abs(y1 - y0), t = y1 > y0 ? 1 : -1;
-    if(n <= 1) { dot3(x0, y0, c); dot3(x1, y1, c); return; }
-    for(int k = 0; k <= n; k++) dot3(2 * k <= n ? x0 : x1, y0 + t * k, c);
+    int dx = abs(x1 - x0), dy = abs(y1 - y0), ix = x1 < x0 ? -1 : 1, iy = y1 < y0 ? -1 : 1;
+    int n = dx > dy ? dx : dy, m = dx > dy ? dy : dx;
+    dot3(x0, y0, c);
+    for(int k = 1; k <= n; k++) {
+        int j = (2 * k * m + n - 1) / (2 * n);
+        if(dy >= dx) dot3(x0 + ix * j, y0 + iy * k, c);
+        else dot3(x0 + ix * k, y0 + iy * j, c);
+    }
 }
 
 static double fval(int i, double x, bool *ok)
@@ -497,14 +504,13 @@ static void draw_graph(void)
     for(int i = 0; i < nfn; i++) {
         if(!fn[i].on || m2_empty(fn[i].e)) continue;
         int px = -1, py = 0;
-        for(int x = GX0; x <= GX1; x++) {
+        for(int x = GX0; x <= GX1; x += 3) {
             bool ok;
             double v = fval(i, xmin + (x - GX0) * (xmax - xmin) / (GX1 - GX0), &ok);
-            if(!ok || isnan(v) || fabs(v) > 1e6) { px = -1; continue; }
-            int y = sy(v);
-            if(y < -400) y = -400;
-            if(y > 600) y = 600;
-            if(px >= 0) join3(px, py, x, y, i == hilite ? 0xffe0 : colours[i % 3]);
+            if(!ok || isnan(v) || fabs(v) > 1e9) { px = -1; continue; }
+            double ry = GY1 - (v - ymin) / (ymax - ymin) * (GY1 - GY0);
+            int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)lround(ry);
+            if(px >= 0) curve_line(px, py, x, y, i == hilite ? 0xffe0 : colours[i % 3]);
             px = x; py = y;
         }
     }
