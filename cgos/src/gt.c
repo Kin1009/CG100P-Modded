@@ -204,7 +204,7 @@ static void draw_table(void)
         if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
         else snprintf(h, sizeof h, "\x90");
         int w = os_text_width(OSF_MENU, h);
-        os_text(OS_X + (x0 + x1 + 1 - w) / 2, OS_Y + 48, OSF_MENU, col, h);
+        os_text(OS_X + (x0 + x1 + (c ? 1 : 0) - w) / 2, OS_Y + 48, OSF_MENU, col, h);
         drect(OS_X + x0, OS_Y + 66, OS_X + x1, OS_Y + 66, c ? col : 0x001f);
     }
     int rows = tstep > 0 ? (int)floor((tend - tstart) / tstep + 1e-9) + 1 : 0;
@@ -223,7 +223,7 @@ static void draw_table(void)
                 if(ok) cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
             }
             else cell_text(x, t, sizeof t);
-            if(s) { drect(OS_X + x0, OS_Y + y - 4, OS_X + x1, OS_Y + y + 17, OS_BLACK); col = OS_WHITE; }
+            if(s) { drect(OS_X + x0, OS_Y + y - 3, OS_X + x1, OS_Y + y + 17, OS_BLACK); col = OS_WHITE; }
             int w = os_text_width(OSF_MENU, t);
             os_text(OS_X + x1 + 1 - w, OS_Y + y, OSF_MENU, col, t);
         }
