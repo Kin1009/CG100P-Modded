@@ -1,12 +1,17 @@
 /* Bad Apple!!: plays BADAPPLE.BIN (made by ../tools/encode.py), 148 x 111
-   one-bit video shown at 2x, in step with real time. No sound.
+   one-bit video shown at 2x, in step with real time. No sound. See
+   ../README.md. The pause and end panel shows: screens shown, frames skipped,
+   the slowest file read, and how often the decoder had to wait for one.
 
    EXE / OK: pause (at the end: play again)    LEFT / RIGHT: 5 s back, on
    BACK / HOME: quit */
 #include "cg.h"
+#include "blit.h"
 #include "codec.h"
 #include "stream.h"
 
+#include <gint/dma.h>
+#include <gint/drivers/r61524.h>
 #include <gint/rtc.h>
 #include <stdlib.h>
 
@@ -14,18 +19,34 @@
 #define VIDEO_X ((DWIDTH - 2 * BA_W) / 2)     /* 50 */
 #define VIDEO_Y ((DHEIGHT - 2 * BA_H) / 2)    /* 1 */
 /* At most this many frames are decoded before one is shown again */
-#define CATCH_UP 8
+#define CATCH_UP 4
 
-_Static_assert(((VIDEO_Y * DWIDTH + VIDEO_X) % 2) == 0 && DWIDTH % 2 == 0,
+_Static_assert(((VIDEO_Y * DWIDTH + VIDEO_X) % 2) == 0 && DWIDTH == BA_SCREEN_W,
     "the video is drawn two pixels (32 bits) at a time");
-
-typedef uint32_t __attribute__((may_alias)) pixel_pair_t;
 
 static ba_decoder_t *g_dec;
 static ba_stream_t g_stream;
 static uint8_t *g_head;
 static ba_info_t g_info;
 static uint32_t g_next;                       /* next frame to decode */
+static uint32_t g_on_screen;                  /* the frame last drawn */
+/* The OS may have drawn on the panel (or VRAM): draw the borders again */
+static bool g_borders_dirty;
+
+//--- Screen -------------------------------------------------------------------
+
+/* The screen is sent by DMA while the next frame is decoded (the way CGDoom
+   drives this panel). VRAM must not be written, and the OS must not be
+   called, before the transfer has ended. */
+static void screen_wait(void)
+{
+    dma_transfer_wait(0);
+}
+
+static void screen_send(void)
+{
+    r61524_display(gint_vram, 0, DHEIGHT, R61524_DMA);
+}
 
 //--- Clock --------------------------------------------------------------------
 
@@ -33,7 +54,7 @@ static uint32_t g_next;                       /* next frame to decode */
    not. What each read took on the RTC and cg_ms() missed is added back, so
    the video stays in step with real time. In 1/128 ms. */
 static int32_t g_lost;
-static int g_reads, g_slowest_ms;
+static int g_slowest_ms;
 
 static uint32_t now_ms(void)
 {
@@ -42,6 +63,8 @@ static uint32_t now_ms(void)
 
 static int read_file(uint32_t offset, void *buf, int size)
 {
+    screen_wait();
+    g_borders_dirty = true;
     uint32_t r0 = rtc_ticks(), c0 = cg_ms();
     int rc = file_read_part(FILE_NAME, offset, buf, size);
     int32_t ticks = (int32_t)(rtc_ticks() - r0);      /* 128 Hz */
@@ -52,7 +75,6 @@ static int read_file(uint32_t offset, void *buf, int size)
         if(ticks * 1000 / 128 > g_slowest_ms)
             g_slowest_ms = ticks * 1000 / 128;
     }
-    g_reads++;
     return rc;
 }
 
@@ -91,28 +113,23 @@ static void jump(int group)
     decode_next();
 }
 
-/* The newest frame, doubled, into VRAM. VRAM is not cached: each source
-   pixel is two 32-bit writes (two screen pixels in two rows). */
+/* Draws the newest decoded frame into VRAM. */
 static void draw_video(void)
 {
-    pixel_pair_t *line = (pixel_pair_t *)(gint_vram + VIDEO_Y * DWIDTH + VIDEO_X);
-    for(int y = 0; y < BA_H; y++) {
-        uint8_t const *row = ba_row(g_dec, y);
-        pixel_pair_t *below = line + DWIDTH / 2;
-        for(int x = 0; x < BA_W; x++) {
-            uint32_t colour = -(uint32_t)row[x];     /* black or all ones */
-            line[x] = colour;
-            below[x] = colour;
-        }
-        line += DWIDTH;
+    screen_wait();
+    if(g_borders_dirty) {
+        dclear(C_BLACK);
+        g_borders_dirty = false;
     }
+    ba_blit(g_dec, gint_vram + VIDEO_Y * DWIDTH + VIDEO_X);
+    g_on_screen = g_next - 1;
 }
 
 /* The panel shown while paused and at the end. It lies inside the video, so
    the next frame draws over all of it. */
 static void draw_panel(bool ended, int shown, int skipped)
 {
-    int at = (g_next - 1) / g_info.fps, all = g_info.frames / g_info.fps;
+    int at = g_on_screen / g_info.fps, all = g_info.frames / g_info.fps;
     drect(VIDEO_X + 4, 170, DWIDTH - VIDEO_X - 5, 218, C_BLACK);
     drect_border(VIDEO_X + 4, 170, DWIDTH - VIDEO_X - 5, 218, C_NONE, 1, CG_ACCENT);
     text_center(DWIDTH / 2, 173, C_WHITE, &font_s, "%s   %d:%02d / %d:%02d",
@@ -120,8 +137,8 @@ static void draw_panel(bool ended, int shown, int skipped)
     text_center(DWIDTH / 2, 188, C_WHITE, &font_s, "EXE: %s    ← →: 5 s    BACK: quit",
         ended ? "again" : "play");
     text_center(DWIDTH / 2, 203, C_WHITE, &font_s,
-        "shown %d  skipped %d  reads %d (%d ms)  waits %d",
-        shown, skipped, g_reads, g_slowest_ms, g_stream.stalls);
+        "shown %d  skipped %d  read %d ms  waits %d",
+        shown, skipped, g_slowest_ms, g_stream.stalls);
 }
 
 //--- Screens ------------------------------------------------------------------
@@ -134,6 +151,7 @@ static bool quit_pressed(void)
 /* A message that stays until a key. */
 static void message(char const *line1, char const *line2)
 {
+    screen_wait();
     ui_frame("Bad Apple!!");
     text_center(DWIDTH / 2, 80, CG_FG, &font_m, "%s", line1);
     text_center(DWIDTH / 2, 104, CG_FG, &font_m, "%s", line2);
@@ -153,13 +171,13 @@ static void play(void)
     bool paused = false, ended = false, redraw = false;
     int shown = 0, skipped = 0;
 
-    dclear(C_BLACK);
     g_next = 0;
+    g_borders_dirty = true;
     decode_next();
-    draw_video();
-    dupdate();
-    shown++;
     ba_stream_prefetch(&g_stream);
+    draw_video();
+    screen_send();
+    shown++;
     set_position(0);
 
     while(!g_stream.src.failed) {
@@ -178,14 +196,14 @@ static void play(void)
             else {
                 paused = !paused;
                 if(!paused)
-                    set_position(g_next - 1);
+                    set_position(g_on_screen);
             }
             redraw = true;
         }
 
         int step = key_repeat(K_RIGHT) - key_repeat(K_LEFT);
         if(step) {
-            int group = (int)((g_next - 1) / g_info.gop) + step;
+            int group = (int)(g_on_screen / g_info.gop) + step;
             if(group < 0)
                 group = 0;
             if(group >= g_info.groups)
@@ -198,53 +216,55 @@ static void play(void)
         if(g_stream.src.failed)
             break;
 
-        if(paused || ended) {
-            if(redraw) {
-                draw_video();
+        /* After a pause or a seek: show the newest frame at once */
+        if(redraw) {
+            draw_video();
+            if(paused || ended)
                 draw_panel(ended, shown, skipped);
-                dupdate();
-                redraw = false;
-            }
+            screen_send();
+            redraw = false;
+            continue;
+        }
+        if(paused || ended) {
             cg_sleep_ms(20);
             continue;
         }
 
-        uint32_t due = due_frame();
-        if(due >= g_info.frames && g_next >= g_info.frames) {
-            ended = redraw = true;
-            continue;
-        }
-        if(due >= g_info.frames)
-            due = g_info.frames - 1;
-
-        if(due >= g_next) {
-            /* Very far behind: start again at the group that is due */
-            if(due - g_next >= 2u * g_info.gop) {
-                uint32_t to = due / g_info.gop * g_info.gop;
-                skipped += to - g_next;
-                g_next = to;
-            }
-            int done = 0;
-            while(g_next <= due && done < CATCH_UP) {
-                decode_next();
-                done++;
-            }
+        /* The next frame is decoded early, while the DMA sends this one */
+        if(g_next - 1 == g_on_screen && g_next < g_info.frames) {
+            decode_next();
+            /* The quiet moment for the next file read (about one in 15 s;
+               it waits for the DMA, so only after the decode) */
+            ba_stream_prefetch(&g_stream);
             if(g_stream.src.failed)
                 break;
-            skipped += done - 1;
+        }
+
+        uint32_t due = due_frame();
+        if(due >= g_info.frames) {
+            if(g_next >= g_info.frames && g_on_screen == g_info.frames - 1) {
+                ended = redraw = true;
+                continue;
+            }
+            due = g_info.frames - 1;
+        }
+
+        if(due > g_on_screen && g_next - 1 > g_on_screen) {
+            /* Very far behind: start again at the group that is due */
+            if(due >= g_next && due - g_next >= 2u * g_info.gop) {
+                uint32_t to = due / g_info.gop * g_info.gop;
+                g_next = to;
+            }
+            for(int done = 0; g_next <= due && done < CATCH_UP; done++)
+                decode_next();
+            if(g_stream.src.failed)
+                break;
+            skipped += (int)(g_next - 1 - g_on_screen) - 1;
             shown++;
             draw_video();
-            dupdate();
-            redraw = false;
-            /* The quiet moment for the next file read */
-            ba_stream_prefetch(&g_stream);
+            screen_send();
         }
-        else if(redraw) {
-            draw_video();
-            dupdate();
-            redraw = false;
-        }
-        else cg_sleep_ms(2);
+        else cg_sleep_ms(1);
     }
     message("Reading " FILE_NAME " failed.", "Copy it to the calculator again.");
 }
@@ -290,6 +310,7 @@ int main(void)
 
     if(load()) {
         play();
+        screen_wait();
         free(g_stream.buf[0]);
         free(g_stream.buf[1]);
     }

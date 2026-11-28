@@ -36,9 +36,11 @@ static int load(ba_stream_t *s, int chunk)
         if(s->read(offset, s->buf[slot], n) == n) {
             s->chunk[slot] = chunk;
             s->len[slot] = n;
+            s->bad = -1;
             return slot;
         }
     }
+    s->bad = chunk;
     return -1;
 }
 
@@ -80,6 +82,7 @@ void ba_stream_init(ba_stream_t *s, ba_read_t *read, uint32_t size,
     s->buf[1] = buf1;
     s->chunk[0] = s->chunk[1] = -1;
     s->cur = -1;
+    s->bad = -1;
 }
 
 void ba_stream_seek(ba_stream_t *s, uint32_t offset)
@@ -95,6 +98,7 @@ void ba_stream_seek(ba_stream_t *s, uint32_t offset)
 void ba_stream_prefetch(ba_stream_t *s)
 {
     int next = s->cur + 1;
-    if(!s->src.failed && next < chunk_count(s) && slot_of(s, next) < 0)
+    if(!s->src.failed && next < chunk_count(s) && next != s->bad
+        && slot_of(s, next) < 0)
         load(s, next);
 }

@@ -9,8 +9,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "blit.h"
+
+static void timed_decode(ba_decoder_t *d);
+static void timed_blit(ba_decoder_t const *d, uint16_t *out);
+
 #define main app_main
+#define ba_decode_frame timed_decode
+#define ba_blit timed_blit
 #include "../../src/main.c"
+#undef ba_blit
+#undef ba_decode_frame
 #undef main
 
 #define ROW_BYTES ((BA_W + 7) / 8)
@@ -21,6 +30,11 @@ static uint32_t g_ref_frames;
 
 /* options */
 static int o_read_ms = 40, o_push_ms = 11, o_fail_after = -1;
+static int o_decode_ms = 0, o_blit_ms = 0;
+/* the screen transfer in progress: when it ends, and VRAM as it started */
+static uint64_t g_dma_end;
+static bool g_dma_busy;
+static uint16_t g_dma_copy[DWIDTH * DHEIGHT];
 typedef struct { int at_ms, code, hold_ms; } press_t;
 static press_t const *o_keys;
 static int o_nkeys;
@@ -54,8 +68,33 @@ static void pass_time(uint64_t us, bool counted)
         die("ran for 15 minutes without quitting");
 }
 
+/* VRAM must be as it was until the program has waited for the transfer */
+void dma_transfer_wait(int channel)
+{
+    (void)channel;
+    if(!g_dma_busy)
+        return;
+    if(memcmp(g_dma_copy, gint_vram, sizeof g_dma_copy))
+        die("VRAM written while the screen transfer was running");
+    if(g_dma_end > g_real)
+        pass_time(g_dma_end - g_real, true);
+    g_dma_busy = false;
+}
+static void timed_decode(ba_decoder_t *d)
+{
+    ba_decode_frame(d);
+    pass_time((uint64_t)o_decode_ms * 1000, true);
+}
+static void timed_blit(ba_decoder_t const *d, uint16_t *out)
+{
+    if(g_dma_busy)
+        die("blit while the screen transfer was running");
+    ba_blit(d, out);
+    pass_time((uint64_t)o_blit_ms * 1000, true);
+}
+
 bool cg_init(void) { if(cg_remote) die("remote link left on"); return true; }
-void cg_quit(void) {}
+void cg_quit(void) { if(g_dma_busy) die("quit during a screen transfer"); }
 uint32_t cg_ms(void) { return (uint32_t)(g_counted / 4000) * 4; }
 /* starts just before a whole minute, to exercise the carry */
 uint32_t rtc_ticks(void) { return (uint32_t)((g_real + 3599500000ull) * 128 / 1000000); }
@@ -83,6 +122,8 @@ int file_size(char const *name)
 int file_read_part(char const *name, int offset, void *buf, int size)
 {
     (void)name;
+    if(g_dma_busy)
+        die("file read while the screen transfer was running");
     pass_time((uint64_t)o_read_ms * 1000, false);
     g_file_reads++;
     if(o_fail_after >= 0 && g_file_reads > o_fail_after)
@@ -131,15 +172,13 @@ void text_center(int x, int y, int color, font_t const *font, char const *fmt, .
     va_end(ap);
 }
 
-void dupdate(void)
+/* A screen transfer starts: check what it is sending. */
+static void check_screen(void)
 {
-    pass_time((uint64_t)o_push_ms * 1000, true);
-    if(g_message)
-        return;
     g_pushes++;
     if(!g_first_push)
         g_first_push = g_real;
-    uint32_t f = g_next - 1;
+    uint32_t f = g_on_screen;
     if(f >= g_ref_frames)
         die("frame number out of range");
     uint8_t const *ref = g_ref + (size_t)f * ROW_BYTES * BA_H;
@@ -163,6 +202,24 @@ void dupdate(void)
         if(lag > g_max_lag) g_max_lag = lag;
         if(lag > 2) g_late_pushes++;
     }
+}
+
+void dupdate(void)
+{
+    if(g_dma_busy)
+        die("dupdate during a screen transfer");
+    pass_time((uint64_t)o_push_ms * 1000, true);
+}
+
+void r61524_display(uint16_t *vram, int start, int height, int method)
+{
+    if(vram != gint_vram || start != 0 || height != DHEIGHT || method != R61524_DMA)
+        die("unexpected screen transfer");
+    dma_transfer_wait(0);
+    check_screen();
+    memcpy(g_dma_copy, gint_vram, sizeof g_dma_copy);
+    g_dma_busy = true;
+    g_dma_end = g_real + (uint64_t)o_push_ms * 1000;
 }
 
 static uint8_t *slurp(char const *path, long *len)
@@ -211,12 +268,31 @@ int main(int argc, char **argv)
     };
 
     g_check_sync = true;
+    int max_late = -1, max_skipped = -1;     /* -1: not checked */
     if(!strcmp(scenario, "play")) {
         o_keys = quit_late; o_nkeys = 1;
+        max_late = 0;
+        max_skipped = 0;
     }
-    else if(!strcmp(scenario, "slow")) {     /* 400 ms reads, 20 fps screen */
-        o_read_ms = 400; o_push_ms = 48;
+    else if(!strcmp(scenario, "heavy")) {
+        /* slower than expected, but each side of the overlap fits a frame:
+           max(26, 25) + 6 < 33.3 ms. Only the file reads may cost frames. */
+        o_decode_ms = 26; o_blit_ms = 6; o_push_ms = 25;
         o_keys = quit_late; o_nkeys = 1;
+        max_late = 0;
+        max_skipped = 14;
+    }
+    else if(!strcmp(scenario, "slowread")) { /* must get back in step */
+        o_read_ms = 400; o_decode_ms = 14; o_blit_ms = 5; o_push_ms = 12;
+        o_keys = quit_late; o_nkeys = 1;
+        max_late = 6 * 14;                   /* a few screens after each read */
+        max_skipped = 14 * 14;
+    }
+    else if(!strcmp(scenario, "overload")) {
+        /* decoding slower than 30 fps: sync is lost, nothing else may be */
+        o_decode_ms = 40; o_blit_ms = 8; o_push_ms = 30;
+        o_keys = quit_late; o_nkeys = 1;
+        g_check_sync = false;
     }
     else if(!strcmp(scenario, "controls")) {
         o_keys = controls; o_nkeys = sizeof controls / sizeof *controls;
@@ -250,5 +326,9 @@ int main(int argc, char **argv)
     if(g_said[0]) printf("  message: %s\n", g_said);
     free(g_file);
     free(g_ref);
+    if(max_late >= 0 && g_late_pushes > max_late)
+        die("too far from real time");
+    if(max_skipped >= 0 && (int)g_ref_frames + 1 - g_pushes > max_skipped)
+        die("too many frames skipped");
     return g_bad_pixels != 0;
 }
