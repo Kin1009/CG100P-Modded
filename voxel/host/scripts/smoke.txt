@@ -1,7 +1,0 @@
-wait 2
-shot t_title
-tap OK
-wait 2
-shot t_play
-hold LR 20
-shot t_turn
