@@ -1045,13 +1045,6 @@ static void sketch_line(bool normal)
         status_prompt("Select run position");
         fn_label(fi);
         char t[48], a[24];
-        if(ok) {
-            if(normal && m == 0) seg3(col, GY0, col, GY1, SKETCH_COL);
-            else line_through(x, y, normal ? -1 / m : m, SKETCH_COL);
-            pointer_colour = 0x07e0;
-            draw_pointer(col, sy(y));
-            pointer_colour = 0xf81f;
-        }
         char const *what = normal ? "Normal" : "Tangent";
         os_text(OS_X + 379 - os_text_width(OSF_MENU, what), OS_Y + 150, OSF_MENU, OS_BLACK, what);
         ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
@@ -1059,6 +1052,13 @@ static void sketch_line(bool normal)
         if(ok) ev_num_text(y, 10, (char)0x87, a, sizeof a); else a[0] = 0;
         snprintf(t, sizeof t, "Y=%s", a);
         readout(192, 198, OS_BLACK, t);
+        if(ok) {      /* over the readouts (measured) */
+            if(normal && m == 0) seg3(col, GY0, col, GY1, SKETCH_COL);
+            else line_through(x, y, normal ? -1 / m : m, SKETCH_COL);
+            pointer_colour = 0x07e0;
+            draw_pointer(col, sy(y));
+            pointer_colour = 0xf81f;
+        }
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) break;
@@ -1234,6 +1234,13 @@ static void zoom(int z)
     if(z == 4) open_scales();
 }
 
+
+static void behind_modify(void)     /* (measured: no peek mark here) */
+{
+    no_tabs = true;
+    draw_graph();
+    no_tabs = false;
+}
 
 /* Tools > Pan (measured: "Select grab location", the arrow starting at the
    middle, moving 3 px a press). OK takes hold: the arrows then drag the graph
@@ -2051,7 +2058,7 @@ os_next_t gt_run(void)
             int t = popup_list("Tools", tl, 3, 0, behind_func);
             if(t == 2) {
                 static popitem_t const dl[2] = { { "Delete Formula", NULL, 0 }, { "Delete All", NULL, 0 } };
-                int d = popup_list("Tools", dl, 2, 0, behind_func);
+                int d = popup_list("Tools > Delete", dl, 2, 0, behind_func);
                 static char const *const yn[2] = { "OK", "Cancel" };
                 if(d == 0 && fsel < nfn) {
                     m2_free(fn[fsel].e);
@@ -2096,7 +2103,7 @@ os_next_t gt_run(void)
                 }
                 if(t == 2) trace();
                 if(t == 3) {
-                    popup_message("Equation does not", "have a parameter .", behind_tool);
+                    popup_message("Equation does not", "have a parameter.", behind_modify);
                     tab = 0;              /* (measured: OK lands on the empty row) */
                     fsel = nfn;
                     continue;
