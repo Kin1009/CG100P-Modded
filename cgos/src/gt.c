@@ -457,6 +457,7 @@ static void draw_points(void)
 }
 
 /* ∫dx's area */
+static void set_window(double const *w);
 static void shade_area(void)
 {
     int c0 = sx(shade_lo), c1 = sx(shade_hi), ax = sy(0);
@@ -495,59 +496,82 @@ static void draw_graph(void)
     drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
     dimage(OS_X, OS_Y, &img_status_list);
     if(shade_fn >= 0) shade_area();
+    double kx = (GX1 - GX0) / (xmax - xmin), ky = (GY1 - GY0) / (ymax - ymin);
+    /* the cyan grid, when both scales' lines are well apart (measured: there
+       after Zoom In and Zoom Box, not on the Standard or Auto windows) */
+    if(xscl > 0 && yscl > 0 && xscl * kx >= 16 && yscl * ky >= 16) {
+        for(double t = ceil(xmin / xscl - 1e-9) * xscl; t <= xmax + 1e-9 * xscl; t += xscl)
+            for(int y = GY0; y <= GY1; y++) plot(sx(t), y, 0x07ff);
+        for(double t = ceil(ymin / yscl - 1e-9) * yscl; t <= ymax + 1e-9 * yscl; t += yscl)
+            for(int x = GX0; x <= GX1; x++) plot(x, sy(t), 0x07ff);
+    }
     /* axes and ticks */
     int ax = sy(0), ay = sx(0);
-    if(ax >= GY0 && ax <= GY1) for(int x = GX0; x <= GX1; x++) plot(x, ax, OS_BLACK);
-    if(ay >= GX0 && ay <= GX1) for(int y = GY0; y <= GY1; y++) plot(ay, y, OS_BLACK);
-    if(xscl > 0 && ax >= GY0 && ax <= GY1)
-        for(double t = ceil(xmin / xscl) * xscl; t <= xmax + 1e-9; t += xscl) {
+    bool xon = ax >= GY0 && ax <= GY1, yon = ay >= GX0 && ay <= GX1;
+    if(xon) for(int x = GX0; x <= GX1; x++) plot(x, ax, OS_BLACK);
+    if(yon) for(int y = GY0; y <= GY1; y++) plot(ay, y, OS_BLACK);
+    if(xscl > 0 && ymin > 0 && xscl * kx >= 4)      /* the axis below the screen */
+        for(double t = ceil(xmin / xscl - 1e-9) * xscl; t <= xmax + 1e-9 * xscl; t += xscl)
+            for(int d = 0; d < 3; d++) plot(sx(t), GY1 - d, OS_BLACK);
+    if(xscl > 0 && xon && xscl * kx >= 4)
+        for(double t = ceil(xmin / xscl - 1e-9) * xscl; t <= xmax + 1e-9 * xscl; t += xscl) {
             int px = sx(t);
             for(int d = 1; d <= 3; d++) plot(px, ax - d, OS_BLACK);
         }
-    if(yscl > 0 && ay >= GX0 && ay <= GX1)
-        for(double t = ceil(ymin / yscl) * yscl; t <= ymax + 1e-9; t += yscl) {
+    if(yscl > 0 && yon && yscl * ky >= 4)
+        for(double t = ceil(ymin / yscl - 1e-9) * yscl; t <= ymax + 1e-9 * yscl; t += yscl) {
             int py = sy(t);
             for(int d = 1; d <= 3; d++) plot(ay + d, py, OS_BLACK);
         }
-    /* labels (measured, Standard window): the outermost ticks inside the
-       window are numbered in the small font, x below the axis centred on
-       the tick, y left of the axis centred on it; "x" and "y" letters at
-       the axes' ends */
+    /* labels in the small font, x below the axis centred on the tick, y left
+       of the axis centred on it. Measured: where the ticks are close (x under
+       24 px, y under 12) only the outermost one a margin inside each end is
+       numbered, else every tick that fits; "x" and "y" at the axes' ends */
     static uint16_t const xl[9] = {0x6380,0xf780,0xb600,0x1e00,0x1c00,0x3c00,0x3680,0xf780,0xe300};
     static uint16_t const yl[12] = {0x38c0,0x3cc0,0x0cc0,0x1dc0,0x1980,0x1f80,0x0f80,0x0300,0x0300,
                                     0x6700,0x7e00,0x3c00};
-    char t[16];
-    if(xscl > 0 && ax >= GY0 && ax <= GY1) {
-        double lo = ceil(xmin / xscl + 1e-9) * xscl, hi = floor(xmax / xscl - 1e-9) * xscl;
-        double v[2] = { lo, hi };
-        for(int s = 0; s < 2; s++) {
-            if(fabs(v[s]) < 1e-12) continue;
-            ev_num_text(v[s], 10, LABEL_NEG, t, sizeof t);
+    char t[24];
+    if(xscl > 0 && xon) {
+        bool dense = xscl * kx < 24;
+        int m = dense ? 14 : 1;
+        double k0 = ceil((xmin + m / kx) / xscl - 1e-6), k1 = floor((xmax - m / kx) / xscl + 1e-6);
+        for(double k = k0; k <= k1 && k1 - k0 < 200; k += 1) {
+            if(dense && k != k0 && k != k1) { k = k1 - 1; continue; }
+            if(fabs(k) < 0.5) continue;
+            ev_num_text(k * xscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
-            os_text(OS_X + sx(v[s]) - w / 2, OS_Y + ax + 3, OSF_SMALL, OS_BLACK, t);
+            os_text(OS_X + sx(k * xscl) - w / 2, OS_Y + ax + 3, OSF_SMALL, OS_BLACK, t);
         }
-        for(int r = 0; r < 9; r++)
-            for(int b = 0; b < 16; b++)
-                if((xl[r] >> (15 - b)) & 1) plot(GX1 - 8 + b, ax - 13 + r, OS_BLACK);
     }
-    if(yscl > 0 && ay >= GX0 && ay <= GX1) {
-        double hi = floor(ymax / yscl - 1e-9) * yscl, lo = ceil(ymin / yscl + 1e-9) * yscl;
-        double v[2] = { hi, lo };
-        for(int s = 0; s < 2; s++) {
-            if(fabs(v[s]) < 1e-12) continue;
-            ev_num_text(v[s], 10, LABEL_NEG, t, sizeof t);
+    if(yscl > 0 && yon) {
+        bool dense = yscl * ky < 12;
+        int m = dense ? 5 : 1;
+        double k0 = ceil((ymin + m / ky) / yscl - 1e-6), k1 = floor((ymax - m / ky) / yscl + 1e-6);
+        for(double k = k1; k >= k0 && k1 - k0 < 200; k -= 1) {
+            if(dense && k != k0 && k != k1) { k = k0 + 1; continue; }
+            if(fabs(k) < 0.5) continue;
+            ev_num_text(k * yscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
-            int py = sy(v[s]) - 4;
+            int py = sy(k * yscl) - 4;
+            /* not over the origin's O */
+            if(xon && py + 9 > ax + 6 && py < ax + 18) continue;
             if(py >= 23 && py < (no_tabs ? OS_H : 193)) os_text(OS_X + ay - 1 - w, OS_Y + py, OSF_SMALL, OS_BLACK, t);
         }
+    }
+    /* the letters stay on the screen when their axis is off it */
+    {
+        int lx = ax < GY0 + 13 ? GY0 + 13 : ax > GY1 + 1 ? GY1 + 1 : ax;
+        if(ymin > 0) lx = no_tabs ? GY1 + 1 : 192;
+        for(int r = 0; r < 9; r++)
+            for(int b = 0; b < 16; b++)
+                if((xl[r] >> (15 - b)) & 1) plot(GX1 - 8 + b, lx - 13 + r, OS_BLACK);
+        int ly = ay < GX0 ? GX0 : ay > GX1 - 14 ? GX1 - 14 : ay;
         for(int r = 0; r < 12; r++)
             for(int b = 0; b < 16; b++)
-                if((yl[r] >> (15 - b)) & 1) plot(ay + 4 + b, GY0 + r, OS_BLACK);
+                if((yl[r] >> (15 - b)) & 1) plot(ly + 4 + b, GY0 + r, OS_BLACK);
     }
     /* the origin: the menu font's O below left of it (measured, Standard window) */
-    if(ax >= GY0 && ax <= GY1 && ay >= GX0 && ay <= GX1) {
-        os_text(OS_X + ay - 14, OS_Y + ax + 4, OSF_MENU, OS_BLACK, "O");
-    }
+    if(xon && yon) os_text(OS_X + ay - 14, OS_Y + ax + 4, OSF_MENU, OS_BLACK, "O");
     /* curves */
     if(points_mode) draw_points();
     else
@@ -585,16 +609,21 @@ static void draw_graph(void)
     }
 }
 
+static void full_peek_mark(void)
+{
+    for(int r = 0; r < FULL_PEEK_H; r++)
+        for(int c = 0; c < FULL_PEEK_W; c++)
+            if((full_peek[r * ((FULL_PEEK_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1)
+                gint_vram[DWIDTH * (OS_Y + 213 + r) + OS_X + 332 + c] = OS_BLACK;
+}
+
 static void full_marks(void)
 {
     for(int r = 0; r < FULL_ICON_H; r++)
         for(int c = 0; c < FULL_ICON_W; c++)
             gint_vram[DWIDTH * (OS_Y + 2 + r) + OS_X + 320 + c] =
                 (full_icon[r * ((FULL_ICON_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1 ? OS_BLACK : OS_WHITE;
-    for(int r = 0; r < FULL_PEEK_H; r++)
-        for(int c = 0; c < FULL_PEEK_W; c++)
-            if((full_peek[r * ((FULL_PEEK_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1)
-                gint_vram[DWIDTH * (OS_Y + 213 + r) + OS_X + 332 + c] = OS_BLACK;
+    full_peek_mark();
 }
 
 static void graph_screen(void)
@@ -607,6 +636,25 @@ static void graph_screen(void)
 }
 
 static void behind_graph(void) { graph_screen(); }
+
+/* Behind a tool's popups: the graph without the tab bar or the status
+   chevron, as it was when the tool was chosen (it is redrawn on leaving) */
+static double held[6];
+static void hold_graph(void)
+{
+    double w[6] = { xmin, xmax, xscl, ymin, ymax, yscl };
+    memcpy(held, w, sizeof w);
+}
+static void behind_tool(void)
+{
+    double w[6] = { xmin, xmax, xscl, ymin, ymax, yscl };
+    set_window(held);
+    no_tabs = true;
+    draw_graph();
+    no_tabs = false;
+    full_peek_mark();
+    set_window(w);
+}
 
 /* Trace (measured, Standard window): the graph without the tab bar, the
    status bar "[OK]: Show coordinates", the function in its colour (menu
@@ -726,7 +774,10 @@ static void behind_func(void) { draw_functions(NULL, -1); }
 static double tmin = 0, tmax = 2 * M_PI, tpitch = M_PI / 60;
 static double zoom_hist[8][6];
 static int nzoom_hist;
-static double orig[6] = { -6.3, 6.3, 1, -3.1, 3.1, 1 };
+/* Zoom Original goes back to the window as it was before the first zoom since
+   the graph was drawn or the window was set */
+static double orig[6];
+static bool zoomed;
 
 static void push_window(void)
 {
@@ -817,13 +868,18 @@ static bool form_edit(char const *label, double *v)
         m2_insert_string(&c, old);
         first = -2;
     }
-    bool ok = popup_input(label, e, behind_form, first);
-    if(ok) {
+    bool ok;
+    while((ok = popup_input(label, e, behind_form, first))) {
         char ascii[128];
         double val;
         m2_to_ascii(e, ascii, sizeof ascii);
-        ok = ev_value(ascii, &val);
-        if(ok) *v = val;
+        /* a (-) sign straight after a digit is an error, as on the OS */
+        bool bad = false;
+        for(char const *p = ascii; *p; p++)
+            if(*p == '~' && p > ascii && ((p[-1] >= '0' && p[-1] <= '9') || p[-1] == '.')) bad = true;
+        if(!bad && ev_value(ascii, &val)) { *v = val; break; }
+        popup_message("Syntax ERROR", NULL, behind_form);
+        first = -1;          /* back to what was typed */
     }
     m2_free(e);
     return ok;
@@ -866,7 +922,7 @@ static bool view_window(void (*under)(void), bool with_draw)
                 double c = (ymin + ymax) / 2, h = (xmax - xmin) * (GY1 - GY0) / (GX1 - GX0) / 2;
                 ymin = c - h; ymax = c + h;
             }
-            if(p >= 0) sel = 0;        /* back on the first row, Draw */
+            if(p >= 0) { sel = 0; zoomed = false; }        /* back on the first row, Draw */
             continue;
         }
         int q = sel - d - 1;
@@ -877,9 +933,11 @@ static bool view_window(void (*under)(void), bool with_draw)
         double val = *dst[q];
         if(form_edit(label, &val)) {
             push_window();
+            zoomed = false;
             if(q == 3) { double cx = (xmin + xmax) / 2; if(val > 0) { xmin = cx - val * (GX1 - GX0) / 2; xmax = cx + val * (GX1 - GX0) / 2; } }
             else *dst[q] = val;
-            if(!(xmax > xmin) || !(ymax > ymin)) set_window(w);
+            /* (the ends may cross while both are being typed) */
+            if(xmax == xmin || ymax == ymin) set_window(w);
             if(sel < n - 1) sel++;
         }
     }
@@ -890,17 +948,24 @@ static bool view_window(void (*under)(void), bool with_draw)
    (y range from the graphs over the x range), Square, Integer (1 per dot),
    Round (dot 0.1), Original (as first drawn), Previous. */
 static double zfx = 2, zfy = 2;
+static void behind_graph(void);
 static void draw_pointer(int cx, int cy);
 static void fn_label(int i);
 
 /* "Select center position" (Zoom In/Out, measured): trace-like pointer on
    the first graph, X=/Y= readout, IN/OUT at the bottom right; OK picks */
 static char const *pick_status = "Select center position";
+static int pick_col, pick_row;     /* where the pointer was left */
+static bool box_on;                /* Zoom Box: a box from (box_col, box_row) */
+static int box_col, box_row;
+static double box_x, box_y;
 static bool pick_center(char const *what, double *px, double *py)
 {
     /* a free pointer from the middle of the window (measured: X=0 Y=0 on the
        Standard window); arrows move it 3 px */
     int col = (GX0 + GX1) / 2, row = sy((ymin + ymax) / 2);
+    if(box_on) { col = box_col; row = box_row; }
+    key_wait_release();
     while(1) {
         double x = xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0);
         double y = ymin + (GY1 - row) * (ymax - ymin) / (GY1 - GY0);
@@ -910,6 +975,12 @@ static bool pick_center(char const *what, double *px, double *py)
         draw_graph();
         no_tabs = false;
         status_prompt(pick_status);
+        if(box_on) {
+            int x0 = box_col < col ? box_col : col, x1 = box_col < col ? col : box_col;
+            int y0 = box_row < row ? box_row : row, y1 = box_row < row ? row : box_row;
+            for(int x = x0 - 1; x <= x1 + 1; x++) for(int d = -1; d <= 0; d++) { plot(x, y0 + d, 0xf81f); plot(x, y1 - d, 0xf81f); }
+            for(int y = y0 - 1; y <= y1 + 1; y++) for(int d = -1; d <= 0; d++) { plot(x0 + d, y, 0xf81f); plot(x1 - d, y, 0xf81f); }
+        }
         draw_pointer(col, row);
         char t[48], a[24];
         ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
@@ -921,7 +992,7 @@ static bool pick_center(char const *what, double *px, double *py)
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) return false;
-        if(k == K_OK || k == K_EXE) { *px = x; *py = y; return true; }
+        if(k == K_OK || k == K_EXE) { *px = x; *py = y; pick_col = col; pick_row = row; return true; }
         if(k == K_RIGHT) col += 3;
         if(k == K_LEFT) col -= 3;
         if(k == K_UP) row -= 3;
@@ -1011,53 +1082,139 @@ static void sketch(int s)
     pick_status = "Select center position";
 }
 
+/* Zoom Box: two corners picked with the pointer, the box drawn from the first */
+static void zoom_box(void)
+{
+    double x0, y0, x1, y1;
+    pick_status = "Select range start point";
+    bool ok = pick_center("BOX", &x0, &y0);
+    if(ok) {
+        pick_status = "Select range end point";
+        box_on = true;
+        box_x = x0; box_y = y0;
+        box_col = pick_col; box_row = pick_row;
+        ok = pick_center("BOX", &x1, &y1);
+        box_on = false;
+    }
+    pick_status = "Select center position";
+    if(!ok || x0 == x1 || y0 == y1) return;
+    push_window();
+    zoomed = true;
+    xmin = x0 < x1 ? x0 : x1; xmax = x0 < x1 ? x1 : x0;
+    ymin = y0 < y1 ? y0 : y1; ymax = y0 < y1 ? y1 : y0;
+}
+
+/* Zoom In/Out Factors (measured): two value rows in the popup */
+static void zoom_factors(void)
+{
+    int sel = 0;
+    while(1) {
+        static char v[2][24];
+        static popitem_t it[2];
+        value_text(zfx, v[0], 24);
+        value_text(zfy, v[1], 24);
+        it[0] = (popitem_t){ "X factor", v[0], POP_VALUE };
+        it[1] = (popitem_t){ "Y factor", v[1], POP_VALUE };
+        pill_set(-1, false);
+        sel = form_run("Zoom In/Out Factors", it, 2, sel, behind_tool);
+        if(sel < 0) return;
+        form.title = "Zoom In/Out Factors"; form.it = it; form.n = 2; form.sel = sel; form.under = behind_tool;
+        double val = sel ? zfy : zfx;
+        if(form_edit(sel ? "Y factor:" : "X factor:", &val) && val > 0) {
+            if(sel) zfy = val;
+            else zfx = val;
+            if(sel < 1) sel++;
+        }
+    }
+}
+
+/* 1, 2 or 5 times a power of ten, at most v */
+static double nice_scale(double v)
+{
+    if(!(v > 0)) return 1;
+    double p = pow(10, floor(log10(v) + 1e-9));
+    return v >= 5 * p * (1 - 1e-9) ? 5 * p : v >= 2 * p * (1 - 1e-9) ? 2 * p : p;
+}
+
+static double round_to(double v, double unit) { return round(v / unit) * unit; }
+
+/* Zoom Square and Zoom Round open the scales up when the ticks would crowd
+   (measured: 5 became 10 at 7 px a tick) */
+static void open_scales(void)
+{
+    for(int i = 0; i < 20 && xscl > 0 && xscl * (GX1 - GX0) / (xmax - xmin) < 9; i++) xscl = nice_scale(xscl * 2.5);
+    for(int i = 0; i < 20 && yscl > 0 && yscl * (GY1 - GY0) / (ymax - ymin) < 9; i++) yscl = nice_scale(yscl * 2.5);
+}
+
+/* Zoom (items as listed): 0 Auto, 1 Box, 2 In, 3 Out, 4 Square, 5 Integer,
+   6 Round, 7 Original, 8 In/Out Factors, 9 Previous */
 static void zoom(int z)
 {
     double cx = (xmin + xmax) / 2, cy = (ymin + ymax) / 2;
     double hx = (xmax - xmin) / 2, hy = (ymax - ymin) / 2;
     if(z == 9) { if(nzoom_hist) set_window(zoom_hist[--nzoom_hist]); return; }
-    if(z == 2 || z == 3) {
+    if(z == 7) { if(zoomed) { push_window(); set_window(orig); zoomed = false; } return; }
+    if(!zoomed && z <= 6) {
+        double w[6] = { xmin, xmax, xscl, ymin, ymax, yscl };
+        memcpy(orig, w, sizeof w);
+    }
+    if(z == 8) { zoom_factors(); return; }
+    if(z == 1) { zoom_box(); return; }
+    if(z == 2 || z == 3 || z == 5) {
         double px, py;
-        if(!pick_center(z == 2 ? "IN" : "OUT", &px, &py)) return;
+        if(!pick_center(z == 2 ? "IN" : z == 3 ? "OUT" : "INTEGER", &px, &py)) return;
         cx = px; cy = py;
     }
-    push_window();
-    switch(z) {
-    case 2: hx /= zfx; hy /= zfy; break;
-    case 3: hx *= zfx; hy *= zfy; break;
-    case 4: hy = hx * (GY1 - GY0) / (GX1 - GX0); break;
-    case 5: hx = (GX1 - GX0) / 2.0; hy = (GY1 - GY0) / 2.0; cx = round(cx); cy = round(cy); break;
-    case 6: hx = 0.1 * (GX1 - GX0) / 2; hy = hx * (GY1 - GY0) / (GX1 - GX0); break;
-    case 7: set_window(orig); return;
-    case 0: {
+    if(z == 0) {
+        /* the x range stays; y runs exactly from the lowest value to the highest */
         double lo = 1e300, hi = -1e300;
         for(int i = 0; i < nfn; i++) {
             if(!fn[i].on || m2_empty(fn[i].e)) continue;
-            for(int x = GX0; x <= GX1; x += 2) {
+            for(int x = GX0; x <= GX1; x++) {
                 bool ok;
                 double v = fval(i, xmin + (x - GX0) * (xmax - xmin) / (GX1 - GX0), &ok);
                 if(ok && !isnan(v) && fabs(v) < 1e50) { if(v < lo) lo = v; if(v > hi) hi = v; }
             }
         }
-        if(lo <= hi) { double m = (hi - lo) * 0.05 + 1e-9; cy = (lo + hi) / 2; hy = (hi - lo) / 2 + m; }
-        break; }
-    case 8: {
-        double v;
-        expr_t *e = m2_new(NULL, 0, false);
-        bool ok = popup_input("x Factor:", e, behind_func, -1);
-        char ascii[64];
-        m2_to_ascii(e, ascii, sizeof ascii);
-        if(ok && ev_value(ascii, &v) && v > 0) zfx = v;
-        m2_clear(e);
-        ok = popup_input("y Factor:", e, behind_func, -1);
-        m2_to_ascii(e, ascii, sizeof ascii);
-        if(ok && ev_value(ascii, &v) && v > 0) zfy = v;
-        m2_free(e);
-        nzoom_hist--;
-        return; }
+        if(lo > hi) return;
+        zoomed = true;
+        push_window();
+        if(lo == hi) { lo -= 1; hi += 1; }
+        ymin = lo; ymax = hi;
+        xscl = nice_scale((xmax - xmin) / 4);
+        yscl = nice_scale((ymax - ymin) / 12);
+        return;
+    }
+    zoomed = true;
+    push_window();
+    if(z == 6) {
+        /* the dots rounded to 2 digits; the left and bottom edges stay, written
+           to as many decimals (measured: gives -138.19 and 0.73 from Square) */
+        double *lo[2] = { &xmin, &ymin }, *hi[2] = { &xmax, &ymax };
+        int n[2] = { GX1 - GX0, GY1 - GY0 };
+        for(int a = 0; a < 2; a++) {
+            double d = (*hi[a] - *lo[a]) / n[a];
+            double unit = pow(10, floor(log10(d) + 1e-9) - 1);
+            d = round_to(d, unit);
+            *lo[a] = round_to(*lo[a], unit);
+            *hi[a] = *lo[a] + n[a] * d;
+        }
+        open_scales();
+        return;
+    }
+    switch(z) {
+    case 2: hx /= zfx; hy /= zfy; break;
+    case 3: hx *= zfx; hy *= zfy; break;
+    case 4:       /* equal dots: the narrower axis is widened */
+        if(hx / (GX1 - GX0) > hy / (GY1 - GY0)) hy = hx * (GY1 - GY0) / (GX1 - GX0);
+        else hx = hy * (GX1 - GX0) / (GY1 - GY0);
+        break;
+    case 5: hx = (GX1 - GX0) / 2.0; hy = (GY1 - GY0) / 2.0; cx = round(cx); cy = round(cy);
+        xscl = yscl = 10; break;
     default: nzoom_hist--; return;
     }
     xmin = cx - hx; xmax = cx + hx; ymin = cy - hy; ymax = cy + hy;
+    if(z == 4) open_scales();
 }
 
 
@@ -1744,7 +1901,8 @@ os_next_t gt_run(void)
                     { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
                     { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
                 int t = popup_list("Tools", tools, 7, 0, behind_graph);
-                if(t == 0) view_window(behind_graph, false);
+                if(t >= 0) hold_graph();
+                if(t == 0) { view_window(behind_tool, false); graph_full = true; }
                 if(t == 1) {
                     static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
                         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
@@ -1753,7 +1911,7 @@ os_next_t gt_run(void)
                     if(s >= 0) { gsolve(s); graph_full = true; }
                 }
                 if(t == 2) trace();
-                if(t == 3) popup_message("Equation does not", "have a parameter .", behind_graph);
+                if(t == 3) popup_message("Equation does not", "have a parameter .", behind_tool);
                 if(t == 5) {
                     static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
                         { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
@@ -1768,6 +1926,7 @@ os_next_t gt_run(void)
                         { "Zoom Integer", NULL, 0 }, { "Zoom Round", NULL, 0 }, { "Zoom Original", NULL, 0 },
                         { "Zoom In/Out Factors", NULL, 0 }, { "Zoom Previous", NULL, 0 } };
                     int z = popup_list("Tools > Zoom", zl, 10, 0, behind_graph);
+                    hold_graph();
                     if(z >= 0) { zoom(z); graph_full = true; }
                 }
             }
