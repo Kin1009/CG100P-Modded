@@ -38,31 +38,6 @@ static int add_index[MAX_ADDINS];         /* place in MPM's add-in list */
 static char add_name[MAX_ADDINS][17];
 static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected */
 
-static void load_addins(void)
-{
-    static bool loaded;
-    if(loaded) return;
-    loaded = true;
-    file_entry_t list[16];
-    int n = file_list("*.g3a", list, 16);
-    for(int i = 0; i < n && nadd < MAX_ADDINS; i++) {
-        char const *f = list[i].name;
-        if(!strcmp(f, "CGOS.g3a") || !strcmp(f, "CGOS.G3A")) continue;
-        uint16_t *u = malloc(ICON_PX * 2), *s = malloc(ICON_PX * 2);
-        char hdr[16];
-        if(!u || !s || file_read_part(f, 0x040, hdr, 16) != 16
-           || file_read_part(f, 0x1000, u, ICON_PX * 2) != ICON_PX * 2
-           || file_read_part(f, 0x4000, s, ICON_PX * 2) != ICON_PX * 2) {
-            free(u); free(s);
-            continue;
-        }
-        memcpy(add_name[nadd], hdr, 16);
-        add_name[nadd][16] = 0;
-        add_icon[nadd][0] = u;
-        add_icon[nadd][1] = s;
-        add_index[nadd++] = i;
-    }
-}
 
 #define CELLS (APP_COUNT + nadd)
 #define TOTAL_ROWS ((CELLS + COLS - 1) / COLS)
@@ -153,7 +128,6 @@ static void draw(void)
 
 int home_run(void)
 {
-    load_addins();
     key_wait_release();
     keep_visible();
     while(1) {

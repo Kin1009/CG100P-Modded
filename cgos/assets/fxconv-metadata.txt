@@ -5,182 +5,112 @@ home_cells.png:
   custom-type: skip
 
 statusbar_home.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_statusbar_home
+  custom-type: skip
 
 calc_status.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_calc_status
+  custom-type: skip
 
 calc_tabs.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_calc_tabs
+  custom-type: skip
 
 mod_shift.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_mod_shift
+  custom-type: skip
 
 mod_alpha.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_mod_alpha
+  custom-type: skip
 
 mod_alock.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_mod_alock
+  custom-type: skip
 
 calc_status_deg.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_calc_status_deg
+  custom-type: skip
 
 calc_status_gra.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_calc_status_gra
+  custom-type: skip
 
 tabs_vec.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_tabs_vec
+  custom-type: skip
 
 tabs_mat.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_tabs_mat
+  custom-type: skip
 
 status_list.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_status_list
+  custom-type: skip
 
 gt_header.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_header
+  custom-type: skip
 
 gt_tabs_func.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_tabs_func
+  custom-type: skip
 
 gt_tabs_graph.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_tabs_graph
+  custom-type: skip
 
 gt_buttons.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_buttons
+  custom-type: skip
 
 gt_style_blue.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_style_blue
+  custom-type: skip
 
 gt_style_red.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_style_red
+  custom-type: skip
 
 gt_style_green.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_style_green
+  custom-type: skip
 
 gt_status_trace.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_status_trace
+  custom-type: skip
 
 gt_status_select.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_status_select
+  custom-type: skip
 
 gt_tabs_table.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_tabs_table
+  custom-type: skip
 
 gt_buttons_draw.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_buttons_draw
+  custom-type: skip
 
 gt_buttons_table.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_buttons_table
+  custom-type: skip
 
 gt_header_sel.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_gt_header_sel
+  custom-type: skip
 
 sys_status.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_sys_status
+  custom-type: skip
 
 dist_status.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_status
+  custom-type: skip
 
 dist_status_res.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_status_res
+  custom-type: skip
 
 dist_status_full.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_status_full
+  custom-type: skip
 
 dist_tabs_select.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_tabs_select
+  custom-type: skip
 
 dist_tabs_setup.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_tabs_setup
+  custom-type: skip
 
 dist_tabs_results.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_tabs_results
+  custom-type: skip
 
 dist_corner.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_corner
+  custom-type: skip
 
 dist_icons.png:
   custom-type: skip
 
 dist_tail.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_tail
+  custom-type: skip
 
 dist_poptail.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_poptail
+  custom-type: skip
 
 dist_execute.png:
-  type: bopti-image
-  profile: p4_rgb565
-  name: img_dist_execute
+  custom-type: skip
 
 home_u0.png:
   custom-type: skip
