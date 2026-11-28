@@ -185,6 +185,30 @@ static void list_name(int l, char *out, int size)
     else snprintf(out, size, "List%d", l + 1);
 }
 
+/* Badges F-K (the Graph list's items 16-21), cut from the OS */
+static uint32_t const badge_fk[6][22] = {
+    { 0x000000, 0x000000, 0x003c00, 0x00ff00, 0x03ffc0, 0x0700e0, 0x0700e0, 0x0f3ff0, 0x0f3ff0, 0x1f3ff8, 0x1f01f8, 0x1f01f8, 0x1f3ff8, 0x0f3ff0, 0x0f3ff0, 0x073fe0, 0x073fe0, 0x03ffc0, 0x00ff00, 0x003c00, 0x000000, 0x000000 },
+    { 0x000000, 0x000000, 0x003c00, 0x00ff00, 0x03ffc0, 0x07c1e0, 0x0780e0, 0x0f1cf0, 0x0f3ff0, 0x1f3ff8, 0x1f30f8, 0x1f30f8, 0x1f3cf8, 0x0f3cf0, 0x0f1cf0, 0x0780e0, 0x07c1e0, 0x03ffc0, 0x00ff00, 0x003c00, 0x000000, 0x000000 },
+    { 0x000000, 0x000000, 0x003c00, 0x00ff00, 0x03ffc0, 0x073ce0, 0x073ce0, 0x0f3cf0, 0x0f3cf0, 0x1f3cf8, 0x1f00f8, 0x1f00f8, 0x1f3cf8, 0x0f3cf0, 0x0f3cf0, 0x073ce0, 0x073ce0, 0x03ffc0, 0x00ff00, 0x003c00, 0x000000, 0x000000 },
+    { 0x000000, 0x000000, 0x003c00, 0x00ff00, 0x03ffc0, 0x0781e0, 0x0781e0, 0x0fe7f0, 0x0fe7f0, 0x1fe7f8, 0x1fe7f8, 0x1fe7f8, 0x1fe7f8, 0x0fe7f0, 0x0fe7f0, 0x0781e0, 0x0781e0, 0x03ffc0, 0x00ff00, 0x003c00, 0x000000, 0x000000 },
+    { 0x000000, 0x000000, 0x003c00, 0x00ff00, 0x03ffc0, 0x07f9e0, 0x07f9e0, 0x0ff9f0, 0x0ff9f0, 0x1ff9f8, 0x1ff9f8, 0x1ff9f8, 0x1ff9f8, 0x0ff9f0, 0x0f31f0, 0x0703e0, 0x0787e0, 0x03ffc0, 0x00ff00, 0x003c00, 0x000000, 0x000000 },
+    { 0x000000, 0x000000, 0x003c00, 0x00ff00, 0x03ffc0, 0x073ce0, 0x0738e0, 0x0f39f0, 0x0f31f0, 0x1f23f8, 0x1f07f8, 0x1f03f8, 0x1f11f8, 0x0f39f0, 0x0f38f0, 0x073ce0, 0x073ce0, 0x03ffc0, 0x00ff00, 0x003c00, 0x000000, 0x000000 } };
+
+/* Pie Area's "Auto" swatch */
+static uint32_t const auto_art[17] = { 0x7fffffe0, 0xeaaaaab0, 0xc0555550, 0xaeaa0ab0, 0xce556550, 0x8e006030, 0xdb36f390, 0x9b36f7d0, 0xdb3666d0, 0x9b3666d0, 0xbfb666d0, 0xbfb666d0, 0xb1be77d0, 0xb19e3390, 0x84000010, 0xeaaaaab0, 0x7fffffe0 };
+
+static void badge_at(int x, int y, int k, bool sel)
+{
+    if(k < 15) { popup_badge(x, y, k, sel); return; }
+    for(int r = 0; r < 22; r++)
+        for(int i = 0; i < 24; i++) {
+            bool on = (badge_fk[k - 15][r] >> (23 - i)) & 1;
+            if(sel) on = !on;
+            if(on) px(x + i, y + r, OS_BLACK);
+            else if(sel) px(x + i, y + r, OS_WHITE);
+        }
+}
+
 //--- Left-titled lists -------------------------------------------------------
 
 /* "Select Type:" and its kind: the list popup's frame with the title at the
@@ -211,7 +235,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
             popup_row(y, s, i + 1 != sel && k < (n == 4 ? 3 : 4), false);
             if(i == cur) popup_row(y, false, false, true);
             if(i == cur && s) popup_row(y, true, false, true);
-            popup_badge(40 + dx, y - 2, i, s);
+            badge_at(40 + dx, y - 2, i, s);
             put_text(67 + dx, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[i]);
             if(sub & (1u << i))
                 bits(333, y + 4, chevron, 10, 6, s ? OS_WHITE : OS_BLACK);
@@ -453,7 +477,9 @@ static char const *const graph_long[G_COUNT] = { "None", "Scatter Plot", "xy Lin
 /* The lines of a form under its title */
 enum { F_CTYPE, F_XL1, F_FR1, F_XL2, F_YL2, F_FR2, F_G1, F_G2, F_G3, F_GX, F_GY, F_GF,
        F_MARK, F_GCOL, F_TTYPE, F_ITYPE, F_DATA, F_MU, F_MU0, F_SIGMA, F_CLEVEL, F_TLIST,
-       F_TFREQ, F_TCOL, F_EXEC };
+       F_TFREQ, F_TCOL,
+       F_OUTLIERS, F_BOXC, F_WHISK, F_OUTC, F_MEDC, F_PDATA, F_PDISP, F_PAREA, F_PBORDER,
+       F_D1, F_D2, F_D3, F_STICK, F_A1, F_B1, F_A2, F_B2, F_A3, F_B3, F_AREA, F_BORDER, F_EXEC };
 
 static bool graph_two(int t) { return t == G_SCATTER || t == G_XYLINE || t >= G_LINEAR; }
 
@@ -462,12 +488,26 @@ static int form_lines(int *k)
     int n = 0;
     if(screen == SC_SUB) {
         int t = graphs[gsel].type;
-        if(t != G_NONE) {
+        if(t == G_BOX) {
+            static int const l[7] = { F_GX, F_GF, F_OUTLIERS, F_BOXC, F_WHISK, F_OUTC, F_MEDC };
+            for(int i = 0; i < 7; i++) k[n++] = l[i];
+        }
+        else if(t == G_PIE) {
+            static int const l[4] = { F_PDATA, F_PDISP, F_PAREA, F_PBORDER };
+            for(int i = 0; i < 4; i++) k[n++] = l[i];
+        }
+        else if(t == G_BAR) {
+            static int const l[10] = { F_D1, F_D2, F_D3, F_STICK, F_A1, F_B1, F_A2, F_B2,
+                F_A3, F_B3 };
+            for(int i = 0; i < 10; i++) k[n++] = l[i];
+        }
+        else if(t != G_NONE) {
             k[n++] = F_GX;
             if(graph_two(t)) k[n++] = F_GY;
-            k[n++] = F_GF;
+            if(t != G_NPP && t != G_SIN && t != G_LOGISTIC) k[n++] = F_GF;
             if(t == G_SCATTER || t == G_XYLINE || t == G_NPP) k[n++] = F_MARK;
-            k[n++] = F_GCOL;
+            if(t == G_HIST) { k[n++] = F_AREA; k[n++] = F_BORDER; }
+            else k[n++] = F_GCOL;
         }
     }
     else if(stype == ST_CALC) {
@@ -522,6 +562,7 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     int lx = 18, cx = 162;
     char const *label = "";
     char val[48] = "";
+    int sw = -1;                /* a swatch: a colour, 10 + colour half-tone, 100 Auto */
     bool pen = form_value(f) != NULL, chev = !pen;
     if(sel && !edit) bar(0, y, 377, y + 23, OS_BLACK);
     graph_t const *g = &graphs[gsel];
@@ -556,11 +597,43 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_TLIST: label = "List"; list_name(tlist, val, sizeof val); break;
     case F_TFREQ: label = "Freq"; list_name(tfreq, val, sizeof val); break;
     case F_TCOL: label = "Color"; break;
+    case F_OUTLIERS: lx = 0; cx = 216; label = "Outliers"; snprintf(val, sizeof val, "Off"); break;
+    case F_BOXC: lx = 0; cx = 216; label = "Box"; sw = 0; break;
+    case F_WHISK: lx = 0; cx = 216; label = "Whisker"; sw = 0; break;
+    case F_OUTC: lx = 0; cx = 216; label = "OutlierColor"; sw = 2; break;
+    case F_MEDC: lx = 0; cx = 216; label = "MedianColor"; sw = 0; break;
+    case F_PDATA: lx = 0; cx = 216; label = "Data"; list_name(g->x, val, sizeof val); break;
+    case F_PDISP: lx = 0; cx = 216; label = "Display"; snprintf(val, sizeof val, "%%"); break;
+    case F_PAREA: lx = 0; cx = 216; label = "Pie Area"; sw = 100; break;
+    case F_PBORDER: lx = 0; cx = 216; label = "Pie Border"; sw = 0; break;
+    case F_D1: lx = 0; cx = 216; label = "Data1"; list_name(g->x, val, sizeof val); break;
+    case F_D2: lx = 0; cx = 216; label = "Data2"; snprintf(val, sizeof val, "None"); break;
+    case F_D3: lx = 0; cx = 216; label = "Data3"; snprintf(val, sizeof val, "None"); break;
+    case F_STICK: lx = 0; cx = 216; label = "Stick Style"; snprintf(val, sizeof val, "Length"); break;
+    case F_A1: lx = 0; cx = 216; label = "D1 Area"; sw = 10 + g->colour; break;
+    case F_B1: lx = 0; cx = 216; label = "D1 Border"; sw = 0; break;
+    case F_A2: lx = 0; cx = 216; label = "D2 Area"; sw = 12; break;
+    case F_B2: lx = 0; cx = 216; label = "D2 Border"; sw = 0; break;
+    case F_A3: lx = 0; cx = 216; label = "D3 Area"; sw = 14; break;
+    case F_B3: lx = 0; cx = 216; label = "D3 Border"; sw = 0; break;
+    case F_AREA: lx = 0; cx = 216; label = "Area"; sw = 10 + g->colour; break;
+    case F_BORDER: lx = 0; cx = 216; label = "Border"; sw = 0; break;
     }
     if(*label) {
         put_text(lx, y, OSF_MATH, fg, label);
         put_text(cx, y, OSF_MATH, fg, ":");
         if(f == F_MARK) mark_art(cx + 21, y + 5, g->mark, fg);
+        else if(sw == 100) bits(cx + 18, y + 3, auto_art, 17, 32, fg);
+        else if(sw >= 10) {         /* a half-tone area */
+            popup_swatch(cx + 18, y + 3, OS_WHITE, fg);
+            for(int r = 1; r < 16; r++)
+                for(int i = 1; i < 27; i++) {
+                    bool corner = (r == 1 || r == 15) && (i == 1 || i == 26);
+                    if(!corner && ((cx + 18 + i + y + 3 + r) & 1))
+                        px(cx + 18 + i, y + 3 + r, popup_colours[sw - 10]);
+                }
+        }
+        else if(sw >= 0) popup_swatch(cx + 18, y + 3, popup_colours[sw], fg);
         else if(f == F_GCOL || f == F_TCOL)
             popup_swatch(cx + 18, y + 3, popup_colours[f == F_GCOL ? g->colour : tcolour], fg);
         else if(edit && sel) {
@@ -951,7 +1024,7 @@ static int gcol(double x)
 static int grow(double y)
 {
     double v = 176 - (y - win.y0) * win.ys;
-    return v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + 0.5);
+    return v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + 0.49);
 }
 
 static void gpx(int x, int y, uint16_t c)
@@ -972,12 +1045,12 @@ static void line(int x0, int y0, int x1, int y1, uint16_t c)
     }
 }
 
-static uint32_t const y_glyph[11] = {
-    0x1d800000, 0x1ec00000, 0x06c00000, 0x0ee00000, 0x0d800000, 0x0f800000,
-    0x03800000, 0x03000000, 0x0e700000, 0x1fe00000, 0x0f000000 };
-static uint32_t const x_glyph[9] = {
-    0x19c00000, 0x3de00000, 0x6b000000, 0x0f000000, 0x0e000000, 0x1e000000,
-    0x1b400000, 0x7de00000, 0x73000000 };
+static uint32_t const y_glyph[12] = {
+    0x71800000, 0x79800000, 0x19800000, 0x3b800000, 0x33000000, 0x3f800000, 0x1f000000, 0x06000000, 0x06000000, 0xce000000, 0xfc000000, 0x78000000 };
+static uint32_t const x_glyph[8] = {
+    0x0f780000, 0x0b600000, 0x01e00000, 0x01c00000, 0x03c00000, 0x03680000, 0x0f780000, 0x0e300000 };
+static uint32_t const o_glyph[13] = {
+    0x10000000, 0x18000000, 0x1c000000, 0x0c000000, 0x0c000000, 0x0c000000, 0x0c000000, 0x0c000000, 0x0c000000, 0x0c000000, 0x1c000000, 0x18000000, 0x10000000 };
 
 static void digits(int x, int y, int v)
 {
@@ -1013,9 +1086,10 @@ static void frame(bool grid, double ystep, bool labels, bool yname)
                 digits(c - 2, ay + 3, i);
             }
         }
-        bits(371, ay - 12, x_glyph, 9, 12, OS_BLACK);
+        bits(369, ay - 12, x_glyph, 8, 15, OS_BLACK);
+        if(labels) bits(0, ay + 5, o_glyph, 13, 10, OS_BLACK);
     }
-    if(yname) bits(ax + 5, 27, y_glyph, 11, 12, OS_BLACK);
+    if(yname) bits(ax + 5, 27, y_glyph, 12, 12, OS_BLACK);
 }
 
 static void mark(int x, int y, int kind, uint16_t c)
@@ -1064,34 +1138,41 @@ static void pie(int n)
     double edge[27];
     for(int i = 0; i < n; i++) { edge[i] = at / total; at += gx[i]; }
     edge[n] = 1;
-    int cx = 272, cy = 108, R = 72;
-    for(int y = -R; y <= R; y++)
-        for(int x = -R; x <= R; x++) {
-            int d = x * x + y * y;
-            if(d > R * R + R) continue;
-            double a = atan2(x, -y) / (2 * DM_PI);
+    /* the disc fills columns 214-369, rows 32-187 */
+    for(int y = 32; y <= 187; y++)
+        for(int x = 214; x <= 369; x++) {
+            int u = 2 * x - 583, v = 2 * y - 219, d = u * u + v * v;
+            if(d > 156 * 156) continue;
+            double a = atan2(u, -v) / (2 * DM_PI);
             if(a < 0) a += 1;
             int i = 0;
             while(i + 1 < n && a >= edge[i + 1]) i++;
-            if(d > R * R - R) px(cx + x, cy + y, OS_BLACK);
-            else if(!((cx + x + cy + y) & 1)) px(cx + x, cy + y, col[i % 6]);
+            if(d > 153 * 153) px(x, y, OS_BLACK);
+            else if(!((x + y) & 1)) px(x, y, col[i % 6]);
+            else px(x, y, OS_WHITE);
         }
     for(int i = 0; i < n; i++) {
         double a = 2 * DM_PI * edge[i];
-        line(cx, cy, cx + (int)floor(R * sin(a) + 0.5), cy - (int)floor(R * cos(a) + 0.5), OS_BLACK);
+        line(292, 109, 292 + (int)floor(77 * sin(a) + 0.5), 109 - (int)floor(77 * cos(a) + 0.5), OS_BLACK);
         double m = DM_PI * (edge[i] + edge[i + 1]);
-        char t[24] = { (char)('A' + i), 0 };
-        put_text(cx - 3 + (int)floor(53 * sin(m)), cy - 6 - (int)floor(53 * cos(m)),
-                 OSF_SMALL, OS_BLACK, t);
+        char t[2] = { (char)('A' + i), 0 };
+        int tx = 288 + (int)floor(55 * sin(m) + 0.5), ty = 102 - (int)floor(55 * cos(m) + 0.5);
+        for(int u = -1; u <= 1; u++)
+            for(int v = -1; v <= 1; v++) put_text(tx + u, ty + v, OSF_MENU, OS_WHITE, t);
+        put_text(tx, ty, OSF_MENU, OS_BLACK, t);
         if(i < 8) {
-            int y = 28 + 19 * i;
-            box(4, y, 13, y + 9, col[i % 6]);
-            put_text(15, y - 1, OSF_MENU, OS_BLACK, (char[2]){ (char)('A' + i), 0 });
+            int y = 29 + 21 * i;
+            box(3, y, 13, y + 10, col[i % 6]);
+            put_text(15, y - 1, OSF_MENU, OS_BLACK, t);
             char v[16];
             fit_text(100 * gx[i] / total, 6, v, sizeof v);
-            size_t l = strlen(v);
+            int l = (int)strlen(v);
             snprintf(v + l, sizeof v - l, "%%");
-            put_text(135 - os_text_width(OSF_MENU, v), y - 1, OSF_MENU, OS_BLACK, v);
+            for(int j = 0; v[j]; j++) {
+                char one_char[2] = { v[j], 0 };
+                put_text(63 + 12 * j + 6 - os_text_width(OSF_MENU, one_char) / 2, y - 1, OSF_MENU,
+                         OS_BLACK, one_char);
+            }
         }
     }
 }
@@ -1131,9 +1212,12 @@ static void plot_graph(graph_t const *g, bool first)
         int last = 0;
         bool have = false;
         for(int col = 3; col <= 381; col++) {
-            double v = sm_eval(ty, &r, win.xmin + (col - 3) / win.xs);
+            /* the OS's curves are sampled about 2/3 of a column to the right and
+               their rows cut off, not rounded (fitted to its line and quadratic) */
+            double v = sm_eval(ty, &r, win.xmin + (col - 3 + 0.65) / (win.xs * 1.0025));
             if(!isfinite(v)) { have = false; continue; }
-            int y = grow(v);
+            double fy = 176.5 - (v - win.y0) * win.ys * 0.99875;
+            int y = fy < -999 ? -999 : fy > 999 ? 999 : (int)floor(fy);
             if(have) line(col - 1, last, col, y, c);
             else gpx(col, y, c);
             last = y;
@@ -1151,12 +1235,12 @@ static void plot_graph(graph_t const *g, bool first)
         }
         int a = gcol(one.min), q1 = gcol(one.q1), md = gcol(one.med), q3 = gcol(one.q3),
             b = gcol(one.max);
-        line(a, 56, a, 74, OS_BLACK);
-        line(b, 56, b, 74, OS_BLACK);
-        line(a, 65, q1, 65, OS_BLACK);
-        line(q3, 65, b, 65, OS_BLACK);
-        box(q1, 47, q3, 83, c);
-        line(md, 47, md, 83, OS_BLACK);
+        line(a, 60, a, 78, OS_BLACK);
+        line(b, 60, b, 78, OS_BLACK);
+        line(a, 69, q1, 69, OS_BLACK);
+        line(q3, 69, b, 69, OS_BLACK);
+        box(q1, 51, q3, 87, c);
+        line(md, 51, md, 87, OS_BLACK);
         return;
     }
     if(t == G_BAR) {
@@ -1164,18 +1248,18 @@ static void plot_graph(graph_t const *g, bool first)
         double hi = 0;
         for(int i = 0; i < n; i++) if(gx[i] > hi) hi = gx[i];
         if(!(hi > 0)) return;
-        double s = 100 / hi;
+        double s = 101.6 / hi;
         for(int y = 27; y <= 191; y++) px(6, y, OS_BLACK);
         for(int i = -1; i <= 20; i++) {
-            int y = 166 - (int)floor(i * 12.7 + 0.5);
+            int y = (int)floor(166 - i * 12.7 + 0.35);
             for(int x = 7; x <= 9; x++) gpx(x, y, OS_BLACK);
         }
         for(int i = 0; i < n; i++) {
-            int x = 18 + 30 * i, h = (int)floor(gx[i] * s + 0.5);
-            box(x, 166 - h, x + 21, 166, c);
+            int x = 18 + 30 * i;
+            box(x, (int)floor(166 - gx[i] * s + 0.35), x + 21, 166, c);
             char num[8];
             snprintf(num, sizeof num, "%d", i + 1);
-            put_text(x + 11 - os_text_width(OSF_MENU, num) / 2, 172, OSF_MENU, OS_BLACK, num);
+            put_text(x + 11 - os_text_width(OSF_MENU, num) / 2, 174, OSF_MENU, OS_BLACK, num);
         }
         line(6, 166, 381, 166, OS_BLACK);
         return;
@@ -1200,7 +1284,7 @@ static void plot_graph(graph_t const *g, bool first)
         double peak = 1 / (one.ssd * sqrt(2 * DM_PI));
         if(first) {
             win.y0 = 0;
-            win.ys = 104 / peak;
+            win.ys = 112 / peak;
             int ay = 176;
             if(!grid_off)
                 for(int i = -60; i <= 60; i++)
@@ -1233,9 +1317,11 @@ static void plot_graph(graph_t const *g, bool first)
     for(int i = 0; i < nc; i++) if(cnt[i] > hi) hi = cnt[i];
     if(!(hi > 0)) return;
     if(first) {
-        x_window(hist_start, hist_start + hist_width * nc);
+        /* measured: the classes take 255 columns from column 50 */
+        win.xs = 255 / (nc * hist_width);
+        win.xmin = hist_start - 47 / win.xs;
         win.y0 = 0;
-        win.ys = (176 - 62) / hi;
+        win.ys = 112 / hi;
         frame(false, 0, false, false);
     }
     if(t == G_HIST) {
@@ -1253,7 +1339,11 @@ static void plot_graph(graph_t const *g, bool first)
             ly = y;
         }
         for(int i = 0; i <= nc; i++)
-            mark(gcol(hist_start + (i + 0.5) * hist_width), grow(i < nc ? cnt[i] : 0), 3, c);
+        {
+            int x = gcol(hist_start + (i + 0.5) * hist_width), y = grow(i < nc ? cnt[i] : 0);
+            for(int u = -5; u <= 4; u++)
+                for(int v = -5; v <= 4; v++) gpx(x + u, y + v, c);
+        }
     }
 }
 
@@ -1396,8 +1486,9 @@ static void out_tools(void)
     int ty = graphs[drawn].type;
     if(ty == G_PIE || ty == G_BAR) return;
     bool fn = ty == G_SCATTER || ty == G_XYLINE || ty >= G_LINEAR;
-    static char const *const a[5] = { "Draw Function", "Trace", "Zoom", "View Window", "Sketch" };
-    if(fn) labels_menu("Tools", a, 5, (1u << 2) | (1u << 4), draw_graph);
+    static char const *const a[6] = { "Draw Function", "Trace", "Zoom", "View Window", "Sketch",
+        "Graph Solve" };
+    if(fn) labels_menu("Tools", a, 6, (1u << 2) | (1u << 4) | (1u << 5), draw_graph);
     else labels_menu("Tools", a + 1, 4, (1u << 1) | (1u << 3), draw_graph);
 }
 
@@ -1480,6 +1571,7 @@ static void key_form(int k)
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
+        if(screen == SC_SUB || stype == ST_GRAPH) return;
         static char const *const t[1] = { "Input Descriptions" };
         labels_menu("Tools", t, 1, 0, draw_form);
         return;
@@ -1541,7 +1633,8 @@ static void key_form(int k)
         if(r >= 0) g->mark = r;
         break;
     }
-    case F_GCOL: colour_popup(&g->colour); break;
+    case F_GCOL: case F_AREA: case F_A1: colour_popup(&g->colour); break;
+    case F_PDATA: case F_D1: pick_list(f == F_D1 ? "Data1:" : "Data:", &g->x, false); break;
     case F_TCOL: colour_popup(&tcolour); break;
     case F_EXEC: if(k != K_RIGHT) execute(); break;
     }
