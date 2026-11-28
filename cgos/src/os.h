@@ -58,6 +58,9 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);   /* 28 x 17 */
 extern bool popup_whole_frame;
 /* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
 extern int popup_typed;
+/* the row that was lit when popup_list's last key picked one (a badge key
+   picks another row without lighting it first) */
+extern int popup_from;
 /* the popup as popup_list draws it, without showing it (to put a dialog over it) */
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */

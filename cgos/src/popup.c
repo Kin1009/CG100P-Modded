@@ -100,6 +100,7 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 
 bool popup_whole_frame;
 int popup_typed = -1;
+int popup_from;
 static bool drawing_only;
 void (*popup_art)(int i, int y, bool sel);
 
@@ -323,6 +324,7 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
+        popup_from = sel;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
         if(items[sel].flags & POP_VALUE) {
             /* on a value the number keys type it (its badges are greyed) */

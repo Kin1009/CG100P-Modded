@@ -771,7 +771,7 @@ static void trace(void)
 }
 static void behind_func(void) { draw_functions(NULL, -1); }
 
-static double tmin = 0, tmax = 2 * M_PI, tpitch = M_PI / 60;
+static double tmin = 0, tmax = 2 * M_PI, tpitch = M_PI / 50;
 static double zoom_hist[8][6];
 static int nzoom_hist;
 /* Zoom Original goes back to the window as it was before the first zoom since
@@ -898,7 +898,7 @@ static bool view_window(void (*under)(void), bool with_draw)
         double vv[10] = { xmin, xmax, xscl, dot, ymin, ymax, yscl, tmin, tmax, tpitch };
         for(int q = 0; q < 10; q++) value_text(vv[q], v[q], 24);
         static char const *const names[10] = { "\x90 Minimum", "\x90 Maximum", "\x90 Scale",
-            "\x90 Dot Value", "\xE6\xF1 Minimum", "\xE6\xF1 Maximum", "\xE6\xF1 Scale",
+            "\x90 Dot Value", "\xE6\xF0 Minimum", "\xE6\xF0 Maximum", "\xE6\xF0 Scale",
             "T,\xE6\x47 Minimum", "T,\xE6\x47 Maximum", "T,\xE6\x47 Pitch" };
         static popitem_t it[12];
         int n = 0;
@@ -908,12 +908,12 @@ static bool view_window(void (*under)(void), bool with_draw)
         pill_set(with_draw ? 0 : -1, true);
         sel = form_run("View Window", it, n, sel, under);
         if(sel < 0) return false;
-        form.title = "View Window"; form.it = it; form.n = n; form.sel = sel; form.under = under;
+        form.title = "View Window"; form.it = it; form.n = n; form.sel = popup_from; form.under = under;
         if(with_draw && sel == 0) return true;
         if(sel == d) {
             static popitem_t const pre[4] = { { "Initialize", NULL, 0 }, { "Trigonometric", NULL, 0 },
-                                             { "Standard", NULL, 0 }, { "Square", NULL, 0 } };
-            int p = popup_list("Pre-set Windows", pre, 4, 0, under);
+                                             { "Standard", NULL, 0 }, { "Square", NULL, POP_CHEVRON } };
+            int p = popup_list("View Window > Pre-set Windows", pre, 4, 0, under);
             if(p >= 0) push_window();
             if(p == 0) { xmin = -6.3; xmax = 6.3; xscl = 1; ymin = -3.1; ymax = 3.1; yscl = 1; }
             if(p == 1) { xmin = -3 * M_PI; xmax = 3 * M_PI; xscl = M_PI / 2; ymin = -1.6; ymax = 1.6; yscl = 0.5; }
@@ -1118,7 +1118,7 @@ static void zoom_factors(void)
         pill_set(-1, false);
         sel = form_run("Zoom In/Out Factors", it, 2, sel, behind_tool);
         if(sel < 0) return;
-        form.title = "Zoom In/Out Factors"; form.it = it; form.n = 2; form.sel = sel; form.under = behind_tool;
+        form.title = "Zoom In/Out Factors"; form.it = it; form.n = 2; form.sel = popup_from; form.under = behind_tool;
         double val = sel ? zfy : zfx;
         if(form_edit(sel ? "Y factor:" : "X factor:", &val) && val > 0) {
             if(sel) zfy = val;
@@ -1713,7 +1713,7 @@ static bool table_range(void)
             }
             return sel == 3;
         }
-        form.title = "Table Setting > Range"; form.it = it; form.n = 4; form.sel = sel;
+        form.title = "Table Setting > Range"; form.it = it; form.n = 4; form.sel = popup_from;
         form.under = draw_table;
         char label[8];
         snprintf(label, sizeof label, "%s:", names[sel]);
