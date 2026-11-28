@@ -1141,6 +1141,17 @@ static void gpx(int x, int y, uint16_t c)
 static void line(int x0, int y0, int x1, int y1, uint16_t c)
 {
     int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    if(-dy > dx) {      /* steep: one pixel a row; halfway goes left (measured) */
+        for(int y = y0; ; y += sy) {
+            int num = 2 * (y - y0) * (x1 - x0), den = 2 * (y1 - y0);
+            if(den < 0) { num = -num; den = -den; }
+            int t = num - den / 2, q = t / den;     /* ceil((num - den / 2) / den) */
+            if(t % den > 0) q++;
+            gpx(x0 + q, y, c);
+            if(y == y1) break;
+        }
+        return;
+    }
     int err = dx + dy;
     for(int n = 0; n < 4000; n++) {
         gpx(x0, y0, c);
@@ -1307,14 +1318,16 @@ static void pie(int n)
             if(a < 0) a += 1;
             int i = 0;
             while(i + 1 < n && a >= edge[i + 1]) i++;
-            if(d > 5818) px(x, y, OS_BLACK);
+            /* (the OS's rim leaves out (+-71, +-28), though (7, 76), as far
+               out, is on it) */
+            if(d > 5818 && !(abs(u) == 71 && abs(v) == 28)) px(x, y, OS_BLACK);
             else if(!((x + y) & 1)) px(x, y, col[i % 6]);
             else px(x, y, OS_WHITE);
         }
     for(int i = 0; i < n; i++) {
         double a = 2 * DM_PI * edge[i];
-        line(291, 109, 291 + (int)floor(77 * sin(a) + 0.5),
-             109 - (int)floor(77 * cos(a) + 0.5), OS_BLACK);
+        line(291, 109, 291 + (int)floor(78 * sin(a) + 0.5),
+             109 - (int)floor(78 * cos(a) + 0.5), OS_BLACK);
     }
     for(int i = 0; i < n; i++) {
         /* a letter in each slice of 15 degrees or more, at the mean of the
@@ -1332,7 +1345,10 @@ static void pie(int n)
         }
         if(i < 8) {
             int y = 29 + 21 * i;
-            box(3, y, 13, y + 10, col[i % 6]);
+            for(int v = 0; v <= 10; v++)        /* the other pixels from box()'s */
+                for(int u = 3; u <= 13; u++)
+                    px(u, y + v, u == 3 || u == 13 || !v || v == 10 ? OS_BLACK
+                       : ((u - 3 + v) & 1) ? col[i % 6] : OS_WHITE);
             put_text(15, y - 2, OSF_MENU, OS_BLACK, t);
             char v[16];
             fit_text(100 * gx[i] / total, 6, v, sizeof v);
@@ -1340,7 +1356,8 @@ static void pie(int n)
             snprintf(v + l, sizeof v - l, "%%");
             for(int j = 0; v[j]; j++) {
                 char one_char[2] = { v[j], 0 };
-                put_text(61 + 12 * j + 6 - os_text_width(OSF_MENU, one_char) / 2, y - 2, OSF_MENU,
+                put_text(61 + 12 * j + 6 - os_text_width(OSF_MENU, one_char) / 2
+                         + (v[j] == '%' ? 1 : 0), y - 2, OSF_MENU,
                          OS_BLACK, one_char);
             }
         }
@@ -1381,7 +1398,7 @@ static void plot_graph(graph_t const *g, bool first)
         if(!sm_regress(ty, n, gx, gy, gf, &r)) return;
         int last = 0;
         bool have = false;
-        for(int col = 3; col <= 381; col++) {
+        for(int col = 3; col <= 382; col++) {       /* 382: its half of the last step */
             /* measured (a fit over the 11 curves, 2 pixels off in 4000): one
                sample a column, rows cut off, the data's y range over 111.6 rows
                from 176.3 */
