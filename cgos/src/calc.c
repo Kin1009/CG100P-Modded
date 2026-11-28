@@ -141,6 +141,7 @@ static void marker(int x, int L, uint16_t const *bits, bool flip)
 
 enum { MOD_NONE, MOD_SHIFT, MOD_ALPHA, MOD_ALOCK, MOD_ALOCK_SHIFT };
 static int mod;
+static bool no_auto_ans;     /* typing for another app: no Ans */
 
 
 //--- Layout and drawing --------------------------------------------------------
@@ -615,7 +616,7 @@ static action_t const *lookup(action_t const *t, int n, int key)
 /* Typing an operator first on a new line puts Ans in front of it */
 static void auto_ans(action_t const *a)
 {
-    if(nhist == 0 || !m2_empty(line) || cur.e != line) return;
+    if(no_auto_ans || nhist == 0 || !m2_empty(line) || cur.e != line) return;
     bool op = (a->kind == A_TEXT && (!strcmp(a->text, "+") || !strcmp(a->text, "-")
             || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV)))
             || a->kind == A_POW2 || a->kind == IT_POW;
@@ -862,7 +863,7 @@ os_next_t calc_run(void)
             }
             if(c == 2) {
                 static char const *const yn[] = { "OK", "Cancel" };
-                if(popup_menu("Delete All?", yn, 2, draw_behind) == 0) {
+                if(popup_ask("Delete All?", yn, 2, draw_behind) == 0) {
                     clear_history();
                     reset_line();
                 }
@@ -929,3 +930,43 @@ os_next_t calc_run(void)
             execute();
     }
 }
+
+
+/* Typing in another app's input line with Calculate's keys (SHIFT/ALPHA,
+   templates, cursor keys, DEL). Returns true if the key was used. The
+   status-bar indicator state is shared (keypad_mod). */
+bool keypad_type(cursor_t *c, int k)
+{
+    if(k == K_SHIFT) {
+        mod = (mod == MOD_SHIFT) ? MOD_NONE : (mod == MOD_ALOCK ? MOD_ALOCK_SHIFT : MOD_SHIFT);
+        return true;
+    }
+    if(k == K_ALPHA) {
+        if(mod == MOD_SHIFT) mod = MOD_ALOCK;
+        else if(mod == MOD_ALPHA || mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) mod = MOD_NONE;
+        else mod = MOD_ALPHA;
+        return true;
+    }
+    action_t const *a;
+    int m = mod;
+    if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);
+    else if(m == MOD_ALPHA || m == MOD_ALOCK) a = lookup(alpha, sizeof alpha / sizeof *alpha, k);
+    else a = lookup(plain, sizeof plain / sizeof *plain, k);
+    mod = (m == MOD_ALOCK || m == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
+    cursor_t save = cur;
+    cur = *c;
+    bool used = false;
+    if(a) { no_auto_ans = true; do_action(a); no_auto_ans = false; used = true; }
+    else if(m == MOD_NONE || m == MOD_ALOCK) {
+        if(k == K_DEL)   { m2_delete(&cur); used = true; }
+        if(k == K_LEFT)  { m2_left(&cur); used = true; }
+        if(k == K_RIGHT) { m2_right(&cur); used = true; }
+        if(k == K_UP)    used = m2_up(&cur);
+        if(k == K_DOWN)  used = m2_down(&cur);
+    }
+    *c = cur;
+    cur = save;
+    return used;
+}
+
+int keypad_mod(void) { return mod; }

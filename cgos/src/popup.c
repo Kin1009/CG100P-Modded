@@ -13,6 +13,7 @@
 #include "popup_panel.h"
 #include "badges.h"
 #include "fmt_labels.h"
+#include "err_assets.h"
 
 
 #define ITEM0   72
@@ -184,4 +185,59 @@ int popup_menu(char const *title, char const *const *labels, int n, void (*behin
     if(n > 16) n = 16;
     for(int i = 0; i < n; i++) { items[i].label = labels[i]; items[i].value = NULL; items[i].flags = 0; }
     return popup_list(title, items, n, 0, behind);
+}
+
+
+/* A question (Delete All? OK / Cancel): the error panel's frame stretched to
+   132 rows from y 35, the title at the top left (x 43, y 45), the options
+   from y 111 (measured on Graph&Table's Delete All). */
+#define ASK_Y   35
+#define ASK_H   132
+#define ASK_ITEM0 111
+
+static void ask_panel(void)
+{
+    for(int r = 0; r < ASK_H; r++) {
+        int sr = r < 14 ? r : r >= ASK_H - 14 ? ERR_H - (ASK_H - r) : 14;
+        for(int c = 0; c < ERR_W; c++) {
+            int i = sr * ERR_W + c;
+            int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            if(v == 3) v = 1;
+            if(sr >= 20 && sr < ERR_H - 14 && v == 2 && c > 10 && c < ERR_W - 15) v = 1;
+            if(v) px(ERR_X + c, ASK_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
+        }
+    }
+}
+
+int popup_ask(char const *title, char const *const *items, int n, void (*behind)(void))
+{
+    int sel = 0;
+    key_wait_release();
+    while(1) {
+        behind();
+        popup_dim();
+        ask_panel();
+        os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, title);
+        for(int k = 0; k < n; k++) {
+            int y = ASK_ITEM0 + PITCH * k;
+            bool s = (k == sel);
+            if(s)
+                for(int r = y - 4; r <= y + 21; r++) {
+                    bool edge = (r == y - 4 || r == y + 21);
+                    for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++) px(x, r, OS_BLACK);
+                }
+            badge(BADGE_X, y - 2, k, s);
+            os_text(OS_X + TEXT_X, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
+        }
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_OK || k == K_EXE) break;
+        if(k == K_1 && n >= 1) { sel = 0; break; }
+        if(k == K_2 && n >= 2) { sel = 1; break; }
+        if(k == K_BACK || k == K_AC) { sel = -1; break; }
+    }
+    key_wait_release();
+    return sel;
 }

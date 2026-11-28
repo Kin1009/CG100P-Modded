@@ -1030,3 +1030,20 @@ void ev_show(value_t v, int mode, expr_t *out)
     }
     eng(v.d, mode == 6, &c);
 }
+
+/* A plain numeric value of a line (graphs, tables): no display, Ans kept */
+bool ev_value(char const *ascii, double *out)
+{
+    char const *sp = p;
+    int se = err;
+    p = ascii;
+    ovf = false;
+    err = EV_OK;
+    saw_decimal = saw_exact = false;
+    value_t v = expr();
+    bool ok = !err && !*p && !v.im;
+    *out = v.d;
+    p = sp;
+    err = se;
+    return ok;
+}

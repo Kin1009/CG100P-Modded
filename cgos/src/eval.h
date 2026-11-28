@@ -32,6 +32,8 @@ extern char const *ev_reason;   /* plain-English cause of the last error, or NUL
 int ev_line(char const *ascii, expr_t *out);
 /* The error message of a code */
 char const *ev_message(int code);
+/* The plain value of a line (for graphs and tables); false on any error */
+bool ev_value(char const *ascii, double *out);
 /* Write v as Calculate shows it: mode 0 as after EXE, 1 the standard
    (exact) form, 2 the decimal (the FORMAT key toggles 1 and 2), 3 a mixed
    fraction, 4 sexagesimal, 5 ENG, 6 reverse ENG (the Format menu) */

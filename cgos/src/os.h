@@ -32,8 +32,12 @@ enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 void popup_dim(void);
+/* A question ("Delete All?" OK / Cancel) in the smaller dialog */
+int popup_ask(char const *title, char const *const *items, int n, void (*behind)(void));
 /* Calculate */
 os_next_t calc_run(void);
+/* Graph&Table */
+os_next_t gt_run(void);
 /* An app that is not built yet. */
 os_next_t app_placeholder(int app);
 

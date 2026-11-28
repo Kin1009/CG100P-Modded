@@ -60,3 +60,38 @@ status_list.png:
   type: bopti-image
   profile: rgb565
   name: img_status_list
+
+gt_header.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_header
+
+gt_tabs_func.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_tabs_func
+
+gt_tabs_graph.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_tabs_graph
+
+gt_buttons.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_buttons
+
+gt_style_blue.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_style_blue
+
+gt_style_red.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_style_red
+
+gt_style_green.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_style_green
