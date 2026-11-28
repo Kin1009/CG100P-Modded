@@ -46,6 +46,7 @@ struct expr;
 /* The list popups' colour swatches: a label "\x03<n>Name" draws swatch n */
 #define POPUP_COLOURS 7
 extern uint16_t const popup_colours[POPUP_COLOURS];
+void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);   /* 28 x 17 */
 /* For popups with their own rows (Distribution's Tail list) */
 void popup_frame(int y, int h);
 void popup_row(int y, bool sel, bool dotted, bool checked);

@@ -250,18 +250,6 @@ static char const *line_label(int kind)
 
 static char const *const tail_text[4] = { "(X\x10)", "(\x10X\x10)", "(X\x12)", "(X=)" };
 
-/* The colour swatch of a Setup line (28 x 17, rounded) */
-static void line_swatch(int x, int y, uint16_t fill, uint16_t edge)
-{
-    for(int r = 0; r < 17; r++)
-        for(int c = 0; c < 28; c++) {
-            int cx = c < 14 ? c : 27 - c, cy = r < 8 ? r : 16 - r;
-            if(cx + cy == 0) continue;
-            bool line = cx == 0 || cy == 0 || (cx == 1 && cy == 1);
-            px(x + c, y + r, line ? edge : fill);
-        }
-}
-
 /* edit: the line being typed on and its cursor (NULL: none) */
 static void draw_setup(cursor_t const *edit, expr_t const *e)
 {
@@ -292,7 +280,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         else if(k == R_DATA) text(180, y, OSF_MATH, fg, "Variable");
         else if(k == R_DZ) text(180, y, OSF_MATH, fg, st[dsel].dz ? "On" : "Off");
         else if(k == R_COLOUR)
-            line_swatch(180, y + 3, popup_colours[st[dsel].colour], fg);
+            popup_swatch(180, y + 3, popup_colours[st[dsel].colour], fg);
         else if(editing) {
             m2_clip_x(180, 377);
             m2_draw(e, 180, y, edit);
@@ -603,7 +591,25 @@ static void draw_bar(win_t const *w, int c, int top, bool on, uint16_t colour)
     }
 }
 
-/* 190 - v x scale is the top of a gridline's label */
+/* Axis numbers: the OS draws them over a white copy one pixel down and to
+   the right (it shows where a gridline runs behind them). Nothing is drawn
+   above row clip. */
+static void axis_label(int x, int y, osfont_t f, char const *t, int clip)
+{
+    static uint16_t keep[18 * 64];
+    int tw = os_text_width(f, t) + 1, h = clip - y;
+    if(tw > 64) tw = 64;
+    if(h > 18) h = 18;
+    if(x < 0) return;
+    for(int j = 0; j < h; j++)              /* keep what is above the clip row */
+        for(int i = 0; i < tw; i++)
+            keep[j * 64 + i] = gint_vram[DWIDTH * (OS_Y + y + j) + OS_X + x + i];
+    text(x + 1, y + 1, f, OS_WHITE, t);
+    text(x, y, f, OS_BLACK, t);
+    for(int j = 0; j < h; j++)
+        for(int i = 0; i < tw; i++) px(x + i, y + j, keep[j * 64 + i]);
+}
+
 static void draw_graph(void)
 {
     dist_t D = params();
@@ -672,16 +678,7 @@ static void draw_graph(void)
             if(r < 72) break;
             char t[24];
             num(i * w.ystep, t, sizeof t);
-            int tw = os_text_width(OSF_SMALL, t);
-            static uint16_t keep[40 * 12];
-            int x0 = axis - 1 - tw, y0 = r - 4;
-            if(x0 < 0) continue;
-            for(int y = y0; y < 72; y++)            /* keep what is above the graph */
-                for(int x = 0; x < tw && x < 40; x++)
-                    keep[(y - y0) * 40 + x] = gint_vram[DWIDTH * (OS_Y + y) + OS_X + x0 + x];
-            text(x0, y0, OSF_SMALL, OS_BLACK, t);
-            for(int y = y0; y < 72; y++)
-                for(int x = 0; x < tw && x < 40; x++) px(x0 + x, y, keep[(y - y0) * 40 + x]);
+            axis_label(axis - 1 - os_text_width(OSF_SMALL, t), r - 4, OSF_SMALL, t, 72);
         }
     }
 
@@ -706,7 +703,7 @@ static void draw_graph(void)
             if((xl[r] >> (15 - b)) & 1) gpx(&w, 373 + b, 177 + r, OS_BLACK);
 
     if(full) {
-        if(yaxis) text(axis - 14, 194, OSF_MENU, OS_BLACK, "O");
+        if(yaxis) axis_label(axis - 14, 194, OSF_MENU, "O", 0);
         int last = -1000;
         for(int i = 0; i < 200; i++) {
             double g = (first + i) * w.xstep;
@@ -717,7 +714,7 @@ static void draw_graph(void)
             ev_num_text(g, 6, NEG, t, sizeof t);
             int tw = os_text_width(OSF_SMALL, t), x0 = c - tw / 2;
             if(x0 < 0 || x0 + tw > OS_W || x0 < last + 2) continue;
-            text(x0, 193, OSF_SMALL, OS_BLACK, t);
+            axis_label(x0, 193, OSF_SMALL, t, 0);
             last = x0 + tw;
         }
     }

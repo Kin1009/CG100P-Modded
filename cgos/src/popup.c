@@ -67,12 +67,12 @@ static void badge(int x, int y, int k, bool sel)
 
 uint16_t const popup_colours[POPUP_COLOURS] = { 0x0000, 0x001f, 0xf800, 0xf81f, 0x07e0, 0x07ff, 0xffe0 };
 
-/* A 28 x 16 colour swatch with rounded corners, outlined in edge */
-static void swatch(int x, int y, uint16_t fill, uint16_t edge)
+/* A 28 x 17 colour swatch with rounded corners, outlined in edge */
+void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 {
-    for(int r = 0; r < 16; r++)
+    for(int r = 0; r < 17; r++)
         for(int c = 0; c < 28; c++) {
-            int cx = c < 14 ? c : 27 - c, cy = r < 8 ? r : 15 - r;
+            int cx = c < 14 ? c : 27 - c, cy = r < 8 ? r : 16 - r;
             if(cx + cy == 0) continue;
             bool line = cx == 0 || cy == 0 || (cx == 1 && cy == 1);
             px(x + c, y + r, line ? edge : fill);
@@ -128,8 +128,8 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                     if((b[r * nb + i / 8] >> (7 - i % 8)) & 1) px(TEXT_X + dx + i, y + r, fg);
         }
         else if(it->label[0] == '\x03') {      /* a colour swatch and its name */
-            swatch(TEXT_X + dx, y + 1, popup_colours[(it->label[1] - '0') % POPUP_COLOURS], fg);
-            os_text(OS_X + TEXT_X + dx + 35, OS_Y + y, OSF_MENU, fg, it->label + 2);
+            popup_swatch(TEXT_X + dx, y, popup_colours[(it->label[1] - '0') % POPUP_COLOURS], fg);
+            os_text(OS_X + TEXT_X + dx + 34, OS_Y + y, OSF_MENU, fg, it->label + 2);
         }
         else os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, fg, it->label);
         if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
