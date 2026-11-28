@@ -31,6 +31,16 @@ os_next_t app_placeholder(int app)
     }
 }
 
+/* An app not yet drawn for Full Screen runs in the OS frame (black band) */
+static os_next_t run_framed(os_next_t (*run)(void))
+{
+    bool full = os_full_screen;
+    os_full_screen = false;
+    os_next_t next = run();
+    os_full_screen = full;
+    return next;
+}
+
 int assets_unpack(void);
 
 int main(void)
@@ -49,7 +59,7 @@ int main(void)
             rc = 0x40 + (app - HOME_ADDIN);   /* MPM starts it, then CG100+ again */
             break;
         }
-        os_next_t next = (app == 0) ? calc_run() : (app == 2) ? dist_run()
+        os_next_t next = (app == 0) ? calc_run() : (app == 1) ? run_framed(eq_run) : (app == 2) ? dist_run()
             : (app == 4) ? gt_run() : (app == 18) ? sys_run() : app_placeholder(app);
         if(next == GO_QUIT)
             break;
