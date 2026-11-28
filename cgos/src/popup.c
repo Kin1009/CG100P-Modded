@@ -99,6 +99,10 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 }
 
 bool popup_whole_frame;
+int popup_typed = -1;
+int popup_from;
+int popup_ask_title_y = 45;
+static bool drawing_only;
 void (*popup_art)(int i, int y, bool sel);
 
 static uint32_t const toggle_off_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0, 0x63e00060,
@@ -110,6 +114,37 @@ static uint32_t const toggle_off_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0
 static uint32_t const toggle_sel_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0, 0x60007c60,
     0x4000fe20, 0xc001ff30, 0x8003ff90, 0x8003ff90, 0x8003ff90, 0x8003ff90, 0x8003ff90,
     0xc001ff30, 0x4000fe20, 0x60007c60, 0x300000c0, 0x1c000380, 0x07fffe00 };
+
+/* The greyed badge (measured, Graph&Table's value rows): the disc's outline
+   stays solid and its inside is dithered, the digit in the other phase;
+   on the selected row the same picture inverted */
+static void badge_grey(int x, int y, int k, bool sel)
+{
+    if(k >= BADGES) return;
+    uint32_t on[24] = { 0 }, disc[24] = { 0 };
+    for(int r = 0; r < 22; r++) {
+        int first = -1, last = -1;
+        for(int i = 0; i < 24; i++)
+            if((badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1) {
+                on[r] |= 1u << i;
+                if(first < 0) first = i;
+                last = i;
+            }
+        for(int i = first; i >= 0 && i <= last; i++) disc[r] |= 1u << i;
+    }
+    for(int r = 0; r < 22; r++)
+        for(int i = 0; i < 24; i++) {
+            bool b = false;
+            if((disc[r] >> i) & 1) {
+                bool edge = r == 0 || r == 21 || i == 0 || i == 23 || !((disc[r - 1] >> i) & 1)
+                    || !((disc[r + 1] >> i) & 1) || !((disc[r] >> (i - 1)) & 1) || !((disc[r] >> (i + 1)) & 1);
+                bool in = (on[r] >> i) & 1;
+                b = edge || (in && !((i + r) & 1));
+            }
+            if(sel) px(x + i, y + r, b ? OS_WHITE : OS_BLACK);
+            else if(b) px(x + i, y + r, OS_BLACK);
+        }
+}
 
 static void draw(char const *title, popitem_t const *items, int n, int sel, int top,
                  void (*behind)(void))
@@ -130,7 +165,27 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             }
 
     char const *gt = popup_whole_frame ? strstr(title, " > ") : NULL;
-    if(gt) {
+    char const *gt2 = gt ? strstr(gt + 3, " > ") : NULL;
+    if(gt2) {
+        /* "Tools > Graph Solve > ∫dx": a chevron between each pair */
+        char part[3][32];
+        snprintf(part[0], 32, "%.*s", (int)(gt - title), title);
+        snprintf(part[1], 32, "%.*s", (int)(gt2 - gt - 3), gt + 3);
+        snprintf(part[2], 32, "%s", gt2 + 3);
+        int w = 40;
+        for(int i = 0; i < 3; i++) w += os_text_width(OSF_MENU, part[i]);
+        int x = 191 - w / 2;
+        for(int i = 0; i < 3; i++) {
+            os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, part[i]);
+            x += os_text_width(OSF_MENU, part[i]);
+            if(i < 2)
+                for(int r = 0; r < 10; r++)
+                    for(int b = 0; b < 6; b++)
+                        if((chevron_bits[r] >> (7 - b)) & 1) px(x + 7 + b, 49 + r, OS_BLACK);
+            x += 20;
+        }
+    }
+    else if(gt) {
         /* "Settings > Angle": the OS draws the row chevron between the words,
            7 px after the first, the second 20 px after it (measured) */
         char first[32];
@@ -155,16 +210,22 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
     for(int k = 0; k < POP_ROWS && top + k < n; k++) {
         int i = top + k, y = ITEM0 + PITCH * k;
         popitem_t const *it = &items[i];
-        bool s = (i == sel);
+        bool s = (i == sel), lit = s;      /* lit: a pill row's button */
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
-        if(s) {
+        if(it->flags & POP_PILL) {
+            s = false;                         /* the button itself lights up */
+            fg = OS_BLACK;
+            if(i < n - 1)
+                for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
+        }
+        else if(s) {
             for(int r = y - 4; r <= y + 21; r++) {
                 bool edge = (r == y - 4 || r == y + 21);
                 for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++)
                     px(x, r, OS_BLACK);
             }
         }
-        else if(i + 1 != sel && k < POP_ROWS - 1) {
+        else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1) {
             for(int x = 32; x <= 344; x += 2)
                 px(x, y + 21, OS_BLACK);
         }
@@ -174,7 +235,8 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                 px(x, y - 4, OS_BLACK);
         /* (measured: a toggle's row is not indented for the check column) */
         int bx = popup_whole_frame && (it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) ? 0 : dx;
-        badge(BADGE_X + bx, y - 2, i, s);
+        if(items[sel].flags & POP_VALUE) badge_grey(BADGE_X + bx, y - 2, i, s);
+        else badge(BADGE_X + bx, y - 2, i, s);
         if(it->flags & POP_CHECK)
             for(int r = 0; r < 7; r++)
                 for(int b = 0; b < 10; b++)
@@ -191,9 +253,14 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             os_text(OS_X + TEXT_X + dx + 34, OS_Y + y, OSF_MENU, fg, it->label + 2);
         }
         else os_text(OS_X + TEXT_X + bx, OS_Y + y, OSF_MENU, fg, it->label);
-        if(popup_art) popup_art(i, y, s);
+        if(popup_art) popup_art(i, y, (it->flags & POP_PILL) ? lit : s);
         if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
             bits1(304, y + 1, frac_icon_bits, 16, 17, fg);
+        else if(it->value && (it->flags & POP_VALUE)) {
+            int vw = os_text_width(OSF_MENU, it->value);
+            os_text(OS_X + 336 - vw, OS_Y + y, OSF_MENU, fg, it->value);
+            for(int x = 337 - vw; x < 335; x++) px(x, y + 18, fg);
+        }
         else if(it->value) {
             int vw = os_text_width(OSF_MENU, it->value);
             os_text(OS_X + 322 - vw, OS_Y + y, OSF_MENU, fg, it->value);
@@ -216,11 +283,25 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         /* measured over 10 rows in Distribution: 68, 80, 93, 105, 118, 131 */
         int y0 = popup_whole_frame ? t0 + (track - 1) * top / n : t0 + (track * top + n / 2) / n;
         int y1 = y0 + len - 1;
+        if(popup_whole_frame) {
+            /* both ends cut from the 126 rows (fits 7 to 26 items, Graph&Table) */
+            y0 = t0 + 126 * top / n;
+            y1 = t0 + 126 * (top + POP_ROWS) / n - 1;
+        }
         if(y1 > t1) { y1 = t1; y0 = t1 - len + 1; }
         for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
-    dupdate();
+    if(!drawing_only) dupdate();
+}
+
+void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
+{
+    int top = sel >= POP_ROWS ? sel - POP_ROWS + 1 : 0;
+    bool was = drawing_only;
+    drawing_only = true;
+    draw(title, items, n, sel, top, behind);
+    drawing_only = was;
 }
 
 /* Key that picks item i directly: 1-9, 0, then A-E (XTT, FRAC, SQRT, POW, x²) */
@@ -235,6 +316,7 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
 {
     int top = 0;
     if(sel < 0 || sel >= n) sel = 0;
+    popup_typed = -1;
     key_wait_release();
     while(1) {
         if(sel < top) top = sel;
@@ -243,8 +325,13 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
+        popup_from = sel;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
-        for(int i = 0; i < n && i < BADGES; i++)
+        if(items[sel].flags & POP_VALUE) {
+            /* on a value the number keys type it (its badges are greyed) */
+            if(k == K_0 || (k >= K_1 && k <= K_9) || k == K_MINUS || k == K_DOT) { popup_typed = k; break; }
+        }
+        else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
         if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; break; }
     }
@@ -290,8 +377,10 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
     while(1) {
         behind();
         popup_dim();
-        stretched_panel(ASK_Y, ASK_H, 0);
-        os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, title);
+        /* (Graph&Table's, measured with its title row, has the whole frame) */
+        if(popup_ask_title_y != 45) popup_frame(ASK_Y, ASK_H);
+        else stretched_panel(ASK_Y, ASK_H, 0);
+        os_text(OS_X + 43, OS_Y + popup_ask_title_y, OSF_MENU, OS_BLACK, title);
         for(int k = 0; k < n; k++) {
             int y = ASK_ITEM0 + PITCH * k;
             bool s = (k == sel);
@@ -338,7 +427,9 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
                 if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
-        m2_draw(e, 54, 120, &c);
+        if(popup_whole_frame && m2_empty(e))   /* measured: just the cursor */
+            for(int y = 120; y < 142; y++) { px(54, y, OS_BLACK); px(55, y, OS_BLACK); px(56, y, OS_BLACK); }
+        else m2_draw(e, 54, 120, &c);
         for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
         int k = key_wait();
