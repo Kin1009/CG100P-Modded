@@ -134,9 +134,17 @@ static bool add_term(value_t *v, ev_term_t t)
     return true;
 }
 
+static value_t cplx(double re, double im)
+{
+    value_t v = inexact(re);
+    v.im = im;
+    return v;
+}
+
 static value_t v_add(value_t a, value_t b)
 {
     value_t r = inexact(a.d + b.d);
+    if(a.im || b.im) return cplx(a.d + b.d, a.im + b.im);
     if(!a.exact || !b.exact) return r;
     r = a;
     r.d = a.d + b.d;
@@ -148,6 +156,7 @@ static value_t v_add(value_t a, value_t b)
 static value_t v_neg(value_t a)
 {
     a.d = -a.d;
+    a.im = -a.im;
     for(int i = 0; i < a.n; i++) a.t[i].p = -a.t[i].p;
     return a;
 }
@@ -169,6 +178,7 @@ static bool sqrt_mul(int64_t s1, int64_t s2, int64_t *k, int32_t *s)
 
 static value_t v_mul(value_t a, value_t b)
 {
+    if(a.im || b.im) return cplx(a.d * b.d - a.im * b.im, a.d * b.im + a.im * b.d);
     value_t r = inexact(a.d * b.d);
     if(!a.exact || !b.exact) return r;
     value_t x = rational(0, 1);
@@ -214,11 +224,15 @@ static value_t v_inv(value_t b)
     return r;
 }
 
-static bool is_zero(value_t v) { return v.exact ? v.n == 0 : v.d == 0; }
+static bool is_zero(value_t v) { return v.exact ? v.n == 0 : (v.d == 0 && v.im == 0); }
 
 static value_t v_div(value_t a, value_t b)
 {
     if(is_zero(b)) { err = EV_MATH; return inexact(0); }
+    if(a.im || b.im) {
+        double den = b.d * b.d + b.im * b.im;
+        return cplx((a.d * b.d + a.im * b.im) / den, (a.im * b.d - a.d * b.im) / den);
+    }
     value_t r = v_mul(a, v_inv(b));
     r.d = a.d / b.d;
     if(!r.exact) r = inexact(a.d / b.d);
@@ -277,6 +291,12 @@ static value_t v_sqrt(value_t a)
 static value_t v_pow(value_t a, value_t b)
 {
     int64_t en, ed;
+    if(a.im && is_rational(b, &en, &ed) && ed == 1 && en >= -64 && en <= 64) {
+        value_t r = cplx(1, 0), base = a;
+        if(en < 0) { base = v_div(cplx(1, 0), a); en = -en; }
+        for(int64_t i = 0; i < en; i++) r = v_mul(r, base);
+        return r;
+    }
     double d = pow(a.d, b.d);
     if(is_zero(a) && b.d < 0) { err = EV_MATH; return inexact(0); }
     if(is_rational(b, &en, &ed) && a.exact) {
@@ -441,8 +461,72 @@ static int args(value_t *v, int max)
     return n;
 }
 
+/* Evaluate the expression starting at f with x = t (for ∫, d/dx, Σ) */
+static double eval_at(char const *f, double t)
+{
+    char const *save = p;
+    value_t old = ev_vars[26];
+    ev_vars[26] = inexact(t);
+    p = f;
+    value_t v = expr();
+    p = save;
+    ev_vars[26] = old;
+    return v.d;
+}
+
+static double simpson(char const *f, double a, double b, double fa, double fm, double fb,
+    double whole, double eps, int depth)
+{
+    double m = (a + b) / 2, lm = (a + m) / 2, rm = (m + b) / 2;
+    double flm = eval_at(f, lm), frm = eval_at(f, rm);
+    double left = (m - a) / 6 * (fa + 4 * flm + fm), right = (b - m) / 6 * (fm + 4 * frm + fb);
+    if(depth <= 0 || fabs(left + right - whole) <= 15 * eps)
+        return left + right + (left + right - whole) / 15;
+    return simpson(f, a, m, fa, flm, fm, left, eps / 2, depth - 1)
+         + simpson(f, m, b, fm, frm, fb, right, eps / 2, depth - 1);
+}
+
+/* A double that is really a simple fraction becomes exact (Casio shows
+   ∫₀¹x²dx = ⅓) */
+static value_t rationalise(double v)
+{
+    double x = v, h0 = 1, h1 = 0, k0 = 0, k1 = 1;
+    for(int i = 0; i < 20; i++) {
+        double a = floor(x);
+        double h = a * h0 + h1, k = a * k0 + k1;
+        h1 = h0; h0 = h; k1 = k0; k0 = k;
+        if(k > 10000) break;
+        if(fabs(v - h / k) < 1e-9 * (fabs(v) > 1 ? fabs(v) : 1)) {
+            value_t r = rational((int64_t)h, (int64_t)k);
+            r.d = v;
+            return r;
+        }
+        if(x - a < 1e-12) break;
+        x = 1 / (x - a);
+    }
+    return inexact(v);
+}
+
 static value_t primary(void)
 {
+    if(!strncmp(p, "integ(", 6)) {
+        p += 6;
+        char const *f = p;
+        expr();                                  /* skip the integrand */
+        if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
+        p++;
+        value_t lo = expr();
+        if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
+        p++;
+        value_t hi = expr();
+        if(*p == ')') p++;
+        if(err) return inexact(0);
+        double a = lo.d, b = hi.d, fa = eval_at(f, a), fb = eval_at(f, b), fm = eval_at(f, (a + b) / 2);
+        double r = simpson(f, a, b, fa, fm, fb, (b - a) / 6 * (fa + 4 * fm + fb), 1e-12, 18);
+        if(err) return inexact(0);
+        saw_exact = true;
+        return rationalise(r);
+    }
     static struct { char const *name; int fn, nargs; } const fns[] = {
         { "asin(", 1, 1 }, { "acos(", 2, 1 }, { "atan(", 3, 1 }, { "sin(", 4, 1 }, { "cos(", 5, 1 },
         { "tan(", 6, 1 }, { "sqrt(", 7, 1 }, { "ln(", 8, 1 }, { "log(", 9, 1 }, { "logb(", 10, 2 },
@@ -508,6 +592,7 @@ static value_t primary(void)
         }
     }
     if(!strncmp(p, "pi", 2)) { p += 2; saw_exact = true; return pi_value(); }
+    if(*p == 'i' && strncmp(p, "integ(", 6)) { p++; return cplx(0, 1); }
     if(!strncmp(p, "Ans", 3)) { p += 3; return ev_ans; }
     if(*p == 'e') { p++; return inexact(M_E); }
     int len, vi = var_index(p, &len);
@@ -756,6 +841,19 @@ int ev_line(char const *ascii, expr_t *out)
     if(err) return err;
     ev_ans = v;
     cursor_t c = { out, 0 };
+    double mag = fabs(v.d) > 1 ? fabs(v.d) : 1;
+    if(fabs(v.im) < 1e-12 * mag) v.im = 0;
+    if(v.im && fabs(v.d) < 1e-12 * fabs(v.im)) v.d = 0;
+    if(v.im) {
+        /* a+bi: Casio writes the real part (if any), the sign, |b| (1 omitted), then i */
+        if(v.d != 0) decimal(v.d, &c);
+        double b = v.im;
+        if(b < 0) m2_insert_string(&c, v.d != 0 ? "-" : "\x87");
+        else if(v.d != 0) m2_insert_string(&c, "+");
+        if(fabs(b) != 1) decimal(fabs(b), &c);
+        m2_insert_string(&c, "\x7f\x50");
+        return EV_OK;
+    }
     if(!exact_form(v, &c)) {
         m2_clear(out);
         c.e = out; c.pos = 0;

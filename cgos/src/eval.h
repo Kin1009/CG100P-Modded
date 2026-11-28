@@ -12,6 +12,7 @@
 typedef struct { int64_t p, q; int32_t s; int8_t pi; } ev_term_t;   /* p/q x sqrt(s) x pi^pi */
 typedef struct {
     double d;
+    double im;          /* imaginary part (never exact) */
     bool exact;
     int n;
     ev_term_t t[EV_TERMS];

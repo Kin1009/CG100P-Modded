@@ -307,6 +307,8 @@ void m2_insert_template(cursor_t *c, int kind)
         it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, true); break;
     case IT_ABS:
         it->a = m2_new(c->e, at, sm); break;
+    case IT_INTEG:
+        it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, true); it->c = m2_new(c->e, at, true); break;
     }
     c->e = it->a;
     c->pos = 0;
@@ -372,6 +374,7 @@ static bool vertical(cursor_t *c, bool down)
         item_t *t = &e->parent->it[e->parent_item];
         expr_t *num, *den;
         if(t->kind == IT_FRAC)       { num = t->a; den = t->b; }
+        else if(t->kind == IT_INTEG) { num = t->c; den = t->b; }
         else if(t->kind == IT_MIXED) { num = t->b; den = t->c; }
         else continue;
         if(e != num && e != den) continue;
@@ -450,6 +453,15 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
 /* |a| (measured, |-5|): 3 px bars at x+2 and 3 px after the contents,
    contents at x+7, reaching 4 rows above them; width = contents + 15 */
 #define ABS_IN    7
+/* ∫ (measured, ∫₀¹x²dx): the sign at x, rows L-15..L+31 (copied); limits
+   in the small font at x+19 on lines L-15 (upper) and L+20 (lower); the
+   integrand 2 px after the wider limit; then "dx" */
+static uint32_t const integral_sign[47] = {0x00030,0x000fc,0x000cc,0x001ce,0x001ce,0x001ce,
+    0x001c0,0x003c0,0x003c0,0x003c0,0x003c0,0x003c0,0x003c0,0x003c0,0x003c0,0x003c0,0x003c0,
+    0x003c0,0x003c0,0x003c0,0x003c0,0x003c0,0x003c0,0x007c0,0x00780,0x00780,0x00780,0x00780,
+    0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,
+    0x00780,0x00700,0x0e700,0x0e700,0x0e700,0x06600,0x07e00,0x01800};
+#define INT_LIM_X 19
 /* a b/c: the whole part starts 3 px in */
 #define MIXED_X   3
 
@@ -503,6 +515,16 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         m2_measure(it->a, &aw, &au, &ad);
         *w = aw + 15; *up = au + 4; *down = ad;
         break;
+    case IT_INTEG: {
+        int cw, cu, cd;
+        m2_measure(it->a, &aw, &au, &ad);
+        m2_measure(it->b, &bw, &bu, &bd);
+        m2_measure(it->c, &cw, &cu, &cd);
+        int lw = bw > cw ? bw : cw;
+        *w = INT_LIM_X + lw + 2 + aw + 2 * BIG_ADV;
+        *up = 15 + cu; if(au > *up) *up = au;
+        *down = 18 + bd; if(ad > *down) *down = ad;    /* measured: the line ends 2 rows above the lower box */
+        break; }
     }
 }
 
@@ -692,6 +714,23 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
             }
             m2_draw(it->a, x + ABS_IN, L, c);
             break; }
+        case IT_INTEG: {
+            int aw, au, ad, bw, bu, bd, cw, cu, cd;
+            m2_measure(it->a, &aw, &au, &ad);
+            m2_measure(it->b, &bw, &bu, &bd);
+            m2_measure(it->c, &cw, &cu, &cd);
+            int lw = bw > cw ? bw : cw;
+            for(int r = 0; r < 47; r++)
+                for(int b = 0; b < 18; b++)
+                    if((integral_sign[r] >> (17 - b)) & 1) px(x + b, L - 15 + r);
+            m2_draw(it->c, x + INT_LIM_X, L - 15, c);
+            m2_draw(it->b, x + INT_LIM_X, L + 20, c);
+            int xx = x + INT_LIM_X + lw + 2;
+            m2_draw(it->a, xx, L, c);
+            xx += aw;
+            xx += glyph(xx, L, 'd', false);
+            glyph(xx, L, 0x90, false);
+            break; }
         case IT_POWB: {
             int aw, au, ad;
             m2_measure(it->a, &aw, &au, &ad);
@@ -775,6 +814,15 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         case IT_POW:
             n = put(out, n, size, "^(");
             n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ")");
+            break;
+        case IT_INTEG:
+            n = put(out, n, size, "integ(");
+            n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->b, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->c, out, n, size);
             n = put(out, n, size, ")");
             break;
         case IT_ABS:

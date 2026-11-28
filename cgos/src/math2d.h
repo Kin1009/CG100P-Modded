@@ -16,6 +16,7 @@ typedef enum {
     IT_LOGB,    /* log_a(b) */
     IT_POWB,    /* empty base a raised to b: ^ or x² with nothing before them */
     IT_ABS,     /* |a| */
+    IT_INTEG,   /* ∫ from b to c of a dx (typed: a, lower b, upper c) */
 } itemkind_t;
 
 /* Tokens: several characters typed and deleted as one (sin(, Ans...) */

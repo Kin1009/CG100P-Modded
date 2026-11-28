@@ -268,7 +268,7 @@ static void settings_menu(void)
             { "Angle", angle_val[ai], POP_CHEVRON },
             { "Complex Mode", cplx[complex_mode], POP_CHEVRON },
             { "Display", "Norm1", POP_CHEVRON },
-            { "Fraction Result", "", POP_CHEVRON },
+            { "Fraction Result", "\x01", POP_CHEVRON },
             { "Simplify", "Auto", POP_CHEVRON },
             { "\x86\xe6\x4f Result", NULL, POP_TOGGLE_ON },
             { "\xa9" "10\xe5\xb5 Key", "", POP_CHEVRON },
@@ -332,7 +332,7 @@ typedef struct { char const *name; cat_item_t const *items; int n; } cat_t;
 
 static cat_item_t const cat_func[] = {
     { "1st Derivative (d/d\x90)", NULL, 0 }, { "2nd Derivative (d\xe5\xc2/d\x90\xe5\xc2)", NULL, 0 },
-    { "Integration (\xe6\xbb)", NULL, 0 }, { "Summation (\xe5\x51)", NULL, 0 },
+    { "Integration (\xe6\xbb)", NULL, IT_INTEG }, { "Summation (\xe5\x51)", NULL, 0 },
     { "Solve Equation (SolveN)", NULL, 0 }, { "Remainder of Integer\xb9Integer", NULL, 0 },
     { "Integer Part of Int\xb9Int", NULL, 0 }, { "Simplification", NULL, 0 },
     { "Function Minimum", NULL, 0 }, { "Function Maximum", NULL, 0 },
@@ -355,7 +355,7 @@ static cat_item_t const cat_hyp[] = {
 };
 static cat_item_t const cat_empty[] = { { "", NULL, 0 } };
 static cat_t const catalog[] = {
-    { "History (Pin\xe6\x9e)", cat_empty, 0 }, { "Function Analysis", cat_func, 10 },
+    { "History (Pin \xe6\xea)", cat_empty, 0 }, { "Function Analysis", cat_func, 10 },
     { "Probability", cat_prob, 9 }, { "Numeric Calc", cat_num, 10 }, { "Vector", cat_empty, 0 },
     { "Matrix", cat_empty, 0 }, { "Complex Number", cat_empty, 0 }, { "Hyperbolic Calc", cat_hyp, 6 },
     { "Variable Data", cat_empty, 0 }, { "Unit Conversions", cat_empty, 0 },

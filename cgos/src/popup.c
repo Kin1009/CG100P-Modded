@@ -104,7 +104,9 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                 for(int b = 0; b < 10; b++)
                     if((check_bits[r] >> (15 - b)) & 1) px(44 + b, y + 5 + r, s ? OS_WHITE : 0x001f);
         os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, fg, it->label);
-        if(it->value) {
+        if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
+            bits1(304, y + 1, frac_icon_bits, 16, 17, fg);
+        else if(it->value) {
             int vw = os_text_width(OSF_MENU, it->value);
             os_text(OS_X + 322 - vw, OS_Y + y, OSF_MENU, fg, it->value);
         }
