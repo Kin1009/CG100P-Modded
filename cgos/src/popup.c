@@ -8,6 +8,8 @@
    others have a dotted line (x 32-344, every other pixel) at y+21;
    the panel (popup_panel.h) is cut from the Tools popup over an empty screen; number badges at x 40, y-2. */
 #include "os.h"
+#include <stdio.h>
+#include <string.h>
 #include "math2d.h"
 #include "osfont.h"
 #include "popup_assets.h"
@@ -79,21 +81,55 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
         }
 }
 
+bool popup_whole_frame;
+void (*popup_art)(int i, int y, bool sel);
+
+static uint32_t const toggle_off_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0, 0x63e00060,
+    0x47f00020, 0xcff80030, 0x9ffc0010, 0x9ffc0010, 0x9ffc0010, 0x9ffc0010, 0x9ffc0010,
+    0xcff80030, 0x47f00020, 0x63e00060, 0x300000c0, 0x1c000380, 0x07fffe00 };
+
+/* An "on" toggle on the selected row, drawn in white (measured: Distribution's
+   Settings > Label) */
+static uint32_t const toggle_sel_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0, 0x60007c60,
+    0x4000fe20, 0xc001ff30, 0x8003ff90, 0x8003ff90, 0x8003ff90, 0x8003ff90, 0x8003ff90,
+    0xc001ff30, 0x4000fe20, 0x60007c60, 0x300000c0, 0x1c000380, 0x07fffe00 };
+
 static void draw(char const *title, popitem_t const *items, int n, int sel, int top,
                  void (*behind)(void))
 {
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
     behind();
     popup_dim();
-    for(int r = 0; r < POP_H; r++)
-        for(int c = 0; c < POP_W; c++) {
-            int i = r * POP_W + c;
-            int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
-            if(v) px(POP_X + c, POP_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
-        }
+    if(popup_whole_frame) {
+        popup_frame(POP_Y, POP_H);
+        if(sel != top) popup_row(ITEM0 - PITCH, false, true, false);   /* under the title */
+    }
+    else
+        for(int r = 0; r < POP_H; r++)
+            for(int c = 0; c < POP_W; c++) {
+                int i = r * POP_W + c;
+                int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+                if(v) px(POP_X + c, POP_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
+            }
 
-    int tw = os_text_width(OSF_MENU, title);
-    os_text(OS_X + 191 - tw / 2, OS_Y + 45, OSF_MENU, OS_BLACK, title);
+    char const *gt = popup_whole_frame ? strstr(title, " > ") : NULL;
+    if(gt) {
+        /* "Settings > Angle": the OS draws the row chevron between the words,
+           7 px after the first, the second 20 px after it (measured) */
+        char first[32];
+        snprintf(first, sizeof first, "%.*s", (int)(gt - title), title);
+        int w1 = os_text_width(OSF_MENU, first);
+        int x = 191 - (w1 + 20 + os_text_width(OSF_MENU, gt + 3)) / 2;
+        os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, first);
+        for(int r = 0; r < 10; r++)
+            for(int b = 0; b < 6; b++)
+                if((chevron_bits[r] >> (7 - b)) & 1) px(x + w1 + 7 + b, 49 + r, OS_BLACK);
+        os_text(OS_X + x + w1 + 20, OS_Y + 45, OSF_MENU, OS_BLACK, gt + 3);
+    }
+    else {
+        int tw = os_text_width(OSF_MENU, title);
+        os_text(OS_X + 191 - tw / 2, OS_Y + 45, OSF_MENU, OS_BLACK, title);
+    }
 
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
@@ -115,7 +151,9 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             for(int x = 32; x <= 344; x += 2)
                 px(x, y + 21, OS_BLACK);
         }
-        badge(BADGE_X + dx, y - 2, i, s);
+        /* (measured: a toggle's row is not indented for the check column) */
+        int bx = popup_whole_frame && (it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) ? 0 : dx;
+        badge(BADGE_X + bx, y - 2, i, s);
         if(it->flags & POP_CHECK)
             for(int r = 0; r < 7; r++)
                 for(int b = 0; b < 10; b++)
@@ -131,14 +169,19 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             popup_swatch(TEXT_X + dx, y, popup_colours[(it->label[1] - '0') % POPUP_COLOURS], fg);
             os_text(OS_X + TEXT_X + dx + 34, OS_Y + y, OSF_MENU, fg, it->label + 2);
         }
-        else os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, fg, it->label);
+        else os_text(OS_X + TEXT_X + bx, OS_Y + y, OSF_MENU, fg, it->label);
+        if(popup_art) popup_art(i, y, s);
         if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
             bits1(304, y + 1, frac_icon_bits, 16, 17, fg);
         else if(it->value) {
             int vw = os_text_width(OSF_MENU, it->value);
             os_text(OS_X + 322 - vw, OS_Y + y, OSF_MENU, fg, it->value);
         }
-        if(it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) {
+        if(popup_whole_frame && s && (it->flags & POP_TOGGLE_ON))
+            bits1(296, y, toggle_sel_bits, 17, 28, OS_WHITE);
+        else if(popup_whole_frame && !s && (it->flags & POP_TOGGLE_OFF))
+            bits1(296, y, toggle_off_bits, 17, 28, OS_BLACK);
+        else if(it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) {
             if(it->flags & POP_TOGGLE_ON) bits1(297, y + 1, toggle_on_bits, 15, 26, fg);
             else {
                 /* off: the same outline, knob on the left */
@@ -160,7 +203,9 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
     if(n > POP_ROWS) {
         int t0 = 68, t1 = 194, track = t1 - t0 + 1;
         int len = track * POP_ROWS / n;
-        int y0 = t0 + (track * top + n / 2) / n, y1 = y0 + len - 1;
+        /* measured over 10 rows in Distribution: 68, 80, 93, 105, 118, 131 */
+        int y0 = popup_whole_frame ? t0 + (track - 1) * top / n : t0 + (track * top + n / 2) / n;
+        int y1 = y0 + len - 1;
         if(y1 > t1) { y1 = t1; y0 = t1 - len + 1; }
         for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }

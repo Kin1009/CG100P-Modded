@@ -31,6 +31,7 @@
 extern bopti_image_t img_dist_status, img_dist_status_res, img_dist_status_full;
 extern bopti_image_t img_dist_tabs_select, img_dist_tabs_setup, img_dist_tabs_results;
 extern bopti_image_t img_dist_corner, img_dist_icons, img_dist_tail, img_dist_poptail, img_dist_execute;
+extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
 bool keypad_type(cursor_t *c, int k);
 
 #define BLUE  0x001f
@@ -69,6 +70,10 @@ static int dsel;                /* the distribution picked */
 static int screen;              /* 0 Select, 1 Setup, 2 Results */
 static int ltop;                /* Select: first item in view */
 static int row, rtop;           /* Setup: selected line, first line in view */
+static bool axis_names = true;  /* Settings > Label */
+static bool go_home;            /* HOME pressed inside an entry or the Tail list */
+static int grid_mode = 2;       /* Settings > Grid: On (dots), Off, Line */
+static int axes_mode = 2;       /* Settings > Axes: On, Off, Scale */
 
 static void init_all(void)
 {
@@ -119,6 +124,15 @@ static void blank(void)
 {
     dclear(OS_BLACK);
     bar(0, 0, OS_W - 1, OS_H - 1, OS_WHITE);
+}
+
+/* The plain status bar; its angle word is Calculate's when it is not Rad */
+static void status_bar(void)
+{
+    image(0, 0, &img_dist_status);
+    if(ev_angle != ANGLE_RAD)
+        part(77, 0, ev_angle == ANGLE_DEG ? &img_calc_status_deg : &img_calc_status_gra,
+             77, 0, 25, 23);
 }
 
 static void scrollbar(int slots, int vis, int top)
@@ -192,7 +206,7 @@ static void draw_select(void)
     if(dsel < ltop) ltop = dsel;
     if(dsel > ltop + 2) ltop = dsel - 2;
     blank();
-    image(0, 0, &img_dist_status);
+    status_bar();
     put_text(0, 24, OSF_MATH, BLUE, "Select Distribution");
     for(int k = 0; k < 3; k++) {
         int i = ltop + k, y = 48 + 48 * k;
@@ -259,7 +273,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
     if(row > rtop + 5) rtop = row - 5;
     if(rtop > n - 6) rtop = n > 6 ? n - 6 : 0;
     blank();
-    image(0, 0, &img_dist_status);
+    status_bar();
     put_text(0, 24, OSF_MATH, BLUE, info[dsel].name);
     for(int slot = 0; slot < 6 && rtop + slot < n; slot++) {
         int i = rtop + slot, y = 48 + 24 * slot, k = kind[i];
@@ -304,6 +318,15 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
 
 static void behind_setup(void) { draw_setup(NULL, NULL); }
 
+/* The OS's list popup as measured here (see popup_whole_frame) */
+static int menu(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
+{
+    popup_whole_frame = true;
+    int r = popup_list(title, items, n, sel, behind);
+    popup_whole_frame = false;
+    return r;
+}
+
 static void error_box(char const *title)
 {
     static char const *const ok[1] = { "OK" };
@@ -311,8 +334,9 @@ static void error_box(char const *title)
 }
 
 /* Type on a value line; first: the key already pressed, or -1 to edit the
-   present value. true: the value was set. */
-static bool edit_line(int kind, int first)
+   present value. Returns how far the selection moves: 1 after EXE, OK or
+   DOWN, -1 after UP, 0 when the entry was dropped. */
+static int edit_line(int kind, int first)
 {
     double *v = value_of(kind);
     expr_t *e = m2_new(NULL, 0, false);
@@ -323,7 +347,7 @@ static bool edit_line(int kind, int first)
         num(*v, t, sizeof t);
         m2_insert_string(&c, t);
     }
-    bool done = false;
+    int move = 0;
     while(1) {
         draw_setup(&c, e);
         dupdate();
@@ -333,30 +357,32 @@ static bool edit_line(int kind, int first)
             char ascii[160];
             m2_to_ascii(e, ascii, sizeof ascii);
             double r;
-            if(m2_empty(e)) break;
+            int step = k == K_UP ? -1 : 1;
+            if(m2_empty(e)) { if(k == K_UP || k == K_DOWN) move = step; break; }
             if(!ev_value(ascii, &r)) { error_box("Syntax ERROR"); continue; }
             *v = r;
-            done = true;
+            move = step;
             break;
         }
+        if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
     }
     m2_free(e);
-    return done;
+    return move;
 }
 
 /* The Tail list: the list popup's panel at the height its rows need, each with
    the tail's picture and text (measured: 4 items from row 72, 3 from row 98;
    the panel starts 37 rows above the first). Returns the tail picked, or -1. */
-static int tail_popup(void)
+static int tail_popup(void (*behind)(void))
 {
     int n = info[dsel].ntails, cur = st[dsel].tail, sel = cur;
     int y0 = n == 4 ? 72 : 98, py = y0 - 37, ph = 25 * (n - 1) + 68;
     key_wait_release();
     while(1) {
-        draw_setup(NULL, NULL);
+        behind();
         popup_dim();
         popup_frame(py, ph);
         put_text(43, y0 - 27, OSF_MENU, OS_BLACK, "Tail:");
@@ -378,6 +404,7 @@ static int tail_popup(void)
         if(k == K_2) { sel = 1; break; }
         if(k == K_3) { sel = 2; break; }
         if(k == K_4 && n == 4) { sel = 3; break; }
+        if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
     }
     key_wait_release();
@@ -395,7 +422,7 @@ static void colour_popup(void)
         it[i].flags = POP_CHECK_ANY | (i == st[dsel].colour ? POP_CHECK : 0);
     }
     /* measured: the list opens on its first item, not the colour in use */
-    int r = popup_list("Color Select", it, POPUP_COLOURS, 0, behind_setup);
+    int r = menu("Color Select", it, POPUP_COLOURS, 0, behind_setup);
     if(r >= 0) st[dsel].colour = r;
 }
 
@@ -538,7 +565,7 @@ static win_t window(void)
 static int gcol(win_t const *w, double x)
 {
     double c = 3 + (x - w->xmin) * 378 / (w->xmax - w->xmin);
-    if(c < -1000) return -1000;
+    if(!(c >= -1000)) return -1000;     /* also a window of no width (NaN) */
     if(c > 1400) return 1400;
     return (int)floor(c + 0.5);
 }
@@ -651,22 +678,29 @@ static void draw_graph(void)
 
     /* gridlines */
     double first = ceil(w.xmin / w.xstep);
-    for(int i = 0; i < 200; i++) {
+    for(int i = 0; i < 200 && grid_mode == 2; i++) {
         double g = (first + i) * w.xstep;
         if(g > w.xmax + w.xstep) break;
         int c = gcol(&w, g);
         if(c < 3 || c > 381) continue;
         for(int y = 72; y <= w.bottom; y++) gpx(&w, c, y, CYAN);
     }
-    for(int i = 1; i < 60; i++) {
+    for(int i = 1; i < 60 && grid_mode != 1; i++) {
         int r = grow(&w, i * w.ystep);
         if(r < 72) break;
-        for(int x = 3; x <= 381; x++) gpx(&w, x, r, CYAN);
+        if(grid_mode == 2)
+            for(int x = 3; x <= 381; x++) gpx(&w, x, r, CYAN);
+        else                    /* On: dots where the lines would cross */
+            for(int j = 0; j < 200; j++) {
+                double g = (first + j) * w.xstep;
+                if(g > w.xmax + w.xstep) break;
+                gpx(&w, gcol(&w, g), r, OS_BLACK);
+            }
     }
 
     /* axes and ticks */
-    for(int x = 3; x <= 381; x++) gpx(&w, x, 190, OS_BLACK);
-    for(int i = 0; i < 200; i++) {
+    for(int x = 3; x <= 381 && axes_mode != 1; x++) gpx(&w, x, 190, OS_BLACK);
+    for(int i = 0; i < 200 && axes_mode != 1; i++) {
         double g = (first + i) * w.xstep;
         if(g > w.xmax + w.xstep) break;
         int c = gcol(&w, g);
@@ -674,15 +708,15 @@ static void draw_graph(void)
         for(int y = 187; y <= 189; y++) gpx(&w, c, y, OS_BLACK);
     }
     int tick = yaxis || w.xmin <= 0 ? axis : 2;
-    for(int i = 1; i < 60; i++) {
+    for(int i = 1; i < 60 && axes_mode != 1; i++) {
         int r = grow(&w, i * w.ystep);
         if(r < 72) break;
         for(int x = 1; x <= 3; x++) gpx(&w, tick + x, r, OS_BLACK);
     }
-    if(yaxis) {
+    if(yaxis && axes_mode != 1) {
         for(int y = 72; y <= w.bottom; y++) gpx(&w, axis, y, OS_BLACK);
         /* y labels: they end 1 px left of the axis; rows above 72 are cut */
-        for(int i = 1; i < 60; i++) {
+        for(int i = 1; i < 60 && axes_mode == 2; i++) {
             int r = grow(&w, i * w.ystep);
             if(r < 72) break;
             char t[24];
@@ -693,7 +727,7 @@ static void draw_graph(void)
 
     /* "x" at the right end of the axis, with the labels' white shadow */
     static uint16_t const xl[9] = {0x6380,0xf780,0xb600,0x1e00,0x1c00,0x3c00,0x3680,0xf780,0xe300};
-    for(int shadow = 1; shadow >= 0; shadow--)
+    for(int shadow = 1; shadow >= 0 && axis_names; shadow--)
         for(int r = 0; r < 9; r++)
             for(int b = 0; b < 16; b++)
                 if((xl[r] >> (15 - b)) & 1)
@@ -715,7 +749,7 @@ static void draw_graph(void)
         for(int c = 4; c <= 381; c++) join(&w, c, ys[c - 1], ys[c], colour);
     }
 
-    if(full) {
+    if(full && axes_mode == 2) {
         if(yaxis) axis_label(axis - 14, 194, OSF_MENU, "O", 0);
         int last = -1000;
         for(int i = 0; i < 200; i++) {
@@ -791,7 +825,7 @@ static void draw_results(void)
 static void behind_value(void)
 {
     draw_results();
-    image(0, 0, &img_dist_status);
+    status_bar();
 }
 
 /* Type a new value into the highlighted field. On the probability this is
@@ -834,6 +868,149 @@ static void execute(void)
     focus = 0;
     full = false;
     screen = 2;
+}
+
+//--- Menus -----------------------------------------------------------------------------
+
+/* The two fraction pictures of the Fraction Result and FORMAT Key lists */
+static uint32_t const frac_art[16] = { 0x3ffe0000, 0x3ffe0000, 0x3ffe0000, 0x3ffe0000, 0x3ffe0000,
+    0x3ffe0000, 0x00000000, 0xffff8000, 0xffff8000, 0x00000000, 0x3ffe0000, 0x3ffe0000, 0x30060000,
+    0x30060000, 0x3ffe0000, 0x3ffe0000 };
+static uint32_t const mixed_art[16] = { 0x000fff80, 0x000fff80, 0x000c0180, 0x000c0180, 0x000fff80,
+    0xff8fff80, 0xff800000, 0xffbfffe0, 0xffbfffe0, 0xff800000, 0xff8fff80, 0x000fff80, 0x000c0180,
+    0x000c0180, 0x000fff80, 0x000fff80 };
+
+static void fraction_rows(int i, int y, bool sel)
+{
+    bits(86, y + 1, i ? mixed_art : frac_art, 16, i ? 27 : 17, sel ? OS_WHITE : OS_BLACK);
+}
+
+static void format_rows(int i, int y, bool sel)
+{
+    if(i) return;
+    uint16_t fg = sel ? OS_WHITE : OS_BLACK;
+    bits(86, y + 1, frac_art, 16, 17, fg);
+    put_text(104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> (placed as measured) */
+    put_text(115, y, OSF_MENU, fg, "\x86");
+    put_text(130, y, OSF_MENU, fg, "\xe6\x94");
+    put_text(150, y, OSF_MENU, fg, "Decimal");
+}
+
+/* A Settings submenu: n choices, a check on cur. Returns the one picked. */
+static int choose(char const *title, char const *const *labels, int n, int cur, void (*behind)(void))
+{
+    popitem_t o[3];
+    for(int i = 0; i < n; i++) {
+        o[i].label = labels[i]; o[i].value = NULL;
+        o[i].flags = POP_CHECK_ANY | (i == cur ? POP_CHECK : 0);
+    }
+    return menu(title, o, n, 0, behind);
+}
+
+/* SETTINGS (measured: the same ten rows on all three screens, and their
+   lists). Angle, Grid, Axes and Label work. The number formats, background
+   and key options show their lists but stay as they are. */
+static void settings_menu(void (*behind)(void))
+{
+    static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
+    static char const *const grids[3] = { "On", "Off", "Line" };
+    static char const *const axes[3] = { "On", "Off", "Scale" };
+    int sel = 0;
+    while(1) {
+        int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
+        popitem_t const items[10] = {
+            { "Angle", angles[ai], POP_CHEVRON },
+            { "Grid", grids[grid_mode], POP_CHEVRON },
+            { "Axes", axes[axes_mode], POP_CHEVRON },
+            { "Label", NULL, axis_names ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+            { "Display", "Norm1", POP_CHEVRON },
+            { "Fraction Result", "\x01", POP_CHEVRON },
+            { "Background", "None", POP_CHEVRON },
+            { "\xa9" "10\xe6\xe9 Key", "\xe6\xf4\xe6\xf5\xe6\xe8", POP_CHEVRON },
+            { "Show Option Numbers", NULL, POP_TOGGLE_ON },
+            { "FORMAT Key", "Toggle", POP_CHEVRON },
+        };
+        sel = menu("Settings", items, 10, sel, behind);
+        if(sel < 0) return;
+        if(sel == 0) {
+            static int const code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
+            int c = choose("Settings > Angle", angles, 3, ai, behind);
+            if(c >= 0) ev_angle = code[c];
+        }
+        if(sel == 1) {
+            int c = choose("Settings > Grid", grids, 3, grid_mode, behind);
+            if(c >= 0) grid_mode = c;
+        }
+        if(sel == 2) {
+            int c = choose("Settings > Axes", axes, 3, axes_mode, behind);
+            if(c >= 0) axes_mode = c;
+        }
+        if(sel == 3) axis_names = !axis_names;
+        if(sel == 4) {
+            static popitem_t const o[4] = {
+                { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
+                { "Sci", NULL, POP_CHEVRON | POP_CHECK_ANY },
+                { "Norm", "Norm1", POP_CHEVRON | POP_CHECK_ANY | POP_CHECK },
+                { "Engineer Symbol", NULL, POP_TOGGLE_OFF },
+            };
+            menu("Settings > Display", o, 4, 0, behind);
+        }
+        if(sel == 5) {
+            static char const *const none[2] = { "", "" };
+            popup_art = fraction_rows;
+            popitem_t o[2] = { { none[0], NULL, POP_CHECK_ANY | POP_CHECK },
+                               { none[1], NULL, POP_CHECK_ANY } };
+            menu("Settings > Fraction Result", o, 2, 0, behind);
+            popup_art = NULL;
+        }
+        if(sel == 6) {
+            static char const *const o[2] = { "None", "Open" };
+            choose("Settings > Background", o, 2, 0, behind);
+        }
+        if(sel == 7) {
+            static char const *const o[3] = { "\xa9" "10\xe6\xe8 (Power)",
+                "\xe6\xfb\xb5 (Sci Notation)", "\xe6\xf4\xe6\xf5\xe6\xe8 (Sci Notation)" };
+            choose("Settings > \xa9" "10\xe6\xe9 Key", o, 3, 2, behind);
+        }
+        if(sel == 9) {
+            static char const *const o[2] = { "", "Format Menu" };
+            popup_art = format_rows;
+            choose("Settings > FORMAT Key", o, 2, 0, behind);
+            popup_art = NULL;
+        }
+    }
+}
+
+static void tail_rows(int i, int y, bool sel)
+{
+    part(83, y - 2, &img_dist_poptail, sel ? 40 : 0, 22 * i, 40, 22);
+    put_text(127, y, OSF_MENU, sel ? OS_WHITE : OS_BLACK, tail_text[i]);
+}
+
+/* TOOLS on the results (measured menu): the menus lie over the graph with the
+   plain status bar. View Window's own screen was not captured, so it is not
+   built: the window is always the automatic one. */
+static void results_tools(void)
+{
+    static popitem_t const tools[3] = { { "Edit/View Value", NULL, 0 }, { "Tail", NULL, POP_CHEVRON },
+        { "View Window", NULL, 0 } };
+    int r = menu("Tools", tools, 3, 0, behind_value);
+    if(r == 0) edit_result(-1);
+    if(r == 1) {
+        /* here the tails are an ordinary list (measured: Tools > Tail) */
+        popitem_t it[4];
+        for(int i = 0; i < info[dsel].ntails; i++) {
+            it[i].label = ""; it[i].value = NULL;
+            it[i].flags = POP_CHECK_ANY | (i == st[dsel].tail ? POP_CHECK : 0);
+        }
+        popup_art = tail_rows;
+        int old = st[dsel].tail, t = menu("Tools > Tail", it, info[dsel].ntails, 0, behind_value);
+        popup_art = NULL;
+        if(t < 0) return;
+        st[dsel].tail = t;
+        if(check()) st[dsel].tail = old;
+        else { focus = 0; compute(); }
+    }
 }
 
 //--- Keys ------------------------------------------------------------------------------
@@ -879,12 +1056,12 @@ static void key_setup(int k)
     if(k == K_TOOLS) {
         /* the OS's one tool here; its help pages are not copied */
         static popitem_t const tools[1] = { { "Input Descriptions", NULL, 0 } };
-        popup_list("Tools", tools, 1, 0, behind_setup);
+        menu("Tools", tools, 1, 0, behind_setup);
         return;
     }
     bool go = (k == K_OK || k == K_EXE || k == K_RIGHT);
     if(kd == R_TAIL && go) {
-        int t = tail_popup();
+        int t = tail_popup(behind_setup);
         if(t >= 0) st[dsel].tail = t;
     }
     else if(kd == R_DZ && go) {
@@ -892,13 +1069,15 @@ static void key_setup(int k)
             { "Off", NULL, POP_CHECK_ANY | (st[dsel].dz ? 0 : POP_CHECK) },
             { "On", NULL, POP_CHECK_ANY | (st[dsel].dz ? POP_CHECK : 0) },
         };
-        int r = popup_list("DisplayZ", on, 2, st[dsel].dz, behind_setup);
+        int r = menu("DisplayZ", on, 2, st[dsel].dz, behind_setup);
         if(r >= 0) st[dsel].dz = r;
     }
     else if(kd == R_COLOUR && go) colour_popup();
     else if(kd == R_EXEC && (k == K_OK || k == K_EXE)) execute();
     else if(value_of(kd) && (go || types_something(k))) {
-        if(edit_line(kd, go ? -1 : k) && row < n - 1) row++;
+        int move = edit_line(kd, go ? -1 : k);
+        if(move > 0 && row < n - 1) row++;
+        if(move < 0 && row > 0) row--;
     }
 }
 
@@ -908,7 +1087,9 @@ static void key_results(int k)
     if(k == K_LEFT && focus > 0) focus--;
     if(k == K_RIGHT && focus < nfields() - 1) focus++;
     if(k == K_OK) full = !full;
-    else if(k == K_EXE || k == K_TOOLS) edit_result(-1);
+    else if(k == K_NEXTTAB) full = true;
+    else if(k == K_TOOLS) results_tools();
+    else if(k == K_EXE) edit_result(-1);
     else if(types_something(k)) edit_result(k);
 }
 
@@ -923,8 +1104,12 @@ os_next_t dist_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
-        if(screen == 0) key_select(k);
+        if(k == K_SETTINGS && screen == 2) full = true;     /* measured: the tab bar goes */
+        if(k == K_SETTINGS)
+            settings_menu(screen == 0 ? draw_select : screen == 1 ? behind_setup : behind_value);
+        else if(screen == 0) key_select(k);
         else if(screen == 1) key_setup(k);
         else key_results(k);
+        if(go_home) { go_home = false; return GO_HOME; }
     }
 }

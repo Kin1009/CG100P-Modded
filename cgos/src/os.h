@@ -47,6 +47,12 @@ struct expr;
 #define POPUP_COLOURS 7
 extern uint16_t const popup_colours[POPUP_COLOURS];
 void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);   /* 28 x 17 */
+/* popup_list with the whole frame (its cut panel's bottom edge breaks over a
+   white graph) and the rule under the title; set by Distribution, measured
+   there. Off for the other apps, which draw as before. */
+extern bool popup_whole_frame;
+/* When set, popup_list calls it after each row: pictures a label cannot hold */
+extern void (*popup_art)(int i, int y, bool sel);
 /* For popups with their own rows (Distribution's Tail list) */
 void popup_frame(int y, int h);
 void popup_row(int y, bool sel, bool dotted, bool checked);
