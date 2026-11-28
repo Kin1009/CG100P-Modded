@@ -509,17 +509,13 @@ static void draw_graph(void)
     if(ax >= GY0 && ax <= GY1 && ay >= GX0 && ay <= GX1) {
         os_text(OS_X + ay - 14, OS_Y + ax + 4, OSF_MENU, OS_BLACK, "O");
     }
-    /* G-Solve: dotted lines from the result to both axes, under the curves */
-    if(guide_on) {
-        int gx = sx(guide_x), gy = sy(guide_y), ax0 = sx(0), ay0 = sy(0);
-        for(int k = 3; k < abs(gy - ay0); k += 3) plot(gx, ay0 + (gy < ay0 ? -k : k), OS_BLACK);
-        for(int k = 3; k < abs(gx - ax0); k += 3) plot(ax0 + (gx < ax0 ? -k : k), gy, OS_BLACK);
-    }
     /* curves */
     if(points_mode) draw_points();
     else
+    for(int pass = 0; pass < 2; pass++)       /* the highlighted graphs go on top */
     for(int i = 0; i < nfn; i++) {
         if(!fn[i].on || m2_empty(fn[i].e)) continue;
+        if((i == hilite || i == hilite2) != pass) continue;
         int px = -1, py = 0;
         for(int x = GX0; x <= GX1; x += 3) {
             bool ok;
@@ -530,6 +526,12 @@ static void draw_graph(void)
             if(px >= 0) curve_line(px, py, x, y, i == hilite || i == hilite2 ? 0xffe0 : colours[i % 3]);
             px = x; py = y;
         }
+    }
+    /* G-Solve: dotted lines from the result to both axes, over the curves */
+    if(guide_on) {
+        int gx = sx(guide_x), gy = sy(guide_y), ax0 = sx(0), ay0 = sy(0);
+        for(int k = 3; k < abs(gy - ay0); k += 3) plot(gx, ay0 + (gy < ay0 ? -k : k), OS_BLACK);
+        for(int k = 3; k < abs(gx - ax0); k += 3) plot(ax0 + (gx < ax0 ? -k : k), gy, OS_BLACK);
     }
     draw_sketches();
     if(!no_tabs) {
@@ -956,6 +958,16 @@ static void zoom(int z)
    graph in yellow and the function label; OK finds the first result from
    the left; the result name (ROOT, MAX...) is right-aligned to x 378 at
    y 174 (menu font); the readout as in Trace; coordinates appear on OK. */
+static int picked;              /* the graph last picked, for dialogs over it */
+static void behind_pick(void)
+{
+    no_tabs = true;
+    draw_graph();
+    no_tabs = false;
+    dimage(OS_X, OS_Y, &img_gt_status_select);
+    fn_label(picked);
+}
+
 static int pick_graph(int start, char const *what, char const *prompt, int other)
 {
     int fi = start;
@@ -976,7 +988,7 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
         os_text(OS_X + 379 - w, OS_Y + 174, OSF_MENU, OS_BLACK, what);
         dupdate();
         int k = key_wait();
-        if(k == K_OK || k == K_EXE) return fi;
+        if(k == K_OK || k == K_EXE) { picked = fi; return fi; }
         if(k == K_BACK || k == K_AC || k == K_HOME) return -1;
         if(k == K_DOWN || k == K_UP) {
             int d = k == K_DOWN ? 1 : nfn - 1;
@@ -1099,6 +1111,7 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
     if(coords) {
         coord_text(x, y, t, sizeof t);
         place_coords(fi, x, col, cy, t);
+        draw_pointer(col, cy);      /* over the label's first column */
     }
     int w = os_text_width(OSF_MENU, what);
     os_text(OS_X + 379 - w, OS_Y + 174, OSF_MENU, OS_BLACK, what);
@@ -1112,10 +1125,10 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
 }
 
 /* Ask for a number in the entry dialog; false if cancelled or not a number */
-static bool ask_number(char const *label, double *v, int first)
+static bool ask_number(char const *label, double *v, int first, void (*under)(void))
 {
     expr_t *e = m2_new(NULL, 0, false);
-    bool ok = popup_input(label, e, behind_graph, first);
+    bool ok = popup_input(label, e, under, first);
     if(ok) {
         char ascii[128];
         m2_to_ascii(e, ascii, sizeof ascii);
@@ -1162,7 +1175,7 @@ static void integral(int fi)
             if(k == K_EXE || k == K_OK) { b[s] = x; break; }
             if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
                 double v;
-                if(ask_number("X:", &v, k)) { b[s] = v; break; }
+                if(ask_number("X:", &v, k, behind_graph)) { b[s] = v; break; }
             }
         }
     }
@@ -1253,7 +1266,7 @@ static void gsolve(int kind)
     if(kind == 5) { xs[0] = 0; n = 1; }
     if(kind == 6) {            /* x-Cal: the x values where y = Y */
         double yv;
-        if(!ask_number("Y:", &yv, -1)) return;
+        if(!ask_number("Y:", &yv, -1, behind_pick)) return;
         expr_t *save = NULL; (void)save;
         /* zeros of f(x) - Y */
         double step = (xmax - xmin) / (GX1 - GX0);
@@ -1278,7 +1291,7 @@ static void gsolve(int kind)
     }
     if(kind == 7) {            /* y-Cal: y at a given x */
         double xv;
-        if(!ask_number("X:", &xv, -1)) return;
+        if(!ask_number("X:", &xv, -1, behind_pick)) return;
         xs[0] = xv; n = 1;
     }
     for(int i = 0; i < n; i++) {
@@ -1298,7 +1311,7 @@ static void gsolve(int kind)
         show_result(fi, xs[cur], ys[cur], coords, names[kind]);
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) break;
-        if(k == K_OK) coords = !coords;
+        if(k == K_OK) coords = true;
         if(k == K_RIGHT && cur < n - 1) cur++;
         if(k == K_LEFT && cur > 0) cur--;
     }

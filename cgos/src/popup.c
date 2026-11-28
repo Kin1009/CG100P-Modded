@@ -397,7 +397,9 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
                 if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
-        m2_draw(e, 54, 120, &c);
+        if(popup_whole_frame && m2_empty(e))   /* measured: just the cursor */
+            for(int y = 120; y < 142; y++) { px(54, y, OS_BLACK); px(55, y, OS_BLACK); px(56, y, OS_BLACK); }
+        else m2_draw(e, 54, 120, &c);
         for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
         int k = key_wait();
