@@ -302,6 +302,7 @@ static void table_screen(bool tabs)
 }
 
 static void draw_table(void) { table_screen(true); }
+static void draw_table_bare(void) { table_screen(false); }
 
 //--- Graph tab ------------------------------------------------------------------
 
@@ -1405,7 +1406,7 @@ static int table_tools(void)
     int t = popup_list("Tools", tt, 8, 0, draw_table);
     if(t == 0) table_domain();
     if(t == 1 || t == 2) {
-        if(view_window(draw_table, true)) { points_mode = t; return 1; }
+        if(view_window(draw_table_bare, true)) { points_mode = t; return 1; }
     }
     if(t == 3) view_window(draw_table, false);
     if(t == 4) {

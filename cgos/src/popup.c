@@ -137,7 +137,7 @@ static void badge_grey(int x, int y, int k, bool sel)
                 bool edge = r == 0 || r == 21 || i == 0 || i == 23 || !((disc[r - 1] >> i) & 1)
                     || !((disc[r + 1] >> i) & 1) || !((disc[r] >> (i - 1)) & 1) || !((disc[r] >> (i + 1)) & 1);
                 bool in = (on[r] >> i) & 1;
-                b = edge || (((i + r) & 1) != (in ? 1 : 0));
+                b = edge || (in && !((i + r) & 1));
             }
             if(sel) px(x + i, y + r, b ? OS_WHITE : OS_BLACK);
             else if(b) px(x + i, y + r, OS_BLACK);
@@ -188,11 +188,13 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
     for(int k = 0; k < POP_ROWS && top + k < n; k++) {
         int i = top + k, y = ITEM0 + PITCH * k;
         popitem_t const *it = &items[i];
-        bool s = (i == sel);
+        bool s = (i == sel), lit = s;      /* lit: a pill row's button */
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
-        if(s && (it->flags & POP_PILL)) {
+        if(it->flags & POP_PILL) {
             s = false;                         /* the button itself lights up */
             fg = OS_BLACK;
+            if(i < n - 1)
+                for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
         }
         else if(s) {
             for(int r = y - 4; r <= y + 21; r++) {
@@ -201,7 +203,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                     px(x, r, OS_BLACK);
             }
         }
-        else if(i + 1 != sel && k < POP_ROWS - 1) {
+        else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1) {
             for(int x = 32; x <= 344; x += 2)
                 px(x, y + 21, OS_BLACK);
         }
@@ -229,13 +231,13 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             os_text(OS_X + TEXT_X + dx + 34, OS_Y + y, OSF_MENU, fg, it->label + 2);
         }
         else os_text(OS_X + TEXT_X + bx, OS_Y + y, OSF_MENU, fg, it->label);
-        if(popup_art) popup_art(i, y, s);
+        if(popup_art) popup_art(i, y, (it->flags & POP_PILL) ? lit : s);
         if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
             bits1(304, y + 1, frac_icon_bits, 16, 17, fg);
         else if(it->value && (it->flags & POP_VALUE)) {
             int vw = os_text_width(OSF_MENU, it->value);
-            os_text(OS_X + 335 - vw, OS_Y + y, OSF_MENU, fg, it->value);
-            for(int x = 335 - vw; x < 335; x++) px(x, y + 18, fg);
+            os_text(OS_X + 336 - vw, OS_Y + y, OSF_MENU, fg, it->value);
+            for(int x = 337 - vw; x < 335; x++) px(x, y + 18, fg);
         }
         else if(it->value) {
             int vw = os_text_width(OSF_MENU, it->value);
