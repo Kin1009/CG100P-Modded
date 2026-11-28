@@ -355,7 +355,9 @@ static void plot(int x, int y, uint16_t c)
 
 static void dot3(int x, int y, uint16_t c)
 {
-    /* thick lines stay inside the plot, columns 3..381 and rows 27..213 (measured) */
+    /* thick lines stay inside the plot, columns 3..381 and rows 27..213
+       (measured: at the bottom a dot centred below it is not drawn at all) */
+    if(y > GY1) return;
     for(int dx = -1; dx <= 1; dx++) for(int dy = -1; dy <= 1; dy++)
         if(x + dx >= GX0 && x + dx <= GX1 && y + dy >= GY0 && y + dy <= GY1) plot(x + dx, y + dy, c);
 }
@@ -554,7 +556,7 @@ static void draw_graph(void)
             if(fabs(k) < 0.5) continue;
             ev_num_text(k * xscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
-            os_text(OS_X + sx(k * xscl) - w / 2, OS_Y + ax + 3, OSF_SMALL, OS_BLACK, t);
+            graph_label(sx(k * xscl) - w / 2, ax + 3, t);
         }
     }
     if(yscl > 0 && yon) {
@@ -569,7 +571,7 @@ static void draw_graph(void)
             int py = sy(k * yscl) - 4;
             /* not over the origin's O */
             if(xon && py + 9 > ax + 6 && py < ax + 18) continue;
-            if(py >= 23 && py < (no_tabs ? OS_H : 193)) os_text(OS_X + ay - 1 - w, OS_Y + py, OSF_SMALL, OS_BLACK, t);
+            if(py >= 23 && py < (no_tabs ? OS_H : 193)) graph_label(ay - 1 - w, py, t);
         }
     }
     /* the letters stay on the screen when their axis is off it */
@@ -585,7 +587,7 @@ static void draw_graph(void)
                 if((yl[r] >> (15 - b)) & 1) plot(ly + 4 + b, GY0 + r, OS_BLACK);
     }
     /* the origin: the menu font's O below left of it (measured, Standard window) */
-    if(xon && yon) os_text(OS_X + ay - 14, OS_Y + ax + 4, OSF_MENU, OS_BLACK, "O");
+    if(xon && yon) readout(ay - 14, ax + 4, OS_BLACK, "O");
     /* curves */
     if(points_mode) draw_points();
     else
@@ -1294,7 +1296,6 @@ static void behind_pick(void)
     draw_graph();
     no_tabs = false;
     dimage(OS_X, OS_Y, &img_gt_status_select);
-    fn_label(picked);
 }
 
 static void integral_text(int x, int y, char const *t);
@@ -1453,7 +1454,7 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
     no_tabs = false;
     dimage(OS_X, OS_Y, &img_gt_status_trace);
     fn_label(fi);
-    if(label2 >= 0) fn_label_at(label2, 42);
+    if(label2 >= 0) fn_label_at(label2, 43);
     int col = sx(x), cy = sy(y);
     draw_pointer(col, cy);
     char xs[24], ys[24], t[64];
@@ -1666,7 +1667,7 @@ static void bound_screen(void)
     no_tabs = false;
     status_prompt(iv.stage ? "Select upper bound" : "Select lower bound");
     int ly = 24;
-    if(mask & 1) { fn_label_at(iv.fa, ly); ly += 18; }
+    if(mask & 1) { fn_label_at(iv.fa, ly); ly += 19; }
     if(mask & 2) fn_label_at(iv.fb, ly);
     char t[48], v[24];
     ev_num_text(x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
