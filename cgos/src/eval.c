@@ -648,10 +648,22 @@ static value_t primary(void)
     return number();
 }
 
-/* Postfix: the sexagesimal mark, a°b°c° = a + b/60 + c/3600 */
+/* Postfix: the sexagesimal mark, a°b°c° = a + b/60 + c/3600; n! */
 static value_t postfix(void)
 {
     value_t v = primary();
+    while(*p == '!') {
+        p++;
+        int64_t n, d;
+        if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH; return inexact(0); }
+        value_t r = rational(1, 1);
+        for(int64_t k = 2; k <= n; k++) r = v_mul(r, rational(k, 1));
+        double f = 1;
+        for(int64_t k = 2; k <= n; k++) f *= (double)k;
+        if(!r.exact) r = inexact(f);
+        r.d = f;
+        v = r;
+    }
     if(!strncmp(p, "deg", 3)) {
         p += 3;
         int64_t scale = 60;

@@ -21,6 +21,8 @@
 #include "math2d.h"
 #include "err_assets.h"
 #include "eval.h"
+#include "bigint.h"
+#include <stdlib.h>
 
 #include <math.h>
 #ifndef M_PI
@@ -153,10 +155,21 @@ static int stack_up(expr_t const *e, bool result)
     return result ? m2_ink_up(e) : u;
 }
 
+/* + mode: a result too wide for the screen that is plain characters (a big
+   whole number) is written over several rows of WRAP characters */
+#define WRAP 20
+static int wrap_rows(expr_t const *e)
+{
+    if(e->n <= 21) return 1;
+    for(int i = 0; i < e->n; i++) if(e->it[i].kind != IT_CHAR) return 1;
+    return (e->n + WRAP - 1) / WRAP;
+}
+
 static int line_h_(expr_t const *e, bool result)
 {
     int w, u, d;
     m2_measure(e, &w, &u, &d);
+    if(result && wrap_rows(e) > 1) return wrap_rows(e) * (21 + GAP);
     return stack_up(e, result) + d + GAP;
 }
 #define line_h(e, r) line_h_((e), (r))
@@ -245,6 +258,24 @@ static void draw_screen(void)
             expr_t *e = j ? hist[i].res : hist[i].expr;
             m2_measure(e, &w, &up, &down);
             up = stack_up(e, j);
+            if(j && wrap_rows(e) > 1) {
+                int rows = wrap_rows(e);
+                int first = e->n % WRAP ? e->n % WRAP : WRAP;   /* the short row goes first */
+                for(int r = 0; r < rows; r++) {
+                    int a = r ? first + (r - 1) * WRAP : 0, b = r ? a + WRAP : first;
+                    expr_t part = *e;
+                    part.it = e->it + a;
+                    part.n = b - a;
+                    int pw, pu, pd;
+                    m2_measure(&part, &pw, &pu, &pd);
+                    if(sel == 2 * i + j)
+                        drect(OS_X + RIGHT - pw, OS_Y + y, OS_X + RIGHT - 1, OS_Y + y + 23, OS_BLACK);
+                    if(sel == 2 * i + j) m2_draw_color(&part, RIGHT - pw, y, OS_WHITE);
+                    else m2_draw(&part, RIGHT - pw, y, NULL);
+                    y += 21 + GAP;
+                }
+                continue;
+            }
             int x = j ? RIGHT - w : 0;
             if(sel == 2 * i + j) {
                 int y0 = y, y1 = y + up + down + 2;
@@ -310,6 +341,51 @@ static void error_popup(char const *msg)
 
 static int complex_mode;     /* 0 Real, 1 a+bi, 2 r∠θ (shown only, for now) */
 static bool format_menu;     /* Settings > FORMAT Key: Toggle (false) or Menu */
+bool plus_mode;             /* CG100+ mode: the + features (Settings, last item) */
+
+/* Turning + mode on: a rainbow rim with sparkles runs round the screen for
+   about a second */
+static void sparkle_rim(void)
+{
+    uint32_t seed = 12345;
+    for(int f = 0; f < 36; f++) {
+        draw_screen();
+        for(int t = 0; t < 2 * (OS_W + OS_H); t++) {
+            int x, y;
+            if(t < OS_W) { x = t; y = 0; }
+            else if(t < OS_W + OS_H) { x = OS_W - 1; y = t - OS_W; }
+            else if(t < 2 * OS_W + OS_H) { x = 2 * OS_W + OS_H - 1 - t; y = OS_H - 1; }
+            else { x = 0; y = 2 * (OS_W + OS_H) - 1 - t; }
+            /* hue runs along the rim and moves with time */
+            int h = ((t * 3 + f * 40) % 1536 + 1536) % 1536, seg = h / 256, k = h % 256;
+            int r = 0, g = 0, b = 0;
+            switch(seg) {
+            case 0: r = 255; g = k; break;      case 1: r = 255 - k; g = 255; break;
+            case 2: g = 255; b = k; break;      case 3: g = 255 - k; b = 255; break;
+            case 4: r = k; b = 255; break;      default: r = 255; b = 255 - k; break;
+            }
+            uint16_t col = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
+            int fade = f < 28 ? 4 : 4 - (f - 28) / 2;
+            for(int d = 0; d < fade; d++) {
+                int xx = x + (x == 0 ? d : x == OS_W - 1 ? -d : 0);
+                int yy = y + (y == 0 ? d : y == OS_H - 1 ? -d : 0);
+                gint_vram[DWIDTH * (OS_Y + yy) + OS_X + xx] = col;
+            }
+        }
+        for(int s = 0; s < 14; s++) {               /* sparkles near the rim */
+            seed = seed * 1103515245 + 12345;
+            int edge = (seed >> 16) % 4, pos = (seed >> 3) % (edge & 1 ? OS_H : OS_W);
+            int x = edge == 0 || edge == 2 ? pos : (edge == 1 ? OS_W - 7 : 6);
+            int y = edge == 1 || edge == 3 ? pos : (edge == 0 ? 6 : OS_H - 7);
+            for(int d = -2; d <= 2; d++) {
+                if((unsigned)(x + d) < OS_W) gint_vram[DWIDTH * (OS_Y + y) + OS_X + x + d] = 0xffff;
+                if((unsigned)(y + d) < OS_H) gint_vram[DWIDTH * (OS_Y + y + d) + OS_X + x] = 0xffff;
+            }
+        }
+        dupdate();
+        cg_sleep_ms(28);
+    }
+}
 static int display_mode;     /* 0 Norm1 */
 
 static void settings_menu(void)
@@ -321,7 +397,7 @@ static void settings_menu(void)
     int sel = 0;
     while(1) {
         int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-        popitem_t items[9] = {
+        popitem_t items[10] = {
             { "Angle", angle_val[ai], POP_CHEVRON },
             { "Complex Mode", cplx[complex_mode], POP_CHEVRON },
             { "Display", "Norm1", POP_CHEVRON },
@@ -331,8 +407,9 @@ static void settings_menu(void)
             { "\xa9" "10\xe5\xb5 Key", "", POP_CHEVRON },
             { "Show Option Numbers", NULL, POP_TOGGLE_ON },
             { "FORMAT Key", format_menu ? "Menu" : "Toggle", POP_CHEVRON },
+            { "CG100+ Mode", NULL, plus_mode ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
         };
-        sel = popup_list("Settings", items, 9, sel, draw_behind);
+        sel = popup_list("Settings", items, 10, sel, draw_behind);
         if(sel < 0) return;
         if(sel == 0) {
             popitem_t o[3];
@@ -351,6 +428,11 @@ static void settings_menu(void)
             }
             int c = popup_list("Settings > Complex Mode", o, 3, complex_mode, draw_behind);
             if(c >= 0) complex_mode = c;
+        }
+        if(sel == 9) {
+            plus_mode = !plus_mode;
+            if(plus_mode) sparkle_rim();
+            continue;
         }
         if(sel == 8) {
             popitem_t o[2] = { { "Toggle", NULL, POP_CHECK_ANY | (format_menu ? 0 : POP_CHECK) },
@@ -622,6 +704,20 @@ static void execute(void)
     m2_to_ascii(line, ascii, sizeof ascii);
     expr_t *res = m2_new(NULL, 0, false);
     int e = long_exp ? EV_SYNTAX : ev_line(ascii, res);
+    if(plus_mode && (e == EV_OK || e == EV_MATH)) {
+        /* + mode: whole-number answers exactly, with no size limit */
+        char *big = bi_eval(ascii);
+        if(big) {
+            int digits = (int)strlen(big) - ((unsigned char)big[0] == 0x87);
+            if(e == EV_MATH || digits > 10) {
+                m2_clear(res);
+                cursor_t rc = { res, 0 };
+                m2_insert_string(&rc, big);
+                e = EV_OK;
+            }
+            free(big);
+        }
+    }
     if(e) {
         m2_free(res);
         error_popup(ev_message(e));
