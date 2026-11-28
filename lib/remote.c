@@ -22,12 +22,20 @@
 #include <gint/defs/timeout.h>
 
 static bool g_open;
+static char g_putlast[64] = "putstat none";
+static bool g_putlast_read;
 uint8_t cg_remote_rows[12];   /* same layout as the matrix rows in keys.c */
 
 bool cg_remote_start(void)
 {
     if(g_open)
         return true;
+    if(!g_putlast_read) {
+        g_putlast_read = true;
+        char t[64];
+        int n = file_read("PUTLAST.TXT", t, sizeof t - 1);
+        if(n > 0) { t[n] = 0; memcpy(g_putlast, t, n + 1); }
+    }
     usb_interface_t const *interfaces[] = { &usb_ff_bulk, NULL };
     /* Does not wait for a host: with no cable this returns at once */
     g_open = (usb_open(interfaces, GINT_CALL_NULL) == 0);
@@ -202,12 +210,13 @@ static void put_end(void)
     exit(3);
 }
 
+/* The result of the last put, read once before the link opens: a file call
+   while a message is being handled closes the link under the reply and the
+   reply then waits forever (the calculator froze after every put). */
+
 static void put_stat(void)
 {
-    char t[64] = "putstat none";
-    int n = file_read("PUTLAST.TXT", t, sizeof t - 1);
-    if(n > 0) t[n] = 0;
-    usb_fxlink_text(t, 0);
+    usb_fxlink_text(g_putlast, 0);
 }
 
 void cg_remote_poll(void)
