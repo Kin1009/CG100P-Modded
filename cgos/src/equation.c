@@ -104,7 +104,7 @@ void eq_blank(void)
     if(complex_mode == CPLX_POLAR) {
         /* no capture of this one: "Real" is painted over in the menu font */
         eq_bar(196, 3, 232, 20, OS_BLACK);
-        eq_put(198, 3, OSF_NARROW, OS_WHITE, "r\x7f\x54\xe6\x47");
+        eq_put(198, 3, OSF_MENU, OS_WHITE, "r\x7f\x54\xe6\x47");
     }
     int mod = keypad_mod();
     if(mod == 1 || mod == 4) image(16, 0, &img_mod_shift);
@@ -606,6 +606,46 @@ static void row_value(int i, value_t *re, value_t *im, int *mult)
     else *re = poly.disc;
 }
 
+static int width_of(expr_t const *e)
+{
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    return w;
+}
+
+/* The selected value at the bottom right. A complex one too wide for the
+   screen goes to decimals, then onto two lines (not captured) */
+static void draw_detail(value_t re, value_t im, bool decimal)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    show_root(re, im, decimal, e);
+    if(width_of(e) > OS_W && !decimal) show_root(re, im, true, e);
+    if(width_of(e) > OS_W && im.d != 0 && complex_mode == CPLX_POLAR) {
+        value_t r = eq_number(hypot(re.d, im.d)), t = eq_number(angle_of(atan2(im.d, re.d)));
+        show_real(t, true, e);
+        cursor_t c = { e, 0 };
+        m2_insert_string(&c, "\x7f\x54");
+        draw_value(e, 384);
+        show_real(r, true, e);
+        m2_draw(e, OS_W - width_of(e), 144, NULL);
+    }
+    else if(width_of(e) > OS_W && im.d != 0 && re.d != 0 && complex_mode == CPLX_RECT) {
+        show_root(eq_rational(0, 1), im, true, e);
+        if(im.d > 0) {
+            cursor_t c = { e, 0 };
+            m2_insert_string(&c, "+");
+        }
+        draw_value(e, 384);
+        expr_t *top = m2_new(NULL, 0, false);
+        show_real(re, true, top);
+        m2_draw(top, OS_W - width_of(top), 144, NULL);
+        m2_free(top);
+    }
+    /* measured: plain numbers end at 384, fractions and roots at 377 */
+    else draw_value(e, plain(e) ? 384 : 377);
+    m2_free(e);
+}
+
 static void draw_result(void)
 {
     eq_blank();
@@ -645,11 +685,7 @@ static void draw_result(void)
     value_t re, im;
     int mult;
     row_value(res_sel, &re, &im, &mult);
-    expr_t *e = m2_new(NULL, 0, false);
-    show_root(re, im, res_decimal || !root_pi, e);
-    /* measured: plain numbers end at 384, fractions and roots at 377 */
-    draw_value(e, plain(e) ? 384 : 377);
-    m2_free(e);
+    draw_detail(re, im, res_decimal || !root_pi);
     eq_tab_bar(TB_RESULT);
 }
 
@@ -878,7 +914,6 @@ static void key_editor(int k)
     if(k == K_TOOLS) editor_tools();
     else if(k == K_VARIABLE) variable_menu();
     else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
-    else if(keypad_mod() && k >= 0 && !eq_types_something(k)) { }
     else if(eq_types_something(k)) edit_cell(k);
 }
 

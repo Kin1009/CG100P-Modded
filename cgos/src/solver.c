@@ -29,10 +29,9 @@ static int target;              /* index into vars: the one to solve for */
 static int line;                /* Setup: the line lit */
 static int off;                 /* the window's scroll */
 static double lower = -9e99, upper = 9e99;
-static bool on_result, solved, converged;
+static bool on_result, converged;
 static double res_x, res_lft, res_rgt;
 
-bool solver_solved(void) { return solved; }
 bool solver_on_result(void) { return on_result; }
 void solver_open(void) { on_result = false; }
 
@@ -332,7 +331,6 @@ static void execute(void)
     ev_vars[v] = eq_number(x);
     res_x = x;
     converged = rc == 0;
-    solved = true;
     on_result = true;
 }
 
@@ -368,7 +366,6 @@ static bool enter(int k_line, int first)
                 target = 0;
                 for(int i = 0; i < nvars; i++) if(vars[i] == old) target = i;
                 if(!nvars) { eqn = NULL; keep = false; eq_error("Variable ERROR", NULL, solver_draw_setup); break; }
-                solved = false;
                 line = L_FOR;
                 return true;
             }
@@ -396,7 +393,6 @@ static void delete_equation(void)
     if(eqn) m2_free(eqn);
     eqn = NULL;
     nvars = target = line = 0;
-    solved = false;
 }
 
 static void solve_for_menu(void)
@@ -412,7 +408,7 @@ static void solve_for_menu(void)
     popup_whole_frame = true;
     int r = popup_list("Solve for", it, nvars, target, solver_draw_setup);
     popup_whole_frame = false;
-    if(r >= 0) { target = r; solved = false; }
+    if(r >= 0) target = r;
 }
 
 /* Tools: Recall, Delete (as captured, on an empty line). Recall needs the

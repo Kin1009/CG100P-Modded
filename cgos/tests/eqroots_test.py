@@ -75,6 +75,36 @@ for _ in range(1000):
     if c[0] == 0: c[0] = 1.5
     cases.append(('decimal', c, list(np.roots(c)), 1e-5, None))
 
+# 4. the manual's examples, many-fold roots, extreme sizes
+def mul(*f):
+    r = np.array([1.0])
+    for g in f: r = np.polymul(r, g)
+    return [int(round(v)) for v in r]
+def known(coefs, roots, tol=1e-7, exact=True):
+    cases.append(('known', coefs, [complex(z) for z in roots], tol, exact))
+s2, s3 = 2 ** .5, 3 ** .5
+known([1, 2, -2], [-1 + s3, -1 - s3])
+known([1, 3, 3, 1], [-1] * 3)
+for m in range(2, 7):
+    known(mul(*[[1, -1]] * m), [1] * m)
+    known(mul(*[[3, -1]] * m), [1 / 3] * m)
+    known(mul(*[[10, -7]] * m), [.7] * m)
+    known(mul(*[[1, -100]] * m), [100] * m)
+known(mul(*[[1, 0, -2]] * 2), [s2, s2, -s2, -s2])
+known(mul(*[[1, 0, -2]] * 3), [s2] * 3 + [-s2] * 3)
+known(mul(*[[1, 0, 1]] * 3), [1j] * 3 + [-1j] * 3)
+known(mul(*[[1, 2, 5]] * 2, [1, -4], [1, -4]), [-1 + 2j] * 2 + [-1 - 2j] * 2 + [4, 4])
+known([1, 0, 0, 0, 0, 0, -1], np.roots([1, 0, 0, 0, 0, 0, -1]))
+known([1, 0, 0, 0, 0, 0, 0], [0] * 6)
+known([1, -1000001, 1000000], [1000000, 1])
+known([1, -(10 ** 9 + 7), 7 * 10 ** 9], [10 ** 9, 7])
+known([1e50, 0, -1e50], [1, -1], exact=None)
+known([1, 0, -1e40], [1e20, -1e20], exact=None)
+known([1e-30, -3e-30, 2e-30], [2, 1], exact=None)
+known([1, -2 * s2, 2], [s2, s2], 1e-6, exact=None)
+known([1, -(1 + np.pi), np.pi], [np.pi, 1], exact=None)
+known([2.5, -1.25, -3.75], [1.5, -1])
+
 lines = ['P %d %s' % (len(c) - 1, ' '.join(repr(float(v)) for v in c)) for _, c, _, _, _ in cases]
 out = run(lines)
 inexact_built = 0

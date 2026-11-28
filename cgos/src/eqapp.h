@@ -24,7 +24,6 @@ void eq_error(char const *l1, char const *l2, void (*behind)(void));
 enum { SV_STAY, SV_TO_TYPE, SV_HOME };
 void solver_draw_setup(void);
 void solver_draw_result(void);
-bool solver_solved(void);
 bool solver_on_result(void);
 /* One key on the Solver; SETTINGS and HOME are handled by the caller */
 int solver_key(int k);

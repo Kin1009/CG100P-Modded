@@ -5,7 +5,7 @@
    (or a pair of roots) found numerically is rounded to a small fraction
    (x - r, or x^2 - s x + t) and kept only if that factor divides with no
    remainder at all, as often as it divides (a repeated root keeps its count
-   and full accuracy). The rational root theorem catches what the rounding
+   and full accuracy). Roots of the derivatives catch what the rounding
    misses. Quadratics give (-b +- sqrt(D)) / 2a as rational + k sqrt(s).
    Anything left over, and every case where 64 bits are not enough, is given
    as doubles. tests/eqroots_test.py checks all of this against NumPy. */
@@ -158,15 +158,27 @@ static bool as_rat(value_t v, rat_t *r)
     if(v.im) return false;
     if(v.d == 0) { r->p = 0; r->q = 1; return true; }
     if(fabs(v.d) < 1e-9) return false;
-    if(!rationalise(v.d, 0, 1000000000LL, r) && !rationalise(v.d, 4e-16, 1000000000LL, r))
-        return false;
-    return true;
+    /* a typed decimal: up to 9 places */
+    double scale = 1;
+    for(int k = 0; k <= 9; k++, scale *= 10) {
+        double s = v.d * scale, w = floor(s + 0.5);
+        if(fabs(w) < 1e15 && fabs(s - w) <= 4e-16 * fabs(s)) {
+            *r = rmake((int64_t)w, (int64_t)scale);
+            return true;
+        }
+    }
+    /* or a worked-out fraction such as 1/7.0. The small denominator keeps
+       irrational numbers (sin 1) from passing as fractions */
+    return rationalise(v.d, 4e-16, 100000, r);
 }
 
 /* sqrt(m) = k sqrt(s) with s square-free, for 0 <= m <= 4e12 */
 static bool split_root(int64_t m, int64_t *k, int64_t *s)
 {
-    if(m < 0 || m > 4000000000000LL) return false;
+    if(m < 0) return false;
+    int64_t whole = (int64_t)llround(sqrt((double)m));
+    if(whole < 3000000000LL && whole * whole == m) { *k = whole; *s = 1; return true; }
+    if(m > 4000000000000LL) return false;
     int64_t kk = 1;
     for(int64_t f = 2; f * f <= m; f += (f == 2 ? 1 : 2))
         while(m % (f * f) == 0) { m /= f * f; kk *= f; }
@@ -437,40 +449,27 @@ static bool guess_factor(eqpoly_t *out, ipoly_t *f)
     return false;
 }
 
-/* The rational root theorem, for what the guesses miss (a root repeated many
-   times): p divides the last coefficient, q the first */
-static int divisors(int64_t n, int64_t *out, int max)
+/* What the guesses miss: a root repeated m times is only roughly found, but
+   it is a simple (accurate) root of the (m-1)th derivative */
+static bool derivative_root(eqpoly_t *out, ipoly_t *f)
 {
-    if(n < 0) n = -n;
-    if(n == 0 || n > 1000000000000LL) return 0;
-    int k = 0;
-    for(int64_t d = 1; d * d <= n; d++) {
-        if(n % d) continue;
-        if(k + 2 > max) return 0;
-        out[k++] = d;
-        if(d * d != n) out[k++] = n / d;
-    }
-    return k;
-}
-
-static bool theorem_root(eqpoly_t *out, ipoly_t *f)
-{
-    int64_t dp[64], dq[64];
-    int np = divisors(f->c[f->deg], dp, 64), nq = divisors(f->c[0], dq, 64);
-    for(int i = 0; i < np; i++)
-        for(int j = 0; j < nq; j++) {
-            if(igcd(dp[i], dq[j]) != 1) continue;
-            for(int sign = 1; sign >= -1; sign -= 2) {
-                double x = (double)(sign * dp[i]) / (double)dq[j], v = 0, scale = 0, ax = fabs(x);
-                for(int k = 0; k <= f->deg; k++) {
-                    v = v * x + (double)f->c[k];
-                    scale = scale * ax + fabs((double)f->c[k]);
-                }
-                if(fabs(v) > 1e-9 * scale) continue;
-                rat_t r = { sign * dp[i], dq[j] };
-                if(take_root(out, f, r)) return true;
-            }
+    double c[EQ_MAXDEG + 1];
+    for(int i = 0; i <= f->deg; i++) c[i] = (double)f->c[i];
+    for(int deg = f->deg - 1; deg >= 1; deg--) {
+        /* the (f->deg - deg)th derivative */
+        double d[EQ_MAXDEG + 1];
+        for(int i = 0; i <= deg; i++) {
+            d[i] = c[i];
+            for(int k = f->deg - i; k > deg - i; k--) d[i] *= k;
         }
+        cx_t z[EQ_MAXDEG];
+        aberth(d, deg, z);
+        for(int i = 0; i < deg; i++) {
+            if(z[i].im) continue;
+            rat_t r;
+            if(rationalise(z[i].re, 1e-9, 1000000, &r) && take_root(out, f, r)) return true;
+        }
+    }
     return false;
 }
 
@@ -502,7 +501,7 @@ static void whole_roots(eqpoly_t *out, ipoly_t f)
         take_root(out, &f, zero);
     }
     while(f.deg > 2)
-        if(!guess_factor(out, &f) && !theorem_root(out, &f)) break;
+        if(!guess_factor(out, &f) && !derivative_root(out, &f)) break;
     if(f.deg > 2) {
         double c[EQ_MAXDEG + 1];
         for(int i = 0; i <= f.deg; i++) c[i] = (double)f.c[i];
