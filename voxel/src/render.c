@@ -108,11 +108,17 @@ static void make_textures(void)
     t = tex[B_TURF][0];
     speckle(t, moss, 4);
     for(int i = 0; i < 64; i++) if(rnd(7) == 0) t[i] = moss + 3;
+    /* Turf sides are moss all the way down: upright blades, lighter tips */
     t = tex[B_TURF][1];
-    for(int i = 0; i < 64; i++) t[i] = tex[B_SOIL][0][i];
     for(int u = 0; u < TEX; u++) {
-        int d = 2 + rnd(2) + (rnd(4) == 0);
-        for(int v = 0; v < d; v++) t[v * TEX + u] = moss + 1 + (v == 0) + (rnd(3) == 0);
+        int tip = rnd(3);
+        for(int v = 0; v < TEX; v++) {
+            int c = ((u + (v >> 2)) & 1) ? 1 : 2;
+            if(v == tip) c = 3;
+            else c -= rnd(7) == 0;
+            if(v == 7) c = 0;
+            t[v * TEX + u] = moss + c;
+        }
     }
 
     t = tex[B_SAND][0];
@@ -132,10 +138,14 @@ static void make_textures(void)
             t[v * TEX + u] = d == 3 ? bark + 1 : ring + (d & 1) + (d == 0);
         }
 
+    /* Foliage: overlapping round leaves in rows, like roof tiles */
     t = tex[B_FOLIAGE][0];
-    speckle(t, leaf + 1, 3);
-    for(int i = 0; i < 64; i++) if(rnd(5) == 0) t[i] = leaf;
-    for(int k = 0; k < 5; k++) { int p = rnd(64); t[p] = leaf + 3; }
+    for(int v = 0; v < TEX; v++)
+        for(int u = 0; u < TEX; u++) {
+            int cu = (u + ((v >> 2) & 1) * 2) & 3, cv = v & 3;
+            int d = (cu - 1) * (cu - 1) + (cv - 1) * (cv - 1);
+            t[v * TEX + u] = cv == 3 ? leaf : d <= 1 ? leaf + 2 + (cu == 1 && cv == 0) : leaf + 1;
+        }
 
     t = tex[B_NEEDLES][0];
     for(int v = 0; v < TEX; v++)
@@ -144,12 +154,13 @@ static void make_textures(void)
 
     t = tex[B_SNOW][0];
     for(int i = 0; i < 64; i++) t[i] = snow + 1 + (rnd(6) == 0) - (rnd(8) == 0);
+    /* Snow sides: packed layers with a blue-grey line every few rows */
     t = tex[B_SNOW][1];
-    for(int i = 0; i < 64; i++) t[i] = tex[B_SOIL][0][i];
-    for(int u = 0; u < TEX; u++) {
-        int d = 2 + rnd(3);
-        for(int v = 0; v < d; v++) t[v * TEX + u] = snow + (v < d - 1 ? 1 : 0);
-    }
+    for(int v = 0; v < TEX; v++)
+        for(int u = 0; u < TEX; u++) {
+            int line = (v == 2 || v == 6) && ((u + v) % 5 != 0);
+            t[v * TEX + u] = line ? ice : snow + 1 + (rnd(5) == 0) - (rnd(4) == 0);
+        }
 
     t = tex[B_FROST][0];
     for(int v = 0; v < TEX; v++)
@@ -238,6 +249,11 @@ static void make_textures(void)
         if(!side_set) for(int i = 0; i < 64; i++) tex[b][1][i] = tex[b][0][i];
         if(!bot_set) for(int i = 0; i < 64; i++) tex[b][2][i] = tex[b][0][i];
     }
+    /* Every texel must name a palette entry */
+    for(int b = 0; b < B_COUNT; b++)
+        for(int f = 0; f < 3; f++)
+            for(int i = 0; i < 64; i++)
+                if(tex[b][f][i] >= npal) tex[b][f][i] = npal - 1;
     /* Turf and snow bottoms are soil; trunk bottom is its top */
     for(int i = 0; i < 64; i++) {
         tex[B_TURF][2][i] = tex[B_SOIL][0][i];
@@ -277,9 +293,11 @@ static void sky_color(int light, int sun, int *hz, int *zn)
 
 void render_set_sky(int light, int sun)
 {
+    static uint16_t lut_fogc;
     if(light < 0) light = 0;
     if(light > 256) light = 256;
-    if(light == cur_light && (sun >> 2) == (cur_sun >> 2)) return;
+    if(light == cur_light && sun == cur_sun) return;
+    bool relight = light != cur_light;
     cur_light = light; cur_sun = sun;
 
     int hz[3], zn[3];
@@ -290,9 +308,14 @@ void render_set_sky(int light, int sun)
         sky[i] = to565(mix(hz[0], zn[0], k, 30), mix(hz[1], zn[1], k, 30), mix(hz[2], zn[2], k, 30));
     }
     sunc = light > 60 ? RGB565(255, 246, 200) : RGB565(214, 220, 236);
+    /* The colour table only when the light or the fog colour really changed */
+    if(!relight && fogc == lut_fogc) return;
+    lut_fogc = fogc;
 
     /* Light: daylight 1.0, night 0.3 with a blue cast */
     static const int shade[4] = { 256, 216, 184, 140 };
+    int fw[NFOG];
+    for(int f = 0; f < NFOG; f++) fw[f] = f * 256 / (NFOG - 1);
     for(int row = 0; row < NROW; row++)
     for(int p = 0; p < npal; p++) {
         int c[3];
@@ -301,15 +324,15 @@ void render_set_sky(int light, int sun)
             if(row == 4) { c[k] = base; continue; }
             int lit = base * shade[row] >> 8;
             int night = (lit * 70 >> 8) + (k == 2 ? 14 : k == 1 ? 4 : 0);
-            c[k] = mix(night, lit, light, 256);
+            c[k] = night + ((lit - night) * light >> 8);
         }
         for(int f = 0; f < NFOG; f++)
-            lut[row][f][p] = to565(mix(c[0], hz[0], f, NFOG - 1),
-                                   mix(c[1], hz[1], f, NFOG - 1),
-                                   mix(c[2], hz[2], f, NFOG - 1));
+            lut[row][f][p] = to565(c[0] + ((hz[0] - c[0]) * fw[f] >> 8),
+                                   c[1] + ((hz[1] - c[1]) * fw[f] >> 8),
+                                   c[2] + ((hz[2] - c[2]) * fw[f] >> 8));
     }
     /* Water tint, blended 50% over what is seen through it */
-    int wl = mix(60, 256, light, 256);
+    int wl = 60 + (196 * light >> 8);
     waterc = to565(40 * wl >> 8, 96 * wl >> 8, 190 * wl >> 8);
 }
 
@@ -334,8 +357,11 @@ bool render_set_mode(int mode)
     return true;
 }
 
+static void rcp_init(void);
+
 void render_init(void)
 {
+    rcp_init();
     make_textures();
     cur_light = -1;
     render_set_sky(256, 256);
@@ -357,17 +383,91 @@ static void cam_basis(camera_t const *c, vec *f, vec *r, vec *u)
     u->x = -fmul(sp, sy); u->y = cp; u->z = -fmul(sp, cy);
 }
 
+/* 2^32 / m for m = 32768 + 128 k, k = 0..256 (filled by render_init) */
+static uint32_t rcp_tab[257];
+
+static void rcp_init(void)
+{
+    for(int k = 0; k <= 256; k++) {
+        uint32_t m = 32768 + 128 * k;
+        rcp_tab[k] = (uint32_t)(((uint64_t)1 << 32) / m);
+    }
+}
+
+/* t per cell = 1 / |d| in 16.16, i.e. 2^32 / |d|, clamped to TCLAMP.
+   Normalise |d| into [2^15, 2^16), interpolate the table: no division. */
 static inline uint32_t tdelta(int32_t d)
 {
     uint32_t a = d < 0 ? -d : d;
     if(a < 256) return TCLAMP;
-    uint32_t t = 0xFFFFFFFFu / a;
-    return t > TCLAMP ? TCLAMP : t;
+    if(a >= 65536) {
+        if(a >= 131072) a = 131071;
+        uint32_t k = (a >> 8) - 256, f = (a >> 1) & 127;
+        uint32_t r = rcp_tab[k] - (((rcp_tab[k] - rcp_tab[k + 1]) * f) >> 7);
+        return r >> 1;
+    }
+    int s = 0;
+    while(a < 32768) { a <<= 1; s++; }
+    uint32_t k = (a >> 7) - 256, f = a & 127;
+    uint32_t r = rcp_tab[k] - (((rcp_tab[k] - rcp_tab[k + 1]) * f) >> 7);
+    r <<= s;
+    return r > TCLAMP ? TCLAMP : r;
 }
 
 static inline uint32_t tfirst(uint32_t frac, uint32_t td)
 {
     return ((frac >> 4) * (td >> 4)) >> 8;
+}
+
+typedef struct {
+    uint32_t tmx, tmy, tmz, tdx, tdy, tdz;
+    int xo, zo, y;
+} ray_t;
+
+/* Walks a ray from cell to cell until a block other than air and skip.
+   The step signs are constants, so each of the 8 copies keeps its state in
+   registers. Returns the block's index in world[] (face and t set), or -1
+   when the ray leaves the view distance or the top of the world. */
+static inline __attribute__((always_inline)) int walk(ray_t *R, int const SX,
+    int const SY, int const SZ, uint32_t tmax, uint8_t const *W8, int skip,
+    int *face, uint32_t *tout)
+{
+    uint32_t tmx = R->tmx, tmy = R->tmy, tmz = R->tmz;
+    uint32_t const tdx = R->tdx, tdy = R->tdy, tdz = R->tdz;
+    int xo = R->xo, zo = R->zo, y = R->y, idx, f;
+    uint32_t t;
+    for(;;) {
+        if(tmx < tmz) {
+            if(tmx < tmy) {
+                if(tmx > tmax) return -1;
+                t = tmx; tmx += tdx;
+                xo = (xo + SX * 32) & (WMASK << 5);
+                idx = zo | xo | y;
+                int b = W8[idx];
+                if(b && b != skip) { f = 1; break; }
+                continue;
+            }
+        } else if(tmz < tmy) {
+            if(tmz > tmax) return -1;
+            t = tmz; tmz += tdz;
+            zo = (zo + SZ * 4096) & (WMASK << 12);
+            idx = zo | xo | y;
+            int b = W8[idx];
+            if(b && b != skip) { f = 2; break; }
+            continue;
+        }
+        if(tmy > tmax) return -1;
+        t = tmy; tmy += tdy;
+        y += SY;
+        if(SY > 0 ? y >= WY : y < 0) return -1;
+        idx = zo | xo | y;
+        int b = W8[idx];
+        if(b && b != skip) { f = 0; break; }
+    }
+    R->tmx = tmx; R->tmy = tmy; R->tmz = tmz;
+    R->xo = xo; R->zo = zo; R->y = y;
+    *face = f; *tout = t;
+    return idx;
 }
 
 void render_view(camera_t const *cam)
@@ -399,9 +499,9 @@ void render_view(camera_t const *cam)
         if(sf > 8000) {
             fix sr = fmul(s.x, r.x) + fmul(s.z, r.z);
             fix su = fmul(s.x, u.x) + fmul(s.y, u.y) + fmul(s.z, u.z);
-            int64_t a = ((int64_t)sr << 16) / sf, b = ((int64_t)su << 16) / sf;
-            sun_i = (int)((((a << 16) / tanh) + 65536) * W >> 17);
-            sun_j = (int)(((65536 - ((b << 16) / tanv)) * H) >> 17);
+            int64_t a = (int64_t)sr * 65536 / sf, b = (int64_t)su * 65536 / sf;
+            sun_i = (int)(((a * 65536 / tanh) + 65536) * W >> 17);
+            sun_j = (int)(((65536 - (b * 65536 / tanv)) * H) >> 17);
             sun_r = W / 40 + 1;
         }
     }
@@ -419,49 +519,43 @@ void render_view(camera_t const *cam)
         bool sunrow = sun_r >= 0 && j >= sun_j - sun_r && j <= sun_j + sun_r;
 
         /* Y does not change along a row */
-        int sy = dy > 0 ? 1 : -1;
-        uint32_t tdy = tdelta(dy);
+                uint32_t tdy = tdelta(dy);
         uint32_t tmy0 = tfirst(dy > 0 ? 65536 - fyp : fyp, tdy);
         int skyi = dy <= 0 ? 0 : (dy >> 11) > 32 ? 32 : (dy >> 11);
         uint16_t skyc = sky[skyi];
         uint32_t dith0 = (j & 1) ? 0xC000 : 0x4000;
 
         for(int i = 0; i < W; i++, dx += stx, dz += stz) {
-            int sx = dx > 0 ? 32 : -32;
-            int sz = dz > 0 ? 4096 : -4096;
-            uint32_t tdx = tdelta(dx), tdz = tdelta(dz);
-            uint32_t tmx = tfirst(dx > 0 ? 65536 - fxp : fxp, tdx);
-            uint32_t tmz = tfirst(dz > 0 ? 65536 - fzp : fzp, tdz);
-            uint32_t tmy = tmy0;
-            int xo = cx0 << 5, zo = cz0 << 12, y = cy0;
-            uint32_t t = 0;
-            int face = 0, b = 0, skip = under ? B_WATER : 0;
+            ray_t R;
+            R.tdx = tdelta(dx); R.tdz = tdelta(dz); R.tdy = tdy;
+            R.tmx = tfirst(dx > 0 ? 65536 - fxp : fxp, R.tdx);
+            R.tmz = tfirst(dz > 0 ? 65536 - fzp : fzp, R.tdz);
+            R.tmy = tmy0;
+            R.xo = cx0 << 5; R.zo = cz0 << 12; R.y = cy0;
+            int oct = (dx > 0) | (dy > 0) << 1 | (dz > 0) << 2;
+            int skip = under ? B_WATER : 0;
             uint16_t wcol = 0;
-            int wet = under;
-
+            int wet = under, face = 0, idx;
+            uint32_t t = 0;
             for(;;) {
-                if(tmx < tmz) {
-                    if(tmx < tmy) {
-                        t = tmx; tmx += tdx; xo = (xo + sx) & (WMASK << 5); face = 1;
-                    } else goto ystep;
-                } else {
-                    if(tmz < tmy) {
-                        t = tmz; tmz += tdz; zo = (zo + sz) & (WMASK << 12); face = 2;
-                    } else {
-                    ystep:
-                        t = tmy; tmy += tdy; y += sy; face = 0;
-                        if((unsigned)y >= WY) { t = tmax + 1; break; }
-                    }
+                switch(oct) {
+                case 0: idx = walk(&R, -1, -1, -1, tmax, W8, skip, &face, &t); break;
+                case 1: idx = walk(&R, +1, -1, -1, tmax, W8, skip, &face, &t); break;
+                case 2: idx = walk(&R, -1, +1, -1, tmax, W8, skip, &face, &t); break;
+                case 3: idx = walk(&R, +1, +1, -1, tmax, W8, skip, &face, &t); break;
+                case 4: idx = walk(&R, -1, -1, +1, tmax, W8, skip, &face, &t); break;
+                case 5: idx = walk(&R, +1, -1, +1, tmax, W8, skip, &face, &t); break;
+                case 6: idx = walk(&R, -1, +1, +1, tmax, W8, skip, &face, &t); break;
+                default: idx = walk(&R, +1, +1, +1, tmax, W8, skip, &face, &t); break;
                 }
-                if(t > tmax) break;
-                b = W8[zo | xo | y];
-                if(b && b != skip) {
-                    if(b != B_WATER) break;
-                    skip = B_WATER; wet = 1;
-                    uint32_t fl = t > fog0 ? (t - fog0) >> fogsh : 0;
-                    wcol = fl >= NFOG ? fogc : lut[0][fl][tex[B_WATER][0][((i + j) & 7) * 8 + 3]];
-                }
+                if(idx < 0 || W8[idx] != B_WATER) break;
+                /* Water surface: remember its colour, look on through it */
+                skip = B_WATER; wet = 1;
+                uint32_t fl = t > fog0 ? (t - fog0) >> fogsh : 0;
+                wcol = fl >= NFOG ? fogc : lut[0][fl][tex[B_WATER][0][((i + j) & 7) * 8 + 3]];
             }
+            int b = idx < 0 ? 0 : W8[idx];
+            if(idx < 0) t = tmax + 1;
 
             uint16_t col;
             if(t > tmax) {
@@ -470,27 +564,30 @@ void render_view(camera_t const *cam)
             } else {
                 /* Hit point on the face, for the texel */
                 int tu, tv, row, side;
-                int32_t ts = (int32_t)(t >> 4);
+                int32_t ts = (int32_t)(t >> 4), ua, va;
                 if(face == 1) {
-                    int32_t wz = pz + (((dz >> 4) * ts) >> 8);
-                    int32_t wy = py + (((dy >> 4) * ts) >> 8);
-                    tu = (wz >> 13) & 7; tv = 7 - ((wy >> 13) & 7); row = 1; side = 1;
+                    ua = pz + (((dz >> 4) * ts) >> 8);
+                    va = ~(py + (((dy >> 4) * ts) >> 8));
+                    row = 1; side = 1;
                 } else if(face == 2) {
-                    int32_t wx = px + (((dx >> 4) * ts) >> 8);
-                    int32_t wy = py + (((dy >> 4) * ts) >> 8);
-                    tu = (wx >> 13) & 7; tv = 7 - ((wy >> 13) & 7); row = 2; side = 1;
+                    ua = px + (((dx >> 4) * ts) >> 8);
+                    va = ~(py + (((dy >> 4) * ts) >> 8));
+                    row = 2; side = 1;
                 } else {
-                    int32_t wx = px + (((dx >> 4) * ts) >> 8);
-                    int32_t wz = pz + (((dz >> 4) * ts) >> 8);
-                    tu = (wx >> 13) & 7; tv = (wz >> 13) & 7;
-                    if(sy < 0) { row = 0; side = 0; } else { row = 3; side = 2; }
+                    ua = px + (((dx >> 4) * ts) >> 8);
+                    va = pz + (((dz >> 4) * ts) >> 8);
+                    if(dy <= 0) { row = 0; side = 0; } else { row = 3; side = 2; }
                 }
+                tu = (ua >> 13) & 7; tv = (va >> 13) & 7;
                 if(glow[b]) row = 4;
                 uint32_t fl = t > fog0 ? (t - fog0 + (dith0 ^ ((i & 1) << 15))) >> fogsh : 0;
                 if(fl >= NFOG) fl = NFOG - 1;
                 col = lut[row][fl][tex[b][side][tv * TEX + tu]];
-                if((zo | xo | y) == target && (tu == 0 || tu == 7 || tv == 0 || tv == 7))
-                    col = 0xFFFF;
+                if(idx == target) {
+                    /* Outline: the outer 1/20 of the face */
+                    uint32_t fu = (ua + 3277) & 0xFFFF, fv = (va + 3277) & 0xFFFF;
+                    if(fu < 6554 || fv < 6554) col = 0xFFFF;
+                }
             }
             if(wet) {
                 if(under) wcol = waterc;

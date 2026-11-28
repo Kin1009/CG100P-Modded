@@ -98,6 +98,8 @@ bool game_init(void);
    whole screen into scr. Returns false when the player has quit. */
 bool game_frame(uint16_t *scr, uint32_t buttons, int dt_ms);
 void game_free(void);
+/* Test hook for the host scripts: put the player at a place and view. */
+void game_teleport(int x, int y, int z, int yaw, int pitch);
 
 //--- Text (into the full-resolution screen) ------------------------------------
 int draw_text(uint16_t *scr, int x, int y, uint16_t color, int scale, char const *s);

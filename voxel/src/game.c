@@ -311,6 +311,18 @@ bool game_init(void)
     return true;
 }
 
+void game_teleport(int x, int y, int z, int yaw, int pitch)
+{
+    if(y < 0) {                     /* on the ground */
+        y = WY - 3;
+        while(y > 0 && !solid(wget(x, y, z)) && wget(x, y, z) != B_WATER) y--;
+        y++;
+    }
+    G.x = (x << 16) + FONE / 2; G.y = y << 16; G.z = (z << 16) + FONE / 2;
+    G.yaw = yaw & 0xFFFF; G.pitch = pitch;
+    G.vx = G.vy = G.vz = 0;
+}
+
 void game_free(void)
 {
     if(world) plat_free(world);
@@ -372,7 +384,7 @@ static void tick(uint32_t bt)
 
     fix speed = G.fly ? 17476 : G.in_water ? 5461 : 9393;   /* 8, 2.5, 4.3 blocks/s */
     fix mx = f * fs + s * fc, mz = f * fc - s * fs;
-    if(f && s) { mx = mx * 46341 >> 16; mz = mz * 46341 >> 16; }
+    if(f && s) { mx = fmul(mx, 46341); mz = fmul(mz, 46341); }
     G.vx = fmul(mx, speed); G.vz = fmul(mz, speed);
 
     if(G.fly) {
@@ -446,7 +458,7 @@ static int daylight(void)
 {
     int s = fsin(sun_angle()) >> 8;
     int l = 90 + s * 2;
-    return l < 0 ? 0 : l > 256 ? 256 : l;
+    return (l < 0 ? 0 : l > 256 ? 256 : l) & ~3;
 }
 
 //--- HUD ---------------------------------------------------------------------------
@@ -540,7 +552,7 @@ static void help_screen(uint16_t *scr)
         { "1  3  or  -  +", "hotbar left / right" },
         { "OK", "pause menu: save, load, block list,..." },
         { "BACK", "quit (asks whether to save)" },
-        { "X,0,T", "show / hide frame rate and position" },
+        { "X,\x7f,T", "show / hide frame rate and position" },
     };
     int y = 32;
     for(unsigned i = 0; i < sizeof L / sizeof L[0]; i++, y += 15) {
@@ -659,7 +671,7 @@ bool game_frame(uint16_t *scr, uint32_t bt, int dt)
         G.acc_ms = 0;
         break;
     case ST_PLAY:
-        if(pr & BT_MENU) { G.state = ST_MENU; G.menu_i = 0; break; }
+        if(pr & (BT_MENU | BT_OK)) { G.state = ST_MENU; G.menu_i = 0; break; }
         if(pr & BT_QUIT) { G.state = ST_QUIT; G.quit_i = 0; break; }
         if(pr & BT_STATS) G.stats = !G.stats;
         if(pr & BT_PREV) { G.sel = (G.sel + 8) % 9; G.name_ms = 1500; }

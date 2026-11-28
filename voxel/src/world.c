@@ -136,8 +136,8 @@ void world_generate(uint8_t *w, uint32_t seed)
 
     for(int z = 0; z < WZ; z++)
     for(int x = 0; x < WX; x++) {
-        int temp = noise2(x, z, 6, seed ^ 0xa1);
-        int moist = noise2(x, z, 5, seed ^ 0xb2);
+        int temp = noise2(x, z, 5, seed ^ 0xa1);
+        int moist = noise2(x, z, 4, seed ^ 0xb2);
         int mount = noise2(x, z, 5, seed ^ 0xc3);
         int fb = fbm(x, z, seed);
         int bio = BI_MEADOW;
@@ -145,8 +145,8 @@ void world_generate(uint8_t *w, uint32_t seed)
         else if(temp > 40000 && moist < 34000) bio = BI_DESERT;
         else if(mount > 40000) bio = BI_HIGHLAND;
 
-        int h = 6 + ((fb * 12) >> 16);
-        if(bio == BI_DESERT) h = 9 + ((fb * 6) >> 16);
+        int h = 12 + (((fb - 32768) * 22) >> 16);
+        if(bio == BI_DESERT) h = 12 + (((fb - 32768) * 10) >> 16);
         if(mount > 36000 && bio != BI_DESERT) h += ((mount - 36000) * 22) / 29535;
         if(h > WY - 4) h = WY - 4;
         if(h < 3) h = 3;

@@ -6,6 +6,8 @@
      hold A+B N    hold buttons for N frames      tap A      press and release
      wait N        N frames with nothing held     shot NAME  write outdir/NAME.png
      bench N       N more frames, print the render time per frame
+     tp X Y Z YAW PITCH  move the player (Y < 0: on the ground)
+     map NAME      top view of the world
    Buttons: FWD BACK SL SR LL LR LU LD JUMP DOWN BRK PLC PREV NEXT MENU QUIT OK STATS */
 #include "../src/bw.h"
 #include <stdio.h>
@@ -14,6 +16,17 @@
 #include <time.h>
 #ifdef BW_PNG
 #include <zlib.h>
+#endif
+#ifdef BW_SIM
+#include "sim.h"
+/* In a bench, plat_ms() returns thousands of SH4 instructions, so the
+   engine's own timing of render_view() becomes an instruction count. */
+static bool sim_prof;
+static uint64_t sim_insts(void)
+{
+    struct sim_counters c;
+    return sim_counters(&c) == 0 ? c.insts : 0;
+}
 #endif
 
 static uint16_t screen[SCR_W * SCR_H] __attribute__((aligned(32)));
@@ -55,7 +68,13 @@ int plat_file_exists(char const *name)
 void *plat_alloc(int size) { return malloc(size); }
 void plat_free(void *p) { free(p); }
 uint32_t plat_ram_free(void) { return 0; }
-uint32_t plat_ms(void) { return now_ms; }
+uint32_t plat_ms(void)
+{
+#ifdef BW_SIM
+    if(sim_prof) return (uint32_t)(sim_insts() / 1000);
+#endif
+    return now_ms;
+}
 
 //--- PNG ---------------------------------------------------------------------------
 
@@ -167,10 +186,41 @@ int main(int argc, char **argv)
             for(int i = 0; i < n; i++) frame(0);
         } else if(!strcmp(cmd, "shot") && sscanf(line, "%*s %127s", a) == 1) {
             write_png(a);
-        } else if(!strcmp(cmd, "bench") && sscanf(line, "%*s %d", &n) == 1) {
+        } else if(!strcmp(cmd, "bench") && sscanf(line, "%*s %d %127s", &n, a) >= 1) {
             bench_t = 0; bench_n = 0;
+#ifdef BW_SIM
+            sim_prof = true;
+            uint64_t total = 0, view = 0;
+            for(int i = 0; i < n; i++) {
+                uint64_t i0 = sim_insts();
+                frame(0);
+                total += sim_insts() - i0;
+                view += (uint64_t)stat_render_ms * 1000;
+            }
+            sim_prof = false;
+            printf("bench %s: %d frames, SH4 instructions per frame: %lu total, %lu ray casting, %lu blit+HUD\n",
+                   a, n, (unsigned long)(total / n), (unsigned long)(view / n), (unsigned long)((total - view) / n));
+#else
             for(int i = 0; i < n; i++) frame(0);
-            printf("bench: %d frames, %.3f ms per frame on this PC\n", bench_n, bench_t * 1000 / bench_n);
+            printf("bench %s: %d frames, %.3f ms per frame on this PC\n", a, bench_n, bench_t * 1000 / bench_n);
+#endif
+        } else if(!strcmp(cmd, "tp")) {
+            int x, y, z, yaw, pitch;
+            if(sscanf(line, "%*s %d %d %d %d %d", &x, &y, &z, &yaw, &pitch) == 5)
+                game_teleport(x, y, z, yaw, pitch);
+        } else if(!strcmp(cmd, "map") && sscanf(line, "%*s %127s", a) == 1) {
+            /* Top view of the world (224 x 224, shaded by height) */
+            for(int i = 0; i < SCR_W * SCR_H; i++) screen[i] = 0;
+            for(int py = 0; py < SCR_H; py++)
+            for(int px = 0; px < SCR_H; px++) {
+                int x = px * WX / SCR_H, z = py * WZ / SCR_H, y = WY - 1;
+                while(y > 0 && wget(x, y, z) == B_AIR) y--;
+                uint16_t c = block_icon(wget(x, y, z), 3, 3);
+                int r = c >> 11, g = (c >> 5) & 63, b = c & 31, k = 16 + y;
+                r = r * k / 32; g = g * k / 32; b = b * k / 32;
+                screen[py * SCR_W + px + 86] = (r > 31 ? 31 : r) << 11 | (g > 63 ? 63 : g) << 5 | (b > 31 ? 31 : b);
+            }
+            write_png(a);
         } else if(!strcmp(cmd, "echo")) {
             printf("%s", line + 5);
         } else fprintf(stderr, "bad line: %s", line);

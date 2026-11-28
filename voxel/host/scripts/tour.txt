@@ -1,0 +1,50 @@
+# Title, controls screen, a new world, looking round, flying over the biomes
+wait 2
+shot 01-title
+hold LD 1
+tap LD
+tap OK
+wait 1
+shot 02-controls
+tap OK
+tap LU
+tap OK
+wait 3
+shot 03-spawn
+hold LR 60
+shot 04-turned
+hold LD 25
+shot 05-look-down
+hold LU 25
+tap STATS
+hold FWD 60
+shot 06-walked
+tap OK
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+shot 07-menu
+tap OK
+tap LU
+tap LU
+tap LU
+tap LU
+tap LU
+tap LU
+wait 1
+hold JUMP 25
+hold LD 12
+hold FWD 150
+shot 08-fly-a
+hold LR 50
+hold FWD 150
+shot 09-fly-b
+hold LL 120
+hold FWD 200
+shot 10-fly-c
+hold FWD+SR 200
+shot 11-fly-d
+bench 10 pc

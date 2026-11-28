@@ -1,0 +1,14 @@
+# Frame cost in several places: start, looking at the horizon, down, up, sharp mode
+tap OK
+wait 3
+echo -- fast 132x75, view 20, looking ahead
+bench 4 ahead
+hold LD 12
+echo -- looking down
+bench 4 down
+hold LU 30
+echo -- looking up at the sky
+bench 4 sky
+hold LD 18
+hold LR 40
+bench 4 turned
