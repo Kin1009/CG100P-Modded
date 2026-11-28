@@ -95,3 +95,13 @@ gt_style_green.png:
   type: bopti-image
   profile: rgb565
   name: img_gt_style_green
+
+gt_status_trace.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_status_trace
+
+gt_status_select.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_status_select

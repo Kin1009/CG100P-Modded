@@ -1047,3 +1047,39 @@ bool ev_value(char const *ascii, double *out)
     err = se;
     return ok;
 }
+
+/* A number as plain text with sig significant digits, trailing zeros cut
+   (no float printf: fxlibc cannot print doubles). neg: the minus to use. */
+void ev_num_text(double v, int sig, char neg, char *out, int size)
+{
+    char buf[48];
+    int n = 0;
+    if(isnan(v) || isinf(v)) { snprintf(out, size, "?"); return; }
+    if(v == 0) { snprintf(out, size, "0"); return; }
+    if(v < 0) { buf[n++] = neg; v = -v; }
+    int e = (int)floor(log10(v));
+    double scaled = v / pow(10, e - (sig - 1));
+    long long m = (long long)(scaled + 0.5);
+    long long lim = 1; for(int i = 0; i < sig; i++) lim *= 10;
+    if(m >= lim) { m /= 10; e++; }
+    char d[20];
+    for(int i = sig - 1; i >= 0; i--) { d[i] = '0' + m % 10; m /= 10; }
+    int last = sig - 1;
+    while(last > 0 && d[last] == '0') last--;
+    if(e >= sig || e < -4) {
+        buf[n++] = d[0];
+        if(last > 0) { buf[n++] = '.'; for(int i = 1; i <= last; i++) buf[n++] = d[i]; }
+        n += snprintf(buf + n, sizeof buf - n, "E%d", e);
+    }
+    else if(e >= 0) {
+        for(int i = 0; i <= e; i++) buf[n++] = i <= last || i <= e ? d[i] : '0';
+        if(last > e) { buf[n++] = '.'; for(int i = e + 1; i <= last; i++) buf[n++] = d[i]; }
+    }
+    else {
+        buf[n++] = '0'; buf[n++] = '.';
+        for(int i = 0; i < -e - 1; i++) buf[n++] = '0';
+        for(int i = 0; i <= last; i++) buf[n++] = d[i];
+    }
+    buf[n] = 0;
+    snprintf(out, size, "%s", buf);
+}

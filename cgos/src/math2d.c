@@ -984,3 +984,42 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
     out[0] = 0;
     ascii_expr(e, out, 0, size);
 }
+
+
+/* One-line Casio text of an expression (graph labels): characters as they
+   are, a one-digit power as a superscript digit (x² = E5C2), other templates
+   in linear form */
+static int lin(expr_t const *e, char *out, int n, int size)
+{
+    for(int i = 0; i < e->n && n < size - 8; i++) {
+        item_t const *it = &e->it[i];
+        if(it->kind == IT_CHAR) {
+            if(it->code >= TOK_BASE) n = put(out, n, size, tokens[it->code - TOK_BASE]);
+            else if(it->code > 0xff) { out[n++] = it->code >> 8; out[n++] = it->code & 0xff; out[n] = 0; }
+            else { out[n++] = it->code; out[n] = 0; }
+            continue;
+        }
+        if(it->kind == IT_POW && it->a->n == 1 && it->a->it[0].kind == IT_CHAR
+           && it->a->it[0].code >= '0' && it->a->it[0].code <= '9') {
+            out[n++] = (char)0xE5; out[n++] = (char)(0xC0 + it->a->it[0].code - '0'); out[n] = 0;
+            continue;
+        }
+        expr_t *s[4];
+        int k = slots(it, s);
+        if(it->kind == IT_SQRT) n = put(out, n, size, "\x86(");
+        else if(it->kind == IT_POW) n = put(out, n, size, "^(");
+        else n = put(out, n, size, "(");
+        for(int j = 0; j < k; j++) {
+            if(j) n = put(out, n, size, it->kind == IT_FRAC ? ")\xb9(" : ",");
+            n = lin(s[j], out, n, size);
+        }
+        n = put(out, n, size, ")");
+    }
+    return n;
+}
+
+void m2_to_linear(expr_t const *e, char *out, int size)
+{
+    out[0] = 0;
+    lin(e, out, 0, size);
+}

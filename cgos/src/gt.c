@@ -23,6 +23,7 @@
 #include <string.h>
 #include <stdlib.h>
 
+extern bopti_image_t img_gt_status_trace, img_gt_status_select;
 extern bopti_image_t img_status_list, img_gt_header, img_gt_tabs_func, img_gt_tabs_graph,
     img_gt_buttons, img_gt_style_blue, img_gt_style_red, img_gt_style_green;
 bool keypad_type(cursor_t *c, int k);
@@ -35,6 +36,8 @@ static int nfn;                 /* rows in use (defined functions) */
 static int fsel, ftop;
 static int tab;                 /* 0 Function, 1 Graph */
 
+static bool no_tabs;           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
+static int hilite = -1;        /* G-Solve graph selection: this one is drawn yellow */
 static double xmin = -6.3, xmax = 6.3, xscl = 1, ymin = -3.1, ymax = 3.1, yscl = 1;
 
 static uint16_t const colours[3] = { 0x001f, 0xf800, 0x07e0 };
@@ -195,8 +198,43 @@ static void draw_graph(void)
     if(yscl > 0 && ay >= GX0 && ay <= GX1)
         for(double t = ceil(ymin / yscl) * yscl; t <= ymax + 1e-9; t += yscl) {
             int py = sy(t);
-            for(int d = 1; d <= 2; d++) plot(ay + d, py, OS_BLACK);
+            for(int d = 1; d <= 3; d++) plot(ay + d, py, OS_BLACK);
         }
+    /* labels (measured, Standard window): the outermost ticks inside the
+       window are numbered in the small font, x below the axis centred on
+       the tick, y left of the axis centred on it; "x" and "y" letters at
+       the axes' ends */
+    static uint16_t const xl[9] = {0x6380,0xf780,0xb600,0x1e00,0x1c00,0x3c00,0x3680,0xf780,0xe300};
+    static uint16_t const yl[12] = {0x38c0,0x3cc0,0x0cc0,0x1dc0,0x1980,0x1f80,0x0f80,0x0300,0x0300,
+                                    0x6700,0x7e00,0x3c00};
+    char t[16];
+    if(xscl > 0 && ax >= GY0 && ax <= GY1) {
+        double lo = ceil(xmin / xscl + 1e-9) * xscl, hi = floor(xmax / xscl - 1e-9) * xscl;
+        double v[2] = { lo, hi };
+        for(int s = 0; s < 2; s++) {
+            if(fabs(v[s]) < 1e-12) continue;
+            ev_num_text(v[s], 10, '-', t, sizeof t);
+            int w = os_text_width(OSF_SMALL, t);
+            os_text(OS_X + sx(v[s]) - w / 2, OS_Y + ax + 3, OSF_SMALL, OS_BLACK, t);
+        }
+        for(int r = 0; r < 9; r++)
+            for(int b = 0; b < 16; b++)
+                if((xl[r] >> (15 - b)) & 1) plot(GX1 - 8 + b, ax - 13 + r, OS_BLACK);
+    }
+    if(yscl > 0 && ay >= GX0 && ay <= GX1) {
+        double hi = floor(ymax / yscl - 1e-9) * yscl, lo = ceil(ymin / yscl + 1e-9) * yscl;
+        double v[2] = { hi, lo };
+        for(int s = 0; s < 2; s++) {
+            if(fabs(v[s]) < 1e-12) continue;
+            ev_num_text(v[s], 10, '-', t, sizeof t);
+            int w = os_text_width(OSF_SMALL, t);
+            int py = sy(v[s]) - 4;
+            if(py >= 23 && py < (no_tabs ? OS_H : 193)) os_text(OS_X + ay - 1 - w, OS_Y + py, OSF_SMALL, OS_BLACK, t);
+        }
+        for(int r = 0; r < 12; r++)
+            for(int b = 0; b < 16; b++)
+                if((yl[r] >> (15 - b)) & 1) plot(ay + 4 + b, GY0 + r, OS_BLACK);
+    }
     /* curves */
     for(int i = 0; i < nfn; i++) {
         if(!fn[i].on || m2_empty(fn[i].e)) continue;
@@ -208,14 +246,92 @@ static void draw_graph(void)
             int y = sy(v);
             if(y < -400) y = -400;
             if(y > 600) y = 600;
-            if(px >= 0) seg3(px, py, x, y, colours[i % 3]);
+            if(px >= 0) seg3(px, py, x, y, i == hilite ? 0xffe0 : colours[i % 3]);
             px = x; py = y;
         }
     }
-    dimage(OS_X, OS_Y + 193, &img_gt_tabs_graph);
+    if(!no_tabs) dimage(OS_X, OS_Y + 193, &img_gt_tabs_graph);
 }
 
 static void behind_graph(void) { draw_graph(); }
+
+/* Trace (measured, Standard window): the graph without the tab bar, the
+   status bar "[OK]: Show coordinates", the function in its colour (menu
+   font, one line) at (0, 24), a 19 x 19 magenta pointer on the point, the
+   coordinates (4 digits, small font) at pointer + (9, 2), X= at (0, 198)
+   and Y= at (192, 198) in the menu font. LEFT/RIGHT move 3 pixels; UP/DOWN
+   change graph; BACK leaves. */
+static uint32_t const pointer[19] = {0x0fe000,0x0fe000,0x0c6000,0x0c6000,0x0c6000,0x0c6000,
+    0xfc7e00,0xfd7e00,0xc38600,0xc7c600,0xc38600,0xfd7e00,0xfc7e00,0x0c6000,0x0c6000,0x0c6000,
+    0x0c6000,0x0fe000,0x0fe000};
+
+static void draw_pointer(int cx, int cy)
+{
+    for(int r = 0; r < 19; r++)
+        for(int b = 0; b < 19; b++)
+            if((pointer[r] >> (23 - b)) & 1) plot(cx - 9 + b, cy - 9 + r, 0xf81f);
+}
+
+static void fn_label(int i)
+{
+    char lin[96], t[110];
+    m2_to_linear(fn[i].e, lin, sizeof lin);
+    snprintf(t, sizeof t, "\xE6\xF1%d=%s", i + 1, lin);
+    os_text(OS_X, OS_Y + 24, OSF_MENU, colours[i % 3], t);
+}
+
+static void trace(void)
+{
+    int fi = 0;
+    while(fi < nfn && (!fn[fi].on || m2_empty(fn[fi].e))) fi++;
+    if(fi >= nfn) return;
+    int col = (GX0 + GX1) / 2;
+    bool coords = true;
+    key_wait_release();
+    while(1) {
+        double x = xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0);
+        if(fabs(x) < 1e-12 * (xmax - xmin)) x = 0;
+        bool ok;
+        double y = fval(fi, x, &ok);
+        no_tabs = true;
+        draw_graph();
+        no_tabs = false;
+        dimage(OS_X, OS_Y, &img_gt_status_trace);
+        fn_label(fi);
+        char xs[24], ys[24], t[64];
+        ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
+        if(ok) ev_num_text(y, 10, (char)0x87, ys, sizeof ys); else snprintf(ys, sizeof ys, "");
+        if(ok) {
+            int cy = sy(y);
+            draw_pointer(col, cy);
+            if(coords) {
+                char a[16], b[16];
+                ev_num_text(x, 4, (char)0x87, a, sizeof a);
+                ev_num_text(y, 4, (char)0x87, b, sizeof b);
+                snprintf(t, sizeof t, "(%s,%s)", a, b);
+                os_text(OS_X + col + 9, OS_Y + cy + 2, OSF_SMALL, OS_BLACK, t);
+            }
+        }
+        snprintf(t, sizeof t, "X=%s", xs);
+        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        snprintf(t, sizeof t, "Y=%s", ys);
+        os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_EXE) break;
+        if(k == K_HOME) break;
+        if(k == K_RIGHT) col += 3;
+        if(k == K_LEFT) col -= 3;
+        if(k == K_OK) coords = !coords;
+        if(k == K_DOWN || k == K_UP) {
+            int d = k == K_DOWN ? 1 : nfn - 1;
+            for(int s = 0; s < nfn; s++) {
+                fi = (fi + d) % nfn;
+                if(fn[fi].on && !m2_empty(fn[fi].e)) break;
+            }
+        }
+    }
+}
 static void behind_func(void) { draw_functions(NULL, -1); }
 
 static void view_window(void)
@@ -223,8 +339,8 @@ static void view_window(void)
     static char v[6][16];
     int sel = 0;
     while(1) {
-        snprintf(v[0], 16, "%g", xmin); snprintf(v[1], 16, "%g", xmax); snprintf(v[2], 16, "%g", xscl);
-        snprintf(v[3], 16, "%g", ymin); snprintf(v[4], 16, "%g", ymax); snprintf(v[5], 16, "%g", yscl);
+        double vv[6] = { xmin, xmax, xscl, ymin, ymax, yscl };
+        for(int q = 0; q < 6; q++) ev_num_text(vv[q], 10, '-', v[q], 16);
         popitem_t it[8] = {
             { "", "Draw", 0 }, { "Pre-set Windows", NULL, POP_CHEVRON },
             { "\x90 Minimum", v[0], 0 }, { "\x90 Maximum", v[1], 0 }, { "\x90 Scale", v[2], 0 },
@@ -245,6 +361,168 @@ static void view_window(void)
             }
             sel = 0;
         }
+    }
+}
+
+
+//--- G-Solve --------------------------------------------------------------------
+
+/* Measured (Root): selecting a graph shows "[↑]/[↓]: Select graph" with the
+   graph in yellow and the function label; OK finds the first result from
+   the left; the result name (ROOT, MAX...) is right-aligned to x 378 at
+   y 174 (menu font); the readout as in Trace; coordinates appear on OK. */
+static int pick_graph(int start, char const *what)
+{
+    int fi = start;
+    while(1) {
+        hilite = fi;
+        no_tabs = true;
+        draw_graph();
+        no_tabs = false;
+        hilite = -1;
+        dimage(OS_X, OS_Y, &img_gt_status_select);
+        fn_label(fi);
+        int w = os_text_width(OSF_MENU, what);
+        os_text(OS_X + 378 - w, OS_Y + 174, OSF_MENU, OS_BLACK, what);
+        dupdate();
+        int k = key_wait();
+        if(k == K_OK || k == K_EXE) return fi;
+        if(k == K_BACK || k == K_AC || k == K_HOME) return -1;
+        if(k == K_DOWN || k == K_UP) {
+            int d = k == K_DOWN ? 1 : nfn - 1;
+            for(int s = 0; s < nfn; s++) {
+                fi = (fi + d) % nfn;
+                if(fn[fi].on && !m2_empty(fn[fi].e)) break;
+            }
+        }
+    }
+}
+
+/* g(x) for the solver: f_a(x) - f_b(x) (b < 0: just f_a), or f_a'(x) */
+static double gfun(int a, int b, int deriv, double x, bool *ok)
+{
+    bool o1 = true, o2 = true;
+    double v;
+    if(deriv) {
+        double h = (xmax - xmin) * 1e-6;
+        v = (fval(a, x + h, &o1) - fval(a, x - h, &o2)) / (2 * h);
+    }
+    else {
+        v = fval(a, x, &o1);
+        if(b >= 0) v -= fval(b, x, &o2);
+    }
+    *ok = o1 && o2 && !isnan(v);
+    return v;
+}
+
+/* Zeros of g over the window (sign changes between pixel columns, refined
+   by bisection), left to right */
+static int find_zeros(int a, int b, int deriv, double *out, int max)
+{
+    int n = 0;
+    double step = (xmax - xmin) / (GX1 - GX0);
+    bool okp;
+    double xp = xmin, gp = gfun(a, b, deriv, xp, &okp);
+    for(int i = 1; i <= GX1 - GX0 && n < max; i++) {
+        double x = xmin + i * step;
+        bool ok;
+        double gx = gfun(a, b, deriv, x, &ok);
+        if(ok && okp && (gp == 0 || (gp < 0) != (gx < 0))) {
+            double lo = xp, hi = x, glo = gp;
+            for(int it = 0; it < 80; it++) {
+                double m = (lo + hi) / 2;
+                bool om;
+                double gm = gfun(a, b, deriv, m, &om);
+                if(!om) break;
+                if((gm < 0) == (glo < 0) && gm != 0) { lo = m; glo = gm; } else hi = m;
+            }
+            double r = (lo + hi) / 2;
+            if(fabs(r) < 1e-10) r = 0;
+            if(!deriv || fabs(gx - gp) < 1e6) out[n++] = r;
+        }
+        xp = x; gp = gx; okp = ok;
+    }
+    return n;
+}
+
+static void show_result(int fi, double x, double y, bool coords, char const *what)
+{
+    no_tabs = true;
+    draw_graph();
+    no_tabs = false;
+    dimage(OS_X, OS_Y, &img_gt_status_trace);
+    fn_label(fi);
+    int col = sx(x), cy = sy(y);
+    draw_pointer(col, cy);
+    char xs[24], ys[24], t[64], a[16], b[16];
+    if(coords) {
+        ev_num_text(x, 4, (char)0x87, a, sizeof a);
+        ev_num_text(y, 4, (char)0x87, b, sizeof b);
+        snprintf(t, sizeof t, "(%s,%s)", a, b);
+        int w = os_text_width(OSF_SMALL, t);
+        int tx = col > 230 ? col - 15 - w : col + 9;
+        os_text(OS_X + tx, OS_Y + cy + 2, OSF_SMALL, OS_BLACK, t);
+    }
+    int w = os_text_width(OSF_MENU, what);
+    os_text(OS_X + 378 - w, OS_Y + 174, OSF_MENU, OS_BLACK, what);
+    ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
+    ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
+    snprintf(t, sizeof t, "X=%s", xs);
+    os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+    snprintf(t, sizeof t, "Y=%s", ys);
+    os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+    dupdate();
+}
+
+static void gsolve(int kind)
+{
+    static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", "\xe6\xbb" "dx",
+                                           "Y-ICPT", "X-CAL", "Y-CAL" };
+    int first = 0;
+    while(first < nfn && (!fn[first].on || m2_empty(fn[first].e))) first++;
+    if(first >= nfn) return;
+    int fi = pick_graph(first, names[kind]);
+    if(fi < 0) return;
+    int fb = -1;
+    if(kind == 3) {
+        int nxt = (fi + 1) % nfn;
+        fb = pick_graph(nxt, names[kind]);
+        if(fb < 0 || fb == fi) return;
+    }
+    double xs[64], ys[64];
+    int n = 0;
+    if(kind == 0 || kind == 3) n = find_zeros(fi, fb, 0, xs, 64);
+    if(kind == 1 || kind == 2) {
+        double c[64];
+        int m = find_zeros(fi, -1, 1, c, 64);
+        for(int i = 0; i < m; i++) {
+            bool ok;
+            double h = (xmax - xmin) / (GX1 - GX0);
+            double y0 = fval(fi, c[i], &ok), yl = fval(fi, c[i] - h, &ok), yr = fval(fi, c[i] + h, &ok);
+            bool isMax = y0 >= yl && y0 >= yr;
+            if((kind == 1) == isMax) xs[n++] = c[i];
+        }
+    }
+    if(kind == 5) { xs[0] = 0; n = 1; }
+    for(int i = 0; i < n; i++) {
+        bool ok;
+        ys[i] = fval(fi, xs[i], &ok);
+        if(fabs(ys[i]) < 1e-10) ys[i] = 0;
+    }
+    if(n == 0) {
+        static char const *const ok1[1] = { "OK" };
+        popup_ask("Not Found", ok1, 1, behind_graph);
+        return;
+    }
+    int cur = 0;
+    bool coords = false;
+    while(1) {
+        show_result(fi, xs[cur], ys[cur], coords, names[kind]);
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) return;
+        if(k == K_OK) coords = !coords;
+        if(k == K_RIGHT && cur < n - 1) cur++;
+        if(k == K_LEFT && cur > 0) cur--;
     }
 }
 
@@ -300,6 +578,14 @@ os_next_t gt_run(void)
                     { "Zoom", NULL, POP_CHEVRON } };
                 int t = popup_list("Tools", tools, 5, 0, behind_graph);
                 if(t == 0) view_window();
+                if(t == 1) {
+                    static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
+                        { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "dx", NULL, 0 },
+                        { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
+                    int s = popup_list("Graph Solve", gs, 8, 0, behind_graph);
+                    if(s >= 0) gsolve(s);
+                }
+                if(t == 2) trace();
             }
             if(k == K_BACK) tab = 0;
         }
