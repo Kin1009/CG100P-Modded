@@ -15,11 +15,12 @@
    Errors: the screen is dimmed, the error popup shown; any key goes back to
    the expression, which is not added to the history.
 
-   Numbers are evaluated in double precision for now (exact results next). */
+   Evaluation and the exact display rules: eval.c. */
 #include "os.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "err_assets.h"
+#include "eval.h"
 
 #include <math.h>
 #ifndef M_PI
@@ -56,303 +57,33 @@ static int scroll;          /* rows of the history above the view */
 enum { MOD_NONE, MOD_SHIFT, MOD_ALPHA, MOD_ALOCK, MOD_ALOCK_SHIFT };
 static int mod;
 
-enum { ANGLE_RAD, ANGLE_DEG, ANGLE_GRA };
-static int angle = ANGLE_RAD;
-
-static double vars[29];     /* A-Z, x, theta, r */
-static double ans;
-
-//--- Evaluation (double, for now) ---------------------------------------------
-
-static char const *p;
-static int err;             /* 1 = Syntax ERROR, 2 = Math ERROR */
-
-static double expr(void);
-
-static double to_rad(double v)
-{
-    if(angle == ANGLE_DEG) return v * M_PI / 180;
-    if(angle == ANGLE_GRA) return v * M_PI / 200;
-    return v;
-}
-
-static double from_rad(double v)
-{
-    if(angle == ANGLE_DEG) return v * 180 / M_PI;
-    if(angle == ANGLE_GRA) return v * 200 / M_PI;
-    return v;
-}
-
-static int var_index(char const *s, int *len)
-{
-    if(*s >= 'A' && *s <= 'Z') { *len = 1; return *s - 'A'; }
-    if(!strncmp(s, "theta", 5)) { *len = 5; return 27; }
-    if(*s == 'x') { *len = 1; return 26; }
-    if(*s == 'r') { *len = 1; return 28; }
-    return -1;
-}
-
-static double number(void)
-{
-    double v = 0, scale = 1;
-    int any = 0, dot = 0;
-    while((*p >= '0' && *p <= '9') || *p == '.') {
-        if(*p == '.') {
-            if(dot) { err = 1; return 0; }
-            dot = 1;
-        }
-        else if(dot) { scale /= 10; v += (*p - '0') * scale; }
-        else v = v * 10 + (*p - '0');
-        any = 1;
-        p++;
-    }
-    if(!any) err = 1;
-    return v;
-}
-
-/* f(...) arguments: a, or a,b, or a,b,c */
-static int args(double *v, int max)
-{
-    int n = 0;
-    while(1) {
-        if(n < max) v[n] = expr();
-        else { err = 1; return n; }
-        n++;
-        if(*p == ',') { p++; continue; }
-        break;
-    }
-    if(*p == ')') p++;              /* a missing ')' is closed at the end */
-    return n;
-}
-
-static double primary(void)
-{
-    static struct { char const *name; int fn; } const fns[] = {
-        { "asin(", 1 }, { "acos(", 2 }, { "atan(", 3 }, { "sin(", 4 }, { "cos(", 5 },
-        { "tan(", 6 }, { "sqrt(", 7 }, { "ln(", 8 }, { "log(", 9 }, { "logb(", 10 },
-        { "root(", 11 }, { "mixed(", 12 },
-    };
-    if(*p == '(') {
-        p++;
-        double v = expr();
-        if(*p == ')') p++;
-        return v;
-    }
-    for(unsigned i = 0; i < sizeof fns / sizeof *fns; i++) {
-        size_t n = strlen(fns[i].name);
-        if(strncmp(p, fns[i].name, n)) continue;
-        p += n;
-        double a[3] = { 0, 0, 0 };
-        int k = args(a, 3), want = (fns[i].fn >= 10) ? ((fns[i].fn == 12) ? 3 : 2) : 1;
-        if(k != want) { err = 1; return 0; }
-        double x = a[0];
-        switch(fns[i].fn) {
-        case 1: if(x < -1 || x > 1) err = 2; return from_rad(asin(x));
-        case 2: if(x < -1 || x > 1) err = 2; return from_rad(acos(x));
-        case 3: return from_rad(atan(x));
-        case 4: return sin(to_rad(x));
-        case 5: return cos(to_rad(x));
-        case 6: if(fabs(cos(to_rad(x))) < 1e-15) err = 2; return tan(to_rad(x));
-        case 7: if(x < 0) err = 2; return sqrt(x);
-        case 8: if(x <= 0) err = 2; return log(x);
-        case 9: if(x <= 0) err = 2; return log10(x);
-        case 10: if(a[0] <= 0 || a[0] == 1 || a[1] <= 0) err = 2; return log(a[1]) / log(a[0]);
-        case 11: {
-            double n = a[0], v = a[1];
-            if(n == 0) { err = 2; return 0; }
-            if(v < 0) {
-                /* odd integer roots of negatives are real */
-                if(n == floor(n) && fmod(fabs(n), 2) == 1) return -pow(-v, 1 / n);
-                err = 2; return 0;
-            }
-            return pow(v, 1 / n); }
-        case 12: {
-            if(a[2] == 0) { err = 2; return 0; }
-            double f = a[1] / a[2];
-            return a[0] < 0 ? a[0] - f : a[0] + f; }
-        }
-    }
-    if(!strncmp(p, "pi", 2)) { p += 2; return M_PI; }
-    if(!strncmp(p, "Ans", 3)) { p += 3; return ans; }
-    if(*p == 'e' && p[1] != 'g') { p++; return M_E; }
-    int len, vi = var_index(p, &len);
-    if(vi >= 0) { p += len; return vars[vi]; }
-    return number();
-}
-
-/* Postfix: degrees, radians, squares (^2 is written as ^(2)) */
-static double postfix(void)
-{
-    double v = primary();
-    while(1) {
-        /* ° is the sexagesimal mark: a°b°c° = a + b/60 + c/3600 (a number,
-           not an angle conversion: 45°+30° = 75 in any angle unit) */
-        if(!strncmp(p, "deg", 3)) {
-            p += 3;
-            double scale = 60;
-            for(int k = 0; k < 2; k++) {
-                char const *q = p;
-                if(!((*q >= '0' && *q <= '9') || *q == '.')) break;
-                double part = number();
-                if(strncmp(p, "deg", 3)) { p = q; err = 0; break; }
-                p += 3;
-                v += (v < 0 ? -part : part) / scale;
-                scale *= 60;
-            }
-        }
-        else return v;
-    }
-}
-
-static double power(void)
-{
-    double b = postfix();
-    if(*p == '^') {
-        p++;
-        double e = power();                 /* right-associative */
-        if(b == 0 && e < 0) { err = 2; return 0; }
-        if(b < 0 && e != floor(e)) {
-            /* (-8)^(1/3): an odd root of a negative number is real */
-            double r = 1 / e;
-            if(fabs(r - round(r)) < 1e-9 && fmod(fabs(round(r)), 2) == 1) return -pow(-b, e);
-            err = 2; return 0;
-        }
-        return pow(b, e);
-    }
-    return b;
-}
-
-static double unary(void)
-{
-    if(*p == '-' || *p == '~') { p++; return -unary(); }
-    if(*p == '+') { p++; return unary(); }
-    return power();
-}
-
-static bool starts_value(char c)
-{
-    return c == '(' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
-        || c == '.';
-}
-
-static double term(void)
-{
-    double v = unary();
-    while(!err) {
-        if(*p == '*') { p++; v *= unary(); }
-        else if(*p == '/') { p++; double d = unary(); if(d == 0) err = 2; else v /= d; }
-        else if(starts_value(*p) || *p == '~') v *= unary();   /* implicit × */
-        else return v;
-    }
-    return v;
-}
-
-static double expr(void)
-{
-    double v = term();
-    while(!err && (*p == '+' || *p == '-')) {
-        char op = *p++;
-        double t = term();
-        v = (op == '+') ? v + t : v - t;
-    }
-    return v;
-}
-
-/* Whole statement: expr, optionally ">" variable (store) */
-static double statement(void)
-{
-    double v = expr();
-    if(*p == '>') {
-        p++;
-        int len, vi = var_index(p, &len);
-        if(vi < 0) { err = 1; return v; }
-        p += len;
-        if(!err) vars[vi] = v;
-    }
-    return v;
-}
-
-/* Norm1: 10 significant digits, trailing zeros dropped; plain decimals for
-   0.01 <= |v| < 10^10, otherwise mantissa ×10^exponent (the exponent is
-   written as a raised 2D power, as Calculate shows it). Done by hand: the C
-   library's %f/%e printing does not work here. */
-static void format(double v, expr_t *out)
-{
-    cursor_t c = { out, 0 };
-    char digits[11], buf[40];
-    int n = 0;
-    if(v == 0) { m2_insert_string(&c, "0"); return; }
-    if(v < 0) { buf[n++] = (char)0x87; v = -v; }     /* Casio's negative sign */
-
-    int e = (int)floor(log10(v));
-    double scaled = v / pow(10, e - 9);           /* 10 digits before the point */
-    long long m = (long long)(scaled + 0.5);
-    if(m >= 10000000000LL) { m /= 10; e++; }
-    if(m < 1000000000LL)   { m *= 10; e--; }
-    for(int i = 9; i >= 0; i--) { digits[i] = 0x30 + m % 10; m /= 10; }
-    digits[10] = 0;
-    int last = 9;
-    while(last > 0 && digits[last] == 0x30) last--;  /* significant digits 0..last */
-
-    if(e >= 10 || e < -2) {
-        buf[n++] = digits[0];
-        if(last > 0) { buf[n++] = 0x2e; for(int i = 1; i <= last; i++) buf[n++] = digits[i]; }
-        buf[n++] = (char)0xE6; buf[n++] = (char)0xF4;   /* ×10 */
-        buf[n++] = (char)0xE6; buf[n++] = (char)0xF5;
-        buf[n] = 0;
-        m2_insert_string(&c, buf);
-        char ex[8];
-        int k = 0;
-        if(e < 0) { ex[k++] = (char)0x87; e = -e; }
-        if(e < 10) ex[k++] = '0';                   /* two digits: 10^-05 */
-        k += snprintf(ex + k, sizeof ex - k, "%d", e);
-        m2_insert_pow(&c, ex);
-        return;
-    }
-    else if(e >= 0) {
-        for(int i = 0; i <= e; i++) buf[n++] = digits[i];
-        if(last > e) { buf[n++] = 0x2e; for(int i = e + 1; i <= last; i++) buf[n++] = digits[i]; }
-    }
-    else {
-        buf[n++] = 0x30; buf[n++] = 0x2e;
-        for(int i = 0; i < -e - 1; i++) buf[n++] = 0x30;
-        for(int i = 0; i <= last; i++) buf[n++] = digits[i];
-    }
-    buf[n] = 0;
-    m2_insert_string(&c, buf);
-}
-
-/* 0 = ok (result in out), 1 = Syntax ERROR, 2 = Math ERROR */
-static int evaluate(char const *s, expr_t *out, double *value)
-{
-    p = s;
-    err = 0;
-    double v = statement();
-    if(*p && !err) err = 1;
-    if(!err && (isnan(v) || isinf(v) || fabs(v) >= 1e100)) err = 2;
-    if(err) return err;
-    *value = v;
-    format(v, out);
-    return 0;
-}
 
 //--- Layout and drawing --------------------------------------------------------
 
 /* Heights of the lines: history (expression, result) pairs, then the input */
-static int line_h(expr_t const *e, int *up)
+/* Rows a line reaches above its main line, for stacking. Results count
+   the rows really drawn (a fraction ⅚ starts a row lower than √2/2). */
+static int stack_up(expr_t const *e, bool result)
 {
     int w, u, d;
     m2_measure(e, &w, &u, &d);
-    if(up) *up = u;
-    return u + d + GAP;
+    return result ? m2_ink_up(e) : u;
 }
+
+static int line_h_(expr_t const *e, bool result)
+{
+    int w, u, d;
+    m2_measure(e, &w, &u, &d);
+    return stack_up(e, result) + d + GAP;
+}
+#define line_h(e, r) line_h_((e), (r))
 
 static int total_height(void)
 {
     int h = 0;
     for(int i = 0; i < nhist; i++)
-        h += line_h(hist[i].expr, NULL) + line_h(hist[i].res, NULL);
-    return h + line_h(line, NULL) - GAP + 1;
+        h += line_h(hist[i].expr, false) + line_h(hist[i].res, true);
+    return h + line_h(line, false) - GAP + 1;
 }
 
 /* Top (in history rows) and height of history line k (2i / 2i+1) */
@@ -361,7 +92,7 @@ static void line_span(int k, int *top, int *h)
     int y = 0;
     for(int i = 0; i < nhist; i++) {
         for(int j = 0; j < 2; j++) {
-            int hh = line_h(j ? hist[i].res : hist[i].expr, NULL);
+            int hh = line_h(j ? hist[i].res : hist[i].expr, j);
             if(2 * i + j == k) { *top = y; *h = hh - GAP + 2; return; }
             y += hh;
         }
@@ -420,6 +151,7 @@ static void draw_screen(void)
         for(int j = 0; j < 2; j++) {
             expr_t *e = j ? hist[i].res : hist[i].expr;
             m2_measure(e, &w, &up, &down);
+            up = stack_up(e, j);
             int x = j ? RIGHT - w : 0;
             if(sel == 2 * i + j) {
                 int y0 = y, y1 = y + up + down + 2;
@@ -580,14 +312,12 @@ static void execute(void)
     char ascii[256];
     m2_to_ascii(line, ascii, sizeof ascii);
     expr_t *res = m2_new(NULL, 0, false);
-    double v;
-    int e = evaluate(ascii, res, &v);
+    int e = ev_line(ascii, res);
     if(e) {
         m2_free(res);
-        error_popup(e == 2 ? "Math ERROR" : "Syntax ERROR");
+        error_popup(ev_message(e));
         return;
     }
-    ans = v;
     if(nhist == MAXHIST) {
         m2_free(hist[0].expr);
         m2_free(hist[0].res);

@@ -483,6 +483,26 @@ void m2_measure(expr_t const *e, int *w, int *up, int *down)
     *w = W; *up = U; *down = D;
 }
 
+/* Rows the drawing really reaches above L: like m2_measure's up, except
+   that a fraction whose numerator is flat starts one row lower (its
+   numerator line begins at T + 1). Results are stacked by this. */
+int m2_ink_up(expr_t const *e)
+{
+    int U = 0;
+    for(int i = 0; i < e->n; i++) {
+        item_t const *it = &e->it[i];
+        int w, u, d;
+        measure_item(it, e->small, &w, &u, &d);
+        if(it->kind == IT_FRAC || it->kind == IT_MIXED) {
+            int nw, nu, nd;
+            m2_measure(it->kind == IT_FRAC ? it->a : it->b, &nw, &nu, &nd);
+            if(nu == 0) u--;
+        }
+        if(u > U) U = u;
+    }
+    return U;
+}
+
 /* The cursor is as tall as the item to its left (or, at the start, the item
    to its right): a plain character gives L..L+21, a fraction its whole
    height, a root or power its raised top. Measured on the emulator. */

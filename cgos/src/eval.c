@@ -1,0 +1,724 @@
+/* CG100+: Calculate's evaluator, exact where Casio is exact.
+
+   Values: a double, plus (when exact) up to EV_TERMS terms p/q x sqrt(s) x
+   pi^k with s square-free and k 0 or 1. Integers, fraction templates, roots,
+   pi and trig at multiples of pi/12 (15 degrees) stay exact; decimals, e,
+   ln/log and anything that does not fit fall back to the double.
+
+   Display rules found on the real OS 02.20 (scrape, Calculate/type/...):
+   - results with a root or pi are shown exactly: 2√2, 5√3/6, (6+√2)/2,
+     (7/12)π (a fraction followed by π);
+   - a rational result is a fraction only if the line used a fraction
+     template, a root or pi (½+⅓ = ⅚, sin(π÷6) = ½); otherwise a decimal
+     (7÷4 = 1.75, 1÷3+1÷6 = 0.5, log₉3 = 0.5); a decimal point in the line
+     makes the result a decimal (0.1+0.2 = 0.3);
+   - √ of a negative number: Non-Real ERROR; overflow, ÷0: Math ERROR.
+   Decimals: Norm1, 10 significant digits; 0.01 <= |x| < 10^10 plain,
+   otherwise mantissa ×10 and a superscript exponent of at least two digits
+   (E6FC E6FD/E6FE, then E5C0-E5C9). */
+#include "eval.h"
+#include "osfont.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+#ifndef M_E
+#define M_E 2.7182818284590452354
+#endif
+
+int ev_angle = ANGLE_RAD;
+value_t ev_vars[29];
+value_t ev_ans;
+
+static char const *p;
+static int err;
+static bool saw_decimal;     /* a decimal point was typed */
+static bool saw_exact;       /* a fraction template, root or pi was typed */
+
+#define LIM 1000000000000000LL   /* 10^15: beyond this, exact parts give up */
+
+//--- Exact arithmetic ------------------------------------------------------------
+
+static int64_t gcd64(int64_t a, int64_t b)
+{
+    if(a < 0) a = -a;
+    if(b < 0) b = -b;
+    while(b) { int64_t t = a % b; a = b; b = t; }
+    return a;
+}
+
+static bool small(__int128 v) { return v > -LIM && v < LIM; }
+
+/* p/q in lowest terms with q > 0; false if too big */
+static bool norm(__int128 pp, __int128 qq, int64_t *p_, int64_t *q_)
+{
+    if(qq == 0) return false;
+    if(qq < 0) { pp = -pp; qq = -qq; }
+    __int128 a = pp < 0 ? -pp : pp, b = qq;
+    while(b) { __int128 t = a % b; a = b; b = t; }
+    if(a > 1) { pp /= a; qq /= a; }
+    if(!small(pp) || !small(qq)) return false;
+    *p_ = (int64_t)pp; *q_ = (int64_t)qq;
+    return true;
+}
+
+static value_t inexact(double d)
+{
+    value_t v;
+    memset(&v, 0, sizeof v);
+    v.d = d;
+    return v;
+}
+
+static value_t rational(int64_t num, int64_t den)
+{
+    value_t v = inexact((double)num / (double)den);
+    v.exact = true;
+    if(num == 0) return v;
+    v.n = 1;
+    v.t[0].s = 1;
+    if(!norm(num, den, &v.t[0].p, &v.t[0].q)) return inexact(v.d);
+    return v;
+}
+
+static value_t pi_value(void)
+{
+    value_t v = rational(1, 1);
+    v.t[0].pi = 1;
+    v.d = M_PI;
+    return v;
+}
+
+static double term_d(ev_term_t const *t)
+{
+    return (double)t->p / (double)t->q * sqrt((double)t->s) * (t->pi ? M_PI : 1);
+}
+
+/* Add term t into v (merging like terms); false if there is no room */
+static bool add_term(value_t *v, ev_term_t t)
+{
+    if(t.p == 0) return true;
+    for(int i = 0; i < v->n; i++) {
+        if(v->t[i].s == t.s && v->t[i].pi == t.pi) {
+            __int128 pp = (__int128)v->t[i].p * t.q + (__int128)t.p * v->t[i].q;
+            __int128 qq = (__int128)v->t[i].q * t.q;
+            if(!norm(pp, qq, &v->t[i].p, &v->t[i].q)) return false;
+            if(v->t[i].p == 0) {
+                memmove(&v->t[i], &v->t[i + 1], (v->n - i - 1) * sizeof *v->t);
+                v->n--;
+            }
+            return true;
+        }
+    }
+    if(v->n == EV_TERMS) return false;
+    v->t[v->n++] = t;
+    return true;
+}
+
+static value_t v_add(value_t a, value_t b)
+{
+    value_t r = inexact(a.d + b.d);
+    if(!a.exact || !b.exact) return r;
+    r = a;
+    r.d = a.d + b.d;
+    for(int i = 0; i < b.n; i++)
+        if(!add_term(&r, b.t[i])) return inexact(a.d + b.d);
+    return r;
+}
+
+static value_t v_neg(value_t a)
+{
+    a.d = -a.d;
+    for(int i = 0; i < a.n; i++) a.t[i].p = -a.t[i].p;
+    return a;
+}
+
+static value_t v_sub(value_t a, value_t b) { return v_add(a, v_neg(b)); }
+
+/* s1 * s2 = k^2 * s, s square-free */
+static bool sqrt_mul(int64_t s1, int64_t s2, int64_t *k, int32_t *s)
+{
+    __int128 n = (__int128)s1 * s2;
+    if(n > 100000000) return false;
+    int64_t m = (int64_t)n, kk = 1;
+    for(int64_t f = 2; f * f <= m; f++)
+        while(m % (f * f) == 0) { m /= f * f; kk *= f; }
+    *k = kk; *s = (int32_t)m;
+    return true;
+}
+
+static value_t v_mul(value_t a, value_t b)
+{
+    value_t r = inexact(a.d * b.d);
+    if(!a.exact || !b.exact) return r;
+    value_t x = rational(0, 1);
+    x.d = a.d * b.d;
+    for(int i = 0; i < a.n; i++)
+        for(int j = 0; j < b.n; j++) {
+            ev_term_t t;
+            int64_t k;
+            if(a.t[i].pi + b.t[j].pi > 1) return r;
+            if(!sqrt_mul(a.t[i].s, b.t[j].s, &k, &t.s)) return r;
+            t.pi = a.t[i].pi + b.t[j].pi;
+            if(!norm((__int128)a.t[i].p * b.t[j].p * k, (__int128)a.t[i].q * b.t[j].q, &t.p, &t.q))
+                return r;
+            if(!add_term(&x, t)) return r;
+        }
+    return x;
+}
+
+/* 1/b: one term, or two root terms without pi (by the conjugate) */
+static value_t v_inv(value_t b)
+{
+    value_t r = inexact(1 / b.d);
+    if(!b.exact) return r;
+    if(b.n == 1 && !b.t[0].pi) {
+        value_t x = rational(0, 1);
+        ev_term_t t = { 0, 0, b.t[0].s, 0 };
+        if(!norm((__int128)b.t[0].q, (__int128)b.t[0].p * b.t[0].s, &t.p, &t.q)) return r;
+        add_term(&x, t);
+        x.d = 1 / b.d;
+        return x;
+    }
+    if(b.n == 2 && !b.t[0].pi && !b.t[1].pi) {
+        /* 1/(u + v) = (u - v)/(u^2 - v^2), with u^2 and v^2 rational */
+        value_t conj = b;
+        conj.t[1].p = -conj.t[1].p;
+        conj.d = term_d(&conj.t[0]) + term_d(&conj.t[1]);
+        value_t den = v_mul(b, conj);
+        if(!den.exact || den.n != 1 || den.t[0].s != 1) return r;
+        value_t x = v_mul(conj, rational(den.t[0].q, den.t[0].p));
+        x.d = 1 / b.d;
+        return x;
+    }
+    return r;
+}
+
+static bool is_zero(value_t v) { return v.exact ? v.n == 0 : v.d == 0; }
+
+static value_t v_div(value_t a, value_t b)
+{
+    if(is_zero(b)) { err = EV_MATH; return inexact(0); }
+    value_t r = v_mul(a, v_inv(b));
+    r.d = a.d / b.d;
+    if(!r.exact) r = inexact(a.d / b.d);
+    return r;
+}
+
+static bool is_rational(value_t v, int64_t *num, int64_t *den)
+{
+    if(!v.exact) return false;
+    if(v.n == 0) { *num = 0; *den = 1; return true; }
+    if(v.n != 1 || v.t[0].s != 1 || v.t[0].pi) return false;
+    *num = v.t[0].p; *den = v.t[0].q;
+    return true;
+}
+
+/* Exact integer k-th root of n >= 0, or -1 */
+static int64_t iroot(int64_t n, int k)
+{
+    if(n < 0) return -1;
+    int64_t r = (int64_t)llround(pow((double)n, 1.0 / k));
+    for(int64_t c = r - 1; c <= r + 1; c++) {
+        if(c < 0) continue;
+        __int128 x = 1;
+        for(int i = 0; i < k && x <= n; i++) x *= c;
+        if(x == n) return c;
+    }
+    return -1;
+}
+
+/* sqrt of a rational: k/q sqrt(s) */
+static value_t v_sqrt(value_t a)
+{
+    if(a.d < 0) { err = EV_NONREAL; return inexact(0); }
+    int64_t num, den;
+    if(is_rational(a, &num, &den)) {
+        if(num == 0) return rational(0, 1);
+        int64_t k;
+        int32_t s;
+        /* sqrt(num/den) = sqrt(num * den) / den */
+        if(sqrt_mul(num, den, &k, &s)) {
+            value_t x = rational(0, 1);
+            ev_term_t t = { 0, 0, s, 0 };
+            if(norm(k, den, &t.p, &t.q)) {
+                add_term(&x, t);
+                x.d = sqrt(a.d);
+                return x;
+            }
+        }
+    }
+    return inexact(sqrt(a.d));
+}
+
+static value_t v_pow(value_t a, value_t b)
+{
+    int64_t en, ed;
+    double d = pow(a.d, b.d);
+    if(is_zero(a) && b.d < 0) { err = EV_MATH; return inexact(0); }
+    if(is_rational(b, &en, &ed) && a.exact) {
+        if(ed == 1 && en >= -64 && en <= 64) {
+            value_t r = rational(1, 1), base = en < 0 ? v_inv(a) : a;
+            for(int64_t i = 0; i < (en < 0 ? -en : en) && r.exact; i++) r = v_mul(r, base);
+            r.d = d;
+            if(r.exact) return r;
+        }
+        int64_t an, ad;
+        if(ed > 1 && ed <= 16 && is_rational(a, &an, &ad) && an >= 0) {
+            int64_t rn = iroot(an, (int)ed), rd = iroot(ad, (int)ed);
+            if(rn >= 0 && rd > 0) {
+                value_t root = rational(rn, rd);
+                value_t r = v_pow(root, rational(en, 1));
+                r.d = d;
+                return r;
+            }
+        }
+    }
+    if(a.d < 0 && b.d != floor(b.d)) {
+        /* (-8)^(1/3): an odd root of a negative number is real */
+        double rr = 1 / b.d;
+        if(fabs(rr - round(rr)) < 1e-9 && fmod(fabs(round(rr)), 2) == 1) return inexact(-pow(-a.d, b.d));
+        err = EV_NONREAL;
+        return inexact(0);
+    }
+    return inexact(d);
+}
+
+//--- Trigonometry ------------------------------------------------------------------
+
+/* The angle as a multiple of pi (exact), or false */
+static bool angle_in_pi(value_t x, int64_t *num, int64_t *den)
+{
+    if(!x.exact) return false;
+    if(x.n == 0) { *num = 0; *den = 1; return true; }
+    if(x.n != 1 || x.t[0].s != 1) return false;
+    if(ev_angle == ANGLE_RAD) {
+        if(!x.t[0].pi) return false;
+        *num = x.t[0].p; *den = x.t[0].q;
+        return true;
+    }
+    if(x.t[0].pi) return false;
+    return norm((__int128)x.t[0].p, (__int128)x.t[0].q * (ev_angle == ANGLE_DEG ? 180 : 200), num, den);
+}
+
+static value_t surd(int64_t p, int64_t q, int s)
+{
+    value_t v = rational(0, 1);
+    ev_term_t t = { 0, 0, s, 0 };
+    norm(p, q, &t.p, &t.q);
+    add_term(&v, t);
+    v.d = term_d(&t);
+    return v;
+}
+
+/* sin(k pi/12), k = 0..6 */
+static value_t sin12(int k)
+{
+    switch(k) {
+    case 0: return rational(0, 1);
+    case 1: return v_sub(surd(1, 4, 6), surd(1, 4, 2));      /* (√6-√2)/4 */
+    case 2: return rational(1, 2);
+    case 3: return surd(1, 2, 2);
+    case 4: return surd(1, 2, 3);
+    case 5: return v_add(surd(1, 4, 6), surd(1, 4, 2));
+    default: return rational(1, 1);
+    }
+}
+
+static value_t trig(int fn, value_t x)
+{
+    double r = (ev_angle == ANGLE_DEG) ? x.d * M_PI / 180 : (ev_angle == ANGLE_GRA) ? x.d * M_PI / 200 : x.d;
+    double d = fn == 0 ? sin(r) : fn == 1 ? cos(r) : tan(r);
+    int64_t num, den;
+    if(angle_in_pi(x, &num, &den) && (12 % den == 0)) {
+        int k = (int)(((num * (12 / den)) % 24 + 24) % 24);       /* angle = k pi/12 */
+        int ks = k, kc = (k + 6) % 24;                            /* cos = sin(angle + pi/2) */
+        value_t s, c;
+        int a = ks % 12, sign = ks < 12 ? 1 : -1;
+        s = sin12(a <= 6 ? a : 12 - a);
+        if(sign < 0) s = v_neg(s);
+        a = kc % 12; sign = kc < 12 ? 1 : -1;
+        c = sin12(a <= 6 ? a : 12 - a);
+        if(sign < 0) c = v_neg(c);
+        if(fn == 0) { s.d = d; return s; }
+        if(fn == 1) { c.d = d; return c; }
+        if(is_zero(c)) { err = EV_MATH; return inexact(0); }
+        value_t t = v_div(s, c);
+        t.d = d;
+        return t;
+    }
+    if(fn == 2 && fabs(cos(r)) < 1e-15) { err = EV_MATH; return inexact(0); }
+    return inexact(d);
+}
+
+/* asin/acos/atan: exact when the answer is a multiple of 15 degrees */
+static value_t atrig(int fn, value_t x)
+{
+    if(fn < 2 && (x.d < -1 || x.d > 1)) { err = EV_MATH; return inexact(0); }
+    double r = fn == 0 ? asin(x.d) : fn == 1 ? acos(x.d) : atan(x.d);
+    double k = r / M_PI * 12;
+    value_t out;
+    if(x.exact && fabs(k - round(k)) < 1e-9) {
+        int64_t kk = llround(k);
+        if(ev_angle == ANGLE_RAD) { out = v_mul(rational(kk, 12), pi_value()); }
+        else out = rational(kk * (ev_angle == ANGLE_DEG ? 15 : 50) / (ev_angle == ANGLE_DEG ? 1 : 3),
+                            ev_angle == ANGLE_DEG ? 1 : 1);
+    }
+    else out = inexact(r);
+    double conv = ev_angle == ANGLE_DEG ? 180 / M_PI : ev_angle == ANGLE_GRA ? 200 / M_PI : 1;
+    out.d = r * conv;
+    if(ev_angle == ANGLE_GRA && x.exact) out = inexact(out.d);
+    return out;
+}
+
+//--- Parser ------------------------------------------------------------------------
+
+static value_t expr(void);
+
+static int var_index(char const *s, int *len)
+{
+    if(*s >= 'A' && *s <= 'Z') { *len = 1; return *s - 'A'; }
+    if(!strncmp(s, "theta", 5)) { *len = 5; return 27; }
+    if(*s == 'x') { *len = 1; return 26; }
+    if(*s == 'r') { *len = 1; return 28; }
+    return -1;
+}
+
+static value_t number(void)
+{
+    int64_t ip = 0;
+    double v = 0, scale = 1;
+    int any = 0, dot = 0, digits = 0;
+    while((*p >= '0' && *p <= '9') || *p == '.') {
+        if(*p == '.') {
+            if(dot) { err = EV_SYNTAX; return inexact(0); }
+            dot = 1;
+        }
+        else if(dot) { scale /= 10; v += (*p - '0') * scale; }
+        else { v = v * 10 + (*p - '0'); if(digits++ < 15) ip = ip * 10 + (*p - '0'); }
+        any = 1;
+        p++;
+    }
+    if(!any) { err = EV_SYNTAX; return inexact(0); }
+    if(dot) { saw_decimal = true; return inexact(v); }
+    if(digits > 15) return inexact(v);
+    return rational(ip, 1);
+}
+
+static int args(value_t *v, int max)
+{
+    int n = 0;
+    while(!err) {
+        if(n >= max) { err = EV_SYNTAX; return n; }
+        v[n++] = expr();
+        if(*p == ',') { p++; continue; }
+        break;
+    }
+    if(*p == ')') p++;
+    return n;
+}
+
+static value_t primary(void)
+{
+    static struct { char const *name; int fn, nargs; } const fns[] = {
+        { "asin(", 1, 1 }, { "acos(", 2, 1 }, { "atan(", 3, 1 }, { "sin(", 4, 1 }, { "cos(", 5, 1 },
+        { "tan(", 6, 1 }, { "sqrt(", 7, 1 }, { "ln(", 8, 1 }, { "log(", 9, 1 }, { "logb(", 10, 2 },
+        { "root(", 11, 2 }, { "mixed(", 12, 3 },
+    };
+    if(*p == '(') {
+        p++;
+        if(*p == '(') saw_exact = true;        /* "((" is a fraction template */
+        value_t v = expr();
+        if(*p == ')') p++;
+        return v;
+    }
+    for(unsigned i = 0; i < sizeof fns / sizeof *fns; i++) {
+        size_t n = strlen(fns[i].name);
+        if(strncmp(p, fns[i].name, n)) continue;
+        p += n;
+        value_t a[3];
+        if(args(a, 3) != fns[i].nargs) { err = EV_SYNTAX; return inexact(0); }
+        switch(fns[i].fn) {
+        case 1: case 2: case 3: return atrig(fns[i].fn - 1, a[0]);
+        case 4: case 5: case 6: return trig(fns[i].fn - 4, a[0]);
+        case 7: saw_exact = true; return v_sqrt(a[0]);
+        case 8: if(a[0].d <= 0) { err = EV_MATH; return inexact(0); } return inexact(log(a[0].d));
+        case 9: {
+            if(a[0].d <= 0) { err = EV_MATH; return inexact(0); }
+            double l = log10(a[0].d);
+            if(a[0].exact && fabs(l - round(l)) < 1e-12) return rational(llround(l), 1);
+            return inexact(l); }
+        case 10:
+            if(a[0].d <= 0 || a[0].d == 1 || a[1].d <= 0) { err = EV_MATH; return inexact(0); }
+            return inexact(log(a[1].d) / log(a[0].d));
+        case 11: {
+            saw_exact = true;
+            if(is_zero(a[0])) { err = EV_MATH; return inexact(0); }
+            int64_t nn, nd;
+            if(is_rational(a[0], &nn, &nd) && nd == 1 && a[1].d < 0 && (nn % 2)) {
+                value_t r = v_neg(v_pow(v_neg(a[1]), v_inv(a[0])));
+                return r;
+            }
+            return v_pow(a[1], v_inv(a[0])); }
+        case 12: {
+            saw_exact = true;
+            value_t f = v_div(a[1], a[2]);
+            return a[0].d < 0 ? v_sub(a[0], f) : v_add(a[0], f); }
+        }
+    }
+    if(!strncmp(p, "pi", 2)) { p += 2; saw_exact = true; return pi_value(); }
+    if(!strncmp(p, "Ans", 3)) { p += 3; return ev_ans; }
+    if(*p == 'e') { p++; return inexact(M_E); }
+    int len, vi = var_index(p, &len);
+    if(vi >= 0) { p += len; return ev_vars[vi]; }
+    return number();
+}
+
+/* Postfix: the sexagesimal mark, a°b°c° = a + b/60 + c/3600 */
+static value_t postfix(void)
+{
+    value_t v = primary();
+    if(!strncmp(p, "deg", 3)) {
+        p += 3;
+        int64_t scale = 60;
+        for(int k = 0; k < 2; k++) {
+            char const *q = p;
+            if(!((*q >= '0' && *q <= '9') || *q == '.')) break;
+            value_t part = number();
+            if(strncmp(p, "deg", 3)) { p = q; err = 0; break; }
+            p += 3;
+            value_t f = v_div(part, rational(scale, 1));
+            v = v.d < 0 ? v_sub(v, f) : v_add(v, f);
+            scale *= 60;
+        }
+    }
+    return v;
+}
+
+static value_t power(void)
+{
+    value_t b = postfix();
+    if(*p == '^') {
+        p++;
+        value_t e = power();
+        return v_pow(b, e);
+    }
+    return b;
+}
+
+static value_t unary(void)
+{
+    if(*p == '-' || *p == '~') { p++; return v_neg(unary()); }
+    if(*p == '+') { p++; return unary(); }
+    return power();
+}
+
+static bool starts_value(char c)
+{
+    return c == '(' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+        || c == '.' || c == '~';
+}
+
+static value_t term(void)
+{
+    value_t v = unary();
+    while(!err) {
+        if(*p == '*') { p++; v = v_mul(v, unary()); }
+        else if(*p == '/') { p++; v = v_div(v, unary()); }
+        else if(starts_value(*p)) v = v_mul(v, unary());      /* implicit × */
+        else break;
+    }
+    return v;
+}
+
+static value_t expr(void)
+{
+    value_t v = term();
+    while(!err && (*p == '+' || *p == '-')) {
+        char op = *p++;
+        value_t t = term();
+        v = (op == '+') ? v_add(v, t) : v_sub(v, t);
+    }
+    return v;
+}
+
+//--- Display -------------------------------------------------------------------------
+
+static void put_int(cursor_t *c, int64_t n)
+{
+    char buf[24];
+    snprintf(buf, sizeof buf, "%lld", (long long)n);
+    m2_insert_string(c, buf);
+}
+
+static void decimal(double v, cursor_t *c)
+{
+    char digits[11], buf[40];
+    int n = 0;
+    if(v == 0) { m2_insert_string(c, "0"); return; }
+    if(v < 0) { buf[n++] = (char)0x87; v = -v; }
+
+    int e = (int)floor(log10(v));
+    double scaled = v / pow(10, e - 9);
+    long long m = (long long)(scaled + 0.5);
+    if(m >= 10000000000LL) { m /= 10; e++; }
+    if(m < 1000000000LL)   { m *= 10; e--; }
+    for(int i = 9; i >= 0; i--) { digits[i] = 0x30 + m % 10; m /= 10; }
+    digits[10] = 0;
+    int last = 9;
+    while(last > 0 && digits[last] == 0x30) last--;
+
+    if(e >= 10 || e < -2) {
+        buf[n++] = digits[0];
+        if(last > 0) { buf[n++] = 0x2e; for(int i = 1; i <= last; i++) buf[n++] = digits[i]; }
+        /* ×10 then superscript digits (E5C0-E5C9), at least two of them;
+           E6FC E6FD = "×1" "0", E6FE = "0" with the raised minus */
+        buf[n++] = (char)0xE6; buf[n++] = (char)0xFC;
+        buf[n++] = (char)0xE6; buf[n++] = (char)(e < 0 ? 0xFE : 0xFD);
+        if(e < 0) e = -e;
+        char ed[8];
+        int k = snprintf(ed, sizeof ed, "%02d", e);
+        for(int i = 0; i < k; i++) { buf[n++] = (char)0xE5; buf[n++] = (char)(0xC0 + ed[i] - '0'); }
+        buf[n] = 0;
+        m2_insert_string(c, buf);
+        return;
+    }
+    else if(e >= 0) {
+        for(int i = 0; i <= e; i++) buf[n++] = digits[i];
+        if(last > e) { buf[n++] = 0x2e; for(int i = e + 1; i <= last; i++) buf[n++] = digits[i]; }
+    }
+    else {
+        buf[n++] = 0x30; buf[n++] = 0x2e;
+        for(int i = 0; i < -e - 1; i++) buf[n++] = 0x30;
+        for(int i = 0; i <= last; i++) buf[n++] = digits[i];
+    }
+    buf[n] = 0;
+    m2_insert_string(c, buf);
+}
+
+static int digits_of(int64_t n)
+{
+    int d = 1;
+    if(n < 0) n = -n;
+    while(n >= 10) { n /= 10; d++; }
+    return d;
+}
+
+/* The sum of root terms with integer coefficients n[i] (rational term first) */
+static void put_sum(cursor_t *c, value_t const *v, int64_t const *n, bool first_sign)
+{
+    for(int i = 0; i < v->n; i++) {
+        int64_t k = n[i];
+        if(k < 0) m2_insert_string(c, (i == 0 && first_sign) ? "\x87" : "-");
+        else if(i > 0) m2_insert_string(c, "+");
+        if(k < 0) k = -k;
+        if(v->t[i].s == 1 || k != 1) put_int(c, k);
+        if(v->t[i].s != 1) {
+            m2_insert_sqrt(c);
+            put_int(c, v->t[i].s);
+            m2_right(c);
+        }
+    }
+}
+
+/* Exact display, or false if Casio would show a decimal */
+static bool exact_form(value_t v, cursor_t *c)
+{
+    if(!v.exact || saw_decimal) return false;
+    if(v.n == 0) { m2_insert_string(c, "0"); return true; }
+
+    bool any_pi = false, any_root = false;
+    for(int i = 0; i < v.n; i++) {
+        if(v.t[i].pi) any_pi = true;
+        if(v.t[i].s != 1) any_root = true;
+    }
+    if(any_pi) {
+        /* only (p/q)π */
+        if(v.n != 1 || v.t[0].s != 1) return false;
+        int64_t pp = v.t[0].p, qq = v.t[0].q;
+        if(digits_of(pp) + digits_of(qq) > 10) return false;
+        if(pp < 0) { m2_insert_string(c, "\x87"); pp = -pp; }
+        if(qq == 1) { if(pp != 1) put_int(c, pp); }
+        else {
+            m2_insert_frac(c);
+            put_int(c, pp);
+            m2_right(c);
+            put_int(c, qq);
+            m2_right(c);
+        }
+        m2_insert_string(c, CH_PI);
+        return true;
+    }
+
+    /* rational term first, then roots in increasing order */
+    for(int i = 0; i < v.n; i++)
+        for(int j = i + 1; j < v.n; j++)
+            if(v.t[j].s < v.t[i].s) { ev_term_t t = v.t[i]; v.t[i] = v.t[j]; v.t[j] = t; }
+    __int128 D = 1;
+    for(int i = 0; i < v.n; i++) {
+        D = D / gcd64((int64_t)D, v.t[i].q) * v.t[i].q;
+        if(!small(D)) return false;
+    }
+    int64_t n[EV_TERMS], digits = digits_of((int64_t)D);
+    for(int i = 0; i < v.n; i++) {
+        n[i] = v.t[i].p * (int64_t)(D / v.t[i].q);
+        digits += digits_of(n[i]) + (v.t[i].s != 1 ? digits_of(v.t[i].s) : 0);
+    }
+    if(digits > 10) return false;
+    if(!any_root && D == 1) { put_sum(c, &v, n, true); return true; }
+    if(!any_root && !saw_exact) return false;          /* 7÷4 = 1.75 */
+    if(D == 1) { put_sum(c, &v, n, true); return true; }
+
+    /* a fraction: all negative -> sign in front */
+    bool neg = true;
+    for(int i = 0; i < v.n; i++) if(n[i] > 0) neg = false;
+    if(neg) {
+        m2_insert_string(c, "\x87");
+        for(int i = 0; i < v.n; i++) n[i] = -n[i];
+    }
+    m2_insert_frac(c);
+    put_sum(c, &v, n, true);
+    m2_right(c);
+    put_int(c, (int64_t)D);
+    m2_right(c);
+    return true;
+}
+
+//--- Entry ---------------------------------------------------------------------------
+
+char const *ev_message(int code)
+{
+    switch(code) {
+    case EV_SYNTAX:  return "Syntax ERROR";
+    case EV_NONREAL: return "Non-Real ERROR";
+    default:         return "Math ERROR";
+    }
+}
+
+int ev_line(char const *ascii, expr_t *out)
+{
+    p = ascii;
+    err = EV_OK;
+    saw_decimal = saw_exact = false;
+    value_t v = expr();
+    if(!err && *p == '>') {
+        p++;
+        int len, vi = var_index(p, &len);
+        if(vi < 0) err = EV_SYNTAX;
+        else { p += len; ev_vars[vi] = v; }
+    }
+    if(!err && *p) err = EV_SYNTAX;
+    if(!err && (isnan(v.d) || isinf(v.d) || fabs(v.d) >= 1e100)) err = EV_MATH;
+    if(err) return err;
+    ev_ans = v;
+    cursor_t c = { out, 0 };
+    if(!exact_form(v, &c)) {
+        m2_clear(out);
+        c.e = out; c.pos = 0;
+        decimal(v.d, &c);
+    }
+    return EV_OK;
+}

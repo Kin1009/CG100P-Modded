@@ -63,6 +63,8 @@ bool m2_down(cursor_t *c);
 
 /* Layout: width, rows above and below the main line's top L */
 void m2_measure(expr_t const *e, int *w, int *up, int *down);
+/* Rows really drawn above L (a fraction with a flat numerator: one less) */
+int m2_ink_up(expr_t const *e);
 /* Draw with the main line's top at L. With a cursor (the input line), the
    cursor is drawn and brackets are blue, as Calculate does. */
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c);
