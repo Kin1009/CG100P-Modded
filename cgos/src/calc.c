@@ -58,7 +58,7 @@ static cursor_t cur;
 static int sel = -1;        /* selected history line: 2i = expression i, 2i+1 = result i */
 static int scroll;          /* rows of the history above the view */
 static int hscroll;         /* px of the input line scrolled off to the left */
-static bool no_cursor;      /* behind a popup: the cursor is hidden */
+static bool no_cursor;      /* behind a popup, or the blink's off phase: the cursor is hidden */
 static int tab;             /* 0 Calculation, 1 Vector, 2 Matrix (NEXTTAB goes right, wraps) */
 static int list_sel[3], list_top[3];
 
@@ -641,6 +641,21 @@ static void execute(void)
     cur.pos = 0;
 }
 
+/* Wait for a key; meanwhile the cursor blinks (0.5 s on, 0.5 s off) */
+static int wait_key(void)
+{
+    bool on = true;
+    while(1) {
+        int k = key_wait_timeout(500);
+        if(k >= 0) { no_cursor = false; return k; }
+        if(tab || sel >= 0) continue;
+        on = !on;
+        no_cursor = !on;
+        draw();
+        no_cursor = false;
+    }
+}
+
 os_next_t calc_run(void)
 {
     if(!line) {
@@ -652,7 +667,7 @@ os_next_t calc_run(void)
     while(1) {
         keep_visible();
         draw();
-        int k = key_wait();
+        int k = wait_key();
 
         if(k == K_HOME) {
             mod = MOD_NONE;

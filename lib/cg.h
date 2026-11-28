@@ -84,6 +84,8 @@ int key_any_pressed(void);
 bool key_any_down(void);
 /* Wait for the next key press (with repeat) and return its code. */
 int key_wait(void);
+/* The same, but gives up after ms milliseconds and returns -1 (for blinking). */
+int key_wait_timeout(int ms);
 /* Wait (at most 3 s) until every key is up. */
 void key_wait_release(void);
 /* "EXE", "sin", "7"... for a code; "?" if unknown. */

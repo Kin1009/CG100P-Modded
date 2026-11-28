@@ -102,6 +102,22 @@ bool key_any_down(void)
     return false;
 }
 
+int key_wait_timeout(int ms)
+{
+    uint32_t t0 = cg_ms();
+    while(1) {
+        keys_update();
+        int code = key_any_pressed();
+        if(code >= 0)
+            return code;
+        if(g_rep_fire)
+            return g_rep_code;
+        if((int)(cg_ms() - t0) >= ms)
+            return -1;
+        cg_sleep_ms(8);
+    }
+}
+
 int key_wait(void)
 {
     while(1) {
