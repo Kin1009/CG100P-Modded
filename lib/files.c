@@ -21,14 +21,14 @@
 
 #define WRITE_CHUNK (32 << 10)
 
-enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART };
+enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART };
 
 typedef struct {
     uint16_t path[32];
     int op;
     uint8_t *buf;     /* P1 */
     int size;
-    int offset, total;   /* OP_WRITE_PART */
+    int offset, total;   /* OP_WRITE_PART (offset: OP_READ_PART too) */
     int result;
 } job_t;
 
@@ -118,6 +118,25 @@ static int os_job(void *arg)
                 rc = BFile_Read(fd, j->buf, n, 0);
                 /* Bytes read, or bytes remaining, depending on the OS */
                 rc = (rc == n || (rc >= 0 && rc == fsize - n)) ? n
+                   : (rc < 0) ? rc : -1;
+            }
+            else rc = 0;
+        }
+        j->result = rc;
+        BFile_Close(fd);
+        break;
+
+    case OP_READ_PART:
+        fd = BFile_Open(j->path, BFile_ReadOnly);
+        if(fd < 0) { j->result = fd; break; }
+        rc = BFile_Size(fd);
+        if(rc >= 0) {
+            /* Never ask for more than is there (Fugue pads with zeros) */
+            int left = rc - j->offset, n = (left < j->size) ? left : j->size;
+            if(n > 0) {
+                rc = BFile_Read(fd, j->buf, n, j->offset);
+                /* Bytes read, or bytes remaining, depending on the OS */
+                rc = (rc == n || (rc >= 0 && rc == left - n)) ? n
                    : (rc < 0) ? rc : -1;
             }
             else rc = 0;
@@ -235,6 +254,29 @@ int file_read(char const *name, void *buf, int max)
     if(!bounce)
         return ERR_MEMORY;
     int rc = run(OP_READ, name, bounce, max);
+    if(rc > 0)
+        memcpy(buf, bounce, rc);
+    kfree(bounce);
+    return rc;
+}
+
+/* Part of a file, for streaming: up to size bytes from offset. */
+int file_read_part(char const *name, int offset, void *buf, int size)
+{
+    if(!buf || offset < 0 || size < 0)
+        return ERR_ARG;
+    if(size == 0)
+        return 0;
+    if(!g_job && !(g_job = p1_alloc(sizeof *g_job)))
+        return ERR_MEMORY;
+    g_job->offset = offset;
+    if(is_p1(buf))
+        return run(OP_READ_PART, name, buf, size);
+
+    uint8_t *bounce = p1_alloc(size);
+    if(!bounce)
+        return ERR_MEMORY;
+    int rc = run(OP_READ_PART, name, bounce, size);
     if(rc > 0)
         memcpy(buf, bounce, rc);
     kfree(bounce);

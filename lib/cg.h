@@ -141,6 +141,9 @@ bool ui_confirm(char const *title, char const *text);
 
 /* Reads up to max bytes; returns the number read. */
 int file_read(char const *name, void *buf, int max);
+/* Reads up to size bytes starting at offset (for streaming a big file);
+   returns the number read, 0 at or past the end. */
+int file_read_part(char const *name, int offset, void *buf, int size);
 /* Creates or replaces the file. Sizes are rounded up to an even number of
    bytes (an OS limit). Returns 0 or an error. */
 int file_write(char const *name, void const *data, int size);
