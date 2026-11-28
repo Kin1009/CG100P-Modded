@@ -1145,7 +1145,7 @@ static void frame(bool grid, double ystep, bool labels, bool yname)
     for(int y = 27; y <= 191; y++) gpx(ax, y, OS_BLACK);
     for(int i = -60; i <= 60; i++) {
         int r = grow(i * ystep);
-        if(ystep > 0) for(int x = 1; x <= 3; x++) gpx(ax + x, r, OS_BLACK);
+        if(ystep > 0 && grid) for(int x = 1; x <= 3; x++) gpx(ax + x, r, OS_BLACK);
     }
     if(ay >= 27 && ay <= 191) {
         for(int x = 3; x <= 381; x++) px(x, ay, OS_BLACK);
@@ -1162,7 +1162,7 @@ static void frame(bool grid, double ystep, bool labels, bool yname)
     }
     if(yname) {
         bits(ax + 5, 27, y_glyph, 12, 12, OS_BLACK);
-        px(ax + 17, 32, OS_WHITE);      /* measured: the grid line breaks here */
+        px(ax + 13, 32, OS_WHITE);      /* measured: the grid line breaks here */
     }
 }
 
@@ -1286,11 +1286,12 @@ static void plot_graph(graph_t const *g, bool first)
         int last = 0;
         bool have = false;
         for(int col = 3; col <= 381; col++) {
-            /* the OS's curves are sampled about 2/3 of a column to the right and
-               their rows cut off, not rounded (fitted to its line and quadratic) */
-            double v = sm_eval(ty, &r, win.xmin + (col - 3 + 0.65) / (win.xs * 1.0025));
+            /* measured (a fit over the 11 curves, 2 pixels off in 4000): one
+               sample a column, rows cut off, the data's y range over 111.6 rows
+               from 176.3 */
+            double v = sm_eval(ty, &r, win.xmin + (col - 3) / win.xs);
             if(!isfinite(v)) { have = false; continue; }
-            double fy = 176.5 - (v - win.y0) * win.ys * 0.99875;
+            double fy = 176.3 - (v - win.y0) * win.ys * (111.6 / 112);
             int y = fy < -999 ? -999 : fy > 999 ? 999 : (int)floor(fy);
             if(have) line(col - 1, last, col, y, c);
             else gpx(col, y, c);
