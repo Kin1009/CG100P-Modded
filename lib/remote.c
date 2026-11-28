@@ -102,7 +102,7 @@ static int read_payload(void *dst, uint32_t size)
 
 static void put_begin(uint32_t size)
 {
-    uint8_t head[16];
+    uint8_t head[20];
     free(g_put_buf);
     g_put_buf = NULL;
     g_put_got = 0;
