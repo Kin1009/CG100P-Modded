@@ -2,12 +2,15 @@
 
    Measured on OS 02.20 (scrape: Equation/wf2, wf3): "Solver" blue on row 24;
    maths-font lines from row 48 in a 144-row window: the equation (as tall as
-   its 2D form), "Solve for     :x", the value of that variable (indented to
-   x 90), Lower and Upper (x 18), then the Execute button. The window shows
-   the bottom of the list unless the line lit is above it. Result: the
-   equation blue on row 54, "x=3" at x 36 on row 78, Lft= and Rgt= below.
+   its 2D form), "Solve for     :x", one line per variable with its value
+   (indented to x 90; the manual's figure shows all of them, in the order
+   they appear), Lower and Upper (x 18), then the Execute button. A list only
+   just too long (one variable) opens scrolled to its end; after that it
+   scrolls to keep the lit line and the one below it in view. Result: the equation blue on
+   row 54, "x=3" at x 36 on row 78, Lft= and Rgt= below.
 
-   Newton's method from the variable's present value, as the manual says. */
+   Newton's method from the variable's present value, as the manual says;
+   where that fails, a search for a change of sign (bisect). */
 #include "equation.h"
 #include "eqapp.h"
 
@@ -16,10 +19,11 @@
 #include <string.h>
 #include <stdlib.h>
 
-extern bopti_image_t img_eq_execute;
+extern bopti_image_t img_eq_execute, img_eq_continue;
 bool keypad_type(cursor_t *c, int k);
 
-enum { L_EQ, L_FOR, L_VALUE, L_LOWER, L_UPPER, L_EXEC, L_COUNT };
+/* what a line of Setup is; L_VALUE lines are one per variable */
+enum { L_EQ, L_FOR, L_VALUE, L_LOWER, L_UPPER, L_EXEC };
 
 #define MAXVARS 29
 
@@ -29,6 +33,7 @@ static int target;              /* index into vars: the one to solve for */
 static int line;                /* Setup: the line lit */
 static int off;                 /* the window's scroll */
 static double lower = -9e99, upper = 9e99;
+static bool fresh;              /* the equation was just entered */
 static bool on_result, converged;
 static double res_x, res_lft, res_rgt;
 
@@ -68,6 +73,19 @@ static void var_name(int v, char *out)
     else strcpy(out, v == 26 ? "\x90" : v == 27 ? "\xe6\x47" : "r");
 }
 
+static int line_count(void) { return 2 + nvars + 3; }
+
+static int kind_of(int i)
+{
+    if(i == 0) return L_EQ;
+    if(i == 1) return L_FOR;
+    if(i < 2 + nvars) return L_VALUE;
+    return L_LOWER + (i - 2 - nvars);
+}
+
+/* the variable of a L_VALUE line */
+static int line_var(int i) { return vars[i - 2]; }
+
 //--- Text ------------------------------------------------------------------------------
 
 /* v as the Solver's lines show it (Norm1, with the OS's exponent) */
@@ -94,7 +112,7 @@ static int eq_height(expr_t const *e)
 {
     int w, up, down;
     m2_measure(e, &w, &up, &down);
-    return up + (down > 24 ? down : 24);
+    return up + down + 3;       /* 24 for plain text; the manual's fraction */
 }
 
 static void pencil_at(int y)
@@ -115,8 +133,9 @@ static void chevron_at(int y)
 }
 
 /* The lines other than the equation, at screen row y */
-static void setup_line(int k, int y, bool lit, expr_t const *edit, cursor_t const *cur)
+static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t const *cur)
 {
+    int k = kind_of(i);
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
     if(k == L_EXEC) {
         if(y + 24 <= 192)
@@ -125,7 +144,7 @@ static void setup_line(int k, int y, bool lit, expr_t const *edit, cursor_t cons
     }
     if(lit) eq_bar(0, y, 378, y + 23, OS_BLACK);
     char name[4], num[64];
-    var_name(vars[target], name);
+    var_name(k == L_VALUE ? line_var(i) : vars[target], name);
     int x = 18;
     if(k == L_FOR) {
         eq_put(0, y, OSF_MATH, fg, "Solve for");
@@ -143,7 +162,7 @@ static void setup_line(int k, int y, bool lit, expr_t const *edit, cursor_t cons
         m2_clip_x(0, OS_W - 1);
     }
     else {
-        number_text(k == L_VALUE ? ev_vars[vars[target]].d : k == L_LOWER ? lower : upper, num, sizeof num);
+        number_text(k == L_VALUE ? ev_vars[line_var(i)].d : k == L_LOWER ? lower : upper, num, sizeof num);
         eq_put(x, y, OSF_MATH, fg, num);
         if(lit) pencil_at(y);
     }
@@ -164,14 +183,19 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
     }
     else {
         int h = eq_height(eqn), up = eq_up(eqn);
-        int total = h + (L_COUNT - 1) * 24;
+        int count = line_count();
+        int total = h + (count - 1) * 24;
         int max = total > 144 ? total - 144 : 0;
         int top = line == L_EQ ? 0 : h + (line - 1) * 24;       /* in the list */
         int bot = line == L_EQ ? h : top + 24;
-        off = max;
+        if(fresh) { off = max < 24 ? max : 0; fresh = false; }
+        if(off > max) off = max;
         if(top < off) off = top;
-        if(bot - off > 144) off = bot - 144;
-        for(int k = 1; k < L_COUNT; k++) {
+        /* going down, the line after the lit one stays in view too (the
+           manual's figure with Lower lit shows Upper) */
+        int next = line + 1 < count ? bot + 24 : bot;
+        if(next - off > 144) off = next - 144;
+        for(int k = 1; k < count; k++) {
             int y = 48 - off + h + (k - 1) * 24;
             if(y >= 48 && y + 24 <= 192)
                 setup_line(k, y, k == line && edit_line < 0, k == edit_line ? edit : NULL, cur);
@@ -219,8 +243,9 @@ void solver_draw_result(void)
     number_text(res_rgt, num, sizeof num);
     x = eq_put(0, y + 48, OSF_MATH, OS_BLACK, "Rgt=");
     eq_put(x, y + 48, OSF_MATH, OS_BLACK, num);
-    /* not converged: the Continue button (not captured; drawn like Execute) */
-    if(!converged && y + 96 <= 192) eq_put(288, y + 72, OSF_MENU, OS_BLACK, "[Continue]");
+    /* not converged: the Continue button (the manual's picture of it; its
+       place was not captured, so it sits where Execute does) */
+    if(!converged) dimage(OS_X + 282, OS_Y + 168, &img_eq_continue);
     eq_tab_bar(TB_SOLVED);
 }
 
@@ -273,6 +298,7 @@ static int newton(int v, double x0, double *root)
         if(i == 6) return 2;
         x = also[i];
     }
+    bool ran_out = true;
     for(int it = 0; it < 200; it++) {
         if(f == 0) { *root = x; return 0; }
         double h = 1e-7 * (fabs(x) > 1e-3 ? fabs(x) : 1e-3), fp, fm, d;
@@ -280,7 +306,7 @@ static int newton(int v, double x0, double *root)
         if(up && dn) d = (fp - fm) / (2 * h);
         else if(up) d = (fp - f) / h;
         else if(dn) d = (f - fm) / h;
-        else break;
+        else { ran_out = false; break; }
         if(d == 0 || !isfinite(d)) {
             x += x == 0 ? 0.1 : fabs(x) * 0.1;      /* off the flat spot */
             if(x > upper || !f_at(v, x, &f)) break;
@@ -306,7 +332,50 @@ static int newton(int v, double x0, double *root)
     *root = x;
     double l, r;
     if(!side_values(v, x, &l, &r)) return 2;
+    /* still moving after every step: not converged, however small Lft - Rgt
+       looks (1/x = 0 runs off to infinity) */
+    if(ran_out) return 1;
     return fabs(l - r) <= 1e-8 * (1 + fabs(l) + fabs(r)) ? 0 : 1;
+}
+
+/* When Newton goes round in circles or runs off: look outwards from x0 for a
+   change of sign inside the limits and halve it down. A jump across a pole
+   changes sign too, so the two sides must really meet. */
+static bool bisect(int v, double x0, double *root)
+{
+    if(x0 < lower) x0 = lower;
+    if(x0 > upper) x0 = upper;
+    double at[2] = { x0, x0 }, fat[2];
+    bool have[2];
+    have[0] = have[1] = f_at(v, x0, &fat[0]);
+    fat[1] = fat[0];
+    double step = 0.01;
+    for(int i = 0; i < 120; i++, step *= 1.25) {
+        for(int side = 0; side < 2; side++) {
+            double x = at[side] + (side ? step : -step), f = 0;
+            if(x < lower) x = lower;
+            if(x > upper) x = upper;
+            if(x == at[side]) continue;
+            bool ok = f_at(v, x, &f);
+            if(ok && have[side] && (f == 0 || (f < 0) != (fat[side] < 0))) {
+                double a = at[side], b = x, fa = fat[side];
+                for(int k = 0; k < 200 && f != 0; k++) {
+                    double m = (a + b) / 2, fm;
+                    if(m == a || m == b || !f_at(v, m, &fm)) break;
+                    if(fm == 0) { a = b = m; break; }
+                    if((fm < 0) == (fa < 0)) { a = m; fa = fm; }
+                    else b = m;
+                }
+                double m = f == 0 ? x : (a + b) / 2, l, r;
+                if(side_values(v, m, &l, &r) && fabs(l - r) <= 1e-8 * (1 + fabs(l) + fabs(r))) {
+                    *root = m;
+                    return true;
+                }
+            }
+            at[side] = x; fat[side] = f; have[side] = ok;
+        }
+    }
+    return false;
 }
 
 static void execute(void)
@@ -316,6 +385,10 @@ static void execute(void)
     value_t keep = ev_vars[v];
     double x;
     int rc = lower > upper ? 2 : newton(v, keep.d, &x);
+    if(rc && lower <= upper) {
+        double other;
+        if(bisect(v, keep.d, &other)) { x = other; rc = 0; }
+    }
     if(rc == 2) {
         ev_vars[v] = keep;
         eq_error(lower > upper ? "Range ERROR" : "Can\x27t Solve!", NULL, solver_draw_setup);
@@ -344,11 +417,14 @@ static bool enter(int k_line, int first)
     cursor_t c = { e, e->n };
     if(first >= 0) keypad_type(&c, first);
     else if(k_line != L_EQ) {
-        double v = k_line == L_VALUE ? ev_vars[vars[target]].d : k_line == L_LOWER ? lower : upper;
+        int kd = kind_of(k_line);
+        double v = kd == L_VALUE ? ev_vars[line_var(k_line)].d : kd == L_LOWER ? lower : upper;
         char t[32];
         ev_num_text(v, 10, '\x87', t, sizeof t);
         if(!strchr(t, 'E')) m2_insert_string(&c, t);
     }
+    char before[160] = "";
+    if(first < 0 && k_line != L_EQ) m2_to_ascii(e, before, sizeof before);
     bool done = false, keep = false;
     while(!done) {
         draw_setup_with(k_line, e, &c);
@@ -366,17 +442,23 @@ static bool enter(int k_line, int first)
                 target = 0;
                 for(int i = 0; i < nvars; i++) if(vars[i] == old) target = i;
                 if(!nvars) { eqn = NULL; keep = false; eq_error("Variable ERROR", NULL, solver_draw_setup); break; }
-                line = L_FOR;
+                line = 1;                       /* Solve for */
+                fresh = true;
                 return true;
             }
             char ascii[160];
             m2_to_ascii(e, ascii, sizeof ascii);
             double r;
+            if(before[0] && !strcmp(ascii, before)) {   /* unchanged: kept exactly */
+                if(line < line_count() - 1) line++;
+                m2_free(e);
+                return true;
+            }
             if(!ev_value(ascii, &r)) { eq_error("Syntax ERROR", NULL, solver_draw_setup); continue; }
-            if(k_line == L_VALUE) ev_vars[vars[target]] = eq_number(r);
-            if(k_line == L_LOWER) lower = r;
-            if(k_line == L_UPPER) upper = r;
-            if(line < L_EXEC) line++;
+            if(kind_of(k_line) == L_VALUE) ev_vars[line_var(k_line)] = eq_number(r);
+            if(kind_of(k_line) == L_LOWER) lower = r;
+            if(kind_of(k_line) == L_UPPER) upper = r;
+            if(line < line_count() - 1) line++;
             m2_free(e);
             return true;
         }
@@ -432,22 +514,23 @@ int solver_key(int k)
     }
     if(k == K_BACK || k == K_PREVTAB) return SV_TO_TYPE;
     if(!eqn) {
-        line = L_EQ;
+        line = 0;
         if(k == K_TOOLS) tools();
         else if(k == K_OK || k == K_EXE) enter(L_EQ, -1);
         else if(eq_types_something(k)) enter(L_EQ, k);
         return SV_STAY;
     }
-    if(k == K_UP) line = (line + L_COUNT - 1) % L_COUNT;
-    if(k == K_DOWN) line = (line + 1) % L_COUNT;
+    if(k == K_UP) line = (line + line_count() - 1) % line_count();
+    if(k == K_DOWN) line = (line + 1) % line_count();
+    int kd = kind_of(line);
     if(k == K_TOOLS) tools();
     else if(k == K_NEXTTAB) execute();
-    else if(k == K_DEL && line == L_EQ) delete_equation();
+    else if(k == K_DEL && kd == L_EQ) delete_equation();
     else if(k == K_OK || k == K_EXE || k == K_RIGHT) {
-        if(line == L_FOR) solve_for_menu();
-        else if(line == L_EXEC) { if(k != K_RIGHT) execute(); }
+        if(kd == L_FOR) solve_for_menu();
+        else if(kd == L_EXEC) { if(k != K_RIGHT) execute(); }
         else enter(line, -1);
     }
-    else if(line != L_FOR && line != L_EXEC && eq_types_something(k)) enter(line, k);
+    else if(kd != L_FOR && kd != L_EXEC && eq_types_something(k)) enter(line, k);
     return SV_STAY;
 }

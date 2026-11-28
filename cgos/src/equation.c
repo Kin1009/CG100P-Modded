@@ -524,11 +524,14 @@ static void edit_cell(int first)
     value_t *v = &t->c[type == TYPE_SIMUL ? t->row : 0][t->col];
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
+    /* the line as it was filled in: left unchanged, the cell keeps its value
+       to full precision (a fraction stays a fraction) */
+    char before[200] = "";
     if(first >= 0) keypad_type(&c, first);
     else if(v->d != 0) {
-        char s[32];
-        ev_num_text(v->d, 10, NEG[0], s, sizeof s);
-        if(!strchr(s, 'E')) m2_insert_string(&c, s);
+        ev_show(*v, v->exact ? 1 : 2, e);
+        c.pos = e->n;
+        m2_to_ascii(e, before, sizeof before);
     }
     while(1) {
         draw_editor_with(e, &c);
@@ -536,10 +539,14 @@ static void edit_cell(int first)
         int k = key_wait();
         if(k == K_EXE || k == K_OK || ((k == K_UP || k == K_DOWN) && !keypad_type(&c, k))) {
             if(m2_empty(e)) break;
-            value_t r;
-            int rc = evaluate(e, &r);
-            if(rc != EV_OK) { eq_error(ev_message(rc), NULL, draw_editor); continue; }
-            *v = r;
+            char now[200];
+            m2_to_ascii(e, now, sizeof now);
+            if(!before[0] || strcmp(now, before)) {
+                value_t r;
+                int rc = evaluate(e, &r);
+                if(rc != EV_OK) { eq_error(ev_message(rc), NULL, draw_editor); continue; }
+                *v = r;
+            }
             if(k == K_EXE || k == K_OK) editor_next();
             else if(type == TYPE_SIMUL)
                 t->row = (t->row + (k == K_UP ? t->num - 1 : 1)) % t->num;
@@ -670,12 +677,13 @@ static void draw_result(void)
         char text[48];
         root_text(&re, &im, text, sizeof text);
         eq_put(x1 + 1 - os_text_width(OSF_MENU, text), y, OSF_MENU, s ? OS_WHITE : OS_BLACK, text);
-        /* a repeated root: how many times, right of the table (manual; no
-           capture) */
+        /* a repeated root: "x3" in magenta right of the table (placed from
+           the manual's figure; not captured) */
         if(mult > 1) {
             char m[8];
             snprintf(m, sizeof m, "%d", mult);
-            eq_put(x1 + 14, y, OSF_MENU, OS_BLACK, m);
+            eq_put(x1 + 34, y, OSF_MENU, 0xf81f, "\xa9");
+            eq_put(x1 + 48, y, OSF_MENU, 0xf81f, m);
         }
     }
     int bottom = 54 + 24 * (seen - 1) + 12;
