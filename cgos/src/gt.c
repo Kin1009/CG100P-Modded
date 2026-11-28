@@ -653,32 +653,60 @@ static double gfun(int a, int b, int deriv, double x, bool *ok)
     return v;
 }
 
-/* Zeros of g over the window (sign changes between pixel columns, refined
-   by bisection), left to right */
+/* Zeros of g over the window, left to right: sign changes between pixel
+   columns refined by bisection; a sample that is exactly zero is a zero; a
+   touching zero (x² at 0: no sign change) is found where |g| has a local
+   minimum that refines (golden section) to practically 0. */
 static int find_zeros(int a, int b, int deriv, double *out, int max)
 {
-    int n = 0;
-    double step = (xmax - xmin) / (GX1 - GX0);
-    bool okp;
-    double xp = xmin, gp = gfun(a, b, deriv, xp, &okp);
-    for(int i = 1; i <= GX1 - GX0 && n < max; i++) {
+    int n = 0, cols = GX1 - GX0;
+    double step = (xmax - xmin) / cols, scale = 0;
+    static double gx_[GX1 - GX0 + 1];
+    static bool ok_[GX1 - GX0 + 1];
+    for(int i = 0; i <= cols; i++) {
+        gx_[i] = gfun(a, b, deriv, xmin + i * step, &ok_[i]);
+        if(ok_[i] && fabs(gx_[i]) > scale && fabs(gx_[i]) < 1e30) scale = fabs(gx_[i]);
+    }
+    double tiny = 1e-9 * (scale > 1 ? scale : 1);
+    for(int i = 0; i <= cols && n < max; i++) {
         double x = xmin + i * step;
-        bool ok;
-        double gx = gfun(a, b, deriv, x, &ok);
-        if(ok && okp && (gp == 0 || (gp < 0) != (gx < 0))) {
-            double lo = xp, hi = x, glo = gp;
+        if(!ok_[i]) continue;
+        if(gx_[i] == 0) { out[n++] = x; continue; }
+        if(i > 0 && ok_[i - 1] && gx_[i - 1] != 0 && (gx_[i - 1] < 0) != (gx_[i] < 0)) {
+            double lo = x - step, hi = x, glo = gx_[i - 1];
             for(int it = 0; it < 80; it++) {
                 double m = (lo + hi) / 2;
                 bool om;
                 double gm = gfun(a, b, deriv, m, &om);
                 if(!om) break;
-                if((gm < 0) == (glo < 0) && gm != 0) { lo = m; glo = gm; } else hi = m;
+                if(gm == 0) { lo = hi = m; break; }
+                if((gm < 0) == (glo < 0)) { lo = m; glo = gm; } else hi = m;
             }
             double r = (lo + hi) / 2;
-            if(fabs(r) < 1e-10) r = 0;
-            if(!deriv || fabs(gx - gp) < 1e6) out[n++] = r;
+            /* a jump through infinity (tan, 1/x) is not a zero */
+            bool o2;
+            if(fabs(gfun(a, b, deriv, r, &o2)) < 1e-6 * (scale > 1 ? scale : 1) || deriv) {
+                if(fabs(r) < 1e-10) r = 0;
+                out[n++] = r;
+            }
+            continue;
         }
-        xp = x; gp = gx; okp = ok;
+        if(i > 0 && i < cols && ok_[i - 1] && ok_[i + 1] && fabs(gx_[i]) <= fabs(gx_[i - 1])
+           && fabs(gx_[i]) < fabs(gx_[i + 1]) && (gx_[i - 1] < 0) == (gx_[i] < 0)
+           && (gx_[i + 1] < 0) == (gx_[i] < 0)) {
+            double lo = x - step, hi = x + step, gr = 0.6180339887498949;
+            for(int it = 0; it < 80; it++) {
+                double m1 = hi - gr * (hi - lo), m2 = lo + gr * (hi - lo);
+                bool o1, o2;
+                if(fabs(gfun(a, b, deriv, m1, &o1)) < fabs(gfun(a, b, deriv, m2, &o2))) hi = m2; else lo = m1;
+            }
+            double r = (lo + hi) / 2;
+            bool o;
+            if(fabs(gfun(a, b, deriv, r, &o)) < tiny) {
+                if(fabs(r) < 1e-7 * (xmax - xmin)) r = 0;
+                out[n++] = r;
+            }
+        }
     }
     return n;
 }
