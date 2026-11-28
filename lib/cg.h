@@ -144,6 +144,9 @@ int file_read(char const *name, void *buf, int max);
 /* Creates or replaces the file. Sizes are rounded up to an even number of
    bytes (an OS limit). Returns 0 or an error. */
 int file_write(char const *name, void const *data, int size);
+/* A big file in parts: offset 0 first (creates it with size total), then the
+   rest in order; even part sizes except the last. Use for files over ~64 KB. */
+int file_write_part(char const *name, int offset, void const *data, int size, int total);
 /* Size in bytes, or an error. */
 int file_size(char const *name);
 int file_delete(char const *name);

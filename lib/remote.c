@@ -132,7 +132,12 @@ static void put_end(void)
     if(g_put_buf && g_put_got == g_put_size) {
         /* Saving is an OS call: give the OS its USB back while it runs */
         usb_close();
-        rc = file_write(g_put_name, g_put_buf, g_put_size);
+        /* in 32 KB parts: a 1 MB add-in in one OS call froze the calculator */
+        rc = 0;
+        for(uint32_t off = 0; off < g_put_size && rc >= 0; off += 32768) {
+            uint32_t n = g_put_size - off < 32768 ? g_put_size - off : 32768;
+            rc = file_write_part(g_put_name, off, g_put_buf + off, n, g_put_size);
+        }
         usb_interface_t const *interfaces[] = { &usb_ff_bulk, NULL };
         usb_open(interfaces, GINT_CALL_NULL);
         usb_open_wait();

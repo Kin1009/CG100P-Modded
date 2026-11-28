@@ -21,13 +21,14 @@
 
 #define WRITE_CHUNK (32 << 10)
 
-enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE };
+enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART };
 
 typedef struct {
     uint16_t path[32];
     int op;
     uint8_t *buf;     /* P1 */
     int size;
+    int offset, total;   /* OP_WRITE_PART */
     int result;
 } job_t;
 
@@ -159,6 +160,24 @@ static int os_job(void *arg)
         break;
     }
 
+    case OP_WRITE_PART: {
+        /* offset 0: a new file of the total size; then each part in place */
+        if(j->offset == 0) {
+            rc = BFile_Remove(j->path);
+            if(rc < 0 && rc != BFile_EntryNotFound) { j->result = rc; break; }
+            int total = j->total;
+            rc = BFile_Create(j->path, BFile_File, &total);
+            if(rc < 0) { j->result = rc; break; }
+        }
+        fd = BFile_Open(j->path, BFile_WriteOnly);
+        if(fd < 0) { j->result = fd; break; }
+        if(j->offset) BFile_Seek(fd, j->offset);
+        rc = write_all(fd, j->buf, j->size);
+        BFile_Close(fd);
+        j->result = (rc < 0) ? rc : 0;
+        break;
+    }
+
     case OP_DELETE:
         rc = BFile_Remove(j->path);
         j->result = (rc >= 0 || rc == BFile_EntryNotFound) ? 0 : rc;
@@ -238,6 +257,28 @@ int file_write(char const *name, void const *data, int size)
             bounce[size] = 0;
     }
     int rc = run(OP_WRITE, name, bounce, even);
+    kfree(bounce);
+    return rc;
+}
+
+/* A big file written in parts (each its own OS call, so neither the P1
+   bounce buffer nor the time spent in the OS grows with the file): call with
+   offset 0 first (creates the file of size total), then the following parts
+   in order. Sizes must be even except the last part. */
+int file_write_part(char const *name, int offset, void const *data, int size, int total)
+{
+    if(size < 0 || offset < 0 || total < offset + size)
+        return ERR_ARG;
+    int even = (size + 1) & ~1;
+    uint8_t *bounce = p1_alloc(even > 0 ? even : 2);
+    if(!bounce)
+        return ERR_MEMORY;
+    memcpy(bounce, data, size);
+    if(even > size) bounce[size] = 0;
+    if(!g_job && !(g_job = p1_alloc(sizeof *g_job))) { kfree(bounce); return ERR_MEMORY; }
+    g_job->offset = offset;
+    g_job->total = (total + 1) & ~1;
+    int rc = run(OP_WRITE_PART, name, bounce, even);
     kfree(bounce);
     return rc;
 }
