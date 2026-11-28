@@ -56,6 +56,21 @@ static double sm_med(sm_pair_t const *p, int n, double lo, double len)
     return (sm_at(p, n, lo + h - 1) + sm_at(p, n, lo + h)) / 2;
 }
 
+/* Settings > Q1Q3 Type: OnData takes Q1 and Q3 from the data itself, the
+   first value whose cumulative frequency reaches 1/4 (3/4). Not checked
+   against the OS: no capture of its results. */
+static bool sm_ondata;
+
+static double sm_reach(sm_pair_t const *p, int n, double want)
+{
+    double c = 0;
+    for(int i = 0; i < n; i++) {
+        c += p[i].f;
+        if(c >= want - 1e-9) return p[i].x;
+    }
+    return n ? p[n - 1].x : 0;
+}
+
 static bool sm_one(double const *x, double const *f, int n, sm_one_t *o)
 {
     static sm_pair_t p[SM_MAX];
@@ -96,6 +111,10 @@ static bool sm_one(double const *x, double const *f, int n, sm_one_t *o)
     o->med = sm_med(p, m, 0, c);
     o->q1 = half > 0 ? sm_med(p, m, 0, half) : o->med;
     o->q3 = half > 0 ? sm_med(p, m, c - half, half) : o->med;
+    if(sm_ondata) {
+        o->q1 = sm_reach(p, m, c / 4);
+        o->q3 = sm_reach(p, m, 3 * c / 4);
+    }
     o->modef = 0;
     for(int i = 0; i < m; i++) if(p[i].f > o->modef) o->modef = p[i].f;
     o->nmode = 0;

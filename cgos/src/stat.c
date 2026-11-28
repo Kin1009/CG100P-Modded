@@ -41,6 +41,7 @@ enum { ST_CALC, ST_GRAPH, ST_TEST, ST_INTERVAL };
 
 static double lists[NLIST][LROWS];
 static int len[NLIST];
+static int list_colour[NLIST];          /* Tools > Color; 0 black */
 
 static int screen;
 static int lcol, lrow, ltop, lleft;     /* lrow: -1 the name, 0 SUB, 1.. data */
@@ -318,7 +319,7 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
             if(i <= len[l]) {
                 cell_text(lists[l][i - 1], t, sizeof t);
                 put_text(x + 80 - os_text_width(OSF_MENU, t), y + 4, OSF_MENU,
-                         s ? OS_WHITE : OS_BLACK, t);
+                         s ? OS_WHITE : popup_colours[list_colour[l]], t);
             }
         }
     }
@@ -331,7 +332,7 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
     else if(lrow >= 1 && lrow <= len[lcol]) {
         char t[32];
         fit_text(lists[lcol][lrow - 1], 20, t, sizeof t);
-        put_text(OS_W - os_text_width(OSF_MATH, t), 168, OSF_MATH, OS_BLACK, t);
+        put_text(OS_W - 6 - os_text_width(OSF_MATH, t), 168, OSF_MATH, OS_BLACK, t);
     }
     tabs(TB_LIST);
 }
@@ -411,11 +412,20 @@ static void sort_list(bool down)
     }
 }
 
+
+
+static void colour_value(int i, int y, bool sel)
+{
+    if(i == 5) popup_swatch(296, y, popup_colours[list_colour[lcol]], sel ? OS_WHITE : OS_BLACK);
+}
+
 static void list_tools(void)
 {
-    static char const *const top[6] = { "Sort/Jump", "Edit", "Delete", "Insert", "View Window",
-        "Input Descriptions" };
-    int r = labels_menu("Tools", top, 5, 1u | (1u << 2), draw_list);
+    static char const *const top[7] = { "Sort/Jump", "Edit", "Delete", "Insert", "View Window",
+        "Color", "CSV" };
+    popup_art = colour_value;
+    int r = labels_menu("Tools", top, 7, 1u | (1u << 2) | (1u << 5) | (1u << 6), draw_list);
+    popup_art = NULL;
     if(r == 0) {
         static char const *const s[4] = { "Sort Ascending", "Sort Descending", "Jump to Top",
             "Jump to Bottom" };
@@ -425,7 +435,7 @@ static void list_tools(void)
         if(q == 2) lrow = 1;
         if(q == 3) lrow = len[lcol] ? len[lcol] : 1;
     }
-    if(r == 1) enter_cell(lrow >= 1 && lrow <= len[lcol] ? -1 : -1);
+    if(r == 1) enter_cell(-1);
     if(r == 2) {
         static char const *const d[3] = { "One Value", "One List", "All Lists" };
         int q = labels_menu("Tools > Delete", d, 3, 0, draw_list);
@@ -444,6 +454,24 @@ static void list_tools(void)
         for(int i = len[lcol]; i >= lrow; i--) lists[lcol][i] = lists[lcol][i - 1];
         lists[lcol][lrow - 1] = 0;
         len[lcol]++;
+    }
+    if(r == 5) {
+        popitem_t o[7];
+        for(int i = 0; i < 7; i++) {
+            static char const *const labels[7] = { "\x03" "0Black", "\x03" "1Blue",
+                "\x03" "2Red", "\x03" "3Magenta", "\x03" "4Green", "\x03" "5Cyan",
+                "\x03" "6Yellow" };
+            o[i].label = labels[i];
+            o[i].value = NULL;
+            o[i].flags = POP_CHECK_ANY | (i == list_colour[lcol] ? POP_CHECK : 0);
+        }
+        int q = menu("Tools > Color", o, 7, 0, draw_list);
+        if(q >= 0) list_colour[lcol] = q;
+    }
+    if(r == 6) {
+        /* the lists are not written to or read from CSV files here */
+        popitem_t const o[2] = { { "Load", NULL, POP_CHEVRON }, { "Save As", NULL, 0 } };
+        menu("Tools > CSV", o, 2, 0, draw_list);
     }
 }
 
@@ -979,8 +1007,11 @@ static char const *test_run(bool interval)
             }
             crit = (lo + hi) / 2;
         }
+        /* measured: the bounds are rounded to 9 digits, not cut to fit */
         add("Lower", one.mean - crit * se);
+        ev_num_text(one.mean - crit * se, 9, NEG, rl[nrl - 1].val, sizeof rl[0].val);
         add("Upper", one.mean + crit * se);
+        ev_num_text(one.mean + crit * se, 9, NEG, rl[nrl - 1].val, sizeof rl[0].val);
     }
     add(XB, one.mean);
     add("sx", one.ssd);
@@ -1482,6 +1513,11 @@ static void out_tools(void)
         if(ctype >= C_REG0) labels_menu("Tools", t, 2, 0, draw_text_results);
         return;
     }
+    if(out_kind == O_TEST || out_kind == O_INTERVAL) {
+        static char const *const t[1] = { "Save Result in List" };
+        labels_menu("Tools", t, 1, 0, draw_text_results);
+        return;
+    }
     if(out_kind != O_GRAPH) return;
     int ty = graphs[drawn].type;
     if(ty == G_PIE || ty == G_BAR) return;
@@ -1494,32 +1530,245 @@ static void out_tools(void)
 
 //--- Settings -------------------------------------------------------------------------
 
+/* The Fraction Result and FORMAT Key pictures */
+static uint32_t const frac_art[16] = { 0x3ffe0000, 0x3ffe0000, 0x3ffe0000, 0x3ffe0000, 0x3ffe0000,
+    0x3ffe0000, 0x00000000, 0xffff8000, 0xffff8000, 0x00000000, 0x3ffe0000, 0x3ffe0000, 0x30060000,
+    0x30060000, 0x3ffe0000, 0x3ffe0000 };
+static uint32_t const mixed_art[16] = { 0x000fff80, 0x000fff80, 0x000c0180, 0x000c0180, 0x000fff80,
+    0xff8fff80, 0xff800000, 0xffbfffe0, 0xffbfffe0, 0xff800000, 0xff8fff80, 0x000fff80, 0x000c0180,
+    0x000c0180, 0x000fff80, 0x000fff80 };
+/* Sketch Line: the stroke inside its box, at (4, 3) of the 28 x 17 box */
+static uint32_t const stroke_art[5][11] = {
+    { 0x00000, 0x00060, 0x000c0, 0x00180, 0x00300, 0x00600, 0x00c00, 0x01800, 0x03000, 0x06000, 0x00000 },
+    { 0x00000, 0x00060, 0x000e0, 0x001c0, 0x00380, 0x00700, 0x00e00, 0x01c00, 0x03800, 0x03000, 0x00000 },
+    { 0x00000, 0x00060, 0x00000, 0x00180, 0x00000, 0x00600, 0x00000, 0x01800, 0x00000, 0x06000, 0x00000 },
+    { 0x00000, 0x00000, 0x000c0, 0x000c0, 0x00000, 0x00600, 0x00600, 0x00000, 0x03000, 0x03000, 0x00000 },
+    { 0x00000, 0x00020, 0x00040, 0x00080, 0x00100, 0x00200, 0x00400, 0x00800, 0x01000, 0x02000, 0x00000 } };
+
+static void stroke_box(int x, int y, int k, bool sel)
+{
+    uint16_t fg = sel ? OS_WHITE : OS_BLACK;
+    popup_swatch(x, y, sel ? OS_BLACK : OS_WHITE, fg);
+    for(int j = 0; j < 11; j++)
+        for(int i = 0; i < 20; i++)
+            if((stroke_art[k][j] >> (19 - i)) & 1) px(x + 4 + i, y + 3 + j, fg);
+}
+
+static int set_view, set_q1q3, set_file, set_grid = 2, set_axes = 2, set_plot = 4,
+           set_sketch, set_complex, set_back;
+static bool set_subname = true, set_coord = true, set_label = true, set_showeq = true,
+            set_eng, set_numbers = true;
+
+/* Rows of the main list: badges past E, and the two pictured values */
+static void settings_rows(int i, int y, bool sel)
+{
+    if(i >= 15) badge_at(40, y - 2, i, sel);
+    if(i == 10) popup_swatch(296, y, popup_colours[set_plot], sel ? OS_WHITE : OS_BLACK);
+    if(i == 11) stroke_box(296, y, set_sketch, sel);
+}
+
+static char const *const *sketch_names;
+static void sketch_rows(int i, int y, bool sel)
+{
+    stroke_box(85, y, i, sel);
+    put_text(119, y, OSF_MENU, sel ? OS_WHITE : OS_BLACK, sketch_names[i]);
+}
+
+static void fraction_rows(int i, int y, bool sel)
+{
+    bits(86, y + 1, i ? mixed_art : frac_art, 16, i ? 27 : 17, sel ? OS_WHITE : OS_BLACK);
+}
+
+static void format_rows(int i, int y, bool sel)
+{
+    if(i) return;
+    uint16_t fg = sel ? OS_WHITE : OS_BLACK;
+    bits(86, y + 1, frac_art, 16, 17, fg);
+    put_text(104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> */
+    put_text(115, y, OSF_MENU, fg, "\x86");
+    put_text(130, y, OSF_MENU, fg, "\xe6\x94");
+    put_text(150, y, OSF_MENU, fg, "Decimal");
+}
+
+/* A Settings submenu: n choices, a check on cur. Returns the one picked. */
+static int choose(char const *title, char const *const *labels, int n, int cur,
+                  void (*behind)(void))
+{
+    popitem_t o[8];
+    for(int i = 0; i < n && i < 8; i++) {
+        o[i].label = labels[i];
+        o[i].value = NULL;
+        o[i].flags = POP_CHECK_ANY | (i == cur ? POP_CHECK : 0);
+    }
+    int r = menu(title, o, n, 0, behind);
+    return r;
+}
+
+static char const *const colour_labels[7] = { "\x03" "0Black", "\x03" "1Blue", "\x03" "2Red",
+    "\x03" "3Magenta", "\x03" "4Green", "\x03" "5Cyan", "\x03" "6Yellow" };
+
 static void settings_menu(void (*behind)(void))
 {
     static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
+    static char const *const views[2] = { "Auto", "Manual" };
+    static char const *const q13[2] = { "Standard", "OnData" };
+    static char const *const files[6] = { "File1", "File2", "File3", "File4", "File5", "File6" };
+    static char const *const grids[3] = { "On", "Off", "Line" };
+    static char const *const axes[3] = { "On", "Off", "Scale" };
+    static char const *const cplx[3] = { "Real", "a+b\x7f\x50", "r\x7f\x54\xe6\x47" };
+    static char const *const backs[2] = { "None", "Open" };
     int sel = 0;
     while(1) {
         int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-        popitem_t const items[3] = {
+#define TOG(on) NULL, (on) ? POP_TOGGLE_ON : POP_TOGGLE_OFF
+        popitem_t const items[19] = {
             { "Angle", angles[ai], POP_CHEVRON },
-            { "Grid", grid_off ? "Off" : "Line", POP_CHEVRON },
+            { "View Window", views[set_view], POP_CHEVRON },
+            { "Q1Q3 Type", q13[set_q1q3], POP_CHEVRON },
+            { "Sub Name", TOG(set_subname) },
+            { "List File", files[set_file], POP_CHEVRON },
+            { "Coord", TOG(set_coord) },
+            { "Grid", grids[set_grid], POP_CHEVRON },
+            { "Axes", axes[set_axes], POP_CHEVRON },
+            { "Label", TOG(set_label) },
+            { "Show Equation", TOG(set_showeq) },
+            { "Plot/Line Color", NULL, POP_CHEVRON },
+            { "Sketch Line", NULL, POP_CHEVRON },
+            { "Complex Mode", cplx[set_complex], POP_CHEVRON },
             { "Display", "Norm1", POP_CHEVRON },
+            { "Fraction Result", "\x01", POP_CHEVRON },
+            { "Background", backs[set_back], POP_CHEVRON },
+            { "\xa9" "10\xe6\xe9 Key", "\xe6\xf4\xe6\xf5\xe6\xe8", POP_CHEVRON },
+            { "Show Option Numbers", TOG(set_numbers) },
+            { "FORMAT Key", "Toggle", POP_CHEVRON },
         };
-        sel = menu("Settings", items, 3, sel, behind);
+#undef TOG
+        popup_art = settings_rows;
+        sel = menu("Settings", items, 19, sel, behind);
+        popup_art = NULL;
         if(sel < 0) return;
-        if(sel == 0) {
-            popitem_t o[3];
-            for(int i = 0; i < 3; i++) {
-                o[i].label = angles[i];
-                o[i].value = NULL;
-                o[i].flags = POP_CHECK_ANY | (i == ai ? POP_CHECK : 0);
-            }
-            int r = menu("Settings > Angle", o, 3, 0, behind);
+        int c = -1;
+        switch(sel) {
+        case 0: {
             static int const code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
-            if(r >= 0) ev_angle = code[r];
+            c = choose("Settings > Angle", angles, 3, ai, behind);
+            if(c >= 0) ev_angle = code[c];
+            break;
         }
-        if(sel == 1) grid_off = !grid_off;
+        case 1:
+            c = choose("Settings > View Window", views, 2, set_view, behind);
+            if(c >= 0) set_view = c;
+            break;
+        case 2:
+            c = choose("Settings > Q1Q3 Type", q13, 2, set_q1q3, behind);
+            if(c >= 0) sm_ondata = (set_q1q3 = c) == 1;
+            break;
+        case 3: set_subname = !set_subname; break;
+        case 4:
+            c = choose("Settings > List File", files, 6, set_file, behind);
+            if(c >= 0) set_file = c;
+            break;
+        case 5: set_coord = !set_coord; break;
+        case 6:
+            c = choose("Settings > Grid", grids, 3, set_grid, behind);
+            if(c >= 0) grid_off = (set_grid = c) == 1;
+            break;
+        case 7:
+            c = choose("Settings > Axes", axes, 3, set_axes, behind);
+            if(c >= 0) set_axes = c;
+            break;
+        case 8: set_label = !set_label; break;
+        case 9: set_showeq = !set_showeq; break;
+        case 10:
+            c = choose("Settings > Plot/Line Color", colour_labels, 7, set_plot, behind);
+            if(c >= 0) set_plot = c;
+            break;
+        case 11: {
+            static char const *const names[5] = { "Normal", "Thick", "Broken", "Dot", "Thin" };
+            popitem_t it[5];
+            for(int i = 0; i < 5; i++) {
+                it[i].label = "";
+                it[i].value = NULL;
+                it[i].flags = POP_CHECK_ANY | (i == set_sketch ? POP_CHECK : 0);
+            }
+            sketch_names = names;
+            popup_art = sketch_rows;
+            c = menu("Settings > Sketch Line", it, 5, 0, behind);
+            popup_art = NULL;
+            if(c >= 0) set_sketch = c;
+            break;
+        }
+        case 12:
+            c = choose("Settings > Complex Mode", cplx, 3, set_complex, behind);
+            if(c >= 0) set_complex = c;
+            break;
+        case 13: {
+            popitem_t const o[4] = {
+                { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
+                { "Sci", NULL, POP_CHEVRON | POP_CHECK_ANY },
+                { "Norm", "Norm1", POP_CHEVRON | POP_CHECK_ANY | POP_CHECK },
+                { "Engineer Symbol", NULL, set_eng ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+            };
+            menu("Settings > Display", o, 4, 0, behind);
+            break;
+        }
+        case 14: {
+            popitem_t const o[2] = { { "", NULL, POP_CHECK_ANY | POP_CHECK },
+                                     { "", NULL, POP_CHECK_ANY } };
+            popup_art = fraction_rows;
+            menu("Settings > Fraction Result", o, 2, 0, behind);
+            popup_art = NULL;
+            break;
+        }
+        case 15:
+            c = choose("Settings > Background", backs, 2, set_back, behind);
+            if(c >= 0) set_back = c;
+            break;
+        case 16: {
+            static char const *const o[3] = { "\xa9" "10\xe6\xe8 (Power)",
+                "\xe6\xfb\xb5 (Sci Notation)", "\xe6\xf4\xe6\xf5\xe6\xe8 (Sci Notation)" };
+            choose("Settings > \xa9" "10\xe6\xe9 Key", o, 3, 2, behind);
+            break;
+        }
+        case 17: set_numbers = !set_numbers; break;
+        case 18: {
+            static char const *const o[2] = { "", "Format Menu" };
+            popup_art = format_rows;
+            choose("Settings > FORMAT Key", o, 2, 0, behind);
+            popup_art = NULL;
+            break;
+        }
+        }
+        if(go_home) return;
     }
+}
+
+/* VARIABLE and CATALOG: the OS's first menus; their sub-lists are not
+   opened from here */
+static void arrow_list(char const *title, char const *const *l, int n)
+{
+    popitem_t it[16];
+    for(int i = 0; i < n && i < 16; i++) {
+        it[i].label = l[i];
+        it[i].value = NULL;
+        it[i].flags = POP_CHEVRON;
+    }
+    menu(title, it, n, 0, draw_list);
+}
+
+static void variable_menu(void)
+{
+    static char const *const l[5] = { "Alpha", "Function", "Vector", "Matrix", "List" };
+    arrow_list("Variable", l, 5);
+}
+
+static void catalog_menu(void)
+{
+    static char const *const l[15] = { "History (Pin \xe6\xea)", "Function Analysis",
+        "Probability", "Numeric Calc", "Vector", "Matrix", "Complex Number", "Hyperbolic Calc",
+        "Variable Data", "Unit Conversions", "Angle/Coord/Sexa", "Distribution", "Statistics",
+        "Engineer Symbol", "All" };
+    arrow_list("Catalog", l, 15);
 }
 
 //--- Keys ------------------------------------------------------------------------------
@@ -1549,6 +1798,8 @@ static void key_list(int k)
     if(k == K_PGDOWN && lrow >= 1) lrow = lrow + 4 <= len[lcol] + 1 ? lrow + 4 : len[lcol] + 1;
     if(k == K_NEXTTAB) to_setup();
     if(k == K_TOOLS) list_tools();
+    if(k == K_VARIABLE) variable_menu();
+    if(k == K_CATALOG) catalog_menu();
     if(k == K_DEL) list_delete_value();
     if(k == K_EXE || k == K_OK) {
         if(lrow >= 1) enter_cell(lrow <= len[lcol] ? -1 : -2);
@@ -1571,7 +1822,7 @@ static void key_form(int k)
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
-        if(screen == SC_SUB || stype == ST_GRAPH) return;
+        if(screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;
         static char const *const t[1] = { "Input Descriptions" };
         labels_menu("Tools", t, 1, 0, draw_form);
         return;
