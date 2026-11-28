@@ -132,12 +132,20 @@ bool eq_types_something(int k)
     }
 }
 
-/* e in the maths font with its last row on 191, ending before x = right */
+/* e in the maths font, its bottom on row 188 (a plain number's top row is
+   168), ending before x = right */
 static void draw_value(expr_t const *e, int right)
 {
     int w, up, down;
     m2_measure(e, &w, &up, &down);
-    m2_draw(e, right - w, 192 - down, NULL);
+    m2_draw(e, right - w, 189 - down, NULL);
+}
+
+static bool plain(expr_t const *e)
+{
+    for(int i = 0; i < e->n; i++)
+        if(e->it[i].kind != IT_CHAR) return false;
+    return true;
 }
 
 //--- Numbers as text -------------------------------------------------------------
@@ -458,14 +466,14 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
     if(typed) {
         int w, up, down;
         m2_measure(typed, &w, &up, &down);
-        eq_bar(0, 192 - down - up - 1, OS_W - 1, 192, OS_WHITE);
-        m2_draw(typed, 0, 192 - down, cur);
+        eq_bar(0, 189 - down - up - 1, OS_W - 1, 192, OS_WHITE);
+        m2_draw(typed, 0, 189 - down, cur);
     }
     else {
         value_t v = t->c[type == TYPE_SIMUL ? t->row : 0][t->col];
         expr_t *e = m2_new(NULL, 0, false);
         show_real(v, !root_pi, e);
-        draw_value(e, 378);
+        draw_value(e, plain(e) ? 378 : 371);
         m2_free(e);
     }
     eq_tab_bar(TB_EDITOR);
@@ -627,7 +635,8 @@ static void draw_result(void)
     row_value(res_sel, &re, &im, &mult);
     expr_t *e = m2_new(NULL, 0, false);
     show_root(re, im, res_decimal || !root_pi, e);
-    draw_value(e, 384);
+    /* measured: plain numbers end at 384, fractions and roots at 377 */
+    draw_value(e, plain(e) ? 384 : 377);
     m2_free(e);
     eq_tab_bar(TB_RESULT);
 }
@@ -711,12 +720,12 @@ static void display_menu(void (*behind)(void))
         if(sel < 0) return;
         if(sel == 0) {
             popitem_t f[10];
-            for(int i = 0; i < 10; i++) { f[i].label = fix[i]; f[i].value = NULL; f[i].flags = 0; }
+            for(int i = 0; i < 10; i++) { f[i].label = fix[i]; f[i].value = NULL; f[i].flags = POP_CHECK_ANY; }
             menu("Settings > Display > Fix", f, 10, 0, behind);
         }
         if(sel == 1) {
             popitem_t f[10];
-            for(int i = 0; i < 10; i++) { f[i].label = sci[i]; f[i].value = NULL; f[i].flags = 0; }
+            for(int i = 0; i < 10; i++) { f[i].label = sci[i]; f[i].value = NULL; f[i].flags = POP_CHECK_ANY; }
             menu("Settings > Display > Sci", f, 10, 0, behind);
         }
         if(sel == 2) choose("Settings > Display > Norm", norm, 2, 0, behind);
