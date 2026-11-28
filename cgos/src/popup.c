@@ -118,6 +118,10 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             for(int x = 32; x <= 344; x += 2)
                 px(x, y + 21, OS_BLACK);
         }
+        /* a list that scrolls also has the line above its first row */
+        if(k == 0 && !s && n > POP_ROWS)
+            for(int x = 32; x <= 344; x += 2)
+                px(x, y - 4, OS_BLACK);
         badge(BADGE_X + dx, y - 2, i, s);
         if(it->flags & POP_CHECK)
             for(int r = 0; r < 7; r++)
@@ -280,4 +284,26 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
     }
+}
+
+/* A message in the error panel (warning icon), one or two lines; any key
+   closes it. Measured: Graph&Table Modify "Equation does not / have a
+   parameter ." lines at y 86 and 104; one line sits at 104 (Calculate). */
+void popup_message(char const *l1, char const *l2, void (*behind)(void))
+{
+    behind();
+    popup_dim();
+    for(int r = 0; r < ERR_H; r++)
+        for(int c = 0; c < ERR_W; c++) {
+            int i = r * ERR_W + c;
+            int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
+            if(v) px(ERR_X + c, ERR_Y + r, col[v]);
+        }
+    os_text(OS_X + 72, OS_Y + (l2 ? 86 : 104), OSF_MENU, OS_BLACK, l1);
+    if(l2) os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, l2);
+    dupdate();
+    key_wait_release();
+    key_wait();
+    key_wait_release();
 }

@@ -43,6 +43,8 @@ enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 void popup_dim(void);
+/* A message in the error panel, one or two lines (l2 may be NULL); any key closes it */
+void popup_message(char const *l1, char const *l2, void (*behind)(void));
 /* A question ("Delete All?" OK / Cancel) in the smaller dialog */
 int popup_ask(char const *title, char const *const *items, int n, void (*behind)(void));
 /* Number entry dialog; e is edited in place (first: a key already typed, or -1); true on EXE */

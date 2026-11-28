@@ -130,6 +130,8 @@ static void draw_functions(cursor_t const *edit, int editing)
     }
     dimage(OS_X, OS_Y, &img_status_list);
     dimage(OS_X, OS_Y + 23, (editing < 0 && fsel == -1) ? &img_gt_header_sel : &img_gt_header);
+    /* the list is clipped at row 191: row 192 stays white above the tabs */
+    drect(OS_X, OS_Y + 192, OS_X + OS_W - 1, OS_Y + 192, OS_WHITE);
     dimage(OS_X, OS_Y + 193, &img_gt_tabs_func);
 }
 
@@ -280,6 +282,56 @@ static double fval(int i, double x, bool *ok)
     return v;
 }
 
+/* Tools > Sketch: lines drawn over the graphs (green), kept until Clear
+   Screen. Tangent/normal lines also mark their point (red dot, label). */
+typedef struct { uint8_t kind; double x, y, m; } sketch_t;   /* 0 line through (x,y), slope m; 1 x = x; 2 y = y */
+static sketch_t sk[24];
+static int nsk;
+#define SKETCH_COL 0x07e0
+
+static void line_through(double x0, double y0, double m, uint16_t c)
+{
+    int px = -1, py = 0;
+    for(int x = GX0; x <= GX1; x++) {
+        double v = y0 + m * (xmin + (x - GX0) * (xmax - xmin) / (GX1 - GX0) - x0);
+        int y = sy(v);
+        if(y < -400) y = -400;
+        if(y > 600) y = 600;
+        if(px >= 0) seg3(px, py, x, y, c);
+        px = x; py = y;
+    }
+}
+
+static void point_label(double x, double y)
+{
+    char t[40], a[16], b[16];
+    ev_num_text(x, 4, (char)0x87, a, sizeof a);
+    ev_num_text(y, 4, (char)0x87, b, sizeof b);
+    snprintf(t, sizeof t, "(%s,%s)", a, b);
+    os_text(OS_X + sx(x) + 8, OS_Y + sy(y) - 16, OSF_SMALL, OS_BLACK, t);
+}
+
+static void draw_sketches(void)
+{
+    for(int i = 0; i < nsk; i++) {
+        sketch_t const *s = &sk[i];
+        if(s->kind == 1) seg3(sx(s->x), GY0, sx(s->x), GY1, SKETCH_COL);
+        else if(s->kind == 2) seg3(GX0, sy(s->y), GX1, sy(s->y), SKETCH_COL);
+        else line_through(s->x, s->y, s->m, SKETCH_COL);
+    }
+    for(int i = 0; i < nsk; i++)
+        if(sk[i].kind == 0) {
+            int cx = sx(sk[i].x), cy = sy(sk[i].y);
+            for(int dy = -2; dy <= 2; dy++)
+                for(int dx = -2; dx <= 2; dx++)
+                    if(dx * dx + dy * dy <= 5) plot(cx + dx, cy + dy, 0xf800);
+            point_label(sk[i].x, sk[i].y);
+        }
+}
+
+#ifndef LABEL_NEG
+#define LABEL_NEG ((char)0x87)
+#endif
 static void draw_graph(void)
 {
     dclear(OS_BLACK);
@@ -312,7 +364,7 @@ static void draw_graph(void)
         double v[2] = { lo, hi };
         for(int s = 0; s < 2; s++) {
             if(fabs(v[s]) < 1e-12) continue;
-            ev_num_text(v[s], 10, '-', t, sizeof t);
+            ev_num_text(v[s], 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
             os_text(OS_X + sx(v[s]) - w / 2, OS_Y + ax + 3, OSF_SMALL, OS_BLACK, t);
         }
@@ -325,7 +377,7 @@ static void draw_graph(void)
         double v[2] = { hi, lo };
         for(int s = 0; s < 2; s++) {
             if(fabs(v[s]) < 1e-12) continue;
-            ev_num_text(v[s], 10, '-', t, sizeof t);
+            ev_num_text(v[s], 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
             int py = sy(v[s]) - 4;
             if(py >= 23 && py < (no_tabs ? OS_H : 193)) os_text(OS_X + ay - 1 - w, OS_Y + py, OSF_SMALL, OS_BLACK, t);
@@ -333,6 +385,10 @@ static void draw_graph(void)
         for(int r = 0; r < 12; r++)
             for(int b = 0; b < 16; b++)
                 if((yl[r] >> (15 - b)) & 1) plot(ay + 4 + b, GY0 + r, OS_BLACK);
+    }
+    /* the origin: a bold O below left of it (measured, Standard window) */
+    if(ax >= GY0 && ax <= GY1 && ay >= GX0 && ay <= GX1) {
+        os_text(OS_X + ay - 13, OS_Y + ax + 6, OSF_SERIF, OS_BLACK, "O");
     }
     /* curves */
     for(int i = 0; i < nfn; i++) {
@@ -349,6 +405,7 @@ static void draw_graph(void)
             px = x; py = y;
         }
     }
+    draw_sketches();
     if(!no_tabs) dimage(OS_X, OS_Y + 193, &img_gt_tabs_graph);
 }
 
@@ -519,6 +576,7 @@ static void fn_label(int i);
 
 /* "Select center position" (Zoom In/Out, measured): trace-like pointer on
    the first graph, X=/Y= readout, IN/OUT at the bottom right; OK picks */
+static char const *pick_status = "Select center position";
 static bool pick_center(char const *what, double *px, double *py)
 {
     /* a free pointer from the middle of the window (measured: X=0 Y=0 on the
@@ -533,7 +591,7 @@ static bool pick_center(char const *what, double *px, double *py)
         draw_graph();
         no_tabs = false;
         drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
-        os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, "Select center position");
+        os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, pick_status);
         draw_pointer(col, row);
         char t[48], a[24];
         ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
@@ -551,6 +609,78 @@ static bool pick_center(char const *what, double *px, double *py)
         if(k == K_UP) row -= 3;
         if(k == K_DOWN) row += 3;
     }
+}
+
+/* Sketch > Tangent Line / Normal Line ("Select run position", measured):
+   a trace pointer on the graph with the line drawn live; OK keeps the line
+   (and marks the point), and another can be placed; BACK leaves */
+static void sketch_line(bool normal)
+{
+    int fi = 0;
+    while(fi < nfn && (!fn[fi].on || m2_empty(fn[fi].e))) fi++;
+    if(fi >= nfn) return;
+    int col = (GX0 + GX1) / 2;
+    key_wait_release();
+    while(1) {
+        double x = xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0);
+        if(fabs(x) < 1e-12 * (xmax - xmin)) x = 0;
+        bool ok, o1, o2;
+        double y = fval(fi, x, &ok), h = 1e-5 * (xmax - xmin);
+        double m = (fval(fi, x + h, &o1) - fval(fi, x - h, &o2)) / (2 * h);
+        if(fabs(m) < 1e-9) m = 0;
+        ok = ok && o1 && o2;
+        no_tabs = true;
+        draw_graph();
+        no_tabs = false;
+        drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
+        os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, "Select run position");
+        fn_label(fi);
+        char t[48], a[24];
+        if(ok) {
+            if(normal && m == 0) seg3(col, GY0, col, GY1, SKETCH_COL);
+            else line_through(x, y, normal ? -1 / m : m, SKETCH_COL);
+            draw_pointer(col, sy(y));
+            char p[16], q[16];
+            ev_num_text(x, 4, (char)0x87, p, sizeof p);
+            ev_num_text(y, 4, (char)0x87, q, sizeof q);
+            snprintf(t, sizeof t, "(%s,%s)", p, q);
+            os_text(OS_X + col + 9, OS_Y + sy(y) + 2, OSF_SMALL, OS_BLACK, t);
+        }
+        char const *what = normal ? "Normal" : "Tangent";
+        os_text(OS_X + 378 - os_text_width(OSF_MENU, what), OS_Y + 150, OSF_MENU, OS_BLACK, what);
+        ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
+        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        if(ok) ev_num_text(y, 10, (char)0x87, a, sizeof a); else a[0] = 0;
+        snprintf(t, sizeof t, "Y=%s", a);
+        os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_HOME) break;
+        if(k == K_RIGHT) col += 3;
+        if(k == K_LEFT) col -= 3;
+        if((k == K_OK || k == K_EXE) && ok && nsk < 24) {
+            if(normal && m == 0) sk[nsk++] = (sketch_t){ 1, x, y, 0 };
+            else sk[nsk++] = (sketch_t){ 0, x, y, normal ? -1 / m : m };
+        }
+        if(k == K_DOWN || k == K_UP) {
+            int d = k == K_DOWN ? 1 : nfn - 1;
+            for(int s = 0; s < nfn; s++) {
+                fi = (fi + d) % nfn;
+                if(fn[fi].on && !m2_empty(fn[fi].e)) break;
+            }
+        }
+    }
+}
+
+static void sketch(int s)
+{
+    double px, py;
+    if(s == 0) nsk = 0;
+    if(s == 1 || s == 2) sketch_line(s == 2);
+    pick_status = "Select run position";
+    if(s == 7 && nsk < 24 && pick_center("Vertical", &px, &py)) sk[nsk++] = (sketch_t){ 1, px, py, 0 };
+    if(s == 8 && nsk < 24 && pick_center("Horizontal", &px, &py)) sk[nsk++] = (sketch_t){ 2, px, py, 0 };
+    pick_status = "Select center position";
 }
 
 static void zoom(int z)
@@ -1024,10 +1154,10 @@ os_next_t gt_run(void)
         }
         else {
             if(k == K_TOOLS) {
-                static popitem_t const tools[5] = { { "View Window", NULL, 0 },
+                static popitem_t const tools[7] = { { "View Window", NULL, 0 },
                     { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
-                    { "Zoom", NULL, POP_CHEVRON } };
-                int t = popup_list("Tools", tools, 5, 0, behind_graph);
+                    { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
+                int t = popup_list("Tools", tools, 7, 0, behind_graph);
                 if(t == 0) view_window();
                 if(t == 1) {
                     static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
@@ -1037,6 +1167,15 @@ os_next_t gt_run(void)
                     if(s >= 0) gsolve(s);
                 }
                 if(t == 2) trace();
+                if(t == 3) popup_message("Equation does not", "have a parameter .", behind_graph);
+                if(t == 5) {
+                    static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
+                        { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
+                        { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
+                        { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
+                    int s = popup_list("Tools > Sketch", sl, 11, 0, behind_graph);
+                    if(s >= 0) sketch(s);
+                }
                 if(t == 4) {
                     static popitem_t const zl[10] = { { "Zoom Auto", NULL, 0 }, { "Zoom Box", NULL, 0 },
                         { "Zoom In", NULL, 0 }, { "Zoom Out", NULL, 0 }, { "Zoom Square", NULL, 0 },
