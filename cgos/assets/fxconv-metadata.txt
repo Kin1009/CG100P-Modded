@@ -105,3 +105,8 @@ gt_status_select.png:
   type: bopti-image
   profile: rgb565
   name: img_gt_status_select
+
+gt_tabs_table.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_tabs_table

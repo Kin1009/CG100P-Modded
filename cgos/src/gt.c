@@ -23,7 +23,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-extern bopti_image_t img_gt_status_trace, img_gt_status_select;
+extern bopti_image_t img_gt_status_trace, img_gt_status_select, img_gt_tabs_table;
 extern bopti_image_t img_status_list, img_gt_header, img_gt_tabs_func, img_gt_tabs_graph,
     img_gt_buttons, img_gt_style_blue, img_gt_style_red, img_gt_style_green;
 bool keypad_type(cursor_t *c, int k);
@@ -34,7 +34,9 @@ typedef struct { expr_t *e; bool on; } func_t;
 static func_t fn[NFUNC];
 static int nfn;                 /* rows in use (defined functions) */
 static int fsel, ftop;
-static int tab;                 /* 0 Function, 1 Graph */
+static int tab;                 /* 0 Function, 1 Graph, 2 Table */
+static double tstart = 1, tend = 5, tstep = 1;
+static int trow, tcol, ttop;
 
 static bool no_tabs;           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
 static int hilite = -1;        /* G-Solve graph selection: this one is drawn yellow */
@@ -136,6 +138,80 @@ static void edit_row(int i, int first)
     }
     if(m2_empty(fn[i].e) && i == nfn - 1) { m2_free(fn[i].e); nfn--; }
     else if(fsel < NFUNC - 1) fsel = i + 1;
+}
+
+
+static double fval(int i, double x, bool *ok);
+
+//--- Table tab --------------------------------------------------------------------
+
+/* Measured (Table, y1..y3): header row y 48 (menu font, centred, the
+   function colours), a 1-row underline at y 66 per column; columns x 48-119,
+   132-203, 216-287, 300-371; rows every 24 px from y 78, values right-
+   aligned to the column's edge, cut to 6 characters; the selected cell is a
+   black bar (y-4 .. y+17); a bracket at x 36; the selected row's number in
+   the maths font right-aligned to x 381 at y 168. */
+static void cell_text(double v, char *out, int size)
+{
+    char t[32];
+    ev_num_text(v, 10, (char)0x87, t, sizeof t);
+    int len = (int)strlen(t);
+    if(len > 6 && strchr(t, '.') && !strchr(t, 'E')) {
+        int dot = (int)(strchr(t, '.') - t);
+        if(dot <= 5) { t[6] = 0; len = 6; if(t[5] == '.') t[5] = 0; }
+    }
+    snprintf(out, size, "%s", t);
+}
+
+static void draw_table(void)
+{
+    dclear(OS_BLACK);
+    drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
+    dimage(OS_X, OS_Y, &img_status_list);
+    int cols[4], nc = 1;
+    cols[0] = -1;
+    for(int i = 0; i < nfn && nc < 4; i++)
+        if(fn[i].on && !m2_empty(fn[i].e)) cols[nc++] = i;
+    for(int c = 0; c < nc; c++) {
+        int x0 = 48 + 84 * c, x1 = x0 + 71;
+        uint16_t col = c ? colours[cols[c] % 3] : OS_BLACK;
+        char h[8];
+        if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
+        else snprintf(h, sizeof h, "\x90");
+        int w = os_text_width(OSF_MENU, h);
+        os_text(OS_X + (x0 + x1 + 1 - w) / 2, OS_Y + 48, OSF_MENU, col, h);
+        drect(OS_X + x0, OS_Y + 66, OS_X + x1, OS_Y + 66, c ? col : 0x001f);
+    }
+    int rows = tstep > 0 ? (int)floor((tend - tstart) / tstep + 1e-9) + 1 : 0;
+    if(rows > 999) rows = 999;
+    for(int r = 0; r < 4 && ttop + r < rows; r++) {
+        int ri = ttop + r, y = 78 + 24 * r;
+        double x = tstart + ri * tstep;
+        for(int c = 0; c < nc; c++) {
+            int x0 = 48 + 84 * c, x1 = x0 + 71;
+            bool s = (ri == trow && c == tcol);
+            char t[32];
+            uint16_t col = c ? colours[cols[c] % 3] : OS_BLACK;
+            if(c) {
+                bool ok;
+                double v = fval(cols[c], x, &ok);
+                if(ok) cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
+            }
+            else cell_text(x, t, sizeof t);
+            if(s) { drect(OS_X + x0, OS_Y + y - 4, OS_X + x1, OS_Y + y + 17, OS_BLACK); col = OS_WHITE; }
+            int w = os_text_width(OSF_MENU, t);
+            os_text(OS_X + x1 + 1 - w, OS_Y + y, OSF_MENU, col, t);
+        }
+    }
+    int last = 78 + 24 * ((rows < 4 ? rows : 4) - 1) + 17;
+    if(rows > 0) {
+        drect(OS_X + 36, OS_Y + 78, OS_X + 36, OS_Y + last, 0x001f);
+        drect(OS_X + 36, OS_Y + 78, OS_X + 41, OS_Y + 78, 0x001f);
+    }
+    char n[8];
+    snprintf(n, sizeof n, "%d", trow + 1);
+    os_text(OS_X + 381 - 18 * (int)strlen(n), OS_Y + 168, OSF_MATH, OS_BLACK, n);
+    dimage(OS_X, OS_Y + 193, &img_gt_tabs_table);
 }
 
 //--- Graph tab ------------------------------------------------------------------
@@ -671,13 +747,55 @@ os_next_t gt_run(void)
     key_wait_release();
     while(1) {
         if(tab == 0) draw_functions(NULL, -1);
-        else draw_graph();
+        else if(tab == 1) draw_graph();
+        else draw_table();
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_NEXTTAB || k == K_PREVTAB) {
-            tab = !tab;
+            tab = (tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             if(tab == 1) view_window();
+            continue;
+        }
+        if(tab == 2) {
+            int rows = tstep > 0 ? (int)floor((tend - tstart) / tstep + 1e-9) + 1 : 0;
+            int nc = 1;
+            for(int i = 0; i < nfn && nc < 4; i++) if(fn[i].on && !m2_empty(fn[i].e)) nc++;
+            if(k == K_DOWN && trow < rows - 1) trow++;
+            if(k == K_UP && trow > 0) trow--;
+            if(k == K_RIGHT && tcol < nc - 1) tcol++;
+            if(k == K_LEFT && tcol > 0) tcol--;
+            if(k == K_PGDOWN) { trow += 4; if(trow > rows - 1) trow = rows - 1; }
+            if(k == K_PGUP) { trow -= 4; if(trow < 0) trow = 0; }
+            if(trow < ttop) ttop = trow;
+            if(trow >= ttop + 4) ttop = trow - 3;
+            if(k == K_TOOLS) {
+                static popitem_t const tt[5] = { { "Set Table Domain", NULL, 0 }, { "Graph Points", NULL, 0 },
+                    { "Graph Points (Joined)", NULL, 0 }, { "View Window", NULL, 0 }, { "Row", NULL, POP_CHEVRON } };
+                int t = popup_list("Tools", tt, 5, 0, draw_table);
+                if(t == 0) {
+                    static popitem_t const ts[2] = { { "Range", NULL, POP_CHEVRON | POP_CHECK_ANY | POP_CHECK },
+                                                     { "List", NULL, POP_CHEVRON | POP_CHECK_ANY } };
+                    if(popup_list("Table Setting", ts, 2, 0, draw_table) == 0) {
+                        double v;
+                        expr_t *e;
+                        char const *labels[3] = { "Start:", "End:", "Step:" };
+                        double *dst[3] = { &tstart, &tend, &tstep };
+                        for(int q = 0; q < 3; q++) {
+                            e = m2_new(NULL, 0, false);
+                            bool ok = popup_input(labels[q], e, draw_table, -1);
+                            char ascii[96];
+                            m2_to_ascii(e, ascii, sizeof ascii);
+                            if(ok && ev_value(ascii, &v)) *dst[q] = v;
+                            m2_free(e);
+                            if(!ok) break;
+                        }
+                        trow = ttop = 0;
+                    }
+                }
+                if(t == 3) view_window();
+            }
+            if(k == K_BACK) tab = 0;
             continue;
         }
         if(tab == 0 && k == K_TOOLS) {
