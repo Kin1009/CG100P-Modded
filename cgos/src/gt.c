@@ -24,6 +24,7 @@
 #include <stdlib.h>
 
 extern bopti_image_t img_gt_status_trace, img_gt_status_select, img_gt_tabs_table;
+extern bopti_image_t img_gt_buttons_draw, img_gt_buttons_table, img_gt_header_sel;
 extern bopti_image_t img_status_list, img_gt_header, img_gt_tabs_func, img_gt_tabs_graph,
     img_gt_buttons, img_gt_style_blue, img_gt_style_red, img_gt_style_green;
 bool keypad_type(cursor_t *c, int k);
@@ -59,56 +60,76 @@ static void row_label(int i, int L, uint16_t col, bool filled)
     os_text(OS_X + (i + 1 >= 10 ? 94 : 76), OS_Y + L, OSF_MATH, col, filled ? "=" : ":");
 }
 
+/* Focus on the Function tab: -1 = the header (Viewing Setup), 0..rows-1 =
+   the rows, rows = Draw Graph, rows + 1 = Display Table (DOWN goes round:
+   measured order rows -> Draw Graph -> Display Table -> header -> y1). */
+static bool editing_new;       /* typing a new row: no empty row after it yet */
+static int frows(void) { return editing_new ? nfn : (nfn + 1 < NFUNC ? nfn + 1 : NFUNC); }
+
 static void draw_functions(cursor_t const *edit, int editing)
 {
     dclear(OS_BLACK);
     drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
-    dimage(OS_X, OS_Y, &img_status_list);
-    dimage(OS_X, OS_Y + 23, &img_gt_header);
-    int rows = nfn + 1 < NFUNC ? nfn + 1 : NFUNC;
-    /* rows stack like Calculate's lines: a row starts 3 px below the last,
-       its text line sits as far down as its contents reach up */
+    int rows = frows();
+    /* lay out: rows stack like Calculate's lines from top 48, then the buttons */
+    int tops[NFUNC + 1], Ls[NFUNC], downs[NFUNC];
     int top = 48, w, up, down;
-    if(editing >= 0) {
-        /* the rows above stay; the edited row's label takes its colour; then
-           the buttons (measured: y2 typed under y1) */
-        for(int i = ftop; i < editing; i++) {
-            m2_measure(fn[i].e, &w, &up, &down);
-            int L = top + up;
-            dimage(OS_X + 4, OS_Y + L + 1, styles[i % 3]);
-            row_label(i, L, OS_BLACK, true);
-            m2_draw(fn[i].e, 94, L, NULL);
-            top = L + down + 3;
-        }
-        m2_measure(fn[editing].e, &w, &up, &down);
-        int L = top + up;
-        row_label(editing, L, colours[editing % 3], true);
-        m2_draw(fn[editing].e, 94, L, edit);
-        dimage(OS_X + 240, OS_Y + L + down + 3, &img_gt_buttons);
+    for(int i = 0; i < rows; i++) {
+        bool filled = i < nfn && (!m2_empty(fn[i].e) || i == editing);
+        up = 0; down = 21;
+        if(filled) m2_measure(fn[i].e, &w, &up, &down);
+        tops[i] = top; Ls[i] = top + up; downs[i] = down;
+        top = Ls[i] + down + 3;
+        if(i == editing && i == nfn - 1 && m2_empty(fn[i].e)) { }
     }
-    else {
-        for(int k = 0; ftop + k < rows && top < 193; k++) {
-            int i = ftop + k;
-            bool s = (i == fsel), filled = i < nfn && !m2_empty(fn[i].e);
-            up = 0; down = 21;
-            if(filled) m2_measure(fn[i].e, &w, &up, &down);
-            int L = top + up;
-            if(s) drect(OS_X, OS_Y + top, OS_X + 378, OS_Y + L + down + 2, OS_BLACK);
-            if(filled) dimage(OS_X + 4, OS_Y + L + 1, styles[i % 3]);
-            row_label(i, L, s ? OS_WHITE : OS_BLACK, filled);
-            if(filled) {
-                if(s) m2_draw_color(fn[i].e, 94, L, OS_WHITE);
-                else m2_draw(fn[i].e, 94, L, NULL);
-            }
-            if(s)
-                for(int r = 0; r < 24; r++)
-                    for(int b = 0; b < 25; b++)
-                        if((more_icon[r] >> (31 - b)) & 1)
-                            gint_vram[DWIDTH * (OS_Y + L + r) + OS_X + 354 + b] = OS_WHITE;
-            top = L + down + 3;
+    tops[rows] = top;                       /* the buttons block (47 rows) */
+    /* scroll so the focused item is visible (rows 48..192) */
+    int fy0 = 48, fy1 = 71;
+    if(editing >= 0) { fy0 = tops[editing]; fy1 = Ls[editing] + downs[editing] + 2; }
+    else if(fsel >= 0 && fsel < rows) { fy0 = tops[fsel]; fy1 = Ls[fsel] + downs[fsel] + 2; }
+    else if(fsel == rows) { fy0 = tops[rows]; fy1 = tops[rows] + 23; }
+    else if(fsel == rows + 1) { fy0 = tops[rows] + 24; fy1 = tops[rows] + 48; }   /* measured: block bottom at 190 */
+    static int scroll;
+    if(fsel == -1 && editing < 0) scroll = 0;
+    if(fy1 - scroll > 192) scroll = fy1 - 192;
+    if(fy0 - scroll < 48) scroll = fy0 - 48;
+    if(scroll < 0) scroll = 0;
+
+    m2_clip(48, 192);
+    for(int i = 0; i < rows; i++) {
+        int L = Ls[i] - scroll, t0 = tops[i] - scroll;
+        if(L > 192 || L + downs[i] < 48) continue;
+        bool s = (editing < 0 && i == fsel), filled = i < nfn && (!m2_empty(fn[i].e) || i == editing);
+        if(s) {
+            int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > 192 ? 192 : L + downs[i] + 2;
+            drect(OS_X, OS_Y + y0, OS_X + 378, OS_Y + y1, OS_BLACK);
         }
-        if(top < 193) dimage(OS_X + 240, OS_Y + top, &img_gt_buttons);
+        if(i == editing) {
+            row_label(i, L, colours[i % 3], true);
+            m2_draw(fn[i].e, 94, L, edit);
+            continue;
+        }
+        if(filled) dimage(OS_X + 4, OS_Y + L + 1, styles[i % 3]);
+        row_label(i, L, s ? OS_WHITE : OS_BLACK, filled);
+        if(filled) {
+            if(s) m2_draw_color(fn[i].e, 94, L, OS_WHITE);
+            else m2_draw(fn[i].e, 94, L, NULL);
+        }
+        if(s)
+            for(int r = 0; r < 24; r++)
+                for(int b = 0; b < 25; b++)
+                    if((more_icon[r] >> (31 - b)) & 1)
+                        gint_vram[DWIDTH * (OS_Y + L + r) + OS_X + 354 + b] = OS_WHITE;
     }
+    m2_clip(0, OS_H - 1);
+    int by = tops[rows] - scroll;
+    if(by < 193) {
+        bopti_image_t const *bi = (editing < 0 && fsel == rows) ? &img_gt_buttons_draw
+            : (editing < 0 && fsel == rows + 1) ? &img_gt_buttons_table : &img_gt_buttons;
+        dimage(OS_X + 240, OS_Y + by, bi);
+    }
+    dimage(OS_X, OS_Y, &img_status_list);
+    dimage(OS_X, OS_Y + 23, (editing < 0 && fsel == -1) ? &img_gt_header_sel : &img_gt_header);
     dimage(OS_X, OS_Y + 193, &img_gt_tabs_func);
 }
 
@@ -119,6 +140,7 @@ static void edit_row(int i, int first)
         fn[nfn].e = m2_new(NULL, 0, false);
         fn[nfn].on = true;
         i = nfn++;
+        editing_new = true;
     }
     cursor_t c = { fn[i].e, fn[i].e->n };
     if(first >= 0) {
@@ -136,6 +158,7 @@ static void edit_row(int i, int first)
         if(k == K_BACK || k == K_HOME) break;
         keypad_type(&c, k);
     }
+    editing_new = false;
     if(m2_empty(fn[i].e) && i == nfn - 1) { m2_free(fn[i].e); nfn--; }
     else if(fsel < NFUNC - 1) fsel = i + 1;
 }
@@ -819,14 +842,17 @@ os_next_t gt_run(void)
             continue;
         }
         if(tab == 0) {
-            int rows = nfn + 1 < NFUNC ? nfn + 1 : NFUNC;
-            if(k == K_UP && fsel > 0) fsel--;
-            if(k == K_DOWN && fsel < rows - 1) fsel++;
-            if(fsel < ftop) ftop = fsel;
-            if(fsel >= ftop + 4) ftop = fsel - 3;
+            int rows = frows();
+            if(k == K_DOWN) fsel = fsel >= rows + 1 ? -1 : fsel + 1;
+            if(k == K_UP) fsel = fsel <= -1 ? rows + 1 : fsel - 1;
+            if(fsel == rows && (k == K_OK || k == K_EXE)) { tab = 1; continue; }
+            if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { tab = 2; trow = ttop = tcol = 0; continue; }
+            if(fsel == -1 && (k == K_OK || k == K_EXE)) { view_window(); continue; }
+            if(fsel < 0 || fsel >= rows) continue;
             if(k == K_OK || k == K_EXE || k == K_RIGHT) edit_row(fsel, -1);
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK && k != K_LEFT
-                    && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && k != K_FORMAT)
+                    && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && k != K_FORMAT
+                    && k != K_PGUP && k != K_PGDOWN)
                 edit_row(fsel, k);
         }
         else {

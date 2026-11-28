@@ -110,3 +110,18 @@ gt_tabs_table.png:
   type: bopti-image
   profile: rgb565
   name: img_gt_tabs_table
+
+gt_buttons_draw.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_buttons_draw
+
+gt_buttons_table.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_buttons_table
+
+gt_header_sel.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_gt_header_sel
