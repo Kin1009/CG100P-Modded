@@ -16,7 +16,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-extern bopti_image_t img_dist_execute;
+extern bopti_image_t img_eq_execute;
 bool keypad_type(cursor_t *c, int k);
 
 enum { L_EQ, L_FOR, L_VALUE, L_LOWER, L_UPPER, L_EXEC, L_COUNT };
@@ -121,7 +121,7 @@ static void setup_line(int k, int y, bool lit, expr_t const *edit, cursor_t cons
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
     if(k == L_EXEC) {
         if(y + 24 <= 192)
-            dsubimage(OS_X + 288, OS_Y + y, &img_dist_execute, 0, lit ? 24 : 0, 92, 24, DIMAGE_NONE);
+            dsubimage(OS_X + 289, OS_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
         return;
     }
     if(lit) eq_bar(0, y, 378, y + 23, OS_BLACK);
@@ -160,7 +160,7 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         bool lit = edit_line != L_EQ;
         int up = shown ? eq_up(shown) : 0;
         if(lit) eq_bar(0, 48, 378, 48 + 23, OS_BLACK);
-        eq_put(0, 48, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
+        eq_put(0, 48 + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
         if(shown) m2_draw(shown, 54, 48 + up, cur);
     }
     else {

@@ -67,6 +67,9 @@ static int res_index[EQ_MAXDEG];    /* Polynomial: which root each row is */
 static bool res_complex;
 static int res_sel;
 static bool res_decimal;        /* FORMAT: show the decimal */
+static int res_top;             /* first row in view */
+
+#define ROWS_SEEN 5             /* rows in view (6 unknowns: measured) */
 
 //--- Drawing helpers -----------------------------------------------------------
 
@@ -351,7 +354,6 @@ static void draw_number(void)
     }
     /* four of the five in view: 76 of the track's 96 rows */
     int y0 = 96 + 96 * ntop / NUMBERS, y1 = y0 + 96 * 4 / NUMBERS - 1;
-    if(ntop == 1) { y1 = 191; y0 = y1 - 96 * 4 / NUMBERS + 1; }
     eq_bar(381, y0, 381, y1, OS_BLACK);
     eq_bar(380, y0 + 1, 382, y1 - 1, OS_BLACK);
     eq_tab_bar(type == TYPE_SIMUL ? TB_UNKNOWNS : TB_DEGREE);
@@ -414,11 +416,12 @@ static void draw_cell(int x0, int y, value_t const *v, bool show_plus, bool sel,
     if(after && *after) eq_put(x0 + 83, y, OSF_MENU, OS_BLACK, after);
 }
 
-static void bracket(int x, int y0, int y1, int dir)
+/* A side of the table; its ends are drawn when that end of it is in view */
+static void bracket(int x, int y0, int y1, int dir, bool top, bool end)
 {
     eq_bar(x, y0, x, y1, OS_BLACK);
-    eq_bar(dir > 0 ? x : x - 6, y0, dir > 0 ? x + 6 : x, y0, OS_BLACK);
-    eq_bar(dir > 0 ? x : x - 6, y1, dir > 0 ? x + 6 : x, y1, OS_BLACK);
+    if(top) eq_bar(dir > 0 ? x : x - 6, y0, dir > 0 ? x + 6 : x, y0, OS_BLACK);
+    if(end) eq_bar(dir > 0 ? x : x - 6, y1, dir > 0 ? x + 6 : x, y1, OS_BLACK);
 }
 
 /* typed / cur: the line being entered (NULL: none) */
@@ -431,8 +434,13 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
     if(type == TYPE_SIMUL) {
         if(t->col < t->scroll) t->scroll = t->col;
         if(t->col > t->scroll + 2) t->scroll = t->col - 2;
-        for(int r = 0; r < n; r++) {
-            int y = 52 + 24 * r;
+        static int etop;
+        if(t->row < etop) etop = t->row;
+        if(t->row > etop + ROWS_SEEN - 1) etop = t->row - ROWS_SEEN + 1;
+        if(etop > n - ROWS_SEEN) etop = n > ROWS_SEEN ? n - ROWS_SEEN : 0;
+        int seen = n < ROWS_SEEN ? n : ROWS_SEEN;
+        for(int k = 0; k < seen; k++) {
+            int r = etop + k, y = 52 + 24 * k;
             char num[4];
             snprintf(num, sizeof num, "%d", r + 1);
             eq_put(24, y, OSF_MENU, OS_BLACK, num);
@@ -444,9 +452,10 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
                           r == t->row && j == t->col, after);
             }
         }
-        int bottom = 52 + 24 * (n - 1) + 14;
-        bracket(38, 52, bottom, 1);
-        if(t->scroll + 3 >= ncols()) bracket(359, 52, bottom, -1);
+        int bottom = 52 + 24 * (seen - 1) + 14;
+        bool first = etop == 0, last = etop + seen == n;
+        bracket(38, 52, bottom, 1, first, last);
+        if(t->scroll + 3 >= ncols()) bracket(359, 52, bottom, -1, first, last);
         else eq_put(365, 44, OSF_MENU, EQ_BLUE, "\xe6\x91");
         if(t->scroll > 0) eq_put(6, 44, OSF_MENU, EQ_BLUE, "\xe6\x90");
     }
@@ -576,7 +585,7 @@ static void solve(void)
         }
         res_rows = res_roots + (poly.has_disc ? 1 : 0);
     }
-    res_sel = 0;
+    res_sel = res_top = 0;
     res_decimal = false;
     screen = SCR_RESULT;
 }
@@ -602,8 +611,11 @@ static void draw_result(void)
     eq_blank();
     header();
     int x1 = res_complex ? 218 : 122;
-    for(int i = 0; i < res_rows; i++) {
-        int y = 54 + 24 * i, mult;
+    if(res_sel < res_top) res_top = res_sel;
+    if(res_sel > res_top + ROWS_SEEN - 1) res_top = res_sel - ROWS_SEEN + 1;
+    int seen = res_rows < ROWS_SEEN ? res_rows : ROWS_SEEN;
+    for(int line = 0; line < seen; line++) {
+        int i = res_top + line, y = 54 + 24 * line, mult;
         value_t re, im;
         row_value(i, &re, &im, &mult);
         if(type == TYPE_SIMUL) eq_put(26, y, OSF_MENU, OS_BLACK, var_letter[i]);
@@ -626,9 +638,9 @@ static void draw_result(void)
             eq_put(x1 + 14, y, OSF_MENU, OS_BLACK, m);
         }
     }
-    int bottom = 54 + 24 * (res_rows - 1) + 12;
-    bracket(39, 54, bottom, 1);
-    bracket(x1 + 7, 54, bottom, -1);
+    int bottom = 54 + 24 * (seen - 1) + 12;
+    bracket(39, 54, bottom, 1, res_top == 0, res_top + seen == res_rows);
+    bracket(x1 + 7, 54, bottom, -1, res_top == 0, res_top + seen == res_rows);
 
     value_t re, im;
     int mult;
@@ -705,7 +717,7 @@ static void display_menu(void (*behind)(void))
 #define E1 "\xa9" "10\xe5\xca"
     static char const *const sci[10] = { "Sci1: 1" E1, "Sci2: 1.2" E1, "Sci3: 1.23" E1,
         "Sci4: 1.234" E1, "Sci5: 1.2345" E1, "Sci6: 1.23456" E1, "Sci7: 1.234567" E1,
-        "Sci8: 1.2345678" E1, "Sci9: 1.23456789" E1, "Sci10: 1.234567891" E1 };
+        "Sci8: 1.2345678" E1, "Sci9: 1.23456789" E1, "Sci10: 1.234567890" E1 };
 #undef E1
     static char const *const norm[2] = { "Norm1: 1.23\xa9" "10\xe5\xcc\xe5\xc3", "Norm2: 0.00123" };
     int sel = 0;

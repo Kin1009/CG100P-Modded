@@ -17,7 +17,7 @@ NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'gt_buttons_draw', 'gt_buttons_table', 'gt_header_sel', 'sys_status',
          'dist_status', 'dist_status_res', 'dist_status_full', 'dist_tabs_select', 'dist_tabs_setup',
          'dist_tabs_results', 'dist_corner', 'bl_a', 'bl_z', 'dist_tail', 'dist_poptail', 'dist_execute',
-         'eq_status_abi', 'eq_tabs', 'eq_icons']
+         'eq_status_abi', 'eq_tabs', 'eq_icons', 'eq_execute']
 ROOT = os.path.dirname(HERE)
 
 def rgb565(p):

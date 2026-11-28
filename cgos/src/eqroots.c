@@ -457,8 +457,6 @@ static bool theorem_root(eqpoly_t *out, ipoly_t *f)
 {
     int64_t dp[64], dq[64];
     int np = divisors(f->c[f->deg], dp, 64), nq = divisors(f->c[0], dq, 64);
-    double sumc = 0;
-    for(int i = 0; i <= f->deg; i++) sumc += fabs((double)f->c[i]);
     for(int i = 0; i < np; i++)
         for(int j = 0; j < nq; j++) {
             if(igcd(dp[i], dq[j]) != 1) continue;
