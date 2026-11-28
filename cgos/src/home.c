@@ -24,7 +24,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern bopti_image_t img_home_cells, img_statusbar_home;
+extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_statusbar_home;
+
 
 #define COLS 4
 #define ROWS 3
@@ -107,6 +108,19 @@ static void keep_visible(void)
     if(row >= scroll + ROWS) scroll = row - ROWS + 1;
 }
 
+/* The app icons in 8-bit palette images (an image holds at most 256
+   colours): unselected cells 0-7, 8-15 and 16-21, and the selected row. */
+static void draw_cell(int i, int x, int y, bool selected)
+{
+    if(selected) {
+        dsubimage(x, y, &img_home_sel, CELL_W * i, 0, CELL_W, CELL_H, DIMAGE_NONE);
+        return;
+    }
+    bopti_image_t const *img = i < 8 ? &img_home_u0 : i < 16 ? &img_home_u1 : &img_home_u2;
+    int first = i < 8 ? 0 : i < 16 ? 8 : 16;
+    dsubimage(x, y, img, CELL_W * (i - first), 0, CELL_W, CELL_H, DIMAGE_NONE);
+}
+
 static void draw_screen(void)
 {
     dclear(OS_BLACK);
@@ -117,8 +131,7 @@ static void draw_screen(void)
         int x = OS_X + CELL_W * (i % COLS);
         int y = OS_Y + 24 + CELL_H * (i / COLS - scroll);
         if(i >= APP_COUNT) { draw_addin(i - APP_COUNT, x, y, i == sel); continue; }
-        dsubimage(x, y, &img_home_cells, CELL_W * i, (i == sel) ? CELL_H : 0,
-                  CELL_W, CELL_H, DIMAGE_NONE);
+        draw_cell(i, x, y, i == sel);
     }
 
     /* Track 190 rows from y = 24; the thumb covers the visible share. */
