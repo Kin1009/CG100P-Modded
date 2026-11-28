@@ -2,24 +2,20 @@
    bar; title in the maths font, blue, at y 24; rows of 24 px from y 48 with
    an icon at x 0, the name at x 36 and a chevron at x 360; the selected row
    is a black bar to x 378 with white text; 9 rows, so it scrolls, with a
-   scrollbar at x 380-382). CG100+ adds a 10th row, "CG100+", with the
-   settings Casio does not have. */
+   scrollbar at x 380-382). CG100+'s Full Screen sits in Display Settings. */
 #include "os.h"
 #include "osfont.h"
 #include "sys_assets.h"
 
 extern bopti_image_t img_sys_status;
-extern bool plus_mode;
-void plus_sparkle(void (*behind)(void));
 void calc_save_settings(void);
 
-#define ROWS 10
+#define ROWS 9
 #define VIS  7
 static char const *const names[ROWS] = { "Reset", "Version", "Language", "Country",
-    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "User Name",
-    "CG100+" };
+    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "User Name" };
 /* which icon each row uses (the last two stock icons are not cut yet: none) */
-static int const icon_of[ROWS] = { 0, 1, 2, 3, 4, 5, 6, -1, -1, 7 };
+static int const icon_of[ROWS] = { 0, 1, 2, 3, 4, 5, 6, -1, -1 };
 static int sel, top;
 
 static void px(int x, int y, uint16_t c) { gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = c; }
@@ -51,7 +47,8 @@ static void chevron(int y, uint16_t c)
 static void scrollbar(int n, int vis, int first)
 {
     if(n <= vis) return;
-    int y0 = 48, track = 167, len = track * vis / n, t = y0 + track * first / n;
+    /* thumb length measured on the real screen (116 px for 7 of 9 rows) */
+    int len = 116, t = 48 + (167 - len) * first / (n - vis);
     drect(OS_X + 381, OS_Y + t, OS_X + 381, OS_Y + t + len - 1, OS_BLACK);
     drect(OS_X + 380, OS_Y + t + 1, OS_X + 380, OS_Y + t + len - 2, OS_BLACK);
     drect(OS_X + 382, OS_Y + t + 1, OS_X + 382, OS_Y + t + len - 2, OS_BLACK);
@@ -80,45 +77,41 @@ static void draw_manager(void)
     scrollbar(ROWS, VIS, top);
 }
 
-/* CG100+ settings: rows like the System Manager's, each with a switch */
+/* System Manager > Display Settings: the OS has one item, Backlight Level;
+   CG100+ adds Full Screen under it */
 #define PROWS 2
 static int psel;
-static char const *const pnames[PROWS] = { "CG100+ Mode", "Full Screen" };
+static char const *const pnames[PROWS] = { "Backlight Level", "Full Screen" };
 
 void popup_toggle(int x, int y, bool on, uint16_t c);
 
-static void draw_plus(void)
+static void draw_display(void)
 {
-    title("CG100+");
-    bool val[PROWS] = { plus_mode, os_full_screen };
+    title("Display Settings");
     for(int i = 0; i < PROWS; i++) {
         int y = 48 + 24 * i;
         bool hl = i == psel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) drect(OS_X, OS_Y + y, OS_X + 382, OS_Y + y + 23, OS_BLACK);
         os_text(OS_X + 8, OS_Y + y, OSF_MATH, fg, pnames[i]);
-        popup_toggle(344, y + 4, val[i], fg);
+        if(i == 0) chevron(y, fg);
+        else popup_toggle(344, y + 4, os_full_screen, fg);
     }
 }
 
-static os_next_t plus_page(void)
+static os_next_t display_page(void)
 {
     psel = 0;
     while(1) {
-        draw_plus();
+        draw_display();
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
         if(k == K_UP) psel = (psel + PROWS - 1) % PROWS;
         if(k == K_DOWN) psel = (psel + 1) % PROWS;
-        if(k == K_1 || k == K_2) psel = k == K_1 ? 0 : 1;
-        if(k == K_OK || k == K_EXE || k == K_1 || k == K_2) {
-            if(psel == 0) {
-                plus_mode = !plus_mode;
-                if(plus_mode) plus_sparkle(draw_plus);
-            }
-            else os_full_screen = !os_full_screen;
+        if((k == K_OK || k == K_EXE) && psel == 1) {
+            os_full_screen = !os_full_screen;
             calc_save_settings();
         }
     }
@@ -137,7 +130,7 @@ os_next_t sys_run(void)
         if(k == K_HOME || k == K_BACK) return GO_HOME;
         if(k == K_UP) sel = (sel + ROWS - 1) % ROWS;
         if(k == K_DOWN) sel = (sel + 1) % ROWS;
-        if((k == K_OK || k == K_EXE || k == K_RIGHT) && sel == ROWS - 1)
-            if(plus_page() == GO_HOME) return GO_HOME;
+        if((k == K_OK || k == K_EXE || k == K_RIGHT) && sel == 4)
+            if(display_page() == GO_HOME) return GO_HOME;
     }
 }

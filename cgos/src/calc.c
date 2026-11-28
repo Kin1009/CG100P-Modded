@@ -320,7 +320,7 @@ static void draw_screen(void)
 
 //--- Error popup -----------------------------------------------------------------
 
-extern bool plus_mode;
+static bool set_reasons, set_bigint;
 static void error_popup(char const *msg)
 {
     draw_screen();
@@ -333,7 +333,7 @@ static void error_popup(char const *msg)
             if(v) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + c] = col[v];
         }
     os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, msg);
-    if(plus_mode && ev_reason)              /* + mode: say why */
+    if(set_reasons && ev_reason)            /* Settings > Error Reasons: say why */
         os_text(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, ev_reason);
     dupdate();
     key_wait_release();
@@ -345,61 +345,16 @@ static void error_popup(char const *msg)
 
 static int complex_mode;     /* 0 Real, 1 a+bi, 2 r∠θ (shown only, for now) */
 static bool format_menu;     /* Settings > FORMAT Key: Toggle (false) or Menu */
-bool plus_mode;             /* CG100+ mode: the + features (System > CG100+) */
-
-/* Turning + mode on: a rainbow rim with sparkles runs round the screen for
-   about a second */
-void plus_sparkle(void (*behind)(void))
-{
-    uint32_t seed = 12345;
-    for(int f = 0; f < 36; f++) {
-        behind();
-        for(int t = 0; t < 2 * (OS_W + OS_H); t++) {
-            int x, y;
-            if(t < OS_W) { x = t; y = 0; }
-            else if(t < OS_W + OS_H) { x = OS_W - 1; y = t - OS_W; }
-            else if(t < 2 * OS_W + OS_H) { x = 2 * OS_W + OS_H - 1 - t; y = OS_H - 1; }
-            else { x = 0; y = 2 * (OS_W + OS_H) - 1 - t; }
-            /* hue runs along the rim and moves with time */
-            int h = ((t * 3 + f * 40) % 1536 + 1536) % 1536, seg = h / 256, k = h % 256;
-            int r = 0, g = 0, b = 0;
-            switch(seg) {
-            case 0: r = 255; g = k; break;      case 1: r = 255 - k; g = 255; break;
-            case 2: g = 255; b = k; break;      case 3: g = 255 - k; b = 255; break;
-            case 4: r = k; b = 255; break;      default: r = 255; b = 255 - k; break;
-            }
-            uint16_t col = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
-            int fade = f < 28 ? 4 : 4 - (f - 28) / 2;
-            for(int d = 0; d < fade; d++) {
-                int xx = x + (x == 0 ? d : x == OS_W - 1 ? -d : 0);
-                int yy = y + (y == 0 ? d : y == OS_H - 1 ? -d : 0);
-                gint_vram[DWIDTH * (OS_Y + yy) + OS_X + xx] = col;
-            }
-        }
-        for(int s = 0; s < 14; s++) {               /* sparkles near the rim */
-            seed = seed * 1103515245 + 12345;
-            int edge = (seed >> 16) % 4, pos = (seed >> 3) % (edge & 1 ? OS_H : OS_W);
-            int x = edge == 0 || edge == 2 ? pos : (edge == 1 ? OS_W - 7 : 6);
-            int y = edge == 1 || edge == 3 ? pos : (edge == 0 ? 6 : OS_H - 7);
-            for(int d = -2; d <= 2; d++) {
-                if((unsigned)(x + d) < OS_W) gint_vram[DWIDTH * (OS_Y + y) + OS_X + x + d] = 0xffff;
-                if((unsigned)(y + d) < OS_H) gint_vram[DWIDTH * (OS_Y + y + d) + OS_X + x] = 0xffff;
-            }
-        }
-        dupdate();
-        cg_sleep_ms(28);
-    }
-}
 static int display_mode;     /* 0 Norm1 */
 
 /* Settings survive restarts: saved to CG100P.CFG when the Settings menu
    closes, read once when Calculate first opens */
-typedef struct { uint32_t magic; uint8_t angle, plus, format_menu, complex, full; } cfg_t;
-#define CFG_MAGIC 0x43473131u      /* "CG11" (Full Screen added) */
+typedef struct { uint32_t magic; uint8_t angle, bigint, format_menu, complex, full, reasons; } cfg_t;
+#define CFG_MAGIC 0x43473132u      /* "CG12" (no master switch: one setting each) */
 
 void calc_save_settings(void)
 {
-    cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, plus_mode, format_menu, (uint8_t)complex_mode, os_full_screen };
+    cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, set_bigint, format_menu, (uint8_t)complex_mode, os_full_screen, set_reasons };
     /* the OS call drops a USB link that is open; open it again after */
     bool usb = cg_remote_connected();
     if(usb) cg_remote_stop();
@@ -412,7 +367,8 @@ void calc_load_settings(void)
     cfg_t c;
     if(file_read("CG100P.CFG", &c, sizeof c) != (int)sizeof c || c.magic != CFG_MAGIC) return;
     ev_angle = c.angle <= ANGLE_GRA ? c.angle : ANGLE_RAD;
-    plus_mode = c.plus;
+    set_bigint = c.bigint == 1;
+    set_reasons = c.reasons == 1;
     format_menu = c.format_menu;
     complex_mode = c.complex <= 2 ? c.complex : 0;
     os_full_screen = c.full == 1;
@@ -434,7 +390,7 @@ static void settings_menu_(void)
     int sel = 0;
     while(1) {
         int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-        popitem_t items[9] = {
+        popitem_t items[11] = {
             { "Angle", angle_val[ai], POP_CHEVRON },
             { "Complex Mode", cplx[complex_mode], POP_CHEVRON },
             { "Display", "Norm1", POP_CHEVRON },
@@ -444,8 +400,11 @@ static void settings_menu_(void)
             { "\xa9" "10\xe5\xb5 Key", "", POP_CHEVRON },
             { "Show Option Numbers", NULL, POP_TOGGLE_ON },
             { "FORMAT Key", format_menu ? "Menu" : "Toggle", POP_CHEVRON },
+            /* CG100+: two settings Casio does not have */
+            { "Unlimited Integers", NULL, set_bigint ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+            { "Error Reasons", NULL, set_reasons ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
         };
-        sel = popup_list("Settings", items, 9, sel, draw_behind);
+        sel = popup_list("Settings", items, 11, sel, draw_behind);
         if(sel < 0) return;
         if(sel == 0) {
             popitem_t o[3];
@@ -465,6 +424,8 @@ static void settings_menu_(void)
             int c = popup_list("Settings > Complex Mode", o, 3, complex_mode, draw_behind);
             if(c >= 0) complex_mode = c;
         }
+        if(sel == 9) { set_bigint = !set_bigint; continue; }
+        if(sel == 10) { set_reasons = !set_reasons; continue; }
         if(sel == 8) {
             popitem_t o[2] = { { "Toggle", NULL, POP_CHECK_ANY | (format_menu ? 0 : POP_CHECK) },
                                { "Menu", NULL, POP_CHECK_ANY | (format_menu ? POP_CHECK : 0) } };
@@ -735,8 +696,8 @@ static void execute(void)
     m2_to_ascii(line, ascii, sizeof ascii);
     expr_t *res = m2_new(NULL, 0, false);
     int e = long_exp ? EV_SYNTAX : ev_line(ascii, res);
-    if(plus_mode && (e == EV_OK || e == EV_MATH)) {
-        /* + mode: whole-number answers exactly, with no size limit */
+    if(set_bigint && (e == EV_OK || e == EV_MATH)) {
+        /* Settings > Unlimited Integers: whole-number answers exactly, with no size limit */
         char *big = bi_eval(ascii);
         if(big) {
             int digits = (int)strlen(big) - ((unsigned char)big[0] == 0x87);
