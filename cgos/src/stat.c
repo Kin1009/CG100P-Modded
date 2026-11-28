@@ -1212,6 +1212,25 @@ static void digits(int x, int y, int v)
 }
 
 /* Grid, axes and their names. labels: numbers under the x axis */
+/* The distance between gridlines, for scale pixels a unit: 1 as on every
+   captured graph (x = 1..8), else the first of 1, 2, 5 x 10^k that keeps them
+   15 pixels apart (the OS's rule for other data is not captured) */
+static double tick_step(double scale)
+{
+    if(scale >= 12 && scale <= 200) return 1;
+    double p = pow(10, floor(log10(15 / scale)));
+    return p * scale >= 15 ? p : 2 * p * scale >= 15 ? 2 * p : 5 * p * scale >= 15 ? 5 * p
+        : 10 * p;
+}
+
+/* The first and how many multiples of step lie in [lo, hi] */
+static int tick_range(double lo, double hi, double step, double *first)
+{
+    *first = ceil(lo / step - 1e-9);
+    double n = floor(hi / step + 1e-9) - *first + 1;
+    return n > 0 && n < 400 ? (int)n : 0;
+}
+
 static void frame(bool grid, double ystep, bool labels, bool yname)
 {
     if(zoom != 1) {     /* every graph's window is settled when its axes are drawn */
@@ -1222,27 +1241,40 @@ static void frame(bool grid, double ystep, bool labels, bool yname)
         win.y0 = yc - (win.row0 - 109) / win.ys;
     }
     int ax = gcol(0), ay = grow(0);
-    for(int i = -60; i <= 60; i++) {
-        int c = gcol(i);
-        if(grid && c >= 3 && c <= 381)
+    double xstep = tick_step(win.xs), x0, y0 = 0;
+    if(ystep > 0) ystep = tick_step(win.ys);
+    int nx = tick_range(win.xmin - 1 / win.xs, win.xmin + 380 / win.xs, xstep, &x0);
+    int ny = ystep > 0 ? tick_range(win.y0 + (win.row0 - 193) / win.ys,
+                                    win.y0 + (win.row0 - 25) / win.ys, ystep, &y0) : 0;
+    for(int i = 0; grid && i < nx; i++) {
+        int c = gcol((x0 + i) * xstep);
+        if(c >= 3 && c <= 381)
             for(int y = 27; y <= 191; y++) px(c, y, CYAN);
-        int r = grow(i * ystep);
-        if(grid && ystep > 0 && r >= 27 && r <= 191)
+    }
+    for(int i = 0; grid && i < ny; i++) {
+        int r = grow((y0 + i) * ystep);
+        if(r >= 27 && r <= 191)
             for(int x = 3; x <= 381; x++) px(x, r, CYAN);
     }
     for(int y = 27; y <= 191; y++) gpx(ax, y, OS_BLACK);
-    for(int i = -60; i <= 60; i++) {
-        int r = grow(i * ystep);
-        if(ystep > 0 && grid) for(int x = 1; x <= 3; x++) gpx(ax + x, r, OS_BLACK);
+    for(int i = 0; grid && i < ny; i++) {
+        int r = grow((y0 + i) * ystep);
+        for(int x = 1; x <= 3; x++) gpx(ax + x, r, OS_BLACK);
     }
     if(ay >= 27 && ay <= 191) {
         for(int x = 3; x <= 381; x++) px(x, ay, OS_BLACK);
         if(labels) {
-            for(int i = 1; i <= 60; i++) {
-                int c = gcol(i);
-                if(c < 3 || c > 381) continue;
+            int next = 0;       /* the first column free for a label */
+            for(int i = 0; i < nx; i++) {
+                double v = (x0 + i) * xstep;
+                int c = gcol(v);
+                if(v <= 0 || c < 3 || c > 381) continue;
                 for(int y = 1; y <= 3; y++) gpx(c, ay - y, OS_BLACK);
-                digits(c - 3, ay + 3, i);
+                if(xstep < 1 || v > 1e8) continue;      /* whole numbers only */
+                int w = v < 10 ? 7 : 7 * (1 + (int)floor(log10(v + 0.5)));
+                if(c - w / 2 < next) continue;
+                digits(c - 3, ay + 3, (int)floor(v + 0.5));
+                next = c + w / 2 + 4;
             }
         }
         halo_art(373, ay - 13, x_glyph, 9, 9);
@@ -1479,11 +1511,7 @@ static void plot_graph(graph_t const *g, bool first)
             win.y0 = 0;
             win.row0 = 176.3;
             win.ys = 111.6 / peak;
-            if(!grid_off)
-                for(int i = -60; i <= 60; i++)
-                    if(gcol(i) >= 3 && gcol(i) <= 381)
-                        for(int y = 27; y <= 191; y++) px(gcol(i), y, CYAN);
-            frame(false, 0, true, false);
+            frame(!grid_off, 0, true, false);
         }
         int last = 0;
         for(int col = 3; col <= 381; col++) {
