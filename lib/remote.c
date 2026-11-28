@@ -78,7 +78,7 @@ static void os_screenshot(void)
    Every putb/putc is answered with the text "ok <bytes so far>". */
 static char g_put_name[13];
 static uint8_t *g_put_buf;
-static uint32_t g_put_size, g_put_got;
+static uint32_t g_put_size, g_put_got, g_put_total;
 
 static void reply(char const *fmt, uint32_t a)
 {
@@ -106,10 +106,16 @@ static void put_begin(uint32_t size)
     free(g_put_buf);
     g_put_buf = NULL;
     g_put_got = 0;
-    if(size != 16 || read_payload(head, 16) < 0) { reply("error %u", 1); return; }
+    /* 16 bytes: name, size. 20 bytes: name, packed size, file size (the
+       data comes packed: blocks of [packed length][length][LZ data]) */
+    if((size != 16 && size != 20) || read_payload(head, size) < 0) { reply("error %u", 1); return; }
     memcpy(g_put_name, head, 12);
     g_put_name[12] = 0;
     g_put_size = ((uint32_t)head[12] << 24) | (head[13] << 16) | (head[14] << 8) | head[15];
+    g_put_total = size == 20 ? ((uint32_t)head[16] << 24) | (head[17] << 16) | (head[18] << 8) | head[19] : 0;
+    /* Big blocks from malloc run into memory the OS still uses: a 1.1 MB
+       upload froze the calculator. Packed uploads stay far below that. */
+    if(g_put_size > (900u << 10)) { reply("error %u", 5); return; }
     g_put_buf = malloc(g_put_size + 1);
     if(!g_put_buf) { reply("error %u", 2); return; }
     reply("ok %u", 0);
@@ -130,12 +136,59 @@ static void put_chunk(uint32_t size)
    back). So: close the link, save in parts, note the result in PUTLAST.TXT
    and leave with code 3; MPM starts the (new) add-in, which opens a fresh
    link, and the laptop asks "putstat" for the result. */
+/* One block of the LZ format cg100-remote packs with: a token (literal
+   count << 4 | match length - 4, 15 = more bytes follow), the literals, then
+   a 2-byte offset back into the output; the block ends after literals. */
+static int lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax)
+{
+    uint8_t const *se = s + slen;
+    uint8_t *d = dst, *de = dst + dmax;
+    while(s < se) {
+        int tok = *s++, lit = tok >> 4, b;
+        if(lit == 15) do { if(s >= se) return -1; b = *s++; lit += b; } while(b == 255);
+        if(lit > se - s || lit > de - d) return -1;
+        memcpy(d, s, lit);
+        d += lit; s += lit;
+        if(s >= se) break;
+        if(se - s < 2) return -1;
+        int off = s[0] | (s[1] << 8), ml = (tok & 15) + 4;
+        s += 2;
+        if((tok & 15) == 15) do { if(s >= se) return -1; b = *s++; ml += b; } while(b == 255);
+        if(off == 0 || off > d - dst || ml > de - d) return -1;
+        for(int i = 0; i < ml; i++, d++) *d = d[-off];
+    }
+    return d - dst;
+}
+
+static int put_save_packed(void)
+{
+    static uint8_t out[32768];
+    uint32_t in = 0, off = 0;
+    int rc = 0;
+    while(in + 8 <= g_put_size && rc >= 0) {
+        uint8_t const *h = g_put_buf + in;
+        uint32_t clen = (h[0] << 24) | (h[1] << 16) | (h[2] << 8) | h[3];
+        uint32_t rlen = (h[4] << 24) | (h[5] << 16) | (h[6] << 8) | h[7];
+        in += 8;
+        if(clen > g_put_size - in || rlen > sizeof out) return -201;
+        if(lz_unpack(g_put_buf + in, clen, out, rlen) != (int)rlen) return -202;
+        rc = file_write_part(g_put_name, off, out, rlen, g_put_total);
+        in += clen;
+        off += rlen;
+    }
+    return rc < 0 ? rc : off == g_put_total ? 0 : -203;
+}
+
 static void put_end(void)
 {
     char t[64];
     int rc = -200;
     usb_close();
-    if(g_put_buf && g_put_got == g_put_size) {
+    if(g_put_buf && g_put_got == g_put_size && g_put_total) {
+        rc = put_save_packed();
+        g_put_got = g_put_total;
+    }
+    else if(g_put_buf && g_put_got == g_put_size) {
         rc = 0;
         for(uint32_t off = 0; off < g_put_size && rc >= 0; off += 32768) {
             uint32_t n = g_put_size - off < 32768 ? g_put_size - off : 32768;
