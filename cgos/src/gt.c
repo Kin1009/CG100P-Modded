@@ -246,6 +246,13 @@ static void table_view(void)
 
 static void fn_label(int i);
 
+/* Readouts over the graph (the menu font, with the same white shadow) */
+static void readout(int x, int y, uint16_t c, char const *t)
+{
+    os_text(OS_X + x + 1, OS_Y + y + 1, OSF_MENU, OS_WHITE, t);
+    os_text(OS_X + x, OS_Y + y, OSF_MENU, c, t);
+}
+
 static void table_screen(bool tabs)
 {
     dclear(OS_BLACK);
@@ -393,12 +400,12 @@ static int nsk;
 static void line_through(double x0, double y0, double m, uint16_t c)
 {
     int px = -1, py = 0;
-    for(int x = GX0; x <= GX1; x++) {
+    for(int x = GX0; x <= GX1; x += 3) {
         double v = y0 + m * (xmin + (x - GX0) * (xmax - xmin) / (GX1 - GX0) - x0);
         int y = sy(v);
         if(y < -400) y = -400;
         if(y > 600) y = 600;
-        if(px >= 0) seg3(px, py, x, y, c);
+        if(px >= 0) curve_line(px, py, x, y, c);
         px = x; py = y;
     }
 }
@@ -633,7 +640,7 @@ static void fn_label_at(int i, int y)
     char lin[96], t[110];
     m2_to_linear(fn[i].e, lin, sizeof lin);
     snprintf(t, sizeof t, "\xE6\xF1%d=%s", i + 1, lin);
-    os_text(OS_X, OS_Y + y, OSF_MENU, colours[i % 3], t);
+    readout(0, y, colours[i % 3], t);
 }
 
 static bool ask_number(char const *label, double *v, int first, void (*under)(void));
@@ -664,9 +671,9 @@ static void trace_screen(void)
         }
     }
     snprintf(t, sizeof t, "X=%s", xs);
-    os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+    readout(0, 198, OS_BLACK, t);
     snprintf(t, sizeof t, "Y=%s", ys);
-    os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+    readout(192, 198, OS_BLACK, t);
 }
 
 /* Trace: LEFT/RIGHT move 3 columns, UP/DOWN change graph, a number goes to
@@ -906,11 +913,11 @@ static bool pick_center(char const *what, double *px, double *py)
         draw_pointer(col, row);
         char t[48], a[24];
         ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
-        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        readout(0, 198, OS_BLACK, t);
         ev_num_text(y, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "Y=%s", a);
-        os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        readout(192, 198, OS_BLACK, t);
         int w = os_text_width(OSF_MENU, what);
-        os_text(OS_X + 379 - w, OS_Y + 174, OSF_MENU, OS_BLACK, what);
+        readout(379 - w, 174, OS_BLACK, what);
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) return false;
@@ -941,7 +948,11 @@ static void sketch_line(bool normal)
         if(fabs(m) < 1e-9) m = 0;
         ok = ok && o1 && o2;
         no_tabs = true;
+        guide_on = ok;
+        guide_x = x;
+        guide_y = y;
         draw_graph();
+        guide_on = false;
         no_tabs = false;
         status_prompt("Select run position");
         fn_label(fi);
@@ -954,12 +965,12 @@ static void sketch_line(bool normal)
             pointer_colour = 0xf81f;
         }
         char const *what = normal ? "Normal" : "Tangent";
-        os_text(OS_X + 378 - os_text_width(OSF_MENU, what), OS_Y + 150, OSF_MENU, OS_BLACK, what);
+        os_text(OS_X + 379 - os_text_width(OSF_MENU, what), OS_Y + 150, OSF_MENU, OS_BLACK, what);
         ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
-        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        readout(0, 198, OS_BLACK, t);
         if(ok) ev_num_text(y, 10, (char)0x87, a, sizeof a); else a[0] = 0;
         snprintf(t, sizeof t, "Y=%s", a);
-        os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        readout(192, 198, OS_BLACK, t);
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) break;
@@ -1214,13 +1225,13 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
         draw_pointer(col, cy);      /* over the label's first column */
     }
     int w = os_text_width(OSF_MENU, what);
-    os_text(OS_X + 379 - w, OS_Y + 174, OSF_MENU, OS_BLACK, what);
+    readout(379 - w, 174, OS_BLACK, what);
     ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
     ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
     snprintf(t, sizeof t, "X=%s", xs);
-    os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+    readout(0, 198, OS_BLACK, t);
     snprintf(t, sizeof t, "Y=%s", ys);
-    os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+    readout(192, 198, OS_BLACK, t);
     dupdate();
 }
 
@@ -1241,7 +1252,7 @@ static bool ask_number(char const *label, double *v, int first, void (*under)(vo
 /* ∫dx is written with the maths italic x (measured) */
 #define INTDX "\xe6\xbb" "d\x90"
 static int integral_width(char const *t) { return os_text_width(OSF_MENU, t); }
-static void integral_text(int x, int y, char const *t) { os_text(OS_X + x, OS_Y + y, OSF_MENU, OS_BLACK, t); }
+static void integral_text(int x, int y, char const *t) { readout(x, y, OS_BLACK, t); }
 
 static double simpson(int fi, double lo, double hi, bool *ok)
 {
@@ -1287,9 +1298,9 @@ static void integral_screen(void)
     char t[48], v[24];
     if(ig.stage) {
         ev_num_text(ig.a, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "a=%s", v);
-        os_text(OS_X, OS_Y + 174, OSF_MENU, OS_BLACK, t);
+        readout(0, 174, OS_BLACK, t);
         ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "b=%s", v);
-        os_text(OS_X + 192, OS_Y + 174, OSF_MENU, OS_BLACK, t);
+        readout(192, 174, OS_BLACK, t);
         bool oi = true;
         double area = simpson(ig.fi, ig.a, ig.x, &oi);
         if(ig.typing) v[0] = 0; else area_text(area, oi, v, sizeof v);
@@ -1298,10 +1309,10 @@ static void integral_screen(void)
     }
     else {
         ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
-        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        readout(0, 198, OS_BLACK, t);
     }
     if(ok) { ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
-             os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t); }
+             readout(192, 198, OS_BLACK, t); }
     integral_text(379 - integral_width(INTDX), 174, INTDX);
 }
 
@@ -1353,9 +1364,9 @@ static void integral(int fi)
         dimage(OS_X, OS_Y, &img_status_list);
         char t[48], a[24];
         ev_num_text(lo, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "LOWER=%s", a);
-        os_text(OS_X, OS_Y + 174, OSF_MENU, OS_BLACK, t);
+        readout(0, 174, OS_BLACK, t);
         ev_num_text(hi, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "UPPER=%s", a);
-        os_text(OS_X + 192, OS_Y + 174, OSF_MENU, OS_BLACK, t);
+        readout(192, 174, OS_BLACK, t);
         area_text(area, ok, a, sizeof a);
         snprintf(t, sizeof t, INTDX "=%s", a);
         integral_text(0, 198, t);
