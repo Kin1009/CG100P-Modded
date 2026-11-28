@@ -101,6 +101,7 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 bool popup_whole_frame;
 int popup_typed = -1;
 int popup_from;
+int popup_ask_title_y = 45;
 static bool drawing_only;
 void (*popup_art)(int i, int y, bool sel);
 
@@ -377,7 +378,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
         behind();
         popup_dim();
         stretched_panel(ASK_Y, ASK_H, 0);
-        os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, title);
+        os_text(OS_X + 43, OS_Y + popup_ask_title_y, OSF_MENU, OS_BLACK, title);
         for(int k = 0; k < n; k++) {
             int y = ASK_ITEM0 + PITCH * k;
             bool s = (k == sel);

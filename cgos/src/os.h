@@ -61,6 +61,8 @@ extern int popup_typed;
 /* the row that was lit when popup_list's last key picked one (a badge key
    picks another row without lighting it first) */
 extern int popup_from;
+/* popup_ask's title row: 45; Graph&Table's "Delete All?" was measured at 49 */
+extern int popup_ask_title_y;
 /* the popup as popup_list draws it, without showing it (to put a dialog over it) */
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */

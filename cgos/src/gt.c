@@ -1887,7 +1887,8 @@ static int list_pick(char const *title, int sel)
     static popitem_t it[NLISTS];
     for(int i = 0; i < NLISTS; i++) {
         snprintf(names[i], 8, "List%d", i + 1);
-        it[i] = (popitem_t){ names[i], NULL, 0 };
+        /* (measured: indented for a tick on the list in use) */
+        it[i] = (popitem_t){ names[i], NULL, POP_CHECK_ANY | (tlist == i && strstr(title, "Setting") ? POP_CHECK : 0) };
     }
     return popup_list(title, it, NLISTS, sel, draw_table);
 }
@@ -2080,7 +2081,10 @@ os_next_t gt_run(void)
                     memmove(fn + fsel, fn + fsel + 1, sizeof *fn * (nfn - fsel - 1));
                     nfn--;
                 }
-                if(d == 1 && popup_ask("Delete All?", yn, 2, behind_func) == 0) {
+                popup_ask_title_y = 49;
+                bool all = d == 1 && popup_ask("Delete All?", yn, 2, behind_func) == 0;
+                popup_ask_title_y = 45;
+                if(all) {
                     while(nfn) m2_free(fn[--nfn].e);
                     fsel = ftop = 0;
                 }
