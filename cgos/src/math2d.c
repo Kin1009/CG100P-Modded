@@ -434,7 +434,13 @@ void m2_delete(cursor_t *c)
    the top row of a template's border sits in the gap (measured with √). */
 static int inner_up(int up) { return up > 0 ? up - 1 : up; }
 
-typedef struct { int barw, t_num, t_bar, t_den, down, aw, bw; } fracgeom_t;
+typedef struct { int barw, t_num, t_bar, t_den, down, aw, bw, up, bx; } fracgeom_t;
+
+/* A fraction in the small font (an exponent), measured with 8^(2/3): the
+   numerator line at the top T, a 2-row bar at T+17, the denominator line
+   at T+22, 22 rows above the fraction's line, the bar from x itself,
+   the parts centred a pixel to the right */
+#define AXIS_SMALL 22
 
 /* A fraction: positions relative to its top T = L - AXIS */
 static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
@@ -444,10 +450,21 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
     m2_measure(num, &g.aw, &au, &ad);
     m2_measure(den, &g.bw, &bu, &bd);
     g.barw = (g.aw > g.bw ? g.aw : g.bw) + 7;
-    g.t_num = 1 + inner_up(au);
-    g.t_bar = g.t_num + ad + 3;
-    g.t_den = g.t_bar + 5 + inner_up(bu);
-    g.down = g.t_den + bd - AXIS;
+    if(num->small) {
+        g.t_num = inner_up(au);
+        g.t_bar = g.t_num + ad;
+        g.t_den = g.t_bar + 5 + inner_up(bu);
+        g.up = AXIS_SMALL;
+        g.bx = 0;
+    }
+    else {
+        g.t_num = 1 + inner_up(au);
+        g.t_bar = g.t_num + ad + 3;
+        g.t_den = g.t_bar + 5 + inner_up(bu);
+        g.up = AXIS;
+        g.bx = 1;
+    }
+    g.down = g.t_den + bd - g.up;
     return g;
 }
 
@@ -495,7 +512,7 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         break;
     case IT_FRAC: {
         fracgeom_t g = frac_geom(it->a, it->b);
-        *w = g.barw + 1; *up = AXIS; *down = g.down;
+        *w = g.barw + g.bx; *up = g.up; *down = g.down;
         break; }
     case IT_MIXED: {
         m2_measure(it->a, &aw, &au, &ad);
@@ -525,7 +542,7 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         m2_measure(it->b, &bw, &bu, &bd);
         *w = LOG_W + aw + bw + 2 * BIG_ADV;
         *up = bu + 1; *down = bd;              /* one row above the line (measured) */
-        if(LOGB_SUB + ad > *down) *down = LOGB_SUB + ad;
+        if(LOGB_SUB + ad - 2 > *down) *down = LOGB_SUB + ad - 2;   /* the small box's last 2 rows do not count (measured) */
         break;
     case IT_POWB:
         m2_measure(it->a, &aw, &au, &ad);
@@ -635,11 +652,11 @@ static void radical(int x, int top, int H, int barw)
 static void draw_frac(expr_t const *num, expr_t const *den, int x, int L, cursor_t const *c)
 {
     fracgeom_t g = frac_geom(num, den);
-    int T = L - AXIS;
-    m2_draw(num, x + 1 + (g.barw - g.aw - 1) / 2, T + g.t_num, c);
-    hline(x + 1, x + g.barw, T + g.t_bar);
-    hline(x + 1, x + g.barw, T + g.t_bar + 1);
-    m2_draw(den, x + 1 + (g.barw - g.bw - 1) / 2, T + g.t_den, c);
+    int T = L - g.up;
+    m2_draw(num, x + (g.bx ? 1 + (g.barw - g.aw - 1) / 2 : (g.barw - g.aw + 1) / 2), T + g.t_num, c);
+    hline(x + g.bx, x + g.bx + g.barw - 1, T + g.t_bar);
+    hline(x + g.bx, x + g.bx + g.barw - 1, T + g.t_bar + 1);
+    m2_draw(den, x + (g.bx ? 1 + (g.barw - g.bw - 1) / 2 : (g.barw - g.bw + 1) / 2), T + g.t_den, c);
 }
 
 /* Does item i open (+1) or close (-1) a bracket? Tokens like "sin(" open. */
