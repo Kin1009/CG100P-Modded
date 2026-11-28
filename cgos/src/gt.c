@@ -134,6 +134,17 @@ static void draw_functions(cursor_t const *edit, int editing)
                     for(int x = 4; x < 36; x++)
                         if(r >= 48 && gint_vram[DWIDTH * (OS_Y + r) + OS_X + x] == colours[0])
                             gint_vram[DWIDTH * (OS_Y + r) + OS_X + x] = colours[3];
+            if(s)      /* on the black bar the outline is white (measured) */
+                for(int r = L + 1; r < L + 22 && r <= 192; r++) {
+                    if(r < 48) continue;
+                    uint16_t *row = &gint_vram[DWIDTH * (OS_Y + r) + OS_X];
+                    int a = 4, z = 33;
+                    while(a <= 33 && row[a] != OS_BLACK) a++;
+                    while(z >= a && row[z] != OS_BLACK) z--;
+                    for(int x = 4; x <= 33; x++)
+                        if(x < a || x > z) row[x] = OS_BLACK;
+                        else if(row[x] == OS_BLACK) row[x] = OS_WHITE;
+                }
         }
         row_label(i, L, s ? OS_WHITE : OS_BLACK, filled);
         if(filled) {
@@ -2071,6 +2082,17 @@ os_next_t gt_run(void)
                     fsel = ftop = 0;
                 }
             }
+            continue;
+        }
+        if(tab == 0 && k == K_VARIABLE) {
+            /* (its submenus have not been scraped, so they open nothing yet) */
+            static popitem_t const vm[5] = { { "Alpha", NULL, POP_CHEVRON }, { "Function", NULL, POP_CHEVRON },
+                { "Vector", NULL, POP_CHEVRON }, { "Matrix", NULL, POP_CHEVRON }, { "List", NULL, POP_CHEVRON } };
+            popup_list("Variable", vm, 5, 0, behind_func);
+            continue;
+        }
+        if(tab == 0 && k == K_SETTINGS) {      /* (measured: the View Window opens) */
+            if(view_window(behind_func, true)) { tab = 1; points_mode = 0; }
             continue;
         }
         if(tab == 0) {
