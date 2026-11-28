@@ -1,50 +1,142 @@
-# Title, controls screen, a new world, looking round, flying over the biomes
-wait 2
-shot 01-title
-hold LD 1
-tap LD
-tap OK
-wait 1
-shot 02-controls
-tap OK
-tap LU
+# A tour: title, controls, a new world, the biomes, digging, view modes,
+# dusk and night. Start with no save file (make shots deletes it).
 tap OK
 wait 3
 shot 03-spawn
-hold LR 60
-shot 04-turned
-hold LD 25
-shot 05-look-down
-hold LU 25
-tap STATS
-hold FWD 60
-shot 06-walked
-tap OK
-tap LD
-tap LD
-tap LD
-tap LD
-tap LD
-tap LD
-shot 07-menu
-tap OK
-tap LU
-tap LU
-tap LU
-tap LU
-tap LU
 tap LU
 wait 1
-hold JUMP 25
-hold LD 12
-hold FWD 150
-shot 08-fly-a
-hold LR 50
-hold FWD 150
-shot 09-fly-b
-hold LL 120
-hold FWD 200
-shot 10-fly-c
-hold FWD+SR 200
-shot 11-fly-d
-bench 10 pc
+tap QUIT
+tap LD
+tap LD
+wait 1
+tap QUIT
+# meadow
+tp 42 -1 40 8000 -1200
+wait 2
+shot 04-meadow
+tp 42 -1 40 40000 -600
+tap STATS
+wait 2
+shot 05-meadow-stats
+tap STATS
+# desert, tundra, frozen lake, lake (in the water)
+tp 26 -1 4 20000 -1500
+wait 2
+shot 06-desert
+tp 74 -1 4 52000 -1500
+wait 2
+shot 07-tundra
+tp 16 -1 64 0 -2500
+wait 2
+shot 08-frozen-lake
+tp 100 -1 10 32768 -2000
+wait 2
+shot 09-lakeshore
+tp 96 -1 4 0 -1000
+wait 30
+shot 10-under-water
+# dig down at the meadow
+tp 42 -1 40 0 -15000
+wait 2
+hold BRK 120
+hold LU 25
+wait 2
+shot 11-dug-down
+hold LD 25
+hold BRK 120
+hold LU 30
+hold LL 20
+wait 2
+shot 12-deeper
+# fly up and look out
+tp 30 -1 20 9000 0
+tap OK
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap OK
+tap QUIT
+hold JUMP 30
+hold LD 10
+wait 2
+shot 13-fly-view
+# sharp mode (198x112) and turbo (99x56)
+tap OK
+tap LD
+tap LD
+tap LD
+tap LD
+tap OK
+wait 1
+shot 14-menu-sharp
+tap QUIT
+wait 2
+shot 15-sharp
+tap OK
+tap LD
+tap LD
+tap LD
+tap LD
+tap OK
+tap QUIT
+wait 2
+shot 16-turbo
+tap OK
+tap LD
+tap LD
+tap LD
+tap LD
+tap OK
+tap QUIT
+# dusk: skip to 16:30, then wait 1.5 hours of game time
+tap OK
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap OK
+tap OK
+tap OK
+tap QUIT
+tp 48 -1 34 49152 1200
+wait 450
+shot 17-dusk
+# night: lamps
+tap OK
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap LD
+tap OK
+tap QUIT
+tap PREV
+tap PREV
+tap PREV
+tap PREV
+hold LD 14
+tap PLC
+wait 10
+hold LR 8
+tap PLC
+wait 10
+hold LR 8
+tap PLC
+wait 10
+hold LL 24
+hold LU 14
+hold BACK 20
+wait 2
+shot 18-night-lamps
+tap STATS
+hold LU 30
+wait 1
+shot 19-night-sky

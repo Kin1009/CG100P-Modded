@@ -45,6 +45,7 @@ static inline void wset(int x, int y, int z, int b)
 }
 static inline bool solid(int b) { return b != B_AIR && b != B_WATER; }
 
+
 /* Fills world[] from the seed. dst may be world or a scratch buffer. */
 void world_generate(uint8_t *dst, uint32_t seed);
 char const *block_name(int b);

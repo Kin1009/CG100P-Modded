@@ -21,7 +21,8 @@ static uint8_t pal[NPAL][3];
 static int npal;
 static uint16_t lut[NROW][NFOG][NPAL];
 static uint16_t sky[33];
-static uint16_t fogc, sunc, waterc;
+static uint16_t fogc, sunc, waterc, starc;
+static int stars;                  /* star density 0..12 at night */
 static int sun_i, sun_j, sun_r;
 static int cur_light = -1, cur_sun = -1;
 static bool glow[B_COUNT];
@@ -308,6 +309,8 @@ void render_set_sky(int light, int sun)
         sky[i] = to565(mix(hz[0], zn[0], k, 30), mix(hz[1], zn[1], k, 30), mix(hz[2], zn[2], k, 30));
     }
     sunc = light > 60 ? RGB565(255, 246, 200) : RGB565(214, 220, 236);
+    stars = light < 64 ? (64 - light) / 5 : 0;
+    starc = RGB565(200, 208, 230);
     /* The colour table only when the light or the fog colour really changed */
     if(!relight && fogc == lut_fogc) return;
     lut_fogc = fogc;
@@ -338,8 +341,8 @@ void render_set_sky(int light, int sun)
 
 uint16_t block_icon(int b, int u, int v)
 {
-    int face = 1;
-    return lut[glow[b] ? 4 : 0][0][tex[b][face][(v & 7) * TEX + (u & 7)]];
+    uint8_t const *c = pal[tex[b][1][(v & 7) * TEX + (u & 7)]];
+    return RGB565(c[0], c[1], c[2]);
 }
 
 //--- Setup ------------------------------------------------------------------------
@@ -429,18 +432,17 @@ typedef struct {
    registers. Returns the block's index in world[] (face and t set), or -1
    when the ray leaves the view distance or the top of the world. */
 static inline __attribute__((always_inline)) int walk(ray_t *R, int const SX,
-    int const SY, int const SZ, uint32_t tmax, uint8_t const *W8, int skip,
+    int const SY, int const SZ, uint32_t tmax, uint8_t const *W8, int const skip,
     int *face, uint32_t *tout)
 {
     uint32_t tmx = R->tmx, tmy = R->tmy, tmz = R->tmz;
     uint32_t const tdx = R->tdx, tdy = R->tdy, tdz = R->tdz;
     int xo = R->xo, zo = R->zo, y = R->y, idx, f;
-    uint32_t t;
     for(;;) {
         if(tmx < tmz) {
             if(tmx < tmy) {
                 if(tmx > tmax) return -1;
-                t = tmx; tmx += tdx;
+                tmx += tdx;
                 xo = (xo + SX * 32) & (WMASK << 5);
                 idx = zo | xo | y;
                 int b = W8[idx];
@@ -449,7 +451,7 @@ static inline __attribute__((always_inline)) int walk(ray_t *R, int const SX,
             }
         } else if(tmz < tmy) {
             if(tmz > tmax) return -1;
-            t = tmz; tmz += tdz;
+            tmz += tdz;
             zo = (zo + SZ * 4096) & (WMASK << 12);
             idx = zo | xo | y;
             int b = W8[idx];
@@ -457,7 +459,7 @@ static inline __attribute__((always_inline)) int walk(ray_t *R, int const SX,
             continue;
         }
         if(tmy > tmax) return -1;
-        t = tmy; tmy += tdy;
+        tmy += tdy;
         y += SY;
         if(SY > 0 ? y >= WY : y < 0) return -1;
         idx = zo | xo | y;
@@ -466,7 +468,8 @@ static inline __attribute__((always_inline)) int walk(ray_t *R, int const SX,
     }
     R->tmx = tmx; R->tmy = tmy; R->tmz = tmz;
     R->xo = xo; R->zo = zo; R->y = y;
-    *face = f; *tout = t;
+    *face = f;
+    *tout = f == 1 ? tmx - tdx : f == 2 ? tmz - tdz : tmy - tdy;
     return idx;
 }
 
@@ -506,6 +509,11 @@ void render_view(camera_t const *cam)
         }
     }
 
+    /* Star field coordinates: one cell per low-res pixel at the screen centre.
+       The yaw turns W / (70/360) cells per turn. */
+    int32_t star_du = 256;
+    int32_t star_p0 = (int32_t)((int64_t)cam->pitch * W * 360 / 70 / 65536);
+    int32_t star_u0 = (int32_t)((int64_t)(cam->yaw & 0xFFFF) * W * 360 / 70 * 256 / 65536) - (W / 2) * 256;
     fix stx = (fix)(((int64_t)r.x * 2 * tanh / W) >> 16);
     fix stz = (fix)(((int64_t)r.z * 2 * tanh / W) >> 16);
     uint16_t *out = rd_buf;
@@ -523,6 +531,7 @@ void render_view(camera_t const *cam)
         uint32_t tmy0 = tfirst(dy > 0 ? 65536 - fyp : fyp, tdy);
         int skyi = dy <= 0 ? 0 : (dy >> 11) > 32 ? 32 : (dy >> 11);
         uint16_t skyc = sky[skyi];
+        uint32_t star_v = (uint32_t)(star_p0 + (H / 2 - j));
         uint32_t dith0 = (j & 1) ? 0xC000 : 0x4000;
 
         for(int i = 0; i < W; i++, dx += stx, dz += stz) {
@@ -538,16 +547,19 @@ void render_view(camera_t const *cam)
             int wet = under, face = 0, idx;
             uint32_t t = 0;
             for(;;) {
+#define WALK(a, b, c) (skip ? walk(&R, a, b, c, tmax, W8, B_WATER, &face, &t) \
+                            : walk(&R, a, b, c, tmax, W8, 0, &face, &t))
                 switch(oct) {
-                case 0: idx = walk(&R, -1, -1, -1, tmax, W8, skip, &face, &t); break;
-                case 1: idx = walk(&R, +1, -1, -1, tmax, W8, skip, &face, &t); break;
-                case 2: idx = walk(&R, -1, +1, -1, tmax, W8, skip, &face, &t); break;
-                case 3: idx = walk(&R, +1, +1, -1, tmax, W8, skip, &face, &t); break;
-                case 4: idx = walk(&R, -1, -1, +1, tmax, W8, skip, &face, &t); break;
-                case 5: idx = walk(&R, +1, -1, +1, tmax, W8, skip, &face, &t); break;
-                case 6: idx = walk(&R, -1, +1, +1, tmax, W8, skip, &face, &t); break;
-                default: idx = walk(&R, +1, +1, +1, tmax, W8, skip, &face, &t); break;
+                case 0: idx = WALK(-1, -1, -1); break;
+                case 1: idx = WALK(+1, -1, -1); break;
+                case 2: idx = WALK(-1, +1, -1); break;
+                case 3: idx = WALK(+1, +1, -1); break;
+                case 4: idx = WALK(-1, -1, +1); break;
+                case 5: idx = WALK(+1, -1, +1); break;
+                case 6: idx = WALK(-1, +1, +1); break;
+                default: idx = WALK(+1, +1, +1); break;
                 }
+#undef WALK
                 if(idx < 0 || W8[idx] != B_WATER) break;
                 /* Water surface: remember its colour, look on through it */
                 skip = B_WATER; wet = 1;
@@ -561,6 +573,13 @@ void render_view(camera_t const *cam)
             if(t > tmax) {
                 col = skyc;
                 if(sunrow && i >= sun_i - sun_r && i <= sun_i + sun_r) col = sunc;
+                else if(stars && dy > 0) {
+                    /* Stars fixed to the view angles (close enough over 70 degrees) */
+                    uint32_t su = (uint32_t)(star_u0 + i * star_du) >> 8;
+                    uint32_t h = (su * 0x9E3779B1u) ^ (star_v * 0x85EBCA77u);
+                    h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
+                    if((h & 1023) < (uint32_t)stars) col = starc;
+                }
             } else {
                 /* Hit point on the face, for the texel */
                 int tu, tv, row, side;

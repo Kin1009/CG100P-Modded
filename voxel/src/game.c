@@ -482,8 +482,6 @@ static void draw_hud(uint16_t *scr)
             fill_rect(scr, x, y0, 18, 18, 0);
         }
         icon(scr, x + 1, y0 + 1, G.hotbar[i], 2);
-        char n[2] = { '1' + i, 0 };
-        (void)n;
     }
     if(G.name_ms > 0) {
         char const *nm = block_name(G.hotbar[G.sel]);
