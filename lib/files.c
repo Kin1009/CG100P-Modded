@@ -11,6 +11,7 @@
 #include <gint/bfile.h>
 #include <gint/gint.h>
 #include <gint/kmalloc.h>
+#include <gint/usb.h>
 #include <string.h>
 
 #define ERR_NAME    -100   /* not an 8.3 name */
@@ -227,6 +228,19 @@ static int os_job(void *arg)
     return 0;
 }
 
+/* The OS call with the USB link open freezes the calculator (seen when
+   CG100+ started with the cable in and read the add-in list). Close the
+   link around every OS call and open it again after. */
+static void os_call(job_t *job)
+{
+    bool usb = usb_is_open();
+    if(usb) cg_remote_stop();
+    gint_world_switch(GINT_CALL(os_job, (void *)job));
+    gtlb_repair();
+    g_os_calls++;
+    if(usb) cg_remote_start();
+}
+
 static int run(int op, char const *name, uint8_t *p1buf, int size)
 {
     if(!valid_name(name))
@@ -247,9 +261,7 @@ static int run(int op, char const *name, uint8_t *p1buf, int size)
     g_job->size = size;
     g_job->result = -1;
 
-    gint_world_switch(GINT_CALL(os_job, (void *)g_job));
-    gtlb_repair();
-    g_os_calls++;
+    os_call(g_job);
     return g_job->result;
 }
 
@@ -452,9 +464,7 @@ int file_list(char const *pattern, file_entry_t *out, int max)
     g_job->buf = buf;
     g_job->size = max;
     g_job->result = -1;
-    gint_world_switch(GINT_CALL(os_job, (void *)g_job));
-    gtlb_repair();
-    g_os_calls++;
+    os_call(g_job);
     int rc = g_job->result;
     if(rc > 0) memcpy(out, buf, rc * sizeof(file_entry_t));
     kfree(buf);
