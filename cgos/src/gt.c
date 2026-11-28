@@ -254,7 +254,7 @@ static void table_screen(bool tabs)
         if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
         else snprintf(h, sizeof h, "\x90");
         int w = os_text_width(OSF_MENU, h);
-        os_text(OS_X + (x0 + x1 + (c ? 1 : -1) - w) / 2, OS_Y + 48, OSF_MENU, col, h);
+        os_text(OS_X + (x0 + x1 + (c ? -3 : -1) - w) / 2, OS_Y + 48, OSF_MENU, col, h);
         drect(OS_X + x0, OS_Y + 66, OS_X + x1, OS_Y + 66, 0x001f);
     }
     char big[40] = "";
@@ -322,7 +322,9 @@ static void plot(int x, int y, uint16_t c)
 
 static void dot3(int x, int y, uint16_t c)
 {
-    for(int dx = -1; dx <= 1; dx++) for(int dy = -1; dy <= 1; dy++) plot(x + dx, y + dy, c);
+    /* thick lines stay inside the plot, columns 3..381 and rows 27..213 (measured) */
+    for(int dx = -1; dx <= 1; dx++) for(int dy = -1; dy <= 1; dy++)
+        if(x + dx >= GX0 && x + dx <= GX1 && y + dy >= GY0 && y + dy <= GY1) plot(x + dx, y + dy, c);
 }
 
 static void seg3(int x0, int y0, int x1, int y1, uint16_t c)
@@ -335,6 +337,15 @@ static void seg3(int x0, int y0, int x1, int y1, uint16_t c)
         if(e2 >= dy) { e += dy; x0 += sxs; }
         if(e2 <= dx) { e += dx; y0 += sys; }
     }
+}
+
+/* A curve from one column's sample to the next (measured): a vertical run
+   split between the two columns, the middle pixel with the first */
+static void join3(int x0, int y0, int x1, int y1, uint16_t c)
+{
+    int n = abs(y1 - y0), t = y1 > y0 ? 1 : -1;
+    if(n <= 1) { dot3(x0, y0, c); dot3(x1, y1, c); return; }
+    for(int k = 0; k <= n; k++) dot3(2 * k <= n ? x0 : x1, y0 + t * k, c);
 }
 
 static double fval(int i, double x, bool *ok)
@@ -476,9 +487,9 @@ static void draw_graph(void)
             for(int b = 0; b < 16; b++)
                 if((yl[r] >> (15 - b)) & 1) plot(ay + 4 + b, GY0 + r, OS_BLACK);
     }
-    /* the origin: a bold O below left of it (measured, Standard window) */
+    /* the origin: the menu font's O below left of it (measured, Standard window) */
     if(ax >= GY0 && ax <= GY1 && ay >= GX0 && ay <= GX1) {
-        os_text(OS_X + ay - 13, OS_Y + ax + 6, OSF_SERIF, OS_BLACK, "O");
+        os_text(OS_X + ay - 14, OS_Y + ax + 4, OSF_MENU, OS_BLACK, "O");
     }
     /* curves */
     if(points_mode) draw_points();
@@ -493,12 +504,15 @@ static void draw_graph(void)
             int y = sy(v);
             if(y < -400) y = -400;
             if(y > 600) y = 600;
-            if(px >= 0) seg3(px, py, x, y, i == hilite ? 0xffe0 : colours[i % 3]);
+            if(px >= 0) join3(px, py, x, y, i == hilite ? 0xffe0 : colours[i % 3]);
             px = x; py = y;
         }
     }
     draw_sketches();
-    if(!no_tabs) dimage(OS_X, OS_Y + 193, &img_gt_tabs_graph);
+    if(!no_tabs) {
+        drect(OS_X, OS_Y + 192, OS_X + OS_W - 1, OS_Y + 192, OS_WHITE);
+        dimage(OS_X, OS_Y + 193, &img_gt_tabs_graph);
+    }
 }
 
 static void behind_graph(void) { draw_graph(); }
