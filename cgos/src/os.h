@@ -45,6 +45,23 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
 void popup_dim(void);
 /* A message in the error panel, one or two lines (l2 may be NULL); any key closes it */
 void popup_message(char const *l1, char const *l2, void (*behind)(void));
+struct expr;
+/* The list popups' colour swatches: a label "\x03<n>Name" draws swatch n */
+#define POPUP_COLOURS 7
+extern uint16_t const popup_colours[POPUP_COLOURS];
+void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);   /* 28 x 17 */
+/* popup_list with the whole frame (its cut panel's bottom edge breaks over a
+   white graph) and the rule under the title; set by Distribution, measured
+   there. Off for the other apps, which draw as before. */
+extern bool popup_whole_frame;
+/* When set, popup_list calls it after each row: pictures a label cannot hold */
+extern void (*popup_art)(int i, int y, bool sel);
+/* For popups with their own rows (Distribution's Tail list) */
+void popup_frame(int y, int h);
+void popup_row(int y, bool sel, bool dotted, bool checked);
+void popup_badge(int x, int y, int k, bool sel);
+/* "Enter Value": popup_input with the title at the top of a taller panel */
+bool popup_value(char const *title, struct expr *e, void (*behind)(void), int first);
 /* A question ("Delete All?" OK / Cancel) in the smaller dialog */
 int popup_ask(char const *title, char const *const *items, int n, void (*behind)(void));
 /* Number entry dialog; e is edited in place (first: a key already typed, or -1); true on EXE */
@@ -58,6 +75,8 @@ void calc_load_settings(void);
 os_next_t sys_run(void);
 /* Graph&Table */
 os_next_t gt_run(void);
+/* Distribution */
+os_next_t dist_run(void);
 /* An app that is not built yet. */
 os_next_t app_placeholder(int app);
 

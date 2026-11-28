@@ -130,3 +130,58 @@ sys_status.png:
   type: bopti-image
   profile: rgb565
   name: img_sys_status
+
+dist_status.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_status
+
+dist_status_res.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_status_res
+
+dist_status_full.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_status_full
+
+dist_tabs_select.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_tabs_select
+
+dist_tabs_setup.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_tabs_setup
+
+dist_tabs_results.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_tabs_results
+
+dist_corner.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_corner
+
+dist_icons.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_icons
+
+dist_tail.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_tail
+
+dist_poptail.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_poptail
+
+dist_execute.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_dist_execute
