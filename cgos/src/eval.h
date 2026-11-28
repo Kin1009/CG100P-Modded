@@ -24,6 +24,7 @@ enum { ANGLE_RAD, ANGLE_DEG, ANGLE_GRA };
 extern int ev_angle;
 extern value_t ev_vars[29];        /* A-Z, x, theta, r */
 extern value_t ev_ans;
+extern char const *ev_reason;   /* plain-English cause of the last error, or NULL */
 
 /* Evaluate the ASCII form of a line (m2_to_ascii). On EV_OK the result is
    written into out (an empty expression) as Casio displays it, and Ans is

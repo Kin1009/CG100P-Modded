@@ -319,6 +319,7 @@ static void draw_screen(void)
 
 //--- Error popup -----------------------------------------------------------------
 
+extern bool plus_mode;
 static void error_popup(char const *msg)
 {
     draw_screen();
@@ -331,6 +332,8 @@ static void error_popup(char const *msg)
             if(v) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + c] = col[v];
         }
     os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, msg);
+    if(plus_mode && ev_reason)              /* + mode: say why */
+        os_text(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, ev_reason);
     dupdate();
     key_wait_release();
     key_wait();
@@ -388,7 +391,35 @@ static void sparkle_rim(void)
 }
 static int display_mode;     /* 0 Norm1 */
 
+/* Settings survive restarts: saved to CG100P.CFG when the Settings menu
+   closes, read once when Calculate first opens */
+typedef struct { uint32_t magic; uint8_t angle, plus, format_menu, complex; } cfg_t;
+#define CFG_MAGIC 0x43473130u      /* "CG10" */
+
+static void save_settings(void)
+{
+    cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, plus_mode, format_menu, (uint8_t)complex_mode };
+    file_write("CG100P.CFG", &c, sizeof c);
+}
+
+static void load_settings(void)
+{
+    cfg_t c;
+    if(file_read("CG100P.CFG", &c, sizeof c) != (int)sizeof c || c.magic != CFG_MAGIC) return;
+    ev_angle = c.angle <= ANGLE_GRA ? c.angle : ANGLE_RAD;
+    plus_mode = c.plus;
+    format_menu = c.format_menu;
+    complex_mode = c.complex <= 2 ? c.complex : 0;
+}
+
+static void settings_menu_(void);
 static void settings_menu(void)
+{
+    settings_menu_();
+    save_settings();
+}
+
+static void settings_menu_(void)
 {
     static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
     static char const *const angle_val[3] = { "Degree", "Radian", "Gradian" };
@@ -720,6 +751,7 @@ static void execute(void)
     }
     if(e) {
         m2_free(res);
+        if(long_exp) ev_reason = "A \xa9" "10 exponent has at most 2 digits";
         error_popup(ev_message(e));
         return;
     }
@@ -764,6 +796,7 @@ static int wait_key(void)
 os_next_t calc_run(void)
 {
     if(!line) {
+        load_settings();
         line = m2_new(NULL, 0, false);
         cur.e = line;
         cur.pos = 0;

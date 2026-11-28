@@ -30,6 +30,7 @@
 #endif
 
 int ev_angle = ANGLE_RAD;
+char const *ev_reason;          /* why the last line failed (+ mode shows it) */
 value_t ev_vars[29];
 value_t ev_ans;
 
@@ -229,7 +230,7 @@ static bool is_zero(value_t v) { return v.exact ? v.n == 0 : (v.d == 0 && v.im =
 
 static value_t v_div(value_t a, value_t b)
 {
-    if(is_zero(b)) { err = EV_MATH; return inexact(0); }
+    if(is_zero(b)) { err = EV_MATH, ev_reason = "You divided by zero"; return inexact(0); }
     if(a.im || b.im) {
         double den = b.d * b.d + b.im * b.im;
         return cplx((a.d * b.d + a.im * b.im) / den, (a.im * b.d - a.d * b.im) / den);
@@ -269,7 +270,7 @@ static int64_t iroot(int64_t n, int k)
 /* sqrt of a rational: k/q sqrt(s) */
 static value_t v_sqrt(value_t a)
 {
-    if(a.d < 0) { err = EV_NONREAL; return inexact(0); }
+    if(a.d < 0) { err = EV_NONREAL, ev_reason = "Square root of a negative number"; return inexact(0); }
     int64_t num, den;
     if(is_rational(a, &num, &den)) {
         if(num == 0) return rational(0, 1);
@@ -299,7 +300,7 @@ static value_t v_pow(value_t a, value_t b)
         return r;
     }
     double d = pow(a.d, b.d);
-    if(is_zero(a) && b.d < 0) { err = EV_MATH; return inexact(0); }
+    if(is_zero(a) && b.d < 0) { err = EV_MATH, ev_reason = "Zero to a negative power"; return inexact(0); }
     if(is_rational(b, &en, &ed) && a.exact) {
         if(ed == 1 && en >= -64 && en <= 64) {
             value_t r = rational(1, 1), base = en < 0 ? v_inv(a) : a;
@@ -322,7 +323,7 @@ static value_t v_pow(value_t a, value_t b)
         /* (-8)^(1/3): an odd root of a negative number is real */
         double rr = 1 / b.d;
         if(fabs(rr - round(rr)) < 1e-9 && fmod(fabs(round(rr)), 2) == 1) return inexact(-pow(-a.d, b.d));
-        err = EV_NONREAL;
+        err = EV_NONREAL, ev_reason = "Even root of a negative number";
         return inexact(0);
     }
     return inexact(d);
@@ -386,19 +387,19 @@ static value_t trig(int fn, value_t x)
         if(sign < 0) c = v_neg(c);
         if(fn == 0) { s.d = d; return s; }
         if(fn == 1) { c.d = d; return c; }
-        if(is_zero(c)) { err = EV_MATH; return inexact(0); }
+        if(is_zero(c)) { err = EV_MATH, ev_reason = "tan is undefined here (90\x9c + 180\x9cn)"; return inexact(0); }
         value_t t = v_div(s, c);
         t.d = d;
         return t;
     }
-    if(fn == 2 && fabs(cos(r)) < 1e-15) { err = EV_MATH; return inexact(0); }
+    if(fn == 2 && fabs(cos(r)) < 1e-15) { err = EV_MATH, ev_reason = "tan is undefined here (90\x9c + 180\x9cn)"; return inexact(0); }
     return inexact(d);
 }
 
 /* asin/acos/atan: exact when the answer is a multiple of 15 degrees */
 static value_t atrig(int fn, value_t x)
 {
-    if(fn < 2 && (x.d < -1 || x.d > 1)) { err = EV_MATH; return inexact(0); }
+    if(fn < 2 && (x.d < -1 || x.d > 1)) { err = EV_MATH, ev_reason = "sin\xe5\xca/cos\xe5\xca need a value from -1 to 1"; return inexact(0); }
     double r = fn == 0 ? asin(x.d) : fn == 1 ? acos(x.d) : atan(x.d);
     double k = r / M_PI * 12;
     value_t out;
@@ -435,7 +436,7 @@ static value_t number(void)
     int any = 0, dot = 0, digits = 0;
     while((*p >= '0' && *p <= '9') || *p == '.') {
         if(*p == '.') {
-            if(dot) { err = EV_SYNTAX; return inexact(0); }
+            if(dot) { err = EV_SYNTAX, ev_reason = "A number has two decimal points"; return inexact(0); }
             dot = 1;
         }
         else if(dot) { scale /= 10; v += (*p - '0') * scale; }
@@ -443,7 +444,7 @@ static value_t number(void)
         any = 1;
         p++;
     }
-    if(!any) { err = EV_SYNTAX; return inexact(0); }
+    if(!any) { err = EV_SYNTAX, ev_reason = "Something is missing here"; return inexact(0); }
     if(dot) { saw_decimal = true; return inexact(v); }
     if(digits > 15) return inexact(v);
     return rational(ip, 1);
@@ -453,7 +454,7 @@ static int args(value_t *v, int max)
 {
     int n = 0;
     while(!err) {
-        if(n >= max) { err = EV_SYNTAX; return n; }
+        if(n >= max) { err = EV_SYNTAX, ev_reason = "Too many values for this function"; return n; }
         v[n++] = expr();
         if(*p == ',') { p++; continue; }
         break;
@@ -527,7 +528,7 @@ static value_t primary(void)
         value_t hi = expr();
         if(*p == ')') p++;
         if(err) return inexact(0);
-        if(lo.d != floor(lo.d) || hi.d != floor(hi.d) || hi.d - lo.d > 100000) { err = EV_MATH; return inexact(0); }
+        if(lo.d != floor(lo.d) || hi.d != floor(hi.d) || hi.d - lo.d > 100000) { err = EV_MATH, ev_reason = "\xe5Q needs whole-number limits (at most 100000 terms)"; return inexact(0); }
         value_t old = ev_vars[vi], sum = rational(0, 1);
         char const *save = p;
         for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
@@ -594,23 +595,23 @@ static value_t primary(void)
         if(strncmp(p, fns[i].name, n)) continue;
         p += n;
         value_t a[3];
-        if(args(a, 3) != fns[i].nargs) { err = EV_SYNTAX; return inexact(0); }
+        if(args(a, 3) != fns[i].nargs) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
         switch(fns[i].fn) {
         case 1: case 2: case 3: return atrig(fns[i].fn - 1, a[0]);
         case 4: case 5: case 6: return trig(fns[i].fn - 4, a[0]);
         case 7: saw_exact = true; return v_sqrt(a[0]);
-        case 8: if(a[0].d <= 0) { err = EV_MATH; return inexact(0); } return inexact(log(a[0].d));
+        case 8: if(a[0].d <= 0) { err = EV_MATH, ev_reason = "ln of zero or a negative number"; return inexact(0); } return inexact(log(a[0].d));
         case 9: {
-            if(a[0].d <= 0) { err = EV_MATH; return inexact(0); }
+            if(a[0].d <= 0) { err = EV_MATH, ev_reason = "log of zero or a negative number"; return inexact(0); }
             double l = log10(a[0].d);
             if(a[0].exact && fabs(l - round(l)) < 1e-12) return rational(llround(l), 1);
             return inexact(l); }
         case 10:
-            if(a[0].d <= 0 || a[0].d == 1 || a[1].d <= 0) { err = EV_MATH; return inexact(0); }
+            if(a[0].d <= 0 || a[0].d == 1 || a[1].d <= 0) { err = EV_MATH, ev_reason = "log base must be positive and not 1"; return inexact(0); }
             return inexact(log(a[1].d) / log(a[0].d));
         case 11: {
             saw_exact = true;
-            if(is_zero(a[0])) { err = EV_MATH; return inexact(0); }
+            if(is_zero(a[0])) { err = EV_MATH, ev_reason = "There is no 0th root"; return inexact(0); }
             int64_t nn, nd;
             if(is_rational(a[0], &nn, &nd) && nd == 1 && a[1].d < 0 && (nn % 2)) {
                 value_t r = v_neg(v_pow(v_neg(a[1]), v_inv(a[0])));
@@ -622,7 +623,7 @@ static value_t primary(void)
             return a[0].d < 0 ? v_neg(a[0]) : a[0]; }
         case 14: case 15: {
             int64_t x1, d1, x2, d2;
-            if(!is_rational(a[0], &x1, &d1) || !is_rational(a[1], &x2, &d2) || d1 != 1 || d2 != 1) { err = EV_MATH; return inexact(0); }
+            if(!is_rational(a[0], &x1, &d1) || !is_rational(a[1], &x2, &d2) || d1 != 1 || d2 != 1) { err = EV_MATH, ev_reason = "GCD/LCM need whole numbers"; return inexact(0); }
             int64_t g = gcd64(x1, x2);
             if(fns[i].fn == 14) return rational(g, 1);
             if(g == 0) return rational(0, 1);
@@ -655,7 +656,7 @@ static value_t postfix(void)
     while(*p == '!') {
         p++;
         int64_t n, d;
-        if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH; return inexact(0); }
+        if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH, ev_reason = "n! needs a whole number from 0 to 69"; return inexact(0); }
         value_t r = rational(1, 1);
         for(int64_t k = 2; k <= n; k++) r = v_mul(r, rational(k, 1));
         double f = 1;
@@ -899,6 +900,7 @@ int ev_line(char const *ascii, expr_t *out)
 {
     p = ascii;
     ovf = false;
+    ev_reason = NULL;
     err = EV_OK;
     saw_decimal = saw_exact = false;
     value_t v = expr();
@@ -908,8 +910,8 @@ int ev_line(char const *ascii, expr_t *out)
         if(vi < 0) err = EV_SYNTAX;
         else { p += len; ev_vars[vi] = v; }
     }
-    if(!err && *p) err = EV_SYNTAX;
-    if(!err && (isnan(v.d) || isinf(v.d) || fabs(v.d) >= 1e100)) err = EV_MATH;
+    if(!err && *p) err = EV_SYNTAX, ev_reason = "Something is in the wrong place";
+    if(!err && (isnan(v.d) || isinf(v.d) || fabs(v.d) >= 1e100)) err = EV_MATH, ev_reason = "The answer is 10^100 or more";
     if(err) return err;
     ev_ans = v;
     ev_last_auto = saw_exact && !saw_decimal;
