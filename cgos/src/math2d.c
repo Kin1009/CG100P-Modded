@@ -23,10 +23,12 @@
 #define SMALL_ADV 12
 #define AXIS      15      /* fraction top to the main line of the text around it */
 
-static uint16_t const radical[27] = { /* 15 px wide, rows L-5..L+21 */
-    0x0007, 0x0007, 0x0007, 0x000e, 0x000e, 0x000e, 0x000e, 0x000e, 0x001c,
-    0x001c, 0x001c, 0x001c, 0x001c, 0x001c, 0x0038, 0x0038, 0x0038, 0x0638,
-    0x0e38, 0x1f70, 0x3770, 0x23f0, 0x03f0, 0x01f0, 0x01e0, 0x00e0, 0x00e0 };
+/* Radical sign of height H (rows from the top of its bar): a 2-row bar, a
+   3 px stroke whose left column runs straight from 12.5 down to 7.5,
+   col = floor(12.5 - 5 r / (H - 1)), and a fixed tick 10..3 rows above the
+   bottom. Fitted to the OS's sign at heights 27, 31 and 35 (all rows exact). */
+static uint16_t const radical_tick[8] = {
+    0x0600, 0x0e00, 0x1f00, 0x3700, 0x2380, 0x0380, 0x0180, 0x0100 };
 
 //--- Pixels -----------------------------------------------------------------
 
@@ -303,7 +305,7 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         break; }
     case IT_SQRT:
         m2_measure(it->a, &aw, &au, &ad);
-        *w = aw + 21; *up = au + 5; *down = ad;
+        *w = aw + 21; *up = inner_up(au) + 5; *down = ad;
         break;
     case IT_POW:
         m2_measure(it->a, &aw, &au, &ad);
@@ -375,13 +377,16 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
         case IT_SQRT: {
             int aw, au, ad;
             m2_measure(it->a, &aw, &au, &ad);
-            for(int r = 0; r < 27; r++)
+            int top = L - 5 - inner_up(au), H = (L + ad) - top + 1;
+            hline(x + 12, x + 15 + aw + 3, top);
+            hline(x + 12, x + 15 + aw + 3, top + 1);
+            for(int r = 0; r < H; r++) {
+                int col = (25 * (H - 1) - 10 * r) / (2 * (H - 1));
+                hline(x + col, x + col + 2, top + r);
+            }
+            for(int r = 0; r < 8; r++)
                 for(int b = 0; b < 15; b++)
-                    if((radical[r] >> (14 - b)) & 1) px(x + b, L - 5 + r);
-            /* a taller argument: extend the long stroke up to the bar */
-            for(int y = L - 5 - au; y < L - 5; y++) hline(x + 12, x + 14, y);
-            hline(x + 12, x + 15 + aw + 3, L - 5 - au);
-            hline(x + 12, x + 15 + aw + 3, L - 4 - au);
+                    if((radical_tick[r] >> (14 - b)) & 1) px(x + b, top + H - 10 + r);
             m2_draw(it->a, x + 15, L, c);
             break; }
         case IT_POW:
