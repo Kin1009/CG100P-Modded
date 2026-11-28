@@ -5,21 +5,53 @@
 
 #include "cg.h"
 
-/* System > CG100+ > Full Screen (CG100+ option, off by default): the OS draws
-   384 x 216 in the middle of the 396 x 224 panel with a black band around
-   it; with this on, every screen's edge pixels are carried out to the
-   panel's edges at each update, so nothing moves but the band goes. */
-extern bool os_full_screen;
-extern bool os_dimmed;      /* set by popup_dim() for the next os_present() */
-void os_present(void);
-#ifndef OS_PRESENT_IMPL
-#define dupdate() os_present()
-#endif
-
 #define OS_W   384
 #define OS_H   216
 #define OS_X   ((DWIDTH - OS_W) / 2)
 #define OS_Y   ((DHEIGHT - OS_H) / 2)
+
+/* System > Display Settings > Full Screen (CG100+ option, off by default).
+
+   Every app draws in the FRAME: the OS's 384 x 216 in the middle of the
+   396 x 224 panel (black band around it), or with Full Screen the whole
+   panel. Frame coordinates start at the frame's top left corner, so the
+   OS's own coordinates hang on the real left and top edges unchanged. What
+   the OS places from the right or the bottom edge goes through at_right()
+   / at_bottom(), so it keeps the same indent from that edge; only the room
+   in between grows. Nothing is stretched.
+
+   What is centred on the screen (popups and dialogs; the middle of a plot)
+   goes through at_mid_x() / at_mid_y(). popup.c draws straight at OS_X,
+   OS_Y, which is the same thing: the middle of the panel in both modes.
+
+   A screen not written for this (only OS_X, OS_Y, over a black clear) must
+   run with os_full_screen false: m2_draw, popup_swatch and popup_toggle
+   take frame coordinates. */
+extern bool os_full_screen;
+
+#define FR_X   (os_full_screen ? 0 : OS_X)         /* the frame on the panel */
+#define FR_Y   (os_full_screen ? 0 : OS_Y)
+#define FR_W   (os_full_screen ? DWIDTH : OS_W)    /* its size */
+#define FR_H   (os_full_screen ? DHEIGHT : OS_H)
+#define FR_DR  (FR_W - OS_W)                       /* how much it grew: 0 or 12 */
+#define FR_DB  (FR_H - OS_H)                       /* 0 or 8 */
+
+/* x, y as measured in the OS's 384 x 216 -> frame coordinates */
+static inline int at_right(int x)  { return x + FR_DR; }
+static inline int at_bottom(int y) { return y + FR_DB; }
+static inline int at_mid_x(int x)  { return x + FR_DR / 2; }
+static inline int at_mid_y(int y)  { return y + FR_DB / 2; }
+
+/* A new screen: black panel, white frame. Every screen starts with it. */
+void os_clear(void);
+/* A 384-wide bar image at row y, over the frame's width: columns before
+   split stay by the left edge, the rest go to the right edge, and the gap
+   repeats column split (split = OS_W: the last column) */
+void os_strip(int y, bopti_image_t const *img, int split);
+void os_status(bopti_image_t const *img);    /* the status bar, nothing moves right */
+void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge */
+#define OS_SPLIT 360        /* tab bars: the ->| arrow moves right */
+
 #define OS_WHITE 0xffff
 #define OS_BLACK 0x0000
 
@@ -52,7 +84,11 @@ struct expr;
 /* The list popups' colour swatches: a label "\x03<n>Name" draws swatch n */
 #define POPUP_COLOURS 7
 extern uint16_t const popup_colours[POPUP_COLOURS];
+/* The swatch and the settings switch are also used on app screens: x, y are
+   frame coordinates. Everything else here that takes x, y (popup_frame,
+   popup_row, popup_badge, popup_art) works in the popup's own, centred ones. */
 void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);   /* 28 x 17 */
+void popup_toggle(int x, int y, bool on, uint16_t c);            /* 26 x 15 */
 /* popup_list with the whole frame (its cut panel's bottom edge breaks over a
    white graph) and the rule under the title; set by Distribution, measured
    there. Off for the other apps, which draw as before. */

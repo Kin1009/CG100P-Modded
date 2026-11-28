@@ -18,7 +18,7 @@ static char const *const names[ROWS] = { "Reset", "Version", "Language", "Countr
 static int const icon_of[ROWS] = { 0, 1, 2, 3, 4, 5, 6, -1, -1 };
 static int sel, top;
 
-static void px(int x, int y, uint16_t c) { gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = c; }
+static void px(int x, int y, uint16_t c) { gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c; }
 
 static void icon(int k, int y, bool hl)
 {
@@ -40,26 +40,26 @@ static void chevron(int y, uint16_t c)
 {
     for(int r = 0; r < 24; r++)
         for(int b = 0; b < 18; b++)
-            if((sys_chevron[r] >> (17 - b)) & 1) px(360 + b, y + r, c);
+            if((sys_chevron[r] >> (17 - b)) & 1) px(at_right(360) + b, y + r, c);
 }
 
-/* 3 px scrollbar at x 380-382 over the rows (as Calculate's) */
+/* 3 px scrollbar at x 380-382 over the rows (as Calculate's), hung on the
+   right edge; its track ends the same distance above the bottom */
 static void scrollbar(int n, int vis, int first)
 {
     if(n <= vis) return;
     /* thumb length measured on the real screen (116 px for 7 of 9 rows) */
-    int len = 116, t = 48 + (167 - len) * first / (n - vis);
-    drect(OS_X + 381, OS_Y + t, OS_X + 381, OS_Y + t + len - 1, OS_BLACK);
-    drect(OS_X + 380, OS_Y + t + 1, OS_X + 380, OS_Y + t + len - 2, OS_BLACK);
-    drect(OS_X + 382, OS_Y + t + 1, OS_X + 382, OS_Y + t + len - 2, OS_BLACK);
+    int len = 116, t = 48 + (at_bottom(167) - len) * first / (n - vis), x = FR_X + at_right(381);
+    drect(x, FR_Y + t, x, FR_Y + t + len - 1, OS_BLACK);
+    drect(x - 1, FR_Y + t + 1, x - 1, FR_Y + t + len - 2, OS_BLACK);
+    drect(x + 1, FR_Y + t + 1, x + 1, FR_Y + t + len - 2, OS_BLACK);
 }
 
 static void title(char const *t)
 {
-    dclear(OS_BLACK);
-    drect(OS_X, OS_Y + 23, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
-    dimage(OS_X, OS_Y, &img_sys_status);
-    os_text(OS_X, OS_Y + 24, OSF_MATH, 0x001f, t);
+    os_clear();
+    os_status(&img_sys_status);
+    os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, t);
 }
 
 static void draw_manager(void)
@@ -69,9 +69,9 @@ static void draw_manager(void)
         int y = 48 + 24 * (i - top);
         bool hl = i == sel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        if(hl) drect(OS_X, OS_Y + y, OS_X + 378, OS_Y + y + 23, OS_BLACK);
+        if(hl) drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
         if(icon_of[i] >= 0) icon(icon_of[i], y, hl);
-        os_text(OS_X + 36, OS_Y + y, OSF_MATH, fg, names[i]);
+        os_text(FR_X + 36, FR_Y + y, OSF_MATH, fg, names[i]);
         chevron(y, fg);
     }
     scrollbar(ROWS, VIS, top);
@@ -83,8 +83,6 @@ static void draw_manager(void)
 static int psel;
 static char const *const pnames[PROWS] = { "Backlight Level", "Full Screen" };
 
-void popup_toggle(int x, int y, bool on, uint16_t c);
-
 static void draw_display(void)
 {
     title("Display Settings");
@@ -92,10 +90,10 @@ static void draw_display(void)
         int y = 48 + 24 * i;
         bool hl = i == psel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        if(hl) drect(OS_X, OS_Y + y, OS_X + 382, OS_Y + y + 23, OS_BLACK);
-        os_text(OS_X + 8, OS_Y + y, OSF_MATH, fg, pnames[i]);
+        if(hl) drect(FR_X, FR_Y + y, FR_X + at_right(382), FR_Y + y + 23, OS_BLACK);
+        os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, pnames[i]);
         if(i == 0) chevron(y, fg);
-        else popup_toggle(344, y + 4, os_full_screen, fg);
+        else popup_toggle(at_right(344), y + 4, os_full_screen, fg);
     }
 }
 

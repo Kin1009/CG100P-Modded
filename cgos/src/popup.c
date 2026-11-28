@@ -24,6 +24,41 @@
 #define TEXT_X  67
 #define BADGE_X 40
 
+//--- The frame and its bars (declared in os.h) -----------------------------------
+
+void os_clear(void)
+{
+    dclear(OS_BLACK);
+    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + FR_H - 1, OS_WHITE);
+}
+
+/* The image's columns left .. left + w - 1 at frame x, y */
+static void columns(int x, int y, bopti_image_t const *img, int left, int w)
+{
+    dsubimage(FR_X + x, FR_Y + y, img, left, 0, w, img->height, DIMAGE_NONE);
+}
+
+void os_strip(int y, bopti_image_t const *img, int split)
+{
+    int gap = split < OS_W ? split : OS_W - 1;
+    columns(0, y, img, 0, split);
+    for(int i = 0; i < FR_DR; i++) columns(split + i, y, img, gap, 1);
+    if(split < OS_W) columns(at_right(split), y, img, split, OS_W - split);
+}
+
+void os_status(bopti_image_t const *img)
+{
+    os_strip(0, img, OS_W);
+}
+
+void os_tabs(bopti_image_t const *img)
+{
+    os_strip(at_bottom(193), img, OS_SPLIT);
+}
+
+//--- Popups ----------------------------------------------------------------------
+
+/* Popup coordinates: the OS's own, in the middle of the panel */
 static void px(int x, int y, uint16_t c)
 {
     if((unsigned)(OS_X + x) < DWIDTH && (unsigned)(OS_Y + y) < DHEIGHT)
@@ -37,23 +72,22 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
             px(x + c, y + r, src[w * r + c]);
 }
 
-bool os_dimmed;
-
 void popup_dim(void)
 {
-    os_dimmed = true;      /* Full Screen continues the checkerboard into the border */
-    /* Content rows only: the status bar stays as it is */
-    for(int y = 24; y < OS_H; y++)
-        for(int x = 0; x < OS_W; x++)
-            if(!((x + y) & 1))
-                px(x, y, OS_BLACK);
+    /* Content rows only: the status bar stays as it is. One checkerboard
+       over the whole frame */
+    for(int y = 24; y < FR_H; y++) {
+        uint16_t *row = gint_vram + DWIDTH * (FR_Y + y) + FR_X;
+        for(int x = y & 1; x < FR_W; x += 2)
+            row[x] = OS_BLACK;
+    }
 }
 
 #define POP_ROWS 5
 
 static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c);
-/* The settings switch (26 x 15), on or off, at x, y */
-void popup_toggle(int x, int y, bool on, uint16_t c)
+/* The settings switch (26 x 15), on or off */
+static void toggle(int x, int y, bool on, uint16_t c)
 {
     if(on) { bits1(x, y, toggle_on_bits, 15, 26, c); return; }
     uint32_t off[15];
@@ -63,6 +97,11 @@ void popup_toggle(int x, int y, bool on, uint16_t c)
         off[r] = o;
     }
     bits1(x, y, off, 15, 26, c);
+}
+
+void popup_toggle(int x, int y, bool on, uint16_t c)
+{
+    toggle(x - FR_DR / 2, y - FR_DB / 2, on, c);
 }
 
 static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c)
@@ -87,7 +126,7 @@ static void badge(int x, int y, int k, bool sel)
 uint16_t const popup_colours[POPUP_COLOURS] = { 0x0000, 0x001f, 0xf800, 0xf81f, 0x07e0, 0x07ff, 0xffe0 };
 
 /* A 28 x 17 colour swatch with rounded corners, outlined in edge */
-void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
+static void swatch(int x, int y, uint16_t fill, uint16_t edge)
 {
     for(int r = 0; r < 17; r++)
         for(int c = 0; c < 28; c++) {
@@ -96,6 +135,11 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
             bool line = cx == 0 || cy == 0 || (cx == 1 && cy == 1);
             px(x + c, y + r, line ? edge : fill);
         }
+}
+
+void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
+{
+    swatch(x - FR_DR / 2, y - FR_DB / 2, fill, edge);
 }
 
 bool popup_whole_frame;
@@ -249,7 +293,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                     if((b[r * nb + i / 8] >> (7 - i % 8)) & 1) px(TEXT_X + dx + i, y + r, fg);
         }
         else if(it->label[0] == '\x03') {      /* a colour swatch and its name */
-            popup_swatch(TEXT_X + dx, y, popup_colours[(it->label[1] - '0') % POPUP_COLOURS], fg);
+            swatch(TEXT_X + dx, y, popup_colours[(it->label[1] - '0') % POPUP_COLOURS], fg);
             os_text(OS_X + TEXT_X + dx + 34, OS_Y + y, OSF_MENU, fg, it->label + 2);
         }
         else os_text(OS_X + TEXT_X + bx, OS_Y + y, OSF_MENU, fg, it->label);
@@ -270,7 +314,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         else if(popup_whole_frame && !s && (it->flags & POP_TOGGLE_OFF))
             bits1(296, y, toggle_off_bits, 17, 28, OS_BLACK);
         else if(it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF))
-            popup_toggle(297, y + 1, it->flags & POP_TOGGLE_ON, fg);
+            toggle(297, y + 1, it->flags & POP_TOGGLE_ON, fg);
         if(it->flags & POP_CHEVRON)
             for(int r = 0; r < 10; r++)
                 for(int b = 0; b < 6; b++)

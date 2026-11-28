@@ -56,8 +56,8 @@ static inline uint8_t rd8(uint32_t a) { return m2_os[a - 0x80000000u]; }
 static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
 #endif
 
-static int clip0 = 0, clip1 = OS_H - 1;   /* rows that may be drawn */
-static int clipx0 = 0, clipx1 = OS_W - 1; /* columns */
+static int clip0 = -1000, clip1 = 1000;   /* rows that may be drawn (and in the frame) */
+static int clipx0 = -1000, clipx1 = 1000; /* columns */
 int m2_cursor_x;                          /* x where the cursor was last drawn */
 bool m2_overwrite;                        /* overwrite mode: the cursor is drawn as "|>" */
 static uint32_t const over_cursor[22] = {0x78000000,0x78000000,0x78000000,0x78000000,0x78200000,
@@ -70,7 +70,8 @@ void m2_clip_x(int x0, int x1) { clipx0 = x0; clipx1 = x1; }
 static void px(int x, int y)
 {
     if(y < clip0 || y > clip1 || x < clipx0 || x > clipx1) return;
-    x += OS_X; y += OS_Y;
+    if(x < 0 || x >= FR_W || y < 0 || y >= FR_H) return;   /* frame coordinates */
+    x += FR_X; y += FR_Y;
     if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT)
         gint_vram[DWIDTH * y + x] = ink;
 }

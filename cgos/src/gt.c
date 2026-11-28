@@ -9,7 +9,13 @@
    Table buttons follow the last row.
    Graph tab: the plot covers x 3-381 and rows 27-213 for the window
    (under the tab bar too); 3 px curves in pure blue, red, green; axes black
-   with 3 px ticks at each scale step. Standard window: -10..10 both ways. */
+   with 3 px ticks at each scale step. Standard window: -10..10 both ways.
+   Full Screen: the frame is the whole panel (os.h). Lists, tables and their
+   markers hang on the real edges. The graph keeps the window's scales and
+   keeps it centred, and the plot goes on to the panel's sides and from the
+   status bar to the bottom edge (PX0..PY1), so more of the plane shows
+   around it; labels, sketches and pointers go there too. G-Solve, Zoom and
+   the View Window still work on the window alone. */
 #include "os.h"
 #include "osfont.h"
 #include "math2d.h"
@@ -74,8 +80,8 @@ static void row_label(int i, int L, uint16_t col, bool filled)
 {
     char t[8];
     snprintf(t, sizeof t, "\xE6\xF1%d", i + 1);
-    os_text(OS_X + 40, OS_Y + L, OSF_MATH, col, t);
-    os_text(OS_X + (i + 1 >= 10 ? 94 : 76), OS_Y + L, OSF_MATH, col, filled ? "=" : ":");
+    os_text(FR_X + 40, FR_Y + L, OSF_MATH, col, t);
+    os_text(FR_X + (i + 1 >= 10 ? 94 : 76), FR_Y + L, OSF_MATH, col, filled ? "=" : ":");
 }
 
 /* Focus on the Function tab: -1 = the header (Viewing Setup), 0..rows-1 =
@@ -86,9 +92,9 @@ static int frows(void) { return editing_new ? nfn : (nfn + 1 < NFUNC ? nfn + 1 :
 
 static void draw_functions(cursor_t const *edit, int editing)
 {
-    dclear(OS_BLACK);
-    drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
+    os_clear();
     int rows = frows();
+    int bot = at_bottom(192);               /* the row above the tab bar */
     /* lay out: rows stack like Calculate's lines from top 48, then the buttons */
     int tops[NFUNC + 1], Ls[NFUNC], downs[NFUNC];
     int top = 48, w, up, down;
@@ -101,7 +107,7 @@ static void draw_functions(cursor_t const *edit, int editing)
         if(i == editing && i == nfn - 1 && m2_empty(fn[i].e)) { }
     }
     tops[rows] = top;                       /* the buttons block (47 rows) */
-    /* scroll so the focused item is visible (rows 48..192) */
+    /* scroll so the focused item is visible (rows 48..bot) */
     int fy0 = 48, fy1 = 71;
     if(editing >= 0) { fy0 = tops[editing]; fy1 = Ls[editing] + downs[editing] + 2; }
     else if(fsel >= 0 && fsel < rows) { fy0 = tops[fsel]; fy1 = Ls[fsel] + downs[fsel] + 2; }
@@ -109,18 +115,18 @@ static void draw_functions(cursor_t const *edit, int editing)
     else if(fsel == rows + 1) { fy0 = tops[rows] + 24; fy1 = tops[rows] + 48; }   /* measured: block bottom at 190 */
     static int scroll;
     if(fsel == -1 && editing < 0) scroll = 0;
-    if(fy1 - scroll > 192) scroll = fy1 - 192;
+    if(fy1 - scroll > bot) scroll = fy1 - bot;
     if(fy0 - scroll < 48) scroll = fy0 - 48;
     if(scroll < 0) scroll = 0;
 
-    m2_clip(48, 192);
+    m2_clip(48, bot);
     for(int i = 0; i < rows; i++) {
         int L = Ls[i] - scroll, t0 = tops[i] - scroll;
-        if(L > 192 || L + downs[i] < 48) continue;
+        if(L > bot || L + downs[i] < 48) continue;
         bool s = (editing < 0 && i == fsel), filled = i < nfn && (!m2_empty(fn[i].e) || i == editing);
         if(s) {
-            int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > 192 ? 192 : L + downs[i] + 2;
-            drect(OS_X, OS_Y + y0, OS_X + 378, OS_Y + y1, OS_BLACK);
+            int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > bot ? bot : L + downs[i] + 2;
+            drect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1, OS_BLACK);
         }
         if(i == editing) {
             row_label(i, L, colours[i % NCOL], true);
@@ -128,16 +134,16 @@ static void draw_functions(cursor_t const *edit, int editing)
             continue;
         }
         if(filled) {
-            dimage(OS_X + 4, OS_Y + L + 1, styles[i % NCOL < 3 ? i % NCOL : 0]);
+            dimage(FR_X + 4, FR_Y + L + 1, styles[i % NCOL < 3 ? i % NCOL : 0]);
             if(i % NCOL == 3)          /* the magenta box: the blue one recoloured */
-                for(int r = L + 1; r < L + 23 && r < OS_H; r++)
+                for(int r = L + 1; r < L + 23 && r < FR_H; r++)
                     for(int x = 4; x < 36; x++)
-                        if(r >= 48 && gint_vram[DWIDTH * (OS_Y + r) + OS_X + x] == colours[0])
-                            gint_vram[DWIDTH * (OS_Y + r) + OS_X + x] = colours[3];
+                        if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == colours[0])
+                            gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = colours[3];
             if(s)      /* on the black bar the outline is white (measured) */
-                for(int r = L + 1; r < L + 22 && r <= 192; r++) {
+                for(int r = L + 1; r < L + 22 && r <= bot; r++) {
                     if(r < 48) continue;
-                    uint16_t *row = &gint_vram[DWIDTH * (OS_Y + r) + OS_X];
+                    uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
                     int a = 4, z = 33;
                     while(a <= 33 && row[a] != OS_BLACK) a++;
                     while(z >= a && row[z] != OS_BLACK) z--;
@@ -155,20 +161,20 @@ static void draw_functions(cursor_t const *edit, int editing)
             for(int r = 0; r < 24; r++)
                 for(int b = 0; b < 25; b++)
                     if((more_icon[r] >> (31 - b)) & 1)
-                        gint_vram[DWIDTH * (OS_Y + L + r) + OS_X + 354 + b] = OS_WHITE;
+                        gint_vram[DWIDTH * (FR_Y + L + r) + FR_X + at_right(354) + b] = OS_WHITE;
     }
-    m2_clip(0, OS_H - 1);
+    m2_clip(0, FR_H - 1);
     int by = tops[rows] - scroll;
-    if(by < 193) {
+    if(by <= bot) {
         bopti_image_t const *bi = (editing < 0 && fsel == rows) ? &img_gt_buttons_draw
             : (editing < 0 && fsel == rows + 1) ? &img_gt_buttons_table : &img_gt_buttons;
-        dimage(OS_X + 240, OS_Y + by, bi);
+        dimage(FR_X + at_right(240), FR_Y + by, bi);
     }
-    dimage(OS_X, OS_Y, &img_status_list);
-    dimage(OS_X, OS_Y + 23, (editing < 0 && fsel == -1) ? &img_gt_header_sel : &img_gt_header);
+    os_status(&img_status_list);
+    os_strip(23, (editing < 0 && fsel == -1) ? &img_gt_header_sel : &img_gt_header, OS_SPLIT);
     /* the list is clipped at row 191: row 192 stays white above the tabs */
-    drect(OS_X, OS_Y + 192, OS_X + OS_W - 1, OS_Y + 192, OS_WHITE);
-    dimage(OS_X, OS_Y + 193, &img_gt_tabs_func);
+    drect(FR_X, FR_Y + bot, FR_X + FR_W - 1, FR_Y + bot, OS_WHITE);
+    os_tabs(&img_gt_tabs_func);
 }
 
 static void edit_row(int i, int first)
@@ -273,15 +279,14 @@ static void fn_label(int i);
 /* Readouts over the graph (the menu font, with the same white shadow) */
 static void readout(int x, int y, uint16_t c, char const *t)
 {
-    os_text(OS_X + x + 1, OS_Y + y + 1, OSF_MENU, OS_WHITE, t);
-    os_text(OS_X + x, OS_Y + y, OSF_MENU, c, t);
+    os_text(FR_X + x + 1, FR_Y + y + 1, OSF_MENU, OS_WHITE, t);
+    os_text(FR_X + x, FR_Y + y, OSF_MENU, c, t);
 }
 
 static void table_screen(bool tabs)
 {
-    dclear(OS_BLACK);
-    drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
-    dimage(OS_X, OS_Y, &img_status_list);
+    os_clear();
+    os_status(&img_status_list);
     int f[NFUNC], nf = table_funcs(f);
     int cols[4], nc = 1;
     cols[0] = -1;
@@ -289,21 +294,21 @@ static void table_screen(bool tabs)
     int selc = tcol ? tcol - tleft : 0;
     if(selc > 0 && selc < nc) fn_label(cols[selc]);
     for(int c = 0; c < nc; c++) {
-        int x0 = 48 + 84 * c, x1 = x0 + 71;
+        int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
         uint16_t col = c ? colours[cols[c] % NCOL] : OS_BLACK;
         char h[8];
         if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
         else snprintf(h, sizeof h, "\x90");
         int w = os_text_width(OSF_MENU, h);
-        os_text(OS_X + (x0 + x1 + (c ? -3 : -1) - w) / 2, OS_Y + 48, OSF_MENU, col, h);
-        drect(OS_X + x0, OS_Y + 66, OS_X + x1, OS_Y + 66, 0x001f);
+        os_text(FR_X + (x0 + x1 + (c ? -3 : -1) - w) / 2, FR_Y + 48, OSF_MENU, col, h);
+        drect(FR_X + x0, FR_Y + 66, FR_X + x1, FR_Y + 66, 0x001f);
     }
     char big[40] = "";
     for(int r = 0; r < 4 && ttop + r < ntx; r++) {
         int ri = ttop + r, y = 78 + 24 * r;
         double x = tx[ri];
         for(int c = 0; c < nc; c++) {
-            int x0 = 48 + 84 * c, x1 = x0 + 71;
+            int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
             bool s = (ri == trow && c == selc);
             char t[32];
             uint16_t col = c ? colours[cols[c] % NCOL] : OS_BLACK;
@@ -311,35 +316,36 @@ static void table_screen(bool tabs)
             double v = c ? fval(cols[c], x, &ok) : x;
             if(ok) cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
             if(s) {
-                drect(OS_X + x0, OS_Y + y - 3, OS_X + x1, OS_Y + y + 17, col);
+                drect(FR_X + x0, FR_Y + y - 3, FR_X + x1, FR_Y + y + 17, col);
                 col = OS_WHITE;
                 if(ok) ev_num_text(v, 10, (char)0x87, big, sizeof big);
                 else snprintf(big, sizeof big, "ERROR");
             }
             int w = os_text_width(OSF_MENU, t);
-            os_text(OS_X + x1 + 1 - w, OS_Y + y, OSF_MENU, col, t);
+            os_text(FR_X + x1 + 1 - w, FR_Y + y, OSF_MENU, col, t);
         }
     }
     if(ntx > 0) {
         /* the matrix bracket: a serif only where the table begins or ends */
         int shown = ntx - ttop < 4 ? ntx - ttop : 4;
         int last = 78 + 24 * (shown - 1) + 12;
-        drect(OS_X + 36, OS_Y + 78, OS_X + 36, OS_Y + last, 0x001f);
-        drect(OS_X + 381, OS_Y + 78, OS_X + 381, OS_Y + last, 0x001f);
+        drect(FR_X + 36, FR_Y + 78, FR_X + 36, FR_Y + last, 0x001f);
+        int rb = FR_X + at_right(381);         /* the right bracket */
+        drect(rb, FR_Y + 78, rb, FR_Y + last, 0x001f);
         if(ttop == 0) {
-            drect(OS_X + 36, OS_Y + 78, OS_X + 42, OS_Y + 78, 0x001f);
-            drect(OS_X + 375, OS_Y + 78, OS_X + 381, OS_Y + 78, 0x001f);
+            drect(FR_X + 36, FR_Y + 78, FR_X + 42, FR_Y + 78, 0x001f);
+            drect(rb - 6, FR_Y + 78, rb, FR_Y + 78, 0x001f);
         }
         if(ttop + 4 >= ntx) {
-            drect(OS_X + 36, OS_Y + last, OS_X + 42, OS_Y + last, 0x001f);
-            drect(OS_X + 375, OS_Y + last, OS_X + 381, OS_Y + last, 0x001f);
+            drect(FR_X + 36, FR_Y + last, FR_X + 42, FR_Y + last, 0x001f);
+            drect(rb - 6, FR_Y + last, rb, FR_Y + last, 0x001f);
         }
         /* the selected value in full, in the maths font */
         int cells = 0, len = 1;
         for(unsigned char const *q = (unsigned char const *)big; *q; q += len) { math_cell(q, &len); cells++; }
-        os_text(OS_X + 381 - 18 * cells, OS_Y + 168, OSF_MATH, OS_BLACK, big);
+        os_text(FR_X + at_right(381) - 18 * cells, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
     }
-    if(tabs) dimage(OS_X, OS_Y + 193, &img_gt_tabs_table);
+    if(tabs) os_tabs(&img_gt_tabs_table);
 }
 
 static void draw_table(void) { table_screen(true); }
@@ -348,35 +354,63 @@ static void draw_table_bare(void) { table_screen(false); }
 /* A status bar with a prompt: the battery stays, the text starts at x 39 */
 static void status_prompt(char const *text)
 {
-    drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
-    dsubimage(OS_X, OS_Y, &img_gt_status_select, 0, 0, 30, 23, DIMAGE_NONE);
-    os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, text);
+    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
+    dsubimage(FR_X, FR_Y, &img_gt_status_select, 0, 0, 30, 23, DIMAGE_NONE);
+    os_text(FR_X + 39, FR_Y + 3, OSF_MENU, OS_WHITE, text);
 }
 
 //--- Graph tab ------------------------------------------------------------------
 
-#define GX0 3
-#define GX1 381
-#define GY0 27
-#define GY1 213
+/* The View Window's columns and rows: the OS's, centred in the frame */
+#define GW 378
+#define GH 186
+#define GX0 at_mid_x(3)
+#define GX1 (GX0 + GW)
+#define GY0 at_mid_y(27)
+#define GY1 (GY0 + GH)
+
+/* What of the plane is drawn: the window, or with Full Screen everything
+   from edge to edge below the status bar. The mapping (sx, sy) is the
+   window's either way. */
+#define PX0 (os_full_screen ? 0 : GX0)
+#define PX1 (os_full_screen ? FR_W - 1 : GX1)
+#define PY0 (os_full_screen ? 23 : GY0)
+#define PY1 (os_full_screen ? FR_H - 1 : GY1)
+/* Curves and pointers go in steps of 3 columns from GX0: the first and last
+   sample that cover the plot, and the pointer's first and last column */
+#define CX0 (os_full_screen ? GX0 - 9 : GX0)
+#define CX1 (os_full_screen ? GX1 + 9 : GX1)
+#define TX0 (os_full_screen ? GX0 - 9 : GX0)
+#define TX1 (os_full_screen ? GX1 + 6 : GX1)
+#define TABS_ROW at_bottom(193)         /* the tab bar's first row */
 
 static int to_px(double v) { return !(v > -20000) ? -20000 : v > 20000 ? 20000 : (int)lround(v); }
 static int sx(double x) { return GX0 + to_px((x - xmin) / (xmax - xmin) * (GX1 - GX0)); }
 static int sy(double y) { return GY1 - to_px((y - ymin) / (ymax - ymin) * (GY1 - GY0)); }
 
+/* the x of a column and the y of a row */
+static double col_x(int col) { return xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0); }
+static double row_y(int row) { return ymin + (GY1 - row) * (ymax - ymin) / (GY1 - GY0); }
+
+static void clamp(int *v, int lo, int hi)
+{
+    if(*v < lo) *v = lo;
+    if(*v > hi) *v = hi;
+}
+
 static void plot(int x, int y, uint16_t c)
 {
-    if(x >= 0 && x < OS_W && y >= 23 && y < OS_H)
-        gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = c;
+    if(x >= 0 && x < FR_W && y >= 23 && y < FR_H)
+        gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
 }
 
 static void dot3(int x, int y, uint16_t c)
 {
     /* thick lines stay inside the plot, columns 3..381 and rows 27..213
        (measured: at the bottom a dot centred below it is not drawn at all) */
-    if(y > GY1) return;
+    if(y > PY1) return;
     for(int dx = -1; dx <= 1; dx++) for(int dy = -1; dy <= 1; dy++)
-        if(x + dx >= GX0 && x + dx <= GX1 && y + dy >= GY0 && y + dy <= GY1) plot(x + dx, y + dy, c);
+        if(x + dx >= PX0 && x + dx <= PX1 && y + dy >= PY0 && y + dy <= PY1) plot(x + dx, y + dy, c);
 }
 
 static void seg3(int x0, int y0, int x1, int y1, uint16_t c)
@@ -426,13 +460,13 @@ static int nsk;
 
 static void line_through(double x0, double y0, double m, uint16_t c)
 {
-    int px = -1, py = 0;
-    for(int x = GX0; x <= GX1; x += 3) {
-        double v = y0 + m * (xmin + (x - GX0) * (xmax - xmin) / (GX1 - GX0) - x0);
+    int px = 0, py = 0;
+    for(int x = CX0; x <= CX1; x += 3) {
+        double v = y0 + m * (col_x(x) - x0);
         int y = sy(v);
         if(y < -400) y = -400;
         if(y > 600) y = 600;
-        if(px >= 0) curve_line(px, py, x, y, c);
+        if(x > CX0) curve_line(px, py, x, y, c);
         px = x; py = y;
     }
 }
@@ -452,8 +486,8 @@ static void draw_sketches(void)
 {
     for(int i = 0; i < nsk; i++) {
         sketch_t const *s = &sk[i];
-        if(s->kind == 1) seg3(sx(s->x), GY0, sx(s->x), GY1, SKETCH_COL);
-        else if(s->kind == 2) seg3(GX0, sy(s->y), GX1, sy(s->y), SKETCH_COL);
+        if(s->kind == 1) seg3(sx(s->x), PY0, sx(s->x), PY1, SKETCH_COL);
+        else if(s->kind == 2) seg3(PX0, sy(s->y), PX1, sy(s->y), SKETCH_COL);
         else line_through(s->x, s->y, s->m, SKETCH_COL);
     }
 }
@@ -490,11 +524,11 @@ static void shade_area(void)
     int c0 = sx(shade_lo), c1 = sx(shade_hi), ax = sy(0);
     for(int c = c0; c <= c1; c++) {
         bool o;
-        double v = fval(shade_fn, xmin + (c - GX0) * (xmax - xmin) / (GX1 - GX0), &o);
+        double v = fval(shade_fn, col_x(c), &o);
         if(!o) continue;
         int to = ax;
         if(shade_fn2 >= 0) {
-            double v2 = fval(shade_fn2, xmin + (c - GX0) * (xmax - xmin) / (GX1 - GX0), &o);
+            double v2 = fval(shade_fn2, col_x(c), &o);
             if(!o) continue;
             to = sy(v2);
         }
@@ -522,11 +556,27 @@ static int ticks_in(double lo, double hi, double scl, double *first)
     return n >= 1 && n <= 400 ? (int)n : 0;
 }
 
+/* Full Screen: keep a label w pixels wide (with its shadow) on the panel */
+static int fit_x(int x, int w)
+{
+    if(!os_full_screen) return x;
+    clamp(&x, 0, FR_W - 1 - w);
+    return x;
+}
+
+/* A label right of the point at column cx, gap pixels off it; Full Screen
+   puts it on the left where it would run off the panel */
+static int beside(int cx, int gap, int w)
+{
+    if(os_full_screen && cx + gap + w > FR_W - 1) return fit_x(cx - gap - w, w);
+    return fit_x(cx + gap, w);
+}
+
 /* A label on the graph: a white copy one pixel down and right, then black */
 static void graph_label(int x, int y, char const *t)
 {
-    os_text(OS_X + x + 1, OS_Y + y + 1, OSF_SMALL, OS_WHITE, t);
-    os_text(OS_X + x, OS_Y + y, OSF_SMALL, OS_BLACK, t);
+    os_text(FR_X + x + 1, FR_Y + y + 1, OSF_SMALL, OS_WHITE, t);
+    os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
 #ifndef LABEL_NEG
@@ -534,37 +584,42 @@ static void graph_label(int x, int y, char const *t)
 #endif
 static void draw_graph(void)
 {
-    dclear(OS_BLACK);
-    drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
-    dimage(OS_X, OS_Y, &img_status_list);
+    os_clear();
+    os_status(&img_status_list);
     if(shade_fn >= 0) shade_area();
     double kx = (GX1 - GX0) / (xmax - xmin), ky = (GY1 - GY0) / (ymax - ymin);
+    /* the values at the plot's edges (the window's own, or Full Screen's) */
+    bool fs = os_full_screen;
+    double vx0 = fs ? col_x(PX0) : xmin, vx1 = fs ? col_x(PX1) : xmax;
+    double vy0 = fs ? row_y(PY1) : ymin, vy1 = fs ? row_y(PY0) : ymax;
+    /* the last row of the plot that is not under the tab bar */
+    int seen = no_tabs ? FR_H - 1 : TABS_ROW - 1;
     /* the cyan grid, when both scales' lines are well apart (measured: there
        after Zoom In and Zoom Box, not on the Standard or Auto windows) */
     double k0;
     int nt;
     if(xscl > 0 && yscl > 0 && xscl * kx >= 16 && yscl * ky >= 16) {
-        nt = ticks_in(xmin, xmax, xscl, &k0);
+        nt = ticks_in(vx0, vx1, xscl, &k0);
         for(int i = 0; i < nt; i++)
-            for(int y = GY0; y <= GY1; y++) plot(sx((k0 + i) * xscl), y, 0x07ff);
-        nt = ticks_in(ymin, ymax, yscl, &k0);
+            for(int y = PY0; y <= PY1; y++) plot(sx((k0 + i) * xscl), y, 0x07ff);
+        nt = ticks_in(vy0, vy1, yscl, &k0);
         for(int i = 0; i < nt; i++)
-            for(int x = GX0; x <= GX1; x++) plot(x, sy((k0 + i) * yscl), 0x07ff);
+            for(int x = PX0; x <= PX1; x++) plot(x, sy((k0 + i) * yscl), 0x07ff);
     }
     /* axes and ticks */
     int ax = sy(0), ay = sx(0);
-    bool xon = ax >= GY0 && ax <= GY1, yon = ay >= GX0 && ay <= GX1;
-    if(xon) for(int x = GX0; x <= GX1; x++) plot(x, ax, OS_BLACK);
-    if(yon) for(int y = GY0; y <= GY1; y++) plot(ay, y, OS_BLACK);
-    if(xscl > 0 && xscl * kx >= 4 && (xon || ymin > 0)) {
+    bool xon = ax >= PY0 && ax <= PY1, yon = ay >= PX0 && ay <= PX1;
+    if(xon) for(int x = PX0; x <= PX1; x++) plot(x, ax, OS_BLACK);
+    if(yon) for(int y = PY0; y <= PY1; y++) plot(ay, y, OS_BLACK);
+    if(xscl > 0 && xscl * kx >= 4 && (xon || vy0 > 0)) {
         /* (with the axis below the screen the ticks sit on the bottom edge) */
-        int base = xon ? ax - 1 : GY1;
-        nt = ticks_in(xmin, xmax, xscl, &k0);
+        int base = xon ? ax - 1 : PY1;
+        nt = ticks_in(vx0, vx1, xscl, &k0);
         for(int i = 0; i < nt; i++)
             for(int d = 0; d < 3; d++) plot(sx((k0 + i) * xscl), base - d, OS_BLACK);
     }
     if(yscl > 0 && yon && yscl * ky >= 4) {
-        nt = ticks_in(ymin, ymax, yscl, &k0);
+        nt = ticks_in(vy0, vy1, yscl, &k0);
         for(int i = 0; i < nt; i++)
             for(int d = 1; d <= 3; d++) plot(ay + d, sy((k0 + i) * yscl), OS_BLACK);
     }
@@ -579,48 +634,83 @@ static void draw_graph(void)
     if(xscl > 0 && xon) {
         bool dense = xscl * kx < 24;
         int m = dense ? 14 : 1;
-        double k0 = ceil((xmin + m / kx) / xscl - 1e-6), k1 = floor((xmax - m / kx) / xscl + 1e-6);
+        double k0 = ceil((vx0 + m / kx) / xscl - 1e-6), k1 = floor((vx1 - m / kx) / xscl + 1e-6);
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
+        /* Full Screen: below the axis, or above it where there is no room
+           left below (then none under the "x"); a number at a side edge is
+           moved in to be whole, and dropped if that runs it into the one
+           before */
+        int ly = fs && ax + 3 + 10 > FR_H - 1 ? ax - 15 : ax + 3, last = -1000;
         for(int i = 0; i < n; i++) {
             double k = k0 + i;
             if(dense && i != 0 && i != n - 1) continue;
             if(fabs(k) < 0.5) continue;
             ev_num_text(k * xscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
-            graph_label(sx(k * xscl) - w / 2, ax + 3, t);
+            int at = sx(k * xscl) - w / 2, lx = fit_x(at, w);
+            if(fs && lx != at && lx < last + 2) continue;
+            if(fs && ly < ax && lx + w >= at_right(373) - 1) continue;
+            graph_label(lx, ly, t);
+            last = lx + w;
         }
     }
     if(yscl > 0 && yon) {
         bool dense = yscl * ky < 12;
         int m = dense ? 5 : 1;
-        double k0 = ceil((ymin + m / ky) / yscl - 1e-6), k1 = floor((ymax - m / ky) / yscl + 1e-6);
+        double k0 = ceil((vy0 + m / ky) / yscl - 1e-6), k1 = floor((vy1 - m / ky) / yscl + 1e-6);
+        int lasty = -1000;
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
+        /* Full Screen: with the axis at the left edge, where the widest
+           number does not fit left of it, they all go right of it */
+        bool onright = false;
+        for(int i = 0; fs && i < n; i++) {
+            if(dense && i != 0 && i != n - 1) continue;
+            ev_num_text((k1 - i) * yscl, 10, LABEL_NEG, t, sizeof t);
+            if(ay - 1 - os_text_width(OSF_SMALL, t) < 0) onright = true;
+        }
         for(int i = 0; i < n; i++) {
             double k = k1 - i;
             if(dense && i != 0 && i != n - 1) continue;
             if(fabs(k) < 0.5) continue;
             ev_num_text(k * yscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
-            int py = sy(k * yscl) - 4;
+            int py = sy(k * yscl) - 4, lx = ay - 1 - w;
+            if(fs) {
+                /* a number at the top or bottom edge is moved in to be whole;
+                   with the axis at the left edge the numbers go right of it */
+                if(sy(k * yscl) > seen) continue;
+                int at = py;
+                clamp(&py, 23, seen - 10);
+                if(py != at && py < lasty + 11) continue;
+                if(onright && py < 40) continue;       /* the "y" is there */
+                if(onright) lx = fit_x(ay + 5, w);
+            }
             /* not over the origin's O */
             if(xon && py + 9 > ax + 6 && py < ax + 18) continue;
-            if(py >= 23 && py < (no_tabs ? OS_H : 193)) graph_label(ay - 1 - w, py, t);
+            if(fs || (py >= 23 && py < (no_tabs ? OS_H : 193))) {
+                graph_label(lx, py, t);
+                lasty = py;
+            }
         }
     }
-    /* the letters stay on the screen when their axis is off it */
+    /* the letters stay on the screen when their axis is off it; at the
+       edges they keep the OS's distance from the frame's */
     {
-        int lx = ax < GY0 + 13 ? GY0 + 13 : ax > GY1 + 1 ? GY1 + 1 : ax;
-        if(ymin > 0) lx = no_tabs ? GY1 + 1 : 192;
+        int lx = ax;
+        clamp(&lx, 40, at_bottom(214));
+        if(vy0 > 0) lx = at_bottom(no_tabs ? 214 : 192);
         for(int r = 0; r < 9; r++)
             for(int b = 0; b < 16; b++)
-                if((xl[r] >> (15 - b)) & 1) plot(GX1 - 8 + b, lx - 13 + r, OS_BLACK);
-        int ly = ay < GX0 ? GX0 : ay > GX1 - 14 ? GX1 - 14 : ay;
+                if((xl[r] >> (15 - b)) & 1) plot(at_right(373) + b, lx - 13 + r, OS_BLACK);
+        int ly = ay;
+        clamp(&ly, 3, at_right(367));
         for(int r = 0; r < 12; r++)
             for(int b = 0; b < 16; b++)
-                if((yl[r] >> (15 - b)) & 1) plot(ly + 4 + b, GY0 + r, OS_BLACK);
+                if((yl[r] >> (15 - b)) & 1) plot(ly + 4 + b, 27 + r, OS_BLACK);
     }
-    /* the origin: the menu font's O below left of it (measured, Standard window) */
-    if(xon && yon) readout(ay - 14, ax + 4, OS_BLACK, "O");
+    /* the origin: the menu font's O below left of it (measured, Standard
+       window); Full Screen: above the axis where there is no room below */
+    if(xon && yon) readout(fit_x(ay - 14, 14), fs && ax + 22 > FR_H ? ax - 18 : ax + 4, OS_BLACK, "O");
     /* curves */
     if(points_mode) draw_points();
     else
@@ -628,18 +718,19 @@ static void draw_graph(void)
     for(int i = 0; i < nfn; i++) {
         if(!fn[i].on || m2_empty(fn[i].e)) continue;
         if((i == hilite || i == hilite2) != pass) continue;
-        int px = -1, py = 0;
-        for(int x = GX0; x <= GX1; x += 3) {
+        int px = 0, py = 0;
+        bool have = false;                    /* is there a sample to join to? */
+        for(int x = CX0; x <= CX1; x += 3) {
             bool ok;
-            double v = fval(i, xmin + (x - GX0) * (xmax - xmin) / (GX1 - GX0), &ok);
-            if(!ok || isnan(v) || fabs(v) > 1e9) { px = -1; continue; }
+            double v = fval(i, col_x(x), &ok);
+            if(!ok || isnan(v) || fabs(v) > 1e9) { have = false; continue; }
             double ry = GY1 - (v - ymin) / (ymax - ymin) * (GY1 - GY0);
             int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)lround(ry);
             /* picked graphs are drawn in the inverse of the colour of the one
                being chosen (measured: blue gives yellow, red cyan, green magenta) */
-            if(px >= 0) curve_line(px, py, x, y, i == hilite || i == hilite2 ? (uint16_t)~colours[hilite % NCOL]
-                                                                            : colours[i % NCOL]);
-            px = x; py = y;
+            if(have) curve_line(px, py, x, y, i == hilite || i == hilite2 ? (uint16_t)~colours[hilite % NCOL]
+                                                                          : colours[i % NCOL]);
+            px = x; py = y; have = true;
         }
     }
     /* Trace and G-Solve: dotted lines from the point to both axes */
@@ -653,11 +744,12 @@ static void draw_graph(void)
             for(int d = -half[r]; d <= half[r]; d++) plot(cx + d, cy - 4 + r, 0xf800);
         char t[40];
         coord_text(mark_x[i], mark_y[i], t, sizeof t);
-        graph_label(mark_left[i] ? cx - 8 - os_text_width(OSF_SMALL, t) : cx + 8, cy + mark_dy[i], t);
+        int w = os_text_width(OSF_SMALL, t);
+        graph_label(mark_left[i] ? fit_x(cx - 8 - w, w) : beside(cx, 8, w), cy + mark_dy[i], t);
     }
     if(!no_tabs) {
-        drect(OS_X, OS_Y + 192, OS_X + OS_W - 1, OS_Y + 192, OS_WHITE);
-        dimage(OS_X, OS_Y + 193, &img_gt_tabs_graph);
+        drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
+        os_tabs(&img_gt_tabs_graph);
     }
 }
 
@@ -666,14 +758,14 @@ static void full_peek_mark(void)
     for(int r = 0; r < FULL_PEEK_H; r++)
         for(int c = 0; c < FULL_PEEK_W; c++)
             if((full_peek[r * ((FULL_PEEK_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1)
-                gint_vram[DWIDTH * (OS_Y + 213 + r) + OS_X + 332 + c] = OS_BLACK;
+                gint_vram[DWIDTH * (FR_Y + at_bottom(213) + r) + FR_X + at_right(332) + c] = OS_BLACK;
 }
 
 static void full_marks(void)
 {
     for(int r = 0; r < FULL_ICON_H; r++)
         for(int c = 0; c < FULL_ICON_W; c++)
-            gint_vram[DWIDTH * (OS_Y + 2 + r) + OS_X + 320 + c] =
+            gint_vram[DWIDTH * (FR_Y + 2 + r) + FR_X + at_right(320) + c] =
                 (full_icon[r * ((FULL_ICON_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1 ? OS_BLACK : OS_WHITE;
     full_peek_mark();
 }
@@ -757,7 +849,7 @@ static void trace_screen(void)
     draw_graph();
     guide_on = false;
     no_tabs = false;
-    dimage(OS_X, OS_Y, &img_gt_status_trace);
+    os_status(&img_gt_status_trace);
     fn_label(tr.fi);
     char xs[24], ys[24] = "", t[64];
     ev_num_text(tr.x, 10, (char)0x87, xs, sizeof xs);
@@ -767,13 +859,13 @@ static void trace_screen(void)
         draw_pointer(cx, cy);
         if(tr.coords) {
             coord_text(tr.x, y, t, sizeof t);
-            graph_label(cx + 9, cy + 2, t);
+            graph_label(beside(cx, 9, os_text_width(OSF_SMALL, t)), cy + 2, t);
         }
     }
     snprintf(t, sizeof t, "X=%s", xs);
-    readout(0, 198, OS_BLACK, t);
+    readout(0, at_bottom(198), OS_BLACK, t);
     snprintf(t, sizeof t, "Y=%s", ys);
-    readout(192, 198, OS_BLACK, t);
+    readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
 }
 
 /* Trace: LEFT/RIGHT move 3 columns, UP/DOWN change graph, a number goes to
@@ -784,7 +876,7 @@ static void trace(void)
     while(tr.fi < nfn && (!fn[tr.fi].on || m2_empty(fn[tr.fi].e))) tr.fi++;
     if(tr.fi >= nfn) return;
     tr.col = (GX0 + GX1) / 2;
-    tr.x = xmin + (tr.col - GX0) * (xmax - xmin) / (GX1 - GX0);
+    tr.x = col_x(tr.col);
     tr.coords = true;
     key_wait_release();
     while(1) {
@@ -795,9 +887,8 @@ static void trace(void)
         if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
         if(k == K_RIGHT || k == K_LEFT) {
             tr.col += k == K_RIGHT ? 3 : -3;
-            if(tr.col < GX0) tr.col = GX0;
-            if(tr.col > GX1) tr.col = GX1;
-            tr.x = xmin + (tr.col - GX0) * (xmax - xmin) / (GX1 - GX0);
+            clamp(&tr.col, TX0, TX1);
+            tr.x = col_x(tr.col);
         }
         if(k == K_OK && nmark < NMARK) {
             bool ok;
@@ -1019,8 +1110,8 @@ static bool pick_center(char const *what, double *px, double *py)
     if(box_on) { col = box_col; row = box_row; }
     key_wait_release();
     while(1) {
-        double x = xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0);
-        double y = ymin + (GY1 - row) * (ymax - ymin) / (GY1 - GY0);
+        double x = col_x(col);
+        double y = row_y(row);
         if(fabs(x) < 1e-12 * (xmax - xmin)) x = 0;
         if(fabs(y) < 1e-12 * (ymax - ymin)) y = 0;
         no_tabs = true;
@@ -1036,11 +1127,11 @@ static bool pick_center(char const *what, double *px, double *py)
         draw_pointer(col, row);
         char t[48], a[24];
         ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
-        readout(0, 198, OS_BLACK, t);
+        readout(0, at_bottom(198), OS_BLACK, t);
         ev_num_text(y, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "Y=%s", a);
-        readout(192, 198, OS_BLACK, t);
+        readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
         int w = os_text_width(OSF_MENU, what);
-        readout(379 - w, 174, OS_BLACK, what);
+        readout(at_right(379) - w, at_bottom(174), OS_BLACK, what);
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) return false;
@@ -1049,10 +1140,8 @@ static bool pick_center(char const *what, double *px, double *py)
         if(k == K_LEFT) col -= 3;
         if(k == K_UP) row -= 3;
         if(k == K_DOWN) row += 3;
-        if(col < GX0) col = GX0;
-        if(col > GX1) col = GX1;
-        if(row < GY0) row = GY0;
-        if(row > GY1) row = GY1;
+        clamp(&col, TX0, TX1);
+        clamp(&row, PY0, PY1);
     }
 }
 
@@ -1085,14 +1174,14 @@ static void sketch_line(bool normal)
         fn_label(fi);
         char t[48], a[24];
         char const *what = normal ? "Normal" : "Tangent";
-        os_text(OS_X + 379 - os_text_width(OSF_MENU, what), OS_Y + 150, OSF_MENU, OS_BLACK, what);
+        os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
         ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
-        readout(0, 198, OS_BLACK, t);
+        readout(0, at_bottom(198), OS_BLACK, t);
         if(ok) ev_num_text(y, 10, (char)0x87, a, sizeof a); else a[0] = 0;
         snprintf(t, sizeof t, "Y=%s", a);
-        readout(192, 198, OS_BLACK, t);
+        readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
         if(ok) {      /* over the readouts (measured) */
-            if(normal && m == 0) seg3(col, GY0, col, GY1, SKETCH_COL);
+            if(normal && m == 0) seg3(col, PY0, col, PY1, SKETCH_COL);
             else line_through(x, y, normal ? -1 / m : m, SKETCH_COL);
             pointer_colour = 0x07e0;
             draw_pointer(col, sy(y));
@@ -1299,7 +1388,7 @@ static void pan(void)
         for(int r = 0; r < 24; r++)
             for(int b = 0; b < 16; b++)
                 if((arrow[r] >> (15 - b)) & 1) plot(col + b, row + r, 0xf81f);
-        readout(379 - os_text_width(OSF_MENU, "PAN"), 174, OS_BLACK, "PAN");
+        readout(at_right(379) - os_text_width(OSF_MENU, "PAN"), at_bottom(174), OS_BLACK, "PAN");
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) return;
@@ -1307,10 +1396,8 @@ static void pan(void)
         int dx = k == K_RIGHT ? 3 : k == K_LEFT ? -3 : 0;
         int dy = k == K_DOWN ? 3 : k == K_UP ? -3 : 0;
         col += dx; row += dy;
-        if(col < GX0) col = GX0;
-        if(col > GX1) col = GX1;
-        if(row < GY0) row = GY0;
-        if(row > GY1) row = GY1;
+        clamp(&col, TX0, TX1);
+        clamp(&row, PY0, PY1);
         if(grabbed) {
             double ux = (xmax - xmin) / (GX1 - GX0), uy = (ymax - ymin) / (GY1 - GY0);
             xmin -= dx * ux; xmax -= dx * ux;
@@ -1332,7 +1419,7 @@ static void behind_pick(void)
     no_tabs = true;
     draw_graph();
     no_tabs = false;
-    dimage(OS_X, OS_Y, &img_gt_status_select);
+    os_status(&img_gt_status_select);
 }
 
 static void integral_text(int x, int y, char const *t);
@@ -1348,13 +1435,13 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
         draw_graph();
         no_tabs = false;
         hilite = hilite2 = -1;
-        dimage(OS_X, OS_Y, &img_gt_status_select);
+        os_status(&img_gt_status_select);
         if(prompt) {
             status_prompt(prompt);
         }
         fn_label(fi);
-        if(what[0] == '\xe6') integral_text(379 - integral_width(what), 174, what);
-        else os_text(OS_X + 379 - os_text_width(OSF_MENU, what), OS_Y + 174, OSF_MENU, OS_BLACK, what);
+        if(what[0] == '\xe6') integral_text(at_right(379) - integral_width(what), at_bottom(174), what);
+        else os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(174), OSF_MENU, OS_BLACK, what);
         dupdate();
         int k = key_wait();
         if(k == K_OK || k == K_EXE) { picked = fi; return fi; }
@@ -1412,8 +1499,8 @@ static int find_zeros(int a, int b, int deriv, double *out, int max)
 {
     int n = 0, cols = GX1 - GX0;
     double step = (xmax - xmin) / cols, scale = 0;
-    static double gx_[GX1 - GX0 + 1];
-    static bool ok_[GX1 - GX0 + 1];
+    static double gx_[GW + 1];
+    static bool ok_[GW + 1];
     for(int i = 0; i <= cols; i++) {
         gx_[i] = gfun(a, b, deriv, xmin + i * step, &ok_[i]);
         if(ok_[i] && fabs(gx_[i]) > scale && fabs(gx_[i]) < 1e30) scale = fabs(gx_[i]);
@@ -1474,10 +1561,10 @@ static void place_coords(int fi, double x, int col, int cy, char const *t)
     double slope = (r - l) / (2 * h);
     int dy = slope > 1e-6 ? -5 : slope < -1e-6 ? -11 : (l + r - 2 * m > 0 ? 2 : -11);
     int w = os_text_width(OSF_SMALL, t), tx = col + 8, ty = cy + dy;
-    bool clash = tx + w > GX1 + 1 || (sy(0) >= ty && sy(0) < ty + 10)
+    bool clash = tx + w > PX1 + 1 || (sy(0) >= ty && sy(0) < ty + 10)
         || (sx(0) >= tx && sx(0) < tx + w);
     if(clash) { tx = col - 8 - w; ty = cy + 2; }
-    graph_label(tx, ty, t);
+    graph_label(fit_x(tx, w), ty, t);
 }
 
 static void show_result(int fi, double x, double y, bool coords, char const *what)
@@ -1489,7 +1576,7 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
     draw_graph();
     guide_on = false;
     no_tabs = false;
-    dimage(OS_X, OS_Y, &img_gt_status_trace);
+    os_status(&img_gt_status_trace);
     fn_label(fi);
     if(label2 >= 0) fn_label_at(label2, 43);
     int col = sx(x), cy = sy(y);
@@ -1501,13 +1588,13 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
         draw_pointer(col, cy);      /* over the label's first column */
     }
     int w = os_text_width(OSF_MENU, what);
-    readout(379 - w, 174, OS_BLACK, what);
+    readout(at_right(379) - w, at_bottom(174), OS_BLACK, what);
     ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
     ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
     snprintf(t, sizeof t, "X=%s", xs);
-    readout(0, 198, OS_BLACK, t);
+    readout(0, at_bottom(198), OS_BLACK, t);
     snprintf(t, sizeof t, "Y=%s", ys);
-    readout(192, 198, OS_BLACK, t);
+    readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
     dupdate();
 }
 
@@ -1566,33 +1653,33 @@ static void integral_screen(void)
     no_tabs = false;
     if(ig.stage) {
         int la = sx(ig.a);
-        for(int r = GY0; r <= GY1; r++) for(int d = -1; d <= 1; d++) plot(la + d, r, 0x07e0);
+        for(int r = PY0; r <= PY1; r++) for(int d = -1; d <= 1; d++) plot(la + d, r, 0x07e0);
     }
     else
-        for(int r = GY0; r <= GY1; r++)
-            if((r - 26) % 9 < 6) for(int d = -1; d <= 1; d++) plot(sx(ig.x) + d, r, 0x07e0);
+        for(int r = PY0; r <= PY1; r++)
+            if((r - (GY0 - 1) + 9) % 9 < 6) for(int d = -1; d <= 1; d++) plot(sx(ig.x) + d, r, 0x07e0);
     status_prompt(ig.stage ? "Select upper bound" : "Select lower bound");
     fn_label(ig.fi);
     if(ok) draw_pointer(sx(ig.x), sy(y));
     char t[48], v[24];
     if(ig.stage) {
         ev_num_text(ig.a, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "a=%s", v);
-        readout(0, 174, OS_BLACK, t);
+        readout(0, at_bottom(174), OS_BLACK, t);
         ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "b=%s", v);
-        readout(192, 174, OS_BLACK, t);
+        readout(at_mid_x(192), at_bottom(174), OS_BLACK, t);
         bool oi = true;
         double area = simpson(ig.fi, ig.a, ig.x, &oi);
         if(ig.typing) v[0] = 0; else area_text(area, oi, v, sizeof v);
         snprintf(t, sizeof t, INTDX "=%s", v);
-        integral_text(0, 198, t);
+        integral_text(0, at_bottom(198), t);
     }
     else {
         ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
-        readout(0, 198, OS_BLACK, t);
+        readout(0, at_bottom(198), OS_BLACK, t);
     }
     if(ok) { ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
-             readout(192, 198, OS_BLACK, t); }
-    integral_text(379 - integral_width(INTDX), 174, INTDX);
+             readout(at_mid_x(192), at_bottom(198), OS_BLACK, t); }
+    integral_text(at_right(379) - integral_width(INTDX), at_bottom(174), INTDX);
 }
 
 /* The result: the area shaded, LOWER=, UPPER= and ∫dx=. With a second graph
@@ -1613,15 +1700,15 @@ static void integral_of(int fi, int fb, double lo, double hi)
         draw_graph();
         shade_fn = shade_fn2 = -1;
         no_tabs = false;
-        dimage(OS_X, OS_Y, &img_status_list);
+        os_status(&img_status_list);
         char t[48], a[24];
         ev_num_text(lo, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "LOWER=%s", a);
-        readout(0, 174, OS_BLACK, t);
+        readout(0, at_bottom(174), OS_BLACK, t);
         ev_num_text(hi, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "UPPER=%s", a);
-        readout(192, 174, OS_BLACK, t);
+        readout(at_mid_x(192), at_bottom(174), OS_BLACK, t);
         area_text(area, ok, a, sizeof a);
         snprintf(t, sizeof t, INTDX "=%s", a);
-        integral_text(0, 198, t);
+        integral_text(0, at_bottom(198), t);
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) return;
@@ -1639,7 +1726,7 @@ static void integral(int fi)
     ig.col = (GX0 + GX1) / 2;
     for(int s = 0; s < 2; s++) {
         ig.stage = s;
-        ig.x = s ? b[0] : xmin + (ig.col - GX0) * (xmax - xmin) / (GX1 - GX0);
+        ig.x = s ? b[0] : col_x(ig.col);
         if(s) { ig.a = b[0]; ig.col = sx(b[0]); }
         while(1) {
             if(fabs(ig.x) < 1e-12 * (xmax - xmin)) ig.x = 0;
@@ -1650,9 +1737,8 @@ static void integral(int fi)
             if(k == K_BACK || k == K_AC || k == K_HOME) return;
             if(k == K_RIGHT || k == K_LEFT) {
                 ig.col += k == K_RIGHT ? 3 : -3;
-                if(ig.col < GX0) ig.col = GX0;
-                if(ig.col > GX1) ig.col = GX1;
-                ig.x = xmin + (ig.col - GX0) * (xmax - xmin) / (GX1 - GX0);
+                clamp(&ig.col, TX0, TX1);
+                ig.x = col_x(ig.col);
             }
             if(k == K_EXE || k == K_OK) { b[s] = ig.x; break; }
             if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
@@ -1711,16 +1797,16 @@ static void bound_screen(void)
     if(mask & 2) fn_label_at(iv.fb, ly);
     char t[48], v[24];
     ev_num_text(x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
-    readout(0, 198, OS_BLACK, t);
+    readout(0, at_bottom(198), OS_BLACK, t);
     ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
-    readout(192, 198, OS_BLACK, t);
+    readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
     /* the bound's line goes over the readouts, under the pointer */
     int lx = sx(iv.stage ? iv.a : x);
-    for(int r = GY0; r <= GY1; r++)
-        if(iv.stage || (r - 26) % 9 < 6)
+    for(int r = PY0; r <= PY1; r++)
+        if(iv.stage || (r - (GY0 - 1) + 9) % 9 < 6)
             for(int d = -1; d <= 1; d++) plot(lx + d, r, 0x07e0);
     if(!iv_quiet) draw_pointer(sx(x), sy(y));
-    integral_text(379 - integral_width(ivname[iv.kind]), 174, ivname[iv.kind]);
+    integral_text(at_right(379) - integral_width(ivname[iv.kind]), at_bottom(174), ivname[iv.kind]);
 }
 
 static void integral_between(int kind, int fa, int fb)
