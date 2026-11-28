@@ -85,5 +85,7 @@ int main(int argc, char **argv)
     printf("decoded %u frames; host decode %.1f us/frame mean, %.1f us worst\n",
         n, total / n * 1e6, worst * 1e6);
     printf("decoder state %zu bytes\n", sizeof *d);
+    free(frames);
+    free(d);
     return n == info.frames ? 0 : 1;
 }
