@@ -14,4 +14,5 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+"
   assets/tabs_vec.png assets/tabs_mat.png assets/status_list.png
   assets/gt_header.png assets/gt_tabs_func.png assets/gt_tabs_graph.png assets/gt_buttons.png
   assets/gt_style_blue.png assets/gt_style_red.png assets/gt_style_green.png assets/gt_status_trace.png assets/gt_status_select.png assets/gt_tabs_table.png
-  assets/gt_buttons_draw.png assets/gt_buttons_table.png assets/gt_header_sel.png)
+  assets/gt_buttons_draw.png assets/gt_buttons_table.png assets/gt_header_sel.png
+  assets/sys_status.png)

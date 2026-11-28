@@ -5,7 +5,7 @@
 
 #include "cg.h"
 
-/* Settings > Full Screen (CG100+ option, off by default): the OS draws
+/* System > CG100+ > Full Screen (CG100+ option, off by default): the OS draws
    384 x 216 in the middle of the 396 x 224 panel with a black band around
    it; with this on, every screen's edge pixels are carried out to the
    panel's edges at each update, so nothing moves but the band goes. */
@@ -51,6 +51,8 @@ bool popup_input(char const *label, struct expr *e, void (*behind)(void), int fi
 os_next_t calc_run(void);
 /* Settings saved by Calculate's Settings menu (CG100P.CFG): read at start-up */
 void calc_load_settings(void);
+/* System (System Manager + the CG100+ page) */
+os_next_t sys_run(void);
 /* Graph&Table */
 os_next_t gt_run(void);
 /* An app that is not built yet. */

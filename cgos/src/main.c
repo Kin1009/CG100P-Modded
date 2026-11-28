@@ -11,15 +11,25 @@ bool os_full_screen;
 void os_present(void)
 {
     if(os_full_screen) {
+        /* Carry the edge out to the panel's edge: a plain edge is repeated;
+           an edge that alternates (the dimmed checkerboard behind popups)
+           keeps alternating, so it reads as one pattern */
+        int L = OS_X, R = OS_X + OS_W - 1;
         for(int y = OS_Y; y < OS_Y + OS_H; y++) {
-            uint16_t l = gint_vram[DWIDTH * y + OS_X], r = gint_vram[DWIDTH * y + OS_X + OS_W - 1];
-            for(int x = 0; x < OS_X; x++) gint_vram[DWIDTH * y + x] = l;
-            for(int x = OS_X + OS_W; x < DWIDTH; x++) gint_vram[DWIDTH * y + x] = r;
+            uint16_t *row = gint_vram + DWIDTH * y;
+            bool la = row[L] != row[L + 1] && row[L] == row[L + 2] && row[L + 1] == row[L + 3];
+            bool ra = row[R] != row[R - 1] && row[R] == row[R - 2] && row[R - 1] == row[R - 3];
+            for(int x = 0; x < L; x++) row[x] = la && ((L - x) & 1) ? row[L + 1] : row[L];
+            for(int x = R + 1; x < DWIDTH; x++) row[x] = ra && ((x - R) & 1) ? row[R - 1] : row[R];
         }
+        uint16_t *t0 = gint_vram + DWIDTH * OS_Y, *t1 = t0 + DWIDTH;
+        uint16_t *b0 = gint_vram + DWIDTH * (OS_Y + OS_H - 1), *b1 = b0 - DWIDTH;
+        bool ta = memcmp(t0, t1, DWIDTH * 2) && !memcmp(t0, t1 + DWIDTH, DWIDTH * 2);
+        bool ba = memcmp(b0, b1, DWIDTH * 2) && !memcmp(b0, b1 - DWIDTH, DWIDTH * 2);
         for(int y = 0; y < OS_Y; y++)
-            memcpy(gint_vram + DWIDTH * y, gint_vram + DWIDTH * OS_Y, DWIDTH * 2);
+            memcpy(gint_vram + DWIDTH * y, ta && ((OS_Y - y) & 1) ? t1 : t0, DWIDTH * 2);
         for(int y = OS_Y + OS_H; y < DHEIGHT; y++)
-            memcpy(gint_vram + DWIDTH * y, gint_vram + DWIDTH * (OS_Y + OS_H - 1), DWIDTH * 2);
+            memcpy(gint_vram + DWIDTH * y, ba && ((y - OS_Y - OS_H + 1) & 1) ? b1 : b0, DWIDTH * 2);
     }
     dupdate();
 }
@@ -57,7 +67,7 @@ int main(void)
         int app = home_run();
         if(app == HOME_EXIT)
             break;                  /* back to MPM's add-in list */
-        os_next_t next = (app == 0) ? calc_run() : (app == 4) ? gt_run() : app_placeholder(app);
+        os_next_t next = (app == 0) ? calc_run() : (app == 4) ? gt_run() : (app == 18) ? sys_run() : app_placeholder(app);
         if(next == GO_QUIT)
             break;
     }

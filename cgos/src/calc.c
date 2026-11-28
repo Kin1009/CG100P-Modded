@@ -345,15 +345,15 @@ static void error_popup(char const *msg)
 
 static int complex_mode;     /* 0 Real, 1 a+bi, 2 r∠θ (shown only, for now) */
 static bool format_menu;     /* Settings > FORMAT Key: Toggle (false) or Menu */
-bool plus_mode;             /* CG100+ mode: the + features (Settings, last item) */
+bool plus_mode;             /* CG100+ mode: the + features (System > CG100+) */
 
 /* Turning + mode on: a rainbow rim with sparkles runs round the screen for
    about a second */
-static void sparkle_rim(void)
+void plus_sparkle(void (*behind)(void))
 {
     uint32_t seed = 12345;
     for(int f = 0; f < 36; f++) {
-        draw_screen();
+        behind();
         for(int t = 0; t < 2 * (OS_W + OS_H); t++) {
             int x, y;
             if(t < OS_W) { x = t; y = 0; }
@@ -397,10 +397,14 @@ static int display_mode;     /* 0 Norm1 */
 typedef struct { uint32_t magic; uint8_t angle, plus, format_menu, complex, full; } cfg_t;
 #define CFG_MAGIC 0x43473131u      /* "CG11" (Full Screen added) */
 
-static void save_settings(void)
+void calc_save_settings(void)
 {
     cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, plus_mode, format_menu, (uint8_t)complex_mode, os_full_screen };
+    /* the OS call drops a USB link that is open; open it again after */
+    bool usb = cg_remote_connected();
+    if(usb) cg_remote_stop();
     file_write("CG100P.CFG", &c, sizeof c);
+    if(usb) cg_remote_start();
 }
 
 void calc_load_settings(void)
@@ -418,7 +422,7 @@ static void settings_menu_(void);
 static void settings_menu(void)
 {
     settings_menu_();
-    save_settings();
+    calc_save_settings();
 }
 
 static void settings_menu_(void)
@@ -430,7 +434,7 @@ static void settings_menu_(void)
     int sel = 0;
     while(1) {
         int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-        popitem_t items[11] = {
+        popitem_t items[9] = {
             { "Angle", angle_val[ai], POP_CHEVRON },
             { "Complex Mode", cplx[complex_mode], POP_CHEVRON },
             { "Display", "Norm1", POP_CHEVRON },
@@ -440,10 +444,8 @@ static void settings_menu_(void)
             { "\xa9" "10\xe5\xb5 Key", "", POP_CHEVRON },
             { "Show Option Numbers", NULL, POP_TOGGLE_ON },
             { "FORMAT Key", format_menu ? "Menu" : "Toggle", POP_CHEVRON },
-            { "CG100+ Mode", NULL, plus_mode ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-            { "Full Screen", NULL, os_full_screen ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
         };
-        sel = popup_list("Settings", items, 11, sel, draw_behind);
+        sel = popup_list("Settings", items, 9, sel, draw_behind);
         if(sel < 0) return;
         if(sel == 0) {
             popitem_t o[3];
@@ -462,12 +464,6 @@ static void settings_menu_(void)
             }
             int c = popup_list("Settings > Complex Mode", o, 3, complex_mode, draw_behind);
             if(c >= 0) complex_mode = c;
-        }
-        if(sel == 10) { os_full_screen = !os_full_screen; continue; }
-        if(sel == 9) {
-            plus_mode = !plus_mode;
-            if(plus_mode) sparkle_rim();
-            continue;
         }
         if(sel == 8) {
             popitem_t o[2] = { { "Toggle", NULL, POP_CHECK_ANY | (format_menu ? 0 : POP_CHECK) },

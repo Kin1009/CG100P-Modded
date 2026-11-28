@@ -125,3 +125,8 @@ gt_header_sel.png:
   type: bopti-image
   profile: rgb565
   name: img_gt_header_sel
+
+sys_status.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_sys_status

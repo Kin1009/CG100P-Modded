@@ -46,6 +46,20 @@ void popup_dim(void)
 
 #define POP_ROWS 5
 
+static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c);
+/* The settings switch (26 x 15), on or off, at x, y */
+void popup_toggle(int x, int y, bool on, uint16_t c)
+{
+    if(on) { bits1(x, y, toggle_on_bits, 15, 26, c); return; }
+    uint32_t off[15];
+    for(int r = 0; r < 15; r++) {
+        uint32_t v = toggle_on_bits[r], o = 0;
+        for(int b = 0; b < 26; b++) if((v >> (31 - b)) & 1) o |= 1u << (31 - (25 - b));
+        off[r] = o;
+    }
+    bits1(x, y, off, 15, 26, c);
+}
+
 static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c)
 {
     for(int r = 0; r < h; r++)
@@ -120,19 +134,8 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             int vw = os_text_width(OSF_MENU, it->value);
             os_text(OS_X + 322 - vw, OS_Y + y, OSF_MENU, fg, it->value);
         }
-        if(it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) {
-            if(it->flags & POP_TOGGLE_ON) bits1(297, y + 1, toggle_on_bits, 15, 26, fg);
-            else {
-                /* off: the same outline, knob on the left */
-                uint32_t off[15];
-                for(int r = 0; r < 15; r++) {
-                    uint32_t v = toggle_on_bits[r], o = 0;
-                    for(int b = 0; b < 26; b++) if((v >> (31 - b)) & 1) o |= 1u << (31 - (25 - b));
-                    off[r] = o;
-                }
-                bits1(297, y + 1, off, 15, 26, fg);
-            }
-        }
+        if(it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF))
+            popup_toggle(297, y + 1, it->flags & POP_TOGGLE_ON, fg);
         if(it->flags & POP_CHEVRON)
             for(int r = 0; r < 10; r++)
                 for(int b = 0; b < 6; b++)
