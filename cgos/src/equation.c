@@ -75,29 +75,28 @@ static int res_top;             /* first row in view */
 
 void eq_bar(int x0, int y0, int x1, int y1, uint16_t c)
 {
-    drect(OS_X + x0, OS_Y + y0, OS_X + x1, OS_Y + y1, c);
+    drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, c);
 }
 
 int eq_put(int x, int y, osfont_t f, uint16_t c, char const *s)
 {
-    return os_text(OS_X + x, OS_Y + y, f, c, s) - OS_X;
+    return os_text(FR_X + x, FR_Y + y, f, c, s) - FR_X;
 }
 
 static void image(int x, int y, bopti_image_t const *img)
 {
-    dimage(OS_X + x, OS_Y + y, img);
+    dimage(FR_X + x, FR_Y + y, img);
 }
 
 static void part(int x, int y, bopti_image_t const *img, int left, int top, int w, int h)
 {
-    dsubimage(OS_X + x, OS_Y + y, img, left, top, w, h, DIMAGE_NONE);
+    dsubimage(FR_X + x, FR_Y + y, img, left, top, w, h, DIMAGE_NONE);
 }
 
 void eq_blank(void)
 {
-    dclear(OS_BLACK);
-    eq_bar(0, 0, OS_W - 1, OS_H - 1, OS_WHITE);
-    image(0, 0, complex_mode == CPLX_RECT ? &img_eq_status_abi : &img_calc_status);
+    os_clear();
+    os_status(complex_mode == CPLX_RECT ? &img_eq_status_abi : &img_calc_status);
     if(ev_angle != ANGLE_RAD)
         part(77, 0, ev_angle == ANGLE_DEG ? &img_calc_status_deg : &img_calc_status_gra,
              77, 0, 25, 23);
@@ -114,7 +113,7 @@ void eq_blank(void)
 
 void eq_tab_bar(int which)
 {
-    part(0, 193, &img_eq_tabs, 0, 23 * which, OS_W, 23);
+    os_strip_rows(at_bottom(193), &img_eq_tabs, 23 * which, 23, OS_SPLIT);
 }
 
 void eq_error(char const *l1, char const *l2, void (*behind)(void))
@@ -136,12 +135,13 @@ bool eq_types_something(int k)
 }
 
 /* e in the maths font, its bottom on row 188 (a plain number's top row is
-   168), ending before x = right */
+   168), ending before x = right; both measured in the OS's 384 x 216 and hung
+   on the bottom right corner */
 static void draw_value(expr_t const *e, int right)
 {
     int w, up, down;
     m2_measure(e, &w, &up, &down);
-    m2_draw(e, right - w, 189 - down, NULL);
+    m2_draw(e, at_right(right) - w, at_bottom(189) - down, NULL);
 }
 
 static bool plain(expr_t const *e)
@@ -284,9 +284,9 @@ static void draw_type(void)
     for(int k = 0; k < 3; k++) {
         int y = 48 + 48 * k;
         bool s = (k == tsel);
-        if(s) eq_bar(0, y, 378, y + 47, OS_BLACK);
+        if(s) eq_bar(0, y, at_right(378), y + 47, OS_BLACK);
         eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, type_names[k]);
-        part(295, y, &img_eq_icons, 0, 48 * (k + (s ? 3 : 0)), 84, 48);
+        part(at_right(295), y, &img_eq_icons, 0, 48 * (k + (s ? 3 : 0)), 84, 48);
     }
     eq_tab_bar(TB_TYPE);
     if(tsel != TYPE_SIMUL) {
@@ -294,8 +294,8 @@ static void draw_type(void)
            captured; the others are written over it) */
         char const *name = tsel == TYPE_POLY ? "Degree" : "Setup";
         int w0 = os_text_width(OSF_MENU, "Unknowns"), w = os_text_width(OSF_MENU, name);
-        eq_bar(233, 195, 233 + w0 - 1, 212, OS_BLACK);
-        eq_put(233 + (w0 - w) / 2, 195, OSF_MENU, OS_WHITE, name);
+        eq_bar(233, at_bottom(195), 233 + w0 - 1, at_bottom(212), OS_BLACK);
+        eq_put(233 + (w0 - w) / 2, at_bottom(195), OSF_MENU, OS_WHITE, name);
     }
 }
 
@@ -340,7 +340,7 @@ static void draw_number(void)
         int i = ntop + k, y = 96 + 24 * k;
         bool s = (i == nsel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
-        if(s) eq_bar(0, y, 378, y + 23, OS_BLACK);
+        if(s) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
         char label[96];
         if(type == TYPE_SIMUL) {
             snprintf(label, sizeof label, "%d", i + 2);
@@ -352,10 +352,12 @@ static void draw_number(void)
             eq_put(18, y, OSF_MATH, fg, label);
         }
     }
-    /* four of the five in view: 76 of the track's 96 rows */
-    int y0 = 96 + 96 * ntop / NUMBERS, y1 = y0 + 96 * 4 / NUMBERS - 1;
-    eq_bar(381, y0, 381, y1, OS_BLACK);
-    eq_bar(380, y0 + 1, 382, y1 - 1, OS_BLACK);
+    /* four of the five in view: 76 of the track's 96 rows (it runs to the
+       bottom) */
+    int track = at_bottom(96);
+    int y0 = 96 + track * ntop / NUMBERS, y1 = y0 + track * 4 / NUMBERS - 1;
+    eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
+    eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
     eq_tab_bar(type == TYPE_SIMUL ? TB_UNKNOWNS : TB_DEGREE);
 }
 
@@ -448,20 +450,20 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
                 int j = t->scroll + s;
                 char after[4] = "";
                 if(j < n) snprintf(after, sizeof after, "%s%s", var_letter[j], j == n - 1 ? "=" : "");
-                draw_cell(50 + 103 * s, y, &t->c[r][j], j > 0 && j < n,
+                draw_cell(50 + (103 + FR_DR / 2) * s, y, &t->c[r][j], j > 0 && j < n,
                           r == t->row && j == t->col, after);
             }
         }
         int bottom = 52 + 24 * (seen - 1) + 14;
         bool first = etop == 0, last = etop + seen == n;
         bracket(38, 52, bottom, 1, first, last);
-        if(t->scroll + 3 >= ncols()) bracket(359, 52, bottom, -1, first, last);
-        else eq_put(365, 44, OSF_MENU, EQ_BLUE, "\xe6\x91");
+        if(t->scroll + 3 >= ncols()) bracket(at_right(359), 52, bottom, -1, first, last);
+        else eq_put(at_right(365), 44, OSF_MENU, EQ_BLUE, "\xe6\x91");
         if(t->scroll > 0) eq_put(6, 44, OSF_MENU, EQ_BLUE, "\xe6\x90");
     }
     else {
         for(int j = 0; j <= n + 1; j++) {
-            int x0 = 24 + 115 * (j % 3), y = 52 + 24 * (j / 3), power = n - j;
+            int x0 = 24 + (115 + FR_DR / 2) * (j % 3), y = 52 + 24 * (j / 3), power = n - j;
             if(j == n + 1) {
                 eq_put(x0, y, OSF_MENU, OS_BLACK, "=0");
                 break;
@@ -475,8 +477,8 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
     if(typed) {
         int w, up, down;
         m2_measure(typed, &w, &up, &down);
-        eq_bar(0, 189 - down - up - 1, OS_W - 1, 192, OS_WHITE);
-        m2_draw(typed, 0, 189 - down, cur);
+        eq_bar(0, at_bottom(189) - down - up - 1, FR_W - 1, at_bottom(192), OS_WHITE);
+        m2_draw(typed, 0, at_bottom(189) - down, cur);
     }
     else {
         value_t v = t->c[type == TYPE_SIMUL ? t->row : 0][t->col];
@@ -626,17 +628,17 @@ static void draw_detail(value_t re, value_t im, bool decimal)
 {
     expr_t *e = m2_new(NULL, 0, false);
     show_root(re, im, decimal, e);
-    if(width_of(e) > OS_W && !decimal) show_root(re, im, true, e);
-    if(width_of(e) > OS_W && im.d != 0 && complex_mode == CPLX_POLAR) {
+    if(width_of(e) > FR_W && !decimal) show_root(re, im, true, e);
+    if(width_of(e) > FR_W && im.d != 0 && complex_mode == CPLX_POLAR) {
         value_t r = eq_number(hypot(re.d, im.d)), t = eq_number(angle_of(atan2(im.d, re.d)));
         show_real(t, true, e);
         cursor_t c = { e, 0 };
         m2_insert_string(&c, "\x7f\x54");
         draw_value(e, 384);
         show_real(r, true, e);
-        m2_draw(e, OS_W - width_of(e), 144, NULL);
+        m2_draw(e, FR_W - width_of(e), at_bottom(144), NULL);
     }
-    else if(width_of(e) > OS_W && im.d != 0 && re.d != 0 && complex_mode == CPLX_RECT) {
+    else if(width_of(e) > FR_W && im.d != 0 && re.d != 0 && complex_mode == CPLX_RECT) {
         show_root(eq_rational(0, 1), im, true, e);
         if(im.d > 0) {
             cursor_t c = { e, 0 };
@@ -645,7 +647,7 @@ static void draw_detail(value_t re, value_t im, bool decimal)
         draw_value(e, 384);
         expr_t *top = m2_new(NULL, 0, false);
         show_real(re, true, top);
-        m2_draw(top, OS_W - width_of(top), 144, NULL);
+        m2_draw(top, FR_W - width_of(top), at_bottom(144), NULL);
         m2_free(top);
     }
     /* measured: plain numbers end at 384, fractions and roots at 377 */
@@ -716,6 +718,7 @@ static uint32_t const mixed_art[16] = { 0x000fff80, 0x000fff80, 0x000c0180, 0x00
     0xff8fff80, 0xff800000, 0xffbfffe0, 0xffbfffe0, 0xff800000, 0xff8fff80, 0x000fff80, 0x000c0180,
     0x000c0180, 0x000fff80, 0x000fff80 };
 
+/* x, y: popup coordinates (the middle of the panel) */
 static void bits(int x, int y, uint32_t const *r, int h, int w, uint16_t c)
 {
     for(int j = 0; j < h; j++)
@@ -734,10 +737,10 @@ static void format_rows(int i, int y, bool sel)
     if(i) return;
     uint16_t fg = sel ? OS_WHITE : OS_BLACK;
     bits(86, y + 1, frac_art, 16, 17, fg);
-    eq_put(104, y, OSF_MENU, fg, "\xe6\x4f");
-    eq_put(115, y, OSF_MENU, fg, "\x86");
-    eq_put(130, y, OSF_MENU, fg, "\xe6\x94");
-    eq_put(150, y, OSF_MENU, fg, "Decimal");
+    eq_put(at_mid_x(104), at_mid_y(y), OSF_MENU, fg, "\xe6\x4f");
+    eq_put(at_mid_x(115), at_mid_y(y), OSF_MENU, fg, "\x86");
+    eq_put(at_mid_x(130), at_mid_y(y), OSF_MENU, fg, "\xe6\x94");
+    eq_put(at_mid_x(150), at_mid_y(y), OSF_MENU, fg, "Decimal");
 }
 
 /* A Settings submenu: n choices, a check on cur */

@@ -50,6 +50,8 @@ void os_clear(void);
    split stay by the left edge, the rest go to the right edge, and the gap
    repeats column split (split = OS_W: the last column) */
 void os_strip(int y, bopti_image_t const *img, int split);
+/* The same for one bar of a stack: rows top .. top + h - 1 of the image */
+void os_strip_rows(int y, bopti_image_t const *img, int top, int h, int split);
 void os_status(bopti_image_t const *img);    /* the status bar, nothing moves right */
 void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge */
 #define OS_SPLIT 360        /* tab bars: the ->| arrow moves right */

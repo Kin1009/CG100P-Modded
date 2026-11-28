@@ -121,7 +121,7 @@ static void pencil_at(int y)
         0x0fe0, 0x1fc0, 0x3f80, 0x7f00, 0xfe00, 0xfc00, 0xf800, 0xf000 };
     for(int j = 0; j < 15; j++)
         for(int i = 0; i < 15; i++)
-            if((rows[j] >> (15 - i)) & 1) eq_bar(362 + i, y + 4 + j, 362 + i, y + 4 + j, OS_WHITE);
+            if((rows[j] >> (15 - i)) & 1) eq_bar(at_right(362 + i), y + 4 + j, at_right(362 + i), y + 4 + j, OS_WHITE);
 }
 
 static void chevron_at(int y)
@@ -129,7 +129,7 @@ static void chevron_at(int y)
     static uint8_t const rows[10] = { 0xc0, 0xe0, 0x70, 0x38, 0x1c, 0x1c, 0x38, 0x70, 0xe0, 0xc0 };
     for(int j = 0; j < 10; j++)
         for(int i = 0; i < 6; i++)
-            if((rows[j] >> (7 - i)) & 1) eq_bar(366 + i, y + 7 + j, 366 + i, y + 7 + j, OS_WHITE);
+            if((rows[j] >> (7 - i)) & 1) eq_bar(at_right(366 + i), y + 7 + j, at_right(366 + i), y + 7 + j, OS_WHITE);
 }
 
 /* The lines other than the equation, at screen row y */
@@ -139,10 +139,10 @@ static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t cons
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
     if(k == L_EXEC) {
         if(y + 24 <= 192)
-            dsubimage(OS_X + 289, OS_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
+            dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
         return;
     }
-    if(lit) eq_bar(0, y, 378, y + 23, OS_BLACK);
+    if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
     char name[4], num[64];
     var_name(k == L_VALUE ? line_var(i) : vars[target], name);
     int x = 18;
@@ -157,9 +157,9 @@ static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t cons
     if(k == L_LOWER) x = eq_put(18, y, OSF_MATH, fg, "Lower=");
     if(k == L_UPPER) x = eq_put(18, y, OSF_MATH, fg, "Upper=");
     if(edit) {
-        m2_clip_x(x, 377);
+        m2_clip_x(x, at_right(377));
         m2_draw(edit, x, y, cur);
-        m2_clip_x(0, OS_W - 1);
+        m2_clip_x(-1000, 1000);         /* off again */
     }
     else {
         number_text(k == L_VALUE ? ev_vars[line_var(i)].d : k == L_LOWER ? lower : upper, num, sizeof num);
@@ -177,7 +177,7 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         /* only the equation line until there is one */
         bool lit = edit_line != L_EQ;
         int up = shown ? eq_up(shown) : 0;
-        if(lit) eq_bar(0, 48, 378, 48 + 23, OS_BLACK);
+        if(lit) eq_bar(0, 48, at_right(378), 48 + 23, OS_BLACK);
         eq_put(0, 48 + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
         if(shown) m2_draw(shown, 54, 48 + up, cur);
     }
@@ -203,17 +203,18 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         int ey = 48 - off;
         bool lit = line == L_EQ && edit_line < 0;
         if(ey > 24) {
-            if(lit) eq_bar(0, ey, 378, ey + h - 1, OS_BLACK);
+            if(lit) eq_bar(0, ey, at_right(378), ey + h - 1, OS_BLACK);
             eq_put(0, ey + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
-            m2_clip(48, 191);
+            m2_clip(48, at_bottom(191));
             if(lit) m2_draw_color(eqn, 54, ey + up, OS_WHITE);
             else m2_draw(eqn, 54, ey + up, NULL);
-            m2_clip(0, OS_H - 1);
+            m2_clip(-1000, 1000);
         }
         if(max) {
-            int len = 144 * 144 / total, y0 = 48 + 144 * off / total, y1 = y0 + len - 1;
-            eq_bar(381, y0, 381, y1, OS_BLACK);
-            eq_bar(380, y0 + 1, 382, y1 - 1, OS_BLACK);
+            int track = at_bottom(144);     /* to the bottom */
+            int len = track * 144 / total, y0 = 48 + track * off / total, y1 = y0 + len - 1;
+            eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
+            eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
         }
     }
     eq_put(0, 24, OSF_MATH, EQ_BLUE, "Solver");
@@ -245,7 +246,7 @@ void solver_draw_result(void)
     eq_put(x, y + 48, OSF_MATH, OS_BLACK, num);
     /* not converged: the Continue button (the manual's picture of it; its
        place was not captured, so it sits where Execute does) */
-    if(!converged) dimage(OS_X + 282, OS_Y + 168, &img_eq_continue);
+    if(!converged) dimage(FR_X + at_right(282), FR_Y + at_bottom(168), &img_eq_continue);
     eq_tab_bar(TB_SOLVED);
 }
 

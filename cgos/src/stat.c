@@ -11,7 +11,12 @@
    values with 10 significant digits cut to 10 characters.
    Graphs: columns 3-381; the data's smallest and largest x leave a sixth of
    their difference at each side; the smallest y is on row 176 and the
-   largest on row 64. */
+   largest on row 64.
+
+   Coordinates are the frame's (os.h). With Full Screen on, what the OS hangs
+   on the right or bottom edge follows that edge, the list's columns and rows
+   spread, and a graph keeps its scale and fills the larger plot. The pop_
+   helpers draw on top of popups, in the popup's own centred coordinates. */
 #include "os.h"
 #include "osfont.h"
 #include "math2d.h"
@@ -83,18 +88,18 @@ static int otop;
 
 static void px(int x, int y, uint16_t c)
 {
-    if((unsigned)x < OS_W && (unsigned)y < OS_H)
-        gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = c;
+    if(x >= 0 && x < FR_W && y >= 0 && y < FR_H)
+        gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
 }
 
 static void bar(int x0, int y0, int x1, int y1, uint16_t c)
 {
-    drect(OS_X + x0, OS_Y + y0, OS_X + x1, OS_Y + y1, c);
+    drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, c);
 }
 
 static int put_text(int x, int y, osfont_t f, uint16_t c, char const *s)
 {
-    return os_text(OS_X + x, OS_Y + y, f, c, s) - OS_X;
+    return os_text(FR_X + x, FR_Y + y, f, c, s) - FR_X;
 }
 
 static void bits(int x, int y, uint32_t const *r, int h, int w, uint16_t c)
@@ -102,6 +107,25 @@ static void bits(int x, int y, uint32_t const *r, int h, int w, uint16_t c)
     for(int j = 0; j < h; j++)
         for(int i = 0; i < w; i++)
             if((r[j] >> (31 - i)) & 1) px(x + i, y + j, c);
+}
+
+/* The same on top of a popup: x, y in the popup's coordinates */
+static void pop_px(int x, int y, uint16_t c) { px(at_mid_x(x), at_mid_y(y), c); }
+static void pop_bar(int x0, int y0, int x1, int y1, uint16_t c)
+{
+    bar(at_mid_x(x0), at_mid_y(y0), at_mid_x(x1), at_mid_y(y1), c);
+}
+static void pop_text(int x, int y, osfont_t f, uint16_t c, char const *s)
+{
+    put_text(at_mid_x(x), at_mid_y(y), f, c, s);
+}
+static void pop_bits(int x, int y, uint32_t const *r, int h, int w, uint16_t c)
+{
+    bits(at_mid_x(x), at_mid_y(y), r, h, w, c);
+}
+static void pop_swatch(int x, int y, uint16_t fill, uint16_t edge)
+{
+    popup_swatch(at_mid_x(x), at_mid_y(y), fill, edge);
 }
 
 static uint32_t const chevron[10] = { 0xc0000000, 0xe0000000, 0x70000000, 0x38000000, 0x1c000000,
@@ -112,30 +136,31 @@ static uint32_t const pencil[15] = { 0x00180000, 0x003c0000, 0x001e0000, 0x00ce0
 
 static void blank(void)
 {
-    dclear(OS_BLACK);
-    bar(0, 0, OS_W - 1, OS_H - 1, OS_WHITE);
+    os_clear();
 }
 
 static void status_bar(void)
 {
-    dimage(OS_X, OS_Y, &img_stat_status);
+    os_status(&img_stat_status);
     if(ev_angle != ANGLE_RAD)
-        dsubimage(OS_X + 77, OS_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg
+        dsubimage(FR_X + 77, FR_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg
                   : &img_calc_status_gra, 77, 0, 25, 23, DIMAGE_NONE);
 }
 
 static void tabs(int k)
 {
-    dsubimage(OS_X, OS_Y + 193, &img_stat_tabs, 0, 23 * k, OS_W, 23, DIMAGE_NONE);
+    os_strip_rows(at_bottom(193), &img_stat_tabs, 23 * k, 23, OS_SPLIT);
 }
 
-/* A scroll bar over rows y0..191: vis of n lines in view from line top */
+/* A scroll bar over rows y0..191 (to the bottom): vis of n lines in view from
+   line top */
 static void scrollbar(int y0, int n, int vis, int top)
 {
     if(n <= vis) return;
-    int h = 191 - y0, a = y0 + h * top / n, b = y0 + h * (top + vis) / n - 1;
-    for(int y = a; y <= b; y++) px(381, y, OS_BLACK);
-    for(int y = a + 1; y < b; y++) { px(380, y, OS_BLACK); px(382, y, OS_BLACK); }
+    int h = at_bottom(191) - y0, a = y0 + h * top / n, b = y0 + h * (top + vis) / n - 1;
+    int x = at_right(381);
+    for(int y = a; y <= b; y++) px(x, y, OS_BLACK);
+    for(int y = a + 1; y < b; y++) { px(x - 1, y, OS_BLACK); px(x + 1, y, OS_BLACK); }
 }
 
 //--- Numbers as text -------------------------------------------------------------
@@ -200,6 +225,7 @@ static uint32_t const badge_fk[6][22] = {
 /* Pie Area's "Auto" swatch */
 static uint32_t const auto_art[17] = { 0x7fffffe0, 0xeaaaaab0, 0xc0555550, 0xaeaa0ab0, 0xce556550, 0x8e006030, 0xdb36f390, 0x9b36f7d0, 0xdb3666d0, 0x9b3666d0, 0xbfb666d0, 0xbfb666d0, 0xb1be77d0, 0xb19e3390, 0x84000010, 0xeaaaaab0, 0x7fffffe0 };
 
+/* x, y: popup coordinates */
 static void badge_at(int x, int y, int k, bool sel)
 {
     if(k < 15) { popup_badge(x, y, k, sel); return; }
@@ -208,8 +234,8 @@ static void badge_at(int x, int y, int k, bool sel)
         for(int i = 0; i < 24; i++) {
             bool on = (badge_fk[k - 15][r] >> (23 - i)) & 1;
             if(sel) on = !on;
-            if(on) px(x + i, y + r, OS_BLACK);
-            else if(sel) px(x + i, y + r, OS_WHITE);
+            if(on) pop_px(x + i, y + r, OS_BLACK);
+            else if(sel) pop_px(x + i, y + r, OS_WHITE);
         }
 }
 
@@ -230,7 +256,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         behind();
         popup_dim();
         popup_frame(35, ph);
-        put_text(43, 45, OSF_MENU, OS_BLACK, title);
+        pop_text(43, 45, OSF_MENU, OS_BLACK, title);
         if(sel != top) popup_row(47, false, true, false);
         int dx = cur >= 0 || cur == -2 ? 18 : 0;
         for(int k = 0; k < vis; k++) {
@@ -240,14 +266,14 @@ static int pick(char const *title, char const *const *items, int n, int cur,
             if(i == cur) popup_row(y, false, false, true);
             if(i == cur && s) popup_row(y, true, false, true);
             badge_at(40 + dx, y - 2, i, s);
-            put_text(67 + dx, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[i]);
+            pop_text(67 + dx, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[i]);
             if(sub & (1u << i))
-                bits(333, y + 4, chevron, 10, 6, s ? OS_WHITE : OS_BLACK);
+                pop_bits(333, y + 4, chevron, 10, 6, s ? OS_WHITE : OS_BLACK);
         }
         if(n > 5) {
             int track = 127, l = track * 5 / n, a = 68 + (track - 1) * top / n;
-            for(int y = a; y < a + l; y++) px(350, y, OS_BLACK);
-            for(int y = a + 1; y < a + l - 1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
+            for(int y = a; y < a + l; y++) pop_px(350, y, OS_BLACK);
+            for(int y = a + 1; y < a + l - 1; y++) { pop_px(349, y, OS_BLACK); pop_px(351, y, OS_BLACK); }
         }
         dupdate();
         int k = key_wait();
@@ -306,26 +332,29 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
     if(ltop < 1) ltop = 1;
     blank();
     status_bar();
-    for(int k = 0; k <= 4; k++) bar(37 + 84 * k, 24, 37 + 84 * k, 167, OS_BLACK);
-    bar(37, 46, 373, 46, OS_BLACK);
-    bar(37, 70, 373, 70, OS_BLACK);
+    /* Full Screen: the four columns and the four rows each take their share of
+       the extra room; the entry line stays over the tab bar */
+    int cw = 84 + FR_DR / 4, rh = 24 + FR_DB / 4, down = FR_DB / 8;
+    for(int k = 0; k <= 4; k++) bar(37 + cw * k, 24, 37 + cw * k, at_bottom(167), OS_BLACK);
+    bar(37, 46, at_right(373), 46, OS_BLACK);
+    bar(37, 70, at_right(373), 70, OS_BLACK);
     put_text(0, 51, OSF_MENU, OS_BLACK, "SUB");
     for(int k = 0; k < 4; k++) {
-        int l = lleft + k, x = 38 + 84 * k;
+        int l = lleft + k, x = 38 + cw * k;
         char t[24];
         bool on = (l == lcol);
-        if(on && lrow == -1) bar(x, 24, x + 82, 45, OS_BLACK);
+        if(on && lrow == -1) bar(x, 24, x + cw - 2, 45, OS_BLACK);
         snprintf(t, sizeof t, "List %d", l + 1);
-        put_text(x + 41 - os_text_width(OSF_MENU, t) / 2, 28, OSF_MENU,
+        put_text(x + (cw - 2) / 2 - os_text_width(OSF_MENU, t) / 2, 28, OSF_MENU,
                  on && lrow == -1 ? OS_WHITE : OS_BLACK, t);
-        if(on && lrow == 0) bar(x, 47, x + 82, 69, OS_BLACK);
+        if(on && lrow == 0) bar(x, 47, x + cw - 2, 69, OS_BLACK);
         for(int r = 0; r < 4; r++) {
-            int i = ltop + r, y = 71 + 24 * r;
+            int i = ltop + r, y = 71 + rh * r;
             bool s = on && lrow == i;
-            if(s) bar(x, y, x + 82, y + 24, OS_BLACK);
+            if(s) bar(x, y, x + cw - 2, y + rh, OS_BLACK);
             if(i <= len[l]) {
                 cell_text(lists[l][i - 1], t, sizeof t);
-                put_text(x + 80 - os_text_width(OSF_MENU, t), y + 4, OSF_MENU,
+                put_text(x + cw - 4 - os_text_width(OSF_MENU, t), y + 4 + down, OSF_MENU,
                          s ? OS_WHITE : popup_colours[list_colour[l]], t);
             }
         }
@@ -333,13 +362,14 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
     for(int r = 0; r < 4; r++) {
         char t[12];
         snprintf(t, sizeof t, "%d", ltop + r);
-        put_text(38 - os_text_width(OSF_MENU, t), 75 + 24 * r, OSF_MENU, OS_BLACK, t);
+        put_text(38 - os_text_width(OSF_MENU, t), 75 + down + rh * r, OSF_MENU, OS_BLACK, t);
     }
-    if(e) m2_draw(e, 0, 168, c);
+    if(e) m2_draw(e, 0, at_bottom(168), c);
     else if(lrow >= 1 && lrow <= len[lcol]) {
         char t[32];
         fit_text(lists[lcol][lrow - 1], 20, t, sizeof t);
-        put_text(OS_W - 6 - os_text_width(OSF_MATH, t), 168, OSF_MATH, OS_BLACK, t);
+        put_text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK,
+                 t);
     }
     tabs(TB_LIST);
 }
@@ -423,7 +453,7 @@ static void sort_list(bool down)
 
 static void colour_value(int i, int y, bool sel)
 {
-    if(i == 5) popup_swatch(296, y, popup_colours[list_colour[lcol]], sel ? OS_WHITE : OS_BLACK);
+    if(i == 5) pop_swatch(296, y, popup_colours[list_colour[lcol]], sel ? OS_WHITE : OS_BLACK);
 }
 
 /* "Delete All Lists?": popup_ask's dialog with the whole frame, and the
@@ -436,12 +466,12 @@ static int ask(char const *title, char const *const *items, int n, void (*behind
         behind();
         popup_dim();
         popup_frame(35, 132);
-        put_text(43, 49, OSF_MENU, OS_BLACK, title);
+        pop_text(43, 49, OSF_MENU, OS_BLACK, title);
         for(int k = 0; k < n; k++) {
             int y = 111 + 25 * k;
             popup_row(y, k == sel, false, false);
             popup_badge(40, y - 2, k, k == sel);
-            put_text(67, y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
+            pop_text(67, y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
         }
         dupdate();
         int k = key_wait();
@@ -658,7 +688,7 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     char val[48] = "";
     int sw = -1;                /* a swatch: a colour, 10 + colour half-tone, 100 Auto */
     bool pen = form_value(f) != NULL, chev = !pen;
-    if(sel && !edit) bar(0, y, 377, y + 23, OS_BLACK);
+    if(sel && !edit) bar(0, y, at_right(377), y + 23, OS_BLACK);
     graph_t const *g = &graphs[gsel];
     switch(f) {
     case F_CTYPE: put_text(0, y, OSF_MATH, fg, calc_names[ctype]); break;
@@ -731,18 +761,18 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
         else if(f == F_GCOL || f == F_TCOL)
             popup_swatch(cx + 18, y + 3, popup_colours[f == F_GCOL ? g->colour : tcolour], fg);
         else if(edit && sel) {
-            m2_clip_x(cx + 18, 377);
+            m2_clip_x(cx + 18, at_right(377));
             m2_draw(e, cx + 18, y, edit);
-            m2_clip_x(0, OS_W - 1);
+            m2_clip_x(-1000, 1000);         /* off again */
         }
         else put_text(cx + 18, y, OSF_MATH, fg, val);
     }
     if(sel && !edit) {
-        if(pen) bits(362, y + 4, pencil, 15, 15, OS_WHITE);
-        else if(chev) bits(366, y + 7, chevron, 10, 6, OS_WHITE);
+        if(pen) bits(at_right(362), y + 4, pencil, 15, 15, OS_WHITE);
+        else if(chev) bits(at_right(366), y + 7, chevron, 10, 6, OS_WHITE);
     }
     else if(f == F_G1 || f == F_G2 || f == F_G3)
-        bits(366, y + 7, chevron, 10, 6, OS_BLACK);
+        bits(at_right(366), y + 7, chevron, 10, 6, OS_BLACK);
 }
 
 static void draw_form_at(cursor_t const *edit, expr_t const *e)
@@ -753,7 +783,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     status_bar();
     /* the title is line 0 */
     bool tsel = (row == 0);
-    if(tsel) bar(0, 24, 377, 47, BLUE);
+    if(tsel) bar(0, 24, at_right(377), 47, BLUE);
     uint16_t tc = tsel ? OS_WHITE : BLUE;
     if(screen == SC_SUB) {
         char t[16];
@@ -763,7 +793,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
         put_text(216, 24, OSF_MATH, tc, graph_short[graphs[gsel].type]);
     }
     else put_text(0, 24, OSF_MATH, tc, type_names[stype]);
-    bits(366, 31, chevron, 10, 6, tc);
+    bits(at_right(366), 31, chevron, 10, 6, tc);
     /* The tests keep their name line and scroll the five under it; the other
        forms scroll everything under the title */
     bool fixed = screen != SC_SUB && (stype == ST_TEST || stype == ST_INTERVAL);
@@ -779,7 +809,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     for(int s = 0; s < vis && first + rtop + s < n; s++) {
         int i = first + rtop + s, y = y0 + 24 * s;
         if(k[i] == F_EXEC)
-            dsubimage(OS_X + 288, OS_Y + y, &img_dist_execute, 0, row == i + 1 ? 24 : 0, 92, 24,
+            dsubimage(FR_X + at_right(288), FR_Y + y, &img_dist_execute, 0, row == i + 1 ? 24 : 0, 92, 24,
                       DIMAGE_NONE);
         else form_line(k[i], y, row == i + 1, edit, e);
     }
@@ -1105,8 +1135,8 @@ static void draw_text_results(void)
     if(out_kind == O_GRESULT) {
         /* "Results | Graph" with the longer name written over its second tab */
         tabs(TB_GRESULT);
-        bar(212, 195, 336, 214, OS_BLACK);
-        put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, 196, OSF_MENU,
+        bar(212, at_bottom(195), 336, at_bottom(214), OS_BLACK);
+        put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(196), OSF_MENU,
                  OS_WHITE, "Regression Graph");
     }
     else tabs(out_kind == O_TEST ? TB_TEST_RESULTS : TB_RESULTS);
@@ -1121,21 +1151,30 @@ static struct {
 
 static bool col_cut;     /* a histogram's columns are cut off, not rounded */
 
+/* The plot: columns 3 to PX1, rows 27 to PY1. win maps as on the OS's 384 x
+   216; with Full Screen the picture keeps its scale, stays centred sideways
+   and keeps its height above the bottom edge (GDX, GDY), and the larger plot
+   shows more of it on each side and above */
+#define PX1 at_right(381)
+#define PY1 at_bottom(191)
+#define GDX (FR_DR / 2)
+#define GDY FR_DB
+
 static int gcol(double x)
 {
     double v = 3 + (x - win.xmin) * win.xs;
-    return v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + (col_cut ? 0 : 0.5));
+    return GDX + (v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + (col_cut ? 0 : 0.5)));
 }
 
 static int grow(double y)
 {
     double v = win.row0 - (y - win.y0) * win.ys;
-    return v < -999 ? -999 : v > 999 ? 999 : (int)floor(v);
+    return GDY + (v < -999 ? -999 : v > 999 ? 999 : (int)floor(v));
 }
 
 static void gpx(int x, int y, uint16_t c)
 {
-    if(x >= 3 && x <= 381 && y >= 27 && y <= 191) px(x, y, c);
+    if(x >= 3 && x <= PX1 && y >= 27 && y <= PY1) px(x, y, c);
 }
 
 static void line(int x0, int y0, int x1, int y1, uint16_t c)
@@ -1243,41 +1282,45 @@ static void frame(bool grid, double ystep, bool labels, bool yname)
     int ax = gcol(0), ay = grow(0);
     double xstep = tick_step(win.xs), x0, y0 = 0;
     if(ystep > 0) ystep = tick_step(win.ys);
-    int nx = tick_range(win.xmin - 1 / win.xs, win.xmin + 380 / win.xs, xstep, &x0);
+    int nx = tick_range(win.xmin - (1 + GDX) / win.xs,
+                        win.xmin + (380 + FR_DR - GDX) / win.xs, xstep, &x0);
     int ny = ystep > 0 ? tick_range(win.y0 + (win.row0 - 193) / win.ys,
-                                    win.y0 + (win.row0 - 25) / win.ys, ystep, &y0) : 0;
+                                    win.y0 + (win.row0 - 25 + GDY) / win.ys, ystep, &y0) : 0;
     for(int i = 0; grid && i < nx; i++) {
         int c = gcol((x0 + i) * xstep);
-        if(c >= 3 && c <= 381)
-            for(int y = 27; y <= 191; y++) px(c, y, CYAN);
+        if(c >= 3 && c <= PX1)
+            for(int y = 27; y <= PY1; y++) px(c, y, CYAN);
     }
     for(int i = 0; grid && i < ny; i++) {
         int r = grow((y0 + i) * ystep);
-        if(r >= 27 && r <= 191)
-            for(int x = 3; x <= 381; x++) px(x, r, CYAN);
+        if(r >= 27 && r <= PY1)
+            for(int x = 3; x <= PX1; x++) px(x, r, CYAN);
     }
-    for(int y = 27; y <= 191; y++) gpx(ax, y, OS_BLACK);
+    for(int y = 27; y <= PY1; y++) gpx(ax, y, OS_BLACK);
     for(int i = 0; grid && i < ny; i++) {
         int r = grow((y0 + i) * ystep);
         for(int x = 1; x <= 3; x++) gpx(ax + x, r, OS_BLACK);
     }
-    if(ay >= 27 && ay <= 191) {
-        for(int x = 3; x <= 381; x++) px(x, ay, OS_BLACK);
+    if(ay >= 27 && ay <= PY1) {
+        for(int x = 3; x <= PX1; x++) px(x, ay, OS_BLACK);
         if(labels) {
             int next = 0;       /* the first column free for a label */
             for(int i = 0; i < nx; i++) {
                 double v = (x0 + i) * xstep;
                 int c = gcol(v);
-                if(v <= 0 || c < 3 || c > 381) continue;
+                if(v <= 0 || c < 3 || c > PX1) continue;
                 for(int y = 1; y <= 3; y++) gpx(c, ay - y, OS_BLACK);
                 if(xstep < 1 || v > 1e8) continue;      /* whole numbers only */
                 int w = v < 10 ? 7 : 7 * (1 + (int)floor(log10(v + 0.5)));
                 if(c - w / 2 < next) continue;
-                digits(c - 3, ay + 3, (int)floor(v + 0.5));
+                /* Full Screen: a number at the right edge is moved in whole */
+                int dc = c - 3;
+                if(os_full_screen && dc + w / 2 + 6 > PX1) dc = PX1 - w / 2 - 6;
+                digits(dc, ay + 3, (int)floor(v + 0.5));
                 next = c + w / 2 + 4;
             }
         }
-        halo_art(373, ay - 13, x_glyph, 9, 9);
+        halo_art(at_right(373), ay - 13, x_glyph, 9, 9);
         for(int j = 0; j < 13; j++)
             for(int i = 0; i < 8; i++)
                 if(((o_glyph[j] >> (31 - i)) & 1) && ax - 12 + i >= 3)
@@ -1309,8 +1352,8 @@ static void box(int x0, int y0, int x1, int y1, uint16_t c)
         for(int x = x0; x <= x1; x++) {
             if(x == x0 || x == x1 || y == y0 || y == y1) gpx(x, y, OS_BLACK);
             else if(!((x + y) & 1)) {   /* the grid stays on top */
-                if(!((unsigned)x < OS_W && (unsigned)y < OS_H
-                     && gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] == CYAN))
+                if(!(x >= 0 && x < FR_W && y >= 0 && y < FR_H
+                     && gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] == CYAN))
                     gpx(x, y, c);
             }
         }
@@ -1341,10 +1384,12 @@ static void pie(int n)
     double edge[27];
     for(int i = 0; i < n; i++) { edge[i] = at / total; at += gx[i]; }
     edge[n] = 1;
-    /* measured: centre (291, 109); the rim is 5818 < d^2 <= 6123 */
-    for(int y = 31; y <= 187; y++)
-        for(int x = 213; x <= 369; x++) {
-            int u = x - 291, v = y - 109, d = u * u + v * v;
+    /* measured: centre (291, 109); the rim is 5818 < d^2 <= 6123. It hangs on
+       the right edge, half way down the plot */
+    int cx = at_right(291), cy = at_mid_y(109);
+    for(int y = cy - 78; y <= cy + 78; y++)
+        for(int x = cx - 78; x <= cx + 78; x++) {
+            int u = x - cx, v = y - cy, d = u * u + v * v;
             if(d > 6123) continue;
             double a = atan2(u, -v) / (2 * DM_PI);
             if(a < 0) a += 1;
@@ -1358,8 +1403,8 @@ static void pie(int n)
         }
     for(int i = 0; i < n; i++) {
         double a = 2 * DM_PI * edge[i];
-        line(291, 109, 291 + (int)floor(78 * sin(a) + 0.5),
-             109 - (int)floor(78 * cos(a) + 0.5), OS_BLACK);
+        line(cx, cy, cx + (int)floor(78 * sin(a) + 0.5),
+             cy - (int)floor(78 * cos(a) + 0.5), OS_BLACK);
     }
     for(int i = 0; i < n; i++) {
         /* a letter in each slice of 15 degrees or more, at the mean of the
@@ -1369,8 +1414,8 @@ static void pie(int n)
         double a0 = 2 * DM_PI * edge[i], a1 = 2 * DM_PI * edge[i + 1], am = (a0 + a1) / 2;
         char t[2] = { (char)('A' + i), 0 };
         if(edge[i + 1] - edge[i] >= 15.0 / 360) {
-            double lx = 291 + 78 * (sin(a0) + sin(am) + sin(a1)) / 4;
-            double ly = 109 - 78 * (cos(a0) + cos(am) + cos(a1)) / 4;
+            double lx = cx + 78 * (sin(a0) + sin(am) + sin(a1)) / 4;
+            double ly = cy - 78 * (cos(a0) + cos(am) + cos(a1)) / 4;
             int tx = (int)floor(lx - 4.5), ty = (int)floor(ly - 6.5);
             put_text(tx + 1, ty + 1, OSF_MENU, OS_WHITE, t);
             put_text(tx, ty, OSF_MENU, OS_BLACK, t);
@@ -1430,14 +1475,14 @@ static void plot_graph(graph_t const *g, bool first)
         if(!sm_regress(ty, n, gx, gy, gf, &r)) return;
         int last = 0;
         bool have = false;
-        for(int col = 3; col <= 382; col++) {       /* 382: its half of the last step */
+        for(int col = 3; col <= PX1 + 1; col++) {   /* 382: its half of the last step */
             /* measured (a fit over the 11 curves, 2 pixels off in 4000): one
                sample a column, rows cut off, the data's y range over 111.6 rows
                from 176.3 */
-            double v = sm_eval(ty, &r, win.xmin + (col - 3) / win.xs);
+            double v = sm_eval(ty, &r, win.xmin + (col - GDX - 3) / win.xs);
             if(!isfinite(v)) { have = false; continue; }
             double fy = win.row0 - (v - win.y0) * win.ys;
-            int y = fy < -999 ? -999 : fy > 999 ? 999 : (int)floor(fy);
+            int y = GDY + (fy < -999 ? -999 : fy > 999 ? 999 : (int)floor(fy));
             if(have) line(col - 1, last, col, y, c);
             else gpx(col, y, c);
             last = y;
@@ -1456,12 +1501,12 @@ static void plot_graph(graph_t const *g, bool first)
         }
         int a = gcol(one.min), q1 = gcol(one.q1), md = gcol(one.med), q3 = gcol(one.q3),
             b = gcol(one.max);
-        line(a, 60, a, 78, OS_BLACK);
-        line(b, 60, b, 78, OS_BLACK);
-        line(a, 69, q1, 69, OS_BLACK);
-        line(q3, 69, b, 69, OS_BLACK);
-        box(q1, 51, q3, 87, c);
-        line(md, 51, md, 87, OS_BLACK);
+        line(a, 60 + GDY, a, 78 + GDY, OS_BLACK);
+        line(b, 60 + GDY, b, 78 + GDY, OS_BLACK);
+        line(a, 69 + GDY, q1, 69 + GDY, OS_BLACK);
+        line(q3, 69 + GDY, b, 69 + GDY, OS_BLACK);
+        box(q1, 51 + GDY, q3, 87 + GDY, c);
+        line(md, 51 + GDY, md, 87 + GDY, OS_BLACK);
         return;
     }
     if(t == G_BAR) {
@@ -1470,21 +1515,21 @@ static void plot_graph(graph_t const *g, bool first)
         for(int i = 0; i < n; i++) if(gx[i] > hi) hi = gx[i];
         if(!(hi > 0)) return;
         double s = 101.6 / hi;
-        for(int y = 27; y <= 191; y++) px(6, y, OS_BLACK);
+        for(int y = 27; y <= PY1; y++) px(6, y, OS_BLACK);
         static uint8_t const tick[13] = { 39, 52, 64, 77, 90, 102, 115, 128, 140, 153, 166,
             178, 191 };     /* measured */
         for(int i = 0; i < 13; i++) {
-            int y = tick[i];
+            int y = tick[i] + GDY;
             for(int x = 7; x <= 9; x++) gpx(x, y, OS_BLACK);
         }
         for(int i = 0; i < n; i++) {
             int x = 18 + 30 * i;
-            box(x, (int)floor(166 - gx[i] * s + 0.35), x + 21, 166, c);
+            box(x, GDY + (int)floor(166 - gx[i] * s + 0.35), x + 21, at_bottom(166), c);
             char num[8];
             snprintf(num, sizeof num, "%d", i + 1);
-            put_text(x + 11 - os_text_width(OSF_MENU, num) / 2, 174, OSF_MENU, OS_BLACK, num);
+            put_text(x + 11 - os_text_width(OSF_MENU, num) / 2, at_bottom(174), OSF_MENU, OS_BLACK, num);
         }
-        line(6, 166, 381, 166, OS_BLACK);
+        line(6, at_bottom(166), PX1, at_bottom(166), OS_BLACK);
         return;
     }
     if(t == G_NPP) {
@@ -1514,8 +1559,8 @@ static void plot_graph(graph_t const *g, bool first)
             frame(!grid_off, 0, true, false);
         }
         int last = 0;
-        for(int col = 3; col <= 381; col++) {
-            double u = (win.xmin + (col - 3) / win.xs - one.mean) / one.sd;
+        for(int col = 3; col <= PX1; col++) {
+            double u = (win.xmin + (col - GDX - 3) / win.xs - one.mean) / one.sd;
             int y = grow(peak * exp(-u * u / 2));
             if(col > 3) line(col - 1, last, col, y, c);
             last = y;
@@ -1602,7 +1647,7 @@ static void draw_out(void)
 static void grey_badge(int x, int y, int k, bool sel)
 {
     static bool on[22][24];
-    bar(x, y, x + 23, y + 21, OS_WHITE);
+    pop_bar(x, y, x + 23, y + 21, OS_WHITE);
     popup_badge(x, y, k, false);
     for(int r = 0; r < 22; r++)
         for(int i = 0; i < 24; i++)
@@ -1624,7 +1669,7 @@ static void grey_badge(int x, int y, int k, bool sel)
                 v = sel ? !rim && half : rim || half;
             }
             else v = sel;
-            px(x + i, y + r, v ? OS_BLACK : OS_WHITE);
+            pop_px(x + i, y + r, v ? OS_BLACK : OS_WHITE);
         }
 }
 
@@ -1647,7 +1692,7 @@ static bool hist_setting(void)
         draw_form();
         popup_dim();
         popup_frame(35, 135);
-        put_text(43, 49, OSF_MENU, OS_BLACK, "Histogram Setting");
+        pop_text(43, 49, OSF_MENU, OS_BLACK, "Histogram Setting");
         if(sel != 0) popup_row(64, false, true, false);
         for(int i = 0; i < 3; i++) {
             int y = 89 + 25 * i;
@@ -1658,12 +1703,12 @@ static bool hist_setting(void)
             if(sel < 2) grey_badge(40, y - 2, i, s);
             else popup_badge(40, y - 2, i, false);
             if(i < 2) {
-                put_text(67, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, i ? "Width" : "Start");
+                pop_text(67, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, i ? "Width" : "Start");
                 char t[24];
                 fit_text(i ? hist_width : hist_start, 8, t, sizeof t);
                 int w = os_text_width(OSF_MENU, t);
-                put_text(336 - w, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, t);
-                bar(337 - w, y + 18, 334, y + 18, s ? OS_WHITE : OS_BLACK);
+                pop_text(336 - w, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, t);
+                pop_bar(337 - w, y + 18, 334, y + 18, s ? OS_WHITE : OS_BLACK);
             }
             else
                 dsubimage(OS_X + 257, OS_Y + 136, &img_dist_execute, 0, sel == 2 ? 24 : 0, 92,
@@ -1761,11 +1806,11 @@ static int graph_calc_type(void)
 static void summary_title(int i, int y, bool sel)
 {
     (void)i; (void)y; (void)sel;
-    for(int k = 0; k < 3; k++) bar(70 + 4 * k, 53, 71 + 4 * k, 54, OS_BLACK);
+    for(int k = 0; k < 3; k++) pop_bar(70 + 4 * k, 53, 71 + 4 * k, 54, OS_BLACK);
     static uint32_t const gt[10] = { 0xc0000000, 0xe0000000, 0x70000000, 0x38000000,
         0x1c000000, 0x1c000000, 0x38000000, 0x70000000, 0xe0000000, 0xc0000000 };
-    bits(88, 49, gt, 10, 6, OS_BLACK);
-    put_text(101, 45, OSF_MENU, OS_BLACK, "Calculate Summary Stats");
+    pop_bits(88, 49, gt, 10, 6, OS_BLACK);
+    pop_text(101, 45, OSF_MENU, OS_BLACK, "Calculate Summary Stats");
 }
 
 static void result_tools(void)
@@ -1873,10 +1918,10 @@ static uint32_t const stroke_art[5][11] = {
 static void stroke_box(int x, int y, int k, bool sel)
 {
     uint16_t fg = sel ? OS_WHITE : OS_BLACK;
-    popup_swatch(x, y, sel ? OS_BLACK : OS_WHITE, fg);
+    pop_swatch(x, y, sel ? OS_BLACK : OS_WHITE, fg);
     for(int j = 0; j < 11; j++)
         for(int i = 0; i < 20; i++)
-            if((stroke_art[k][j] >> (19 - i)) & 1) px(x + 4 + i, y + 3 + j, fg);
+            if((stroke_art[k][j] >> (19 - i)) & 1) pop_px(x + 4 + i, y + 3 + j, fg);
 }
 
 static int set_view, set_q1q3, set_file, set_grid = 2, set_axes = 2, set_plot = 4,
@@ -1888,7 +1933,7 @@ static bool set_subname = true, set_coord = true, set_label = true, set_showeq =
 static void settings_rows(int i, int y, bool sel)
 {
     if(i >= 15) badge_at(40, y - 2, i, sel);
-    if(i == 10) popup_swatch(296, y, popup_colours[set_plot], sel ? OS_WHITE : OS_BLACK);
+    if(i == 10) pop_swatch(296, y, popup_colours[set_plot], sel ? OS_WHITE : OS_BLACK);
     if(i == 11) stroke_box(296, y, set_sketch, sel);
 }
 
@@ -1896,23 +1941,23 @@ static char const *const *sketch_names;
 static void sketch_rows(int i, int y, bool sel)
 {
     stroke_box(85, y, i, sel);
-    put_text(119, y, OSF_MENU, sel ? OS_WHITE : OS_BLACK, sketch_names[i]);
+    pop_text(119, y, OSF_MENU, sel ? OS_WHITE : OS_BLACK, sketch_names[i]);
 }
 
 static void fraction_rows(int i, int y, bool sel)
 {
-    bits(86, y + 1, i ? mixed_art : frac_art, 16, i ? 27 : 17, sel ? OS_WHITE : OS_BLACK);
+    pop_bits(86, y + 1, i ? mixed_art : frac_art, 16, i ? 27 : 17, sel ? OS_WHITE : OS_BLACK);
 }
 
 static void format_rows(int i, int y, bool sel)
 {
     if(i) return;
     uint16_t fg = sel ? OS_WHITE : OS_BLACK;
-    bits(86, y + 1, frac_art, 16, 17, fg);
-    put_text(104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> */
-    put_text(115, y, OSF_MENU, fg, "\x86");
-    put_text(130, y, OSF_MENU, fg, "\xe6\x94");
-    put_text(150, y, OSF_MENU, fg, "Decimal");
+    pop_bits(86, y + 1, frac_art, 16, 17, fg);
+    pop_text(104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> */
+    pop_text(115, y, OSF_MENU, fg, "\x86");
+    pop_text(130, y, OSF_MENU, fg, "\xe6\x94");
+    pop_text(150, y, OSF_MENU, fg, "Decimal");
 }
 
 /* A Settings submenu: n choices, a check on cur. Returns the one picked. */

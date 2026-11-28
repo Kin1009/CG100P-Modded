@@ -32,18 +32,23 @@ void os_clear(void)
     drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + FR_H - 1, OS_WHITE);
 }
 
-/* The image's columns left .. left + w - 1 at frame x, y */
-static void columns(int x, int y, bopti_image_t const *img, int left, int w)
+/* The image's columns left .. left + w - 1 (rows top .. top + h - 1) at frame x, y */
+static void columns(int x, int y, bopti_image_t const *img, int left, int top, int w, int h)
 {
-    dsubimage(FR_X + x, FR_Y + y, img, left, 0, w, img->height, DIMAGE_NONE);
+    dsubimage(FR_X + x, FR_Y + y, img, left, top, w, h, DIMAGE_NONE);
+}
+
+void os_strip_rows(int y, bopti_image_t const *img, int top, int h, int split)
+{
+    int gap = split < OS_W ? split : OS_W - 1;
+    columns(0, y, img, 0, top, split, h);
+    for(int i = 0; i < FR_DR; i++) columns(split + i, y, img, gap, top, 1, h);
+    if(split < OS_W) columns(at_right(split), y, img, split, top, OS_W - split, h);
 }
 
 void os_strip(int y, bopti_image_t const *img, int split)
 {
-    int gap = split < OS_W ? split : OS_W - 1;
-    columns(0, y, img, 0, split);
-    for(int i = 0; i < FR_DR; i++) columns(split + i, y, img, gap, 1);
-    if(split < OS_W) columns(at_right(split), y, img, split, OS_W - split);
+    os_strip_rows(y, img, 0, img->height, split);
 }
 
 void os_status(bopti_image_t const *img)
@@ -474,7 +479,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
         if(popup_whole_frame && m2_empty(e))   /* measured: just the cursor */
             for(int y = 120; y < 142; y++) { px(54, y, OS_BLACK); px(55, y, OS_BLACK); px(56, y, OS_BLACK); }
-        else m2_draw(e, 54, 120, &c);
+        else m2_draw(e, at_mid_x(54), at_mid_y(120), &c);
         for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
         int k = key_wait();
@@ -561,7 +566,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
         popup_frame(53, 108);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
         for(int x = 32; x <= 344; x += 2) px(x, 108, OS_BLACK);
-        m2_draw(e, 54, 120, &c);
+        m2_draw(e, at_mid_x(54), at_mid_y(120), &c);
         for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
         int k = key_wait();
