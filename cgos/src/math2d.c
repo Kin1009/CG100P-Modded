@@ -79,6 +79,27 @@ static void outline(int x, int y, int w, int h)
 
 static void glyph1(int x, int y, uint16_t code, bool small);
 
+/* Stretched brackets (measured on OS 02.20, e.g. ln(e¹), cos(π/6)): a 3 px
+   stroke from the line's top row to its bottom row; 7-row caps. Columns
+   relative to the pen: "(" caps 10-11, 9-11, 8-10, 7-9, 7-9, 6-8, 6-8, then
+   5-7; ")" mirrored: 4-5, 4-6, 5-7, 6-8, 6-8, 7-9, 7-9, then 8-10. */
+static int stretch_top = -1, stretch_bot;  /* rows; stretch_top < 0: normal glyph */
+
+static void hline(int x0, int x1, int y);
+static void stretched(int x, bool open)
+{
+    static int8_t const capl[7][2] = {{10,11},{9,11},{8,10},{7,9},{7,9},{6,8},{6,8}};
+    static int8_t const capr[7][2] = {{4,5},{4,6},{5,7},{6,8},{6,8},{7,9},{7,9}};
+    int8_t const (*cap)[2] = open ? capl : capr;
+    int mid0 = open ? 5 : 8;
+    for(int y = stretch_top; y <= stretch_bot; y++) {
+        int k = y - stretch_top, kb = stretch_bot - y;
+        int r = k < kb ? k : kb;
+        if(r < 7) hline(x + cap[r][0], x + cap[r][1], y);
+        else hline(x + mid0, x + mid0 + 2, y);
+    }
+}
+
 /* A character or token; brackets turn blue in the input line */
 static int glyph(int x, int y, uint16_t code, bool small)
 {
@@ -114,6 +135,11 @@ static void glyph1(int x, int y, uint16_t code, bool small)
     uint16_t saved = ink;
     if(blue_brackets && (code == '(' || code == ')'))
         ink = OS_BLUE;
+    if(stretch_top >= 0 && !small && (code == '(' || code == ')')) {
+        stretched(x, code == '(');
+        ink = saved;
+        return;
+    }
     unsigned char s[3] = { (unsigned char)(code >> 8), (unsigned char)code, 0 };
     int len, cell;
     if(code < 0x100) { s[0] = code; s[1] = 0; }
@@ -543,6 +569,37 @@ static void draw_frac(expr_t const *num, expr_t const *den, int x, int L, cursor
     m2_draw(den, x + 1 + (g.barw - g.bw - 1) / 2, T + g.t_den, c);
 }
 
+/* Does item i open (+1) or close (-1) a bracket? Tokens like "sin(" open. */
+static int bracket_of(item_t const *it)
+{
+    if(it->kind != IT_CHAR) return 0;
+    if(it->code == '(') return 1;
+    if(it->code == ')') return -1;
+    if(it->code >= TOK_BASE) {
+        char const *t = tokens[it->code - TOK_BASE];
+        return t[strlen(t) - 1] == '(' ? 1 : 0;
+    }
+    return 0;
+}
+
+/* Rows above/below L of the items inside the bracket at i (to its match,
+   or to the end of the line if it has none) */
+static void bracket_span(expr_t const *e, int i, int *up, int *down)
+{
+    int dir = bracket_of(&e->it[i]), depth = 0;
+    *up = 0; *down = e->small ? 17 : 21;
+    for(int k = i + dir; k >= 0 && k < e->n; k += dir) {
+        int b = bracket_of(&e->it[k]);
+        if(b == -dir && depth == 0) break;
+        if(b == dir) depth++;
+        if(b == -dir) depth--;
+        int w, u, d;
+        measure_item(&e->it[k], e->small, &w, &u, &d);
+        if(u > *up) *up = u;
+        if(d > *down) *down = d;
+    }
+}
+
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
 {
     bool top_call = !e->parent && c;
@@ -563,9 +620,13 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
         int w, up, down;
         measure_item(it, e->small, &w, &up, &down);
         switch(it->kind) {
-        case IT_CHAR:
+        case IT_CHAR: {
+            int bu = 0, bd = 21;
+            if(!e->small && bracket_of(it)) bracket_span(e, i, &bu, &bd);
+            if(bu > 0 || bd > 21) { stretch_top = L - bu; stretch_bot = L + bd; }
             glyph(x, L, it->code, e->small);
-            break;
+            stretch_top = -1;
+            break; }
         case IT_FRAC:
             draw_frac(it->a, it->b, x, L, c);
             break;
