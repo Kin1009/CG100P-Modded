@@ -1659,9 +1659,9 @@ os_next_t gt_run(void)
                 if(t == 0) view_window(behind_graph, false);
                 if(t == 1) {
                     static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
-                        { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, 0 },
+                        { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
                         { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
-                    int s = popup_list("Graph Solve", gs, 8, 0, behind_graph);
+                    int s = popup_list("Tools > Graph Solve", gs, 8, 0, behind_graph);
                     if(s >= 0) gsolve(s);
                 }
                 if(t == 2) trace();
@@ -1679,7 +1679,7 @@ os_next_t gt_run(void)
                         { "Zoom In", NULL, 0 }, { "Zoom Out", NULL, 0 }, { "Zoom Square", NULL, 0 },
                         { "Zoom Integer", NULL, 0 }, { "Zoom Round", NULL, 0 }, { "Zoom Original", NULL, 0 },
                         { "Zoom In/Out Factors", NULL, 0 }, { "Zoom Previous", NULL, 0 } };
-                    int z = popup_list("Zoom", zl, 10, 0, behind_graph);
+                    int z = popup_list("Tools > Zoom", zl, 10, 0, behind_graph);
                     if(z >= 0) zoom(z);
                 }
             }

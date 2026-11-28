@@ -281,6 +281,11 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         /* measured over 10 rows in Distribution: 68, 80, 93, 105, 118, 131 */
         int y0 = popup_whole_frame ? t0 + (track - 1) * top / n : t0 + (track * top + n / 2) / n;
         int y1 = y0 + len - 1;
+        if(popup_whole_frame) {
+            /* both ends cut from the 126 rows (fits 7 to 26 items, Graph&Table) */
+            y0 = t0 + 126 * top / n;
+            y1 = t0 + 126 * (top + POP_ROWS) / n - 1;
+        }
         if(y1 > t1) { y1 = t1; y0 = t1 - len + 1; }
         for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
