@@ -89,6 +89,8 @@ void calc_load_settings(void);
 os_next_t sys_run(void);
 /* Graph&Table */
 os_next_t gt_run(void);
+/* Equation */
+os_next_t eq_run(void);
 /* Distribution */
 os_next_t dist_run(void);
 /* An app that is not built yet. */

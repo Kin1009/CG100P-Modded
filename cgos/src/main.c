@@ -95,7 +95,7 @@ int main(void)
             rc = 0x40 + (app - HOME_ADDIN);   /* MPM starts it, then CG100+ again */
             break;
         }
-        os_next_t next = (app == 0) ? calc_run() : (app == 2) ? dist_run()
+        os_next_t next = (app == 0) ? calc_run() : (app == 1) ? eq_run() : (app == 2) ? dist_run()
             : (app == 4) ? gt_run() : (app == 18) ? sys_run() : app_placeholder(app);
         if(next == GO_QUIT)
             break;

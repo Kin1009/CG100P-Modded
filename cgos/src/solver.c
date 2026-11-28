@@ -1,0 +1,457 @@
+/* CG100+: the Equation app's Solver.
+
+   Measured on OS 02.20 (scrape: Equation/wf2, wf3): "Solver" blue on row 24;
+   maths-font lines from row 48 in a 144-row window: the equation (as tall as
+   its 2D form), "Solve for     :x", the value of that variable (indented to
+   x 90), Lower and Upper (x 18), then the Execute button. The window shows
+   the bottom of the list unless the line lit is above it. Result: the
+   equation blue on row 54, "x=3" at x 36 on row 78, Lft= and Rgt= below.
+
+   Newton's method from the variable's present value, as the manual says. */
+#include "equation.h"
+#include "eqapp.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+extern bopti_image_t img_dist_execute;
+bool keypad_type(cursor_t *c, int k);
+
+enum { L_EQ, L_FOR, L_VALUE, L_LOWER, L_UPPER, L_EXEC, L_COUNT };
+
+#define MAXVARS 29
+
+static expr_t *eqn;             /* the equation, or NULL */
+static int vars[MAXVARS], nvars;    /* the variables in it, in order of appearance */
+static int target;              /* index into vars: the one to solve for */
+static int line;                /* Setup: the line lit */
+static int off;                 /* the window's scroll */
+static double lower = -9e99, upper = 9e99;
+static bool on_result, solved, converged;
+static double res_x, res_lft, res_rgt;
+
+bool solver_solved(void) { return solved; }
+bool solver_on_result(void) { return on_result; }
+void solver_open(void) { on_result = false; }
+
+//--- Variables ----------------------------------------------------------------------
+
+/* ev_vars index of a Casio code that names a variable, or -1 */
+static int var_of(int code)
+{
+    if(code >= 'A' && code <= 'Z') return code - 'A';
+    if(code == 0x90) return 26;
+    if(code == 0xE647) return 27;
+    if(code == 'r') return 28;
+    return -1;
+}
+
+static void collect(expr_t const *e)
+{
+    if(!e) return;
+    for(int i = 0; i < e->n; i++) {
+        item_t const *it = &e->it[i];
+        if(it->kind == IT_CHAR) {
+            int v = var_of(it->code);
+            bool have = false;
+            for(int k = 0; k < nvars; k++) if(vars[k] == v) have = true;
+            if(v >= 0 && !have && nvars < MAXVARS) vars[nvars++] = v;
+        }
+        collect(it->a); collect(it->b); collect(it->c); collect(it->d);
+    }
+}
+
+static void var_name(int v, char *out)
+{
+    if(v < 26) { out[0] = 'A' + v; out[1] = 0; }
+    else strcpy(out, v == 26 ? "\x90" : v == 27 ? "\xe6\x47" : "r");
+}
+
+//--- Text ------------------------------------------------------------------------------
+
+/* v as the Solver's lines show it (Norm1, with the OS's exponent) */
+static void number_text(double v, char *out, int size)
+{
+    if(fabs(v) > 8.9e99) { snprintf(out, size, "%s9\xe6\xfc\xe6\xfd\xe5\xc9\xe5\xc9", v < 0 ? "\x87" : ""); return; }
+    value_t n = eq_number(v);
+    expr_t *e = m2_new(NULL, 0, false);
+    ev_show(n, 2, e);
+    m2_to_linear(e, out, size);
+    m2_free(e);
+}
+
+//--- Setup ------------------------------------------------------------------------------
+
+static int eq_up(expr_t const *e)
+{
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    return up;
+}
+
+static int eq_height(expr_t const *e)
+{
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    return up + (down > 24 ? down : 24);
+}
+
+static void pencil_at(int y)
+{
+    static uint16_t const rows[15] = { 0x0018, 0x003c, 0x001e, 0x00ce, 0x01e4, 0x03f0, 0x07f0,
+        0x0fe0, 0x1fc0, 0x3f80, 0x7f00, 0xfe00, 0xfc00, 0xf800, 0xf000 };
+    for(int j = 0; j < 15; j++)
+        for(int i = 0; i < 15; i++)
+            if((rows[j] >> (15 - i)) & 1) eq_bar(362 + i, y + 4 + j, 362 + i, y + 4 + j, OS_WHITE);
+}
+
+static void chevron_at(int y)
+{
+    static uint8_t const rows[10] = { 0xc0, 0xe0, 0x70, 0x38, 0x1c, 0x1c, 0x38, 0x70, 0xe0, 0xc0 };
+    for(int j = 0; j < 10; j++)
+        for(int i = 0; i < 6; i++)
+            if((rows[j] >> (7 - i)) & 1) eq_bar(366 + i, y + 7 + j, 366 + i, y + 7 + j, OS_WHITE);
+}
+
+/* The lines other than the equation, at screen row y */
+static void setup_line(int k, int y, bool lit, expr_t const *edit, cursor_t const *cur)
+{
+    uint16_t fg = lit ? OS_WHITE : OS_BLACK;
+    if(k == L_EXEC) {
+        if(y + 24 <= 192)
+            dsubimage(OS_X + 288, OS_Y + y, &img_dist_execute, 0, lit ? 24 : 0, 92, 24, DIMAGE_NONE);
+        return;
+    }
+    if(lit) eq_bar(0, y, 378, y + 23, OS_BLACK);
+    char name[4], num[64];
+    var_name(vars[target], name);
+    int x = 18;
+    if(k == L_FOR) {
+        eq_put(0, y, OSF_MATH, fg, "Solve for");
+        eq_put(234, y, OSF_MATH, fg, ":");
+        eq_put(252, y, OSF_MATH, fg, name);
+        if(lit) chevron_at(y);
+        return;
+    }
+    if(k == L_VALUE) { x = eq_put(90, y, OSF_MATH, fg, name); x = eq_put(x, y, OSF_MATH, fg, "="); }
+    if(k == L_LOWER) x = eq_put(18, y, OSF_MATH, fg, "Lower=");
+    if(k == L_UPPER) x = eq_put(18, y, OSF_MATH, fg, "Upper=");
+    if(edit) {
+        m2_clip_x(x, 377);
+        m2_draw(edit, x, y, cur);
+        m2_clip_x(0, OS_W - 1);
+    }
+    else {
+        number_text(k == L_VALUE ? ev_vars[vars[target]].d : k == L_LOWER ? lower : upper, num, sizeof num);
+        eq_put(x, y, OSF_MATH, fg, num);
+        if(lit) pencil_at(y);
+    }
+}
+
+/* edit_line >= 0: that line is being typed (edit, cur) */
+static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *cur)
+{
+    eq_blank();
+    expr_t const *shown = edit_line == L_EQ ? edit : eqn;
+    if(!eqn || edit_line == L_EQ) {
+        /* only the equation line until there is one */
+        bool lit = edit_line != L_EQ;
+        int up = shown ? eq_up(shown) : 0;
+        if(lit) eq_bar(0, 48, 378, 48 + 23, OS_BLACK);
+        eq_put(0, 48, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
+        if(shown) m2_draw(shown, 54, 48 + up, cur);
+    }
+    else {
+        int h = eq_height(eqn), up = eq_up(eqn);
+        int total = h + (L_COUNT - 1) * 24;
+        int max = total > 144 ? total - 144 : 0;
+        int top = line == L_EQ ? 0 : h + (line - 1) * 24;       /* in the list */
+        int bot = line == L_EQ ? h : top + 24;
+        off = max;
+        if(top < off) off = top;
+        if(bot - off > 144) off = bot - 144;
+        for(int k = 1; k < L_COUNT; k++) {
+            int y = 48 - off + h + (k - 1) * 24;
+            if(y >= 48 && y + 24 <= 192)
+                setup_line(k, y, k == line && edit_line < 0, k == edit_line ? edit : NULL, cur);
+        }
+        int ey = 48 - off;
+        bool lit = line == L_EQ && edit_line < 0;
+        if(ey > 24) {
+            if(lit) eq_bar(0, ey, 378, ey + h - 1, OS_BLACK);
+            eq_put(0, ey + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
+            m2_clip(48, 191);
+            if(lit) m2_draw_color(eqn, 54, ey + up, OS_WHITE);
+            else m2_draw(eqn, 54, ey + up, NULL);
+            m2_clip(0, OS_H - 1);
+        }
+        if(max) {
+            int len = 144 * 144 / total, y0 = 48 + 144 * off / total, y1 = y0 + len - 1;
+            eq_bar(381, y0, 381, y1, OS_BLACK);
+            eq_bar(380, y0 + 1, 382, y1 - 1, OS_BLACK);
+        }
+    }
+    eq_put(0, 24, OSF_MATH, EQ_BLUE, "Solver");
+    eq_tab_bar(TB_SETUP);
+}
+
+void solver_draw_setup(void) { draw_setup_with(-1, NULL, NULL); }
+
+void solver_draw_result(void)
+{
+    eq_blank();
+    eq_put(0, 24, OSF_MATH, EQ_BLUE, "Solver");
+    int h = eq_height(eqn), up = eq_up(eqn);
+    int y = 48 + up;
+    eq_put(0, y, OSF_MATH, EQ_BLUE, "Eq:");
+    m2_draw_color(eqn, 54, y, EQ_BLUE);
+    y = 48 + h;
+    char name[4], num[64];
+    var_name(vars[target], name);
+    int x = eq_put(36, y, OSF_MATH, OS_BLACK, name);
+    x = eq_put(x, y, OSF_MATH, OS_BLACK, "=");
+    number_text(res_x, num, sizeof num);
+    eq_put(x, y, OSF_MATH, OS_BLACK, num);
+    number_text(res_lft, num, sizeof num);
+    x = eq_put(0, y + 24, OSF_MATH, OS_BLACK, "Lft=");
+    eq_put(x, y + 24, OSF_MATH, OS_BLACK, num);
+    number_text(res_rgt, num, sizeof num);
+    x = eq_put(0, y + 48, OSF_MATH, OS_BLACK, "Rgt=");
+    eq_put(x, y + 48, OSF_MATH, OS_BLACK, num);
+    /* not converged: the Continue button (not captured; drawn like Execute) */
+    if(!converged && y + 96 <= 192) eq_put(288, y + 72, OSF_MENU, OS_BLACK, "[Continue]");
+    eq_tab_bar(TB_SOLVED);
+}
+
+//--- Solving ----------------------------------------------------------------------------
+
+static char left_text[200], right_text[200];
+
+static bool sides(void)
+{
+    char all[400];
+    m2_to_ascii(eqn, all, sizeof all);
+    char *eqs = strchr(all, '=');
+    if(eqs) {
+        *eqs = 0;
+        if(strchr(eqs + 1, '=')) return false;
+        snprintf(right_text, sizeof right_text, "%s", eqs + 1);
+    }
+    else strcpy(right_text, "0");
+    snprintf(left_text, sizeof left_text, "%s", all);
+    return left_text[0] && right_text[0];
+}
+
+static bool side_values(int v, double x, double *l, double *r)
+{
+    ev_vars[v] = eq_number(x);
+    return ev_value(left_text, l) && ev_value(right_text, r);
+}
+
+static bool f_at(int v, double x, double *f)
+{
+    double l, r;
+    if(!side_values(v, x, &l, &r)) return false;
+    *f = l - r;
+    return isfinite(*f);
+}
+
+/* Newton from x0, kept inside the limits. Returns 0 converged, 1 stopped
+   short (Continue), 2 no usable value */
+static int newton(int v, double x0, double *root)
+{
+    double x = x0, f;
+    if(x < lower) x = lower;
+    if(x > upper) x = upper;
+    if(!f_at(v, x, &f)) {
+        /* the start is outside the function's domain: try nearby ones */
+        static double const also[6] = { 1, -1, 0.5, 10, -10, 0 };
+        int i = 0;
+        for(; i < 6; i++)
+            if(also[i] >= lower && also[i] <= upper && f_at(v, also[i], &f)) break;
+        if(i == 6) return 2;
+        x = also[i];
+    }
+    for(int it = 0; it < 200; it++) {
+        if(f == 0) { *root = x; return 0; }
+        double h = 1e-7 * (fabs(x) > 1e-3 ? fabs(x) : 1e-3), fp, fm, d;
+        bool up = f_at(v, x + h, &fp), dn = f_at(v, x - h, &fm);
+        if(up && dn) d = (fp - fm) / (2 * h);
+        else if(up) d = (fp - f) / h;
+        else if(dn) d = (f - fm) / h;
+        else break;
+        if(d == 0 || !isfinite(d)) {
+            x += x == 0 ? 0.1 : fabs(x) * 0.1;      /* off the flat spot */
+            if(x > upper || !f_at(v, x, &f)) break;
+            continue;
+        }
+        double step = f / d, next = x - step, fn;
+        if(next < lower) next = (x + lower) / 2;
+        if(next > upper) next = (x + upper) / 2;
+        /* halve a step that leaves the domain */
+        int halves = 0;
+        while(!f_at(v, next, &fn) && halves++ < 60) next = (x + next) / 2;
+        if(halves > 60) break;
+        bool small = fabs(next - x) <= 1e-14 * (fabs(next) > 1 ? fabs(next) : 1);
+        x = next; f = fn;
+        if(small) {
+            /* a step that stalls away from a root has not converged */
+            double l, r;
+            side_values(v, x, &l, &r);
+            if(fabs(l - r) <= 1e-8 * (1 + fabs(l) + fabs(r))) { *root = x; return 0; }
+            break;
+        }
+    }
+    *root = x;
+    double l, r;
+    if(!side_values(v, x, &l, &r)) return 2;
+    return fabs(l - r) <= 1e-8 * (1 + fabs(l) + fabs(r)) ? 0 : 1;
+}
+
+static void execute(void)
+{
+    if(!sides()) { eq_error("Syntax ERROR", NULL, solver_draw_setup); return; }
+    int v = vars[target];
+    value_t keep = ev_vars[v];
+    double x;
+    int rc = lower > upper ? 2 : newton(v, keep.d, &x);
+    if(rc == 2) {
+        ev_vars[v] = keep;
+        eq_error(lower > upper ? "Range ERROR" : "Can\x27t Solve!", NULL, solver_draw_setup);
+        return;
+    }
+    /* a root within rounding of a short decimal is that decimal */
+    char t[32];
+    ev_num_text(x, 14, '-', t, sizeof t);
+    double tidy, l, r, l2, r2;
+    if(ev_value(t, &tidy) && side_values(v, tidy, &l, &r) && side_values(v, x, &l2, &r2)
+       && fabs(l - r) <= fabs(l2 - r2)) x = tidy;
+    side_values(v, x, &res_lft, &res_rgt);
+    ev_vars[v] = eq_number(x);
+    res_x = x;
+    converged = rc == 0;
+    solved = true;
+    on_result = true;
+}
+
+//--- Entry -----------------------------------------------------------------------------
+
+/* Type on a line; first: the key pressed, or -1 to edit what is there.
+   True when EXE or OK accepted it */
+static bool enter(int k_line, int first)
+{
+    expr_t *e = (first < 0 && k_line == L_EQ && eqn) ? m2_copy(eqn, NULL, 0) : m2_new(NULL, 0, false);
+    cursor_t c = { e, e->n };
+    if(first >= 0) keypad_type(&c, first);
+    else if(k_line != L_EQ) {
+        double v = k_line == L_VALUE ? ev_vars[vars[target]].d : k_line == L_LOWER ? lower : upper;
+        char t[32];
+        ev_num_text(v, 10, '\x87', t, sizeof t);
+        if(!strchr(t, 'E')) m2_insert_string(&c, t);
+    }
+    bool done = false, keep = false;
+    while(!done) {
+        draw_setup_with(k_line, e, &c);
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) {
+            if(m2_empty(e)) break;
+            if(k_line == L_EQ) {
+                if(eqn) m2_free(eqn);
+                eqn = e;
+                keep = true;
+                int old = nvars ? vars[target] : -1;
+                nvars = 0;
+                collect(eqn);
+                target = 0;
+                for(int i = 0; i < nvars; i++) if(vars[i] == old) target = i;
+                if(!nvars) { eqn = NULL; keep = false; eq_error("Variable ERROR", NULL, solver_draw_setup); break; }
+                solved = false;
+                line = L_FOR;
+                return true;
+            }
+            char ascii[160];
+            m2_to_ascii(e, ascii, sizeof ascii);
+            double r;
+            if(!ev_value(ascii, &r)) { eq_error("Syntax ERROR", NULL, solver_draw_setup); continue; }
+            if(k_line == L_VALUE) ev_vars[vars[target]] = eq_number(r);
+            if(k_line == L_LOWER) lower = r;
+            if(k_line == L_UPPER) upper = r;
+            if(line < L_EXEC) line++;
+            m2_free(e);
+            return true;
+        }
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        keypad_type(&c, k);
+    }
+    if(!keep) m2_free(e);
+    return false;
+}
+
+static void delete_equation(void)
+{
+    if(eqn) m2_free(eqn);
+    eqn = NULL;
+    nvars = target = line = 0;
+    solved = false;
+}
+
+static void solve_for_menu(void)
+{
+    popitem_t it[MAXVARS];
+    static char names[MAXVARS][4];
+    for(int i = 0; i < nvars; i++) {
+        var_name(vars[i], names[i]);
+        it[i].label = names[i];
+        it[i].value = NULL;
+        it[i].flags = POP_CHECK_ANY | (i == target ? POP_CHECK : 0);
+    }
+    popup_whole_frame = true;
+    int r = popup_list("Solve for", it, nvars, target, solver_draw_setup);
+    popup_whole_frame = false;
+    if(r >= 0) { target = r; solved = false; }
+}
+
+/* Tools: Recall, Delete (as captured, on an empty line). Recall needs the
+   shared function memory (P2): it only closes. */
+static void tools(void)
+{
+    static popitem_t const it[2] = { { "Recall", NULL, 0 }, { "Delete", NULL, 0 } };
+    popup_whole_frame = true;
+    int r = popup_list("Tools", it, 2, 0, solver_draw_setup);
+    popup_whole_frame = false;
+    if(r == 1) delete_equation();
+}
+
+int solver_key(int k)
+{
+    if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); return SV_STAY; }
+    if(on_result) {
+        if(k == K_BACK || k == K_PREVTAB) on_result = false;
+        else if((k == K_OK || k == K_EXE) && !converged) { on_result = false; execute(); }
+        return SV_STAY;
+    }
+    if(k == K_BACK || k == K_PREVTAB) return SV_TO_TYPE;
+    if(!eqn) {
+        line = L_EQ;
+        if(k == K_TOOLS) tools();
+        else if(k == K_OK || k == K_EXE) enter(L_EQ, -1);
+        else if(eq_types_something(k)) enter(L_EQ, k);
+        return SV_STAY;
+    }
+    if(k == K_UP) line = (line + L_COUNT - 1) % L_COUNT;
+    if(k == K_DOWN) line = (line + 1) % L_COUNT;
+    if(k == K_TOOLS) tools();
+    else if(k == K_NEXTTAB) execute();
+    else if(k == K_DEL && line == L_EQ) delete_equation();
+    else if(k == K_OK || k == K_EXE || k == K_RIGHT) {
+        if(line == L_FOR) solve_for_menu();
+        else if(line == L_EXEC) { if(k != K_RIGHT) execute(); }
+        else enter(line, -1);
+    }
+    else if(line != L_FOR && line != L_EXEC && eq_types_something(k)) enter(line, k);
+    return SV_STAY;
+}
