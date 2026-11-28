@@ -46,7 +46,7 @@ static int points_mode;           /* Graph tab showing the table: 1 points, 2 jo
 static bool show_vwin = true;     /* Settings > Show V-Win Settings */
 static bool derivative;           /* Settings > Derivative */
 
-static int shade_fn = -1;
+static int shade_fn = -1, shade_fn2 = -1;     /* ∫dx: down to the axis, or to graph 2 */
 static double shade_lo, shade_hi;
 static bool guide_on;
 static double guide_x, guide_y;
@@ -465,7 +465,13 @@ static void shade_area(void)
         bool o;
         double v = fval(shade_fn, xmin + (c - GX0) * (xmax - xmin) / (GX1 - GX0), &o);
         if(!o) continue;
-        int y = sy(v), ya = y < ax ? y : ax, yb = y < ax ? ax : y;
+        int to = ax;
+        if(shade_fn2 >= 0) {
+            double v2 = fval(shade_fn2, xmin + (c - GX0) * (xmax - xmin) / (GX1 - GX0), &o);
+            if(!o) continue;
+            to = sy(v2);
+        }
+        int y = sy(v), ya = y < to ? y : to, yb = y < to ? to : y;
         for(int r = ya; r <= yb; r++)
             if((c + r) & 1) plot(c, r, colours[shade_fn % 3]);
     }
@@ -586,7 +592,10 @@ static void draw_graph(void)
             if(!ok || isnan(v) || fabs(v) > 1e9) { px = -1; continue; }
             double ry = GY1 - (v - ymin) / (ymax - ymin) * (GY1 - GY0);
             int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)lround(ry);
-            if(px >= 0) curve_line(px, py, x, y, i == hilite || i == hilite2 ? 0xffe0 : colours[i % 3]);
+            /* picked graphs are drawn in the inverse of the colour of the one
+               being chosen (measured: blue gives yellow, red cyan, green magenta) */
+            if(px >= 0) curve_line(px, py, x, y, i == hilite || i == hilite2 ? (uint16_t)~colours[hilite % 3]
+                                                                            : colours[i % 3]);
             px = x; py = y;
         }
     }
@@ -1268,6 +1277,24 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
     }
 }
 
+static int next_graph(int fi)
+{
+    for(int s = 0; s < nfn; s++) {
+        fi = (fi + 1) % nfn;
+        if(fn[fi].on && !m2_empty(fn[fi].e)) break;
+    }
+    return fi;
+}
+
+/* The second graph of two: OK on the first one again starts over */
+static int pick_second(int first, char const *what)
+{
+    int fb;
+    do fb = pick_graph(next_graph(first), what, "Select second graph", first);
+    while(fb == first && next_graph(first) != first);
+    return fb == first ? -1 : fb;
+}
+
 /* g(x) for the solver: f_a(x) - f_b(x) (b < 0: just f_a), or f_a'(x) */
 static double gfun(int a, int b, int deriv, double x, bool *ok)
 {
@@ -1473,6 +1500,39 @@ static void integral_screen(void)
     integral_text(379 - integral_width(INTDX), 174, INTDX);
 }
 
+/* The result: the area shaded, LOWER=, UPPER= and ∫dx=. With a second graph
+   (Intersection) the area between the two */
+static void integral_of(int fi, int fb, double lo, double hi)
+{
+    bool ok, ok2 = true;
+    double area = simpson(fi, lo, hi, &ok);
+    if(fb >= 0) area -= simpson(fb, lo, hi, &ok2);
+    ok = ok && ok2;
+    key_wait_release();
+    while(1) {
+        no_tabs = true;
+        shade_fn = fi;
+        shade_fn2 = fb;
+        shade_lo = lo < hi ? lo : hi;
+        shade_hi = lo < hi ? hi : lo;
+        draw_graph();
+        shade_fn = shade_fn2 = -1;
+        no_tabs = false;
+        dimage(OS_X, OS_Y, &img_status_list);
+        char t[48], a[24];
+        ev_num_text(lo, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "LOWER=%s", a);
+        readout(0, 174, OS_BLACK, t);
+        ev_num_text(hi, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "UPPER=%s", a);
+        readout(192, 174, OS_BLACK, t);
+        area_text(area, ok, a, sizeof a);
+        snprintf(t, sizeof t, INTDX "=%s", a);
+        integral_text(0, 198, t);
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) return;
+    }
+}
+
 /* ∫dx (measured): bounds picked like Trace ("Select lower bound") or typed;
    the area between the graph and the x-axis shaded as a checkerboard in the
    graph's colour, under the axes; LOWER= at (0, 174), UPPER= at (192, 174),
@@ -1507,30 +1567,99 @@ static void integral(int fi)
             }
         }
     }
-    double lo = b[0], hi = b[1];
-    bool ok;
-    double area = simpson(fi, lo, hi, &ok);
-    while(1) {
-        no_tabs = true;
-        shade_fn = fi;
-        shade_lo = lo < hi ? lo : hi;
-        shade_hi = lo < hi ? hi : lo;
-        draw_graph();
-        shade_fn = -1;
-        no_tabs = false;
-        dimage(OS_X, OS_Y, &img_status_list);
-        char t[48], a[24];
-        ev_num_text(lo, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "LOWER=%s", a);
-        readout(0, 174, OS_BLACK, t);
-        ev_num_text(hi, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "UPPER=%s", a);
-        readout(192, 174, OS_BLACK, t);
-        area_text(area, ok, a, sizeof a);
-        snprintf(t, sizeof t, INTDX "=%s", a);
-        integral_text(0, 198, t);
-        dupdate();
-        int k = key_wait();
-        if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) return;
+    integral_of(fi, -1, b[0], b[1]);
+}
+
+/* ∫dx Root, Intersection and Mixed (measured): the bounds are picked among
+   the roots and/or intersections, LEFT/RIGHT stepping through them; a dashed
+   green line follows the pointer for the lower bound, a solid one stays there
+   while the upper is picked. Mixed's value after two good bounds has not been
+   measured: it integrates the first graph. */
+#define NBOUND 64
+static struct { double x; uint8_t mask; } bnd[NBOUND];     /* mask: graph a 1, b 2 */
+static int nbnd;
+static struct { int kind, fa, fb, stage, at; double a; } iv;
+
+static void add_bounds(int a, int b, uint8_t mask)
+{
+    double z[NBOUND];
+    int n = find_zeros(a, b, 0, z, NBOUND);
+    for(int i = 0; i < n; i++) {
+        int j = 0;
+        while(j < nbnd && bnd[j].x < z[i] - 1e-6) j++;
+        if(j < nbnd && fabs(bnd[j].x - z[i]) <= 1e-6) { bnd[j].mask |= mask; continue; }
+        if(nbnd == NBOUND) return;
+        memmove(bnd + j + 1, bnd + j, (nbnd - j) * sizeof *bnd);
+        bnd[j].x = z[i];
+        bnd[j].mask = mask;
+        nbnd++;
     }
+}
+
+static char const *const ivname[4] = { "", "\xe6\xbb" "d\x90 ROOT", "\xe6\xbb" "d\x90 ISECT",
+                                       "\xe6\xbb" "d\x90 MIXED" };
+
+static void bound_screen(void)
+{
+    double x = bnd[iv.at].x;
+    int mask = bnd[iv.at].mask, g = mask & 1 ? iv.fa : iv.fb;
+    bool ok;
+    double y = fval(g, x, &ok);
+    if(fabs(y) < 1e-10) y = 0;
+    no_tabs = true;
+    draw_graph();
+    no_tabs = false;
+    if(iv.stage) {
+        int la = sx(iv.a);
+        for(int r = GY0; r <= GY1; r++) for(int d = -1; d <= 1; d++) plot(la + d, r, 0x07e0);
+    }
+    else
+        for(int r = GY0; r <= GY1; r++)
+            if((r - 26) % 9 < 6) for(int d = -1; d <= 1; d++) plot(sx(x) + d, r, 0x07e0);
+    status_prompt(iv.stage ? "Select upper bound" : "Select lower bound");
+    int ly = 24;
+    if(mask & 1) { fn_label_at(iv.fa, ly); ly += 18; }
+    if(mask & 2) fn_label_at(iv.fb, ly);
+    draw_pointer(sx(x), sy(y));
+    char t[48], v[24];
+    ev_num_text(x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
+    readout(0, 198, OS_BLACK, t);
+    ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
+    readout(192, 198, OS_BLACK, t);
+    integral_text(379 - integral_width(ivname[iv.kind]), 174, ivname[iv.kind]);
+}
+
+static void integral_between(int kind, int fa, int fb)
+{
+    iv.kind = kind; iv.fa = fa; iv.fb = fb;
+    nbnd = 0;
+    if(kind != 2) add_bounds(fa, -1, 1);
+    if(kind == 3) add_bounds(fb, -1, 2);
+    if(kind != 1) add_bounds(fa, fb, 3);
+    if(!nbnd) {
+        static char const *const ok1[1] = { "OK" };
+        popup_ask("Not Found", ok1, 1, behind_graph);
+        return;
+    }
+    iv.at = 0;
+    for(iv.stage = 0; iv.stage < 2; iv.stage++) {
+        key_wait_release();
+        while(1) {
+            bound_screen();
+            dupdate();
+            int k = key_wait();
+            if(k == K_BACK || k == K_AC || k == K_HOME) return;
+            if(k == K_RIGHT && iv.at < nbnd - 1) iv.at++;
+            if(k == K_LEFT && iv.at > 0) iv.at--;
+            if(k == K_OK || k == K_EXE) {
+                if(!iv.stage) { iv.a = bnd[iv.at].x; break; }
+                if(bnd[iv.at].x > iv.a) break;
+                popup_message("Wrong argument size", "relationship .", bound_screen);
+                key_wait_release();
+            }
+        }
+    }
+    integral_of(fa, kind == 2 ? fb : -1, iv.a, bnd[iv.at].x);
 }
 
 static void gsolve(int kind)
@@ -1545,15 +1674,22 @@ static void gsolve(int kind)
         static popitem_t const sub[4] = { { "\xe6\xbb" "d\x90", NULL, 0 }, { "Root", NULL, 0 },
                                           { "Intersection", NULL, 0 }, { "Mixed", NULL, 0 } };
         isub = popup_list("Tools > Graph Solve > \xe6\xbb" "d\x90", sub, 4, 0, behind_graph);
-        if(isub != 0) return;
+        if(isub < 0) return;
+        if(isub > 0) {
+            int a = pick_graph(first, ivname[isub], isub >= 2 ? "Select first graph" : NULL, -1);
+            if(a < 0) return;
+            int b = -1;
+            if(isub >= 2 && (b = pick_second(a, ivname[isub])) < 0) return;
+            integral_between(isub, a, b);
+            return;
+        }
     }
     int fi = pick_graph(first, names[kind], kind == 3 ? "Select first graph" : NULL, -1);
     if(fi < 0) return;
     int fb = -1;
     if(kind == 3) {
-        int nxt = (fi + 1) % nfn;
-        fb = pick_graph(nxt, names[kind], "Select second graph", fi);
-        if(fb < 0 || fb == fi) return;
+        fb = pick_second(fi, names[kind]);
+        if(fb < 0) return;
     }
     double xs[64], ys[64];
     int n = 0;
