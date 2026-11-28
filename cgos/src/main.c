@@ -1,8 +1,28 @@
 /* CG100+: a clone of the fx-CG100's OS as an add-in, started by MPM when you
    press TOOLS on the real HOME screen. Its "Add-ins" app returns 2, which
    tells MPM to show the add-in list (with "Casio OS" to leave). */
+#define OS_PRESENT_IMPL
 #include "os.h"
 #include "osfont.h"
+#include <string.h>
+
+bool os_full_screen;
+
+void os_present(void)
+{
+    if(os_full_screen) {
+        for(int y = OS_Y; y < OS_Y + OS_H; y++) {
+            uint16_t l = gint_vram[DWIDTH * y + OS_X], r = gint_vram[DWIDTH * y + OS_X + OS_W - 1];
+            for(int x = 0; x < OS_X; x++) gint_vram[DWIDTH * y + x] = l;
+            for(int x = OS_X + OS_W; x < DWIDTH; x++) gint_vram[DWIDTH * y + x] = r;
+        }
+        for(int y = 0; y < OS_Y; y++)
+            memcpy(gint_vram + DWIDTH * y, gint_vram + DWIDTH * OS_Y, DWIDTH * 2);
+        for(int y = OS_Y + OS_H; y < DHEIGHT; y++)
+            memcpy(gint_vram + DWIDTH * y, gint_vram + DWIDTH * (OS_Y + OS_H - 1), DWIDTH * 2);
+    }
+    dupdate();
+}
 
 os_next_t app_placeholder(int app)
 {
@@ -32,6 +52,7 @@ int main(void)
     if(!cg_init())
         return 1;
     int rc = 0;
+    calc_load_settings();
     while(1) {
         int app = home_run();
         if(app == HOME_EXIT)
