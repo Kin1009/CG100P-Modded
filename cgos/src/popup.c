@@ -163,7 +163,27 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             }
 
     char const *gt = popup_whole_frame ? strstr(title, " > ") : NULL;
-    if(gt) {
+    char const *gt2 = gt ? strstr(gt + 3, " > ") : NULL;
+    if(gt2) {
+        /* "Tools > Graph Solve > ∫dx": a chevron between each pair */
+        char part[3][32];
+        snprintf(part[0], 32, "%.*s", (int)(gt - title), title);
+        snprintf(part[1], 32, "%.*s", (int)(gt2 - gt - 3), gt + 3);
+        snprintf(part[2], 32, "%s", gt2 + 3);
+        int w = 40;
+        for(int i = 0; i < 3; i++) w += os_text_width(OSF_MENU, part[i]);
+        int x = 191 - w / 2;
+        for(int i = 0; i < 3; i++) {
+            os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, part[i]);
+            x += os_text_width(OSF_MENU, part[i]);
+            if(i < 2)
+                for(int r = 0; r < 10; r++)
+                    for(int b = 0; b < 6; b++)
+                        if((chevron_bits[r] >> (7 - b)) & 1) px(x + 7 + b, 49 + r, OS_BLACK);
+            x += 20;
+        }
+    }
+    else if(gt) {
         /* "Settings > Angle": the OS draws the row chevron between the words,
            7 px after the first, the second 20 px after it (measured) */
         char first[32];

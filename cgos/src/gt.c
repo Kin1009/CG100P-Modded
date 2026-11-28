@@ -46,6 +46,8 @@ static int points_mode;           /* Graph tab showing the table: 1 points, 2 jo
 static bool show_vwin = true;     /* Settings > Show V-Win Settings */
 static bool derivative;           /* Settings > Derivative */
 
+static int shade_fn = -1;
+static double shade_lo, shade_hi;
 static bool guide_on;
 static double guide_x, guide_y;
 static bool no_tabs;           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
@@ -306,6 +308,14 @@ static void table_screen(bool tabs)
 static void draw_table(void) { table_screen(true); }
 static void draw_table_bare(void) { table_screen(false); }
 
+/* A status bar with a prompt: the battery stays, the text starts at x 39 */
+static void status_prompt(char const *text)
+{
+    drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
+    dsubimage(OS_X, OS_Y, &img_gt_status_select, 0, 0, 30, 23, DIMAGE_NONE);
+    os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, text);
+}
+
 //--- Graph tab ------------------------------------------------------------------
 
 #define GX0 3
@@ -448,6 +458,20 @@ static void draw_points(void)
     }
 }
 
+/* ∫dx's area */
+static void shade_area(void)
+{
+    int c0 = sx(shade_lo), c1 = sx(shade_hi), ax = sy(0);
+    for(int c = c0; c <= c1; c++) {
+        bool o;
+        double v = fval(shade_fn, xmin + (c - GX0) * (xmax - xmin) / (GX1 - GX0), &o);
+        if(!o) continue;
+        int y = sy(v), ya = y < ax ? y : ax, yb = y < ax ? ax : y;
+        for(int r = ya; r <= yb; r++)
+            if((c + r) & 1) plot(c, r, colours[shade_fn % 3]);
+    }
+}
+
 #ifndef LABEL_NEG
 #define LABEL_NEG ((char)0x87)
 #endif
@@ -456,6 +480,7 @@ static void draw_graph(void)
     dclear(OS_BLACK);
     drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
     dimage(OS_X, OS_Y, &img_status_list);
+    if(shade_fn >= 0) shade_area();
     /* axes and ticks */
     int ax = sy(0), ay = sx(0);
     if(ax >= GY0 && ax <= GY1) for(int x = GX0; x <= GX1; x++) plot(x, ax, OS_BLACK);
@@ -812,8 +837,7 @@ static bool pick_center(char const *what, double *px, double *py)
         no_tabs = true;
         draw_graph();
         no_tabs = false;
-        drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
-        os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, pick_status);
+        status_prompt(pick_status);
         draw_pointer(col, row);
         char t[48], a[24];
         ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
@@ -854,8 +878,7 @@ static void sketch_line(bool normal)
         no_tabs = true;
         draw_graph();
         no_tabs = false;
-        drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
-        os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, "Select run position");
+        status_prompt("Select run position");
         fn_label(fi);
         char t[48], a[24];
         if(ok) {
@@ -968,6 +991,9 @@ static void behind_pick(void)
     fn_label(picked);
 }
 
+static void integral_text(int x, int y, char const *t);
+static int integral_width(char const *t);
+
 static int pick_graph(int start, char const *what, char const *prompt, int other)
 {
     int fi = start;
@@ -980,12 +1006,11 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
         hilite = hilite2 = -1;
         dimage(OS_X, OS_Y, &img_gt_status_select);
         if(prompt) {
-            drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
-            os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, prompt);
+            status_prompt(prompt);
         }
         fn_label(fi);
-        int w = os_text_width(OSF_MENU, what);
-        os_text(OS_X + 379 - w, OS_Y + 174, OSF_MENU, OS_BLACK, what);
+        if(what[0] == '\xe6') integral_text(379 - integral_width(what), 174, what);
+        else os_text(OS_X + 379 - os_text_width(OSF_MENU, what), OS_Y + 174, OSF_MENU, OS_BLACK, what);
         dupdate();
         int k = key_wait();
         if(k == K_OK || k == K_EXE) { picked = fi; return fi; }
@@ -1138,88 +1163,127 @@ static bool ask_number(char const *label, double *v, int first, void (*under)(vo
     return ok;
 }
 
-/* ∫dx (measured): bounds picked like Trace ("Select lower bound"), or typed;
+/* ∫dx is written with the maths italic x (measured) */
+#define INTDX "\xe6\xbb" "d\x90"
+static int integral_width(char const *t) { return os_text_width(OSF_MENU, t); }
+static void integral_text(int x, int y, char const *t) { os_text(OS_X + x, OS_Y + y, OSF_MENU, OS_BLACK, t); }
+
+static double simpson(int fi, double lo, double hi, bool *ok)
+{
+    int N = 600;
+    double h = (hi - lo) / N, sum = 0;
+    *ok = true;
+    for(int i = 0; i <= N; i++) {
+        bool o;
+        double v = fval(fi, lo + i * h, &o);
+        if(!o) { *ok = false; return 0; }
+        sum += v * (i == 0 || i == N ? 1 : (i & 1) ? 4 : 2);
+    }
+    return sum * h / 3;
+}
+
+/* 8 digits, cut (Casio: -32/3 shows -10.666666) */
+static void area_text(double r, bool ok, char *a, int size)
+{
+    if(!ok) { snprintf(a, size, "?"); return; }
+    if(fabs(r) < 1e-12) r = 0;
+    double sc = pow(10, 7 - (int)floor(log10(fabs(r) > 0 ? fabs(r) : 1)));
+    r = trunc(r * sc + (r < 0 ? -1e-4 : 1e-4)) / sc;
+    ev_num_text(r, 8, (char)0x87, a, size);
+}
+
+/* The bound-picking screen: bound 0 is a, 1 is b (the line stays at a) */
+static struct { int fi, stage, col; double a, x; bool typing; } ig;
+
+static void integral_screen(void)
+{
+    bool ok;
+    double y = fval(ig.fi, ig.x, &ok);
+    no_tabs = true;
+    draw_graph();
+    no_tabs = false;
+    if(ig.stage) {
+        int la = sx(ig.a);
+        for(int r = GY0; r <= GY1; r++) for(int d = -1; d <= 1; d++) plot(la + d, r, 0x07e0);
+    }
+    status_prompt(ig.stage ? "Select upper bound" : "Select lower bound");
+    fn_label(ig.fi);
+    if(ok) draw_pointer(sx(ig.x), sy(y));
+    char t[48], v[24];
+    if(ig.stage) {
+        ev_num_text(ig.a, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "a=%s", v);
+        os_text(OS_X, OS_Y + 174, OSF_MENU, OS_BLACK, t);
+        ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "b=%s", v);
+        os_text(OS_X + 192, OS_Y + 174, OSF_MENU, OS_BLACK, t);
+        bool oi = true;
+        double area = simpson(ig.fi, ig.a, ig.x, &oi);
+        if(ig.typing) v[0] = 0; else area_text(area, oi, v, sizeof v);
+        snprintf(t, sizeof t, INTDX "=%s", v);
+        integral_text(0, 198, t);
+    }
+    else {
+        ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
+        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+    }
+    if(ok) { ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
+             os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t); }
+    integral_text(379 - integral_width(INTDX), 174, INTDX);
+}
+
+/* ∫dx (measured): bounds picked like Trace ("Select lower bound") or typed;
    the area between the graph and the x-axis shaded as a checkerboard in the
-   graph's colour; LOWER= at (0, 174), UPPER= at (192, 174), ∫dx= at
-   (0, 198) with 8 digits */
+   graph's colour, under the axes; LOWER= at (0, 174), UPPER= at (192, 174),
+   ∫dx= at (0, 198) with 8 digits */
 static void integral(int fi)
 {
     double b[2];
+    ig.fi = fi;
+    ig.col = (GX0 + GX1) / 2;
     for(int s = 0; s < 2; s++) {
-        int col = s ? sx(b[0]) : (GX0 + GX1) / 2;
+        ig.stage = s;
+        ig.x = s ? b[0] : xmin + (ig.col - GX0) * (xmax - xmin) / (GX1 - GX0);
+        if(s) { ig.a = b[0]; ig.col = sx(b[0]); }
         while(1) {
-            double x = xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0);
-            if(fabs(x) < 1e-12 * (xmax - xmin)) x = 0;
-            bool ok;
-            double y = fval(fi, x, &ok);
-            no_tabs = true;
-            draw_graph();
-            no_tabs = false;
-            drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
-            os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, s ? "Select upper bound" : "Select lower bound");
-            fn_label(fi);
-            if(ok) draw_pointer(col, sy(y));
-            char t[48], a[24];
-            ev_num_text(x, 10, (char)0x87, a, sizeof a);
-            snprintf(t, sizeof t, "X=%s", a);
-            os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
-            if(ok) { ev_num_text(y, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "Y=%s", a);
-                     os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t); }
-            int w = os_text_width(OSF_MENU, "\xe6\xbb" "dx");
-            os_text(OS_X + 378 - w, OS_Y + 174, OSF_MENU, OS_BLACK, "\xe6\xbb" "dx");
+            if(fabs(ig.x) < 1e-12 * (xmax - xmin)) ig.x = 0;
+            ig.typing = false;
+            integral_screen();
             dupdate();
             int k = key_wait();
             if(k == K_BACK || k == K_AC || k == K_HOME) return;
-            if(k == K_RIGHT) col += 3;
-            if(k == K_LEFT) col -= 3;
-            if(k == K_EXE || k == K_OK) { b[s] = x; break; }
+            if(k == K_RIGHT || k == K_LEFT) {
+                ig.col += k == K_RIGHT ? 3 : -3;
+                if(ig.col < GX0) ig.col = GX0;
+                if(ig.col > GX1) ig.col = GX1;
+                ig.x = xmin + (ig.col - GX0) * (xmax - xmin) / (GX1 - GX0);
+            }
+            if(k == K_EXE || k == K_OK) { b[s] = ig.x; break; }
             if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
                 double v;
-                if(ask_number("X:", &v, k, behind_graph)) { b[s] = v; break; }
+                ig.typing = true;
+                if(ask_number(s ? "Upper Bound:" : "Lower Bound:", &v, k, integral_screen)) { b[s] = v; break; }
             }
         }
     }
     double lo = b[0], hi = b[1];
-    /* Simpson on 2000 strips */
-    int N = 2000;
-    double h = (hi - lo) / N, sum = 0;
-    bool ok = true;
-    for(int i = 0; i <= N; i++) {
-        bool o;
-        double v = fval(fi, lo + i * h, &o);
-        if(!o) { ok = false; break; }
-        sum += v * (i == 0 || i == N ? 1 : (i & 1) ? 4 : 2);
-    }
-    double area = sum * h / 3;
+    bool ok;
+    double area = simpson(fi, lo, hi, &ok);
     while(1) {
         no_tabs = true;
+        shade_fn = fi;
+        shade_lo = lo < hi ? lo : hi;
+        shade_hi = lo < hi ? hi : lo;
         draw_graph();
+        shade_fn = -1;
         no_tabs = false;
-        /* shading */
-        int c0 = sx(lo < hi ? lo : hi), c1 = sx(lo < hi ? hi : lo), ax = sy(0);
-        for(int c = c0; c <= c1; c++) {
-            bool o;
-            double v = fval(fi, xmin + (c - GX0) * (xmax - xmin) / (GX1 - GX0), &o);
-            if(!o) continue;
-            int y = sy(v), ya = y < ax ? y : ax, yb = y < ax ? ax : y;
-            for(int r = ya; r <= yb; r++)
-                if((c + r) & 1) plot(c, r, colours[fi % 3]);
-        }
         dimage(OS_X, OS_Y, &img_status_list);
         char t[48], a[24];
         ev_num_text(lo, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "LOWER=%s", a);
         os_text(OS_X, OS_Y + 174, OSF_MENU, OS_BLACK, t);
         ev_num_text(hi, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "UPPER=%s", a);
         os_text(OS_X + 192, OS_Y + 174, OSF_MENU, OS_BLACK, t);
-        if(ok) {
-            /* 8 digits, cut (Casio: -32/3 shows -10.666666) */
-            double r = area, sc = pow(10, 7 - (int)floor(log10(fabs(r) > 0 ? fabs(r) : 1)));
-            r = trunc(r * sc) / sc;
-            ev_num_text(r, 8, (char)0x87, a, sizeof a);
-        }
-        else snprintf(a, sizeof a, "?");
-        snprintf(t, sizeof t, "\xe6\xbb" "dx=%s", a);
-        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        area_text(area, ok, a, sizeof a);
+        snprintf(t, sizeof t, INTDX "=%s", a);
+        integral_text(0, 198, t);
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) return;
@@ -1228,16 +1292,16 @@ static void integral(int fi)
 
 static void gsolve(int kind)
 {
-    static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", "\xe6\xbb" "dx",
+    static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", INTDX,
                                            "Y-ICEPT", "X-CAL", "Y-CAL" };
     int first = 0;
     while(first < nfn && (!fn[first].on || m2_empty(fn[first].e))) first++;
     if(first >= nfn) return;
     int isub = 0;
     if(kind == 4) {           /* ∫dx: its submenu comes before the graph is picked */
-        static popitem_t const sub[4] = { { "\xe6\xbb" "dx", NULL, 0 }, { "Root", NULL, 0 },
+        static popitem_t const sub[4] = { { "\xe6\xbb" "d\x90", NULL, 0 }, { "Root", NULL, 0 },
                                           { "Intersection", NULL, 0 }, { "Mixed", NULL, 0 } };
-        isub = popup_list("Tools > Graph Solve > \xe6\xbb" "dx", sub, 4, 0, behind_graph);
+        isub = popup_list("Tools > Graph Solve > \xe6\xbb" "d\x90", sub, 4, 0, behind_graph);
         if(isub != 0) return;
     }
     int fi = pick_graph(first, names[kind], kind == 3 ? "Select first graph" : NULL, -1);
@@ -1595,7 +1659,7 @@ os_next_t gt_run(void)
                 if(t == 0) view_window(behind_graph, false);
                 if(t == 1) {
                     static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
-                        { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "dx", NULL, 0 },
+                        { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, 0 },
                         { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
                     int s = popup_list("Graph Solve", gs, 8, 0, behind_graph);
                     if(s >= 0) gsolve(s);
