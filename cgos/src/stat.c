@@ -203,6 +203,7 @@ static uint32_t const auto_art[17] = { 0x7fffffe0, 0xeaaaaab0, 0xc0555550, 0xaea
 static void badge_at(int x, int y, int k, bool sel)
 {
     if(k < 15) { popup_badge(x, y, k, sel); return; }
+    if(k >= 15 + 6) return;             /* no badge past the art cut (A to K) */
     for(int r = 0; r < 22; r++)
         for(int i = 0; i < 24; i++) {
             bool on = (badge_fk[k - 15][r] >> (23 - i)) & 1;

@@ -242,13 +242,20 @@ static bool sm_regress(int type, int n, double const *xi, double const *yi,
 
     if(type == REG_MEDMED) {
         static double sx[SM_MAX], sy[SM_MAX], t[SM_MAX];
-        if(n < 3) return false;
+        /* the data written out with its repeats (whole frequencies only, up to
+           SM_MAX points) */
+        int m = 0;
         for(int i = 0; i < n; i++) {
-            int j = i;
-            while(j > 0 && sx[j - 1] > xi[i]) { sx[j] = sx[j - 1]; sy[j] = sy[j - 1]; j--; }
-            sx[j] = xi[i];
-            sy[j] = yi[i];
+            if(F[i] != floor(F[i]) || F[i] > SM_MAX - m) return false;
+            for(int r = 0; r < (int)F[i]; r++) {
+                int j = m++;
+                while(j > 0 && sx[j - 1] > xi[i]) { sx[j] = sx[j - 1]; sy[j] = sy[j - 1]; j--; }
+                sx[j] = xi[i];
+                sy[j] = yi[i];
+            }
         }
+        if(m < 3) return false;
+        n = m;
         int third = n / 3, rest = n % 3;
         int len[3] = { third + (rest == 2), third + (rest == 1), third + (rest == 2) };
         double mx[3], my[3];
