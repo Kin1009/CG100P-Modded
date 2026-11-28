@@ -433,6 +433,9 @@ typedef struct {
     double xmin, xmax, scale;       /* columns 3..381; rows per unit of y */
     double xstep, ystep;
     int bottom;                     /* last row of the graph */
+    /* a curve's samples: x at column 3 and at 381, and rows = base - y x
+       scale (the gridlines' own, except chi-squared with 1 df) */
+    double cmin, cmax, cscale, cbase;
 } win_t;
 
 static double ladder(double v)      /* the next of 1, 2, 5 x 10^k from v */
@@ -444,7 +447,7 @@ static double ladder(double v)      /* the next of 1, 2, 5 x 10^k from v */
 static win_t window(void)
 {
     dist_t D = params();
-    win_t w = { -1, 1, 1, 1, 0.1, full ? 213 : 191 };
+    win_t w = { -1, 1, 1, 1, 0.1, full ? 213 : 191, -1, 1, 1, 190.25 };
     if(dm_discrete(dsel)) {
         double lo = 0, N = 1, mean = 0, sd = 0;
         if(dsel == D_BINOMIAL) { N = D.a; mean = D.a * D.b; sd = sqrt(mean * (1 - D.b)); }
@@ -489,9 +492,10 @@ static win_t window(void)
         w.xmin = D.a - 4.4 * D.b;
         w.xmax = D.a + 4.4 * D.b;
         double peak = dm_pdf(&D, D.a);
-        w.scale = 116.2656 / peak;
+        w.scale = 116.263 / peak;
         w.xstep = D.b;
         w.ystep = pow(10, floor(log10(peak * 1.2)));
+        w.cmin = w.xmin; w.cmax = w.xmax; w.cscale = w.scale;
         return w;
     }
     else if(dsel == D_STUDENT) {
@@ -501,7 +505,7 @@ static win_t window(void)
     else if(dsel == D_CHI2) {
         double N = D.a == 1 ? 10 : D.a + 6.4 * sqrt(2 * D.a);
         w.xmin = -0.15 * N; w.xmax = 1.15 * N;
-        w.scale = D.a < 2 ? 247.6 : 116.25 / dm_pdf(&D, D.a - 2);
+        w.scale = D.a < 2 ? 247.6 : 116.2656 / dm_pdf(&D, D.a - 2);
         w.xstep = floor((w.xmax - w.xmin) / 6);
         if(w.xstep < 1) w.xstep = 1;
         if(w.xstep > 2) w.xstep = ladder(w.xstep);
@@ -513,9 +517,9 @@ static win_t window(void)
             double sd = sqrt(2 * D.b * D.b * (D.a + D.b - 2) / (D.a * (D.b - 2) * (D.b - 2) * (D.b - 4)));
             hi = ceil(m + 4 * sd);
         }
-        w.xmin = -hi / 12; w.xmax = hi * 1.0025;
+        w.xmin = -hi / 12; w.xmax = hi;
         double mode = D.a > 2 ? (D.a - 2) / D.a * D.b / (D.b + 2) : D.a == 2 ? 0 : 0.2;
-        w.scale = 116.25 / dm_pdf(&D, mode);
+        w.scale = 116.243 / dm_pdf(&D, mode);
         w.xstep = floor((w.xmax - w.xmin) / 6);
         if(w.xstep < 1) w.xstep = 1;
         if(w.xstep > 2) w.xstep = ladder(w.xstep);
@@ -523,6 +527,11 @@ static win_t window(void)
     /* y gridlines: 0.1 apart when the top of the window is 0.2 to 0.5 */
     double top = (190 - 72) / w.scale;
     w.ystep = (top >= 0.2 && top <= 0.5) ? 0.1 : ladder(top / 4.4);
+    w.cmin = w.xmin; w.cmax = w.xmax; w.cscale = w.scale;
+    if(dsel == D_CHI2 && D.a == 1) {
+        /* measured: the curve is placed a little apart from the grid */
+        w.cmin = -1.5013; w.cmax = 11.4754; w.cscale = 245.906; w.cbase = 190.1755;
+    }
     return w;
 }
 
@@ -543,7 +552,7 @@ static int grow(win_t const *w, double v)
 
 static void gpx(win_t const *w, int x, int y, uint16_t c)
 {
-    if(x >= 0 && x < OS_W && y >= 72 && y <= w->bottom) px(x, y, c);
+    if(x >= 3 && x <= 381 && y >= 72 && y <= w->bottom) px(x, y, c);
 }
 
 static void pen(win_t const *w, int x, int y, uint16_t c)
@@ -552,17 +561,15 @@ static void pen(win_t const *w, int x, int y, uint16_t c)
         for(int dy = -1; dy <= 1; dy++) gpx(w, x + dx, y + dy, c);
 }
 
-static void join(win_t const *w, int x0, int y0, int x1, int y1, uint16_t c)
+/* Neighbouring samples are joined by their rows between: those up to half
+   way belong to the older column (measured; t and Normal match it exactly) */
+static void join(win_t const *w, int c, int y0, int y1, uint16_t col)
 {
-    int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-    int e = dx + dy;
-    while(1) {
-        pen(w, x0, y0, c);
-        if(x0 == x1 && y0 == y1) break;
-        int e2 = 2 * e;
-        if(e2 >= dy) { e += dy; x0 += sx; }
-        if(e2 <= dx) { e += dx; y0 += sy; }
-    }
+    int n = abs(y1 - y0), s = y1 > y0 ? 1 : -1;
+    if(n > 400) n = 400;
+    for(int k = 1; k < n; k++)
+        pen(w, 2 * k <= n ? c - 1 : c, y0 + s * k, col);
+    pen(w, c, y1, col);
 }
 
 /* Is the bar at k part of the probability asked for? */
@@ -620,6 +627,28 @@ static void draw_graph(void)
     bool yaxis = w.xmin < 0 && w.xmax > 0;
     bool disc = dm_discrete(dsel);
 
+    /* the samples of a curve, and the area under it */
+    static int ys[384];
+    if(!disc) {
+        for(int c = 3; c <= 381; c++) {
+            double x = w.cmin + (c - 3) * (w.cmax - w.cmin) / 378;
+            if(fabs(x) < 1e-9 * (w.xmax - w.xmin)) x = 0;
+            double v = dm_pdf(&D, x);
+            if((dsel == D_CHI2 || dsel == D_F) && x <= 0) v = 0;
+            if(!(v >= 0)) v = 0;
+            double yr = w.cbase - v * w.cscale;
+            ys[c] = yr < -2000 ? -2000 : (int)floor(yr);
+        }
+        double a = s->tail == TAIL_RANGE ? s->lo : s->tail == TAIL_GE ? s->x : w.xmin - 1;
+        double b = s->tail == TAIL_RANGE ? s->hi : s->tail == TAIL_LE ? s->x : w.xmax + 1;
+        int c0 = gcol(&w, a), c1 = gcol(&w, b);
+        if(c0 < 3) c0 = 3;
+        if(c1 > 381) c1 = 381;
+        for(int c = c0; c <= c1 && b >= a; c++)
+            for(int y = ys[c] < 72 ? 72 : ys[c]; y <= 189; y++)
+                if((c + y) & 1) gpx(&w, c, y, colour);
+    }
+
     /* gridlines */
     double first = ceil(w.xmin / w.xstep);
     for(int i = 0; i < 200; i++) {
@@ -635,27 +664,6 @@ static void draw_graph(void)
         for(int x = 3; x <= 381; x++) gpx(&w, x, r, CYAN);
     }
 
-    /* the samples of a curve, and the area under it */
-    static int ys[384];
-    if(!disc) {
-        for(int c = 3; c <= 381; c++) {
-            double x = w.xmin + (c - 3) * (w.xmax - w.xmin) / 378;
-            if(fabs(x) < 1e-9 * (w.xmax - w.xmin)) x = 0;
-            double v = dm_pdf(&D, x);
-            if((dsel == D_CHI2 || dsel == D_F) && x <= 0) v = 0;
-            if(!(v >= 0)) v = 0;
-            ys[c] = grow(&w, v);
-        }
-        double a = s->tail == TAIL_RANGE ? s->lo : s->tail == TAIL_GE ? s->x : w.xmin - 1;
-        double b = s->tail == TAIL_RANGE ? s->hi : s->tail == TAIL_LE ? s->x : w.xmax + 1;
-        int c0 = gcol(&w, a), c1 = gcol(&w, b);
-        if(c0 < 3) c0 = 3;
-        if(c1 > 381) c1 = 381;
-        for(int c = c0; c <= c1 && b >= a; c++)
-            for(int y = ys[c] < 72 ? 72 : ys[c]; y <= 189; y++)
-                if((c + y) & 1) gpx(&w, c, y, colour);
-    }
-
     /* axes and ticks */
     for(int x = 3; x <= 381; x++) gpx(&w, x, 190, OS_BLACK);
     for(int i = 0; i < 200; i++) {
@@ -665,13 +673,14 @@ static void draw_graph(void)
         if(c < 3 || c > 381) continue;
         for(int y = 187; y <= 189; y++) gpx(&w, c, y, OS_BLACK);
     }
+    int tick = yaxis || w.xmin <= 0 ? axis : 2;
+    for(int i = 1; i < 60; i++) {
+        int r = grow(&w, i * w.ystep);
+        if(r < 72) break;
+        for(int x = 1; x <= 3; x++) gpx(&w, tick + x, r, OS_BLACK);
+    }
     if(yaxis) {
         for(int y = 72; y <= w.bottom; y++) gpx(&w, axis, y, OS_BLACK);
-        for(int i = 1; i < 60; i++) {
-            int r = grow(&w, i * w.ystep);
-            if(r < 72) break;
-            for(int x = 1; x <= 3; x++) gpx(&w, axis + x, r, OS_BLACK);
-        }
         /* y labels: they end 1 px left of the axis; rows above 72 are cut */
         for(int i = 1; i < 60; i++) {
             int r = grow(&w, i * w.ystep);
@@ -681,6 +690,14 @@ static void draw_graph(void)
             axis_label(axis - 1 - os_text_width(OSF_SMALL, t), r - 4, OSF_SMALL, t, 72);
         }
     }
+
+    /* "x" at the right end of the axis, with the labels' white shadow */
+    static uint16_t const xl[9] = {0x6380,0xf780,0xb600,0x1e00,0x1c00,0x3c00,0x3680,0xf780,0xe300};
+    for(int shadow = 1; shadow >= 0; shadow--)
+        for(int r = 0; r < 9; r++)
+            for(int b = 0; b < 16; b++)
+                if((xl[r] >> (15 - b)) & 1)
+                    gpx(&w, 373 + b + shadow, 177 + r + shadow, shadow ? OS_WHITE : OS_BLACK);
 
     /* the curve or the bars */
     if(disc) {
@@ -693,14 +710,10 @@ static void draw_graph(void)
         for(double k = k0; k <= k1; k += step)
             draw_bar(&w, gcol(&w, k), grow(&w, dm_pdf(&D, k)), chosen(k), colour);
     }
-    else
-        for(int c = 4; c <= 381; c++) join(&w, c - 1, ys[c - 1], c, ys[c], colour);
-
-    /* "x" at the right end of the axis */
-    static uint16_t const xl[9] = {0x6380,0xf780,0xb600,0x1e00,0x1c00,0x3c00,0x3680,0xf780,0xe300};
-    for(int r = 0; r < 9; r++)
-        for(int b = 0; b < 16; b++)
-            if((xl[r] >> (15 - b)) & 1) gpx(&w, 373 + b, 177 + r, OS_BLACK);
+    else {
+        pen(&w, 3, ys[3], colour);
+        for(int c = 4; c <= 381; c++) join(&w, c, ys[c - 1], ys[c], colour);
+    }
 
     if(full) {
         if(yaxis) axis_label(axis - 14, 194, OSF_MENU, "O", 0);
