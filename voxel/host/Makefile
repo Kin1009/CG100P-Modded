@@ -10,9 +10,14 @@ bw-host: $(SRC) ../src/bw.h ../src/font.h ../src/sintab.h
 shots: bw-host
 	mkdir -p run
 	rm -f run/BWORLD.SAV
+	./bw-host scripts/title.txt ../shots run
 	./bw-host scripts/tour.txt ../shots run
 	./bw-host scripts/build.txt ../shots run
 	./bw-host scripts/reload.txt ../shots run
+
+# SH4 instruction counts per frame in the GDB simulator (see ../README.md)
+bench-sim:
+	./sim.sh scripts/bench.txt 2>&1 | grep -E '^bench|SIMSTATS' | tee bench-sim.txt
 
 clean:
 	rm -f bw-host

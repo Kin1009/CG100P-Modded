@@ -1,0 +1,12 @@
+bench fast-meadow: 3 frames, SH4 instructions per frame: 6408262 total, 5774000 ray casting, 634262 blit+HUD
+bench fast-meadow-far: 3 frames, SH4 instructions per frame: 6718630 total, 6084666 ray casting, 633963 blit+HUD
+bench fast-desert: 3 frames, SH4 instructions per frame: 7584004 total, 6949000 ray casting, 635004 blit+HUD
+bench fast-tundra: 3 frames, SH4 instructions per frame: 6165572 total, 5531333 ray casting, 634239 blit+HUD
+bench fast-lakeshore: 3 frames, SH4 instructions per frame: 8036300 total, 7402333 ray casting, 633967 blit+HUD
+bench fast-sky: 3 frames, SH4 instructions per frame: 8472409 total, 7838000 ray casting, 634409 blit+HUD
+bench sharp-meadow: 3 frames, SH4 instructions per frame: 13800415 total, 12916666 ray casting, 883748 blit+HUD
+bench sharp-meadow-far: 3 frames, SH4 instructions per frame: 14483710 total, 13599666 ray casting, 884043 blit+HUD
+bench sharp-desert: 3 frames, SH4 instructions per frame: 16430618 total, 15546333 ray casting, 884285 blit+HUD
+bench sharp-lakeshore: 3 frames, SH4 instructions per frame: 17439113 total, 16554666 ray casting, 884446 blit+HUD
+bench turbo-meadow-far: 3 frames, SH4 instructions per frame: 3924904 total, 3411000 ray casting, 513904 blit+HUD
+SIMSTATS insts=1064299360 cycles=1209262576 stalls=4469975 misaligned=110178586
