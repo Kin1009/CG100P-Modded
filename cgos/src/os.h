@@ -34,6 +34,9 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
 void popup_dim(void);
 /* A question ("Delete All?" OK / Cancel) in the smaller dialog */
 int popup_ask(char const *title, char const *const *items, int n, void (*behind)(void));
+/* Number entry dialog; e is edited in place (first: a key already typed, or -1); true on EXE */
+struct expr;
+bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
 /* Calculate */
 os_next_t calc_run(void);
 /* Graph&Table */

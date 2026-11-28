@@ -8,6 +8,7 @@
    others have a dotted line (x 32-344, every other pixel) at y+21;
    the panel (popup_panel.h) is cut from the Tools popup over an empty screen; number badges at x 40, y-2. */
 #include "os.h"
+#include "math2d.h"
 #include "osfont.h"
 #include "popup_assets.h"
 #include "popup_panel.h"
@@ -240,4 +241,37 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
     }
     key_wait_release();
     return sel;
+}
+
+
+/* Number entry (X:, Y:, x Minimum:...): the error popup's panel without the
+   icon, the label at (48, 86) in the menu font, the expression in the maths
+   font at (54, 120), a 2-row underline at rows 144-145 from x 54 to 326
+   (measured: Graph&Table x-Cal "Y:"). Returns true on EXE. */
+bool keypad_type(cursor_t *c, int k);
+bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
+{
+    cursor_t c = { e, e->n };
+    if(first >= 0) keypad_type(&c, first);
+    key_wait_release();
+    while(1) {
+        behind();
+        popup_dim();
+        for(int r = 0; r < ERR_H; r++)
+            for(int cc = 0; cc < ERR_W; cc++) {
+                int i = r * ERR_W + cc;
+                int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+                if(v == 3 || (v == 2 && r > 20 && r < ERR_H - 14 && cc > 10 && cc < ERR_W - 15)) v = 1;
+                if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
+            }
+        os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
+        m2_draw(e, 54, 120, &c);
+        for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
+        if(k == K_BACK) { key_wait_release(); return false; }
+        if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        keypad_type(&c, k);
+    }
 }

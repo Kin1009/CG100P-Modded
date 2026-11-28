@@ -474,6 +474,108 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
     dupdate();
 }
 
+/* Ask for a number in the entry dialog; false if cancelled or not a number */
+static bool ask_number(char const *label, double *v, int first)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    bool ok = popup_input(label, e, behind_graph, first);
+    if(ok) {
+        char ascii[128];
+        m2_to_ascii(e, ascii, sizeof ascii);
+        ok = ev_value(ascii, v);
+    }
+    m2_free(e);
+    return ok;
+}
+
+/* ∫dx (measured): bounds picked like Trace ("Select lower bound"), or typed;
+   the area between the graph and the x-axis shaded as a checkerboard in the
+   graph's colour; LOWER= at (0, 174), UPPER= at (192, 174), ∫dx= at
+   (0, 198) with 8 digits */
+static void integral(int fi)
+{
+    double b[2];
+    for(int s = 0; s < 2; s++) {
+        int col = s ? sx(b[0]) : (GX0 + GX1) / 2;
+        while(1) {
+            double x = xmin + (col - GX0) * (xmax - xmin) / (GX1 - GX0);
+            if(fabs(x) < 1e-12 * (xmax - xmin)) x = 0;
+            bool ok;
+            double y = fval(fi, x, &ok);
+            no_tabs = true;
+            draw_graph();
+            no_tabs = false;
+            drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + 22, OS_BLACK);
+            os_text(OS_X + 39, OS_Y + 3, OSF_MENU, OS_WHITE, s ? "Select upper bound" : "Select lower bound");
+            fn_label(fi);
+            if(ok) draw_pointer(col, sy(y));
+            char t[48], a[24];
+            ev_num_text(x, 10, (char)0x87, a, sizeof a);
+            snprintf(t, sizeof t, "X=%s", a);
+            os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+            if(ok) { ev_num_text(y, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "Y=%s", a);
+                     os_text(OS_X + 192, OS_Y + 198, OSF_MENU, OS_BLACK, t); }
+            int w = os_text_width(OSF_MENU, "\xe6\xbb" "dx");
+            os_text(OS_X + 378 - w, OS_Y + 174, OSF_MENU, OS_BLACK, "\xe6\xbb" "dx");
+            dupdate();
+            int k = key_wait();
+            if(k == K_BACK || k == K_AC || k == K_HOME) return;
+            if(k == K_RIGHT) col += 3;
+            if(k == K_LEFT) col -= 3;
+            if(k == K_EXE || k == K_OK) { b[s] = x; break; }
+            if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
+                double v;
+                if(ask_number("X:", &v, k)) { b[s] = v; break; }
+            }
+        }
+    }
+    double lo = b[0], hi = b[1];
+    /* Simpson on 2000 strips */
+    int N = 2000;
+    double h = (hi - lo) / N, sum = 0;
+    bool ok = true;
+    for(int i = 0; i <= N; i++) {
+        bool o;
+        double v = fval(fi, lo + i * h, &o);
+        if(!o) { ok = false; break; }
+        sum += v * (i == 0 || i == N ? 1 : (i & 1) ? 4 : 2);
+    }
+    double area = sum * h / 3;
+    while(1) {
+        no_tabs = true;
+        draw_graph();
+        no_tabs = false;
+        /* shading */
+        int c0 = sx(lo < hi ? lo : hi), c1 = sx(lo < hi ? hi : lo), ax = sy(0);
+        for(int c = c0; c <= c1; c++) {
+            bool o;
+            double v = fval(fi, xmin + (c - GX0) * (xmax - xmin) / (GX1 - GX0), &o);
+            if(!o) continue;
+            int y = sy(v), ya = y < ax ? y : ax, yb = y < ax ? ax : y;
+            for(int r = ya; r <= yb; r++)
+                if((c + r) & 1) plot(c, r, colours[fi % 3]);
+        }
+        dimage(OS_X, OS_Y, &img_status_list);
+        char t[48], a[24];
+        ev_num_text(lo, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "LOWER=%s", a);
+        os_text(OS_X, OS_Y + 174, OSF_MENU, OS_BLACK, t);
+        ev_num_text(hi, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "UPPER=%s", a);
+        os_text(OS_X + 192, OS_Y + 174, OSF_MENU, OS_BLACK, t);
+        if(ok) {
+            /* 8 digits, cut (Casio: -32/3 shows -10.666666) */
+            double r = area, sc = pow(10, 7 - (int)floor(log10(fabs(r) > 0 ? fabs(r) : 1)));
+            r = trunc(r * sc) / sc;
+            ev_num_text(r, 8, (char)0x87, a, sizeof a);
+        }
+        else snprintf(a, sizeof a, "?");
+        snprintf(t, sizeof t, "\xe6\xbb" "dx=%s", a);
+        os_text(OS_X, OS_Y + 198, OSF_MENU, OS_BLACK, t);
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) return;
+    }
+}
+
 static void gsolve(int kind)
 {
     static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", "\xe6\xbb" "dx",
@@ -481,6 +583,13 @@ static void gsolve(int kind)
     int first = 0;
     while(first < nfn && (!fn[first].on || m2_empty(fn[first].e))) first++;
     if(first >= nfn) return;
+    int isub = 0;
+    if(kind == 4) {           /* ∫dx: its submenu comes before the graph is picked */
+        static popitem_t const sub[4] = { { "\xe6\xbb" "dx", NULL, 0 }, { "Root", NULL, 0 },
+                                          { "Intersection", NULL, 0 }, { "Mixed", NULL, 0 } };
+        isub = popup_list("Tools > Graph Solve > \xe6\xbb" "dx", sub, 4, 0, behind_graph);
+        if(isub != 0) return;
+    }
     int fi = pick_graph(first, names[kind]);
     if(fi < 0) return;
     int fb = -1;
@@ -503,7 +612,38 @@ static void gsolve(int kind)
             if((kind == 1) == isMax) xs[n++] = c[i];
         }
     }
+    if(kind == 4) { integral(fi); return; }
     if(kind == 5) { xs[0] = 0; n = 1; }
+    if(kind == 6) {            /* x-Cal: the x values where y = Y */
+        double yv;
+        if(!ask_number("Y:", &yv, -1)) return;
+        expr_t *save = NULL; (void)save;
+        /* zeros of f(x) - Y */
+        double step = (xmax - xmin) / (GX1 - GX0);
+        bool okp;
+        double xp = xmin, gp = fval(fi, xp, &okp) - yv;
+        for(int i = 1; i <= GX1 - GX0 && n < 64; i++) {
+            double x = xmin + i * step;
+            bool ok;
+            double gx = fval(fi, x, &ok) - yv;
+            if(ok && okp && (gp == 0 || (gp < 0) != (gx < 0))) {
+                double lo = xp, hi = x, glo = gp;
+                for(int it = 0; it < 80; it++) {
+                    double m = (lo + hi) / 2;
+                    bool om;
+                    double gm = fval(fi, m, &om) - yv;
+                    if((gm < 0) == (glo < 0) && gm != 0) { lo = m; glo = gm; } else hi = m;
+                }
+                xs[n++] = (lo + hi) / 2;
+            }
+            xp = x; gp = gx; okp = ok;
+        }
+    }
+    if(kind == 7) {            /* y-Cal: y at a given x */
+        double xv;
+        if(!ask_number("X:", &xv, -1)) return;
+        xs[0] = xv; n = 1;
+    }
     for(int i = 0; i < n; i++) {
         bool ok;
         ys[i] = fval(fi, xs[i], &ok);
