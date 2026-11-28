@@ -54,7 +54,9 @@ static bool no_tabs;
 static bool graph_full;           /* after a tool: the tab bar stays away */
 #define NMARK 16
 static double mark_x[NMARK], mark_y[NMARK];
-static int nmark;                 /* points kept with OK in Trace */           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
+static bool mark_left[NMARK];     /* which side of the point its label is */
+static int8_t mark_dy[NMARK];
+static int nmark;                 /* points kept with OK in Trace and Sketch */           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
 static int hilite = -1, hilite2 = -1, label2 = -1;        /* G-Solve graph selection: this one is drawn yellow */
 static double xmin = -6.3, xmax = 6.3, xscl = 1, ymin = -3.1, ymax = 3.1, yscl = 1;
 
@@ -412,13 +414,6 @@ static void coord_text(double x, double y, char *out, int size)
     snprintf(out, size, "(%s,%s)", a, b);
 }
 
-static void point_label(double x, double y)
-{
-    char t[40];
-    coord_text(x, y, t, sizeof t);
-    os_text(OS_X + sx(x) + 8, OS_Y + sy(y) - 16, OSF_SMALL, OS_BLACK, t);
-}
-
 static void draw_sketches(void)
 {
     for(int i = 0; i < nsk; i++) {
@@ -427,14 +422,6 @@ static void draw_sketches(void)
         else if(s->kind == 2) seg3(GX0, sy(s->y), GX1, sy(s->y), SKETCH_COL);
         else line_through(s->x, s->y, s->m, SKETCH_COL);
     }
-    for(int i = 0; i < nsk; i++)
-        if(sk[i].kind == 0) {
-            int cx = sx(sk[i].x), cy = sy(sk[i].y);
-            for(int dy = -2; dy <= 2; dy++)
-                for(int dx = -2; dx <= 2; dx++)
-                    if(dx * dx + dy * dy <= 5) plot(cx + dx, cy + dy, 0xf800);
-            point_label(sk[i].x, sk[i].y);
-        }
 }
 
 /* Tools > Graph Points (Joined): the table's rows on the graph (not yet
@@ -484,6 +471,13 @@ static void guides(double x, double y)
 }
 
 static void coord_text(double x, double y, char *out, int size);
+
+/* A label on the graph: a white copy one pixel down and right, then black */
+static void graph_label(int x, int y, char const *t)
+{
+    os_text(OS_X + x + 1, OS_Y + y + 1, OSF_SMALL, OS_WHITE, t);
+    os_text(OS_X + x, OS_Y + y, OSF_SMALL, OS_BLACK, t);
+}
 
 #ifndef LABEL_NEG
 #define LABEL_NEG ((char)0x87)
@@ -567,6 +561,7 @@ static void draw_graph(void)
     }
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(guide_on) guides(guide_x, guide_y);
+    draw_sketches();
     for(int i = 0; i < nmark; i++) {
         guides(mark_x[i], mark_y[i]);
         int cx = sx(mark_x[i]), cy = sy(mark_y[i]);
@@ -575,9 +570,8 @@ static void draw_graph(void)
             for(int d = -half[r]; d <= half[r]; d++) plot(cx + d, cy - 4 + r, 0xf800);
         char t[40];
         coord_text(mark_x[i], mark_y[i], t, sizeof t);
-        os_text(OS_X + cx - 8 - os_text_width(OSF_SMALL, t), OS_Y + cy - 11, OSF_SMALL, OS_BLACK, t);
+        graph_label(mark_left[i] ? cx - 8 - os_text_width(OSF_SMALL, t) : cx + 8, cy + mark_dy[i], t);
     }
-    draw_sketches();
     if(!no_tabs) {
         drect(OS_X, OS_Y + 192, OS_X + OS_W - 1, OS_Y + 192, OS_WHITE);
         dimage(OS_X, OS_Y + 193, &img_gt_tabs_graph);
@@ -588,7 +582,7 @@ static void full_marks(void)
 {
     for(int r = 0; r < FULL_ICON_H; r++)
         for(int c = 0; c < FULL_ICON_W; c++)
-            gint_vram[DWIDTH * (OS_Y + 3 + r) + OS_X + 320 + c] =
+            gint_vram[DWIDTH * (OS_Y + 2 + r) + OS_X + 320 + c] =
                 (full_icon[r * ((FULL_ICON_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1 ? OS_BLACK : OS_WHITE;
     for(int r = 0; r < FULL_PEEK_H; r++)
         for(int c = 0; c < FULL_PEEK_W; c++)
@@ -615,6 +609,8 @@ static void behind_graph(void) { graph_screen(); }
    change graph; BACK leaves. */
 static uint32_t const pointer[19] = {0x01fc0,0x01fc0,0x018c0,0x018c0,0x018c0,0x018c0,0x7f8ff,0x7faff,0x60703,0x60f83,0x60703,0x7faff,0x7f8ff,0x018c0,0x018c0,0x018c0,0x018c0,0x01fc0,0x01fc0};
 
+static uint16_t pointer_colour = 0xf81f;
+
 static void draw_pointer(int cx, int cy)
 {
     /* the pointer is opaque: white inside its outline */
@@ -626,7 +622,7 @@ static void draw_pointer(int cx, int cy)
     }
     for(int r = 0; r < 19; r++)
         for(int b = 0; b < 19; b++)
-            if((pointer[r] >> (18 - b)) & 1) plot(cx - 9 + b, cy - 9 + r, 0xf81f);
+            if((pointer[r] >> (18 - b)) & 1) plot(cx - 9 + b, cy - 9 + r, pointer_colour);
 }
 
 static void fn_label_at(int i, int y);
@@ -664,7 +660,7 @@ static void trace_screen(void)
         draw_pointer(cx, cy);
         if(tr.coords) {
             coord_text(tr.x, y, t, sizeof t);
-            os_text(OS_X + cx + 9, OS_Y + cy + 2, OSF_SMALL, OS_BLACK, t);
+            graph_label(cx + 9, cy + 2, t);
         }
     }
     snprintf(t, sizeof t, "X=%s", xs);
@@ -699,7 +695,7 @@ static void trace(void)
         if(k == K_OK && nmark < NMARK) {
             bool ok;
             double y = fval(tr.fi, tr.x, &ok);
-            if(ok) { mark_x[nmark] = tr.x; mark_y[nmark] = y; nmark++; }
+            if(ok) { mark_x[nmark] = tr.x; mark_y[nmark] = y; mark_left[nmark] = true; mark_dy[nmark] = -11; nmark++; }
         }
         if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
             double v;
@@ -953,9 +949,9 @@ static void sketch_line(bool normal)
         if(ok) {
             if(normal && m == 0) seg3(col, GY0, col, GY1, SKETCH_COL);
             else line_through(x, y, normal ? -1 / m : m, SKETCH_COL);
+            pointer_colour = 0x07e0;
             draw_pointer(col, sy(y));
-            coord_text(x, y, t, sizeof t);
-            os_text(OS_X + col + 9, OS_Y + sy(y) + 2, OSF_SMALL, OS_BLACK, t);
+            pointer_colour = 0xf81f;
         }
         char const *what = normal ? "Normal" : "Tangent";
         os_text(OS_X + 378 - os_text_width(OSF_MENU, what), OS_Y + 150, OSF_MENU, OS_BLACK, what);
@@ -972,6 +968,16 @@ static void sketch_line(bool normal)
         if((k == K_OK || k == K_EXE) && ok && nsk < 24) {
             if(normal && m == 0) sk[nsk++] = (sketch_t){ 1, x, y, 0 };
             else sk[nsk++] = (sketch_t){ 0, x, y, normal ? -1 / m : m };
+            if(nmark < NMARK) {
+                /* right and above; left and below if that would sit on an
+                   earlier label */
+                bool over = false;
+                for(int i = 0; i < nmark; i++)
+                    if(abs(sx(mark_x[i]) - sx(x)) < 40 && abs(sy(mark_y[i]) - sy(y)) < 12) over = true;
+                mark_x[nmark] = x; mark_y[nmark] = y;
+                mark_left[nmark] = over; mark_dy[nmark] = over ? 2 : -11;
+                nmark++;
+            }
         }
         if(k == K_DOWN || k == K_UP) {
             int d = k == K_DOWN ? 1 : nfn - 1;
@@ -1184,7 +1190,7 @@ static void place_coords(int fi, double x, int col, int cy, char const *t)
     bool clash = tx + w > GX1 + 1 || (sy(0) >= ty && sy(0) < ty + 10)
         || (sx(0) >= tx && sx(0) < tx + w);
     if(clash) { tx = col - 8 - w; ty = cy + 2; }
-    os_text(OS_X + tx, OS_Y + ty, OSF_SMALL, OS_BLACK, t);
+    graph_label(tx, ty, t);
 }
 
 static void show_result(int fi, double x, double y, bool coords, char const *what)
