@@ -125,26 +125,35 @@ static void put_chunk(uint32_t size)
     reply("ok %u", g_put_got);
 }
 
+/* Saving a big add-in takes the OS a long while; reopening the USB link
+   afterwards in the same run proved unreliable (the calculator never came
+   back). So: close the link, save in parts, note the result in PUTLAST.TXT
+   and leave with code 3; MPM starts the (new) add-in, which opens a fresh
+   link, and the laptop asks "putstat" for the result. */
 static void put_end(void)
 {
     char t[64];
     int rc = -200;
+    usb_close();
     if(g_put_buf && g_put_got == g_put_size) {
-        /* Saving is an OS call: give the OS its USB back while it runs */
-        usb_close();
-        /* in 32 KB parts: a 1 MB add-in in one OS call froze the calculator */
         rc = 0;
         for(uint32_t off = 0; off < g_put_size && rc >= 0; off += 32768) {
             uint32_t n = g_put_size - off < 32768 ? g_put_size - off : 32768;
             rc = file_write_part(g_put_name, off, g_put_buf + off, n, g_put_size);
         }
-        usb_interface_t const *interfaces[] = { &usb_ff_bulk, NULL };
-        usb_open(interfaces, GINT_CALL_NULL);
-        usb_open_wait();
     }
     free(g_put_buf);
     g_put_buf = NULL;
-    snprintf(t, sizeof t, "put %s %u %d", g_put_name, (unsigned)g_put_got, rc);
+    int len = snprintf(t, sizeof t, "put %s %u %d", g_put_name, (unsigned)g_put_got, rc);
+    file_write("PUTLAST.TXT", t, len);
+    exit(3);
+}
+
+static void put_stat(void)
+{
+    char t[64] = "putstat none";
+    int n = file_read("PUTLAST.TXT", t, sizeof t - 1);
+    if(n > 0) t[n] = 0;
     usb_fxlink_text(t, 0);
 }
 
@@ -178,6 +187,9 @@ void cg_remote_poll(void)
         else if(ours && !strncmp(h.type, "pute", 16)) {
             if(h.size > 0) usb_fxlink_drop_transaction();
             put_end();
+        }
+        else if(ours && !strncmp(h.type, "putstat", 16)) {
+            put_stat();
         }
         else if(ours && !strncmp(h.type, "restart", 16)) {
             if(h.size > 0)
