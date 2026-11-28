@@ -144,6 +144,10 @@ int file_read(char const *name, void *buf, int max);
 /* Reads up to size bytes starting at offset (for streaming a big file);
    returns the number read, 0 at or past the end. */
 int file_read_part(char const *name, int offset, void *buf, int size);
+/* Storage files matching a pattern ("*.g3a"), in the OS's order, as MPM
+   lists add-ins. Returns how many were written to out, or an error. */
+typedef struct { char name[16]; uint32_t size; } file_entry_t;
+int file_list(char const *pattern, file_entry_t *out, int max);
 /* Creates or replaces the file. Sizes are rounded up to an even number of
    bytes (an OS limit). Returns 0 or an error. */
 int file_write(char const *name, void const *data, int size);
