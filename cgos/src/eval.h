@@ -31,5 +31,8 @@ extern value_t ev_ans;
 int ev_line(char const *ascii, expr_t *out);
 /* The error message of a code */
 char const *ev_message(int code);
+/* Write v as Calculate shows it: mode 0 as after EXE, 1 the standard
+   (exact) form, 2 the decimal (the FORMAT key toggles 1 and 2) */
+void ev_show(value_t v, int mode, expr_t *out);
 
 #endif

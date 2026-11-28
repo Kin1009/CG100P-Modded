@@ -47,6 +47,8 @@ void popup_dim(void);
 typedef struct {
     expr_t *expr;           /* what was typed (2D) */
     expr_t *res;            /* the result, as Casio-coded text */
+    value_t val;            /* the value (for FORMAT) */
+    bool decimal;           /* shown as a decimal now */
 } entry_t;
 
 static entry_t hist[MAXHIST];
@@ -625,6 +627,14 @@ static void execute(void)
     }
     hist[nhist].expr = line;
     hist[nhist].res = res;
+    hist[nhist].val = ev_ans;
+    {
+        /* is the result shown as a decimal? (it has no fraction, root or π) */
+        bool dec = true;
+        for(int k = 0; k < res->n; k++)
+            if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
+        hist[nhist].decimal = dec;
+    }
     nhist++;
     line = m2_new(NULL, 0, false);
     cur.e = line;
@@ -725,6 +735,13 @@ os_next_t calc_run(void)
         if(m != MOD_NONE && m != MOD_ALOCK)
             continue;                      /* SHIFT/ALPHA + a key with nothing on it */
 
+        if(k == K_FORMAT && nhist > 0 && (sel < 0 ? m2_empty(line) : true)) {
+            /* FORMAT (Toggle): standard form <-> decimal, on the selected or last result */
+            entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
+            h->decimal = !h->decimal;
+            ev_show(h->val, h->decimal ? 2 : 1, h->res);
+            continue;
+        }
         if(k == K_UP) {
             if(sel >= 0) { if(sel > 0) sel--; }
             else if(!m2_up(&cur) && nhist > 0) sel = 2 * nhist - 1;

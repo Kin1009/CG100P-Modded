@@ -37,6 +37,7 @@ static char const *p;
 static int err;
 static bool saw_decimal;     /* a decimal point was typed */
 static bool saw_exact;       /* a fraction template, root or pi was typed */
+static bool force_exact;     /* FORMAT: show the standard (exact) form whatever was typed */
 
 #define LIM 1000000000000000LL   /* 10^15: beyond this, exact parts give up */
 
@@ -797,7 +798,7 @@ static void put_sum(cursor_t *c, value_t const *v, int64_t const *n, bool first_
 /* Exact display, or false if Casio would show a decimal */
 static bool exact_form(value_t v, cursor_t *c)
 {
-    if(!v.exact || saw_decimal) return false;
+    if(!v.exact || (saw_decimal && !force_exact)) return false;
     if(v.n == 0) { m2_insert_string(c, "0"); return true; }
 
     bool any_pi = false, any_root = false;
@@ -841,7 +842,7 @@ static bool exact_form(value_t v, cursor_t *c)
     }
     if(digits > 10) return false;
     if(!any_root && D == 1) { put_sum(c, &v, n, true); return true; }
-    if(!any_root && !saw_exact) return false;          /* 7÷4 = 1.75 */
+    if(!any_root && !saw_exact && !force_exact) return false;          /* 7÷4 = 1.75 */
     if(!any_root) {
         /* Casio counts a fraction as a mixed number: whole, numerator,
            denominator and the separators must fit in 10 (4609/2520 =
@@ -878,6 +879,9 @@ char const *ev_message(int code)
     }
 }
 
+static void show(value_t v, int mode, expr_t *out);
+bool ev_last_auto;
+
 int ev_line(char const *ascii, expr_t *out)
 {
     p = ascii;
@@ -895,24 +899,37 @@ int ev_line(char const *ascii, expr_t *out)
     if(!err && (isnan(v.d) || isinf(v.d) || fabs(v.d) >= 1e100)) err = EV_MATH;
     if(err) return err;
     ev_ans = v;
+    ev_last_auto = saw_exact && !saw_decimal;
+    show(v, 0, out);
+    return EV_OK;
+}
+
+/* mode 0: as Calculate shows it after EXE; 1: standard (exact) form if
+   there is one; 2: decimal */
+static void show(value_t v, int mode, expr_t *out)
+{
     cursor_t c = { out, 0 };
+    m2_clear(out);
     double mag = fabs(v.d) > 1 ? fabs(v.d) : 1;
     if(fabs(v.im) < 1e-12 * mag) v.im = 0;
     if(v.im && fabs(v.d) < 1e-12 * fabs(v.im)) v.d = 0;
     if(v.im) {
-        /* a+bi: Casio writes the real part (if any), the sign, |b| (1 omitted), then i */
         if(v.d != 0) decimal(v.d, &c);
         double b = v.im;
         if(b < 0) m2_insert_string(&c, v.d != 0 ? "-" : "\x87");
         else if(v.d != 0) m2_insert_string(&c, "+");
         if(fabs(b) != 1) decimal(fabs(b), &c);
         m2_insert_string(&c, "\x7f\x50");
-        return EV_OK;
+        return;
     }
-    if(!exact_form(v, &c)) {
+    force_exact = (mode == 1);
+    bool ok = mode != 2 && exact_form(v, &c);
+    force_exact = false;
+    if(!ok) {
         m2_clear(out);
         c.e = out; c.pos = 0;
         decimal(v.d, &c);
     }
-    return EV_OK;
 }
+
+void ev_show(value_t v, int mode, expr_t *out) { show(v, mode, out); }
