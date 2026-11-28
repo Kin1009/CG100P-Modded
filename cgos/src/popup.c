@@ -377,7 +377,9 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
     while(1) {
         behind();
         popup_dim();
-        stretched_panel(ASK_Y, ASK_H, 0);
+        /* (Graph&Table's, measured with its title row, has the whole frame) */
+        if(popup_ask_title_y != 45) popup_frame(ASK_Y, ASK_H);
+        else stretched_panel(ASK_Y, ASK_H, 0);
         os_text(OS_X + 43, OS_Y + popup_ask_title_y, OSF_MENU, OS_BLACK, title);
         for(int k = 0; k < n; k++) {
             int y = ASK_ITEM0 + PITCH * k;
