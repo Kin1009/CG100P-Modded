@@ -16,6 +16,7 @@
    emulator: see ~/dev/cg100/CG100-KNOWLEDGE.md (laptop). */
 #include "osfont.h"
 #include <gint/display.h>
+#include <stddef.h>
 
 typedef struct { uint32_t data, index; uint8_t rows; } propfont_t;
 
@@ -26,6 +27,25 @@ static propfont_t const fonts[] = {
     [OSF_SERIF]  = { 0x804bccc6, 0x804bd2c0, 11 },
     [OSF_NARROW] = { 0x804bd75c, 0x804bde7c, 16 },
 };
+
+/* Two-byte codes in the menu font: lead byte -> the page's own font */
+static propfont_t const pages[] = {
+    { 0x804b6956, 0x804b8606, 18 },   /* E5 */
+    { 0x804b8a06, 0x804ba6c8, 18 },   /* E6 */
+    { 0x804baac8, 0x804bb2f0, 18 },   /* E7 */
+    { 0x804b6440, 0x804b6506, 18 },   /* 7F */
+};
+
+static propfont_t const *page_of(unsigned char lead)
+{
+    switch(lead) {
+    case 0xE5: return &pages[0];
+    case 0xE6: return &pages[1];
+    case 0xE7: return &pages[2];
+    case 0x7F: return &pages[3];
+    default:   return NULL;
+    }
+}
 
 #define MATH_BASE  0x8049b184u
 #define MATH_ADV   18
@@ -109,8 +129,11 @@ static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int d
         return x;
     }
     propfont_t const *f = &fonts[font];
-    for(; *s; s++)
-        x += prop_char(x, y, f, (unsigned char)*s, color, draw);
+    for(; *s; s++) {
+        propfont_t const *pg = (font == OSF_MENU) ? page_of((unsigned char)*s) : NULL;
+        if(pg && s[1]) { s++; x += prop_char(x, y, pg, (unsigned char)*s, color, draw); }
+        else x += prop_char(x, y, f, (unsigned char)*s, color, draw);
+    }
     return x;
 }
 

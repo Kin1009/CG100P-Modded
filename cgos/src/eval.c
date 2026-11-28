@@ -446,7 +446,9 @@ static value_t primary(void)
     static struct { char const *name; int fn, nargs; } const fns[] = {
         { "asin(", 1, 1 }, { "acos(", 2, 1 }, { "atan(", 3, 1 }, { "sin(", 4, 1 }, { "cos(", 5, 1 },
         { "tan(", 6, 1 }, { "sqrt(", 7, 1 }, { "ln(", 8, 1 }, { "log(", 9, 1 }, { "logb(", 10, 2 },
-        { "root(", 11, 2 }, { "mixed(", 12, 3 },
+        { "root(", 11, 2 }, { "mixed(", 12, 3 }, { "abs(", 13, 1 }, { "GCD(", 14, 2 },
+        { "LCM(", 15, 2 }, { "Int(", 16, 1 }, { "Frac(", 17, 1 }, { "Intg(", 18, 1 },
+        { "sinh(", 19, 1 }, { "cosh(", 20, 1 }, { "tanh(", 21, 1 },
     };
     if(*p == '(') {
         p++;
@@ -483,6 +485,22 @@ static value_t primary(void)
                 return r;
             }
             return v_pow(a[1], v_inv(a[0])); }
+        case 13: {
+            if(a[0].exact && a[0].n <= 1) { value_t r = a[0]; if(r.n) r.t[0].p = r.t[0].p < 0 ? -r.t[0].p : r.t[0].p; r.d = fabs(r.d); return r; }
+            return a[0].d < 0 ? v_neg(a[0]) : a[0]; }
+        case 14: case 15: {
+            int64_t x1, d1, x2, d2;
+            if(!is_rational(a[0], &x1, &d1) || !is_rational(a[1], &x2, &d2) || d1 != 1 || d2 != 1) { err = EV_MATH; return inexact(0); }
+            int64_t g = gcd64(x1, x2);
+            if(fns[i].fn == 14) return rational(g, 1);
+            if(g == 0) return rational(0, 1);
+            return rational((x1 < 0 ? -x1 : x1) / g * (x2 < 0 ? -x2 : x2), 1); }
+        case 16: return rational((int64_t)trunc(a[0].d), 1);
+        case 17: return v_sub(a[0], rational((int64_t)trunc(a[0].d), 1));
+        case 18: return rational((int64_t)floor(a[0].d), 1);
+        case 19: return inexact(sinh(a[0].d));
+        case 20: return inexact(cosh(a[0].d));
+        case 21: return inexact(tanh(a[0].d));
         case 12: {
             saw_exact = true;
             value_t f = v_div(a[1], a[2]);

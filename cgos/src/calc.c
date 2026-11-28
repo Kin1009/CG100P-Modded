@@ -34,6 +34,7 @@
 
 extern bopti_image_t img_calc_status, img_calc_tabs;
 extern bopti_image_t img_mod_shift, img_mod_alpha, img_mod_alock;
+extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
 void popup_dim(void);
 
 #define TOP       24      /* first content row with text */
@@ -53,6 +54,33 @@ static expr_t *line;        /* the input line */
 static cursor_t cur;
 static int sel = -1;        /* selected history line: 2i = expression i, 2i+1 = result i */
 static int scroll;          /* rows of the history above the view */
+static int hscroll;         /* px of the input line scrolled off to the left */
+static bool no_cursor;      /* behind a popup: the cursor is hidden */
+
+/* Long lines (measured on OS 02.20): text stops at x 359 and a blue
+   marker sits at x 361-375 (rows L+3..L+17); a scrolled input line shows a
+   blue marker at x 3-17 over its text. Input line: filled; history: outline. */
+static uint16_t const mark_right_fill[15] = {0x6000,0x7800,0x7e00,0x7f80,0x7fe0,0x7ff8,0x7ffe,
+    0x7fff,0x7ffe,0x7ff8,0x7fe0,0x7f80,0x7e00,0x7800,0x6000};
+static uint16_t const mark_right_line[15] = {0x6000,0x7800,0x7e00,0x6f80,0x63e0,0x60f8,0x603e,
+    0x600f,0x603e,0x60f8,0x63e0,0x6f80,0x7e00,0x7800,0x6000};
+static uint16_t const mark_left_fill[15] = {0x0003,0x000f,0x003f,0x00ff,0x03ff,0x0fff,0x3fff,
+    0x7fff,0x3fff,0x0fff,0x03ff,0x00ff,0x003f,0x000f,0x0003};
+#define TEXT_END 359
+#define CUR_MAX  342        /* the cursor is kept at or left of this x */
+
+static void marker(int x, int L, uint16_t const *bits, bool flip)
+{
+    for(int r = 0; r < 15; r++)
+        for(int c = 0; c < 15; c++) {
+            int b = flip ? 14 - c : c;
+            if((bits[r] >> (14 - b)) & 1) {
+                int yy = L + 3 + r;
+                if(yy >= 23 && yy <= BOTTOM)
+                    gint_vram[DWIDTH * (OS_Y + yy) + OS_X + x + c] = 0x001f;
+            }
+        }
+}
 
 enum { MOD_NONE, MOD_SHIFT, MOD_ALPHA, MOD_ALOCK, MOD_ALOCK_SHIFT };
 static int mod;
@@ -130,6 +158,14 @@ static void scrollbar(void)
 
 static void draw_screen(void);
 
+/* What a popup sees behind it: the screen without the cursor */
+static void draw_behind(void)
+{
+    no_cursor = true;
+    draw_screen();
+    no_cursor = false;
+}
+
 static void draw(void)
 {
     draw_screen();
@@ -140,7 +176,8 @@ static void draw_screen(void)
 {
     dclear(OS_BLACK);
     drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
-    dimage(OS_X, OS_Y, &img_calc_status);
+    dimage(OS_X, OS_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg
+                     : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
     if(mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) dimage(OS_X + 16, OS_Y, &img_mod_shift);
     else if(mod == MOD_ALPHA) dimage(OS_X + 16, OS_Y, &img_mod_alpha);
     else if(mod == MOD_ALOCK) dimage(OS_X + 16, OS_Y, &img_mod_alock);
@@ -161,13 +198,32 @@ static void draw_screen(void)
                     drect(OS_X + x, OS_Y + y0, OS_X + x + w - 1, OS_Y + y1, OS_BLACK);
                 m2_draw_color(e, x, y + up, OS_WHITE);
             }
-            else
+            else {
+                if(!j && w > TEXT_END + 1) m2_clip_x(0, TEXT_END);
                 m2_draw(e, x, y + up, NULL);
+                m2_clip_x(0, OS_W - 1);
+                if(!j && w > TEXT_END + 1) marker(361, y + up, mark_right_line, false);
+            }
             y += up + down + GAP;
         }
     }
     m2_measure(line, &w, &up, &down);
-    m2_draw(line, 0, y + up, sel < 0 ? &cur : NULL);
+    if(sel < 0) {
+        /* Keep the cursor in view: measure where it lands, scroll, redraw */
+        m2_clip(-1000, -1000);
+        m2_draw(line, -hscroll, y + up, &cur);
+        int cx = m2_cursor_x;
+        if(cx > CUR_MAX) hscroll += cx - CUR_MAX;
+        if(cx < 18 && hscroll > 0) { hscroll -= 18 - cx; if(hscroll < 0) hscroll = 0; }
+        if(hscroll > w - CUR_MAX) hscroll = w > CUR_MAX ? w - CUR_MAX : 0;
+        m2_clip(23, BOTTOM);
+    }
+    else hscroll = 0;
+    m2_clip_x(0, TEXT_END);
+    m2_draw(line, -hscroll, y + up, (sel < 0 && !no_cursor) ? &cur : NULL);
+    m2_clip_x(0, OS_W - 1);
+    if(hscroll > 0) marker(3, y + up, mark_left_fill, false);
+    if(w - hscroll > TEXT_END + 1) marker(361, y + up, mark_right_fill, false);
     m2_clip(0, OS_H - 1);
 
     scrollbar();
@@ -191,6 +247,140 @@ static void error_popup(char const *msg)
     dupdate();
     key_wait_release();
     key_wait();
+}
+
+
+//--- Menus: SETTINGS, VARIABLE, CATALOG (contents read off the real OS) -----------
+
+static int complex_mode;     /* 0 Real, 1 a+bi, 2 r∠θ (shown only, for now) */
+static int display_mode;     /* 0 Norm1 */
+
+static void settings_menu(void)
+{
+    static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
+    static char const *const angle_val[3] = { "Degree", "Radian", "Gradian" };
+    static int const angle_code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
+    static char const *const cplx[3] = { "Real", "a+b\x7f\x50", "r\x7f\x54\xe6\x47" };
+    int sel = 0;
+    while(1) {
+        int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
+        popitem_t items[9] = {
+            { "Angle", angle_val[ai], POP_CHEVRON },
+            { "Complex Mode", cplx[complex_mode], POP_CHEVRON },
+            { "Display", "Norm1", POP_CHEVRON },
+            { "Fraction Result", "", POP_CHEVRON },
+            { "Simplify", "Auto", POP_CHEVRON },
+            { "\x86\xe6\x4f Result", NULL, POP_TOGGLE_ON },
+            { "\xa9" "10\xe5\xb5 Key", "", POP_CHEVRON },
+            { "Show Option Numbers", NULL, POP_TOGGLE_ON },
+            { "FORMAT Key", "Toggle", POP_CHEVRON },
+        };
+        sel = popup_list("Settings", items, 9, sel, draw_behind);
+        if(sel < 0) return;
+        if(sel == 0) {
+            popitem_t o[3];
+            for(int i = 0; i < 3; i++) {
+                o[i].label = angles[i]; o[i].value = NULL;
+                o[i].flags = POP_CHECK_ANY | (i == ai ? POP_CHECK : 0);
+            }
+            int c = popup_list("Settings > Angle", o, 3, ai, draw_behind);
+            if(c >= 0) ev_angle = angle_code[c];
+        }
+        if(sel == 1) {
+            popitem_t o[3];
+            for(int i = 0; i < 3; i++) {
+                o[i].label = cplx[i]; o[i].value = NULL;
+                o[i].flags = POP_CHECK_ANY | (i == complex_mode ? POP_CHECK : 0);
+            }
+            int c = popup_list("Settings > Complex Mode", o, 3, complex_mode, draw_behind);
+            if(c >= 0) complex_mode = c;
+        }
+        if(sel == 2) {
+            popitem_t o[3] = { { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
+                               { "Sci", NULL, POP_CHEVRON | POP_CHECK_ANY },
+                               { "Norm", NULL, POP_CHEVRON | POP_CHECK_ANY | POP_CHECK } };
+            popup_list("Settings > Display", o, 3, 2, draw_behind);
+        }
+    }
+}
+
+static void variable_menu(void)
+{
+    static char const *const top[5] = { "Alpha", "Function", "Vector", "Matrix", "List" };
+    popitem_t items[5];
+    for(int i = 0; i < 5; i++) { items[i].label = top[i]; items[i].value = NULL; items[i].flags = POP_CHEVRON; }
+    int c = popup_list("Variable", items, 5, 0, draw_behind);
+    if(c != 0) return;
+    static char labels[26][2];
+    static char values[26][24];
+    popitem_t v[26];
+    for(int i = 0; i < 26; i++) {
+        labels[i][0] = 'A' + i; labels[i][1] = 0;
+        double d = ev_vars[i].d;
+        if(d == (long long)d && d > -1e9 && d < 1e9) snprintf(values[i], 24, "%lld", (long long)d);
+        else snprintf(values[i], 24, "%.6g", d);
+        v[i].label = labels[i]; v[i].value = values[i]; v[i].flags = POP_CHEVRON;
+    }
+    c = popup_list("Variable", v, 26, 0, draw_behind);
+    if(c >= 0) { char t[2] = { (char)('A' + c), 0 }; m2_insert_string(&cur, t); }
+}
+
+/* Catalog: categories and the functions they insert (Casio-coded text,
+   or a template). Entries without an action are listed but do nothing yet. */
+typedef struct { char const *label; char const *insert; int tmpl; } cat_item_t;
+typedef struct { char const *name; cat_item_t const *items; int n; } cat_t;
+
+static cat_item_t const cat_func[] = {
+    { "1st Derivative (d/d\x90)", NULL, 0 }, { "2nd Derivative (d\xe5\xc2/d\x90\xe5\xc2)", NULL, 0 },
+    { "Integration (\xe6\xbb)", NULL, 0 }, { "Summation (\xe5\x51)", NULL, 0 },
+    { "Solve Equation (SolveN)", NULL, 0 }, { "Remainder of Integer\xb9Integer", NULL, 0 },
+    { "Integer Part of Int\xb9Int", NULL, 0 }, { "Simplification", NULL, 0 },
+    { "Function Minimum", NULL, 0 }, { "Function Maximum", NULL, 0 },
+};
+static cat_item_t const cat_prob[] = {
+    { "Factorial (!)", "!", 0 }, { "Permutation (P)", NULL, 0 }, { "Combination (C)", NULL, 0 },
+    { "Random Number (0 to 1)", NULL, 0 }, { "Random Integer (n to m)", NULL, 0 },
+    { "Random Number (Normal)", NULL, 0 }, { "Random Number (Binomial)", NULL, 0 },
+    { "Random Num (0 to 1) to List", NULL, 0 }, { "Random Sample from List", NULL, 0 },
+};
+static cat_item_t const cat_num[] = {
+    { "Absolute Value", NULL, IT_ABS }, { "GCD", "GCD(", 0 }, { "LCM", "LCM(", 0 },
+    { "Integer Part", "Int(", 0 }, { "Fraction Part", "Frac(", 0 }, { "Round Off", "Rnd(", 0 },
+    { "Largest Integer", "Intg(", 0 }, { "Round Internal", NULL, 0 }, { "Division Remainder", NULL, 0 },
+    { "Remainder Exponentiation", NULL, 0 },
+};
+static cat_item_t const cat_hyp[] = {
+    { "sinh", "sinh(", 0 }, { "cosh", "cosh(", 0 }, { "tanh", "tanh(", 0 },
+    { "sinh\xe5\xca", "asinh(", 0 }, { "cosh\xe5\xca", "acosh(", 0 }, { "tanh\xe5\xca", "atanh(", 0 },
+};
+static cat_item_t const cat_empty[] = { { "", NULL, 0 } };
+static cat_t const catalog[] = {
+    { "History (Pin\xe6\x9e)", cat_empty, 0 }, { "Function Analysis", cat_func, 10 },
+    { "Probability", cat_prob, 9 }, { "Numeric Calc", cat_num, 10 }, { "Vector", cat_empty, 0 },
+    { "Matrix", cat_empty, 0 }, { "Complex Number", cat_empty, 0 }, { "Hyperbolic Calc", cat_hyp, 6 },
+    { "Variable Data", cat_empty, 0 }, { "Unit Conversions", cat_empty, 0 },
+    { "Angle/Coord/Sexa", cat_empty, 0 }, { "Distribution", cat_empty, 0 },
+    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "All", cat_empty, 0 },
+};
+
+static void catalog_menu(void)
+{
+    int n = sizeof catalog / sizeof *catalog, sel = 0;
+    popitem_t items[16];
+    for(int i = 0; i < n; i++) { items[i].label = catalog[i].name; items[i].value = NULL; items[i].flags = POP_CHEVRON; }
+    while(1) {
+        sel = popup_list("Catalog", items, n, sel, draw_behind);
+        if(sel < 0) return;
+        cat_t const *c = &catalog[sel];
+        if(!c->n) continue;
+        popitem_t sub[16];
+        for(int i = 0; i < c->n; i++) { sub[i].label = c->items[i].label; sub[i].value = NULL; sub[i].flags = 0; }
+        int k = popup_list("Catalog", sub, c->n, 0, draw_behind);
+        if(k < 0) continue;
+        if(c->items[k].tmpl) m2_insert_template(&cur, c->items[k].tmpl);
+        else if(c->items[k].insert) m2_insert_string(&cur, c->items[k].insert);
+        return;
+    }
 }
 
 //--- Input ---------------------------------------------------------------------
@@ -362,11 +552,20 @@ os_next_t calc_run(void)
             else mod = MOD_ALPHA;
             continue;
         }
+        if((k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG) && mod != MOD_SHIFT) {
+            mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
+            sel = -1;
+            if(k == K_SETTINGS) settings_menu();
+            if(k == K_VARIABLE) variable_menu();
+            if(k == K_CATALOG) catalog_menu();
+            continue;
+        }
+        if(k == K_TOOLS && mod == MOD_SHIFT) { mod = MOD_NONE; continue; }
         if(k == K_TOOLS) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
             static char const *const items[] = {
                 "m" CH_MUL "n", "Delete Line", "Delete All", "Prime Factorization" };
-            int c = popup_menu("Tools", items, 4, draw_screen);
+            int c = popup_menu("Tools", items, 4, draw_behind);
             if(c == 1 && nhist > 0) {                 /* Delete Line: the selected or last entry */
                 int i = sel >= 0 ? sel / 2 : nhist - 1;
                 m2_free(hist[i].expr);
@@ -377,7 +576,7 @@ os_next_t calc_run(void)
             }
             if(c == 2) {
                 static char const *const yn[] = { "OK", "Cancel" };
-                if(popup_menu("Delete All?", yn, 2, draw_screen) == 0) {
+                if(popup_menu("Delete All?", yn, 2, draw_behind) == 0) {
                     clear_history();
                     reset_line();
                 }

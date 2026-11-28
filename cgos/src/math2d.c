@@ -57,12 +57,15 @@ static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
 #endif
 
 static int clip0 = 0, clip1 = OS_H - 1;   /* rows that may be drawn */
+static int clipx0 = 0, clipx1 = OS_W - 1; /* columns */
+int m2_cursor_x;                          /* x where the cursor was last drawn */
 
 void m2_clip(int y0, int y1) { clip0 = y0; clip1 = y1; }
+void m2_clip_x(int x0, int x1) { clipx0 = x0; clipx1 = x1; }
 
 static void px(int x, int y)
 {
-    if(y < clip0 || y > clip1) return;
+    if(y < clip0 || y > clip1 || x < clipx0 || x > clipx1) return;
     x += OS_X; y += OS_Y;
     if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT)
         gint_vram[DWIDTH * y + x] = ink;
@@ -302,6 +305,8 @@ void m2_insert_template(cursor_t *c, int kind)
         it->a = m2_new(c->e, at, true); it->b = m2_new(c->e, at, sm); break;
     case IT_POWB:
         it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, true); break;
+    case IT_ABS:
+        it->a = m2_new(c->e, at, sm); break;
     }
     c->e = it->a;
     c->pos = 0;
@@ -442,6 +447,9 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
    font) at x + 55 on a line 11 rows lower, then "(" at x + 54 + base width */
 #define LOG_W     (3 * BIG_ADV)
 #define LOGB_SUB  11
+/* |a| (measured, |-5|): 3 px bars at x+2 and 3 px after the contents,
+   contents at x+7, reaching 4 rows above them; width = contents + 15 */
+#define ABS_IN    7
 /* a b/c: the whole part starts 3 px in */
 #define MIXED_X   3
 
@@ -491,6 +499,10 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         m2_measure(it->b, &bw, &bu, &bd);
         *w = aw + bw + 3; *up = (bu + 6 > au) ? bu + 6 : au; *down = ad;
         break;
+    case IT_ABS:
+        m2_measure(it->a, &aw, &au, &ad);
+        *w = aw + 15; *up = au + 4; *down = ad;
+        break;
     }
 }
 
@@ -539,6 +551,7 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
     if(at < e->n)
         measure_item(&e->it[at], e->small, &w, &up, &down);
     int cw = e->small ? 2 : 3;
+    m2_cursor_x = x;
     uint16_t saved = ink;
     ink = OS_BLACK;
     for(int i = 0; i < cw; i++)
@@ -670,6 +683,15 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
             xx += bw;
             glyph(xx, Lg, ')', false);
             break; }
+        case IT_ABS: {
+            int aw, au, ad;
+            m2_measure(it->a, &aw, &au, &ad);
+            for(int k = 0; k < 3; k++) {
+                vline(x + 2 + k, L - au - 4, L + ad);
+                vline(x + ABS_IN + aw + 3 + k, L - au - 4, L + ad);
+            }
+            m2_draw(it->a, x + ABS_IN, L, c);
+            break; }
         case IT_POWB: {
             int aw, au, ad;
             m2_measure(it->a, &aw, &au, &ad);
@@ -752,6 +774,11 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             break;
         case IT_POW:
             n = put(out, n, size, "^(");
+            n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ")");
+            break;
+        case IT_ABS:
+            n = put(out, n, size, "abs(");
             n = ascii_expr(it->a, out, n, size);
             n = put(out, n, size, ")");
             break;

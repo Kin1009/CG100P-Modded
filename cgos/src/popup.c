@@ -11,6 +11,7 @@
 #include "osfont.h"
 #include "popup_assets.h"
 #include "popup_panel.h"
+#include "badges.h"
 
 
 #define ITEM0   72
@@ -40,7 +41,29 @@ void popup_dim(void)
                 px(x, y, OS_BLACK);
 }
 
-static void draw(char const *title, char const *const *items, int n, int sel, void (*behind)(void))
+#define POP_ROWS 5
+
+static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c)
+{
+    for(int r = 0; r < h; r++)
+        for(int i = 0; i < w; i++)
+            if((rows[r] >> (31 - i)) & 1) px(x + i, y + r, c);
+}
+
+static void badge(int x, int y, int k, bool sel)
+{
+    if(k >= BADGES) return;
+    for(int r = 0; r < 22; r++)
+        for(int i = 0; i < 24; i++) {
+            bool on = (badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1;
+            if(sel) on = !on;
+            if(on) px(x + i, y + r, OS_BLACK);
+            else if(sel) px(x + i, y + r, OS_WHITE);
+        }
+}
+
+static void draw(char const *title, popitem_t const *items, int n, int sel, int top,
+                 void (*behind)(void))
 {
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
     behind();
@@ -55,9 +78,15 @@ static void draw(char const *title, char const *const *items, int n, int sel, vo
     int tw = os_text_width(OSF_MENU, title);
     os_text(OS_X + 191 - tw / 2, OS_Y + 45, OSF_MENU, OS_BLACK, title);
 
-    for(int k = 0; k < n && k < 5; k++) {
-        int y = ITEM0 + PITCH * k;
-        bool s = (k == sel);
+    bool checks = false;
+    for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
+    int dx = checks ? 18 : 0;
+
+    for(int k = 0; k < POP_ROWS && top + k < n; k++) {
+        int i = top + k, y = ITEM0 + PITCH * k;
+        popitem_t const *it = &items[i];
+        bool s = (i == sel);
+        uint16_t fg = s ? OS_WHITE : OS_BLACK;
         if(s) {
             for(int r = y - 4; r <= y + 21; r++) {
                 bool edge = (r == y - 4 || r == y + 21);
@@ -65,33 +94,84 @@ static void draw(char const *title, char const *const *items, int n, int sel, vo
                     px(x, r, OS_BLACK);
             }
         }
-        else if(k + 1 != sel) {
+        else if(i + 1 != sel && k < POP_ROWS - 1) {
             for(int x = 32; x <= 344; x += 2)
                 px(x, y + 21, OS_BLACK);
         }
-        if(k < 4)
-            blit(BADGE_X, y - 2, s ? badges_sel[k] : badges_uns[k], 24, 22);
-        os_text(OS_X + TEXT_X, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
+        badge(BADGE_X + dx, y - 2, i, s);
+        if(it->flags & POP_CHECK)
+            for(int r = 0; r < 7; r++)
+                for(int b = 0; b < 10; b++)
+                    if((check_bits[r] >> (15 - b)) & 1) px(44 + b, y + 5 + r, s ? OS_WHITE : 0x001f);
+        os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, fg, it->label);
+        if(it->value) {
+            int vw = os_text_width(OSF_MENU, it->value);
+            os_text(OS_X + 322 - vw, OS_Y + y, OSF_MENU, fg, it->value);
+        }
+        if(it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) {
+            if(it->flags & POP_TOGGLE_ON) bits1(297, y + 1, toggle_on_bits, 15, 26, fg);
+            else {
+                /* off: the same outline, knob on the left */
+                uint32_t off[15];
+                for(int r = 0; r < 15; r++) {
+                    uint32_t v = toggle_on_bits[r], o = 0;
+                    for(int b = 0; b < 26; b++) if((v >> (31 - b)) & 1) o |= 1u << (31 - (25 - b));
+                    off[r] = o;
+                }
+                bits1(297, y + 1, off, 15, 26, fg);
+            }
+        }
+        if(it->flags & POP_CHEVRON)
+            for(int r = 0; r < 10; r++)
+                for(int b = 0; b < 6; b++)
+                    if((chevron_bits[r] >> (7 - b)) & 1) px(333 + b, y + 4 + r, fg);
+    }
+
+    if(n > POP_ROWS) {
+        int t0 = 68, t1 = 194, track = t1 - t0 + 1;
+        int len = track * POP_ROWS / n;
+        int y0 = t0 + (track * top + n / 2) / n, y1 = y0 + len - 1;
+        if(y1 > t1) { y1 = t1; y0 = t1 - len + 1; }
+        for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
+        for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
     dupdate();
 }
 
-int popup_menu(char const *title, char const *const *items, int n, void (*behind)(void))
+/* Key that picks item i directly: 1-9, 0, then A-E (XTT, FRAC, SQRT, POW, x²) */
+static int pick_key(int i)
 {
-    static int const digit[4] = { K_1, K_2, K_3, K_4 };
-    int sel = 0;
+    static int const keys[BADGES] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0,
+        K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE };
+    return i < BADGES ? keys[i] : -1;
+}
+
+int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
+{
+    int top = 0;
+    if(sel < 0 || sel >= n) sel = 0;
     key_wait_release();
     while(1) {
-        draw(title, items, n, sel, behind);
+        if(sel < top) top = sel;
+        if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
+        draw(title, items, n, sel, top, behind);
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
-        if(k == K_OK || k == K_EXE) break;
-        for(int i = 0; i < 4 && i < n; i++)
-            if(k == digit[i]) { sel = i; goto done; }
-        if(k == K_BACK || k == K_TOOLS) { sel = -1; break; }
+        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
+        for(int i = 0; i < n && i < BADGES; i++)
+            if(k == pick_key(i)) { sel = i; goto done; }
+        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; break; }
     }
 done:
     key_wait_release();
     return sel;
+}
+
+int popup_menu(char const *title, char const *const *labels, int n, void (*behind)(void))
+{
+    popitem_t items[16];
+    if(n > 16) n = 16;
+    for(int i = 0; i < n; i++) { items[i].label = labels[i]; items[i].value = NULL; items[i].flags = 0; }
+    return popup_list(title, items, n, 0, behind);
 }

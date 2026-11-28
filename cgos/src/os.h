@@ -26,6 +26,12 @@ int home_run(void);
 /* The OS's list popup over the screen that behind() draws (without dupdate).
    Returns the item picked, or -1 (BACK). */
 int popup_menu(char const *title, char const *const *items, int n, void (*behind)(void));
+/* The general list popup: values right-aligned, chevrons, checks, toggles;
+   scrolls past 5 items. sel = item selected at first. */
+enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP_TOGGLE_OFF = 16 };
+typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
+int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
+void popup_dim(void);
 /* Calculate */
 os_next_t calc_run(void);
 /* An app that is not built yet. */

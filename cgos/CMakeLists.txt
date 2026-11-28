@@ -9,4 +9,5 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CGOS"
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   SOURCES ${CGOS_SOURCES}
   ASSETS assets/home_cells.png assets/statusbar_home.png assets/calc_status.png assets/calc_tabs.png
-  assets/mod_shift.png assets/mod_alpha.png assets/mod_alock.png)
+  assets/mod_shift.png assets/mod_alpha.png assets/mod_alock.png
+  assets/calc_status_deg.png assets/calc_status_gra.png)

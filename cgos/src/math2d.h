@@ -15,6 +15,7 @@ typedef enum {
     IT_NROOT,   /* a-th root of b (a small, top left) */
     IT_LOGB,    /* log_a(b) */
     IT_POWB,    /* empty base a raised to b: ^ or x² with nothing before them */
+    IT_ABS,     /* |a| */
 } itemkind_t;
 
 /* Tokens: several characters typed and deleted as one (sin(, Ans...) */
@@ -70,6 +71,9 @@ int m2_ink_up(expr_t const *e);
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c);
 /* Only rows y0..y1 are drawn from now on (screen rows, 0 = top) */
 void m2_clip(int y0, int y1);
+void m2_clip_x(int x0, int x1);
+/* Set by m2_draw: the x at which it drew the cursor */
+extern int m2_cursor_x;
 void m2_draw_color(expr_t const *e, int x, int L, uint16_t color);
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
