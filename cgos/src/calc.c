@@ -35,6 +35,7 @@
 extern bopti_image_t img_calc_status, img_calc_tabs;
 extern bopti_image_t img_mod_shift, img_mod_alpha, img_mod_alock;
 extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
+extern bopti_image_t img_tabs_vec, img_tabs_mat, img_status_list;
 void popup_dim(void);
 
 #define TOP       24      /* first content row with text */
@@ -56,6 +57,57 @@ static int sel = -1;        /* selected history line: 2i = expression i, 2i+1 = 
 static int scroll;          /* rows of the history above the view */
 static int hscroll;         /* px of the input line scrolled off to the left */
 static bool no_cursor;      /* behind a popup: the cursor is hidden */
+static int tab;             /* 0 Calculation, 1 Vector, 2 Matrix (NEXTTAB goes right, wraps) */
+static int list_sel[3], list_top[3];
+
+/* Vector / Matrix tabs (measured): title in blue in the maths font at
+   (0, 24); rows of 24 px from y 48, 6 shown; " Vct A" from x 0, ":" at 216,
+   the value at 234; the selected row is a black bar x 0-378 with a "•••"
+   button at x 354; other rows end in a chevron at x 366, y+7; scrollbar at
+   x 380-382 over rows 48-191. */
+#define LIST_ITEMS 26
+static uint32_t const more_icon[24] = {0,0,0,0x000f8000,0x003fe000,0x00fff800,0x00fff800,0x01fffc00,
+    0x01fffc00,0x03fffe00,0x0318c600,0x0318c600,0x0318c600,0x03fffe00,0x01fffc00,0x01fffc00,
+    0x00fff800,0x00fff800,0x003fe000,0x000f8000,0,0,0,0};
+static uint8_t const row_chevron[10] = {0xc0,0xe0,0x70,0x38,0x1c,0x1c,0x38,0x70,0xe0,0xc0};
+
+static void draw_list_tab(void)
+{
+    char const *title = tab == 1 ? "Vector" : "Matrix";
+    char const *pre = tab == 1 ? " Vct " : " Mat ";
+    dimage(OS_X, OS_Y, &img_status_list);
+    os_text(OS_X, OS_Y + 24, OSF_MATH, 0x001f, title);
+    int sel = list_sel[tab], top = list_top[tab];
+    for(int k = 0; k < 6 && top + k < LIST_ITEMS; k++) {
+        int i = top + k, y = 48 + 24 * k;
+        bool s = (i == sel);
+        uint16_t fg = s ? OS_WHITE : OS_BLACK;
+        if(s) drect(OS_X, OS_Y + y, OS_X + 378, OS_Y + y + 23, OS_BLACK);
+        char name[8];
+        snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
+        os_text(OS_X, OS_Y + y, OSF_MATH, fg, name);
+        os_text(OS_X + 216, OS_Y + y, OSF_MATH, fg, ":None");
+        if(s) {
+            for(int r = 0; r < 24; r++)
+                for(int b = 0; b < 25; b++)
+                    if((more_icon[r] >> (31 - b)) & 1)
+                        gint_vram[DWIDTH * (OS_Y + y + r) + OS_X + 354 + b] = OS_WHITE;
+        }
+        else {
+            for(int r = 0; r < 10; r++)
+                for(int b = 0; b < 6; b++)
+                    if((row_chevron[r] >> (7 - b)) & 1)
+                        gint_vram[DWIDTH * (OS_Y + y + 7 + r) + OS_X + 366 + b] = OS_BLACK;
+        }
+    }
+    int t0 = 48, t1 = 191, track = t1 - t0 + 1;
+    /* Casio's thumb (31 rows) fits 28 entries; the two after Z are not known yet */
+    int len = (track * 6 + 14) / 28, y0 = t0 + track * top / 28, y1 = y0 + len - 1;
+    drect(OS_X + 381, OS_Y + y0, OS_X + 381, OS_Y + y1, OS_BLACK);
+    drect(OS_X + 380, OS_Y + y0 + 1, OS_X + 380, OS_Y + y1 - 1, OS_BLACK);
+    drect(OS_X + 382, OS_Y + y0 + 1, OS_X + 382, OS_Y + y1 - 1, OS_BLACK);
+    dimage(OS_X, OS_Y + 193, tab == 1 ? &img_tabs_vec : &img_tabs_mat);
+}
 
 /* Long lines (measured on OS 02.20): text stops at x 359 and a blue
    marker sits at x 361-375 (rows L+3..L+17); a scrolled input line shows a
@@ -176,6 +228,7 @@ static void draw_screen(void)
 {
     dclear(OS_BLACK);
     drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
+    if(tab) { draw_list_tab(); return; }
     dimage(OS_X, OS_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg
                      : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
     if(mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) dimage(OS_X + 16, OS_Y, &img_mod_shift);
@@ -386,7 +439,7 @@ static void catalog_menu(void)
 //--- Input ---------------------------------------------------------------------
 
 typedef struct { int key; int kind; char const *text; } action_t;
-enum { A_TEXT = 100, A_TOKEN, A_POW2, A_EPOW, A_EXP10 };
+enum { A_TEXT = 100, A_TOKEN, A_POW2, A_EPOW, A_EXP10, A_INS };
 
 /* What each key types: plain, after SHIFT, after ALPHA (from the scrape of
    Calculate/keys on OS 02.20). Codes: ° 8C, θ E647, → E691, ∠ 7F54, i 7F50,
@@ -416,6 +469,7 @@ static action_t const shifted[] = {
     { K_LPAR, A_TEXT, "=" }, { K_PLUS, A_TEXT, "\x8C" }, { K_MINUS, A_TEXT, "\x87" },
     { K_1, A_TEXT, "r" }, { K_2, A_TEXT, "\xE6\x47" }, { K_4, A_TEXT, "[" }, { K_5, A_TEXT, "]" },
     { K_7, A_TEXT, "\xE6\x4F" }, { K_8, A_TEXT, "\x7F\x54" }, { K_9, A_TEXT, "\x7F\x50" },
+    { K_DEL, A_INS, NULL },
 };
 static action_t const alpha[] = {
     { K_XTT, A_TEXT, "A" }, { K_FRAC, A_TEXT, "B" }, { K_SQRT, A_TEXT, "C" }, { K_POW, A_TEXT, "D" },
@@ -483,6 +537,13 @@ static void do_action(action_t const *a)
         }
         return;
     }
+    if(a->kind == A_INS) { m2_overwrite = !m2_overwrite; return; }
+    /* Overwrite mode: a typed character replaces the one at the cursor */
+    if(m2_overwrite && (a->kind == A_TEXT || a->kind == A_TOKEN) && cur.pos < cur.e->n
+       && cur.e->it[cur.pos].kind == IT_CHAR) {
+        cur.pos++;
+        m2_delete(&cur);
+    }
     switch(a->kind) {
     case A_TEXT:  m2_insert_string(&cur, a->text); break;
     case A_TOKEN: m2_insert_char(&cur, (uint16_t)(uintptr_t)a->text); break;
@@ -528,12 +589,29 @@ static void bracket_exp10(expr_t *e)
     }
 }
 
+/* A ×10 exponent with more than two digits is a Syntax ERROR */
+static bool exp10_too_long(expr_t const *e)
+{
+    for(int i = 1; i < e->n; i++)
+        if(e->it[i].kind == IT_POW && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == 0xE6F5) {
+            int digits = 0;
+            for(int k = 0; k < e->it[i].a->n; k++)
+                if(e->it[i].a->it[k].code != 0x87) digits++;
+            if(digits > 2) return true;
+        }
+    return false;
+}
+
 static void execute(void)
 {
     char ascii[256];
+    bool long_exp = exp10_too_long(line);
+    int n0 = line->n;
+    bracket_exp10(line);
+    if(line->n != n0) { cur.e = line; cur.pos = line->n; }
     m2_to_ascii(line, ascii, sizeof ascii);
     expr_t *res = m2_new(NULL, 0, false);
-    int e = ev_line(ascii, res);
+    int e = long_exp ? EV_SYNTAX : ev_line(ascii, res);
     if(e) {
         m2_free(res);
         error_popup(ev_message(e));
@@ -545,7 +623,6 @@ static void execute(void)
         memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));
         nhist--;
     }
-    bracket_exp10(line);
     hist[nhist].expr = line;
     hist[nhist].res = res;
     nhist++;
@@ -570,6 +647,20 @@ os_next_t calc_run(void)
         if(k == K_HOME) {
             mod = MOD_NONE;
             return GO_HOME;
+        }
+        if((k == K_NEXTTAB || k == K_PREVTAB) && mod == MOD_SHIFT) { mod = MOD_NONE; continue; }
+        if(k == K_NEXTTAB || k == K_PREVTAB) {
+            tab = (tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
+            mod = MOD_NONE;
+            continue;
+        }
+        if(tab) {
+            int *s = &list_sel[tab], *t = &list_top[tab];
+            if(k == K_UP && *s > 0) (*s)--;
+            if(k == K_DOWN && *s < LIST_ITEMS - 1) (*s)++;
+            if(*s < *t) *t = *s;
+            if(*s >= *t + 6) *t = *s - 5;
+            continue;
         }
         if(k == K_SHIFT) {
             if(mod == MOD_SHIFT) mod = MOD_NONE;

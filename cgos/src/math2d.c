@@ -59,6 +59,10 @@ static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
 static int clip0 = 0, clip1 = OS_H - 1;   /* rows that may be drawn */
 static int clipx0 = 0, clipx1 = OS_W - 1; /* columns */
 int m2_cursor_x;                          /* x where the cursor was last drawn */
+bool m2_overwrite;                        /* overwrite mode: the cursor is drawn as "|>" */
+static uint32_t const over_cursor[22] = {0x78000000,0x78000000,0x78000000,0x78000000,0x78200000,
+    0x78300000,0x78380000,0x783c0000,0x783e0000,0x7fff0000,0x7fff8000,0x7fff8000,0x7fff0000,
+    0x783e0000,0x783c0000,0x78380000,0x78300000,0x78200000,0x78000000,0x78000000,0x78000000,0x78000000};
 
 void m2_clip(int y0, int y1) { clip0 = y0; clip1 = y1; }
 void m2_clip_x(int x0, int x1) { clipx0 = x0; clipx1 = x1; }
@@ -530,7 +534,7 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         m2_measure(it->b, &bw, &bu, &bd);
         int rup = inner_up(bu) + 5;            /* the radical's top above L */
         int iup = rup + 8 + au;                /* the index's line is 8 rows above the bar */
-        *w = NROOT_DX(aw) + bw + 21;
+        *w = NROOT_DX(aw) + bw + 24;
         *up = iup > rup ? iup : rup; *down = bd;
         break; }
     case IT_POW:
@@ -629,6 +633,15 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
         measure_item(&e->it[at], e->small, &w, &up, &down);
     int cw = e->small ? 2 : 3;
     m2_cursor_x = x;
+    if(m2_overwrite && !e->small) {
+        uint16_t sv = ink;
+        ink = OS_BLACK;
+        for(int r = 0; r < 22; r++)
+            for(int b = 0; b < 17; b++)
+                if((over_cursor[r] >> (31 - b)) & 1) px(x + b, L + r);
+        ink = sv;
+        return;
+    }
     uint16_t saved = ink;
     ink = OS_BLACK;
     for(int i = 0; i < cw; i++)
@@ -695,8 +708,9 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
     bool top_call = !e->parent && c;
     if(top_call) blue_brackets = true;
     if(e->n == 0) {
+        bool over = m2_overwrite && c && c->e == e && !e->small;
         if(e->small) outline(x, L + 1, 10, 14);
-        else         outline(x + 1, L + 1, 16, 20);
+        else if(!over) outline(x + 1, L + 1, 16, 20);
         if(c && c->e == e) draw_cursor(e, 0, x, L);
         if(top_call) blue_brackets = false;
         return;

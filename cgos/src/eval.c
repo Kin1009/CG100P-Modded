@@ -842,6 +842,14 @@ static bool exact_form(value_t v, cursor_t *c)
     if(digits > 10) return false;
     if(!any_root && D == 1) { put_sum(c, &v, n, true); return true; }
     if(!any_root && !saw_exact) return false;          /* 7÷4 = 1.75 */
+    if(!any_root) {
+        /* Casio counts a fraction as a mixed number: whole, numerator,
+           denominator and the separators must fit in 10 (4609/2520 =
+           1⌟2089⌟2520 is 11: shown as a decimal) */
+        int64_t a = n[0] < 0 ? -n[0] : n[0], whole = a / D, rem = a % D;
+        int len = digits_of(rem) + digits_of(D) + 1 + (whole ? digits_of(whole) + 1 : 0);
+        if(len > 10) return false;
+    }
     if(D == 1) { put_sum(c, &v, n, true); return true; }
 
     /* a fraction: all negative -> sign in front */

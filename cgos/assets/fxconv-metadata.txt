@@ -45,3 +45,18 @@ calc_status_gra.png:
   type: bopti-image
   profile: rgb565
   name: img_calc_status_gra
+
+tabs_vec.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_tabs_vec
+
+tabs_mat.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_tabs_mat
+
+status_list.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_status_list
