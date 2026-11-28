@@ -60,7 +60,8 @@ static int nmark;                 /* points kept with OK in Trace and Sketch */ 
 static int hilite = -1, hilite2 = -1, label2 = -1;        /* G-Solve graph selection: this one is drawn yellow */
 static double xmin = -6.3, xmax = 6.3, xscl = 1, ymin = -3.1, ymax = 3.1, yscl = 1;
 
-static uint16_t const colours[3] = { 0x001f, 0xf800, 0x07e0 };
+#define NCOL 4                 /* y4 is magenta (measured); y5 starts over */
+static uint16_t const colours[NCOL] = { 0x001f, 0xf800, 0x07e0, 0xf81f };
 static bopti_image_t const *const styles[3] = { &img_gt_style_blue, &img_gt_style_red, &img_gt_style_green };
 
 static uint32_t const more_icon[24] = {0,0,0,0x000f8000,0x003fe000,0x00fff800,0x00fff800,0x01fffc00,
@@ -122,11 +123,18 @@ static void draw_functions(cursor_t const *edit, int editing)
             drect(OS_X, OS_Y + y0, OS_X + 378, OS_Y + y1, OS_BLACK);
         }
         if(i == editing) {
-            row_label(i, L, colours[i % 3], true);
+            row_label(i, L, colours[i % NCOL], true);
             m2_draw(fn[i].e, 94, L, edit);
             continue;
         }
-        if(filled) dimage(OS_X + 4, OS_Y + L + 1, styles[i % 3]);
+        if(filled) {
+            dimage(OS_X + 4, OS_Y + L + 1, styles[i % NCOL < 3 ? i % NCOL : 0]);
+            if(i % NCOL == 3)          /* the magenta box: the blue one recoloured */
+                for(int r = L + 1; r < L + 23 && r < OS_H; r++)
+                    for(int x = 4; x < 36; x++)
+                        if(r >= 48 && gint_vram[DWIDTH * (OS_Y + r) + OS_X + x] == colours[0])
+                            gint_vram[DWIDTH * (OS_Y + r) + OS_X + x] = colours[3];
+        }
         row_label(i, L, s ? OS_WHITE : OS_BLACK, filled);
         if(filled) {
             if(s) m2_draw_color(fn[i].e, 94, L, OS_WHITE);
@@ -266,7 +274,7 @@ static void table_screen(bool tabs)
     if(selc > 0 && selc < nc) fn_label(cols[selc]);
     for(int c = 0; c < nc; c++) {
         int x0 = 48 + 84 * c, x1 = x0 + 71;
-        uint16_t col = c ? colours[cols[c] % 3] : OS_BLACK;
+        uint16_t col = c ? colours[cols[c] % NCOL] : OS_BLACK;
         char h[8];
         if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
         else snprintf(h, sizeof h, "\x90");
@@ -282,7 +290,7 @@ static void table_screen(bool tabs)
             int x0 = 48 + 84 * c, x1 = x0 + 71;
             bool s = (ri == trow && c == selc);
             char t[32];
-            uint16_t col = c ? colours[cols[c] % 3] : OS_BLACK;
+            uint16_t col = c ? colours[cols[c] % NCOL] : OS_BLACK;
             bool ok = true;
             double v = c ? fval(cols[c], x, &ok) : x;
             if(ok) cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
@@ -437,7 +445,7 @@ static void draw_points(void)
 {
     for(int i = 0; i < nfn; i++) {
         if(!fn[i].on || m2_empty(fn[i].e)) continue;
-        uint16_t c = colours[i % 3];
+        uint16_t c = colours[i % NCOL];
         int px = 0, py = 0;
         bool have = false;
         for(int r = 0; r < ntx; r++) {
@@ -473,7 +481,7 @@ static void shade_area(void)
         }
         int y = sy(v), ya = y < to ? y : to, yb = y < to ? to : y;
         for(int r = ya; r <= yb; r++)
-            if((c + r) & 1) plot(c, r, colours[shade_fn % 3]);
+            if((c + r) & 1) plot(c, r, colours[shade_fn % NCOL]);
     }
 }
 
@@ -594,8 +602,8 @@ static void draw_graph(void)
             int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)lround(ry);
             /* picked graphs are drawn in the inverse of the colour of the one
                being chosen (measured: blue gives yellow, red cyan, green magenta) */
-            if(px >= 0) curve_line(px, py, x, y, i == hilite || i == hilite2 ? (uint16_t)~colours[hilite % 3]
-                                                                            : colours[i % 3]);
+            if(px >= 0) curve_line(px, py, x, y, i == hilite || i == hilite2 ? (uint16_t)~colours[hilite % NCOL]
+                                                                            : colours[i % NCOL]);
             px = x; py = y;
         }
     }
@@ -697,7 +705,7 @@ static void fn_label_at(int i, int y)
     char lin[96], t[110];
     m2_to_linear(fn[i].e, lin, sizeof lin);
     snprintf(t, sizeof t, "\xE6\xF1%d=%s", i + 1, lin);
-    readout(0, y, colours[i % 3], t);
+    readout(0, y, colours[i % NCOL], t);
 }
 
 static bool ask_number(char const *label, double *v, int first, void (*under)(void));
@@ -1224,6 +1232,45 @@ static void zoom(int z)
     }
     xmin = cx - hx; xmax = cx + hx; ymin = cy - hy; ymax = cy + hy;
     if(z == 4) open_scales();
+}
+
+
+/* Tools > Pan (measured: "Select grab location", the arrow starting at the
+   middle, moving 3 px a press). OK takes hold: the arrows then drag the graph
+   with the pointer, and OK lets go (the second prompt is not measured) */
+static void pan(void)
+{
+    static uint16_t const arrow[24] = { 0x8000,0xc000,0xe000,0xf000,0xf800,0xfc00,0xfe00,0xff00,0xff80,
+        0xffc0,0xffe0,0xfff0,0xfff8,0xfff0,0xffc0,0xff00,0xff80,0xf380,0xc1c0,0x01c0,0x00e0,0x00e0,0x0070,0x0060 };
+    int col = (GX0 + GX1) / 2, row = (GY0 + GY1) / 2;
+    bool grabbed = false;
+    key_wait_release();
+    while(1) {
+        no_tabs = true;
+        draw_graph();
+        no_tabs = false;
+        status_prompt(grabbed ? "Select release location" : "Select grab location");
+        for(int r = 0; r < 24; r++)
+            for(int b = 0; b < 16; b++)
+                if((arrow[r] >> (15 - b)) & 1) plot(col + b, row + r, 0xf81f);
+        readout(379 - os_text_width(OSF_MENU, "PAN"), 174, OS_BLACK, "PAN");
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_HOME) return;
+        if(k == K_OK || k == K_EXE) { grabbed = !grabbed; continue; }
+        int dx = k == K_RIGHT ? 3 : k == K_LEFT ? -3 : 0;
+        int dy = k == K_DOWN ? 3 : k == K_UP ? -3 : 0;
+        col += dx; row += dy;
+        if(col < GX0) col = GX0;
+        if(col > GX1) col = GX1;
+        if(row < GY0) row = GY0;
+        if(row > GY1) row = GY1;
+        if(grabbed) {
+            double ux = (xmax - xmin) / (GX1 - GX0), uy = (ymax - ymin) / (GY1 - GY0);
+            xmin -= dx * ux; xmax -= dx * ux;
+            ymin += dy * uy; ymax += dy * uy;
+        }
+    }
 }
 
 
@@ -2048,7 +2095,13 @@ os_next_t gt_run(void)
                     if(s >= 0) { gsolve(s); graph_full = true; }
                 }
                 if(t == 2) trace();
-                if(t == 3) popup_message("Equation does not", "have a parameter .", behind_tool);
+                if(t == 3) {
+                    popup_message("Equation does not", "have a parameter .", behind_tool);
+                    tab = 0;              /* (measured: OK lands on the empty row) */
+                    fsel = nfn;
+                    continue;
+                }
+                if(t == 6) { pan(); graph_full = true; }
                 if(t == 5) {
                     static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
                         { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
