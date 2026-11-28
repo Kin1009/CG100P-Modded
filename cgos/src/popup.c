@@ -35,8 +35,11 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
             px(x + c, y + r, src[w * r + c]);
 }
 
+bool os_dimmed;
+
 void popup_dim(void)
 {
+    os_dimmed = true;      /* Full Screen continues the checkerboard into the border */
     /* Content rows only: the status bar stays as it is */
     for(int y = 24; y < OS_H; y++)
         for(int x = 0; x < OS_W; x++)

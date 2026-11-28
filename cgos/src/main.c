@@ -11,16 +11,33 @@ bool os_full_screen;
 void os_present(void)
 {
     if(os_full_screen) {
-        /* Carry the edge out to the panel's edge: a plain edge is repeated;
-           an edge that alternates (the dimmed checkerboard behind popups)
-           keeps alternating, so it reads as one pattern */
+        /* Carry each row's background out to the panel's edge. A solid edge
+           (3 equal pixels) gives the colour; where text or an icon touches
+           the edge, the row keeps the colour of the row above, so nothing
+           smears. An alternating edge keeps alternating. Behind a popup
+           (popup_dim) the border gets the same checkerboard as the screen. */
         int L = OS_X, R = OS_X + OS_W - 1;
+        bool dim = os_dimmed;
+        uint16_t fl = 0, fr = 0;
         for(int y = OS_Y; y < OS_Y + OS_H; y++) {
             uint16_t *row = gint_vram + DWIDTH * y;
+            bool dimrow = dim && y - OS_Y >= 24;
+            if(dimrow) {
+                /* the undimmed pixel next to each edge has (x + y) odd */
+                int odd = ((L - OS_X) + (y - OS_Y)) & 1 ? L : L + 1;
+                int oddr = ((R - OS_X) + (y - OS_Y)) & 1 ? R : R - 1;
+                for(int x = 0; x < L; x++)
+                    row[x] = ((x - OS_X) + (y - OS_Y)) & 1 ? row[odd] : OS_BLACK;
+                for(int x = R + 1; x < DWIDTH; x++)
+                    row[x] = ((x - OS_X) + (y - OS_Y)) & 1 ? row[oddr] : OS_BLACK;
+                continue;
+            }
             bool la = row[L] != row[L + 1] && row[L] == row[L + 2] && row[L + 1] == row[L + 3];
             bool ra = row[R] != row[R - 1] && row[R] == row[R - 2] && row[R - 1] == row[R - 3];
-            for(int x = 0; x < L; x++) row[x] = la && ((L - x) & 1) ? row[L + 1] : row[L];
-            for(int x = R + 1; x < DWIDTH; x++) row[x] = ra && ((x - R) & 1) ? row[R - 1] : row[R];
+            if(y == OS_Y || (row[L] == row[L + 1] && row[L] == row[L + 2])) fl = row[L];
+            if(y == OS_Y || (row[R] == row[R - 1] && row[R] == row[R - 2])) fr = row[R];
+            for(int x = 0; x < L; x++) row[x] = la ? (((L - x) & 1) ? row[L + 1] : row[L]) : fl;
+            for(int x = R + 1; x < DWIDTH; x++) row[x] = ra ? (((x - R) & 1) ? row[R - 1] : row[R]) : fr;
         }
         uint16_t *t0 = gint_vram + DWIDTH * OS_Y, *t1 = t0 + DWIDTH;
         uint16_t *b0 = gint_vram + DWIDTH * (OS_Y + OS_H - 1), *b1 = b0 - DWIDTH;
@@ -31,6 +48,7 @@ void os_present(void)
         for(int y = OS_Y + OS_H; y < DHEIGHT; y++)
             memcpy(gint_vram + DWIDTH * y, ba && ((y - OS_Y - OS_H + 1) & 1) ? b1 : b0, DWIDTH * 2);
     }
+    os_dimmed = false;
     dupdate();
 }
 
