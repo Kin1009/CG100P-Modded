@@ -35,6 +35,7 @@ bool keypad_type(cursor_t *c, int k);
 
 enum { TB_LIST, TB_CALC_SETUP, TB_RESULTS, TB_GRAPH_SETUP, TB_TEST_SETUP,
        TB_GRAPH_MORE, TB_GRAPH, TB_PIE, TB_TEST_RESULTS };
+#define TB_GRESULT TB_TEST_RESULTS     /* "Results | Graph" */
 
 enum { SC_LIST, SC_SETUP, SC_SUB, SC_OUT };
 enum { ST_CALC, ST_GRAPH, ST_TEST, ST_INTERVAL };
@@ -65,6 +66,7 @@ static graph_t graphs[3] = { { G_SCATTER, 0, 1, -1, 0, 1 }, { G_NONE, 0, 1, -1, 
 static int drawn = 0;                   /* the graph being shown */
 static bool grid_off;                   /* the OS's grid goes after a histogram */
 static double hist_start = 1, hist_width = 1;
+static double zoom = 1, zoom_before = 1;   /* Tools > Zoom, about the middle */
 
 /* Tests and intervals */
 enum { T_Z, T_T };
@@ -74,7 +76,7 @@ static double mu0, sigma = 1, clevel = 0.95;
 static int tlist = 0, tfreq = -1, tcolour = 1;
 
 static int out_kind;                    /* what SC_OUT shows */
-enum { O_CALC, O_GRAPH, O_TEST, O_INTERVAL };
+enum { O_CALC, O_GRAPH, O_TEST, O_INTERVAL, O_GRESULT };
 static int otop;
 
 //--- Drawing helpers -----------------------------------------------------------
@@ -271,6 +273,8 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
     return r;
 }
 
+static int menu_at;     /* the row a Tools menu opens on */
+
 static int labels_menu(char const *title, char const *const *l, int n, unsigned sub,
                        void (*behind)(void))
 {
@@ -280,7 +284,9 @@ static int labels_menu(char const *title, char const *const *l, int n, unsigned 
         it[i].value = NULL;
         it[i].flags = (sub & (1u << i)) ? POP_CHEVRON : 0;
     }
-    return menu(title, it, n, 0, behind);
+    int at = menu_at;
+    menu_at = 0;
+    return menu(title, it, n, at, behind);
 }
 
 //--- List Editor ---------------------------------------------------------------
@@ -450,18 +456,23 @@ static int ask(char const *title, char const *const *items, int n, void (*behind
     return sel;
 }
 
-static void list_tools(void)
+/* One run of the List Editor's Tools: the row picked, or -1; *again when its
+   sub-list was left with BACK (the OS then shows Tools once more) */
+static int list_tools_once(int at, bool *again)
 {
     static char const *const top[7] = { "Sort/Jump", "Edit", "Delete", "Insert", "View Window",
         "Color", "CSV" };
+    *again = false;
     popup_art = colour_value;
     int r;
+    menu_at = at;
     if(lrow >= 1)
         r = labels_menu("Tools", top, 7, 1u | (1u << 2) | (1u << 5) | (1u << 6), draw_list);
     else {      /* measured: one row fewer with the cursor off the data */
         static char const *const t6[6] = { "Sort/Jump", "Edit", "Delete", "Insert",
             "View Window", "CSV" };
         popup_art = NULL;
+        menu_at = at == 6 ? 5 : at;
         r = labels_menu("Tools", t6, 6, 1u | (1u << 2) | (1u << 5), draw_list);
         if(r == 5) r = 6;
     }
@@ -470,6 +481,7 @@ static void list_tools(void)
         static char const *const s[4] = { "Sort Ascending", "Sort Descending", "Jump to Top",
             "Jump to Bottom" };
         int q = labels_menu("Tools > Sort/Jump", s, 4, 0, draw_list);
+        if(q < 0) *again = true;
         if(q == 0) sort_list(false);
         if(q == 1) sort_list(true);
         if(q == 2) lrow = 1;
@@ -479,6 +491,7 @@ static void list_tools(void)
     if(r == 2) {
         static char const *const d[3] = { "One Value", "One List", "All Lists" };
         int q = labels_menu("Tools > Delete", d, 3, 0, draw_list);
+        if(q < 0) *again = true;
         if(q == 0) list_delete_value();
         if(q == 1) len[lcol] = 0;
         if(q == 2) {
@@ -506,13 +519,25 @@ static void list_tools(void)
             o[i].flags = POP_CHECK_ANY | (i == list_colour[lcol] ? POP_CHECK : 0);
         }
         int q = menu("Tools > Color", o, 7, 0, draw_list);
-        if(q >= 0) list_colour[lcol] = q;
+        if(q < 0) *again = true;
+        else list_colour[lcol] = q;
     }
     if(r == 6) {
         /* the lists are not written to or read from CSV files here */
         popitem_t const o[2] = { { "Load", NULL, POP_CHEVRON }, { "Save As", NULL, 0 } };
-        menu("Tools > CSV", o, 2, 0, draw_list);
+        if(menu("Tools > CSV", o, 2, 0, draw_list) < 0) *again = true;
     }
+    return r;
+}
+
+static void list_tools(void)
+{
+    int at = 0;
+    bool again;
+    do {
+        int r = list_tools_once(at, &again);
+        if(r >= 0) at = r;
+    } while(again && !go_home);
 }
 
 //--- Setup -----------------------------------------------------------------------------
@@ -1076,7 +1101,14 @@ static void draw_text_results(void)
         put_text(126, y, OSF_MATH, OS_BLACK, l->val);
     }
     scrollbar(48, nrl, 6, otop);
-    tabs(out_kind == O_TEST ? TB_TEST_RESULTS : TB_RESULTS);
+    if(out_kind == O_GRESULT) {
+        /* "Results | Graph" with the longer name written over its second tab */
+        tabs(TB_GRESULT);
+        bar(212, 195, 336, 214, OS_BLACK);
+        put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, 196, OSF_MENU,
+                 OS_WHITE, "Regression Graph");
+    }
+    else tabs(out_kind == O_TEST ? TB_TEST_RESULTS : TB_RESULTS);
 }
 
 //--- Graphs ------------------------------------------------------------------------------
@@ -1170,6 +1202,13 @@ static void digits(int x, int y, int v)
 /* Grid, axes and their names. labels: numbers under the x axis */
 static void frame(bool grid, double ystep, bool labels, bool yname)
 {
+    if(zoom != 1) {     /* every graph's window is settled when its axes are drawn */
+        double xc = win.xmin + 189 / win.xs, yc = win.y0 + (win.row0 - 109) / win.ys;
+        win.xs *= zoom;
+        win.ys *= zoom;
+        win.xmin = xc - 189 / win.xs;
+        win.y0 = yc - (win.row0 - 109) / win.ys;
+    }
     int ax = gcol(0), ay = grow(0);
     for(int i = -60; i <= 60; i++) {
         int c = gcol(i);
@@ -1615,6 +1654,7 @@ static void execute(void)
 {
     char const *why = NULL;
     otop = 0;
+    zoom = zoom_before = 1;
     if(screen == SC_SUB || stype == ST_GRAPH) {
         bool any = false, hist = false;
         for(int i = 0; i < 3; i++) {
@@ -1647,8 +1687,113 @@ static void execute(void)
     screen = SC_OUT;
 }
 
+/* The Results tab beside a graph: the calculation the graph stands for */
+static void graph_results(int c)
+{
+    graph_t const *g = &graphs[drawn];
+    c2x = g->x;
+    c2y = g->y;
+    c2f = g->f;
+    int old = ctype;
+    ctype = c;
+    char const *why = calculate();
+    if(why) { ctype = old; popup_message(why, NULL, draw_graph); return; }
+    otop = 0;
+    out_kind = O_GRESULT;
+}
+
+static int graph_calc_type(void)
+{
+    static int const reg_of[] = { REG_AXB, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
+        REG_EXPE, REG_EXPAB, REG_POWER, REG_SIN, REG_LOGISTIC };
+    int t = graphs[drawn].type;
+    return t >= G_LINEAR ? C_REG0 + reg_of[t - G_LINEAR] : C_2VAR;
+}
+
+/* "... > Calculate Summary Stats": the OS's three small dots stand for Tools
+   (popup_list has no such title, so it is drawn with the rows) */
+static void summary_title(int i, int y, bool sel)
+{
+    (void)i; (void)y; (void)sel;
+    for(int k = 0; k < 3; k++) bar(70 + 4 * k, 53, 71 + 4 * k, 54, OS_BLACK);
+    static uint32_t const gt[10] = { 0xc0000000, 0xe0000000, 0x70000000, 0x38000000,
+        0x1c000000, 0x1c000000, 0x38000000, 0x70000000, 0xe0000000, 0xc0000000 };
+    bits(88, 49, gt, 10, 6, OS_BLACK);
+    put_text(101, 45, OSF_MENU, OS_BLACK, "Calculate Summary Stats");
+}
+
+static void result_tools(void)
+{
+    static char const *const t[3] = { "Calculate Summary Stats", "Save Function",
+        "Save Residuals in List" };
+    while(1) {
+        int r = labels_menu("Tools", t, ctype >= C_REG0 ? 3 : 1, 1u, draw_text_results);
+        if(r != 0) return;
+        popitem_t it[13];
+        for(int i = 0; i < 13; i++) {
+            it[i].label = calc_list[i + 1];
+            it[i].value = NULL;
+            it[i].flags = POP_CHECK_ANY | (i + 1 == ctype ? POP_CHECK : 0);
+        }
+        popup_art = summary_title;
+        int q = menu("", it, 13, 0, draw_text_results);
+        popup_art = NULL;
+        if(q >= 0) { graph_results(q + 1); return; }
+    }
+}
+
+static void set_zoom(double z)
+{
+    zoom_before = zoom;
+    zoom = z;
+}
+
+static void graph_tools(void)
+{
+    int ty = graphs[drawn].type;
+    static char const *const zooms[9] = { "Zoom Box", "Zoom In", "Zoom Out", "Zoom Square",
+        "Zoom Integer", "Zoom Round", "Zoom Original", "Zoom In/Out Factors", "Zoom Previous" };
+    static char const *const sketches[8] = { "Clear Screen", "Plot", "Line", "Circle",
+        "Vertical Line", "Horizontal Line", "Pen", "Text" };
+    static char const *const solves[1] = { "y-Cal" };
+    static char const *const a[6] = { "Draw Function", "Trace", "Zoom", "View Window", "Sketch",
+        "Graph Solve" };
+    static char const *const p[4] = { "%/Data", "Save % in List", "Trace", "Sketch" };
+    bool pie_graph = ty == G_PIE;
+    bool fn = ty == G_SCATTER || ty == G_XYLINE || ty >= G_LINEAR;
+    int first = fn || pie_graph ? 0 : 1;        /* where the menu starts in a[] */
+    int at = 0;
+    while(!go_home) {
+        menu_at = at;
+        int r;
+        if(pie_graph) r = labels_menu("Tools", p, 4, 1u << 3, draw_graph);
+        else r = labels_menu("Tools", a + first, fn ? 6 : 4,
+                             fn ? (1u << 2) | (1u << 4) | (1u << 5) : (1u << 1) | (1u << 3),
+                             draw_graph);
+        if(r < 0) return;
+        at = r;
+        int item = pie_graph ? (r == 3 ? 4 : -1) : r + first;
+        if(item == 2) {
+            int q = labels_menu("Tools > Zoom", zooms, 9, 0, draw_graph);
+            if(q < 0) continue;
+            if(q == 1) set_zoom(zoom * 2);
+            if(q == 2) set_zoom(zoom / 2);
+            if(q == 6) set_zoom(1);
+            if(q == 8) set_zoom(zoom_before);
+        }
+        else if(item == 4) {
+            if(labels_menu("Tools > Sketch", sketches, 8, 0, draw_graph) < 0) continue;
+        }
+        else if(item == 5) {
+            if(labels_menu("Tools > Graph Solve", solves, 1, 0, draw_graph) < 0) continue;
+        }
+        return;
+    }
+}
+
 static void out_tools(void)
 {
+    if(out_kind == O_GRESULT) { result_tools(); return; }
     if(out_kind == O_CALC) {
         static char const *const t[2] = { "Save Function", "Save Residuals in List" };
         if(ctype >= C_REG0) labels_menu("Tools", t, 2, 0, draw_text_results);
@@ -1659,18 +1804,7 @@ static void out_tools(void)
         labels_menu("Tools", t, 1, 0, draw_text_results);
         return;
     }
-    if(out_kind != O_GRAPH) return;
-    int ty = graphs[drawn].type;
-    if(ty == G_PIE) {
-        static char const *const p[4] = { "%/Data", "Save % in List", "Trace", "Sketch" };
-        labels_menu("Tools", p, 4, 1u << 3, draw_graph);
-        return;
-    }
-    bool fn = ty == G_SCATTER || ty == G_XYLINE || ty >= G_LINEAR;
-    static char const *const a[6] = { "Draw Function", "Trace", "Zoom", "View Window", "Sketch",
-        "Graph Solve" };
-    if(fn) labels_menu("Tools", a, 6, (1u << 2) | (1u << 4) | (1u << 5), draw_graph);
-    else labels_menu("Tools", a + 1, 4, (1u << 1) | (1u << 3), draw_graph);
+    graph_tools();
 }
 
 //--- Settings -------------------------------------------------------------------------
@@ -2038,6 +2172,16 @@ static void key_form(int k)
 
 static void key_out(int k)
 {
+    /* (measured: BACK leaves this tab as it is) */
+    if(out_kind == O_GRESULT && (k == K_PREVTAB || k == K_NEXTTAB)) {
+        out_kind = O_GRAPH;
+        return;
+    }
+    if(out_kind == O_GRESULT && k == K_BACK) return;
+    if(out_kind == O_GRAPH && k == K_NEXTTAB && graph_tabs() == TB_GRAPH_MORE) {
+        graph_results(graph_calc_type());
+        return;
+    }
     if(k == K_BACK || k == K_PREVTAB) { screen = SC_SETUP; if(gsel >= 0) rtop = 0; return; }
     if(k == K_TOOLS) { out_tools(); return; }
     if(out_kind == O_GRAPH) return;
