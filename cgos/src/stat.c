@@ -473,7 +473,10 @@ static int form_lines(int *k)
     else if(stype == ST_CALC) {
         k[n++] = F_CTYPE;
         if(ctype == C_1VAR) { k[n++] = F_XL1; k[n++] = F_FR1; }
-        else { k[n++] = F_XL2; k[n++] = F_YL2; k[n++] = F_FR2; }
+        else {
+            k[n++] = F_XL2; k[n++] = F_YL2;
+            if(ctype != C_REG0 + REG_SIN && ctype != C_REG0 + REG_LOGISTIC) k[n++] = F_FR2;
+        }
     }
     else if(stype == ST_GRAPH) { k[n++] = F_G1; k[n++] = F_G2; k[n++] = F_G3; }
     else if(stype == ST_TEST) {
@@ -497,12 +500,11 @@ static double *form_value(int f)
 
 static void mark_art(int x, int y, int mark, uint16_t c)
 {
-    if(mark == 0) {
-        for(int i = 0; i < 12; i++) {
-            px(x + i, y, c); px(x + i, y + 1, c); px(x + i, y + 10, c); px(x + i, y + 11, c);
-            px(x, y + i, c); px(x + 1, y + i, c); px(x + 10, y + i, c); px(x + 11, y + i, c);
-        }
-    }
+    if(mark == 0)
+        for(int i = 0; i < 15; i++)
+            for(int j = 0; j < 15; j++) {
+                if(i < 2 || i > 12 || j < 2 || j > 12) px(x - 1 + i, y - 2 + j, c);
+            }
     else if(mark == 1)
         for(int i = 0; i < 12; i++) {
             px(x + i, y + i, c); px(x + i + 1, y + i, c);
@@ -693,7 +695,8 @@ static void select_type(void)
     static char const *const t[4] = { "Calculate Summary Statistics", "Draw Statistics Graph",
         "Hypothesis Test", "Confidence Interval" };
     int r = pick("Select Type:", t, 4, stype, 0, 0, draw_form);
-    if(r >= 0) { stype = r; row = 0; rtop = 0; }
+    /* (measured: the form starts again, with 1-Variable) */
+    if(r >= 0) { stype = r; row = 0; rtop = 0; ctype = C_1VAR; }
 }
 
 static void test_type_popup(void)
@@ -822,7 +825,8 @@ static char const *calculate(void)
         add("Mod:F", one.modef);
         return NULL;
     }
-    int n = gather(c2x, c2y, c2f, gx, gy, gf, &why);
+    bool nofreq = ctype == C_REG0 + REG_SIN || ctype == C_REG0 + REG_LOGISTIC;
+    int n = gather(c2x, c2y, nofreq ? -1 : c2f, gx, gy, gf, &why);
     if(!n) return why;
     if(ctype == C_2VAR) {
         if(!sm_one(gx, gf, n, &one) || !sm_one(gy, gf, n, &two)) return "Math ERROR";
