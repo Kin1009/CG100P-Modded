@@ -15,6 +15,10 @@
    Errors: the screen is dimmed, the error popup shown; any key goes back to
    the expression, which is not added to the history.
 
+   Full Screen: the frame is the whole panel (os.h). The input and history
+   lines use the wider width, results, markers and the scrollbar hang on the
+   right edge, and the history reaches down to the tab bar.
+
    Evaluation and the exact display rules: eval.c. */
 #include "os.h"
 #include "osfont.h"
@@ -41,8 +45,8 @@ extern bopti_image_t img_tabs_vec, img_tabs_mat, img_status_list;
 void popup_dim(void);
 
 #define TOP       24      /* first content row with text */
-#define BOTTOM    192
-#define RIGHT     377     /* results end just before this x */
+#define BOTTOM    at_bottom(192)
+#define RIGHT     at_right(377)   /* results end just before this x */
 #define GAP       3
 #define MAXHIST   30
 
@@ -76,42 +80,50 @@ static uint32_t const more_icon[24] = {0,0,0,0x000f8000,0x003fe000,0x00fff800,0x
     0x00fff800,0x00fff800,0x003fe000,0x000f8000,0,0,0,0};
 static uint8_t const row_chevron[10] = {0xc0,0xe0,0x70,0x38,0x1c,0x1c,0x38,0x70,0xe0,0xc0};
 
+/* the scrollbar's thumb: 3 px at x 380-382 (the right edge), the middle
+   column one row longer at each end */
+static void bar3(int y0, int y1)
+{
+    int x = FR_X + at_right(381);
+    drect(x, FR_Y + y0, x, FR_Y + y1, OS_BLACK);
+    drect(x - 1, FR_Y + y0 + 1, x - 1, FR_Y + y1 - 1, OS_BLACK);
+    drect(x + 1, FR_Y + y0 + 1, x + 1, FR_Y + y1 - 1, OS_BLACK);
+}
+
 static void draw_list_tab(void)
 {
     char const *title = tab == 1 ? "Vector" : "Matrix";
     char const *pre = tab == 1 ? " Vct " : " Mat ";
-    dimage(OS_X, OS_Y, &img_status_list);
-    os_text(OS_X, OS_Y + 24, OSF_MATH, 0x001f, title);
+    os_status(&img_status_list);
+    os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, title);
     int sel = list_sel[tab], top = list_top[tab];
     for(int k = 0; k < 6 && top + k < LIST_ITEMS; k++) {
         int i = top + k, y = 48 + 24 * k;
         bool s = (i == sel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
-        if(s) drect(OS_X, OS_Y + y, OS_X + 378, OS_Y + y + 23, OS_BLACK);
+        if(s) drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
         char name[8];
         snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
-        os_text(OS_X, OS_Y + y, OSF_MATH, fg, name);
-        os_text(OS_X + 216, OS_Y + y, OSF_MATH, fg, ":None");
+        os_text(FR_X, FR_Y + y, OSF_MATH, fg, name);
+        os_text(FR_X + 216, FR_Y + y, OSF_MATH, fg, ":None");
         if(s) {
             for(int r = 0; r < 24; r++)
                 for(int b = 0; b < 25; b++)
                     if((more_icon[r] >> (31 - b)) & 1)
-                        gint_vram[DWIDTH * (OS_Y + y + r) + OS_X + 354 + b] = OS_WHITE;
+                        gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + at_right(354) + b] = OS_WHITE;
         }
         else {
             for(int r = 0; r < 10; r++)
                 for(int b = 0; b < 6; b++)
                     if((row_chevron[r] >> (7 - b)) & 1)
-                        gint_vram[DWIDTH * (OS_Y + y + 7 + r) + OS_X + 366 + b] = OS_BLACK;
+                        gint_vram[DWIDTH * (FR_Y + y + 7 + r) + FR_X + at_right(366) + b] = OS_BLACK;
         }
     }
-    int t0 = 48, t1 = 191, track = t1 - t0 + 1;
+    int t0 = 48, t1 = at_bottom(191), track = t1 - t0 + 1;
     /* Casio's thumb (31 rows) fits 28 entries; the two after Z are not known yet */
     int len = (track * 6 + 14) / 28, y0 = t0 + track * top / 28, y1 = y0 + len - 1;
-    drect(OS_X + 381, OS_Y + y0, OS_X + 381, OS_Y + y1, OS_BLACK);
-    drect(OS_X + 380, OS_Y + y0 + 1, OS_X + 380, OS_Y + y1 - 1, OS_BLACK);
-    drect(OS_X + 382, OS_Y + y0 + 1, OS_X + 382, OS_Y + y1 - 1, OS_BLACK);
-    dimage(OS_X, OS_Y + 193, tab == 1 ? &img_tabs_vec : &img_tabs_mat);
+    bar3(y0, y1);
+    os_tabs(tab == 1 ? &img_tabs_vec : &img_tabs_mat);
 }
 
 /* Long lines (measured on OS 02.20): text stops at x 359 and a blue
@@ -123,8 +135,8 @@ static uint16_t const mark_right_line[15] = {0x6000,0x7800,0x7e00,0x6f80,0x63e0,
     0x600f,0x603e,0x60f8,0x63e0,0x6f80,0x7e00,0x7800,0x6000};
 static uint16_t const mark_left_fill[15] = {0x0003,0x000f,0x003f,0x00ff,0x03ff,0x0fff,0x3fff,
     0x7fff,0x3fff,0x0fff,0x03ff,0x00ff,0x003f,0x000f,0x0003};
-#define TEXT_END 359
-#define CUR_MAX  342        /* the cursor is kept at or left of this x */
+#define TEXT_END at_right(359)
+#define CUR_MAX  at_right(342)  /* the cursor is kept at or left of this x */
 
 static void marker(int x, int L, uint16_t const *bits, bool flip)
 {
@@ -134,7 +146,7 @@ static void marker(int x, int L, uint16_t const *bits, bool flip)
             if((bits[r] >> (14 - b)) & 1) {
                 int yy = L + 3 + r;
                 if(yy >= 23 && yy <= BOTTOM)
-                    gint_vram[DWIDTH * (OS_Y + yy) + OS_X + x + c] = 0x001f;
+                    gint_vram[DWIDTH * (FR_Y + yy) + FR_X + x + c] = 0x001f;
             }
         }
 }
@@ -213,16 +225,14 @@ static void keep_visible(void)
 
 static void scrollbar(void)
 {
-    int H = total_height(), y0 = 24, y1 = 190, track = y1 - y0 + 1;
+    int H = total_height(), y0 = 24, y1 = at_bottom(190), track = y1 - y0 + 1;
     if(H > VIEW) {
         int len = track * VIEW / H;
         int top = y0 + (2 * scroll * track + H) / (2 * H);
         if(top + len - 1 > y1) top = y1 - len + 1;
         y0 = top; y1 = top + len - 1;
     }
-    drect(OS_X + 381, OS_Y + y0, OS_X + 381, OS_Y + y1, OS_BLACK);
-    drect(OS_X + 380, OS_Y + y0 + 1, OS_X + 380, OS_Y + y1 - 1, OS_BLACK);
-    drect(OS_X + 382, OS_Y + y0 + 1, OS_X + 382, OS_Y + y1 - 1, OS_BLACK);
+    bar3(y0, y1);
 }
 
 static void draw_screen(void);
@@ -243,14 +253,13 @@ static void draw(void)
 
 static void draw_screen(void)
 {
-    dclear(OS_BLACK);
-    drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
+    os_clear();
     if(tab) { draw_list_tab(); return; }
-    dimage(OS_X, OS_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg
-                     : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
-    if(mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) dimage(OS_X + 16, OS_Y, &img_mod_shift);
-    else if(mod == MOD_ALPHA) dimage(OS_X + 16, OS_Y, &img_mod_alpha);
-    else if(mod == MOD_ALOCK) dimage(OS_X + 16, OS_Y, &img_mod_alock);
+    os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg
+              : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
+    if(mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) dimage(FR_X + 16, FR_Y, &img_mod_shift);
+    else if(mod == MOD_ALPHA) dimage(FR_X + 16, FR_Y, &img_mod_alpha);
+    else if(mod == MOD_ALOCK) dimage(FR_X + 16, FR_Y, &img_mod_alock);
 
     m2_clip(23, BOTTOM);
     int y = TOP - scroll, w, up, down;
@@ -270,7 +279,7 @@ static void draw_screen(void)
                     int pw, pu, pd;
                     m2_measure(&part, &pw, &pu, &pd);
                     if(sel == 2 * i + j)
-                        drect(OS_X + RIGHT - pw, OS_Y + y, OS_X + RIGHT - 1, OS_Y + y + 23, OS_BLACK);
+                        drect(FR_X + RIGHT - pw, FR_Y + y, FR_X + RIGHT - 1, FR_Y + y + 23, OS_BLACK);
                     if(sel == 2 * i + j) m2_draw_color(&part, RIGHT - pw, y, OS_WHITE);
                     else m2_draw(&part, RIGHT - pw, y, NULL);
                     y += 21 + GAP;
@@ -283,14 +292,14 @@ static void draw_screen(void)
                 if(y0 < 23) y0 = 23;
                 if(y1 > BOTTOM) y1 = BOTTOM;
                 if(y0 <= y1)
-                    drect(OS_X + x, OS_Y + y0, OS_X + x + w - 1, OS_Y + y1, OS_BLACK);
+                    drect(FR_X + x, FR_Y + y0, FR_X + x + w - 1, FR_Y + y1, OS_BLACK);
                 m2_draw_color(e, x, y + up, OS_WHITE);
             }
             else {
                 if(!j && w > TEXT_END + 1) m2_clip_x(0, TEXT_END);
                 m2_draw(e, x, y + up, NULL);
-                m2_clip_x(0, OS_W - 1);
-                if(!j && w > TEXT_END + 1) marker(361, y + up, mark_right_line, false);
+                m2_clip_x(0, FR_W - 1);
+                if(!j && w > TEXT_END + 1) marker(at_right(361), y + up, mark_right_line, false);
             }
             y += up + down + GAP;
         }
@@ -309,13 +318,13 @@ static void draw_screen(void)
     else hscroll = 0;
     m2_clip_x(0, TEXT_END);
     m2_draw(line, -hscroll, y + up, (sel < 0 && !no_cursor) ? &cur : NULL);
-    m2_clip_x(0, OS_W - 1);
+    m2_clip_x(0, FR_W - 1);
     if(hscroll > 0) marker(3, y + up, mark_left_fill, false);
-    if(w - hscroll > TEXT_END + 1) marker(361, y + up, mark_right_fill, false);
-    m2_clip(0, OS_H - 1);
+    if(w - hscroll > TEXT_END + 1) marker(at_right(361), y + up, mark_right_fill, false);
+    m2_clip(0, FR_H - 1);
 
     scrollbar();
-    dimage(OS_X, OS_Y + 193, &img_calc_tabs);
+    os_tabs(&img_calc_tabs);
 }
 
 //--- Error popup -----------------------------------------------------------------

@@ -98,26 +98,32 @@ static void draw_cell(int i, int x, int y, bool selected)
 
 static void draw_screen(void)
 {
-    dclear(OS_BLACK);
-    dimage(OS_X, OS_Y, &img_statusbar_home);
-    drect(OS_X, OS_Y + 23, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
+    os_clear();
+    /* the title stays in the middle; the battery and "UK" stay left */
+    os_status(&img_statusbar_home);
+    if(os_full_screen)
+        dsubimage(FR_X + at_mid_x(130), FR_Y, &img_statusbar_home, 130, 0, 124, 23, DIMAGE_NONE);
 
     for(int i = scroll * COLS; i < CELLS && i < (scroll + ROWS) * COLS; i++) {
-        int x = OS_X + CELL_W * (i % COLS);
-        int y = OS_Y + 24 + CELL_H * (i / COLS - scroll);
+        /* Full Screen: the cells keep their size; the room between the
+           columns and the rows grows, so the outer ones keep their indent */
+        int col = i % COLS, row = i / COLS - scroll;
+        int x = FR_X + CELL_W * col + FR_DR * col / (COLS - 1);
+        int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
         if(i >= APP_COUNT) { draw_addin(i - APP_COUNT, x, y, i == sel); continue; }
         draw_cell(i, x, y, i == sel);
     }
 
     /* Track 190 rows from y = 24; the thumb covers the visible share. */
-    int thumb = 190 * ROWS / TOTAL_ROWS;
-    int top = OS_Y + 24 + 190 * scroll / TOTAL_ROWS;
-    drect(OS_X + 374, top, OS_X + 377, top + thumb - 1, OS_BLACK);
+    int track = at_bottom(190), bx = FR_X + at_right(374);
+    int thumb = track * ROWS / TOTAL_ROWS;
+    int top = FR_Y + 24 + track * scroll / TOTAL_ROWS;
+    drect(bx, top, bx + 3, top + thumb - 1, OS_BLACK);
     /* The real thumb has its four corner pixels cut off */
-    dpixel(OS_X + 374, top, OS_WHITE);
-    dpixel(OS_X + 377, top, OS_WHITE);
-    dpixel(OS_X + 374, top + thumb - 1, OS_WHITE);
-    dpixel(OS_X + 377, top + thumb - 1, OS_WHITE);
+    dpixel(bx, top, OS_WHITE);
+    dpixel(bx + 3, top, OS_WHITE);
+    dpixel(bx, top + thumb - 1, OS_WHITE);
+    dpixel(bx + 3, top + thumb - 1, OS_WHITE);
 }
 
 static void draw(void)
