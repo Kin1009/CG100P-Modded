@@ -1542,6 +1542,9 @@ static void integral_screen(void)
         int la = sx(ig.a);
         for(int r = GY0; r <= GY1; r++) for(int d = -1; d <= 1; d++) plot(la + d, r, 0x07e0);
     }
+    else
+        for(int r = GY0; r <= GY1; r++)
+            if((r - 26) % 9 < 6) for(int d = -1; d <= 1; d++) plot(sx(ig.x) + d, r, 0x07e0);
     status_prompt(ig.stage ? "Select upper bound" : "Select lower bound");
     fn_label(ig.fi);
     if(ok) draw_pointer(sx(ig.x), sy(y));
