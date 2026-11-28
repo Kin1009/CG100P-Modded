@@ -1599,6 +1599,7 @@ static void add_bounds(int a, int b, uint8_t mask)
 static char const *const ivname[4] = { "", "\xe6\xbb" "d\x90 ROOT", "\xe6\xbb" "d\x90 ISECT",
                                        "\xe6\xbb" "d\x90 MIXED" };
 
+static bool iv_quiet;              /* behind the error message: no pointer */
 static void bound_screen(void)
 {
     double x = bnd[iv.at].x;
@@ -1609,23 +1610,21 @@ static void bound_screen(void)
     no_tabs = true;
     draw_graph();
     no_tabs = false;
-    if(iv.stage) {
-        int la = sx(iv.a);
-        for(int r = GY0; r <= GY1; r++) for(int d = -1; d <= 1; d++) plot(la + d, r, 0x07e0);
-    }
-    else
-        for(int r = GY0; r <= GY1; r++)
-            if((r - 26) % 9 < 6) for(int d = -1; d <= 1; d++) plot(sx(x) + d, r, 0x07e0);
     status_prompt(iv.stage ? "Select upper bound" : "Select lower bound");
     int ly = 24;
     if(mask & 1) { fn_label_at(iv.fa, ly); ly += 18; }
     if(mask & 2) fn_label_at(iv.fb, ly);
-    draw_pointer(sx(x), sy(y));
     char t[48], v[24];
     ev_num_text(x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
     readout(0, 198, OS_BLACK, t);
     ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
     readout(192, 198, OS_BLACK, t);
+    /* the bound's line goes over the readouts, under the pointer */
+    int lx = sx(iv.stage ? iv.a : x);
+    for(int r = GY0; r <= GY1; r++)
+        if(iv.stage || (r - 26) % 9 < 6)
+            for(int d = -1; d <= 1; d++) plot(lx + d, r, 0x07e0);
+    if(!iv_quiet) draw_pointer(sx(x), sy(y));
     integral_text(379 - integral_width(ivname[iv.kind]), 174, ivname[iv.kind]);
 }
 
@@ -1654,7 +1653,9 @@ static void integral_between(int kind, int fa, int fb)
             if(k == K_OK || k == K_EXE) {
                 if(!iv.stage) { iv.a = bnd[iv.at].x; break; }
                 if(bnd[iv.at].x > iv.a) break;
-                popup_message("Wrong argument size", "relationship .", bound_screen);
+                iv_quiet = true;
+                popup_message("Wrong argument size", "relationship.", bound_screen);
+                iv_quiet = false;
                 key_wait_release();
             }
         }
