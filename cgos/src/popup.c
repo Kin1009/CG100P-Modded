@@ -12,6 +12,7 @@
 #include "popup_assets.h"
 #include "popup_panel.h"
 #include "badges.h"
+#include "fmt_labels.h"
 
 
 #define ITEM0   72
@@ -103,7 +104,14 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             for(int r = 0; r < 7; r++)
                 for(int b = 0; b < 10; b++)
                     if((check_bits[r] >> (15 - b)) & 1) px(44 + b, y + 5 + r, s ? OS_WHITE : 0x001f);
-        os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, fg, it->label);
+        if(it->label[0] == '\x02') {           /* a label cut from the OS (icons) */
+            uint8_t const *b = it->label[1] == '0' ? fmt_label0 : fmt_label1;
+            int w = it->label[1] == '0' ? FMT_LABEL0_W : FMT_LABEL1_W, nb = (w + 7) / 8;
+            for(int r = 0; r < 18; r++)
+                for(int i = 0; i < w; i++)
+                    if((b[r * nb + i / 8] >> (7 - i % 8)) & 1) px(TEXT_X + dx + i, y + r, fg);
+        }
+        else os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, fg, it->label);
         if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
             bits1(304, y + 1, frac_icon_bits, 16, 17, fg);
         else if(it->value) {

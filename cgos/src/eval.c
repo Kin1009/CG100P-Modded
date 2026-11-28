@@ -880,6 +880,7 @@ char const *ev_message(int code)
 }
 
 static void show(value_t v, int mode, expr_t *out);
+static value_t rationalise(double v);
 bool ev_last_auto;
 
 int ev_line(char const *ascii, expr_t *out)
@@ -923,6 +924,10 @@ static void show(value_t v, int mode, expr_t *out)
         return;
     }
     force_exact = (mode == 1);
+    if(mode == 1 && !v.exact) {
+        value_t r = rationalise(v.d);         /* 0.1+0.2 -> 3/10, 1÷7.0 -> 1/7 */
+        if(r.exact) v = r;
+    }
     bool ok = mode != 2 && exact_form(v, &c);
     force_exact = false;
     if(!ok) {
@@ -932,4 +937,82 @@ static void show(value_t v, int mode, expr_t *out)
     }
 }
 
-void ev_show(value_t v, int mode, expr_t *out) { show(v, mode, out); }
+/* ENG: mantissa and an exponent that is a multiple of 3 (rev: one step up,
+   mantissa cut to 10 digits); written with the superscript exponent */
+static void eng(double v, bool rev, cursor_t *c)
+{
+    char buf[64];
+    int n = 0;
+    if(v < 0) { buf[n++] = (char)0x87; v = -v; }
+    int e = v == 0 ? 0 : (int)floor(log10(v));
+    int e3 = (e >= 0 ? e / 3 : -((-e + 2) / 3)) * 3;
+    if(rev) e3 += 3;
+    double m = v / pow(10, e3);
+    /* 10 significant digits (ENG rounds, reverse ENG cuts) */
+    int ip = (int)floor(m), id = ip ? (int)floor(log10(ip)) + 1 : 1;
+    int frac = (rev ? 10 - id - (ip == 0 ? 0 : 0) : 10 - id);
+    if(rev && ip == 0) { frac = 10 - 1; }
+    double scale = pow(10, frac);
+    double mm = rev ? floor(m * scale + 1e-6) / scale : floor(m * scale + 0.5) / scale;
+    long long whole = (long long)floor(mm);
+    long long f = llround((mm - whole) * scale);
+    n += snprintf(buf + n, sizeof buf - n, "%lld", whole);
+    if(f) {
+        char fd[24];
+        snprintf(fd, sizeof fd, "%0*lld", frac, f);
+        int l = (int)strlen(fd);
+        while(l > 0 && fd[l - 1] == '0') fd[--l] = 0;
+        n += snprintf(buf + n, sizeof buf - n, ".%s", fd);
+    }
+    buf[n++] = (char)0xE6; buf[n++] = (char)0xFC;
+    buf[n++] = (char)0xE6; buf[n++] = (char)(e3 < 0 ? 0xFE : 0xFD);
+    char ed[8];
+    int k = snprintf(ed, sizeof ed, "%02d", e3 < 0 ? -e3 : e3);
+    for(int i = 0; i < k; i++) { buf[n++] = (char)0xE5; buf[n++] = (char)(0xC0 + ed[i] - '0'); }
+    buf[n] = 0;
+    m2_insert_string(c, buf);
+}
+
+/* Sexagesimal: d°mm'ss" with the seconds to at most two decimals
+   (1°45'00", 2°49'42.34") */
+static void sexa(double v, cursor_t *c)
+{
+    char buf[48];
+    int n = 0;
+    if(v < 0) { buf[n++] = (char)0x87; v = -v; }
+    long long cs = llround(v * 360000);            /* hundredths of a second */
+    long long d = cs / 360000, m = (cs / 6000) % 60, s = (cs / 100) % 60, h = cs % 100;
+    n += snprintf(buf + n, sizeof buf - n, "%lld\x9c%02lld'%02lld", d, m, s);
+    if(h) n += snprintf(buf + n, sizeof buf - n, h % 10 ? ".%02lld" : ".%lld", h % 10 ? h : h / 10);
+    snprintf(buf + n, sizeof buf - n, "\"");
+    m2_insert_string(c, buf);
+}
+
+void ev_show(value_t v, int mode, expr_t *out)
+{
+    if(mode <= 2) { show(v, mode, out); return; }
+    m2_clear(out);
+    cursor_t c = { out, 0 };
+    int64_t p, q;
+    if(mode == 3) {
+        /* a b/c for an improper fraction, otherwise the standard form */
+        if(is_rational(v, &p, &q) && q > 1 && (p < 0 ? -p : p) > q) {
+            int64_t a = p < 0 ? -p : p;
+            if(p < 0) m2_insert_string(&c, "\x87");
+            m2_insert_template(&c, IT_MIXED);
+            put_int(&c, a / q); m2_right(&c);
+            put_int(&c, a % q); m2_right(&c);
+            put_int(&c, q); m2_right(&c);
+            return;
+        }
+        show(v, 1, out);
+        return;
+    }
+    if(mode == 4) {
+        /* too big to write as d°m's" (Casio keeps the number as it is) */
+        if(fabs(v.d) >= 1e6) { show(v, 0, out); return; }
+        sexa(v.d, &c);
+        return;
+    }
+    eng(v.d, mode == 6, &c);
+}

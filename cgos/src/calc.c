@@ -49,6 +49,7 @@ typedef struct {
     expr_t *res;            /* the result, as Casio-coded text */
     value_t val;            /* the value (for FORMAT) */
     bool decimal;           /* shown as a decimal now */
+    bool mixed;             /* shown as a mixed fraction now */
 } entry_t;
 
 static entry_t hist[MAXHIST];
@@ -308,6 +309,7 @@ static void error_popup(char const *msg)
 //--- Menus: SETTINGS, VARIABLE, CATALOG (contents read off the real OS) -----------
 
 static int complex_mode;     /* 0 Real, 1 a+bi, 2 r∠θ (shown only, for now) */
+static bool format_menu;     /* Settings > FORMAT Key: Toggle (false) or Menu */
 static int display_mode;     /* 0 Norm1 */
 
 static void settings_menu(void)
@@ -328,7 +330,7 @@ static void settings_menu(void)
             { "\x86\xe6\x4f Result", NULL, POP_TOGGLE_ON },
             { "\xa9" "10\xe5\xb5 Key", "", POP_CHEVRON },
             { "Show Option Numbers", NULL, POP_TOGGLE_ON },
-            { "FORMAT Key", "Toggle", POP_CHEVRON },
+            { "FORMAT Key", format_menu ? "Menu" : "Toggle", POP_CHEVRON },
         };
         sel = popup_list("Settings", items, 9, sel, draw_behind);
         if(sel < 0) return;
@@ -349,6 +351,12 @@ static void settings_menu(void)
             }
             int c = popup_list("Settings > Complex Mode", o, 3, complex_mode, draw_behind);
             if(c >= 0) complex_mode = c;
+        }
+        if(sel == 8) {
+            popitem_t o[2] = { { "Toggle", NULL, POP_CHECK_ANY | (format_menu ? 0 : POP_CHECK) },
+                               { "Menu", NULL, POP_CHECK_ANY | (format_menu ? POP_CHECK : 0) } };
+            int c = popup_list("Settings > FORMAT Key", o, 2, format_menu, draw_behind);
+            if(c >= 0) format_menu = (c == 1);
         }
         if(sel == 2) {
             popitem_t o[3] = { { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
@@ -634,6 +642,7 @@ static void execute(void)
         for(int k = 0; k < res->n; k++)
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
         hist[nhist].decimal = dec;
+        hist[nhist].mixed = false;
     }
     nhist++;
     line = m2_new(NULL, 0, false);
@@ -753,6 +762,15 @@ os_next_t calc_run(void)
         if(k == K_FORMAT && nhist > 0 && (sel < 0 ? m2_empty(line) : true)) {
             /* FORMAT (Toggle): standard form <-> decimal, on the selected or last result */
             entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
+            if(format_menu) {
+                static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
+                    { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };
+                int f = popup_list("Format", fm, 5, 0, draw_behind);
+                if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); }
+                if(f == 1) { h->mixed = !h->mixed; ev_show(h->val, h->mixed ? 3 : 1, h->res); }
+                if(f >= 2) ev_show(h->val, f + 2, h->res);
+                continue;
+            }
             h->decimal = !h->decimal;
             ev_show(h->val, h->decimal ? 2 : 1, h->res);
             continue;
