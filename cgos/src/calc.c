@@ -349,12 +349,12 @@ static int display_mode;     /* 0 Norm1 */
 
 /* Settings survive restarts: saved to CG100P.CFG when the Settings menu
    closes, read once when Calculate first opens */
-typedef struct { uint32_t magic; uint8_t angle, bigint, format_menu, complex, full, reasons; } cfg_t;
+typedef struct { uint32_t magic; uint8_t angle, bigint, format_menu, complex, full, reasons, backlight; } cfg_t;
 #define CFG_MAGIC 0x43473132u      /* "CG12" (no master switch: one setting each) */
 
 void calc_save_settings(void)
 {
-    cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, set_bigint, format_menu, (uint8_t)complex_mode, os_full_screen, set_reasons };
+    cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, set_bigint, format_menu, (uint8_t)complex_mode, os_full_screen, set_reasons, (uint8_t)os_backlight };
     /* the OS call drops a USB link that is open; open it again after */
     bool usb = cg_remote_connected();
     if(usb) cg_remote_stop();
@@ -372,6 +372,7 @@ void calc_load_settings(void)
     format_menu = c.format_menu;
     complex_mode = c.complex <= 2 ? c.complex : 0;
     os_full_screen = c.full == 1;
+    os_backlight = c.backlight <= 34 ? c.backlight : 0;
 }
 
 static void settings_menu_(void);

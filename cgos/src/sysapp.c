@@ -85,6 +85,60 @@ static char const *const pnames[PROWS] = { "Backlight Level", "Full Screen" };
 
 void popup_toggle(int x, int y, bool on, uint16_t c);
 
+#ifndef M2_HOST
+#include "backlight.h"
+#else
+#define BACKLIGHT_MAX 34
+static int sim_bl = 29;
+static bool backlight_init(void) { return true; }
+static int backlight_get(void) { return sim_bl; }
+static void backlight_set(int l) { sim_bl = l; }
+static int backlight_from_os_level(int l) { int t[6] = {0, 20, 24, 29, 31, 34}; return t[l]; }
+#endif
+
+/* Backlight Level: CG100+ has 34 steps where the OS has 5 (its 5 levels are
+   steps 20, 24, 29, 31 and 34). LEFT/RIGHT change it at once; it is saved
+   when the page closes. */
+static void draw_backlight(int level)
+{
+    title("Backlight Level");
+    int x0 = OS_X + 32, x1 = OS_X + 352, y = OS_Y + 92;
+    /* the bar: one cell per step, filled up to the level */
+    for(int i = 1; i <= BACKLIGHT_MAX; i++) {
+        int a = x0 + (x1 - x0) * (i - 1) / BACKLIGHT_MAX, b = x0 + (x1 - x0) * i / BACKLIGHT_MAX - 2;
+        drect(a, y, b, y + 23, i <= level ? 0x001f : 0xc618);
+    }
+    char t[24] = "Level ";
+    int n = 6;
+    if(level >= 10) t[n++] = 0 + level / 10;
+    t[n++] = 0 + level % 10;
+    for(char const *u = " of 34"; *u; u++) t[n++] = *u;
+    t[n] = 0;
+    os_text(OS_X + (OS_W - os_text_width(OSF_MATH, t)) / 2, y + 34, OSF_MATH, OS_BLACK, t);
+    os_text(x0, y - 26, OSF_MENU, OS_BLACK, "Dark");
+    os_text(x1 - os_text_width(OSF_MENU, "Light"), y - 26, OSF_MENU, OS_BLACK, "Light");
+}
+
+static os_next_t backlight_page(void)
+{
+    if(!backlight_init()) return GO_QUIT;
+    int level = os_backlight > 0 ? os_backlight : backlight_get();
+    if(level < 1) level = backlight_from_os_level(3);
+    int start = level;
+    os_next_t next = GO_QUIT;
+    while(1) {
+        draw_backlight(level);
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) { next = GO_HOME; break; }
+        if(k == K_BACK || k == K_OK || k == K_EXE) break;
+        if(k == K_LEFT && level > 1) backlight_set(--level);
+        if(k == K_RIGHT && level < BACKLIGHT_MAX) backlight_set(++level);
+    }
+    if(level != start) { os_backlight = level; calc_save_settings(); }
+    return next;
+}
+
 static void draw_display(void)
 {
     title("Display Settings");
@@ -110,6 +164,8 @@ static os_next_t display_page(void)
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
         if(k == K_UP) psel = (psel + PROWS - 1) % PROWS;
         if(k == K_DOWN) psel = (psel + 1) % PROWS;
+        if((k == K_OK || k == K_EXE || k == K_RIGHT) && psel == 0)
+            if(backlight_page() == GO_HOME) return GO_HOME;
         if((k == K_OK || k == K_EXE) && psel == 1) {
             os_full_screen = !os_full_screen;
             calc_save_settings();

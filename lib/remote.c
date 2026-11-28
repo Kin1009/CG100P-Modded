@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <gint/defs/timeout.h>
+#include "backlight.h"
 
 static bool g_open;
 static char g_putlast[64] = "putstat none";
@@ -262,6 +263,21 @@ void cg_remote_poll(void)
             int local;
             snprintf(t, sizeof t, "mem max %u at %p..%p stack %p vram %p code %p",
                 (unsigned)best, at, (char *)at + best, (void *)&local, (void *)gint_vram, (void *)&put_begin);
+            usb_fxlink_text(t, 0);
+        }
+        else if(ours && !strncmp(h.type, "bl", 16)) {
+            /* backlight from the laptop (dim or off while testing): 0..34, 255 = OS setting */
+            uint8_t v = 255;
+            if(h.size >= 1) usb_read_sync(usb_ff_bulk_input(), &v, 1, false);
+            if(h.size > 1) usb_fxlink_drop_transaction();
+            static bool init;
+            if(!init) init = backlight_init();
+            char t[32];
+            if(!init) snprintf(t, sizeof t, "bl unavailable");
+            else {
+                if(v == 255) backlight_restore(); else backlight_set(v);
+                snprintf(t, sizeof t, "bl %d", backlight_get());
+            }
             usb_fxlink_text(t, 0);
         }
         else if(ours && !strncmp(h.type, "putstat", 16)) {

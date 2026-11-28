@@ -3,10 +3,12 @@
    tells MPM to show the add-in list (with "Casio OS" to leave). */
 #define OS_PRESENT_IMPL
 #include "os.h"
+#include "backlight.h"
 #include "osfont.h"
 #include <string.h>
 
 bool os_full_screen;
+int os_backlight;
 
 void os_present(void)
 {
@@ -84,6 +86,7 @@ int main(void)
     int rc = 0;
     calc_load_settings();
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */
+    if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     while(1) {
         int app = home_run();
         if(app == HOME_EXIT)
@@ -97,6 +100,7 @@ int main(void)
         if(next == GO_QUIT)
             break;
     }
+    backlight_restore();      /* the OS's own level again */
     cg_quit();
     return rc;
 }

@@ -706,13 +706,21 @@ static bool starts_value(char c)
         || c == '.' || c == '~';
 }
 
-static value_t term(void)
+/* Implied multiplication (2π, 5A, 2√3, 2(1+2)) binds tighter than × and ÷:
+   6÷2(1+2) = 1 and 1÷2π = 0.159 (manual, Appendix: Calculation Priority Sequence) */
+static value_t implied(void)
 {
     value_t v = unary();
+    while(!err && starts_value(*p)) v = v_mul(v, unary());
+    return v;
+}
+
+static value_t term(void)
+{
+    value_t v = implied();
     while(!err) {
-        if(*p == '*') { p++; v = v_mul(v, unary()); }
-        else if(*p == '/') { p++; v = v_div(v, unary()); }
-        else if(starts_value(*p)) v = v_mul(v, unary());      /* implicit × */
+        if(*p == '*') { p++; v = v_mul(v, implied()); }
+        else if(*p == '/') { p++; v = v_div(v, implied()); }
         else break;
     }
     return v;

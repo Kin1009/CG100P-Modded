@@ -10,6 +10,8 @@
    it; with this on, every screen's edge pixels are carried out to the
    panel's edges at each update, so nothing moves but the band goes. */
 extern bool os_full_screen;
+/* Backlight Level in CG100+: 0 = the OS setting, else fine level 1..34 (lib/backlight.h) */
+extern int os_backlight;
 extern bool os_dimmed;      /* set by popup_dim() for the next os_present() */
 void os_present(void);
 #ifndef OS_PRESENT_IMPL
