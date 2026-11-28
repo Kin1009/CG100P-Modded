@@ -14,6 +14,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "eval.h"
+#include "gt_art.h"
 
 #include <math.h>
 #ifndef M_PI
@@ -37,7 +38,13 @@ static int nfn;                 /* rows in use (defined functions) */
 static int fsel, ftop;
 static int tab;                 /* 0 Function, 1 Graph, 2 Table */
 static double tstart = 1, tend = 5, tstep = 1;
-static int trow, tcol, ttop;
+#define NTABLE 400
+static double tx[NTABLE];
+static int ntx, trow, tcol, ttop, tleft;
+static bool tdirty = true;        /* the range changed: fill the table again */
+static int points_mode;           /* Graph tab showing the table: 1 points, 2 joined */
+static bool show_vwin = true;     /* Settings > Show V-Win Settings */
+static bool derivative;           /* Settings > Derivative */
 
 static bool no_tabs;           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
 static int hilite = -1;        /* G-Solve graph selection: this one is drawn yellow */
@@ -188,15 +195,58 @@ static void cell_text(double v, char *out, int size)
     snprintf(out, size, "%s", t);
 }
 
-static void draw_table(void)
+/* The y columns on show: up to 3 of the drawn functions from tleft */
+static int table_funcs(int *out)
+{
+    int n = 0;
+    for(int i = 0; i < nfn; i++) if(fn[i].on && !m2_empty(fn[i].e)) out[n++] = i;
+    return n;
+}
+
+static void table_fill(void)
+{
+    ntx = 0;
+    if(tstep == 0) return;
+    double span = (tend - tstart) / tstep;
+    if(span < 0) return;
+    int n = (int)floor(span + 1e-9) + 1;
+    if(n > NTABLE) n = NTABLE;
+    for(int i = 0; i < n; i++) {
+        double v = tstart + i * tstep;
+        tx[i] = fabs(v) < 1e-9 * fabs(tstep) ? 0 : v;
+    }
+    ntx = n;
+}
+
+/* keep the selected cell on the screen */
+static void table_view(void)
+{
+    int f[NFUNC], nf = table_funcs(f);
+    if(trow >= ntx) trow = ntx ? ntx - 1 : 0;
+    if(tcol > nf) tcol = nf;
+    if(trow < ttop) ttop = trow;
+    if(trow >= ttop + 4) ttop = trow - 3;
+    if(ttop > ntx - 4) ttop = ntx - 4;
+    if(ttop < 0) ttop = 0;
+    if(tcol && tcol - 1 < tleft) tleft = tcol - 1;
+    if(tcol - 1 >= tleft + 3) tleft = tcol - 3;
+    if(tleft > nf - 3) tleft = nf - 3;
+    if(tleft < 0) tleft = 0;
+}
+
+static void fn_label(int i);
+
+static void table_screen(bool tabs)
 {
     dclear(OS_BLACK);
     drect(OS_X, OS_Y, OS_X + OS_W - 1, OS_Y + OS_H - 1, OS_WHITE);
     dimage(OS_X, OS_Y, &img_status_list);
+    int f[NFUNC], nf = table_funcs(f);
     int cols[4], nc = 1;
     cols[0] = -1;
-    for(int i = 0; i < nfn && nc < 4; i++)
-        if(fn[i].on && !m2_empty(fn[i].e)) cols[nc++] = i;
+    for(int i = tleft; i < nf && nc < 4; i++) cols[nc++] = f[i];
+    int selc = tcol ? tcol - tleft : 0;
+    if(selc > 0 && selc < nc) fn_label(cols[selc]);
     for(int c = 0; c < nc; c++) {
         int x0 = 48 + 84 * c, x1 = x0 + 71;
         uint16_t col = c ? colours[cols[c] % 3] : OS_BLACK;
@@ -204,40 +254,54 @@ static void draw_table(void)
         if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
         else snprintf(h, sizeof h, "\x90");
         int w = os_text_width(OSF_MENU, h);
-        os_text(OS_X + (x0 + x1 + (c ? 1 : 0) - w) / 2, OS_Y + 48, OSF_MENU, col, h);
-        drect(OS_X + x0, OS_Y + 66, OS_X + x1, OS_Y + 66, c ? col : 0x001f);
+        os_text(OS_X + (x0 + x1 + (c ? 1 : -1) - w) / 2, OS_Y + 48, OSF_MENU, col, h);
+        drect(OS_X + x0, OS_Y + 66, OS_X + x1, OS_Y + 66, 0x001f);
     }
-    int rows = tstep > 0 ? (int)floor((tend - tstart) / tstep + 1e-9) + 1 : 0;
-    if(rows > 999) rows = 999;
-    for(int r = 0; r < 4 && ttop + r < rows; r++) {
+    char big[40] = "";
+    for(int r = 0; r < 4 && ttop + r < ntx; r++) {
         int ri = ttop + r, y = 78 + 24 * r;
-        double x = tstart + ri * tstep;
+        double x = tx[ri];
         for(int c = 0; c < nc; c++) {
             int x0 = 48 + 84 * c, x1 = x0 + 71;
-            bool s = (ri == trow && c == tcol);
+            bool s = (ri == trow && c == selc);
             char t[32];
             uint16_t col = c ? colours[cols[c] % 3] : OS_BLACK;
-            if(c) {
-                bool ok;
-                double v = fval(cols[c], x, &ok);
-                if(ok) cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
+            bool ok = true;
+            double v = c ? fval(cols[c], x, &ok) : x;
+            if(ok) cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
+            if(s) {
+                drect(OS_X + x0, OS_Y + y - 3, OS_X + x1, OS_Y + y + 17, col);
+                col = OS_WHITE;
+                if(ok) ev_num_text(v, 10, (char)0x87, big, sizeof big);
+                else snprintf(big, sizeof big, "ERROR");
             }
-            else cell_text(x, t, sizeof t);
-            if(s) { drect(OS_X + x0, OS_Y + y - 3, OS_X + x1, OS_Y + y + 17, OS_BLACK); col = OS_WHITE; }
             int w = os_text_width(OSF_MENU, t);
             os_text(OS_X + x1 + 1 - w, OS_Y + y, OSF_MENU, col, t);
         }
     }
-    int last = 78 + 24 * ((rows < 4 ? rows : 4) - 1) + 17;
-    if(rows > 0) {
+    if(ntx > 0) {
+        /* the matrix bracket: a serif only where the table begins or ends */
+        int shown = ntx - ttop < 4 ? ntx - ttop : 4;
+        int last = 78 + 24 * (shown - 1) + 12;
         drect(OS_X + 36, OS_Y + 78, OS_X + 36, OS_Y + last, 0x001f);
-        drect(OS_X + 36, OS_Y + 78, OS_X + 41, OS_Y + 78, 0x001f);
+        drect(OS_X + 381, OS_Y + 78, OS_X + 381, OS_Y + last, 0x001f);
+        if(ttop == 0) {
+            drect(OS_X + 36, OS_Y + 78, OS_X + 42, OS_Y + 78, 0x001f);
+            drect(OS_X + 375, OS_Y + 78, OS_X + 381, OS_Y + 78, 0x001f);
+        }
+        if(ttop + 4 >= ntx) {
+            drect(OS_X + 36, OS_Y + last, OS_X + 42, OS_Y + last, 0x001f);
+            drect(OS_X + 375, OS_Y + last, OS_X + 381, OS_Y + last, 0x001f);
+        }
+        /* the selected value in full, in the maths font */
+        int cells = 0, len = 1;
+        for(unsigned char const *q = (unsigned char const *)big; *q; q += len) { math_cell(q, &len); cells++; }
+        os_text(OS_X + 381 - 18 * cells, OS_Y + 168, OSF_MATH, OS_BLACK, big);
     }
-    char n[8];
-    snprintf(n, sizeof n, "%d", trow + 1);
-    os_text(OS_X + 381 - 18 * (int)strlen(n), OS_Y + 168, OSF_MATH, OS_BLACK, n);
-    dimage(OS_X, OS_Y + 193, &img_gt_tabs_table);
+    if(tabs) dimage(OS_X, OS_Y + 193, &img_gt_tabs_table);
 }
+
+static void draw_table(void) { table_screen(true); }
 
 //--- Graph tab ------------------------------------------------------------------
 
@@ -329,6 +393,31 @@ static void draw_sketches(void)
         }
 }
 
+/* Tools > Graph Points (Joined): the table's rows on the graph (not yet
+   measured against the OS) */
+static void draw_points(void)
+{
+    for(int i = 0; i < nfn; i++) {
+        if(!fn[i].on || m2_empty(fn[i].e)) continue;
+        uint16_t c = colours[i % 3];
+        int px = 0, py = 0;
+        bool have = false;
+        for(int r = 0; r < ntx; r++) {
+            bool ok;
+            double v = fval(i, tx[r], &ok);
+            if(!ok || isnan(v) || fabs(v) > 1e6) { have = false; continue; }
+            int x = sx(tx[r]), y = sy(v);
+            if(y < -400) y = -400;
+            if(y > 600) y = 600;
+            if(have && points_mode == 2) seg3(px, py, x, y, c);
+            for(int dy = -2; dy <= 2; dy++)
+                for(int dx = -2; dx <= 2; dx++)
+                    if(dx * dx + dy * dy <= 5) plot(x + dx, y + dy, c);
+            px = x; py = y; have = true;
+        }
+    }
+}
+
 #ifndef LABEL_NEG
 #define LABEL_NEG ((char)0x87)
 #endif
@@ -391,6 +480,8 @@ static void draw_graph(void)
         os_text(OS_X + ay - 13, OS_Y + ax + 6, OSF_SERIF, OS_BLACK, "O");
     }
     /* curves */
+    if(points_mode) draw_points();
+    else
     for(int i = 0; i < nfn; i++) {
         if(!fn[i].on || m2_empty(fn[i].e)) continue;
         int px = -1, py = 0;
@@ -509,31 +600,122 @@ static void set_window(double const *w)
 
 static void behind_func(void);
 
-/* View Window (measured list): Draw, Pre-set Windows >, x Minimum, x Maximum,
-   x Scale, x Dot Value, y Minimum, y Maximum, y Scale, T,θ Minimum/Maximum/
-   Pitch. OK on a value opens the entry dialog with the old value after the
-   cursor (what is typed goes in front of it, as on the OS). */
-static void view_window(void)
+//--- Popups with values (View Window, Table Setting) -------------------------
+
+/* Their button rows are pills (cut from the OS); the values are underlined */
+static int pill_row;           /* the item popup_art draws, and which picture */
+static uint8_t const *pill_off, *pill_on;
+static int pill_x, pill_w;
+
+static void pill_art(int i, int y, bool sel)
 {
-    static char v[11][20];
-    int sel = 0;
+    if(i != pill_row) return;
+    uint8_t const *b = sel ? pill_on : pill_off;
+    int nb = (pill_w + 7) / 8;
+    for(int r = 0; r < PILL_TABLE_OFF_H; r++)
+        for(int c = 0; c < pill_w; c++) {
+            bool black = (b[r * nb + c / 8] >> (7 - c % 8)) & 1;
+            /* only the pill itself: the dotted line above it stays */
+            int first = 0, last = pill_w - 1;
+            while(first < pill_w && !((b[r * nb + first / 8] >> (7 - first % 8)) & 1)) first++;
+            while(last > first && !((b[r * nb + last / 8] >> (7 - last % 8)) & 1)) last--;
+            if(c >= first && c <= last)
+                gint_vram[DWIDTH * (OS_Y + y - 3 + r) + OS_X + pill_x + c] = black ? OS_BLACK : OS_WHITE;
+        }
+}
+
+static void pill_set(int row, bool draw)
+{
+    pill_row = row;
+    pill_off = draw ? pill_draw_off : pill_table_off;
+    pill_on = draw ? pill_draw_on : pill_table_on;
+    pill_x = draw ? 286 : 209;
+    pill_w = draw ? PILL_DRAW_ON_W : PILL_TABLE_ON_W;
+}
+
+/* The popup on show, so a dialog can be put over it */
+static struct { char const *title; popitem_t const *it; int n, sel; void (*under)(void); } form;
+static void behind_form(void)
+{
+    popup_art = pill_art;
+    popup_draw(form.title, form.it, form.n, form.sel, form.under);
+    popup_art = NULL;
+}
+
+static int form_run(char const *title, popitem_t const *it, int n, int sel, void (*under)(void))
+{
+    popup_art = pill_art;
+    sel = popup_list(title, it, n, sel, under);
+    popup_art = NULL;
+    return sel;
+}
+
+/* A value as these popups write it: 8 digits, at most 8 decimals */
+static void value_text(double v, char *out, int size)
+{
+    for(int sig = 8; sig > 0; sig--) {
+        ev_num_text(v, sig, (char)0x87, out, size);
+        char const *dot = strchr(out, '.');
+        if(!dot || strchr(out, 'E') || strchr(out, 0x0F)) break;
+        if(strlen(dot + 1) <= 8) break;
+    }
+}
+
+/* Edit a value in the entry dialog over the form: OK on the row shows the
+   old value with the cursor before it; a typed key (popup_typed) starts
+   afresh. True if *v was given a new number. */
+static bool form_edit(char const *label, double *v)
+{
+    int first = popup_typed;
+    expr_t *e = m2_new(NULL, 0, false);
+    if(first < 0) {
+        cursor_t c = { e, 0 };
+        char old[24];
+        value_text(*v, old, sizeof old);
+        m2_insert_string(&c, old);
+        first = -2;
+    }
+    bool ok = popup_input(label, e, behind_form, first);
+    if(ok) {
+        char ascii[128];
+        double val;
+        m2_to_ascii(e, ascii, sizeof ascii);
+        ok = ev_value(ascii, &val);
+        if(ok) *v = val;
+    }
+    m2_free(e);
+    return ok;
+}
+
+/* View Window (measured): [Draw], Pre-set Windows >, x Minimum, x Maximum,
+   x Scale, x Dot Value, y Minimum, y Maximum, y Scale, T,θ Minimum/Maximum/
+   Pitch. The Draw button is there when the popup opens on the way to the
+   graph, not from the graph's own Tools. True if Draw was pressed. */
+static bool view_window(void (*under)(void), bool with_draw)
+{
+    static char v[10][24];
+    int sel = 0, d = with_draw ? 1 : 0;
     while(1) {
         double dot = (xmax - xmin) / (GX1 - GX0);
-        double vv[11] = { xmin, xmax, xscl, dot, ymin, ymax, yscl, tmin, tmax, tpitch, 0 };
-        for(int q = 0; q < 10; q++) ev_num_text(vv[q], q == 3 ? 6 : 10, (char)0x87, v[q], 20);
-        popitem_t it[12] = {
-            { "", "Draw", 0 }, { "Pre-set Windows", NULL, POP_CHEVRON },
-            { "\x90 Minimum", v[0], 0 }, { "\x90 Maximum", v[1], 0 }, { "\x90 Scale", v[2], 0 },
-            { "\x90 Dot Value", v[3], 0 },
-            { "\xE6\xF1 Minimum", v[4], 0 }, { "\xE6\xF1 Maximum", v[5], 0 }, { "\xE6\xF1 Scale", v[6], 0 },
-            { "T,\xE6\x47 Minimum", v[7], 0 }, { "T,\xE6\x47 Maximum", v[8], 0 }, { "T,\xE6\x47 Pitch", v[9], 0 },
-        };
-        sel = popup_list("View Window", it, 12, sel, behind_func);
-        if(sel <= 0) return;
-        if(sel == 1) {
+        double vv[10] = { xmin, xmax, xscl, dot, ymin, ymax, yscl, tmin, tmax, tpitch };
+        for(int q = 0; q < 10; q++) value_text(vv[q], v[q], 24);
+        static char const *const names[10] = { "\x90 Minimum", "\x90 Maximum", "\x90 Scale",
+            "\x90 Dot Value", "\xE6\xF1 Minimum", "\xE6\xF1 Maximum", "\xE6\xF1 Scale",
+            "T,\xE6\x47 Minimum", "T,\xE6\x47 Maximum", "T,\xE6\x47 Pitch" };
+        static popitem_t it[12];
+        int n = 0;
+        if(with_draw) it[n++] = (popitem_t){ "", NULL, POP_PILL };
+        it[n++] = (popitem_t){ "Pre-set Windows", NULL, POP_CHEVRON };
+        for(int q = 0; q < 10; q++) it[n++] = (popitem_t){ names[q], v[q], POP_VALUE };
+        pill_set(with_draw ? 0 : -1, true);
+        sel = form_run("View Window", it, n, sel, under);
+        if(sel < 0) return false;
+        form.title = "View Window"; form.it = it; form.n = n; form.sel = sel; form.under = under;
+        if(with_draw && sel == 0) return true;
+        if(sel == d) {
             static popitem_t const pre[4] = { { "Initialize", NULL, 0 }, { "Trigonometric", NULL, 0 },
                                              { "Standard", NULL, 0 }, { "Square", NULL, 0 } };
-            int p = popup_list("Pre-set Windows", pre, 4, 0, behind_func);
+            int p = popup_list("Pre-set Windows", pre, 4, 0, under);
             if(p >= 0) push_window();
             if(p == 0) { xmin = -6.3; xmax = 6.3; xscl = 1; ymin = -3.1; ymax = 3.1; yscl = 1; }
             if(p == 1) { xmin = -3 * M_PI; xmax = 3 * M_PI; xscl = M_PI / 2; ymin = -1.6; ymax = 1.6; yscl = 0.5; }
@@ -542,30 +724,25 @@ static void view_window(void)
                 double c = (ymin + ymax) / 2, h = (xmax - xmin) * (GY1 - GY0) / (GX1 - GX0) / 2;
                 ymin = c - h; ymax = c + h;
             }
-            sel = 0;
+            if(p >= 0) sel = 0;        /* back on the first row, Draw */
             continue;
         }
-        static char const *const labels[12] = { 0, 0, "\x90 Minimum:", "\x90 Maximum:", "\x90 Scale:",
-            "\x90 Dot Value:", "\xE6\xF1 Minimum:", "\xE6\xF1 Maximum:", "\xE6\xF1 Scale:",
-            "T,\xE6\x47 Minimum:", "T,\xE6\x47 Maximum:", "T,\xE6\x47 Pitch:" };
-        double *dst[12] = { 0, 0, &xmin, &xmax, &xscl, NULL, &ymin, &ymax, &yscl, &tmin, &tmax, &tpitch };
-        expr_t *e = m2_new(NULL, 0, false);
-        cursor_t c = { e, 0 };
-        char old[24];
-        ev_num_text(sel == 5 ? dot : *dst[sel], 10, (char)0x87, old, sizeof old);
-        m2_insert_string(&c, old);
-        bool ok = popup_input(labels[sel], e, behind_func, -2);
-        double val;
-        char ascii[96];
-        m2_to_ascii(e, ascii, sizeof ascii);
-        if(ok && ev_value(ascii, &val)) {
+        int q = sel - d - 1;
+        double *dst[10] = { &xmin, &xmax, &xscl, &dot, &ymin, &ymax, &yscl, &tmin, &tmax, &tpitch };
+        char label[32];
+        snprintf(label, sizeof label, "%s:", names[q]);
+        double w[6] = { xmin, xmax, xscl, ymin, ymax, yscl };
+        double val = *dst[q];
+        if(form_edit(label, &val)) {
             push_window();
-            if(sel == 5) { double cx = (xmin + xmax) / 2; xmin = cx - val * (GX1 - GX0) / 2; xmax = cx + val * (GX1 - GX0) / 2; }
-            else *dst[sel] = val;
+            if(q == 3) { double cx = (xmin + xmax) / 2; if(val > 0) { xmin = cx - val * (GX1 - GX0) / 2; xmax = cx + val * (GX1 - GX0) / 2; } }
+            else *dst[q] = val;
+            if(!(xmax > xmin) || !(ymax > ymin)) set_window(w);
+            if(sel < n - 1) sel++;
         }
-        m2_free(e);
     }
 }
+
 
 /* Zoom (Tools > Zoom): In/Out by the factors (2, 2) about the centre, Auto
    (y range from the graphs over the x range), Square, Integer (1 per dot),
@@ -1062,8 +1239,218 @@ static void gsolve(int kind)
     }
 }
 
+//--- Settings -----------------------------------------------------------------
+
+static void gt_settings(void (*under)(void))
+{
+    static char const *const angles[3] = { "Radian", "Degree", "Gradian" };
+    static char const *const regions[2] = { "Union", "Intersect" };
+    static bool with_graph, intersect;
+    int sel = 0;
+    while(1) {
+        popitem_t it[5] = {
+            { "Angle", angles[ev_angle], POP_CHEVRON },
+            { "Table with Graph", NULL, with_graph ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+            { "Show V-Win Settings", NULL, show_vwin ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+            { "Ineq Region Type", regions[intersect], POP_CHEVRON },
+            { "Derivative", NULL, derivative ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+        };
+        sel = popup_list("Settings", it, 5, sel, under);
+        if(sel < 0) return;
+        if(sel == 0) {
+            popitem_t al[3];
+            for(int i = 0; i < 3; i++) al[i] = (popitem_t){ angles[i], NULL, POP_CHECK_ANY | (ev_angle == i ? POP_CHECK : 0) };
+            int a = popup_list("Settings > Angle", al, 3, ev_angle, under);
+            if(a >= 0) ev_angle = a;
+        }
+        if(sel == 1) with_graph = !with_graph;
+        if(sel == 2) show_vwin = !show_vwin;
+        if(sel == 3) intersect = !intersect;
+        if(sel == 4) derivative = !derivative;
+    }
+}
+
+//--- Table menus --------------------------------------------------------------
+
+#define NLISTS 26
+static double *lists[NLISTS];      /* Store List keeps columns here */
+static int list_len[NLISTS];
+static int tlist = -1;             /* -1: x from the range, else from this list */
+
+static void table_ready(void)
+{
+    if(!tdirty) return;
+    if(tlist >= 0) {
+        ntx = list_len[tlist];
+        if(ntx) memcpy(tx, lists[tlist], ntx * sizeof *tx);
+    }
+    else table_fill();
+    tdirty = false;
+    trow = ttop = tcol = tleft = 0;
+}
+
+static int list_pick(char const *title, int sel)
+{
+    static char names[NLISTS][8];
+    static popitem_t it[NLISTS];
+    for(int i = 0; i < NLISTS; i++) {
+        snprintf(names[i], 8, "List%d", i + 1);
+        it[i] = (popitem_t){ names[i], NULL, 0 };
+    }
+    return popup_list(title, it, NLISTS, sel, draw_table);
+}
+
+/* Table Setting > Range (measured): Start, End, Step and [Display Table].
+   True when the table is to be shown. */
+static bool table_range(void)
+{
+    double val[3] = { tstart, tend, tstep };
+    int sel = 0;
+    while(1) {
+        static char v[3][24];
+        static popitem_t it[4];
+        static char const *const names[3] = { "Start", "End", "Step" };
+        for(int q = 0; q < 3; q++) {
+            value_text(val[q], v[q], 24);
+            it[q] = (popitem_t){ names[q], v[q], POP_VALUE };
+        }
+        it[3] = (popitem_t){ "", NULL, POP_PILL };
+        pill_set(3, false);
+        sel = form_run("Table Setting > Range", it, 4, sel, draw_table);
+        bool done = sel == 3 || sel < 0;
+        if(done) {
+            if(sel == 3 || val[0] != tstart || val[1] != tend || val[2] != tstep) {
+                tstart = val[0]; tend = val[1]; tstep = val[2];
+                tlist = -1;
+                tdirty = true;
+                table_ready();
+            }
+            return sel == 3;
+        }
+        form.title = "Table Setting > Range"; form.it = it; form.n = 4; form.sel = sel;
+        form.under = draw_table;
+        char label[8];
+        snprintf(label, sizeof label, "%s:", names[sel]);
+        if(form_edit(label, &val[sel])) sel++;
+    }
+}
+
+static void table_domain(void)
+{
+    popitem_t ts[2] = { { "Range", NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist < 0 ? POP_CHECK : 0) },
+                        { "List", NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist >= 0 ? POP_CHECK : 0) } };
+    int sel = 0;
+    while((sel = popup_list("Table Setting", ts, 2, sel, draw_table)) >= 0) {
+        if(sel == 0 && table_range()) return;
+        if(sel == 1) {
+            int l = list_pick("Table Setting > List", tlist < 0 ? 0 : tlist);
+            if(l >= 0) {
+                if(!list_len[l]) { popup_message("The list is", "empty .", draw_table); continue; }
+                tlist = l;
+                tdirty = true;
+                table_ready();
+                return;
+            }
+        }
+    }
+}
+
+/* Type a new x for the selected row (first: the key already typed, or -1) */
+static void table_edit_x(int first)
+{
+    if(trow >= ntx) return;
+    expr_t *e = m2_new(NULL, 0, false);
+    if(popup_input("\x90:", e, draw_table, first)) {
+        char ascii[128];
+        double v;
+        m2_to_ascii(e, ascii, sizeof ascii);
+        if(ev_value(ascii, &v)) tx[trow] = v;
+    }
+    m2_free(e);
+}
+
+static void table_insert(int at)
+{
+    if(ntx >= NTABLE) return;
+    memmove(tx + at + 1, tx + at, (ntx - at) * sizeof *tx);
+    tx[at] = at < ntx ? tx[at + 1] : (ntx ? tx[ntx - 1] : 0);
+    ntx++;
+    trow = at;
+}
+
+static void table_store(void)
+{
+    if(!ntx) return;
+    int l = list_pick("Tools > Store List", 0);
+    if(l < 0) return;
+    double *p = realloc(lists[l], ntx * sizeof *p);
+    if(!p) return;
+    lists[l] = p;
+    list_len[l] = ntx;
+    int f[NFUNC];
+    table_funcs(f);
+    for(int r = 0; r < ntx; r++) {
+        bool ok = true;
+        double v = tcol ? fval(f[tcol - 1], tx[r], &ok) : tx[r];
+        p[r] = ok ? v : 0;
+    }
+}
+
+/* Table > Tools. Returns the tab to be on afterwards. */
+static int table_tools(void)
+{
+    static popitem_t const tt[8] = { { "Set Table Domain", NULL, 0 }, { "Graph Points", NULL, 0 },
+        { "Graph Points (Joined)", NULL, 0 }, { "View Window", NULL, 0 }, { "Row", NULL, POP_CHEVRON },
+        { "Edit", NULL, 0 }, { "Store List", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } };
+    int t = popup_list("Tools", tt, 8, 0, draw_table);
+    if(t == 0) table_domain();
+    if(t == 1 || t == 2) {
+        if(view_window(draw_table, true)) { points_mode = t; return 1; }
+    }
+    if(t == 3) view_window(draw_table, false);
+    if(t == 4) {
+        static popitem_t const rw[2] = { { "Insert", NULL, 0 }, { "Add", NULL, 0 } };
+        int r = popup_list("Tools > Row", rw, 2, 0, draw_table);
+        if(r == 0) table_insert(trow);
+        if(r == 1) table_insert(ntx);
+    }
+    if(t == 5) table_edit_x(-1);
+    if(t == 6) table_store();
+    if(t == 7) {
+        static popitem_t const dl[2] = { { "Row", NULL, 0 }, { "Table", NULL, 0 } };
+        int r = popup_list("Tools > Delete", dl, 2, 0, draw_table);
+        if(r == 0 && trow < ntx) { memmove(tx + trow, tx + trow + 1, (ntx - trow - 1) * sizeof *tx); ntx--; }
+        if(r == 1) ntx = 0;
+    }
+    table_view();
+    return 2;
+}
+
+static void table_key(int k)
+{
+    int f[NFUNC], nf = table_funcs(f);
+    if(k == K_DOWN && ntx) trow = (trow + 1) % ntx;
+    if(k == K_UP && ntx) trow = (trow + ntx - 1) % ntx;
+    if(k == K_RIGHT && tcol < nf) tcol++;
+    if(k == K_LEFT && tcol > 0) tcol--;
+    /* PGDOWN: to the last row on show, then a screen at a time */
+    if(k == K_PGDOWN) {
+        if(trow < ttop + 3) trow = ttop + 3;
+        else { trow += 4; ttop += 4; }
+        if(trow > ntx - 1) trow = ntx ? ntx - 1 : 0;
+    }
+    if(k == K_PGUP) {
+        if(trow > ttop) trow = ttop;
+        else { trow -= 4; ttop -= 4; }
+        if(trow < 0) trow = 0;
+    }
+    if(tcol == 0 && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) table_edit_x(k);
+    table_view();
+}
+
 os_next_t gt_run(void)
 {
+    popup_whole_frame = true;
     key_wait_release();
     while(1) {
         if(tab == 0) draw_functions(NULL, -1);
@@ -1074,48 +1461,16 @@ os_next_t gt_run(void)
         if(k == K_HOME) return GO_HOME;
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             tab = (tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
-            if(tab == 1) view_window();
+            points_mode = 0;
+            if(tab == 1 && show_vwin) view_window(behind_func, true);
+            if(tab == 2) table_ready();
             continue;
         }
         if(tab == 2) {
-            int rows = tstep > 0 ? (int)floor((tend - tstart) / tstep + 1e-9) + 1 : 0;
-            int nc = 1;
-            for(int i = 0; i < nfn && nc < 4; i++) if(fn[i].on && !m2_empty(fn[i].e)) nc++;
-            if(k == K_DOWN && trow < rows - 1) trow++;
-            if(k == K_UP && trow > 0) trow--;
-            if(k == K_RIGHT && tcol < nc - 1) tcol++;
-            if(k == K_LEFT && tcol > 0) tcol--;
-            if(k == K_PGDOWN) { trow += 4; if(trow > rows - 1) trow = rows - 1; }
-            if(k == K_PGUP) { trow -= 4; if(trow < 0) trow = 0; }
-            if(trow < ttop) ttop = trow;
-            if(trow >= ttop + 4) ttop = trow - 3;
-            if(k == K_TOOLS) {
-                static popitem_t const tt[5] = { { "Set Table Domain", NULL, 0 }, { "Graph Points", NULL, 0 },
-                    { "Graph Points (Joined)", NULL, 0 }, { "View Window", NULL, 0 }, { "Row", NULL, POP_CHEVRON } };
-                int t = popup_list("Tools", tt, 5, 0, draw_table);
-                if(t == 0) {
-                    static popitem_t const ts[2] = { { "Range", NULL, POP_CHEVRON | POP_CHECK_ANY | POP_CHECK },
-                                                     { "List", NULL, POP_CHEVRON | POP_CHECK_ANY } };
-                    if(popup_list("Table Setting", ts, 2, 0, draw_table) == 0) {
-                        double v;
-                        expr_t *e;
-                        char const *labels[3] = { "Start:", "End:", "Step:" };
-                        double *dst[3] = { &tstart, &tend, &tstep };
-                        for(int q = 0; q < 3; q++) {
-                            e = m2_new(NULL, 0, false);
-                            bool ok = popup_input(labels[q], e, draw_table, -1);
-                            char ascii[96];
-                            m2_to_ascii(e, ascii, sizeof ascii);
-                            if(ok && ev_value(ascii, &v)) *dst[q] = v;
-                            m2_free(e);
-                            if(!ok) break;
-                        }
-                        trow = ttop = 0;
-                    }
-                }
-                if(t == 3) view_window();
-            }
-            if(k == K_BACK) tab = 0;
+            if(k == K_TOOLS) tab = table_tools();
+            else if(k == K_SETTINGS) gt_settings(draw_table);
+            else if(k == K_BACK) tab = 0;
+            else table_key(k);
             continue;
         }
         if(tab == 0 && k == K_TOOLS) {
@@ -1142,9 +1497,9 @@ os_next_t gt_run(void)
             int rows = frows();
             if(k == K_DOWN) fsel = fsel >= rows + 1 ? -1 : fsel + 1;
             if(k == K_UP) fsel = fsel <= -1 ? rows + 1 : fsel - 1;
-            if(fsel == rows && (k == K_OK || k == K_EXE)) { tab = 1; continue; }
-            if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { tab = 2; trow = ttop = tcol = 0; continue; }
-            if(fsel == -1 && (k == K_OK || k == K_EXE)) { view_window(); continue; }
+            if(fsel == rows && (k == K_OK || k == K_EXE)) { tab = 1; points_mode = 0; continue; }
+            if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { tab = 2; table_ready(); trow = ttop = tcol = 0; continue; }
+            if(fsel == -1 && (k == K_OK || k == K_EXE)) { if(view_window(behind_func, true)) { tab = 1; points_mode = 0; } continue; }
             if(fsel < 0 || fsel >= rows) continue;
             if(k == K_OK || k == K_EXE || k == K_RIGHT) edit_row(fsel, -1);
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK && k != K_LEFT
@@ -1158,7 +1513,7 @@ os_next_t gt_run(void)
                     { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
                     { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
                 int t = popup_list("Tools", tools, 7, 0, behind_graph);
-                if(t == 0) view_window();
+                if(t == 0) view_window(behind_graph, false);
                 if(t == 1) {
                     static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
                         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "dx", NULL, 0 },
@@ -1185,7 +1540,8 @@ os_next_t gt_run(void)
                     if(z >= 0) zoom(z);
                 }
             }
-            if(k == K_BACK) tab = 0;
+            if(k == K_SETTINGS) gt_settings(behind_graph);
+            if(k == K_BACK) { tab = points_mode ? 2 : 0; points_mode = 0; }
         }
     }
 }

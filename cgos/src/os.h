@@ -39,7 +39,9 @@ int home_run(void);
 int popup_menu(char const *title, char const *const *items, int n, void (*behind)(void));
 /* The general list popup: values right-aligned, chevrons, checks, toggles;
    scrolls past 5 items. sel = item selected at first. */
-enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP_TOGGLE_OFF = 16 };
+enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP_TOGGLE_OFF = 16,
+       POP_VALUE = 32,         /* an editable value: underlined; badges grey on it */
+       POP_PILL = 64 };        /* a button row: popup_art draws it, no bar */
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 void popup_dim(void);
@@ -54,6 +56,10 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);   /* 28 x 17 */
    white graph) and the rule under the title; set by Distribution, measured
    there. Off for the other apps, which draw as before. */
 extern bool popup_whole_frame;
+/* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
+extern int popup_typed;
+/* the popup as popup_list draws it, without showing it (to put a dialog over it) */
+void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */
 extern void (*popup_art)(int i, int y, bool sel);
 /* For popups with their own rows (Distribution's Tail list) */
