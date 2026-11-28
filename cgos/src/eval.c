@@ -509,6 +509,53 @@ static value_t rationalise(double v)
 
 static value_t primary(void)
 {
+    if(!strncmp(p, "sigma(", 6)) {
+        p += 6;
+        char const *f = p;
+        expr();
+        if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
+        p++;
+        int len, vi = var_index(p, &len);
+        if(vi < 0) { err = EV_SYNTAX; return inexact(0); }
+        p += len;
+        if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
+        p++;
+        value_t lo = expr();
+        if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
+        p++;
+        value_t hi = expr();
+        if(*p == ')') p++;
+        if(err) return inexact(0);
+        if(lo.d != floor(lo.d) || hi.d != floor(hi.d) || hi.d - lo.d > 100000) { err = EV_MATH; return inexact(0); }
+        value_t old = ev_vars[vi], sum = rational(0, 1);
+        char const *save = p;
+        for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
+            ev_vars[vi] = rational(k, 1);
+            p = f;
+            sum = v_add(sum, expr());
+        }
+        p = save;
+        ev_vars[vi] = old;
+        return sum;
+    }
+    if(!strncmp(p, "deriv(", 6)) {
+        p += 6;
+        char const *f = p;
+        expr();
+        if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
+        p++;
+        value_t at = expr();
+        if(*p == ')') p++;
+        if(err) return inexact(0);
+        /* Richardson-extrapolated central differences */
+        double a = at.d, h = 1e-3 * (fabs(a) > 1 ? fabs(a) : 1);
+        double d1 = (eval_at(f, a + h) - eval_at(f, a - h)) / (2 * h);
+        double d2 = (eval_at(f, a + h / 2) - eval_at(f, a - h / 2)) / h;
+        double d = (4 * d2 - d1) / 3;
+        if(err) return inexact(0);
+        saw_exact = true;
+        return rationalise(d);
+    }
     if(!strncmp(p, "integ(", 6)) {
         p += 6;
         char const *f = p;

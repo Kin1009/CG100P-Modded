@@ -186,7 +186,8 @@ static void free_item(item_t *it)
     if(it->a) m2_free(it->a);
     if(it->b) m2_free(it->b);
     if(it->c) m2_free(it->c);
-    it->a = it->b = it->c = NULL;
+    if(it->d) m2_free(it->d);
+    it->a = it->b = it->c = it->d = NULL;
 }
 
 void m2_clear(expr_t *e)
@@ -222,18 +223,20 @@ expr_t *m2_copy(expr_t const *e, expr_t *parent, int parent_item)
             if(e->it[i].a) d->it[i].a = m2_copy(e->it[i].a, d, i);
             if(e->it[i].b) d->it[i].b = m2_copy(e->it[i].b, d, i);
             if(e->it[i].c) d->it[i].c = m2_copy(e->it[i].c, d, i);
+            if(e->it[i].d) d->it[i].d = m2_copy(e->it[i].d, d, i);
         }
     }
     return d;
 }
 
 /* The slots of a template, in typing order */
-static int slots(item_t const *it, expr_t **s)
+static int slots(item_t const *it, expr_t **s)   /* s: room for 4 */
 {
     int n = 0;
     if(it->a) s[n++] = it->a;
     if(it->b) s[n++] = it->b;
     if(it->c) s[n++] = it->c;
+    if(it->d) s[n++] = it->d;
     return n;
 }
 
@@ -244,6 +247,7 @@ static void renumber(expr_t *e, int from)
         if(e->it[i].a) e->it[i].a->parent_item = i;
         if(e->it[i].b) e->it[i].b->parent_item = i;
         if(e->it[i].c) e->it[i].c->parent_item = i;
+        if(e->it[i].d) e->it[i].d->parent_item = i;
     }
 }
 
@@ -309,6 +313,11 @@ void m2_insert_template(cursor_t *c, int kind)
         it->a = m2_new(c->e, at, sm); break;
     case IT_INTEG:
         it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, true); it->c = m2_new(c->e, at, true); break;
+    case IT_DERIV:
+        it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, true); break;
+    case IT_SUM:
+        it->a = m2_new(c->e, at, sm); it->b = m2_new(c->e, at, true);
+        it->c = m2_new(c->e, at, true); it->d = m2_new(c->e, at, true); break;
     }
     c->e = it->a;
     c->pos = 0;
@@ -336,7 +345,7 @@ void m2_right(cursor_t *c)
         return;
     }
     if(!e->parent) return;
-    expr_t *s[3];
+    expr_t *s[4];
     int n = slots(&e->parent->it[e->parent_item], s);
     for(int i = 0; i < n - 1; i++)
         if(s[i] == e) { c->e = s[i + 1]; c->pos = 0; return; }
@@ -351,7 +360,7 @@ void m2_left(cursor_t *c)
         item_t *it = &e->it[c->pos - 1];
         if(it->kind == IT_CHAR) c->pos--;
         else {
-            expr_t *s[3];
+            expr_t *s[4];
             int n = slots(it, s);
             c->e = s[n - 1];
             c->pos = c->e->n;
@@ -359,7 +368,7 @@ void m2_left(cursor_t *c)
         return;
     }
     if(!e->parent) return;
-    expr_t *s[3];
+    expr_t *s[4];
     int n = slots(&e->parent->it[e->parent_item], s);
     for(int i = 1; i < n; i++)
         if(s[i] == e) { c->e = s[i - 1]; c->pos = c->e->n; return; }
@@ -375,6 +384,7 @@ static bool vertical(cursor_t *c, bool down)
         expr_t *num, *den;
         if(t->kind == IT_FRAC)       { num = t->a; den = t->b; }
         else if(t->kind == IT_INTEG) { num = t->c; den = t->b; }
+        else if(t->kind == IT_SUM)   { num = t->d; den = (e == t->c) ? t->c : t->b; }
         else if(t->kind == IT_MIXED) { num = t->b; den = t->c; }
         else continue;
         if(e != num && e != den) continue;
@@ -406,7 +416,7 @@ void m2_delete(cursor_t *c)
     expr_t *p = e->parent;
     int i = e->parent_item;
     item_t *t = &p->it[i];
-    expr_t *s[3];
+    expr_t *s[4];
     int n = slots(t, s);
     for(int k = 0; k < n; k++)
         if(s[k]->n) { m2_left(c); return; }
@@ -462,6 +472,17 @@ static uint32_t const integral_sign[47] = {0x00030,0x000fc,0x000cc,0x001ce,0x001
     0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,
     0x00780,0x00700,0x0e700,0x0e700,0x0e700,0x06600,0x07e00,0x01800};
 #define INT_LIM_X 19
+/* Σ (measured, Σ(x) with upper 10): sign (32-bit rows, from x+1), rows L-4..L+23;
+   upper limit (small) at x+6 on line L-23; lower "var=start" (small) on
+   line L+28 from x+3; "(" at x+33, f at x+51, ")" after f */
+static uint32_t const sigma_sign[28] = {0x0ffffff8,0x0ffffff8,0x07c00038,0x03e00018,0x01f00018,
+    0x00f80018,0x007c0000,0x003e0000,0x001f0000,0x000f8000,0x0007c000,0x0003e000,0x0001f000,
+    0x0000f800,0x0000f800,0x0001f000,0x0003e000,0x0007c000,0x000f8000,0x001f0000,0x003e0000,
+    0x007c0000,0x00f80018,0x01f00018,0x03e00018,0x07c00038,0x0ffffff8,0x0ffffff8};
+/* d/dx(f)|x=a (measured, d/dx(x²)|x=): "d" over "dx" as a fraction (bar 43
+   wide), "(" at x+44, f at x+62, ")" after f; a bar 3 px wide 17 px after
+   ")" from L to L+33; "x=" in the small font 8 px after the bar on a line
+   17 rows down, then the point's slot */
 /* a b/c: the whole part starts 3 px in */
 #define MIXED_X   3
 
@@ -514,6 +535,23 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
     case IT_ABS:
         m2_measure(it->a, &aw, &au, &ad);
         *w = aw + 15; *up = au + 4; *down = ad;
+        break;
+    case IT_SUM: {
+        int cw, cu, cd, dw, du, dd;
+        m2_measure(it->a, &aw, &au, &ad);
+        m2_measure(it->b, &bw, &bu, &bd);
+        m2_measure(it->c, &cw, &cu, &cd);
+        m2_measure(it->d, &dw, &du, &dd);
+        *w = 51 + aw + BIG_ADV;
+        *up = 23 + du; if(au > *up) *up = au;
+        *down = 28 + (bd > cd ? bd : cd); if(ad > *down) *down = ad;
+        break; }
+    case IT_DERIV:
+        m2_measure(it->a, &aw, &au, &ad);
+        m2_measure(it->b, &bw, &bu, &bd);
+        *w = 62 + aw + 17 + 3 + 6 + 23 + bw + 2;
+        *up = 15; if(au > *up) *up = au;
+        *down = 33; if(17 + bd > *down) *down = 17 + bd; if(ad > *down) *down = ad;
         break;
     case IT_INTEG: {
         int cw, cu, cd;
@@ -714,6 +752,49 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
             }
             m2_draw(it->a, x + ABS_IN, L, c);
             break; }
+        case IT_SUM: {
+            int aw, au, ad, bw, bu, bd;
+            m2_measure(it->a, &aw, &au, &ad);
+            m2_measure(it->b, &bw, &bu, &bd);
+            for(int r = 0; r < 28; r++)
+                for(int b = 0; b < 32; b++)
+                    if((sigma_sign[r] >> (31 - b)) & 1) px(x + 5 - 4 + b, L - 4 + r);
+            m2_draw(it->d, x + 6, L - 23, c);
+            m2_draw(it->b, x + 3, L + 28, c);
+            glyph(x + 3 + bw, L + 28, '=', true);
+            m2_draw(it->c, x + 3 + bw + SMALL_ADV, L + 28, c);
+            int fu = au, fd = ad;
+            if(fu > 0 || fd > 21) { stretch_top = L - fu; stretch_bot = L + fd; }
+            glyph(x + 33, L, '(', false);
+            glyph(x + 51 + aw, L, ')', false);
+            stretch_top = -1;
+            m2_draw(it->a, x + 51, L, c);
+            break; }
+        case IT_DERIV: {
+            int aw, au, ad, bw, bu, bd;
+            m2_measure(it->a, &aw, &au, &ad);
+            m2_measure(it->b, &bw, &bu, &bd);
+            /* d/dx as a fraction: bar x+1..x+43, "d" centred above, "dx" below */
+            int T = L - AXIS;
+            glyph(x + 1 + (43 - 18 - 1) / 2, T + 1, 'd', false);
+            hline(x + 1, x + 43, T + 25);
+            hline(x + 1, x + 43, T + 26);
+            glyph(x + 1 + (43 - 36 - 1) / 2, T + 30, 'd', false);
+            glyph(x + 1 + (43 - 36 - 1) / 2 + 18, T + 30, 0x90, false);
+            /* (f), the brackets stretched over f */
+            int fu = au, fd = ad;
+            if(fu > 0 || fd > 21) { stretch_top = L - fu; stretch_bot = L + fd; }
+            glyph(x + 44, L, '(', false);
+            glyph(x + 62 + aw, L, ')', false);
+            stretch_top = -1;
+            m2_draw(it->a, x + 62, L, c);
+            int bx = x + 62 + aw + 17;
+            for(int k = 0; k < 3; k++) vline(bx + k, L, L + 33);
+            int sx = bx + 3 + 6;
+            glyph(sx + 1, L + 17, 0x90, true);
+            glyph(sx + SMALL_ADV, L + 17, '=', true);
+            m2_draw(it->b, sx + 23, L + 17, c);
+            break; }
         case IT_INTEG: {
             int aw, au, ad, bw, bu, bd, cw, cu, cd;
             m2_measure(it->a, &aw, &au, &ad);
@@ -814,6 +895,24 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         case IT_POW:
             n = put(out, n, size, "^(");
             n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ")");
+            break;
+        case IT_SUM:
+            n = put(out, n, size, "sigma(");
+            n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->b, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->c, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->d, out, n, size);
+            n = put(out, n, size, ")");
+            break;
+        case IT_DERIV:
+            n = put(out, n, size, "deriv(");
+            n = ascii_expr(it->a, out, n, size);
+            n = put(out, n, size, ",");
+            n = ascii_expr(it->b, out, n, size);
             n = put(out, n, size, ")");
             break;
         case IT_INTEG:

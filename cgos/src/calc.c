@@ -331,8 +331,8 @@ typedef struct { char const *label; char const *insert; int tmpl; } cat_item_t;
 typedef struct { char const *name; cat_item_t const *items; int n; } cat_t;
 
 static cat_item_t const cat_func[] = {
-    { "1st Derivative (d/d\x90)", NULL, 0 }, { "2nd Derivative (d\xe5\xc2/d\x90\xe5\xc2)", NULL, 0 },
-    { "Integration (\xe6\xbb)", NULL, IT_INTEG }, { "Summation (\xe5\x51)", NULL, 0 },
+    { "1st Derivative (d/d\x90)", NULL, IT_DERIV }, { "2nd Derivative (d\xe5\xc2/d\x90\xe5\xc2)", NULL, 0 },
+    { "Integration (\xe6\xbb)", NULL, IT_INTEG }, { "Summation (\xe5\x51)", NULL, IT_SUM },
     { "Solve Equation (SolveN)", NULL, 0 }, { "Remainder of Integer\xb9Integer", NULL, 0 },
     { "Integer Part of Int\xb9Int", NULL, 0 }, { "Simplification", NULL, 0 },
     { "Function Minimum", NULL, 0 }, { "Function Maximum", NULL, 0 },
@@ -457,8 +457,21 @@ static bool has_base(void)
           || k == ':' || k == 0x87 || k == 0xE691);
 }
 
+/* Is the cursor in the exponent of a ×10 number? (digits and (-) only) */
+static bool in_exp10(void)
+{
+    expr_t *e = cur.e;
+    if(!e->parent) return false;
+    expr_t *p = e->parent;
+    int i = e->parent_item;
+    return p->it[i].kind == IT_POW && i > 0 && p->it[i - 1].kind == IT_CHAR && p->it[i - 1].code == 0xE6F5;
+}
+
 static void do_action(action_t const *a)
 {
+    if(in_exp10() && !(a->kind == A_TEXT && ((a->text[0] >= '0' && a->text[0] <= '9' && !a->text[1])
+                                             || (unsigned char)a->text[0] == 0x87)))
+        return;
     auto_ans(a);
     if((a->kind == A_POW2 || a->kind == IT_POW) && !has_base()) {
         m2_insert_template(&cur, IT_POWB);               /* cursor in the base box */
@@ -497,6 +510,24 @@ static void clear_history(void)
     sel = -1;
 }
 
+/* On EXE the history shows a ×10 number in brackets: (1.5×10³) */
+static void bracket_exp10(expr_t *e)
+{
+    for(int i = 2; i < e->n; i++) {
+        if(e->it[i].kind != IT_POW || e->it[i - 1].kind != IT_CHAR || e->it[i - 1].code != 0xE6F5
+           || e->it[i - 2].kind != IT_CHAR || e->it[i - 2].code != 0xE6F4) continue;
+        int s = i - 2;
+        while(s > 0 && e->it[s - 1].kind == IT_CHAR
+              && ((e->it[s - 1].code >= '0' && e->it[s - 1].code <= '9') || e->it[s - 1].code == '.'
+                  || e->it[s - 1].code == 0x87)) s--;
+        cursor_t c = { e, i + 1 };
+        m2_insert_char(&c, ')');
+        c.pos = s;
+        m2_insert_char(&c, '(');
+        i += 2;
+    }
+}
+
 static void execute(void)
 {
     char ascii[256];
@@ -514,6 +545,7 @@ static void execute(void)
         memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));
         nhist--;
     }
+    bracket_exp10(line);
     hist[nhist].expr = line;
     hist[nhist].res = res;
     nhist++;

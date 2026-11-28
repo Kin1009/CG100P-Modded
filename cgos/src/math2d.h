@@ -17,6 +17,8 @@ typedef enum {
     IT_POWB,    /* empty base a raised to b: ^ or x² with nothing before them */
     IT_ABS,     /* |a| */
     IT_INTEG,   /* ∫ from b to c of a dx (typed: a, lower b, upper c) */
+    IT_DERIV,   /* d/dx(a)|x=b */
+    IT_SUM,     /* Σ over b = c .. d of (a) */
 } itemkind_t;
 
 /* Tokens: several characters typed and deleted as one (sin(, Ans...) */
@@ -31,7 +33,7 @@ typedef struct expr expr_t;
 typedef struct {
     uint8_t kind;
     uint16_t code;          /* IT_CHAR: Casio code (one byte, or lead << 8 | second) */
-    expr_t *a, *b, *c;      /* slots, in typing order */
+    expr_t *a, *b, *c, *d;  /* slots, in typing order */
 } item_t;
 
 struct expr {
