@@ -60,3 +60,41 @@ OK log(((A**3)*(B**2)*(x**(-1))))
 OK SIGN 1 -1.000000 16.000000 0
 OK SIGN 0 1.000000 5.000000 0
 OK SIGN 1 -1.000000 1.000000 1
+OK SHOW 1
+OK SHOW 1
+OK SHOW 1
+OK SHOW 1
+OK SHOW 1
+OK SHOW 1
+OK SHOW 0
+OK SHOW 1
+OK [[(-1),10],[3,(-22)]]
+OK [[0,0]]
+OK [[0,0]]
+OK [[(-1),(-2)],[1,2]]
+OK [[(-1),((-1)*(E**(-1)))]]
+OK [[0,0],[2,(4*(E**(-2)))]]
+OK [[E,(E**(-1))]]
+OK [[0,1]]
+OK [3]
+OK [2]
+OK [3]
+OK [4]
+OK [2,3]
+OK [(-1),1]
+OK [log(2),log(3)]
+OK [(-2),3]
+OK (3*(x**2))
+OK ((-5)+(4*x))
+OK FTHM 1
+OK FTHM 1
+OK FTHM 0
+OK INDUCT 1
+OK INDUCT 1
+OK INDUCT 0
+OK INDUCT 1
+OK (-3)<=F0<=6
+OK (-2)<=F0<=2
+OK 0<=F0<=1
+ERR 0
+OK 0<=F0<=(E**(-1))
