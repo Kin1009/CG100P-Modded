@@ -8,3 +8,8 @@ file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+"
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   SOURCES ${CGOS_SOURCES})
+
+# Size: everything is built -Os (lib/cg100.cmake); the files where the time
+# goes (evaluation, big numbers, layout) stay -O2.
+set_source_files_properties(src/eval.c src/bigint.c src/math2d.c
+  PROPERTIES COMPILE_OPTIONS "-O2")
