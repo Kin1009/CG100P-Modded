@@ -86,6 +86,9 @@ bool fb_show(char const *ascii, char *out, int size);
 /* which way part k (0, 1: its friction) of force i points: degrees from the x axis, NAN if none */
 double fb_force_angle(int i, int k);
 
+/* for the picture: every point at the letters' sample values; how many (0: a text is wrong) */
+int fb_layout(double *x, double *y);
+
 /* The screens. True: HOME was pressed */
 bool x_freebody(void);
 

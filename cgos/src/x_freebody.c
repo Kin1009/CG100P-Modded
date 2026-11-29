@@ -1181,12 +1181,14 @@ static void answers(void)
                 double a = atan2(fabs(ev(y)), fabs(ev(x))) * 180 / M_PI;
                 if(fb.f[q->ref].kind == FB_COMP) {
                     numtxt(a, n1, sizeof n1);
-                    snprintf(t, sizeof t, "at %s" DEG " %s the horizontal%s", n1, ev(y) < 0 ? "below" : "above",
-                             ev(x) < -1e-12 ? ", to the left" : ev(x) > 1e-12 ? ", to the right" : "");
+                    snprintf(t, sizeof t, "%s" DEG " to horizontal", n1);
+                    row(t, 0, "");
+                    snprintf(t, sizeof t, "%s%s", ev(y) < 0 ? "down" : "up",
+                             ev(x) < -1e-12 ? " and to the left" : ev(x) > 1e-12 ? " and to the right" : "");
                 }
                 else {
                     numtxt(a, n1, sizeof n1);
-                    snprintf(t, sizeof t, "at %s" DEG " to the normal", n1);
+                    snprintf(t, sizeof t, "%s" DEG " to the normal", n1);
                 }
                 row(t, 0, "");
             }
@@ -1248,9 +1250,13 @@ static void answers(void)
             if(topple) {
                 snprintf(t, sizeof t, "About to topple: %s=%s, " MU "%s=%s", fn, n1, rn, n2);
                 row(t, 0, "");
-                snprintf(t, sizeof t, "%s%s" MU "%s: it %s first", fn, a <= b ? "<" : ">", rn, a <= b ? "topples" : "slides");
+                snprintf(t, sizeof t, "%s%s" MU "%s: %s first", fn, a <= b ? "<" : ">", rn, a <= b ? "topples" : "slides");
             }
-            else snprintf(t, sizeof t, "%s=%s, " MU "%s=%s: %s", fn, n1, rn, n2, a <= b + 1e-9 ? "it does not slide" : "it slides");
+            else {
+                snprintf(t, sizeof t, "%s=%s, " MU "%s=%s", fn, n1, rn, n2);
+                row(t, 0, "");
+                snprintf(t, sizeof t, "%s%s" MU "%s: %s", fn, a <= b + 1e-9 ? LE : ">", rn, a <= b + 1e-9 ? "does not slide" : "it slides");
+            }
             row(t, 0, "");
             continue;
         }
@@ -1398,6 +1404,17 @@ double fb_force_angle(int i, int k)
     return atan2(y, x) * 180 / M_PI;
 }
 
+int fb_layout(double *x, double *y)
+{
+    if(!start() || bad) return 0;
+    for(int i = 0; i < fb.np; i++) {
+        x[i] = ev(PX[i]);
+        y[i] = ev(PY[i]);
+        if(!isfinite(x[i]) || !isfinite(y[i])) return 0;
+    }
+    return fb.np;
+}
+
 //--- Screens --------------------------------------------------------------------------------
 #ifndef FB_HOST
 
@@ -1468,7 +1485,7 @@ static void row_text(int r, char *out, int size)
         char bn = p->base < fb.np ? fb.p[p->base].name : '?', tn = p->to < fb.np ? fb.p[p->to].name : '?';
         if(p->kind == FB_PT_XY) snprintf(out, size, "%c (%s, %s)", p->name, a[0] ? a : "0", b[0] ? b : "0");
         else if(p->kind == FB_PT_ON) snprintf(out, size, "%c on %c%c, %s from %c", p->name, bn, tn, a, bn);
-        else snprintf(out, size, "%c %s from %c at %s%s", p->name, a, bn, b[0] ? b : "0", b[0] > '9' ? "" : DEG);
+        else snprintf(out, size, "%c %s from %c at %s%s", p->name, a, bn, b[0] ? b : "0", (unsigned char)b[0] > '9' ? "" : DEG);
     }
     if(k == RW_FORCE) {
         fb_force_t const *f = &fb.f[i];
@@ -1490,7 +1507,7 @@ static void row_text(int r, char *out, int size)
             }
             else if(f->kind == FB_DIR && f->ang[0] && strcmp(f->ang, "0")) {
                 static char const *const ax[4] = { "\xe6\x91", "\xe6\x92", "\xe6\x90", "\xe6\x93" };
-                snprintf(out, size, "%s%s %s at %c (%s%s from %s)", bd, a, c, at, b, b[0] > '9' ? "" : DEG, ax[f->to & 3]);
+                snprintf(out, size, "%s%s %s at %c (%s%s from %s)", bd, a, c, at, b, (unsigned char)b[0] > '9' ? "" : DEG, ax[f->to & 3]);
             }
             else snprintf(out, size, "%s%s %s at %c", bd, a, c, at);
         }
@@ -1912,6 +1929,34 @@ static bool solve(void)
         int w, lw, up, down;
         if(i == fb_nwork) nwork_rows = nres;
         if(fb_row[i].e) cas_show(fb_row[i].e, e);
+        else {
+            /* words only: wrapped at the spaces, the rest indented */
+            char const *s = fb_row[i].t;
+            char part[FB_ROWLEN];
+            while(os_text_width(OSF_MATH, s) > at_right(372) && nres < FB_ROWS - 2) {
+                int cut = 0;
+                for(int k = 1; s[k]; k++) {
+                    if(s[k] != ' ') continue;
+                    memcpy(part, s, k);
+                    part[k] = 0;
+                    if(os_text_width(OSF_MATH, part) > at_right(372) - (s != fb_row[i].t ? 18 : 0)) break;
+                    cut = k;
+                }
+                if(!cut) break;
+                snprintf(part, sizeof part, "%s%.*s", s != fb_row[i].t ? " " : "", cut, s);
+                expr_t *l = m2_new(NULL, 0, false);
+                cursor_t lc = { l, 0 };
+                m2_insert_string(&lc, part);
+                res[nres++] = l;
+                s += cut + 1;
+            }
+            cursor_t lc = { e, 0 };
+            if(s != fb_row[i].t) m2_insert_string(&lc, " ");
+            lc.pos = e->n;
+            m2_insert_string(&lc, s);
+            res[nres++] = e;
+            continue;
+        }
         cursor_t c = { e, e->n };
         m2_insert_string(&c, fb_row[i].tail);
         m2_measure(e, &w, &up, &down);
@@ -1971,15 +2016,139 @@ static void show_working(void)
     m2_free(q);
 }
 
+/* The picture: the points to scale (letters at their sample values), the
+   rods and strings the points were placed by, each force as an arrow */
+static void seg(int x0, int y0, int x1, int y1, uint16_t c, bool dotted)
+{
+    int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy, n = 0;
+    while(1) {
+        if((!dotted || (n++ & 3) < 2) && y0 >= 44 && y0 < at_bottom(190) && x0 >= 0 && x0 < at_right(384)) eq_bar(x0, y0, x0, y0, c);
+        if(x0 == x1 && y0 == y1) break;
+        int e2 = 2 * err;
+        if(e2 >= dy) { err += dy; x0 += sx; }
+        if(e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+static void arrow(int x, int y, double deg, char const *label, uint16_t c)
+{
+    double a = deg * M_PI / 180, ca = cos(a), sa = -sin(a);
+    int x1 = x + (int)(24 * ca), y1 = y + (int)(24 * sa);
+    seg(x, y, x1, y1, c, false);
+    seg(x + (ca < 0 ? -1 : 1) * (fabs(sa) > 0.7), y + (fabs(ca) > 0.7), x1 + (ca < 0 ? -1 : 1) * (fabs(sa) > 0.7), y1 + (fabs(ca) > 0.7), c, false);
+    for(int k = -1; k <= 1; k += 2) {
+        double b = a + M_PI + k * 0.45;
+        seg(x1, y1, x1 + (int)(8 * cos(b)), y1 - (int)(8 * sin(b)), c, false);
+    }
+    char t[24];
+    fit(label, 0, 60, t, 9);
+    int w = os_text_width(OSF_MENU, t), lx = x1 + (int)(12 * ca) - w / 2, ly = y1 + (int)(13 * sa) - 9;
+    if(lx < 1) lx = 1;
+    if(lx + w > at_right(382)) lx = at_right(382) - w;
+    if(ly < 44) ly = 44;
+    if(ly > at_bottom(172)) ly = at_bottom(172);
+    eq_put(lx, ly, OSF_MENU, c, t);
+}
+static void draw_diagram(void)
+{
+    double x[FB_MAXP], y[FB_MAXP], lo[2] = { 1e30, 1e30 }, hi[2] = { -1e30, -1e30 };
+    int sx[FB_MAXP], sy[FB_MAXP], n = fb_layout(x, y);
+    eq_blank();
+    eq_put(0, 24, OSF_MATH, EQ_BLUE, "Free Body");
+    if(!n) { eq_put(24, 96, OSF_MENU, OS_BLACK, "Add a point first"); return; }
+    for(int i = 0; i < n; i++) {
+        if(x[i] < lo[0]) lo[0] = x[i];
+        if(x[i] > hi[0]) hi[0] = x[i];
+        if(y[i] < lo[1]) lo[1] = y[i];
+        if(y[i] > hi[1]) hi[1] = y[i];
+    }
+    /* the points inside a margin wide enough for the arrows */
+    double w = hi[0] - lo[0], h = hi[1] - lo[1], k = 1e30;
+    int W_ = at_right(384) - 110, H_ = at_bottom(190) - 48 - 64;
+    if(w > 1e-9) k = W_ / w;
+    if(h > 1e-9 && H_ / h < k) k = H_ / h;
+    if(k > 1e29) k = 1;
+    bool line = true;
+    for(int i = 0; i < n; i++) {
+        sx[i] = 55 + (int)((W_ - w * k) / 2 + (x[i] - lo[0]) * k);
+        sy[i] = 48 + 32 + (int)((H_ - h * k) / 2 + (hi[1] - y[i]) * k);
+        if(i >= 2 && fabs((x[1] - x[0]) * (y[i] - y[0]) - (y[1] - y[0]) * (x[i] - x[0])) > 1e-9 * (w + h) * (w + h)) line = false;
+    }
+    if(line && n >= 2) {                /* all on one line: the rod */
+        int a = 0, b = 0;
+        for(int i = 1; i < n; i++) {
+            if(x[i] < x[a] || (x[i] == x[a] && y[i] < y[a])) a = i;
+            if(x[i] > x[b] || (x[i] == x[b] && y[i] > y[b])) b = i;
+        }
+        seg(sx[a], sy[a], sx[b], sy[b], OS_BLACK, false);
+        seg(sx[a], sy[a] + 1, sx[b], sy[b] + 1, OS_BLACK, false);
+    }
+    for(int i = 0; i < n; i++) {
+        fb_point_t const *p = &fb.p[i];
+        int o = p->kind == FB_PT_ON ? p->to : i;
+        if(p->kind != FB_PT_XY && p->base < n && o < n) {
+            seg(sx[p->base], sy[p->base], sx[o], sy[o], OS_BLACK, false);
+            seg(sx[p->base], sy[p->base] + 1, sx[o], sy[o] + 1, OS_BLACK, false);
+        }
+    }
+    int couples = 0, nd = 0;
+    uint8_t dat[2 * FB_MAXF];
+    double dang[2 * FB_MAXF];
+    for(int i = 0; i < fb.nf; i++) {
+        fb_force_t const *f = &fb.f[i];
+        char t[40], t2[40];
+        fb_show(f->mag, t, sizeof t);
+        if(f->kind == FB_COUPLE) {
+            snprintf(t2, sizeof t2, "Couple %s", t);
+            eq_put(at_right(378) - os_text_width(OSF_MENU, t2), 46 + 18 * couples++, OSF_MENU, EQ_BLUE, t2);
+            continue;
+        }
+        if(f->at >= n) continue;
+        int px_ = sx[f->at], py_ = sy[f->at];
+        if(f->kind == FB_TOWARD && f->to < n) seg(px_, py_, sx[f->to], sy[f->to], OS_BLACK, true);
+        if(f->kind == FB_COMP) {
+            /* each part its own arrow: a minus turns it round, 0 is left out */
+            fb_show(f->ang, t2, sizeof t2);
+            if(strcmp(t, "0")) arrow(px_, py_, t[0] == '-' ? 180 : 0, t + (t[0] == '-'), EQ_BLUE);
+            if(strcmp(t2, "0")) arrow(px_, py_, t2[0] == '-' ? 270 : 90, t2 + (t2[0] == '-'), EQ_BLUE);
+            continue;
+        }
+        if(f->kind == FB_OUT) {
+            snprintf(t2, sizeof t2, "%s %s", t, f->to == 1 ? "æ" : "æ");
+            eq_put(px_ + 6, py_ + 4, OSF_MENU, EQ_BLUE, t2);
+            continue;
+        }
+        bool weight = f->kind == FB_DIR && f->to == 3 && !f->ang[0];
+        for(int part = 0; part < 2; part++) {
+            double a = fb_force_angle(i, part);
+            if(isnan(a) || (part && !f->fr[0])) continue;
+            /* beside an arrow already drawn the same way from this point */
+            int same = 0;
+            for(int j = 0; j < nd; j++) if(dat[j] == f->at && fabs(remainder(dang[j] - a, 360)) < 12) same++;
+            if(nd < 2 * FB_MAXF) { dat[nd] = f->at; dang[nd++] = a; }
+            double b = (a + 90) * M_PI / 180;
+            arrow(px_ + (int)(9 * same * cos(b)), py_ - (int)(9 * same * sin(b)), a, part ? f->fr : t, weight ? OS_BLACK : EQ_BLUE);
+        }
+    }
+    for(int i = 0; i < n; i++) {
+        char nm[2] = { fb.p[i].name, 0 };
+        eq_bar(sx[i] - 2, sy[i] - 2, sx[i] + 2, sy[i] + 2, OS_BLACK);
+        /* the name beside the point: above it when a weight hangs below */
+        bool down = false;
+        for(int j = 0; j < fb.nf; j++) if(fb.f[j].at == i && fb.f[j].kind == FB_DIR && fb.f[j].to == 3 && !fb.f[j].ang[0]) down = true;
+        eq_put(sx[i] - 15, down ? sy[i] - 19 : sy[i] + 3, OSF_MENU, OS_BLACK, nm);
+    }
+}
+
 static void tools_menu(void)
 {
-    popitem_t it[4] = { { "Solve For", NULL, POP_CHEVRON }, { "g=9.8", NULL, fb.g98 ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+    popitem_t it[5] = { { "Diagram", NULL, 0 }, { "Solve For", NULL, POP_CHEVRON }, { "g=9.8", NULL, fb.g98 ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
         { "Two Bodies", NULL, two ? POP_TOGGLE_ON : POP_TOGGLE_OFF }, { "New Problem", NULL, 0 } };
-    int r = popup_list("Tools", it, 4, 0, draw_list);
-    if(r == 0) solve_for();
-    if(r == 1) fb.g98 = !fb.g98;
-    if(r == 2) two = !two;
-    if(r == 3) { memset(&fb, 0, sizeof fb); fb.g98 = true; two = false; lit = top = 0; }
+    int r = popup_list("Tools", it, 5, 0, draw_list);
+    if(r == 0) { draw_diagram(); eq_tab_bar(TB_SETUP); dupdate(); key_wait_release(); key_wait(); }
+    if(r == 1) solve_for();
+    if(r == 2) fb.g98 = !fb.g98;
+    if(r == 3) two = !two;
+    if(r == 4) { memset(&fb, 0, sizeof fb); fb.g98 = true; two = false; lit = top = 0; }
 }
 
 bool x_freebody(void)

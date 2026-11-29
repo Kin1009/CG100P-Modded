@@ -6,7 +6,12 @@
    SymPy's solve from the equilibrium equations written out here), at random
    values of the letters. Sentences (verdicts, angles) must appear as given.
 3. The whole output (every Working line) must equal fbtest_expected.txt
-   (--update after reading the new lines)."""
+   (--update after reading the new lines).
+4. Screens: every Free Body screen from the simulator against
+   fbtest_screens.txt (a hash of each; the real OS has no such screens, so
+   they were checked by eye). -v saves them in out/fb/; after a change look
+   at those, then --update. With the extras off (SIM_VANILLA) it cannot be
+   reached. --engine: 1-3 only. Run without SIM_VANILLA."""
 import os, random, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = HERE + '/../src'
@@ -35,7 +40,7 @@ E H - 0 -
 E V - 0 -
 E TOTAL 2 0 -
 S''', {'T': '5*G', 'X': '5*sqrt(3)*G/2', 'Y': '5*G/2', 'Total force': '5*G'},
-  ['1. M(A): T sin 30°×4=5G×2', '3. R(↑): T sin 30°+Y=5G', 'at 30° above the horizontal, to the right', 'T=5G =49']),
+  ['1. M(A): T sin 30°×4=5G×2', '3. R(↑): T sin 30°+Y=5G', '30° to horizontal', 'up and to the right', 'T=5G =49']),
  ('ladder, smooth wall, rough ground: least mu', '''
 P A xy 0 0
 P B polar A 2A theta
@@ -85,7 +90,7 @@ E H - 0 -
 E V - 0 -
 E TOTAL 2 0 -
 S''', {'T': 'Rational(100,3)', 'X': 'Rational(80,3)', 'Y': '20', 'Total force': 'Rational(100,3)'},
-  ['1. M(A): T(3/5)×2=40', 'at 36.87° above the horizontal, to the right']),
+  ['1. M(A): T(3/5)×2=40', '36.87° to horizontal', 'up and to the right']),
  ('block pushed at the top: slide or topple (numbers)', '''
 P A xy 0 0
 P G xy -1 2
@@ -99,7 +104,7 @@ E V - 0 -
 E SLIDE 2 0 -
 U P R F
 S''', {'P': '5', 'R': '20', 'F': '5'},
-  ['1. M(A): 20=P×4', 'About to topple: F=5, μR=8', 'F<μR: it topples first']),
+  ['1. M(A): 20=P×4', 'About to topple: F=5, μR=8', 'F<μR: topples first']),
  ('block pushed at height H: slide or topple (letters)', '''
 P A xy 0 0
 P G xy -B C
@@ -266,7 +271,7 @@ F dir O 0 0 0 10 - - -
 F dir O 1 0 0 R - F 0.4
 E H - 0 -
 E V - 0 -
-S''', {'R': '30', 'F': '10'}, ['F=10, μR=12: it does not slide']),
+S''', {'R': '30', 'F': '10'}, ['F=10, μR=12', 'F≤μR: does not slide']),
  ('A-frame: two rods hinged at the top, string between the midpoints: hinge force', '''
 P A xy 0 2Acos(theta)
 P B xy -2Asin(theta) 0
@@ -288,6 +293,149 @@ G 0
 S''', {'R': 'W', 'S': 'W', 'T': 'W*tan(theta)', 'X': '-W*tan(theta)', 'Y': '0'},
   ['2. Body 1 M(A): W×A sin θ+T×A cos θ=R×2A sin θ', '4. Body 1 R(→): T+X=0']),
 ]
+
+
+# Screens (hashes; each was looked at): keys from the Equation app
+IN = 'TOOLS 1 UP EXE '
+def PT(x, y): return 'EXE 1 %s EXE %s EXE ' % (x, y)
+TH = 'SHIFT 2 '
+BEAM = IN + PT('0', '0') + PT('4', '0') + PT('2', '0') + 'DOWN '
+BEAM_F = BEAM + 'EXE 1 3 5 ALPHA COMMA EXE ' + 'EXE 2 2 ALPHA DIV EXE 3 3 0 EXE 2 ' + 'EXE 6 1 EXE EXE '
+BEAM_E = BEAM_F + 'DOWN EXE 3 1 EXE 1 EXE 2 EXE 8 EXE '
+LAD = IN + PT('0', '0') + 'EXE 3 1 2 ALPHA XTT EXE ' + TH + 'EXE ' + 'EXE 3 1 ALPHA XTT EXE ' + TH + 'EXE DOWN '
+LAD_F = LAD + 'EXE 1 3 ALPHA 3 EXE ' + 'EXE 3 1 EXE 1 3 EXE EXE ' + 'EXE 2 2 ALPHA 8 EXE 3 EXE '
+LAD_E = LAD_F + 'DOWN EXE 3 1 EXE 2 EXE 1 '
+STEP_P = (IN + 'TOOLS 4 ' + 'EXE 1 0 EXE 4 ALPHA XTT COS ' + TH + 'RPAR EXE '
+          + 'EXE 1 MINUS 4 ALPHA XTT SIN ' + TH + 'RPAR EXE 0 EXE ' + 'EXE 1 4 ALPHA XTT SIN ' + TH + 'RPAR EXE 0 EXE '
+          + 'EXE 2 1 2 ALPHA XTT EXE ' + 'EXE 2 1 3 ALPHA XTT EXE ' + 'EXE 2 1 2 2 ALPHA XTT EXE ' + 'EXE 2 2 1 XTT EXE DOWN ')
+STEP_F = (STEP_P + 'EXE 1 6 ALPHA 3 EXE 1 ' + 'EXE 1 7 4 ALPHA 3 EXE 1 ' + 'EXE 2 2 ALPHA 6 EXE 2 EXE 1 '
+          + 'EXE 2 3 ALPHA MUL EXE 2 EXE 2 ' + 'EXE 4 4 EXE 5 3 DOWN ')
+STEP_E = (STEP_F + 'EXE 3 1 2 ' + 'EXE 3 1 1 ' + 'EXE 2 3 '
+          + 'EXE UP UP UP EXE ALPHA DIV SHIFT LPAR ALPHA 3 LPAR 1 PLUS FRAC 2 XTT DOWN ALPHA XTT RIGHT RPAR TAN ' + TH + 'RPAR EXE ')
+SLOPE = (IN + PT('0', '0') + 'DOWN EXE 1 1 5 ALPHA COMMA EXE ' + 'EXE 2 1 ALPHA 4 EXE 1 3 0 EXE 1 ')
+SLOPE_E = SLOPE + 'EXE 3 1 EXE 5 3 0 EXE 1 3 EXE 0 DOT 2 EXE ' + 'DOWN EXE 6 3 0 EXE EXE 5 3 0 EXE EXE 4 '
+Q1 = (IN + PT('0', '0') + PT('3', '0') + PT('0', '4') + 'DOWN ' + 'EXE 6 1 MINUS 4 EXE 0 EXE ' + 'EXE 6 2 1 EXE 2 EXE '
+      + 'EXE 6 3 ALPHA LPAR EXE MINUS 2 EXE ' + 'DOWN EXE 1 EXE 9 1 ')
+N21 = (LAD + 'EXE 1 3 ALPHA 3 EXE ' + 'EXE 3 1 EXE 1 3 EXE EXE ' + 'EXE 2 2 2 0 EXE 3 EXE ' + 'DOWN '
+       + 'EXE 1 ' + 'EXE 8 7 0 EXE ' + 'EXE 2 ' + 'EXE 4 ' + 'EXE 3 1 ')
+LAM = (IN + PT('0', '0') + PT('4', '0') + PT('2', '2') + PT('2', '1') + 'DOWN ' + 'EXE 8 4 ALPHA 3 EXE 2 '
+       + 'EXE 8 1 ALPHA 4 EXE 1 ' + 'EXE 8 2 ALPHA 5 EXE 1 ' + 'EXE 8 3 ALPHA MUL EXE 1 ' + 'DOWN '
+       + 'EXE UP UP EXE 1 ' + 'EXE UP EXE 1 ' + 'EXE 2 ')
+BLOCK = (IN + PT('0', '0') + PT('MINUS 1', '2') + PT('MINUS 2', '4') + 'DOWN ' + 'EXE 1 2 2 0 EXE ' + 'EXE 2 3 ALPHA 4 EXE 1 EXE '
+         + 'EXE 3 1 EXE 1 2 EXE 0 DOT 4 EXE ' + 'DOWN ' + 'EXE 3 1 ' + 'EXE 1 ' + 'EXE 2 ' + 'EXE UP UP UP UP EXE ')
+PEG = (IN + PT('0', '0') + 'EXE 3 1 4 EXE 3 0 EXE ' + 'EXE 3 1 2 EXE 3 0 EXE ' + 'EXE 3 1 3 EXE 3 0 EXE ' + 'DOWN '
+       + 'EXE 1 3 ALPHA 3 EXE ')
+PEG_E = PEG + 'EXE 5 4 EXE 2 1 ' + 'EXE 3 1 EXE 1 3 EXE EXE ' + 'DOWN EXE 3 1 EXE 1 EXE 2 '
+SCREENS = {
+    'menu_entry': 'TOOLS 1 UP',
+    'empty': IN,
+    'empty_execute': IN + 'NEXTTAB',
+    'point_kinds_first': IN + 'EXE',
+    'point_x': IN + 'EXE 1',
+    'point_kinds': IN + PT('0', '0') + 'EXE',
+    'beam_points': BEAM,
+    'force_kinds': BEAM + 'EXE',
+    'force_kinds_down': BEAM + 'EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN',
+    'force_at': BEAM + 'EXE 1',
+    'force_weight': BEAM + 'EXE 1 3',
+    'force_direction': BEAM + 'EXE 1 3 5 ALPHA COMMA EXE EXE 2 2 ALPHA DIV EXE',
+    'force_angle': BEAM + 'EXE 1 3 5 ALPHA COMMA EXE EXE 2 2 ALPHA DIV EXE 3',
+    'force_turn': BEAM + 'EXE 1 3 5 ALPHA COMMA EXE EXE 2 2 ALPHA DIV EXE 3 3 0 EXE',
+    'beam_forces': BEAM_F,
+    'eq_kinds': BEAM_F + 'DOWN EXE',
+    'eq_kinds_end': BEAM_F + 'DOWN EXE UP',
+    'eq_about': BEAM_F + 'DOWN EXE 3',
+    'beam_eqs': BEAM_E,
+    'beam_result': BEAM_E + 'NEXTTAB',
+    'beam_result_down': BEAM_E + 'NEXTTAB DOWN DOWN DOWN',
+    'beam_working': BEAM_E + 'NEXTTAB FORMAT',
+    'beam_working_down': BEAM_E + 'NEXTTAB FORMAT DOWN DOWN DOWN DOWN',
+    'beam_result_back': BEAM_E + 'NEXTTAB BACK',
+    'beam_execute_row': BEAM_E + 'DOWN EXE',
+    'beam_diagram': BEAM_F + 'TOOLS 1',
+    'tools': BEAM_E + 'TOOLS',
+    'solve_for': BEAM_E + 'TOOLS 2',
+    'solve_for_ticked': BEAM_E + 'TOOLS 2 1',
+    'g_letter_result': BEAM_E + 'TOOLS 3 NEXTTAB',
+    'new_problem': BEAM_E + 'TOOLS 5',
+    'kept': BEAM_E + 'BACK TOOLS 1 EXE',
+    'edit_force': BEAM_E + 'UP UP UP UP UP UP UP EXE',
+    'edit_weight_now': BEAM_E + 'UP UP UP UP UP UP UP EXE 1 EXE',
+    'delete_force': BEAM_E + 'UP UP UP UP UP UP UP DEL',
+    'delete_point_used': BEAM_E + 'DOWN DOWN DEL',
+    'ladder_points': LAD,
+    'contact_normal': LAD + 'EXE 1 3 ALPHA 3 EXE EXE 3 1',
+    'contact_walls': LAD + 'EXE 1 3 ALPHA 3 EXE EXE 3 1 EXE',
+    'contact_friction': LAD + 'EXE 1 3 ALPHA 3 EXE EXE 3 1 EXE 1',
+    'contact_mu': LAD + 'EXE 1 3 ALPHA 3 EXE EXE 3 1 EXE 1 3 EXE',
+    'ladder_forces': LAD_F,
+    'ladder_eqs': LAD_E,
+    'ladder_result': LAD_E + 'NEXTTAB',
+    'ladder_result_down': LAD_E + 'NEXTTAB DOWN DOWN',
+    'ladder_diagram': LAD_F + 'TOOLS 1',
+    'step_points': STEP_P,
+    'step_body': STEP_P + 'EXE 1 6 ALPHA 3 EXE',
+    'step_forces': STEP_F,
+    'step_eq_for': STEP_F + 'EXE 3 1',
+    'step_show_typed': STEP_E[:-4],
+    'step_eqs': STEP_E,
+    'step_eq_slid': STEP_E + 'UP UP UP RIGHT RIGHT',
+    'step_result': STEP_E + 'NEXTTAB',
+    'step_result_down': STEP_E + 'NEXTTAB DOWN DOWN',
+    'step_working': STEP_E + 'NEXTTAB FORMAT',
+    'step_diagram': STEP_F + 'TOOLS 1',
+    'slope_friction': SLOPE + 'EXE 3 1 EXE 5 3 0 EXE 1',
+    'slope_eqs': SLOPE_E,
+    'slope_result': SLOPE_E + 'NEXTTAB',
+    'slope_diagram': SLOPE_E + 'TOOLS 1',
+    'couple_eqs': Q1,
+    'couple_result': Q1 + 'NEXTTAB',
+    'couple_diagram': Q1 + 'TOOLS 1',
+    'nov21_eqs': N21,
+    'nov21_result': N21 + 'NEXTTAB',
+    'nov21_result_down': N21 + 'NEXTTAB DOWN DOWN',
+    'nov21_working_down': N21 + 'NEXTTAB FORMAT DOWN DOWN DOWN DOWN DOWN DOWN',
+    'lamina_eqs': LAM,
+    'lamina_result': LAM + 'NEXTTAB',
+    'block_eqs': BLOCK,
+    'block_result': BLOCK + 'NEXTTAB',
+    'block_diagram': BLOCK + 'TOOLS 1',
+    'peg_side': PEG + 'EXE 5 4 EXE 2',
+    'peg_eqs': PEG_E,
+    'peg_result_down': PEG_E + 'NEXTTAB DOWN DOWN',
+    'peg_diagram': PEG_E + 'TOOLS 1',
+    'err_syntax': IN + 'EXE 1 2 PLUS EXE',
+    'home_back': IN + 'BACK',
+}
+
+def screens():
+    import hashlib, io
+    sim = HERE + '/../sim/build/sim'
+    subprocess.check_call([HERE + '/../sim/build.sh'])
+    def shot(keys, vanilla=False):
+        env = dict(os.environ, SIM_APP='equation')
+        env.pop('SIM_VANILLA', None)
+        if vanilla: env['SIM_VANILLA'] = '1'
+        return subprocess.run([sim] + keys.split(), env=env, capture_output=True, check=True).stdout
+    listing = HERE + '/fbtest_screens.txt'
+    want = dict(line.split() for line in open(listing)) if os.path.exists(listing) else {}
+    got = {}
+    for name, keys in SCREENS.items():
+        ppm = shot(keys)
+        got[name] = hashlib.sha1(ppm).hexdigest()
+        if VERBOSE:
+            from PIL import Image
+            os.makedirs(HERE + '/out/fb', exist_ok=True)
+            Image.open(io.BytesIO(ppm)).save(HERE + '/out/fb/%s.png' % name)
+    if UPDATE:
+        open(listing, 'w').write(''.join('%s %s\n' % kv for kv in got.items()))
+        want = got
+    checks = [(name, want.get(name) == got[name]) for name in SCREENS]
+    # extras off: the Equation app's TOOLS key does nothing, so Free Body cannot be reached
+    checks.append(('vanilla', shot('TOOLS', True) == shot('', True)))
+    for name, ok in checks:
+        if not ok: print('FAIL screen', name)
+    return sum(ok for _, ok in checks), len(checks)
 
 def build():
     cas = [SRC + '/' + f for f in ('cas.c', 'cas_alg.c', 'cas_int.c', 'cas_trig.c', 'cas_ineq.c', 'cas_sim.c',
@@ -352,6 +500,10 @@ def main():
         total += 1
         passed += same
         if not same: print('FAIL the Working lines differ from fbtest_expected.txt (-v to see them, --update when read)')
+    if '--engine' not in sys.argv:
+        p, t = screens()
+        passed += p
+        total += t
     print('passed %d of %d' % (passed, total))
     sys.exit(passed != total)
 

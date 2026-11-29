@@ -10,7 +10,8 @@ R T=5G =49 | (5*G)
 R X=5√3G/2 =42.435 | ((5/2)*(3**(1/2))*G)
 R Y=5G/2 =24.5 | ((5/2)*G)
 R Total force=5G =49 | (5*G)
-R at 30° above the horizontal, to the right | 
+R 30° to horizontal | 
+R up and to the right | 
 # ladder, smooth wall, rough ground: least mu
 rc 0
 W 1. M(A): N×2A sin θ=W×A cos θ | 
@@ -47,7 +48,8 @@ R T=100/3 =33.333 | (100/3)
 R X=80/3 =26.667 | (80/3)
 R Y=20 | 20
 R Total force=100/3 =33.333 | (100/3)
-R at 36.87° above the horizontal, to the right | 
+R 36.87° to horizontal | 
+R up and to the right | 
 # block pushed at the top: slide or topple (numbers)
 rc 0
 W 1. M(A): 20=P×4 | 
@@ -60,7 +62,7 @@ R P=5 | 5
 R R=20 | 20
 R F=5 | 5
 R About to topple: F=5, μR=8 | 
-R F<μR: it topples first | 
+R F<μR: topples first | 
 # block pushed at height H: slide or topple (letters)
 rc 0
 W 1. M(A): W×B=P×H | 
@@ -205,7 +207,8 @@ W From 1: F=10 | 10
 W From 2: R=30 | 30
 R R=30 | 30
 R F=10 | 10
-R F=10, μR=12: it does not slide | 
+R F=10, μR=12 | 
+R F≤μR: does not slide | 
 # A-frame: two rods hinged at the top, string between the midpoints: hinge force
 rc 0
 W 1. R(↑): R+S=W+W | 
