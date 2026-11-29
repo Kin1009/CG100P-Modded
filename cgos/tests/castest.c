@@ -19,6 +19,7 @@ int main(void)
         if(a && !strcmp(in, "zero")) a = cas_simplify(a);
         if(a && !strcmp(in, "simplify")) a = cas_simplify(a);
         if(a && !strcmp(in, "factor")) a = cas_factor(a);
+        if(a && !strcmp(in, "integrate")) a = cas_integrate(a, S_X);
         if(a && !strcmp(in, "solve")) a = cas_solve(a, cas_main_symbol(a));
         if(!a || cas_error) { printf("ERR %d\n", cas_error); continue; }
         cas_text(a, out, sizeof out);

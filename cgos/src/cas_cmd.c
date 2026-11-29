@@ -5,11 +5,12 @@
 #include "math2d.h"
 #include "eval.h"
 #include <string.h>
+#include <math.h>
 
-enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE };
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
-    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -42,8 +43,23 @@ static cx number_ans(void)
     return r;
 }
 
+/* a definite integral is exact only if the function is defined all the way:
+   look at it on a fine grid between the limits */
+static bool definite_ok(cx f, int v, cx lo, cx hi)
+{
+    double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL), sv[S_COUNT];
+    if(!isfinite(a) || !isfinite(b)) return false;
+    for(int i = 0; i < S_COUNT; i++) sv[i] = 0;
+    for(int i = 0; i <= 400; i++) {
+        sv[v] = a + (b - a) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
+        if(!isfinite(cas_eval(f, sv))) return false;
+    }
+    return true;
+}
+
 bool cas_line(char const *ascii, expr_t *out, int *code)
 {
+    bool indefinite = false;
     int op = -1;
     char const *s = ascii;
     for(unsigned i = 0; i < sizeof cmds / sizeof *cmds; i++) {
@@ -89,6 +105,20 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
             int v = arg_symbol(&s, S_X);
             if(v >= 0) r = cas_diff(a, v);
             break; }
+        case OP_INTEGRATE: {
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            cx lo = 0, hi = 0;
+            if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s == ',') { s++; hi = cas_parse_arg(&s); } if(!hi) lo = 0; }
+            if(v < 0 || cas_error) break;
+            r = cas_integrate(a, v);
+            if(!r) {
+                if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral found"; return true; }
+                break;
+            }
+            if(!hi) { indefinite = true; break; }
+            if(!definite_ok(a, v, lo, hi)) { *code = EV_MATH; ev_reason = "The function is undefined between the limits"; return true; }
+            r = cas_simplify(c_sub(cas_subst(r, v, hi), cas_subst(r, v, lo)));
+            break; }
         }
     }
     if(*s == ')') s++;
@@ -99,6 +129,10 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     }
     cas_set_ans(r);
     cas_show(r, out);
+    if(indefinite) {                          /* + C, after the terms */
+        cursor_t c = { out, out->n };
+        m2_insert_string(&c, "+C");
+    }
     *code = EV_OK;
     return true;
 }

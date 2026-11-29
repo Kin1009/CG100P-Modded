@@ -92,6 +92,10 @@ int cas_factor_list(cx a, int sym, cx *content, cx *fac, int *mult, int max);
 cx cas_solve(cx eq, int sym);         /* list of solutions (0 on failure) */
 bool cas_solve_approx(void);          /* the last solve gave decimals found numerically */
 
+/* Part 3 (cas_int.c) */
+cx cas_integrate(cx f, int sym);      /* an antiderivative (no +C), checked by differentiating; 0 if none found */
+char const *cas_int_method(void);     /* the first method it used, or NULL */
+
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;
 void cas_show(cx a, struct expr *out);

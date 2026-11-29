@@ -247,6 +247,11 @@ static void put_sum(cx a)
         t[i] = c_arg(a, i);
         key[i] = (s >= 0) ? -degree(t[i], s) : (c_type(t[i]) == C_NUM ? -1 : 0);
         if(s >= 0 && c_free_of(t[i], s)) key[i] = 1000 + (c_type(t[i]) == C_NUM ? 1 : 0);   /* constants last */
+        int sg;
+        int64_t p_, q_;
+        cx f_[24];
+        split(t[i], &sg, &p_, &q_, f_, 24);
+        key[i] = 2 * key[i] + (sg < 0);                /* same degree: positive terms first (x ln x - x) */
     }
     for(int i = 1; i < n; i++) {                       /* stable sort by key */
         cx tt = t[i]; int k = key[i], j = i;

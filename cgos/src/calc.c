@@ -531,7 +531,7 @@ static cat_item_t const cat_hyp[] = {
 };
 static cat_item_t const cat_alg[] = {
     { "Simplify", "simplify(", 0 }, { "Expand", "expand(", 0 }, { "Factorize", "factor(", 0 },
-    { "Solve Exact", "solve(", 0 }, { "Derivative f'(\x90)", "diff(", 0 },
+    { "Solve Exact", "solve(", 0 }, { "Derivative f'(\x90)", "diff(", 0 }, { "Integral \xe6\xbb", "integrate(", 0 },
 };
 static cat_item_t const cat_empty[] = { { "", NULL, 0 } };
 static cat_t const catalog[] = {
@@ -540,7 +540,7 @@ static cat_t const catalog[] = {
     { "Matrix", cat_empty, 0 }, { "Complex Number", cat_empty, 0 }, { "Hyperbolic Calc", cat_hyp, 6 },
     { "Variable Data", cat_empty, 0 }, { "Unit Conversions", cat_empty, 0 },
     { "Angle/Coord/Sexa", cat_empty, 0 }, { "Distribution", cat_empty, 0 },
-    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 5 }, { "All", cat_empty, 0 },
+    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 6 }, { "All", cat_empty, 0 },
 };
 
 static void catalog_menu(void)
