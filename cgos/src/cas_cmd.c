@@ -32,6 +32,7 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     if(op < 0) return false;
     *code = EV_SYNTAX;
     ev_reason = NULL;
+    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
     cx a = cas_parse_arg(&s), r = 0;
     if(a) {
