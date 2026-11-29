@@ -16,17 +16,17 @@ cgood = []
 colour = []
 per = {}
 for p, x in idx.items():
-    if not p.startswith('Graph&Table/wf') or (words and not any(w in p for w in words)): continue
+    if not p.startswith(('Graph&Table/wf', 'Graph&Table/survey')) or (words and not any(w in p for w in words)): continue
     keys = x['keys']
     wf = p.split('/')[1]
     for pre in (['5', 'BACK', 'TOOLS', '3', '2', '1'], ['5', 'BACK']):
         if keys[:len(pre)] == pre: keys = ['5'] + keys[len(pre):]; break
-    if wf != 'wf1' or p.split('wf1/')[1] in ('function/start', 'function/tools', 'function/tools/delete',
+    if wf.startswith('survey') or wf != 'wf1' or p.split('wf1/')[1] in ('function/start', 'function/tools', 'function/tools/delete',
                                             'function/tools/delete/delete-all/confirm'):
         # (these wf1 screens were scraped with the three functions still there)
         # wf2-wf6 start from wf1's three functions (View Window Standard), on the Function tab
         setup = 'XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE NEXTTAB 2 3 1 BACK'.split()
-        keys = ['5'] + setup + keys[1:]
+        keys = ['5'] + setup + (['UP'] * 3 if wf.startswith('survey') else []) + keys[1:]
     # The OS kept state between scrape runs that the keys can't show; set it up
     # through the app's own menus:
     if wf == 'wf6' and 'TOOLS' in keys:

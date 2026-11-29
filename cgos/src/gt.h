@@ -16,6 +16,17 @@
 #include <math.h>
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
+
+//--- the menus (gt_setup.c) ----------------------------------------------------------
+/* SETTINGS' rows that are not kept elsewhere (gt_show_vwin, gt_derivative, ev_angle) */
+typedef struct {
+    bool with_table, intersect, coord, label, showeq, simul, eng, numbers;
+    uint8_t grid, axes, plot, sketch, plot_type, complex, back;     /* the lists' choices */
+} gt_setup_t;
+extern gt_setup_t gt_set;
+void gt_setup_menu(void (*under)(void));
+int gt_func_tools(int f, void (*under)(void));
+
 #endif
 #include <stdio.h>
 #include <string.h>
@@ -30,7 +41,11 @@ void popup_dim(void);
 
 //--- the functions (gt_func.c) ---------------------------------------------------
 #define NFUNC 20
-typedef struct { expr_t *e; bool on; } func_t;
+/* A function row: its expression, Select (on), Change Symbol (rel: an index
+   of gt_rel_text), Line Style (style: 0 Normal, 1 Thick, 2 Broken, 3 Dot,
+   4 Thin) and Line Color (colour: an index of popup_colours) */
+typedef struct { expr_t *e; bool on; uint8_t rel, style, colour; } func_t;
+extern char const *const gt_rel_text[5];
 extern func_t gt_fn[NFUNC];
 extern int gt_nfn;                 /* rows in use (defined functions) */
 extern int gt_tab;                 /* 0 Function, 1 Graph, 2 Table */
@@ -118,5 +133,16 @@ int gt_form_run(char const *title, popitem_t const *it, int n, int sel, void (*u
 void gt_value_text(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
+
+
+//--- the menus (gt_setup.c) ----------------------------------------------------------
+/* SETTINGS' rows that are not kept elsewhere (gt_show_vwin, gt_derivative, ev_angle) */
+typedef struct {
+    bool with_table, intersect, coord, label, showeq, simul, eng, numbers;
+    uint8_t grid, axes, plot, sketch, plot_type, complex, back;     /* the lists' choices */
+} gt_setup_t;
+extern gt_setup_t gt_set;
+void gt_setup_menu(void (*under)(void));
+int gt_func_tools(int f, void (*under)(void));
 
 #endif

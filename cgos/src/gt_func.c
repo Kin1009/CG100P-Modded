@@ -132,6 +132,8 @@ static void edit_row(int i, int first)
         if(gt_nfn >= NFUNC) return;
         gt_fn[gt_nfn].e = m2_new(NULL, 0, false);
         gt_fn[gt_nfn].on = true;
+        gt_fn[gt_nfn].rel = gt_fn[gt_nfn].style = 0;
+        gt_fn[gt_nfn].colour = "\1\2\4\3"[gt_nfn % NCOL];
         i = gt_nfn++;
         editing_new = true;
     }
@@ -163,38 +165,6 @@ static void edit_row(int i, int first)
 
 
 
-static void gt_settings(void (*under)(void))
-{
-    static char const *const angles[3] = { "Radian", "Degree", "Gradian" };
-    static char const *const regions[2] = { "Union", "Intersect" };
-    static bool with_graph, intersect;
-    int sel = 0;
-    while(1) {
-        popitem_t it[5] = {
-            { "Angle", angles[ev_angle], POP_CHEVRON },
-            { "Table with Graph", NULL, with_graph ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-            { "Show V-Win Settings", NULL, gt_show_vwin ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-            { "Ineq Region Type", regions[intersect], POP_CHEVRON },
-            { "Derivative", NULL, gt_derivative ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-        };
-        sel = popup_list("Settings", it, 5, sel, under);
-        if(sel < 0) return;
-        if(sel == 0) {
-            popitem_t al[3];
-            for(int i = 0; i < 3; i++) al[i] = (popitem_t){ angles[i], NULL, POP_CHECK_ANY | (ev_angle == i ? POP_CHECK : 0) };
-            int a = popup_list("Settings > Angle", al, 3, ev_angle, under);
-            if(a >= 0) ev_angle = a;
-        }
-        if(sel == 1) with_graph = !with_graph;
-        if(sel == 2) gt_show_vwin = !gt_show_vwin;
-        if(sel == 3) intersect = !intersect;
-        if(sel == 4) gt_derivative = !gt_derivative;
-    }
-}
-
-//--- Table menus --------------------------------------------------------------
-
-
 os_next_t gt_run(void)
 {
     popup_whole_frame = true;
@@ -217,31 +187,25 @@ os_next_t gt_run(void)
         }
         if(gt_tab == 2) {
             if(k == K_TOOLS) gt_tab = gt_table_tools();
-            else if(k == K_SETTINGS) gt_settings(gt_draw_table);
+            else if(k == K_SETTINGS) gt_setup_menu(gt_draw_table);
             else if(k == K_BACK) gt_tab = 0;
             else gt_table_key(k);
             continue;
         }
         if(gt_tab == 0 && k == K_TOOLS) {
-            static popitem_t const tl[3] = { { "Built-In Function", NULL, POP_CHEVRON },
-                { "Linear Equation (templates)", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } };
-            int t = popup_list("Tools", tl, 3, 0, gt_behind_func);
-            if(t == 2) {
-                static popitem_t const dl[2] = { { "Delete Formula", NULL, 0 }, { "Delete All", NULL, 0 } };
-                int d = popup_list("Tools > Delete", dl, 2, 0, gt_behind_func);
-                static char const *const yn[2] = { "OK", "Cancel" };
-                if(d == 0 && fsel >= 0 && fsel < gt_nfn) {
-                    m2_free(gt_fn[fsel].e);
-                    memmove(gt_fn + fsel, gt_fn + fsel + 1, sizeof *gt_fn * (gt_nfn - fsel - 1));
-                    gt_nfn--;
-                }
-                popup_ask_title_y = 49;
-                bool all = d == 1 && popup_ask("Delete All?", yn, 2, gt_behind_func) == 0;
-                popup_ask_title_y = 45;
-                if(all) {
-                    while(gt_nfn) m2_free(gt_fn[--gt_nfn].e);
-                    fsel = ftop = 0;
-                }
+            int r = gt_func_tools(fsel, gt_behind_func);
+            static char const *const yn[2] = { "OK", "Cancel" };
+            if(r == 1 && fsel >= 0 && fsel < gt_nfn) {
+                m2_free(gt_fn[fsel].e);
+                memmove(gt_fn + fsel, gt_fn + fsel + 1, sizeof *gt_fn * (gt_nfn - fsel - 1));
+                gt_nfn--;
+            }
+            popup_ask_title_y = 49;
+            bool all = r == 2 && popup_ask("Delete All?", yn, 2, gt_behind_func) == 0;
+            popup_ask_title_y = 45;
+            if(all) {
+                while(gt_nfn) m2_free(gt_fn[--gt_nfn].e);
+                fsel = ftop = 0;
             }
             continue;
         }
@@ -252,10 +216,7 @@ os_next_t gt_run(void)
             popup_list("Variable", vm, 5, 0, gt_behind_func);
             continue;
         }
-        if(gt_tab == 0 && k == K_SETTINGS) {      /* (measured: the View Window opens) */
-            if(gt_view_window(gt_behind_func, true)) { gt_tab = 1; gt_points_mode = 0; }
-            continue;
-        }
+        if(gt_tab == 0 && k == K_SETTINGS) { gt_setup_menu(gt_behind_func); continue; }
         if(gt_tab == 0) {
             int rows = frows();
             if(k == K_DOWN) fsel = fsel >= rows + 1 ? -1 : fsel + 1;
@@ -311,7 +272,7 @@ os_next_t gt_run(void)
                     if(z >= 0) { gt_zoom(z); gt_graph_full = true; }
                 }
             }
-            if(k == K_SETTINGS) gt_settings(gt_behind_graph);
+            if(k == K_SETTINGS) gt_setup_menu(gt_behind_graph);
             if(k == K_BACK) { gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
         }
     }
