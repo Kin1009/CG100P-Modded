@@ -23,6 +23,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "math2d.h"
+#include "catalog.h"
 #include "err_assets.h"
 #include "eval.h"
 #include "bigint.h"
@@ -421,73 +422,6 @@ static bool calc_ask(char const *title)
 
 #define format_menu set_format_menu
 
-/* Catalog: categories and the functions they insert (Casio-coded text,
-   or a template). Entries without an action are listed but do nothing yet. */
-typedef struct { char const *label; char const *insert; int tmpl; } cat_item_t;
-typedef struct { char const *name; cat_item_t const *items; int n; } cat_t;
-
-static cat_item_t const cat_func[] = {
-    { "1st Derivative (d/d\x90)", NULL, IT_DERIV }, { "2nd Derivative (d\xe5\xc2/d\x90\xe5\xc2)", NULL, 0 },
-    { "Integration (\xe6\xbb)", NULL, IT_INTEG }, { "Summation (\xe5\x51)", NULL, IT_SUM },
-    { "Solve Equation (SolveN)", NULL, 0 }, { "Remainder of Integer\xb9Integer", NULL, 0 },
-    { "Integer Part of Int\xb9Int", NULL, 0 }, { "Simplification", NULL, 0 },
-    { "Function Minimum", NULL, 0 }, { "Function Maximum", NULL, 0 },
-};
-static cat_item_t const cat_prob[] = {
-    { "Factorial (!)", "!", 0 }, { "Permutation (P)", NULL, 0 }, { "Combination (C)", NULL, 0 },
-    { "Random Number (0 to 1)", NULL, 0 }, { "Random Integer (n to m)", NULL, 0 },
-    { "Random Number (Normal)", NULL, 0 }, { "Random Number (Binomial)", NULL, 0 },
-    { "Random Num (0 to 1) to List", NULL, 0 }, { "Random Sample from List", NULL, 0 },
-};
-static cat_item_t const cat_num[] = {
-    { "Absolute Value", NULL, IT_ABS }, { "GCD", "GCD(", 0 }, { "LCM", "LCM(", 0 },
-    { "Integer Part", "Int(", 0 }, { "Fraction Part", "Frac(", 0 }, { "Round Off", "Rnd(", 0 },
-    { "Largest Integer", "Intg(", 0 }, { "Round Internal", NULL, 0 }, { "Division Remainder", NULL, 0 },
-    { "Remainder Exponentiation", NULL, 0 },
-};
-static cat_item_t const cat_hyp[] = {
-    { "sinh", "sinh(", 0 }, { "cosh", "cosh(", 0 }, { "tanh", "tanh(", 0 },
-    { "sinh\xe5\xca", "asinh(", 0 }, { "cosh\xe5\xca", "acosh(", 0 }, { "tanh\xe5\xca", "atanh(", 0 },
-};
-static cat_item_t const cat_alg[] = {
-    { "Simplify", "simplify(", 0 }, { "Expand", "expand(", 0 }, { "Factorize", "factor(", 0 },
-    { "Solve Exact", "solve(", 0 }, { "Derivative f'(\x90)", "diff(", 0 },
-};
-static cat_item_t const cat_empty[] = { { "", NULL, 0 } };
-static cat_t const catalog[] = {
-    { "History (Pin \xe6\xea)", cat_empty, 0 }, { "Function Analysis", cat_func, 10 },
-    { "Probability", cat_prob, 9 }, { "Numeric Calc", cat_num, 10 }, { "Vector", cat_empty, 0 },
-    { "Matrix", cat_empty, 0 }, { "Complex Number", cat_empty, 0 }, { "Hyperbolic Calc", cat_hyp, 6 },
-    { "Variable Data", cat_empty, 0 }, { "Unit Conversions", cat_empty, 0 },
-    { "Angle/Coord/Sexa", cat_empty, 0 }, { "Distribution", cat_empty, 0 },
-    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 5 }, { "All", cat_empty, 0 },
-};
-
-static void catalog_menu(void)
-{
-    int total = sizeof catalog / sizeof *catalog, n = 0, sel = 0, map[16];
-    popitem_t items[16];
-    for(int i = 0; i < total; i++) {
-        if(catalog[i].items == cat_alg && !os_extras) continue;       /* CG100+'s category */
-        map[n] = i;
-        items[n].label = catalog[i].name; items[n].value = NULL; items[n].flags = POP_CHEVRON;
-        n++;
-    }
-    while(1) {
-        sel = popup_list("Catalog", items, n, sel, draw_behind);
-        if(sel < 0) return;
-        cat_t const *c = &catalog[map[sel]];
-        if(!c->n) continue;
-        popitem_t sub[16];
-        for(int i = 0; i < c->n; i++) { sub[i].label = c->items[i].label; sub[i].value = NULL; sub[i].flags = 0; }
-        int k = popup_list("Catalog", sub, c->n, 0, draw_behind);
-        if(k < 0) continue;
-        if(c->items[k].tmpl) m2_insert_template(&cur, c->items[k].tmpl);
-        else if(c->items[k].insert) m2_insert_string(&cur, c->items[k].insert);
-        return;
-    }
-}
-
 //--- Input ---------------------------------------------------------------------
 
 typedef struct { int key; int kind; char const *text; } action_t;
@@ -785,7 +719,7 @@ os_next_t calc_run(void)
             sel = -1;
             if(k == K_SETTINGS) settings_menu(draw_behind);
             if(k == K_VARIABLE) varmenu_run(&cur, draw_behind);
-            if(k == K_CATALOG) catalog_menu();
+            if(k == K_CATALOG) { catalog_behind = draw_behind; catalog_run(&cur, 0); }
             continue;
         }
         if(k == K_TOOLS && mod == MOD_SHIFT) { mod = MOD_NONE; continue; }

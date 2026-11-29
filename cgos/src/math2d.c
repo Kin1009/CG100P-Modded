@@ -14,6 +14,7 @@
 #include "math2d.h"
 #include "os.h"
 #include "osfont.h"
+#include "catalog.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -45,6 +46,21 @@ static char const *const tokens[TOK_COUNT_ - TOK_BASE] = {
 static char const *const tok_ascii[TOK_COUNT_ - TOK_BASE] = {
     "sin(", "cos(", "tan(", "asin(", "acos(", "atan(", "log(", "ln(", "Ans",
 };
+
+/* Is it one item typed as several characters (a key's token or the
+   Catalog's)? Its Casio text */
+static bool is_token(uint16_t code)
+{
+    return code >= TOK_BASE || (code >= 0xD000 && code < 0xE000);
+}
+
+static char const *tok_text(uint16_t code)
+{
+    static char t[32];
+    if(code >= TOK_BASE && code < TOK_COUNT_) return tokens[code - TOK_BASE];
+    cat_token_text(code, t, sizeof t);
+    return t;
+}
 
 static uint16_t ink = OS_BLACK;   /* colour of the text being drawn */
 static bool blue_brackets;        /* drawing the input line */
@@ -113,8 +129,8 @@ static void stretched(int x, bool open)
 static int glyph(int x, int y, uint16_t code, bool small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV;
-    if(code >= TOK_BASE) {
-        unsigned char const *t = (unsigned char const *)tokens[code - TOK_BASE];
+    if(is_token(code)) {
+        unsigned char const *t = (unsigned char const *)tok_text(code);
         int x0 = x, len;
         while(*t) {
             math_cell(t, &len);
@@ -131,10 +147,10 @@ static int glyph(int x, int y, uint16_t code, bool small)
 static int code_width(uint16_t code, bool small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV;
-    if(code < TOK_BASE)
+    if(!is_token(code))
         return adv;
     int n = 0, len;
-    for(unsigned char const *t = (unsigned char const *)tokens[code - TOK_BASE]; *t; t += len, n++)
+    for(unsigned char const *t = (unsigned char const *)tok_text(code); *t; t += len, n++)
         math_cell(t, &len);
     return n * adv;
 }
@@ -609,10 +625,10 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         *up = 23 + du; if(au > *up) *up = au;
         *down = 28 + (bd > cd ? bd : cd); if(ad > *down) *down = ad;
         break; }
-    case IT_DERIV:
+    case IT_DERIV:                          /* code 2: the second derivative */
         m2_measure(it->a, &aw, &au, &ad);
         m2_measure(it->b, &bw, &bu, &bd);
-        *w = 62 + aw + 17 + 3 + 6 + 23 + bw + 2;
+        *w = 62 + aw + 17 + 3 + 6 + 23 + bw + 2 + (it->code == 2 ? BIG_ADV : 0);
         *up = 15; if(au > *up) *up = au;
         *down = 33; if(17 + bd > *down) *down = 17 + bd; if(ad > *down) *down = ad;
         break;
@@ -720,9 +736,9 @@ static int bracket_of(item_t const *it)
     if(it->kind != IT_CHAR) return 0;
     if(it->code == '(') return 1;
     if(it->code == ')') return -1;
-    if(it->code >= TOK_BASE) {
-        char const *t = tokens[it->code - TOK_BASE];
-        return t[strlen(t) - 1] == '(' ? 1 : 0;
+    if(is_token(it->code)) {
+        char const *t = tok_text(it->code);
+        return *t && t[strlen(t) - 1] == '(' ? 1 : 0;
     }
     return 0;
 }
@@ -880,13 +896,21 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
             int aw, au, ad, bw, bu, bd;
             m2_measure(it->a, &aw, &au, &ad);
             m2_measure(it->b, &bw, &bu, &bd);
-            /* d/dx as a fraction: bar x+1..x+43, "d" centred above, "dx" below */
-            int T = L - AXIS;
+            /* d/dx as a fraction: bar x+1..x+43, "d" centred above, "dx" below.
+               The second derivative (measured): the bar one cell longer, a
+               "²" after "d" and after "dx", the rest one cell further right */
+            int T = L - AXIS, two = it->code == 2 ? BIG_ADV : 0;
             glyph(x + 1 + (43 - 18 - 1) / 2, T + 1, 'd', false);
-            hline(x + 1, x + 43, T + 25);
-            hline(x + 1, x + 43, T + 26);
+            hline(x + 1, x + 43 + two, T + 25);
+            hline(x + 1, x + 43 + two, T + 26);
             glyph(x + 1 + (43 - 36 - 1) / 2, T + 30, 'd', false);
             glyph(x + 1 + (43 - 36 - 1) / 2 + 18, T + 30, 0x90, false);
+            if(two) {
+                glyph(x + 31, T + 1, 0xE5C2, false);
+                glyph(x + 40, T + 30, 0xE5C2, false);
+                x += two;
+                w -= two;
+            }
             /* (f), the brackets stretched over f */
             int fu = au, fd = ad;
             if(fu > 0 || fd > 21) { stretch_top = L - fu; stretch_bot = L + fd; }
@@ -957,13 +981,17 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE5CA, "^(-1)" }, { 0x8C, "deg" },
         { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "<" }, { 0xE691, ">" },
         { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
+        /* typed from the Catalog */
+        { 0x9C, "deg" }, { 0xE5B1, "nPr" }, { 0x1C, "nCr" },
     };
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
         switch(it->kind) {
         case IT_CHAR: {
             char const *s = NULL;
-            if(it->code >= TOK_BASE) s = tok_ascii[it->code - TOK_BASE];
+            char cat[32];
+            if(it->code >= TOK_BASE && it->code < TOK_COUNT_) s = tok_ascii[it->code - TOK_BASE];
+            else if(is_token(it->code)) { cat_token_ascii(it->code, cat, sizeof cat); s = cat; }
             for(unsigned k = 0; !s && k < sizeof map / sizeof *map; k++)
                 if(map[k].code == it->code) s = map[k].ascii;
             if(s) n = put(out, n, size, s);
@@ -1015,7 +1043,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             n = put(out, n, size, ")");
             break;
         case IT_DERIV:
-            n = put(out, n, size, "deriv(");
+            n = put(out, n, size, it->code == 2 ? "deriv2(" : "deriv(");
             n = ascii_expr(it->a, out, n, size);
             n = put(out, n, size, ",");
             n = ascii_expr(it->b, out, n, size);
@@ -1069,7 +1097,7 @@ static int lin(expr_t const *e, char *out, int n, int size)
     for(int i = 0; i < e->n && n < size - 8; i++) {
         item_t const *it = &e->it[i];
         if(it->kind == IT_CHAR) {
-            if(it->code >= TOK_BASE) n = put(out, n, size, tokens[it->code - TOK_BASE]);
+            if(is_token(it->code)) n = put(out, n, size, tok_text(it->code));
             else if(it->code > 0xff) { out[n++] = it->code >> 8; out[n++] = it->code & 0xff; out[n] = 0; }
             else { out[n++] = it->code; out[n] = 0; }
             continue;
