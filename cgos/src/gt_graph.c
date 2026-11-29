@@ -510,10 +510,11 @@ static void draw_graph(void)
     /* curves */
     if(!gt_points_mode) shade_inequalities();
     if(gt_modify.fi >= 0 && gt_modify.prev) {      /* Modify: the curve as it was, thin */
-        double now[26];
-        for(int v = 0; v < 26; v++) { now[v] = ev_vars[v].d; gt_set_var(v, gt_modify.old[v]); }
+        static value_t now[26];       /* whole values: exact ones stay exact */
+        memcpy(now, ev_vars, sizeof now);
+        for(int v = 0; v < 26; v++) gt_set_var(v, gt_modify.old[v]);
         y_curve(gt_modify.fi, gt_fcol(gt_modify.fi), GT_THIN);
-        for(int v = 0; v < 26; v++) gt_set_var(v, now[v]);
+        memcpy(ev_vars, now, sizeof now);
     }
     if(gt_points_mode) draw_points();
     else

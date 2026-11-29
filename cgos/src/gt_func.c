@@ -308,6 +308,15 @@ static cursor_t const *row_cursor;
 static int row_editing;
 static void behind_row(void) { gt_draw_functions(row_cursor, row_editing); }
 
+/* a new, empty row of the type chosen in Setup, at the end */
+static int new_row(void)
+{
+    gt_fn[gt_nfn] = (func_t){ .e = m2_new(NULL, 0, false),
+        .e2 = new_type == GT_PARAM ? m2_new(NULL, 0, false) : NULL,
+        .on = true, .type = new_type, .rel = new_rel, .colour = GT_CYCLE[gt_nfn % NCOL] };
+    return gt_nfn++;
+}
+
 /* first: the key that starts the row afresh, or -1. K_VARIABLE: the menu
    opens over the list, and a pick starts the row with that name (measured);
    nothing picked, nothing happens. */
@@ -326,14 +335,7 @@ static void edit_row(int i, int first)
     }
     if(i >= gt_nfn) {
         if(gt_nfn >= NFUNC) return;
-        gt_fn[gt_nfn].e = m2_new(NULL, 0, false);
-        gt_fn[gt_nfn].e2 = new_type == GT_PARAM ? m2_new(NULL, 0, false) : NULL;
-        gt_fn[gt_nfn].on = true;
-        gt_fn[gt_nfn].type = new_type;
-        gt_fn[gt_nfn].rel = new_rel;
-        gt_fn[gt_nfn].style = 0;
-        gt_fn[gt_nfn].colour = GT_CYCLE[gt_nfn % NCOL];
-        i = gt_nfn++;
+        i = new_row();
         editing_new = true;
     }
     /* BACK cancels: the row goes back to what it was (manual, "To edit a function") */
@@ -432,6 +434,45 @@ static void graph_tools(void)
 }
 
 
+/* Tools > Built-In Function n goes into row i (measured: the cursor moves on
+   to the next row). Each is typed as its keys would type it; A-D are the keys
+   that carry those letters under ALPHA. */
+static void built_in(int i, int n)
+{
+#define LET(k) K_ALPHA, k
+#define A_ LET(K_XTT)
+#define B_ LET(K_FRAC)
+#define C_ LET(K_SQRT)
+#define D_ LET(K_POW)
+    static uint8_t const typed[7][24] = {
+        { A_, K_XTT, K_PLUS, B_ },
+        { A_, K_LPAR, K_XTT, K_MINUS, B_, K_RPAR, K_SQUARE, K_PLUS, C_ },
+        { A_, K_XTT, K_SQUARE, K_PLUS, B_, K_XTT, K_PLUS, C_ },
+        { A_, K_XTT, K_POW, K_3, K_RIGHT, K_PLUS, B_, K_XTT, K_SQUARE, K_PLUS, C_, K_XTT, K_PLUS, D_ },
+        { A_, K_SIN, B_, K_XTT, K_PLUS, C_, K_RPAR },
+        { A_, K_COS, B_, K_XTT, K_PLUS, C_, K_RPAR },
+        { A_, K_TAN, B_, K_XTT, K_PLUS, C_, K_RPAR },
+    };
+#undef LET
+#undef A_
+#undef B_
+#undef C_
+#undef D_
+    if(i < 0 || i >= frows()) return;
+    if(i >= gt_nfn) {
+        if(gt_nfn >= NFUNC) return;
+        i = new_row();
+    }
+    expr_t *e = gt_fn[i].e;
+    m2_clear(e);
+    cursor_t c = { e, 0 };
+    for(int k = 0; k < 24 && typed[n][k]; k++) {
+        if(typed[n][k] == K_XTT && !keypad_mod()) m2_insert_string(&c, "\x90");
+        else keypad_type(&c, typed[n][k]);
+    }
+    if(i < NFUNC - 1) fsel = i + 1;
+}
+
 os_next_t gt_run(void)
 {
     popup_whole_frame = true;
@@ -468,6 +509,7 @@ os_next_t gt_run(void)
             int r = gt_func_tools(fsel, gt_behind_func);
             if(r == 1 && fsel >= 0 && fsel < gt_nfn) fn_delete(fsel);
             if(r == 2) delete_all();
+            if(r >= 10 && r < 17) built_in(fsel, r - 10);
             continue;
         }
         /* DEL and AC on the list ask first (measured) */

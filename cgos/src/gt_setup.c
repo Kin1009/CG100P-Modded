@@ -323,7 +323,7 @@ int gt_func_tools(int f, void (*under)(void))
             if(t >= 0) t += 4;
         }
         if(t < 0) return 0;
-        func_t *g = &gt_fn[f];
+        func_t *g = &gt_fn[on_fn ? f : 0];
         int c;
         switch(t) {
         case 0: g->on = !g->on; return 0;
