@@ -789,6 +789,7 @@ char const *st_run(bool interval)
     graph_ok = false;
     st_view = SV_TEXT;
     table_reset();
+    if(!interval && kd == SK_BINOM) return NULL;     /* stat.c's own */
     return explain(interval ? estimate(kd) : test(kd));
 }
 
@@ -852,18 +853,18 @@ static void row_name(int r, char *out, int size)
     snprintf(out, size, "%s", k == 'E' ? "ERR" : k == 'X' ? "AB" : k == 'A' ? "A" : "B");
 }
 
-static void px(int x, int y, uint16_t c)
+static void tpx(int x, int y, uint16_t c)
 {
     if(x >= 0 && x < FR_W && y >= 0 && y < FR_H)
         gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
 }
 
-static void bar(int x0, int y0, int x1, int y1, uint16_t c)
+static void tbar(int x0, int y0, int x1, int y1, uint16_t c)
 {
     drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, c);
 }
 
-static void text(int x, int y, osfont_t f, uint16_t c, char const *s)
+static void tput(int x, int y, osfont_t f, uint16_t c, char const *s)
 {
     os_text(FR_X + x, FR_Y + y, f, c, s);
 }
@@ -879,30 +880,30 @@ void st_table_draw(void)
     if(trow >= ttop + 4) ttop = trow - 3;
     int shown = nr < 4 ? nr : 4, bottom = 69 + 24 * (shown < 2 ? 2 : shown);
     stat_draw_blank();
-    text(0, 24, OSF_MATH, 0x001f, cells_shown ? "Expected Cells" : "ANOVA");
-    for(int k = 0; k <= vis; k++) bar(first + 84 * k, 48, first + 84 * k, bottom, OS_BLACK);
-    bar(0, 72, first + 84 * vis, 72, OS_BLACK);
+    tput(0, 24, OSF_MATH, 0x001f, cells_shown ? "Expected Cells" : "ANOVA");
+    for(int k = 0; k <= vis; k++) tbar(first + 84 * k, 48, first + 84 * k, bottom, OS_BLACK);
+    tbar(0, 72, first + 84 * vis, 72, OS_BLACK);
     for(int k = 0; k < vis && tleft + k < nc; k++) {
         int c = tleft + k, x = first + 84 * k;
         char const *h = cells_shown ? cell_heads[c] : an_heads[c];
         int w = os_text_width(OSF_MENU, h), hx = x + 42 - w / 2;
         if(!k && tleft) { stat_arrow(x + 13, 57, true); hx = x + 32; }
         if(k == vis - 1 && c + 1 < nc) { stat_arrow(x + 61, 57, false); hx = x + 37; }
-        text(hx, 54, OSF_MENU, OS_BLACK, h);
+        tput(hx, 54, OSF_MENU, OS_BLACK, h);
     }
     for(int j = 0; j < shown && ttop + j < nr; j++) {
         int r = ttop + j, y = 73 + 24 * j;
         char t[32];
         row_name(r, t, sizeof t);
-        text(0, y + 5, OSF_MENU, OS_BLACK, t);
+        tput(0, y + 5, OSF_MENU, OS_BLACK, t);
         for(int k = 0; k < vis && tleft + k < nc; k++) {
             int c = tleft + k, x = first + 84 * k;
             bool sel = r == trow && c == tcol;
-            if(sel) bar(x + 12, y + 2, x + 83, y + 22, OS_BLACK);
+            if(sel) tbar(x + 12, y + 2, x + 83, y + 22, OS_BLACK);
             double v;
             if(!table_value(r, c, &v)) continue;
             stat_fit_text(v, 6, t, sizeof t);
-            text(x + 84 - os_text_width(OSF_MENU, t), y + 5, OSF_MENU,
+            tput(x + 84 - os_text_width(OSF_MENU, t), y + 5, OSF_MENU,
                  sel ? OS_WHITE : OS_BLACK, t);
         }
     }
@@ -910,7 +911,7 @@ void st_table_draw(void)
     if(table_value(trow, tcol, &v)) {
         char t[32];
         stat_fit_text(v, 20, t, sizeof t);
-        text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK, t);
+        tput(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK, t);
     }
     stat_tabs_table(graph_ok);
 }
@@ -1109,7 +1110,7 @@ static int plot_bottom(void) { return gmode ? at_bottom(213) : at_bottom(191); }
 
 static void gpx(int x, int y, uint16_t c)
 {
-    if(x >= 3 && x <= at_right(381) && y >= 27 && y <= plot_bottom()) px(x, y, c);
+    if(x >= 3 && x <= at_right(381) && y >= 27 && y <= plot_bottom()) tpx(x, y, c);
 }
 
 static void label(double v, double step, char *out, int size)
