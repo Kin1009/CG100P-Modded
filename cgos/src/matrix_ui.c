@@ -21,6 +21,7 @@
 
 extern bopti_image_t img_status_list, img_mod_shift, img_mod_alpha, img_mod_alock;
 extern bopti_image_t img_tabs_vec, img_tabs_mat, img_calc_tabs;
+extern bopti_image_t img_calc_status, img_calc_status_deg, img_calc_status_gra;
 bool keypad_type(cursor_t *c, int k);
 int keypad_mod(void);
 void popup_dim(void);
@@ -82,7 +83,9 @@ static void window_draw(win_t *w)
     int rows = 0, cols = 0;
     dims(w, &rows, &cols);
     os_clear();
-    os_status(&img_status_list);
+    /* an answer's window keeps Calculation's status bar (the square root and pi) */
+    os_status(w->slot >= 0 ? &img_status_list : ev_angle == ANGLE_DEG ? &img_calc_status_deg
+              : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
     int mod = keypad_mod();
     if(mod == 1 || mod == 4) dimage(FR_X + 16, FR_Y, &img_mod_shift);
     else if(mod == 2) dimage(FR_X + 16, FR_Y, &img_mod_alpha);
@@ -92,7 +95,7 @@ static void window_draw(win_t *w)
         char name[2] = { 'A' + w->slot % 27, 0 };
         os_text(FR_X, FR_Y + 24, OSF_MATH, OS_BLACK, name);
     }
-    else os_text(FR_X + 1, FR_Y + 30, OSF_MENU, OS_BLACK, "Ans");
+    else os_text(FR_X + 0, FR_Y + 30, OSF_MENU, OS_BLACK, "Ans");
 
     int vc = VIS_COLS, vr = VIS_ROWS;
     if(w->c < w->left) w->left = w->c;

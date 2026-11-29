@@ -7,7 +7,7 @@
 #pragma once
 #include "eval.h"
 
-enum { EVK_NUM, EVK_MAT, EVK_VCT, EVK_LIST /* Dim's answer */, EVK_DONE /* Fill */ };
+enum { EVK_NUM, EVK_MAT, EVK_VCT, EVK_LIST /* Dim's answer */ };
 
 #define MAT_MAX 1024        /* elements in one value (about 128 KB) */
 /* An answer larger than this, or than the screen, is shown in the Ans window */
@@ -39,13 +39,13 @@ bool mat_function(char const *name);         /* a registered name that takes mat
    is not such a target */
 bool mat_store(char const **pp, value_t *v, mat_sub_t sub);
 void mat_begin(void);                        /* a new line: frees the temporaries */
-/* The line's answer is a matrix, a list or Done: fills Mat Ans, Vct Ans or
+/* The line's answer is a matrix or a list: fills Mat Ans, Vct Ans or
    List Ans and keeps a copy for mat_take_result */
 void mat_finish(value_t v);
 void mat_show(value_t v, int mode, expr_t *out);
 
 //--- Calls from calc.c --------------------------------------------------------
-/* True if the last ev_line's answer was a matrix (or list, or Done): *v is
+/* True if the last ev_line's answer was a matrix (or list): *v is
    then a copy that the caller owns and frees with mat_drop */
 bool mat_take_result(value_t *v);
 void mat_drop(value_t *v);

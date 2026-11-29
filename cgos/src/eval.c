@@ -1007,6 +1007,9 @@ char const *ev_message(int code)
     case EV_DIM:     return "Dimension ERROR";
     case EV_ARG:     return "Argument ERROR";
     case EV_MEMORY:  return "Memory ERROR";
+    case EV_TYPE:    return "Invalid Type";
+    case EV_NODATA:  return "No Data";
+    case EV_NEEDMAT: return "Input value must be a matrix";
     default:         return "Math ERROR";
     }
 }

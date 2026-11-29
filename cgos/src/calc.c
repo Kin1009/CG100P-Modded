@@ -875,7 +875,10 @@ static void execute(void)
     cur.pos = 0;
     /* too big for the history ("Mat Result"): the Ans window */
     if(matres && (matval.kind == EVK_MAT || matval.kind == EVK_VCT) && res->it[0].kind != IT_GRID)
+    {
         mat_ui_window(&matval);
+        sel = 2 * nhist - 1;            /* back from it: "Mat Result" lit */
+    }
 }
 
 /* Wait for a key; meanwhile the cursor blinks (0.5 s on, 0.5 s off) */

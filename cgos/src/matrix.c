@@ -70,7 +70,7 @@ static bool is_mat(value_t v) { return v.kind == EVK_MAT || v.kind == EVK_VCT; }
 static int kind_of(value_t a, value_t b) { return (a.kind == EVK_VCT || b.kind == EVK_VCT) ? EVK_VCT : EVK_MAT; }
 static value_t nothing(void) { return ev_real(0); }
 static value_t dim_error(char const *why) { ev_fail(EV_DIM, why); return nothing(); }
-value_t mat_bad(void) { ev_fail(EV_MATH, "A matrix or vector cannot be used here"); return nothing(); }
+value_t mat_bad(void) { ev_fail(EV_TYPE, "A matrix or vector cannot be used here"); return nothing(); }
 
 static double mag(value_t v) { return v.im ? hypot(v.d, v.im) : fabs(v.d); }
 static bool zero(value_t v) { return v.exact ? v.n == 0 : (v.d == 0 && v.im == 0); }
@@ -332,7 +332,7 @@ value_t mat_pow(value_t a, value_t b)
 
 static value_t need_mat(value_t const *a, int i)
 {
-    if(!is_mat(a[i])) { ev_fail(EV_ARG, "This function needs a matrix or vector"); return nothing(); }
+    if(!is_mat(a[i])) { ev_fail(EV_NEEDMAT, "This function needs a matrix or vector"); return nothing(); }
     return a[i];
 }
 #define NEED(i) if(!is_mat(need_mat(a, i))) return nothing()
@@ -405,10 +405,7 @@ static value_t fn_fill(value_t const *a, int n)
     if(!r) return nothing();
     for(int i = 0; i < r->rows * r->cols; i++) r->v[i] = a[0];
     if(!mat_var_store(x->src, r)) { ev_fail(EV_MEMORY, "The matrix could not be stored"); return nothing(); }
-    value_t v = ev_real(0);
-    v.kind = EVK_DONE;
-    v.d = NAN;
-    return v;
+    return mat_value(r, a[1].kind);            /* the answer is the filled matrix */
 }
 
 static value_t fn_dim(value_t const *a, int n)
@@ -426,7 +423,7 @@ static bool vector_shaped(ev_mat_t const *m) { return m->rows == 1 || m->cols ==
 
 static bool two_vectors(value_t const *a, ev_mat_t const **x, ev_mat_t const **y)
 {
-    if(!is_mat(a[0]) || !is_mat(a[1])) { ev_fail(EV_ARG, "This function needs two vectors"); return false; }
+    if(!is_mat(a[0]) || !is_mat(a[1])) { ev_fail(EV_TYPE, "This function needs two vectors"); return false; }
     *x = mat_of(a[0]); *y = mat_of(a[1]);
     if(!vector_shaped(*x) || (*x)->rows != (*y)->rows || (*x)->cols != (*y)->cols) {
         ev_fail(EV_DIM, "The two vectors must have the same dimensions");
@@ -652,7 +649,10 @@ bool mat_var_put(int slot, int r, int c, value_t v)
 static value_t load(int slot)
 {
     int rows, cols;
-    if(!mat_var_dim(slot, &rows, &cols)) return dim_error("This variable is empty: give it a dimension first");
+    if(!mat_var_dim(slot, &rows, &cols)) {
+        ev_fail(EV_NODATA, "This variable is empty: give it a dimension first");
+        return nothing();
+    }
     ev_mat_t *m = mat_new(rows, cols);
     if(!m) return nothing();
     m->src = slot;
@@ -843,7 +843,7 @@ static value_t keep(value_t v)
         k->src = -1;
     }
     v.obj = k;
-    if(!k) v.kind = EVK_DONE;
+    if(!k) v.kind = EVK_NUM;
     return v;
 }
 
@@ -897,7 +897,7 @@ void mat_show(value_t v, int mode, expr_t *out)
 {
     m2_clear(out);
     cursor_t c = { out, 0 };
-    if(v.kind == EVK_DONE || !v.obj) { m2_insert_string(&c, "Done"); return; }
+    if(!v.obj) return;
     ev_mat_t const *m = mat_of(v);
     if(v.kind == EVK_LIST) {
         expr_t *t = m2_new(NULL, 0, false);
