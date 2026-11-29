@@ -39,9 +39,9 @@ Applied temporarily, four popups matched the real OS with 0 differing pixels ins
 - ▸Simp with Simplify = Auto just reduces, whatever the divisor (4/8▸Simp 3 = 1/2).
 
 **Screen checks** (clone against live captures; vertical scroll offset allowed, scroll bar left out):
-0 differing pixels for the engineering-symbol screen, 5P3P2, ▸Simp, d²/dx²(x⁵), Int÷, and the
-d/dx and d²/dx² entries followed by more lines. MOD_Exp and 70C35 also matched at 0 in one run;
-the MOD_Exp image was later overwritten by my own montage, so it was not rerun after the depth fix.
+0 differing pixels for the engineering-symbol screen, 5P3P2, 70C35, ▸Simp, d²/dx²(x⁵), Int÷, and the
+d/dx and d²/dx² entries followed by more lines. MOD_Exp also matched at 0, but only before the depth
+fix: my own montage later overwrote its capture.
 -√2/16 differs by 40 px: the minus sign only (see eval.c below).
 These are one-off checks; the captures are not in the repo.
 
