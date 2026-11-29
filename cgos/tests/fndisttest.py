@@ -277,6 +277,68 @@ def reference(regen):
     return ref, live
 
 
+# every item of Catalog > Distribution (and NormPD from All, and Variable Data >
+# Distribution), picked and typed with the keys: (the same line in ASCII, keys).
+# The keys must not end in an error panel and the ASCII must evaluate
+CATALOG = [
+    ('NormPD(1)', 'CATALOG SQUARE 8 PGDOWN DOWN DOWN DOWN DOWN OK 1 EXE'),
+    ('(@p())', 'CATALOG 9 2 1 EXE'),
+    ('(@xInv())', 'CATALOG 9 2 2 EXE'),
+    ('(@x1InvN())', 'CATALOG 9 2 3 EXE'),
+    ('(@x2InvN())', 'CATALOG 9 2 4 EXE'),
+    ('(@zLow())', 'CATALOG 9 2 5 EXE'),
+    ('(@zUp())', 'CATALOG 9 2 6 EXE'),
+    ('(@tLow())', 'CATALOG 9 2 7 EXE'),
+    ('(@tUp())', 'CATALOG 9 2 8 EXE'),
+    ('NormCD(0,1)', 'CATALOG FRAC OK 0 RIGHT 1 EXE'),
+    ('InvNormCD(0.5)', 'CATALOG FRAC DOWN OK 0 DOT 5 EXE'),
+    ('BinomialPD(3,5,0.5)', 'CATALOG FRAC DOWN DOWN OK 3 RIGHT 5 COMMA 0 DOT 5 EXE'),
+    ('BinomialCD(3,5,0.5)', 'CATALOG FRAC DOWN DOWN DOWN OK 3 RIGHT 5 COMMA 0 DOT 5 EXE'),
+    ('InvBinomialCD(0.5,10,0.5)', 'CATALOG FRAC DOWN DOWN DOWN DOWN OK 0 DOT 5 RIGHT 1 0 RIGHT 0 DOT 5 EXE'),
+    ('PoissonPD(1,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN OK 1 RIGHT 2 EXE'),
+    ('PoissonCD(1,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN OK 1 RIGHT 2 EXE'),
+    ('InvPoissonCD(0.5,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 DOT 5 RIGHT 2 EXE'),
+    ('tPD(1,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 RIGHT 2 EXE'),
+    ('tCD(0,1,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 RIGHT 1 RIGHT 2 EXE'),
+    ('InvTCD(0.25,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 DOT 2 5 RIGHT 2 EXE'),
+    ('ChiPD(1,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 RIGHT 2 EXE'),
+    ('ChiCD(0,1,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 RIGHT 1 RIGHT 2 EXE'),
+    ('InvChiCD(0.5,2)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 DOT 5 RIGHT 2 EXE'),
+    ('GeoPD(2,0.5)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 2 RIGHT 0 DOT 5 EXE'),
+    ('GeoCD(2,0.5)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 2 RIGHT 0 DOT 5 EXE'),
+    ('InvGeoCD(0.6,0.5)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 DOT 6 RIGHT 0 DOT 5 EXE'),
+    ('HypergeoPD(1,5,10,20)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 RIGHT 5 RIGHT 1 0 RIGHT 2 0 EXE'),
+    ('HypergeoCD(1,5,10,20)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 RIGHT 5 RIGHT 1 0 RIGHT 2 0 EXE'),
+    ('InvHypergeoCD(0.5,5,10,20)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 DOT 5 RIGHT 5 RIGHT 1 0 RIGHT 2 0 EXE'),
+    ('FPD(1,2,3)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 1 RIGHT 2 RIGHT 3 EXE'),
+    ('FCD(0,1,2,3)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 RIGHT 1 RIGHT 2 RIGHT 3 EXE'),
+    ('InvFCD(0.5,2,3)', 'CATALOG FRAC DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK 0 DOT 5 RIGHT 2 RIGHT 3 EXE'),
+]
+
+
+def run_keys(keys, app='calc'):
+    env = dict(os.environ, SIM_APP=app, SIM_VANILLA='1')
+    env.pop('SIM_STORE', None)
+    r = subprocess.run(['sim/sim'] + keys, capture_output=True, env=env, timeout=60)
+    return r.stdout if r.returncode == 0 else b''
+
+
+def catalog_typing():
+    """(line, answered): no error panel (its red) after the item's own typing,
+    and the line it left is one the evaluator accepts"""
+    from PIL import Image
+    out = []
+    for line, keys in CATALOG:
+        data = run_keys(keys.split())
+        ok = bool(data)
+        if ok:
+            im = Image.open(io.BytesIO(data)).convert('RGB')
+            ok = not any(p[0] > 200 and p[1] < 40 and p[2] < 40 for p in im.getdata())
+        st = evaluate([line.replace('-', '~')])[-1][0]
+        out.append((line, ok and st == 'OK'))
+    return out
+
+
 def screens(sheet_dir=None):
     """(name, pixels that differ) for each frame in fndist_frames/ (captured
     from the real OS 02.20 with emu.sh): the dialog's own box, or the lines of
@@ -286,13 +348,11 @@ def screens(sheet_dir=None):
     from conform import cursor_mask
     out = []
     for c in json.load(open('fndist_frames/index.json')):
-        env = dict(os.environ, SIM_APP='calc', SIM_VANILLA='1')
-        env.pop('SIM_STORE', None)
-        r = subprocess.run(['sim/sim'] + c['keys'], capture_output=True, env=env, timeout=60)
-        if r.returncode or not r.stdout:
+        data = run_keys(c['keys'])
+        if not data:
             out.append((c['name'], -1))
             continue
-        got = Image.open(io.BytesIO(r.stdout)).convert('RGB').crop(c['box'])
+        got = Image.open(io.BytesIO(data)).convert('RGB').crop(c['box'])
         want = Image.open('fndist_frames/%s.png' % c['name']).convert('RGB').crop(c['box'])
         q = lambda im: np.asarray(im, int) >> [3, 2, 3]
         diff = (q(got) != q(want)).any(axis=2)
@@ -361,6 +421,9 @@ def main():
             e = abs(val - want) / max(abs(want), scale)
             worst[cmd] = max(worst.get(cmd, 0), e)
         check(ok, 'scipy %s: %s %r, want %r' % (line, st, val, want))
+
+    for line, ok in catalog_typing():
+        check(ok, 'catalog typing: ' + line)
 
     for name, bad in screens('out/fndist' if verbose else None):
         check(bad == 0, 'screen %s: %d pixels differ' % (name, bad))
