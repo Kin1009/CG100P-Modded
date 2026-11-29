@@ -1,5 +1,6 @@
 /* CG100+: Graph&Table, the Table tab (and Table Setting, Store List). */
 #include "gt.h"
+#include "vars.h"
 
 double gt_tstart = 1, gt_tend = 5, gt_tstep = 1;
 double gt_tx[NTABLE];
@@ -141,21 +142,28 @@ static void table_screen(bool tabs)
 void gt_draw_table(void) { table_screen(true); }
 static void draw_table_bare(void) { table_screen(false); }
 
-#define NLISTS 26
-static double *lists[NLISTS];      /* Store List keeps columns here */
-static int list_len[NLISTS];
+#define NLISTS VARS_LISTS
 static int tlist = -1;             /* -1: x from the range, else from this list */
 
 void gt_table_ready(void)
 {
     if(!gt_tdirty) return;
     if(tlist >= 0) {
-        gt_ntx = list_len[tlist];
-        if(gt_ntx) memcpy(gt_tx, lists[tlist], gt_ntx * sizeof *gt_tx);
+        gt_ntx = vars_list_len(tlist);
+        if(gt_ntx > NTABLE) gt_ntx = NTABLE;       /* lists run to 999 */
+        if(gt_ntx) memcpy(gt_tx, vars_list_data(tlist), gt_ntx * sizeof *gt_tx);
     }
     else table_fill();
     gt_tdirty = false;
     gt_trow = gt_ttop = gt_tcol = gt_tleft = 0;
+}
+
+/* A table made from a list follows what the list holds now */
+void gt_table_reload(void)
+{
+    if(tlist < 0) return;
+    gt_tdirty = true;
+    if(gt_tab == 2 || gt_points_mode) gt_table_ready();
 }
 
 static int list_pick(char const *title, int sel)
@@ -215,7 +223,7 @@ static void table_domain(void)
         if(sel == 1) {
             int l = list_pick("Table Setting > List", tlist < 0 ? 0 : tlist);
             if(l >= 0) {
-                if(!list_len[l]) { popup_message("The list is", "empty .", gt_draw_table); continue; }
+                if(!vars_list_len(l)) { popup_message("The list is", "empty .", gt_draw_table); continue; }
                 tlist = l;
                 gt_tdirty = true;
                 gt_table_ready();
@@ -253,10 +261,8 @@ static void table_store(void)
     if(!gt_ntx) return;
     int l = list_pick("Tools > Store List", 0);
     if(l < 0) return;
-    double *p = realloc(lists[l], gt_ntx * sizeof *p);
+    double *p = malloc(gt_ntx * sizeof *p);      /* l may be the x list itself */
     if(!p) return;
-    lists[l] = p;
-    list_len[l] = gt_ntx;
     int f[NFUNC];
     table_funcs(f);
     for(int r = 0; r < gt_ntx; r++) {
@@ -264,6 +270,9 @@ static void table_store(void)
         double v = gt_tcol ? gt_fval(f[gt_tcol - 1], gt_tx[r], &ok) : gt_tx[r];
         p[r] = ok ? v : 0;
     }
+    if(!vars_list_store(l, p, gt_ntx))
+        popup_message("Memory ERROR", NULL, gt_draw_table);
+    free(p);
 }
 
 /* Table > Tools. Returns the tab to be on afterwards. */

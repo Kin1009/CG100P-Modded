@@ -58,6 +58,7 @@ void gt_cell_text(double v, char *out, int size);
 void gt_readout(int x, int y, uint16_t c, char const *t);
 void gt_draw_table(void);
 void gt_table_ready(void);
+void gt_table_reload(void);        /* entering the app: the lists may have changed */
 bool gt_table_range(void);
 int gt_table_tools(void);
 void gt_table_key(int k);
