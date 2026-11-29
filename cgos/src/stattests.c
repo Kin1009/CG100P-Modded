@@ -715,6 +715,16 @@ static char const *test_(int kd)
         num_line("se", g.se);
         num_line("r", g.r);
         num_line("r\xe5\xc2", g.r2);
+        if(os_extras) {                     /* CG100+ (PG12): how strong */
+            double a = fabs(g.r);
+            char t[40];
+            snprintf(t, sizeof t, "%s %s", a >= 0.9 ? "Strong" : a >= 0.7 ? "Moderate" : a >= 0.4 ? "Weak" : "Very weak",
+                     g.r >= 0 ? "positive" : "negative");
+            stat_line("", 0, t);
+            stat_line("", 0, "linear correlation");
+            stat_line("", 0, "Predict only inside");
+            stat_line("", 0, "the data range");
+        }
         dfree = g.df;
         return NULL;
     }
@@ -841,6 +851,22 @@ static char const *estimate(int kd)
         two_summary(kd, pooled, v.sp);
         dfree = v.df;
         break;
+    }
+    /* CG100+ (PG21): what the interval means */
+    if(os_extras) {
+        char t[40];
+        int pc = (int)(clevel * 100 + 0.5);
+        char const *par = kd == SK_IP1 ? "p" : kd == SK_IP2 ? "p\xe5\xd1-p\xe5\xd2" : kd == SK_IZ2 || kd == SK_IT2 ? MU "\xe5\xd1-" MU "\xe5\xd2" : MU;
+        snprintf(t, sizeof t, "%d%% of intervals", pc);
+        stat_line("", 0, t);
+        stat_line("", 0, "made this way");
+        snprintf(t, sizeof t, "contain %s", par);
+        stat_line("", 0, t);
+        if(kd == SK_IZ2 || kd == SK_IT2 || kd == SK_IP2) {
+            bool in = v.lo <= 0 && v.hi >= 0;
+            stat_line("", 0, in ? "0 inside: no" : "0 outside: they");
+            stat_line("", 0, in ? "clear difference" : "really differ");
+        }
     }
     return NULL;
 }
