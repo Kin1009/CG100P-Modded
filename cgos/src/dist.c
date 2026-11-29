@@ -214,7 +214,8 @@ static void field_text(double v, int len, char *out, int size)
         ev_num_text(m, 10, NEG, t, sizeof t);
         if(fabs(m) >= 9.9999999995) { e++; ev_num_text(v < 0 ? -1.0 : 1.0, 10, NEG, t, sizeof t); }
         char ex[12];
-        snprintf(ex, sizeof ex, "E%s%02d", e < 0 ? "-" : "+", e < 0 ? -e : e);
+        /* (\x0f: the OS's small capital E, measured on lists' results) */
+        snprintf(ex, sizeof ex, "\x0f%s%02d", e < 0 ? "\x87" : "+", e < 0 ? -e : e);
         int room = len - (int)strlen(ex);
         if(room < 1) room = 1;
         if((int)strlen(t) > room) t[room] = 0;
@@ -393,8 +394,7 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
 
 static void error_box(char const *title)
 {
-    static char const *const ok[1] = { "OK" };
-    popup_ask(title, ok, 1, behind_setup);
+    popup_message(title, NULL, behind_setup);
 }
 
 static void draw_results(void);
@@ -1007,27 +1007,27 @@ static void header(double a, double b, double p, int on)
    as x10 with it raised (measured: 8.399796064x10^-35) */
 static void big_value(double v)
 {
-    char t[48];
-    int y = at_bottom(168);
+    char t[64];
     double a = fabs(v);
-    if(a > 0 && (a < 0.01 || a >= 1e10)) {
-        field_text(v, 40, t, sizeof t);
-        char *ex = strchr(t, 'E');
-        if(ex) {
-            char p[12];
-            *ex = 0;
-            int k = atoi(ex + 1);
-            snprintf(p, sizeof p, "%s%d", k < 0 ? "\x87" : "", k < 0 ? -k : k);
-            int x = at_right(OS_W - 6) - os_text_width(OSF_MENU, p);
-            put_text(x, y, OSF_MENU, OS_BLACK, p);
-            x -= os_text_width(OSF_SMALL, "\xd710") + 1;
-            put_text(x, y + 10, OSF_SMALL, OS_BLACK, "\xd710");
-            put_text(x - 2 - os_text_width(OSF_MATH, t), y, OSF_MATH, OS_BLACK, t);
-            return;
-        }
-    }
     num(v, t, sizeof t);
-    put_text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), y, OSF_MATH, OS_BLACK, t);
+    char *ex = strchr(t, 'E');
+    if(!ex && a > 0 && a < 0.01) {
+        int e = (int)floor(log10(a));
+        double m = v / pow(10, e);
+        if(fabs(m) >= 9.9999999995) { e++; m = v < 0 ? -1 : 1; }
+        num(m, t, sizeof t);
+        ex = t + strlen(t);
+        snprintf(ex, 8, "E%d", e);
+    }
+    if(ex) {
+        int e = atoi(ex + 1 + (ex[1] == NEG));
+        bool neg = ex[1] == NEG || e < 0;
+        char d[8], *p = ex;
+        snprintf(d, sizeof d, "%d", e < 0 ? -e : e);
+        p += sprintf(p, "\xe6\xfc\xe6%c", neg ? 0xfe : 0xfd);
+        for(char *q = d; *q; q++) p += sprintf(p, "\xe5%c", 0xc0 + *q - '0');
+    }
+    put_text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK, t);
 }
 
 /* Data: List. The table: a row number, then x (or Lower and Upper) and the
@@ -1042,7 +1042,7 @@ static void draw_list_results(void)
     status_bar();
     header(cell(lsel, 0), nc == 3 ? cell(lsel, 1) : 0, lres[lsel], -1);
     int right = 45 + 84 * nc, top = ltop ? 72 : 78, end = 71 + 24 * vis;
-    if(ltop + vis >= ln) end -= 1;
+    if(ltop + vis >= ln) end -= 5;
     bar(36, top, 36, end, OS_BLACK);
     bar(right, top, right, end, OS_BLACK);
     if(!ltop) { bar(36, 78, 42, 78, OS_BLACK); bar(right - 6, 78, right, 78, OS_BLACK); }
@@ -1051,7 +1051,7 @@ static void draw_list_results(void)
         int i = ltop + r, y = 75 + 24 * r;
         char t[48];
         snprintf(t, sizeof t, "%d", i + 1);
-        put_text(34 - os_text_width(OSF_MENU, t), y + 3, OSF_MENU, OS_BLACK, t);
+        put_text(36 - os_text_width(OSF_MENU, t), y + 3, OSF_MENU, OS_BLACK, t);
         for(int c = 0; c < nc; c++) {
             bool on = (i == lsel && c == lcol);
             if(on) bar(48 + 84 * c, y, 119 + 84 * c, y + 20, OS_BLACK);
@@ -1094,7 +1094,9 @@ static void draw_list_no(void)
     put_text(at_mid_x(48), at_mid_y(67), OSF_MENU, OS_BLACK, lno_title);
     for(int x = 32; x <= 344; x += 2) px(at_mid_x(x), at_mid_y(108), OS_BLACK);
     put_text(at_mid_x(48), at_mid_y(115), OSF_MENU, OS_BLACK, "List[1~26]:");
-    m2_draw(lno.e, at_mid_x(288), at_mid_y(144), &lno);
+    /* (empty: the OS shows only the cursor, no placeholder box) */
+    if(m2_empty(lno.e)) bar(at_mid_x(288), at_mid_y(144), at_mid_x(290), at_mid_y(165), OS_BLACK);
+    else m2_draw(lno.e, at_mid_x(288), at_mid_y(144), &lno);
     bar(at_mid_x(288), at_mid_y(168), at_mid_x(326), at_mid_y(169), OS_BLACK);
 }
 
@@ -1320,11 +1322,16 @@ static void descriptions(void)
         behind_setup();
         popup_dim();
         popup_frame(47, 144);
+        /* the OS's text panel's straight right side is 1 px further out */
+        for(int y = 54; y <= 181; y++) {
+            uint16_t *line = gint_vram + DWIDTH * (FR_Y + at_mid_y(y)) + FR_X + at_mid_x(0);
+            memmove(line + 341, line + 340, 17 * sizeof *line);
+        }
         for(int r = 0; r < 5 && top + r < n; r++)
             if(text[top + r])
                 put_text(at_mid_x(43), at_mid_y(61 + 18 * r), OSF_MENU, OS_BLACK, OSD(text[top + r]));
         if(n > 5) {
-            int y0 = 61 + 88 * top / n, y1 = 61 + 88 * (top + 5) / n - 1, x = at_mid_x(351);
+            int y0 = 61 + 89 * top / n, y1 = 61 + 89 * (top + 5) / n - 1, x = at_mid_x(351);
             for(int y = y0; y <= y1; y++) px(x, at_mid_y(y), OS_BLACK);
             for(int y = y0 + 1; y < y1; y++) {
                 px(x - 1, at_mid_y(y), OS_BLACK);
@@ -1403,7 +1410,7 @@ static void edit_result(int first)
             double old = *dst;
             *dst = rawx(v);
             char const *why = check();
-            if(why) { *dst = old; popup_ask(why, ok, 1, draw_results); }
+            if(why) { *dst = old; popup_message(why, NULL, draw_results); }
             else compute();
         }
     }
@@ -1604,7 +1611,7 @@ static void results_tools(void)
         char const *why = list ? compute_list() : check();
         if(why) {
             st[dsel].tail = old;
-            error_box(why);
+            popup_message(why, NULL, draw_results);
         }
         else if(!list) { focus = 0; compute(); }
     }
@@ -1648,19 +1655,13 @@ static void key_setup(int k)
         if(t >= 0) st[dsel].tail = t;
     }
     else if(kd == R_DZ && go) {
-        popitem_t const on[2] = {       /* measured: On first, opened on it */
-            { "On", NULL, POP_CHECK_ANY | (st[dsel].dz ? POP_CHECK : 0) },
-            { "Off", NULL, POP_CHECK_ANY | (st[dsel].dz ? 0 : POP_CHECK) },
-        };
-        int r = menu("DisplayZ:", on, 2, 0, behind_setup);
+        static char const *const on[2] = { "On", "Off" };
+        int r = small_popup("DisplayZ:", on, 2, !st[dsel].dz, 0, behind_setup);
         if(r >= 0) st[dsel].dz = !r;
     }
     else if(kd == R_DATA && go) {
-        popitem_t const data[2] = {
-            { "List", NULL, POP_CHECK_ANY | (st[dsel].list ? POP_CHECK : 0) },
-            { "Variable", NULL, POP_CHECK_ANY | (st[dsel].list ? 0 : POP_CHECK) },
-        };
-        int r = menu("Data:", data, 2, 0, behind_setup);
+        static char const *const data[2] = { "List", "Variable" };
+        int r = small_popup("Data:", data, 2, !st[dsel].list, 0, behind_setup);
         if(r >= 0) st[dsel].list = !r;
     }
     else if(list_of(kd) && go) list_field(kd);
@@ -1682,8 +1683,15 @@ static void key_list_results(int k)
         int last = ltop + 3 < ln ? ltop + 3 : ln - 1;
         lsel = lsel < last ? last : lsel + 4 < ln ? lsel + 4 : ln - 1;
     }
-    if(k == K_LEFT && lcol > 0) lcol--;
-    if(k == K_RIGHT && lcol < ncols() - 1) lcol++;
+    /* (measured: RIGHT past the last column goes on to the next row) */
+    if(k == K_LEFT) {
+        if(lcol > 0) lcol--;
+        else if(lsel > 0) { lsel--; lcol = ncols() - 1; }
+    }
+    if(k == K_RIGHT) {
+        if(lcol < ncols() - 1) lcol++;
+        else if(lsel < ln - 1) { lsel++; lcol = 0; }
+    }
     if(k == K_TOOLS) results_tools();
 }
 
