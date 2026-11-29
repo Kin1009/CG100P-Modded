@@ -2377,7 +2377,8 @@ void stat_graph_text(int x, int y, char const *s, int align_right, int bottom)
     x = align_right ? x - w + 1 : x - (w + 1) / 2 + 1;
     for(char const *p = s; *p; p++) {
         if(y + 9 > bottom + 1) return;
-        if(*p >= '0' && *p <= '9') digit_art(x + (*p == '1'), y, *p - '0');
+        /* a 1 sits one column in, but not when it leads a longer number (measured) */
+        if(*p >= '0' && *p <= '9') digit_art(x + (*p == '1' && (p > s || !p[1])), y, *p - '0');
         else {
             uint32_t r[9] = { 0 };
             if(*p == '.') r[7] = r[8] = 0x60000000u;

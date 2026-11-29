@@ -953,7 +953,11 @@ static void save_result(void)
     if(!v) { message("Memory ERROR"); return; }
     if(l + cols > VARS_LISTS) { message("Out of Domain"); free(v); return; }
     for(int c = 0; c < cols; c++)
-        if(vars_list_len(l + c)) { message("Dimension ERROR"); free(v); return; }
+        if(vars_list_len(l + c)) {      /* measured */
+            message("Data is in use");
+            free(v);
+            return;
+        }
     for(int c = 0; c < cols; c++) {
         int m = 0;
         if(table)
@@ -1076,9 +1080,10 @@ static void graph_window(void)
         double peak = low ? 0.5 : st_density(SD_CHI2, graph.df1, 0, graph.df1 - 2);
         gw.ys = (low ? 143 : 130) / (peak > 0 ? peak : 1);
         gw.row0 = 170;
-        /* the labels: 1, 2 or 5 x 10^k, at least 36 columns and 40 rows apart */
+        /* the labels: 1, 2 or 5 x 10^k, at least 38 columns and 40 rows apart
+           (fits df 6, 10 and 114) */
         double *steps[2] = { &gw.xstep, &gw.ystep };
-        double need[2] = { 36 / gw.xs, 40 / gw.ys };
+        double need[2] = { 38 / gw.xs, 40 / gw.ys };
         for(int i = 0; i < 2; i++) {
             if(i && low) { gw.ystep = 0.1; break; }
             double p = pow(10, floor(log10(need[i])));
@@ -1277,7 +1282,7 @@ void st_graph_draw(void)
     int prev = 0;
     for(int c = 2; c <= right + 1; c++) {
         double y = dens(gx_of(c));
-        int r = y > 1e6 ? -999 : grow(y);
+        int r = y > 1e6 ? -999 : grid_row(y);       /* the gridlines' own rows */
         if(c > 2) thick_line(c - 1, prev, c, r, col);
         prev = r;
     }
@@ -1295,7 +1300,7 @@ void st_graph_draw(void)
     snprintf(line, sizeof line, "%c=%s", gmode == 2 ? 'P' : letters[graph.dist], t);
     if(gmode == 1) {
         int c = gcol(v);
-        if(c >= 3 && c <= right) pointer(c, grow(dens(gx_of(c))));
+        if(c >= 3 && c <= right) pointer(c, grid_row(dens(gx_of(c))));
     }
     stat_value_text(0, at_bottom(198), line);
 }
