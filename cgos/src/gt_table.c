@@ -172,7 +172,7 @@ static int list_pick(char const *title, int sel)
 
 /* Table Setting > Range (measured): Start, End, Step and [Display Table].
    True when the table is to be shown. */
-static bool table_range(void)
+bool gt_table_range(void)
 {
     double val[3] = { gt_tstart, gt_tend, gt_tstep };
     int sel = 0;
@@ -211,7 +211,7 @@ static void table_domain(void)
                         { "List", NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist >= 0 ? POP_CHECK : 0) } };
     int sel = 0;
     while((sel = popup_list("Table Setting", ts, 2, sel, gt_draw_table)) >= 0) {
-        if(sel == 0 && table_range()) return;
+        if(sel == 0 && gt_table_range()) return;
         if(sel == 1) {
             int l = list_pick("Table Setting > List", tlist < 0 ? 0 : tlist);
             if(l >= 0) {

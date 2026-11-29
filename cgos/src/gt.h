@@ -16,17 +16,6 @@
 #include <math.h>
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
-
-//--- the menus (gt_setup.c) ----------------------------------------------------------
-/* SETTINGS' rows that are not kept elsewhere (gt_show_vwin, gt_derivative, ev_angle) */
-typedef struct {
-    bool with_table, intersect, coord, label, showeq, simul, eng, numbers;
-    uint8_t grid, axes, plot, sketch, plot_type, complex, back;     /* the lists' choices */
-} gt_setup_t;
-extern gt_setup_t gt_set;
-void gt_setup_menu(void (*under)(void));
-int gt_func_tools(int f, void (*under)(void));
-
 #endif
 #include <stdio.h>
 #include <string.h>
@@ -69,6 +58,7 @@ void gt_cell_text(double v, char *out, int size);
 void gt_readout(int x, int y, uint16_t c, char const *t);
 void gt_draw_table(void);
 void gt_table_ready(void);
+bool gt_table_range(void);
 int gt_table_tools(void);
 void gt_table_key(int k);
 

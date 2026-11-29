@@ -157,6 +157,32 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     os_tabs(&img_gt_tabs_func);
 }
 
+/* The header's Setup menu (emulator, OS 02.20): Type (the type for new
+   rows: a list of 12 with a check, opening on it), View Window, Set Table
+   Domain; BACK from a list goes back to Setup */
+static void setup(void)
+{
+    static char const *const types[12] = { "\xE6\xF1=", "r=", "Param", "X=", "\xE6\xF1>", "\xE6\xF1<", "\xE6\xF1\x12", "\xE6\xF1\x10",
+        "X>", "X<", "X\x12", "X\x10" };
+    int cur = new_rel ? (new_type == GT_X ? 7 : 3) + new_rel : new_type, sel = 0;
+    while(1) {
+        popitem_t const it[3] = { { "Type", types[cur], POP_CHEVRON }, { "View Window", NULL, 0 },
+                                  { "Set Table Domain", NULL, 0 } };
+        sel = popup_list("Setup", it, 3, sel, gt_behind_func);
+        if(sel < 0) return;
+        if(sel == 1) { if(gt_view_window(gt_behind_func, true)) { gt_tab = 1; gt_points_mode = 0; } return; }
+        if(sel == 2) { gt_table_range(); return; }
+        popitem_t o[12];
+        for(int i = 0; i < 12; i++) o[i] = (popitem_t){ types[i], NULL, POP_CHECK_ANY | (i == cur ? POP_CHECK : 0) };
+        int c = popup_list("Setup > Type", o, 12, cur, gt_behind_func);
+        if(c < 0) continue;
+        cur = c;
+        new_type = c < 4 ? c : c < 8 ? GT_Y : GT_X;
+        new_rel = c < 4 ? 0 : (c - 4) % 4 + 1;
+        return;
+    }
+}
+
 /* Take row i out (DEL, Tools > Delete > Delete Formula) */
 static void fn_delete(int i)
 {
@@ -268,7 +294,7 @@ os_next_t gt_run(void)
             if(k == K_UP) fsel = fsel <= -1 ? rows + 1 : fsel - 1;
             if(fsel == rows && (k == K_OK || k == K_EXE)) { gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; continue; }
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
-            if(fsel == -1 && (k == K_OK || k == K_EXE)) { if(gt_view_window(gt_behind_func, true)) { gt_tab = 1; gt_points_mode = 0; } continue; }
+            if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;
             if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, -1);   /* manual: l, r or E */
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK

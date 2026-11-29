@@ -1,6 +1,6 @@
 simtest 261 273
 disttest 226 226
-gttest2 223 238
+gttest2 348 453
 eqtest 239 239
 stattest 473 488
 evaltest 20057 20066
