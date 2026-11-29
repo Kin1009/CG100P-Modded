@@ -2357,15 +2357,14 @@ void stat_tabs_test(int kind)
              "Results");
 }
 
+/* 11 x 10 (measured) */
 void stat_arrow(int x, int y, bool left)
 {
-    for(int i = 0; i < 11; i++) { px(x + i, y, BLUE); px(x + i, y + 1, BLUE); }
-    for(int j = 1; j < 5; j++)
-        for(int s = -1; s <= 1; s += 2) {
-            int at = left ? x + j : x + 10 - j;
-            px(at, y + s * j + (s > 0), BLUE);
-            px(at + (left ? 1 : -1), y + s * j + (s > 0), BLUE);
-        }
+    static uint16_t const art[10] = { 0x030, 0x038, 0x01c, 0x00e, 0x7ff, 0x7ff, 0x00e, 0x01c,
+        0x038, 0x030 };
+    for(int j = 0; j < 10; j++)
+        for(int i = 0; i < 11; i++)
+            if((art[j] >> (10 - i)) & 1) px(x + (left ? 10 - i : i), y + j, BLUE);
 }
 
 void stat_graph_text(int x, int y, char const *s, int align_right, int bottom)

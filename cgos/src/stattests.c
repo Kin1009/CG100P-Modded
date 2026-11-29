@@ -39,7 +39,7 @@ static int list1 = 0, list2 = 1, freq1 = -1, freq2 = -1, colour = 1;
 static int xlist = 0, ylist = 1, lfreq = -1;
 static int obs_list = 0, exp_list = 1, cntrb_list = 2;
 static int mat_obs = 0, mat_exp = 1;
-static int how_many = 1, fac_a = 0, fac_b = 1, dep = 2;
+static int how_many = 1, fac_a = 0, fac_b = 1, dep = 1;
 /* CG100+: the model fit's inputs */
 static gof_model_t model = { GM_POISSON, 0, 0, 10, 0.5, true, true, NULL };
 static int ratio_list = 3;
@@ -834,16 +834,16 @@ void st_table_draw(void)
     for(int k = 0; k < vis && tleft + k < nc; k++) {
         int c = tleft + k, x = first + 84 * k;
         char const *h = cells_shown ? cell_heads[c] : an_heads[c];
-        int w = os_text_width(OSF_MENU, h), hx = x + 43 - w / 2;
-        text(hx, 51, OSF_MENU, OS_BLACK, h);
-        if(!k && tleft) stat_arrow(x + 13, 56, true);
-        if(k == vis - 1 && c + 1 < nc) stat_arrow(x + 59, 56, false);
+        int w = os_text_width(OSF_MENU, h), hx = x + 42 - w / 2;
+        if(!k && tleft) { stat_arrow(x + 13, 57, true); hx = x + 32; }
+        if(k == vis - 1 && c + 1 < nc) { stat_arrow(x + 61, 57, false); hx = x + 37; }
+        text(hx, 54, OSF_MENU, OS_BLACK, h);
     }
     for(int j = 0; j < shown && ttop + j < nr; j++) {
         int r = ttop + j, y = 73 + 24 * j;
         char t[32];
         row_name(r, t, sizeof t);
-        text(1, y + 4, OSF_MENU, OS_BLACK, t);
+        text(0, y + 5, OSF_MENU, OS_BLACK, t);
         for(int k = 0; k < vis && tleft + k < nc; k++) {
             int c = tleft + k, x = first + 84 * k;
             bool sel = r == trow && c == tcol;
@@ -851,7 +851,7 @@ void st_table_draw(void)
             double v;
             if(!table_value(r, c, &v)) continue;
             stat_fit_text(v, 6, t, sizeof t);
-            text(x + 82 - os_text_width(OSF_MENU, t), y + 4, OSF_MENU,
+            text(x + 84 - os_text_width(OSF_MENU, t), y + 5, OSF_MENU,
                  sel ? OS_WHITE : OS_BLACK, t);
         }
     }
