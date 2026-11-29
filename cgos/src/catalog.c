@@ -104,6 +104,9 @@ void cat_token_ascii(uint16_t code, char *out, int size)
         { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE691, ">" }, { 0xE647, "theta" },
         { 0xE5B1, "nPr" }, { 0x1C, "nCr" },
     };
+    /* names the evaluator would read as a product of variables (eV, MSe,
+       ReP(2)): they get a "?" in front, a Syntax ERROR until some package
+       registers the name */
     char t[32];
     cat_token_text(code, t, sizeof t);
     int n = 0;
@@ -118,12 +121,16 @@ void cat_token_ascii(uint16_t code, char *out, int size)
         if(a) while(*a) out[n++] = *a++;
         else out[n++] = (c < 0x7f && c >= 0x20) ? (char)c : '?';
     }
-    if(inverse && n < size - 1) {
-        memmove(out + 1, out, n);
-        out[0] = 'a';
-        n++;
-    }
     out[n] = 0;
+    bool letters = n > 0;
+    for(int k = 0; k < n; k++)
+        if(!((out[k] >= 'A' && out[k] <= 'Z') || out[k] == 'e' || out[k] == 'i')) letters = false;
+    letters = (letters && code < CAT_TOK_FN)
+        || !strcmp(out, "P(") || !strcmp(out, "Q(") || !strcmp(out, "R(") || !strcmp(out, "ReP(");
+    if((inverse || letters) && n < size - 1) {
+        memmove(out + 1, out, n + 1);
+        out[0] = inverse ? 'a' : '?';
+    }
 }
 
 //--- Inserting ---------------------------------------------------------------
@@ -174,7 +181,7 @@ static void insert_item(cursor_t *c, int i)
     }
     switch(act) {
     case A_EPOW:  m2_insert_char(c, 'e'); break;
-    case A_POW10: m2_insert_char(c, 0xE6F5); break;
+    case A_POW10: m2_insert_char(c, 0xB5); break;
     case A_EXP10: m2_insert_char(c, 0xE6F4); m2_insert_char(c, 0xE6F5); m2_insert_template(c, IT_POW); return;
     case A_INV:   put_power(c, "\x87" "1"); return;
     case A_SQR:   put_power(c, "2"); return;
@@ -351,7 +358,7 @@ static void build(list_t *l, level_t const *v)
 #define ITEM0 72
 #define PITCH 25
 #define TEXT_X 67
-#define TITLE_MAX 290               /* wider: "\u00b7\u00b7\u00b7 > ..." */
+#define TITLE_MAX 275               /* wider: "\u00b7\u00b7\u00b7 > ..." */
 #define DOTS "\xe5\x94"             /* the OS's "\u00b7\u00b7\u00b7" */
 
 static void px(int x, int y, uint16_t color)
@@ -506,7 +513,7 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
             put_text(322 - os_text_width(OSF_MENU, os_str(0x801a2077u)), y, fg, os_str(0x801a2077u));     /* "No Data" */
             chev = false;
         }
-        label(TEXT_X, y, fg, s, chev ? 328 : 342);
+        label(TEXT_X, y, fg, s, chev ? 328 : 336);
         if(chev) bits16(333, y + 4, chevron, 10, fg);
     }
     if(l->n > POP_ROWS) {

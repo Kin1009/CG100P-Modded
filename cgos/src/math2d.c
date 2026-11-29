@@ -982,7 +982,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "<" }, { 0xE691, ">" },
         { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
         /* typed from the Catalog */
-        { 0x9C, "deg" }, { 0xE5B1, "nPr" }, { 0x1C, "nCr" },
+        { 0xB5, "10" }, { 0xE5B1, "nPr" }, { 0x1C, "nCr" },
     };
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
