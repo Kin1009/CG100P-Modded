@@ -36,7 +36,7 @@ The emulator's lists now hold my sample data (one accidental `AC` + OK cleared m
 | `stattest` | 486/488 before, 486/488 after |
 | `stattest2` (new, pixels against 110 real frames) | **85/110 exact** |
 | `stat2math_test.py` (new, scipy + real-OS numbers) | **14123/14123** |
-| ASan + UBSan, random keys over tests/intervals | 3614 runs, 0 failures (before the last Full Screen edit) |
+| ASan + UBSan, random keys over tests/intervals | 4254 runs, 0 failures (the last 640 on the final code) |
 | `CGOS.g3a` | 639,652 -> **668,628 bytes (+28,976)** |
 
 - The 25 inexact `stattest2` screens are all **test graphs** (including menus and value read-outs over them).
