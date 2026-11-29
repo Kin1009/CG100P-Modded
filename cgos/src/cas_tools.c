@@ -326,11 +326,18 @@ static cx texp(cx a, int depth)
     }
     return a;
 }
+static bool has_tan(cx a)
+{
+    if(c_type(a) == C_FN && c_kind(a) == F_TAN) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_tan(c_arg(a, i))) return true;
+    return false;
+}
 cx cas_trigexpand(cx f)
 {
     cx r = texp(f, 0);
     if(cas_error) return 0;
-    return cas_expand(r);
+    /* tan(A+B) stays one fraction: expanding would split it in two */
+    return has_tan(r) ? cas_together(r) : cas_expand(r);
 }
 
 static bool has_surd(cx a)

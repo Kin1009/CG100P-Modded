@@ -11,12 +11,15 @@
 #include "binomtest.h"
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
-       OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY };
+       OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
+       OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
     { "compsq(", OP_COMPSQ }, { "polydiv(", OP_POLYDIV }, { "sumseries(", OP_SUMSERIES }, { "newton(", OP_NEWTON },
     { "trap(", OP_TRAP }, { "implicit(", OP_IMPLICIT }, { "paramdiff(", OP_PARAMDIFF }, { "verify(", OP_VERIFY },
+    { "limit(", OP_LIMIT }, { "inverse(", OP_INVERSE }, { "texpand(", OP_TEXPAND }, { "rationalise(", OP_RATIONALISE },
+    { "logcombine(", OP_LOGCOMBINE }, { "signchange(", OP_SIGNCHANGE },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -268,6 +271,61 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             snprintf(t, sizeof t, "p=%s, CR: %s", a2, cr);
             cursor_t c = { out, 0 };
             m2_insert_string(&c, t);
+            *code = EV_OK;
+            return true; }
+        case OP_LIMIT: {
+            /* limit(f, a) or limit(f, x, a), a finite */
+            cx e[2] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 2) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
+            cx at = ne == 1 ? e[0] : 0;
+            if(ne == 2 && c_type(e[0]) == C_SYM) { v = c_kind(e[0]); at = e[1]; }
+            if(at) r = cas_limit(a, v, at);
+            if(!r && at && cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = "No finite limit"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = at ? "No limit found" : "limit(f, value) or limit(f, x, value)"; return true; }
+            break; }
+        case OP_INVERSE: {
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            if(v < 0 || cas_error) break;
+            r = cas_inverse(a, v);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Cannot make x the subject"; return true; }
+            break; }
+        case OP_TEXPAND: r = cas_trigexpand(a); break;
+        case OP_RATIONALISE:
+            r = cas_rationalise(a);
+            if(!r && !cas_error) { cas_work("No surd left in the bottom", 0); r = cas_simplify(a); }
+            break;
+        case OP_LOGCOMBINE:
+            r = cas_logcombine(a);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "No ln terms to combine"; return true; }
+            break;
+        case OP_SIGNCHANGE: {
+            /* signchange(f, a, b): f(a), f(b), and is there a root between */
+            cx e[2] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 2) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            if(ne != 2) { *code = EV_MATH; ev_reason = "signchange(f, a, b)"; return true; }
+            if(*s == ')') s++;
+            int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
+            double fa, fb;
+            bool jump;
+            int k = cas_signchange(a, v, e[0], e[1], &fa, &fb, &jump);
+            if(k < 0) { *code = EV_MATH; ev_reason = "f has no value at a or b"; return true; }
+            char t[72], na[24], nb[24], xa[24], xb[24];
+            ev_num_text(cas_eval(e[0], NULL), 6, '-', xa, sizeof xa);
+            ev_num_text(cas_eval(e[1], NULL), 6, '-', xb, sizeof xb);
+            ev_num_text(fa, 6, '-', na, sizeof na);
+            ev_num_text(fb, 6, '-', nb, sizeof nb);
+            snprintf(t, sizeof t, "f(%s)=%s", xa, na); cas_work(t, 0);
+            snprintf(t, sizeof t, "f(%s)=%s", xb, nb); cas_work(t, 0);
+            if(jump) cas_work("f is not continuous between them: no conclusion", 0);
+            else if(k) cas_work("Continuous and the sign changes: a root lies between", 0);
+            else cas_work("Same sign: no root shown (there may be an even number)", 0);
+            cursor_t c = { out, 0 };
+            m2_insert_string(&c, jump ? "Not Continuous" : k ? "Sign Change" : "No Sign Change");
             *code = EV_OK;
             return true; }
         case OP_COMPSQ: {
