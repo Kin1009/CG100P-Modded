@@ -343,13 +343,15 @@ typedef struct { uint8_t seq, part; } row_t;   /* part 0 the formula, 1.. its fi
 static int editing = -1;        /* the row being typed */
 static cursor_t const *edit_cursor;
 
+static int edit_new = -1;      /* the formula being typed for the first time: no row after it yet */
+
 static int list_rows(row_t *r)
 {
     int n = 0;
     for(int i = 0; i < RC_NSEQ && rc_kind(i) >= 0; i++) {
         for(int p = 0; p <= rc_kind(i); p++) r[n++] = (row_t){ i, p };
         /* the next sequence's rows show once this one has a formula */
-        if(m2_empty(rc_seq[i].f)) {
+        if(m2_empty(rc_seq[i].f) || i == edit_new) {
             bool later = false;
             for(int j = i + 1; j < RC_NSEQ && rc_kind(j) >= 0; j++) later |= !m2_empty(rc_seq[j].f);
             if(!later) break;
@@ -377,7 +379,7 @@ static void colour_box(int L, int seq, bool lit)
     int ci = rc_seq[seq].colour, k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
     dimage(FR_X + 4, FR_Y + L + 1, styles[k]);
     for(int r = L + 1; r < L + 23 && r <= at_bottom(192); r++) {
-        if(r < 48) continue;
+        if(r < 48 || (lit && r >= L + 22)) continue;
         uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
         if(k == 0 && ci != 1)
             for(int x = 4; x < 36; x++) if(row[x] == 0x001f) row[x] = popup_colours[ci];
@@ -438,7 +440,7 @@ static void draw_sequences(void)
         char name[16];
         if(part) first_name(name, seq, part - 1);
         else seq_name(name, seq, rc_kind(seq));
-        uint16_t fg = s ? OS_WHITE : OS_BLACK, lc = ed && !part ? popup_colours[rc_seq[seq].colour] : fg;
+        uint16_t fg = s ? OS_WHITE : OS_BLACK, lc = ed ? popup_colours[rc_seq[seq].colour] : fg;
         int w = os_text_width(OSF_MATH, name);
         os_text(FR_X + eq - w, FR_Y + L, OSF_MATH, lc, name);
         os_text(FR_X + eq, FR_Y + L, OSF_MATH, lc, !part && (filled || ed) ? "=" : ":");
@@ -651,17 +653,19 @@ static void sequence_tools(int seq)
 static void behind_edit(void) { draw_sequences(); }
 
 /* Edit row i. first: the key that starts it afresh, or -1 (edit what is
-   there). BACK and AC put it back as it was. */
-static void edit_row(int i, int first)
+   there); with: what a menu picked, to start it with. BACK and AC put it
+   back as it was. */
+static void edit_row(int i, int first, expr_t const *with)
 {
     row_t r[9];
     list_rows(r);
     expr_t **pe = r[i].part ? &rc_seq[r[i].seq].init[r[i].part - 1] : &rc_seq[r[i].seq].f;
     expr_t *keep = m2_copy(*pe, NULL, 0);
-    if(first >= 0 && first != K_VARIABLE && first != K_CATALOG) m2_clear(*pe);
+    edit_new = !r[i].part && m2_empty(*pe) ? r[i].seq : -1;
+    if(first >= 0) m2_clear(*pe);
+    if(with) { m2_free(*pe); *pe = m2_copy(with, NULL, 0); }
     expr_t *e = *pe;
     cursor_t c = { e, first < 0 ? e->n : 0 };
-    if(first == K_VARIABLE || first == K_CATALOG) c.pos = e->n;
     editing = i;
     edit_cursor = &c;
     int k = first;
@@ -685,7 +689,7 @@ static void edit_row(int i, int first)
         else if(k == K_VARIABLE) { varmenu_whole_frame = true; varmenu_run(&c, behind_edit); varmenu_whole_frame = false; }
         else keypad_type(&c, k);
     }
-    editing = -1;
+    editing = edit_new = -1;
     edit_cursor = NULL;
     if(cancel) {
         m2_free(*pe);
@@ -1057,13 +1061,22 @@ os_next_t recur_run(void)
         }
         if(fsel == -1) { if(k == K_OK || k == K_EXE || k == K_RIGHT) setup_menu(); continue; }
         if(fsel == nr) { if(k == K_OK || k == K_EXE) open_table(); continue; }
-        if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, -1);
+        if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, -1, NULL);
         else if(k == K_DEL) {
             m2_clear(row_expr(r[fsel]));
             have_table = false;
             rg_reset();
         }
+        else if(k == K_CATALOG || k == K_VARIABLE) {
+            /* the menu opens over the list; a pick starts the row with it */
+            expr_t *e = m2_new(NULL, 0, false);
+            cursor_t c = { e, 0 };
+            if(k == K_CATALOG) { catalog_behind = draw_sequences; catalog_run(&c, 6); }
+            else { varmenu_whole_frame = true; varmenu_run(&c, draw_sequences); varmenu_whole_frame = false; }
+            if(!m2_empty(e)) edit_row(fsel, -1, e);
+            m2_free(e);
+        }
         else if(k != K_BACK && k != K_FORMAT && k != K_PGUP && k != K_PGDOWN && k != K_SHIFT && k != K_ALPHA)
-            edit_row(fsel, k);
+            edit_row(fsel, k, NULL);
     }
 }

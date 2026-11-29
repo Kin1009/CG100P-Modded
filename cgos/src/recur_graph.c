@@ -110,6 +110,23 @@ static void web_walk(int lines, int at, double *x, double *y)
     }
 }
 
+/* the trace pointer, cut at the plot's left edge (measured) */
+static void pointer(int cx, int cy)
+{
+    uint16_t keep[19][3];
+    for(int pass = 0; pass < 2; pass++) {
+        for(int r = 0; r < 19; r++)
+            for(int x = 0; x < 3; x++) {
+                int y = cy - 9 + r;
+                if(y < 0 || y >= FR_H) continue;
+                uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x];
+                if(pass) *p = keep[r][x];
+                else keep[r][x] = *p;
+            }
+        if(!pass) gt_pointer(cx, cy);
+    }
+}
+
 static void readout(int x, char const *head, double v)
 {
     char t[48], a[24];
@@ -124,27 +141,28 @@ void rg_draw(bool tabs)
     int nfn = gt_nfn, nmark = gt_nmark;
     bool gfull = gt_graph_full, notabs = gt_no_tabs;
     gt_nfn = 0; gt_nmark = 0;
-    gt_graph_full = full; gt_no_tabs = true;
+    gt_graph_full = full && web_at < 0; gt_no_tabs = true; gt_bare_axes = true;
     gt_graph_screen();
+    gt_bare_axes = false;
     gt_nfn = nfn; gt_nmark = nmark; gt_graph_full = gfull; gt_no_tabs = notabs;
     if(rg_mode == RG_POINTS || rg_mode == RG_JOINED) {
         for(int i = 0; i < rc_ncol; i++) points(rc_cols[i], -1, false, rg_mode == RG_JOINED);
     }
     else if(rg_mode == RG_PHASE) points(ph_a, ph_b, ph_sums, false);
     else if(rg_mode == RG_WEB) {
-        line1(gt_sx(gt_col_x(PX0)), gt_sy(gt_col_x(PX0)), gt_sx(gt_col_x(PX1)), gt_sy(gt_col_x(PX1)), OS_BLACK);
         for(int i = 0; i < rc_ncol; i++) formula_curve(rc_cols[i]);
+        line1(gt_sx(gt_col_x(PX0)), gt_sy(gt_col_x(PX0)), gt_sx(gt_col_x(PX1)), gt_sy(gt_col_x(PX1)), OS_BLACK);
         double x, y;
         web_walk(web_lines, web_at, &x, &y);
         gt_status_prompt("Press [OK]");
-        if(full) gt_full_marks();
+        if(full && web_at < 0) gt_full_marks();
         if(web_at >= 0) {
             char t[200];
             rc_linear(web_seq, t, sizeof t);
             gt_readout(0, 24, popup_colours[rc_seq[web_seq].colour], t);
             readout(0, "X", x);
             readout(at_mid_x(192), "Y", y);
-            gt_pointer(gt_sx(x), gt_sy(y));
+            pointer(gt_sx(x), gt_sy(y));
         }
     }
     if(tabs && !full) {
@@ -244,6 +262,7 @@ bool rg_key(int k)
         }
         return true;
     }
+    if(web_at >= 0) return true;        /* (measured: no moving while a web is drawn) */
     int dx = k == K_RIGHT ? 1 : k == K_LEFT ? -1 : 0, dy = k == K_UP ? 1 : k == K_DOWN ? -1 : 0;
     if(dx || dy) {
         double w = (win[1] - win[0]) * 36 / GW, h = (win[4] - win[3]) * 36 / GH;

@@ -17,6 +17,7 @@ double gt_shade_lo, gt_shade_hi;
 bool gt_guide_on;
 double gt_guide_x, gt_guide_y;
 bool gt_no_tabs;
+bool gt_bare_axes;            /* Recursion: no x, y letters, no x numbers that do not fit */
 bool gt_graph_full;           /* after a tool: the tab bar stays away */
 #define NMARK 16
 double gt_mark_x[NMARK], gt_mark_y[NMARK];
@@ -351,10 +352,10 @@ static void draw_graph(void)
         for(int i = 0; i < nt; i++)
             for(int d = 0; d < 3; d++) plot(gt_sx((k0 + i) * gt_xscl), base - d, OS_BLACK);
     }
-    if(gt_yscl > 0 && yon && gt_yscl * ky >= 4) {
+    if(gt_yscl > 0 && (yon || (gt_bare_axes && vx0 > 0)) && gt_yscl * ky >= 4) {
         nt = ticks_in(vy0, vy1, gt_yscl, &k0);
         for(int i = 0; i < nt; i++)
-            for(int d = 1; d <= 3; d++) plot(ay + d, gt_sy((k0 + i) * gt_yscl), OS_BLACK);
+            for(int d = 1; d <= 3; d++) plot((yon ? ay : PX0 - 1) + d, gt_sy((k0 + i) * gt_yscl), OS_BLACK);
     }
     /* labels in the small font, x below the axis centred on the tick, y left
        of the axis centred on it. Measured: where the ticks are close (x under
@@ -374,6 +375,7 @@ static void draw_graph(void)
            moved in to be whole, and dropped if that runs it into the one
            before */
         int ly = fs && ax + 3 + 10 > FR_H - 1 ? ax - 15 : ax + 3, last = -1000;
+        if(gt_bare_axes && ly + 9 > GY1) n = 0;
         for(int i = 0; i < n; i++) {
             double k = k0 + i;
             if(dense && i != 0 && i != n - 1) continue;
@@ -418,6 +420,7 @@ static void draw_graph(void)
                 if(onright && py < 40) continue;       /* the "y" is there */
                 if(onright) lx = fit_x(ay + 5, w);
             }
+            if(gt_bare_axes && lx < 0) continue;
             /* not over the origin's O */
             if(xon && py + 9 > ax + 6 && py < ax + 18) continue;
             if(fs || (py >= 23 && py < (gt_no_tabs ? OS_H : 193))) {
@@ -428,7 +431,7 @@ static void draw_graph(void)
     }
     /* the letters stay on the screen when their axis is off it; at the
        edges they keep the OS's distance from the frame's */
-    {
+    if(!gt_bare_axes) {
         int lx = ax;
         clamp(&lx, 40, at_bottom(214));
         if(vy0 > 0) lx = at_bottom(gt_no_tabs ? 214 : 192);

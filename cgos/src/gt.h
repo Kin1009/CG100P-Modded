@@ -95,7 +95,7 @@ extern int gt_shade_fn, gt_shade_fn2;     /* ∫dx: down to the axis, or to grap
 extern double gt_shade_lo, gt_shade_hi;
 extern bool gt_guide_on;
 extern double gt_guide_x, gt_guide_y;
-extern bool gt_no_tabs;
+extern bool gt_no_tabs, gt_bare_axes;
 extern bool gt_graph_full;         /* after a tool: the tab bar stays away */
 extern int gt_nmark;               /* points kept with OK in Trace and Sketch */
 extern int gt_hilite, gt_hilite2, gt_label2;   /* G-Solve graph selection */
