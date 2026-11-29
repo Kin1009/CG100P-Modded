@@ -691,3 +691,71 @@ cx cas_solve_more(cx eq, int s)
     }
     return c_list(keep, nk);
 }
+
+//--- First principles, factor theorem, induction (PG51, PG42, PG27) ------------------------------
+
+/* f'(x) from first principles. h is worked as H and shown as "h" */
+static int shown_sym;
+static cx shown(cx a) { return cas_subst(a, shown_sym, c_sym(S_F0)); }
+cx cas_firstp(cx f, int s)
+{
+    int H = 7;
+    if(!c_free_of(f, H) || s == H) H = S_F0;
+    shown_sym = H;
+    cas_slot_name[0] = "h";
+    cx fh = cas_subst(f, s, c_add(c_sym(s), c_sym(H)));
+    cas_work("f(x+h)=", shown(fh));
+    cx d = cas_expand(c_sub(fh, f));
+    cas_work("f(x+h)-f(x)=", shown(d));
+    cx q = cas_expand(cas_together(c_div(d, c_sym(H))));
+    cas_work("Divide by h:", shown(q));
+    cx r = cas_simplify(cas_subst(q, H, ZERO));
+    if(cas_error) return 0;
+    cas_work("As h\xe6\x9e" "0:", r);
+    return r;
+}
+
+/* p(a): 0 means (x - a) is a factor (qx - p for a = p/q). *rem: p(a) */
+int cas_factorthm(cx p, int s, cx a, cx *rem)
+{
+    cx v = cas_simplify(cas_subst(p, s, a));
+    if(cas_error) return -1;
+    *rem = v;
+    int64_t P, Q;
+    cx fac = c_rational(a, &P, &Q) ? c_sub(c_mul(c_int(Q), c_sym(s)), c_int(P)) : c_sub(c_sym(s), a);
+    cas_work("Put x=", a);
+    cas_work("f=", v);
+    if(c_is(v, 0)) { cas_work("f=0, so by the factor theorem this is a factor:", fac); return 1; }
+    cas_work("Not 0, so not a factor. The remainder is", v);
+    return 0;
+}
+
+/* sum of term(r) for r = 1..n = formula(n), by induction: 1 proved, 0 the
+   step fails, -1 the base case fails. k is worked as K and shown as "k" */
+int cas_induct(cx term, int r, cx formula, int n)
+{
+    int K = 10;
+    if(!c_free_of(term, K) || !c_free_of(formula, K)) K = S_F0;
+    shown_sym = K;
+    cas_slot_name[0] = "k";
+    cx t1 = cas_simplify(cas_subst(term, r, ONE)), f1 = cas_simplify(cas_subst(formula, n, ONE));
+    cas_work("n=1: left side=", t1);
+    cas_work("right side=", f1);
+    if(cas_error || c_cmp(t1, f1)) { cas_work("Not equal: false for n=1", 0); return -1; }
+    cas_work("So it is true for n=1", 0);
+    cx fk = cas_subst(formula, n, c_sym(K));
+    cas_work("Assume true for n=k: the sum to k is", shown(fk));
+    cx next = cas_subst(term, r, c_add(c_sym(K), ONE));
+    cx sum = c_add(fk, next);
+    cas_work("Sum to k+1 = (sum to k) + term k+1 =", shown(sum));
+    int e0 = cas_error;
+    cx tog = cas_factor(cas_together(sum));
+    if(cas_error || !tog) { cas_error = e0; tog = cas_together(sum); }
+    cas_work("=", shown(tog));
+    cx want = cas_subst(formula, n, c_add(c_sym(K), ONE));
+    cas_work("The formula with n=k+1:", shown(want));
+    if(!c_is(cas_simplify(cas_expand(c_sub(sum, want))), 0)) { cas_work("Not equal: the step fails", 0); return 0; }
+    cas_work("They are equal, so true for n=k+1", 0);
+    cas_work("True for n=1; n=k gives n=k+1: true for all n\x12" "1 by induction", 0);
+    return 1;
+}

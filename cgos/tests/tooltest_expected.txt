@@ -84,3 +84,12 @@ OK [2,3]
 OK [(-1),1]
 OK [log(2),log(3)]
 OK [(-2),3]
+OK (3*(x**2))
+OK ((-5)+(4*x))
+OK FTHM 1
+OK FTHM 1
+OK FTHM 0
+OK INDUCT 1
+OK INDUCT 1
+OK INDUCT 0
+OK INDUCT 1

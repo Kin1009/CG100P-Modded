@@ -84,3 +84,12 @@ tool solvem;x^(2)-5x+6=0
 tool solvem;1/x=x
 tool solvem;e^(2x)-5e^(x)+6=0
 tool solvem;abs(2x-1)=5
+tool firstp;x^(3)
+tool firstp;2x^(2)-5x
+tool fthm;x^(3)-6x^(2)+11x-6;2
+tool fthm;2x^(3)+x^(2)-5x+2;1/2
+tool fthm;x^(3)+1;2
+tool induct;R^(2);N(N+1)(2N+1)/6
+tool induct;2R-1;N^(2)
+tool induct;R;N^(2)
+tool induct;R(R+1);N(N+1)(N+2)/3
