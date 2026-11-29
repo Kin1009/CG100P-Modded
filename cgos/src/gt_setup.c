@@ -154,6 +154,10 @@ static int choose_stroke(char const *title, uint8_t const *strokes, char const *
     return menu(2, title, o, 5, 0, under);
 }
 
+/* (Recursion's Tools: the same line pictures) */
+void gt_stroke_box(int x, int y, int k, bool sel) { stroke_box(x, y, k, sel); }
+int gt_stroke_list(char const *t, uint8_t const *st, char const *const *names, int cur, void (*u)(void)) { return choose_stroke(t, st, names, cur, u); }
+
 static char const *const colour_labels[7] = { "\x03" "0Black", "\x03" "1Blue", "\x03" "2Red",
     "\x03" "3Magenta", "\x03" "4Green", "\x03" "5Cyan", "\x03" "6Yellow" };
 

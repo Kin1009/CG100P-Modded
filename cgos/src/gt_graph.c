@@ -559,6 +559,9 @@ static void draw_pointer(int cx, int cy)
             if((pointer[r] >> (18 - b)) & 1) plot(cx - 9 + b, cy - 9 + r, pointer_colour);
 }
 
+void gt_pointer(int cx, int cy) { draw_pointer(cx, cy); }     /* Recursion */
+void gt_full_marks(void) { full_marks(); }                     /* Recursion */
+
 static void fn_label_at(int i, int y);
 void gt_fn_label(int i) { fn_label_at(i, 24); }
 
