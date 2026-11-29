@@ -19,6 +19,9 @@ TWICE = '1 5 EXE 2 0 EXE DOWN MINUS 9 DOT 8 EXE'            # s=15 u=20 a=-9.8
 BEAM = '6 EXE 1 0 0 EXE 1 EXE 5 EXE 5 0 EXE 2 EXE'
 SCREENS = {
     'popup': 'TOOLS',
+    'normal2_form': 'TOOLS 7 5 0 EXE 0 DOT 8 EXE DOWN 4 0 EXE 0 DOT 1 EXE',
+    'normal2_result': 'TOOLS 7 5 0 EXE 0 DOT 8 EXE DOWN 4 0 EXE 0 DOT 1 EXE NEXTTAB',
+    'normal1_result': 'TOOLS 6 DOWN 0 DOT 9 5 EXE DOWN 1 0 0 EXE 1 5 EXE NEXTTAB',
     'popup_back': 'TOOLS BACK',
     'suvat': 'TOOLS 1',
     'suvat_filled': 'TOOLS 1 ' + DROP,
@@ -68,7 +71,7 @@ def screen(keys, vanilla=False):
 
 exe = '/tmp/formtest-%d' % os.getpid()
 subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-DXF_HOST', '-I', SRC, '-o', exe,
-                       HERE + '/formtest.c', SRC + '/x_formula.c', SRC + '/cas.c', '-lm'])
+                       HERE + '/formtest.c', SRC + '/x_formula.c', SRC + '/cas.c', SRC + '/distmath.c', '-lm'])
 run = subprocess.run([exe] + (['-v'] if VERBOSE else []), capture_output=True, text=True)
 os.remove(exe)
 print(run.stdout + run.stderr, end='')

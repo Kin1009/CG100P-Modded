@@ -9,6 +9,7 @@
    belong together. */
 #include "x_formula.h"
 #include "cas.h"
+#include "distmath.h"
 
 #include <math.h>
 #include <string.h>
@@ -100,6 +101,33 @@ static char const *const moment_e[] = {
     "R*P-R*E+S*Q-S*E-W*L/2+W*E-M*D+M*E",
 };
 
+/* Normal distribution (EXTRAS DIS07): a probability field holds P(X<x) and
+   the engine works on its z (Phi(z) = p), so every equation is linear.
+   Letters: x A B, p P Q, z C D, mu M, sigma S (Z is the engine's own) */
+static xf_field_t const norm1_f[] = {
+    { 'A', XF_ANY, XF_EMPTY, "x", "" },
+    { 'P', XF_PROB, XF_EMPTY, "P(X<x)", "" },
+    { 'C', XF_ANY, XF_EMPTY, "z", "" },
+    { 'M', XF_ANY, XF_EMPTY, "\xe6\x4b", "" },
+    { 'S', XF_GT0, XF_EMPTY, "\xe6\x51", "" },
+};
+static char const *const norm1_e[] = { "C-P", "A-M-S*C" };
+static xf_field_t const norm2_f[] = {
+    { 'A', XF_ANY, XF_EMPTY, "x\xe5\xd1", "" },
+    { 'P', XF_PROB, XF_EMPTY, "P(X<x\xe5\xd1)", "" },
+    { 'C', XF_ANY, XF_EMPTY, "z\xe5\xd1", "" },
+    { 'B', XF_ANY, XF_EMPTY, "x\xe5\xd2", "" },
+    { 'Q', XF_PROB, XF_EMPTY, "P(X<x\xe5\xd2)", "" },
+    { 'D', XF_ANY, XF_EMPTY, "z\xe5\xd2", "" },
+    { 'M', XF_ANY, XF_EMPTY, "\xe6\x4b", "" },
+    { 'S', XF_GT0, XF_EMPTY, "\xe6\x51", "" },
+};
+static char const *const norm2_e[] = {
+    "C-P", "D-Q", "A-M-S*C", "B-M-S*D",
+    "A-B-S*C+S*D",                                      /* mu taken out: sigma alone */
+    "A*D-B*C-M*D+M*C",                                  /* sigma taken out: mu alone */
+};
+
 #define FORM(m, t, fs, es) { m, t, sizeof fs / sizeof *fs, sizeof es / sizeof *es, fs, es }
 xf_form_t const xf_forms[XF_NFORMS] = {
     FORM("Constant Acceleration", "Constant Acceleration", suvat_f, suvat_e),
@@ -107,7 +135,22 @@ xf_form_t const xf_forms[XF_NFORMS] = {
     FORM("Forces & Friction", "Forces & Friction", force_f, force_up_e),
     FORM("Forces & Friction (down)", "Friction (down)", force_f, force_down_e),
     FORM("Moments", "Moments", moment_f, moment_e),
+    FORM("Normal: x, P, \xe6\x4b or \xe6\x51", "Normal", norm1_f, norm1_e),
+    FORM("Normal: Find \xe6\x4b and \xe6\x51", "Normal: Two Values", norm2_f, norm2_e),
 };
+
+static double prob_to_z(double p)
+{
+    dist_t N = { D_NORMAL, 0, 1, 0 };
+    double z;
+    return dm_inverse(&N, TAIL_LE, p, &z) ? z : NAN;
+}
+static double z_to_prob(double z)
+{
+    double lo, hi;
+    dm_norm_pq(z, &lo, &hi);
+    return lo;
+}
 
 //--- Engine -----------------------------------------------------------------------------
 
@@ -301,7 +344,8 @@ static void search(void)
         cur = S.eq[e];
         cur_sym = S.form->f[unknown].sym - 'A';
         roots_t rs;
-        if(!find_roots(S.form->f[unknown].range, &rs)) continue;
+        int rg = S.form->f[unknown].range;
+        if(!find_roots(rg == XF_PROB ? XF_ANY : rg, &rs)) continue;
         for(int k = 0; k < rs.n; k++) {
             S.v[unknown] = rs.r[k];
             search();
@@ -321,7 +365,8 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
         double v = known[i];
         if(isnan(v)) { any = true; continue; }
         int r = F->f[i].range;
-        if((r != XF_ANY && v < 0) || (r == XF_ANGLE && v > 90) || (r == XF_GT0 && v == 0)) {
+        if((r != XF_ANY && v < 0) || (r == XF_ANGLE && v > 90) || (r == XF_GT0 && v == 0)
+           || (r == XF_PROB && !(v > 0 && v < 1))) {
             *n = i;
             return XF_RANGE;
         }
@@ -341,7 +386,12 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
     }
     memset(S.sv, 0, sizeof S.sv);
     memcpy(S.v, known, F->nf * sizeof(double));
+    for(int i = 0; i < F->nf; i++)
+        if(F->f[i].range == XF_PROB && !isnan(S.v[i])) S.v[i] = prob_to_z(S.v[i]);
     search();
+    for(int k = 0; k < S.n; k++)
+        for(int i = 0; i < F->nf; i++)
+            if(F->f[i].range == XF_PROB) sol[k][i] = z_to_prob(sol[k][i]);
     if(!any) return S.n ? XF_NOTHING : XF_NO_SOLUTION;
     if(S.n) { *n = S.n; return XF_OK; }
     return S.stalled ? XF_NOT_ENOUGH : XF_NO_SOLUTION;
@@ -374,9 +424,20 @@ static int nsols, sol_at;
 /* "s=" at x; returns where the value goes */
 static int put_name(int x, int y, uint16_t fg, int i)
 {
+    /* a narrow subscript (wherever it is in the name) takes 6 px less */
     char const *name = form->f[i].name;
-    x = eq_put(x, y, OSF_MATH, fg, name);
-    if(strstr(name, "\xe5\xd1") || strstr(name, "\xe5\xd2")) x -= 6;   /* a narrow subscript */
+    char part[24];
+    while(*name) {
+        char const *s1 = strstr(name, "\xe5\xd1"), *s2 = strstr(name, "\xe5\xd2");
+        char const *s = s1 && (!s2 || s1 < s2) ? s1 : s2;
+        size_t n = s ? (size_t)(s - name) + 2 : strlen(name);
+        if(n >= sizeof part) n = sizeof part - 1;
+        memcpy(part, name, n);
+        part[n] = 0;
+        x = eq_put(x, y, OSF_MATH, fg, part);
+        if(s) x -= 6;
+        name += n;
+    }
     return eq_put(x, y, OSF_MATH, fg, "=");
 }
 
@@ -600,6 +661,11 @@ static bool run_form(int which)
         else if(k == K_EXE || k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
         else if(eq_types_something(k)) { if(enter(k)) return true; }
     }
+}
+
+bool x_formula_form(int which)
+{
+    return run_form(which);
 }
 
 bool x_formula_menu(void (*behind)(void))

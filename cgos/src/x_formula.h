@@ -8,13 +8,16 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define XF_NFORMS 5
+#define XF_NFORMS 7
+#define XF_NORMAL1 5      /* Normal: x, P(X<x), z, mu, sigma */
+#define XF_NORMAL2 6      /* Normal: two statements, mu and sigma */
 #define XF_MAXF 10          /* fields of a form */
 #define XF_MAXE 7           /* equations of a form */
 #define XF_SOLS 4           /* solution sets kept */
 
 /* the range a field's roots are looked for in (a typed value must be in it) */
-enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE };      /* XF_ANGLE: 0..90, degrees */
+enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE, XF_PROB };  /* XF_ANGLE: 0..90, degrees; XF_PROB: 0 < p < 1,
+                                                       solved as z = InvNorm(p) (the equations use z) */
 
 /* what a field holds in a new form */
 enum { XF_EMPTY, XF_ZERO, XF_NINE8 };
@@ -45,5 +48,7 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
 /* The popup of forms over behind(), then the form picked, until it is left.
    True: HOME was pressed. */
 bool x_formula_menu(void (*behind)(void));
+/* One form, opened directly (Distribution > Normal > TOOLS). True: HOME */
+bool x_formula_form(int which);
 
 #endif

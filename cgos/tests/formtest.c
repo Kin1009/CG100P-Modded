@@ -292,6 +292,20 @@ static void random_states(int form, int count, int minhide, int maxhide, char co
     printf("%-8s random: %d solved, %d not enough values, %d wrong of %d\n", name, solved, stalled, wrong, count);
 }
 
+static void normal(void)
+{
+    ONE_("normal x from p", XF_NORMAL1, K(Q, 0.95, Q, 100.0, 15.0), 124.67280440427207, 0.95, 1.6448536269514715, 100.0, 15.0);
+    ONE_("normal p from x", XF_NORMAL1, K(120.0, Q, Q, 100.0, 15.0), 120.0, 0.9087887802741321, 1.3333333333333333, 100.0, 15.0);
+    ONE_("normal mu", XF_NORMAL1, K(52.0, 0.3, Q, Q, 4.0), 52.0, 0.3, -0.5244005127080407, 54.097602050832165, 4.0);
+    ONE_("normal sigma", XF_NORMAL1, K(30.0, 0.9, Q, 25.0, Q), 30.0, 0.9, 1.2815515655446008, 25.0, 3.901520730361894);
+    ONE_("normal z typed", XF_NORMAL1, K(Q, Q, 1.5, 10.0, 2.0), 13.0, 0.9331927987311419, 1.5, 10.0, 2.0);
+    ONE_("normal mu sigma", XF_NORMAL2, K(50.0, 0.8, Q, 40.0, 0.1, Q, Q, Q), 50.0, 0.8, 0.8416212335729144, 40.0, 0.1, -1.2815515655446008, 46.03602102512462, 4.70993223168479);
+    ONE_("normal mu sigma 2", XF_NORMAL2, K(2.5, 0.975, Q, 1.2, 0.05, Q, Q, Q), 2.5, 0.975, 1.9599639845400536, 1.2, 0.05, -1.6448536269514726, 1.7931811108058167, 0.36062850887540826);
+    ONE_("normal mu sigma 3", XF_NORMAL2, K(120.0, 0.6, Q, 90.0, 0.3, Q, Q, Q), 120.0, 0.6, 0.2533471031357998, 90.0, 0.3, -0.5244005127080407, 110.22766133994806, 38.57292441514026);
+    BAD("normal p 1.2", XF_NORMAL1, K(1, 1.2, Q, 0, 1), XF_RANGE);
+    BAD("normal p 0", XF_NORMAL1, K(1, 0, Q, 0, 1), XF_RANGE);
+    BAD("normal statements disagree", XF_NORMAL2, K(50, 0.1, Q, 40, 0.8, Q, Q, Q), XF_NO_SOLUTION);
+}
 int main(int argc, char **argv)
 {
     verbose = argc > 1 && !strcmp(argv[1], "-v");
@@ -301,6 +315,7 @@ int main(int argc, char **argv)
     forces(DOWN, -1);
     forces_extra();
     moments();
+    normal();
     srand(1);
     random_states(SUVAT, 3000, 1, 2, "suvat");
     random_states(PROJ, 3000, 1, 5, "proj");

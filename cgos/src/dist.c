@@ -29,6 +29,7 @@
 #include "eval.h"
 #include "distmath.h"
 #include "vars.h"
+#include "x_formula.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -1669,8 +1670,13 @@ static void key_setup(int k)
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
-        static popitem_t const tools[1] = { { "Input Descriptions", NULL, 0 } };
-        if(menu("Tools", tools, 1, 0, behind_setup) == 0) descriptions();
+        /* CG100+ (Normal): the Formula Solver's two Normal forms, after Casio's item */
+        static popitem_t const tools[3] = { { "Input Descriptions", NULL, 0 },
+            { "Find x, P, \xe6\x4b or \xe6\x51", NULL, 0 }, { "Find \xe6\x4b and \xe6\x51", NULL, 0 } };
+        int r = menu("Tools", tools, os_extras && dsel == D_NORMAL ? 3 : 1, 0, behind_setup);
+        if(r == 0) descriptions();
+        if(r == 1 && x_formula_form(XF_NORMAL1)) go_home = true;
+        if(r == 2 && x_formula_form(XF_NORMAL2)) go_home = true;
         return;
     }
     bool go = (k == K_OK || k == K_EXE || k == K_RIGHT);
