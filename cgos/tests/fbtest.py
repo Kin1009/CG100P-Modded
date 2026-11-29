@@ -180,9 +180,10 @@ E FRIC 2 0 -
 E FRIC 3 0 -
 E MOM A 0 -
 E SHOW - 0 P=(40cos(theta)+95sin(theta))/(16sin(theta)-13cos(theta))
+E COND - 0 P
 U P R F N S
-S''', {'P': '(40*cos(theta)+95*sin(theta))/(16*sin(theta)-13*cos(theta))'},
-  ['1. R(→): F+N=P', '2. R(↑): R=15+S', '3. F=R/2', '4. S=N/2', 'As printed:']),
+S''', {'P': '(40*cos(theta)+95*sin(theta))/(16*sin(theta)-13*cos(theta))', 'where tan θ': 'Rational(13,16)'},
+  ['1. R(→): F+N=P', '2. R(↑): R=15+S', '3. F=R/2', '4. S=N/2', 'As printed:', 'P≥0: θ>39.094°']),
  ('y431 Nov20 Q5c rod held by a force at theta to the vertical, limiting: theta', '''
 P A xy 0 0
 P B polar A 2A 60
@@ -373,6 +374,49 @@ E V - 0 -
 E TYPED - 0 T=720
 S''', {'x': '4.3061224489795915', 'R': '592.2', 'T': '720'},
   ['1. M(B): R×3+T(7/25)×48/25=6G×3/2+75G×(3-3x/5)+T(24/25)×64/25', 'As printed: 25R+3675x-16T=19110']),
+ ('y431 jun24 Q6c: beam on a step and a floor, the same mu at both, limiting: show the quadratic, mu', '''
+P B xy 0 0
+P A polar B 6 120
+P C polar B 4.5 120
+P G polar B sqrt(3) 120
+F dir G 3 0 0 W - - -
+F perp C A 0 1 N - S U
+F dir B 1 0 0 R - F U
+E MOM B 0 -
+E H - 0 -
+E V - 0 -
+E FRIC 1 0 -
+E FRIC 2 0 -
+E SHOW - 0 U^2-6U+1=0
+G 0
+S''', {'U': '3-2*sqrt(2)', 'N': 'sqrt(3)*W/9'},
+  ['1. M(B): W×√3 cos 60°=N×9/2', '2. R(→): N sin 60°=S cos 60°+F', '3. R(↑): N cos 60°+S sin 60°+R=W', 'As printed: ']),
+ ('y421 jun22: square lamina on two smooth planes kept by a couple: N at B, theta', '''
+P A xy 0 0
+P B polar A A theta
+P G xy A(cos(theta)-sin(theta))/2 A(sin(theta)+cos(theta))/2
+F dir G 3 0 0 W - - -
+F dir A 1 0 1 P 30 - -
+F dir B 1 0 0 Q 60 - -
+F couple A - 0 0 -AW/8 - - -
+E H - 0 -
+E V - 0 -
+E MOM A 0 -
+E SHOW - 0 2(sqrt(3)+2)sin(theta)-2cos(theta)=1
+G 0
+S''', {'P': 'sqrt(3)*W/2', 'Q': 'W/2'},
+  ['1. R(→): P sin 30°=Q sin 60°', '2. R(↑): P cos 30°+Q cos 60°=W', 'θ=22.435°', 'As printed: ']),
+ ('y431 jun19 Q6d: cylinder on a plane tilted until it moves: topple or slide', '''
+P A xy 0 0
+P G xy 5 12
+F dir G 3 0 1 5G theta - -
+F dir A 1 0 2 R - F 0.3
+E MOM A 0 -
+E H - 0 -
+E V - 0 -
+E SLIDE 1 0 -
+S''', {'tan θ': 'Rational(5,12)'},
+  ['1. M(A): 5G sin θ×12=5G cos θ×5', 'θ=22.62°', 'F>μR: slides first']),
  ('A-frame: two rods hinged at the top, string between the midpoints: hinge force', '''
 P A xy 0 2Acos(theta)
 P B xy -2Asin(theta) 0
@@ -451,6 +495,8 @@ SCREENS = {
     'q11_result_down': Q11_E + 'NEXTTAB DOWN DOWN DOWN DOWN DOWN DOWN',
     'q11_result_right': Q11_E + 'NEXTTAB DOWN RIGHT',
     'q11_diagram': Q11_E + 'TOOLS 1',
+    'q11_range_typed': Q11_E + 'EXE 0 ALPHA 4',
+    'q11_range_result': Q11_E + 'EXE 0 ALPHA 4 EXE NEXTTAB DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN',
     'q5_points': Q5[:Q5.index('DOWN ')],
     'q5_eqs': Q5,
     'q5_result': Q5 + 'TOOLS 3 NEXTTAB',

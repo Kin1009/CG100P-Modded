@@ -71,9 +71,10 @@ Setup/Result tabs):
 0. Condition ≥0 (a range), A. Slide or Topple, B. Show That (the printed result),
 C/D. Moments About a Line Along x / y (plan view).
 
-**Solve For**: with nothing ticked the unknowns are the forces named by one letter (not G, M, W),
-the unknown µ, and then, while there are more equations than unknowns, W or M, the angle
-letters and other letters (x first). Up to 6 unknowns.
+**Solve For**: with nothing ticked the unknowns are the forces named by one letter (not G, M, W)
+and the unknown µ; then, while there are more equations than unknowns: a letter typed as µ, the
+angle letters, W or M as a force, other letters (x first). Only letters that are in the chosen
+equations. Up to 6 unknowns.
 
 ## What the engine does
 
@@ -88,7 +89,8 @@ letters and other letters (x first). Up to 6 unknowns.
 - Answers are tidied to the mark schemes' forms: common factors cancelled, sin/cos as tan,
   surd bottoms made rational, exact value then " =decimal" (5 figures).
 - After the unknowns: at each rough contact without F=µR the tool gives least µ ("F≤µR: µ≥..."),
-  or the check with numbers, or a range for the one letter left; Slide or Topple compares F with
+  or the check with numbers, or a range for the one letter left (for an angle: where the sign
+  changes between 0° and 90°, with the exact tan); Slide or Topple compares F with
   µR at the point of toppling; a couple is given with its sense in words; Total Contact Force gives
   size and direction; Show That says "As printed:" when its own answer equals the typed result, or
   when the typed equation is one of the chosen lines rearranged.
@@ -177,13 +179,17 @@ Answered (each is a case in tests/fbtest.py, values checked against the mark sch
 | y421 nov20 Q9 (a), (b) | 4+6 | T=2W/sin θ, µ≥2/(3tan θ); with the 2.4a figure µ=1/2 (scheme 0.5) |
 | y431 jun22 Q4 (b), (c) | 4+4 | the M(B) line, "As printed: 25R+3675x-16T=19110"; x=4.3061 at T=720 (scheme 4.3061) |
 | y431 jun24 Q6a | 2 | x=4.4 |
+| y431 jun24 Q6c (i), (ii) | 5+2 | the scheme's three lines, both F=µR, "As printed: U²-6U+1=0", U=3-2√2 =0.17157 (µ typed as the letter U so the printed equation can be typed) |
+| y421 jun23 Q11b, first half | 2 of 4 | Condition ≥0 on P: "P≥0: θ>39.094°", "where tan θ=13/16" |
+| y421 jun22 square lamina on two planes (b), (c) | 5+2 | M(A) line, "As printed: (4+2√3) sin θ-2 cos θ=1", θ=22.435° (scheme 22.4); (a) gives N at B = W/2 from R(→), R(↑) |
+| y431 jun19 Q6d | 3 | tan θ=5/12, θ=22.62°, "F>µR: slides first" |
 
 The first five rows are the brief's named parts; their key sequences are in the screen tests
 (step_*, q11_*, q5_*, nov21_*, couple_*), so the whole flow runs on the simulator.
 
 Not answered, or only partly:
-- y421 jun23 Q11b (the range of θ from P>0 and from toppling): the tool gives P; the range
-  16 sin θ-13 cos θ>0 is left to the student (Condition ≥0 solves ranges in a letter, not in an angle).
+- y421 jun23 Q11b, second half (θ below 76°, from the centre of mass being over the base): a
+  geometry argument, not an equation of the forces.
 - y421 jun19 Q13b, c (elastic rope, maximum of x): not statics lines.
 - In y431 jun22 Q4b the moments line is written with the rope's two components
   (T(7/25)×48/25 ... T(24/25)×64/25), not the scheme's T sin θ(3.2); it is the same equation and
@@ -195,9 +201,9 @@ Not answered, or only partly:
 
 ## Tests
 
-- `tests/fbtest.py`: **125 of 125**: 26 problems (answers compared with SymPy/hand values at random
+- `tests/fbtest.py`: **130 of 130**: 29 problems (answers compared with SymPy/hand values at random
   letter values, plus the lines that must appear), the full Working text against
-  `fbtest_expected.txt`, 97 screen hashes (each screen was looked at) and the SIM_VANILLA check.
+  `fbtest_expected.txt`, 99 screen hashes (each screen was looked at) and the SIM_VANILLA check.
   `--engine` runs the host part only.
 - `tests/run.sh`: ALL AT BASELINE (simtest 265, disttest 547, gttest2 539, eqtest 239, stattest 486,
   evaltest 20067, calctest 1707, fndisttest 1815, vartest 89, catalogtest 655, settingstest 293,
@@ -205,7 +211,7 @@ Not answered, or only partly:
 - formtest 237 of 237 (one hash updated after looking: the Mechanics list's scroll bar is shorter
   with the new row), tooltest 149 of 149, ineqtest 24, trigtest 40, simulttest 12, odetest 26,
   pftest 12, sertest 12, bintest 9, rformtest 8: all as before.
-- Calculator build: no errors or warnings. **CGOS.g3a 816,272 -> 862,028 bytes (+45,756).**
+- Calculator build: no errors or warnings. **CGOS.g3a 816,272 -> 863,996 bytes (+47,724).**
 
 ## Things to know
 
@@ -221,12 +227,14 @@ Not answered, or only partly:
   become decimals (T=3.4679GM).
 - The Working viewer uses the large font, so long lines wrap at spaces.
 - A tall fraction typed in a popup draws over its underline (popup_input's own behaviour).
+- µ cannot be typed in an equation: to confirm a printed equation in µ, give the contacts a
+  letter for µ (U above) and type the equation in that letter.
+- A typed fraction needs the fraction key first (FRAC 1 DOWN 2), as everywhere in the OS.
 
 ## What is left
 
-1. Ranges in an angle (Q11b).
-2. Eliminate as a chosen step; the solving steps are the tool's own order, not always the scheme's.
-3. Radial F=ma, a step-edge contact kind, a shared-µ picker, Vector tab > Resultant > At Points.
-4. Assumptions text for this screen (PG04), and a saved problem across restarts.
-5. The diagram is a sketch: labels can overlap on crowded figures, no walls or floors are drawn.
-6. Size: +45.8 KB; the screens' wizards and the text printer are the bulk and could be tabled further.
+1. Eliminate as a chosen step; the solving steps are the tool's own order, not always the scheme's.
+2. Radial F=ma, a step-edge contact kind, a shared-µ picker, Vector tab > Resultant > At Points.
+3. Assumptions text for this screen (PG04), and a saved problem across restarts.
+4. The diagram is a sketch: labels can overlap on crowded figures, no walls or floors are drawn.
+5. Size: +47.7 KB; the screens' wizards and the text printer are the bulk and could be tabled further.

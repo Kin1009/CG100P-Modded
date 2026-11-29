@@ -744,7 +744,9 @@ static cx build_eq(int i, char *text, int size)
         fb_text(F, l, sizeof l);
         fb_text(c_mul(mu, R), r, sizeof r);
         ftext(R, rt, sizeof rt);
-        if(c_type(mu) == C_SYM) snprintf(text, size, "%s=" MU "%s", l, rt);
+        char mn[4];
+        if(c_type(mu) == C_SYM) fb_sym_name(c_kind(mu), mn);
+        if(c_type(mu) == C_SYM) snprintf(text, size, "%s=%s%s", l, mn, rt);
         else snprintf(text, size, "%s=%s", l, r);
         return c_sub(F, c_mul(mu, R)); }
     case FB_E_TYPED: case FB_E_SHOW: {
@@ -824,40 +826,41 @@ static int one_letter(char const *t)
 }
 
 /* The unknowns when none are ticked: the forces named by one letter (not G,
-   M, W); then, while there are more equations than unknowns, W or M as a
-   force, the unknown mu and the angles' letters */
+   M, W) and the unknown mu; then, while there are more equations than
+   unknowns: a letter typed as mu, the angles' letters, W or M as a force,
+   the other letters (x first). Only letters that are in the equations. */
 static int defaults(uint8_t *out, cx const *eq, int ne)
 {
     int n = 0;
-    uint64_t seen = 1ull << 6 | 1ull << 12 | 1ull << 22;
-    for(int pass = 0; pass < 2; pass++) {
-        for(int i = 0; i < fb.nf; i++) {
+    uint64_t seen = 1ull << 6;
+    for(int pass = 0; pass < 5; pass++) {
+        int cap = pass ? ne : FB_MAXU;
+        if(cap > FB_MAXU) cap = FB_MAXU;
+        for(int i = 0; i < fb.nf && pass < 4 && pass != 2; i++) {
             fb_force_t const *f = &fb.f[i];
-            int s[3] = { one_letter(f->mag), f->kind == FB_COMP ? one_letter(f->ang) : -1,
-                         f->kind == FB_COMP || f->kind >= FB_COUPLE ? -1 : one_letter(f->fr) };
+            bool rough = f->kind <= FB_PERP && f->fr[0];
+            int s[3] = { one_letter(f->mag), f->kind == FB_COMP ? one_letter(f->ang) : -1, rough ? one_letter(f->fr) : -1 };
+            if(pass == 1) { s[0] = rough ? one_letter(f->mu) : -1; s[1] = s[2] = -1; }
             for(int k = 0; k < 3; k++) {
-                bool used = false;
-                for(int j = 0; j < ne && s[k] >= 0; j++) if(eq[j] && !c_free_of(eq[j], s[k])) used = true;
-                if(used && !(seen >> s[k] & 1) && n < (pass ? ne : FB_MAXU) && n < FB_MAXU) { seen |= 1ull << s[k]; out[n++] = (uint8_t)s[k]; }
+                bool used = false, given = s[k] == 12 || s[k] == 22;        /* M, W */
+                if(s[k] < 0 || (seen >> s[k] & 1) || n >= cap || (pass == 0 && given) || (pass == 3 && !given)) continue;
+                for(int j = 0; j < ne; j++) if(eq[j] && !c_free_of(eq[j], s[k])) used = true;
+                if(used) { seen |= 1ull << s[k]; out[n++] = (uint8_t)s[k]; }
             }
         }
-        if(!pass)
+        if(pass == 0)
             for(int i = 0; i < fb.ne; i++)
-                if(fb.e[i].kind == FB_E_FRIC && fb.e[i].ref < fb.nf && !fb.f[fb.e[i].ref].mu[0] && !(seen >> FB_MU & 1) && n < FB_MAXU) {
+                if(fb.e[i].kind == FB_E_FRIC && fb.e[i].ref < fb.nf && !fb.f[fb.e[i].ref].mu[0] && !(seen >> FB_MU & 1) && n < cap) {
                     seen |= 1ull << FB_MU;
                     out[n++] = FB_MU;
                 }
-        seen &= ~(1ull << 12 | 1ull << 22);
-    }
-    for(int s = S_COUNT - 1; s >= 0 && n < ne && n < FB_MAXU; s--) {
-        if(!(angmask >> s & 1) || (seen >> s & 1)) continue;
-        for(int j = 0; j < ne; j++) if(eq[j] && !c_free_of(eq[j], s)) { out[n++] = (uint8_t)s; seen |= 1ull << s; break; }
-    }
-    /* still short: the other letters in the equations, x first */
-    for(int k = 0; k <= 26 && n < ne && n < FB_MAXU; k++) {
-        int s = k ? k - 1 : S_X;
-        if(s == 6 || (seen >> s & 1)) continue;
-        for(int j = 0; j < ne; j++) if(eq[j] && !c_free_of(eq[j], s)) { out[n++] = (uint8_t)s; break; }
+        /* 2: the angles; 4: any other letter, x first */
+        for(int k = 0; k <= S_COUNT && (pass == 2 || pass == 4) && n < cap; k++) {
+            int s = pass == 2 ? S_COUNT - 1 - k : k ? k - 1 : S_X;
+            if(s < 0 || s >= S_COUNT || s == S_PI || s == S_E || s == S_I || (seen >> s & 1)) continue;
+            if(pass == 2 ? !(angmask >> s & 1) : s > S_X) continue;
+            for(int j = 0; j < ne; j++) if(eq[j] && !c_free_of(eq[j], s)) { seen |= 1ull << s; out[n++] = (uint8_t)s; break; }
+        }
     }
     return n;
 }
@@ -1214,6 +1217,8 @@ static cx with_solutions(cx e)
 /* a range for the one letter left in "e >= 0"; else what e says */
 static void range_row(char const *lab, cx e)
 {
+    char spaced[FB_ROWLEN];
+    snprintf(spaced, sizeof spaced, "%s ", lab);
     e = simp(e);
     if(!has_letters(e)) {
         char t[FB_ROWLEN];
@@ -1226,18 +1231,80 @@ static void range_row(char const *lab, cx e)
         if(i != S_PI && i != S_E && !(i == 6 && fb.g98) && !c_free_of(e, i)) { s = i; count++; }
     if(fb.g98) e = cas_subst(e, 6, c_rat(49, 5));
     cx rel = c_rel(R_GE, e, c_int(0));
+    if(count == 1 && (angmask >> s & 1)) {
+        /* an acute angle: where the sign changes between 0 and 90, and the
+           exact tan there when top or bottom is a sin + b cos */
+        double keep = smp[s], edge[4], f0 = 0;
+        int ne = 0;
+        bool first = true, pos0 = false;
+        char name[4], t[FB_ROWLEN], n1[24], n2[24];
+        fb_sym_name(s, name);
+        for(int k = 1; k < 360 && ne < 4; k++) {
+            smp[s] = k * M_PI / 720;
+            double f = ev(e);
+            if(!isfinite(f) || f == 0) continue;
+            if(first) { pos0 = f > 0; first = false; }
+            else if((f > 0) != (f0 > 0)) {
+                double lo = (k - 1) * M_PI / 720, hi = smp[s];
+                for(int it = 0; it < 50; it++) {
+                    smp[s] = (lo + hi) / 2;
+                    double m = ev(e);
+                    if(isfinite(m) && (m > 0) == (f0 > 0)) lo = smp[s]; else hi = smp[s];
+                }
+                edge[ne++] = (lo + hi) / 2;
+            }
+            f0 = f;
+        }
+        smp[s] = keep;
+        if(first) { row(spaced, rel, ""); return; }
+        if(!ne) { snprintf(t, sizeof t, "%s %s", lab, pos0 ? "always" : "never"); row(t, 0, ""); return; }
+        numtxt(edge[0] * 180 / M_PI, n1, sizeof n1);
+        if(ne > 1) numtxt(edge[1] * 180 / M_PI, n2, sizeof n2);
+        if(ne == 1) snprintf(t, sizeof t, "%s %s%s%s" DEG, lab, name, pos0 ? "<" : ">", n1);
+        else if(pos0) snprintf(t, sizeof t, "%s %s<%s" DEG " or %s>%s" DEG, lab, name, n1, name, n2);
+        else snprintf(t, sizeof t, "%s %s" DEG "<%s<%s" DEG, lab, n1, name, n2);
+        row(t, 0, "");
+        /* the exact tan at each edge */
+        int err = cas_error;
+        cx tg = cas_together(e), part[2] = { c_int(1), c_int(1) };
+        if(tg && !cas_error) {
+            int m = c_type(tg) == C_MUL ? c_n(tg) : 1;
+            for(int i = 0; i < m; i++) {
+                cx f = m > 1 ? c_arg(tg, i) : tg;
+                if(is_den(f)) part[1] = c_mul(part[1], c_pow(c_arg(f, 0), c_neg(c_arg(f, 1))));
+                else part[0] = c_mul(part[0], f);
+            }
+            for(int p = 0; p < 2; p++) {
+                cx q = cas_expand(part[p]);
+                cx A = simp(cas_subst(q, s, c_div(c_sym(S_PI), c_int(2)))), B = simp(cas_subst(q, s, c_int(0)));
+                if(cas_error || is_zero(A) || has_letters(A) || has_letters(B)) continue;
+                cx rest = c_sub(q, c_add(c_mul(A, c_fn(F_SIN, c_sym(s))), c_mul(B, c_fn(F_COS, c_sym(s)))));
+                smp[s] = 0.37;
+                bool lin = is_zero(rest);
+                smp[s] = keep;
+                double at = atan(-ev(B) / ev(A));
+                for(int k = 0; k < ne && lin; k++)
+                    if(fabs(at - edge[k]) < 1e-6) {
+                        snprintf(t, sizeof t, "where tan %s=", name);
+                        row(t, tidy(c_neg(c_div(B, A))), "");
+                    }
+            }
+        }
+        if(cas_error != CAS_MEMORY) cas_error = err;
+        return;
+    }
     if(count == 1) {
         int err = cas_error;
         bool all = false;
         cx r = cas_solve_ineq(rel, s, &all);
         if(r && !cas_error) {
             if(all) { char t[FB_ROWLEN]; snprintf(t, sizeof t, "%s always", lab); row(t, 0, ""); }
-            else row(lab, r, "");
+            else row(spaced, r, "");
             return;
         }
         if(cas_error != CAS_MEMORY) cas_error = err;
     }
-    row(lab, rel, "");
+    row(spaced, rel, "");
 }
 
 static void sense_row(char const *lab, cx m)
@@ -1293,7 +1360,7 @@ static void answers(void)
         }
         if(q->kind == FB_E_COND) {
             build_eq(i, t, sizeof t);
-            strcat(t, ": ");
+            strcat(t, ":");
             range_row(t, with_solutions(P(q->txt)));
         }
         if(q->kind == FB_E_SHOW) {
@@ -1445,7 +1512,13 @@ int fb_solve(void)
         if(!v) { eq[best] = 0; row("No exact root found", 0, ""); continue; }
         v = tidy(v);
         snprintf(t, sizeof t, "From %d: %s=", no[best], name);
-        if(!tan_row) row(t, tanify(v), "");
+        if(!tan_row && (angmask >> unk[bu] & 1) && !has_letters(v)) {
+            size_t n = strlen(t);
+            numtxt(ev(v) * 180 / M_PI, t + n, (int)(sizeof t - n - 2));
+            strcat(t, DEG);
+            row(t, 0, "");
+        }
+        else if(!tan_row) row(t, tanify(v), "");
         /* the answers so far in what is still unknown; then each equation
            left, from its first form, as one fraction: its top */
         sub[bu] = (angmask >> unk[bu] & 1) && !has_letters(v) ? c_flt(ev(v)) : v;
