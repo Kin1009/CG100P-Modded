@@ -200,11 +200,12 @@ static int wrap_rows(expr_t const *e)
    comma in a list), each row right-aligned and as tall as its own contents.
    start[r] .. start[r + 1] are the items of row r; returns the row count. */
 #define MAXROWS 32
-static bool row_can_start(expr_t const *e, int i)
+static bool row_can_start(expr_t const *e, int i, bool list)
 {
     if(i <= 0 || i >= e->n) return false;
     item_t const *t = &e->it[i], *p = &e->it[i - 1];
     if(p->kind == IT_CHAR && p->code == ',') return true;
+    if(list) return false;                 /* a list breaks only between its elements */
     return t->kind == IT_CHAR && (t->code == '+' || t->code == '-' || t->code == 0x89 || t->code == 0x99);
 }
 static int part_w(expr_t const *e, int a, int b)
@@ -223,11 +224,13 @@ static int term_rows(expr_t const *e, int *start)
     start[0] = 0;
     start[1] = e->n;
     if(w <= RIGHT) return 1;
+    bool list = false;
+    for(int i = 0; i < e->n; i++) if(e->it[i].kind == IT_CHAR && e->it[i].code == ',') list = true;
     int rows = 0, a = 0;
     while(a < e->n && rows < MAXROWS - 1) {
         int best = -1;
         for(int b = a + 1; b <= e->n; b++) {
-            if(b < e->n && !row_can_start(e, b)) continue;
+            if(b < e->n && !row_can_start(e, b, list)) continue;
             if(best < 0 || part_w(e, a, b) <= RIGHT) best = b;
             else break;
         }
@@ -532,6 +535,7 @@ static cat_item_t const cat_hyp[] = {
 static cat_item_t const cat_alg[] = {
     { "Simplify", "simplify(", 0 }, { "Expand", "expand(", 0 }, { "Factorize", "factor(", 0 },
     { "Solve Exact", "solve(", 0 }, { "Derivative f'(\x90)", "diff(", 0 }, { "Integral \xe6\xbb", "integrate(", 0 },
+    { "Trig Solve", "trigsolve(", 0 },
 };
 static cat_item_t const cat_empty[] = { { "", NULL, 0 } };
 static cat_t const catalog[] = {
@@ -540,7 +544,7 @@ static cat_t const catalog[] = {
     { "Matrix", cat_empty, 0 }, { "Complex Number", cat_empty, 0 }, { "Hyperbolic Calc", cat_hyp, 6 },
     { "Variable Data", cat_empty, 0 }, { "Unit Conversions", cat_empty, 0 },
     { "Angle/Coord/Sexa", cat_empty, 0 }, { "Distribution", cat_empty, 0 },
-    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 6 }, { "All", cat_empty, 0 },
+    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 7 }, { "All", cat_empty, 0 },
 };
 
 static void catalog_menu(void)

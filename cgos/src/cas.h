@@ -96,6 +96,10 @@ bool cas_solve_approx(void);          /* the last solve gave decimals found nume
 cx cas_integrate(cx f, int sym);      /* an antiderivative (no +C), checked by differentiating; 0 if none found */
 char const *cas_int_method(void);     /* the first method it used, or NULL */
 
+/* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
+   angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
+cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
+
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;
 void cas_show(cx a, struct expr *out);

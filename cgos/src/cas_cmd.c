@@ -7,10 +7,10 @@
 #include <string.h>
 #include <math.h>
 
-enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE };
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
-    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -104,6 +104,21 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
             if(v >= 0) r = cas_diff(a, v);
+            break; }
+        case OP_TRIGSOLVE: {
+            /* trigsolve(eq[, x[, from, to]]): every root in the interval, in the angle unit */
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            cx half = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
+            cx lo = c_int(0), hi = c_mul(c_int(2), half);
+            if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s != ',') break; s++; hi = cas_parse_arg(&s); }
+            if(v < 0 || !lo || !hi || cas_error) break;
+            r = cas_trigsolve(a, v, lo, hi, half);
+            if(r && !cas_error && c_n(r) == 0) {
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, "No Solution");
+                *code = EV_OK;
+                return true;
+            }
             break; }
         case OP_INTEGRATE: {
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
