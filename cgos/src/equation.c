@@ -22,6 +22,7 @@
    root) with the value ending at x1 + 1, brackets at x 39 and x1 + 7; the
    selected value exactly at the bottom right (ending at x 384). */
 #include "equation.h"
+#include "vars.h"
 #include "eqapp.h"
 
 #include <math.h>
@@ -518,8 +519,23 @@ static int evaluate(expr_t const *e, value_t *out)
     return rc;
 }
 
+/* The VARIABLE key: the shared menu, dimming the whole frame as this app's
+   popups do */
+static void variables(cursor_t *c, void (*behind)(void))
+{
+    varmenu_whole_frame = true;
+    varmenu_run(c, behind);
+    varmenu_whole_frame = false;
+}
+
+/* The line being typed, behind the popup */
+static expr_t const *typing_e;
+static cursor_t const *typing_c;
+static void draw_typing(void) { draw_editor_with(typing_e, typing_c); }
+
 /* Type into the selected cell. first: the key already pressed, or -1 to
-   edit the present value (Tools > Edit) */
+   edit the present value (Tools > Edit). K_VARIABLE: the menu opens over the
+   editor and a pick starts the line with that name (measured) */
 static void edit_cell(int first)
 {
     table_t *t = &tab[type];
@@ -529,7 +545,11 @@ static void edit_cell(int first)
     /* the line as it was filled in: left unchanged, the cell keeps its value
        to full precision (a fraction stays a fraction) */
     char before[200] = "";
-    if(first >= 0) keypad_type(&c, first);
+    if(first == K_VARIABLE) {
+        variables(&c, draw_editor);
+        if(m2_empty(e)) { m2_free(e); return; }
+    }
+    else if(first >= 0) keypad_type(&c, first);
     else if(v->d != 0) {
         ev_show(*v, v->exact ? 1 : 2, e);
         c.pos = e->n;
@@ -558,6 +578,12 @@ static void edit_cell(int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        if(k == K_VARIABLE) {
+            typing_e = e;
+            typing_c = &c;
+            variables(&c, draw_typing);
+            continue;
+        }
         keypad_type(&c, k);
     }
     m2_free(e);
@@ -857,14 +883,6 @@ static void editor_tools(void)
     }
 }
 
-/* The Variable list; the lists under it come with the shared variables (P2) */
-static void variable_menu(void)
-{
-    static popitem_t const it[5] = { { "Alpha", NULL, POP_CHEVRON }, { "Function", NULL, POP_CHEVRON },
-        { "Vector", NULL, POP_CHEVRON }, { "Matrix", NULL, POP_CHEVRON }, { "List", NULL, POP_CHEVRON } };
-    menu("Variable", it, 5, 0, draw_editor);
-}
-
 //--- Keys -------------------------------------------------------------------------------
 
 static bool forward(int k) { return k == K_OK || k == K_EXE || k == K_RIGHT || k == K_NEXTTAB; }
@@ -923,7 +941,7 @@ static void key_editor(int k)
         if(k == K_DOWN && t->col + 3 <= t->num) t->col += 3;
     }
     if(k == K_TOOLS) editor_tools();
-    else if(k == K_VARIABLE) variable_menu();
+    else if(k == K_VARIABLE) edit_cell(K_VARIABLE);
     else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
     else if(eq_types_something(k)) edit_cell(k);
 }

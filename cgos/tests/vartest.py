@@ -414,4 +414,50 @@ with Store([lst(0, [float(i) for i in range(999)])] + rows[:1]) as s:
     sim('DOWN DOWN DOWN OK TOOLS OK DOWN OK OK PGDOWN PGDOWN HOME', s.dir, 'gt')
     check('gt: a 999-row list as table domain', len(list_in(saved(s), 0)[0]) == 999)
 
+# Equation: VARIABLE on a coefficient, against the real OS; a stored value used
+P2 = 'DOWN OK OK '
+for name, keys, cursor in [
+        ('eq_editor', '', False),
+        ('eq_varmenu', 'VARIABLE', False),
+        ('eq_vartyped', 'VARIABLE OK OK', True),
+        ('eq_varback', 'VARIABLE OK OK BACK', False),
+        ('eq_varinsert', '2 PLUS VARIABLE OK DOWN OK', True)]:
+    want, got = Image.open('varref/%s.png' % name).convert('RGB'), sim(P2 + keys, None, 'equation')
+    d = (q(want) != q(got)).any(axis=2)
+    if cursor:
+        dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
+        d &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))
+    check('screen ' + name, not d.sum(), '%d pixels' % d.sum())
+with Store([alpha(0, 6)]) as s:           # A = 6 from another app
+    a = sim(P2 + 'VARIABLE OK OK EXE MINUS 5 EXE 1 EXE', s.dir, 'equation')
+    b = sim(P2 + '6 EXE MINUS 5 EXE 1 EXE', None, 'equation')
+    check('equation: a coefficient from Alpha A', differ(a, b, 'eq_alpha', None) == 0)
+    a = sim(P2 + '1 PLUS VARIABLE OK OK EXE', s.dir, 'equation')
+    b = sim(P2 + '7 EXE', None, 'equation')
+    check('equation: VARIABLE while typing', differ(a, b, 'eq_alpha2', None) == 0)
+
+# Distribution: the OS ignores VARIABLE on a value, selected or being typed
+# (checked on the emulator, OS 02.20: Normal's setup and "Enter Value")
+for name, before in [('row', 'DOWN OK DOWN DOWN DOWN'), ('typing', 'DOWN OK DOWN DOWN DOWN 5'),
+                     ('enter_value', 'DOWN OK NEXTTAB 5')]:
+    n = differ(sim(before, None, 'dist'), sim(before + ' VARIABLE', None, 'dist'), 'dist_' + name, None)
+    check('distribution: VARIABLE does nothing, ' + name, n == 0, '%d pixels' % n)
+
+# Calculate's Vector and Matrix tabs show the shared variables' dimensions
+# (the OS's frames: Vct A 1x11, the row selected and not)
+ONE_BY_11 = [matrix(VCT, 0, [[0] * 11])]
+for name, keys in [('calc_vct_sel', 'NEXTTAB'), ('calc_vct_b', 'NEXTTAB DOWN')]:
+    with Store(ONE_BY_11) as s:
+        n = differ(Image.open('varref/%s.png' % name).convert('RGB'), sim('1 AC ' + keys, s.dir), name,
+                   (0, 24, 384, 192))
+    check('screen ' + name, n == 0, '%d pixels' % n)
+with Store(ONE_BY_11 + [matrix(MAT, 1, [[1, 2], [3, 4]])]) as s:
+    none = sim('1 AC NEXTTAB NEXTTAB')
+    got = sim('1 AC NEXTTAB NEXTTAB', s.dir)
+    check('calc: Mat B shows its size', differ(none, got, 'calc_mat', None) > 0
+          and differ(none, got, 'calc_mat_a', (0, 48, 360, 71)) == 0)
+    sim('1 AC 5 SHIFT XTT ALPHA XTT EXE HOME', s.dir)
+    r = saved(s)
+    check('calc: vectors and matrices kept over a save', (VCT, 0) in r and (MAT, 1) in r)
+
 print('passed %d of %d' % (good, total))

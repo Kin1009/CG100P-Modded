@@ -111,7 +111,11 @@ static void draw_list_tab(void)
         char name[8];
         snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
         os_text(FR_X, FR_Y + y, OSF_MATH, fg, name);
-        os_text(FR_X + 216, FR_Y + y, OSF_MATH, fg, ":None");
+        /* the shared vectors and matrices (measured: ":  1x 11") */
+        vars_mat_t const *v = tab == 1 ? vars_vct(i) : vars_mat(i);
+        char dim[16] = ":None";
+        if(v) snprintf(dim, sizeof dim, ":%3d" CH_MUL "%3d", v->rows, v->cols);
+        os_text(FR_X + 216, FR_Y + y, OSF_MATH, fg, dim);
         if(s) {
             for(int r = 0; r < 24; r++)
                 for(int b = 0; b < 25; b++)
