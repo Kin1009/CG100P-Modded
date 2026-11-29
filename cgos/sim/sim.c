@@ -141,6 +141,29 @@ int main(int argc, char **argv)
     calc_load_settings();
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
+    if(argc > 1 && !strcmp(argv[1], "--eval")) {
+        /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"
+           "@real" "@abi" set modes, "@A=expr" a variable. Prints
+           "OK <result as linear text> | <value, 17 digits>" or "ERR <code>". */
+        char in[1024], lin[512];
+        while(fgets(in, sizeof in, stdin)) {
+            in[strcspn(in, "\r\n")] = 0;
+            if(!strcmp(in, "@deg")) { ev_angle = ANGLE_DEG; continue; }
+            if(!strcmp(in, "@rad")) { ev_angle = ANGLE_RAD; continue; }
+            if(!strcmp(in, "@gra")) { ev_angle = ANGLE_GRA; continue; }
+            if(!strcmp(in, "@real")) { ev_complex = 0; continue; }
+            if(!strcmp(in, "@abi")) { ev_complex = 1; continue; }
+            expr_t *out = m2_new(NULL, 0, false);
+            int rc = ev_line(in, out);
+            if(rc) printf("ERR %d\n", rc);
+            else {
+                m2_to_linear(out, lin, sizeof lin);
+                printf("OK %s | %.17g | %.17g\n", lin, ev_ans.d, ev_ans.im);
+            }
+            m2_free(out);
+        }
+        return 0;
+    }
     keys = argv + 1; nkeys = argc - 1;
 
     char const *want = getenv("SIM_APP") ? getenv("SIM_APP") : "calc";

@@ -686,6 +686,39 @@ static int bracket_of(item_t const *it)
     return 0;
 }
 
+/* Where the operand that ends just before item i begins: a bracket back to
+   its match (with the function name that opened it), a number, a number
+   with its x10 exponent, a power with its base, or one item. */
+int m2_operand_start(expr_t const *e, int i)
+{
+    int j = i - 1;
+    if(j < 0) return i;
+    item_t const *it = &e->it[j];
+    if(it->kind == IT_POW) {
+        bool exp10 = j > 0 && e->it[j - 1].kind == IT_CHAR && e->it[j - 1].code == 0xE6F5;
+        if(!exp10) return m2_operand_start(e, j);
+        j -= 2;                                   /* the "x1" "0" pair */
+        if(j < 0) return 0;
+        while(j > 0 && e->it[j - 1].kind == IT_CHAR
+              && ((e->it[j - 1].code >= '0' && e->it[j - 1].code <= '9') || e->it[j - 1].code == '.')) j--;
+        return j;
+    }
+    if(it->kind != IT_CHAR) return j;
+    if(it->code == ')') {
+        int depth = 0;
+        for(int k = j; k >= 0; k--) {
+            int b = bracket_of(&e->it[k]);
+            if(b < 0) depth++;
+            if(b > 0 && --depth == 0) return k;
+        }
+        return 0;
+    }
+    if((it->code >= '0' && it->code <= '9') || it->code == '.')
+        while(j > 0 && e->it[j - 1].kind == IT_CHAR
+              && ((e->it[j - 1].code >= '0' && e->it[j - 1].code <= '9') || e->it[j - 1].code == '.')) j--;
+    return j;
+}
+
 /* Rows above/below L of the items inside the bracket at i (to its match,
    or to the end of the line if it has none) */
 static void bracket_span(expr_t const *e, int i, int *up, int *down)

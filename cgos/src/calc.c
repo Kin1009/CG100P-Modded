@@ -352,7 +352,8 @@ static void error_popup(char const *msg)
 
 //--- Menus: SETTINGS, VARIABLE, CATALOG (contents read off the real OS) -----------
 
-static int complex_mode;     /* 0 Real, 1 a+bi, 2 r∠θ (shown only, for now) */
+#define complex_mode ev_complex
+//static int complex_mode;   /* 0 Real, 1 a+bi, 2 r∠θ (shown only, for now) */
 static bool format_menu;     /* Settings > FORMAT Key: Toggle (false) or Menu */
 static int display_mode;     /* 0 Norm1 */
 
@@ -621,6 +622,17 @@ static void do_action(action_t const *a)
                                              || (unsigned char)a->text[0] == 0x87)))
         return;
     auto_ans(a);
+    if((a->kind == A_POW2 || a->kind == IT_POW) && cur.pos > 0 && cur.e->it[cur.pos - 1].kind == IT_POW) {
+        /* A power straight after a power. Casio's OS ignores the key (3 x² x²
+           stays 3²). CG100+ raises the whole power, written with the brackets
+           Casio itself needs for it: (3²)², then the new exponent. */
+        int s0 = m2_operand_start(cur.e, cur.pos);
+        cursor_t c = { cur.e, cur.pos };
+        m2_insert_char(&c, ')');
+        c.pos = s0;
+        m2_insert_char(&c, '(');
+        cur.pos += 2;
+    }
     if((a->kind == A_POW2 || a->kind == IT_POW) && !has_base()) {
         m2_insert_template(&cur, IT_POWB);               /* cursor in the base box */
         if(a->kind == A_POW2) {
@@ -853,6 +865,17 @@ os_next_t calc_run(void)
         if(a) {
             sel = -1;
             do_action(a);
+            continue;
+        }
+        if((m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) && k == K_EXE && sel < 0 && !m2_empty(line)) {
+            /* SHIFT EXE (the "\xe2\x89\x88" above EXE): the answer as a decimal */
+            expr_t *was = line;
+            execute();
+            if(line != was && nhist > 0) {
+                entry_t *h = &hist[nhist - 1];
+                h->decimal = true;
+                ev_show(h->val, 2, h->res);
+            }
             continue;
         }
         if(m != MOD_NONE && m != MOD_ALOCK)

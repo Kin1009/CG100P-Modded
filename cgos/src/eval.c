@@ -30,6 +30,7 @@
 #endif
 
 int ev_angle = ANGLE_RAD;
+int ev_complex;
 char const *ev_reason;          /* why the last line failed (+ mode shows it) */
 value_t ev_vars[29];
 value_t ev_ans;
@@ -270,7 +271,16 @@ static int64_t iroot(int64_t n, int k)
 /* sqrt of a rational: k/q sqrt(s) */
 static value_t v_sqrt(value_t a)
 {
-    if(a.d < 0) { err = EV_NONREAL, ev_reason = "Square root of a negative number"; return inexact(0); }
+    if(a.im) {
+        /* principal root of a complex number */
+        double r = sqrt(a.d * a.d + a.im * a.im), re = sqrt((r + a.d) / 2), im = sqrt((r - a.d) / 2);
+        return cplx(re, a.im < 0 ? -im : im);
+    }
+    if(a.d < 0) {
+        if(ev_complex) return cplx(0, sqrt(-a.d));
+        err = EV_NONREAL, ev_reason = "Square root of a negative number";
+        return inexact(0);
+    }
     int64_t num, den;
     if(is_rational(a, &num, &den)) {
         if(num == 0) return rational(0, 1);
@@ -301,6 +311,7 @@ static value_t v_pow(value_t a, value_t b)
     }
     double d = pow(a.d, b.d);
     if(is_zero(a) && b.d < 0) { err = EV_MATH, ev_reason = "Zero to a negative power"; return inexact(0); }
+    if(is_zero(a) && !b.im && b.d == 0) { err = EV_MATH, ev_reason = "0 to the power 0 has no value"; return inexact(0); }   /* as the OS */
     if(is_rational(b, &en, &ed) && a.exact) {
         if(ed == 1 && en >= -64 && en <= 64) {
             value_t r = rational(1, 1), base = en < 0 ? v_inv(a) : a;
@@ -416,6 +427,49 @@ static value_t atrig(int fn, value_t x)
     return out;
 }
 
+//--- Extensions ------------------------------------------------------------------
+
+#define EXT_MAX 192
+static struct { char const *name; uint8_t len, min, max, kind, level; void *fn; } ext[EXT_MAX];
+static int next_ext;
+static bool ext_ready;
+enum { X_FN, X_INFIX, X_POSTFIX };
+
+static void ext_add(char const *name, int kind, int level, int min, int max, void *fn)
+{
+    if(next_ext == EXT_MAX) return;
+    ext[next_ext].name = name; ext[next_ext].len = (uint8_t)strlen(name);
+    ext[next_ext].kind = kind; ext[next_ext].level = level;
+    ext[next_ext].min = min; ext[next_ext].max = max; ext[next_ext].fn = fn;
+    next_ext++;
+}
+void ev_register(char const *name, int min_args, int max_args, ev_fn_t fn) { ext_add(name, X_FN, 0, min_args, max_args, (void *)fn); }
+void ev_register_infix(char const *token, int level, value_t (*fn)(value_t, value_t)) { ext_add(token, X_INFIX, level, 2, 2, (void *)fn); }
+void ev_register_postfix(char const *token, value_t (*fn)(value_t)) { ext_add(token, X_POSTFIX, 3, 1, 1, (void *)fn); }
+
+/* The longest registered name of this kind (and level) that the text at p starts with, or -1 */
+static int ext_find(int kind, int level)
+{
+    int best = -1;
+    for(int i = 0; i < next_ext; i++)
+        if(ext[i].kind == kind && (kind != X_INFIX || ext[i].level == level) && !strncmp(p, ext[i].name, ext[i].len)
+           && (best < 0 || ext[i].len > ext[best].len))
+            best = i;
+    return best;
+}
+
+value_t ev_real(double d) { return inexact(d); }
+value_t ev_frac(int64_t num, int64_t den) { return rational(num, den); }
+value_t ev_fail(int code, char const *reason) { if(!err) { err = code; ev_reason = reason; } return inexact(0); }
+bool ev_whole(value_t v, int64_t *n) { int64_t d; return is_rational(v, n, &d) && d == 1; }
+value_t ev_add(value_t a, value_t b) { return v_add(a, b); }
+value_t ev_sub(value_t a, value_t b) { return v_sub(a, b); }
+value_t ev_mul(value_t a, value_t b) { return v_mul(a, b); }
+value_t ev_div(value_t a, value_t b) { return v_div(a, b); }
+value_t ev_pow(value_t a, value_t b) { return v_pow(a, b); }
+value_t ev_sqrt(value_t a) { return v_sqrt(a); }
+void ev_want_exact(void) { saw_exact = true; }
+
 //--- Parser ------------------------------------------------------------------------
 
 static value_t expr(void);
@@ -509,6 +563,16 @@ static value_t rationalise(double v)
     return inexact(v);
 }
 
+/* v rounded to sig significant digits (Rnd: what the display shows) */
+static double round_sig(double v, int sig)
+{
+    if(v == 0 || isnan(v) || isinf(v)) return v;
+    int e = (int)floor(log10(fabs(v)));
+    double scale = pow(10, sig - 1 - e);
+    double r = round(v * scale) / scale;
+    return isinf(r) || isnan(r) ? v : r;
+}
+
 static value_t primary(void)
 {
     if(!strncmp(p, "sigma(", 6)) {
@@ -582,6 +646,7 @@ static value_t primary(void)
         { "root(", 11, 2 }, { "mixed(", 12, 3 }, { "abs(", 13, 1 }, { "GCD(", 14, 2 },
         { "LCM(", 15, 2 }, { "Int(", 16, 1 }, { "Frac(", 17, 1 }, { "Intg(", 18, 1 },
         { "sinh(", 19, 1 }, { "cosh(", 20, 1 }, { "tanh(", 21, 1 },
+        { "asinh(", 22, 1 }, { "acosh(", 23, 1 }, { "atanh(", 24, 1 }, { "Rnd(", 25, 1 }, { "RndFix(", 26, 2 },
     };
     if(*p == '(') {
         p++;
@@ -634,11 +699,31 @@ static value_t primary(void)
         case 19: return inexact(sinh(a[0].d));
         case 20: return inexact(cosh(a[0].d));
         case 21: return inexact(tanh(a[0].d));
+        case 22: return inexact(asinh(a[0].d));
+        case 23: if(a[0].d < 1) { err = EV_MATH, ev_reason = "cosh\xe5\xca needs a value of 1 or more"; return inexact(0); } return inexact(acosh(a[0].d));
+        case 24: if(a[0].d <= -1 || a[0].d >= 1) { err = EV_MATH, ev_reason = "tanh\xe5\xca needs a value between -1 and 1"; return inexact(0); } return inexact(atanh(a[0].d));
+        case 25: return a[0].exact && a[0].n <= 1 && (a[0].n == 0 || (a[0].t[0].s == 1 && !a[0].t[0].pi && a[0].t[0].q == 1)) ? a[0] : inexact(round_sig(a[0].d, 10));
+        case 26: {
+            int64_t k;
+            if(!ev_whole(a[1], &k) || k < 0 || k > 9) { err = EV_MATH, ev_reason = "RndFix needs 0 to 9 decimal places"; return inexact(0); }
+            double sc = pow(10, (double)k);
+            return inexact(round(a[0].d * sc) / sc); }
         case 12: {
             saw_exact = true;
             value_t f = v_div(a[1], a[2]);
             return a[0].d < 0 ? v_sub(a[0], f) : v_add(a[0], f); }
         }
+    }
+    int xi = ext_find(X_FN, 0);
+    if(xi >= 0) {
+        p += ext[xi].len;
+        value_t a[8];
+        int n = 0;
+        if(*p == ')') p++;                      /* no values */
+        else n = args(a, 8);
+        if(err) return inexact(0);
+        if(n < ext[xi].min || n > ext[xi].max) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
+        return ((ev_fn_t)ext[xi].fn)(a, n);
     }
     if(!strncmp(p, "pi", 2)) { p += 2; saw_exact = true; return pi_value(); }
     if(*p == 'i' && strncmp(p, "integ(", 6)) { p++; return cplx(0, 1); }
@@ -664,6 +749,10 @@ static value_t postfix(void)
         if(!r.exact) r = inexact(f);
         r.d = f;
         v = r;
+    }
+    for(int xi; !err && (xi = ext_find(X_POSTFIX, 0)) >= 0; ) {
+        p += ext[xi].len;
+        v = ((value_t (*)(value_t))ext[xi].fn)(v);
     }
     if(!strncmp(p, "deg", 3)) {
         p += 3;
@@ -703,7 +792,7 @@ static value_t unary(void)
 static bool starts_value(char c)
 {
     return c == '(' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
-        || c == '.' || c == '~';
+        || c == '.';
 }
 
 /* Implied multiplication (2π, 5A, 2√3, 2(1+2)) binds tighter than × and ÷:
@@ -711,22 +800,48 @@ static bool starts_value(char c)
 static value_t implied(void)
 {
     value_t v = unary();
-    while(!err && starts_value(*p)) v = v_mul(v, unary());
+    while(!err && starts_value(*p)) {
+        /* a number cannot follow a value: (2)3 and 2pi3 are Syntax ERRORs on
+           the OS (so is 2(-)3: the negative sign does not start a factor) */
+        if((*p >= '0' && *p <= '9') || *p == '.') { err = EV_SYNTAX, ev_reason = "A number cannot come straight after a value: put \xa9 between them"; break; }
+        v = v_mul(v, unary());
+    }
     return v;
 }
 
+/* Registered operators of one priority level, left to right, over next() */
+static value_t infix_level(int level, value_t (*next)(void))
+{
+    value_t v = next();
+    for(int xi; !err && (xi = ext_find(X_INFIX, level)) >= 0; ) {
+        p += ext[xi].len;
+        value_t b = next();
+        if(err) break;
+        v = ((value_t (*)(value_t, value_t))ext[xi].fn)(v, b);
+    }
+    return v;
+}
+
+static value_t level9(void) { return infix_level(9, implied); }      /* nPr, nCr, the polar mark */
+
 static value_t term(void)
 {
-    value_t v = implied();
+    value_t v = level9();
     while(!err) {
-        if(*p == '*') { p++; v = v_mul(v, implied()); }
-        else if(*p == '/') { p++; v = v_div(v, implied()); }
+        int xi;
+        if(*p == '*') { p++; v = v_mul(v, level9()); }
+        else if(*p == '/') { p++; v = v_div(v, level9()); }
+        else if((xi = ext_find(X_INFIX, 11)) >= 0) {
+            p += ext[xi].len;
+            value_t b = level9();
+            if(!err) v = ((value_t (*)(value_t, value_t))ext[xi].fn)(v, b);
+        }
         else break;
     }
     return v;
 }
 
-static value_t expr(void)
+static value_t sum(void)
 {
     value_t v = term();
     while(!err && (*p == '+' || *p == '-')) {
@@ -736,6 +851,10 @@ static value_t expr(void)
     }
     return v;
 }
+
+static value_t level13(void) { return infix_level(13, sum); }        /* relations */
+static value_t level14(void) { return infix_level(14, level13); }    /* And */
+static value_t expr(void)    { return infix_level(15, level14); }    /* Or, Xor */
 
 //--- Display -------------------------------------------------------------------------
 
@@ -906,6 +1025,7 @@ bool ev_last_auto;
 
 int ev_line(char const *ascii, expr_t *out)
 {
+    if(!ext_ready) { ext_ready = true; ev_init(); }
     p = ascii;
     ovf = false;
     ev_reason = NULL;
@@ -1042,6 +1162,7 @@ void ev_show(value_t v, int mode, expr_t *out)
 /* A plain numeric value of a line (graphs, tables): no display, Ans kept */
 bool ev_value(char const *ascii, double *out)
 {
+    if(!ext_ready) { ext_ready = true; ev_init(); }
     char const *sp = p;
     int se = err;
     p = ascii;

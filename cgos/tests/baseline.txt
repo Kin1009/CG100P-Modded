@@ -3,3 +3,4 @@ disttest 226 226
 gttest2 223 238
 eqtest 239 239
 stattest 473 488
+evaltest 20057 20066
