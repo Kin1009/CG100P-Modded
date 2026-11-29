@@ -30,6 +30,7 @@
 #include "settings.h"
 #include "vars.h"
 #include "cas.h"
+#include "fn_dist.h"
 #include <stdlib.h>
 
 #include <math.h>
@@ -512,7 +513,14 @@ static void error_popup(char const *msg)
             static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
             if(v) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + c] = col[v];
         }
-    os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, msg);
+    char const *nl = strchr(msg, '\n');        /* the OS's two-line messages */
+    if(nl) {
+        char l1[32];
+        snprintf(l1, sizeof l1, "%.*s", (int)(nl - msg), msg);
+        os_text(OS_X + 72, OS_Y + 86, OSF_MENU, OS_BLACK, l1);
+        os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, nl + 1);
+    }
+    else os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, msg);
     if(set_reasons && ev_reason)            /* Settings > Error Reasons: say why */
         os_text(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, ev_reason);
     dupdate();
@@ -800,6 +808,8 @@ static void execute(void)
     m2_to_ascii(line, ascii, sizeof ascii);
     expr_t *res = m2_new(NULL, 0, false);
     int e = EV_SYNTAX;
+    ev_reason = NULL;
+    dist_warn.pending = false;
     bool symbolic = !long_exp && cas_line(ascii, res, &e);     /* expand(, factor(, solve(, diff( ...: cas_cmd.c */
     if(!long_exp && !symbolic) e = ev_line(ascii, res);
     if(set_bigint && !symbolic && (e == EV_OK || e == EV_MATH)) {
@@ -819,9 +829,11 @@ static void execute(void)
     if(e) {
         m2_free(res);
         if(long_exp) ev_reason = "A \xa9" "10 exponent has at most 2 digits";
-        error_popup(ev_message(e));
+        char const *own = dist_error_name(ev_reason);
+        error_popup(own ? own : ev_message(e));
         return;
     }
+    if(dist_warn.pending) dist_warning_show(draw_screen);
     if(nhist == MAXHIST) {
         entry_free(&hist[0]);
         memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));

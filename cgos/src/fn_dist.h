@@ -15,8 +15,18 @@ extern double dist_vars[DV_COUNT];
 typedef struct { bool pending; double area, unit, x, x2; } dist_warn_t;
 extern dist_warn_t dist_warn;
 
-/* The OS's own name for a command's error ("Out of Domain") given
-   ev_reason, or NULL: ev_message() applies then */
+/* The OS's own text for a command's error ("Out of Domain"; may hold one
+   line break) given ev_reason, or NULL: ev_message() applies then */
 char const *dist_error_name(char const *reason);
+
+/* Shows the pending warning over what behind() draws, until it is closed */
+void dist_warning_show(void (*behind)(void));
+
+/* The Catalog's P( Q( R( or a result variable's name ("xInv") as the
+   evaluator's ASCII ("stdP(", "(@xInv())"), else NULL */
+char const *dist_token_ascii(char const *casio);
+
+/* Statistics, after a 1-Variable calculation: what t( works with */
+void dist_set_one_var(double mean, double sd);
 
 #endif

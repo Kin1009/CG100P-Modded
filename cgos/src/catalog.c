@@ -14,6 +14,8 @@
 #include "os.h"
 #include "osfont.h"
 #include "catalog.h"
+#include "fn_dist.h"
+#include <stdio.h>
 #include "catalog_data.h"
 #include "popup_panel.h"
 #include <string.h>
@@ -99,6 +101,10 @@ void cat_token_text(uint16_t code, char *out, int size)
 
 void cat_token_ascii(uint16_t code, char *out, int size)
 {
+    char name[32];
+    cat_token_text(code, name, sizeof name);
+    char const *own = dist_token_ascii(name);   /* P( Q( R( p xInv ...: fn_dist.c */
+    if(own) { snprintf(out, size, "%s", own); return; }
     static struct { uint16_t code; char const *ascii; } const map[] = {
         { 0xA9, "*" }, { 0xB9, "/" }, { 0x87, "~" }, { 0x86, "sqrt" }, { 0x90, "x" },
         { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE691, ">" }, { 0xE647, "theta" },
@@ -198,7 +204,7 @@ static void insert_item(cursor_t *c, int i)
     }
     int head = open ? open : len;
     bool spaced = act == A_AFTER || act == A_BOTH;
-    if(head == char_len(s) && !spaced) m2_insert_char(c, char_code(s));
+    if(head == char_len(s) && !spaced && !dist_token_ascii(s)) m2_insert_char(c, char_code(s));
     else m2_insert_char(c, (uint16_t)(((open || spaced) ? CAT_TOK_FN : CAT_TOK_VALUE) + i));
     if(open) {                              /* ",,)": the cursor stays after "(" */
         int at = c->pos;

@@ -6,7 +6,7 @@
     (no SciPy needed to run). With SciPy installed they are recomputed and
     compared too;  fndisttest.py --regen  rewrites the file.
 Prints "passed X of Y"; -v lists the failures."""
-import math, os, random, subprocess, sys
+import io, json, math, os, random, subprocess, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 TOL = 5e-10          # 10 significant digits
@@ -36,9 +36,10 @@ RULES = [
     # tails of InvNormCD: -1/0/1 are L/C/R; Centre answers Lower
     (['InvNormCD(0.7,35,2)'], 36.048801025416076), (['InvNormCD(~1,0.7,35,2)'], 36.048801025416076),
     (['InvNormCD("R",0.3,35,2)'], 36.048801025416076), (['InvNormCD(1,0.3,35,2)'], 36.048801025416076),
-    (['InvNormCD("C",0.95)'], -1.959963984540054), (['InvNormCD(0,0.95)'], -1.959963984540054),
+    (['InvNormCD("C",0.95)'], -1.959963984540054), (['InvNormCD(0,0.95,0,1)'], -1.959963984540054),
+    (['InvNormCD(0,0.95)'], -9.99e99),
     (['InvNormCD("L",0.975)'], 1.959963984540054), (['InvNormCD("R",0.025)'], 1.959963984540054),
-    (['InvNormCD(0.5)'], 0), (['InvNormCD(~1,0.5)'], 0),
+    (['InvNormCD(0.5)'], 0), (['InvNormCD(~1,0.5,0,1)'], 0),
     # lower omitted
     (['BinomialCD(5,10,0.5)'], 0.623046875), (['PoissonCD(2,1.2)'], 0.8794870987501548),
     (['GeoCD(2,0.8)'], 0.96), (['HypergeoCD(2,5,10,20)'], 0.5),
@@ -54,21 +55,42 @@ RULES = [
     (['BinomialPD(3,5,0.5)', 'Ans*16'], 5), (['3NormPD(0)'], 1.1968268412042982),
     (['InvBinomialCD(0.5,10,0.5)/2'], 2.5), (['NormCD(~10^(99),0)'], 0.5), (['NormCD(0,10^(99))'], 0.5),
     # standard normal P Q R
-    (['@P(1)'], 0.8413447460685429), (['@Q(1)'], 0.3413447460685429), (['@R(1)'], 0.15865525393145707),
-    (['@P(~1)'], 0.15865525393145707), (['@Q(~1)'], 0.3413447460685429), (['@t(180)'], 'ERR2'),
+    (['stdP(1)'], 0.8413447460685429), (['stdQ(1)'], 0.3413447460685429), (['stdR(1)'], 0.15865525393145707),
+    (['stdP(~1)'], 0.15865525393145707), (['stdQ(~1)'], 0.3413447460685429), (['t(180)'], 'ERR2'),
     # a typed P, Q or R before a bracket is still the variable
     (['@P=3', 'P(2)'], 6),
-    # number of values
-    (['NormCD(1)'], 'ERR1'), (['NormCD(0,1,0)'], 'ERR1'), (['NormPD(1,0)'], 'ERR1'), (['tPD(1)'], 'ERR1'),
-    (['InvNormCD("L",0.5,0)'], 'ERR1'), (['BinomialPD(5,0.5)'], 'ERR1'), (['HypergeoCD(2,5,10)'], 'ERR1'),
-    # the maths's own limits and the OS's (Distribution App: Precision and Input Ranges)
+    # number of values: Normal's mu and sigma can be left off one at a time
+    (['NormCD(1)'], 'ERR1'), (['tPD(1)'], 'ERR1'), (['HypergeoCD(2,5,10)'], 'ERR1'),
+    (['NormPD(1,0)'], 0.24197072451914337), (['NormCD(0,1,0)'], 0.3413447460685429),
+    (['InvNormCD(0.5,2)'], 2), (['InvNormCD("L",0.5,3)'], 3),
+    # Binomial with only n and P is a list (lists come later); P outside 0..1 is still checked
+    (['BinomialPD(5,0.5)'], 'ERR2'), (['BinomialCD(5,10)'], 'ERR2'),
+    # Real OS: no Distribution app limits in Calculate
+    (['BinomialPD(3,100000,0.5)'], 0), (['PoissonPD(1,1000)'], 0), (['GeoPD(1,0)'], 0),
+    (['GeoCD(3,0)'], 0), (['HypergeoPD(1,201,300,400)'], 0),
+    (['BinomialPD(0,5,0.000001)'], 0.999995), (['GeoPD(1,0.000005)'], 0.000005),
+    (['NormPD(1,0,10^(10))'], 3.989422804014327e-11),
+    # Real OS: outside the support is 0
+    (['BinomialPD(6,5,0.5)'], 0), (['BinomialPD(~1,5,0.5)'], 0), (['GeoPD(0,0.5)'], 0),
+    # Real OS: p of 0 or 1 in an inverse
+    (['InvNormCD(0)'], -9.99e99), (['InvNormCD(1)'], 9.99e99), (['InvTCD(0,3)'], 9.99e99),
+    (['InvChiCD(1,2)'], 0), (['InvNormCD(1,0.3)'], 9.99e99), (['InvBinomialCD(0,10,0.5)'], 0),
+    (['InvBinomialCD(1,10,0.5)'], 10), (['InvBinomialCD(1,10,0.5)', '@*xInv()'], 7),
+    (['InvPoissonCD(1,2)'], 9.99e99), (['InvPoissonCD(1,2)', '@*xInv()'], 4),
+    (['InvBinomialCD(0.376953126,10,0.5)', '@*xInv()'], 4),
+    # the result variables as the Catalog types them
+    (['tPD(0,1)', '(@p())'], 0.3183098861837907), (['InvTCD(0.25,1)', '2(@xInv())'], 2),
+    (['2stdP(0)'], 1), (['3t(1)'], 'ERR2'),
+    # Out of Domain, Input value must be integer, Wrong argument size relationship: all Math errors here
     (['NormCD(0,1,0,0)'], 'ERR2'), (['NormCD(0,1,0,~1)'], 'ERR2'), (['BinomialPD(3,5,2)'], 'ERR2'),
     (['InvNormCD(2)'], 'ERR2'), (['InvNormCD(~0.1)'], 'ERR2'), (['InvNormCD(2,0.5,0,1)'], 'ERR2'),
-    (['BinomialPD(3,100000,0.5)'], 'ERR2'), (['BinomialPD(3,5.5,0.5)'], 'ERR2'), (['PoissonPD(1,0)'], 'ERR2'),
-    (['PoissonPD(1,1000)'], 'ERR2'), (['GeoPD(1,0)'], 'ERR2'), (['HypergeoPD(1,201,300,400)'], 'ERR2'),
-    (['HypergeoPD(1,5,30,20)'], 'ERR2'), (['HypergeoPD(1,5,10,100000)'], 'ERR2'), (['tPD(1,0)'], 'ERR2'),
+    (['BinomialPD(2.5,5,0.5)'], 'ERR2'), (['BinomialPD(3,5.5,0.5)'], 'ERR2'), (['PoissonPD(1.5,2)'], 'ERR2'),
+    (['GeoPD(1.5,0.5)'], 'ERR2'), (['BinomialCD(2.5,10,0.5)'], 'ERR2'), (['PoissonPD(1,0)'], 'ERR2'),
+    (['PoissonPD(1,~1)'], 'ERR2'), (['GeoPD(1,2)'], 'ERR2'), (['HypergeoPD(1,25,10,20)'], 'ERR2'),
+    (['HypergeoPD(1,5,30,20)'], 'ERR2'), (['NormCD(1,0)'], 'ERR2'), (['tCD(2,1,5)'], 'ERR2'),
+    (['BinomialCD(5,3,10,0.5)'], 'ERR2'), (['tPD(1,0)'], 'ERR2'), (['InvBinomialCD(1.5,10,0.5)'], 'ERR2'),
     (['ChiCD(0,1,~1)'], 'ERR2'), (['FPD(1,0,2)'], 'ERR2'), (['InvTCD(1.5,3)'], 'ERR2'),
-    (['InvBinomialCD(1.5,10,0.5)'], 'ERR2'), (['NormPD(sqrt(~1))'], 'ERR3'),
+    (['NormPD(sqrt(~1))'], 'ERR3'),
 ]
 
 
@@ -123,9 +145,9 @@ def make_cases(seed=100, per=60):
         add('NormCD', num(lo), num(hi), num(mu), num(sd))
         p = prob()
         add('InvNormCD', num(r.choice([-1, 0, 1])), num(p), num(mu), num(sd))
-        add('@P', num(sig(r.uniform(-8, 8))))
-        add('@Q', num(sig(r.uniform(-8, 8))))
-        add('@R', num(sig(r.uniform(-8, 8))))
+        add('stdP', num(sig(r.uniform(-8, 8))))
+        add('stdQ', num(sig(r.uniform(-8, 8))))
+        add('stdR', num(sig(r.uniform(-8, 8))))
 
         df = r.choice([r.randint(1, 30), logu(0.3, 5000), r.randint(1, 200)])
         x = sig(r.uniform(-8, 8))
@@ -190,9 +212,9 @@ def scipy_value(cmd, a):
         l1, l2 = d.cdf(lo), d.cdf(hi)
         return float(d.sf(lo) - d.sf(hi)) if l1 > 0.5 else float(l2 - l1)
 
-    if cmd == '@P': return float(S.norm.cdf(v[0])), 0
-    if cmd == '@R': return float(S.norm.sf(v[0])), 0
-    if cmd == '@Q':
+    if cmd == 'stdP': return float(S.norm.cdf(v[0])), 0
+    if cmd == 'stdR': return float(S.norm.sf(v[0])), 0
+    if cmd == 'stdQ':
         from scipy.special import erf
         return abs(float(erf(v[0] / math.sqrt(2)) / 2)), 0
     if cmd == 'NormPD': return float(S.norm.pdf(v[0], v[1], v[2])), 0
@@ -255,6 +277,40 @@ def reference(regen):
     return ref, live
 
 
+def screens(sheet_dir=None):
+    """(name, pixels that differ) for each frame in fndist_frames/ (captured
+    from the real OS 02.20 with emu.sh): the dialog's own box, or the lines of
+    the history that both screens hold. Compared in RGB565."""
+    import numpy as np
+    from PIL import Image
+    from conform import cursor_mask
+    out = []
+    for c in json.load(open('fndist_frames/index.json')):
+        env = dict(os.environ, SIM_APP='calc', SIM_VANILLA='1')
+        env.pop('SIM_STORE', None)
+        r = subprocess.run(['sim/sim'] + c['keys'], capture_output=True, env=env, timeout=60)
+        if r.returncode or not r.stdout:
+            out.append((c['name'], -1))
+            continue
+        got = Image.open(io.BytesIO(r.stdout)).convert('RGB').crop(c['box'])
+        want = Image.open('fndist_frames/%s.png' % c['name']).convert('RGB').crop(c['box'])
+        q = lambda im: np.asarray(im, int) >> [3, 2, 3]
+        diff = (q(got) != q(want)).any(axis=2)
+        if c['box'][1] == 24:                 # history: Casio's cursor blinks
+            dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
+            diff &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))
+        bad = int(diff.sum())
+        if bad and sheet_dir:
+            os.makedirs(sheet_dir, exist_ok=True)
+            w, h = got.size
+            s = Image.new('RGB', (w * 2 + 8, h), (255, 0, 255))
+            s.paste(want, (0, 0))
+            s.paste(got, (w + 8, 0))
+            s.save('%s/%s.png' % (sheet_dir, c['name']))
+        out.append((c['name'], bad))
+    return out
+
+
 def main():
     verbose = '-v' in sys.argv
     fails, passed, total = [], 0, 0
@@ -305,6 +361,9 @@ def main():
             e = abs(val - want) / max(abs(want), scale)
             worst[cmd] = max(worst.get(cmd, 0), e)
         check(ok, 'scipy %s: %s %r, want %r' % (line, st, val, want))
+
+    for name, bad in screens('out/fndist' if verbose else None):
+        check(bad == 0, 'screen %s: %d pixels differ' % (name, bad))
 
     if verbose:
         for f in fails:

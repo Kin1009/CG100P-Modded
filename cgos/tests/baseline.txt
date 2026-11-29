@@ -4,7 +4,7 @@ gttest2 348 453
 eqtest 239 239
 stattest 486 488
 evaltest 20057 20066
-fndisttest 1733 1733
+fndisttest 1783 1783
 calctest 1638 1907
 vartest 89 89
 catalogtest 655 657

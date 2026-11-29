@@ -24,6 +24,7 @@
 #include "statmath.h"
 #include "vars.h"
 #include "binomtest.h"
+#include "fn_dist.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -1200,6 +1201,7 @@ static char const *calculate(void)
         int n = gather(c1x, -1, c1f, gx, NULL, gf, &why);
         if(!n) return why;
         if(!sm_one(gx, gf, n, &one)) return "Math ERROR";
+        dist_set_one_var(one.mean, one.sd);          /* for Calculate's t( */
         add(XB, one.mean);
         add("\xe5\x51x", one.sum);
         add("\xe5\x51x\xe5\xc2", one.sum2);
