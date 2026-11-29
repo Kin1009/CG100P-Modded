@@ -9,6 +9,7 @@
    is a black bar (x 0-378) with a "•••" button; the Draw Graph / Display
    Table buttons follow the last row. */
 #include "gt.h"
+#include "vars.h"
 
 func_t gt_fn[NFUNC];
 int gt_nfn;                 /* rows in use (defined functions) */
@@ -192,8 +193,74 @@ static void fn_delete(int i)
     gt_nfn--;
 }
 
+//--- the function memories (vars.h): gt_fn is the copy the app works on --------
+
+static void fn_load(void)
+{
+    while(gt_nfn) {
+        func_t *f = &gt_fn[--gt_nfn];
+        m2_free(f->e);
+        if(f->e2) m2_free(f->e2);
+    }
+    int n = NFUNC;
+    while(n && vars_fn_empty(n - 1)) n--;
+    for(int i = 0; i < n; i++) {
+        vars_fnattr_t a = vars_fn_attr(i);
+        if(vars_fn_empty(i)) a = (vars_fnattr_t){ GT_Y, 0, 0, "\1\2\4\3"[i % NCOL], 1 };
+        func_t *f = &gt_fn[i];
+        f->type = a.type;
+        f->rel = a.rel < 5 ? a.rel : 0;
+        f->style = a.style < 5 ? a.style : 0;
+        f->colour = a.colour % POPUP_COLOURS;
+        f->on = a.on;
+        f->e = vars_fn_expr(i, 0);
+        if(!f->e) f->e = m2_new(NULL, 0, false);
+        f->e2 = vars_fn_expr(i, 1);
+        if(!f->e2 && a.type == GT_PARAM) f->e2 = m2_new(NULL, 0, false);
+    }
+    gt_nfn = n;
+}
+
+static void fn_save(void)
+{
+    for(int i = 0; i < NFUNC; i++) {
+        func_t const *f = &gt_fn[i];
+        if(i < gt_nfn)
+            vars_set_fn(i, (vars_fnattr_t){ f->type, f->rel, f->style, f->colour, f->on }, f->e,
+                        f->e2);
+        else vars_clear_fn(i);
+    }
+}
+
+/* The VARIABLE key: the shared menu over this app (its frames dim the whole
+   frame). The Function menu in it lists the rows as they are now. */
+static void variables(cursor_t *c, void (*behind)(void))
+{
+    fn_save();
+    varmenu_whole_frame = true;
+    varmenu_run(c, behind);
+    varmenu_whole_frame = false;
+}
+
+/* The row being typed, behind the popup */
+static cursor_t const *row_cursor;
+static int row_editing;
+static void behind_row(void) { gt_draw_functions(row_cursor, row_editing); }
+
+/* first: the key that starts the row afresh, or -1. K_VARIABLE: the menu
+   opens over the list, and a pick starts the row with that name (measured);
+   nothing picked, nothing happens. */
 static void edit_row(int i, int first)
 {
+    char picked[48] = "";
+    if(first == K_VARIABLE) {
+        expr_t *e = m2_new(NULL, 0, false);
+        cursor_t c = { e, 0 };
+        variables(&c, gt_behind_func);
+        m2_to_linear(e, picked, sizeof picked);
+        m2_free(e);
+        if(!picked[0]) return;
+    }
     if(i >= gt_nfn) {
         if(gt_nfn >= NFUNC) return;
         gt_fn[gt_nfn].e = m2_new(NULL, 0, false);
@@ -217,7 +284,8 @@ static void edit_row(int i, int first)
             /* typing on a row starts it afresh with that key */
             m2_clear(*ep);
             c.pos = 0;
-            keypad_type(&c, first);
+            if(picked[0]) m2_insert_string(&c, picked);
+            else keypad_type(&c, first);
         }
         while(1) {
             gt_draw_functions(&c, i);
@@ -228,6 +296,12 @@ static void edit_row(int i, int first)
             if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
             /* the variable key types the row type's variable: x, theta, T or Y */
             if(k == K_XTT) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]); continue; }
+            if(k == K_VARIABLE) {
+                row_cursor = &c;
+                row_editing = i;
+                variables(&c, behind_row);
+                continue;
+            }
             keypad_type(&c, k);
         }
         if(cancelled && saved) { m2_free(*ep); *ep = saved; saved = NULL; }
@@ -244,13 +318,16 @@ os_next_t gt_run(void)
 {
     popup_whole_frame = true;
     key_wait_release();
+    fn_load();
+    gt_table_reload();
+    if(fsel > frows() + 1) fsel = 0;
     while(1) {
         if(gt_tab == 0) gt_draw_functions(NULL, -1);
         else if(gt_tab == 1) gt_graph_screen();
         else gt_draw_table();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) return GO_HOME;
+        if(k == K_HOME) { fn_save(); return GO_HOME; }
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             gt_points_mode = 0;
@@ -281,10 +358,13 @@ os_next_t gt_run(void)
             continue;
         }
         if(gt_tab == 0 && k == K_VARIABLE) {
-            /* (its submenus have not been scraped, so they open nothing yet) */
-            static popitem_t const vm[5] = { { "Alpha", NULL, POP_CHEVRON }, { "Function", NULL, POP_CHEVRON },
-                { "Vector", NULL, POP_CHEVRON }, { "Matrix", NULL, POP_CHEVRON }, { "List", NULL, POP_CHEVRON } };
-            popup_list("Variable", vm, 5, 0, gt_behind_func);
+            if(fsel >= 0 && fsel < frows()) edit_row(fsel, K_VARIABLE);
+            else {          /* the header and the buttons: nowhere to put it */
+                expr_t *e = m2_new(NULL, 0, false);
+                cursor_t c = { e, 0 };
+                variables(&c, gt_behind_func);
+                m2_free(e);
+            }
             continue;
         }
         if(gt_tab == 0 && k == K_SETTINGS) { gt_setup_menu(gt_behind_func); continue; }

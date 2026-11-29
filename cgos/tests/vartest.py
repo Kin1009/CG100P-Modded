@@ -345,4 +345,73 @@ with Store([lst(0, [float(i) for i in range(1, 1000)])]) as s:
     sim('UP UP EXE HOME', s.dir, 'stat')          # a 1000th row is refused
     check('stat: a list stops at 999', len(list_in(saved(s), 0)[0]) == 999)
 
+# Graph&Table: the VARIABLE key on the Function tab, against the real OS
+F3 = 'XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE '
+for name, keys, cursor in [
+        ('gt_varmenu', 'VARIABLE', False),
+        ('gt_vartyped', 'VARIABLE OK OK', True),
+        ('gt_varback', 'VARIABLE OK OK BACK', False),
+        ('gt_varrow1', 'UP UP UP VARIABLE OK OK', True),
+        ('gt_varrow1back', 'UP UP UP VARIABLE OK OK BACK', False)]:
+    want, got = Image.open('varref/%s.png' % name).convert('RGB'), sim(F3 + keys, None, 'gt')
+    d = (q(want) != q(got)).any(axis=2)
+    if cursor:
+        dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
+        d &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))
+    check('screen ' + name, not d.sum(), '%d pixels' % d.sum())
+
+# the functions are y1-y20: kept over a restart, listed by Calculate's menu
+with Store() as s:
+    sim(F3 + 'HOME', s.dir, 'gt')
+    r = saved(s)
+    check('gt: three functions saved', sorted(i for t, i in r if t == FN) == [0, 1, 2], str(sorted(r)))
+    n = differ(sim('DOWN DOWN DOWN', s.dir, 'gt'), sim(F3, None, 'gt'), 'gt_reopen', None)
+    check('gt: shown after a fresh start', n == 0, '%d pixels' % n)
+    n = differ(sim('DOWN DOWN DOWN DOWN DOWN OK', s.dir, 'gt'),
+               sim(F3 + 'DOWN DOWN OK', None, 'gt'), 'gt_table', None)
+    check('gt: same table after a fresh start', n == 0, '%d pixels' % n)
+    n = differ(sim(OPEN + sub['fn'], s.dir), sim(OPEN + sub['fn']), 'gt_to_calc', None)
+    check('gt functions in Calculate\'s menu', n > 0)
+    sim('TOOLS UP OK OK HOME', s.dir, 'gt')       # Delete Formula: y1 goes, the rest move up
+    r2 = saved(s)
+    check('gt: Delete Formula saved',
+          sorted(i for t, i in r2 if t == FN) == [0, 1] and r2[FN, 0] == r[FN, 1] and r2[FN, 1] == r[FN, 2],
+          str(sorted(k for k in r2 if k[0] == FN)))
+    sim('TOOLS UP OK DOWN OK OK HOME', s.dir, 'gt')                      # Delete All
+    check('gt: Delete All saved', not [k for k in saved(s) if k[0] == FN])
+# every attribute a row has, through a visit to Graph&Table
+rows = [fn(0, [0x90, ('pow', chars('2'))], rel=2, style=3, colour=4, on=False),
+        fn(1, chars('3'), typ=2, second=[('sqrt', [0x90])]),
+        fn(3, [('frac', chars('1'), [0x90])], typ=1, colour=6)]
+with Store(rows) as s:
+    before = parse(s.read())
+    sim('DOWN UP HOME', s.dir, 'gt')
+    sim('1 AC 5 SHIFT XTT ALPHA XTT EXE HOME', s.dir)     # and another app's save
+    after = parse(s.read())
+    wrong = [k for k in before if k[0] == FN and after.get(k) != before[k]]
+    check('gt: rows unchanged by a visit (with a gap)', not wrong and (FN, 2) not in after,
+          str((wrong, sorted(after))))
+# Store List puts the table's column in the shared list; Statistics shows it
+with Store([lst(0, [9], b'OLD')]) as s:
+    sim(F3 + 'DOWN DOWN OK RIGHT TOOLS DOWN DOWN DOWN DOWN DOWN DOWN OK OK HOME', s.dir, 'gt')
+    got = list_in(saved(s), 0)
+    check('gt: Store List (y1 column)', got == ([-4, -3, 0, 5, 12], b'OLD'), repr(got))
+    with Store([lst(0, [-4, -3, 0, 5, 12], b'OLD')]) as t:
+        n = differ(sim('', s.dir, 'stat'), sim('', t.dir, 'stat'), 'gt_to_stat', None)
+    check('gt list shown by Statistics', n == 0, '%d pixels' % n)
+# Set Table Domain > List reads a list typed in Statistics, and follows it
+with Store(rows[:0]) as s:
+    sim('7 EXE 8 EXE HOME', s.dir, 'stat')
+    sim(F3 + 'DOWN DOWN OK TOOLS OK DOWN OK OK HOME', s.dir, 'gt')
+    a = sim('DOWN DOWN DOWN DOWN DOWN OK TOOLS OK DOWN OK OK', s.dir, 'gt')
+    with Store([lst(0, [7, 8])] + [rec(FN, k[1], v) for k, v in saved(s).items() if k[0] == FN]) as t:
+        b = sim('DOWN DOWN DOWN DOWN DOWN OK TOOLS OK DOWN OK OK', t.dir, 'gt')
+    check('gt: table from a Statistics list', differ(a, b, 'gt_domain', None) == 0)
+    check('gt: that table is not the range table',
+          differ(a, sim('DOWN DOWN DOWN DOWN DOWN OK', s.dir, 'gt'), 'gt_domain0', None) > 0)
+# a list longer than the table's rows
+with Store([lst(0, [float(i) for i in range(999)])] + rows[:1]) as s:
+    sim('DOWN DOWN DOWN OK TOOLS OK DOWN OK OK PGDOWN PGDOWN HOME', s.dir, 'gt')
+    check('gt: a 999-row list as table domain', len(list_in(saved(s), 0)[0]) == 999)
+
 print('passed %d of %d' % (good, total))
