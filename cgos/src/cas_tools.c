@@ -1313,3 +1313,37 @@ cx cas_parea(cx x, cx y, int t, cx t1, cx t2)
     cas_work("Between the limits:", A);
     return A;
 }
+
+//--- Fixed-point iteration (PG46) -----------------------------------------------------------------
+
+/* x(n+1) = g(x(n)) from x0, n steps: the values; the Working says whether it
+   converges (|g'| < 1 at the root) and how (staircase or cobweb) */
+cx cas_fixedpt(cx g, int s, cx x0, int n)
+{
+    double sv[S_COUNT], x = cas_eval(x0, NULL);
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    if(!isfinite(x) || n < 1 || n > 30) return 0;
+    cx vals[31];
+    int k = 0;
+    vals[k++] = c_flt(x);
+    for(int i = 0; i < n; i++) {
+        sv[s] = x;
+        x = cas_eval(g, sv);
+        if(!isfinite(x)) { cas_work("g has no value here: the iteration stops", 0); break; }
+        vals[k++] = c_flt(x);
+    }
+    cx d = cas_simplify(cas_diff(g, s));
+    cas_work("g'(x)=", d);
+    sv[s] = x;
+    double gd = cas_eval(d, sv);
+    if(isfinite(gd)) {
+        cas_work("g' at the last value=", c_flt(gd));
+        cas_work(fabs(gd) < 1 ? "|g'|<1 there: it converges" : "|g'|>1 there: it diverges (try another rearrangement)", 0);
+        cas_work(gd > 0 ? "g'>0: a staircase diagram" : "g'<0: a cobweb diagram", 0);
+    }
+    if(k >= 2) {
+        double a = c_float(vals[k - 2]), b = c_float(vals[k - 1]);
+        if(fabs(a - b) < 1e-9 * (1 + fabs(b))) cas_work("The values have settled: the root to this accuracy", 0);
+    }
+    return c_list(vals, k);
+}

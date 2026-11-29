@@ -123,3 +123,6 @@ tool pcart;2T+1;T^(2)
 tool pcart;3cos(T);2sin(T)
 tool parea;T^(2);2T;0;2
 tool parea;cos(T);sin(T);pi;0
+tool fixedpt;(x+5)^(1/3);2
+tool fixedpt;e^(~x);1
+tool fixedpt;x^(3)-5;2
