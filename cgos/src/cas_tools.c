@@ -1511,3 +1511,57 @@ cx cas_rth(cx r, cx n, cx p)
     if(!c_has_float(v) && first_letter(v) < 0) cas_work("=", c_flt(cas_eval(v, NULL)));
     return v;
 }
+
+//--- Triangle from vectors (PG59), linearised models (PG61) ---------------------------------------
+
+/* the triangle ABC from position vectors: area; sides and a verdict in the Working */
+cx cas_vtri(cx a, cx b, cx c)
+{
+    cx A[3], B[3], C[3], ab[3], ac[3], bc[3], cr[3];
+    int n1, n2, n3;
+    if(!vec3(a, A, &n1) || !vec3(b, B, &n2) || !vec3(c, C, &n3)) return 0;
+    for(int i = 0; i < 3; i++) {
+        ab[i] = cas_simplify(c_sub(B[i], A[i]));
+        ac[i] = cas_simplify(c_sub(C[i], A[i]));
+        bc[i] = cas_simplify(c_sub(C[i], B[i]));
+    }
+    cx lab = vlen(ab), lac = vlen(ac), lbc = vlen(bc);
+    cas_work("AB=", vlist(ab, n1)); cas_work("|AB|=", lab);
+    cas_work("AC=", vlist(ac, n1)); cas_work("|AC|=", lac);
+    cas_work("BC=", vlist(bc, n1)); cas_work("|BC|=", lbc);
+    vcross(ab, ac, cr);
+    cx area = cas_simplify(c_mul(c_rat(1, 2), vlen(cr)));
+    cas_work("Area=(1/2)|AB\xa9" "AC|=", area);
+    cx d1 = vdot(ab, ac);
+    cx ba[3];
+    for(int i = 0; i < 3; i++) ba[i] = c_neg(ab[i]);
+    cx dB = vdot(ba, bc), dC = vdot(ac, bc);
+    if(c_is(d1, 0)) cas_work("AB.AC=0: right angle at A", 0);
+    else if(c_is(dB, 0)) cas_work("BA.BC=0: right angle at B", 0);
+    else if(c_is(dC, 0)) cas_work("CA.CB=0: right angle at C", 0);
+    if(!c_cmp(lab, lac) || !c_cmp(lab, lbc) || !c_cmp(lac, lbc))
+        cas_work(!c_cmp(lab, lac) && !c_cmp(lab, lbc) ? "All sides equal: equilateral" : "Two sides equal: isosceles", 0);
+    return area;
+}
+
+/* y = a x^n (kind 1) or y = a b^x (kind 2) through two points: the model, and its straight line */
+cx cas_linmodel(int kind, cx p, cx q)
+{
+    cx P[3], Q[3];
+    int n1, n2;
+    if(!vec3(p, P, &n1) || !vec3(q, Q, &n2) || n1 != 2 || n2 != 2) return 0;
+    double x1 = cas_eval(P[0], NULL), y1 = cas_eval(P[1], NULL), x2 = cas_eval(Q[0], NULL), y2 = cas_eval(Q[1], NULL);
+    if(!(y1 > 0 && y2 > 0) || x1 == x2 || (kind == 1 && !(x1 > 0 && x2 > 0))) return 0;
+    if(kind == 1) {
+        cas_work("y=ax^n, so log y = log a + n log x: a straight line, gradient n", 0);
+        double nn = (log(y2) - log(y1)) / (log(x2) - log(x1)), a = y1 / pow(x1, nn);
+        cas_work("n=(log y2-log y1)/(log x2-log x1)=", c_flt(nn));
+        cas_work("a=", c_flt(a));
+        return c_rel(R_EQ, c_sym(24), c_mul(c_flt(a), c_pow(c_sym(23), c_flt(nn))));
+    }
+    cas_work("y=ab^x, so log y = log a + x log b: a straight line, gradient log b", 0);
+    double b = exp((log(y2) - log(y1)) / (x2 - x1)), a = y1 / pow(b, x1);
+    cas_work("log b=(log y2-log y1)/(x2-x1), b=", c_flt(b));
+    cas_work("a=", c_flt(a));
+    return c_rel(R_EQ, c_sym(24), c_mul(c_flt(a), c_pow(c_flt(b), c_sym(23))));
+}

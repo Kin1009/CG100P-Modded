@@ -51,6 +51,8 @@ int main(void)
             else if(!strcmp(name, "rational")) r = cas_rationalise(e[0]);
             else if(!strcmp(name, "logs")) r = cas_logcombine(e[0]);
             else if(!strcmp(name, "stat")) r = cas_statpts(e[0], S_X);
+            else if(!strcmp(name, "vtri")) r = cas_vtri(e[0], e[1], e[2]);
+            else if(!strcmp(name, "linmodel")) { int64_t k = 1; c_integer(e[0], &k); r = cas_linmodel((int)k, e[1], e[2]); }
             else if(!strcmp(name, "rth")) r = cas_rth(e[0], e[1], e[2]);
             else if(!strcmp(name, "circle")) r = cas_circle(e[0]);
             else if(!strcmp(name, "circle3")) r = cas_circle3(e[0], e[1], e[2]);
