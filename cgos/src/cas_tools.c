@@ -938,3 +938,84 @@ cx cas_cpdf(cx f, int s, cx a, cx b)
     }
     return c_list(out, no);
 }
+
+//--- Matrices with letters (PG25) ------------------------------------------------------------------
+
+/* a list of n lists of n: the entries in e[i*n+j]; n, or 0 */
+static int as_square(cx m, cx *e)
+{
+    if(c_type(m) != C_LIST) return 0;
+    int n = c_n(m);
+    if(n < 1 || n > 4) return 0;
+    for(int i = 0; i < n; i++) {
+        cx r = c_arg(m, i);
+        if(c_type(r) != C_LIST || c_n(r) != n) return 0;
+        for(int j = 0; j < n; j++) e[i * n + j] = c_arg(r, j);
+    }
+    return n;
+}
+
+static cx det_of(cx const *e, int n)
+{
+    if(n == 1) return e[0];
+    if(n == 2) return cas_expand(c_sub(c_mul(e[0], e[3]), c_mul(e[1], e[2])));
+    cx t[4], sub[9];
+    for(int j = 0; j < n; j++) {
+        int k = 0;
+        for(int r = 1; r < n; r++) for(int c = 0; c < n; c++) if(c != j) sub[k++] = e[r * n + c];
+        cx m = c_mul(e[j], det_of(sub, n - 1));
+        t[j] = j % 2 ? c_neg(m) : m;
+    }
+    return cas_expand(c_sum(t, n));
+}
+
+/* the determinant; with a letter, the values that make it singular */
+cx cas_mdet(cx m)
+{
+    cx e[16];
+    int n = as_square(m, e);
+    if(!n) return 0;
+    if(n == 3) cas_work("Expand along the top row", 0);
+    cx d = cas_simplify(det_of(e, n));
+    cas_work("det=", d);
+    int u = -1;
+    for(int q = 0; q < S_PI && u < 0; q++) if(!c_free_of(d, q)) u = q;
+    if(u >= 0) {
+        int e0 = cas_error;
+        cx sol = cas_solve(d, u);
+        if(!cas_error && sol && c_type(sol) == C_LIST) {
+            cas_work("Singular (no inverse) when det=0:", sol);
+            cas_work("Otherwise it has an inverse", 0);
+        }
+        cas_error = e0;
+    }
+    else cas_work(c_is(d, 0) ? "det=0: singular, no inverse" : "det\xe6\x93" "0: it has an inverse", 0);
+    return d;
+}
+
+/* the inverse, adjugate over determinant (2x2 and 3x3) */
+cx cas_minv(cx m)
+{
+    cx e[16];
+    int n = as_square(m, e);
+    if(n < 2 || n > 3) return 0;
+    cx d = cas_simplify(det_of(e, n));
+    cas_work("det=", d);
+    if(c_is(d, 0)) { cas_work("det=0: singular, no inverse", 0); cas_error = CAS_MATH; return 0; }
+    cx rows[3];
+    for(int i = 0; i < n; i++) {
+        cx row[3];
+        for(int j = 0; j < n; j++) {
+            /* cofactor of (j, i): the adjugate is the transposed cofactors */
+            cx sub[4];
+            int k = 0;
+            for(int r = 0; r < n; r++) for(int c = 0; c < n; c++) if(r != j && c != i) sub[k++] = e[r * n + c];
+            cx cf = n == 2 ? sub[0] : det_of(sub, 2);
+            if((i + j) % 2) cf = c_neg(cf);
+            row[j] = cas_simplify(c_div(cf, d));
+        }
+        rows[i] = c_list(row, n);
+    }
+    cas_work("Inverse = (1/det) \xa9 adjugate (cofactors, transposed)", 0);
+    return c_list(rows, n);
+}

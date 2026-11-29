@@ -136,6 +136,8 @@ int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal whe
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym */
 cx cas_trigexpand(cx f);
+cx cas_mdet(cx m);                                      /* det of {{..},{..}} with letters; singular values in the Working */
+cx cas_minv(cx m);                                      /* inverse with letters (2x2, 3x3) */
 cx cas_dtable(cx xs, cx ps);                            /* discrete table (one letter): k, E(X), Var(X) */
 cx cas_cpdf(cx f, int sym, cx a, cx b);                /* continuous pdf on [a,b]: k, E, Var, median */
 cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */

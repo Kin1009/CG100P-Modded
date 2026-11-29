@@ -103,3 +103,8 @@ tool dtable;{0,1,2};{1/4,1/2,1/4}
 tool cpdf;K*x^(2);0;3
 tool cpdf;x/2;0;2
 tool cpdf;K*(4-x^(2));0;2
+tool mdet;{{K,2},{3,K+1}}
+tool mdet;{{1,2,K},{0,K,1},{2,1,1}}
+tool minv;{{K,1},{2,3}}
+tool minv;{{1,2,0},{0,1,1},{1,0,2}}
+tool mdet;{{1,2},{2,4}}
