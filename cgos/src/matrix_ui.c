@@ -14,11 +14,13 @@
 #include "vars.h"
 #include "matrix.h"
 #include "matrix_ui.h"
+#include "err_assets.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern bopti_image_t img_status_list, img_mod_shift, img_mod_alpha, img_mod_alock;
+extern bopti_image_t img_tabs_vec, img_tabs_mat, img_calc_tabs;
 bool keypad_type(cursor_t *c, int k);
 int keypad_mod(void);
 void popup_dim(void);
@@ -26,9 +28,10 @@ void popup_dim(void);
 #define COL_X(j)  (48 + 84 * (j))
 #define COL_W     72
 #define ROW_Y(r)  (54 + 24 * (r))
-#define VIS_COLS  ((at_right(OS_W) - 58) / 84)
-#define VIS_ROWS  ((at_bottom(191) - 51) / 24 + 0)
-#define ENTRY_Y   at_bottom(192)
+#define VIS_COLS  ((at_right(OS_W) - 36) / 84)      /* 4 on the OS's screen */
+#define VIS_ROWS  ((at_bottom(171) - 51) / 24)      /* 5 */
+#define ENTRY_Y   at_bottom(168)
+#define CH_FRAC_LINE 0xBB       /* the linear fraction mark that FRAC types here */
 
 /* The window: a variable (slot >= 0) or an answer (read only) */
 typedef struct {
@@ -64,6 +67,16 @@ static void centred(int mid, int y, uint16_t fg, char const *t)
     os_text(FR_X + mid - os_text_width(OSF_MENU, t) / 2, FR_Y + y, OSF_MENU, fg, t);
 }
 
+/* "more columns" arrows beside the first or last number: 11 x 10, blue */
+static void arrow(int x, bool left)
+{
+    static uint16_t const bits[10] = { 0x060, 0x0e0, 0x1c0, 0x380, 0x7ff, 0x7ff, 0x380, 0x1c0, 0x0e0, 0x060 };
+    for(int r = 0; r < 10; r++)
+        for(int i = 0; i < 11; i++)
+            if(bits[r] >> (10 - (left ? i : 10 - i)) & 1)
+                gint_vram[DWIDTH * (FR_Y + 30 + r) + FR_X + x + i] = 0x001f;
+}
+
 static void window_draw(win_t *w)
 {
     int rows = 0, cols = 0;
@@ -75,9 +88,11 @@ static void window_draw(win_t *w)
     else if(mod == 2) dimage(FR_X + 16, FR_Y, &img_mod_alpha);
     else if(mod == 3) dimage(FR_X + 16, FR_Y, &img_mod_alock);
 
-    char name[8] = "Ans";
-    if(w->slot >= 0 && w->slot % 27 != VARS_ANS) { name[0] = 'A' + w->slot % 27; name[1] = 0; }
-    os_text(FR_X, FR_Y + 24, OSF_MATH, OS_BLACK, name);
+    if(w->slot >= 0 && w->slot % 27 != VARS_ANS) {
+        char name[2] = { 'A' + w->slot % 27, 0 };
+        os_text(FR_X, FR_Y + 24, OSF_MATH, OS_BLACK, name);
+    }
+    else os_text(FR_X + 1, FR_Y + 30, OSF_MENU, OS_BLACK, "Ans");
 
     int vc = VIS_COLS, vr = VIS_ROWS;
     if(w->c < w->left) w->left = w->c;
@@ -88,18 +103,24 @@ static void window_draw(win_t *w)
     int nr = rows - w->top < vr ? rows - w->top : vr;
 
     for(int j = 0; j < nc; j++) {
-        char t[8];
+        char t[12];
         snprintf(t, sizeof t, "%d", w->left + j + 1);
         centred(COL_X(j) + COL_W / 2, 27, OS_BLACK, t);
         bar(COL_X(j), 45, COL_X(j) + COL_W - 1, 45);
     }
-    int y1 = 54 + 24 * nr - 12, xl = 38, xr = COL_X(nc - 1) + COL_W + 9;
-    bar(xl, 54, xl, y1);
-    bar(xl, 54, xl + 6, 54);
-    bar(xl, y1, xl + 6, y1);
-    bar(xr, 54, xr, y1);
-    bar(xr - 6, 54, xr, 54);
-    bar(xr - 6, y1, xr, y1);
+    if(w->left > 0) arrow(37, true);
+    if(w->left + nc < cols) arrow(COL_X(nc - 1) + 60, false);
+    /* the brackets: their ends only where the first or last row is on screen;
+       the right one only beside the last column */
+    bool at_top = w->top == 0, at_end = w->top + nr == rows;
+    int y0 = at_top ? 54 : 48, y1 = at_end ? 54 + 24 * nr - 12 : 48 + 24 * nr - 1;
+    for(int side = 0; side < 2; side++) {
+        if(side && w->left + nc < cols) break;
+        int x = side ? COL_X(nc - 1) + COL_W + 9 : 38, x2 = side ? x - 6 : x;
+        bar(x, y0, x, y1);
+        if(at_top) bar(x2, y0, x2 + 6, y0);
+        if(at_end) bar(x2, y1, x2 + 6, y1);
+    }
 
     for(int i = 0; i < nr; i++) {
         char t[16];
@@ -124,29 +145,24 @@ static void window_draw(win_t *w)
         int ew, up, down;
         m2_measure(e, &ew, &up, &down);
         /* a stacked fraction stands higher */
-        m2_draw(e, at_right(378) - ew, down > 21 ? at_bottom(215) - down : ENTRY_Y, NULL);
+        m2_draw(e, at_right(378) - ew, down > 21 ? at_bottom(191) - down : ENTRY_Y, NULL);
         m2_free(e);
     }
+    os_tabs(w->slot < 0 ? &img_calc_tabs : w->slot >= 27 ? &img_tabs_vec : &img_tabs_mat);
 }
 
 static void window_behind(void) { window_draw(shown); }
 
 //--- Dialogs ----------------------------------------------------------------------
 
-/* Calculate's popups have the dotted rule above their first row */
-static void rule_above(int i, int y, bool s)
-{
-    if(i == 0 && !s)
-        for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + y - 4) + OS_X + x] = OS_BLACK;
-}
-
 static int menu(char const *title, char const *const *labels, int n, unsigned subs, void (*behind)(void))
 {
     popitem_t it[5];
     for(int i = 0; i < n; i++) it[i] = (popitem_t){ labels[i], NULL, (subs >> i & 1) ? POP_CHEVRON : 0 };
-    popup_art = rule_above;
+    bool whole = popup_whole_frame;
+    popup_whole_frame = true;           /* (it draws the line under the title) */
     int r = popup_list(title, it, n, 0, behind);
-    popup_art = NULL;
+    popup_whole_frame = whole;
     return r;
 }
 
@@ -174,44 +190,160 @@ static int typed_value(expr_t const *e, value_t *out)
     return rc;
 }
 
-/* A dialog of up to three numbers: a number key (or EXE) types into the lit
-   row, EXE there moves on, OK accepts. k[] gets the values, whole[] says
-   which must be whole numbers from 1. */
-static bool form(char const *title, char const *const *labels, int n, value_t *v, unsigned whole,
-                 void (*behind)(void))
+/* A badge greyed as the OS does on a row that takes typed numbers: the
+   disc's outline stays solid and its inside is dithered. popup.c draws the
+   solid badge; this reads it back. */
+static void grey_badge(int y, int k, bool sel)
 {
-    char text[3][24];
-    popitem_t it[3];
-    int sel = 0;
+    uint16_t *at = gint_vram + DWIDTH * (OS_Y + y - 2) + OS_X + 40;
+    uint16_t ink = sel ? OS_WHITE : OS_BLACK;
+    uint32_t on[22] = { 0 }, disc[24] = { 0 };
+    popup_badge(40, y - 2, k, sel);
+    for(int r = 0; r < 22; r++) {
+        int first = -1, last = -1;
+        for(int i = 0; i < 24; i++)
+            if(at[DWIDTH * r + i] == ink) {
+                on[r] |= 1u << i;
+                if(first < 0) first = i;
+                last = i;
+            }
+        for(int i = first; i >= 0 && i <= last; i++) disc[r + 1] |= 1u << i;
+    }
+    for(int r = 0; r < 22; r++)
+        for(int i = 0; i < 24; i++) {
+            if(!(disc[r + 1] >> i & 1)) continue;
+            bool edge = r == 0 || r == 21 || i == 0 || i == 23 || !(disc[r] >> i & 1) || !(disc[r + 2] >> i & 1)
+                || !(disc[r + 1] >> (i - 1) & 1) || !(disc[r + 1] >> (i + 1) & 1);
+            bool b = edge || ((on[r] >> i & 1) && !((i + r) & 1));
+            at[DWIDTH * r + i] = b == !sel ? OS_BLACK : OS_WHITE;
+        }
+}
+
+/* The "Confirm" button at x 259, 88 x 23: each row's left edge (its first and
+   last pixel), mirrored on the right; lit, it is filled */
+static void button(int y, bool lit)
+{
+    static uint8_t const edge[23][2] = { {8,43}, {6,7}, {4,5}, {3,4}, {2,3}, {2,2}, {1,1}, {1,1}, {0,0}, {0,0},
+        {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {1,1}, {1,1}, {2,2}, {2,3}, {3,4}, {4,5}, {6,7}, {8,43} };
+    for(int r = 0; r < 23; r++) {
+        int a = edge[r][0], z = lit ? 43 : edge[r][1];
+        drect(OS_X + 259 + a, OS_Y + y - 3 + r, OS_X + 259 + z, OS_Y + y - 3 + r, OS_BLACK);
+        drect(OS_X + 346 - z, OS_Y + y - 3 + r, OS_X + 346 - a, OS_Y + y - 3 + r, OS_BLACK);
+    }
+    os_text(OS_X + 269, OS_Y + y + 1, OSF_MENU, lit ? OS_WHITE : OS_BLACK, "Confirm");
+}
+
+/* The OS's number form: a title at the top left, rows of values and Confirm,
+   standing on the panel's foot */
+typedef struct {
+    char const *title;
+    char const *const *labels;
+    int n, sel;
+    value_t *v;
+    bool underline;                 /* the row operations' values have a line */
+    void (*behind)(void);
+} form_t;
+static form_t const *formed;
+
+static void form_draw(void)
+{
+    form_t const *f = formed;
+    int y0 = f->n == 3 ? 94 : 116;
+    f->behind();
+    popup_dim();
+    popup_frame(35, f->n == 3 ? 165 : 162);
+    os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, f->title);
+    for(int i = 0; i <= f->n; i++) {
+        int y = y0 + 25 * i;
+        bool s = i == f->sel;
+        popup_row(y, s && i < f->n, i < f->n && !s && (i + 1 != f->sel || f->sel == f->n), false);
+        if(i == 0 && !s) popup_row(y - 25, false, true, false);
+        if(f->sel < f->n) grey_badge(y, i, s && i < f->n);
+        else popup_badge(40, y - 2, i, false);
+        if(i == f->n) { button(y, s); break; }
+        uint16_t fg = s ? OS_WHITE : OS_BLACK;
+        char t[24];
+        vars_value_text(f->v[i].d, t, sizeof t);
+        os_text(OS_X + 67, OS_Y + y, OSF_MENU, fg, f->labels[i]);
+        int vw = os_text_width(OSF_MENU, t);
+        os_text(OS_X + 336 - vw, OS_Y + y, OSF_MENU, fg, t);
+        if(f->underline) drect(OS_X + 337 - vw, OS_Y + y + 18, OS_X + 334, OS_Y + y + 18, fg);
+    }
+}
+
+/* Typing one of the form's values, in the error panel's frame over the form:
+   "m:" and the field on the right. True on EXE. */
+static bool form_value(char const *label, expr_t *e, int first)
+{
+    cursor_t c = { e, 0 };
+    if(first >= 0) keypad_type(&c, first);
+    char name[12];
+    snprintf(name, sizeof name, "%s:", label);
     key_wait_release();
     while(1) {
-        for(int i = 0; i < n; i++) {
-            if(v[i].n || v[i].d) vars_value_text(v[i].d, text[i], sizeof text[i]);
-            else text[i][0] = 0;
-            it[i] = (popitem_t){ labels[i], text[i], POP_VALUE };
-        }
-        popup_draw(title, it, n, sel, behind);
+        form_draw();
+        popup_dim();
+        for(int r = 0; r < ERR_H; r++)
+            for(int x = 0; x < ERR_W; x++) {
+                int i = r * ERR_W + x;
+                int p = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+                if(p == 3 || (p == 2 && r > 20 && r < ERR_H - 14 && x > 10 && x < ERR_W - 15)) p = 1;
+                if(p) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + x] = p == 1 ? OS_WHITE : OS_BLACK;
+            }
+        os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label[0] ? name : "");
+        int w, up, down;
+        m2_measure(e, &w, &up, &down);
+        m2_draw(e, at_mid_x(w > 54 ? 324 - w : 270), at_mid_y(120), &c);
+        drect(OS_X + 270, OS_Y + 144, OS_X + 326, OS_Y + 145, OS_BLACK);
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + n - 1) % n;
-        else if(k == K_DOWN) sel = (sel + 1) % n;
-        else if(k == K_BACK || k == K_AC || k == K_TOOLS) break;
-        else if(k == K_OK) {
-            bool ok = true;
-            for(int i = 0; i < n; i++) {
-                int64_t w;
-                if((whole >> i & 1) && (!ev_whole(v[i], &w) || w < 1 || w > VARS_MAT_MAX)) ok = false;
+        if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
+        if(k == K_BACK) { key_wait_release(); return false; }
+        if(k == K_AC) { m2_clear(e); c = (cursor_t){ e, 0 }; continue; }
+        keypad_type(&c, k);
+    }
+}
+
+/* Up to three values: a number key (or EXE) types into the lit row, EXE there
+   moves on, and EXE or OK on Confirm accepts. whole says which values must be
+   whole numbers from 1. BACK or AC: false. */
+static bool form(char const *title, char const *const *labels, int n, value_t *v, unsigned whole,
+                 bool underline, void (*behind)(void))
+{
+    form_t f = { title, labels, n, 0, v, underline, behind };
+    key_wait_release();
+    while(1) {
+        formed = &f;
+        form_draw();
+        dupdate();
+        int k = key_wait();
+        bool digit = k == K_0 || k == K_1 || k == K_2 || k == K_3 || k == K_4 || k == K_5 || k == K_6
+                     || k == K_7 || k == K_8 || k == K_9;
+        if(f.sel == n) {                    /* on Confirm the badges pick rows */
+            int pick = k == K_1 ? 0 : k == K_2 ? 1 : k == K_3 ? 2 : k == K_4 ? 3 : -1;
+            if(pick == n || k == K_OK || k == K_EXE) {
+                bool ok = true;
+                for(int i = 0; i < n; i++) {
+                    int64_t w;
+                    if((whole >> i & 1) && (!ev_whole(v[i], &w) || w < 1 || w > VARS_MAT_MAX)) ok = false;
+                }
+                if(ok) { key_wait_release(); return true; }
+                popup_message("Argument ERROR", NULL, behind);
+                continue;
             }
-            if(ok) { key_wait_release(); return true; }
-            popup_message("Argument ERROR", NULL, behind);
+            if(pick >= 0 && pick < n) { f.sel = pick; continue; }
         }
-        else if(k == K_EXE || k == K_SHIFT || (k >= K_0 && k <= K_9) || k == K_MINUS || k == K_DOT) {
+        if(k == K_UP) f.sel = (f.sel + n) % (n + 1);
+        else if(k == K_DOWN) f.sel = (f.sel + 1) % (n + 1);
+        else if(k == K_BACK || k == K_AC || k == K_TOOLS) break;
+        else if(f.sel < n && (digit || k == K_EXE || k == K_OK || k == K_SHIFT || k == K_MINUS || k == K_DOT)) {
             expr_t *e = m2_new(NULL, 0, false);
             if(k == K_SHIFT) keypad_type(&(cursor_t){ e, 0 }, k);
-            if(popup_value(labels[sel], e, behind, k == K_EXE || k == K_SHIFT ? -1 : k) && !m2_empty(e)) {
-                int rc = typed_value(e, &v[sel]);
+            if(form_value(labels[f.sel], e, k == K_EXE || k == K_OK || k == K_SHIFT ? -1 : k) && !m2_empty(e)) {
+                int rc = typed_value(e, &v[f.sel]);
+                formed = &f;
                 if(rc) popup_message(ev_message(rc), NULL, behind);
-                else if(sel < n - 1) sel++;
+                else f.sel++;
             }
             m2_free(e);
         }
@@ -220,12 +352,12 @@ static bool form(char const *title, char const *const *labels, int n, value_t *v
     return false;
 }
 
-/* "Dimension": rows and columns; false if cancelled */
-static bool ask_dim(char const *title, int *rows, int *cols, int max, void (*behind)(void))
+/* "Dimension m×n": false if cancelled */
+static bool ask_dim(int *rows, int *cols, int max, void (*behind)(void))
 {
-    static char const *const l[2] = { "m (Rows):", "n (Columns):" };
-    value_t v[2] = { ev_frac(*rows, 1), ev_frac(*cols, 1) };
-    while(form(title, l, 2, v, 3, behind)) {
+    static char const *const l[2] = { "m", "n" };
+    value_t v[2] = { ev_frac(*rows ? *rows : 1, 1), ev_frac(*cols ? *cols : 1, 1) };
+    while(form("Dimension m" CH_MUL "n", l, 2, v, 3, false, behind)) {
         *rows = (int)v[0].d;
         *cols = (int)v[1].d;
         if(*rows <= max && *cols <= max) return true;
@@ -239,7 +371,7 @@ static bool set_dimension(int slot, void (*behind)(void))
 {
     int r = 0, c = 0;
     mat_var_dim(slot, &r, &c);
-    if(!ask_dim("Dimension", &r, &c, VARS_MAT_MAX, behind)) return false;
+    if(!ask_dim(&r, &c, VARS_MAT_MAX, behind)) return false;
     if(slot >= 27 && r != 1 && c != 1) { popup_message("Dimension ERROR", NULL, behind); return false; }
     if(!mat_var_dimension(slot, r, c)) { popup_message("Memory ERROR", NULL, behind); return false; }
     return true;
@@ -274,13 +406,13 @@ static void change_lines(win_t *w, bool row, int at, bool add)
 /* Swap, *Row, *Row+, Row+ (rows counted from 1 in the dialogs) */
 static void row_operation(win_t *w, int op)
 {
-    static char const *const l[4][3] = {
-        { "Row m:", "Row n:", NULL }, { "k:", "Row m:", NULL },
-        { "k:", "Row m:", "Row n:" }, { "Row m:", "Row n:", NULL } };
+    static char const *const l[4][3] = { { "m", "n", NULL }, { "k", "m", NULL }, { "k", "m", "n" }, { "m", "n", NULL } };
     static uint8_t const count[4] = { 2, 2, 3, 2 }, whole[4] = { 3, 2, 6, 3 };
-    static char const *const titles[4] = { "Swap", CH_MUL "Row", CH_MUL "Row+", "Row+" };
-    value_t v[3] = { ev_frac(0, 1), ev_frac(0, 1), ev_frac(0, 1) };
-    if(!form(titles[op], l[op], count[op], v, whole[op], window_behind)) return;
+    static char const *const titles[4] = {
+        "Swap Row m\xE6\x94Row n", "k" CH_MUL "Row m\xE6\x91Row m",
+        "k" CH_MUL "Row m+Row n\xE6\x91Row n", "Row m+Row n\xE6\x91Row n" };
+    value_t v[3] = { ev_frac(1, 1), ev_frac(1, 1), ev_frac(1, 1) };
+    if(!form(titles[op], l[op], count[op], v, whole[op], true, window_behind)) return;
     int rows, cols;
     if(!dims(w, &rows, &cols)) return;
     value_t k = ev_frac(1, 1);
@@ -317,6 +449,13 @@ static void end_entry(win_t *w)
     w->entry = NULL;
 }
 
+/* A key typed into the entry; the window types linearly, FRAC as a mark */
+static bool type(win_t *w, int k)
+{
+    if(k == K_FRAC && keypad_mod() == 0) { m2_insert_char(&w->cur, CH_FRAC_LINE); return true; }
+    return keypad_type(&w->cur, k);
+}
+
 /* EXE on a typed entry: stores it and moves along the row, then down */
 static void commit(win_t *w)
 {
@@ -337,7 +476,7 @@ static void commit(win_t *w)
 static void tools(win_t *w)
 {
     static char const *const mat_items[4] = { "Row Operation", "Row", "Column", "Edit" };
-    static char const *const ops[4] = { "Swap", CH_MUL "Row", CH_MUL "Row+", "Row+" };
+    static char const *const ops[4] = { "Swap", "*Row", "*Row+", "Row+" };
     static char const *const lines[3] = { "Delete", "Insert", "Add" };
     bool vct = w->slot >= 27;
     int first = vct ? 1 : 0;
@@ -346,12 +485,12 @@ static void tools(win_t *w)
     s += first;
     if(s == 3) start_entry(w, true);
     else if(s == 0) {
-        int op = menu("Row Operation", ops, 4, 0, window_behind);
+        int op = menu("Tools > Row Operation", ops, 4, 0, window_behind);
         if(op >= 0) row_operation(w, op);
     }
     else {
         bool row = s == 1;
-        int a = menu(row ? "Row" : "Column", lines, 3, 0, window_behind);
+        int a = menu(row ? "Tools > Row" : "Tools > Column", lines, 3, 0, window_behind);
         if(a >= 0) change_lines(w, row, (row ? w->r : w->c) + (a == 2), a != 0);
     }
 }
@@ -373,22 +512,26 @@ static bool window_run(int slot, value_t const *ans)
             if(k == K_EXE || k == K_OK) { commit(&w); continue; }
             if(k == K_BACK) { end_entry(&w); continue; }
             if(k == K_AC) { m2_clear(w.entry); w.cur = (cursor_t){ w.entry, 0 }; continue; }
-            keypad_type(&w.cur, k);
+            type(&w, k);
             continue;
         }
         int rows, cols;
         if(!dims(&w, &rows, &cols)) break;
         if(k == K_BACK || k == K_OK) break;
-        if(k == K_UP && w.r > 0) w.r--;
-        else if(k == K_DOWN && w.r < rows - 1) w.r++;
-        else if(k == K_LEFT && w.c > 0) w.c--;
-        else if(k == K_RIGHT && w.c < cols - 1) w.c++;
-        else if(slot < 0 || k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT) continue;
+        if(k == K_UP) w.r = (w.r + rows - 1) % rows;
+        else if(k == K_DOWN) w.r = (w.r + 1) % rows;
+        else if(k == K_LEFT || k == K_RIGHT) {         /* on to the next row */
+            int n = rows * cols, at = w.r * cols + w.c;
+            at = (at + (k == K_RIGHT ? 1 : n - 1)) % n;
+            w.r = at / cols;
+            w.c = at % cols;
+        }
+        else if(slot < 0) continue;
         else if(k == K_TOOLS) tools(&w);
         else if(k != K_EXE && k != K_AC && k != K_DEL && k != K_FORMAT && k != K_SETTINGS
                 && k != K_VARIABLE && k != K_CATALOG) {
             start_entry(&w, false);
-            if(!keypad_type(&w.cur, k) || m2_empty(w.entry)) end_entry(&w);
+            if(!type(&w, k) || m2_empty(w.entry)) end_entry(&w);
         }
     }
     if(w.entry) end_entry(&w);
@@ -406,8 +549,16 @@ bool mat_ui_list_key(bool vct, int i, int key, void (*behind)(void))
     int slot = MAT_SLOT(vct, i), rows, cols;
     bool have = mat_var_dim(slot, &rows, &cols);
     if(key == K_TOOLS) {
-        static char const *const items[3] = { "Dimension", "Delete", "Delete All" };
-        int s = menu("Tools", items, 3, 0, behind);
+        static char const *const items[4] = { "Dimension", "CSV", "Delete", "Delete All" };
+        static char const *const vitems[3] = { "Dimension", "Delete", "Delete All" };
+        static char const *const csv[2] = { "Load", "Save As" };
+        int s = vct ? menu("Tools", vitems, 3, 0, behind) : menu("Tools", items, 4, 2, behind);
+        if(!vct && s > 0) {
+            /* CSV files are not read or written yet */
+            if(s == 1) menu("Tools > CSV", csv, 2, 0, behind);
+            s--;
+            if(s == 0) return false;
+        }
         if(s == 0 && set_dimension(slot, behind)) return window_run(slot, NULL);
         if(s == 1 && have && confirm(vct ? "Delete Vector?" : "Delete Matrix?", behind)) mat_var_store(slot, NULL);
         if(s == 2 && confirm(vct ? "Delete All Vectors?" : "Delete All Matrices?", behind))
@@ -423,5 +574,5 @@ void mat_ui_window(value_t const *v) { window_run(-1, v); }
 void mat_ui_template(cursor_t *c, void (*behind)(void))
 {
     int rows = 0, cols = 0;
-    if(ask_dim("m" CH_MUL "n", &rows, &cols, 6, behind)) m2_insert_grid(c, rows, cols);
+    if(ask_dim(&rows, &cols, 6, behind)) m2_insert_grid(c, rows, cols);
 }

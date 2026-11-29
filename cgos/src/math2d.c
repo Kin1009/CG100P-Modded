@@ -383,12 +383,12 @@ static expr_t *cell_box(expr_t const *e)
     return e->parent && e->parent->it[e->parent_item].kind == IT_CELL ? e->parent : NULL;
 }
 
-/* Geometry, measured on OS 02.20 (the manual's screen pictures, which match
-   the real screen pixel for pixel): entries centred in columns 21 apart, the
-   first 18 from the left, 18 after the last; rows 6 apart. Two rows or more:
-   the brackets run from a row above the first entry to the foot of the last,
-   their top ceil(height / 2) - 12 rows above the line. One flat row: the
-   line is the entries' line and the brackets are the characters [ ]. */
+/* Geometry, measured on OS 02.20 (the emulator, and the manual's screen
+   pictures, which match the real screen pixel for pixel): entries centred in
+   columns 21 apart, the first 18 from the left, 18 after the last; rows 6
+   apart. Two rows or more: the brackets run from a row above the first entry
+   to the foot of the last. One flat row: the line is the entries' line and
+   the brackets are the characters [ ]. */
 static int grid_colw(item_t const *it, int j)
 {
     int rows = it->code >> 8, cols = it->code & 255, best = 0;
@@ -422,22 +422,26 @@ static void grid_size(item_t const *it, int *w, int *up, int *down, bool *flat, 
 {
     int rows = it->code >> 8, cols = it->code & 255, W = 36 + 21 * (cols - 1);
     for(int j = 0; j < cols; j++) W += grid_colw(it, j);
-    int L = 0, u0 = 0, d = 21;
+    int L = 0, u0 = 0, d = 21, mid = 0, below = 0;
     for(int i = 0; i < rows; i++) {
         int u;
         if(i) L += d + 6;
         grid_row(it, i, &u, &d);
         if(i) L += u; else u0 = u;
+        if(i == (rows - 1) / 2) mid = L;
+        if(i == rows / 2) below = L;
     }
+    /* the line's entries: the middle row of an odd number; for an even number
+       between the two middle ones, a row and a half high */
+    if(!(rows & 1)) mid = (mid + below - 3) / 2;
     *w = W;
     *flat = rows == 1 && u0 == 0 && d == 21;
     /* (the [ ] reach a row below the line; stacking counts it as a character) */
     if(*flat) { *up = 0; *down = 21; *l0 = 0; return; }
     if(rows == 1) { *up = u0 + 1; *down = d; *l0 = 0; return; }
-    int H = u0 + 1 + L + d + 1;                      /* the bracket's rows */
-    *up = (H + 1) / 2 - 12;
-    *down = H - 1 - *up;
-    *l0 = -*up + 1 + u0;
+    *up = mid + u0 + 1;
+    *down = L + d - mid;
+    *l0 = -mid;
 }
 
 static void grid_draw(item_t const *it, int x, int L, cursor_t const *c)
@@ -1170,6 +1174,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "<" }, { 0xE691, ">" },
         { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
         { 0x10, "<=" }, { 0x11, "!=" }, { 0x12, ">=" },
+        { 0xBB, "/" },                       /* the linear fraction mark (matrix_ui.c) */
         /* typed from the Catalog */
         { 0xB5, "10" }, { 0xE5B1, "nPr" }, { 0x1C, "nCr" },
     };
