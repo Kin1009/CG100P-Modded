@@ -58,6 +58,75 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
     return true;
 }
 
+/* Working for diff: the rule at the top of the expression */
+static void log_diff(cx a, int v)
+{
+    if(c_free_of(a, v)) return;
+    int nl = 0;
+    cx lin[2];
+    bool linear_arg = false;
+    (void)lin; (void)nl;
+    if(c_type(a) == C_ADD) { cas_work("Differentiate term by term", 0); return; }
+    if(c_type(a) == C_MUL) {
+        cx u = c_int(1), w = c_int(1), k = c_int(1);
+        int nf = 0;
+        bool quot = false;
+        for(int i = 0; i < c_n(a); i++) {
+            cx t = c_arg(a, i);
+            int64_t e;
+            if(c_free_of(t, v)) { k = c_mul(k, t); continue; }
+            if(c_type(t) == C_POW && c_integer(c_arg(t, 1), &e) && e < 0 && !c_free_of(c_arg(t, 0), v)) { w = c_mul(w, c_powi(c_arg(t, 0), (int)-e)); quot = true; continue; }
+            u = c_mul(u, t);
+            nf++;
+        }
+        if(quot && nf >= 1) {
+            cas_work("Quotient rule: u=", u); cas_work("v=", w);
+            cas_work("du/dx=", cas_diff(u, v)); cas_work("dv/dx=", cas_diff(w, v));
+            cas_work("(v du/dx - u dv/dx)/v\xe5\xc2" "", 0);
+            return;
+        }
+        if(nf >= 2) {
+            cx first = 0, rest = c_int(1);
+            for(int i = 0; i < c_n(a); i++) { cx t = c_arg(a, i); if(c_free_of(t, v)) continue; if(!first) first = t; else rest = c_mul(rest, t); }
+            cas_work("Product rule: u=", first); cas_work("v=", rest);
+            cas_work("du/dx=", cas_diff(first, v)); cas_work("dv/dx=", cas_diff(rest, v));
+            cas_work("u dv/dx + v du/dx", 0);
+            return;
+        }
+        if(!c_is(k, 1) && nf == 1) { log_diff(u, v); return; }
+    }
+    cx inner = 0, cc[2];
+    if(c_type(a) == C_POW) {
+        if(!c_free_of(c_arg(a, 0), v) && c_free_of(c_arg(a, 1), v)) inner = c_arg(a, 0);
+        else if(c_free_of(c_arg(a, 0), v)) inner = c_arg(a, 1);
+    }
+    if(c_type(a) == C_FN) inner = c_arg(a, 0);
+    if(inner && !(c_type(inner) == C_SYM && c_kind(inner) == v)) {
+        linear_arg = cas_poly(inner, v, cc, 1) == 1;
+        cas_work("Chain rule: u=", inner);
+        cas_work("du/dx=", cas_diff(inner, v));
+        if(!linear_arg) cas_work("dy/dx = dy/du \xa9" " du/dx", 0);
+        return;
+    }
+    cas_work("Standard result", 0);
+}
+
+/* Working for solve: factorise, or the quadratic formula */
+static void log_solve(cx a, int v)
+{
+    cx f = c_type(a) == C_REL ? c_sub(c_arg(a, 0), c_arg(a, 1)) : a, c[4];
+    int d = cas_poly(f, v, c, 3);
+    if(d < 2) return;
+    cx fac = cas_factor(f);
+    bool split = c_type(fac) == C_MUL || (c_type(fac) == C_POW && c_type(c_arg(fac, 1)) == C_NUM);
+    if(split) { cas_work("Factorise:", c_rel(R_EQ, fac, c_int(0))); return; }
+    if(d == 2) {
+        cas_work("Quadratic formula", 0);
+        cas_work("b\xe5\xc2" "-4ac=", cas_simplify(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
+        return;
+    }
+}
+
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     bool ascending = false;
@@ -99,7 +168,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 break;
             }
-            if(v >= 0) r = cas_solve(a, v);
+            if(v >= 0) { log_solve(a, v); r = cas_solve(a, v); }
             if(!r && !cas_error) cas_error = CAS_MATH;
             if(r && !cas_error && !ev_complex) {
                 /* Real mode: complex roots are left out; none real -> say so */
@@ -118,7 +187,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
-            if(v >= 0) r = cas_diff(a, v);
+            if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
             /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
