@@ -345,10 +345,13 @@ static void build(list_t *l, level_t const *v)
         if(v->id == CM_ROOT && extra_menu >= 0)
             add(l, cat_menus[extra_menu].title, (uint16_t)(CAT_SUB | extra_menu));
         add_menu_rows(l, v->id);
-        if(v->id == CM_ROOT && os_extras) {         /* CG100+'s Algebra, just before All */
-            add(l, l->name[l->n - 1], l->ref[l->n - 1]);
-            l->name[l->n - 2] = cat_menus[CM_ALGEBRA].title;
-            l->ref[l->n - 2] = CAT_SUB | CM_ALGEBRA;
+        if(v->id == CM_ROOT && os_extras) {         /* CG100+'s Algebra and Calculus, just before All */
+            static uint16_t const own[2] = { CM_ALGEBRA, CM_CALCULUS };
+            for(int k = 0; k < 2; k++) {
+                add(l, l->name[l->n - 1], l->ref[l->n - 1]);
+                l->name[l->n - 2] = cat_menus[own[k]].title;
+                l->ref[l->n - 2] = CAT_SUB | own[k];
+            }
         }
     }
 }
