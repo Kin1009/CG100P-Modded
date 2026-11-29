@@ -107,6 +107,96 @@ static char const *const moment_e[] = {
     "R*P-R*E+S*Q-S*E-W*L/2+W*E-M*D+M*E",
 };
 
+/* Direct impact (FS09): A of mass m1 at u1 hits B (m2, u2); v1, v2 after,
+   e, the impulse on B, the kinetic energy lost. The last two of the first
+   four give v1 and v2 each on its own */
+static xf_field_t const coll_f[] = {
+    { 'M', XF_GT0, XF_EMPTY, "m\xe5\xd1", "kg" },
+    { 'N', XF_GT0, XF_EMPTY, "m\xe5\xd2", "kg" },
+    { 'U', XF_ANY, XF_EMPTY, "u\xe5\xd1", "m/s" },
+    { 'W', XF_ANY, XF_EMPTY, "u\xe5\xd2", "m/s" },
+    { 'V', XF_ANY, XF_EMPTY, "v\xe5\xd1", "m/s" },
+    { 'X', XF_ANY, XF_EMPTY, "v\xe5\xd2", "m/s" },
+    { 'E', XF_UNIT, XF_EMPTY, "e", "" },
+    { 'I', XF_ANY, XF_EMPTY, "I", "Ns" },
+    { 'K', XF_GE0, XF_EMPTY, "Loss", "J" },
+};
+static char const *const coll_e[] = {
+    "M*U+N*W-M*V-N*X", "X-V-E*U+E*W",
+    "M*V+N*V-M*U-N*W+N*E*U-N*E*W", "M*X+N*X-M*U-N*W-M*E*U+M*E*W",
+    "I-N*X+N*W", "2*K-M*U^2-N*W^2+M*V^2+N*X^2",
+};
+
+/* Work-energy between two states (FS12): KE + GPE change = work done by the
+   driving force - work against a constant resistance */
+static xf_field_t const energy_f[] = {
+    { 'M', XF_GT0, XF_EMPTY, "m", "kg" },
+    { 'G', XF_GT0, XF_NINE8, "g", "m/s" SQ },
+    { 'U', XF_GE0, XF_EMPTY, "u", "m/s" },
+    { 'V', XF_GE0, XF_EMPTY, "v", "m/s" },
+    { 'H', XF_ANY, XF_ZERO, "h", "m" },
+    { 'W', XF_ANY, XF_ZERO, "W", "J" },
+    { 'R', XF_GE0, XF_ZERO, "R", "N" },
+    { 'S', XF_GE0, XF_ZERO, "d", "m" },
+};
+static char const *const energy_e[] = { "M*V^2-M*U^2+2*M*G*H-2*W+2*R*S" };
+
+/* Power (FS13): P = Fv; up a slope at angle T against resistance R */
+static xf_field_t const power_f[] = {
+    { 'P', XF_GE0, XF_EMPTY, "P", "W" },
+    { 'F', XF_ANY, XF_EMPTY, "F", "N" },
+    { 'V', XF_GT0, XF_EMPTY, "v", "m/s" },
+    { 'R', XF_GE0, XF_ZERO, "R", "N" },
+    { 'M', XF_GT0, XF_EMPTY, "m", "kg" },
+    { 'G', XF_GT0, XF_NINE8, "g", "m/s" SQ },
+    { 'T', XF_ANGLE, XF_ZERO, "\xe6\x47", DEG },
+    { 'A', XF_ANY, XF_EMPTY, "a", "m/s" SQ },
+};
+static char const *const power_e[] = {
+    "P-F*V", "F-R-M*G*" SN "-M*A", "P-R*V-M*G*" SN "*V-M*A*V",
+};
+
+/* Uniform circular motion (FS15) */
+static xf_field_t const circ_f[] = {
+    { 'M', XF_GT0, XF_EMPTY, "m", "kg" },
+    { 'R', XF_GT0, XF_EMPTY, "r", "m" },
+    { 'V', XF_GE0, XF_EMPTY, "v", "m/s" },
+    { 'W', XF_GE0, XF_EMPTY, "\xe6\x58", "rad/s" },
+    { 'A', XF_GE0, XF_EMPTY, "a", "m/s" SQ },
+    { 'F', XF_GE0, XF_EMPTY, "F", "N" },
+    { 'T', XF_GT0, XF_EMPTY, "T", "s" },
+};
+static char const *const circ_e[] = {
+    "V-R*W", "A*R-V^2", "A-R*W^2", "F-M*A", "T*W-2*pi", "T*V-2*pi*R",
+};
+
+/* Hooke's law and elastic energy (FS14): modulus L, natural length N */
+static xf_field_t const elastic_f[] = {
+    { 'L', XF_GT0, XF_EMPTY, "\xe6\x4a", "N" },
+    { 'N', XF_GT0, XF_EMPTY, "l", "m" },
+    { 'X', XF_ANY, XF_EMPTY, "x", "m" },
+    { 'T', XF_ANY, XF_EMPTY, "T", "N" },
+    { 'E', XF_GE0, XF_EMPTY, "EPE", "J" },
+    { 'K', XF_GT0, XF_EMPTY, "k", "N/m" },
+};
+static char const *const elastic_e[] = {
+    "T*N-L*X", "2*E*N-L*X^2", "K*N-L", "T-K*X", "2*E-K*X^2",
+};
+
+/* Simple harmonic motion (FS18): x'' = -w^2 x, amplitude A */
+static xf_field_t const shm_f[] = {
+    { 'W', XF_GT0, XF_EMPTY, "\xe6\x58", "rad/s" },
+    { 'T', XF_GT0, XF_EMPTY, "T", "s" },
+    { 'A', XF_GT0, XF_EMPTY, "a", "m" },
+    { 'X', XF_ANY, XF_EMPTY, "x", "m" },
+    { 'V', XF_GE0, XF_EMPTY, "v", "m/s" },
+    { 'M', XF_GE0, XF_EMPTY, "vmax", "m/s" },
+    { 'B', XF_GE0, XF_EMPTY, "amax", "m/s" SQ },
+};
+static char const *const shm_e[] = {
+    "T*W-2*pi", "V^2-W^2*A^2+W^2*X^2", "M-A*W", "B-A*W^2",
+};
+
 /* Normal distribution (EXTRAS DIS07): a probability field holds P(X<x) and
    the engine works on its z (Phi(z) = p), so every equation is linear.
    Letters: x A B, p P Q, z C D, mu M, sigma S (Z is the engine's own) */
@@ -141,8 +231,14 @@ xf_form_t const xf_forms[XF_NFORMS] = {
     FORM("Forces & Friction", "Forces & Friction", force_f, force_up_e),
     FORM("Forces & Friction (down)", "Friction (down)", force_f, force_down_e),
     FORM("Moments", "Moments", moment_f, moment_e),
-    FORM("Normal: x, P, \xe6\x4b or \xe6\x51", "Normal", norm1_f, norm1_e),
-    FORM("Normal: Find \xe6\x4b and \xe6\x51", "Normal: Two Values", norm2_f, norm2_e),
+    FORM("Collisions", "Collisions", coll_f, coll_e),
+    FORM("Energy & Work", "Energy & Work", energy_f, energy_e),
+    FORM("Power", "Power", power_f, power_e),
+    FORM("Circular Motion", "Circular Motion", circ_f, circ_e),
+    FORM("Elastic Strings", "Elastic Strings", elastic_f, elastic_e),
+    FORM("Simple Harmonic", "Simple Harmonic", shm_f, shm_e),
+    FORM("Find x, P, \xe6\x4b or \xe6\x51", "Normal", norm1_f, norm1_e),
+    FORM("Find \xe6\x4b and \xe6\x51", "Normal: Two Values", norm2_f, norm2_e),
 };
 
 static double prob_to_z(double p)
@@ -265,7 +361,7 @@ static bool find_roots(int range, roots_t *rs)
 {
     rs->n = 0;
     rs->lo = range == XF_ANY ? -1e12 : 0;
-    rs->hi = range == XF_ANGLE ? 90 : 1e12;
+    rs->hi = range == XF_ANGLE ? 90 : range == XF_UNIT ? 1 : 1e12;
     rs->open = range == XF_GT0;
     int count = range == XF_ANGLE ? 91 : 2 * HALF + 1;
     int first = range == XF_ANY || range == XF_ANGLE ? 0 : HALF;
@@ -371,7 +467,7 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
         double v = known[i];
         if(isnan(v)) { any = true; continue; }
         int r = F->f[i].range;
-        if((r != XF_ANY && v < 0) || (r == XF_ANGLE && v > 90) || (r == XF_GT0 && v == 0)
+        if((r != XF_ANY && v < 0) || (r == XF_ANGLE && v > 90) || (r == XF_GT0 && v == 0) || (r == XF_UNIT && v > 1)
            || (r == XF_PROB && !(v > 0 && v < 1))) {
             *n = i;
             return XF_RANGE;
@@ -417,6 +513,7 @@ static struct {
     uint16_t (*out)[XF_MAXF];
     int n;
     bool stalled;
+    double sample[S_COUNT];         /* the letters' sample values */
 } Y;
 
 bool xf_has_letters(uint16_t e)
@@ -438,10 +535,9 @@ static cx exact_of(double v)
 
 static double at_sample(cx e, double *mag)
 {
-    double sv[S_COUNT], f = 0, m = 0;
-    for(int i = 0; i < S_COUNT; i++) sv[i] = 1.3 + 0.37 * i;
+    double f = 0, m = 0;
     int n = c_type(e) == C_ADD ? c_n(e) : 1;
-    for(int i = 0; i < n; i++) { double t = cas_eval(n > 1 ? c_arg(e, i) : e, sv); f += t; m += fabs(t); }
+    for(int i = 0; i < n; i++) { double t = cas_eval(n > 1 ? c_arg(e, i) : e, Y.sample); f += t; m += fabs(t); }
     if(mag) *mag = m;
     return f;
 }
@@ -464,6 +560,7 @@ static bool in_range(int i, cx v)
     case XF_GE0: return x >= -1e-9;
     case XF_GT0: return x > 1e-12;
     case XF_ANGLE: return x >= -1e-9 && x <= M_PI / 2 + 1e-9;
+    case XF_UNIT: return x >= -1e-9 && x <= 1 + 1e-9;
     }
     return true;
 }
@@ -522,14 +619,86 @@ static cx whole_eq(cx e)
     return L > 1 ? cas_expand(c_mul(c_int(L), e)) : e;
 }
 
+/* a sum's common factor taken out: U/2 - EU/2 = U(1-E)/2 (also inside a product) */
+static int64_t gcd64(int64_t a, int64_t b) { if(a < 0) a = -a; if(b < 0) b = -b; while(b) { int64_t r = a % b; a = b; b = r; } return a; }
+static cx pull_common(cx s)
+{
+    if(c_type(s) == C_MUL) {
+        int n = c_n(s);
+        if(n > 16) return s;
+        cx v[16];
+        bool changed = false;
+        for(int i = 0; i < n; i++) { v[i] = pull_common(c_arg(s, i)); if(v[i] != c_arg(s, i)) changed = true; }
+        return changed ? c_raw(C_MUL, v, n) : s;
+    }
+    if(c_type(s) != C_ADD) return s;
+    int n = c_n(s);
+    int64_t P = 0, Q = 1;
+    bool all_neg = true;
+    cx common = c_int(1);
+    for(int i = 0; i < n; i++) {
+        cx t = c_arg(s, i), k = t;
+        if(c_type(t) == C_MUL && c_type(c_arg(t, 0)) == C_NUM) k = c_arg(t, 0);
+        int64_t p = 1, q = 1;
+        if(c_type(k) == C_NUM && !c_rational(k, &p, &q)) return s;
+        if(c_type(k) != C_NUM) { p = 1; q = 1; }
+        if(p > 0) all_neg = false;
+        P = gcd64(P, p);
+        if(Q / gcd64(Q, q) > 1000000 / q) return s;
+        Q = Q / gcd64(Q, q) * q;
+    }
+    /* symbolic factors of the first term found in every term, at the least power */
+    cx t0 = c_arg(s, 0);
+    int n0 = c_type(t0) == C_MUL ? c_n(t0) : 1;
+    for(int j = 0; j < n0; j++) {
+        cx g = n0 > 1 ? c_arg(t0, j) : t0, base = g;
+        int64_t e = 1;
+        if(c_type(g) == C_NUM) continue;
+        if(c_type(g) == C_POW) { if(!c_integer(c_arg(g, 1), &e) || e < 1) continue; base = c_arg(g, 0); }
+        int64_t least = e;
+        for(int i = 1; i < n && least > 0; i++) {
+            cx t = c_arg(s, i);
+            int nt = c_type(t) == C_MUL ? c_n(t) : 1;
+            int64_t here = 0;
+            for(int m = 0; m < nt; m++) {
+                cx h = nt > 1 ? c_arg(t, m) : t, hb = h;
+                int64_t he = 1;
+                if(c_type(h) == C_POW) { if(!c_integer(c_arg(h, 1), &he)) continue; hb = c_arg(h, 0); }
+                if(!c_cmp(hb, base)) { here = he; break; }
+            }
+            if(here < least) least = here;
+        }
+        if(least > 0) common = c_mul(common, c_powi(base, (int)least));
+    }
+    cx num = c_rat(all_neg ? -P : P, Q);
+    if(c_is(common, 1) && c_is(num, 1)) return s;
+    cx rest = cas_expand(c_div(s, c_mul(num, common)));
+    if(cas_error) return s;
+    /* one flat product: number, the common letters, the bracket */
+    cx v[18];
+    int k = 0;
+    if(!c_is(num, 1)) v[k++] = num;
+    int nc = c_type(common) == C_MUL ? c_n(common) : !c_is(common, 1);
+    if(nc > 16) return s;
+    for(int i = 0; i < nc; i++) v[k++] = c_type(common) == C_MUL ? c_arg(common, i) : common;
+    if(!c_is(rest, 1)) v[k++] = rest;
+    return k == 1 ? v[0] : c_raw(C_MUL, v, k);
+}
+
 /* the shorter of two simplified forms ((V^2-U^2)/(2A), not (AV^2-AU^2)/(2A^2)) */
 static cx tidy(cx v)
 {
     v = pos_roots(v);
     cx a = cas_simplify(v), b = cas_simplify(cas_expand(v));
     if(cas_error) return v;
-    char ta[240], tb[240];
-    return cas_text(b, tb, sizeof tb) < cas_text(a, ta, sizeof ta) ? b : a;
+    char t[240];
+    int la = cas_text(a, t, sizeof t), lb = cas_text(b, t, sizeof t);
+    if(lb < la) { a = b; la = lb; }
+    /* a common factor out when that is shorter: U(1-E)/2, not U/2-EU/2 */
+    int err = cas_error;
+    cx f = pull_common(a);
+    if(cas_error || !f) { cas_error = err; return a; }
+    return cas_text(f, t, sizeof t) < la ? f : a;
 }
 
 static cx subst_known(cx e)
@@ -589,6 +758,7 @@ static void sym_search(int depth)
             cas_work(lab, roots[k]);
             if(!in_range(i, roots[k])) {
                 cas_work(Y.F->f[i].range == XF_ANGLE ? "Rejected: not an acute angle"
+                         : Y.F->f[i].range == XF_UNIT ? "Rejected: must be from 0 to 1"
                          : Y.F->f[i].range == XF_GT0 ? "Rejected: must be > 0" : "Rejected: must be >= 0", 0);
                 continue;
             }
@@ -622,6 +792,7 @@ int xf_solve_sym(int form, double const *known, char const *const *text, uint16_
     if(!cas_init(0, 0, 0)) return XF_MEMORY;
     cas_reset();
     Y.F = F; Y.out = out; Y.n = 0; Y.stalled = false;
+    for(int i = 0; i < S_COUNT; i++) Y.sample[i] = 1.3 + 0.37 * i;
     bool any = false;
     for(int i = 0; i < F->nf; i++) {
         cas_slot_name[i] = F->f[i].name;
@@ -631,10 +802,13 @@ int xf_solve_sym(int form, double const *known, char const *const *text, uint16_
             v = cas_parse(text[i]);
             if(!v || cas_error) { *n = i; return XF_RANGE; }
             if(r == XF_ANGLE && !xf_has_letters(v)) v = c_mul(v, c_div(c_sym(S_PI), c_int(180)));
+            /* a field given as one letter: its sample value inside the field's range */
+            if(c_type(v) == C_SYM && (r == XF_UNIT || r == XF_ANGLE || r == XF_PROB))
+                Y.sample[c_kind(v)] = r == XF_ANGLE ? 0.7 + 0.05 * i : 0.35 + 0.03 * i;
         }
         else if(!isnan(known[i])) {
             double d = known[i];
-            if((r != XF_ANY && d < 0) || (r == XF_ANGLE && d > 90) || (r == XF_GT0 && d == 0)
+            if((r != XF_ANY && d < 0) || (r == XF_ANGLE && d > 90) || (r == XF_GT0 && d == 0) || (r == XF_UNIT && d > 1)
                || (r == XF_PROB && !(d > 0 && d < 1))) { *n = i; return XF_RANGE; }
             v = r == XF_PROB ? c_flt(prob_to_z(d)) : exact_of(d);
             if(r == XF_ANGLE) v = c_mul(v, c_div(c_sym(S_PI), c_int(180)));
@@ -692,7 +866,7 @@ static expr_t *work_q;
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
 static int res_first;                   /* the result tab scrolled: first shown */
 static bool res_more;                   /* a result is below the window */
-static uint8_t filled;                  /* bit k: val[k] has its defaults */
+static uint16_t filled;                  /* bit k: val[k] has its defaults */
 
 static xf_form_t const *form;
 static double *cv;                      /* its values */
@@ -1054,15 +1228,28 @@ bool x_formula_form(int which)
 
 bool x_formula_menu(void (*behind)(void))
 {
-    static int last;
-    popitem_t it[XF_NFORMS];
-    for(int i = 0; i < XF_NFORMS; i++) it[i] = (popitem_t){ xf_forms[i].menu, NULL, 0 };
+    /* two lists: Mechanics, Normal Distribution; BACK in one returns to them */
+    static popitem_t const cats[2] = { { "Mechanics", NULL, POP_CHEVRON },
+        { "Normal Distribution", NULL, POP_CHEVRON } };
+    static int last_cat, last[2];
+    bool home = false;
     popup_whole_frame = true;
-    int r = popup_list("Formula Solver", it, XF_NFORMS, last, behind);
+    while(1) {
+        int c = popup_list("Formula Solver", cats, 2, last_cat, behind);
+        if(c < 0) break;
+        last_cat = c;
+        int first = c ? XF_NMECH : 0, n = c ? XF_NFORMS - XF_NMECH : XF_NMECH;
+        popitem_t it[XF_NFORMS];
+        for(int i = 0; i < n; i++) it[i] = (popitem_t){ xf_forms[first + i].menu, NULL, 0 };
+        int r = popup_list(c ? "Formula Solver > Normal" : "Formula Solver > Mechanics", it, n, last[c], behind);
+        if(r < 0) continue;
+        last[c] = r;
+        popup_whole_frame = false;
+        home = run_form(first + r);
+        return home;
+    }
     popup_whole_frame = false;
-    if(r < 0) return false;
-    last = r;
-    return run_form(r);
+    return home;
 }
 
 #endif

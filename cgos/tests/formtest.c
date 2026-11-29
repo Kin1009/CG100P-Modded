@@ -345,6 +345,32 @@ static void letters(void)
               T_(NULL, NULL, NULL, NULL, "2*U*sin(A)/G", "2*U^2*sin(A)*cos(A)/G", "U^2*sin(A)^2/(2*G)"));
 }
 
+enum { COLL = 5, ENER, POWR, CIRC, ELAS, SHMF };
+static void more_forms(void)
+{
+    /* m1 m2 u1 u2 v1 v2 e I loss */
+    ONE_("collision", COLL, K(2, 3, 4, -1, Q, Q, 0.5, Q, Q), 2, 3, 4, -1, -0.5, 2, 0.5, 9, 11.25);
+    ONE_("collision e from speeds", COLL, K(2, 3, 4, -1, -0.5, 2, Q, Q, Q), 2, 3, 4, -1, -0.5, 2, 0.5, 9, 11.25);
+    ONE_("collision coalesce", COLL, K(1, 1, 6, 0, Q, Q, 0, Q, Q), 1, 1, 6, 0, 3, 3, 0, 3, 9);
+    BAD("collision e 1.5", COLL, K(1, 1, 6, 0, Q, Q, 1.5, Q, Q), XF_RANGE);
+    /* m g u v h W R d */
+    ONE_("energy fall 5 m", ENER, K(2, 9.8, 0, Q, -5, 0, 0, 0), 2, 9.8, 0, 9.899494936611665, -5, 0, 0, 0);
+    ONE_("energy resistance", ENER, K(2, 9.8, 10, 0, 0, 0, Q, 25), 2, 9.8, 10, 0, 0, 0, 4, 25);
+    /* P F v R m g angle a */
+    ONE_("power accel", POWR, K(30000, Q, 20, 500, 1200, 9.8, 0, Q), 30000, 1500, 20, 500, 1200, 9.8, 0, 1000.0 / 1200);
+    ONE_("power max speed", POWR, K(30000, Q, Q, 500, 1200, 9.8, 0, 0), 30000, 500, 60, 500, 1200, 9.8, 0, 0);
+    /* m r v w a F T */
+    ONE_("circular", CIRC, K(0.5, 2, 3, Q, Q, Q, Q), 0.5, 2, 3, 1.5, 4.5, 2.25, 4.1887902047863905);
+    /* lambda l x T EPE k */
+    ONE_("elastic", ELAS, K(20, 0.5, 0.1, Q, Q, Q), 20, 0.5, 0.1, 4, 0.2, 40);
+    /* w T a x v vmax amax */
+    ONE_("shm", SHMF, K(2, Q, 0.5, 0.3, Q, Q, Q), 2, 3.14159265358979323846, 0.5, 0.3, 0.8, 1, 2);
+    sym_check("collision in letters", COLL, T_("M", "M", "U", "0", NULL, NULL, "E", NULL, NULL), NN,
+              T_(NULL, NULL, NULL, NULL, "U*(1-E)/2", "U*(1+E)/2", NULL, "M*U*(1+E)/2", "M*U^2*(1-E^2)/4"));
+    sym_check("circular in letters", CIRC, T_("M", "R", "V", NULL, NULL, NULL, NULL), NN,
+              T_(NULL, NULL, NULL, "V/R", "V^2/R", "M*V^2/R", "2*pi*R/V"));
+}
+
 int main(int argc, char **argv)
 {
     verbose = argc > 1 && !strcmp(argv[1], "-v");
@@ -356,6 +382,7 @@ int main(int argc, char **argv)
     moments();
     normal();
     letters();
+    more_forms();
     srand(1);
     random_states(SUVAT, 3000, 1, 2, "suvat");
     random_states(PROJ, 3000, 1, 5, "proj");
