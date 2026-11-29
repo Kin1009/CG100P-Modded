@@ -136,8 +136,9 @@ int home_run(void)
         if(k == K_OK || k == K_EXE)
             return sel < APP_COUNT ? sel : HOME_ADDIN + add_index[sel - APP_COUNT];
         if(k == K_TOOLS) {
-            static char const *const items[] = { "Exit CG100+" };
-            if(popup_menu("CG100+", items, 1, draw_screen) == 0)
+            /* a question sized like the OS's own (Delete All?), not a 5-row list for one item */
+            static char const *const items[] = { "OK", "Cancel" };
+            if(popup_ask("Exit CG100+?", items, 2, draw_screen) == 0)
                 return HOME_EXIT;
             continue;
         }
