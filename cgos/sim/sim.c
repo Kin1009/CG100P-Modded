@@ -21,6 +21,7 @@ static jmp_buf restart;
 #include "os.h"
 #include "apps.h"
 #include "eval.h"
+#include "fn_prep.h"
 #include "cas.h"
 #include "vars.h"
 
@@ -177,6 +178,7 @@ int main(int argc, char **argv)
             if(!strcmp(in, "@real")) { ev_complex = 0; continue; }
             if(!strcmp(in, "@abi")) { ev_complex = 1; continue; }
             expr_t *out = m2_new(NULL, 0, false);
+            fn_prep(in, sizeof in);      /* as m2_to_ascii does (fn_prep.h) */
             int rc = ev_line(in, out);
             if(rc) printf("ERR %d\n", rc);
             else {

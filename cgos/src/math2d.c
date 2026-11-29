@@ -15,6 +15,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "catalog.h"
+#include "fn_prep.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -1087,6 +1088,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
 {
     out[0] = 0;
     ascii_expr(e, out, 0, size);
+    fn_prep(out, size);      /* nPr, Rmdr, Ran#, d²/dx², SolveN...: fn_solve.c */
 }
 
 
