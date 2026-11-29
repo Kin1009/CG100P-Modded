@@ -14,6 +14,8 @@
 import io, math, os, random, shutil, struct, subprocess, sys, tempfile, zlib
 import numpy as np
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from conform import cursor_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SHEET = '-v' in sys.argv
 ALPHA, LIST, VCT, MAT, FN, META = range(1, 7)
@@ -267,5 +269,80 @@ for trial in range(150):
         except Exception as e:
             crashed.append((trial, str(e)))
 check('damaged: 150 mangled files, no crash', not crashed, str(crashed[:3]))
+
+# ---- 4. the other apps work on the same variables ----
+def saved(s):
+    data = s.read()
+    return parse(data) if data else {}
+
+def list_in(records, l, file=0):
+    """(values, sub name) of a list record, or None"""
+    d = records.get((LIST, file * 27 + l))
+    if d is None: return None
+    n = struct.unpack('<H', d[:2])[0]
+    return list(struct.unpack('<%dd' % n, d[20:20 + 8 * n])), d[2:20].split(b'\0')[0]
+
+# Statistics: the List Editor's SUB cell and Delete dialogs against the real OS
+STAT_LISTS = [lst(0, [1, 2, 3, 4]), lst(1, [2, 4, 5, 4]), lst(2, [3, 5, 7, 9])]
+SUB_AB = 'RIGHT RIGHT RIGHT UP ALPHA XTT ALPHA FRAC'
+for name, keys, cursor in [
+        ('stat_subedit', SUB_AB, True),
+        ('stat_subdone', SUB_AB + ' EXE', False),
+        ('stat_subsel', SUB_AB + ' EXE UP', False),
+        ('stat_delone', SUB_AB + ' EXE UP TOOLS DOWN DOWN OK DOWN OK', False),
+        ('stat_delall', 'RIGHT RIGHT RIGHT UP AC', False)]:
+    with Store(STAT_LISTS) as s:
+        want, got = Image.open('varref/%s.png' % name).convert('RGB'), sim(keys, s.dir, 'stat')
+        d = (q(want) != q(got)).any(axis=2)
+        if cursor:      # Casio's text cursor blinks
+            dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
+            d &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))
+        check('screen ' + name, not d.sum(), '%d pixels' % d.sum())
+
+# stored in Statistics, kept over a restart, read by Calculate
+with Store() as s:
+    sim('1 EXE 2 DOT 5 EXE UP UP UP ALPHA XTT ALPHA FRAC EXE HOME', s.dir, 'stat')
+    r = saved(s)
+    check('stat: list and SUB saved', list_in(r, 0) == ([1, 2.5], b'AB'), repr(list_in(r, 0)))
+    with Store([lst(0, [1, 2.5], b'AB')]) as t:
+        n = differ(sim('', s.dir, 'stat'), sim('', t.dir, 'stat'), 'stat_reopen', None)
+    check('stat: shown after a fresh start', n == 0, '%d pixels' % n)
+    with Store([lst(0, [1, 2.5])]) as t:
+        n = differ(sim(OPEN + sub['list'], s.dir), sim(OPEN + sub['list'], t.dir), 'stat_to_calc')
+    check('stat list read by Calculate', n == 0, '%d pixels' % n)
+    n = differ(sim(OPEN + sub['list'], s.dir), sim(OPEN + sub['list']), 'stat_to_calc0', None)
+    check('stat list: the menu is not empty', n > 0)
+# edits through the Tools menu reach the store
+with Store([lst(0, [5, 3, 9, 1], b'KEEP'), lst(1, [7, 8])]) as s:
+    sim('TOOLS OK OK DOWN DEL TOOLS DOWN DOWN DOWN OK HOME', s.dir, 'stat')     # sort, delete 2nd, insert
+    got = list_in(saved(s), 0)
+    check('stat: sort, delete, insert saved', got == ([1, 0, 5, 9], b'KEEP'), repr(got))
+    sim('TOOLS DOWN DOWN OK DOWN OK OK HOME', s.dir, 'stat')                   # Delete > One List
+    r = saved(s)
+    check('stat: One List gone with its SUB', list_in(r, 0) is None and list_in(r, 1) == ([7, 8], b''),
+          repr((list_in(r, 0), list_in(r, 1))))
+    sim('AC DOWN OK HOME', s.dir, 'stat')                                     # AC, Cancel
+    check('stat: Delete All cancelled', list_in(saved(s), 1) == ([7, 8], b''))
+    sim('AC OK HOME', s.dir, 'stat')
+    check('stat: Delete All', list_in(saved(s), 1) is None)
+# VARIABLE on a cell: the name is typed; a value from another app's memory
+with Store([alpha(0, 6.5)]) as s:
+    sim('VARIABLE OK OK EXE HOME', s.dir, 'stat')
+    check('stat: VARIABLE > Alpha A into a cell', list_in(saved(s), 0) == ([6.5], b''), repr(list_in(saved(s), 0)))
+with Store([alpha(0, 6.5)]) as s:
+    sim('2 PLUS VARIABLE OK OK EXE HOME', s.dir, 'stat')
+    check('stat: VARIABLE while typing', list_in(saved(s), 0) == ([8.5], b''), repr(list_in(saved(s), 0)))
+# the list file: Settings > List File moves the editor to that file
+with Store([lst(0, [1]), lst(0, [2, 2], file=1), rec(META, 0, bytes([1, 1]))]) as s:
+    with Store([lst(0, [2, 2])]) as t:
+        n = differ(sim('', t.dir, 'stat'), sim('', s.dir, 'stat'), 'stat_file', None)
+    check('stat: the current list file is shown', n == 0, '%d pixels' % n)
+# 999 rows: shown, summed
+with Store([lst(0, [float(i) for i in range(1, 1000)])]) as s:
+    a = sim('NEXTTAB NEXTTAB', s.dir, 'stat')
+    b = sim('NEXTTAB NEXTTAB PGDOWN', s.dir, 'stat')
+    check('stat: 1-Variable of 999 values runs', differ(a, b, 'stat_999', None) > 0)
+    sim('UP UP EXE HOME', s.dir, 'stat')          # a 1000th row is refused
+    check('stat: a list stops at 999', len(list_in(saved(s), 0)[0]) == 999)
 
 print('passed %d of %d' % (good, total))

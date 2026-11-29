@@ -10,9 +10,11 @@
 
 #include <math.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include "distmath.h"
 
-#define SM_MAX 200
+/* rows: a list holds up to 999 (vars.h). Work space comes from the heap. */
+#define SM_MAX 999
 
 enum { REG_AXB, REG_ABX, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
        REG_EXPE, REG_EXPAB, REG_POWER, REG_SIN, REG_LOGISTIC, REG_COUNT };
@@ -71,9 +73,8 @@ static double sm_reach(sm_pair_t const *p, int n, double want)
     return n ? p[n - 1].x : 0;
 }
 
-static bool sm_one(double const *x, double const *f, int n, sm_one_t *o)
+static bool sm_one_in(double const *x, double const *f, int n, sm_one_t *o, sm_pair_t *p)
 {
-    static sm_pair_t p[SM_MAX];
     int m = 0;
     for(int i = 0; i < n && m < SM_MAX; i++) {
         double w = f ? f[i] : 1;
@@ -122,12 +123,20 @@ static bool sm_one(double const *x, double const *f, int n, sm_one_t *o)
     return true;
 }
 
-/* Least squares of y on k basis columns (k <= 5), by Householder QR */
-static bool sm_lsq(int n, int k, double const *x, double const *y, double const *w,
-                   void (*basis)(double x, double arg, double *row), double arg, double *out)
+static bool sm_one(double const *x, double const *f, int n, sm_one_t *o)
 {
-    static double A[SM_MAX][6];
-    if(n < k || n > SM_MAX) return false;
+    sm_pair_t *p = malloc((n > 0 ? n : 1) * sizeof *p);
+    bool ok = p && sm_one_in(x, f, n, o, p);
+    free(p);
+    return ok;
+}
+
+/* Least squares of y on k basis columns (k <= 5), by Householder QR;
+   A: n rows of work space, v: n */
+static bool sm_lsq_in(int n, int k, double const *x, double const *y, double const *w,
+                      void (*basis)(double x, double arg, double *row), double arg, double *out,
+                      double (*A)[6], double *v)
+{
     for(int i = 0; i < n; i++) {
         double s = w ? sqrt(w[i]) : 1;
         basis(x[i], arg, A[i]);
@@ -140,7 +149,6 @@ static bool sm_lsq(int n, int k, double const *x, double const *y, double const 
         norm = sqrt(norm);
         if(!(norm > 1e-12)) return false;
         double alpha = A[j][j] > 0 ? -norm : norm;
-        static double v[SM_MAX];
         double vv = 0;
         for(int i = j; i < n; i++) {
             v[i] = A[i][j] - (i == j ? alpha : 0);
@@ -160,6 +168,16 @@ static bool sm_lsq(int n, int k, double const *x, double const *y, double const 
         out[j] = s / A[j][j];
     }
     return true;
+}
+
+static bool sm_lsq(int n, int k, double const *x, double const *y, double const *w,
+                   void (*basis)(double x, double arg, double *row), double arg, double *out)
+{
+    if(n < k || n > SM_MAX) return false;
+    double (*A)[6] = malloc(n * 7 * sizeof(double));
+    bool ok = A && sm_lsq_in(n, k, x, y, w, basis, arg, out, A, (double *)(A + n));
+    free(A);
+    return ok;
 }
 
 static void sm_poly1(double x, double deg, double *r)
@@ -217,12 +235,12 @@ static int sm_cmp_med(double *v, int n, double *out)
     return n;
 }
 
-/* x, y, f (NULL: all 1): n rows. False when the fit cannot be made. */
-static bool sm_regress(int type, int n, double const *xi, double const *yi,
-                       double const *f, sm_reg_t *g)
+/* work: X, Y, F, T of n rows each, then three of SM_MAX (Med-Med's data
+   written out with its repeats) */
+static bool sm_regress_in(int type, int n, double const *xi, double const *yi,
+                          double const *f, sm_reg_t *g, double *work)
 {
-    static double X[SM_MAX], Y[SM_MAX], F[SM_MAX], co[6];
-    if(n < 2 || n > SM_MAX) return false;
+    double *X = work, *Y = X + n, *F = Y + n, *T = F + n, co[6];
     bool lx = (type == REG_LOG || type == REG_POWER);
     bool ly = (type == REG_EXPE || type == REG_EXPAB || type == REG_POWER);
     double N = 0, xmin = 1e300, xmax = -1e300;
@@ -241,7 +259,7 @@ static bool sm_regress(int type, int n, double const *xi, double const *yi,
     int nc = 2;
 
     if(type == REG_MEDMED) {
-        static double sx[SM_MAX], sy[SM_MAX], t[SM_MAX];
+        double *sx = T + n, *sy = sx + SM_MAX, *t = sy + SM_MAX;
         /* the data written out with its repeats (whole frequencies only, up to
            SM_MAX points) */
         int m = 0;
@@ -314,7 +332,6 @@ static bool sm_regress(int type, int n, double const *xi, double const *yi,
             if(yi[i] > ym) ym = yi[i];
         }
         double p[3] = { 1, 0, ym * 1.5 };
-        static double T[SM_MAX];
         for(int i = 0; i < n; i++) T[i] = log(p[2] / yi[i] - 1);
         if(!sm_lsq(n, 2, X, T, F, sm_poly1, 1, co)) return false;
         p[0] = exp(co[1]);
@@ -398,6 +415,17 @@ static bool sm_regress(int type, int n, double const *xi, double const *yi,
         if(deg >= 4) g->e = co[4];
     }
     return true;
+}
+
+/* x, y, f (NULL: all 1): n rows. False when the fit cannot be made. */
+static bool sm_regress(int type, int n, double const *xi, double const *yi,
+                       double const *f, sm_reg_t *g)
+{
+    if(n < 2 || n > SM_MAX) return false;
+    double *work = malloc((4 * n + (type == REG_MEDMED ? 3 * SM_MAX : 0)) * sizeof *work);
+    bool ok = work && sm_regress_in(type, n, xi, yi, f, g, work);
+    free(work);
+    return ok;
 }
 
 /* The standard normal's z with probability p below it */

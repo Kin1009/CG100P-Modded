@@ -113,6 +113,9 @@ expr_t *vars_unpack_expr(uint8_t const *in, int size);         /* NULL if damage
    Matrix, List; the chosen name is inserted at the cursor. draw_behind
    redraws the screen under the popup. */
 void varmenu_run(cursor_t *c, void (*draw_behind)(void));
+/* Statistics sets this: its OS frames dim the whole frame (popup_whole_frame)
+   behind this popup too (2 pixels by the tab bar) */
+extern bool varmenu_whole_frame;
 /* A value as the Variable menu shows it in the Alpha list: at most 10
    characters, "x10" and the exponent as the OS's small glyphs (Casio-coded) */
 void vars_value_text(double v, char *out, int size);
