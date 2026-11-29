@@ -211,7 +211,7 @@ Not answered, or only partly:
 - formtest 237 of 237 (one hash updated after looking: the Mechanics list's scroll bar is shorter
   with the new row), tooltest 149 of 149, ineqtest 24, trigtest 40, simulttest 12, odetest 26,
   pftest 12, sertest 12, bintest 9, rformtest 8: all as before.
-- Calculator build: no errors or warnings. **CGOS.g3a 816,272 -> 863,996 bytes (+47,724).**
+- Calculator build: no errors or warnings. **CGOS.g3a 816,272 -> 864,220 bytes (+47,948).**
 
 ## Things to know
 
@@ -226,6 +226,9 @@ Not answered, or only partly:
 - Answers holding sin 25° are shown as their value only; with a found angle the other answers
   become decimals (T=3.4679GM).
 - The Working viewer uses the large font, so long lines wrap at spaces.
+- The list's rows and the equations' lines are made once when the problem changes (two CAS
+  passes), not on every key press. Solving a five-unknown problem with angles has not been timed
+  on a calculator.
 - A tall fraction typed in a popup draws over its underline (popup_input's own behaviour).
 - µ cannot be typed in an equation: to confirm a printed equation in µ, give the contacts a
   letter for µ (U above) and type the equation in that letter.
@@ -237,4 +240,4 @@ Not answered, or only partly:
 2. Radial F=ma, a step-edge contact kind, a shared-µ picker, Vector tab > Resultant > At Points.
 3. Assumptions text for this screen (PG04), and a saved problem across restarts.
 4. The diagram is a sketch: labels can overlap on crowded figures, no walls or floors are drawn.
-5. Size: +47.7 KB; the screens' wizards and the text printer are the bulk and could be tabled further.
+5. Size: +47.9 KB; the screens' wizards and the text printer are the bulk and could be tabled further.

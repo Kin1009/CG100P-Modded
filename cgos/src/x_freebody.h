@@ -90,6 +90,10 @@ bool fb_show(char const *ascii, char *out, int size);
 /* which way part k (0, 1: its friction) of force i points: degrees from the x axis, NAN if none */
 double fb_force_angle(int i, int k);
 
+/* the same for every force at once: a[2i] the force, a[2i+1] its friction */
+void fb_force_angles(double *a);
+/* every equation as written, at once */
+void fb_lines(char (*out)[FB_ROWLEN]);
 /* for the picture: every point at the letters' sample values; how many (0: a text is wrong) */
 int fb_layout(double *x, double *y);
 

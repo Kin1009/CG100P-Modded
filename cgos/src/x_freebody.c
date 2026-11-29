@@ -1594,14 +1594,34 @@ bool fb_show(char const *ascii, char *out, int size)
 
 /* which way part k of force i points, in degrees from the x axis (at the
    letters' sample values); NAN if it has no direction */
-double fb_force_angle(int i, int k)
+static double angle_of(int i, int k)
 {
     prim_t p;
-    if(!start() || !prim(i, k, fb.f[i].body == 1 ? 1 : 0, &p) || p.couple || p.out) return NAN;
+    if(!prim(i, k, fb.f[i].body == 1 ? 1 : 0, &p) || p.couple || p.out) return NAN;
     double x = ev(p.fx), y = ev(p.fy);
     if(p.mag) { double m = ev(p.mag); if(m < 0) { x = -x; y = -y; } }
     if(!isfinite(x) || !isfinite(y) || (fabs(x) < 1e-12 && fabs(y) < 1e-12)) return NAN;
     return atan2(y, x) * 180 / M_PI;
+}
+double fb_force_angle(int i, int k)
+{
+    return start() ? angle_of(i, k) : NAN;
+}
+/* every force's at once: a[2i] the force, a[2i+1] its friction */
+void fb_force_angles(double *a)
+{
+    bool ok = start();
+    for(int i = 0; i < fb.nf; i++) for(int k = 0; k < 2; k++) a[2 * i + k] = ok ? angle_of(i, k) : NAN;
+}
+/* every equation as written, at once */
+void fb_lines(char (*out)[FB_ROWLEN])
+{
+    bool ok = start();
+    for(int i = 0; i < fb.ne; i++) {
+        out[i][0] = 0;
+        if(ok) build_eq(i, out[i], FB_ROWLEN);
+        if(!out[i][0]) strcpy(out[i], "?");
+    }
 }
 
 int fb_layout(double *x, double *y)
@@ -1633,6 +1653,9 @@ enum { RW_POINT, RW_ADD_POINT, RW_FORCE, RW_ADD_FORCE, RW_EQ, RW_ADD_EQ, RW_EXEC
 static int lit, top, shift;             /* the list: row lit, first shown, the lit row slid left (characters) */
 static bool two;                        /* two bodies: the lists ask which */
 static char (*eqline)[FB_ROWLEN];       /* the equations as written */
+static char (*rowtxt)[FB_ROWLEN];       /* every row of the list, made when the problem changes */
+static double fang[2 * FB_MAXF];        /* which way each force points */
+#define LIST_ROWS (FB_MAXP + FB_MAXF + FB_MAXE + 4)
 static expr_t *res[FB_ROWS];            /* the last answer's rows, drawn */
 static int nres, nwork_rows, res_top, res_x;
 static bool res_more;
@@ -1651,11 +1674,15 @@ static int row_kind(int r, int *i)
     return *i == fb.ne ? RW_ADD_EQ : RW_EXEC;
 }
 
+static void row_text(int r, char *out, int size);
 static void refresh(void)
 {
     if(!eqline) eqline = malloc(FB_MAXE * sizeof *eqline);
-    if(!eqline) return;
-    for(int i = 0; i < fb.ne; i++) fb_line(i, eqline[i], FB_ROWLEN);
+    if(!rowtxt) rowtxt = malloc(LIST_ROWS * sizeof *rowtxt);
+    if(!eqline || !rowtxt) return;
+    fb_lines(eqline);
+    fb_force_angles(fang);
+    for(int r = 0; r < fb.np + fb.nf + fb.ne + 4; r++) row_text(r, rowtxt[r], FB_ROWLEN);
 }
 
 static char const *dir_word(double a)
@@ -1699,11 +1726,11 @@ static void row_text(int r, char *out, int size)
         case FB_OUT: snprintf(out, size, "%s%s %s at %c (plan view)", bd, a, f->to == 1 ? "down" : "up", at); break;
         case FB_TOWARD: snprintf(out, size, "%s%s at %c towards %c", bd, a, at, to); break;
         default:
-            snprintf(c, sizeof c, "%s", dir_word(fb_force_angle(i, 0)));
+            snprintf(c, sizeof c, "%s", dir_word(fang[2 * i]));
             if(f->fr[0]) {
                 char m[40] = "";
                 if(f->mu[0]) { fb_show(f->mu, b, sizeof b); snprintf(m, sizeof m, ", " MU "=%s", b); }
-                snprintf(out, size, "%s%s %s, %s %s at %c%s", bd, a, c, f->fr, dir_word(fb_force_angle(i, 1)), at, m);
+                snprintf(out, size, "%s%s %s, %s %s at %c%s", bd, a, c, f->fr, dir_word(fang[2 * i + 1]), at, m);
             }
             else if(f->kind == FB_DIR && f->ang[0] && strcmp(f->ang, "0")) {
                 static char const *const ax[4] = { "\xe6\x91", "\xe6\x92", "\xe6\x90", "\xe6\x93" };
@@ -1751,7 +1778,7 @@ static void draw_list(void)
         bool add = k == RW_ADD_POINT || k == RW_ADD_FORCE || k == RW_ADD_EQ;
         char t[FB_ROWLEN + 8], cut[FB_ROWLEN + 8];
         if(on) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
-        row_text(r, t, sizeof t);
+        snprintf(t, sizeof t, "%s", rowtxt ? rowtxt[r] : "");
         if(k == RW_EQ && fb_is_equation(i)) {
             int n = 0;
             char num[8];
@@ -2300,7 +2327,8 @@ static void draw_diagram(void)
     }
     int couples = 0, nd = 0;
     uint8_t dat[2 * FB_MAXF];
-    double dang[2 * FB_MAXF];
+    double dang[2 * FB_MAXF], dall[2 * FB_MAXF];
+    fb_force_angles(dall);
     for(int i = 0; i < fb.nf; i++) {
         fb_force_t const *f = &fb.f[i];
         char t[40], t2[40];
@@ -2327,7 +2355,7 @@ static void draw_diagram(void)
         }
         bool weight = f->kind == FB_DIR && f->to == 3 && !f->ang[0];
         for(int part = 0; part < 2; part++) {
-            double a = fb_force_angle(i, part);
+            double a = dall[2 * i + part];
             if(isnan(a) || (part && !f->fr[0])) continue;
             /* beside an arrow already drawn the same way from this point */
             int same = 0;
@@ -2387,7 +2415,7 @@ bool x_freebody(void)
         if(k == K_UP) { lit = (lit + total - 1) % total; shift = 0; }
         else if(k == K_DOWN) { lit = (lit + 1) % total; shift = 0; }
         else if(k == K_LEFT) shift = shift > 6 ? shift - 6 : 0;
-        else if(k == K_RIGHT) { char t[FB_ROWLEN + 8]; row_text(lit, t, sizeof t); if(os_text_width(OSF_MENU, t) > at_right(374) - 24 && shift + 6 < (int)strlen(t)) shift += 6; }
+        else if(k == K_RIGHT) { char const *t = rowtxt ? rowtxt[lit] : ""; if(os_text_width(OSF_MENU, t) > at_right(374) - 24 && shift + 6 < (int)strlen(t)) shift += 6; }
         else if(k == K_TOOLS) { tools_menu(); refresh(); }
         else if(k == K_NEXTTAB) result = solve();
         else if(k == K_DEL || k == K_AC) { delete_row(lit); refresh(); }
