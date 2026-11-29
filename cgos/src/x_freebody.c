@@ -204,6 +204,13 @@ static double ev(cx e) { return cas_eval(e, smp); }
 static bool is_zero(cx e)
 {
     if(c_is(e, 0)) return true;
+    /* a product: one of its factors (a sum whose terms cancel) */
+    if(c_type(e) == C_MUL) {
+        for(int i = 0; i < c_n(e); i++) {
+            cx f = c_arg(e, i);
+            if(c_type(f) == C_ADD && is_zero(f)) return true;
+        }
+    }
     int n = c_type(e) == C_ADD ? c_n(e) : 1;
     double f = 0, m = 0;
     for(int i = 0; i < n; i++) { double t = ev(n > 1 ? c_arg(e, i) : e); f += t; m += fabs(t); }
@@ -437,9 +444,13 @@ static void force_dir(fb_force_t const *f, cx *ux, cx *uy, char *tx, char *ty)
     else {
         /* from the coordinates: T(3/5) */
         if(!is_zero(vx) && !is_zero(vy)) {
-            tx[0] = ty[0] = '(';
-            fb_text(absv(vx), tx + 1, 29); strcat(tx, ")");
-            fb_text(absv(vy), ty + 1, 29); strcat(ty, ")");
+            cx ax = absv(vx), ay = absv(vy);
+            if(c_type(ax) == C_FN && c_type(ay) == C_FN) { fb_text(ax, tx, 30); fb_text(ay, ty, 30); }
+            else {
+                tx[0] = ty[0] = '(';
+                fb_text(ax, tx + 1, 29); strcat(tx, ")");
+                fb_text(ay, ty + 1, 29); strcat(ty, ")");
+            }
         }
     }
     if(f->kind == FB_PERP) {
@@ -824,8 +835,11 @@ static int defaults(uint8_t *out, cx const *eq, int ne)
             fb_force_t const *f = &fb.f[i];
             int s[3] = { one_letter(f->mag), f->kind == FB_COMP ? one_letter(f->ang) : -1,
                          f->kind == FB_COMP || f->kind >= FB_COUPLE ? -1 : one_letter(f->fr) };
-            for(int k = 0; k < 3; k++)
-                if(s[k] >= 0 && !(seen >> s[k] & 1) && n < (pass ? ne : FB_MAXU) && n < FB_MAXU) { seen |= 1ull << s[k]; out[n++] = (uint8_t)s[k]; }
+            for(int k = 0; k < 3; k++) {
+                bool used = false;
+                for(int j = 0; j < ne && s[k] >= 0; j++) if(eq[j] && !c_free_of(eq[j], s[k])) used = true;
+                if(used && !(seen >> s[k] & 1) && n < (pass ? ne : FB_MAXU) && n < FB_MAXU) { seen |= 1ull << s[k]; out[n++] = (uint8_t)s[k]; }
+            }
         }
         if(!pass)
             for(int i = 0; i < fb.ne; i++)
@@ -1184,6 +1198,8 @@ static cx fold(cx a)
     return a;
 }
 
+static cx shown_eq[FB_MAXE];           /* the equations as chosen, for Show That */
+static int shown_n;
 static cx sol[FB_MAXU], sub[FB_MAXU];    /* sub: what goes in for it (a found angle as a decimal) */
 static uint8_t unk[FB_MAXU];
 static int nunk;
@@ -1289,8 +1305,27 @@ static void answers(void)
             smp[S_THETA] = 0.83;
             if(same && !is_zero(d)) same = false;
             smp[S_THETA] = keep;
-            if(same) row("As printed: ", r, "");
-            else row("Not the printed result: ", r, "");
+            /* or the printed equation is one of the chosen lines rearranged: the
+               two sides differ by a constant factor wherever the letters are */
+            cx whole = c_sub(c_arg(r, 0), c_arg(r, 1));
+            if(fb.g98) whole = cas_subst(whole, 6, c_rat(49, 5));
+            for(int j = 0; j < shown_n && !same; j++) {
+                cx e = fb.g98 ? cas_subst(shown_eq[j], 6, c_rat(49, 5)) : shown_eq[j];
+                double base[S_COUNT], ratio = 0;
+                bool ok = true;
+                memcpy(base, smp, sizeof base);
+                for(int k = 0; k < 3 && ok; k++) {
+                    for(int s = 0; s < S_COUNT; s++) smp[s] = base[s] * (1 + 0.11 * ((s * 7 + k * 3) % 5));
+                    double a = ev(whole), b = ev(e);
+                    if(!isfinite(a) || !isfinite(b) || fabs(b) < 1e-12 || fabs(a) < 1e-12) ok = false;
+                    else if(k && fabs(a / b - ratio) > 1e-9 * fabs(ratio)) ok = false;
+                    else ratio = a / b;
+                }
+                memcpy(smp, base, sizeof base);
+                if(ok) { snprintf(t, sizeof t, "As printed (line %d): ", j + 1); row(t, r, ""); same = true; d = 0; }
+            }
+            if(same && d) row("As printed: ", r, "");
+            else if(!same) row("Not the printed result: ", r, "");
         }
     }
     for(int i = 0; i < fb.nf; i++) {
@@ -1375,6 +1410,8 @@ int fb_solve(void)
     int nord = 0;
     cx orig[FB_MAXE];
     memcpy(orig, eq, sizeof orig);
+    memcpy(shown_eq, eq, sizeof shown_eq);
+    shown_n = ne;
     for(int u = 0; u < nunk; u++) sol[u] = 0;
     while(nord < nunk) {
         int best = -1, bu = -1, bc = 99, bd = 0;

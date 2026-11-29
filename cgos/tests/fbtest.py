@@ -339,6 +339,40 @@ E FRIC 4 0 -
 G 0
 S''', {'T': '5*W/2', 'R': '3*W', 'F': '3*W/2', 'μ': 'Rational(1,2)'},
   ['2. Body 2 R(→): F=T(3/5)', '3. Body 2 R(↑): R=T(4/5)+W', '4. F=μR']),
+ ('y421 nov20 Q9a: the same with theta: tension, least mu', '''
+P A xy 0 0
+P B xy 2Acos(theta) -2Asin(theta)
+P G xy Acos(theta) -Asin(theta)
+P C xy 4Acos(theta) 0
+F dir G 3 0 0 8W - - -
+F toward B C 2 0 T - - -
+F comp A - 0 0 X Y - -
+F dir C 3 1 0 W - - -
+F dir C 1 1 2 R - F -
+E MOM A 0 -
+E H - 1 -
+E V - 1 -
+G 0
+S''', {'T': '2*W/sin(theta)', 'R': '3*W', 'F': '2*W/tan(theta)', 'F≤μR: μ≥': '2/(3*tan(theta))'},
+  ['1. Body 1 M(A): T sin θ×2A cos θ+T cos θ×2A sin θ=8W×A cos θ']),
+ ('y431 jun22 Q4b, c: beam on smooth ground and wall with a rope: show the moments equation, then x at T=720', '''
+P A xy 3 0
+P B xy 0 4
+P M on A B 2.5
+P Q on A B x
+P C on B A 3.2
+P D xy 0 2
+F dir M 3 0 0 6G - - -
+F dir Q 3 0 0 75G - - -
+F dir A 1 0 0 R - - -
+F dir B 0 0 0 N - - -
+F toward C D 0 0 T - - -
+E MOM B 0 -
+E SHOW - 0 25R+3675x-16T=19110
+E V - 0 -
+E TYPED - 0 T=720
+S''', {'x': '4.3061224489795915', 'R': '592.2', 'T': '720'},
+  ['1. M(B): R×3+T(7/25)×48/25=6G×3/2+75G×(3-3x/5)+T(24/25)×64/25', 'As printed: 25R+3675x-16T=19110']),
  ('A-frame: two rods hinged at the top, string between the midpoints: hinge force', '''
 P A xy 0 2Acos(theta)
 P B xy -2Asin(theta) 0
@@ -544,7 +578,7 @@ def build():
 
 def value(text, subs):
     names = {c: sp.Symbol(c, positive=True) for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'}
-    names.update(theta=sp.Symbol('theta', positive=True), mu=sp.Symbol('mu', positive=True), pi=sp.pi,
+    names.update(theta=sp.Symbol('theta', positive=True), mu=sp.Symbol('mu', positive=True), pi=sp.pi, x=sp.Symbol('x', positive=True),
                  sqrt=sp.sqrt, Rational=sp.Rational, sin=sp.sin, cos=sp.cos, tan=sp.tan, atan=sp.atan)
     e = sp.sympify(text.replace('F0', 'mu'), locals=names)
     return complex(e.subs(subs).evalf())
@@ -581,6 +615,7 @@ def main():
                 for trial in range(3):
                     subs = {sp.Symbol(c, positive=True): rnd.uniform(1.2, 2.5) for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'}
                     subs[sp.Symbol('theta', positive=True)] = rnd.uniform(0.75, 1.0)
+                    subs[sp.Symbol('x', positive=True)] = rnd.uniform(1.2, 2.5)
                     if g98: subs[sp.Symbol('G', positive=True)] = 9.8
                     a, b = value(cas, subs), value(expect, subs)
                     if abs(a - b) > (1e-4 if loose else 1e-9) * (1 + abs(b)):

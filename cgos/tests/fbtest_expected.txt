@@ -269,6 +269,30 @@ R T=5W/2 | ((5/2)*W)
 R R=3W | (3*W)
 R F=3W/2 | ((3/2)*W)
 R μ=1/2 =0.5 | (1/2)
+# y421 nov20 Q9a: the same with theta: tension, least mu
+rc 0
+W 1. Body 1 M(A): T sin θ×2A cos θ+T cos θ×2A sin θ=8W×A cos θ | 
+W 2. Body 2 R(→): F=T cos θ | 
+W 3. Body 2 R(↑): R=T sin θ+W | 
+W From 1: T=2W/sin θ | (2*W*(sin(theta)**(-1)))
+W From 2: F=2W/tan θ | (2*W*(tan(theta)**(-1)))
+W From 3: R=3W | (3*W)
+R T=2W/sin θ | (2*W*(sin(theta)**(-1)))
+R R=3W | (3*W)
+R F=2W/tan θ | (2*W*(tan(theta)**(-1)))
+R F≤μR: μ≥2/(3tan θ) | ((2/3)*(tan(theta)**(-1)))
+# y431 jun22 Q4b, c: beam on smooth ground and wall with a rope: show the moments equation, then x at T=720
+rc 0
+W 1. M(B): R×3+T(7/25)×48/25=6G×3/2+75G×(3-3x/5)+T(24/25)×64/25 | 
+W 2. R(↑): R+T(7/25)=6G+75G | 
+W 3. T=720 | 
+W From 3: T=720 | 720
+W From 2: R=81G-1008/5 | ((-1008/5)+(81*G))
+W From 1: x=(1104-5G)/(25G) | ((1/25)*(G**(-1))*(1104+((-5)*G)))
+R R=81G-1008/5 =592.2 | ((-1008/5)+(81*G))
+R T=720 | 720
+R x=(1104-5G)/(25G) =4.3061 | ((1/25)*(G**(-1))*(1104+((-5)*G)))
+R As printed: 25R+3675x-16T=19110 | ((25*R)+((-16)*T)+(3675*x))==19110
 # A-frame: two rods hinged at the top, string between the midpoints: hinge force
 rc 0
 W 1. R(↑): R+S=W+W | 
