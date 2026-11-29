@@ -26,6 +26,7 @@ extern bopti_image_t img_gt_buttons_draw, img_gt_buttons_table, img_gt_header_se
 extern bopti_image_t img_status_list, img_gt_header, img_gt_tabs_func, img_gt_tabs_graph,
     img_gt_buttons, img_gt_style_blue, img_gt_style_red, img_gt_style_green;
 bool keypad_type(cursor_t *c, int k);
+int keypad_mod(void);              /* SHIFT / ALPHA waiting for a key (0 none) */
 void popup_dim(void);
 
 //--- the functions (gt_func.c) ---------------------------------------------------
@@ -87,7 +88,8 @@ void gt_table_key(int k);
 #define TX1 (os_full_screen ? GX1 + 6 : GX1)
 #define TABS_ROW at_bottom(193)         /* the tab bar's first row */
 
-#define NCOL 4                 /* y4 is magenta (measured); y5 starts over */
+#define NCOL 5                 /* y4 magenta, y5 black, y6 blue again (measured) */
+#define GT_CYCLE "\1\2\4\3\0" /* indices of popup_colours */
 /* function i's Line Color */
 static inline uint16_t gt_fcol(int i) { return popup_colours[gt_fn[i].colour]; }
 extern double gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl;
@@ -111,7 +113,7 @@ double gt_fval(int i, double x, bool *ok);
 double gt_eval(expr_t const *e, int var, double v, bool *ok);
 void gt_fn_label(int i);
 void gt_graph_screen(void);
-void gt_pointer(int cx, int cy), gt_full_marks(void);          /* Recursion */
+void gt_full_marks(void);          /* Recursion */
 void gt_stroke_box(int x, int y, int k, bool sel);
 int gt_stroke_list(char const *t, uint8_t const *st, char const *const *names, int cur, void (*u)(void));
 void gt_behind_graph(void);
@@ -123,7 +125,28 @@ void gt_trace(void);
 void gt_sketch(int s);
 void gt_zoom(int z);
 void gt_pan(void);
+void gt_range_check(void);          /* "Out of Drawing Range" */
+void gt_graph_key(int k);          /* the keys of the Graph tab itself */
 void gt_gsolve(int kind);
+/* gt_sketch.c: Sketch and Modify */
+void gt_sketch_draw(void);          /* what has been sketched, over the graph */
+void gt_sketch_clear(void);
+bool gt_modify_run(void);           /* false: no formula on has a letter */
+typedef struct { bool on, prev; int fi; double old[26]; } gt_modify_t;     /* fi: the one graph, or -1 */
+bool gt_has_letters(int i);
+void gt_fn_copy(int from, int to);     /* gt_func.c: into an unused function memory */
+extern gt_modify_t gt_modify;
+void gt_set_var(int v, double d);
+void gt_plot(int x, int y, uint16_t c);
+void gt_dot3(int x, int y, uint16_t c);
+void gt_step(int s, int x0, int y0, int x1, int y1, uint16_t c, int style);   /* a Line Style */
+void gt_pointer(int cx, int cy, uint16_t c);
+void gt_draw_bare(void);            /* the graph with no tab bar */
+int gt_first_graph(void);           /* the first y= graph that is on, or -1 */
+int gt_step_graph(int fi, bool down);
+int gt_pick_plain(int fi, char const *what, int y);     /* "Select graph", the name at row y */
+void gt_keep_mark(double x, double y);
+bool gt_zoom_menu(void (*under)(void));      /* Tools > Zoom; false: BACK */
 bool gt_ask_number(char const *label, double *v, int first, void (*under)(void));
 
 /* The View Window and the other value forms */
@@ -135,6 +158,7 @@ void gt_value_text(double v, char *out, int size);
 extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
+extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 
 
 //--- the menus (gt_setup.c) ----------------------------------------------------------
@@ -144,6 +168,9 @@ typedef struct {
     uint8_t grid, axes, plot, sketch, plot_type, complex, back;     /* the lists' choices */
 } gt_setup_t;
 extern gt_setup_t gt_set;
+enum { GT_NORMAL, GT_THICK, GT_BROKEN, GT_DOT, GT_THIN };     /* Line Style */
+enum { GT_GRID_DOTS, GT_GRID_OFF, GT_GRID_LINE };
+enum { GT_AXES_ON, GT_AXES_OFF, GT_AXES_SCALE };
 void gt_setup_menu(void (*under)(void));
 int gt_func_tools(int f, void (*under)(void));
 

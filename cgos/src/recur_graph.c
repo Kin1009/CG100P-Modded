@@ -138,7 +138,7 @@ static void pointer(int cx, int cy)
                 keep[r][c] = *p;
             }
         if(pass) break;
-        gt_pointer(cx, cy);
+        gt_pointer(cx, cy, 0xf81f);
         /* (measured: inside the outline is not quite white) */
         for(int y = cy - 9; y <= cy + 9; y++) {
             if(y < 23 || y > PY1) continue;
@@ -268,7 +268,7 @@ static void trace(void)
         if(!u.err && !v.err) {
             readout(0, "X", x);
             readout(at_mid_x(192), "Y", v.v);
-            gt_pointer(gt_sx(x), gt_sy(v.v));
+            gt_pointer(gt_sx(x), gt_sy(v.v), 0xf81f);
         }
         leave();
         dupdate();
