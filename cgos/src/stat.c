@@ -23,6 +23,7 @@
 #include "eval.h"
 #include "statmath.h"
 #include "vars.h"
+#include "binomtest.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -75,8 +76,9 @@ static double hist_start = 1, hist_width = 1;
 static double zoom = 1, zoom_before = 1;   /* Tools > Zoom, about the middle */
 
 /* Tests and intervals */
-enum { T_Z, T_T };
+enum { T_Z, T_T, T_BINOM };             /* T_BINOM: CG100+'s exact binomial test */
 static int ttype, itype;
+static double bin_x, bin_n = 10, bin_p = 0.5, tlevel = 0.05;   /* CG100+: the binomial test's inputs, and the level */
 static int tdata_tail;                  /* 0 not equal, 1 less, 2 greater */
 static double mu0, sigma = 1, clevel = 0.95;
 static int tlist = 0, tfreq = -1, tcolour = 1;
@@ -706,7 +708,7 @@ static char const *const graph_long[G_COUNT] = { "None", "Scatter Plot", "xy Lin
 /* The lines of a form under its title */
 enum { F_CTYPE, F_XL1, F_FR1, F_XL2, F_YL2, F_FR2, F_G1, F_G2, F_G3, F_GX, F_GY, F_GF,
        F_MARK, F_GCOL, F_TTYPE, F_ITYPE, F_DATA, F_MU, F_MU0, F_SIGMA, F_CLEVEL, F_TLIST,
-       F_TFREQ, F_TCOL,
+       F_TFREQ, F_TCOL, F_BX, F_BN, F_BP, F_LEVEL,
        F_OUTLIERS, F_BOXC, F_WHISK, F_OUTC, F_MEDC, F_PDATA, F_PDISP, F_PAREA, F_PBORDER,
        F_D1, F_D2, F_D3, F_STICK, F_A1, F_B1, F_A2, F_B2, F_A3, F_B3, F_AREA, F_BORDER, F_EXEC };
 
@@ -748,10 +750,14 @@ static int form_lines(int *k)
         }
     }
     else if(stype == ST_GRAPH) { k[n++] = F_G1; k[n++] = F_G2; k[n++] = F_G3; }
+    else if(stype == ST_TEST && ttype == T_BINOM) {
+        k[n++] = F_TTYPE; k[n++] = F_MU; k[n++] = F_BP; k[n++] = F_BX; k[n++] = F_BN; k[n++] = F_LEVEL;
+    }
     else if(stype == ST_TEST) {
         k[n++] = F_TTYPE; k[n++] = F_DATA; k[n++] = F_MU; k[n++] = F_MU0;
         if(ttype == T_Z) k[n++] = F_SIGMA;
         k[n++] = F_TLIST; k[n++] = F_TFREQ; k[n++] = F_TCOL;
+        if(os_extras) k[n++] = F_LEVEL;         /* CG100+: for the conclusion line */
     }
     else {
         k[n++] = F_ITYPE; k[n++] = F_DATA; k[n++] = F_CLEVEL;
@@ -764,7 +770,8 @@ static int form_lines(int *k)
 
 static double *form_value(int f)
 {
-    return f == F_MU0 ? &mu0 : f == F_SIGMA ? &sigma : f == F_CLEVEL ? &clevel : NULL;
+    return f == F_MU0 ? &mu0 : f == F_SIGMA ? &sigma : f == F_CLEVEL ? &clevel
+         : f == F_BX ? &bin_x : f == F_BN ? &bin_n : f == F_BP ? &bin_p : f == F_LEVEL ? &tlevel : NULL;
 }
 
 static void mark_art(int x, int y, int mark, uint16_t c)
@@ -797,7 +804,11 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     graph_t const *g = &graphs[gsel];
     switch(f) {
     case F_CTYPE: put_text(0, y, OSF_MATH, fg, calc_names[ctype]); break;
-    case F_TTYPE: put_text(0, y, OSF_MATH, fg, ttype == T_Z ? "1-Sample Z Test" : "1-Sample t Test"); break;
+    case F_TTYPE: put_text(0, y, OSF_MATH, fg, ttype == T_BINOM ? "Binomial Test" : ttype == T_Z ? "1-Sample Z Test" : "1-Sample t Test"); break;
+    case F_BX: label = "x"; fit_text(bin_x, 10, val, sizeof val); break;
+    case F_BN: label = "n"; fit_text(bin_n, 10, val, sizeof val); break;
+    case F_BP: label = "p0"; fit_text(bin_p, 10, val, sizeof val); break;
+    case F_LEVEL: label = "Level"; fit_text(tlevel, 10, val, sizeof val); break;
     case F_ITYPE: put_text(0, y, OSF_MATH, fg, itype == T_Z ? "1-Sample Z Interval" : "1-Sample t Interval"); break;
     case F_XL1: label = "1Var XList"; cx = 216; list_name(c1x, val, sizeof val); break;
     case F_FR1: label = "1Var Freq"; cx = 216; list_name(c1f, val, sizeof val); break;
@@ -816,8 +827,8 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_GCOL: lx = 0; cx = 216; label = "Color"; break;
     case F_DATA: label = "Data"; snprintf(val, sizeof val, "List"); break;
     case F_MU:
-        label = "\xe6\x4b";
-        snprintf(val, sizeof val, "%s\xe6\x4b" "0",
+        label = ttype == T_BINOM && stype == ST_TEST ? "p" : "\xe6\x4b";
+        snprintf(val, sizeof val, ttype == T_BINOM && stype == ST_TEST ? "%sp0" : "%s\xe6\x4b" "0",
                  tdata_tail == 0 ? "\x11" : tdata_tail == 1 ? "<" : ">");
         break;
     case F_MU0: label = "\xe6\x4b" "0"; fit_text(mu0, 10, val, sizeof val); break;
@@ -1054,8 +1065,8 @@ static void select_type(void)
 
 static void test_type_popup(void)
 {
-    static char const *const top[5] = { "Z Test", "t Test", "\xe6\x56\xe5\xc2 Test",
-        "2-Sample F Test", "ANOVA" };
+    static char const *const top[6] = { "Z Test", "t Test", "\xe6\x56\xe5\xc2 Test",
+        "2-Sample F Test", "ANOVA", "Binomial Test" };      /* the last: CG100+ */
     static char const *const zs[4] = { "1-Sample Z Test", "2-Sample Z Test",
         "1-Prop Z Test", "2-Prop Z Test" };
     static char const *const ts[3] = { "1-Sample t Test", "2-Sample t Test",
@@ -1064,7 +1075,8 @@ static void test_type_popup(void)
         "\xe6\x56\xe5\xc2 Two-Way Test" };
     int sel = 0;
     while(1) {
-        int r = pick("Select Hypothesis Test:", top, 5, ttype, 7, sel, draw_form);
+        int r = pick("Select Hypothesis Test:", top, os_extras ? 6 : 5, ttype == T_BINOM ? 5 : ttype, 7, sel, draw_form);
+        if(r == 5) { ttype = T_BINOM; return; }
         if(r < 0 || r > 2) return;
         sel = r;
         int q = pick("Select Hypothesis Test:", r == 0 ? zs : r == 1 ? ts : cs,
@@ -1245,9 +1257,40 @@ static char const *calculate(void)
     return NULL;
 }
 
+/* CG100+: the exact binomial test (STH01) with its conclusion (STH02) */
+static char const *binom_run(void)
+{
+    nrl = 0;
+    int n = (int)bin_n, x = (int)bin_x;
+    if(bin_n != n || bin_x != x || n < 1 || n > BINOM_MAXN) return "Argument ERROR";
+    double *w = malloc((n + 1) * sizeof *w);
+    if(!w) return "Memory ERROR";
+    binom_result_t b;
+    int ok = binom_test(x, n, bin_p, tlevel, tdata_tail == 1 ? -1 : tdata_tail == 2 ? 1 : 2, &b, w);
+    free(w);
+    if(!ok) return "Argument ERROR";
+    out_title = "Binomial Test";
+    char t[40];
+    add("p", bin_p);
+    if(nrl) rl[0].sign = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
+    add("Prob", b.p);                               /* the tail probability of x */
+    if(b.lo_c >= 0 && b.hi_c <= n) snprintf(t, sizeof t, "CR: X\x10%d or X\x12%d", b.lo_c, b.hi_c);
+    else if(b.lo_c >= 0) snprintf(t, sizeof t, "CR: X\x10%d", b.lo_c);
+    else if(b.hi_c <= n) snprintf(t, sizeof t, "CR: X\x12%d", b.hi_c);
+    else snprintf(t, sizeof t, "CR: none");
+    add_text(t);
+    add("Sig", b.actual);                           /* the actual significance level */
+    add_text(b.reject ? "Reject H0" : "Do not reject H0");
+    add_text(b.reject ? "Evidence for H1" : "No evidence for H1");
+    add("x", x);
+    add("n", n);
+    return NULL;
+}
+
 static char const *test_run(bool interval)
 {
     char const *why = NULL;
+    if(!interval && ttype == T_BINOM) return binom_run();
     nrl = 0;
     int n = gather(tlist, -1, tfreq, gx, NULL, gf, &why);
     if(!n) return why;
@@ -1269,6 +1312,11 @@ static char const *test_run(bool interval)
         if(nrl) rl[0].sign = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
         add(type == T_Z ? "z" : "t", s);
         add("p", p);
+        if(os_extras && tlevel > 0 && tlevel < 1) {     /* CG100+ (STH02): the conclusion at the Level */
+            add_text(p <= tlevel ? "p<Level" : "p>Level");
+            add_text(p <= tlevel ? "Reject H0" : "Do not reject H0");
+            add_text(p <= tlevel ? "Evidence for H1" : "No evidence for H1");
+        }
     }
     else {
         out_title = type == T_Z ? "1-Sample Z Interval" : "1-Sample t Interval";
@@ -2442,7 +2490,9 @@ static void key_form(int k)
     case F_ITYPE: interval_type_popup(); break;
     case F_MU: {
         static char const *const t[3] = { "\x11\xe6\x4b" "0", "<\xe6\x4b" "0", ">\xe6\x4b" "0" };
-        int r = pick("\xe6\x4b:", t, 3, tdata_tail, 0, tdata_tail, draw_form);
+        static char const *const tp[3] = { "\x11p0", "<p0", ">p0" };
+        bool bt = ttype == T_BINOM && stype == ST_TEST;
+        int r = pick(bt ? "p:" : "\xe6\x4b:", bt ? tp : t, 3, tdata_tail, 0, tdata_tail, draw_form);
         if(r >= 0) tdata_tail = r;
         break;
     }
