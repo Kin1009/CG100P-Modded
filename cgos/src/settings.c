@@ -12,6 +12,9 @@
 #include "badges.h"
 #include <stddef.h>
 #include <string.h>
+#ifdef M2_HOST
+#include <stdlib.h>
+#endif
 
 /* The factory settings: every value not named here is 0 */
 #define FACTORY { [SI_ANGLE] = 1, [SI_DISPLAY] = SD_NORM1, [SI_PIRT] = 1, [SI_X10] = 2, [SI_OPTNUM] = 1, \
@@ -62,7 +65,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_Q1Q3]       = { "Q1Q3 Type", "Standard\nOnData", T_LIST },
     [SI_SUBNAME]    = { "Sub Name", NULL, T_TOG },
     [SI_LISTFILE]   = { "List File", "File1\nFile2\nFile3\nFile4\nFile5\nFile6", T_LIST },
-    [SI_SIGMA]      = { "\xe6\x52" "Display", NULL, T_TOG },
+    [SI_SIGMA]      = { "\xe5\x51" "Display", NULL, T_TOG },
     [SI_AUTOCALC]   = { "Auto Recalculation", NULL, T_TOG },
     [SI_EDITBOX]    = { "Edit Box Shows", "Formula\nValue", T_LIST },
     [SI_CURSOR]     = { "Cursor Moves", "Down\nRight", T_LIST },
@@ -512,6 +515,16 @@ void settings_run(uint8_t const *items, int n, void (*behind)(void))
 
 void settings_menu(void (*draw_behind)(void))
 {
+#ifdef M2_HOST
+    /* tests/settingstest.py: any app's list (SA_*) from Calculate */
+    char const *a = getenv("SIM_SETTINGS");
+    if(a) {
+        int n, app = atoi(a);
+        uint8_t const *items = settings_items(app >= 0 && app < SA_APPS ? app : 0, &n);
+        settings_run(items, n, draw_behind);
+        return;
+    }
+#endif
     settings_run(l_calc, sizeof l_calc, draw_behind);
 }
 
