@@ -72,6 +72,10 @@ for p, x in list(idx.items()) + list(mine.items()):
         win = ('TOOLS 1 2 AC MINUS 0 DOT 2 2 EXE OK AC 1 2 DOT 9 2 EXE OK AC 1 0 EXE DOWN OK AC 4 0 DOT 1 3 EXE '
                'OK AC 4 8 DOT 8 9 EXE OK AC 1 0 EXE BACK').split()
         keys[i:i] = win
+    if p.startswith('Graph&Table/survey/tab1/settings'):
+        # the survey had been through the Tools list first (BACK hides the tabs)
+        i = len(keys) - keys[::-1].index('SETTINGS') - 1
+        keys[i:i] = ['TOOLS', 'BACK']
     if os.environ.get('SHOWKEYS'): print(' '.join(keys))
     out = subprocess.run(['sim/sim'] + keys, capture_output=True, env=env, timeout=10).stdout
     imb = Image.open(io.BytesIO(out)).convert('RGB')

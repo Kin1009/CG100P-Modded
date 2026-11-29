@@ -26,6 +26,7 @@ extern bopti_image_t img_gt_buttons_draw, img_gt_buttons_table, img_gt_header_se
 extern bopti_image_t img_status_list, img_gt_header, img_gt_tabs_func, img_gt_tabs_graph,
     img_gt_buttons, img_gt_style_blue, img_gt_style_red, img_gt_style_green;
 bool keypad_type(cursor_t *c, int k);
+int keypad_mod(void);              /* SHIFT / ALPHA waiting for a key (0 none) */
 void popup_dim(void);
 
 //--- the functions (gt_func.c) ---------------------------------------------------
@@ -122,6 +123,23 @@ void gt_zoom(int z);
 void gt_pan(void);
 void gt_graph_key(int k);          /* the keys of the Graph tab itself */
 void gt_gsolve(int kind);
+/* gt_sketch.c: Sketch and Modify */
+void gt_sketch_draw(void);          /* what has been sketched, over the graph */
+void gt_sketch_clear(void);
+bool gt_modify_run(void);           /* false: no formula on has a letter */
+typedef struct { int fi; bool prev; double old[26]; } gt_modify_t;     /* fi -1: not modifying */
+extern gt_modify_t gt_modify;
+void gt_set_var(int v, double d);
+void gt_plot(int x, int y, uint16_t c);
+void gt_dot3(int x, int y, uint16_t c);
+void gt_seg(int x0, int y0, int x1, int y1, uint16_t c);      /* 3 px */
+void gt_pointer(int cx, int cy, uint16_t c);
+void gt_draw_bare(void);            /* the graph with no tab bar */
+int gt_first_graph(void);           /* the first y= graph that is on, or -1 */
+int gt_step_graph(int fi, bool down);
+int gt_pick_plain(int fi, char const *what);     /* "Select graph" */
+void gt_keep_mark(double x, double y);
+bool gt_zoom_menu(void (*under)(void));      /* Tools > Zoom; false: BACK */
 bool gt_ask_number(char const *label, double *v, int first, void (*under)(void));
 
 /* The View Window and the other value forms */

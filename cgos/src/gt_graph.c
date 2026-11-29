@@ -58,12 +58,14 @@ static void plot(int x, int y, uint16_t c)
         gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
 }
 
+static bool thin;          /* 1 px lines (Modify's last curve) */
 static void dot3(int x, int y, uint16_t c)
 {
     /* thick lines stay inside the plot, columns 3..381 and rows 27..213
        (measured: at the bottom a dot centred below it is not drawn at all) */
     if(y > PY1) return;
-    for(int dx = -1; dx <= 1; dx++) for(int dy = -1; dy <= 1; dy++)
+    int r = thin ? 0 : 1;
+    for(int dx = -r; dx <= r; dx++) for(int dy = -r; dy <= r; dy++)
         if(x + dx >= PX0 && x + dx <= PX1 && y + dy >= PY0 && y + dy <= PY1) plot(x + dx, y + dy, c);
 }
 
@@ -187,27 +189,6 @@ static void shade_inequalities(void)
     free(fx); free(okv);
 }
 
-/* Tools > Sketch: lines drawn over the graphs (green), kept until Clear
-   Screen. Tangent/normal lines also mark their point (red dot, label). */
-typedef struct { uint8_t kind; double x, y, m; } sketch_t;   /* 0 line through (x,y), slope m; 1 x = x; 2 y = y */
-static sketch_t sk[24];
-static int nsk;
-#define SKETCH_COL 0x07e0
-
-static void line_through(double x0, double y0, double m, uint16_t c)
-{
-    int px = 0, py = 0;
-    for(int x = CX0; x <= CX1; x += 3) {
-        double v = y0 + m * (gt_col_x(x) - x0);
-        int y = gt_sy(v);
-        if(y < -400) y = -400;
-        if(y > 600) y = 600;
-        if(x > CX0) gt_curve_line(px, py, x, y, c);
-        px = x; py = y;
-    }
-}
-
-
 /* "(x,y)" beside a pointer: each number cut to 6 characters (measured) */
 static void coord_text(double x, double y, char *out, int size)
 {
@@ -215,16 +196,6 @@ static void coord_text(double x, double y, char *out, int size)
     gt_cell_text(x, a, sizeof a);
     gt_cell_text(y, b, sizeof b);
     snprintf(out, size, "(%s,%s)", a, b);
-}
-
-static void draw_sketches(void)
-{
-    for(int i = 0; i < nsk; i++) {
-        sketch_t const *s = &sk[i];
-        if(s->kind == 1) seg3(gt_sx(s->x), PY0, gt_sx(s->x), PY1, SKETCH_COL);
-        else if(s->kind == 2) seg3(PX0, gt_sy(s->y), PX1, gt_sy(s->y), SKETCH_COL);
-        else line_through(s->x, s->y, s->m, SKETCH_COL);
-    }
 }
 
 /* Tools > Graph Points (Joined): the table's rows on the graph (not yet
@@ -314,6 +285,21 @@ static void graph_label(int x, int y, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
+static void y_curve(int i, uint16_t c)
+{
+    int px = 0, py = 0;
+    bool have = false;                    /* is there a sample to join to? */
+    for(int x = CX0; x <= CX1; x += 3) {
+        bool ok;
+        double v = gt_fval(i, gt_col_x(x), &ok);
+        if(!ok || isnan(v) || fabs(v) > 1e9) { have = false; continue; }
+        double ry = GY1 - (v - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0);
+        int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)floor(ry + 0.5 - 1e-7);
+        if(have) gt_curve_line(px, py, x, y, c);
+        px = x; py = y; have = true;
+    }
+}
+
 #ifndef LABEL_NEG
 #define LABEL_NEG ((char)0x87)
 #endif
@@ -366,7 +352,8 @@ static void draw_graph(void)
     static uint16_t const yl[12] = {0x38c0,0x3cc0,0x0cc0,0x1dc0,0x1980,0x1f80,0x0f80,0x0300,0x0300,
                                     0x6700,0x7e00,0x3c00};
     char t[24];
-    if(gt_xscl > 0 && xon) {
+    /* (measured: none where they would run off the bottom of the plot) */
+    if(gt_xscl > 0 && xon && (fs || ax + 11 <= PY1)) {
         bool dense = gt_xscl * kx < 24;
         int m = dense ? 14 : 1;
         double k0 = ceil((vx0 + m / kx) / gt_xscl - 1e-6), k1 = floor((vx1 - m / kx) / gt_xscl + 1e-6);
@@ -451,6 +438,14 @@ static void draw_graph(void)
     if(xon && yon) gt_readout(fit_x(ay - 14, 14), fs && ax + 22 > FR_H ? ax - 18 : ax + 4, OS_BLACK, "O");
     /* curves */
     if(!gt_points_mode) shade_inequalities();
+    if(gt_modify.fi >= 0 && gt_modify.prev) {      /* Modify: the curve as it was, thin */
+        double now[26];
+        for(int v = 0; v < 26; v++) { now[v] = ev_vars[v].d; gt_set_var(v, gt_modify.old[v]); }
+        thin = true;
+        y_curve(gt_modify.fi, gt_fcol(gt_modify.fi));
+        thin = false;
+        for(int v = 0; v < 26; v++) gt_set_var(v, now[v]);
+    }
     if(gt_points_mode) draw_points();
     else
     for(int pass = 0; pass < 2; pass++)       /* the highlighted graphs go on top */
@@ -458,24 +453,13 @@ static void draw_graph(void)
         if(pass == 0 && gt_fn[i].on && gt_fn[i].type && !m2_empty(gt_fn[i].e)) other_curve(i);
         if(!gt_yfn(i)) continue;
         if((i == gt_hilite || i == gt_hilite2) != pass) continue;
-        int px = 0, py = 0;
-        bool have = false;                    /* is there a sample to join to? */
-        for(int x = CX0; x <= CX1; x += 3) {
-            bool ok;
-            double v = gt_fval(i, gt_col_x(x), &ok);
-            if(!ok || isnan(v) || fabs(v) > 1e9) { have = false; continue; }
-            double ry = GY1 - (v - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0);
-            int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)floor(ry + 0.5 - 1e-7);
-            /* picked graphs are drawn in the inverse of the colour of the one
-               being chosen (measured: blue gives yellow, red cyan, green magenta) */
-            if(have) gt_curve_line(px, py, x, y, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite)
-                                                                          : gt_fcol(i));
-            px = x; py = y; have = true;
-        }
+        /* picked graphs are drawn in the inverse of the colour of the one
+           being chosen (measured: blue gives yellow, red cyan, green magenta) */
+        y_curve(i, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite) : gt_fcol(i));
     }
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
-    draw_sketches();
+    gt_sketch_draw();
     for(int i = 0; i < gt_nmark; i++) {
         guides(gt_mark_x[i], gt_mark_y[i]);
         int cx = gt_sx(gt_mark_x[i]), cy = gt_sy(gt_mark_y[i]);
@@ -519,7 +503,15 @@ void gt_graph_screen(void)
     full_marks();
 }
 
-void gt_behind_graph(void) { gt_graph_screen(); }
+/* behind a popup the status bar has no "tab" chevron (measured) */
+void gt_behind_graph(void)
+{
+    if(!gt_graph_full) { draw_graph(); return; }
+    gt_no_tabs = true;
+    draw_graph();
+    gt_no_tabs = false;
+    full_peek_mark();
+}
 
 /* Behind a tool's popups: the graph without the tab bar or the status
    chevron, as it was when the tool was chosen (it is redrawn on leaving) */
@@ -546,6 +538,16 @@ void gt_behind_tool(void)
    coordinates (4 digits, small font) at pointer + (9, 2), X= at (0, 198)
    and Y= at (192, 198) in the menu font. LEFT/RIGHT move 3 pixels; UP/DOWN
    change graph; BACK leaves. */
+void gt_plot(int x, int y, uint16_t c) { plot(x, y, c); }
+void gt_dot3(int x, int y, uint16_t c) { dot3(x, y, c); }
+void gt_seg(int x0, int y0, int x1, int y1, uint16_t c) { seg3(x0, y0, x1, y1, c); }
+void gt_draw_bare(void)
+{
+    gt_no_tabs = true;
+    draw_graph();
+    gt_no_tabs = false;
+}
+
 static uint32_t const pointer[19] = {0x01fc0,0x01fc0,0x018c0,0x018c0,0x018c0,0x018c0,0x7f8ff,0x7faff,0x60703,0x60f83,0x60703,0x7faff,0x7f8ff,0x018c0,0x018c0,0x018c0,0x018c0,0x01fc0,0x01fc0};
 
 static uint16_t pointer_colour = 0xf81f;
@@ -562,6 +564,13 @@ static void draw_pointer(int cx, int cy)
     for(int r = 0; r < 19; r++)
         for(int b = 0; b < 19; b++)
             if((pointer[r] >> (18 - b)) & 1) plot(cx - 9 + b, cy - 9 + r, pointer_colour);
+}
+
+void gt_pointer(int cx, int cy, uint16_t c)
+{
+    pointer_colour = c;
+    draw_pointer(cx, cy);
+    pointer_colour = 0xf81f;
 }
 
 static void fn_label_at(int i, int y);
@@ -652,6 +661,35 @@ void gt_trace(void)
     gt_graph_full = true;
 }
 void gt_behind_func(void) { gt_draw_functions(NULL, -1); }
+
+int gt_first_graph(void)
+{
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_yfn(i)) return i;
+    return -1;
+}
+
+int gt_step_graph(int fi, bool down)
+{
+    for(int s = 0; s < gt_nfn; s++) {
+        fi = (fi + (down ? 1 : gt_nfn - 1)) % gt_nfn;
+        if(gt_yfn(fi)) break;
+    }
+    return fi;
+}
+
+/* a Tangent or Normal line's point, labelled: right and above; left and
+   below if that would sit on an earlier label */
+void gt_keep_mark(double x, double y)
+{
+    if(gt_nmark >= NMARK) return;
+    bool over = false;
+    for(int i = 0; i < gt_nmark; i++)
+        if(abs(gt_sx(gt_mark_x[i]) - gt_sx(x)) < 40 && abs(gt_sy(gt_mark_y[i]) - gt_sy(y)) < 12) over = true;
+    gt_mark_x[gt_nmark] = x; gt_mark_y[gt_nmark] = y;
+    gt_mark_left[gt_nmark] = over; gt_mark_dy[gt_nmark] = over ? 2 : -11;
+    gt_nmark++;
+}
 
 static double zoom_hist[8][6];
 static int nzoom_hist;
@@ -880,88 +918,6 @@ static bool pick_center(char const *what, double *px, double *py)
     }
 }
 
-/* Sketch > Tangent Line / Normal Line ("Select run position", measured):
-   a trace pointer on the graph with the line drawn live; OK keeps the line
-   (and marks the point), and another can be placed; BACK leaves */
-static void sketch_line(bool normal)
-{
-    int fi = 0;
-    while(fi < gt_nfn && (!gt_yfn(fi))) fi++;
-    if(fi >= gt_nfn) return;
-    int col = (GX0 + GX1) / 2;
-    key_wait_release();
-    while(1) {
-        double x = gt_xmin + (col - GX0) * (gt_xmax - gt_xmin) / (GX1 - GX0);
-        if(fabs(x) < 1e-12 * (gt_xmax - gt_xmin)) x = 0;
-        bool ok, o1, o2;
-        double y = gt_fval(fi, x, &ok), h = 1e-5 * (gt_xmax - gt_xmin);
-        double m = (gt_fval(fi, x + h, &o1) - gt_fval(fi, x - h, &o2)) / (2 * h);
-        if(fabs(m) < 1e-9) m = 0;
-        ok = ok && o1 && o2;
-        gt_no_tabs = true;
-        gt_guide_on = ok;
-        gt_guide_x = x;
-        gt_guide_y = y;
-        draw_graph();
-        gt_guide_on = false;
-        gt_no_tabs = false;
-        gt_status_prompt("Select run position");
-        gt_fn_label(fi);
-        char t[48], a[24];
-        char const *what = normal ? "Normal" : "Tangent";
-        os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
-        ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
-        gt_readout(0, at_bottom(198), OS_BLACK, t);
-        if(ok) ev_num_text(y, 10, (char)0x87, a, sizeof a); else a[0] = 0;
-        snprintf(t, sizeof t, "Y=%s", a);
-        gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
-        if(ok) {      /* over the readouts (measured) */
-            if(normal && m == 0) seg3(col, PY0, col, PY1, SKETCH_COL);
-            else line_through(x, y, normal ? -1 / m : m, SKETCH_COL);
-            pointer_colour = 0x07e0;
-            draw_pointer(col, gt_sy(y));
-            pointer_colour = 0xf81f;
-        }
-        dupdate();
-        int k = key_wait();
-        if(k == K_BACK || k == K_AC || k == K_HOME) break;
-        if(k == K_RIGHT) col += 3;
-        if(k == K_LEFT) col -= 3;
-        if((k == K_OK || k == K_EXE) && ok && nsk < 24) {
-            if(normal && m == 0) sk[nsk++] = (sketch_t){ 1, x, y, 0 };
-            else sk[nsk++] = (sketch_t){ 0, x, y, normal ? -1 / m : m };
-            if(gt_nmark < NMARK) {
-                /* right and above; left and below if that would sit on an
-                   earlier label */
-                bool over = false;
-                for(int i = 0; i < gt_nmark; i++)
-                    if(abs(gt_sx(gt_mark_x[i]) - gt_sx(x)) < 40 && abs(gt_sy(gt_mark_y[i]) - gt_sy(y)) < 12) over = true;
-                gt_mark_x[gt_nmark] = x; gt_mark_y[gt_nmark] = y;
-                gt_mark_left[gt_nmark] = over; gt_mark_dy[gt_nmark] = over ? 2 : -11;
-                gt_nmark++;
-            }
-        }
-        if(k == K_DOWN || k == K_UP) {
-            int d = k == K_DOWN ? 1 : gt_nfn - 1;
-            for(int s = 0; s < gt_nfn; s++) {
-                fi = (fi + d) % gt_nfn;
-                if(gt_yfn(fi)) break;
-            }
-        }
-    }
-}
-
-void gt_sketch(int s)
-{
-    double px, py;
-    if(s == 0) nsk = 0;
-    if(s == 1 || s == 2) sketch_line(s == 2);
-    pick_status = "Select run position";
-    if(s == 7 && nsk < 24 && pick_center("Vertical", &px, &py)) sk[nsk++] = (sketch_t){ 1, px, py, 0 };
-    if(s == 8 && nsk < 24 && pick_center("Horizontal", &px, &py)) sk[nsk++] = (sketch_t){ 2, px, py, 0 };
-    pick_status = "Select center position";
-}
-
 /* Zoom Box: two corners picked with the pointer, the box drawn from the first */
 static void zoom_box(void)
 {
@@ -1122,6 +1078,19 @@ void gt_graph_key(int k)
     }
 }
 
+bool gt_zoom_menu(void (*under)(void))
+{
+    static popitem_t const zl[10] = { { "Zoom Auto", NULL, 0 }, { "Zoom Box", NULL, 0 },
+        { "Zoom In", NULL, 0 }, { "Zoom Out", NULL, 0 }, { "Zoom Square", NULL, 0 },
+        { "Zoom Integer", NULL, 0 }, { "Zoom Round", NULL, 0 }, { "Zoom Original", NULL, 0 },
+        { "Zoom In/Out Factors", NULL, 0 }, { "Zoom Previous", NULL, 0 } };
+    int z = popup_list("Tools > Zoom", zl, 10, 0, under);
+    if(z < 0) return false;
+    gt_hold_graph();
+    gt_zoom(z);
+    return true;
+}
+
 void gt_behind_modify(void)     /* (measured: no peek mark here) */
 {
     gt_no_tabs = true;
@@ -1184,11 +1153,12 @@ static void behind_pick(void)
 static void integral_text(int x, int y, char const *t);
 static int integral_width(char const *t);
 
+static bool pick_hilite = true;
 static int pick_graph(int start, char const *what, char const *prompt, int other)
 {
     int fi = start;
     while(1) {
-        gt_hilite = fi;
+        gt_hilite = pick_hilite ? fi : -1;
         gt_hilite2 = other;
         gt_no_tabs = true;
         draw_graph();
@@ -1200,7 +1170,7 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
         }
         gt_fn_label(fi);
         if(what[0] == '\xe6') integral_text(at_right(379) - integral_width(what), at_bottom(174), what);
-        else os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(174), OSF_MENU, OS_BLACK, what);
+        else os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(pick_hilite ? 174 : 150), OSF_MENU, OS_BLACK, what);
         dupdate();
         int k = key_wait();
         if(k == K_OK || k == K_EXE) { picked = fi; return fi; }
@@ -1213,6 +1183,14 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
             }
         }
     }
+}
+
+int gt_pick_plain(int fi, char const *what)
+{
+    pick_hilite = false;
+    fi = pick_graph(fi, what, NULL, -1);
+    pick_hilite = true;
+    return fi;
 }
 
 static int next_graph(int fi)

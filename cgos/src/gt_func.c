@@ -305,6 +305,7 @@ static void edit_row(int i, int first)
             m2_clear(*ep);
             c.pos = 0;
             if(picked[0]) m2_insert_string(&c, picked);
+            else if(first == K_XTT) m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]);
             else keypad_type(&c, first);
         }
         while(1) {
@@ -315,7 +316,7 @@ static void edit_row(int i, int first)
             if(k == K_AC) { m2_clear(*ep); c.e = *ep; c.pos = 0; continue; }
             if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
             /* the variable key types the row type's variable: x, theta, T or Y */
-            if(k == K_XTT) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]); continue; }
+            if(k == K_XTT && !keypad_mod()) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]); continue; }
             if(k == K_VARIABLE || k == K_CATALOG) {
                 row_cursor = &c;
                 row_editing = i;
@@ -345,10 +346,6 @@ static void graph_tools(void)
     static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
         { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
-    static popitem_t const zl[10] = { { "Zoom Auto", NULL, 0 }, { "Zoom Box", NULL, 0 },
-        { "Zoom In", NULL, 0 }, { "Zoom Out", NULL, 0 }, { "Zoom Square", NULL, 0 },
-        { "Zoom Integer", NULL, 0 }, { "Zoom Round", NULL, 0 }, { "Zoom Original", NULL, 0 },
-        { "Zoom In/Out Factors", NULL, 0 }, { "Zoom Previous", NULL, 0 } };
     static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
         { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
@@ -364,16 +361,14 @@ static void graph_tools(void)
             gt_graph_full = true;
         }
         if(t == 2) gt_trace();
-        if(t == 3) {
+        if(t == 3 && !gt_modify_run()) {
             popup_message("Equation does not", "have a parameter.", gt_behind_modify);
             gt_tab = 0;              /* (measured: OK lands on the empty row) */
             fsel = gt_nfn;
         }
+        if(t == 3 && gt_tab == 1) gt_graph_full = true;
         if(t == 4) {
-            int z = popup_list("Tools > Zoom", zl, 10, 0, gt_behind_graph);
-            if(z < 0) continue;
-            gt_hold_graph();
-            gt_zoom(z);
+            if(!gt_zoom_menu(gt_behind_graph)) continue;
             gt_graph_full = true;
         }
         if(t == 5) {
@@ -408,6 +403,7 @@ os_next_t gt_run(void)
             gt_points_mode = 0;
             gt_graph_full = false;
             gt_nmark = 0;
+            gt_sketch_clear();
             if(gt_tab == 1 && gt_show_vwin) gt_view_window(gt_behind_func, true);
             if(gt_tab == 2) gt_table_ready();
             continue;
@@ -458,7 +454,7 @@ os_next_t gt_run(void)
             int rows = frows();
             if(k == K_DOWN) fsel = fsel >= rows + 1 ? -1 : fsel + 1;
             if(k == K_UP) fsel = fsel <= -1 ? rows + 1 : fsel - 1;
-            if(fsel == rows && (k == K_OK || k == K_EXE)) { gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; continue; }
+            if(fsel == rows && (k == K_OK || k == K_EXE)) { gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear(); continue; }
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;
