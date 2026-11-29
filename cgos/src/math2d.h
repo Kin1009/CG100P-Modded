@@ -80,6 +80,8 @@ void m2_clip_x(int x0, int x1);
 extern int m2_cursor_x;
 /* Overwrite mode (SHIFT DEL): the cursor is drawn as a bar with an arrow */
 extern bool m2_overwrite;
+/* Set by Calculate's input line: a character cut by the x clip is not drawn at all */
+extern bool m2_whole_chars;
 void m2_draw_color(expr_t const *e, int x, int L, uint16_t color);
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
