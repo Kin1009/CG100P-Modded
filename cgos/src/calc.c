@@ -61,6 +61,8 @@ typedef struct {
     bool decimal;           /* shown as a decimal now */
     bool mixed;             /* shown as a mixed fraction now */
     bool symbolic;      /* a symbolic result (cas_line): FORMAT leaves it alone */
+    expr_t **work;      /* + mode: the method lines (FORMAT / Tools > Show Working) */
+    int nwork;
 } entry_t;
 
 static entry_t hist[MAXHIST];
@@ -192,8 +194,76 @@ static int stack_up(expr_t const *e, bool result)
 static int wrap_rows(expr_t const *e)
 {
     if(e->n <= 21) return 1;
-    for(int i = 0; i < e->n; i++) if(e->it[i].kind != IT_CHAR) return 1;
+    for(int i = 0; i < e->n; i++) {
+        item_t const *t = &e->it[i];
+        if(t->kind != IT_CHAR || !((t->code >= '0' && t->code <= '9') || t->code == 0x87 || t->code == '-')) return 1;
+    }
     return (e->n + WRAP - 1) / WRAP;
+}
+
+/* A result wider than the screen with terms (a long symbolic answer) is
+   written over several rows, broken before a top-level + or - (or after a
+   comma in a list), each row right-aligned and as tall as its own contents.
+   start[r] .. start[r + 1] are the items of row r; returns the row count. */
+#define MAXROWS 32
+static bool row_can_start(expr_t const *e, int i, bool list, bool outer)
+{
+    if(i <= 0 || i >= e->n) return false;
+    item_t const *t = &e->it[i], *p = &e->it[i - 1];
+    if(p->kind == IT_CHAR && p->code == ' ') return true;    /* the words of a Working label */
+    if(p->kind == IT_CHAR && p->code == ',') {
+        if(!outer) return true;
+        int depth = 0;                     /* {{x=1,y=2},{...}}: first between the inner lists */
+        for(int k = 0; k < i; k++)
+            if(e->it[k].kind == IT_CHAR) depth += (e->it[k].code == '{') - (e->it[k].code == '}');
+        return depth <= 1;
+    }
+    if(list) return false;                 /* a list breaks only between its elements */
+    return t->kind == IT_CHAR && (t->code == '+' || t->code == '-' || t->code == 0x89 || t->code == 0x99);
+}
+static int part_w(expr_t const *e, int a, int b)
+{
+    expr_t part = *e;
+    part.it = e->it + a;
+    part.n = b - a;
+    int w, u, d;
+    m2_measure(&part, &w, &u, &d);
+    return w;
+}
+static int term_rows(expr_t const *e, int *start)
+{
+    int w, u, d;
+    m2_measure(e, &w, &u, &d);
+    start[0] = 0;
+    start[1] = e->n;
+    if(w <= RIGHT) return 1;
+    bool list = false;
+    for(int i = 0; i < e->n; i++) if(e->it[i].kind == IT_CHAR && e->it[i].code == ',') list = true;
+    int rows = 0, a = 0;
+    for(int pass = 0; pass < 2; pass++) {
+        bool outer = list && !pass, over = false;
+        rows = 0; a = 0;
+        while(a < e->n && rows < MAXROWS - 1) {
+            int best = -1;
+            for(int b = a + 1; b <= e->n; b++) {
+                if(b < e->n && !row_can_start(e, b, list, outer)) continue;
+                if(best < 0 || part_w(e, a, b) <= RIGHT) best = b;
+                else break;
+            }
+            if(part_w(e, a, best) > RIGHT) over = true;
+            start[++rows] = a = best;
+        }
+        if(!outer || !over) break;         /* outer breaks alone left a row too wide: use every comma */
+    }
+    if(a < e->n) start[rows] = e->n;      /* too many rows: the last takes the rest */
+    return rows;
+}
+static expr_t row_part(expr_t const *e, int const *start, int r)
+{
+    expr_t part = *e;
+    part.it = e->it + start[r];
+    part.n = start[r + 1] - start[r];
+    return part;
 }
 
 static int line_h_(expr_t const *e, bool result)
@@ -201,6 +271,17 @@ static int line_h_(expr_t const *e, bool result)
     int w, u, d;
     m2_measure(e, &w, &u, &d);
     if(result && wrap_rows(e) > 1) return wrap_rows(e) * (21 + GAP);
+    int start[MAXROWS + 1];
+    int rows = result ? term_rows(e, start) : 1;
+    if(rows > 1) {
+        int h = 0;
+        for(int r = 0; r < rows; r++) {
+            expr_t part = row_part(e, start, r);
+            m2_measure(&part, &w, &u, &d);
+            h += m2_ink_up(&part) + d + GAP;
+        }
+        return h;
+    }
     return stack_up(e, result) + d + GAP;
 }
 #define line_h(e, r) line_h_((e), (r))
@@ -255,6 +336,49 @@ static void scrollbar(void)
 
 static void draw_screen(void);
 
+/* CG100+ Working viewer: the question, then the method lines; UP/DOWN and
+   LEFT/RIGHT scroll, any other key returns */
+static void show_working(entry_t const *h)
+{
+    int top = 0, hx = 0;
+    key_wait_release();
+    while(1) {
+        os_clear();
+        os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg
+                  : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
+        m2_clip(23, BOTTOM);
+        int y = TOP - top, H = 0, W = 0;
+        for(int i = -1; i < h->nwork; i++) {
+            expr_t const *e = i < 0 ? h->expr : h->work[i];
+            int start[MAXROWS + 1], rows = term_rows(e, start);
+            for(int r = 0; r < rows; r++) {        /* too wide: on several rows, the rest indented */
+                expr_t part = rows > 1 ? row_part(e, start, r) : *e;
+                int w, u, d, x = r ? 24 : 0;
+                m2_measure(&part, &w, &u, &d);
+                m2_draw(&part, x - hx, y + u, NULL);
+                y += u + d + GAP; H += u + d + GAP;
+                if(x + w > W) W = x + w;
+            }
+            if(i < 0) {                             /* a dotted rule under the question */
+                int ry = y - GAP + 1;
+                for(int x = 0; x < FR_W; x += 2)
+                    if(ry >= 23 && ry <= BOTTOM) gint_vram[DWIDTH * (FR_Y + ry) + FR_X + x] = OS_BLACK;
+                y += 3; H += 3;
+            }
+        }
+        m2_clip(23, BOTTOM);
+        dupdate();
+        int k;
+        while((k = key_wait_timeout(500)) < 0) {}
+        int maxt = H > VIEW ? H - VIEW : 0, maxx = W > RIGHT ? W - RIGHT : 0;
+        if(k == K_UP) { top -= 24; if(top < 0) top = 0; }
+        else if(k == K_DOWN) { top += 24; if(top > maxt) top = maxt; }
+        else if(k == K_LEFT) { hx -= 24; if(hx < 0) hx = 0; }
+        else if(k == K_RIGHT) { hx += 24; if(hx > maxx) hx = maxx; }
+        else if(k != K_SHIFT && k != K_ALPHA) return;
+    }
+}
+
 /* What a popup sees behind it: the screen without the cursor */
 static void draw_behind(void)
 {
@@ -301,6 +425,26 @@ static void draw_screen(void)
                     if(sel == 2 * i + j) m2_draw_color(&part, RIGHT - pw, y, OS_WHITE);
                     else m2_draw(&part, RIGHT - pw, y, NULL);
                     y += 21 + GAP;
+                }
+                continue;
+            }
+            int start[MAXROWS + 1];
+            int rows = j ? term_rows(e, start) : 1;
+            if(rows > 1) {
+                for(int r = 0; r < rows; r++) {
+                    expr_t part = row_part(e, start, r);
+                    int pw, pu, pd;
+                    m2_measure(&part, &pw, &pu, &pd);
+                    pu = m2_ink_up(&part);
+                    if(sel == 2 * i + j) {
+                        int y0 = y, y1 = y + pu + pd + 2;
+                        if(y0 < 23) y0 = 23;
+                        if(y1 > BOTTOM) y1 = BOTTOM;
+                        if(y0 <= y1) drect(FR_X + RIGHT - pw, FR_Y + y0, FR_X + RIGHT - 1, FR_Y + y1, OS_BLACK);
+                        m2_draw_color(&part, RIGHT - pw, y + pu, OS_WHITE);
+                    }
+                    else m2_draw(&part, RIGHT - pw, y + pu, NULL);
+                    y += pu + pd + GAP;
                 }
                 continue;
             }
@@ -558,12 +702,21 @@ static void reset_line(void)
     cur.pos = 0;
 }
 
+static void entry_free(entry_t *h)
+{
+    m2_free(h->expr);
+    m2_free(h->res);
+    for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
+    free(h->work);
+    h->work = NULL;
+    h->nwork = 0;
+}
+
 static void clear_history(void)
 {
     while(nhist > 0) {
         nhist--;
-        m2_free(hist[nhist].expr);
-        m2_free(hist[nhist].res);
+        entry_free(&hist[nhist]);
     }
     sel = -1;
 }
@@ -632,14 +785,14 @@ static void execute(void)
         return;
     }
     if(nhist == MAXHIST) {
-        m2_free(hist[0].expr);
-        m2_free(hist[0].res);
+        entry_free(&hist[0]);
         memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));
         nhist--;
     }
     hist[nhist].expr = line;
     hist[nhist].res = res;
     hist[nhist].val = ev_ans;
+    if(!symbolic) cas_set_ans(0);           /* Ans is a number again */
     {
         /* is the result shown as a decimal? (it has no fraction, root or π) */
         bool dec = true;
@@ -648,6 +801,10 @@ static void execute(void)
         hist[nhist].decimal = dec;
         hist[nhist].mixed = false;
         hist[nhist].symbolic = symbolic;
+        hist[nhist].work = symbolic ? cas_work_rows : NULL;
+        hist[nhist].nwork = symbolic ? cas_work_nrows : 0;
+        cas_work_rows = NULL;
+        cas_work_nrows = 0;
     }
     nhist++;
     line = m2_new(NULL, 0, false);
@@ -726,14 +883,18 @@ os_next_t calc_run(void)
         if(k == K_TOOLS) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
             static popitem_t const items[] = { { "m" CH_MUL "n", NULL, 0 }, { "Delete Line", NULL, 0 },
-                { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 } };
-            int c = calc_popup("Tools", items, 4);
+                { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 }, { "Show Working", NULL, 0 } };
+            int c = calc_popup("Tools", items, os_extras ? 5 : 4);
+            if(c == 4 && nhist > 0) {                   /* CG100+: the method lines of a symbolic answer */
+                entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
+                if(h->nwork) show_working(h);
+                continue;
+            }
             if(c == 1 || c == 2) {
                 bool ok = calc_ask(c == 1 ? "Delete Line?" : "Delete All?");
                 if(ok && c == 1 && nhist > 0) {     /* the selected entry, else the last */
                     int i = sel >= 0 ? sel / 2 : nhist - 1;
-                    m2_free(hist[i].expr);
-                    m2_free(hist[i].res);
+                    entry_free(&hist[i]);
                     memmove(hist + i, hist + i + 1, sizeof *hist * (nhist - i - 1));
                     nhist--;
                     sel = -1;
@@ -778,7 +939,7 @@ os_next_t calc_run(void)
         if(k == K_FORMAT && nhist > 0 && (sel < 0 ? m2_empty(line) : true)) {
             /* FORMAT (Toggle): standard form <-> decimal, on the selected or last result */
             entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
-            if(h->symbolic) continue;
+            if(h->symbolic) { if(h->nwork) show_working(h); continue; }
             if(format_menu) {
                 static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
                     { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };

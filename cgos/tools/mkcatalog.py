@@ -89,11 +89,20 @@ def B(s):
 # --- labels the lists need that the All lists do not have -------------------------
 EXTRA = [B(x) for x in ('{}|Neg()|Not()|and|or|xor|xnor|d|h|b|o|\x1a|\x1b|\x1c|\x1d|\x1e|\x1f').split('|')]
 # CG100+'s Algebra: (All label, category name, the All label it goes in front of
-# in its letter's list; '' = at the list's end)
-ALGEBRA = [('diff()', "Derivative f'(\x90)", 'Dim()'), ('expand()', 'Expand', ''),
-           ('factor()', 'Factorize', '[fath]'), ('simplify()', 'Simplify', 'sin()'),
-           ('solve()', 'Solve Exact', 'Solve(,)')]
-ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'diff()']
+# in its letter's list; '' = at the list's end). Items going in front of the
+# same label are listed here in their own order.
+ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "Derivative f'(\x90)", 'Dim()'),
+           ('expand()', 'Expand', ''), ('factor()', 'Factorize', '[fath]'),
+           ('integrate()', 'Integral \xe6\xbb', 'Intg()'), ('partfrac()', 'Partial Fractions', 'pb'),
+           ('series()', 'Maclaurin Series', '\xe5Q(,,,)'), ('simplify()', 'Simplify', 'sin()'),
+           ('simult()', 'Simultaneous Equations', 'sin()'), ('solve()', 'Solve Exact', 'Solve(,)'),
+           ('trigsolve()', 'Trig Solve', 'Trn()')]
+# the category's rows, in the order calc.c had them
+ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'diff()', 'integrate()', 'trigsolve()',
+             'simult()', 'partfrac()', 'binomial()', 'series()']
+# then the inequality signs: Symbol's own items under CG100+'s names
+ALG_SIGNS = [('Less Than (<)', '<'), ('Greater Than (>)', '>'), ('Less or Equal (\x10)', '\x10'),
+             ('Greater or Equal (\x12)', '\x12')]
 
 # --- what an item inserts, when it is not just its text (catalog.c's A_...) -------
 ACT = {'TEXT': 0, 'ABS': 1, 'DERIV': 2, 'DERIV2': 3, 'INTEG': 4, 'SUM': 5, 'LOGB': 6, 'EPOW': 7,
@@ -321,7 +330,8 @@ def add_menu(title, items):
 
 m_root = add_menu('Catalog', ROOT)
 m_alg = len(menus)
-menus.append((name_ref('Algebra'), [(name_ref(next(n for l, n, b in ALGEBRA if l == lab)), alg_item[lab]) for lab in ALG_ORDER]))
+menus.append((name_ref('Algebra'), [(name_ref(next(n for l, n, b in ALGEBRA if l == lab)), alg_item[lab]) for lab in ALG_ORDER]
+              + [(name_ref(n), index[B(s)]) for n, s in ALG_SIGNS]))
 m_rec = add_menu(*RECURSION[1])
 m_sheet = add_menu(*SHEET[1])
 m_basen = add_menu('Catalog', BASEN)

@@ -753,6 +753,62 @@ int cas_text(cx a, char *out, int size)
 
 //--- Text in: the calculator's ASCII line form ------------------------------------------------
 
+//--- Ans ---------------------------------------------------------------------------
+/* A symbolic answer outlives cas_reset() as bytes: preorder type, sub, n,
+   16 bytes for a number, then the operands. */
+static uint8_t ans_buf[4096];
+static int ans_len = -1;            /* -1: Ans is the evaluator's number; -2: too large to keep */
+cx (*cas_number_ans)(void);
+
+static int save(cx a, int at)
+{
+    if(at < 0 || at + 4 + (int)sizeof(cnum) > (int)sizeof ans_buf) return -1;
+    int t = T(a), n = c_n(a);
+    ans_buf[at++] = t; ans_buf[at++] = N[a].sub;
+    ans_buf[at++] = n & 255; ans_buf[at++] = n >> 8;
+    if(t == C_NUM || t == C_FLT) { memcpy(ans_buf + at, &Q[N[a].a], sizeof(cnum)); return at + sizeof(cnum); }
+    for(int i = 0; i < n && at >= 0; i++) at = save(CH(a, i), at);
+    return at;
+}
+
+static cx load(int *at)
+{
+    uint8_t const *b = ans_buf + *at;
+    int t = b[0], sub = b[1], n = b[2] | b[3] << 8;
+    *at += 4;
+    if(t == C_NUM || t == C_FLT) {
+        cnum q; memcpy(&q, ans_buf + *at, sizeof q); *at += sizeof q;
+        if(t == C_NUM) return c_rat(q.p, q.q);
+        double d; memcpy(&d, &q.p, sizeof d); return c_flt(d);
+    }
+    if(t == C_SYM) return c_sym(sub);
+    if(n > 64) { cas_error = CAS_MEMORY; return ZERO; }
+    cx v[64];
+    for(int i = 0; i < n; i++) v[i] = load(at);
+    switch(t) {
+    case C_FN: return c_fn(sub, v[0]);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_MUL: return c_prod(v, n);
+    case C_ADD: return c_sum(v, n);
+    case C_REL: return c_rel(sub, v[0], v[1]);
+    default: return c_list(v, n);
+    }
+}
+
+void cas_set_ans(cx a)
+{
+    ans_len = a ? save(a, 0) : -1;
+    if(a && ans_len < 0) ans_len = -2;
+}
+bool cas_ans_symbolic(void) { return ans_len != -1; }
+
+static cx ans(void)
+{
+    if(ans_len >= 0) { int at = 0; return load(&at); }
+    if(ans_len == -2 || !cas_number_ans) { cas_error = CAS_MEMORY; return ZERO; }
+    return cas_number_ans();
+}
+
 static char const *ps;
 static cx p_rel(void);
 static cx p_sum(void);
@@ -848,6 +904,7 @@ static cx p_primary(void)
         cx f = c_div(b, c);
         return negative_lead(a) ? c_sub(a, f) : c_add(a, f);
     }
+    if(eat("Ans")) return ans();
     if(eat("pi")) return c_sym(S_PI);
     if(eat("theta")) return c_sym(S_THETA);
     if(*ps == 'x') { ps++; return c_sym(S_X); }
@@ -1160,3 +1217,22 @@ int cas_poly(cx a, int s, cx *c, int max_deg)
     while(deg > 0 && c_is(c[deg], 0)) deg--;
     return deg;
 }
+
+//--- Working (K3) ------------------------------------------------------------------------
+
+static struct { char label[40]; cx a; } work[CAS_WORK_MAX];
+static int nwork;
+void cas_work_reset(void) { nwork = 0; }
+void cas_work(char const *label, cx a)
+{
+    if(nwork >= CAS_WORK_MAX) return;
+    int i = 0;
+    for(; label && label[i] && i < 39; i++) work[nwork].label[i] = label[i];
+    work[nwork].label[i] = 0;
+    work[nwork++].a = a;
+}
+int cas_work_n(void) { return nwork; }
+char const *cas_work_label(int i) { return work[i].label; }
+cx cas_work_expr(int i) { return work[i].a; }
+
+bool cas_show_ascending;      /* cas_show.c: series in rising powers */

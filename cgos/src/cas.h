@@ -92,6 +92,40 @@ int cas_factor_list(cx a, int sym, cx *content, cx *fac, int *mult, int max);
 cx cas_solve(cx eq, int sym);         /* list of solutions (0 on failure) */
 bool cas_solve_approx(void);          /* the last solve gave decimals found numerically */
 
+/* Part 3 (cas_int.c) */
+cx cas_integrate(cx f, int sym);      /* an antiderivative (no +C), checked by differentiating; 0 if none found */
+char const *cas_int_method(void);     /* the first method it used, or NULL */
+cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
+
+/* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
+   angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
+cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
+
+/* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
+   {-2<x<3}); *all = every real number. 0 if it cannot be solved. */
+cx cas_solve_ineq(cx rel, int sym, bool *all);
+
+/* Part 6 (cas_sim.c): 2 or 3 simultaneous equations; {x=..,y=..} or a list
+   of those. *status 1 = infinitely many, 2 = none (empty list). 0 = cannot. */
+cx cas_simult(cx const *eqs, int n, int *status);
+
+/* Part 7 (cas_series.c): Maclaurin terms up to sym^n; binomial expansion of
+   c(a+b sym)^p up to sym^n (all terms for a whole p), *valid = |x|<.. or 0 */
+cx cas_series(cx f, int sym, int n);
+cx cas_binomial(cx f, int sym, int n, cx *valid);
+extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series) */
+
+/* Working (K3): method lines the engines log as they go, a Casio-coded label
+   and an expression (or 0). cas_line turns them into rows for the viewer. */
+#define CAS_WORK_MAX 24
+void cas_work_reset(void);
+void cas_work(char const *label, cx a);
+int cas_work_n(void);
+char const *cas_work_label(int i);
+cx cas_work_expr(int i);
+extern struct expr **cas_work_rows;    /* set by cas_line on success: the rows (caller frees) */
+extern int cas_work_nrows;
+
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;
 void cas_show(cx a, struct expr *out);
@@ -100,3 +134,10 @@ void cas_show(cx a, struct expr *out);
    and write the result. Returns false if the line is not one (then the
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
+
+/* Ans: a symbolic answer is kept (as bytes) until the next answer.
+   cas_set_ans(0) = Ans is the evaluator's number again, which the parser gets
+   from cas_number_ans (set by cas_cmd.c). */
+void cas_set_ans(cx a);
+bool cas_ans_symbolic(void);
+extern cx (*cas_number_ans)(void);

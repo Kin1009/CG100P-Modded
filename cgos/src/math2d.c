@@ -981,6 +981,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE5CA, "^(-1)" }, { 0x8C, "deg" },
         { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "<" }, { 0xE691, ">" },
         { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
+        { 0x10, "<=" }, { 0x11, "!=" }, { 0x12, ">=" },
         /* typed from the Catalog */
         { 0xB5, "10" }, { 0xE5B1, "nPr" }, { 0x1C, "nCr" },
     };

@@ -5,11 +5,13 @@
 #include "math2d.h"
 #include "eval.h"
 #include <string.h>
+#include <math.h>
+#include <stdlib.h>
 
-enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER };
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
-    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -21,15 +23,55 @@ static int arg_symbol(char const **s, int def)
     return (v && c_type(v) == C_SYM) ? c_kind(v) : -1;
 }
 
-bool cas_line(char const *ascii, expr_t *out, int *code)
+/* Ans as the evaluator left it (a number, exact where it was exact) */
+static cx number_ans(void)
 {
+    value_t const *v = &ev_ans;
+    if(v->kind) { cas_error = CAS_MATH; return c_int(0); }
+    cx r;
+    if(v->exact && v->n > 0) {
+        cx t[EV_TERMS];
+        for(int i = 0; i < v->n; i++) {
+            ev_term_t const *e = &v->t[i];
+            t[i] = c_rat(e->p, e->q);
+            if(e->s != 1) t[i] = c_mul(t[i], c_sqrt(c_int(e->s)));
+            if(e->pi) t[i] = c_mul(t[i], c_powi(c_sym(S_PI), e->pi));
+        }
+        r = c_sum(t, v->n);
+    }
+    else r = v->d == 0 ? c_int(0) : c_flt(v->d);
+    if(v->im != 0) r = c_add(r, c_mul(c_flt(v->im), c_sym(S_I)));
+    return r;
+}
+
+/* a definite integral is exact only if the function is defined all the way:
+   look at it on a fine grid between the limits */
+static bool definite_ok(cx f, int v, cx lo, cx hi)
+{
+    double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL), sv[S_COUNT];
+    if(!isfinite(a) || !isfinite(b)) return false;
+    for(int i = 0; i < S_COUNT; i++) sv[i] = 0;
+    for(int i = 0; i <= 400; i++) {
+        sv[v] = a + (b - a) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
+        if(!isfinite(cas_eval(f, sv))) return false;
+    }
+    return true;
+}
+
+static bool cas_line_(char const *ascii, expr_t *out, int *code)
+{
+    bool ascending = false;
+    bool indefinite = false;
     int op = -1;
     char const *s = ascii;
     for(unsigned i = 0; i < sizeof cmds / sizeof *cmds; i++) {
         size_t n = strlen(cmds[i].name);
         if(!strncmp(ascii, cmds[i].name, n)) { op = cmds[i].op; s = ascii + n; }
     }
+    /* after a symbolic answer, any line using Ans is symbolic too */
+    if(op < 0 && cas_ans_symbolic() && strstr(ascii, "Ans")) op = OP_VALUE;
     if(op < 0) return false;
+    cas_number_ans = number_ans;
     *code = EV_SYNTAX;
     ev_reason = NULL;
     if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
@@ -37,18 +79,110 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     cx a = cas_parse_arg(&s), r = 0;
     if(a) {
         switch(op) {
+        case OP_VALUE: r = a; break;
         case OP_EXPAND: r = cas_expand(a); break;
         case OP_SIMPLIFY: r = cas_simplify(a); break;
         case OP_TOGETHER: r = cas_together(a); break;
         case OP_FACTOR: r = cas_factor(a); break;
         case OP_SOLVE: {
             int v = arg_symbol(&s, cas_main_symbol(a));
+            if(v >= 0 && c_type(a) == C_REL && c_kind(a) != R_EQ) {
+                /* an inequality: the pieces where it holds */
+                bool all = false;
+                r = cas_solve_ineq(a, v, &all);
+                if(!r) { if(!cas_error) { *code = EV_MATH; ev_reason = "Cannot solve this inequality exactly"; return true; } break; }
+                if(all || c_n(r) == 0) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, all ? "All Real Numbers" : "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+                break;
+            }
             if(v >= 0) r = cas_solve(a, v);
             if(!r && !cas_error) cas_error = CAS_MATH;
+            if(r && !cas_error && !ev_complex) {
+                /* Real mode: complex roots are left out; none real -> say so */
+                cx keep[64];
+                int n = c_n(r), k = 0;
+                for(int i = 0; i < n && k < 64; i++)
+                    if(c_free_of(c_arg(r, i), S_I)) keep[k++] = c_arg(r, i);
+                if(n > 0 && k == 0) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, "No Real Roots");
+                    *code = EV_OK;
+                    return true;
+                }
+                if(k < n) r = c_list(keep, k);
+            }
             break; }
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
             if(v >= 0) r = cas_diff(a, v);
+            break; }
+        case OP_SERIES: case OP_BINOMIAL: {
+            /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int64_t n = 3;
+            if(*s == ',') { s++; cx nn = cas_parse_arg(&s); if(!nn || !c_integer(nn, &n) || n < 1 || n > 12) { *code = EV_MATH; ev_reason = "The number of terms is 1 to 12"; return true; } }
+            if(v < 0 || cas_error) break;
+            cx valid = 0;
+            r = op == OP_SERIES ? cas_series(a, v, (int)n) : cas_binomial(a, v, (int)n, &valid);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_SERIES ? "No Maclaurin series (a value at 0 is missing)" : "Not of the form c(a+bx)^n"; return true; }
+            if(r && valid) r = c_list((cx[]){ r, valid }, 2);
+            ascending = true;
+            break; }
+        case OP_PARTFRAC: {
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            if(v < 0 || cas_error) break;
+            r = cas_partfrac(a, v);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not a fraction with a bottom that factorises"; return true; }
+            break; }
+        case OP_SIMULT: {
+            /* simult(eq, eq[, eq]) */
+            cx e[3] = { a };
+            int ne = 1, st = 0;
+            while(*s == ',' && ne < 3) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            r = cas_simult(e, ne, &st);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give 2 or 3 equations in as many unknowns"; return true; }
+            if(r && st) {
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, st == 1 ? "Infinitely Many Solutions" : "No Solution");
+                *code = EV_OK;
+                return true;
+            }
+            break; }
+        case OP_TRIGSOLVE: {
+            /* trigsolve(eq[, x[, from, to]]): every root in the interval, in the angle unit */
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            cx half = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
+            cx lo = c_int(0), hi = c_mul(c_int(2), half);
+            if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s != ',') break; s++; hi = cas_parse_arg(&s); }
+            if(v < 0 || !lo || !hi || cas_error) break;
+            r = cas_trigsolve(a, v, lo, hi, half);
+            if(r && !cas_error && c_n(r) == 0) {
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, "No Solution");
+                *code = EV_OK;
+                return true;
+            }
+            break; }
+        case OP_INTEGRATE: {
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            cx lo = 0, hi = 0;
+            if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s == ',') { s++; hi = cas_parse_arg(&s); } if(!hi) lo = 0; }
+            if(v < 0 || cas_error) break;
+            r = cas_integrate(a, v);
+            if(!r) {
+                if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral found"; return true; }
+                break;
+            }
+            if(!hi) { indefinite = true; break; }
+            if(!definite_ok(a, v, lo, hi)) { *code = EV_MATH; ev_reason = "The function is undefined between the limits"; return true; }
+            cas_work("F(x)=", r);
+            r = cas_simplify(c_sub(cas_subst(r, v, hi), cas_subst(r, v, lo)));
+            cas_work("F(b)-F(a)=", r);
             break; }
         }
     }
@@ -58,7 +192,61 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
         if(cas_error == CAS_MEMORY) { *code = EV_MATH; ev_reason = "The expression is too large to work on"; }
         return true;
     }
+    cas_set_ans(r);
+    cas_show_ascending = ascending;
     cas_show(r, out);
+    cas_show_ascending = false;
+    if(indefinite) {                          /* + C, after the terms */
+        cursor_t c = { out, out->n };
+        m2_insert_string(&c, "+C");
+    }
     *code = EV_OK;
     return true;
+}
+
+expr_t **cas_work_rows;
+int cas_work_nrows;
+
+/* the logged method lines as rows for Calculate's Working viewer */
+static void render_work(void)
+{
+    int n = cas_work_n();
+    if(!n) return;
+    expr_t **rows = malloc(2 * n * sizeof *rows);
+    if(!rows) return;
+    int o = 0;
+    for(int i = 0; i < n; i++) {
+        expr_t *row = m2_new(NULL, 0, false);
+        if(cas_work_expr(i)) cas_show(cas_work_expr(i), row);
+        int ew, u, d, lw;
+        m2_measure(row, &ew, &u, &d);
+        char const *l = cas_work_label(i);
+        size_t len = strlen(l);
+        expr_t *lab = m2_new(NULL, 0, false);
+        cursor_t lc = { lab, 0 };
+        m2_insert_string(&lc, l);
+        m2_measure(lab, &lw, &u, &d);
+        if(cas_work_expr(i) && lw + 16 + ew > 370 && ew <= 370 && len) {
+            rows[o++] = lab;                    /* label and expression do not fit on one row: two rows */
+            rows[o++] = row;
+            continue;
+        }
+        m2_free(lab);
+        cursor_t c = { row, 0 };
+        m2_insert_string(&c, l);
+        if(cas_work_expr(i) && len && l[len - 1] != '=') m2_insert_char(&c, ' ');
+        rows[o++] = row;
+    }
+    cas_work_rows = rows;
+    cas_work_nrows = o;
+}
+
+bool cas_line(char const *ascii, expr_t *out, int *code)
+{
+    cas_work_reset();
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    bool r = cas_line_(ascii, out, code);
+    if(r && *code == EV_OK) render_work();
+    return r;
 }
