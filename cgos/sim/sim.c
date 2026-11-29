@@ -21,6 +21,7 @@ static jmp_buf restart;
 #include "os.h"
 #include "apps.h"
 #include "eval.h"
+#include "fn_prep.h"
 #include "cas.h"
 #include "vars.h"
 
@@ -177,6 +178,7 @@ int main(int argc, char **argv)
             if(!strcmp(in, "@real")) { ev_complex = 0; continue; }
             if(!strcmp(in, "@abi")) { ev_complex = 1; continue; }
             expr_t *out = m2_new(NULL, 0, false);
+            fn_prep(in, sizeof in);      /* as m2_to_ascii does (fn_prep.h) */
             int rc = ev_line(in, out);
             if(rc) printf("ERR %d\n", rc);
             else {
@@ -202,6 +204,12 @@ int main(int argc, char **argv)
             char lin[512];
             m2_to_linear(out, lin, sizeof lin);
             fprintf(stderr, "%s\n", lin);
+            if(getenv("SIM_WORK"))              /* the Working lines too */
+                for(int w = 0; w < cas_work_n(); w++) {
+                    char t[300] = "";
+                    if(cas_work_expr(w)) cas_text(cas_work_expr(w), t, sizeof t);
+                    fprintf(stderr, "    %s %s\n", cas_work_label(w), t);
+                }
             y += up + down + 8;
             m2_free(out);
         }

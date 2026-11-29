@@ -9,7 +9,7 @@ PKG(evx_prob)       /* nPr, nCr, Ran#, RanInt#, factorial extras   (Catalog: Pro
 PKG(evx_numeric)    /* MOD, GCD/LCM extras, Int division, Rmdr, SolveN, FMin, FMax (Numeric Calc) */
 PKG(evx_dist)       /* NormPD ... InvPoissonCD                    (Catalog: Distribution) */
 PKG(evx_cplx)       /* Abs, Arg, Conjg, ReP, ImP, polar mark       (Complex Number) */
-PKG(evx_vecmat)     /* vectors and matrices */
+void evx_vecmat(void);  /* matrix.c: vectors and matrices */
 PKG(evx_list)       /* lists and list statistics */
 PKG(evx_units)      /* unit conversions and engineering symbols */
 PKG(evx_logic)      /* relations, And, Or, Xor, Not */

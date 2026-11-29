@@ -8,15 +8,16 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define XF_NFORMS 7
-#define XF_NORMAL1 5      /* Normal: x, P(X<x), z, mu, sigma */
-#define XF_NORMAL2 6      /* Normal: two statements, mu and sigma */
+#define XF_NFORMS 13
+#define XF_NMECH 11       /* forms 0..10: Mechanics; then Normal */
+#define XF_NORMAL1 11     /* Normal: x, P(X<x), z, mu, sigma */
+#define XF_NORMAL2 12     /* Normal: two statements, mu and sigma */
 #define XF_MAXF 10          /* fields of a form */
 #define XF_MAXE 7           /* equations of a form */
 #define XF_SOLS 4           /* solution sets kept */
 
 /* the range a field's roots are looked for in (a typed value must be in it) */
-enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE, XF_PROB };  /* XF_ANGLE: 0..90, degrees; XF_PROB: 0 < p < 1,
+enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE, XF_PROB, XF_UNIT };  /* XF_UNIT: 0 <= e <= 1 */  /* XF_ANGLE: 0..90, degrees; XF_PROB: 0 < p < 1,
                                                        solved as z = InvNorm(p) (the equations use z) */
 
 /* what a field holds in a new form */
@@ -44,6 +45,14 @@ enum { XF_OK, XF_NOT_ENOUGH, XF_NO_SOLUTION, XF_RANGE, XF_NOTHING, XF_MEMORY };
    sol, each with every field filled in. XF_RANGE: *n is the field whose value
    is outside its range. XF_NOTHING: no unknowns, and the values agree. */
 int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n);
+
+/* Letters (PG01): text[i] is field i's typed line (calculator ASCII) when it
+   holds letters, else NULL and known[i] as for xf_solve. XF_OK: *n sets in
+   out (CAS expressions, field i of set k, valid until the next cas_reset;
+   angles that are numbers in degrees). cas_slot_name[] names the fields. */
+int xf_solve_sym(int form, double const *known, char const *const *text, uint16_t out[XF_SOLS][XF_MAXF], int *n);
+/* a CAS expression has letters the user typed (A-Z, x, theta, r) */
+bool xf_has_letters(uint16_t e);
 
 /* The popup of forms over behind(), then the form picked, until it is left.
    True: HOME was pressed. */

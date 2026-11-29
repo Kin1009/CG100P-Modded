@@ -5,6 +5,7 @@
          tests/formtest.c src/x_formula.c src/cas.c -lm -o /tmp/formtest
    (tests/formtest.py does that and runs it.)   -v: every case */
 #include "x_formula.h"
+#include "cas.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -306,6 +307,70 @@ static void normal(void)
     BAD("normal p 0", XF_NORMAL1, K(1, 0, Q, 0, 1), XF_RANGE);
     BAD("normal statements disagree", XF_NORMAL2, K(50, 0.1, Q, 40, 0.8, Q, Q, Q), XF_NO_SOLUTION);
 }
+/* Letters (PG01): each result checked against its formula at sample values */
+static uint16_t sout[XF_SOLS][XF_MAXF];
+static void sym_check(char const *what, int form, char const *const *text, double const *known, char const *const *want)
+{
+    int n, rc = xf_solve_sym(form, known, text, sout, &n);
+    bool ok = rc == XF_OK && n >= 1;
+    for(int i = 0; ok && i < xf_forms[form].nf; i++) {
+        if(!want[i]) continue;
+        cx w = cas_parse(want[i]);
+        double sv[S_COUNT];
+        for(int k = 0; k < S_COUNT; k++) sv[k] = 1.3 + 0.37 * k;
+        double a = cas_eval(sout[0][i], sv), b = cas_eval(w, sv);
+        if(!(fabs(a - b) <= 1e-9 * (1 + fabs(b)))) ok = false;
+    }
+    total++;
+    passed += ok;
+    if(!ok || verbose) {
+        printf("%s %s: rc %d, %d sets\n", ok ? "ok  " : "FAIL", what, rc, n);
+        for(int k = 0; rc == XF_OK && k < n; k++) {
+            for(int i = 0; i < xf_forms[form].nf; i++) { char t[200]; cas_text(sout[k][i], t, sizeof t); printf("  %s", t); }
+            printf("\n");
+        }
+    }
+}
+#define T_(...) (char const *const[XF_MAXF]){ __VA_ARGS__ }
+#define NN (double const[XF_MAXF]){ Q, Q, Q, Q, Q, Q, Q, Q, Q, Q }
+static void letters(void)
+{
+    /* suvat: s u v a t */
+    sym_check("suvat s, v from u, -g, t", SUVAT, T_(NULL, "U", NULL, "~G", "T"), NN, T_("U*T-G*T^2/2", NULL, "U-G*T"));
+    sym_check("suvat t from u, v, a", SUVAT, T_(NULL, "U", "V", "A", NULL), NN, T_("(V^2-U^2)/(2*A)", NULL, NULL, NULL, "(V-U)/A"));
+    sym_check("suvat v^2 from u, a, s", SUVAT, T_("H", "0", NULL, "G", NULL), NN, T_(NULL, NULL, "sqrt(2*G*H)"));
+    /* projectile: U, angle, h, g, t, R, H, V: range and time of flight in letters, launched from the ground */
+    double k0[XF_MAXF] = { Q, Q, 0, Q, Q, Q, Q, Q };
+    sym_check("projectile R and t in letters", PROJ, T_("U", "A", NULL, "G", NULL, NULL, NULL, NULL), k0,
+              T_(NULL, NULL, NULL, NULL, "2*U*sin(A)/G", "2*U^2*sin(A)*cos(A)/G", "U^2*sin(A)^2/(2*G)"));
+}
+
+enum { COLL = 5, ENER, POWR, CIRC, ELAS, SHMF };
+static void more_forms(void)
+{
+    /* m1 m2 u1 u2 v1 v2 e I loss */
+    ONE_("collision", COLL, K(2, 3, 4, -1, Q, Q, 0.5, Q, Q), 2, 3, 4, -1, -0.5, 2, 0.5, 9, 11.25);
+    ONE_("collision e from speeds", COLL, K(2, 3, 4, -1, -0.5, 2, Q, Q, Q), 2, 3, 4, -1, -0.5, 2, 0.5, 9, 11.25);
+    ONE_("collision coalesce", COLL, K(1, 1, 6, 0, Q, Q, 0, Q, Q), 1, 1, 6, 0, 3, 3, 0, 3, 9);
+    BAD("collision e 1.5", COLL, K(1, 1, 6, 0, Q, Q, 1.5, Q, Q), XF_RANGE);
+    /* m g u v h W R d */
+    ONE_("energy fall 5 m", ENER, K(2, 9.8, 0, Q, -5, 0, 0, 0), 2, 9.8, 0, 9.899494936611665, -5, 0, 0, 0);
+    ONE_("energy resistance", ENER, K(2, 9.8, 10, 0, 0, 0, Q, 25), 2, 9.8, 10, 0, 0, 0, 4, 25);
+    /* P F v R m g angle a */
+    ONE_("power accel", POWR, K(30000, Q, 20, 500, 1200, 9.8, 0, Q), 30000, 1500, 20, 500, 1200, 9.8, 0, 1000.0 / 1200);
+    ONE_("power max speed", POWR, K(30000, Q, Q, 500, 1200, 9.8, 0, 0), 30000, 500, 60, 500, 1200, 9.8, 0, 0);
+    /* m r v w a F T */
+    ONE_("circular", CIRC, K(0.5, 2, 3, Q, Q, Q, Q), 0.5, 2, 3, 1.5, 4.5, 2.25, 4.1887902047863905);
+    /* lambda l x T EPE k */
+    ONE_("elastic", ELAS, K(20, 0.5, 0.1, Q, Q, Q), 20, 0.5, 0.1, 4, 0.2, 40);
+    /* w T a x v vmax amax */
+    ONE_("shm", SHMF, K(2, Q, 0.5, 0.3, Q, Q, Q), 2, 3.14159265358979323846, 0.5, 0.3, 0.8, 1, 2);
+    sym_check("collision in letters", COLL, T_("M", "M", "U", "0", NULL, NULL, "E", NULL, NULL), NN,
+              T_(NULL, NULL, NULL, NULL, "U*(1-E)/2", "U*(1+E)/2", NULL, "M*U*(1+E)/2", "M*U^2*(1-E^2)/4"));
+    sym_check("circular in letters", CIRC, T_("M", "R", "V", NULL, NULL, NULL, NULL), NN,
+              T_(NULL, NULL, NULL, "V/R", "V^2/R", "M*V^2/R", "2*pi*R/V"));
+}
+
 int main(int argc, char **argv)
 {
     verbose = argc > 1 && !strcmp(argv[1], "-v");
@@ -316,6 +381,8 @@ int main(int argc, char **argv)
     forces_extra();
     moments();
     normal();
+    letters();
+    more_forms();
     srand(1);
     random_states(SUVAT, 3000, 1, 2, "suvat");
     random_states(PROJ, 3000, 1, 5, "proj");
