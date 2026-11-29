@@ -68,7 +68,7 @@ typedef struct { char t[FB_ROWLEN]; uint16_t e; char tail[20]; } fb_row_t;
 extern fb_row_t *fb_row;        /* Working lines 0..fb_nwork-1, then the results up to fb_nrow */
 extern int fb_nwork, fb_nrow;
 
-enum { FB_OK, FB_NO_EQ, FB_BAD_TEXT, FB_MEMORY, FB_NO_SOLUTION };
+enum { FB_OK, FB_NO_EQ, FB_BAD_TEXT, FB_MEMORY, FB_NO_SOLUTION, FB_MATH };
 /* Solves the model. The rows' expressions live until the next cas_reset. */
 int fb_solve(void);
 /* Equation i as it would be written (no number), for the list */

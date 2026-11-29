@@ -205,16 +205,23 @@ Not answered, or only partly:
   letter values, plus the lines that must appear), the full Working text against
   `fbtest_expected.txt`, 99 screen hashes (each screen was looked at) and the SIM_VANILLA check.
   `--engine` runs the host part only.
+- `tests/fbtest.py --fuzz`: 3000 random problems (half with wrong point and force numbers and
+  broken texts) through the address/undefined sanitizer build: 12 of 12 runs clean. It found
+  and fixed three out-of-range reads; a problem that cannot be worked now ends in "Syntax ERROR",
+  "Math ERROR", "Memory ERROR" or "No Solution".
 - `tests/run.sh`: ALL AT BASELINE (simtest 265, disttest 547, gttest2 539, eqtest 239, stattest 486,
   evaltest 20067, calctest 1707, fndisttest 1815, vartest 89, catalogtest 655, settingstest 293,
   mattest 3366, fntest 1852, stattest2 85, numineqtest 191, recurtest 2650). baseline.txt unchanged.
 - formtest 237 of 237 (one hash updated after looking: the Mechanics list's scroll bar is shorter
   with the new row), tooltest 149 of 149, ineqtest 24, trigtest 40, simulttest 12, odetest 26,
   pftest 12, sertest 12, bintest 9, rformtest 8: all as before.
-- Calculator build: no errors or warnings. **CGOS.g3a 816,272 -> 864,348 bytes (+48,076).**
+- Calculator build: no errors or warnings. **CGOS.g3a 816,272 -> 864,448 bytes (+48,176).**
 
 ## Things to know
 
+- The Working lines are kept in the tool's own list (fb_row: text, CAS expression, tail), not in
+  cas_work: a written moments line is longer than cas_work's 71 bytes and a problem has more than
+  24 lines. They are shown with the same viewer (working_view).
 - G is always g. With g=9.8 on (the default) the lines keep "5G" and the answers add the value.
   Do not name a force G; M and W are taken as givens unless ticked in Solve For.
 - Typed angles are in degrees; a letter is an angle as it stands. Numbers inside sin( ) in a typed
@@ -241,4 +248,4 @@ Not answered, or only partly:
 2. Radial F=ma, a step-edge contact kind, a shared-µ picker, Vector tab > Resultant > At Points.
 3. Assumptions text for this screen (PG04), and a saved problem across restarts.
 4. The diagram is a sketch: labels can overlap on crowded figures, no walls or floors are drawn.
-5. Size: +48.1 KB; the screens' wizards and the text printer are the bulk and could be tabled further.
+5. Size: +48.2 KB; the screens' wizards and the text printer are the bulk and could be tabled further.

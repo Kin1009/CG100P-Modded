@@ -11,7 +11,9 @@
    fbtest_screens.txt (a hash of each; the real OS has no such screens, so
    they were checked by eye). -v saves them in out/fb/; after a change look
    at those, then --update. With the extras off (SIM_VANILLA) it cannot be
-   reached. --engine: 1-3 only. Run without SIM_VANILLA."""
+   reached. --engine: 1-3 only. Run without SIM_VANILLA.
+   --fuzz: instead, 3000 random problems (half of them with wrong point and
+   force numbers and broken texts) through the sanitizer build: no crash."""
 import os, random, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = HERE + '/../src'
@@ -629,8 +631,51 @@ def value(text, subs):
     e = sp.sympify(text.replace('F0', 'mu'), locals=names)
     return complex(e.subs(subs).evalf())
 
+def fuzz(exe):
+    """random problems: the engine must refuse or answer, never crash"""
+    texts_ok = ['0', '1', '2', '4', '5G', 'W', 'T', 'R', 'F', 'X', 'Y', 'N', '2A', 'A', 'theta', '30', '60', '3', 'x', 'A/2', '1.5',
+                'sqrt(3)', '4A-x', '3/4', '1/2', 'P', 'S', 'L', 'L/2', '2W', '0.4', '6', '8', '10', '3W', 'Q']
+    texts_bad = texts_ok + ['(', 'T=', '++', '-', '3sin(theta)', '-12cos(theta)', '1.5/sin(25)', 'A(cos(theta)-sin(theta))/2', '120', 'M', 'G']
+    names, bad_runs = 'ABCDEFGH', 0
+    for seed in range(12):
+        rnd, hostile, out = random.Random(seed), seed % 2 == 1, []
+        t = lambda: rnd.choice(texts_bad if hostile else texts_ok)
+        for prob in range(250):
+            out.append('# fuzz %d' % prob)
+            n = rnd.randint(1, 6)
+            for i in range(n):
+                k = rnd.choice(['xy', 'xy', 'on', 'polar'])
+                ref = lambda: rnd.choice(names[:max(i, 1)] + ('Z9' if hostile else ''))
+                out.append('P %s xy %s %s' % (names[i], t(), t()) if k == 'xy' else
+                           'P %s on %s %s %s' % (names[i], ref(), ref(), t()) if k == 'on' else
+                           'P %s polar %s %s %s' % (names[i], ref(), t(), t()))
+            nf = rnd.randint(1, 7)
+            for i in range(nf):
+                kind = rnd.choice(['dir', 'dir', 'dir', 'toward', 'perp', 'comp', 'couple', 'out'])
+                at = rnd.choice(names[:n] + ('Z' if hostile else ''))
+                to = rnd.choice('0123') if kind == 'dir' else rnd.choice(names[:n] + ('0123Z' if hostile else ''))
+                out.append('F %s %s %s %d %d %s %s %s %s' % (kind, at, to, rnd.choice([0, 0, 0, 1, 2]), rnd.randint(0, 3), t(),
+                           rnd.choice(['-', t()]), rnd.choice(['-', '-', 'F', 'S', 'H']), rnd.choice(['-', '-', t()])))
+            for i in range(rnd.randint(0, 7)):
+                kind = rnd.choice(['H', 'V', 'ALONG', 'PERP', 'MOM', 'MOM', 'FRIC', 'TYPED', 'TOTAL', 'MSUM', 'COND', 'SLIDE', 'SHOW', 'MOMX', 'MOMY'])
+                ref = rnd.choice(names[:n] + '0123456Z') if hostile else rnd.choice(names[:n]) if kind[:3] in ('MOM', 'MSU') else str(rnd.randrange(nf))
+                txt = rnd.choice(['T=2W', 'R+F=3W', 'x=2', 'T=W(1+2x/A)tan(theta)']) if kind in ('TYPED', 'SHOW') else rnd.choice(['-', t(), 'R', 'x'])
+                out.append('E %s %s %d %s' % (kind, ref, rnd.choice([0, 0, 1, 2]), txt))
+            if rnd.random() < 0.3: out.append('U ' + ' '.join(rnd.sample(['T', 'R', 'F', 'X', 'Y', 'N', 'theta', 'mu', 'W', 'x', 'P', 'S'], rnd.randint(1, 6))))
+            if rnd.random() < 0.4: out.append('G 0')
+            out.append('S')
+        p = subprocess.run([exe], input=(chr(10).join(out) + chr(10)).encode(), capture_output=True, timeout=600)
+        done = p.stdout.count(b'rc ')
+        if p.returncode or p.stderr or done != 250:
+            bad_runs += 1
+            print('FAIL fuzz seed %d: exit %d, %d of 250 done' % (seed, p.returncode, done))
+            print(p.stderr.decode(errors='replace')[:1500])
+    print('fuzz: %d of 12 runs clean (3000 problems)' % (12 - bad_runs))
+    sys.exit(bad_runs != 0)
+
 def main():
     exe = build()
+    if '--fuzz' in sys.argv: fuzz(exe)
     out_all, passed, total = [], 0, 0
     rnd = random.Random(7)
     for name, prob, want, texts in CASES:

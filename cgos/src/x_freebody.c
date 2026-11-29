@@ -357,6 +357,7 @@ static void build_points(void)
 /* p and q on one rod: how far apart along it (either sign); 0 = not known */
 static cx along(int p, int q)
 {
+    if(!point_ok(p) || !point_ok(q)) return 0;
     fb_point_t const *a = &fb.p[p], *b = &fb.p[q];
     if(a->kind != FB_PT_XY && a->base == q) return P(a->x);
     if(b->kind != FB_PT_XY && b->base == p) return P(b->x);
@@ -367,8 +368,8 @@ static cx along(int p, int q)
 /* the line pq's angle as it was typed, if a point was placed by it */
 static bool line_angle(int p, int q, char *ang, int depth)
 {
+    if(depth > 3 || !point_ok(p) || !point_ok(q)) return false;
     fb_point_t const *a = &fb.p[p], *b = &fb.p[q];
-    if(depth > 3) return false;
     if(a->kind == FB_PT_POLAR && (a->base == q || (b->kind == FB_PT_POLAR && b->base == a->base && !strcmp(a->y, b->y)))) {
         strcpy(ang, a->y);
         return true;
@@ -477,7 +478,7 @@ static bool prim(int i, int k, int b, prim_t *p)
         if(b == 1) { rev = true; if(f->kind == FB_TOWARD) p->at = f->to; }
     }
     else if(b != 2 && f->body != b) return false;
-    if(f->kind != FB_COUPLE && !point_ok(f->at)) { bad = true; return false; }
+    if(f->kind != FB_COUPLE && (!point_ok(f->at) || !point_ok(p->at))) { bad = true; return false; }
     if(k && (!f->fr[0] || f->kind == FB_COMP || f->kind >= FB_COUPLE)) return false;
     if(f->kind == FB_OUT) {
         p->out = true;
@@ -705,8 +706,8 @@ static cx build_eq(int i, char *text, int size)
                 else resolve(&a, &p, q->kind, cb, sb, bc, bs);
             }
         if(q->kind == FB_E_MSUM) {
+            for(char *c = a.R; *c; c++) if(*c == '+') *c = '-';        /* each clockwise term taken away */
             snprintf(text, size, "%sM(%c)=%s%s%s", body, pn, a.L[0] ? a.L : a.R[0] ? "" : "0", a.R[0] ? "-" : "", a.R);
-            for(char *c = strchr(text, '=') + 1 + strlen(a.L); *c; c++) if(*c == '+') *c = '-';
             if(q->txt[0]) {             /* its size given (anticlockwise): an equation */
                 char v[30];
                 cx val = P(q->txt);
@@ -1324,6 +1325,7 @@ static void answers(void)
     char t[FB_ROWLEN], n1[24], n2[24];
     uint32_t limiting = 0, asked = 0;
     for(int i = 0; i < fb.ne; i++) {
+        if(fb.e[i].ref >= fb.nf) continue;
         if(fb.e[i].kind == FB_E_FRIC) limiting |= 1u << fb.e[i].ref;
         if(fb.e[i].kind == FB_E_SLIDE) asked |= 1u << fb.e[i].ref;
     }
@@ -1464,7 +1466,7 @@ int fb_solve(void)
     }
     if(cas_error == CAS_MEMORY) return FB_MEMORY;
     if(bad) return FB_BAD_TEXT;
-    if(cas_error) return FB_MEMORY;
+    if(cas_error) return cas_error == CAS_MEMORY ? FB_MEMORY : FB_MATH;
     if(!ne && !questions) return FB_NO_EQ;
     nunk = fb.nunk;
     memcpy(unk, fb.unk, sizeof unk);
@@ -1489,7 +1491,7 @@ int fb_solve(void)
             for(int u = 0; u < nunk; u++) if(!sol[u] && !c_free_of(eq[j], unk[u])) { cnt++; one = u; }
             if(!cnt || cnt >= bc) continue;
             cx num = cas_expand(numer(eq[j])), c[3];
-            if(cas_error) return FB_MEMORY;
+            if(cas_error) return cas_error == CAS_MEMORY ? FB_MEMORY : FB_MATH;
             /* a force it is linear in; an angle only when it is the last one */
             for(int pass = 0; pass < 2 && cnt < bc; pass++)
                 for(int u = 0; u < nunk; u++) {
@@ -1532,10 +1534,10 @@ int fb_solve(void)
         eq[best] = 0;
         for(int j = 0; j < ne; j++)
             if(eq[j] && !c_free_of(eq[j], unk[bu])) eq[j] = numer(with_solutions(orig[j]));
-        if(cas_error) return FB_MEMORY;
+        if(cas_error) return cas_error == CAS_MEMORY ? FB_MEMORY : FB_MATH;
     }
     for(int j = 0; j < ne; j++) if(eq[j]) eq[j] = orig[j];
-    if(cas_error) return FB_MEMORY;
+    if(cas_error) return cas_error == CAS_MEMORY ? FB_MEMORY : FB_MATH;
     bool wrong = false;
     for(int j = 0; j < ne; j++) {
         if(!eq[j]) continue;
@@ -2146,7 +2148,7 @@ static void free_result(void)
 
 static bool solve(void)
 {
-    static char const *const msg[] = { "", "Add an equation first", "Syntax ERROR", "Memory ERROR", "No Solution" };
+    static char const *const msg[] = { "", "Add an equation first", "Syntax ERROR", "Memory ERROR", "No Solution", "Math ERROR" };
     free_result();
     int rc = fb_solve();
     if(rc != FB_OK) { eq_error(msg[rc], rc == FB_BAD_TEXT ? "Check the points" : NULL, draw_list); return false; }
