@@ -10,9 +10,11 @@
 enum { EVK_NUM, EVK_MAT, EVK_VCT, EVK_LIST /* Dim's answer */ };
 
 #define MAT_MAX 1024        /* elements in one value (about 128 KB) */
-/* An answer larger than this, or than the screen, is shown in the Ans window */
+/* An answer with more rows or columns than this, or larger than the screen,
+   is shown in the Ans window (on the OS 6 x 6 and 1 x 6 fit the history;
+   7 x 1 and 1 x 8 do not) */
 #define MAT_SHOW_ROWS 6
-#define MAT_SHOW_COLS 12
+#define MAT_SHOW_COLS 6
 
 typedef struct ev_mat {
     uint16_t rows, cols;

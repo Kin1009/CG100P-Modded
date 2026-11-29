@@ -94,6 +94,7 @@ INV = 'AC ' + M1324 + ' ' + MA + ' CATALOG 6 2 EXE'
 FULL = (0, 0, 384, 216)
 VED = 'AC NEXTTAB OK 1 EXE 2 EXE OK 2 EXE'
 TPL = 'AC TOOLS OK 2 EXE 2 EXE OK 1 RIGHT 2 RIGHT 3 RIGHT 4'
+B18 = 'AC NEXTTAB NEXTTAB DOWN TOOLS 1 1 EXE 8 EXE OK'
 VSUM = VED + ' BACK NEXTTAB NEXTTAB AC ' + VA + ' EXE ' + VA + ' PLUS ' + VA + ' EXE'
 POPUP = (40, 78, 345, 150)       # the error panel inside its see-through corners
 # name: (keys, rectangle, rows the simulator's picture is lower)
@@ -148,6 +149,8 @@ REAL = {
     'ans_window_7x1': ('AC NEXTTAB NEXTTAB OK 7 EXE 1 EXE OK BACK NEXTTAB AC ' + MA + ' EXE', FULL, 0),
     'vct_editor': (VED + ' LEFT', FULL, 0),
     'vct_editor_tools': (VED + ' LEFT TOOLS', FULL, 0),
+    'editor_1x8': (B18, FULL, 0),
+    'ans_window_1x8': (B18 + ' BACK NEXTTAB AC ' + MB + ' EXE', FULL, 0),
     'delete_vector': (VED + ' BACK TOOLS 2', FULL, 0),
     'delete_all_vectors': (VED + ' BACK TOOLS 3', FULL, 0),
     'result_vector': (VSUM, (0, 144, 379, 168), -47),
