@@ -17,6 +17,7 @@
 #include "badges.h"
 #include "fmt_labels.h"
 #include "err_assets.h"
+#include "settings.h"
 
 
 #define ITEM0   72
@@ -54,6 +55,7 @@ void os_strip(int y, bopti_image_t const *img, int split)
 void os_status(bopti_image_t const *img)
 {
     os_strip(0, img, OS_W);
+    settings_status_art(img);           /* Settings: the mode words */
 }
 
 void os_tabs(bopti_image_t const *img)
@@ -118,7 +120,7 @@ static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c)
 
 static void badge(int x, int y, int k, bool sel)
 {
-    if(k >= BADGES) return;
+    if(k >= BADGES || !set_v[SI_OPTNUM]) return;
     for(int r = 0; r < 22; r++)
         for(int i = 0; i < 24; i++) {
             bool on = (badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1;
@@ -169,7 +171,7 @@ static uint32_t const toggle_sel_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0
    on the selected row the same picture inverted */
 static void badge_grey(int x, int y, int k, bool sel)
 {
-    if(k >= BADGES) return;
+    if(k >= BADGES || !set_v[SI_OPTNUM]) return;
     uint32_t on[24] = { 0 }, disc[24] = { 0 };
     for(int r = 0; r < 22; r++) {
         int first = -1, last = -1;
@@ -255,6 +257,8 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
     int dx = checks ? 18 : 0;
+    int num = set_v[SI_OPTNUM] ? 0 : -24;       /* no badges: the text moves left */
+    dx += num;
 
     for(int k = 0; k < POP_ROWS && top + k < n; k++) {
         int i = top + k, y = ITEM0 + PITCH * k;
@@ -283,7 +287,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
             for(int x = 32; x <= 344; x += 2)
                 px(x, y - 4, OS_BLACK);
         /* (measured: a toggle's row is not indented for the check column) */
-        int bx = popup_whole_frame && (it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) ? 0 : dx;
+        int bx = popup_whole_frame && (it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) ? num : dx;
         if(items[sel].flags & POP_VALUE) badge_grey(BADGE_X + bx, y - 2, i, s);
         else badge(BADGE_X + bx, y - 2, i, s);
         if(it->flags & POP_CHECK)

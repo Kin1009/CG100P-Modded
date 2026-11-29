@@ -94,8 +94,9 @@ double nf_round15(double v)
     return v < 0 ? -m : m;
 }
 
-/* Engineering symbols, 10^-15 .. 10^18 by threes ("μ" is the OS's 0xE6 0x4B?) */
-static char const *const eng_sym[12] = { "f", "p", "n", "\xE6\x4B", "m", "", "k", "M", "G", "T", "P", "E" };
+/* Engineering symbols, 10^-15 .. 10^18 by threes: the OS's own codes
+   0x01 f .. 0x05 m, 0x06 k .. 0x0B E (bold in the maths font; 0 = none) */
+static char const eng_sym[12] = { 1, 2, 3, 4, 5, 0, 6, 7, 8, 9, 10, 11 };
 
 int nf_format(double v, int disp, bool eng, char *out, int size)
 {
@@ -148,7 +149,7 @@ int nf_format(double v, int disp, bool eng, char *out, int size)
             p = put(p, end, '.');
             for(int i = ip; i <= last; i++) p = put(p, end, n10[i]);
         }
-        for(char const *s = eng_sym[e3 / 3 + 5]; *s; s++) p = put(p, end, *s);
+        if(eng_sym[e3 / 3 + 5]) p = put(p, end, eng_sym[e3 / 3 + 5]);
         *p = 0;
         return (int)(p - out);
     }

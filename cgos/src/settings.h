@@ -11,6 +11,7 @@
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
+#include "os.h"
 
 enum {
     /* General */
@@ -98,9 +99,9 @@ enum { SA_CALC, SA_EQUATION, SA_DIST, SA_STAT, SA_GT, SA_NUMINEQ, SA_RECUR, SA_C
        SA_3D, SA_DYNA, SA_SHEET, SA_FIN, SA_GEOM, SA_PROBSIM, SA_APPS };
 uint8_t const *settings_items(int app, int *n);
 
-/* The status bar's mode words (Rad Norm1 ... Real) over a status bar already
-   drawn, for app SA_* */
-void settings_status(int app);
+/* The mode words (Fix3, a+bi ...) over Calculate's status bar pictures;
+   os_status calls it */
+void settings_status_art(bopti_image_t const *img);
 
 void calc_save_settings(void);
 void calc_load_settings(void);
