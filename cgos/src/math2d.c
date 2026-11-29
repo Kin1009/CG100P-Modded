@@ -72,6 +72,9 @@ static inline uint8_t rd8(uint32_t a) { return m2_os[a - 0x80000000u]; }
 static inline uint8_t rd8(uint32_t a) { return *(uint8_t const *)a; }
 #endif
 
+static int glyph(int x, int y, uint16_t code, bool small);
+static void grid_size(item_t const *it, int *w, int *up, int *down, bool *flat, int *l0);
+
 static int clip0 = -1000, clip1 = 1000;   /* rows that may be drawn (and in the frame) */
 static int clipx0 = -1000, clipx1 = 1000; /* columns */
 int m2_cursor_x;                          /* x where the cursor was last drawn */
@@ -346,6 +349,135 @@ void m2_insert_template(cursor_t *c, int kind)
 }
 
 void m2_insert_frac(cursor_t *c) { m2_insert_template(c, IT_FRAC); }
+
+//--- Matrices ----------------------------------------------------------------
+
+expr_t *m2_grid_cell(item_t const *grid, int i) { return grid->a && i < grid->a->n ? grid->a->it[i].a : NULL; }
+
+void m2_insert_grid(cursor_t *c, int rows, int cols)
+{
+    int at = c->pos;
+    item_t *it = insert_item(c);
+    if(!it) return;
+    it->kind = IT_GRID;
+    it->code = (uint16_t)(rows << 8 | cols);
+    bool sm = c->e->small;
+    expr_t *box = m2_new(c->e, at, sm);
+    it->a = box;
+    c->pos = at + 1;
+    if(!box) return;
+    cursor_t b = { box, 0 };
+    for(int i = 0; i < rows * cols; i++) {
+        item_t *cell = insert_item(&b);
+        if(!cell) break;
+        cell->kind = IT_CELL;
+        cell->a = m2_new(box, i, sm);
+        b.pos++;
+    }
+    if(box->n) { c->e = box->it[0].a; c->pos = 0; }
+}
+
+/* The container a slot belongs to, if it is a matrix entry */
+static expr_t *cell_box(expr_t const *e)
+{
+    return e->parent && e->parent->it[e->parent_item].kind == IT_CELL ? e->parent : NULL;
+}
+
+/* Geometry, measured on OS 02.20 (the manual's screen pictures, which match
+   the real screen pixel for pixel): entries centred in columns 21 apart, the
+   first 18 from the left, 18 after the last; rows 6 apart. Two rows or more:
+   the brackets run from a row above the first entry to the foot of the last,
+   their top ceil(height / 2) - 12 rows above the line. One flat row: the
+   line is the entries' line and the brackets are the characters [ ]. */
+static int grid_colw(item_t const *it, int j)
+{
+    int rows = it->code >> 8, cols = it->code & 255, best = 0;
+    for(int i = 0; i < rows; i++) {
+        int w, u, d;
+        expr_t const *e = m2_grid_cell(it, i * cols + j);
+        if(!e) continue;
+        m2_measure(e, &w, &u, &d);
+        if(w > best) best = w;
+    }
+    return best;
+}
+
+static void grid_row(item_t const *it, int i, int *up, int *down)
+{
+    int cols = it->code & 255;
+    *up = 0; *down = 21;
+    for(int j = 0; j < cols; j++) {
+        expr_t const *e = m2_grid_cell(it, i * cols + j);
+        if(!e) continue;
+        int w, u, d;
+        m2_measure(e, &w, &u, &d);
+        u = m2_ink_up(e);
+        if(u > *up) *up = u;
+        if(d > *down) *down = d;
+    }
+}
+
+/* flat: one row of plain entries. l0: the first entry's line from the item's */
+static void grid_size(item_t const *it, int *w, int *up, int *down, bool *flat, int *l0)
+{
+    int rows = it->code >> 8, cols = it->code & 255, W = 36 + 21 * (cols - 1);
+    for(int j = 0; j < cols; j++) W += grid_colw(it, j);
+    int L = 0, u0 = 0, d = 21;
+    for(int i = 0; i < rows; i++) {
+        int u;
+        if(i) L += d + 6;
+        grid_row(it, i, &u, &d);
+        if(i) L += u; else u0 = u;
+    }
+    *w = W;
+    *flat = rows == 1 && u0 == 0 && d == 21;
+    /* (the [ ] reach a row below the line; stacking counts it as a character) */
+    if(*flat) { *up = 0; *down = 21; *l0 = 0; return; }
+    if(rows == 1) { *up = u0 + 1; *down = d; *l0 = 0; return; }
+    int H = u0 + 1 + L + d + 1;                      /* the bracket's rows */
+    *up = (H + 1) / 2 - 12;
+    *down = H - 1 - *up;
+    *l0 = -*up + 1 + u0;
+}
+
+static void grid_draw(item_t const *it, int x, int L, cursor_t const *c)
+{
+    int rows = it->code >> 8, cols = it->code & 255, W, up, down, l0;
+    bool flat;
+    grid_size(it, &W, &up, &down, &flat, &l0);
+    if(flat) {
+        glyph(x, L, '[', false);
+        glyph(x + W - 18, L, ']', false);
+    }
+    else {
+        for(int k = 0; k < 3; k++) {
+            vline(x + 5 + k, L - up, L + down);
+            vline(x + W - 10 + k, L - up, L + down);
+        }
+        for(int k = 0; k < 2; k++) {
+            hline(x + 8, x + 11, L - up + k);
+            hline(x + 8, x + 11, L + down - k);
+            hline(x + W - 14, x + W - 11, L - up + k);
+            hline(x + W - 14, x + W - 11, L + down - k);
+        }
+    }
+    int y = L + l0, d = 21;
+    for(int i = 0; i < rows; i++) {
+        int u, nd;
+        grid_row(it, i, &u, &nd);
+        if(i) y += d + 6 + u;
+        d = nd;
+        int cx = x + 18;
+        for(int j = 0; j < cols; j++) {
+            int cw = grid_colw(it, j), w, eu, ed;
+            expr_t const *e = m2_grid_cell(it, i * cols + j);
+            if(!e) continue;
+            m2_measure(e, &w, &eu, &ed);
+            m2_draw(e, cx + (cw - w) / 2, y, c);
+            cx += cw + 21;
+        }
+    }
+}
 void m2_insert_sqrt(cursor_t *c) { m2_insert_template(c, IT_SQRT); }
 
 void m2_insert_pow(cursor_t *c, char const *exp)
@@ -363,10 +495,16 @@ void m2_right(cursor_t *c)
     if(c->pos < e->n) {
         item_t *it = &e->it[c->pos];
         if(it->kind == IT_CHAR) c->pos++;
-        else { c->e = it->a; c->pos = 0; }
+        else { c->e = it->kind == IT_GRID ? m2_grid_cell(it, 0) : it->a; c->pos = 0; }
         return;
     }
     if(!e->parent) return;
+    expr_t *box = cell_box(e);
+    if(box) {                              /* the next entry, or out of the matrix */
+        if(e->parent_item + 1 < box->n) { c->e = box->it[e->parent_item + 1].a; c->pos = 0; }
+        else { c->pos = box->parent_item + 1; c->e = box->parent; }
+        return;
+    }
     expr_t *s[4];
     int n = slots(&e->parent->it[e->parent_item], s);
     for(int i = 0; i < n - 1; i++)
@@ -384,12 +522,18 @@ void m2_left(cursor_t *c)
         else {
             expr_t *s[4];
             int n = slots(it, s);
-            c->e = s[n - 1];
+            c->e = it->kind == IT_GRID ? m2_grid_cell(it, it->a->n - 1) : s[n - 1];
             c->pos = c->e->n;
         }
         return;
     }
     if(!e->parent) return;
+    expr_t *box = cell_box(e);
+    if(box) {
+        if(e->parent_item > 0) { c->e = box->it[e->parent_item - 1].a; c->pos = c->e->n; }
+        else { c->pos = box->parent_item; c->e = box->parent; }
+        return;
+    }
     expr_t *s[4];
     int n = slots(&e->parent->it[e->parent_item], s);
     for(int i = 1; i < n; i++)
@@ -404,6 +548,15 @@ static bool vertical(cursor_t *c, bool down)
     for(expr_t *e = c->e; e && e->parent; e = e->parent) {
         item_t *t = &e->parent->it[e->parent_item];
         expr_t *num, *den;
+        if(t->kind == IT_CELL) {           /* the entry above or below */
+            expr_t *box = e->parent;
+            int cols = box->parent->it[box->parent_item].code & 255;
+            int k = e->parent_item + (down ? cols : -cols);
+            if(k < 0 || k >= box->n) continue;
+            c->e = box->it[k].a;
+            c->pos = (c->pos < c->e->n) ? c->pos : c->e->n;
+            return true;
+        }
         if(t->kind == IT_FRAC)       { num = t->a; den = t->b; }
         else if(t->kind == IT_INTEG) { num = t->c; den = t->b; }
         else if(t->kind == IT_SUM)   { num = t->d; den = (e == t->c) ? t->c : t->b; }
@@ -441,6 +594,21 @@ void m2_delete(cursor_t *c)
         return;
     }
     if(!e->parent) return;
+    expr_t *box = cell_box(e);
+    if(box) {
+        /* a matrix: back an entry; at the first, an empty matrix goes */
+        if(e->parent_item > 0) { m2_left(c); m2_delete(c); return; }
+        for(int k = 0; k < box->n; k++) if(box->it[k].a->n) { m2_left(c); return; }
+        cursor_t after = { box->parent, box->parent_item + 1 };
+        item_t *g = &box->parent->it[box->parent_item];
+        free_item(g);
+        memmove(g, g + 1, (after.e->n - after.pos) * sizeof *g);
+        after.e->n--;
+        after.pos--;
+        renumber(after.e, after.pos);
+        *c = after;
+        return;
+    }
     /* At the start of a slot: remove the template if it is all empty */
     expr_t *p = e->parent;
     int i = e->parent_item;
@@ -569,6 +737,10 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
 {
     int aw, au, ad, bw, bu, bd;
     switch(it->kind) {
+    case IT_GRID: {
+        bool flat;
+        grid_size(it, w, up, down, &flat, &au);
+        break; }
     case IT_CHAR:
         *w = code_width(it->code, small); *up = 0; *down = small ? 17 : 21;
         break;
@@ -678,6 +850,19 @@ int m2_ink_up(expr_t const *e)
         if(u > U) U = u;
     }
     return U;
+}
+
+int m2_ink_extra(expr_t const *e)
+{
+    int w, up, down, l0;
+    bool flat;
+    for(int i = 0; i < e->n; i++)
+        if(e->it[i].kind == IT_GRID) {
+            grid_size(&e->it[i], &w, &up, &down, &flat, &l0);
+            m2_measure(e, &w, &up, &l0);
+            return flat && l0 == down;
+        }
+    return 0;
 }
 
 /* The cursor is as tall as the item to its left (or, at the start, the item
@@ -815,6 +1000,9 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
         int w, up, down;
         measure_item(it, e->small, &w, &up, &down);
         switch(it->kind) {
+        case IT_GRID:
+            grid_draw(it, x, L, c);
+            break;
         case IT_CHAR: {
             int bu = 0, bd = 21;
             if(!e->small && bracket_of(it)) bracket_span(e, i, &bu, &bd);
@@ -988,6 +1176,16 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
         switch(it->kind) {
+        case IT_GRID: {                    /* the linear form: [[a,b][c,d]] */
+            int cols = it->code & 255, count = (it->code >> 8) * cols;
+            n = put(out, n, size, "[");
+            for(int k = 0; k < count; k++) {
+                n = put(out, n, size, k % cols ? "," : "[");
+                if(m2_grid_cell(it, k)) n = ascii_expr(m2_grid_cell(it, k), out, n, size);
+                if(k % cols == cols - 1) n = put(out, n, size, "]");
+            }
+            n = put(out, n, size, "]");
+            break; }
         case IT_CHAR: {
             char const *s = NULL;
             char cat[32];
@@ -1106,6 +1304,17 @@ static int lin(expr_t const *e, char *out, int n, int size)
         if(it->kind == IT_POW && it->a->n == 1 && it->a->it[0].kind == IT_CHAR
            && it->a->it[0].code >= '0' && it->a->it[0].code <= '9') {
             out[n++] = (char)0xE5; out[n++] = (char)(0xC0 + it->a->it[0].code - '0'); out[n] = 0;
+            continue;
+        }
+        if(it->kind == IT_GRID) {
+            int cols = it->code & 255, count = (it->code >> 8) * cols;
+            n = put(out, n, size, "[");
+            for(int k = 0; k < count; k++) {
+                n = put(out, n, size, k % cols ? "," : "[");
+                if(m2_grid_cell(it, k)) n = lin(m2_grid_cell(it, k), out, n, size);
+                if(k % cols == cols - 1) n = put(out, n, size, "]");
+            }
+            n = put(out, n, size, "]");
             continue;
         }
         expr_t *s[4];

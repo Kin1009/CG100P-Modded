@@ -18,6 +18,7 @@
    (E6FC E6FD/E6FE, then E5C0-E5C9). */
 #include "eval.h"
 #include "osfont.h"
+#include "matrix.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -147,6 +148,7 @@ static value_t cplx(double re, double im)
 
 static value_t v_add(value_t a, value_t b)
 {
+    if(a.kind || b.kind) return mat_add(a, b);
     value_t r = inexact(a.d + b.d);
     if(a.im || b.im) return cplx(a.d + b.d, a.im + b.im);
     if(!a.exact || !b.exact) return r;
@@ -159,6 +161,7 @@ static value_t v_add(value_t a, value_t b)
 
 static value_t v_neg(value_t a)
 {
+    if(a.kind) return mat_neg(a);
     a.d = -a.d;
     a.im = -a.im;
     for(int i = 0; i < a.n; i++) a.t[i].p = -a.t[i].p;
@@ -182,6 +185,7 @@ static bool sqrt_mul(int64_t s1, int64_t s2, int64_t *k, int32_t *s)
 
 static value_t v_mul(value_t a, value_t b)
 {
+    if(a.kind || b.kind) return mat_mul(a, b);
     if(a.im || b.im) return cplx(a.d * b.d - a.im * b.im, a.d * b.im + a.im * b.d);
     value_t r = inexact(a.d * b.d);
     if(!a.exact || !b.exact) return r;
@@ -232,6 +236,7 @@ static bool is_zero(value_t v) { return v.exact ? v.n == 0 : (v.d == 0 && v.im =
 
 static value_t v_div(value_t a, value_t b)
 {
+    if(a.kind || b.kind) return mat_div(a, b);
     if(is_zero(b)) { err = EV_MATH, ev_reason = "You divided by zero"; return inexact(0); }
     if(a.im || b.im) {
         double den = b.d * b.d + b.im * b.im;
@@ -272,6 +277,7 @@ static int64_t iroot(int64_t n, int k)
 /* sqrt of a rational: k/q sqrt(s) */
 static value_t v_sqrt(value_t a)
 {
+    if(a.kind) return mat_bad();
     if(a.im) {
         /* principal root of a complex number */
         double r = sqrt(a.d * a.d + a.im * a.im), re = sqrt((r + a.d) / 2), im = sqrt((r - a.d) / 2);
@@ -303,6 +309,7 @@ static value_t v_sqrt(value_t a)
 
 static value_t v_pow(value_t a, value_t b)
 {
+    if(a.kind || b.kind) return mat_pow(a, b);
     int64_t en, ed;
     if(a.im && is_rational(b, &en, &ed) && ed == 1 && en >= -64 && en <= 64) {
         value_t r = cplx(1, 0), base = a;
@@ -576,6 +583,7 @@ static double round_sig(double v, int sig)
 
 static value_t primary(void)
 {
+    if(mat_starts(p)) return mat_primary(&p, expr);        /* [[..]], Mat A, Vct A */
     if(!strncmp(p, "sigma(", 6)) {
         p += 6;
         char const *f = p;
@@ -662,6 +670,8 @@ static value_t primary(void)
         p += n;
         value_t a[3];
         if(args(a, 3) != fns[i].nargs) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
+        if(fns[i].fn == 13 && a[0].kind) return mat_abs(a[0]);
+        for(int k = 0; k < fns[i].nargs; k++) if(a[k].kind) return mat_bad();
         switch(fns[i].fn) {
         case 1: case 2: case 3: return atrig(fns[i].fn - 1, a[0]);
         case 4: case 5: case 6: return trig(fns[i].fn - 4, a[0]);
@@ -724,6 +734,7 @@ static value_t primary(void)
         else n = args(a, 8);
         if(err) return inexact(0);
         if(n < ext[xi].min || n > ext[xi].max) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
+        for(int k = 0; k < n; k++) if(a[k].kind && !mat_function(ext[xi].name)) return mat_bad();
         return ((ev_fn_t)ext[xi].fn)(a, n);
     }
     if(!strncmp(p, "pi", 2)) { p += 2; saw_exact = true; return pi_value(); }
@@ -792,7 +803,7 @@ static value_t unary(void)
 
 static bool starts_value(char c)
 {
-    return c == '(' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+    return c == '(' || c == '[' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
         || c == '.';
 }
 
@@ -818,6 +829,7 @@ static value_t infix_level(int level, value_t (*next)(void))
         p += ext[xi].len;
         value_t b = next();
         if(err) break;
+        if(v.kind || b.kind) return mat_bad();
         v = ((value_t (*)(value_t, value_t))ext[xi].fn)(v, b);
     }
     return v;
@@ -992,6 +1004,9 @@ char const *ev_message(int code)
     switch(code) {
     case EV_SYNTAX:  return "Syntax ERROR";
     case EV_NONREAL: return "Non-Real ERROR";
+    case EV_DIM:     return "Dimension ERROR";
+    case EV_ARG:     return "Argument ERROR";
+    case EV_MEMORY:  return "Memory ERROR";
     default:         return "Math ERROR";
     }
 }
@@ -1008,14 +1023,22 @@ int ev_line(char const *ascii, expr_t *out)
     ev_reason = NULL;
     err = EV_OK;
     saw_decimal = saw_exact = false;
+    mat_begin();
     value_t v = expr();
     if(!err && *p == '>') {
         p++;
-        int len, vi = var_index(p, &len);
-        if(vi < 0) err = EV_SYNTAX;
-        else { p += len; ev_vars[vi] = v; }
+        if(!mat_store(&p, &v, expr)) {
+            int len, vi = var_index(p, &len);
+            if(vi < 0) err = EV_SYNTAX;
+            else { p += len; ev_vars[vi] = v; }
+        }
     }
     if(!err && *p) err = EV_SYNTAX, ev_reason = "Something is in the wrong place";
+    if(!err && v.kind) {                 /* a matrix: Mat Ans, not Ans */
+        mat_finish(v);
+        mat_show(v, 0, out);
+        return EV_OK;
+    }
     if(!err && (isnan(v.d) || isinf(v.d) || fabs(v.d) >= 1e100)) err = EV_MATH, ev_reason = "The answer is 10^100 or more";
     if(err) return err;
     ev_ans = v;
@@ -1067,6 +1090,7 @@ static void polar(value_t v, int mode, cursor_t *c)
    there is one; 2: decimal */
 static void show(value_t v, int mode, expr_t *out)
 {
+    if(v.kind) { mat_show(v, mode, out); return; }
     cursor_t c = { out, 0 };
     m2_clear(out);
     double mag = fabs(v.d) > 1 ? fabs(v.d) : 1;
@@ -1150,6 +1174,7 @@ static void sexa(double v, cursor_t *c)
 
 void ev_show(value_t v, int mode, expr_t *out)
 {
+    if(v.kind) { mat_show(v, mode, out); return; }
     if(mode <= 2) { show(v, mode, out); return; }
     if(mode == 3) {
         /* an improper fraction in the other form than Fraction Result's,
@@ -1180,8 +1205,9 @@ bool ev_value(char const *ascii, double *out)
     ovf = false;
     err = EV_OK;
     saw_decimal = saw_exact = false;
+    mat_begin();
     value_t v = expr();
-    bool ok = !err && !*p && !v.im;
+    bool ok = !err && !*p && !v.im && !v.kind;
     *out = v.d;
     p = sp;
     err = se;

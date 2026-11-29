@@ -19,6 +19,8 @@ typedef enum {
     IT_INTEG,   /* ∫ from b to c of a dx (typed: a, lower b, upper c) */
     IT_DERIV,   /* d/dx(a)|x=b */
     IT_SUM,     /* Σ over b = c .. d of (a) */
+    IT_GRID,    /* a matrix: code = rows << 8 | columns, a holds rows x columns IT_CELL */
+    IT_CELL,    /* one entry (a), only inside an IT_GRID's a */
 } itemkind_t;
 
 /* Tokens: several characters typed and deleted as one (sin(, Ans...) */
@@ -59,6 +61,9 @@ void m2_insert_template(cursor_t *c, int kind);           /* cursor goes in its 
 void m2_insert_frac(cursor_t *c);
 void m2_insert_sqrt(cursor_t *c);
 void m2_insert_pow(cursor_t *c, char const *exp);         /* exp NULL: empty */
+/* A rows x cols matrix template (at most 255 each); the cursor goes in its first entry */
+void m2_insert_grid(cursor_t *c, int rows, int cols);
+expr_t *m2_grid_cell(item_t const *grid, int i);           /* row by row */
 void m2_delete(cursor_t *c);
 void m2_left(cursor_t *c);
 void m2_right(cursor_t *c);
@@ -69,6 +74,9 @@ bool m2_down(cursor_t *c);
 void m2_measure(expr_t const *e, int *w, int *up, int *down);
 /* Rows really drawn above L (a fraction with a flat numerator: one less) */
 int m2_ink_up(expr_t const *e);
+/* Rows a result is stacked by below its measured size: 1 under a one-row
+   matrix, whose [ ] reach a row below the line */
+int m2_ink_extra(expr_t const *e);
 int m2_operand_start(expr_t const *e, int i);   /* start of the operand ending before item i */
 /* Draw with the main line's top at L. With a cursor (the input line), the
    cursor is drawn and brackets are blue, as Calculate does. */

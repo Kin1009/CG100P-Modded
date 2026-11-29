@@ -31,6 +31,8 @@
 #include "vars.h"
 #include "cas.h"
 #include "fn_dist.h"
+#include "matrix.h"
+#include "matrix_ui.h"
 #include <stdlib.h>
 
 #include <math.h>
@@ -288,7 +290,7 @@ static int line_h_(expr_t const *e, bool result)
         }
         return h;
     }
-    return stack_up(e, result) + d + GAP;
+    return stack_up(e, result) + d + (result ? m2_ink_extra(e) : 0) + GAP;
 }
 #define line_h(e, r) line_h_((e), (r))
 
@@ -469,7 +471,7 @@ static void draw_screen(void)
                 m2_clip_x(0, FR_W - 1);
                 if(!j && w > TEXT_END + 1) marker(at_right(361), y + up, mark_right_line, false);
             }
-            y += up + down + GAP;
+            y += up + down + (j ? m2_ink_extra(e) : 0) + GAP;
         }
     }
     m2_measure(line, &w, &up, &down);
@@ -639,7 +641,10 @@ static void auto_ans(action_t const *a)
     bool op = (a->kind == A_TEXT && (!strcmp(a->text, "+") || !strcmp(a->text, "-")
             || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV)))
             || a->kind == A_POW2 || a->kind == IT_POW;
-    if(op) m2_insert_char(&cur, TOK_ANS);
+    if(!op) return;
+    value_t const *last = &hist[nhist - 1].val;
+    if(last->kind == EVK_MAT || last->kind == EVK_VCT) mat_insert_ans(&cur, *last);
+    else m2_insert_char(&cur, TOK_ANS);
 }
 
 /* Is there a value just before the cursor for ^ / x² to raise? */
@@ -719,6 +724,7 @@ static void entry_free(entry_t *h)
 {
     m2_free(h->expr);
     m2_free(h->res);
+    mat_drop(&h->val);
     for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
     free(h->work);
     h->work = NULL;
@@ -812,7 +818,9 @@ static void execute(void)
     dist_warn.pending = false;
     bool symbolic = !long_exp && cas_line(ascii, res, &e);     /* expand(, factor(, solve(, diff( ...: cas_cmd.c */
     if(!long_exp && !symbolic) e = ev_line(ascii, res);
-    if(set_bigint && !symbolic && (e == EV_OK || e == EV_MATH)) {
+    value_t matval;                         /* a matrix, list or "Done" answer */
+    bool matres = !long_exp && !symbolic && !e && mat_take_result(&matval);
+    if(set_bigint && !symbolic && !matres && (e == EV_OK || e == EV_MATH)) {
         /* Settings > Unlimited Integers: whole-number answers exactly, with no size limit */
         char *big = bi_eval(ascii);
         if(big) {
@@ -841,7 +849,7 @@ static void execute(void)
     }
     hist[nhist].expr = line;
     hist[nhist].res = res;
-    hist[nhist].val = ev_ans;
+    hist[nhist].val = matres ? matval : ev_ans;
     if(!symbolic) cas_set_ans(0);           /* Ans is a number again */
     {
         /* is the result shown as a decimal? (it has no fraction, root or π) */
@@ -849,7 +857,7 @@ static void execute(void)
         for(int k = 0; k < res->n; k++)
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
         hist[nhist].exact = NULL;
-        if(dec && !symbolic && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
+        if(dec && !symbolic && !matres && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
             hist[nhist].exact = m2_copy(res, NULL, 0);
             dec = false;
         }
@@ -865,6 +873,9 @@ static void execute(void)
     line = m2_new(NULL, 0, false);
     cur.e = line;
     cur.pos = 0;
+    /* too big for the history ("Mat Result"): the Ans window */
+    if(matres && (matval.kind == EVK_MAT || matval.kind == EVK_VCT) && res->it[0].kind != IT_GRID)
+        mat_ui_window(&matval);
 }
 
 /* Wait for a key; meanwhile the cursor blinks (0.5 s on, 0.5 s off) */
@@ -906,6 +917,8 @@ os_next_t calc_run(void)
             continue;
         }
         if(tab) {
+            /* matrix_ui.c: the editor and the list's Tools menu */
+            if(mat_ui_list_key(tab == 1, list_sel[tab], k, draw_behind)) return GO_HOME;
             int *s = &list_sel[tab], *t = &list_top[tab];
             if(k == K_UP && *s > 0) (*s)--;
             if(k == K_DOWN && *s < LIST_ITEMS - 1) (*s)++;
@@ -935,11 +948,12 @@ os_next_t calc_run(void)
             continue;
         }
         if(k == K_TOOLS && mod == MOD_SHIFT) { mod = MOD_NONE; continue; }
-        if(k == K_TOOLS) {
+        if(k == K_TOOLS && !tab) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
             static popitem_t const items[] = { { "m" CH_MUL "n", NULL, 0 }, { "Delete Line", NULL, 0 },
                 { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 }, { "Show Working", NULL, 0 } };
             int c = calc_popup("Tools", items, os_extras ? 5 : 4);
+            if(c == 0) { sel = -1; mat_ui_template(&cur, draw_behind); continue; }    /* m x n */
             if(c == 4 && nhist > 0) {                   /* CG100+: the method lines of a symbolic answer */
                 entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
                 if(h->nwork) show_working(h);
