@@ -317,13 +317,83 @@ expr_t *vars_fn_expr(int f, int part)
     return len ? vars_unpack_expr(x->data + (part ? x->len1 : 0), len) : NULL;
 }
 
+/* The OS's line form, as the Variable menu writes a function: a fraction is
+   "a(corner)b", the corner the OS's mark 0xBB (a part that is more than a number or one letter in brackets,
+   and the fraction in brackets when it has neighbours), a square the small 2,
+   other powers ^(n). Measured for characters, fractions, roots and powers;
+   the other templates are written name(parts) and not measured. */
+static void cat(char *out, int size, char const *s)
+{
+    if((int)(strlen(out) + strlen(s)) < size) strcat(out, s);
+}
+
+static void line_form(expr_t const *e, char *out, int size);
+
+static void bracketed(expr_t const *e, char *out, int size, bool brackets)
+{
+    if(brackets) cat(out, size, "(");
+    line_form(e, out, size);
+    if(brackets) cat(out, size, ")");
+}
+
+static bool plain(expr_t const *e)      /* a number, or a single character */
+{
+    for(int i = 0; i < e->n; i++) {
+        item_t const *it = &e->it[i];
+        if(it->kind != IT_CHAR || (e->n > 1 && it->code != '.' && (it->code < '0' || it->code > '9')))
+            return false;
+    }
+    return true;
+}
+
+static void line_form(expr_t const *e, char *out, int size)
+{
+    for(int i = 0; i < e->n; i++) {
+        item_t const *it = &e->it[i];
+        expr_t const *sl[4] = { it->a, it->b, it->c, it->d };
+        if(it->kind == IT_CHAR) {       /* one character or token */
+            expr_t one = { .n = 1, .cap = 1, .it = (item_t *)it };
+            char t[16];
+            m2_to_linear(&one, t, sizeof t);
+            cat(out, size, t);
+        }
+        else if(it->kind == IT_FRAC) {
+            bool wrap = e->n > 1;
+            if(wrap) cat(out, size, "(");
+            bracketed(it->a, out, size, !plain(it->a));
+            cat(out, size, "\xBB");
+            bracketed(it->b, out, size, !plain(it->b));
+            if(wrap) cat(out, size, ")");
+        }
+        else if(it->kind == IT_MIXED)
+            for(int k = 0; k < 3; k++) { if(k) cat(out, size, "\xBB"); line_form(sl[k], out, size); }
+        else if(it->kind == IT_POW && it->a->n == 1 && it->a->it[0].kind == IT_CHAR && it->a->it[0].code == '2')
+            cat(out, size, "\xE5\xC2");
+        else if(it->kind == IT_POWB) {
+            line_form(it->a, out, size);
+            cat(out, size, "^");
+            bracketed(it->b, out, size, true);
+        }
+        else {
+            cat(out, size, it->kind == IT_POW ? "^(" : it->kind == IT_SQRT ? "\x86(" : it->kind == IT_ABS ? "Abs("
+                : it->kind == IT_LOGB ? "log(" : it->kind == IT_NROOT ? "\x86(" : it->kind == IT_INTEG ? "\xE6\xBB("
+                : it->kind == IT_SUM ? "\xE5\x51(" : "d/d\x90(");
+            for(int k = 0; k < 4 && sl[k]; k++) {
+                if(k) cat(out, size, ",");
+                line_form(sl[k], out, size);
+            }
+            cat(out, size, ")");
+        }
+    }
+}
+
 static void fn_text(int f, int part, char *out, int size, bool ascii)
 {
     out[0] = 0;
     expr_t *e = vars_fn_expr(f, part);
     if(!e) return;
     if(ascii) m2_to_ascii(e, out, size);
-    else m2_to_linear(e, out, size);
+    else line_form(e, out, size);
     m2_free(e);
 }
 

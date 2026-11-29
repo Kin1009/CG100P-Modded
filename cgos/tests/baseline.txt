@@ -5,4 +5,4 @@ eqtest 239 239
 stattest 486 488
 evaltest 20057 20066
 calctest 1351 1907
-vartest 36 36
+vartest 37 37
