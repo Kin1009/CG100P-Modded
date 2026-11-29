@@ -60,13 +60,6 @@ static void draw_addin(int k, int x, int y, bool selected)
 /* HOME order with Country = United Kingdom (System > Country), the setting
    Sayer chose. Other countries order the apps differently (International,
    United States): the order comes from this setting, not the hardware. */
-char const *const app_names[APP_COUNT] = {
-    "Calculate", "Equation", "Distribution", "Statistics", "Graph&Table",
-    "Num Ineq", "Recursion", "Conic Graphs", "3D Graph", "Dyna Graph",
-    "Spreadsheet", "Database", "Python", "Base-N", "Financial", "Geometry",
-    "Prob Sim", "Memory", "System", "Exam Mode", "E-CON5",
-};
-
 /* Badge keys: 1-9 then A-L (the letters printed above these keys). */
 static int const badge_keys[APP_COUNT] = {
     K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9,

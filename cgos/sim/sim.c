@@ -1,0 +1,160 @@
+/* CG100+ simulator: runs the add-in's own source on the PC with the OS image
+   as "flash" (fonts are read from it).
+     sim KEY KEY ... > out.ppm
+   Key names as cg100-remote's. When the keys run out, the screen is written as
+   a PPM and the program exits.
+     SIM_APP=<name>   start in that app (names: the first column of apps[] in
+                      src/apps.c; default calc). A leading HOME and the app's
+                      own HOME badge key are skipped (the scrape's key lists
+                      start with them); "sys" skips nothing.
+     SIM_FULL=1       Full Screen on.   SIM_PANEL=1  write the whole 396x224
+                      panel instead of the OS's 384x216 area (SIM_FULL implies it).
+     SIM_X=<number>   variable x before the app starts (Equation's Solver).
+     RESTART (a key)  leave to a fresh start of the app from anywhere. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <setjmp.h>
+static jmp_buf restart;
+#define OS_PRESENT_IMPL
+#include "cg.h"
+#include "os.h"
+#include "apps.h"
+#include "eval.h"
+
+uint16_t gint_vram[DWIDTH * DHEIGHT];
+uint8_t const *m2_os;
+static char **keys;
+static int nkeys, ki;
+
+void dclear(uint16_t c) { for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = c; }
+void dpixel(int x, int y, uint16_t c) { if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT) gint_vram[y * DWIDTH + x] = c; }
+void drect(int x1, int y1, int x2, int y2, uint16_t c)
+{
+    for(int y = y1; y <= y2; y++) for(int x = x1; x <= x2; x++) dpixel(x, y, c);
+}
+void dsubimage(int x, int y, bopti_image_t const *img, int left, int top, int w, int h, int flags)
+{
+    (void)flags;
+    for(int r = 0; r < h; r++)
+        for(int c = 0; c < w; c++) {
+            int X = x + c, Y = y + r, sx = left + c, sy = top + r;
+            if(X < 0 || Y < 0 || X >= DWIDTH || Y >= DHEIGHT || sx < 0 || sy < 0 || sx >= img->width || sy >= img->height) continue;
+            gint_vram[DWIDTH * Y + X] = img->px[img->width * sy + sx];
+        }
+}
+void dimage(int x, int y, bopti_image_t const *img)
+{
+    for(int r = 0; r < img->height; r++)
+        for(int c = 0; c < img->width; c++) dpixel(x + c, y + r, img->px[r * img->width + c]);
+}
+void dupdate(void) {}
+bool os_full_screen;
+int os_backlight;
+void os_present(void) { dupdate(); }
+void key_wait_release(void) {}
+bool cg_remote_connected(void) { return false; }
+bool cg_remote_start(void) { return true; }
+void cg_remote_stop(void) {}
+uint32_t cg_ms(void) { return 0; }
+void cg_sleep_ms(int ms) { (void)ms; }
+
+/* Storage: nothing by default (every run starts from factory state). With
+   SIM_STORE=<folder> files are really read and written there, for save and
+   reload tests. */
+static FILE *store_open(char const *n, char const *mode)
+{
+    char path[512];
+    if(!getenv("SIM_STORE")) return NULL;
+    snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    return fopen(path, mode);
+}
+int file_read(char const *n, void *b, int m)
+{
+    FILE *f = store_open(n, "rb");
+    if(!f) return -1;
+    int got = fread(b, 1, m, f);
+    fclose(f);
+    return got;
+}
+int file_write(char const *n, void const *d, int s)
+{
+    FILE *f = store_open(n, "wb");
+    if(!f) return s;
+    fwrite(d, 1, s, f);
+    fclose(f);
+    return s;
+}
+
+static void dump(void)
+{
+    bool panel = getenv("SIM_PANEL") || getenv("SIM_FULL");
+    int w = panel ? DWIDTH : OS_W, h = panel ? DHEIGHT : OS_H, x0 = panel ? 0 : OS_X, y0 = panel ? 0 : OS_Y;
+    printf("P6\n%d %d\n255\n", w, h);
+    for(int y = 0; y < h; y++)
+        for(int x = 0; x < w; x++) {
+            uint16_t c = gint_vram[(y0 + y) * DWIDTH + x0 + x];
+            putchar((c >> 11) << 3); putchar(((c >> 5) & 63) << 2); putchar((c & 31) << 3);
+        }
+    exit(0);
+}
+
+static struct { char const *name; int code; } const names[] = {
+    {"ON",K_ON},{"HOME",K_HOME},{"PREVTAB",K_PREVTAB},{"UP",K_UP},{"NEXTTAB",K_NEXTTAB},{"PGUP",K_PGUP},
+    {"SETTINGS",K_SETTINGS},{"BACK",K_BACK},{"LEFT",K_LEFT},{"OK",K_OK},{"RIGHT",K_RIGHT},{"PGDOWN",K_PGDOWN},
+    {"SHIFT",K_SHIFT},{"ALPHA",K_ALPHA},{"VARIABLE",K_VARIABLE},{"DOWN",K_DOWN},{"CATALOG",K_CATALOG},{"TOOLS",K_TOOLS},
+    {"XTT",K_XTT},{"FRAC",K_FRAC},{"SQRT",K_SQRT},{"POW",K_POW},{"SQUARE",K_SQUARE},{"EXP",K_EXP},
+    {"COMMA",K_COMMA},{"SIN",K_SIN},{"COS",K_COS},{"TAN",K_TAN},{"LPAR",K_LPAR},{"RPAR",K_RPAR},
+    {"7",K_7},{"8",K_8},{"9",K_9},{"DEL",K_DEL},{"4",K_4},{"5",K_5},{"6",K_6},{"MUL",K_MUL},{"DIV",K_DIV},
+    {"1",K_1},{"2",K_2},{"3",K_3},{"PLUS",K_PLUS},{"MINUS",K_MINUS},
+    {"0",K_0},{"DOT",K_DOT},{"EXP10",K_EXP10},{"FORMAT",K_FORMAT},{"EXE",K_EXE},{"AC",K_AC},
+};
+/* HOME badge keys, in HOME order: 1-9, then the keys under A-L */
+static char const *const badge[APP_COUNT] = {
+    "1","2","3","4","5","6","7","8","9","XTT","FRAC","SQRT","POW","SQUARE","EXP","COMMA","SIN","COS","TAN","LPAR","RPAR",
+};
+
+int key_wait_timeout(int ms) { (void)ms; return key_wait(); }
+int key_wait(void)
+{
+    while(ki < nkeys) {
+        char const *k = keys[ki++];
+        if(!strncmp(k, "wait=", 5)) continue;
+        if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
+        for(unsigned i = 0; i < sizeof names / sizeof *names; i++)
+            if(!strcmp(k, names[i].name)) return names[i].code;
+        fprintf(stderr, "unknown key %s\n", k);
+        exit(2);
+    }
+    dump();
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    static uint8_t os[12 << 20];
+    char const *img = getenv("CG100_OS") ? getenv("CG100_OS") : "os-2.20.bin";
+    FILE *f = fopen(img, "rb");
+    if(!f) { perror(img); return 1; }
+    fread(os, 1, sizeof os, f); fclose(f);
+    m2_os = os;
+    calc_load_settings();
+    if(getenv("SIM_FULL")) os_full_screen = true;
+    if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
+    keys = argv + 1; nkeys = argc - 1;
+
+    char const *want = getenv("SIM_APP") ? getenv("SIM_APP") : "calc";
+    int app = -1;
+    for(int i = 0; i < APP_COUNT; i++)
+        if(!strcmp(want, apps[i].sim)) app = i;
+    if(app < 0) { fprintf(stderr, "unknown SIM_APP %s\n", want); return 2; }
+
+    if(ki < nkeys && !strcmp(keys[ki], "HOME")) ki++;
+    while(ki < nkeys && !strncmp(keys[ki], "wait=", 5)) ki++;
+    /* Calculate's "1" is only skipped when SIM_APP is unset, as the Calculate
+       suite always ran */
+    bool skip = strcmp(want, "sys") && (app != 0 || !getenv("SIM_APP"));
+    if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
+    setjmp(restart);
+    while(1) apps[app].run();
+}

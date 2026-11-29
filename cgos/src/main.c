@@ -2,34 +2,11 @@
    press TOOLS on the real HOME screen. Its "Add-ins" app returns 2, which
    tells MPM to show the add-in list (with "Casio OS" to leave). */
 #include "os.h"
+#include "apps.h"
 #include "backlight.h"
-#include "osfont.h"
 
 bool os_full_screen;
 int os_backlight;
-
-os_next_t app_placeholder(int app)
-{
-    key_wait_release();
-    os_clear();
-    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
-    os_text(FR_X + 4, FR_Y + 3, OSF_MENU, OS_WHITE, app_names[app]);
-    os_text(FR_X + 8, FR_Y + 34, OSF_MENU, OS_BLACK, "Not built yet. HOME or BACK returns.");
-    /* Font check: every OS font, read from flash */
-    int y = FR_Y + 64;
-    os_text(FR_X + 8, y, OSF_MENU, OS_BLACK, "Menu: Prime Factorization");      y += 20;
-    os_text(FR_X + 8, y, OSF_BOLD, OS_BLACK, "Bold: AaBbMmWw 0123456789");      y += 20;
-    os_text(FR_X + 8, y, OSF_SMALL, OS_BLACK, "Small: AaBbMmWw 0123456789");    y += 13;
-    os_text(FR_X + 8, y, OSF_SERIF, OS_BLACK, "Serif: AaBbMmWw 0123456789");    y += 13;
-    os_text(FR_X + 8, y, OSF_NARROW, OS_BLACK, "Narrow: AaBbMmWw 0123456789");  y += 18;
-    os_text(FR_X + 3, y, OSF_MATH, OS_BLACK, "sin(30)+1/2");
-    dupdate();
-    while(1) {
-        int k = key_wait();
-        if(k == K_HOME || k == K_BACK)
-            return GO_HOME;
-    }
-}
 
 int assets_unpack(void);
 
@@ -49,9 +26,7 @@ int main(void)
             rc = 0x40 + (app - HOME_ADDIN);   /* MPM starts it, then CG100+ again */
             break;
         }
-        os_next_t next = (app == 0) ? calc_run() : (app == 1) ? eq_run() : (app == 2) ? dist_run()
-            : (app == 3) ? stat_run()
-            : (app == 4) ? gt_run() : (app == 18) ? sys_run() : app_placeholder(app);
+        os_next_t next = apps[app].run();
         if(next == GO_QUIT)
             break;
     }

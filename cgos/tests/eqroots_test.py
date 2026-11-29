@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', 'src')
 exe = os.path.join(tempfile.mkdtemp(prefix='eqh'), 'eqharness')
 subprocess.check_call(['gcc', '-O1', '-g', '-Wall', '-Wextra', '-fsanitize=address,undefined', '-DM2_HOST',
-    '-I', SRC, '-I', os.path.expanduser('~/dev/cg100/emu/sim'),
+    '-I', SRC, '-I', os.path.join(HERE, '..', 'sim'),
     os.path.join(HERE, 'eqharness.c'), os.path.join(SRC, 'eqroots.c'), '-o', exe, '-lm'])
 
 def run(lines):
