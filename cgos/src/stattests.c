@@ -1034,23 +1034,28 @@ static struct { double xmin, xs, ys, row0, xstep, ystep; } gw;
 static int gmode;                       /* 0 graph, 1 the statistic, 2 P */
 static int gside;                       /* two-tailed: which of the two */
 
-static double gx_of(int col) { return gw.xmin + (col - 3) / gw.xs; }
+/* Full Screen: as the other statistics graphs, the picture keeps its scale,
+   stays centred sideways and keeps its height above the bottom edge */
+#define GDX (FR_DR / 2)
+#define GDY FR_DB
+static double gx_of(int col) { return gw.xmin + (col - GDX - 3) / gw.xs; }
 static int gcol(double x)
 {
     double v = 3 + (x - gw.xmin) * gw.xs;
-    return v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + 0.5);
+    return GDX + (v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + 0.5));
 }
 static int grow(double y)
 {
     double v = gw.row0 - y * gw.ys;
-    return v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + 0.5);
+    return GDY + (v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + 0.5));
 }
 
 /* a gridline's row. Z and t (measured, rows 43 76 109 141 174 206): cut off
    from 174.3 at the window's own scale, 189 rows over 0.58 */
 static int grid_row(double y)
 {
-    if(graph.dist == SD_Z || graph.dist == SD_T) return (int)floor(174.3 - y * (189 / 0.58) + 1e-9);
+    if(graph.dist == SD_Z || graph.dist == SD_T)
+        return GDY + (int)floor(174.3 - y * (189 / 0.58) + 1e-9);
     return grow(y);
 }
 
@@ -1128,9 +1133,9 @@ static void draw_axes(void)
 {
     int bottom = plot_bottom(), ax = gcol(0), ay = grow(0);
     char t[24];
-    double x0 = ceil(gw.xmin / gw.xstep), x1 = floor(gx_of(at_right(381)) / gw.xstep + 1e-9);
-    double y0 = ceil((gw.row0 - bottom) / gw.ys / gw.ystep),
-           y1 = floor((gw.row0 - 27) / gw.ys / gw.ystep);
+    double x0 = ceil(gx_of(3) / gw.xstep), x1 = floor(gx_of(at_right(381)) / gw.xstep + 1e-9);
+    double y0 = ceil((gw.row0 - (bottom - GDY)) / gw.ys / gw.ystep),
+           y1 = floor((gw.row0 + GDY - 27) / gw.ys / gw.ystep);
     if(x1 - x0 > 60 || y1 - y0 > 60) return;
     for(double i = x0; i <= x1; i++)
         for(int y = 27; y <= bottom; y++) gpx(gcol(i * gw.xstep), y, 0x07ff);
