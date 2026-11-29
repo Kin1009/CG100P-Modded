@@ -25,8 +25,8 @@
 #define SQ "\xe5\xc2"
 #define MU "\xe6\x4b"
 #define THETA "\xe6\x47"
-#define RIGHT "\xe6\x9e"
-#define UP "\xe6\x9c"
+#define RIGHT "\xe6\x91"
+#define UP "\xe6\x92"
 #define GE "\x12"
 #define LE "\x10"
 
@@ -1350,3 +1350,665 @@ int fb_solve(void)
     cas_error = 0;
     return wrong && fb_nrow == fb_nwork ? FB_NO_SOLUTION : FB_OK;
 }
+
+/* a typed text as it is shown (Casio codes); false: it does not parse */
+bool fb_show(char const *ascii, char *out, int size)
+{
+    out[0] = 0;
+    if(!ascii[0]) return true;
+    if(!cas_init(0, 0, 0)) return false;
+    cas_reset();
+    cas_slot_name[0] = MU;
+    cx a = cas_parse(ascii);
+    if(!a || cas_error) { cas_error = 0; return false; }
+    fb_text(a, out, size);
+    return true;
+}
+
+/* which way part k of force i points, in degrees from the x axis (at the
+   letters' sample values); NAN if it has no direction */
+double fb_force_angle(int i, int k)
+{
+    prim_t p;
+    if(!start() || !prim(i, k, fb.f[i].body == 1 ? 1 : 0, &p) || p.couple || p.out) return NAN;
+    double x = ev(p.fx), y = ev(p.fy);
+    if(p.mag) { double m = ev(p.mag); if(m < 0) { x = -x; y = -y; } }
+    if(!isfinite(x) || !isfinite(y) || (fabs(x) < 1e-12 && fabs(y) < 1e-12)) return NAN;
+    return atan2(y, x) * 180 / M_PI;
+}
+
+//--- Screens --------------------------------------------------------------------------------
+#ifndef FB_HOST
+
+#include "equation.h"
+#include "eqapp.h"
+
+extern bopti_image_t img_eq_execute;
+bool keypad_type(cursor_t *c, int k);
+void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
+
+#define VALUE_Y 48
+#define VISIBLE 6                       /* 24-row lines */
+
+enum { RW_POINT, RW_ADD_POINT, RW_FORCE, RW_ADD_FORCE, RW_EQ, RW_ADD_EQ, RW_EXEC };
+
+static int lit, top, shift;             /* the list: row lit, first shown, the lit row slid left (characters) */
+static bool two;                        /* two bodies: the lists ask which */
+static char (*eqline)[FB_ROWLEN];       /* the equations as written */
+static expr_t *res[FB_ROWS];            /* the last answer's rows, drawn */
+static int nres, nwork_rows, res_top, res_x;
+static bool res_more;
+
+static int rows(void) { return fb.np + fb.nf + fb.ne + 4; }
+static int row_kind(int r, int *i)
+{
+    *i = r;
+    if(r < fb.np) return RW_POINT;
+    if(r == fb.np) return RW_ADD_POINT;
+    *i = r - fb.np - 1;
+    if(*i < fb.nf) return RW_FORCE;
+    if(*i == fb.nf) return RW_ADD_FORCE;
+    *i -= fb.nf + 1;
+    if(*i < fb.ne) return RW_EQ;
+    return *i == fb.ne ? RW_ADD_EQ : RW_EXEC;
+}
+
+static void refresh(void)
+{
+    if(!eqline) eqline = malloc(FB_MAXE * sizeof *eqline);
+    if(!eqline) return;
+    for(int i = 0; i < fb.ne; i++) fb_line(i, eqline[i], FB_ROWLEN);
+}
+
+static char const *dir_word(double a)
+{
+    static char const *const w[8] = { "\xe6\x91", "\xe6\x97", "\xe6\x92", "\xe6\x96", "\xe6\x90", "\xe6\x99",
+        "\xe6\x93", "\xe6\x98" };
+    if(isnan(a)) return "";
+    if(a < 0) a += 360;
+    int s = (int)floor(a / 90 + 0.5) % 4;
+    if(fabs(a - 90 * floor(a / 90 + 0.5)) < 1) return w[2 * s];
+    return w[2 * ((int)floor(a / 90) % 4) + 1];
+}
+
+static void row_text(int r, char *out, int size)
+{
+    int i, k = row_kind(r, &i);
+    char a[40], b[40], c[40];
+    static char const *const body[3] = { "1: ", "2: ", "1-2: " };
+    out[0] = 0;
+    if(k == RW_ADD_POINT) snprintf(out, size, "+ Point");
+    if(k == RW_ADD_FORCE) snprintf(out, size, "+ Force");
+    if(k == RW_ADD_EQ) snprintf(out, size, "+ Equation");
+    if(k == RW_POINT) {
+        fb_point_t const *p = &fb.p[i];
+        fb_show(p->x, a, sizeof a);
+        fb_show(p->y, b, sizeof b);
+        char bn = p->base < fb.np ? fb.p[p->base].name : '?', tn = p->to < fb.np ? fb.p[p->to].name : '?';
+        if(p->kind == FB_PT_XY) snprintf(out, size, "%c (%s, %s)", p->name, a[0] ? a : "0", b[0] ? b : "0");
+        else if(p->kind == FB_PT_ON) snprintf(out, size, "%c on %c%c, %s from %c", p->name, bn, tn, a, bn);
+        else snprintf(out, size, "%c %s from %c at %s%s", p->name, a, bn, b[0] ? b : "0", b[0] > '9' ? "" : DEG);
+    }
+    if(k == RW_FORCE) {
+        fb_force_t const *f = &fb.f[i];
+        char at = f->at < fb.np ? fb.p[f->at].name : '?', to = f->to < fb.np ? fb.p[f->to].name : '?';
+        char const *bd = two ? body[f->body % 3] : "";
+        fb_show(f->mag, a, sizeof a);
+        fb_show(f->ang, b, sizeof b);
+        switch(f->kind) {
+        case FB_COUPLE: snprintf(out, size, "%sCouple %s", bd, a); break;
+        case FB_COMP: snprintf(out, size, "%s%s, %s at %c", bd, a, b, at); break;
+        case FB_OUT: snprintf(out, size, "%s%s %s at %c (plan view)", bd, a, f->to == 1 ? "down" : "up", at); break;
+        case FB_TOWARD: snprintf(out, size, "%s%s at %c towards %c", bd, a, at, to); break;
+        default:
+            snprintf(c, sizeof c, "%s", dir_word(fb_force_angle(i, 0)));
+            if(f->fr[0]) {
+                char m[40] = "";
+                if(f->mu[0]) { fb_show(f->mu, b, sizeof b); snprintf(m, sizeof m, ", " MU "=%s", b); }
+                snprintf(out, size, "%s%s %s, %s %s at %c%s", bd, a, c, f->fr, dir_word(fb_force_angle(i, 1)), at, m);
+            }
+            else if(f->kind == FB_DIR && f->ang[0] && strcmp(f->ang, "0")) {
+                static char const *const ax[4] = { "\xe6\x91", "\xe6\x92", "\xe6\x90", "\xe6\x93" };
+                snprintf(out, size, "%s%s %s at %c (%s%s from %s)", bd, a, c, at, b, b[0] > '9' ? "" : DEG, ax[f->to & 3]);
+            }
+            else snprintf(out, size, "%s%s %s at %c", bd, a, c, at);
+        }
+    }
+    if(k == RW_EQ && eqline) snprintf(out, size, "%s", eqline[i]);
+}
+
+/* s from its skip-th character, cut to w pixels */
+static void fit(char const *s, int skip, int w, char *out, int size)
+{
+    int n = 0;
+    out[0] = 0;
+    while(*s) {
+        unsigned char ch = (unsigned char)*s;
+        int len = (ch == 0x7f || ch == 0xe5 || ch == 0xe6 || ch == 0xe7 || ch == 0xf7 || ch == 0xf9) && s[1] ? 2 : 1;
+        if(skip > 0) { skip--; s += len; continue; }
+        if(n + len >= size) break;
+        memcpy(out + n, s, len);
+        out[n + len] = 0;
+        if(os_text_width(OSF_MENU, out) > w) { out[n] = 0; break; }
+        n += len;
+        s += len;
+    }
+}
+
+static void draw_list(void)
+{
+    eq_blank();
+    eq_put(0, 24, OSF_MATH, EQ_BLUE, "Free Body");
+    int total = rows();
+    if(lit >= total) lit = total - 1;
+    if(lit < top) top = lit;
+    if(lit >= top + VISIBLE) top = lit - VISIBLE + 1;
+    for(int r = top; r < total && r < top + VISIBLE; r++) {
+        int i, k = row_kind(r, &i), y = VALUE_Y + 24 * (r - top);
+        bool on = r == lit;
+        if(k == RW_EXEC) {
+            dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, on ? 24 : 0, 90, 24, DIMAGE_NONE);
+            continue;
+        }
+        bool add = k == RW_ADD_POINT || k == RW_ADD_FORCE || k == RW_ADD_EQ;
+        char t[FB_ROWLEN + 8], cut[FB_ROWLEN + 8];
+        if(on) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+        row_text(r, t, sizeof t);
+        if(k == RW_EQ) {
+            int n = 0;
+            for(int j = 0; j <= i; j++) if(fb.e[j].kind <= FB_E_TOTAL || fb.e[j].kind >= FB_E_MOMX) n += strstr(eqline ? eqline[j] : "", "Total force") ? 0 : 1;
+            char num[8];
+            snprintf(num, sizeof num, "%d.", n);
+            bool q = !(fb.e[i].kind <= FB_E_TOTAL || fb.e[i].kind >= FB_E_MOMX) || (eqline && strstr(eqline[i], "Total force"));
+            if(!q) eq_put(2, y + 3, OSF_MENU, on ? OS_WHITE : EQ_BLUE, num);
+        }
+        fit(t, on ? shift : 0, at_right(374) - 24, cut, sizeof cut);
+        eq_put(24, y + 3, OSF_MENU, on ? OS_WHITE : add ? EQ_BLUE : OS_BLACK, cut);
+    }
+    if(total > VISIBLE) {
+        int track = at_bottom(192) - VALUE_Y;
+        int y0 = VALUE_Y + track * top / total, y1 = VALUE_Y + track * (top + VISIBLE) / total - 1;
+        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
+        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+    }
+    eq_tab_bar(TB_SETUP);
+}
+
+/* A typed value under label; an empty line keeps what is there. False: BACK */
+static bool ask(char const *label, char *buf, int size)
+{
+    char lab[64], now[40], t[160];
+    while(1) {
+        fb_show(buf, now, sizeof now);
+        if(now[0]) snprintf(lab, sizeof lab, "%s (%s):", label, now);
+        else snprintf(lab, sizeof lab, "%s:", label);
+        expr_t *e = m2_new(NULL, 0, false);
+        bool ok = popup_input(lab, e, draw_list, -1);
+        bool empty = m2_empty(e);
+        m2_to_ascii(e, t, sizeof t);
+        m2_free(e);
+        if(!ok) return false;
+        if(empty) return true;
+        /* the x key is theta here (distances are capital letters) */
+        for(char *x = t; (x = strchr(x, 'x')) != NULL; x++) {
+            bool word = (x > t && x[-1] >= 'a' && x[-1] <= 'z') || (x[1] >= 'a' && x[1] <= 'z');
+            if(word || strlen(t) + 5 >= sizeof t) continue;
+            memmove(x + 5, x + 1, strlen(x + 1) + 1);
+            memcpy(x, "theta", 5);
+            x += 4;
+        }
+        if((int)strlen(t) >= size) { eq_error("Too long", NULL, draw_list); continue; }
+        if(!fb_show(t, now, sizeof now)) { eq_error("Syntax ERROR", NULL, draw_list); continue; }
+        strcpy(buf, t);
+        return true;
+    }
+}
+
+static int pick_point(char const *title, int cur)
+{
+    static char names[FB_MAXP][2];
+    popitem_t it[FB_MAXP];
+    if(!fb.np) { eq_error("Add a point first", NULL, draw_list); return -1; }
+    for(int i = 0; i < fb.np; i++) { names[i][0] = fb.p[i].name; names[i][1] = 0; it[i] = (popitem_t){ names[i], NULL, 0 }; }
+    return popup_list(title, it, fb.np, cur < fb.np ? cur : 0, draw_list);
+}
+
+static int choose(char const *title, char const *const *names, int n, int cur)
+{
+    popitem_t it[16];
+    for(int i = 0; i < n; i++) it[i] = (popitem_t){ names[i], NULL, 0 };
+    return popup_list(title, it, n, cur < n ? cur : 0, draw_list);
+}
+
+static bool point_wizard(int at, bool fresh)
+{
+    static char const *const kinds[3] = { "Coordinates (x, y)", "On a Rod: Distance Along", "Distance and Angle" };
+    fb_point_t q = fb.p[at];
+    if(fresh) {
+        memset(&q, 0, sizeof q);
+        for(q.name = 'A'; q.name < 'Z'; q.name++) {
+            bool used = false;
+            for(int i = 0; i < fb.np; i++) if(fb.p[i].name == q.name) used = true;
+            if(!used) break;
+        }
+    }
+    int k = choose("Point", kinds, fb.np ? 3 : 1, q.kind);
+    if(k < 0) return false;
+    q.kind = (uint8_t)k;
+    if(!fresh) {
+        char n[4] = { q.name, 0 }, was = q.name;
+        if(!ask("Name", n, 2)) return false;
+        if(n[0] >= 'A' && n[0] <= 'Z') q.name = n[0];
+        for(int i = 0; i < fb.np; i++) if(i != at && fb.p[i].name == q.name) q.name = was;
+    }
+    int b;
+    if(k == FB_PT_XY) { if(!ask("x", q.x, FB_TXT) || !ask("y", q.y, FB_TXT)) return false; }
+    else {
+        if((b = pick_point(k == FB_PT_ON ? "Rod From" : "From", q.base)) < 0) return false;
+        q.base = (uint8_t)b;
+        if(k == FB_PT_ON) { if((b = pick_point("Rod To", q.to)) < 0) return false; q.to = (uint8_t)b; }
+        if(!ask("Distance", q.x, FB_TXT)) return false;
+        if(k == FB_PT_POLAR && !ask("Angle to Horizontal (\x90: " THETA ")", q.y, FB_TXT)) return false;
+        if(q.base == at || (k == FB_PT_ON && (q.to == at || q.to == q.base))) { eq_error("Not that point", NULL, draw_list); return false; }
+    }
+    fb.p[at] = q;
+    return true;
+}
+
+static bool ask_body(uint8_t *body, bool both)
+{
+    static char const *const b3[3] = { "Body 1", "Body 2", "Joins 1 and 2 (Hinge, String)" };
+    static char const *const e3[3] = { "Body 1", "Body 2", "Both Together" };
+    if(!two) return true;
+    int b = choose(both ? "For" : "Acts On", both ? e3 : b3, 3, *body);
+    if(b < 0) return false;
+    *body = (uint8_t)b;
+    return true;
+}
+
+/* the first of the letters in list that no force uses yet */
+static void free_letter(char const *list, char *out)
+{
+    for(; *list; list++) {
+        bool used = false;
+        for(int i = 0; i < fb.nf; i++)
+            if((fb.f[i].mag[0] == *list && !fb.f[i].mag[1]) || fb.f[i].fr[0] == *list || (fb.f[i].ang[0] == *list && !fb.f[i].ang[1])) used = true;
+        if(!used) break;
+    }
+    out[0] = *list ? *list : 'Z';
+    out[1] = 0;
+}
+
+static bool force_wizard(int at, bool fresh)
+{
+    static char const *const kinds[8] = { "Weight", "Force", "Contact: Normal, Friction", "Towards a Point (String)",
+        "At Right Angles to a Rod", "Components X, Y (Hinge)", "Couple", "Vertical (Plan View)" };
+    static char const *const axes[4] = { "\xe6\x91 Right", "\xe6\x92 Up", "\xe6\x90 Left", "\xe6\x93 Down" };
+    static char const *const turn[2] = { "Anticlockwise", "Clockwise" };
+    fb_force_t keep = fb.f[at], *f = &fb.f[at];
+    int was = keep.kind == FB_DIR ? keep.fr[0] ? 2 : keep.to == 3 && !keep.ang[0] ? 0 : 1 : keep.kind + 2;
+    int k = choose("Force", kinds, 8, fresh ? 0 : was), b;
+    if(k < 0) return false;
+    if(fresh || k != was) {
+        memset(f, 0, sizeof *f);
+        f->body = keep.body < 3 && !fresh ? keep.body : 0;
+        f->at = fresh ? 0 : keep.at;
+    }
+    bool ok = false;
+    do {
+        if(k != 6) { if((b = pick_point("Acts At", f->at)) < 0) break; f->at = (uint8_t)b; }
+        switch(k) {
+        case 0:
+            f->kind = FB_DIR; f->to = 3;
+            ok = ask("Weight", f->mag, FB_TXT) && f->mag[0];
+            break;
+        case 1:
+            f->kind = FB_DIR;
+            if(!ask("Size", f->mag, FB_TXT) || !f->mag[0]) break;
+            if((b = choose("Direction", axes, 4, f->to)) < 0) break;
+            f->to = (uint8_t)b;
+            if(!ask("Angle From It (0: None, \x90: " THETA ")", f->ang, FB_TXT)) break;
+            if(!strcmp(f->ang, "0")) f->ang[0] = 0;
+            if(f->ang[0]) { if((b = choose("Turned", turn, 2, f->flags & FB_CW)) < 0) break; f->flags = (uint8_t)b; }
+            ok = true;
+            break;
+        case 2: {
+            static char const *const walls[5] = { "\xe6\x92 Up (Floor)", "\xe6\x91 Right (Wall on the Left)", "\xe6\x90 Left (Wall on the Right)",
+                "\xe6\x93 Down", "Slope at an Angle" };
+            static uint8_t const ax[5] = { 1, 0, 2, 3, 1 };
+            f->kind = FB_DIR;
+            if(!f->mag[0]) free_letter("RNSPQ", f->mag);
+            if(!ask("Normal Reaction", f->mag, FB_TXT)) break;
+            if((b = choose("Normal Points", walls, 5, f->ang[0] ? 4 : f->to == 1 ? 0 : f->to == 0 ? 1 : f->to)) < 0) break;
+            f->to = ax[b];
+            if(b == 4) {
+                static char const *const rise[2] = { "Slope Rises to the Right", "Slope Rises to the Left" };
+                if(!ask("Slope Angle", f->ang, FB_TXT) || !f->ang[0]) break;
+                if((b = choose("Slope", rise, 2, f->flags & FB_CW)) < 0) break;
+                f->flags = (uint8_t)((f->flags & ~FB_CW) | b);
+            }
+            else f->ang[0] = 0, f->flags &= ~FB_CW;
+            /* friction: either way along the surface, by where it points */
+            char l1[40], l2[40], had = f->fr[0];
+            char const *fr3[3] = { "Smooth: No Friction", l1, l2 };
+            f->fr[0] = 'F'; f->fr[1] = 0;
+            f->flags &= ~FB_FR_CW;
+            snprintf(l1, sizeof l1, "Friction %s", dir_word(fb_force_angle(at, 1)));
+            f->flags |= FB_FR_CW;
+            snprintf(l2, sizeof l2, "Friction %s", dir_word(fb_force_angle(at, 1)));
+            f->flags = keep.flags & FB_FR_CW ? f->flags : f->flags & ~FB_FR_CW;
+            f->fr[0] = had;
+            if((b = choose("Friction", fr3, 3, !had ? 0 : f->flags & FB_FR_CW ? 2 : 1)) < 0) break;
+            if(!b) { f->fr[0] = 0; ok = true; break; }
+            f->flags = (uint8_t)((f->flags & ~FB_FR_CW) | (b == 2 ? FB_FR_CW : 0));
+            if(!had) { f->fr[0] = 0; char l[2]; free_letter("FGHJK", l); f->fr[0] = l[0]; f->fr[1] = 0; }
+            if(!ask("Friction", f->fr, 2)) break;
+            ok = ask(MU " (Empty: Unknown)", f->mu, FB_TXT);
+            break; }
+        case 3: case 4:
+            f->kind = k == 3 ? FB_TOWARD : FB_PERP;
+            if(!f->mag[0]) free_letter(k == 3 ? "TSUV" : "NRSPQ", f->mag);
+            if(!ask("Size", f->mag, FB_TXT)) break;
+            if((b = pick_point(k == 3 ? "Towards" : "Rod Through", f->to)) < 0) break;
+            f->to = (uint8_t)b;
+            if(f->to == f->at) { eq_error("Not the same point", NULL, draw_list); break; }
+            if(k == 4) {
+                char l1[40], l2[40];
+                char const *side[2] = { l1, l2 };
+                f->flags &= ~FB_CW;
+                snprintf(l1, sizeof l1, "Pointing %s", dir_word(fb_force_angle(at, 0)));
+                f->flags |= FB_CW;
+                snprintf(l2, sizeof l2, "Pointing %s", dir_word(fb_force_angle(at, 0)));
+                if((b = choose("Direction", side, 2, keep.flags & FB_CW)) < 0) break;
+                f->flags = (uint8_t)b;
+            }
+            ok = true;
+            break;
+        case 5:
+            f->kind = FB_COMP;
+            if(!f->mag[0]) { free_letter("XUP", f->mag); free_letter("YVQ", f->ang); }
+            ok = ask("To the Right", f->mag, FB_TXT) && ask("Up", f->ang, FB_TXT);
+            break;
+        case 6:
+            f->kind = FB_COUPLE;
+            if(!f->mag[0]) free_letter("CGK", f->mag);
+            ok = ask("Size (Anticlockwise)", f->mag, FB_TXT);
+            break;
+        case 7: {
+            static char const *const ud[2] = { "Up", "Down" };
+            f->kind = FB_OUT;
+            if(!ask("Size", f->mag, FB_TXT) || !f->mag[0]) break;
+            if((b = choose("Direction", ud, 2, f->to & 1)) < 0) break;
+            f->to = (uint8_t)b;
+            ok = true;
+            break; }
+        }
+        if(ok) ok = ask_body(&f->body, false);
+    } while(0);
+    if(!ok) fb.f[at] = keep;
+    return ok;
+}
+
+/* a force with two parts (a rough contact, or X and Y); only: rough ones. -1: none picked */
+static int pick_contact(char const *title, bool rough_only, int cur)
+{
+    static char names[FB_MAXF][28];
+    char const *list[FB_MAXF];
+    uint8_t idx[FB_MAXF];
+    int n = 0, sel = 0;
+    for(int i = 0; i < fb.nf; i++) {
+        fb_force_t const *f = &fb.f[i];
+        bool rough = f->kind <= FB_PERP && f->fr[0];
+        if(!rough && (rough_only || f->kind != FB_COMP)) continue;
+        snprintf(names[n], sizeof names[n], "%.9s, %.9s at %c", f->mag, rough ? f->fr : f->ang, f->at < fb.np ? fb.p[f->at].name : '?');
+        if(i == cur) sel = n;
+        list[n] = names[n];
+        idx[n++] = (uint8_t)i;
+    }
+    if(!n) { eq_error(rough_only ? "Add a rough contact first" : "Add a contact first", NULL, draw_list); return -1; }
+    if(n == 1) return idx[0];
+    int r = choose(title, list, n, sel);
+    return r < 0 ? -1 : idx[r];
+}
+
+static bool eq_wizard(int at, bool fresh)
+{
+    static char const *const kinds[14] = { "Resolve Horizontally", "Resolve Vertically", "Moments About a Point",
+        "F=" MU "R at a Contact", "Resolve Along a Slope", "Resolve at Right Angles to It", "Type an Equation",
+        "Total Contact Force", "Total Moment (a Couple)", "Condition " GE "0 (a Range)", "Slide or Topple",
+        "Show That (Printed Result)", "Moments About a Line Along x", "Moments About a Line Along y" };
+    static uint8_t const kind_of[14] = { FB_E_H, FB_E_V, FB_E_MOM, FB_E_FRIC, FB_E_ALONG, FB_E_PERP, FB_E_TYPED,
+        FB_E_TOTAL, FB_E_MSUM, FB_E_COND, FB_E_SLIDE, FB_E_SHOW, FB_E_MOMX, FB_E_MOMY };
+    fb_eq_t q = fb.e[at];
+    int cur = 0, b;
+    if(fresh) memset(&q, 0, sizeof q), q.body = two ? 0 : 2;
+    else for(int i = 0; i < 14; i++) if(kind_of[i] == q.kind) cur = i;
+    int k = choose("Equation", kinds, 14, cur);
+    if(k < 0) return false;
+    if(kind_of[k] != q.kind) q.txt[0] = 0, q.ref = 0;
+    q.kind = kind_of[k];
+    switch(q.kind) {
+    case FB_E_MOM: case FB_E_MSUM: case FB_E_MOMX: case FB_E_MOMY:
+        if((b = pick_point(q.kind == FB_E_MOM || q.kind == FB_E_MSUM ? "About" : "Line Through", q.ref)) < 0) return false;
+        q.ref = (uint8_t)b;
+        break;
+    case FB_E_FRIC: case FB_E_SLIDE: case FB_E_TOTAL:
+        if((b = pick_contact("At", q.kind != FB_E_TOTAL, q.ref)) < 0) return false;
+        q.ref = (uint8_t)b;
+        if(q.kind == FB_E_TOTAL && !ask("Its Size (Empty: Find It)", q.txt, FB_TXT)) return false;
+        break;
+    case FB_E_ALONG: case FB_E_PERP:
+        if(!ask("Slope Angle", q.txt, FB_TXT) || !q.txt[0]) return false;
+        break;
+    case FB_E_TYPED: case FB_E_SHOW:
+        if(!ask(q.kind == FB_E_SHOW ? "Printed Result (T=...)" : "Equation", q.txt, sizeof q.txt) || !strchr(q.txt, '=')) return false;
+        break;
+    case FB_E_COND:
+        if(!ask("What Is " GE "0", q.txt, sizeof q.txt) || !q.txt[0]) return false;
+        break;
+    }
+    if(q.kind != FB_E_FRIC && q.kind != FB_E_TYPED && q.kind != FB_E_SHOW && q.kind != FB_E_COND
+       && q.kind != FB_E_SLIDE && q.kind != FB_E_TOTAL && !ask_body(&q.body, true)) return false;
+    fb.e[at] = q;
+    return true;
+}
+
+static void delete_row(int r)
+{
+    int i, k = row_kind(r, &i);
+    if(k == RW_POINT) {
+        bool used = false;
+        for(int j = 0; j < fb.np; j++) if(j != i && fb.p[j].kind != FB_PT_XY && (fb.p[j].base == i || (fb.p[j].kind == FB_PT_ON && fb.p[j].to == i))) used = true;
+        for(int j = 0; j < fb.nf; j++)
+            if((fb.f[j].kind != FB_COUPLE && fb.f[j].at == i) || ((fb.f[j].kind == FB_TOWARD || fb.f[j].kind == FB_PERP) && fb.f[j].to == i)) used = true;
+        for(int j = 0; j < fb.ne; j++) {
+            int q = fb.e[j].kind;
+            if((q == FB_E_MOM || q == FB_E_MSUM || q == FB_E_MOMX || q == FB_E_MOMY) && fb.e[j].ref == i) used = true;
+        }
+        if(used) { eq_error("That point is used", NULL, draw_list); return; }
+        for(int j = 0; j < fb.np; j++) { if(fb.p[j].base > i) fb.p[j].base--; if(fb.p[j].to > i) fb.p[j].to--; }
+        for(int j = 0; j < fb.nf; j++) {
+            if(fb.f[j].at > i) fb.f[j].at--;
+            if((fb.f[j].kind == FB_TOWARD || fb.f[j].kind == FB_PERP) && fb.f[j].to > i) fb.f[j].to--;
+        }
+        for(int j = 0; j < fb.ne; j++) {
+            int q = fb.e[j].kind;
+            if((q == FB_E_MOM || q == FB_E_MSUM || q == FB_E_MOMX || q == FB_E_MOMY) && fb.e[j].ref > i) fb.e[j].ref--;
+        }
+        memmove(&fb.p[i], &fb.p[i + 1], (fb.np - i - 1) * sizeof fb.p[0]);
+        fb.np--;
+    }
+    if(k == RW_FORCE) {
+        for(int j = fb.ne - 1; j >= 0; j--) {
+            int q = fb.e[j].kind;
+            if(q != FB_E_FRIC && q != FB_E_SLIDE && q != FB_E_TOTAL) continue;
+            if(fb.e[j].ref > i) fb.e[j].ref--;
+            else if(fb.e[j].ref == i) { memmove(&fb.e[j], &fb.e[j + 1], (fb.ne - j - 1) * sizeof fb.e[0]); fb.ne--; }
+        }
+        memmove(&fb.f[i], &fb.f[i + 1], (fb.nf - i - 1) * sizeof fb.f[0]);
+        fb.nf--;
+    }
+    if(k == RW_EQ) { memmove(&fb.e[i], &fb.e[i + 1], (fb.ne - i - 1) * sizeof fb.e[0]); fb.ne--; }
+    fb.nunk = 0;
+}
+
+static void solve_for(void)
+{
+    uint8_t sym[16], on[FB_MAXU];
+    static char names[16][4];
+    int n = fb_symbols(sym, 16), non = fb.nunk, sel = 0;
+    if(!n) { eq_error("Add an equation first", NULL, draw_list); return; }
+    memcpy(on, fb.unk, sizeof on);
+    if(!non) non = fb_default_unknowns(on);
+    while(1) {
+        popitem_t it[16];
+        for(int i = 0; i < n; i++) {
+            bool tick = false;
+            for(int u = 0; u < non; u++) if(on[u] == sym[i]) tick = true;
+            fb_sym_name(sym[i], names[i]);
+            it[i] = (popitem_t){ names[i], NULL, (uint8_t)(POP_CHECK_ANY | (tick ? POP_CHECK : 0)) };
+        }
+        int r = popup_list("Solve For", it, n, sel, draw_list);
+        if(r < 0) break;
+        sel = r;
+        int u = 0;
+        while(u < non && on[u] != sym[r]) u++;
+        if(u < non) { memmove(&on[u], &on[u + 1], non - u - 1); non--; }
+        else if(non < FB_MAXU) on[non++] = sym[r];
+    }
+    /* kept in the list's order; none ticked: the forces' own letters again */
+    fb.nunk = 0;
+    for(int i = 0; i < n; i++) for(int u = 0; u < non; u++) if(on[u] == sym[i]) fb.unk[fb.nunk++] = sym[i];
+}
+
+static void free_result(void)
+{
+    for(int i = 0; i < nres; i++) m2_free(res[i]);
+    nres = 0;
+}
+
+static bool solve(void)
+{
+    static char const *const msg[] = { "", "Add an equation first", "Syntax ERROR", "Memory ERROR", "No Solution" };
+    free_result();
+    int rc = fb_solve();
+    if(rc != FB_OK) { eq_error(msg[rc], rc == FB_BAD_TEXT ? "Check the points" : NULL, draw_list); return false; }
+    for(int i = 0; i < fb_nrow; i++) {
+        expr_t *e = m2_new(NULL, 0, false);
+        if(fb_row[i].e) cas_show(fb_row[i].e, e);
+        cursor_t c = { e, 0 };
+        m2_insert_string(&c, fb_row[i].t);
+        c.pos = e->n;
+        m2_insert_string(&c, fb_row[i].tail);
+        res[nres++] = e;
+    }
+    nwork_rows = fb_nwork;
+    res_top = res_x = 0;
+    return true;
+}
+
+static void draw_result(void)
+{
+    eq_blank();
+    eq_put(0, 24, OSF_MATH, EQ_BLUE, "Free Body");
+    int y = VALUE_Y, shown = 0, count = nres - nwork_rows, wide = 0;
+    res_more = false;
+    for(int i = nwork_rows + res_top; i < nres; i++) {
+        int w, up, down;
+        m2_measure(res[i], &w, &up, &down);
+        if(down < 24) down = 24;
+        if(y + up + down > VALUE_Y + 24 * VISIBLE && shown) { res_more = true; break; }
+        m2_clip_x(0, at_right(377));
+        m2_draw(res[i], 6 - res_x, y + up, NULL);
+        m2_clip_x(-1000, 1000);
+        if(w + 6 > wide) wide = w + 6;
+        y += up + down;
+        shown++;
+    }
+    if(res_x && wide - res_x < at_right(377) - 48) { res_x = wide > at_right(377) ? wide - at_right(377) + 24 : 0; }
+    if((res_top || res_more) && count) {
+        int track = at_bottom(192) - VALUE_Y;
+        int y0 = VALUE_Y + track * res_top / count, y1 = VALUE_Y + track * (res_top + shown) / count - 1;
+        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
+        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+    }
+    eq_tab_bar(TB_SOLVED);
+}
+
+static void show_working(void)
+{
+    expr_t *q = m2_new(NULL, 0, false);
+    cursor_t c = { q, 0 };
+    m2_insert_string(&c, "Free Body");
+    working_view(q, res, nres);
+    m2_free(q);
+}
+
+static void tools_menu(void)
+{
+    popitem_t it[4] = { { "Solve For", NULL, POP_CHEVRON }, { "g=9.8", NULL, fb.g98 ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+        { "Two Bodies", NULL, two ? POP_TOGGLE_ON : POP_TOGGLE_OFF }, { "New Problem", NULL, 0 } };
+    int r = popup_list("Tools", it, 4, 0, draw_list);
+    if(r == 0) solve_for();
+    if(r == 1) fb.g98 = !fb.g98;
+    if(r == 2) two = !two;
+    if(r == 3) { memset(&fb, 0, sizeof fb); fb.g98 = true; two = false; lit = top = 0; }
+}
+
+bool x_freebody(void)
+{
+    bool result = false;
+    lit = top = shift = 0;
+    for(int i = 0; i < fb.nf; i++) if(fb.f[i].body) two = true;
+    refresh();
+    key_wait_release();
+    while(1) {
+        if(result) draw_result();
+        else draw_list();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return true;
+        if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
+        if(result) {
+            if(k == K_BACK || k == K_PREVTAB) result = false;
+            if(k == K_FORMAT || k == K_TOOLS || k == K_EXE || k == K_OK) show_working();
+            if(k == K_UP && res_top) res_top--;
+            if(k == K_DOWN && res_more) res_top++;
+            if(k == K_LEFT) res_x = res_x > 48 ? res_x - 48 : 0;
+            if(k == K_RIGHT) res_x += 48;
+            continue;
+        }
+        int i, kind = row_kind(lit, &i), total = rows();
+        if(k == K_BACK || k == K_PREVTAB) return false;
+        if(k == K_UP) { lit = (lit + total - 1) % total; shift = 0; }
+        else if(k == K_DOWN) { lit = (lit + 1) % total; shift = 0; }
+        else if(k == K_LEFT) shift = shift > 6 ? shift - 6 : 0;
+        else if(k == K_RIGHT) { char t[FB_ROWLEN + 8]; row_text(lit, t, sizeof t); if(os_text_width(OSF_MENU, t) > at_right(374) - 24 && shift + 6 < (int)strlen(t)) shift += 6; }
+        else if(k == K_TOOLS) { tools_menu(); refresh(); }
+        else if(k == K_NEXTTAB) result = solve();
+        else if(k == K_DEL || k == K_AC) { delete_row(lit); refresh(); }
+        else if(k == K_EXE || k == K_OK) {
+            switch(kind) {
+            case RW_POINT: point_wizard(i, false); break;
+            case RW_ADD_POINT:
+                if(fb.np == FB_MAXP) eq_error("No more points", NULL, draw_list);
+                else if(point_wizard(fb.np, true)) { fb.np++; lit++; }
+                break;
+            case RW_FORCE: force_wizard(i, false); break;
+            case RW_ADD_FORCE:
+                if(fb.nf == FB_MAXF) eq_error("No more forces", NULL, draw_list);
+                else if(force_wizard(fb.nf, true)) { fb.nf++; lit++; }
+                break;
+            case RW_EQ: eq_wizard(i, false); break;
+            case RW_ADD_EQ:
+                if(fb.ne == FB_MAXE) eq_error("No more equations", NULL, draw_list);
+                else if(eq_wizard(fb.ne, true)) { fb.ne++; lit++; }
+                break;
+            case RW_EXEC: result = solve(); break;
+            }
+            refresh();
+        }
+    }
+}
+
+#endif

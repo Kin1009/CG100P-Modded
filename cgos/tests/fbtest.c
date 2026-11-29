@@ -42,7 +42,7 @@ static void put(char const *s)
 {
     static struct { char const *c, *u; } const map[] = {
         { "\xa9", "×" }, { "\x9c", "°" }, { "\x86", "√" }, { "\xe5\xc2", "²" },
-        { "\xe6\x4b", "μ" }, { "\xe6\x47", "θ" }, { "\xe6\x9e", "→" }, { "\xe6\x9c", "↑" },
+        { "\xe6\x4b", "μ" }, { "\xe6\x47", "θ" }, { "\xe6\x91", "→" }, { "\xe6\x92", "↑" },
         { "\x12", "≥" }, { "\x10", "≤" }, { "\xe6\x4f", "π" }, { "\x90", "x" } };
     while(*s) {
         unsigned k;

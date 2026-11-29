@@ -81,6 +81,11 @@ void fb_sym_name(int s, char *out);         /* Casio codes, at most 3 bytes and 
 /* an expression as one line of text (Casio codes) */
 void fb_text(uint16_t e, char *out, int size);
 
+/* a typed text as it is shown (Casio codes); false: it does not parse */
+bool fb_show(char const *ascii, char *out, int size);
+/* which way part k (0, 1: its friction) of force i points: degrees from the x axis, NAN if none */
+double fb_force_angle(int i, int k);
+
 /* The screens. True: HOME was pressed */
 bool x_freebody(void);
 
