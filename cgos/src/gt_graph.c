@@ -285,18 +285,59 @@ static void graph_label(int x, int y, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
+/* graph i's row at column col (a fraction of one too); false: no value */
+static bool y_row(int i, double col, double *row)
+{
+    bool ok;
+    double v = gt_fval(i, gt_xmin + (col - GX0) * (gt_xmax - gt_xmin) / (GX1 - GX0), &ok);
+    if(!ok || isnan(v) || fabs(v) > 1e9) return false;
+    *row = GY1 - (v - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0);
+    return true;
+}
+
+/* Asymptotes are not joined: does the graph jump between columns a and b
+   (rows ra, rb)? A continuous one's step shrinks as it is halved. */
+static bool jumps(int i, double a, double ra, double b, double rb)
+{
+    double whole = fabs(rb - ra);
+    for(int n = 0; n < 8; n++) {
+        double m = (a + b) / 2, rm;
+        if(!y_row(i, m, &rm)) return true;
+        if(fabs(rm - ra) > fabs(rb - rm)) { b = m; rb = rm; }
+        else { a = m; ra = rm; }
+    }
+    return fabs(rb - ra) > whole / 4;
+}
+
+static int row_of(double ry) { return ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)floor(ry + 0.5 - 1e-7); }
+
 static void y_curve(int i, uint16_t c)
 {
-    int px = 0, py = 0;
+    double pr = 0;
     bool have = false;                    /* is there a sample to join to? */
     for(int x = CX0; x <= CX1; x += 3) {
-        bool ok;
-        double v = gt_fval(i, gt_col_x(x), &ok);
-        if(!ok || isnan(v) || fabs(v) > 1e9) { have = false; continue; }
-        double ry = GY1 - (v - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0);
-        int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)floor(ry + 0.5 - 1e-7);
-        if(have) gt_curve_line(px, py, x, y, c);
-        px = x; py = y; have = true;
+        double r = 0;
+        bool ok = y_row(i, x, &r);
+        if(x > CX0) {
+            bool steep = ok && have && fabs(r - pr) > GH / 3;
+            if(ok && have && !steep) gt_curve_line(x - 3, row_of(pr), x, row_of(r), c);
+            else if(ok || have) {
+                /* by a gap or an asymptote the graph is followed a column at
+                   a time, up to where it stops (measured on 1/x and tan x) */
+                double qr = pr;
+                bool q = have;
+                for(int s = x - 2; s <= x; s++) {
+                    double sr = 0;
+                    bool o = y_row(i, s, &sr);
+                    if(o && q && !(fabs(sr - qr) > GH / 2 && jumps(i, s - 1, qr, s, sr)))
+                        gt_curve_line(s - 1, row_of(qr), s, row_of(sr), c);
+                    qr = sr;
+                    q = o;
+                }
+            }
+        }
+        pr = r;
+        have = ok;
     }
 }
 
