@@ -204,7 +204,7 @@ static void prep(out_t *o, char const *s, char const *stop)
         if(!strncmp(s, "Ran#", 4)) {
             s += 4;
             emit(o, "(`ran(");
-            if(s < stop && *s >= '0' && *s <= '9') { char d[2] = { *s++, 0 }; emit(o, d); }
+            while(s < stop && ((*s >= '0' && *s <= '9') || *s == '.')) { char d[2] = { *s++, 0 }; emit(o, d); }
             emit(o, "))");
             continue;
         }
@@ -509,6 +509,7 @@ static value_t solve_(value_t const *a, int n)
         double nx = x - y / slope;
         if(!isfinite(nx) || nx < lo || nx > hi) break;
         double ny = at(&f, nx);
+        for(int k = 0; k < 20 && isnan(ny); k++) nx = (x + nx) / 2, ny = at(&f, nx);   /* stepped off the domain */
         if(fabs(nx - x) <= 1e-13 * scale_of(x) && fabs(ny) < 1e-6) return root_value(&f, nx);
         x = nx, y = ny;
     }
