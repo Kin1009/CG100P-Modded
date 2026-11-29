@@ -191,7 +191,6 @@ E MOM A 0 -
 E H - 0 -
 E V - 0 -
 E FRIC 3 0 -
-U T R F theta
 G 0
 S''', {'tan θ': '(Rational(3,4))/(18*sqrt(3)-25)'},
   ['2. R(→): F=T sin θ', '3. R(↑): T cos θ+R=3GM+GM', '4. F=3R/4', 'θ=6.923°']),
@@ -207,7 +206,6 @@ E TOTAL 1 0 70
 E V - 0 -
 E FRIC 1 0 -
 E MOM A 0 -
-U F R W mu theta
 S''', {'F': '20', 'R': '30*sqrt(5)', 'W': '30*sqrt(5)', 'μ': '2*sqrt(5)/15', 'tan θ': '3*sqrt(5)/4'},
   ['1. R(→): F=20', '2. R²+F²=70²', '3. R(↑): R=W', '4. F=μR', '5. M(A): 20×2A sin θ=W×A cos θ', 'θ=59.193°']),
  ('block on a rough slope held by P, about to slide down', '''

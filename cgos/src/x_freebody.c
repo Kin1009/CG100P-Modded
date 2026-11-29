@@ -769,23 +769,44 @@ static int one_letter(char const *t)
     return -1;
 }
 
-int fb_default_unknowns(uint8_t *out)
+/* The unknowns when none are ticked: the forces named by one letter (not G,
+   M, W); then, while there are more equations than unknowns, W or M as a
+   force, the unknown mu and the angles' letters */
+static int defaults(uint8_t *out, cx const *eq, int ne)
 {
     int n = 0;
-    uint64_t seen = 1ull << 6 | 1ull << 12 | 1ull << 22;       /* not G, M, W */
-    for(int i = 0; i < fb.nf; i++) {
-        fb_force_t const *f = &fb.f[i];
-        int s[3] = { one_letter(f->mag), f->kind == FB_COMP ? one_letter(f->ang) : -1,
-                     f->kind == FB_COMP || f->kind >= FB_COUPLE ? -1 : one_letter(f->fr) };
-        for(int k = 0; k < 3; k++)
-            if(s[k] >= 0 && !(seen >> s[k] & 1) && n < FB_MAXU) { seen |= 1ull << s[k]; out[n++] = (uint8_t)s[k]; }
-    }
-    for(int i = 0; i < fb.ne; i++)
-        if(fb.e[i].kind == FB_E_FRIC && fb.e[i].ref < fb.nf && !fb.f[fb.e[i].ref].mu[0] && !(seen >> FB_MU & 1) && n < FB_MAXU) {
-            seen |= 1ull << FB_MU;
-            out[n++] = FB_MU;
+    uint64_t seen = 1ull << 6 | 1ull << 12 | 1ull << 22;
+    for(int pass = 0; pass < 2; pass++) {
+        for(int i = 0; i < fb.nf; i++) {
+            fb_force_t const *f = &fb.f[i];
+            int s[3] = { one_letter(f->mag), f->kind == FB_COMP ? one_letter(f->ang) : -1,
+                         f->kind == FB_COMP || f->kind >= FB_COUPLE ? -1 : one_letter(f->fr) };
+            for(int k = 0; k < 3; k++)
+                if(s[k] >= 0 && !(seen >> s[k] & 1) && n < (pass ? ne : FB_MAXU) && n < FB_MAXU) { seen |= 1ull << s[k]; out[n++] = (uint8_t)s[k]; }
         }
+        if(!pass)
+            for(int i = 0; i < fb.ne; i++)
+                if(fb.e[i].kind == FB_E_FRIC && fb.e[i].ref < fb.nf && !fb.f[fb.e[i].ref].mu[0] && !(seen >> FB_MU & 1) && n < FB_MAXU) {
+                    seen |= 1ull << FB_MU;
+                    out[n++] = FB_MU;
+                }
+        seen &= ~(1ull << 12 | 1ull << 22);
+    }
+    for(int s = S_COUNT - 1; s >= 0 && n < ne && n < FB_MAXU; s--) {
+        if(!(angmask >> s & 1) || (seen >> s & 1)) continue;
+        for(int j = 0; j < ne; j++) if(eq[j] && !c_free_of(eq[j], s)) { out[n++] = (uint8_t)s; break; }
+    }
     return n;
+}
+
+int fb_default_unknowns(uint8_t *out)
+{
+    cx eq[FB_MAXE];
+    char t[FB_ROWLEN];
+    int ne = 0;
+    if(!start()) return 0;
+    for(int i = 0; i < fb.ne; i++) if((eq[ne] = build_eq(i, t, sizeof t)) != 0 && fb.e[i].kind != FB_E_MSUM) ne++;
+    return defaults(out, eq, ne);
 }
 
 //--- Solving -------------------------------------------------------------------------------
@@ -1262,7 +1283,7 @@ int fb_solve(void)
     if(!ne && !questions) return FB_NO_EQ;
     nunk = fb.nunk;
     memcpy(unk, fb.unk, sizeof unk);
-    if(!nunk) nunk = fb_default_unknowns(unk);
+    if(!nunk) nunk = defaults(unk, eq, ne);
     int nord = 0;
     cx orig[FB_MAXE];
     memcpy(orig, eq, sizeof orig);
@@ -1549,14 +1570,6 @@ static bool ask(char const *label, char *buf, int size)
         m2_free(e);
         if(!ok) return false;
         if(empty) return true;
-        /* the x key is theta here (distances are capital letters) */
-        for(char *x = t; (x = strchr(x, 'x')) != NULL; x++) {
-            bool word = (x > t && x[-1] >= 'a' && x[-1] <= 'z') || (x[1] >= 'a' && x[1] <= 'z');
-            if(word || strlen(t) + 5 >= sizeof t) continue;
-            memmove(x + 5, x + 1, strlen(x + 1) + 1);
-            memcpy(x, "theta", 5);
-            x += 4;
-        }
         if((int)strlen(t) >= size) { eq_error("Too long", NULL, draw_list); continue; }
         if(!fb_show(t, now, sizeof now)) { eq_error("Syntax ERROR", NULL, draw_list); continue; }
         strcpy(buf, t);
@@ -1608,7 +1621,7 @@ static bool point_wizard(int at, bool fresh)
         q.base = (uint8_t)b;
         if(k == FB_PT_ON) { if((b = pick_point("Rod To", q.to)) < 0) return false; q.to = (uint8_t)b; }
         if(!ask("Distance", q.x, FB_TXT)) return false;
-        if(k == FB_PT_POLAR && !ask("Angle to Horizontal (\x90: " THETA ")", q.y, FB_TXT)) return false;
+        if(k == FB_PT_POLAR && !ask("Angle to Horizontal", q.y, FB_TXT)) return false;
         if(q.base == at || (k == FB_PT_ON && (q.to == at || q.to == q.base))) { eq_error("Not that point", NULL, draw_list); return false; }
     }
     fb.p[at] = q;
@@ -1667,7 +1680,7 @@ static bool force_wizard(int at, bool fresh)
             if(!ask("Size", f->mag, FB_TXT) || !f->mag[0]) break;
             if((b = choose("Direction", axes, 4, f->to)) < 0) break;
             f->to = (uint8_t)b;
-            if(!ask("Angle From It (0: None, \x90: " THETA ")", f->ang, FB_TXT)) break;
+            if(!ask("Angle From It (0: None)", f->ang, FB_TXT)) break;
             if(!strcmp(f->ang, "0")) f->ang[0] = 0;
             if(f->ang[0]) { if((b = choose("Turned", turn, 2, f->flags & FB_CW)) < 0) break; f->flags = (uint8_t)b; }
             ok = true;
@@ -1893,16 +1906,30 @@ static bool solve(void)
     free_result();
     int rc = fb_solve();
     if(rc != FB_OK) { eq_error(msg[rc], rc == FB_BAD_TEXT ? "Check the points" : NULL, draw_list); return false; }
-    for(int i = 0; i < fb_nrow; i++) {
+    nwork_rows = 0;
+    for(int i = 0; i < fb_nrow && nres < FB_ROWS - 1; i++) {
         expr_t *e = m2_new(NULL, 0, false);
+        int w, lw, up, down;
+        if(i == fb_nwork) nwork_rows = nres;
         if(fb_row[i].e) cas_show(fb_row[i].e, e);
-        cursor_t c = { e, 0 };
-        m2_insert_string(&c, fb_row[i].t);
-        c.pos = e->n;
+        cursor_t c = { e, e->n };
         m2_insert_string(&c, fb_row[i].tail);
+        m2_measure(e, &w, &up, &down);
+        lw = os_text_width(OSF_MATH, fb_row[i].t);
+        if(fb_row[i].e && fb_row[i].t[0] && w + lw > at_right(372) && lw > 80) {
+            /* too wide for one row: the words, then the expression */
+            expr_t *l = m2_new(NULL, 0, false);
+            c = (cursor_t){ l, 0 };
+            m2_insert_string(&c, fb_row[i].t);
+            res[nres++] = l;
+        }
+        else {
+            c = (cursor_t){ e, 0 };
+            m2_insert_string(&c, fb_row[i].t);
+        }
         res[nres++] = e;
     }
-    nwork_rows = fb_nwork;
+    if(fb_nwork >= fb_nrow) nwork_rows = nres;
     res_top = res_x = 0;
     return true;
 }
