@@ -538,6 +538,7 @@ int cas_showthat(cx l, cx r, int s, double *where)
    numbers, denominators) dropped, and e^u common to every term divided out */
 static cx zero_part(cx d1, int s)
 {
+    (void)s;
     /* factors that are never 0 (e to a power, numbers) do not give roots */
     cx g = d1, fl = cas_factor(cas_together(d1));
     if(!cas_error && fl && c_type(fl) == C_MUL) {
