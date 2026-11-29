@@ -140,9 +140,24 @@ static void to_cell(rc_cell_t *c, value_t v, bool ok, bool frac)
     if(ok && frac) fraction_of(v, &c->p, &c->q);
 }
 
+static char const *why;        /* CG100+'s Error Reasons line for the message */
+#define FAIL(message, reason) return (why = (reason), (message))
+
+/* a line that does not parse at all: Casio's Syntax ERROR, not an ERROR cell */
+static bool bad_syntax(char const *ascii)
+{
+    value_t keep = ev_ans;
+    expr_t *res = m2_new(NULL, 0, false);
+    bool bad = ev_line(ascii, res) == EV_SYNTAX;
+    ev_ans = keep;
+    m2_free(res);
+    return bad;
+}
+
 /* Fills the table for the selected sequences. 0, or the error's message */
 static char const *build_table(void)
 {
+    why = NULL;
     uint32_t used = 0;
     int sel = 0, need = 0;
     uint8_t refs[3] = { 0 };
@@ -155,7 +170,8 @@ static char const *build_table(void)
         if(rc_seq[i].on) { rc_cols[rc_ncol++] = i; sel |= 1 << i; }
     }
     if(!sel) return "No item is selected";
-    if(dom_start < (pure_general() ? 0 : rc_first) || dom_end <= dom_start) return "Invalid Setting";
+    if(dom_start < (pure_general() ? 0 : rc_first)) FAIL("Invalid Setting", "Start is before the first term");
+    if(dom_end <= dom_start) FAIL("Invalid Setting", "End must be more than Start");
 
     /* what the selected formulas need: referring to a later term or to a
        sequence with no formula is a Syntax ERROR */
@@ -166,7 +182,8 @@ static char const *build_table(void)
             for(int b = 0; b < 6; b++) {
                 int s = b / 2, off = b % 2;
                 if(!(refs[i] >> b & 1)) continue;
-                if(rc_kind(s) < 0 || m2_empty(rc_seq[s].f) || off > rc_kind(i)) return "Syntax ERROR";
+                if(rc_kind(s) < 0 || m2_empty(rc_seq[s].f)) FAIL("Syntax ERROR", "A formula uses an empty sequence");
+                if(off > rc_kind(i)) FAIL("Syntax ERROR", "A formula uses a later term");
                 need |= 1 << s;
                 frac[i] |= frac[s];
             }
@@ -183,7 +200,7 @@ static char const *build_table(void)
                     if((refs[i] >> (2 * s + off) & 1) && off == rc_kind(i) && !(done >> s & 1)) ready = false;
             if(ready) { order[no++] = i; done |= 1 << i; }
         }
-    if(done != need) return "Circular ERROR";
+    if(done != need) FAIL("Circular ERROR", "Two terms each need the other");
 
     if(!prog && !(prog = malloc(sizeof *prog))) return "Memory ERROR";
     for(int k = 0, c = 0; k < 7; k++) {
@@ -223,7 +240,7 @@ static char const *build_table(void)
             m2_to_ascii(rc_seq[i].init[k], a, sizeof a);
             if(m2_empty(rc_seq[i].init[k])) strcpy(a, "0");
             firstok[i][k] = eval_line(a, frac[i], &first[i][k]);
-            if(!firstok[i][k]) err = "Syntax ERROR";
+            if(!firstok[i][k]) { err = "Syntax ERROR"; why = "A first term has no value"; }
         }
     }
     int total = dom_start + rows - base;
@@ -244,7 +261,10 @@ static char const *build_table(void)
                     if(back > step || (bad[s] >> back & 1)) ok = false;
                     else ev_vars[prog->letter[1 + b] - 'A'] = hist[s][(step - back) % 3];
                 }
-                if(ok) ok = eval_line(prog->ascii[i], frac[i], &v);
+                if(ok) {
+                    ok = eval_line(prog->ascii[i], frac[i], &v);
+                    if(!ok && step == K && bad_syntax(prog->ascii[i])) { err = "Syntax ERROR"; why = ev_reason; }
+                }
             }
             hist[i][step % 3] = v;
             /* a recursion that has stopped being exact stays so: the
@@ -487,7 +507,7 @@ static void draw_sequences(void)
 
 static void sequence_error(char const *msg)
 {
-    popup_message(msg, NULL, draw_sequences);
+    popup_message(msg, os_extras && set_reasons ? why : NULL, draw_sequences);
 }
 
 //--- Setup ------------------------------------------------------------------------

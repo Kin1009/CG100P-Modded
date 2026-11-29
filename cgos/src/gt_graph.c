@@ -725,33 +725,12 @@ int gt_form_run(char const *title, popitem_t const *it, int n, int sel, void (*u
     return sel;
 }
 
-/* (Recursion, measured: nine figures and at most 8 decimals, cut, not
-   rounded; false where the value needs an exponent) */
-static bool cut_value_text(double v, char *out, int size)
-{
-    char t[40];
-    ev_num_text(v, 15, (char)0x87, t, sizeof t);
-    if(strchr(t, 'E') || strchr(t, 0x0F)) return false;
-    int n = 0, figures = 0, decimals = -1;
-    for(; t[n]; n++) {
-        if(t[n] == '.') { decimals = 0; continue; }
-        if(t[n] < '0' || t[n] > '9') continue;
-        if(figures || t[n] != '0') figures++;
-        if(decimals >= 0 && (figures > 9 || ++decimals > 8)) break;
-    }
-    t[n] = 0;
-    if(decimals >= 0) {
-        while(t[n - 1] == '0') t[--n] = 0;
-        if(t[n - 1] == '.') t[--n] = 0;
-    }
-    snprintf(out, size, "%s", t);
-    return true;
-}
+bool (*gt_value_hook)(double v, char *out, int size);     /* Recursion cuts instead */
 
 /* A value as these popups write it: 8 digits, at most 8 decimals */
 void gt_value_text(double v, char *out, int size)
 {
-    if(gt_bare_axes && cut_value_text(v, out, size)) return;      /* Recursion */
+    if(gt_value_hook && gt_value_hook(v, out, size)) return;
     for(int sig = 8; sig > 0; sig--) {
         ev_num_text(v, sig, (char)0x87, out, size);
         char const *dot = strchr(out, '.');

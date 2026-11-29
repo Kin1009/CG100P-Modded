@@ -30,7 +30,7 @@ def window(*v):
     for i, s in enumerate(v):
         if i == 3: k.append('DOWN')          # x Dot Value
         k += ['MINUS' if c == '-' else 'DOT' if c == '.' else c for c in s] + ['EXE']
-    return k + ['BACK', 'PREVTAB']
+    return k + ['BACK']                      # these sections began on the Table tab
 # wf2 held a window left by earlier panning: x from its popups; y is not on
 # show anywhere, so any window putting y = 0 on row 190 and one scale step on
 # row 73 (its drawn frames) will do

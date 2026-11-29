@@ -101,7 +101,7 @@ def cases():
     c.append(case(A1B1, 0, 1, 5, ["@v'", "@u'", ''], NO, {}, 'Circular ERROR'))
     c.append(case(N1, 0, 1, 5, ["@u' +1", '', ''], [['1'], [], []], {}, 'Circular ERROR'))
     c.append(case(N1, 0, 1, 5, ['@u+@v', '', ''], [['1'], [], []], {}, 'Syntax ERROR'))
-    c.append(case(N1, 0, 1, 5, ['2+*', '', ''], [['1'], [], []], {}, None))
+    c.append(case(N1, 0, 1, 5, ['2+*', '', ''], [['1'], [], []], {}, 'Syntax ERROR'))
     c.append(case(N1, 1, 0, 5, ['@u', '', ''], [['1'], [], []], {}, 'Invalid Setting'))
     c.append(case(N1, 0, 5, 5, ['@u', '', ''], [['1'], [], []], {}, 'Invalid Setting'))
     c.append(case(N1, 0, 0, 5, ['', '', ''], NO, {}, 'No item is selected'))

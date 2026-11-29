@@ -172,10 +172,9 @@ void rg_draw(bool tabs)
     bool gfull = gt_graph_full, notabs = gt_no_tabs;
     gt_nfn = 0; gt_nmark = 0;
     gt_graph_full = full && web_at < 0; gt_no_tabs = true;
-    bool bare = gt_bare_axes;
     gt_bare_axes = true;
     gt_graph_screen();
-    gt_bare_axes = bare;
+    gt_bare_axes = false;
     gt_nfn = nfn; gt_nmark = nmark; gt_graph_full = gfull; gt_no_tabs = notabs;
     if(rg_mode == RG_POINTS || rg_mode == RG_JOINED) {
         for(int i = 0; i < rc_ncol; i++) points(rc_cols[i], -1, false, rg_mode == RG_JOINED);
@@ -204,12 +203,35 @@ void rg_draw(bool tabs)
     leave();
 }
 
+/* Values as the View Window writes them here (measured: nine figures and at most 8 decimals, cut, not
+   rounded; false where the value needs an exponent) */
+static bool cut_value_text(double v, char *out, int size)
+{
+    char t[40];
+    ev_num_text(v, 15, (char)0x87, t, sizeof t);
+    if(strchr(t, 'E') || strchr(t, 0x0F)) return false;
+    int n = 0, figures = 0, decimals = -1;
+    for(; t[n]; n++) {
+        if(t[n] == '.') { decimals = 0; continue; }
+        if(t[n] < '0' || t[n] > '9') continue;
+        if(figures || t[n] != '0') figures++;
+        if(decimals >= 0 && (figures > 9 || ++decimals > 8)) break;
+    }
+    t[n] = 0;
+    if(decimals >= 0) {
+        while(t[n - 1] == '0') t[--n] = 0;
+        if(t[n - 1] == '.') t[--n] = 0;
+    }
+    snprintf(out, size, "%s", t);
+    return true;
+}
+
 bool rg_view_window(void (*under)(void), bool with_draw)
 {
     enter();
-    gt_bare_axes = true;
+    gt_value_hook = cut_value_text;
     bool r = gt_view_window(under, with_draw);
-    gt_bare_axes = false;
+    gt_value_hook = NULL;
     leave();
     return r;
 }

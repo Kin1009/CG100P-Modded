@@ -132,6 +132,7 @@ extern gt_form_t gt_form;
 void gt_pill_set(int row, bool draw);
 int gt_form_run(char const *title, popitem_t const *it, int n, int sel, void (*under)(void));
 void gt_value_text(double v, char *out, int size);
+extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
 
