@@ -215,6 +215,8 @@ Not answered, or only partly:
 - formtest 237 of 237 (one hash updated after looking: the Mechanics list's scroll bar is shorter
   with the new row), tooltest 149 of 149, ineqtest 24, trigtest 40, simulttest 12, odetest 26,
   pftest 12, sertest 12, bintest 9, rformtest 8: all as before.
+- `tests/fbtest.py --keys`: 400 random key sequences on the screens (from an empty problem and
+  from three filled-in ones) with a sanitizer build of the simulator: 400 of 400 clean.
 - Calculator build: no errors or warnings. **CGOS.g3a 816,272 -> 864,448 bytes (+48,176).**
 
 ## Things to know

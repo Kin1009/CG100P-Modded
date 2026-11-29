@@ -13,7 +13,9 @@
    at those, then --update. With the extras off (SIM_VANILLA) it cannot be
    reached. --engine: 1-3 only. Run without SIM_VANILLA.
    --fuzz: instead, 3000 random problems (half of them with wrong point and
-   force numbers and broken texts) through the sanitizer build: no crash."""
+   force numbers and broken texts) through the sanitizer build: no crash.
+   --keys: instead, 400 random key sequences on the screens with a sanitizer
+   build of the simulator (built to /tmp, then the usual one is rebuilt)."""
 import os, random, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = HERE + '/../src'
@@ -673,7 +675,34 @@ def fuzz(exe):
     print('fuzz: %d of 12 runs clean (3000 problems)' % (12 - bad_runs))
     sys.exit(bad_runs != 0)
 
+def keys_fuzz():
+    """random keys in Free Body, from empty and from three filled-in problems"""
+    import shutil
+    sim = '/tmp/fbsim_asan_%d' % os.getuid()
+    subprocess.check_call([HERE + '/../sim/build.sh', '-fsanitize=address,undefined'])
+    shutil.copy(HERE + '/../sim/build/sim', sim)
+    subprocess.check_call([HERE + '/../sim/build.sh'])
+    keys = (['EXE'] * 8 + list('1234567890') * 2 + ['UP', 'DOWN'] * 5 + ['BACK', 'DEL', 'TOOLS', 'NEXTTAB', 'FORMAT', 'LEFT', 'RIGHT', 'AC',
+            'OK', 'PREVTAB', 'ALPHA XTT', 'ALPHA 3', 'ALPHA DIV', 'ALPHA 6', 'ALPHA EXP', 'ALPHA COMMA', 'SHIFT 2', 'SIN', 'COS', 'RPAR',
+            'LPAR', 'MINUS', 'PLUS', 'FRAC', 'DOT', 'XTT', 'SHIFT LPAR', 'MUL', 'SQRT', 'SQUARE'])
+    pre = ['', BEAM_E[len(IN):], LAD_E[len(IN):], STEP_F[len(IN):]]
+    env = dict(os.environ, SIM_APP='equation', ASAN_OPTIONS='detect_leaks=0')
+    env.pop('SIM_VANILLA', None)
+    bad = 0
+    for seed in range(400):
+        rnd = random.Random(seed)
+        seq = IN + rnd.choice(pre) + ' '.join(rnd.choice(keys) for _ in range(rnd.randint(20, 160)))
+        p = subprocess.run([sim] + seq.split(), env=env, capture_output=True, timeout=300)
+        if p.returncode or b'runtime error' in p.stderr or b'AddressSanitizer' in p.stderr:
+            bad += 1
+            print('FAIL keys seed %d: exit %d' % (seed, p.returncode))
+            print(seq)
+            print(p.stderr.decode(errors='replace')[:1500])
+    print('keys: %d of 400 sequences clean' % (400 - bad))
+    sys.exit(bad != 0)
+
 def main():
+    if '--keys' in sys.argv: keys_fuzz()
     exe = build()
     if '--fuzz' in sys.argv: fuzz(exe)
     out_all, passed, total = [], 0, 0
