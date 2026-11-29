@@ -26,7 +26,11 @@ for p, x in idx.items():
         # (these wf1 screens were scraped with the three functions still there)
         # wf2-wf6 start from wf1's three functions (View Window Standard), on the Function tab
         setup = 'XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE NEXTTAB 2 3 1 BACK'.split()
-        keys = ['5'] + setup + (['UP'] * 3 if wf.startswith('survey') else []) + keys[1:]
+        if wf.startswith('survey'):
+            # the surveys were scraped with Table Setting's Start -2, Step 0.5
+            # and the cursor on y1
+            setup = setup + 'PREVTAB TOOLS 1 1 OK AC MINUS 2 EXE DOWN OK AC 0 DOT 5 EXE OK BACK UP UP UP'.split()
+        keys = ['5'] + setup + keys[1:]
     # The OS kept state between scrape runs that the keys can't show; set it up
     # through the app's own menus:
     if wf == 'wf6' and 'TOOLS' in keys:

@@ -92,7 +92,8 @@ void gt_table_key(int k);
 #define TABS_ROW at_bottom(193)         /* the tab bar's first row */
 
 #define NCOL 4                 /* y4 is magenta (measured); y5 starts over */
-extern uint16_t const gt_colours[NCOL];
+/* function i's Line Color */
+static inline uint16_t gt_fcol(int i) { return popup_colours[gt_fn[i].colour]; }
 extern double gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl;
 extern int gt_shade_fn, gt_shade_fn2;     /* ∫dx: down to the axis, or to graph 2 */
 extern double gt_shade_lo, gt_shade_hi;

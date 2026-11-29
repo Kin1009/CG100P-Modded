@@ -78,17 +78,20 @@ void gt_draw_functions(cursor_t const *edit, int editing)
             drect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1, OS_BLACK);
         }
         if(i == editing) {
-            row_label(i, L, gt_colours[i % NCOL], true);
+            row_label(i, L, gt_fcol(i), true);
             m2_draw(gt_fn[i].e, 94, L, edit);
             continue;
         }
         if(filled) {
-            dimage(FR_X + 4, FR_Y + L + 1, styles[i % NCOL < 3 ? i % NCOL : 0]);
-            if(i % NCOL == 3)          /* the magenta box: the blue one recoloured */
+            /* blue, red and green boxes are cut from the OS; another colour
+               is the blue one recoloured (measured on magenta) */
+            int ci = gt_fn[i].colour, k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
+            dimage(FR_X + 4, FR_Y + L + 1, styles[k]);
+            if(k == 0 && ci != 1)
                 for(int r = L + 1; r < L + 23 && r < FR_H; r++)
                     for(int x = 4; x < 36; x++)
-                        if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == gt_colours[0])
-                            gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = gt_colours[3];
+                        if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == 0x001f)
+                            gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = gt_fcol(i);
             if(s)      /* on the black bar the outline is white (measured) */
                 for(int r = L + 1; r < L + 22 && r <= bot; r++) {
                     if(r < 48) continue;

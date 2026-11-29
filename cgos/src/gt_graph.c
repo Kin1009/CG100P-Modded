@@ -25,7 +25,6 @@ int8_t gt_mark_dy[NMARK];
 int gt_nmark;                 /* points kept with OK in Trace and Sketch */           /* trace/G-Solve: no tab bar, the graph goes to the bottom */
 int gt_hilite = -1, gt_hilite2 = -1, gt_label2 = -1;        /* G-Solve graph selection: this one is drawn yellow */
 double gt_xmin = -6.3, gt_xmax = 6.3, gt_xscl = 1, gt_ymin = -3.1, gt_ymax = 3.1, gt_yscl = 1;
-uint16_t const gt_colours[NCOL] = { 0x001f, 0xf800, 0x07e0, 0xf81f };
 /* A status bar with a prompt: the battery stays, the text starts at x 39 */
 void gt_status_prompt(char const *text)
 {
@@ -150,7 +149,7 @@ static void draw_points(void)
 {
     for(int i = 0; i < gt_nfn; i++) {
         if(!gt_fn[i].on || m2_empty(gt_fn[i].e)) continue;
-        uint16_t c = gt_colours[i % NCOL];
+        uint16_t c = gt_fcol(i);
         int px = 0, py = 0;
         bool have = false;
         for(int r = 0; r < gt_ntx; r++) {
@@ -186,7 +185,7 @@ static void shade_area(void)
         }
         int y = gt_sy(v), ya = y < to ? y : to, yb = y < to ? to : y;
         for(int r = ya; r <= yb; r++)
-            if((c + r) & 1) plot(c, r, gt_colours[gt_shade_fn % NCOL]);
+            if((c + r) & 1) plot(c, r, gt_fcol(gt_shade_fn));
     }
 }
 
@@ -380,8 +379,8 @@ static void draw_graph(void)
             int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)lround(ry);
             /* picked graphs are drawn in the inverse of the colour of the one
                being chosen (measured: blue gives yellow, red cyan, green magenta) */
-            if(have) gt_curve_line(px, py, x, y, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_colours[gt_hilite % NCOL]
-                                                                          : gt_colours[i % NCOL]);
+            if(have) gt_curve_line(px, py, x, y, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite)
+                                                                          : gt_fcol(i));
             px = x; py = y; have = true;
         }
     }
@@ -484,7 +483,7 @@ static void fn_label_at(int i, int y)
     char lin[96], t[110];
     m2_to_linear(gt_fn[i].e, lin, sizeof lin);
     snprintf(t, sizeof t, "\xE6\xF1%d=%s", i + 1, lin);
-    gt_readout(0, y, gt_colours[i % NCOL], t);
+    gt_readout(0, y, gt_fcol(i), t);
 }
 
 static struct { int fi, col; double x; bool coords; } tr;

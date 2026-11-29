@@ -85,7 +85,7 @@ static void table_screen(bool tabs)
     if(selc > 0 && selc < nc) gt_fn_label(cols[selc]);
     for(int c = 0; c < nc; c++) {
         int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
-        uint16_t col = c ? gt_colours[cols[c] % NCOL] : OS_BLACK;
+        uint16_t col = c ? gt_fcol(cols[c]) : OS_BLACK;
         char h[8];
         if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
         else snprintf(h, sizeof h, "\x90");
@@ -101,7 +101,7 @@ static void table_screen(bool tabs)
             int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
             bool s = (ri == gt_trow && c == selc);
             char t[32];
-            uint16_t col = c ? gt_colours[cols[c] % NCOL] : OS_BLACK;
+            uint16_t col = c ? gt_fcol(cols[c]) : OS_BLACK;
             bool ok = true;
             double v = c ? gt_fval(cols[c], x, &ok) : x;
             if(ok) gt_cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
