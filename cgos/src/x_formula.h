@@ -16,12 +16,14 @@
 /* the range a field's roots are looked for in (a typed value must be in it) */
 enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE };      /* XF_ANGLE: 0..90, degrees */
 
+/* what a field holds in a new form */
+enum { XF_EMPTY, XF_ZERO, XF_NINE8 };
+
 typedef struct {
     char sym;               /* its letter in the equations (A-Z) */
-    uint8_t range;
+    uint8_t range, def;
     char const *name;       /* Casio codes, as shown */
     char const *unit;       /* Casio codes */
-    double def;             /* the value a new form has; NAN: unknown */
 } xf_field_t;
 
 typedef struct {

@@ -21,11 +21,11 @@
 #define CS "sin((90-T)*pi/180)"         /* cos T, exactly 0 at 90 */
 
 static xf_field_t const suvat_f[] = {
-    { 'S', XF_ANY, "s", "m", NAN },
-    { 'U', XF_ANY, "u", "m/s", NAN },
-    { 'V', XF_ANY, "v", "m/s", NAN },
-    { 'A', XF_ANY, "a", "m/s" SQ, NAN },
-    { 'T', XF_GE0, "t", "s", NAN },
+    { 'S', XF_ANY, XF_EMPTY, "s", "m" },
+    { 'U', XF_ANY, XF_EMPTY, "u", "m/s" },
+    { 'V', XF_ANY, XF_EMPTY, "v", "m/s" },
+    { 'A', XF_ANY, XF_EMPTY, "a", "m/s" SQ },
+    { 'T', XF_GE0, XF_EMPTY, "t", "s" },
 };
 /* t's own equation first: its two roots come out earlier one first */
 static char const *const suvat_e[] = {
@@ -34,14 +34,14 @@ static char const *const suvat_e[] = {
 
 /* U, angle T, height A, g, time C, range R, greatest height H, landing speed V */
 static xf_field_t const proj_f[] = {
-    { 'U', XF_GE0, "U", "m/s", NAN },
-    { 'T', XF_ANGLE, "\xe6\x47", DEG, NAN },
-    { 'A', XF_ANY, "h", "m", 0 },
-    { 'G', XF_GT0, "g", "m/s" SQ, 9.8 },
-    { 'C', XF_GT0, "t", "s", NAN },
-    { 'R', XF_GE0, "R", "m", NAN },
-    { 'H', XF_ANY, "H", "m", NAN },
-    { 'V', XF_GE0, "V", "m/s", NAN },
+    { 'U', XF_GE0, XF_EMPTY, "U", "m/s" },
+    { 'T', XF_ANGLE, XF_EMPTY, "\xe6\x47", DEG },
+    { 'A', XF_ANY, XF_ZERO, "h", "m" },
+    { 'G', XF_GT0, XF_NINE8, "g", "m/s" SQ },
+    { 'C', XF_GT0, XF_EMPTY, "t", "s" },
+    { 'R', XF_GE0, XF_EMPTY, "R", "m" },
+    { 'H', XF_ANY, XF_EMPTY, "H", "m" },
+    { 'V', XF_GE0, XF_EMPTY, "V", "m/s" },
 };
 static char const *const proj_e[] = {
     "A+U*" SN "*C-G*C^2/2",                             /* vertical, at landing */
@@ -59,14 +59,14 @@ static char const *const proj_e[] = {
 
 /* angle T, m, g, mu Q, push P, a, reaction R, friction F */
 static xf_field_t const force_f[] = {
-    { 'T', XF_ANGLE, "\xe6\x47", DEG, NAN },
-    { 'M', XF_GT0, "m", "kg", NAN },
-    { 'G', XF_GT0, "g", "m/s" SQ, 9.8 },
-    { 'Q', XF_GE0, "\xe6\x4b", "", NAN },
-    { 'P', XF_ANY, "P", "N", NAN },
-    { 'A', XF_ANY, "a", "m/s" SQ, NAN },
-    { 'R', XF_GE0, "R", "N", NAN },
-    { 'F', XF_GE0, "F", "N", NAN },
+    { 'T', XF_ANGLE, XF_EMPTY, "\xe6\x47", DEG },
+    { 'M', XF_GT0, XF_EMPTY, "m", "kg" },
+    { 'G', XF_GT0, XF_NINE8, "g", "m/s" SQ },
+    { 'Q', XF_GE0, XF_EMPTY, "\xe6\x4b", "" },
+    { 'P', XF_ANY, XF_EMPTY, "P", "N" },
+    { 'A', XF_ANY, XF_EMPTY, "a", "m/s" SQ },
+    { 'R', XF_GE0, XF_EMPTY, "R", "N" },
+    { 'F', XF_GE0, XF_EMPTY, "F", "N" },
 };
 /* P and a are up the slope; moving up, friction acts down it */
 static char const *const force_up_e[] = {
@@ -80,16 +80,16 @@ static char const *const force_down_e[] = {
 
 /* beam L, W; supports at P, Q; loads M at D, N at E; reactions R, S */
 static xf_field_t const moment_f[] = {
-    { 'L', XF_GT0, "L", "m", NAN },
-    { 'W', XF_GE0, "W", "N", NAN },
-    { 'P', XF_GE0, "p", "m", NAN },
-    { 'Q', XF_GE0, "q", "m", NAN },
-    { 'M', XF_GE0, "W\xe5\xd1", "N", NAN },
-    { 'D', XF_GE0, "d\xe5\xd1", "m", NAN },
-    { 'N', XF_GE0, "W\xe5\xd2", "N", 0 },
-    { 'E', XF_GE0, "d\xe5\xd2", "m", 0 },
-    { 'R', XF_ANY, "R\xe5\xd1", "N", NAN },
-    { 'S', XF_ANY, "R\xe5\xd2", "N", NAN },
+    { 'L', XF_GT0, XF_EMPTY, "L", "m" },
+    { 'W', XF_GE0, XF_EMPTY, "W", "N" },
+    { 'P', XF_GE0, XF_EMPTY, "p", "m" },
+    { 'Q', XF_GE0, XF_EMPTY, "q", "m" },
+    { 'M', XF_GE0, XF_EMPTY, "W\xe5\xd1", "N" },
+    { 'D', XF_GE0, XF_EMPTY, "d\xe5\xd1", "m" },
+    { 'N', XF_GE0, XF_ZERO, "W\xe5\xd2", "N" },
+    { 'E', XF_GE0, XF_ZERO, "d\xe5\xd2", "m" },
+    { 'R', XF_ANY, XF_EMPTY, "R\xe5\xd1", "N" },
+    { 'S', XF_ANY, XF_EMPTY, "R\xe5\xd2", "N" },
 };
 static char const *const moment_e[] = {
     "R+S-W-M-N",
@@ -102,7 +102,7 @@ static char const *const moment_e[] = {
 
 #define FORM(m, t, fs, es) { m, t, sizeof fs / sizeof *fs, sizeof es / sizeof *es, fs, es }
 xf_form_t const xf_forms[XF_NFORMS] = {
-    FORM("Constant Acceleration", "Const. Acceleration", suvat_f, suvat_e),
+    FORM("Constant Acceleration", "Constant Acceleration", suvat_f, suvat_e),
     FORM("Projectile", "Projectile", proj_f, proj_e),
     FORM("Forces & Friction", "Forces & Friction", force_f, force_up_e),
     FORM("Forces & Friction (down)", "Friction (down)", force_f, force_down_e),
@@ -147,7 +147,10 @@ typedef struct { double lo, hi; bool open; int n; double r[MAXROOTS]; } roots_t;
 
 static void add_root(roots_t *rs, double x)
 {
-    if(fabs(x) < 1e-9) x = 0;           /* nothing here is that small */
+    if(x != 0 && fabs(x) < 1e-6) {      /* 0, but for rounding? */
+        double mag, f = value_at(0, &mag);
+        if(fabs(f) <= 1e-12 * mag) x = 0;
+    }
     if(rs->open ? x <= rs->lo : x < rs->lo - 1e-7) return;
     if(x > rs->hi + 1e-7) return;
     if(x < rs->lo) x = rs->lo;
@@ -173,7 +176,7 @@ static void bisect(roots_t *rs, double a, double fa, double b)
         if(fm == 0 || m == a || m == b) break;
         if((fm < 0) == (fa < 0)) { a = m; fa = fm; }
         else b = m;
-        if(fabs(b - a) <= 4e-16 * fabs(m) + 1e-13) break;
+        if(fabs(b - a) <= 4e-16 * fabs(m)) break;
     }
     fm = value_at(m, &mag);
     if(fabs(fm) <= 1e-7 * mag + 1e-10) add_root(rs, m);
@@ -318,7 +321,7 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
         double v = known[i];
         if(isnan(v)) { any = true; continue; }
         int r = F->f[i].range;
-        if((r != XF_ANY && v < 0) || (r == XF_ANGLE && v > 90) || (r == XF_GT0 && v == 0 && F->f[i].sym != 'C')) {
+        if((r != XF_ANY && v < 0) || (r == XF_ANGLE && v > 90) || (r == XF_GT0 && v == 0)) {
             *n = i;
             return XF_RANGE;
         }
@@ -366,39 +369,56 @@ static int line, off;                   /* the form: line lit, scroll */
 
 static double sols[XF_SOLS][XF_MAXF];
 static double asked[XF_MAXF];           /* the values it was solved from */
-static int nsols, sol_at, res_off;
-
-static void scroll_bar(int y, int h, int o, int total)
-{
-    if(total <= h) return;
-    int track = at_bottom(192) - y;
-    int len = track * h / total, y0 = y + track * o / total, y1 = y0 + len - 1;
-    eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-    eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
-}
+static int nsols, sol_at;
 
 /* "s=" at x; returns where the value goes */
 static int put_name(int x, int y, uint16_t fg, int i)
 {
-    x = eq_put(x, y, OSF_MATH, fg, form->f[i].name);
+    char const *name = form->f[i].name;
+    x = eq_put(x, y, OSF_MATH, fg, name);
+    if(strstr(name, "\xe5\xd1") || strstr(name, "\xe5\xd2")) x -= 6;   /* a narrow subscript */
     return eq_put(x, y, OSF_MATH, fg, "=");
 }
 
-/* Norm1, with the OS's exponent (as the Solver writes its numbers) */
-static void put_number(int x, int y, uint16_t fg, double v)
+/* Field i's value v at x, in Norm1 with the OS's exponent (as the Solver
+   writes its numbers), then its unit, unless the number reaches that far */
+static void put_number(int x, int y, uint16_t fg, int i, double v)
 {
     char t[64];
     expr_t *e = m2_new(NULL, 0, false);
     ev_show(eq_number(v), 2, e);
     m2_to_linear(e, t, sizeof t);
     m2_free(e);
-    eq_put(x, y, OSF_MATH, fg, t);
+    int end = eq_put(x, y, OSF_MATH, fg, t);
+    char const *u = form->f[i].unit;
+    int at = at_right(358) - os_text_width(OSF_MENU, u);
+    if(end + 3 <= at) eq_put(at, y + 3, OSF_MENU, fg, u);
 }
 
 static void put_unit(int y, uint16_t fg, int i)
 {
     char const *u = form->f[i].unit;
     eq_put(at_right(358) - os_text_width(OSF_MENU, u), y + 3, OSF_MENU, fg, u);
+}
+
+/* The line being typed, on a white patch over its neighbours: a fraction is
+   taller than the row, and is moved to stay between the title and the tabs */
+static void draw_typed(expr_t const *e, cursor_t const *c, int x, int y)
+{
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    if(down < 24) down = 24;
+    int ly = y;
+    if(ly + down > at_bottom(192)) ly = at_bottom(192) - down;
+    /* (a root sign's few rows above may reach into the title's gap) */
+    if(ly - up < VALUE_Y - 6) ly = VALUE_Y - 6 + up;
+    if(up > 0 || down > 24 || ly != y) {
+        int x1 = x + w + 4 < at_right(377) ? x + w + 4 : at_right(377);
+        eq_bar(x, ly - up, x1, ly + down - 1, OS_WHITE);
+    }
+    m2_clip_x(x, at_right(377));
+    m2_draw(e, x, ly, c);
+    m2_clip_x(-1000, 1000);             /* off again */
 }
 
 static void pencil_at(int y)
@@ -416,6 +436,7 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
     eq_blank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
     int total = (form->nf + 1) * 24;
+    int edit_x = 0, edit_y = 0;
     /* the lit line and the one below it stay in view, as in the Solver */
     if(line * 24 < off) off = line * 24;
     int next = (line < form->nf ? line + 2 : line + 1) * 24;
@@ -431,31 +452,25 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
         int x = put_name(18, y, fg, i);
-        if(edit && i == line) {
-            m2_clip_x(x, at_right(377));
-            m2_draw(edit, x, y, cur_);
-            m2_clip_x(-1000, 1000);
-            continue;
-        }
-        if(isnan(cv[i])) eq_put(x, y, OSF_MATH, fg, "?");
-        else put_number(x, y, fg, cv[i]);
-        put_unit(y, fg, i);
+        if(edit && i == line) { edit_x = x; edit_y = y; continue; }   /* last */
+        if(isnan(cv[i])) { eq_put(x, y, OSF_MATH, fg, "?"); put_unit(y, fg, i); }
+        else put_number(x, y, fg, i, cv[i]);
         if(lit) pencil_at(y);
     }
-    scroll_bar(VALUE_Y, WINDOW, off, total);
+    if(edit && edit_y) draw_typed(edit, cur_, edit_x, edit_y);
+    if(total > WINDOW) {                /* the Solver's scroll bar */
+        int track = at_bottom(192) - VALUE_Y;
+        int y0 = VALUE_Y + track * off / total, y1 = y0 + track * WINDOW / total - 1;
+        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
+        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+    }
     eq_tab_bar(TB_SETUP);
 }
 
 static void draw_form(void) { draw_form_with(NULL, NULL); }
 
-/* the unknowns asked for */
-static int result_count(void)
-{
-    int n = 0;
-    for(int i = 0; i < form->nf; i++) if(isnan(asked[i])) n++;
-    return n;
-}
-
+/* The unknowns that were asked for: four at most (a form has no more
+   equations of its own), so they always fit */
 static void draw_result(void)
 {
     eq_blank();
@@ -469,16 +484,11 @@ static void draw_result(void)
         eq_put(at_right(362), top + 3, OSF_MENU, EQ_BLUE, "\xe6\x91");
         top += 24;
     }
-    int rows = (VALUE_Y + WINDOW - top) / 24, row = 0;
     for(int i = 0; i < form->nf; i++) {
-        if(!isnan(asked[i])) continue;
-        int k = row++ - res_off;
-        if(k < 0 || k >= rows) continue;
-        int y = top + 24 * k;
-        put_number(put_name(36, y, OS_BLACK, i), y, OS_BLACK, sols[sol_at][i]);
-        put_unit(y, OS_BLACK, i);
+        if(!isnan(asked[i]) || top >= VALUE_Y + WINDOW) continue;
+        put_number(put_name(36, top, OS_BLACK, i), top, OS_BLACK, i, sols[sol_at][i]);
+        top += 24;
     }
-    scroll_bar(top, rows * 24, res_off * 24, row * 24);
     eq_tab_bar(TB_SOLVED);
 }
 
@@ -489,7 +499,7 @@ static bool execute(void)
     if(rc == XF_OK) {
         memcpy(asked, cv, sizeof asked[0] * form->nf);
         nsols = n;
-        sol_at = res_off = 0;
+        sol_at = 0;
         return true;
     }
     static char const *const msg[] = { "", "Not enough values", "No Solution", "Range ERROR",
@@ -557,7 +567,10 @@ static bool run_form(int which)
     cv = val[which];
     if(!(filled >> which & 1)) {
         filled |= 1 << which;
-        for(int i = 0; i < form->nf; i++) cv[i] = form->f[i].def;
+        for(int i = 0; i < form->nf; i++) {
+            int d = form->f[i].def;
+            cv[i] = d == XF_ZERO ? 0 : d == XF_NINE8 ? 9.8 : NAN;
+        }
     }
     line = off = 0;
     bool result = false;
@@ -570,12 +583,9 @@ static bool run_form(int which)
         if(k == K_HOME) return true;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         if(result) {
-            int rows = nsols > 1 ? 5 : 6;
             if(k == K_BACK || k == K_PREVTAB) result = false;
-            if(k == K_LEFT) { sol_at = (sol_at + nsols - 1) % nsols; res_off = 0; }
-            if(k == K_RIGHT) { sol_at = (sol_at + 1) % nsols; res_off = 0; }
-            if(k == K_UP && res_off > 0) res_off--;
-            if(k == K_DOWN && res_off + rows < result_count()) res_off++;
+            if(k == K_LEFT) sol_at = (sol_at + nsols - 1) % nsols;
+            if(k == K_RIGHT) sol_at = (sol_at + 1) % nsols;
             continue;
         }
         if(k == K_BACK || k == K_PREVTAB) return false;

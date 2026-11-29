@@ -96,6 +96,8 @@ static void suvat(void)             /* s u v a t */
     ONE_("down from a cliff", SUVAT, K(-30, 5, Q, -g, Q), -30, 5, -sqrt(25 + 2 * g * 30), -g,
          (5 + sqrt(25 + 2 * g * 30)) / g);
     ONE_("constant speed", SUVAT, K(100, 20, Q, 0, Q), 100, 20, 20, 0, 5);
+    ONE_("huge time, tiny a", SUVAT, K(Q, 1.234567891e-7, 0, Q, 1e9), 1.234567891e-7 * 1e9 / 2, 1.234567891e-7, 0,
+         -1.234567891e-16, 1e9);
     BAD("one value", SUVAT, K(10, Q, Q, Q, Q), XF_NOT_ENOUGH);
     BAD("two values", SUVAT, K(10, 2, Q, Q, Q), XF_NOT_ENOUGH);
     BAD("any time fits", SUVAT, K(0, 5, -5, Q, Q), XF_NOT_ENOUGH);
@@ -147,6 +149,10 @@ static void proj(void)              /* U angle h g t R H V */
     ONE1("R H from the ground", PROJ, K(Q, Q, 0, g, Q, 30, 5, Q), PR(U2, a2, 0, TF(U2, a2, 0)));
     BAD("t H leave U open", PROJ, K(Q, Q, 0, g, 2, Q, 4.9, Q), XF_NOT_ENOUGH);
     BAD("angle only", PROJ, K(Q, 30, 0, g, Q, Q, Q, Q), XF_NOT_ENOUGH);
+    /* landing 5 m above the launch: passed twice */
+    double r5 = sqrt(pow(20 * SIND(60), 2) - 10 * g), ta = (20 * SIND(60) - r5) / g, tb = (20 * SIND(60) + r5) / g;
+    TWO_("land higher up", PROJ, K(20, 60, -5, g, Q, Q, Q, Q), PR(20, 60, -5, ta), PR(20, 60, -5, tb));
+    BAD("no time at all", PROJ, K(20, 60, 0, g, 0, Q, Q, Q), XF_RANGE);
     BAD("angle 120", PROJ, K(10, 120, 0, g, Q, Q, Q, Q), XF_RANGE);
 }
 
