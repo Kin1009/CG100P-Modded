@@ -145,3 +145,5 @@ tool vtri;{0,0,0};{3,0,0};{0,4,0}
 tool vtri;{1,2,3};{2,4,5};{0,1,1}
 tool linmodel;1;{1,3};{2,12}
 tool linmodel;2;{0,5};{3,40}
+tool leastn;0.1;0.95
+tool leastn;1/6;0.9

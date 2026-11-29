@@ -138,6 +138,7 @@ cx cas_inverse(cx f, int sym);                        /* the inverse function, i
 cx cas_trigexpand(cx f);
 cx cas_vtri(cx a, cx b, cx c);                          /* triangle from position vectors: area, sides, verdict */
 cx cas_linmodel(int kind, cx p, cx q);                 /* 1: y=ax^n, 2: y=ab^x through two points */
+cx cas_leastn(cx p, cx t);                              /* least n: P(at least one in n) > t */
 cx cas_rth(cx r, cx n, cx p);                           /* P(r-th success on trial n) */
 cx cas_circle(cx eq);                                   /* circle in X, Y: {centre, radius} */
 cx cas_circle3(cx p, cx q, cx r);                      /* circle through 3 points: equation in X, Y */

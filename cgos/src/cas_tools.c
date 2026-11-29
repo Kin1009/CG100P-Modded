@@ -1565,3 +1565,20 @@ cx cas_linmodel(int kind, cx p, cx q)
     cas_work("a=", c_flt(a));
     return c_rel(R_EQ, c_sym(24), c_mul(c_flt(a), c_pow(c_flt(b), c_sym(23))));
 }
+
+//--- Least n (PG50) -------------------------------------------------------------------------------
+
+/* the least n with P(at least one success in n trials) > t, success chance p */
+cx cas_leastn(cx p, cx t)
+{
+    double pv = cas_eval(p, NULL), tv = cas_eval(t, NULL);
+    if(!(pv > 0 && pv < 1 && tv > 0 && tv < 1)) return 0;
+    cas_work("P(at least one)=1-(1-p)^n > t", 0);
+    cas_work("(1-p)^n < 1-t, take logs (log(1-p)<0 flips the sign):", 0);
+    double b = log(1 - tv) / log(1 - pv);
+    cas_work("n > log(1-t)/log(1-p)=", c_flt(b));
+    double n = floor(b) + 1;
+    cas_work("Check n-1:", c_flt(1 - pow(1 - pv, n - 1)));
+    cas_work("Check n:", c_flt(1 - pow(1 - pv, n)));
+    return c_int((int64_t)n);
+}
