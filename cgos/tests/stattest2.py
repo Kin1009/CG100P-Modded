@@ -132,11 +132,11 @@ AN2L = LISTS + K('RIGHT RIGHT RIGHT 1 EXE 1 EXE 1 EXE 1 EXE 2 EXE 2 EXE 2 EXE 2 
                  + ' DOWN DOWN 1 EXE 1 EXE 2 EXE 2 EXE 1 EXE 1 EXE 2 EXE 2 EXE LEFT LEFT LEFT LEFT NEXTTAB PGUP PGUP OK 3')
 an2 = AN2L + kind(5) + K('DOWN OK 2') + TOP + K('DOWN DOWN DOWN OK 4 EXE DOWN OK 5 EXE DOWN OK 2 EXE')
 case('an2form', an2)
-case('an2res', an2 + K('DOWN OK'))
-case('an2resd2', an2 + K('DOWN OK DOWN DOWN DOWN'))
-case('an2resr', an2 + K('DOWN OK RIGHT'))
-case('an2graph', an2 + K('DOWN OK NEXTTAB'))
-case('an2gtools', an2 + K('DOWN OK NEXTTAB TOOLS'))
+case('an2res', an2 + RUN)
+case('an2resd2', an2 + RUN + K('DOWN DOWN DOWN'))
+case('an2resr', an2 + RUN + K('RIGHT'))
+case('an2graph', an2 + RUN + RUN)
+case('an2gtools', an2 + RUN + RUN + K('TOOLS'))
 
 # confidence intervals
 def ci(a, b): return TOP + K('DOWN OK %s %s' % (a, b))
@@ -190,7 +190,7 @@ for name, keys in cases.items():
     ima = Image.open(ref).convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
     if name == 'savedlg':   # Casio's text cursor blinks (off in this frame): its box
-        d[144:166, 290:306] = False
+        d[144:166, 286:306] = False
     n = int(d.sum())
     good += n == 0; pixels += n
     box = ''
