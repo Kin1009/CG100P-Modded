@@ -26,7 +26,7 @@ static void put_int(int64_t n)
 static void put_sym(int s)
 {
     static char const *const names[S_F0 - 26] = {
-        "\x90", "\xE6\x47", "r", "\xE6\x4F", "e", "\x7F\x50", "\xE6\x9B", "C", "A", "B", "D", "n" };
+        "\x90", "\xE6\x47", "r", "\xE6\x4F", "e", "\x7F\x50", "\x7F\x53", "C", "A", "B", "D", "n" };
     if(s >= S_F0) { str(cas_slot_name[s - S_F0] ? cas_slot_name[s - S_F0] : "?"); return; }
     if(s < 26) { char t[2] = { (char)('A' + s), 0 }; str(t); }
     else str(names[s - 26]);

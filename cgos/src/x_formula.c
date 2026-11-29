@@ -197,6 +197,55 @@ static char const *const shm_e[] = {
     "T*W-2*pi", "V^2-W^2*A^2+W^2*X^2", "M-A*W", "B-A*W^2",
 };
 
+/* Pure (FS21, FS19, FS20). Arithmetic: a, d, n, nth term, sum */
+static xf_field_t const ap_f[] = {
+    { 'A', XF_ANY, XF_EMPTY, "a", "" },
+    { 'D', XF_ANY, XF_EMPTY, "d", "" },
+    { 'N', XF_GT0, XF_EMPTY, "n", "" },
+    { 'U', XF_ANY, XF_EMPTY, "Term n", "" },
+    { 'S', XF_ANY, XF_EMPTY, "Sum n", "" },
+};
+static char const *const ap_e[] = { "U-A-N*D+D", "2*S-2*N*A-N^2*D+N*D", "2*S-N*A-N*U" };
+/* Geometric: a, r, n, nth term, sum, sum to infinity (|r| < 1) */
+static xf_field_t const gp_f[] = {
+    { 'A', XF_ANY, XF_EMPTY, "a", "" },
+    { 'R', XF_ANY, XF_EMPTY, "r", "" },
+    { 'N', XF_GT0, XF_EMPTY, "n", "" },
+    { 'U', XF_ANY, XF_EMPTY, "Term n", "" },
+    { 'S', XF_ANY, XF_EMPTY, "Sum n", "" },
+    { 'T', XF_ANY, XF_EMPTY, "S\x7f\x53", "" },
+};
+static char const *const gp_e[] = { "U-A*R^(N-1)", "S-S*R-A+A*R^N", "T-T*R-A" };
+/* Triangle: sides a, b, c opposite angles A, B, C (degrees), area */
+#define SIND(L) "sin(" L "*pi/180)"
+#define COSD(L) "sin(pi/2-" L "*pi/180)"
+static xf_field_t const tri_f[] = {
+    { 'A', XF_GT0, XF_EMPTY, "a", "" },
+    { 'B', XF_GT0, XF_EMPTY, "b", "" },
+    { 'C', XF_GT0, XF_EMPTY, "c", "" },
+    { 'P', XF_ANG180, XF_EMPTY, "A", DEG },
+    { 'Q', XF_ANG180, XF_EMPTY, "B", DEG },
+    { 'R', XF_ANG180, XF_EMPTY, "C", DEG },
+    { 'S', XF_GT0, XF_EMPTY, "Area", "" },
+};
+static char const *const tri_e[] = {
+    "P+Q+R-180",
+    "A^2-B^2-C^2+2*B*C*" COSD("P"), "B^2-A^2-C^2+2*A*C*" COSD("Q"), "C^2-A^2-B^2+2*A*B*" COSD("R"),
+    "A*" SIND("Q") "-B*" SIND("P"), "B*" SIND("R") "-C*" SIND("Q"),
+    "2*S-A*B*" SIND("R"),
+};
+/* Arc and sector: r, angle in radians, arc, sector, segment, chord, perimeter */
+static xf_field_t const arc_f[] = {
+    { 'R', XF_GT0, XF_EMPTY, "r", "" },
+    { 'T', XF_RAD, XF_EMPTY, "\xe6\x47", "rad" },
+    { 'L', XF_GE0, XF_EMPTY, "Arc", "" },
+    { 'A', XF_GE0, XF_EMPTY, "Sector", "" },
+    { 'S', XF_GE0, XF_EMPTY, "Segment", "" },
+    { 'C', XF_GE0, XF_EMPTY, "Chord", "" },
+    { 'P', XF_GE0, XF_EMPTY, "Perimeter", "" },
+};
+static char const *const arc_e[] = { "L-R*T", "2*A-R^2*T", "2*S-R^2*T+R^2*sin(T)", "C-2*R*sin(T/2)", "P-2*R-L" };
+
 /* Normal distribution (EXTRAS DIS07): a probability field holds P(X<x) and
    the engine works on its z (Phi(z) = p), so every equation is linear.
    Letters: x A B, p P Q, z C D, mu M, sigma S (Z is the engine's own) */
@@ -239,6 +288,10 @@ xf_form_t const xf_forms[XF_NFORMS] = {
     FORM("Simple Harmonic", "Simple Harmonic", shm_f, shm_e),
     FORM("Find x, P, \xe6\x4b or \xe6\x51", "Normal", norm1_f, norm1_e),
     FORM("Find \xe6\x4b and \xe6\x51", "Normal: Two Values", norm2_f, norm2_e),
+    FORM("Arithmetic Series", "Arithmetic Series", ap_f, ap_e),
+    FORM("Geometric Series", "Geometric Series", gp_f, gp_e),
+    FORM("Triangle", "Triangle", tri_f, tri_e),
+    FORM("Arc & Sector", "Arc & Sector", arc_f, arc_e),
 };
 
 static double prob_to_z(double p)
@@ -264,6 +317,7 @@ static struct {
     uint32_t uses[XF_MAXE];         /* bit i: field i is in the equation */
     double sv[26];                  /* by CAS symbol */
     double v[XF_MAXF];              /* NAN: unknown */
+    double known[XF_MAXF];          /* as given */
     double (*sol)[XF_MAXF];
     int n;
     bool stalled;
@@ -361,16 +415,17 @@ static bool find_roots(int range, roots_t *rs)
 {
     rs->n = 0;
     rs->lo = range == XF_ANY ? -1e12 : 0;
-    rs->hi = range == XF_ANGLE ? 90 : range == XF_UNIT ? 1 : 1e12;
+    rs->hi = range == XF_ANGLE ? 90 : range == XF_ANG180 ? 180 : range == XF_RAD ? 2 * M_PI : range == XF_UNIT ? 1 : 1e12;
+    bool lin = range == XF_ANGLE || range == XF_ANG180 || range == XF_RAD;     /* even samples */
     rs->open = range == XF_GT0;
-    int count = range == XF_ANGLE ? 91 : 2 * HALF + 1;
-    int first = range == XF_ANY || range == XF_ANGLE ? 0 : HALF;
+    int count = range == XF_ANGLE ? 91 : range == XF_ANG180 ? 181 : range == XF_RAD ? 361 : 2 * HALF + 1;
+    int first = range == XF_ANY || lin ? 0 : HALF;
     double x0 = 0, f0 = 0, x1 = 0, f1 = 0, scale = 1e-6;
     for(int i = 0; i < HALF - 1; i++) scale *= DECADE8;     /* 1e10 */
     int seen = 0, zeros = 0;
     for(int i = first; i < count; i++) {
         double x;
-        if(range == XF_ANGLE) x = i;
+        if(lin) x = rs->hi * i / (count - 1);
         else if(i < HALF) {
             x = -scale;
             if(i < HALF - 1) scale /= DECADE8;
@@ -456,7 +511,15 @@ static void search(void)
         return;                             /* no root: this set has no solution */
     }
     S.stalled = true;
+    /* the screens: what could be found, the rest left unknown */
+    if(xf_partial) {
+        bool more = false;
+        for(int i = 0; i < S.form->nf; i++) if(!isnan(S.v[i]) && isnan(S.known[i])) more = true;
+        if(more) keep_set();
+    }
 }
+
+bool xf_partial;
 
 int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n)
 {
@@ -468,6 +531,7 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
         if(isnan(v)) { any = true; continue; }
         int r = F->f[i].range;
         if((r != XF_ANY && v < 0) || (r == XF_ANGLE && v > 90) || (r == XF_GT0 && v == 0) || (r == XF_UNIT && v > 1)
+           || (r == XF_ANG180 && (v == 0 || v >= 180)) || (r == XF_RAD && (v == 0 || v > 2 * M_PI))
            || (r == XF_PROB && !(v > 0 && v < 1))) {
             *n = i;
             return XF_RANGE;
@@ -488,6 +552,7 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
     }
     memset(S.sv, 0, sizeof S.sv);
     memcpy(S.v, known, F->nf * sizeof(double));
+    memcpy(S.known, known, F->nf * sizeof(double));
     for(int i = 0; i < F->nf; i++)
         if(F->f[i].range == XF_PROB && !isnan(S.v[i])) S.v[i] = prob_to_z(S.v[i]);
     search();
@@ -514,6 +579,7 @@ static struct {
     int n;
     bool stalled;
     double sample[S_COUNT];         /* the letters' sample values */
+    uint32_t given;                 /* bit i: field i was given */
 } Y;
 
 bool xf_has_letters(uint16_t e)
@@ -561,6 +627,8 @@ static bool in_range(int i, cx v)
     case XF_GT0: return x > 1e-12;
     case XF_ANGLE: return x >= -1e-9 && x <= M_PI / 2 + 1e-9;
     case XF_UNIT: return x >= -1e-9 && x <= 1 + 1e-9;
+    case XF_ANG180: return x > 1e-12 && x < M_PI - 1e-12;
+    case XF_RAD: return x > 1e-12 && x <= 2 * M_PI + 1e-9;
     }
     return true;
 }
@@ -711,7 +779,10 @@ static void sym_keep(void)
 {
     for(int k = 0; k < Y.n; k++) {
         bool same = true;
-        for(int i = 0; i < Y.F->nf && same; i++) if(c_cmp(Y.out[k][i], Y.v[i])) same = false;
+        for(int i = 0; i < Y.F->nf && same; i++) {
+            cx a = Y.out[k][i], b = Y.v[i];
+            if(!a || !b ? a != b : c_cmp(a, b) != 0) same = false;
+        }
         if(same) return;
     }
     if(Y.n == XF_SOLS) return;
@@ -769,6 +840,11 @@ static void sym_search(int depth)
         return;
     }
     Y.stalled = true;
+    if(xf_partial) {
+        bool more = false;
+        for(int i = 0; i < Y.F->nf; i++) if(Y.v[i] && !(Y.given >> i & 1)) more = true;
+        if(more) sym_keep();
+    }
 }
 
 /* the equation's text with the angle in radians: sin(T), cos(T) */
@@ -780,6 +856,8 @@ static void sym_text_of(char const *s, char *t, int size)
         int k;
         for(k = 0; k < 2; k++) if(!strncmp(s, from[k], strlen(from[k]))) break;
         if(k < 2) { strcpy(t + n, to[k]); n += 6; s += strlen(from[k]); }
+        else if(!strncmp(s, "*pi/180", 7)) s += 7;             /* degrees: the angle is in radians here */
+        else if(!strncmp(s, "-180", 4) && s[4] == 0) { memcpy(t + n, "-pi", 3); n += 3; s += 4; }
         else t[n++] = *s++;
     }
     t[n] = 0;
@@ -793,6 +871,7 @@ int xf_solve_sym(int form, double const *known, char const *const *text, uint16_
     cas_reset();
     Y.F = F; Y.out = out; Y.n = 0; Y.stalled = false;
     for(int i = 0; i < S_COUNT; i++) Y.sample[i] = 1.3 + 0.37 * i;
+    Y.given = 0;
     bool any = false;
     for(int i = 0; i < F->nf; i++) {
         cas_slot_name[i] = F->f[i].name;
@@ -801,7 +880,7 @@ int xf_solve_sym(int form, double const *known, char const *const *text, uint16_
         if(text && text[i]) {
             v = cas_parse(text[i]);
             if(!v || cas_error) { *n = i; return XF_RANGE; }
-            if(r == XF_ANGLE && !xf_has_letters(v)) v = c_mul(v, c_div(c_sym(S_PI), c_int(180)));
+            if((r == XF_ANGLE || r == XF_ANG180) && !xf_has_letters(v)) v = c_mul(v, c_div(c_sym(S_PI), c_int(180)));
             /* a field given as one letter: its sample value inside the field's range */
             if(c_type(v) == C_SYM && (r == XF_UNIT || r == XF_ANGLE || r == XF_PROB))
                 Y.sample[c_kind(v)] = r == XF_ANGLE ? 0.7 + 0.05 * i : 0.35 + 0.03 * i;
@@ -809,12 +888,14 @@ int xf_solve_sym(int form, double const *known, char const *const *text, uint16_
         else if(!isnan(known[i])) {
             double d = known[i];
             if((r != XF_ANY && d < 0) || (r == XF_ANGLE && d > 90) || (r == XF_GT0 && d == 0) || (r == XF_UNIT && d > 1)
+               || (r == XF_ANG180 && (d == 0 || d >= 180)) || (r == XF_RAD && (d == 0 || d > 2 * M_PI))
                || (r == XF_PROB && !(d > 0 && d < 1))) { *n = i; return XF_RANGE; }
             v = r == XF_PROB ? c_flt(prob_to_z(d)) : exact_of(d);
-            if(r == XF_ANGLE) v = c_mul(v, c_div(c_sym(S_PI), c_int(180)));
+            if(r == XF_ANGLE || r == XF_ANG180) v = c_mul(v, c_div(c_sym(S_PI), c_int(180)));
         }
         else any = true;
         Y.v[i] = v;
+        if(v) Y.given |= 1u << i;
     }
     for(int e = 0; e < F->ne; e++) {
         char t[240];
@@ -831,8 +912,9 @@ int xf_solve_sym(int form, double const *known, char const *const *text, uint16_
     for(int k = 0; k < Y.n; k++)
         for(int i = 0; i < F->nf; i++) {
             cx v = out[k][i];
+            if(!v) continue;                /* left unknown (partial) */
             int r = F->f[i].range;
-            if(r == XF_ANGLE && !xf_has_letters(v)) v = cas_simplify(c_mul(v, c_div(c_int(180), c_sym(S_PI))));
+            if((r == XF_ANGLE || r == XF_ANG180) && !xf_has_letters(v)) v = cas_simplify(c_mul(v, c_div(c_int(180), c_sym(S_PI))));
             if(r == XF_PROB && !xf_has_letters(v)) v = c_flt(z_to_prob(cas_eval(v, NULL)));
             out[k][i] = xf_has_letters(v) ? tidy(v) : v;
         }
@@ -876,6 +958,10 @@ static char const *const notes[XF_NFORMS] = {
     "Acceleration is proportional to the displacement and towards the centre.|Greatest speed at the centre, 0 at the ends.|No resistance (else the amplitude dies away).",
     "The data are continuous, symmetrical and bell-shaped.|About 68% lie within \xe6\x4b\xb1\xe6\x51, 95% within \xe6\x4b\xb1" "2\xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
     "The data are continuous, symmetrical and bell-shaped.|Two statements give two equations in \xe6\x4b and \xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
+    "Term n=a+(n-1)d.|Sum n=n(2a+(n-1)d)/2=n(a+l)/2.|n must be a whole number: round up for \"least n\".",
+    "Term n=ar^(n-1).|Sum n=a(1-r^n)/(1-r).|S\x7f\x53=a/(1-r) only when |r|<1 (convergent).|n must be a whole number: round up for \"least n\".",
+    "Sine rule: a/sin A=b/sin B=c/sin C.|Cosine rule: a\xe5\xc2=b\xe5\xc2+c\xe5\xc2-2bc cos A.|Area=(1/2)ab sin C.|Given two sides and a non-included angle there may be two triangles.",
+    "\xe6\x47 is in radians.|Arc=r\xe6\x47, sector=(1/2)r\xe5\xc2\xe6\x47.|Segment=(1/2)r\xe5\xc2(\xe6\x47-sin \xe6\x47).",
 };
 
 static expr_t **work_rows;              /* Working of the last letters solve (FORMAT) */
@@ -884,7 +970,7 @@ static expr_t *work_q;
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
 static int res_first;                   /* the result tab scrolled: first shown */
 static bool res_more;                   /* a result is below the window */
-static uint16_t filled;                  /* bit k: val[k] has its defaults */
+static uint32_t filled;                  /* bit k: val[k] has its defaults */
 
 static xf_form_t const *form;
 static double *cv;                      /* its values */
@@ -1044,7 +1130,8 @@ static void draw_result(void)
             top += up + (down > 24 ? down : 24);
             continue;
         }
-        put_number(put_name(36, top, OS_BLACK, i), top, OS_BLACK, i, sols[sol_at][i]);
+        if(isnan(sols[sol_at][i])) eq_put(put_name(36, top, OS_BLACK, i), top, OSF_MATH, OS_BLACK, "?");
+        else put_number(put_name(36, top, OS_BLACK, i), top, OS_BLACK, i, sols[sol_at][i]);
         top += 24;
         shown++;
     }
@@ -1122,6 +1209,7 @@ static bool tools_menu(bool result)
 static bool execute(void)
 {
     int n, rc;
+    xf_partial = true;
     bool letters = false;
     for(int i = 0; i < form->nf; i++) if(cs[i]) letters = true;
     free_results();
@@ -1155,6 +1243,7 @@ static bool execute(void)
             for(int k = 0; k < n; k++)
                 for(int i = 0; i < form->nf; i++) {
                     if(cs[i] || !isnan(cv[i])) continue;
+                    if(!out[k][i]) { sols[k][i] = NAN; continue; }
                     res_e[k][i] = m2_new(NULL, 0, false);
                     cas_show(out[k][i], res_e[k][i]);
                     sols[k][i] = cas_eval(out[k][i], NULL);
@@ -1304,19 +1393,21 @@ bool x_formula_form(int which)
 bool x_formula_menu(void (*behind)(void))
 {
     /* two lists: Mechanics, Normal Distribution; BACK in one returns to them */
-    static popitem_t const cats[2] = { { "Mechanics", NULL, POP_CHEVRON },
-        { "Normal Distribution", NULL, POP_CHEVRON } };
-    static int last_cat, last[2];
+    static popitem_t const cats[3] = { { "Mechanics", NULL, POP_CHEVRON },
+        { "Normal Distribution", NULL, POP_CHEVRON }, { "Pure", NULL, POP_CHEVRON } };
+    static int const first_of[3] = { 0, XF_NMECH, XF_PURE }, count_of[3] = { XF_NMECH, XF_PURE - XF_NMECH, XF_NFORMS - XF_PURE };
+    static char const *const title_of[3] = { "Formula Solver > Mechanics", "Formula Solver > Normal", "Formula Solver > Pure" };
+    static int last_cat, last[3];
     bool home = false;
     popup_whole_frame = true;
     while(1) {
-        int c = popup_list("Formula Solver", cats, 2, last_cat, behind);
+        int c = popup_list("Formula Solver", cats, 3, last_cat, behind);
         if(c < 0) break;
         last_cat = c;
-        int first = c ? XF_NMECH : 0, n = c ? XF_NFORMS - XF_NMECH : XF_NMECH;
+        int first = first_of[c], n = count_of[c];
         popitem_t it[XF_NFORMS];
         for(int i = 0; i < n; i++) it[i] = (popitem_t){ xf_forms[first + i].menu, NULL, 0 };
-        int r = popup_list(c ? "Formula Solver > Normal" : "Formula Solver > Mechanics", it, n, last[c], behind);
+        int r = popup_list(title_of[c], it, n, last[c], behind);
         if(r < 0) continue;
         last[c] = r;
         popup_whole_frame = false;

@@ -19,6 +19,12 @@ TWICE = '1 5 EXE 2 0 EXE DOWN MINUS 9 DOT 8 EXE'            # s=15 u=20 a=-9.8
 BEAM = '6 EXE 1 0 0 EXE 1 EXE 5 EXE 5 0 EXE 2 EXE'
 SCREENS = {
     'popup': 'TOOLS',
+    'pure_list': 'TOOLS 3',
+    'ap_result': 'TOOLS 3 1 3 EXE 2 EXE 1 0 EXE NEXTTAB',
+    'gp_letters': 'TOOLS 3 2 ALPHA XTT EXE ALPHA 6 EXE DOWN DOWN DOWN NEXTTAB',
+    'triangle_two': 'TOOLS 3 3 5 EXE 6 EXE DOWN 5 0 EXE NEXTTAB',
+    'triangle_two_second': 'TOOLS 3 3 5 EXE 6 EXE DOWN 5 0 EXE NEXTTAB RIGHT',
+    'arc_result': 'TOOLS 3 4 2 EXE 1 DOT 5 EXE NEXTTAB',
     'tools_form': 'TOOLS 1 6 TOOLS',
     'assumptions_collisions': 'TOOLS 1 6 TOOLS EXE',
     'assumptions_scrolled': 'TOOLS 1 6 TOOLS EXE DOWN DOWN DOWN',

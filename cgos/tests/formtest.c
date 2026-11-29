@@ -371,6 +371,23 @@ static void more_forms(void)
               T_(NULL, NULL, NULL, "V/R", "V^2/R", "M*V^2/R", "2*pi*R/V"));
 }
 
+enum { APF = 13, GPF, TRIF, ARCF };
+static void pure_forms(void)
+{
+    /* a d n term sum */
+    ONE_("ap", APF, K(3, 2, 10, Q, Q), 3, 2, 10, 21, 120);
+    ONE_("ap find d", APF, K(5, Q, 20, Q, 670), 5, 3, 20, 62, 670);
+    /* a r n term sum sinf */
+    ONE_("gp", GPF, K(8, 0.5, 4, Q, Q, Q), 8, 0.5, 4, 1, 15, 16);
+    /* a b c A B C area: 3-4-5 */
+    ONE_("triangle sss", TRIF, K(3, 4, 5, Q, Q, Q, Q), 3, 4, 5, 36.86989764584402, 53.13010235415598, 90, 6);
+    TWO_("triangle ambiguous", TRIF, K(5, 6, Q, 50, Q, Q, Q),
+         S(5, 6, 1.8883931653743624, 50, 113.18283291181302, 16.817167088186988, 4.339779272276663),
+         S(5, 6, 5.82505815086411, 50, 66.81716708818698, 63.18283291181302, 13.386760281943085));
+    /* r theta arc sector segment chord perimeter */
+    ONE_("sector", ARCF, K(2, 1.5, Q, Q, Q, Q, Q), 2, 1.5, 3, 3, 1.005010026791891, 2.7265550400933365, 7);
+}
+
 int main(int argc, char **argv)
 {
     verbose = argc > 1 && !strcmp(argv[1], "-v");
@@ -383,6 +400,7 @@ int main(int argc, char **argv)
     normal();
     letters();
     more_forms();
+    pure_forms();
     srand(1);
     random_states(SUVAT, 3000, 1, 2, "suvat");
     random_states(PROJ, 3000, 1, 5, "proj");
