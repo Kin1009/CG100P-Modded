@@ -191,7 +191,10 @@ static int stack_up(expr_t const *e, bool result)
 static int wrap_rows(expr_t const *e)
 {
     if(e->n <= 21) return 1;
-    for(int i = 0; i < e->n; i++) if(e->it[i].kind != IT_CHAR) return 1;
+    for(int i = 0; i < e->n; i++) {
+        item_t const *t = &e->it[i];
+        if(t->kind != IT_CHAR || !((t->code >= '0' && t->code <= '9') || t->code == 0x87 || t->code == '-')) return 1;
+    }
     return (e->n + WRAP - 1) / WRAP;
 }
 
@@ -200,11 +203,17 @@ static int wrap_rows(expr_t const *e)
    comma in a list), each row right-aligned and as tall as its own contents.
    start[r] .. start[r + 1] are the items of row r; returns the row count. */
 #define MAXROWS 32
-static bool row_can_start(expr_t const *e, int i, bool list)
+static bool row_can_start(expr_t const *e, int i, bool list, bool outer)
 {
     if(i <= 0 || i >= e->n) return false;
     item_t const *t = &e->it[i], *p = &e->it[i - 1];
-    if(p->kind == IT_CHAR && p->code == ',') return true;
+    if(p->kind == IT_CHAR && p->code == ',') {
+        if(!outer) return true;
+        int depth = 0;                     /* {{x=1,y=2},{...}}: first between the inner lists */
+        for(int k = 0; k < i; k++)
+            if(e->it[k].kind == IT_CHAR) depth += (e->it[k].code == '{') - (e->it[k].code == '}');
+        return depth <= 1;
+    }
     if(list) return false;                 /* a list breaks only between its elements */
     return t->kind == IT_CHAR && (t->code == '+' || t->code == '-' || t->code == 0x89 || t->code == 0x99);
 }
@@ -227,14 +236,20 @@ static int term_rows(expr_t const *e, int *start)
     bool list = false;
     for(int i = 0; i < e->n; i++) if(e->it[i].kind == IT_CHAR && e->it[i].code == ',') list = true;
     int rows = 0, a = 0;
-    while(a < e->n && rows < MAXROWS - 1) {
-        int best = -1;
-        for(int b = a + 1; b <= e->n; b++) {
-            if(b < e->n && !row_can_start(e, b, list)) continue;
-            if(best < 0 || part_w(e, a, b) <= RIGHT) best = b;
-            else break;
+    for(int pass = 0; pass < 2; pass++) {
+        bool outer = list && !pass, over = false;
+        rows = 0; a = 0;
+        while(a < e->n && rows < MAXROWS - 1) {
+            int best = -1;
+            for(int b = a + 1; b <= e->n; b++) {
+                if(b < e->n && !row_can_start(e, b, list, outer)) continue;
+                if(best < 0 || part_w(e, a, b) <= RIGHT) best = b;
+                else break;
+            }
+            if(part_w(e, a, best) > RIGHT) over = true;
+            start[++rows] = a = best;
         }
-        start[++rows] = a = best;
+        if(!outer || !over) break;         /* outer breaks alone left a row too wide: use every comma */
     }
     if(a < e->n) start[rows] = e->n;      /* too many rows: the last takes the rest */
     return rows;
@@ -535,7 +550,7 @@ static cat_item_t const cat_hyp[] = {
 static cat_item_t const cat_alg[] = {
     { "Simplify", "simplify(", 0 }, { "Expand", "expand(", 0 }, { "Factorize", "factor(", 0 },
     { "Solve Exact", "solve(", 0 }, { "Derivative f'(\x90)", "diff(", 0 }, { "Integral \xe6\xbb", "integrate(", 0 },
-    { "Trig Solve", "trigsolve(", 0 },
+    { "Trig Solve", "trigsolve(", 0 }, { "Simultaneous Equations", "simult(", 0 },
     { "Less Than (<)", "<", 0 }, { "Greater Than (>)", ">", 0 },
     { "Less or Equal (\x10)", "\x10", 0 }, { "Greater or Equal (\x12)", "\x12", 0 },
 };
@@ -546,7 +561,7 @@ static cat_t const catalog[] = {
     { "Matrix", cat_empty, 0 }, { "Complex Number", cat_empty, 0 }, { "Hyperbolic Calc", cat_hyp, 6 },
     { "Variable Data", cat_empty, 0 }, { "Unit Conversions", cat_empty, 0 },
     { "Angle/Coord/Sexa", cat_empty, 0 }, { "Distribution", cat_empty, 0 },
-    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 11 }, { "All", cat_empty, 0 },
+    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 12 }, { "All", cat_empty, 0 },
 };
 
 static void catalog_menu(void)

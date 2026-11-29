@@ -13,6 +13,14 @@ int main(void)
         if(!sp) { puts("ERR 9"); continue; }
         *sp++ = 0;
         cas_reset();
+        if(!strcmp(in, "simult")) {                  /* simult E;E[;E] */
+            cx e[3]; int n = 0, st; char *p = sp, *q;
+            while(n < 3 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
+            cx r = cas_simult(e, n, &st);
+            if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }
+            if(st) { printf("OK STATUS %d\n", st); continue; }
+            cas_text(r, out, sizeof out); printf("OK %s\n", out); continue;
+        }
         cx a = cas_parse(sp);
         if(a && !strcmp(in, "expand")) a = cas_expand(a);
         if(a && !strcmp(in, "diff")) a = cas_diff(a, S_X);

@@ -7,10 +7,10 @@
 #include <string.h>
 #include <math.h>
 
-enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE };
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
-    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -117,6 +117,21 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
             if(v >= 0) r = cas_diff(a, v);
+            break; }
+        case OP_SIMULT: {
+            /* simult(eq, eq[, eq]) */
+            cx e[3] = { a };
+            int ne = 1, st = 0;
+            while(*s == ',' && ne < 3) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            r = cas_simult(e, ne, &st);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give 2 or 3 equations in as many unknowns"; return true; }
+            if(r && st) {
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, st == 1 ? "Infinitely Many Solutions" : "No Solution");
+                *code = EV_OK;
+                return true;
+            }
             break; }
         case OP_TRIGSOLVE: {
             /* trigsolve(eq[, x[, from, to]]): every root in the interval, in the angle unit */
