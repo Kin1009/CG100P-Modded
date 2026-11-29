@@ -142,6 +142,19 @@ static uint16_t const mark_left_fill[15] = {0x0003,0x000f,0x003f,0x00ff,0x03ff,0
 
 static void marker(int x, int L, uint16_t const *bits, bool flip)
 {
+    /* a white halo first: 2 px on the pointed side, 1 px on the flat side */
+    for(int r = 0; r < 15; r++) {
+        int yy = L + 3 + r, c0 = 15, c1 = -1;
+        for(int c = 0; c < 15; c++)
+            if((bits[r] >> (14 - (flip ? 14 - c : c))) & 1) { if(c < c0) c0 = c; c1 = c; }
+        bool left = bits == mark_left_fill;
+        if(yy >= 23 && yy <= BOTTOM && c1 >= 0)
+            drect(FR_X + x + c0 - (left ? 2 : 1), FR_Y + yy, FR_X + x + c1 + (left ? 1 : 2), FR_Y + yy, OS_WHITE);
+        if((r == 0 || r == 14) && c1 >= 0) {    /* and a row above and below the flat edge */
+            yy += r ? 1 : -1;
+            if(yy >= 23 && yy <= BOTTOM) drect(FR_X + x + c0, FR_Y + yy, FR_X + x + c1, FR_Y + yy, OS_WHITE);
+        }
+    }
     for(int r = 0; r < 15; r++)
         for(int c = 0; c < 15; c++) {
             int b = flip ? 14 - c : c;
@@ -313,16 +326,21 @@ static void draw_screen(void)
         m2_draw(line, -hscroll, y + up, &cur);
         int cx = m2_cursor_x;
         if(cx > CUR_MAX) hscroll += cx - CUR_MAX;
-        if(cx < 18 && hscroll > 0) { hscroll -= 18 - cx; if(hscroll < 0) hscroll = 0; }
+        /* moving left, the line scrolls right 24 px at a time whenever the
+           cursor would be left of x 318 (measured: it stays at x 318-336) */
+        while(cx < at_right(318) && hscroll > 0) { hscroll -= 24; cx += 24; }
+        if(hscroll < 0) hscroll = 0;
         if(hscroll > w - CUR_MAX) hscroll = w > CUR_MAX ? w - CUR_MAX : 0;
         m2_clip(23, BOTTOM);
     }
     else hscroll = 0;
-    m2_clip_x(0, TEXT_END);
+    m2_clip_x(0, at_right(377));
+    m2_whole_chars = true;
     m2_draw(line, -hscroll, y + up, (sel < 0 && !no_cursor) ? &cur : NULL);
+    m2_whole_chars = false;
     m2_clip_x(0, FR_W - 1);
     if(hscroll > 0) marker(3, y + up, mark_left_fill, false);
-    if(w - hscroll > TEXT_END + 1) marker(at_right(361), y + up, mark_right_fill, false);
+    if(w - hscroll > at_right(378)) marker(at_right(361), y + up, mark_right_fill, false);
     m2_clip(0, FR_H - 1);
 
     scrollbar();
