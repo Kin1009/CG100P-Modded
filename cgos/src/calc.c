@@ -195,11 +195,71 @@ static int wrap_rows(expr_t const *e)
     return (e->n + WRAP - 1) / WRAP;
 }
 
+/* A result wider than the screen with terms (a long symbolic answer) is
+   written over several rows, broken before a top-level + or - (or after a
+   comma in a list), each row right-aligned and as tall as its own contents.
+   start[r] .. start[r + 1] are the items of row r; returns the row count. */
+#define MAXROWS 32
+static bool row_can_start(expr_t const *e, int i)
+{
+    if(i <= 0 || i >= e->n) return false;
+    item_t const *t = &e->it[i], *p = &e->it[i - 1];
+    if(p->kind == IT_CHAR && p->code == ',') return true;
+    return t->kind == IT_CHAR && (t->code == '+' || t->code == '-' || t->code == 0x89 || t->code == 0x99);
+}
+static int part_w(expr_t const *e, int a, int b)
+{
+    expr_t part = *e;
+    part.it = e->it + a;
+    part.n = b - a;
+    int w, u, d;
+    m2_measure(&part, &w, &u, &d);
+    return w;
+}
+static int term_rows(expr_t const *e, int *start)
+{
+    int w, u, d;
+    m2_measure(e, &w, &u, &d);
+    start[0] = 0;
+    start[1] = e->n;
+    if(w <= RIGHT) return 1;
+    int rows = 0, a = 0;
+    while(a < e->n && rows < MAXROWS - 1) {
+        int best = -1;
+        for(int b = a + 1; b <= e->n; b++) {
+            if(b < e->n && !row_can_start(e, b)) continue;
+            if(best < 0 || part_w(e, a, b) <= RIGHT) best = b;
+            else break;
+        }
+        start[++rows] = a = best;
+    }
+    if(a < e->n) start[rows] = e->n;      /* too many rows: the last takes the rest */
+    return rows;
+}
+static expr_t row_part(expr_t const *e, int const *start, int r)
+{
+    expr_t part = *e;
+    part.it = e->it + start[r];
+    part.n = start[r + 1] - start[r];
+    return part;
+}
+
 static int line_h_(expr_t const *e, bool result)
 {
     int w, u, d;
     m2_measure(e, &w, &u, &d);
     if(result && wrap_rows(e) > 1) return wrap_rows(e) * (21 + GAP);
+    int start[MAXROWS + 1];
+    int rows = result ? term_rows(e, start) : 1;
+    if(rows > 1) {
+        int h = 0;
+        for(int r = 0; r < rows; r++) {
+            expr_t part = row_part(e, start, r);
+            m2_measure(&part, &w, &u, &d);
+            h += m2_ink_up(&part) + d + GAP;
+        }
+        return h;
+    }
     return stack_up(e, result) + d + GAP;
 }
 #define line_h(e, r) line_h_((e), (r))
@@ -300,6 +360,26 @@ static void draw_screen(void)
                     if(sel == 2 * i + j) m2_draw_color(&part, RIGHT - pw, y, OS_WHITE);
                     else m2_draw(&part, RIGHT - pw, y, NULL);
                     y += 21 + GAP;
+                }
+                continue;
+            }
+            int start[MAXROWS + 1];
+            int rows = j ? term_rows(e, start) : 1;
+            if(rows > 1) {
+                for(int r = 0; r < rows; r++) {
+                    expr_t part = row_part(e, start, r);
+                    int pw, pu, pd;
+                    m2_measure(&part, &pw, &pu, &pd);
+                    pu = m2_ink_up(&part);
+                    if(sel == 2 * i + j) {
+                        int y0 = y, y1 = y + pu + pd + 2;
+                        if(y0 < 23) y0 = 23;
+                        if(y1 > BOTTOM) y1 = BOTTOM;
+                        if(y0 <= y1) drect(FR_X + RIGHT - pw, FR_Y + y0, FR_X + RIGHT - 1, FR_Y + y1, OS_BLACK);
+                        m2_draw_color(&part, RIGHT - pw, y + pu, OS_WHITE);
+                    }
+                    else m2_draw(&part, RIGHT - pw, y + pu, NULL);
+                    y += pu + pd + GAP;
                 }
                 continue;
             }
