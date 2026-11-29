@@ -161,6 +161,7 @@ typedef struct {
     uint8_t grid, axes, plot, sketch, plot_type, complex, back;     /* the lists' choices */
 } gt_setup_t;
 extern gt_setup_t gt_set;
+enum { GT_NORMAL, GT_THICK, GT_BROKEN, GT_DOT, GT_THIN };     /* Line Style */
 enum { GT_GRID_DOTS, GT_GRID_OFF, GT_GRID_LINE };
 enum { GT_AXES_ON, GT_AXES_OFF, GT_AXES_SCALE };
 void gt_setup_menu(void (*under)(void));

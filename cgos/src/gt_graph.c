@@ -58,13 +58,13 @@ static void plot(int x, int y, uint16_t c)
         gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
 }
 
-static bool thin;          /* 1 px lines (Modify's last curve) */
+static int brush = 1;      /* a line's half width: 0 thin, 1 normal, 2 thick */
 static void dot3(int x, int y, uint16_t c)
 {
     /* thick lines stay inside the plot, columns 3..381 and rows 27..213
        (measured: at the bottom a dot centred below it is not drawn at all) */
     if(y > PY1) return;
-    int r = thin ? 0 : 1;
+    int r = brush;
     for(int dx = -r; dx <= r; dx++) for(int dy = -r; dy <= r; dy++)
         if(x + dx >= PX0 && x + dx <= PX1 && y + dy >= PY0 && y + dy <= PY1) plot(x + dx, y + dy, c);
 }
@@ -311,14 +311,21 @@ static bool jumps(int i, double a, double ra, double b, double rb)
 
 static int row_of(double ry) { return ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)floor(ry + 0.5 - 1e-7); }
 
-static void y_curve(int i, uint16_t c)
+/* in the Line Style given (measured: Thick and Thin are other widths; Dot is
+   a dot every 6th column; Broken draws one of every three steps) */
+static void y_curve(int i, uint16_t c, int style)
 {
+    brush = style == GT_THICK ? 2 : style == GT_THIN ? 0 : 1;
     double pr = 0;
     bool have = false;                    /* is there a sample to join to? */
     for(int x = CX0; x <= CX1; x += 3) {
         double r = 0;
         bool ok = y_row(i, x, &r);
-        if(x > CX0) {
+        int s = (x - CX0) / 3;
+        if(style == GT_DOT) {
+            if(ok && !(s & 1) && row_of(r) >= PY0) dot3(x, row_of(r), c);
+        }
+        else if(x > CX0 && (style != GT_BROKEN || s % 3 == 1)) {
             bool steep = ok && have && fabs(r - pr) > GH / 3;
             if(ok && have && !steep) gt_curve_line(x - 3, row_of(pr), x, row_of(r), c);
             else if(ok || have) {
@@ -339,6 +346,7 @@ static void y_curve(int i, uint16_t c)
         pr = r;
         have = ok;
     }
+    brush = 1;
 }
 
 #ifndef LABEL_NEG
@@ -488,9 +496,7 @@ static void draw_graph(void)
     if(gt_modify.fi >= 0 && gt_modify.prev) {      /* Modify: the curve as it was, thin */
         double now[26];
         for(int v = 0; v < 26; v++) { now[v] = ev_vars[v].d; gt_set_var(v, gt_modify.old[v]); }
-        thin = true;
-        y_curve(gt_modify.fi, gt_fcol(gt_modify.fi));
-        thin = false;
+        y_curve(gt_modify.fi, gt_fcol(gt_modify.fi), GT_THIN);
         for(int v = 0; v < 26; v++) gt_set_var(v, now[v]);
     }
     if(gt_points_mode) draw_points();
@@ -502,7 +508,8 @@ static void draw_graph(void)
         if((i == gt_hilite || i == gt_hilite2) != pass) continue;
         /* picked graphs are drawn in the inverse of the colour of the one
            being chosen (measured: blue gives yellow, red cyan, green magenta) */
-        y_curve(i, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite) : gt_fcol(i));
+        y_curve(i, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite) : gt_fcol(i),
+                gt_fn[i].style);
     }
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);

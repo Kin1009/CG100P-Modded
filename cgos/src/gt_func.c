@@ -46,6 +46,32 @@ static int row_label(int i, int part, int L, uint16_t col, bool filled)
     return x + 18;
 }
 
+/* A row's colour box shows its Line Style: the picture's own stroke is
+   painted out and this one drawn (measured). Each entry: the box's line (0 =
+   the second row of colour), the first column of the 32, the width. */
+static void style_mark(int style, int L, int bot, uint16_t colour)
+{
+    static uint8_t const marks[4][9][3] = {
+        { { 2, 19, 2 }, { 3, 18, 3 }, { 4, 17, 3 }, { 5, 16, 3 }, { 6, 15, 3 }, { 7, 14, 3 }, { 8, 13, 3 },
+          { 9, 12, 3 }, { 10, 12, 2 } },                                                       /* Thick */
+        { { 2, 19, 2 }, { 4, 17, 2 }, { 6, 15, 2 }, { 8, 13, 2 }, { 10, 11, 2 } },             /* Broken */
+        { { 3, 18, 2 }, { 4, 18, 2 }, { 6, 15, 2 }, { 7, 15, 2 }, { 9, 12, 2 }, { 10, 12, 2 } },  /* Dot */
+        { { 2, 20, 1 }, { 3, 19, 1 }, { 4, 18, 1 }, { 5, 17, 1 }, { 6, 16, 1 }, { 7, 15, 1 }, { 8, 14, 1 },
+          { 9, 13, 1 }, { 10, 12, 1 } } };                                                     /* Thin */
+    int top = L + 1;
+    while(top < L + 12 && top < bot && gint_vram[DWIDTH * (FR_Y + top) + FR_X + 10] != colour) top++;
+    if(colour == OS_BLACK || top >= L + 12) return;
+    for(int k = 0; k < 13 && top + 1 + k <= bot; k++) {
+        if(top + 1 + k < 48) continue;
+        uint16_t *row = &gint_vram[DWIDTH * (FR_Y + top + 1 + k) + FR_X + 4];
+        for(int x = 4; x < 28; x++)
+            if(row[x] != OS_BLACK) row[x] = colour;
+        for(int m = 0; m < 9; m++)
+            if(marks[style - 1][m][2] && marks[style - 1][m][0] == k)
+                for(int w = 0; w < marks[style - 1][m][2]; w++) row[marks[style - 1][m][1] + w] = OS_WHITE;
+    }
+}
+
 /* Focus on the Function tab: -1 = the header (Viewing Setup), 0..rows-1 =
    the rows, rows = Draw Graph, rows + 1 = Display Table (DOWN goes round:
    measured order rows -> Draw Graph -> Display Table -> header -> y1). */
@@ -129,6 +155,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
                         else if(row[x] == OS_BLACK) row[x] = OS_WHITE;
                 }
         }
+        if(filled && gt_fn[i].style) style_mark(gt_fn[i].style, L, bot, gt_fcol(i));
         for(int part = 0; part < 2; part++) {
             int y = part ? l2 : L;
             if(y < 0) break;

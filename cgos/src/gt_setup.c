@@ -336,7 +336,7 @@ int gt_func_tools(int f, void (*under)(void))
             }
             if(c < 0) continue;
             g->rel = c;
-            return 0;
+            continue;
         case 2: {
             static uint8_t const st[5] = { 0, 1, 2, 4, 3 };
             static char const *const names[5] = { "Normal", "Thick", "Broken", "Thin", "Dot" };
@@ -345,13 +345,13 @@ int gt_func_tools(int f, void (*under)(void))
             c = choose_stroke("Tools > Line Style", st, names, cur, under);
             if(c < 0) continue;
             g->style = st[c];
-            return 0;
+            continue;
         }
         case 3:
             c = choose("Tools > Line Color", colour_labels, 7, g->colour, under);
             if(c < 0) continue;
             g->colour = c;
-            return 0;
+            continue;
         case 4: {
             popitem_t o[7];
             for(int i = 0; i < 7; i++) o[i] = (popitem_t){ builtins[i], NULL, 0 };
