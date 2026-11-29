@@ -14,7 +14,8 @@
 - **Status bar:** Deg/Gra as before, plus Fix/Sci/Norm2/"/E", a+bi, r∠θ, the a b/c icon, and no √π box when off.
   Lettering is cut from OS screens.
 - Real-OS screens taken today with emu.sh are in `tests/settingsref/` (Sci, Norm2, Eng, a b/c, π√ off, numbers off).
-  Every setting changed on the emulator was put back (checked: Radian, Norm1, d/c, π√ on, numbers on).
+  Every setting changed on the emulator was put back (checked: Radian, Norm1, d/c, π√ on, numbers on). I did use
+  Tools > Delete All on the emulator's Calculate history.
 - CG100+'s rows (Unlimited Integers, Error Reasons, Exact ln and e) stay last in Calculate's list, drawn like
   Casio's rows, and are hidden when `!os_extras`.
 
@@ -67,7 +68,7 @@ and `set_v[SI_*]` for the rest. For Angle and Complex Mode keep using `ev_angle`
 
 ## Lines for each app to switch (line numbers at main 8a0ad11)
 An app that includes settings.h must delete its own `static settings_menu`, because the names clash.
-- **dist.c:** delete `settings_menu` (961-1030) and `fraction_rows`/`format_rows` (929-960). At 1151 call
+- **dist.c:** delete `settings_menu` (961-1030) and `fraction_rows`/`format_rows` (929-947; `choose` below them only if nothing else uses it). At 1151 call
   `settings_run` with SA_DIST. Replace `axis_names` (78) with `set_label()`, `grid_mode` (80) with
   `set_grid()` and `axes_mode` (81) with `set_axes()`. Result text (ev_num_text at 177-205, 804, 826): use `nf_text`.
 - **stat.c:** delete the statics at 2159-2162 and `settings_menu` (2212-2346) with its art functions. At 2562 use
