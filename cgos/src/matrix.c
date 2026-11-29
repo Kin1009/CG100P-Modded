@@ -330,17 +330,20 @@ value_t mat_pow(value_t a, value_t b)
 
 //--- The Catalog's functions ----------------------------------------------------
 
-static value_t need_mat(value_t const *a, int i)
+static bool need_mat(value_t const *a, int i, int code)
 {
-    if(!is_mat(a[i])) { ev_fail(EV_NEEDMAT, "This function needs a matrix or vector"); return nothing(); }
-    return a[i];
+    if(is_mat(a[i])) return true;
+    ev_fail(code, NULL);
+    return false;
 }
-#define NEED(i) if(!is_mat(need_mat(a, i))) return nothing()
+/* Det says "matrix"; the functions that take vectors too say both */
+#define NEED(i) if(!need_mat(a, i, EV_NEEDMATVEC)) return nothing()
+#define NEED_MAT(i) if(!need_mat(a, i, EV_NEEDMAT)) return nothing()
 #define NEED_SQUARE(m) if((m)->rows != (m)->cols) return dim_error("This needs a square matrix")
 
 static value_t fn_det(value_t const *a, int n)
 {
-    (void)n; NEED(0);
+    (void)n; NEED_MAT(0);
     NEED_SQUARE(mat_of(a[0]));
     ev_want_exact();
     return determinant(mat_of(a[0]));
@@ -371,7 +374,7 @@ static value_t fn_identity(value_t const *a, int n)
 
 static value_t ref_of(value_t const *a, bool reduced)
 {
-    NEED(0);
+    NEED_MAT(0);
     ev_mat_t *r = copy_of(mat_of(a[0]));
     if(!r) return nothing();
     echelon(r, reduced, r->cols, NULL);
@@ -423,7 +426,7 @@ static bool vector_shaped(ev_mat_t const *m) { return m->rows == 1 || m->cols ==
 
 static bool two_vectors(value_t const *a, ev_mat_t const **x, ev_mat_t const **y)
 {
-    if(!is_mat(a[0]) || !is_mat(a[1])) { ev_fail(EV_TYPE, "This function needs two vectors"); return false; }
+    if(!need_mat(a, 0, EV_NEEDMATVEC) || !need_mat(a, 1, EV_NEEDMATVEC)) return false;
     *x = mat_of(a[0]); *y = mat_of(a[1]);
     if(!vector_shaped(*x) || (*x)->rows != (*y)->rows || (*x)->cols != (*y)->cols) {
         ev_fail(EV_DIM, "The two vectors must have the same dimensions");
@@ -843,7 +846,6 @@ static value_t keep(value_t v)
         k->src = -1;
     }
     v.obj = k;
-    if(!k) v.kind = EVK_NUM;
     return v;
 }
 
@@ -895,9 +897,9 @@ void mat_insert_ans(cursor_t *c)
    form (mode 2: every entry as a decimal) */
 void mat_show(value_t v, int mode, expr_t *out)
 {
+    if(!v.obj) return;          /* no memory was left for a copy: the line stays */
     m2_clear(out);
     cursor_t c = { out, 0 };
-    if(!v.obj) return;
     ev_mat_t const *m = mat_of(v);
     if(v.kind == EVK_LIST) {
         expr_t *t = m2_new(NULL, 0, false);
@@ -925,5 +927,6 @@ void mat_show(value_t v, int mode, expr_t *out)
         c.e = out;
         c.pos = 0;
     }
-    m2_insert_string(&c, v.kind == EVK_VCT ? "Mat/Vct Result" : "Mat Result");
+    /* one row or one column: it is in Vct Ans too, and the OS says so */
+    m2_insert_string(&c, vector_shaped(m) ? "Mat/Vct Result" : "Mat Result");
 }

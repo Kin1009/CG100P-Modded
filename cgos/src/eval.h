@@ -21,7 +21,7 @@ typedef struct {
 } value_t;
 
 enum { EV_OK, EV_SYNTAX, EV_MATH, EV_NONREAL, EV_DIM, EV_ARG, EV_MEMORY,
-       EV_TYPE, EV_NODATA, EV_NEEDMAT };   /* a matrix where it cannot go, or none where one must */
+       EV_TYPE, EV_NODATA, EV_NEEDMAT, EV_NEEDMATVEC };   /* a matrix where it cannot go, or none where one must */
 enum { ANGLE_RAD, ANGLE_DEG, ANGLE_GRA };
 
 extern int ev_angle;

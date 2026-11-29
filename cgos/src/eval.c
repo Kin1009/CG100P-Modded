@@ -1010,6 +1010,7 @@ char const *ev_message(int code)
     case EV_TYPE:    return "Invalid Type";
     case EV_NODATA:  return "No Data";
     case EV_NEEDMAT: return "Input value must be a matrix";
+    case EV_NEEDMATVEC: return "Input value must be a matrix\nor vector";
     default:         return "Math ERROR";
     }
 }
