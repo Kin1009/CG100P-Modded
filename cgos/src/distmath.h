@@ -232,7 +232,7 @@ static bool dm_valid(dist_t const *D)
    allows 1e16 for chi-squared): beyond that the sums above lose their digits. */
 enum { DM_OK, DM_DOMAIN, DM_INTEGER };
 
-static int dm_domain(dist_t const *D)
+__attribute__((unused)) static int dm_domain(dist_t const *D)
 {
     double a = D->a, b = D->b, c = D->c;
     bool bad = false;
@@ -416,7 +416,7 @@ static bool dm_inverse(dist_t const *D, int tail, double p, double *x);
 
 /* Normal's central inverse: the half-width h with P(mu - h <= X <= mu + h) = p
    (measured: mu 50, sigma 4, p 0.5 gives 47.3020409.. to 52.697959..) */
-static bool dm_central(dist_t const *D, double p, double *h)
+__attribute__((unused)) static bool dm_central(dist_t const *D, double p, double *h)
 {
     if(D->d != D_NORMAL || !(p >= 0 && p < 1)) return false;
     if(p == 0) { *h = 0; return true; }

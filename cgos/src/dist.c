@@ -654,7 +654,7 @@ static win_t window(void)
     /* down to the white row above the tab bar; without it, to row 213, or
        with Full Screen to the edge */
     int bottom = !full ? at_bottom(191) : os_full_screen ? FR_H - 1 : 213;
-    win_t w = { -1, 1, 1, 1, 0.1, bottom, -1, 1, 1, AXIS + 0.25 };
+    win_t w = { -1, 1, 1, 1, 0.1, bottom, -1, 1, 1, AXIS + 0.25, 1 };
     if(dm_discrete(dsel)) {
         double lo = 0, N = 1, mean = 0, sd = 0;
         if(dsel == D_BINOMIAL) { N = D.a; mean = D.a * D.b; sd = sqrt(mean * (1 - D.b)); }
