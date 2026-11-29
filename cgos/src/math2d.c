@@ -631,7 +631,7 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         m2_measure(it->b, &bw, &bu, &bd);
         *w = 62 + aw + 17 + 3 + 6 + 23 + bw + 2 + (it->code == 2 ? BIG_ADV : 0);
         *up = 15; if(au > *up) *up = au;
-        *down = 33; if(17 + bd > *down) *down = 17 + bd; if(ad > *down) *down = ad;
+        *down = 35; if(19 + bd > *down) *down = 19 + bd; if(ad > *down) *down = ad;   /* the result under it: measured */
         break;
     case IT_INTEG: {
         int cw, cu, cd;
