@@ -8,6 +8,9 @@
 #include <math.h>
 #include <string.h>
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 #define TMP S_K3
 #define MAXR 64
 #define STEPS 6000
