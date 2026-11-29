@@ -8,6 +8,7 @@
    nothing unknown left must then hold, which throws out the pairs that do not
    belong together. */
 #include "x_formula.h"
+#include "x_freebody.h"
 #include "cas.h"
 #include "distmath.h"
 
@@ -1405,12 +1406,14 @@ bool x_formula_menu(void (*behind)(void))
         if(c < 0) break;
         last_cat = c;
         int first = first_of[c], n = count_of[c];
-        popitem_t it[XF_NFORMS];
+        popitem_t it[XF_NFORMS + 1];
         for(int i = 0; i < n; i++) it[i] = (popitem_t){ xf_forms[first + i].menu, NULL, 0 };
-        int r = popup_list(title_of[c], it, n, last[c], behind);
+        if(c == 0) it[n] = (popitem_t){ "Free Body", NULL, 0 };       /* PG03: x_freebody.c */
+        int r = popup_list(title_of[c], it, n + (c == 0), last[c], behind);
         if(r < 0) continue;
         last[c] = r;
         popup_whole_frame = false;
+        if(r == n) return x_freebody();
         home = run_form(first + r);
         return home;
     }
