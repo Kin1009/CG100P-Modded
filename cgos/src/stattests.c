@@ -516,6 +516,8 @@ static void cntrb_line(void)
     stat_line("CNTRB", ':', t);
 }
 
+static void cell_name(int r, char *out, int size);
+
 static char const *run_model(void)
 {
     double *x, *y, *w;
@@ -549,7 +551,14 @@ static char const *run_model(void)
         snprintf(t, sizeof t, "%s=%s", model.model == GM_BINOMIAL ? "p" : LAMBDA, v);
         stat_line("", 0, t);
     }
-    if(fit->pooled) stat_line("", 0, "Cells pooled: E<5");
+    /* which of the cells were joined to reach 5 */
+    for(int i = 0; i < fit->cells; i++)
+        if(fit->to[i] > fit->from[i]) {
+            char name[24];
+            cell_name(i, name, sizeof name);
+            snprintf(t, sizeof t, "Pooled: %s", name);
+            stat_line("", 0, t);
+        }
     if(fit->small) stat_line("", 0, "Warning: some E<5");
     stat_line("", 0, "TOOLS: show cells");
     dfree = fit->df;
@@ -776,13 +785,9 @@ static bool table_value(int r, int c, double *v)
     return c < 3 || r + 1 < anova.rows;     /* ERR has no F or P */
 }
 
-static void row_name(int r, char *out, int size)
+/* a model cell: the x values (or the given cells' numbers) it holds */
+static void cell_name(int r, char *out, int size)
 {
-    if(!cells_shown) {
-        char k = anova.kind[r];
-        snprintf(out, size, "%s", k == 'E' ? "ERR" : k == 'X' ? "AB" : k == 'A' ? "A" : "B");
-        return;
-    }
     int a = fit->from[r], b = fit->to[r], k = fit->to[fit->cells - 1];
     if(!counted()) {
         if(a == b) snprintf(out, size, "%d", a + 1);
@@ -794,6 +799,13 @@ static void row_name(int r, char *out, int size)
     else if(b == k) snprintf(out, size, "x\x12%d", x + a);
     else if(a == b) snprintf(out, size, "x=%d", x + a);
     else snprintf(out, size, "x=%d-%d", x + a, x + b);
+}
+
+static void row_name(int r, char *out, int size)
+{
+    if(cells_shown) { cell_name(r, out, size); return; }
+    char k = anova.kind[r];
+    snprintf(out, size, "%s", k == 'E' ? "ERR" : k == 'X' ? "AB" : k == 'A' ? "A" : "B");
 }
 
 static void px(int x, int y, uint16_t c)
@@ -1015,8 +1027,8 @@ static void graph_window(void)
         double xmax = 1.5 * graph.df1 + 8.5;
         gw.xmin = -xmax / 8;
         gw.xs = 378 / (xmax * 9 / 8);
-        double mode = graph.df1 > 2 ? graph.df1 - 2 : 1;
-        double peak = st_density(SD_CHI2, graph.df1, 0, mode);
+        /* (df 1 and 2 have no peak above 0: not captured; they are drawn to 0.5) */
+        double peak = graph.df1 > 2 ? st_density(SD_CHI2, graph.df1, 0, graph.df1 - 2) : 0.5;
         gw.ys = 130 / (peak > 0 ? peak : 1);
         gw.row0 = 170;
         /* the labels: 1, 2 or 5 x 10^k, at least 36 columns and 40 rows apart */
