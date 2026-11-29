@@ -453,6 +453,7 @@ os_next_t gt_run(void)
             gt_nmark = 0;
             gt_sketch_clear();
             if(gt_tab == 1 && gt_show_vwin) gt_view_window(gt_behind_func, true);
+            else if(gt_tab == 1 && k == K_NEXTTAB) gt_range_check();
             if(gt_tab == 2) gt_table_ready();
             continue;
         }
@@ -501,7 +502,7 @@ os_next_t gt_run(void)
             int rows = frows();
             if(k == K_DOWN) fsel = fsel >= rows + 1 ? -1 : fsel + 1;
             if(k == K_UP) fsel = fsel <= -1 ? rows + 1 : fsel - 1;
-            if(fsel == rows && (k == K_OK || k == K_EXE)) { gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear(); continue; }
+            if(fsel == rows && (k == K_OK || k == K_EXE)) { gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear(); if(!gt_show_vwin) gt_range_check(); continue; }
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;

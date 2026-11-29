@@ -787,6 +787,14 @@ static void push_window(void)
     memcpy(zoom_hist[nzoom_hist++], w, sizeof w);
 }
 
+/* the graph drawn anew, as for a new window, loses the sketches and the
+   points marked on it (measured) */
+static void window_changed(void)
+{
+    gt_sketch_clear();
+    gt_nmark = 0;
+}
+
 static void set_window(double const *w)
 {
     gt_xmin = w[0]; gt_xmax = w[1]; gt_xscl = w[2]; gt_ymin = w[3]; gt_ymax = w[4]; gt_yscl = w[5];
@@ -979,6 +987,7 @@ bool gt_view_window(void (*under)(void), bool with_draw)
         double w[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
         double val = *dst[q];
         if(gt_form_edit(label, &val)) {
+            window_changed();
             push_window();
             zoomed = false;
             if(q == 3) { double cx = (gt_xmin + gt_xmax) / 2; if(val > 0) { gt_xmin = cx - val * (GX1 - GX0) / 2; gt_xmax = cx + val * (GX1 - GX0) / 2; } }
@@ -1119,6 +1128,7 @@ void gt_zoom(int z)
     double hx = (gt_xmax - gt_xmin) / 2, hy = (gt_ymax - gt_ymin) / 2;
     if(z == 9) { if(nzoom_hist) set_window(zoom_hist[--nzoom_hist]); return; }
     if(z == 7) { if(zoomed) { push_window(); set_window(orig); zoomed = false; } return; }
+    if(z != 8) window_changed();
     if(!zoomed && z <= 6) {
         double w[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
         memcpy(orig, w, sizeof w);
@@ -1195,6 +1205,7 @@ void gt_graph_key(int k)
     double ux = (gt_xmax - gt_xmin) / (GX1 - GX0), uy = (gt_ymax - gt_ymin) / (GY1 - GY0);
     gt_xmin += dx * ux; gt_xmax += dx * ux;
     gt_ymin += dy * uy; gt_ymax += dy * uy;
+    if(dx || dy || k == K_PLUS || k == K_MINUS) window_changed();
     if(k == K_PLUS || k == K_MINUS) {
         if(!zoomed) { double w[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
                       memcpy(orig, w, sizeof w); zoomed = true; }
@@ -1234,22 +1245,60 @@ void gt_pan(void)
 {
     static uint16_t const arrow[24] = { 0x8000,0xc000,0xe000,0xf000,0xf800,0xfc00,0xfe00,0xff00,0xff80,
         0xffc0,0xffe0,0xfff0,0xfff8,0xfff0,0xffc0,0xff00,0xff80,0xf380,0xc1c0,0x01c0,0x00e0,0x00e0,0x0070,0x0060 };
+    static uint32_t const hand[24] = { 0x001fe0, 0x01fff0, 0x03f330, 0x03333e, 0x03333f, 0x033333, 0x033333, 0x033333, 0x033333, 0x7b3333, 0xff3333, 0xcf0003, 0xc70003, 0xe30003, 0x710003, 0x380003, 0x180003, 0x1c0003, 0x0c0003, 0x060003, 0x070006, 0x038006, 0x01c00c, 0x00c00c };
     int col = (GX0 + GX1) / 2, row = (GY0 + GY1) / 2;
     bool grabbed = false;
+    /* while it is held the picture itself is dragged (measured), from a copy
+       of the rows below the status bar */
+    int const PICT_ROWS = FR_H - 24;
+    uint16_t *pict = NULL;
+    int at_col = 0, at_row = 0;
     key_wait_release();
     while(1) {
         gt_no_tabs = true;
-        draw_graph();
+        if(grabbed && pict) {
+            os_clear();
+            int ox = col - at_col, oy = row - at_row;
+            /* only what was in the plot moves, and only inside it */
+            for(int y = 3; y < PICT_ROWS; y++) {
+                if(y + oy < 3 || y + oy >= PICT_ROWS) continue;
+                for(int x = PX0; x <= PX1; x++)
+                    if(x + ox >= PX0 && x + ox <= PX1) plot(x + ox, 24 + y + oy, pict[y * FR_W + x]);
+            }
+        }
+        else draw_graph();
         gt_no_tabs = false;
-        gt_status_prompt(grabbed ? "Select release location" : "Select grab location");
-        for(int r = 0; r < 24; r++)
-            for(int b = 0; b < 16; b++)
-                if((arrow[r] >> (15 - b)) & 1) plot(col + b, row + r, 0xf81f);
+        gt_status_prompt(grabbed ? "Use cursor keys to drag" : "Select grab location");
         gt_readout(at_right(379) - os_text_width(OSF_MENU, "PAN"), at_bottom(174), OS_BLACK, "PAN");
+        if(grabbed)
+            for(int r = 0; r < 24; r++) {
+                int a = 0, z = 23;      /* opaque inside its outline */
+                while(a < 23 && !((hand[r] >> (23 - a)) & 1)) a++;
+                while(z > a && !((hand[r] >> (23 - z)) & 1)) z--;
+                for(int b = a; b <= z && hand[r]; b++)
+                    plot(col - 12 + b, row - 12 + r, (hand[r] >> (23 - b)) & 1 ? 0xf81f : OS_WHITE);
+            }
+        else
+            for(int r = 0; r < 24; r++)
+                for(int b = 0; b < 16; b++)
+                    if((arrow[r] >> (15 - b)) & 1) plot(col + b, row + r, 0xf81f);
         dupdate();
         int k = key_wait();
-        if(k == K_BACK || k == K_AC || k == K_HOME) return;
-        if(k == K_OK || k == K_EXE) { grabbed = !grabbed; continue; }
+        if(k == K_BACK || k == K_AC || k == K_HOME) break;
+        if(k == K_OK || k == K_EXE) {
+            grabbed = !grabbed;
+            if(grabbed) {
+                if(!pict) pict = malloc(sizeof *pict * FR_W * PICT_ROWS);
+                gt_no_tabs = true;
+                draw_graph();
+                gt_no_tabs = false;
+                for(int y = 0; pict && y < PICT_ROWS; y++)
+                    memcpy(pict + y * FR_W, gint_vram + DWIDTH * (FR_Y + 24 + y) + FR_X, sizeof *pict * FR_W);
+                at_col = col;
+                at_row = row;
+            }
+            continue;
+        }
         int dx = k == K_RIGHT ? 3 : k == K_LEFT ? -3 : 0;
         int dy = k == K_DOWN ? 3 : k == K_UP ? -3 : 0;
         col += dx; row += dy;
@@ -1259,8 +1308,10 @@ void gt_pan(void)
             double ux = (gt_xmax - gt_xmin) / (GX1 - GX0), uy = (gt_ymax - gt_ymin) / (GY1 - GY0);
             gt_xmin -= dx * ux; gt_xmax -= dx * ux;
             gt_ymin += dy * uy; gt_ymax += dy * uy;
+            if(dx || dy) window_changed();
         }
     }
+    free(pict);
 }
 
 
@@ -1807,6 +1858,72 @@ void gt_gsolve(int kind)
         if(k == K_LEFT && cur > 0) cur--;
     }
     gt_label2 = -1;
+}
+
+//--- Out of Drawing Range -----------------------------------------------------
+
+/* Is there anything of any graph that is on inside the window? (Types other
+   than y= are taken to show.) */
+static bool nothing_to_draw(void)
+{
+    bool any = false;
+    for(int i = 0; i < gt_nfn; i++) {
+        if(!gt_fn[i].on || m2_empty(gt_fn[i].e)) continue;
+        if(!gt_yfn(i) || gt_fn[i].rel) return false;
+        any = true;
+        for(int x = CX0; x <= CX1; x += 3) {
+            double r;
+            if(y_row(i, x, &r) && r >= PY0 && r <= PY1) return false;
+        }
+    }
+    return any;
+}
+
+/* the warning sign (fn_dist.c's, the same picture) */
+static int8_t const warn_sign[19][3] = {
+    {3,-1,-1}, {5,2,-1}, {7,4,-1}, {7,6,-1}, {8,6,0}, {8,7,1}, {9,7,1}, {9,8,1}, {9,8,1}, {9,8,1},
+    {9,8,0}, {9,8,-1}, {9,7,0}, {8,7,1}, {8,6,0}, {7,6,-1}, {7,4,-1}, {5,2,-1}, {3,-1,-1},
+};
+
+/* The OS's warning when a graph is drawn from the Function tab with Show
+   V-Win Settings off and nothing falls inside the window (measured): View
+   Window, Auto Zoom or Cancel (which shows the empty graph) */
+void gt_range_check(void)
+{
+    static char const *const labels[3] = { "View Window", "Auto Zoom", "Cancel" };
+    if(!nothing_to_draw()) return;
+    int sel = 0;
+    key_wait_release();
+    while(1) {
+        gt_draw_bare();
+        popup_dim();
+        popup_frame(35, 162);
+        for(int r = 0; r < 19; r++)
+            for(int k = -9; k <= 9; k++) {
+                int d = k < 0 ? -k : k;
+                if(d > warn_sign[r][0]) continue;
+                plot(at_mid_x(141 + k), at_mid_y(43 + r),
+                     d > warn_sign[r][1] || d <= warn_sign[r][2] ? OS_BLACK : 0xffe0);
+            }
+        os_text(OS_X + 157, OS_Y + 45, OSF_MENU, OS_BLACK, "Warning");
+        for(int x = 32; x <= 344; x += 2) plot(at_mid_x(x), at_mid_y(71), OS_BLACK);
+        os_text(OS_X + 43, OS_Y + 76, OSF_MENU, OS_BLACK, "Out of Drawing Range");
+        for(int i = 0; i < 3; i++) {
+            int y = 116 + 25 * i;
+            popup_row(y, i == sel, i < 2 && i != sel && i + 1 != sel, false);
+            popup_badge(40, y - 2, i, i == sel);
+            os_text(OS_X + 67, OS_Y + y, OSF_MENU, i == sel ? OS_WHITE : OS_BLACK, labels[i]);
+        }
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP) sel = (sel + 2) % 3;
+        if(k == K_DOWN) sel = (sel + 1) % 3;
+        if(k == K_1 || k == K_2 || k == K_3) { sel = k == K_1 ? 0 : k == K_2 ? 1 : 2; break; }
+        if(k == K_OK || k == K_EXE) break;
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = 2; break; }
+    }
+    if(sel == 0) gt_view_window(gt_behind_graph, false);
+    if(sel == 1) gt_zoom(0);
 }
 
 //--- Settings -----------------------------------------------------------------
