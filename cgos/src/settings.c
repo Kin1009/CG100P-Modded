@@ -6,7 +6,7 @@
 #include "settings.h"
 #include <string.h>
 
-bool set_reasons, set_bigint, set_format_menu;
+bool set_reasons, set_bigint, set_format_menu, set_exactlog;
 int set_display;             /* 0 Norm1 */
 
 #define complex_mode ev_complex
@@ -14,12 +14,12 @@ int set_display;             /* 0 Norm1 */
 
 /* Settings survive restarts: saved to CG100P.CFG when the Settings menu
    closes, read once when Calculate first opens */
-typedef struct { uint32_t magic; uint8_t angle, bigint, format_menu, complex, full, reasons, backlight; } cfg_t;
+typedef struct { uint32_t magic; uint8_t angle, bigint, format_menu, complex, full, reasons, backlight, exactlog; } cfg_t;   /* exactlog: the old padding byte, so old files still load */
 #define CFG_MAGIC 0x43473132u      /* "CG12" (no master switch: one setting each) */
 
 void calc_save_settings(void)
 {
-    cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, set_bigint, format_menu, (uint8_t)complex_mode, os_full_screen, set_reasons, (uint8_t)os_backlight };
+    cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, set_bigint, format_menu, (uint8_t)complex_mode, os_full_screen, set_reasons, (uint8_t)os_backlight, set_exactlog };
     /* the OS call drops a USB link that is open; open it again after */
     bool usb = cg_remote_connected();
     if(usb) cg_remote_stop();
@@ -38,6 +38,7 @@ void calc_load_settings(void)
     complex_mode = c.complex <= 2 ? c.complex : 0;
     os_full_screen = c.full == 1;
     os_backlight = c.backlight <= 34 ? c.backlight : 0;
+    set_exactlog = c.exactlog == 1;
 }
 
 static void settings_menu_(void (*draw_behind)(void));
@@ -56,7 +57,7 @@ static void settings_menu_(void (*draw_behind)(void))
     int sel = 0;
     while(1) {
         int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-        popitem_t items[11] = {
+        popitem_t items[12] = {
             { "Angle", angle_val[ai], POP_CHEVRON },
             { "Complex Mode", cplx[complex_mode], POP_CHEVRON },
             { "Display", "Norm1", POP_CHEVRON },
@@ -69,8 +70,9 @@ static void settings_menu_(void (*draw_behind)(void))
             /* CG100+: two settings Casio does not have */
             { "Unlimited Integers", NULL, set_bigint ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
             { "Error Reasons", NULL, set_reasons ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+            { "Exact ln and e", NULL, set_exactlog ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
         };
-        sel = popup_list("Settings", items, 11, sel, draw_behind);
+        sel = popup_list("Settings", items, 12, sel, draw_behind);
         if(sel < 0) return;
         if(sel == 0) {
             popitem_t o[3];
@@ -92,6 +94,7 @@ static void settings_menu_(void (*draw_behind)(void))
         }
         if(sel == 9) { set_bigint = !set_bigint; continue; }
         if(sel == 10) { set_reasons = !set_reasons; continue; }
+        if(sel == 11) { set_exactlog = !set_exactlog; continue; }
         if(sel == 8) {
             popitem_t o[2] = { { "Toggle", NULL, POP_CHECK_ANY | (format_menu ? 0 : POP_CHECK) },
                                { "Menu", NULL, POP_CHECK_ANY | (format_menu ? POP_CHECK : 0) } };

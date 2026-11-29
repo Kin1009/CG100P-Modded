@@ -61,6 +61,7 @@ typedef struct {
     bool mixed;             /* shown as a mixed fraction now */
     bool symbolic;      /* a symbolic result (cas_line): FORMAT leaves it alone */
     expr_t **work;      /* + mode: the method lines (FORMAT / Tools > Show Working) */
+    expr_t *exact;      /* Exact ln and e: the exact form FORMAT returns to */
     int nwork;
 } entry_t;
 
@@ -782,6 +783,8 @@ static void entry_free(entry_t *h)
     for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
     free(h->work);
     h->work = NULL;
+    if(h->exact) m2_free(h->exact);
+    h->exact = NULL;
     h->nwork = 0;
 }
 
@@ -823,6 +826,37 @@ static bool exp10_too_long(expr_t const *e)
             if(digits > 2) return true;
         }
     return false;
+}
+
+/* Settings > Exact ln and e (CG100+): a line with ln, log or e whose answer
+   is a decimal, written exactly when the symbolic core finds a short exact
+   form with the same value (letters and trig in degrees fall back by that check) */
+static bool has_ln(cx a)
+{
+    if(c_type(a) == C_FN && c_kind(a) == F_LN) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_ln(c_arg(a, i))) return true;
+    return false;
+}
+static bool exact_log(char const *ascii, expr_t *res, double want)
+{
+    if(!strstr(ascii, "ln(") && !strstr(ascii, "log") && !strstr(ascii, "e^")) return false;
+    if(strstr(ascii, "Ans") || !isfinite(want) || !cas_init(0, 0, 0)) return false;
+    cas_reset();
+    cx a = cas_parse(ascii);
+    if(!a || cas_error) return false;
+    for(int s = 0; s < S_PI; s++) if(!c_free_of(a, s)) return false;   /* letters: the evaluator's values */
+    cx r = cas_simplify(a);
+    if(!r || cas_error || c_has_float(r) || (c_free_of(r, S_E) && !has_ln(r))) return false;
+    double v = cas_eval(r, NULL);
+    if(!isfinite(v) || fabs(v - want) > 1e-9 * (1 + fabs(want))) return false;
+    expr_t *t = m2_new(NULL, 0, false);
+    cas_show(r, t);
+    int w, u, d;
+    m2_measure(t, &w, &u, &d);
+    bool ok = t->n <= 40 && w <= RIGHT;
+    m2_free(t);
+    if(ok) cas_show(r, res);
+    return ok;
 }
 
 static void execute(void)
@@ -871,6 +905,11 @@ static void execute(void)
         bool dec = true;
         for(int k = 0; k < res->n; k++)
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
+        hist[nhist].exact = NULL;
+        if(dec && !symbolic && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
+            hist[nhist].exact = m2_copy(res, NULL, 0);
+            dec = false;
+        }
         hist[nhist].decimal = dec;
         hist[nhist].mixed = false;
         hist[nhist].symbolic = symbolic;
@@ -1013,6 +1052,12 @@ os_next_t calc_run(void)
             /* FORMAT (Toggle): standard form <-> decimal, on the selected or last result */
             entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
             if(h->symbolic) { if(h->nwork) show_working(h); continue; }
+            if(h->exact) {                         /* Exact ln and e: exact <-> decimal */
+                h->decimal = !h->decimal;
+                if(h->decimal) ev_show(h->val, 2, h->res);
+                else { m2_free(h->res); h->res = m2_copy(h->exact, NULL, 0); }
+                continue;
+            }
             if(format_menu) {
                 static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
                     { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };
