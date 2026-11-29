@@ -208,11 +208,6 @@ static void prep(out_t *o, char const *s, char const *stop)
             emit(o, "))");
             continue;
         }
-        if(!strncmp(s, "Rnd", 3) && s[3] != '(' && s[3] != 'F') {
-            s += 3;
-            emit(o, "(`rnd())");
-            continue;
-        }
         char c[2] = { *s++, 0 };
         emit(o, c);
     }
@@ -250,10 +245,11 @@ void fn_prep(char *ascii, int size)
         while(*d >= '0' && *d <= '9') d++;
         if(*d) q = NULL;               /* something else follows: leave it */
     }
-    if(q) {
+    /* Rnd is a command of its own: "Rnd×3" is a Syntax ERROR on the OS */
+    if(!strcmp(ascii, "Rnd")) emit(&o, "`rnd()");
+    else if(q) {
         emit(&o, "`simp(");
         prep(&o, ascii, q);
-        if(q[5]) { emit(&o, ","); emit(&o, q + 5); }
         emit(&o, ")");
     }
     else prep(&o, ascii, stop);
@@ -302,18 +298,40 @@ value_t fn_snap(double v, double tol)
 
 static double scale_of(double v) { return fabs(v) > 1 ? fabs(v) : 1; }
 
+/* ev_value() leaves the display flags of the text it ran (a decimal point in
+   it would turn an exact answer into a decimal); an empty run clears them */
+static void exact_answer(void)
+{
+    double d;
+    ev_value("0", &d);
+    ev_want_exact();
+}
+
+/* v as the OS shows a root or a derivative that is simple: a fraction, or
+   ±√ of one (SolveN(x²-2) = {-√2,√2}, d²/dx²(√x) at 2 = -√2/16, but
+   (1-√5)/2 as a decimal); tol is v's error */
+static value_t exact_or_real(double v, double tol)
+{
+    value_t r = fn_snap(v, tol);
+    if(r.exact) return r;
+    value_t sq = fn_snap(v * v, 2 * fabs(v) * tol);
+    if(sq.exact && sq.d > 0) {
+        value_t w = ev_sqrt(sq);
+        if(w.exact && fabs(w.d - fabs(v)) <= tol)
+            return v < 0 ? ev_sub(ev_frac(0, 1), w) : w;
+    }
+    return r;
+}
+
 //--- d²/dx² ------------------------------------------------------------------------
 
-/* Ridders: central second differences at shrinking steps, extrapolated to
-   step 0; keeps the entry that agrees best with its neighbours */
-static bool second(fun_t const *f, double x, double *out, double *err)
+/* Ridders: central second differences at steps shrinking from h,
+   extrapolated to step 0; keeps the entry that agrees best with its
+   neighbours, and how far it is from them */
+static bool ridders(fun_t const *f, double x, double f0, double h, double *out, double *err)
 {
     enum { N = 10 };
-    double f0 = at(f, x), t[N][N], best = 0, e = INFINITY;
-    if(isnan(f0)) return false;
-    double h = fabs(x) > 10 ? fabs(x) * 0.01 : 0.1;
-    for(int tries = 0; tries < 9; tries++, h /= 8)
-        if(!isnan(at(f, x - h)) && !isnan(at(f, x + h))) break;
+    double t[N][N], best = 0, e = INFINITY;
     for(int i = 0; i < N; i++, h /= 1.4) {
         double hi = (x + h) - x;            /* a step x can hold exactly */
         t[0][i] = (at(f, x + hi) - 2 * f0 + at(f, x - hi)) / (hi * hi);
@@ -333,6 +351,20 @@ static bool second(fun_t const *f, double x, double *out, double *err)
     return true;
 }
 
+/* A first step that straddles a pole (1/x at 0.01, tan at 1.5) gives a wild
+   error estimate: try shorter ones too and keep the surest */
+static bool second(fun_t const *f, double x, double *out, double *err)
+{
+    double f0 = at(f, x), h = fabs(x) > 10 ? fabs(x) * 0.01 : 0.1, v, e;
+    if(isnan(f0)) return false;
+    *err = INFINITY;
+    for(int tries = 0; tries < 8; tries++, h /= 6) {
+        if(ridders(f, x, f0, h, &v, &e) && e < *err) *out = v, *err = e;
+        if(*err <= 1e-10 * scale_of(*err < INFINITY ? *out : 0)) break;
+    }
+    return *err < INFINITY;
+}
+
 static value_t d2(value_t const *a, int n)
 {
     (void)n;
@@ -340,11 +372,33 @@ static value_t d2(value_t const *a, int n)
     if(!fun_of(a[0], 26, &f) || !fn_real(a[1])) return ev_real(0);
     double d, e;
     if(!second(&f, a[1].d, &d, &e)) return ev_fail(EV_MATH, "No second derivative here");
-    double tol = 4 * e, floor_tol = 1e-10 * scale_of(d);
-    if(!(tol > floor_tol)) tol = floor_tol;
-    if(tol > 1e-6 * scale_of(d)) tol = 1e-6 * scale_of(d);
-    ev_want_exact();                    /* as d/dx */
-    return fn_snap(d, tol);
+    double tol = 4 * e, least = 2e-11 * scale_of(d);
+    if(!(tol > least)) tol = least;
+    if(tol > 1e-9 * scale_of(d)) tol = 1e-9 * scale_of(d);
+    /* a decimal point in the line gives a decimal (x = 1.5: 67.5). ev_value
+       forgets that the line had one, so it is told apart here */
+    if(!a[1].exact || strchr(f.s, '.')) {
+        value_t r = fn_snap(d, tol);
+        return ev_real(r.exact ? r.d : d);
+    }
+    exact_answer();
+    return exact_or_real(d, tol);
+}
+
+/* A least value of sign*f near x, found by golden section to half the
+   digits, closed in on by where the slope changes sign (x itself where that
+   cannot be seen: an end, or a corner) */
+static double flat_point(fun_t const *f, double x, double sign, double lo, double hi)
+{
+    double h = 1e-5 * scale_of(x), p = x - 100 * h, q = x + 100 * h;
+    if(!(p - h > lo && q + h < hi)) return x;
+    if(!(sign * (at(f, p + h) - at(f, p - h)) < 0 && sign * (at(f, q + h) - at(f, q - h)) > 0)) return x;
+    for(int i = 0; i < 40; i++) {
+        double m = (p + q) / 2;
+        if(sign * (at(f, m + h) - at(f, m - h)) < 0) p = m;
+        else q = m;
+    }
+    return (p + q) / 2;
 }
 
 //--- Roots -------------------------------------------------------------------------
@@ -368,26 +422,31 @@ static bool bisect(fun_t const *f, double a, double fa, double b, double fb, dou
     return left <= 1e-6 * (size < 1 ? size : 1) + 1e-12;
 }
 
-/* The smallest value of sign*f between a and b (golden section) */
-static double lowest(fun_t const *f, double a, double b, double sign, double *value)
+/* The smallest value of sign*f between a and b (golden section); stops as
+   soon as it is below `enough` */
+static double lowest(fun_t const *f, double a, double b, double sign, double enough, double *value)
 {
     double const g = 0.6180339887498949;
     double c = b - g * (b - a), d = a + g * (b - a), fc = sign * at(f, c), fd = sign * at(f, d);
     for(int i = 0; i < 60 && b - a > 1e-13 * scale_of(a); i++) {
         if(fc < fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = sign * at(f, c); }
         else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = sign * at(f, d); }
-        if(fc < 0 || fd < 0) break;     /* it crosses: enough */
+        if(fc < enough || fd < enough) break;
     }
     if(fc < fd) { *value = fc; return c; }
     *value = fd;
     return d;
 }
 
-/* Tidy a root: a simple fraction next to it that fits no worse */
+/* Tidy a root: a simple value next to it where f is no further from 0
+   (looser for a root that only touches: it is only found to half the digits) */
 static value_t root_value(fun_t const *f, double r)
 {
-    value_t v = fn_snap(r, 1e-9 * scale_of(r));
-    if(v.exact && fabs(at(f, v.d)) <= fabs(at(f, r)) + 1e-12) return v;
+    double fr = fabs(at(f, r));
+    for(double tol = 1e-12; tol < 1e-6; tol *= 1000) {
+        value_t v = exact_or_real(r, tol * scale_of(r));
+        if(v.exact && fabs(at(f, v.d)) <= fr + 1e-14) { exact_answer(); return v; }
+    }
     return ev_real(r);
 }
 
@@ -419,11 +478,11 @@ static value_t solve_n(value_t const *a, int n)
                close roots, or one that only touches */
             else if(!isnan(y0) && (y0 < 0) == (y1 < 0) && fabs(y1) < fabs(y0) && fabs(y1) <= fabs(y)) {
                 double sign = y1 < 0 ? -1 : 1;
-                double m = lowest(&f, x0, x, sign, &low);
-                if(low < 0) {
+                double m = lowest(&f, x0, x, sign, -1e-12, &low);
+                if(low < -1e-12) {          /* (not just rounding) */
                     if(bisect(&f, x0, y0, m, sign * low, &r)) return root_value(&f, r);
                 }
-                else if(low <= 1e-12) return root_value(&f, m);
+                else if(low <= 1e-12) return root_value(&f, flat_point(&f, m, sign, x0, x + (x - x0)));
             }
         }
         x0 = x1, y0 = y1, x1 = x, y1 = y;
@@ -433,7 +492,7 @@ static value_t solve_n(value_t const *a, int n)
 
 /* Solve(f, start[, lower, upper]): Newton from the start, then the sign
    change nearest to it */
-static value_t solve(value_t const *a, int n)
+static value_t solve_(value_t const *a, int n)
 {
     fun_t f;
     double lo = -9e99, hi = 9e99;
@@ -468,7 +527,24 @@ static value_t solve(value_t const *a, int n)
     return ev_fail(EV_MATH, fn_why_solve);
 }
 
+/* Solve's answer is always a decimal on the OS */
+static value_t solve(value_t const *a, int n) { return ev_real(solve_(a, n).d); }
+
 //--- FMin, FMax ------------------------------------------------------------------
+
+/* As the OS rounds FMin's x (measured): acc+2 significant digits, a leading
+   "0." counting as one (1.23457, 123.457, 0.00123; accuracy 4 unless
+   given), kept exact (1.23 shows as 123/100) */
+static value_t rounded(double x, int acc)
+{
+    int places = acc + 1 - (fabs(x) >= 10 ? (int)floor(log10(fabs(x))) : 0);
+    double unit = pow(10, places < 0 ? -places : places);
+    double m = floor((places < 0 ? fabs(x) / unit : fabs(x) * unit) + 0.5);
+    if(x < 0) m = -m;
+    if(!(fabs(m) < 1e15) || places > 14) return ev_real(x);
+    exact_answer();
+    return places < 0 ? ev_frac((int64_t)(m * unit), 1) : ev_frac((int64_t)m, (int64_t)unit);
+}
 
 /* The x of the least value of sign*f from lo to hi: the best of 200 samples,
    closed in by golden section, then by where the slope changes sign */
@@ -477,6 +553,7 @@ static value_t extreme(value_t const *a, int n, double sign)
     fun_t f;
     int64_t acc;
     if(!fun_of(a[0], 26, &f) || !fn_real(a[1]) || !fn_real(a[2])) return ev_real(0);
+    acc = 4;
     if(n > 3) {
         if(!fn_int(a[3], &acc)) return ev_real(0);
         if(acc < 1 || acc > 9) return ev_fail(EV_MATH, fn_why_range);
@@ -493,25 +570,13 @@ static value_t extreme(value_t const *a, int n, double sign)
     if(k < 0) return ev_fail(EV_MATH, "The function has no value in this range");
     double c = k == N ? hi : lo + w * k;
     double l = c - w < lo ? lo : c - w, r = c + w > hi ? hi : c + w;
-    double x = lowest(&f, l, r, sign, &v);
+    double x = lowest(&f, l, r, sign, -INFINITY, &v);
     if(!(v <= best)) x = c, v = best;
-    /* golden section stops at half the digits: bisect on the slope */
-    double h = 1e-5 * scale_of(x), p = x - 100 * h, q = x + 100 * h;
-    if(p - h > lo && q + h < hi) {
-        double sp = sign * (at(&f, p + h) - at(&f, p - h)), sq = sign * (at(&f, q + h) - at(&f, q - h));
-        if(sp < 0 && sq > 0) {
-            for(int i = 0; i < 40; i++) {
-                double m = (p + q) / 2, sm = sign * (at(&f, m + h) - at(&f, m - h));
-                if(sm < 0) p = m;
-                else q = m;
-            }
-            x = (p + q) / 2;
-        }
-    }
+    x = flat_point(&f, x, sign, lo, hi);
     double ends[2] = { lo, hi };
     for(int i = 0; i < 2; i++)
         if(fabs(x - ends[i]) < 1e-6 * scale_of(x) && sign * at(&f, ends[i]) <= sign * at(&f, x)) x = ends[i];
-    return fn_snap(x, 1e-8 * scale_of(x));
+    return rounded(x, (int)acc);
 }
 
 static value_t fmin_x(value_t const *a, int n) { return extreme(a, n, 1); }

@@ -14,7 +14,7 @@ void fn_prep(char *ascii, int size);
 /* The OS's own text for one of these packages' errors, or NULL */
 char const *fn_error_name(char const *reason);
 extern char const fn_why_integer[], fn_why_relation[], fn_why_range[],
-    fn_why_simp[], fn_why_solve[], fn_why_none[], fn_why_list[];
+    fn_why_solve[], fn_why_none[], fn_why_list[];
 
 /* A real whole number with |n| < 1e10, else the error is raised */
 bool fn_int(value_t v, int64_t *n);

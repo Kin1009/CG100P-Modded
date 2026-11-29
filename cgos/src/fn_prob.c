@@ -13,7 +13,7 @@
 char const fn_why_integer[]  = "This value must be a whole number";
 char const fn_why_relation[] = "r must not be bigger than n (and neither negative)";
 char const fn_why_range[]    = "A value is outside the range this function takes";
-char const fn_why_simp[]     = "That divisor does not divide both parts";
+static char const why_type[] = "Ran#'s sequence number must be a whole number";
 char const fn_why_solve[]    = "No solution found from this start value";
 char const fn_why_none[]     = "The equation has no solution here";
 char const fn_why_list[]     = "Lists are not supported here yet";
@@ -21,9 +21,10 @@ char const fn_why_list[]     = "Lists are not supported here yet";
 char const *fn_error_name(char const *reason)
 {
     if(reason == fn_why_integer) return "Input value must be integer";
+    if(reason == fn_why_range) return "Out of Domain";
+    if(reason == why_type) return "Invalid Type";
     if(reason == fn_why_relation) return "Wrong argument size\nrelationship.";
-    if(reason == fn_why_simp) return "Can't Simplify";
-    if(reason == fn_why_solve) return "Can't Solve! Adjust\ninitial value or bounds.";
+    if(reason == fn_why_solve) return "Can't Solve!\nAdjust initial value or bounds.\nThen try again.";
     if(reason == fn_why_none) return "No Solution";
     return NULL;
 }
@@ -52,7 +53,8 @@ static value_t choose(value_t a, value_t b, bool comb)
 {
     int64_t n, r;
     if(!fn_int(a, &n) || !fn_int(b, &r)) return ev_real(0);
-    if(n < 0 || r < 0 || r > n) return ev_fail(EV_MATH, fn_why_relation);
+    if(n < 0 || r < 0) return ev_fail(EV_MATH, fn_why_range);
+    if(r > n) return ev_fail(EV_MATH, fn_why_relation);
     if(comb && r > n - r) r = n - r;
     double d = 1;
     int64_t x = 1;
@@ -116,6 +118,7 @@ static value_t ran(value_t const *a, int n)
 {
     int64_t s = 0;
     if(n) {
+        if(fn_real(a[0]) && a[0].d != floor(a[0].d)) return ev_fail(EV_MATH, why_type);
         if(!fn_int(a[0], &s)) return ev_real(0);
         if(s < 0 || s > 9) return ev_fail(EV_MATH, fn_why_range);
         if(s == 0) { seq_no = 0; return ev_frac(0, 1); }   /* Ran# 0: start again */

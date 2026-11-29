@@ -9,33 +9,29 @@
 
 //--- Whole-number division -----------------------------------------------------
 
-/* a = q*m + r with r from 0 to |m| - 1, or (trunc) with a's sign */
-static bool divide(value_t a, value_t m, bool trunc_q, int64_t *q, int64_t *r)
+/* As the OS (measured): Int÷ cuts the quotient towards zero, while Rmdr and
+   MOD are never negative (-17 Int÷ 3 = -5, -17 Rmdr 3 = 1) */
+static bool divide(value_t a, value_t m, int64_t *q, int64_t *r)
 {
     int64_t x, y;
     if(!fn_int(a, &x) || !fn_int(m, &y)) return false;
     if(y == 0) { ev_fail(EV_MATH, "You divided by zero"); return false; }
     *q = x / y;
     *r = x % y;
-    if(!trunc_q && *r < 0) { *r += y < 0 ? -y : y; *q += y < 0 ? 1 : -1; }
+    if(*r < 0) *r += y < 0 ? -y : y;
     return true;
 }
 
-static value_t mod(value_t const *a, int n)
-{
-    (void)n;
-    int64_t q, r;
-    return divide(a[0], a[1], false, &q, &r) ? ev_frac(r, 1) : ev_real(0);
-}
 static value_t op_rmdr(value_t a, value_t b)
 {
     int64_t q, r;
-    return divide(a, b, true, &q, &r) ? ev_frac(r, 1) : ev_real(0);
+    return divide(a, b, &q, &r) ? ev_frac(r, 1) : ev_real(0);
 }
+static value_t mod(value_t const *a, int n) { (void)n; return op_rmdr(a[0], a[1]); }
 static value_t op_intdiv(value_t a, value_t b)
 {
     int64_t q, r;
-    return divide(a, b, true, &q, &r) ? ev_frac(q, 1) : ev_real(0);
+    return divide(a, b, &q, &r) ? ev_frac(q, 1) : ev_real(0);
 }
 
 /* a*b mod m for a, b < m < 10^10: the product needs more than 64 bits */
@@ -52,7 +48,7 @@ static value_t mod_exp(value_t const *a, int n)
 {
     (void)n;
     int64_t base, p, m, q, r;
-    if(!divide(a[0], a[2], false, &q, &base) || !fn_int(a[1], &p) || !fn_int(a[2], &m)) return ev_real(0);
+    if(!divide(a[0], a[2], &q, &base) || !fn_int(a[1], &p) || !fn_int(a[2], &m)) return ev_real(0);
     if(p < 0) return ev_fail(EV_MATH, fn_why_range);
     uint64_t um = (uint64_t)(m < 0 ? -m : m), x = 1 % um, b = (uint64_t)base;
     for(; p; p >>= 1, b = mulmod(b, b, um))
@@ -92,16 +88,11 @@ static value_t rnd_display(value_t const *a, int n) { (void)n; return round_show
 
 //--- ▸Simp ---------------------------------------------------------------------
 
-/* The evaluator always reduces (Settings > Simplify > Auto), so ▸Simp only
-   asks for the fraction form; with a divisor, one that cannot divide the
-   reduced parts is Can't Simplify */
+/* With Settings > Simplify > Auto (all this evaluator does) the OS reduces
+   the fraction whatever divisor follows: 4/8▸Simp 3 = 1/2 */
 static value_t simp(value_t const *a, int n)
 {
-    int64_t d;
-    if(n == 2) {
-        if(!fn_int(a[1], &d)) return ev_real(0);
-        if(d != 1) return ev_fail(EV_MATH, fn_why_simp);
-    }
+    (void)n;
     ev_want_exact();
     return a[0];
 }
@@ -129,7 +120,7 @@ void evx_numeric(void)
     ev_register_infix("`Q", 11, op_intdiv);
     ev_register("`rnd(", 0, 0, rnd_ans);
     ev_register("`rndd(", 1, 1, rnd_display);
-    ev_register("`simp(", 1, 2, simp);
+    ev_register("`simp(", 1, 1, simp);
     static char const code[11][2] = { "\x01", "\x02", "\x03", "\x04", "\x05", "\x06",
         "\x07", "\x08", "\x09", "\x0a", "\x0b" };
     static value_t (*const fn[11])(value_t) = { femto, pico, nano, micro, milli, kilo,
