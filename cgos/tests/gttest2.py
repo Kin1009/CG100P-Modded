@@ -15,13 +15,18 @@ good = tot = 0
 cgood = []
 colour = []
 per = {}
-for p, x in idx.items():
-    if not p.startswith(('Graph&Table/wf', 'Graph&Table/survey')) or (words and not any(w in p for w in words)): continue
+# frames captured from the emulator for this suite (gtref/): keys typed from the
+# app's start, "5" standing for opening it
+mine = {'Graph&Table/g2/' + n: {'keys': k.split(), 'file': 'gtref/%s.png' % n}
+        for n, k in json.load(open('gtref/index.json')).items()}
+for p, x in list(idx.items()) + list(mine.items()):
+    if not p.startswith(('Graph&Table/wf', 'Graph&Table/survey', 'Graph&Table/g2')) or (words and not any(w in p for w in words)): continue
     keys = x['keys']
     wf = p.split('/')[1]
     for pre in (['5', 'BACK', 'TOOLS', '3', '2', '1'], ['5', 'BACK']):
         if keys[:len(pre)] == pre: keys = ['5'] + keys[len(pre):]; break
-    if wf.startswith('survey') or wf != 'wf1' or p.split('wf1/')[1] in ('function/start', 'function/tools', 'function/tools/delete',
+    if wf == 'g2': pass
+    elif wf.startswith('survey') or wf != 'wf1' or p.split('wf1/')[1] in ('function/start', 'function/tools', 'function/tools/delete',
                                             'function/tools/delete/delete-all/confirm'):
         # (these wf1 screens were scraped with the three functions still there)
         # wf2-wf6 start from wf1's three functions (View Window Standard), on the Function tab
@@ -30,6 +35,13 @@ for p, x in idx.items():
             # the surveys were scraped with Table Setting's Start -2, Step 0.5
             # and the cursor on y1
             setup = setup + 'PREVTAB TOOLS 1 1 OK AC MINUS 2 EXE DOWN OK AC 0 DOT 5 EXE OK BACK UP UP UP'.split()
+        if '/catalog/' in p:
+            # the OS's Catalog History had entries in it (pick one from the header row)
+            setup = setup + 'UP CATALOG 2 1 1 DOWN'.split()
+        if p.startswith(('Graph&Table/survey/tab1', 'Graph&Table/survey/tab0-nexttab')):
+            # the OS had been left with the View Window 0..11 by -50..1100 (scale 100)
+            setup = setup + ('NEXTTAB 3 AC 0 EXE OK AC 1 1 EXE OK AC 1 EXE DOWN OK AC MINUS 5 0 EXE OK AC '
+                             '1 1 0 0 EXE OK AC 1 0 0 EXE BACK BACK').split()
         keys = ['5'] + setup + keys[1:]
     # The OS kept state between scrape runs that the keys can't show; set it up
     # through the app's own menus:
@@ -63,7 +75,7 @@ for p, x in idx.items():
     if os.environ.get('SHOWKEYS'): print(' '.join(keys))
     out = subprocess.run(['sim/sim'] + keys, capture_output=True, env=env, timeout=10).stdout
     imb = Image.open(io.BytesIO(out)).convert('RGB')
-    ima = Image.open('ref/scrape/frames/' + x['frame'] + '.png').convert('RGB')
+    ima = Image.open(x.get('file') or 'ref/scrape/frames/' + x['frame'] + '.png').convert('RGB')
     a = np.asarray(ima, int).sum(axis=2) < 200; b = np.asarray(imb, int).sum(axis=2) < 200
     n = int(((a != b) & ~(cursor_mask(a) | cursor_mask(b))).sum())
     tot += 1; good += n == 0

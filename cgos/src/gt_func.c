@@ -10,6 +10,7 @@
    Table buttons follow the last row. */
 #include "gt.h"
 #include "vars.h"
+#include "catalog.h"
 
 func_t gt_fn[NFUNC];
 int gt_nfn;                 /* rows in use (defined functions) */
@@ -242,6 +243,23 @@ static void variables(cursor_t *c, void (*behind)(void))
     varmenu_whole_frame = false;
 }
 
+static void (*catalog_under)(void);
+static void catalog_screen(void)
+{
+    catalog_under();
+    /* the whole-frame popups (popup.c) cover one more pixel of the tab's
+       lettering than the Catalog's cut panel does (measured) */
+    dpixel(FR_X + at_mid_x(290), FR_Y + at_mid_y(199), OS_BLACK);
+}
+static void catalog(cursor_t *c, void (*behind)(void))
+{
+    catalog_under = behind;
+    catalog_behind = catalog_screen;
+    popup_whole_frame = false;
+    catalog_run(c, 4);
+    popup_whole_frame = true;
+}
+
 /* The row being typed, behind the popup */
 static cursor_t const *row_cursor;
 static int row_editing;
@@ -254,10 +272,11 @@ static void edit_row(int i, int first)
 {
     char picked[48] = "";
     fn_save();
-    if(first == K_VARIABLE) {
+    if(first == K_VARIABLE || first == K_CATALOG) {
         expr_t *e = m2_new(NULL, 0, false);
         cursor_t c = { e, 0 };
-        variables(&c, gt_behind_func);
+        if(first == K_CATALOG) catalog(&c, gt_behind_func);
+        else variables(&c, gt_behind_func);
         m2_to_linear(e, picked, sizeof picked);
         m2_free(e);
         if(!picked[0]) return;
@@ -297,10 +316,11 @@ static void edit_row(int i, int first)
             if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
             /* the variable key types the row type's variable: x, theta, T or Y */
             if(k == K_XTT) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]); continue; }
-            if(k == K_VARIABLE) {
+            if(k == K_VARIABLE || k == K_CATALOG) {
                 row_cursor = &c;
                 row_editing = i;
-                variables(&c, behind_row);
+                if(k == K_CATALOG) catalog(&c, behind_row);
+                else variables(&c, behind_row);
                 continue;
             }
             keypad_type(&c, k);
@@ -313,6 +333,60 @@ static void edit_row(int i, int first)
     else if(!cancelled && fsel < NFUNC - 1) fsel = i + 1;
 }
 
+
+
+/* The Graph tab's Tools. BACK in a submenu goes back to the Tools list
+   with its row still lit (measured). */
+static void graph_tools(void)
+{
+    static popitem_t const tools[7] = { { "View Window", NULL, 0 },
+        { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
+        { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
+    static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
+        { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
+        { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
+    static popitem_t const zl[10] = { { "Zoom Auto", NULL, 0 }, { "Zoom Box", NULL, 0 },
+        { "Zoom In", NULL, 0 }, { "Zoom Out", NULL, 0 }, { "Zoom Square", NULL, 0 },
+        { "Zoom Integer", NULL, 0 }, { "Zoom Round", NULL, 0 }, { "Zoom Original", NULL, 0 },
+        { "Zoom In/Out Factors", NULL, 0 }, { "Zoom Previous", NULL, 0 } };
+    static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
+        { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
+        { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
+        { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
+    int t = 0;
+    while((t = popup_list("Tools", tools, 7, t, gt_behind_graph)) >= 0) {
+        gt_hold_graph();
+        if(t == 0) { gt_view_window(gt_behind_tool, false); gt_graph_full = true; }
+        if(t == 1) {
+            int s = popup_list("Tools > Graph Solve", gs, 8, 0, gt_behind_graph);
+            if(s < 0) continue;
+            gt_gsolve(s);
+            gt_graph_full = true;
+        }
+        if(t == 2) gt_trace();
+        if(t == 3) {
+            popup_message("Equation does not", "have a parameter.", gt_behind_modify);
+            gt_tab = 0;              /* (measured: OK lands on the empty row) */
+            fsel = gt_nfn;
+        }
+        if(t == 4) {
+            int z = popup_list("Tools > Zoom", zl, 10, 0, gt_behind_graph);
+            if(z < 0) continue;
+            gt_hold_graph();
+            gt_zoom(z);
+            gt_graph_full = true;
+        }
+        if(t == 5) {
+            int s = popup_list("Tools > Sketch", sl, 11, 0, gt_behind_graph);
+            if(s < 0) continue;
+            gt_sketch(s);
+            gt_graph_full = true;
+            if(s == 0) gt_nmark = 0;
+        }
+        if(t == 6) { gt_pan(); gt_graph_full = true; }
+        return;
+    }
+}
 
 
 os_next_t gt_run(void)
@@ -369,6 +443,16 @@ os_next_t gt_run(void)
             }
             continue;
         }
+        if(gt_tab == 0 && k == K_CATALOG) {
+            if(fsel >= 0 && fsel < frows()) edit_row(fsel, K_CATALOG);
+            else {
+                expr_t *e = m2_new(NULL, 0, false);
+                cursor_t c = { e, 0 };
+                catalog(&c, gt_behind_func);
+                m2_free(e);
+            }
+            continue;
+        }
         if(gt_tab == 0 && k == K_SETTINGS) { gt_setup_menu(gt_behind_func); continue; }
         if(gt_tab == 0) {
             int rows = frows();
@@ -384,50 +468,10 @@ os_next_t gt_run(void)
                     && k != K_PGUP && k != K_PGDOWN)
                 edit_row(fsel, k);
         }
-        else {
-            if(k == K_TOOLS) {
-                static popitem_t const tools[7] = { { "View Window", NULL, 0 },
-                    { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
-                    { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
-                int t = popup_list("Tools", tools, 7, 0, gt_behind_graph);
-                if(t >= 0) gt_hold_graph();
-                if(t == 0) { gt_view_window(gt_behind_tool, false); gt_graph_full = true; }
-                if(t == 1) {
-                    static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
-                        { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
-                        { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
-                    int s = popup_list("Tools > Graph Solve", gs, 8, 0, gt_behind_graph);
-                    if(s >= 0) { gt_gsolve(s); gt_graph_full = true; }
-                }
-                if(t == 2) gt_trace();
-                if(t == 3) {
-                    popup_message("Equation does not", "have a parameter.", gt_behind_modify);
-                    gt_tab = 0;              /* (measured: OK lands on the empty row) */
-                    fsel = gt_nfn;
-                    continue;
-                }
-                if(t == 6) { gt_pan(); gt_graph_full = true; }
-                if(t == 5) {
-                    static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
-                        { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
-                        { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
-                        { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
-                    int s = popup_list("Tools > Sketch", sl, 11, 0, gt_behind_graph);
-                    if(s >= 0) { gt_sketch(s); gt_graph_full = true; if(s == 0) gt_nmark = 0; }
-                }
-                if(t == 4) {
-                    static popitem_t const zl[10] = { { "Zoom Auto", NULL, 0 }, { "Zoom Box", NULL, 0 },
-                        { "Zoom In", NULL, 0 }, { "Zoom Out", NULL, 0 }, { "Zoom Square", NULL, 0 },
-                        { "Zoom Integer", NULL, 0 }, { "Zoom Round", NULL, 0 }, { "Zoom Original", NULL, 0 },
-                        { "Zoom In/Out Factors", NULL, 0 }, { "Zoom Previous", NULL, 0 } };
-                    int z = popup_list("Tools > Zoom", zl, 10, 0, gt_behind_graph);
-                    gt_hold_graph();
-                    if(z >= 0) { gt_zoom(z); gt_graph_full = true; }
-                }
-            }
-            if(k == K_SETTINGS) gt_setup_menu(gt_behind_graph);
-            if(k == K_BACK) { gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
-        }
+        else if(k == K_BACK) { gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
+        else if(k == K_TOOLS) { graph_tools(); gt_graph_full = true; }
+        else if(k == K_SETTINGS) { gt_setup_menu(gt_behind_graph); gt_graph_full = true; }
+        else if(k != K_SHIFT && k != K_ALPHA) gt_graph_key(k);
     }
 }
 

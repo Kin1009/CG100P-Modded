@@ -120,6 +120,7 @@ void gt_trace(void);
 void gt_sketch(int s);
 void gt_zoom(int z);
 void gt_pan(void);
+void gt_graph_key(int k);          /* the keys of the Graph tab itself */
 void gt_gsolve(int kind);
 bool gt_ask_number(char const *label, double *v, int first, void (*under)(void));
 

@@ -281,7 +281,9 @@ int gt_table_tools(void)
     static popitem_t const tt[8] = { { "Set Table Domain", NULL, 0 }, { "Graph Points", NULL, 0 },
         { "Graph Points (Joined)", NULL, 0 }, { "View Window", NULL, 0 }, { "Row", NULL, POP_CHEVRON },
         { "Edit", NULL, 0 }, { "Store List", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } };
-    int t = popup_list("Tools", tt, 8, 0, gt_draw_table);
+    int t = 0;
+again:      /* BACK in the Row or Delete list comes back to Tools (measured) */
+    t = popup_list("Tools", tt, 8, t, gt_draw_table);
     if(t == 0) table_domain();
     if(t == 1 || t == 2) {
         if(gt_view_window(draw_table_bare, true)) { gt_points_mode = t; return 1; }
@@ -290,6 +292,7 @@ int gt_table_tools(void)
     if(t == 4) {
         static popitem_t const rw[2] = { { "Insert", NULL, 0 }, { "Add", NULL, 0 } };
         int r = popup_list("Tools > Row", rw, 2, 0, gt_draw_table);
+        if(r < 0) goto again;
         if(r == 0) table_insert(gt_trow);
         if(r == 1) table_insert(gt_ntx);
     }
@@ -298,6 +301,7 @@ int gt_table_tools(void)
     if(t == 7) {
         static popitem_t const dl[2] = { { "Row", NULL, 0 }, { "Table", NULL, 0 } };
         int r = popup_list("Tools > Delete", dl, 2, 0, gt_draw_table);
+        if(r < 0) goto again;
         if(r == 0 && gt_trow < gt_ntx) { memmove(gt_tx + gt_trow, gt_tx + gt_trow + 1, (gt_ntx - gt_trow - 1) * sizeof *gt_tx); gt_ntx--; }
         if(r == 1) gt_ntx = 0;
     }

@@ -36,7 +36,9 @@ void gt_status_prompt(char const *text)
 //--- Graph tab ------------------------------------------------------------------
 
 
-int gt_to_px(double v) { return !(v > -20000) ? -20000 : v > 20000 ? 20000 : (int)lround(v); }
+/* (a value exactly between two dots goes up, whatever the last bits say:
+   measured on the ticks after a cursor-key move) */
+int gt_to_px(double v) { return !(v > -20000) ? -20000 : v > 20000 ? 20000 : (int)floor(v + 0.5 + 1e-7); }
 int gt_sx(double x) { return GX0 + gt_to_px((x - gt_xmin) / (gt_xmax - gt_xmin) * (GX1 - GX0)); }
 int gt_sy(double y) { return GY1 - gt_to_px((y - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0)); }
 
@@ -381,6 +383,8 @@ static void draw_graph(void)
             ev_num_text(k * gt_xscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
             int at = gt_sx(k * gt_xscl) - w / 2, lx = fit_x(at, w);
+            /* (measured: a number the plot's left edge would cut is left out) */
+            if(!fs && at < GX0) continue;
             if(fs && lx != at && lx < last + 2) continue;
             if(fs && ly < ax && lx + w >= at_right(373) - 1) continue;
             graph_label(lx, ly, t);
@@ -420,7 +424,8 @@ static void draw_graph(void)
             }
             /* not over the origin's O */
             if(xon && py + 9 > ax + 6 && py < ax + 18) continue;
-            if(fs || (py >= 23 && py < (gt_no_tabs ? OS_H : 193))) {
+            /* (measured: none where the axis leaves no room left of it) */
+            if(fs || (lx >= GX0 && py >= 23 && py < (gt_no_tabs ? OS_H : 193))) {
                 graph_label(lx, py, t);
                 lasty = py;
             }
@@ -460,7 +465,7 @@ static void draw_graph(void)
             double v = gt_fval(i, gt_col_x(x), &ok);
             if(!ok || isnan(v) || fabs(v) > 1e9) { have = false; continue; }
             double ry = GY1 - (v - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0);
-            int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)lround(ry);
+            int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)floor(ry + 0.5 - 1e-7);
             /* picked graphs are drawn in the inverse of the colour of the one
                being chosen (measured: blue gives yellow, red cyan, green magenta) */
             if(have) gt_curve_line(px, py, x, y, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite)
@@ -1092,6 +1097,30 @@ void gt_zoom(int z)
     if(z == 4) open_scales();
 }
 
+
+/* The Graph tab's own keys (measured): the cursor keys move the window 36
+   dots, + and - zoom about its middle by the In/Out factors; PAGE DOWN hides
+   the tab bar, PAGE UP brings it back, and so does leaving the tab: any
+   other key hides it too. */
+void gt_graph_key(int k)
+{
+    if(k == K_PGUP) { gt_graph_full = false; return; }
+    gt_graph_full = true;
+    int dx = k == K_RIGHT ? 36 : k == K_LEFT ? -36 : 0, dy = k == K_UP ? 36 : k == K_DOWN ? -36 : 0;
+    double ux = (gt_xmax - gt_xmin) / (GX1 - GX0), uy = (gt_ymax - gt_ymin) / (GY1 - GY0);
+    gt_xmin += dx * ux; gt_xmax += dx * ux;
+    gt_ymin += dy * uy; gt_ymax += dy * uy;
+    if(k == K_PLUS || k == K_MINUS) {
+        if(!zoomed) { double w[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
+                      memcpy(orig, w, sizeof w); zoomed = true; }
+        push_window();
+        double cx = (gt_xmin + gt_xmax) / 2, cy = (gt_ymin + gt_ymax) / 2;
+        double hx = (gt_xmax - gt_xmin) / 2, hy = (gt_ymax - gt_ymin) / 2;
+        hx = k == K_PLUS ? hx / zfx : hx * zfx;
+        hy = k == K_PLUS ? hy / zfy : hy * zfy;
+        gt_xmin = cx - hx; gt_xmax = cx + hx; gt_ymin = cy - hy; gt_ymax = cy + hy;
+    }
+}
 
 void gt_behind_modify(void)     /* (measured: no peek mark here) */
 {

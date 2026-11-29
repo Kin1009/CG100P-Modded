@@ -85,6 +85,7 @@ static uint32_t const mixed_art[16] = { 0x000fff80, 0x000fff80, 0x000c0180, 0x00
 //--- the lists -------------------------------------------------------------------------
 
 /* What popup_art draws on the rows of the list on show */
+static char const *const *art_syms;     /* Change Symbol's signs */
 static uint8_t const *art_strokes;      /* a stroke picture per row (Line Style, Sketch Line) */
 static char const *const *art_names;
 static int art_kind;                    /* 0 none, 1 Settings, 2 strokes, 3 fractions, 4 FORMAT, 5 Tools */
@@ -113,6 +114,9 @@ static void rows_art(int i, int y, bool sel)
         pop_text(115, y, fg, "\x86");
         pop_text(130, y, fg, "\xe6\x94");
         pop_text(150, y, fg, "Decimal");
+        break;
+    case 6:             /* (measured: the signs 4 px right of a label's place) */
+        pop_text(89, y, fg, art_syms[i]);
         break;
     case 5:
         if(i == 1) {      /* (measured: 4 px left of the other values' edge) */
@@ -289,8 +293,9 @@ void gt_setup_menu(void (*under)(void))
 char const *const gt_rel_text[5] = { "=", ">", "<", "\x12", "\x10" };
 
 /* The Built-In Functions (Tools > Built-In Function) */
-static char const *const builtins[7] = { "y=Ax+B", "y=A(x-B)^2+C", "y=Ax^2+Bx+C", "y=Ax^3+Bx^2+Cx+D",
-    "y=Asin(Bx+C)", "y=Acos(Bx+C)", "y=Atan(Bx+C)" };
+#define Y_ "\xE6\xF0="
+static char const *const builtins[7] = { Y_ "A\x90+B", Y_ "A(\x90-B)^2+C", Y_ "A\x90^2+B\x90+C",
+    Y_ "A\x90^3+B\x90^2+C\x90+D", Y_ "Asin(B\x90+C)", Y_ "Acos(B\x90+C)", Y_ "Atan(B\x90+C)" };
 
 /* Tools on the Function tab. f: the row the cursor is on (a defined function
    when f < gt_nfn). Returns what to do: 0 nothing, 1 Delete Formula, 2
@@ -323,7 +328,12 @@ int gt_func_tools(int f, void (*under)(void))
         switch(t) {
         case 0: g->on = !g->on; return 0;
         case 1:
-            c = choose("Tools > Change Symbol", gt_rel_text, 5, g->rel, under);
+            {
+                popitem_t o[5];
+                for(int i = 0; i < 5; i++) o[i] = (popitem_t){ "", NULL, POP_CHECK_ANY | (i == g->rel ? POP_CHECK : 0) };
+                art_syms = gt_rel_text;
+                c = menu(6, "Tools > Change Symbol", o, 5, 0, under);
+            }
             if(c < 0) continue;
             g->rel = c;
             return 0;
