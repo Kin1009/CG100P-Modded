@@ -216,3 +216,192 @@ int cas_verify(cx l, cx r, int s, double *where)
     }
     return good >= 3 ? 2 : 0;
 }
+
+//--- Batch 2: limit, inverse, trig expand, rationalise, combine logs, sign change --------------
+
+static void frac_split(cx a, cx *nu, cx *de)
+{
+    cx nv[32], dv[32];
+    int nn = 0, nd = 0, n = c_type(a) == C_MUL ? c_n(a) : 1;
+    for(int i = 0; i < n && i < 32; i++) {
+        cx t = c_type(a) == C_MUL ? c_arg(a, i) : a;
+        if(c_type(t) == C_POW && c_type(c_arg(t, 1)) == C_NUM && c_float(c_arg(t, 1)) < 0) dv[nd++] = c_pow(c_arg(t, 0), c_neg(c_arg(t, 1)));
+        else nv[nn++] = t;
+    }
+    *nu = c_prod(nv, nn);
+    *de = c_prod(dv, nd);
+}
+
+/* the value of e at s = a, or 0 when it has none (errors swallowed) */
+static cx value_at(cx e, int s, cx a, double *v)
+{
+    int e0 = cas_error;
+    cx r = cas_simplify(cas_subst(e, s, a));
+    if(cas_error) { cas_error = e0; return 0; }
+    *v = cas_eval(r, NULL);
+    bool letters = false;
+    for(int q = 0; q < S_PI; q++) if(!c_free_of(r, q)) letters = true;
+    if(!letters && !isfinite(*v)) return 0;
+    return r;
+}
+
+/* lim f as s -> a (a finite): substitution, then L'Hopital on top/bottom */
+cx cas_limit(cx f, int s, cx a)
+{
+    double v;
+    cx r = value_at(f, s, a, &v);
+    if(r) { cas_work("Substituting gives a value", 0); return r; }
+    cx nu, de;
+    frac_split(cas_together(f), &nu, &de);
+    for(int k = 0; k < 6; k++) {
+        double nv, dv;
+        cx n0 = value_at(nu, s, a, &nv), d0 = value_at(de, s, a, &dv);
+        if(!n0 || !d0) return 0;
+        if(!c_is(d0, 0)) return cas_simplify(c_div(n0, d0));
+        if(!c_is(n0, 0)) { cas_work("Top is not 0 but the bottom is: no finite limit", 0); cas_error = CAS_MATH; return 0; }
+        cas_work(k ? "Still 0/0: differentiate again" : "0/0: differentiate top and bottom", 0);
+        nu = cas_simplify(cas_diff(nu, s));
+        de = cas_simplify(cas_diff(de, s));
+        cas_work("Top:", nu);
+        cas_work("Bottom:", de);
+    }
+    return 0;
+}
+
+/* the inverse of f (in s): y = f(x) solved for x, then written in x */
+cx cas_inverse(cx f, int s)
+{
+    int Y = s == 24 ? 25 : 24;
+    cas_work("Let Y =", f);
+    int e0 = cas_error;
+    cx sol = cas_solve(c_sub(f, c_sym(Y)), s);
+    if(cas_error || !sol || c_n(sol) < 1) { cas_error = e0; return 0; }
+    cx out[8];
+    int n = c_n(sol) < 8 ? c_n(sol) : 8;
+    cas_work("Make x the subject:", c_rel(R_EQ, c_sym(s), n == 1 ? c_arg(sol, 0) : sol));
+    for(int i = 0; i < n; i++) out[i] = cas_subst(c_arg(sol, i), Y, c_sym(s));
+    if(n > 1) cas_work("More than one: restrict the domain to choose", 0);
+    return n == 1 ? out[0] : c_list(out, n);
+}
+
+/* compound and multiple angles written out */
+static cx texp(cx a, int depth)
+{
+    int n = c_n(a);
+    if(!n || depth > 8) return a;
+    cx v[n];
+    for(int i = 0; i < n; i++) v[i] = texp(c_arg(a, i), depth + 1);
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN)) {
+        cx u = v[0], A = 0, B = 0;
+        int64_t k;
+        if(c_type(u) == C_ADD) {
+            A = c_arg(u, 0);
+            cx rest[16];
+            int nr = 0;
+            for(int i = 1; i < c_n(u) && nr < 16; i++) rest[nr++] = c_arg(u, i);
+            B = c_sum(rest, nr);
+        }
+        else if(c_type(u) == C_MUL && c_integer(c_arg(u, 0), &k) && (k >= 2 || k <= -2) && k < 8 && k > -8) {
+            cx w = c_div(u, c_arg(u, 0));
+            if(k < 0) return texp(c_fn(c_kind(a), u), depth + 1);      /* the sign comes out in c_fn */
+            A = c_mul(c_int(k - 1), w); B = w;
+        }
+        if(A) {
+            cx sA = texp(c_fn(F_SIN, A), depth + 1), cA = texp(c_fn(F_COS, A), depth + 1);
+            cx sB = texp(c_fn(F_SIN, B), depth + 1), cB = texp(c_fn(F_COS, B), depth + 1);
+            if(c_kind(a) == F_SIN) return c_add(c_mul(sA, cB), c_mul(cA, sB));
+            if(c_kind(a) == F_COS) return c_sub(c_mul(cA, cB), c_mul(sA, sB));
+            cx tA = texp(c_fn(F_TAN, A), depth + 1), tB = texp(c_fn(F_TAN, B), depth + 1);
+            return c_div(c_add(tA, tB), c_sub(ONE, c_mul(tA, tB)));
+        }
+        return c_fn(c_kind(a), u);
+    }
+    switch(c_type(a)) {
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    case C_LIST: return c_list(v, n);
+    }
+    return a;
+}
+cx cas_trigexpand(cx f)
+{
+    cx r = texp(f, 0);
+    if(cas_error) return 0;
+    return cas_expand(r);
+}
+
+static bool has_surd(cx a)
+{
+    int64_t p, q;
+    if(c_type(a) == C_POW && c_rational(c_arg(a, 1), &p, &q) && q == 2) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_surd(c_arg(a, i))) return true;
+    return false;
+}
+
+/* a surd bottom p + q made rational with its conjugate */
+cx cas_rationalise(cx f)
+{
+    cx nu, de;
+    frac_split(f, &nu, &de);
+    de = cas_expand(de);
+    if(!has_surd(de)) return 0;
+    for(int pass = 0; pass < 3 && has_surd(de); pass++) {
+        cx conj;
+        if(c_type(de) == C_ADD && c_n(de) >= 2) {
+            /* the surd terms change sign */
+            cx t[16];
+            int n = c_n(de) < 16 ? c_n(de) : 16;
+            bool flipped = false;
+            for(int i = 0; i < n; i++) {
+                t[i] = c_arg(de, i);
+                if(has_surd(t[i]) && !flipped) { t[i] = c_neg(t[i]); flipped = true; }
+            }
+            conj = c_sum(t, n);
+        }
+        else conj = de;                    /* k sqrt(a): times itself */
+        cas_work("Multiply top and bottom by", conj);
+        nu = cas_expand(c_mul(nu, conj));
+        de = cas_expand(c_mul(de, conj));
+        if(cas_error) return 0;
+    }
+    return cas_simplify(c_div(nu, de));
+}
+
+/* k ln a + m ln b + ... -> ln(a^k b^m ...) (+ the terms that are not logs) */
+cx cas_logcombine(cx f)
+{
+    cx g = cas_expand(f), other[24], prod = ONE;
+    int n = c_type(g) == C_ADD ? c_n(g) : 1, no = 0, logs = 0;
+    for(int i = 0; i < n && i < 24; i++) {
+        cx t = c_type(g) == C_ADD ? c_arg(g, i) : g, k = ONE, l = t;
+        if(c_type(t) == C_MUL && c_n(t) == 2 && c_type(c_arg(t, 0)) == C_NUM) { k = c_arg(t, 0); l = c_arg(t, 1); }
+        if(c_type(l) == C_FN && c_kind(l) == F_LN) { prod = c_mul(prod, c_pow(c_arg(l, 0), k)); logs++; }
+        else other[no++] = t;
+    }
+    if(logs < 1) return 0;
+    cas_work("k ln a = ln a^k, then ln a + ln b = ln ab", 0);
+    other[no++] = c_fn(F_LN, cas_simplify(prod));
+    return c_sum(other, no);
+}
+
+/* f(a) and f(b): 1 a sign change, 0 none, -1 no value; *jump: f is not continuous between */
+int cas_signchange(cx f, int s, cx a, cx b, double *fa, double *fb, bool *jump)
+{
+    double sv[S_COUNT], av = cas_eval(a, NULL), bv = cas_eval(b, NULL);
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    sv[s] = av; *fa = cas_eval(f, sv);
+    sv[s] = bv; *fb = cas_eval(f, sv);
+    *jump = false;
+    if(!isfinite(*fa) || !isfinite(*fb)) return -1;
+    double prev = *fa, big = fabs(*fa) + fabs(*fb) + 1;
+    for(int i = 1; i <= 400; i++) {
+        sv[s] = av + (bv - av) * i / 400;
+        double v = cas_eval(f, sv);
+        if(!isfinite(v) || fabs(v - prev) > 50 * big) { *jump = true; break; }
+        prev = v;
+    }
+    return (*fa < 0) != (*fb < 0) && *fa != 0 && *fb != 0;
+}

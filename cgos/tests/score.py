@@ -27,4 +27,5 @@ for n in args:
     base[n] = (got, tot) if '--update' in sys.argv else base.get(n, (got, tot))
 if '--update' in sys.argv:
     open('baseline.txt', 'w').write(''.join('%s %d %d\n' % (k, v[0], v[1]) for k, v in base.items()))
+print("FAIL" if bad else "ALL AT BASELINE")
 sys.exit(1 if bad else 0)

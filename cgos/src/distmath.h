@@ -38,6 +38,13 @@ double dm_pdf(dist_t const *D, double x);
 void dm_cdf(dist_t const *D, double x, double *lo, double *hi);
 double dm_prob(dist_t const *D, int tail, double x1, double x2);
 bool dm_inverse(dist_t const *D, int tail, double p, double *x);
+bool dm_is_int(double v);
+
+/* The OS's limits: 0 accepted, DM_DOMAIN "Out of Domain", DM_INTEGER
+   "Input value must be integer" (see dm_domain) */
+enum { DM_OK, DM_DOMAIN, DM_INTEGER };
+int dm_domain(dist_t const *D);
+bool dm_central(dist_t const *D, double p, double *h);
 
 #endif
 
@@ -223,7 +230,7 @@ bool dm_discrete(int d)
     return d == D_BINOMIAL || d == D_POISSON || d == D_GEOMETRIC || d == D_HYPER;
 }
 
-static bool dm_is_int(double v) { return v == floor(v); }
+bool dm_is_int(double v) { return v == floor(v); }
 
 /* Are the parameters acceptable? */
 bool dm_valid(dist_t const *D)
@@ -241,6 +248,35 @@ bool dm_valid(dist_t const *D)
     case D_F:         return a > 0 && b > 0 && a <= 1e7 && b <= 1e7;
     }
     return false;
+}
+
+/* The OS's limits (manual, Precision and Input Ranges), on top of the
+   definitions' own: 0 accepted, DM_DOMAIN "Out of Domain", DM_INTEGER
+   "Input value must be integer". df is also held to 1e10 here (the manual
+   allows 1e16 for chi-squared): beyond that the sums above lose their digits. */
+int dm_domain(dist_t const *D)
+{
+    double a = D->a, b = D->b, c = D->c;
+    bool bad = false;
+    if((D->d == D_BINOMIAL && !dm_is_int(a)) || (D->d == D_HYPER && !(dm_is_int(a) && dm_is_int(b)
+       && dm_is_int(c))) || (D->d == D_CHI2 && !dm_is_int(a))
+       || (D->d == D_F && !(dm_is_int(a) && dm_is_int(b)))) return DM_INTEGER;
+    switch(D->d) {
+    case D_BINOMIAL:  bad = a >= 100000 || (b > 0 && b <= 0.00001) || (b >= 0.99999 && b < 1); break;
+    case D_NORMAL:    bad = fabs(a) >= 1e10 || (a != 0 && fabs(a) <= 1e-10) || b >= 1e10; break;
+    case D_POISSON:   bad = a >= 1000; break;
+    case D_GEOMETRIC: bad = a <= 0.00001 || (a >= 0.99999 && a < 1); break;
+    case D_HYPER:     bad = a >= 201 || b >= 100000 || c >= 100000; break;
+    case D_CHI2:      bad = a > 1e10; break;
+    case D_F:         bad = a >= 2000001 || b >= 2000001; break;
+    }
+    if(!bad) {
+        dist_t E = *D;
+        /* dm_valid's own limit for chi-squared is lower than the OS's */
+        if(E.d == D_CHI2 && E.a > 1e7) E.a = 1e7;
+        bad = !dm_valid(&E);
+    }
+    return bad ? DM_DOMAIN : DM_OK;
 }
 
 /* The support of a discrete distribution (hi = 1e300: unbounded) */
@@ -396,6 +432,19 @@ double dm_prob(dist_t const *D, int tail, double x1, double x2)
     /* subtract on the side where the numbers are small */
     double r = l1 > 0.5 ? h1 - h2 : l2 - l1;
     return r < 0 ? 0 : r;
+}
+
+/* Normal's central inverse: the half-width h with P(mu - h <= X <= mu + h) = p
+   (measured: mu 50, sigma 4, p 0.5 gives 47.3020409.. to 52.697959..) */
+bool dm_central(dist_t const *D, double p, double *h)
+{
+    if(D->d != D_NORMAL || !(p >= 0 && p < 1)) return false;
+    if(p == 0) { *h = 0; return true; }
+    dist_t S = { D_NORMAL, 0, 1, 0 };
+    double z;
+    if(!dm_inverse(&S, TAIL_GE, (1 - p) / 2, &z)) return false;
+    *h = z * D->b;
+    return true;
 }
 
 /* Inverse, for the X<= and X>= tails. Continuous: the x with that

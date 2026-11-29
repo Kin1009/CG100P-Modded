@@ -45,6 +45,12 @@ int main(void)
             else if(!strcmp(name, "trap")) { c_integer(e[3], &k); r = cas_trap(e[0], S_X, e[1], e[2], (int)k); }
             else if(!strcmp(name, "implicit")) r = cas_implicit(e[0], S_X, 24);
             else if(!strcmp(name, "param")) r = cas_paramdiff(e[0], e[1], 19);
+            else if(!strcmp(name, "limit")) r = cas_limit(e[0], S_X, e[1]);
+            else if(!strcmp(name, "inverse")) r = cas_inverse(e[0], S_X);
+            else if(!strcmp(name, "texpand")) r = cas_trigexpand(e[0]);
+            else if(!strcmp(name, "rational")) r = cas_rationalise(e[0]);
+            else if(!strcmp(name, "logs")) r = cas_logcombine(e[0]);
+            else if(!strcmp(name, "sign")) { double fa, fb; bool j; int v = cas_signchange(e[0], S_X, e[1], e[2], &fa, &fb, &j); printf("OK SIGN %d %.6f %.6f %d\n", v, fa, fb, (int)j); continue; }
             else if(!strcmp(name, "verify")) { int v = cas_verify(e[0], e[1], S_X, &w); printf("OK VERIFY %d\n", v); continue; }
             if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }
             cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;

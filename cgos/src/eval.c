@@ -40,6 +40,7 @@ static int err;
 static bool saw_decimal;     /* a decimal point was typed */
 static bool saw_exact;       /* a fraction template, root or pi was typed */
 static bool force_exact;     /* FORMAT: show the standard (exact) form whatever was typed */
+static bool frac_flip;       /* FORMAT a b/c <-> d/c: not the Fraction Result setting's form */
 
 #define LIM 1000000000000000LL   /* 10^15: beyond this, exact parts give up */
 
@@ -857,6 +858,8 @@ static value_t level14(void) { return infix_level(14, level13); }    /* And */
 static value_t expr(void)    { return infix_level(15, level14); }    /* Or, Xor */
 
 //--- Display -------------------------------------------------------------------------
+#include "numfmt.h"
+#include "settings.h"
 
 static void put_int(cursor_t *c, int64_t n)
 {
@@ -865,48 +868,11 @@ static void put_int(cursor_t *c, int64_t n)
     m2_insert_string(c, buf);
 }
 
+/* A decimal as the Display setting writes it (numfmt.c) */
 static void decimal(double v, cursor_t *c)
 {
-    char digits[11], buf[40];
-    int n = 0;
-    if(v == 0) { m2_insert_string(c, "0"); return; }
-    if(v < 0) { buf[n++] = (char)0x87; v = -v; }
-
-    int e = (int)floor(log10(v));
-    double scaled = v / pow(10, e - 9);
-    long long m = (long long)(scaled + 0.5);
-    if(m >= 10000000000LL) { m /= 10; e++; }
-    if(m < 1000000000LL)   { m *= 10; e--; }
-    for(int i = 9; i >= 0; i--) { digits[i] = 0x30 + m % 10; m /= 10; }
-    digits[10] = 0;
-    int last = 9;
-    while(last > 0 && digits[last] == 0x30) last--;
-
-    if(e >= 10 || e < -2) {
-        buf[n++] = digits[0];
-        if(last > 0) { buf[n++] = 0x2e; for(int i = 1; i <= last; i++) buf[n++] = digits[i]; }
-        /* ×10 then superscript digits (E5C0-E5C9), at least two of them;
-           E6FC E6FD = "×1" "0", E6FE = "0" with the raised minus */
-        buf[n++] = (char)0xE6; buf[n++] = (char)0xFC;
-        buf[n++] = (char)0xE6; buf[n++] = (char)(e < 0 ? 0xFE : 0xFD);
-        if(e < 0) e = -e;
-        char ed[8];
-        int k = snprintf(ed, sizeof ed, "%02d", e);
-        for(int i = 0; i < k; i++) { buf[n++] = (char)0xE5; buf[n++] = (char)(0xC0 + ed[i] - '0'); }
-        buf[n] = 0;
-        m2_insert_string(c, buf);
-        return;
-    }
-    else if(e >= 0) {
-        for(int i = 0; i <= e; i++) buf[n++] = digits[i];
-        if(last > e) { buf[n++] = 0x2e; for(int i = e + 1; i <= last; i++) buf[n++] = digits[i]; }
-    }
-    else {
-        buf[n++] = 0x30; buf[n++] = 0x2e;
-        for(int i = 0; i < -e - 1; i++) buf[n++] = 0x30;
-        for(int i = 0; i <= last; i++) buf[n++] = digits[i];
-    }
-    buf[n] = 0;
+    char buf[48];
+    nf_text(v, buf, sizeof buf);
     m2_insert_string(c, buf);
 }
 
@@ -939,18 +905,21 @@ static void put_sum(cursor_t *c, value_t const *v, int64_t const *n, bool first_
 static bool exact_form(value_t v, cursor_t *c)
 {
     if(!v.exact || (saw_decimal && !force_exact)) return false;
-    if(v.n == 0) { m2_insert_string(c, "0"); return true; }
+    /* in Fix, Sci or with engineering symbols a whole number is written as a decimal */
+    bool as_decimal = set_display < SD_NORM1 || set_v[SI_ENG];
+    if(v.n == 0) { if(as_decimal) return false; m2_insert_string(c, "0"); return true; }
 
     bool any_pi = false, any_root = false;
     for(int i = 0; i < v.n; i++) {
         if(v.t[i].pi) any_pi = true;
         if(v.t[i].s != 1) any_root = true;
     }
+    if(!set_pirt() && (any_pi || any_root)) return false;      /* Settings > π√ Result off */
     if(any_pi) {
         /* only (p/q)π */
         if(v.n != 1 || v.t[0].s != 1) return false;
         int64_t pp = v.t[0].p, qq = v.t[0].q;
-        if(digits_of(pp) + digits_of(qq) > 10) return false;
+        if(digits_of(pp) + digits_of(qq) > 10 || (as_decimal && qq == 1 && pp == 0)) return false;
         if(pp < 0) { m2_insert_string(c, "\x87"); pp = -pp; }
         if(qq == 1) { if(pp != 1) put_int(c, pp); }
         else {
@@ -981,7 +950,7 @@ static bool exact_form(value_t v, cursor_t *c)
         digits += digits_of(n[i]) + (v.t[i].s != 1 ? digits_of(v.t[i].s) : 0);
     }
     if(digits > 10) return false;
-    if(!any_root && D == 1) { put_sum(c, &v, n, true); return true; }
+    if(!any_root && D == 1) { if(as_decimal) return false; put_sum(c, &v, n, true); return true; }
     if(!any_root && !saw_exact && !force_exact) return false;          /* 7÷4 = 1.75 */
     if(!any_root) {
         /* Casio counts a fraction as a mixed number: whole, numerator,
@@ -990,6 +959,14 @@ static bool exact_form(value_t v, cursor_t *c)
         int64_t a = n[0] < 0 ? -n[0] : n[0], whole = a / D, rem = a % D;
         int len = digits_of(rem) + digits_of(D) + 1 + (whole ? digits_of(whole) + 1 : 0);
         if(len > 10) return false;
+        if(whole && (set_fracmixed() != 0) != frac_flip) {     /* Fraction Result: a b/c */
+            if(n[0] < 0) m2_insert_string(c, "\x87");
+            m2_insert_template(c, IT_MIXED);
+            put_int(c, whole); m2_right(c);
+            put_int(c, rem); m2_right(c);
+            put_int(c, D); m2_right(c);
+            return true;
+        }
     }
     if(D == 1) { put_sum(c, &v, n, true); return true; }
 
@@ -1047,6 +1024,45 @@ int ev_line(char const *ascii, expr_t *out)
     return EV_OK;
 }
 
+/* x as (p/q) with q <= maxq */
+static bool near_ratio(double x, int maxq, int64_t *p, int64_t *q)
+{
+    for(int d = 1; d <= maxq; d++) {
+        double m = floor(x * d + 0.5);
+        if(fabs(m) < 1e9 && fabs(x * d - m) < 1e-11 * (fabs(x * d) + 1)) { *p = (int64_t)m; *q = d; return true; }
+    }
+    return false;
+}
+
+/* (p/q)·√s·π^pi in its exact form, else x as a decimal */
+static void polar_part(double x, int64_t p, int64_t q, int32_t s, int pi, bool try_exact, cursor_t *c)
+{
+    value_t e = { .d = x, .exact = true, .n = 1, .t = { { p, q, s, (int8_t)pi } } };
+    if(!try_exact || !exact_form(e, c)) decimal(x, c);      /* (false: nothing written) */
+}
+
+/* Complex Mode r∠θ: r as a square root and θ as a part of π where they are
+   (5√2∠¼π, 2∠½π; 0.9880316241∠π) */
+static void polar(value_t v, int mode, cursor_t *c)
+{
+    double r = hypot(v.d, v.im), th = atan2(v.im, v.d);
+    bool ex = mode != 2 && !saw_decimal;
+    saw_exact = true;
+    int64_t p = 0, q = 1;
+    bool rx = ex && near_ratio(r * r, 36, &p, &q) && p > 0 && p < 100000;
+    int64_t k = 1, s = rx ? p * q : 1;
+    for(int64_t f = 2; rx && f * f <= s; f++)
+        while(s % (f * f) == 0) { s /= f * f; k *= f; }
+    int64_t g = rx ? gcd64(k, q) : 1;
+    polar_part(r, k / g, q / g, (int32_t)s, 0, rx, c);
+    m2_insert_string(c, "\x7f\x54");
+    double turn = th / 3.14159265358979323846;
+    int64_t tp = 0, tq = 1;
+    bool tx = ex && near_ratio(turn, 12, &tp, &tq);
+    if(ev_angle == ANGLE_RAD) polar_part(th, tp, tq, 1, 1, tx, c);
+    else decimal(turn * (ev_angle == ANGLE_DEG ? 180 : 200), c);
+}
+
 /* mode 0: as Calculate shows it after EXE; 1: standard (exact) form if
    there is one; 2: decimal */
 static void show(value_t v, int mode, expr_t *out)
@@ -1056,11 +1072,13 @@ static void show(value_t v, int mode, expr_t *out)
     double mag = fabs(v.d) > 1 ? fabs(v.d) : 1;
     if(fabs(v.im) < 1e-12 * mag) v.im = 0;
     if(v.im && fabs(v.d) < 1e-12 * fabs(v.im)) v.d = 0;
+    if(ev_complex == 2 && (v.im != 0 || v.d < 0)) { polar(v, mode, &c); return; }
     if(v.im) {
-        if(v.d != 0) decimal(v.d, &c);
+        bool re = v.d != 0 || set_display < SD_SCI;      /* Fix keeps a zero real part */
+        if(re) decimal(v.d, &c);
         double b = v.im;
-        if(b < 0) m2_insert_string(&c, v.d != 0 ? "-" : "\x87");
-        else if(v.d != 0) m2_insert_string(&c, "+");
+        if(b < 0) m2_insert_string(&c, re ? "-" : "\x87");
+        else if(re) m2_insert_string(&c, "+");
         if(fabs(b) != 1) decimal(fabs(b), &c);
         m2_insert_string(&c, "\x7f\x50");
         return;
@@ -1133,23 +1151,16 @@ static void sexa(double v, cursor_t *c)
 void ev_show(value_t v, int mode, expr_t *out)
 {
     if(mode <= 2) { show(v, mode, out); return; }
-    m2_clear(out);
-    cursor_t c = { out, 0 };
-    int64_t p, q;
     if(mode == 3) {
-        /* a b/c for an improper fraction, otherwise the standard form */
-        if(is_rational(v, &p, &q) && q > 1 && (p < 0 ? -p : p) > q) {
-            int64_t a = p < 0 ? -p : p;
-            if(p < 0) m2_insert_string(&c, "\x87");
-            m2_insert_template(&c, IT_MIXED);
-            put_int(&c, a / q); m2_right(&c);
-            put_int(&c, a % q); m2_right(&c);
-            put_int(&c, q); m2_right(&c);
-            return;
-        }
+        /* an improper fraction in the other form than Fraction Result's,
+           otherwise the standard form */
+        frac_flip = true;
         show(v, 1, out);
+        frac_flip = false;
         return;
     }
+    m2_clear(out);
+    cursor_t c = { out, 0 };
     if(mode == 4) {
         /* too big to write as d°m's" (Casio keeps the number as it is) */
         if(fabs(v.d) >= 1e6) { show(v, 0, out); return; }

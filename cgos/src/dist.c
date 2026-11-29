@@ -28,6 +28,7 @@
 #include "math2d.h"
 #include "eval.h"
 #include "distmath.h"
+#include "vars.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -67,6 +68,8 @@ typedef struct {
     int tail, colour;
     double x, lo, hi, p[3];
     bool dz;                    /* Normal: DisplayZ */
+    bool list;                  /* Data: List */
+    uint8_t li, llo, lhi;       /* List, L.List, U.List (0 = List1) */
 } setup_t;
 
 static setup_t st[D_COUNT];
@@ -87,15 +90,49 @@ static void init_all(void)
     for(int d = 0; d < D_COUNT; d++) {
         memset(&st[d], 0, sizeof st[d]);
         st[d].colour = 1;
+        st[d].lhi = 1;
         for(int i = 0; i < 3; i++) st[d].p[i] = info[d].def[i];
     }
 }
 
-static dist_t params(void)
+/* DisplayZ: the results work on Z-scores, as the standard normal (measured:
+   P(Z<=x), mu=0, sigma=1, lists and typed values shown as Z-scores) */
+static bool zmode(void) { return dsel == D_NORMAL && st[dsel].dz; }
+
+static dist_t raw_params(void)
 {
     dist_t D = { dsel, st[dsel].p[0], st[dsel].p[1], st[dsel].p[2] };
     return D;
 }
+
+static dist_t params(void)
+{
+    dist_t D = raw_params();
+    if(zmode()) { D.a = 0; D.b = 1; }
+    return D;
+}
+
+/* a data value as the results show it, and back */
+static double vx(double v) { return zmode() ? (v - st[dsel].p[0]) / st[dsel].p[1] : v; }
+static double rawx(double v) { return zmode() ? st[dsel].p[0] + st[dsel].p[1] * v : v; }
+
+//--- The lists: the shared store (vars.c), only through these two ----------------
+
+static int list_read(int l, double const **v)
+{
+    *v = vars_list_data(l);
+    return *v ? vars_list_len(l) : 0;
+}
+
+static bool list_write(int l, double const *v, int n) { return vars_list_store(l, v, n); }
+
+/* Strings the OS has already: read from its ROM (02.20) rather than copied */
+#ifdef M2_HOST
+extern uint8_t const *m2_os;      /* simulator: the OS image */
+static char const *os_str(uint32_t a) { return (char const *)m2_os + (a - 0x80000000u); }
+#else
+static char const *os_str(uint32_t a) { return (char const *)a; }
+#endif
 
 //--- Drawing helpers -----------------------------------------------------------
 
@@ -177,11 +214,16 @@ static void field_text(double v, int len, char *out, int size)
         ev_num_text(m, 10, NEG, t, sizeof t);
         if(fabs(m) >= 9.9999999995) { e++; ev_num_text(v < 0 ? -1.0 : 1.0, 10, NEG, t, sizeof t); }
         char ex[12];
-        snprintf(ex, sizeof ex, "E%s%02d", e < 0 ? "-" : "+", e < 0 ? -e : e);
-        int room = len - (int)strlen(ex);
+        /* (\x0f: the OS's small capital E, measured on lists' results) */
+        snprintf(ex, sizeof ex, "\x0f%s%02d", e < 0 ? "\x87" : "+", e < 0 ? -e : e);
+        /* (the long field holds one more: the E is narrow; measured
+           1.7764821E-33, and 8.3997960|64 shown without its 0) */
+        int room = len - (int)strlen(ex) + (len == 12);
         if(room < 1) room = 1;
         if((int)strlen(t) > room) t[room] = 0;
         int n = (int)strlen(t);
+        if(strchr(t, '.'))
+            while(t[n - 1] == '0') t[--n] = 0;
         if(n && t[n - 1] == '.') t[n - 1] = 0;
         snprintf(out, size, "%s%s", t, ex);
         return;
@@ -203,6 +245,23 @@ static void field_text(double v, int len, char *out, int size)
 static void num(double v, char *out, int size)
 {
     ev_num_text(v, 10, NEG, out, size);
+}
+
+/* A setting's value, on Setup and in View Window: cut (not rounded) to 10
+   characters (measured: 47.3020409|99, and 6.2831853|0|7 without its 0) */
+static void cut10(double v, char *out, int size)
+{
+    char t[48];
+    ev_num_text(v, 15, NEG, t, sizeof t);
+    char *dot = strchr(t, '.');
+    if(strlen(t) > 10 && dot && dot - t <= 10 && !strchr(t, 'E')) {
+        int n = 10;
+        t[n] = 0;
+        while(t[n - 1] == '0') t[--n] = 0;
+        if(t[n - 1] == '.') t[--n] = 0;
+        snprintf(out, size, "%s", t);
+    }
+    else num(v, out, size);
 }
 
 //--- Select -------------------------------------------------------------------------
@@ -227,7 +286,8 @@ static void draw_select(void)
 
 //--- Setup -----------------------------------------------------------------------------
 
-enum { R_TAIL, R_DATA, R_DZ, R_X, R_LOWER, R_UPPER, R_P0, R_P1, R_P2, R_COLOUR, R_EXEC };
+enum { R_TAIL, R_DATA, R_DZ, R_X, R_LOWER, R_UPPER, R_P0, R_P1, R_P2, R_COLOUR, R_EXEC,
+       R_LIST, R_LLIST, R_ULIST };
 
 static int lines(int *kind)
 {
@@ -236,10 +296,13 @@ static int lines(int *kind)
     kind[n++] = R_TAIL;
     kind[n++] = R_DATA;
     if(dsel == D_NORMAL) kind[n++] = R_DZ;
-    if(s->tail == TAIL_RANGE) { kind[n++] = R_LOWER; kind[n++] = R_UPPER; }
-    else kind[n++] = R_X;
+    if(s->tail == TAIL_RANGE) {
+        kind[n++] = s->list ? R_LLIST : R_LOWER;
+        kind[n++] = s->list ? R_ULIST : R_UPPER;
+    }
+    else kind[n++] = s->list ? R_LIST : R_X;
     for(int i = 0; i < info[dsel].nparam; i++) kind[n++] = R_P0 + i;
-    kind[n++] = R_COLOUR;
+    if(!s->list) kind[n++] = R_COLOUR;      /* (no graph with a list) */
     kind[n++] = R_EXEC;
     return n;
 }
@@ -254,6 +317,15 @@ static double *value_of(int kind)
     return NULL;
 }
 
+static uint8_t *list_of(int kind)
+{
+    setup_t *s = &st[dsel];
+    if(kind == R_LIST) return &s->li;
+    if(kind == R_LLIST) return &s->llo;
+    if(kind == R_ULIST) return &s->lhi;
+    return NULL;
+}
+
 static char const *line_label(int kind)
 {
     switch(kind) {
@@ -264,6 +336,9 @@ static char const *line_label(int kind)
     case R_LOWER: return "Lower";
     case R_UPPER: return "Upper";
     case R_COLOUR: return "Color";
+    case R_LIST: return "List";
+    case R_LLIST: return "L.List";
+    case R_ULIST: return "U.List";
     default: return info[dsel].label[kind - R_P0];
     }
 }
@@ -297,7 +372,12 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
             part(180, y, &img_dist_tail, inv ? 36 : 0, 24 * st[dsel].tail, 36, 24);
             put_text(216, y, OSF_MATH, fg, tail_text[st[dsel].tail]);
         }
-        else if(k == R_DATA) put_text(180, y, OSF_MATH, fg, "Variable");
+        else if(k == R_DATA) put_text(180, y, OSF_MATH, fg, st[dsel].list ? "List" : "Variable");
+        else if(k >= R_LIST) {
+            char t[12];
+            snprintf(t, sizeof t, "List%d", *list_of(k) + 1);
+            put_text(180, y, OSF_MATH, fg, t);
+        }
         else if(k == R_DZ) put_text(180, y, OSF_MATH, fg, st[dsel].dz ? "On" : "Off");
         else if(k == R_COLOUR)
             popup_swatch(180, y + 3, popup_colours[st[dsel].colour], fg);
@@ -307,12 +387,12 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
             m2_clip_x(0, FR_W - 1);
         }
         else {
-            char t[32];
-            num(*value_of(k), t, sizeof t);
+            char t[48];
+            cut10(*value_of(k), t, sizeof t);
             put_text(180, y, OSF_MATH, fg, t);
         }
         if(inv) {
-            if(k == R_TAIL || k == R_DATA || k == R_DZ || k == R_COLOUR)
+            if(k == R_TAIL || k == R_DATA || k == R_DZ || k == R_COLOUR || k >= R_LIST)
                 bits(at_right(366), y + 7, chevron, 10, 6, OS_WHITE);
             else
                 bits(at_right(362), y + 4, pencil, 15, 15, OS_WHITE);
@@ -335,9 +415,14 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
 
 static void error_box(char const *title)
 {
-    static char const *const ok[1] = { "OK" };
-    popup_ask(title, ok, 1, behind_setup);
+    popup_message(title, NULL, behind_setup);
 }
+
+static void draw_results(void);
+static void list_field(int kind);
+static void descriptions(void);
+static void save_probabilities(void);
+static void view_window(void);
 
 /* Type on a value line; first: the key already pressed, or -1 to edit the
    present value. Returns how far the selection moves: 1 after EXE, OK or
@@ -386,26 +471,30 @@ static void tail_rows(int i, int y, bool sel)
     put_text(at_mid_x(127), at_mid_y(y), OSF_MENU, sel ? OS_WHITE : OS_BLACK, tail_text[i]);
 }
 
-/* The Tail list: the list popup's panel at the height its rows need, each with
-   the tail's picture and text (measured: 4 items from row 72, 3 from row 98;
-   the panel starts 37 rows above the first). Returns the tail picked, or -1. */
-static int tail_popup(void (*behind)(void))
+/* The OS's small dialog with its title at the left: the Tail list's pictures,
+   or labels (Data:, DisplayZ:, List:). Measured: 4 items from row 72, 2 and 3
+   from row 98; the panel starts 37 rows above the first; it opens on the
+   first row. checked: the row with the tick, -1 none (then not indented).
+   Returns the row picked, or -1. */
+static int small_popup(char const *title, char const *const *labels, int n, int checked, int sel,
+                       void (*behind)(void))
 {
-    int n = info[dsel].ntails, cur = st[dsel].tail, sel = cur;
     int y0 = n == 4 ? 72 : 98, py = y0 - 37, ph = 25 * (n - 1) + 68;
     key_wait_release();
     while(1) {
         behind();
         popup_dim();
         popup_frame(py, ph);
-        put_text(at_mid_x(43), at_mid_y(y0 - 27), OSF_MENU, OS_BLACK, "Tail:");
+        put_text(at_mid_x(43), at_mid_y(y0 - 27), OSF_MENU, OS_BLACK, title);
         if(sel != 0) popup_row(y0 - 25, false, true, false);    /* the rule under the title */
         for(int i = 0; i < n; i++) {
             int y = y0 + 25 * i;
             bool s = (i == sel);
-            popup_row(y, s, i + 1 != sel && i < n - 1, i == cur);
-            popup_badge(58, y - 2, i, s);
-            tail_rows(i, y, s);
+            popup_row(y, s, i + 1 != sel && i < n - 1, i == checked);
+            popup_badge(checked < 0 ? 40 : 58, y - 2, i, s);
+            if(!labels) tail_rows(i, y, s);
+            else put_text(at_mid_x(checked < 0 ? 67 : 85), at_mid_y(y), OSF_MENU,
+                          s ? OS_WHITE : OS_BLACK, labels[i]);
         }
         dupdate();
         int k = key_wait();
@@ -414,13 +503,18 @@ static int tail_popup(void (*behind)(void))
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
         if(k == K_1) { sel = 0; break; }
         if(k == K_2) { sel = 1; break; }
-        if(k == K_3) { sel = 2; break; }
+        if(k == K_3 && n >= 3) { sel = 2; break; }
         if(k == K_4 && n == 4) { sel = 3; break; }
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
     }
     key_wait_release();
     return sel;
+}
+
+static int tail_popup(void (*behind)(void))
+{
+    return small_popup("Tail:", NULL, info[dsel].ntails, st[dsel].tail, 0, behind);
 }
 
 static void colour_popup(void)
@@ -446,24 +540,86 @@ static double prob;             /* the probability shown */
 
 static int nfields(void) { return st[dsel].tail == TAIL_RANGE ? 3 : 2; }
 
-static void compute(void)
+static double prob_of(double a, double b)   /* a: x or Lower, as stored */
 {
     dist_t D = params();
+    return dm_prob(&D, st[dsel].tail, vx(a), vx(b));
+}
+
+static void compute(void)
+{
     setup_t const *s = &st[dsel];
-    prob = dm_prob(&D, s->tail, s->tail == TAIL_RANGE ? s->lo : s->x, s->hi);
+    prob = prob_of(s->tail == TAIL_RANGE ? s->lo : s->x, s->hi);
+}
+
+static char const *const E_DOMAIN = "Out of Domain";
+static char const *const E_INTEGER = "Input value must be integer";
+static char const *const E_ARGUMENT = "Argument ERROR";
+
+static char const *check_params(void)
+{
+    dist_t D = raw_params();
+    int r = dm_domain(&D);
+    return r == DM_INTEGER ? E_INTEGER : r ? E_DOMAIN : NULL;
+}
+
+/* a data value (or a Lower and Upper pair): NULL, or why not */
+static char const *check_data(double a, double b)
+{
+    bool range = st[dsel].tail == TAIL_RANGE;
+    if(!(fabs(a) <= 1e99) || (range && !(fabs(b) <= 1e99))) return E_ARGUMENT;
+    if(dm_discrete(dsel) && (!dm_is_int(a) || (range && !dm_is_int(b)))) return E_INTEGER;
+    if(range && a > b) return E_ARGUMENT;
+    return NULL;
 }
 
 /* NULL, or why the values cannot be used */
 static char const *check(void)
 {
-    dist_t D = params();
     setup_t const *s = &st[dsel];
-    if(!dm_valid(&D)) return "Argument ERROR";
-    if(s->tail == TAIL_RANGE) {
-        if(!(s->lo <= s->hi) || fabs(s->lo) > 1e99 || fabs(s->hi) > 1e99) return "Argument ERROR";
-    }
-    else if(!(fabs(s->x) <= 1e99)) return "Argument ERROR";
+    char const *why = check_params();
+    return why ? why : check_data(s->tail == TAIL_RANGE ? s->lo : s->x, s->hi);
+}
+
+//--- Data: List ------------------------------------------------------------------
+
+static double *lres;            /* the probabilities, one per row */
+static int ln, lsel, lcol, ltop;
+
+/* Works the whole list out: NULL, or why it cannot be done (lres is kept
+   as it was then) */
+static char const *compute_list(void)
+{
+    setup_t const *s = &st[dsel];
+    bool range = s->tail == TAIL_RANGE;
+    char const *why = check_params();
+    if(why) return why;
+    double const *a, *b = NULL;
+    int n = list_read(range ? s->llo : s->li, &a);
+    if(range && list_read(s->lhi, &b) != n) return "Dimension ERROR";
+    if(!n) return "Dimension ERROR";
+    for(int i = 0; i < n; i++)
+        if((why = check_data(a[i], range ? b[i] : 0))) return why;
+    double *p = malloc(n * sizeof *p);
+    if(!p) return "Memory ERROR";
+    for(int i = 0; i < n; i++) p[i] = prob_of(a[i], range ? b[i] : 0);
+    free(lres);
+    lres = p;
+    ln = n;
+    lsel = lcol = ltop = 0;
     return NULL;
+}
+
+static int ncols(void) { return st[dsel].tail == TAIL_RANGE ? 3 : 2; }
+
+/* the table's value in row i, column c (the last: the probability) */
+static double cell(int i, int c)
+{
+    setup_t const *s = &st[dsel];
+    if(c == ncols() - 1) return lres[i];
+    double const *v;
+    int n = list_read(s->tail != TAIL_RANGE ? s->li : c ? s->lhi : s->llo, &v);
+    return i < n ? vx(v[i]) : 0;
 }
 
 //--- The graph ---
@@ -475,6 +631,7 @@ typedef struct {
     /* a curve's samples: x at column 3 and at 381, and rows = base - y x
        scale (the gridlines' own, except chi-squared with 1 df) */
     double cmin, cmax, cscale, cbase;
+    double peak;                    /* the highest bar or point (View Window) */
 } win_t;
 
 /* The x axis's row, the same height above the bottom edge in both modes;
@@ -497,7 +654,7 @@ static win_t window(void)
     /* down to the white row above the tab bar; without it, to row 213, or
        with Full Screen to the edge */
     int bottom = !full ? at_bottom(191) : os_full_screen ? FR_H - 1 : 213;
-    win_t w = { -1, 1, 1, 1, 0.1, bottom, -1, 1, 1, AXIS + 0.25 };
+    win_t w = { -1, 1, 1, 1, 0.1, bottom, -1, 1, 1, AXIS + 0.25, 1 };
     if(dm_discrete(dsel)) {
         double lo = 0, N = 1, mean = 0, sd = 0;
         if(dsel == D_BINOMIAL) { N = D.a; mean = D.a * D.b; sd = sqrt(mean * (1 - D.b)); }
@@ -509,8 +666,10 @@ static win_t window(void)
         /* measured: lambda 3.5 gives 13.745, p 0.2 gives 25.473 */
         if(dsel == D_POISSON) { N = D.a + 5.476 * sqrt(D.a); mean = D.a; sd = sqrt(D.a); }
         if(dsel == D_GEOMETRIC) {
-            N = D.a < 1 ? 5.684 / -dm_log1p(-D.a) : 1;
             mean = 1 / D.a; sd = sqrt(1 - D.a) / D.a;
+            /* the first x with P(X<=x) >= 0.99, and one deviation (measured:
+               p 0.2 gives 25.472135.., the View Window's -3.1840169) */
+            N = D.a < 1 ? ceil(log(0.01) / dm_log1p(-D.a)) + sd : 1;
         }
         if(N > 60 && dsel != D_GEOMETRIC) {
             /* many trials: the window follows the bulk of the distribution */
@@ -534,6 +693,7 @@ static win_t window(void)
         double peak = dm_pdf(&D, mode);
         if(!(peak > 0)) peak = 1;
         w.scale = 104.633 / peak;
+        w.peak = peak;
         w.xstep = floor((w.xmax - w.xmin) / 10);
         if(w.xstep < 1) w.xstep = 1;
         if(w.xstep > 5) w.xstep = ladder(w.xstep);
@@ -543,6 +703,7 @@ static win_t window(void)
         w.xmax = D.a + 4.4 * D.b;
         double peak = dm_pdf(&D, D.a);
         w.scale = 116.263 / peak;
+        w.peak = peak;
         w.xstep = D.b;
         w.ystep = pow(10, floor(log10(peak * 1.2)));
         w.cmin = w.xmin; w.cmax = w.xmax; w.cscale = w.scale;
@@ -551,11 +712,13 @@ static win_t window(void)
     else if(dsel == D_STUDENT) {
         w.xmin = -3.2; w.xmax = 3.2;
         w.scale = 286.1;
+        w.peak = 0.40625;
     }
     else if(dsel == D_CHI2) {
         double N = D.a == 1 ? 10 : D.a + 6.4 * sqrt(2 * D.a);
         w.xmin = -0.15 * N; w.xmax = 1.15 * N;
-        w.scale = D.a < 2 ? 247.6 : 116.2656 / dm_pdf(&D, D.a - 2);
+        w.peak = D.a < 2 ? 0.46875 : dm_pdf(&D, D.a - 2);
+        w.scale = D.a < 2 ? 247.6 : 116.2656 / w.peak;
         w.xstep = floor((w.xmax - w.xmin) / 6);
         if(w.xstep < 1) w.xstep = 1;
         if(w.xstep > 2) w.xstep = ladder(w.xstep);
@@ -569,7 +732,8 @@ static win_t window(void)
         }
         w.xmin = -hi / 12; w.xmax = hi;
         double mode = D.a > 2 ? (D.a - 2) / D.a * D.b / (D.b + 2) : D.a == 2 ? 0 : 0.2;
-        w.scale = 116.243 / dm_pdf(&D, mode);
+        w.peak = dm_pdf(&D, mode);
+        w.scale = 116.243 / w.peak;
         w.xstep = floor((w.xmax - w.xmin) / 6);
         if(w.xstep < 1) w.xstep = 1;
         if(w.xstep > 2) w.xstep = ladder(w.xstep);
@@ -699,9 +863,9 @@ static void draw_graph(void)
             ys[c] = yr < -2000 ? -2000 : (int)floor(yr);
         }
         /* (an open end runs off the graph; Full Screen: off the panel) */
-        double a = s->tail == TAIL_RANGE ? s->lo : s->tail == TAIL_GE ? s->x
+        double a = s->tail == TAIL_RANGE ? vx(s->lo) : s->tail == TAIL_GE ? vx(s->x)
                  : os_full_screen ? -1e300 : w.xmin - 1;
-        double b = s->tail == TAIL_RANGE ? s->hi : s->tail == TAIL_LE ? s->x
+        double b = s->tail == TAIL_RANGE ? vx(s->hi) : s->tail == TAIL_LE ? vx(s->x)
                  : os_full_screen ? 1e300 : w.xmax + 1;
         int c0 = gcol(&w, a), c1 = gcol(&w, b);
         if(c0 < cl) c0 = cl;
@@ -762,7 +926,7 @@ static void draw_graph(void)
 
     /* "x" at the right end of the axis, with the labels' white shadow */
     static uint16_t const xl[9] = {0x6380,0xf780,0xb600,0x1e00,0x1c00,0x3c00,0x3680,0xf780,0xe300};
-    for(int shadow = 1; shadow >= 0 && axis_names; shadow--)
+    for(int shadow = 1; shadow >= 0 && axis_names && !zmode(); shadow--)      /* (nor on Z) */
         for(int r = 0; r < 9; r++)
             for(int b = 0; b < 16; b++)
                 if((xl[r] >> (15 - b)) & 1)
@@ -830,37 +994,397 @@ static int item(int x, char const *name, double v)
     return x + (w + 4 > 76 ? w + 4 : 76);
 }
 
+/* Rows 25 and 48: P(...)=p and the parameters. a, b: x or Lower and Upper as
+   shown; on: the highlighted field (0.., -1 none) */
+static void header(double a, double b, double p, int on)
+{
+    int tail = st[dsel].tail, x;
+    char z = zmode() ? 'Z' : 'X', t[8];
+    if(tail == TAIL_RANGE) {
+        x = put_text(0, 25, OSF_MENU, OS_BLACK, "P(");
+        field(x, 72, a, 6, on == 0);
+        snprintf(t, sizeof t, "\x10%c\x10", z);
+        x = put_text(x + 72, 25, OSF_MENU, OS_BLACK, t);
+        field(x, 72, b, 6, on == 1);
+        x += 72;
+    }
+    else {
+        snprintf(t, sizeof t, "P(%c%c", z, tail == TAIL_LE ? '\x10' : tail == TAIL_GE ? '\x12' : '=');
+        x = put_text(0, 25, OSF_MENU, OS_BLACK, t);
+        field(x, 72, a, 6, on == 0);
+        x += 72;
+    }
+    x = put_text(x, 25, OSF_MENU, OS_BLACK, ")=");
+    field(x, 156, p, 12, on == nfields() - 1);
+
+    dist_t D = params();
+    double const v[3] = { D.a, D.b, D.c };
+    int n = 0;
+    for(int i = 0; i < info[dsel].nparam; i++)
+        n = item(n, info[dsel].label[i], v[i]);
+}
+
+/* The big value under the table: 10 digits in the maths font, an exponent
+   as x10 with it raised (measured: 8.399796064x10^-35) */
+static void big_value(double v)
+{
+    char t[64];
+    double a = fabs(v);
+    num(v, t, sizeof t);
+    char *ex = strchr(t, 'E');
+    if(!ex && a > 0 && a < 0.01) {
+        int e = (int)floor(log10(a));
+        double m = v / pow(10, e);
+        if(fabs(m) >= 9.9999999995) { e++; m = v < 0 ? -1 : 1; }
+        num(m, t, sizeof t);
+        ex = t + strlen(t);
+        snprintf(ex, 8, "E%d", e);
+    }
+    if(ex) {
+        int e = atoi(ex + 1 + (ex[1] == NEG));
+        bool neg = ex[1] == NEG || e < 0;
+        char d[8], *p = ex;
+        snprintf(d, sizeof d, "%d", e < 0 ? -e : e);
+        p += sprintf(p, "\xe6\xfc\xe6%c", neg ? 0xfe : 0xfd);
+        for(char *q = d; *q; q++) p += sprintf(p, "\xe5%c", 0xc0 + *q - '0');
+    }
+    put_text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK, t);
+}
+
+/* Data: List. The table: a row number, then x (or Lower and Upper) and the
+   probability in 72-px cells 84 apart from x 48, four rows of 24 from 75,
+   between two rules that turn in at the list's first and last rows */
+static void draw_list_results(void)
+{
+    int nc = ncols(), vis = ln - ltop < 4 ? ln - ltop : 4;
+    if(lsel < ltop) ltop = lsel;
+    if(lsel > ltop + 3) ltop = lsel - 3;
+    blank();
+    status_bar();
+    header(cell(lsel, 0), nc == 3 ? cell(lsel, 1) : 0, lres[lsel], -1);
+    int right = 45 + 84 * nc, top = ltop ? 72 : 78, end = 71 + 24 * vis;
+    if(ltop + vis >= ln) end -= 5;
+    bar(36, top, 36, end, OS_BLACK);
+    bar(right, top, right, end, OS_BLACK);
+    if(!ltop) { bar(36, 78, 42, 78, OS_BLACK); bar(right - 6, 78, right, 78, OS_BLACK); }
+    if(ltop + vis >= ln) { bar(36, end, 42, end, OS_BLACK); bar(right - 6, end, right, end, OS_BLACK); }
+    for(int r = 0; r < vis; r++) {
+        int i = ltop + r, y = 75 + 24 * r;
+        char t[48];
+        snprintf(t, sizeof t, "%d", i + 1);
+        put_text(36 - os_text_width(OSF_MENU, t), y + 3, OSF_MENU, OS_BLACK, t);
+        for(int c = 0; c < nc; c++) {
+            bool on = (i == lsel && c == lcol);
+            if(on) bar(48 + 84 * c, y, 119 + 84 * c, y + 20, OS_BLACK);
+            field_text(cell(i, c), 6, t, sizeof t);
+            put_text(120 + 84 * c - os_text_width(OSF_MENU, t), y + 3, OSF_MENU,
+                     on ? OS_WHITE : OS_BLACK, t);
+        }
+    }
+    big_value(cell(lsel, lcol));
+    os_tabs(&img_dist_tabs_results);
+}
+
+static bool types_something(int k)
+{
+    switch(k) {
+    case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: case K_OK: case K_EXE: case K_BACK:
+    case K_HOME: case K_ON: case K_TOOLS: case K_SETTINGS: case K_CATALOG: case K_VARIABLE:
+    case K_FORMAT: case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
+    case K_DEL:
+        return false;
+    default:
+        return true;
+    }
+}
+
+//--- Select List, List Editor ------------------------------------------------
+
+/* "Select List No." and "Save Probabilities in List" (measured): the Enter
+   Value panel, rows 53-184; "List[1~26]:" and the number over a 2-row
+   underline. A whole number 1-26 is taken, else "Out of Domain". */
+static cursor_t lno;
+static char const *lno_title;
+static void (*lno_behind)(void);
+
+static void draw_list_no(void)
+{
+    lno_behind();
+    popup_dim();
+    popup_frame(53, 132);
+    put_text(at_mid_x(48), at_mid_y(67), OSF_MENU, OS_BLACK, lno_title);
+    for(int x = 32; x <= 344; x += 2) px(at_mid_x(x), at_mid_y(108), OS_BLACK);
+    put_text(at_mid_x(48), at_mid_y(115), OSF_MENU, OS_BLACK, "List[1~26]:");
+    /* (empty: the OS shows only the cursor, no placeholder box) */
+    if(m2_empty(lno.e)) bar(at_mid_x(288), at_mid_y(144), at_mid_x(290), at_mid_y(165), OS_BLACK);
+    else m2_draw(lno.e, at_mid_x(288), at_mid_y(144), &lno);
+    bar(at_mid_x(288), at_mid_y(168), at_mid_x(326), at_mid_y(169), OS_BLACK);
+}
+
+static int list_no(char const *title, void (*behind)(void))
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    lno.e = e;
+    lno.pos = 0;
+    lno_title = title;
+    lno_behind = behind;
+    int got = -1;
+    key_wait_release();
+    while(1) {
+        draw_list_no();
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) {
+            char ascii[160];
+            double r;
+            m2_to_ascii(e, ascii, sizeof ascii);
+            if(m2_empty(e)) break;
+            if(!ev_value(ascii, &r)) { popup_message("Syntax ERROR", NULL, draw_list_no); continue; }
+            if(r != floor(r) || r < 1 || r > VARS_LISTS) {
+                popup_message(E_DOMAIN, NULL, draw_list_no);
+                continue;
+            }
+            got = (int)r - 1;
+            break;
+        }
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_AC) { m2_clear(e); lno.e = e; lno.pos = 0; continue; }
+        if(k == K_VARIABLE || k == K_CATALOG) continue;
+        keypad_type(&lno, k);
+    }
+    key_wait_release();
+    m2_free(e);
+    return got;
+}
+
+/* The List Editor, the part of Statistics' that entering data needs: lines
+   on columns 37..373 over rows 24-167, four lists of four rows, the value
+   under them. */
+static int ecol, erow, eleft, etop;
+static expr_t const *ed_e;
+static cursor_t const *ed_c;
+
+static void draw_editor(void)
+{
+    if(ecol < eleft) eleft = ecol;
+    if(ecol > eleft + 3) eleft = ecol - 3;
+    if(erow < etop) etop = erow;
+    if(erow > etop + 3) etop = erow - 3;
+    blank();
+    status_bar();
+    int cw = 84 + FR_DR / 4, rh = 24 + FR_DB / 4, down = FR_DB / 8;
+    for(int k = 0; k <= 4; k++) bar(37 + cw * k, 24, 37 + cw * k, at_bottom(167), OS_BLACK);
+    bar(37, 46, at_right(373), 46, OS_BLACK);
+    bar(37, 70, at_right(373), 70, OS_BLACK);
+    put_text(0, 51, OSF_MENU, OS_BLACK, "SUB");
+    char t[32];
+    for(int k = 0; k < 4; k++) {
+        int l = eleft + k, x = 38 + cw * k;
+        double const *v;
+        int n = list_read(l, &v);
+        snprintf(t, sizeof t, "List %d", l + 1);
+        put_text(x + (cw - 2) / 2 - os_text_width(OSF_MENU, t) / 2, 28, OSF_MENU, OS_BLACK, t);
+        put_text(x + 6, 51, OSF_MENU, OS_BLACK, vars_list_sub(l));
+        for(int r = 0; r < 4; r++) {
+            int i = etop + r, y = 71 + rh * r;
+            bool s = l == ecol && i == erow;
+            if(s) bar(x, y, x + cw - 2, y + rh, OS_BLACK);
+            if(i < n) {
+                field_text(v[i], 8, t, sizeof t);
+                put_text(x + cw - 4 - os_text_width(OSF_MENU, t), y + 4 + down, OSF_MENU,
+                         s ? OS_WHITE : OS_BLACK, t);
+            }
+        }
+    }
+    for(int r = 0; r < 4; r++) {
+        snprintf(t, sizeof t, "%d", etop + r + 1);
+        put_text(38 - os_text_width(OSF_MENU, t), 75 + down + rh * r, OSF_MENU, OS_BLACK, t);
+    }
+    double const *v;
+    if(ed_e) m2_draw(ed_e, 0, at_bottom(168), ed_c);
+    else if(erow < list_read(ecol, &v)) big_value(v[erow]);
+    os_tabs(&img_dist_tabs_setup);
+}
+
+/* Types into the cell; first: a key, or -1 to edit its value */
+static void editor_enter(int first)
+{
+    double const *v;
+    int n = list_read(ecol, &v);
+    expr_t *e = m2_new(NULL, 0, false);
+    cursor_t c = { e, 0 };
+    ed_e = NULL;
+    if(first == K_VARIABLE) {
+        varmenu_whole_frame = true;
+        varmenu_run(&c, draw_editor);
+        varmenu_whole_frame = false;
+        if(m2_empty(e)) { m2_free(e); return; }
+    }
+    else if(first >= 0) keypad_type(&c, first);
+    else if(erow < n) {
+        char t[32];
+        num(v[erow], t, sizeof t);
+        m2_insert_string(&c, t);
+    }
+    while(1) {
+        ed_e = e;
+        ed_c = &c;
+        draw_editor();
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) {
+            if(m2_empty(e)) break;
+            char ascii[160];
+            double r;
+            m2_to_ascii(e, ascii, sizeof ascii);
+            ed_e = NULL;
+            if(!ev_value(ascii, &r)) { popup_message("Syntax ERROR", NULL, draw_editor); continue; }
+            if(!vars_list_set(ecol, erow, r)) popup_message("Memory ERROR", NULL, draw_editor);
+            else if(erow < VARS_LIST_MAX - 1) erow++;
+            break;
+        }
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        if(k == K_VARIABLE) {
+            varmenu_whole_frame = true;
+            varmenu_run(&c, draw_editor);
+            varmenu_whole_frame = false;
+            continue;
+        }
+        keypad_type(&c, k);
+    }
+    ed_e = NULL;
+    m2_free(e);
+}
+
+static void list_editor(int l)
+{
+    ecol = l;
+    erow = etop = 0;
+    while(!go_home) {
+        draw_editor();
+        dupdate();
+        int k = key_wait();
+        double const *v;
+        int n = list_read(ecol, &v);
+        if(erow > n) erow = n;
+        if(k == K_BACK || k == K_PREVTAB) break;
+        if(k == K_HOME) go_home = true;
+        else if(k == K_UP && erow > 0) erow--;
+        else if(k == K_DOWN && erow < n && erow < VARS_LIST_MAX - 1) erow++;
+        else if((k == K_LEFT && ecol > 0) || (k == K_RIGHT && ecol < VARS_LISTS - 1)) {
+            ecol += k == K_LEFT ? -1 : 1;
+            int m = list_read(ecol, &v);
+            if(erow > m) erow = m;
+        }
+        else if(k == K_DEL && erow < n) {
+            double *d = vars_list_data(ecol);
+            memmove(d + erow, d + erow + 1, (n - erow - 1) * sizeof *d);
+            vars_list_resize(ecol, n - 1);
+        }
+        else if(k == K_OK || k == K_EXE) editor_enter(-1);
+        else if(k == K_VARIABLE || types_something(k)) editor_enter(k);
+    }
+}
+
+/* OK on a List, L.List or U.List line */
+static void list_field(int kind)
+{
+    static char const *const how[2] = { "Select List", "List Editor" };
+    char title[12];
+    snprintf(title, sizeof title, "%s:", line_label(kind));
+    int r = small_popup(title, how, 2, -1, 0, behind_setup);
+    if(r == 0) {
+        int l = list_no("Select List No.", behind_setup);
+        if(l >= 0) *list_of(kind) = l;
+    }
+    if(r == 1) list_editor(*list_of(kind));
+}
+
+//--- Input Descriptions -------------------------------------------------------
+
+/* The OS's own lines, as offsets from 0x801a4800; the second 0: one line */
+#define OSD(o) os_str(0x801a4800u + (o))
+static uint16_t const desc_data[7][2] = {   /* DisplayZ x Lower Upper List L.List U.List */
+    { 0x2f8, 0 }, { 0xcf, 0 }, { 0x11d, 0 }, { 0x134, 0 }, { 0x315, 0 }, { 0x328, 0 }, { 0x345, 0 } };
+static uint16_t const desc_param[D_COUNT][3][2] = {
+    [D_BINOMIAL]  = { { 0x20d, 0 }, { 0x22f, 0x249 } },
+    [D_NORMAL]    = { { 0x108, 0 }, { 0xde, 0xf6 } },
+    [D_POISSON]   = { { 0x259, 0 } },
+    [D_GEOMETRIC] = { { 0x22f, 0x251 } },
+    [D_HYPER]     = { { 0x269, 0x282 }, { 0x29d, 0x2b4 }, { 0x2d2, 0x2e5 } },
+    [D_STUDENT]   = { { 0x14b, 0 } },
+    [D_CHI2]      = { { 0x16a, 0x181 } },
+    [D_F]         = { { 0x195, 0x1b1 }, { 0x1d0, 0x1ec } },
+};
+
+/* TOOLS > Input Descriptions: what each line of this Setup is, in a panel of
+   five lines over an OK row (measured: rows 47-190, lines 18 apart from 61,
+   UP and DOWN move one line) */
+static void descriptions(void)
+{
+    int kind[12], nk = lines(kind), n = 0, top = 0;
+    uint16_t text[24];
+    for(int i = 0; i < nk; i++) {
+        int k = kind[i];
+        uint16_t const *d = k == R_DZ ? desc_data[0]
+            : k == R_X ? desc_data[1] : k == R_LOWER ? desc_data[2] : k == R_UPPER ? desc_data[3]
+            : k >= R_LIST ? desc_data[4 + k - R_LIST]
+            : k >= R_P0 && k <= R_P2 ? desc_param[dsel][k - R_P0] : NULL;
+        if(!d) continue;
+        if(n) text[n++] = 0;
+        text[n++] = d[0];
+        if(d[1]) text[n++] = d[1];
+    }
+    key_wait_release();
+    while(1) {
+        behind_setup();
+        popup_dim();
+        popup_frame(47, 144);
+        /* the OS's text panel's straight right side is 1 px further out */
+        for(int y = 54; y <= 181; y++) {
+            uint16_t *line = gint_vram + DWIDTH * (FR_Y + at_mid_y(y)) + FR_X + at_mid_x(0);
+            memmove(line + 341, line + 340, 17 * sizeof *line);
+        }
+        bar(at_mid_x(353), at_mid_y(182), at_mid_x(354), at_mid_y(183), OS_WHITE);
+        for(int r = 0; r < 5 && top + r < n; r++)
+            if(text[top + r])
+                put_text(at_mid_x(43), at_mid_y(61 + 18 * r), OSF_MENU, OS_BLACK, OSD(text[top + r]));
+        if(n > 5) {
+            int y0 = 61 + 89 * top / n, y1 = 61 + 89 * (top + 5) / n - 1, x = at_mid_x(351);
+            for(int y = y0; y <= y1; y++) px(x, at_mid_y(y), OS_BLACK);
+            for(int y = y0 + 1; y < y1; y++) {
+                px(x - 1, at_mid_y(y), OS_BLACK);
+                px(x + 1, at_mid_y(y), OS_BLACK);
+            }
+        }
+        popup_row(160, true, false, false);
+        popup_badge(40, 158, 0, true);
+        put_text(at_mid_x(67), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP && top > 0) top--;
+        if(k == K_DOWN && top + 5 < n) top++;
+        if(k == K_HOME) go_home = true;
+        if(k == K_OK || k == K_EXE || k == K_1 || k == K_BACK || k == K_AC || k == K_HOME) break;
+    }
+    key_wait_release();
+}
+
 static void draw_results(void)
 {
     setup_t const *s = &st[dsel];
+    if(s->list) { draw_list_results(); return; }
     blank();
     draw_graph();
     /* (the mark at the right of the full graph's bar hangs on the right) */
     if(full) os_strip(0, &img_dist_status_full, 300);
     else os_status(&img_dist_status_res);
 
-    int x;
-    if(s->tail == TAIL_RANGE) {
-        x = put_text(0, 25, OSF_MENU, OS_BLACK, "P(");
-        field(x, 72, s->lo, 6, focus == 0);
-        x = put_text(x + 72, 25, OSF_MENU, OS_BLACK, "\x10X\x10");
-        field(x, 72, s->hi, 6, focus == 1);
-        x += 72;
-    }
-    else {
-        x = put_text(0, 25, OSF_MENU, OS_BLACK,
-                 s->tail == TAIL_LE ? "P(X\x10" : s->tail == TAIL_GE ? "P(X\x12" : "P(X=");
-        field(x, 72, s->x, 6, focus == 0);
-        x += 72;
-    }
-    x = put_text(x, 25, OSF_MENU, OS_BLACK, ")=");
-    field(x, 156, prob, 12, focus == nfields() - 1);
-
-    int n = 0;
-    for(int i = 0; i < info[dsel].nparam; i++)
-        n = item(n, info[dsel].label[i], s->p[i]);
-    if(dsel == D_NORMAL && s->dz && s->tail != TAIL_RANGE)
-        item(n, "z", (s->x - s->p[0]) / s->p[1]);
+    if(s->tail == TAIL_RANGE) header(vx(s->lo), vx(s->hi), prob, focus);
+    else header(vx(s->x), 0, prob, focus);
 
     if(full) image(at_right(325), at_bottom(213), &img_dist_corner);
     else os_tabs(&img_dist_tabs_results);
@@ -879,7 +1403,8 @@ static void edit_result(int first)
 {
     setup_t *s = &st[dsel];
     bool on_p = focus == nfields() - 1;
-    if(on_p && (s->tail == TAIL_RANGE || s->tail == TAIL_EQ)) return;
+    /* the inverse: not for X=, and for a range only Normal's central one */
+    if(on_p && (s->tail == TAIL_EQ || (s->tail == TAIL_RANGE && dsel != D_NORMAL))) return;
     expr_t *e = m2_new(NULL, 0, false);
     if(popup_value("Enter Value", e, behind_value, first) && !m2_empty(e)) {
         char ascii[160];
@@ -891,14 +1416,23 @@ static void edit_result(int first)
         else if(on_p) {
             dist_t D = params();
             double r;
-            if(dm_inverse(&D, s->tail, v, &r)) { s->x = r; prob = v; }
+            if(s->tail == TAIL_RANGE) {
+                if(dm_central(&D, v, &r)) {
+                    s->lo = rawx(D.a - r);
+                    s->hi = rawx(D.a + r);
+                    prob = v;
+                }
+                else popup_ask("Argument ERROR", ok, 1, draw_results);
+            }
+            else if(dm_inverse(&D, s->tail, v, &r)) { s->x = rawx(r); prob = v; }
             else popup_ask("Argument ERROR", ok, 1, draw_results);
         }
         else {
             double *dst = s->tail == TAIL_RANGE ? (focus ? &s->hi : &s->lo) : &s->x;
             double old = *dst;
-            *dst = v;
-            if(check()) { *dst = old; popup_ask("Argument ERROR", ok, 1, draw_results); }
+            *dst = rawx(v);
+            char const *why = check();
+            if(why) { *dst = old; popup_message(why, NULL, draw_results); }
             else compute();
         }
     }
@@ -907,12 +1441,53 @@ static void edit_result(int first)
 
 static void execute(void)
 {
-    char const *why = check();
+    char const *why = st[dsel].list ? compute_list() : check();
     if(why) { error_box(why); return; }
-    compute();
+    if(!st[dsel].list) compute();
     focus = 0;
     full = false;
     screen = 2;
+}
+
+static void save_probabilities(void)
+{
+    int l = list_no("Save Probabilities in List", draw_results);
+    if(l >= 0 && !list_write(l, lres, ln)) popup_message("Memory ERROR", NULL, draw_results);
+}
+
+/* TOOLS > View Window: the automatic window's settings, to look at (the OS
+   takes typed values and then does not use them). y runs from -2/9 to 14/9 of
+   the highest bar, and for a curve from -0.2 to 1.4 of its peak. */
+static void view_window(void)
+{
+    win_t w = window();
+    bool disc = dm_discrete(dsel);
+    double turn = ev_angle == ANGLE_DEG ? 360 : ev_angle == ANGLE_GRA ? 400 : 2 * DM_PI;
+    double const v[10] = { w.xmin, w.xmax, w.xstep, (w.xmax - w.xmin) / 378,
+        w.peak * (disc ? -2.0 / 9 : -0.2), w.peak * (disc ? 14.0 / 9 : 1.4), w.ystep,
+        0, turn, turn / 100 };
+    /* "Pre-set Windows", x and y Minimum.. and T,theta ..: the OS's strings */
+    static uint16_t const name[11] = { 0xb8, 0x104, 0x10e, 0x118, 0x120, 0x12c, 0x137, 0x142,
+                                       0x14b, 0x158, 0x165 };
+    popitem_t it[11];
+    char t[10][24];
+    for(int i = 0; i < 11; i++) {
+        it[i].label = os_str(0x801a1e00u + name[i]);
+        it[i].value = NULL;
+        it[i].flags = i ? POP_VALUE : POP_CHEVRON;
+        if(i) {
+            if(v[i - 1] != 0 && fabs(v[i - 1]) < 0.01) field_text(v[i - 1], 10, t[i - 1], sizeof t[0]);
+            else cut10(v[i - 1], t[i - 1], sizeof t[0]);
+            it[i].value = t[i - 1];
+        }
+    }
+    int sel = 0;
+    full = true;            /* measured: the graph behind has no tab bar */
+    while(1) {
+        int r = menu("View Window", it, 11, sel, behind_value);
+        if(r < 0 && popup_typed < 0) return;
+        sel = r < 0 ? popup_from : r;
+    }
 }
 
 //--- Menus -----------------------------------------------------------------------------
@@ -1029,15 +1604,21 @@ static void settings_menu(void (*behind)(void))
     }
 }
 
-/* TOOLS on the results (measured menu): the menus lie over the graph with the
-   plain status bar. View Window's own screen was not captured, so it is not
-   built: the window is always the automatic one. */
+/* TOOLS on the results (measured menus): they lie over the graph with the
+   plain status bar. With a list: Tail and Save Probabilities in List. */
 static void results_tools(void)
 {
     static popitem_t const tools[3] = { { "Edit/View Value", NULL, 0 }, { "Tail", NULL, POP_CHEVRON },
         { "View Window", NULL, 0 } };
-    int r = menu("Tools", tools, 3, 0, behind_value);
-    if(r == 0) edit_result(-1);
+    static popitem_t const ltools[2] = { { "Tail", NULL, POP_CHEVRON },
+        { "Save Probabilities in List", NULL, 0 } };
+    bool list = st[dsel].list;
+    int r = list ? menu("Tools", ltools, 2, 0, draw_results)
+                 : menu("Tools", tools, 3, 0, behind_value);
+    if(list && r >= 0) r++;
+    if(list && r == 2) save_probabilities();
+    else if(r == 2) view_window();
+    if(!list && r == 0) edit_result(-1);
     if(r == 1) {
         /* here the tails are an ordinary list (measured: Tools > Tail) */
         popitem_t it[4];
@@ -1046,12 +1627,17 @@ static void results_tools(void)
             it[i].flags = POP_CHECK_ANY | (i == st[dsel].tail ? POP_CHECK : 0);
         }
         popup_art = tail_rows;
-        int old = st[dsel].tail, t = menu("Tools > Tail", it, info[dsel].ntails, 0, behind_value);
+        int old = st[dsel].tail;
+        int t = menu("Tools > Tail", it, info[dsel].ntails, 0, list ? draw_results : behind_value);
         popup_art = NULL;
         if(t < 0) return;
         st[dsel].tail = t;
-        if(check()) st[dsel].tail = old;
-        else { focus = 0; compute(); }
+        char const *why = list ? compute_list() : check();
+        if(why) {
+            st[dsel].tail = old;
+            popup_message(why, NULL, draw_results);
+        }
+        else if(!list) { focus = 0; compute(); }
     }
 }
 
@@ -1061,19 +1647,6 @@ static void enter_setup(void)
 {
     screen = 1;
     row = rtop = 0;
-}
-
-static bool types_something(int k)
-{
-    switch(k) {
-    case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: case K_OK: case K_EXE: case K_BACK:
-    case K_HOME: case K_ON: case K_TOOLS: case K_SETTINGS: case K_CATALOG: case K_VARIABLE:
-    case K_FORMAT: case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
-    case K_DEL:
-        return false;
-    default:
-        return true;
-    }
 }
 
 static void key_select(int k)
@@ -1096,9 +1669,8 @@ static void key_setup(int k)
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
-        /* the OS's one tool here; its help pages are not copied */
         static popitem_t const tools[1] = { { "Input Descriptions", NULL, 0 } };
-        menu("Tools", tools, 1, 0, behind_setup);
+        if(menu("Tools", tools, 1, 0, behind_setup) == 0) descriptions();
         return;
     }
     bool go = (k == K_OK || k == K_EXE || k == K_RIGHT);
@@ -1107,13 +1679,16 @@ static void key_setup(int k)
         if(t >= 0) st[dsel].tail = t;
     }
     else if(kd == R_DZ && go) {
-        popitem_t const on[2] = {
-            { "Off", NULL, POP_CHECK_ANY | (st[dsel].dz ? 0 : POP_CHECK) },
-            { "On", NULL, POP_CHECK_ANY | (st[dsel].dz ? POP_CHECK : 0) },
-        };
-        int r = menu("DisplayZ", on, 2, st[dsel].dz, behind_setup);
-        if(r >= 0) st[dsel].dz = r;
+        static char const *const on[2] = { "On", "Off" };
+        int r = small_popup("DisplayZ:", on, 2, !st[dsel].dz, 0, behind_setup);
+        if(r >= 0) st[dsel].dz = !r;
     }
+    else if(kd == R_DATA && go) {
+        static char const *const data[2] = { "List", "Variable" };
+        int r = small_popup("Data:", data, 2, !st[dsel].list, 0, behind_setup);
+        if(r >= 0) st[dsel].list = !r;
+    }
+    else if(list_of(kd) && go) list_field(kd);
     else if(kd == R_COLOUR && go) colour_popup();
     else if(kd == R_EXEC && (k == K_OK || k == K_EXE)) execute();
     else if(value_of(kd) && (go || types_something(k))) {
@@ -1123,11 +1698,34 @@ static void key_setup(int k)
     }
 }
 
+static void key_list_results(int k)
+{
+    if(k == K_UP) lsel = (lsel + ln - 1) % ln;
+    if(k == K_DOWN) lsel = (lsel + 1) % ln;
+    if(k == K_PGUP) lsel = lsel > ltop ? ltop : lsel > 4 ? lsel - 4 : 0;
+    if(k == K_PGDOWN) {
+        int last = ltop + 3 < ln ? ltop + 3 : ln - 1;
+        lsel = lsel < last ? last : lsel + 4 < ln ? lsel + 4 : ln - 1;
+    }
+    /* (measured: RIGHT past the last column goes on to the next row) */
+    if(k == K_LEFT) {
+        if(lcol > 0) lcol--;
+        else if(lsel > 0) { lsel--; lcol = ncols() - 1; }
+    }
+    if(k == K_RIGHT) {
+        if(lcol < ncols() - 1) lcol++;
+        else if(lsel < ln - 1) { lsel++; lcol = 0; }
+    }
+    if(k == K_TOOLS) results_tools();
+}
+
 static void key_results(int k)
 {
     if(k == K_BACK || k == K_PREVTAB) { screen = 1; return; }
-    if(k == K_LEFT && focus > 0) focus--;
-    if(k == K_RIGHT && focus < nfields() - 1) focus++;
+    if(st[dsel].list) { key_list_results(k); return; }
+    /* (measured: moving the highlight also puts the tab bar away) */
+    if(k == K_LEFT && focus > 0) { focus--; full = true; }
+    if(k == K_RIGHT && focus < nfields() - 1) { focus++; full = true; }
     if(k == K_OK) full = !full;
     else if(k == K_NEXTTAB) full = true;
     else if(k == K_TOOLS) results_tools();
@@ -1146,7 +1744,8 @@ os_next_t dist_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
-        if(k == K_SETTINGS && screen == 2) full = true;     /* measured: the tab bar goes */
+        if(k == K_SETTINGS && screen == 2 && !st[dsel].list)
+            full = true;                                    /* measured: the tab bar goes */
         if(k == K_SETTINGS)
             settings_menu(screen == 0 ? draw_select : screen == 1 ? behind_setup : behind_value);
         else if(screen == 0) key_select(k);
