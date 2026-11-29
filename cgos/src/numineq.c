@@ -61,18 +61,108 @@ static char *put(char *p, char const *s)
    with the excluded points in holes (a bit per root) */
 typedef struct { int lo, hi; unsigned holes; } piece_t;
 
+/* eqroots.c is exact on repeated factors when the coefficients are fractions.
+   With a surd or pi among them it works in doubles, where a root repeated
+   three or four times comes out wrong in the 5th figure or not at all. So
+   there the real roots are found from the derivative's: p is monotonic
+   between them (halve where the sign changes), and one of them where p is 0
+   is a repeated root. Ascending; returns how many. */
+static double at(double const *c, int n, double x, double *size)
+{
+    double v = c[0], s = fabs(c[0]);
+    for(int i = 1; i <= n; i++) {
+        v = v * x + c[i];
+        s = s * fabs(x) + fabs(c[i]);
+    }
+    if(size) *size = s;
+    return v;
+}
+
+static int roots_by_sign(double const *c, int n, double *x, int *mult)
+{
+    if(n == 1) {
+        x[0] = -c[1] / c[0];
+        mult[0] = 1;
+        return 1;
+    }
+    double d[NI_MAXDEG], t[NI_MAXDEG + 2], bound = 0;
+    int dm[NI_MAXDEG], zero[NI_MAXDEG + 2] = { 0 };
+    for(int i = 0; i < n; i++) d[i] = c[i] * (n - i);
+    int k = roots_by_sign(d, n - 1, t + 1, dm);
+    for(int i = 1; i <= n; i++)
+        if(fabs(c[i] / c[0]) > bound) bound = fabs(c[i] / c[0]);
+    t[0] = -1 - bound;
+    t[k + 1] = 1 + bound;
+    for(int j = 1; j <= k; j++) {
+        if(fabs(t[j]) <= 1e-12 * bound) t[j] = 0;
+        double size, v = at(c, n, t[j], &size);
+        zero[j] = fabs(v) <= 1e-12 * size;
+    }
+    int found = 0;
+    for(int j = 0; j <= k; j++) {
+        if(zero[j]) {
+            x[found] = t[j];
+            mult[found++] = dm[j - 1] + 1;
+        }
+        else if(!zero[j + 1]) {
+            double a = t[j], b = t[j + 1];
+            bool up = at(c, n, b, NULL) > 0;
+            if((at(c, n, a, NULL) > 0) == up) continue;
+            for(int step = 0; step < 100; step++) {
+                double mid = (a + b) / 2;
+                if((at(c, n, mid, NULL) > 0) == up) b = mid;
+                else a = mid;
+            }
+            x[found] = (a + b) / 2;
+            mult[found++] = 1;
+        }
+    }
+    if(zero[k + 1]) found = 0;          /* cannot be: the ends are past every root */
+    return found;
+}
+
+static bool irrational(value_t v)
+{
+    if(!v.exact) return false;          /* a decimal: eqroots takes it as a fraction */
+    for(int i = 0; i < v.n; i++)
+        if(v.t[i].s != 1 || v.t[i].pi) return true;
+    return false;
+}
+
+/* The distinct real roots, ascending, with how often each occurs; -1: none
+   can be found (the first coefficient is 0, or overflow) */
+static int real_roots(value_t const *c, int deg, value_t *x, int *mult)
+{
+    eqpoly_t poly;
+    if(eq_poly(c, deg, &poly) != EQ_OK) return -1;
+    bool surds = false;
+    for(int i = 0; i <= deg; i++)
+        if(irrational(c[i])) surds = true;
+    if(surds && deg > 2) {
+        double dc[NI_MAXDEG + 1], at_x[NI_MAXDEG];
+        for(int i = 0; i <= deg; i++) dc[i] = c[i].d;
+        int m = roots_by_sign(dc, deg, at_x, mult);
+        for(int i = 0; i < m; i++) x[i] = eq_number(at_x[i]);
+        return m;
+    }
+    /* eq_poly lists the real roots first, largest first */
+    int m = 0;
+    while(m < poly.n && poly.r[m].im.d == 0) m++;
+    for(int i = 0; i < m; i++) {
+        x[i] = poly.r[m - 1 - i].re;
+        mult[i] = poly.r[m - 1 - i].mult;
+    }
+    return m;
+}
+
 int ni_solve(value_t const *c, int deg, int rel, ni_result_t *out)
 {
     memset(out, 0, sizeof *out);
     out->kind = NI_MATH;
-    eqpoly_t poly;
-    if(deg < 2 || deg > NI_MAXDEG || eq_poly(c, deg, &poly) != EQ_OK) return NI_MATH;
-
-    /* the real roots, ascending (eq_poly lists them first, largest first) */
-    eqroot_t const *r[NI_MAXDEG];
-    int m = 0;
-    while(m < poly.n && poly.r[m].im.d == 0) m++;
-    for(int i = 0; i < m; i++) r[i] = &poly.r[m - 1 - i];
+    if(deg < 2 || deg > NI_MAXDEG) return NI_MATH;
+    value_t x[NI_MAXDEG];
+    int mult[NI_MAXDEG], m = real_roots(c, deg, x, mult);
+    if(m < 0) return NI_MATH;
 
     /* Which of the m + 1 intervals hold: the sign is the leading one's right
        of every root, and changes at a root of odd multiplicity */
@@ -80,7 +170,7 @@ int ni_solve(value_t const *c, int deg, int rel, ni_result_t *out)
     bool in[NI_MAXDEG + 1], plus = c[0].d > 0;
     for(int i = m; i >= 0; i--) {
         in[i] = (plus == want_plus);
-        if(i && (r[i - 1]->mult & 1)) plus = !plus;
+        if(i && (mult[i - 1] & 1)) plus = !plus;
     }
 
     /* Interval i runs from root i-1 to root i */
@@ -118,7 +208,7 @@ int ni_solve(value_t const *c, int deg, int rel, ni_result_t *out)
     int id[NI_MAXDEG];
     for(int i = 0; i < m; i++)
         if(used & (1u << i)) {
-            out->x[out->n] = r[i]->re;
+            out->x[out->n] = x[i];
             id[i] = ++out->n;
         }
 
