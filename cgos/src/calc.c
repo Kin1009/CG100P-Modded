@@ -706,6 +706,7 @@ static void execute(void)
     hist[nhist].expr = line;
     hist[nhist].res = res;
     hist[nhist].val = ev_ans;
+    if(!symbolic) cas_set_ans(0);           /* Ans is a number again */
     {
         /* is the result shown as a decimal? (it has no fraction, root or π) */
         bool dec = true;
