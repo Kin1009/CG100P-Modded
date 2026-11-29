@@ -321,6 +321,9 @@ static int lin(expr_t const *e, char *out, int n, int size)
             expr_t one = { 1, 1, (item_t *)it, NULL, 0, false };
             char t[96];
             m2_to_linear(&one, t, sizeof t);
+            /* (measured: a leading minus is the shorter negative sign) */
+            if(t[0] == '-' && !t[1] && (!i || (e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == '(')))
+                t[0] = (char)0x87;
             n = lin_put(out, n, size, t);
         }
     }

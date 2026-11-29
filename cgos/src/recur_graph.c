@@ -83,10 +83,25 @@ static void formula_curve(int s)
         bool ok;
         double v = rc_formula(s, rc_n0, gt_col_x(x), &ok);
         if(!ok) { have = false; continue; }
-        double ry = GY1 - (v - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0);
-        int y = ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)lround(ry);
+        int y = gt_sy(v);               /* (measured: a half goes up) */
+        y = y < -2000 ? -2000 : y > 2000 ? 2000 : y;
         if(have) gt_curve_line(lx, ly, x, y, popup_colours[rc_seq[s].colour]);
         lx = x; ly = y; have = true;
+    }
+}
+
+/* y = x (measured): sampled every third column like the curves and joined as
+   gt_curve_line joins them, 1 px thick */
+static void diagonal(void)
+{
+    for(int x0 = CX0; x0 + 3 <= CX1; x0 += 3) {
+        int y0 = gt_sy(gt_col_x(x0)), y1 = gt_sy(gt_col_x(x0 + 3));
+        int dy = abs(y1 - y0), sy = y1 < y0 ? -1 : 1, n = dy > 3 ? dy : 3, m = dy > 3 ? 3 : dy;
+        for(int k = 0; k <= n && k < 3000; k++) {
+            int j = (2 * k * m + n - 1) / (2 * n);
+            if(dy >= 3) px(x0 + j, y0 + sy * k, OS_BLACK);
+            else px(x0 + k, y0 + sy * j, OS_BLACK);
+        }
     }
 }
 
@@ -116,15 +131,30 @@ static void pointer(int cx, int cy)
     uint16_t keep[19][19];
     for(int pass = 0; pass < 2; pass++) {
         for(int r = 0; r < 19; r++)
-            for(int c = 0; c < 19; c++) {
+            for(int c = 0; c < 19 && !pass; c++) {
                 int x = cx - 9 + c, y = cy - 9 + r;
                 if((x >= PX0 && y <= PY1) || x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
                 uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x];
-                if(pass) *p = keep[r][c];
-                else keep[r][c] = *p;
+                keep[r][c] = *p;
             }
-        if(!pass) gt_pointer(cx, cy);
+        if(pass) break;
+        gt_pointer(cx, cy);
+        /* (measured: inside the outline is not quite white) */
+        for(int y = cy - 9; y <= cy + 9; y++) {
+            if(y < 23 || y > PY1) continue;
+            uint16_t *row = &gint_vram[DWIDTH * (FR_Y + y) + FR_X];
+            int a = cx - 9, z = cx + 9;
+            while(a <= cx + 9 && row[a < 0 ? 0 : a] != 0xf81f) a++;
+            while(z >= a && row[z] != 0xf81f) z--;
+            for(int x = a < PX0 ? PX0 : a; x <= z && x < FR_W; x++) if(row[x] == OS_WHITE) row[x] = 0xffdf;
+        }
     }
+    for(int r = 0; r < 19; r++)
+        for(int c = 0; c < 19; c++) {
+            int x = cx - 9 + c, y = cy - 9 + r;
+            if((x >= PX0 && y <= PY1) || x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
+            gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = keep[r][c];
+        }
 }
 
 static void readout(int x, char const *head, double v)
@@ -153,13 +183,7 @@ void rg_draw(bool tabs)
     else if(rg_mode == RG_PHASE) points(ph_a, ph_b, ph_sums, false);
     else if(rg_mode == RG_WEB) {
         for(int i = 0; i < rc_ncol; i++) formula_curve(rc_cols[i]);
-        /* y = x column by column (measured: each column has the row of the
-           value one column to its left) */
-        for(int c = PX0, was = gt_sy(gt_col_x(PX0 - 1)); c <= PX1; c++) {
-            int y = gt_sy(gt_col_x(c - 1));
-            if(c > PX0) line1(c - 1, was, c, y, OS_BLACK);
-            was = y;
-        }
+        diagonal();
         double x, y;
         web_walk(web_lines, web_at, &x, &y);
         gt_status_prompt("Press [OK]");
@@ -168,9 +192,9 @@ void rg_draw(bool tabs)
             char t[200];
             rc_linear(web_seq, t, sizeof t);
             gt_readout(0, 24, popup_colours[rc_seq[web_seq].colour], t);
-            pointer(gt_sx(x), gt_sy(y));
             readout(0, "X", x);
             readout(at_mid_x(192), "Y", y);
+            pointer(gt_sx(x), gt_sy(y));
         }
     }
     if(tabs && !full) {
