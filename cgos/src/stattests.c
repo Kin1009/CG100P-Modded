@@ -107,7 +107,7 @@ int st_lines(bool interval, int *k)
     char const *s = kinds[kd].lists;
     if(by_values && kinds[kd].values) s = kinds[kd].values;
     char t[12];
-    if(kd == SK_ANOVA) s = how_many == 2 ? "HIJY" : "HIY";
+    if(kd == SK_ANOVA) s = how_many == 2 ? "HIJYC" : "HIY";
     if(kd == SK_MODEL) {
         snprintf(t, sizeof t, "oz%s%sKTC",
                  model.model == GM_BINOMIAL ? "tv" : model.model == GM_POISSON ? "v"
@@ -347,7 +347,13 @@ void st_choose(bool interval)
 
 //--- Running ----------------------------------------------------------------------------
 
+#define SD_PLOT 4                       /* graph.dist: the Interaction Plot */
+
 static st_anova_t anova;
+/* two-way ANOVA's Interaction Plot: each cell's mean, from the heap */
+#define IP_MAX 20
+typedef struct { int ka, kb; double a[IP_MAX], mean[IP_MAX][IP_MAX]; } plot_t;
+static plot_t *ip;
 static gof_fit_t *fit;                  /* from the heap, kept for its screen */
 static int run_kind;
 /* what the graph shows: the statistic on its distribution */
@@ -566,6 +572,40 @@ static char const *run_model(void)
     return NULL;
 }
 
+/* v's place among the k sorted levels in at[], added if new */
+static int level(double *at, int *k, double v)
+{
+    int i = 0;
+    while(i < *k && at[i] < v) i++;
+    if(i < *k && at[i] == v) return i;
+    return -1;
+}
+
+static void add_level(double *at, int *k, double v)
+{
+    if(level(at, k, v) >= 0 || *k >= IP_MAX) return;
+    int i = (*k)++;
+    for(; i > 0 && at[i - 1] > v; i--) at[i] = at[i - 1];
+    at[i] = v;
+}
+
+/* the cell means for the plot (st_anova has checked a balanced layout) */
+static bool interaction(int n, double const *a, double const *b, double const *y)
+{
+    if(!ip && !(ip = malloc(sizeof *ip))) return false;
+    double bs[IP_MAX];
+    ip->ka = ip->kb = 0;
+    for(int i = 0; i < n; i++) {
+        add_level(ip->a, &ip->ka, a[i]);
+        add_level(bs, &ip->kb, b[i]);
+    }
+    int each = n / (ip->ka * ip->kb);
+    memset(ip->mean, 0, sizeof ip->mean);
+    for(int i = 0; i < n; i++)
+        ip->mean[level(ip->a, &ip->ka, a[i])][level(bs, &ip->kb, b[i])] += y[i] / each;
+    return true;
+}
+
 static char const *run_anova(void)
 {
     double *a, *b, *y;
@@ -577,6 +617,10 @@ static char const *run_anova(void)
     if(why) return why;
     stat_results_clear("ANOVA");
     st_view = SV_TABLE;
+    if(how_many == 2 && interaction(n, a, b, y)) {
+        graph.dist = SD_PLOT;
+        graph_ok = true;
+    }
     return NULL;
 }
 
@@ -633,9 +677,9 @@ static char const *test(int kd)
         stat_results_clear(kinds[kd].name);
         test_head(kd, "\xe6\x56\xe5\xc2", &r, SD_CHI2, r.df, 0);
         num_line("df", r.df);
-        char t[8];
-        snprintf(t, sizeof t, "Mat %c", 'A' + mat_exp);
-        stat_line("Expected", ':', t);
+        char t[24];
+        snprintf(t, sizeof t, " Expected:Mat %c", 'A' + mat_exp);
+        stat_line("", 0, t);
         dfree = r.df;
         return NULL;
     }
@@ -868,7 +912,7 @@ void st_table_draw(void)
         stat_fit_text(v, 20, t, sizeof t);
         text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK, t);
     }
-    stat_tabs_test(0);
+    stat_tabs_table(graph_ok);
 }
 
 void st_table_key(int k)
@@ -1155,6 +1199,46 @@ static double dens(double x)
 /* two statistics to show (a two-tailed test), the smaller first */
 static int value_count(void) { return graph.tail == ST_NE && graph.dist != SD_CHI2 ? 2 : 1; }
 
+static void thick_line(int x0, int y0, int x1, int y1, uint16_t c);
+
+/* Measured (2 x 2): A's levels a twentieth of their range in from the sides,
+   the means over 111.6 rows from row 176.3, a grid line a unit (1, 2 or 5 x
+   10^k when that is closer than 15 rows) and an open square at each mean */
+static void draw_plot(uint16_t col)
+{
+    double lo = ip->mean[0][0], hi = lo;
+    for(int i = 0; i < ip->ka; i++)
+        for(int j = 0; j < ip->kb; j++) {
+            if(ip->mean[i][j] < lo) lo = ip->mean[i][j];
+            if(ip->mean[i][j] > hi) hi = ip->mean[i][j];
+        }
+    double d = ip->a[ip->ka - 1] - ip->a[0], ys = 111.6 / (hi > lo ? hi - lo : 1);
+    gw.xmin = ip->a[0] - d / 20;
+    gw.xs = 378 / (d * 1.1);
+    gw.ys = ys;
+    gw.row0 = 176.3 + lo * ys;
+    double need = 15 / ys, p = pow(10, floor(log10(need)));
+    double step = p >= need ? p : 2 * p >= need ? 2 * p : 5 * p >= need ? 5 * p : 10 * p;
+    int right = at_right(381);
+    for(double v = ceil((gw.row0 - 191) / ys / step); v * step <= (gw.row0 - 27) / ys; v++) {
+        int r = (int)floor(gw.row0 - v * step * ys);
+        for(int x = 3; x <= right; x++) gpx(x, r, 0x07ff);
+        for(int x = 3; x <= 5; x++) gpx(x, r, OS_BLACK);
+    }
+    for(int i = 0; i < ip->ka; i++)
+        for(int y = 27; y <= plot_bottom(); y++) gpx(gcol(ip->a[i]), y, 0x07ff);
+    for(int j = 0; j < ip->kb; j++)
+        for(int i = 0; i < ip->ka; i++) {
+            int x = gcol(ip->a[i]), y = (int)floor(gw.row0 - ip->mean[i][j] * ys);
+            if(i + 1 < ip->ka)
+                thick_line(x, y, gcol(ip->a[i + 1]),
+                           (int)floor(gw.row0 - ip->mean[i + 1][j] * ys), col);
+            for(int u = -4; u <= 4; u++)
+                for(int w = -4; w <= 4; w++)
+                    if(abs(u) >= 3 || abs(w) >= 3) gpx(x + u, y + w, col);
+        }
+}
+
 static double value_at(int side)
 {
     if(value_count() == 1) return graph.stat;
@@ -1166,6 +1250,12 @@ static double value_at(int side)
 void st_graph_draw(void)
 {
     uint16_t col = popup_colours[colour];
+    if(graph.dist == SD_PLOT) {
+        stat_draw_blank();
+        draw_plot(col);
+        stat_tabs_test(1);
+        return;
+    }
     graph_window();
     stat_draw_blank();
     int right = at_right(381), ay = grow(0);
@@ -1212,6 +1302,13 @@ void st_graph_open(void) { gmode = gside = 0; }
 
 static void graph_tools(void)
 {
+    if(graph.dist == SD_PLOT) {         /* Trace is not built */
+        static popitem_t const t[2] = { { "Trace", NULL, 0 }, { "View Window", NULL, 0 } };
+        popup_whole_frame = true;
+        popup_list("Tools", t, 2, 0, st_graph_draw);
+        popup_whole_frame = false;
+        return;
+    }
     static char const *const names[4] = { "Calculate Z Value", "Calculate T Value",
         "Calculate CHI Value", "Calculate F Value" };
     popitem_t const it[3] = { { names[graph.dist], NULL, 0 }, { "Calculate P Value", NULL, 0 },

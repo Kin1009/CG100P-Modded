@@ -2357,6 +2357,8 @@ void stat_tabs_test(int kind)
              "Results");
 }
 
+void stat_tabs_table(bool graph) { tabs(graph ? TB_TEST_RESULTS : TB_RESULTS); }
+
 /* 11 x 10 (measured) */
 void stat_arrow(int x, int y, bool left)
 {

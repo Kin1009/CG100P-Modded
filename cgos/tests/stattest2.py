@@ -127,6 +127,17 @@ case('an1res_r', anf + RUN + K('RIGHT'))
 case('an1res_r3', anf + RUN + K('RIGHT RIGHT RIGHT'))
 case('an1res_r4', anf + RUN + K('RIGHT RIGHT RIGHT RIGHT'))
 case('an1tools', anf + RUN + K('TOOLS'))
+# two-way ANOVA: List 4 = factor A, List 5 = factor B
+AN2L = LISTS + K('RIGHT RIGHT RIGHT 1 EXE 1 EXE 1 EXE 1 EXE 2 EXE 2 EXE 2 EXE 2 EXE RIGHT' + ' UP' * 8
+                 + ' DOWN DOWN 1 EXE 1 EXE 2 EXE 2 EXE 1 EXE 1 EXE 2 EXE 2 EXE LEFT LEFT LEFT LEFT NEXTTAB PGUP PGUP OK 3')
+an2 = AN2L + kind(5) + K('DOWN OK 2') + TOP + K('DOWN DOWN DOWN OK 4 EXE DOWN OK 5 EXE DOWN OK 2 EXE')
+case('an2form', an2)
+case('an2res', an2 + K('DOWN OK'))
+case('an2resd2', an2 + K('DOWN OK DOWN DOWN DOWN'))
+case('an2resr', an2 + K('DOWN OK RIGHT'))
+case('an2graph', an2 + K('DOWN OK NEXTTAB'))
+case('an2gtools', an2 + K('DOWN OK NEXTTAB TOOLS'))
+
 # confidence intervals
 def ci(a, b): return TOP + K('DOWN OK %s %s' % (a, b))
 case('ciform', CI)

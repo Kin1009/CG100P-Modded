@@ -62,6 +62,7 @@ void stat_note_value(double v);                 /* ... of the line just added */
 int stat_gather(int xl, int yl, int fl, double **x, double **y, double **f, char const **why);
 void stat_draw_results(void);
 void stat_tabs_test(int kind);          /* 0 "Setup | Results", 1 "Results | Graph" */
+void stat_tabs_table(bool graph);       /* under a results table */
 void stat_draw_blank(void);             /* a clear screen with the status bar */
 void stat_arrow(int x, int y, bool left);       /* a table head's blue arrow */
 /* graph text in the OS's axis digits: centred on x, or ending at x */
