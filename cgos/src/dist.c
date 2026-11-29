@@ -216,10 +216,14 @@ static void field_text(double v, int len, char *out, int size)
         char ex[12];
         /* (\x0f: the OS's small capital E, measured on lists' results) */
         snprintf(ex, sizeof ex, "\x0f%s%02d", e < 0 ? "\x87" : "+", e < 0 ? -e : e);
-        int room = len - (int)strlen(ex);
+        /* (the long field holds one more: the E is narrow; measured
+           1.7764821E-33, and 8.3997960|64 shown without its 0) */
+        int room = len - (int)strlen(ex) + (len == 12);
         if(room < 1) room = 1;
         if((int)strlen(t) > room) t[room] = 0;
         int n = (int)strlen(t);
+        if(strchr(t, '.'))
+            while(t[n - 1] == '0') t[--n] = 0;
         if(n && t[n - 1] == '.') t[n - 1] = 0;
         snprintf(out, size, "%s%s", t, ex);
         return;
@@ -241,6 +245,23 @@ static void field_text(double v, int len, char *out, int size)
 static void num(double v, char *out, int size)
 {
     ev_num_text(v, 10, NEG, out, size);
+}
+
+/* A setting's value, on Setup and in View Window: cut (not rounded) to 10
+   characters (measured: 47.3020409|99, and 6.2831853|0|7 without its 0) */
+static void cut10(double v, char *out, int size)
+{
+    char t[48];
+    ev_num_text(v, 15, NEG, t, sizeof t);
+    char *dot = strchr(t, '.');
+    if(strlen(t) > 10 && dot && dot - t <= 10 && !strchr(t, 'E')) {
+        int n = 10;
+        t[n] = 0;
+        while(t[n - 1] == '0') t[--n] = 0;
+        if(t[n - 1] == '.') t[--n] = 0;
+        snprintf(out, size, "%s", t);
+    }
+    else num(v, out, size);
 }
 
 //--- Select -------------------------------------------------------------------------
@@ -366,8 +387,8 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
             m2_clip_x(0, FR_W - 1);
         }
         else {
-            char t[32];
-            num(*value_of(k), t, sizeof t);
+            char t[48];
+            cut10(*value_of(k), t, sizeof t);
             put_text(180, y, OSF_MATH, fg, t);
         }
         if(inv) {
@@ -905,7 +926,7 @@ static void draw_graph(void)
 
     /* "x" at the right end of the axis, with the labels' white shadow */
     static uint16_t const xl[9] = {0x6380,0xf780,0xb600,0x1e00,0x1c00,0x3c00,0x3680,0xf780,0xe300};
-    for(int shadow = 1; shadow >= 0 && axis_names; shadow--)
+    for(int shadow = 1; shadow >= 0 && axis_names && !zmode(); shadow--)      /* (nor on Z) */
         for(int r = 0; r < 9; r++)
             for(int b = 0; b < 16; b++)
                 if((xl[r] >> (15 - b)) & 1)
@@ -1327,6 +1348,7 @@ static void descriptions(void)
             uint16_t *line = gint_vram + DWIDTH * (FR_Y + at_mid_y(y)) + FR_X + at_mid_x(0);
             memmove(line + 341, line + 340, 17 * sizeof *line);
         }
+        bar(at_mid_x(353), at_mid_y(182), at_mid_x(354), at_mid_y(183), OS_WHITE);
         for(int r = 0; r < 5 && top + r < n; r++)
             if(text[top + r])
                 put_text(at_mid_x(43), at_mid_y(61 + 18 * r), OSF_MENU, OS_BLACK, OSD(text[top + r]));
@@ -1454,11 +1476,13 @@ static void view_window(void)
         it[i].value = NULL;
         it[i].flags = i ? POP_VALUE : POP_CHEVRON;
         if(i) {
-            field_text(v[i - 1], 10, t[i - 1], sizeof t[0]);
+            if(v[i - 1] != 0 && fabs(v[i - 1]) < 0.01) field_text(v[i - 1], 10, t[i - 1], sizeof t[0]);
+            else cut10(v[i - 1], t[i - 1], sizeof t[0]);
             it[i].value = t[i - 1];
         }
     }
     int sel = 0;
+    full = true;            /* measured: the graph behind has no tab bar */
     while(1) {
         int r = menu("View Window", it, 11, sel, behind_value);
         if(r < 0 && popup_typed < 0) return;
@@ -1699,8 +1723,9 @@ static void key_results(int k)
 {
     if(k == K_BACK || k == K_PREVTAB) { screen = 1; return; }
     if(st[dsel].list) { key_list_results(k); return; }
-    if(k == K_LEFT && focus > 0) focus--;
-    if(k == K_RIGHT && focus < nfields() - 1) focus++;
+    /* (measured: moving the highlight also puts the tab bar away) */
+    if(k == K_LEFT && focus > 0) { focus--; full = true; }
+    if(k == K_RIGHT && focus < nfields() - 1) { focus++; full = true; }
     if(k == K_OK) full = !full;
     else if(k == K_NEXTTAB) full = true;
     else if(k == K_TOOLS) results_tools();

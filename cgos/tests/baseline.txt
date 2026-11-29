@@ -1,5 +1,5 @@
 simtest 263 273
-disttest 226 226
+disttest 278 278
 gttest2 348 453
 eqtest 239 239
 stattest 486 488
