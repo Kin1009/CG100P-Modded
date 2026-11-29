@@ -15,6 +15,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "catalog.h"
+#include "fn_prep.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -806,7 +807,7 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
         m2_measure(it->b, &bw, &bu, &bd);
         *w = 62 + aw + 17 + 3 + 6 + 23 + bw + 2 + (it->code == 2 ? BIG_ADV : 0);
         *up = 15; if(au > *up) *up = au;
-        *down = 33; if(17 + bd > *down) *down = 17 + bd; if(ad > *down) *down = ad;
+        *down = 35; if(19 + bd > *down) *down = 19 + bd; if(ad > *down) *down = ad;   /* the result under it: measured */
         break;
     case IT_INTEG: {
         int cw, cu, cd;
@@ -1290,6 +1291,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
 {
     out[0] = 0;
     ascii_expr(e, out, 0, size);
+    fn_prep(out, size);      /* nPr, Rmdr, Ran#, d²/dx², SolveN...: fn_solve.c */
 }
 
 

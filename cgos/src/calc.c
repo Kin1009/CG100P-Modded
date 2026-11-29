@@ -346,7 +346,7 @@ static void draw_screen(void);
 
 /* CG100+ Working viewer: the question, then the method lines; UP/DOWN and
    LEFT/RIGHT scroll, any other key returns */
-static void show_working(entry_t const *h)
+void working_view(expr_t const *q, expr_t *const *work, int nwork)
 {
     int top = 0, hx = 0;
     key_wait_release();
@@ -356,8 +356,8 @@ static void show_working(entry_t const *h)
                   : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
         m2_clip(23, BOTTOM);
         int y = TOP - top, H = 0, W = 0;
-        for(int i = -1; i < h->nwork; i++) {
-            expr_t const *e = i < 0 ? h->expr : h->work[i];
+        for(int i = -1; i < nwork; i++) {
+            expr_t const *e = i < 0 ? q : work[i];
             int start[MAXROWS + 1], rows = term_rows(e, start);
             for(int r = 0; r < rows; r++) {        /* too wide: on several rows, the rest indented */
                 expr_t part = rows > 1 ? row_part(e, start, r) : *e;
@@ -386,6 +386,7 @@ static void show_working(entry_t const *h)
         else if(k != K_SHIFT && k != K_ALPHA) return;
     }
 }
+static void show_working(entry_t const *h) { working_view(h->expr, h->work, h->nwork); }
 
 /* What a popup sees behind it: the screen without the cursor */
 static void draw_behind(void)

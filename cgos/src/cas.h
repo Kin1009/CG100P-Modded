@@ -24,7 +24,9 @@ enum { C_NUM, C_FLT, C_SYM, C_FN, C_POW, C_MUL, C_ADD, C_REL, C_LIST };
 enum { F_SIN, F_COS, F_TAN, F_ASIN, F_ACOS, F_ATAN, F_SINH, F_COSH, F_TANH,
        F_ASINH, F_ACOSH, F_ATANH, F_LN, F_ABS, F_COUNT };
 /* Symbols: 0-25 are A-Z, then: */
-enum { S_X = 26, S_THETA, S_R, S_PI, S_E, S_I, S_INF, S_C, S_K1, S_K2, S_K3, S_N, S_COUNT };
+enum { S_X = 26, S_THETA, S_R, S_PI, S_E, S_I, S_INF, S_C, S_K1, S_K2, S_K3, S_N,
+       S_F0, S_COUNT = S_F0 + 10 };   /* S_F0..: the Formula Solver's fields (never typed) */
+extern char const *cas_slot_name[10];  /* how cas_show writes S_F0.. (Casio codes) */
 /* Relations (C_REL's kind) */
 enum { R_EQ, R_LT, R_GT, R_LE, R_GE, R_NE };
 enum { CAS_OK, CAS_MEMORY, CAS_MATH, CAS_SYNTAX };
@@ -133,7 +135,14 @@ cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) *
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym */
-cx cas_trigexpand(cx f);                              /* compound and multiple angles written out */
+cx cas_trigexpand(cx f);
+cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */
+cx cas_firstp(cx f, int sym);                           /* first principles, h as H */
+int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*rem = p(a)) */
+int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction: 1, 0 step fails, -1 base fails */
+cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/roots routes, roots checked (Working) */
+cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
+int cas_showthat(cx l, cx r, int sym, double *where);   /* lines from l to r: 1 shown, 2 only numerically, 0 not equal, -1 cannot */                              /* compound and multiple angles written out */
 cx cas_rationalise(cx f);                             /* a surd bottom made rational */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
@@ -144,10 +153,12 @@ int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump
 void cas_work_reset(void);
 void cas_work(char const *label, cx a);
 int cas_work_n(void);
+void cas_work_trim(int n);              /* forget the lines after the first n */
 char const *cas_work_label(int i);
 cx cas_work_expr(int i);
 extern struct expr **cas_work_rows;    /* set by cas_line on success: the rows (caller frees) */
 extern int cas_work_nrows;
+void cas_render_work(void);           /* the logged lines into cas_work_rows (cas_cmd.c) */
 
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;

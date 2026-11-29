@@ -50,6 +50,13 @@ int main(void)
             else if(!strcmp(name, "texpand")) r = cas_trigexpand(e[0]);
             else if(!strcmp(name, "rational")) r = cas_rationalise(e[0]);
             else if(!strcmp(name, "logs")) r = cas_logcombine(e[0]);
+            else if(!strcmp(name, "stat")) r = cas_statpts(e[0], S_X);
+            else if(!strcmp(name, "range")) r = cas_fnrange(e[0], S_X, e[1], e[2]);
+            else if(!strcmp(name, "firstp")) r = cas_firstp(e[0], S_X);
+            else if(!strcmp(name, "fthm")) { cx rem; printf("OK FTHM %d\n", cas_factorthm(e[0], S_X, e[1], &rem)); continue; }
+            else if(!strcmp(name, "induct")) { printf("OK INDUCT %d\n", cas_induct(e[0], cas_main_symbol(e[0]), e[1], cas_main_symbol(e[1]))); continue; }
+            else if(!strcmp(name, "solvem")) r = cas_solve_more(e[0], S_X);
+            else if(!strcmp(name, "show")) { double w; printf("OK SHOW %d\n", cas_showthat(e[0], e[1], S_X, &w)); continue; }
             else if(!strcmp(name, "sign")) { double fa, fb; bool j; int v = cas_signchange(e[0], S_X, e[1], e[2], &fa, &fb, &j); printf("OK SIGN %d %.6f %.6f %d\n", v, fa, fb, (int)j); continue; }
             else if(!strcmp(name, "verify")) { int v = cas_verify(e[0], e[1], S_X, &w); printf("OK VERIFY %d\n", v); continue; }
             if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }

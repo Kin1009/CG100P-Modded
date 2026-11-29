@@ -687,7 +687,9 @@ double cas_eval(cx a, double const *sv)
 
 static char const *const fn_names[F_COUNT] = { "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh",
     "asinh", "acosh", "atanh", "log", "Abs" };
-static char const *const sym_names[S_COUNT - 26] = { "x", "theta", "r", "pi", "E", "I", "oo", "C", "K1", "K2", "K3", "n" };
+static char const *const sym_names[S_COUNT - 26] = { "x", "theta", "r", "pi", "E", "I", "oo", "C", "K1", "K2", "K3", "n",
+    "F0", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9" };
+char const *cas_slot_name[10];
 static char const *const rel_names[6] = { "==", "<", ">", "<=", ">=", "!=" };
 
 static int put(char *out, int n, int size, char const *s)
@@ -1232,6 +1234,7 @@ void cas_work(char const *label, cx a)
     work[nwork++].a = a;
 }
 int cas_work_n(void) { return nwork; }
+void cas_work_trim(int n) { if(n >= 0 && n < nwork) nwork = n; }
 char const *cas_work_label(int i) { return work[i].label; }
 cx cas_work_expr(int i) { return work[i].a; }
 
