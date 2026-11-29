@@ -2168,22 +2168,28 @@ static bool solve(void)
             /* words only: wrapped at the spaces, the rest indented */
             char const *s = whole;
             char part[FB_ROWLEN + 80];
-            while(os_text_width(OSF_MATH, s) > at_right(372) && nres < FB_ROWS - 2) {
-                int cut = 0;
-                for(int k = 1; s[k]; k++) {
-                    if(s[k] != ' ') continue;
-                    memcpy(part, s, k);
-                    part[k] = 0;
-                    if(os_text_width(OSF_MATH, part) > at_right(372) - (s != whole ? 18 : 0)) break;
-                    cut = k;
-                }
+            bool numbered = whole[0] >= '0' && whole[0] <= '9';
+            while(os_text_width(OSF_MATH, s) > at_right(372) - (s != whole ? 18 : 0) && nres < FB_ROWS - 2) {
+                /* a numbered line's new row starts at an = or a +, or after "M(A):";
+                   if none of those fits, and in a sentence, at a space */
+                int cut = 0, skip = 0;
+                for(int pass = numbered ? 0 : 1; pass < 2 && !cut; pass++)
+                    for(int k = 1; s[k]; k++) {
+                        bool good = s[k] == '=' || s[k] == '+' || (s[k] == ' ' && s[k - 1] == ':');
+                        if(pass ? s[k] != ' ' : !good) continue;
+                        memcpy(part, s, k);
+                        part[k] = 0;
+                        if(os_text_width(OSF_MATH, part) > at_right(372) - (s != whole ? 18 : 0)) break;
+                        cut = k;
+                        skip = s[k] == ' ';
+                    }
                 if(!cut) break;
                 snprintf(part, sizeof part, "%s%.*s", s != whole ? " " : "", cut, s);
                 expr_t *l = m2_new(NULL, 0, false);
                 cursor_t lc = { l, 0 };
                 m2_insert_string(&lc, part);
                 res[nres++] = l;
-                s += cut + 1;
+                s += cut + skip;
             }
             cursor_t lc = { e, 0 };
             if(s != whole) m2_insert_string(&lc, " ");
