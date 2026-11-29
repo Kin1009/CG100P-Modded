@@ -19,7 +19,7 @@
 - Result variables p, xInv, x1InvN, x2InvN, zLow, zUp, tLow, tUp, typed from Catalog > Variable Data >
   Distribution (2p works). *xInv is stored too.
 - The discrete-inverse **warning dialog** (Area, xInv, Area-unit, *xInv, OK). When p = 1 the unit is 0.1.
-  BACK closes it on the real OS.
+  OK and BACK close it on the real OS.
 - Catalog P( Q( R( now evaluate; before, they gave Syntax ERROR. A typed P( is still the variable P times a
   bracket. No mkcatalog.py change was needed: every item was already listed.
 - fndisttest also compares 18 screens pixel for pixel with real-OS frames
@@ -58,7 +58,7 @@ touches no file this branch changed.
   Not checked because of this:
   - InvGeoCD(0,p) and InvHypergeoCD(0,...) (we give the lowest value in the support);
   - a CD with Lower omitted and a negative Upper (we give 0);
-  - AC on the warning (we close it, like BACK). OK, EXE and 1 are the dialog's OK row; only BACK was measured.
+  - AC, EXE and 1 on the warning (all close it here; only OK and BACK were pressed on the OS).
 - t( after a real 1-Variable calculation: not run on the OS, because it means editing the shared lists. The
   simulator runs one app at a time, so the stat.c -> t( link is not tested either. The formula is the manual's.
   The result is kept only while CG100+ is running.
