@@ -136,6 +136,7 @@ int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal whe
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym */
 cx cas_trigexpand(cx f);
+cx cas_rth(cx r, cx n, cx p);                           /* P(r-th success on trial n) */
 cx cas_circle(cx eq);                                   /* circle in X, Y: {centre, radius} */
 cx cas_circle3(cx p, cx q, cx r);                      /* circle through 3 points: equation in X, Y */
 int cas_transf(cx f, cx g, int sym);                    /* names the transformation f -> g (Working has the details) */

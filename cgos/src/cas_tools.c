@@ -1487,3 +1487,27 @@ cx cas_circle3(cx p, cx q, cx r)
     cas_work("So", c_rel(R_EQ, circ, ZERO));
     return cas_circle(c_rel(R_EQ, circ, ZERO)) ? c_rel(R_EQ, circ, ZERO) : 0;
 }
+
+//--- r-th success on trial n (PG55) ----------------------------------------------------------------
+
+static cx ncr(int64_t n, int64_t k)
+{
+    cx c = ONE;
+    for(int64_t i = 1; i <= k; i++) c = c_mul(c, c_rat(n - k + i, i));
+    return c;
+}
+
+/* P(the r-th success is on trial n) = C(n-1, r-1) p^r (1-p)^(n-r) */
+cx cas_rth(cx r, cx n, cx p)
+{
+    int64_t R, N;
+    if(!c_integer(r, &R) || !c_integer(n, &N) || R < 1 || N < R || N > 200) return 0;
+    cas_work("The first n-1 trials hold r-1 successes, then a success:", 0);
+    cx c = ncr(N - 1, R - 1);
+    cas_work("C(n-1, r-1)=", c);
+    cx v = c_mul(c, c_mul(c_powi(p, (int)R), c_powi(c_sub(ONE, p), (int)(N - R))));
+    if(first_letter(p) < 0) v = cas_simplify(v);         /* with a letter: left factorised */
+    cas_work("P=C(n-1,r-1) p^r (1-p)^(n-r)=", v);
+    if(!c_has_float(v) && first_letter(v) < 0) cas_work("=", c_flt(cas_eval(v, NULL)));
+    return v;
+}

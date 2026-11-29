@@ -138,3 +138,6 @@ tool circle;2X^(2)+2Y^(2)+8X=10
 tool circle3;{0,0};{4,0};{0,6}
 tool circle3;{0,0};{1,1};{2,2}
 tool circle;X^(2)+2Y^(2)=4
+tool rth;3;10;0.2
+tool rth;1;4;1/6
+tool rth;2;5;P
