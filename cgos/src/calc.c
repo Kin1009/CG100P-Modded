@@ -26,6 +26,8 @@
 #include "err_assets.h"
 #include "eval.h"
 #include "bigint.h"
+#include "settings.h"
+#include "vars.h"
 #include <stdlib.h>
 
 #include <math.h>
@@ -329,7 +331,6 @@ static void draw_screen(void)
 
 //--- Error popup -----------------------------------------------------------------
 
-static bool set_reasons, set_bigint;
 static void error_popup(char const *msg)
 {
     draw_screen();
@@ -352,126 +353,7 @@ static void error_popup(char const *msg)
 
 //--- Menus: SETTINGS, VARIABLE, CATALOG (contents read off the real OS) -----------
 
-#define complex_mode ev_complex
-//static int complex_mode;   /* 0 Real, 1 a+bi, 2 r∠θ (shown only, for now) */
-static bool format_menu;     /* Settings > FORMAT Key: Toggle (false) or Menu */
-static int display_mode;     /* 0 Norm1 */
-
-/* Settings survive restarts: saved to CG100P.CFG when the Settings menu
-   closes, read once when Calculate first opens */
-typedef struct { uint32_t magic; uint8_t angle, bigint, format_menu, complex, full, reasons, backlight; } cfg_t;
-#define CFG_MAGIC 0x43473132u      /* "CG12" (no master switch: one setting each) */
-
-void calc_save_settings(void)
-{
-    cfg_t c = { CFG_MAGIC, (uint8_t)ev_angle, set_bigint, format_menu, (uint8_t)complex_mode, os_full_screen, set_reasons, (uint8_t)os_backlight };
-    /* the OS call drops a USB link that is open; open it again after */
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
-    file_write("CG100P.CFG", &c, sizeof c);
-    if(usb) cg_remote_start();
-}
-
-void calc_load_settings(void)
-{
-    cfg_t c;
-    if(file_read("CG100P.CFG", &c, sizeof c) != (int)sizeof c || c.magic != CFG_MAGIC) return;
-    ev_angle = c.angle <= ANGLE_GRA ? c.angle : ANGLE_RAD;
-    set_bigint = c.bigint == 1;
-    set_reasons = c.reasons == 1;
-    format_menu = c.format_menu;
-    complex_mode = c.complex <= 2 ? c.complex : 0;
-    os_full_screen = c.full == 1;
-    os_backlight = c.backlight <= 34 ? c.backlight : 0;
-}
-
-static void settings_menu_(void);
-static void settings_menu(void)
-{
-    settings_menu_();
-    calc_save_settings();
-}
-
-static void settings_menu_(void)
-{
-    static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
-    static char const *const angle_val[3] = { "Degree", "Radian", "Gradian" };
-    static int const angle_code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
-    static char const *const cplx[3] = { "Real", "a+b\x7f\x50", "r\x7f\x54\xe6\x47" };
-    int sel = 0;
-    while(1) {
-        int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-        popitem_t items[11] = {
-            { "Angle", angle_val[ai], POP_CHEVRON },
-            { "Complex Mode", cplx[complex_mode], POP_CHEVRON },
-            { "Display", "Norm1", POP_CHEVRON },
-            { "Fraction Result", "\x01", POP_CHEVRON },
-            { "Simplify", "Auto", POP_CHEVRON },
-            { "\x86\xe6\x4f Result", NULL, POP_TOGGLE_ON },
-            { "\xa9" "10\xe5\xb5 Key", "", POP_CHEVRON },
-            { "Show Option Numbers", NULL, POP_TOGGLE_ON },
-            { "FORMAT Key", format_menu ? "Menu" : "Toggle", POP_CHEVRON },
-            /* CG100+: two settings Casio does not have */
-            { "Unlimited Integers", NULL, set_bigint ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-            { "Error Reasons", NULL, set_reasons ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-        };
-        sel = popup_list("Settings", items, 11, sel, draw_behind);
-        if(sel < 0) return;
-        if(sel == 0) {
-            popitem_t o[3];
-            for(int i = 0; i < 3; i++) {
-                o[i].label = angles[i]; o[i].value = NULL;
-                o[i].flags = POP_CHECK_ANY | (i == ai ? POP_CHECK : 0);
-            }
-            int c = popup_list("Settings > Angle", o, 3, ai, draw_behind);
-            if(c >= 0) ev_angle = angle_code[c];
-        }
-        if(sel == 1) {
-            popitem_t o[3];
-            for(int i = 0; i < 3; i++) {
-                o[i].label = cplx[i]; o[i].value = NULL;
-                o[i].flags = POP_CHECK_ANY | (i == complex_mode ? POP_CHECK : 0);
-            }
-            int c = popup_list("Settings > Complex Mode", o, 3, complex_mode, draw_behind);
-            if(c >= 0) complex_mode = c;
-        }
-        if(sel == 9) { set_bigint = !set_bigint; continue; }
-        if(sel == 10) { set_reasons = !set_reasons; continue; }
-        if(sel == 8) {
-            popitem_t o[2] = { { "Toggle", NULL, POP_CHECK_ANY | (format_menu ? 0 : POP_CHECK) },
-                               { "Menu", NULL, POP_CHECK_ANY | (format_menu ? POP_CHECK : 0) } };
-            int c = popup_list("Settings > FORMAT Key", o, 2, format_menu, draw_behind);
-            if(c >= 0) format_menu = (c == 1);
-        }
-        if(sel == 2) {
-            popitem_t o[3] = { { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
-                               { "Sci", NULL, POP_CHEVRON | POP_CHECK_ANY },
-                               { "Norm", NULL, POP_CHEVRON | POP_CHECK_ANY | POP_CHECK } };
-            popup_list("Settings > Display", o, 3, 2, draw_behind);
-        }
-    }
-}
-
-static void variable_menu(void)
-{
-    static char const *const top[5] = { "Alpha", "Function", "Vector", "Matrix", "List" };
-    popitem_t items[5];
-    for(int i = 0; i < 5; i++) { items[i].label = top[i]; items[i].value = NULL; items[i].flags = POP_CHEVRON; }
-    int c = popup_list("Variable", items, 5, 0, draw_behind);
-    if(c != 0) return;
-    static char labels[26][2];
-    static char values[26][24];
-    popitem_t v[26];
-    for(int i = 0; i < 26; i++) {
-        labels[i][0] = 'A' + i; labels[i][1] = 0;
-        double d = ev_vars[i].d;
-        if(d == (long long)d && d > -1e9 && d < 1e9) snprintf(values[i], 24, "%lld", (long long)d);
-        else snprintf(values[i], 24, "%.6g", d);
-        v[i].label = labels[i]; v[i].value = values[i]; v[i].flags = POP_CHEVRON;
-    }
-    c = popup_list("Variable", v, 26, 0, draw_behind);
-    if(c >= 0) { char t[2] = { (char)('A' + c), 0 }; m2_insert_string(&cur, t); }
-}
+#define format_menu set_format_menu
 
 /* Catalog: categories and the functions they insert (Casio-coded text,
    or a template). Entries without an action are listed but do nothing yet. */
@@ -823,8 +705,8 @@ os_next_t calc_run(void)
         if((k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG) && mod != MOD_SHIFT) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
             sel = -1;
-            if(k == K_SETTINGS) settings_menu();
-            if(k == K_VARIABLE) variable_menu();
+            if(k == K_SETTINGS) settings_menu(draw_behind);
+            if(k == K_VARIABLE) varmenu_run(&cur, draw_behind);
             if(k == K_CATALOG) catalog_menu();
             continue;
         }
