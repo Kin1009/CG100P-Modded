@@ -51,6 +51,8 @@ int main(void)
             else if(!strcmp(name, "rational")) r = cas_rationalise(e[0]);
             else if(!strcmp(name, "logs")) r = cas_logcombine(e[0]);
             else if(!strcmp(name, "stat")) r = cas_statpts(e[0], S_X);
+            else if(!strcmp(name, "circle")) r = cas_circle(e[0]);
+            else if(!strcmp(name, "circle3")) r = cas_circle3(e[0], e[1], e[2]);
             else if(!strcmp(name, "transf")) { printf("OK TRANSF %d\n", cas_transf(e[0], e[1], S_X)); continue; }
             else if(!strcmp(name, "fixedpt")) r = cas_fixedpt(e[0], S_X, e[1], 6);
             else if(!strcmp(name, "zsolve")) r = cas_zsolve(e[0]);

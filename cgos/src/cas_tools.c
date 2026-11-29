@@ -1432,3 +1432,58 @@ int cas_transf(cx f, cx g, int s)
     cas_work("No single translation, stretch or reflection found", 0);
     return 0;
 }
+
+//--- Circles (PG49) ------------------------------------------------------------------------------
+
+/* x^2 + y^2 + Dx + Ey + F = 0 (X, Y): {centre, radius} by completing the square */
+cx cas_circle(cx eq)
+{
+    int X = 23, Y = 24;
+    cx f = cas_expand(c_type(eq) == C_REL ? c_sub(c_arg(eq, 0), c_arg(eq, 1)) : eq);
+    cx cx_[3], cy[3];
+    if(cas_poly(f, X, cx_, 2) != 2 || cas_poly(cx_[0], Y, cy, 2) != 2) return 0;
+    cx a = cx_[2];
+    /* the same x\xe5\xc2 and y\xe5\xc2 coefficient, no xy term */
+    if(c_cmp(a, cy[2]) || !c_free_of(a, Y) || !c_free_of(cx_[1], Y)) return 0;
+    cx D = cas_simplify(c_div(cx_[1], a)), E = cas_simplify(c_div(cy[1], a)), F = cas_simplify(c_div(cy[0], a));
+    cx h = cas_simplify(c_div(c_neg(D), c_int(2))), k = cas_simplify(c_div(c_neg(E), c_int(2)));
+    cx r2 = cas_simplify(c_sub(c_add(c_mul(h, h), c_mul(k, k)), F));
+    cas_work("Complete the square:", c_rel(R_EQ, c_add(c_powi(c_sub(c_sym(X), h), 2), c_powi(c_sub(c_sym(Y), k), 2)), r2));
+    cas_work("Centre:", c_list((cx[]){ h, k }, 2));
+    if(cas_eval(r2, NULL) <= 0) { cas_work("r\xe5\xc2 is not positive: not a circle", 0); return 0; }
+    cx r = cas_simplify(c_sqrt(r2));
+    cas_work("Radius:", r);
+    return c_list((cx[]){ c_list((cx[]){ h, k }, 2), r }, 2);
+}
+
+/* the circle through three points */
+cx cas_circle3(cx p, cx q, cx r)
+{
+    cx P[3], Q[3], R[3];
+    int a, b, c;
+    if(!vec3(p, P, &a) || !vec3(q, Q, &b) || !vec3(r, R, &c) || a != 2 || b != 2 || c != 2) return 0;
+    int D = 3, E = 4, F = 5;
+    cx eqs[3];
+    cx const *pts[3] = { P, Q, R };
+    for(int i = 0; i < 3; i++) {
+        cx const *v = pts[i];
+        eqs[i] = c_rel(R_EQ, c_add(c_add(c_mul(c_sym(D), v[0]), c_mul(c_sym(E), v[1])), c_sym(F)),
+                       c_neg(c_add(c_mul(v[0], v[0]), c_mul(v[1], v[1]))));
+    }
+    cas_work("x\xe5\xc2+y\xe5\xc2+Dx+Ey+F=0 through each point:", c_list(eqs, 3));
+    int st = 0;
+    cx sol = cas_simult(eqs, 3, &st);
+    if(cas_error || !sol || st) { cas_work("The points are on a line: no circle", 0); return 0; }
+    cx dv = 0, ev = 0, fv = 0;
+    for(int i = 0; i < c_n(sol); i++) {
+        cx s = c_arg(sol, i);
+        if(c_type(s) != C_REL || c_type(c_arg(s, 0)) != C_SYM) continue;
+        if(c_kind(c_arg(s, 0)) == D) dv = c_arg(s, 1);
+        if(c_kind(c_arg(s, 0)) == E) ev = c_arg(s, 1);
+        if(c_kind(c_arg(s, 0)) == F) fv = c_arg(s, 1);
+    }
+    if(!dv || !ev || !fv) return 0;
+    cx circ = c_add(c_add(c_add(c_add(c_powi(c_sym(23), 2), c_powi(c_sym(24), 2)), c_mul(dv, c_sym(23))), c_mul(ev, c_sym(24))), fv);
+    cas_work("So", c_rel(R_EQ, circ, ZERO));
+    return cas_circle(c_rel(R_EQ, circ, ZERO)) ? c_rel(R_EQ, circ, ZERO) : 0;
+}

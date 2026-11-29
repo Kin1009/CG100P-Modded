@@ -12,14 +12,14 @@
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
-       OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT, OP_STATPTS, OP_FIRSTP, OP_FACTORTHM, OP_INDUCT, OP_FNRANGE, OP_DTABLE, OP_CPDF, OP_MDET, OP_MINV, OP_VANGLE, OP_VMEET, OP_VPLANE, OP_VDIST, OP_ZSOLVE, OP_PCART, OP_PAREA, OP_FIXEDPT, OP_TRANSF };
+       OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT, OP_STATPTS, OP_FIRSTP, OP_FACTORTHM, OP_INDUCT, OP_FNRANGE, OP_DTABLE, OP_CPDF, OP_MDET, OP_MINV, OP_VANGLE, OP_VMEET, OP_VPLANE, OP_VDIST, OP_ZSOLVE, OP_PCART, OP_PAREA, OP_FIXEDPT, OP_TRANSF, OP_CIRCLE, OP_CIRCLE3 };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
     { "compsq(", OP_COMPSQ }, { "polydiv(", OP_POLYDIV }, { "sumseries(", OP_SUMSERIES }, { "newton(", OP_NEWTON },
     { "trap(", OP_TRAP }, { "implicit(", OP_IMPLICIT }, { "paramdiff(", OP_PARAMDIFF }, { "verify(", OP_VERIFY },
     { "limit(", OP_LIMIT }, { "inverse(", OP_INVERSE }, { "texpand(", OP_TEXPAND }, { "rationalise(", OP_RATIONALISE },
-    { "logcombine(", OP_LOGCOMBINE }, { "signchange(", OP_SIGNCHANGE }, { "showthat(", OP_SHOWTHAT }, { "statpts(", OP_STATPTS }, { "firstp(", OP_FIRSTP }, { "factorthm(", OP_FACTORTHM }, { "induct(", OP_INDUCT }, { "fnrange(", OP_FNRANGE }, { "dtable(", OP_DTABLE }, { "cpdf(", OP_CPDF }, { "mdet(", OP_MDET }, { "minv(", OP_MINV }, { "vangle(", OP_VANGLE }, { "vmeet(", OP_VMEET }, { "vplane(", OP_VPLANE }, { "vdist(", OP_VDIST }, { "zsolve(", OP_ZSOLVE }, { "pcart(", OP_PCART }, { "parea(", OP_PAREA }, { "fixedpt(", OP_FIXEDPT }, { "transf(", OP_TRANSF },
+    { "logcombine(", OP_LOGCOMBINE }, { "signchange(", OP_SIGNCHANGE }, { "showthat(", OP_SHOWTHAT }, { "statpts(", OP_STATPTS }, { "firstp(", OP_FIRSTP }, { "factorthm(", OP_FACTORTHM }, { "induct(", OP_INDUCT }, { "fnrange(", OP_FNRANGE }, { "dtable(", OP_DTABLE }, { "cpdf(", OP_CPDF }, { "mdet(", OP_MDET }, { "minv(", OP_MINV }, { "vangle(", OP_VANGLE }, { "vmeet(", OP_VMEET }, { "vplane(", OP_VPLANE }, { "vdist(", OP_VDIST }, { "zsolve(", OP_ZSOLVE }, { "pcart(", OP_PCART }, { "parea(", OP_PAREA }, { "fixedpt(", OP_FIXEDPT }, { "transf(", OP_TRANSF }, { "circle3(", OP_CIRCLE3 }, { "circle(", OP_CIRCLE },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -273,6 +273,19 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             m2_insert_string(&c, t);
             *code = EV_OK;
             return true; }
+        case OP_CIRCLE:
+            r = cas_circle(a);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not a circle in X and Y"; return true; }
+            break;
+        case OP_CIRCLE3: {
+            cx e[2] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 2) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            if(ne != 2) { *code = EV_MATH; ev_reason = "circle3({x,y},{x,y},{x,y})"; return true; }
+            r = cas_circle3(a, e[0], e[1]);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "The points are on a line"; return true; }
+            break; }
         case OP_TRANSF: {
             /* transf(f, g): y=f(x) to y=g(x) */
             if(*s != ',') { *code = EV_MATH; ev_reason = "transf(f, g)"; return true; }
