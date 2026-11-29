@@ -131,6 +131,12 @@ cx cas_trap(cx f, int sym, cx a, cx b, int n);        /* trapezium rule, n strip
 cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
+cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
+cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym */
+cx cas_trigexpand(cx f);                              /* compound and multiple angles written out */
+cx cas_rationalise(cx f);                             /* a surd bottom made rational */
+cx cas_logcombine(cx f);                              /* one logarithm */
+int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
 
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */
