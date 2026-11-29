@@ -6,8 +6,6 @@ stat2_frames/. Every pixel is compared, in RGB565.
 import io, os, subprocess, sys
 import numpy as np
 from PIL import Image
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from conform import cursor_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 env = dict(os.environ, SIM_APP='stat', SIM_VANILLA='1')
 words = sys.argv[1:]
@@ -58,6 +56,7 @@ case('pval', p2v + RUN + RUN + K('TOOLS 2'))
 # Data: Variable: x-bar from the list run, n = 20 from the proportion test
 v = p1v + RUN + K('PREVTAB') + kind(1, 1) + K('DOWN')
 case('datapop', v + K('OK'))
+case('mupop', v + K('OK 2 DOWN OK'))
 case('z1var', v + K('OK 2'))
 case('z1varbot', v + K('OK 2') + D(6))
 case('z1varres', v + K('OK 2') + D(6) + RUN)
@@ -81,8 +80,8 @@ tp = tl + TOP + K('UP UP UP OK 1')
 case('poolon', tp)
 case('pooledres', tp + RUN)
 case('pooledres2', tp + RUN + K('PGDOWN'))
-case('restools', tp + RUN + K('PGDOWN TOOLS'))
-case('savedlg', tp + RUN + K('PGDOWN TOOLS 1'))
+case('restools', tl + RUN + K('PGDOWN TOOLS'))
+case('savedlg', tl + RUN + K('PGDOWN TOOLS 1'))
 lr = HT + kind(2, 3)
 case('lrform', lr)
 case('lrres', lr + RUN)
@@ -179,9 +178,8 @@ for name, keys in cases.items():
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open(ref).convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
-    if name == 'savedlg':   # Casio's text cursor blinks: not compared (as stattest.py)
-        dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
-        d &= ~(cursor_mask(dark(ima)) | cursor_mask(dark(imb)))
+    if name == 'savedlg':   # Casio's text cursor blinks (off in this frame): its box
+        d[144:166, 290:306] = False
     n = int(d.sum())
     good += n == 0; pixels += n
     box = ''

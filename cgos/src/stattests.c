@@ -229,13 +229,8 @@ void st_open(int f, bool interval)
     case 'A': {
         char const *label, *rhs;
         alt_texts(kind_of(interval), &label, &rhs);
-        char s[3][12], title[24];
-        char const *items[3];
-        static char const rel[3] = { 0x11, '<', '>' };
-        for(int i = 0; i < 3; i++) {
-            snprintf(s[i], sizeof s[i], "%c%s", rel[i], rhs);
-            items[i] = s[i];
-        }
+        char title[24];
+        static char const *const items[3] = { "\x11", "<", ">" };      /* measured */
         snprintf(title, sizeof title, "%s:", label);
         r = choose_of(title, items, 3, tdata_tail, tdata_tail);
         if(r >= 0) tdata_tail = r;

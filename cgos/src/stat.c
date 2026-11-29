@@ -254,11 +254,11 @@ static int pick(char const *title, char const *const *items, int n, int cur,
 {
     int top = 0, vis = n < 5 ? n : 5, ph = n == 4 ? 143 : 168;
     /* the tests' menus keep one height; a form field's few choices sit in a
-       short panel in the middle (dy: how far its rows are moved down) */
+       short panel from row 61 (dy: how far its rows are moved down) */
     int style = pick_style, dy = 0;
     pick_style = 0;
     if(style == 1) ph = 168;
-    if(style == 2) { ph = 43 + 25 * n; dy = 107 - ph / 2 - 35; }
+    if(style == 2) { ph = 43 + 25 * n; dy = 26; }
     if(sel < 0 || sel >= n) sel = 0;
     key_wait_release();
     while(1) {
