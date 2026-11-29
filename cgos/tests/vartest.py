@@ -54,9 +54,9 @@ def pack(e, small=False):
 def chars(s):
     return [ord(c) for c in s]
 
-def fn(f, expr, typ=0, on=True, second=None):
+def fn(f, expr, typ=0, on=True, second=None, rel=0, style=0, colour=1):
     a, b = pack(expr), pack(second) if second else b''
-    return rec(FN, f, struct.pack('<BBHH', typ, on, len(a), len(b)) + a + b)
+    return rec(FN, f, struct.pack('<6BHH', typ, rel, style, colour, on, 0, len(a), len(b)) + a + b)
 
 def varfile(records, version=1):
     body = b''.join(records)
@@ -195,7 +195,7 @@ every = [alpha(0, 1.5, [(3, 2, 1, 0)]), alpha(25, -4.25), alpha(26, 2.0), alpha(
          matrix(MAT, 0, [[1, 2, 3], [4, 5, 6]]), matrix(MAT, ANS, [[9]]),
          matrix(MAT, 1, [[float(r * 40 + c) for c in range(40)] for r in range(40)]),
          matrix(VCT, 2, [[1], [2], [3]]), matrix(VCT, ANS, [[1, 2, 3]]),
-         fn(0, [0x90, ('pow', chars('2'))]), fn(7, chars('1+') + [('frac', chars('1'), [0x90])], typ=5, on=False),
+         fn(0, [0x90, ('pow', chars('2'))]), fn(7, chars('1+') + [('frac', chars('1'), [0x90])], rel=2, style=3, colour=4, on=False),
          fn(19, chars('3'), typ=2, second=[('sqrt', [0x90])])]
 with Store(every) as s:
     before = parse(s.read())
@@ -246,7 +246,7 @@ bad('noise', bytes(random.Random(1).randrange(256) for _ in range(4096)))
 rng = random.Random(7)
 nasty = [rec(LIST, 0, struct.pack('<H18s', 60000, b'x')), rec(LIST, 200, b'\0' * 28),
          rec(MAT, 0, struct.pack('<HH', 65535, 65535)), rec(MAT, 90, struct.pack('<HHd', 1, 1, 1)),
-         rec(FN, 0, struct.pack('<BBHH', 0, 1, 4, 0) + b'\x7f\xff\xff\xff'), rec(FN, 99, b'\0' * 6),
+         rec(FN, 0, struct.pack('<6BHH', 0, 0, 0, 0, 1, 0, 4, 0) + b'\x7f\xff\xff\xff'), rec(FN, 99, b'\0' * 10),
          rec(ALPHA, 40, b'\0' * 18), rec(ALPHA, 0, b'\0' * 17 + b'\x09'), rec(META, 0, b'\x01\x63')]
 bad('bad records', varfile(nasty) )
 crashed = []

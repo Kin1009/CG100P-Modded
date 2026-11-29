@@ -85,13 +85,16 @@ bool vars_mat_put(int m, int r, int c, double v);
 bool vars_vct_put(int m, int i, double v);
 
 /* ---- Function memory y1-y20 (Graph&Table's list; f = 0..19) ---- */
-enum { VF_Y, VF_R, VF_PARAM, VF_X, VF_YGT, VF_YLT, VF_YGE, VF_YLE, VF_XGT, VF_XLT, VF_XGE, VF_XLE };
-int vars_fn_type(int f);                        /* VF_* (VF_Y when empty) */
+/* The values are gt.h's: type GT_Y, GT_R, GT_PARAM, GT_X; rel indexes
+   gt_rel_text (= > < >= <=, on y= and X= rows); style and colour as func_t */
+enum { VF_Y, VF_R, VF_PARAM, VF_X };
+typedef struct { uint8_t type, rel, style, colour, on; } vars_fnattr_t;
+vars_fnattr_t vars_fn_attr(int f);              /* all 0 when empty */
+void vars_set_fn_attr(int f, vars_fnattr_t a);  /* of a stored function */
 bool vars_fn_empty(int f);
-bool vars_fn_on(int f);                         /* selected for graphing */
-/* Stores a copy of e (and e2, the Yt of a parametric pair; else NULL) */
-bool vars_set_fn(int f, int type, expr_t const *e, expr_t const *e2, bool on);
-void vars_set_fn_on(int f, bool on);
+/* Stores a copy of e (and e2, the Yt of a parametric pair; else NULL). Both
+   empty: the memory is cleared. false when out of memory. */
+bool vars_set_fn(int f, vars_fnattr_t a, expr_t const *e, expr_t const *e2);
 void vars_clear_fn(int f);
 /* A new expression from the memory (part 0, or 1 = Yt), for editing or
    drawing; the caller m2_free()s it. NULL when empty. */

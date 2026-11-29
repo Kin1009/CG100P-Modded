@@ -18,7 +18,7 @@ enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META };
 #define CHUNK 8192          /* file parts: the lib's bounce buffer stays small */
 
 typedef struct { uint16_t n, cap; char sub[2 * VARS_SUB_MAX + 1]; double v[]; } vlist_t;
-typedef struct { uint8_t type, on; uint16_t len1, len2; uint8_t data[]; } vfn_t;
+typedef struct { vars_fnattr_t a; uint16_t len1, len2; uint8_t data[]; } vfn_t;
 
 static vlist_t *lists[VARS_FILES][VARS_LISTS + 1];     /* [0][VARS_ANS]: List Ans */
 static vars_mat_t *mats[27], *vcts[27];
@@ -280,16 +280,15 @@ expr_t *vars_unpack_expr(uint8_t const *in, int size)
 
 static vfn_t *fn_at(int f) { vars_init(); return (unsigned)f < VARS_FUNCS ? fns[f] : NULL; }
 
-int vars_fn_type(int f) { vfn_t *x = fn_at(f); return x ? x->type : VF_Y; }
 bool vars_fn_empty(int f) { return !fn_at(f); }
-bool vars_fn_on(int f) { vfn_t *x = fn_at(f); return x && x->on; }
-void vars_set_fn_on(int f, bool on) { vfn_t *x = fn_at(f); if(x) x->on = on; }
+vars_fnattr_t vars_fn_attr(int f) { vfn_t *x = fn_at(f); return x ? x->a : (vars_fnattr_t){ 0 }; }
+void vars_set_fn_attr(int f, vars_fnattr_t a) { vfn_t *x = fn_at(f); if(x && a.type <= VF_X) x->a = a; }
 void vars_clear_fn(int f) { if(fn_at(f)) { free(fns[f]); fns[f] = NULL; } }
 
-bool vars_set_fn(int f, int type, expr_t const *e, expr_t const *e2, bool on)
+bool vars_set_fn(int f, vars_fnattr_t a_, expr_t const *e, expr_t const *e2)
 {
     vars_init();
-    if((unsigned)f >= VARS_FUNCS) return false;
+    if((unsigned)f >= VARS_FUNCS || a_.type > VF_X) return false;
     if((!e || m2_empty(e)) && (!e2 || m2_empty(e2))) { vars_clear_fn(f); return true; }
     int cap = 256;
     while(1) {
@@ -298,7 +297,7 @@ bool vars_set_fn(int f, int type, expr_t const *e, expr_t const *e2, bool on)
         int a = e ? pack(e, x->data, cap, 0) : 0;
         int b = a >= 0 && e2 ? pack(e2, x->data + a, cap - a, 0) : 0;
         if(a >= 0 && b >= 0) {
-            x->type = type; x->on = on; x->len1 = a; x->len2 = b;
+            x->a = a_; x->len1 = a; x->len2 = b;
             vfn_t *s = realloc(x, sizeof *x + a + b);
             free(fns[f]);
             fns[f] = s ? s : x;
@@ -363,13 +362,14 @@ static void record(buf_t *b, int tag, int idx, void const *d1, uint32_t n1, void
             then per term: i64 p, i64 q, i32 s, u8 pi          (TERM bytes)
      LIST   u16 n, char sub[SUBLEN], n doubles       (index: file * 27 + list)
      VCT/MAT u16 rows, u16 cols, rows * cols doubles
-     FN     u8 type, u8 on, u16 len1, u16 len2, the two packed expressions
+     FN     u8 type, rel, style, colour, on, 0, u16 len1, u16 len2, the two
+            packed expressions
      META   u8 version, u8 current list file */
 #define ALPHA_HEAD 18
 #define TERM       21
 #define SUBLEN     (2 * VARS_SUB_MAX + 2)
 #define LIST_HEAD  (2 + SUBLEN)
-#define FN_HEAD    6
+#define FN_HEAD    10
 
 static void image(buf_t *b)
 {
@@ -408,8 +408,8 @@ static void image(buf_t *b)
     for(int f = 0; f < VARS_FUNCS; f++)
         if(fns[f]) {
             vfn_t const *x = fns[f];
-            uint8_t h[FN_HEAD] = { x->type, x->on };
-            memcpy(h + 2, &x->len1, 2); memcpy(h + 4, &x->len2, 2);
+            uint8_t h[FN_HEAD] = { x->a.type, x->a.rel, x->a.style, x->a.colour, x->a.on };
+            memcpy(h + 6, &x->len1, 2); memcpy(h + 8, &x->len2, 2);
             record(b, T_FN, f, h, FN_HEAD, x->data, x->len1 + x->len2);
         }
 }
@@ -456,11 +456,12 @@ static void take(int tag, int idx, uint8_t const *d, uint32_t len)
     }
     else if(tag == T_FN && idx < VARS_FUNCS && len >= FN_HEAD) {
         uint16_t len1, len2;
-        memcpy(&len1, d + 2, 2); memcpy(&len2, d + 4, 2);
-        if(len != FN_HEAD + (uint32_t)len1 + len2 || d[0] > VF_XLE) return;
+        memcpy(&len1, d + 6, 2); memcpy(&len2, d + 8, 2);
+        if(len != FN_HEAD + (uint32_t)len1 + len2 || d[0] > VF_X) return;
         vfn_t *x = malloc(sizeof *x + len1 + len2);
         if(!x) return;
-        x->type = d[0]; x->on = d[1] != 0; x->len1 = len1; x->len2 = len2;
+        x->a = (vars_fnattr_t){ d[0], d[1], d[2], d[3], d[4] != 0 };
+        x->len1 = len1; x->len2 = len2;
         memcpy(x->data, d + FN_HEAD, len1 + len2);
         free(fns[idx]);
         fns[idx] = x;

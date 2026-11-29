@@ -117,16 +117,21 @@ static void elements(char *s, double const *v, int n)
     }
 }
 
+/* A function memory's name, "y1", "r2", "Xt3", "X4": the row labels of
+   Graph&Table (y is the OS's italic one) */
+static void fn_name(int i, char *out, int size)
+{
+    static char const *const names[4] = { "\xE6\xF1", "r", "Xt", "X" };
+    snprintf(out, size, "%s%d", names[vars_fn_attr(i).type], i + 1);
+}
+
 /* Row i's name and contents, cut to the row's width */
 static void line_row(int kind, int i, char *s)
 {
     s[0] = 0;
     if(kind == KIND_FN) {
-        int type = vars_fn_type(i);
-        /* y, r, xt/yt, x: the italic letters */
-        char const *name = type == VF_R ? "\xCD" : type == VF_PARAM ? "xt" : "\xE6\xF1";
-        if(type == VF_X || type >= VF_XGT) name = "\x90";
-        snprintf(s, LINE_MAX, "%s%d: ", name, i + 1);
+        fn_name(i, s, LINE_MAX);
+        append(s, ": ");
         if(!vars_fn_empty(i)) {
             char t[LINE_MAX];
             vars_fn_text(i, 0, t, sizeof t - 8);
@@ -199,12 +204,7 @@ static void insert(cursor_t *c, int kind, int i)
         if(i < 26) { t[0] = 'A' + i; t[1] = 0; }
         else strcpy(t, i == VA_R ? "r" : "\xE6\x47");
     }
-    else if(kind == KIND_FN) {
-        int type = vars_fn_type(i);
-        char const *name = type == VF_R ? "\xCD" : type == VF_PARAM ? "xt" : "\xE6\xF1";
-        if(type == VF_X || type >= VF_XGT) name = "\x90";
-        snprintf(t, sizeof t, "%s%d", name, i + 1);
-    }
+    else if(kind == KIND_FN) fn_name(i, t, sizeof t);
     else if(kind == KIND_LIST) {
         if(i == VARS_ANS) strcpy(t, "List Ans");
         else snprintf(t, sizeof t, "List %d", i + 1);
