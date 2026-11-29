@@ -233,10 +233,10 @@ static void fn_save(void)
 }
 
 /* The VARIABLE key: the shared menu over this app (its frames dim the whole
-   frame). The Function menu in it lists the rows as they are now. */
+   frame). Its Function list reads the memories: fn_save() comes first, before
+   a row is half typed. */
 static void variables(cursor_t *c, void (*behind)(void))
 {
-    fn_save();
     varmenu_whole_frame = true;
     varmenu_run(c, behind);
     varmenu_whole_frame = false;
@@ -253,6 +253,7 @@ static void behind_row(void) { gt_draw_functions(row_cursor, row_editing); }
 static void edit_row(int i, int first)
 {
     char picked[48] = "";
+    fn_save();
     if(first == K_VARIABLE) {
         expr_t *e = m2_new(NULL, 0, false);
         cursor_t c = { e, 0 };
@@ -360,6 +361,7 @@ os_next_t gt_run(void)
         if(gt_tab == 0 && k == K_VARIABLE) {
             if(fsel >= 0 && fsel < frows()) edit_row(fsel, K_VARIABLE);
             else {          /* the header and the buttons: nowhere to put it */
+                fn_save();
                 expr_t *e = m2_new(NULL, 0, false);
                 cursor_t c = { e, 0 };
                 variables(&c, gt_behind_func);

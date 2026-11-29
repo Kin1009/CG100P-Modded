@@ -436,6 +436,13 @@ with Store([alpha(0, 6)]) as s:           # A = 6 from another app
     b = sim(P2 + '7 EXE', None, 'equation')
     check('equation: VARIABLE while typing', differ(a, b, 'eq_alpha2', None) == 0)
 
+# Statistics' setup forms and Select List No. ignore VARIABLE too (emulator)
+for name, before in [('form_row', 'NEXTTAB PGUP PGUP OK 3 DOWN DOWN DOWN DOWN'),
+                     ('form_typing', 'NEXTTAB PGUP PGUP OK 3 DOWN DOWN DOWN DOWN 5'),
+                     ('list_no', 'NEXTTAB DOWN DOWN OK')]:
+    n = differ(sim(before, None, 'stat'), sim(before + ' VARIABLE', None, 'stat'), 'stat_' + name, None)
+    check('stat: VARIABLE does nothing, ' + name, n == 0, '%d pixels' % n)
+
 # Distribution: the OS ignores VARIABLE on a value, selected or being typed
 # (checked on the emulator, OS 02.20: Normal's setup and "Enter Value")
 for name, before in [('row', 'DOWN OK DOWN DOWN DOWN'), ('typing', 'DOWN OK DOWN DOWN DOWN 5'),

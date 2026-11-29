@@ -925,27 +925,18 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
 
 static void draw_form(void) { draw_form_at(NULL, NULL); }
 
-/* The form behind a popup while a value is being typed */
-static expr_t const *form_e;
-static cursor_t const *form_c;
-static void draw_form_edit(void) { draw_form_at(form_c, form_e); }
-
+/* (the OS ignores VARIABLE on the setup forms and Select List No.: checked on
+   the emulator) */
 static int edit_value(int f, int first)
 {
     double *v = form_value(f);
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    if(first >= 0 && first != K_VARIABLE) keypad_type(&c, first);
-    else if(first < 0) {
+    if(first >= 0) keypad_type(&c, first);
+    else {
         char t[32];
         fit_text(*v, 10, t, sizeof t);
         m2_insert_string(&c, t);
-    }
-    form_e = e;
-    form_c = &c;
-    if(first == K_VARIABLE) {
-        variables(&c, draw_form);
-        if(m2_empty(e)) { m2_free(e); return 0; }
     }
     int move = 0;
     while(1) {
@@ -967,7 +958,6 @@ static int edit_value(int f, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k == K_VARIABLE) { variables(&c, draw_form_edit); continue; }
         keypad_type(&c, k);
     }
     m2_free(e);
@@ -1021,7 +1011,6 @@ static bool list_no(int *l, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); lno.e = e; lno.pos = 0; continue; }
-        if(k == K_VARIABLE) { variables(&lno, draw_list_no); continue; }
         keypad_type(&lno, k);
     }
     key_wait_release();
@@ -2429,7 +2418,7 @@ static void key_form(int k)
     }
     int f = kind[row - 1];
     if(form_value(f)) {
-        if(go || types_something(k) || k == K_VARIABLE) {
+        if(go || types_something(k)) {
             int move = edit_value(f, go ? -1 : k);
             if(move > 0 && row < n - 1) row++;
             if(move < 0 && row > 0) row--;
@@ -2506,6 +2495,11 @@ os_next_t stat_run(void)
     static bool inited;
     if(!inited) { inited = true; lrow = 1; ltop = 1; }
     work_arrays();      /* before any gather(gx, ...) */
+    /* another app may have shortened the list under the cursor */
+    if(lrow > vars_list_len(lcol) + 1) {
+        lrow = vars_list_len(lcol) + 1;
+        ltop = 1;
+    }
     key_wait_release();
     while(1) {
         if(screen == SC_LIST) draw_list();
