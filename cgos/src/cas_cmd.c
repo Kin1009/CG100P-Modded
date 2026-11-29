@@ -12,14 +12,14 @@
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
-       OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE };
+       OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
     { "compsq(", OP_COMPSQ }, { "polydiv(", OP_POLYDIV }, { "sumseries(", OP_SUMSERIES }, { "newton(", OP_NEWTON },
     { "trap(", OP_TRAP }, { "implicit(", OP_IMPLICIT }, { "paramdiff(", OP_PARAMDIFF }, { "verify(", OP_VERIFY },
     { "limit(", OP_LIMIT }, { "inverse(", OP_INVERSE }, { "texpand(", OP_TEXPAND }, { "rationalise(", OP_RATIONALISE },
-    { "logcombine(", OP_LOGCOMBINE }, { "signchange(", OP_SIGNCHANGE },
+    { "logcombine(", OP_LOGCOMBINE }, { "signchange(", OP_SIGNCHANGE }, { "showthat(", OP_SHOWTHAT },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -271,6 +271,23 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             snprintf(t, sizeof t, "p=%s, CR: %s", a2, cr);
             cursor_t c = { out, 0 };
             m2_insert_string(&c, t);
+            *code = EV_OK;
+            return true; }
+        case OP_SHOWTHAT: {
+            /* showthat(start, printed result): named steps that end on it */
+            if(*s != ',') { *code = EV_MATH; ev_reason = "showthat(start, the result to reach)"; return true; }
+            s++;
+            cx b = cas_parse_arg(&s);
+            if(!b || cas_error) break;
+            if(*s == ')') s++;
+            int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : cas_main_symbol(b);
+            double w = 0;
+            int ok = cas_showthat(a, b, v, &w);
+            char t[64], num[24];
+            ev_num_text(w, 6, '-', num, sizeof num);
+            if(ok == 0) { snprintf(t, sizeof t, "They differ at %s", num); cas_work(t, 0); }
+            cursor_t c = { out, 0 };
+            m2_insert_string(&c, ok == 1 ? "Shown" : ok == 2 ? "Equal, Not Shown" : ok == 0 ? "Not Equal" : "Cannot Reach Form");
             *code = EV_OK;
             return true; }
         case OP_LIMIT: {

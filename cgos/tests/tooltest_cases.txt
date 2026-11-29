@@ -60,3 +60,11 @@ tool logs;3ln(A)+2ln(B)-ln(x)
 tool sign;x^(3)-2x-5;2;3
 tool sign;x^(2)+1;0;2
 tool sign;1/(x-1);0;2
+tool show;sin(2x)/(1+cos(2x));tan(x)
+tool show;(x+1)^(2)-(x-1)^(2);4x
+tool show;1/(x-1)-1/(x+1);2/(x^(2)-1)
+tool show;2x^(2)=8x-6;x^(2)-4x+3=0
+tool show;sin(2x)/(1+tan(x)^(2));2sin(x)cos(x)^(3)
+tool show;cos(x)^(4)-sin(x)^(4);cos(2x)
+tool show;x^(2);2x
+tool show;cos(2x)/(cos(x)+sin(x));cos(x)-sin(x)

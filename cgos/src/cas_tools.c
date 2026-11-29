@@ -412,3 +412,122 @@ int cas_signchange(cx f, int s, cx a, cx b, double *fa, double *fb, bool *jump)
     }
     return (*fa < 0) != (*fb < 0) && *fa != 0 && *fb != 0;
 }
+
+//--- Show That (PG02) ------------------------------------------------------------------------
+
+/* Lines from l that end on r, each one a named step; 1: shown by algebra,
+   2: equal at every value tried but not reached by algebra, 0: not equal
+   (*where: a value they differ at), -1: equations that are not multiples */
+static cx tan_out(cx a)
+{
+    int n = c_n(a);
+    if(!n || n > 16) return a;
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = tan_out(c_arg(a, i));
+    switch(c_type(a)) {
+    case C_FN: return c_kind(a) == F_TAN ? c_div(c_fn(F_SIN, v[0]), c_fn(F_COS, v[0])) : c_fn(c_kind(a), v[0]);
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    case C_LIST: return c_list(v, n);
+    }
+    return a;
+}
+
+static bool has_den(cx a)
+{
+    if(c_type(a) == C_POW && c_type(c_arg(a, 1)) == C_NUM && c_float(c_arg(a, 1)) < 0) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_den(c_arg(a, i))) return true;
+    return false;
+}
+
+/* sin(u)^2k -> (1 - cos(u)^2)^k */
+static cx sin2_out(cx a)
+{
+    int n = c_n(a);
+    if(!n || n > 16) return a;
+    int64_t k;
+    if(c_type(a) == C_POW && c_type(c_arg(a, 0)) == C_FN && c_kind(c_arg(a, 0)) == F_SIN
+       && c_integer(c_arg(a, 1), &k) && k >= 2 && k % 2 == 0)
+        return c_powi(c_sub(ONE, c_powi(c_fn(F_COS, c_arg(c_arg(a, 0), 0)), 2)), (int)(k / 2));
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = sin2_out(c_arg(a, i));
+    switch(c_type(a)) {
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    case C_LIST: return c_list(v, n);
+    }
+    return a;
+}
+
+int cas_showthat(cx l, cx r, int s, double *where)
+{
+    if(c_type(l) == C_REL || c_type(r) == C_REL) {
+        /* equations: the same up to a constant factor */
+        if(c_type(l) != C_REL || c_type(r) != C_REL || c_kind(l) != R_EQ || c_kind(r) != R_EQ) return -1;
+        cx L = cas_expand(c_sub(c_arg(l, 0), c_arg(l, 1))), R = cas_expand(c_sub(c_arg(r, 0), c_arg(r, 1)));
+        if(c_is(R, 0)) return -1;
+        cx k = cas_simplify(c_div(L, R));
+        bool letters = false;
+        for(int q = 0; q < S_PI; q++) if(!c_free_of(k, q)) letters = true;
+        if(cas_error || letters || c_is(k, 0)) return -1;
+        cas_work("Start:", l);
+        cas_work("All on one side:", c_rel(R_EQ, L, ZERO));
+        if(!c_is(k, 1)) { cas_work("Divide by", k); cas_work("", c_rel(R_EQ, R, ZERO)); }
+        if(c_cmp(c_rel(R_EQ, R, ZERO), r) && (c_is(k, 1) || c_cmp(c_rel(R_EQ, L, ZERO), r))) cas_work("Rearrange:", r);
+        cas_work("As required", 0);
+        return 1;
+    }
+    cx rt = tan_out(r);
+    int v = cas_verify(tan_out(l), rt, s, where);
+    if(!v) return 0;
+    cas_work("Start:", l);
+    cx cur = l;
+    if(c_cmp(tan_out(l), l)) { cur = tan_out(l); cas_work("tan = sin/cos:", cur); }
+    bool compound_target = c_cmp(cas_trigexpand(r), cas_expand(r)) != 0;
+    cx seen[6];
+    int nseen = 0;
+    seen[nseen++] = cur;
+    for(int step = 0; step < 5 && c_cmp(cur, r) && c_cmp(cur, rt); step++) {
+        int e0 = cas_error;
+        cx nx = 0;
+        char const *label = "";
+        if(step == 0 && !compound_target) {
+            /* only when the angles change (it expands brackets too) */
+            nx = cas_trigexpand(cur);
+            if(nx && !c_cmp(nx, cas_expand(cur))) nx = 0;
+            label = "Compound and double angles:";
+        }
+        if(step == 1 && c_cmp(sin2_out(cur), cur)) { nx = cas_together(cas_expand(sin2_out(cur))); label = "Use sin\xe5\xc2=1-cos\xe5\xc2:"; }
+        if(step == 2) { nx = cas_together(cur); label = has_den(cur) ? "One fraction:" : "Expand:"; }
+        if(step == 3) { nx = cas_expand(cur); label = "Expand:"; }
+        if(step == 4) { nx = cas_simplify(cur); label = "Simplify:"; }
+        if(cas_error || !nx) { cas_error = e0; continue; }
+        bool old = false;                   /* no step back to an earlier line */
+        for(int i = 0; i < nseen; i++) if(!c_cmp(nx, seen[i])) old = true;
+        if(!old) { cas_work(label, nx); cur = nx; if(nseen < 6) seen[nseen++] = nx; }
+    }
+    /* reached it by algebra, even if the numeric check could not prove it */
+    if(v == 2 && (!c_cmp(cur, rt) || c_is(cas_simplify(cas_expand(sin2_out(c_sub(cur, rt)))), 0))) v = 1;
+    /* or the target's own double-angle form: cos 2x = 2cos^2 x - 1 */
+    if(v == 2 && compound_target) {
+        int e0 = cas_error;
+        cx re = cas_together(cas_expand(sin2_out(cas_trigexpand(rt))));
+        if(!cas_error && c_is(cas_simplify(cas_expand(sin2_out(c_sub(cur, re)))), 0)) {
+            cas_work("Double angle form of the answer:", re);
+            v = 1;
+        }
+        cas_error = e0;
+    }
+    if(v == 2) {
+        cas_work("Not reached by algebra: equal at every value tried", 0);
+        return 2;
+    }
+    if(c_cmp(cur, r)) cas_work("Rearrange:", r);
+    cas_work("As required", 0);
+    return 1;
+}

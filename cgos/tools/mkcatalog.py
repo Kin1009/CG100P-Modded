@@ -99,10 +99,10 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "De
            ('trigsolve()', 'Trig Solve', 'Trn()'), ('rform()', 'R Form (Rsin(x+\xe6\x47))', 'Rmdr'),
            ('dsolve()', 'dY/d\x90=f(\x90,Y)', ''), ('dsolve2()', "aY''+bY'+cY=f(\x90)", ''), ('binomtest()', 'Binomial Test', 'BinomialCD(,)'),
            ('compsq()', 'Complete Square', ''), ('polydiv()', 'Poly Divide', ''), ('sumseries()', 'Series Sum', ''), ('newton()', 'Newton-Raphson', ''), ('trap()', 'Trapezium Rule', ''), ('implicit()', 'Implicit dY/dx', ''), ('paramdiff()', 'Parametric dy/dx', ''), ('verify()', 'Verify Identity', ''),
-           ('limit()', 'Limit', ''), ('inverse()', 'Inverse Function', ''), ('texpand()', 'Trig Expand', ''), ('rationalise()', 'Rationalise', ''), ('logcombine()', 'Combine Logs', ''), ('signchange()', 'Sign Change', '')]
+           ('limit()', 'Limit', ''), ('inverse()', 'Inverse Function', ''), ('texpand()', 'Trig Expand', ''), ('rationalise()', 'Rationalise', ''), ('logcombine()', 'Combine Logs', ''), ('signchange()', 'Sign Change', ''), ('showthat()', 'Show That', '')]
 # the category's rows, in the order calc.c had them
 ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'trigsolve()', 'simult()', 'partfrac()',
-             'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'texpand()', 'rationalise()', 'logcombine()']
+             'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'texpand()', 'rationalise()', 'logcombine()', 'showthat()']
 # CG100+'s second category
 CALC_ORDER = ['diff()', 'integrate()', 'binomial()', 'series()', 'sumseries()', 'dsolve()', 'dsolve2()',
               'implicit()', 'paramdiff()', 'limit()', 'newton()', 'trap()', 'signchange()']
