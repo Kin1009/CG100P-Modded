@@ -98,3 +98,8 @@ tool range;x^(3)-3x;~2;2
 tool range;sin(x);0;pi
 tool range;1/x;~1;1
 tool range;x*e^(~x);0;3
+tool dtable;{1,2,3,4};{K,2K,3K,4K}
+tool dtable;{0,1,2};{1/4,1/2,1/4}
+tool cpdf;K*x^(2);0;3
+tool cpdf;x/2;0;2
+tool cpdf;K*(4-x^(2));0;2

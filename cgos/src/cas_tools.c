@@ -818,3 +818,123 @@ cx cas_fnrange(cx f, int s, cx a, cx b)
     cas_slot_name[0] = "f(x)";
     return c_rel(R_LE, c_rel(R_LE, cand[lo], c_sym(S_F0)), cand[hi]);
 }
+
+//--- Distributions with letters (PG07) -----------------------------------------------------------
+
+static int first_letter(cx a)
+{
+    for(int q = 0; q < 26; q++) if(!c_free_of(a, q)) return q;
+    return -1;
+}
+
+/* k from "the total is 1": the root that makes sense (positive), or 0 */
+static cx solve_total(cx total, int u)
+{
+    cas_work("Total probability = 1:", c_rel(R_EQ, total, ONE));
+    int e0 = cas_error;
+    cx sol = cas_solve(c_sub(total, ONE), u);
+    if(cas_error || !sol || c_type(sol) != C_LIST) { cas_error = e0; return 0; }
+    for(int i = 0; i < c_n(sol); i++) {
+        cx r = c_arg(sol, i);
+        if(c_free_of(r, S_I) && cas_eval(r, NULL) > 0) { cas_work("So", c_rel(R_EQ, c_sym(u), r)); return r; }
+    }
+    return 0;
+}
+
+static cx named(int slot, char const *name, cx v)
+{
+    cas_slot_name[slot] = name;
+    return c_rel(R_EQ, c_sym(S_F0 + slot), v);
+}
+
+/* a discrete table: x values and P(X=x), maybe with one letter */
+cx cas_dtable(cx xs, cx ps)
+{
+    if(c_type(xs) != C_LIST || c_type(ps) != C_LIST || c_n(xs) != c_n(ps) || c_n(xs) < 1 || c_n(xs) > 24) return 0;
+    int n = c_n(xs);
+    cx p[24], out[4];
+    int no = 0;
+    for(int i = 0; i < n; i++) p[i] = c_arg(ps, i);
+    cx total = cas_simplify(c_sum(p, n));
+    int u = first_letter(total);
+    if(u >= 0) {
+        cx k = solve_total(total, u);
+        if(!k) return 0;
+        for(int i = 0; i < n; i++) p[i] = cas_simplify(cas_subst(p[i], u, k));
+        cas_work("P(X=x):", c_list(p, n));
+        cas_slot_name[0] = "";
+        out[no++] = c_rel(R_EQ, c_sym(u), k);
+    }
+    else if(!c_is(total, 1)) cas_work("The probabilities do not add to 1:", total);
+    for(int i = 0; i < n; i++) {
+        double v = cas_eval(p[i], NULL);
+        if(!(v >= -1e-12 && v <= 1 + 1e-12)) { cas_work("A probability is outside 0 to 1:", p[i]); break; }
+    }
+    cx ex[24], ex2[24];
+    for(int i = 0; i < n; i++) {
+        ex[i] = c_mul(c_arg(xs, i), p[i]);
+        ex2[i] = c_mul(c_powi(c_arg(xs, i), 2), p[i]);
+    }
+    cx E = cas_simplify(c_sum(ex, n)), E2 = cas_simplify(c_sum(ex2, n));
+    cx V = cas_simplify(c_sub(E2, c_powi(E, 2)));
+    cas_work("E(X)=\xe5\x9bxp=", E);
+    cas_work("E(X\xe5\xc2)=\xe5\x9bx\xe5\xc2p=", E2);
+    cas_work("Var(X)=E(X\xe5\xc2)-E(X)\xe5\xc2=", V);
+    out[no++] = named(1, "E(X)", E);
+    out[no++] = named(2, "Var(X)", V);
+    return c_list(out, no);
+}
+
+/* the integral of f from a to b (exact), or 0 */
+static cx defint(cx f, int s, cx a, cx b)
+{
+    int nw = cas_work_n();                  /* the integrator's own lines: not here */
+    cx F = cas_integrate(f, s);
+    cas_work_trim(nw);
+    if(!F || cas_error) return 0;
+    return cas_simplify(c_sub(cas_subst(F, s, b), cas_subst(F, s, a)));
+}
+
+/* a continuous pdf f on [a, b], maybe with one letter: k, E(X), Var(X), median */
+cx cas_cpdf(cx f, int s, cx a, cx b)
+{
+    cx out[4];
+    int no = 0;
+    cx total = defint(f, s, a, b);
+    if(!total) return 0;
+    int u = first_letter(total);
+    if(u >= 0 && u != s) {
+        cx k = solve_total(total, u);
+        if(!k) return 0;
+        f = cas_simplify(cas_subst(f, u, k));
+        cas_work("f(x)=", f);
+        out[no++] = c_rel(R_EQ, c_sym(u), k);
+    }
+    else if(!c_is(total, 1)) cas_work("The total is not 1:", total);
+    cx E = defint(c_mul(c_sym(s), f), s, a, b), E2 = defint(c_mul(c_powi(c_sym(s), 2), f), s, a, b);
+    if(!E || !E2) return 0;
+    cx V = cas_simplify(c_sub(E2, c_powi(E, 2)));
+    cas_work("E(X)=\xe6\xbbxf(x)dx=", E);
+    cas_work("E(X\xe5\xc2)=\xe6\xbbx\xe5\xc2" "f(x)dx=", E2);
+    cas_work("Var(X)=E(X\xe5\xc2)-E(X)\xe5\xc2=", V);
+    out[no++] = named(1, "E(X)", E);
+    out[no++] = named(2, "Var(X)", V);
+    /* median: F(m) = 1/2 inside [a, b] */
+    int nw = cas_work_n();
+    cx F = cas_integrate(f, s);
+    cas_work_trim(nw);
+    if(F && !cas_error) {
+        cx eq = cas_simplify(c_sub(c_sub(F, cas_subst(F, s, a)), c_rat(1, 2)));
+        cas_work("Median: F(m)=1/2:", c_rel(R_EQ, eq, ZERO));
+        int e0 = cas_error;
+        cx sol = cas_solve(eq, s);
+        double av = cas_eval(a, NULL), bv = cas_eval(b, NULL);
+        for(int i = 0; sol && !cas_error && c_type(sol) == C_LIST && i < c_n(sol); i++) {
+            cx m = c_arg(sol, i);
+            double mv = cas_eval(m, NULL);
+            if(c_free_of(m, S_I) && mv >= av - 1e-12 && mv <= bv + 1e-12) { out[no++] = named(3, "median", m); break; }
+        }
+        cas_error = e0;
+    }
+    return c_list(out, no);
+}
