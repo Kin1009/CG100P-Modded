@@ -857,6 +857,8 @@ static value_t level14(void) { return infix_level(14, level13); }    /* And */
 static value_t expr(void)    { return infix_level(15, level14); }    /* Or, Xor */
 
 //--- Display -------------------------------------------------------------------------
+#include "numfmt.h"
+#include "settings.h"
 
 static void put_int(cursor_t *c, int64_t n)
 {
@@ -865,48 +867,11 @@ static void put_int(cursor_t *c, int64_t n)
     m2_insert_string(c, buf);
 }
 
+/* A decimal as the Display setting writes it (numfmt.c) */
 static void decimal(double v, cursor_t *c)
 {
-    char digits[11], buf[40];
-    int n = 0;
-    if(v == 0) { m2_insert_string(c, "0"); return; }
-    if(v < 0) { buf[n++] = (char)0x87; v = -v; }
-
-    int e = (int)floor(log10(v));
-    double scaled = v / pow(10, e - 9);
-    long long m = (long long)(scaled + 0.5);
-    if(m >= 10000000000LL) { m /= 10; e++; }
-    if(m < 1000000000LL)   { m *= 10; e--; }
-    for(int i = 9; i >= 0; i--) { digits[i] = 0x30 + m % 10; m /= 10; }
-    digits[10] = 0;
-    int last = 9;
-    while(last > 0 && digits[last] == 0x30) last--;
-
-    if(e >= 10 || e < -2) {
-        buf[n++] = digits[0];
-        if(last > 0) { buf[n++] = 0x2e; for(int i = 1; i <= last; i++) buf[n++] = digits[i]; }
-        /* ×10 then superscript digits (E5C0-E5C9), at least two of them;
-           E6FC E6FD = "×1" "0", E6FE = "0" with the raised minus */
-        buf[n++] = (char)0xE6; buf[n++] = (char)0xFC;
-        buf[n++] = (char)0xE6; buf[n++] = (char)(e < 0 ? 0xFE : 0xFD);
-        if(e < 0) e = -e;
-        char ed[8];
-        int k = snprintf(ed, sizeof ed, "%02d", e);
-        for(int i = 0; i < k; i++) { buf[n++] = (char)0xE5; buf[n++] = (char)(0xC0 + ed[i] - '0'); }
-        buf[n] = 0;
-        m2_insert_string(c, buf);
-        return;
-    }
-    else if(e >= 0) {
-        for(int i = 0; i <= e; i++) buf[n++] = digits[i];
-        if(last > e) { buf[n++] = 0x2e; for(int i = e + 1; i <= last; i++) buf[n++] = digits[i]; }
-    }
-    else {
-        buf[n++] = 0x30; buf[n++] = 0x2e;
-        for(int i = 0; i < -e - 1; i++) buf[n++] = 0x30;
-        for(int i = 0; i <= last; i++) buf[n++] = digits[i];
-    }
-    buf[n] = 0;
+    char buf[48];
+    nf_text(v, buf, sizeof buf);
     m2_insert_string(c, buf);
 }
 
