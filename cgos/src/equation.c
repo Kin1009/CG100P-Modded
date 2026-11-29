@@ -884,6 +884,7 @@ static void open_type(void)
 
 static void key_type(int k)
 {
+    if(k == K_TOOLS && os_extras) { bool x_formula_menu(void (*)(void)); go_home = x_formula_menu(draw_type); }
     if(k == K_UP) tsel = (tsel + 2) % 3;
     if(k == K_DOWN) tsel = (tsel + 1) % 3;
     if(forward(k)) open_type();
