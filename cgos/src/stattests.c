@@ -467,10 +467,12 @@ static void two_summary(int kd, bool sp, double spv)
 }
 
 /* a test's first lines: the hypothesis, the statistic and p; the graph */
+static double last_p = NAN;              /* CG100+: the last test's p, for the hypotheses */
 static void test_head(int kd, char const *name, st_test_t const *r, int dist, double df1,
                       double df2)
 {
     char const *label, *rhs;
+    last_p = r->p;
     alt_texts(kd, &label, &rhs);
     char t[24];
     if(kd == SK_Z1 || kd == SK_T1) stat_fit_text(mu0, 10, t, sizeof t);
@@ -626,7 +628,67 @@ static char const *run_anova(void)
 
 static void table_reset(void);
 
+
+/* CG100+ (PG06): the hypotheses written out after the OS's lines, and the
+   conclusion at the Level for the tests that had none */
+static void hyp_lines(int kd)
+{
+    if(!os_extras) return;
+    char a[40], b[40], v[24];
+    char rc = rel_char();
+    a[0] = b[0] = 0;
+    switch(kd) {
+    case SK_Z1: case SK_T1:
+        ev_num_text(mu0, 10, '\x87', v, sizeof v);
+        snprintf(a, sizeof a, "H\xe5\xd0:" MU "=%s", v);
+        snprintf(b, sizeof b, "H\xe5\xd1:" MU "%c%s", rc, v);
+        break;
+    case SK_P1:
+        ev_num_text(p0, 10, '\x87', v, sizeof v);
+        snprintf(a, sizeof a, "H\xe5\xd0:p=%s", v);
+        snprintf(b, sizeof b, "H\xe5\xd1:p%c%s", rc, v);
+        break;
+    case SK_Z2: case SK_T2:
+        snprintf(a, sizeof a, "H\xe5\xd0:" MU "\xe5\xd1=" MU "\xe5\xd2");
+        snprintf(b, sizeof b, "H\xe5\xd1:" MU "\xe5\xd1%c" MU "\xe5\xd2", rc);
+        break;
+    case SK_P2:
+        snprintf(a, sizeof a, "H\xe5\xd0:p\xe5\xd1=p\xe5\xd2");
+        snprintf(b, sizeof b, "H\xe5\xd1:p\xe5\xd1%cp\xe5\xd2", rc);
+        break;
+    case SK_F:
+        snprintf(a, sizeof a, "H\xe5\xd0:\xe6\x51\xe5\xd1=\xe6\x51\xe5\xd2");
+        snprintf(b, sizeof b, "H\xe5\xd1:\xe6\x51\xe5\xd1%c\xe6\x51\xe5\xd2", rc);
+        break;
+    case SK_LR:
+        snprintf(a, sizeof a, "H\xe5\xd0:" RHO "=0");
+        snprintf(b, sizeof b, "H\xe5\xd1:" RHO "%c0", rc);
+        break;
+    case SK_GOF: case SK_MODEL:
+        snprintf(a, sizeof a, "H\xe5\xd0:the model fits");
+        snprintf(b, sizeof b, "H\xe5\xd1:it does not fit");
+        break;
+    case SK_TW:
+        snprintf(a, sizeof a, "H\xe5\xd0:no association");
+        snprintf(b, sizeof b, "H\xe5\xd1:an association");
+        break;
+    default: return;
+    }
+    stat_line("", 0, a);
+    stat_line("", 0, b);
+    if(kd != SK_Z1 && kd != SK_T1 && isfinite(last_p)) conclusion(last_p);
+}
+
+static char const *test_(int kd);
 static char const *test(int kd)
+{
+    last_p = NAN;
+    char const *why = test_(kd);
+    if(!why) hyp_lines(kd);
+    return why;
+}
+
+static char const *test_(int kd)
 {
     st_test_t r = { 0 };
     st_two_t s;
@@ -646,6 +708,7 @@ static char const *test(int kd)
         stat_line("", 0, t);
         num_line("t", g.t);
         num_line("p", g.p);
+        last_p = g.p;
         num_line("df", g.df);
         num_line("a", g.a);
         num_line("b", g.b);
