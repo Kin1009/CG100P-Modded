@@ -35,6 +35,11 @@ for p, x in list(idx.items()) + list(mine.items()):
             # the surveys were scraped with Table Setting's Start -2, Step 0.5
             # and the cursor on y1
             setup = setup + 'PREVTAB TOOLS 1 1 OK AC MINUS 2 EXE DOWN OK AC 0 DOT 5 EXE OK BACK UP UP UP'.split()
+        if p.startswith('Graph&Table/survey2/tab1'):
+            # another run had left its own View Window; these frames show only
+            # slivers of the graph round the popup, and this window (fitted to
+            # them, scales 0) is what puts those slivers where they are
+            setup = setup + ('NEXTTAB 3 AC MINUS 0 DOT 1 7 6 EXE OK AC 9 DOT 1 5 8 EXE OK AC 0 EXE DOWN OK AC MINUS 0 DOT 3 4 9 EXE OK AC 1 1 DOT 3 0 6 EXE OK AC 0 EXE BACK BACK').split()
         if '/catalog/' in p:
             # the OS's Catalog History had entries in it (pick one from the header row)
             setup = setup + 'UP CATALOG 2 1 1 DOWN'.split()
