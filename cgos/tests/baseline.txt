@@ -13,3 +13,4 @@ mattest 3366 3366
 fntest 1852 1852
 stattest2 85 110
 numineqtest 191 193
+recurtest 2650 2669

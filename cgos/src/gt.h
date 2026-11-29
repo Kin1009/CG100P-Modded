@@ -95,7 +95,7 @@ extern int gt_shade_fn, gt_shade_fn2;     /* ∫dx: down to the axis, or to grap
 extern double gt_shade_lo, gt_shade_hi;
 extern bool gt_guide_on;
 extern double gt_guide_x, gt_guide_y;
-extern bool gt_no_tabs;
+extern bool gt_no_tabs, gt_bare_axes;
 extern bool gt_graph_full;         /* after a tool: the tab bar stays away */
 extern int gt_nmark;               /* points kept with OK in Trace and Sketch */
 extern int gt_hilite, gt_hilite2, gt_label2;   /* G-Solve graph selection */
@@ -111,6 +111,9 @@ double gt_fval(int i, double x, bool *ok);
 double gt_eval(expr_t const *e, int var, double v, bool *ok);
 void gt_fn_label(int i);
 void gt_graph_screen(void);
+void gt_pointer(int cx, int cy), gt_full_marks(void);          /* Recursion */
+void gt_stroke_box(int x, int y, int k, bool sel);
+int gt_stroke_list(char const *t, uint8_t const *st, char const *const *names, int cur, void (*u)(void));
 void gt_behind_graph(void);
 void gt_hold_graph(void);
 void gt_behind_tool(void);
@@ -129,6 +132,7 @@ extern gt_form_t gt_form;
 void gt_pill_set(int row, bool draw);
 int gt_form_run(char const *title, popitem_t const *it, int n, int sel, void (*under)(void));
 void gt_value_text(double v, char *out, int size);
+extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
 

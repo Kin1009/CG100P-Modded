@@ -28,7 +28,6 @@ os_next_t app_placeholder(int app)
 
 #define STUB(fn, index) __attribute__((weak)) os_next_t fn(void) { return app_placeholder(index); }
 STUB(numineq_run, 5)
-STUB(recur_run, 6)
 STUB(conic_run, 7)
 STUB(g3d_run, 8)
 STUB(dyna_run, 9)

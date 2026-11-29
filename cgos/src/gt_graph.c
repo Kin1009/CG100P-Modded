@@ -17,6 +17,7 @@ double gt_shade_lo, gt_shade_hi;
 bool gt_guide_on;
 double gt_guide_x, gt_guide_y;
 bool gt_no_tabs;
+bool gt_bare_axes;            /* Recursion: no x, y letters, no x numbers that do not fit */
 bool gt_graph_full;           /* after a tool: the tab bar stays away */
 #define NMARK 16
 double gt_mark_x[NMARK], gt_mark_y[NMARK];
@@ -351,10 +352,10 @@ static void draw_graph(void)
         for(int i = 0; i < nt; i++)
             for(int d = 0; d < 3; d++) plot(gt_sx((k0 + i) * gt_xscl), base - d, OS_BLACK);
     }
-    if(gt_yscl > 0 && yon && gt_yscl * ky >= 4) {
+    if(gt_yscl > 0 && (yon || (gt_bare_axes && vx0 > 0)) && gt_yscl * ky >= 4) {
         nt = ticks_in(vy0, vy1, gt_yscl, &k0);
         for(int i = 0; i < nt; i++)
-            for(int d = 1; d <= 3; d++) plot(ay + d, gt_sy((k0 + i) * gt_yscl), OS_BLACK);
+            for(int d = 1; d <= 3; d++) plot((yon ? ay : PX0 - 1) + d, gt_sy((k0 + i) * gt_yscl), OS_BLACK);
     }
     /* labels in the small font, x below the axis centred on the tick, y left
        of the axis centred on it. Measured: where the ticks are close (x under
@@ -374,6 +375,7 @@ static void draw_graph(void)
            moved in to be whole, and dropped if that runs it into the one
            before */
         int ly = fs && ax + 3 + 10 > FR_H - 1 ? ax - 15 : ax + 3, last = -1000;
+        if(gt_bare_axes && ly + 9 > GY1) n = 0;
         for(int i = 0; i < n; i++) {
             double k = k0 + i;
             if(dense && i != 0 && i != n - 1) continue;
@@ -381,6 +383,7 @@ static void draw_graph(void)
             ev_num_text(k * gt_xscl, 10, LABEL_NEG, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
             int at = gt_sx(k * gt_xscl) - w / 2, lx = fit_x(at, w);
+            if(gt_bare_axes && lx < 0) continue;
             if(fs && lx != at && lx < last + 2) continue;
             if(fs && ly < ax && lx + w >= at_right(373) - 1) continue;
             graph_label(lx, ly, t);
@@ -418,6 +421,7 @@ static void draw_graph(void)
                 if(onright && py < 40) continue;       /* the "y" is there */
                 if(onright) lx = fit_x(ay + 5, w);
             }
+            if(gt_bare_axes && lx < 0) continue;
             /* not over the origin's O */
             if(xon && py + 9 > ax + 6 && py < ax + 18) continue;
             if(fs || (py >= 23 && py < (gt_no_tabs ? OS_H : 193))) {
@@ -428,7 +432,7 @@ static void draw_graph(void)
     }
     /* the letters stay on the screen when their axis is off it; at the
        edges they keep the OS's distance from the frame's */
-    {
+    if(!gt_bare_axes) {
         int lx = ax;
         clamp(&lx, 40, at_bottom(214));
         if(vy0 > 0) lx = at_bottom(gt_no_tabs ? 214 : 192);
@@ -558,6 +562,9 @@ static void draw_pointer(int cx, int cy)
         for(int b = 0; b < 19; b++)
             if((pointer[r] >> (18 - b)) & 1) plot(cx - 9 + b, cy - 9 + r, pointer_colour);
 }
+
+void gt_pointer(int cx, int cy) { draw_pointer(cx, cy); }     /* Recursion */
+void gt_full_marks(void) { full_marks(); }                     /* Recursion */
 
 static void fn_label_at(int i, int y);
 void gt_fn_label(int i) { fn_label_at(i, 24); }
@@ -718,9 +725,12 @@ int gt_form_run(char const *title, popitem_t const *it, int n, int sel, void (*u
     return sel;
 }
 
+bool (*gt_value_hook)(double v, char *out, int size);     /* Recursion cuts instead */
+
 /* A value as these popups write it: 8 digits, at most 8 decimals */
 void gt_value_text(double v, char *out, int size)
 {
+    if(gt_value_hook && gt_value_hook(v, out, size)) return;
     for(int sig = 8; sig > 0; sig--) {
         ev_num_text(v, sig, (char)0x87, out, size);
         char const *dot = strchr(out, '.');
