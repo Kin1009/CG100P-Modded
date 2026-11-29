@@ -857,20 +857,69 @@ static int edit_value(int f, int first)
     return move;
 }
 
+/* "Select List No." (measured, OS 02.20, on every list field): the Enter
+   Value panel, rows 53-184, its title over a dotted rule at 108; the label at
+   (48, 115); the number in the maths font from (288, 144) over a 2-row
+   underline at rows 168-169, x 288-326. A whole number 1-26 is taken. */
+static cursor_t lno;
+static void draw_list_no(void)
+{
+    draw_form();
+    popup_dim();
+    popup_frame(53, 132);
+    pop_text(48, 67, OSF_MENU, OS_BLACK, "Select List No.");
+    for(int x = 32; x <= 344; x += 2) pop_px(x, 108, OS_BLACK);
+    pop_text(48, 115, OSF_MENU, OS_BLACK, "List[1~26]:");
+    m2_draw(lno.e, at_mid_x(288), at_mid_y(144), &lno);
+    pop_bar(288, 168, 326, 169, OS_BLACK);
+}
+
+static bool list_no(int *l, int first)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    lno.e = e;
+    lno.pos = 0;
+    if(first >= 0) keypad_type(&lno, first);
+    bool ok = false;
+    key_wait_release();
+    while(1) {
+        draw_list_no();
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) {
+            char ascii[160];
+            double r;
+            m2_to_ascii(e, ascii, sizeof ascii);
+            if(m2_empty(e)) break;
+            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_list_no); continue; }
+            /* measured: 27 gives "Out of Domain" over the dimmed dialog */
+            if(r != floor(r) || r < 1 || r > NLIST) {
+                popup_message("Out of Domain", NULL, draw_list_no);
+                continue;
+            }
+            *l = (int)r - 1;
+            ok = true;
+            break;
+        }
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_AC) { m2_clear(e); lno.e = e; lno.pos = 0; continue; }
+        keypad_type(&lno, k);
+    }
+    key_wait_release();
+    m2_free(e);
+    return ok;
+}
+
 /* A list for a field: "1" first when none is allowed */
 static void pick_list(char const *title, int *l, bool one)
 {
-    static char name[NLIST + 1][8];
-    char const *items[NLIST + 1];
-    int n = 0;
-    if(one) items[n++] = "1";
-    for(int i = 0; i < NLIST; i++) {
-        snprintf(name[i], sizeof name[i], "List%d", i + 1);
-        items[n++] = name[i];
-    }
-    int cur = *l + (one ? 1 : 0);
-    int r = pick(title, items, n, cur, 0, cur, draw_form);
-    if(r >= 0) *l = r - (one ? 1 : 0);
+    if(!one) { list_no(l, -1); return; }
+    static char const *const items[2] = { "1", "List" };
+    int cur = *l >= 0;
+    int r = pick(title, items, 2, cur, 0, cur, draw_form);
+    if(r == 0) *l = -1;
+    if(r == 1) list_no(l, -1);
 }
 
 static void colour_popup(int *colour)
@@ -1136,7 +1185,7 @@ static void draw_text_results(void)
         /* "Results | Graph" with the longer name written over its second tab */
         tabs(TB_GRESULT);
         bar(212, at_bottom(195), 336, at_bottom(214), OS_BLACK);
-        put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(196), OSF_MENU,
+        put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(195), OSF_MENU,
                  OS_WHITE, "Regression Graph");
     }
     else tabs(out_kind == O_TEST ? TB_TEST_RESULTS : TB_RESULTS);
