@@ -865,12 +865,13 @@ static bool store_ask(int *list)
     while(1) {
         draw_table();
         popup_dim();
-        popup_frame(53, 133);
+        popup_frame(53, 132);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, "Store in List Memory");
         for(int x = 32; x <= 344; x += 2) drect(OS_X + x, OS_Y + 108, OS_X + x, OS_Y + 108, OS_BLACK);
-        os_text(OS_X + 48, OS_Y + 116, OSF_MENU, OS_BLACK, "List[1~26]:");
-        m2_draw(e, at_mid_x(290), at_mid_y(144), &c);
-        drect(OS_X + 288, OS_Y + 168, OS_X + 325, OS_Y + 169, OS_BLACK);
+        os_text(OS_X + 48, OS_Y + 115, OSF_MENU, OS_BLACK, "List[1~26]:");
+        if(m2_empty(e)) drect(OS_X + 288, OS_Y + 144, OS_X + 290, OS_Y + 165, OS_BLACK);
+        else m2_draw(e, at_mid_x(290), at_mid_y(144), &c);
+        drect(OS_X + 288, OS_Y + 168, OS_X + 326, OS_Y + 169, OS_BLACK);
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_HOME) break;
