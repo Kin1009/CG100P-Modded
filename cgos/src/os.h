@@ -64,6 +64,11 @@ void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge 
 extern char const *const app_names[APP_COUNT];
 
 typedef enum { GO_HOME, GO_QUIT } os_next_t;
+/* CG100+'s additions to Casio's menus are shown (always, on the calculator).
+   Only the screen tests turn this off (SIM_VANILLA=1), so that every vanilla
+   screen can still be compared pixel for pixel with the real OS's frame.
+   It is NOT a user setting: there is no switch for it anywhere. */
+extern bool os_extras;
 
 /* What the HOME screen asks main() to do */
 #define HOME_EXIT      -2      /* leave CG100+, back to the add-in list */

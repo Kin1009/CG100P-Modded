@@ -16,7 +16,6 @@
 #include "popup_panel.h"
 #include "badges.h"
 #include "fmt_labels.h"
-#define ERR_PANEL_DATA
 #include "err_assets.h"
 
 

@@ -1,0 +1,102 @@
+/* CG100+: the symbolic core (exact algebra with letters). Native C, no
+   Python. Everything the A-level extras need rests on this: Simplify, Expand,
+   Factorize, Solve Exact, derivatives, integrals, exact ln/e results.
+
+   An expression is a tree of nodes in one arena; a node is named by a cx
+   (16-bit index, 0 = none). Trees are always in canonical form: the
+   constructors (c_add, c_mul, c_pow, c_fn) simplify as they build, so two
+   equal expressions built in different ways are the same tree:
+   - sums and products are flat, sorted, with like terms / like bases merged;
+   - numbers are exact fractions (64-bit; a float only after an overflow or a
+     typed decimal that asked for it);
+   - roots of numbers are products of prime powers with exponents in (0,1):
+     sqrt(12) = 2 * 3^(1/2), 1/sqrt(2) = (1/2) * 2^(1/2), so surds collect;
+   - ln of a number is a sum of ln(prime); log_b(x) is ln(x)/ln(b);
+   - sec, cosec, cot are powers of cos, sin and cos/sin; e^x is e to a power.
+   The arena is emptied by cas_reset(); nothing is freed one by one. */
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef uint16_t cx;
+
+enum { C_NUM, C_FLT, C_SYM, C_FN, C_POW, C_MUL, C_ADD, C_REL, C_LIST };
+enum { F_SIN, F_COS, F_TAN, F_ASIN, F_ACOS, F_ATAN, F_SINH, F_COSH, F_TANH,
+       F_ASINH, F_ACOSH, F_ATANH, F_LN, F_ABS, F_COUNT };
+/* Symbols: 0-25 are A-Z, then: */
+enum { S_X = 26, S_THETA, S_R, S_PI, S_E, S_I, S_INF, S_C, S_K1, S_K2, S_K3, S_N, S_COUNT };
+/* Relations (C_REL's kind) */
+enum { R_EQ, R_LT, R_GT, R_LE, R_GE, R_NE };
+enum { CAS_OK, CAS_MEMORY, CAS_MATH, CAS_SYNTAX };
+
+extern int cas_error;                 /* set by any failure since cas_reset() */
+
+bool cas_init(int nodes, int kids, int nums);   /* allocate the arena (0s: defaults) */
+void cas_reset(void);
+
+/* Building (always canonical) */
+cx c_int(int64_t n);
+cx c_rat(int64_t p, int64_t q);
+cx c_flt(double d);
+cx c_sym(int s);
+cx c_add(cx a, cx b);
+cx c_sub(cx a, cx b);
+cx c_neg(cx a);
+cx c_mul(cx a, cx b);
+cx c_div(cx a, cx b);
+cx c_pow(cx a, cx b);
+cx c_powi(cx a, int n);
+cx c_sqrt(cx a);
+cx c_fn(int f, cx a);
+cx c_sum(cx const *v, int n);
+cx c_prod(cx const *v, int n);
+cx c_rel(int kind, cx a, cx b);
+cx c_list(cx const *v, int n);
+cx c_raw(int type, cx const *v, int n);   /* C_MUL or C_POW exactly as given (a factorised result) */
+
+/* Looking */
+int c_type(cx a);
+int c_kind(cx a);                     /* symbol, function or relation number */
+int c_n(cx a);                        /* number of operands */
+cx c_arg(cx a, int i);
+bool c_rational(cx a, int64_t *p, int64_t *q);
+bool c_integer(cx a, int64_t *n);
+double c_float(cx a);                 /* value of a C_NUM or C_FLT */
+int c_cmp(cx a, cx b);                /* total order; 0 = the same expression */
+bool c_is(cx a, int64_t n);           /* a is the whole number n */
+bool c_free_of(cx a, int sym);
+bool c_has_float(cx a);
+
+/* Text: parse the calculator's ASCII line form (m2_to_ascii); write a tree
+   as plain text in Python/SymPy syntax (tests, and the base for display) */
+cx cas_parse(char const *ascii);
+cx cas_parse_arg(char const **s);     /* one argument: stops at its ',' or ')' */
+int cas_text(cx a, char *out, int size);
+
+/* Numbers */
+double cas_eval(cx a, double const *sym_values);    /* NAN where not real */
+
+/* Algebra */
+cx cas_expand(cx a);
+cx cas_subst(cx a, int sym, cx with);
+cx cas_diff(cx a, int sym);
+/* a as a polynomial in sym: coefficients c[0..deg] (free of sym), or -1 */
+int cas_poly(cx a, int sym, cx *c, int max_deg);
+
+/* Part 2 (cas_alg.c) */
+int cas_main_symbol(cx a);            /* the letter to work in: x, theta, T, X, Y, Z, then the first present; -1 none */
+cx cas_together(cx a);                /* one fraction, common factors cancelled */
+cx cas_simplify(cx a);                /* together + sin^2 + cos^2 = 1 */
+cx cas_factor(cx a);                  /* over the rationals; the result stays factorised */
+int cas_factor_list(cx a, int sym, cx *content, cx *fac, int *mult, int max);
+cx cas_solve(cx eq, int sym);         /* list of solutions (0 on failure) */
+bool cas_solve_approx(void);          /* the last solve gave decimals found numerically */
+
+/* Display: the tree as Casio's natural display (cas_show.c) */
+struct expr;
+void cas_show(cx a, struct expr *out);
+
+/* A Calculate line that is a symbolic command (expand(, diff(, ...): run it
+   and write the result. Returns false if the line is not one (then the
+   evaluator takes it). *code is EV_OK or the evaluator's error code. */
+bool cas_line(char const *ascii, struct expr *out, int *code);

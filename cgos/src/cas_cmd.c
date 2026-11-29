@@ -1,0 +1,63 @@
+/* CG100+: symbolic commands typed in Calculate (Catalog > Algebra, Calculus).
+   A line that starts with a command name is run here instead of by the
+   numeric evaluator; letters in it are symbols, whatever the variables hold. */
+#include "cas.h"
+#include "math2d.h"
+#include "eval.h"
+#include <string.h>
+
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER };
+static struct { char const *name; int op; } const cmds[] = {
+    { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER },
+};
+
+/* The symbol named after a comma (", x)"), or the default */
+static int arg_symbol(char const **s, int def)
+{
+    if(**s != ',') return def;
+    (*s)++;
+    cx v = cas_parse_arg(s);
+    return (v && c_type(v) == C_SYM) ? c_kind(v) : -1;
+}
+
+bool cas_line(char const *ascii, expr_t *out, int *code)
+{
+    int op = -1;
+    char const *s = ascii;
+    for(unsigned i = 0; i < sizeof cmds / sizeof *cmds; i++) {
+        size_t n = strlen(cmds[i].name);
+        if(!strncmp(ascii, cmds[i].name, n)) { op = cmds[i].op; s = ascii + n; }
+    }
+    if(op < 0) return false;
+    *code = EV_SYNTAX;
+    ev_reason = NULL;
+    cas_reset();
+    cx a = cas_parse_arg(&s), r = 0;
+    if(a) {
+        switch(op) {
+        case OP_EXPAND: r = cas_expand(a); break;
+        case OP_SIMPLIFY: r = cas_simplify(a); break;
+        case OP_TOGETHER: r = cas_together(a); break;
+        case OP_FACTOR: r = cas_factor(a); break;
+        case OP_SOLVE: {
+            int v = arg_symbol(&s, cas_main_symbol(a));
+            if(v >= 0) r = cas_solve(a, v);
+            if(!r && !cas_error) cas_error = CAS_MATH;
+            break; }
+        case OP_DIFF: {
+            int v = arg_symbol(&s, S_X);
+            if(v >= 0) r = cas_diff(a, v);
+            break; }
+        }
+    }
+    if(*s == ')') s++;
+    if(!r || *s || cas_error) {
+        if(cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = "The expression has no value (for example a division by zero)"; }
+        if(cas_error == CAS_MEMORY) { *code = EV_MATH; ev_reason = "The expression is too large to work on"; }
+        return true;
+    }
+    cas_show(r, out);
+    *code = EV_OK;
+    return true;
+}

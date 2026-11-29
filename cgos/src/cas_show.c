@@ -1,0 +1,332 @@
+/* CG100+: a symbolic result written as Casio's natural display.
+   Conventions (as the OS writes its own exact results, extended to letters):
+   - a sum in a letter goes in descending powers, the constant last; a sum of
+     numbers puts the rational part first and is one fraction: (6+√2)/2;
+   - a term is sign, number, roots of numbers (one root per index: √6, not
+     √2√3), π, letters and their powers, functions, then bracketed sums;
+   - anything to a negative power, and the denominator of the coefficient, go
+     under one fraction bar; x^(1/2) is √x, x^(1/n) an n-th root. */
+#include "cas.h"
+#include "math2d.h"
+#include "eval.h"
+#include <stdio.h>
+#include <string.h>
+
+static cursor_t *C;
+
+static void show(cx a);
+static void str(char const *s) { m2_insert_string(C, s); }
+static void put_int(int64_t n)
+{
+    char b[24];
+    snprintf(b, sizeof b, "%lld", (long long)n);
+    str(b);
+}
+
+static void put_sym(int s)
+{
+    static char const *const names[S_COUNT - 26] = {
+        "\x90", "\xE6\x47", "r", "\xE6\x4F", "e", "\x7F\x50", "\xE6\x9B", "C", "A", "B", "D", "n" };
+    if(s < 26) { char t[2] = { (char)('A' + s), 0 }; str(t); }
+    else str(names[s - 26]);
+}
+
+static bool is_sym(cx a, int s) { return c_type(a) == C_SYM && c_kind(a) == s; }
+
+/* Degree of a term in the symbol s (0 if it is not a power of s times other things) */
+static int degree(cx t, int s)
+{
+    int64_t n;
+    if(is_sym(t, s)) return 1;
+    if(c_type(t) == C_POW && is_sym(c_arg(t, 0), s) && c_integer(c_arg(t, 1), &n)) return (int)n;
+    if(c_type(t) == C_MUL) {
+        int d = 0;
+        for(int i = 0; i < c_n(t); i++) d += degree(c_arg(t, i), s);
+        return d;
+    }
+    return 0;
+}
+
+/* The letter a sum is ordered by: x, then theta, then the first of A-Z, r */
+static int main_symbol(cx a)
+{
+    static int8_t const order[] = { S_X, S_THETA, 19 /* T */, 23 /* X */, 24 /* Y */, 25 /* Z */ };
+    for(unsigned i = 0; i < sizeof order; i++) if(!c_free_of(a, order[i])) return order[i];
+    for(int s = 0; s < 26; s++) if(!c_free_of(a, s)) return s;
+    if(!c_free_of(a, S_R)) return S_R;
+    if(!c_free_of(a, S_N)) return S_N;
+    return -1;
+}
+
+/* t = sign * (p/q) * factors */
+static int split(cx t, int *sign, int64_t *p, int64_t *q, cx *f, int max)
+{
+    int n = 0;
+    *sign = 1; *p = 1; *q = 1;
+    if(c_type(t) == C_NUM) c_rational(t, p, q);
+    else if(c_type(t) == C_MUL) {
+        int i = 0;
+        if(c_type(c_arg(t, 0)) == C_NUM) { c_rational(c_arg(t, 0), p, q); i = 1; }
+        for(; i < c_n(t) && n < max; i++) f[n++] = c_arg(t, i);
+    }
+    else f[n++] = t;
+    if(*p < 0) { *sign = -1; *p = -*p; }
+    return n;
+}
+
+static bool neg_exponent(cx e)
+{
+    int64_t p, q;
+    if(c_rational(e, &p, &q)) return p < 0;
+    if(c_type(e) == C_MUL && c_rational(c_arg(e, 0), &p, &q)) return p < 0;
+    return false;
+}
+
+static void put_float(double v)
+{
+    char b[40], *e;
+    ev_num_text(v < 0 ? -v : v, 10, '-', b, sizeof b);
+    if(v < 0) str("\x87");
+    if((e = strchr(b, 'E'))) {
+        *e++ = 0;
+        str(b);
+        str("\xE6\xF4\xE6\xF5");
+        m2_insert_template(C, IT_POW);
+        if(*e == '-') { str("\x87"); e++; }
+        str(e);
+        m2_right(C);
+    }
+    else str(b);
+}
+
+static void put_fn(cx a)
+{
+    static char const *const names[F_COUNT] = { NULL, NULL, NULL, NULL, NULL, NULL, "sinh(", "cosh(", "tanh(",
+        "sinh\xe5\xca(", "cosh\xe5\xca(", "tanh\xe5\xca(", NULL, NULL };
+    static uint16_t const toks[F_COUNT] = { TOK_SIN, TOK_COS, TOK_TAN, TOK_ASIN, TOK_ACOS, TOK_ATAN, 0, 0, 0, 0, 0, 0, TOK_LN, 0 };
+    int f = c_kind(a);
+    if(f == F_ABS) {
+        m2_insert_template(C, IT_ABS);
+        show(c_arg(a, 0));
+        m2_right(C);
+        return;
+    }
+    if(toks[f]) m2_insert_char(C, toks[f]);
+    else str(names[f]);
+    show(c_arg(a, 0));
+    str(")");
+}
+
+/* Does this need brackets as the base of a power? */
+static bool plain_base(cx b)
+{
+    int64_t p, q;
+    if(c_type(b) == C_SYM || c_type(b) == C_FN) return true;
+    return c_rational(b, &p, &q) && q == 1 && p >= 0;
+}
+
+static void put_pow(cx b, cx e)
+{
+    int64_t p, q, bp, bq;
+    if(c_rational(e, &p, &q) && p > 0 && q > 1) {
+        /* a root; a number under it takes the power inside: 2^(2/3) is the cube root of 4 */
+        cx inside = b;
+        bool whole = false;
+        if(p > 1) {
+            if(c_rational(b, &bp, &bq) && bq == 1 && bp > 0 && bp < 100 && p < 6) inside = c_powi(b, (int)p);
+            else whole = true;
+        }
+        if(!whole) {
+            if(q == 2) m2_insert_sqrt(C);
+            else { m2_insert_template(C, IT_NROOT); put_int(q); m2_right(C); }
+            show(inside);
+            m2_right(C);
+            return;
+        }
+    }
+    if(plain_base(b)) show(b);
+    else { str("("); show(b); str(")"); }
+    m2_insert_template(C, IT_POW);
+    show(e);
+    m2_right(C);
+}
+
+static void put_factor(cx f)
+{
+    switch(c_type(f)) {
+    case C_SYM: put_sym(c_kind(f)); break;
+    case C_POW: put_pow(c_arg(f, 0), c_arg(f, 1)); break;
+    case C_FN: put_fn(f); break;
+    case C_FLT: put_float(c_float(f)); break;
+    case C_NUM: { int64_t p, q; c_rational(f, &p, &q); put_int(p); break; }
+    default: str("("); show(f); str(")"); break;
+    }
+}
+
+/* Where a factor goes in a product: roots of numbers, pi, e and its powers,
+   letters and their powers, i, functions, the rest */
+static int rank(cx f)
+{
+    cx b = (c_type(f) == C_POW) ? c_arg(f, 0) : f;
+    if(c_type(f) == C_POW && c_type(b) == C_NUM) return 0;
+    if(c_type(b) == C_SYM) {
+        int s = c_kind(b);
+        /* 2pi x, 6xe^(3x), 2xi: e alone sits with pi, e to a power after the letters */
+        return s == S_PI ? 1 : s == S_E ? (c_type(f) == C_POW ? 3 : 1) : s == S_I ? 4 : 2;
+    }
+    if(c_type(b) == C_FN) return 5;
+    return 6;
+}
+
+/* k times the factors (all with positive exponents), side by side */
+static void put_product(int64_t k, cx *f, int n)
+{
+    int64_t p, q, bp, bq;
+    if(k != 1 || n == 0) put_int(k);
+    /* square roots of numbers: one root of their product */
+    int64_t rad = 1;
+    for(int i = 0; i < n; i++)
+        if(c_type(f[i]) == C_POW && c_rational(c_arg(f[i], 0), &bp, &bq) && c_rational(c_arg(f[i], 1), &p, &q)
+           && p == 1 && q == 2 && bq == 1 && rad < 1000000) { rad *= bp; f[i] = 0; }
+    if(rad > 1) { m2_insert_sqrt(C); put_int(rad); m2_right(C); }
+    for(int r = 0; r <= 6; r++)
+        for(int i = 0; i < n; i++)
+            if(f[i] && rank(f[i]) == r) put_factor(f[i]);
+}
+
+/* One term without its sign */
+static void put_term(int64_t p, int64_t q, cx *f, int n)
+{
+    cx num[n + 1], den[n + 1];
+    int nn = 0, nd = 0;
+    for(int i = 0; i < n; i++) {
+        if(c_type(f[i]) == C_POW && neg_exponent(c_arg(f[i], 1))) den[nd++] = c_pow(c_arg(f[i], 0), c_neg(c_arg(f[i], 1)));
+        else num[nn++] = f[i];
+    }
+    if(q == 1 && nd == 0) { put_product(p, num, nn); return; }
+    m2_insert_frac(C);
+    if(p == 1 && nn == 1 && c_type(num[0]) == C_ADD) show(num[0]);     /* and alone on top */
+    else put_product(p, num, nn);
+    m2_right(C);
+    if(q == 1 && nd == 1 && c_type(den[0]) == C_ADD) show(den[0]);     /* a sum alone under the bar: no brackets */
+    else put_product(q, den, nd);
+    m2_right(C);
+}
+
+static void put_signed_term(cx t, bool first)
+{
+    int sign, n;
+    int64_t p, q;
+    cx f[24];
+    if(c_type(t) == C_FLT) {
+        double v = c_float(t);
+        if(!first) str(v < 0 ? "-" : "+");
+        else if(v < 0) str("\x87");
+        put_float(v < 0 ? -v : v);
+        return;
+    }
+    n = split(t, &sign, &p, &q, f, 24);
+    if(n == 1 && c_type(f[0]) == C_ADD && p == 1 && q == 1) {
+        /* a bracketed sum standing alone as a term */
+        if(!first) str(sign < 0 ? "-" : "+");
+        else if(sign < 0) str("\x87");
+        str("("); show(f[0]); str(")");
+        return;
+    }
+    if(!first) str(sign < 0 ? "-" : "+");
+    else if(sign < 0) str("\x87");
+    put_term(p, q, f, n);
+}
+
+static void put_sum(cx a)
+{
+    int n = c_n(a), s = main_symbol(a);
+    cx t[n];
+    int key[n];
+    for(int i = 0; i < n; i++) {
+        t[i] = c_arg(a, i);
+        key[i] = (s >= 0) ? -degree(t[i], s) : (c_type(t[i]) == C_NUM ? -1 : 0);
+        if(s >= 0 && c_free_of(t[i], s)) key[i] = 1000 + (c_type(t[i]) == C_NUM ? 1 : 0);   /* constants last */
+    }
+    for(int i = 1; i < n; i++) {                       /* stable sort by key */
+        cx tt = t[i]; int k = key[i], j = i;
+        while(j > 0 && key[j - 1] > k) { t[j] = t[j - 1]; key[j] = key[j - 1]; j--; }
+        t[j] = tt; key[j] = k;
+    }
+    if(s >= 0 && n >= 2) {
+        /* b^2-4ac rather than -4ac+b^2: when the terms are not all powers of
+           one letter, a positive term leads */
+        bool poly = true;
+        for(int i = 0; i < n; i++) {
+            cx c[2];
+            if(cas_poly(t[i], s, c, 1) < 0 && degree(t[i], s) == 0) poly = false;
+            for(int k = 0; k < 26; k++) if(k != s && !c_free_of(t[i], k)) poly = false;
+        }
+        int sign0, signi;
+        int64_t p, q;
+        cx f[24];
+        split(t[0], &sign0, &p, &q, f, 24);
+        if(!poly && sign0 < 0)
+            for(int i = 1; i < n; i++) {
+                int nf = split(t[i], &signi, &p, &q, f, 24);
+                bool plain = true;            /* letters and their whole powers only: b^2, not a root */
+                for(int k = 0; k < nf; k++) {
+                    int64_t e;
+                    if(!(c_type(f[k]) == C_SYM || (c_type(f[k]) == C_POW && c_type(c_arg(f[k], 0)) == C_SYM && c_integer(c_arg(f[k], 1), &e)))) plain = false;
+                }
+                if(signi > 0 && plain) { cx tt = t[i]; memmove(t + 1, t, i * sizeof *t); t[0] = tt; break; }
+            }
+    }
+    if(s < 0) {
+        /* numbers only: one fraction over the common denominator */
+        int64_t D = 1, p, q;
+        int sign;
+        cx f[24];
+        bool ok = true;
+        for(int i = 0; i < n; i++) {
+            if(c_type(t[i]) == C_FLT) { ok = false; break; }
+            int nf = split(t[i], &sign, &p, &q, f, 24);
+            for(int j = 0; j < nf; j++) if(c_type(f[j]) == C_POW && neg_exponent(c_arg(f[j], 1))) ok = false;
+            int64_t g = D, b = q;
+            while(b) { int64_t r = g % b; g = b; b = r; }
+            if(D / g > 1000000 / q) ok = false; else D = D / g * q;
+        }
+        if(ok && D > 1) {
+            cx scaled = c_mul(a, c_int(D));
+            m2_insert_frac(C);
+            show(scaled);
+            m2_right(C);
+            put_int(D);
+            m2_right(C);
+            return;
+        }
+    }
+    for(int i = 0; i < n; i++) put_signed_term(t[i], i == 0);
+}
+
+static void show(cx a)
+{
+    static char const *const rel[6] = { "=", "<", ">", "\x10", "\x12", "\x11" };
+    switch(c_type(a)) {
+    case C_ADD: put_sum(a); break;
+    case C_REL:
+        show(c_arg(a, 0));
+        str(rel[c_kind(a)]);
+        show(c_arg(a, 1));
+        break;
+    case C_LIST:
+        str("{");
+        for(int i = 0; i < c_n(a); i++) { if(i) str(","); show(c_arg(a, i)); }
+        str("}");
+        break;
+    default: put_signed_term(a, true); break;
+    }
+}
+
+void cas_show(cx a, expr_t *out)
+{
+    cursor_t c = { out, 0 };
+    m2_clear(out);
+    C = &c;
+    show(a);
+}

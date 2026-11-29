@@ -2,6 +2,8 @@
 #include "apps.h"
 #include "osfont.h"
 
+bool os_extras = true;
+
 char const *const app_names[APP_COUNT] = {
     "Calculate", "Equation", "Distribution", "Statistics", "Graph&Table",
     "Num Ineq", "Recursion", "Conic Graphs", "3D Graph", "Dyna Graph",

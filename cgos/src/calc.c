@@ -28,6 +28,7 @@
 #include "bigint.h"
 #include "settings.h"
 #include "vars.h"
+#include "cas.h"
 #include <stdlib.h>
 
 #include <math.h>
@@ -58,6 +59,7 @@ typedef struct {
     value_t val;            /* the value (for FORMAT) */
     bool decimal;           /* shown as a decimal now */
     bool mixed;             /* shown as a mixed fraction now */
+    bool symbolic;      /* a symbolic result (cas_line): FORMAT leaves it alone */
 } entry_t;
 
 static entry_t hist[MAXHIST];
@@ -383,6 +385,10 @@ static cat_item_t const cat_hyp[] = {
     { "sinh", "sinh(", 0 }, { "cosh", "cosh(", 0 }, { "tanh", "tanh(", 0 },
     { "sinh\xe5\xca", "asinh(", 0 }, { "cosh\xe5\xca", "acosh(", 0 }, { "tanh\xe5\xca", "atanh(", 0 },
 };
+static cat_item_t const cat_alg[] = {
+    { "Simplify", "simplify(", 0 }, { "Expand", "expand(", 0 }, { "Factorize", "factor(", 0 },
+    { "Solve Exact", "solve(", 0 }, { "Derivative f'(\x90)", "diff(", 0 },
+};
 static cat_item_t const cat_empty[] = { { "", NULL, 0 } };
 static cat_t const catalog[] = {
     { "History (Pin \xe6\xea)", cat_empty, 0 }, { "Function Analysis", cat_func, 10 },
@@ -390,18 +396,23 @@ static cat_t const catalog[] = {
     { "Matrix", cat_empty, 0 }, { "Complex Number", cat_empty, 0 }, { "Hyperbolic Calc", cat_hyp, 6 },
     { "Variable Data", cat_empty, 0 }, { "Unit Conversions", cat_empty, 0 },
     { "Angle/Coord/Sexa", cat_empty, 0 }, { "Distribution", cat_empty, 0 },
-    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "All", cat_empty, 0 },
+    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 5 }, { "All", cat_empty, 0 },
 };
 
 static void catalog_menu(void)
 {
-    int n = sizeof catalog / sizeof *catalog, sel = 0;
+    int total = sizeof catalog / sizeof *catalog, n = 0, sel = 0, map[16];
     popitem_t items[16];
-    for(int i = 0; i < n; i++) { items[i].label = catalog[i].name; items[i].value = NULL; items[i].flags = POP_CHEVRON; }
+    for(int i = 0; i < total; i++) {
+        if(catalog[i].items == cat_alg && !os_extras) continue;       /* CG100+'s category */
+        map[n] = i;
+        items[n].label = catalog[i].name; items[n].value = NULL; items[n].flags = POP_CHEVRON;
+        n++;
+    }
     while(1) {
         sel = popup_list("Catalog", items, n, sel, draw_behind);
         if(sel < 0) return;
-        cat_t const *c = &catalog[sel];
+        cat_t const *c = &catalog[map[sel]];
         if(!c->n) continue;
         popitem_t sub[16];
         for(int i = 0; i < c->n; i++) { sub[i].label = c->items[i].label; sub[i].value = NULL; sub[i].flags = 0; }
@@ -599,8 +610,10 @@ static void execute(void)
     if(line->n != n0) { cur.e = line; cur.pos = line->n; }
     m2_to_ascii(line, ascii, sizeof ascii);
     expr_t *res = m2_new(NULL, 0, false);
-    int e = long_exp ? EV_SYNTAX : ev_line(ascii, res);
-    if(set_bigint && (e == EV_OK || e == EV_MATH)) {
+    int e = EV_SYNTAX;
+    bool symbolic = !long_exp && cas_line(ascii, res, &e);     /* expand(, factor(, solve(, diff( ...: cas_cmd.c */
+    if(!long_exp && !symbolic) e = ev_line(ascii, res);
+    if(set_bigint && !symbolic && (e == EV_OK || e == EV_MATH)) {
         /* Settings > Unlimited Integers: whole-number answers exactly, with no size limit */
         char *big = bi_eval(ascii);
         if(big) {
@@ -636,6 +649,7 @@ static void execute(void)
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
         hist[nhist].decimal = dec;
         hist[nhist].mixed = false;
+        hist[nhist].symbolic = symbolic;
     }
     nhist++;
     line = m2_new(NULL, 0, false);
@@ -766,6 +780,7 @@ os_next_t calc_run(void)
         if(k == K_FORMAT && nhist > 0 && (sel < 0 ? m2_empty(line) : true)) {
             /* FORMAT (Toggle): standard form <-> decimal, on the selected or last result */
             entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
+            if(h->symbolic) continue;
             if(format_menu) {
                 static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
                     { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };

@@ -9,6 +9,7 @@ bool os_full_screen;
 int os_backlight;
 
 int assets_unpack(void);
+void rawpack_init(void);
 
 int main(void)
 {
@@ -17,6 +18,7 @@ int main(void)
     int rc = 0;
     calc_load_settings();
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */
+    rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     while(1) {
         int app = home_run();
