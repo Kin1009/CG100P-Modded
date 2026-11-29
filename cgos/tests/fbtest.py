@@ -403,7 +403,12 @@ Q11_E = (Q11 + 'EXE 1 EXE 2 EXE 4 1 EXE 4 2 EXE 3 1 ' + 'EXE UP UP UP EXE ALPHA 
 Q5 = (IN + PT('0', '0') + 'EXE 3 1 2 ALPHA XTT EXE 6 0 EXE ' + 'EXE 3 1 ALPHA XTT EXE 6 0 EXE '
       + 'EXE 3 1 FRAC 6 ALPHA XTT DOWN 5 EXE 6 0 EXE ' + 'DOWN ' + 'EXE 1 3 3 ALPHA 7 ALPHA COMMA EXE ' + 'EXE 1 2 ALPHA 7 ALPHA COMMA EXE '
       + 'EXE 2 4 ALPHA DIV EXE 2 ' + TH + 'EXE 1 ' + 'EXE 3 1 EXE 1 3 EXE FRAC 3 DOWN 4 EXE ' + 'DOWN ' + 'EXE 3 1 EXE 1 EXE 2 EXE 4 ')
+J24 = (IN + PT('0', '0') + 'EXE 3 1 4 EXE 2 5 EXE ' + 'EXE 3 1 2 EXE 2 5 EXE ' + 'EXE 3 1 FRAC 1 DOT 5 DOWN SIN 2 5 RPAR EXE 2 5 EXE ' + 'DOWN '
+       + 'EXE 1 3 3 ALPHA COMMA EXE ' + 'EXE 5 4 EXE 2 1 ' + 'EXE 3 1 EXE 1 3 EXE EXE ' + 'DOWN EXE 3 1 EXE 1 EXE 2 ')
 SCREENS = {
+    'j24_eqs': J24,
+    'j24_result': J24 + 'NEXTTAB',
+    'j24_working_down': J24 + 'NEXTTAB FORMAT DOWN DOWN DOWN DOWN',
     'q11_forces': Q11,
     'q11_which_contact': Q11 + 'EXE 4',
     'q11_eqs': Q11_E,
@@ -561,8 +566,16 @@ def main():
             for l in rows:
                 body, _, cas = l[2:].partition(' | ')
                 if not (body.startswith(key + '=') or (key.endswith('≥') or key.endswith('>')) and body.startswith(key)
-                        or key == 'tan θ' and ': tan θ=' in body) or not cas.strip():
+                        or key == 'tan θ' and ': tan θ=' in body):
                     continue
+                num = re.search(r'[=≥>](-?[0-9.]+)$', body)
+                if not cas.strip() and num and l[0] == 'R':
+                    cas = num.group(1)          # a row written as a decimal (5 figures)
+                    loose = True
+                elif not cas.strip():
+                    continue
+                else:
+                    loose = False
                 if l[0] == 'W' and key != 'tan θ': continue
                 found = True
                 for trial in range(3):
@@ -570,7 +583,7 @@ def main():
                     subs[sp.Symbol('theta', positive=True)] = rnd.uniform(0.75, 1.0)
                     if g98: subs[sp.Symbol('G', positive=True)] = 9.8
                     a, b = value(cas, subs), value(expect, subs)
-                    if abs(a - b) > 1e-9 * (1 + abs(b)):
+                    if abs(a - b) > (1e-4 if loose else 1e-9) * (1 + abs(b)):
                         problems.append('%s: got %s, want %s' % (key, cas, expect))
                         break
                 break

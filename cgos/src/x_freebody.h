@@ -83,6 +83,8 @@ void fb_text(uint16_t e, char *out, int size);
 
 /* row i of the equations is one (it gets a number), not a question */
 bool fb_is_equation(int i);
+/* a row's expression is better written as text (fb_text): it has sin 25 in it */
+bool fb_as_text(uint16_t e);
 /* a typed text as it is shown (Casio codes); false: it does not parse */
 bool fb_show(char const *ascii, char *out, int size);
 /* which way part k (0, 1: its friction) of force i points: degrees from the x axis, NAN if none */

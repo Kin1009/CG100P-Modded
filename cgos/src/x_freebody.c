@@ -860,11 +860,33 @@ int fb_default_unknowns(uint8_t *out)
 
 //--- Solving -------------------------------------------------------------------------------
 
+/* sin, cos or tan of a typed number of degrees inside: the natural display
+   would show it in radians, so such a line is written as text */
+static bool degrees_inside(cx a)
+{
+    int n = c_n(a), t = c_type(a);
+    if(t == C_NUM || t == C_FLT || t == C_SYM) return false;
+    if(t == C_FN && c_kind(a) <= F_TAN && numeric(c_arg(a, 0))) return true;
+    for(int i = 0; i < n; i++) if(degrees_inside(c_arg(a, i))) return true;
+    return false;
+}
+bool fb_as_text(uint16_t e) { return e && degrees_inside(e); }
+static bool has_letters(cx v);
+static double ev(cx e);
+
 static void row(char const *t, cx e, char const *tail)
 {
     if(!fb_row || fb_nrow >= FB_ROWS) return;
     fb_row_t *r = &fb_row[fb_nrow++];
     snprintf(r->t, sizeof r->t, "%s", t);
+    if(e && degrees_inside(e) && !has_letters(e)) {
+        /* a number with sin 25 in it: just its value */
+        size_t n = strlen(r->t);
+        numtxt(ev(e), r->t + n, (int)(sizeof r->t - n));
+        r->e = 0;
+        r->tail[0] = 0;
+        return;
+    }
     if(e && c_has_float(e)) {           /* decimals inside: as text, to 5 figures */
         size_t n = strlen(r->t);
         fb_text(e, r->t + n, (int)(sizeof r->t - n));
@@ -1996,22 +2018,30 @@ static bool solve(void)
         expr_t *e = m2_new(NULL, 0, false);
         int w, lw, up, down;
         if(i == fb_nwork) nwork_rows = nres;
-        if(fb_row[i].e) cas_show(fb_row[i].e, e);
+        char whole[FB_ROWLEN + 80];
+        bool text = !fb_row[i].e || fb_as_text(fb_row[i].e);
+        if(fb_row[i].e && text) {
+            size_t n = (size_t)snprintf(whole, sizeof whole, "%s", fb_row[i].t);
+            fb_text(fb_row[i].e, whole + n, (int)(sizeof whole - n - 24));
+            strcat(whole, fb_row[i].tail);
+        }
+        else snprintf(whole, sizeof whole, "%s", fb_row[i].t);
+        if(!text) cas_show(fb_row[i].e, e);
         else {
             /* words only: wrapped at the spaces, the rest indented */
-            char const *s = fb_row[i].t;
-            char part[FB_ROWLEN];
+            char const *s = whole;
+            char part[FB_ROWLEN + 80];
             while(os_text_width(OSF_MATH, s) > at_right(372) && nres < FB_ROWS - 2) {
                 int cut = 0;
                 for(int k = 1; s[k]; k++) {
                     if(s[k] != ' ') continue;
                     memcpy(part, s, k);
                     part[k] = 0;
-                    if(os_text_width(OSF_MATH, part) > at_right(372) - (s != fb_row[i].t ? 18 : 0)) break;
+                    if(os_text_width(OSF_MATH, part) > at_right(372) - (s != whole ? 18 : 0)) break;
                     cut = k;
                 }
                 if(!cut) break;
-                snprintf(part, sizeof part, "%s%.*s", s != fb_row[i].t ? " " : "", cut, s);
+                snprintf(part, sizeof part, "%s%.*s", s != whole ? " " : "", cut, s);
                 expr_t *l = m2_new(NULL, 0, false);
                 cursor_t lc = { l, 0 };
                 m2_insert_string(&lc, part);
@@ -2019,7 +2049,7 @@ static bool solve(void)
                 s += cut + 1;
             }
             cursor_t lc = { e, 0 };
-            if(s != fb_row[i].t) m2_insert_string(&lc, " ");
+            if(s != whole) m2_insert_string(&lc, " ");
             lc.pos = e->n;
             m2_insert_string(&lc, s);
             res[nres++] = e;

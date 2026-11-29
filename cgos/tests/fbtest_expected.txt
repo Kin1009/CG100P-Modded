@@ -214,27 +214,27 @@ rc 0
 W 1. M(A): T×4=3G×2 cos 50° | 
 W 2. R(→): F=T sin 50° | 
 W 3. R(↑): T cos 50°+R=3G | 
-W From 1: T=3G cos 50°/2 | ((3/2)*G*cos(((5/18)*pi)))
-W From 2: F=3G sin 50° cos 50°/2 | ((3/2)*G*sin(((5/18)*pi))*cos(((5/18)*pi)))
-W From 3: R=3G(2-(cos 50°)²)/2 | ((3/2)*G*(2+((-1)*(cos(((5/18)*pi))**2))))
-R T=3G cos 50°/2 =9.449 | ((3/2)*G*cos(((5/18)*pi)))
-R R=3G(2-(cos 50°)²)/2 =23.326 | ((3/2)*G*(2+((-1)*(cos(((5/18)*pi))**2))))
-R F=3G sin 50° cos 50°/2 =7.2383 | ((3/2)*G*sin(((5/18)*pi))*cos(((5/18)*pi)))
-R Total force=√(9G²-27G² (cos 50°)²/4) =24.424 | (((9*(G**2))+((-27/4)*(G**2)*(cos(((5/18)*pi))**2)))**(1/2))
+W From 1: T=9.449 | 
+W From 2: F=7.2383 | 
+W From 3: R=23.326 | 
+R T=9.449 | 
+R R=23.326 | 
+R F=7.2383 | 
+R Total force=24.424 | 
 R 17.24° to the normal | 
-R F≤μR: μ≥sin 50° cos 50°/(2-(cos 50°)²) =0.31031 | (sin(((5/18)*pi))*cos(((5/18)*pi))*((2+((-1)*(cos(((5/18)*pi))**2)))**(-1)))
+R F≤μR: μ≥0.31031 | 
 # y421 jun24: rod on a smooth peg 1.5 m up, at 25 deg: peg force and the range of mu
 rc 0
 W 1. M(A): N×3/(2sin 25°)=3G×2 cos 25° | 
 W 2. R(→): F=N sin 25° | 
 W 3. R(↑): N cos 25°+R=3G | 
-W From 1: N=4G sin 25° cos 25° | (4*G*sin(((5/36)*pi))*cos(((5/36)*pi)))
-W From 2: F=4G (sin 25°)² cos 25° | (4*G*(sin(((5/36)*pi))**2)*cos(((5/36)*pi)))
-W From 3: R=G(3-4 sin 25° (cos 25°)²) | (G*(3+((-4)*sin(((5/36)*pi))*(cos(((5/36)*pi))**2))))
-R N=4G sin 25° cos 25° =15.014 | (4*G*sin(((5/36)*pi))*cos(((5/36)*pi)))
-R R=G(3-4 sin 25° (cos 25°)²) =15.792 | (G*(3+((-4)*sin(((5/36)*pi))*(cos(((5/36)*pi))**2))))
-R F=4G (sin 25°)² cos 25° =6.3454 | (4*G*(sin(((5/36)*pi))**2)*cos(((5/36)*pi)))
-R F≤μR: μ≥4 (sin 25°)² cos 25°/(3-4 sin 25° (cos 25°)²) =0.4018 | (4*(sin(((5/36)*pi))**2)*cos(((5/36)*pi))*((3+((-4)*sin(((5/36)*pi))*(cos(((5/36)*pi))**2)))**(-1)))
+W From 1: N=15.014 | 
+W From 2: F=6.3454 | 
+W From 3: R=15.792 | 
+R N=15.014 | 
+R R=15.792 | 
+R F=6.3454 | 
+R F≤μR: μ≥0.4018 | 
 # y431 jun24 Q6a: three forces form a couple of 42 clockwise: x
 rc 0
 W 1. M(A)=30×(6-x)-15×6=-42 | 
