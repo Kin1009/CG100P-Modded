@@ -534,14 +534,10 @@ int cas_showthat(cx l, cx r, int s, double *where)
 
 //--- Stationary points (PG20) ------------------------------------------------------------------
 
-/* f's stationary points as a list of {x, y}; the Working names each one's
-   nature (second derivative, or the sign of dy/dx either side when it is 0)
-   and where f increases and decreases */
-cx cas_statpts(cx f, int s)
+/* the part of dy/dx that can be 0: factors that never are (e to a power,
+   numbers, denominators) dropped, and e^u common to every term divided out */
+static cx zero_part(cx d1, int s)
 {
-    cx d1 = cas_simplify(cas_diff(f, s));
-    if(cas_error) return 0;
-    cas_work("dy/dx=", d1);
     /* factors that are never 0 (e to a power, numbers) do not give roots */
     cx g = d1, fl = cas_factor(cas_together(d1));
     if(!cas_error && fl && c_type(fl) == C_MUL) {
@@ -564,6 +560,18 @@ cx cas_statpts(cx f, int s)
             if(!cas_error && c_free_of(q, S_E)) { g = q; break; }
         }
     }
+    return g;
+}
+
+/* f's stationary points as a list of {x, y}; the Working names each one's
+   nature (second derivative, or the sign of dy/dx either side when it is 0)
+   and where f increases and decreases */
+cx cas_statpts(cx f, int s)
+{
+    cx d1 = cas_simplify(cas_diff(f, s));
+    if(cas_error) return 0;
+    cas_work("dy/dx=", d1);
+    cx g = zero_part(d1, s);
     cx sol = cas_solve(g, s);
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
     cx d2 = cas_simplify(cas_diff(d1, s));
@@ -758,4 +766,54 @@ int cas_induct(cx term, int r, cx formula, int n)
     cas_work("They are equal, so true for n=k+1", 0);
     cas_work("True for n=1; n=k gives n=k+1: true for all n\x12" "1 by induction", 0);
     return 1;
+}
+
+//--- Range on an interval (PG22) ---------------------------------------------------------------
+
+/* f's range for a <= x <= b: the end values and the stationary values
+   inside. 0 if f is not continuous there (*why says so) */
+cx cas_fnrange(cx f, int s, cx a, cx b)
+{
+    double av = cas_eval(a, NULL), bv = cas_eval(b, NULL), sv[S_COUNT];
+    if(!(av < bv)) return 0;
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    double prev = NAN;
+    for(int i = 0; i <= 400; i++) {
+        sv[s] = av + (bv - av) * i / 400;
+        double v = cas_eval(f, sv);
+        if(!isfinite(v) || (i && fabs(v - prev) > 1e6)) {
+            cas_work("Not continuous on the interval: no range from end values", 0);
+            return 0;
+        }
+        prev = v;
+    }
+    cx cand[10], at[10];
+    int n = 0;
+    at[n] = a; cand[n++] = cas_simplify(cas_subst(f, s, a));
+    at[n] = b; cand[n++] = cas_simplify(cas_subst(f, s, b));
+    cas_work("At x=", a); cas_work("f(x)=", cand[0]);
+    cas_work("At x=", b); cas_work("f(x)=", cand[1]);
+    cx d1 = cas_simplify(cas_diff(f, s));
+    int e0 = cas_error;
+    cx sol = cas_solve(zero_part(d1, s), s);
+    if(cas_error || !sol || c_type(sol) != C_LIST) { cas_error = e0; sol = 0; }
+    cas_work("dy/dx=", d1);
+    for(int i = 0; sol && i < c_n(sol) && n < 10; i++) {
+        cx r = c_arg(sol, i);
+        double rv = cas_eval(r, NULL);
+        if(!c_free_of(r, S_I) || !(rv > av && rv < bv)) continue;
+        at[n] = r; cand[n] = cas_simplify(cas_subst(f, s, r));
+        cas_work("Stationary at x=", r); cas_work("f(x)=", cand[n]);
+        n++;
+    }
+    int lo = 0, hi = 0;
+    for(int i = 1; i < n; i++) {
+        if(cas_eval(cand[i], NULL) < cas_eval(cand[lo], NULL)) lo = i;
+        if(cas_eval(cand[i], NULL) > cas_eval(cand[hi], NULL)) hi = i;
+    }
+    (void)at;
+    cas_work("Least value:", cand[lo]);
+    cas_work("Greatest value:", cand[hi]);
+    cas_slot_name[0] = "f(x)";
+    return c_rel(R_LE, c_rel(R_LE, cand[lo], c_sym(S_F0)), cand[hi]);
 }

@@ -51,6 +51,7 @@ int main(void)
             else if(!strcmp(name, "rational")) r = cas_rationalise(e[0]);
             else if(!strcmp(name, "logs")) r = cas_logcombine(e[0]);
             else if(!strcmp(name, "stat")) r = cas_statpts(e[0], S_X);
+            else if(!strcmp(name, "range")) r = cas_fnrange(e[0], S_X, e[1], e[2]);
             else if(!strcmp(name, "firstp")) r = cas_firstp(e[0], S_X);
             else if(!strcmp(name, "fthm")) { cx rem; printf("OK FTHM %d\n", cas_factorthm(e[0], S_X, e[1], &rem)); continue; }
             else if(!strcmp(name, "induct")) { printf("OK INDUCT %d\n", cas_induct(e[0], cas_main_symbol(e[0]), e[1], cas_main_symbol(e[1]))); continue; }

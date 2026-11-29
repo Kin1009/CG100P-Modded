@@ -136,6 +136,7 @@ int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal whe
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym */
 cx cas_trigexpand(cx f);
+cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */
 cx cas_firstp(cx f, int sym);                           /* first principles, h as H */
 int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*rem = p(a)) */
 int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction: 1, 0 step fails, -1 base fails */

@@ -93,3 +93,8 @@ tool induct;R^(2);N(N+1)(2N+1)/6
 tool induct;2R-1;N^(2)
 tool induct;R;N^(2)
 tool induct;R(R+1);N(N+1)(N+2)/3
+tool range;x^(2)-4x+1;0;5
+tool range;x^(3)-3x;~2;2
+tool range;sin(x);0;pi
+tool range;1/x;~1;1
+tool range;x*e^(~x);0;3

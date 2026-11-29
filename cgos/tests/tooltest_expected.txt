@@ -93,3 +93,8 @@ OK INDUCT 1
 OK INDUCT 1
 OK INDUCT 0
 OK INDUCT 1
+OK (-3)<=F0<=6
+OK (-2)<=F0<=2
+OK 0<=F0<=1
+ERR 0
+OK 0<=F0<=(E**(-1))
