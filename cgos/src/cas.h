@@ -100,6 +100,8 @@ cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
 /* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
    angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
 cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
+/* a sin u + b cos u as R sin(u+-alpha) / R cos(u+-alpha); form 1..4 = sin+, sin-, cos+, cos-, 0 = best */
+cx cas_rform(cx f, int sym, int form, cx half);
 
 /* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
    {-2<x<3}); *all = every real number. 0 if it cannot be solved. */

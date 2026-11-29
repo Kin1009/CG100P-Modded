@@ -294,8 +294,9 @@
 {"name":"cg100-algebra-partfrac","keys":["AC","CATALOG","SQUARE","9","FRAC","1","DOWN","XTT","SQUARE","MINUS","1","RIGHT","RPAR","EXE"],"panel":false,"extras":true,"rows":[24,192]},
 {"name":"cg100-algebra-binomial","keys":["AC","CATALOG","SQUARE","0","LPAR","1","PLUS","XTT","RPAR","SQUARE","RPAR","EXE"],"panel":false,"extras":true,"rows":[24,192]},
 {"name":"cg100-algebra-series","keys":["AC","CATALOG","SQUARE","XTT","SIN","XTT","RPAR","RPAR","EXE"],"panel":false,"extras":true,"rows":[24,192]},
-{"name":"cg100-algebra-less-than","keys":["AC","CATALOG","SQUARE","FRAC","2"],"panel":false,"extras":true,"rows":[24,192]},
-{"name":"cg100-algebra-greater-than","keys":["AC","CATALOG","SQUARE","SQRT","2"],"panel":false,"extras":true,"rows":[24,192]},
-{"name":"cg100-algebra-less-or-equal","keys":["AC","CATALOG","SQUARE","POW","2"],"panel":false,"extras":true,"rows":[24,192]},
-{"name":"cg100-algebra-greater-or-equal","keys":["AC","CATALOG","SQUARE","SQUARE","2"],"panel":false,"extras":true,"rows":[24,192]}
+{"name":"cg100-algebra-r-form","keys":["AC","CATALOG","SQUARE","FRAC","SIN","XTT","RPAR","PLUS","COS","XTT","RPAR","RPAR","EXE"],"panel":false,"extras":true,"rows":[24,192]},
+{"name":"cg100-algebra-less-than","keys":["AC","CATALOG","SQUARE","SQRT","2"],"panel":false,"extras":true,"rows":[24,192]},
+{"name":"cg100-algebra-greater-than","keys":["AC","CATALOG","SQUARE","POW","2"],"panel":false,"extras":true,"rows":[24,192]},
+{"name":"cg100-algebra-less-or-equal","keys":["AC","CATALOG","SQUARE","SQUARE","2"],"panel":false,"extras":true,"rows":[24,192]},
+{"name":"cg100-algebra-greater-or-equal","keys":["AC","CATALOG","SQUARE","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","OK","2"],"panel":false,"extras":true,"rows":[24,192]}
 ]

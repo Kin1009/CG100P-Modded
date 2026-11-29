@@ -11,6 +11,8 @@
 - A new app: add `src/<app>.c` defining its run function (see `src/apps.h`; the weak stub goes away by itself),
   copy disttest.py to <app>test.py, add a line to baseline.txt (`score.py --update <app>test`).
 - baseline.txt only ever goes up. A suite below its baseline = do not merge.
+- vartest.py: the shared variable store (src/vars.c): the VARIABLE menu's filled rows against screens from the real OS
+  (tests/varref/), save and reload through SIM_STORE, and damaged files.
 - Maths harnesses: eqroots_test.py (and later evaltest, castest ...): values, not pixels.
 - The suites run with SIM_VANILLA=1 (set by run.sh): CG100+'s own menu items (os_extras in os.h) are hidden so vanilla
   screens match the real frames exactly. Anything CG100+ adds to a Casio menu must be skipped when !os_extras, and gets

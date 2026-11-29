@@ -96,10 +96,10 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "De
            ('integrate()', 'Integral \xe6\xbb', 'Intg()'), ('partfrac()', 'Partial Fractions', 'pb'),
            ('series()', 'Maclaurin Series', '\xe5Q(,,,)'), ('simplify()', 'Simplify', 'sin()'),
            ('simult()', 'Simultaneous Equations', 'sin()'), ('solve()', 'Solve Exact', 'Solve(,)'),
-           ('trigsolve()', 'Trig Solve', 'Trn()')]
+           ('trigsolve()', 'Trig Solve', 'Trn()'), ('rform()', 'R Form (Rsin(x\x89\xe6\x47))', 'Rmdr')]
 # the category's rows, in the order calc.c had them
 ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'diff()', 'integrate()', 'trigsolve()',
-             'simult()', 'partfrac()', 'binomial()', 'series()']
+             'simult()', 'partfrac()', 'binomial()', 'series()', 'rform()']
 # then the inequality signs: Symbol's own items under CG100+'s names
 ALG_SIGNS = [('Less Than (<)', '<'), ('Greater Than (>)', '>'), ('Less or Equal (\x10)', '\x10'),
              ('Greater or Equal (\x12)', '\x12')]

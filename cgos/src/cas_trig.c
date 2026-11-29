@@ -236,3 +236,77 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
     }
     return c_list(out, nr);
 }
+
+//--- R form (ALG12) ------------------------------------------------------------------------
+
+/* f = A sin(u) + B cos(u) (u linear in s) -> R sin(u+-a) or R cos(u+-a).
+   form 1..4 = sin(+), sin(-), cos(+), cos(-); 0 = the one with 0 < a < 90 deg,
+   sin first when A > 0. half = the angle unit's half turn. */
+cx cas_rform(cx f, int s, int form, cx half)
+{
+    cx ks[8];
+    int nk = kernels(f, s, ks, 0, 8);
+    if(nk < 1 || nk > 2) return 0;
+    cx u = c_arg(ks[0], 0);
+    for(int i = 1; i < nk; i++) if(c_cmp(c_arg(ks[i], 0), u)) return 0;
+    cx S = c_sym(TMP), Cc = c_sym(S_K2);
+    cx g = replace(replace(f, c_fn(F_SIN, u), S), c_fn(F_COS, u), Cc), c1[2], c2[2];
+    if(!c_free_of(g, s)) return 0;
+    g = cas_expand(g);
+    if(cas_poly(g, TMP, c1, 1) < 0 || cas_poly(c1[0], S_K2, c2, 1) < 0) return 0;
+    cx A = c1[1], B = c2[1];
+    if(!c_free_of(A, S_K2) || !c_is(c2[0], 0) || c_is(A, 0) || c_is(B, 0)) return 0;
+    double a = cas_eval(A, NULL), b = cas_eval(B, NULL);
+    if(!isfinite(a) || !isfinite(b)) return 0;
+    cx R = c_sqrt(c_add(c_mul(A, A), c_mul(B, B)));
+    /* tan(alpha) and alpha in radians for each form */
+    cx tn[5]; double al[5];
+    tn[1] = c_div(B, A); al[1] = atan2(b, a);
+    tn[2] = c_neg(c_div(B, A)); al[2] = atan2(-b, a);
+    tn[3] = c_neg(c_div(A, B)); al[3] = atan2(-a, b);
+    tn[4] = c_div(A, B); al[4] = atan2(a, b);
+    if(!form) {
+        static int const pref_s[] = { 1, 2, 4, 3 }, pref_c[] = { 4, 3, 1, 2 };
+        int const *p = a > 0 ? pref_s : pref_c;
+        for(int i = 0; i < 4 && !form; i++) if(al[p[i]] > 0 && al[p[i]] < M_PI / 2) form = p[i];
+        if(!form) form = 1;
+    }
+    bool radians = c_type(half) == C_SYM;
+    half_ = half;
+    /* alpha: exact when atan gives a multiple of pi, else a decimal in the unit */
+    cx alpha;
+    cx tabs = cas_eval(tn[form], NULL) < 0 ? c_neg(tn[form]) : tn[form];
+    cx at = c_fn(F_ATAN, tabs);
+    bool nice = c_type(at) != C_FN;
+    double av = fabs(al[form]);
+    if(av > M_PI / 2) nice = false;
+    if(nice) alpha = in_unit(at);
+    else alpha = c_flt(radians ? av : av * cas_eval(half, NULL) / M_PI);
+    if(!nice && radians && fabs(av - cas_eval(at, NULL)) < 1e-12) alpha = at;      /* tan^-1(3/4) */
+    int fn = form <= 2 ? F_SIN : F_COS;
+    cx A_ = u;                                  /* typed in the user's unit already */
+    cx inner = (form == 1 || form == 3) ? c_add(A_, alpha) : c_sub(A_, alpha);
+    cx res = c_mul(R, c_fn(fn, inner));
+    cas_work("R=", R);
+    cas_work("tan\xe6\x47" "=", tabs);
+    cas_work("\xe6\x47" "=", alpha);
+    if(c_type(alpha) == C_FN) cas_work("\xe6\x47" " (decimal)=", c_flt(av));
+    /* max R where the inside is 90 deg (sin) or 0 (cos); min -R 180 deg further */
+    cx q = radians ? c_div(c_sym(S_PI), c_int(2)) : c_div(half, c_int(2));
+    cx at_max = fn == F_SIN ? q : c_int(0), at_min = c_add(at_max, half);
+    cx co[2];
+    if(cas_poly(A_, s, co, 1) == 1) {
+        cx xmax = c_div(c_sub(c_sub(at_max, (form == 1 || form == 3) ? alpha : c_neg(alpha)), co[0]), co[1]);
+        cx xmin = c_div(c_sub(c_sub(at_min, (form == 1 || form == 3) ? alpha : c_neg(alpha)), co[0]), co[1]);
+        /* into one turn of x: 0 <= x < period */
+        cx per = c_div(c_mul(c_int(2), radians ? c_sym(S_PI) : half), co[1]);
+        if(cas_eval(per, NULL) < 0) per = c_neg(per);
+        for(int k = 0; k < 4 && cas_eval(xmax, NULL) < 0; k++) xmax = c_add(xmax, per);
+        for(int k = 0; k < 4 && cas_eval(xmin, NULL) < 0; k++) xmin = c_add(xmin, per);
+        for(int k = 0; k < 4 && cas_eval(xmax, NULL) >= cas_eval(per, NULL); k++) xmax = c_sub(xmax, per);
+        for(int k = 0; k < 4 && cas_eval(xmin, NULL) >= cas_eval(per, NULL); k++) xmin = c_sub(xmin, per);
+        cas_work("Max R when", c_rel(R_EQ, c_sym(s), xmax));
+        cas_work("Min -R when", c_rel(R_EQ, c_sym(s), xmin));
+    }
+    return res;
+}

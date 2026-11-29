@@ -22,6 +22,7 @@ static jmp_buf restart;
 #include "apps.h"
 #include "eval.h"
 #include "cas.h"
+#include "vars.h"
 
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 uint8_t const *m2_os;
@@ -85,6 +86,25 @@ int file_write(char const *n, void const *d, int s)
     fwrite(d, 1, s, f);
     fclose(f);
     return s;
+}
+
+int file_read_part(char const *n, int offset, void *b, int size)
+{
+    FILE *f = store_open(n, "rb");
+    if(!f) return -1;
+    int got = fseek(f, offset, SEEK_SET) ? -1 : (int)fread(b, 1, size, f);
+    fclose(f);
+    return got;
+}
+int file_write_part(char const *n, int offset, void const *d, int size, int total)
+{
+    (void)total;
+    FILE *f = store_open(n, offset ? "r+b" : "wb");
+    if(!f) return size;
+    fseek(f, offset, SEEK_SET);
+    fwrite(d, 1, size, f);
+    fclose(f);
+    return size;
 }
 
 static void dump(void)
@@ -202,5 +222,5 @@ int main(int argc, char **argv)
     bool skip = strcmp(want, "sys") && (app != 0 || !getenv("SIM_APP"));
     if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
     setjmp(restart);
-    while(1) apps[app].run();
+    while(1) { vars_save_if_dirty(); apps[app].run(); }     /* as main.c's loop (SIM_STORE) */
 }
