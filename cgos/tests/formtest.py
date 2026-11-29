@@ -19,6 +19,11 @@ TWICE = '1 5 EXE 2 0 EXE DOWN MINUS 9 DOT 8 EXE'            # s=15 u=20 a=-9.8
 BEAM = '6 EXE 1 0 0 EXE 1 EXE 5 EXE 5 0 EXE 2 EXE'
 SCREENS = {
     'popup': 'TOOLS',
+    'letters_form': 'TOOLS 2 ALPHA 1 EXE ALPHA XTT EXE DOWN ALPHA COMMA EXE',
+    'letters_result': 'TOOLS 2 ALPHA 1 EXE ALPHA XTT EXE DOWN ALPHA COMMA EXE NEXTTAB',
+    'letters_scrolled': 'TOOLS 2 ALPHA 1 EXE ALPHA XTT EXE DOWN ALPHA COMMA EXE NEXTTAB DOWN',
+    'letters_working': 'TOOLS 2 ALPHA 1 EXE ALPHA XTT EXE DOWN ALPHA COMMA EXE NEXTTAB FORMAT',
+    'letters_suvat': 'TOOLS 1 DOWN ALPHA 1 EXE ALPHA 2 EXE ALPHA XTT EXE NEXTTAB',
     'normal2_form': 'TOOLS 7 5 0 EXE 0 DOT 8 EXE DOWN 4 0 EXE 0 DOT 1 EXE',
     'normal2_result': 'TOOLS 7 5 0 EXE 0 DOT 8 EXE DOWN 4 0 EXE 0 DOT 1 EXE NEXTTAB',
     'normal1_result': 'TOOLS 6 DOWN 0 DOT 9 5 EXE DOWN 1 0 0 EXE 1 5 EXE NEXTTAB',
@@ -71,7 +76,7 @@ def screen(keys, vanilla=False):
 
 exe = '/tmp/formtest-%d' % os.getpid()
 subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-DXF_HOST', '-I', SRC, '-o', exe,
-                       HERE + '/formtest.c', SRC + '/x_formula.c', SRC + '/cas.c', SRC + '/distmath.c', '-lm'])
+                       HERE + '/formtest.c', SRC + '/x_formula.c', SRC + '/distmath.c'] + [SRC + '/' + f for f in ('cas.c', 'cas_alg.c', 'cas_int.c', 'cas_trig.c', 'cas_ineq.c', 'cas_sim.c', 'cas_series.c', 'cas_ode.c', 'cas_tools.c')] + ['-lm'])
 run = subprocess.run([exe] + (['-v'] if VERBOSE else []), capture_output=True, text=True)
 os.remove(exe)
 print(run.stdout + run.stderr, end='')

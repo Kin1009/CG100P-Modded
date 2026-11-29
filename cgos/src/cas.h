@@ -24,7 +24,9 @@ enum { C_NUM, C_FLT, C_SYM, C_FN, C_POW, C_MUL, C_ADD, C_REL, C_LIST };
 enum { F_SIN, F_COS, F_TAN, F_ASIN, F_ACOS, F_ATAN, F_SINH, F_COSH, F_TANH,
        F_ASINH, F_ACOSH, F_ATANH, F_LN, F_ABS, F_COUNT };
 /* Symbols: 0-25 are A-Z, then: */
-enum { S_X = 26, S_THETA, S_R, S_PI, S_E, S_I, S_INF, S_C, S_K1, S_K2, S_K3, S_N, S_COUNT };
+enum { S_X = 26, S_THETA, S_R, S_PI, S_E, S_I, S_INF, S_C, S_K1, S_K2, S_K3, S_N,
+       S_F0, S_COUNT = S_F0 + 10 };   /* S_F0..: the Formula Solver's fields (never typed) */
+extern char const *cas_slot_name[10];  /* how cas_show writes S_F0.. (Casio codes) */
 /* Relations (C_REL's kind) */
 enum { R_EQ, R_LT, R_GT, R_LE, R_GE, R_NE };
 enum { CAS_OK, CAS_MEMORY, CAS_MATH, CAS_SYNTAX };
@@ -148,6 +150,7 @@ char const *cas_work_label(int i);
 cx cas_work_expr(int i);
 extern struct expr **cas_work_rows;    /* set by cas_line on success: the rows (caller frees) */
 extern int cas_work_nrows;
+void cas_render_work(void);           /* the logged lines into cas_work_rows (cas_cmd.c) */
 
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;

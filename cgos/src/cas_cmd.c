@@ -490,7 +490,7 @@ expr_t **cas_work_rows;
 int cas_work_nrows;
 
 /* the logged method lines as rows for Calculate's Working viewer */
-static void render_work(void)
+void cas_render_work(void)
 {
     int n = cas_work_n();
     if(!n) return;
@@ -529,6 +529,6 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     cas_work_rows = NULL;
     cas_work_nrows = 0;
     bool r = cas_line_(ascii, out, code);
-    if(r && *code == EV_OK) render_work();
+    if(r && *code == EV_OK) cas_render_work();
     return r;
 }

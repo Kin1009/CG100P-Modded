@@ -45,6 +45,14 @@ enum { XF_OK, XF_NOT_ENOUGH, XF_NO_SOLUTION, XF_RANGE, XF_NOTHING, XF_MEMORY };
    is outside its range. XF_NOTHING: no unknowns, and the values agree. */
 int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n);
 
+/* Letters (PG01): text[i] is field i's typed line (calculator ASCII) when it
+   holds letters, else NULL and known[i] as for xf_solve. XF_OK: *n sets in
+   out (CAS expressions, field i of set k, valid until the next cas_reset;
+   angles that are numbers in degrees). cas_slot_name[] names the fields. */
+int xf_solve_sym(int form, double const *known, char const *const *text, uint16_t out[XF_SOLS][XF_MAXF], int *n);
+/* a CAS expression has letters the user typed (A-Z, x, theta, r) */
+bool xf_has_letters(uint16_t e);
+
 /* The popup of forms over behind(), then the form picked, until it is left.
    True: HOME was pressed. */
 bool x_formula_menu(void (*behind)(void));

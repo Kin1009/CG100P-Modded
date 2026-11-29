@@ -13,6 +13,12 @@
 
 #include <math.h>
 #include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 //--- Forms ------------------------------------------------------------------------------
 
@@ -397,6 +403,271 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
     return S.stalled ? XF_NOT_ENOUGH : XF_NO_SOLUTION;
 }
 
+//--- Letters (PG01) ----------------------------------------------------------------------
+/* The same search with CAS expressions: each field is a symbol S_F0 + i; an
+   equation with one unknown field is solved exactly (cas_solve) and every
+   root in range is carried on. Ranges and "holds" checks with letters are
+   made at sample values of the letters (positive, as mechanics letters are). */
+
+static struct {
+    xf_form_t const *F;
+    cx eq[XF_MAXE];
+    uint32_t uses[XF_MAXE];
+    cx v[XF_MAXF];                  /* 0: unknown */
+    uint16_t (*out)[XF_MAXF];
+    int n;
+    bool stalled;
+} Y;
+
+bool xf_has_letters(uint16_t e)
+{
+    for(int s = 0; s < 26; s++) if(!c_free_of(e, s)) return true;
+    return !c_free_of(e, S_X) || !c_free_of(e, S_THETA) || !c_free_of(e, S_R);
+}
+
+/* a typed decimal as the fraction it is */
+static cx exact_of(double v)
+{
+    double q = 1;
+    for(int k = 0; k <= 9; k++, q *= 10) {
+        double p = v * q, r = floor(p + 0.5);
+        if(fabs(r) < 9e15 && fabs(p - r) <= 1e-9 * fabs(p) + 1e-12) return c_rat((int64_t)r, (int64_t)q);
+    }
+    return c_flt(v);
+}
+
+static double at_sample(cx e, double *mag)
+{
+    double sv[S_COUNT], f = 0, m = 0;
+    for(int i = 0; i < S_COUNT; i++) sv[i] = 1.3 + 0.37 * i;
+    int n = c_type(e) == C_ADD ? c_n(e) : 1;
+    for(int i = 0; i < n; i++) { double t = cas_eval(n > 1 ? c_arg(e, i) : e, sv); f += t; m += fabs(t); }
+    if(mag) *mag = m;
+    return f;
+}
+
+static bool is_zero(cx e)
+{
+    e = cas_simplify(e);
+    if(cas_error) return false;
+    if(c_is(e, 0)) return true;
+    double mag, f = at_sample(e, &mag);
+    return isfinite(f) && fabs(f) <= 1e-9 * mag + 1e-12;
+}
+
+static bool in_range(int i, cx v)
+{
+    if(!c_free_of(v, S_I)) return false;
+    double x = at_sample(v, NULL);
+    if(!isfinite(x)) return false;
+    switch(Y.F->f[i].range) {
+    case XF_GE0: return x >= -1e-9;
+    case XF_GT0: return x > 1e-12;
+    case XF_ANGLE: return x >= -1e-9 && x <= M_PI / 2 + 1e-9;
+    }
+    return true;
+}
+
+/* Mechanics letters are positive: whole powers come out of roots,
+   sqrt(U^2 sin(A)^2) = U sin(A) */
+static cx pos_roots(cx a)
+{
+    int n = c_n(a);
+    if(!n || n > 16) return a;
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = pos_roots(c_arg(a, i));
+    switch(c_type(a)) {
+    case C_POW: {
+        int64_t p, q;
+        if(c_rational(v[1], &p, &q) && q > 1 && xf_has_letters(v[0])) {
+            cx b = v[0], out = c_int(1), rest = c_int(1);
+            int nb = c_type(b) == C_MUL ? c_n(b) : 1;
+            for(int i = 0; i < nb; i++) {
+                cx f = nb > 1 ? c_arg(b, i) : b, base = f;
+                int64_t k = 1;
+                if(c_type(f) == C_POW && c_integer(c_arg(f, 1), &k)) base = c_arg(f, 0);
+                else k = 1;
+                if((k * p) % q == 0 && xf_has_letters(base)) out = c_mul(out, c_powi(base, (int)(k * p / q)));
+                else rest = c_mul(rest, f);
+            }
+            if(!c_is(out, 1)) return c_mul(out, c_pow(rest, v[1]));
+        }
+        return c_pow(v[0], v[1]); }
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    case C_LIST: return c_list(v, n);
+    }
+    return a;
+}
+
+/* an "= 0" equation without number denominators (for the Working lines) */
+static cx whole_eq(cx e)
+{
+    e = cas_expand(e);
+    int n = c_type(e) == C_ADD ? c_n(e) : 1;
+    int64_t L = 1;
+    for(int i = 0; i < n; i++) {
+        cx t = n > 1 ? c_arg(e, i) : e, k = t;
+        if(c_type(t) == C_MUL && c_type(c_arg(t, 0)) == C_NUM) k = c_arg(t, 0);
+        int64_t p, q;
+        if(c_rational(k, &p, &q) && q > 1) {
+            int64_t a = L, b = q;
+            while(b) { int64_t r = a % b; a = b; b = r; }
+            if(L / a > 1000000 / q) return e;
+            L = L / a * q;
+        }
+    }
+    return L > 1 ? cas_expand(c_mul(c_int(L), e)) : e;
+}
+
+/* the shorter of two simplified forms ((V^2-U^2)/(2A), not (AV^2-AU^2)/(2A^2)) */
+static cx tidy(cx v)
+{
+    v = pos_roots(v);
+    cx a = cas_simplify(v), b = cas_simplify(cas_expand(v));
+    if(cas_error) return v;
+    char ta[240], tb[240];
+    return cas_text(b, tb, sizeof tb) < cas_text(a, ta, sizeof ta) ? b : a;
+}
+
+static cx subst_known(cx e)
+{
+    for(int i = 0; i < Y.F->nf; i++) if(Y.v[i]) e = cas_subst(e, S_F0 + i, Y.v[i]);
+    return e;
+}
+
+static void sym_keep(void)
+{
+    for(int k = 0; k < Y.n; k++) {
+        bool same = true;
+        for(int i = 0; i < Y.F->nf && same; i++) if(c_cmp(Y.out[k][i], Y.v[i])) same = false;
+        if(same) return;
+    }
+    if(Y.n == XF_SOLS) return;
+    for(int i = 0; i < Y.F->nf; i++) Y.out[Y.n][i] = Y.v[i];
+    Y.n++;
+}
+
+static void sym_search(int depth)
+{
+    if(Y.n == XF_SOLS || cas_error || depth > XF_MAXF) return;
+    uint32_t unknown = 0;
+    for(int i = 0; i < Y.F->nf; i++) if(!Y.v[i]) unknown |= 1u << i;
+    for(int e = 0; e < Y.F->ne; e++)
+        if(!(Y.uses[e] & unknown) && !is_zero(subst_known(Y.eq[e]))) return;
+    if(!unknown) { sym_keep(); return; }
+    for(int e = 0; e < Y.F->ne; e++) {
+        uint32_t u = Y.uses[e] & unknown;
+        if(!u || (u & (u - 1))) continue;           /* not just one unknown */
+        int i = 0;
+        while(!(u >> i & 1)) i++;
+        int err = cas_error;
+        cx g = subst_known(Y.eq[e]);
+        cx sol = cas_solve(g, S_F0 + i);
+        if(cas_error || !sol || c_type(sol) != C_LIST) { cas_error = err; continue; }
+        int nr = c_n(sol) < 8 ? c_n(sol) : 8;
+        cx roots[8];
+        for(int k = 0; k < nr; k++) roots[k] = tidy(c_arg(sol, k));
+        /* Working: the equation in the fields' names, made the asked one's
+           subject, then the values put in */
+        char lab[64];
+        cas_work("Use:", c_rel(R_EQ, whole_eq(Y.eq[e]), c_int(0)));
+        cx gen = cas_solve(Y.eq[e], S_F0 + i);
+        if(gen && !cas_error && c_type(gen) == C_LIST && c_n(gen) >= 1 && c_n(gen) <= 2) {
+            snprintf(lab, sizeof lab, "Make %s the subject:", Y.F->f[i].name);
+            cx gl[2];
+            for(int k = 0; k < c_n(gen); k++) gl[k] = tidy(c_arg(gen, k));
+            cas_work(lab, c_rel(R_EQ, c_sym(S_F0 + i), c_n(gen) == 1 ? gl[0] : c_list(gl, 2)));
+        }
+        cas_error = err;
+        cas_work("Substitute:", c_rel(R_EQ, whole_eq(g), c_int(0)));
+        snprintf(lab, sizeof lab, "%s=", Y.F->f[i].name);
+        for(int k = 0; k < nr; k++) {
+            if(cas_error) continue;
+            cas_work(lab, roots[k]);
+            if(!in_range(i, roots[k])) {
+                cas_work(Y.F->f[i].range == XF_ANGLE ? "Rejected: not an acute angle"
+                         : Y.F->f[i].range == XF_GT0 ? "Rejected: must be > 0" : "Rejected: must be >= 0", 0);
+                continue;
+            }
+            Y.v[i] = roots[k];
+            sym_search(depth + 1);
+            Y.v[i] = 0;
+        }
+        return;
+    }
+    Y.stalled = true;
+}
+
+/* the equation's text with the angle in radians: sin(T), cos(T) */
+static void sym_text_of(char const *s, char *t, int size)
+{
+    static char const *const from[2] = { SN, CS }, *const to[2] = { "sin(T)", "cos(T)" };
+    int n = 0;
+    while(*s && n < size - 8) {
+        int k;
+        for(k = 0; k < 2; k++) if(!strncmp(s, from[k], strlen(from[k]))) break;
+        if(k < 2) { strcpy(t + n, to[k]); n += 6; s += strlen(from[k]); }
+        else t[n++] = *s++;
+    }
+    t[n] = 0;
+}
+
+int xf_solve_sym(int form, double const *known, char const *const *text, uint16_t out[XF_SOLS][XF_MAXF], int *n)
+{
+    xf_form_t const *F = &xf_forms[form];
+    *n = 0;
+    if(!cas_init(0, 0, 0)) return XF_MEMORY;
+    cas_reset();
+    Y.F = F; Y.out = out; Y.n = 0; Y.stalled = false;
+    bool any = false;
+    for(int i = 0; i < F->nf; i++) {
+        cas_slot_name[i] = F->f[i].name;
+        cx v = 0;
+        int r = F->f[i].range;
+        if(text && text[i]) {
+            v = cas_parse(text[i]);
+            if(!v || cas_error) { *n = i; return XF_RANGE; }
+            if(r == XF_ANGLE && !xf_has_letters(v)) v = c_mul(v, c_div(c_sym(S_PI), c_int(180)));
+        }
+        else if(!isnan(known[i])) {
+            double d = known[i];
+            if((r != XF_ANY && d < 0) || (r == XF_ANGLE && d > 90) || (r == XF_GT0 && d == 0)
+               || (r == XF_PROB && !(d > 0 && d < 1))) { *n = i; return XF_RANGE; }
+            v = r == XF_PROB ? c_flt(prob_to_z(d)) : exact_of(d);
+            if(r == XF_ANGLE) v = c_mul(v, c_div(c_sym(S_PI), c_int(180)));
+        }
+        else any = true;
+        Y.v[i] = v;
+    }
+    for(int e = 0; e < F->ne; e++) {
+        char t[240];
+        sym_text_of(F->eq[e], t, sizeof t);
+        cx q = cas_parse(t);
+        if(!q) return XF_MEMORY;
+        for(int i = 0; i < F->nf; i++) q = cas_subst(q, F->f[i].sym - 'A', c_sym(S_F0 + i));
+        Y.eq[e] = q;
+        Y.uses[e] = 0;
+        for(int i = 0; i < F->nf; i++) if(!c_free_of(q, S_F0 + i)) Y.uses[e] |= 1u << i;
+    }
+    if(cas_error) return XF_MEMORY;
+    sym_search(0);
+    for(int k = 0; k < Y.n; k++)
+        for(int i = 0; i < F->nf; i++) {
+            cx v = out[k][i];
+            int r = F->f[i].range;
+            if(r == XF_ANGLE && !xf_has_letters(v)) v = cas_simplify(c_mul(v, c_div(c_int(180), c_sym(S_PI))));
+            if(r == XF_PROB && !xf_has_letters(v)) v = c_flt(z_to_prob(cas_eval(v, NULL)));
+            out[k][i] = xf_has_letters(v) ? tidy(v) : v;
+        }
+    if(cas_error == CAS_MEMORY) return XF_MEMORY;
+    if(!any) return Y.n ? XF_NOTHING : XF_NO_SOLUTION;
+    if(Y.n) { *n = Y.n; return XF_OK; }
+    return Y.stalled ? XF_NOT_ENOUGH : XF_NO_SOLUTION;
+}
+
 //--- Screens ----------------------------------------------------------------------------
 #ifndef XF_HOST
 
@@ -411,6 +682,16 @@ bool keypad_type(cursor_t *c, int k);
 #define WINDOW 144                      /* six 24-row lines */
 
 static double val[XF_NFORMS][XF_MAXF];  /* kept while CG100+ runs */
+static expr_t *sym_e[XF_NFORMS][XF_MAXF];  /* a field typed with letters (its value is then NAN) */
+static expr_t **cs;                     /* the form's */
+static expr_t *res_e[XF_SOLS][XF_MAXF];   /* a result in letters, drawn */
+static bool sym_result;
+static expr_t **work_rows;              /* Working of the last letters solve (FORMAT) */
+static int work_n;
+static expr_t *work_q;
+void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
+static int res_first;                   /* the result tab scrolled: first shown */
+static bool res_more;                   /* a result is below the window */
 static uint8_t filled;                  /* bit k: val[k] has its defaults */
 
 static xf_form_t const *form;
@@ -514,7 +795,14 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
         if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
         int x = put_name(18, y, fg, i);
         if(edit && i == line) { edit_x = x; edit_y = y; continue; }   /* last */
-        if(isnan(cv[i])) { eq_put(x, y, OSF_MATH, fg, "?"); put_unit(y, fg, i); }
+        if(cs[i]) {
+            int w, up, down;
+            m2_measure(cs[i], &w, &up, &down);
+            m2_clip_x(x, at_right(358));
+            m2_draw_color(cs[i], x, y, fg);
+            m2_clip_x(-1000, 1000);
+        }
+        else if(isnan(cv[i])) { eq_put(x, y, OSF_MATH, fg, "?"); put_unit(y, fg, i); }
         else put_number(x, y, fg, i, cv[i]);
         if(lit) pencil_at(y);
     }
@@ -545,20 +833,91 @@ static void draw_result(void)
         eq_put(at_right(362), top + 3, OSF_MENU, EQ_BLUE, "\xe6\x91");
         top += 24;
     }
+    int shown = 0, count = 0;
+    res_more = false;
     for(int i = 0; i < form->nf; i++) {
-        if(!isnan(asked[i]) || top >= VALUE_Y + WINDOW) continue;
+        if(!isnan(asked[i])) continue;
+        if(count++ < res_first) continue;
+        if(top >= VALUE_Y + WINDOW) { res_more = true; continue; }
+        if(sym_result && res_e[sol_at][i]) {
+            /* in letters: the name on the expression's main line */
+            int w, up, down;
+            m2_measure(res_e[sol_at][i], &w, &up, &down);
+            if(shown && top + up + (down > 24 ? down : 24) > VALUE_Y + WINDOW) { res_more = true; top = VALUE_Y + WINDOW; continue; }
+            shown++;
+            int x = put_name(36, top + up, OS_BLACK, i);
+            m2_clip_x(x, at_right(377));
+            m2_draw(res_e[sol_at][i], x, top + up, NULL);
+            m2_clip_x(-1000, 1000);
+            top += up + (down > 24 ? down : 24);
+            continue;
+        }
         put_number(put_name(36, top, OS_BLACK, i), top, OS_BLACK, i, sols[sol_at][i]);
         top += 24;
+        shown++;
+    }
+    if(res_first || res_more) {             /* the Solver's scroll bar, by results */
+        int track = at_bottom(192) - VALUE_Y;
+        int y0 = VALUE_Y + track * res_first / count, y1 = VALUE_Y + track * (res_first + shown) / count - 1;
+        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
+        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
     }
     eq_tab_bar(TB_SOLVED);
 }
 
 /* True: solved, the result is to be shown */
+static void free_results(void)
+{
+    for(int k = 0; k < XF_SOLS; k++)
+        for(int i = 0; i < XF_MAXF; i++) { if(res_e[k][i]) m2_free(res_e[k][i]); res_e[k][i] = NULL; }
+}
+
 static bool execute(void)
 {
-    int n, rc = xf_solve(form - xf_forms, cv, sols, &n);
+    int n, rc;
+    bool letters = false;
+    for(int i = 0; i < form->nf; i++) if(cs[i]) letters = true;
+    free_results();
+    sym_result = letters;
+    if(letters) {
+        /* PG01: letters in a field: solved exactly, results drawn now
+           (the CAS's trees live until its next reset) */
+        static char buf[XF_MAXF][160];
+        char const *txt[XF_MAXF] = { 0 };
+        for(int i = 0; i < form->nf; i++) if(cs[i]) { m2_to_ascii(cs[i], buf[i], sizeof buf[i]); txt[i] = buf[i]; }
+        uint16_t out[XF_SOLS][XF_MAXF];
+        cas_work_reset();
+        rc = xf_solve_sym(form - xf_forms, cv, txt, out, &n);
+        for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);
+        free(work_rows);
+        work_rows = NULL;
+        work_n = 0;
+        if(rc == XF_OK) {
+            cas_render_work();
+            work_rows = cas_work_rows;
+            work_n = cas_work_nrows;
+            cas_work_rows = NULL;
+            cas_work_nrows = 0;
+            if(!work_q) {
+                work_q = m2_new(NULL, 0, false);
+                cursor_t qc = { work_q, 0 };
+                m2_insert_string(&qc, "Formula Solver");
+            }
+        }
+        if(rc == XF_OK)
+            for(int k = 0; k < n; k++)
+                for(int i = 0; i < form->nf; i++) {
+                    if(cs[i] || !isnan(cv[i])) continue;
+                    res_e[k][i] = m2_new(NULL, 0, false);
+                    cas_show(out[k][i], res_e[k][i]);
+                    sols[k][i] = cas_eval(out[k][i], NULL);
+                }
+    }
+    else rc = xf_solve(form - xf_forms, cv, sols, &n);
     if(rc == XF_OK) {
         memcpy(asked, cv, sizeof asked[0] * form->nf);
+        for(int i = 0; i < form->nf; i++) if(cs[i]) asked[i] = 0;     /* given, in letters */
+        res_first = 0;
         nsols = n;
         sol_at = 0;
         return true;
@@ -577,6 +936,12 @@ static bool enter(int first)
     cursor_t c = { e, 0 };
     char before[96] = "";
     if(first >= 0) keypad_type(&c, first);
+    else if(cs[line]) {
+        m2_free(e);
+        e = m2_copy(cs[line], NULL, 0);
+        c.e = e;
+        c.pos = e->n;
+    }
     else if(!isnan(cv[line])) {
         char t[32];
         ev_num_text(cv[line], 10, '\x87', t, sizeof t);
@@ -591,10 +956,25 @@ static bool enter(int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) cv[line] = NAN;
+            if(m2_empty(e)) { cv[line] = NAN; if(cs[line]) m2_free(cs[line]); cs[line] = NULL; }
             else {
                 char ascii[160];
                 m2_to_ascii(e, ascii, sizeof ascii);
+                /* letters (A-Z, x, theta, r) are symbols here, not variables */
+                bool letters = false;
+                if(cas_init(0, 0, 0)) {
+                    cas_reset();
+                    cx p = cas_parse(ascii);
+                    letters = p && !cas_error && xf_has_letters(p);
+                }
+                if(letters) {
+                    if(cs[line]) m2_free(cs[line]);
+                    cs[line] = m2_copy(e, NULL, 0);
+                    cv[line] = NAN;
+                    line++;
+                    break;
+                }
+                if(cs[line]) { m2_free(cs[line]); cs[line] = NULL; before[0] = 0; }
                 if(!before[0] || strcmp(ascii, before)) {   /* unchanged: kept exactly */
                     value_t keep = ev_ans;
                     double v;
@@ -626,6 +1006,7 @@ static bool run_form(int which)
 {
     form = &xf_forms[which];
     cv = val[which];
+    cs = sym_e[which];
     if(!(filled >> which & 1)) {
         filled |= 1 << which;
         for(int i = 0; i < form->nf; i++) {
@@ -645,6 +1026,9 @@ static bool run_form(int which)
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         if(result) {
             if(k == K_BACK || k == K_PREVTAB) result = false;
+            if(k == K_FORMAT && sym_result && work_n) { working_view(work_q, work_rows, work_n); continue; }
+            if(k == K_UP && res_first) res_first--;
+            if(k == K_DOWN && res_more) res_first++;
             if(k == K_LEFT) sol_at = (sol_at + nsols - 1) % nsols;
             if(k == K_RIGHT) sol_at = (sol_at + 1) % nsols;
             continue;
@@ -657,7 +1041,7 @@ static bool run_form(int which)
         else if(line == form->nf) {
             if(k == K_EXE || k == K_OK) result = execute();
         }
-        else if(k == K_DEL || k == K_AC) cv[line] = NAN;
+        else if(k == K_DEL || k == K_AC) { cv[line] = NAN; if(cs[line]) m2_free(cs[line]); cs[line] = NULL; }
         else if(k == K_EXE || k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
         else if(eq_types_something(k)) { if(enter(k)) return true; }
     }
