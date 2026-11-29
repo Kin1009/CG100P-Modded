@@ -7,11 +7,13 @@
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
+#include <stdio.h>
+#include "binomtest.h"
 
-enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2 };
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
-    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -201,6 +203,70 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(r && valid) r = c_list((cx[]){ r, valid }, 2);
             ascending = true;
             break; }
+        case OP_BINOMTEST: {
+            /* binomtest(x, n, p0, alpha, tail): tail 1 H1 p<p0, 2 p>p0, 3 p!=p0 (STH01, STH02) */
+            double v[5] = { cas_eval(a, NULL), 0, 0, 0, 1 };
+            int nv = 1;
+            while(*s == ',' && nv < 5) { s++; cx t = cas_parse_arg(&s); if(!t) break; v[nv++] = cas_eval(t, NULL); }
+            if(*s == ')') s++;
+            binom_result_t br;
+            int n = (int)v[1], tl = (int)v[4];
+            double *w = (nv >= 4 && n >= 1 && n <= BINOM_MAXN) ? malloc((n + 1) * sizeof *w) : NULL;
+            if(!w || *s || tl < 1 || tl > 3 || v[0] != (int)v[0] || v[1] != n
+               || !binom_test((int)v[0], n, v[2], v[3], tl == 1 ? -1 : tl == 2 ? 1 : 2, &br, w)) {
+                free(w);
+                *code = EV_MATH;
+                ev_reason = "binomtest(x, n, p, level, tail 1 < 2 > 3 both)";
+                return true;
+            }
+            free(w);
+            char t[80], a1[24], a2[24], a3[24];
+            static char const *const h1[3] = { "<", ">", "\x11" };
+            ev_num_text(v[2], 6, '-', a1, sizeof a1);
+            snprintf(t, sizeof t, "X~B(%d,%s)", n, a1);
+            cas_work(t, 0);
+            snprintf(t, sizeof t, "H0: p=%s", a1);
+            cas_work(t, 0);
+            snprintf(t, sizeof t, "H1: p%s%s", h1[tl - 1], a1);
+            cas_work(t, 0);
+            ev_num_text(br.p, 5, '-', a2, sizeof a2);
+            ev_num_text(br.compare, 5, '-', a3, sizeof a3);
+            bool low = tl == 1 || (tl == 3 && br.x < n * v[2]);
+            snprintf(t, sizeof t, "P(X%s%d)=%s", low ? "\x10" : "\x12", br.x, a2);
+            cas_work(t, 0);
+            snprintf(t, sizeof t, tl == 3 ? "Compare with half the level: %s" : "Compare with the level: %s", a3);
+            cas_work(t, 0);
+            if(br.lo_c >= 0) {
+                ev_num_text(br.lo_sig, 5, '-', a2, sizeof a2); ev_num_text(br.lo_next, 5, '-', a3, sizeof a3);
+                snprintf(t, sizeof t, "P(X\x10%d)=%s  P(X\x10%d)=%s", br.lo_c, a2, br.lo_c + 1, a3);
+                cas_work(t, 0);
+            }
+            if(br.hi_c <= n) {
+                ev_num_text(br.hi_sig, 5, '-', a2, sizeof a2); ev_num_text(br.hi_next, 5, '-', a3, sizeof a3);
+                snprintf(t, sizeof t, "P(X\x12%d)=%s  P(X\x12%d)=%s", br.hi_c, a2, br.hi_c - 1, a3);
+                cas_work(t, 0);
+            }
+            char cr[48];
+            if(br.lo_c >= 0 && br.hi_c <= n) snprintf(cr, sizeof cr, "X\x10%d or X\x12%d", br.lo_c, br.hi_c);
+            else if(br.lo_c >= 0) snprintf(cr, sizeof cr, "X\x10%d", br.lo_c);
+            else if(br.hi_c <= n) snprintf(cr, sizeof cr, "X\x12%d", br.hi_c);
+            else snprintf(cr, sizeof cr, "none");
+            snprintf(t, sizeof t, "Critical region: %s", cr);
+            cas_work(t, 0);
+            ev_num_text(br.actual, 5, '-', a2, sizeof a2);
+            snprintf(t, sizeof t, "Actual significance level: %s", a2);
+            cas_work(t, 0);
+            cas_work(br.reject ? "In the critical region: reject H0." : "Not in the critical region: do not reject H0.", 0);
+            snprintf(t, sizeof t, "There is %s evidence that p is %s %s", br.reject ? "sufficient" : "insufficient",
+                     tl == 1 ? "less than" : tl == 2 ? "greater than" : "different from", a1);
+            cas_work(t, 0);
+            /* the answer line: p and the critical region */
+            ev_num_text(br.p, 5, '-', a2, sizeof a2);
+            snprintf(t, sizeof t, "p=%s, CR: %s", a2, cr);
+            cursor_t c = { out, 0 };
+            m2_insert_string(&c, t);
+            *code = EV_OK;
+            return true; }
         case OP_DSOLVE: {
             /* dsolve(f[, x0, y0]): dY/dx = f(x, Y) */
             cx x0 = 0, y0 = 0;
