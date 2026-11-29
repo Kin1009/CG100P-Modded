@@ -1069,17 +1069,18 @@ static void graph_window(void)
         gw.ystep = 0.2;
     }
     else {
-        double xmax = 1.5 * graph.df1 + 8.5;
-        gw.xmin = -xmax / 8;
-        gw.xs = 378 / (xmax * 9 / 8);
-        /* (df 1 and 2 have no peak above 0: not captured; they are drawn to 0.5) */
-        double peak = graph.df1 > 2 ? st_density(SD_CHI2, graph.df1, 0, graph.df1 - 2) : 0.5;
-        gw.ys = 130 / (peak > 0 ? peak : 1);
+        bool low = graph.df1 <= 2;      /* (df 1 and 2 share a window, measured) */
+        double xmax = 1.5 * (low ? 2 : graph.df1) + 8.5;
+        gw.xmin = low ? -1 : -xmax / 8;
+        gw.xs = 378 / (xmax - gw.xmin);
+        double peak = low ? 0.5 : st_density(SD_CHI2, graph.df1, 0, graph.df1 - 2);
+        gw.ys = (low ? 143 : 130) / (peak > 0 ? peak : 1);
         gw.row0 = 170;
         /* the labels: 1, 2 or 5 x 10^k, at least 36 columns and 40 rows apart */
         double *steps[2] = { &gw.xstep, &gw.ystep };
         double need[2] = { 36 / gw.xs, 40 / gw.ys };
         for(int i = 0; i < 2; i++) {
+            if(i && low) { gw.ystep = 0.1; break; }
             double p = pow(10, floor(log10(need[i])));
             *steps[i] = p >= need[i] ? p : 2 * p >= need[i] ? 2 * p : 5 * p >= need[i] ? 5 * p : 10 * p;
         }
