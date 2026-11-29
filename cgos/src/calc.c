@@ -351,6 +351,52 @@ static void error_popup(char const *msg)
 }
 
 
+/* Calculate's Tools and Format popups also have the dotted rule above their
+   first row while another row is lit (measured, OS 02.20) */
+static void rule_above(int i, int y, bool s)
+{
+    if(i == 0 && !s)
+        for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + y - 4) + OS_X + x] = OS_BLACK;
+}
+
+static int calc_popup(char const *title, popitem_t const *items, int n)
+{
+    popup_art = rule_above;
+    int r = popup_list(title, items, n, 0, draw_behind);
+    popup_art = NULL;
+    return r;
+}
+
+/* "Delete Line?" / "Delete All?": popup_ask's dialog (title at y 49), which
+   also has the dotted rule above OK while Cancel is lit (measured). True on OK. */
+static bool calc_ask(char const *title)
+{
+    int sel = 0;
+    key_wait_release();
+    while(1) {
+        draw_behind();
+        popup_dim();
+        popup_frame(35, 132);
+        os_text(OS_X + 43, OS_Y + 49, OSF_MENU, OS_BLACK, title);
+        for(int k = 0; k < 2; k++) {
+            int y = 111 + 25 * k;
+            bool s = k == sel;
+            popup_row(y, s, false, false);
+            if(!k && !s) rule_above(0, y, false);
+            popup_badge(40, y - 2, k, s);
+            os_text(OS_X + 67, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, k ? "Cancel" : "OK");
+        }
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP || k == K_DOWN) sel ^= 1;
+        if(k == K_1 || k == K_2) { sel = k != K_1; break; }
+        if(k == K_OK || k == K_EXE) break;
+        if(k == K_BACK || k == K_AC) { sel = 1; break; }
+    }
+    key_wait_release();
+    return sel == 0;
+}
+
 //--- Menus: SETTINGS, VARIABLE, CATALOG (contents read off the real OS) -----------
 
 #define format_menu set_format_menu
@@ -713,20 +759,20 @@ os_next_t calc_run(void)
         if(k == K_TOOLS && mod == MOD_SHIFT) { mod = MOD_NONE; continue; }
         if(k == K_TOOLS) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
-            static char const *const items[] = {
-                "m" CH_MUL "n", "Delete Line", "Delete All", "Prime Factorization" };
-            int c = popup_menu("Tools", items, 4, draw_behind);
-            if(c == 1 && nhist > 0) {                 /* Delete Line: the selected or last entry */
-                int i = sel >= 0 ? sel / 2 : nhist - 1;
-                m2_free(hist[i].expr);
-                m2_free(hist[i].res);
-                memmove(hist + i, hist + i + 1, sizeof *hist * (nhist - i - 1));
-                nhist--;
-                sel = -1;
-            }
-            if(c == 2) {
-                static char const *const yn[] = { "OK", "Cancel" };
-                if(popup_ask("Delete All?", yn, 2, draw_behind) == 0) {
+            static popitem_t const items[] = { { "m" CH_MUL "n", NULL, 0 }, { "Delete Line", NULL, 0 },
+                { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 } };
+            int c = calc_popup("Tools", items, 4);
+            if(c == 1 || c == 2) {
+                bool ok = calc_ask(c == 1 ? "Delete Line?" : "Delete All?");
+                if(ok && c == 1 && nhist > 0) {     /* the selected entry, else the last */
+                    int i = sel >= 0 ? sel / 2 : nhist - 1;
+                    m2_free(hist[i].expr);
+                    m2_free(hist[i].res);
+                    memmove(hist + i, hist + i + 1, sizeof *hist * (nhist - i - 1));
+                    nhist--;
+                    sel = -1;
+                }
+                if(ok && c == 2) {
                     clear_history();
                     reset_line();
                 }
@@ -769,7 +815,7 @@ os_next_t calc_run(void)
             if(format_menu) {
                 static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
                     { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };
-                int f = popup_list("Format", fm, 5, 0, draw_behind);
+                int f = calc_popup("Format", fm, 5);
                 if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); }
                 if(f == 1) { h->mixed = !h->mixed; ev_show(h->val, h->mixed ? 3 : 1, h->res); }
                 if(f >= 2) ev_show(h->val, f + 2, h->res);
