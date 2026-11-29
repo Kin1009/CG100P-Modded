@@ -3,6 +3,7 @@
    tells MPM to show the add-in list (with "Casio OS" to leave). */
 #include "os.h"
 #include "apps.h"
+#include "vars.h"
 #include "backlight.h"
 
 bool os_full_screen;
@@ -29,6 +30,7 @@ int main(void)
             break;
         }
         os_next_t next = apps[app].run();
+        vars_save_if_dirty();    /* the shared variables, once per app left */
         if(next == GO_QUIT)
             break;
     }

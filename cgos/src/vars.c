@@ -1,0 +1,503 @@
+/* CG100+: the shared variable store (Casio's Main Memory) and its file.
+   See vars.h. Package P2, 29 Nov 2026.
+
+   File CG100P.VAR:
+     header  "CGVR", u16 version (1), u16 header size (16), u32 payload size,
+             u32 Adler-32 of the payload
+     payload records: u8 tag, u8 index, u32 length, length bytes
+   A reader skips the tags it does not know, so later versions only add tags.
+   A short or damaged file, or one with a bad checksum, is ignored whole. */
+#include "os.h"
+#include "vars.h"
+#include <stdlib.h>
+#include <string.h>
+
+enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META };
+#define VERSION 1
+#define HEAD 16
+#define CHUNK 8192          /* file parts: the lib's bounce buffer stays small */
+
+typedef struct { uint16_t n, cap; char sub[2 * VARS_SUB_MAX + 1]; double v[]; } vlist_t;
+typedef struct { uint8_t type, on; uint16_t len1, len2; uint8_t data[]; } vfn_t;
+
+static vlist_t *lists[VARS_FILES][VARS_LISTS + 1];     /* [0][VARS_ANS]: List Ans */
+static vars_mat_t *mats[27], *vcts[27];
+static vfn_t *fns[VARS_FUNCS];
+int vars_list_file;
+static bool loaded;
+static uint32_t saved_sum, saved_size;
+
+static uint32_t adler(uint8_t const *p, uint32_t n)
+{
+    uint32_t a = 1, b = 0;
+    while(n) {
+        uint32_t k = n < 3800 ? n : 3800;     /* no overflow before the modulo */
+        n -= k;
+        while(k--) { a += *p++; b += a; }
+        a %= 65521; b %= 65521;
+    }
+    return (b << 16) | a;
+}
+
+void vars_touch(void) { }      /* the file's checksum decides what changed */
+
+//--- Alpha -------------------------------------------------------------------------
+
+static value_t *alpha_slot(int i)
+{
+    if(i == VA_ANS) return &ev_ans;
+    if(i == VA_R) return &ev_vars[28];
+    if(i == VA_THETA) return &ev_vars[27];
+    return (unsigned)i < 26 ? &ev_vars[i] : NULL;
+}
+
+value_t vars_alpha(int i)
+{
+    vars_init();
+    value_t *s = alpha_slot(i);
+    return s ? *s : ev_real(0);
+}
+
+void vars_set_alpha(int i, value_t v)
+{
+    vars_init();
+    value_t *s = alpha_slot(i);
+    if(s) *s = v;
+}
+
+double vars_alpha_d(int i) { return vars_alpha(i).d; }
+void vars_set_alpha_d(int i, double d) { vars_set_alpha(i, ev_real(d)); }
+
+//--- Lists -------------------------------------------------------------------------
+
+static vlist_t **list_slot(int file, int list)
+{
+    if(list == VARS_ANS) return &lists[0][VARS_ANS];
+    if((unsigned)list >= VARS_LISTS || (unsigned)file >= VARS_FILES) return NULL;
+    return &lists[file][list];
+}
+
+static vlist_t *list_at(int list)
+{
+    vars_init();
+    vlist_t **s = list_slot(vars_list_file, list);
+    return s ? *s : NULL;
+}
+
+int vars_list_len(int list) { vlist_t *l = list_at(list); return l ? l->n : 0; }
+int vars_list_len_in(int file, int list)
+{
+    vars_init();
+    vlist_t **s = list_slot(file, list);
+    return s && *s ? (*s)->n : 0;
+}
+
+double vars_list_get(int list, int i)
+{
+    vlist_t *l = list_at(list);
+    return l && (unsigned)i < l->n ? l->v[i] : 0;
+}
+
+double *vars_list_data(int list) { vlist_t *l = list_at(list); return l && l->n ? l->v : NULL; }
+double *vars_list_data_in(int file, int list)
+{
+    vars_init();
+    vlist_t **s = list_slot(file, list);
+    return s && *s && (*s)->n ? (*s)->v : NULL;
+}
+
+static bool list_resize_in(int file, int list, int n)
+{
+    vlist_t **s = list_slot(file, list);
+    if(!s || n < 0 || n > VARS_LIST_MAX) return false;
+    vlist_t *l = *s;
+    if(!l && !n) return true;
+    if(!l || n > l->cap) {
+        int cap = n < 8 ? 8 : n;
+        vlist_t *m = realloc(l, sizeof *m + cap * sizeof(double));
+        if(!m) return false;
+        if(!l) { m->n = 0; m->sub[0] = 0; }
+        m->cap = cap;
+        l = *s = m;
+    }
+    for(int i = l->n; i < n; i++) l->v[i] = 0;
+    l->n = n;
+    if(!n && !l->sub[0]) { free(l); *s = NULL; }
+    return true;
+}
+
+bool vars_list_resize(int list, int n) { vars_init(); return list_resize_in(vars_list_file, list, n); }
+
+bool vars_list_set(int list, int i, double v)
+{
+    if(i < 0) return false;
+    if(i >= vars_list_len(list) && !vars_list_resize(list, i + 1)) return false;
+    list_at(list)->v[i] = v;
+    return true;
+}
+
+bool vars_list_store(int list, double const *v, int n)
+{
+    if(!vars_list_resize(list, n)) return false;
+    if(n) memcpy(list_at(list)->v, v, n * sizeof *v);
+    return true;
+}
+
+char const *vars_list_sub(int list) { vlist_t *l = list_at(list); return l ? l->sub : ""; }
+
+void vars_set_list_sub(int list, char const *sub)
+{
+    vars_init();
+    vlist_t **s = list_slot(vars_list_file, list);
+    if(!s) return;
+    if(!*s) {
+        if(!sub[0] || !list_resize_in(vars_list_file, list, 1)) return;
+        (*s)->n = 0;
+    }
+    strncpy((*s)->sub, sub, sizeof (*s)->sub - 1);
+    (*s)->sub[sizeof (*s)->sub - 1] = 0;
+    if(!(*s)->n && !sub[0]) { free(*s); *s = NULL; }
+}
+
+//--- Vectors and matrices ----------------------------------------------------------
+
+static vars_mat_t **mat_slot(vars_mat_t **t, int m) { return (unsigned)m <= VARS_ANS ? &t[m] : NULL; }
+
+vars_mat_t const *vars_mat(int m) { vars_init(); vars_mat_t **s = mat_slot(mats, m); return s ? *s : NULL; }
+vars_mat_t const *vars_vct(int m) { vars_init(); vars_mat_t **s = mat_slot(vcts, m); return s ? *s : NULL; }
+
+static bool set_mat(vars_mat_t **t, int m, int rows, int cols, double const *v)
+{
+    vars_init();
+    vars_mat_t **s = mat_slot(t, m);
+    if(!s || rows < 0 || cols < 0 || rows > VARS_MAT_MAX || cols > VARS_MAT_MAX) return false;
+    if(!rows || !cols) { free(*s); *s = NULL; return true; }
+    vars_mat_t *x = malloc(sizeof *x + rows * cols * sizeof(double));
+    if(!x) return false;
+    x->rows = rows; x->cols = cols;
+    for(int i = 0; i < rows * cols; i++) x->v[i] = v ? v[i] : 0;
+    free(*s);
+    *s = x;
+    return true;
+}
+
+bool vars_set_mat(int m, int rows, int cols, double const *v) { return set_mat(mats, m, rows, cols, v); }
+bool vars_set_vct(int m, int rows, int cols, double const *v)
+{
+    if(rows > 1 && cols > 1) return false;
+    return set_mat(vcts, m, rows, cols, v);
+}
+
+double vars_mat_get(int m, int r, int c)
+{
+    vars_mat_t const *x = vars_mat(m);
+    return x && (unsigned)r < x->rows && (unsigned)c < x->cols ? x->v[r * x->cols + c] : 0;
+}
+
+bool vars_mat_put(int m, int r, int c, double v)
+{
+    vars_mat_t const *x = vars_mat(m);
+    if(!x || (unsigned)r >= x->rows || (unsigned)c >= x->cols) return false;
+    mats[m]->v[r * x->cols + c] = v;
+    return true;
+}
+
+bool vars_vct_put(int m, int i, double v)
+{
+    vars_mat_t const *x = vars_vct(m);
+    if(!x || (unsigned)i >= (unsigned)(x->rows * x->cols)) return false;
+    vcts[m]->v[i] = v;
+    return true;
+}
+
+//--- Expressions as bytes ----------------------------------------------------------
+/* expr: u16 n (bit 15: small), then per item: u8 kind | slots present << 4,
+   u16 code, then each present slot's expr */
+
+static int pack(expr_t const *e, uint8_t *o, int size, int at)
+{
+    if(at + 2 > size) return -1;
+    unsigned n = e->n | (e->small ? 0x8000 : 0);
+    o[at++] = n >> 8; o[at++] = n;
+    for(int i = 0; i < e->n; i++) {
+        item_t const *it = &e->it[i];
+        expr_t *sl[4] = { it->a, it->b, it->c, it->d };
+        int mask = 0;
+        for(int k = 0; k < 4; k++) if(sl[k]) mask |= 1 << k;
+        if(at + 3 > size) return -1;
+        o[at++] = it->kind | mask << 4;
+        o[at++] = it->code >> 8; o[at++] = it->code;
+        for(int k = 0; k < 4; k++)
+            if(sl[k] && (at = pack(sl[k], o, size, at)) < 0) return -1;
+    }
+    return at;
+}
+
+int vars_pack_expr(expr_t const *e, uint8_t *out, int size) { return e ? pack(e, out, size, 0) : -1; }
+
+static expr_t *unpack(uint8_t const *in, int size, int *at, expr_t *parent, int pi, int depth)
+{
+    if(depth > 40 || *at + 2 > size) return NULL;
+    unsigned n = in[*at] << 8 | in[*at + 1];
+    *at += 2;
+    expr_t *e = m2_new(parent, pi, n >> 15);
+    if(!e) return NULL;
+    n &= 0x7fff;
+    if(n) {
+        if(n > (unsigned)(size - *at) / 3 || !(e->it = calloc(n, sizeof *e->it))) { m2_free(e); return NULL; }
+        e->cap = n;
+    }
+    for(unsigned i = 0; i < n; i++) {
+        if(*at + 3 > size) { m2_free(e); return NULL; }
+        item_t *it = &e->it[i];
+        int mask = in[*at] >> 4;
+        it->kind = in[*at] & 15;
+        it->code = in[*at + 1] << 8 | in[*at + 2];
+        *at += 3;
+        e->n = i + 1;
+        expr_t **sl[4] = { &it->a, &it->b, &it->c, &it->d };
+        for(int k = 0; k < 4; k++)
+            if(mask >> k & 1 && !(*sl[k] = unpack(in, size, at, e, i, depth + 1))) { m2_free(e); return NULL; }
+    }
+    return e;
+}
+
+expr_t *vars_unpack_expr(uint8_t const *in, int size)
+{
+    int at = 0;
+    return unpack(in, size, &at, NULL, 0, 0);
+}
+
+//--- Function memory ---------------------------------------------------------------
+
+static vfn_t *fn_at(int f) { vars_init(); return (unsigned)f < VARS_FUNCS ? fns[f] : NULL; }
+
+int vars_fn_type(int f) { vfn_t *x = fn_at(f); return x ? x->type : VF_Y; }
+bool vars_fn_empty(int f) { return !fn_at(f); }
+bool vars_fn_on(int f) { vfn_t *x = fn_at(f); return x && x->on; }
+void vars_set_fn_on(int f, bool on) { vfn_t *x = fn_at(f); if(x) x->on = on; }
+void vars_clear_fn(int f) { if(fn_at(f)) { free(fns[f]); fns[f] = NULL; } }
+
+bool vars_set_fn(int f, int type, expr_t const *e, expr_t const *e2, bool on)
+{
+    vars_init();
+    if((unsigned)f >= VARS_FUNCS) return false;
+    if((!e || m2_empty(e)) && (!e2 || m2_empty(e2))) { vars_clear_fn(f); return true; }
+    int cap = 256;
+    while(1) {
+        vfn_t *x = malloc(sizeof *x + cap);
+        if(!x) return false;
+        int a = e ? pack(e, x->data, cap, 0) : 0;
+        int b = a >= 0 && e2 ? pack(e2, x->data + a, cap - a, 0) : 0;
+        if(a >= 0 && b >= 0) {
+            x->type = type; x->on = on; x->len1 = a; x->len2 = b;
+            vfn_t *s = realloc(x, sizeof *x + a + b);
+            free(fns[f]);
+            fns[f] = s ? s : x;
+            return true;
+        }
+        free(x);
+        if(cap > 60000) return false;
+        cap *= 4;
+    }
+}
+
+expr_t *vars_fn_expr(int f, int part)
+{
+    vfn_t *x = fn_at(f);
+    if(!x) return NULL;
+    int len = part ? x->len2 : x->len1;
+    return len ? vars_unpack_expr(x->data + (part ? x->len1 : 0), len) : NULL;
+}
+
+static void fn_text(int f, int part, char *out, int size, bool ascii)
+{
+    out[0] = 0;
+    expr_t *e = vars_fn_expr(f, part);
+    if(!e) return;
+    if(ascii) m2_to_ascii(e, out, size);
+    else m2_to_linear(e, out, size);
+    m2_free(e);
+}
+
+void vars_fn_text(int f, int part, char *out, int size) { fn_text(f, part, out, size, false); }
+void vars_fn_ascii(int f, int part, char *out, int size) { fn_text(f, part, out, size, true); }
+
+//--- The file ----------------------------------------------------------------------
+
+typedef struct { uint8_t *p; uint32_t n, cap; bool fail; } buf_t;
+
+static void put(buf_t *b, void const *d, uint32_t n)
+{
+    if(b->fail) return;
+    if(b->n + n > b->cap) {
+        uint32_t cap = (b->n + n) * 3 / 2 + 256;
+        uint8_t *p = realloc(b->p, cap);
+        if(!p) { b->fail = true; return; }
+        b->p = p; b->cap = cap;
+    }
+    memcpy(b->p + b->n, d, n);
+    b->n += n;
+}
+
+static void record(buf_t *b, int tag, int idx, void const *d1, uint32_t n1, void const *d2, uint32_t n2)
+{
+    uint8_t h[6] = { tag, idx };
+    uint32_t len = n1 + n2;
+    memcpy(h + 2, &len, 4);
+    put(b, h, 6); put(b, d1, n1);
+    if(n2) put(b, d2, n2);
+}
+
+/* Records are built from zeroed copies: struct padding must not change the
+   checksum when nothing changed */
+static void image(buf_t *b)
+{
+    for(int i = 0; i < VA_COUNT; i++) {
+        value_t const *s = alpha_slot(i);
+        if(s->kind) continue;         /* lists and matrices in Ans are not kept */
+        value_t v;
+        memset(&v, 0, sizeof v);
+        v.d = s->d; v.im = s->im; v.exact = s->exact; v.n = s->n;
+        for(int k = 0; k < EV_TERMS; k++) {
+            v.t[k].p = s->t[k].p; v.t[k].q = s->t[k].q; v.t[k].s = s->t[k].s; v.t[k].pi = s->t[k].pi;
+        }
+        record(b, T_ALPHA, i, &v, sizeof v, NULL, 0);
+    }
+    uint8_t meta[2] = { VERSION, vars_list_file };
+    record(b, T_META, 0, meta, 2, NULL, 0);
+    for(int f = 0; f < VARS_FILES; f++)
+        for(int l = 0; l <= VARS_LISTS; l++) {
+            vlist_t *x = lists[f][l], h;
+            if(!x) continue;
+            memset(&h, 0, sizeof h);
+            h.n = x->n;
+            strncpy(h.sub, x->sub, sizeof h.sub - 1);
+            record(b, T_LIST, f * 27 + l, &h, sizeof h, x->v, x->n * sizeof(double));
+        }
+    for(int k = 0; k < 2; k++)
+        for(int m = 0; m <= VARS_ANS; m++) {
+            vars_mat_t *x = (k ? vcts : mats)[m], h;
+            if(!x) continue;
+            memset(&h, 0, sizeof h);
+            h.rows = x->rows; h.cols = x->cols;
+            record(b, k ? T_VCT : T_MAT, m, &h, sizeof h, x->v, x->rows * x->cols * sizeof(double));
+        }
+    for(int f = 0; f < VARS_FUNCS; f++)
+        if(fns[f]) record(b, T_FN, f, fns[f], sizeof *fns[f] + fns[f]->len1 + fns[f]->len2, NULL, 0);
+}
+
+static void take(int tag, int idx, uint8_t const *d, uint32_t len)
+{
+    if(tag == T_ALPHA && idx < VA_COUNT && len == sizeof(value_t)) {
+        value_t v;
+        memcpy(&v, d, len);
+        v.obj = NULL;
+        if(!v.kind && v.n >= 0 && v.n <= EV_TERMS) *alpha_slot(idx) = v;
+    }
+    else if(tag == T_META && len >= 2) {
+        if(d[1] < VARS_FILES) vars_list_file = d[1];
+    }
+    else if(tag == T_LIST && idx < VARS_FILES * 27 && len >= sizeof(vlist_t)) {
+        vlist_t h;
+        memcpy(&h, d, sizeof h);
+        int f = idx / 27, l = idx % 27;
+        if(h.n > VARS_LIST_MAX || len != sizeof h + h.n * sizeof(double) || (l == VARS_ANS && f)) return;
+        h.sub[sizeof h.sub - 1] = 0;
+        int cap = h.n < 8 ? 8 : h.n;
+        vlist_t *x = malloc(sizeof *x + cap * sizeof(double));
+        if(!x) return;
+        memcpy(x, &h, sizeof h);
+        x->cap = cap;
+        memcpy(x->v, d + sizeof h, h.n * sizeof(double));
+        free(lists[f][l]);
+        lists[f][l] = x;
+    }
+    else if((tag == T_MAT || tag == T_VCT) && idx <= VARS_ANS && len >= sizeof(vars_mat_t)) {
+        vars_mat_t h;
+        memcpy(&h, d, sizeof h);
+        if(h.rows > VARS_MAT_MAX || h.cols > VARS_MAT_MAX || !h.rows || !h.cols
+           || len != sizeof h + (uint32_t)h.rows * h.cols * sizeof(double)) return;
+        set_mat(tag == T_MAT ? mats : vcts, idx, h.rows, h.cols, (double const *)NULL);
+        vars_mat_t *x = (tag == T_MAT ? mats : vcts)[idx];
+        if(x) memcpy(x->v, d + sizeof h, len - sizeof h);
+    }
+    else if(tag == T_FN && idx < VARS_FUNCS && len >= sizeof(vfn_t)) {
+        vfn_t h;
+        memcpy(&h, d, sizeof h);
+        if(len != sizeof h + h.len1 + h.len2) return;
+        vfn_t *x = malloc(len);
+        if(!x) return;
+        memcpy(x, d, len);
+        free(fns[idx]);
+        fns[idx] = x;
+    }
+}
+
+static void load(void)
+{
+    uint8_t h[HEAD];
+    if(file_read(VARS_FILE, h, HEAD) < HEAD || memcmp(h, "CGVR", 4)) return;
+    uint16_t version, hsize;
+    uint32_t size, sum;
+    memcpy(&version, h + 4, 2); memcpy(&hsize, h + 6, 2);
+    memcpy(&size, h + 8, 4); memcpy(&sum, h + 12, 4);
+    if(version < 1 || hsize < HEAD || size > (8u << 20)) return;
+    uint8_t *p = malloc(size ? size : 1);
+    if(!p) return;
+    for(uint32_t at = 0; at < size; ) {
+        uint32_t k = size - at < CHUNK ? size - at : CHUNK;
+        if(file_read_part(VARS_FILE, hsize + at, p + at, k) != (int)k) { free(p); return; }
+        at += k;
+    }
+    if(adler(p, size) != sum) { free(p); return; }
+    for(uint32_t at = 0; at + 6 <= size; ) {
+        uint32_t len;
+        memcpy(&len, p + at + 2, 4);
+        if(len > size - at - 6) break;
+        take(p[at], p[at + 1], p + at + 6, len);
+        at += 6 + len;
+    }
+    free(p);
+}
+
+void vars_init(void)
+{
+    if(loaded) return;
+    loaded = true;
+    load();
+    /* what is in storage now: nothing to write until something changes */
+    buf_t b = { 0 };
+    image(&b);
+    saved_sum = b.fail ? 0 : adler(b.p, b.n);
+    saved_size = b.n;
+    free(b.p);
+}
+
+void vars_save_if_dirty(void)
+{
+    if(!loaded) { vars_init(); return; }
+    buf_t b = { 0 };
+    uint8_t h[HEAD] = { 'C', 'G', 'V', 'R' };
+    put(&b, h, HEAD);
+    image(&b);
+    if(b.fail) { free(b.p); return; }
+    uint32_t size = b.n - HEAD, sum = adler(b.p + HEAD, size);
+    if(sum == saved_sum && size == saved_size) { free(b.p); return; }
+    uint16_t version = VERSION, hsize = HEAD;
+    memcpy(b.p + 4, &version, 2); memcpy(b.p + 6, &hsize, 2);
+    memcpy(b.p + 8, &size, 4); memcpy(b.p + 12, &sum, 4);
+    /* the OS call drops a USB link that is open; open it again after */
+    bool usb = cg_remote_connected();
+    if(usb) cg_remote_stop();
+    int rc = 0;
+    if(b.n <= CHUNK) rc = file_write(VARS_FILE, b.p, b.n);
+    else
+        for(uint32_t at = 0; at < b.n && rc >= 0; at += CHUNK) {
+            uint32_t k = b.n - at < CHUNK ? b.n - at : CHUNK;
+            rc = file_write_part(VARS_FILE, at, b.p + at, k, b.n);
+        }
+    if(usb) cg_remote_start();
+    if(rc >= 0) { saved_sum = sum; saved_size = size; }
+    free(b.p);
+}

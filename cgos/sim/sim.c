@@ -87,6 +87,25 @@ int file_write(char const *n, void const *d, int s)
     return s;
 }
 
+int file_read_part(char const *n, int offset, void *b, int size)
+{
+    FILE *f = store_open(n, "rb");
+    if(!f) return -1;
+    int got = fseek(f, offset, SEEK_SET) ? -1 : (int)fread(b, 1, size, f);
+    fclose(f);
+    return got;
+}
+int file_write_part(char const *n, int offset, void const *d, int size, int total)
+{
+    (void)total;
+    FILE *f = store_open(n, offset ? "r+b" : "wb");
+    if(!f) return size;
+    fseek(f, offset, SEEK_SET);
+    fwrite(d, 1, size, f);
+    fclose(f);
+    return size;
+}
+
 static void dump(void)
 {
     bool panel = getenv("SIM_PANEL") || getenv("SIM_FULL");
