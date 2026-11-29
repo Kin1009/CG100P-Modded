@@ -95,16 +95,41 @@ static cx exact_value(double v)
 }
 
 /* root r (radians) of f: an exact form, or 0 */
+static cx logged[8][2];
+static int nlogged;
+static cx half_;                    /* the angle unit's half turn, for the working */
+
+/* an angle in radians as the user's unit shows it */
+static cx in_unit(cx a)
+{
+    if(c_type(half_) == C_SYM) return a;
+    cx d = c_div(c_mul(a, half_), c_sym(S_PI));
+    return c_type(d) == C_NUM ? d : c_flt(cas_eval(d, NULL));
+}
+
+/* an expression in radians written back in the user's unit (exact) */
+static cx arg_in_unit(cx a)
+{
+    return c_type(half_) == C_SYM ? a : c_div(c_mul(a, half_), c_sym(S_PI));
+}
+
+static void log_kernel(cx K, cx val, cx base, int fk)
+{
+    for(int i = 0; i < nlogged; i++) if(!c_cmp(logged[i][0], K) && !c_cmp(logged[i][1], val)) return;
+    if(nlogged < 8) { logged[nlogged][0] = K; logged[nlogged][1] = val; nlogged++; }
+    cx A = arg_in_unit(c_arg(K, 0));
+    cas_work("Solve", c_rel(R_EQ, c_fn(fk, A), val));
+    cas_work("Principal value:", c_rel(R_EQ, A, in_unit(base)));
+    bool deg = c_type(half_) != C_SYM;
+    if(fk == F_SIN) cas_work(deg ? "Also 180-it; add 360n" : "Also \xe6\x4f" "-it; add 2\xe6\x4f" "n", 0);
+    if(fk == F_COS) cas_work(deg ? "Also -it; add 360n" : "Also -it; add 2\xe6\x4f" "n", 0);
+    if(fk == F_TAN) cas_work(deg ? "Add 180n" : "Add \xe6\x4f" "n", 0);
+}
+
 static cx exact_root(cx f, int s, double r, cx const *ks, int nk, bool radians, double tiny)
 {
     cx pi = c_sym(S_PI);
     double unit = radians ? M_PI : 1;
-    for(int q = 1; q <= 24; q++) {
-        double k = round(r * q / unit), c = k * unit / q;
-        /* close, and f really is 0 there (touching roots are only found to ~1e-8) */
-        if(fabs(r - c) < 1e-6 * (1 + fabs(r)) && fabs(F(f, s, c)) < tiny)
-            return radians ? c_mul(c_rat((int64_t)k, q), pi) : c_rat((int64_t)k, q);
-    }
     for(int i = 0; i < nk; i++) {
         cx K = ks[i], A = c_arg(K, 0), a, b;
         linear(A, s, &a, &b);
@@ -134,8 +159,14 @@ static cx exact_root(cx f, int s, double r, cx const *ks, int nk, bool radians, 
             cx Aex = c_add(cand[j], c_mul(c_int((int64_t)n), fk == F_TAN ? pi : c_mul(c_int(2), pi)));
             cx x = c_div(c_sub(Aex, b), a);
             double xv = cas_eval(x, NULL);
-            if(fabs(xv - r) < 1e-8 * (1 + fabs(r))) return x;
+            if(fabs(xv - r) < 1e-8 * (1 + fabs(r))) { log_kernel(K, val, base, fk); return x; }
         }
+    }
+    for(int q = 1; q <= 24; q++) {
+        double k = round(r * q / unit), c = k * unit / q;
+        /* close, and f really is 0 there (touching roots are only found to ~1e-8) */
+        if(fabs(r - c) < 1e-6 * (1 + fabs(r)) && fabs(F(f, s, c)) < tiny)
+            return radians ? c_mul(c_rat((int64_t)k, q), pi) : c_rat((int64_t)k, q);
     }
     return 0;
 }
@@ -148,6 +179,8 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
         f = c_sub(c_arg(eq, 0), c_arg(eq, 1));
     }
     bool radians = c_type(half) == C_SYM;
+    half_ = half;
+    nlogged = 0;
     if(!radians) f = to_radians(f, c_div(c_sym(S_PI), half));   /* sin(A) in degrees = sin(A pi/180) */
     double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL);
     if(!isfinite(a) || !isfinite(b) || b < a) { cas_error = CAS_MATH; return 0; }
@@ -192,6 +225,9 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
     for(int i = 1; i < nr; i++) { double t = roots[i]; int j = i; while(j > 0 && roots[j - 1] > t) { roots[j] = roots[j - 1]; j--; } roots[j] = t; }
     cx ks[8];
     int nk = kernels(f, s, ks, 0, 8);
+    {
+        cas_work("Every root in", c_rel(R_LE, c_rel(R_LE, lo, c_sym(s)), hi));
+    }
     cx out[MAXR];
     for(int i = 0; i < nr; i++) {
         cx x = exact_root(f, s, roots[i], ks, nk, radians, tiny);

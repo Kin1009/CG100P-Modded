@@ -16,6 +16,8 @@
 #define MAXDEPTH 7
 
 static int depth;
+static bool wlog;                  /* the next method found is logged (only the outermost one) */
+#define USYM c_sym(20)             /* the substitution variable as shown: U */
 static char const *method;         /* the first method used (for the working) */
 char const *cas_int_method(void) { return method; }
 
@@ -193,9 +195,20 @@ static cx by_substitution(cx f, int s)
             cx r = replace(q, u, c_sym(TMP));
             if(cas_error) { cas_error = e0; continue; }
             if(!c_free_of(r, s)) continue;
+            bool me = wlog;
+            wlog = false;
             cx F = integ(r, TMP);
-            if(cas_error) { cas_error = e0; continue; }
-            if(F) return cas_subst(F, TMP, u);
+            if(cas_error) { cas_error = e0; wlog = me; continue; }
+            if(F) {
+                if(me) {
+                    cas_work("Substitution: U=", u);
+                    cas_work("dU/dx=", du);
+                    cas_work("Integral in U:", cas_subst(r, TMP, USYM));
+                    cas_work("Integrated:", cas_subst(F, TMP, USYM));
+                }
+                return cas_subst(F, TMP, u);
+            }
+            wlog = me;
         }
     }
     return 0;
@@ -219,7 +232,15 @@ static cx linear_root_sub(cx f, int s, int k, cx const *cand0)
                 cx back = c_div(c_sub(c_sym(TMP), coef[0]), coef[1]);           /* s in terms of u */
                 cx g = cas_expand(c_div(cas_subst(replace(f, b, c_sym(TMP)), s, back), coef[1]));
                 if(!c_free_of(g, s)) return 0;
+                bool me = wlog;
+                wlog = false;
                 cx F = integ(g, TMP);
+                if(F && me) {
+                    cas_work("Substitution: U=", b);
+                    cas_work("Integral in U:", cas_subst(g, TMP, USYM));
+                    cas_work("Integrated:", cas_subst(F, TMP, USYM));
+                }
+                if(!F) wlog = me;
                 return F ? cas_subst(F, TMP, b) : 0;
             }
         }
@@ -372,6 +393,13 @@ static cx by_partial_fractions(cx f, int s)
         if(cas_error) return 0;
     }
     method = "Partial fractions";
+    bool me = wlog;
+    wlog = false;
+    cx dec[PFD + 1 + PFD];
+    int ndec = 0;
+    for(int k = 0; k < np; k++) dec[ndec++] = cas_diff(parts[k], s);     /* the polynomial part */
+    for(int c = 0; c < dd; c++)
+        if(!c_is(M[c][dd], 0)) dec[ndec++] = c_mul(c_div(M[c][dd], basis_den[c]), cx_s[c] ? c_sym(s) : ONE);
     for(int c = 0; c < dd; c++) {
         if(c_is(M[c][dd], 0)) continue;
         cx term = c_div(M[c][dd], basis_den[c]);
@@ -390,9 +418,10 @@ static cx by_partial_fractions(cx f, int s)
         }
         (void)cpow;
         cx g = integ(term, s);
-        if(!g) return 0;
+        if(!g) { wlog = me; return 0; }
         parts[np++] = g;
     }
+    if(me) cas_work("Partial fractions:", ndec > 1 ? c_raw(C_ADD, dec, ndec) : dec[0]);
     return c_sum(parts, np);
 }
 
@@ -413,13 +442,22 @@ static cx by_parts(cx f, int s)
     bool lnlike = (c_type(T) == C_FN && (c_kind(T) == F_LN || c_kind(T) == F_ATAN || c_kind(T) == F_ASIN
                    || c_kind(T) == F_ACOS || c_kind(T) == F_ASINH || c_kind(T) == F_ACOSH || c_kind(T) == F_ATANH))
                || (c_type(T) == C_POW && is_fn(c_arg(T, 0), F_LN) && c_type(c_arg(T, 1)) == C_NUM);
+    bool me = wlog;
+    wlog = false;
     if(lnlike) {                                   /* u = T, dv = P */
         cx V = integ(P, s);
-        if(!V) return 0;
-        cx rest = integ(cas_expand(c_mul(cas_diff(T, s), V)), s);
-        if(!rest) rest = integ(c_mul(cas_diff(T, s), V), s);
-        return rest ? c_sub(c_mul(T, V), rest) : 0;
+        if(!V) { wlog = me; return 0; }
+        cx du = cas_expand(c_mul(cas_diff(T, s), V));
+        cx rest = integ(du, s);
+        if(!rest) rest = integ(du = c_mul(cas_diff(T, s), V), s);
+        if(!rest) { wlog = me; return 0; }
+        if(me) {
+            cas_work("By parts: u=", T); cas_work("dv/dx=", P); cas_work("v=", V);
+            cas_work("uv - \xe6\xbb" "" "v(du/dx)dx, with v(du/dx)=", du);
+        }
+        return c_sub(c_mul(T, V), rest);
     }
+    wlog = me;
     if(c_is(P, 1)) return 0;
     bool expo = c_type(T) == C_POW && c_free_of(c_arg(T, 0), s) && linear(c_arg(T, 1), s, &a);
     bool trig = c_type(T) == C_FN && (c_kind(T) == F_SIN || c_kind(T) == F_COS || c_kind(T) == F_SINH || c_kind(T) == F_COSH)
@@ -427,8 +465,14 @@ static cx by_parts(cx f, int s)
     if(!expo && !trig) return 0;
     cx V = table(T, s);                            /* u = P, dv = T */
     if(!V) return 0;
-    cx rest = integ(c_mul(cas_diff(P, s), V), s);
-    return rest ? c_sub(c_mul(P, V), rest) : 0;
+    wlog = false;
+    cx vdu = c_mul(cas_diff(P, s), V), rest = integ(vdu, s);
+    if(!rest) { wlog = me; return 0; }
+    if(me) {
+        cas_work("By parts: u=", P); cas_work("dv/dx=", T); cas_work("v=", V);
+        cas_work("uv - \xe6\xbb" "" "v(du/dx)dx, with v(du/dx)=", vdu);
+    }
+    return c_sub(c_mul(P, V), rest);
 }
 
 /* e^(a s + c) times sin or cos of (b s + d) */
@@ -453,8 +497,9 @@ static cx integ(cx f, int s)
     depth++;
     cx r = 0;
     do {
-        if((r = table(f, s))) break;
+        if((r = table(f, s))) { if(wlog) { wlog = false; cas_work("Standard integral", 0); } break; }
         if(c_type(f) == C_ADD) {
+            if(wlog) { wlog = false; cas_work("Integrate term by term", 0); }
             int n = c_n(f);
             cx v[n];
             bool ok = true;
@@ -473,14 +518,24 @@ static cx integ(cx f, int s)
             }
         }
         int e0 = cas_error;
-        if((r = exp_trig(f, s))) { if(!method) method = "Parts, twice"; break; }
+        if((r = exp_trig(f, s))) { if(!method) method = "Parts, twice"; if(wlog) { wlog = false; cas_work("By parts twice (the integral comes back)", 0); } break; }
         if((r = by_substitution(f, s))) { if(!method) method = "Substitution"; break; }
         cas_error = e0;
-        cx g = cas_expand(f);
+        cx g = cas_expand(f), nu_, de_;
+        split_frac(f, &nu_, &de_);
+        bool rational = !c_free_of(de_, s);            /* a fraction: partial fractions first */
+        if(rational && (r = by_partial_fractions(f, s))) break;
+        cas_error = e0;
         if(c_cmp(g, f) && c_type(g) == C_ADD) { if((r = integ(g, s))) break; }
         bool ch = false;
         g = trig_rewrite(f, s, &ch);
-        if(ch) { if(!method) method = "Trig identities"; if((r = integ(cas_expand(g), s))) break; }
+        if(ch) {
+            if(!method) method = "Trig identities";
+            bool me = wlog;
+            wlog = false;
+            if((r = integ(cas_expand(g), s))) { if(me) cas_work("Identity:", g); break; }
+            wlog = me;
+        }
         cas_error = e0;
         if((r = by_partial_fractions(f, s))) break;
         cas_error = e0;
@@ -516,6 +571,7 @@ cx cas_integrate(cx f, int s)
 {
     depth = 0;
     method = NULL;
+    wlog = true;
     int e0 = cas_error;
     cx F = integ(f, s);
     if(cas_error) { cas_error = e0; F = 0; }

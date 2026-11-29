@@ -1217,3 +1217,20 @@ int cas_poly(cx a, int s, cx *c, int max_deg)
     while(deg > 0 && c_is(c[deg], 0)) deg--;
     return deg;
 }
+
+//--- Working (K3) ------------------------------------------------------------------------
+
+static struct { char label[40]; cx a; } work[CAS_WORK_MAX];
+static int nwork;
+void cas_work_reset(void) { nwork = 0; }
+void cas_work(char const *label, cx a)
+{
+    if(nwork >= CAS_WORK_MAX) return;
+    int i = 0;
+    for(; label && label[i] && i < 39; i++) work[nwork].label[i] = label[i];
+    work[nwork].label[i] = 0;
+    work[nwork++].a = a;
+}
+int cas_work_n(void) { return nwork; }
+char const *cas_work_label(int i) { return work[i].label; }
+cx cas_work_expr(int i) { return work[i].a; }

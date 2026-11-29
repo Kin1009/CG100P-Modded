@@ -83,7 +83,9 @@ cx cas_simult(cx const *eqs, int n, int *status)
             piv[row++] = c;
         }
         if(cas_error) return 0;
-        for(int r = row; r < n; r++) if(!c_is(cas_simplify(M[r][nv]), 0)) { *status = 2; return c_list(NULL, 0); }
+        cas_work("Linear: eliminate one unknown at a time", 0);
+        for(int r = row; r < n; r++) if(!c_is(cas_simplify(M[r][nv]), 0)) { cas_work("Left with 0 = a non-zero number", 0); *status = 2; return c_list(NULL, 0); }
+        if(row < nv) cas_work("An equation cancels to 0 = 0", 0);
         if(row < nv) { *status = 1; return c_list(NULL, 0); }
         cx val[MAXV];
         for(int r = 0; r < row; r++) val[piv[r]] = cas_simplify(M[r][nv]);
@@ -101,6 +103,9 @@ cx cas_simult(cx const *eqs, int n, int *status)
             int e0 = cas_error;
             cx roots = cas_solve(other, o);
             if(cas_error || !roots) { cas_error = e0; return 0; }
+            cas_work(i ? "From equation 2:" : "From equation 1:", c_rel(R_EQ, c_sym(v[j]), expr));
+            cas_work("Substitute:", c_rel(R_EQ, cas_together(cas_expand(other)), c_int(0)));
+            cas_work("Solve:", roots);
             cx sols[16];
             int ns = 0;
             for(int k = 0; k < c_n(roots) && ns < 16; k++) {

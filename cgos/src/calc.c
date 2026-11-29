@@ -60,6 +60,8 @@ typedef struct {
     bool decimal;           /* shown as a decimal now */
     bool mixed;             /* shown as a mixed fraction now */
     bool symbolic;      /* a symbolic result (cas_line): FORMAT leaves it alone */
+    expr_t **work;      /* + mode: the method lines (FORMAT / Tools > Show Working) */
+    int nwork;
 } entry_t;
 
 static entry_t hist[MAXHIST];
@@ -207,6 +209,7 @@ static bool row_can_start(expr_t const *e, int i, bool list, bool outer)
 {
     if(i <= 0 || i >= e->n) return false;
     item_t const *t = &e->it[i], *p = &e->it[i - 1];
+    if(p->kind == IT_CHAR && p->code == ' ') return true;    /* the words of a Working label */
     if(p->kind == IT_CHAR && p->code == ',') {
         if(!outer) return true;
         int depth = 0;                     /* {{x=1,y=2},{...}}: first between the inner lists */
@@ -331,6 +334,49 @@ static void scrollbar(void)
 }
 
 static void draw_screen(void);
+
+/* CG100+ Working viewer: the question, then the method lines; UP/DOWN and
+   LEFT/RIGHT scroll, any other key returns */
+static void show_working(entry_t const *h)
+{
+    int top = 0, hx = 0;
+    key_wait_release();
+    while(1) {
+        os_clear();
+        os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg
+                  : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
+        m2_clip(23, BOTTOM);
+        int y = TOP - top, H = 0, W = 0;
+        for(int i = -1; i < h->nwork; i++) {
+            expr_t const *e = i < 0 ? h->expr : h->work[i];
+            int start[MAXROWS + 1], rows = term_rows(e, start);
+            for(int r = 0; r < rows; r++) {        /* too wide: on several rows, the rest indented */
+                expr_t part = rows > 1 ? row_part(e, start, r) : *e;
+                int w, u, d, x = r ? 24 : 0;
+                m2_measure(&part, &w, &u, &d);
+                m2_draw(&part, x - hx, y + u, NULL);
+                y += u + d + GAP; H += u + d + GAP;
+                if(x + w > W) W = x + w;
+            }
+            if(i < 0) {                             /* a dotted rule under the question */
+                int ry = y - GAP + 1;
+                for(int x = 0; x < FR_W; x += 2)
+                    if(ry >= 23 && ry <= BOTTOM) gint_vram[DWIDTH * (FR_Y + ry) + FR_X + x] = OS_BLACK;
+                y += 3; H += 3;
+            }
+        }
+        m2_clip(23, BOTTOM);
+        dupdate();
+        int k;
+        while((k = key_wait_timeout(500)) < 0) {}
+        int maxt = H > VIEW ? H - VIEW : 0, maxx = W > RIGHT ? W - RIGHT : 0;
+        if(k == K_UP) { top -= 24; if(top < 0) top = 0; }
+        else if(k == K_DOWN) { top += 24; if(top > maxt) top = maxt; }
+        else if(k == K_LEFT) { hx -= 24; if(hx < 0) hx = 0; }
+        else if(k == K_RIGHT) { hx += 24; if(hx > maxx) hx = maxx; }
+        else if(k != K_SHIFT && k != K_ALPHA) return;
+    }
+}
 
 /* What a popup sees behind it: the screen without the cursor */
 static void draw_behind(void)
@@ -725,12 +771,21 @@ static void reset_line(void)
     cur.pos = 0;
 }
 
+static void entry_free(entry_t *h)
+{
+    m2_free(h->expr);
+    m2_free(h->res);
+    for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
+    free(h->work);
+    h->work = NULL;
+    h->nwork = 0;
+}
+
 static void clear_history(void)
 {
     while(nhist > 0) {
         nhist--;
-        m2_free(hist[nhist].expr);
-        m2_free(hist[nhist].res);
+        entry_free(&hist[nhist]);
     }
     sel = -1;
 }
@@ -799,8 +854,7 @@ static void execute(void)
         return;
     }
     if(nhist == MAXHIST) {
-        m2_free(hist[0].expr);
-        m2_free(hist[0].res);
+        entry_free(&hist[0]);
         memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));
         nhist--;
     }
@@ -816,6 +870,10 @@ static void execute(void)
         hist[nhist].decimal = dec;
         hist[nhist].mixed = false;
         hist[nhist].symbolic = symbolic;
+        hist[nhist].work = symbolic ? cas_work_rows : NULL;
+        hist[nhist].nwork = symbolic ? cas_work_nrows : 0;
+        cas_work_rows = NULL;
+        cas_work_nrows = 0;
     }
     nhist++;
     line = m2_new(NULL, 0, false);
@@ -894,14 +952,18 @@ os_next_t calc_run(void)
         if(k == K_TOOLS) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
             static popitem_t const items[] = { { "m" CH_MUL "n", NULL, 0 }, { "Delete Line", NULL, 0 },
-                { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 } };
-            int c = calc_popup("Tools", items, 4);
+                { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 }, { "Show Working", NULL, 0 } };
+            int c = calc_popup("Tools", items, os_extras ? 5 : 4);
+            if(c == 4 && nhist > 0) {                   /* CG100+: the method lines of a symbolic answer */
+                entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
+                if(h->nwork) show_working(h);
+                continue;
+            }
             if(c == 1 || c == 2) {
                 bool ok = calc_ask(c == 1 ? "Delete Line?" : "Delete All?");
                 if(ok && c == 1 && nhist > 0) {     /* the selected entry, else the last */
                     int i = sel >= 0 ? sel / 2 : nhist - 1;
-                    m2_free(hist[i].expr);
-                    m2_free(hist[i].res);
+                    entry_free(&hist[i]);
                     memmove(hist + i, hist + i + 1, sizeof *hist * (nhist - i - 1));
                     nhist--;
                     sel = -1;
@@ -946,7 +1008,7 @@ os_next_t calc_run(void)
         if(k == K_FORMAT && nhist > 0 && (sel < 0 ? m2_empty(line) : true)) {
             /* FORMAT (Toggle): standard form <-> decimal, on the selected or last result */
             entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
-            if(h->symbolic) continue;
+            if(h->symbolic) { if(h->nwork) show_working(h); continue; }
             if(format_menu) {
                 static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
                     { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };

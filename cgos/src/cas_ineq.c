@@ -115,6 +115,12 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
         if(yes && no) { cas_error = CAS_MATH; return 0; }
         in[k] = yes > 0;
     }
+    cas_work("Critical values:", c_list(crit, n));
+    for(int k = 0; k <= n; k++) {
+        cx piece = (k == 0 && n) ? c_rel(R_LT, c_sym(s), crit[0]) : (k == n && n) ? c_rel(R_GT, c_sym(s), crit[n - 1])
+                 : n ? c_rel(R_LT, c_rel(R_LT, crit[k - 1], c_sym(s)), crit[k]) : c_sym(s);
+        cas_work(in[k] ? "Holds:" : "Fails:", piece);
+    }
     for(int i = 0; i < n; i++) {
         at[i] = top[i] && (kind == R_LE || kind == R_GE);
         if(edge[i] && !top[i]) at[i] = holds(kind, val(f, s, x[i]));    /* a domain edge: as it is there */

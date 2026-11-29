@@ -4,6 +4,17 @@
 #include "cas.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+static void show_work(void)
+{
+    static char t[4096];
+    if(!getenv("CAS_WORK")) return;
+    for(int i = 0; i < cas_work_n(); i++) {
+        t[0] = 0;
+        if(cas_work_expr(i)) cas_text(cas_work_expr(i), t, sizeof t);
+        fprintf(stderr, "    | %s %s\n", cas_work_label(i), t);
+    }
+}
 int main(void)
 {
     static char in[4096], out[16384];
@@ -13,13 +24,14 @@ int main(void)
         if(!sp) { puts("ERR 9"); continue; }
         *sp++ = 0;
         cas_reset();
+        cas_work_reset();
         if(!strcmp(in, "simult")) {                  /* simult E;E[;E] */
             cx e[3]; int n = 0, st; char *p = sp, *q;
             while(n < 3 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
             cx r = cas_simult(e, n, &st);
             if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }
             if(st) { printf("OK STATUS %d\n", st); continue; }
-            cas_text(r, out, sizeof out); printf("OK %s\n", out); continue;
+            cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
         }
         cx a = cas_parse(sp);
         if(a && !strcmp(in, "expand")) a = cas_expand(a);
@@ -34,7 +46,7 @@ int main(void)
         if(a && !strcmp(in, "solve")) a = cas_solve(a, cas_main_symbol(a));
         if(!a || cas_error) { printf("ERR %d\n", cas_error); continue; }
         cas_text(a, out, sizeof out);
-        printf("OK %s\n", out);
+        printf("OK %s\n", out); fflush(stdout); show_work();
     }
     return 0;
 }

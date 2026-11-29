@@ -6,6 +6,7 @@
 #include "eval.h"
 #include <string.h>
 #include <math.h>
+#include <stdlib.h>
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT };
 static struct { char const *name; int op; } const cmds[] = {
@@ -57,7 +58,7 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
     return true;
 }
 
-bool cas_line(char const *ascii, expr_t *out, int *code)
+static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     bool indefinite = false;
     int op = -1;
@@ -160,7 +161,9 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
             }
             if(!hi) { indefinite = true; break; }
             if(!definite_ok(a, v, lo, hi)) { *code = EV_MATH; ev_reason = "The function is undefined between the limits"; return true; }
+            cas_work("F(x)=", r);
             r = cas_simplify(c_sub(cas_subst(r, v, hi), cas_subst(r, v, lo)));
+            cas_work("F(b)-F(a)=", r);
             break; }
         }
     }
@@ -178,4 +181,51 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     }
     *code = EV_OK;
     return true;
+}
+
+expr_t **cas_work_rows;
+int cas_work_nrows;
+
+/* the logged method lines as rows for Calculate's Working viewer */
+static void render_work(void)
+{
+    int n = cas_work_n();
+    if(!n) return;
+    expr_t **rows = malloc(2 * n * sizeof *rows);
+    if(!rows) return;
+    int o = 0;
+    for(int i = 0; i < n; i++) {
+        expr_t *row = m2_new(NULL, 0, false);
+        if(cas_work_expr(i)) cas_show(cas_work_expr(i), row);
+        int ew, u, d, lw;
+        m2_measure(row, &ew, &u, &d);
+        char const *l = cas_work_label(i);
+        size_t len = strlen(l);
+        expr_t *lab = m2_new(NULL, 0, false);
+        cursor_t lc = { lab, 0 };
+        m2_insert_string(&lc, l);
+        m2_measure(lab, &lw, &u, &d);
+        if(cas_work_expr(i) && lw + 16 + ew > 370 && ew <= 370 && len) {
+            rows[o++] = lab;                    /* label and expression do not fit on one row: two rows */
+            rows[o++] = row;
+            continue;
+        }
+        m2_free(lab);
+        cursor_t c = { row, 0 };
+        m2_insert_string(&c, l);
+        if(cas_work_expr(i) && len && l[len - 1] != '=') m2_insert_char(&c, ' ');
+        rows[o++] = row;
+    }
+    cas_work_rows = rows;
+    cas_work_nrows = o;
+}
+
+bool cas_line(char const *ascii, expr_t *out, int *code)
+{
+    cas_work_reset();
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    bool r = cas_line_(ascii, out, code);
+    if(r && *code == EV_OK) render_work();
+    return r;
 }

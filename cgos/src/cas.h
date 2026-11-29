@@ -108,6 +108,17 @@ cx cas_solve_ineq(cx rel, int sym, bool *all);
    of those. *status 1 = infinitely many, 2 = none (empty list). 0 = cannot. */
 cx cas_simult(cx const *eqs, int n, int *status);
 
+/* Working (K3): method lines the engines log as they go, a Casio-coded label
+   and an expression (or 0). cas_line turns them into rows for the viewer. */
+#define CAS_WORK_MAX 24
+void cas_work_reset(void);
+void cas_work(char const *label, cx a);
+int cas_work_n(void);
+char const *cas_work_label(int i);
+cx cas_work_expr(int i);
+extern struct expr **cas_work_rows;    /* set by cas_line on success: the rows (caller frees) */
+extern int cas_work_nrows;
+
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;
 void cas_show(cx a, struct expr *out);
