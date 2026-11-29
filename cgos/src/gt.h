@@ -133,7 +133,7 @@ extern gt_modify_t gt_modify;
 void gt_set_var(int v, double d);
 void gt_plot(int x, int y, uint16_t c);
 void gt_dot3(int x, int y, uint16_t c);
-void gt_seg(int x0, int y0, int x1, int y1, uint16_t c);      /* 3 px */
+void gt_step(int s, int x0, int y0, int x1, int y1, uint16_t c, int style);   /* a Line Style */
 void gt_pointer(int cx, int cy, uint16_t c);
 void gt_draw_bare(void);            /* the graph with no tab bar */
 int gt_first_graph(void);           /* the first y= graph that is on, or -1 */

@@ -4,7 +4,8 @@
 #include "gt.h"
 #include "vars.h"
 
-#define SKETCH_COL 0x07e0
+/* Settings > Plot/Line Color (green to begin with) and Sketch Line */
+#define SKETCH_COL popup_colours[gt_set.plot]
 
 //--- what has been sketched -----------------------------------------------------
 
@@ -15,7 +16,7 @@ enum { SK_LINE,        /* through (x, y), slope a */
        SK_INVERSE,     /* of graph fn */
        SK_TEXT };      /* from the point (x, y) */
 typedef struct {
-    uint8_t kind, fn;
+    uint8_t kind, fn, colour, style;      /* as set when it was drawn */
     double x, y;
     union { struct { double a, b; }; char text[16]; };
 } sketch_t;
@@ -28,14 +29,14 @@ void gt_sketch_clear(void) { nsk = 0; }
 static bool add(int kind, double x, double y, double a, double b)
 {
     if(nsk >= NSK) return false;
-    sk[nsk] = (sketch_t){ .kind = kind, .x = x, .y = y };
+    sk[nsk] = (sketch_t){ .kind = kind, .colour = gt_set.plot, .style = gt_set.sketch, .x = x, .y = y };
     sk[nsk].a = a;
     sk[nsk].b = b;
     nsk++;
     return true;
 }
 
-static void line_through(double x0, double y0, double m, uint16_t c)
+static void line_through(double x0, double y0, double m, uint16_t c, int style)
 {
     int px = 0, py = 0;
     for(int x = CX0; x <= CX1; x += 3) {
@@ -43,13 +44,13 @@ static void line_through(double x0, double y0, double m, uint16_t c)
         int y = gt_sy(v);
         if(y < -400) y = -400;
         if(y > 600) y = 600;
-        if(x > CX0) gt_curve_line(px, py, x, y, c);
+        if(x > CX0) gt_step((x - CX0) / 3, px, py, x, y, c, style);
         px = x; py = y;
     }
 }
 
 /* x = f(y): the graph's own samples with the two axes' values changed over */
-static void inverse(int fi, uint16_t c)
+static void inverse(int fi, uint16_t c, int style)
 {
     int px = 0, py = 0;
     bool have = false;
@@ -58,39 +59,52 @@ static void inverse(int fi, uint16_t c)
         double v = gt_fval(fi, gt_row_y(y), &ok);
         if(!ok || fabs(v) > 1e9) { have = false; continue; }
         int x = gt_sx(v);
-        if(have) gt_curve_line(px, py, x, y, c);
+        if(have) gt_step((PY1 - y) / 3, px, py, x, y, c, style);
         px = x; py = y; have = true;
     }
 }
 
 /* a circle in the plane (an ellipse on unequal dots) */
 #define CIRCLE_STEPS 60
-static void circle(double cx, double cy, double r, uint16_t c)
+static void circle(double cx, double cy, double r, uint16_t c, int style)
 {
     int px = 0, py = 0;
     for(int i = 0; i <= CIRCLE_STEPS; i++) {
         double a = 2 * M_PI * i / CIRCLE_STEPS;
         int x = gt_sx(cx + r * cos(a)), y = gt_sy(cy + r * sin(a));
-        if(i) gt_curve_line(px, py, x, y, c);
+        if(i) gt_step(i, px, py, x, y, c, style);
         px = x; py = y;
+    }
+}
+
+/* a vertical or horizontal line, in steps of 3 dots from the bottom or the
+   left (measured: the Broken pattern) */
+static void upright(int at, bool vertical, uint16_t c, int style)
+{
+    int from = vertical ? PY1 : PX0, to = vertical ? PY0 : PX1, d = vertical ? -3 : 3;
+    for(int a = from, s = 0; d * (to - a) > 0; a += d, s++) {
+        int b = d * (to - a - d) > 0 ? a + d : to;
+        if(vertical) gt_step(s, at, a, at, b, c, style);
+        else gt_step(s, a, at, b, at, c, style);
     }
 }
 
 static void draw_one(sketch_t const *s)
 {
     int x = gt_sx(s->x), y = gt_sy(s->y);
+    uint16_t c = popup_colours[s->colour];
     switch(s->kind) {
-    case SK_LINE: line_through(s->x, s->y, s->a, SKETCH_COL); break;
-    case SK_VERT: gt_seg(x, PY0, x, PY1, SKETCH_COL); break;
-    case SK_HORIZ: gt_seg(PX0, y, PX1, y, SKETCH_COL); break;
-    case SK_SEG: gt_curve_line(x, y, gt_sx(s->a), gt_sy(s->b), SKETCH_COL); break;
+    case SK_LINE: line_through(s->x, s->y, s->a, c, s->style); break;
+    case SK_VERT: upright(x, true, c, s->style); break;
+    case SK_HORIZ: upright(y, false, c, s->style); break;
+    case SK_SEG: gt_step(1, x, y, gt_sx(s->a), gt_sy(s->b), c, s->style == GT_BROKEN || s->style == GT_DOT ? GT_NORMAL : s->style); break;
     case SK_DOT:       /* a point plotted on anything drawn rubs it out (measured) */
         if(x >= 0 && x < FR_W && y >= 0 && y < FR_H)
-            gt_dot3(x, y, gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] == OS_WHITE ? SKETCH_COL : OS_WHITE);
+            gt_dot3(x, y, gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] == OS_WHITE ? c : OS_WHITE);
         break;
-    case SK_CIRCLE: circle(s->x, s->y, s->a, SKETCH_COL); break;
-    case SK_INVERSE: if(s->fn < gt_nfn && gt_yfn(s->fn)) inverse(s->fn, SKETCH_COL); break;
-    case SK_TEXT: os_text(FR_X + x, FR_Y + y - 2, OSF_MENU, SKETCH_COL, s->text); break;
+    case SK_CIRCLE: circle(s->x, s->y, s->a, c, s->style); break;
+    case SK_INVERSE: if(s->fn < gt_nfn && gt_yfn(s->fn)) inverse(s->fn, c, s->style); break;
+    case SK_TEXT: os_text(FR_X + x, FR_Y + y - 2, OSF_MENU, c, s->text); break;
     }
 }
 
@@ -281,8 +295,8 @@ static void tangent(bool normal)
         snprintf(t, sizeof t, "Y=%s", a);
         gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
         if(ok) {      /* over the readouts (measured) */
-            if(normal && m == 0) gt_seg(col, PY0, col, PY1, SKETCH_COL);
-            else line_through(x, y, normal ? -1 / m : m, SKETCH_COL);
+            if(normal && m == 0) upright(col, true, SKETCH_COL, gt_set.sketch);
+            else line_through(x, y, normal ? -1 / m : m, SKETCH_COL, gt_set.sketch);
             gt_pointer(col, gt_sy(y), SKETCH_COL);
         }
         dupdate();

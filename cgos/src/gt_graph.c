@@ -285,6 +285,18 @@ static void graph_label(int x, int y, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
+/* One step (the s-th) of a line made of steps, in a Line Style: Broken draws
+   one in three, Dot a dot at every other step's end */
+void gt_step(int s, int x0, int y0, int x1, int y1, uint16_t c, int style)
+{
+    brush = style == GT_THICK ? 2 : style == GT_THIN ? 0 : 1;
+    if(style == GT_DOT) {
+        if(!(s & 1)) dot3(x1, y1, c);
+    }
+    else if(style != GT_BROKEN || s % 3 == 1) gt_curve_line(x0, y0, x1, y1, c);
+    brush = 1;
+}
+
 /* graph i's row at column col (a fraction of one too); false: no value */
 static bool y_row(int i, double col, double *row)
 {
@@ -322,11 +334,15 @@ static void y_curve(int i, uint16_t c, int style)
         double r = 0;
         bool ok = y_row(i, x, &r);
         int s = (x - CX0) / 3;
-        if(style == GT_DOT) {
-            if(ok && !(s & 1) && row_of(r) >= PY0) dot3(x, row_of(r), c);
+        /* Dot, and Settings > Draw Type > Plot, join nothing: a dot at every
+           other sample, or at every one */
+        if(style == GT_DOT || gt_set.plot_type) {
+            if(ok && !(style == GT_DOT && (s & 1)) && row_of(r) >= PY0) dot3(x, row_of(r), c);
         }
         else if(x > CX0 && (style != GT_BROKEN || s % 3 == 1)) {
-            bool steep = ok && have && fabs(r - pr) > GH / 3;
+            /* (wholly above or below the plot: nothing of it would show) */
+            bool out = ok && have && ((r < PY0 - 2 && pr < PY0 - 2) || (r > PY1 + 2 && pr > PY1 + 2));
+            bool steep = ok && have && !out && fabs(r - pr) > GH / 3;
             if(ok && have && !steep) gt_curve_line(x - 3, row_of(pr), x, row_of(r), c);
             else if(ok || have) {
                 /* by a gap or an asymptote the graph is followed a column at
@@ -594,7 +610,6 @@ void gt_behind_tool(void)
    change graph; BACK leaves. */
 void gt_plot(int x, int y, uint16_t c) { plot(x, y, c); }
 void gt_dot3(int x, int y, uint16_t c) { dot3(x, y, c); }
-void gt_seg(int x0, int y0, int x1, int y1, uint16_t c) { seg3(x0, y0, x1, y1, c); }
 void gt_draw_bare(void)
 {
     gt_no_tabs = true;
