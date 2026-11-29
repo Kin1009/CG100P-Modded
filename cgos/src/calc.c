@@ -85,7 +85,7 @@ static int list_sel[3], list_top[3];
    the value at 234; the selected row is a black bar x 0-378 with a "•••"
    button at x 354; other rows end in a chevron at x 366, y+7; scrollbar at
    x 380-382 over rows 48-191. */
-#define LIST_ITEMS 26
+#define LIST_ITEMS 27           /* A-Z and Ans */
 static uint32_t const more_icon[24] = {0,0,0,0x000f8000,0x003fe000,0x00fff800,0x00fff800,0x01fffc00,
     0x01fffc00,0x03fffe00,0x0318c600,0x0318c600,0x0318c600,0x03fffe00,0x01fffc00,0x01fffc00,
     0x00fff800,0x00fff800,0x003fe000,0x000f8000,0,0,0,0};
@@ -113,8 +113,9 @@ static void draw_list_tab(void)
         bool s = (i == sel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
         if(s) drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-        char name[8];
-        snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
+        char name[12];
+        if(i == VARS_ANS) snprintf(name, sizeof name, "%sAns", pre);
+        else snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
         os_text(FR_X, FR_Y + y, OSF_MATH, fg, name);
         /* the shared vectors and matrices (measured: ":  1x 11") */
         vars_mat_t const *v = tab == 1 ? vars_vct(i) : vars_mat(i);
@@ -134,10 +135,9 @@ static void draw_list_tab(void)
                         gint_vram[DWIDTH * (FR_Y + y + 7 + r) + FR_X + at_right(366) + b] = OS_BLACK;
         }
     }
-    int t0 = 48, t1 = at_bottom(191), track = t1 - t0 + 1;
-    /* Casio's thumb (31 rows) fits 28 entries; the two after Z are not known yet */
-    int len = (track * 6 + 14) / 28, y0 = t0 + track * top / 28, y1 = y0 + len - 1;
-    bar3(y0, y1);
+    /* the thumb: both ends cut from 143 rows, each rounded down on its own */
+    int t0 = 48, track = at_bottom(191) - t0;
+    bar3(t0 + track * top / LIST_ITEMS, t0 + track * (top + 6) / LIST_ITEMS - 1);
     os_tabs(tab == 1 ? &img_tabs_vec : &img_tabs_mat);
 }
 
@@ -923,8 +923,8 @@ os_next_t calc_run(void)
             /* matrix_ui.c: the editor and the list's Tools menu */
             if(mat_ui_list_key(tab == 1, list_sel[tab], k, draw_behind)) return GO_HOME;
             int *s = &list_sel[tab], *t = &list_top[tab];
-            if(k == K_UP && *s > 0) (*s)--;
-            if(k == K_DOWN && *s < LIST_ITEMS - 1) (*s)++;
+            if(k == K_UP) *s = (*s + LIST_ITEMS - 1) % LIST_ITEMS;     /* it wraps */
+            if(k == K_DOWN) *s = (*s + 1) % LIST_ITEMS;
             if(*s < *t) *t = *s;
             if(*s >= *t + 6) *t = *s - 5;
             continue;
