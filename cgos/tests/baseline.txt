@@ -9,3 +9,4 @@ fndisttest 1815 1815
 vartest 89 89
 catalogtest 655 657
 settingstest 293 293
+fntest 1852 1852
