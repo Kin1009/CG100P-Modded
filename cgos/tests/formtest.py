@@ -19,6 +19,11 @@ TWICE = '1 5 EXE 2 0 EXE DOWN MINUS 9 DOT 8 EXE'            # s=15 u=20 a=-9.8
 BEAM = '6 EXE 1 0 0 EXE 1 EXE 5 EXE 5 0 EXE 2 EXE'
 SCREENS = {
     'popup': 'TOOLS',
+    'tools_form': 'TOOLS 1 6 TOOLS',
+    'assumptions_collisions': 'TOOLS 1 6 TOOLS EXE',
+    'assumptions_scrolled': 'TOOLS 1 6 TOOLS EXE DOWN DOWN DOWN',
+    'assumptions_projectile': 'TOOLS 1 2 TOOLS EXE',
+    'tools_result_letters': 'TOOLS 1 2 ALPHA 1 EXE ALPHA XTT EXE DOWN ALPHA COMMA EXE NEXTTAB TOOLS',
     'mech_list': 'TOOLS 1',
     'normal_list': 'TOOLS 2',
     'mech_list_back': 'TOOLS 1 BACK',

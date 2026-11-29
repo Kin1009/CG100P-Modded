@@ -860,6 +860,24 @@ static expr_t *sym_e[XF_NFORMS][XF_MAXF];  /* a field typed with letters (its va
 static expr_t **cs;                     /* the form's */
 static expr_t *res_e[XF_SOLS][XF_MAXF];   /* a result in letters, drawn */
 static bool sym_result;
+/* TOOLS > Assumptions: the model's standard assumptions and comments (PG04),
+   one string per form, sentences split by '|' */
+static char const *const notes[XF_NFORMS] = {
+    "Acceleration is constant.|Modelled as a particle: its size is ignored.|It moves in a straight line.|No air resistance (when falling freely).",
+    "No air resistance.|Modelled as a particle (no spin).|g is constant: 9.8 m/s\xe5\xc2 near the Earth.|The ground is horizontal.|Air resistance would make the range and the greatest height smaller.",
+    "Modelled as a particle.|Friction is limiting (F=\xe6\x4bR) while it slides or is about to.|If it does not slide, F\x10\xe6\x4bR.|\xe6\x4b is constant over the surface.|The force acts along the line of greatest slope.",
+    "Modelled as a particle.|Friction is limiting (F=\xe6\x4bR) while it slides or is about to.|If it does not slide, F\x10\xe6\x4bR.|\xe6\x4b is constant over the surface.|The force acts along the line of greatest slope.",
+    "The beam is uniform, so its weight acts at its midpoint.|The beam is rigid: it does not bend.|The loads are particles (point masses).|About to tip about a support: the reaction at the other support is 0.",
+    "Momentum is conserved: no external impulse.|The spheres are smooth: the impulse acts along the line of centres.|Equal radii: a direct impact.|e<1: kinetic energy is lost (as heat and sound).|e=1: perfectly elastic, no kinetic energy lost.|e=0: they coalesce and move together.",
+    "The resistance is constant.|Modelled as a particle.|Work done = force \xa9 distance moved in its direction.|No other forces do work.",
+    "The resistance is constant (really it grows with speed).|Maximum speed when a=0: driving force = resistance.|P=Fv with F the driving force.",
+    "The speed is constant.|The acceleration is towards the centre.|Modelled as a particle.|The string is light and inextensible.",
+    "The string is light.|It obeys Hooke's law: not stretched past its elastic limit.|A string is slack when x<0: no tension.|A spring can also be compressed.",
+    "Acceleration is proportional to the displacement and towards the centre.|Greatest speed at the centre, 0 at the ends.|No resistance (else the amplitude dies away).",
+    "The data are continuous, symmetrical and bell-shaped.|About 68% lie within \xe6\x4b\xb1\xe6\x51, 95% within \xe6\x4b\xb12\xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
+    "The data are continuous, symmetrical and bell-shaped.|Two statements give two equations in \xe6\x4b and \xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
+};
+
 static expr_t **work_rows;              /* Working of the last letters solve (FORMAT) */
 static int work_n;
 static expr_t *work_q;
@@ -1046,6 +1064,61 @@ static void free_results(void)
         for(int i = 0; i < XF_MAXF; i++) { if(res_e[k][i]) m2_free(res_e[k][i]); res_e[k][i] = NULL; }
 }
 
+/* the sentences word-wrapped to the screen, shown in the Working viewer */
+static void show_notes(void)
+{
+    char const *s = notes[form - xf_forms];
+    expr_t *rows[40], *q = m2_new(NULL, 0, false);
+    cursor_t qc = { q, 0 };
+    m2_insert_string(&qc, form->title);
+    int n = 0, num = 1;
+    bool first = true;
+    while(*s && n < 40) {
+        char line[64];
+        int len = 0, w, up, down;
+        /* "1. " on a sentence's first row, the same indent after */
+        len = snprintf(line, sizeof line, first ? "%d. " : "   ", num);
+        expr_t *row = m2_new(NULL, 0, false);
+        while(*s && *s != '|') {
+            /* the next word, if it fits */
+            char const *e = s;
+            while(*e && *e != ' ' && *e != '|') e++;
+            int wl = e - s + (*e == ' ');
+            if(len + wl >= (int)sizeof line) break;
+            memcpy(line + len, s, wl);
+            line[len + wl] = 0;
+            m2_clear(row);
+            cursor_t c = { row, 0 };
+            m2_insert_string(&c, line);
+            m2_measure(row, &w, &up, &down);
+            if(w > 360 && len > 3) break;
+            len += wl;
+            s += wl;
+        }
+        line[len] = 0;
+        m2_clear(row);
+        cursor_t c = { row, 0 };
+        m2_insert_string(&c, line);
+        rows[n++] = row;
+        first = false;
+        if(*s == '|') { s++; num++; first = true; }
+        else if(len <= 3 && *s) s++;        /* a word wider than the screen */
+    }
+    working_view(q, rows, n);
+    for(int i = 0; i < n; i++) m2_free(rows[i]);
+    m2_free(q);
+}
+
+static bool tools_menu(bool result)
+{
+    static popitem_t const it[2] = { { "Assumptions", NULL, 0 }, { "Show Working", NULL, 0 } };
+    int n = result && sym_result && work_n ? 2 : 1;
+    int r = popup_list("Tools", it, n, 0, result ? draw_result : draw_form);
+    if(r == 0) show_notes();
+    if(r == 1) working_view(work_q, work_rows, work_n);
+    return r >= 0;
+}
+
 static bool execute(void)
 {
     int n, rc;
@@ -1201,6 +1274,7 @@ static bool run_form(int which)
         if(result) {
             if(k == K_BACK || k == K_PREVTAB) result = false;
             if(k == K_FORMAT && sym_result && work_n) { working_view(work_q, work_rows, work_n); continue; }
+            if(k == K_TOOLS) { tools_menu(true); continue; }
             if(k == K_UP && res_first) res_first--;
             if(k == K_DOWN && res_more) res_first++;
             if(k == K_LEFT) sol_at = (sol_at + nsols - 1) % nsols;
@@ -1208,6 +1282,7 @@ static bool run_form(int which)
             continue;
         }
         if(k == K_BACK || k == K_PREVTAB) return false;
+        if(k == K_TOOLS) { tools_menu(false); continue; }
         int lines = form->nf + 1;
         if(k == K_UP) line = (line + lines - 1) % lines;
         else if(k == K_DOWN) line = (line + 1) % lines;
