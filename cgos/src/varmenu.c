@@ -48,7 +48,7 @@ static void number_text(double v, int width, char *out, int size)
     if(v == 0 || v != v) { snprintf(out, size, "0"); return; }
     int nd = digits_of(v, d, &e);
     bool neg = v < 0;
-    if(neg) t[n++] = '-';
+    if(neg) t[n++] = (char)0x87;             /* the OS's (-), shorter than minus */
     if(e >= -2 && e < 6 && neg + (e < 0 ? 1 : e + 1) <= width) {
         if(e < 0) { t[n++] = '0'; t[n++] = '.'; for(int i = e + 1; i < 0; i++) t[n++] = '0'; }
         for(int i = 0; i < nd || i <= e; i++) {
@@ -80,7 +80,7 @@ static void number_text(double v, int width, char *out, int size)
     }
     else {
         t[n++] = 0x0F;
-        if(e < 0) t[n++] = '-';
+        if(e < 0) t[n++] = (char)0x87;
         for(int i = 0; i < ne; i++) t[n++] = ex[i];
     }
     t[n] = 0;
@@ -126,7 +126,7 @@ static void line_row(int kind, int i, char *s)
         /* y, r, xt/yt, x: the italic letters */
         char const *name = type == VF_R ? "\xCD" : type == VF_PARAM ? "xt" : "\xE6\xF1";
         if(type == VF_X || type >= VF_XGT) name = "\x90";
-        snprintf(s, LINE_MAX, "%s%d:", name, i + 1);
+        snprintf(s, LINE_MAX, "%s%d: ", name, i + 1);
         if(!vars_fn_empty(i)) {
             char t[LINE_MAX];
             vars_fn_text(i, 0, t, sizeof t - 8);
@@ -134,8 +134,8 @@ static void line_row(int kind, int i, char *s)
         }
     }
     else if(kind == KIND_LIST) {
-        if(i == VARS_ANS) strcpy(s, "List Ans:");
-        else snprintf(s, LINE_MAX, "List %d:", i + 1);
+        if(i == VARS_ANS) strcpy(s, "List Ans: ");
+        else snprintf(s, LINE_MAX, "List %d: ", i + 1);
         if(vars_list_len(i)) {
             append(s, "{");
             elements(s, vars_list_data(i), vars_list_len(i));
@@ -144,8 +144,8 @@ static void line_row(int kind, int i, char *s)
     }
     else {
         char const *pre = kind == KIND_VCT ? "Vct" : "Mat";
-        if(i == VARS_ANS) snprintf(s, LINE_MAX, "%s Ans:", pre);
-        else snprintf(s, LINE_MAX, "%s %c:", pre, 'A' + i);
+        if(i == VARS_ANS) snprintf(s, LINE_MAX, "%s Ans: ", pre);
+        else snprintf(s, LINE_MAX, "%s %c: ", pre, 'A' + i);
         vars_mat_t const *m = kind == KIND_VCT ? vars_vct(i) : vars_mat(i);
         if(m) {
             append(s, "[");
