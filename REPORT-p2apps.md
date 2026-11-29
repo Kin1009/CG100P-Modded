@@ -68,7 +68,7 @@ run of 35 cases on 999-row lists: the calculation types, 16 graph types, both te
 ## Shared-file and out-of-list lines
 
 - **cgos/src/vars.h** (+3): `extern bool varmenu_whole_frame;` and its comment.
-- **cgos/src/varmenu.c** (+3, 1 changed; not on my owns list): defines that flag, and `popup_whole_frame = varmenu_whole_frame;`
+- **cgos/src/varmenu.c** (+3/−1; not on my owns list): defines that flag, and `popup_whole_frame = varmenu_whole_frame;`
   replaces `= false`. Without it, Statistics' five scraped Variable frames were each 2 pixels off.
   Statistics, Graph&Table and Equation set the flag around their calls.
 - **cgos/src/statmath.h** (not on my owns list; only stat.c uses it): SM_MAX 999 and heap work space.
