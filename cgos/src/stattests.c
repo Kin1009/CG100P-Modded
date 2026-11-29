@@ -203,10 +203,10 @@ void st_value_set(int f)
         model.first = first_x >= 0 && first_x <= 1e6 ? (int)floor(first_x + 0.5) : 0;
 }
 
-/* a popup of two or more choices with a check on the current one */
+/* a field's popup: up to three choices get the small panel (measured with two) */
 static int choose_of(char const *title, char const *const *items, int n, int cur, int sel)
 {
-    return stat_pick(title, items, n, cur, 0, sel);
+    return stat_pick(title, items, n, cur, 0, sel, n < 4);
 }
 
 void st_open(int f, bool interval)
@@ -332,7 +332,7 @@ void st_choose(bool interval)
     }
     int sel = 0;
     while(1) {
-        int r = stat_pick(title, top, ng, at, sub, sel);
+        int r = stat_pick(title, top, ng, at, sub, sel, false);
         if(r < 0 || stat_go_home) return;
         sel = r;
         if(g[r].n == 1) { *cur = g[r].kind[0]; return; }
@@ -342,7 +342,7 @@ void st_choose(bool interval)
             items[j] = sub_names[g[r].kind[j]];
             if(g[r].kind[j] == *cur) here = j;
         }
-        int q = stat_pick(title, items, n, here, 0, 0);
+        int q = stat_pick(title, items, n, here, 0, 0, false);
         if(stat_go_home) return;
         if(q < 0) continue;
         *cur = g[r].kind[q];
@@ -378,20 +378,42 @@ static char const *explain(char const *why)
     return fail(why, NULL);
 }
 
+/* cut to n characters, then no zeros or point left at the end */
+static void cut(char *t, int n)
+{
+    if((int)strlen(t) <= n || !strchr(t, '.') || strchr(t, '.') - t > n) return;
+    int k = n;
+    while(t[k - 1] == '0') k--;
+    if(t[k - 1] == '.') k--;
+    t[k] = 0;
+}
+
+/* A result (measured): rounded to 9 significant digits, 8 for a negative
+   one, then cut to 10 characters; under 0.01 a mantissa of 5 digits, the OS's
+   small x10 and a two-digit power */
+static void result_text(double v, char *out, int size)
+{
+    double a = fabs(v);
+    if((a != 0 && a < 1e-99) || a >= 1e10) { stat_fit_text(v, 10, out, size); return; }
+    if(a == 0 || a >= 0.01) {
+        ev_num_text(v, v < 0 ? 8 : 9, '\x87', out, size);
+        cut(out, 10);
+        return;
+    }
+    int e = (int)floor(log10(a));
+    double m = v / pow(10, e);
+    if(fabs(m) >= 9.99995) { e++; m /= 10; }
+    char t[32];
+    ev_num_text(m, 5, '\x87', t, sizeof t);
+    int n = e < 0 ? -e : e;
+    snprintf(out, size, "%s\xe6\xfc%s\xe5%c\xe5%c", t, e < 0 ? "\xe6\xfe" : "\xe6\xfd",
+             0xc0 + n / 10, 0xc0 + n % 10);
+}
+
 static void num_line(char const *name, double v)
 {
     char t[40];
-    stat_fit_text(v, 10, t, sizeof t);
-    stat_line(name, '=', t);
-    stat_note_value(v);
-}
-
-/* the intervals' ends are rounded to 9 digits, not cut (measured) */
-static void end_line(char const *name, double v)
-{
-    char t[40];
-    ev_num_text(v, 9, '\x87', t, sizeof t);
-    if(strlen(t) > 11 || (v != 0 && fabs(v) < 0.01)) stat_fit_text(v, 10, t, sizeof t);
+    result_text(v, t, sizeof t);
     stat_line(name, '=', t);
     stat_note_value(v);
 }
@@ -684,8 +706,8 @@ static char const *estimate(int kd)
     }
     if(why) return why;
     stat_results_clear(kinds[kd].name);
-    end_line("Lower", v.lo);
-    end_line("Upper", v.hi);
+    num_line("Lower", v.lo);
+    num_line("Upper", v.hi);
     switch(kd) {
     case SK_IZ1: case SK_IT1:
         num_line(XB, mean[0]);

@@ -244,6 +244,8 @@ static void badge_at(int x, int y, int k, bool sel)
 
 //--- Left-titled lists -------------------------------------------------------
 
+static int pick_style;     /* the next pick: 0 as n asks, 1 full height, 2 short */
+
 /* "Select Type:" and its kind: the list popup's frame with the title at the
    top left over a dotted rule (measured: the Tail list of Distribution has the
    same geometry). cur: the checked item or -1; sub: bit i set for a chevron. */
@@ -251,6 +253,12 @@ static int pick(char const *title, char const *const *items, int n, int cur,
                 unsigned sub, int sel, void (*behind)(void))
 {
     int top = 0, vis = n < 5 ? n : 5, ph = n == 4 ? 143 : 168;
+    /* the tests' menus keep one height; a form field's few choices sit in a
+       short panel in the middle (dy: how far its rows are moved down) */
+    int style = pick_style, dy = 0;
+    pick_style = 0;
+    if(style == 1) ph = 168;
+    if(style == 2) { ph = 43 + 25 * n; dy = 107 - ph / 2 - 35; }
     if(sel < 0 || sel >= n) sel = 0;
     key_wait_release();
     while(1) {
@@ -258,14 +266,14 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         if(sel >= top + vis) top = sel - vis + 1;
         behind();
         popup_dim();
-        popup_frame(35, ph);
-        pop_text(43, 45, OSF_MENU, OS_BLACK, title);
-        if(sel != top) popup_row(47, false, true, false);
+        popup_frame(35 + dy, ph);
+        pop_text(43, 45 + dy, OSF_MENU, OS_BLACK, title);
+        if(sel != top) popup_row(47 + dy, false, true, false);
         int dx = cur >= 0 || cur == -2 ? 18 : 0;
         for(int k = 0; k < vis; k++) {
-            int i = top + k, y = 72 + 25 * k;
+            int i = top + k, y = 72 + dy + 25 * k;
             bool s = (i == sel);
-            popup_row(y, s, i + 1 != sel && k < (n == 4 ? 3 : 4), false);
+            popup_row(y, s, i + 1 != sel && k < (style == 2 ? n - 1 : ph == 143 ? 3 : 4), false);
             if(i == cur) popup_row(y, false, false, true);
             if(i == cur && s) popup_row(y, true, false, true);
             badge_at(40 + dx, y - 2, i, s);
@@ -2269,8 +2277,10 @@ static void catalog_menu(void)
 
 //--- What stattests.c uses --------------------------------------------------------
 
-int stat_pick(char const *title, char const *const *items, int n, int cur, unsigned sub, int sel)
+int stat_pick(char const *title, char const *const *items, int n, int cur, unsigned sub, int sel,
+              bool small)
 {
+    pick_style = small ? 2 : 1;
     return pick(title, items, n, cur, sub, sel, draw_form);
 }
 

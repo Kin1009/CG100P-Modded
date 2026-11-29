@@ -45,7 +45,9 @@ void st_note_one(double mean, double sx, double n);   /* 1-Variable sets x-bar, 
 extern int tdata_tail;                  /* ST_NE, ST_LT, ST_GT */
 extern double tlevel;                   /* CG100+: the conclusion's Level */
 extern bool stat_go_home;
-int stat_pick(char const *title, char const *const *items, int n, int cur, unsigned sub, int sel);
+/* small: a field's short panel; else the type menus' full one */
+int stat_pick(char const *title, char const *const *items, int n, int cur, unsigned sub, int sel,
+              bool small);
 bool stat_list_no(int *l, char const *title, void (*behind)(void));
 void stat_pick_list(char const *title, int *l, bool one);
 void stat_colour_popup(int *colour);
