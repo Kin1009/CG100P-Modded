@@ -8,10 +8,10 @@
 #include <math.h>
 #include <stdlib.h>
 
-enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM };
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2 };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
-    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -131,6 +131,23 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_SERIES ? "No Maclaurin series (a value at 0 is missing)" : "Not of the form c(a+bx)^n"; return true; }
             if(r && valid) r = c_list((cx[]){ r, valid }, 2);
             ascending = true;
+            break; }
+        case OP_DSOLVE: {
+            /* dsolve(f[, x0, y0]): dY/dx = f(x, Y) */
+            cx x0 = 0, y0 = 0;
+            if(*s == ',') { s++; x0 = cas_parse_arg(&s); if(*s != ',') break; s++; y0 = cas_parse_arg(&s); if(!x0 || !y0) break; }
+            if(cas_error) break;
+            r = cas_dsolve(a, S_X, 24, x0, y0);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not separable or linear in Y"; return true; }
+            break; }
+        case OP_DSOLVE2: {
+            /* dsolve2(a, b, c[, f[, Y(0), Y'(0)]]): a Y'' + b Y' + c Y = f(x) */
+            cx e[5] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 5) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error || ne < 2) break;
+            r = cas_dsolve2(a, e[0], e[1], ne > 2 ? e[2] : 0, S_X, 24, ne > 4 ? e[3] : 0, ne > 4 ? e[4] : 0);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "a, b, c must be numbers; f: polynomial, e^kx, sin, cos"; return true; }
             break; }
         case OP_RFORM: {
             /* rform(a sin x + b cos x[, x[, k]]): k 1 R sin(x+a), 2 R sin(x-a), 3 R cos(x+a), 4 R cos(x-a) */

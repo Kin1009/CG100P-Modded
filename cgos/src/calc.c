@@ -598,7 +598,8 @@ static cat_item_t const cat_alg[] = {
     { "Solve Exact", "solve(", 0 }, { "Derivative f'(\x90)", "diff(", 0 }, { "Integral \xe6\xbb", "integrate(", 0 },
     { "Trig Solve", "trigsolve(", 0 }, { "Simultaneous Equations", "simult(", 0 },
     { "Partial Fractions", "partfrac(", 0 }, { "Binomial Expansion", "binomial(", 0 },
-    { "Maclaurin Series", "series(", 0 }, { "R Form (Rsin(x\x89\xe6\x47))", "rform(", 0 },
+    { "Maclaurin Series", "series(", 0 }, { "R Form (Rsin(x+\xe6\x47))", "rform(", 0 },
+    { "dY/d\x90=f(\x90,Y)", "dsolve(", 0 }, { "aY''+bY'+cY=f(\x90)", "dsolve2(", 0 },
     { "Less Than (<)", "<", 0 }, { "Greater Than (>)", ">", 0 },
     { "Less or Equal (\x10)", "\x10", 0 }, { "Greater or Equal (\x12)", "\x12", 0 },
 };
@@ -609,7 +610,7 @@ static cat_t const catalog[] = {
     { "Matrix", cat_empty, 0 }, { "Complex Number", cat_empty, 0 }, { "Hyperbolic Calc", cat_hyp, 6 },
     { "Variable Data", cat_empty, 0 }, { "Unit Conversions", cat_empty, 0 },
     { "Angle/Coord/Sexa", cat_empty, 0 }, { "Distribution", cat_empty, 0 },
-    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 16 }, { "All", cat_empty, 0 },
+    { "Statistics", cat_empty, 0 }, { "Engineer Symbol", cat_empty, 0 }, { "Algebra", cat_alg, 18 }, { "All", cat_empty, 0 },
 };
 
 static void catalog_menu(void)
@@ -627,7 +628,8 @@ static void catalog_menu(void)
         if(sel < 0) return;
         cat_t const *c = &catalog[map[sel]];
         if(!c->n) continue;
-        popitem_t sub[16];
+        popitem_t sub[32];                 /* Algebra has 18 */
+        if(c->n > 32) return;
         for(int i = 0; i < c->n; i++) { sub[i].label = c->items[i].label; sub[i].value = NULL; sub[i].flags = 0; }
         int k = popup_list("Catalog", sub, c->n, 0, draw_behind);
         if(k < 0) continue;

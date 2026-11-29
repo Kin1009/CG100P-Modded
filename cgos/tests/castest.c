@@ -33,6 +33,15 @@ int main(void)
             if(st) { printf("OK STATUS %d\n", st); continue; }
             cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
         }
+        if(!strcmp(in, "dsolve") || !strcmp(in, "dsolve2") || !strcmp(in, "dsolvec")) {   /* fields split by ; */
+            cx e[6] = { 0 }; int n = 0; char *p = sp, *q;
+            while(n < 6 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
+            cx r = !strcmp(in, "dsolve") ? cas_dsolve(e[0], S_X, 24, 0, 0)
+                 : !strcmp(in, "dsolvec") ? cas_dsolve(e[0], S_X, 24, e[1], e[2])
+                 : cas_dsolve2(e[0], e[1], e[2], n > 3 ? e[3] : 0, S_X, 24, n > 5 ? e[4] : 0, n > 5 ? e[5] : 0);
+            if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }
+            cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
+        }
         cx a = cas_parse(sp);
         if(a && !strcmp(in, "expand")) a = cas_expand(a);
         if(a && !strcmp(in, "diff")) a = cas_diff(a, S_X);

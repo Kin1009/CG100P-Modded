@@ -117,6 +117,11 @@ cx cas_series(cx f, int sym, int n);
 cx cas_binomial(cx f, int sym, int n, cx *valid);
 extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series) */
 
+/* Part 8 (cas_ode.c): dY/dx = f(x, Y) (separable, linear); x0/y0 0 = general.
+   a Y'' + b Y' + c Y = f; y0/dy0 0 = general. Results are Y = ... relations. */
+cx cas_dsolve(cx f, int xs, int Ys, cx x0, cx y0);
+cx cas_dsolve2(cx a, cx b, cx c, cx f, int xs, int Ys, cx y0, cx dy0);
+
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */
 #define CAS_WORK_MAX 24
