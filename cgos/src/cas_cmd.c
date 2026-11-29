@@ -84,6 +84,19 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
         case OP_FACTOR: r = cas_factor(a); break;
         case OP_SOLVE: {
             int v = arg_symbol(&s, cas_main_symbol(a));
+            if(v >= 0 && c_type(a) == C_REL && c_kind(a) != R_EQ) {
+                /* an inequality: the pieces where it holds */
+                bool all = false;
+                r = cas_solve_ineq(a, v, &all);
+                if(!r) { if(!cas_error) { *code = EV_MATH; ev_reason = "Cannot solve this inequality exactly"; return true; } break; }
+                if(all || c_n(r) == 0) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, all ? "All Real Numbers" : "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+                break;
+            }
             if(v >= 0) r = cas_solve(a, v);
             if(!r && !cas_error) cas_error = CAS_MATH;
             if(r && !cas_error && !ev_complex) {

@@ -100,6 +100,10 @@ char const *cas_int_method(void);     /* the first method it used, or NULL */
    angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
 cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
 
+/* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
+   {-2<x<3}); *all = every real number. 0 if it cannot be solved. */
+cx cas_solve_ineq(cx rel, int sym, bool *all);
+
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;
 void cas_show(cx a, struct expr *out);

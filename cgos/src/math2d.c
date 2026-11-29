@@ -957,6 +957,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE5CA, "^(-1)" }, { 0x8C, "deg" },
         { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "<" }, { 0xE691, ">" },
         { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
+        { 0x10, "<=" }, { 0x11, "!=" }, { 0x12, ">=" },
     };
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];

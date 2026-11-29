@@ -16,5 +16,6 @@
   screens match the real frames exactly. Anything CG100+ adds to a Casio menu must be skipped when !os_extras, and gets
   its own test without SIM_VANILLA.
 - trigtest.py: trig equations in an interval vs reviewed answers (trigtest_expected.txt; --update after checking by hand).
+- ineqtest.py: inequalities vs reviewed answers (ineqtest_expected.txt; --update after checking by hand).
 - inttest.py (SymPy): every integral in inttest_cases.txt must integrate and differentiate back.
 - castest.py (needs SymPy: ~/dev/cg100/venv/bin/python tests/castest.py): the symbolic core against SymPy.
