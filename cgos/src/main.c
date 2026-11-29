@@ -3,6 +3,7 @@
    tells MPM to show the add-in list (with "Casio OS" to leave). */
 #include "os.h"
 #include "apps.h"
+#include "vars.h"
 #include "backlight.h"
 
 bool os_full_screen;
@@ -21,6 +22,7 @@ int main(void)
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     while(1) {
+        vars_save_if_dirty();    /* shared variables: loaded here at start, saved each time an app is left */
         int app = home_run();
         if(app == HOME_EXIT)
             break;                  /* back to MPM's add-in list */
