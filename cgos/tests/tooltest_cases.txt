@@ -76,3 +76,11 @@ tool stat;x*e^(x)
 tool stat;x^(2)*e^(~x)
 tool stat;ln(x)/x
 tool stat;x^(2)+1
+tool solvem;ln(x)+ln(x-2)=ln(3)
+tool solvem;sqrt(x+2)=x
+tool solvem;2ln(x)-ln(x+6)=0
+tool solvem;x+sqrt(x)=6
+tool solvem;x^(2)-5x+6=0
+tool solvem;1/x=x
+tool solvem;e^(2x)-5e^(x)+6=0
+tool solvem;abs(2x-1)=5

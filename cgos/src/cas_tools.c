@@ -610,3 +610,84 @@ cx cas_statpts(cx f, int s)
     cas_error = e0;
     return c_list(pts, n);
 }
+
+//--- Solve: logs and roots, roots checked (PG29, PG35) ---------------------------------------
+
+static bool has_fn(cx a, int f)
+{
+    if(c_type(a) == C_FN && c_kind(a) == f) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_fn(c_arg(a, i), f)) return true;
+    return false;
+}
+static bool is_root_pow(cx a)
+{
+    int64_t p, q;
+    return c_type(a) == C_POW && c_rational(c_arg(a, 1), &p, &q) && q == 2;
+}
+
+/* cas_solve, plus the routes it lacks: logs combined then undone, a square
+   root isolated and squared away. Every root is put back into the original
+   equation; those outside its domain or failing it are named and dropped */
+cx cas_solve_more(cx eq, int s)
+{
+    cx f = c_type(eq) == C_REL ? c_sub(c_arg(eq, 0), c_arg(eq, 1)) : eq;
+    int e0 = cas_error;
+    cx sol = cas_solve(eq, s);
+    if(!sol || cas_error || c_type(sol) != C_LIST) {
+        cas_error = e0;
+        cx g = 0;
+        if(has_fn(f, F_LN)) {
+            cx lc = cas_logcombine(f), P = 0, rest = ZERO;
+            for(int i = 0; lc && i < (c_type(lc) == C_ADD ? c_n(lc) : 1); i++) {
+                cx t = c_type(lc) == C_ADD ? c_arg(lc, i) : lc;
+                if(!P && c_type(t) == C_FN && c_kind(t) == F_LN) P = c_arg(t, 0);
+                else rest = c_add(rest, t);
+            }
+            if(P && c_free_of(rest, s)) {
+                cx rhs = cas_simplify(c_pow(c_sym(S_E), c_neg(rest)));
+                cas_work("Combine the logs:", c_rel(R_EQ, c_fn(F_LN, P), c_neg(rest)));
+                cas_work("Undo ln:", c_rel(R_EQ, P, rhs));
+                g = c_sub(P, rhs);
+            }
+        }
+        else {
+            cx t = 0, rest = ZERO;
+            int n = c_type(f) == C_ADD ? c_n(f) : 1;
+            for(int i = 0; i < n; i++) {
+                cx u = n > 1 ? c_arg(f, i) : f;
+                bool root = is_root_pow(u) && !c_free_of(u, s);
+                for(int j = 0; !root && c_type(u) == C_MUL && j < c_n(u); j++)
+                    root = is_root_pow(c_arg(u, j)) && !c_free_of(c_arg(u, j), s);
+                if(root && !t) t = u;
+                else rest = c_add(rest, u);
+            }
+            if(t) {
+                cas_work("Root on its own:", c_rel(R_EQ, t, c_neg(rest)));
+                cx l2 = cas_expand(c_powi(t, 2)), r2 = cas_expand(c_powi(rest, 2));
+                cas_work("Square both sides:", c_rel(R_EQ, l2, r2));
+                g = c_sub(l2, r2);
+            }
+        }
+        if(!g || cas_error) { cas_error = e0; return 0; }
+        sol = cas_solve(g, s);
+        if(!sol || cas_error || c_type(sol) != C_LIST) { cas_error = e0; return 0; }
+    }
+    /* letters besides s: the check cannot be made */
+    for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) return sol;
+    cx keep[16];
+    int nk = 0;
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int i = 0; i < c_n(sol) && nk < 16; i++) {
+        cx a = c_arg(sol, i);
+        if(!c_free_of(a, S_I)) { keep[nk++] = a; continue; }
+        sv[s] = cas_eval(a, NULL);
+        int n = c_type(f) == C_ADD ? c_n(f) : 1;
+        double v = 0, mag = 0;
+        for(int j = 0; j < n; j++) { double t = cas_eval(n > 1 ? c_arg(f, j) : f, sv); v += t; mag += fabs(t); }
+        if(!isfinite(v)) { cas_work("Rejected (outside the domain: a log or root of a negative):", c_rel(R_EQ, c_sym(s), a)); continue; }
+        if(fabs(v) > 1e-9 * (1 + mag)) { cas_work("Rejected (does not fit the original equation):", c_rel(R_EQ, c_sym(s), a)); continue; }
+        keep[nk++] = a;
+    }
+    return c_list(keep, nk);
+}

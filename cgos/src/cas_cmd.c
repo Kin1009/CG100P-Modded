@@ -176,7 +176,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 break;
             }
-            if(v >= 0) { log_solve(a, v); r = cas_solve(a, v); }
+            if(v >= 0) { log_solve(a, v); r = cas_solve_more(a, v); }
             if(!r && !cas_error) cas_error = CAS_MATH;
             if(r && !cas_error && !ev_complex) {
                 /* Real mode: complex roots are left out; none real -> say so */
