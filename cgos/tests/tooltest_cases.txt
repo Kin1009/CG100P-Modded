@@ -116,3 +116,10 @@ tool vmeet;{0,0,0};{1,2,3};{1,1,1};{2,4,6}
 tool vplane;{1,0,0};{0,1,0};{0,0,1}
 tool vdist;{1,1,1};{0,0,0};{1,0,0}
 tool vangle;{1,K,2};{2,1,~2}
+tool zsolve;2Z+3W=5-2i
+tool zsolve;Z*W+2Z=8+4i
+tool zsolve;Z+i*W=3
+tool pcart;2T+1;T^(2)
+tool pcart;3cos(T);2sin(T)
+tool parea;T^(2);2T;0;2
+tool parea;cos(T);sin(T);pi;0

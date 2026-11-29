@@ -136,6 +136,9 @@ int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal whe
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym */
 cx cas_trigexpand(cx f);
+cx cas_zsolve(cx eq);                                   /* equation in Z (z) and W (z*): z = x + iy */
+cx cas_pcart(cx x, cx y, int t);                       /* parametric to cartesian in X, Y */
+cx cas_parea(cx x, cx y, int t, cx t1, cx t2);         /* area: integral of y dx/dt */
 cx cas_vangle(cx u, cx v);                              /* angle between vectors (degrees), cos in the Working */
 cx cas_vmeet(cx a1, cx d1, cx a2, cx d2, int *kind);   /* lines: point (kind 0), parallel 1, skew 2 */
 cx cas_vplane(cx p, cx q, cx r);                       /* plane through 3 points: n.r = d */

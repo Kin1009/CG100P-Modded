@@ -1147,3 +1147,169 @@ cx cas_vdist(cx p, cx a, cx d)
     cas_work("distance=|AP\xa9" "d|/|d|=", r);
     return r;
 }
+
+//--- Complex equations in z and z* (PG53), parametric curves (PG44) -----------------------------
+
+/* real and imaginary parts of an expanded expression (i appears to the first power) */
+static void re_im(cx e, cx *re, cx *im)
+{
+    e = cas_expand(e);
+    int n = c_type(e) == C_ADD ? c_n(e) : 1;
+    cx r = ZERO, m = ZERO;
+    for(int k = 0; k < n; k++) {
+        cx t = n > 1 ? c_arg(e, k) : e;
+        if(c_free_of(t, S_I)) r = c_add(r, t);
+        else m = c_add(m, cas_simplify(c_div(t, c_sym(S_I))));
+    }
+    *re = cas_simplify(r);
+    *im = cas_simplify(m);
+}
+
+/* an equation in Z (z) and W (z*): z = x + iy, real and imaginary parts equal */
+cx cas_zsolve(cx eq)
+{
+    int Z = 25, W = 22, X = 23, Y = 24;
+    cx f = c_type(eq) == C_REL ? c_sub(c_arg(eq, 0), c_arg(eq, 1)) : eq;
+    if(!c_free_of(f, X) || !c_free_of(f, Y)) return 0;
+    cx z = c_add(c_sym(X), c_mul(c_sym(S_I), c_sym(Y))), zc = c_sub(c_sym(X), c_mul(c_sym(S_I), c_sym(Y)));
+    cas_work("Put z=x+iy, z*=x-iy", 0);
+    cx g = cas_expand(cas_subst(cas_subst(f, Z, z), W, zc));
+    cx re, im;
+    re_im(g, &re, &im);
+    cas_work("Real parts:", c_rel(R_EQ, re, ZERO));
+    cas_work("Imaginary parts:", c_rel(R_EQ, im, ZERO));
+    cx two[2] = { c_rel(R_EQ, re, ZERO), c_rel(R_EQ, im, ZERO) };
+    int st = 0, e0 = cas_error;
+    cx sol = cas_simult(two, 2, &st);
+    if(!cas_error && st == 2) { cas_work("The parts cannot both be 0: no z", 0); return c_list(NULL, 0); }
+    /* several solution sets: each {X=.., Y=..} to x + iy */
+    if(!cas_error && sol && !st && c_type(sol) == C_LIST && c_n(sol) && c_type(c_arg(sol, 0)) == C_LIST) {
+        cx outs[8];
+        int no = 0;
+        for(int k = 0; k < c_n(sol) && no < 8; k++) {
+            cx set = c_arg(sol, k), xv = 0, yv = 0;
+            for(int i = 0; i < c_n(set); i++) {
+                cx r = c_arg(set, i);
+                if(c_type(r) == C_REL && c_type(c_arg(r, 0)) == C_SYM) {
+                    if(c_kind(c_arg(r, 0)) == X) xv = c_arg(r, 1);
+                    if(c_kind(c_arg(r, 0)) == Y) yv = c_arg(r, 1);
+                }
+            }
+            if(xv && yv && c_free_of(xv, S_I) && c_free_of(yv, S_I)) outs[no++] = cas_simplify(c_add(xv, c_mul(c_sym(S_I), yv)));
+        }
+        cas_work("z=", c_list(outs, no));
+        return c_list(outs, no);
+    }
+    if(cas_error || !sol || st) {
+        cas_error = e0;
+        /* one of them in one letter: solve it, then the other */
+        sol = 0;
+        for(int k = 0; k < 2 && !sol; k++) {
+            cx a = k ? im : re, b = k ? re : im;
+            int v = c_free_of(a, X) ? Y : c_free_of(a, Y) ? X : -1;
+            if(v < 0) continue;
+            cx s1 = cas_solve(a, v);
+            if(cas_error || !s1 || c_type(s1) != C_LIST) { cas_error = e0; continue; }
+            cx outs[8];
+            int no = 0;
+            for(int i = 0; i < c_n(s1) && no < 8; i++) {
+                cx bv = cas_subst(b, v, c_arg(s1, i));
+                int w = v == X ? Y : X;
+                cx s2 = cas_solve(bv, w);
+                if(cas_error || !s2 || c_type(s2) != C_LIST) { cas_error = e0; continue; }
+                for(int j = 0; j < c_n(s2) && no < 8; j++) {
+                    cx xv = v == X ? c_arg(s1, i) : c_arg(s2, j), yv = v == Y ? c_arg(s1, i) : c_arg(s2, j);
+                    if(!c_free_of(xv, S_I) || !c_free_of(yv, S_I)) continue;
+                    outs[no++] = cas_simplify(c_add(xv, c_mul(c_sym(S_I), yv)));
+                }
+            }
+            if(no) sol = c_list(outs, no);
+        }
+        if(!sol) return 0;
+        cas_work("z=", sol);
+        return sol;
+    }
+    cx xv = 0, yv = 0;
+    for(int i = 0; i < c_n(sol); i++) {
+        cx r = c_arg(sol, i);
+        if(c_type(r) == C_REL && c_type(c_arg(r, 0)) == C_SYM) {
+            if(c_kind(c_arg(r, 0)) == X) xv = c_arg(r, 1);
+            if(c_kind(c_arg(r, 0)) == Y) yv = c_arg(r, 1);
+        }
+    }
+    if(!xv || !yv) return 0;
+    cas_work("So", sol);
+    return cas_simplify(c_add(xv, c_mul(c_sym(S_I), yv)));
+}
+
+/* every copy of the subtree from replaced by to */
+static cx subst_expr(cx a, cx from, cx to)
+{
+    if(!c_cmp(a, from)) return to;
+    int n = c_n(a);
+    if(!n || n > 16) return a;
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = subst_expr(c_arg(a, i), from, to);
+    switch(c_type(a)) {
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    case C_LIST: return c_list(v, n);
+    }
+    return a;
+}
+
+/* x(t), y(t) -> an equation in x and y (X, Y): t eliminated, or sin^2 + cos^2 = 1 */
+cx cas_pcart(cx x, cx y, int t)
+{
+    int X = 23, Y = 24;
+    if(has_fn(x, F_SIN) || has_fn(x, F_COS)) {
+        /* x = a + b cos t (or sin), y = c + d sin t (or cos) */
+        cx cx_[2], cy[2];
+        cx cs = c_fn(F_COS, c_sym(t)), sn = c_fn(F_SIN, c_sym(t));
+        int K = 10;
+        /* write x and y as polynomials in cos t / sin t of degree 1 */
+        cx xk = cas_expand(cas_subst(x, t, c_sym(t))), yk = cas_expand(cas_subst(y, t, c_sym(t)));
+        cx px = 0, py = 0;
+        for(int which = 0; which < 2 && !(px && py); which++) {
+            cx tx = which ? sn : cs, ty = which ? cs : sn;
+            /* replace the trig function by K and read off a + bK */
+            cx gx = cas_expand(subst_expr(xk, tx, c_sym(K))), gy = cas_expand(subst_expr(yk, ty, c_sym(K)));
+            if(!c_free_of(gx, t) || !c_free_of(gy, t)) continue;
+            if(cas_poly(gx, K, cx_, 1) != 1 || cas_poly(gy, K, cy, 1) != 1) continue;
+            px = cas_simplify(c_div(c_sub(c_sym(X), cx_[0]), cx_[1]));
+            py = cas_simplify(c_div(c_sub(c_sym(Y), cy[0]), cy[1]));
+            cas_work(which ? "sin t=" : "cos t=", px);
+            cas_work(which ? "cos t=" : "sin t=", py);
+        }
+        if(!px) return 0;
+        cas_work("Use sin\xe5\xc2t+cos\xe5\xc2t=1", 0);
+        return c_rel(R_EQ, c_add(c_powi(px, 2), c_powi(py, 2)), ONE);
+    }
+    cx sol = cas_solve(c_sub(x, c_sym(X)), t);
+    if(cas_error || !sol || c_type(sol) != C_LIST || c_n(sol) < 1) return 0;
+    cx tv = c_arg(sol, 0);
+    cas_work("Make t the subject:", c_rel(R_EQ, c_sym(t), tv));
+    cx yv = cas_simplify(cas_subst(y, t, tv));
+    cas_work("Put it into y:", c_rel(R_EQ, c_sym(Y), yv));
+    return c_rel(R_EQ, c_sym(Y), yv);
+}
+
+/* the area under a parametric curve: the integral of y dx/dt from t1 to t2 */
+cx cas_parea(cx x, cx y, int t, cx t1, cx t2)
+{
+    cx dx = cas_simplify(cas_diff(x, t));
+    cas_work("dx/dt=", dx);
+    cx f = cas_simplify(cas_expand(c_mul(y, dx)));
+    cas_work("Area=\xe6\xbby (dx/dt) dt, y dx/dt=", f);
+    int nw = cas_work_n();
+    cx F = cas_integrate(f, t);
+    cas_work_trim(nw);
+    if(!F || cas_error) return 0;
+    cas_work("Integral:", F);
+    cx A = cas_simplify(c_sub(cas_subst(F, t, t2), cas_subst(F, t, t1)));
+    cas_work("Between the limits:", A);
+    return A;
+}
