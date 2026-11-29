@@ -68,3 +68,11 @@ tool show;sin(2x)/(1+tan(x)^(2));2sin(x)cos(x)^(3)
 tool show;cos(x)^(4)-sin(x)^(4);cos(2x)
 tool show;x^(2);2x
 tool show;cos(2x)/(cos(x)+sin(x));cos(x)-sin(x)
+tool stat;x^(3)-3x^(2)-9x+5
+tool stat;x^(4)
+tool stat;x^(3)
+tool stat;x+1/x
+tool stat;x*e^(x)
+tool stat;x^(2)*e^(~x)
+tool stat;ln(x)/x
+tool stat;x^(2)+1

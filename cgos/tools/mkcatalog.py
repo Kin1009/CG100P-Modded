@@ -99,13 +99,13 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "De
            ('trigsolve()', 'Trig Solve', 'Trn()'), ('rform()', 'R Form (Rsin(x+\xe6\x47))', 'Rmdr'),
            ('dsolve()', 'dY/d\x90=f(\x90,Y)', ''), ('dsolve2()', "aY''+bY'+cY=f(\x90)", ''), ('binomtest()', 'Binomial Test', 'BinomialCD(,)'),
            ('compsq()', 'Complete Square', ''), ('polydiv()', 'Poly Divide', ''), ('sumseries()', 'Series Sum', ''), ('newton()', 'Newton-Raphson', ''), ('trap()', 'Trapezium Rule', ''), ('implicit()', 'Implicit dY/dx', ''), ('paramdiff()', 'Parametric dy/dx', ''), ('verify()', 'Verify Identity', ''),
-           ('limit()', 'Limit', ''), ('inverse()', 'Inverse Function', ''), ('texpand()', 'Trig Expand', ''), ('rationalise()', 'Rationalise', ''), ('logcombine()', 'Combine Logs', ''), ('signchange()', 'Sign Change', ''), ('showthat()', 'Show That', '')]
+           ('limit()', 'Limit', ''), ('inverse()', 'Inverse Function', ''), ('texpand()', 'Trig Expand', ''), ('rationalise()', 'Rationalise', ''), ('logcombine()', 'Combine Logs', ''), ('signchange()', 'Sign Change', ''), ('showthat()', 'Show That', ''), ('statpts()', 'Stationary Points', '')]
 # the category's rows, in the order calc.c had them
 ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'trigsolve()', 'simult()', 'partfrac()',
              'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'texpand()', 'rationalise()', 'logcombine()', 'showthat()']
 # CG100+'s second category
 CALC_ORDER = ['diff()', 'integrate()', 'binomial()', 'series()', 'sumseries()', 'dsolve()', 'dsolve2()',
-              'implicit()', 'paramdiff()', 'limit()', 'newton()', 'trap()', 'signchange()']
+              'statpts()', 'implicit()', 'paramdiff()', 'limit()', 'newton()', 'trap()', 'signchange()']
 # then the inequality signs: Symbol's own items under CG100+'s names
 ALG_SIGNS = [('Less Than (<)', '<'), ('Greater Than (>)', '>'), ('Less or Equal (\x10)', '\x10'),
              ('Greater or Equal (\x12)', '\x12')]

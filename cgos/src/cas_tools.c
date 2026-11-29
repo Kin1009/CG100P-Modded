@@ -531,3 +531,82 @@ int cas_showthat(cx l, cx r, int s, double *where)
     cas_work("As required", 0);
     return 1;
 }
+
+//--- Stationary points (PG20) ------------------------------------------------------------------
+
+/* f's stationary points as a list of {x, y}; the Working names each one's
+   nature (second derivative, or the sign of dy/dx either side when it is 0)
+   and where f increases and decreases */
+cx cas_statpts(cx f, int s)
+{
+    cx d1 = cas_simplify(cas_diff(f, s));
+    if(cas_error) return 0;
+    cas_work("dy/dx=", d1);
+    /* factors that are never 0 (e to a power, numbers) do not give roots */
+    cx g = d1, fl = cas_factor(cas_together(d1));
+    if(!cas_error && fl && c_type(fl) == C_MUL) {
+        cx keep[16];
+        int nk = 0;
+        for(int i = 0; i < c_n(fl) && nk < 16; i++) {
+            cx t = c_arg(fl, i);
+            bool never0 = c_type(t) == C_NUM || (c_type(t) == C_POW && c_type(c_arg(t, 0)) == C_SYM && c_kind(c_arg(t, 0)) == S_E)
+                       || (c_type(t) == C_POW && c_type(c_arg(t, 1)) == C_NUM && c_float(c_arg(t, 1)) < 0);
+            if(!never0) keep[nk++] = t;
+        }
+        if(nk && nk < c_n(fl)) g = c_prod(keep, nk);
+    }
+    /* e^u in every term of a sum: divide it out (x e^x + e^x -> x + 1) */
+    cx ex = cas_expand(g), t0 = c_type(ex) == C_ADD ? c_arg(ex, 0) : 0;
+    for(int i = 0; t0 && i < (c_type(t0) == C_MUL ? c_n(t0) : 1); i++) {
+        cx f0 = c_type(t0) == C_MUL ? c_arg(t0, i) : t0;
+        if(c_type(f0) == C_POW && c_type(c_arg(f0, 0)) == C_SYM && c_kind(c_arg(f0, 0)) == S_E) {
+            cx q = cas_expand(c_div(ex, f0));
+            if(!cas_error && c_free_of(q, S_E)) { g = q; break; }
+        }
+    }
+    cx sol = cas_solve(g, s);
+    if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
+    cx d2 = cas_simplify(cas_diff(d1, s));
+    cas_work("d\xe5\xc2y/dx\xe5\xc2=", d2);
+    cx pts[8];
+    int n = 0;
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int i = 0; i < c_n(sol) && n < 8; i++) {
+        cx a = c_arg(sol, i);
+        if(!c_free_of(a, S_I)) continue;
+        cx y = cas_simplify(cas_subst(f, s, a)), k = cas_simplify(cas_subst(d2, s, a));
+        if(cas_error) return 0;
+        cas_work("dy/dx=0 at x=", a);
+        cas_work("y=", y);
+        double kv = cas_eval(k, NULL), av = cas_eval(a, NULL);
+        char const *what;
+        if(isnan(kv)) what = "d\xe5\xc2y/dx\xe5\xc2 has letters: its sign decides, d\xe5\xc2y/dx\xe5\xc2=";
+        else if(kv < 0) what = "d\xe5\xc2y/dx\xe5\xc2<0: maximum, d\xe5\xc2y/dx\xe5\xc2=";
+        else if(kv > 0) what = "d\xe5\xc2y/dx\xe5\xc2>0: minimum, d\xe5\xc2y/dx\xe5\xc2=";
+        else {
+            /* the sign of dy/dx either side */
+            double h = 1e-3 * (1 + fabs(av));
+            sv[s] = av - h; double lo = cas_eval(d1, sv);
+            sv[s] = av + h; double hi = cas_eval(d1, sv);
+            what = lo > 0 && hi < 0 ? "d\xe5\xc2y/dx\xe5\xc2=0, dy/dx + then -: maximum"
+                 : lo < 0 && hi > 0 ? "d\xe5\xc2y/dx\xe5\xc2=0, dy/dx - then +: minimum"
+                 : "d\xe5\xc2y/dx\xe5\xc2=0, dy/dx keeps its sign: point of inflection";
+            k = 0;
+        }
+        cas_work(what, k);
+        pts[n++] = c_list((cx[]){ a, y }, 2);
+    }
+    if(!n) cas_work("dy/dx=0 has no real roots: no stationary points", 0);
+    bool all = false;
+    int e0 = cas_error;
+    cx inc = cas_solve_ineq(c_rel(R_GT, d1, ZERO), s, &all);
+    if(inc && !cas_error) cas_work(all ? "Increasing for every x" : "Increasing (dy/dx>0):", all ? 0 : inc);
+    cas_error = e0;
+    int before = cas_work_n();                  /* its sign table is the one above */
+    cx dec = cas_solve_ineq(c_rel(R_LT, d1, ZERO), s, &all);
+    cas_work_trim(before);
+    if(dec && !cas_error) cas_work(all ? "Decreasing for every x" : "Decreasing (dy/dx<0):", all ? 0 : dec);
+    cas_error = e0;
+    return c_list(pts, n);
+}

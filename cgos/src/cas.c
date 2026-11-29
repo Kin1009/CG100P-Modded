@@ -1234,6 +1234,7 @@ void cas_work(char const *label, cx a)
     work[nwork++].a = a;
 }
 int cas_work_n(void) { return nwork; }
+void cas_work_trim(int n) { if(n >= 0 && n < nwork) nwork = n; }
 char const *cas_work_label(int i) { return work[i].label; }
 cx cas_work_expr(int i) { return work[i].a; }
 
