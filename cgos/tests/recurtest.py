@@ -31,6 +31,11 @@ def window(*v):
         if i == 3: k.append('DOWN')          # x Dot Value
         k += ['MINUS' if c == '-' else 'DOT' if c == '.' else c for c in s] + ['EXE']
     return k + ['BACK', 'PREVTAB']
+# wf2 held a window left by earlier panning: x from its popups; y is not on
+# show anywhere, so any window putting y = 0 on row 190 and one scale step on
+# row 73 (its drawn frames) will do
+WF2 = {'item2': ('32.4', '67.6', '4'), 'item3': ('35.7523809', '70.9523809', '4'),
+       'item4': ('39.1047619', '74.3047619', '4')}
 # the View Window each wf3 section opened with (its first frame)
 WF3 = {'item2': ('0', '415800', '1'), 'item3': ('1.04761904', '12.047619', '1'),
        'item4': ('1.04761904', '12.047619', '1')}
@@ -44,6 +49,9 @@ def sim_keys(x):
     if wf == 'wf3':
         item = part[4]
         return FULL + window(*WF3[item]) + k
+    if wf == 'wf2':
+        # (wf2's key lists open the table with BACK PREVTAB / PREVTAB first)
+        return FULL + window(*(WF2[part[4]] + ('-2.3', '16.3', '11.7'))) + k
     return FULL + k
 
 def q(im):

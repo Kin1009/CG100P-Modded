@@ -759,7 +759,10 @@ static void table_screen(bool tabs)
             seq_name(h + n, seq[s_i], 0);
         }
         int w = os_text_width(OSF_MENU, h);
-        os_text(FR_X + (x0 + x1 + (c ? 3 : 1) - w) / 2, FR_Y + 48, OSF_MENU, col, h);
+        /* (measured: with all four columns the names sit 2 px further right,
+           a sum's name 2 px left) */
+        int hx = (x0 + x1 + (c ? 3 : 1) - w) / 2 + (ncols == 4 ? 2 : 0) - (c && sum[s_i] ? 2 : 0);
+        os_text(FR_X + hx, FR_Y + 48, OSF_MENU, col, h);
         drect(FR_X + x0, FR_Y + 66, FR_X + x1, FR_Y + 66, 0x001f);
         lastx = x1;
         for(int r = 0; r < 4 && ttop + r < rc_rows; r++) {

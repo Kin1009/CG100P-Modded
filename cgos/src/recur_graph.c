@@ -110,18 +110,18 @@ static void web_walk(int lines, int at, double *x, double *y)
     }
 }
 
-/* the trace pointer, cut at the plot's left edge (measured) */
+/* the trace pointer, cut at the plot's left and bottom edges (measured) */
 static void pointer(int cx, int cy)
 {
-    uint16_t keep[19][3];
+    uint16_t keep[19][19];
     for(int pass = 0; pass < 2; pass++) {
         for(int r = 0; r < 19; r++)
-            for(int x = 0; x < 3; x++) {
-                int y = cy - 9 + r;
-                if(y < 0 || y >= FR_H) continue;
+            for(int c = 0; c < 19; c++) {
+                int x = cx - 9 + c, y = cy - 9 + r;
+                if((x >= PX0 && y <= PY1) || x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
                 uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x];
-                if(pass) *p = keep[r][x];
-                else keep[r][x] = *p;
+                if(pass) *p = keep[r][c];
+                else keep[r][c] = *p;
             }
         if(!pass) gt_pointer(cx, cy);
     }
@@ -141,9 +141,11 @@ void rg_draw(bool tabs)
     int nfn = gt_nfn, nmark = gt_nmark;
     bool gfull = gt_graph_full, notabs = gt_no_tabs;
     gt_nfn = 0; gt_nmark = 0;
-    gt_graph_full = full && web_at < 0; gt_no_tabs = true; gt_bare_axes = true;
+    gt_graph_full = full && web_at < 0; gt_no_tabs = true;
+    bool bare = gt_bare_axes;
+    gt_bare_axes = true;
     gt_graph_screen();
-    gt_bare_axes = false;
+    gt_bare_axes = bare;
     gt_nfn = nfn; gt_nmark = nmark; gt_graph_full = gfull; gt_no_tabs = notabs;
     if(rg_mode == RG_POINTS || rg_mode == RG_JOINED) {
         for(int i = 0; i < rc_ncol; i++) points(rc_cols[i], -1, false, rg_mode == RG_JOINED);
@@ -151,7 +153,13 @@ void rg_draw(bool tabs)
     else if(rg_mode == RG_PHASE) points(ph_a, ph_b, ph_sums, false);
     else if(rg_mode == RG_WEB) {
         for(int i = 0; i < rc_ncol; i++) formula_curve(rc_cols[i]);
-        line1(gt_sx(gt_col_x(PX0)), gt_sy(gt_col_x(PX0)), gt_sx(gt_col_x(PX1)), gt_sy(gt_col_x(PX1)), OS_BLACK);
+        /* y = x column by column (measured: each column has the row of the
+           value one column to its left) */
+        for(int c = PX0, was = gt_sy(gt_col_x(PX0 - 1)); c <= PX1; c++) {
+            int y = gt_sy(gt_col_x(c - 1));
+            if(c > PX0) line1(c - 1, was, c, y, OS_BLACK);
+            was = y;
+        }
         double x, y;
         web_walk(web_lines, web_at, &x, &y);
         gt_status_prompt("Press [OK]");
@@ -160,9 +168,9 @@ void rg_draw(bool tabs)
             char t[200];
             rc_linear(web_seq, t, sizeof t);
             gt_readout(0, 24, popup_colours[rc_seq[web_seq].colour], t);
+            pointer(gt_sx(x), gt_sy(y));
             readout(0, "X", x);
             readout(at_mid_x(192), "Y", y);
-            pointer(gt_sx(x), gt_sy(y));
         }
     }
     if(tabs && !full) {
@@ -175,7 +183,9 @@ void rg_draw(bool tabs)
 bool rg_view_window(void (*under)(void), bool with_draw)
 {
     enter();
+    gt_bare_axes = true;
     bool r = gt_view_window(under, with_draw);
+    gt_bare_axes = false;
     leave();
     return r;
 }
