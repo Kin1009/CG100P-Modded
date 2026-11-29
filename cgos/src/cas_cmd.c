@@ -70,6 +70,20 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
             int v = arg_symbol(&s, cas_main_symbol(a));
             if(v >= 0) r = cas_solve(a, v);
             if(!r && !cas_error) cas_error = CAS_MATH;
+            if(r && !cas_error && !ev_complex) {
+                /* Real mode: complex roots are left out; none real -> say so */
+                cx keep[64];
+                int n = c_n(r), k = 0;
+                for(int i = 0; i < n && k < 64; i++)
+                    if(c_free_of(c_arg(r, i), S_I)) keep[k++] = c_arg(r, i);
+                if(n > 0 && k == 0) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, "No Real Roots");
+                    *code = EV_OK;
+                    return true;
+                }
+                if(k < n) r = c_list(keep, k);
+            }
             break; }
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
