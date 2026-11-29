@@ -1347,3 +1347,88 @@ cx cas_fixedpt(cx g, int s, cx x0, int n)
     }
     return c_list(vals, k);
 }
+
+//--- Name a transformation (PG33) -----------------------------------------------------------------
+
+static bool letters_free(cx a, int s) { return c_free_of(a, s); }
+
+/* which transformation takes y = f(x) to y = g(x): 1 translation, 2 stretch
+   parallel to y, 3 stretch parallel to x, 4 reflection in the x-axis,
+   5 reflection in the y-axis, 6 identical, 0 not found. Details in the Working */
+int cas_transf(cx f, cx g, int s)
+{
+    cx d = cas_simplify(cas_expand(c_sub(g, f)));
+    if(letters_free(d, s)) {
+        if(c_is(d, 0)) { cas_work("g(x)=f(x): the same curve", 0); return 6; }
+        cas_work("g(x)=f(x)+", d);
+        cas_work("Translation by the vector", c_list((cx[]){ ZERO, d }, 2));
+        return 1;
+    }
+    cx k = cas_simplify(c_div(g, f));
+    if(letters_free(k, s) && !c_is(k, 0)) {
+        cas_work("g(x)=k f(x), k=", k);
+        if(c_is(k, -1)) { cas_work("Reflection in the x-axis", 0); return 4; }
+        cas_work("Stretch parallel to the y-axis, scale factor", k);
+        return 2;
+    }
+    if(c_is(cas_simplify(cas_expand(c_sub(g, cas_subst(f, s, c_neg(c_sym(s)))))), 0)) {
+        cas_work("g(x)=f(-x): reflection in the y-axis", 0);
+        return 5;
+    }
+    /* f(x + c) + d: c from one point, then the rest checked */
+    int C = S_F0 + 1;
+    cx x0 = c_rat(7, 10);
+    int e0 = cas_error;
+    cx g0 = cas_simplify(cas_subst(g, s, x0));
+    for(int pass = 0; pass < 2; pass++) {
+        /* pass 0: f(x + c) (+ d); pass 1: f(bx) */
+        cx arg = pass ? c_mul(c_sym(C), c_sym(s)) : c_add(c_sym(s), c_sym(C));
+        cx fx = cas_subst(f, s, arg);
+        cx eq = pass ? c_sub(cas_subst(fx, s, x0), g0) : c_sub(cas_subst(fx, s, x0), cas_subst(f, s, c_add(x0, c_sym(C))));
+        (void)eq;
+        /* try the roots of f(x0 + c) = g(x0) (pass 0) or f(b x0) = g(x0) (pass 1) */
+        /* pass 0: d drops out of the gradients, f'(x0 + c) = g'(x0) */
+        cx sol = pass ? cas_solve(c_sub(cas_subst(fx, s, x0), g0), C)
+                      : cas_solve(c_sub(cas_subst(cas_diff(f, s), s, c_add(x0, c_sym(C))), cas_subst(cas_diff(g, s), s, x0)), C);
+        if(cas_error || !sol || c_type(sol) != C_LIST) { cas_error = e0; sol = 0; }
+        for(int i = 0; sol && i < c_n(sol); i++) {
+            cx c = c_arg(sol, i);
+            if(!c_free_of(c, S_I) || c_is(c, 0)) continue;
+            cx moved = cas_subst(fx, C, c);
+            cx rest = cas_simplify(cas_expand(c_sub(g, moved)));
+            if(cas_error) { cas_error = e0; continue; }
+            if(!letters_free(rest, s)) continue;
+            if(pass == 0) {
+                cas_work("g(x)=f(x+c)+d with c=", c);
+                cas_work("d=", rest);
+                cas_work("Translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), rest }, 2));
+                return 1;
+            }
+            if(!c_is(rest, 0)) continue;
+            cas_work("g(x)=f(bx), b=", c);
+            cas_work("Stretch parallel to the x-axis, scale factor", cas_simplify(c_div(ONE, c)));
+            return 3;
+        }
+    }
+    /* a f(x) + d */
+    cx a = 0;
+    {
+        cx f1 = cas_simplify(cas_subst(f, s, c_rat(3, 10))), f2 = cas_simplify(cas_subst(f, s, c_rat(13, 10)));
+        cx g1 = cas_simplify(cas_subst(g, s, c_rat(3, 10))), g2 = cas_simplify(cas_subst(g, s, c_rat(13, 10)));
+        cx df = cas_simplify(c_sub(f2, f1));
+        if(!cas_error && !c_is(df, 0)) a = cas_simplify(c_div(c_sub(g2, g1), df));
+    }
+    if(a && !cas_error) {
+        cx dd = cas_simplify(cas_expand(c_sub(g, c_mul(a, f))));
+        if(letters_free(dd, s)) {
+            cas_work("g(x)=a f(x)+d, a=", a);
+            cas_work("d=", dd);
+            cas_work("Stretch parallel to the y-axis, scale factor", a);
+            cas_work("then translation by the vector", c_list((cx[]){ ZERO, dd }, 2));
+            return 7;
+        }
+    }
+    cas_error = e0;
+    cas_work("No single translation, stretch or reflection found", 0);
+    return 0;
+}
