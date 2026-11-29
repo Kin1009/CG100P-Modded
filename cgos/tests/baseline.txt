@@ -5,4 +5,4 @@ eqtest 239 239
 stattest 486 488
 evaltest 20057 20066
 calctest 1523 1907
-catalogtest 620 622
+catalogtest 644 646

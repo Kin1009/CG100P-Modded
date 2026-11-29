@@ -30,7 +30,7 @@ static char const *os_str(uint32_t a) { return (char const *)a; }
 #endif
 
 enum { A_TEXT, A_ABS, A_DERIV, A_DERIV2, A_INTEG, A_SUM, A_LOGB, A_EPOW, A_POW10, A_CBRT, A_SQRT,
-       A_NROOT, A_INV, A_SQR, A_POWB, A_AFTER, A_BOTH, A_BRACES, A_PLAIN, A_EXP10, A_TOKEN };
+       A_NROOT, A_INV, A_SQR, A_POWB, A_AFTER, A_BOTH, A_BRACES, A_PLAIN, A_EXP10, A_FRAC, A_TOKEN };
 
 static char const *item_label(int i)
 {
@@ -186,6 +186,7 @@ static void insert_item(cursor_t *c, int i)
     case A_INV:   put_power(c, "\x87" "1"); return;
     case A_SQR:   put_power(c, "2"); return;
     case A_POWB:  put_power(c, NULL); return;
+    case A_FRAC:  m2_insert_frac(c); return;
     case A_BRACES: m2_insert_char(c, '{'); m2_insert_char(c, '}'); m2_left(c); return;
     case A_PLAIN: put_chars(c, s, len - 1); return;     /* CG100+'s: "simplify(" as typed */
     }
@@ -654,6 +655,7 @@ bool catalog_run(cursor_t *c, int app)
         if(depth < DEPTH - 1) stack[++depth] = next;
     }
     key_wait_release();
+    catalog_behind = NULL;          /* set it anew for each call */
     if(picked < 0) return false;
     hist_use(picked);
     insert_item(c, picked);

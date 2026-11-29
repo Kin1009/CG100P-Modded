@@ -98,7 +98,7 @@ ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'diff()']
 # --- what an item inserts, when it is not just its text (catalog.c's A_...) -------
 ACT = {'TEXT': 0, 'ABS': 1, 'DERIV': 2, 'DERIV2': 3, 'INTEG': 4, 'SUM': 5, 'LOGB': 6, 'EPOW': 7,
        'POW10': 8, 'CBRT': 9, 'SQRT': 10, 'NROOT': 11, 'INV': 12, 'SQR': 13, 'POWB': 14,
-       'AFTER': 15, 'BOTH': 16, 'BRACES': 17, 'PLAIN': 18, 'EXP10': 19, 'TOKEN': 20}
+       'AFTER': 15, 'BOTH': 16, 'BRACES': 17, 'PLAIN': 18, 'EXP10': 19, 'FRAC': 20, 'TOKEN': 21}
 TOKENS = ['sin()', 'cos()', 'tan()', 'sin\xe5\xca()', 'cos\xe5\xca()', 'tan\xe5\xca()', 'log()', 'ln()', 'Ans']
 SPECIAL = {
     'Abs()': 'ABS', 'd/d\x90(,)': 'DERIV', 'd\xe5\xc2/d\x90\xe5\xc2(,)': 'DERIV2', '\xe6\xbb(,,)': 'INTEG',
@@ -106,7 +106,7 @@ SPECIAL = {
     '\x86()': 'SQRT', '\xe5\xdd\x86': 'NROOT', '\xe5\xca': 'INV', '\xe5\xc2': 'SQR', '^': 'POWB',
     'Rmdr': 'BOTH', 'Int\xb9': 'BOTH', 'And': 'BOTH', 'Or': 'BOTH', 'Xor': 'BOTH',
     '\xe6\x9eSimp': 'AFTER', 'Ran#': 'AFTER', 'List': 'AFTER', '\xe5CList': 'AFTER', '{}': 'BRACES',
-    '\xe6\xf4\xe6\xf5\xe6\xe8 (Sci Notation)': 'EXP10',
+    '\xe6\xf4\xe6\xf5\xe6\xe8 (Sci Notation)': 'EXP10', '\xbb': 'FRAC',
 }
 
 # --- the categories: "name>All label" rows (no ">" : the row shows the label) -----

@@ -4,7 +4,7 @@
 #include <stdbool.h>
 
 /* The screen behind the Catalog's popups (drawn without dupdate): set it
-   before catalog_run. */
+   before every catalog_run, which clears it. */
 extern void (*catalog_behind)(void);
 
 /* The CATALOG key of the app (its index in app_names): shows the OS's Catalog
