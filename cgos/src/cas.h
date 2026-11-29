@@ -95,6 +95,7 @@ bool cas_solve_approx(void);          /* the last solve gave decimals found nume
 /* Part 3 (cas_int.c) */
 cx cas_integrate(cx f, int sym);      /* an antiderivative (no +C), checked by differentiating; 0 if none found */
 char const *cas_int_method(void);     /* the first method it used, or NULL */
+cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
 
 /* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
    angle unit's half turn: pi, 180 or 200), exact where it can be; a list */

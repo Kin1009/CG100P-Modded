@@ -323,6 +323,7 @@ static void split_frac(cx a, cx *nu, cx *de)
 
 #define PFD 12
 /* Partial fractions of a rational function, then each piece from the table */
+static bool pf_only;               /* cas_partfrac: stop at the decomposition */
 static cx by_partial_fractions(cx f, int s)
 {
     cx nu, de;
@@ -397,9 +398,38 @@ static cx by_partial_fractions(cx f, int s)
     wlog = false;
     cx dec[PFD + 1 + PFD];
     int ndec = 0;
-    for(int k = 0; k < np; k++) dec[ndec++] = cas_diff(parts[k], s);     /* the polynomial part */
-    for(int c = 0; c < dd; c++)
-        if(!c_is(M[c][dd], 0)) dec[ndec++] = c_mul(c_div(M[c][dd], basis_den[c]), cx_s[c] ? c_sym(s) : ONE);
+    for(int k = 0; k < np; k++) {                                       /* the polynomial part */
+        cx t = cas_diff(parts[k], s);
+        if(!c_is(t, 0)) dec[ndec++] = t;
+    }
+    for(int c = 0; c < dd; c++) {
+        if(cx_s[c] && c + 1 < dd) {                  /* (B s + C)/(quadratic)^k as one fraction */
+            int64_t p1, q1, p0, q0;
+            cx top = c_add(c_mul(M[c][dd], c_sym(s)), M[c + 1][dd]);
+            if(c_rational(M[c][dd], &p1, &q1) && c_rational(M[c + 1][dd], &p0, &q0)) {
+                int64_t g = q1, h = q0;                  /* whole numbers on top: (12x+1)/(5(x^2+1)) */
+                while(h) { int64_t t = g % h; g = h; h = t; }
+                int64_t L = q1 / g * q0;
+                top = c_add(c_mul(c_int(p1 * (L / q1)), c_sym(s)), c_int(p0 * (L / q0)));
+                if(!c_is(top, 0)) {
+                    cx k = c_div(c_int(1), c_mul(c_int(L), content)), q = c_powi(fac[cfac[c]], -cpow[c]);
+                    dec[ndec++] = c_is(k, 1) ? c_mul(top, q) : c_raw(C_MUL, (cx[]){ k, top, q }, 3);
+                }
+                c++;
+                continue;
+            }
+            if(!c_is(top, 0)) dec[ndec++] = c_div(top, basis_den[c]);
+            c++;
+            continue;
+        }
+        if(!c_is(M[c][dd], 0)) dec[ndec++] = c_div(M[c][dd], basis_den[c]);
+    }
+    if(pf_only) {
+        wlog = me;
+        cas_work("Factorise:", cas_factor(de));
+        cas_work("Then match coefficients", 0);
+        return ndec > 1 ? c_raw(C_ADD, dec, ndec) : dec[0];
+    }
     for(int c = 0; c < dd; c++) {
         if(c_is(M[c][dd], 0)) continue;
         cx term = c_div(M[c][dd], basis_den[c]);
@@ -411,7 +441,7 @@ static cx by_partial_fractions(cx f, int s)
             parts[np++] = c_mul(k2, c_fn(F_LN, c_fn(F_ABS, fac[cfac[c]])));
             if(!c_is(t[1], 0)) {
                 cx g = integ(c_div(c_neg(c_mul(k2, t[1])), fac[cfac[c]]), s);
-                if(!g) return 0;
+                if(!g) { wlog = me; return 0; }
                 parts[np++] = g;
             }
             continue;
@@ -565,6 +595,32 @@ static bool checks(cx F, cx f, int s)
         good++;
     }
     return good >= 2;
+}
+
+/* the partial fractions of a rational function (checked at a few points), or 0 */
+cx cas_partfrac(cx f, int s)
+{
+    depth = 0;
+    method = NULL;
+    wlog = true;
+    pf_only = true;
+    int e0 = cas_error;
+    cx r = by_partial_fractions(f, s);
+    pf_only = false;
+    if(cas_error) { cas_error = e0; return 0; }
+    if(!r) return 0;
+    static double const pts[] = { 0.37, 1.29, 2.71, -0.83, 5.9, -3.3 };
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = 0.3 + 0.17 * i;
+    int good = 0;
+    for(unsigned i = 0; i < sizeof pts / sizeof *pts; i++) {
+        sv[s] = pts[i];
+        double a = cas_eval(r, sv), b = cas_eval(f, sv);
+        if(!isfinite(a) || !isfinite(b)) continue;
+        if(fabs(a - b) > 1e-8 * (1 + fabs(b))) return 0;
+        good++;
+    }
+    return good >= 3 ? r : 0;
 }
 
 cx cas_integrate(cx f, int s)
