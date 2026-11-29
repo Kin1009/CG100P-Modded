@@ -51,6 +51,10 @@ int main(void)
             else if(!strcmp(name, "rational")) r = cas_rationalise(e[0]);
             else if(!strcmp(name, "logs")) r = cas_logcombine(e[0]);
             else if(!strcmp(name, "stat")) r = cas_statpts(e[0], S_X);
+            else if(!strcmp(name, "vangle")) r = cas_vangle(e[0], e[1]);
+            else if(!strcmp(name, "vmeet")) { int k; r = cas_vmeet(e[0], e[1], e[2], e[3], &k); if(r && k) { printf("OK KIND %d\n", k); continue; } }
+            else if(!strcmp(name, "vplane")) r = cas_vplane(e[0], e[1], e[2]);
+            else if(!strcmp(name, "vdist")) r = cas_vdist(e[0], e[1], e[2]);
             else if(!strcmp(name, "mdet")) r = cas_mdet(e[0]);
             else if(!strcmp(name, "minv")) r = cas_minv(e[0]);
             else if(!strcmp(name, "dtable")) r = cas_dtable(e[0], e[1]);

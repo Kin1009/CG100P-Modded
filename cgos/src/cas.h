@@ -136,6 +136,10 @@ int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal whe
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym */
 cx cas_trigexpand(cx f);
+cx cas_vangle(cx u, cx v);                              /* angle between vectors (degrees), cos in the Working */
+cx cas_vmeet(cx a1, cx d1, cx a2, cx d2, int *kind);   /* lines: point (kind 0), parallel 1, skew 2 */
+cx cas_vplane(cx p, cx q, cx r);                       /* plane through 3 points: n.r = d */
+cx cas_vdist(cx p, cx a, cx d);                        /* point to line a + t d */
 cx cas_mdet(cx m);                                      /* det of {{..},{..}} with letters; singular values in the Working */
 cx cas_minv(cx m);                                      /* inverse with letters (2x2, 3x3) */
 cx cas_dtable(cx xs, cx ps);                            /* discrete table (one letter): k, E(X), Var(X) */

@@ -1019,3 +1019,127 @@ cx cas_minv(cx m)
     cas_work("Inverse = (1/det) \xa9 adjugate (cofactors, transposed)", 0);
     return c_list(rows, n);
 }
+
+//--- Vectors with letters (PG19) ------------------------------------------------------------------
+
+static bool vec3(cx v, cx *o, int *n)
+{
+    if(c_type(v) != C_LIST || c_n(v) < 2 || c_n(v) > 3) return false;
+    *n = c_n(v);
+    for(int i = 0; i < 3; i++) o[i] = i < *n ? c_arg(v, i) : ZERO;
+    return true;
+}
+static cx vlist(cx const *v, int n) { cx t[3]; for(int i = 0; i < n; i++) t[i] = cas_simplify(v[i]); return c_list(t, n); }
+static cx vdot(cx const *a, cx const *b) { return cas_simplify(c_add(c_add(c_mul(a[0], b[0]), c_mul(a[1], b[1])), c_mul(a[2], b[2]))); }
+static void vcross(cx const *a, cx const *b, cx *o)
+{
+    o[0] = cas_simplify(c_sub(c_mul(a[1], b[2]), c_mul(a[2], b[1])));
+    o[1] = cas_simplify(c_sub(c_mul(a[2], b[0]), c_mul(a[0], b[2])));
+    o[2] = cas_simplify(c_sub(c_mul(a[0], b[1]), c_mul(a[1], b[0])));
+}
+static cx vlen(cx const *a) { return cas_simplify(c_sqrt(vdot(a, a))); }
+
+/* the angle between u and v: cos, then the angle (degrees) */
+cx cas_vangle(cx u, cx v)
+{
+    cx a[3], b[3];
+    int n, m;
+    if(!vec3(u, a, &n) || !vec3(v, b, &m) || n != m) return 0;
+    cx d = vdot(a, b), la = vlen(a), lb = vlen(b);
+    cas_work("a.b=", d);
+    cas_work("|a|=", la);
+    cas_work("|b|=", lb);
+    cx c = cas_simplify(c_div(d, c_mul(la, lb)));
+    cas_work("cos\xe6\x47=a.b/(|a||b|)=", c);
+    double cv = cas_eval(c, NULL);
+    if(!isfinite(cv)) return c;
+    double deg = acos(cv > 1 ? 1 : cv < -1 ? -1 : cv) * 180 / M_PI;
+    cas_work(fabs(cv) < 1e-12 ? "a.b=0: perpendicular" : "\xe6\x47 (degrees)=", fabs(cv) < 1e-12 ? 0 : c_flt(deg));
+    return c_flt(deg);
+}
+
+/* the lines a1 + L d1 and a2 + M d2: {L, M, point}, or a word in the Working */
+cx cas_vmeet(cx a1, cx d1, cx a2, cx d2, int *kind)
+{
+    cx A[3], D[3], B[3], E[3];
+    int n1, n2, n3, n4;
+    if(!vec3(a1, A, &n1) || !vec3(d1, D, &n2) || !vec3(a2, B, &n3) || !vec3(d2, E, &n4)) return 0;
+    int n = n1;
+    cx cr[3];
+    vcross(D, E, cr);
+    if(c_is(cr[0], 0) && c_is(cr[1], 0) && c_is(cr[2], 0)) {
+        cas_work("The directions are multiples: parallel", 0);
+        *kind = 1;
+        return ZERO;
+    }
+    int L = 11, M = 12;                     /* lambda, mu as L, M */
+    cx eq[3];
+    for(int i = 0; i < n; i++) {
+        eq[i] = c_rel(R_EQ, c_add(A[i], c_mul(c_sym(L), D[i])), c_add(B[i], c_mul(c_sym(M), E[i])));
+        cas_work(i == 0 ? "Equate the parts:" : "", eq[i]);
+    }
+    int st = 0;
+    cx sol = 0;
+    /* two of the equations that fix L and M */
+    for(int p = 0; p < n && !sol; p++)
+        for(int q = p + 1; q < n && !sol; q++) {
+            cx two[2] = { eq[p], eq[q] };
+            int e0 = cas_error;
+            sol = cas_simult(two, 2, &st);
+            if(cas_error || st) { cas_error = e0; sol = 0; }
+        }
+    if(!sol) { *kind = 2; cas_work("No L, M fit: the lines do not meet (skew)", 0); return ZERO; }
+    /* sol: {L=.., M=..} */
+    cx lv = 0, mv = 0;
+    for(int i = 0; i < c_n(sol); i++) {
+        cx r = c_arg(sol, i);
+        if(c_type(r) == C_REL && c_type(c_arg(r, 0)) == C_SYM) {
+            if(c_kind(c_arg(r, 0)) == L) lv = c_arg(r, 1);
+            if(c_kind(c_arg(r, 0)) == M) mv = c_arg(r, 1);
+        }
+    }
+    if(!lv || !mv) return 0;
+    cas_work("Solve two of them:", sol);
+    for(int i = 0; i < n; i++) {
+        cx chk = cas_simplify(c_sub(c_add(A[i], c_mul(lv, D[i])), c_add(B[i], c_mul(mv, E[i]))));
+        if(!c_is(chk, 0)) { *kind = 2; cas_work("The other part does not fit: skew", 0); return ZERO; }
+    }
+    cx P[3];
+    for(int i = 0; i < 3; i++) P[i] = cas_simplify(c_add(A[i], c_mul(lv, D[i])));
+    cas_work("Every part fits: they meet at", vlist(P, n));
+    *kind = 0;
+    return vlist(P, n);
+}
+
+/* the plane through p, q, r: n.r = d as {n, d} */
+cx cas_vplane(cx p, cx q, cx r)
+{
+    cx P[3], Q[3], R[3], u[3], v[3], N[3];
+    int a, b, c;
+    if(!vec3(p, P, &a) || !vec3(q, Q, &b) || !vec3(r, R, &c) || a != 3 || b != 3 || c != 3) return 0;
+    for(int i = 0; i < 3; i++) { u[i] = cas_simplify(c_sub(Q[i], P[i])); v[i] = cas_simplify(c_sub(R[i], P[i])); }
+    cas_work("PQ=", vlist(u, 3));
+    cas_work("PR=", vlist(v, 3));
+    vcross(u, v, N);
+    cas_work("n=PQ\xa9PR=", vlist(N, 3));
+    cx d = vdot(N, P);
+    cas_work("d=n.P=", d);
+    cas_slot_name[0] = "x"; cas_slot_name[1] = "y"; cas_slot_name[2] = "z";
+    cx lhs = c_add(c_add(c_mul(N[0], c_sym(S_F0)), c_mul(N[1], c_sym(S_F0 + 1))), c_mul(N[2], c_sym(S_F0 + 2)));
+    return c_rel(R_EQ, lhs, d);
+}
+
+/* the distance from point p to the line a + t d */
+cx cas_vdist(cx p, cx a, cx d)
+{
+    cx P[3], A[3], D[3], w[3], cr[3];
+    int n1, n2, n3;
+    if(!vec3(p, P, &n1) || !vec3(a, A, &n2) || !vec3(d, D, &n3)) return 0;
+    for(int i = 0; i < 3; i++) w[i] = cas_simplify(c_sub(P[i], A[i]));
+    cas_work("AP=", vlist(w, n1));
+    vcross(w, D, cr);
+    cas_work("AP\xa9" "d=", vlist(cr, 3));
+    cx r = cas_simplify(c_div(vlen(cr), vlen(D)));
+    cas_work("distance=|AP\xa9" "d|/|d|=", r);
+    return r;
+}
