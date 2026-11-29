@@ -25,6 +25,7 @@
 #include "vars.h"
 #include "binomtest.h"
 #include "fn_dist.h"
+#include "stattests.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -57,7 +58,8 @@ static int lcol, lrow, ltop, lleft;     /* lrow: -1 the name, 0 SUB, 1.. data */
 static int stype;                       /* ST_* */
 static int row, rtop;                   /* selected line of the form */
 static int gsel;                        /* which graph the sub-form shows */
-static bool go_home;
+bool stat_go_home;
+#define go_home stat_go_home
 
 /* Calculate Statistics */
 enum { C_1VAR, C_2VAR, C_REG0, C_COUNT = C_REG0 + REG_COUNT };
@@ -76,16 +78,13 @@ static bool grid_off;                   /* the OS's grid goes after a histogram 
 static double hist_start = 1, hist_width = 1;
 static double zoom = 1, zoom_before = 1;   /* Tools > Zoom, about the middle */
 
-/* Tests and intervals */
-enum { T_Z, T_T, T_BINOM };             /* T_BINOM: CG100+'s exact binomial test */
-static int ttype, itype;
-static double bin_x, bin_n = 10, bin_p = 0.5, tlevel = 0.05;   /* CG100+: the binomial test's inputs, and the level */
-static int tdata_tail;                  /* 0 not equal, 1 less, 2 greater */
-static double mu0, sigma = 1, clevel = 0.95;
-static int tlist = 0, tfreq = -1, tcolour = 1;
+/* Tests and intervals: stattests.c; here CG100+'s binomial test */
+static double bin_x, bin_n = 10, bin_p = 0.5;
+double tlevel = 0.05;                   /* CG100+: the conclusion's Level */
+int tdata_tail;                         /* 0 not equal, 1 less, 2 greater */
 
 static int out_kind;                    /* what SC_OUT shows */
-enum { O_CALC, O_GRAPH, O_TEST, O_INTERVAL, O_GRESULT };
+enum { O_CALC, O_GRAPH, O_TEST, O_INTERVAL, O_GRESULT, O_TGRAPH };   /* TGRAPH: a test's graph */
 static int otop;
 
 //--- Drawing helpers -----------------------------------------------------------
@@ -708,8 +707,7 @@ static char const *const graph_long[G_COUNT] = { "None", "Scatter Plot", "xy Lin
 
 /* The lines of a form under its title */
 enum { F_CTYPE, F_XL1, F_FR1, F_XL2, F_YL2, F_FR2, F_G1, F_G2, F_G3, F_GX, F_GY, F_GF,
-       F_MARK, F_GCOL, F_TTYPE, F_ITYPE, F_DATA, F_MU, F_MU0, F_SIGMA, F_CLEVEL, F_TLIST,
-       F_TFREQ, F_TCOL, F_BX, F_BN, F_BP, F_LEVEL,
+       F_MARK, F_GCOL, F_TTYPE, F_MU, F_BX, F_BN, F_BP, F_LEVEL,
        F_OUTLIERS, F_BOXC, F_WHISK, F_OUTC, F_MEDC, F_PDATA, F_PDISP, F_PAREA, F_PBORDER,
        F_D1, F_D2, F_D3, F_STICK, F_A1, F_B1, F_A2, F_B2, F_A3, F_B3, F_AREA, F_BORDER, F_EXEC };
 
@@ -751,19 +749,13 @@ static int form_lines(int *k)
         }
     }
     else if(stype == ST_GRAPH) { k[n++] = F_G1; k[n++] = F_G2; k[n++] = F_G3; }
-    else if(stype == ST_TEST && ttype == T_BINOM) {
+    else if(stype == ST_TEST && st_test == SK_BINOM) {
         k[n++] = F_TTYPE; k[n++] = F_MU; k[n++] = F_BP; k[n++] = F_BX; k[n++] = F_BN; k[n++] = F_LEVEL;
     }
-    else if(stype == ST_TEST) {
-        k[n++] = F_TTYPE; k[n++] = F_DATA; k[n++] = F_MU; k[n++] = F_MU0;
-        if(ttype == T_Z) k[n++] = F_SIGMA;
-        k[n++] = F_TLIST; k[n++] = F_TFREQ; k[n++] = F_TCOL;
-        if(os_extras) k[n++] = F_LEVEL;         /* CG100+: for the conclusion line */
-    }
     else {
-        k[n++] = F_ITYPE; k[n++] = F_DATA; k[n++] = F_CLEVEL;
-        if(itype == T_Z) k[n++] = F_SIGMA;
-        k[n++] = F_TLIST; k[n++] = F_TFREQ;
+        n = st_lines(stype == ST_INTERVAL, k);
+        if(os_extras && stype == ST_TEST && (st_test == SK_Z1 || st_test == SK_T1))
+            k[n++] = F_LEVEL;                   /* CG100+: for the conclusion line */
     }
     if(!(screen == SC_SUB && graphs[gsel].type == G_NONE)) k[n++] = F_EXEC;
     return n;
@@ -771,8 +763,8 @@ static int form_lines(int *k)
 
 static double *form_value(int f)
 {
-    return f == F_MU0 ? &mu0 : f == F_SIGMA ? &sigma : f == F_CLEVEL ? &clevel
-         : f == F_BX ? &bin_x : f == F_BN ? &bin_n : f == F_BP ? &bin_p : f == F_LEVEL ? &tlevel : NULL;
+    if(f >= ST_FIELD) return st_value(f);
+    return f == F_BX ? &bin_x : f == F_BN ? &bin_n : f == F_BP ? &bin_p : f == F_LEVEL ? &tlevel : NULL;
 }
 
 static void mark_art(int x, int y, int mark, uint16_t c)
@@ -805,12 +797,11 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     graph_t const *g = &graphs[gsel];
     switch(f) {
     case F_CTYPE: put_text(0, y, OSF_MATH, fg, calc_names[ctype]); break;
-    case F_TTYPE: put_text(0, y, OSF_MATH, fg, ttype == T_BINOM ? "Binomial Test" : ttype == T_Z ? "1-Sample Z Test" : "1-Sample t Test"); break;
+    case F_TTYPE: put_text(0, y, OSF_MATH, fg, "Binomial Test"); break;
     case F_BX: label = "x"; fit_text(bin_x, 10, val, sizeof val); break;
     case F_BN: label = "n"; fit_text(bin_n, 10, val, sizeof val); break;
     case F_BP: label = "p0"; fit_text(bin_p, 10, val, sizeof val); break;
     case F_LEVEL: label = "Level"; fit_text(tlevel, 10, val, sizeof val); break;
-    case F_ITYPE: put_text(0, y, OSF_MATH, fg, itype == T_Z ? "1-Sample Z Interval" : "1-Sample t Interval"); break;
     case F_XL1: label = "1Var XList"; cx = 216; list_name(c1x, val, sizeof val); break;
     case F_FR1: label = "1Var Freq"; cx = 216; list_name(c1f, val, sizeof val); break;
     case F_XL2: label = "2Var XList"; cx = 216; list_name(c2x, val, sizeof val); break;
@@ -826,18 +817,10 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_GF: lx = 0; cx = 216; label = "Frequency"; list_name(g->f, val, sizeof val); break;
     case F_MARK: lx = 0; cx = 216; label = "Mark Type"; break;
     case F_GCOL: lx = 0; cx = 216; label = "Color"; break;
-    case F_DATA: label = "Data"; snprintf(val, sizeof val, "List"); break;
-    case F_MU:
-        label = ttype == T_BINOM && stype == ST_TEST ? "p" : "\xe6\x4b";
-        snprintf(val, sizeof val, ttype == T_BINOM && stype == ST_TEST ? "%sp0" : "%s\xe6\x4b" "0",
-                 tdata_tail == 0 ? "\x11" : tdata_tail == 1 ? "<" : ">");
+    case F_MU:                  /* the binomial test's tail */
+        label = "p";
+        snprintf(val, sizeof val, "%sp0", tdata_tail == 0 ? "\x11" : tdata_tail == 1 ? "<" : ">");
         break;
-    case F_MU0: label = "\xe6\x4b" "0"; fit_text(mu0, 10, val, sizeof val); break;
-    case F_SIGMA: label = "\xe6\x51"; fit_text(sigma, 10, val, sizeof val); break;
-    case F_CLEVEL: label = "C-Level"; fit_text(clevel, 10, val, sizeof val); break;
-    case F_TLIST: label = "List"; list_name(tlist, val, sizeof val); break;
-    case F_TFREQ: label = "Freq"; list_name(tfreq, val, sizeof val); break;
-    case F_TCOL: label = "Color"; break;
     case F_OUTLIERS: lx = 0; cx = 216; label = "Outliers"; snprintf(val, sizeof val, "Off"); break;
     case F_BOXC: lx = 0; cx = 216; label = "Box"; sw = 0; break;
     case F_WHISK: lx = 0; cx = 216; label = "Whisker"; sw = 0; break;
@@ -860,6 +843,8 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_AREA: lx = 0; cx = 216; label = "Area"; sw = 10 + g->colour; break;
     case F_BORDER: lx = 0; cx = 216; label = "Border"; sw = 0; break;
     }
+    if(f == ST_FIELD + '=') put_text(0, y, OSF_MATH, fg, st_name(stype == ST_INTERVAL));
+    else if(f >= ST_FIELD) st_field(f, stype == ST_INTERVAL, &label, val, sizeof val, &sw);
     if(*label) {
         put_text(lx, y, OSF_MATH, fg, label);
         put_text(cx, y, OSF_MATH, fg, ":");
@@ -875,8 +860,8 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
                 }
         }
         else if(sw >= 0) popup_swatch(cx + 18, y + 3, popup_colours[sw], fg);
-        else if(f == F_GCOL || f == F_TCOL)
-            popup_swatch(cx + 18, y + 3, popup_colours[f == F_GCOL ? g->colour : tcolour], fg);
+        else if(f == F_GCOL)
+            popup_swatch(cx + 18, y + 3, popup_colours[g->colour], fg);
         else if(edit && sel) {
             m2_clip_x(cx + 18, at_right(377));
             m2_draw(e, cx + 18, y, edit);
@@ -894,7 +879,7 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
 
 static void draw_form_at(cursor_t const *edit, expr_t const *e)
 {
-    int k[16], n = form_lines(k);
+    int k[20], n = form_lines(k);
     if(row > n) row = n;
     blank();
     status_bar();
@@ -932,7 +917,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     }
     scrollbar(y0, n - first, vis, rtop);
     tabs(screen == SC_SUB || stype == ST_GRAPH ? TB_GRAPH_SETUP
-         : stype == ST_TEST ? TB_TEST_SETUP : TB_CALC_SETUP);
+         : stype == ST_TEST && st_form_graphs() ? TB_TEST_SETUP : TB_CALC_SETUP);
 }
 
 static void draw_form(void) { draw_form_at(NULL, NULL); }
@@ -964,6 +949,7 @@ static int edit_value(int f, int first)
             m2_to_ascii(e, ascii, sizeof ascii);
             if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_form); continue; }
             *v = r;
+            if(f >= ST_FIELD) st_value_set(f);
             move = step;
             break;
         }
@@ -981,12 +967,15 @@ static int edit_value(int f, int first)
    (48, 115); the number in the maths font from (288, 144) over a 2-row
    underline at rows 168-169, x 288-326. A whole number 1-26 is taken. */
 static cursor_t lno;
+static char const *lno_title;           /* NULL: "Select List No." over the form */
+static void (*lno_behind)(void);
 static void draw_list_no(void)
 {
-    draw_form();
+    if(lno_behind) lno_behind();
+    else draw_form();
     popup_dim();
     popup_frame(53, 132);
-    pop_text(48, 67, OSF_MENU, OS_BLACK, "Select List No.");
+    pop_text(48, 67, OSF_MENU, OS_BLACK, lno_title ? lno_title : "Select List No.");
     for(int x = 32; x <= 344; x += 2) pop_px(x, 108, OS_BLACK);
     pop_text(48, 115, OSF_MENU, OS_BLACK, "List[1~26]:");
     m2_draw(lno.e, at_mid_x(288), at_mid_y(144), &lno);
@@ -1064,55 +1053,10 @@ static void select_type(void)
     if(r >= 0) { stype = r; row = 0; rtop = 0; ctype = C_1VAR; }
 }
 
-static void test_type_popup(void)
-{
-    static char const *const top[6] = { "Z Test", "t Test", "\xe6\x56\xe5\xc2 Test",
-        "2-Sample F Test", "ANOVA", "Binomial Test" };      /* the last: CG100+ */
-    static char const *const zs[4] = { "1-Sample Z Test", "2-Sample Z Test",
-        "1-Prop Z Test", "2-Prop Z Test" };
-    static char const *const ts[3] = { "1-Sample t Test", "2-Sample t Test",
-        "Linear Regression t Test" };
-    static char const *const cs[2] = { "\xe6\x56\xe5\xc2 Goodness-of-Fit Test",
-        "\xe6\x56\xe5\xc2 Two-Way Test" };
-    int sel = 0;
-    while(1) {
-        int r = pick("Select Hypothesis Test:", top, os_extras ? 6 : 5, ttype == T_BINOM ? 5 : ttype, 7, sel, draw_form);
-        if(r == 5) { ttype = T_BINOM; return; }
-        if(r < 0 || r > 2) return;
-        sel = r;
-        int q = pick("Select Hypothesis Test:", r == 0 ? zs : r == 1 ? ts : cs,
-                     r == 0 ? 4 : r == 1 ? 3 : 2, -2, 0, 0, draw_form);
-        if(go_home) return;
-        if(q < 0) continue;
-        if(q == 0 && r < 2) ttype = r;      /* the other tests are not built */
-        return;
-    }
-}
-
-static void interval_type_popup(void)
-{
-    static char const *const top[2] = { "Z Confidence Interval", "t Confidence Interval" };
-    static char const *const zs[4] = { "1-Sample Z Interval", "2-Sample Z Interval",
-        "1-Prop Z Interval", "2-Prop Z Interval" };
-    static char const *const ts[2] = { "1-Sample t Interval", "2-Sample t Interval" };
-    int sel = 0;
-    while(1) {
-        int r = pick("Select Confidence Interval:", top, 2, itype, 3, sel, draw_form);
-        if(r < 0) return;
-        sel = r;
-        int q = pick("Select Confidence Interval:", r == 0 ? zs : ts, r == 0 ? 4 : 2, -2, 0, 0,
-                     draw_form);
-        if(go_home) return;
-        if(q < 0) continue;
-        if(q == 0) itype = r;
-        return;
-    }
-}
-
 //--- Calculation results ---------------------------------------------------------
 
 #define MAXLINES (SM_MAX + 16)
-typedef struct { char name[8]; char val[40]; char sign; } rline_t;
+typedef struct { char name[10]; char val[40]; char sign; bool isnum; double num; } rline_t;
 static rline_t *rl;         /* from the heap: 1-Variable can list hundreds of modes */
 static int nrl, rlcap;
 static char const *out_title;
@@ -1135,6 +1079,8 @@ static void add(char const *name, double v)
     snprintf(rl[nrl].name, sizeof rl[nrl].name, "%s", name);
     fit_text(v, 10, rl[nrl].val, sizeof rl[nrl].val);
     rl[nrl].sign = '=';
+    rl[nrl].isnum = true;
+    rl[nrl].num = v;
     nrl++;
 }
 
@@ -1143,6 +1089,7 @@ static void add_text(char const *t)
 {
     if(!room()) return;
     rl[nrl].sign = 0;
+    rl[nrl].isnum = false;
     snprintf(rl[nrl].val, sizeof rl[nrl].val, "%s", t);
     nrl++;
 }
@@ -1202,6 +1149,7 @@ static char const *calculate(void)
         if(!n) return why;
         if(!sm_one(gx, gf, n, &one)) return "Math ERROR";
         dist_set_one_var(one.mean, one.sd);          /* for Calculate's t( */
+        st_note_one(one.mean, one.ssd, one.count);   /* the tests' x-bar, sx, n */
         add(XB, one.mean);
         add("\xe5\x51x", one.sum);
         add("\xe5\x51x\xe5\xc2", one.sum2);
@@ -1289,64 +1237,6 @@ static char const *binom_run(void)
     return NULL;
 }
 
-static char const *test_run(bool interval)
-{
-    char const *why = NULL;
-    if(!interval && ttype == T_BINOM) return binom_run();
-    nrl = 0;
-    int n = gather(tlist, -1, tfreq, gx, NULL, gf, &why);
-    if(!n) return why;
-    if(!sm_one(gx, gf, n, &one)) return "Math ERROR";
-    int type = interval ? itype : ttype;
-    if(sigma <= 0 && type == T_Z) return "Math ERROR";
-    if(type == T_T && (one.count < 2 || !(one.ssd > 0))) return "Math ERROR";
-    double se = (type == T_Z ? sigma : one.ssd) / sqrt(one.count);
-    if(!interval) {
-        out_title = type == T_Z ? "1-Sample Z Test" : "1-Sample t Test";
-        double s = (one.mean - mu0) / se, lo, hi;
-        if(type == T_Z) dm_norm_pq(s, &lo, &hi);
-        else {
-            dist_t D = { D_STUDENT, one.count - 1, 0, 0 };
-            dm_cdf(&D, s, &lo, &hi);
-        }
-        double p = tdata_tail == 1 ? lo : tdata_tail == 2 ? hi : 2 * (lo < hi ? lo : hi);
-        add("\xe6\x4b", mu0);
-        if(nrl) rl[0].sign = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
-        add(type == T_Z ? "z" : "t", s);
-        add("p", p);
-        if(os_extras && tlevel > 0 && tlevel < 1) {     /* CG100+ (STH02): the conclusion at the Level */
-            add_text(p <= tlevel ? "p<Level" : "p>Level");
-            add_text(p <= tlevel ? "Reject H0" : "Do not reject H0");
-            add_text(p <= tlevel ? "Evidence for H1" : "No evidence for H1");
-        }
-    }
-    else {
-        out_title = type == T_Z ? "1-Sample Z Interval" : "1-Sample t Interval";
-        if(!(clevel > 0 && clevel < 1)) return "Math ERROR";
-        double q = (1 + clevel) / 2, crit;
-        if(type == T_Z) crit = sm_invnorm(q);
-        else {
-            dist_t D = { D_STUDENT, one.count - 1, 0, 0 };
-            double lo = 0, hi = 1e7;
-            for(int i = 0; i < 200; i++) {
-                double m = (lo + hi) / 2, l, h;
-                dm_cdf(&D, m, &l, &h);
-                if(h > 1 - q) lo = m; else hi = m;
-            }
-            crit = (lo + hi) / 2;
-        }
-        /* measured: the bounds are rounded to 9 digits, not cut to fit */
-        add("Lower", one.mean - crit * se);
-        if(nrl) ev_num_text(one.mean - crit * se, 9, NEG, rl[nrl - 1].val, sizeof rl[0].val);
-        add("Upper", one.mean + crit * se);
-        if(nrl) ev_num_text(one.mean + crit * se, 9, NEG, rl[nrl - 1].val, sizeof rl[0].val);
-    }
-    add(XB, one.mean);
-    add("sx", one.ssd);
-    add("n", one.count);
-    return NULL;
-}
-
 static void draw_text_results(void)
 {
     blank();
@@ -1371,7 +1261,7 @@ static void draw_text_results(void)
         put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(195), OSF_MENU,
                  OS_WHITE, "Regression Graph");
     }
-    else tabs(out_kind == O_TEST ? TB_TEST_RESULTS : TB_RESULTS);
+    else tabs(out_kind == O_TEST && st_has_graph() ? TB_TEST_RESULTS : TB_RESULTS);
 }
 
 //--- Graphs ------------------------------------------------------------------------------
@@ -1455,10 +1345,10 @@ static void halo_art(int x, int y, uint32_t const *r, int h, int w)
             }
 }
 
-static void digits(int x, int y, int v)
+/* the OS's axis digits, 6 x 9, cut from its normal curve screen (0 drawn
+   to match) */
+static void digit_art(int x, int y, int d)
 {
-    /* the OS's axis digits, 6 x 9, cut from its normal curve screen (0 drawn
-       to match); 6 columns apart, a 1 sits one column in */
     static uint8_t const art[10][9] = {
         { 120, 132, 132, 132, 132, 132, 132, 132, 120 },
         { 32, 96, 160, 32, 32, 32, 32, 32, 248 },
@@ -1470,16 +1360,29 @@ static void digits(int x, int y, int v)
         { 252, 4, 8, 8, 16, 16, 32, 32, 32 },
         { 120, 132, 132, 132, 120, 132, 132, 132, 120 },
         { 120, 132, 132, 132, 140, 116, 4, 132, 120 } };
+    uint32_t r[9];
+    for(int j = 0; j < 9; j++) r[j] = (uint32_t)art[d][j] << 24;
+    halo_art(x, y, r, 9, 8);
+}
+
+/* a number centred at x + 3: 6 columns apart, a 1 sits one column in */
+static void digits(int x, int y, int v)
+{
     char t[12];
     snprintf(t, sizeof t, "%d", v);
     int n = (int)strlen(t);
     x -= 3 * (n - 1);
-    for(int k = 0; k < n; k++) {
-        int d = t[k] - '0';
-        uint32_t r[9];
-        for(int j = 0; j < 9; j++) r[j] = (uint32_t)art[d][j] << 24;
-        halo_art(x + 7 * k + (d == 1), y, r, 9, 8);
-    }
+    for(int k = 0; k < n; k++) digit_art(x + 7 * k + (t[k] == '1'), y, t[k] - '0');
+}
+
+/* The axis names: x at column xx above the x axis, O below the origin */
+static void axis_marks(int ax, int ay, int xx)
+{
+    halo_art(xx, ay - 13, x_glyph, 9, 9);
+    for(int j = 0; j < 13; j++)
+        for(int i = 0; i < 8; i++)
+            if(((o_glyph[j] >> (31 - i)) & 1) && ax - 12 + i >= 3)
+                gpx(ax - 12 + i, ay + 5 + j, OS_BLACK);
 }
 
 /* Grid, axes and their names. labels: numbers under the x axis */
@@ -1552,11 +1455,7 @@ static void frame(bool grid, double ystep, bool labels, bool yname)
                 next = c + w / 2 + 4;
             }
         }
-        halo_art(at_right(373), ay - 13, x_glyph, 9, 9);
-        for(int j = 0; j < 13; j++)
-            for(int i = 0; i < 8; i++)
-                if(((o_glyph[j] >> (31 - i)) & 1) && ax - 12 + i >= 3)
-                    gpx(ax - 12 + i, ay + 5 + j, OS_BLACK);
+        axis_marks(ax, ay, at_right(373));
     }
     if(yname) {
         bits(ax + 5, 27, y_glyph, 12, 12, OS_BLACK);
@@ -1873,6 +1772,8 @@ static void draw_graph(void)
 static void draw_out(void)
 {
     if(out_kind == O_GRAPH) draw_graph();
+    else if(out_kind == O_TGRAPH) st_graph_draw();
+    else if((out_kind == O_TEST || out_kind == O_INTERVAL) && st_view == SV_TABLE) st_table_draw();
     else draw_text_results();
 }
 
@@ -2004,7 +1905,9 @@ static void execute(void)
     else {
         if(stype == ST_CALC) { why = calculate(); out_kind = O_CALC; }
         else {
-            why = test_run(stype == ST_INTERVAL);
+            bool binom = stype == ST_TEST && st_test == SK_BINOM;
+            why = st_run(stype == ST_INTERVAL);      /* (clears for the binomial too) */
+            if(binom) why = binom_run();
             out_kind = stype == ST_TEST ? O_TEST : O_INTERVAL;
         }
         if(why) { popup_message(why, NULL, draw_form); return; }
@@ -2124,11 +2027,7 @@ static void out_tools(void)
         if(ctype >= C_REG0) labels_menu("Tools", t, 2, 0, draw_text_results);
         return;
     }
-    if(out_kind == O_TEST || out_kind == O_INTERVAL) {
-        static char const *const t[1] = { "Save Result in List" };
-        labels_menu("Tools", t, 1, 0, draw_text_results);
-        return;
-    }
+    if(out_kind == O_TEST || out_kind == O_INTERVAL) { st_result_tools(); return; }
     graph_tools();
 }
 
@@ -2368,6 +2267,123 @@ static void catalog_menu(void)
     arrow_list("Catalog", l, 15);
 }
 
+//--- What stattests.c uses --------------------------------------------------------
+
+int stat_pick(char const *title, char const *const *items, int n, int cur, unsigned sub, int sel)
+{
+    return pick(title, items, n, cur, sub, sel, draw_form);
+}
+
+bool stat_list_no(int *l, char const *title, void (*behind)(void))
+{
+    lno_title = title;
+    lno_behind = behind;
+    bool ok = list_no(l, -1);
+    lno_title = NULL;
+    lno_behind = NULL;
+    return ok;
+}
+
+void stat_pick_list(char const *title, int *l, bool one) { pick_list(title, l, one); }
+void stat_colour_popup(int *colour) { colour_popup(colour); }
+void stat_list_name(int l, char *out, int size) { list_name(l, out, size); }
+void stat_fit_text(double v, int n, char *out, int size) { fit_text(v, n, out, size); }
+
+void stat_results_clear(char const *title)
+{
+    nrl = 0;
+    otop = 0;
+    out_title = title;
+}
+
+void stat_line(char const *name, char sign, char const *val)
+{
+    if(!room()) return;
+    snprintf(rl[nrl].name, sizeof rl[nrl].name, "%s", name);
+    snprintf(rl[nrl].val, sizeof rl[nrl].val, "%s", val);
+    rl[nrl].sign = sign;
+    rl[nrl].isnum = false;
+    nrl++;
+}
+
+void stat_note_value(double v)
+{
+    if(nrl) { rl[nrl - 1].isnum = true; rl[nrl - 1].num = v; }
+}
+
+int stat_line_count(void) { return nrl; }
+
+bool stat_line_value(int i, double *v)
+{
+    if(i < 0 || i >= nrl || !rl[i].isnum) return false;
+    *v = rl[i].num;
+    return true;
+}
+
+int stat_gather(int xl, int yl, int fl, double **x, double **y, double **f, char const **why)
+{
+    *x = gx;
+    *y = gy;
+    *f = gf;
+    return gather(xl, yl, fl, gx, gy, gf, why);
+}
+
+void stat_draw_results(void) { draw_text_results(); }
+
+void stat_draw_blank(void)
+{
+    blank();
+    status_bar();
+}
+
+/* "Results | Graph" with Graph lit: the strip's "Setup | Graph" with the first
+   name written over */
+void stat_tabs_test(int kind)
+{
+    if(!kind) { tabs(TB_RESULTS); return; }
+    tabs(TB_PIE);
+    bar(48, at_bottom(195), 168, at_bottom(214), OS_BLACK);
+    put_text(108 - os_text_width(OSF_MENU, "Results") / 2, at_bottom(195), OSF_MENU, OS_WHITE,
+             "Results");
+}
+
+void stat_arrow(int x, int y, bool left)
+{
+    for(int i = 0; i < 11; i++) { px(x + i, y, BLUE); px(x + i, y + 1, BLUE); }
+    for(int j = 1; j < 5; j++)
+        for(int s = -1; s <= 1; s += 2) {
+            int at = left ? x + j : x + 10 - j;
+            px(at, y + s * j + (s > 0), BLUE);
+            px(at + (left ? 1 : -1), y + s * j + (s > 0), BLUE);
+        }
+}
+
+void stat_graph_text(int x, int y, char const *s, int align_right, int bottom)
+{
+    /* the axis digits (digits()), with a point and a minus sign */
+    int w = 0;
+    for(char const *p = s; *p; p++) w += *p == '.' ? 4 : 7;
+    x = align_right ? x - w : x - w / 2 + 1;
+    for(char const *p = s; *p; p++) {
+        if(y + 9 > bottom + 1) return;
+        if(*p >= '0' && *p <= '9') digit_art(x + (*p == '1'), y, *p - '0');
+        else {
+            uint32_t r[9] = { 0 };
+            if(*p == '.') r[7] = r[8] = 0xc0000000u;
+            else r[4] = 0xf8000000u;
+            halo_art(x, y, r, 9, 8);
+        }
+        x += *p == '.' ? 4 : 7;
+    }
+}
+
+void stat_axis_marks(int ax, int ay, int xx) { axis_marks(ax, ay, xx); }
+
+void stat_value_text(int x, int y, char const *s)
+{
+    put_text(x, y, OSF_MENU, OS_BLACK, s);
+}
+
 //--- Keys ------------------------------------------------------------------------------
 
 static void to_setup(void)
@@ -2437,7 +2453,7 @@ static void key_list(int k)
 static void key_form(int k)
 {
     if(modifier(k)) return;
-    int kind[16], n = form_lines(kind) + 1;     /* with the title */
+    int kind[20], n = form_lines(kind) + 1;     /* with the title */
     if(k == K_BACK) {
         if(screen == SC_SUB) { screen = SC_SETUP; row = gsel + 1; }
         else screen = SC_LIST;
@@ -2476,6 +2492,11 @@ static void key_form(int k)
         return;
     }
     if(!go) return;
+    if(f >= ST_FIELD) {
+        if(f == ST_FIELD + '=') st_choose(stype == ST_INTERVAL);
+        else st_open(f, stype == ST_INTERVAL);
+        return;
+    }
     graph_t *g = &graphs[gsel];
     switch(f) {
     case F_CTYPE: {
@@ -2488,13 +2509,10 @@ static void key_form(int k)
         screen = SC_SUB;
         row = rtop = 0;
         break;
-    case F_TTYPE: test_type_popup(); break;
-    case F_ITYPE: interval_type_popup(); break;
+    case F_TTYPE: st_choose(false); break;
     case F_MU: {
-        static char const *const t[3] = { "\x11\xe6\x4b" "0", "<\xe6\x4b" "0", ">\xe6\x4b" "0" };
         static char const *const tp[3] = { "\x11p0", "<p0", ">p0" };
-        bool bt = ttype == T_BINOM && stype == ST_TEST;
-        int r = pick(bt ? "p:" : "\xe6\x4b:", bt ? tp : t, 3, tdata_tail, 0, tdata_tail, draw_form);
+        int r = pick("p:", tp, 3, tdata_tail, 0, tdata_tail, draw_form);
         if(r >= 0) tdata_tail = r;
         break;
     }
@@ -2506,8 +2524,6 @@ static void key_form(int k)
     case F_GX: pick_list("XList:", &g->x, false); break;
     case F_GY: pick_list("YList:", &g->y, false); break;
     case F_GF: pick_list("Frequency:", &g->f, true); break;
-    case F_TLIST: pick_list("List:", &tlist, false); break;
-    case F_TFREQ: pick_list("Freq:", &tfreq, true); break;
     case F_MARK: {
         static char const *const t[3] = { "Square", "Cross", "Plus" };
         int r = pick("Mark Type:", t, 3, g->mark, 0, g->mark, draw_form);
@@ -2516,13 +2532,26 @@ static void key_form(int k)
     }
     case F_GCOL: case F_AREA: case F_A1: colour_popup(&g->colour); break;
     case F_PDATA: case F_D1: pick_list(f == F_D1 ? "Data1:" : "Data:", &g->x, false); break;
-    case F_TCOL: colour_popup(&tcolour); break;
     case F_EXEC: if(k != K_RIGHT) execute(); break;
     }
 }
 
 static void key_out(int k)
 {
+    if(out_kind == O_TGRAPH) {
+        if(!st_graph_key(k)) out_kind = O_TEST;
+        return;
+    }
+    if(out_kind == O_TEST && k == K_NEXTTAB && st_has_graph()) {
+        st_graph_open();
+        out_kind = O_TGRAPH;
+        return;
+    }
+    if((out_kind == O_TEST || out_kind == O_INTERVAL) && st_view == SV_TABLE
+       && (k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT)) {
+        st_table_key(k);
+        return;
+    }
     /* (measured: BACK leaves this tab as it is) */
     if(out_kind == O_GRESULT && (k == K_PREVTAB || k == K_NEXTTAB)) {
         out_kind = O_GRAPH;
