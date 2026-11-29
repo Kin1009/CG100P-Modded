@@ -509,11 +509,12 @@ static void draw_graph(void)
     if(gt_set.label && xon && yon) gt_readout(fit_x(ay - 14, 14), fs && ax + 22 > FR_H ? ax - 18 : ax + 4, OS_BLACK, "O");
     /* curves */
     if(!gt_points_mode) shade_inequalities();
-    if(gt_modify.fi >= 0 && gt_modify.prev) {      /* Modify: the curve as it was, thin */
+    if(gt_modify.on && gt_modify.prev) {      /* Modify: the curves as they were, thin */
         static value_t now[26];       /* whole values: exact ones stay exact */
         memcpy(now, ev_vars, sizeof now);
         for(int v = 0; v < 26; v++) gt_set_var(v, gt_modify.old[v]);
-        y_curve(gt_modify.fi, gt_fcol(gt_modify.fi), GT_THIN);
+        for(int i = 0; i < gt_nfn; i++)
+            if(gt_yfn(i) && gt_has_letters(i)) y_curve(i, popup_colours[gt_set.plot], GT_THIN);
         memcpy(ev_vars, now, sizeof now);
     }
     if(gt_points_mode) draw_points();
@@ -1335,6 +1336,7 @@ static void integral_text(int x, int y, char const *t);
 static int integral_width(char const *t);
 
 static bool pick_hilite = true;
+static int pick_what_y = 174;
 static int pick_graph(int start, char const *what, char const *prompt, int other)
 {
     int fi = start;
@@ -1351,7 +1353,7 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
         }
         gt_fn_label(fi);
         if(what[0] == '\xe6') integral_text(at_right(379) - integral_width(what), at_bottom(174), what);
-        else os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(pick_hilite ? 174 : 150), OSF_MENU, OS_BLACK, what);
+        else os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(pick_what_y), OSF_MENU, OS_BLACK, what);
         dupdate();
         int k = key_wait();
         if(k == K_OK || k == K_EXE) { picked = fi; return fi; }
@@ -1366,10 +1368,12 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
     }
 }
 
-int gt_pick_plain(int fi, char const *what)
+int gt_pick_plain(int fi, char const *what, int y)
 {
     pick_hilite = false;
+    pick_what_y = y;
     fi = pick_graph(fi, what, NULL, -1);
+    pick_what_y = 174;
     pick_hilite = true;
     return fi;
 }

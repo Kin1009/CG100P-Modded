@@ -318,7 +318,7 @@ void gt_sketch(int s)
     if(s == 3) {
         int fi = gt_first_graph();
         if(fi < 0) return;
-        fi = gt_pick_plain(fi, "Inverse");
+        fi = gt_pick_plain(fi, "Inverse", 150);
         if(fi >= 0 && add(SK_INVERSE, 0, 0, 0, 0)) sk[nsk - 1].fn = fi;
     }
     if(s >= 4 && s <= 9) draw_tool(s);
@@ -327,11 +327,11 @@ void gt_sketch(int s)
 
 //--- Modify ------------------------------------------------------------------------
 
-/* Tools > Modify: the letters of one graph's formula are changed while it is
-   drawn, the curve as it was before the last change staying on in a 1 px
-   line. UP/DOWN pick a letter or the Step, LEFT/RIGHT change the letter by
+/* Tools > Modify: the letters in the graphs' formulae are changed while they
+   are drawn, each curve as it was before the last change staying on in a 1 px
+   line of the sketch colour (measured). UP/DOWN pick a letter or the Step, LEFT/RIGHT change the letter by
    the step, a number types a value; BACK leaves. */
-gt_modify_t gt_modify = { .fi = -1 };
+gt_modify_t gt_modify;
 static double mod_step = 1;
 static int mod_sel, mod_n;
 static uint8_t mod_var[8];
@@ -355,15 +355,29 @@ static void letters(expr_t const *e, uint32_t *set)
     }
 }
 
-/* the letters of graph i's formula into mod_var; how many */
-static int find_letters(int i)
+/* the letters of every y= graph that is on into mod_var; how many graphs
+   have any, with the first of them in *first */
+static int find_letters(int *first)
 {
     uint32_t set = 0;
-    letters(gt_fn[i].e, &set);
-    int n = 0;
-    for(int v = 0; v < 26 && n < 8; v++)
-        if((set >> v) & 1) mod_var[n++] = v;
-    return n;
+    int graphs = 0;
+    for(int i = 0; i < gt_nfn; i++) {
+        uint32_t own = 0;
+        if(gt_yfn(i)) letters(gt_fn[i].e, &own);
+        if(own && !graphs++) *first = i;
+        set |= own;
+    }
+    mod_n = 0;
+    for(int v = 0; v < 26 && mod_n < 8; v++)
+        if((set >> v) & 1) mod_var[mod_n++] = v;
+    return graphs;
+}
+
+bool gt_has_letters(int i)
+{
+    uint32_t own = 0;
+    letters(gt_fn[i].e, &own);
+    return own != 0;
 }
 
 static void modify_screen(void)
@@ -371,7 +385,7 @@ static void modify_screen(void)
     static uint8_t const mark[7] = { 2, 4, 6, 7, 6, 4, 2 };
     gt_draw_bare();
     gt_status_prompt("Use [\xe6\x90]/[\xe6\x91]keys, or input.");
-    gt_fn_label(gt_modify.fi);
+    if(gt_modify.fi >= 0) gt_fn_label(gt_modify.fi);      /* only one graph: named */
     for(int i = 0; i <= mod_n; i++) {
         int y = at_bottom(199 - 15 * (mod_n - i));
         char t[40], a[24];
@@ -403,13 +417,48 @@ static void change(int v, double d)
     vars_set_alpha_d(v, d);
 }
 
-/* Modify's own Tools (measured): Copy, Zoom, Pan. Copy has not been
-   measured and does nothing yet. */
-static void gt_modify_tools(void (*under)(void))
+/* Copy (measured): the graph is picked, then the function memory it goes
+   into, one not in use */
+static popitem_t copy_it[NFUNC];
+static int copy_sel;
+
+/* behind the list: the graph with the picking prompt still up */
+static void copy_behind(void)
+{
+    gt_draw_bare();
+    os_status(&img_gt_status_select);
+}
+static void copy_list(void) { popup_draw("Copy", copy_it, NFUNC, copy_sel, copy_behind); }
+
+static void modify_copy(int fi)
+{
+    fi = gt_pick_plain(fi, "Copy", 174);
+    if(fi < 0) return;
+    static char text[NFUNC][40];
+    for(int i = 0; i < NFUNC; i++) {
+        char lin[32] = "";
+        if(i < gt_nfn) m2_to_linear(gt_fn[i].e, lin, sizeof lin);
+        snprintf(text[i], sizeof text[i], "\xE6\xF1%d: %s", i + 1, lin);
+        copy_it[i] = (popitem_t){ text[i], NULL, 0 };
+    }
+    copy_sel = 0;
+    while(fi >= 0 && (copy_sel = popup_list("Copy", copy_it, NFUNC, copy_sel, copy_behind)) >= 0) {
+        if(copy_sel >= gt_nfn || m2_empty(gt_fn[copy_sel].e)) {
+            gt_fn_copy(fi, copy_sel);
+            break;
+        }
+        popup_message("Expression in use", NULL, copy_list);
+        key_wait();
+    }
+}
+
+/* Modify's own Tools (measured): Copy, Zoom, Pan */
+static void gt_modify_tools(int first, void (*under)(void))
 {
     static popitem_t const tl[3] = { { "Copy", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
     int t = 0;
     while((t = popup_list("Tools", tl, 3, t, under)) >= 0) {
+        if(t == 0) modify_copy(first);
         if(t == 1 && !gt_zoom_menu(under)) continue;
         if(t == 2) gt_pan();
         return;
@@ -419,13 +468,13 @@ static void gt_modify_tools(void (*under)(void))
 /* False if no graph that is on has a letter in it */
 bool gt_modify_run(void)
 {
-    int fi = 0;
-    while(fi < gt_nfn && !(gt_yfn(fi) && find_letters(fi))) fi++;
-    if(fi >= gt_nfn) return false;
+    int first = -1;
+    int graphs = find_letters(&first);
+    if(!graphs) return false;
     vars_init();
-    mod_n = find_letters(fi);
     mod_sel = 0;
-    gt_modify.fi = fi;
+    gt_modify.on = true;
+    gt_modify.fi = graphs == 1 ? first : -1;
     gt_modify.prev = false;
     key_wait_release();
     while(1) {
@@ -433,7 +482,7 @@ bool gt_modify_run(void)
         dupdate();
         int k = key_wait();
         if(leaves(k) || k == K_EXE) break;
-        if(k == K_TOOLS) gt_modify_tools(modify_screen);
+        if(k == K_TOOLS) gt_modify_tools(first, modify_screen);
         if(k == K_UP) mod_sel = mod_sel ? mod_sel - 1 : mod_n;
         if(k == K_DOWN) mod_sel = mod_sel < mod_n ? mod_sel + 1 : 0;
         if((k == K_LEFT || k == K_RIGHT) && mod_sel < mod_n) {
@@ -452,6 +501,6 @@ bool gt_modify_run(void)
             }
         }
     }
-    gt_modify.fi = -1;
+    gt_modify.on = false;
     return true;
 }

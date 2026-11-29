@@ -129,7 +129,9 @@ void gt_gsolve(int kind);
 void gt_sketch_draw(void);          /* what has been sketched, over the graph */
 void gt_sketch_clear(void);
 bool gt_modify_run(void);           /* false: no formula on has a letter */
-typedef struct { int fi; bool prev; double old[26]; } gt_modify_t;     /* fi -1: not modifying */
+typedef struct { bool on, prev; int fi; double old[26]; } gt_modify_t;     /* fi: the one graph, or -1 */
+bool gt_has_letters(int i);
+void gt_fn_copy(int from, int to);     /* gt_func.c: into an unused function memory */
 extern gt_modify_t gt_modify;
 void gt_set_var(int v, double d);
 void gt_plot(int x, int y, uint16_t c);
@@ -139,7 +141,7 @@ void gt_pointer(int cx, int cy, uint16_t c);
 void gt_draw_bare(void);            /* the graph with no tab bar */
 int gt_first_graph(void);           /* the first y= graph that is on, or -1 */
 int gt_step_graph(int fi, bool down);
-int gt_pick_plain(int fi, char const *what);     /* "Select graph" */
+int gt_pick_plain(int fi, char const *what, int y);     /* "Select graph", the name at row y */
 void gt_keep_mark(double x, double y);
 bool gt_zoom_menu(void (*under)(void));      /* Tools > Zoom; false: BACK */
 bool gt_ask_number(char const *label, double *v, int first, void (*under)(void));

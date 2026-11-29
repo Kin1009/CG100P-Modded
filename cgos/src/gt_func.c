@@ -473,6 +473,14 @@ static void built_in(int i, int n)
     if(i < NFUNC - 1) fsel = i + 1;
 }
 
+/* Modify > Tools > Copy: graph from's formula into memory to */
+void gt_fn_copy(int from, int to)
+{
+    while(gt_nfn <= to) new_row();
+    m2_free(gt_fn[to].e);
+    gt_fn[to].e = m2_copy(gt_fn[from].e, NULL, 0);
+}
+
 os_next_t gt_run(void)
 {
     popup_whole_frame = true;
