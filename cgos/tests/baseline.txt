@@ -1,7 +1,10 @@
-simtest 261 273
+simtest 263 273
 disttest 226 226
-gttest2 223 238
+gttest2 348 453
 eqtest 239 239
-stattest 473 488
+stattest 486 488
 evaltest 20057 20066
 fndisttest 1733 1733
+calctest 1638 1907
+vartest 89 89
+catalogtest 655 657

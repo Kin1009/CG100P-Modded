@@ -1,0 +1,476 @@
+/* CG100+: symbolic commands typed in Calculate (Catalog > Algebra, Calculus).
+   A line that starts with a command name is run here instead of by the
+   numeric evaluator; letters in it are symbols, whatever the variables hold. */
+#include "cas.h"
+#include "math2d.h"
+#include "eval.h"
+#include <string.h>
+#include <math.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include "binomtest.h"
+
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
+       OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY };
+static struct { char const *name; int op; } const cmds[] = {
+    { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
+    { "compsq(", OP_COMPSQ }, { "polydiv(", OP_POLYDIV }, { "sumseries(", OP_SUMSERIES }, { "newton(", OP_NEWTON },
+    { "trap(", OP_TRAP }, { "implicit(", OP_IMPLICIT }, { "paramdiff(", OP_PARAMDIFF }, { "verify(", OP_VERIFY },
+};
+
+/* The symbol named after a comma (", x)"), or the default */
+static int arg_symbol(char const **s, int def)
+{
+    if(**s != ',') return def;
+    (*s)++;
+    cx v = cas_parse_arg(s);
+    return (v && c_type(v) == C_SYM) ? c_kind(v) : -1;
+}
+
+/* Ans as the evaluator left it (a number, exact where it was exact) */
+static cx number_ans(void)
+{
+    value_t const *v = &ev_ans;
+    if(v->kind) { cas_error = CAS_MATH; return c_int(0); }
+    cx r;
+    if(v->exact && v->n > 0) {
+        cx t[EV_TERMS];
+        for(int i = 0; i < v->n; i++) {
+            ev_term_t const *e = &v->t[i];
+            t[i] = c_rat(e->p, e->q);
+            if(e->s != 1) t[i] = c_mul(t[i], c_sqrt(c_int(e->s)));
+            if(e->pi) t[i] = c_mul(t[i], c_powi(c_sym(S_PI), e->pi));
+        }
+        r = c_sum(t, v->n);
+    }
+    else r = v->d == 0 ? c_int(0) : c_flt(v->d);
+    if(v->im != 0) r = c_add(r, c_mul(c_flt(v->im), c_sym(S_I)));
+    return r;
+}
+
+/* a definite integral is exact only if the function is defined all the way:
+   look at it on a fine grid between the limits */
+static bool definite_ok(cx f, int v, cx lo, cx hi)
+{
+    double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL), sv[S_COUNT];
+    if(!isfinite(a) || !isfinite(b)) return false;
+    for(int i = 0; i < S_COUNT; i++) sv[i] = 0;
+    for(int i = 0; i <= 400; i++) {
+        sv[v] = a + (b - a) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
+        if(!isfinite(cas_eval(f, sv))) return false;
+    }
+    return true;
+}
+
+/* Working for diff: the rule at the top of the expression */
+static void log_diff(cx a, int v)
+{
+    if(c_free_of(a, v)) return;
+    int nl = 0;
+    cx lin[2];
+    bool linear_arg = false;
+    (void)lin; (void)nl;
+    if(c_type(a) == C_ADD) { cas_work("Differentiate term by term", 0); return; }
+    if(c_type(a) == C_MUL) {
+        cx u = c_int(1), w = c_int(1), k = c_int(1);
+        int nf = 0;
+        bool quot = false;
+        for(int i = 0; i < c_n(a); i++) {
+            cx t = c_arg(a, i);
+            int64_t e;
+            if(c_free_of(t, v)) { k = c_mul(k, t); continue; }
+            if(c_type(t) == C_POW && c_integer(c_arg(t, 1), &e) && e < 0 && !c_free_of(c_arg(t, 0), v)) { w = c_mul(w, c_powi(c_arg(t, 0), (int)-e)); quot = true; continue; }
+            u = c_mul(u, t);
+            nf++;
+        }
+        if(quot && nf >= 1) {
+            cas_work("Quotient rule: u=", u); cas_work("v=", w);
+            cas_work("du/dx=", cas_diff(u, v)); cas_work("dv/dx=", cas_diff(w, v));
+            cas_work("(v du/dx - u dv/dx)/v\xe5\xc2" "", 0);
+            return;
+        }
+        if(nf >= 2) {
+            cx first = 0, rest = c_int(1);
+            for(int i = 0; i < c_n(a); i++) { cx t = c_arg(a, i); if(c_free_of(t, v)) continue; if(!first) first = t; else rest = c_mul(rest, t); }
+            cas_work("Product rule: u=", first); cas_work("v=", rest);
+            cas_work("du/dx=", cas_diff(first, v)); cas_work("dv/dx=", cas_diff(rest, v));
+            cas_work("u dv/dx + v du/dx", 0);
+            return;
+        }
+        if(!c_is(k, 1) && nf == 1) { log_diff(u, v); return; }
+    }
+    cx inner = 0, cc[2];
+    if(c_type(a) == C_POW) {
+        if(!c_free_of(c_arg(a, 0), v) && c_free_of(c_arg(a, 1), v)) inner = c_arg(a, 0);
+        else if(c_free_of(c_arg(a, 0), v)) inner = c_arg(a, 1);
+    }
+    if(c_type(a) == C_FN) inner = c_arg(a, 0);
+    if(inner && !(c_type(inner) == C_SYM && c_kind(inner) == v)) {
+        linear_arg = cas_poly(inner, v, cc, 1) == 1;
+        cas_work("Chain rule: u=", inner);
+        cas_work("du/dx=", cas_diff(inner, v));
+        if(!linear_arg) cas_work("dy/dx = dy/du \xa9" " du/dx", 0);
+        return;
+    }
+    cas_work("Standard result", 0);
+}
+
+/* Working for solve: factorise, or the quadratic formula */
+static void log_solve(cx a, int v)
+{
+    cx f = c_type(a) == C_REL ? c_sub(c_arg(a, 0), c_arg(a, 1)) : a, c[4];
+    int d = cas_poly(f, v, c, 3);
+    if(d < 2) return;
+    cx fac = cas_factor(f);
+    bool split = c_type(fac) == C_MUL || (c_type(fac) == C_POW && c_type(c_arg(fac, 1)) == C_NUM);
+    if(split) { cas_work("Factorise:", c_rel(R_EQ, fac, c_int(0))); return; }
+    if(d == 2) {
+        cas_work("Quadratic formula", 0);
+        cas_work("b\xe5\xc2" "-4ac=", cas_simplify(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
+        return;
+    }
+}
+
+static bool cas_line_(char const *ascii, expr_t *out, int *code)
+{
+    bool ascending = false;
+    bool indefinite = false;
+    int op = -1;
+    char const *s = ascii;
+    for(unsigned i = 0; i < sizeof cmds / sizeof *cmds; i++) {
+        size_t n = strlen(cmds[i].name);
+        if(!strncmp(ascii, cmds[i].name, n)) { op = cmds[i].op; s = ascii + n; }
+    }
+    /* after a symbolic answer, any line using Ans is symbolic too */
+    if(op < 0 && cas_ans_symbolic() && strstr(ascii, "Ans")) op = OP_VALUE;
+    if(op < 0) return false;
+    cas_number_ans = number_ans;
+    *code = EV_SYNTAX;
+    ev_reason = NULL;
+    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
+    cas_reset();
+    cx a = cas_parse_arg(&s), r = 0;
+    if(a) {
+        switch(op) {
+        case OP_VALUE: r = a; break;
+        case OP_EXPAND: r = cas_expand(a); break;
+        case OP_SIMPLIFY: r = cas_simplify(a); break;
+        case OP_TOGETHER: r = cas_together(a); break;
+        case OP_FACTOR: r = cas_factor(a); break;
+        case OP_SOLVE: {
+            int v = arg_symbol(&s, cas_main_symbol(a));
+            if(v >= 0 && c_type(a) == C_REL && c_kind(a) != R_EQ) {
+                /* an inequality: the pieces where it holds */
+                bool all = false;
+                r = cas_solve_ineq(a, v, &all);
+                if(!r) { if(!cas_error) { *code = EV_MATH; ev_reason = "Cannot solve this inequality exactly"; return true; } break; }
+                if(all || c_n(r) == 0) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, all ? "All Real Numbers" : "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+                break;
+            }
+            if(v >= 0) { log_solve(a, v); r = cas_solve(a, v); }
+            if(!r && !cas_error) cas_error = CAS_MATH;
+            if(r && !cas_error && !ev_complex) {
+                /* Real mode: complex roots are left out; none real -> say so */
+                cx keep[64];
+                int n = c_n(r), k = 0;
+                for(int i = 0; i < n && k < 64; i++)
+                    if(c_free_of(c_arg(r, i), S_I)) keep[k++] = c_arg(r, i);
+                if(n > 0 && k == 0) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, "No Real Roots");
+                    *code = EV_OK;
+                    return true;
+                }
+                if(k < n) r = c_list(keep, k);
+            }
+            break; }
+        case OP_DIFF: {
+            int v = arg_symbol(&s, S_X);
+            if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
+            break; }
+        case OP_SERIES: case OP_BINOMIAL: {
+            /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int64_t n = 3;
+            if(*s == ',') { s++; cx nn = cas_parse_arg(&s); if(!nn || !c_integer(nn, &n) || n < 1 || n > 12) { *code = EV_MATH; ev_reason = "The number of terms is 1 to 12"; return true; } }
+            if(v < 0 || cas_error) break;
+            cx valid = 0;
+            r = op == OP_SERIES ? cas_series(a, v, (int)n) : cas_binomial(a, v, (int)n, &valid);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_SERIES ? "No Maclaurin series (a value at 0 is missing)" : "Not of the form c(a+bx)^n"; return true; }
+            if(r && valid) r = c_list((cx[]){ r, valid }, 2);
+            ascending = true;
+            break; }
+        case OP_BINOMTEST: {
+            /* binomtest(x, n, p0, alpha, tail): tail 1 H1 p<p0, 2 p>p0, 3 p!=p0 (STH01, STH02) */
+            double v[5] = { cas_eval(a, NULL), 0, 0, 0, 1 };
+            int nv = 1;
+            while(*s == ',' && nv < 5) { s++; cx t = cas_parse_arg(&s); if(!t) break; v[nv++] = cas_eval(t, NULL); }
+            if(*s == ')') s++;
+            binom_result_t br;
+            int n = (int)v[1], tl = (int)v[4];
+            double *w = (nv >= 4 && n >= 1 && n <= BINOM_MAXN) ? malloc((n + 1) * sizeof *w) : NULL;
+            if(!w || *s || tl < 1 || tl > 3 || v[0] != (int)v[0] || v[1] != n
+               || !binom_test((int)v[0], n, v[2], v[3], tl == 1 ? -1 : tl == 2 ? 1 : 2, &br, w)) {
+                free(w);
+                *code = EV_MATH;
+                ev_reason = "binomtest(x, n, p, level, tail 1 < 2 > 3 both)";
+                return true;
+            }
+            free(w);
+            char t[80], a1[24], a2[24], a3[24];
+            static char const *const h1[3] = { "<", ">", "\x11" };
+            ev_num_text(v[2], 6, '-', a1, sizeof a1);
+            snprintf(t, sizeof t, "X~B(%d,%s)", n, a1);
+            cas_work(t, 0);
+            snprintf(t, sizeof t, "H0: p=%s", a1);
+            cas_work(t, 0);
+            snprintf(t, sizeof t, "H1: p%s%s", h1[tl - 1], a1);
+            cas_work(t, 0);
+            ev_num_text(br.p, 5, '-', a2, sizeof a2);
+            ev_num_text(br.compare, 5, '-', a3, sizeof a3);
+            bool low = tl == 1 || (tl == 3 && br.x < n * v[2]);
+            snprintf(t, sizeof t, "P(X%s%d)=%s", low ? "\x10" : "\x12", br.x, a2);
+            cas_work(t, 0);
+            snprintf(t, sizeof t, tl == 3 ? "Compare with half the level: %s" : "Compare with the level: %s", a3);
+            cas_work(t, 0);
+            if(br.lo_c >= 0) {
+                ev_num_text(br.lo_sig, 5, '-', a2, sizeof a2); ev_num_text(br.lo_next, 5, '-', a3, sizeof a3);
+                snprintf(t, sizeof t, "P(X\x10%d)=%s  P(X\x10%d)=%s", br.lo_c, a2, br.lo_c + 1, a3);
+                cas_work(t, 0);
+            }
+            if(br.hi_c <= n) {
+                ev_num_text(br.hi_sig, 5, '-', a2, sizeof a2); ev_num_text(br.hi_next, 5, '-', a3, sizeof a3);
+                snprintf(t, sizeof t, "P(X\x12%d)=%s  P(X\x12%d)=%s", br.hi_c, a2, br.hi_c - 1, a3);
+                cas_work(t, 0);
+            }
+            char cr[48];
+            if(br.lo_c >= 0 && br.hi_c <= n) snprintf(cr, sizeof cr, "X\x10%d or X\x12%d", br.lo_c, br.hi_c);
+            else if(br.lo_c >= 0) snprintf(cr, sizeof cr, "X\x10%d", br.lo_c);
+            else if(br.hi_c <= n) snprintf(cr, sizeof cr, "X\x12%d", br.hi_c);
+            else snprintf(cr, sizeof cr, "none");
+            snprintf(t, sizeof t, "Critical region: %s", cr);
+            cas_work(t, 0);
+            ev_num_text(br.actual, 5, '-', a2, sizeof a2);
+            snprintf(t, sizeof t, "Actual significance level: %s", a2);
+            cas_work(t, 0);
+            cas_work(br.reject ? "In the critical region: reject H0." : "Not in the critical region: do not reject H0.", 0);
+            snprintf(t, sizeof t, "There is %s evidence that p is %s %s", br.reject ? "sufficient" : "insufficient",
+                     tl == 1 ? "less than" : tl == 2 ? "greater than" : "different from", a1);
+            cas_work(t, 0);
+            /* the answer line: p and the critical region */
+            ev_num_text(br.p, 5, '-', a2, sizeof a2);
+            snprintf(t, sizeof t, "p=%s, CR: %s", a2, cr);
+            cursor_t c = { out, 0 };
+            m2_insert_string(&c, t);
+            *code = EV_OK;
+            return true; }
+        case OP_COMPSQ: {
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            if(v >= 0 && !cas_error) r = cas_compsq(a, v);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give a quadratic"; return true; }
+            break; }
+        case OP_POLYDIV: case OP_PARAMDIFF: case OP_VERIFY: case OP_SUMSERIES: case OP_NEWTON: case OP_TRAP: {
+            /* further arguments, all expressions */
+            cx e[4] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
+            int64_t k = 0;
+            char const *usage = NULL;
+            if(op == OP_POLYDIV) { if(ne == 1) r = cas_polydiv(a, e[0], v); usage = "polydiv(polynomial, divisor)"; }
+            if(op == OP_PARAMDIFF) {
+                if(ne == 1) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
+                usage = "paramdiff(x in t, y in t)";
+            }
+            if(op == OP_SUMSERIES) {
+                /* sumseries(f, r, from, to): the second argument is the letter summed over */
+                if(ne == 3 && c_type(e[0]) == C_SYM) r = cas_sumseries(a, c_kind(e[0]), e[1], e[2]);
+                usage = "sumseries(term, letter, from, to)";
+            }
+            if(op == OP_NEWTON) {
+                k = 5;
+                if(ne >= 1 && (ne < 2 || (c_integer(e[1], &k) && k >= 1 && k <= 20))) r = cas_newton(a, v, e[0], (int)k);
+                usage = "newton(f, start[, steps up to 20])";
+            }
+            if(op == OP_TRAP) {
+                if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
+                usage = "trap(f, from, to, strips)";
+            }
+            if(op == OP_VERIFY) {
+                usage = "verify(left side, right side)";
+                if(ne == 1) {
+                    if(v < 0 || cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]);
+                    double w = 0;
+                    int ok = cas_verify(a, e[0], v, &w);
+                    if(*s == ')') s++;
+                    char t[64], num[24];
+                    ev_num_text(w, 6, '-', num, sizeof num);
+                    if(ok == 1) snprintf(t, sizeof t, "Identity");
+                    else if(ok == 2) { snprintf(t, sizeof t, "Identity"); cas_work("Equal at every value tried (not proved by algebra)", 0); }
+                    else snprintf(t, sizeof t, "Not an identity");
+                    if(!ok) { char u[64]; snprintf(u, sizeof u, "They differ at %s", num); cas_work(u, 0); }
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, t);
+                    *code = EV_OK;
+                    return true;
+                }
+            }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = usage; return true; }
+            break; }
+        case OP_IMPLICIT: {
+            /* implicit(F(x, Y) = 0): dY/dx */
+            if(!cas_error) r = cas_implicit(a, S_X, 24);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give an equation in x and Y"; return true; }
+            break; }
+        case OP_DSOLVE: {
+            /* dsolve(f[, x0, y0]): dY/dx = f(x, Y) */
+            cx x0 = 0, y0 = 0;
+            if(*s == ',') { s++; x0 = cas_parse_arg(&s); if(*s != ',') break; s++; y0 = cas_parse_arg(&s); if(!x0 || !y0) break; }
+            if(cas_error) break;
+            r = cas_dsolve(a, S_X, 24, x0, y0);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not separable or linear in Y"; return true; }
+            break; }
+        case OP_DSOLVE2: {
+            /* dsolve2(a, b, c[, f[, Y(0), Y'(0)]]): a Y'' + b Y' + c Y = f(x) */
+            cx e[5] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 5) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error || ne < 2) break;
+            r = cas_dsolve2(a, e[0], e[1], ne > 2 ? e[2] : 0, S_X, 24, ne > 4 ? e[3] : 0, ne > 4 ? e[4] : 0);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "a, b, c must be numbers; f: polynomial, e^kx, sin, cos"; return true; }
+            break; }
+        case OP_RFORM: {
+            /* rform(a sin x + b cos x[, x[, k]]): k 1 R sin(x+a), 2 R sin(x-a), 3 R cos(x+a), 4 R cos(x-a) */
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int64_t k = 0;
+            if(*s == ',') { s++; cx kk = cas_parse_arg(&s); if(!kk || !c_integer(kk, &k) || k < 1 || k > 4) { *code = EV_MATH; ev_reason = "Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-a)"; return true; } }
+            if(v < 0 || cas_error) break;
+            cx half = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
+            r = cas_rform(a, v, (int)k, half);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give a sin(x) + b cos(x)"; return true; }
+            break; }
+        case OP_PARTFRAC: {
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            if(v < 0 || cas_error) break;
+            r = cas_partfrac(a, v);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not a fraction with a bottom that factorises"; return true; }
+            break; }
+        case OP_SIMULT: {
+            /* simult(eq, eq[, eq]) */
+            cx e[3] = { a };
+            int ne = 1, st = 0;
+            while(*s == ',' && ne < 3) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            r = cas_simult(e, ne, &st);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give 2 or 3 equations in as many unknowns"; return true; }
+            if(r && st) {
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, st == 1 ? "Infinitely Many Solutions" : "No Solution");
+                *code = EV_OK;
+                return true;
+            }
+            break; }
+        case OP_TRIGSOLVE: {
+            /* trigsolve(eq[, x[, from, to]]): every root in the interval, in the angle unit */
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            cx half = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
+            cx lo = c_int(0), hi = c_mul(c_int(2), half);
+            if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s != ',') break; s++; hi = cas_parse_arg(&s); }
+            if(v < 0 || !lo || !hi || cas_error) break;
+            r = cas_trigsolve(a, v, lo, hi, half);
+            if(r && !cas_error && c_n(r) == 0) {
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, "No Solution");
+                *code = EV_OK;
+                return true;
+            }
+            break; }
+        case OP_INTEGRATE: {
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            cx lo = 0, hi = 0;
+            if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s == ',') { s++; hi = cas_parse_arg(&s); } if(!hi) lo = 0; }
+            if(v < 0 || cas_error) break;
+            r = cas_integrate(a, v);
+            if(!r) {
+                if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral found"; return true; }
+                break;
+            }
+            if(!hi) { indefinite = true; break; }
+            if(!definite_ok(a, v, lo, hi)) { *code = EV_MATH; ev_reason = "The function is undefined between the limits"; return true; }
+            cas_work("F(x)=", r);
+            r = cas_simplify(c_sub(cas_subst(r, v, hi), cas_subst(r, v, lo)));
+            cas_work("F(b)-F(a)=", r);
+            break; }
+        }
+    }
+    if(*s == ')') s++;
+    if(!r || *s || cas_error) {
+        if(cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = "The expression has no value (for example a division by zero)"; }
+        if(cas_error == CAS_MEMORY) { *code = EV_MATH; ev_reason = "The expression is too large to work on"; }
+        return true;
+    }
+    cas_set_ans(r);
+    cas_show_ascending = ascending;
+    cas_show(r, out);
+    cas_show_ascending = false;
+    if(indefinite) {                          /* + C, after the terms */
+        cursor_t c = { out, out->n };
+        m2_insert_string(&c, "+C");
+    }
+    *code = EV_OK;
+    return true;
+}
+
+expr_t **cas_work_rows;
+int cas_work_nrows;
+
+/* the logged method lines as rows for Calculate's Working viewer */
+static void render_work(void)
+{
+    int n = cas_work_n();
+    if(!n) return;
+    expr_t **rows = malloc(2 * n * sizeof *rows);
+    if(!rows) return;
+    int o = 0;
+    for(int i = 0; i < n; i++) {
+        expr_t *row = m2_new(NULL, 0, false);
+        if(cas_work_expr(i)) cas_show(cas_work_expr(i), row);
+        int ew, u, d, lw;
+        m2_measure(row, &ew, &u, &d);
+        char const *l = cas_work_label(i);
+        size_t len = strlen(l);
+        expr_t *lab = m2_new(NULL, 0, false);
+        cursor_t lc = { lab, 0 };
+        m2_insert_string(&lc, l);
+        m2_measure(lab, &lw, &u, &d);
+        if(cas_work_expr(i) && lw + 16 + ew > 370 && ew <= 370 && len) {
+            rows[o++] = lab;                    /* label and expression do not fit on one row: two rows */
+            rows[o++] = row;
+            continue;
+        }
+        m2_free(lab);
+        cursor_t c = { row, 0 };
+        m2_insert_string(&c, l);
+        if(cas_work_expr(i) && len && l[len - 1] != '=') m2_insert_char(&c, ' ');
+        rows[o++] = row;
+    }
+    cas_work_rows = rows;
+    cas_work_nrows = o;
+}
+
+bool cas_line(char const *ascii, expr_t *out, int *code)
+{
+    cas_work_reset();
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    bool r = cas_line_(ascii, out, code);
+    if(r && *code == EV_OK) render_work();
+    return r;
+}

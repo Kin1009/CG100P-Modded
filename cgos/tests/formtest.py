@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""The Formula Solver (src/x_formula.c).
+    formtest.py [-v] [--update]
+1. Engine: build tests/formtest.c with the sanitizers and run it.
+2. Screens: every Formula Solver screen from the simulator against
+   formtest_screens.txt (a hash of each; the real OS has no such screens, so
+   they were checked by eye). -v saves them in out/form/; after a change look
+   at those, then --update. With CG100+'s extras off (SIM_VANILLA) TOOLS must
+   do nothing on Equation's type screen.
+Run without SIM_VANILLA."""
+import hashlib, io, os, re, subprocess, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = HERE + '/../src'
+SIM = HERE + '/../sim/build/sim'
+VERBOSE, UPDATE = '-v' in sys.argv, '--update' in sys.argv
+
+DROP = '2 0 EXE 0 EXE DOWN 9 DOT 8 EXE'                     # s=20 u=0 a=9.8
+TWICE = '1 5 EXE 2 0 EXE DOWN MINUS 9 DOT 8 EXE'            # s=15 u=20 a=-9.8
+BEAM = '6 EXE 1 0 0 EXE 1 EXE 5 EXE 5 0 EXE 2 EXE'
+SCREENS = {
+    'popup': 'TOOLS',
+    'popup_back': 'TOOLS BACK',
+    'suvat': 'TOOLS 1',
+    'suvat_filled': 'TOOLS 1 ' + DROP,
+    'suvat_result': 'TOOLS 1 ' + DROP + ' NEXTTAB',
+    'suvat_execute': 'TOOLS 1 ' + DROP + ' DOWN EXE',
+    'result_back': 'TOOLS 1 ' + DROP + ' NEXTTAB BACK',
+    'form_back': 'TOOLS 1 2 0 EXE BACK',
+    'kept': 'TOOLS 1 2 0 EXE BACK TOOLS 1',
+    'two_first': 'TOOLS 1 ' + TWICE + ' NEXTTAB',
+    'two_second': 'TOOLS 1 ' + TWICE + ' NEXTTAB RIGHT',
+    'small_number': 'TOOLS 1 DOWN 0 EXE DOT 0 0 0 1 5 EXE DOWN 1 0 EXE NEXTTAB',
+    'long_number': 'TOOLS 1 DOWN MINUS 1 DOT 2 3 4 5 6 7 8 9 1 2 EXP10 1 5 EXE UP',
+    'typing': 'TOOLS 1 SQRT 2',
+    'typing_tall_top': 'TOOLS 1 1 FRAC 2',
+    'typing_tall_bottom': 'TOOLS 1 DOWN DOWN DOWN DOWN 1 FRAC 2',
+    'edit': 'TOOLS 1 2 0 EXE UP OK',
+    'edit_emptied': 'TOOLS 1 2 0 EXE UP OK AC EXE',
+    'edit_cancelled': 'TOOLS 1 2 0 EXE UP 5 BACK',
+    'shift': 'TOOLS 1 SHIFT',
+    'err_not_enough': 'TOOLS 1 2 0 EXE NEXTTAB',
+    'err_no_solution': 'TOOLS 1 2 5 EXE 2 0 EXE DOWN MINUS 1 0 EXE NEXTTAB',
+    'err_range': 'TOOLS 1 DOWN DOWN DOWN DOWN MINUS 2 EXE NEXTTAB',
+    'err_syntax': 'TOOLS 1 2 PLUS EXE',
+    'proj': 'TOOLS 2',
+    'proj_emptied_default': 'TOOLS 2 DOWN DOWN DEL',
+    'proj_result': 'TOOLS 2 2 0 EXE 3 5 EXE NEXTTAB',
+    'proj_two_angles': 'TOOLS 2 2 0 EXE DOWN DOWN DOWN DOWN 3 0 EXE NEXTTAB',
+    'proj_straight_up': 'TOOLS 2 2 0 EXE 9 0 EXE NEXTTAB',
+    'forces': 'TOOLS 3',
+    'forces_result': 'TOOLS 3 3 0 EXE 5 EXE DOWN DOT 2 EXE 4 0 EXE NEXTTAB',
+    'down': 'TOOLS 4',
+    'down_result': 'TOOLS 4 3 0 EXE 4 EXE DOWN DOT 2 EXE 0 EXE NEXTTAB',
+    'moments': 'TOOLS 5',
+    'moments_bottom': 'TOOLS 5 UP UP',
+    'moments_filled': 'TOOLS 5 ' + BEAM,
+    'moments_result': 'TOOLS 5 ' + BEAM + ' NEXTTAB',
+}
+
+
+def screen(keys, vanilla=False):
+    env = dict(os.environ, SIM_APP='equation')
+    env.pop('SIM_VANILLA', None)
+    if vanilla:
+        env['SIM_VANILLA'] = '1'
+    return subprocess.run([SIM] + keys.split(), env=env, capture_output=True, check=True).stdout
+
+
+exe = '/tmp/formtest-%d' % os.getpid()
+subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-DXF_HOST', '-I', SRC, '-o', exe,
+                       HERE + '/formtest.c', SRC + '/x_formula.c', SRC + '/cas.c', '-lm'])
+run = subprocess.run([exe] + (['-v'] if VERBOSE else []), capture_output=True, text=True)
+os.remove(exe)
+print(run.stdout + run.stderr, end='')
+m = re.search(r'passed (\d+) of (\d+)', run.stdout)
+passed, total = (int(m[1]), int(m[2])) if m else (0, 1)
+
+subprocess.check_call([HERE + '/../sim/build.sh'])
+listing = HERE + '/formtest_screens.txt'
+want = dict(line.split() for line in open(listing)) if os.path.exists(listing) else {}
+got = {}
+for name, keys in SCREENS.items():
+    ppm = screen(keys)
+    got[name] = hashlib.sha1(ppm).hexdigest()
+    if VERBOSE:
+        from PIL import Image
+        os.makedirs(HERE + '/out/form', exist_ok=True)
+        Image.open(io.BytesIO(ppm)).save(HERE + '/out/form/%s.png' % name)
+if UPDATE:
+    open(listing, 'w').write(''.join('%s %s\n' % kv for kv in got.items()))
+    want = got
+checks = [(name, want.get(name) == got[name]) for name in SCREENS]
+checks.append(('vanilla TOOLS', screen('TOOLS', True) == screen('', True)))
+for name, ok in checks:
+    if not ok:
+        print('FAIL screen', name)
+passed += sum(ok for _, ok in checks)
+total += len(checks)
+print('passed %d of %d' % (passed, total))
+sys.exit(passed != total)

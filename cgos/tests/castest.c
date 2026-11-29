@@ -1,0 +1,82 @@
+/* Host harness for cas.c: one command per line on stdin.
+     parse E | expand E | diff E   (d/dx)   | zero E (expand, then "ZERO" if it is exactly 0)
+   Output: "OK <text>" (Python/SymPy syntax) or "ERR <code>". */
+#include "cas.h"
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+static void show_work(void)
+{
+    static char t[4096];
+    if(!getenv("CAS_WORK")) return;
+    for(int i = 0; i < cas_work_n(); i++) {
+        t[0] = 0;
+        if(cas_work_expr(i)) cas_text(cas_work_expr(i), t, sizeof t);
+        fprintf(stderr, "    | %s %s\n", cas_work_label(i), t);
+    }
+}
+int main(void)
+{
+    static char in[4096], out[16384];
+    while(fgets(in, sizeof in, stdin)) {
+        in[strcspn(in, "\r\n")] = 0;
+        char *sp = strchr(in, ' ');
+        if(!sp) { puts("ERR 9"); continue; }
+        *sp++ = 0;
+        cas_reset();
+        cas_work_reset();
+        if(!strcmp(in, "simult")) {                  /* simult E;E[;E] */
+            cx e[3]; int n = 0, st; char *p = sp, *q;
+            while(n < 3 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
+            cx r = cas_simult(e, n, &st);
+            if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }
+            if(st) { printf("OK STATUS %d\n", st); continue; }
+            cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
+        }
+        if(!strcmp(in, "tool")) {       /* tool NAME;arg;arg... */
+            cx e[6] = { 0 }; int n = 0; char *p = sp, *q, *name = sp;
+            q = strchr(p, ';'); if(!q) { puts("ERR 9"); continue; } *q = 0; p = q + 1;
+            while(n < 6 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
+            cx r = 0; double w = 0; int64_t k = 5;
+            if(!strcmp(name, "compsq")) r = cas_compsq(e[0], S_X);
+            else if(!strcmp(name, "polydiv")) r = cas_polydiv(e[0], e[1], S_X);
+            else if(!strcmp(name, "sum")) r = cas_sumseries(e[0], S_R, e[1], e[2]);
+            else if(!strcmp(name, "newton")) { if(n > 2) c_integer(e[2], &k); r = cas_newton(e[0], S_X, e[1], (int)k); }
+            else if(!strcmp(name, "trap")) { c_integer(e[3], &k); r = cas_trap(e[0], S_X, e[1], e[2], (int)k); }
+            else if(!strcmp(name, "implicit")) r = cas_implicit(e[0], S_X, 24);
+            else if(!strcmp(name, "param")) r = cas_paramdiff(e[0], e[1], 19);
+            else if(!strcmp(name, "verify")) { int v = cas_verify(e[0], e[1], S_X, &w); printf("OK VERIFY %d\n", v); continue; }
+            if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }
+            cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
+        }
+        if(!strcmp(in, "dsolve") || !strcmp(in, "dsolve2") || !strcmp(in, "dsolvec")) {   /* fields split by ; */
+            cx e[6] = { 0 }; int n = 0; char *p = sp, *q;
+            while(n < 6 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
+            cx r = !strcmp(in, "dsolve") ? cas_dsolve(e[0], S_X, 24, 0, 0)
+                 : !strcmp(in, "dsolvec") ? cas_dsolve(e[0], S_X, 24, e[1], e[2])
+                 : cas_dsolve2(e[0], e[1], e[2], n > 3 ? e[3] : 0, S_X, 24, n > 5 ? e[4] : 0, n > 5 ? e[5] : 0);
+            if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }
+            cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
+        }
+        cx a = cas_parse(sp);
+        if(a && !strcmp(in, "expand")) a = cas_expand(a);
+        if(a && !strcmp(in, "diff")) a = cas_diff(a, S_X);
+        if(a && !strcmp(in, "zero")) a = cas_simplify(a);
+        if(a && !strcmp(in, "simplify")) a = cas_simplify(a);
+        if(a && !strcmp(in, "factor")) a = cas_factor(a);
+        if(a && !strcmp(in, "integrate")) a = cas_integrate(a, S_X);
+        if(a && !strcmp(in, "partfrac")) a = cas_partfrac(a, S_X);
+        if(a && !strcmp(in, "series")) a = cas_series(a, S_X, 4);
+        if(a && !strcmp(in, "rformrad")) a = cas_rform(a, S_X, 0, c_sym(S_PI));
+        if(a && !strcmp(in, "rformdeg")) a = cas_rform(a, S_X, 0, c_int(180));
+        if(a && !strcmp(in, "binomial")) { cx v; a = cas_binomial(a, S_X, 3, &v); if(a && v) a = c_list((cx[]){ a, v }, 2); }
+        if(a && !strcmp(in, "trigrad")) a = cas_trigsolve(a, S_X, c_int(0), c_mul(c_int(2), c_sym(S_PI)), c_sym(S_PI));
+        if(a && !strcmp(in, "trigdeg")) a = cas_trigsolve(a, S_X, c_int(0), c_int(360), c_int(180));
+        if(a && !strcmp(in, "ineq")) { bool all; a = cas_solve_ineq(a, S_X, &all); if(a && all) { puts("OK ALL"); continue; } }
+        if(a && !strcmp(in, "solve")) a = cas_solve(a, cas_main_symbol(a));
+        if(!a || cas_error) { printf("ERR %d\n", cas_error); continue; }
+        cas_text(a, out, sizeof out);
+        printf("OK %s\n", out); fflush(stdout); show_work();
+    }
+    return 0;
+}

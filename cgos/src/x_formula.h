@@ -1,0 +1,49 @@
+/* CG100+: the Formula Solver (A-level mechanics), a CG100+ extra in the
+   Equation app: TOOLS on its type screen. The engine (XF_HOST builds only
+   that: tests/formtest.c) is one table of forms; a form is its fields and
+   equations "= 0" in the fields' letters. */
+#ifndef X_FORMULA_H
+#define X_FORMULA_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define XF_NFORMS 5
+#define XF_MAXF 10          /* fields of a form */
+#define XF_MAXE 7           /* equations of a form */
+#define XF_SOLS 4           /* solution sets kept */
+
+/* the range a field's roots are looked for in (a typed value must be in it) */
+enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE };      /* XF_ANGLE: 0..90, degrees */
+
+/* what a field holds in a new form */
+enum { XF_EMPTY, XF_ZERO, XF_NINE8 };
+
+typedef struct {
+    char sym;               /* its letter in the equations (A-Z) */
+    uint8_t range, def;
+    char const *name;       /* Casio codes, as shown */
+    char const *unit;       /* Casio codes */
+} xf_field_t;
+
+typedef struct {
+    char const *menu, *title;
+    uint8_t nf, ne;
+    xf_field_t const *f;
+    char const *const *eq;
+} xf_form_t;
+
+extern xf_form_t const xf_forms[XF_NFORMS];
+
+enum { XF_OK, XF_NOT_ENOUGH, XF_NO_SOLUTION, XF_RANGE, XF_NOTHING, XF_MEMORY };
+
+/* known[i]: field i's value, NAN if unknown. XF_OK: *n sets (1..XF_SOLS) in
+   sol, each with every field filled in. XF_RANGE: *n is the field whose value
+   is outside its range. XF_NOTHING: no unknowns, and the values agree. */
+int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n);
+
+/* The popup of forms over behind(), then the form picked, until it is left.
+   True: HOME was pressed. */
+bool x_formula_menu(void (*behind)(void));
+
+#endif

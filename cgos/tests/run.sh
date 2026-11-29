@@ -9,6 +9,7 @@ REF=${CG_REF:-$HOME/dev/cg100/emu/ref}
 [ -e ref ] || ln -s "$REF" ref
 [ -e sim ] || ln -s ../sim/build sim
 ../sim/build.sh
+export SIM_VANILLA=1      # the suites compare with the real OS: CG100+'s extra menu items hidden
 mkdir -p out
 SUITES=${*:-$(cut -d' ' -f1 baseline.txt)}
 for n in $SUITES; do

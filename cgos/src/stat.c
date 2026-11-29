@@ -22,6 +22,8 @@
 #include "math2d.h"
 #include "eval.h"
 #include "statmath.h"
+#include "vars.h"
+#include "binomtest.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -30,13 +32,14 @@
 extern bopti_image_t img_stat_status, img_stat_tabs, img_dist_execute;
 extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
 bool keypad_type(cursor_t *c, int k);
+int keypad_mod(void);
 
 #define BLUE  0x001f
 #define CYAN  0x07ff
 #define NEG   ((char)0x87)
 
-#define NLIST 26
-#define LROWS SM_MAX
+#define NLIST VARS_LISTS
+#define LROWS VARS_LIST_MAX
 
 enum { TB_LIST, TB_CALC_SETUP, TB_RESULTS, TB_GRAPH_SETUP, TB_TEST_SETUP,
        TB_GRAPH_MORE, TB_GRAPH, TB_PIE, TB_TEST_RESULTS };
@@ -45,8 +48,7 @@ enum { TB_LIST, TB_CALC_SETUP, TB_RESULTS, TB_GRAPH_SETUP, TB_TEST_SETUP,
 enum { SC_LIST, SC_SETUP, SC_SUB, SC_OUT };
 enum { ST_CALC, ST_GRAPH, ST_TEST, ST_INTERVAL };
 
-static double lists[NLIST][LROWS];
-static int len[NLIST];
+/* the lists themselves are the shared variables (vars.h) */
 static int list_colour[NLIST];          /* Tools > Color; 0 black */
 
 static int screen;
@@ -74,8 +76,9 @@ static double hist_start = 1, hist_width = 1;
 static double zoom = 1, zoom_before = 1;   /* Tools > Zoom, about the middle */
 
 /* Tests and intervals */
-enum { T_Z, T_T };
+enum { T_Z, T_T, T_BINOM };             /* T_BINOM: CG100+'s exact binomial test */
 static int ttype, itype;
+static double bin_x, bin_n = 10, bin_p = 0.5, tlevel = 0.05;   /* CG100+: the binomial test's inputs, and the level */
 static int tdata_tail;                  /* 0 not equal, 1 less, 2 greater */
 static double mu0, sigma = 1, clevel = 0.95;
 static int tlist = 0, tfreq = -1, tcolour = 1;
@@ -302,6 +305,14 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
 
 static int menu_at;     /* the row a Tools menu opens on */
 
+/* The VARIABLE key: the shared menu, with this app's way of dimming */
+static void variables(cursor_t *c, void (*behind)(void))
+{
+    varmenu_whole_frame = true;
+    varmenu_run(c, behind);
+    varmenu_whole_frame = false;
+}
+
 static int labels_menu(char const *title, char const *const *l, int n, unsigned sub,
                        void (*behind)(void))
 {
@@ -348,12 +359,13 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         put_text(x + (cw - 2) / 2 - os_text_width(OSF_MENU, t) / 2, 28, OSF_MENU,
                  on && lrow == -1 ? OS_WHITE : OS_BLACK, t);
         if(on && lrow == 0) bar(x, 47, x + cw - 2, 69, OS_BLACK);
+        put_text(x + 6, 51, OSF_MENU, on && lrow == 0 ? OS_WHITE : OS_BLACK, vars_list_sub(l));
         for(int r = 0; r < 4; r++) {
             int i = ltop + r, y = 71 + rh * r;
             bool s = on && lrow == i;
             if(s) bar(x, y, x + cw - 2, y + rh, OS_BLACK);
-            if(i <= len[l]) {
-                cell_text(lists[l][i - 1], t, sizeof t);
+            if(i <= vars_list_len(l)) {
+                cell_text(vars_list_get(l, i - 1), t, sizeof t);
                 put_text(x + cw - 4 - os_text_width(OSF_MENU, t), y + 4 + down, OSF_MENU,
                          s ? OS_WHITE : popup_colours[list_colour[l]], t);
             }
@@ -365,9 +377,14 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         put_text(38 - os_text_width(OSF_MENU, t), 75 + down + rh * r, OSF_MENU, OS_BLACK, t);
     }
     if(e) m2_draw(e, 0, at_bottom(168), c);
-    else if(lrow >= 1 && lrow <= len[lcol]) {
+    else if(lrow >= 1 && lrow <= vars_list_len(lcol)) {
         char t[32];
-        fit_text(lists[lcol][lrow - 1], 20, t, sizeof t);
+        fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);
+        put_text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK,
+                 t);
+    }
+    else if(lrow == 0) {
+        char const *t = vars_list_sub(lcol);
         put_text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK,
                  t);
     }
@@ -375,6 +392,11 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
 }
 
 static void draw_list(void) { draw_list_at(NULL, NULL); }
+
+/* The List Editor behind a popup while a cell is being typed */
+static expr_t const *edit_e;
+static cursor_t const *edit_c;
+static void draw_list_edit(void) { draw_list_at(edit_e, edit_c); }
 
 static void error_box(char const *title, void (*behind)(void))
 {
@@ -395,15 +417,24 @@ static bool types_something(int k)
     }
 }
 
+#define FIRST_VARIABLE (-3)     /* enter_cell: the VARIABLE key on a cell */
+
+/* Types into the cell under the cursor. first: a key, -1 the cell's value,
+   -2 nothing, FIRST_VARIABLE the Variable menu's pick (measured: the popup is
+   over the list, and picking starts the entry with the name) */
 static void enter_cell(int first)
 {
     if(lrow < 1) return;
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
     if(first >= 0) keypad_type(&c, first);
-    else {
+    else if(first == FIRST_VARIABLE) {
+        variables(&c, draw_list);
+        if(m2_empty(e)) { m2_free(e); return; }
+    }
+    else if(first == -1) {
         char t[32];
-        fit_text(lists[lcol][lrow - 1], 20, t, sizeof t);
+        fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);
         m2_insert_string(&c, t);
     }
     while(1) {
@@ -416,39 +447,102 @@ static void enter_cell(int first)
             double v;
             m2_to_ascii(e, ascii, sizeof ascii);
             if(!ev_value(ascii, &v)) { error_box("Syntax ERROR", draw_list); continue; }
-            lists[lcol][lrow - 1] = v;
-            if(lrow > len[lcol]) len[lcol] = lrow;
+            if(!vars_list_set(lcol, lrow - 1, v)) { error_box("Memory ERROR", draw_list); continue; }
             if(lrow < LROWS) lrow++;
             break;
         }
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        if(k == K_VARIABLE) {
+            edit_e = e;
+            edit_c = &c;
+            variables(&c, draw_list_edit);
+            continue;
+        }
         keypad_type(&c, k);
+    }
+    m2_free(e);
+}
+
+/* The SUB name: plain text, 8 characters at most (measured). EXE stores it and
+   goes to row 1; a list with no elements gets one, 0 (measured). */
+static void enter_sub(int first)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    cursor_t c = { e, 0 };
+    int k = first;
+    while(1) {
+        if(k >= 0) {
+            char before[2 * VARS_SUB_MAX + 2], after[96];
+            m2_to_linear(e, before, sizeof before);
+            if(k == K_VARIABLE) {
+                edit_e = e;
+                edit_c = &c;
+                variables(&c, draw_list_edit);
+            }
+            else keypad_type(&c, k);
+            /* characters only, and no more than fit: else as it was */
+            bool ok = c.e == e && e->n <= VARS_SUB_MAX;
+            for(int i = 0; ok && i < e->n; i++) ok = e->it[i].kind == IT_CHAR;
+            m2_to_linear(e, after, sizeof after);
+            if(!ok || strlen(after) > 2 * VARS_SUB_MAX) {
+                m2_clear(e);
+                c.e = e;
+                c.pos = 0;
+                m2_insert_string(&c, before);
+            }
+        }
+        draw_list_at(e, &c);
+        dupdate();
+        k = key_wait();
+        if(k == K_EXE || k == K_OK) {
+            if(m2_empty(e) && !vars_list_sub(lcol)[0]) break;
+            char t[2 * VARS_SUB_MAX + 2];
+            m2_to_linear(e, t, sizeof t);
+            if(t[0] && !vars_list_len(lcol)) vars_list_resize(lcol, 1);
+            vars_set_list_sub(lcol, t);
+            lrow = 1;
+            break;
+        }
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; k = -1; }
     }
     m2_free(e);
 }
 
 static void list_delete_value(void)
 {
-    if(lrow < 1 || lrow > len[lcol]) return;
-    for(int i = lrow; i < len[lcol]; i++) lists[lcol][i - 1] = lists[lcol][i];
-    len[lcol]--;
+    int n = vars_list_len(lcol);
+    if(lrow < 1 || lrow > n) return;
+    double *v = vars_list_data(lcol);
+    memmove(v + lrow - 1, v + lrow, (n - lrow) * sizeof *v);
+    vars_list_resize(lcol, n - 1);
 }
 
 static void sort_list(bool down)
 {
-    for(int i = 1; i < len[lcol]; i++) {
-        double t = lists[lcol][i];
+    int n = vars_list_len(lcol);
+    double *v = vars_list_data(lcol);
+    for(int i = 1; i < n; i++) {
+        double t = v[i];
         int j = i;
-        while(j > 0 && (down ? lists[lcol][j - 1] < t : lists[lcol][j - 1] > t)) {
-            lists[lcol][j] = lists[lcol][j - 1];
+        while(j > 0 && (down ? v[j - 1] < t : v[j - 1] > t)) {
+            v[j] = v[j - 1];
             j--;
         }
-        lists[lcol][j] = t;
+        v[j] = t;
     }
+    vars_touch();
 }
 
+/* A list goes with its SUB name (measured) */
+static void delete_list(int l)
+{
+    vars_set_list_sub(l, "");
+    vars_list_resize(l, 0);
+}
 
 
 static void colour_value(int i, int y, bool sel)
@@ -487,6 +581,21 @@ static int ask(char const *title, char const *const *items, int n, void (*behind
     return sel;
 }
 
+static bool ask_delete(char const *title)
+{
+    static char const *const yn[2] = { "OK", "Cancel" };
+    return ask(title, yn, 2, draw_list) == 0;
+}
+
+/* Tools > Delete > All Lists, and the AC key on the List Editor (measured) */
+static void delete_all_lists(void)
+{
+    if(!ask_delete("Delete All Lists?")) return;
+    for(int l = 0; l < NLIST; l++) delete_list(l);
+    lrow = 1;
+    ltop = 1;
+}
+
 /* One run of the List Editor's Tools: the row picked, or -1; *again when its
    sub-list was left with BACK (the OS then shows Tools once more) */
 static int list_tools_once(int at, bool *again)
@@ -516,7 +625,7 @@ static int list_tools_once(int at, bool *again)
         if(q == 0) sort_list(false);
         if(q == 1) sort_list(true);
         if(q == 2) lrow = 1;
-        if(q == 3) lrow = len[lcol] ? len[lcol] : 1;
+        if(q == 3) lrow = vars_list_len(lcol) ? vars_list_len(lcol) : 1;
     }
     if(r == 1) enter_cell(-1);
     if(r == 2) {
@@ -524,20 +633,18 @@ static int list_tools_once(int at, bool *again)
         int q = labels_menu("Tools > Delete", d, 3, 0, draw_list);
         if(q < 0) *again = true;
         if(q == 0) list_delete_value();
-        if(q == 1) len[lcol] = 0;
-        if(q == 2) {
-            static char const *const yn[2] = { "OK", "Cancel" };
-            if(ask("Delete All Lists?", yn, 2, draw_list) == 0) {
-                memset(len, 0, sizeof len);
-                lrow = 1;
-                ltop = 1;
-            }
+        if(q == 1 && ask_delete("Delete One List?")) {
+            delete_list(lcol);
+            if(lrow > 1) lrow = ltop = 1;
         }
+        if(q == 2) delete_all_lists();
     }
-    if(r == 3 && lrow >= 1 && lrow <= len[lcol] && len[lcol] < LROWS) {
-        for(int i = len[lcol]; i >= lrow; i--) lists[lcol][i] = lists[lcol][i - 1];
-        lists[lcol][lrow - 1] = 0;
-        len[lcol]++;
+    int n = vars_list_len(lcol);
+    if(r == 3 && lrow >= 1 && lrow <= n && vars_list_resize(lcol, n + 1)) {
+        double *v = vars_list_data(lcol);
+        memmove(v + lrow, v + lrow - 1, (n + 1 - lrow) * sizeof *v);
+        v[lrow - 1] = 0;
+        vars_touch();
     }
     if(r == 5) {
         popitem_t o[7];
@@ -601,7 +708,7 @@ static char const *const graph_long[G_COUNT] = { "None", "Scatter Plot", "xy Lin
 /* The lines of a form under its title */
 enum { F_CTYPE, F_XL1, F_FR1, F_XL2, F_YL2, F_FR2, F_G1, F_G2, F_G3, F_GX, F_GY, F_GF,
        F_MARK, F_GCOL, F_TTYPE, F_ITYPE, F_DATA, F_MU, F_MU0, F_SIGMA, F_CLEVEL, F_TLIST,
-       F_TFREQ, F_TCOL,
+       F_TFREQ, F_TCOL, F_BX, F_BN, F_BP, F_LEVEL,
        F_OUTLIERS, F_BOXC, F_WHISK, F_OUTC, F_MEDC, F_PDATA, F_PDISP, F_PAREA, F_PBORDER,
        F_D1, F_D2, F_D3, F_STICK, F_A1, F_B1, F_A2, F_B2, F_A3, F_B3, F_AREA, F_BORDER, F_EXEC };
 
@@ -643,10 +750,14 @@ static int form_lines(int *k)
         }
     }
     else if(stype == ST_GRAPH) { k[n++] = F_G1; k[n++] = F_G2; k[n++] = F_G3; }
+    else if(stype == ST_TEST && ttype == T_BINOM) {
+        k[n++] = F_TTYPE; k[n++] = F_MU; k[n++] = F_BP; k[n++] = F_BX; k[n++] = F_BN; k[n++] = F_LEVEL;
+    }
     else if(stype == ST_TEST) {
         k[n++] = F_TTYPE; k[n++] = F_DATA; k[n++] = F_MU; k[n++] = F_MU0;
         if(ttype == T_Z) k[n++] = F_SIGMA;
         k[n++] = F_TLIST; k[n++] = F_TFREQ; k[n++] = F_TCOL;
+        if(os_extras) k[n++] = F_LEVEL;         /* CG100+: for the conclusion line */
     }
     else {
         k[n++] = F_ITYPE; k[n++] = F_DATA; k[n++] = F_CLEVEL;
@@ -659,7 +770,8 @@ static int form_lines(int *k)
 
 static double *form_value(int f)
 {
-    return f == F_MU0 ? &mu0 : f == F_SIGMA ? &sigma : f == F_CLEVEL ? &clevel : NULL;
+    return f == F_MU0 ? &mu0 : f == F_SIGMA ? &sigma : f == F_CLEVEL ? &clevel
+         : f == F_BX ? &bin_x : f == F_BN ? &bin_n : f == F_BP ? &bin_p : f == F_LEVEL ? &tlevel : NULL;
 }
 
 static void mark_art(int x, int y, int mark, uint16_t c)
@@ -692,7 +804,11 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     graph_t const *g = &graphs[gsel];
     switch(f) {
     case F_CTYPE: put_text(0, y, OSF_MATH, fg, calc_names[ctype]); break;
-    case F_TTYPE: put_text(0, y, OSF_MATH, fg, ttype == T_Z ? "1-Sample Z Test" : "1-Sample t Test"); break;
+    case F_TTYPE: put_text(0, y, OSF_MATH, fg, ttype == T_BINOM ? "Binomial Test" : ttype == T_Z ? "1-Sample Z Test" : "1-Sample t Test"); break;
+    case F_BX: label = "x"; fit_text(bin_x, 10, val, sizeof val); break;
+    case F_BN: label = "n"; fit_text(bin_n, 10, val, sizeof val); break;
+    case F_BP: label = "p0"; fit_text(bin_p, 10, val, sizeof val); break;
+    case F_LEVEL: label = "Level"; fit_text(tlevel, 10, val, sizeof val); break;
     case F_ITYPE: put_text(0, y, OSF_MATH, fg, itype == T_Z ? "1-Sample Z Interval" : "1-Sample t Interval"); break;
     case F_XL1: label = "1Var XList"; cx = 216; list_name(c1x, val, sizeof val); break;
     case F_FR1: label = "1Var Freq"; cx = 216; list_name(c1f, val, sizeof val); break;
@@ -711,8 +827,8 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_GCOL: lx = 0; cx = 216; label = "Color"; break;
     case F_DATA: label = "Data"; snprintf(val, sizeof val, "List"); break;
     case F_MU:
-        label = "\xe6\x4b";
-        snprintf(val, sizeof val, "%s\xe6\x4b" "0",
+        label = ttype == T_BINOM && stype == ST_TEST ? "p" : "\xe6\x4b";
+        snprintf(val, sizeof val, ttype == T_BINOM && stype == ST_TEST ? "%sp0" : "%s\xe6\x4b" "0",
                  tdata_tail == 0 ? "\x11" : tdata_tail == 1 ? "<" : ">");
         break;
     case F_MU0: label = "\xe6\x4b" "0"; fit_text(mu0, 10, val, sizeof val); break;
@@ -820,6 +936,8 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
 
 static void draw_form(void) { draw_form_at(NULL, NULL); }
 
+/* (the OS ignores VARIABLE on the setup forms and Select List No.: checked on
+   the emulator) */
 static int edit_value(int f, int first)
 {
     double *v = form_value(f);
@@ -857,20 +975,69 @@ static int edit_value(int f, int first)
     return move;
 }
 
+/* "Select List No." (measured, OS 02.20, on every list field): the Enter
+   Value panel, rows 53-184, its title over a dotted rule at 108; the label at
+   (48, 115); the number in the maths font from (288, 144) over a 2-row
+   underline at rows 168-169, x 288-326. A whole number 1-26 is taken. */
+static cursor_t lno;
+static void draw_list_no(void)
+{
+    draw_form();
+    popup_dim();
+    popup_frame(53, 132);
+    pop_text(48, 67, OSF_MENU, OS_BLACK, "Select List No.");
+    for(int x = 32; x <= 344; x += 2) pop_px(x, 108, OS_BLACK);
+    pop_text(48, 115, OSF_MENU, OS_BLACK, "List[1~26]:");
+    m2_draw(lno.e, at_mid_x(288), at_mid_y(144), &lno);
+    pop_bar(288, 168, 326, 169, OS_BLACK);
+}
+
+static bool list_no(int *l, int first)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    lno.e = e;
+    lno.pos = 0;
+    if(first >= 0) keypad_type(&lno, first);
+    bool ok = false;
+    key_wait_release();
+    while(1) {
+        draw_list_no();
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) {
+            char ascii[160];
+            double r;
+            m2_to_ascii(e, ascii, sizeof ascii);
+            if(m2_empty(e)) break;
+            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_list_no); continue; }
+            /* measured: 27 gives "Out of Domain" over the dimmed dialog */
+            if(r != floor(r) || r < 1 || r > NLIST) {
+                popup_message("Out of Domain", NULL, draw_list_no);
+                continue;
+            }
+            *l = (int)r - 1;
+            ok = true;
+            break;
+        }
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_AC) { m2_clear(e); lno.e = e; lno.pos = 0; continue; }
+        keypad_type(&lno, k);
+    }
+    key_wait_release();
+    m2_free(e);
+    return ok;
+}
+
 /* A list for a field: "1" first when none is allowed */
 static void pick_list(char const *title, int *l, bool one)
 {
-    static char name[NLIST + 1][8];
-    char const *items[NLIST + 1];
-    int n = 0;
-    if(one) items[n++] = "1";
-    for(int i = 0; i < NLIST; i++) {
-        snprintf(name[i], sizeof name[i], "List%d", i + 1);
-        items[n++] = name[i];
-    }
-    int cur = *l + (one ? 1 : 0);
-    int r = pick(title, items, n, cur, 0, cur, draw_form);
-    if(r >= 0) *l = r - (one ? 1 : 0);
+    if(!one) { list_no(l, -1); return; }
+    static char const *const items[2] = { "1", "List" };
+    int cur = *l >= 0;
+    int r = pick(title, items, 2, cur, 0, cur, draw_form);
+    if(r == 0) *l = -1;
+    if(r == 1) list_no(l, -1);
 }
 
 static void colour_popup(int *colour)
@@ -898,8 +1065,8 @@ static void select_type(void)
 
 static void test_type_popup(void)
 {
-    static char const *const top[5] = { "Z Test", "t Test", "\xe6\x56\xe5\xc2 Test",
-        "2-Sample F Test", "ANOVA" };
+    static char const *const top[6] = { "Z Test", "t Test", "\xe6\x56\xe5\xc2 Test",
+        "2-Sample F Test", "ANOVA", "Binomial Test" };      /* the last: CG100+ */
     static char const *const zs[4] = { "1-Sample Z Test", "2-Sample Z Test",
         "1-Prop Z Test", "2-Prop Z Test" };
     static char const *const ts[3] = { "1-Sample t Test", "2-Sample t Test",
@@ -908,7 +1075,8 @@ static void test_type_popup(void)
         "\xe6\x56\xe5\xc2 Two-Way Test" };
     int sel = 0;
     while(1) {
-        int r = pick("Select Hypothesis Test:", top, 5, ttype, 7, sel, draw_form);
+        int r = pick("Select Hypothesis Test:", top, os_extras ? 6 : 5, ttype == T_BINOM ? 5 : ttype, 7, sel, draw_form);
+        if(r == 5) { ttype = T_BINOM; return; }
         if(r < 0 || r > 2) return;
         sel = r;
         int q = pick("Select Hypothesis Test:", r == 0 ? zs : r == 1 ? ts : cs,
@@ -944,14 +1112,25 @@ static void interval_type_popup(void)
 
 #define MAXLINES (SM_MAX + 16)
 typedef struct { char name[8]; char val[40]; char sign; } rline_t;
-static rline_t rl[MAXLINES];
-static int nrl;
+static rline_t *rl;         /* from the heap: 1-Variable can list hundreds of modes */
+static int nrl, rlcap;
 static char const *out_title;
 static sm_reg_t reg;
 
+static bool room(void)
+{
+    if(nrl >= MAXLINES) return false;
+    if(nrl < rlcap) return true;
+    rline_t *p = realloc(rl, (rlcap + 32) * sizeof *p);
+    if(!p) return false;
+    rl = p;
+    rlcap += 32;
+    return true;
+}
+
 static void add(char const *name, double v)
 {
-    if(nrl >= MAXLINES) return;
+    if(!room()) return;
     snprintf(rl[nrl].name, sizeof rl[nrl].name, "%s", name);
     fit_text(v, 10, rl[nrl].val, sizeof rl[nrl].val);
     rl[nrl].sign = '=';
@@ -961,28 +1140,43 @@ static void add(char const *name, double v)
 /* a line written from x = 0: the regression's formula */
 static void add_text(char const *t)
 {
-    if(nrl >= MAXLINES) return;
+    if(!room()) return;
     rl[nrl].sign = 0;
     snprintf(rl[nrl].val, sizeof rl[nrl].val, "%s", t);
     nrl++;
 }
 
+/* The rows a calculation or graph works on, from the heap on first use */
+static double *gx, *gy, *gf;
+static bool work_arrays(void)
+{
+    if(!gx && (gx = malloc(3 * SM_MAX * sizeof *gx))) {
+        gy = gx + SM_MAX;
+        gf = gy + SM_MAX;
+        memset(gx, 0, 3 * SM_MAX * sizeof *gx);
+    }
+    return gx != NULL;
+}
+
 /* x, y and frequency from the lists; the rows, or 0 with *why set */
 static int gather(int xl, int yl, int fl, double *x, double *y, double *f, char const **why)
 {
-    int n = len[xl];
+    int n = vars_list_len(xl);
     if(!n) { *why = "No data"; return 0; }
-    if((yl >= 0 && len[yl] != n) || (fl >= 0 && len[fl] != n)) { *why = "Dimension ERROR"; return 0; }
+    if((yl >= 0 && vars_list_len(yl) != n) || (fl >= 0 && vars_list_len(fl) != n)) {
+        *why = "Dimension ERROR";
+        return 0;
+    }
+    if(n > SM_MAX || !x) { *why = "Memory ERROR"; return 0; }
     for(int i = 0; i < n; i++) {
-        x[i] = lists[xl][i];
-        if(y) y[i] = yl >= 0 ? lists[yl][i] : 0;
-        f[i] = fl >= 0 ? lists[fl][i] : 1;
+        x[i] = vars_list_get(xl, i);
+        if(y) y[i] = yl >= 0 ? vars_list_get(yl, i) : 0;
+        f[i] = fl >= 0 ? vars_list_get(fl, i) : 1;
         if(f[i] < 0) { *why = "Math ERROR"; return 0; }
     }
     return n;
 }
 
-static double gx[SM_MAX], gy[SM_MAX], gf[SM_MAX];
 static sm_one_t one, two;
 
 #define Y_EQ "\xe6\xf0="
@@ -1063,9 +1257,40 @@ static char const *calculate(void)
     return NULL;
 }
 
+/* CG100+: the exact binomial test (STH01) with its conclusion (STH02) */
+static char const *binom_run(void)
+{
+    nrl = 0;
+    int n = (int)bin_n, x = (int)bin_x;
+    if(bin_n != n || bin_x != x || n < 1 || n > BINOM_MAXN) return "Argument ERROR";
+    double *w = malloc((n + 1) * sizeof *w);
+    if(!w) return "Memory ERROR";
+    binom_result_t b;
+    int ok = binom_test(x, n, bin_p, tlevel, tdata_tail == 1 ? -1 : tdata_tail == 2 ? 1 : 2, &b, w);
+    free(w);
+    if(!ok) return "Argument ERROR";
+    out_title = "Binomial Test";
+    char t[40];
+    add("p", bin_p);
+    if(nrl) rl[0].sign = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
+    add("Prob", b.p);                               /* the tail probability of x */
+    if(b.lo_c >= 0 && b.hi_c <= n) snprintf(t, sizeof t, "CR: X\x10%d or X\x12%d", b.lo_c, b.hi_c);
+    else if(b.lo_c >= 0) snprintf(t, sizeof t, "CR: X\x10%d", b.lo_c);
+    else if(b.hi_c <= n) snprintf(t, sizeof t, "CR: X\x12%d", b.hi_c);
+    else snprintf(t, sizeof t, "CR: none");
+    add_text(t);
+    add("Sig", b.actual);                           /* the actual significance level */
+    add_text(b.reject ? "Reject H0" : "Do not reject H0");
+    add_text(b.reject ? "Evidence for H1" : "No evidence for H1");
+    add("x", x);
+    add("n", n);
+    return NULL;
+}
+
 static char const *test_run(bool interval)
 {
     char const *why = NULL;
+    if(!interval && ttype == T_BINOM) return binom_run();
     nrl = 0;
     int n = gather(tlist, -1, tfreq, gx, NULL, gf, &why);
     if(!n) return why;
@@ -1084,9 +1309,14 @@ static char const *test_run(bool interval)
         }
         double p = tdata_tail == 1 ? lo : tdata_tail == 2 ? hi : 2 * (lo < hi ? lo : hi);
         add("\xe6\x4b", mu0);
-        rl[0].sign = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
+        if(nrl) rl[0].sign = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
         add(type == T_Z ? "z" : "t", s);
         add("p", p);
+        if(os_extras && tlevel > 0 && tlevel < 1) {     /* CG100+ (STH02): the conclusion at the Level */
+            add_text(p <= tlevel ? "p<Level" : "p>Level");
+            add_text(p <= tlevel ? "Reject H0" : "Do not reject H0");
+            add_text(p <= tlevel ? "Evidence for H1" : "No evidence for H1");
+        }
     }
     else {
         out_title = type == T_Z ? "1-Sample Z Interval" : "1-Sample t Interval";
@@ -1105,9 +1335,9 @@ static char const *test_run(bool interval)
         }
         /* measured: the bounds are rounded to 9 digits, not cut to fit */
         add("Lower", one.mean - crit * se);
-        ev_num_text(one.mean - crit * se, 9, NEG, rl[nrl - 1].val, sizeof rl[0].val);
+        if(nrl) ev_num_text(one.mean - crit * se, 9, NEG, rl[nrl - 1].val, sizeof rl[0].val);
         add("Upper", one.mean + crit * se);
-        ev_num_text(one.mean + crit * se, 9, NEG, rl[nrl - 1].val, sizeof rl[0].val);
+        if(nrl) ev_num_text(one.mean + crit * se, 9, NEG, rl[nrl - 1].val, sizeof rl[0].val);
     }
     add(XB, one.mean);
     add("sx", one.ssd);
@@ -1136,7 +1366,7 @@ static void draw_text_results(void)
         /* "Results | Graph" with the longer name written over its second tab */
         tabs(TB_GRESULT);
         bar(212, at_bottom(195), 336, at_bottom(214), OS_BLACK);
-        put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(196), OSF_MENU,
+        put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(195), OSF_MENU,
                  OS_WHITE, "Regression Graph");
     }
     else tabs(out_kind == O_TEST ? TB_TEST_RESULTS : TB_RESULTS);
@@ -1533,7 +1763,8 @@ static void plot_graph(graph_t const *g, bool first)
         return;
     }
     if(t == G_NPP) {
-        static double s[SM_MAX], z[SM_MAX];
+        double *s = malloc(2 * n * sizeof *s), *z = s + n;
+        if(!s) return;
         for(int i = 0; i < n; i++) {
             int j = i;
             while(j > 0 && s[j - 1] > gx[i]) { s[j] = s[j - 1]; j--; }
@@ -1545,6 +1776,7 @@ static void plot_graph(graph_t const *g, bool first)
             frame(!grid_off, 1, true, false);
         }
         for(int i = 0; i < n; i++) mark(gcol(s[i]), grow(z[i]), g->mark, c);
+        free(s);
         return;
     }
     if(t == G_NORMAL) {
@@ -1924,7 +2156,7 @@ static void stroke_box(int x, int y, int k, bool sel)
             if((stroke_art[k][j] >> (19 - i)) & 1) pop_px(x + 4 + i, y + 3 + j, fg);
 }
 
-static int set_view, set_q1q3, set_file, set_grid = 2, set_axes = 2, set_plot = 4,
+static int set_view, set_q1q3, set_grid = 2, set_axes = 2, set_plot = 4,
            set_sketch, set_complex, set_back;
 static bool set_subname = true, set_coord = true, set_label = true, set_showeq = true,
             set_eng, set_numbers = true;
@@ -1996,7 +2228,7 @@ static void settings_menu(void (*behind)(void))
             { "View Window", views[set_view], POP_CHEVRON },
             { "Q1Q3 Type", q13[set_q1q3], POP_CHEVRON },
             { "Sub Name", TOG(set_subname) },
-            { "List File", files[set_file], POP_CHEVRON },
+            { "List File", files[vars_list_file], POP_CHEVRON },
             { "Coord", TOG(set_coord) },
             { "Grid", grids[set_grid], POP_CHEVRON },
             { "Axes", axes[set_axes], POP_CHEVRON },
@@ -2035,8 +2267,8 @@ static void settings_menu(void (*behind)(void))
             break;
         case 3: set_subname = !set_subname; break;
         case 4:
-            c = choose("Settings > List File", files, 6, set_file, behind);
-            if(c >= 0) set_file = c;
+            c = choose("Settings > List File", files, 6, vars_list_file, behind);
+            if(c >= 0 && c != vars_list_file) { vars_list_file = c; lrow = ltop = 1; }
             break;
         case 5: set_coord = !set_coord; break;
         case 6:
@@ -2113,8 +2345,7 @@ static void settings_menu(void (*behind)(void))
     }
 }
 
-/* VARIABLE and CATALOG: the OS's first menus; their sub-lists are not
-   opened from here */
+/* CATALOG: the OS's first menu; its sub-lists are not opened from here */
 static void arrow_list(char const *title, char const *const *l, int n)
 {
     popitem_t it[16];
@@ -2124,12 +2355,6 @@ static void arrow_list(char const *title, char const *const *l, int n)
         it[i].flags = POP_CHEVRON;
     }
     menu(title, it, n, 0, draw_list);
-}
-
-static void variable_menu(void)
-{
-    static char const *const l[5] = { "Alpha", "Function", "Vector", "Matrix", "List" };
-    arrow_list("Variable", l, 5);
 }
 
 static void catalog_menu(void)
@@ -2149,36 +2374,67 @@ static void to_setup(void)
     row = rtop = 0;
 }
 
+/* SHIFT and ALPHA before the first key of an entry: keypad_type keeps the
+   state; another key that types nothing uses it up */
+static bool modifier(int k)
+{
+    if(k != K_SHIFT && k != K_ALPHA && (!keypad_mod() || types_something(k))) return false;
+    expr_t *e = m2_new(NULL, 0, false);
+    cursor_t c = { e, 0 };
+    keypad_type(&c, k);
+    m2_free(e);
+    return k == K_SHIFT || k == K_ALPHA;
+}
+
 static void key_list(int k)
 {
+    if(modifier(k)) return;
+    int n = vars_list_len(lcol);
     if(k == K_UP) {
         if(lrow > -1) lrow--;
-        else lrow = len[lcol] + 1 <= LROWS ? len[lcol] + 1 : LROWS;
+        else lrow = n + 1 <= LROWS ? n + 1 : LROWS;
     }
     if(k == K_DOWN) {
         if(lrow < 0) lrow++;
         else if(lrow == 0) lrow = 1;
-        else if(lrow <= len[lcol] && lrow < LROWS) lrow++;
+        else if(lrow <= n && lrow < LROWS) lrow++;
         else lrow = -1;
     }
     if(k == K_LEFT && lcol > 0) lcol--;
     if(k == K_RIGHT && lcol < NLIST - 1) lcol++;
-    if((k == K_LEFT || k == K_RIGHT) && lrow > len[lcol] + 1) lrow = len[lcol] + 1;
+    n = vars_list_len(lcol);
+    if((k == K_LEFT || k == K_RIGHT) && lrow > n + 1) lrow = n + 1;
     if(k == K_PGUP && lrow > 1) lrow = lrow > 4 ? lrow - 4 : 1;
-    if(k == K_PGDOWN && lrow >= 1) lrow = lrow + 4 <= len[lcol] + 1 ? lrow + 4 : len[lcol] + 1;
+    if(k == K_PGDOWN && lrow >= 1) lrow = lrow + 4 <= n + 1 ? lrow + 4 : n + 1;
+    if(lrow > LROWS) lrow = LROWS;
     if(k == K_NEXTTAB) to_setup();
     if(k == K_TOOLS) list_tools();
-    if(k == K_VARIABLE) variable_menu();
+    if(k == K_VARIABLE) {
+        if(lrow >= 1) enter_cell(FIRST_VARIABLE);
+        else if(lrow == 0) enter_sub(k);
+        else {              /* on a list's name there is nowhere to put it */
+            expr_t *e = m2_new(NULL, 0, false);
+            cursor_t c = { e, 0 };
+            variables(&c, draw_list);
+            m2_free(e);
+        }
+    }
     if(k == K_CATALOG) catalog_menu();
     if(k == K_DEL) list_delete_value();
+    if(k == K_AC) delete_all_lists();
     if(k == K_EXE || k == K_OK) {
-        if(lrow >= 1) enter_cell(lrow <= len[lcol] ? -1 : -2);
+        if(lrow >= 1) enter_cell(lrow <= n ? -1 : -2);
+        else if(lrow == 0) to_setup();          /* measured */
     }
-    else if(types_something(k)) enter_cell(k);
+    else if(types_something(k)) {
+        if(lrow == 0) enter_sub(k);
+        else enter_cell(k);
+    }
 }
 
 static void key_form(int k)
 {
+    if(modifier(k)) return;
     int kind[16], n = form_lines(kind) + 1;     /* with the title */
     if(k == K_BACK) {
         if(screen == SC_SUB) { screen = SC_SETUP; row = gsel + 1; }
@@ -2234,7 +2490,9 @@ static void key_form(int k)
     case F_ITYPE: interval_type_popup(); break;
     case F_MU: {
         static char const *const t[3] = { "\x11\xe6\x4b" "0", "<\xe6\x4b" "0", ">\xe6\x4b" "0" };
-        int r = pick("\xe6\x4b:", t, 3, tdata_tail, 0, tdata_tail, draw_form);
+        static char const *const tp[3] = { "\x11p0", "<p0", ">p0" };
+        bool bt = ttype == T_BINOM && stype == ST_TEST;
+        int r = pick(bt ? "p:" : "\xe6\x4b:", bt ? tp : t, 3, tdata_tail, 0, tdata_tail, draw_form);
         if(r >= 0) tdata_tail = r;
         break;
     }
@@ -2286,6 +2544,12 @@ os_next_t stat_run(void)
 {
     static bool inited;
     if(!inited) { inited = true; lrow = 1; ltop = 1; }
+    work_arrays();      /* before any gather(gx, ...) */
+    /* another app may have shortened the list under the cursor */
+    if(lrow > vars_list_len(lcol) + 1) {
+        lrow = vars_list_len(lcol) + 1;
+        ltop = 1;
+    }
     key_wait_release();
     while(1) {
         if(screen == SC_LIST) draw_list();

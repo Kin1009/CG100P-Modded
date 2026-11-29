@@ -21,6 +21,8 @@ static jmp_buf restart;
 #include "os.h"
 #include "apps.h"
 #include "eval.h"
+#include "cas.h"
+#include "vars.h"
 
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 uint8_t const *m2_os;
@@ -86,6 +88,25 @@ int file_write(char const *n, void const *d, int s)
     return s;
 }
 
+int file_read_part(char const *n, int offset, void *b, int size)
+{
+    FILE *f = store_open(n, "rb");
+    if(!f) return -1;
+    int got = fseek(f, offset, SEEK_SET) ? -1 : (int)fread(b, 1, size, f);
+    fclose(f);
+    return got;
+}
+int file_write_part(char const *n, int offset, void const *d, int size, int total)
+{
+    (void)total;
+    FILE *f = store_open(n, offset ? "r+b" : "wb");
+    if(!f) return size;
+    fseek(f, offset, SEEK_SET);
+    fwrite(d, 1, size, f);
+    fclose(f);
+    return size;
+}
+
 static void dump(void)
 {
     bool panel = getenv("SIM_PANEL") || getenv("SIM_FULL");
@@ -139,7 +160,9 @@ int main(int argc, char **argv)
     fread(os, 1, sizeof os, f); fclose(f);
     m2_os = os;
     calc_load_settings();
+    { void rawpack_init(void); rawpack_init(); }
     if(getenv("SIM_FULL")) os_full_screen = true;
+    if(getenv("SIM_VANILLA")) os_extras = false;
     if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"
@@ -164,6 +187,26 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    if(argc > 1 && !strcmp(argv[1], "--cas")) {
+        /* Symbolic commands, drawn: sim --cas "expand((x+1)^(3))" ... > out.ppm
+           (one result per line, as Calculate would show them; errors as text) */
+        dclear(0xffff);
+        int y = OS_Y + 30;
+        for(int i = 2; i < argc; i++) {
+            expr_t *out = m2_new(NULL, 0, false);
+            int code = 0, w, up, down;
+            if(!cas_line(argv[i], out, &code)) { fprintf(stderr, "not a command: %s\n", argv[i]); continue; }
+            if(code) { cursor_t c = { out, 0 }; m2_insert_string(&c, ev_message(code)); }
+            m2_measure(out, &w, &up, &down);
+            m2_draw(out, OS_X + 4, y + up, NULL);
+            char lin[512];
+            m2_to_linear(out, lin, sizeof lin);
+            fprintf(stderr, "%s\n", lin);
+            y += up + down + 8;
+            m2_free(out);
+        }
+        dump();
+    }
     keys = argv + 1; nkeys = argc - 1;
 
     char const *want = getenv("SIM_APP") ? getenv("SIM_APP") : "calc";
@@ -179,5 +222,5 @@ int main(int argc, char **argv)
     bool skip = strcmp(want, "sys") && (app != 0 || !getenv("SIM_APP"));
     if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
     setjmp(restart);
-    while(1) apps[app].run();
+    while(1) { vars_save_if_dirty(); apps[app].run(); }     /* as main.c's loop (SIM_STORE) */
 }
