@@ -88,7 +88,8 @@ void gt_table_key(int k);
 #define TX1 (os_full_screen ? GX1 + 6 : GX1)
 #define TABS_ROW at_bottom(193)         /* the tab bar's first row */
 
-#define NCOL 4                 /* y4 is magenta (measured); y5 starts over */
+#define NCOL 5                 /* y4 magenta, y5 black, y6 blue again (measured) */
+#define GT_CYCLE "\1\2\4\3\0" /* indices of popup_colours */
 /* function i's Line Color */
 static inline uint16_t gt_fcol(int i) { return popup_colours[gt_fn[i].colour]; }
 extern double gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl;
@@ -150,6 +151,7 @@ int gt_form_run(char const *title, popitem_t const *it, int n, int sel, void (*u
 void gt_value_text(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
+extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 
 
 //--- the menus (gt_setup.c) ----------------------------------------------------------
@@ -159,6 +161,8 @@ typedef struct {
     uint8_t grid, axes, plot, sketch, plot_type, complex, back;     /* the lists' choices */
 } gt_setup_t;
 extern gt_setup_t gt_set;
+enum { GT_GRID_DOTS, GT_GRID_OFF, GT_GRID_LINE };
+enum { GT_AXES_ON, GT_AXES_OFF, GT_AXES_SCALE };
 void gt_setup_menu(void (*under)(void));
 int gt_func_tools(int f, void (*under)(void));
 

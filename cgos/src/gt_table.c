@@ -27,12 +27,30 @@ void gt_cell_text(double v, char *out, int size)
     snprintf(out, size, "%s", t);
 }
 
-/* The y columns on show: up to 3 of the drawn functions from tleft */
+/* The y columns on show: up to 3 of the drawn functions from tleft. With
+   Settings > Derivative each is followed by its y' column (DERIV set) */
+#define DERIV 64
+#define NCOLS (2 * NFUNC)
 static int table_funcs(int *out)
 {
     int n = 0;
-    for(int i = 0; i < gt_nfn; i++) if(gt_yfn(i)) out[n++] = i;
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_yfn(i)) {
+            out[n++] = i;
+            if(gt_derivative) out[n++] = i | DERIV;
+        }
     return n;
+}
+
+/* column c's value at x; slopes are given to 8 decimals */
+static double col_value(int c, double x, bool *ok)
+{
+    if(!(c & DERIV)) return gt_fval(c, x, ok);
+    bool o1, o2;
+    double h = 1e-6 * (fabs(x) > 1 ? fabs(x) : 1);
+    double d = (gt_fval(c - DERIV, x + h, &o1) - gt_fval(c - DERIV, x - h, &o2)) / (2 * h);
+    *ok = o1 && o2;
+    return round(d * 1e8) / 1e8 + 0.0;
 }
 
 static void table_fill(void)
@@ -53,7 +71,7 @@ static void table_fill(void)
 /* keep the selected cell on the screen */
 static void table_view(void)
 {
-    int f[NFUNC], nf = table_funcs(f);
+    int f[NCOLS], nf = table_funcs(f);
     if(gt_trow >= gt_ntx) gt_trow = gt_ntx ? gt_ntx - 1 : 0;
     if(gt_tcol > nf) gt_tcol = nf;
     if(gt_trow < gt_ttop) gt_ttop = gt_trow;
@@ -78,17 +96,20 @@ static void table_screen(bool tabs)
 {
     os_clear();
     os_status(&img_status_list);
-    int f[NFUNC], nf = table_funcs(f);
+    int f[NCOLS], nf = table_funcs(f);
     int cols[4], nc = 1;
     cols[0] = -1;
     for(int i = gt_tleft; i < nf && nc < 4; i++) cols[nc++] = f[i];
     int selc = gt_tcol ? gt_tcol - gt_tleft : 0;
-    if(selc > 0 && selc < nc) gt_fn_label(cols[selc]);
+    if(selc > 0 && selc < nc) {
+        if(cols[selc] & DERIV) gt_readout(0, 24, OS_BLACK, "d\xe6\xf0/d\x90");
+        else gt_fn_label(cols[selc]);
+    }
     for(int c = 0; c < nc; c++) {
         int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
-        uint16_t col = c ? gt_fcol(cols[c]) : OS_BLACK;
+        uint16_t col = c ? gt_fcol(cols[c] & ~DERIV) : OS_BLACK;
         char h[8];
-        if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
+        if(c) snprintf(h, sizeof h, "\xE6\xF1%s%d", cols[c] & DERIV ? "'" : "", (cols[c] & ~DERIV) + 1);
         else snprintf(h, sizeof h, "\x90");
         int w = os_text_width(OSF_MENU, h);
         os_text(FR_X + (x0 + x1 + (c ? -3 : -1) - w) / 2, FR_Y + 48, OSF_MENU, col, h);
@@ -102,9 +123,9 @@ static void table_screen(bool tabs)
             int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
             bool s = (ri == gt_trow && c == selc);
             char t[32];
-            uint16_t col = c ? gt_fcol(cols[c]) : OS_BLACK;
+            uint16_t col = c ? gt_fcol(cols[c] & ~DERIV) : OS_BLACK;
             bool ok = true;
-            double v = c ? gt_fval(cols[c], x, &ok) : x;
+            double v = c ? col_value(cols[c], x, &ok) : x;
             if(ok) gt_cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
             if(s) {
                 drect(FR_X + x0, FR_Y + y - 3, FR_X + x1, FR_Y + y + 17, col);
@@ -122,14 +143,16 @@ static void table_screen(bool tabs)
         int last = 78 + 24 * (shown - 1) + 12;
         drect(FR_X + 36, FR_Y + 78, FR_X + 36, FR_Y + last, 0x001f);
         int rb = FR_X + at_right(381);         /* the right bracket */
-        drect(rb, FR_Y + 78, rb, FR_Y + last, 0x001f);
+        /* (measured: none while more columns wait to the right) */
+        bool right = gt_tleft + nc - 1 >= nf;
+        if(right) drect(rb, FR_Y + 78, rb, FR_Y + last, 0x001f);
         if(gt_ttop == 0) {
             drect(FR_X + 36, FR_Y + 78, FR_X + 42, FR_Y + 78, 0x001f);
-            drect(rb - 6, FR_Y + 78, rb, FR_Y + 78, 0x001f);
+            if(right) drect(rb - 6, FR_Y + 78, rb, FR_Y + 78, 0x001f);
         }
         if(gt_ttop + 4 >= gt_ntx) {
             drect(FR_X + 36, FR_Y + last, FR_X + 42, FR_Y + last, 0x001f);
-            drect(rb - 6, FR_Y + last, rb, FR_Y + last, 0x001f);
+            if(right) drect(rb - 6, FR_Y + last, rb, FR_Y + last, 0x001f);
         }
         /* the selected value in full, in the maths font */
         int cells = 0, len = 1;
@@ -263,11 +286,11 @@ static void table_store(void)
     if(l < 0) return;
     double *p = malloc(gt_ntx * sizeof *p);      /* l may be the x list itself */
     if(!p) return;
-    int f[NFUNC];
+    int f[NCOLS];
     table_funcs(f);
     for(int r = 0; r < gt_ntx; r++) {
         bool ok = true;
-        double v = gt_tcol ? gt_fval(f[gt_tcol - 1], gt_tx[r], &ok) : gt_tx[r];
+        double v = gt_tcol ? col_value(f[gt_tcol - 1], gt_tx[r], &ok) : gt_tx[r];
         p[r] = ok ? v : 0;
     }
     if(!vars_list_store(l, p, gt_ntx))
@@ -311,7 +334,7 @@ again:      /* BACK in the Row or Delete list comes back to Tools (measured) */
 
 void gt_table_key(int k)
 {
-    int f[NFUNC], nf = table_funcs(f);
+    int f[NCOLS], nf = table_funcs(f);
     if(k == K_DOWN && gt_ntx) gt_trow = (gt_trow + 1) % gt_ntx;
     if(k == K_UP && gt_ntx) gt_trow = (gt_trow + gt_ntx - 1) % gt_ntx;
     if(k == K_RIGHT && gt_tcol < nf) gt_tcol++;

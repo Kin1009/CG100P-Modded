@@ -194,6 +194,22 @@ static void fn_delete(int i)
     gt_nfn--;
 }
 
+static bool confirm(char const *question)
+{
+    static char const *const yn[2] = { "OK", "Cancel" };
+    popup_ask_title_y = 49;
+    bool ok = popup_ask(question, yn, 2, gt_behind_func) == 0;
+    popup_ask_title_y = 45;
+    return ok;
+}
+
+static void delete_all(void)
+{
+    if(!gt_nfn || !confirm("Delete All?")) return;
+    while(gt_nfn) fn_delete(gt_nfn - 1);
+    fsel = ftop = 0;
+}
+
 //--- the function memories (vars.h): gt_fn is the copy the app works on --------
 
 static void fn_load(void)
@@ -207,7 +223,7 @@ static void fn_load(void)
     while(n && vars_fn_empty(n - 1)) n--;
     for(int i = 0; i < n; i++) {
         vars_fnattr_t a = vars_fn_attr(i);
-        if(vars_fn_empty(i)) a = (vars_fnattr_t){ GT_Y, 0, 0, "\1\2\4\3"[i % NCOL], 1 };
+        if(vars_fn_empty(i)) a = (vars_fnattr_t){ GT_Y, 0, 0, GT_CYCLE[i % NCOL], 1 };
         func_t *f = &gt_fn[i];
         f->type = a.type;
         f->rel = a.rel < 5 ? a.rel : 0;
@@ -289,7 +305,7 @@ static void edit_row(int i, int first)
         gt_fn[gt_nfn].type = new_type;
         gt_fn[gt_nfn].rel = new_rel;
         gt_fn[gt_nfn].style = 0;
-        gt_fn[gt_nfn].colour = "\1\2\4\3"[gt_nfn % NCOL];
+        gt_fn[gt_nfn].colour = GT_CYCLE[gt_nfn % NCOL];
         i = gt_nfn++;
         editing_new = true;
     }
@@ -353,7 +369,12 @@ static void graph_tools(void)
     int t = 0;
     while((t = popup_list("Tools", tools, 7, t, gt_behind_graph)) >= 0) {
         gt_hold_graph();
-        if(t == 0) { gt_view_window(gt_behind_tool, false); gt_graph_full = true; }
+        if(t == 0) {
+            gt_vw_preset = false;
+            gt_view_window(gt_behind_tool, false);
+            gt_graph_full = true;
+            if(gt_vw_preset) gt_tab = 0;     /* a preset drops the graph (measured) */
+        }
         if(t == 1) {
             int s = popup_list("Tools > Graph Solve", gs, 8, 0, gt_behind_graph);
             if(s < 0) continue;
@@ -417,17 +438,16 @@ os_next_t gt_run(void)
         }
         if(gt_tab == 0 && k == K_TOOLS) {
             int r = gt_func_tools(fsel, gt_behind_func);
-            static char const *const yn[2] = { "OK", "Cancel" };
             if(r == 1 && fsel >= 0 && fsel < gt_nfn) fn_delete(fsel);
-            popup_ask_title_y = 49;
-            bool all = r == 2 && popup_ask("Delete All?", yn, 2, gt_behind_func) == 0;
-            popup_ask_title_y = 45;
-            if(all) {
-                while(gt_nfn) fn_delete(gt_nfn - 1);
-                fsel = ftop = 0;
-            }
+            if(r == 2) delete_all();
             continue;
         }
+        /* DEL and AC on the list ask first (measured) */
+        if(gt_tab == 0 && k == K_DEL) {
+            if(fsel >= 0 && fsel < gt_nfn && confirm("Delete Formula?")) fn_delete(fsel);
+            continue;
+        }
+        if(gt_tab == 0 && k == K_AC) { delete_all(); continue; }
         if(gt_tab == 0 && k == K_VARIABLE) {
             if(fsel >= 0 && fsel < frows()) edit_row(fsel, K_VARIABLE);
             else {          /* the header and the buttons: nowhere to put it */
@@ -466,7 +486,16 @@ os_next_t gt_run(void)
         }
         else if(k == K_BACK) { gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
         else if(k == K_TOOLS) { graph_tools(); gt_graph_full = true; }
-        else if(k == K_SETTINGS) { gt_setup_menu(gt_behind_graph); gt_graph_full = true; }
+        else if(k == K_SETTINGS) {
+            gt_setup_t was = gt_set;
+            int angle = ev_angle;
+            bool der = gt_derivative, vwin = gt_show_vwin;
+            gt_setup_menu(gt_behind_graph);
+            gt_graph_full = true;
+            /* a setting changed: the graph is dropped (measured) */
+            if(memcmp(&was, &gt_set, sizeof was) || angle != ev_angle || der != gt_derivative
+               || vwin != gt_show_vwin) gt_tab = 0;
+        }
         else if(k != K_SHIFT && k != K_ALPHA) gt_graph_key(k);
     }
 }
