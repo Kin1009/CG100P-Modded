@@ -12,7 +12,7 @@
   linear FRAC entry), editor Tools (Row Operation, Row, Column, Edit), delete questions.
 - **Errors, as seen on the real OS:** Dimension ERROR (+, ×, Det), Math ERROR (singular), Invalid Type (matrix+number,
   matrix÷matrix), No Data, "Input value must be a matrix" (Det) and "… a matrix or vector" (DotP), Syntax ERROR (5→Mat A).
-  ev_reason is set for most errors; the two "Input value" ones carry none (the message says it).
+  ev_reason is set for each.
 
 ## What "exact" means here (tests/mattest.py: 3366/3366)
 - **60 captures from Casio's OS** (tests/matref): about 38 whole screens. The rest are rectangles (error panels, or result
@@ -36,7 +36,7 @@
 For calctest, simtest, catalogtest, gttest2, stattest and evaltest I also diffed the output files against a build of the
 starting commit a658f33 (made partway through, before the last list change): only calctest's four gains differed.
 
-**CGOS.g3a:** 638,740 → **669,080 bytes (+30,340)**. The calculator build succeeds. Nothing was run on a real calculator.
+**CGOS.g3a:** 638,740 → **669,116 bytes (+30,376)**. The calculator build succeeds. Nothing was run on a real calculator.
 
 ## NOT VERIFIED (on the real OS)
 - **Values:** I saw the real OS compute +, scalar×row, ⁻¹, Identity, Fill and Dim. Det, Trn, Ref, Rref, Augment, DotP,
@@ -111,5 +111,12 @@ tests/baseline.txt gains mattest and raises calctest to 1707.
 ## Emulator
 It ignored every key from about 16:13 until some time before 16:31, so I first built against the manual's pictures. I did
 not restart or reload it (I only read its page state). Other sessions' lines appear in its history. Menu keys were
-sometimes dropped without wait= pauses. I changed no settings, and afterwards ran Delete All on both tabs: every Vct and
-Mat read None. Later calls only moved around the lists.
+sometimes dropped without wait= pauses. I changed no settings.
+
+**Shared data I removed:**
+- **By accident, about 16:46:** one call's keys landed on an open "Delete All Matrices?" box and its "1" confirmed it.
+- **As cleanup, about 18:00:** I ran Delete All on both the Vector and Matrix tabs.
+
+Either would also have erased any vector or matrix another session had stored. When I first looked, rows A-F of the
+lists read None; I had not checked G-Z, so I cannot say whether anything else was there. After the cleanup the rows I
+could see read None. Later calls only moved around the lists. My AC presses may also have cleared Calculate history lines.

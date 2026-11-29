@@ -333,7 +333,7 @@ value_t mat_pow(value_t a, value_t b)
 static bool need_mat(value_t const *a, int i, int code)
 {
     if(is_mat(a[i])) return true;
-    ev_fail(code, NULL);
+    ev_fail(code, "This function was given a number");
     return false;
 }
 /* Det says "matrix"; the functions that take vectors too say both */
