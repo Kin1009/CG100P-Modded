@@ -1037,15 +1037,8 @@ static bool near_ratio(double x, int maxq, int64_t *p, int64_t *q)
 /* (p/q)·√s·π^pi in its exact form, else x as a decimal */
 static void polar_part(double x, int64_t p, int64_t q, int32_t s, int pi, bool try_exact, cursor_t *c)
 {
-    if(try_exact) {
-        value_t e = { .d = x, .exact = true, .n = 1, .t = { { p, q, s, (int8_t)pi } } };
-        expr_t *before = m2_copy(c->e, NULL, 0);
-        int at = c->pos;
-        if(exact_form(e, c)) { m2_free(before); return; }
-        m2_free(before);
-        c->pos = at;
-    }
-    decimal(x, c);
+    value_t e = { .d = x, .exact = true, .n = 1, .t = { { p, q, s, (int8_t)pi } } };
+    if(!try_exact || !exact_form(e, c)) decimal(x, c);      /* (false: nothing written) */
 }
 
 /* Complex Mode r∠θ: r as a square root and θ as a part of π where they are
