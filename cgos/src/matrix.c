@@ -885,9 +885,9 @@ bool mat_take_result(value_t *v)
     return true;
 }
 
-void mat_insert_ans(cursor_t *c, value_t last)
+void mat_insert_ans(cursor_t *c)
 {
-    m2_insert_string(c, last.kind == EVK_VCT ? "Vct " : "Mat ");
+    m2_insert_string(c, "Mat ");           /* after a vector answer too (the OS) */
     m2_insert_char(c, TOK_ANS);
 }
 

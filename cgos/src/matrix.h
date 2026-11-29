@@ -50,7 +50,7 @@ void mat_show(value_t v, int mode, expr_t *out);
 bool mat_take_result(value_t *v);
 void mat_drop(value_t *v);
 /* "Mat Ans" for the automatic Ans after a matrix answer */
-void mat_insert_ans(cursor_t *c, value_t last);
+void mat_insert_ans(cursor_t *c);
 
 //--- The variables (slot 0-26: Mat A-Z, Ans; 27-53: Vct A-Z, Ans) ---------------
 #define MAT_SLOT(vct, i) ((vct) ? 27 + (i) : (i))

@@ -643,7 +643,7 @@ static void auto_ans(action_t const *a)
             || a->kind == A_POW2 || a->kind == IT_POW;
     if(!op) return;
     value_t const *last = &hist[nhist - 1].val;
-    if(last->kind == EVK_MAT || last->kind == EVK_VCT) mat_insert_ans(&cur, *last);
+    if(last->kind == EVK_MAT || last->kind == EVK_VCT) mat_insert_ans(&cur);
     else m2_insert_char(&cur, TOK_ANS);
 }
 

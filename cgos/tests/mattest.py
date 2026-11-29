@@ -92,6 +92,8 @@ FRACS = 'AC ' + mn(2, 2) + ' FRAC 1 DOWN 2 RIGHT RIGHT 0 DOT 5 RIGHT 3 RIGHT 4'
 M1324 = L('[[1,3][2,4]]') + ' SHIFT XTT ' + MA + ' EXE'
 INV = 'AC ' + M1324 + ' ' + MA + ' CATALOG 6 2 EXE'
 FULL = (0, 0, 384, 216)
+VED = 'AC NEXTTAB OK 1 EXE 2 EXE OK 2 EXE'
+VSUM = VED + ' BACK NEXTTAB NEXTTAB AC ' + VA + ' EXE ' + VA + ' PLUS ' + VA + ' EXE'
 POPUP = (40, 78, 345, 150)       # the error panel inside its see-through corners
 # name: (keys, rectangle, rows the simulator's picture is lower)
 # (a result block or bottom input line: the clone's history, an older
@@ -140,6 +142,14 @@ REAL = {
     'err_need_matrix': ('AC CATALOG 6 3 5 EXE', POPUP, 0),
     'err_store_number': ('AC 5 SHIFT XTT ' + MA + ' EXE', POPUP, 0),
     'err_invalid_type_div': ('AC ' + M1324 + ' AC ' + MA + ' DIV LPAR ' + MA + ' RPAR EXE', POPUP, 0),
+    'vct_dim_row': ('AC NEXTTAB OK 2 EXE 2 EXE OK', FULL, 0),
+    'ans_window_7x1': ('AC NEXTTAB NEXTTAB OK 7 EXE 1 EXE OK BACK NEXTTAB AC ' + MA + ' EXE', FULL, 0),
+    'vct_editor': (VED + ' LEFT', FULL, 0),
+    'vct_editor_tools': (VED + ' LEFT TOOLS', FULL, 0),
+    'delete_vector': (VED + ' BACK TOOLS 2', FULL, 0),
+    'delete_all_vectors': (VED + ' BACK TOOLS 3', FULL, 0),
+    'result_vector': (VSUM, (0, 144, 379, 168), -47),
+    'result_vector_lit': (VSUM + ' UP', (0, 144, 379, 168), -47),
 }
 os.makedirs('out', exist_ok=True)
 for name, (keys, rect, dy) in REAL.items():

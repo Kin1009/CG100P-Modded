@@ -311,7 +311,7 @@ static bool form_value(char const *label, expr_t *e, int first)
    moves on, and EXE or OK on Confirm accepts. whole says which values must be
    whole numbers from 1. BACK or AC: false. */
 static bool form(char const *title, char const *const *labels, int n, value_t *v, unsigned whole,
-                 bool underline, void (*behind)(void))
+                 bool underline, bool vector, void (*behind)(void))
 {
     form_t f = { title, labels, n, 0, v, underline, behind };
     key_wait_release();
@@ -346,7 +346,11 @@ static bool form(char const *title, char const *const *labels, int n, value_t *v
                 int rc = typed_value(e, &v[f.sel]);
                 formed = &f;
                 if(rc) popup_message(ev_message(rc), NULL, behind);
-                else f.sel++;
+                else {
+                    /* a vector keeps one row or one column: the other goes back to 1 */
+                    if(vector && v[f.sel].d > 1) v[!f.sel] = ev_frac(1, 1);
+                    f.sel++;
+                }
             }
             m2_free(e);
         }
@@ -356,11 +360,11 @@ static bool form(char const *title, char const *const *labels, int n, value_t *v
 }
 
 /* "Dimension m×n": false if cancelled */
-static bool ask_dim(int *rows, int *cols, int max, void (*behind)(void))
+static bool ask_dim(int *rows, int *cols, int max, bool vector, void (*behind)(void))
 {
     static char const *const l[2] = { "m", "n" };
     value_t v[2] = { ev_frac(*rows ? *rows : 1, 1), ev_frac(*cols ? *cols : 1, 1) };
-    while(form("Dimension m" CH_MUL "n", l, 2, v, 3, false, behind)) {
+    while(form("Dimension m" CH_MUL "n", l, 2, v, 3, false, vector, behind)) {
         *rows = (int)v[0].d;
         *cols = (int)v[1].d;
         if(*rows <= max && *cols <= max) return true;
@@ -374,7 +378,7 @@ static bool set_dimension(int slot, void (*behind)(void))
 {
     int r = 0, c = 0;
     mat_var_dim(slot, &r, &c);
-    if(!ask_dim(&r, &c, VARS_MAT_MAX, behind)) return false;
+    if(!ask_dim(&r, &c, VARS_MAT_MAX, slot >= 27, behind)) return false;
     if(slot >= 27 && r != 1 && c != 1) { popup_message("Dimension ERROR", NULL, behind); return false; }
     if(!mat_var_dimension(slot, r, c)) { popup_message("Memory ERROR", NULL, behind); return false; }
     return true;
@@ -415,7 +419,7 @@ static void row_operation(win_t *w, int op)
         "Swap Row m\xE6\x94Row n", "k" CH_MUL "Row m\xE6\x91Row m",
         "k" CH_MUL "Row m+Row n\xE6\x91Row n", "Row m+Row n\xE6\x91Row n" };
     value_t v[3] = { ev_frac(1, 1), ev_frac(1, 1), ev_frac(1, 1) };
-    if(!form(titles[op], l[op], count[op], v, whole[op], true, window_behind)) return;
+    if(!form(titles[op], l[op], count[op], v, whole[op], true, false, window_behind)) return;
     int rows, cols;
     if(!dims(w, &rows, &cols)) return;
     value_t k = ev_frac(1, 1);
@@ -577,5 +581,5 @@ void mat_ui_window(value_t const *v) { window_run(-1, v); }
 void mat_ui_template(cursor_t *c, void (*behind)(void))
 {
     int rows = 0, cols = 0;
-    if(ask_dim(&rows, &cols, 6, behind)) m2_insert_grid(c, rows, cols);
+    if(ask_dim(&rows, &cols, 6, false, behind)) m2_insert_grid(c, rows, cols);
 }
