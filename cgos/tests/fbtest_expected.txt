@@ -137,9 +137,9 @@ W From 1: T=25GM/(6(cos θ+√3 sin θ)) | ((25/6)*G*M*((cos(theta)+((3**(1/2))*
 W From 2: F=25GM sin θ/(6(cos θ+√3 sin θ)) | ((25/6)*G*M*sin(theta)*((cos(theta)+((3**(1/2))*sin(theta)))**(-1)))
 W From 3: R=GM(24√3 sin θ-cos θ)/(6(cos θ+√3 sin θ)) | ((1/6)*G*M*((cos(theta)+((3**(1/2))*sin(theta)))**(-1))*(((-1)*cos(theta))+(24*(3**(1/2))*sin(theta))))
 W From 4: tan θ=3/(4(18√3-25)) | ((3/4)*(((-25)+(18*(3**(1/2))))**(-1)))
-R T=3.4679GM | ((3.4679417476445922)*G*M)
-R R=0.55734GM | ((0.55734257107312946)*G*M)
-R F=0.41801GM | ((0.41800692830484709)*G*M)
+R T=3.4679GM | 
+R R=0.55734GM | 
+R F=0.41801GM | 
 R θ=6.923° | 
 # y431 Nov21 Q2 ladder with the contact forces given: W, mu, theta
 rc 0

@@ -816,6 +816,11 @@ static void row(char const *t, cx e, char const *tail)
     if(!fb_row || fb_nrow >= FB_ROWS) return;
     fb_row_t *r = &fb_row[fb_nrow++];
     snprintf(r->t, sizeof r->t, "%s", t);
+    if(e && c_has_float(e)) {           /* decimals inside: as text, to 5 figures */
+        size_t n = strlen(r->t);
+        fb_text(e, r->t + n, (int)(sizeof r->t - n));
+        e = 0;
+    }
     r->e = e;
     snprintf(r->tail, sizeof r->tail, "%s", tail ? tail : "");
 }
@@ -1731,7 +1736,7 @@ static bool force_wizard(int at, bool fresh)
             if((b = choose("Friction", fr3, 3, !had ? 0 : f->flags & FB_FR_CW ? 2 : 1)) < 0) break;
             if(!b) { f->fr[0] = 0; ok = true; break; }
             f->flags = (uint8_t)((f->flags & ~FB_FR_CW) | (b == 2 ? FB_FR_CW : 0));
-            if(!had) { f->fr[0] = 0; char l[2]; free_letter("FGHJK", l); f->fr[0] = l[0]; f->fr[1] = 0; }
+            if(!had) { f->fr[0] = 0; char l[2]; free_letter("FHJKL", l); f->fr[0] = l[0]; f->fr[1] = 0; }
             if(!ask("Friction", f->fr, 2)) break;
             ok = ask(MU " (Empty: Unknown)", f->mu, FB_TXT);
             break; }
@@ -1761,7 +1766,7 @@ static bool force_wizard(int at, bool fresh)
             break;
         case 6:
             f->kind = FB_COUPLE;
-            if(!f->mag[0]) free_letter("CGK", f->mag);
+            if(!f->mag[0]) free_letter("CKL", f->mag);
             ok = ask("Size (Anticlockwise)", f->mag, FB_TXT);
             break;
         case 7: {

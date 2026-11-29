@@ -326,7 +326,30 @@ BLOCK = (IN + PT('0', '0') + PT('MINUS 1', '2') + PT('MINUS 2', '4') + 'DOWN ' +
 PEG = (IN + PT('0', '0') + 'EXE 3 1 4 EXE 3 0 EXE ' + 'EXE 3 1 2 EXE 3 0 EXE ' + 'EXE 3 1 3 EXE 3 0 EXE ' + 'DOWN '
        + 'EXE 1 3 ALPHA 3 EXE ')
 PEG_E = PEG + 'EXE 5 4 EXE 2 1 ' + 'EXE 3 1 EXE 1 3 EXE EXE ' + 'DOWN EXE 3 1 EXE 1 EXE 2 '
+SI, CO = 'SIN ' + TH + 'RPAR ', 'COS ' + TH + 'RPAR '
+Q11 = (IN + PT('0', '0') + 'EXE 1 3 ' + SI + 'EXE 3 ' + CO + 'EXE ' + 'EXE 1 MINUS 1 2 ' + CO + 'EXE 1 2 ' + SI + 'EXE '
+       + 'EXE 1 ' + SI + 'MINUS 4 ' + CO + 'EXE ' + CO + 'PLUS 4 ' + SI + 'EXE DOWN '
+       + 'EXE 1 4 1 5 EXE ' + 'EXE 2 2 ALPHA 4 EXE 3 EXE ' + 'EXE 3 1 EXE 1 3 EXE FRAC 1 DOWN 2 EXE '
+       + 'EXE 3 3 EXE 2 3 EXE FRAC 1 DOWN 2 EXE DOWN ')
+Q11_E = (Q11 + 'EXE 1 EXE 2 EXE 4 1 EXE 4 2 EXE 3 1 ' + 'EXE UP UP UP EXE ALPHA 4 SHIFT LPAR FRAC 4 0 ' + CO + 'PLUS 9 5 ' + SI
+         + 'DOWN 1 6 ' + SI + 'MINUS 1 3 ' + CO + 'EXE ')
+Q5 = (IN + PT('0', '0') + 'EXE 3 1 2 ALPHA XTT EXE 6 0 EXE ' + 'EXE 3 1 ALPHA XTT EXE 6 0 EXE '
+      + 'EXE 3 1 FRAC 6 ALPHA XTT DOWN 5 EXE 6 0 EXE ' + 'DOWN ' + 'EXE 1 3 3 ALPHA 7 ALPHA COMMA EXE ' + 'EXE 1 2 ALPHA 7 ALPHA COMMA EXE '
+      + 'EXE 2 4 ALPHA DIV EXE 2 ' + TH + 'EXE 1 ' + 'EXE 3 1 EXE 1 3 EXE FRAC 3 DOWN 4 EXE ' + 'DOWN ' + 'EXE 3 1 EXE 1 EXE 2 EXE 4 ')
 SCREENS = {
+    'q11_forces': Q11,
+    'q11_which_contact': Q11 + 'EXE 4',
+    'q11_eqs': Q11_E,
+    'q11_eq_slid': Q11_E + 'UP UP RIGHT RIGHT RIGHT',
+    'q11_result': Q11_E + 'NEXTTAB',
+    'q11_result_down': Q11_E + 'NEXTTAB DOWN DOWN DOWN DOWN DOWN DOWN',
+    'q11_result_right': Q11_E + 'NEXTTAB DOWN RIGHT',
+    'q11_diagram': Q11_E + 'TOOLS 1',
+    'q5_points': Q5[:Q5.index('DOWN ')],
+    'q5_eqs': Q5,
+    'q5_result': Q5 + 'TOOLS 3 NEXTTAB',
+    'q5_working_down': Q5 + 'TOOLS 3 NEXTTAB FORMAT DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN',
+    'q5_diagram': Q5 + 'TOOLS 1',
     'menu_entry': 'TOOLS 1 UP',
     'empty': IN,
     'empty_execute': IN + 'NEXTTAB',
