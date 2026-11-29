@@ -31,7 +31,7 @@ dist_warn_t dist_warn;
    cause), which is how dist_error_name() tells them from a plain Math ERROR */
 static char const why_domain[]   = "A value is outside this distribution's range";
 static char const why_integer[]  = "This value must be a whole number";
-static char const why_relation[] = "Lower must not pass Upper (or n, M pass N)";
+static char const why_relation[] = "Lower is above Upper, or n or M above N";
 static char const why_nodata[]   = "Do a 1-Variable calculation in Statistics first";
 
 char const *dist_error_name(char const *reason)
