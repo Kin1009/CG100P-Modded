@@ -342,12 +342,16 @@ static int list_run(int kind, int sel, void (*behind)(void))
 void varmenu_run(cursor_t *cur, void (*draw_behind)(void))
 {
     vars_init();
+    /* the same panel in every app, whatever it uses for its own popups */
+    bool whole = popup_whole_frame;
+    popup_whole_frame = false;
     int kind = 0;
     while(1) {
         kind = list_run(KIND_TOP, kind, draw_behind);
-        if(kind < 0) return;
+        if(kind < 0) break;
         int i = list_run(kind, 0, draw_behind);
-        if(i == LIST_LEAVE) return;
-        if(i >= 0) { insert(cur, kind, i); return; }
+        if(i >= 0) insert(cur, kind, i);
+        if(i != LIST_BACK) break;
     }
+    popup_whole_frame = whole;
 }

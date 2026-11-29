@@ -318,10 +318,11 @@ expr_t *vars_fn_expr(int f, int part)
 }
 
 /* The OS's line form, as the Variable menu writes a function: a fraction is
-   "a(corner)b", the corner the OS's mark 0xBB (a part that is more than a number or one letter in brackets,
-   and the fraction in brackets when it has neighbours), a square the small 2,
-   other powers ^(n). Measured for characters, fractions, roots and powers;
-   the other templates are written name(parts) and not measured. */
+   its two parts either side of the corner mark 0xBB (a part that is more than
+   a number or one letter goes in brackets, and so does the whole fraction when
+   it has neighbours), a square is the small 2, other powers ^(n). Measured for
+   characters, fractions, roots and powers; the other templates are written
+   name(parts) and were not measured. */
 static void cat(char *out, int size, char const *s)
 {
     if((int)(strlen(out) + strlen(s)) < size) strcat(out, s);
@@ -538,6 +539,15 @@ static void take(int tag, int idx, uint8_t const *d, uint32_t len)
     }
 }
 
+/* An OS file call drops a USB link that is open: close it first (and the
+   caller opens it again after) */
+static bool usb_hold(void)
+{
+    bool usb = cg_remote_connected();
+    if(usb) cg_remote_stop();
+    return usb;
+}
+
 static void load(void)
 {
     uint8_t h[HEAD];
@@ -569,7 +579,9 @@ void vars_init(void)
 {
     if(loaded) return;
     loaded = true;
+    bool usb = usb_hold();
     load();
+    if(usb) cg_remote_start();
     /* what is in storage now: nothing to write until something changes */
     buf_t b = { 0 };
     image(&b);
@@ -591,9 +603,7 @@ void vars_save_if_dirty(void)
     uint16_t version = VERSION, hsize = HEAD;
     memcpy(b.p + 4, &version, 2); memcpy(b.p + 6, &hsize, 2);
     memcpy(b.p + 8, &size, 4); memcpy(b.p + 12, &sum, 4);
-    /* the OS call drops a USB link that is open; open it again after */
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    bool usb = usb_hold();
     int rc = 0;
     if(b.n <= CHUNK) rc = file_write(VARS_FILE, b.p, b.n);
     else
