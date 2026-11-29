@@ -224,7 +224,7 @@ bool rg_open(int mode, int a, int b, bool sums, void (*under)(void))
     return true;
 }
 
-static void behind_graph(void) { rg_draw(false); }
+static void behind_graph(void) { rg_draw(true); }
 
 /* Trace along the plotted terms (LEFT, RIGHT; UP, DOWN change sequence) */
 static void trace(void)
@@ -307,21 +307,49 @@ bool rg_key(int k)
     return true;
 }
 
-/* Table with Graph: the graph window in the left half (not measured beyond
-   its place): axes, and the terms */
+/* Table with Graph: the graph window in the left half. (Measured: the
+   window's rows, half its columns, nothing from row 168 down, where the
+   table's value is. The graphs drawn in it are not measured.) */
+#define HX1 189
+static int half_x(double v) { return GX0 + gt_to_px((v - win[0]) / (win[1] - win[0]) * (HX1 - GX0)); }
+static int full_y(double v) { return GY1 - gt_to_px((v - win[3]) / (win[4] - win[3]) * GH); }
+static void part(int x, int y, uint16_t c)
+{
+    if(x >= GX0 && x <= HX1 && y >= GY0 && y < 168) gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
+}
+
 void rg_split(void)
 {
-    int const x0 = 3, x1 = 189, y0 = 27, y1 = 190;
-    double kx = (x1 - x0) / (win[1] - win[0]), ky = (y1 - y0) / (win[4] - win[3]);
-    int ax = y1 - gt_to_px((0 - win[3]) * ky), ay = x0 + gt_to_px((0 - win[0]) * kx);
-    if(ax >= y0 && ax <= y1) drect(FR_X + x0, FR_Y + ax, FR_X + x1, FR_Y + ax, OS_BLACK);
-    if(ay >= x0 && ay <= x1) drect(FR_X + ay, FR_Y + y0, FR_X + ay, FR_Y + y1, OS_BLACK);
+    double sx = win[2], sy = win[5];
+    int ay = half_x(0), ax = full_y(0);
+    bool grid = sx > 0 && sy > 0 && sx * (HX1 - GX0) / (win[1] - win[0]) >= 16 && sy * GH / (win[4] - win[3]) >= 16;
+    for(int dir = 0; dir < 2; dir++) {
+        double s = dir ? sy : sx, lo = win[dir ? 3 : 0], hi = win[dir ? 4 : 1];
+        if(!(s > 0)) continue;
+        double k = ceil(lo / s - 1e-9), n = floor(hi / s + 1e-9) - k + 1;
+        for(int i = 0; i < n && n <= 200; i++) {
+            int at = dir ? full_y((k + i) * s) : half_x((k + i) * s);
+            if(grid) {
+                if(dir) for(int x = GX0; x <= HX1; x++) part(x, at, 0x07ff);
+                else for(int y = GY0; y < 168; y++) part(at, y, 0x07ff);
+            }
+        }
+        for(int i = 0; i < n && n <= 200; i++) {
+            int at = dir ? full_y((k + i) * s) : half_x((k + i) * s);
+            for(int d = 1; d <= 3; d++) {
+                if(dir) part(ay + d, at, OS_BLACK);
+                else part(at, ax - d, OS_BLACK);
+            }
+        }
+    }
+    for(int x = GX0; x <= HX1; x++) part(x, ax, OS_BLACK);
+    for(int y = GY0; y < 168; y++) part(ay, y, OS_BLACK);
     if(rg_mode == RG_NONE) return;
     for(int i = 0; i < rc_ncol; i++)
         for(int r = 0; r < rc_rows; r++) {
             rc_cell_t v = rc_term(r, rc_cols[i], false);
-            int x = x0 + gt_to_px((rc_n0 + r - win[0]) * kx), y = y1 - gt_to_px((v.v - win[3]) * ky);
-            if(!v.err && x > x0 && x < x1 && y > y0 && y < y1)
-                drect(FR_X + x - 1, FR_Y + y - 1, FR_X + x + 1, FR_Y + y + 1, popup_colours[rc_seq[rc_cols[i]].colour]);
+            if(v.err) continue;
+            int x = half_x(rc_n0 + r), y = full_y(v.v);
+            for(int a = -1; a <= 1; a++) for(int b = -1; b <= 1; b++) part(x + a, y + b, popup_colours[rc_seq[rc_cols[i]].colour]);
         }
 }

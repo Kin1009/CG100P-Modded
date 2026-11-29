@@ -91,4 +91,10 @@ for x in entries:
         os.makedirs('conform/recur', exist_ok=True)
         s.save('conform/recur/' + p.split('/', 1)[1].replace('/', '_').replace('>', '') + '.png')
 
+if not words or 'values' in words:
+    import recurvalues
+    g, t = recurvalues.run()
+    print('values: %d right out of %d' % (g, t))
+    good += g
+    tot += t
 print('exact: %d of %d; differing pixels in the rest: %d' % (good, tot, pixels))

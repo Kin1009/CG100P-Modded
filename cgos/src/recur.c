@@ -247,6 +247,9 @@ static char const *build_table(void)
                 if(ok) ok = eval_line(prog->ascii[i], frac[i], &v);
             }
             hist[i][step % 3] = v;
+            /* a recursion that has stopped being exact stays so: the
+               quicker evaluation from here on */
+            if(ok && K && step >= K && !v.exact) frac[i] = false;
             /* shift the error marks: bit 0 is this step's term */
             bad[i] = (bad[i] << 1 | !ok) & 7;
             if(!ok) sumbad[i] = true;
@@ -1037,7 +1040,8 @@ os_next_t recur_run(void)
         if(k == K_HOME) { popup_whole_frame = false; return GO_HOME; }
         if(k == K_SETTINGS) { settings(tab == 0 ? draw_sequences : graph ? under_graph : draw_table); continue; }
         if(tab == 1) {
-            if(k == K_PREVTAB) { tab = 0; rg_mode = RG_NONE; continue; }
+            /* (measured: either tab key goes back) */
+            if(k == K_PREVTAB || k == K_NEXTTAB) { tab = 0; rg_mode = RG_NONE; continue; }
             if(graph || split_graph) {
                 if(split_graph && k == K_TOOLS && rg_mode == RG_NONE) { split_graph = false; table_tools(); continue; }
                 if(!rg_key(k)) { rg_mode = RG_NONE; split_graph = false; }
