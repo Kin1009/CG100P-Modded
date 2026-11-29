@@ -1,5 +1,6 @@
 /* CG100+ Distribution: the probability maths, in double precision.
-   Included only by dist.c (and by host tests). Uses only exp, log, sqrt,
+   The functions are compiled once, in distmath.c (DM_IMPLEMENTATION), for
+   the Distribution app, Statistics and the Catalog commands. Uses only exp, log, sqrt,
    floor, ceil, fabs from the maths library: lgamma, erfc, log1p and expm1
    are done here.
 
@@ -27,7 +28,23 @@ enum { TAIL_LE, TAIL_RANGE, TAIL_GE, TAIL_EQ };
    hypergeometric n, M, N; t df; chi2 df; F n:df, d:df */
 typedef struct { int d; double a, b, c; } dist_t;
 
-static double dm_log1p(double x)
+double dm_log1p(double x);
+void dm_gamma_pq(double a, double x, double *lo, double *hi);
+void dm_norm_pq(double z, double *lo, double *hi);
+bool dm_discrete(int d);
+bool dm_valid(dist_t const *D);
+void dm_support(dist_t const *D, double *lo, double *hi);
+double dm_pdf(dist_t const *D, double x);
+void dm_cdf(dist_t const *D, double x, double *lo, double *hi);
+double dm_prob(dist_t const *D, int tail, double x1, double x2);
+bool dm_inverse(dist_t const *D, int tail, double p, double *x);
+
+#endif
+
+#if defined(DM_IMPLEMENTATION) && !defined(DISTMATH_BODIES)
+#define DISTMATH_BODIES
+
+double dm_log1p(double x)
 {
     if(fabs(x) > 0.4) return log(1 + x);
     double r = x / (2 + x), r2 = r * r, t = r, s = r;
@@ -111,7 +128,7 @@ static double dm_pois_pmf(double k, double lam)
 }
 
 /* Regularised incomplete gamma: *lo = P(a, x), *hi = Q(a, x) */
-static void dm_gamma_pq(double a, double x, double *lo, double *hi)
+void dm_gamma_pq(double a, double x, double *lo, double *hi)
 {
     if(x <= 0) { *lo = 0; *hi = 1; return; }
     double pre = exp(a * log(x) - x - dm_lgamma(a));
@@ -192,7 +209,7 @@ static void dm_beta_pq(double a, double b, double x, double y, double *lo, doubl
 }
 
 /* Standard normal: *lo = P(Z <= z), *hi = P(Z >= z) */
-static void dm_norm_pq(double z, double *lo, double *hi)
+void dm_norm_pq(double z, double *lo, double *hi)
 {
     double p, q;
     dm_gamma_pq(0.5, z * z / 2, &p, &q);
@@ -201,7 +218,7 @@ static void dm_norm_pq(double z, double *lo, double *hi)
     else       { *lo = far; *hi = near; }
 }
 
-static bool dm_discrete(int d)
+bool dm_discrete(int d)
 {
     return d == D_BINOMIAL || d == D_POISSON || d == D_GEOMETRIC || d == D_HYPER;
 }
@@ -209,7 +226,7 @@ static bool dm_discrete(int d)
 static bool dm_is_int(double v) { return v == floor(v); }
 
 /* Are the parameters acceptable? */
-static bool dm_valid(dist_t const *D)
+bool dm_valid(dist_t const *D)
 {
     double a = D->a, b = D->b, c = D->c;
     switch(D->d) {
@@ -227,7 +244,7 @@ static bool dm_valid(dist_t const *D)
 }
 
 /* The support of a discrete distribution (hi = 1e300: unbounded) */
-static void dm_support(dist_t const *D, double *lo, double *hi)
+void dm_support(dist_t const *D, double *lo, double *hi)
 {
     *lo = 0; *hi = 1e300;
     if(D->d == D_BINOMIAL) *hi = D->a;
@@ -240,7 +257,7 @@ static void dm_support(dist_t const *D, double *lo, double *hi)
 }
 
 /* Density (continuous) or point probability (discrete) */
-static double dm_pdf(dist_t const *D, double x)
+double dm_pdf(dist_t const *D, double x)
 {
     double a = D->a, b = D->b, c = D->c;
     switch(D->d) {
@@ -281,7 +298,7 @@ static double dm_pdf(dist_t const *D, double x)
 }
 
 /* *lo = P(X <= x), *hi: continuous P(X >= x), discrete P(X > x) */
-static void dm_cdf(dist_t const *D, double x, double *lo, double *hi)
+void dm_cdf(dist_t const *D, double x, double *lo, double *hi)
 {
     double a = D->a, b = D->b;
     if(dm_discrete(D->d)) {
@@ -354,7 +371,7 @@ static void dm_cdf(dist_t const *D, double x, double *lo, double *hi)
 }
 
 /* The probability a tail asks for. x1 is x (or Lower), x2 Upper. */
-static double dm_prob(dist_t const *D, int tail, double x1, double x2)
+double dm_prob(dist_t const *D, int tail, double x1, double x2)
 {
     double l1, h1, l2, h2;
     if(tail == TAIL_EQ) return dm_pdf(D, x1);
@@ -385,7 +402,7 @@ static double dm_prob(dist_t const *D, int tail, double x1, double x2)
    probability. Discrete, as Casio's inverse: for X<= the smallest x with
    P(X <= x) >= p; for X>= the largest x with P(X >= x) >= p.
    false: no answer (p out of range). */
-static bool dm_inverse(dist_t const *D, int tail, double p, double *x)
+bool dm_inverse(dist_t const *D, int tail, double p, double *x)
 {
     if(!(p >= 0 && p <= 1) || (tail != TAIL_LE && tail != TAIL_GE)) return false;
     bool disc = dm_discrete(D->d);
