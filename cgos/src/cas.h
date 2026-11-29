@@ -122,6 +122,16 @@ extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series
 cx cas_dsolve(cx f, int xs, int Ys, cx x0, cx y0);
 cx cas_dsolve2(cx a, cx b, cx c, cx f, int xs, int Ys, cx y0, cx dy0);
 
+/* Part 9 (cas_tools.c): small tools; each returns 0 when it does not apply */
+cx cas_compsq(cx f, int sym);                         /* a(x+p)^2+q */
+cx cas_polydiv(cx p, cx d, int sym);                  /* {quotient, remainder} */
+cx cas_sumseries(cx f, int sym, cx lo, cx hi);        /* sum for sym = lo..hi, factorised */
+cx cas_newton(cx f, int sym, cx x0, int n);           /* the iterates */
+cx cas_trap(cx f, int sym, cx a, cx b, int n);        /* trapezium rule, n strips */
+cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
+cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
+int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
+
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */
 #define CAS_WORK_MAX 24

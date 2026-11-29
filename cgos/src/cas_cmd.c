@@ -10,10 +10,13 @@
 #include <stdio.h>
 #include "binomtest.h"
 
-enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST };
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
+       OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
+    { "compsq(", OP_COMPSQ }, { "polydiv(", OP_POLYDIV }, { "sumseries(", OP_SUMSERIES }, { "newton(", OP_NEWTON },
+    { "trap(", OP_TRAP }, { "implicit(", OP_IMPLICIT }, { "paramdiff(", OP_PARAMDIFF }, { "verify(", OP_VERIFY },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -267,6 +270,65 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             m2_insert_string(&c, t);
             *code = EV_OK;
             return true; }
+        case OP_COMPSQ: {
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            if(v >= 0 && !cas_error) r = cas_compsq(a, v);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give a quadratic"; return true; }
+            break; }
+        case OP_POLYDIV: case OP_PARAMDIFF: case OP_VERIFY: case OP_SUMSERIES: case OP_NEWTON: case OP_TRAP: {
+            /* further arguments, all expressions */
+            cx e[4] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
+            int64_t k = 0;
+            char const *usage = NULL;
+            if(op == OP_POLYDIV) { if(ne == 1) r = cas_polydiv(a, e[0], v); usage = "polydiv(polynomial, divisor)"; }
+            if(op == OP_PARAMDIFF) {
+                if(ne == 1) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
+                usage = "paramdiff(x in t, y in t)";
+            }
+            if(op == OP_SUMSERIES) {
+                /* sumseries(f, r, from, to): the second argument is the letter summed over */
+                if(ne == 3 && c_type(e[0]) == C_SYM) r = cas_sumseries(a, c_kind(e[0]), e[1], e[2]);
+                usage = "sumseries(term, letter, from, to)";
+            }
+            if(op == OP_NEWTON) {
+                k = 5;
+                if(ne >= 1 && (ne < 2 || (c_integer(e[1], &k) && k >= 1 && k <= 20))) r = cas_newton(a, v, e[0], (int)k);
+                usage = "newton(f, start[, steps up to 20])";
+            }
+            if(op == OP_TRAP) {
+                if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
+                usage = "trap(f, from, to, strips)";
+            }
+            if(op == OP_VERIFY) {
+                usage = "verify(left side, right side)";
+                if(ne == 1) {
+                    if(v < 0 || cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]);
+                    double w = 0;
+                    int ok = cas_verify(a, e[0], v, &w);
+                    if(*s == ')') s++;
+                    char t[64], num[24];
+                    ev_num_text(w, 6, '-', num, sizeof num);
+                    if(ok == 1) snprintf(t, sizeof t, "Identity");
+                    else if(ok == 2) { snprintf(t, sizeof t, "Identity"); cas_work("Equal at every value tried (not proved by algebra)", 0); }
+                    else snprintf(t, sizeof t, "Not an identity");
+                    if(!ok) { char u[64]; snprintf(u, sizeof u, "They differ at %s", num); cas_work(u, 0); }
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, t);
+                    *code = EV_OK;
+                    return true;
+                }
+            }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = usage; return true; }
+            break; }
+        case OP_IMPLICIT: {
+            /* implicit(F(x, Y) = 0): dY/dx */
+            if(!cas_error) r = cas_implicit(a, S_X, 24);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give an equation in x and Y"; return true; }
+            break; }
         case OP_DSOLVE: {
             /* dsolve(f[, x0, y0]): dY/dx = f(x, Y) */
             cx x0 = 0, y0 = 0;

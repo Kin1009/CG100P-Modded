@@ -33,6 +33,22 @@ int main(void)
             if(st) { printf("OK STATUS %d\n", st); continue; }
             cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
         }
+        if(!strcmp(in, "tool")) {       /* tool NAME;arg;arg... */
+            cx e[6] = { 0 }; int n = 0; char *p = sp, *q, *name = sp;
+            q = strchr(p, ';'); if(!q) { puts("ERR 9"); continue; } *q = 0; p = q + 1;
+            while(n < 6 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
+            cx r = 0; double w = 0; int64_t k = 5;
+            if(!strcmp(name, "compsq")) r = cas_compsq(e[0], S_X);
+            else if(!strcmp(name, "polydiv")) r = cas_polydiv(e[0], e[1], S_X);
+            else if(!strcmp(name, "sum")) r = cas_sumseries(e[0], S_R, e[1], e[2]);
+            else if(!strcmp(name, "newton")) { if(n > 2) c_integer(e[2], &k); r = cas_newton(e[0], S_X, e[1], (int)k); }
+            else if(!strcmp(name, "trap")) { c_integer(e[3], &k); r = cas_trap(e[0], S_X, e[1], e[2], (int)k); }
+            else if(!strcmp(name, "implicit")) r = cas_implicit(e[0], S_X, 24);
+            else if(!strcmp(name, "param")) r = cas_paramdiff(e[0], e[1], 19);
+            else if(!strcmp(name, "verify")) { int v = cas_verify(e[0], e[1], S_X, &w); printf("OK VERIFY %d\n", v); continue; }
+            if(!r || cas_error) { printf("ERR %d\n", cas_error); continue; }
+            cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
+        }
         if(!strcmp(in, "dsolve") || !strcmp(in, "dsolve2") || !strcmp(in, "dsolvec")) {   /* fields split by ; */
             cx e[6] = { 0 }; int n = 0; char *p = sp, *q;
             while(n < 6 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
