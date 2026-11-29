@@ -331,20 +331,21 @@ static value_t exact_or_real(double v, double tol)
 static bool ridders(fun_t const *f, double x, double f0, double h, double *out, double *err)
 {
     enum { N = 10 };
-    double t[N][N], best = 0, e = INFINITY;
+    double t[2][N], best = 0, e = INFINITY;     /* the last two columns */
     for(int i = 0; i < N; i++, h /= 1.4) {
+        double *now = t[i & 1], *was = t[~i & 1];
         double hi = (x + h) - x;            /* a step x can hold exactly */
-        t[0][i] = (at(f, x + hi) - 2 * f0 + at(f, x - hi)) / (hi * hi);
-        if(isnan(t[0][i])) return false;
-        if(!i) best = t[0][0];
+        now[0] = (at(f, x + hi) - 2 * f0 + at(f, x - hi)) / (hi * hi);
+        if(isnan(now[0])) return false;
+        if(!i) best = now[0];
         double k = 1.96;
         for(int j = 1; j <= i; j++, k *= 1.96) {
-            t[j][i] = (t[j - 1][i] * k - t[j - 1][i - 1]) / (k - 1);
-            double d1 = fabs(t[j][i] - t[j - 1][i]), d2 = fabs(t[j][i] - t[j - 1][i - 1]);
+            now[j] = (now[j - 1] * k - was[j - 1]) / (k - 1);
+            double d1 = fabs(now[j] - now[j - 1]), d2 = fabs(now[j] - was[j - 1]);
             double d = d1 > d2 ? d1 : d2;
-            if(d <= e) e = d, best = t[j][i];
+            if(d <= e) e = d, best = now[j];
         }
-        if(i && fabs(t[i][i] - t[i - 1][i - 1]) >= 2 * e) break;
+        if(i && fabs(now[i] - was[i - 1]) >= 2 * e) break;
     }
     *out = best;
     *err = e;
@@ -370,7 +371,7 @@ static value_t d2(value_t const *a, int n)
     (void)n;
     fun_t f;
     if(!fun_of(a[0], 26, &f) || !fn_real(a[1])) return ev_real(0);
-    double d, e;
+    double d = 0, e = 0;
     if(!second(&f, a[1].d, &d, &e)) return ev_fail(EV_MATH, "No second derivative here");
     double tol = 4 * e, least = 2e-11 * scale_of(d);
     if(!(tol > least)) tol = least;
@@ -403,6 +404,8 @@ static double flat_point(fun_t const *f, double x, double sign, double lo, doubl
 
 //--- Roots -------------------------------------------------------------------------
 
+static bool changes(double a, double b) { return !isnan(a) && !isnan(b) && (a < 0) != (b < 0); }
+
 /* The root between a and b, where f changes sign (bisection to the last bit);
    false at a jump or a pole */
 static bool bisect(fun_t const *f, double a, double fa, double b, double fb, double *root)
@@ -410,7 +413,7 @@ static bool bisect(fun_t const *f, double a, double fa, double b, double fb, dou
     double size = fabs(fa) < fabs(fb) ? fabs(fa) : fabs(fb), m = a, fm = fa;
     for(int i = 0; i < 200; i++) {
         m = a + (b - a) / 2;
-        if(m <= a || m >= b) break;
+        if(m == a || m == b) break;
         fm = at(f, m);
         if(isnan(fm)) return false;
         if(fm == 0) { *root = m; return true; }
@@ -471,7 +474,7 @@ static value_t solve_n(value_t const *a, int n)
         double y = at(&f, x), r, low;
         if(y == 0) return root_value(&f, x);
         if(!isnan(y) && !isnan(y1)) {
-            if((y < 0) != (y1 < 0)) {
+            if(changes(y1, y)) {
                 if(bisect(&f, x1, y1, x, y, &r)) return root_value(&f, r);
             }
             /* |f| dips between its neighbours without changing sign: two
@@ -513,18 +516,17 @@ static value_t solve_(value_t const *a, int n)
         if(fabs(nx - x) <= 1e-13 * scale_of(x) && fabs(ny) < 1e-6) return root_value(&f, nx);
         x = nx, y = ny;
     }
-    double px = start, py = at(&f, start), mx = start, my = py;
-    for(double w = 1e-3; w < 1e11; w *= 1.25) {
-        double r, q = start + w > hi ? hi : start + w, fq = at(&f, q);
-        if(!isnan(py) && !isnan(fq) && (fq < 0) != (py < 0) && bisect(&f, px, py, q, fq, &r))
-            return root_value(&f, r);
-        px = q, py = fq;
-        q = start - w < lo ? lo : start - w, fq = at(&f, q);
-        if(!isnan(my) && !isnan(fq) && (fq < 0) != (my < 0) && bisect(&f, q, fq, mx, my, &r))
-            return root_value(&f, r);
-        mx = q, my = fq;
-        if(px >= hi && mx <= lo) break;
-    }
+    double px[2] = { start, start }, py[2];     /* the search above and below */
+    py[0] = py[1] = at(&f, start);
+    for(double w = 1e-3; w < 1e11; w *= 1.25)
+        for(int side = 0; side < 2; side++) {
+            double r, q = side ? start - w : start + w;
+            q = q < lo ? lo : q > hi ? hi : q;
+            double fq = at(&f, q);
+            if(changes(py[side], fq) && bisect(&f, px[side], py[side], q, fq, &r))
+                return root_value(&f, r);
+            px[side] = q, py[side] = fq;
+        }
     return ev_fail(EV_MATH, fn_why_solve);
 }
 

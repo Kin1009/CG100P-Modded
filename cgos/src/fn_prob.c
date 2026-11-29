@@ -56,21 +56,16 @@ static value_t choose(value_t a, value_t b, bool comb)
     if(n < 0 || r < 0) return ev_fail(EV_MATH, fn_why_range);
     if(r > n) return ev_fail(EV_MATH, fn_why_relation);
     if(comb && r > n - r) r = n - r;
-    double d = 1;
-    int64_t x = 1;
-    bool exact = true;
-    /* (the product passes 10^100 long before i is large: nCr's i-th value is
-       at least 2^i, nPr's at least i!) */
+    /* the evaluator's own x and ÷: exact until the numbers grow too long.
+       (10^100 is passed long before i is large: nCr's i-th value is at least
+       2^i, nPr's at least i!) */
+    value_t v = ev_frac(1, 1);
     for(int64_t i = 1; i <= r; i++) {
-        int64_t f = comb ? n - r + i : n - i + 1;
-        d = d * (double)f / (comb ? (double)i : 1);
-        if(!(d < 1e100)) return ev_fail(EV_MATH, "The answer is 10^100 or more");
-        if(exact) {
-            if(__builtin_mul_overflow(x, f, &x)) exact = false;
-            else if(comb) x /= i;
-        }
+        v = ev_mul(v, ev_frac(comb ? n - r + i : n - i + 1, 1));
+        if(comb) v = ev_div(v, ev_frac(i, 1));
+        if(!(v.d < 1e100)) return ev_fail(EV_MATH, "The answer is 10^100 or more");
     }
-    return exact && x < 1000000000000000LL ? ev_frac(x, 1) : ev_real(d);
+    return v;
 }
 static value_t op_npr(value_t a, value_t b) { return choose(a, b, false); }
 static value_t op_ncr(value_t a, value_t b) { return choose(a, b, true); }
@@ -101,7 +96,7 @@ static double uniform(int a)
         seq_no = 0;                        /* a true one restarts the sequences */
         rnd_state ^= (uint64_t)cg_ms() << 20;      /* when the key was pressed */
     }
-    return (double)(next(s) % 10000000000ULL) / 1e10;
+    return (double)(int64_t)(next(s) % 10000000000ULL) / 1e10;
 }
 
 /* Optional count (1..999) or sequence (1..9) in a[i] */
@@ -159,8 +154,8 @@ static value_t ran_bin(value_t const *a, int n)
     if(!fn_int(a[0], &trials) || !fn_real(a[1]) || !optional(a, n, 2, 999, &count)) return ev_real(0);
     if(trials < 1 || trials > 100000 || !(a[1].d >= 0 && a[1].d <= 1)) return ev_fail(EV_MATH, fn_why_range);
     uniform(0);
-    uint64_t cut = (uint64_t)(a[1].d * 4294967296.0);
-    for(int64_t i = 0; i < trials; i++) hits += (next(&rnd_state) >> 32) < cut;
+    int64_t cut = (int64_t)(a[1].d * 4294967296.0);
+    for(int i = 0; i < (int)trials; i++) hits += (int64_t)(next(&rnd_state) >> 32) < cut;
     return ev_frac(hits, 1);
 }
 
