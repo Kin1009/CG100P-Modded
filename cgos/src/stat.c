@@ -2371,25 +2371,28 @@ void stat_graph_text(int x, int y, char const *s, int align_right, int bottom)
 {
     /* the axis digits (digits()), with a point and a minus sign */
     int w = 0;
-    for(char const *p = s; *p; p++) w += *p == '.' ? 4 : 7;
-    x = align_right ? x - w : x - w / 2 + 1;
+    for(char const *p = s; *p; p++) w += *p == '.' ? 5 : *p == '-' ? 6 : 7;
+    x = align_right ? x - w + 1 : x - (w + 1) / 2 + 1;
     for(char const *p = s; *p; p++) {
         if(y + 9 > bottom + 1) return;
         if(*p >= '0' && *p <= '9') digit_art(x + (*p == '1'), y, *p - '0');
         else {
             uint32_t r[9] = { 0 };
-            if(*p == '.') r[7] = r[8] = 0xc0000000u;
+            if(*p == '.') r[7] = r[8] = 0x60000000u;
             else r[4] = 0xf8000000u;
             halo_art(x, y, r, 9, 8);
         }
-        x += *p == '.' ? 4 : 7;
+        x += *p == '.' ? 5 : *p == '-' ? 6 : 7;
     }
 }
 
 void stat_axis_marks(int ax, int ay, int xx) { axis_marks(ax, ay, xx); }
 
+/* black over a white halo (measured) */
 void stat_value_text(int x, int y, char const *s)
 {
+    for(int i = -1; i <= 1; i++)
+        for(int j = -1; j <= 1; j++) put_text(x + i, y + j, OSF_MENU, OS_WHITE, s);
     put_text(x, y, OSF_MENU, OS_BLACK, s);
 }
 
