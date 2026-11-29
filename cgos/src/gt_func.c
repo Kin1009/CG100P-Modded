@@ -25,12 +25,23 @@ static uint32_t const more_icon[24] = {0,0,0,0x000f8000,0x003fe000,0x00fff800,0x
 
 //--- Function tab ---------------------------------------------------------------
 
-static void row_label(int i, int L, uint16_t col, bool filled)
+/* The type chosen in the Setup menu: new rows get it (manual: "It does not
+   affect any function that has already been entered") */
+static uint8_t new_type, new_rel;
+
+/* "y1=", "r1=", "X1=", "Xt1=" / "Yt1=" (part 1 of a Param row), "y1>" ...
+   in the maths font from x 40, one 18 px cell each; returns the expression's x */
+static int row_label(int i, int part, int L, uint16_t col, bool filled)
 {
-    char t[8];
-    snprintf(t, sizeof t, "\xE6\xF1%d", i + 1);
-    os_text(FR_X + 40, FR_Y + L, OSF_MATH, col, t);
-    os_text(FR_X + (i + 1 >= 10 ? 94 : 76), FR_Y + L, OSF_MATH, col, filled ? "=" : ":");
+    static char const *const names[4] = { "\xE6\xF1", "r", "Xt", "X" };
+    char t[12];
+    func_t const *f = &gt_fn[i];
+    int type = i < gt_nfn ? f->type : new_type, rel = i < gt_nfn ? f->rel : new_rel;
+    snprintf(t, sizeof t, "%s%d", type == GT_PARAM && part ? "Yt" : names[type], i + 1);
+    int x = os_text(FR_X + 40, FR_Y + L, OSF_MATH, col, t) - FR_X;
+    char const *sign = !filled ? ":" : rel ? gt_rel_text[rel] : "=";
+    os_text(FR_X + x, FR_Y + L, OSF_MATH, col, sign);
+    return x + 18;
 }
 
 /* Focus on the Function tab: -1 = the header (Viewing Setup), 0..rows-1 =
@@ -45,7 +56,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     int rows = frows();
     int bot = at_bottom(192);               /* the row above the tab bar */
     /* lay out: rows stack like Calculate's lines from top 48, then the buttons */
-    int tops[NFUNC + 1], Ls[NFUNC], downs[NFUNC];
+    int tops[NFUNC + 1], Ls[NFUNC], downs[NFUNC], L2[NFUNC];
     int top = 48, w, up, down;
     for(int i = 0; i < rows; i++) {
         bool filled = i < gt_nfn && (!m2_empty(gt_fn[i].e) || i == editing);
@@ -53,7 +64,14 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         if(filled) m2_measure(gt_fn[i].e, &w, &up, &down);
         tops[i] = top; Ls[i] = top + up; downs[i] = down;
         top = Ls[i] + down + 3;
-        if(i == editing && i == gt_nfn - 1 && m2_empty(gt_fn[i].e)) { }
+        if(i < gt_nfn && gt_fn[i].type == GT_PARAM && gt_fn[i].e2) {     /* the Yt line */
+            up = 0; down = 21;
+            if(filled) m2_measure(gt_fn[i].e2, &w, &up, &down);
+            L2[i] = top + up;
+            downs[i] = L2[i] + down - Ls[i];
+            top = L2[i] + down + 3;
+        }
+        else L2[i] = -1;
     }
     tops[rows] = top;                       /* the buttons block (47 rows) */
     /* scroll so the focused item is visible (rows 48..bot) */
@@ -77,9 +95,14 @@ void gt_draw_functions(cursor_t const *edit, int editing)
             int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > bot ? bot : L + downs[i] + 2;
             drect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1, OS_BLACK);
         }
+        int l2 = L2[i] < 0 ? -1 : L2[i] - scroll;
         if(i == editing) {
-            row_label(i, L, gt_fcol(i), true);
-            m2_draw(gt_fn[i].e, 94, L, edit);
+            int ex = row_label(i, 0, L, gt_fcol(i), true);
+            m2_draw(gt_fn[i].e, ex, L, edit && edit->e == gt_fn[i].e ? edit : NULL);
+            if(l2 >= 0) {
+                ex = row_label(i, 1, l2, gt_fcol(i), true);
+                m2_draw(gt_fn[i].e2, ex, l2, edit && edit->e == gt_fn[i].e2 ? edit : NULL);
+            }
             continue;
         }
         if(filled) {
@@ -104,10 +127,15 @@ void gt_draw_functions(cursor_t const *edit, int editing)
                         else if(row[x] == OS_BLACK) row[x] = OS_WHITE;
                 }
         }
-        row_label(i, L, s ? OS_WHITE : OS_BLACK, filled);
-        if(filled) {
-            if(s) m2_draw_color(gt_fn[i].e, 94, L, OS_WHITE);
-            else m2_draw(gt_fn[i].e, 94, L, NULL);
+        for(int part = 0; part < 2; part++) {
+            int y = part ? l2 : L;
+            if(y < 0) break;
+            expr_t *e = part ? gt_fn[i].e2 : i < gt_nfn ? gt_fn[i].e : NULL;
+            int ex = row_label(i, part, y, s ? OS_WHITE : OS_BLACK, filled);
+            if(filled) {
+                if(s) m2_draw_color(e, ex, y, OS_WHITE);
+                else m2_draw(e, ex, y, NULL);
+            }
         }
         if(s)
             for(int r = 0; r < 24; r++)
@@ -129,40 +157,58 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     os_tabs(&img_gt_tabs_func);
 }
 
+/* Take row i out (DEL, Tools > Delete > Delete Formula) */
+static void fn_delete(int i)
+{
+    m2_free(gt_fn[i].e);
+    if(gt_fn[i].e2) m2_free(gt_fn[i].e2);
+    memmove(gt_fn + i, gt_fn + i + 1, sizeof *gt_fn * (gt_nfn - i - 1));
+    gt_nfn--;
+}
+
 static void edit_row(int i, int first)
 {
     if(i >= gt_nfn) {
         if(gt_nfn >= NFUNC) return;
         gt_fn[gt_nfn].e = m2_new(NULL, 0, false);
+        gt_fn[gt_nfn].e2 = new_type == GT_PARAM ? m2_new(NULL, 0, false) : NULL;
         gt_fn[gt_nfn].on = true;
-        gt_fn[gt_nfn].rel = gt_fn[gt_nfn].style = 0;
+        gt_fn[gt_nfn].type = new_type;
+        gt_fn[gt_nfn].rel = new_rel;
+        gt_fn[gt_nfn].style = 0;
         gt_fn[gt_nfn].colour = "\1\2\4\3"[gt_nfn % NCOL];
         i = gt_nfn++;
         editing_new = true;
     }
-    cursor_t c = { gt_fn[i].e, gt_fn[i].e->n };
     /* BACK cancels: the row goes back to what it was (manual, "To edit a function") */
-    expr_t *saved = m2_copy(gt_fn[i].e, NULL, 0);
     bool cancelled = false;
-    if(first >= 0) {
-        /* typing on a row starts it afresh with that key */
-        m2_clear(gt_fn[i].e);
-        c.pos = 0;
-        keypad_type(&c, first);
+    for(int part = 0; part < 2 && !cancelled; part++) {
+        expr_t **ep = part ? &gt_fn[i].e2 : &gt_fn[i].e;
+        if(!*ep) break;
+        cursor_t c = { *ep, (*ep)->n };
+        expr_t *saved = m2_copy(*ep, NULL, 0);
+        if(first >= 0 && part == 0) {
+            /* typing on a row starts it afresh with that key */
+            m2_clear(*ep);
+            c.pos = 0;
+            keypad_type(&c, first);
+        }
+        while(1) {
+            gt_draw_functions(&c, i);
+            dupdate();
+            int k = key_wait();
+            if(k == K_EXE || k == K_OK) break;
+            if(k == K_AC) { m2_clear(*ep); c.e = *ep; c.pos = 0; continue; }
+            if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
+            /* the variable key types the row type's variable: x, theta, T or Y */
+            if(k == K_XTT) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]); continue; }
+            keypad_type(&c, k);
+        }
+        if(cancelled && saved) { m2_free(*ep); *ep = saved; saved = NULL; }
+        if(saved) m2_free(saved);
     }
-    while(1) {
-        gt_draw_functions(&c, i);
-        dupdate();
-        int k = key_wait();
-        if(k == K_EXE || k == K_OK) break;
-        if(k == K_AC) { m2_clear(gt_fn[i].e); c.e = gt_fn[i].e; c.pos = 0; continue; }
-        if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
-        keypad_type(&c, k);
-    }
-    if(cancelled && saved) { m2_free(gt_fn[i].e); gt_fn[i].e = saved; saved = NULL; }
-    if(saved) m2_free(saved);
     editing_new = false;
-    if(m2_empty(gt_fn[i].e) && i == gt_nfn - 1) { m2_free(gt_fn[i].e); gt_nfn--; }
+    if(m2_empty(gt_fn[i].e) && i == gt_nfn - 1) fn_delete(i);
     else if(!cancelled && fsel < NFUNC - 1) fsel = i + 1;
 }
 
@@ -198,16 +244,12 @@ os_next_t gt_run(void)
         if(gt_tab == 0 && k == K_TOOLS) {
             int r = gt_func_tools(fsel, gt_behind_func);
             static char const *const yn[2] = { "OK", "Cancel" };
-            if(r == 1 && fsel >= 0 && fsel < gt_nfn) {
-                m2_free(gt_fn[fsel].e);
-                memmove(gt_fn + fsel, gt_fn + fsel + 1, sizeof *gt_fn * (gt_nfn - fsel - 1));
-                gt_nfn--;
-            }
+            if(r == 1 && fsel >= 0 && fsel < gt_nfn) fn_delete(fsel);
             popup_ask_title_y = 49;
             bool all = r == 2 && popup_ask("Delete All?", yn, 2, gt_behind_func) == 0;
             popup_ask_title_y = 45;
             if(all) {
-                while(gt_nfn) m2_free(gt_fn[--gt_nfn].e);
+                while(gt_nfn) fn_delete(gt_nfn - 1);
                 fsel = ftop = 0;
             }
             continue;

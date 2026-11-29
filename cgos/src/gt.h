@@ -44,7 +44,10 @@ void popup_dim(void);
 /* A function row: its expression, Select (on), Change Symbol (rel: an index
    of gt_rel_text), Line Style (style: 0 Normal, 1 Thick, 2 Broken, 3 Dot,
    4 Thin) and Line Color (colour: an index of popup_colours) */
-typedef struct { expr_t *e; bool on; uint8_t rel, style, colour; } func_t;
+/* type: GT_Y y=f(x), GT_R r=f(theta), GT_PARAM Xt=e(T), Yt=e2(T), GT_X X=f(Y);
+   with rel > 0 a y= or X= row is an inequality (y>, X<= ...) */
+enum { GT_Y, GT_R, GT_PARAM, GT_X };
+typedef struct { expr_t *e, *e2; bool on; uint8_t rel, style, colour, type; } func_t;
 extern char const *const gt_rel_text[5];
 extern func_t gt_fn[NFUNC];
 extern int gt_nfn;                 /* rows in use (defined functions) */
@@ -53,6 +56,8 @@ extern int gt_points_mode;         /* Graph tab showing the table: 1 points, 2 j
 extern bool gt_show_vwin;          /* Settings > Show V-Win Settings */
 extern bool gt_derivative;         /* Settings > Derivative */
 void gt_draw_functions(cursor_t const *edit, int editing);
+/* a y= function that is on: Trace, G-Solve and the table work on these */
+static inline bool gt_yfn(int i) { return gt_fn[i].on && gt_fn[i].type == GT_Y && !m2_empty(gt_fn[i].e); }
 
 //--- the table (gt_table.c) --------------------------------------------------------
 #define NTABLE 400
@@ -112,6 +117,7 @@ double gt_row_y(int row);
 void gt_status_prompt(char const *text);
 void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c);
 double gt_fval(int i, double x, bool *ok);
+double gt_eval(expr_t const *e, int var, double v, bool *ok);
 void gt_fn_label(int i);
 void gt_graph_screen(void);
 void gt_behind_graph(void);

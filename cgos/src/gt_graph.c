@@ -93,14 +93,96 @@ void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c)
     }
 }
 
-double gt_fval(int i, double x, bool *ok)
+/* e's value with variable var (ev_vars: x 26, theta 27, T 19, Y 24) set to v */
+double gt_eval(expr_t const *e, int var, double v, bool *ok)
 {
     char ascii[256];
-    m2_to_ascii(gt_fn[i].e, ascii, sizeof ascii);
-    ev_vars[26].d = x; ev_vars[26].exact = false; ev_vars[26].n = 0; ev_vars[26].im = 0;
-    double v;
-    *ok = ev_value(ascii, &v);
-    return v;
+    m2_to_ascii(e, ascii, sizeof ascii);
+    ev_vars[var].d = v; ev_vars[var].exact = false; ev_vars[var].n = 0; ev_vars[var].im = 0;
+    double r;
+    *ok = ev_value(ascii, &r) && !isnan(r) && fabs(r) < 1e9;
+    return r;
+}
+
+double gt_fval(int i, double x, bool *ok) { return gt_eval(gt_fn[i].e, 26, x, ok); }
+
+/* r=, Param and X= graphs: r(theta) and (Xt(T), Yt(T)) over the View
+   Window's T range, X(Y) row by row; joined like y= graphs (not measured) */
+static double tmin = 0, tmax = 2 * M_PI, tpitch = M_PI / 50;
+static void other_curve(int i)
+{
+    func_t const *f = &gt_fn[i];
+    int px = 0, py = 0, n;
+    bool have = false;
+    if(f->type == GT_X) n = (PY1 - PY0) / 3 + 1;
+    else {
+        if(!(tpitch > 0) || tmax < tmin) return;
+        n = (int)((tmax - tmin) / tpitch + 1.5);
+        if(n > 2000) n = 2000;
+    }
+    for(int k = 0; k < n; k++) {
+        bool ok = true, ok2 = true;
+        double x, y;
+        if(f->type == GT_X) { y = gt_row_y(PY1 - 3 * k); x = gt_eval(f->e, 24, y, &ok); }
+        else {
+            double t = tmin + k * tpitch;
+            if(t > tmax) t = tmax;
+            if(f->type == GT_R) {
+                double r = gt_eval(f->e, 27, t, &ok);      /* theta in the angle unit */
+                double a = ev_angle == ANGLE_RAD ? t : ev_angle == ANGLE_DEG ? t * M_PI / 180 : t * M_PI / 200;
+                x = r * cos(a); y = r * sin(a);
+            }
+            else { x = gt_eval(f->e, 19, t, &ok); y = f->e2 ? gt_eval(f->e2, 19, t, &ok2) : 0; }
+        }
+        if(!ok || !ok2) { have = false; continue; }
+        int cx = gt_sx(x), cy = gt_sy(y);
+        if(have) gt_curve_line(px, py, cx, cy, gt_fcol(i));
+        else dot3(cx, cy, gt_fcol(i));
+        px = cx; py = cy; have = true;
+    }
+}
+
+/* Inequalities (y>, y<, y>=, y<=, X> ...): the region in the graph's colour,
+   every other pixel; Settings > Ineq Region Type: Union fills each one's,
+   Intersection only where all hold (in the last one's colour). Not measured. */
+static bool holds(int rel, double a, double b)
+{
+    return rel == 1 ? a > b : rel == 2 ? a < b : rel == 3 ? a >= b : a <= b;
+}
+static void shade_inequalities(void)
+{
+    int ineq[NFUNC], m = 0;
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_fn[i].on && gt_fn[i].rel && (gt_fn[i].type == GT_Y || gt_fn[i].type == GT_X)
+           && !m2_empty(gt_fn[i].e)) ineq[m++] = i;
+    if(!m) return;
+    int w = PX1 - PX0 + 1, h = PY1 - PY0 + 1;
+    double *fx = malloc(sizeof(double) * (w + h) * m);
+    bool *okv = malloc((w + h) * m);
+    if(!fx || !okv) { free(fx); free(okv); return; }
+    for(int j = 0; j < m; j++) {
+        int i = ineq[j];
+        if(gt_fn[i].type == GT_Y)
+            for(int c = 0; c < w; c++) fx[j * (w + h) + c] = gt_fval(i, gt_col_x(PX0 + c), &okv[j * (w + h) + c]);
+        else
+            for(int r = 0; r < h; r++) fx[j * (w + h) + w + r] = gt_eval(gt_fn[i].e, 24, gt_row_y(PY0 + r),
+                                                                         &okv[j * (w + h) + w + r]);
+    }
+    for(int r = 0; r < h; r++)
+        for(int c = (r + PY0 + PX0) & 1; c < w; c += 2) {
+            double x = gt_col_x(PX0 + c), y = gt_row_y(PY0 + r);
+            int all = 1, last = -1;
+            for(int j = 0; j < m; j++) {
+                int i = ineq[j];
+                bool y_t = gt_fn[i].type == GT_Y;
+                int at = j * (w + h) + (y_t ? c : w + r);
+                bool in = okv[at] && holds(gt_fn[i].rel, y_t ? y : x, fx[at]);
+                if(in) last = i; else all = 0;
+                if(in && !gt_set.intersect) plot(PX0 + c, PY0 + r, gt_fcol(i));
+            }
+            if(gt_set.intersect && all && last >= 0) plot(PX0 + c, PY0 + r, gt_fcol(last));
+        }
+    free(fx); free(okv);
 }
 
 /* Tools > Sketch: lines drawn over the graphs (green), kept until Clear
@@ -148,7 +230,7 @@ static void draw_sketches(void)
 static void draw_points(void)
 {
     for(int i = 0; i < gt_nfn; i++) {
-        if(!gt_fn[i].on || m2_empty(gt_fn[i].e)) continue;
+        if(!gt_yfn(i)) continue;
         uint16_t c = gt_fcol(i);
         int px = 0, py = 0;
         bool have = false;
@@ -363,11 +445,13 @@ static void draw_graph(void)
        window); Full Screen: above the axis where there is no room below */
     if(xon && yon) gt_readout(fit_x(ay - 14, 14), fs && ax + 22 > FR_H ? ax - 18 : ax + 4, OS_BLACK, "O");
     /* curves */
+    if(!gt_points_mode) shade_inequalities();
     if(gt_points_mode) draw_points();
     else
     for(int pass = 0; pass < 2; pass++)       /* the highlighted graphs go on top */
     for(int i = 0; i < gt_nfn; i++) {
-        if(!gt_fn[i].on || m2_empty(gt_fn[i].e)) continue;
+        if(pass == 0 && gt_fn[i].on && gt_fn[i].type && !m2_empty(gt_fn[i].e)) other_curve(i);
+        if(!gt_yfn(i)) continue;
         if((i == gt_hilite || i == gt_hilite2) != pass) continue;
         int px = 0, py = 0;
         bool have = false;                    /* is there a sample to join to? */
@@ -523,7 +607,7 @@ static void trace_screen(void)
 void gt_trace(void)
 {
     tr.fi = 0;
-    while(tr.fi < gt_nfn && (!gt_fn[tr.fi].on || m2_empty(gt_fn[tr.fi].e))) tr.fi++;
+    while(tr.fi < gt_nfn && (!gt_yfn(tr.fi))) tr.fi++;
     if(tr.fi >= gt_nfn) return;
     tr.col = (GX0 + GX1) / 2;
     tr.x = gt_col_x(tr.col);
@@ -556,7 +640,7 @@ void gt_trace(void)
             int d = k == K_DOWN ? 1 : gt_nfn - 1;
             for(int s = 0; s < gt_nfn; s++) {
                 tr.fi = (tr.fi + d) % gt_nfn;
-                if(gt_fn[tr.fi].on && !m2_empty(gt_fn[tr.fi].e)) break;
+                if(gt_yfn(tr.fi)) break;
             }
         }
     }
@@ -564,7 +648,6 @@ void gt_trace(void)
 }
 void gt_behind_func(void) { gt_draw_functions(NULL, -1); }
 
-static double tmin = 0, tmax = 2 * M_PI, tpitch = M_PI / 50;
 static double zoom_hist[8][6];
 static int nzoom_hist;
 /* Zoom Original goes back to the window as it was before the first zoom since
@@ -798,7 +881,7 @@ static bool pick_center(char const *what, double *px, double *py)
 static void sketch_line(bool normal)
 {
     int fi = 0;
-    while(fi < gt_nfn && (!gt_fn[fi].on || m2_empty(gt_fn[fi].e))) fi++;
+    while(fi < gt_nfn && (!gt_yfn(fi))) fi++;
     if(fi >= gt_nfn) return;
     int col = (GX0 + GX1) / 2;
     key_wait_release();
@@ -857,7 +940,7 @@ static void sketch_line(bool normal)
             int d = k == K_DOWN ? 1 : gt_nfn - 1;
             for(int s = 0; s < gt_nfn; s++) {
                 fi = (fi + d) % gt_nfn;
-                if(gt_fn[fi].on && !m2_empty(gt_fn[fi].e)) break;
+                if(gt_yfn(fi)) break;
             }
         }
     }
@@ -961,7 +1044,7 @@ void gt_zoom(int z)
         /* the x range stays; y runs exactly from the lowest value to the highest */
         double lo = 1e300, hi = -1e300;
         for(int i = 0; i < gt_nfn; i++) {
-            if(!gt_fn[i].on || m2_empty(gt_fn[i].e)) continue;
+            if(!gt_yfn(i)) continue;
             for(int x = GX0; x <= GX1; x++) {
                 bool ok;
                 double v = gt_fval(i, gt_xmin + (x - GX0) * (gt_xmax - gt_xmin) / (GX1 - GX0), &ok);
@@ -1097,7 +1180,7 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
             int d = k == K_DOWN ? 1 : gt_nfn - 1;
             for(int s = 0; s < gt_nfn; s++) {
                 fi = (fi + d) % gt_nfn;
-                if(gt_fn[fi].on && !m2_empty(gt_fn[fi].e)) break;
+                if(gt_yfn(fi)) break;
             }
         }
     }
@@ -1107,7 +1190,7 @@ static int next_graph(int fi)
 {
     for(int s = 0; s < gt_nfn; s++) {
         fi = (fi + 1) % gt_nfn;
-        if(gt_fn[fi].on && !m2_empty(gt_fn[fi].e)) break;
+        if(gt_yfn(fi)) break;
     }
     return fi;
 }
@@ -1496,7 +1579,7 @@ void gt_gsolve(int kind)
     static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", INTDX,
                                            "Y-ICEPT", "X-CAL", "Y-CAL" };
     int first = 0;
-    while(first < gt_nfn && (!gt_fn[first].on || m2_empty(gt_fn[first].e))) first++;
+    while(first < gt_nfn && (!gt_yfn(first))) first++;
     if(first >= gt_nfn) return;
     int isub = 0;
     if(kind == 4) {           /* ∫dx: its submenu comes before the graph is picked */

@@ -30,7 +30,7 @@ void gt_cell_text(double v, char *out, int size)
 static int table_funcs(int *out)
 {
     int n = 0;
-    for(int i = 0; i < gt_nfn; i++) if(gt_fn[i].on && !m2_empty(gt_fn[i].e)) out[n++] = i;
+    for(int i = 0; i < gt_nfn; i++) if(gt_yfn(i)) out[n++] = i;
     return n;
 }
 
