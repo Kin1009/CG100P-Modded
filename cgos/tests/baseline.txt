@@ -12,4 +12,4 @@ settingstest 293 293
 mattest 3366 3366
 fntest 1852 1852
 stattest2 85 110
-numineqtest 188 190
+numineqtest 191 193
