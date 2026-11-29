@@ -874,7 +874,7 @@ static char const *const notes[XF_NFORMS] = {
     "The speed is constant.|The acceleration is towards the centre.|Modelled as a particle.|The string is light and inextensible.",
     "The string is light.|It obeys Hooke's law: not stretched past its elastic limit.|A string is slack when x<0: no tension.|A spring can also be compressed.",
     "Acceleration is proportional to the displacement and towards the centre.|Greatest speed at the centre, 0 at the ends.|No resistance (else the amplitude dies away).",
-    "The data are continuous, symmetrical and bell-shaped.|About 68% lie within \xe6\x4b\xb1\xe6\x51, 95% within \xe6\x4b\xb12\xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
+    "The data are continuous, symmetrical and bell-shaped.|About 68% lie within \xe6\x4b\xb1\xe6\x51, 95% within \xe6\x4b\xb1" "2\xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
     "The data are continuous, symmetrical and bell-shaped.|Two statements give two equations in \xe6\x4b and \xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
 };
 
