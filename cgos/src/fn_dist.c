@@ -108,6 +108,7 @@ static void discrete_inverse_check(dist_t const *D, double p, double x)
 
 static value_t store(int var, double r)
 {
+    if(fabs(r) < 1e-99) r = 0;                 /* below the calculator's range */
     dist_vars[var] = r;
     return ev_real(r);
 }
