@@ -1234,3 +1234,5 @@ void cas_work(char const *label, cx a)
 int cas_work_n(void) { return nwork; }
 char const *cas_work_label(int i) { return work[i].label; }
 cx cas_work_expr(int i) { return work[i].a; }
+
+bool cas_show_ascending;      /* cas_show.c: series in rising powers */

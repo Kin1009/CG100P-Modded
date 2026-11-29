@@ -247,6 +247,7 @@ static void put_sum(cx a)
         t[i] = c_arg(a, i);
         key[i] = (s >= 0) ? -degree(t[i], s) : (c_type(t[i]) == C_NUM ? -1 : 0);
         if(s >= 0 && c_free_of(t[i], s)) key[i] = 1000 + (c_type(t[i]) == C_NUM ? 1 : 0);   /* constants last */
+        if(cas_show_ascending && s >= 0) key[i] = c_free_of(t[i], s) ? -1000 : degree(t[i], s);   /* series: 1+3x+3x^2 */
         int sg;
         int64_t p_, q_;
         cx f_[24];

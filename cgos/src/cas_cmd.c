@@ -8,10 +8,10 @@
 #include <math.h>
 #include <stdlib.h>
 
-enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC };
+enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
-    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC },
+    { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -60,6 +60,7 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
 
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
+    bool ascending = false;
     bool indefinite = false;
     int op = -1;
     char const *s = ascii;
@@ -118,6 +119,18 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
             if(v >= 0) r = cas_diff(a, v);
+            break; }
+        case OP_SERIES: case OP_BINOMIAL: {
+            /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int64_t n = 3;
+            if(*s == ',') { s++; cx nn = cas_parse_arg(&s); if(!nn || !c_integer(nn, &n) || n < 1 || n > 12) { *code = EV_MATH; ev_reason = "The number of terms is 1 to 12"; return true; } }
+            if(v < 0 || cas_error) break;
+            cx valid = 0;
+            r = op == OP_SERIES ? cas_series(a, v, (int)n) : cas_binomial(a, v, (int)n, &valid);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_SERIES ? "No Maclaurin series (a value at 0 is missing)" : "Not of the form c(a+bx)^n"; return true; }
+            if(r && valid) r = c_list((cx[]){ r, valid }, 2);
+            ascending = true;
             break; }
         case OP_PARTFRAC: {
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
@@ -180,7 +193,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         return true;
     }
     cas_set_ans(r);
+    cas_show_ascending = ascending;
     cas_show(r, out);
+    cas_show_ascending = false;
     if(indefinite) {                          /* + C, after the terms */
         cursor_t c = { out, out->n };
         m2_insert_string(&c, "+C");

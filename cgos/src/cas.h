@@ -109,6 +109,12 @@ cx cas_solve_ineq(cx rel, int sym, bool *all);
    of those. *status 1 = infinitely many, 2 = none (empty list). 0 = cannot. */
 cx cas_simult(cx const *eqs, int n, int *status);
 
+/* Part 7 (cas_series.c): Maclaurin terms up to sym^n; binomial expansion of
+   c(a+b sym)^p up to sym^n (all terms for a whole p), *valid = |x|<.. or 0 */
+cx cas_series(cx f, int sym, int n);
+cx cas_binomial(cx f, int sym, int n, cx *valid);
+extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series) */
+
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */
 #define CAS_WORK_MAX 24

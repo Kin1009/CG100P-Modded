@@ -41,6 +41,8 @@ int main(void)
         if(a && !strcmp(in, "factor")) a = cas_factor(a);
         if(a && !strcmp(in, "integrate")) a = cas_integrate(a, S_X);
         if(a && !strcmp(in, "partfrac")) a = cas_partfrac(a, S_X);
+        if(a && !strcmp(in, "series")) a = cas_series(a, S_X, 4);
+        if(a && !strcmp(in, "binomial")) { cx v; a = cas_binomial(a, S_X, 3, &v); if(a && v) a = c_list((cx[]){ a, v }, 2); }
         if(a && !strcmp(in, "trigrad")) a = cas_trigsolve(a, S_X, c_int(0), c_mul(c_int(2), c_sym(S_PI)), c_sym(S_PI));
         if(a && !strcmp(in, "trigdeg")) a = cas_trigsolve(a, S_X, c_int(0), c_int(360), c_int(180));
         if(a && !strcmp(in, "ineq")) { bool all; a = cas_solve_ineq(a, S_X, &all); if(a && all) { puts("OK ALL"); continue; } }

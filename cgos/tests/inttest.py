@@ -7,7 +7,7 @@ import sympy as sp
 HERE = os.path.dirname(os.path.abspath(__file__))
 exe = '/tmp/inttest'
 subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-I', HERE + '/../src', '-o', exe,
-                       HERE + '/castest.c', HERE + '/../src/cas.c', HERE + '/../src/cas_alg.c', HERE + '/../src/cas_int.c', HERE + '/../src/cas_trig.c', HERE + '/../src/cas_ineq.c', HERE + '/../src/cas_sim.c', '-lm'])
+                       HERE + '/castest.c', HERE + '/../src/cas.c', HERE + '/../src/cas_alg.c', HERE + '/../src/cas_int.c', HERE + '/../src/cas_trig.c', HERE + '/../src/cas_ineq.c', HERE + '/../src/cas_sim.c', HERE + '/../src/cas_series.c', '-lm'])
 x = sp.Symbol('x', real=True)
 NS = dict(x=x, E=sp.E, pi=sp.pi, log=sp.log, Abs=sp.Abs, I=sp.I)
 cases = [l.strip() for l in open(HERE + '/inttest_cases.txt') if l.strip() and not l.startswith('#')]
