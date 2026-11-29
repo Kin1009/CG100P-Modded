@@ -22,6 +22,7 @@ int main(void)
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     while(1) {
+        vars_save_if_dirty();    /* shared variables: loaded here at start, saved each time an app is left */
         int app = home_run();
         if(app == HOME_EXIT)
             break;                  /* back to MPM's add-in list */
@@ -30,7 +31,6 @@ int main(void)
             break;
         }
         os_next_t next = apps[app].run();
-        vars_save_if_dirty();    /* the shared variables, once per app left */
         if(next == GO_QUIT)
             break;
     }

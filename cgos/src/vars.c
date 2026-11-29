@@ -48,6 +48,7 @@ static value_t *alpha_slot(int i)
     if(i == VA_ANS) return &ev_ans;
     if(i == VA_R) return &ev_vars[28];
     if(i == VA_THETA) return &ev_vars[27];
+    if(i == VA_X) return &ev_vars[26];
     return (unsigned)i < 26 ? &ev_vars[i] : NULL;
 }
 
@@ -113,7 +114,8 @@ static bool list_resize_in(int file, int list, int n)
     vlist_t *l = *s;
     if(!l && !n) return true;
     if(!l || n > l->cap) {
-        int cap = n < 8 ? 8 : n;
+        int cap = n < 8 ? 8 : n + n / 4;
+        if(cap > VARS_LIST_MAX) cap = VARS_LIST_MAX;
         vlist_t *m = realloc(l, sizeof *m + cap * sizeof(double));
         if(!m) return false;
         if(!l) { m->n = 0; m->sub[0] = 0; }
@@ -166,9 +168,9 @@ static vars_mat_t **mat_slot(vars_mat_t **t, int m) { return (unsigned)m <= VARS
 vars_mat_t const *vars_mat(int m) { vars_init(); vars_mat_t **s = mat_slot(mats, m); return s ? *s : NULL; }
 vars_mat_t const *vars_vct(int m) { vars_init(); vars_mat_t **s = mat_slot(vcts, m); return s ? *s : NULL; }
 
-static bool set_mat(vars_mat_t **t, int m, int rows, int cols, double const *v)
+/* (put_mat: also for load(), inside vars_init) */
+static bool put_mat(vars_mat_t **t, int m, int rows, int cols, double const *v)
 {
-    vars_init();
     vars_mat_t **s = mat_slot(t, m);
     if(!s || rows < 0 || cols < 0 || rows > VARS_MAT_MAX || cols > VARS_MAT_MAX) return false;
     if(!rows || !cols) { free(*s); *s = NULL; return true; }
@@ -179,6 +181,12 @@ static bool set_mat(vars_mat_t **t, int m, int rows, int cols, double const *v)
     free(*s);
     *s = x;
     return true;
+}
+
+static bool set_mat(vars_mat_t **t, int m, int rows, int cols, double const *v)
+{
+    vars_init();
+    return put_mat(t, m, rows, cols, v);
 }
 
 bool vars_set_mat(int m, int rows, int cols, double const *v) { return set_mat(mats, m, rows, cols, v); }
@@ -349,86 +357,111 @@ static void record(buf_t *b, int tag, int idx, void const *d1, uint32_t n1, void
     if(n2) put(b, d2, n2);
 }
 
-/* Records are built from zeroed copies: struct padding must not change the
-   checksum when nothing changed */
+/* The records' own layouts (the compiler's structs may change; these only
+   grow in a later version, so old files stay readable):
+     ALPHA  double d, double im, u8 exact, u8 terms,
+            then per term: i64 p, i64 q, i32 s, u8 pi          (TERM bytes)
+     LIST   u16 n, char sub[SUBLEN], n doubles       (index: file * 27 + list)
+     VCT/MAT u16 rows, u16 cols, rows * cols doubles
+     FN     u8 type, u8 on, u16 len1, u16 len2, the two packed expressions
+     META   u8 version, u8 current list file */
+#define ALPHA_HEAD 18
+#define TERM       21
+#define SUBLEN     (2 * VARS_SUB_MAX + 2)
+#define LIST_HEAD  (2 + SUBLEN)
+#define FN_HEAD    6
+
 static void image(buf_t *b)
 {
     for(int i = 0; i < VA_COUNT; i++) {
         value_t const *s = alpha_slot(i);
         if(s->kind) continue;         /* lists and matrices in Ans are not kept */
-        value_t v;
-        memset(&v, 0, sizeof v);
-        v.d = s->d; v.im = s->im; v.exact = s->exact; v.n = s->n;
-        for(int k = 0; k < EV_TERMS; k++) {
-            v.t[k].p = s->t[k].p; v.t[k].q = s->t[k].q; v.t[k].s = s->t[k].s; v.t[k].pi = s->t[k].pi;
+        uint8_t r[ALPHA_HEAD + EV_TERMS * TERM];
+        int n = s->exact && s->n >= 0 && s->n <= EV_TERMS ? s->n : 0;
+        memcpy(r, &s->d, 8); memcpy(r + 8, &s->im, 8);
+        r[16] = s->exact; r[17] = n;
+        for(int k = 0; k < n; k++) {
+            uint8_t *t = r + ALPHA_HEAD + k * TERM;
+            memcpy(t, &s->t[k].p, 8); memcpy(t + 8, &s->t[k].q, 8); memcpy(t + 16, &s->t[k].s, 4);
+            t[20] = s->t[k].pi;
         }
-        record(b, T_ALPHA, i, &v, sizeof v, NULL, 0);
+        record(b, T_ALPHA, i, r, ALPHA_HEAD + n * TERM, NULL, 0);
     }
     uint8_t meta[2] = { VERSION, vars_list_file };
     record(b, T_META, 0, meta, 2, NULL, 0);
     for(int f = 0; f < VARS_FILES; f++)
         for(int l = 0; l <= VARS_LISTS; l++) {
-            vlist_t *x = lists[f][l], h;
+            vlist_t *x = lists[f][l];
             if(!x) continue;
-            memset(&h, 0, sizeof h);
-            h.n = x->n;
-            strncpy(h.sub, x->sub, sizeof h.sub - 1);
-            record(b, T_LIST, f * 27 + l, &h, sizeof h, x->v, x->n * sizeof(double));
+            uint8_t h[LIST_HEAD] = { 0 };
+            memcpy(h, &x->n, 2);
+            strncpy((char *)h + 2, x->sub, SUBLEN - 1);
+            record(b, T_LIST, f * 27 + l, h, LIST_HEAD, x->v, x->n * sizeof(double));
         }
     for(int k = 0; k < 2; k++)
         for(int m = 0; m <= VARS_ANS; m++) {
-            vars_mat_t *x = (k ? vcts : mats)[m], h;
+            vars_mat_t *x = (k ? vcts : mats)[m];
             if(!x) continue;
-            memset(&h, 0, sizeof h);
-            h.rows = x->rows; h.cols = x->cols;
-            record(b, k ? T_VCT : T_MAT, m, &h, sizeof h, x->v, x->rows * x->cols * sizeof(double));
+            uint16_t h[2] = { x->rows, x->cols };
+            record(b, k ? T_VCT : T_MAT, m, h, 4, x->v, x->rows * x->cols * sizeof(double));
         }
     for(int f = 0; f < VARS_FUNCS; f++)
-        if(fns[f]) record(b, T_FN, f, fns[f], sizeof *fns[f] + fns[f]->len1 + fns[f]->len2, NULL, 0);
+        if(fns[f]) {
+            vfn_t const *x = fns[f];
+            uint8_t h[FN_HEAD] = { x->type, x->on };
+            memcpy(h + 2, &x->len1, 2); memcpy(h + 4, &x->len2, 2);
+            record(b, T_FN, f, h, FN_HEAD, x->data, x->len1 + x->len2);
+        }
 }
 
 static void take(int tag, int idx, uint8_t const *d, uint32_t len)
 {
-    if(tag == T_ALPHA && idx < VA_COUNT && len == sizeof(value_t)) {
+    if(tag == T_ALPHA && idx < VA_COUNT && len >= ALPHA_HEAD) {
+        int n = d[17];
+        if(n > EV_TERMS || len < ALPHA_HEAD + (uint32_t)n * TERM) return;
         value_t v;
-        memcpy(&v, d, len);
-        v.obj = NULL;
-        if(!v.kind && v.n >= 0 && v.n <= EV_TERMS) *alpha_slot(idx) = v;
+        memset(&v, 0, sizeof v);
+        memcpy(&v.d, d, 8); memcpy(&v.im, d + 8, 8);
+        v.exact = d[16] != 0; v.n = n;
+        for(int k = 0; k < n; k++) {
+            uint8_t const *t = d + ALPHA_HEAD + k * TERM;
+            memcpy(&v.t[k].p, t, 8); memcpy(&v.t[k].q, t + 8, 8); memcpy(&v.t[k].s, t + 16, 4);
+            v.t[k].pi = (int8_t)t[20];
+            if(!v.t[k].q) return;
+        }
+        *alpha_slot(idx) = v;
     }
     else if(tag == T_META && len >= 2) {
         if(d[1] < VARS_FILES) vars_list_file = d[1];
     }
-    else if(tag == T_LIST && idx < VARS_FILES * 27 && len >= sizeof(vlist_t)) {
-        vlist_t h;
-        memcpy(&h, d, sizeof h);
+    else if(tag == T_LIST && idx < VARS_FILES * 27 && len >= LIST_HEAD) {
+        uint16_t n;
+        memcpy(&n, d, 2);
         int f = idx / 27, l = idx % 27;
-        if(h.n > VARS_LIST_MAX || len != sizeof h + h.n * sizeof(double) || (l == VARS_ANS && f)) return;
-        h.sub[sizeof h.sub - 1] = 0;
-        int cap = h.n < 8 ? 8 : h.n;
-        vlist_t *x = malloc(sizeof *x + cap * sizeof(double));
-        if(!x) return;
-        memcpy(x, &h, sizeof h);
-        x->cap = cap;
-        memcpy(x->v, d + sizeof h, h.n * sizeof(double));
-        free(lists[f][l]);
-        lists[f][l] = x;
+        if(n > VARS_LIST_MAX || len != LIST_HEAD + n * sizeof(double) || (l == VARS_ANS && f)) return;
+        if(!list_resize_in(f, l, n ? n : 1)) return;
+        vlist_t *x = *list_slot(f, l);
+        x->n = n;
+        memcpy(x->sub, d + 2, sizeof x->sub - 1);
+        x->sub[sizeof x->sub - 1] = 0;
+        memcpy(x->v, d + LIST_HEAD, n * sizeof(double));
     }
-    else if((tag == T_MAT || tag == T_VCT) && idx <= VARS_ANS && len >= sizeof(vars_mat_t)) {
-        vars_mat_t h;
-        memcpy(&h, d, sizeof h);
-        if(h.rows > VARS_MAT_MAX || h.cols > VARS_MAT_MAX || !h.rows || !h.cols
-           || len != sizeof h + (uint32_t)h.rows * h.cols * sizeof(double)) return;
-        set_mat(tag == T_MAT ? mats : vcts, idx, h.rows, h.cols, (double const *)NULL);
-        vars_mat_t *x = (tag == T_MAT ? mats : vcts)[idx];
-        if(x) memcpy(x->v, d + sizeof h, len - sizeof h);
+    else if((tag == T_MAT || tag == T_VCT) && idx <= VARS_ANS && len >= 4) {
+        uint16_t h[2];
+        memcpy(h, d, 4);
+        if(h[0] > VARS_MAT_MAX || h[1] > VARS_MAT_MAX || !h[0] || !h[1]
+           || len != 4 + (uint32_t)h[0] * h[1] * sizeof(double)) return;
+        vars_mat_t **t = tag == T_MAT ? mats : vcts;
+        if(put_mat(t, idx, h[0], h[1], NULL)) memcpy(t[idx]->v, d + 4, len - 4);
     }
-    else if(tag == T_FN && idx < VARS_FUNCS && len >= sizeof(vfn_t)) {
-        vfn_t h;
-        memcpy(&h, d, sizeof h);
-        if(len != sizeof h + h.len1 + h.len2) return;
-        vfn_t *x = malloc(len);
+    else if(tag == T_FN && idx < VARS_FUNCS && len >= FN_HEAD) {
+        uint16_t len1, len2;
+        memcpy(&len1, d + 2, 2); memcpy(&len2, d + 4, 2);
+        if(len != FN_HEAD + (uint32_t)len1 + len2 || d[0] > VF_XLE) return;
+        vfn_t *x = malloc(sizeof *x + len1 + len2);
         if(!x) return;
-        memcpy(x, d, len);
+        x->type = d[0]; x->on = d[1] != 0; x->len1 = len1; x->len2 = len2;
+        memcpy(x->data, d + FN_HEAD, len1 + len2);
         free(fns[idx]);
         fns[idx] = x;
     }

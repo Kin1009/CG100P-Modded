@@ -33,16 +33,19 @@
 /* Loads the store from storage the first time (later calls do nothing).
    Every accessor calls it; an app may call it at start. */
 void vars_init(void);
-/* Writes CG100P.VAR if anything changed since it was read or last written
-   (USB link dropped and restarted around the OS call, as for settings).
-   For main.c's loop: once each time an app is left. */
+/* The first call loads the store; each later one writes CG100P.VAR if
+   anything changed since it was read or last written (USB link dropped and
+   restarted around the OS call, as for settings). main.c calls it at the top
+   of its loop: before the first app, and each time an app has been left. */
 void vars_save_if_dirty(void);
 /* An app that changed values through a pointer from here (vars_list_data)
    says so; the setters below do it themselves. */
 void vars_touch(void);
 
 /* ---- Alpha memory: i = 0..25 for A-Z, VA_R, VA_THETA, VA_ANS ---- */
-enum { VA_R = 26, VA_THETA = 27, VA_ANS = 28, VA_COUNT = 29 };
+enum { VA_R = 26, VA_THETA = 27, VA_ANS = 28,
+       VA_X = 29,        /* the x key's variable (not in the VARIABLE menu) */
+       VA_COUNT = 30 };
 value_t vars_alpha(int i);
 void vars_set_alpha(int i, value_t v);
 double vars_alpha_d(int i);
@@ -107,6 +110,9 @@ expr_t *vars_unpack_expr(uint8_t const *in, int size);         /* NULL if damage
    Matrix, List; the chosen name is inserted at the cursor. draw_behind
    redraws the screen under the popup. */
 void varmenu_run(cursor_t *c, void (*draw_behind)(void));
-/* A value as the Variable menu shows it: at most 10 characters (Norm1),
-   Casio-coded, "x10" and the exponent as the OS's small glyphs */
+/* A value as the Variable menu shows it in the Alpha list: at most 10
+   characters, "x10" and the exponent as the OS's small glyphs (Casio-coded) */
 void vars_value_text(double v, char *out, int size);
+/* A list element or matrix entry in line form: at most 6 characters, the
+   exponent after a small capital E */
+void vars_element_text(double v, char *out, int size);

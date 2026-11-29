@@ -22,6 +22,7 @@ static jmp_buf restart;
 #include "apps.h"
 #include "eval.h"
 #include "cas.h"
+#include "vars.h"
 
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 uint8_t const *m2_os;
@@ -221,5 +222,5 @@ int main(int argc, char **argv)
     bool skip = strcmp(want, "sys") && (app != 0 || !getenv("SIM_APP"));
     if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
     setjmp(restart);
-    while(1) apps[app].run();
+    while(1) { vars_save_if_dirty(); apps[app].run(); }     /* as main.c's loop (SIM_STORE) */
 }
