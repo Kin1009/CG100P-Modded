@@ -9,7 +9,9 @@ replayed from the state its section began in:
   wf2  from the previous distribution's Setup screen
   wf3, wf4  one running sequence from F's Setup screen: each section starts
             where the one before it ended
-  survey    Select with Binomial picked, after wf3's range values."""
+  survey    Select with Binomial picked, after wf3's range values.
+Then the screens in distref/ (below), and distmath.h's values against
+distvalues.txt (word "values" for those alone)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image, ImageDraw
 from conform import cursor_mask
@@ -167,4 +169,16 @@ for x in entries:
         s.paste(Image.fromarray(dd), (776, 0))
         os.makedirs('conform/dist', exist_ok=True)
         s.save('conform/dist/' + p.split('/', 1)[1].replace('/', '_') + '.png')
+
+# The maths on its own: distharness.c holds distmath.h to distvalues.txt
+if not words or 'values' in words:
+    subprocess.run(['gcc', '-O2', '-std=gnu11', '-o', 'out/distharness', 'distharness.c', '-lm'], check=True)
+    r = subprocess.run(['out/distharness'], stdin=open('distvalues.txt'), capture_output=True, text=True, timeout=300)
+    lines = r.stdout.split('\n')[:-1]
+    for l in lines[:-1]:
+        print(l)
+    g, t = map(int, lines[-1].split())
+    print('values: %d right out of %d' % (g, t))
+    good += g
+    tot += t
 print('exact: %d of %d; differing pixels in the rest: %d' % (good, tot, pixels))
