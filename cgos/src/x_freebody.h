@@ -81,6 +81,8 @@ void fb_sym_name(int s, char *out);         /* Casio codes, at most 3 bytes and 
 /* an expression as one line of text (Casio codes) */
 void fb_text(uint16_t e, char *out, int size);
 
+/* row i of the equations is one (it gets a number), not a question */
+bool fb_is_equation(int i);
 /* a typed text as it is shown (Casio codes); false: it does not parse */
 bool fb_show(char const *ascii, char *out, int size);
 /* which way part k (0, 1: its friction) of force i points: degrees from the x axis, NAN if none */

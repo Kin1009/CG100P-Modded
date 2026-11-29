@@ -272,6 +272,73 @@ F dir O 1 0 0 R - F 0.4
 E H - 0 -
 E V - 0 -
 S''', {'R': '30', 'F': '10'}, ['F=10, μR=12', 'F≤μR: does not slide']),
+ ('y421 jun25: rod at 50 deg held by a string at right angles to it: tension, total contact force', '''
+P A xy 0 0
+P B polar A 4 50
+P G polar A 2 50
+F dir G 3 0 0 3G - - -
+F perp B A 0 1 T - - -
+F dir A 1 0 2 R - F -
+E MOM A 0 -
+E H - 0 -
+E V - 0 -
+E TOTAL 2 0 -
+S''', {'T': '3*G*cos(50*pi/180)/2', 'F': '3*G*cos(50*pi/180)*sin(50*pi/180)/2', 'R': '3*G-3*G*cos(50*pi/180)**2/2',
+        'Total force': 'sqrt((3*G*cos(50*pi/180)*sin(50*pi/180)/2)**2+(3*G-3*G*cos(50*pi/180)**2/2)**2)'},
+  ['1. M(A): T×4=3G×2 cos 50°', '2. R(→): F=T sin 50°', '3. R(↑): T cos 50°+R=3G']),
+ ('y421 jun24: rod on a smooth peg 1.5 m up, at 25 deg: peg force and the range of mu', '''
+P A xy 0 0
+P B polar A 4 25
+P G polar A 2 25
+P C polar A 1.5/sin(25) 25
+F dir G 3 0 0 3G - - -
+F perp C B 0 0 N - - -
+F dir A 1 0 2 R - F -
+E MOM A 0 -
+E H - 0 -
+E V - 0 -
+S''', {'N': '3*G*2*cos(25*pi/180)*sin(25*pi/180)/1.5', 'F≤μR: μ≥': '(4*G*cos(25*pi/180)*sin(25*pi/180)**2)/(3*G-4*G*cos(25*pi/180)**2*sin(25*pi/180))'},
+  ['1. M(A): N×3/(2sin 25°)=3G×2 cos 25°']),
+ ('y431 jun24 Q6a: three forces form a couple of 42 clockwise: x', '''
+P A xy 0 0
+P B xy 6 0
+P C xy 6-x 0
+F dir A 3 0 0 15 - - -
+F dir B 3 0 0 15 - - -
+F dir C 1 0 0 30 - - -
+E MSUM A 0 -42
+S''', {'x': 'Rational(22,5)'}, ['1. M(A)=30×(6-x)-15×6=-42']),
+ ('y421 nov20: forces at A, B and F at O form a couple: F, then the couple that balances', '''
+P O xy 0 0
+P A xy 2 3
+P B xy -2 1
+F comp A - 0 0 2 1 - -
+F comp B - 0 0 -3 2 - -
+F comp O - 0 0 X Y - -
+F couple O - 0 0 C - - -
+E H - 0 -
+E V - 0 -
+E MOM O 0 -
+E TOTAL 2 0 -
+S''', {'X': '1', 'Y': '-3', 'C': '5', 'Total force': 'sqrt(10)'},
+  ['Couple: 5 anticlockwise', '71.565° to horizontal', 'down and to the right']),
+ ('y421 nov20 Q9: rod hinged to a bar, string to a ring on the bar: tension, then mu at 2.4a', '''
+P A xy 0 0
+P B xy 1.2A -1.6A
+P G xy 0.6A -0.8A
+P C xy 2.4A 0
+F dir G 3 0 0 8W - - -
+F toward B C 2 0 T - - -
+F comp A - 0 0 X Y - -
+F dir C 3 1 0 W - - -
+F dir C 1 1 2 R - F -
+E MOM A 0 -
+E H - 1 -
+E V - 1 -
+E FRIC 4 0 -
+G 0
+S''', {'T': '5*W/2', 'R': '3*W', 'F': '3*W/2', 'μ': 'Rational(1,2)'},
+  ['2. Body 2 R(→): F=T(3/5)', '3. Body 2 R(↑): R=T(4/5)+W', '4. F=μR']),
  ('A-frame: two rods hinged at the top, string between the midpoints: hinge force', '''
 P A xy 0 2Acos(theta)
 P B xy -2Asin(theta) 0
@@ -315,7 +382,7 @@ STEP_E = (STEP_F + 'EXE 3 1 2 ' + 'EXE 3 1 1 ' + 'EXE 2 3 '
 SLOPE = (IN + PT('0', '0') + 'DOWN EXE 1 1 5 ALPHA COMMA EXE ' + 'EXE 2 1 ALPHA 4 EXE 1 3 0 EXE 1 ')
 SLOPE_E = SLOPE + 'EXE 3 1 EXE 5 3 0 EXE 1 3 EXE 0 DOT 2 EXE ' + 'DOWN EXE 6 3 0 EXE EXE 5 3 0 EXE EXE 4 '
 Q1 = (IN + PT('0', '0') + PT('3', '0') + PT('0', '4') + 'DOWN ' + 'EXE 6 1 MINUS 4 EXE 0 EXE ' + 'EXE 6 2 1 EXE 2 EXE '
-      + 'EXE 6 3 ALPHA LPAR EXE MINUS 2 EXE ' + 'DOWN EXE 1 EXE 9 1 ')
+      + 'EXE 6 3 ALPHA LPAR EXE MINUS 2 EXE ' + 'DOWN EXE 1 EXE 9 1 EXE ')
 N21 = (LAD + 'EXE 1 3 ALPHA 3 EXE ' + 'EXE 3 1 EXE 1 3 EXE EXE ' + 'EXE 2 2 2 0 EXE 3 EXE ' + 'DOWN '
        + 'EXE 1 ' + 'EXE 8 7 0 EXE ' + 'EXE 2 ' + 'EXE 4 ' + 'EXE 3 1 ')
 LAM = (IN + PT('0', '0') + PT('4', '0') + PT('2', '2') + PT('2', '1') + 'DOWN ' + 'EXE 8 4 ALPHA 3 EXE 2 '
@@ -414,6 +481,8 @@ SCREENS = {
     'couple_eqs': Q1,
     'couple_result': Q1 + 'NEXTTAB',
     'couple_diagram': Q1 + 'TOOLS 1',
+    'couple_size_asked': Q1 + 'EXE 9 1',
+    'couple_given': Q1 + 'EXE 9 1 MINUS 4 2 EXE',
     'nov21_eqs': N21,
     'nov21_result': N21 + 'NEXTTAB',
     'nov21_result_down': N21 + 'NEXTTAB DOWN DOWN',

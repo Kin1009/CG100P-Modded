@@ -149,7 +149,12 @@ static void tshow(cx a, int in)
     case C_SYM: fb_sym_name(c_kind(a), t); ts(t); break;
     case C_FN:
         ts(fn[c_kind(a)]);
-        if(atom(c_arg(a, 0))) { ts(" "); tshow(c_arg(a, 0), 0); }
+        if(c_kind(a) <= F_TAN && c_rational(c_div(c_arg(a, 0), c_sym(S_PI)), &p, &q)) {
+            /* a typed angle: in degrees again */
+            numtxt(180.0 * (double)p / (double)q, t, sizeof t);
+            ts(" "); ts(t); ts(DEG);
+        }
+        else if(atom(c_arg(a, 0))) { ts(" "); tshow(c_arg(a, 0), 0); }
         else tbr(c_arg(a, 0), true);
         break;
     case C_POW:
@@ -260,6 +265,7 @@ static cx degfix(cx a)
 static cx raw(char const *s)
 {
     if(!*s) return c_int(0);
+    if(cas_error == CAS_MEMORY) return c_int(0);
     cx a = cas_parse(s);
     if(!a || cas_error) { if(cas_error != CAS_MEMORY) { bad = true; cas_error = 0; } return c_int(0); }
     return a;
@@ -310,6 +316,7 @@ static cx length(cx dx, cx dy)
 }
 
 static bool point_ok(int i) { return i >= 0 && i < fb.np; }
+static void unit(int p, int q, cx *vx, cx *vy);
 
 static void build_points(void)
 {
@@ -326,9 +333,7 @@ static void build_points(void)
                 if(p->kind == FB_PT_POLAR) { cx a = AN(p->y); ux = trig(F_COS, a); uy = trig(F_SIN, a); }
                 else {
                     if(!point_ok(p->to) || !done[p->to]) continue;
-                    cx dx = c_sub(PX[p->to], PX[p->base]), dy = c_sub(PY[p->to], PY[p->base]), L = length(dx, dy);
-                    if(is_zero(L)) { bad = true; L = c_int(1); }
-                    ux = simp(c_div(dx, L)); uy = simp(c_div(dy, L));
+                    unit(p->base, p->to, &ux, &uy);
                 }
                 PX[i] = simp(c_add(PX[p->base], c_mul(d, ux)));
                 PY[i] = simp(c_add(PY[p->base], c_mul(d, uy)));
@@ -368,6 +373,37 @@ static bool line_angle(int p, int q, char *ang, int depth)
     return false;
 }
 
+static bool numeric(cx a)
+{
+    for(int s = 0; s < S_COUNT; s++) if(s != S_PI && s != S_E && !c_free_of(a, s)) return false;
+    return true;
+}
+/* the unit vector from point p towards q: from the line's typed angle when
+   it has one, else from the coordinates (decimals if those are surds) */
+static void unit(int p, int q, cx *vx, cx *vy)
+{
+    cx dx = c_sub(PX[q], PX[p]), dy = c_sub(PY[q], PY[p]);
+    char ang[FB_TXT];
+    if(line_angle(p, q, ang, 0)) {
+        cx a = AN(ang);
+        *vx = trig(F_COS, a);
+        *vy = trig(F_SIN, a);
+        if(ev(dx) * ev(*vx) + ev(dy) * ev(*vy) < 0) { *vx = c_neg(*vx); *vy = c_neg(*vy); }
+        return;
+    }
+    if(numeric(dx) && numeric(dy)) {
+        double x = ev(dx), y = ev(dy), h = sqrt(x * x + y * y);
+        cx L2 = c_add(c_mul(dx, dx), c_mul(dy, dy));
+        int64_t a, b;
+        if(h < 1e-12) { bad = true; h = 1; }
+        if(!c_rational(L2, &a, &b) || !c_rational(c_sqrt(L2), &a, &b)) { *vx = c_flt(x / h); *vy = c_flt(y / h); return; }
+    }
+    cx L = length(dx, dy);
+    if(is_zero(L)) { bad = true; L = c_int(1); }
+    *vx = simp(c_div(dx, L));
+    *vy = simp(c_div(dy, L));
+}
+
 /* A force as it acts in an equation: components, and their texts */
 typedef struct {
     int at;
@@ -394,9 +430,8 @@ static void force_dir(fb_force_t const *f, cx *ux, cx *uy, char *tx, char *ty)
         return;
     }
     if(!point_ok(f->at) || !point_ok(f->to) || f->at == f->to) { bad = true; *ux = c_int(1); *uy = c_int(0); return; }
-    cx dx = c_sub(PX[f->to], PX[f->at]), dy = c_sub(PY[f->to], PY[f->at]), L = length(dx, dy);
-    if(is_zero(L)) { bad = true; L = c_int(1); }
-    cx vx = simp(c_div(dx, L)), vy = simp(c_div(dy, L));
+    cx vx, vy;
+    unit(f->at, f->to, &vx, &vy);
     char ang[FB_TXT];
     if(line_angle(f->at, f->to, ang, 0)) trig_text(ang, false, tx, ty, 32);
     else {
@@ -661,6 +696,14 @@ static cx build_eq(int i, char *text, int size)
         if(q->kind == FB_E_MSUM) {
             snprintf(text, size, "%sM(%c)=%s%s%s", body, pn, a.L[0] ? a.L : a.R[0] ? "" : "0", a.R[0] ? "-" : "", a.R);
             for(char *c = strchr(text, '=') + 1 + strlen(a.L); *c; c++) if(*c == '+') *c = '-';
+            if(q->txt[0]) {             /* its size given (anticlockwise): an equation */
+                char v[30];
+                cx val = P(q->txt);
+                size_t n = strlen(text);
+                fb_text(val, v, sizeof v);
+                snprintf(text + n, size - n, "=%s", v);
+                return c_sub(a.sum, val);
+            }
             return a.sum;
         }
         static char const *const lab[4] = { "R(" RIGHT ")", "R(" UP ")", "R(along)", "R(perp)" };
@@ -794,6 +837,12 @@ static int defaults(uint8_t *out, cx const *eq, int ne)
     }
     for(int s = S_COUNT - 1; s >= 0 && n < ne && n < FB_MAXU; s--) {
         if(!(angmask >> s & 1) || (seen >> s & 1)) continue;
+        for(int j = 0; j < ne; j++) if(eq[j] && !c_free_of(eq[j], s)) { out[n++] = (uint8_t)s; seen |= 1ull << s; break; }
+    }
+    /* still short: the other letters in the equations, x first */
+    for(int k = 0; k <= 26 && n < ne && n < FB_MAXU; k++) {
+        int s = k ? k - 1 : S_X;
+        if(s == 6 || (seen >> s & 1)) continue;
         for(int j = 0; j < ne; j++) if(eq[j] && !c_free_of(eq[j], s)) { out[n++] = (uint8_t)s; break; }
     }
     return n;
@@ -805,7 +854,7 @@ int fb_default_unknowns(uint8_t *out)
     char t[FB_ROWLEN];
     int ne = 0;
     if(!start()) return 0;
-    for(int i = 0; i < fb.ne; i++) if((eq[ne] = build_eq(i, t, sizeof t)) != 0 && fb.e[i].kind != FB_E_MSUM) ne++;
+    for(int i = 0; i < fb.ne; i++) if((eq[ne] = build_eq(i, t, sizeof t)) != 0 && (fb.e[i].kind != FB_E_MSUM || fb.e[i].txt[0])) ne++;
     return defaults(out, eq, ne);
 }
 
@@ -1198,7 +1247,7 @@ static void answers(void)
                 row(t, 0, "");
             }
         }
-        if(q->kind == FB_E_MSUM) {
+        if(q->kind == FB_E_MSUM && !q->txt[0]) {
             cx m = tidy(with_solutions(build_eq(i, t, sizeof t)));
             snprintf(t, sizeof t, "M(%c)=", point_ok(q->ref) ? fb.p[q->ref].name : '?');
             row(t, m, "");
@@ -1281,7 +1330,7 @@ int fb_solve(void)
     char t[FB_ROWLEN + 8], line[FB_ROWLEN];
     for(int i = 0; i < fb.ne; i++) {
         cx s = build_eq(i, line, sizeof line);
-        if(fb.e[i].kind == FB_E_MSUM) { row(line, 0, ""); questions++; continue; }
+        if(fb.e[i].kind == FB_E_MSUM && !fb.e[i].txt[0]) { row(line, 0, ""); questions++; continue; }
         if(!s) { if(line[0]) questions++; continue; }
         snprintf(t, sizeof t, "%d. %s", ne + 1, line);
         row(t, 0, "");
@@ -1289,12 +1338,18 @@ int fb_solve(void)
         no[ne] = (int8_t)(ne + 1);
         ne++;
     }
+    if(cas_error == CAS_MEMORY) return FB_MEMORY;
     if(bad) return FB_BAD_TEXT;
     if(cas_error) return FB_MEMORY;
     if(!ne && !questions) return FB_NO_EQ;
     nunk = fb.nunk;
     memcpy(unk, fb.unk, sizeof unk);
     if(!nunk) nunk = defaults(unk, eq, ne);
+    /* an unknown that is in none of the equations is not looked for */
+    int kept = 0;
+    for(int u = 0; u < nunk; u++)
+        for(int j = 0; j < ne; j++) if(!c_free_of(eq[j], unk[u])) { unk[kept++] = unk[u]; break; }
+    nunk = kept;
     int nord = 0;
     cx orig[FB_MAXE];
     memcpy(orig, eq, sizeof orig);
@@ -1381,6 +1436,14 @@ int fb_solve(void)
     if(cas_error == CAS_MEMORY) return FB_MEMORY;
     cas_error = 0;
     return wrong && fb_nrow == fb_nwork ? FB_NO_SOLUTION : FB_OK;
+}
+
+/* row i of the equations is one (it gets a number), not a question */
+bool fb_is_equation(int i)
+{
+    int k = fb.e[i].kind;
+    if(k == FB_E_TOTAL || k == FB_E_MSUM) return fb.e[i].txt[0] != 0;
+    return k <= FB_E_TYPED || k == FB_E_MOMX || k == FB_E_MOMY;
 }
 
 /* a typed text as it is shown (Casio codes); false: it does not parse */
@@ -1557,13 +1620,12 @@ static void draw_list(void)
         char t[FB_ROWLEN + 8], cut[FB_ROWLEN + 8];
         if(on) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
         row_text(r, t, sizeof t);
-        if(k == RW_EQ) {
+        if(k == RW_EQ && fb_is_equation(i)) {
             int n = 0;
-            for(int j = 0; j <= i; j++) if(fb.e[j].kind <= FB_E_TOTAL || fb.e[j].kind >= FB_E_MOMX) n += strstr(eqline ? eqline[j] : "", "Total force") ? 0 : 1;
             char num[8];
+            for(int j = 0; j <= i; j++) n += fb_is_equation(j);
             snprintf(num, sizeof num, "%d.", n);
-            bool q = !(fb.e[i].kind <= FB_E_TOTAL || fb.e[i].kind >= FB_E_MOMX) || (eqline && strstr(eqline[i], "Total force"));
-            if(!q) eq_put(2, y + 3, OSF_MENU, on ? OS_WHITE : EQ_BLUE, num);
+            eq_put(2, y + 3, OSF_MENU, on ? OS_WHITE : EQ_BLUE, num);
         }
         fit(t, on ? shift : 0, at_right(374) - 24, cut, sizeof cut);
         eq_put(24, y + 3, OSF_MENU, on ? OS_WHITE : add ? EQ_BLUE : OS_BLACK, cut);
@@ -1826,6 +1888,7 @@ static bool eq_wizard(int at, bool fresh)
     case FB_E_MOM: case FB_E_MSUM: case FB_E_MOMX: case FB_E_MOMY:
         if((b = pick_point(q.kind == FB_E_MOM || q.kind == FB_E_MSUM ? "About" : "Line Through", q.ref)) < 0) return false;
         q.ref = (uint8_t)b;
+        if(q.kind == FB_E_MSUM && !ask("Size (Clockwise: Minus)", q.txt, FB_TXT)) return false;
         break;
     case FB_E_FRIC: case FB_E_SLIDE: case FB_E_TOTAL:
         if((b = pick_contact("At", q.kind != FB_E_TOTAL, q.ref)) < 0) return false;
