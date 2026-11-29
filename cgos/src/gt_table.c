@@ -1,0 +1,319 @@
+/* CG100+: Graph&Table, the Table tab (and Table Setting, Store List). */
+#include "gt.h"
+
+double gt_tstart = 1, gt_tend = 5, gt_tstep = 1;
+double gt_tx[NTABLE];
+int gt_ntx, gt_trow, gt_tcol, gt_ttop, gt_tleft;
+bool gt_tdirty = true;        /* the range changed: fill the table again */
+
+//--- Table tab --------------------------------------------------------------------
+
+/* Measured (Table, y1..y3): header row y 48 (menu font, centred, the
+   function colours), a 1-row underline at y 66 per column; columns x 48-119,
+   132-203, 216-287, 300-371; rows every 24 px from y 78, values right-
+   aligned to the column's edge, cut to 6 characters; the selected cell is a
+   black bar (y-4 .. y+17); a bracket at x 36; the selected row's number in
+   the maths font right-aligned to x 381 at y 168. */
+void gt_cell_text(double v, char *out, int size)
+{
+    char t[32];
+    ev_num_text(v, 10, (char)0x87, t, sizeof t);
+    int len = (int)strlen(t);
+    if(len > 6 && strchr(t, '.') && !strchr(t, 'E')) {
+        int dot = (int)(strchr(t, '.') - t);
+        if(dot <= 5) { t[6] = 0; len = 6; if(t[5] == '.') t[5] = 0; }
+    }
+    snprintf(out, size, "%s", t);
+}
+
+/* The y columns on show: up to 3 of the drawn functions from tleft */
+static int table_funcs(int *out)
+{
+    int n = 0;
+    for(int i = 0; i < gt_nfn; i++) if(gt_yfn(i)) out[n++] = i;
+    return n;
+}
+
+static void table_fill(void)
+{
+    gt_ntx = 0;
+    if(gt_tstep == 0) return;
+    double span = (gt_tend - gt_tstart) / gt_tstep;
+    if(span < 0) return;
+    int n = (int)floor(span + 1e-9) + 1;
+    if(n > NTABLE) n = NTABLE;
+    for(int i = 0; i < n; i++) {
+        double v = gt_tstart + i * gt_tstep;
+        gt_tx[i] = fabs(v) < 1e-9 * fabs(gt_tstep) ? 0 : v;
+    }
+    gt_ntx = n;
+}
+
+/* keep the selected cell on the screen */
+static void table_view(void)
+{
+    int f[NFUNC], nf = table_funcs(f);
+    if(gt_trow >= gt_ntx) gt_trow = gt_ntx ? gt_ntx - 1 : 0;
+    if(gt_tcol > nf) gt_tcol = nf;
+    if(gt_trow < gt_ttop) gt_ttop = gt_trow;
+    if(gt_trow >= gt_ttop + 4) gt_ttop = gt_trow - 3;
+    if(gt_ttop > gt_ntx - 4) gt_ttop = gt_ntx - 4;
+    if(gt_ttop < 0) gt_ttop = 0;
+    if(gt_tcol && gt_tcol - 1 < gt_tleft) gt_tleft = gt_tcol - 1;
+    if(gt_tcol - 1 >= gt_tleft + 3) gt_tleft = gt_tcol - 3;
+    if(gt_tleft > nf - 3) gt_tleft = nf - 3;
+    if(gt_tleft < 0) gt_tleft = 0;
+}
+
+
+/* Readouts over the graph (the menu font, with the same white shadow) */
+void gt_readout(int x, int y, uint16_t c, char const *t)
+{
+    os_text(FR_X + x + 1, FR_Y + y + 1, OSF_MENU, OS_WHITE, t);
+    os_text(FR_X + x, FR_Y + y, OSF_MENU, c, t);
+}
+
+static void table_screen(bool tabs)
+{
+    os_clear();
+    os_status(&img_status_list);
+    int f[NFUNC], nf = table_funcs(f);
+    int cols[4], nc = 1;
+    cols[0] = -1;
+    for(int i = gt_tleft; i < nf && nc < 4; i++) cols[nc++] = f[i];
+    int selc = gt_tcol ? gt_tcol - gt_tleft : 0;
+    if(selc > 0 && selc < nc) gt_fn_label(cols[selc]);
+    for(int c = 0; c < nc; c++) {
+        int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
+        uint16_t col = c ? gt_fcol(cols[c]) : OS_BLACK;
+        char h[8];
+        if(c) snprintf(h, sizeof h, "\xE6\xF1%d", cols[c] + 1);
+        else snprintf(h, sizeof h, "\x90");
+        int w = os_text_width(OSF_MENU, h);
+        os_text(FR_X + (x0 + x1 + (c ? -3 : -1) - w) / 2, FR_Y + 48, OSF_MENU, col, h);
+        drect(FR_X + x0, FR_Y + 66, FR_X + x1, FR_Y + 66, 0x001f);
+    }
+    char big[40] = "";
+    for(int r = 0; r < 4 && gt_ttop + r < gt_ntx; r++) {
+        int ri = gt_ttop + r, y = 78 + 24 * r;
+        double x = gt_tx[ri];
+        for(int c = 0; c < nc; c++) {
+            int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
+            bool s = (ri == gt_trow && c == selc);
+            char t[32];
+            uint16_t col = c ? gt_fcol(cols[c]) : OS_BLACK;
+            bool ok = true;
+            double v = c ? gt_fval(cols[c], x, &ok) : x;
+            if(ok) gt_cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
+            if(s) {
+                drect(FR_X + x0, FR_Y + y - 3, FR_X + x1, FR_Y + y + 17, col);
+                col = OS_WHITE;
+                if(ok) ev_num_text(v, 10, (char)0x87, big, sizeof big);
+                else snprintf(big, sizeof big, "ERROR");
+            }
+            int w = os_text_width(OSF_MENU, t);
+            os_text(FR_X + x1 + 1 - w, FR_Y + y, OSF_MENU, col, t);
+        }
+    }
+    if(gt_ntx > 0) {
+        /* the matrix bracket: a serif only where the table begins or ends */
+        int shown = gt_ntx - gt_ttop < 4 ? gt_ntx - gt_ttop : 4;
+        int last = 78 + 24 * (shown - 1) + 12;
+        drect(FR_X + 36, FR_Y + 78, FR_X + 36, FR_Y + last, 0x001f);
+        int rb = FR_X + at_right(381);         /* the right bracket */
+        drect(rb, FR_Y + 78, rb, FR_Y + last, 0x001f);
+        if(gt_ttop == 0) {
+            drect(FR_X + 36, FR_Y + 78, FR_X + 42, FR_Y + 78, 0x001f);
+            drect(rb - 6, FR_Y + 78, rb, FR_Y + 78, 0x001f);
+        }
+        if(gt_ttop + 4 >= gt_ntx) {
+            drect(FR_X + 36, FR_Y + last, FR_X + 42, FR_Y + last, 0x001f);
+            drect(rb - 6, FR_Y + last, rb, FR_Y + last, 0x001f);
+        }
+        /* the selected value in full, in the maths font */
+        int cells = 0, len = 1;
+        for(unsigned char const *q = (unsigned char const *)big; *q; q += len) { math_cell(q, &len); cells++; }
+        os_text(FR_X + at_right(381) - 18 * cells, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
+    }
+    if(tabs) os_tabs(&img_gt_tabs_table);
+}
+
+void gt_draw_table(void) { table_screen(true); }
+static void draw_table_bare(void) { table_screen(false); }
+
+#define NLISTS 26
+static double *lists[NLISTS];      /* Store List keeps columns here */
+static int list_len[NLISTS];
+static int tlist = -1;             /* -1: x from the range, else from this list */
+
+void gt_table_ready(void)
+{
+    if(!gt_tdirty) return;
+    if(tlist >= 0) {
+        gt_ntx = list_len[tlist];
+        if(gt_ntx) memcpy(gt_tx, lists[tlist], gt_ntx * sizeof *gt_tx);
+    }
+    else table_fill();
+    gt_tdirty = false;
+    gt_trow = gt_ttop = gt_tcol = gt_tleft = 0;
+}
+
+static int list_pick(char const *title, int sel)
+{
+    static char names[NLISTS][8];
+    static popitem_t it[NLISTS];
+    for(int i = 0; i < NLISTS; i++) {
+        snprintf(names[i], 8, "List%d", i + 1);
+        /* (measured: indented for a tick on the list in use) */
+        it[i] = (popitem_t){ names[i], NULL, POP_CHECK_ANY | (tlist == i && strstr(title, "Setting") ? POP_CHECK : 0) };
+    }
+    return popup_list(title, it, NLISTS, sel, gt_draw_table);
+}
+
+/* Table Setting > Range (measured): Start, End, Step and [Display Table].
+   True when the table is to be shown. */
+bool gt_table_range(void)
+{
+    double val[3] = { gt_tstart, gt_tend, gt_tstep };
+    int sel = 0;
+    while(1) {
+        static char v[3][24];
+        static popitem_t it[4];
+        static char const *const names[3] = { "Start", "End", "Step" };
+        for(int q = 0; q < 3; q++) {
+            gt_value_text(val[q], v[q], 24);
+            it[q] = (popitem_t){ names[q], v[q], POP_VALUE };
+        }
+        it[3] = (popitem_t){ "", NULL, POP_PILL };
+        gt_pill_set(3, false);
+        sel = gt_form_run("Table Setting > Range", it, 4, sel, gt_draw_table);
+        bool done = sel == 3 || sel < 0;
+        if(done) {
+            if(sel == 3 || val[0] != gt_tstart || val[1] != gt_tend || val[2] != gt_tstep) {
+                gt_tstart = val[0]; gt_tend = val[1]; gt_tstep = val[2];
+                tlist = -1;
+                gt_tdirty = true;
+                gt_table_ready();
+            }
+            return sel == 3;
+        }
+        gt_form.title = "Table Setting > Range"; gt_form.it = it; gt_form.n = 4; gt_form.sel = popup_from;
+        gt_form.under = gt_draw_table;
+        char label[8];
+        snprintf(label, sizeof label, "%s:", names[sel]);
+        if(gt_form_edit(label, &val[sel])) sel++;
+    }
+}
+
+static void table_domain(void)
+{
+    popitem_t ts[2] = { { "Range", NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist < 0 ? POP_CHECK : 0) },
+                        { "List", NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist >= 0 ? POP_CHECK : 0) } };
+    int sel = 0;
+    while((sel = popup_list("Table Setting", ts, 2, sel, gt_draw_table)) >= 0) {
+        if(sel == 0 && gt_table_range()) return;
+        if(sel == 1) {
+            int l = list_pick("Table Setting > List", tlist < 0 ? 0 : tlist);
+            if(l >= 0) {
+                if(!list_len[l]) { popup_message("The list is", "empty .", gt_draw_table); continue; }
+                tlist = l;
+                gt_tdirty = true;
+                gt_table_ready();
+                return;
+            }
+        }
+    }
+}
+
+/* Type a new x for the selected row (first: the key already typed, or -1) */
+static void table_edit_x(int first)
+{
+    if(gt_trow >= gt_ntx) return;
+    expr_t *e = m2_new(NULL, 0, false);
+    if(popup_input("\x90:", e, gt_draw_table, first)) {
+        char ascii[128];
+        double v;
+        m2_to_ascii(e, ascii, sizeof ascii);
+        if(ev_value(ascii, &v)) gt_tx[gt_trow] = v;
+    }
+    m2_free(e);
+}
+
+static void table_insert(int at)
+{
+    if(gt_ntx >= NTABLE) return;
+    memmove(gt_tx + at + 1, gt_tx + at, (gt_ntx - at) * sizeof *gt_tx);
+    gt_tx[at] = at < gt_ntx ? gt_tx[at + 1] : (gt_ntx ? gt_tx[gt_ntx - 1] : 0);
+    gt_ntx++;
+    gt_trow = at;
+}
+
+static void table_store(void)
+{
+    if(!gt_ntx) return;
+    int l = list_pick("Tools > Store List", 0);
+    if(l < 0) return;
+    double *p = realloc(lists[l], gt_ntx * sizeof *p);
+    if(!p) return;
+    lists[l] = p;
+    list_len[l] = gt_ntx;
+    int f[NFUNC];
+    table_funcs(f);
+    for(int r = 0; r < gt_ntx; r++) {
+        bool ok = true;
+        double v = gt_tcol ? gt_fval(f[gt_tcol - 1], gt_tx[r], &ok) : gt_tx[r];
+        p[r] = ok ? v : 0;
+    }
+}
+
+/* Table > Tools. Returns the tab to be on afterwards. */
+int gt_table_tools(void)
+{
+    static popitem_t const tt[8] = { { "Set Table Domain", NULL, 0 }, { "Graph Points", NULL, 0 },
+        { "Graph Points (Joined)", NULL, 0 }, { "View Window", NULL, 0 }, { "Row", NULL, POP_CHEVRON },
+        { "Edit", NULL, 0 }, { "Store List", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } };
+    int t = popup_list("Tools", tt, 8, 0, gt_draw_table);
+    if(t == 0) table_domain();
+    if(t == 1 || t == 2) {
+        if(gt_view_window(draw_table_bare, true)) { gt_points_mode = t; return 1; }
+    }
+    if(t == 3) gt_view_window(gt_draw_table, false);
+    if(t == 4) {
+        static popitem_t const rw[2] = { { "Insert", NULL, 0 }, { "Add", NULL, 0 } };
+        int r = popup_list("Tools > Row", rw, 2, 0, gt_draw_table);
+        if(r == 0) table_insert(gt_trow);
+        if(r == 1) table_insert(gt_ntx);
+    }
+    if(t == 5) table_edit_x(-1);
+    if(t == 6) table_store();
+    if(t == 7) {
+        static popitem_t const dl[2] = { { "Row", NULL, 0 }, { "Table", NULL, 0 } };
+        int r = popup_list("Tools > Delete", dl, 2, 0, gt_draw_table);
+        if(r == 0 && gt_trow < gt_ntx) { memmove(gt_tx + gt_trow, gt_tx + gt_trow + 1, (gt_ntx - gt_trow - 1) * sizeof *gt_tx); gt_ntx--; }
+        if(r == 1) gt_ntx = 0;
+    }
+    table_view();
+    return 2;
+}
+
+void gt_table_key(int k)
+{
+    int f[NFUNC], nf = table_funcs(f);
+    if(k == K_DOWN && gt_ntx) gt_trow = (gt_trow + 1) % gt_ntx;
+    if(k == K_UP && gt_ntx) gt_trow = (gt_trow + gt_ntx - 1) % gt_ntx;
+    if(k == K_RIGHT && gt_tcol < nf) gt_tcol++;
+    if(k == K_LEFT && gt_tcol > 0) gt_tcol--;
+    /* PGDOWN: to the last row on show, then a screen at a time */
+    if(k == K_PGDOWN) {
+        if(gt_trow < gt_ttop + 3) gt_trow = gt_ttop + 3;
+        else { gt_trow += 4; gt_ttop += 4; }
+        if(gt_trow > gt_ntx - 1) gt_trow = gt_ntx ? gt_ntx - 1 : 0;
+    }
+    if(k == K_PGUP) {
+        if(gt_trow > gt_ttop) gt_trow = gt_ttop;
+        else { gt_trow -= 4; gt_ttop -= 4; }
+        if(gt_trow < 0) gt_trow = 0;
+    }
+    if(gt_tcol == 0 && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) table_edit_x(k);
+    table_view();
+}
