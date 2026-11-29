@@ -8,6 +8,8 @@ import math, os, random, subprocess, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # (line, expected): a number, a result text in "", or 'ERR2' Math / 'ERR1' Syntax / 'ERR3' Non-Real
+X10, X10NEG = '\xe6\xfc\xe6\xfd', '\xe6\xfc\xe6\xfe'        # Casio's "x10" (E6FE: raised minus)
+SUP = lambda d: ''.join('\xe5' + chr(0xc0 + int(c)) for c in d)     # superscript digits
 FIXED = [
     # implied multiplication binds tighter than x and / (manual: Calculation Priority Sequence 6 and 8)
     ('6/2(1+2)', 1), ('1/2pi', 1 / (2 * math.pi)), ('100/5sqrt(4)', 10), ('3>A', 3), ('2/3A', 2 / 9),
@@ -31,6 +33,11 @@ FIXED = [
     ('@abi', None), ('sqrt(~4)', (0, 2)), ('sqrt(~4)*sqrt(~9)', -6), ('@real', None),
     ('@deg', None), ('sin(30)', 0.5), ('cos(60)', 0.5), ('tan(45)', 1), ('asin(0.5)', 30), ('@rad', None),
     ('sin(pi/6)', 0.5), ('cos(pi)', -1),
+    # Norm1 (numfmt.c): 10 digits, the x10 form below 10^-2 and from 10^10, two exponent digits
+    ('9999999999.0+0', '"9999999999"'), ('0.01', '"0.01"'), ('~1/3.0', '"\x870.3333333333"'), ('2/3.0', '"0.6666666667"'),
+    ('10^(10)', '"1' + X10 + SUP('10') + '"'), ('99999999999.9', '"1' + X10 + SUP('11') + '"'),
+    ('1/200.0', '"5' + X10NEG + SUP('03') + '"'), ('1.0*10^(~99)', '"1' + X10NEG + SUP('99') + '"'),
+    ('123456.789*1000000', '"1.23456789' + X10 + SUP('11') + '"'), ('0.00999999999999', '"0.01"'),
 ]
 
 class N:
@@ -96,8 +103,8 @@ def expect(n):
     return v
 
 def run(lines):
-    r = subprocess.run(['sim/sim', '--eval'], input='\n'.join(lines) + '\n', capture_output=True, text=True, errors='replace')
-    return r.stdout.splitlines()
+    r = subprocess.run(['sim/sim', '--eval'], input='\n'.join(lines) + '\n', capture_output=True, encoding='latin-1')
+    return r.stdout.split('\n')[:-1]      # (latin-1: Casio's bytes as they are; 0x85 is not a line end)
 
 def close(a, b):
     # 1e-9 relative; near zero an absolute 1e-9 (sin(pi) is exactly 0 here, 1.2e-16 in Python)

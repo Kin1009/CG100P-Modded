@@ -139,6 +139,54 @@ def cfg_tests():
             out.append((what, same(screen(popup, env), factory)))
     return out
 
+def numfmt_tests():
+    """src/numfmt.c on its own, every Display mode. Written plainly: E+nn for
+    Casio's x10 and its superscript exponent, ~ for the answer's minus"""
+    N1, N2 = 20, 21
+    fix = lambda n: n
+    sci = lambda n: 10 + (n + 9) % 10
+    cases = [  # (value, mode, engineering, text)
+        (1.75, N1, 0, '1.75'), (0, N1, 0, '0'), (1e10, N1, 0, '1E+10'), (0.005, N1, 0, '5E-03'),
+        (0.005, N2, 0, '0.005'), (1e-9, N2, 0, '0.000000001'), (9.9e-10, N2, 0, '9.9E-10'),
+        (-1 / 3, N1, 0, '~0.3333333333'), (1.0000000005, N1, 0, '1.000000001'), (2 / 3, N2, 0, '0.6666666667'),
+        # Fix: n decimals kept, the point stays, half up on the 15-digit value
+        (1.75, fix(0), 0, '2.'), (0.5, fix(0), 0, '1.'), (0.4, fix(0), 0, '0.'), (-0.4, fix(0), 0, '0.'),
+        (-0.5, fix(0), 0, '~1.'), (1500, fix(0), 0, '1500.'), (0, fix(3), 0, '0.000'), (5, fix(3), 0, '5.000'),
+        (1.005, fix(2), 0, '1.01'), (2.675, fix(2), 0, '2.68'), (9.9995, fix(3), 0, '10.000'),
+        (1 / 7, fix(9), 0, '0.142857143'), (1 / 123456789, fix(0), 0, '0.'), (0.0004, fix(3), 0, '0.000'),
+        (123456789 * 987654321, fix(0), 0, '1.219326311E+17'),
+        # Sci n: n significant digits and always the x10 (Sci10 is the menu's "0")
+        (5, sci(3), 0, '5.00E+00'), (0, sci(3), 0, '0.00E+00'), (123456, sci(1), 0, '1E+05'),
+        (9.996, sci(3), 0, '1.00E+01'), (1 / 7, sci(10), 0, '1.428571429E-01'),
+        # engineering symbols (OS codes 01-0B: f p n u m k M G T P E)
+        (15000, N1, 1, '15{6}'), (0.000012, N1, 1, '12{4}'), (1500000, N1, 1, '1.5{7}'),
+        (999, N1, 1, '999'), (0.5, N1, 1, '500{5}'), (-2.5e9, N1, 1, '~2.5{8}'),
+        (3e-15, N1, 1, '3{1}'), (2e18, N1, 1, '2{11}'), (1e-18, N1, 1, '1E-18'),
+    ]
+    def casio(t):
+        if 'E' in t:
+            m, e = t.split('E')
+            t = m + '\xe6\xfc\xe6' + ('\xfe' if e[0] == '-' else '\xfd') + ''.join('\xe5' + chr(0xc0 + int(c)) for c in e[1:])
+        while '{' in t:
+            a = t.index('{'); b = t.index('}')
+            t = t[:a] + chr(int(t[a + 1:b])) + t[b + 1:]
+        return t.replace('~', '\x87')
+    src = ('#include <stdio.h>\n#include "numfmt.h"\n#include "settings.h"\nuint8_t set_v[SI_COUNT];\n'
+           'int main(void){ char b[64];\n' +
+           ''.join('nf_format(%r, %d, %d, b, sizeof b); puts(b);\n' % (float(v), m, e) for v, m, e, _ in cases) +
+           'return 0; }\n')
+    with tempfile.TemporaryDirectory() as d:
+        open(d + '/t.c', 'w').write(src)
+        subprocess.run(['gcc', '-w', '-DM2_HOST', '-I../src', '-I../sim', d + '/t.c', '../src/numfmt.c', '-lm', '-o', d + '/t'], check=True)
+        got = subprocess.run([d + '/t'], capture_output=True, check=True).stdout.decode('latin-1').split('\n')
+    return [('%r mode %d eng %d: want %s got %r' % (v, m, e, t, g), g == casio(t)) for (v, m, e, t), g in zip(cases, got)]
+
+if not words or any('numfmt' in w for w in words):
+    for name, ok in numfmt_tests():
+        g = groups.setdefault('numfmt', [0, 0]); g[1] += 1; total += 1
+        if ok: g[0] += 1; good += 1
+        elif words: print(name)
+
 if not words or any('cfg' in w for w in words):
     for name, ok in cfg_tests():
         g = groups.setdefault('cfg', [0, 0]); g[1] += 1; total += 1
