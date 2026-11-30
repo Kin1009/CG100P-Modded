@@ -1,7 +1,7 @@
 # P1: menu and key-press speed, whole OS
 
 Branch p1, from main 6f9d860. No screen changed: every suite is at its baseline, and every frame of every suite, of
-costtest's sequences and of 40,000 random key sequences is the same pixel for pixel with the new fast paths and with
+costtest's sequences and of the last 51,000 random key sequences is the same pixel for pixel with the new fast paths and with
 everything drawn again on every key (`SIM_SLOW=1`).
 
 ## What was slow, and what it is now
@@ -170,8 +170,8 @@ the cleared line). It crashed the simulator; on the calculator it would have bee
   odetest 26, pftest 12, sertest 12, bintest 9, rformtest 8: all as before.
 - New: costtest.py (424 keys, baseline in costtest_baseline.txt; fails on a key 15% slower), costtest.py --check
   (452 frames the same), costtest.py --fuzz (random keys in 18 starting screens, fast against full redraw: about
-  40,000 sequences run over this work, the last 12,000 with no difference; 3,200 of them on an address+undefined
-  sanitizer build, clean), slowcheck.sh (all 5,701 frames of the screen suites the same both ways), keytest.sh.
+  90,000 sequences run over this work; the 51,000 since the last fix show no difference, 7,200 of them in Full
+  Screen and 8,600 on an address+undefined sanitizer build, clean), slowcheck.sh (all 5,701 frames of the screen suites the same both ways), keytest.sh.
   How to run them: cgos/tests/README.md, "Speed (P1)".
 - The fuzz earned its keep. It found four places where skipping a redraw changed something, all fixed: the SHIFT/ALPHA
   mark in the status bar behind an input box; a fraction typed in an input box running over the panel's edge; the
