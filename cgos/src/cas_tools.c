@@ -2080,3 +2080,196 @@ cx cas_binterm(cx f, int s, cx w)
     cas_work("Term:", c_raw(C_MUL, (cx[]){ ncr(n, ri), c_raw(C_POW, (cx[]){ t[0], c_int(n - ri) }, 2), c_raw(C_POW, (cx[]){ t[1], rv }, 2) }, 3));
     return cas_simplify(c_mul(ncr(n, ri), c_mul(c_powi(t[0], (int)(n - ri)), c_powi(t[1], (int)ri))));
 }
+
+//--- ODEs with letters and conditions (PG45) -----------------------------------------------------
+
+/* the sign of e when every letter is positive: 1, -1, 0, or 2 (it depends on them) */
+static int pos_sign(cx e)
+{
+    double sv[S_COUNT];
+    int s = 0;
+    if(c_is(e, 0)) return 0;
+    for(int k = 0; k < 6; k++) {
+        for(int i = 0; i < S_COUNT; i++) sv[i] = 0.37 + 0.29 * ((i * 7 + k * 5) % 11);
+        double v = cas_eval(e, sv);
+        int t = v > 0 ? 1 : v < 0 ? -1 : 2;
+        if(t == 2 || (k && t != s)) return 2;
+        s = t;
+    }
+    return s;
+}
+
+/* the square root of e, its letters positive: whole squares come out */
+static cx pos_sqrt(cx e)
+{
+    cx out = ONE, in = ONE;
+    int64_t p;
+    e = cas_factor(e);
+    for(int i = 0; i < (c_type(e) == C_MUL ? c_n(e) : 1); i++) {
+        cx t = c_type(e) == C_MUL ? c_arg(e, i) : e;
+        if(c_type(t) == C_POW && c_integer(c_arg(t, 1), &p) && p % 2 == 0) out = c_mul(out, c_pow(c_arg(t, 0), c_int(p / 2)));
+        else in = c_mul(in, t);
+    }
+    return c_mul(out, c_sqrt(cas_expand(in)));
+}
+
+/* the sign of the rate m in a term with e^(mx): 0 when it has none */
+static int ode_rate(cx t, int xs)
+{
+    for(int q = 0; q < (c_type(t) == C_MUL ? c_n(t) : 1); q++) {
+        cx u = c_type(t) == C_MUL ? c_arg(t, q) : t;
+        if(c_type(u) == C_POW && !c_free_of(c_arg(u, 1), xs)) return pos_sign(cas_diff(c_arg(u, 1), xs));
+    }
+    return 0;
+}
+
+/* a Y'' + b Y' + c Y = 0, letters taken as positive: the general solution with
+   the constants k[0], k[1]; *nn: "n = ..." when a root needed a name */
+static cx ode_cf(cx a, cx b, cx c, int xs, cx const *k, cx *nn)
+{
+    cx X = c_sym(xs), M = c_sym(12), E = c_sym(S_E), two_a = c_mul(c_int(2), a);
+    cas_work("Auxiliary equation:", c_rel(R_EQ, c_add(c_add(c_mul(a, c_powi(M, 2)), c_mul(b, M)), c), ZERO));
+    cx D = cas_simplify(cas_expand(c_sub(c_mul(b, b), c_mul(c_int(4), c_mul(a, c)))));
+    cas_work("Discriminant:", D);
+    int sg = pos_sign(D);
+    cx p = cas_simplify(c_div(c_neg(b), two_a));
+    if(sg == 2) { cas_work("Its sign depends on the letters", 0); return 0; }
+    if(sg == 0) { cas_work("Repeated root m=", p); return c_mul(c_add(k[0], c_mul(k[1], X)), c_pow(E, c_mul(p, X))); }
+    cx q = cas_simplify(c_div(pos_sqrt(sg > 0 ? D : c_neg(D)), two_a));
+    if(has_surd(q) && first_letter(q) >= 0) {
+        cx n = c_sym(c_free_of(D, 13) ? 13 : 22);       /* N, or W */
+        *nn = c_rel(R_EQ, n, q);
+        cas_work("Let", *nn);
+        q = n;
+    }
+    if(sg > 0) {
+        cx m1 = cas_simplify(c_add(p, q)), m2 = cas_simplify(c_sub(p, q));
+        cas_work("Roots m=", c_list((cx[]){ m1, m2 }, 2));
+        return c_add(c_mul(k[0], c_pow(E, c_mul(m1, X))), c_mul(k[1], c_pow(E, c_mul(m2, X))));
+    }
+    cas_work("Roots m=p\xb1qi, p=", p);
+    cas_work("q=", q);
+    return c_mul(c_pow(E, c_mul(p, X)), c_add(c_mul(k[0], c_fn(F_COS, c_mul(q, X))), c_mul(k[1], c_fn(F_SIN, c_mul(q, X)))));
+}
+
+/* two constants that the letters in v[0..n-1] leave free */
+static bool ode_consts(cx const *v, int n, cx *k)
+{
+    int nk = 0;
+    for(char const *l = "ABPQGH"; *l && nk < 2; l++) {
+        bool is_free = true;
+        for(int i = 0; i < n; i++) if(v[i] && !c_free_of(v[i], *l - 'A')) is_free = false;
+        if(is_free) k[nk++] = c_sym(*l - 'A');
+    }
+    return nk == 2;
+}
+
+/* a Y'' + b Y' + c Y = f, letters allowed in a, b, c (f then a constant), with
+   the conditions cond[]: L = .. (Y tends to it as x grows; a bare L: Y stays
+   finite), Y = .. and D = .. (Y and Y' at x = 0) */
+cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc)
+{
+    cx k[2], nn = 0, sol, co[2], eq[2];
+    int ne = 0;
+    if(!ode_consts((cx[]){ a, b, c, f }, 4, k)) return 0;
+    if(first_letter(a) < 0 && first_letter(b) < 0 && first_letter(c) < 0) {
+        cx r = cas_dsolve2(a, b, c, f, xs, Ys, 0, 0);
+        if(!r) return 0;
+        sol = c_arg(r, 1);
+    }
+    else {
+        if(f && (!c_free_of(f, xs) || c_is(c, 0))) return 0;
+        if(!(sol = ode_cf(a, b, c, xs, k, &nn))) return 0;
+        if(f && !c_is(f, 0)) { cas_work("PI (a constant): Y=", c_div(f, c)); sol = c_add(sol, c_div(f, c)); }
+    }
+    cas_work("General solution: Y=", sol);
+    for(int pass = 0; pass < 2; pass++)
+        for(int i = 0; i < nc; i++) {
+            cx lhs = cond[i], rhs = 0;
+            if(c_type(lhs) == C_REL) { rhs = c_arg(lhs, 1); lhs = c_arg(lhs, 0); }
+            if(c_type(lhs) != C_SYM) return 0;
+            int w = c_kind(lhs);
+            if(w != 11 && (w != Ys && w != 3)) return 0;
+            if(pass != (w != 11)) continue;
+            if(w == 11) {
+                /* the terms that grow: e^(mx) with m > 0 */
+                for(int j = 0; j < 2; j++) {
+                    cx t = cas_subst(cas_subst(c_sub(sol, cas_subst(sol, c_kind(k[j]), ZERO)), c_kind(k[j]), ONE), c_kind(k[!j]), ZERO);
+                    if(ode_rate(t, xs) != 1) continue;
+                    cas_work("Grows as x gets large:", c_mul(k[j], t));
+                    cas_work("Y stays finite, so", c_rel(R_EQ, k[j], ZERO));
+                    sol = cas_subst(sol, c_kind(k[j]), ZERO);
+                }
+                cx lim = ZERO, ex = cas_expand(sol);
+                for(int j = 0; j < (c_type(ex) == C_ADD ? c_n(ex) : 1); j++) {
+                    cx t = c_type(ex) == C_ADD ? c_arg(ex, j) : ex;
+                    if(ode_rate(t, xs) >= 0) lim = c_add(lim, t);
+                }
+                if(rhs && c_free_of(lim, xs)) {
+                    cas_work("Then Y tends to", lim);
+                    if(!c_is(cas_simplify(c_sub(lim, rhs)), 0)) { cas_work("which is not", rhs); return 0; }
+                }
+            }
+            else if(rhs && ne < 2) {
+                cas_work(w == 3 ? "Y'(0)=" : "Y(0)=", rhs);
+                eq[ne++] = cas_simplify(c_sub(cas_subst(w == 3 ? cas_diff(sol, xs) : sol, xs, ZERO), rhs));
+            }
+        }
+    if(ne) {
+        int left[2], nl = 0;
+        for(int j = 0; j < 2; j++) if(!c_free_of(sol, c_kind(k[j]))) left[nl++] = c_kind(k[j]);
+        if(nl != ne) return 0;
+        /* eq[i] = m[i][0] k0 + m[i][1] k1 + m[i][2] = 0: Cramer's rule */
+        cx m[2][3] = { { ONE, ZERO, ZERO }, { ZERO, ONE, ZERO } }, v[2];
+        for(int i = 0; i < ne; i++) {
+            if(cas_poly(eq[i], left[0], co, 1) < 0) return 0;
+            m[i][0] = co[1]; m[i][2] = co[0];
+            if(ne == 2) { if(cas_poly(m[i][2], left[1], co, 1) < 0) return 0; m[i][1] = co[1]; m[i][2] = co[0]; }
+        }
+        cx det = cas_simplify(c_sub(c_mul(m[0][0], m[1][1]), c_mul(m[1][0], m[0][1])));
+        if(c_is(det, 0)) return 0;
+        v[0] = c_div(c_sub(c_mul(m[0][1], m[1][2]), c_mul(m[1][1], m[0][2])), det);
+        v[1] = c_div(c_sub(c_mul(m[1][0], m[0][2]), c_mul(m[0][0], m[1][2])), det);
+        for(int i = 0; i < ne; i++) {
+            v[i] = cas_simplify(v[i]);
+            cas_work("So", c_rel(R_EQ, c_sym(left[i]), v[i]));
+        }
+        for(int i = 0; i < ne; i++) sol = cas_subst(sol, left[i], v[i]);
+    }
+    if(nc) sol = cas_expand(sol);
+    if(nc && first_letter(sol) < 0) {
+        int e0 = cas_error, nw = cas_work_n();
+        cx z = cas_solve(sol, xs);
+        cas_work_trim(nw);
+        if(!cas_error && z && c_type(z) == C_LIST && c_n(z) && c_free_of(z, S_I) && !cas_solve_approx()) cas_work("Y=0 when x=", z);
+        cas_error = e0;
+    }
+    cx o[2] = { c_rel(R_EQ, c_sym(Ys), sol), nn };
+    return nn ? c_list(o, 2) : o[0];
+}
+
+/* x' = px + qy, y' = rx + sy (x, y functions of T): the second-order equation
+   for x, its general solution, then y from the first equation */
+cx cas_dsolvesys(cx p, cx q, cx r, cx s)
+{
+    cx k[2], nn = 0, o[3];
+    if(c_is(q, 0) || !ode_consts((cx[]){ p, q, r, s }, 4, k)) return 0;
+    cx b = cas_simplify(c_neg(c_add(p, s))), c = cas_simplify(cas_expand(c_sub(c_mul(p, s), c_mul(q, r))));
+    cas_work("x''=px'+qy', then y'=rx+sy and qy=x'-px", 0);
+    cas_work("give x''+bx'+cx=0 with b=", b);
+    cas_work("c=", c);
+    cx x = ode_cf(ONE, b, c, 19, k, &nn);
+    if(!x) return 0;
+    cx y = ZERO;
+    for(int j = 0; j < 2 && y; j++) {
+        /* each e^(mT) term times (m - p)/q */
+        cx t = cas_subst(cas_subst(x, c_kind(k[j]), ONE), c_kind(k[!j]), ZERO);
+        cx m = cas_simplify(c_div(c_sub(c_div(cas_diff(t, 19), t), p), q));
+        y = c_free_of(m, 19) ? c_add(y, c_mul(c_mul(m, k[j]), t)) : 0;
+    }
+    if(!y) y = cas_simplify(c_div(c_sub(cas_diff(x, 19), c_mul(p, x)), q));
+    cas_work("General solution: x=", x);
+    cas_work("y=(x'-px)/q=", y);
+    o[0] = named(0, "x", x); o[1] = named(1, "y", y); o[2] = nn;
+    return c_list(o, nn ? 3 : 2);
+}
