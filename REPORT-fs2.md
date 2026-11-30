@@ -99,7 +99,7 @@ x̄=0. Result **m₃=6, ȳ=0.8667** (Working: `6-m₃=0`, `-13+15ȳ=0`, `ȳ=13/1
 | y431 Nov20 Q4 [8] | The boundary x=6.25 and every Working line; the inequality itself is the student's |
 | y431 Nov20 Q6d [4] | Answered in letters (e=2/3) |
 | y421 jun25 Q7a, Q1; y421 jun24 Q11b; y421 jun23 Q12a(ii) | Answered (also in formtest) |
-| y421 jun23 Q12b [6] (range of the mass ratio) | Not answered: needs e in terms of k, then an inequality; the exact search runs out of memory on it |
+| y421 jun23 Q12b [6] (range of the mass ratio) | Not answered: needs e in terms of k, then an inequality; the exact search cannot simplify it and stops |
 
 Givens from the brief: KE lost (value, %, letters), impulse, direction after,
 velocity after, A at rest after, separation speed, tension at breaking, a
