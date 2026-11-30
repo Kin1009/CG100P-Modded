@@ -26,13 +26,17 @@ static struct { char const *name; int op; } const cmds[] = {
     { "deprop(", OP_DEPROP }, { "detank(", OP_DETANK }, { "deforce(", OP_DEFORCE }, { "derates(", OP_DERATES },
 };
 
-/* The symbol named after a comma (", x)"), or the default */
+/* The symbol named after a comma (", x)"), or the default when there is none there */
 static int arg_symbol(char const **s, int def)
 {
     if(**s != ',') return def;
+    char const *back = *s;
     (*s)++;
     cx v = cas_parse_arg(s);
-    return (v && c_type(v) == C_SYM) ? c_kind(v) : -1;
+    if(!v) return -1;
+    if(c_type(v) == C_SYM && c_kind(v) < S_PI) return c_kind(v);
+    *s = back;                  /* not a letter: the letter was left out and this is the next value (integrate(f, 0, 1)) */
+    return def;
 }
 
 /* Ans as the evaluator left it (a number, exact where it was exact) */
@@ -137,6 +141,153 @@ static void log_solve(cx a, int v)
         cas_work("b\xe5\xc2" "-4ac=", cas_simplify(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
         return;
     }
+}
+
+//--- Arguments as the keypad can type them ------------------------------------------
+/* The calculator has no { } keys. Before a command runs, its line is rewritten:
+     (6,2)            a group in plain brackets with a comma  -> the list {6,2}
+     (6,2)(-1,1)      groups side by side                    -> {6,2},{-1,1}
+     [1,2] [[1,2][3,4]]   square brackets (SHIFT 4, SHIFT 5; the m x n template) -> lists
+     Vct A, Mat A     the stored vector or matrix            -> its list
+   {6,2} goes through unchanged. A bracket straight after a name or a digit
+   (logb(2,8), circle3( itself) is a function's own and is left alone. */
+#include "vars.h"
+#include "catalog.h"
+
+bool cas_reason_show;
+static char arg_reason[120];
+
+static bool alnum(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
+
+static int put_num(char *o, int n, int size, double v)
+{
+    char t[32];
+    if(v == (double)(long)v && fabs(v) < 1e9) snprintf(t, sizeof t, "%ld", (long)v);
+    else {
+        ev_num_text(v, 10, '-', t, sizeof t);
+        for(char *p = t; *p; p++) if((unsigned char)*p == 0x87) *p = '-';
+    }
+    if(t[0] == '-') t[0] = '~';
+    for(char const *p = t; *p && n < size - 2; ) o[n++] = *p++;
+    return n;
+}
+
+/* Vct A / Mat A at p (len: its characters) as a list; -1 if it is not one or is empty */
+static int put_stored(char *o, int n, int size, char const *p, int *len)
+{
+    bool mat = !strncmp(p, "Mat", 3);
+    if(!mat && strncmp(p, "Vct", 3)) return -1;
+    int k = 3 + (p[3] == ' ');
+    if(p[k] < 'A' || p[k] > 'Z' || alnum(p[k + 1])) return -1;
+    vars_mat_t const *v = mat ? vars_mat(p[k] - 'A') : vars_vct(p[k] - 'A');
+    if(!v || v->rows * v->cols > 16 || n + 24 * v->rows * v->cols + 8 > size) return -1;
+    *len = k + 1;
+    o[n++] = '{';
+    for(int r = 0; r < v->rows; r++) {
+        if(mat) { if(r) o[n++] = ','; o[n++] = '{'; }
+        for(int c = 0; c < v->cols; c++) {
+            if(c || (!mat && r)) o[n++] = ',';
+            n = put_num(o, n, size, v->v[r * v->cols + c]);
+        }
+        if(mat) o[n++] = '}';
+    }
+    o[n++] = '}';
+    return n;
+}
+
+static void args_fix(char const *in, char *o, int size)
+{
+    struct { short at; bool call; short commas; } st[24];
+    int d = 0, n = 0;
+    for(char const *p = in; *p; p++) {
+        char ch = *p;
+        if(n > size - 32 || d == 24) { snprintf(o, size, "%s", in); return; }     /* too long or too deep: as typed */
+        if(ch == 'V' || ch == 'M') {
+            int len, m = put_stored(o, n, size, p, &len);
+            if(m >= 0) { n = m; p += len - 1; continue; }
+        }
+        if(ch == '[') ch = '{';
+        if(ch == ']') ch = '}';
+        if(ch == '(' || ch == '{') {
+            bool call = ch == '(' && n > 0 && alnum(o[n - 1]);
+            if(n > 0 && o[n - 1] == '}') { o[n++] = ','; if(d) st[d - 1].commas++; }
+            st[d].at = (short)n; st[d].call = call; st[d].commas = 0;
+            d++;
+            o[n++] = ch;
+            continue;
+        }
+        if(ch == ',' && d) st[d - 1].commas++;
+        if((ch == ')' || ch == '}') && d) {
+            d--;
+            if(ch == ')' && o[st[d].at] == '(' && !st[d].call && st[d].commas > 0) { o[st[d].at] = '{'; ch = '}'; }
+        }
+        o[n++] = ch;
+    }
+    while(d-- > 0) {                    /* brackets left open are closed */
+        if(o[st[d].at] == '(' && !st[d].call && st[d].commas > 0) o[st[d].at] = '{';
+        o[n++] = o[st[d].at] == '{' ? '}' : ')';
+    }
+    o[n] = 0;
+}
+
+/* The command's arguments (s: after its "(") against its row of the help
+   table: how many there are, and a point, vector, list or matrix where one
+   belongs. False: arg_reason says what was expected. */
+static bool args_check(int h, char const *name, char const *s)
+{
+    cat_arg_t a[CAT_ARGS_MAX];
+    bool more;
+    int na = cat_help_args(h, a, CAT_ARGS_MAX, &more), min = 0, n = 0, d = 0, len[CAT_ARGS_MAX];
+    char const *at[CAT_ARGS_MAX], *b = s;
+    char cmd[24], sig[80];
+    snprintf(cmd, sizeof cmd, "%s", name);
+    cmd[strlen(cmd) - 1] = 0;
+    for(int i = 0; i < na; i++) min += !a[i].opt;
+    for(char const *p = s; ; p++) {
+        if(*p == '(' || *p == '{') d++;
+        else if((*p == ')' || *p == '}') && d > 0) d--;
+        else if(!*p || ((*p == ',' || *p == ')') && d == 0)) {
+            if(n < CAT_ARGS_MAX) { at[n] = b; len[n] = (int)(p - b); }
+            n++;
+            if(*p != ',') break;
+            b = p + 1;
+        }
+    }
+    if(n == 1 && len[0] == 0) n = 0;
+    if(n < min || (!more && n > na)) {
+        cat_help_signature(h, sig, sizeof sig, -1, NULL, NULL);
+        if(more) snprintf(arg_reason, sizeof arg_reason, "%s needs %d or more values:\n%s", cmd, min, sig);
+        else if(min == na) snprintf(arg_reason, sizeof arg_reason, "%s needs %d value%s:\n%s", cmd, na, na == 1 ? "" : "s", sig);
+        else snprintf(arg_reason, sizeof arg_reason, "%s needs %d %s %d values:\n%s", cmd, min, na == min + 1 ? "or" : "to", na, sig);
+        return false;
+    }
+    for(int i = 0; i < n && i < na; i++) {
+        char const *t = at[i];
+        int l = len[i], commas = 0;
+        bool ans = false;
+        for(int k = 0; k + 3 <= l; k++) if(!strncmp(t + k, "Ans", 3)) ans = true;
+        if(ans) continue;                               /* its shape is known only when it runs */
+        if(l == 0) { snprintf(arg_reason, sizeof arg_reason, "%s: %s is missing\n(%s)", cmd, a[i].name, cat_type_text(a[i].type)); return false; }
+        bool list = t[0] == '{' && t[l - 1] == '}', nested = list && t[1] == '{';
+        d = 0;
+        for(int k = 1; k < l - 1; k++) {
+            if(t[k] == '(' || t[k] == '{') d++;
+            else if(t[k] == ')' || t[k] == '}') d--;
+            else if(t[k] == ',' && d == 0) commas++;
+        }
+        bool ok = true;
+        switch(a[i].type) {
+        case 'p': ok = list && !nested && commas == 1; break;
+        case 'c': ok = list && !nested && (commas == 1 || commas == 2); break;
+        case 'l': ok = list; break;
+        case 'm': ok = list && nested; break;
+        case 'x': break;
+        default:
+            if(list) { snprintf(arg_reason, sizeof arg_reason, "%s: %s is %s,\nnot a list in brackets", cmd, a[i].name, cat_type_text(a[i].type)); return false; }
+        }
+        if(!ok) { snprintf(arg_reason, sizeof arg_reason, "%s: %s must be\n%s", cmd, a[i].name, cat_type_text(a[i].type)); return false; }
+    }
+    return true;
 }
 
 static bool work_ascending;      /* the Working of a series is written in rising powers too */
@@ -351,7 +502,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int64_t k = 0;
             if(ne == 2 && op == OP_VTRI) r = cas_vtri(a, e[0], e[1]);
             if(ne == 2 && op == OP_LINMODEL && c_integer(a, &k) && (k == 1 || k == 2)) r = cas_linmodel((int)k, e[0], e[1]);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_VTRI ? "vtri({A},{B},{C})" : "linmodel(1: y=ax^n or 2: y=ab^x, {x1,y1}, {x2,y2})"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_VTRI ? "vtri((a,b,c),(a,b,c),(a,b,c))" : "linmodel(1: y=ax^n or 2: y=ab^x, (x,y), (x,y))"; return true; }
             break; }
         case OP_RTH: {
             cx e[2] = { 0 };
@@ -370,7 +521,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int ne = 0;
             while(*s == ',' && ne < 2) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
-            if(ne != 2) { *code = EV_MATH; ev_reason = "circle3({x,y},{x,y},{x,y})"; return true; }
+            if(ne != 2) { *code = EV_MATH; ev_reason = "circle3((x,y),(x,y),(x,y))"; return true; }
             r = cas_circle3(a, e[0], e[1]);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "The points are on a line"; return true; }
             break; }
@@ -429,7 +580,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             while(*s == ',' && ne < 3) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
             int need = op == OP_VANGLE ? 1 : op == OP_VMEET ? 3 : 2;
-            char const *use = op == OP_VANGLE ? "vangle({a,b,c},{d,e,f})" : op == OP_VMEET ? "vmeet(point1, dir1, point2, dir2)"
+            char const *use = op == OP_VANGLE ? "vangle((a,b,c),(d,e,f))" : op == OP_VMEET ? "vmeet(point1, dir1, point2, dir2)"
                             : op == OP_VPLANE ? "vplane(P, Q, R)" : "vdist(point, line point, line direction)";
             if(ne != need) { *code = EV_MATH; ev_reason = use; return true; }
             int kind = 0;
@@ -448,16 +599,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_MDET:
             r = cas_mdet(a);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give {{row},{row}}: a square of up to 4 x 4"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give ((row),(row)): a square of up to 4 x 4"; return true; }
             break;
         case OP_MINV:
             r = cas_minv(a);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give {{row},{row}}: 2 x 2 or 3 x 3"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give ((row),(row)): 2 x 2 or 3 x 3"; return true; }
             if(!r && cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = "det=0: no inverse"; return true; }
             break;
         case OP_DTABLE: {
             /* dtable({x values}, {probabilities}) */
-            if(*s != ',') { *code = EV_MATH; ev_reason = "dtable({x values}, {probabilities})"; return true; }
+            if(*s != ',') { *code = EV_MATH; ev_reason = "dtable((x values), (probabilities))"; return true; }
             s++;
             cx ps = cas_parse_arg(&s);
             if(!ps || cas_error) break;
@@ -812,7 +963,33 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     cas_work_rows = NULL;
     cas_work_nrows = 0;
     work_ascending = false;
+    cas_reason_show = false;
+    /* a command: its arguments in the forms the keypad types, checked against the help table */
+    char fixed[400];
+    int h = -1;
+    for(unsigned i = 0; i < sizeof cmds / sizeof *cmds; i++) {
+        size_t n = strlen(cmds[i].name);
+        if(strncmp(ascii, cmds[i].name, n)) continue;
+        args_fix(ascii, fixed, sizeof fixed);
+        h = cat_help_by_name(cmds[i].name);
+        if(h >= 0 && !args_check(h, cmds[i].name, fixed + n)) {
+            *code = EV_ARG;
+            ev_reason = arg_reason;
+            cas_reason_show = true;
+            return true;
+        }
+        ascii = fixed;
+        break;
+    }
     bool r = cas_line_(ascii, out, code);
+    if(r && *code == EV_SYNTAX && h >= 0 && !ev_reason) {      /* still say what the command takes */
+        char sig[80];
+        cat_help_signature(h, sig, sizeof sig, -1, NULL, NULL);
+        snprintf(arg_reason, sizeof arg_reason, "Check the brackets and commas:\n%s", sig);
+        ev_reason = arg_reason;
+        cas_reason_show = true;
+    }
+    if(r && *code && ev_reason) cas_reason_show = true;     /* a command's own reason is always shown */
     cas_show_ascending = work_ascending;
     if(r && *code == EV_OK) cas_render_work();
     cas_show_ascending = false;

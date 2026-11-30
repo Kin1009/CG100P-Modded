@@ -139,6 +139,194 @@ void cat_token_ascii(uint16_t code, char *out, int size)
     }
 }
 
+//--- Command help: one table (tools/mkcatalog.py HELP), read here -------------------
+
+static int help_of(int item)
+{
+    int lo = 0, hi = CAT_HELP_N - 1;
+    while(lo <= hi) {
+        int m = (lo + hi) / 2;
+        if(cat_help_item[m] == item) return m;
+        if(cat_help_item[m] < item) lo = m + 1;
+        else hi = m - 1;
+    }
+    return -1;
+}
+static char const *help_spec(int h) { return cat_help_text + cat_help_off[h]; }
+static char const *help_keys(int h) { char const *s = help_spec(h); return s + strlen(s) + 1; }
+
+int cat_help_by_name(char const *name)
+{
+    size_t n = strlen(name);
+    for(int h = 0; h < CAT_HELP_N; h++)
+        if(cat_help_item[h] >= CAT_ALG_FIRST && !strncmp(item_label(cat_help_item[h]), name, n)) return h;
+    return -1;
+}
+
+int cat_help_args(int h, cat_arg_t *a, int max, bool *more)
+{
+    char const *s = help_spec(h);
+    int n = 0;
+    if(more) *more = false;
+    while(*s) {
+        char const *end = strchr(s, ',');
+        int len = end ? (int)(end - s) : (int)strlen(s);
+        if(len == 1 && *s == '*') { if(more) *more = true; }
+        else if(n < max) {
+            cat_arg_t *x = &a[n++];
+            char const *p = s, *stop = s + len;
+            int k = 0;
+            x->opt = *p == '?';
+            if(x->opt) p++;
+            while(p < stop && *p != ':' && k < (int)sizeof x->name - 1) x->name[k++] = *p++;
+            x->name[k] = 0;
+            x->type = p + 1 < stop ? p[1] : 'x';
+            p += 2;
+            k = 0;
+            if(p < stop && *p == ':')
+                for(p++; p < stop && k < (int)sizeof x->note - 1; ) x->note[k++] = *p++;
+            x->note[k] = 0;
+        }
+        s += len;
+        if(*s == ',') s++;
+    }
+    return n;
+}
+
+char const *cat_type_text(char type)
+{
+    switch(type) {
+    case 'p': return "a point, typed (x,y)";
+    case 'c': return "a vector, typed (a,b,c)";
+    case 'l': return "a list, typed (a,b,c,...)";
+    case 'm': return "a matrix, typed ((a,b),(c,d))";
+    case 'e': return "an expression";
+    case 'q': return "an equation";
+    case 's': return "a letter";
+    case 'n': return "a whole number";
+    case 'v': return "a number";
+    }
+    return "";
+}
+
+/* "circle3(P,Q,R)", "integrate(f[,letter,from,to])", "limit(f,value,...)";
+   *a0 .. *a1: the bytes of argument arg's name (both 0 if there is none) */
+void cat_help_signature(int h, char *out, int size, int arg, int *a0, int *a1)
+{
+    cat_arg_t a[CAT_ARGS_MAX];
+    bool more, open = false;
+    int na = cat_help_args(h, a, CAT_ARGS_MAX, &more), n = 0, o0 = 0, o1 = 0;
+    char const *s = item_label(cat_help_item[h]);
+    while(*s && n < size - 8) { out[n++] = *s; if(*s++ == '(') break; }
+    for(int i = 0; i < na && n < size - 8; i++) {
+        if(a[i].opt && !open) { out[n++] = '['; open = true; }
+        if(i) out[n++] = ',';
+        if(i == arg) o0 = n;
+        for(char const *p = a[i].name; *p && n < size - 8; ) out[n++] = *p++;
+        if(i == arg) o1 = n;
+    }
+    if(more && n < size - 8) { memcpy(out + n, ",...", 4); n += 4; }
+    if(open) out[n++] = ']';
+    out[n++] = ')';
+    out[n] = 0;
+    if(a0) *a0 = o0;
+    if(a1) *a1 = o1;
+}
+
+/* The name a category row gives the item ("Circle Through 3 Points"), or NULL */
+static char const *item_name(int item)
+{
+    for(int r = 0; r < CAT_NAMED; r++)
+        if(cat_refs[r] == item && cat_names[r]) return row_name(cat_names[r]);
+    return NULL;
+}
+
+/* Does this character open a function's bracket? Its help row, or -1. */
+static bool opens(uint16_t code, int *help)
+{
+    *help = -1;
+    if(code >= TOK_BASE && code < CAT_TOK_FN) return code != TOK_ANS;
+    if(code < CAT_TOK_FN) return false;
+    char t[32];
+    cat_token_text(code, t, sizeof t);
+    int n = (int)strlen(t);
+    if(!n || t[n - 1] != '(') return false;
+    *help = help_of(code - CAT_TOK_FN);
+    if(*help >= 0 && !*help_spec(*help)) *help = -1;
+    return true;
+}
+
+int cat_hint_find(expr_t const *line, cursor_t const *cur, int *arg)
+{
+    expr_t const *e = cur->e;
+    int pos = cur->pos, d = 0;
+    while(e->parent) { pos = e->parent_item; e = e->parent; }
+    if(e != line) return -1;
+    struct { int8_t help; uint8_t arg; bool comma; } st[16];
+    bool tuple = false;                 /* the item before was the ")" of a group with a comma */
+    for(int i = 0; i < pos && i < line->n; i++) {
+        item_t const *it = &line->it[i];
+        bool was = tuple;
+        int h;
+        tuple = false;
+        if(it->kind != IT_CHAR) continue;
+        uint16_t k = it->code;
+        bool fn = opens(k, &h);
+        if(fn || k == '(' || k == '{' || k == '[') {
+            if(!fn && was && d && st[d - 1].arg < 255) st[d - 1].arg++;       /* (6,2)(-1,1): the next value */
+            if(d == 16) return -1;
+            st[d].help = (int8_t)h; st[d].arg = 0; st[d].comma = false;
+            d++;
+        }
+        else if(k == ')' || k == '}' || k == ']') {
+            if(d) { d--; tuple = st[d].comma || k != ')'; }
+        }
+        else if(k == ',' && d) { if(st[d - 1].arg < 255) st[d - 1].arg++; st[d - 1].comma = true; }
+    }
+    while(d-- > 0)
+        if(st[d].help >= 0) { *arg = st[d].arg; return st[d].help; }
+    return -1;
+}
+
+static void label(int x, int y, uint16_t color, char const *s, int limit);
+
+void cat_hint_draw(int h, int arg, int x0, int y0, int w)
+{
+    cat_arg_t a[CAT_ARGS_MAX];
+    bool more;
+    int na = cat_help_args(h, a, CAT_ARGS_MAX, &more), a0, a1;
+    char sig[96], t[120];
+    drect(x0, y0, x0 + w - 1, y0 + CAT_HINT_H - 1, OS_WHITE);
+    for(int x = 0; x < w; x += 2) gint_vram[DWIDTH * y0 + x0 + x] = OS_BLACK;
+    cat_help_signature(h, sig, sizeof sig, arg, &a0, &a1);
+    int x = x0 + 3, y = y0 + 3;
+    if(os_text_width(OSF_MENU, sig) > w - 6) label(x - OS_X, y - OS_Y, OS_BLACK, sig, x0 + w - 3 - OS_X);
+    else {
+        char c = sig[a0];
+        sig[a0] = 0;
+        x = os_text(x, y, OSF_MENU, OS_BLACK, sig);
+        sig[a0] = c; c = sig[a1]; sig[a1] = 0;
+        x = os_text(x, y, OSF_MENU, 0x001f, sig + a0);
+        sig[a1] = c;
+        os_text(x, y, OSF_MENU, OS_BLACK, sig + a1);
+    }
+    char const *name = item_name(cat_help_item[h]);
+    if(arg < na) {
+        cat_arg_t const *g = &a[arg];
+        char const *type = cat_type_text(g->type);
+        bool list = g->type == 'p' || g->type == 'c' || g->type == 'l' || g->type == 'm';
+        if(list && g->note[0]) snprintf(t, sizeof t, "%s: %s%s", g->name, g->note, strchr(type, ','));
+        else {
+            snprintf(t, sizeof t, "%s: %s%s", g->name, g->note[0] ? g->note : type, g->opt ? " (optional)" : "");
+            if(g->opt && os_text_width(OSF_MENU, t) > w - 6)        /* no room for the word: the [ ] above say it */
+                snprintf(t, sizeof t, "%s: %s", g->name, g->note[0] ? g->note : type);
+        }
+    }
+    else if(more) snprintf(t, sizeof t, "%s", name ? name : "");
+    else snprintf(t, sizeof t, "Too many values: it takes %d", na);
+    label(x0 + 3 - OS_X, y0 + 22 - OS_Y, OS_BLACK, t, x0 + w - 3 - OS_X);
+}
+
 //--- Inserting ---------------------------------------------------------------
 
 /* Is there a value just before the cursor for a power to raise? */
@@ -566,6 +754,133 @@ static int badge_of(int key, bool alpha)
         for(int i = 0; i < 10; i++)
             if(digit_letter[i] == 'A' + l) return i;
     return l < 0 ? -1 : 10 + l;
+}
+
+//--- Search (SHIFT CATALOG) --------------------------------------------------------
+
+static void panel(void)
+{
+    for(int r = 0; r < POP_H; r++)
+        for(int c = 0; c < POP_W; c++) {
+            int i = r * POP_W + c;
+            PANEL_WHITE4(pop_panel, i, c, POP_W, POP_X + c, POP_Y + r)
+            int p = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            if(p) px(POP_X + c, POP_Y + r, p == 1 ? OS_WHITE : OS_BLACK);
+        }
+}
+
+static bool word_char(int c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
+
+/* q (lower case) in s[0 .. n-1], capitals and small letters alike. 0: not
+   there; 1: inside a word; 2: at a word's start; 3: at the very start */
+static int find_in(char const *s, int n, char const *q)
+{
+    int ql = (int)strlen(q), best = 0;
+    for(int i = 0; i + ql <= n && best < 3; i++) {
+        int k = 0;
+        while(k < ql && (s[i + k] | (s[i + k] >= 'A' && s[i + k] <= 'Z' ? 32 : 0)) == q[k]) k++;
+        if(k < ql) continue;
+        int v = i == 0 ? 3 : !word_char(s[i - 1]) ? 2 : 1;
+        if(v > best) best = v;
+    }
+    return best;
+}
+
+/* How well item i answers q. 0: its text starts with q; 1, 2: a later word
+   of it does, or q is inside it; 3: a word of its category name starts with
+   q; 4: a keyword does; 5, 6: inside the name, inside a keyword; 255: no */
+#define SCORES 7
+static int search_score(int i, char const *q)
+{
+    int open, v = find_in(item_label(i), typed_len(i, &open), q), h = help_of(i);
+    if(v) return 3 - v;
+    char const *name = item_name(i);
+    int w = name ? find_in(name, (int)strlen(name), q) : 0;
+    int k = h >= 0 ? find_in(help_keys(h), (int)strlen(help_keys(h)), q) : 0;
+    return w >= 2 ? 3 : k >= 2 ? 4 : w ? 5 : k ? 6 : 255;
+}
+
+/* The items that answer q, best first; equally good: CG100+'s commands, then All's lists in their order */
+static int search_fill(char const *q, uint16_t *found)
+{
+    static uint8_t score[CAT_ITEMS];
+    int n = 0;
+    for(int i = 0; i < CAT_ITEMS; i++)
+        score[i] = (i >= cat_letter[27] && i < CAT_ALG_FIRST) ? 255 : *q ? search_score(i, q) : 0;
+    for(int s = 0; s < SCORES; s++)
+        for(int pass = 0; pass < 2; pass++)
+            for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
+                if(score[i] == s) found[n++] = (uint16_t)i;
+    return n;
+}
+
+static void draw_search(char const *q, uint16_t const *found, int n, int sel, int top)
+{
+    if(cat_under || OS_SLOW) {
+        if(catalog_behind) catalog_behind();
+        else os_clear();
+        popup_dim();
+    }
+    cat_under = false;
+    panel();
+    char t[80];
+    snprintf(t, sizeof t, "Search: %s", *q ? q : "type a name or a word");
+    if(*q) for(char *p = t + 8; *p; p++) *p -= 32;          /* as the keys print the letters */
+    int x = put_text(191 - os_text_width(OSF_MENU, t) / 2, 45, OS_BLACK, t);
+    if(*q) for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
+    if(!n) put_text(TEXT_X, ITEM0, OS_BLACK, "No Match");
+    for(int k = 0; k < POP_ROWS && top + k < n; k++) {
+        int i = top + k, y = ITEM0 + PITCH * k, item = found[i], open;
+        bool lit = i == sel;
+        if(lit) popup_row(y, true, false, false);
+        else if(i + 1 != sel && k < POP_ROWS - 1) popup_row(y, false, true, false);
+        if(k == 0 && !lit) popup_row(y - PITCH, false, true, false);
+        int len = typed_len(item, &open);
+        char const *name = item_name(item);
+        if(len > 40) len = 40;
+        memcpy(t, item_label(item), len);
+        snprintf(t + len, sizeof t - len, "%s%s", name ? "  " : "", name ? name : "");
+        label(44, y, lit ? OS_WHITE : OS_BLACK, t, n > POP_ROWS ? 340 : 344);
+    }
+    if(n > POP_ROWS) {
+        int y0 = 68 + 126 * top / n, y1 = 68 + 126 * (top + POP_ROWS) / n - 1;
+        if(y1 < y0 + 2) y1 = y0 + 2;
+        for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
+        for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
+    }
+    dupdate();
+}
+
+bool catalog_search(cursor_t *c)
+{
+    static uint16_t found[CAT_ITEMS];
+    char q[12] = "";
+    int nq = 0, n = 0, sel = 0, top = 0, picked = -1;
+    bool fresh = true;
+    hist_load();
+    cat_under = true;
+    key_wait_release();
+    while(picked < 0) {
+        if(fresh) { n = search_fill(q, found); sel = top = 0; fresh = false; }
+        if(sel < top) top = sel;
+        if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
+        draw_search(q, found, n, sel, top);
+        int k = key_wait(), l = letter_of(k);
+        if(k == K_AC || k == K_BACK || k == K_CATALOG) break;
+        if(k == K_DEL) { if(nq) { q[--nq] = 0; fresh = true; } }
+        else if(k == K_UP) { if(n) sel = (sel + n - 1) % n; }
+        else if(k == K_DOWN) { if(n) sel = (sel + 1) % n; }
+        else if(k == K_PGDOWN) { sel += POP_ROWS; if(sel >= n) sel = n ? n - 1 : 0; }
+        else if(k == K_PGUP) { sel -= POP_ROWS; if(sel < 0) sel = 0; }
+        else if(k == K_OK || k == K_EXE) { if(n) picked = found[sel]; }
+        else if(l >= 0 && nq < 10) { q[nq++] = (char)('a' + l); q[nq] = 0; fresh = true; }
+    }
+    key_wait_release();
+    catalog_behind = NULL;
+    if(picked < 0) return false;
+    hist_use(picked);
+    insert_item(c, picked);
+    return true;
 }
 
 bool catalog_run(cursor_t *c, int app)
