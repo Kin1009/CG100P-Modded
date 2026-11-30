@@ -2496,6 +2496,15 @@ static cx k2_pyth1(cx a)
     return a;
 }
 
+/* a root of an exact square taken: (x^2)^(3/2) -> x^3 */
+static cx k2_rt1(cx a)
+{
+    int64_t p, q;
+    cx r;
+    if(c_type(a) != C_POW || !c_rational(c_arg(a, 1), &p, &q) || q != 2 || c_type(c_arg(a, 0)) == C_NUM || !(r = k2_root(c_arg(a, 0)))) return a;
+    return c_pow(r, c_int(p));
+}
+
 /* |a| is a when a is positive wherever it is tried */
 static cx k2_abs1(cx a)
 {
@@ -2544,7 +2553,7 @@ static cx k2_exact(cx v, cx *rest, cx *kp, cx *argp)
         v = w;
     }
     w = k2_map(v, k2_hyp1);
-    if(c_cmp(w, v)) { cas_work("sinh u=(e^u-e^(-u))/2, cosh u=(e^u+e^(-u))/2:", w); v = w; }
+    if(c_cmp(w, v)) { cas_work("sinh, cosh as powers of e:", w); v = w; }
     v = cas_expand(v);
     int n = c_type(v) == C_ADD ? c_n(v) : 1;
     if(n > 24 || cas_error) { cas_error = e0; if(rest) *rest = v; if(kp) *kp = 0; return v; }
@@ -2571,7 +2580,7 @@ static cx k2_exact(cx v, cx *rest, cx *kp, cx *argp)
         if(k && neg == nl) { k = c_neg(k); arg = c_pow(arg, c_int(-1)); }
         if(k) {
             if(nl > 1) {
-                if(c_type(arg) == C_NUM) { cas_work("One logarithm, k ln(a): a=", arg); cas_work("k=", k); }
+                if(c_type(arg) == C_NUM) { cas_work(c_is(k, 1) ? "One logarithm, ln(a): a=" : "One logarithm, k ln(a): a=", arg); if(!c_is(k, 1)) cas_work("k=", k); }
                 else cas_work("One logarithm:", c_mul(k, c_fn(F_LN, arg)));
             }
             cx a2 = k2_rat(arg);
@@ -2593,6 +2602,12 @@ static cx k2_exact(cx v, cx *rest, cx *kp, cx *argp)
 /* F between the limits, written out, then in the printed shape */
 static cx k2_limits(cx F, int s, cx lo, cx hi)
 {
+    if(c_type(F) == C_ADD) {
+        /* two or more logs: one logarithm before the limits go in */
+        int logs = 0;
+        for(int i = 0; i < c_n(F); i++) if(has_fn(c_arg(F, i), F_LN)) logs++;
+        if(logs > 1) F = k2_exact(F, NULL, NULL, NULL);
+    }
     cx Fb = cas_subst(F, s, hi), Fa = cas_subst(F, s, lo);
     cas_work("At the upper limit:", Fb);
     cas_work("At the lower limit:", Fa);
@@ -2607,6 +2622,7 @@ static cx k2_limits(cx F, int s, cx lo, cx hi)
 static bool k2_defined(cx f, int s, cx lo, cx hi)
 {
     double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL), sv[S_COUNT];
+    if(!c_free_of(lo, s) || !c_free_of(hi, s)) return false;
     if(!isfinite(a) || !isfinite(b)) return true;
     for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) return true;
     for(int i = 0; i < S_COUNT; i++) sv[i] = 0;
@@ -2722,7 +2738,7 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     if(rev) { xs = ls; us = c_free_of(g, 20) ? cas_main_symbol(g) : 20; }
     else { us = ls; xs = cas_main_symbol(f); }
     if(xs < 0 || us < 0 || xs == us || c_free_of(g, rev ? us : xs) || !c_free_of(f, us)) return 0;
-    if(lo && !k2_defined(f, xs, lo, hi)) return 0;
+    if(lo && (!k2_defined(f, xs, lo, hi) || !c_free_of(lo, us) || !c_free_of(hi, us))) return 0;
     cx U = c_sym(us), h = 0, dh = 0, raw, fu;
     char lab[72];
     char const *un = k2_name(us), *xn = k2_name(xs);
@@ -2840,7 +2856,7 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     cx uinv = rev ? k2_inv(c_sub(g, c_sym(xs)), us, ZERO) : g;
     if(!uinv) { snprintf(lab, sizeof lab, "(%s is not put back)", xn); cas_work(lab, 0); return F; }
     k2_us = xs;
-    cx back = k2_map(k2_map(cas_subst(F, us, uinv), k2_fi1), k2_abs1);
+    cx back = k2_map(k2_map(k2_map(cas_subst(F, us, uinv), k2_fi1), k2_rt1), k2_abs1);
     if(cas_error) { cas_error = e0; return F; }
     snprintf(lab, sizeof lab, "Back in %s:", xn); cas_work(lab, back);
     if(c_type(back) == C_ADD) {
@@ -3054,7 +3070,7 @@ static void k2_check(cx target, cx D, cx rhs)
     bool same = !cas_error && c_is(d, 0);
     cas_error = e0;
     if(c_type(target) == C_REL || !same) cas_work(same ? "Rearrange to the printed form:" : "NOT the printed form:", t);
-    if(same) cas_work(c_type(target) == C_REL ? "As required" : "This is the printed form, as required", 0);
+    if(same) cas_work(c_type(target) == C_REL ? "As required" : "The printed form, as required", 0);
 }
 
 /* remember the equation for dsolve(Ans) and say so (only when it has just the two letters) */
@@ -3063,7 +3079,7 @@ static void k2_hand(int dep, int ind, int form, cx rhs)
     k2_dep = -1;
     for(int q = 0; q < S_PI; q++) if(q != dep && q != ind && !c_free_of(rhs, q)) return;
     k2_dep = dep; k2_ind = ind; k2_form = form;
-    cas_work("To solve it: dsolve(Ans) or dsolve(Ans, start, value)", 0);
+    cas_work("To solve it: dsolve(Ans)", 0);
 }
 
 /* dsolve(Ans) after a formed equation: its right side as f(x, Y), or 0 */
@@ -3135,7 +3151,7 @@ static cx cas_detank(cx v0, cx fin, cx fout, cx sin, cx target)
 {
     int T = 19;
     cx x = c_sym(S_X), V = c_add(v0, c_mul(c_sub(fin, fout), c_sym(T)));
-    if(!c_free_of(V, S_X) || !c_free_of(sin, S_X) || c_is(V, 0)) return 0;
+    if(!c_free_of(V, S_X) || !c_free_of(sin, S_X) || !c_free_of(fout, S_X) || c_is(V, 0)) return 0;
     cx D = k2_deriv(0, "x", "T");
     cas_work("Volume at time T:", V);
     cas_work("Concentration = x/volume:", c_div(x, V));
@@ -3156,23 +3172,24 @@ static cx cas_deforce(cx m, cx forces, cx form, cx target)
     static char const *const nm[4] = { "dV/dT", "V dV/dx", "d\xe5\xc2x/dT\xe5\xc2", "d(V\xe5\xc2)/dx" };
     int64_t fm;
     if(!c_integer(form, &fm) || fm < 1 || fm > 4 || c_is(m, 0)) return 0;
-    int n = c_type(forces) == C_LIST ? c_n(forces) : 1;
+    bool many = c_type(forces) == C_LIST || c_type(forces) == C_ADD;      /* a list, or the forces added up */
+    int n = many ? c_n(forces) : 1;
     if(n < 1 || n > 12) return 0;
     cx t[12], sum, acc;
-    for(int i = 0; i < n; i++) t[i] = c_type(forces) == C_LIST ? c_arg(forces, i) : forces;
+    for(int i = 0; i < n; i++) { t[i] = many ? c_arg(forces, i) : forces; if(c_type(t[i]) == C_REL || c_type(t[i]) == C_LIST) return 0; }
     sum = c_sum(t, n);
     for(int i = 0; i < n; i++) t[i] = k2_neat(c_div(t[i], m));
     acc = c_sum(t, n);
     if(cas_error) return 0;
     cx A = k2_deriv(fm == 4, nm[fm == 4 ? 1 : fm - 1], NULL), D = A, res = acc;
-    cas_work("Resultant force along the motion:", sum);
+    cas_work("Resultant force:", sum);
     cas_work("F=ma:", c_rel(R_EQ, c_mul(m, A), sum));
     if(fm == 4) {
         cas_work("Divide by the mass:", c_rel(R_EQ, A, acc));
         D = k2_deriv(0, nm[3], NULL);
         res = c_mul(c_int(2), acc);
         if(c_type(acc) == C_ADD) res = cas_expand(res);
-        cas_work("V dV/dx=(1/2)d(V\xe5\xc2)/dx, so \xa9" "2", 0);
+        cas_work("d(V\xe5\xc2)/dx=2V dV/dx:", c_rel(R_EQ, D, res));
     }
     if(fm == 2 && target) k2_check(target, k2_deriv(1, "V", "x"), c_div(res, c_sym(21)));
     else k2_check(target, D, res);
@@ -3230,25 +3247,36 @@ static cx cas_derates(cx geo, cx given, cx rate, cx extra)
     return c_rel(R_EQ, D, res);
 }
 
+/* a quadratic with an x term in a bottom or under a root (to complete the square), or 0 */
+static cx k2_quad(cx a, int s)
+{
+    cx c[3], r;
+    if(c_type(a) == C_POW && c_type(c_arg(a, 1)) == C_NUM && c_float(c_arg(a, 1)) < 0 && cas_poly(c_arg(a, 0), s, c, 2) == 2 && !c_is(c[1], 0)) return c_arg(a, 0);
+    for(int i = 0; i < c_n(a); i++) if((r = k2_quad(c_arg(a, i), s))) return r;
+    return 0;
+}
+
 char const *const cas_k2_usage[9] = {
     "intsub(f, U=g(x) or x=g(U)[, from, to][, k sin(U)])",
     "intparts(f[, u][, from, to])",
-    "intform(value, K ln(A)) or intform(f, from, to, A+B\x86(2))",
+    "intform(f, from, to[, K ln(A)]) or intform(value, A+B\x86(2))",
     "meanval(f, from, to)",
     "rmsval(f, from, to)",
     "deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])",
     "detank(volume, flow in, flow out, solute in[, printed])",
-    "deforce(mass, {forces}, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])",
+    "deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])",
     "derates(V=g(H), V or H (rate known), rate[, H=value or printed])",
 };
 
 /* the K2 commands by number (the order of cas_k2_usage); e[0..n-1]: the arguments */
 cx cas_k2(int which, cx const *e, int n, bool *indef)
 {
-    int s = n ? cas_main_symbol(e[0]) : -1;
+    int s;
     *indef = false;
-    for(int i = 0; i < n; i++) if(!e[i]) return 0;
-    if(s < 0) s = S_X;
+    static const unsigned char rel_ok[9] = { 0x02, 0, 0, 0, 0, 0x28, 0x10, 0x0a, 0x09 };    /* the arguments that may be an equation or a list */
+    if(n < 1) return 0;
+    for(int i = 0; i < n; i++) if(!e[i] || (!((rel_ok[which] >> i) & 1) && (c_type(e[i]) == C_REL || c_type(e[i]) == C_LIST))) return 0;
+    if((s = cas_main_symbol(e[0])) < 0) s = S_X;
     switch(which) {
     case 0:
         if(n == 2 || n == 3) return cas_intsub(e[0], e[1], 0, 0, n == 3 ? e[2] : 0, indef);
@@ -3259,15 +3287,17 @@ cx cas_k2(int which, cx const *e, int n, bool *indef)
         break;
     case 2:
         if(n == 2) return cas_matchform(e[0], e[1]);
-        if(n == 4 && k2_defined(e[0], s, e[1], e[2])) {
+        if((n == 3 || n == 4) && k2_defined(e[0], s, e[1], e[2])) {
             int nw = cas_work_n();
-            cx F = cas_integrate(e[0], s);
+            cx qd = k2_quad(e[0], s), F = cas_integrate(e[0], s);
+            if(qd && F) qd = cas_compsq(qd, s);
             cas_work_trim(nw);
             if(!F || cas_error) return 0;
+            if(qd) cas_work("Complete the square:", qd);
             cas_work("Integrate:", F);
-            cx v = c_sub(cas_subst(F, s, e[2]), cas_subst(F, s, e[1]));
-            cas_work("Upper - lower:", v);
-            return k2_agrees(e[0], s, e[1], e[2], v) ? cas_matchform(v, e[3]) : 0;
+            cx v = k2_limits(F, s, e[1], e[2]);
+            if(!k2_agrees(e[0], s, e[1], e[2], v)) return 0;
+            return n == 3 ? v : cas_matchform(v, e[3]);
         }
         break;
     case 3: case 4:
