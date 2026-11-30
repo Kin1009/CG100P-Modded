@@ -213,7 +213,7 @@ Not answered:
 ## Tests and size
 
 - `tests/run.sh`: ALL AT BASELINE. toktest rose from 409 to 463 (it picks every Calculus row; baseline.txt raised). No other number moved.
-- tooltest: 238 → **340** (102 new cases as `tool k2;number;args`: 18 to 26 per family, refusals included). Every new line was checked against SymPy (numeric integration, differentiating antiderivatives, the right-hand sides by hand) before `--update`; no existing line changed.
+- tooltest: 238 → **340** (102 new cases as `tool k2;number;args`: 7 to 20 per command, each with at least one refusal: intsub 20, intparts 9, intform 16, meanval 10, rmsval 7, deprop 11, detank 8, deforce 12, derates 9). Every new line was checked against SymPy (numeric integration, differentiating antiderivatives, the right-hand sides by hand) before `--update`; no existing line changed.
 - Unchanged: formtest 255 and 402, ineqtest 24, trigtest 40, simulttest 12, odetest 26, pftest 12, sertest 12, bintest 9, rformtest 8, inttest 66.
 - 1500 random argument mixes (lists, equations, wrong counts) through the sanitizer build: no crash, and an equation or list where a number belongs is refused.
 - Calculator build: 0 errors. CGOS.g3a **927,932 → 951,520 bytes (+23,588)**.
