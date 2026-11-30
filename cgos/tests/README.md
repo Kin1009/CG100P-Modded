@@ -89,3 +89,16 @@ Graph&Table > Graph tab > Tools > Explore (src/gt_clear.c) is a CG100+ extra, so
   what is kept per column is a function of the formula and the view alone. Where a kept sample changes after a pan
   (a bend that came on to the screen, a jump seen now) prepare() marks its columns (touch) and pan() paints them again.
   Change prepare(), curve() or poi_scan(): run --check and --fuzz 300 (both must say 0 different).
+
+## Command tokens (TOK1)
+
+CG100+'s own commands (every row of Catalog > Algebra and Catalog > Calculus: expand(, solve(, statpts( ...) are one token
+each, like the OS's sin( and GCD(: the Catalog item itself is the token (CAT_TOK_FN + item, catalog.c), so there is one
+table (catalog_data.h, from tools/mkcatalog.py's ALGEBRA) and a new command needs nothing more than its row there. A pick
+types name() with the cursor inside, as the OS's Catalog does for its own functions. The letter form (expand( as
+separate characters, as builds before TOK1 typed it) gives the same text to the evaluator and still works.
+
+    python3 cgos/tests/toktest.py            every command: picked whole, LEFT/RIGHT cross it in one step, DEL takes it whole;
+                                             a sample typed and answered against tok_frames/ (Calculate and Graph&Table);
+                                             the letter form through sim --cas (toktest_expected.txt)
+    python3 cgos/tests/toktest.py --update   write the frames and answers again (look at them first)
