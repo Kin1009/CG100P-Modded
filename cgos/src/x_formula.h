@@ -8,17 +8,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define XF_NFORMS 17
+#define XF_NFORMS 24
 #define XF_PURE 13        /* forms 13..16: Pure */
 #define XF_NMECH 11       /* forms 0..10: Mechanics; then Normal */
 #define XF_NORMAL1 11     /* Normal: x, P(X<x), z, mu, sigma */
 #define XF_NORMAL2 12     /* Normal: two statements, mu and sigma */
-#define XF_MAXF 10          /* fields of a form */
-#define XF_MAXE 7           /* equations of a form */
+#define XF_MAXF 15          /* fields of a form */
+#define XF_MORE 17          /* forms 17..23: Further Mechanics (PG09) */
+#define XF_MAXE 16          /* equations of a form ("~...": worked out from the others, for the number search only) */
 #define XF_SOLS 4           /* solution sets kept */
 
 /* the range a field's roots are looked for in (a typed value must be in it) */
-enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE, XF_PROB, XF_UNIT, XF_ANG180, XF_RAD };  /* XF_ANG180: 0..180 degrees; XF_RAD: 0..2pi */  /* XF_UNIT: 0 <= e <= 1 */  /* XF_ANGLE: 0..90, degrees; XF_PROB: 0 < p < 1,
+enum { XF_ANY, XF_GE0, XF_GT0, XF_ANGLE, XF_PROB, XF_UNIT, XF_ANG180, XF_RAD, XF_DIR };  /* XF_DIR: a direction, 0..180 degrees, ends included */  /* XF_ANG180: 0..180 degrees; XF_RAD: 0..2pi */  /* XF_UNIT: 0 <= e <= 1 */  /* XF_ANGLE: 0..90, degrees; XF_PROB: 0 < p < 1,
                                                        solved as z = InvNorm(p) (the equations use z) */
 
 /* what a field holds in a new form */
@@ -48,6 +49,10 @@ enum { XF_OK, XF_NOT_ENOUGH, XF_NO_SOLUTION, XF_RANGE, XF_NOTHING, XF_MEMORY };
 /* true: a solve that stalls still returns what it found (the rest NAN / 0); the screens set it */
 extern bool xf_partial;
 int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n);
+
+/* xf_solve, and where that has not enough to go on, the exact search with an
+   unknown carried as a letter (PG09: any field can be the unknown) */
+int xf_solve_any(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n);
 
 /* Letters (PG01): text[i] is field i's typed line (calculator ASCII) when it
    holds letters, else NULL and known[i] as for xf_solve. XF_OK: *n sets in

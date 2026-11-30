@@ -17,6 +17,18 @@ VERBOSE, UPDATE = '-v' in sys.argv, '--update' in sys.argv
 DROP = '2 0 EXE 0 EXE DOWN 9 DOT 8 EXE'                     # s=20 u=0 a=9.8
 TWICE = '1 5 EXE 2 0 EXE DOWN MINUS 9 DOT 8 EXE'            # s=15 u=20 a=-9.8
 BEAM = '6 EXE 1 0 0 EXE 1 EXE 5 EXE 5 0 EXE 2 EXE'
+# PG09: the Further Mechanics list
+DOWN = lambda n: ' '.join(['DOWN'] * n)
+Q4B = 'TOOLS 1 6 3 EXE 1 EXE 1 EXE 0 EXE ' + DOWN(5) + ' 2 1 EXE'                     # y431 Jun24 Q4b: loss 21%
+LETTERS = 'TOOLS 1 6 ALPHA 7 EXE 3 ALPHA 7 EXE ALPHA 1 EXE 0 EXE ' + DOWN(4) + ' FRAC 5 DOWN 2 4 RIGHT ALPHA 7 ALPHA 1 SQUARE EXE'   # y431 Nov20 Q6d
+OBLIQUE, WALL, SLOPE, SLOPE_DOWN, VCIRC, VOUT, COM = ('TOOLS 4 %d' % n for n in range(1, 8))
+NOV21 = OBLIQUE + ' 2 EXE 4 EXE DOWN 6 EXE 0 EXE 2 DOT 5 EXE 9 0 EXE ' + DOWN(5) + ' 4 5 EXE'   # y421 nov21 Q5
+JUN24 = OBLIQUE + ' 3 EXE 5 EXE DOT 8 EXE DOWN 0 EXE 2 EXE 6 0 EXE DOWN DOWN 0 EXE'    # y421 jun24 Q12b: A at rest
+JUN19 = WALL + ' DOT 6 EXE 3 EXE 2 EXE ' + DOWN(7) + ' 1 DOT 1 5 2 EXE'                 # y421 jun19 Q11b
+NOV20 = SLOPE + ' 2 0 EXE DOWN 9 EXE 4 EXE 3 0 EXE DOWN FRAC SQRT 3 DOWN 4 9 EXE'       # y431 Nov20 Q4
+SLACK = VCIRC + ' DOT 5 EXE 2 EXE DOWN 8 EXE DOWN DOWN DOWN 0 EXE'
+LEAVES = VOUT + ' 1 EXE 2 EXE DOWN 0 EXE DOWN DOWN DOWN 0 EXE'
+NEEDED = COM + ' 3 EXE 0 EXE DOWN DOWN 4 EXE DOWN DOWN DOWN DOWN 1 EXE'
 SCREENS = {
     'popup': 'TOOLS',
     'pure_list': 'TOOLS 3',
@@ -87,6 +99,84 @@ SCREENS = {
     'moments_bottom': 'TOOLS 1 5 UP UP',
     'moments_filled': 'TOOLS 1 5 ' + BEAM,
     'moments_result': 'TOOLS 1 5 ' + BEAM + ' NEXTTAB',
+    # PG09: reverse solving, Working for results in numbers, the forms it added
+    'further_list': 'TOOLS 4',
+    'further_list_end': 'TOOLS 4 UP',
+    'further_list_back': 'TOOLS 4 BACK',
+    'collisions_bottom': 'TOOLS 1 6 UP UP',
+    'loss_percent_form': Q4B,
+    'loss_percent_result': Q4B + ' NEXTTAB',
+    'loss_percent_tools': Q4B + ' NEXTTAB TOOLS',
+    'loss_percent_working': Q4B + ' NEXTTAB FORMAT',
+    'loss_percent_working_2': Q4B + ' NEXTTAB FORMAT ' + DOWN(10),
+    'loss_percent_working_3': Q4B + ' NEXTTAB FORMAT ' + DOWN(20),
+    'loss_percent_working_4': Q4B + ' NEXTTAB FORMAT ' + DOWN(30),
+    'loss_letters_form': LETTERS,
+    'loss_letters_result': LETTERS + ' NEXTTAB',
+    'loss_letters_result_down': LETTERS + ' NEXTTAB DOWN DOWN',
+    'loss_letters_working': LETTERS + ' NEXTTAB FORMAT ' + DOWN(12),
+    'loss_letters_working_2': LETTERS + ' NEXTTAB FORMAT ' + DOWN(24),
+    'numbers_working': 'TOOLS 1 1 ' + DROP + ' NEXTTAB FORMAT',
+    'numbers_tools': 'TOOLS 1 1 ' + DROP + ' NEXTTAB TOOLS',
+    'normal_tools': 'TOOLS 2 1 DOWN 0 DOT 9 5 EXE DOWN 1 0 0 EXE 1 5 EXE NEXTTAB TOOLS',
+    'oblique': OBLIQUE,
+    'oblique_bottom': OBLIQUE + ' UP UP',
+    'oblique_e_result': NOV21 + ' NEXTTAB',
+    'oblique_e_result_down': NOV21 + ' NEXTTAB DOWN DOWN DOWN',
+    'oblique_e_working': NOV21 + ' NEXTTAB FORMAT',
+    'oblique_e_working_2': NOV21 + ' NEXTTAB FORMAT ' + DOWN(8),
+    'oblique_e_working_3': NOV21 + ' NEXTTAB FORMAT ' + DOWN(16),
+    'oblique_rest_result': JUN24 + ' NEXTTAB',
+    'oblique_rest_result_down': JUN24 + ' NEXTTAB DOWN DOWN',
+    'oblique_rest_working': JUN24 + ' NEXTTAB FORMAT',
+    'oblique_rest_working_2': JUN24 + ' NEXTTAB FORMAT ' + DOWN(18),
+    'oblique_wrong_way': OBLIQUE + ' 3 EXE 5 EXE DOT 8 EXE DOWN 0 EXE 2 EXE 1 2 0 EXE DOWN DOWN 0 EXE NEXTTAB',
+    'oblique_assumptions': OBLIQUE + ' TOOLS EXE',
+    'oblique_assumptions_2': OBLIQUE + ' TOOLS EXE ' + DOWN(6),
+    'oblique_assumptions_3': OBLIQUE + ' TOOLS EXE ' + DOWN(12),
+    'wall': WALL,
+    'wall_bottom': WALL + ' UP UP',
+    'wall_result': JUN19 + ' NEXTTAB',
+    'wall_result_down': JUN19 + ' NEXTTAB DOWN DOWN DOWN',
+    'wall_working': JUN19 + ' NEXTTAB FORMAT',
+    'wall_working_2': JUN19 + ' NEXTTAB FORMAT ' + DOWN(14),
+    'wall_working_3': JUN19 + ' NEXTTAB FORMAT ' + DOWN(28),
+    'wall_assumptions': WALL + ' TOOLS EXE',
+    'wall_assumptions_2': WALL + ' TOOLS EXE ' + DOWN(6),
+    'wall_assumptions_3': WALL + ' TOOLS EXE ' + DOWN(12),
+    'slope': SLOPE,
+    'slope_bottom': SLOPE + ' UP UP',
+    'slope_filled': NOV20,
+    'slope_result': NOV20 + ' NEXTTAB',
+    'slope_working': NOV20 + ' NEXTTAB FORMAT',
+    'slope_working_2': NOV20 + ' NEXTTAB FORMAT ' + DOWN(9),
+    'slope_assumptions': SLOPE + ' TOOLS EXE',
+    'slope_assumptions_2': SLOPE + ' TOOLS EXE ' + DOWN(6),
+    'slope_assumptions_3': SLOPE + ' TOOLS EXE ' + DOWN(12),
+    'slope_down': SLOPE_DOWN,
+    'vcircle': VCIRC,
+    'vcircle_bottom': VCIRC + ' UP UP',
+    'vcircle_result': SLACK + ' NEXTTAB',
+    'vcircle_working': SLACK + ' NEXTTAB FORMAT',
+    'vcircle_working_2': SLACK + ' NEXTTAB FORMAT ' + DOWN(8),
+    'vcircle_working_3': SLACK + ' NEXTTAB FORMAT ' + DOWN(16),
+    'vcircle_assumptions': VCIRC + ' TOOLS EXE',
+    'vcircle_assumptions_2': VCIRC + ' TOOLS EXE ' + DOWN(6),
+    'vcircle_assumptions_3': VCIRC + ' TOOLS EXE ' + DOWN(12),
+    'vcircle_assumptions_4': VCIRC + ' TOOLS EXE ' + DOWN(18),
+    'outside': VOUT,
+    'outside_result': LEAVES + ' NEXTTAB',
+    'outside_working': LEAVES + ' NEXTTAB FORMAT',
+    'outside_working_2': LEAVES + ' NEXTTAB FORMAT ' + DOWN(8),
+    'outside_assumptions': VOUT + ' TOOLS EXE',
+    'outside_assumptions_2': VOUT + ' TOOLS EXE ' + DOWN(6),
+    'com': COM,
+    'com_bottom': COM + ' UP UP',
+    'com_result': NEEDED + ' NEXTTAB',
+    'com_working': NEEDED + ' NEXTTAB FORMAT',
+    'com_assumptions': COM + ' TOOLS EXE',
+    'com_assumptions_2': COM + ' TOOLS EXE ' + DOWN(6),
+    'com_assumptions_3': COM + ' TOOLS EXE ' + DOWN(12),
 }
 
 
@@ -101,7 +191,7 @@ def screen(keys, vanilla=False):
 exe = '/tmp/formtest-%d' % os.getpid()
 subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-DXF_HOST', '-I', SRC, '-o', exe,
                        HERE + '/formtest.c', SRC + '/x_formula.c', SRC + '/distmath.c'] + [SRC + '/' + f for f in ('cas.c', 'cas_alg.c', 'cas_int.c', 'cas_trig.c', 'cas_ineq.c', 'cas_sim.c', 'cas_series.c', 'cas_ode.c', 'cas_tools.c')] + ['-lm'])
-run = subprocess.run([exe] + (['-v'] if VERBOSE else []), capture_output=True, text=True)
+run = subprocess.run([exe] + (['-v'] if VERBOSE else []), capture_output=True, text=True, errors='replace')
 os.remove(exe)
 print(run.stdout + run.stderr, end='')
 m = re.search(r'passed (\d+) of (\d+)', run.stdout)
