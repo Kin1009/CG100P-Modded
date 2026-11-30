@@ -2902,7 +2902,7 @@ static cx cas_intparts(cx f, int s, cx u, cx lo, cx hi, bool *indef)
     if(!cas_int_method() || !strstr(cas_int_method(), "arts")) cas_work_trim(nw);
     cas_work("\xe6\xbbv(du/dx)dx=", W);
     cx F = c_sub(uv, W);
-    cas_work("uv-\xe6\xbbv(du/dx)dx=", F);
+    cas_work("Integral:", F);
     if(lo) { cx r = k2_limits(F, s, lo, hi); return k2_agrees(f, s, lo, hi, r) ? r : 0; }
     *indef = true;
     return F;
@@ -3041,6 +3041,9 @@ static cx k2_neat(cx e)
     return c_div(c_div(nu, content), cas_expand(c_div(de, content)));
 }
 
+static char k2_fnm[3][16];           /* decimals written as symbol names (slots 9-11) */
+static int k2_nf;
+
 /* coefficients as decimals when they all end: -3/250 (H-5) -> -0.012(H-5); 0 when nothing changes */
 static cx k2_dec(cx e)
 {
@@ -3057,7 +3060,17 @@ static cx k2_dec(cx e)
     while(q % 5 == 0) q /= 5;
     if(q != 1 || !c_free_of(e, S_PI)) return 0;
     cx rest = c_div(e, c);
-    return c_type(rest) == C_ADD ? c_raw(C_MUL, (cx[]){ c_flt(c_float(c)), rest }, 2) : c_mul(c_flt(c_float(c)), rest);
+    if(c_is(rest, 1) || c_type(rest) == C_ADD) return c_is(rest, 1) ? c_flt(c_float(c)) : c_raw(C_MUL, (cx[]){ c_flt(c_float(c)), rest }, 2);
+    /* in front of letters a decimal is written as a named symbol (cas_show puts a float after them) */
+    char *o = k2_fnm[k2_nf % 3];
+    c_rational(c, &p, &q);
+    int64_t a = p < 0 ? -p : p, r = a % q;
+    int n = snprintf(o, 8, "%d", (int)(a / q));
+    o[n++] = '.';
+    while(r && n < 15) { r *= 10; o[n++] = (char)('0' + r / q); r %= q; }
+    o[n] = 0;
+    cas_slot_name[9 + k2_nf % 3] = o;
+    return c_raw(C_MUL, (cx[]){ c_int(p < 0 ? -1 : 1), c_sym(S_F0 + 9 + k2_nf++ % 3), rest }, 3);
 }
 
 /* the printed equation (D for the derivative, or just its right side): is it the one formed? */
@@ -3214,24 +3227,27 @@ static cx cas_derates(cx geo, cx given, cx rate, cx extra)
     char lab[72];
     cx dg = cas_simplify(cas_diff(g, in)), D, res;
     if(cas_error || c_is(dg, 0)) return 0;
-    snprintf(lab, sizeof lab, "d%s/d%s=", on, hn); cas_work(lab, dg);
-    snprintf(lab, sizeof lab, "Chain rule: d%s/dT=d%s/d%s \xa9 d%s/dT", on, on, hn, hn); cas_work(lab, 0);
-    if(gv == o) {
-        cx ri = k2_neat(cas_simplify(c_div(rate, dg)));
-        if(!c_free_of(rate, in)) {
-            /* a rate in H: the equation in V alone */
-            cx Di = k2_deriv(1, hn, "T");
-            snprintf(lab, sizeof lab, "d%s/dT=d%s/dT \xb9 d%s/d%s:", hn, on, on, hn); cas_work(lab, c_rel(R_EQ, Di, ri));
-            cx hv = k2_inv(c_sub(g, c_sym(o)), in, ZERO);
-            if(!hv) { cas_error = e0; return 0; }
-            snprintf(lab, sizeof lab, "From %s:", on); cas_work(lab, c_rel(R_EQ, c_sym(in), hv));
-            D = k2_deriv(0, on, "T");
-            res = cas_expand(cas_subst(rate, in, hv));
-            var = o;
-        }
-        else { D = k2_deriv(0, hn, "T"); res = ri; var = in; snprintf(lab, sizeof lab, "d%s/dT=d%s/dT \xb9 d%s/d%s", hn, on, on, hn); cas_work(lab, 0); }
+    if(gv == o && !c_free_of(rate, in)) {
+        /* the rate of V given in H: the equation in V alone */
+        cx hv = k2_inv(c_sub(g, c_sym(o)), in, ZERO), d = k2_dec(rate);
+        if(!hv) { cas_error = e0; return 0; }
+        D = k2_deriv(0, on, "T");
+        cas_work("Given:", c_rel(R_EQ, D, d ? d : rate));
+        cas_work("and", geo);
+        cas_work("so", c_rel(R_EQ, c_sym(in), hv));
+        res = cas_expand(cas_subst(rate, in, hv));
+        snprintf(lab, sizeof lab, "Put in %s:", hn); cas_work(lab, c_rel(R_EQ, D, res));
+        var = o;
     }
-    else { D = k2_deriv(0, on, "T"); res = cas_simplify(c_mul(dg, rate)); var = o; }
+    else {
+        snprintf(lab, sizeof lab, "d%s/d%s=", on, hn); cas_work(lab, dg);
+        snprintf(lab, sizeof lab, "Chain rule: d%s/dT=d%s/d%s \xa9 d%s/dT", on, on, hn, hn); cas_work(lab, 0);
+        if(gv == o) {
+            D = k2_deriv(0, hn, "T"); res = k2_neat(cas_simplify(c_div(rate, dg))); var = in;
+            snprintf(lab, sizeof lab, "d%s/dT=d%s/dT \xb9 d%s/d%s", hn, on, on, hn); cas_work(lab, 0);
+        }
+        else { D = k2_deriv(0, on, "T"); res = cas_simplify(c_mul(dg, rate)); var = o; }
+    }
     if(cas_error) { cas_error = e0; return 0; }
     if(extra && c_type(extra) == C_REL && c_type(c_arg(extra, 0)) == C_SYM && c_kind(c_arg(extra, 0)) != 3 && c_free_of(c_arg(extra, 1), 3)) {
         cas_work("In general:", c_rel(R_EQ, D, res));
@@ -3275,6 +3291,7 @@ cx cas_k2(int which, cx const *e, int n, bool *indef)
     *indef = false;
     static const unsigned char rel_ok[9] = { 0x02, 0, 0, 0, 0, 0x28, 0x10, 0x0a, 0x09 };    /* the arguments that may be an equation or a list */
     if(n < 1) return 0;
+    k2_nf = 0;
     for(int i = 0; i < n; i++) if(!e[i] || (!((rel_ok[which] >> i) & 1) && (c_type(e[i]) == C_REL || c_type(e[i]) == C_LIST))) return 0;
     if((s = cas_main_symbol(e[0])) < 0) s = S_X;
     switch(which) {
