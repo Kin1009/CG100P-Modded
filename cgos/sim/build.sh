@@ -12,4 +12,5 @@ if [ ! -f build/assets.o ] || [ -n "$(find ../assets -name '*.png' -newer build/
 fi
 # every source file except the calculator-only ones
 FILES=$(ls $SRC/*.c | grep -v -e '/main\.c$' -e '/packed_assets\.c$')
-gcc -w -O1 -g -DM2_HOST -DSIM_COST_ON "$@" -I. -I$SRC -o build/sim sim.c build/assets.o $FILES -lm
+# fxprintf.h: printf without '*', as on the calculator; os_text wrapped for SIM_TEXTLOG (sim.c)
+gcc -w -O1 -g -DM2_HOST -DSIM_COST_ON "$@" -I. -I$SRC -include fxprintf.h -DSIM_WRAP_TEXT -Wl,--wrap=os_text -o build/sim sim.c build/assets.o $FILES -lm

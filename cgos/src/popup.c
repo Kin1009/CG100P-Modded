@@ -212,6 +212,17 @@ void popup_under(void (*behind)(void), bool *first)
     *first = false;
 }
 
+/* The first n characters of s. (Not snprintf's "%.*s": the calculator's libc,
+   fxlibc, has no '*' in printf. It skips the star and takes the count as the
+   string's address, which printed whatever is in memory there.) */
+static void head(char *out, int size, char const *s, int n)
+{
+    if(n > size - 1) n = size - 1;
+    if(n < 0) n = 0;
+    memcpy(out, s, n);
+    out[n] = 0;
+}
+
 static void draw_rows(char const *title, popitem_t const *items, int n, int sel, int top,
                  void (*behind)(void), int rows)
 {
@@ -239,8 +250,8 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     if(gt2) {
         /* "Tools > Graph Solve > ∫dx": a chevron between each pair */
         char part[3][32];
-        snprintf(part[0], 32, "%.*s", (int)(gt - title), title);
-        snprintf(part[1], 32, "%.*s", (int)(gt2 - gt - 3), gt + 3);
+        head(part[0], 32, title, (int)(gt - title));
+        head(part[1], 32, gt + 3, (int)(gt2 - gt - 3));
         snprintf(part[2], 32, "%s", gt2 + 3);
         int w = 40;
         for(int i = 0; i < 3; i++) w += os_text_width(OSF_MENU, part[i]);
@@ -259,7 +270,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         /* "Settings > Angle": the OS draws the row chevron between the words,
            7 px after the first, the second 20 px after it (measured) */
         char first[32];
-        snprintf(first, sizeof first, "%.*s", (int)(gt - title), title);
+        head(first, sizeof first, title, (int)(gt - title));
         int w1 = os_text_width(OSF_MENU, first);
         int x = 191 - (w1 + 20 + os_text_width(OSF_MENU, gt + 3)) / 2;
         os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, first);

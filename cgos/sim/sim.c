@@ -10,7 +10,11 @@
      SIM_FULL=1       Full Screen on.   SIM_PANEL=1  write the whole 396x224
                       panel instead of the OS's 384x216 area (SIM_FULL implies it).
      SIM_X=<number>   variable x before the app starts (Equation's Solver).
+     SIM_TEXTLOG=1    the strings drawn, on stderr (see __wrap_os_text below).
      RESTART (a key)  leave to a fresh start of the app from anywhere. */
+#define FXPRINTF_IMPL
+#include "fxprintf.h"
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,12 +24,68 @@ static jmp_buf restart;
 #include "cg.h"
 #include "os.h"
 #include "apps.h"
+#include "osfont.h"
 #include "eval.h"
 #include "fn_prep.h"
 #include "cas.h"
 #include "vars.h"
 
 uint16_t gint_vram[DWIDTH * DHEIGHT];
+
+/* printf as the calculator's libc has it (fxprintf.h): no '*' */
+static int fx_star(char const *f)
+{
+    for(; *f; f++) {
+        if(*f != '%') continue;
+        if(*++f == '%') continue;
+        for(; *f && strchr("-+ #0123456789.*hlzjtL", *f); f++)
+            if(*f == '*') return 1;
+        if(!*f) break;
+    }
+    return 0;
+}
+static int fx_rubbish(char *out, size_t size, char const *fmt)
+{
+    fprintf(stderr, "SIM: '*' in a printf format, which the calculator's libc does not have: \"%s\"\n", fmt);
+    return snprintf(out, size, "%s", SIM_STAR_RUBBISH);
+}
+int sim_snprintf(char *out, size_t size, char const *fmt, ...)
+{
+    va_list a;
+    if(fx_star(fmt)) return fx_rubbish(out, size, fmt);
+    va_start(a, fmt);
+    int n = vsnprintf(out, size, fmt, a);
+    va_end(a);
+    return n;
+}
+int sim_sprintf(char *out, char const *fmt, ...)
+{
+    va_list a;
+    if(fx_star(fmt)) return fx_rubbish(out, sizeof SIM_STAR_RUBBISH, fmt);
+    va_start(a, fmt);
+    int n = vsprintf(out, fmt, a);
+    va_end(a);
+    return n;
+}
+
+/* SIM_TEXTLOG=1: every string drawn with os_text from another file, on stderr
+   as "TEXT x y string" (x, y in the OS's 384x216 area; bytes outside ASCII as
+   \xNN), and "KEY name" when a key is taken: tests/titletest.py reads what a
+   popup's title row says. (os_text is wrapped by the linker: build.sh.) */
+static int textlog;
+#ifdef SIM_WRAP_TEXT      /* (build.sh; the harnesses that compile sim.c themselves leave it out) */
+int __real_os_text(int x, int y, osfont_t font, uint16_t color, char const *str);
+int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
+{
+    if(textlog) {
+        fprintf(stderr, "TEXT %d %d ", x - OS_X, y - OS_Y);
+        for(unsigned char const *p = (unsigned char const *)str; *p; p++)
+            fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
+        fputc('\n', stderr);
+    }
+    return __real_os_text(x, y, font, color, str);
+}
+#endif
 uint8_t const *m2_os;
 static char **keys;
 static int nkeys, ki;
@@ -228,6 +288,7 @@ int key_wait(void)
         char const *k = keys[ki++];
         if(!strncmp(k, "wait=", 5)) continue;
         cost_key = k;
+        if(textlog) fprintf(stderr, "KEY %s\n", k);
         if(*k == '!') k++;
         if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
         for(unsigned i = 0; i < sizeof names / sizeof *names; i++)
@@ -249,6 +310,7 @@ int main(int argc, char **argv)
     m2_os = os;
     calc_load_settings();
     { void rawpack_init(void); rawpack_init(); }
+    textlog = getenv("SIM_TEXTLOG") != NULL;
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
     if(getenv("SIM_DEG")) ev_angle = ANGLE_DEG;      /* the angle unit, for tests (cleartest.py) */

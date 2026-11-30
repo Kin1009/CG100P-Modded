@@ -1159,7 +1159,11 @@ static void eng(double v, bool rev, cursor_t *c)
     n += snprintf(buf + n, sizeof buf - n, "%lld", whole);
     if(f) {
         char fd[24];
-        snprintf(fd, sizeof fd, "%0*lld", frac, f);
+        char raw[24];                      /* f in frac digits, zeros in front (no "%0*lld": fxlibc has no '*') */
+        int rl = snprintf(raw, sizeof raw, "%lld", f), z = frac > rl ? frac - rl : 0;
+        if(z > (int)sizeof fd - 1 - rl) z = 0;
+        memset(fd, '0', z);
+        memcpy(fd + z, raw, rl + 1);
         int l = (int)strlen(fd);
         while(l > 0 && fd[l - 1] == '0') fd[--l] = 0;
         n += snprintf(buf + n, sizeof buf - n, ".%s", fd);

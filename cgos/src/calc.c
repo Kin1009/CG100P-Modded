@@ -520,7 +520,10 @@ static void error_popup(char const *msg)
     char const *nl = strchr(msg, '\n');        /* the OS's two-line messages */
     if(nl) {
         char l1[32];
-        snprintf(l1, sizeof l1, "%.*s", (int)(nl - msg), msg);
+        int n1 = (int)(nl - msg);          /* (no "%.*s": fxlibc has no '*') */
+        if(n1 > (int)sizeof l1 - 1) n1 = sizeof l1 - 1;
+        memcpy(l1, msg, n1);
+        l1[n1] = 0;
         os_text(OS_X + 72, OS_Y + 86, OSF_MENU, OS_BLACK, l1);
         os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, nl + 1);
     }
