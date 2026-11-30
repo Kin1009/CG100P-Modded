@@ -33,6 +33,7 @@
 #include "fn_dist.h"
 #include "matrix.h"
 #include "matrix_ui.h"
+#include "help.h"
 #include <stdlib.h>
 
 #include <math.h>
@@ -1160,12 +1161,18 @@ os_next_t calc_run(void)
             if(k == K_CATALOG) { catalog_behind = draw_behind; catalog_run(&cur, 0); }
             continue;
         }
-        if(k == K_TOOLS && mod == MOD_SHIFT) { mod = MOD_NONE; continue; }
+        if(k == K_TOOLS && mod == MOD_SHIFT) {
+            mod = MOD_NONE;
+            if(os_extras) help_run();           /* CG100+: SHIFT TOOLS (nothing on the OS) opens the Help page */
+            continue;
+        }
         if(k == K_TOOLS && !tab) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
             static popitem_t const items[] = { { "m" CH_MUL "n", NULL, 0 }, { "Delete Line", NULL, 0 },
-                { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 }, { "Show Working", NULL, 0 } };
-            int c = calc_popup("Tools", items, os_extras ? 5 : 4);
+                { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 }, { "Show Working", NULL, 0 },
+                { "CG100+ Help", NULL, 0 } };
+            int c = calc_popup("Tools", items, os_extras ? 6 : 4);
+            if(c == 5) { help_run(); continue; }
             if(c == 0) { sel = -1; mat_ui_template(&cur, draw_behind); continue; }    /* m x n */
             if(c == 4 && nhist > 0) {                   /* CG100+: the method lines of a symbolic answer */
                 entry_t *h = &hist[menu_entry()];

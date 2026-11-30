@@ -40,3 +40,6 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w);
    name, category row name and keywords; the pick is inserted like the
    Catalog's. Set catalog_behind first. False if nothing was inserted. */
 bool catalog_search(cursor_t *c);
+
+/* The Help page (help.c): CG100+'s commands in turn, signature and Catalog row name */
+bool cat_help_command(int k, char *sig, int size, char const **name);

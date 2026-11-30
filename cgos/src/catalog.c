@@ -992,3 +992,18 @@ bool catalog_run(cursor_t *c, int app)
     insert_item(c, picked);
     return true;
 }
+
+/* UX2, the Help page: CG100+'s own commands in turn (k from 0): the signature
+   ("circle3(P,Q,R)") and the name its Catalog row has. False past the last. */
+bool cat_help_command(int k, char *sig, int size, char const **name)
+{
+    for(int h = 0; h < CAT_HELP_N; h++) {
+        if(cat_help_item[h] < CAT_ALG_FIRST) continue;
+        if(k-- == 0) {
+            cat_help_signature(h, sig, size, -1, NULL, NULL);
+            *name = item_name(cat_help_item[h]);
+            return true;
+        }
+    }
+    return false;
+}

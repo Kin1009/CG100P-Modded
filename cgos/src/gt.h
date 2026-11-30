@@ -160,6 +160,8 @@ extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
 void gt_explore(void);              /* gt_clear.c (CG100+): Tools > Explore */
+/* gt_clear.c (CG100+): a Graph Solve point's exact coordinates as text ("" where there is none) */
+void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
 extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 
 

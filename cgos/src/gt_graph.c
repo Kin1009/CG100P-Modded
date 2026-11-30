@@ -1604,6 +1604,9 @@ static void place_coords(int fi, double x, int col, int cy, char const *t)
     graph_label(fit_x(gt_tx, w), ty, t);
 }
 
+/* CG100+: the exact coordinates of the result shown (gt_exact_point), "" where there are none */
+static char gs_xs[24], gs_ys[24];
+
 static void show_result(int fi, double x, double y, bool coords, char const *what)
 {
     gt_no_tabs = true;
@@ -1625,7 +1628,24 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
         draw_pointer(col, cy);      /* over the label's first column */
     }
     int w = os_text_width(OSF_MENU, what);
-    gt_readout(at_right(379) - w, at_bottom(174), OS_BLACK, what);
+    int name_y = at_bottom(174);
+    if(gs_xs[0] || gs_ys[0]) {
+        /* CG100+: the exact values on a row of their own, the OS's decimals under them */
+        int ey = at_bottom(180), ex = 0;
+        if(gs_xs[0]) {
+            snprintf(t, sizeof t, "X=%s", gs_xs);
+            gt_readout(0, ey, 0x001f, t);
+            ex = os_text_width(OSF_MENU, t);
+        }
+        if(gs_ys[0]) {
+            snprintf(t, sizeof t, "Y=%s", gs_ys);
+            int yx = at_mid_x(192) > ex + 8 ? at_mid_x(192) : ex + 8;
+            gt_readout(yx, ey, 0x001f, t);
+            ex = yx + os_text_width(OSF_MENU, t);
+        }
+        if(ex + 6 > at_right(379) - w) name_y = at_bottom(156);       /* the name moves up out of their way */
+    }
+    gt_readout(at_right(379) - w, name_y, OS_BLACK, what);
     ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
     ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
     snprintf(t, sizeof t, "X=%s", xs);
@@ -1966,10 +1986,14 @@ void gt_gsolve(int kind)
         popup_ask("Not Found", ok1, 1, gt_behind_graph);
         return;
     }
-    int cur = 0;
+    int cur = 0, exact_of = -1;
     bool coords = false;
     gt_label2 = fb;                   /* an intersection names both graphs */
     while(1) {
+        if(os_extras && exact_of != cur) {
+            gt_exact_point(kind, fi, fb, xs[cur], ys[cur], gs_xs, gs_ys, sizeof gs_xs);
+            exact_of = cur;
+        }
         show_result(fi, xs[cur], ys[cur], coords, names[kind]);
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) break;
@@ -1977,6 +2001,7 @@ void gt_gsolve(int kind)
         if(k == K_RIGHT && cur < n - 1) cur++;
         if(k == K_LEFT && cur > 0) cur--;
     }
+    gs_xs[0] = gs_ys[0] = 0;
     gt_label2 = -1;
 }
 
