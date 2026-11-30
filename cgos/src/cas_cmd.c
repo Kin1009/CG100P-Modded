@@ -288,17 +288,17 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_DSOLVEC: case OP_DSOLVESYS: {
             /* dsolvec(a, b, c[, f][, L=0][, Y=1][, D=0]): aY''+bY'+cY=f, letters allowed; L: Y as x grows, Y and D: Y(0), Y'(0)
-               dsolvesys(p, q, r, s): x'=px+qy, y'=rx+sy */
+               dsolvesys(p, q, r, s[, x0, y0]): x'=px+qy, y'=rx+sy; x0, y0: x and y at T=0 */
             cx e[6];
             int ne = 0;
             while(*s == ',' && ne < 6) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
-            if(op == OP_DSOLVESYS) { if(ne == 3) r = cas_dsolvesys(a, e[0], e[1], e[2]); }
+            if(op == OP_DSOLVESYS) { if(ne == 3 || ne == 5) r = cas_dsolvesys(a, e[0], e[1], e[2], ne == 5 ? e[3] : 0, ne == 5 ? e[4] : 0); }
             else if(ne > 1) {
                 int fi = ne > 2 && c_type(e[2]) != C_REL && !(c_type(e[2]) == C_SYM && c_kind(e[2]) == 11) ? 3 : 2;
                 r = cas_dsolvex(a, e[0], e[1], fi == 3 ? e[2] : 0, S_X, 24, e + fi, ne - fi);
             }
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_DSOLVEC ? "dsolvec(a, b, c[, f][, L=0][, Y=1][, D=0])" : "dsolvesys(p, q, r, s): x'=px+qy, y'=rx+sy"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_DSOLVEC ? "dsolvec(a, b, c[, f][, L=0][, Y=1][, D=0])" : "dsolvesys(p, q, r, s[, x(0), y(0)]): x'=px+qy, y'=rx+sy"; return true; }
             break; }
         case OP_SERIESX: case OP_BINTERM: {
             /* seriesx(f[, highest power[, x value or surd]]) / binterm((ax^m+bx^k)^n, power) */

@@ -1833,6 +1833,14 @@ static int rp_go(cx const *eq0, cx const *val0, int lu, cx lv)
                 for(int q = 25; q >= 0; q--)
                     if(!c_free_of(eq[i], q) && cas_poly(eq[i], q, c, 1) == 1 && c_type(c[1]) == C_NUM) { k = 1; u = q; break; }
             }
+            if(k == 9 && cnt == 2 && np == 2) {       /* two letters, not linear: solve for the one of lower degree */
+                cx c3[3];
+                int d0 = 9;
+                for(int q = 0; q < 26; q++) {
+                    int d = c_free_of(eq[i], q) ? -1 : cas_poly(eq[i], q, c3, 2);
+                    if(d > 0 && d < d0) { d0 = d; u = q; k = 3; }
+                }
+            }
             if(k < kind) { kind = k; pick = i; pu = u; }
         }
         if(pick < 0) break;
@@ -1919,9 +1927,8 @@ cx cas_rootpat(cx p, int s, cx pat, cx cond)
             if(bits == j) sum = c_add(sum, t);
         }
         cx rhs = cas_simplify(c_div(j % 2 ? c_neg(c[n - j]) : c[n - j], c[n]));
-        cas_work(name[j == n ? 3 : j - 1], c_rel(R_EQ, sum, rhs));
-        sum = cas_simplify(sum);
-        rp.eq0[j - 1] = eq[j - 1] = numer(c_sub(sum, rhs));
+        rp.eq0[j - 1] = eq[j - 1] = numer(c_sub(cas_simplify(sum), rhs));
+        if(!c_is(eq[j - 1], 0)) cas_work(name[j == n ? 3 : j - 1], c_rel(R_EQ, sum, rhs));       /* (not 0 = 0) */
     }
     if(cas_error) return 0;
     rp_go(eq, val, -1, 0);
@@ -2118,7 +2125,7 @@ cx cas_binterm(cx f, int s, cx w)
 {
     int64_t n, ri, d;
     cx x = c_sym(s), R = c_sym(S_R), e[2], t[2];
-    if(c_type(f) != C_POW || !c_integer(c_arg(f, 1), &n) || n < 1 || n > 30 || c_type(c_arg(f, 0)) != C_ADD || c_n(c_arg(f, 0)) != 2) return 0;
+    if(c_type(f) != C_POW || !c_integer(c_arg(f, 1), &n) || n < 1 || n > 60 || c_type(c_arg(f, 0)) != C_ADD || c_n(c_arg(f, 0)) != 2) return 0;
     for(int i = 0; i < 2; i++) {
         t[i] = c_arg(c_arg(f, 0), i);
         e[i] = cas_simplify(c_div(c_mul(x, cas_diff(t[i], s)), t[i]));
@@ -2218,12 +2225,33 @@ static bool ode_consts(cx const *v, int n, cx *k)
     return nk == 2;
 }
 
+/* ne (1 or 2) equations eq[i] = 0, linear in the letters u[]: their values by
+   Cramer's rule, each logged */
+static bool lin_solve(cx const *eq, int ne, int const *u, cx *v)
+{
+    cx m[2][3] = { { ONE, ZERO, ZERO }, { ZERO, ONE, ZERO } }, co[2];
+    for(int i = 0; i < ne; i++) {
+        if(cas_poly(eq[i], u[0], co, 1) < 0) return false;
+        m[i][0] = co[1]; m[i][2] = co[0];
+        if(ne == 2) { if(cas_poly(m[i][2], u[1], co, 1) < 0) return false; m[i][1] = co[1]; m[i][2] = co[0]; }
+    }
+    cx det = cas_simplify(c_sub(c_mul(m[0][0], m[1][1]), c_mul(m[1][0], m[0][1])));
+    if(c_is(det, 0)) return false;
+    v[0] = c_div(c_sub(c_mul(m[0][1], m[1][2]), c_mul(m[1][1], m[0][2])), det);
+    v[1] = c_div(c_sub(c_mul(m[1][0], m[0][2]), c_mul(m[0][0], m[1][2])), det);
+    for(int i = 0; i < ne; i++) {
+        v[i] = cas_simplify(v[i]);
+        cas_work("So", c_rel(R_EQ, c_sym(u[i]), v[i]));
+    }
+    return true;
+}
+
 /* a Y'' + b Y' + c Y = f, letters allowed in a, b, c (f then a constant), with
    the conditions cond[]: L = .. (Y tends to it as x grows; a bare L: Y stays
    finite), Y = .. and D = .. (Y and Y' at x = 0) */
 cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc)
 {
-    cx k[2], nn = 0, sol, co[2], eq[2];
+    cx k[2], nn = 0, sol, eq[2];
     int ne = 0;
     if(!ode_consts((cx[]){ a, b, c, f }, 4, k)) return 0;
     if(first_letter(a) < 0 && first_letter(b) < 0 && first_letter(c) < 0) {
@@ -2273,21 +2301,8 @@ cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc)
         int left[2], nl = 0;
         for(int j = 0; j < 2; j++) if(!c_free_of(sol, c_kind(k[j]))) left[nl++] = c_kind(k[j]);
         if(nl != ne) return 0;
-        /* eq[i] = m[i][0] k0 + m[i][1] k1 + m[i][2] = 0: Cramer's rule */
-        cx m[2][3] = { { ONE, ZERO, ZERO }, { ZERO, ONE, ZERO } }, v[2];
-        for(int i = 0; i < ne; i++) {
-            if(cas_poly(eq[i], left[0], co, 1) < 0) return 0;
-            m[i][0] = co[1]; m[i][2] = co[0];
-            if(ne == 2) { if(cas_poly(m[i][2], left[1], co, 1) < 0) return 0; m[i][1] = co[1]; m[i][2] = co[0]; }
-        }
-        cx det = cas_simplify(c_sub(c_mul(m[0][0], m[1][1]), c_mul(m[1][0], m[0][1])));
-        if(c_is(det, 0)) return 0;
-        v[0] = c_div(c_sub(c_mul(m[0][1], m[1][2]), c_mul(m[1][1], m[0][2])), det);
-        v[1] = c_div(c_sub(c_mul(m[1][0], m[0][2]), c_mul(m[0][0], m[1][2])), det);
-        for(int i = 0; i < ne; i++) {
-            v[i] = cas_simplify(v[i]);
-            cas_work("So", c_rel(R_EQ, c_sym(left[i]), v[i]));
-        }
+        cx v[2];
+        if(!lin_solve(eq, ne, left, v)) return 0;
         for(int i = 0; i < ne; i++) sol = cas_subst(sol, left[i], v[i]);
     }
     if(nc) sol = cas_expand(sol);
@@ -2304,10 +2319,10 @@ cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc)
 
 /* x' = px + qy, y' = rx + sy (x, y functions of T): the second-order equation
    for x, its general solution, then y from the first equation */
-cx cas_dsolvesys(cx p, cx q, cx r, cx s)
+cx cas_dsolvesys(cx p, cx q, cx r, cx s, cx x0, cx y0)
 {
     cx k[2], nn = 0, o[3];
-    if(c_is(q, 0) || !ode_consts((cx[]){ p, q, r, s }, 4, k)) return 0;
+    if(c_is(q, 0) || !ode_consts((cx[]){ p, q, r, s, x0, y0 }, 6, k)) return 0;
     cx b = cas_simplify(c_neg(c_add(p, s))), c = cas_simplify(cas_expand(c_sub(c_mul(p, s), c_mul(q, r))));
     cas_work("x''=px'+qy'", 0);
     cas_work("y'=rx+sy, qy=x'-px:", 0);
@@ -2325,6 +2340,14 @@ cx cas_dsolvesys(cx p, cx q, cx r, cx s)
     if(!y) y = cas_simplify(c_div(c_sub(cas_diff(x, 19), c_mul(p, x)), q));
     cas_work("General solution: x=", x);
     cas_work("y=(x'-px)/q=", y);
+    if(x0 && y0) {
+        /* x(0) = x0, y(0) = y0 */
+        cx v[2], eq[2] = { c_sub(cas_subst(x, 19, ZERO), x0), c_sub(cas_subst(y, 19, ZERO), y0) };
+        int u[2] = { c_kind(k[0]), c_kind(k[1]) };
+        cas_work("At T=0: x, y=", c_list((cx[]){ x0, y0 }, 2));
+        if(!lin_solve(eq, 2, u, v)) return 0;
+        for(int i = 0; i < 2; i++) { x = cas_subst(x, u[i], v[i]); y = cas_subst(y, u[i], v[i]); }
+    }
     o[0] = named(0, "x", x); o[1] = named(1, "y", y); o[2] = nn;
     return c_list(o, nn ? 3 : 2);
 }

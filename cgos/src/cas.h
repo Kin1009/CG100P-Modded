@@ -171,7 +171,7 @@ cx cas_seriesx(cx f, int sym, int n, cx at);            /* series from known res
 cx cas_binterm(cx f, int sym, cx w);                    /* the term in x^w of (ax^m+bx^k)^n */
 /* a Y'' + b Y' + c Y = f with letters in a, b, c; conditions L=.. (limit as x grows; bare L: finite), Y=.., D=.. (Y(0), Y'(0)) */
 cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc);
-cx cas_dsolvesys(cx p, cx q, cx r, cx s);               /* x' = px + qy, y' = rx + sy in T: {x = .., y = ..} */
+cx cas_dsolvesys(cx p, cx q, cx r, cx s, cx x0, cx y0); /* x' = px + qy, y' = rx + sy in T: {x = .., y = ..}; x0, y0 (or 0): x(0), y(0) */
 
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */

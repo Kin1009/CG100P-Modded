@@ -224,3 +224,15 @@ tool transf;cos(x);3cos(x)+4sin(x)
 tool transf;sin(x);sin(2x+pi/3)
 tool transf;sin(x);cos(x)
 tool transf;sin(2x);sin(2x+1)+x
+tool rootpat;x^(4)-1;{A,~A,B,~B}
+tool rootpat;x^(3)-7x+6;{A,B,~A-B};A>0
+tool rootpat;x^(4)-5x^(2)+4;{A,~A,B,~B}
+tool dsolvesys;1;2;3;2;1;0
+tool dsolvesys;0.015;~0.04;~0.01;0.015;U;V
+tool dsolvex;1;2;1;e^(~x);L=0;Y=1;D=0
+tool dsolvex;1;2K;K^(2)+9;0;Y=0;D=12
+tool binterm;(1+x)^(40);2
+tool seriesx;(4+x)^(~1/2);2;3^(1/2)
+tool cis;cos(2K*pi/7);1;7
+tool cisbin;cos(K*T);5
+tool transf;cos(x);cos(x)+sin(x)+1
