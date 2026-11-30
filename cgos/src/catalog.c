@@ -194,7 +194,7 @@ static void insert_item(cursor_t *c, int i)
     case A_POWB:  put_power(c, NULL); return;
     case A_FRAC:  m2_insert_frac(c); return;
     case A_BRACES: m2_insert_char(c, '{'); m2_insert_char(c, '}'); m2_left(c); return;
-    case A_PLAIN: put_chars(c, s, len - 1); return;     /* CG100+'s: "simplify(" as typed */
+    case A_PLAIN: break;                    /* CG100+'s own commands: one token like the OS's functions, below */
     }
     if(act >= A_ABS && act <= A_NROOT) {
         m2_insert_template(c, templ[act - A_ABS]);

@@ -323,6 +323,8 @@ static int new_row(void)
 static void edit_row(int i, int first)
 {
     char picked[48] = "";
+    uint16_t pick_code[48];                 /* a pick made of characters and tokens only: kept as it is */
+    int pick_n = -1, pick_at = 0;
     fn_save();
     if(first == K_VARIABLE || first == K_CATALOG) {
         expr_t *e = m2_new(NULL, 0, false);
@@ -330,6 +332,15 @@ static void edit_row(int i, int first)
         if(first == K_CATALOG) catalog(&c, gt_behind_func);
         else variables(&c, gt_behind_func);
         m2_to_linear(e, picked, sizeof picked);
+        /* a function's name stays one token (sin(, GCD(, expand( ...), the cursor where the Catalog left it */
+        if(first == K_CATALOG && c.e == e && e->n <= 48) {
+            pick_n = e->n;
+            pick_at = c.pos;
+            for(int k = 0; k < e->n; k++) {
+                if(e->it[k].kind != IT_CHAR) { pick_n = -1; break; }
+                pick_code[k] = e->it[k].code;
+            }
+        }
         m2_free(e);
         if(!picked[0]) return;
     }
@@ -349,7 +360,11 @@ static void edit_row(int i, int first)
             /* typing on a row starts it afresh with that key */
             m2_clear(*ep);
             c.pos = 0;
-            if(picked[0]) m2_insert_string(&c, picked);
+            if(pick_n >= 0) {
+                for(int k = 0; k < pick_n; k++) m2_insert_char(&c, pick_code[k]);
+                c.pos = pick_at;
+            }
+            else if(picked[0]) m2_insert_string(&c, picked);
             else if(first == K_XTT) m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]);
             else keypad_type(&c, first);
         }
