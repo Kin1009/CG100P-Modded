@@ -260,12 +260,12 @@ static int pick(char const *title, char const *const *items, int n, int cur,
     if(style == 1) ph = 168;
     if(style == 2) { ph = 43 + 25 * n; dy = 26; }
     if(sel < 0 || sel >= n) sel = 0;
+    bool under1 = true;
     key_wait_release();
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + vis) top = sel - vis + 1;
-        behind();
-        popup_dim();
+        popup_under(behind, &under1);
         popup_frame(35 + dy, ph);
         pop_text(43, 45 + dy, OSF_MENU, OS_BLACK, title);
         if(sel != top) popup_row(47 + dy, false, true, false);
@@ -563,10 +563,10 @@ static void colour_value(int i, int y, bool sel)
 static int ask(char const *title, char const *const *items, int n, void (*behind)(void))
 {
     int sel = 0;
+    bool under1 = true;
     key_wait_release();
     while(1) {
-        behind();
-        popup_dim();
+        popup_under(behind, &under1);
         popup_frame(35, 132);
         pop_text(43, 49, OSF_MENU, OS_BLACK, title);
         for(int k = 0; k < n; k++) {

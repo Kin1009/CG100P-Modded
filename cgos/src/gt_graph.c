@@ -1976,10 +1976,10 @@ void gt_range_check(void)
     static char const *const labels[3] = { "View Window", "Auto Zoom", "Cancel" };
     if(!nothing_to_draw()) return;
     int sel = 0;
+    bool under1 = true;
     key_wait_release();
     while(1) {
-        gt_draw_bare();
-        popup_dim();
+        popup_under(gt_draw_bare, &under1);
         popup_frame(35, 162);
         for(int r = 0; r < 19; r++)
             for(int k = -9; k <= 9; k++) {

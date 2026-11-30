@@ -203,6 +203,7 @@ static void badge_grey(int x, int y, int k, bool sel)
    is already there (it scrolled), or the row that was lit before (it and the
    row lit now are drawn again, and the row above each for its dotted line).
    The panel is white inside, so a row is cleared with a white band. */
+bool popup_keep_under;
 #define ROWS_ALL  -1
 #define ROWS_LIST -2
 void popup_under(void (*behind)(void), bool *first)
@@ -216,8 +217,10 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
 {
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
     if(rows != ROWS_ALL) goto list;
-    behind();
-    popup_dim();
+    if(!popup_keep_under || OS_SLOW) {
+        behind();
+        popup_dim();
+    }
     if(popup_whole_frame) {
         popup_frame(POP_Y, POP_H);
         if(sel != top) popup_row(ITEM0 - PITCH, false, true, false);   /* under the title */
@@ -226,6 +229,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         for(int r = 0; r < POP_H; r++)
             for(int c = 0; c < POP_W; c++) {
                 int i = r * POP_W + c;
+                PANEL_WHITE4(pop_panel, i, c, POP_W, POP_X + c, POP_Y + r)
                 int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
                 if(v) px(POP_X + c, POP_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
@@ -459,6 +463,7 @@ static void stretched_panel(int y0, int h, int from)
         int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
             int i = sr * ERR_W + c;
+            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, y0 + r)
             int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(v == 3) v = 1;
             if(sr >= 20 && sr < ERR_H - 14 && v == 2 && c > 10 && c < ERR_W - 15) v = 1;
@@ -470,10 +475,10 @@ static void stretched_panel(int y0, int h, int from)
 int popup_ask(char const *title, char const *const *items, int n, void (*behind)(void))
 {
     int sel = 0;
+    bool first = true;
     key_wait_release();
     while(1) {
-        behind();
-        popup_dim();
+        popup_under(behind, &first);
         /* (Graph&Table's, measured with its title row, has the whole frame) */
         if(popup_ask_title_y != 45) popup_frame(ASK_Y, ASK_H);
         else stretched_panel(ASK_Y, ASK_H, 0);
@@ -512,13 +517,14 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, first == -2 ? 0 : e->n };   /* -2: cursor before the old value */
     if(first >= 0) keypad_type(&c, first);
+    bool once = true;
     key_wait_release();
     while(1) {
-        behind();
-        popup_dim();
+        popup_under(behind, &once);
         for(int r = 0; r < ERR_H; r++)
             for(int cc = 0; cc < ERR_W; cc++) {
                 int i = r * ERR_W + cc;
+                PANEL_WHITE4(err_panel, i, cc, ERR_W, ERR_X + cc, ERR_Y + r)
                 int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
                 if(v == 3 || (v == 2 && r > 20 && r < ERR_H - 14 && cc > 10 && cc < ERR_W - 15)) v = 1;
                 if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
@@ -547,6 +553,7 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
+            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, ERR_Y + r)
             int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
             if(v) px(ERR_X + c, ERR_Y + r, col[v]);
@@ -569,6 +576,7 @@ void popup_frame(int y, int h)
     for(int r = 0; r < 16; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
+            PANEL_WHITE4(pop_panel, i, c, POP_W, POP_X + c, y + r)
             int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(v) px(POP_X + c, y + r, v == 1 ? OS_WHITE : OS_BLACK);
         }
@@ -606,10 +614,10 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, e->n };
     if(first >= 0) keypad_type(&c, first);
+    bool once = true;
     key_wait_release();
     while(1) {
-        behind();
-        popup_dim();
+        popup_under(behind, &once);
         popup_frame(53, 108);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
         for(int x = 32; x <= 344; x += 2) px(x, 108, OS_BLACK);

@@ -481,17 +481,23 @@ static void row_text(list_t const *l, level_t const *v, int i, char *out, char c
     else *s = l->name[i] ? row_name(l->name[i]) : item_label(l->ref[i]);
 }
 
+static bool cat_under = true;
 static void draw_list(list_t const *l, level_t const *v, char const **part, int nparts)
 {
     static uint32_t const dots_icon[17] = {         /* TOOLS, on History's lit row: 17 x 17 */
         0x007c0, 0x01ff0, 0x07ffc, 0x07ffc, 0x0fffe, 0x0fffe, 0x1ffff, 0x18c63, 0x18c63,
         0x18c63, 0x1ffff, 0x0fffe, 0x0fffe, 0x07ffc, 0x07ffc, 0x01ff0, 0x007c0 };
+    /* (speed: the screen behind is drawn when the Catalog opens, not on each key) */
+    if(cat_under || OS_SLOW) {
     if(catalog_behind) catalog_behind();
     else os_clear();
     popup_dim();
+    }
+    cat_under = false;
     for(int r = 0; r < POP_H; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
+            PANEL_WHITE4(pop_panel, i, c, POP_W, POP_X + c, POP_Y + r)
             int p = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(p) px(POP_X + c, POP_Y + r, p == 1 ? OS_WHITE : OS_BLACK);
         }
@@ -595,6 +601,7 @@ bool catalog_run(cursor_t *c, int app)
     int depth = 0;
     bool alpha = false;
     stack[0] = (level_t){ L_MENU, (uint16_t)root_menu, 0, 0 };
+    cat_under = true;
     key_wait_release();
     int picked = -1;
     while(picked < 0) {

@@ -289,6 +289,7 @@ static bool form_value(char const *label, expr_t *e, int first)
         for(int r = 0; r < ERR_H; r++)
             for(int x = 0; x < ERR_W; x++) {
                 int i = r * ERR_W + x;
+                PANEL_WHITE4(err_panel, i, x, ERR_W, ERR_X + x, ERR_Y + r)
                 int p = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
                 if(p == 3 || (p == 2 && r > 20 && r < ERR_H - 14 && x > 10 && x < ERR_W - 15)) p = 1;
                 if(p) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + x] = p == 1 ? OS_WHITE : OS_BLACK;

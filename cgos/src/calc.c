@@ -512,6 +512,7 @@ static void error_popup(char const *msg)
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
+            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, ERR_Y + r)
             int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
             if(v) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + c] = col[v];
@@ -553,10 +554,10 @@ static int calc_popup(char const *title, popitem_t const *items, int n)
 static bool calc_ask(char const *title)
 {
     int sel = 0;
+    bool under1 = true;
     key_wait_release();
     while(1) {
-        draw_behind();
-        popup_dim();
+        popup_under(draw_behind, &under1);
         popup_frame(35, 132);
         os_text(OS_X + 43, OS_Y + 49, OSF_MENU, OS_BLACK, title);
         for(int k = 0; k < 2; k++) {

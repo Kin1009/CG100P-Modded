@@ -481,10 +481,10 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
                        void (*behind)(void))
 {
     int y0 = n == 4 ? 72 : 98, py = y0 - 37, ph = 25 * (n - 1) + 68;
+    bool under1 = true;
     key_wait_release();
     while(1) {
-        behind();
-        popup_dim();
+        popup_under(behind, &under1);
         popup_frame(py, ph);
         put_text(at_mid_x(43), at_mid_y(y0 - 27), OSF_MENU, OS_BLACK, title);
         if(sel != 0) popup_row(y0 - 25, false, true, false);    /* the rule under the title */

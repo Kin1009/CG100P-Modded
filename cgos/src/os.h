@@ -61,6 +61,15 @@ void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge 
 #define OS_WHITE 0xffff
 #define OS_BLACK 0x0000
 
+/* Speed, in a loop that unpacks a 2-bit panel (popup_panel.h, err_assets.h):
+   when bit index i starts a byte of four white pixels they are stored at
+   once (c: the loop's column, of w; x, y: where that pixel goes, in the
+   popup's coordinates) and the loop goes on after them */
+#define PANEL_WHITE4(bits, i, c, w, x, y) \
+    if(!((i) & 3) && (c) + 3 < (w) && (bits)[(i) >> 2] == 0x55) { \
+        uint16_t *p4_ = gint_vram + DWIDTH * (OS_Y + (y)) + OS_X + (x); \
+        p4_[0] = p4_[1] = p4_[2] = p4_[3] = OS_WHITE; c += 3; continue; }
+
 /* The 21 apps of the HOME screen, in the OS's order. */
 #define APP_COUNT 21
 extern char const *const app_names[APP_COUNT];
@@ -93,6 +102,8 @@ void popup_dim(void);
    (bool first = true before the loop): the panel drawn after it must cover
    everything the loop draws */
 void popup_under(void (*behind)(void), bool *first);
+/* set round popup_draw: only the panel is drawn (the dimmed screen is there) */
+extern bool popup_keep_under;
 /* A message in the error panel, one or two lines (l2 may be NULL); any key closes it */
 void popup_message(char const *l1, char const *l2, void (*behind)(void));
 struct expr;

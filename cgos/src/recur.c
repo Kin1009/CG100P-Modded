@@ -883,11 +883,10 @@ static bool store_ask(int *list)
 {
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    bool ok = false;
+    bool ok = false, under1 = true;
     key_wait_release();
     while(1) {
-        draw_table();
-        popup_dim();
+        popup_under(draw_table, &under1);
         popup_frame(53, 132);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, "Store in List Memory");
         for(int x = 32; x <= 344; x += 2) drect(OS_X + x, OS_Y + 108, OS_X + x, OS_Y + 108, OS_BLACK);

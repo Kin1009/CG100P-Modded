@@ -168,8 +168,25 @@ int file_write_part(char const *n, int offset, void const *d, int size, int tota
     return size;
 }
 
+static int sim_argc;
+static char **sim_argv;
 static void dump(void)
 {
+    /* SIM_HASHLOG=<file>: a line per run, the keys and a number made from the
+       frame (tests/costtest.py --suites compares two runs of every suite) */
+    if(getenv("SIM_HASHLOG")) {
+        FILE *f = fopen(getenv("SIM_HASHLOG"), "a");
+        uint32_t h = 2166136261u;
+        for(int i = 0; i < DWIDTH * DHEIGHT; i++) h = (h ^ gint_vram[i]) * 16777619u;
+        if(f) {
+            char line[8192];
+            int n = snprintf(line, sizeof line, "%s|%s|%s|%s", getenv("SIM_APP") ? getenv("SIM_APP") : "",
+                getenv("SIM_FULL") ? "F" : "", getenv("SIM_VANILLA") ? "V" : "", getenv("SIM_STORE") ? "S" : "");
+            for(int i = 1; i < sim_argc && n < 8000; i++) n += snprintf(line + n, sizeof line - n, " %s", sim_argv[i]);
+            fprintf(f, "%s %08x\n", line, h);
+            fclose(f);
+        }
+    }
     bool panel = getenv("SIM_PANEL") || getenv("SIM_FULL");
     int w = panel ? DWIDTH : OS_W, h = panel ? DHEIGHT : OS_H, x0 = panel ? 0 : OS_X, y0 = panel ? 0 : OS_Y;
     printf("P6\n%d %d\n255\n", w, h);
@@ -278,6 +295,7 @@ int main(int argc, char **argv)
         dump();
     }
     keys = argv + 1; nkeys = argc - 1;
+    sim_argc = argc; sim_argv = argv;
 
     char const *want = getenv("SIM_APP") ? getenv("SIM_APP") : "calc";
     int app = -1;
