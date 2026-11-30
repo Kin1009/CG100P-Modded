@@ -460,8 +460,18 @@ void ev_register_postfix(char const *token, value_t (*fn)(value_t)) { ext_add(to
 static int ext_find(int kind, int level)
 {
     int best = -1;
+    /* speed: most characters start no name at all (map of the first bytes,
+       made again when a name is added) */
+    static uint8_t first[32];
+    static int first_n;
+    if(first_n != next_ext) {
+        memset(first, 0, sizeof first);
+        for(int i = 0; i < next_ext; i++) first[(uint8_t)ext[i].name[0] >> 3] |= 1 << (ext[i].name[0] & 7);
+        first_n = next_ext;
+    }
+    if(!((first[(uint8_t)*p >> 3] >> (*p & 7)) & 1)) return -1;
     for(int i = 0; i < next_ext; i++)
-        if(ext[i].kind == kind && (kind != X_INFIX || ext[i].level == level) && !strncmp(p, ext[i].name, ext[i].len)
+        if(ext[i].kind == kind && (kind != X_INFIX || ext[i].level == level) && *p == ext[i].name[0] && !strncmp(p, ext[i].name, ext[i].len)
            && (best < 0 || ext[i].len > ext[best].len))
             best = i;
     return best;

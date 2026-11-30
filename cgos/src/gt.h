@@ -113,6 +113,7 @@ double gt_fval(int i, double x, bool *ok);
 double gt_eval(expr_t const *e, int var, double v, bool *ok);
 void gt_fn_label(int i);
 void gt_graph_screen(void);
+void gt_graph_keep(bool on);       /* keep the graph's picture between keys (Graph tab); false frees it */
 void gt_full_marks(void);          /* Recursion */
 void gt_stroke_box(int x, int y, int k, bool sel);
 int gt_stroke_list(char const *t, uint8_t const *st, char const *const *names, int cur, void (*u)(void));

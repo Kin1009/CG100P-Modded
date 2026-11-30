@@ -489,12 +489,13 @@ os_next_t gt_run(void)
     gt_table_reload();
     if(fsel > frows() + 1) fsel = 0;
     while(1) {
+        gt_graph_keep(gt_tab == 1);
         if(gt_tab == 0) gt_draw_functions(NULL, -1);
         else if(gt_tab == 1) gt_graph_screen();
         else gt_draw_table();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) { fn_save(); return GO_HOME; }
+        if(k == K_HOME) { gt_graph_keep(false); fn_save(); return GO_HOME; }
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             gt_points_mode = 0;

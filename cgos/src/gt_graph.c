@@ -369,8 +369,76 @@ static void y_curve(int i, uint16_t c, int style)
 #ifndef LABEL_NEG
 #define LABEL_NEG ((char)0x87)
 #endif
+/* Speed: the graph's picture (frame, grid, axes, numbers, curves: all that is
+   under the pointer, the guides, the sketches and the tab bar) is kept in one
+   buffer the size of the screen while the Graph tab is open (gt_graph_keep),
+   with a number made from everything it was drawn from. While that number is
+   the same, draw_graph copies the picture back and plots nothing. Not kept:
+   the table's points and Modify (they change on every key). No memory: it is
+   drawn each time, as before. */
+static uint16_t *kept;
+static uint32_t kept_key;
+static bool keep_on;
+static uint32_t key_add(uint32_t h, void const *data, int size)
+{
+    uint8_t const *b = data;
+    while(size-- > 0) h = (h ^ *b++) * 16777619u;
+    return h;
+}
+static uint32_t graph_key(void)
+{
+    extern uint8_t set_v[];
+    char a[256];
+    double w[11] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl, tmin, tmax, tpitch,
+                     gt_shade_lo, gt_shade_hi };
+    int16_t n[11] = { gt_shade_fn, gt_shade_fn2, gt_hilite, gt_hilite2, gt_no_tabs, gt_bare_axes,
+                      os_full_screen, ev_angle, ev_complex, gt_nfn, gt_derivative };
+    uint32_t h = key_add(2166136261u, w, sizeof w);
+    h = key_add(h, n, sizeof n);
+    h = key_add(h, &gt_set, sizeof gt_set);
+    h = key_add(h, set_v, 64);
+    /* the letters' values, but not the ones a plot runs through (T Y x theta) */
+    for(int v = 0; v < 29; v++)
+        if(v != 19 && v != 24 && v != 26 && v != 27) h = key_add(h, &ev_vars[v], sizeof ev_vars[v]);
+    for(int i = 0; i < gt_nfn; i++) {
+        uint8_t f[5] = { gt_fn[i].on, gt_fn[i].rel, gt_fn[i].style, gt_fn[i].colour, gt_fn[i].type };
+        h = key_add(h, f, 5);
+        for(int j = 0; j < 2; j++) {
+            expr_t const *e = j ? gt_fn[i].e2 : gt_fn[i].e;
+            a[0] = 0;
+            if(e) m2_to_ascii(e, a, sizeof a);
+            h = key_add(h, a, strlen(a) + 1);
+        }
+    }
+    return h;
+}
+void gt_graph_keep(bool on)
+{
+    keep_on = on;
+    if(!on) { free(kept); kept = NULL; }
+}
+static bool graph_kept(void)
+{
+    if(!keep_on || OS_SLOW) return false;
+    if(gt_points_mode || gt_modify.on) { gt_graph_keep(false); keep_on = true; return false; }
+    if(!kept || graph_key() != kept_key) return false;
+    memcpy(gint_vram, kept, sizeof(uint16_t) * DWIDTH * DHEIGHT);
+    COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+    return true;
+}
+static void graph_save(void)
+{
+    if(!keep_on || OS_SLOW || gt_points_mode || gt_modify.on) return;
+    if(!kept) kept = malloc(sizeof(uint16_t) * DWIDTH * DHEIGHT);
+    if(!kept) return;
+    memcpy(kept, gint_vram, sizeof(uint16_t) * DWIDTH * DHEIGHT);
+    COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+    kept_key = graph_key();
+}
+
 static void draw_graph(void)
 {
+    if(graph_kept()) goto over;
     os_clear();
     os_status(&img_status_list);
     if(gt_shade_fn >= 0) shade_area();
@@ -533,6 +601,8 @@ static void draw_graph(void)
         y_curve(i, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite) : gt_fcol(i),
                 gt_fn[i].style);
     }
+    graph_save();
+over:
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
     gt_sketch_draw();
