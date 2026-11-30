@@ -56,6 +56,8 @@ void os_status(bopti_image_t const *img);    /* the status bar, nothing moves ri
 void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge */
 #define OS_SPLIT 360        /* tab bars: the ->| arrow moves right */
 
+#include "cost.h"
+
 #define OS_WHITE 0xffff
 #define OS_BLACK 0x0000
 

@@ -15,6 +15,7 @@
    Offsets found in the OS image and checked pixel for pixel against the
    emulator: see ~/dev/cg100/CG100-KNOWLEDGE.md (laptop). */
 #include "osfont.h"
+#include "cost.h"
 #include <gint/display.h>
 #include <stddef.h>
 
@@ -65,6 +66,7 @@ static void plot(int x, int y, uint16_t color)
 
 static int prop_char(int x, int y, propfont_t const *f, unsigned c, uint16_t color, int draw)
 {
+    COST(draw ? COST_GLYPH : COST_MEASURE);
     uint32_t e = f->index + 4 * (c & 0xff);
     int off = (rd8(e) << 8) | rd8(e + 1);
     int w = (rd8(e + 2) << 8) | rd8(e + 3);
@@ -103,6 +105,7 @@ int math_cell(unsigned char const *s, int *len)
 
 static void math_char(int x, int y, int cell, uint16_t color)
 {
+    COST(COST_GLYPH);
     if(cell < 0)
         return;
     uint32_t g = MATH_BASE + 72 * cell;

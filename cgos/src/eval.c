@@ -17,6 +17,7 @@
    otherwise mantissa ×10 and a superscript exponent of at least two digits
    (E6FC E6FD/E6FE, then E5C0-E5C9). */
 #include "eval.h"
+#include "cost.h"
 #include "osfont.h"
 #include "matrix.h"
 
@@ -1021,6 +1022,7 @@ bool ev_last_auto;
 
 int ev_line(char const *ascii, expr_t *out)
 {
+    COST(COST_EVAL);
     if(!ext_ready) { ext_ready = true; ev_init(); }
     p = ascii;
     ovf = false;
@@ -1202,6 +1204,7 @@ void ev_show(value_t v, int mode, expr_t *out)
 /* A plain numeric value of a line (graphs, tables): no display, Ans kept */
 bool ev_value(char const *ascii, double *out)
 {
+    COST(COST_EVAL);
     if(!ext_ready) { ext_ready = true; ev_init(); }
     char const *sp = p;
     int se = err;

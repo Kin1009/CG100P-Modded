@@ -161,6 +161,7 @@ static int code_width(uint16_t code, bool small)
 
 static void glyph1(int x, int y, uint16_t code, bool small)
 {
+    COST(COST_GLYPH);
     uint16_t saved = ink;
     if(blue_brackets && (code == '(' || code == ')'))
         ink = OS_BLUE;
@@ -824,6 +825,7 @@ static void measure_item(item_t const *it, bool small, int *w, int *up, int *dow
 
 void m2_measure(expr_t const *e, int *w, int *up, int *down)
 {
+    COST(COST_MEASURE);
     int W = 0, U = 0, D = e->small ? 17 : 21;
     if(e->n == 0)
         W = e->small ? SMALL_ADV : BIG_ADV;
