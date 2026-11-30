@@ -127,10 +127,24 @@ static void draw(void)
 
 int home_run(void)
 {
+    /* speed: while the view does not scroll, a move draws two cells (each is
+       a whole 92 x 64 picture), not the screen */
+    int was = -1, was_scroll = -1;
     key_wait_release();
     keep_visible();
     while(1) {
-        draw();
+        if(was >= 0 && was_scroll == scroll && !OS_SLOW) {
+            for(int n = 0; n < 2; n++) {
+                int i = n ? sel : was, col = i % COLS, row = i / COLS - scroll;
+                int x = FR_X + CELL_W * col + FR_DR * col / (COLS - 1);
+                int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
+                if(i >= APP_COUNT) draw_addin(i - APP_COUNT, x, y, i == sel);
+                else draw_cell(i, x, y, i == sel);
+            }
+            dupdate();
+        }
+        else draw();
+        was = sel; was_scroll = scroll;
         int k = key_wait();
 
         if(k == K_OK || k == K_EXE)
@@ -140,6 +154,7 @@ int home_run(void)
             static char const *const items[] = { "OK", "Cancel" };
             if(popup_ask("Exit CG100+?", items, 2, draw_screen) == 0)
                 return HOME_EXIT;
+            was = -1;
             continue;
         }
         for(int i = 0; i < APP_COUNT; i++)

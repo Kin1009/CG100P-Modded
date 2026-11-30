@@ -391,7 +391,11 @@ static uint32_t graph_key(void)
     char a[256];
     double w[11] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl, tmin, tmax, tpitch,
                      gt_shade_lo, gt_shade_hi };
-    int16_t n[11] = { gt_shade_fn, gt_shade_fn2, gt_hilite, gt_hilite2, gt_no_tabs, gt_bare_axes,
+    /* (with the tab bar only the numbers under it are left out, see draw_graph:
+       the picture is the same with and without it, but for the "x" of an axis
+       below the window and for Full Screen) */
+    int16_t n[11] = { gt_shade_fn, gt_shade_fn2, 0, 0,
+                      os_full_screen || gt_ymin > 0 ? gt_no_tabs : 2, gt_bare_axes,
                       os_full_screen, ev_angle, ev_complex, gt_nfn, gt_derivative };
     uint32_t h = key_add(2166136261u, w, sizeof w);
     h = key_add(h, n, sizeof n);
@@ -555,7 +559,9 @@ static void draw_graph(void)
             /* not over the origin's O */
             if(gt_set.label && xon && py + 9 > ax + 6 && py < ax + 18) continue;
             /* (measured: none where the axis leaves no room left of it) */
-            if(fs || (lx >= GX0 && py >= 23 && py < (gt_no_tabs ? OS_H : 193))) {
+            /* (speed: a number wholly under the tab bar is drawn all the same,
+               the bar goes over it; so one kept picture serves both) */
+            if(fs || (lx >= GX0 && py >= 23 && py < OS_H)) {
                 graph_label(lx, py, t);
                 lasty = py;
             }
@@ -595,14 +601,17 @@ static void draw_graph(void)
     for(int i = 0; i < gt_nfn; i++) {
         if(pass == 0 && gt_fn[i].on && gt_fn[i].type && !m2_empty(gt_fn[i].e)) other_curve(i);
         if(!gt_yfn(i)) continue;
-        if((i == gt_hilite || i == gt_hilite2) != pass) continue;
-        /* picked graphs are drawn in the inverse of the colour of the one
-           being chosen (measured: blue gives yellow, red cyan, green magenta) */
-        y_curve(i, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite) : gt_fcol(i),
-                gt_fn[i].style);
+        /* (speed: the picked graphs are drawn again over the kept picture,
+           below; here every graph goes in its own colour, in one pass) */
+        if(pass) continue;
+        y_curve(i, gt_fcol(i), gt_fn[i].style);
     }
     graph_save();
 over:
+    /* picked graphs are drawn in the inverse of the colour of the one
+       being chosen (measured: blue gives yellow, red cyan, green magenta) */
+    for(int i = 0; i < gt_nfn && !gt_points_mode; i++)
+        if((i == gt_hilite || i == gt_hilite2) && gt_yfn(i)) y_curve(i, (uint16_t)~gt_fcol(gt_hilite), gt_fn[i].style);
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
     gt_sketch_draw();
@@ -1340,10 +1349,11 @@ void gt_pan(void)
             os_clear();
             int ox = col - at_col, oy = row - at_row;
             /* only what was in the plot moves, and only inside it */
-            for(int y = 3; y < PICT_ROWS; y++) {
+            int xa = ox < 0 ? PX0 - ox : PX0, xb = ox > 0 ? PX1 - ox : PX1;    /* (speed: a row at a time) */
+            for(int y = 3; y < PICT_ROWS && xa <= xb; y++) {
                 if(y + oy < 3 || y + oy >= PICT_ROWS) continue;
-                for(int x = PX0; x <= PX1; x++)
-                    if(x + ox >= PX0 && x + ox <= PX1) plot(x + ox, 24 + y + oy, pict[y * FR_W + x]);
+                memcpy(gint_vram + DWIDTH * (FR_Y + 24 + y + oy) + FR_X + xa + ox, pict + y * FR_W + xa,
+                       sizeof *pict * (xb - xa + 1));
             }
         }
         else draw_graph();

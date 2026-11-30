@@ -32,7 +32,7 @@ SEQ = [
     ('gt-tools-vwin',    'gt', GR, 'TOOLS 1 DOWN DOWN OK 7 EXE DOWN DOWN BACK'),
     ('gt-graph-settings','gt', GR, 'SETTINGS DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP OK DOWN BACK BACK'),
     ('gt-trace',         'gt', GR, 'TOOLS 3 RIGHT RIGHT RIGHT LEFT UP DOWN OK RIGHT BACK'),
-    ('gt-gsolve',        'gt', GR, 'TOOLS 2 1 RIGHT LEFT BACK TOOLS 2 4 RIGHT BACK'),
+    ('gt-gsolve',        'gt', GR, 'TOOLS 2 1 DOWN UP OK RIGHT LEFT OK BACK TOOLS 2 4 OK OK RIGHT BACK'),
     ('gt-sketch',        'gt', GR, 'TOOLS 6 2 RIGHT RIGHT LEFT OK BACK'),
     ('gt-pan',           'gt', GR, 'RIGHT RIGHT UP LEFT DOWN TOOLS 7 RIGHT RIGHT UP OK RIGHT RIGHT UP OK BACK'),
     ('gt-zoom',          'gt', GR, 'TOOLS 5 3 OK TOOLS 5 4 OK TOOLS 5 1'),
@@ -48,6 +48,7 @@ SEQ = [
     ('calc-variable',    'calc', CA, 'VARIABLE DOWN DOWN DOWN RIGHT RIGHT LEFT UP BACK'),
     ('recur',            'recur', '', 'DOWN DOWN UP TOOLS DOWN DOWN UP BACK SETTINGS DOWN DOWN UP BACK'),
     ('numineq',          'numineq', '', 'DOWN DOWN UP OK DOWN UP BACK'),
+    ('home',             'home', '', 'RIGHT RIGHT DOWN DOWN LEFT UP DOWN DOWN DOWN DOWN UP PGDOWN PGDOWN PGUP TOOLS DOWN UP BACK RIGHT'),
     ('system',           'sys', '', 'DOWN DOWN DOWN UP OK DOWN DOWN BACK'),
 ]
 

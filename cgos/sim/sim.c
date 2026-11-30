@@ -299,6 +299,12 @@ int main(int argc, char **argv)
 
     char const *want = getenv("SIM_APP") ? getenv("SIM_APP") : "calc";
     int app = -1;
+    extern int home_run(void) __attribute__((weak));    /* (the harnesses build without home.c) */
+    if(!strcmp(want, "home") && home_run) {     /* the HOME screen itself (an app picked: HOME again) */
+        cost_start();
+        setjmp(restart);
+        while(1) home_run();
+    }
     for(int i = 0; i < APP_COUNT; i++)
         if(!strcmp(want, apps[i].sim)) app = i;
     if(app < 0) { fprintf(stderr, "unknown SIM_APP %s\n", want); return 2; }
