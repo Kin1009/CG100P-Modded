@@ -294,6 +294,8 @@ list:;
         }
         if(rows != ROWS_ALL) {
             for(int r = k ? y - 3 : y - 4; r <= y + 21; r++) {
+                /* (the lit row's bar covers its band but for the cut corners) */
+                if(i == sel && !(it->flags & POP_PILL) && r != y - 4 && r != y + 21) continue;
                 uint16_t *p = gint_vram + DWIDTH * (OS_Y + r) + OS_X + 31;
                 for(int x = 31; x <= 346; x++) *p++ = OS_WHITE;
             }
@@ -310,8 +312,9 @@ list:;
         else if(s) {
             for(int r = y - 4; r <= y + 21; r++) {
                 bool edge = (r == y - 4 || r == y + 21);
+                uint16_t *row = gint_vram + DWIDTH * (OS_Y + r) + OS_X;    /* (speed: no check per pixel) */
                 for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++)
-                    px(x, r, OS_BLACK);
+                    row[x] = OS_BLACK;
             }
         }
         else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1) {
