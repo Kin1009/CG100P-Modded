@@ -2599,6 +2599,13 @@ static cx k2_exact(cx v, cx *rest, cx *kp, cx *argp)
     return R;
 }
 
+/* an exact number that is not a fraction: its decimal too */
+static void k2_decimal(cx r)
+{
+    double v = cas_eval(r, NULL);
+    if(c_type(r) != C_NUM && c_type(r) != C_FLT && !k2_letters(r) && isfinite(v)) cas_work("As a decimal:", c_flt(v));
+}
+
 /* F between the limits, written out, then in the printed shape */
 static cx k2_limits(cx F, int s, cx lo, cx hi)
 {
@@ -2615,6 +2622,7 @@ static cx k2_limits(cx F, int s, cx lo, cx hi)
     cas_work("Upper - lower:", v);
     cx r = k2_exact(v, NULL, NULL, NULL);
     if(c_cmp(r, v) && c_cmp(r, cas_expand(v)) && c_cmp(r, cas_work_expr(cas_work_n() - 1))) cas_work("Value:", r);
+    k2_decimal(r);
     return r;
 }
 
@@ -2725,6 +2733,17 @@ static cx k2_inv(cx g, int us, cx x)
     return best;
 }
 
+static cx k2_pw;                     /* x^k2_pn is k2_pw (k2_us: x) */
+static int k2_pn;
+
+/* powers of x that are whole powers of x^n written with what x^n is */
+static cx k2_pw1(cx a)
+{
+    int64_t m;
+    if(c_type(a) != C_POW || c_type(c_arg(a, 0)) != C_SYM || c_kind(c_arg(a, 0)) != k2_us || !c_integer(c_arg(a, 1), &m) || m % k2_pn) return a;
+    return c_pow(k2_pw, c_int(m / k2_pn));
+}
+
 /* substitution with a given U = g(x) or x = g(U): every line of the change of
    variable. target: the printed integrand in U with an unknown constant */
 static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
@@ -2739,7 +2758,7 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     else { us = ls; xs = cas_main_symbol(f); }
     if(xs < 0 || us < 0 || xs == us || c_free_of(g, rev ? us : xs) || !c_free_of(f, us)) return 0;
     if(lo && (!k2_defined(f, xs, lo, hi) || !c_free_of(lo, us) || !c_free_of(hi, us))) return 0;
-    cx U = c_sym(us), h = 0, dh = 0, raw, fu;
+    cx U = c_sym(us), h = 0, dh = 0, raw, fu, fs0 = 0;
     char lab[72];
     char const *un = k2_name(us), *xn = k2_name(xs);
     double sv[S_COUNT], xm = lo ? (cas_eval(lo, NULL) + cas_eval(hi, NULL)) / 2 : 1.3;
@@ -2756,11 +2775,25 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
         snprintf(lab, sizeof lab, "Let %s=", un); cas_work(lab, g);
         snprintf(lab, sizeof lab, "d%s/d%s=", un, xn); cas_work(lab, dg);
         /* f/(dU/dx) may already be a function of g alone: no x = h(U) needed */
-        cx fs = subst_expr(c_div(f, dg), g, U);
+        cx fs = subst_expr(c_div(f, dg), g, U), pc[13];
         cx sol = 0;
+        int pd = cas_poly(g, xs, pc, 12);
+        if(!cas_error && !c_free_of(fs, xs) && pd > 1) {
+            /* U = a x^n + b: x^n = (U - b)/a goes in for the powers of x left over */
+            bool mono = true;
+            for(int i = 1; i < pd; i++) if(!c_is(pc[i], 0)) mono = false;
+            if(mono) {
+                k2_us = xs; k2_pn = pd; k2_pw = c_div(c_sub(U, pc[0]), pc[pd]);
+                cx f2 = k2_map(fs, k2_pw1);
+                if(!cas_error && c_free_of(f2, xs)) {
+                    fs = f2;
+                    snprintf(lab, sizeof lab, "%s^%d=", xn, pd); cas_work(lab, k2_pw);
+                }
+            }
+        }
         nw = cas_work_n();
-        if(cas_error || !c_free_of(fs, xs)) { cas_error = e0; sol = cas_solve(c_sub(U, g), xs); }
-        cas_work_trim(nw);
+        if(cas_error || !c_free_of(fs, xs)) { cas_error = e0; sol = cas_solve(c_sub(U, g), xs); cas_work_trim(nw); }
+        else fs0 = fs;
         sv[xs] = xm;
         sv[us] = cas_eval(g, sv);
         for(int i = 0; sol && !cas_error && c_type(sol) == C_LIST && i < c_n(sol) && !h; i++)
@@ -2785,10 +2818,11 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     else {
         /* no x = h(U): divide by dU/dx and look for g itself */
         raw = c_div(f, cas_diff(g, xs));
-        fu = subst_expr(raw, g, U);
-        if(cas_error || !c_free_of(fu, xs)) { cas_error = e0; fu = subst_expr(cas_simplify(raw), g, U); }
+        fu = fs0;
+        if(cas_error || !fu || !c_free_of(fu, xs)) { cas_error = e0; fu = subst_expr(cas_simplify(raw), g, U); }
         snprintf(lab, sizeof lab, "d%s=d%s \xb9 (d%s/d%s)", xn, un, un, xn); cas_work(lab, 0);
         if(cas_error || !c_free_of(fu, xs)) { cas_error = e0; return 0; }
+        fu = cas_simplify(fu);
         sv[xs] = xm;
         sv[us] = cas_eval(g, sv);
         double a = cas_eval(fu, sv), b = cas_eval(raw, sv);
@@ -2985,8 +3019,23 @@ static cx cas_matchform(cx v, cx shape)
     return no == 1 ? out[0] : c_list(out, no);
 }
 
-/* mean value (rms: root mean square) of f for a <= s <= b */
-static cx cas_meanval(cx f, int s, cx a, cx b, bool rms)
+static cx cas_meanval_(cx f, int s, cx a, cx b, bool rms);
+/* mean value (rms: root mean square) of f for a <= s <= b; target: the printed value */
+static cx cas_meanval(cx f, int s, cx a, cx b, bool rms, cx target)
+{
+    cx m = cas_meanval_(f, s, a, b, rms);
+    if(!m) return 0;
+    k2_decimal(m);
+    if(target) {
+        int e0 = cas_error;
+        bool same = c_is(cas_simplify(c_sub(m, target)), 0) && !cas_error;
+        cas_error = e0;
+        cas_work(same ? "Equal to the printed form:" : "NOT the printed form:", target);
+    }
+    return m;
+}
+
+static cx cas_meanval_(cx f, int s, cx a, cx b, bool rms)
 {
     if(!k2_defined(f, s, a, b)) return 0;
     cx w = cas_simplify(c_sub(b, a)), g = f;
@@ -3125,30 +3174,34 @@ static cx cas_deprop(cx Q, cx ex, cx kind, cx cond, cx rate, cx target)
     if(c_type(Q) != C_SYM || !c_integer(kind, &kd) || !kd || kd > 2 || kd < -2) return 0;
     int q = c_kind(Q), t = q == 19 ? S_X : 19, ks = -1, e0 = cas_error;
     for(int i = 0; i < 6 && ks < 0; i++) if(kl[i] != q && c_free_of(ex, kl[i]) && (!target || c_free_of(target, kl[i]))) ks = kl[i];
-    if(ks < 0 || !c_free_of(ex, t)) return 0;
+    if(ks < 0) return 0;
     cx D = k2_deriv(0, k2_name(q), k2_name(t)), K = c_sym(ks);
     cx law = c_mul(c_int(kd < 0 ? -1 : 1), kd == 1 || kd == -1 ? c_mul(K, ex) : c_div(K, ex)), res = law;
     char lab[72];
     snprintf(lab, sizeof lab, "%s, %s (%s>0):", kd == 1 || kd == -1 ? "Proportional" : "Inversely proportional", kd < 0 ? "decreasing" : "increasing", k2_name(ks));
     cas_work(lab, c_rel(R_EQ, D, law));
     if(cond) {
-        cx sub = law, rr = rate;
+        cx sub = law, rr = rate, kv = 0, d;
         for(int i = 0; i < (c_type(cond) == C_LIST ? c_n(cond) : 1); i++) {
             cx c = c_type(cond) == C_LIST ? c_arg(cond, i) : cond;
             if(c_type(c) != C_REL || c_type(c_arg(c, 0)) != C_SYM) return 0;
+            if(c_kind(c_arg(c, 0)) == ks) kv = c_arg(c, 1);          /* K = 0.2: the constant is given */
             sub = cas_subst(sub, c_kind(c_arg(c, 0)), c_arg(c, 1));
         }
-        if(cas_eval(rr, NULL) < 0) rr = c_neg(rr);
-        if(kd < 0) rr = c_neg(rr);
-        cas_work("Put in the values:", c_rel(R_EQ, rr, sub));
-        int nw = cas_work_n();
-        cx sol = cas_solve(c_sub(rr, sub), ks);
-        cas_work_trim(nw);
-        if(!sol || cas_error || c_type(sol) != C_LIST || c_n(sol) != 1) { cas_error = e0; return 0; }
-        cx kv = c_arg(sol, 0), d;
         snprintf(lab, sizeof lab, "So %s=", k2_name(ks));
-        cas_work(lab, kv);
-        if((d = k2_dec(kv))) cas_work(lab, d);
+        if(!kv) {
+            if(!rr) return 0;
+            if(cas_eval(rr, NULL) < 0) rr = c_neg(rr);
+            if(kd < 0) rr = c_neg(rr);
+            cas_work("Put in the values:", c_rel(R_EQ, rr, sub));
+            int nw = cas_work_n();
+            cx sol = cas_solve(c_sub(rr, sub), ks);
+            cas_work_trim(nw);
+            if(!sol || cas_error || c_type(sol) != C_LIST || c_n(sol) != 1) { cas_error = e0; return 0; }
+            kv = c_arg(sol, 0);
+            cas_work(lab, kv);
+            if((d = k2_dec(kv))) cas_work(lab, d);
+        }
         res = cas_subst(law, ks, kv);
         if((kd == 1 || kd == -1) && c_type(ex) == C_ADD && c_type(kv) == C_NUM) res = c_raw(C_MUL, (cx[]){ kd < 0 ? c_neg(kv) : kv, ex }, 2);
         if((d = k2_dec(res))) cas_work("In decimals:", c_rel(R_EQ, D, d));
@@ -3276,8 +3329,8 @@ char const *const cas_k2_usage[9] = {
     "intsub(f, U=g(x) or x=g(U)[, from, to][, k sin(U)])",
     "intparts(f[, u][, from, to])",
     "intform(f, from, to[, K ln(A)]) or intform(value, A+B\x86(2))",
-    "meanval(f, from, to)",
-    "rmsval(f, from, to)",
+    "meanval(f, from, to[, printed])",
+    "rmsval(f, from, to[, printed])",
     "deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])",
     "detank(volume, flow in, flow out, solute in[, printed])",
     "deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])",
@@ -3289,7 +3342,7 @@ cx cas_k2(int which, cx const *e, int n, bool *indef)
 {
     int s;
     *indef = false;
-    static const unsigned char rel_ok[9] = { 0x02, 0, 0, 0, 0, 0x28, 0x10, 0x0a, 0x09 };    /* the arguments that may be an equation or a list */
+    static const unsigned char rel_ok[9] = { 0x02, 0, 0, 0, 0, 0x78, 0x10, 0x0a, 0x09 };    /* the arguments that may be an equation or a list */
     if(n < 1) return 0;
     k2_nf = 0;
     for(int i = 0; i < n; i++) if(!e[i] || (!((rel_ok[which] >> i) & 1) && (c_type(e[i]) == C_REL || c_type(e[i]) == C_LIST))) return 0;
@@ -3318,11 +3371,17 @@ cx cas_k2(int which, cx const *e, int n, bool *indef)
         }
         break;
     case 3: case 4:
-        if(n == 3) return cas_meanval(e[0], s, e[1], e[2], which == 4);
+        if(n == 3 || n == 4) return cas_meanval(e[0], s, e[1], e[2], which == 4, n == 4 ? e[3] : 0);
         break;
-    case 5:
-        if(n == 3 || n == 5 || n == 6) return cas_deprop(e[0], e[1], e[2], n > 3 ? e[3] : 0, n > 3 ? e[4] : 0, n == 6 ? e[5] : 0);
-        break;
+    case 5: {
+        /* the equations after the kind are the data (Q = value, or K = value); then the rate, then the printed form */
+        int nc = 0;
+        while(3 + nc < n && nc < 3 && c_type(e[3 + nc]) == C_REL) nc++;
+        if(n < 3 || n > 5 + nc) break;
+        cx cond = nc > 1 ? c_list(e + 3, nc) : nc ? e[3] : n > 3 ? e[3] : 0;
+        if(n > 3 && !nc) break;
+        return cas_deprop(e[0], e[1], e[2], cond, n > 3 + nc ? e[3 + nc] : 0, n > 4 + nc ? e[4 + nc] : 0);
+    }
     case 6:
         if(n == 4 || n == 5) return cas_detank(e[0], e[1], e[2], e[3], n == 5 ? e[4] : 0);
         break;

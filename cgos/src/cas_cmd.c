@@ -283,9 +283,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_INTSUB: case OP_INTPARTS: case OP_INTFORM: case OP_MEANVAL: case OP_RMSVAL:
         case OP_DEPROP: case OP_DETANK: case OP_DEFORCE: case OP_DERATES: {
             /* K2: integration working and forming a differential equation (cas_k2_usage has the arguments) */
-            cx e[6] = { a };
+            cx e[7] = { a };
             int ne = 1;
-            while(*s == ',' && ne < 6) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            while(*s == ',' && ne < 7) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
             r = cas_k2(op - OP_INTSUB, e, ne, &indefinite);
             ascending = op == OP_DETANK || op == OP_DERATES;            /* 200-T, 4/25-9V\xe5\xc2/100: constants first, as printed */
