@@ -1389,7 +1389,7 @@ static int transf_fn(cx f, cx g, int s)
     cx a = cas_simplify(c_div(v[3], v[1]));
     d = cas_simplify(cas_expand(c_sub(v[2], c_mul(a, v[0]))));
     if(cas_error || !c_free_of(d, s) || !c_free_of(a, s)) { cas_error = e0; cas_work_trim(nw); return 0; }
-    cas_work("g(x)=a f(x+c)+d with c=", c);
+    cas_work("a f(x+c)+d with c=", c);
     if(!c_is(a, 1)) cas_work("Stretch parallel to the y-axis, scale factor", a);
     cas_work(c_is(a, 1) ? "Translation by the vector" : "then translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), d }, 2));
     return c_is(a, 1) ? 1 : 7;
@@ -1632,6 +1632,14 @@ cx cas_leastn(cx p, cx t)
 static cx cis_e(cx x) { return c_pow(c_sym(S_E), c_mul(c_sym(S_I), x)); }
 static int64_t gcd64(int64_t a, int64_t b) { while(b) { int64_t t = a % b; a = b; b = t; } return a < 0 ? -a : a; }
 
+/* e^(ix) - 1 = 2i e^(ix/2) sin(x/2), or 1 + e^(ix) = 2 cos(x/2) e^(ix/2) */
+static cx cis_id(bool minus)
+{
+    cx x = c_sym(S_X), h = c_div(x, c_int(2)), r = c_mul(c_int(2), cis_e(h));
+    return minus ? c_rel(R_EQ, c_sub(cis_e(x), ONE), c_mul(c_mul(r, c_sym(S_I)), c_fn(F_SIN, h)))
+                 : c_rel(R_EQ, c_add(ONE, cis_e(x)), c_mul(r, c_fn(F_COS, h)));
+}
+
 /* the n expressions times one whole number: fractions cleared, the common factor out */
 static void tidy(cx *v, int n)
 {
@@ -1672,7 +1680,7 @@ cx cas_cis(cx term, int k, cx lo, cx hi, int binom)
     }
     if(!tr || cas_poly(c_arg(tr, 0), k, e, 1) != 1) return 0;
     int f = c_kind(tr);
-    char const *take = f == F_SIN ? "Take the imaginary part:" : "Take the real part:";
+    char const *take = f == F_SIN ? "Take the imag. part:" : "Take the real part:";
     cx al = e[1], R = cas_simplify(c_div(cas_subst(w, k, c_add(c_sym(k), ONE)), w));
     if(cas_error || !c_free_of(R, k) || !c_free_of(R, S_I)) return 0;
     cx a0 = cas_simplify(cas_subst(w, k, lo)), ph = cas_simplify(c_add(c_mul(al, lo), e[0]));
@@ -1681,7 +1689,8 @@ cx cas_cis(cx term, int k, cx lo, cx hi, int binom)
         if(!c_is(lo, 0) || !c_is(R, 1)) return 0;
         cx m = c_pow(c_mul(c_int(2), c_fn(F_COS, h)), hi), mid = c_add(ph, c_mul(hi, h));
         cas_work("Binomial: C+iS=", c_mul(a, c_pow(c_add(ONE, cis_e(al)), hi)));
-        cas_work("1+e^(ix)=2cos(x/2)e^(ix/2):", c_mul(c_mul(a0, m), cis_e(mid)));
+        cas_work("Use", cis_id(false));
+        cas_work("So C+iS=", c_mul(c_mul(a0, m), cis_e(mid)));
         cx res = c_mul(c_mul(a0, m), c_fn(f, mid));
         cas_work(take, res);
         return res;
@@ -1697,12 +1706,13 @@ cx cas_cis(cx term, int k, cx lo, cx hi, int binom)
         int64_t m;
         cx turn = c_mul(c_int(2), c_sym(S_PI));
         if(c_integer(cas_simplify(c_div(c_mul(N, al), turn)), &m) && !c_integer(cas_simplify(c_div(al, turn)), &m)) {
-            cas_work("r^n=1, so a(1-r^n)/(1-r)=", ZERO);
+            cas_work("r^n=1, so the sum=", ZERO);
             return ZERO;
         }
         cx mid = cas_simplify(c_add(ph, c_mul(c_sub(N, ONE), h))), q = c_div(c_fn(F_SIN, c_mul(N, h)), c_fn(F_SIN, h));
         cas_work("Sum a(r^n-1)/(r-1)=", c_div(c_mul(a, c_sub(cis_e(c_mul(N, al)), ONE)), c_sub(cis_e(al), ONE)));
-        cas_work("e^(ix)-1=2ie^(ix/2)sin(x/2):", c_mul(c_mul(a0, cis_e(mid)), q));
+        cas_work("Use", cis_id(true));
+        cas_work("So C+iS=", c_mul(c_mul(a0, cis_e(mid)), q));
         cx res = c_mul(c_mul(a0, c_fn(f, mid)), q);
         cas_work(take, res);
         return res;
@@ -1713,15 +1723,15 @@ cx cas_cis(cx term, int k, cx lo, cx hi, int binom)
     if(inf) {
         double rv = cas_eval(R, NULL);
         if(isnan(rv)) cas_work("Needs |r|<1, |r|=", c_fn(F_ABS, R));
-        else if(fabs(rv) < 1) cas_work("|r|<1, so it converges: |r|=", c_fn(F_ABS, R));
-        else { cas_work("|r| is not below 1: no sum to infinity", 0); return 0; }
-        cas_work("Sum to infinity a/(1-r)=", tidy_frac(a, one_r));
+        else if(fabs(rv) < 1) cas_work("|r|<1 as |r|=", c_fn(F_ABS, R));
+        else { cas_work("|r|<1 fails: no sum", 0); return 0; }
+        cas_work("S\x7f\x53" "=a/(1-r)=", tidy_frac(a, one_r));
     }
     else {
         cas_work("Sum a(1-r^n)/(1-r)=", c_div(c_mul(a, c_sub(ONE, c_mul(c_pow(R, N), cis_e(c_mul(N, al))))), one_r));
         if(p == 1 && q > 1) qn = c_pow(sc, N);
     }
-    cas_work("Times top and bottom by", c_sub(sc, c_mul(c_mul(sc, R), cis_e(c_neg(al)))));
+    cas_work("Top, bottom times", c_sub(sc, c_mul(c_mul(sc, R), cis_e(c_neg(al)))));
     if(qn != ONE) cas_work("and by", qn);
     /* a (1 - r^n)(1 - r*): two terms, and two more with r^n (v[1], v[3]) */
     cx hi1 = cas_simplify(c_add(hi, ONE));
@@ -1745,7 +1755,7 @@ cx cas_cis(cx term, int k, cx lo, cx hi, int binom)
 
 //--- Roots with a stated relationship (PG39) -----------------------------------------------------
 
-static struct { cx pat, cond, sols[6]; int n, nsol; } rp;
+static struct { cx pat, cond, sols[6], eq0[4]; int n, nsol; } rp;
 
 static cx numer(cx e)
 {
@@ -1814,7 +1824,7 @@ static int rp_go(cx const *eq0, cx const *val0, int lu, cx lv)
             int cnt = 0, np = 0, u = -1, k = 9;
             for(int q = 0; q < 26; q++) if(!c_free_of(eq[i], q)) { cnt++; u = q; if(!c_free_of(rp.pat, q)) np++; }
             if(!cnt) {
-                if(!is_zero(eq[i])) { if(lu >= 0) cas_work("Rejected (the other sums fail):", c_rel(R_EQ, c_sym(lu), lv)); return 0; }
+                if(!is_zero(eq[i])) { if(lu >= 0) cas_work("Rejected, sums fail:", c_rel(R_EQ, c_sym(lu), lv)); return 0; }
                 eq[i] = 0;
                 continue;
             }
@@ -1838,13 +1848,13 @@ static int rp_go(cx const *eq0, cx const *val0, int lu, cx lv)
         if(ns > 1) cas_work("Solve:", c_rel(R_EQ, eq[pick], ZERO));
         for(int j = 0; j < ns; j++) {
             cx rt = kind == 1 ? c_arg(sol, j) : rp_tidy(c_arg(sol, j)), rel = c_rel(R_EQ, c_sym(pu), rt), eq2[4], val2[26];
-            if(!rel_ok(rp.cond, pu, rt)) { cas_work("Rejected by the condition:", rel); continue; }
+            if(!rel_ok(rp.cond, pu, rt)) { cas_work("Fails the condition:", rel); continue; }
             for(int i = 0; i < 4; i++) eq2[i] = i == pick || !eq[i] ? 0 : numer(cas_subst(eq[i], pu, rt));
             for(int q = 0; q < 26; q++) val2[q] = val[q] ? cas_simplify(cas_subst(val[q], pu, rt)) : 0;
             val2[pu] = rt;
             if(cas_error) { cas_error = e0; continue; }
             if(ns == 1) {
-                cas_work("So", rel);
+                if(c_cmp(eq[pick], rp.eq0[pick]) || c_cmp(eq[pick], c_sub(c_sym(pu), rt))) cas_work("So", rel);     /* (not B = 2 twice) */
                 for(int i = 0; i < 4; i++) eq[i] = eq2[i];
                 for(int q = 0; q < 26; q++) val[q] = val2[q];
                 if(kind != 1) { lu = pu; lv = rt; }
@@ -1911,7 +1921,7 @@ cx cas_rootpat(cx p, int s, cx pat, cx cond)
         cx rhs = cas_simplify(c_div(j % 2 ? c_neg(c[n - j]) : c[n - j], c[n]));
         cas_work(name[j == n ? 3 : j - 1], c_rel(R_EQ, sum, rhs));
         sum = cas_simplify(sum);
-        eq[j - 1] = numer(c_sub(sum, rhs));
+        rp.eq0[j - 1] = eq[j - 1] = numer(c_sub(sum, rhs));
     }
     if(cas_error) return 0;
     rp_go(eq, val, -1, 0);
@@ -2083,12 +2093,12 @@ cx cas_seriesx(cx f, int s, int n, cx at)
     else de = 0;
     if(at) {
         cas_work("At", c_rel(R_EQ, x, at));
-        if(!rel_ok(sx.v[0], s, at) || !rel_ok(sx.v[1], s, at)) cas_work("NOT valid: it is outside", sx.v[0]);
+        if(!rel_ok(sx.v[0], s, at) || !rel_ok(sx.v[1], s, at)) cas_work("NOT valid: outside", sx.v[0]);
         else {
             if(sx.v[0]) cas_work("Valid: it is inside", sx.v[0]);
             cx v = cas_simplify(cas_subst(o[0], s, at));
             cas_work("The series gives", v);
-            if(de) { cas_work("which is the surd times", de); v = cas_simplify(c_div(v, de)); cas_work("Estimate:", v); }
+            if(de) { cas_work("= the surd times", de); v = cas_simplify(c_div(v, de)); cas_work("Estimate:", v); }
             o[no++] = v;
         }
     }
@@ -2116,10 +2126,10 @@ cx cas_binterm(cx f, int s, cx w)
     }
     if(!c_free_of(t[0], s) && c_free_of(t[1], s)) { cx h = t[0]; t[0] = t[1]; t[1] = h; h = e[0]; e[0] = e[1]; e[1] = h; }
     cx N = c_int(n), pw = cas_simplify(c_add(c_mul(e[0], c_sub(N, R)), c_mul(e[1], R)));
-    cas_work("General term: nCr times", c_raw(C_MUL, (cx[]){ c_raw(C_POW, (cx[]){ t[0], c_sub(N, R) }, 2), c_raw(C_POW, (cx[]){ t[1], R }, 2) }, 2));
+    cas_work("Term r: nCr times", c_raw(C_MUL, (cx[]){ c_raw(C_POW, (cx[]){ t[0], c_sub(N, R) }, 2), c_raw(C_POW, (cx[]){ t[1], R }, 2) }, 2));
     cas_work("Power of x:", c_rel(R_EQ, pw, w));
     cx rv = solve_r(pw, w);
-    if(!rv || !c_integer(rv, &ri) || ri < 0 || ri > n) { cas_work("No such term (r is not a whole number 0 to n)", 0); return 0; }
+    if(!rv || !c_integer(rv, &ri) || ri < 0 || ri > n) { cas_work("No term: r not whole", 0); return 0; }
     cas_work("So r=", rv);
     cas_work("Term:", c_raw(C_MUL, (cx[]){ ncr(n, ri), c_raw(C_POW, (cx[]){ t[0], c_int(n - ri) }, 2), c_raw(C_POW, (cx[]){ t[1], rv }, 2) }, 3));
     return cas_simplify(c_mul(ncr(n, ri), c_mul(c_powi(t[0], (int)(n - ri)), c_powi(t[1], (int)ri))));
@@ -2177,7 +2187,7 @@ static cx ode_cf(cx a, cx b, cx c, int xs, cx const *k, cx *nn)
     cas_work("Discriminant:", D);
     int sg = pos_sign(D);
     cx p = cas_simplify(c_div(c_neg(b), two_a));
-    if(sg == 2) { cas_work("Its sign depends on the letters", 0); return 0; }
+    if(sg == 2) { cas_work("Sign is not fixed", 0); return 0; }
     if(sg == 0) { cas_work("Repeated root m=", p); return c_mul(c_add(k[0], c_mul(k[1], X)), c_pow(E, c_mul(p, X))); }
     cx q = cas_simplify(c_div(pos_sqrt(sg > 0 ? D : c_neg(D)), two_a));
     if(has_surd(q) && first_letter(q) >= 0) {
@@ -2240,7 +2250,7 @@ cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc)
                 for(int j = 0; j < 2; j++) {
                     cx t = cas_subst(cas_subst(c_sub(sol, cas_subst(sol, c_kind(k[j]), ZERO)), c_kind(k[j]), ONE), c_kind(k[!j]), ZERO);
                     if(ode_rate(t, xs) != 1) continue;
-                    cas_work("Grows as x gets large:", c_mul(k[j], t));
+                    cas_work("Grows with x:", c_mul(k[j], t));
                     cas_work("Y stays finite, so", c_rel(R_EQ, k[j], ZERO));
                     sol = cas_subst(sol, c_kind(k[j]), ZERO);
                 }
@@ -2299,8 +2309,9 @@ cx cas_dsolvesys(cx p, cx q, cx r, cx s)
     cx k[2], nn = 0, o[3];
     if(c_is(q, 0) || !ode_consts((cx[]){ p, q, r, s }, 4, k)) return 0;
     cx b = cas_simplify(c_neg(c_add(p, s))), c = cas_simplify(cas_expand(c_sub(c_mul(p, s), c_mul(q, r))));
-    cas_work("x''=px'+qy', then y'=rx+sy and qy=x'-px", 0);
-    cas_work("give x''+bx'+cx=0 with b=", b);
+    cas_work("x''=px'+qy'", 0);
+    cas_work("y'=rx+sy, qy=x'-px:", 0);
+    cas_work("x''+bx'+cx=0, b=", b);
     cas_work("c=", c);
     cx x = ode_cf(ONE, b, c, 19, k, &nn);
     if(!x) return 0;

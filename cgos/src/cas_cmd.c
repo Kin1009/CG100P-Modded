@@ -136,6 +136,8 @@ static void log_solve(cx a, int v)
     }
 }
 
+static bool work_ascending;      /* the Working of a series is written in rising powers too */
+
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     bool ascending = false;
@@ -312,13 +314,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             ascending = true;
             break; }
         case OP_CIS: case OP_CISBIN: case OP_ROOTPAT: {
-            /* cis(term, letter, from[, to]) / cisbin(term, letter, n) / rootpat(polynomial, {pattern}[, condition]) */
-            static char const *const usage[] = { "cis(term, letter, from[, to]): a^k cos or sin, |r|<1", "cisbin(term, letter, n)", "rootpat(cubic or quartic, {A,1/A,B}[, A>0])" };
-            cx e[3];
+            /* cis(term, letter, from[, to]) / cisbin(term, letter, n) / rootpat(polynomial, A, 1/A, B[, condition]) (or {A,1/A,B}) */
+            static char const *const usage[] = { "cis(term, letter, from[, to]): a^k cos or sin, |r|<1", "cisbin(term, letter, n)", "rootpat(cubic or quartic, A, 1/A, B[, A>0])" };
+            cx e[5], cond = 0;
             int ne = 0;
-            while(*s == ',' && ne < 3) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            while(*s == ',' && ne < 5) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
-            if(op == OP_ROOTPAT) { if(ne) r = cas_rootpat(a, cas_main_symbol(a), e[0], ne > 1 ? e[1] : 0); }
+            if(op == OP_ROOTPAT) {
+                if(ne && c_type(e[ne - 1]) == C_REL) cond = e[--ne];
+                if(ne) r = cas_rootpat(a, cas_main_symbol(a), c_type(e[0]) == C_LIST ? e[0] : c_list(e, ne), cond);
+            }
             else if(ne > 1 && c_type(e[0]) == C_SYM)
                 r = op == OP_CIS ? cas_cis(a, c_kind(e[0]), e[1], ne > 2 ? e[2] : c_sym(S_INF), 0) : cas_cis(a, c_kind(e[0]), c_int(0), e[1], 1);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = usage[op - OP_CIS]; return true; }
@@ -734,6 +739,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         return true;
     }
     cas_set_ans(r);
+    work_ascending = ascending;
     cas_show_ascending = ascending;
     cas_show(r, out);
     cas_show_ascending = false;
@@ -787,7 +793,10 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     cas_work_reset();
     cas_work_rows = NULL;
     cas_work_nrows = 0;
+    work_ascending = false;
     bool r = cas_line_(ascii, out, code);
+    cas_show_ascending = work_ascending;
     if(r && *code == EV_OK) cas_render_work();
+    cas_show_ascending = false;
     return r;
 }
