@@ -557,6 +557,14 @@ static bool poi_on(poi_t const *p, int k)
 
 //--- exact coordinates (the CAS) --------------------------------------------------------
 
+/* the letters' stored values, for the CAS to check a result in letters by number */
+static double const *letters(void)
+{
+    static double v[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) v[i] = i < 26 ? ev_vars[i].d : NAN;
+    return v;
+}
+
 /* the CAS's linear text made short: (3)/(2) as 3/2, sqrt(2) as its sign and 2 */
 static void tidy(char *t)
 {
@@ -584,7 +592,7 @@ static void tidy(char *t)
 static bool exact_text(cx a, double want, char *out, int size)
 {
     if(!a || cas_error || c_has_float(a)) return false;
-    double v = cas_eval(a, NULL);
+    double v = cas_eval(a, letters());
     if(isnan(v) || fabs(v - want) > 1e-7 * (1 + fabs(want))) return false;
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return false;
@@ -621,6 +629,17 @@ static void mixed_(cx a, bool in, bool *bare, bool *fn)
 static cx pick(cx eq, double x)
 {
     bool bare = false, fn = false;
+    /* a product is 0 where a factor is: each factor by itself (the CAS does not split one with letters in it) */
+    cx whole = c_type(eq) == C_REL && c_is(c_arg(eq, 1), 0) ? c_arg(eq, 0) : 0;
+    if(whole && c_type(whole) == C_MUL)
+        for(int i = 0; i < c_n(whole); i++) {
+            cx u = c_arg(whole, i);
+            if(c_type(u) == C_POW) u = c_arg(u, 0);
+            if(c_free_of(u, S_X)) continue;
+            cx r = pick(c_rel(R_EQ, u, c_int(0)), x);
+            if(r) return r;
+        }
+    if(whole && c_type(whole) == C_SYM && c_kind(whole) == S_X) return fabs(x) < 1e-9 ? c_int(0) : 0;
     mixed_(eq, false, &bare, &fn);
     if(bare && fn) return 0;
     for(int pass = 0; pass < 2; pass++) {
@@ -637,7 +656,7 @@ static cx pick(cx eq, double x)
             for(int i = 0; i < c_n(sol); i++) {
                 cx s = c_arg(sol, i);
                 if(c_type(s) == C_REL) s = c_arg(s, 1);
-                double v = cas_eval(s, NULL);
+                double v = cas_eval(s, letters());
                 if(!c_has_float(s) && fabs(v - x) <= 1e-7 * (1 + fabs(x))) return s;
             }
         cas_error = e0;
@@ -652,6 +671,25 @@ static void poi_dec(poi_t *p)
     num_text(p->x, 5, xs, sizeof xs);
     num_text(p->y, 5, ys, sizeof ys);
     snprintf(p->t, sizeof p->t, "(%s, %s)", xs, ys);
+}
+
+/* the method line for l = r: rearranged to 0 where it is not, then its factors or the formula's discriminant */
+static void log_method(cx l, cx r)
+{
+    cx f = c_sub(l, r), c[4];
+    int e0 = cas_error, d = cas_poly(f, S_X, c, 3);
+    if(d >= 2 && !cas_error) {
+        if(!c_is(r, 0)) cas_work("", c_rel(R_EQ, cas_expand(f), c_int(0)));
+        cx fac = cas_factor(f);
+        if(fac && !cas_error && (c_type(fac) == C_MUL || (c_type(fac) == C_POW && c_type(c_arg(fac, 1)) == C_NUM)))
+            cas_work("Factorise:", c_rel(R_EQ, fac, c_int(0)));
+        else if(d == 2) {
+            cas_error = e0;
+            cas_work("Quadratic formula", 0);
+            cas_work("b\xe5\xc2" "-4ac=", cas_simplify(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
+        }
+    }
+    cas_error = e0;
 }
 
 /* p's label: exact where the CAS finds the point, else decimals. The
@@ -669,12 +707,14 @@ static void poi_text(poi_t *p)
             if(p->kind == P_YINT) xe = c_int(0);
             else if(p->kind == P_ROOT) {
                 cas_work("y=0:", c_rel(R_EQ, f, c_int(0)));
+                log_method(f, c_int(0));
                 xe = pick(c_rel(R_EQ, f, c_int(0)), p->x);
             }
             else if(p->kind == P_CROSS) {
                 g = cas_parse(V->txt + 256 * p->b);
                 if(g && !cas_error) {
                     cas_work("Equal y:", c_rel(R_EQ, f, g));
+                    log_method(f, g);
                     xe = pick(c_rel(R_EQ, f, g), p->x);
                 }
             }
@@ -683,6 +723,7 @@ static void poi_text(poi_t *p)
                 if(d && !cas_error) {
                     cas_work("dy/dx=", d);
                     cas_work("dy/dx=0:", c_rel(R_EQ, d, c_int(0)));
+                    log_method(d, c_int(0));
                     xe = pick(c_rel(R_EQ, d, c_int(0)), p->x);
                 }
             }
@@ -701,10 +742,10 @@ static void poi_text(poi_t *p)
                         }
                         cas_error = 0;
                     }
-                    if(ey) cas_work("y=", ye);
+                    if(ey && p->kind != P_ROOT) cas_work("y=", ye);
                     if(ey && (p->kind == P_MAX || p->kind == P_MIN)) {
                         cx d2 = cas_simplify(cas_subst(cas_diff(cas_diff(f, S_X), S_X), S_X, xe));
-                        double v2 = d2 && !cas_error ? cas_eval(d2, NULL) : 0;
+                        double v2 = d2 && !cas_error ? cas_eval(d2, letters()) : 0;
                         if(v2 < 0 || v2 > 0) {
                             cas_work("d\xe5\xc2" "y/dx\xe5\xc2" "=", d2);
                             cas_work(v2 < 0 ? "d\xe5\xc2" "y/dx\xe5\xc2" "<0: maximum" : "d\xe5\xc2" "y/dx\xe5\xc2" ">0: minimum", 0);

@@ -252,6 +252,12 @@ int main(int argc, char **argv)
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
     if(getenv("SIM_DEG")) ev_angle = ANGLE_DEG;      /* the angle unit, for tests (cleartest.py) */
+    for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */
+        char *end;
+        ev_vars[sv[0] - 'A'].d = strtod(sv + 2, &end);
+        ev_vars[sv[0] - 'A'].exact = false;
+        sv = *end == ',' ? end + 1 : NULL;
+    }
     if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"

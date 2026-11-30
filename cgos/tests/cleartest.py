@@ -44,6 +44,7 @@ VIEWS = [
     ('ends',         ROOT, 'OK DOWN RIGHT RIGHT OK RIGHT OK PLUS', {}),
     ('degrees',      'SIN XTT RPAR EXE COS XTT RPAR EXE', 'MINUS MINUS MINUS MINUS MINUS PLUS OK RIGHT', {'SIM_DEG': '1'}),
     ('one-line',     '2 XTT PLUS 1 EXE', 'PLUS PLUS PLUS PLUS OK', {}),
+    ('letter',       'XTT LPAR XTT MINUS ALPHA XTT RPAR LPAR XTT MINUS 6 RPAR EXE', 'MINUS DIV DIV OK RIGHT OK RIGHT OK LEFT LEFT', {'SIM_VARS': 'A=2'}),
     ('back',         G, 'PLUS RIGHT UP BACK', {}),
     ('back-trace',   G, 'PLUS RIGHT UP BACK TOOLS 3 RIGHT RIGHT', {}),
 ]
