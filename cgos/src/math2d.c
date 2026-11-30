@@ -603,7 +603,15 @@ void m2_delete(cursor_t *c)
         renumber(e, c->pos);
         return;
     }
-    if(!e->parent) return;
+    if(!e->parent) {
+        /* the start of a line: DEL takes the character at the cursor (measured: 1+2, cursor first, DEL: +2) */
+        if(e->n > 0 && e->it[0].kind == IT_CHAR) {
+            memmove(&e->it[0], &e->it[1], (e->n - 1) * sizeof *e->it);
+            e->n--;
+            renumber(e, 0);
+        }
+        return;
+    }
     expr_t *box = cell_box(e);
     if(box) {
         /* a matrix: back an entry; at the first, an empty matrix goes */
@@ -1348,4 +1356,148 @@ void m2_to_linear(expr_t const *e, char *out, int size)
 {
     out[0] = 0;
     lin(e, out, 0, size);
+}
+
+
+//--- UX2: Casio's rules for the keys that take the value typed before them --------
+
+/* Does this item end a run of values written side by side (2x, 2sin(30), (1+2))? */
+static bool chain_stop(item_t const *it)
+{
+    if(it->kind != IT_CHAR) return false;
+    uint16_t k = it->code;
+    return k == '+' || k == '-' || k == 0xA9 || k == 0xB9 || k == 0x89 || k == 0x99 || k == 0x87
+        || k == '=' || k == ',' || k == ':' || k == 0xE691 || k == '<' || k == '>' || k == 0x10
+        || k == 0x11 || k == 0x12 || k == '{' || k == '}' || k == '[' || k == ']';
+}
+
+/* The run of values that ends at item i (back to an operator, or to the bracket it is inside) */
+static int chain_start(expr_t const *e, int i)
+{
+    int j = i;
+    while(j > 0) {
+        item_t const *it = &e->it[j - 1];
+        if(chain_stop(it)) break;
+        int b = bracket_of(it);
+        if(b > 0) break;                       /* the bracket the cursor is inside */
+        if(b < 0) {                            /* a closed bracket: back to its match */
+            int depth = 0, k;
+            for(k = j - 1; k >= 0; k--) {
+                int bb = bracket_of(&e->it[k]);
+                if(bb < 0) depth++;
+                if(bb > 0 && --depth == 0) break;
+            }
+            j = k < 0 ? 0 : k;
+            continue;
+        }
+        j--;
+    }
+    return j;
+}
+
+/* ... and the run that starts at item i */
+static int chain_end(expr_t const *e, int i)
+{
+    int j = i;
+    while(j < e->n) {
+        item_t const *it = &e->it[j];
+        if(chain_stop(it)) break;
+        int b = bracket_of(it);
+        if(b < 0) break;
+        if(b > 0) {
+            int depth = 0, k;
+            for(k = j; k < e->n; k++) {
+                int bb = bracket_of(&e->it[k]);
+                if(bb > 0) depth++;
+                if(bb < 0 && --depth == 0) break;
+            }
+            j = k < e->n ? k + 1 : e->n;
+            continue;
+        }
+        j++;
+    }
+    return j;
+}
+
+static void set_small(expr_t *e)
+{
+    e->small = true;
+    for(int i = 0; i < e->n; i++) {
+        expr_t *s[4];
+        for(int q = slots(&e->it[i], s) - 1; q >= 0; q--) set_small(s[q]);
+    }
+}
+
+/* Items a..b-1 of src move to the end of dst */
+static void take_items(expr_t *dst, expr_t *src, int a, int b)
+{
+    for(int k = a; k < b; k++) {
+        cursor_t c = { dst, dst->n };
+        item_t *it = insert_item(&c);
+        if(!it) break;
+        *it = src->it[k];
+        memset(&src->it[k], 0, sizeof *it);
+        expr_t *s[4];
+        for(int q = slots(it, s) - 1; q >= 0; q--) {
+            s[q]->parent = dst;
+            s[q]->parent_item = dst->n - 1;
+            if(dst->small) set_small(s[q]);
+        }
+    }
+    memmove(&src->it[a], &src->it[b], (src->n - b) * sizeof *src->it);
+    src->n -= b - a;
+    renumber(src, a);
+}
+
+/* The fraction, mixed-fraction and nth-root keys (measured on OS 02.20):
+   fraction: what is written before the cursor, back to an operator, becomes the
+     numerator and what follows it the denominator; the cursor goes to the
+     denominator (6 FRAC: 6 over an empty box). Nothing before: an empty fraction.
+   nth root: the same, as the index and what the root is of.
+   mixed fraction: whole digits before the cursor become the whole part and the
+     cursor goes to the numerator; anything else before it: the key is ignored. */
+void m2_insert_capture(cursor_t *c, int kind)
+{
+    expr_t *e = c->e;
+    int pos = c->pos, s = chain_start(e, pos), t = chain_end(e, pos);
+    if(kind != IT_FRAC && kind != IT_NROOT && kind != IT_MIXED) { m2_insert_template(c, kind); return; }
+    if(kind == IT_MIXED) {
+        for(int k = s; k < pos; k++)
+            if(e->it[k].kind != IT_CHAR || e->it[k].code < '0' || e->it[k].code > '9') return;
+        t = pos;
+    }
+    if(s == pos) { m2_insert_template(c, kind); return; }
+    cursor_t at = { e, pos };
+    m2_insert_template(&at, kind);
+    if(e->n <= pos || e->it[pos].kind != kind) return;
+    if(t > pos) take_items(e->it[pos].b, e, pos + 1, t + 1);
+    take_items(e->it[pos].a, e, s, pos);
+    c->e = e->it[s].b;
+    c->pos = 0;
+}
+
+/* A copy of src's items goes in at the cursor (a result into a formula) */
+void m2_insert_expr(cursor_t *c, expr_t const *src)
+{
+    expr_t *d = m2_copy(src, NULL, 0);
+    if(!d) return;
+    expr_t *e = c->e;
+    int n = d->n;
+    for(int k = 0; k < n; k++) {
+        cursor_t at = { e, c->pos + k };
+        item_t *it = insert_item(&at);
+        if(!it) break;
+        *it = d->it[k];
+        memset(&d->it[k], 0, sizeof *it);
+        expr_t *s[4];
+        for(int q = slots(it, s) - 1; q >= 0; q--) {
+            s[q]->parent = e;
+            s[q]->parent_item = c->pos + k;
+            if(e->small) set_small(s[q]);
+        }
+    }
+    d->n = 0;
+    m2_free(d);
+    renumber(e, c->pos);
+    c->pos += n;
 }

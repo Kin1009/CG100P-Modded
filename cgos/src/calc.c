@@ -69,13 +69,16 @@ typedef struct {
     expr_t **work;      /* + mode: the method lines (FORMAT / Tools > Show Working) */
     expr_t *exact;      /* Exact ln and e: the exact form FORMAT returns to */
     int nwork;
+    expr_t *orig;       /* edited in place and not run again yet: the line as it was run (BACK returns to it) */
 } entry_t;
 
 static entry_t hist[MAXHIST];
 static int nhist = 0;
 static expr_t *line;        /* the input line */
 static cursor_t cur;
-static int sel = -1;        /* selected history line: 2i = expression i, 2i+1 = result i */
+static int sel = -1;        /* selected history line: 2i = expression i, 2i+1 = result i; 2 nhist = the input line (when it has text) */
+static int edit = -1;       /* the history entry whose calculation line the cursor is in (edited in place), or -1 */
+#define ACTIVE (edit >= 0 ? hist[edit].expr : line)     /* the line being typed in */
 static int scroll;          /* rows of the history above the view */
 static int hscroll;         /* px of the input line scrolled off to the left */
 static bool no_cursor;      /* behind a popup, or the blink's off phase: the cursor is hidden */
@@ -315,7 +318,7 @@ static void line_span(int k, int *top, int *h)
             y += hh;
         }
     }
-    *top = y; *h = 0;
+    *top = y; *h = line_h(line, false) - GAP + 2;
 }
 
 #define VIEW (BOTTOM - TOP)
@@ -326,7 +329,7 @@ static void hint_update(void)
     hint_help = -1;
     hint_h = 0;
     if(!os_extras || tab || sel >= 0 || !line) return;
-    hint_help = cat_hint_find(line, &cur, &hint_arg);
+    hint_help = cat_hint_find(ACTIVE, &cur, &hint_arg);
     if(hint_help >= 0) hint_h = CAT_HINT_H;
 }
 
@@ -334,9 +337,10 @@ static void keep_visible(void)
 {
     hint_update();
     int H = total_height();
-    if(sel < 0) { scroll = H > VIEW ? H - VIEW : 0; return; }
+    int k = sel >= 0 ? sel : edit >= 0 ? 2 * edit : -1;
+    if(k < 0 || k >= 2 * nhist) { scroll = H > VIEW ? H - VIEW : 0; return; }
     int t, h;
-    line_span(sel, &t, &h);
+    line_span(k, &t, &h);
     if(t < scroll) scroll = t;
     if(t + h > scroll + VIEW) scroll = t + h - VIEW;
     if(scroll > (H > VIEW ? H - VIEW : 0)) scroll = H > VIEW ? H - VIEW : 0;
@@ -416,6 +420,35 @@ static void draw(void)
     dupdate();
 }
 
+/* A line that is typed in (the input line, or a history line edited in place),
+   main line at L: with the cursor when it is the active one, scrolled sideways
+   to keep the cursor in view, with the blue markers where it goes on */
+static void draw_typing(expr_t *e, int L, int w, bool active)
+{
+    if(active) {
+        /* Keep the cursor in view: measure where it lands, scroll, redraw */
+        m2_clip(-1000, -1000);
+        m2_draw(e, -hscroll, L, &cur);
+        int cx = m2_cursor_x;
+        if(cx > CUR_MAX) hscroll += cx - CUR_MAX;
+        /* moving left, the line scrolls right 24 px at a time whenever the
+           cursor would be left of x 318 (measured: it stays at x 318-336) */
+        while(cx < at_right(318) && hscroll > 0) { hscroll -= 24; cx += 24; }
+        if(hscroll < 0) hscroll = 0;
+        if(hscroll > w - CUR_MAX) hscroll = w > CUR_MAX ? w - CUR_MAX : 0;
+        m2_clip(23, BOTTOM);
+    }
+    else if(sel >= 0) hscroll = 0;
+    int hs = active ? hscroll : 0;
+    m2_clip_x(0, at_right(377));
+    m2_whole_chars = true;
+    m2_draw(e, -hs, L, (active && !no_cursor) ? &cur : NULL);
+    m2_whole_chars = false;
+    m2_clip_x(0, FR_W - 1);
+    if(hs > 0) marker(3, L, mark_left_fill, false);
+    if(w - hs > at_right(378)) marker(at_right(361), L, mark_right_fill, false);
+}
+
 static void draw_screen(void)
 {
     os_clear();
@@ -473,6 +506,12 @@ static void draw_screen(void)
                 continue;
             }
             int x = j ? RIGHT - w : 0;
+            if(!j && i == edit) {                   /* edited in place: drawn as the input line is */
+                draw_typing(e, y + up, w, true);
+                m2_clip(23, BOTTOM);
+                y += up + down + GAP;
+                continue;
+            }
             if(sel == 2 * i + j) {
                 int y0 = y, y1 = y + up + down + 2;
                 if(y0 < 23) y0 = 23;
@@ -491,27 +530,13 @@ static void draw_screen(void)
         }
     }
     m2_measure(line, &w, &up, &down);
-    if(sel < 0) {
-        /* Keep the cursor in view: measure where it lands, scroll, redraw */
-        m2_clip(-1000, -1000);
-        m2_draw(line, -hscroll, y + up, &cur);
-        int cx = m2_cursor_x;
-        if(cx > CUR_MAX) hscroll += cx - CUR_MAX;
-        /* moving left, the line scrolls right 24 px at a time whenever the
-           cursor would be left of x 318 (measured: it stays at x 318-336) */
-        while(cx < at_right(318) && hscroll > 0) { hscroll -= 24; cx += 24; }
-        if(hscroll < 0) hscroll = 0;
-        if(hscroll > w - CUR_MAX) hscroll = w > CUR_MAX ? w - CUR_MAX : 0;
-        m2_clip(23, BOTTOM);
+    if(sel == 2 * nhist && sel >= 0 && !m2_empty(line)) {        /* the input line, highlighted */
+        int y0 = y, y1 = y + up + down + 2;
+        if(y1 > BOTTOM) y1 = BOTTOM;
+        if(y0 <= y1) drect(FR_X, FR_Y + y0, FR_X + w - 1, FR_Y + y1, OS_BLACK);
+        m2_draw_color(line, 0, y + up, OS_WHITE);
     }
-    else hscroll = 0;
-    m2_clip_x(0, at_right(377));
-    m2_whole_chars = true;
-    m2_draw(line, -hscroll, y + up, (sel < 0 && !no_cursor) ? &cur : NULL);
-    m2_whole_chars = false;
-    m2_clip_x(0, FR_W - 1);
-    if(hscroll > 0) marker(3, y + up, mark_left_fill, false);
-    if(w - hscroll > at_right(378)) marker(at_right(361), y + up, mark_right_fill, false);
+    else draw_typing(line, y + up, w, sel < 0 && edit < 0);
     m2_clip(0, FR_H - 1);
 
     scrollbar();
@@ -684,7 +709,7 @@ static action_t const *lookup(action_t const *t, int n, int key)
 /* Typing an operator first on a new line puts Ans in front of it */
 static void auto_ans(action_t const *a)
 {
-    if(no_auto_ans || nhist == 0 || !m2_empty(line) || cur.e != line) return;
+    if(no_auto_ans || nhist == 0 || edit >= 0 || !m2_empty(line) || cur.e != line) return;
     bool op = (a->kind == A_TEXT && (!strcmp(a->text, "+") || !strcmp(a->text, "-")
             || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV)))
             || a->kind == A_POW2 || a->kind == IT_POW;
@@ -756,7 +781,7 @@ static void do_action(action_t const *a)
     case A_POW2:  m2_insert_pow(&cur, "2"); break;
     case A_EPOW:  m2_insert_char(&cur, 'e'); m2_insert_template(&cur, IT_POW); break;
     case A_EXP10: m2_insert_string(&cur, "\xE6\xF4\xE6\xF5"); m2_insert_template(&cur, IT_POW); break;
-    default:      m2_insert_template(&cur, a->kind); break;
+    default:      m2_insert_capture(&cur, a->kind); break;     /* fraction, mixed, nth root: with the value before them */
     }
 }
 
@@ -777,11 +802,14 @@ static void entry_free(entry_t *h)
     h->work = NULL;
     if(h->exact) m2_free(h->exact);
     h->exact = NULL;
+    if(h->orig) m2_free(h->orig);
+    h->orig = NULL;
     h->nwork = 0;
 }
 
 static void clear_history(void)
 {
+    if(edit >= 0) { edit = -1; cur.e = line; cur.pos = line->n; }
     while(nhist > 0) {
         nhist--;
         entry_free(&hist[nhist]);
@@ -851,19 +879,50 @@ static bool exact_log(char const *ascii, expr_t *res, double want)
     return ok;
 }
 
-static void execute(void)
+/* CG100+: is this line an equation or inequality in a letter, with no command of
+   its own? (EXE alone then solves it. On the OS such a line is a Syntax ERROR.) */
+static bool solvable_line(char const *s)
+{
+    bool rel = false, letter = false;
+    int depth = 0;
+    if(strstr(s, "->") || strstr(s, "Ans")) return false;
+    for(char const *p = s; *p; p++) {
+        if(*p == '(' || *p == '{' || *p == '[') depth++;
+        else if(*p == ')' || *p == '}' || *p == ']') depth--;
+        else if(depth == 0 && (*p == '=' || *p == '<' || *p == '>')) rel = true;
+        else if(*p == ',' && depth == 0) return false;
+        if((*p >= 'A' && *p <= 'Z') || *p == 'x') {
+            bool word = (p > s && ((p[-1] >= 'a' && p[-1] <= 'z') || (p[-1] >= 'A' && p[-1] <= 'Z')))
+                     || (p[1] >= 'a' && p[1] <= 'z') || (p[1] >= 'A' && p[1] <= 'Z');
+            if(!word) letter = true;
+        }
+    }
+    return rel && letter;
+}
+
+/* Work out the calculation line e into the history entry h. fresh: h is a new
+   entry (else its old result is replaced). active: the cursor is in e. Returns
+   0, or the error after showing its popup (h is then left as it was). */
+static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *matwin)
 {
     char ascii[256];
-    bool long_exp = exp10_too_long(line);
-    int n0 = line->n;
-    bracket_exp10(line);
-    if(line->n != n0) { cur.e = line; cur.pos = line->n; }
-    m2_to_ascii(line, ascii, sizeof ascii);
+    bool long_exp = exp10_too_long(e_line);
+    int n0 = e_line->n;
+    bracket_exp10(e_line);
+    if(e_line->n != n0 && active) { cur.e = e_line; cur.pos = e_line->n; }
+    m2_to_ascii(e_line, ascii, sizeof ascii);
     expr_t *res = m2_new(NULL, 0, false);
     int e = EV_SYNTAX;
     ev_reason = NULL;
     dist_warn.pending = false;
     bool symbolic = !long_exp && cas_line(ascii, res, &e);     /* expand(, factor(, solve(, diff( ...: cas_cmd.c */
+    if(!long_exp && !symbolic && os_extras && solvable_line(ascii)) {
+        /* CG100+: an equation with EXE alone is solved, as solve( would */
+        char eq[sizeof ascii + 8];
+        snprintf(eq, sizeof eq, "solve(%s)", ascii);
+        m2_clear(res);
+        symbolic = cas_line(eq, res, &e);
+    }
     if(!long_exp && !symbolic) e = ev_line(ascii, res);
     value_t matval;                         /* a matrix, list or "Done" answer */
     bool matres = !long_exp && !symbolic && !e && mat_take_result(&matval);
@@ -886,46 +945,142 @@ static void execute(void)
         if(long_exp) ev_reason = "A \xa9" "10 exponent has at most 2 digits";
         char const *own = dist_error_name(ev_reason);
         error_popup(own ? own : ev_message(e));
-        return;
+        return e;
     }
     if(dist_warn.pending) dist_warning_show(draw_screen);
-    if(nhist == MAXHIST) {
-        entry_free(&hist[0]);
-        memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));
-        nhist--;
+    if(!fresh) {                            /* run again: the old answer goes */
+        m2_free(h->res);
+        mat_drop(&h->val);
+        for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
+        free(h->work);
+        if(h->exact) m2_free(h->exact);
+        if(h->orig) m2_free(h->orig);
     }
-    hist[nhist].expr = line;
-    hist[nhist].res = res;
-    hist[nhist].val = matres ? matval : ev_ans;
+    h->orig = NULL;
+    h->expr = e_line;
+    h->res = res;
+    h->val = matres ? matval : ev_ans;
     if(!symbolic) cas_set_ans(0);           /* Ans is a number again */
     {
         /* is the result shown as a decimal? (it has no fraction, root or π) */
         bool dec = true;
         for(int k = 0; k < res->n; k++)
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
-        hist[nhist].exact = NULL;
+        h->exact = NULL;
         if(dec && !symbolic && !matres && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
-            hist[nhist].exact = m2_copy(res, NULL, 0);
+            h->exact = m2_copy(res, NULL, 0);
             dec = false;
         }
-        hist[nhist].decimal = dec;
-        hist[nhist].mixed = false;
-        hist[nhist].symbolic = symbolic;
-        hist[nhist].work = symbolic ? cas_work_rows : NULL;
-        hist[nhist].nwork = symbolic ? cas_work_nrows : 0;
+        h->decimal = dec;
+        h->mixed = false;
+        h->symbolic = symbolic;
+        h->work = symbolic ? cas_work_rows : NULL;
+        h->nwork = symbolic ? cas_work_nrows : 0;
         cas_work_rows = NULL;
         cas_work_nrows = 0;
     }
-    nhist++;
+    if(matwin) *matwin = matres && (matval.kind == EVK_MAT || matval.kind == EVK_VCT) && res->it[0].kind != IT_GRID;
+    return 0;
+}
+
+static void execute(void)
+{
+    entry_t t;
+    bool matwin = false;
+    memset(&t, 0, sizeof t);
+    if(evaluate(line, &t, true, true, &matwin)) return;
+    if(nhist == MAXHIST) {
+        entry_free(&hist[0]);
+        memmove(hist, hist + 1, sizeof *hist * (MAXHIST - 1));
+        nhist--;
+    }
+    hist[nhist++] = t;
     line = m2_new(NULL, 0, false);
     cur.e = line;
     cur.pos = 0;
     /* too big for the history ("Mat Result"): the Ans window */
-    if(matres && (matval.kind == EVK_MAT || matval.kind == EVK_VCT) && res->it[0].kind != IT_GRID)
+    if(matwin)
     {
-        mat_ui_window(&matval);
+        mat_ui_window(&hist[nhist - 1].val);
         sel = 2 * nhist - 1;            /* back from it: "Mat Result" lit */
     }
+}
+
+//--- History lines: edit in place, run again, copy a result (as OS 02.20 does) ---
+
+/* The cursor leaves the history line it was editing (its text stays as typed) */
+static void leave_edit(void)
+{
+    edit = -1;
+    cur.e = line;
+    cur.pos = line->n;
+    hscroll = 0;
+}
+
+/* The cursor goes into the highlighted calculation line k (2i, or 2 nhist: the
+   input line): where 0 at its start (RIGHT), 1 at its end (LEFT), 2 emptied
+   first (AC, or a typing key) */
+static void start_edit(int k, int where)
+{
+    expr_t *e = line;
+    sel = -1;
+    hscroll = 0;
+    edit = -1;
+    if(k < 2 * nhist) {
+        entry_t *h = &hist[k / 2];
+        edit = k / 2;
+        if(!h->orig) h->orig = m2_copy(h->expr, NULL, 0);
+        e = h->expr;
+    }
+    if(where == 2) m2_clear(e);
+    cur.e = e;
+    cur.pos = where == 1 ? e->n : 0;
+}
+
+/* BACK while editing a history line: it is as it was last run, and highlighted */
+static void cancel_edit(void)
+{
+    entry_t *h = &hist[edit];
+    if(h->orig) {
+        m2_free(h->expr);
+        h->expr = h->orig;
+        h->orig = NULL;
+    }
+    sel = 2 * edit;
+    leave_edit();
+}
+
+/* EXE in a history line: that line and every line below it are worked out
+   again in order, Ans carried from line to line. An error stops there, with
+   the cursor in the line that failed. */
+static void rerun(int from)
+{
+    for(int i = from; i < nhist; i++) {
+        entry_t *h = &hist[i];
+        if(m2_empty(h->expr)) continue;
+        if(i > 0 && hist[i - 1].val.kind == 0) ev_ans = hist[i - 1].val;
+        if(evaluate(h->expr, h, false, i == edit, NULL)) {
+            if(edit != i) { start_edit(2 * i, 1); }
+            return;
+        }
+    }
+    sel = -1;
+    leave_edit();
+}
+
+/* The first line from i down that was edited and not run again, or -1 */
+static int edited_from(int i)
+{
+    for(; i < nhist; i++) if(hist[i].orig) return i;
+    return -1;
+}
+
+/* The history entry a menu acts on: the one edited or highlighted, else the last */
+static int menu_entry(void)
+{
+    if(edit >= 0) return edit;
+    if(sel >= 0 && sel / 2 < nhist) return sel / 2;
+    return nhist - 1;
 }
 
 /* Wait for a key; meanwhile the cursor blinks (0.5 s on, 0.5 s off) */
@@ -1013,14 +1168,15 @@ os_next_t calc_run(void)
             int c = calc_popup("Tools", items, os_extras ? 5 : 4);
             if(c == 0) { sel = -1; mat_ui_template(&cur, draw_behind); continue; }    /* m x n */
             if(c == 4 && nhist > 0) {                   /* CG100+: the method lines of a symbolic answer */
-                entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
+                entry_t *h = &hist[menu_entry()];
                 if(h->nwork) show_working(h);
                 continue;
             }
             if(c == 1 || c == 2) {
                 bool ok = calc_ask(c == 1 ? "Delete Line?" : "Delete All?");
                 if(ok && c == 1 && nhist > 0) {     /* the selected entry, else the last */
-                    int i = sel >= 0 ? sel / 2 : nhist - 1;
+                    int i = menu_entry();
+                    if(edit >= 0) leave_edit();
                     entry_free(&hist[i]);
                     memmove(hist + i, hist + i + 1, sizeof *hist * (nhist - i - 1));
                     nhist--;
@@ -1045,11 +1201,16 @@ os_next_t calc_run(void)
             a = lookup(plain, sizeof plain / sizeof *plain, k);
         mod = (m == MOD_ALOCK || m == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
         if(a) {
-            sel = -1;
+            if(sel >= 0) {
+                /* a highlighted line (measured): a result takes no typing; a calculation line is
+                   emptied and typed in afresh */
+                if((sel & 1) || a->kind == A_INS) continue;
+                start_edit(sel, 2);
+            }
             do_action(a);
             continue;
         }
-        if((m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) && k == K_EXE && sel < 0 && !m2_empty(line)) {
+        if((m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) && k == K_EXE && sel < 0 && edit < 0 && !m2_empty(line)) {
             /* SHIFT EXE (the "\xe2\x89\x88" above EXE): the answer as a decimal */
             expr_t *was = line;
             execute();
@@ -1063,9 +1224,9 @@ os_next_t calc_run(void)
         if(m != MOD_NONE && m != MOD_ALOCK)
             continue;                      /* SHIFT/ALPHA + a key with nothing on it */
 
-        if(k == K_FORMAT && nhist > 0 && (sel < 0 ? m2_empty(line) : true)) {
+        if(k == K_FORMAT && nhist > 0 && edit < 0 && (sel < 0 ? m2_empty(line) : true)) {
             /* FORMAT (Toggle): standard form <-> decimal, on the selected or last result */
-            entry_t *h = &hist[sel >= 0 ? sel / 2 : nhist - 1];
+            entry_t *h = &hist[menu_entry()];
             if(h->symbolic) { if(h->nwork) show_working(h); continue; }
             if(h->exact) {                         /* Exact ln and e: exact <-> decimal */
                 h->decimal = !h->decimal;
@@ -1088,24 +1249,63 @@ os_next_t calc_run(void)
         }
         if(k == K_UP) {
             if(sel >= 0) { if(sel > 0) sel--; }
-            else if(!m2_up(&cur) && nhist > 0) sel = 2 * nhist - 1;
+            else if(!m2_up(&cur)) {
+                if(edit > 0) { sel = 2 * edit - 1; leave_edit(); }       /* out of an edited line: the result above */
+                else if(edit < 0 && nhist > 0) sel = 2 * nhist - 1;
+            }
             continue;
         }
         if(k == K_DOWN) {
-            if(sel >= 0) { sel++; if(sel >= 2 * nhist) sel = -1; }
-            else m2_down(&cur);
+            if(sel >= 0) {
+                /* the input line is a line to stop on only when it has text */
+                if(sel < 2 * nhist - 1 || (sel == 2 * nhist - 1 && !m2_empty(line))) sel++;
+                else if(sel == 2 * nhist - 1) sel = -1;
+            }
+            else if(!m2_down(&cur) && edit >= 0) { sel = 2 * edit + 1; leave_edit(); }
             continue;
         }
         if(sel >= 0) {
-            if(k == K_AC || k == K_EXE || k == K_OK || k == K_BACK) sel = -1;
+            if(sel & 1) {
+                /* a result: OK or EXE puts it in the input line (a big matrix: its Ans window) */
+                if(k == K_OK || k == K_EXE) {
+                    entry_t *h = &hist[sel / 2];
+                    if((h->val.kind == EVK_MAT || h->val.kind == EVK_VCT) && h->res->n && h->res->it[0].kind != IT_GRID)
+                        mat_ui_window(&h->val);
+                    else {
+                        sel = -1;
+                        m2_insert_expr(&cur, h->res);
+                    }
+                }
+                continue;
+            }
+            /* a calculation line: LEFT / RIGHT put the cursor in it (at its end / start), AC empties it */
+            if(k == K_LEFT || k == K_RIGHT) start_edit(sel, k == K_LEFT ? 1 : 0);
+            else if(k == K_AC) start_edit(sel, 2);
+            else if(k == K_OK) sel = -1;
+            else if(k == K_EXE) {
+                if(sel == 2 * nhist) { sel = -1; execute(); }
+                else {
+                    int from = edited_from(sel / 2);
+                    sel = -1;
+                    if(from >= 0) rerun(from);
+                }
+            }
             continue;
         }
         if(k == K_DEL)   m2_delete(&cur);
         if(k == K_LEFT)  m2_left(&cur);
         if(k == K_RIGHT) m2_right(&cur);
+        if(edit >= 0) {
+            /* in a history line: AC empties it, BACK undoes the edit, EXE runs it and the lines below */
+            if(k == K_AC) { m2_clear(hist[edit].expr); cur.e = hist[edit].expr; cur.pos = 0; }
+            if(k == K_BACK) cancel_edit();
+            if((k == K_EXE || k == K_OK) && !m2_empty(hist[edit].expr)) rerun(edit);
+            continue;
+        }
         if(k == K_AC) {
-            if(m2_empty(line)) clear_history();
-            reset_line();
+            /* an empty line: AC asks to clear the history (measured: the Tools > Delete All dialog) */
+            if(!m2_empty(line)) reset_line();
+            else if(nhist > 0 && calc_ask("Delete All?")) { clear_history(); reset_line(); }
         }
         if((k == K_EXE || k == K_OK) && !m2_empty(line))
             execute();

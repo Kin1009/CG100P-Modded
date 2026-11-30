@@ -133,8 +133,8 @@ REAL = {
     'result_mixed_entries': (FRACS + ' EXE', (240, 87, 379, 166), 2),
     'result_inverse_fractions': (INV, (200, 62, 379, 175), 2),
     'result_format_decimal': (INV + ' FORMAT', (200, 70, 379, 175), 2),
-    'result_fill': ('AC ' + M1324 + ' AC CATALOG 6 9 3 RIGHT ' + MA + ' EXE', (0, 23, 379, 150), 0),
-    'result_dim': ('AC ' + M1324 + ' AC CATALOG 6 0 ' + MA + ' EXE', (0, 23, 379, 130), 0),
+    'result_fill': ('AC ' + M1324 + ' AC OK CATALOG 6 9 3 RIGHT ' + MA + ' EXE', (0, 23, 379, 150), 0),
+    'result_dim': ('AC ' + M1324 + ' AC OK CATALOG 6 0 ' + MA + ' EXE', (0, 23, 379, 130), 0),
     'err_invalid_type_add': ('AC ' + L('[[1,2]]+1') + ' EXE', POPUP, 0),
     'err_dim_add': ('AC ' + L('[[1,2]]+[[1][2]]') + ' EXE', POPUP, 0),
     'err_dim_mul': ('AC ' + L('[[1,2]]*[[3,4]]') + ' EXE', POPUP, 0),
@@ -144,7 +144,7 @@ REAL = {
     'err_need_matrix': ('AC CATALOG 6 3 5 EXE', POPUP, 0),
     'err_store_number': ('AC 5 SHIFT XTT ' + MA + ' EXE', POPUP, 0),
     'err_need_matrix_or_vector': ('AC CATALOG 5 2 5 RIGHT 5 EXE', POPUP, 0),
-    'err_invalid_type_div': ('AC ' + M1324 + ' AC ' + MA + ' DIV LPAR ' + MA + ' RPAR EXE', POPUP, 0),
+    'err_invalid_type_div': ('AC ' + M1324 + ' AC OK ' + MA + ' DIV LPAR ' + MA + ' RPAR EXE', POPUP, 0),
     'vct_dim_row': ('AC NEXTTAB OK 2 EXE 2 EXE OK', FULL, 0),
     'ans_window_7x1': ('AC NEXTTAB NEXTTAB OK 7 EXE 1 EXE OK BACK NEXTTAB AC ' + MA + ' EXE', FULL, 0),
     'vct_editor': (VED + ' LEFT', FULL, 0),
@@ -197,7 +197,7 @@ def figure(ident, oy):
 
 def store(r, c, entries, name):
     """a template of the entries stored in the variable named by the keys"""
-    return mn(r, c) + ' ' + ' RIGHT '.join(map(str, entries)) + ' RIGHT SHIFT XTT ' + name + ' EXE AC'
+    return mn(r, c) + ' ' + ' RIGHT '.join(map(str, entries)) + ' RIGHT SHIFT XTT ' + name + ' EXE AC OK'      # AC on an empty line asks "Delete All?" (UX2, as the OS does): OK
 
 
 A22 = store(2, 2, [1, 3, 2, 4], MA)
