@@ -755,6 +755,7 @@ static struct {
 /* Reverse solving (PG09): field rev_p is carried as a letter until an
    equation with nothing else unknown fixes it (-1: none) */
 static int rev_p = -1;
+static int sym_last = -1;           /* the field the search has just found (-1: check every equation) */
 static void rev_solve(int e, int depth);
 static void reject_label(int i, cx root, char *lab, int size);
 static cx plain_num(int i, cx v);
@@ -771,7 +772,8 @@ bool xf_has_letters(uint16_t e)
 static cx exact_of(double v)
 {
     double q = 1;
-    for(int k = 0; k <= 9; k++, q *= 10) {
+    /* (to 4 places: a longer decimal is carried as it is, not as a fraction of millions) */
+    for(int k = 0; k <= 4; k++, q *= 10) {
         double p = v * q, r = floor(p + 0.5);
         if(fabs(r) < 9e15 && fabs(p - r) <= 1e-9 * fabs(p) + 1e-12) return c_rat((int64_t)r, (int64_t)q);
     }
@@ -789,6 +791,9 @@ static double at_sample(cx e, double *mag)
 
 static bool is_zero(cx e)
 {
+    /* (the numbers first: simplifying every equation at every step used the CAS's memory up) */
+    double mag0, f0 = at_sample(e, &mag0);
+    if(isfinite(f0) && isfinite(mag0)) return fabs(f0) <= 1e-9 * mag0 + 1e-12;
     e = cas_simplify(e);
     if(cas_error) return false;
     if(c_is(e, 0)) return true;
@@ -933,6 +938,42 @@ static cx pull_common(cx s)
     return k == 1 ? v[0] : c_raw(C_MUL, v, k);
 }
 
+/* (M + LM)^-1 as M^-1 (1 + L)^-1, so that the M cancels with one on top */
+static cx split_powers(cx a)
+{
+    int n = c_n(a);
+    if(!n || n > 16) return a;
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = split_powers(c_arg(a, i));
+    switch(c_type(a)) {
+    case C_POW: {
+        int64_t k;
+        if(c_type(v[0]) == C_ADD && c_integer(v[1], &k)) {
+            cx f = pull_common(v[0]);
+            if(f != v[0] && c_type(f) == C_MUL) {
+                cx out = c_int(1);
+                for(int j = 0; j < c_n(f); j++) out = c_mul(out, c_pow(c_arg(f, j), v[1]));
+                return out;
+            }
+        }
+        return c_pow(v[0], v[1]); }
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: {
+        /* one flat product, so that powers of the same letter meet */
+        cx w[32];
+        int m = 0;
+        for(int i = 0; i < n; i++) {
+            if(c_type(v[i]) == C_ADD) v[i] = pull_common(v[i]);     /* (and the letters every term of a bracket has) */
+            int k = c_type(v[i]) == C_MUL ? c_n(v[i]) : 1;
+            if(m + k > 32) return c_prod(v, n);
+            for(int j = 0; j < k; j++) w[m++] = c_type(v[i]) == C_MUL ? c_arg(v[i], j) : v[i];
+        }
+        return c_prod(w, m); }
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    }
+    return a;
+}
+
 /* the shorter of two simplified forms ((V^2-U^2)/(2A), not (AV^2-AU^2)/(2A^2)) */
 static cx tidy(cx v)
 {
@@ -942,6 +983,13 @@ static cx tidy(cx v)
     char t[240];
     int la = cas_text(a, t, sizeof t), lb = cas_text(b, t, sizeof t);
     if(lb < la) { a = b; la = lb; }
+    /* letters that cancel top and bottom (m and km: the m goes) */
+    if(la > 24 && xf_has_letters(a)) {
+        int e0 = cas_error;
+        cx c = split_powers(a);
+        if(!cas_error && c) { lb = cas_text(c, t, sizeof t); if(lb < la) { a = c; la = lb; } }
+        cas_error = e0;
+    }
     /* a common factor out when that is shorter: U(1-E)/2, not U/2-EU/2 */
     int err = cas_error;
     cx f = pull_common(a);
@@ -975,8 +1023,9 @@ static void sym_search(int depth)
     if(Y.n == XF_SOLS || cas_error || depth > XF_MAXF) return;
     uint32_t unknown = 0;
     for(int i = 0; i < Y.F->nf; i++) if(!Y.v[i]) unknown |= 1u << i;
+    int last = sym_last;
     for(int e = 0; e < Y.ne; e++)
-        if(!(Y.uses[e] & unknown)) {
+        if(!(Y.uses[e] & unknown) && (last < 0 || (Y.uses[e] >> last & 1))) {     /* (those the last field found completes) */
             cx r = subst_known(Y.eq[e]);
             if(is_zero(r)) continue;
             /* it fixes the carried letter */
@@ -1028,6 +1077,7 @@ static void sym_search(int depth)
             }
             int kept = Y.n, w = cas_work_n();
             Y.v[i] = roots[k];
+            sym_last = i;
             sym_search(depth + 1);
             Y.v[i] = 0;
             /* a root in the carried letter that led nowhere (the other sign of a square root) */
@@ -1100,7 +1150,40 @@ static cx round_flt(cx a)
     for(int i = 0; i < n; i++) v[i] = round_flt(c_arg(a, i));
     switch(c_type(a)) {
     case C_POW: return c_pow(v[0], v[1]);
-    case C_ADD: return c_sum(v, n);
+    case C_ADD: {
+        /* like terms put together: -2.4e-0.7e is -3.1e */
+        cx rest[16];
+        double co[16];
+        int m = 0;
+        for(int i = 0; i < n; i++) {
+            cx t = v[i], f[16];
+            int nt = c_type(t) == C_MUL ? c_n(t) : 1, k = 0;
+            double c = 1;
+            if(nt > 16) return c_sum(v, n);
+            for(int j = 0; j < nt; j++) {
+                cx g = nt > 1 || c_type(t) == C_MUL ? c_arg(t, j) : t;
+                if(c_type(g) == C_FLT || c_type(g) == C_NUM) c *= cas_eval(g, NULL);
+                else f[k++] = g;
+            }
+            cx r = k ? c_prod(f, k) : c_int(1);
+            int at = 0;
+            while(at < m && c_cmp(rest[at], r)) at++;
+            if(at == m) { rest[m] = r; co[m++] = 0; }
+            co[at] += c;
+        }
+        for(int i = 0; i < m; i++) {
+            double x = co[i];
+            if(x != 0) { double q = pow(10, 4 - floor(log10(fabs(x)))); x = floor(x * q + 0.5) / q; }
+            cx num = x == floor(x) && fabs(x) < 1e9 ? c_int((int64_t)x) : c_flt(x);
+            if(c_is(rest[i], 1) || x == 0 || x == 1) { v[i] = x == 1 ? rest[i] : x == 0 ? c_int(0) : num; continue; }
+            cx w[17];
+            int nr = c_type(rest[i]) == C_MUL ? c_n(rest[i]) : 1;
+            if(nr > 16) { v[i] = c_mul(num, rest[i]); continue; }
+            w[0] = num;
+            for(int j = 0; j < nr; j++) w[j + 1] = nr > 1 ? c_arg(rest[i], j) : rest[i];
+            v[i] = c_type(num) == C_FLT ? c_raw(C_MUL, w, nr + 1) : c_mul(num, rest[i]);
+        }
+        return c_sum(v, m); }
     case C_MUL: {
         /* the number first: 3.5d */
         cx p = c_prod(v, n);
@@ -1155,6 +1238,23 @@ static void reject_label(int i, cx root, char *lab, int size)
     else snprintf(lab, size, x == 0 ? "Rejected: %s = 0" : "Rejected: %s < 0", nm);
 }
 
+/* An "= 0" equation without the factors and denominators the unknown is not
+   in (mechanics letters are positive: none of them is 0) */
+static cx strip_free(cx g, int sym)
+{
+    int err = cas_error;
+    cx t = cas_simplify(g);
+    for(int pass = 0; pass < 2 && !cas_error && t; pass++) {
+        if(c_type(t) == C_ADD) t = pull_common(t);
+        if(c_type(t) != C_MUL) break;
+        cx keep = c_int(1);
+        for(int i = 0; i < c_n(t); i++) if(!c_free_of(c_arg(t, i), sym)) keep = c_mul(keep, c_arg(t, i));
+        t = keep;
+    }
+    if(cas_error || !t || c_free_of(t, sym)) { cas_error = err; return g; }
+    return t;
+}
+
 /* Equation e has only the carried letter left: every root of it, each put
    back into what was found in terms of it; a root that sends any field out
    of its range is rejected with the reason */
@@ -1162,6 +1262,7 @@ static void rev_solve(int e, int depth)
 {
     int p = rev_p, err = cas_error;
     cx g = subst_known(Y.eq[e]);
+    if(!Y.numbers) g = strip_free(g, S_F0 + p);
     cx sol = cas_solve(g, S_F0 + p);
     if(cas_error || !sol || c_type(sol) != C_LIST || !c_n(sol)) { cas_error = err; return; }
     xf_work("Use:", c_rel(R_EQ, whole_eq(Y.eq[e]), c_int(0)));
@@ -1192,6 +1293,7 @@ static void rev_solve(int e, int depth)
         }
         else if(!cas_error) {
             rev_p = -1;
+            sym_last = -1;
             sym_search(depth + 1);
             rev_p = p;
         }
@@ -1281,6 +1383,7 @@ static int sym_run(int form, double const *known, char const *const *text, uint1
         /* (no value a question would have as its answer) */
         Y.sample[S_F0 + p] = r == XF_UNIT ? 0.41371 : r == XF_ANY || r == XF_GE0 || r == XF_GT0 ? 1.73193 : 0.61737;
     }
+    sym_last = -1;
     sym_search(0);
     rev_p = -1;
     for(int k = 0; k < Y.n; k++)

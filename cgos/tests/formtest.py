@@ -20,6 +20,7 @@ BEAM = '6 EXE 1 0 0 EXE 1 EXE 5 EXE 5 0 EXE 2 EXE'
 # PG09: the Further Mechanics list
 DOWN = lambda n: ' '.join(['DOWN'] * n)
 Q4B = 'TOOLS 1 6 3 EXE 1 EXE 1 EXE 0 EXE ' + DOWN(5) + ' 2 1 EXE'                     # y431 Jun24 Q4b: loss 21%
+LETTERS = 'TOOLS 1 6 ALPHA 7 EXE 3 ALPHA 7 EXE ALPHA 1 EXE 0 EXE ' + DOWN(4) + ' FRAC 5 DOWN 2 4 RIGHT ALPHA 7 ALPHA 1 SQUARE EXE'   # y431 Nov20 Q6d
 OBLIQUE, WALL, SLOPE, SLOPE_DOWN, VCIRC, VOUT, COM = ('TOOLS 4 %d' % n for n in range(1, 8))
 NOV21 = OBLIQUE + ' 2 EXE 4 EXE DOWN 6 EXE 0 EXE 2 DOT 5 EXE 9 0 EXE ' + DOWN(5) + ' 4 5 EXE'   # y421 nov21 Q5
 JUN24 = OBLIQUE + ' 3 EXE 5 EXE DOT 8 EXE DOWN 0 EXE 2 EXE 6 0 EXE DOWN DOWN 0 EXE'    # y421 jun24 Q12b: A at rest
@@ -110,6 +111,11 @@ SCREENS = {
     'loss_percent_working_2': Q4B + ' NEXTTAB FORMAT ' + DOWN(10),
     'loss_percent_working_3': Q4B + ' NEXTTAB FORMAT ' + DOWN(20),
     'loss_percent_working_4': Q4B + ' NEXTTAB FORMAT ' + DOWN(30),
+    'loss_letters_form': LETTERS,
+    'loss_letters_result': LETTERS + ' NEXTTAB',
+    'loss_letters_result_down': LETTERS + ' NEXTTAB DOWN DOWN',
+    'loss_letters_working': LETTERS + ' NEXTTAB FORMAT ' + DOWN(12),
+    'loss_letters_working_2': LETTERS + ' NEXTTAB FORMAT ' + DOWN(24),
     'numbers_working': 'TOOLS 1 1 ' + DROP + ' NEXTTAB FORMAT',
     'numbers_tools': 'TOOLS 1 1 ' + DROP + ' NEXTTAB TOOLS',
     'normal_tools': 'TOOLS 2 1 DOWN 0 DOT 9 5 EXE DOWN 1 0 0 EXE 1 5 EXE NEXTTAB TOOLS',

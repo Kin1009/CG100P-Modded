@@ -155,6 +155,8 @@ static void proj(void)              /* U angle h g t R H V */
     TWO_("land higher up", PROJ, K(20, 60, -5, g, Q, Q, Q, Q), PR(20, 60, -5, ta), PR(20, 60, -5, tb));
     BAD("no time at all", PROJ, K(20, 60, 0, g, 0, Q, Q, Q), XF_RANGE);
     BAD("angle 120", PROJ, K(10, 120, 0, g, Q, Q, Q, Q), XF_RANGE);
+    /* PG09: a maximum range given (at 45 degrees): U = sqrt(Rg) */
+    ONE1("U from the maximum range", PROJ, K(Q, 45, 0, g, Q, 40, Q, Q), PR(sqrt(40 * g), 45, 0, TF(sqrt(40 * g), 45, 0)));
 }
 
 /* angle m g mu P a R F; dir +1: moving up (friction down the slope) */
@@ -513,6 +515,11 @@ static void reverse(void)
               T_(NULL, NULL, NULL, NULL, "(3-E)/4", "3*(1+E)/4", NULL, "3*(1+E)/4", "3*(1-E^2)/8"));
     sym_check("u from the impulse in letters", COLL, T_("M", "2*M", NULL, "0", NULL, NULL, "1/2", "M*W", NULL, NULL, NULL), NN,
               T_(NULL, NULL, "W", NULL, "0", "W/2"));
+    /* y421 jun25 Q7a: 4 kg at 6 hits 6 kg at 3, which leaves at 5: vA = 3, e = 2/3 exactly */
+    sym_check("y421 jun25 7a: e exact", COLL, T_(NULL), K(4, 6, 6, 3, Q, 5, Q, Q, Q, Q, Q), T_(NULL, NULL, NULL, NULL, "3", NULL, "2/3", "12", "6"));
+    /* y421 jun23 Q12a(ii): m and km (k as L), B at rest: I = kmu(1+e)/(1+k) */
+    sym_check("y421 jun23 12a: impulse in letters", COLL, T_("M", "L*M", "U", "0", NULL, NULL, "E", NULL, NULL, NULL, NULL), NN,
+              T_(NULL, NULL, NULL, NULL, "U*(1-E*L)/(1+L)", "U*(1+E)/(1+L)", NULL, "L*M*U*(1+E)/(1+L)"));
     work_has("Working: e < 0 rejected", COLL, K(3, 1, 1, 0, Q, Q, Q, Q, Q, 21, Q), NULL, "Rejected: e < 0");
     work_has("Working: e > 1 rejected", COLL, K(2, 3, 4, -1, Q, Q, Q, 13, Q, Q, Q), NULL, "Rejected: e > 1");
     work_has("Working: the equation in e", COLL, K(3, 1, 1, 0, Q, Q, Q, Q, Q, 21, Q), NULL, "Substitute:");
@@ -590,6 +597,11 @@ static void reverse(void)
     ANY1("circle: u for T = 0 at the top", VCIRC, K(0.5, 2, g, Q, 180, Q, Q, 0, Q), S(0.5, 2, g, sqrt(10 * g), 180, 4, sqrt(2 * g), 0, sqrt(10 * g)));
     ANY1("circle: mass from the tension", VCIRC, K(Q, 2, g, 10, 60, Q, Q, 0.5 * (g * 0.5 + (100 - 2 * g) / 2), Q),
          S(0.5, 2, g, 10, 60, 1, sqrt(100 - 2 * g), 0.5 * (g * 0.5 + (100 - 2 * g) / 2), sqrt(10 * g)));
+    /* y421 jun24 Q11b: 1 kg on 0.5 m, 3.2 m/s with the string horizontal; it breaks at 32 N,
+       23.1 degrees below the horizontal (66.9 from the downward vertical) */
+    ANY1("y421 jun24 11b: u from the speed at 90", VCIRC, K(1, 0.5, g, Q, 90, Q, 3.2, Q, Q), S(1, 0.5, g, sqrt(20.04), 90, 0.5, 3.2, 20.48, sqrt(5 * g * 0.5)));
+    ANY1("y421 jun24 11b: angle where it breaks", VCIRC, K(1, 0.5, g, sqrt(20.04), Q, Q, Q, 32, Q),
+         S(1, 0.5, g, sqrt(20.04), acos(11.52 / 29.4) / D2R, 0.5 - 0.5 * 11.52 / 29.4, sqrt(20.04 - g * (1 - 11.52 / 29.4)), 32, sqrt(5 * g * 0.5)));
     ANYBAD("circle: never that high", VCIRC, K(0.5, 2, g, 3, 90, Q, Q, Q, Q), XF_NO_SOLUTION);
     /* outside a sphere: m r g u angle h v R */
     ANY1("outside: leaves at cos = 2/3", VOUT, K(1, 2, g, 0, Q, Q, Q, 0), S(1, 2, g, 0, acos(2 / 3.0) / D2R, 2 / 3.0, sqrt(4 * g / 3), 0));
@@ -607,8 +619,51 @@ static void reverse(void)
     ANY1("com: the position needed", COM, K(4, 1, 0, 6, Q, 0, 0, 0, 0, 2.5, Q), S(4, 1, 0, 6, 3.5, 0, 0, 0, 0, 2.5, 0));
     ANY1("com: a part cut out", COM, K(16, 2, 2, -4, 3, 3, 0, 0, 0, Q, Q), S(16, 2, 2, -4, 3, 3, 0, 0, 0, 5 / 3.0, 5 / 3.0));
     ANY1("com: third mass from ybar", COM, K(3, 1, 2, 5, 2, 1, Q, 5, 0, Q, 1.1), S(3, 1, 2, 5, 2, 1, 2, 5, 0, 2.3, 1.1));
+    /* y421 jun25 Q1: 7m, 2m, km at (-2,3), (4,2), (1,-2), centre of mass (0, d): k = 6, d = 13/15 */
+    ANY1("y421 jun25 1: k and d", COM, K(7, -2, 3, 2, 4, 2, Q, 1, -2, 0, Q), S(7, -2, 3, 2, 4, 2, 6, 1, -2, 0, 13 / 15.0));
+    sym_check("y421 jun25 1: d exact", COM, T_(NULL), K(7, -2, 3, 2, 4, 2, Q, 1, -2, 0, Q), T_(NULL, NULL, NULL, NULL, NULL, NULL, "6", NULL, NULL, NULL, "13/15"));
     sym_check("com in letters", COM, T_("M", "0", NULL, "2*M", "A", NULL, NULL, NULL, NULL, NULL, NULL), K(Q, Q, 0, Q, Q, 0, 0, 0, 0, Q, Q),
               T_(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, "2*A/3", "0"));
+}
+
+/* The exact search (the Working) against the number search: every set it
+   finds must be one of theirs */
+static void exact_agrees(int form, int count, int maxhide, char const *name)
+{
+    int both = 0, wrong = 0;
+    for(int c = 0; c < count; c++) {
+        double w[XF_MAXF], k[XF_MAXF];
+        truth(form, w);
+        /* (to 3 figures: the exact search works in fractions) */
+        for(int i = 0; i < xf_forms[form].nf; i++) k[i] = w[i];
+        int hide = 1 + rand() % maxhide;
+        for(int h = 0; h < hide;) {
+            int i = rand() % xf_forms[form].nf;
+            if(isnan(k[i])) continue;
+            k[i] = Q; h++;
+        }
+        int n, m, rc = xf_solve(form, k, sol, &n);
+        if(rc != XF_OK || n == XF_SOLS) continue;
+        cas_work_reset();
+        if(xf_solve_sym(form, k, NULL, sout, &m) != XF_OK) continue;
+        both++;
+        for(int s = 0; s < m; s++) {
+            bool found = false;
+            for(int j = 0; j < n && !found; j++) {
+                found = true;
+                for(int i = 0; i < xf_forms[form].nf; i++)
+                    if(!(fabs(cas_eval(sout[s][i], NULL) - sol[j][i]) <= 1e-6 * (1 + fabs(sol[j][i])))) found = false;
+            }
+            if(!found && wrong++ < 3) {
+                printf("FAIL %s exact: known", name); show(form, k);
+                for(int i = 0; i < xf_forms[form].nf; i++) printf(" %.10g", cas_eval(sout[s][i], NULL));
+                printf("\n");
+            }
+        }
+    }
+    total++;
+    passed += !wrong && both > count / 4;
+    printf("%-8s exact: %d agree, %d wrong of %d\n", name, both, wrong, count);
 }
 
 int main(int argc, char **argv)
@@ -635,6 +690,11 @@ int main(int argc, char **argv)
     random_states(WALL, 1500, 1, 5, "wall");
     random_states(SLUP, 1500, 1, 2, "slope");
     random_states(COM, 1000, 1, 2, "com");
+    exact_agrees(SUVAT, 150, 2, "suvat");
+    exact_agrees(COLL, 150, 4, "collide");
+    exact_agrees(WALL, 150, 5, "wall");
+    exact_agrees(SLUP, 150, 2, "slope");
+    exact_agrees(COM, 150, 2, "com");
     printf("passed %d of %d\n", passed, total);
     return passed != total;
 }
