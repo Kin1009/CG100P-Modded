@@ -1,6 +1,6 @@
 # REPORT-k1: CAS extras for PG18, PG28, PG39, PG45 and the transf gap
 
-Branch `k1b` in the worktree `~/dev/cg100-addins-k1`, six commits on top of `main` (711f66a).
+Branch `k1b` in the worktree `~/dev/cg100-addins-k1`, eight commits on top of `main` (711f66a), the last two being this report and the over/under-estimate line.
 The name `k1` already belongs to an older, unrelated branch checked out in `~/dev/cg100-addins-k1x`, so this work is on `k1b`.
 An earlier run of this brief had left uncommitted drafts of the C+iS and root-pattern engines here; they were finished, wired in and tested.
 
@@ -13,7 +13,7 @@ All five items are done and committed. Nothing was pushed.
 | tests/tooltest.py | 149 of 149 | 238 of 238 |
 | ineqtest, trigtest, simulttest, odetest, pftest, sertest, bintest, rformtest, inttest, castest | 24, 40, 12, 26, 12, 12, 9, 8, 66, 3000 | the same, all passing |
 | tests/run.sh (17 screen suites) | ALL AT BASELINE | ALL AT BASELINE (catalogtest 655 of 657, as before) |
-| CGOS.g3a | 895,264 bytes | 915,080 bytes (+19,816) |
+| CGOS.g3a | 895,264 bytes | 915,584 bytes (+20,320) |
 
 The calculator build has no errors. A batch of 92 awkward inputs (wrong shapes, zero, too many letters) ran clean on the address and undefined-behaviour sanitizer build: each one is answered or refused.
 
@@ -91,7 +91,7 @@ Other forms:
 - `seriesx((4-x^3)^(-1/2), 6)` gives {1/2+x³/16+3x⁶/256, |x|<2^(2/3)}.
 - `seriesx(sin(x)^2, 6)` gives x²-x⁴/3+2x⁶/45 through "Double angle:" and the cos u series with u=2x.
 - `seriesx(12x/((1+3x)(2-3x)), 2, 1/2)` gives {6x-9x², |x|<1/3} and "NOT valid: outside |x|<1/3" for x=1/2.
-- A plain number as third argument is put into the series when it is inside the range.
+- A plain number as third argument is put into the series when it is inside the range. When the next terms at that x all have one sign, the Working adds "Next terms are positive: an under-estimate" (or negative, over-estimate); it says nothing when the signs are mixed. `seriesx((4-x^3)^(-1/2), 6, 1)` gives 147/256 and the under-estimate line.
 - ln(1+u) gives both ends of its range (x>-1/2 and x≤1/2 for ln(1+2x)).
 
 `binterm((2x-3/x)^8, 2)` gives -48384x², with the Working:
@@ -167,7 +167,7 @@ The seven existing transf cases give the same codes as before.
 | a1 J22 Q6b [4] | yes | seriesx(sin(4x)+√cos(x), 2) = 1+4x-x²/4 |
 | y420 jun19 Q5 [5] | yes | seriesx(sin(x)^2, 6) |
 | y420 jun23 Q4b [2] | yes | x=1/8, √5≈143/64 |
-| a1 J18 Q6di [2] | no | over or under-estimate sentence |
+| a1 J18 Q6di [2] | partly | the "next terms are positive: an under-estimate" line for a value put into the series; the question applies it to an integral, which the tool does not do |
 | y420 jun25 Q8b, nov20 Q13c, d | no | proofs from the nth derivative |
 | y420 jun23 Q17ai, aii [6+2] | yes | dsolvesys(K, -A, -B, K) |
 | y420 jun23 Q17bi, bii [3+1] | yes | dsolvesys(0.015, -0.04, -0.01, 0.015, U, V): exponents print as 7T/200 and -T/200 |
@@ -199,6 +199,6 @@ Both leave every screen suite at baseline.
 ## Left
 
 - PG18: matching the answer to a typed target form; cos((n+1)θ) is written cos(θ+Nθ).
-- PG28: over or under-estimate sentences; the Maclaurin proof from f^(n)(0); (ax+b/x)^n is covered by binterm only for one term at a time.
+- PG28: the over or under-estimate line looks at the terms up to x^12 only, and is not tested by tooltest (the harness prints results, not Working lines); the Maclaurin proof from f^(n)(0); (ax+b/x)^n is covered by binterm only for one term at a time.
 - PG45: f must be a constant when a, b, c hold letters; one condition for two constants is refused rather than left with one constant.
 - transf: a shift of a mixed function such as x+sin(x) is still "Not Found".

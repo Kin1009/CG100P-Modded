@@ -2105,6 +2105,21 @@ cx cas_seriesx(cx f, int s, int n, cx at)
             if(sx.v[0]) cas_work("Valid: it is inside", sx.v[0]);
             cx v = cas_simplify(cas_subst(o[0], s, at));
             cas_work("The series gives", v);
+            /* the next three terms at this x: all of one sign says which side it is on */
+            int nw2 = cas_work_n(), pos = 0, neg = 0;
+            for(int m = n + 3; m <= 12 && !pos && !neg; m += 12 - n - 3 ? 12 - n - 3 : 1) {      /* (then up to x^12) */
+                cx more = sx_go(f, m);
+                cas_work_trim(nw2);
+                int d = more ? cas_poly(more, s, c, 25) : -1;
+                double av = cas_eval(at, NULL), sg = de ? cas_eval(de, NULL) : 1;
+                for(int k = n + 1; k <= d; k++) {
+                    double t = cas_eval(c[k], NULL) * pow(av, k) * sg;
+                    if(t > 0) pos++; else if(t < 0) neg++; else if(t != 0) pos = neg = 9;
+                }
+            }
+            cas_error = e0;
+            if(pos && !neg) cas_work("Next terms are positive: an under-estimate", 0);
+            if(neg && !pos) cas_work("Next terms are negative: an over-estimate", 0);
             if(de) { cas_work("= the surd times", de); v = cas_simplify(c_div(v, de)); cas_work("Estimate:", v); }
             o[no++] = v;
         }
