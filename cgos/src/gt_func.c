@@ -385,9 +385,10 @@ static void edit_row(int i, int first)
    with its row still lit (measured). */
 static void graph_tools(void)
 {
-    static popitem_t const tools[7] = { { "View Window", NULL, 0 },
+    static popitem_t const tools[8] = { { "View Window", NULL, 0 },
         { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
-        { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
+        { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 },
+        { "Explore", NULL, 0 } };       /* CG100+ (gt_clear.c) */
     static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
         { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
@@ -396,7 +397,7 @@ static void graph_tools(void)
         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
         { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
     int t = 0;
-    while((t = popup_list("Tools", tools, 7, t, gt_behind_graph)) >= 0) {
+    while((t = popup_list("Tools", tools, os_extras ? 8 : 7, t, gt_behind_graph)) >= 0) {
         gt_hold_graph();
         if(t == 0) {
             gt_vw_preset = false;
@@ -429,6 +430,7 @@ static void graph_tools(void)
             if(s == 0) gt_nmark = 0;
         }
         if(t == 6) { gt_pan(); gt_graph_full = true; }
+        if(t == 7) { gt_explore(); gt_graph_full = true; }
         return;
     }
 }

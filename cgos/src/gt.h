@@ -159,6 +159,7 @@ void gt_value_text(double v, char *out, int size);
 extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
+void gt_explore(void);              /* gt_clear.c (CG100+): Tools > Explore */
 extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 
 

@@ -214,6 +214,13 @@ static char const *const badge[APP_COUNT] = {
 };
 
 int key_wait_timeout(int ms) { (void)ms; return key_wait(); }
+/* A key written "!KEY" is one pressed while the program is still working on
+   the key before it (gt_clear.c asks while it plots): -1 if the next is not */
+int sim_key_poll(void)
+{
+    if(ki >= nkeys || keys[ki][0] != '!') return -1;
+    return key_wait();
+}
 int key_wait(void)
 {
     cost_report();
@@ -221,6 +228,7 @@ int key_wait(void)
         char const *k = keys[ki++];
         if(!strncmp(k, "wait=", 5)) continue;
         cost_key = k;
+        if(*k == '!') k++;
         if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
         for(unsigned i = 0; i < sizeof names / sizeof *names; i++)
             if(!strcmp(k, names[i].name)) return names[i].code;
@@ -243,6 +251,13 @@ int main(int argc, char **argv)
     { void rawpack_init(void); rawpack_init(); }
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
+    if(getenv("SIM_DEG")) ev_angle = ANGLE_DEG;      /* the angle unit, for tests (cleartest.py) */
+    for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */
+        char *end;
+        ev_vars[sv[0] - 'A'].d = strtod(sv + 2, &end);
+        ev_vars[sv[0] - 'A'].exact = false;
+        sv = *end == ',' ? end + 1 : NULL;
+    }
     if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"
