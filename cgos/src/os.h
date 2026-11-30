@@ -104,6 +104,9 @@ void popup_dim(void);
 void popup_under(void (*behind)(void), bool *first);
 /* set round popup_draw: only the panel is drawn (the dimmed screen is there) */
 extern bool popup_keep_under;
+/* set with a popup_art that draws outside its own row (a title): popup_list
+   then draws the whole panel on every key */
+extern bool popup_art_whole;
 /* A message in the error panel, one or two lines (l2 may be NULL); any key closes it */
 void popup_message(char const *l1, char const *l2, void (*behind)(void));
 struct expr;

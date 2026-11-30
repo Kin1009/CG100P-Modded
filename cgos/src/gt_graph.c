@@ -98,14 +98,29 @@ void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c)
     }
 }
 
+static uint32_t eval_wrote;     /* the variables gt_eval has set (the kept picture puts them back) */
+static bool memo_on;
+static expr_t const *memo_e;
+static char memo[256];
 /* e's value with variable var (ev_vars: x 26, theta 27, T 19, Y 24) set to v */
 double gt_eval(expr_t const *e, int var, double v, bool *ok)
 {
     char ascii[256];
-    m2_to_ascii(e, ascii, sizeof ascii);
+    char const *a = ascii;
+    /* speed: while one curve is drawn (y_curve) its formula's text is made
+       once, not for every point; a formula used inside it (y1 in y2) is not kept */
+    static int depth;
+    if(memo_on && !depth) {
+        if(e != memo_e) { m2_to_ascii(e, memo, sizeof memo); memo_e = e; }
+        a = memo;
+    }
+    else m2_to_ascii(e, ascii, sizeof ascii);
+    eval_wrote |= 1u << var;
     ev_vars[var].d = v; ev_vars[var].exact = false; ev_vars[var].n = 0; ev_vars[var].im = 0;
     double r;
-    *ok = ev_value(ascii, &r) && !isnan(r) && fabs(r) < 1e9;
+    depth++;
+    *ok = ev_value(a, &r) && !isnan(r) && fabs(r) < 1e9;
+    depth--;
     return r;
 }
 
@@ -329,6 +344,7 @@ static int row_of(double ry) { return ry < -2000 ? -2000 : ry > 2000 ? 2000 : (i
 static void y_curve(int i, uint16_t c, int style)
 {
     brush = style == GT_THICK ? 2 : style == GT_THIN ? 0 : 1;
+    memo_on = true; memo_e = NULL;
     double pr = 0;
     bool have = false;                    /* is there a sample to join to? */
     for(int x = CX0; x <= CX1; x += 3) {
@@ -363,6 +379,7 @@ static void y_curve(int i, uint16_t c, int style)
         pr = r;
         have = ok;
     }
+    memo_on = false;
     brush = 1;
 }
 
@@ -376,8 +393,11 @@ static void y_curve(int i, uint16_t c, int style)
    the same, draw_graph copies the picture back and plots nothing. Not kept:
    the table's points and Modify (they change on every key). No memory: it is
    drawn each time, as before. */
+#include "settings.h"
 static uint16_t *kept;
-static uint32_t kept_key;
+static uint32_t kept_key, kept_wrote;
+static value_t kept_var[4];             /* what the plot left in T, Y, x, theta */
+static uint8_t const plot_var[4] = { 19, 24, 26, 27 };
 static bool keep_on;
 static uint32_t key_add(uint32_t h, void const *data, int size)
 {
@@ -387,7 +407,6 @@ static uint32_t key_add(uint32_t h, void const *data, int size)
 }
 static uint32_t graph_key(void)
 {
-    extern uint8_t set_v[];
     char a[256];
     double w[11] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl, tmin, tmax, tpitch,
                      gt_shade_lo, gt_shade_hi };
@@ -400,7 +419,7 @@ static uint32_t graph_key(void)
     uint32_t h = key_add(2166136261u, w, sizeof w);
     h = key_add(h, n, sizeof n);
     h = key_add(h, &gt_set, sizeof gt_set);
-    h = key_add(h, set_v, 64);
+    h = key_add(h, set_v, sizeof set_v);
     /* the letters' values, but not the ones a plot runs through (T Y x theta) */
     for(int v = 0; v < 29; v++)
         if(v != 19 && v != 24 && v != 26 && v != 27) h = key_add(h, &ev_vars[v], sizeof ev_vars[v]);
@@ -428,6 +447,9 @@ static bool graph_kept(void)
     if(!kept || graph_key() != kept_key) return false;
     memcpy(gint_vram, kept, sizeof(uint16_t) * DWIDTH * DHEIGHT);
     COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+    /* a typed "7x" reads the x the plot ended on: leave the letters as it did */
+    for(int i = 0; i < 4; i++)
+        if((kept_wrote >> plot_var[i]) & 1) ev_vars[plot_var[i]] = kept_var[i];
     return true;
 }
 static void graph_save(void)
@@ -438,11 +460,14 @@ static void graph_save(void)
     memcpy(kept, gint_vram, sizeof(uint16_t) * DWIDTH * DHEIGHT);
     COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
     kept_key = graph_key();
+    kept_wrote = eval_wrote;
+    for(int i = 0; i < 4; i++) kept_var[i] = ev_vars[plot_var[i]];
 }
 
 static void draw_graph(void)
 {
     if(graph_kept()) goto over;
+    eval_wrote = 0;
     os_clear();
     os_status(&img_status_list);
     if(gt_shade_fn >= 0) shade_area();
@@ -1012,7 +1037,9 @@ static bool preset_menu(void (*under)(void))
         if(p < 0) return false;
         if(p < 3) break;
         popup_art = title_dots;
+        popup_art_whole = true;
         b = popup_list("\xe6\x9e > Pre-set Windows > Square", base, 2, 0, under);
+        popup_art_whole = false;
         popup_art = NULL;
         if(b >= 0) break;
     }

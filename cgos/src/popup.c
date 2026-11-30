@@ -203,7 +203,7 @@ static void badge_grey(int x, int y, int k, bool sel)
    is already there (it scrolled), or the row that was lit before (it and the
    row lit now are drawn again, and the row above each for its dotted line).
    The panel is white inside, so a row is cleared with a white band. */
-bool popup_keep_under;
+bool popup_keep_under, popup_art_whole;
 #define ROWS_ALL  -1
 #define ROWS_LIST -2
 void popup_under(void (*behind)(void), bool *first)
@@ -421,7 +421,10 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
         if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
+        /* (art that draws outside its own row: the whole panel again, not the screen behind) */
+        if(popup_art_whole && was != ROWS_ALL) { was = ROWS_ALL; popup_keep_under = true; }
         draw_rows(title, items, n, sel, top, behind, OS_SLOW ? ROWS_ALL : was);
+        popup_keep_under = false;
         was = sel; was_top = top;
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
@@ -513,13 +516,23 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
    font at (54, 120), a 2-row underline at rows 144-145 from x 54 to 326
    (measured: Graph&Table x-Cal "Y:"). Returns true on EXE. */
 bool keypad_type(cursor_t *c, int k);
+int keypad_mod(void);
 bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, first == -2 ? 0 : e->n };   /* -2: cursor before the old value */
     if(first >= 0) keypad_type(&c, first);
-    bool once = true;
+    bool once = true, was_tall = false;
+    int mod = -1;
     key_wait_release();
     while(1) {
+        /* (the screen behind shows SHIFT and ALPHA in its status bar) */
+        if(keypad_mod() != mod) { mod = keypad_mod(); once = true; }
+        /* (an expression taller or wider than the line runs over the panel's edge) */
+        { int w_, up_, down_;
+          m2_measure(e, &w_, &up_, &down_);
+          bool tall = up_ + down_ > 21 || w_ > 260;
+          if(tall || was_tall) once = true;
+          was_tall = tall; }
         popup_under(behind, &once);
         for(int r = 0; r < ERR_H; r++)
             for(int cc = 0; cc < ERR_W; cc++) {
@@ -614,9 +627,17 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, e->n };
     if(first >= 0) keypad_type(&c, first);
-    bool once = true;
+    bool once = true, was_tall = false;
+    int mod = -1;
     key_wait_release();
     while(1) {
+        if(keypad_mod() != mod) { mod = keypad_mod(); once = true; }
+        /* (an expression taller or wider than the line runs over the panel's edge) */
+        { int w_, up_, down_;
+          m2_measure(e, &w_, &up_, &down_);
+          bool tall = up_ + down_ > 21 || w_ > 260;
+          if(tall || was_tall) once = true;
+          was_tall = tall; }
         popup_under(behind, &once);
         popup_frame(53, 108);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);

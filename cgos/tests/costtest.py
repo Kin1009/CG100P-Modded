@@ -7,6 +7,8 @@
     tests/costtest.py --check    every prefix of every sequence drawn twice, with and without the
                                  kept pictures (SIM_SLOW=1 = redraw everything on every key): the
                                  two frames must be the same pixel for pixel
+    tests/costtest.py --fuzz N   N random key sequences in every app, compared the same way
+                                 (FUZZ_SEED=word for other sequences; SIM_FULL=1 for Full Screen)
     tests/costtest.py --shots D  the last frame of every sequence as D/<name>.png
 
 A sequence is: name, app (SIM_APP), keys typed first (not printed), keys measured.
@@ -17,7 +19,7 @@ on the screen afterwards, frames = dupdate calls.
 A key FAILS when its cost is more than 15% (and 30000) over the baseline."""
 import os, subprocess, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-SIM = '../sim/build/sim'
+SIM = os.environ.get('COST_SIM', '../sim/build/sim')     # (COST_SIM: a sanitizer build, for --fuzz)
 G = 'XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE'
 GR = G + ' NEXTTAB OK'
 ST = '1 EXE 2 EXE 3 EXE 4 EXE 5 EXE 6 EXE 7 EXE 8 EXE 9 EXE 1 0 EXE 1 1 EXE 1 2 EXE'
@@ -25,7 +27,7 @@ CA = '1 PLUS 2 EXE 3 FRAC 4 RIGHT PLUS 5 EXE SQRT 8 EXE 2 POW 1 0 EXE 7 MUL 8 EX
 SEQ = [
     ('gt-func',          'gt', G, 'DOWN UP UP TOOLS DOWN DOWN UP OK DOWN BACK BACK SETTINGS DOWN DOWN DOWN DOWN DOWN DOWN UP OK DOWN BACK BACK'),
     ('gt-func-catalog',  'gt', G, 'CATALOG DOWN DOWN OK DOWN DOWN BACK BACK VARIABLE DOWN DOWN BACK'),
-    ('gt-viewwindow',    'gt', G, 'NEXTTAB DOWN DOWN DOWN UP OK 5 EXE DOWN DOWN DOWN DOWN UP UP UP UP UP OK DOWN DOWN BACK BACK'),
+    ('gt-viewwindow',    'gt', G, 'NEXTTAB DOWN DOWN DOWN UP OK ALPHA ALPHA SHIFT SHIFT 5 EXE DOWN DOWN DOWN DOWN UP UP UP UP UP OK DOWN DOWN BACK BACK'),
     ('gt-graph-first',   'gt', G, 'NEXTTAB OK'),
     ('gt-tools',         'gt', GR, 'TOOLS DOWN DOWN DOWN DOWN DOWN DOWN UP UP UP UP UP OK DOWN DOWN DOWN DOWN DOWN BACK BACK'),
     ('gt-tools-zoom',    'gt', GR, 'TOOLS 5 DOWN DOWN DOWN DOWN DOWN DOWN UP BACK 6 DOWN DOWN DOWN DOWN DOWN DOWN BACK BACK'),
@@ -60,8 +62,51 @@ def run(app, keys, extra=None):
     rows = [l.split() for l in p.stderr.decode().splitlines() if l.startswith('COST ')]
     return p.stdout, rows
 
+def fuzz(n):
+    """n random key sequences per app: the last frame with the kept pictures and
+    with SIM_SLOW=1 must be the same (and the simulator must end the same way)"""
+    import random
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ('UP DOWN LEFT RIGHT OK BACK ' * 6 + 'TOOLS SETTINGS CATALOG VARIABLE FORMAT ' * 3 + 'TOOLS ' * 4 +
+            'EXE AC DEL ALPHA SHIFT NEXTTAB PREVTAB PGUP PGDOWN 1 2 3 4 5 6 7 8 9 0 DOT MINUS PLUS XTT '
+            'SQUARE FRAC SIN LPAR RPAR').split()
+    starts = [('gt', GR), ('gt', G), ('gt', G + ' NEXTTAB OK NEXTTAB'), ('gt', GR + ' TOOLS 3'), ('gt', GR + ' TOOLS 2'),
+              ('gt', GR + ' TOOLS 6'), ('calc', CA), ('stat', ST), ('dist', ''), ('equation', ''),
+              ('equation', 'TOOLS OK OK'), ('equation', 'TOOLS OK UP OK'), ('recur', ''), ('numineq', ''),
+              ('home', ''), ('sys', '')]
+    jobs = []
+    for app, setup in starts:
+        rnd = random.Random(app + setup + os.environ.get('FUZZ_SEED', ''))
+        for i in range(n):
+            jobs.append((app, setup.split() + [rnd.choice(pool) for _ in range(rnd.randint(3, 30))]))
+    def one(job):
+        app, keys = job
+        res = []
+        for slow in (None, {'SIM_SLOW': '1'}):
+            env = dict(os.environ, SIM_APP=app)
+            env.pop('SIM_VANILLA', None)
+            if slow: env.update(slow)
+            try:
+                p = subprocess.run([SIM] + keys, env=env, capture_output=True, timeout=60)
+                res.append((p.returncode, p.stdout))
+            except subprocess.TimeoutExpired:
+                res.append(('timeout', b''))
+        return job, res[0] == res[1], res[0][0]
+    bad = odd = 0
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
+        for (app, keys), same, rc in ex.map(one, jobs):
+            if rc != 0:
+                odd += 1
+                print('NO FRAME (%s, both ways) SIM_APP=%s %s' % (rc, app, ' '.join(keys)))
+            if not same:
+                bad += 1
+                print('DIFFERENT SIM_APP=%s %s' % (app, ' '.join(keys)))
+    print('costtest --fuzz: %d of %d the same (%d ended without a frame, both ways)' % (len(jobs) - bad, len(jobs), odd))
+    sys.exit(1 if bad else 0)
+
 def main():
     args = sys.argv[1:]
+    if '--fuzz' in args: fuzz(int(args[args.index('--fuzz') + 1]))
     update = '--update' in args
     check = '--check' in args
     shots = args[args.index('--shots') + 1] if '--shots' in args else None
