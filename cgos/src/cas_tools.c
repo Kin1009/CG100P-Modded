@@ -3247,6 +3247,12 @@ static cx cas_deforce(cx m, cx forces, cx form, cx target)
     for(int i = 0; i < n; i++) t[i] = k2_neat(c_div(t[i], m));
     acc = c_sum(t, n);
     if(cas_error) return 0;
+    if(fm == 3) {
+        /* V in a force is dx/dT here, and is written so */
+        cx xd = k2_deriv(1, "x", "T");
+        sum = cas_subst(sum, 21, xd); acc = cas_subst(acc, 21, xd);
+        if(target) target = cas_subst(target, 21, xd);
+    }
     cx A = k2_deriv(fm == 4, nm[fm == 4 ? 1 : fm - 1], NULL), D = A, res = acc;
     cas_work("Resultant force:", sum);
     cas_work("F=ma:", c_rel(R_EQ, c_mul(m, A), sum));
