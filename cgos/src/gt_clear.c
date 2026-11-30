@@ -1338,3 +1338,84 @@ out:
     free(v);
     V = NULL;
 }
+
+
+//--- UX2: Graph Solve's results as exact values (CG100+) ---------------------------------
+
+/* v as a fraction with a small denominator (a typed 0.5, 1/3 ...), or 0 */
+static cx nice_number(double v)
+{
+    if(!(fabs(v) < 1e9)) return 0;
+    for(int q = 1; q <= 1000; q++) {
+        double p = v * q;
+        if(fabs(p - round(p)) < 1e-11 * (1 + fabs(p))) return c_rat((int64_t)round(p), q);
+    }
+    return 0;
+}
+
+/* The point Graph Solve found on graph fi (kind as gt_gsolve's: 0 root, 1 maximum,
+   2 minimum, 3 intersection with graph fb, 5 y-intercept, 6 x-Cal, 7 y-Cal), worked
+   out by the CAS as Explore's labels are: xs and ys get the exact text of each
+   coordinate, or stay empty where there is none (or it is just the number shown). */
+void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size)
+{
+    static clear_t view;                /* pick() reads the angle rule from the view */
+    clear_t *was = V;
+    char *txt = malloc(512);
+    xs[0] = ys[0] = 0;
+    if(!txt) return;
+    m2_to_ascii(gt_fn[fi].e, txt, 256);
+    txt[256] = 0;
+    if(fb >= 0) m2_to_ascii(gt_fn[fb].e, txt + 256, 256);
+    memset(&view, 0, sizeof view);
+    view.trig = strstr(txt, "sin(") || strstr(txt, "cos(") || strstr(txt, "tan(")
+             || strstr(txt + 256, "sin(") || strstr(txt + 256, "cos(") || strstr(txt + 256, "tan(");
+    V = &view;
+    cas_work_reset();
+    if(cas_init(0, 0, 0)) {
+        cas_reset();
+        cx f = cas_parse(txt), g = 0, xe = 0, ye = 0;
+        if(f && !cas_error) {
+            if(kind == 0) xe = pick(c_rel(R_EQ, f, c_int(0)), x);
+            else if(kind == 1 || kind == 2) {
+                cx d = cas_diff(f, S_X);
+                if(d && !cas_error) xe = pick(c_rel(R_EQ, d, c_int(0)), x);
+            }
+            else if(kind == 3 && fb >= 0) {
+                g = cas_parse(txt + 256);
+                if(g && !cas_error) xe = pick(c_rel(R_EQ, f, g), x);
+            }
+            else if(kind == 5) xe = c_int(0);
+            else if(kind == 6) {
+                ye = nice_number(y);
+                if(ye) xe = pick(c_rel(R_EQ, f, ye), x);
+            }
+            else if(kind == 7) xe = nice_number(x);
+            if(xe && !cas_error && exact_text(xe, x, xs, size)) {
+                if(kind == 0) ye = c_int(0);
+                else if(!ye) ye = cas_simplify(cas_subst(f, S_X, xe));
+                if(!(ye && !cas_error && exact_text(ye, y, ys, size))) ys[0] = 0;
+                cas_error = 0;
+                for(int alt = 0; alt < 2 && kind != 0 && ye; alt++) {      /* a surd under a fraction, or the other curve's simpler y */
+                    char as[24];
+                    cx ya = alt ? (g ? cas_simplify(cas_subst(g, S_X, xe)) : 0) : cas_rationalise(ye);
+                    if(ya && !cas_error && exact_text(ya, y, as, sizeof as) && (int)strlen(as) < size
+                       && (!ys[0] || strlen(as) < strlen(ys))) snprintf(ys, size, "%s", as);
+                    cas_error = 0;
+                }
+            }
+            else xs[0] = 0;
+        }
+    }
+    cas_error = 0;
+    cas_work_reset();
+    V = was;
+    free(txt);
+    /* an exact value that is the number already shown says nothing new */
+    char d[24];
+    num_text(x, 10, d, sizeof d);
+    bool samex = !xs[0] || !strcmp(d, xs);
+    num_text(y, 10, d, sizeof d);
+    bool samey = !ys[0] || !strcmp(d, ys);
+    if(samex && samey) xs[0] = ys[0] = 0;
+}

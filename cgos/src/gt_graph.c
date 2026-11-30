@@ -129,9 +129,110 @@ double gt_fval(int i, double x, bool *ok) { return gt_eval(gt_fn[i].e, 26, x, ok
 /* r=, Param and X= graphs: r(theta) and (Xt(T), Yt(T)) over the View
    Window's T range, X(Y) row by row; joined like y= graphs (not measured) */
 static double tmin = 0, tmax = 2 * M_PI, tpitch = M_PI / 50;
+
+/* CG100+ (UX2): an Equation row, lhs = rhs in x and Y. Its two sides as text. */
+static bool eq_sides(expr_t const *e, char *l, char *r, int size)
+{
+    m2_to_ascii(e, l, size);
+    int depth = 0;
+    for(char *p = l; *p; p++) {
+        if(*p == '(' || *p == '{' || *p == '[') depth++;
+        else if(*p == ')' || *p == '}' || *p == ']') depth--;
+        else if(*p == '=' && depth == 0) {
+            *p = 0;
+            snprintf(r, size, "%s", p + 1);
+            return l[0] && r[0];
+        }
+    }
+    return false;
+}
+static double eq_f(char const *l, char const *r, double x, double y, bool *ok)
+{
+    double a = 0, b = 0;
+    eval_wrote |= (1u << 26) | (1u << 24);
+    ev_vars[26].d = x; ev_vars[26].exact = false; ev_vars[26].n = 0; ev_vars[26].im = 0;
+    ev_vars[24].d = y; ev_vars[24].exact = false; ev_vars[24].n = 0; ev_vars[24].im = 0;
+    *ok = ev_value(l, &a) && ev_value(r, &b) && !isnan(a - b) && fabs(a - b) < 1e12;
+    return a - b;
+}
+
+/* The curve where the two sides are equal. With no Y in it (cos(x)=sin(x)) the
+   equation holds on upright lines at its solutions: a sign change between
+   columns, refined by bisection. Otherwise the plane is sampled every EQ_CELL
+   pixels and the curve is joined through each cell's edges where the sign
+   changes (marching squares, the crossing placed by the two values). */
+#define EQ_CELL 6
+static void eq_curve(int i)
+{
+    char *l = malloc(512), *r = l ? l + 256 : NULL;
+    uint16_t col = gt_fcol(i);
+    if(!l) return;
+    if(!eq_sides(gt_fn[i].e, l, r, 256)) { free(l); return; }
+    if(!strchr(l, 'Y') && !strchr(r, 'Y')) {
+        bool okp = false;
+        double fp = 0;
+        for(int c = PX0; c <= PX1 + 2; c += 3) {
+            bool ok;
+            double f = eq_f(l, r, gt_col_x(c), 0, &ok);
+            if(ok && okp && (fp == 0 || (fp < 0) != (f < 0)) && fabs(fp) + fabs(f) < 1e6) {
+                double lo = gt_col_x(c - 3), hi = gt_col_x(c), flo = fp;
+                for(int it = 0; it < 40 && fp != 0; it++) {
+                    double m = (lo + hi) / 2;
+                    bool om;
+                    double fm = eq_f(l, r, m, 0, &om);
+                    if(!om) break;
+                    if((fm < 0) == (flo < 0) && fm != 0) { lo = m; flo = fm; } else hi = m;
+                }
+                int cx = gt_sx(fp == 0 ? gt_col_x(c - 3) : (lo + hi) / 2);
+                gt_curve_line(cx, PY0, cx, PY1, col);
+            }
+            fp = f; okp = ok;
+        }
+        free(l);
+        return;
+    }
+    int nx = (PX1 - PX0) / EQ_CELL + 2, ny = (PY1 - PY0) / EQ_CELL + 2;
+    double *v = malloc(2 * nx * sizeof *v);
+    bool *okv = malloc(2 * nx * sizeof *okv);
+    if(v && okv)
+        for(int j = 0; j < ny; j++) {
+            double *cur = v + (j & 1) * nx, *prev = v + ((j + 1) & 1) * nx;
+            bool *ocur = okv + (j & 1) * nx, *oprev = okv + ((j + 1) & 1) * nx;
+            int py = PY0 + j * EQ_CELL;
+            for(int k = 0; k < nx; k++) cur[k] = eq_f(l, r, gt_col_x(PX0 + k * EQ_CELL), gt_row_y(py), &ocur[k]);
+            if(!j) continue;
+            for(int k = 0; k + 1 < nx; k++) {
+                if(!(ocur[k] && ocur[k + 1] && oprev[k] && oprev[k + 1])) continue;
+                /* corners: a top left, b top right, c bottom right, d bottom left */
+                double a = prev[k], b = prev[k + 1], c = cur[k + 1], d = cur[k];
+                int x0 = PX0 + k * EQ_CELL, y0 = py - EQ_CELL, n = 0, px[4], pq[4];
+#define EQ_CROSS(u, w, xa, ya, xb, yb) \
+                if((u < 0) != (w < 0)) { \
+                    double t = u / (u - w); \
+                    bool om; \
+                    px[n] = (int)floor((xa) + t * ((xb) - (xa)) + 0.5); pq[n] = (int)floor((ya) + t * ((yb) - (ya)) + 0.5); \
+                    /* a jump (tan's poles) changes sign too: there the value between is not small */ \
+                    double fm = eq_f(l, r, gt_col_x(px[n]), gt_row_y(pq[n]), &om); \
+                    if(om && fabs(fm) <= 0.75 * (fabs(u) > fabs(w) ? fabs(u) : fabs(w))) n++; \
+                }
+                EQ_CROSS(a, b, x0, y0, x0 + EQ_CELL, y0)
+                EQ_CROSS(b, c, x0 + EQ_CELL, y0, x0 + EQ_CELL, y0 + EQ_CELL)
+                EQ_CROSS(c, d, x0 + EQ_CELL, y0 + EQ_CELL, x0, y0 + EQ_CELL)
+                EQ_CROSS(d, a, x0, y0 + EQ_CELL, x0, y0)
+#undef EQ_CROSS
+                if(n >= 2) gt_curve_line(px[0], pq[0], px[1], pq[1], col);
+                if(n == 4) gt_curve_line(px[2], pq[2], px[3], pq[3], col);
+            }
+        }
+    free(v);
+    free(okv);
+    free(l);
+}
+
 static void other_curve(int i)
 {
     func_t const *f = &gt_fn[i];
+    if(f->type == GT_EQ) { eq_curve(i); return; }
     int px = 0, py = 0, n;
     bool have = false;
     if(f->type == GT_X) n = (PY1 - PY0) / 3 + 1;
@@ -1604,6 +1705,9 @@ static void place_coords(int fi, double x, int col, int cy, char const *t)
     graph_label(fit_x(gt_tx, w), ty, t);
 }
 
+/* CG100+: the exact coordinates of the result shown (gt_exact_point), "" where there are none */
+static char gs_xs[24], gs_ys[24];
+
 static void show_result(int fi, double x, double y, bool coords, char const *what)
 {
     gt_no_tabs = true;
@@ -1625,7 +1729,24 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
         draw_pointer(col, cy);      /* over the label's first column */
     }
     int w = os_text_width(OSF_MENU, what);
-    gt_readout(at_right(379) - w, at_bottom(174), OS_BLACK, what);
+    int name_y = at_bottom(174);
+    if(gs_xs[0] || gs_ys[0]) {
+        /* CG100+: the exact values on a row of their own, the OS's decimals under them */
+        int ey = at_bottom(180), ex = 0;
+        if(gs_xs[0]) {
+            snprintf(t, sizeof t, "X=%s", gs_xs);
+            gt_readout(0, ey, 0x001f, t);
+            ex = os_text_width(OSF_MENU, t);
+        }
+        if(gs_ys[0]) {
+            snprintf(t, sizeof t, "Y=%s", gs_ys);
+            int yx = at_mid_x(192) > ex + 8 ? at_mid_x(192) : ex + 8;
+            gt_readout(yx, ey, 0x001f, t);
+            ex = yx + os_text_width(OSF_MENU, t);
+        }
+        if(ex + 6 > at_right(379) - w) name_y = at_bottom(156);       /* the name moves up out of their way */
+    }
+    gt_readout(at_right(379) - w, name_y, OS_BLACK, what);
     ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
     ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
     snprintf(t, sizeof t, "X=%s", xs);
@@ -1966,10 +2087,21 @@ void gt_gsolve(int kind)
         popup_ask("Not Found", ok1, 1, gt_behind_graph);
         return;
     }
-    int cur = 0;
+    int cur = 0, exact_of = -1;
     bool coords = false;
+    /* CG100+: the exact values, worked out once here so that stepping between the results costs nothing
+       more (the first GS_KEPT of them; any beyond, when shown) */
+    enum { GS_KEPT = 12 };
+    static char kept_x[GS_KEPT][24], kept_y[GS_KEPT][24];
+    for(int i = 0; os_extras && i < n && i < GS_KEPT; i++)
+        gt_exact_point(kind, fi, fb, xs[i], ys[i], kept_x[i], kept_y[i], 24);
     gt_label2 = fb;                   /* an intersection names both graphs */
     while(1) {
+        if(os_extras && exact_of != cur) {
+            if(cur < GS_KEPT) { memcpy(gs_xs, kept_x[cur], 24); memcpy(gs_ys, kept_y[cur], 24); }
+            else gt_exact_point(kind, fi, fb, xs[cur], ys[cur], gs_xs, gs_ys, sizeof gs_xs);
+            exact_of = cur;
+        }
         show_result(fi, xs[cur], ys[cur], coords, names[kind]);
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) break;
@@ -1977,6 +2109,7 @@ void gt_gsolve(int kind)
         if(k == K_RIGHT && cur < n - 1) cur++;
         if(k == K_LEFT && cur > 0) cur--;
     }
+    gs_xs[0] = gs_ys[0] = 0;
     gt_label2 = -1;
 }
 

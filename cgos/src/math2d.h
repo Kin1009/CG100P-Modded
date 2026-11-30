@@ -59,6 +59,10 @@ void m2_insert_char(cursor_t *c, uint16_t code);
 void m2_insert_string(cursor_t *c, char const *casio);   /* Casio-coded string */
 void m2_insert_template(cursor_t *c, int kind);           /* cursor goes in its first slot */
 void m2_insert_frac(cursor_t *c);
+/* The fraction / mixed / nth-root keys as the OS types them: the value before the cursor is taken in */
+void m2_insert_capture(cursor_t *c, int kind);
+/* A copy of src's items at the cursor */
+void m2_insert_expr(cursor_t *c, expr_t const *src);
 void m2_insert_sqrt(cursor_t *c);
 void m2_insert_pow(cursor_t *c, char const *exp);         /* exp NULL: empty */
 /* A rows x cols matrix template (at most 255 each); the cursor goes in its first entry */

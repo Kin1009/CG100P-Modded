@@ -314,11 +314,13 @@ int gt_func_tools(int f, void (*under)(void))
         if(on_fn) {
             func_t *g = &gt_fn[f];
             tools_fn = f;
-            popitem_t const tl[7] = { { "Select", NULL, g->on ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+            popitem_t const tl[8] = { { "Select", NULL, g->on ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
                 { "Change Symbol", NULL, POP_CHEVRON }, { "Line Style", NULL, POP_CHEVRON },
                 { "Line Color", NULL, POP_CHEVRON }, { "Built-In Function", NULL, POP_CHEVRON },
-                { "Linear Equation (templates)", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } };
-            t = sel = menu(5, "Tools", tl, 7, sel, under);
+                { "Linear Equation (templates)", NULL, 0 }, { "Delete", NULL, POP_CHEVRON },
+                { "Solve", NULL, 0 } };          /* CG100+: on an Equation row */
+            t = sel = menu(5, "Tools", tl, os_extras && g->type == GT_EQ ? 8 : 7, sel, under);
+            if(t == 7) { gt_eq_solve(f, under); return 0; }
         }
         else {
             static popitem_t const tl[3] = { { "Built-In Function", NULL, POP_CHEVRON },

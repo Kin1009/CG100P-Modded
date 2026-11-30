@@ -87,7 +87,7 @@ bool vars_vct_put(int m, int i, double v);
 /* ---- Function memory y1-y20 (Graph&Table's list; f = 0..19) ---- */
 /* The values are gt.h's: type GT_Y, GT_R, GT_PARAM, GT_X; rel indexes
    gt_rel_text (= > < >= <=, on y= and X= rows); style and colour as func_t */
-enum { VF_Y, VF_R, VF_PARAM, VF_X };
+enum { VF_Y, VF_R, VF_PARAM, VF_X, VF_EQ };      /* VF_EQ (CG100+): an equation in x and Y, typed whole */
 typedef struct { uint8_t type, rel, style, colour, on; } vars_fnattr_t;
 vars_fnattr_t vars_fn_attr(int f);              /* all 0 when empty */
 void vars_set_fn_attr(int f, vars_fnattr_t a);  /* of a stored function */
