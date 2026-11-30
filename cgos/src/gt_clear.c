@@ -47,7 +47,10 @@ static int key_poll(void)
 #define NPOI 128
 #define NPIN 8
 #define PAN 36
-enum { ST_NONE, ST_VAL, ST_BAD, ST_END, ST_MASK = 3, ST_JK = 4, ST_NOJOIN = 8 };
+/* a kept sample: none, a value, no value, or the curve's end (then ST_NOJOIN: the curve is on its
+   right, and the top 4 bits how far the end is from it). On a value: ST_NOJOIN the curve jumps
+   before the next column; ST_JT, ST_JUMP: that was tested (jumps()), and what it said */
+enum { ST_NONE, ST_VAL, ST_BAD, ST_END, ST_MASK = 3, ST_JK = 4, ST_NOJOIN = 8, ST_JT = 16, ST_JUMP = 32 };
 enum { P_ROOT, P_YINT, P_MAX, P_MIN, P_CROSS };
 enum { M_MOVE, M_POINTS, M_TRACE };
 #define C_MINOR 0xe73c
@@ -77,6 +80,7 @@ typedef struct {
     poi_t keep;                     /* the point that was picked when the points were dropped */
     int pending, tick;
     value_t x_was;
+    uint8_t dirty[NC];              /* columns whose kept samples changed since the picture was painted */
 } clear_t;
 static clear_t *V;
 
@@ -112,6 +116,12 @@ static bool fev(int k, double x, double *y)
 
 //--- the values of a curve ------------------------------------------------------------
 
+/* the samples of columns a..b changed: the picture there is to be painted again */
+static void touch(int a, int b)
+{
+    for(int c = a < -CM ? -CM : a; c <= b && c < CW + CM; c++) V->dirty[c + CM] = 1;
+}
+
 static bool lattice(int c) { return ((c + V->ox) % 3 + 3) % 3 == 0; }
 
 static void samp(int k, int c)
@@ -130,8 +140,8 @@ static bool wants(int k, int c)
     if(!vb && !vc) return false;
     int rb = vb ? y16(s[c]) : 0, rc = vc ? y16(s[c + 3]) : 0;
     if(vb != vc) { int r = vb ? rb : rc; return r > -640 && r < 16 * CH + 640; }
+    if(abs(rc - rb) > 384) return true;          /* (off the screen too: it may come back through it) */
     if((rb < -128 && rc < -128) || (rb > 16 * CH + 128 && rc > 16 * CH + 128)) return false;
-    if(abs(rc - rb) > 384) return true;
     if(c - 3 >= -CM && (t[c - 3] & ST_MASK)) {
         if((t[c - 3] & ST_MASK) != ST_VAL || abs(y16(s[c - 3]) - 2 * rb + rc) > 16) return true;
     }
@@ -176,11 +186,15 @@ static void prepare(int k)
     uint8_t *t = STT(k);
     int lo = -CM, hi = CW - 1 + CM, c0 = lo;
     while(!lattice(c0)) c0++;
-    for(int c = c0; c <= hi && !V->aborted; c += 3) if(!(t[c] & ST_MASK)) samp(k, c);
+    for(int c = c0; c <= hi && !V->aborted; c += 3) if(!(t[c] & ST_MASK)) { samp(k, c); touch(c - 5, c + 5); }
+    /* (the columns between two kept ones are only kept where both are in reach) */
+    for(int c = lo; c <= hi; c++)
+        if(!lattice(c) && (c < c0 || c + 3 - ((c - c0) % 3) > hi) && (t[c] & ST_MASK)) t[c] = ST_NONE;
     for(int c = c0; c + 3 <= hi && !V->aborted; c += 3) {
         bool want = wants(k, c), h1 = t[c + 1] & ST_MASK, h2 = t[c + 2] & ST_MASK;
         if(want && h1 && h2) continue;
         if(!want && !h1 && !h2) continue;
+        touch(c - 5, c + 8);
         if(!want) {
             t[c + 1] = t[c + 2] = ST_NONE;
             if((t[c] & ST_MASK) == ST_END && (t[c] & ST_NOJOIN)) t[c] = ST_BAD;
@@ -199,14 +213,21 @@ static void prepare(int k)
     }
     /* jumps: a steep step between two columns that does not go the way of
        the steps beside it */
+    /* (by the values alone, not where the screen is: what is kept stays true after a pan) */
     for(int c = lo + 1; c + 2 <= hi && !V->aborted; c++) {
-        if(t[c] != ST_VAL || (t[c + 1] & ST_MASK) != ST_VAL) continue;
-        int rp = y16(s[c]), rq = y16(s[c + 1]), d = rq - rp;
-        if(abs(d) <= 256) continue;
-        if((rp < 0 && rq < 0) || (rp > 16 * CH && rq > 16 * CH)) continue;
+        if((t[c] & ST_MASK) != ST_VAL) continue;
+        uint8_t was = t[c] & ST_NOJOIN;
+        t[c] &= ~(ST_JK | ST_NOJOIN);
+        if(was) touch(c - 5, c + 6);            /* (set again below: painted twice at worst) */
+        if((t[c + 1] & ST_MASK) != ST_VAL) continue;
+        double d = (double)s[c + 1] - s[c];
+        if(!(fabs(d) > 16 * V->uy)) continue;
         bool odd = (t[c - 1] & ST_MASK) != ST_VAL || (t[c + 2] & ST_MASK) != ST_VAL;
-        if(!odd) odd = ((y16(s[c - 1]) < rp) != (d > 0)) || ((y16(s[c + 2]) > rq) != (d > 0));
-        t[c] |= ST_JK | (odd && jumps(k, c) ? ST_NOJOIN : 0);
+        if(!odd) odd = ((s[c - 1] < s[c]) != (d > 0)) || ((s[c + 2] > s[c + 1]) != (d > 0));
+        if(!odd) continue;
+        /* (the test's answer is kept; whether it is asked depends on the columns beside, so that is looked at each time) */
+        if(!(t[c] & ST_JT)) t[c] |= ST_JT | (jumps(k, c) ? ST_JUMP : 0);
+        if(t[c] & ST_JUMP) { t[c] |= ST_NOJOIN; if(!was) touch(c - 5, c + 6); }
     }
 }
 
@@ -467,7 +488,7 @@ static void poi_add(int a, int b, int kind, double x, double y)
 static int next_val(int k, int p)
 {
     uint8_t const *t = STT(k);
-    if(t[p] != ST_VAL && t[p] != (ST_VAL | ST_JK)) return -1;
+    if((t[p] & ST_MASK) != ST_VAL || (t[p] & ST_NOJOIN)) return -1;
     for(int q = p + 1; q <= p + 3 && q < CW + CM; q++)
         if(t[q] & ST_MASK) return (t[q] & ST_MASK) == ST_VAL ? q : -1;
     return -1;
@@ -521,11 +542,17 @@ static void poi_scan(int c0, int c1)
     }
 }
 
+/* p is on the screen (k >= 0: and on curve k); poi_in: its column is, it may be above or below */
+static bool poi_in(poi_t const *p, int k)
+{
+    int c = x_col(p->x);
+    if(c < 0 || c >= CW) return false;
+    return k < 0 || p->a == k || (p->kind == P_CROSS && p->b == k);
+}
 static bool poi_on(poi_t const *p, int k)
 {
-    int c = x_col(p->x), r = y_row(p->y);
-    if(c < 0 || c >= CW || r < 0 || r >= CH) return false;
-    return k < 0 || p->a == k || (p->kind == P_CROSS && p->b == k);
+    int r = y_row(p->y);
+    return r >= 0 && r < CH && poi_in(p, k);
 }
 
 //--- exact coordinates (the CAS) --------------------------------------------------------
@@ -768,6 +795,14 @@ static void label(int cx, int cy, char const *t, uint16_t edge)
 
 static int gcd_(int a, int b) { a = abs(a); while(b) { int t = a % b; a = b; b = t; } return a ? a : 1; }
 
+/* digits for line k's number: enough to tell it from the next (far from 0, zoomed in) */
+static int sig_for(double k)
+{
+    int n = 3;
+    for(double a = fabs(k); a >= 10 && n < 10; a /= 10) n++;
+    return n;
+}
+
 static void numbers(void)
 {
     char t[32];
@@ -784,7 +819,7 @@ static void numbers(void)
             o += snprintf(t + o, sizeof t - o, "\xe6\x4f");
             if(d != 1) snprintf(t + o, sizeof t - o, "/%d", d);
         }
-        else num_text(k * step, 6, t, sizeof t);
+        else num_text(k * step, sig_for(k), t, sizeof t);
         int w = swidth(t), x = x_col(k * step) - w / 2;
         if(x < 1 || x + w > CW - 1 || x < last + 5) continue;
         box(x - 1, ly, w + 2, 10, OS_WHITE);
@@ -794,7 +829,7 @@ static void numbers(void)
     step = V->gy * V->gyd; ka = ceil(row_y(CH - 1) / step - 1e-9); kb = floor(row_y(0) / step + 1e-9);
     for(double k = ka; k <= kb && kb - ka < 40; k++) {
         if(k == 0) continue;
-        num_text(k * step, 6, t, sizeof t);
+        num_text(k * step, sig_for(k), t, sizeof t);
         int w = os_text_width(OSF_SMALL, t), y = y_row(k * step) - 5, x = ac - 3 - w;
         if(y < 1 || y > CH - 11) continue;
         if(ly != ar + 3 && y + 10 > ly - 1 && y < ly + 11) continue;     /* the x numbers are on that edge */
@@ -847,6 +882,8 @@ static void present(void)
     if(V->mode == M_POINTS && ((V->sel >= 0 && V->sel < V->npoi) || V->kept)) {
         poi_t const *p = V->sel >= 0 && V->sel < V->npoi ? &V->poi[V->sel] : &V->keep;
         int c = x_col(p->x), r = y_row(p->y);
+        if(r < 0) r = 0;
+        if(r > CH - 1) r = CH - 1;
         bool there = false;         /* its label is kept already */
         for(int i = 0; i < V->npin; i++) if(pinned_at[i][0] == c && pinned_at[i][1] == r && !strcmp(V->pin[i].t, p->t)) there = true;
         dot(c, r, gt_fcol(V->fi[V->cur]), true);
@@ -891,14 +928,14 @@ static bool settle(bool may_stop)
     V->can_abort = may_stop;
     if(V->stale) {
         for(int k = 0; k < V->nf && !V->aborted; k++) prepare(k);
-        if(!V->aborted) { paint(0, CW - 1, 0, CH - 1); V->stale = false; }
+        if(!V->aborted) { paint(0, CW - 1, 0, CH - 1); V->stale = false; memset(V->dirty, 0, sizeof V->dirty); }
     }
     if(!V->stale && V->poi_old) {
         /* (the points are places on the plane: they stay true until they are found again) */
         if(V->sel >= 0 && V->sel < V->npoi) { V->keep = V->poi[V->sel]; V->kept = true; }
         V->sel = -1;
         V->npoi = 0;
-        poi_scan(-1, CW - 1);
+        poi_scan(-4, CW + 2);
         if(!V->aborted) V->poi_old = false;
     }
     V->can_abort = false;
@@ -912,7 +949,7 @@ static int poi_next(double x, int dir)
     int best = -1;
     for(int i = 0; i < V->npoi; i++) {
         poi_t const *p = &V->poi[i];
-        if(!poi_on(p, V->cur)) continue;
+        if(!poi_in(p, V->cur)) continue;
         if(dir > 0 && !(p->x > x)) continue;
         if(dir < 0 && !(p->x < x)) continue;
         if(best < 0 || fabs(p->x - x) < fabs(V->poi[best].x - x)) best = i;
@@ -926,13 +963,21 @@ static void resel(void)
     for(int i = 0; V->kept && i < V->npoi; i++) {
         poi_t *p = &V->poi[i];
         if(p->kind == V->keep.kind && p->a == V->keep.a && p->b == V->keep.b && fabs(p->x - V->keep.x) < V->ux * 1e-3
-           && poi_on(p, -1)) {
+           && poi_in(p, -1)) {
             V->sel = i;
             if(!p->exact) { memcpy(p->t, V->keep.t, sizeof p->t); p->exact = V->keep.exact; }
         }
     }
     V->kept = false;
-    if(V->mode == M_POINTS && (V->sel < 0 || V->sel >= V->npoi)) V->sel = poi_next(col_x(CW / 2), 0);
+    if(V->mode == M_POINTS && (V->sel < 0 || V->sel >= V->npoi)) {
+        V->sel = poi_next(col_x(CW / 2), 0);
+        if(V->sel >= 0 && !poi_on(&V->poi[V->sel], -1)) {         /* the nearest is off the screen: one on it, if any */
+            int best = -1;
+            for(int i = 0; i < V->npoi; i++)
+                if(poi_on(&V->poi[i], V->cur) && (best < 0 || fabs(V->poi[i].x - col_x(CW / 2)) < fabs(V->poi[best].x - col_x(CW / 2)))) best = i;
+            if(best >= 0) V->sel = best;
+        }
+    }
 }
 
 static void forget(void)
@@ -945,7 +990,7 @@ static void pan(int dx, int dy)
 {
     V->ox += dx; V->oy += dy;
     V->changed = true;
-    if(OS_SLOW) { forget(); return; }
+    if(OS_SLOW || abs(dx) >= CW || abs(dy) >= CH) { forget(); return; }
     /* the picture and the values move; what comes in is plotted */
     if(dx) {
         int n = abs(dx);
@@ -976,9 +1021,19 @@ static void pan(int dx, int dy)
         V->poi_old = true;
         return;
     }
+    memset(V->dirty, 0, sizeof V->dirty);
     for(int k = 0; k < V->nf; k++) prepare(k);
     if(dx) paint(c0, c1, 0, CH - 1);
     if(dy) paint(0, CW - 1, r0, r1);
+    /* and the columns where a kept sample changed (a bend that came on to the screen, a jump seen now) */
+    for(int c = 0; c < CW; c++) {
+        int e = c;
+        if(!V->dirty[c + CM] || (dx && c >= c0 && c <= c1)) continue;
+        while(e + 1 < CW && V->dirty[e + 1 + CM] && !(dx && e + 1 >= c0 && e + 1 <= c1)) e++;
+        paint(c, e, 0, CH - 1);
+        c = e;
+    }
+    memset(V->dirty, 0, sizeof V->dirty);
     if(dx && !V->poi_old) {
         /* the points that went out leave; the strip is searched */
         poi_t sel;
@@ -987,10 +1042,11 @@ static void pan(int dx, int dy)
         int n = 0;
         for(int i = 0; i < V->npoi; i++) {
             int c = x_col(V->poi[i].x);
-            if(c >= -3 && c <= CW + 2) V->poi[n++] = V->poi[i];
+            if(c >= -7 && c <= CW + 6) V->poi[n++] = V->poi[i];
         }
         V->npoi = n;
-        poi_scan(c0 - 1, c1);
+        /* (a whole plot searches columns -3..CW+2: a point just off an edge is known on both ways here) */
+        if(dx > 0) poi_scan(CW + 2 - dx, CW + 2); else poi_scan(-4, -4 - dx);
         V->sel = -1;
         for(int i = 0; had && i < V->npoi; i++)
             if(V->poi[i].x == sel.x && V->poi[i].kind == sel.kind && V->poi[i].a == sel.a && V->poi[i].b == sel.b) V->sel = i;
@@ -1025,6 +1081,17 @@ static void zoom(bool in, int px, int py, bool xtoo)
     grid_setup();
     forget();
     present();
+}
+
+/* a point above or below the screen: the picture moves up or down to it */
+static void follow(double y)
+{
+    double g = (V->ay - y) / V->uy - V->oy;
+    if(!(g > -1e6 && g < 1e6)) return;
+    int r = (int)floor(g), dy = 0;
+    if(r < 12) dy = -((CH / 2 - r + PAN - 1) / PAN) * PAN;
+    if(r > CH - 13) dy = ((r - CH / 2 + PAN - 1) / PAN) * PAN;
+    if(dy) pan(0, dy);
 }
 
 static void pin_add(poi_t const *p)
@@ -1069,6 +1136,10 @@ static void show_working(void)
 static void sim_poi_dump(void)
 {
     if(!getenv("SIM_POI")) return;
+    if(getenv("SIM_ST"))
+        for(int k = 0; k < V->nf; k++)
+            for(int c = -CM; c < CW + CM; c++)
+                fprintf(stderr, "ST %d %d %02x %.9g\n", k, c, STT(k)[c], (STT(k)[c] & ST_MASK) == ST_VAL || (STT(k)[c] & ST_MASK) == ST_END ? SY(k)[c] : 0.0);
     fprintf(stderr, "POIS %d\n", V->npoi);
     for(int i = 0; i < V->npoi; i++) {
         poi_t *p = &V->poi[i];
@@ -1121,6 +1192,10 @@ void gt_explore(void)
         if(OS_SLOW) forget();
         if(settle(true)) {
             resel();
+            if(v->mode == M_POINTS && v->sel >= 0) {
+                follow(v->poi[v->sel].y);
+                if(v->stale) continue;          /* it went far: plotted first */
+            }
             if(v->mode == M_POINTS && v->sel >= 0 && !v->poi[v->sel].t[0]) poi_dec(&v->poi[v->sel]);
 #ifdef M2_HOST
             sim_poi_dump();
@@ -1171,12 +1246,14 @@ void gt_explore(void)
             if(k == K_LEFT || k == K_RIGHT) {
                 int d = k == K_RIGHT ? 1 : -1;
                 int n = poi_next(at ? at->x : col_x(CW / 2), d);
-                if(n >= 0) { v->sel = n; v->kept = false; }
+                if(n >= 0) { v->sel = n; v->kept = false; follow(v->poi[n].y); }
                 else {
                     /* none that way on the screen: it moves on, and keeps to this point or takes the first that comes in */
                     pan(d * PAN, 0);
-                    if(!v->stale && !v->poi_old && (v->sel < 0 || !poi_on(&v->poi[v->sel], v->cur)))
+                    if(!v->stale && !v->poi_old && (v->sel < 0 || !poi_in(&v->poi[v->sel], v->cur))) {
                         v->sel = poi_next(col_x(d > 0 ? CW - PAN - 1 : PAN), d);
+                        if(v->sel >= 0) follow(v->poi[v->sel].y);
+                    }
                 }
             }
             if(k == K_UP || k == K_DOWN) {
@@ -1184,6 +1261,7 @@ void gt_explore(void)
                 v->cur = (v->cur + (k == K_DOWN ? 1 : v->nf - 1)) % v->nf;
                 v->sel = poi_next(x, 0);
                 v->kept = false;
+                if(v->sel >= 0) follow(v->poi[v->sel].y);
             }
             if((k == K_OK || k == K_EXE) && have) {
                 if(!v->poi[v->sel].exact) poi_text(&v->poi[v->sel]);
@@ -1198,6 +1276,10 @@ void gt_explore(void)
                 if(v->tcol > CW - 1) { pan(PAN, 0); v->tcol -= PAN; }
             }
             if(k == K_UP || k == K_DOWN) v->cur = (v->cur + (k == K_DOWN ? 1 : v->nf - 1)) % v->nf;
+            if(k == K_LEFT || k == K_RIGHT || k == K_UP || k == K_DOWN) {
+                double y;
+                if(fev(v->cur, col_x(v->tcol), &y)) follow(y);
+            }
             if(k == K_OK || k == K_EXE) {
                 poi_t p;
                 memset(&p, 0, sizeof p);

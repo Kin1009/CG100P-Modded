@@ -9,6 +9,9 @@
                                   and a key that comes during a plot ("!KEY") ends on the same frame
     tests/cleartest.py --poi      the points of interest of 20 function sets against SymPy
                                   (needs SymPy: ~/dev/cg100/venv/bin/python3 tests/cleartest.py --poi)
+    tests/cleartest.py --fuzz N   N random key sequences in each of 6 function sets, compared the same way
+                                  (FUZZ_SEED=word: other sequences; COST_SIM=path: another build, such as one
+                                  made with -fsanitize=address,undefined)
     tests/cleartest.py --update   write cleartest_expected.txt and cleartest_cost.txt (after LOOKING
                                   at the frames: --shots DIR writes them as PNG)
 """
@@ -120,6 +123,38 @@ def check():
             n += 1
             if a != b or rb: bad += 1; print('DIFFERENT when interrupted', name)
     print('cleartest check: %d frames, %d different' % (n, bad))
+    return not bad
+
+def fuzz(n):
+    import random
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ('LEFT RIGHT UP DOWN ' * 5 + 'PLUS MINUS OK ' * 3 + 'XTT BACK MUL DIV EXE OK').split()
+    sets = [(G, {}), (RAT, {}), (ROOT, {}), ('SIN XTT RPAR EXE COS XTT RPAR EXE', {'SIM_DEG': '1'}),
+            ('SHIFT EXP XTT RPAR EXE EXP XTT RIGHT EXE FRAC 1 DOWN XTT SQUARE RIGHT EXE', {}), (G, {'SIM_FULL': '1'})]
+    jobs = []
+    for si, (f, env) in enumerate(sets):
+        rnd = random.Random('%d%s' % (si, os.environ.get('FUZZ_SEED', '')))
+        for _ in range(n):
+            ks, depth = [], 0
+            for _ in range(rnd.randint(1, 14)):
+                k = rnd.choice(pool)
+                # (BACK from Moving leaves Explore: the sequence stays inside it)
+                if k == 'BACK' and depth == 0: continue
+                if k in ('OK', 'XTT', 'EXE') and depth == 0: depth = 1
+                elif k == 'BACK': depth = 0
+                elif k == 'XTT': depth = 0 if depth else 1
+                ks.append(k)
+            jobs.append((f, ' '.join(ks), env))
+    def one(j):
+        f, keys, env = j
+        a, _, ra = run(f, keys, env)
+        b, _, rb = run(f, keys, dict(env, SIM_SLOW='1'))
+        return (j, a == b and ra == 0 and rb == 0, ra, rb)
+    bad = 0
+    with ThreadPoolExecutor(16) as ex:
+        for j, same, ra, rb in ex.map(one, jobs):
+            if not same: bad += 1; print('DIFFERENT (exit %d, %d)' % (ra, rb), j[2], j[0], '|', j[1])
+    print('cleartest fuzz: %d sequences, %d different' % (len(jobs), bad))
     return not bad
 
 # --- points of interest against SymPy ---------------------------------------------------
@@ -243,6 +278,7 @@ def poi_main():
 if __name__ == '__main__':
     a = sys.argv[1:]
     if '--check' in a: ok = check()
+    elif '--fuzz' in a: ok = fuzz(int(a[a.index('--fuzz') + 1]))
     elif '--poi' in a: ok = poi_main()
     else: ok = main_frames('--update' in a, a[a.index('--shots') + 1] if '--shots' in a else None)
     sys.exit(0 if ok else 1)

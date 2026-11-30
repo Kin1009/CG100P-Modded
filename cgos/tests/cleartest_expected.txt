@@ -6,10 +6,10 @@ axis-off f95673cd7657c247
 zoom-in e3d2698ee9259772
 zoom-out 61231f5bbda85a0e
 zoom-pan 993ef77ee67ee516
-points 2a09ac7c4ea7e805
-points-step 90fea627b770e6ad
-points-walk 624ab4ef2f6d2632
-points-zoom 44126a67d90971d4
+points c22fcd459b6e2cfe
+points-step e02e657525dfb6ce
+points-walk 41e771df17dc7ee0
+points-zoom 755bec4e62e106af
 trace 9791cfd4634a0bc4
 trace-edge 586f8e84b15c2be2
 working 4e0674ff60d5c35b
@@ -17,6 +17,6 @@ asymptotes 3b3bb3057c6919e4
 asymptotes-z 3f21c09e9dac70f3
 ends cfdf1471a108734b
 degrees eeb5491f0416743e
-one-line 84a4def8937fab21
+one-line 4a77b29cd1372120
 back 595d8753cce8f5eb
 back-trace 0bdab581dca53b21
