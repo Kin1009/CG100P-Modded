@@ -25,6 +25,16 @@
 - inttest.py (SymPy): every integral in inttest_cases.txt must integrate and differentiate back.
 - castest.py (needs SymPy: ~/dev/cg100/venv/bin/python tests/castest.py): the symbolic core against SymPy.
 
+## printf on the calculator (BC1)
+
+- The calculator's libc (fxlibc) has no `*` width or precision in printf (`"%.*s"`, `"%0*d"`): it skips the star and takes
+  the count as the next argument, so `"%.*s"` prints whatever is in memory at address <count>. Never use a star: cut strings
+  with memcpy. The simulator's snprintf/sprintf refuse it the same way (`sim/fxprintf.h`: the text becomes `F@FFGF!$R~tGf`
+  and a `SIM:` line goes to stderr), so it shows in the screen suites.
+- titletest.py: the titles of popups two and three levels deep in Graph&Table, Calculate (Catalog, Settings, Matrix),
+  Equation, Formula Solver, Statistics, Distribution and Recursion, read from what is drawn (`SIM_TEXTLOG=1`: every os_text
+  string on stderr), and no starred printf format in src/ or lib/.
+
 ## Speed (P1)
 
 The calculator is slow and the simulator is not, so speed is measured as cost, not felt.

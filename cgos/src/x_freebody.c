@@ -2186,7 +2186,13 @@ static bool solve(void)
                         skip = s[k] == ' ';
                     }
                 if(!cut) break;
-                snprintf(part, sizeof part, "%s%.*s", s != whole ? " " : "", cut, s);
+                {   /* (no "%.*s": fxlibc has no '*') */
+                    int lead = s != whole, len = cut;
+                    if(len > (int)sizeof part - 1 - lead) len = sizeof part - 1 - lead;
+                    part[0] = ' ';
+                    memcpy(part + lead, s, len);
+                    part[lead + len] = 0;
+                }
                 expr_t *l = m2_new(NULL, 0, false);
                 cursor_t lc = { l, 0 };
                 m2_insert_string(&lc, part);
