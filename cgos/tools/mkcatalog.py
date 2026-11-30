@@ -117,6 +117,114 @@ CALC_ORDER = ['diff()', 'integrate()', 'binomial()', 'series()', 'sumseries()', 
 ALG_SIGNS = [('Less Than (<)', '<'), ('Greater Than (>)', '>'), ('Less or Equal (\x10)', '\x10'),
              ('Greater or Equal (\x12)', '\x12')]
 
+# --- command help: ONE table for the hint bar (catalog.c cat_hint), the argument check before a CG100+
+# command runs (cas_cmd.c) and the search's keywords (catalog.c catalog_search).
+#   name or All label: (arguments, keywords)
+# arguments: "name:type[:note]" separated by commas; "?" in front: may be left out; a last "*": more may follow.
+# types: e expression, q equation, s letter, n whole number, v number, p point (x,y), c vector (a,b,c),
+#        l list, m matrix, x anything. A note never holds a comma. Only p, c, l, m (and a list where e, q, s, n,
+#        v belongs) are checked before the command runs; the rest is for the hint bar.
+TT = 'T:e:x in terms of T,y:e:y in terms of T'.replace('T:e', 'x:e', 1)
+HELP = {
+ 'binomial': ('f:e:like (1+2x)^5,?letter:s,?terms:n:powers up to this (1 to 12)', 'expansion power bracket'),
+ 'diff': ('f:e,?letter:s', 'differentiate gradient dy/dx'),
+ 'expand': ('f:e', 'brackets multiply out'),
+ 'factor': ('f:e', 'factorise brackets'),
+ 'integrate': ('f:e,?letter:s,?from:v,?to:v', 'integral area antiderivative'),
+ 'partfrac': ('f:e:a fraction,?letter:s', 'split'),
+ 'series': ('f:e,?letter:s,?terms:n:powers up to this (1 to 12)', 'taylor expansion'),
+ 'simplify': ('f:e', 'tidy cancel collect'),
+ 'simult': ('eq1:q,eq2:q,?eq3:q', 'pair linear quadratic'),
+ 'solve': ('equation:x:an equation or an inequality,?letter:s', 'roots equation inequality quadratic'),
+ 'trigsolve': ('equation:q,?letter:s,?from:v,?to:v', 'sin cos tan interval'),
+ 'rform': ('f:e:a sin x + b cos x,?letter:s,?form:n:1 Rsin(x+a) 2 Rsin(x-a) 3 4 Rcos', 'harmonic rsin rcos'),
+ 'dsolve': ("f:x:dY/dx equals this (in x and Y),?x0:v:the curve passes (x0; y0),?y0:v:the curve passes (x0; y0)", 'differential equation ode separable'),
+ 'dsolve2': ("a:v:aY''+bY'+cY=f,b:v:aY''+bY'+cY=f,c:v:aY''+bY'+cY=f,?f:e:the right-hand side,?Y0:v:Y at x=0,?D0:v:Y' at x=0", 'second order differential ode'),
+ 'binomtest': ('x:n:successes seen,n:n:trials,p:v:p under H0,level:v:like 0.05,?tail:n:1 p<p0  2 p>p0  3 both', 'hypothesis critical region significance'),
+ 'compsq': ('f:e:a quadratic,?letter:s', 'completing vertex turning point'),
+ 'polydiv': ('f:e:the polynomial,divisor:e', 'division quotient remainder algebraic'),
+ 'sumseries': ('term:e,letter:s:the letter summed over,from:v,to:v', 'sigma'),
+ 'newton': ('f:e:f(x) where f(x)=0 is wanted,start:v,?steps:n:up to 20', 'iteration root'),
+ 'trap': ('f:e,from:v,to:v,strips:n', 'area estimate ordinates'),
+ 'implicit': ('equation:q:in x and Y', 'differentiation dy/dx'),
+ 'paramdiff': (TT, 'gradient differentiate'),
+ 'verify': ('left:e,right:e', 'prove check identities'),
+ 'limit': ('f:e,value:x:what x goes to (or: letter then value),*', 'tends approaches'),
+ 'inverse': ('f:e,?letter:s', 'f-1'),
+ 'texpand': ('f:e', 'compound double angle'),
+ 'rationalise': ('f:e', 'surd denominator rationalize'),
+ 'logcombine': ('f:e', 'laws ln single logarithm'),
+ 'signchange': ('f:e,a:v,b:v', 'root interval between'),
+ 'showthat': ('start:x,target:x:the printed result', 'prove hence'),
+ 'statpts': ('f:e,?letter:s', 'turning maximum minimum max min nature inflection'),
+ 'firstp': ('f:e,?letter:s', 'derivative limit h'),
+ 'factorthm': ('f:e:the polynomial,a:v:tests the factor (x-a)', 'remainder'),
+ 'induct': ('term:e:in R,sum:e:the formula in N', 'proof prove'),
+ 'fnrange': ('f:e,from:v,to:v', 'greatest least domain'),
+ 'dtable': ('x:l:the x values,P:l:their probabilities', 'random variable expectation variance mean probability distribution'),
+ 'cpdf': ('f:e:the pdf (k allowed),from:v,to:v', 'density expectation variance median random variable'),
+ 'mdet': ('M:m', 'matrix singular'),
+ 'minv': ('M:m', 'matrix'),
+ 'vangle': ('u:c,v:c', 'dot scalar product'),
+ 'vmeet': ('A:c:a point on line 1,D:c:the direction of line 1,B:c:a point on line 2,E:c:the direction of line 2', 'intersect intersection skew parallel vector'),
+ 'vplane': ('P:c,Q:c,R:c', 'normal vector equation'),
+ 'vdist': ('P:c:the point,A:c:a point on the line,D:c:the direction of the line', 'perpendicular shortest vector'),
+ 'zsolve': ('equation:q:in Z; W stands for z*', 'complex conjugate'),
+ 'pcart': (TT, 'eliminate equation'),
+ 'parea': (TT + ',from:v:T at the start,to:v:T at the end', 'integral'),
+ 'fixedpt': ('g:e:from x = g(x),start:v,?steps:n:up to 30', 'cobweb staircase converge'),
+ 'transf': ('f:e:the curve before,g:e:the curve after', 'translation stretch reflection graph'),
+ 'circle': ('equation:q:in X and Y', 'completed square'),
+ 'circle3': ('P:p,Q:p,R:p', 'three circumcircle equation centre radius'),
+ 'rth': ('r:n:successes,n:n:the trial of the r-th,p:v', 'negative binomial probability'),
+ 'vtri': ('A:c,B:c,C:c', 'area sides right angle isosceles'),
+ 'linmodel': ('form:n:1 for y=ax^n  2 for y=ab^x,P:p:on the straight-line graph,Q:p:on the straight-line graph', 'log logarithm straight line reduce'),
+ 'leastn': ('p:v:chance of success each time,target:v:P(at least one) must pass this', 'probability smallest'),
+ 'cis': ('term:e,letter:s,from:v,?to:v', 'complex cos sin de moivre'),
+ 'cisbin': ('term:e,letter:s,n:v', 'complex cos sin de moivre'),
+ 'rootpat': ('f:e:a cubic or quartic,roots:x:like A then 1/A then B,*', 'sum product roots'),
+ 'seriesx': ('f:e,?power:n:highest power (1 to 8),?x:v:a value to put in', 'maclaurin standard validity'),
+ 'binterm': ('f:e:like (2x+3/x)^6,power:v:the power of x wanted', 'coefficient independent constant term'),
+ 'dsolvec': ("a:v:aY''+bY'+cY=f,b:v:aY''+bY'+cY=f,c:v:aY''+bY'+cY=f,*", 'second order boundary differential ode'),
+ 'dsolvesys': ("p:v:x'=px+qy,q:v:x'=px+qy,r:v:y'=rx+sy,s:v:y'=rx+sy,?x0:v:x at T=0,?y0:v:y at T=0", 'coupled simultaneous differential ode'),
+ 'intsub': ('f:e,sub:q:U=g(x) or x=g(U),*', 'integration'),
+ 'intparts': ('f:e,*', 'integration product'),
+ 'intform': ('f:x,*', 'integration show printed'),
+ 'meanval': ('f:e,from:v,to:v,?printed:x:the printed value to check', 'average integral'),
+ 'rmsval': ('f:e,from:v,to:v,?printed:x:the printed value to check', 'root mean square'),
+ 'deprop': ('Q:x:the quantity (a letter),rate:x:its rate is proportional to this,sign:x:1 or 2; with - if Q falls,*', 'differential equation proportional growth decay'),
+ 'detank': ('volume:x,in:x:flow in,out:x:flow out,solute:x:solute coming in,?printed:x', 'differential equation mixing salt'),
+ 'deforce': ("mass:x,forces:x,form:x:1 dV/dT 2 VdV/dx 3 x'' 4 d(V^2)/dx,?printed:x", 'differential equation newton resistance'),
+ 'derates': ('relation:q:like V=g(H),known:s:V or H: the one whose rate is given,rate:x,?more:x:H=value or the printed form', 'connected related rates chain rule'),
+}
+SG, MU, LA = '\xe6\x51', '\xe6\x4b', '\xe6\x4a'
+LU = 'lower:v,upper:v,'
+OSHELP = {
+ 'GCD(,)': ('a:n,b:n', 'hcf highest common factor'), 'LCM(,)': ('a:n,b:n', 'lowest common multiple'),
+ 'MOD(,)': ('n:n,m:n:the divisor', ''), 'MOD_Exp(,,)': ('n:n,p:n:the power,m:n:the divisor', ''),
+ 'RanInt#(,)': ('from:n,to:n,?count:n', 'dice'), 'RanNorm#(,)': (SG + ':v,' + MU + ':v,?count:n', ''),
+ 'RanBin#(,)': ('n:n,p:v,?count:n', ''), 'RanList#()': ('count:n', ''), 'RanSamp#(,)': ('list:x,count:n', ''),
+ 'FMin(,,)': ('f:e,from:v,to:v', ''), 'FMax(,,)': ('f:e,from:v,to:v', ''), 'SolveN()': ('equation:x', 'roots'),
+ 'NormPD()': ('x:v,?' + SG + ':v,?' + MU + ':v', ''), 'NormCD(,)': (LU + '?' + SG + ':v,?' + MU + ':v', 'probability'),
+ 'InvNormCD()': ('area:v:the area to the left,?' + SG + ':v,?' + MU + ':v', ''),
+ 'tPD(,)': ('x:v,df:v', ''), 'tCD(,,)': (LU + 'df:v', ''), 'InvTCD(,)': ('area:v,df:v', ''),
+ 'ChiPD(,)': ('x:v,df:v', 'chi squared'), 'ChiCD(,,)': (LU + 'df:v', 'chi squared'), 'InvChiCD(,)': ('area:v,df:v', 'chi squared'),
+ 'FPD(,,)': ('x:v,ndf:v,ddf:v', ''), 'FCD(,,,)': (LU + 'ndf:v,ddf:v', ''), 'InvFCD(,,)': ('area:v,ndf:v,ddf:v', ''),
+ 'BinomialPD(,)': ('x:n:P(X=x),n:n,p:v', 'probability'),
+ 'BinomialCD(,)': ('x:n:P(X' + '\x10' + 'x); or lower then upper,n:n,p:v', 'probability cumulative'),
+ 'InvBinomialCD(,,)': ('area:v,n:n,p:v', ''),
+ 'PoissonPD(,)': ('x:n:P(X=x),' + LA + ':v', ''), 'PoissonCD(,)': ('x:n:P(X' + '\x10' + 'x); or lower then upper,' + LA + ':v', ''),
+ 'InvPoissonCD(,)': ('area:v,' + LA + ':v', ''),
+ 'GeoPD(,)': ('x:n:P(X=x),p:v', ''), 'GeoCD(,)': ('x:n:P(X' + '\x10' + 'x); or lower then upper,p:v', ''), 'InvGeoCD(,)': ('area:v,p:v', ''),
+ 'HypergeoPD(,,,)': ('x:n,n:n,M:n,N:n', ''), 'InvHypergeoCD(,,,)': ('area:v,n:n,M:n,N:n', ''),
+ 'Pol(,)': ('x:v,y:v', 'polar'), 'Rec(,)': ('r:v,' + '\xe6\x47' + ':v', 'cartesian'), 'RndFix()': ('value:v,places:n', 'decimal places'),
+ 'DotP(,)': ('u:x,v:x', 'scalar'), 'CrossP(,)': ('u:x,v:x', ''), 'Angle(,)': ('u:x,v:x', ''),
+ 'Augment(,)': ('A:x,B:x', ''), 'Fill(,)': ('value:v,M:x', ''),
+ 'd/d\x90(,)': ('', 'differentiate gradient'), '\xe6\xbb(,,)': ('', 'integral area integrate'), '\xe5Q(,,,)': ('', 'sigma sum series'),
+ '\x86()': ('', 'square root sqrt'), 'logab(,)': ('', 'logarithm base'), 'ln()': ('', 'natural logarithm'), 'Abs()': ('', 'modulus'),
+ '\x1c': ('', 'ncr choose'), '\xe5\xb1': ('', 'npr arrangements'),
+}
+
 # --- what an item inserts, when it is not just its text (catalog.c's A_...) -------
 ACT = {'TEXT': 0, 'ABS': 1, 'DERIV': 2, 'DERIV2': 3, 'INTEG': 4, 'SUM': 5, 'LOGB': 6, 'EPOW': 7,
        'POW10': 8, 'CBRT': 9, 'SQRT': 10, 'NROOT': 11, 'INV': 12, 'SQR': 13, 'POWB': 14,
@@ -369,6 +477,20 @@ def arr(vals, fmt, per=14):
         out.append('    ' + ' '.join(fmt % v + ',' for v in vals[i:i + per]))
     return '\n'.join(out)
 
+# the command help, as catalog.c reads it
+for lab, name, before in ALGEBRA:
+    assert lab[:-2] in HELP, 'no HELP for ' + lab
+help_rows = [(alg_item[n + '()'], s, k) for n, (s, k) in HELP.items()] + [(index[B(l)], s, k) for l, (s, k) in OSHELP.items()]
+help_rows.sort()
+for it, s, k in help_rows:
+    for a in filter(None, s.split(',')):
+        assert a == '*' or (len(a.split(':')) >= 2 and a.split(':')[1] in 'eqsnvpclmx' and len(a.split(':', 2)[-1]) <= 44), a
+help_text = bytearray()
+help_off = []
+for it, s, k in help_rows:
+    help_off.append(len(help_text))
+    help_text.extend(B(s) + b'\0' + B(k) + b'\0')
+help_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in help_text)
 own_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in own)
 h = ['/* Generated by tools/mkcatalog.py from the lists of the real OS 02.20: do not edit. */',
      '#pragma once', '#include <stdint.h>', '',
@@ -392,7 +514,12 @@ h = ['/* Generated by tools/mkcatalog.py from the lists of the real OS 02.20: do
      '#define CAT_NAMED %d' % named,
      'static uint16_t const cat_refs[%d] = {' % len(entries), arr([r for n, r in entries], '0x%04x', 12), '};',
      'static uint16_t const cat_names[CAT_NAMED] = {', arr([n for n, r in entries[:named]], '0x%04x', 12), '};',
-     'static char const cat_own[] = "%s";' % own_c, '']
+     'static char const cat_own[] = "%s";' % own_c,
+     '/* command help (HELP and OSHELP): the item, and where its "arguments\\0keywords\\0" start in cat_help_text */',
+     '#define CAT_HELP_N %d' % len(help_rows),
+     'static uint16_t const cat_help_item[CAT_HELP_N] = {', arr([r[0] for r in help_rows], '%d'), '};',
+     'static uint16_t const cat_help_off[CAT_HELP_N] = {', arr(help_off, '%d'), '};',
+     'static char const cat_help_text[] = "%s";' % help_c, '']
 open(os.path.join(HERE, '..', 'src', 'catalog_data.h'), 'w').write('\n'.join(h))
 size = 3 * len(labels) + 56 + 6 * len(table) + 2 * (len(entries) + named) + len(own)
 print('%d items, %d menus, %d rows, %d own bytes: about %d bytes of tables' % (len(labels), len(table), len(entries), len(own), size))

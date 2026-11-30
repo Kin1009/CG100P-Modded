@@ -200,6 +200,8 @@ void cas_show(cx a, struct expr *out);
    and write the result. Returns false if the line is not one (then the
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
+/* set by cas_line: ev_reason says what a command's arguments must be, and is shown whatever Settings > Error Reasons says */
+extern bool cas_reason_show;
 
 /* Ans: a symbolic answer is kept (as bytes) until the next answer.
    cas_set_ans(0) = Ans is the evaluator's number again, which the parser gets

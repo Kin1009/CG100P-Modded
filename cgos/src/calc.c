@@ -52,7 +52,9 @@ extern bopti_image_t img_tabs_vec, img_tabs_mat, img_status_list;
 void popup_dim(void);
 
 #define TOP       24      /* first content row with text */
-#define BOTTOM    at_bottom(192)
+#define BOTTOM    (at_bottom(192) - hint_h)
+static int hint_h;        /* rows of the hint bar above the tab bar (CG100+: the arguments of the command at the cursor) */
+static int hint_help = -1, hint_arg;
 #define RIGHT     at_right(377)   /* results end just before this x */
 #define GAP       3
 #define MAXHIST   30
@@ -318,8 +320,19 @@ static void line_span(int k, int *top, int *h)
 
 #define VIEW (BOTTOM - TOP)
 
+/* CG100+: the cursor is inside a command's brackets: its arguments are named in a bar above the tabs */
+static void hint_update(void)
+{
+    hint_help = -1;
+    hint_h = 0;
+    if(!os_extras || tab || sel >= 0 || !line) return;
+    hint_help = cat_hint_find(line, &cur, &hint_arg);
+    if(hint_help >= 0) hint_h = CAT_HINT_H;
+}
+
 static void keep_visible(void)
 {
+    hint_update();
     int H = total_height();
     if(sel < 0) { scroll = H > VIEW ? H - VIEW : 0; return; }
     int t, h;
@@ -332,7 +345,7 @@ static void keep_visible(void)
 
 static void scrollbar(void)
 {
-    int H = total_height(), y0 = 24, y1 = at_bottom(190), track = y1 - y0 + 1;
+    int H = total_height(), y0 = 24, y1 = BOTTOM - 2, track = y1 - y0 + 1;
     if(H > VIEW) {
         int len = track * VIEW / H;
         int top = y0 + (2 * scroll * track + H) / (2 * H);
@@ -349,6 +362,7 @@ static void draw_screen(void);
 void working_view(expr_t const *q, expr_t *const *work, int nwork)
 {
     int top = 0, hx = 0;
+    hint_h = 0;
     key_wait_release();
     while(1) {
         os_clear();
@@ -405,6 +419,7 @@ static void draw(void)
 static void draw_screen(void)
 {
     os_clear();
+    hint_update();
     if(tab) { draw_list_tab(); return; }
     os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg
               : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);
@@ -500,6 +515,7 @@ static void draw_screen(void)
     m2_clip(0, FR_H - 1);
 
     scrollbar();
+    if(hint_help >= 0) cat_hint_draw(hint_help, hint_arg, FR_X, FR_Y + BOTTOM + 1, FR_W);
     os_tabs(&img_calc_tabs);
 }
 
@@ -517,6 +533,29 @@ static void error_popup(char const *msg)
             static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
             if(v) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + c] = col[v];
         }
+    /* why (Settings > Error Reasons; a CG100+ command's own reason: always). A
+       reason too wide for one row, or written with a line break, takes two rows
+       beside the icon, and the title moves up */
+    char r1[64] = "";
+    char const *r2 = NULL;
+    if((set_reasons || cas_reason_show) && ev_reason) {
+        char const *cut = strchr(ev_reason, '\n');
+        int n1 = cut ? (int)(cut - ev_reason) : (int)strlen(ev_reason);
+        if(n1 > (int)sizeof r1 - 1) n1 = sizeof r1 - 1;
+        memcpy(r1, ev_reason, n1);
+        r1[n1] = 0;
+        if(cut) r2 = cut + 1;
+        else if(os_text_width(OSF_MENU, r1) > 296) {
+            int at = -1;
+            for(int i = n1 - 1; i > 0 && at < 0; i--) {
+                if(r1[i] != ' ') continue;
+                r1[i] = 0;
+                if(os_text_width(OSF_MENU, r1) <= 274) at = i;
+            }
+            if(at >= 0) r2 = ev_reason + at + 1;
+            else { memcpy(r1, ev_reason, n1); r1[n1] = 0; }
+        }
+    }
     char const *nl = strchr(msg, '\n');        /* the OS's two-line messages */
     if(nl) {
         char l1[32];
@@ -527,9 +566,12 @@ static void error_popup(char const *msg)
         os_text(OS_X + 72, OS_Y + 86, OSF_MENU, OS_BLACK, l1);
         os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, nl + 1);
     }
-    else os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, msg);
-    if(set_reasons && ev_reason)            /* Settings > Error Reasons: say why */
-        os_text(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, ev_reason);
+    else os_text(OS_X + 72, OS_Y + (r2 ? 80 : 104), OSF_MENU, OS_BLACK, msg);
+    if(r2) {
+        os_text(OS_X + 72, OS_Y + 100, OSF_MENU, OS_BLACK, r1);
+        os_text(OS_X + 72, OS_Y + 120, OSF_MENU, OS_BLACK, r2);
+    }
+    else if(r1[0]) os_text(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, r1);
     dupdate();
     key_wait_release();
     key_wait();
@@ -945,6 +987,14 @@ os_next_t calc_run(void)
             if(mod == MOD_SHIFT) mod = MOD_ALOCK;           /* SHIFT ALPHA: alpha lock */
             else if(mod == MOD_ALPHA || mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) mod = MOD_NONE;
             else mod = MOD_ALPHA;
+            continue;
+        }
+        if(k == K_CATALOG && (mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) && os_extras) {
+            /* CG100+: SHIFT CATALOG (nothing on the OS) searches every Catalog item and command */
+            mod = mod == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_NONE;
+            sel = -1;
+            catalog_behind = draw_behind;
+            catalog_search(&cur);
             continue;
         }
         if((k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG) && mod != MOD_SHIFT) {
