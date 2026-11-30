@@ -100,8 +100,8 @@ New suite `cgos/tests/uxtest.py`, in baseline.txt at **451 of 451** (runs with t
 Checks run:
 - `cgos/tests/run.sh`: ALL AT BASELINE, 20 suites, no baseline lowered.
 - tooltest 340, formtest 255 + 402, fbtest 130, costtest 0 slower (424 keys), costtest --check 452 of 452: pass.
-- uxtest under the sanitizer build: 443 of 443 at the time (before the last 8 cases were added); 1502 random argument
-  lines (brackets, commas, Vct/Mat, Ans, 40-deep nesting) through the sanitizer build: no fault.
+- Sanitizer build (address + undefined), on the final code: uxtest 451 of 451, toktest 463 of 463, and 1502 random
+  argument lines (brackets, commas, Vct/Mat, Ans, 40-deep nesting): no fault.
 - `./build.sh cgos`: no error. CGOS.g3a 951,520 → **965,620 bytes** (+14,100).
 - NOT run: castest / inttest and the other SymPy suites, stat2math_test, slowcheck.sh (none of their code changed:
   the harnesses do not compile cas_cmd.c, catalog.c or calc.c). Nothing was tried on the real calculator.
