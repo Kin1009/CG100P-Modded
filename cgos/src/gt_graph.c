@@ -98,14 +98,29 @@ void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c)
     }
 }
 
+static uint32_t eval_wrote;     /* the variables gt_eval has set (the kept picture puts them back) */
+static bool memo_on;
+static expr_t const *memo_e;
+static char memo[256];
 /* e's value with variable var (ev_vars: x 26, theta 27, T 19, Y 24) set to v */
 double gt_eval(expr_t const *e, int var, double v, bool *ok)
 {
     char ascii[256];
-    m2_to_ascii(e, ascii, sizeof ascii);
+    char const *a = ascii;
+    /* speed: while one curve is drawn (y_curve) its formula's text is made
+       once, not for every point; a formula used inside it (y1 in y2) is not kept */
+    static int depth;
+    if(memo_on && !depth) {
+        if(e != memo_e) { m2_to_ascii(e, memo, sizeof memo); memo_e = e; }
+        a = memo;
+    }
+    else m2_to_ascii(e, ascii, sizeof ascii);
+    eval_wrote |= 1u << var;
     ev_vars[var].d = v; ev_vars[var].exact = false; ev_vars[var].n = 0; ev_vars[var].im = 0;
     double r;
-    *ok = ev_value(ascii, &r) && !isnan(r) && fabs(r) < 1e9;
+    depth++;
+    *ok = ev_value(a, &r) && !isnan(r) && fabs(r) < 1e9;
+    depth--;
     return r;
 }
 
@@ -329,6 +344,7 @@ static int row_of(double ry) { return ry < -2000 ? -2000 : ry > 2000 ? 2000 : (i
 static void y_curve(int i, uint16_t c, int style)
 {
     brush = style == GT_THICK ? 2 : style == GT_THIN ? 0 : 1;
+    memo_on = true; memo_e = NULL;
     double pr = 0;
     bool have = false;                    /* is there a sample to join to? */
     for(int x = CX0; x <= CX1; x += 3) {
@@ -363,14 +379,95 @@ static void y_curve(int i, uint16_t c, int style)
         pr = r;
         have = ok;
     }
+    memo_on = false;
     brush = 1;
 }
 
 #ifndef LABEL_NEG
 #define LABEL_NEG ((char)0x87)
 #endif
+/* Speed: the graph's picture (frame, grid, axes, numbers, curves: all that is
+   under the pointer, the guides, the sketches and the tab bar) is kept in one
+   buffer the size of the screen while the Graph tab is open (gt_graph_keep),
+   with a number made from everything it was drawn from. While that number is
+   the same, draw_graph copies the picture back and plots nothing. Not kept:
+   the table's points and Modify (they change on every key). No memory: it is
+   drawn each time, as before. */
+#include "settings.h"
+static uint16_t *kept;
+static uint32_t kept_key, kept_wrote;
+static value_t kept_var[4];             /* what the plot left in T, Y, x, theta */
+static uint8_t const plot_var[4] = { 19, 24, 26, 27 };
+static bool keep_on;
+static uint32_t key_add(uint32_t h, void const *data, int size)
+{
+    uint8_t const *b = data;
+    while(size-- > 0) h = (h ^ *b++) * 16777619u;
+    return h;
+}
+static uint32_t graph_key(void)
+{
+    char a[256];
+    double w[11] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl, tmin, tmax, tpitch,
+                     gt_shade_lo, gt_shade_hi };
+    /* (with the tab bar only the numbers under it are left out, see draw_graph:
+       the picture is the same with and without it, but for the "x" of an axis
+       below the window and for Full Screen) */
+    int16_t n[11] = { gt_shade_fn, gt_shade_fn2, 0, 0,
+                      os_full_screen || gt_ymin > 0 ? gt_no_tabs : 2, gt_bare_axes,
+                      os_full_screen, ev_angle, ev_complex, gt_nfn, gt_derivative };
+    uint32_t h = key_add(2166136261u, w, sizeof w);
+    h = key_add(h, n, sizeof n);
+    h = key_add(h, &gt_set, sizeof gt_set);
+    h = key_add(h, set_v, sizeof set_v);
+    /* the letters' values, but not the ones a plot runs through (T Y x theta) */
+    for(int v = 0; v < 29; v++)
+        if(v != 19 && v != 24 && v != 26 && v != 27) h = key_add(h, &ev_vars[v], sizeof ev_vars[v]);
+    for(int i = 0; i < gt_nfn; i++) {
+        uint8_t f[5] = { gt_fn[i].on, gt_fn[i].rel, gt_fn[i].style, gt_fn[i].colour, gt_fn[i].type };
+        h = key_add(h, f, 5);
+        for(int j = 0; j < 2; j++) {
+            expr_t const *e = j ? gt_fn[i].e2 : gt_fn[i].e;
+            a[0] = 0;
+            if(e) m2_to_ascii(e, a, sizeof a);
+            h = key_add(h, a, strlen(a) + 1);
+        }
+    }
+    return h;
+}
+void gt_graph_keep(bool on)
+{
+    keep_on = on;
+    if(!on) { free(kept); kept = NULL; }
+}
+static bool graph_kept(void)
+{
+    if(!keep_on || OS_SLOW) return false;
+    if(gt_points_mode || gt_modify.on) { gt_graph_keep(false); keep_on = true; return false; }
+    if(!kept || graph_key() != kept_key) return false;
+    memcpy(gint_vram, kept, sizeof(uint16_t) * DWIDTH * DHEIGHT);
+    COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+    /* a typed "7x" reads the x the plot ended on: leave the letters as it did */
+    for(int i = 0; i < 4; i++)
+        if((kept_wrote >> plot_var[i]) & 1) ev_vars[plot_var[i]] = kept_var[i];
+    return true;
+}
+static void graph_save(void)
+{
+    if(!keep_on || OS_SLOW || gt_points_mode || gt_modify.on) return;
+    if(!kept) kept = malloc(sizeof(uint16_t) * DWIDTH * DHEIGHT);
+    if(!kept) return;
+    memcpy(kept, gint_vram, sizeof(uint16_t) * DWIDTH * DHEIGHT);
+    COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+    kept_key = graph_key();
+    kept_wrote = eval_wrote;
+    for(int i = 0; i < 4; i++) kept_var[i] = ev_vars[plot_var[i]];
+}
+
 static void draw_graph(void)
 {
+    if(graph_kept()) goto over;
+    eval_wrote = 0;
     os_clear();
     os_status(&img_status_list);
     if(gt_shade_fn >= 0) shade_area();
@@ -487,7 +584,9 @@ static void draw_graph(void)
             /* not over the origin's O */
             if(gt_set.label && xon && py + 9 > ax + 6 && py < ax + 18) continue;
             /* (measured: none where the axis leaves no room left of it) */
-            if(fs || (lx >= GX0 && py >= 23 && py < (gt_no_tabs ? OS_H : 193))) {
+            /* (speed: a number wholly under the tab bar is drawn all the same,
+               the bar goes over it; so one kept picture serves both) */
+            if(fs || (lx >= GX0 && py >= 23 && py < OS_H)) {
                 graph_label(lx, py, t);
                 lasty = py;
             }
@@ -527,12 +626,17 @@ static void draw_graph(void)
     for(int i = 0; i < gt_nfn; i++) {
         if(pass == 0 && gt_fn[i].on && gt_fn[i].type && !m2_empty(gt_fn[i].e)) other_curve(i);
         if(!gt_yfn(i)) continue;
-        if((i == gt_hilite || i == gt_hilite2) != pass) continue;
-        /* picked graphs are drawn in the inverse of the colour of the one
-           being chosen (measured: blue gives yellow, red cyan, green magenta) */
-        y_curve(i, i == gt_hilite || i == gt_hilite2 ? (uint16_t)~gt_fcol(gt_hilite) : gt_fcol(i),
-                gt_fn[i].style);
+        /* (speed: the picked graphs are drawn again over the kept picture,
+           below; here every graph goes in its own colour, in one pass) */
+        if(pass) continue;
+        y_curve(i, gt_fcol(i), gt_fn[i].style);
     }
+    graph_save();
+over:
+    /* picked graphs are drawn in the inverse of the colour of the one
+       being chosen (measured: blue gives yellow, red cyan, green magenta) */
+    for(int i = 0; i < gt_nfn && !gt_points_mode; i++)
+        if((i == gt_hilite || i == gt_hilite2) && gt_yfn(i)) y_curve(i, (uint16_t)~gt_fcol(gt_hilite), gt_fn[i].style);
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
     gt_sketch_draw();
@@ -933,7 +1037,9 @@ static bool preset_menu(void (*under)(void))
         if(p < 0) return false;
         if(p < 3) break;
         popup_art = title_dots;
+        popup_art_whole = true;
         b = popup_list("\xe6\x9e > Pre-set Windows > Square", base, 2, 0, under);
+        popup_art_whole = false;
         popup_art = NULL;
         if(b >= 0) break;
     }
@@ -1270,10 +1376,11 @@ void gt_pan(void)
             os_clear();
             int ox = col - at_col, oy = row - at_row;
             /* only what was in the plot moves, and only inside it */
-            for(int y = 3; y < PICT_ROWS; y++) {
+            int xa = ox < 0 ? PX0 - ox : PX0, xb = ox > 0 ? PX1 - ox : PX1;    /* (speed: a row at a time) */
+            for(int y = 3; y < PICT_ROWS && xa <= xb; y++) {
                 if(y + oy < 3 || y + oy >= PICT_ROWS) continue;
-                for(int x = PX0; x <= PX1; x++)
-                    if(x + ox >= PX0 && x + ox <= PX1) plot(x + ox, 24 + y + oy, pict[y * FR_W + x]);
+                memcpy(gint_vram + DWIDTH * (FR_Y + 24 + y + oy) + FR_X + xa + ox, pict + y * FR_W + xa,
+                       sizeof *pict * (xb - xa + 1));
             }
         }
         else draw_graph();
@@ -1906,10 +2013,10 @@ void gt_range_check(void)
     static char const *const labels[3] = { "View Window", "Auto Zoom", "Cancel" };
     if(!nothing_to_draw()) return;
     int sel = 0;
+    bool under1 = true;
     key_wait_release();
     while(1) {
-        gt_draw_bare();
-        popup_dim();
+        popup_under(gt_draw_bare, &under1);
         popup_frame(35, 162);
         for(int r = 0; r < 19; r++)
             for(int k = -9; k <= 9; k++) {

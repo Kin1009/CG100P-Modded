@@ -245,6 +245,7 @@ static void text_tool(void)
             if(live >= 0) col += w;
             live = -1;
             m2_clear(e);
+            c.e = e;            /* (the cursor may have been inside a fraction that is gone now) */
             c.pos = 0;
             move(k, &col, &row);
             continue;

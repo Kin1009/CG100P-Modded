@@ -44,6 +44,18 @@ static inline int at_bottom(int y) { return y + FR_DB; }
 static inline int at_mid_x(int x)  { return x + FR_DR / 2; }
 static inline int at_mid_y(int y)  { return y + FR_DB / 2; }
 
+/* Keys on the calculator: key_wait_release() does not wait (keywait.c).
+   OS_KEYS_WAIT 1: lib's own, which stops until the key is let go. */
+#define OS_KEYS_WAIT 0
+#if !defined(M2_HOST) && !OS_KEYS_WAIT
+void os_keys_released(void);
+int os_key_wait(void);
+int os_key_wait_timeout(int ms);
+#define key_wait_release() os_keys_released()
+#define key_wait() os_key_wait()
+#define key_wait_timeout(ms) os_key_wait_timeout(ms)
+#endif
+
 /* A new screen: black panel, white frame. Every screen starts with it. */
 void os_clear(void);
 /* A 384-wide bar image at row y, over the frame's width: columns before
@@ -56,8 +68,19 @@ void os_status(bopti_image_t const *img);    /* the status bar, nothing moves ri
 void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge */
 #define OS_SPLIT 360        /* tab bars: the ->| arrow moves right */
 
+#include "cost.h"
+
 #define OS_WHITE 0xffff
 #define OS_BLACK 0x0000
+
+/* Speed, in a loop that unpacks a 2-bit panel (popup_panel.h, err_assets.h):
+   when bit index i starts a byte of four white pixels they are stored at
+   once (c: the loop's column, of w; x, y: where that pixel goes, in the
+   popup's coordinates) and the loop goes on after them */
+#define PANEL_WHITE4(bits, i, c, w, x, y) \
+    if(!((i) & 3) && (c) + 3 < (w) && (bits)[(i) >> 2] == 0x55) { \
+        uint16_t *p4_ = gint_vram + DWIDTH * (OS_Y + (y)) + OS_X + (x); \
+        p4_[0] = p4_[1] = p4_[2] = p4_[3] = OS_WHITE; c += 3; continue; }
 
 /* The 21 apps of the HOME screen, in the OS's order. */
 #define APP_COUNT 21
@@ -87,6 +110,15 @@ enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 void popup_dim(void);
+/* behind() and popup_dim() on the first pass of a popup's key loop only
+   (bool first = true before the loop): the panel drawn after it must cover
+   everything the loop draws */
+void popup_under(void (*behind)(void), bool *first);
+/* set round popup_draw: only the panel is drawn (the dimmed screen is there) */
+extern bool popup_keep_under;
+/* set with a popup_art that draws outside its own row (a title): popup_list
+   then draws the whole panel on every key */
+extern bool popup_art_whole;
 /* A message in the error panel, one or two lines (l2 may be NULL); any key closes it */
 void popup_message(char const *l1, char const *l2, void (*behind)(void));
 struct expr;

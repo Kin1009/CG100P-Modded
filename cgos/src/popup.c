@@ -197,12 +197,30 @@ static void badge_grey(int x, int y, int k, bool sel)
         }
 }
 
-static void draw(char const *title, popitem_t const *items, int n, int sel, int top,
-                 void (*behind)(void))
+/* Speed: a popup's key loop draws the screen behind it once (popup_under), and
+   popup_list then draws only the rows that a key changed: "rows" below is
+   ROWS_ALL for the whole popup, ROWS_LIST for the list inside the panel that
+   is already there (it scrolled), or the row that was lit before (it and the
+   row lit now are drawn again, and the row above each for its dotted line).
+   The panel is white inside, so a row is cleared with a white band. */
+bool popup_keep_under, popup_art_whole;
+#define ROWS_ALL  -1
+#define ROWS_LIST -2
+void popup_under(void (*behind)(void), bool *first)
+{
+    if(*first || OS_SLOW) { if(behind) behind(); popup_dim(); }
+    *first = false;
+}
+
+static void draw_rows(char const *title, popitem_t const *items, int n, int sel, int top,
+                 void (*behind)(void), int rows)
 {
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
-    behind();
-    popup_dim();
+    if(rows != ROWS_ALL) goto list;
+    if(!popup_keep_under || OS_SLOW) {
+        behind();
+        popup_dim();
+    }
     if(popup_whole_frame) {
         popup_frame(POP_Y, POP_H);
         if(sel != top) popup_row(ITEM0 - PITCH, false, true, false);   /* under the title */
@@ -211,6 +229,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         for(int r = 0; r < POP_H; r++)
             for(int c = 0; c < POP_W; c++) {
                 int i = r * POP_W + c;
+                PANEL_WHITE4(pop_panel, i, c, POP_W, POP_X + c, POP_Y + r)
                 int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
                 if(v) px(POP_X + c, POP_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
@@ -254,6 +273,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         os_text(OS_X + 191 - tw / 2, OS_Y + 45, OSF_MENU, OS_BLACK, title);
     }
 
+list:;
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
     int dx = checks ? 18 : 0;
@@ -263,6 +283,24 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
     for(int k = 0; k < POP_ROWS && top + k < n; k++) {
         int i = top + k, y = ITEM0 + PITCH * k;
         popitem_t const *it = &items[i];
+        if(rows >= 0 && i != sel && i != rows) {
+            /* the row above a row that changed: only its dotted line */
+            if(i + 1 != sel && i + 1 != rows) continue;
+            for(int x = 31; x <= 346; x++) px(x, y + 21, OS_WHITE);
+            if((it->flags & POP_PILL) ? i < n - 1
+               : (i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1)
+                for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
+            continue;
+        }
+        if(rows != ROWS_ALL) {
+            for(int r = k ? y - 3 : y - 4; r <= y + 21; r++) {
+                /* (the lit row's bar covers its band but for the cut corners) */
+                if(i == sel && !(it->flags & POP_PILL) && r != y - 4 && r != y + 21) continue;
+                uint16_t *p = gint_vram + DWIDTH * (OS_Y + r) + OS_X + 31;
+                for(int x = 31; x <= 346; x++) *p++ = OS_WHITE;
+            }
+            if(k == 0 && popup_whole_frame && sel != top) popup_row(ITEM0 - PITCH, false, true, false);
+        }
         bool s = (i == sel), lit = s;      /* lit: a pill row's button */
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
         if(it->flags & POP_PILL) {
@@ -274,8 +312,9 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         else if(s) {
             for(int r = y - 4; r <= y + 21; r++) {
                 bool edge = (r == y - 4 || r == y + 21);
+                uint16_t *row = gint_vram + DWIDTH * (OS_Y + r) + OS_X;    /* (speed: no check per pixel) */
                 for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++)
-                    px(x, r, OS_BLACK);
+                    row[x] = OS_BLACK;
             }
         }
         else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1) {
@@ -330,8 +369,11 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                     if((chevron_bits[r] >> (7 - b)) & 1) px(333 + b, y + 4 + r, fg);
     }
 
-    if(n > POP_ROWS) {
+    if(n > POP_ROWS && rows < 0) {
         int t0 = 68, t1 = 194, track = t1 - t0 + 1;
+        if(rows == ROWS_LIST)
+            for(int y = t0; y <= t1; y++)
+                for(int x = 349; x <= 351; x++) px(x, y, OS_WHITE);
         int len = track * POP_ROWS / n;
         /* measured over 10 rows in Distribution: 68, 80, 93, 105, 118, 131 */
         int y0 = popup_whole_frame ? t0 + (track - 1) * top / n : t0 + (track * top + n / 2) / n;
@@ -347,6 +389,12 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
     if(!drawing_only) dupdate();
+}
+
+static void draw(char const *title, popitem_t const *items, int n, int sel, int top,
+                 void (*behind)(void))
+{
+    draw_rows(title, items, n, sel, top, behind, ROWS_ALL);
 }
 
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
@@ -368,14 +416,19 @@ static int pick_key(int i)
 
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
 {
-    int top = 0;
+    int top = 0, was = ROWS_ALL, was_top = 0;
     if(sel < 0 || sel >= n) sel = 0;
     popup_typed = -1;
     key_wait_release();
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
-        draw(title, items, n, sel, top, behind);
+        if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
+        /* (art that draws outside its own row: the whole panel again, not the screen behind) */
+        if(popup_art_whole && was != ROWS_ALL) { was = ROWS_ALL; popup_keep_under = true; }
+        draw_rows(title, items, n, sel, top, behind, OS_SLOW ? ROWS_ALL : was);
+        popup_keep_under = false;
+        was = sel; was_top = top;
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
@@ -416,6 +469,7 @@ static void stretched_panel(int y0, int h, int from)
         int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
             int i = sr * ERR_W + c;
+            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, y0 + r)
             int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(v == 3) v = 1;
             if(sr >= 20 && sr < ERR_H - 14 && v == 2 && c > 10 && c < ERR_W - 15) v = 1;
@@ -427,10 +481,10 @@ static void stretched_panel(int y0, int h, int from)
 int popup_ask(char const *title, char const *const *items, int n, void (*behind)(void))
 {
     int sel = 0;
+    bool first = true;
     key_wait_release();
     while(1) {
-        behind();
-        popup_dim();
+        popup_under(behind, &first);
         /* (Graph&Table's, measured with its title row, has the whole frame) */
         if(popup_ask_title_y != 45) popup_frame(ASK_Y, ASK_H);
         else stretched_panel(ASK_Y, ASK_H, 0);
@@ -465,17 +519,28 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
    font at (54, 120), a 2-row underline at rows 144-145 from x 54 to 326
    (measured: Graph&Table x-Cal "Y:"). Returns true on EXE. */
 bool keypad_type(cursor_t *c, int k);
+int keypad_mod(void);
 bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, first == -2 ? 0 : e->n };   /* -2: cursor before the old value */
     if(first >= 0) keypad_type(&c, first);
+    bool once = true, was_tall = false;
+    int mod = -1;
     key_wait_release();
     while(1) {
-        behind();
-        popup_dim();
+        /* (the screen behind shows SHIFT and ALPHA in its status bar) */
+        if(keypad_mod() != mod) { mod = keypad_mod(); once = true; }
+        /* (an expression taller or wider than the line runs over the panel's edge) */
+        { int w_, up_, down_;
+          m2_measure(e, &w_, &up_, &down_);
+          bool tall = up_ + down_ > 21 || w_ > 260;
+          if(tall || was_tall) once = true;
+          was_tall = tall; }
+        popup_under(behind, &once);
         for(int r = 0; r < ERR_H; r++)
             for(int cc = 0; cc < ERR_W; cc++) {
                 int i = r * ERR_W + cc;
+                PANEL_WHITE4(err_panel, i, cc, ERR_W, ERR_X + cc, ERR_Y + r)
                 int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
                 if(v == 3 || (v == 2 && r > 20 && r < ERR_H - 14 && cc > 10 && cc < ERR_W - 15)) v = 1;
                 if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
@@ -504,6 +569,7 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
+            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, ERR_Y + r)
             int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
             if(v) px(ERR_X + c, ERR_Y + r, col[v]);
@@ -526,6 +592,7 @@ void popup_frame(int y, int h)
     for(int r = 0; r < 16; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
+            PANEL_WHITE4(pop_panel, i, c, POP_W, POP_X + c, y + r)
             int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(v) px(POP_X + c, y + r, v == 1 ? OS_WHITE : OS_BLACK);
         }
@@ -563,10 +630,18 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, e->n };
     if(first >= 0) keypad_type(&c, first);
+    bool once = true, was_tall = false;
+    int mod = -1;
     key_wait_release();
     while(1) {
-        behind();
-        popup_dim();
+        if(keypad_mod() != mod) { mod = keypad_mod(); once = true; }
+        /* (an expression taller or wider than the line runs over the panel's edge) */
+        { int w_, up_, down_;
+          m2_measure(e, &w_, &up_, &down_);
+          bool tall = up_ + down_ > 21 || w_ > 260;
+          if(tall || was_tall) once = true;
+          was_tall = tall; }
+        popup_under(behind, &once);
         popup_frame(53, 108);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
         for(int x = 32; x <= 344; x += 2) px(x, 108, OS_BLACK);

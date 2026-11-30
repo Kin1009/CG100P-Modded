@@ -30,15 +30,74 @@ uint8_t const *m2_os;
 static char **keys;
 static int nkeys, ki;
 
-void dclear(uint16_t c) { for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = c; }
-void dpixel(int x, int y, uint16_t c) { if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT) gint_vram[y * DWIDTH + x] = c; }
+/* Cost counter (SIM_COST=1): one line on stderr per key press, with what the
+   program did between taking that key and asking for the next one:
+     COST <key> <instructions> <pixels written through dclear/drect/dpixel/
+          dimage/dsubimage> <pixels that changed on the screen> <glyphs drawn>
+          <glyphs and expressions measured> <lines evaluated> <images drawn>
+          <frames pushed (dupdate)> <pixels copied back from a kept picture>
+   The first line, key "(open)", is the app's first screen. Instructions are
+   this PC's (perf counter, user mode): the calculator's count differs, but a
+   key that takes 20 times fewer here takes far fewer there too. Direct writes
+   to gint_vram are not in the pixel count; they are in the instructions.
+   tests/costtest.py replays a fixed list of key sequences with this. */
+#include <unistd.h>
+#include <sys/ioctl.h>
+#include <sys/syscall.h>
+#include <linux/perf_event.h>
+long sim_cost[COST_N];
+_Bool sim_slow;
+static long cost_px, cost_img, cost_frames;
+static int cost_on, cost_fd = -1;
+static char const *cost_key = "(open)";
+static uint16_t cost_prev[DWIDTH * DHEIGHT];
+static void cost_start(void)
+{
+    struct perf_event_attr a;
+    sim_slow = getenv("SIM_SLOW") != NULL;
+    cost_on = getenv("SIM_COST") != NULL;
+    if(!cost_on) return;
+    memset(&a, 0, sizeof a);
+    a.type = PERF_TYPE_HARDWARE; a.size = sizeof a; a.config = PERF_COUNT_HW_INSTRUCTIONS;
+    a.exclude_kernel = 1; a.exclude_hv = 1;
+    cost_fd = syscall(SYS_perf_event_open, &a, 0, -1, -1, 0);
+    memcpy(cost_prev, gint_vram, sizeof cost_prev);
+}
+static void cost_report(void)
+{
+    long long ins = 0;
+    long changed = 0;
+    if(!cost_on) return;
+    if(cost_fd >= 0 && read(cost_fd, &ins, sizeof ins) != sizeof ins) ins = 0;
+    for(int i = 0; i < DWIDTH * DHEIGHT; i++) changed += gint_vram[i] != cost_prev[i];
+    memcpy(cost_prev, gint_vram, sizeof cost_prev);
+    fprintf(stderr, "COST %s %lld %ld %ld %ld %ld %ld %ld %ld %ld\n", cost_key, ins, cost_px, changed,
+        sim_cost[COST_GLYPH], sim_cost[COST_MEASURE], sim_cost[COST_EVAL], cost_img, cost_frames,
+        sim_cost[COST_COPY]);
+    memset(sim_cost, 0, sizeof sim_cost);
+    cost_px = cost_img = cost_frames = 0;
+    if(cost_fd >= 0) ioctl(cost_fd, PERF_EVENT_IOC_RESET, 0);
+}
+
+void dclear(uint16_t c) { cost_px += DWIDTH * DHEIGHT; for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = c; }
+void dpixel(int x, int y, uint16_t c) { cost_px++; if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT) gint_vram[y * DWIDTH + x] = c; }
 void drect(int x1, int y1, int x2, int y2, uint16_t c)
 {
-    for(int y = y1; y <= y2; y++) for(int x = x1; x <= x2; x++) dpixel(x, y, c);
+    /* a clipped fill, as gint's (one store per pixel, no call) */
+    if(x1 < 0) x1 = 0;
+    if(y1 < 0) y1 = 0;
+    if(x2 >= DWIDTH) x2 = DWIDTH - 1;
+    if(y2 >= DHEIGHT) y2 = DHEIGHT - 1;
+    for(int y = y1; y <= y2; y++) {
+        uint16_t *row = gint_vram + y * DWIDTH;
+        for(int x = x1; x <= x2; x++) row[x] = c;
+        if(x2 >= x1) cost_px += x2 - x1 + 1;
+    }
 }
 void dsubimage(int x, int y, bopti_image_t const *img, int left, int top, int w, int h, int flags)
 {
     (void)flags;
+    cost_img++; cost_px += (long)w * h;
     for(int r = 0; r < h; r++)
         for(int c = 0; c < w; c++) {
             int X = x + c, Y = y + r, sx = left + c, sy = top + r;
@@ -48,10 +107,11 @@ void dsubimage(int x, int y, bopti_image_t const *img, int left, int top, int w,
 }
 void dimage(int x, int y, bopti_image_t const *img)
 {
+    cost_img++;
     for(int r = 0; r < img->height; r++)
         for(int c = 0; c < img->width; c++) dpixel(x + c, y + r, img->px[r * img->width + c]);
 }
-void dupdate(void) {}
+void dupdate(void) { cost_frames++; }
 bool os_full_screen;
 int os_backlight;
 void os_present(void) { dupdate(); }
@@ -108,8 +168,25 @@ int file_write_part(char const *n, int offset, void const *d, int size, int tota
     return size;
 }
 
+static int sim_argc;
+static char **sim_argv;
 static void dump(void)
 {
+    /* SIM_HASHLOG=<file>: a line per run, the keys and a number made from the
+       frame (tests/costtest.py --suites compares two runs of every suite) */
+    if(getenv("SIM_HASHLOG")) {
+        FILE *f = fopen(getenv("SIM_HASHLOG"), "a");
+        uint32_t h = 2166136261u;
+        for(int i = 0; i < DWIDTH * DHEIGHT; i++) h = (h ^ gint_vram[i]) * 16777619u;
+        if(f) {
+            char line[8192];
+            int n = snprintf(line, sizeof line, "%s|%s|%s|%s", getenv("SIM_APP") ? getenv("SIM_APP") : "",
+                getenv("SIM_FULL") ? "F" : "", getenv("SIM_VANILLA") ? "V" : "", getenv("SIM_STORE") ? "S" : "");
+            for(int i = 1; i < sim_argc && n < 8000; i++) n += snprintf(line + n, sizeof line - n, " %s", sim_argv[i]);
+            fprintf(f, "%s %08x\n", line, h);
+            fclose(f);
+        }
+    }
     bool panel = getenv("SIM_PANEL") || getenv("SIM_FULL");
     int w = panel ? DWIDTH : OS_W, h = panel ? DHEIGHT : OS_H, x0 = panel ? 0 : OS_X, y0 = panel ? 0 : OS_Y;
     printf("P6\n%d %d\n255\n", w, h);
@@ -139,9 +216,11 @@ static char const *const badge[APP_COUNT] = {
 int key_wait_timeout(int ms) { (void)ms; return key_wait(); }
 int key_wait(void)
 {
+    cost_report();
     while(ki < nkeys) {
         char const *k = keys[ki++];
         if(!strncmp(k, "wait=", 5)) continue;
+        cost_key = k;
         if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
         for(unsigned i = 0; i < sizeof names / sizeof *names; i++)
             if(!strcmp(k, names[i].name)) return names[i].code;
@@ -216,9 +295,16 @@ int main(int argc, char **argv)
         dump();
     }
     keys = argv + 1; nkeys = argc - 1;
+    sim_argc = argc; sim_argv = argv;
 
     char const *want = getenv("SIM_APP") ? getenv("SIM_APP") : "calc";
     int app = -1;
+    extern int home_run(void) __attribute__((weak));    /* (the harnesses build without home.c) */
+    if(!strcmp(want, "home") && home_run) {     /* the HOME screen itself (an app picked: HOME again) */
+        cost_start();
+        setjmp(restart);
+        while(1) home_run();
+    }
     for(int i = 0; i < APP_COUNT; i++)
         if(!strcmp(want, apps[i].sim)) app = i;
     if(app < 0) { fprintf(stderr, "unknown SIM_APP %s\n", want); return 2; }
@@ -229,6 +315,7 @@ int main(int argc, char **argv)
        suite always ran */
     bool skip = strcmp(want, "sys") && (app != 0 || !getenv("SIM_APP"));
     if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
+    cost_start();
     setjmp(restart);
     while(1) { vars_save_if_dirty(); apps[app].run(); }     /* as main.c's loop (SIM_STORE) */
 }

@@ -24,3 +24,35 @@
 - ineqtest.py: inequalities vs reviewed answers (ineqtest_expected.txt; --update after checking by hand).
 - inttest.py (SymPy): every integral in inttest_cases.txt must integrate and differentiate back.
 - castest.py (needs SymPy: ~/dev/cg100/venv/bin/python tests/castest.py): the symbolic core against SymPy.
+
+## Speed (P1)
+
+The calculator is slow and the simulator is not, so speed is measured as cost, not felt.
+
+    python3 cgos/tests/costtest.py            cost of every key of 28 fixed key sequences (menus of every app, the graph,
+                                              Trace, G-Solve, Pan, Zoom, tables, lists, HOME); FAILS when a key costs more
+                                              than 15% (and 30000) over tests/costtest_baseline.txt
+    python3 cgos/tests/costtest.py gt-tools   only the sequences with that word in their name
+    python3 cgos/tests/costtest.py --update   write the baseline again (only after looking at the table: it should only go down)
+    python3 cgos/tests/costtest.py --check    every prefix of every sequence drawn twice, normally and with SIM_SLOW=1
+                                              (= everything drawn again on every key, as before P1): the frames must be the same
+    python3 cgos/tests/costtest.py --fuzz 300 300 random key sequences in each of 18 starting screens, compared the same way
+                                              (FUZZ_SEED=word: other sequences; SIM_FULL=1: Full Screen; COST_SIM=path: another
+                                              build of the simulator, such as one made with -fsanitize=address)
+    cgos/tests/slowcheck.sh                   every frame of every screen suite, normally and with SIM_SLOW=1: must be the same
+    cgos/tests/keytest.sh                     src/keywait.c against lib/keys.c on a made-up keyboard
+
+- The counter: `SIM_COST=1 sim/build/sim KEYS > out.ppm` prints on stderr, per key,
+  `COST key instructions pixels-through-gint changed-pixels glyphs measured evals images frames copied-pixels`.
+  Instructions are this PC's (perf counter): not the calculator's, but a key that takes 20 times fewer here takes far fewer
+  there. costtest's cost = instructions + copied pixels. If perf is not allowed (kernel.perf_event_paranoid > 2) the
+  instruction count is 0 and costtest is of no use.
+- `SIM_APP=home` runs the HOME screen (src/home.c is in the simulator build now).
+- `SIM_SLOW=1`: no kept pictures, every key draws everything. `SIM_HASHLOG=file`: a line per run with the keys and a
+  number made from the last frame (slowcheck.sh).
+- Before changing a popup, a menu loop or the graph: run costtest (no SLOWER), costtest --check, costtest --fuzz 300 and
+  slowcheck.sh as well as run.sh. A new menu gets a sequence in costtest.py's SEQ and its line in the baseline.
+- The rules the fast paths rely on (os.h, popup.c, gt_graph.c):
+  a popup's panel is white inside and covers everything its key loop draws; a popup_art hook draws only inside its own row
+  (else set popup_art_whole); the screen behind a popup does not change while the popup is open, except the SHIFT/ALPHA mark
+  (popup_input looks at keypad_mod); everything draw_graph's picture depends on is in graph_key().

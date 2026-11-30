@@ -311,12 +311,15 @@ enum { LIST_BACK = -1, LIST_LEAVE = -2 };
 static int list_run(int kind, int sel, void (*behind)(void))
 {
     int n = kind == KIND_TOP ? 5 : kind_rows[kind], top = 0, picked = -3;
-    bool alpha = false;
+    bool alpha = false, again = false;
     key_wait_release();
     while(picked == -3) {
         if(sel < top) top = sel;
         if(sel >= top + 5) top = sel - 4;
+        popup_keep_under = again;       /* (speed: the screen behind is there already) */
         list_draw(kind, sel, top, behind);
+        popup_keep_under = false;
+        again = true;
         int k = key_wait();
         if(k == K_ALPHA) { alpha = !alpha; continue; }
         if(k == K_UP) sel = (sel + n - 1) % n;
