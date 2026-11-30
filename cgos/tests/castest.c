@@ -74,6 +74,9 @@ int main(void)
             else if(!strcmp(name, "firstp")) r = cas_firstp(e[0], S_X);
             else if(!strcmp(name, "fthm")) { cx rem; printf("OK FTHM %d\n", cas_factorthm(e[0], S_X, e[1], &rem)); continue; }
             else if(!strcmp(name, "induct")) { printf("OK INDUCT %d\n", cas_induct(e[0], cas_main_symbol(e[0]), e[1], cas_main_symbol(e[1]))); continue; }
+            else if(!strcmp(name, "cis")) r = cas_cis(e[0], 10, e[1], n > 2 ? e[2] : c_sym(S_INF), 0);
+            else if(!strcmp(name, "cisbin")) r = cas_cis(e[0], 10, c_int(0), e[1], 1);
+            else if(!strcmp(name, "rootpat")) r = cas_rootpat(e[0], S_X, e[1], n > 2 ? e[2] : 0);
             else if(!strcmp(name, "solvem")) r = cas_solve_more(e[0], S_X);
             else if(!strcmp(name, "show")) { double w; printf("OK SHOW %d\n", cas_showthat(e[0], e[1], S_X, &w)); continue; }
             else if(!strcmp(name, "sign")) { double fa, fb; bool j; int v = cas_signchange(e[0], S_X, e[1], e[2], &fa, &fb, &j); printf("OK SIGN %d %.6f %.6f %d\n", v, fa, fb, (int)j); continue; }

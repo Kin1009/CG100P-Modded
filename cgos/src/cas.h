@@ -165,6 +165,8 @@ int cas_showthat(cx l, cx r, int sym, double *where);   /* lines from l to r: 1 
 cx cas_rationalise(cx f);                             /* a surd bottom made rational */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
+cx cas_cis(cx term, int k, cx lo, cx hi, int binom);    /* C+iS: sum of w cos/sin(k theta), k = lo..hi (S_INF: to infinity); binom: with C(n,k) */
+cx cas_rootpat(cx p, int sym, cx pat, cx cond);         /* roots in a pattern {A,1/A,B}: Vieta, the roots and the letters; cond (A>0) or 0 */
 
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */

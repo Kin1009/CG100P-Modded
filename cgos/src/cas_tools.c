@@ -1582,3 +1582,295 @@ cx cas_leastn(cx p, cx t)
     cas_work("Check n:", c_flt(1 - pow(1 - pv, n)));
     return c_int((int64_t)n);
 }
+
+//--- C+iS series sums (PG18) ---------------------------------------------------------------------
+
+static cx cis_e(cx x) { return c_pow(c_sym(S_E), c_mul(c_sym(S_I), x)); }
+static int64_t gcd64(int64_t a, int64_t b) { while(b) { int64_t t = a % b; a = b; b = t; } return a < 0 ? -a : a; }
+
+/* the n expressions times one whole number: fractions cleared, the common factor out */
+static void tidy(cx *v, int n)
+{
+    int64_t L = 1, g = 0, p, q;
+    for(int pass = 0; pass < 2; pass++)
+        for(int j = 0; j < n; j++) {
+            if(!pass) v[j] = cas_expand(v[j]);
+            int m = c_type(v[j]) == C_ADD ? c_n(v[j]) : 1;
+            for(int i = 0; i < m; i++) {
+                cx t = m > 1 ? c_arg(v[j], i) : v[j];
+                if(c_type(t) == C_MUL) t = c_arg(t, 0);
+                if(!c_rational(t, &p, &q)) p = q = 1;
+                if(!pass) L = L / gcd64(L, q) * q;
+                else g = gcd64(g, p * (L / q));
+            }
+        }
+    if(g) for(int j = 0; j < n; j++) v[j] = cas_expand(c_mul(v[j], c_rat(L, g)));
+}
+
+static cx tidy_frac(cx nu, cx de)
+{
+    cx v[2] = { nu, de };
+    tidy(v, 2);
+    return c_div(v[0], v[1]);
+}
+
+/* the sum of w(k) cos(al k + be) or w(k) sin(al k + be), w geometric, for
+   k = lo..hi (hi = infinity allowed), as the real or imaginary part of a
+   geometric series in e^(i theta). binom: the terms carry C(n, k), k = 0..n */
+cx cas_cis(cx term, int k, cx lo, cx hi, int binom)
+{
+    cx w = ONE, tr = 0, e[2];
+    int n = c_type(term) == C_MUL ? c_n(term) : 1;
+    for(int i = 0; i < n; i++) {
+        cx t = n > 1 ? c_arg(term, i) : term;
+        if(!tr && c_type(t) == C_FN && (c_kind(t) == F_SIN || c_kind(t) == F_COS) && !c_free_of(t, k)) tr = t;
+        else w = c_mul(w, t);
+    }
+    if(!tr || cas_poly(c_arg(tr, 0), k, e, 1) != 1) return 0;
+    int f = c_kind(tr);
+    char const *take = f == F_SIN ? "Take the imaginary part:" : "Take the real part:";
+    cx al = e[1], R = cas_simplify(c_div(cas_subst(w, k, c_add(c_sym(k), ONE)), w));
+    if(cas_error || !c_free_of(R, k) || !c_free_of(R, S_I)) return 0;
+    cx a0 = cas_simplify(cas_subst(w, k, lo)), ph = cas_simplify(c_add(c_mul(al, lo), e[0]));
+    cx r = c_mul(R, cis_e(al)), a = c_mul(a0, cis_e(ph)), h = c_div(al, c_int(2));
+    if(binom) {
+        if(!c_is(lo, 0) || !c_is(R, 1)) return 0;
+        cx m = c_pow(c_mul(c_int(2), c_fn(F_COS, h)), hi), mid = c_add(ph, c_mul(hi, h));
+        cas_work("Binomial: C+iS=", c_mul(a, c_pow(c_add(ONE, cis_e(al)), hi)));
+        cas_work("1+e^(ix)=2cos(x/2)e^(ix/2):", c_mul(c_mul(a0, m), cis_e(mid)));
+        cx res = c_mul(c_mul(a0, m), c_fn(f, mid));
+        cas_work(take, res);
+        return res;
+    }
+    cx T[3];
+    for(int j = 0; j < 3; j++) T[j] = cas_subst(c_mul(w, cis_e(c_arg(tr, 0))), k, c_add(lo, c_int(j)));
+    cas_work("C+iS, first terms:", c_list(T, 3));
+    cas_work("Geometric: a=", a);
+    cas_work("r=", r);
+    bool inf = c_type(hi) == C_SYM && c_kind(hi) == S_INF;
+    cx N = inf ? ZERO : cas_simplify(c_add(c_sub(hi, lo), ONE)), one_r = c_sub(ONE, r);
+    if(!inf && c_is(R, 1)) {
+        int64_t m;
+        cx turn = c_mul(c_int(2), c_sym(S_PI));
+        if(c_integer(cas_simplify(c_div(c_mul(N, al), turn)), &m) && !c_integer(cas_simplify(c_div(al, turn)), &m)) {
+            cas_work("r^n=1, so a(1-r^n)/(1-r)=", ZERO);
+            return ZERO;
+        }
+        cx mid = cas_simplify(c_add(ph, c_mul(c_sub(N, ONE), h))), q = c_div(c_fn(F_SIN, c_mul(N, h)), c_fn(F_SIN, h));
+        cas_work("Sum a(r^n-1)/(r-1)=", c_div(c_mul(a, c_sub(cis_e(c_mul(N, al)), ONE)), c_sub(cis_e(al), ONE)));
+        cas_work("e^(ix)-1=2ie^(ix/2)sin(x/2):", c_mul(c_mul(a0, cis_e(mid)), q));
+        cx res = c_mul(c_mul(a0, c_fn(f, mid)), q);
+        cas_work(take, res);
+        return res;
+    }
+    int64_t p = 0, q = 1;
+    if(!c_rational(R, &p, &q)) q = 1;
+    cx sc = c_int(q), qn = ONE;
+    if(inf) {
+        double rv = cas_eval(R, NULL);
+        if(isnan(rv)) cas_work("Needs |r|<1, |r|=", c_fn(F_ABS, R));
+        else if(fabs(rv) < 1) cas_work("|r|<1, so it converges: |r|=", c_fn(F_ABS, R));
+        else { cas_work("|r| is not below 1: no sum to infinity", 0); return 0; }
+        cas_work("Sum to infinity a/(1-r)=", tidy_frac(a, one_r));
+    }
+    else {
+        cas_work("Sum a(1-r^n)/(1-r)=", c_div(c_mul(a, c_sub(ONE, c_mul(c_pow(R, N), cis_e(c_mul(N, al))))), one_r));
+        if(p == 1 && q > 1) qn = c_pow(sc, N);
+    }
+    cas_work("Times top and bottom by", c_sub(sc, c_mul(c_mul(sc, R), cis_e(c_neg(al)))));
+    if(qn != ONE) cas_work("and by", qn);
+    /* a (1 - r^n)(1 - r*): two terms, and two more with r^n (v[1], v[3]) */
+    cx hi1 = cas_simplify(c_add(hi, ONE));
+    cx co[4] = { ONE, c_neg(R), c_neg(qn == ONE ? c_pow(R, N) : ONE), qn == ONE ? c_pow(R, c_add(N, ONE)) : R };
+    cx an[4] = { ph, cas_simplify(c_sub(ph, al)), c_add(e[0], c_mul(al, hi1)), c_add(e[0], c_mul(al, hi)) };
+    cx v[5] = { ZERO, ZERO, ZERO, ZERO, c_add(c_sub(ONE, c_mul(c_mul(c_int(2), R), c_fn(F_COS, al))), c_powi(R, 2)) };
+    for(int j = 0; j < (inf ? 2 : 4); j++) {
+        v[j / 2 * 2] = c_add(v[j / 2 * 2], c_mul(c_mul(a0, co[j]), cis_e(an[j])));
+        v[j / 2 * 2 + 1] = c_add(v[j / 2 * 2 + 1], c_mul(c_mul(a0, co[j]), c_fn(f, an[j])));
+    }
+    tidy(v, 5);
+    cx de = c_mul(qn, v[4]);
+    cas_work("Bottom:", de);
+    cas_work("Top:", c_add(c_mul(qn, v[0]), v[2]));
+    v[0] = v[4];
+    tidy(v, 4);
+    cx res = c_div(c_add(c_mul(qn, v[1]), v[3]), c_mul(qn, v[0]));
+    cas_work(take, res);
+    return res;
+}
+
+//--- Roots with a stated relationship (PG39) -----------------------------------------------------
+
+static struct { cx pat, cond, sols[6]; int n, nsol; } rp;
+
+static cx numer(cx e)
+{
+    cx nu, de;
+    frac_split(cas_together(e), &nu, &de);
+    return cas_expand(nu);
+}
+
+/* a root with a surd or complex bottom made tidy */
+static cx rp_tidy(cx r)
+{
+    cx nu, de, x, y;
+    r = cas_simplify(r);
+    if(c_type(r) == C_ADD && !c_free_of(r, S_I)) {
+        cx s = ZERO;
+        for(int i = 0; i < c_n(r); i++) s = c_add(s, rp_tidy(c_arg(r, i)));
+        return cas_simplify(s);
+    }
+    if(!c_free_of(r, S_I)) {
+        frac_split(r, &nu, &de);
+        de = cas_expand(de);
+        if(!c_free_of(de, S_I)) {
+            re_im(de, &x, &y);
+            r = cas_simplify(c_div(cas_expand(c_mul(nu, c_sub(x, c_mul(c_sym(S_I), y)))), c_add(c_mul(x, x), c_mul(y, y))));
+        }
+    }
+    int nw = cas_work_n();
+    cx t = cas_rationalise(r);
+    cas_work_trim(nw);
+    return t ? t : r;
+}
+
+static bool is_zero(cx e)
+{
+    if(c_is(cas_simplify(cas_expand(e)), 0)) return true;
+    return fabs(cas_eval(e, NULL)) < 1e-9;
+}
+
+/* does the typed condition (A>0) allow u = r? true when it does not decide */
+static bool rp_allowed(int u, cx r)
+{
+    if(!rp.cond || c_type(rp.cond) != C_REL || c_free_of(rp.cond, u)) return true;
+    double d = cas_eval(cas_subst(c_sub(c_arg(rp.cond, 0), c_arg(rp.cond, 1)), u, r), NULL);
+    switch(c_kind(rp.cond)) {
+    case R_LT: return !(d >= 0);
+    case R_GT: return !(d <= 0);
+    case R_LE: return !(d > 0);
+    case R_GE: return !(d < 0);
+    case R_NE: return d != 0;
+    }
+    return true;
+}
+
+/* the equations left (eq, 0 = used) and the letters found so far (val):
+   one-letter equations first, then a linear one to substitute with, the
+   unknown coefficients last. Returns the number of root sets reached */
+static int rp_go(cx const *eq0, cx const *val0, int lu, cx lv)
+{
+    cx eq[4], val[26], c[2];
+    for(int i = 0; i < 4; i++) eq[i] = eq0[i];
+    for(int q = 0; q < 26; q++) val[q] = val0[q];
+    for(;;) {
+        int pick = -1, pu = -1, kind = 9;
+        for(int i = 0; i < rp.n; i++) {
+            if(!eq[i]) continue;
+            int cnt = 0, np = 0, u = -1, k = 9;
+            for(int q = 0; q < 26; q++) if(!c_free_of(eq[i], q)) { cnt++; u = q; if(!c_free_of(rp.pat, q)) np++; }
+            if(!cnt) {
+                if(!is_zero(eq[i])) { if(lu >= 0) cas_work("Rejected (the other sums fail):", c_rel(R_EQ, c_sym(lu), lv)); return 0; }
+                eq[i] = 0;
+                continue;
+            }
+            if(cnt == 1) k = np ? 0 : 2;
+            else if(cnt == 2 && np == 2) {
+                for(int q = 25; q >= 0; q--)
+                    if(!c_free_of(eq[i], q) && cas_poly(eq[i], q, c, 1) == 1 && c_type(c[1]) == C_NUM) { k = 1; u = q; break; }
+            }
+            if(k < kind) { kind = k; pick = i; pu = u; }
+        }
+        if(pick < 0) break;
+        cx sol;
+        int e0 = cas_error;
+        if(kind == 1) {
+            cas_poly(eq[pick], pu, c, 1);
+            sol = c_list((cx[]){ cas_simplify(c_neg(c_div(c[0], c[1]))) }, 1);
+        }
+        else sol = cas_solve(eq[pick], pu);
+        if(cas_error || !sol || c_type(sol) != C_LIST || !c_n(sol)) { cas_error = e0; return 0; }
+        int ns = c_n(sol), hits = 0;
+        if(ns > 1) cas_work("Solve:", c_rel(R_EQ, eq[pick], ZERO));
+        for(int j = 0; j < ns; j++) {
+            cx rt = kind == 1 ? c_arg(sol, j) : rp_tidy(c_arg(sol, j)), rel = c_rel(R_EQ, c_sym(pu), rt), eq2[4], val2[26];
+            if(!rp_allowed(pu, rt)) { cas_work("Rejected by the condition:", rel); continue; }
+            for(int i = 0; i < 4; i++) eq2[i] = i == pick || !eq[i] ? 0 : numer(cas_subst(eq[i], pu, rt));
+            for(int q = 0; q < 26; q++) val2[q] = val[q] ? cas_simplify(cas_subst(val[q], pu, rt)) : 0;
+            val2[pu] = rt;
+            if(cas_error) { cas_error = e0; continue; }
+            if(ns == 1) {
+                cas_work("So", rel);
+                for(int i = 0; i < 4; i++) eq[i] = eq2[i];
+                for(int q = 0; q < 26; q++) val[q] = val2[q];
+                if(kind != 1) { lu = pu; lv = rt; }
+                break;
+            }
+            int nw = cas_work_n(), had = rp.nsol;
+            cas_work("Case", rel);
+            int hh = rp_go(eq2, val2, pu, rt);
+            if(hh && rp.nsol == had) { cas_work_trim(nw); cas_work("The same roots from", rel); }
+            hits += hh;
+        }
+        if(ns > 1) return hits;
+    }
+    for(int i = 0; i < rp.n; i++) if(eq[i]) return 0;
+    cx roots[4];
+    int e0 = cas_error;
+    for(int i = 0; i < rp.n; i++) {
+        cx r = c_arg(rp.pat, i);
+        for(int q = 0; q < 26; q++) if(val[q]) r = cas_subst(r, q, val[q]);
+        roots[i] = rp_tidy(r);
+    }
+    if(cas_error) { cas_error = e0; return 0; }
+    for(int s = 0; s < rp.nsol; s++) {
+        /* the same set in another order? */
+        cx old = c_arg(rp.sols[s], 0);
+        int used = 0, m = 0;
+        for(int i = 0; i < rp.n; i++)
+            for(int j = 0; j < rp.n; j++)
+                if(!(used >> j & 1) && is_zero(c_sub(roots[i], c_arg(old, j)))) { used |= 1 << j; m++; break; }
+        if(m == rp.n) return 1;
+    }
+    if(rp.nsol < 6) {
+        cx o[8];
+        int no = 0;
+        o[no++] = c_list(roots, rp.n);
+        for(int q = 0; q < 26 && no < 8; q++) if(val[q] && c_free_of(rp.pat, q)) o[no++] = c_rel(R_EQ, c_sym(q), val[q]);
+        rp.sols[rp.nsol++] = c_list(o, no);
+        cas_work("Roots:", o[0]);
+    }
+    return 1;
+}
+
+/* a cubic or quartic p (in s) whose roots follow the pattern pat ({A, 1/A, B}):
+   the sum, pairs, triples and product equations, solved for the roots and
+   for the letters among the coefficients. cond: a condition such as A>0, or 0 */
+cx cas_rootpat(cx p, int s, cx pat, cx cond)
+{
+    static char const *const name[4] = { "Sum of roots:", "Sum of pairs:", "Sum of triples:", "Product of roots:" };
+    cx c[5], eq[4], val[26] = { 0 };
+    if(c_type(p) == C_REL) p = c_sub(c_arg(p, 0), c_arg(p, 1));
+    if(c_type(pat) != C_LIST || !c_free_of(pat, s)) return 0;
+    int n = c_n(pat);
+    if(n < 3 || n > 4 || cas_poly(cas_expand(p), s, c, 4) != n) return 0;
+    for(int q = 0; q < 26; q++) if(!c_free_of(pat, q) && !c_free_of(p, q)) return 0;
+    rp.pat = pat; rp.cond = cond; rp.n = n; rp.nsol = 0;
+    for(int j = 1; j <= n; j++) {
+        cx sum = ZERO;
+        for(int m = 1; m < 1 << n; m++) {
+            cx t = ONE;
+            int bits = 0;
+            for(int i = 0; i < n; i++) if(m >> i & 1) { bits++; t = c_mul(t, c_arg(pat, i)); }
+            if(bits == j) sum = c_add(sum, t);
+        }
+        cx rhs = cas_simplify(c_div(j % 2 ? c_neg(c[n - j]) : c[n - j], c[n]));
+        cas_work(name[j == n ? 3 : j - 1], c_rel(R_EQ, sum, rhs));
+        sum = cas_simplify(sum);
+        eq[j - 1] = numer(c_sub(sum, rhs));
+    }
+    if(cas_error) return 0;
+    rp_go(eq, val, -1, 0);
+    if(!rp.nsol) return 0;
+    return rp.nsol == 1 ? rp.sols[0] : c_list(rp.sols, rp.nsol);
+}
