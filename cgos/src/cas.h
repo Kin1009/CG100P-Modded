@@ -25,8 +25,8 @@ enum { F_SIN, F_COS, F_TAN, F_ASIN, F_ACOS, F_ATAN, F_SINH, F_COSH, F_TANH,
        F_ASINH, F_ACOSH, F_ATANH, F_LN, F_ABS, F_COUNT };
 /* Symbols: 0-25 are A-Z, then: */
 enum { S_X = 26, S_THETA, S_R, S_PI, S_E, S_I, S_INF, S_C, S_K1, S_K2, S_K3, S_N,
-       S_F0, S_COUNT = S_F0 + 10 };   /* S_F0..: the Formula Solver's fields (never typed) */
-extern char const *cas_slot_name[10];  /* how cas_show writes S_F0.. (Casio codes) */
+       S_F0, S_COUNT = S_F0 + 15 };   /* S_F0..: the Formula Solver's fields (never typed) */
+extern char const *cas_slot_name[15];  /* how cas_show writes S_F0.. (Casio codes) */
 /* Relations (C_REL's kind) */
 enum { R_EQ, R_LT, R_GT, R_LE, R_GE, R_NE };
 enum { CAS_OK, CAS_MEMORY, CAS_MATH, CAS_SYNTAX };
@@ -168,7 +168,7 @@ int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump
 
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */
-#define CAS_WORK_MAX 24
+#define CAS_WORK_MAX 48
 void cas_work_reset(void);
 void cas_work(char const *label, cx a);
 int cas_work_n(void);

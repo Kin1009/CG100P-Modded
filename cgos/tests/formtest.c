@@ -255,6 +255,34 @@ static void truth(int form, double *w)
         double v[XF_MAXF] = FS(th, m, mu, a);
         memcpy(w, v, sizeof v);
     }
+    else if(form == 5) {            /* Collisions */
+        double m = rnd(0.2, 9), n = rnd(0.2, 9), u = rnd(1, 12), u2 = rnd(-8, 0.9), e = rnd(0.05, 0.95);
+        double v[XF_MAXF] = { m, n, u, u2, ((m - e * n) * u + n * (1 + e) * u2) / (m + n), ((n - e * m) * u2 + m * (1 + e) * u) / (m + n), e };
+        v[7] = n * (v[5] - u2);
+        v[8] = 0.5 * m * n / (m + n) * (1 - e * e) * (u - u2) * (u - u2);
+        v[9] = 100 * v[8] / (0.5 * m * u * u + 0.5 * n * u2 * u2);
+        v[10] = e * (u - u2);
+        memcpy(w, v, sizeof v);
+    }
+    else if(form == XF_MORE + 1) {  /* a wall */
+        double m = rnd(0.2, 9), p = rnd(0.5, 12), q = rnd(0.5, 12), e = rnd(0.05, 0.95);
+        double v[XF_MAXF] = { m, p, q, hypot(p, q), atan2(q, p) / D2R, e, hypot(p, e * q), atan2(e * q, p) / D2R, 0,
+            m * q * (1 + e), 0.5 * m * q * q * (1 - e * e), 100 * q * q * (1 - e * e) / (p * p + q * q) };
+        v[8] = v[4] + v[7];
+        memcpy(w, v, sizeof v);
+    }
+    else if(form == XF_MORE + 2) {  /* up a slope: v from the rest */
+        double m = rnd(0.5, 20), u = rnd(4, 15), th = rnd(5, 60), mu = rnd(0, 0.6), R = rnd(0, 5), P = rnd(0, 40);
+        double F = mu * m * g * COSD(th), d = rnd(0.2, 0.9) * 0.5 * m * u * u / (m * g * SIND(th) + F + R);
+        double v[XF_MAXF] = { m, g, u, sqrt(u * u - 2 * g * d * SIND(th) + 2 * (P - F - R) * d / m), th, d, mu, R, P, d * SIND(th), F };
+        memcpy(w, v, sizeof v);
+    }
+    else if(form == XF_MORE + 6) {  /* centre of mass */
+        double v[XF_MAXF] = { rnd(1, 9), rnd(-5, 5), rnd(-5, 5), rnd(1, 9), rnd(-5, 5), rnd(-5, 5), rnd(1, 9), rnd(-5, 5), rnd(-5, 5) };
+        v[9] = (v[0] * v[1] + v[3] * v[4] + v[6] * v[7]) / (v[0] + v[3] + v[6]);
+        v[10] = (v[0] * v[2] + v[3] * v[5] + v[6] * v[8]) / (v[0] + v[3] + v[6]);
+        memcpy(w, v, sizeof v);
+    }
     else {
         double L = rnd(2, 20), W = rnd(0, 500), p = rnd(0, L / 3), q = rnd(2 * L / 3, L);
         double A = rnd(1, 300), a = rnd(0, L), B = rnd(1, 300), b = rnd(0, L);
@@ -332,7 +360,7 @@ static void sym_check(char const *what, int form, char const *const *text, doubl
     }
 }
 #define T_(...) (char const *const[XF_MAXF]){ __VA_ARGS__ }
-#define NN (double const[XF_MAXF]){ Q, Q, Q, Q, Q, Q, Q, Q, Q, Q }
+#define NN (double const[XF_MAXF]){ Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q }
 static void letters(void)
 {
     /* suvat: s u v a t */
@@ -349,10 +377,10 @@ enum { COLL = 5, ENER, POWR, CIRC, ELAS, SHMF };
 static void more_forms(void)
 {
     /* m1 m2 u1 u2 v1 v2 e I loss */
-    ONE_("collision", COLL, K(2, 3, 4, -1, Q, Q, 0.5, Q, Q), 2, 3, 4, -1, -0.5, 2, 0.5, 9, 11.25);
-    ONE_("collision e from speeds", COLL, K(2, 3, 4, -1, -0.5, 2, Q, Q, Q), 2, 3, 4, -1, -0.5, 2, 0.5, 9, 11.25);
-    ONE_("collision coalesce", COLL, K(1, 1, 6, 0, Q, Q, 0, Q, Q), 1, 1, 6, 0, 3, 3, 0, 3, 9);
-    BAD("collision e 1.5", COLL, K(1, 1, 6, 0, Q, Q, 1.5, Q, Q), XF_RANGE);
+    ONE_("collision", COLL, K(2, 3, 4, -1, Q, Q, 0.5, Q, Q, Q, Q), 2, 3, 4, -1, -0.5, 2, 0.5, 9, 11.25, 1125 / 17.5, 2.5);
+    ONE_("collision e from speeds", COLL, K(2, 3, 4, -1, -0.5, 2, Q, Q, Q, Q, Q), 2, 3, 4, -1, -0.5, 2, 0.5, 9, 11.25, 1125 / 17.5, 2.5);
+    ONE_("collision coalesce", COLL, K(1, 1, 6, 0, Q, Q, 0, Q, Q, Q, Q), 1, 1, 6, 0, 3, 3, 0, 3, 9, 50, 0);
+    BAD("collision e 1.5", COLL, K(1, 1, 6, 0, Q, Q, 1.5, Q, Q, Q, Q), XF_RANGE);
     /* m g u v h W R d */
     ONE_("energy fall 5 m", ENER, K(2, 9.8, 0, Q, -5, 0, 0, 0), 2, 9.8, 0, 9.899494936611665, -5, 0, 0, 0);
     ONE_("energy resistance", ENER, K(2, 9.8, 10, 0, 0, 0, Q, 25), 2, 9.8, 10, 0, 0, 0, 4, 25);
@@ -388,6 +416,201 @@ static void pure_forms(void)
     ONE_("sector", ARCF, K(2, 1.5, Q, Q, Q, Q, Q), 2, 1.5, 3, 3, 1.005010026791891, 2.7265550400933365, 7);
 }
 
+//--- Reverse solving (PG09) ------------------------------------------------------------
+/* Each answer is the closed form (worked by hand; the paper parts against
+   their mark schemes): the macros below are the forward physics. */
+enum { OBL = XF_MORE, WALL, SLUP, SLDN, VCIRC, VOUT, COM };
+
+/* like check(), with xf_solve_any */
+static void any(char const *what, int form, double const *known, int rc_want, int nsets, double const want[][XF_MAXF])
+{
+    int n, rc = xf_solve_any(form, known, sol, &n);
+    bool ok = rc == rc_want;
+    if(ok && rc == XF_OK) {
+        ok = n == nsets;
+        for(int k = 0; ok && k < nsets; k++)
+            for(int i = 0; i < xf_forms[form].nf; i++)
+                if(!(isnan(want[k][i]) ? isnan(sol[k][i]) : near_(sol[k][i], want[k][i]))) ok = false;
+    }
+    total++;
+    passed += ok;
+    if(!ok || verbose) {
+        printf("%s %s: rc %d (want %d), %d sets\n", ok ? "ok  " : "FAIL", what, rc, rc_want, n);
+        if(rc == XF_OK) for(int k = 0; k < n; k++) show(form, sol[k]);
+        if(!ok) for(int k = 0; k < nsets; k++) { printf(" want"); show(form, want[k]); }
+    }
+}
+#define ANY1(what, form, known, a) any(what, form, known, XF_OK, 1, SETS(a))
+#define ANYBAD(what, form, known, rc) any(what, form, known, rc, 0, NULL)
+
+/* the Working of the exact search has a line that starts with this */
+static void work_has(char const *what, int form, double const *known, char const *const *text, char const *label)
+{
+    int n;
+    cas_work_reset();
+    xf_solve_sym(form, known, text, sout, &n);
+    bool ok = false;
+    for(int i = 0; i < cas_work_n(); i++) if(!strncmp(cas_work_label(i), label, strlen(label))) ok = true;
+    total++;
+    passed += ok;
+    if(!ok || verbose) {
+        printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        for(int i = 0; i < cas_work_n(); i++) {
+            char t[300] = "";
+            if(cas_work_expr(i)) cas_text(cas_work_expr(i), t, sizeof t);
+            printf("    %s %s\n", cas_work_label(i), t);
+        }
+    }
+}
+
+/* m1 m2 u1 u2 v1 v2 e I loss loss% v2-v1 */
+#define CV1(m, n, u, w, e) ((((m) - (e) * (n)) * (u) + (n) * (1 + (e)) * (w)) / ((m) + (n)))
+#define CV2(m, n, u, w, e) ((((n) - (e) * (m)) * (w) + (m) * (1 + (e)) * (u)) / ((m) + (n)))
+#define CLOSS(m, n, u, w, e) (0.5 * (m) * (n) / ((m) + (n)) * (1 - (e) * (e)) * ((u) - (w)) * ((u) - (w)))
+#define CO_(m, n, u, w, e) S(m, n, u, w, CV1(m, n, u, w, e), CV2(m, n, u, w, e), e, (n) * (CV2(m, n, u, w, e) - (w)), \
+    CLOSS(m, n, u, w, e), 100 * CLOSS(m, n, u, w, e) / (0.5 * (m) * (u) * (u) + 0.5 * (n) * (w) * (w)), (e) * ((u) - (w)))
+/* m1 m2 e u1 a1 u2 a2 P Q v1 b1 v2 b2 I loss: a, b the velocities along the line of centres before */
+#define OA_(u, al) ((u) * COSD(al))
+#define OB_(m, n, e, u, al, w, be) S(m, n, e, u, al, w, be, \
+    CV1(m, n, OA_(u, al), OA_(w, be), e), CV2(m, n, OA_(u, al), OA_(w, be), e), \
+    hypot(CV1(m, n, OA_(u, al), OA_(w, be), e), (u) * SIND(al)), \
+    atan2((u) * SIND(al), CV1(m, n, OA_(u, al), OA_(w, be), e)) / D2R, \
+    hypot(CV2(m, n, OA_(u, al), OA_(w, be), e), (w) * SIND(be)), \
+    atan2((w) * SIND(be), CV2(m, n, OA_(u, al), OA_(w, be), e)) / D2R, \
+    (n) * (CV2(m, n, OA_(u, al), OA_(w, be), e) - OA_(w, be)), CLOSS(m, n, OA_(u, al), OA_(w, be), e))
+/* m "u along" "u perp" u angle e v angle-after turn I loss loss% */
+#define WL(m, p, q, e) S(m, p, q, hypot(p, q), atan2(q, p) / D2R, e, hypot(p, (e) * (q)), atan2((e) * (q), p) / D2R, \
+    atan2(q, p) / D2R + atan2((e) * (q), p) / D2R, (m) * (q) * (1 + (e)), 0.5 * (m) * (q) * (q) * (1 - (e) * (e)), \
+    100 * (q) * (q) * (1 - (e) * (e)) / ((p) * (p) + (q) * (q)))
+
+static void reverse(void)
+{
+    //--- Collisions
+    ONE1("fwd with the new rows", COLL, K(2, 3, 4, -1, Q, Q, 0.5, Q, Q, Q, Q), CO_(2, 3, 4, -1, 0.5));
+    /* y431 Jun24 Q4b: KE falls by 21%: e = 0.4 (v1 = 0.65, v2 = 1.05) */
+    ONE_("y431 jun24 4b: loss 21%", COLL, K(3, 1, 1, 0, Q, Q, Q, Q, Q, 21, Q), 3, 1, 1, 0, 0.65, 1.05, 0.4, 1.05, 0.315, 21, 0.4);
+    /* y421 jun19 Q11a, along the line of centres: uA = 9.5, uB = -2.5 */
+    ONE_("y421 jun19 11a: u1, u2", COLL, K(0.2, 0.6, Q, Q, -4, 2, 0.5, Q, Q, Q, Q), 0.2, 0.6, 9.5, -2.5, -4, 2, 0.5, 2.7, 8.1, 810 / 10.9, 6);
+    ONE1("e from the loss", COLL, K(2, 3, 4, -1, Q, Q, Q, Q, 11.25, Q, Q), CO_(2, 3, 4, -1, 0.5));
+    ONE1("e from the impulse", COLL, K(2, 3, 4, -1, Q, Q, Q, 9, Q, Q, Q), CO_(2, 3, 4, -1, 0.5));
+    ONE1("e from the separation speed", COLL, K(2, 3, 4, -1, Q, Q, Q, Q, Q, Q, 2.5), CO_(2, 3, 4, -1, 0.5));
+    ONE1("A at rest after: u1", COLL, K(3, 5, Q, 1, 0, Q, 0.8, Q, Q, Q, Q), CO_(3, 5, 9, 1, 0.8));
+    ONE1("m2 from v1", COLL, K(2, Q, 4, -1, -0.5, Q, 0.5, Q, Q, Q, Q), CO_(2, 3, 4, -1, 0.5));
+    ONE1("m1 from the impulse", COLL, K(Q, 3, 4, -1, Q, Q, 0.5, 9, Q, Q, Q), CO_(2, 3, 4, -1, 0.5));
+    /* loss % and e: 192.857 u^2 - 900 u + 514.29 = 0: u = 2/3 or 4 */
+    TWO_("u1 from the loss %: two", COLL, K(2, 3, Q, -1, Q, Q, 0.5, Q, Q, 4500 / 70.0, Q),
+         CO_(2, 3, 2 / 3.0, -1, 0.5), CO_(2, 3, 4, -1, 0.5));
+    TWO_("u1 from the loss: either side", COLL, K(2, 3, Q, -1, Q, Q, 0.5, Q, 11.25, Q, Q),
+         CO_(2, 3, -6, -1, 0.5), CO_(2, 3, 4, -1, 0.5));
+    BAD("loss more than there is", COLL, K(2, 3, 4, -1, Q, Q, Q, Q, 30, Q, Q), XF_NO_SOLUTION);
+    BAD("impulse needs e > 1", COLL, K(2, 3, 4, -1, Q, Q, Q, 13, Q, Q, Q), XF_NO_SOLUTION);
+    ONE1("perfectly elastic: loss 0", COLL, K(2, 3, 4, -1, Q, Q, Q, Q, 0, Q, Q), CO_(2, 3, 4, -1, 1));
+    /* y431 Nov20 Q6d: m and 3m, loss 5mu^2/24: e = 2/3 */
+    sym_check("y431 nov20 6d: e from a loss in letters", COLL, T_("M", "3*M", "U", "0", NULL, NULL, NULL, NULL, "5/24*M*U^2", NULL, NULL), NN,
+              T_(NULL, NULL, NULL, NULL, "~U/4", "5*U/12", "2/3", "5*M*U/4"));
+    /* y431 Jun24 Q4a: vA = (3 - e)/4, vB = 3(1 + e)/4 */
+    sym_check("y431 jun24 4a: speeds in e", COLL, T_("3", "1", "1", "0", NULL, NULL, "E", NULL, NULL, NULL, NULL), NN,
+              T_(NULL, NULL, NULL, NULL, "(3-E)/4", "3*(1+E)/4", NULL, "3*(1+E)/4", "3*(1-E^2)/8"));
+    sym_check("u from the impulse in letters", COLL, T_("M", "2*M", NULL, "0", NULL, NULL, "1/2", "M*W", NULL, NULL, NULL), NN,
+              T_(NULL, NULL, "W", NULL, "0", "W/2"));
+    work_has("Working: e < 0 rejected", COLL, K(3, 1, 1, 0, Q, Q, Q, Q, Q, 21, Q), NULL, "Rejected: e < 0");
+    work_has("Working: e > 1 rejected", COLL, K(2, 3, 4, -1, Q, Q, Q, 13, Q, Q, Q), NULL, "Rejected: e > 1");
+    work_has("Working: the equation in e", COLL, K(3, 1, 1, 0, Q, Q, Q, Q, Q, 21, Q), NULL, "Substitute:");
+
+    //--- Oblique impact of two spheres
+    any("oblique fwd", OBL, K(2, 3, 0.5, 4, 30, 2, 120, Q, Q, Q, Q, Q, Q, Q, Q), XF_OK, 1, SETS(OB_(2, 3, 0.5, 4, 30, 2, 120)));
+    any("oblique head on", OBL, K(2, 3, 0.5, 4, 0, 1, 180, Q, Q, Q, Q, Q, Q, Q, Q), XF_OK, 1,
+        SETS(S(2, 3, 0.5, 4, 0, 1, 180, -0.5, 2, 0.5, 180, 2, 0, 9, 11.25)));
+    /* y421 nov21 Q5: B leaves at 45 degrees: wB = 2.5, wA = 1, e = 0.25 */
+    any("y421 nov21 5: e from the angle after", OBL, K(2, 4, Q, 6, 0, 2.5, 90, Q, Q, Q, Q, Q, 45, Q, Q), XF_OK, 1,
+        SETS(S(2, 4, 0.25, 6, 0, 2.5, 90, 1, 2.5, 1, 0, 2.5 * sqrt(2), 45, 10, 22.5)));
+    /* y421 jun24 Q12b: A at rest after: uA = 9, b = 6.4, vB = 6.63 (c: 15.1 degrees);
+       a sphere at rest has no direction: left unknown */
+    xf_partial = true;
+    any("y421 jun24 12b: A at rest (v along 0)", OBL, K(3, 5, 0.8, Q, 0, 2, 60, 0, Q, Q, Q, Q, Q, Q, Q), XF_OK, 1,
+        SETS(S(3, 5, 0.8, 9, 0, 2, 60, 0, 6.4, 0, Q, sqrt(6.4 * 6.4 + 3), atan2(sqrt(3), 6.4) / D2R, 27, 21.6)));
+    any("y421 jun24 12b: A at rest (speed 0)", OBL, K(3, 5, 0.8, Q, 0, 2, 60, Q, Q, 0, Q, Q, Q, Q, Q), XF_OK, 1,
+        SETS(S(3, 5, 0.8, 9, 0, 2, 60, 0, 6.4, 0, Q, sqrt(6.4 * 6.4 + 3), atan2(sqrt(3), 6.4) / D2R, 27, 21.6)));
+    xf_partial = false;
+    any("oblique e from the loss", OBL, K(2, 3, Q, 4, 30, 2, 120, Q, Q, Q, Q, Q, Q, Q, 0.5 * 1.2 * 0.75 * pow(4 * COSD(30) + 1, 2)), XF_OK, 1,
+        SETS(OB_(2, 3, 0.5, 4, 30, 2, 120)));
+    any("oblique e from the impulse", OBL, K(2, 3, Q, 4, 30, 2, 120, Q, Q, Q, Q, Q, Q, 1.2 * 1.5 * (4 * COSD(30) + 1), Q), XF_OK, 1,
+        SETS(OB_(2, 3, 0.5, 4, 30, 2, 120)));
+    any("oblique u1 from B's angle after", OBL, K(2, 3, 0.5, Q, 30, 2, 120, Q, Q, Q, Q, Q, 45.900222343740850, Q, Q), XF_OK, 1,
+        SETS(OB_(2, 3, 0.5, 4, 30, 2, 120)));
+    any("oblique e from B's speed after", OBL, K(2, 3, Q, 4, 30, 2, 120, Q, Q, Q, Q, 2.4118937009606949, Q, Q, Q), XF_OK, 1,
+        SETS(OB_(2, 3, 0.5, 4, 30, 2, 120)));
+    any("oblique m2 from v1 along", OBL, K(2, Q, 0.5, 4, 30, 2, 120, -0.9 + 0.2 * sqrt(3), Q, Q, Q, Q, Q, Q, Q), XF_OK, 1,
+        SETS(OB_(2, 3, 0.5, 4, 30, 2, 120)));
+    ANYBAD("oblique: B moving off cannot stop A", OBL, K(3, 5, 0.8, Q, 0, 2, 120, 0, Q, Q, Q, Q, Q, Q, Q), XF_NO_SOLUTION);
+    sym_check("y421 nov21 5: exact", OBL, T_(NULL), K(2, 4, Q, 6, 0, 2.5, 90, Q, Q, Q, Q, Q, 45, Q, Q),
+              T_(NULL, NULL, "1/4", NULL, NULL, NULL, NULL, "1", "5/2"));
+    work_has("Working: nov21 5 finds e", OBL, K(2, 4, Q, 6, 0, 2.5, 90, Q, Q, Q, Q, Q, 45, Q, Q), NULL, "e=");
+
+    //--- A sphere and a wall
+    ANY1("wall fwd from u, angle", WALL, K(2, Q, Q, 10, 30, 0.5, Q, Q, Q, Q, Q, Q), WL(2, 10 * COSD(30), 5.0, 0.5));
+    ANY1("wall fwd from components", WALL, K(2, 3, 4, Q, Q, 0.25, Q, Q, Q, Q, Q, Q), WL(2, 3.0, 4.0, 0.25));
+    /* y421 jun19 Q11b: B at 2i+3j, wall parallel to j, loss 1.152 J: e = 0.2; 11c: turned through 41.3 */
+    ANY1("y421 jun19 11b: e from the loss", WALL, K(0.6, 3, 2, Q, Q, Q, Q, Q, Q, Q, 1.152, Q), WL(0.6, 3.0, 2.0, 0.2));
+    /* y421 jun24 Q12d: KE after is 95% of before: 6.4^2 + 3e^2 = 0.95(6.4^2 + 3) */
+    ANY1("y421 jun24 12d: e from 5% lost", WALL, K(5, 6.4, sqrt(3), Q, Q, Q, Q, Q, Q, Q, Q, 5),
+         WL(5, 6.4, sqrt(3), sqrt((0.95 * 43.96 - 40.96) / 3)));
+    ANY1("wall e from the angle after", WALL, K(1, Q, Q, 8, 40, Q, Q, 25, Q, Q, Q, Q), WL(1, 8 * COSD(40), 8 * SIND(40), tan(25 * D2R) / tan(40 * D2R)));
+    ANY1("wall e from a right-angle turn", WALL, K(1, Q, Q, 8, 60, Q, Q, Q, 90, Q, Q, Q), WL(1, 8 * COSD(60), 8 * SIND(60), 1 / 3.0));
+    ANY1("wall e from the impulse", WALL, K(0.5, Q, Q, 6, 30, Q, Q, Q, Q, 2.4, Q, Q), WL(0.5, 6 * COSD(30), 3.0, 0.6));
+    ANY1("wall e from the speed after", WALL, K(2, 3, 4, Q, Q, Q, sqrt(10), Q, Q, Q, Q, Q), WL(2, 3.0, 4.0, 0.25));
+    ANY1("wall u from v and the angles", WALL, K(2, Q, Q, Q, 30, 0.5, hypot(10 * COSD(30), 2.5), Q, Q, Q, Q, Q), WL(2, 10 * COSD(30), 5.0, 0.5));
+    ANY1("wall mass from the loss", WALL, K(Q, 3, 4, Q, Q, 0.25, Q, Q, Q, Q, 15, Q), WL(2, 3.0, 4.0, 0.25));
+    ANYBAD("wall impulse needs e > 1", WALL, K(0.5, Q, Q, 6, 30, Q, Q, Q, Q, 3.5, Q, Q), XF_NO_SOLUTION);
+    work_has("Working: wall, speed < 0 rejected", WALL, K(0.6, 3, 2, Q, Q, Q, Q, Q, Q, Q, 1.152, Q), NULL, "Rejected: speed < 0");
+
+    //--- Energy on a slope: m g u v angle d mu R P h F
+    /* y431 Nov20 Q4: 20 kg, 9 to 4 m/s up 30 degrees, mu = sqrt(3)/49, no pull: x = 650/(10g + 6) = 6.25 */
+    ANY1("y431 nov20 4: d", SLUP, K(20, g, 9, 4, 30, Q, sqrt(3) / 49, 0, 0, Q, Q), S(20, g, 9, 4, 30, 6.25, sqrt(3) / 49, 0, 0, 3.125, 6));
+    ANY1("slope up: v", SLUP, K(2, g, 6, Q, 20, 3, 0.1, 1, 0, Q, Q),
+         S(2, g, 6, sqrt(36 - 2 * g * 3 * SIND(20) - 2 * (0.1 * g * COSD(20) + 0.5) * 3), 20, 3, 0.1, 1, 0, 3 * SIND(20), 0.2 * g * COSD(20)));
+    ANY1("slope up: steady pull", SLUP, K(5, g, 2, 2, 10, 4, 0.2, 0, Q, Q, Q),
+         S(5, g, 2, 2, 10, 4, 0.2, 0, 5 * g * SIND(10) + g * COSD(10), 4 * SIND(10), g * COSD(10)));
+    ANY1("slope up: angle", SLUP, K(1, g, 7, 0, Q, 5, 0, 0, 0, Q, Q), S(1, g, 7, 0, 30, 5, 0, 0, 0, 2.5, 0));
+    ANY1("slope up: d from the height", SLUP, K(1, g, 7, Q, 30, Q, 0, 0, 0, 1.25, Q), S(1, g, 7, sqrt(49 - 2.5 * g), 30, 2.5, 0, 0, 0, 1.25, 0));
+    ANY1("slope down: mu", SLDN, K(2, g, 0, 3, 30, 2, Q, 0, 0, Q, Q), S(2, g, 0, 3, 30, 2, 5.3 / (2 * g * COSD(30)), 0, 0, 1, 5.3));
+    ANY1("slope down: u", SLDN, K(3, g, Q, 8, 25, 6, 0, 4, 0, Q, Q), S(3, g, sqrt(64 - 12 * g * SIND(25) + 16), 8, 25, 6, 0, 4, 0, 6 * SIND(25), 0));
+    ANY1("slope down: resistance", SLDN, K(3, g, 2, 5, 25, 6, 0, Q, 0, Q, Q), S(3, g, 2, 5, 25, 6, 0, (3 * g * 6 * SIND(25) - 31.5) / 6, 0, 6 * SIND(25), 0));
+    sym_check("y431 nov20 4: exact", SLUP, T_(NULL, NULL, NULL, NULL, NULL, NULL, "sqrt(3)/49"), K(20, g, 9, 4, 30, Q, Q, 0, 0, Q, Q),
+              T_(NULL, NULL, NULL, NULL, NULL, "25/4", NULL, NULL, NULL, "25/8", "6"));
+    sym_check("slope in letters: d to rest", SLUP, T_("M", "G", "U", "0", NULL, NULL, "0", "0", "0", NULL, NULL), K(Q, Q, Q, Q, 30, Q, Q, Q, Q, Q, Q),
+              T_(NULL, NULL, NULL, NULL, NULL, "U^2/G", NULL, NULL, NULL, "U^2/(2*G)"));
+
+    //--- Vertical circle: m r g u angle h v T "u min"
+    ANY1("circle fwd", VCIRC, K(0.5, 2, g, 10, 60, Q, Q, Q, Q), S(0.5, 2, g, 10, 60, 1, sqrt(100 - 2 * g), 0.5 * (g * 0.5 + (100 - 2 * g) / 2), sqrt(10 * g)));
+    ANY1("circle: u from a breaking tension", VCIRC, K(0.5, 2, g, Q, 0, Q, Q, 30, Q), S(0.5, 2, g, sqrt(2 * (60 - g)), 0, 0, sqrt(2 * (60 - g)), 30, sqrt(10 * g)));
+    ANY1("circle: where the string goes slack", VCIRC, K(0.5, 2, g, 8, Q, Q, Q, 0, Q),
+         S(0.5, 2, g, 8, acos((4 * g - 64) / (6 * g)) / D2R, 2 - 2 * (4 * g - 64) / (6 * g), sqrt(64 - 2 * g * (2 - 2 * (4 * g - 64) / (6 * g))), 0, sqrt(10 * g)));
+    ANY1("circle: r from u min", VCIRC, K(1, Q, g, 7, 180, Q, Q, Q, 7), S(1, 1, g, 7, 180, 2, sqrt(g), 0, 7));
+    ANY1("circle: u for T = 0 at the top", VCIRC, K(0.5, 2, g, Q, 180, Q, Q, 0, Q), S(0.5, 2, g, sqrt(10 * g), 180, 4, sqrt(2 * g), 0, sqrt(10 * g)));
+    ANY1("circle: mass from the tension", VCIRC, K(Q, 2, g, 10, 60, Q, Q, 0.5 * (g * 0.5 + (100 - 2 * g) / 2), Q),
+         S(0.5, 2, g, 10, 60, 1, sqrt(100 - 2 * g), 0.5 * (g * 0.5 + (100 - 2 * g) / 2), sqrt(10 * g)));
+    ANYBAD("circle: never that high", VCIRC, K(0.5, 2, g, 3, 90, Q, Q, Q, Q), XF_NO_SOLUTION);
+    /* outside a sphere: m r g u angle h v R */
+    ANY1("outside: leaves at cos = 2/3", VOUT, K(1, 2, g, 0, Q, Q, Q, 0), S(1, 2, g, 0, acos(2 / 3.0) / D2R, 2 / 3.0, sqrt(4 * g / 3), 0));
+    ANY1("outside: reaction", VOUT, K(2, 3, g, 1, 30, Q, Q, Q),
+         S(2, 3, g, 1, 30, 3 - 3 * COSD(30), sqrt(1 + 6 * g * (1 - COSD(30))), 2 * g * COSD(30) - 2 * (1 + 6 * g * (1 - COSD(30))) / 3));
+    ANY1("outside: u to leave at 30", VOUT, K(2, 3, g, Q, 30, Q, Q, 0),
+         S(2, 3, g, sqrt(3 * g * COSD(30) - 6 * g * (1 - COSD(30))), 30, 3 - 3 * COSD(30), sqrt(3 * g * COSD(30)), 0));
+    sym_check("circle in letters: T at the bottom", VCIRC, T_("M", "R", "G", "U", NULL, NULL, NULL, NULL, NULL), K(Q, Q, Q, Q, 0, Q, Q, Q, Q),
+              T_(NULL, NULL, NULL, NULL, NULL, "0", "U", "M*G+M*U^2/R", "sqrt(5*G*R)"));
+
+    //--- Centre of mass: m1 x1 y1 m2 x2 y2 m3 x3 y3 xbar ybar
+    /* (y421 nov21 Q2's x: 10m x = 1(3m) + 2(5m) + 5(2m), x = 2.3) */
+    ANY1("com of three", COM, K(3, 1, 2, 5, 2, 1, 2, 5, 0, Q, Q), S(3, 1, 2, 5, 2, 1, 2, 5, 0, 2.3, 1.1));
+    ANY1("com: the mass needed", COM, K(3, 0, 0, Q, 4, 0, 0, 0, 0, 1, Q), S(3, 0, 0, 1, 4, 0, 0, 0, 0, 1, 0));
+    ANY1("com: the position needed", COM, K(4, 1, 0, 6, Q, 0, 0, 0, 0, 2.5, Q), S(4, 1, 0, 6, 3.5, 0, 0, 0, 0, 2.5, 0));
+    ANY1("com: a part cut out", COM, K(16, 2, 2, -4, 3, 3, 0, 0, 0, Q, Q), S(16, 2, 2, -4, 3, 3, 0, 0, 0, 5 / 3.0, 5 / 3.0));
+    ANY1("com: third mass from ybar", COM, K(3, 1, 2, 5, 2, 1, Q, 5, 0, Q, 1.1), S(3, 1, 2, 5, 2, 1, 2, 5, 0, 2.3, 1.1));
+    sym_check("com in letters", COM, T_("M", "0", NULL, "2*M", "A", NULL, NULL, NULL, NULL, NULL, NULL), K(Q, Q, 0, Q, Q, 0, 0, 0, 0, Q, Q),
+              T_(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, "2*A/3", "0"));
+}
+
 int main(int argc, char **argv)
 {
     verbose = argc > 1 && !strcmp(argv[1], "-v");
@@ -401,12 +624,17 @@ int main(int argc, char **argv)
     letters();
     more_forms();
     pure_forms();
+    reverse();
     srand(1);
     random_states(SUVAT, 3000, 1, 2, "suvat");
     random_states(PROJ, 3000, 1, 5, "proj");
     random_states(UP, 2000, 1, 4, "up");
     random_states(DOWN, 2000, 1, 4, "down");
     random_states(MOM, 2000, 1, 2, "moments");
+    random_states(COLL, 1500, 1, 4, "collide");
+    random_states(WALL, 1500, 1, 5, "wall");
+    random_states(SLUP, 1500, 1, 2, "slope");
+    random_states(COM, 1000, 1, 2, "com");
     printf("passed %d of %d\n", passed, total);
     return passed != total;
 }
