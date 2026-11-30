@@ -46,6 +46,7 @@ static int nkeys, ki;
 #include <sys/syscall.h>
 #include <linux/perf_event.h>
 long sim_cost[COST_N];
+_Bool sim_slow;
 static long cost_px, cost_img, cost_frames;
 static int cost_on, cost_fd = -1;
 static char const *cost_key = "(open)";
@@ -53,6 +54,7 @@ static uint16_t cost_prev[DWIDTH * DHEIGHT];
 static void cost_start(void)
 {
     struct perf_event_attr a;
+    sim_slow = getenv("SIM_SLOW") != NULL;
     cost_on = getenv("SIM_COST") != NULL;
     if(!cost_on) return;
     memset(&a, 0, sizeof a);

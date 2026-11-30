@@ -197,10 +197,25 @@ static void badge_grey(int x, int y, int k, bool sel)
         }
 }
 
-static void draw(char const *title, popitem_t const *items, int n, int sel, int top,
-                 void (*behind)(void))
+/* Speed: a popup's key loop draws the screen behind it once (popup_under), and
+   popup_list then draws only the rows that a key changed: "rows" below is
+   ROWS_ALL for the whole popup, ROWS_LIST for the list inside the panel that
+   is already there (it scrolled), or the row that was lit before (it and the
+   row lit now are drawn again, and the row above each for its dotted line).
+   The panel is white inside, so a row is cleared with a white band. */
+#define ROWS_ALL  -1
+#define ROWS_LIST -2
+void popup_under(void (*behind)(void), bool *first)
+{
+    if(*first || OS_SLOW) { if(behind) behind(); popup_dim(); }
+    *first = false;
+}
+
+static void draw_rows(char const *title, popitem_t const *items, int n, int sel, int top,
+                 void (*behind)(void), int rows)
 {
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
+    if(rows != ROWS_ALL) goto list;
     behind();
     popup_dim();
     if(popup_whole_frame) {
@@ -254,6 +269,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         os_text(OS_X + 191 - tw / 2, OS_Y + 45, OSF_MENU, OS_BLACK, title);
     }
 
+list:;
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
     int dx = checks ? 18 : 0;
@@ -263,6 +279,22 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
     for(int k = 0; k < POP_ROWS && top + k < n; k++) {
         int i = top + k, y = ITEM0 + PITCH * k;
         popitem_t const *it = &items[i];
+        if(rows >= 0 && i != sel && i != rows) {
+            /* the row above a row that changed: only its dotted line */
+            if(i + 1 != sel && i + 1 != rows) continue;
+            for(int x = 31; x <= 346; x++) px(x, y + 21, OS_WHITE);
+            if((it->flags & POP_PILL) ? i < n - 1
+               : (i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1)
+                for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
+            continue;
+        }
+        if(rows != ROWS_ALL) {
+            for(int r = k ? y - 3 : y - 4; r <= y + 21; r++) {
+                uint16_t *p = gint_vram + DWIDTH * (OS_Y + r) + OS_X + 31;
+                for(int x = 31; x <= 346; x++) *p++ = OS_WHITE;
+            }
+            if(k == 0 && popup_whole_frame && sel != top) popup_row(ITEM0 - PITCH, false, true, false);
+        }
         bool s = (i == sel), lit = s;      /* lit: a pill row's button */
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
         if(it->flags & POP_PILL) {
@@ -330,8 +362,11 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                     if((chevron_bits[r] >> (7 - b)) & 1) px(333 + b, y + 4 + r, fg);
     }
 
-    if(n > POP_ROWS) {
+    if(n > POP_ROWS && rows < 0) {
         int t0 = 68, t1 = 194, track = t1 - t0 + 1;
+        if(rows == ROWS_LIST)
+            for(int y = t0; y <= t1; y++)
+                for(int x = 349; x <= 351; x++) px(x, y, OS_WHITE);
         int len = track * POP_ROWS / n;
         /* measured over 10 rows in Distribution: 68, 80, 93, 105, 118, 131 */
         int y0 = popup_whole_frame ? t0 + (track - 1) * top / n : t0 + (track * top + n / 2) / n;
@@ -347,6 +382,12 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
     if(!drawing_only) dupdate();
+}
+
+static void draw(char const *title, popitem_t const *items, int n, int sel, int top,
+                 void (*behind)(void))
+{
+    draw_rows(title, items, n, sel, top, behind, ROWS_ALL);
 }
 
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
@@ -368,14 +409,16 @@ static int pick_key(int i)
 
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
 {
-    int top = 0;
+    int top = 0, was = ROWS_ALL, was_top = 0;
     if(sel < 0 || sel >= n) sel = 0;
     popup_typed = -1;
     key_wait_release();
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
-        draw(title, items, n, sel, top, behind);
+        if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
+        draw_rows(title, items, n, sel, top, behind, OS_SLOW ? ROWS_ALL : was);
+        was = sel; was_top = top;
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;

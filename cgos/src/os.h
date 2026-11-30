@@ -89,6 +89,10 @@ enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 void popup_dim(void);
+/* behind() and popup_dim() on the first pass of a popup's key loop only
+   (bool first = true before the loop): the panel drawn after it must cover
+   everything the loop draws */
+void popup_under(void (*behind)(void), bool *first);
 /* A message in the error panel, one or two lines (l2 may be NULL); any key closes it */
 void popup_message(char const *l1, char const *l2, void (*behind)(void));
 struct expr;
