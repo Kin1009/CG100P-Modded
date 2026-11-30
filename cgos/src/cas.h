@@ -167,6 +167,8 @@ cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
 cx cas_cis(cx term, int k, cx lo, cx hi, int binom);    /* C+iS: sum of w cos/sin(k theta), k = lo..hi (S_INF: to infinity); binom: with C(n,k) */
 cx cas_rootpat(cx p, int sym, cx pat, cx cond);         /* roots in a pattern {A,1/A,B}: Vieta, the roots and the letters; cond (A>0) or 0 */
+cx cas_seriesx(cx f, int sym, int n, cx at);            /* series from known results + validity; at: a value of x, or a surd to estimate (0: none) */
+cx cas_binterm(cx f, int sym, cx w);                    /* the term in x^w of (ax^m+bx^k)^n */
 
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */

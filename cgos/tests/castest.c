@@ -76,6 +76,8 @@ int main(void)
             else if(!strcmp(name, "induct")) { printf("OK INDUCT %d\n", cas_induct(e[0], cas_main_symbol(e[0]), e[1], cas_main_symbol(e[1]))); continue; }
             else if(!strcmp(name, "cis")) r = cas_cis(e[0], 10, e[1], n > 2 ? e[2] : c_sym(S_INF), 0);
             else if(!strcmp(name, "cisbin")) r = cas_cis(e[0], 10, c_int(0), e[1], 1);
+            else if(!strcmp(name, "seriesx")) { k = 3; if(n > 1) c_integer(e[1], &k); r = cas_seriesx(e[0], S_X, (int)k, n > 2 ? e[2] : 0); }
+            else if(!strcmp(name, "binterm")) r = cas_binterm(e[0], S_X, e[1]);
             else if(!strcmp(name, "rootpat")) r = cas_rootpat(e[0], S_X, e[1], n > 2 ? e[2] : 0);
             else if(!strcmp(name, "solvem")) r = cas_solve_more(e[0], S_X);
             else if(!strcmp(name, "show")) { double w; printf("OK SHOW %d\n", cas_showthat(e[0], e[1], S_X, &w)); continue; }
