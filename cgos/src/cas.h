@@ -172,6 +172,12 @@ cx cas_binterm(cx f, int sym, cx w);                    /* the term in x^w of (a
 /* a Y'' + b Y' + c Y = f with letters in a, b, c; conditions L=.. (limit as x grows; bare L: finite), Y=.., D=.. (Y(0), Y'(0)) */
 cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc);
 cx cas_dsolvesys(cx p, cx q, cx r, cx s, cx x0, cx y0); /* x' = px + qy, y' = rx + sy in T: {x = .., y = ..}; x0, y0 (or 0): x(0), y(0) */
+/* K2 (PG14, PG10): intsub, intparts, intform, meanval, rmsval, deprop, detank, deforce, derates by number; e: the arguments;
+   *indefinite: the result wants + C. cas_k2_usage: the argument list of each */
+cx cas_k2(int which, cx const *e, int n, bool *indefinite);
+extern char const *const cas_k2_usage[9];
+cx cas_de_take(cx a, int *dep, int *ind);               /* dsolve(Ans) after a formed equation: f(x, Y), or 0 */
+cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the equation's own letters */
 
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */

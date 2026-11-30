@@ -81,6 +81,7 @@ int main(void)
             else if(!strcmp(name, "dsolvex")) r = cas_dsolvex(e[0], e[1], e[2], e[3], S_X, 24, e + 4, n - 4);
             else if(!strcmp(name, "dsolvesys")) r = cas_dsolvesys(e[0], e[1], e[2], e[3], n > 5 ? e[4] : 0, n > 5 ? e[5] : 0);
             else if(!strcmp(name, "rootpat")) r = cas_rootpat(e[0], S_X, e[1], n > 2 ? e[2] : 0);
+            else if(!strcmp(name, "k2")) { int64_t w = 0; bool ind; c_integer(e[0], &w); r = cas_k2((int)w, e + 1, n - 1, &ind); }   /* k2;number;args */
             else if(!strcmp(name, "solvem")) r = cas_solve_more(e[0], S_X);
             else if(!strcmp(name, "show")) { double w; printf("OK SHOW %d\n", cas_showthat(e[0], e[1], S_X, &w)); continue; }
             else if(!strcmp(name, "sign")) { double fa, fb; bool j; int v = cas_signchange(e[0], S_X, e[1], e[2], &fa, &fb, &j); printf("OK SIGN %d %.6f %.6f %d\n", v, fa, fb, (int)j); continue; }
