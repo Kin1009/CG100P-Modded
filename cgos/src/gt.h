@@ -36,7 +36,7 @@ void popup_dim(void);
    4 Thin) and Line Color (colour: an index of popup_colours) */
 /* type: GT_Y y=f(x), GT_R r=f(theta), GT_PARAM Xt=e(T), Yt=e2(T), GT_X X=f(Y);
    with rel > 0 a y= or X= row is an inequality (y>, X<= ...) */
-enum { GT_Y, GT_R, GT_PARAM, GT_X };
+enum { GT_Y, GT_R, GT_PARAM, GT_X, GT_EQ };       /* GT_EQ (CG100+): "Equation", lhs = rhs in x and Y, typed whole */
 typedef struct { expr_t *e, *e2; bool on; uint8_t rel, style, colour, type; } func_t;
 extern char const *const gt_rel_text[5];
 extern func_t gt_fn[NFUNC];
@@ -160,6 +160,7 @@ extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
 void gt_explore(void);              /* gt_clear.c (CG100+): Tools > Explore */
+void gt_eq_solve(int f, void (*under)(void));   /* gt_func.c (CG100+): an Equation row's exact solutions, with the Working */
 /* gt_clear.c (CG100+): a Graph Solve point's exact coordinates as text ("" where there is none) */
 void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
 extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */

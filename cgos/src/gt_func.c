@@ -9,6 +9,7 @@
    is a black bar (x 0-378) with a "•••" button; the Draw Graph / Display
    Table buttons follow the last row. */
 #include "gt.h"
+#include "cas.h"
 #include "vars.h"
 #include "catalog.h"
 
@@ -35,13 +36,13 @@ static uint8_t new_type, new_rel;
    in the maths font from x 40, one 18 px cell each; returns the expression's x */
 static int row_label(int i, int part, int L, uint16_t col, bool filled)
 {
-    static char const *const names[4] = { "\xE6\xF1", "r", "Xt", "X" };
+    static char const *const names[5] = { "\xE6\xF1", "r", "Xt", "X", "Eq" };
     char t[12];
     func_t const *f = &gt_fn[i];
     int type = i < gt_nfn ? f->type : new_type, rel = i < gt_nfn ? f->rel : new_rel;
     snprintf(t, sizeof t, "%s%d", type == GT_PARAM && part ? "Yt" : names[type], i + 1);
     int x = os_text(FR_X + 40, FR_Y + L, OSF_MATH, col, t) - FR_X;
-    char const *sign = !filled ? ":" : rel ? gt_rel_text[rel] : "=";
+    char const *sign = !filled || type == GT_EQ ? ":" : rel ? gt_rel_text[rel] : "=";
     os_text(FR_X + x, FR_Y + L, OSF_MATH, col, sign);
     return x + 18;
 }
@@ -191,9 +192,10 @@ void gt_draw_functions(cursor_t const *edit, int editing)
    Domain; BACK from a list goes back to Setup */
 static void setup(void)
 {
-    static char const *const types[12] = { "\xE6\xF1=", "r=", "Param", "X=", "\xE6\xF1>", "\xE6\xF1<", "\xE6\xF1\x12", "\xE6\xF1\x10",
-        "X>", "X<", "X\x12", "X\x10" };
-    int cur = new_rel ? (new_type == GT_X ? 7 : 3) + new_rel : new_type, sel = 0;
+    static char const *const types[13] = { "\xE6\xF1=", "r=", "Param", "X=", "\xE6\xF1>", "\xE6\xF1<", "\xE6\xF1\x12", "\xE6\xF1\x10",
+        "X>", "X<", "X\x12", "X\x10", "Equation" };         /* the 13th is CG100+'s */
+    int ntypes = os_extras ? 13 : 12;
+    int cur = new_type == GT_EQ ? 12 : new_rel ? (new_type == GT_X ? 7 : 3) + new_rel : new_type, sel = 0;
     while(1) {
         popitem_t const it[3] = { { "Type", types[cur], POP_CHEVRON }, { "View Window", NULL, 0 },
                                   { "Set Table Domain", NULL, 0 } };
@@ -201,13 +203,13 @@ static void setup(void)
         if(sel < 0) return;
         if(sel == 1) { if(gt_view_window(gt_behind_func, true)) { gt_tab = 1; gt_points_mode = 0; } return; }
         if(sel == 2) { gt_table_range(); return; }
-        popitem_t o[12];
-        for(int i = 0; i < 12; i++) o[i] = (popitem_t){ types[i], NULL, POP_CHECK_ANY | (i == cur ? POP_CHECK : 0) };
-        int c = popup_list("Setup > Type", o, 12, cur, gt_behind_func);
+        popitem_t o[13];
+        for(int i = 0; i < 13; i++) o[i] = (popitem_t){ types[i], NULL, POP_CHECK_ANY | (i == cur ? POP_CHECK : 0) };
+        int c = popup_list("Setup > Type", o, ntypes, cur, gt_behind_func);
         if(c < 0) continue;
         cur = c;
-        new_type = c < 4 ? c : c < 8 ? GT_Y : GT_X;
-        new_rel = c < 4 ? 0 : (c - 4) % 4 + 1;
+        new_type = c == 12 ? GT_EQ : c < 4 ? c : c < 8 ? GT_Y : GT_X;
+        new_rel = c < 4 || c == 12 ? 0 : (c - 4) % 4 + 1;
         return;
     }
 }
@@ -365,7 +367,7 @@ static void edit_row(int i, int first)
                 c.pos = pick_at;
             }
             else if(picked[0]) m2_insert_string(&c, picked);
-            else if(first == K_XTT) m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]);
+            else if(first == K_XTT) m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y", "\x90" }[gt_fn[i].type]);
             else keypad_type(&c, first);
         }
         while(1) {
@@ -376,7 +378,7 @@ static void edit_row(int i, int first)
             if(k == K_AC) { m2_clear(*ep); c.e = *ep; c.pos = 0; continue; }
             if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
             /* the variable key types the row type's variable: x, theta, T or Y */
-            if(k == K_XTT && !keypad_mod()) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y" }[gt_fn[i].type]); continue; }
+            if(k == K_XTT && !keypad_mod()) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y", "\x90" }[gt_fn[i].type]); continue; }
             if(k == K_VARIABLE || k == K_CATALOG) {
                 row_cursor = &c;
                 row_editing = i;
@@ -596,3 +598,51 @@ os_next_t gt_run(void)
     }
 }
 
+
+
+//--- UX2 (CG100+): an Equation row's exact solutions ------------------------------------
+
+void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
+
+/* Tools > Solve on an Equation row: in x alone, its solutions (solve(, then
+   trigsolve( over one turn); with Y in it, Y made the subject. The answer and
+   the method lines are shown in the Working viewer under the equation. */
+void gt_eq_solve(int f, void (*under)(void))
+{
+    char *a = malloc(600);
+    if(!a) return;
+    char *cmd = a + 256;
+    m2_to_ascii(gt_fn[f].e, a, 256);
+    bool has_y = strchr(a, 'Y') != NULL;
+    expr_t *res = m2_new(NULL, 0, false);
+    int code = EV_SYNTAX;
+    snprintf(cmd, 340, has_y ? "solve(%s,Y)" : "solve(%s)", a);
+    bool ok = cas_line(cmd, res, &code) && !code;
+    if(!ok && !has_y) {
+        m2_clear(res);
+        snprintf(cmd, 340, "trigsolve(%s)", a);
+        code = EV_SYNTAX;
+        ok = cas_line(cmd, res, &code) && !code;
+    }
+    free(a);
+    if(!ok) {
+        m2_free(res);
+        popup_message("Cannot solve this", "equation exactly.", under);
+        return;
+    }
+    cursor_t c = { res, 0 };
+    m2_insert_string(&c, has_y ? "Y=" : "\x90=");
+    int n = cas_work_nrows;
+    expr_t **rows = malloc((n + 1) * sizeof *rows);
+    if(rows) {
+        rows[0] = res;
+        for(int i = 0; i < n; i++) rows[i + 1] = cas_work_rows[i];
+        working_view(gt_fn[f].e, rows, n + 1);
+        free(rows);
+    }
+    for(int i = 0; i < n; i++) m2_free(cas_work_rows[i]);
+    free(cas_work_rows);
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    m2_free(res);
+}

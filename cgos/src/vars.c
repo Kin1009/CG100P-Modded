@@ -282,13 +282,13 @@ static vfn_t *fn_at(int f) { vars_init(); return (unsigned)f < VARS_FUNCS ? fns[
 
 bool vars_fn_empty(int f) { return !fn_at(f); }
 vars_fnattr_t vars_fn_attr(int f) { vfn_t *x = fn_at(f); return x ? x->a : (vars_fnattr_t){ 0 }; }
-void vars_set_fn_attr(int f, vars_fnattr_t a) { vfn_t *x = fn_at(f); if(x && a.type <= VF_X) x->a = a; }
+void vars_set_fn_attr(int f, vars_fnattr_t a) { vfn_t *x = fn_at(f); if(x && a.type <= VF_EQ) x->a = a; }
 void vars_clear_fn(int f) { if(fn_at(f)) { free(fns[f]); fns[f] = NULL; } }
 
 bool vars_set_fn(int f, vars_fnattr_t a_, expr_t const *e, expr_t const *e2)
 {
     vars_init();
-    if((unsigned)f >= VARS_FUNCS || a_.type > VF_X) return false;
+    if((unsigned)f >= VARS_FUNCS || a_.type > VF_EQ) return false;
     if((!e || m2_empty(e)) && (!e2 || m2_empty(e2))) { vars_clear_fn(f); return true; }
     int cap = 256;
     while(1) {
@@ -528,7 +528,7 @@ static void take(int tag, int idx, uint8_t const *d, uint32_t len)
     else if(tag == T_FN && idx < VARS_FUNCS && len >= FN_HEAD) {
         uint16_t len1, len2;
         memcpy(&len1, d + 6, 2); memcpy(&len2, d + 8, 2);
-        if(len != FN_HEAD + (uint32_t)len1 + len2 || d[0] > VF_X) return;
+        if(len != FN_HEAD + (uint32_t)len1 + len2 || d[0] > VF_EQ) return;
         vfn_t *x = malloc(sizeof *x + len1 + len2);
         if(!x) return;
         x->a = (vars_fnattr_t){ d[0], d[1], d[2], d[3], d[4] != 0 };

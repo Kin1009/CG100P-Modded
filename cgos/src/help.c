@@ -71,7 +71,7 @@ static void add(char const *s, int style)
 }
 
 /* The page. A line starting with '#' is a part's heading. */
-static char const *const text[] = {
+static char const *const help_page[] = {
     "#CG100+ Help",
     "UP and DOWN scroll. LEFT and RIGHT jump to the next part. BACK closes.",
     "Everything here is extra: Casio's own keys and menus work as they always do.",
@@ -81,7 +81,7 @@ static char const *const text[] = {
     "A point or a list is typed in brackets: (3,4).",
     "#Calculate: solving",
     "Type an equation and press EXE: x^2-5x+6=0 gives {2,3}.",
-    "It solves for x, or for the one letter in it. An inequality works too: x^2>4.",
+    "It solves for x, or for the one letter in it.",
     "More control: solve( , trigsolve( and simult( in the Catalog.",
     "#Calculate: old lines",
     "UP highlights an old line. LEFT or RIGHT puts the cursor in it.",
@@ -135,8 +135,8 @@ static void body(char const *s)
 static void build(void)
 {
     nrows = 0;
-    for(int i = 0; text[i]; i++) {
-        char const *s = text[i];
+    for(int i = 0; help_page[i]; i++) {
+        char const *s = help_page[i];
         if(!strcmp(s, "@EQ")) {
             if(help_gt_equations)
                 body("Function tab, header, Setup > Type > Equation: type any equation in x and Y, like x^2+Y^2=9 or cos(x)=sin(x), and it is drawn. TOOLS > Solve gives its exact solutions.");
@@ -184,7 +184,7 @@ static void draw(int top, int shown)
     dupdate();
 }
 
-bool help_gt_equations;
+bool help_gt_equations = true;
 
 void help_run(void)
 {

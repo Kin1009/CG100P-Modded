@@ -105,3 +105,14 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
     python3 cgos/tests/uxtest.py             UX1: the hint bar for every command and argument, arguments typed as (x,y) / [ ] / Vct A /
                                              side by side, Argument ERROR texts (uxtest_expected.txt), the SHIFT CATALOG search; frames in ux_frames/
     python3 cgos/tests/uxtest.py --update    write the frames and texts again (look at them first)
+
+## UX2
+
+    python3 cgos/tests/ux2test.py            the fraction / mixed / nth-root keys, AC's "Delete All?" and the history's edit, re-run and
+                                             copy against 68 real-OS frames (ux2_ref/, index.json = frame, keys; extras off); the
+                                             extras' screens (EXE solves, Graph Solve exact row, Help, Equation type) against ux2_frames/
+    python3 cgos/tests/ux2test.py --update   write ux2_frames/ again (look at them first); ux2_ref/ is never written
+
+- AC on an empty line with history asks "Delete All?" (as the OS does): a key script that used AC to empty the history
+  presses `AC OK`.
+- `1 FRAC 2` types ½ (the value before the key is the numerator); the old order `FRAC 1 DOWN 2` still works.
