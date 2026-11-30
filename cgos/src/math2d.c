@@ -184,8 +184,12 @@ static void glyph1(int x, int y, uint16_t code, bool small)
         }
     }
     else {
-        /* small maths font: one-byte codes only for now */
-        if(code > 0xD8) { ink = saved; return; }
+        /* small maths font: one-byte codes, then the E5 and E6 pages (cells 217.., 471..: theta, pi
+           in an exponent). It has no 7F page: i (7F 50) is drawn as the plain i */
+        if(code == 0x7F50) code = 'i';
+        if(code >> 8 == 0xE5) code = 217 + (code & 0xFF);
+        else if(code >> 8 == 0xE6) code = 471 + (code & 0xFF);
+        else if(code > 0xD8) { ink = saved; return; }
         uint32_t g = 0x804ae804u + 36 * code;
         for(int r = 0; r < 18; r++) {
             unsigned b = (rd8(g + 2 * r) << 8) | rd8(g + 2 * r + 1);

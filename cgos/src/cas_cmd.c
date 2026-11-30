@@ -12,7 +12,7 @@
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
-       OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT, OP_STATPTS, OP_FIRSTP, OP_FACTORTHM, OP_INDUCT, OP_FNRANGE, OP_DTABLE, OP_CPDF, OP_MDET, OP_MINV, OP_VANGLE, OP_VMEET, OP_VPLANE, OP_VDIST, OP_ZSOLVE, OP_PCART, OP_PAREA, OP_FIXEDPT, OP_TRANSF, OP_CIRCLE, OP_CIRCLE3, OP_RTH, OP_VTRI, OP_LINMODEL, OP_LEASTN };
+       OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT, OP_STATPTS, OP_FIRSTP, OP_FACTORTHM, OP_INDUCT, OP_FNRANGE, OP_DTABLE, OP_CPDF, OP_MDET, OP_MINV, OP_VANGLE, OP_VMEET, OP_VPLANE, OP_VDIST, OP_ZSOLVE, OP_PCART, OP_PAREA, OP_FIXEDPT, OP_TRANSF, OP_CIRCLE, OP_CIRCLE3, OP_RTH, OP_VTRI, OP_LINMODEL, OP_LEASTN, OP_CIS, OP_CISBIN, OP_ROOTPAT, OP_SERIESX, OP_BINTERM, OP_DSOLVEC, OP_DSOLVESYS };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
@@ -20,6 +20,7 @@ static struct { char const *name; int op; } const cmds[] = {
     { "trap(", OP_TRAP }, { "implicit(", OP_IMPLICIT }, { "paramdiff(", OP_PARAMDIFF }, { "verify(", OP_VERIFY },
     { "limit(", OP_LIMIT }, { "inverse(", OP_INVERSE }, { "texpand(", OP_TEXPAND }, { "rationalise(", OP_RATIONALISE },
     { "logcombine(", OP_LOGCOMBINE }, { "signchange(", OP_SIGNCHANGE }, { "showthat(", OP_SHOWTHAT }, { "statpts(", OP_STATPTS }, { "firstp(", OP_FIRSTP }, { "factorthm(", OP_FACTORTHM }, { "induct(", OP_INDUCT }, { "fnrange(", OP_FNRANGE }, { "dtable(", OP_DTABLE }, { "cpdf(", OP_CPDF }, { "mdet(", OP_MDET }, { "minv(", OP_MINV }, { "vangle(", OP_VANGLE }, { "vmeet(", OP_VMEET }, { "vplane(", OP_VPLANE }, { "vdist(", OP_VDIST }, { "zsolve(", OP_ZSOLVE }, { "pcart(", OP_PCART }, { "parea(", OP_PAREA }, { "fixedpt(", OP_FIXEDPT }, { "transf(", OP_TRANSF }, { "circle3(", OP_CIRCLE3 }, { "circle(", OP_CIRCLE }, { "rth(", OP_RTH }, { "vtri(", OP_VTRI }, { "linmodel(", OP_LINMODEL }, { "leastn(", OP_LEASTN },
+    { "cis(", OP_CIS }, { "cisbin(", OP_CISBIN }, { "rootpat(", OP_ROOTPAT }, { "seriesx(", OP_SERIESX }, { "binterm(", OP_BINTERM }, { "dsolvec(", OP_DSOLVEC }, { "dsolvesys(", OP_DSOLVESYS },
 };
 
 /* The symbol named after a comma (", x)"), or the default */
@@ -135,6 +136,8 @@ static void log_solve(cx a, int v)
     }
 }
 
+static bool work_ascending;      /* the Working of a series is written in rising powers too */
+
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     bool ascending = false;
@@ -205,6 +208,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(v < 0 || cas_error) break;
             cx valid = 0;
             r = op == OP_SERIES ? cas_series(a, v, (int)n) : cas_binomial(a, v, (int)n, &valid);
+            if(!r && !cas_error && op == OP_BINOMIAL && n <= 8) { cas_work_reset(); r = cas_seriesx(a, v, (int)n, 0); }   /* (a+bx^m)^n, a rational function */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_SERIES ? "No Maclaurin series (a value at 0 is missing)" : "Not of the form c(a+bx)^n"; return true; }
             if(r && valid) r = c_list((cx[]){ r, valid }, 2);
             ascending = true;
@@ -281,6 +285,48 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!t || cas_error) break;
             r = cas_leastn(a, t);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "p and the target must be between 0 and 1"; return true; }
+            break; }
+        case OP_DSOLVEC: case OP_DSOLVESYS: {
+            /* dsolvec(a, b, c[, f][, L=0][, Y=1][, D=0]): aY''+bY'+cY=f, letters allowed; L: Y as x grows, Y and D: Y(0), Y'(0)
+               dsolvesys(p, q, r, s[, x0, y0]): x'=px+qy, y'=rx+sy; x0, y0: x and y at T=0 */
+            cx e[6];
+            int ne = 0;
+            while(*s == ',' && ne < 6) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            if(op == OP_DSOLVESYS) { if(ne == 3 || ne == 5) r = cas_dsolvesys(a, e[0], e[1], e[2], ne == 5 ? e[3] : 0, ne == 5 ? e[4] : 0); }
+            else if(ne > 1) {
+                int fi = ne > 2 && c_type(e[2]) != C_REL && !(c_type(e[2]) == C_SYM && c_kind(e[2]) == 11) ? 3 : 2;
+                r = cas_dsolvex(a, e[0], e[1], fi == 3 ? e[2] : 0, S_X, 24, e + fi, ne - fi);
+            }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_DSOLVEC ? "dsolvec(a, b, c[, f][, L=0][, Y=1][, D=0])" : "dsolvesys(p, q, r, s[, x(0), y(0)]): x'=px+qy, y'=rx+sy"; return true; }
+            break; }
+        case OP_SERIESX: case OP_BINTERM: {
+            /* seriesx(f[, highest power[, x value or surd]]) / binterm((ax^m+bx^k)^n, power) */
+            cx e[2];
+            int ne = 0;
+            while(*s == ',' && ne < 2) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
+            int64_t k = 3;
+            if(op == OP_BINTERM) { if(ne == 1) r = cas_binterm(a, v, e[0]); }
+            else if(!ne || c_integer(e[0], &k)) r = cas_seriesx(a, v, (int)k, ne > 1 ? e[1] : 0);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_BINTERM ? "binterm((ax^m+bx^k)^n, power of x)" : "seriesx(f[, highest power 1-8[, x or a surd]])"; return true; }
+            ascending = true;
+            break; }
+        case OP_CIS: case OP_CISBIN: case OP_ROOTPAT: {
+            /* cis(term, letter, from[, to]) / cisbin(term, letter, n) / rootpat(polynomial, A, 1/A, B[, condition]) (or {A,1/A,B}) */
+            static char const *const usage[] = { "cis(term, letter, from[, to]): a^k cos or sin, |r|<1", "cisbin(term, letter, n)", "rootpat(cubic or quartic, A, 1/A, B[, A>0])" };
+            cx e[5], cond = 0;
+            int ne = 0;
+            while(*s == ',' && ne < 5) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            if(op == OP_ROOTPAT) {
+                if(ne && c_type(e[ne - 1]) == C_REL) cond = e[--ne];
+                if(ne) r = cas_rootpat(a, cas_main_symbol(a), c_type(e[0]) == C_LIST ? e[0] : c_list(e, ne), cond);
+            }
+            else if(ne > 1 && c_type(e[0]) == C_SYM)
+                r = op == OP_CIS ? cas_cis(a, c_kind(e[0]), e[1], ne > 2 ? e[2] : c_sym(S_INF), 0) : cas_cis(a, c_kind(e[0]), c_int(0), e[1], 1);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = usage[op - OP_CIS]; return true; }
             break; }
         case OP_VTRI: case OP_LINMODEL: {
             /* vtri(A, B, C) / linmodel(1 or 2, {x1,y1}, {x2,y2}) */
@@ -619,6 +665,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             while(*s == ',' && ne < 5) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error || ne < 2) break;
             r = cas_dsolve2(a, e[0], e[1], ne > 2 ? e[2] : 0, S_X, 24, ne > 4 ? e[3] : 0, ne > 4 ? e[4] : 0);
+            if(!r && !cas_error && ne < 5) { cas_work_reset(); r = cas_dsolvex(a, e[0], e[1], ne > 2 ? e[2] : 0, S_X, 24, e, 0); }   /* letters in a, b, c */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "a, b, c must be numbers; f: polynomial, e^kx, sin, cos"; return true; }
             break; }
         case OP_RFORM: {
@@ -692,6 +739,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         return true;
     }
     cas_set_ans(r);
+    work_ascending = ascending;
     cas_show_ascending = ascending;
     cas_show(r, out);
     cas_show_ascending = false;
@@ -745,7 +793,10 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     cas_work_reset();
     cas_work_rows = NULL;
     cas_work_nrows = 0;
+    work_ascending = false;
     bool r = cas_line_(ascii, out, code);
+    cas_show_ascending = work_ascending;
     if(r && *code == EV_OK) cas_render_work();
+    cas_show_ascending = false;
     return r;
 }

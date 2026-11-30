@@ -79,6 +79,7 @@ static bool neg_exponent(cx e)
 {
     int64_t p, q;
     if(c_rational(e, &p, &q)) return p < 0;
+    if(!c_free_of(e, S_I)) return false;                /* e^(-i theta) stays a power */
     if(c_type(e) == C_MUL && c_rational(c_arg(e, 0), &p, &q)) return p < 0;
     return false;
 }

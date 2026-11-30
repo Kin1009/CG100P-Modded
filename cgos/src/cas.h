@@ -165,6 +165,13 @@ int cas_showthat(cx l, cx r, int sym, double *where);   /* lines from l to r: 1 
 cx cas_rationalise(cx f);                             /* a surd bottom made rational */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
+cx cas_cis(cx term, int k, cx lo, cx hi, int binom);    /* C+iS: sum of w cos/sin(k theta), k = lo..hi (S_INF: to infinity); binom: with C(n,k) */
+cx cas_rootpat(cx p, int sym, cx pat, cx cond);         /* roots in a pattern {A,1/A,B}: Vieta, the roots and the letters; cond (A>0) or 0 */
+cx cas_seriesx(cx f, int sym, int n, cx at);            /* series from known results + validity; at: a value of x, or a surd to estimate (0: none) */
+cx cas_binterm(cx f, int sym, cx w);                    /* the term in x^w of (ax^m+bx^k)^n */
+/* a Y'' + b Y' + c Y = f with letters in a, b, c; conditions L=.. (limit as x grows; bare L: finite), Y=.., D=.. (Y(0), Y'(0)) */
+cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc);
+cx cas_dsolvesys(cx p, cx q, cx r, cx s, cx x0, cx y0); /* x' = px + qy, y' = rx + sy in T: {x = .., y = ..}; x0, y0 (or 0): x(0), y(0) */
 
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */

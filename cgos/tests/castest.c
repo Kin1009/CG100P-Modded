@@ -34,9 +34,9 @@ int main(void)
             cas_text(r, out, sizeof out); printf("OK %s\n", out); fflush(stdout); show_work(); continue;
         }
         if(!strcmp(in, "tool")) {       /* tool NAME;arg;arg... */
-            cx e[6] = { 0 }; int n = 0; char *p = sp, *q, *name = sp;
+            cx e[8] = { 0 }; int n = 0; char *p = sp, *q, *name = sp;
             q = strchr(p, ';'); if(!q) { puts("ERR 9"); continue; } *q = 0; p = q + 1;
-            while(n < 6 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
+            while(n < 8 && p) { q = strchr(p, ';'); if(q) *q = 0; e[n++] = cas_parse(p); p = q ? q + 1 : NULL; }
             cx r = 0; double w = 0; int64_t k = 5;
             if(!strcmp(name, "compsq")) r = cas_compsq(e[0], S_X);
             else if(!strcmp(name, "polydiv")) r = cas_polydiv(e[0], e[1], S_X);
@@ -74,6 +74,13 @@ int main(void)
             else if(!strcmp(name, "firstp")) r = cas_firstp(e[0], S_X);
             else if(!strcmp(name, "fthm")) { cx rem; printf("OK FTHM %d\n", cas_factorthm(e[0], S_X, e[1], &rem)); continue; }
             else if(!strcmp(name, "induct")) { printf("OK INDUCT %d\n", cas_induct(e[0], cas_main_symbol(e[0]), e[1], cas_main_symbol(e[1]))); continue; }
+            else if(!strcmp(name, "cis")) r = cas_cis(e[0], 10, e[1], n > 2 ? e[2] : c_sym(S_INF), 0);
+            else if(!strcmp(name, "cisbin")) r = cas_cis(e[0], 10, c_int(0), e[1], 1);
+            else if(!strcmp(name, "seriesx")) { k = 3; if(n > 1) c_integer(e[1], &k); r = cas_seriesx(e[0], S_X, (int)k, n > 2 ? e[2] : 0); }
+            else if(!strcmp(name, "binterm")) r = cas_binterm(e[0], S_X, e[1]);
+            else if(!strcmp(name, "dsolvex")) r = cas_dsolvex(e[0], e[1], e[2], e[3], S_X, 24, e + 4, n - 4);
+            else if(!strcmp(name, "dsolvesys")) r = cas_dsolvesys(e[0], e[1], e[2], e[3], n > 5 ? e[4] : 0, n > 5 ? e[5] : 0);
+            else if(!strcmp(name, "rootpat")) r = cas_rootpat(e[0], S_X, e[1], n > 2 ? e[2] : 0);
             else if(!strcmp(name, "solvem")) r = cas_solve_more(e[0], S_X);
             else if(!strcmp(name, "show")) { double w; printf("OK SHOW %d\n", cas_showthat(e[0], e[1], S_X, &w)); continue; }
             else if(!strcmp(name, "sign")) { double fa, fb; bool j; int v = cas_signchange(e[0], S_X, e[1], e[2], &fa, &fb, &j); printf("OK SIGN %d %.6f %.6f %d\n", v, fa, fb, (int)j); continue; }
