@@ -248,12 +248,18 @@ typedef struct {
 } form_t;
 static form_t const *formed;
 
+static bool form_fresh = true;
 static void form_draw(void)
 {
     form_t const *f = formed;
     int y0 = f->n == 3 ? 94 : 116;
+    /* (speed: the screen behind is drawn when the form opens and after a
+       dialog over it, not on a highlight move) */
+    if(form_fresh || OS_SLOW) {
     f->behind();
     popup_dim();
+    }
+    form_fresh = false;
     popup_frame(35, f->n == 3 ? 165 : 162);
     os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, f->title);
     for(int i = 0; i <= f->n; i++) {
@@ -282,10 +288,25 @@ static bool form_value(char const *label, expr_t *e, int first)
     if(first >= 0) keypad_type(&c, first);
     char name[12];
     snprintf(name, sizeof name, "%s:", label);
+    bool once = true, was_tall = false;
+    int mod = -1;
+    int keypad_mod(void);
     key_wait_release();
     while(1) {
+        /* (speed: the form behind is drawn once; again when SHIFT or ALPHA
+           changes in its status bar, or the number outgrows the panel) */
+        int w_, up_, down_;
+        m2_measure(e, &w_, &up_, &down_);
+        bool tall = up_ + down_ > 21 || w_ > 260;
+        if(keypad_mod() != mod || tall || was_tall || OS_SLOW) once = true;
+        mod = keypad_mod(); was_tall = tall;
+        if(once) {
+        form_fresh = true;
         form_draw();
         popup_dim();
+        form_fresh = true;      /* (and the form draws it all again after this dialog) */
+        }
+        once = false;
         for(int r = 0; r < ERR_H; r++)
             for(int x = 0; x < ERR_W; x++) {
                 int i = r * ERR_W + x;
@@ -315,12 +336,14 @@ static bool form(char const *title, char const *const *labels, int n, value_t *v
                  bool underline, bool vector, void (*behind)(void))
 {
     form_t f = { title, labels, n, 0, v, underline, behind };
+    form_fresh = true;
     key_wait_release();
     while(1) {
         formed = &f;
         form_draw();
         dupdate();
         int k = key_wait();
+        if(k != K_UP && k != K_DOWN) form_fresh = true;
         bool digit = k == K_0 || k == K_1 || k == K_2 || k == K_3 || k == K_4 || k == K_5 || k == K_6
                      || k == K_7 || k == K_8 || k == K_9;
         if(f.sel == n) {                    /* on Confirm the badges pick rows */

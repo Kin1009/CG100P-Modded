@@ -44,6 +44,18 @@ static inline int at_bottom(int y) { return y + FR_DB; }
 static inline int at_mid_x(int x)  { return x + FR_DR / 2; }
 static inline int at_mid_y(int y)  { return y + FR_DB / 2; }
 
+/* Keys on the calculator: key_wait_release() does not wait (keywait.c).
+   OS_KEYS_WAIT 1: lib's own, which stops until the key is let go. */
+#define OS_KEYS_WAIT 0
+#if !defined(M2_HOST) && !OS_KEYS_WAIT
+void os_keys_released(void);
+int os_key_wait(void);
+int os_key_wait_timeout(int ms);
+#define key_wait_release() os_keys_released()
+#define key_wait() os_key_wait()
+#define key_wait_timeout(ms) os_key_wait_timeout(ms)
+#endif
+
 /* A new screen: black panel, white frame. Every screen starts with it. */
 void os_clear(void);
 /* A 384-wide bar image at row y, over the frame's width: columns before

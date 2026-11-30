@@ -48,6 +48,7 @@ SEQ = [
     ('calc-menus',       'calc', CA, 'TOOLS DOWN DOWN UP BACK FORMAT DOWN DOWN UP BACK SETTINGS DOWN DOWN DOWN DOWN DOWN DOWN UP OK DOWN DOWN BACK BACK'),
     ('calc-catalog',     'calc', CA, 'CATALOG DOWN DOWN DOWN DOWN DOWN DOWN UP OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP BACK BACK'),
     ('calc-variable',    'calc', CA, 'VARIABLE DOWN DOWN DOWN RIGHT RIGHT LEFT UP BACK'),
+    ('matrix',           'calc', 'NEXTTAB NEXTTAB', 'DOWN UP OK DOWN DOWN UP OK 3 DEL 4 SHIFT SHIFT EXE DOWN DOWN OK DOWN RIGHT TOOLS DOWN BACK BACK'),
     ('recur',            'recur', '', 'DOWN DOWN UP TOOLS DOWN DOWN UP BACK SETTINGS DOWN DOWN UP BACK'),
     ('numineq',          'numineq', '', 'DOWN DOWN UP OK DOWN UP BACK'),
     ('home',             'home', '', 'RIGHT RIGHT DOWN DOWN LEFT UP DOWN DOWN DOWN DOWN UP PGDOWN PGDOWN PGUP TOOLS DOWN UP BACK RIGHT'),
@@ -72,7 +73,7 @@ def fuzz(n):
             'SQUARE FRAC SIN LPAR RPAR').split()
     starts = [('gt', GR), ('gt', G), ('gt', G + ' NEXTTAB OK NEXTTAB'), ('gt', GR + ' TOOLS 3'), ('gt', GR + ' TOOLS 2'),
               ('gt', GR + ' TOOLS 6'), ('calc', CA), ('stat', ST), ('dist', ''), ('equation', ''),
-              ('equation', 'TOOLS OK OK'), ('equation', 'TOOLS OK UP OK'), ('recur', ''), ('numineq', ''),
+              ('equation', 'TOOLS OK OK'), ('equation', 'TOOLS OK UP OK'), ('recur', ''), ('calc', 'NEXTTAB NEXTTAB'), ('calc', 'NEXTTAB'), ('numineq', ''),
               ('home', ''), ('sys', '')]
     jobs = []
     for app, setup in starts:
