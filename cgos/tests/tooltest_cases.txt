@@ -214,3 +214,13 @@ tool dsolvex;1;0;N^(2);0;Y=0;D=V
 tool dsolvex;1;K;M;0
 tool dsolvex;A;B;P;0
 tool dsolvesys;1;0;3;2
+tool transf;sin(x);sin(x+pi/3)
+tool transf;cos(2x);cos(2x-pi/2)
+tool transf;sin(x);3^(1/2)*sin(x)-3cos(x)+4
+tool transf;cos(x);cos(x-pi/6)+2
+tool transf;sin(x);2sin(x+pi/4)
+tool transf;tan(x);tan(x-pi/4)
+tool transf;cos(x);3cos(x)+4sin(x)
+tool transf;sin(x);sin(2x+pi/3)
+tool transf;sin(x);cos(x)
+tool transf;sin(2x);sin(2x+1)+x

@@ -1352,6 +1352,49 @@ cx cas_fixedpt(cx g, int s, cx x0, int n)
 
 static bool letters_free(cx a, int s) { return c_free_of(a, s); }
 
+/* the first function of s inside a (0: none) */
+static cx fn_node(cx a, int s)
+{
+    if(c_type(a) == C_FN) return a;
+    for(int i = 0; i < c_n(a); i++) if(!c_free_of(c_arg(a, i), s)) return fn_node(c_arg(a, i), s);
+    return 0;
+}
+
+/* g = a f(x + c) + d read off the arguments of a function (sin(x) to
+   sin(x + pi/3), cos(2x) to cos(2x - pi/2)); a sin + b cos is put in R form first */
+static int transf_fn(cx f, cx g, int s)
+{
+    cx cf[2], cg[2], d = ZERO, v[4], nf = fn_node(f, s), ng;
+    int e0 = cas_error, nw = cas_work_n();
+    if(!nf || cas_poly(c_arg(nf, 0), s, cf, 1) != 1) return 0;
+    if(c_kind(nf) <= F_COS && c_type(g) == C_ADD) {
+        cx t = ZERO;
+        for(int i = 0; i < c_n(g); i++) if(c_free_of(c_arg(g, i), s)) d = c_add(d, c_arg(g, i)); else t = c_add(t, c_arg(g, i));
+        for(int form = 0; form < 2 && c_type(t) == C_ADD; form++) {
+            /* R sin(x+-alpha) or R cos(x+-alpha): the form that fits (checked at a point) */
+            double sv[S_COUNT] = { 0 };
+            sv[s] = 0.7;
+            cx r = cas_rform(t, s, (c_kind(nf) == F_SIN ? 1 : 3) + form, c_sym(S_PI));
+            if(r && !cas_error && fabs(cas_eval(r, sv) - cas_eval(t, sv)) < 1e-9) { g = c_add(r, d); break; }
+            cas_error = e0;
+            cas_work_trim(nw);
+        }
+    }
+    if(!(ng = fn_node(g, s)) || c_kind(ng) != c_kind(nf) || cas_poly(c_arg(ng, 0), s, cg, 1) != 1 || c_cmp(cf[1], cg[1])) return 0;
+    cx c = cas_simplify(c_div(c_sub(cg[0], cf[0]), cf[1])), xc = c_add(c_sym(s), c);
+    if(c_is(c, 0)) return 0;
+    cx moved = subst_expr(cas_subst(f, s, xc), cas_subst(c_arg(nf, 0), s, xc), c_arg(ng, 0));
+    /* both linear in the function: a from its two coefficients */
+    if(cas_poly(subst_expr(moved, ng, c_sym(S_F0 + 1)), S_F0 + 1, v, 1) != 1 || cas_poly(subst_expr(g, ng, c_sym(S_F0 + 1)), S_F0 + 1, v + 2, 1) != 1) return 0;
+    cx a = cas_simplify(c_div(v[3], v[1]));
+    d = cas_simplify(cas_expand(c_sub(v[2], c_mul(a, v[0]))));
+    if(cas_error || !c_free_of(d, s) || !c_free_of(a, s)) { cas_error = e0; cas_work_trim(nw); return 0; }
+    cas_work("g(x)=a f(x+c)+d with c=", c);
+    if(!c_is(a, 1)) cas_work("Stretch parallel to the y-axis, scale factor", a);
+    cas_work(c_is(a, 1) ? "Translation by the vector" : "then translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), d }, 2));
+    return c_is(a, 1) ? 1 : 7;
+}
+
 /* which transformation takes y = f(x) to y = g(x): 1 translation, 2 stretch
    parallel to y, 3 stretch parallel to x, 4 reflection in the x-axis,
    5 reflection in the y-axis, 6 identical, 0 not found. Details in the Working */
@@ -1410,6 +1453,7 @@ int cas_transf(cx f, cx g, int s)
             return 3;
         }
     }
+    { int k = transf_fn(f, g, s); if(k) return k; }      /* trig shifts, R form */
     /* a f(x) + d */
     cx a = 0;
     {
