@@ -157,8 +157,10 @@ strip is the same picture a whole plot gives; where a kept sample changes after 
   - 23 views by frame hash (I looked at each as a PNG) and 25 keys by cost.
   - --check: 264 frames, every prefix of every view the same with the fast paths and with everything plotted again
     on every key (SIM_SLOW=1), and every view with its keys pressed during the plot before ("!KEY"): 0 different.
-  - --fuzz: 1,200 random key sequences in 6 function sets (one in Full Screen), fast against full: 0 different; 720
-    more and the check on an address+undefined sanitizer build: clean. The fuzz found three real faults, fixed: a point
+  - --fuzz: 1,200 random key sequences in 6 function sets (one in Full Screen), fast against full: 0 different. On an
+    address+undefined sanitizer build of the final code: 600 fuzz sequences, the check, --poi (every label through
+    the CAS) and 720 of P1's costtest --fuzz sequences (which now reach Explore from Tools): clean. P1's costtest
+    --check (452 frames) and --fuzz 150 (2,700 sequences) on the normal build: all the same. The fuzz found three real faults, fixed: a point
     just off an edge kept on one path and not the other, a steep piece off the screen not sampled finely enough
     (an asymptote's line could be missing after a pan), and a jump seen only after a pan not repainted.
   - --poi: 20 function sets against SymPy (polynomials, trig in radians and degrees, exponentials, ln, rational
