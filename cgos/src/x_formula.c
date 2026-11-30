@@ -1265,7 +1265,9 @@ static void rev_solve(int e, int depth)
     if(!Y.numbers) g = strip_free(g, S_F0 + p);
     cx sol = cas_solve(g, S_F0 + p);
     if(cas_error || !sol || c_type(sol) != C_LIST || !c_n(sol)) { cas_error = err; return; }
-    xf_work("Use:", c_rel(R_EQ, whole_eq(Y.eq[e]), c_int(0)));
+    /* ("+": the first two equations put together: those are what a student writes) */
+    for(int j = Y.plus >> e & 1 ? 0 : e; j <= (Y.plus >> e & 1 ? 1 : e); j++)
+        xf_work("Use:", c_rel(R_EQ, whole_eq(Y.eq[j]), c_int(0)));
     xf_work("Substitute:", c_rel(R_EQ, whole_eq(g), c_int(0)));
     char lab[72];
     cx keep[XF_MAXF];
