@@ -7,6 +7,8 @@
    FMin and FMax give lists on the real OS: until there are lists, the first
    value (SolveN: the smallest solution; FMin, FMax: x). */
 #include "fn_prep.h"
+#include "fn_list.h"
+#include "fn_dist.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -468,14 +470,26 @@ static value_t solve_n(value_t const *a, int n)
         if(!(lo < hi)) return ev_fail(EV_MATH, fn_why_relation);
     }
     int N = limited ? 1000 : 2300;
+    /* LST1: every solution, smallest first, as a list of up to 10 (as the OS answers) */
+    value_t found[10];
+    int nf = 0;
+    bool more = false;
+#define ROOT(v) do { value_t r_ = (v); if(nf && fabs(found[nf - 1].d - r_.d) <= 1e-9 * (1 + fabs(r_.d))) break; \
+        if(nf == 10) {          /* full: the ten nearest to 0 stay */ \
+            more = true; \
+            if(fabs(r_.d) >= fabs(found[0].d)) break; \
+            memmove(found, found + 1, 9 * sizeof *found); \
+            nf = 9; \
+        } \
+        found[nf++] = r_; } while(0)
     double x0 = 0, y0 = NAN, x1 = 0, y1 = NAN;
     for(int i = 0; i <= N; i++) {
         double x = limited ? (i == N ? hi : lo + (hi - lo) * i / N) : sinh((i - N / 2) * 0.02);
         double y = at(&f, x), r, low;
-        if(y == 0) return root_value(&f, x);
+        if(y == 0) ROOT(root_value(&f, x));
         if(!isnan(y) && !isnan(y1)) {
             if(changes(y1, y)) {
-                if(bisect(&f, x1, y1, x, y, &r)) return root_value(&f, r);
+                if(bisect(&f, x1, y1, x, y, &r)) ROOT(root_value(&f, r));
             }
             /* |f| dips between its neighbours without changing sign: two
                close roots, or one that only touches */
@@ -483,15 +497,26 @@ static value_t solve_n(value_t const *a, int n)
                 double sign = y1 < 0 ? -1 : 1;
                 double m = lowest(&f, x0, x, sign, -1e-12, &low);
                 if(low < -1e-12) {          /* (not just rounding) */
-                    if(bisect(&f, x0, y0, m, sign * low, &r)) return root_value(&f, r);
+                    if(bisect(&f, x0, y0, m, sign * low, &r)) ROOT(root_value(&f, r));
+                    if(bisect(&f, m, sign * low, x, y, &r)) ROOT(root_value(&f, r));
                 }
-                else if(low <= 1e-12) return root_value(&f, flat_point(&f, m, sign, x0, x + (x - x0)));
+                else if(low <= 1e-12) ROOT(root_value(&f, flat_point(&f, m, sign, x0, x + (x - x0))));
             }
         }
         x0 = x1, y0 = y1, x1 = x, y1 = y;
     }
-    return ev_fail(EV_MATH, fn_why_none);
+#undef ROOT
+    bool warn = !limited || more;
+    if(warn) { dist_warn.pending = true; dist_warn.text = "More solutions may exist."; }
+    if(nf == 0) return lst_none();          /* (measured: "No Solution" is the answer, after the warning) */
+    for(int i = 0; i < nf; i++) if(found[i].exact) exact_answer();     /* (at() forgot it) */
+    /* (measured: the OS warns after a search without limits, SolveN(x^2-5x-6); with limits: when the list is full) */
+    value_t out = lst_new(nf);
+    if(out.kind) memcpy(mat_of(out)->v, found, nf * sizeof *found);
+    return out;
 }
+
+
 
 /* Solve(f, start[, lower, upper]): Newton from the start, then the sign
    change nearest to it */
@@ -579,7 +604,13 @@ static value_t extreme(value_t const *a, int n, double sign)
     double ends[2] = { lo, hi };
     for(int i = 0; i < 2; i++)
         if(fabs(x - ends[i]) < 1e-6 * scale_of(x) && sign * at(&f, ends[i]) <= sign * at(&f, x)) x = ends[i];
-    return rounded(x, (int)acc);
+    /* LST1: {x, the value there}, as the OS answers */
+    value_t xv = rounded(x, (int)acc), yv = rounded(at(&f, xv.d), (int)acc);
+    value_t out = lst_new(2);          /* (after at(): a nested evaluation must not find it half made) */
+    if(!out.kind) return out;
+    mat_of(out)->v[0] = xv;
+    mat_of(out)->v[1] = yv;
+    return out;
 }
 
 static value_t fmin_x(value_t const *a, int n) { return extreme(a, n, 1); }

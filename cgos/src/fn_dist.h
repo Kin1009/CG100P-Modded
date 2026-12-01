@@ -12,7 +12,9 @@ extern double dist_vars[DV_COUNT];
 
 /* A discrete inverse whose answer changes when p is one unit of its last
    digit smaller. Clear before a line, show after it if pending. */
-typedef struct { bool pending; double area, unit, x, x2; } dist_warn_t;
+typedef struct { bool pending; double area, unit, x, x2;
+                 char const *text;      /* LST1: a plain message instead of the four values (SolveN) */
+} dist_warn_t;
 extern dist_warn_t dist_warn;
 
 /* The OS's own text for a command's error ("Out of Domain"; may hold one

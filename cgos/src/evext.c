@@ -10,7 +10,7 @@ PKG(evx_numeric)    /* MOD, GCD/LCM extras, Int division, Rmdr, SolveN, FMin, FM
 PKG(evx_dist)       /* NormPD ... InvPoissonCD                    (Catalog: Distribution) */
 PKG(evx_cplx)       /* Abs, Arg, Conjg, ReP, ImP, polar mark       (Complex Number) */
 void evx_vecmat(void);  /* matrix.c: vectors and matrices */
-PKG(evx_list)       /* lists and list statistics */
+void evx_list(void);    /* fn_list.c: lists and the Catalog's Statistics functions */
 PKG(evx_units)      /* unit conversions and engineering symbols */
 PKG(evx_logic)      /* relations, And, Or, Xor, Not */
 PKG(evx_stat)       /* regression and statistics variables */

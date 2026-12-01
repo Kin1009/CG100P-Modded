@@ -4,6 +4,7 @@
    until there are lists; the seeded sequences (Ran# 1..9) repeat, but their
    numbers are not Casio's. */
 #include "fn_prep.h"
+#include "fn_list.h"
 #include "cg.h"
 #include <math.h>
 #ifndef M_PI
@@ -121,11 +122,22 @@ static value_t ran(value_t const *a, int n)
     return ev_real(uniform((int)s));
 }
 
+double fn_uniform(void) { return uniform(0); }      /* LST1: for RanSamp# (fn_list.c) */
+
+/* LST1: the random functions with a count answer a list of that many */
 static value_t ran_list(value_t const *a, int n)
 {
     int64_t count, s;
     if(!optional(a, n, 0, 999, &count) || !optional(a, n, 1, 9, &s)) return ev_real(0);
-    return ev_real(uniform((int)s));
+    value_t out = lst_new((int)count);
+    if(out.kind) for(int i = 0; i < count; i++) mat_of(out)->v[i] = ev_real(uniform((int)s));
+    return out;
+}
+static value_t counted(ev_fn_t one, value_t const *a, int64_t count)
+{
+    value_t out = lst_new((int)count);
+    if(out.kind) for(int i = 0; i < count; i++) mat_of(out)->v[i] = one(a, 2);
+    return out;
 }
 
 static value_t ran_int(value_t const *a, int n)
@@ -134,6 +146,7 @@ static value_t ran_int(value_t const *a, int n)
     if(!fn_int(a[0], &lo) || !fn_int(a[1], &hi) || !optional(a, n, 2, 999, &count)) return ev_real(0);
     if(lo >= hi) return ev_fail(EV_MATH, fn_why_relation);
     if(hi - lo >= 10000000000LL) return ev_fail(EV_MATH, fn_why_range);
+    if(n > 2) return counted(ran_int, a, count);
     uniform(0);
     return ev_frac(lo + (int64_t)(next(&rnd_state) % (uint64_t)(hi - lo + 1)), 1);
 }
@@ -144,6 +157,7 @@ static value_t ran_norm(value_t const *a, int n)
     int64_t count;
     if(!fn_real(a[0]) || !fn_real(a[1]) || !optional(a, n, 2, 999, &count)) return ev_real(0);
     if(!(a[0].d > 0)) return ev_fail(EV_MATH, fn_why_range);
+    if(n > 2) return counted(ran_norm, a, count);
     double u = uniform(0), v = uniform(0);
     return ev_real(a[1].d + a[0].d * sqrt(-2 * log(1 - u)) * cos(2 * M_PI * v));
 }
@@ -153,6 +167,7 @@ static value_t ran_bin(value_t const *a, int n)
     int64_t trials, count, hits = 0;
     if(!fn_int(a[0], &trials) || !fn_real(a[1]) || !optional(a, n, 2, 999, &count)) return ev_real(0);
     if(trials < 1 || trials > 100000 || !(a[1].d >= 0 && a[1].d <= 1)) return ev_fail(EV_MATH, fn_why_range);
+    if(n > 2) return counted(ran_bin, a, count);
     uniform(0);
     int64_t cut = (int64_t)(a[1].d * 4294967296.0);
     for(int i = 0; i < (int)trials; i++) hits += (int64_t)(next(&rnd_state) >> 32) < cut;

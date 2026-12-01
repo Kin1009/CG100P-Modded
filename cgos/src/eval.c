@@ -20,6 +20,7 @@
 #include "cost.h"
 #include "osfont.h"
 #include "matrix.h"
+#include "fn_list.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -149,6 +150,7 @@ static value_t cplx(double re, double im)
 
 static value_t v_add(value_t a, value_t b)
 {
+    if(a.kind == EVK_LIST || b.kind == EVK_LIST) return lst_op('+', a, b);       /* LST1 */
     if(a.kind || b.kind) return mat_add(a, b);
     value_t r = inexact(a.d + b.d);
     if(a.im || b.im) return cplx(a.d + b.d, a.im + b.im);
@@ -162,6 +164,7 @@ static value_t v_add(value_t a, value_t b)
 
 static value_t v_neg(value_t a)
 {
+    if(a.kind == EVK_LIST) return lst_op('*', a, rational(-1, 1));              /* LST1 */
     if(a.kind) return mat_neg(a);
     a.d = -a.d;
     a.im = -a.im;
@@ -186,6 +189,7 @@ static bool sqrt_mul(int64_t s1, int64_t s2, int64_t *k, int32_t *s)
 
 static value_t v_mul(value_t a, value_t b)
 {
+    if(a.kind == EVK_LIST || b.kind == EVK_LIST) return lst_op('*', a, b);       /* LST1 */
     if(a.kind || b.kind) return mat_mul(a, b);
     if(a.im || b.im) return cplx(a.d * b.d - a.im * b.im, a.d * b.im + a.im * b.d);
     value_t r = inexact(a.d * b.d);
@@ -237,6 +241,7 @@ static bool is_zero(value_t v) { return v.exact ? v.n == 0 : (v.d == 0 && v.im =
 
 static value_t v_div(value_t a, value_t b)
 {
+    if(a.kind == EVK_LIST || b.kind == EVK_LIST) return lst_op('/', a, b);       /* LST1 */
     if(a.kind || b.kind) return mat_div(a, b);
     if(is_zero(b)) { err = EV_MATH, ev_reason = "You divided by zero"; return inexact(0); }
     if(a.im || b.im) {
@@ -310,6 +315,7 @@ static value_t v_sqrt(value_t a)
 
 static value_t v_pow(value_t a, value_t b)
 {
+    if(a.kind == EVK_LIST || b.kind == EVK_LIST) return lst_op('^', a, b);       /* LST1 */
     if(a.kind || b.kind) return mat_pow(a, b);
     int64_t en, ed;
     if(a.im && is_rational(b, &en, &ed) && ed == 1 && en >= -64 && en <= 64) {
@@ -481,6 +487,7 @@ value_t ev_real(double d) { return inexact(d); }
 value_t ev_frac(int64_t num, int64_t den) { return rational(num, den); }
 value_t ev_fail(int code, char const *reason) { if(!err) { err = code; ev_reason = reason; } return inexact(0); }
 bool ev_whole(value_t v, int64_t *n) { int64_t d; return is_rational(v, n, &d) && d == 1; }
+int ev_error(void) { return err; }
 value_t ev_add(value_t a, value_t b) { return v_add(a, b); }
 value_t ev_sub(value_t a, value_t b) { return v_sub(a, b); }
 value_t ev_mul(value_t a, value_t b) { return v_mul(a, b); }
@@ -535,9 +542,15 @@ static value_t number(void)
     return rational(ip, 1);
 }
 
+/* LST1: a function given a list is worked out again for each element: ev_again() hands the
+   element's values to the function's own code through args() */
+static value_t const *inject;
+static int ninject;
+
 static int args(value_t *v, int max)
 {
     int n = 0;
+    if(inject) { n = ninject < max ? ninject : max; memcpy(v, inject, n * sizeof *v); inject = NULL; return n; }
     while(!err) {
         if(n >= max) { err = EV_SYNTAX, ev_reason = "Too many values for this function"; return n; }
         v[n++] = expr();
@@ -604,8 +617,21 @@ static double round_sig(double v, int sig)
     return isinf(r) || isnan(r) ? v : r;
 }
 
+static value_t primary(void);
+static value_t ev_again(char const *at, value_t const *a, int n)
+{
+    char const *save = p;
+    p = at;
+    inject = a; ninject = n;
+    value_t v = primary();
+    inject = NULL;
+    p = save;
+    return v;
+}
+
 static value_t primary(void)
 {
+    if(!inject && lst_starts(p)) return lst_primary(&p, expr);  /* LST1: {..}, List 1, Seq( */
     if(mat_starts(p)) return mat_primary(&p, expr);        /* [[..]], Mat A, Vct A */
     if(!strncmp(p, "sigma(", 6)) {
         p += 6;
@@ -691,8 +717,10 @@ static value_t primary(void)
         size_t n = strlen(fns[i].name);
         if(strncmp(p, fns[i].name, n)) continue;
         p += n;
+        char const *fn_at = p - n;              /* LST1 */
         value_t a[3];
         if(args(a, 3) != fns[i].nargs) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
+        if(!err && lst_any(a, fns[i].nargs)) return lst_each(fn_at, a, fns[i].nargs, ev_again);    /* LST1 */
         if(fns[i].fn == 13 && a[0].kind) return mat_abs(a[0]);
         for(int k = 0; k < fns[i].nargs; k++) if(a[k].kind) return mat_bad();
         switch(fns[i].fn) {
@@ -750,6 +778,7 @@ static value_t primary(void)
     }
     int xi = ext_find(X_FN, 0);
     if(xi >= 0) {
+        char const *name_at = p;                /* LST1 */
         p += ext[xi].len;
         value_t a[8];
         int n = 0;
@@ -757,6 +786,7 @@ static value_t primary(void)
         else n = args(a, 8);
         if(err) return inexact(0);
         if(n < ext[xi].min || n > ext[xi].max) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
+        { value_t r; if(lst_call(ext[xi].name, name_at, a, n, ev_again, &r)) return r; }      /* LST1 */
         for(int k = 0; k < n; k++) if(a[k].kind && !mat_function(ext[xi].name)) return mat_bad();
         return ((ev_fn_t)ext[xi].fn)(a, n);
     }
@@ -770,12 +800,28 @@ static value_t primary(void)
 }
 
 /* Postfix: the sexagesimal mark, a°b°c° = a + b/60 + c/3600; n! */
+/* LST1: n! of one element of a list (as the loop in postfix() works it out) */
+static value_t fact_of(value_t v)
+{
+    int64_t n, d;
+    if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH, ev_reason = "n! needs a whole number from 0 to 69"; return inexact(0); }
+    value_t r = rational(1, 1);
+    double f = 1;
+    for(int64_t k = 2; k <= n; k++) { r = v_mul(r, rational(k, 1)); f *= (double)k; }
+    if(!r.exact) r = inexact(f);
+    r.d = f;
+    return r;
+}
+
+static int ev_busy;             /* LST1: inside a line: a nested ev_value() must leave this line's lists and matrices alone */
+
 static value_t postfix(void)
 {
     value_t v = primary();
     ERR_AT(true);
     while(*p == '!') {
         p++;
+        if(v.kind == EVK_LIST) { v = lst_postfix(fact_of, v); continue; }      /* LST1 */
         int64_t n, d;
         if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH, ev_reason = "n! needs a whole number from 0 to 69"; return inexact(0); }
         value_t r = rational(1, 1);
@@ -788,6 +834,7 @@ static value_t postfix(void)
     }
     for(int xi; !err && (xi = ext_find(X_POSTFIX, 0)) >= 0; ) {
         p += ext[xi].len;
+        if(v.kind == EVK_LIST) { v = lst_postfix((value_t (*)(value_t))ext[xi].fn, v); continue; }     /* LST1 */
         v = ((value_t (*)(value_t))ext[xi].fn)(v);
     }
     if(!strncmp(p, "deg", 3)) {
@@ -827,7 +874,7 @@ static value_t unary(void)
 
 static bool starts_value(char c)
 {
-    return c == '(' || c == '[' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+    return c == '(' || c == '[' || c == '{' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
         || c == '.';
 }
 
@@ -855,6 +902,7 @@ static value_t infix_level(int level, value_t (*next)(void))
         p += ext[xi].len;
         value_t b = next();
         if(err) break;
+        if(v.kind == EVK_LIST || b.kind == EVK_LIST) { v = lst_infix((value_t (*)(value_t, value_t))ext[xi].fn, v, b); continue; }     /* LST1 */
         if(v.kind || b.kind) return mat_bad();
         v = ((value_t (*)(value_t, value_t))ext[xi].fn)(v, b);
     }
@@ -874,6 +922,8 @@ static value_t term(void)
         else if((xi = ext_find(X_INFIX, 11)) >= 0) {
             p += ext[xi].len;
             value_t b = level9();
+            if(!err && (v.kind == EVK_LIST || b.kind == EVK_LIST)) v = lst_infix((value_t (*)(value_t, value_t))ext[xi].fn, v, b);     /* LST1 */
+            else
             if(!err) v = ((value_t (*)(value_t, value_t))ext[xi].fn)(v, b);
         }
         else break;
@@ -1040,6 +1090,7 @@ char const *ev_message(int code)
     case EV_NODATA:  return "No Data";
     case EV_NEEDMAT: return "Input value must be a matrix";
     case EV_NEEDMATVEC: return "Input value must be a matrix\nor vector";
+    case EV_NEEDLIST: return "Input value must be a list";
     default:         return "Math ERROR";
     }
 }
@@ -1059,10 +1110,12 @@ int ev_line(char const *ascii, expr_t *out)
     err = EV_OK;
     saw_decimal = saw_exact = false;
     mat_begin();
+    ev_busy++;
     value_t v = expr();
+    ev_busy--;
     if(!err && *p == '>') {
         p++;
-        if(!mat_store(&p, &v, expr)) {
+        if(!lst_store(&p, &v, expr) && !mat_store(&p, &v, expr)) {     /* LST1: lst_store first */
             int len, vi = var_index(p, &len);
             if(vi < 0) err = EV_SYNTAX;
             else { p += len; ev_vars[vi] = v; }
@@ -1246,8 +1299,10 @@ bool ev_value(char const *ascii, double *out)
     ovf = false;
     err = EV_OK;
     saw_decimal = saw_exact = false;
-    mat_begin();
+    if(!ev_busy) mat_begin();
+    ev_busy++;
     value_t v = expr();
+    ev_busy--;
     bool ok = !err && !*p && !v.im && !v.kind;
     *out = v.d;
     p = sp;

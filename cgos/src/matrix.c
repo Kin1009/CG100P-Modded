@@ -8,6 +8,7 @@
      storing one variable in another leaves them alone. */
 #include "matrix.h"
 #include "vars.h"
+#include "fn_list.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -868,9 +869,7 @@ void mat_finish(value_t v)
         }
     }
     if(v.kind == EVK_LIST && !assigned) {
-        ev_mat_t const *m = mat_of(v);
-        double d[2] = { m->v[0].d, m->v[1].d };
-        vars_list_store(VARS_ANS, d, 2);
+        if(!v.n) lst_ans(mat_of(v));   /* LST1: the whole list (was its first two elements); n: "No Solution" */
     }
     mat_drop(&result);
     result = keep(v);
@@ -901,6 +900,7 @@ void mat_show(value_t v, int mode, expr_t *out)
     m2_clear(out);
     cursor_t c = { out, 0 };
     ev_mat_t const *m = mat_of(v);
+    if(v.kind == EVK_LIST) { lst_show(v, mode, out); return; }      /* LST1 */
     if(v.kind == EVK_LIST) {
         expr_t *t = m2_new(NULL, 0, false);
         m2_insert_char(&c, '{');

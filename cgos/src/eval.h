@@ -21,7 +21,8 @@ typedef struct {
 } value_t;
 
 enum { EV_OK, EV_SYNTAX, EV_MATH, EV_NONREAL, EV_DIM, EV_ARG, EV_MEMORY,
-       EV_TYPE, EV_NODATA, EV_NEEDMAT, EV_NEEDMATVEC };   /* a matrix where it cannot go, or none where one must */
+       EV_TYPE, EV_NODATA, EV_NEEDMAT, EV_NEEDMATVEC,
+       EV_NEEDLIST };                                     /* LST1: a number where a list must be */   /* a matrix where it cannot go, or none where one must */
 enum { ANGLE_RAD, ANGLE_DEG, ANGLE_GRA };
 
 extern int ev_angle;
@@ -70,6 +71,7 @@ value_t ev_real(double d);                        /* a decimal */
 value_t ev_frac(int64_t num, int64_t den);        /* exact num/den */
 value_t ev_fail(int code, char const *reason);    /* raise EV_MATH / EV_SYNTAX / EV_NONREAL; returns 0 */
 bool ev_whole(value_t v, int64_t *n);             /* is v an exact whole number? */
+int ev_error(void);                               /* LST1: the error raised so far on this line (EV_OK: none) */
 value_t ev_add(value_t a, value_t b);
 value_t ev_sub(value_t a, value_t b);
 value_t ev_mul(value_t a, value_t b);

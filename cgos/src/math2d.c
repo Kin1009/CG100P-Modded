@@ -35,6 +35,8 @@ static uint16_t const radical_tick[8] = {
 //--- Pixels -----------------------------------------------------------------
 
 #define OS_BLUE 0x001f            /* Calculate's brackets in the input line */
+#define BRACE_UP   0              /* LST1: a tall brace's first and last row against its contents' */
+#define BRACE_DOWN 0
 
 /* Tokens: Casio-coded text drawn character by character */
 static char const *const tokens[TOK_COUNT_ - TOK_BASE] = {
@@ -43,9 +45,11 @@ static char const *const tokens[TOK_COUNT_ - TOK_BASE] = {
     [TOK_ACOS - TOK_BASE] = "cos\xE5\xCA(", [TOK_ATAN - TOK_BASE] = "tan\xE5\xCA(",
     [TOK_LOG - TOK_BASE]  = "log(",          [TOK_LN - TOK_BASE]   = "ln(",
     [TOK_ANS - TOK_BASE]  = "Ans",
+    [TOK_LIST - TOK_BASE] = "List ",
 };
 static char const *const tok_ascii[TOK_COUNT_ - TOK_BASE] = {
     "sin(", "cos(", "tan(", "asin(", "acos(", "atan(", "log(", "ln(", "Ans",
+    "List",
 };
 
 /* Is it one item typed as several characters (a key's token or the
@@ -862,6 +866,8 @@ void m2_measure(expr_t const *e, int *w, int *up, int *down)
 int m2_ink_up(expr_t const *e)
 {
     int U = 0;
+    bool braces = false;                /* LST1: a list's tall braces are drawn from the first row */
+    for(int i = 0; i < e->n; i++) if(e->it[i].kind == IT_CHAR && e->it[i].code == '{') braces = true;
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
         int w, u, d;
@@ -869,7 +875,7 @@ int m2_ink_up(expr_t const *e)
         if(it->kind == IT_FRAC || it->kind == IT_MIXED) {
             int nw, nu, nd;
             m2_measure(it->kind == IT_FRAC ? it->a : it->b, &nw, &nu, &nd);
-            if(nu == 0) u--;
+            if(nu == 0 && !braces) u--;
         }
         if(u > U) U = u;
     }
@@ -1003,6 +1009,42 @@ static void bracket_span(expr_t const *e, int i, int *up, int *down)
     }
 }
 
+/* LST1: the braces of a list stand as tall as its tallest element (measured on OS 02.20, {1/2, root 2, pi}:
+   a 3 px stroke, 3-row hooks at both ends and a 4-row point at the middle; "}" mirrored in its 18 px cell) */
+static int brace_of(item_t const *it)
+{
+    return it->kind != IT_CHAR ? 0 : it->code == '{' ? 1 : it->code == '}' ? -1 : 0;
+}
+static void brace_span(expr_t const *e, int i, int *up, int *down)
+{
+    int dir = brace_of(&e->it[i]), depth = 0;
+    *up = 0; *down = 21;
+    for(int k = i + dir; k >= 0 && k < e->n; k += dir) {
+        int b = brace_of(&e->it[k]);
+        if(b == -dir && depth == 0) break;
+        if(b == dir) depth++;
+        if(b == -dir) depth--;
+        int w, u, d;
+        measure_item(&e->it[k], e->small, &w, &u, &d);
+        if(u > *up) *up = u;
+        if(d > *down) *down = d;
+    }
+}
+static void tall_brace(int x, int top, int bot, int L, bool open)
+{
+    int mid = L + 10;                   /* the point is on the main line's axis (rows L + 8, L + 9) */
+    for(int y = top; y <= bot; y++) {
+        int k = y - top < bot - y ? y - top : bot - y, a = 5, b = 7;
+        if(k == 0) a = 8, b = 11;
+        else if(k == 1) a = 6, b = 11;
+        else if(k == 2) a = 5, b = 8;
+        else if(y == mid - 3 || y == mid) a = 4, b = 6;
+        else if(y == mid - 2 || y == mid - 1) a = 3, b = 5;
+        if(open) hline(x + a, x + b, y);
+        else hline(x + 15 - b, x + 15 - a, y);
+    }
+}
+
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
 {
     bool top_call = !e->parent && c;
@@ -1031,6 +1073,14 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
             int bu = 0, bd = 21;
             if(!e->small && bracket_of(it)) bracket_span(e, i, &bu, &bd);
             if(bu > 0 || bd > 21) { stretch_top = L - bu; stretch_bot = L + bd; }
+            if(!e->small && brace_of(it)) {                 /* LST1 */
+                int su, sd;
+                brace_span(e, i, &su, &sd);
+                if(su > 0 || sd > 21) {
+                    if(!m2_whole_chars || (x >= clipx0 && x + w - 1 <= clipx1)) tall_brace(x, L - su + BRACE_UP, L + sd + BRACE_DOWN, L, it->code == '{');
+                    break;
+                }
+            }
             if(!m2_whole_chars || (x >= clipx0 && x + w - 1 <= clipx1)) glyph(x, L, it->code, e->small);
             stretch_top = -1;
             break; }
