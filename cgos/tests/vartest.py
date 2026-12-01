@@ -493,6 +493,22 @@ with Store() as s:      # a matrix answer is worked out again on start
     n = differ(sim('CATALOG 6 5 2 EXE BACK DOWN 5 EXE'), sim('', s.dir), 'hist_matrix', None)
     check('hist: a matrix answer comes back', n == 0, '%d pixels' % n)
 blank = sim('')
+# GT4: a function typed in Graph&Table is a function in Calculate: y1(3) = 0, y1(10) = 77 (the real
+# OS's frame, gt4_ref/), y3(y1(3)) = 2*0+1, and the answer as Calculate gives it for the same value typed
+with Store() as s:
+    sim(F3 + 'HOME', s.dir, 'gt')
+    want = sim('1 AC 0 EXE')
+    n = differ(want, sim('1 AC VARIABLE DOWN OK OK LPAR 3 RPAR EXE', s.dir), 'gt4_y1_3', (250, 38, 384, 64))
+    check('gt4: y1(3) in Calculate after Graph&Table', n == 0, '%d pixels' % n)
+    real = Image.open('gt4_ref/calc_y1-10.png').convert('RGB')
+    got = sim('1 AC VARIABLE DOWN OK OK LPAR 1 0 RPAR EXE', s.dir)
+    dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
+    d = (dark(real) != dark(got)) & ~(cursor_mask(dark(real)) | cursor_mask(dark(got)))
+    check('gt4: y1(10) = 77, the real frame', not d.sum(), '%d pixels' % d.sum())
+    want = sim('1 AC 1 EXE')
+    n = differ(want, sim('1 AC VARIABLE DOWN OK DOWN DOWN OK LPAR VARIABLE DOWN OK OK LPAR 3 RPAR RPAR EXE', s.dir), 'gt4_y3_y1', (250, 38, 384, 64))
+    check('gt4: y3(y1(3)) in Calculate', n == 0, '%d pixels' % n)
+
 def hbad(name, payload, shows_nothing=True):
     try:
         with Store(records=[rec(HIST, 0, payload)]) as t:

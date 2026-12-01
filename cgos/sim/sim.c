@@ -27,6 +27,7 @@ static jmp_buf restart;
 #include "osfont.h"
 #include "eval.h"
 #include "fn_prep.h"
+#include "fn_fnmem.h"
 #include "cas.h"
 #include "vars.h"
 
@@ -334,7 +335,21 @@ int main(int argc, char **argv)
             if(!strcmp(in, "@real")) { ev_complex = 0; continue; }
             if(!strcmp(in, "@abi")) { ev_complex = 1; continue; }
             if(!strcmp(in, "@polar")) { ev_complex = 2; continue; }       /* CX1 */
+            if(in[0] == '@' && strchr("yrXt", in[1]) && in[2] >= '1' && in[2] <= '9') {    /* GT4: "@y1=expr" a function memory (r, X, t: r=, X=, Param) */
+                char *q = in + 2;
+                int f = (int)strtol(q, &q, 10);
+                if(*q == '=' && f >= 1 && f <= VARS_FUNCS) {
+                    int ty = in[1] == 'y' ? VF_Y : in[1] == 'r' ? VF_R : in[1] == 'X' ? VF_X : VF_PARAM;
+                    expr_t *e = m2_new(NULL, 0, false);
+                    cursor_t c = { e, 0 };
+                    m2_insert_string(&c, q + 1);
+                    vars_set_fn(f - 1, (vars_fnattr_t){ ty, 0, 0, 0, 1 }, e, NULL);
+                    m2_free(e);
+                }
+                continue;
+            }
             expr_t *out = m2_new(NULL, 0, false);
+            fnmem_prep(in, sizeof in);   /* GT4: `y1(2) (fn_fnmem.h) */
             fn_prep(in, sizeof in);      /* as m2_to_ascii does (fn_prep.h) */
             int rc = ev_line(in, out);
             if(rc) printf("ERR %d\n", rc);

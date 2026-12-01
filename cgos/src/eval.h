@@ -23,7 +23,8 @@ typedef struct {
 enum { EV_OK, EV_SYNTAX, EV_MATH, EV_NONREAL, EV_DIM, EV_ARG, EV_MEMORY,
        EV_TYPE, EV_NODATA, EV_NEEDMAT, EV_NEEDMATVEC,
        EV_NEEDLIST,                                       /* LST1: a number where a list must be */
-       EV_POLAR };                                        /* CX1: "Invalid Polar Form" (fn_cplx.c) */   /* a matrix where it cannot go, or none where one must */
+       EV_POLAR,
+       EV_STACK };                                        /* GT4: "Stack ERROR" (function memories nested too deep: fn_fnmem.c) */                                        /* CX1: "Invalid Polar Form" (fn_cplx.c) */   /* a matrix where it cannot go, or none where one must */
 enum { ANGLE_RAD, ANGLE_DEG, ANGLE_GRA };
 
 extern int ev_angle;

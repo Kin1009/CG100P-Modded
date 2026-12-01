@@ -12,6 +12,7 @@
 #include "cas.h"
 #include "vars.h"
 #include "catalog.h"
+#include "fn_fnmem.h"
 
 func_t gt_fn[NFUNC];
 int gt_nfn;                 /* rows in use (defined functions) */
@@ -500,21 +501,40 @@ void gt_fn_copy(int from, int to)
     gt_fn[to].e = m2_copy(gt_fn[from].e, NULL, 0);
 }
 
+/* GT4: y1 in a row reads the rows as they are being edited (fn_fnmem.h) */
+static expr_t const *gt_rows(int f, int part, int *type)
+{
+    if(f >= gt_nfn) return NULL;
+    *type = gt_fn[f].type;
+    return part ? gt_fn[f].e2 : gt_fn[f].e;
+}
+
 os_next_t gt_run(void)
 {
     popup_whole_frame = true;
     key_wait_release();
     fn_load();
+    fnmem_rows = gt_rows;                   /* GT4 */
     gt_table_reload();
     if(fsel > frows() + 1) fsel = 0;
     while(1) {
+        fnmem_forget();                     /* GT4: a row may have changed */
+        fnmem_stack_hit = false;
         gt_graph_keep(gt_tab == 1);
         if(gt_tab == 0) gt_draw_functions(NULL, -1);
         else if(gt_tab == 1) gt_graph_screen();
         else gt_draw_table();
+        if(gt_tab == 1 && fnmem_stack_hit) {         /* GT4: y1 inside itself: the OS's popup over what was drawn, then the Function tab (measured) */
+            fnmem_stack_hit = false;
+            popup_message("Stack ERROR", NULL, gt_draw_bare);
+            gt_graph_keep(false);
+            gt_tab = 0;
+            fsel = ftop = 0;
+            continue;
+        }
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) { gt_graph_keep(false); fn_save(); return GO_HOME; }
+        if(k == K_HOME) { gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             gt_points_mode = 0;

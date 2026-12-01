@@ -1,12 +1,12 @@
 simtest 267 273
 disttest 547 547
-gttest2 539 548
+gttest2 543 552
 eqtest 239 239
 stattest 486 488
 evaltest 20067 20076
 calctest 1858 2015
 fndisttest 1815 1815
-vartest 104 104
+vartest 107 107
 catalogtest 655 657
 settingstest 293 293
 mattest 3366 3366
@@ -22,3 +22,4 @@ ux2test 128 128
 cqtest 367 367
 listtest 632 632
 cplxtest 2576 2576
+gt4test 47 47

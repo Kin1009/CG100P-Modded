@@ -1,0 +1,86 @@
+{
+ "calc_y1-10": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK OK LPAR 1 0 RPAR EXE",
+  "allow": 0
+ },
+ "calc_y2-2": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK OK LPAR 1 0 RPAR EXE VARIABLE DOWN OK DOWN OK LPAR 2 RPAR EXE",
+  "allow": 0
+ },
+ "calc_insert-y1": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK OK",
+  "allow": 0
+ },
+ "calc_del-takes-the-1": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK OK DEL",
+  "allow": 0
+ },
+ "calc_nested-5": {
+  "app": "calc",
+  "setup": "circ",
+  "keys": "VARIABLE DOWN OK DOWN OK LPAR VARIABLE DOWN OK DOWN OK LPAR VARIABLE DOWN OK DOWN OK LPAR VARIABLE DOWN OK DOWN OK LPAR VARIABLE DOWN OK DOWN OK LPAR 0 RPAR RPAR RPAR RPAR RPAR EXE",
+  "allow": 0
+ },
+ "gt_rows-composite": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT RPAR PLUS 1 EXE",
+  "allow": 0
+ },
+ "gt_rows-circular": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT RPAR PLUS 1 EXE VARIABLE DOWN OK DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN OK LPAR XTT RPAR EXE",
+  "allow": 2
+ },
+ "gt_graph-stack-error": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT RPAR PLUS 1 EXE VARIABLE DOWN OK DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE NEXTTAB OK",
+  "allow": 19
+ },
+ "gt_stack-error-back": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT RPAR PLUS 1 EXE VARIABLE DOWN OK DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE VARIABLE DOWN OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK LPAR XTT RPAR EXE NEXTTAB OK BACK",
+  "allow": 2
+ },
+ "gt_rows-y1(x+1)": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE",
+  "allow": 0
+ },
+ "gt_graph-y1(x+1)": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_trace-y1(x+1)": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE NEXTTAB 1 TOOLS 3 DOWN",
+  "allow": 41
+ },
+ "gt_trace-y1(x+1)-moved": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE NEXTTAB 1 TOOLS 3 DOWN RIGHT RIGHT",
+  "allow": 43
+ },
+ "gt_table-y1(x+1)": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE VARIABLE DOWN OK OK LPAR XTT PLUS 1 RPAR EXE NEXTTAB 1 TOOLS 3 DOWN RIGHT RIGHT BACK NEXTTAB",
+  "allow": 0
+ }
+}

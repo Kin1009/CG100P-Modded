@@ -1116,6 +1116,7 @@ char const *ev_message(int code)
     case EV_NEEDMATVEC: return "Input value must be a matrix\nor vector";
     case EV_NEEDLIST: return "Input value must be a list";
     case EV_POLAR:   return "Invalid Polar Form";                   /* CX1 */
+    case EV_STACK:   return "Stack ERROR";                          /* GT4 */
     default:         return "Math ERROR";
     }
 }
@@ -1387,4 +1388,17 @@ void ev_num_text(double v, int sig, char neg, char *out, int size)
     }
     buf[n] = 0;
     snprintf(out, size, "%s", buf);
+}
+
+/* GT4: a value worked out inside the line being evaluated (a function
+   memory's formula: fn_fnmem.c). Errors stay raised for the line. */
+bool ev_inner(char const *ascii, value_t *out)
+{
+    char const *save = p;
+    p = ascii;
+    value_t v = expr();
+    if(!err && *p) err = EV_SYNTAX, ev_reason = "Something is in the wrong place";
+    p = save;
+    *out = v;
+    return !err;
 }
