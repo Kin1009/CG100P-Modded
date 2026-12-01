@@ -39,5 +39,16 @@
  ["n28.png","r<theta Radian: 2<30 = 2<-1.415926536","SETTINGS 2 3 BACK 2 SHIFT 8 3 0 EXE",0],
  ["n29.png","r<theta Degree: sqrt(-1) = 1<90","SETTINGS 1 1 BACK SETTINGS 2 3 BACK SQRT SHIFT MINUS 1 EXE",0],
  ["n30.png","r<theta Degree: 1-i = sqrt(2)<-45","SETTINGS 1 1 BACK SETTINGS 2 3 BACK 1 MINUS SHIFT 9 EXE",0],
- ["n31.png","r<theta Degree: 2<30 = 2<30","SETTINGS 1 1 BACK SETTINGS 2 3 BACK 2 SHIFT 8 3 0 EXE",0]
+ ["n31.png","r<theta Degree: 2<30 = 2<30","SETTINGS 1 1 BACK SETTINGS 2 3 BACK 2 SHIFT 8 3 0 EXE",0],
+ ["n32.png","1 And 0 = 0","1 CATALOG SQUARE XTT 8 0 EXE",0],
+ ["n33.png","1 Or 0 = 1","1 CATALOG SQUARE ALPHA 9 1 0 EXE",0],
+ ["n34.png","1 Xor 1 = 0","1 CATALOG SQUARE ALPHA PLUS FRAC 1 EXE",0],
+ ["n35.png","Not(0) = 1","CATALOG SQUARE ALPHA 8 0 0 EXE",0],
+ ["n36.png","1+1=2 And 3=3 = 1 (priority 12 < 13 < 14)","1 PLUS 1 SHIFT LPAR 2 CATALOG SQUARE XTT 8 3 SHIFT LPAR 3 EXE",0],
+ ["n37.png","r<theta: -1-i = sqrt(2)<-(3/4)pi (line 1 row high)","SETTINGS 2 3 BACK SHIFT MINUS 1 MINUS SHIFT 9 EXE",436],
+ ["n38.png","r<theta Degree: -1-i = sqrt(2)<-135","SETTINGS 1 1 BACK SETTINGS 2 3 BACK SHIFT MINUS 1 MINUS SHIFT 9 EXE",0],
+ ["n39.png","r<theta: 0.5+0.5i = (sqrt(2)/2)<(1/4)pi (exact after a decimal)","SETTINGS 2 3 BACK 0 DOT 5 PLUS 0 DOT 5 SHIFT 9 EXE",0],
+ ["n40.png","r<theta: 1.5+2i = (5/2)<0.927295218","SETTINGS 2 3 BACK 1 DOT 5 PLUS 2 SHIFT 9 EXE",0],
+ ["n41.png","a+bi: 0.5+0.5i stays decimal","SETTINGS 2 2 BACK 0 DOT 5 PLUS 0 DOT 5 SHIFT 9 EXE",0],
+ ["n42.png","a+bi: sqrt(0.5)+i = sqrt(2)/2+i (a root stays exact after a decimal)","SETTINGS 2 2 BACK SQRT 0 DOT 5 RIGHT PLUS SHIFT 9 EXE",0]
 ]

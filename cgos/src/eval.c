@@ -1185,7 +1185,9 @@ static void polar_part(double x, int64_t p, int64_t q, int32_t s, int pi, bool t
 static void polar(value_t v, int mode, cursor_t *c)
 {
     double r = hypot(v.d, v.im), th = atan2(v.im, v.d);
-    bool ex = mode != 2 && !saw_decimal;
+    bool ex = mode != 2;                    /* CX1: exact after a decimal too (OS: 0.5+0.5i = (sqrt 2/2)<(1/4)pi) */
+    bool fx = force_exact;
+    force_exact = ex;
     saw_exact = true;
     int64_t p = 0, q = 1;
     bool rx = ex && near_ratio(r * r, 36, &p, &q) && p > 0 && p < 100000;
@@ -1200,6 +1202,19 @@ static void polar(value_t v, int mode, cursor_t *c)
     bool tx = ex && near_ratio(turn, 12, &tp, &tq);
     if(ev_angle == ANGLE_RAD) polar_part(th, tp, tq, 1, 1, tx, c);
     else decimal(turn * (ev_angle == ANGLE_DEG ? 180 : 200), c);
+    force_exact = fx;                       /* CX1 */
+}
+
+/* CX1: one part of an a+bi answer in its exact form: a root or pi even after a decimal
+   (OS: sqrt(0.5)+i = sqrt(2)/2+i), a fraction as for a real answer (OS: 0.5+0.5i stays) */
+static bool cx_part(double x, cursor_t *c)
+{
+    value_t e = cx_exact(x);
+    bool fx = force_exact;
+    for(int i = 0; i < e.n; i++) if(e.t[i].s != 1 || e.t[i].pi) force_exact = true;
+    bool ok = exact_form(e, c);
+    force_exact = fx;
+    return ok;
 }
 
 /* mode 0: as Calculate shows it after EXE; 1: standard (exact) form if
@@ -1216,11 +1231,11 @@ static void show(value_t v, int mode, expr_t *out)
     if(cm == 2 && (v.im != 0 || v.d < 0 || cx_form == 2)) { polar(v, mode, &c); return; }
     if(v.im) {
         bool re = v.d != 0 || set_display < SD_SCI;      /* Fix keeps a zero real part */
-        if(re && !(mode != 2 && exact_form(cx_exact(v.d), &c))) decimal(v.d, &c);     /* CX1: exact parts */
+        if(re && !(mode != 2 && cx_part(v.d, &c))) decimal(v.d, &c);     /* CX1: exact parts */
         double b = v.im;
         if(b < 0) m2_insert_string(&c, re ? "-" : "\x87");
         else if(re) m2_insert_string(&c, "+");
-        if(fabs(b) != 1 && !(mode != 2 && exact_form(cx_exact(fabs(b)), &c))) decimal(fabs(b), &c);
+        if(fabs(b) != 1 && !(mode != 2 && cx_part(fabs(b), &c))) decimal(fabs(b), &c);
         m2_insert_string(&c, "\x7f\x50");
         return;
     }

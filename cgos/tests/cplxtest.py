@@ -8,11 +8,11 @@
        r<theta modes and all three angle units (principal values; Real mode: a function of a real
        value that is not real is Non-Real ERROR, as the OS), random relations and logic against
        Python, the angle marks, Pol( / Rec( against cmath.polar / cmath.rect
-  b. screens: the real OS (cplx_ref/: 41 frames taken from Casio's emulator on 1 Dec 2026, one line
+  b. screens: the real OS (cplx_ref/: 52 frames taken from Casio's emulator on 1 Dec 2026, one line
      each from an empty history unless the keys say otherwise; index.json = frame, what, keys,
      allowed pixels; the emulator was in the US region, the keys are the simulator's UK ones),
      extras off, every pixel but the blinking cursor. Allowances: the exponent i (the small font
-     has no bold i), a sqrt(2)<(1/4)pi line drawn 1 row high (REPORT-cx1.md, NOT exact)
+     has no bold i), a sqrt(2)<(1/4)pi or sqrt(2)<-(3/4)pi line drawn 1 row high (REPORT-cx1.md, NOT exact)
 
 ASCII forms: i is i, the polar mark `ang, the angle marks `dg `rd `gr, >r<theta ?r?theta, >a+bi ?a+b?,
 >DMS ?DMS, ReP( ?ReP(, the relations = != < > <= >=, And, Or, Xor, Not( (m2_to_ascii / catalog.c).
@@ -95,6 +95,7 @@ FIXED = [
     ('(~8)^(((1)/(3)))', '"1+' + SQ + '(3)' + I + '"'),                         # OS
     ('(~4)^0.5', '"2' + I + '"'),                                              # OS
     ('sin(i)', 'ERR3'),                                                        # OS
+    ('0.5+0.5i', '"0.5+0.5' + I + '"'), ('sqrt(0.5)+i', '"' + OVER(SQ + '(2)', 2) + '+' + I + '"'),   # OS
     ('log(~100)', complex(2, math.pi / math.log(10))), ('2^i', cmath.exp(1j * math.log(2))),
     ('(1+i)^(~2)', complex(0, -0.5)), ('i^(~1)', -1j), ('(2+3i)(2-3i)', '"13"'),
     ('@polar', None),
@@ -104,6 +105,8 @@ FIXED = [
     ('~2', '"2\x7fT' + PI + '"'), ('5', '"5"'),                                 # OS
     ('2' + ANG + '30', '"2\x7fT' + M + '1.415926536"'),                         # OS
     ('2+3i?a+b?', '"2+3' + I + '"'),
+    ('0.5+0.5i', '"' + OVER(SQ + '(2)', 2) + '\x7fT' + OVER(1, 4) + PI + '"'),   # OS: exact after a decimal
+    ('1.5+2i', '"' + OVER(5, 2) + '\x7fT0.927295218"'),                        # OS
     ('@deg', None),
     ('sqrt(~1)', '"1\x7fT90"'), ('1-i', '"' + SQ + '(2)\x7fT' + M + '45"'), ('2' + ANG + '30', '"2\x7fT30"'),   # OS
     ('@rad', None), ('@real', None),
