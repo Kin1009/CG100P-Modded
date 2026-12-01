@@ -46,7 +46,7 @@ Wrong answers found (all fixed):
 - statpts(sin(x)): only {pi/2, 1} (3pi/2 missing). Now both, in Radians.
 - (the brief's own: the four trig solves, factorthm with x-1 / x+3.)
 - found by my own new tests while building: integrate(abs(sin(x)),x,0,2pi) gave 0 in the first version of the split
-  (breakpoints came from the principal root only); solve(ln(x-2)<0) gave 2<=x<3 for an hour (ineqtest caught it).
+  (breakpoints came from the principal root only); solve(ln(x-2)<0) gave 2<=x<3 after my first change to the sign test (ineqtest caught it before any commit).
 
 Refused, now answered (43): solve of abs(x-2)=2x+1, abs(x)=abs(x-2), abs(3x+1)=abs(x-5), log(x)+log(x+3)=1, e^(x)=x+2,
 ln(x)=x-2, x*e^(x)=1, e^(-x)=x, x^(2)=2^(x), 2cosh(x)+sinh(x)=2; the inequalities abs(x)>abs(x-2), sqrt(x)<x-2, sin(x)>0.5,
