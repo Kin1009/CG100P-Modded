@@ -400,5 +400,59 @@
   "setup": "",
   "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK OK BACK NEXTTAB 1",
   "allow": 19
+ },
+ "gt_twg-setting": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2",
+  "allow": 0
+ },
+ "gt_twg-split": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB",
+  "allow": 19
+ },
+ "gt_twg-tools": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS",
+  "allow": 9
+ },
+ "gt_twg-switch": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1",
+  "allow": 19
+ },
+ "gt_twg-graph-tools": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS",
+  "allow": 9
+ },
+ "gt_twg-switch-back": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS 1",
+  "allow": 19
+ },
+ "gt_twg-tools-drawn": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS 1 TOOLS DOWN DOWN DOWN DOWN DOWN DOWN DOWN",
+  "allow": 9
+ },
+ "gt_twg-link": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS 2",
+  "allow": 43
+ },
+ "gt_twg-link-down": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 XTT SQUARE MINUS 1 EXE SETTINGS 2 BACK PREVTAB TOOLS 1 TOOLS 2 DOWN",
+  "allow": 43
  }
 }

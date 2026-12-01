@@ -62,6 +62,14 @@ void gt_table_ready(void);
 void gt_table_reload(void);        /* entering the app: the lists may have changed */
 bool gt_table_range(void);
 bool gt_table_invalid(void);       /* GT4: an X= row or a domain / family is on */
+/* GT4: Settings > Table with Graph: the graph window in the left half of the
+   Table tab (axes only until Switch Active Window, then the table's points) */
+#define GT_SPLIT_W 186
+extern int gt_split_pts;           /* 0 axes only, 1 the table's points drawn */
+extern bool gt_split_graph_on;     /* the graph window is the active one */
+void gt_split_graph(void);
+void gt_split_pointer(double x, double y);
+void gt_split_tools(void);         /* gt_table.c: TOOLS while the graph window is active */
 int gt_lin_kind(int i, double *v); /* GT4: a Linear Equation template row (1 ax+by+c=0, 2 y-y1=m(x-x1)), its values */
 int gt_table_tools(void);
 void gt_table_key(int k);
@@ -71,7 +79,8 @@ void gt_table_key(int k);
 #define GW 378
 #define GH 186
 #define GX0 at_mid_x(3)
-#define GX1 (GX0 + GW)
+extern int gt_gw;                  /* GT4: the window's columns: GW, or the left half with Table with Graph */
+#define GX1 (GX0 + gt_gw)
 #define GY0 at_mid_y(27)
 #define GY1 (GY0 + GH)
 

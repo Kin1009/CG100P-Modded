@@ -98,6 +98,8 @@ void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c)
     }
 }
 
+int gt_gw = GW;
+static bool split_draw;         /* GT4: drawing the Table tab's half window */
 static uint32_t eval_wrote;     /* the variables gt_eval has set (the kept picture puts them back) */
 static bool memo_on;
 static expr_t const *memo_e;
@@ -463,6 +465,11 @@ static void draw_points(void)
             if(y < -400) y = -400;
             if(y > 600) y = 600;
             if(have && gt_points_mode == 2) seg3(px, py, x, y, c);
+            if(split_draw) {        /* GT4: 3 x 3 dots in the half window (measured) */
+                for(int dy = -1; dy <= 1; dy++) for(int dx = -1; dx <= 1; dx++) plot(x + dx, y + dy, c);
+                px = x; py = y; have = true;
+                continue;
+            }
             for(int dy = -2; dy <= 2; dy++)
                 for(int dx = -2; dx <= 2; dx++)
                     if(dx * dx + dy * dy <= 5) plot(x + dx, y + dy, c);
@@ -714,7 +721,7 @@ static void draw_graph(void)
        after Zoom In and Zoom Box, not on the Standard or Auto windows) */
     double k0;
     int nt;
-    if(gt_set.grid != GT_GRID_OFF && gt_xscl > 0 && gt_yscl > 0 && gt_xscl * kx >= 16 && gt_yscl * ky >= 16) {
+    if(gt_set.grid != GT_GRID_OFF && gt_xscl > 0 && gt_yscl > 0 && gt_xscl * kx * GW / gt_gw >= 16 && gt_yscl * ky >= 16) {   /* (GT4: the half window keeps the whole one's grid: measured) */
         bool dots = gt_set.grid == GT_GRID_DOTS;      /* On: a 3 px dot at each crossing */
         nt = ticks_in(vx0, vx1, gt_xscl, &k0);
         double l0;
@@ -758,6 +765,7 @@ static void draw_graph(void)
         bool dense = gt_xscl * kx < 24;
         int m = dense ? 14 : 1;
         double k0 = ceil((vx0 + m / kx) / gt_xscl - 1e-6), k1 = floor((vx1 - m / kx) / gt_xscl + 1e-6);
+        if(split_draw) k1 = floor(vx1 / gt_xscl + 1e-6);     /* GT4 (measured: the half window numbers its last tick) */
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
         /* Full Screen: below the axis, or above it where there is no room
            left below (then none under the "x"); a number at a side edge is
@@ -832,7 +840,7 @@ static void draw_graph(void)
         if(vy0 > 0) lx = at_bottom(gt_no_tabs ? 214 : 192);
         for(int r = 0; r < 9; r++)
             for(int b = 0; b < 16; b++)
-                if((xl[r] >> (15 - b)) & 1) plot(at_right(373) + b, lx - 13 + r, OS_BLACK);
+                if((xl[r] >> (15 - b)) & 1) plot(at_right(373) - (GW - gt_gw) + b, lx - 13 + r, OS_BLACK);
         int ly = ay;
         clamp(&ly, 3, at_right(367));
         for(int r = 0; r < 12; r++)
@@ -852,7 +860,8 @@ static void draw_graph(void)
             if(gt_yfn(i) && gt_has_letters(i)) y_curve(i, popup_colours[gt_set.plot], GT_THIN);
         memcpy(ev_vars, now, sizeof now);
     }
-    if(gt_points_mode) draw_points();
+    if(split_draw && !gt_points_mode) ;          /* GT4: Table with Graph, nothing drawn yet */
+    else if(gt_points_mode) draw_points();
     else
     for(int pass = 0; pass < 2; pass++)       /* the highlighted graphs go on top */
     for(int i = 0; i < gt_nfn; i++) {
@@ -2538,3 +2547,32 @@ void gt_range_check(void)
 }
 
 //--- Settings -----------------------------------------------------------------
+
+//--- GT4: Table with Graph ------------------------------------------------------
+int gt_split_pts;
+bool gt_split_graph_on;
+/* the graph in the left half (the window's rows down to 167, half its
+   columns: measured), under the table */
+void gt_split_graph(void)
+{
+    int keep_w = gt_gw, keep_pm = gt_points_mode;
+    gt_gw = GT_SPLIT_W;
+    gt_points_mode = gt_split_pts;
+    split_draw = true;
+    draw_graph();
+    split_draw = false;
+    gt_points_mode = keep_pm;
+    gt_gw = keep_w;
+    drect(FR_X + GX0 + GT_SPLIT_W + 1, FR_Y + 24, FR_X + FR_W - 1, FR_Y + (gt_no_tabs ? FR_H - 1 : TABS_ROW - 1), OS_WHITE);
+    if(!gt_split_graph_on && !gt_no_tabs)          /* (measured: the active graph window goes down to the tabs; Graph-Link's to the bottom) */
+        drect(FR_X, FR_Y + 168, FR_X + GX0 + GT_SPLIT_W, FR_Y + TABS_ROW - 1, OS_WHITE);
+}
+/* Graph-Link: the pointer on the half window at (x, y) */
+void gt_split_pointer(double x, double y)
+{
+    int keep = gt_gw;
+    gt_gw = GT_SPLIT_W;
+    int cx = gt_sx(x), cy = gt_sy(y);
+    gt_gw = keep;
+    if(cx >= GX0 && cx <= GX0 + GT_SPLIT_W && cy >= 24 && cy < TABS_ROW) draw_pointer(cx, cy);
+}

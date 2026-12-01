@@ -782,6 +782,11 @@ os_next_t gt_run(void)
                 continue;
             }
             if(gt_tab == 2) gt_table_ready();
+            gt_split_pts = 0; gt_split_graph_on = false;       /* GT4: nothing drawn in the half window at first (measured) */
+            continue;
+        }
+        if(gt_tab == 2 && gt_set.with_table && gt_split_graph_on) {     /* GT4: the graph window is active */
+            if(k == K_TOOLS) gt_split_tools();
             continue;
         }
         if(gt_tab == 2) {
