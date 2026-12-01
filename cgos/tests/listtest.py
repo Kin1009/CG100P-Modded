@@ -122,7 +122,8 @@ values('fixed', [
     (['SolveN(x^(2)-2)'], [-math.sqrt(2), math.sqrt(2)]),                                                      # OS
     (['SolveN(x^(2)+1)'], 'No Solution'),                                                                      # OS
     (['SolveN(sin(x),x,0,7)'], [0, math.pi, 2 * math.pi]), (['SolveN(x^(3)-x)'], [-1, 0, 1]), (['SolveN((x-1)^(2))'], [1]),
-    (['SolveN(sin(x))'], [k * math.pi for k in range(-5, 5)]),                                                # (the ten nearest 0: not checked on the OS)
+    (['SolveN(sin(x))'], [k * math.pi for k in range(-5, 5)]),
+    (['SolveN(SolveN(x-1))'], 'No Solution'),                                                                  # (the inner one is refused: a guard against 2300 x 2300 samples; not checked on the OS)                                                # (the ten nearest 0: not checked on the OS)
     (['FMin(x^(2)-2x,0,3)'], [1, -1]),                                                                         # OS
     (['FMin(x^(2),~2,1)'], [0, 0]), (['FMax(4x-x^(2),0,5)'], [2, 4]),                                          # manual
     (['BinomialPD(3,0.5)'], [0.125, 0.375, 0.375, 0.125]), (['BinomialCD(3,0.5)'], [0.125, 0.5, 0.875, 1]),
@@ -276,6 +277,7 @@ same('DEL takes "List " whole', CAT + '2 DEL 7', '7')
 same('DEL after VARIABLE > List 1 leaves "List "', 'VARIABLE UP OK OK DEL 2', CAT + '2 2')
 same('LEFT crosses "List " in one step', CAT + '2 1 LEFT LEFT 5 RIGHT RIGHT', '5 ' + CAT + '2 1')
 same('All > Symbol route types braces too ({ } then 1)', CAT + '1 1 COMMA 2 EXE', CAT + '1 1 COMMA 2 RIGHT EXE')
+same('Catalog > All > Symbol types { and } too', 'CATALOG UP OK UP OK 3 1 COMMA 2 CATALOG UP OK UP OK 4 EXE', CAT + '1 1 COMMA 2 RIGHT EXE')
 same('List Ans from VARIABLE = Catalog List, Ans', CAT + '1 5 EXE VARIABLE UP OK UP OK EXE', CAT + '1 5 EXE ' + CAT + '2 ALPHA FORMAT EXE')
 
 # ---- c. the shared store ------------------------------------------------------------------

@@ -457,7 +457,7 @@ static value_t root_value(fun_t const *f, double r)
 
 /* The smallest root from lo to hi. Sample i of N is at point(i): evenly
    spaced inside limits, else x = sinh(t), out to ±5×10^9 */
-static value_t solve_n(value_t const *a, int n)
+static value_t solve_n_scan(value_t const *a, int n)
 {
     int64_t var;
     fun_t f;
@@ -517,6 +517,18 @@ static value_t solve_n(value_t const *a, int n)
 }
 
 
+
+/* LST1: the whole range is searched now (every solution), so a SolveN inside a SolveN would multiply
+   2300 samples by 2300: refused, as the manual's "not allowed within this syntax" lists do for Solve */
+static value_t solve_n(value_t const *a, int n)
+{
+    static int inside;
+    if(inside) return ev_fail(EV_SYNTAX, "SolveN cannot be used inside SolveN");
+    inside++;
+    value_t v = solve_n_scan(a, n);
+    inside--;
+    return v;
+}
 
 /* Solve(f, start[, lower, upper]): Newton from the start, then the sign
    change nearest to it */
