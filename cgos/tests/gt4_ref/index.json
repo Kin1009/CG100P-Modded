@@ -316,5 +316,89 @@
   "setup": "",
   "keys": "5 UP OK 1 2 DOWN 1 PLUS COS XTT RPAR EXE NEXTTAB 1 TOOLS 2 8 1 EXE",
   "allow": 43
+ },
+ "gt_lin-pick": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2",
+  "allow": 0
+ },
+ "gt_lin-pick-2": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN",
+  "allow": 0
+ },
+ "gt_lin-abc": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK",
+  "allow": 0
+ },
+ "gt_lin-abc-typing": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1",
+  "allow": 0
+ },
+ "gt_lin-abc-next": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1 EXE",
+  "allow": 0
+ },
+ "gt_lin-abc-execute": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1 EXE 2 EXE 1 EXE",
+  "allow": 0
+ },
+ "gt_lin-abc-row": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1 EXE 2 EXE 1 EXE OK",
+  "allow": 16
+ },
+ "gt_lin-abc-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 OK 1 EXE 2 EXE 1 EXE OK NEXTTAB 1",
+  "allow": 19
+ },
+ "gt_lin-pt": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK",
+  "allow": 0
+ },
+ "gt_lin-pt-execute": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE",
+  "allow": 0
+ },
+ "gt_lin-pt-row": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK",
+  "allow": 16
+ },
+ "gt_lin-pt-reopen": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK OK",
+  "allow": 0
+ },
+ "gt_lin-pt-back": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK OK BACK",
+  "allow": 16
+ },
+ "gt_lin-pt-graph": {
+  "app": "gt",
+  "setup": "",
+  "keys": "5 TOOLS 2 DOWN OK 1 EXE 2 EXE 3 EXE OK OK BACK NEXTTAB 1",
+  "allow": 19
  }
 }

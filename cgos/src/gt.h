@@ -62,6 +62,7 @@ void gt_table_ready(void);
 void gt_table_reload(void);        /* entering the app: the lists may have changed */
 bool gt_table_range(void);
 bool gt_table_invalid(void);       /* GT4: an X= row or a domain / family is on */
+int gt_lin_kind(int i, double *v); /* GT4: a Linear Equation template row (1 ax+by+c=0, 2 y-y1=m(x-x1)), its values */
 int gt_table_tools(void);
 void gt_table_key(int k);
 

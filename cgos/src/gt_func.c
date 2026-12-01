@@ -80,6 +80,7 @@ static void style_mark(int style, int L, int bot, uint16_t colour)
 static bool editing_new;       /* typing a new row: no empty row after it yet */
 static int frows(void) { return editing_new ? gt_nfn : (gt_nfn + 1 < NFUNC ? gt_nfn + 1 : NFUNC); }
 
+static void lin_row(int i, int L, bool s);      /* GT4 (below) */
 void gt_draw_functions(cursor_t const *edit, int editing)
 {
     os_clear();
@@ -92,6 +93,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         bool filled = i < gt_nfn && (!m2_empty(gt_fn[i].e) || i == editing);
         up = 0; down = 21;
         if(filled) m2_measure(gt_fn[i].e, &w, &up, &down);
+        if(filled && gt_lin_kind(i, NULL)) { up = 0; down = 69; }     /* GT4: "1:Line" and its values (measured: 72 rows) */
         tops[i] = top; Ls[i] = top + up; downs[i] = down;
         top = Ls[i] + down + 3;
         if(i < gt_nfn && gt_fn[i].type == GT_PARAM && gt_fn[i].e2) {     /* the Yt line */
@@ -161,6 +163,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         for(int part = 0; part < 2; part++) {
             int y = part ? l2 : L;
             if(y < 0) break;
+            if(filled && i != editing && gt_lin_kind(i, NULL)) { lin_row(i, L, s); break; }     /* GT4 */
             expr_t *e = part ? gt_fn[i].e2 : i < gt_nfn ? gt_fn[i].e : NULL;
             int ex = row_label(i, part, y, s ? OS_WHITE : OS_BLACK, filled);
             if(filled) {
@@ -509,6 +512,233 @@ static expr_t const *gt_rows(int f, int part, int *type)
     return part ? gt_fn[f].e2 : gt_fn[f].e;
 }
 
+//--- GT4: Tools > Linear Equation (templates) -------------------------------------
+/* Measured (emulator, 1 Dec): a full-screen pick of two templates, ax+by+c=0
+   and y-y1=m(x-x1), then their coefficients (a, b, c / m, x1, y1, each 0 at
+   first: typing replaces the value, EXE goes on to the next, then Execute).
+   The row shows "1:Line" over the template with the values on lines. b=0 is
+   an X= row (manual). The row keeps its formula in e (so y1 in Calculate
+   works on it) and "template,v1,v2,v3" in e2, which the shared store saves. */
+extern bopti_image_t img_gt_lin_pick1, img_gt_lin_pick1s, img_gt_lin_pick2, img_gt_lin_pick2s,
+    img_gt_lin_icon1, img_gt_lin_icon2, img_gt_lin_text1, img_gt_lin_text2, img_calc_status, img_eq_execute, img_dist_execute,
+    img_gt_lin_lab_m, img_gt_lin_lab_x1, img_gt_lin_lab_y1;
+static uint32_t const lin_pencil[15] = { 0x00180000, 0x003c0000, 0x001e0000, 0x00ce0000, 0x01e40000,
+    0x03f00000, 0x07f00000, 0x0fe00000, 0x1fc00000, 0x3f800000, 0x7f000000, 0xfe000000,
+    0xfc000000, 0xf8000000, 0xf0000000 };      /* (dist.c's) */
+
+/* black and white swapped in a box (text cut from the OS, on a black bar) */
+static void lin_swap(int x, int y, int w, int h)
+{
+    for(int r = y; r < y + h; r++)
+        for(int c = x; c < x + w; c++) {
+            uint16_t *p = &gint_vram[DWIDTH * (FR_Y + r) + FR_X + c];
+            *p = *p == OS_BLACK ? OS_WHITE : OS_BLACK;
+        }
+}
+
+/* row i's template (1 or 2) and its three values; 0: not a template row */
+int gt_lin_kind(int i, double *v)
+{
+    if(i < 0 || i >= gt_nfn || !gt_fn[i].e2 || m2_empty(gt_fn[i].e2)) return 0;
+    if(gt_fn[i].type != GT_Y && gt_fn[i].type != GT_X) return 0;
+    char a[128];
+    m2_to_ascii(gt_fn[i].e2, a, sizeof a);
+    int k = a[0] - '0';
+    if((k != 1 && k != 2) || a[1] != ',') return 0;
+    char *p = a + 2;
+    for(int j = 0; j < 3; j++) {
+        char *q = strchr(p, ',');
+        if(q) *q = 0;
+        double d = 0;
+        if(v) v[j] = ev_value(p, &d) ? d : 0;
+        if(!q && j < 2) return 0;
+        p = q ? q + 1 : p;
+    }
+    return k;
+}
+
+static void lin_num(double v, char *out, int size) { ev_num_text(v, 10, (char)0x87, out, size); }
+
+/* the row on the Function tab: "1:Line" and the values on their lines */
+static void lin_row(int i, int L, bool s)
+{
+    double v[3];
+    int k = gt_lin_kind(i, v);
+    uint16_t fg = s ? OS_WHITE : OS_BLACK;
+    char t[24];
+    snprintf(t, sizeof t, "%d:Line", i + 1);
+    os_text(FR_X + 58, FR_Y + L, OSF_MATH, fg, t);
+    static short const ul1[3] = { 43, 135, 227 }, ul2[3] = { 67, 151, 255 };
+    short const *ul = k == 1 ? ul1 : ul2;
+    int ty = L + 33;
+    for(int j = 0; j < 3; j++) {
+        drect(FR_X + ul[j], FR_Y + L + 51, FR_X + ul[j] + 71, FR_Y + L + 51, fg);
+        /* (template 2 shows y1, m, x1 in that order) */
+        lin_num(v[k == 1 ? j : (j == 0 ? 2 : j == 1 ? 0 : 1)], t, sizeof t);
+        int w = os_text_width(OSF_MENU, t);
+        os_text(FR_X + ul[j] + 36 - w / 2, FR_Y + ty, OSF_MENU, fg, t);
+    }
+    if(k == 1) {
+        os_text(FR_X + 116, FR_Y + ty, OSF_MENU, fg, "x+");
+        os_text(FR_X + 208, FR_Y + ty, OSF_MENU, fg, "y+");
+        os_text(FR_X + 299, FR_Y + ty, OSF_MENU, fg, "=0");
+    }
+    else {
+        os_text(FR_X + 44, FR_Y + ty, OSF_MENU, fg, "y-");
+        os_text(FR_X + 139, FR_Y + ty, OSF_MENU, fg, "=");
+        os_text(FR_X + 223, FR_Y + ty, OSF_MENU, fg, "(x-");
+        os_text(FR_X + 327, FR_Y + ty, OSF_MENU, fg, ")");
+    }
+}
+
+static int lin_pick(void)
+{
+    int sel = 0;
+    key_wait_release();
+    while(1) {
+        os_clear();
+        for(int r = 0; r < 2; r++) {
+            int top = 48 + 48 * r;
+            bool s = r == sel;
+            if(s) drect(FR_X, FR_Y + top, FR_X + 378, FR_Y + top + 47, OS_BLACK);
+            bopti_image_t const *t = r ? &img_gt_lin_text2 : &img_gt_lin_text1;
+            dimage(FR_X + 19, FR_Y + top + 16, t);
+            if(s) lin_swap(19, top + 16, t->width, t->height);
+            dimage(FR_X + 305, FR_Y + top + 4, r ? (s ? &img_gt_lin_pick2s : &img_gt_lin_pick2) : (s ? &img_gt_lin_pick1s : &img_gt_lin_pick1));
+        }
+        os_text(FR_X + 0, FR_Y + 25, OSF_MATH, 0x001f, "Linear Equation");
+        os_status(&img_calc_status);
+        os_tabs(&img_gt_tabs_func);
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP || k == K_DOWN) sel ^= 1;
+        if(k == K_OK || k == K_EXE) return sel + 1;
+        if(k == K_BACK || k == K_AC) return 0;
+    }
+}
+
+/* the coefficients: rows 0-2, 3 = Execute; true: Execute */
+static bool lin_entry(int tpl, double *v, int colour)
+{
+    static char const *const n1[3] = { "a", "b", "c" };
+    static bopti_image_t const *const n2[3] = { &img_gt_lin_lab_m, &img_gt_lin_lab_x1, &img_gt_lin_lab_y1 };
+    int sel = 0, ed = -1;
+    expr_t *e = NULL;
+    cursor_t c = { NULL, 0 };
+    key_wait_release();
+    while(1) {
+        os_clear();
+        /* the header: the row's colour box, the template, its picture */
+        int ci = colour, kb = ci == 2 ? 1 : ci == 4 ? 2 : 0;
+        dimage(FR_X + 4, FR_Y + 37, styles[kb]);
+        bopti_image_t const *t = tpl == 1 ? &img_gt_lin_text1 : &img_gt_lin_text2;
+        dimage(FR_X + 41, FR_Y + 40, t);
+        dimage(FR_X + 306, FR_Y + 26, tpl == 1 ? &img_gt_lin_icon1 : &img_gt_lin_icon2);
+        for(int j = 0; j < 3; j++) {
+            int y = 72 + 24 * j;
+            bool s = j == sel && ed < 0;
+            uint16_t fg = s ? OS_WHITE : OS_BLACK;
+            if(s) drect(FR_X, FR_Y + y, FR_X + at_right(383), FR_Y + y + 23, OS_BLACK);
+            int x = 72;
+            if(tpl == 1) {
+                char l[16];
+                snprintf(l, sizeof l, "%s=", n1[j]);
+                x = os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, l) - FR_X;
+            }
+            else {          /* "x1 =": the maths font's subscript, cut from the OS */
+                dimage(FR_X + 18, FR_Y + y, n2[j]);
+                if(s) lin_swap(18, y, n2[j]->width, n2[j]->height);
+            }
+            if(j == ed) m2_draw(e, x, y, &c);
+            else {
+                char num[24];
+                lin_num(v[j], num, sizeof num);
+                os_text(FR_X + x, FR_Y + y, OSF_MATH, fg, num);
+            }
+            if(s) for(int r = 0; r < 15; r++)
+                for(int b = 0; b < 15; b++)
+                    if((lin_pencil[r] >> (31 - b)) & 1) gint_vram[DWIDTH * (FR_Y + y + 4 + r) + FR_X + at_right(362) + b] = OS_WHITE;
+        }
+        if(sel == 3 && ed < 0) dsubimage(FR_X + at_right(289), FR_Y + 144, &img_dist_execute, 0, 24, 92, 24, DIMAGE_NONE);
+        else dsubimage(FR_X + at_right(289), FR_Y + 144, &img_eq_execute, 0, 0, 90, 24, DIMAGE_NONE);
+        os_status(&img_calc_status);
+        os_tabs(&img_gt_tabs_func);
+        dupdate();
+        int k = key_wait();
+        if(ed >= 0) {
+            if(k == K_EXE || k == K_OK) {
+                char a[128];
+                double d;
+                m2_to_ascii(e, a, sizeof a);
+                if(!m2_empty(e) && !ev_value(a, &d)) { popup_message("Syntax ERROR", NULL, NULL); continue; }
+                if(!m2_empty(e)) v[ed] = d;
+                m2_free(e); e = NULL; ed = -1;
+                sel++;
+                continue;
+            }
+            if(k == K_BACK) { m2_free(e); e = NULL; ed = -1; continue; }
+            if(k == K_AC) { m2_free(e); e = m2_new(NULL, 0, false); c = (cursor_t){ e, 0 }; continue; }
+            if(k == K_LEFT) m2_left(&c);
+            else if(k == K_RIGHT) m2_right(&c);
+            else if(k == K_DEL) m2_delete(&c);
+            else keypad_type(&c, k);
+            continue;
+        }
+        if(k == K_UP) sel = (sel + 3) % 4;
+        if(k == K_DOWN) sel = (sel + 1) % 4;
+        if(k == K_BACK || k == K_HOME) return false;
+        if(sel == 3 && (k == K_OK || k == K_EXE)) return true;
+        if(sel < 3) {
+            if(k == K_OK) { e = m2_new(NULL, 0, false); c = (cursor_t){ e, 0 }; ed = sel; continue; }
+            if(k == K_EXE) { sel++; continue; }
+            expr_t *ne = m2_new(NULL, 0, false);
+            cursor_t nc = { ne, 0 };
+            if(keypad_type(&nc, k)) { e = ne; c = nc; ed = sel; }
+            else m2_free(ne);
+        }
+    }
+}
+
+/* Tools > Linear Equation (templates) on row f (a new row when f is the empty one) */
+static void linear_equation(int f)
+{
+    double v[3] = { 0, 0, 0 };
+    int tpl = gt_lin_kind(f, v);
+    if(!tpl) {
+        tpl = lin_pick();
+        if(!tpl) return;
+        v[0] = v[1] = v[2] = 0;
+    }
+    if(f < 0 || f >= NFUNC) return;
+    int colour = f < gt_nfn ? gt_fn[f].colour : (uint8_t)GT_CYCLE[f % NCOL];
+    if(!lin_entry(tpl, v, colour)) return;
+    char form[160], co[128], a[3][32];
+    for(int j = 0; j < 3; j++) snprintf(a[j], sizeof a[j], "%.12g", v[j]);
+    snprintf(co, sizeof co, "%d,%s,%s,%s", tpl, a[0], a[1], a[2]);
+    int type = GT_Y;
+    if(tpl == 1 && v[1] != 0) snprintf(form, sizeof form, "(-(%s)x-(%s))/(%s)", a[0], a[2], a[1]);
+    else if(tpl == 1) { type = GT_X; snprintf(form, sizeof form, "-(%s)/(%s)", a[2], a[0]); }
+    else snprintf(form, sizeof form, "(%s)(x-(%s))+(%s)", a[0], a[1], a[2]);
+    while(gt_nfn <= f) {             /* the row is new */
+        func_t *n = &gt_fn[gt_nfn];
+        *n = (func_t){ m2_new(NULL, 0, false), NULL, true, 0, 0, (uint8_t)GT_CYCLE[gt_nfn % NCOL], GT_Y };
+        gt_nfn++;
+    }
+    func_t *g = &gt_fn[f];
+    m2_free(g->e);
+    if(g->e2) m2_free(g->e2);
+    g->e = m2_new(NULL, 0, false);
+    cursor_t c1 = { g->e, 0 };
+    m2_insert_string(&c1, form);
+    g->e2 = m2_new(NULL, 0, false);
+    cursor_t c2 = { g->e2, 0 };
+    m2_insert_string(&c2, co);
+    g->type = type;
+    g->rel = 0;
+    g->on = true;
+    fn_save();
+}
+
 os_next_t gt_run(void)
 {
     popup_whole_frame = true;
@@ -566,6 +796,7 @@ os_next_t gt_run(void)
             if(r == 1 && fsel >= 0 && fsel < gt_nfn) fn_delete(fsel);
             if(r == 2) delete_all();
             if(r >= 10 && r < 17) built_in(fsel, r - 10);
+            if(r == 20 && fsel >= 0 && fsel < frows()) linear_equation(fsel);      /* GT4 */
             continue;
         }
         /* DEL and AC on the list ask first (measured) */
@@ -605,6 +836,7 @@ os_next_t gt_run(void)
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;
+            if((k == K_OK || k == K_EXE) && gt_lin_kind(fsel, NULL)) { linear_equation(fsel); continue; }    /* GT4 (measured: OK opens the values) */
             if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, -1);   /* manual: l, r or E */
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK
                     && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && k != K_FORMAT

@@ -22,4 +22,4 @@ ux2test 128 128
 cqtest 367 367
 listtest 632 632
 cplxtest 2576 2576
-gt4test 86 86
+gt4test 100 100
