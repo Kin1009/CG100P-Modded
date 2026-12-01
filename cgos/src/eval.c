@@ -32,6 +32,13 @@
 #define M_E 2.7182818284590452354
 #endif
 
+/* CX1 (fn_cplx.c): complex powers, logs and |z|, a complex answer's exact parts, this line's own form */
+value_t cx_pow(value_t a, value_t b);
+value_t cx_ln(value_t a, bool ten);
+value_t cx_abs(value_t a);
+value_t cx_exact(double x);
+extern int cx_form;                     /* 1 >a+bi, 2 >r<theta, 3 >DMS; 0: the Complex Mode setting */
+
 int ev_angle = ANGLE_RAD;
 int ev_complex;
 char const *ev_reason;          /* why the last line failed (+ mode shows it) */
@@ -243,6 +250,7 @@ static value_t v_div(value_t a, value_t b)
 {
     if(a.kind == EVK_LIST || b.kind == EVK_LIST) return lst_op('/', a, b);       /* LST1 */
     if(a.kind || b.kind) return mat_div(a, b);
+    if(err) return inexact(0);                  /* CX1: the first error stands (OS: (4-5)÷√(-2) is Non-Real ERROR) */
     if(is_zero(b)) { err = EV_MATH, ev_reason = "You divided by zero"; return inexact(0); }
     if(a.im || b.im) {
         double den = b.d * b.d + b.im * b.im;
@@ -317,6 +325,7 @@ static value_t v_pow(value_t a, value_t b)
 {
     if(a.kind == EVK_LIST || b.kind == EVK_LIST) return lst_op('^', a, b);       /* LST1 */
     if(a.kind || b.kind) return mat_pow(a, b);
+    if(err) return inexact(0);                  /* CX1: the first error stands (OS) */
     int64_t en, ed;
     if(a.im && is_rational(b, &en, &ed) && ed == 1 && en >= -64 && en <= 64) {
         value_t r = cplx(1, 0), base = a;
@@ -324,6 +333,7 @@ static value_t v_pow(value_t a, value_t b)
         for(int64_t i = 0; i < en; i++) r = v_mul(r, base);
         return r;
     }
+    if(a.im || b.im || (ev_complex && a.d < 0 && b.d != floor(b.d))) return cx_pow(a, b);     /* CX1: principal value */
     double d = pow(a.d, b.d);
     if(is_zero(a) && b.d < 0) { err = EV_MATH, ev_reason = "Zero to a negative power"; return inexact(0); }
     if(is_zero(a) && !b.im && b.d == 0) { err = EV_MATH, ev_reason = "0 to the power 0 has no value"; return inexact(0); }   /* as the OS */
@@ -720,9 +730,14 @@ static value_t primary(void)
         char const *fn_at = p - n;              /* LST1 */
         value_t a[3];
         if(args(a, 3) != fns[i].nargs) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
+        if(err) return inexact(0);              /* CX1: the first error stands (OS: ln(√(-2)) is Non-Real ERROR) */
         if(!err && lst_any(a, fns[i].nargs)) return lst_each(fn_at, a, fns[i].nargs, ev_again);    /* LST1 */
         if(fns[i].fn == 13 && a[0].kind) return mat_abs(a[0]);
         for(int k = 0; k < fns[i].nargs; k++) if(a[k].kind) return mat_bad();
+        if(a[0].im && ((fns[i].fn >= 1 && fns[i].fn <= 6) || (fns[i].fn >= 19 && fns[i].fn <= 24))) { err = EV_NONREAL, ev_reason = "This needs real numbers"; return inexact(0); }   /* CX1: sin(i) */
+        if(a[0].im && fns[i].fn == 13) return cx_abs(a[0]);                                       /* CX1: |3+4i| */
+        if((fns[i].fn == 8 || fns[i].fn == 9) && (a[0].im || (ev_complex && a[0].d < 0))) return cx_ln(a[0], fns[i].fn == 9);   /* CX1: ln(-1) */
+        if((fns[i].fn == 8 || fns[i].fn == 9) && a[0].d < 0) { err = EV_NONREAL, ev_reason = "ln and log of a negative number are not real"; return inexact(0); }   /* CX1: as the OS */
         switch(fns[i].fn) {
         case 1: case 2: case 3: return atrig(fns[i].fn - 1, a[0]);
         case 4: case 5: case 6: return trig(fns[i].fn - 4, a[0]);
@@ -819,7 +834,7 @@ static value_t postfix(void)
 {
     value_t v = primary();
     ERR_AT(true);
-    while(*p == '!') {
+    while(*p == '!' && p[1] != '=') {           /* CX1: "!=" is the relation */
         p++;
         if(v.kind == EVK_LIST) { v = lst_postfix(fact_of, v); continue; }      /* LST1 */
         int64_t n, d;
@@ -884,7 +899,7 @@ static value_t implied(void)
 {
     value_t v = unary();
     ERR_AT(false);
-    while(!err && starts_value(*p)) {
+    while(!err && starts_value(*p) && ext_find(X_INFIX, 14) < 0 && ext_find(X_INFIX, 15) < 0) {     /* CX1: And, Or, Xor end it */
         /* a number cannot follow a value: (2)3 and 2pi3 are Syntax ERRORs on
            the OS (so is 2(-)3: the negative sign does not start a factor) */
         if((*p >= '0' && *p <= '9') || *p == '.') { err = EV_SYNTAX, ev_reason = "A number cannot come straight after a value: put \xa9 between them"; break; }
@@ -894,11 +909,20 @@ static value_t implied(void)
     return v;
 }
 
+/* CX1: after ">": a store target to the end of the line ("→A", "→List 1"), which m2_to_ascii also writes ">" */
+static bool store_ahead(char const *s)
+{
+    int len;
+    if(var_index(s, &len) >= 0 && !s[len]) return true;
+    return !strncmp(s, "List", 4) || !strncmp(s, "Mat", 3) || !strncmp(s, "Vct", 3) || !strncmp(s, "Dim(", 4);
+}
+
 /* Registered operators of one priority level, left to right, over next() */
 static value_t infix_level(int level, value_t (*next)(void))
 {
     value_t v = next();
     for(int xi; !err && (xi = ext_find(X_INFIX, level)) >= 0; ) {
+        if(level == 13 && *p == '>' && store_ahead(p + 1)) break;     /* CX1: "→A" is also ">" */
         p += ext[xi].len;
         value_t b = next();
         if(err) break;
@@ -1091,6 +1115,7 @@ char const *ev_message(int code)
     case EV_NEEDMAT: return "Input value must be a matrix";
     case EV_NEEDMATVEC: return "Input value must be a matrix\nor vector";
     case EV_NEEDLIST: return "Input value must be a list";
+    case EV_POLAR:   return "Invalid Polar Form";                   /* CX1 */
     default:         return "Math ERROR";
     }
 }
@@ -1109,6 +1134,7 @@ int ev_line(char const *ascii, expr_t *out)
     ev_reason = NULL;
     err = EV_OK;
     saw_decimal = saw_exact = false;
+    cx_form = 0;                                    /* CX1 */
     mat_begin();
     ev_busy++;
     value_t v = expr();
@@ -1133,6 +1159,7 @@ int ev_line(char const *ascii, expr_t *out)
     ev_ans = v;
     ev_last_auto = saw_exact && !saw_decimal;
     show(v, 0, out);
+    if(cx_form == 3 && !v.im) ev_show(v, 4, out);  /* CX1: >DMS */
     return EV_OK;
 }
 
@@ -1185,14 +1212,15 @@ static void show(value_t v, int mode, expr_t *out)
     double mag = fabs(v.d) > 1 ? fabs(v.d) : 1;
     if(fabs(v.im) < 1e-12 * mag) v.im = 0;
     if(v.im && fabs(v.d) < 1e-12 * fabs(v.im)) v.d = 0;
-    if(ev_complex == 2 && (v.im != 0 || v.d < 0)) { polar(v, mode, &c); return; }
+    int cm = cx_form == 1 || cx_form == 2 ? cx_form : ev_complex;     /* CX1: >a+bi, >r<theta */
+    if(cm == 2 && (v.im != 0 || v.d < 0 || cx_form == 2)) { polar(v, mode, &c); return; }
     if(v.im) {
         bool re = v.d != 0 || set_display < SD_SCI;      /* Fix keeps a zero real part */
-        if(re) decimal(v.d, &c);
+        if(re && !(mode != 2 && exact_form(cx_exact(v.d), &c))) decimal(v.d, &c);     /* CX1: exact parts */
         double b = v.im;
         if(b < 0) m2_insert_string(&c, re ? "-" : "\x87");
         else if(re) m2_insert_string(&c, "+");
-        if(fabs(b) != 1) decimal(fabs(b), &c);
+        if(fabs(b) != 1 && !(mode != 2 && exact_form(cx_exact(fabs(b)), &c))) decimal(fabs(b), &c);
         m2_insert_string(&c, "\x7f\x50");
         return;
     }

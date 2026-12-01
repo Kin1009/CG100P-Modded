@@ -718,7 +718,7 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
         g.t_num = 1 + inner_up(au);
         g.t_bar = g.t_num + ad + 3;
         g.t_den = g.t_bar + 5 + inner_up(bu);
-        g.up = AXIS;
+        g.up = AXIS + inner_up(au);            /* CX1: a taller numerator (sqrt 2) leaves the bar where it is (OS: sqrt(2)/2+sqrt(2)/2 i) */
         g.bx = 1;
     }
     g.down = g.t_den + bd - g.up;
@@ -1241,9 +1241,10 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
     static struct { uint16_t code; char const *ascii; } const map[] = {
         { 0xA9, "*" }, { 0xB9, "/" }, { 0x86, "sqrt" }, { 0x87, "~" }, { 0x0F, "*10^" },
         { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE5CA, "^(-1)" }, { 0x8C, "deg" },
-        { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "<" }, { 0xE691, ">" },
+        { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "`ang" }, { 0xE691, ">" },     /* CX1: the polar mark was "<", which is "less than" */
         { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
         { 0x10, "<=" }, { 0x11, "!=" }, { 0x12, ">=" },
+        { 0x9C, "`dg" }, { 0xAC, "`rd" }, { 0xBC, "`gr" },          /* CX1: the angle marks (fn_cplx.c) */
         { 0xBB, "/" },                       /* the linear fraction mark (matrix_ui.c) */
         /* typed from the Catalog */
         { 0xB5, "10" }, { 0xE5B1, "nPr" }, { 0x1C, "nCr" },
@@ -1423,7 +1424,8 @@ static bool chain_stop(item_t const *it)
     uint16_t k = it->code;
     return k == '+' || k == '-' || k == 0xA9 || k == 0xB9 || k == 0x89 || k == 0x99 || k == 0x87
         || k == '=' || k == ',' || k == ':' || k == 0xE691 || k == '<' || k == '>' || k == 0x10
-        || k == 0x11 || k == 0x12 || k == '{' || k == '}' || k == '[' || k == ']';
+        || k == 0x11 || k == 0x12 || k == '{' || k == '}' || k == '[' || k == ']'
+        || k == 0x7F54;                     /* CX1: the polar mark (OS: 2∠π then FRAC 3 is 2∠(π/3)) */
 }
 
 /* The run of values that ends at item i (back to an operator, or to the bracket it is inside) */
