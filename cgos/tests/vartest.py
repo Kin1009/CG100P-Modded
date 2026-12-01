@@ -180,7 +180,8 @@ with Store() as s:
         a, b = struct.unpack('<d', r[ALPHA, 0][:8])[0], struct.unpack('<d', r[ALPHA, 1][:8])[0]
         check('keys: A and B in the file', (a, b) == (0.5, 2.0), repr((a, b)))
         check('keys: Ans in the file', struct.unpack('<d', r[ALPHA, 28][:8])[0] == 2.0)
-        shown = sim(OPEN + 'OK', s.dir)
+        # (HIST1: the history comes back too, and AC on an empty line with history asks "Delete All?": no AC here)
+        shown = sim(OPEN.replace(' AC', '') + 'OK', s.dir)
         with Store(values(dict(A=0.5, B=2)) + [alpha(28, 2)]) as t:
             n = differ(shown, sim(OPEN + 'OK', t.dir), 'reload')
         check('keys: shown after a fresh start', n == 0, '%d pixels' % n)
@@ -210,7 +211,7 @@ with Store(every) as s:
     # storing in C changes the file, so the whole store is written out again
     sim('1 AC 8 SHIFT XTT ALPHA SQRT EXE HOME', s.dir)
     after = parse(s.read())
-    changed = {(ALPHA, 2), (ALPHA, 28)}
+    changed = {(ALPHA, 2), (ALPHA, 28), (7, 0)}     # (7, 0): Calculate's history (HIST1), a line longer each time
     missing = [k for k in before if k not in after]
     check('every kind: no record lost', not missing, str(missing))
     wrong = [k for k in before if k in after and k not in changed and after[k] != before[k]]
@@ -466,5 +467,59 @@ with Store(ONE_BY_11 + [matrix(MAT, 1, [[1, 2], [3, 4]])]) as s:
     sim('1 AC 5 SHIFT XTT ALPHA XTT EXE HOME', s.dir)
     r = saved(s)
     check('calc: vectors and matrices kept over a save', (VCT, 0) in r and (MAT, 1) in r)
+
+# ---- HIST1: Calculate's history is kept when CG100+ closes (record 7, 0; calc.c hist_save / hist_load) ----
+HIST = 7
+LINES = '2 PLUS 3 EXE ALPHA FORMAT MUL 2 EXE 7 DIV 3 SHIFT EXE SIN SHIFT 7 DIV 6 RPAR EXE'
+with Store() as s:
+    sim(LINES + ' HOME', s.dir)
+    r = saved(s)
+    check('hist: saved on leaving, 4 lines', (HIST, 0) in r and r[HIST, 0][:2] == bytes([1, 4]), str(sorted(r)))
+    n = differ(sim(LINES), sim('', s.dir), 'hist_reopen', None)
+    check('hist: shown after a fresh start', n == 0, '%d pixels' % n)
+    n = differ(sim(LINES + ' ALPHA FORMAT PLUS 1 EXE'), sim('ALPHA FORMAT PLUS 1 EXE', s.dir), 'hist_ans', None)
+    check('hist: Ans carries on after it', n == 0, '%d pixels' % n)
+    EDIT = 'UP UP UP UP UP UP UP UP LEFT DEL 4 EXE'
+    n = differ(sim(LINES + ' ' + EDIT), sim(EDIT, s.dir), 'hist_edit', None)
+    check('hist: a kept line is edited and run again with the lines below', n == 0, '%d pixels' % n)
+    n = differ(sim(LINES + ' UP UP UP FORMAT'), sim('UP UP UP FORMAT', s.dir), 'hist_format', None)
+    check('hist: FORMAT still works on a kept answer', n == 0, '%d pixels' % n)
+    keep = r.get((HIST, 0), b'')
+with Store() as s:
+    sim(LINES + ' AC OK HOME', s.dir)
+    check('hist: Delete All leaves no record', (HIST, 0) not in saved(s))
+with Store() as s:      # a matrix answer is worked out again on start
+    sim('CATALOG 6 5 2 EXE 5 EXE HOME', s.dir)
+    n = differ(sim('CATALOG 6 5 2 EXE BACK DOWN 5 EXE'), sim('', s.dir), 'hist_matrix', None)
+    check('hist: a matrix answer comes back', n == 0, '%d pixels' % n)
+blank = sim('')
+def hbad(name, payload, shows_nothing=True):
+    try:
+        with Store(records=[rec(HIST, 0, payload)]) as t:
+            n = differ(blank, sim('', t.dir), 'hist_' + name.replace(' ', '_'), None)
+            sim('UP UP LEFT 1 EXE UP OK HOME', t.dir)
+        check('hist damaged: ' + name, n == 0 or not shows_nothing, '%d pixels' % n)
+    except Exception as e:
+        check('hist damaged: ' + name, False, str(e))
+if keep:
+    hbad('another version', bytes([9]) + keep[1:])
+    hbad('another value size', keep[:2] + b'\x07\x00' + keep[4:])
+    hbad('header only', keep[:4])
+    hbad('one byte', b'\x01')
+    hbad('a line longer than the record', keep[:6] + b'\xff\xff' + keep[8:])
+    hbad('cut short', keep[:len(keep) // 2], False)
+    hbad('noise', keep[:4] + bytes(random.Random(3).randrange(256) for _ in range(600)), False)
+    rng = random.Random(11)
+    crashed = []
+    for trial in range(200):
+        body = bytearray(keep)
+        for _ in range(rng.randrange(1, 10)):
+            body[rng.randrange(4 if trial % 2 else 0, len(body))] = rng.randrange(256)
+        with Store(records=[rec(HIST, 0, bytes(body))]) as t:
+            try: sim(('UP UP LEFT 1 EXE HOME', 'UP FORMAT UP UP RIGHT DEL EXE TOOLS 4 BACK HOME', 'ALPHA FORMAT PLUS 1 EXE UP OK EXE HOME')[trial % 3], t.dir)
+            except Exception as e: crashed.append((trial, str(e)))
+    check('hist damaged: 200 mangled records, no crash', not crashed, str(crashed[:3]))
+else:
+    check('hist damaged: (no record to damage)', False)
 
 print('passed %d of %d' % (good, total))

@@ -4,9 +4,9 @@ gttest2 539 548
 eqtest 239 239
 stattest 486 488
 evaltest 20067 20076
-calctest 1707 1907
+calctest 1830 2015
 fndisttest 1815 1815
-vartest 89 89
+vartest 104 104
 catalogtest 655 657
 settingstest 293 293
 mattest 3366 3366

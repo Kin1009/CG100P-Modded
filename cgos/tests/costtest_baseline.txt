@@ -302,6 +302,12 @@ calc-history 11:3 1486175
 calc-history 12:DEL 1473369
 calc-history 13:LEFT 1472534
 calc-history 14:RIGHT 1472595
+calc-primefactor 1:TOOLS 2247009
+calc-primefactor 2:4 2140534
+calc-primefactor 3:RIGHT 607354
+calc-primefactor 4:RIGHT 607216
+calc-primefactor 5:LEFT 607290
+calc-primefactor 6:BACK 1388748
 calc-menus 1:TOOLS 2299043
 calc-menus 2:DOWN 139381
 calc-menus 3:DOWN 159237

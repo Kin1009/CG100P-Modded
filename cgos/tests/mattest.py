@@ -130,9 +130,9 @@ REAL = {
     'calc_template_fraction': (FRACS, (0, 110, 160, 192), -87),
     'calc_column_3': ('AC ' + mn(3, 1) + ' 1 DOWN 2 DOWN 3 RIGHT PLUS', (0, 112, 75, 192), -89),
     'result_3x3': ('AC CATALOG 6 5 3 EXE', (240, 87, 378, 167), -41),
-    'result_mixed_entries': (FRACS + ' EXE', (240, 87, 379, 166), 2),
-    'result_inverse_fractions': (INV, (200, 62, 379, 175), 2),
-    'result_format_decimal': (INV + ' FORMAT', (200, 70, 379, 175), 2),
+    'result_mixed_entries': (FRACS + ' EXE', (240, 87, 379, 166), 0),      # HIST1: was 2 (the history sat 2 rows low after EXE)
+    'result_inverse_fractions': (INV, (200, 62, 379, 175), 0),
+    'result_format_decimal': (INV + ' FORMAT', (200, 70, 379, 175), 0),
     'result_fill': ('AC ' + M1324 + ' AC OK CATALOG 6 9 3 RIGHT ' + MA + ' EXE', (0, 23, 379, 150), 0),
     'result_dim': ('AC ' + M1324 + ' AC OK CATALOG 6 0 ' + MA + ' EXE', (0, 23, 379, 130), 0),
     'err_invalid_type_add': ('AC ' + L('[[1,2]]+1') + ' EXE', POPUP, 0),

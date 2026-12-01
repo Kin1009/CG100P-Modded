@@ -65,6 +65,7 @@ static char const *tok_text(uint16_t code)
 
 static uint16_t ink = OS_BLACK;   /* colour of the text being drawn */
 static bool blue_brackets;        /* drawing the input line */
+static int bracket_depth;         /* HIST1 (measured): nested brackets are blue, red, green, magenta, black by depth, then round again */
 
 #ifdef M2_HOST
 extern uint8_t const *m2_os;      /* host test: the OS image, file offset = address - 0x80000000 */
@@ -163,8 +164,12 @@ static void glyph1(int x, int y, uint16_t code, bool small)
 {
     COST(COST_GLYPH);
     uint16_t saved = ink;
-    if(blue_brackets && (code == '(' || code == ')'))
-        ink = OS_BLUE;
+    if(blue_brackets && (code == '(' || code == ')')) {
+        static uint16_t const by_depth[5] = { OS_BLUE, 0xf800, 0x07e0, 0xf81f, 0x0000 };
+        if(code == '(') bracket_depth++;
+        ink = by_depth[bracket_depth > 0 ? (bracket_depth - 1) % 5 : 0];
+        if(code == ')' && bracket_depth > 0) bracket_depth--;
+    }
     if(stretch_top >= 0 && !small && (code == '(' || code == ')')) {
         stretched(x, code == '(');
         ink = saved;
@@ -1001,7 +1006,7 @@ static void bracket_span(expr_t const *e, int i, int *up, int *down)
 void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
 {
     bool top_call = !e->parent && c;
-    if(top_call) blue_brackets = true;
+    if(top_call) { blue_brackets = true; bracket_depth = 0; }
     if(e->n == 0) {
         bool over = m2_overwrite && c && c->e == e && !e->small;
         if(e->small) outline(x, L + 1, 10, 14);
@@ -1500,4 +1505,78 @@ void m2_insert_expr(cursor_t *c, expr_t const *src)
     m2_free(d);
     renumber(e, c->pos);
     c->pos += n;
+}
+
+//--- HIST1: the cursor at an error -------------------------------------------------
+
+/* Where a template's first slot starts in its text (ascii_expr), and what is between two slots */
+static int ascii_slots(item_t const *it, int *sep)
+{
+    *sep = 1;
+    switch(it->kind) {
+    case IT_FRAC:  *sep = 3; return 2;
+    case IT_MIXED: return 6;
+    case IT_SQRT:  return 5;
+    case IT_NROOT: return 5;
+    case IT_POW:   return 2;
+    case IT_SUM:   return 6;
+    case IT_DERIV: return it->code == 2 ? 7 : 6;
+    case IT_INTEG: return 6;
+    case IT_ABS:   return 4;
+    case IT_POWB:  *sep = 3; return 1;
+    case IT_LOGB:  return 5;
+    }
+    return -1;
+}
+
+static void ascii_locate(expr_t *e, int base, int off, bool inner, char *tmp, int size, cursor_t *c)
+{
+    int n = base;
+    for(int i = 0; i < e->n; i++) {
+        item_t *it = &e->it[i];
+        expr_t one = *e;
+        one.it = it;
+        one.n = 1;
+        tmp[0] = 0;
+        int len = ascii_expr(&one, tmp, 0, size);
+        bool closes = it->kind != IT_CHAR || it->code == ')';
+        if(off < n + len || (off == n + len && inner && closes)) {
+            c->e = e;
+            c->pos = i;
+            expr_t *s[4];
+            int sep, pre = ascii_slots(it, &sep), k = it->kind == IT_CHAR ? 0 : slots(it, s);
+            if(off == n || pre < 0 || !k) return;
+            int at = n + pre;
+            for(int j = 0; j < k; j++) {
+                tmp[0] = 0;
+                int sl = ascii_expr(s[j], tmp, 0, size);
+                if(off < at) break;
+                if(off <= at + sl) { ascii_locate(s[j], at, off, inner, tmp, size, c); return; }
+                at += sl + sep;
+            }
+            c->e = s[k - 1];                /* on the template's closing bracket: the end of its last box */
+            c->pos = s[k - 1]->n;
+            return;
+        }
+        n += len;
+    }
+    c->e = e;
+    c->pos = e->n;
+}
+
+bool m2_ascii_cursor(expr_t *e, char const *ascii, int off, bool inner, cursor_t *c)
+{
+    enum { SIZE = 512 };
+    char *tmp = malloc(SIZE);
+    if(!tmp) return false;
+    tmp[0] = 0;
+    ascii_expr(e, tmp, 0, SIZE);
+    bool ok = !strcmp(tmp, ascii) && off >= 0 && off <= (int)strlen(ascii);
+    if(ok) {
+        ascii_locate(e, 0, off, inner, tmp, SIZE, c);
+        /* at the end of the line or of a box: before the last thing in it (measured: 1/0 EXE = 1/|0) */
+        if(c->pos == c->e->n && c->pos > 0) c->pos--;
+    }
+    free(tmp);
+    return ok;
 }

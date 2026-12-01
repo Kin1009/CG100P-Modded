@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META };
+enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META, T_HIST };    /* T_HIST (HIST1): Calculate's history, as calc.c packs it */
 #define VERSION 1
 #define HEAD 16
 #define CHUNK 8192          /* file parts: the lib's bounce buffer stays small */
@@ -442,6 +442,28 @@ static void record(buf_t *b, int tag, int idx, void const *d1, uint32_t n1, void
 #define LIST_HEAD  (2 + SUBLEN)
 #define FN_HEAD    10
 
+/* HIST1: Calculate's history, one record that calc.c packs and reads (hist_save / hist_load there) */
+#define HIST_MAX 65536
+static uint8_t *hist_blob;
+static uint32_t hist_len;
+void vars_set_hist(uint8_t const *d, uint32_t len)
+{
+    free(hist_blob);
+    hist_blob = NULL;
+    hist_len = 0;
+    if(!d || !len || len > HIST_MAX) return;
+    hist_blob = malloc(len);
+    if(!hist_blob) return;
+    memcpy(hist_blob, d, len);
+    hist_len = len;
+}
+uint8_t const *vars_hist(uint32_t *len)
+{
+    vars_init();
+    *len = hist_len;
+    return hist_blob;
+}
+
 static void image(buf_t *b)
 {
     for(int i = 0; i < VA_COUNT; i++) {
@@ -483,6 +505,7 @@ static void image(buf_t *b)
             memcpy(h + 6, &x->len1, 2); memcpy(h + 8, &x->len2, 2);
             record(b, T_FN, f, h, FN_HEAD, x->data, x->len1 + x->len2);
         }
+    if(hist_blob && hist_len) record(b, T_HIST, 0, hist_blob, hist_len, NULL, 0);
 }
 
 static void take(int tag, int idx, uint8_t const *d, uint32_t len)
@@ -537,6 +560,7 @@ static void take(int tag, int idx, uint8_t const *d, uint32_t len)
         free(fns[idx]);
         fns[idx] = x;
     }
+    else if(tag == T_HIST && idx == 0 && len <= HIST_MAX) vars_set_hist(d, len);
 }
 
 /* An OS file call drops a USB link that is open: close it first (and the

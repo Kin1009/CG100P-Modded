@@ -134,3 +134,14 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
   line the screen shows, before the Working lines of SIM_WORK=1).
 - solve( with the unknown inside sin/cos/tan (and no other letter) is trigsolve( over one turn from 0 in the angle unit;
   cas_solve itself is unchanged (principal value), because the Formula Solver and the K2 tools rely on it.
+
+## HIST1: Calculate's history
+
+- calctest.py also replays `tests/hist1_ref/` (index.json: path, frame, keys; 97 frames taken from the real OS on 1 Dec 2026):
+  Prime Factorization, the cursor after an error (a 9 typed after BACK shows where it is), automatic Ans, SHIFT + cursor
+  keys, BACK on the input line, bracket colours. Groups `hist1-*` in its output; `python3 calctest.py hist1` runs them alone
+  with the value tests (two key sequences that must end on the same screen: re-running dependent lines and so on).
+- vartest.py: the history record of CG100P.VAR (tag 7): saved on leaving, shown again after a fresh start, edited and run
+  again after it, a matrix answer worked out again, damaged records (7 named ones and 200 mangled: no crash).
+- The history is in the file now: a key script that restarts with a store and presses AC first meets "Delete All?".
+- A frame from the emulator can miss the blinking cursor: take two, 500 ms apart (`shot=a.png wait=500 shot=b.png`).
