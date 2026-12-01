@@ -103,7 +103,10 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
     /* CQ1: the unknown inside sin/cos/tan: one turn from 0, as solve( does for the equation */
     bool turn = cas_has_trig(f, s);
     for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) turn = false;
-    int n = roots(nu, s, crit, 0, top, true);
+    int e1 = cas_error;
+    cx nz = cas_drop_never0(nu, s);                /* UX3: e^x(x-1): only x-1 gives critical values */
+    if(cas_error || !nz) { cas_error = e1; nz = nu; }
+    int n = roots(nz, s, crit, 0, top, true);
     if(n >= 0) n = roots(de, s, crit, n, top, false);
     edge_pass = true;
     if(n >= 0) n = edges(f, s, crit, n, top, edge);
@@ -128,15 +131,21 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
         crit[j] = c; x[j] = v; top[j] = t; edge[j] = ed;
     }
     /* interval k = (x[k-1], x[k]), k = 0..n (open ends at infinity) */
-    bool in[MAXC + 1], at[MAXC];
+    bool in[MAXC + 1], at[MAXC], outside[MAXC + 1];
     for(int k = 0; k <= n; k++) {
+        outside[k] = false;
         double lo = k ? x[k - 1] : (n ? x[0] - 1000 : -1000), hi = k < n ? x[k] : (n ? x[n - 1] + 1000 : 1000);
         static double const fr[] = { 0.5, 0.0001, 0.9999, 0.25, 0.75, 0.01, 0.99 };
-        int yes = 0, no = 0;
+        int yes = 0, no = 0, undef = 0, zero = 0;
         for(int i = 0; i < 7; i++) {
             double t = (k == 0 && n) ? hi - (hi - lo) * fr[i] * fr[i] : lo + (hi - lo) * (k == n && n ? fr[i] * fr[i] : fr[i]);
-            if(holds(kind, val(f, s, t))) yes++; else no++;
+            double v = val(f, s, t);
+            if(v == 0) { zero++; continue; }      /* UX3: no root inside the piece: e^-1000 underflowed */
+            if(v != v) { undef++; continue; }     /* UX3: not real there, or inf - inf (e^1000 overflowed) */
+            if(holds(kind, v)) yes++; else no++;
         }
+        if(!yes && !no) { if(!undef && holds(kind, 0)) yes++; else no++; }
+        outside[k] = undef && undef == 7 - zero;                   /* UX3: not in the domain (x<0 for ln x): left out of the table */
         if(turn && (k == 0 || k == n)) { in[k] = false; continue; }     /* outside the turn */
         if(yes && no) { cas_error = CAS_MATH; return 0; }
         in[k] = yes > 0;
@@ -145,6 +154,7 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
     cas_work("Critical values:", c_list(crit, n));
     for(int k = 0; k <= n; k++) {
         if(turn && (k == 0 || k == n)) continue;
+        if(outside[k]) continue;
         cx piece = (k == 0 && n) ? c_rel(R_LT, c_sym(s), crit[0]) : (k == n && n) ? c_rel(R_GT, c_sym(s), crit[n - 1])
                  : n ? c_rel(R_LT, c_rel(R_LT, crit[k - 1], c_sym(s)), crit[k]) : c_sym(s);
         cas_work(in[k] ? "Holds:" : "Fails:", piece);

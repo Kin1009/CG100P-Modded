@@ -63,6 +63,22 @@ def val(f, v):
         return float(r)
     except Exception: return float('nan')
 
+def defined_at(f, w):
+    """UX3: f has a value at w (w made exact: p/q or p/q pi) - a float scan finds 'roots' where a bottom is 0"""
+    try:
+        we = sp.nsimplify(w, [sp.pi], tolerance=1e-9, rational=False)
+        if abs(float(we) - w) > 1e-7 * (1 + abs(w)): return True
+        v = f.subs(x, we)                       # sin(2 pi) is 0 by itself: no simplify (slow)
+        return not (v.has(sp.zoo) or v.has(sp.nan) or v.has(sp.oo) or v.has(-sp.oo))
+    except Exception: return True
+
+def really_zero(g, w):
+    """UX3: g has a root near w (Newton from w settles there), not just a tiny value"""
+    try:
+        r = sp.nsolve(g, x, w, prec=30)
+        return abs(complex(r) - w) < 1e-4 * (1 + abs(w))
+    except Exception: return False
+
 def roots_scan(e, lo, hi, n=40000):
     """real roots of e in [lo, hi] by sign changes and touching minima"""
     f = fnum(e); out = []
@@ -157,6 +173,7 @@ def check(cmd, parsed, text, shown, deg=False):
                 lo, hi = float(sp.N(S(parsed[2]))), float(sp.N(S(parsed[3])))
         if deg: f = f.subs(x, x * sp.pi / 180); lo, hi = lo / k, hi / k
         want = roots_scan(f, lo, hi)
+        want = [w for w in want if defined_at(f, w)]           # UX3: sin 360 is 0 exactly: cosec 360 is not a root
         ff = fnum(f)
         for o in ours:
             fv = val(ff, o)
@@ -208,6 +225,7 @@ def check(cmd, parsed, text, shown, deg=False):
             xs.append(xv)
         trig = bool(e.atoms(sp.sin, sp.cos, sp.tan))
         want = roots_scan(sp.diff(e, x), 0 if trig else -10, 2 * math.pi / k if trig else 10)
+        want = [w for w in want if really_zero(sp.diff(e, x), w)]   # UX3: e^(3x-5) at x=-10 is ~1e-15, not a stationary point
         miss = [w for w in want if not any(abs(w - o) < 1e-6 * (1 + abs(w)) for o in xs)]
         if miss: return 'missing stationary points at x = ' + ', '.join('%.6g' % m for m in miss)
         ff = fnum(sp.diff(e, x))

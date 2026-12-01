@@ -571,6 +571,25 @@ static int args(value_t *v, int max)
     return n;
 }
 
+/* UX3: skip the first argument of ∫, d/dx or Σ (the function of x). It is parsed by working it
+   out, but with x's stored value (often 0) ln x or 1/x gives Math ERROR there although the
+   function is never worked out at that x (real OS: ∫₁³ x ln x dx = 2.943755299 with x = 0). So a
+   Math or Non-Real error while skipping is dropped and the text is skipped up to the comma. */
+static void skip_fn(char const *f)
+{
+    int e0 = err;
+    char const *r0 = ev_reason;
+    expr();
+    if(!err || err == EV_SYNTAX || e0) return;
+    err = e0, ev_reason = r0;
+    int depth = 0;
+    for(p = f; *p; p++) {
+        if(*p == '(' || *p == '[' || *p == '{') depth++;
+        else if((*p == ')' || *p == ']' || *p == '}') && depth-- == 0) break;
+        else if(*p == ',' && depth == 0) break;
+    }
+}
+
 /* Evaluate the expression starting at f with x = t (for ∫, d/dx, Σ) */
 static double eval_at(char const *f, double t)
 {
@@ -584,16 +603,48 @@ static double eval_at(char const *f, double t)
     return v.d;
 }
 
-static double simpson(char const *f, double a, double b, double fa, double fm, double fb,
-    double whole, double eps, int depth)
+/* UX3: ∫ by adaptive Gauss-Kronrod (7-point Gauss inside 15-point Kronrod), as Casio's own ∫:
+   the ends of the range are never worked out, so ∫₀¹ ln x dx = -1 and ∫₀¹ x ln x dx = -0.25 as on
+   the real OS (the Simpson rule before UX3 worked out ln 0 there: Math ERROR). An interval is split
+   until the Kronrod and Gauss values agree; a budget of splits keeps a bad integrand finite. */
+static double const gk_x[8] = { 0.991455371120812639206854697526329, 0.949107912342758524526189684047851,
+    0.864864423359769072789712788640926, 0.741531185599394439863864773280788, 0.586087235467691130294144845693013,
+    0.405845151377397166906606412076961, 0.207784955007898467600689403773245, 0.0 };
+static double const gk_wk[8] = { 0.022935322010529224963732008058970, 0.063092092629978553290700663189204,
+    0.104790010322250183839876322541518, 0.140653259715525918745189590510238, 0.169004726639267902826583426598550,
+    0.190350578064785409913256402421014, 0.204432940075298892414161999234649, 0.209482141084727828012999174891714 };
+static double const gk_wg[4] = { 0.129484966168869693270611432679082, 0.279705391489276667901467771423780,
+    0.381830050505118944950369775488975, 0.417959183673469387755102040816327 };
+
+static double gk15(char const *f, double a, double b, double *gauss)
 {
-    double m = (a + b) / 2, lm = (a + m) / 2, rm = (m + b) / 2;
-    double flm = eval_at(f, lm), frm = eval_at(f, rm);
-    double left = (m - a) / 6 * (fa + 4 * flm + fm), right = (b - m) / 6 * (fm + 4 * frm + fb);
-    if(depth <= 0 || fabs(left + right - whole) <= 15 * eps)
-        return left + right + (left + right - whole) / 15;
-    return simpson(f, a, m, fa, flm, fm, left, eps / 2, depth - 1)
-         + simpson(f, m, b, fm, frm, fb, right, eps / 2, depth - 1);
+    double c = (a + b) / 2, h = (b - a) / 2, fc = eval_at(f, c);
+    double k = fc * gk_wk[7], g = fc * gk_wg[3];
+    for(int j = 0; j < 7 && !err; j++) {
+        double x = h * gk_x[j], s = eval_at(f, c - x) + eval_at(f, c + x);
+        k += gk_wk[j] * s;
+        if(j & 1) g += gk_wg[j / 2] * s;
+    }
+    *gauss = g * h;
+    return k * h;
+}
+
+static int gk_budget;
+static double gk_adapt(char const *f, double a, double b, double k, double g, double eps, int depth)
+{
+    if(err || fabs(k - g) <= eps || depth >= 60 || gk_budget <= 0
+       || b - a <= 1e-15 * (fabs(a) > fabs(b) ? fabs(a) : fabs(b))) return k;
+    double m = (a + b) / 2, gl, gr;
+    gk_budget -= 2;
+    double kl = gk15(f, a, m, &gl), kr = gk15(f, m, b, &gr);
+    return gk_adapt(f, a, m, kl, gl, eps / 1.4142, depth + 1) + gk_adapt(f, m, b, kr, gr, eps / 1.4142, depth + 1);
+}
+
+static double integrate(char const *f, double a, double b)
+{
+    double g, k = gk15(f, a, b, &g);
+    gk_budget = 400;
+    return gk_adapt(f, a, b, k, g, 1e-11 * (fabs(k) > 1e-3 ? fabs(k) : 1e-3), 0);
 }
 
 /* A double that is really a simple fraction becomes exact (Casio shows
@@ -646,7 +697,7 @@ static value_t primary(void)
     if(!strncmp(p, "sigma(", 6)) {
         p += 6;
         char const *f = p;
-        expr();
+        skip_fn(f);
         if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
         p++;
         int len, vi = var_index(p, &len);
@@ -675,7 +726,7 @@ static value_t primary(void)
     if(!strncmp(p, "deriv(", 6)) {
         p += 6;
         char const *f = p;
-        expr();
+        skip_fn(f);
         if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
         p++;
         value_t at = expr();
@@ -693,7 +744,7 @@ static value_t primary(void)
     if(!strncmp(p, "integ(", 6)) {
         p += 6;
         char const *f = p;
-        expr();                                  /* skip the integrand */
+        skip_fn(f);                              /* skip the integrand */
         if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
         p++;
         value_t lo = expr();
@@ -702,8 +753,7 @@ static value_t primary(void)
         value_t hi = expr();
         if(*p == ')') p++;
         if(err) return inexact(0);
-        double a = lo.d, b = hi.d, fa = eval_at(f, a), fb = eval_at(f, b), fm = eval_at(f, (a + b) / 2);
-        double r = simpson(f, a, b, fa, fm, fb, (b - a) / 6 * (fa + 4 * fm + fb), 1e-12, 18);
+        double r = integrate(f, lo.d, hi.d);
         if(err) return inexact(0);
         saw_exact = true;
         return rationalise(r);

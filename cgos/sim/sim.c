@@ -322,6 +322,7 @@ int main(int argc, char **argv)
         sv = *end == ',' ? end + 1 : NULL;
     }
     if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
+    if(getenv("SIM_ABI")) ev_complex = 1;          /* UX3: Complex Mode a+bi (sim --cas) */
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"
            "@real" "@abi" set modes, "@A=expr" a variable. Prints
@@ -377,6 +378,7 @@ int main(int argc, char **argv)
             m2_to_linear(out, lin, sizeof lin);
             fprintf(stderr, "%s\n", lin);
             if(code && ev_reason && getenv("SIM_REASON")) fprintf(stderr, "    %s\n", ev_reason);      /* why (tests/uxtest.py) */
+            if(!code && cas_note[0]) fprintf(stderr, "    note: %s\n", cas_note);           /* UX3: the line under the result */
             if(getenv("SIM_CASTEXT") && !code && cas_ans_symbolic()) {      /* CQ1: the answer in SymPy syntax (tests/cqsweep.py, cqtest.py) */
                 static char ct[4096];
                 cx av = cas_parse("Ans");

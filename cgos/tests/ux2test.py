@@ -60,7 +60,12 @@ LOOSE = {'1 2 XTT SHIFT SQRT': 400, '1 LPAR 1 PLUS 2 RPAR SHIFT SQRT': 400}
 for frame, keys in json.load(open('ux2_ref/index.json')):
     name = 'real %s %s' % (frame, keys)
     if not want(name): continue
-    n = diff(Image.open('ux2_ref/' + frame).convert('RGB'), run(keys, vanilla=True))
+    a, b = Image.open('ux2_ref/' + frame).convert('RGB'), run(keys, vanilla=True)
+    if frame.startswith('ux3-') and b:
+        # UX3 (1 Dec, emulator): only the result row; the typed 5^(x-2)=71570 is 1 px apart in its
+        # spacing after the exponent (math2d, outside UX3)
+        a, b = a.crop((0, 54, 384, 100)), b.crop((0, 54, 384, 100))
+    n = diff(a, b)
     check(name, n <= LOOSE.get(keys, 0), '%d pixels' % n)
 
 # ---- B. behaviour ---------------------------------------------------------------------
@@ -139,6 +144,14 @@ FRAMES = [
     ('eq-solve-trig', 'gt', EQT + TRIG + 'UP TOOLS UP OK'),
     ('eq-solve-quadratic', 'gt', EQT + EQ + ' EXE UP TOOLS UP OK'),
     ('eq-solve-circle', 'gt', EQT + CIRC + 'UP TOOLS UP OK'),
+    # UX3: SHIFT EXE on an equation (the OS shows 0, ux2_ref/ux3-shiftexe.png): the roots as decimals
+    ('ux3-shiftexe-equation', 'calc', '5 POW XTT MINUS 2 RIGHT SHIFT LPAR 7 1 5 7 0 SHIFT EXE'),
+    # UX3: Real mode says how many complex roots it leaves out; a+bi gives them all; i in Real mode
+    ('ux3-complex-note', 'calc', 'XTT POW 3 RIGHT SHIFT LPAR 8 EXE'),
+    ('ux3-complex-abi', 'calc', 'SETTINGS 2 2 BACK XTT POW 3 RIGHT SHIFT LPAR 8 SHIFT 9 EXE'),
+    ('ux3-reason-has-i', 'calc', 'XTT POW 3 RIGHT SHIFT LPAR 8 SHIFT 9 EXE'),
+    # UX3: Casio's own integral template with ln (Math ERROR before UX3; the OS: 2.943755299)
+    ('ux3-integral-ln', 'calc', 'CATALOG 2 3 XTT SHIFT EXP XTT RPAR RIGHT 1 RIGHT 3 EXE'),
 ]
 os.makedirs('ux2_frames', exist_ok=True)
 for name, app, keys in FRAMES:

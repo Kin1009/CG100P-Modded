@@ -74,6 +74,19 @@ FIXED = [
     ('deriv(x^(3)+4x^(2)+x-6,3)', 52), ('integ(2x^(2)+3x+4,1,5)', 404 / 3), ('sigma(x^(2)-3x+5,x,2,6)', 55),
     ('integ(x^(2)-4,2,3)', 7 / 3), ('integ(x^(2)-4,1,2)', -5 / 3),
     ('integ(x^(2),0,1,0.00001)', 1 / 3), ('integ(x,0,1,0)', 'ERR2'), ('integ(x,0,1,~1)', 'ERR2'),
+    # UX3: ∫ on ranges that touch the edge of the domain (ln, √, 1/x, e^, trig); x's stored value
+    # (0) must not be used to skip the integrand, and the ends are never worked out (Gauss-Kronrod)
+    ('integ(xln(x),1,3)', '"2.943755299"'),                         # OS 1 Dec (critique1/emu-int.png)
+    ('integ(ln(x),1,3)', '"1.295836866"'),                          # mpmath 3ln3-2
+    ('integ(ln(x),0,1)', '"' + M + '1"'),                           # OS 1 Dec
+    ('integ(xln(x),0,1)', -0.25),                                   # OS 1 Dec: -0.25 (CG100+ shows -1/4)
+    ('integ(sqrt(1-x^(2)),0,1)', '"0.7853981634"'),                 # OS 1 Dec
+    ('integ(sqrt(1-x^(2)),~1,1)', '"1.570796327"'),                 # mpmath pi/2
+    ('integ(1/sqrt(x),0,1)', 2),                                    # OS 1.999999995; mpmath 2
+    ('integ(xln(x),1,e)', (1 + math.e ** 2) / 4), ('integ(1/x,1,2)', '"0.6931471806"'), ('integ(e^(x),0,1)', '"1.718281828"'),
+    ('integ(tan(x),0,pi/4)', '"0.3465735903"'), ('integ(1/cos(x),0,pi/3)', '"1.316957897"'),
+    ('integ(ln(sin(x)),0,pi/2)', '"' + M + '1.088793045"'), ('integ(asin(x),0,1)', '"0.5707963268"'),
+    ('integ(1/x,~1,1)', 'ERR2'), ('deriv(ln(x),2)', 0.5), ('deriv(1/x,2)', -0.25), ('sigma(ln(K),K,1,3)', math.log(6)),
     ('sigma(x,x,1,10,2)', 25), ('sigma(x^(2),x,1,10,3)', 166), ('sigma(K,K,2,10,4)', 18),
     ('sigma(x,x,1,10,0)', 'ERR2'), ('sigma(x,x,5,1,1)', 'ERR2'), ('sigma(x,x,1.5,5,1)', 'ERR2'),
     # --- SolveN: the first (smallest) solution until there are lists ---

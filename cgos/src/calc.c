@@ -73,7 +73,10 @@ typedef struct {
     int nwork;
     expr_t *orig;       /* edited in place and not run again yet: the line as it was run (BACK returns to it) */
     int rscroll;        /* LST1: px a wide list result is scrolled to the left */
+    char note[48];      /* UX3: one line under the result ("+2 complex roots (Complex Mode: a+bi)"), or "" */
 } entry_t;
+#define NOTE_H 19                               /* UX3: the note's row */
+#define note_h(h) ((h)->note[0] ? NOTE_H : 0)
 
 static entry_t hist[MAXHIST];
 static int nhist = 0;
@@ -315,7 +318,7 @@ static int total_height(void)
 {
     int h = 0;
     for(int i = 0; i < nhist; i++)
-        h += line_h(hist[i].expr, false) + line_h(hist[i].res, true);
+        h += line_h(hist[i].expr, false) + line_h(hist[i].res, true) + note_h(&hist[i]);
     return h + line_h(line, false) - GAP + 1;
 }
 
@@ -329,6 +332,7 @@ static void line_span(int k, int *top, int *h)
             if(2 * i + j == k) { *top = y; *h = hh - GAP + 2; return; }
             y += hh;
         }
+        y += note_h(&hist[i]);
     }
     *top = y; *h = line_h(line, false) - GAP + 2;
 }
@@ -592,6 +596,11 @@ static void draw_screen(void)
                 if(!j && w > TEXT_END + 1) marker(at_right(361), y + up, mark_right_line, false);
             }
             y += up + down + (j ? m2_ink_extra(e) : 0) + GAP;
+        }
+        if(hist[i].note[0]) {                   /* UX3: the note under the result, right-aligned, small */
+            if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
+                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, hist[i].note), FR_Y + y, OSF_MENU, OS_BLACK, hist[i].note);
+            y += NOTE_H;
         }
     }
     m2_measure(line, &w, &up, &down);
@@ -1055,6 +1064,8 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         h->decimal = dec;
         h->mixed = false;
         h->symbolic = symbolic;
+        h->note[0] = 0;
+        if(symbolic && os_extras) strcpy(h->note, cas_note);   /* UX3 (cas_note fits: 48 bytes both) */
         h->work = symbolic ? cas_work_rows : NULL;
         h->nwork = symbolic ? cas_work_nrows : 0;
         cas_work_rows = NULL;
@@ -1527,7 +1538,11 @@ os_next_t calc_run(void)
             if(line != was && nhist > 0) {
                 entry_t *h = &hist[nhist - 1];
                 h->decimal = true;
-                ev_show(h->val, 2, h->res);
+                /* UX3: a symbolic answer (an equation solved by EXE, a CG100+ command) was replaced by
+                   the number in h->val, which is not its value (5^(x-2)=71570 showed 0): its numbers
+                   as decimals instead */
+                if(!h->symbolic) ev_show(h->val, 2, h->res);
+                else if(!cas_line_decimal(h->res)) h->decimal = false;
             }
             continue;
         }

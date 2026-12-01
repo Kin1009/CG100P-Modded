@@ -25,7 +25,19 @@ static bool is_ln_abs(cx a, cx *inside)
     return false;
 }
 
-/* e^E with k ln|g| terms of E turned into g^k (A-level drops the modulus) */
+/* e^E with k ln|g| terms of E turned into g^k (A-level drops the modulus). UX3: the sign
+   of g is the one that is positive where the solution lives: at the condition's x0 (else at
+   x = 0), so ln|x^2-4| at x0 = 0 gives (4-x^2)^k, not (x^2-4)^k, which is not real there */
+static int xs_;
+static cx x0_;
+static cx signed_inside(cx g)
+{
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    sv[xs_] = x0_ ? cas_eval(x0_, NULL) : 0;
+    double v = cas_eval(g, sv);
+    return isfinite(v) && v < 0 ? cas_expand(c_neg(g)) : g;
+}
 static cx exp_of(cx E)
 {
     cx t[24], rest[24], fac[24];
@@ -34,7 +46,7 @@ static cx exp_of(cx E)
     for(int i = 0; i < n && i < 24; i++) {
         cx k = c_int(1), l = t[i], in;
         if(c_type(l) == C_MUL && c_n(l) == 2 && c_type(c_arg(l, 0)) == C_NUM) { k = c_arg(l, 0); l = c_arg(l, 1); }
-        if(is_ln_abs(l, &in)) fac[nf++] = c_pow(in, k);
+        if(is_ln_abs(l, &in)) fac[nf++] = c_pow(signed_inside(in), k);
         else rest[nr++] = t[i];
     }
     cx r = c_prod(fac, nf);
@@ -55,6 +67,7 @@ static cx fix_constant(cx rel, int Ys, int xs, cx x0, cx y0, cx k)
 cx cas_dsolve(cx f, int xs, int Ys, cx x0, cx y0)
 {
     cx Y = c_sym(Ys);
+    xs_ = xs; x0_ = x0;
     /* separable: f = g(x) h(Y) */
     cx g = c_int(1), h = c_int(1);
     bool sep = true;
@@ -117,7 +130,24 @@ cx cas_dsolve(cx f, int xs, int Ys, cx x0, cx y0)
         if(!J) return 0;
         cas_work("\xe6\xbb" "(IQ)dx=", J);
         cx r = c_rel(R_EQ, Y, cas_expand(c_div(c_add(J, CC), I)));
-        return x0 ? fix_constant(r, Ys, xs, x0, y0, CC) : r;
+        if(!x0) return r;
+        /* UX3: with the constant found, one fraction over the integrating factor when I is a
+           power of a polynomial: (asin(x/2)+2)/sqrt(4-x^2), as the mark scheme writes it */
+        cx rr = fix_constant(r, Ys, xs, x0, y0, CC);
+        int64_t p, q;
+        if(rr && c_type(I) == C_POW && c_rational(c_arg(I, 1), &p, &q) && q > 1 && !cas_error) {
+            cx num = cas_simplify(cas_expand(c_mul(c_arg(rr, 1), I)));
+            if(!cas_error && num && c_free_of(num, S_I)) rr = c_rel(R_EQ, Y, c_raw(C_MUL, (cx[]){ num, c_pow(I, c_int(-1)) }, 2));
+        }
+        else if(rr && !cas_error) {
+            /* the shorter of the expanded answer and one simplified fraction */
+            int e0 = cas_error;
+            cx t = cas_simplify(c_arg(rr, 1));
+            char b1[320], b2[320];
+            if(!cas_error && t && cas_text(t, b1, sizeof b1) < cas_text(c_arg(rr, 1), b2, sizeof b2)) rr = c_rel(R_EQ, Y, t);
+            cas_error = e0;
+        }
+        return rr;
     }
     return 0;
 }

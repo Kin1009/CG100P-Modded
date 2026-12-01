@@ -159,3 +159,14 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
   (the delta), `StdDev_?(`, `Variance_?^2(`, `List>Mat(`, `Mat>List(`. An answer of more than 20 elements prints as
   `List Result`: read it with `ListAns[k]`, `Dim(ListAns)` or `Sum(`.
 - fntest's SolveN / FMin / FMax cases and the counted random functions now answer lists: fntest reads the first element.
+
+## UX3: wrong answers and honest errors
+
+- cqtest runs `sim --cas` with SIM_REASON=1: an ERROR line in cqtest_expected.txt carries its reason. A case line may start
+  with `abi: ` (Complex Mode a+bi, `SIM_ABI=1`): its roots are checked by SymPy (each makes lhs-rhs 0, one per degree).
+- `sim --cas` prints `    note: ...` for the line Calculate shows under a result ("+2 complex roots (Complex Mode: a+bi)").
+- cqsweep's root check makes a scanned root exact (nsimplify with pi) and drops it where the equation has no value
+  (sin 360 deg is 0: cosec 360 is not a root); a scanned stationary point must survive Newton (e^-35 is not a root).
+- ux2_ref/ux3-shiftexe.png: the real OS (emulator, 1 Dec 2026) shows 0 for SHIFT EXE on `5^(x-2)=71570`; only the result
+  row is compared (the typed line's spacing after the exponent is 1 px apart, math2d).
+

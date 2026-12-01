@@ -134,6 +134,7 @@ static cx exact_root(cx f, int s, double r, cx const *ks, int nk, bool radians, 
         cx K = ks[i], A = c_arg(K, 0), a, b;
         linear(A, s, &a, &b);
         double vA = cas_eval(cas_subst(A, s, c_flt(r)), NULL), v = F(K, s, r);
+        if(!isfinite(v) || fabs(v) > 1e6) continue;     /* UX3: tan at its asymptote (1/tan x = 0): no kernel value */
         /* the kernel's exact value: from the equation in that kernel alone, else by its look */
         cx val = 0, g = replace(f, K, c_sym(TMP));
         if(c_free_of(g, s)) {
@@ -171,6 +172,78 @@ static cx exact_root(cx f, int s, double r, cx const *ks, int nk, bool radians, 
     return 0;
 }
 
+/* UX3: is f undefined at s = x? Each bottom of a fraction, tan's cos, ln's argument and each
+   even root's argument is worked out at x EXACTLY (cas_simplify of the substitution), so
+   sin 360 deg is 0 and not -2.4e-16; a decimal x (or a value the simplifier leaves) is tested
+   with a small tolerance. k: the factor that turns the angles into radians (0: radians).
+   When undefined, the Working gets the root and the reason, and true is returned. */
+static int at_x(cx b, int s, cx x, cx k, double *val)
+{
+    cx br = k ? to_radians(b, k) : b;
+    int e0 = cas_error;
+    cx v = cas_simplify(cas_subst(br, s, x));
+    if(cas_error) { cas_error = e0; v = 0; }
+    if(v && c_is(v, 0)) { *val = 0; return 0; }
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    sv[s] = cas_eval(x, NULL);                                  /* x in the user's unit: br turns it into radians */
+    double d = v ? cas_eval(v, NULL) : cas_eval(br, sv);
+    if(!isfinite(d)) d = cas_eval(br, sv);
+    *val = d;
+    if(v && c_type(v) == C_NUM) return d < 0 ? -1 : 1;         /* exact and not 0 */
+    if(!isfinite(d)) return 2;                                    /* not real (or undefined inside) */
+    return fabs(d) < 1e-9 ? 0 : d < 0 ? -1 : 1;
+}
+
+static int undef_walk(cx a, int s, cx x, cx k, cx *why)
+{
+    if(c_free_of(a, s)) return 0;
+    double d;
+    if(c_type(a) == C_POW) {
+        int64_t p, q;
+        cx b = c_arg(a, 0);
+        if(c_rational(c_arg(a, 1), &p, &q) && p < 0 && c_type(b) == C_FN && c_kind(b) == F_TAN) {
+            /* 1/tan u is cot u: undefined where sin u = 0, and 0 (not undefined) where cos u = 0 */
+            cx sn = c_fn(F_SIN, c_arg(b, 0));
+            if(at_x(sn, s, x, k, &d) == 0) { *why = c_rel(R_EQ, sn, c_int(0)); return 1; }
+            return undef_walk(c_arg(b, 0), s, x, k, why);
+        }
+        if(c_rational(c_arg(a, 1), &p, &q)) {
+            int z = at_x(b, s, x, k, &d);
+            if(p < 0 && z == 0) { *why = c_rel(R_EQ, b, c_int(0)); return 1; }
+            if(q % 2 == 0 && z == -1) { *why = c_rel(R_LT, b, c_int(0)); return 3; }
+        }
+    }
+    if(c_type(a) == C_FN && c_kind(a) == F_TAN) {
+        cx c = c_fn(F_COS, c_arg(a, 0));
+        if(at_x(c, s, x, k, &d) == 0) { *why = c_rel(R_EQ, c, c_int(0)); return 2; }
+    }
+    if(c_type(a) == C_FN && c_kind(a) == F_LN) {
+        int z = at_x(c_arg(a, 0), s, x, k, &d);
+        if(z == 0 || z == -1) { *why = c_rel(R_LE, c_arg(a, 0), c_int(0)); return 4; }
+    }
+    for(int i = 0; i < c_n(a); i++) { int r = undef_walk(c_arg(a, i), s, x, k, why); if(r) return r; }
+    return 0;
+}
+
+static bool undefined_at(cx f, int s, cx x, cx k)
+{
+    cx why = 0;
+    int r = undef_walk(f, s, x, k, &why);
+    if(!r) return false;
+    static char const *const what[] = { "", "There a bottom is 0:", "There tan is undefined:",
+        "There a square root of a negative:", "There ln of 0 or a negative:" };
+    cas_work("Rejected (undefined):", c_rel(R_EQ, c_sym(s), x));
+    cas_work(what[r], why);
+    return true;
+}
+
+bool cas_undefined_at(cx f, int s, cx x)
+{
+    if(c_type(f) == C_REL) f = c_sub(c_arg(f, 0), c_arg(f, 1));
+    return undefined_at(f, s, x, cas_angle_unit ? c_div(c_sym(S_PI), cas_trig_half()) : 0);
+}
+
 cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
 {
     cx f = eq;
@@ -181,6 +254,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
     bool radians = c_type(half) == C_SYM;
     half_ = half;
     nlogged = 0;
+    cx f0 = f, k0 = radians ? 0 : c_div(c_sym(S_PI), half);      /* UX3: the equation as typed, for the root check */
     if(!radians) f = to_radians(f, c_div(c_sym(S_PI), half));   /* sin(A) in degrees = sin(A pi/180) */
     double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL);
     if(!isfinite(a) || !isfinite(b) || b < a) { cas_error = CAS_MATH; return 0; }
@@ -229,12 +303,15 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
         cas_work("Every root in", c_rel(R_LE, c_rel(R_LE, lo, c_sym(s)), hi));
     }
     cx out[MAXR];
+    int no = 0;
     for(int i = 0; i < nr; i++) {
         cx x = exact_root(f, s, roots[i], ks, nk, radians, tiny);
         if(x && !radians && c_type(x) != C_NUM) x = 0;     /* degrees: exact only when rational */
-        out[i] = x ? x : c_flt(roots[i]);
+        cx r = x ? x : c_flt(roots[i]);
+        if(undefined_at(f0, s, r, k0)) continue;            /* UX3: sin 360 = 0 exactly: cosec undefined */
+        out[no++] = r;
     }
-    return c_list(out, nr);
+    return c_list(out, no);
 }
 
 //--- R form (ALG12) ------------------------------------------------------------------------

@@ -835,7 +835,12 @@ cx cas_solve_numeric(cx eq, int s)
         if(i == N / 2) x = 0, v = nval(g, s, 0);
         bool hit = false;
         double root = 0;
-        if(v == 0) { hit = true; root = x; }
+        if(v == 0) {
+            /* UX3: exactly 0 here, but not in a run of zeros (e^x underflows to 0 below about -745) */
+            double nx = i < N ? nval(g, s, sinh(-8.0 + 16.0 * (i + 1) / N)) : 1;
+            hit = (i == 0 || pv != 0) && nx != 0;
+            root = x;
+        }
         else if(i && isfinite(pv) && isfinite(v) && ((pv < 0 && v > 0) || (pv > 0 && v < 0))) {
             double lo = px, hi = x, flo = pv;
             bool ok = true;
@@ -851,6 +856,7 @@ cx cas_solve_numeric(cx eq, int s)
         }
         if(hit) {
             cx c = snap_root(f, s, root);
+            if(cas_undefined_at(f, s, c)) { px = x; pv = v; continue; }     /* UX3: a bottom is 0 there (exact test) */
             bool dup = false;
             for(int k = 0; k < no; k++) if(fabs(cas_eval(out[k], NULL) - root) < 1e-9 * (1 + fabs(root))) dup = true;
             if(!dup) { out[no++] = c; if(c_type(c) == C_FLT) approx_used = true; }
