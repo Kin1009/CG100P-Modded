@@ -31,20 +31,30 @@ void gt_cell_text(double v, char *out, int size)
    Settings > Derivative each is followed by its y' column (DERIV set) */
 #define DERIV 64
 #define NCOLS (2 * NFUNC)
+#define YT 128                 /* GT4: a Param row's Yt column (its Xt column has no flag) */
+#define COLROW(c) ((c) & 63)
 static int table_funcs(int *out)
 {
     int n = 0;
-    for(int i = 0; i < gt_nfn; i++)
+    for(int i = 0; i < gt_nfn; i++) {
+        /* GT4: r= rows give an r column, Param rows Xt and Yt (measured) */
+        bool on = gt_fn[i].on && !m2_empty(gt_fn[i].e);
+        if(on && gt_fn[i].type == GT_R) { out[n++] = i; continue; }
+        if(on && gt_fn[i].type == GT_PARAM) { out[n++] = i; out[n++] = i | YT; continue; }
         if(gt_yfn(i)) {
             out[n++] = i;
             if(gt_derivative) out[n++] = i | DERIV;
         }
+    }
     return n;
 }
 
 /* column c's value at x; slopes are given to 8 decimals */
 static double col_value(int c, double x, bool *ok)
 {
+    func_t const *f = &gt_fn[COLROW(c)];                  /* GT4: theta / T for r= and Param */
+    if(f->type == GT_R) return gt_eval(f->e, 27, x, ok);
+    if(f->type == GT_PARAM) return (c & YT) ? (f->e2 ? gt_eval(f->e2, 19, x, ok) : (*ok = false, 0)) : gt_eval(f->e, 19, x, ok);
     if(!(c & DERIV)) return gt_fval(c, x, ok);
     bool o1, o2;
     double h = 1e-6 * (fabs(x) > 1 ? fabs(x) : 1);
@@ -103,16 +113,23 @@ static void table_screen(bool tabs)
     int selc = gt_tcol ? gt_tcol - gt_tleft : 0;
     if(selc > 0 && selc < nc) {
         if(cols[selc] & DERIV) gt_readout(0, 24, OS_BLACK, "d\xe6\xf0/d\x90");
-        else gt_fn_label(cols[selc]);
+        else gt_fn_label(COLROW(cols[selc]));
     }
     for(int c = 0; c < nc; c++) {
         int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
-        uint16_t col = c ? gt_fcol(cols[c] & ~DERIV) : OS_BLACK;
+        uint16_t col = c ? gt_fcol(COLROW(cols[c])) : OS_BLACK;
         char h[8];
         if(c) snprintf(h, sizeof h, "\xE6\xF1%s%d", cols[c] & DERIV ? "'" : "", (cols[c] & ~DERIV) + 1);
         else snprintf(h, sizeof h, "\x90");
+        /* GT4: r1, Xt1 / Yt1, and theta or T over the first column (the first row's kind) */
+        int ty = nf ? gt_fn[COLROW(f[0])].type : GT_Y;
+        if(c && gt_fn[COLROW(cols[c])].type == GT_R) snprintf(h, sizeof h, "r%d", COLROW(cols[c]) + 1);
+        if(c && gt_fn[COLROW(cols[c])].type == GT_PARAM) snprintf(h, sizeof h, "%ct%d", cols[c] & YT ? 'Y' : 'X', COLROW(cols[c]) + 1);
+        if(!c && ty == GT_R) snprintf(h, sizeof h, "\xE6\x47");
+        int nudge = !c && ty == GT_R ? -1 : 0;        /* (measured: the theta sits 1 px left of where an x would) */
+        if(!c && ty == GT_PARAM) snprintf(h, sizeof h, "T");
         int w = os_text_width(OSF_MENU, h);
-        os_text(FR_X + (x0 + x1 + (c ? -3 : -1) - w) / 2, FR_Y + 48, OSF_MENU, col, h);
+        os_text(FR_X + (x0 + x1 + (c ? -3 : -1) - w) / 2 + nudge, FR_Y + 48, OSF_MENU, col, h);
         drect(FR_X + x0, FR_Y + 66, FR_X + x1, FR_Y + 66, 0x001f);
     }
     char big[40] = "";
@@ -123,7 +140,7 @@ static void table_screen(bool tabs)
             int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
             bool s = (ri == gt_trow && c == selc);
             char t[32];
-            uint16_t col = c ? gt_fcol(cols[c] & ~DERIV) : OS_BLACK;
+            uint16_t col = c ? gt_fcol(COLROW(cols[c])) : OS_BLACK;
             bool ok = true;
             double v = c ? col_value(cols[c], x, &ok) : x;
             if(ok) gt_cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
@@ -352,4 +369,16 @@ void gt_table_key(int k)
     }
     if(gt_tcol == 0 && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) table_edit_x(k);
     table_view();
+}
+
+/* GT4: a row that is on and cannot be tabled: an X= row, or a y= row with a
+   domain or a family (measured: "Invalid Graph Type", then the Function tab) */
+bool gt_table_invalid(void)
+{
+    for(int i = 0; i < gt_nfn; i++) {
+        if(!gt_fn[i].on || m2_empty(gt_fn[i].e)) continue;
+        if(gt_fn[i].type == GT_X) return true;
+        if(gt_fn[i].type == GT_Y && gt_has_form(i)) return true;
+    }
+    return false;
 }

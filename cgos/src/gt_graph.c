@@ -102,6 +102,120 @@ static uint32_t eval_wrote;     /* the variables gt_eval has set (the kept pictu
 static bool memo_on;
 static expr_t const *memo_e;
 static char memo[256];
+
+/* GT4: a y= row's own forms (the manual's "special format input"), the text
+   rewritten for member m of the row's family (gt_member):
+     "x^2,[0,2]"          a domain: no value outside 0..2
+     "Ax^2-1,[A=1,2,3]"   a parameter list: one curve per value, A set to it
+     "Ax^2-1(A=1)"        one value
+     "{1,2,3}x^2"         a list in the formula: one curve per element
+   Measured: each family member is drawn (the row's colour, then the next ones
+   of the cycle), Trace's UP / DOWN go through them; the Table of such a row
+   is "Invalid Graph Type". Returns the number of members (1 for a plain
+   row), 0 when the form is wrong (Syntax / Dimension: nothing drawn). */
+int gt_member;
+typedef struct { bool dom; double lo, hi; int var; double val; } rowform_t;
+static int top_split(char *s, char **parts, int max)     /* at the top-level commas, in place */
+{
+    int n = 0, depth = 0;
+    parts[n++] = s;
+    for(char *p = s; *p; p++) {
+        if(*p == '(' || *p == '[' || *p == '{') depth++;
+        else if(*p == ')' || *p == ']' || *p == '}') depth--;
+        else if(*p == ',' && depth == 0) { *p = 0; if(n < max) parts[n++] = p + 1; else return 0; }
+    }
+    return n;
+}
+static int row_form(char *a, int size, int m, rowform_t *f)
+{
+    f->dom = false; f->var = -1;
+    if(!strchr(a, ',') && !strchr(a, '{') && !strstr(a, "=")) return 1;
+    int n = 1, len = (int)strlen(a), depth = 0;
+    char tmp[256], *parts[24];
+    /* ", [ ... ]" at the end */
+    for(int i = 0; i < len; i++) {
+        char c = a[i];
+        if(c == '(' || c == '[' || c == '{') depth++;
+        else if(c == ')' || c == ']' || c == '}') depth--;
+        else if(c == ',' && depth == 0) {
+            if(a[i + 1] != '[' || a[len - 1] != ']') return 0;
+            snprintf(tmp, sizeof tmp, "%s", a + i + 2);
+            tmp[strlen(tmp) - 1] = 0;
+            a[i] = 0;
+            len = i;
+            if(tmp[0] >= 'A' && tmp[0] <= 'Z' && tmp[1] == '=') {
+                int k = top_split(tmp + 2, parts, 24);
+                if(!k) return 0;
+                n = k;
+                f->var = tmp[0] - 'A';
+                if(!ev_value(parts[m < k ? m : 0], &f->val)) return 0;
+            }
+            else {
+                if(top_split(tmp, parts, 24) != 2) return 0;
+                if(!ev_value(parts[0], &f->lo) || !ev_value(parts[1], &f->hi)) return 0;
+                f->dom = true;
+            }
+            break;
+        }
+    }
+    /* "(A=1)" at the end */
+    if(f->var < 0 && len > 4 && a[len - 1] == ')') {
+        int d = 0, i = len - 1;
+        for(; i >= 0; i--) { if(a[i] == ')') d++; else if(a[i] == '(' && !--d) break; }
+        if(i >= 0 && a[i + 1] >= 'A' && a[i + 1] <= 'Z' && a[i + 2] == '=') {
+            a[len - 1] = 0;
+            if(!ev_value(a + i + 3, &f->val)) return 0;
+            f->var = a[i + 1] - 'A';
+            a[i] = 0;
+        }
+    }
+    /* lists: each {..} becomes its element m (all the same length) */
+    if(strchr(a, '{')) {
+        char out[256];
+        int o = 0, nl = 0;
+        for(char *p = a; *p && o < (int)sizeof out - 4; ) {
+            if(*p != '{') { out[o++] = *p++; continue; }
+            char *q = p + 1;
+            int dd = 1;
+            while(*q && dd) { if(*q == '{') dd++; else if(*q == '}') dd--; if(dd) q++; }
+            if(!*q) return 0;
+            *q = 0;
+            snprintf(tmp, sizeof tmp, "%s", p + 1);
+            int k = top_split(tmp, parts, 24);
+            if(!k || (nl && k != nl)) return 0;          /* Dimension ERROR */
+            nl = k;
+            o += snprintf(out + o, sizeof out - o, "(%s)", parts[m < k ? m : 0]);
+            if(o >= (int)sizeof out) return 0;
+            p = q + 1;
+        }
+        out[o] = 0;
+        snprintf(a, size, "%s", out);
+        if(nl > n) n = nl;
+    }
+    return n;
+}
+
+/* the number of curves row i draws (GT4: 1, or its family's size; 0 none) */
+int gt_members(int i)
+{
+    char a[256];
+    rowform_t f;
+    if(m2_empty(gt_fn[i].e)) return 0;
+    m2_to_ascii(gt_fn[i].e, a, sizeof a);
+    int n = row_form(a, sizeof a, 0, &f);
+    return n > 20 ? 20 : n;
+}
+/* a domain or a family: the Table says Invalid Graph Type (measured) */
+bool gt_has_form(int i)
+{
+    char a[256];
+    rowform_t f;
+    if(m2_empty(gt_fn[i].e)) return false;
+    m2_to_ascii(gt_fn[i].e, a, sizeof a);
+    int n = row_form(a, sizeof a, 0, &f);
+    return n != 1 || f.dom || f.var >= 0;
+}
+
 /* e's value with variable var (ev_vars: x 26, theta 27, T 19, Y 24) set to v */
 double gt_eval(expr_t const *e, int var, double v, bool *ok)
 {
@@ -109,18 +223,35 @@ double gt_eval(expr_t const *e, int var, double v, bool *ok)
     char const *a = ascii;
     /* speed: while one curve is drawn (y_curve) its formula's text is made
        once, not for every point; a formula used inside it (y1 in y2) is not kept */
-    static int depth;
+    static int depth, memo_m, memo_n;
+    static rowform_t memo_f;
+    rowform_t f;
+    int n;
     if(memo_on && !depth) {
-        if(e != memo_e) { m2_to_ascii(e, memo, sizeof memo); memo_e = e; }
-        a = memo;
+        if(e != memo_e || gt_member != memo_m) {
+            m2_to_ascii(e, memo, sizeof memo);
+            memo_n = row_form(memo, sizeof memo, gt_member, &memo_f);
+            memo_e = e; memo_m = gt_member;
+        }
+        a = memo; f = memo_f; n = memo_n;
     }
-    else m2_to_ascii(e, ascii, sizeof ascii);
+    else {
+        m2_to_ascii(e, ascii, sizeof ascii);
+        n = row_form(ascii, sizeof ascii, gt_member, &f);
+    }
+    if(!n || gt_member >= n || (f.dom && !(v >= f.lo && v <= f.hi))) { *ok = false; return 0; }
     eval_wrote |= 1u << var;
     ev_vars[var].d = v; ev_vars[var].exact = false; ev_vars[var].n = 0; ev_vars[var].im = 0;
+    value_t keep;
+    if(f.var >= 0) {
+        keep = ev_vars[f.var];
+        ev_vars[f.var].d = f.val; ev_vars[f.var].exact = false; ev_vars[f.var].n = 0; ev_vars[f.var].im = 0;
+    }
     double r;
     depth++;
     *ok = ev_value(a, &r) && !isnan(r) && fabs(r) < 1e9;
     depth--;
+    if(f.var >= 0) ev_vars[f.var] = keep;
     return r;
 }
 
@@ -730,7 +861,14 @@ static void draw_graph(void)
         /* (speed: the picked graphs are drawn again over the kept picture,
            below; here every graph goes in its own colour, in one pass) */
         if(pass) continue;
-        y_curve(i, gt_fcol(i), gt_fn[i].style);
+        /* GT4: a family (a parameter list or a list in the formula): each
+           member in the next colour of the cycle (measured: blue, red, green) */
+        int nm = gt_members(i), keep_m = gt_member;
+        for(int m = 0; m < nm; m++) {
+            gt_member = m;
+            y_curve(i, gt_member_col(i, m), gt_fn[i].style);
+        }
+        gt_member = keep_m;
     }
     graph_save();
 over:
@@ -863,13 +1001,111 @@ static void fn_label_at(int i, int y)
     char lin[96], t[110];
     m2_to_linear(gt_fn[i].e, lin, sizeof lin);
     snprintf(t, sizeof t, "\xE6\xF1%d=%s", i + 1, lin);
+    if(gt_fn[i].type == GT_R) snprintf(t, sizeof t, "r%d=%s", i + 1, lin);       /* GT4 (measured) */
+    if(gt_fn[i].type == GT_PARAM) {                                              /* GT4: "f1=cos(T),sin(T)" (measured) */
+        char l2[96] = "";
+        if(gt_fn[i].e2) m2_to_linear(gt_fn[i].e2, l2, sizeof l2);
+        snprintf(t, sizeof t, "f%d=%s,%s", i + 1, lin, l2);
+    }
     gt_readout(0, y, gt_fcol(i), t);
 }
 
-static struct { int fi, col; double x; bool coords; } tr;
+static struct { int fi, col; double x; bool coords; int m; } tr;     /* m: GT4, the member of a family */
+
+/* GT4: member m of row i's family: the row's colour, then the cycle on from it */
+uint16_t gt_member_col(int i, int m)
+{
+    if(!m) return gt_fcol(i);
+    char const *cyc = GT_CYCLE;
+    int at = 0;
+    for(int k = 0; k < 5; k++) if((uint8_t)cyc[k] == gt_fn[i].colour) at = k;
+    return popup_colours[(uint8_t)cyc[(at + m) % 5]];
+}
+
+/* GT4: Trace along an r= or Param row: T (theta) from the View Window's
+   minimum in steps of its pitch (measured on r=cos(theta), Xt=cos(T),
+   Yt=sin(T): the point's coordinates cut to 6 characters, trailing zeros
+   off; readouts r= and theta= on the bottom row; T= above X= and Y=) */
+static bool trace_tvar(int i) { return gt_fn[i].on && (gt_fn[i].type == GT_R || gt_fn[i].type == GT_PARAM) && !m2_empty(gt_fn[i].e); }
+static bool trace_row(int i) { return gt_yfn(i) || trace_tvar(i); }
+static double tr_t;
+static bool t_point(int i, double t, double *x, double *y, double *a)
+{
+    bool ok = true, ok2 = true;
+    func_t const *f = &gt_fn[i];
+    if(f->type == GT_R) {
+        double r = gt_eval(f->e, 27, t, &ok);
+        double an = ev_angle == ANGLE_RAD ? t : ev_angle == ANGLE_DEG ? t * M_PI / 180 : t * M_PI / 200;
+        *a = r; *x = r * cos(an); *y = r * sin(an);
+    }
+    else { *x = gt_eval(f->e, 19, t, &ok); *y = f->e2 ? gt_eval(f->e2, 19, t, &ok2) : 0; *a = *x; }
+    return ok && ok2;
+}
+static void trim_text(double v, char *out, int size)
+{
+    gt_cell_text(v, out, size);
+    if(strchr(out, '.') && !strchr(out, 'E')) {
+        int n = (int)strlen(out);
+        while(n > 1 && out[n - 1] == '0') out[--n] = 0;
+        if(out[n - 1] == '.') out[n - 1] = 0;
+    }
+}
+/* the readouts: 10 digits after the point below 1 (measured: Y=0.0627905195) */
+static void t_num(double v, char *out, int size)
+{
+    if(fabs(v) < 1) v = round(v * 1e10) / 1e10;
+    ev_num_text(v, 10, (char)0x87, out, size);
+}
+static void trace_t_screen(void)
+{
+    double x = 0, y = 0, a = 0;
+    bool ok = t_point(tr.fi, tr_t, &x, &y, &a);
+    gt_no_tabs = true;
+    gt_guide_on = ok;
+    gt_guide_x = x;
+    gt_guide_y = y;
+    draw_graph();
+    gt_guide_on = false;
+    gt_no_tabs = false;
+    os_status(&img_gt_status_trace);
+    gt_fn_label(tr.fi);
+    char ts[24], as[24] = "", bs[24] = "", t[64];
+    t_num(tr_t, ts, sizeof ts);
+    if(ok) {
+        t_num(a, as, sizeof as);
+        t_num(y, bs, sizeof bs);
+        int cx = gt_sx(x), cy = gt_sy(y);
+        if(cx >= PX0 && cx <= PX1 && cy >= PY0 && cy <= PY1) {
+            draw_pointer(cx, cy);
+            if(tr.coords && gt_set.coord) {
+                char p[16], q[16];
+                trim_text(x, p, sizeof p);
+                trim_text(y, q, sizeof q);
+                snprintf(t, sizeof t, "(%s,%s)", p, q);
+                graph_label(beside(cx, 9, os_text_width(OSF_SMALL, t)), cy + 2, t);
+            }
+        }
+    }
+    if(!gt_set.coord) return;
+    if(gt_fn[tr.fi].type == GT_R) {
+        snprintf(t, sizeof t, "r=%s", as);
+        gt_readout(0, at_bottom(198), OS_BLACK, t);
+        snprintf(t, sizeof t, "\xE6\x47=%s", ts);
+        gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
+    }
+    else {
+        snprintf(t, sizeof t, "T=%s", ts);
+        gt_readout(0, at_bottom(174), OS_BLACK, t);
+        snprintf(t, sizeof t, "X=%s", as);
+        gt_readout(0, at_bottom(198), OS_BLACK, t);
+        snprintf(t, sizeof t, "Y=%s", bs);
+        gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
+    }
+}
 
 static void trace_screen(void)
 {
+    if(trace_tvar(tr.fi)) { trace_t_screen(); return; }      /* GT4 */
     bool ok;
     double y = gt_fval(tr.fi, tr.x, &ok);
     gt_no_tabs = true;
@@ -915,22 +1151,37 @@ static void trace_screen(void)
 void gt_trace(void)
 {
     tr.fi = 0;
-    while(tr.fi < gt_nfn && (!gt_yfn(tr.fi))) tr.fi++;
+    while(tr.fi < gt_nfn && (!trace_row(tr.fi))) tr.fi++;       /* GT4: r= and Param too */
     if(tr.fi >= gt_nfn) return;
+    tr_t = tmin;
     tr.col = (GX0 + GX1) / 2;
     tr.x = gt_col_x(tr.col);
     tr.coords = true;
+    tr.m = 0;
     key_wait_release();
     while(1) {
         if(fabs(tr.x) < 1e-12 * (gt_xmax - gt_xmin)) tr.x = 0;
+        gt_member = tr.m;
         trace_screen();
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
+        if((k == K_RIGHT || k == K_LEFT) && trace_tvar(tr.fi)) {     /* GT4: T / theta by the pitch */
+            tr_t += k == K_RIGHT ? tpitch : -tpitch;
+            if(tr_t > tmax) tr_t = tmax;
+            if(tr_t < tmin) tr_t = tmin;
+            if(fabs(tr_t) < 1e-12) tr_t = 0;
+            continue;
+        }
         if(k == K_RIGHT || k == K_LEFT) {
             tr.col += k == K_RIGHT ? 3 : -3;
             clamp(&tr.col, TX0, TX1);
             tr.x = gt_col_x(tr.col);
+        }
+        if(k == K_OK && gt_nmark < NMARK && trace_tvar(tr.fi)) {      /* GT4 */
+            double x, y, a;
+            if(t_point(tr.fi, tr_t, &x, &y, &a)) { gt_mark_x[gt_nmark] = x; gt_mark_y[gt_nmark] = y; gt_mark_left[gt_nmark] = true; gt_mark_dy[gt_nmark] = -11; gt_nmark++; }
+            continue;
         }
         if(k == K_OK && gt_nmark < NMARK) {
             bool ok;
@@ -939,19 +1190,29 @@ void gt_trace(void)
         }
         if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
             double v;
-            if(gt_ask_number("X:", &v, k, trace_screen)) {
+            if(trace_tvar(tr.fi)) {          /* GT4: the T (theta) to go to (not measured) */
+                if(gt_ask_number(gt_fn[tr.fi].type == GT_R ? "\xE6\x47:" : "T:", &v, k, trace_screen)) tr_t = v;
+            }
+            else if(gt_ask_number("X:", &v, k, trace_screen)) {
                 tr.x = v;
                 tr.col = gt_sx(v);
             }
         }
         if(k == K_DOWN || k == K_UP) {
+            /* GT4: through a family's members first (measured: DOWN from the
+               last goes round to the first of the next graph) */
+            if(k == K_DOWN && tr.m + 1 < gt_members(tr.fi)) { tr.m++; continue; }
+            if(k == K_UP && tr.m > 0) { tr.m--; continue; }
             int d = k == K_DOWN ? 1 : gt_nfn - 1;
             for(int s = 0; s < gt_nfn; s++) {
                 tr.fi = (tr.fi + d) % gt_nfn;
-                if(gt_yfn(tr.fi)) break;
+                if(trace_row(tr.fi)) break;
             }
+            int nm = gt_members(tr.fi);
+            tr.m = k == K_UP && nm > 1 ? nm - 1 : 0;
         }
     }
+    gt_member = 0;
     gt_graph_full = true;
 }
 void gt_behind_func(void) { gt_draw_functions(NULL, -1); }
@@ -2002,12 +2263,109 @@ static void integral_between(int kind, int fa, int fb)
     integral_of(fa, kind == 2 ? fb : -1, iv.a, bnd[iv.at].x);
 }
 
+/* GT4: Graph Solve with no y= graph but an r= one (measured on r=1+cos(theta)):
+   x-Cal asks "r:" and gives each theta of the T range where r is that, y-Cal
+   asks "theta:" and gives r; LEFT / RIGHT between results, OK the point's
+   coordinates. Root, Max, Min, Intersection and y-Intercept do nothing. */
+static int r_fi;
+static double r_t, r_val;
+static bool r_coords;
+static char const *r_name;
+static void r_result_screen(void)
+{
+    double x, y, a;
+    bool ok = t_point(r_fi, r_t, &x, &y, &a);
+    gt_no_tabs = true;
+    gt_guide_on = ok; gt_guide_x = x; gt_guide_y = y;
+    draw_graph();
+    gt_guide_on = false;
+    gt_no_tabs = false;
+    os_status(&img_gt_status_trace);
+    gt_fn_label(r_fi);
+    char rs[24], ts[24], t[64];
+    if(ok) {
+        int cx = gt_sx(x), cy = gt_sy(y);
+        draw_pointer(cx, cy);
+        if(r_coords && gt_set.coord) {
+            char p[16], q[16];
+            trim_text(x, p, sizeof p);
+            trim_text(y, q, sizeof q);
+            snprintf(t, sizeof t, "(%s,%s)", p, q);
+            graph_label(beside(cx, 9, os_text_width(OSF_SMALL, t)), cy + 2, t);
+        }
+    }
+    gt_readout(at_right(379) - os_text_width(OSF_MENU, r_name), at_bottom(174), OS_BLACK, r_name);
+    t_num(r_val, rs, sizeof rs);
+    t_num(r_t, ts, sizeof ts);
+    snprintf(t, sizeof t, "r=%s", rs);
+    gt_readout(0, at_bottom(198), OS_BLACK, t);
+    snprintf(t, sizeof t, "\xE6\x47=%s", ts);
+    gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
+}
+static void gsolve_r(int kind, int fi)
+{
+    double ts[64];
+    int n = 0;
+    double v;
+    r_fi = fi;
+    if(kind == 6) {
+        if(!gt_ask_number("r:", &v, -1, gt_draw_bare)) return;
+        double step = tpitch / 4, tp = tmin, x, y, rp = 0;
+        bool okp = tpitch > 0 && t_point(fi, tp, &x, &y, &rp);
+        for(int i = 1; tpitch > 0 && n < 64 && tmin + i * step <= tmax + step / 2; i++) {
+            double t = tmin + i * step, r;
+            if(t > tmax) t = tmax;
+            bool ok = t_point(fi, t, &x, &y, &r);
+            if(ok && okp && (rp - v == 0 || (rp - v < 0) != (r - v < 0))) {
+                double lo = tp, hi = t, glo = rp - v;
+                for(int it = 0; it < 80; it++) {
+                    double m = (lo + hi) / 2, rm;
+                    t_point(fi, m, &x, &y, &rm);
+                    if((rm - v < 0) == (glo < 0) && rm - v != 0) { lo = m; glo = rm - v; } else hi = m;
+                }
+                ts[n++] = (lo + hi) / 2;
+            }
+            tp = t; rp = r; okp = ok;
+        }
+    }
+    else {
+        if(!gt_ask_number("\xE6\x47:", &v, -1, gt_draw_bare)) return;
+        ts[n++] = v;
+    }
+    if(!n) {
+        static char const *const ok1[1] = { "OK" };
+        popup_ask("Not Found", ok1, 1, gt_behind_graph);
+        return;
+    }
+    int cur = 0;
+    r_coords = false;
+    r_name = kind == 6 ? "X-CAL" : "Y-CAL";
+    while(1) {
+        double x, y;
+        r_t = ts[cur];
+        if(fabs(r_t) < 1e-12) r_t = 0;
+        if(!t_point(fi, r_t, &x, &y, &r_val)) r_val = 0;
+        if(kind == 6) r_val = v;
+        r_result_screen();
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) break;
+        if(k == K_OK) r_coords = true;
+        if(k == K_RIGHT && cur < n - 1) cur++;
+        if(k == K_LEFT && cur > 0) cur--;
+    }
+}
+
 void gt_gsolve(int kind)
 {
     static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", INTDX,
                                            "Y-ICEPT", "X-CAL", "Y-CAL" };
     int first = 0;
     while(first < gt_nfn && (!gt_yfn(first))) first++;
+    if(first >= gt_nfn && (kind == 6 || kind == 7)) {     /* GT4: an r= graph's x-Cal and y-Cal */
+        for(int i = 0; i < gt_nfn; i++)
+            if(gt_fn[i].on && gt_fn[i].type == GT_R && !m2_empty(gt_fn[i].e)) { gsolve_r(kind, i); return; }
+    }
     if(first >= gt_nfn) return;
     int isub = 0;
     if(kind == 4) {           /* ∫dx: its submenu comes before the graph is picked */

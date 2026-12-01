@@ -538,11 +538,19 @@ os_next_t gt_run(void)
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             gt_points_mode = 0;
+            bool was_full = gt_graph_full;      /* GT4: the graph behind Invalid Graph Type */
             gt_graph_full = false;
             gt_nmark = 0;
             gt_sketch_clear();
             if(gt_tab == 1 && gt_show_vwin) gt_view_window(gt_behind_func, true);
             else if(gt_tab == 1 && k == K_NEXTTAB) gt_range_check();
+            if(gt_tab == 2 && gt_table_invalid()) {       /* GT4 (measured: over the tab it came from, then the Function tab) */
+                gt_graph_full = was_full;
+                popup_message("Invalid Graph Type", NULL, k == K_NEXTTAB ? gt_graph_screen : gt_behind_func);
+                gt_graph_full = false;
+                gt_tab = 0;
+                continue;
+            }
             if(gt_tab == 2) gt_table_ready();
             continue;
         }
@@ -593,6 +601,7 @@ os_next_t gt_run(void)
             if(k == K_DOWN) fsel = fsel >= rows + 1 ? -1 : fsel + 1;
             if(k == K_UP) fsel = fsel <= -1 ? rows + 1 : fsel - 1;
             if(fsel == rows && (k == K_OK || k == K_EXE)) { gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear(); if(!gt_show_vwin) gt_range_check(); continue; }
+            if(fsel == rows + 1 && (k == K_OK || k == K_EXE) && gt_table_invalid()) { popup_message("Invalid Graph Type", NULL, gt_behind_func); continue; }   /* GT4 */
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;

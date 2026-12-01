@@ -61,6 +61,7 @@ void gt_draw_table(void);
 void gt_table_ready(void);
 void gt_table_reload(void);        /* entering the app: the lists may have changed */
 bool gt_table_range(void);
+bool gt_table_invalid(void);       /* GT4: an X= row or a domain / family is on */
 int gt_table_tools(void);
 void gt_table_key(int k);
 
@@ -111,6 +112,12 @@ void gt_status_prompt(char const *text);
 void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c);
 double gt_fval(int i, double x, bool *ok);
 double gt_eval(expr_t const *e, int var, double v, bool *ok);
+/* GT4: a row's domain / family (gt_graph.c): the member gt_eval works out
+   (0 outside a family's drawing and Trace), how many a row has, its colour */
+extern int gt_member;
+int gt_members(int i);
+bool gt_has_form(int i);
+uint16_t gt_member_col(int i, int m);
 void gt_fn_label(int i);
 void gt_graph_screen(void);
 void gt_graph_keep(bool on);       /* keep the graph's picture between keys (Graph tab); false frees it */
