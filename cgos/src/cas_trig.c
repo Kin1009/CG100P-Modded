@@ -310,3 +310,38 @@ cx cas_rform(cx f, int s, int form, cx half)
     }
     return res;
 }
+
+//--- CQ1: plain solve( on a trig equation; the angle unit for the engines -------------------
+
+int cas_angle_unit;                 /* 0 radians, 1 degrees, 2 gradians (cas_cmd.c sets it from Settings) */
+
+cx cas_trig_half(void)
+{
+    return cas_angle_unit == 1 ? c_int(180) : cas_angle_unit == 2 ? c_int(200) : c_sym(S_PI);
+}
+
+/* s inside sin, cos or tan (sec, cosec and cot are powers of those) */
+bool cas_has_trig(cx a, int s)
+{
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN) && !c_free_of(c_arg(a, 0), s)) return true;
+    for(int i = 0; i < c_n(a); i++) if(cas_has_trig(c_arg(a, i), s)) return true;
+    return false;
+}
+
+/* f with its angles in radians whatever the unit is (for values) */
+cx cas_trig_radians(cx f)
+{
+    return cas_angle_unit ? to_radians(f, c_div(c_sym(S_PI), cas_trig_half())) : f;
+}
+
+/* an equation with s inside sin/cos/tan and no other letter: every root in
+   one turn from 0 (trigsolve's default). 0 when it is not one. */
+cx cas_solve_trig(cx eq, int s)
+{
+    if(c_type(eq) == C_REL && c_kind(eq) != R_EQ) return 0;
+    if(!cas_has_trig(eq, s)) return 0;
+    for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(eq, q)) return 0;
+    cx half = cas_trig_half();
+    return cas_trigsolve(eq, s, c_int(0), c_mul(c_int(2), half), half);
+}
+

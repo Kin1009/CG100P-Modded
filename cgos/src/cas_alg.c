@@ -484,6 +484,20 @@ static void solve_quadratic(cx a, cx b, cx c)
     add_sol(letters ? r2 : cas_expand(r2));
 }
 
+/* CQ1: a x^n + c with nothing between (and no rational root): x = (-c/a)^(1/n), exact */
+static bool binomial_root(cx const *c, int deg)
+{
+    int64_t p, q;
+    for(int i = 1; i < deg; i++) if(!c_is(c[i], 0)) return false;
+    cx v = c_div(c_neg(c[0]), c[deg]);
+    if(!c_rational(v, &p, &q) || p == 0) return false;
+    cx root = c_pow(c_rat(p < 0 ? -p : p, q), c_rat(1, deg));
+    if(deg % 2) add_sol(p < 0 ? c_neg(root) : root);
+    else if(p > 0) { add_sol(c_neg(root)); add_sol(root); }
+    else return false;
+    return true;
+}
+
 static void solve_poly(cx const *c, int deg, int s)
 {
     if(deg == 0) return;
@@ -497,6 +511,7 @@ static void solve_poly(cx const *c, int deg, int s)
         cx fc[PD + 1];
         int d = cas_poly(fac[i], s, fc, PD);
         if(d <= 2) solve_poly(fc, d, s);
+        else if(binomial_root(fc, d)) ;          /* CQ1: a x^n + c: the exact n-th root */
         else {
             double dc[PD + 1];
             for(int k = 0; k <= d; k++) dc[k] = c_float(fc[k]);
@@ -687,6 +702,47 @@ static void solve_expr(cx f, int s, int depth)
     }
 }
 
+/* CQ1: as cas_solve, but the unknown inside sin/cos/tan (no other letter)
+   gives every root in one turn from 0, as solve( and trigsolve( do */
+cx cas_solve(cx eq, int s);
+cx cas_solve_turn(cx eq, int s)
+{
+    if(!cas_error) {
+        cx t = cas_solve_trig(eq, s);
+        if(t || cas_error) return cas_error ? 0 : t;
+    }
+    return cas_solve(eq, s);
+}
+
+static cx rebuild_(cx a, cx const *v, int n)
+{
+    switch(c_type(a)) {
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    default: return c_list(v, n);
+    }
+}
+
+/* sinh, cosh, tanh of something with s, written with exponentials */
+static cx hyp_exp(cx a, int s, bool *ch)
+{
+    int n = c_n(a);
+    if(n == 0 || c_free_of(a, s)) return a;
+    cx v[n];
+    for(int i = 0; i < n; i++) v[i] = hyp_exp(c_arg(a, i), s, ch);
+    if(c_type(a) == C_FN && (c_kind(a) == F_SINH || c_kind(a) == F_COSH || c_kind(a) == F_TANH)) {
+        cx p = c_pow(c_sym(S_E), v[0]), m = c_pow(c_sym(S_E), c_neg(v[0]));
+        *ch = true;
+        if(c_kind(a) == F_SINH) return c_div(c_sub(p, m), c_int(2));
+        if(c_kind(a) == F_COSH) return c_div(c_add(p, m), c_int(2));
+        return c_div(c_sub(p, m), c_add(p, m));
+    }
+    return rebuild_(a, v, n);
+}
+
 /* Solve eq (lhs = rhs, or an expression = 0) for s: a list of the values */
 cx cas_solve(cx eq, int s)
 {
@@ -695,9 +751,16 @@ cx cas_solve(cx eq, int s)
         if(c_kind(eq) != R_EQ) return 0;
         f = c_sub(c_arg(eq, 0), c_arg(eq, 1));
     }
-    nsols = 0;
     approx_used = false;
+    nsols = 0;
+    int e0 = cas_error;
     solve_expr(f, s, 0);
+    if(cas_error && !e0) {
+        /* CQ1: sinh, cosh, tanh written with e^x, then as before */
+        bool ch = false;
+        cx g = hyp_exp(f, s, &ch);
+        if(ch) { cas_error = 0; nsols = 0; solve_expr(g, s, 0); }
+    }
     if(cas_error) return 0;
     /* in increasing order when they are numbers */
     for(int i = 1; i < nsols; i++) {
@@ -709,3 +772,351 @@ cx cas_solve(cx eq, int s)
     }
     return c_list(sols, nsols);
 }
+
+//--- CQ1: numeric fall-back, tidier forms -----------------------------------------------------------
+
+static double nval(cx f, int s, double x)
+{
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    sv[s] = x;
+    return cas_eval(f, sv);
+}
+
+/* f is exactly 0 at s = v */
+static bool zero_at(cx f, int s, cx v)
+{
+    int e0 = cas_error;
+    cx r = cas_simplify(cas_subst(f, s, v));
+    if(cas_error || !r) { cas_error = e0; return false; }
+    if(c_is(r, 0)) return true;
+    if(cas_main_symbol(r) >= 0) return false;
+    double d = cas_eval(r, NULL);
+    return d == d && fabs(d) < 1e-13;
+}
+
+/* a root found as a decimal: p/q or +-sqrt(p/q) when that is exactly a root, else the decimal */
+static cx snap_root(cx f, int s, double x)
+{
+    for(int q = 1; q <= 24; q++) {
+        double p = round(x * q);
+        if(fabs(x - p / q) < 1e-9 * (1 + fabs(x)) && fabs(p) < 1e9) {
+            cx c = c_rat((int64_t)p, q);
+            if(zero_at(f, s, c)) return c;
+        }
+        double p2 = round(x * x * q);
+        if(q <= 6 && p2 > 0 && p2 < 1e6 && fabs(x * x - p2 / q) < 1e-9 * (1 + x * x)) {
+            cx c = c_sqrt(c_rat((int64_t)p2, q));
+            if(x < 0) c = c_neg(c);
+            if(c_type(c) != C_NUM && zero_at(f, s, c)) return c;
+        }
+    }
+    return c_flt(x);
+}
+
+/* Every real root of eq found by sign changes for x from about -1500 to 1500
+   (close steps near 0, wider further out), each exact where p/q or a square
+   root fits exactly, else a decimal (cas_solve_approx() then says so).
+   0 when eq has another letter. */
+cx cas_solve_numeric(cx eq, int s)
+{
+    cx f = eq;
+    if(c_type(eq) == C_REL) f = c_sub(c_arg(eq, 0), c_arg(eq, 1));
+    for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) return 0;
+    if(c_free_of(f, s)) return 0;
+    cx g = cas_trig_radians(f);
+    cx out[MAXSOL];
+    int no = 0;
+    enum { N = 4000 };
+    double px = 0, pv = NAN;
+    approx_used = false;
+    for(int i = 0; i <= N && no < MAXSOL; i++) {
+        double t = -8.0 + 16.0 * i / N, x = sinh(t), v = nval(g, s, x);
+        if(i == N / 2) x = 0, v = nval(g, s, 0);
+        bool hit = false;
+        double root = 0;
+        if(v == 0) { hit = true; root = x; }
+        else if(i && isfinite(pv) && isfinite(v) && ((pv < 0 && v > 0) || (pv > 0 && v < 0))) {
+            double lo = px, hi = x, flo = pv;
+            bool ok = true;
+            for(int it = 0; it < 90; it++) {
+                double mid = (lo + hi) / 2, fm = nval(g, s, mid);
+                if(!isfinite(fm)) { ok = false; break; }
+                if(fm == 0) { lo = hi = mid; break; }
+                if((flo < 0) == (fm < 0)) { lo = mid; flo = fm; } else hi = mid;
+            }
+            root = (lo + hi) / 2;
+            double fr = nval(g, s, root);
+            hit = ok && isfinite(fr) && fabs(fr) < 1e-6 * (1 + fabs(pv) + fabs(v));     /* not a jump */
+        }
+        if(hit) {
+            cx c = snap_root(f, s, root);
+            bool dup = false;
+            for(int k = 0; k < no; k++) if(fabs(cas_eval(out[k], NULL) - root) < 1e-9 * (1 + fabs(root))) dup = true;
+            if(!dup) { out[no++] = c; if(c_type(c) == C_FLT) approx_used = true; }
+        }
+        px = x; pv = v;
+    }
+    return c_list(out, no);
+}
+
+static bool surd_in(cx a)
+{
+    int64_t p, q;
+    if(c_type(a) == C_POW && c_rational(c_arg(a, 1), &p, &q) && q == 2) return true;
+    for(int i = 0; i < c_n(a); i++) if(surd_in(c_arg(a, i))) return true;
+    return false;
+}
+
+static bool constant(cx a)
+{
+    for(int q = 0; q < S_COUNT; q++) if(q != S_PI && q != S_E && !c_free_of(a, q)) return false;
+    return true;
+}
+
+static bool fn_in(cx a, int f)
+{
+    if(c_type(a) == C_FN && c_kind(a) == f) return true;
+    for(int i = 0; i < c_n(a); i++) if(fn_in(c_arg(a, i), f)) return true;
+    return false;
+}
+
+/* ln of a product of powers of numbers: the powers come out in front */
+static cx ln_apart(cx c)
+{
+    int64_t p, q;
+    if(c_type(c) == C_NUM) return c_fn(F_LN, c);
+    if(c_type(c) == C_SYM && c_kind(c) == S_E) return ONE;
+    if(c_type(c) == C_POW && c_rational(c_arg(c, 1), &p, &q)) {
+        cx in = ln_apart(c_arg(c, 0));
+        return in ? c_mul(c_arg(c, 1), in) : 0;
+    }
+    if(c_type(c) == C_MUL) {
+        cx sum = ZERO;
+        for(int i = 0; i < c_n(c); i++) {
+            cx t = ln_apart(c_arg(c, i));
+            if(!t) return 0;
+            sum = c_add(sum, t);
+        }
+        return sum;
+    }
+    return 0;
+}
+
+/* |number| without the bars, ln of roots and fractions of numbers apart,
+   sinh/cosh/tanh of a ln worked out, sqrt(u^2) = |u| */
+cx cas_tidy(cx a)
+{
+    int n = c_n(a);
+    if(n == 0) return a;
+    cx v[n];
+    for(int i = 0; i < n; i++) v[i] = cas_tidy(c_arg(a, i));
+    if(c_type(a) == C_FN && constant(v[0]) && c_free_of(v[0], S_I)) {
+        double d = cas_eval(v[0], NULL);
+        int f = c_kind(a);
+        if(f == F_ABS && isfinite(d) && d != 0) return d > 0 ? v[0] : c_neg(v[0]);
+        if(f == F_LN && isfinite(d) && d > 0) { cx t = ln_apart(v[0]); if(t) return t; }
+        if((f == F_SINH || f == F_COSH || f == F_TANH) && fn_in(v[0], F_LN)) {
+            cx p = c_pow(c_sym(S_E), v[0]), m = c_pow(c_sym(S_E), c_neg(v[0]));
+            cx r = f == F_SINH ? c_div(c_sub(p, m), c_int(2)) : f == F_COSH ? c_div(c_add(p, m), c_int(2)) : c_div(c_sub(p, m), c_add(p, m));
+            if(!fn_in(r, F_LN)) return cas_together(r);
+        }
+    }
+    if(c_type(a) == C_POW && c_type(v[0]) == C_POW) {
+        int64_t k, p, q;
+        if(c_integer(c_arg(v[0], 1), &k) && k > 0 && k % 2 == 0 && c_rational(v[1], &p, &q) && q % 2 == 0) {
+            /* (u^k)^(p/q), k even, q even: |u|^(kp/q) */
+            cx e = c_mul(c_int(k), v[1]), u = c_arg(v[0], 0);
+            int64_t w;
+            if(c_integer(e, &w) && w % 2 == 0) return c_pow(u, e);
+            return c_pow(c_fn(F_ABS, u), e);
+        }
+    }
+    return rebuild_(a, v, n);
+}
+
+static int size_of(cx a)
+{
+    int k = 1;
+    for(int i = 0; i < c_n(a); i++) k += size_of(c_arg(a, i));
+    return k;
+}
+
+/* one rewriting of the trig in a: 0 tan = sin/cos, 1 cos^2 = 1-sin^2, 2 sin^2 = 1-cos^2,
+   3 compound and multiple angles written out, 4 cosh^2 = 1+sinh^2 */
+static cx trig_rw(cx a, int how)
+{
+    int n = c_n(a);
+    if(n == 0) return a;
+    cx v[n];
+    for(int i = 0; i < n; i++) v[i] = trig_rw(c_arg(a, i), how);
+    if(how == 0 && c_type(a) == C_FN && c_kind(a) == F_TAN) return c_div(c_fn(F_SIN, v[0]), c_fn(F_COS, v[0]));
+    if(c_type(a) == C_POW && c_type(v[0]) == C_FN) {
+        int64_t k;
+        int f = c_kind(v[0]);
+        cx u = c_arg(v[0], 0);
+        if(c_integer(v[1], &k) && k % 2 == 0 && k != 0 && k >= -4 && k <= 6) {
+            cx sq = 0;
+            if(how == 1 && f == F_COS) sq = c_sub(ONE, c_powi(c_fn(F_SIN, u), 2));
+            if(how == 2 && f == F_SIN) sq = c_sub(ONE, c_powi(c_fn(F_COS, u), 2));
+            if(how == 4 && f == F_COSH) sq = c_add(ONE, c_powi(c_fn(F_SINH, u), 2));
+            if(sq) return c_powi(sq, (int)(k / 2));
+        }
+    }
+    return rebuild_(a, v, n);
+}
+
+static cx trig_step(cx a, int how)
+{
+    int e0 = cas_error;
+    cx r = how == 3 ? cas_trigexpand(a) : trig_rw(a, how);
+    if(r && !cas_error) r = cas_simplify(r);
+    if(!r || cas_error) { cas_error = e0; return 0; }
+    return r;
+}
+
+/* simplify( as typed: cas_simplify, then the forms a mark scheme prints: a
+   surd or complex bottom made rational, |x| for sqrt(x^2), trig identities
+   tried one and two deep and kept only when the result is shorter */
+cx cas_simplify_more(cx a)
+{
+    if(c_type(a) == C_REL) return c_rel(c_kind(a), cas_simplify_more(c_arg(a, 0)), cas_simplify_more(c_arg(a, 1)));
+    if(c_type(a) == C_LIST) {
+        int cnt = c_n(a);
+        cx v[cnt ? cnt : 1];
+        for(int i = 0; i < cnt; i++) v[i] = cas_simplify_more(c_arg(a, i));
+        return c_list(v, cnt);
+    }
+    cx t = cas_simplify(cas_tidy(a));
+    if(cas_error || !t) return 0;
+    cx n, d;
+    numden(t, &n, &d);
+    n = cas_expand(n); d = cas_expand(d);
+    if(!cas_error && cas_main_symbol(d) < 0 && c_type(d) != C_NUM && c_type(d) != C_FLT && !c_has_float(d)) {
+        bool cplx = !c_free_of(d, S_I);
+        for(int pass = 0; pass < 3 && (cplx ? !c_free_of(d, S_I) : surd_in(d)) && !cas_error; pass++) {
+            cx conj;
+            if(cplx) conj = cas_subst(d, S_I, c_neg(c_sym(S_I)));
+            else if(c_type(d) == C_ADD) {
+                cx w[16];
+                int k = c_n(d) < 16 ? c_n(d) : 16;
+                bool flipped = false;
+                for(int i = 0; i < k; i++) {
+                    w[i] = c_arg(d, i);
+                    if(surd_in(w[i]) && !flipped) { w[i] = c_neg(w[i]); flipped = true; }
+                }
+                conj = c_sum(w, k);
+                bool allneg = true;
+                for(int i = 0; i < k; i++) if(cas_eval(w[i], NULL) > 0) allneg = false;
+                if(allneg) conj = c_neg(conj);
+            }
+            else conj = d;
+            cas_work("Multiply top and bottom by", conj);
+            n = cas_expand(c_mul(n, conj));
+            d = cas_expand(c_mul(d, conj));
+        }
+        if(cas_error) return 0;
+        if(c_type(d) == C_NUM) t = cas_expand(c_div(n, d));
+    }
+    if(cas_error) return 0;
+    bool trig = false;
+    for(int f = F_SIN; f <= F_TANH; f++) if(f <= F_TAN || f >= F_SINH) trig = trig || fn_in(t, f);
+    if(trig && size_of(t) <= 80) {
+        cx best = t;
+        int bs = size_of(t);
+        for(int i = 0; i < 5; i++) {
+            cx c1 = trig_step(t, i);
+            if(!c1 || c_cmp(c1, t) == 0) continue;
+            int s1 = size_of(c1);
+            if(s1 < bs) { best = c1; bs = s1; }
+            if(s1 > 120) continue;
+            for(int j = 0; j < 5; j++) {
+                if(j == i) continue;
+                cx c2 = trig_step(c1, j);
+                if(!c2) continue;
+                int s2 = size_of(c2);
+                if(s2 < bs) { best = c2; bs = s2; }
+            }
+        }
+        t = best;
+    }
+    return t;
+}
+
+/* A sum of fractions (a quotient rule's two terms) as one fraction over the
+   lowest common bottom; the bottom stays in its factors: -2/(x-1)^2 */
+cx cas_one_fraction(cx r)
+{
+    if(c_type(r) == C_MUL) {
+        int n = c_n(r);
+        cx v[n];
+        bool ch = false;
+        for(int i = 0; i < n; i++) {
+            cx f = c_arg(r, i);
+            v[i] = f;
+            if(c_type(f) == C_ADD) v[i] = cas_one_fraction(f);
+            else if(c_type(f) == C_POW && c_type(c_arg(f, 0)) == C_ADD) v[i] = c_pow(cas_one_fraction(c_arg(f, 0)), c_arg(f, 1));
+            if(v[i] != f) ch = true;
+        }
+        return ch ? c_prod(v, n) : r;
+    }
+    if(c_type(r) != C_ADD) return r;
+    enum { MB = 12 };
+    cx base[MB], ex[MB];
+    int nb = 0, with = 0;
+    for(int i = 0; i < c_n(r); i++) {
+        cx t = c_arg(r, i);
+        int nf = c_type(t) == C_MUL ? c_n(t) : 1;
+        bool any = false;
+        for(int k = 0; k < nf; k++) {
+            cx f = c_type(t) == C_MUL ? c_arg(t, k) : t;
+            if(c_type(f) != C_POW || c_type(c_arg(f, 1)) != C_NUM || c_float(c_arg(f, 1)) >= 0 || c_type(c_arg(f, 0)) == C_NUM) continue;
+            cx b = c_arg(f, 0), e = c_neg(c_arg(f, 1));
+            any = true;
+            int j = 0;
+            for(; j < nb; j++) if(c_cmp(base[j], b) == 0) break;
+            if(j == nb) { if(nb == MB) return r; base[nb] = b; ex[nb++] = e; }
+            else if(c_float(e) > c_float(ex[j])) ex[j] = e;
+        }
+        with += any;
+    }
+    if(with == 0 || nb == 0) return r;
+    cx lcd = ONE;
+    for(int j = 0; j < nb; j++) lcd = c_mul(lcd, c_pow(base[j], ex[j]));
+    cx N = ZERO;
+    for(int i = 0; i < c_n(r); i++) N = c_add(N, cas_expand(c_mul(c_arg(r, i), lcd)));
+    if(c_type(N) == C_ADD) N = pythagoras(N);
+    if(cas_error) return r;
+    if(c_is(N, 0)) return N;
+    /* the top is one of the bottom's factors (or minus it): cancel */
+    for(int j = 0; j < nb; j++) {
+        int64_t k;
+        if(!c_integer(ex[j], &k) || k < 1 || c_type(base[j]) != C_ADD) continue;
+        cx eb = cas_expand(base[j]);
+        int sg = c_cmp(N, eb) == 0 ? 1 : c_cmp(N, cas_expand(c_neg(eb))) == 0 ? -1 : 0;
+        if(sg) { N = c_int(sg); ex[j] = c_int(k - 1); break; }
+    }
+    /* fractions inside the top go under the bar */
+    int64_t L = 1;
+    for(int i = 0; i < (c_type(N) == C_ADD ? c_n(N) : 1); i++) {
+        cx t = c_type(N) == C_ADD ? c_arg(N, i) : N, c0 = c_type(t) == C_MUL ? c_arg(t, 0) : t;
+        int64_t p, q;
+        if(c_rational(c0, &p, &q) && q > 1 && L < 100000) { int64_t g = L, b = q; while(b) { int64_t m = g % b; g = b; b = m; } L = L / g * q; }
+    }
+    if(L > 1) N = cas_expand(c_mul(N, c_int(L)));
+    cx out = N;
+    if(L > 1) out = c_raw(C_MUL, (cx[]){ c_rat(1, L), N }, 2);
+    cx den = ONE;
+    for(int j = 0; j < nb; j++) den = c_mul(den, c_pow(base[j], c_neg(ex[j])));
+    if(L > 1 && c_type(N) == C_ADD) {
+        /* (1/L) * sum * bottoms, kept as written */
+        cx w[MB + 2];
+        int o = 0;
+        w[o++] = c_rat(1, L); w[o++] = N;
+        if(c_type(den) == C_MUL) for(int k = 0; k < c_n(den) && o < MB + 2; k++) w[o++] = c_arg(den, k);
+        else if(!c_is(den, 1)) w[o++] = den;
+        return c_raw(C_MUL, w, o);
+    }
+    return c_mul(out, den);
+}
+

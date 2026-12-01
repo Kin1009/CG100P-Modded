@@ -577,7 +577,7 @@ cx cas_statpts(cx f, int s)
     if(cas_error) return 0;
     cas_work("dy/dx=", d1);
     cx g = zero_part(d1, s);
-    cx sol = cas_solve(g, s);
+    cx sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn */
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
     cx d2 = cas_simplify(cas_diff(d1, s));
     cas_work("d\xe5\xc2y/dx\xe5\xc2=", d2);
@@ -728,16 +728,31 @@ cx cas_firstp(cx f, int s)
     return r;
 }
 
+#include <stdio.h>
 /* p(a): 0 means (x - a) is a factor (qx - p for a = p/q). *rem: p(a) */
 int cas_factorthm(cx p, int s, cx a, cx *rem)
 {
+    /* CQ1: the factor as printed (x-1, x+3, 2x-1): the value that makes it 0 */
+    cx given = 0, lin[2];
+    if(!c_free_of(a, s)) {
+        if(cas_poly(a, s, lin, 1) != 1) { cas_error = CAS_MATH; return -1; }
+        given = a;
+        a = cas_together(c_div(c_neg(lin[0]), lin[1]));
+        cas_work("Factor:", given);
+    }
     cx v = cas_simplify(cas_subst(p, s, a));
     if(cas_error) return -1;
     *rem = v;
     int64_t P, Q;
     cx fac = c_rational(a, &P, &Q) ? c_sub(c_mul(c_int(Q), c_sym(s)), c_int(P)) : c_sub(c_sym(s), a);
+    if(given) fac = given;
+    char fl[40] = "f=";
+    if(c_rational(a, &P, &Q) && P > -100000 && P < 100000 && Q < 100000) {
+        if(Q == 1) snprintf(fl, sizeof fl, "f(%d)=", (int)P);
+        else snprintf(fl, sizeof fl, "f(%d/%d)=", (int)P, (int)Q);
+    }
     cas_work("Put x=", a);
-    cas_work("f=", v);
+    cas_work(fl, v);
     if(c_is(v, 0)) { cas_work("f=0, so by the factor theorem this is a factor:", fac); return 1; }
     cas_work("Not 0, so not a factor. The remainder is", v);
     return 0;

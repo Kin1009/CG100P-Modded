@@ -37,7 +37,8 @@ static int roots(cx f, int s, cx *out, int n, bool *top, bool is_top)
 {
     if(c_free_of(f, s)) return n;
     int e0 = cas_error;
-    cx r = cas_solve(f, s);
+    cx r = cas_solve_turn(f, s);
+    if(cas_error || !r) { cas_error = e0; r = cas_solve_numeric(f, s); }     /* CQ1: |x|, mixed equations: by sign changes */
     if(cas_error || !r) { cas_error = e0; return -1; }
     for(int i = 0; i < c_n(r) && n < MAXC; i++) {
         cx v = c_arg(r, i);
@@ -52,7 +53,8 @@ static int roots(cx f, int s, cx *out, int n, bool *top, bool is_top)
 
 static bool holds(int kind, double v)
 {
-    if(!isfinite(v)) return false;
+    if(v != v) return false;
+    if(!isfinite(v)) v = v > 0 ? 1 : -1;        /* CQ1: e^1000 is still positive */
     switch(kind) {
     case R_LT: return v < 0;
     case R_GT: return v > 0;
@@ -81,6 +83,15 @@ static int edges(cx a, int s, cx *out, int n, bool *top, int *kind_edge)
     return n;
 }
 
+/* CQ1: where a tan jumps (its cos is 0): critical values that are never included */
+static int tan_jumps(cx a, int s, cx *out, int n, bool *top)
+{
+    if(n < 0 || c_free_of(a, s)) return n;
+    if(c_type(a) == C_FN && c_kind(a) == F_TAN) n = roots(c_fn(F_COS, c_arg(a, 0)), s, out, n, top, false);
+    for(int i = 0; i < c_n(a) && n >= 0; i++) n = tan_jumps(c_arg(a, i), s, out, n, top);
+    return n;
+}
+
 cx cas_solve_ineq(cx rel, int s, bool *all)
 {
     int kind = c_kind(rel);
@@ -89,10 +100,24 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
     cx crit[MAXC];
     bool top[MAXC];
     int edge[MAXC] = { 0 };
+    /* CQ1: the unknown inside sin/cos/tan: one turn from 0, as solve( does for the equation */
+    bool turn = cas_has_trig(f, s);
+    for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) turn = false;
     int n = roots(nu, s, crit, 0, top, true);
     if(n >= 0) n = roots(de, s, crit, n, top, false);
     edge_pass = true;
     if(n >= 0) n = edges(f, s, crit, n, top, edge);
+    if(n >= 0 && turn) {
+        n = tan_jumps(f, s, crit, n, top);
+        cx end[2] = { c_int(0), c_mul(c_int(2), cas_trig_half()) };
+        for(int e = 0; e < 2 && n >= 0 && n < MAXC; e++) {
+            double x = cas_eval(end[e], NULL);
+            bool dup = false;
+            for(int j = 0; j < n; j++) if(fabs(cas_eval(crit[j], NULL) - x) < 1e-9) dup = true;
+            if(!dup) { crit[n] = end[e]; top[n] = false; edge[n] = 1; n++; }
+        }
+        f = cas_trig_radians(f);                 /* values: the functions take radians */
+    }
     edge_pass = false;
     if(n < 0) return 0;
     double x[MAXC];
@@ -112,18 +137,21 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
             double t = (k == 0 && n) ? hi - (hi - lo) * fr[i] * fr[i] : lo + (hi - lo) * (k == n && n ? fr[i] * fr[i] : fr[i]);
             if(holds(kind, val(f, s, t))) yes++; else no++;
         }
+        if(turn && (k == 0 || k == n)) { in[k] = false; continue; }     /* outside the turn */
         if(yes && no) { cas_error = CAS_MATH; return 0; }
         in[k] = yes > 0;
     }
+    if(turn) cas_work("One turn:", c_rel(R_LE, c_rel(R_LE, c_int(0), c_sym(s)), c_mul(c_int(2), cas_trig_half())));
     cas_work("Critical values:", c_list(crit, n));
     for(int k = 0; k <= n; k++) {
+        if(turn && (k == 0 || k == n)) continue;
         cx piece = (k == 0 && n) ? c_rel(R_LT, c_sym(s), crit[0]) : (k == n && n) ? c_rel(R_GT, c_sym(s), crit[n - 1])
                  : n ? c_rel(R_LT, c_rel(R_LT, crit[k - 1], c_sym(s)), crit[k]) : c_sym(s);
         cas_work(in[k] ? "Holds:" : "Fails:", piece);
     }
     for(int i = 0; i < n; i++) {
         at[i] = top[i] && (kind == R_LE || kind == R_GE);
-        if(edge[i] && !top[i]) at[i] = holds(kind, val(f, s, x[i]));    /* a domain edge: as it is there */
+        if(edge[i] && !top[i]) at[i] = isfinite(val(f, s, x[i])) && holds(kind, val(f, s, x[i]));    /* a domain edge: as it is there */
     }
     if(kind == R_NE) for(int i = 0; i < n; i++) at[i] = false;
     /* pieces: runs of intervals joined through included critical values */

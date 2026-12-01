@@ -104,6 +104,17 @@ cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
 cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
 /* a sin u + b cos u as R sin(u+-alpha) / R cos(u+-alpha); form 1..4 = sin+, sin-, cos+, cos-, 0 = best */
 cx cas_rform(cx f, int sym, int form, cx half);
+/* CQ1: the angle unit the engines work in; solve( on a trig equation = every root in one turn from 0 (0: not one) */
+extern int cas_angle_unit;            /* 0 radians, 1 degrees, 2 gradians */
+cx cas_trig_half(void);
+bool cas_has_trig(cx a, int sym);
+cx cas_trig_radians(cx f);
+cx cas_solve_trig(cx eq, int sym);
+cx cas_solve_turn(cx eq, int sym);      /* cas_solve; a trig equation: every root in one turn */
+cx cas_solve_numeric(cx eq, int sym);   /* every real root by sign changes, exact where p/q or a root fits; 0: another letter */
+cx cas_tidy(cx a);                      /* |number|, ln of roots and fractions, sqrt(u^2) = |u| */
+cx cas_simplify_more(cx a);             /* simplify( as typed: + rational bottoms, trig identities when shorter */
+cx cas_one_fraction(cx r);              /* a sum of fractions over one factorised bottom */
 
 /* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
    {-2<x<3}); *all = every real number. 0 if it cannot be solved. */

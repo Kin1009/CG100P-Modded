@@ -310,12 +310,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     ev_reason = NULL;
     if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
+    cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     cx a = cas_parse_arg(&s), r = 0;
     if(a) {
         switch(op) {
         case OP_VALUE: r = a; break;
         case OP_EXPAND: r = cas_expand(a); break;
-        case OP_SIMPLIFY: r = cas_simplify(a); break;
+        case OP_SIMPLIFY: r = cas_simplify_more(a); break;       /* CQ1 */
         case OP_TOGETHER: r = cas_together(a); break;
         case OP_FACTOR: r = cas_factor(a); break;
         case OP_SOLVE: {
@@ -333,7 +334,25 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 break;
             }
-            if(v >= 0) { log_solve(a, v); r = cas_solve_more(a, v); }
+            if(v >= 0 && !cas_error) {
+                int nw = cas_work_n();
+                r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
+                if(!r && !cas_error) { log_solve(a, v); r = cas_solve_more(a, v); }
+                if(!r && !cas_error) {
+                    /* CQ1: no exact method: every real root by sign changes */
+                    cas_work_trim(nw);
+                    r = cas_solve_numeric(a, v);
+                    if(r && c_n(r) == 0) r = 0;
+                    if(r) cas_work(cas_solve_approx() ? "No exact method. Numerical: sign change search" : "Found by a sign change search, then checked exactly", 0);
+                    cas_error = 0;
+                }
+                if(r && !cas_error && c_n(r) == 0) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+            }
             if(!r && !cas_error) cas_error = CAS_MATH;
             if(r && !cas_error && !ev_complex) {
                 /* Real mode: complex roots are left out; none real -> say so */
@@ -353,6 +372,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
+            if(r && !cas_error && c_type(a) != C_ADD) r = cas_one_fraction(r);     /* CQ1: a quotient's answer as one fraction */
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
             /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
@@ -897,6 +917,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!definite_ok(a, v, lo, hi)) { *code = EV_MATH; ev_reason = "The function is undefined between the limits"; return true; }
             cas_work("F(x)=", r);
             r = cas_simplify(c_sub(cas_subst(r, v, hi), cas_subst(r, v, lo)));
+            if(r && !cas_error) r = cas_simplify(cas_tidy(r));          /* CQ1: -ln(|sqrt(2)/2|) is ln(2)/2 */
             cas_work("F(b)-F(a)=", r);
             break; }
         }
