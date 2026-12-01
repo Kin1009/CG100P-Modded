@@ -493,6 +493,18 @@ void ev_want_exact(void) { saw_exact = true; }
 
 static value_t expr(void);
 
+/* HIST1: where the evaluator was when the error came up (the cursor goes there after the popup).
+   inner: the error is the value's own (a function, a root), not an operator's between two values */
+static char const *ev_err_p;
+static bool ev_err_inner;
+#define ERR_AT(in) do { if(err && !ev_err_p) { ev_err_p = p; ev_err_inner = (in); } } while(0)
+int ev_error_at(char const *ascii, bool *inner)
+{
+    if(!ev_err_p || ev_err_p < ascii || ev_err_p > ascii + strlen(ascii)) return -1;
+    *inner = ev_err_inner;
+    return (int)(ev_err_p - ascii);
+}
+
 static int var_index(char const *s, int *len)
 {
     if(*s >= 'A' && *s <= 'Z') { *len = 1; return *s - 'A'; }
@@ -761,6 +773,7 @@ static value_t primary(void)
 static value_t postfix(void)
 {
     value_t v = primary();
+    ERR_AT(true);
     while(*p == '!') {
         p++;
         int64_t n, d;
@@ -823,12 +836,14 @@ static bool starts_value(char c)
 static value_t implied(void)
 {
     value_t v = unary();
+    ERR_AT(false);
     while(!err && starts_value(*p)) {
         /* a number cannot follow a value: (2)3 and 2pi3 are Syntax ERRORs on
            the OS (so is 2(-)3: the negative sign does not start a factor) */
         if((*p >= '0' && *p <= '9') || *p == '.') { err = EV_SYNTAX, ev_reason = "A number cannot come straight after a value: put \xa9 between them"; break; }
         v = v_mul(v, unary());
     }
+    ERR_AT(false);
     return v;
 }
 
@@ -843,6 +858,7 @@ static value_t infix_level(int level, value_t (*next)(void))
         if(v.kind || b.kind) return mat_bad();
         v = ((value_t (*)(value_t, value_t))ext[xi].fn)(v, b);
     }
+    ERR_AT(false);
     return v;
 }
 
@@ -862,6 +878,7 @@ static value_t term(void)
         }
         else break;
     }
+    ERR_AT(false);
     return v;
 }
 
@@ -873,6 +890,7 @@ static value_t sum(void)
         value_t t = term();
         v = (op == '+') ? v_add(v, t) : v_sub(v, t);
     }
+    ERR_AT(false);
     return v;
 }
 
@@ -1035,6 +1053,7 @@ int ev_line(char const *ascii, expr_t *out)
     COST(COST_EVAL);
     if(!ext_ready) { ext_ready = true; ev_init(); }
     p = ascii;
+    ev_err_p = NULL;
     ovf = false;
     ev_reason = NULL;
     err = EV_OK;
@@ -1050,6 +1069,7 @@ int ev_line(char const *ascii, expr_t *out)
         }
     }
     if(!err && *p) err = EV_SYNTAX, ev_reason = "Something is in the wrong place";
+    ERR_AT(false);
     if(!err && v.kind) {                 /* a matrix: Mat Ans, not Ans */
         mat_finish(v);
         mat_show(v, 0, out);

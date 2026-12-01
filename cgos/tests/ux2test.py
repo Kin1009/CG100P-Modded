@@ -96,7 +96,7 @@ same('keys: the fraction key in Graph&Table too', 'XTT FRAC 2 EXE', 'FRAC XTT DO
 EQ = 'XTT SQUARE MINUS 5 XTT PLUS 6 SHIFT LPAR 0'
 same('solve: EXE on an equation = solve(', EQ + ' EXE UP OK', 'CATALOG SQUARE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK ' + EQ + ' EXE UP OK', expect=None)
 same('vanilla: an equation with EXE is not solved', EQ + ' EXE', EQ + ' EXE', va=True, vb=False, expect=False)
-same('vanilla: it is the error it was, the line kept', EQ + ' EXE BACK', EQ, va=True, vb=True)
+same('vanilla: it is the error it was, the line kept', EQ + ' EXE BACK', EQ + ' LEFT LEFT', va=True, vb=True)   # HIST1: the cursor is where the parser stopped (before =)
 same('vanilla: SHIFT TOOLS does nothing', '1 SHIFT TOOLS 2', '1 2', va=True, vb=True)
 same('vanilla: Tools has no Help', 'TOOLS UP', 'TOOLS DOWN DOWN DOWN', va=True, vb=True)
 ROOT = 'XTT SQUARE MINUS 2 EXE NEXTTAB OK TOOLS 2 1 OK'

@@ -45,6 +45,7 @@ SEQ = [
     ('formula-solver',   'equation', 'TOOLS OK OK', 'DOWN DOWN UP TOOLS DOWN DOWN UP BACK'),
     ('free-body',        'equation', 'TOOLS OK UP OK', 'DOWN UP TOOLS DOWN DOWN DOWN UP BACK'),
     ('calc-history',     'calc', CA, 'UP UP UP UP UP DOWN DOWN DOWN 1 2 3 DEL LEFT RIGHT'),
+    ('calc-primefactor', 'calc', '2 2 3 0 9 2 8 7 0 EXE', 'TOOLS 4 RIGHT RIGHT LEFT BACK'),     # HIST1: Tools > Prime Factorization
     ('calc-menus',       'calc', CA, 'TOOLS DOWN DOWN UP BACK FORMAT DOWN DOWN UP BACK SETTINGS DOWN DOWN DOWN DOWN DOWN DOWN UP OK DOWN DOWN BACK BACK'),
     ('calc-catalog',     'calc', CA, 'CATALOG DOWN DOWN DOWN DOWN DOWN DOWN UP OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP BACK BACK'),
     ('calc-variable',    'calc', CA, 'VARIABLE DOWN DOWN DOWN RIGHT RIGHT LEFT UP BACK'),

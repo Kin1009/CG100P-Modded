@@ -122,3 +122,8 @@ void vars_value_text(double v, char *out, int size);
 /* A list element or matrix entry in line form: at most 6 characters, the
    exponent after a small capital E */
 void vars_element_text(double v, char *out, int size);
+
+/* HIST1: Calculate's history as one packed record of CG100P.VAR (calc.c: hist_save / hist_load).
+   vars_set_hist copies len bytes (NULL or 0: none); vars_hist returns what was loaded or set. */
+void vars_set_hist(uint8_t const *d, uint32_t len);
+uint8_t const *vars_hist(uint32_t *len);

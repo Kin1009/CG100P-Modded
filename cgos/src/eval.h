@@ -36,6 +36,8 @@ extern char const *ev_reason;   /* plain-English cause of the last error, or NUL
 int ev_line(char const *ascii, expr_t *out);
 /* The error message of a code */
 char const *ev_message(int code);
+/* HIST1: after ev_line(ascii) failed: the offset in ascii where it stopped (-1: not known) */
+int ev_error_at(char const *ascii, bool *inner);
 /* The plain value of a line (for graphs and tables); false on any error */
 bool ev_value(char const *ascii, double *out);
 /* v as text with sig significant digits (hand-made: no float printf here) */
