@@ -8,7 +8,7 @@ against Python, and the random functions' ranges. A line is the ASCII form
 m2_to_ascii makes (--eval runs fn_prep on it, as the apps do). The popups'
 names (fn_error_name) are not seen here, only the error code.
 Prints "passed X of Y"."""
-import math, os, random, subprocess, sys
+import math, os, random, re, subprocess, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 M = '\x87'                                          # an answer's minus sign
@@ -35,7 +35,7 @@ FIXED = [
     ('RanNorm#(~1,5)', 'ERR2'), ('RanBin#(5,2)', 'ERR2'),           # OS: Out of Domain
     ('Ran#1.5', 'ERR2'),                                            # OS: Invalid Type
     ('RanInt#(1,6,1000)', 'ERR2'), ('RanBin#(100001,0.5)', 'ERR2'), ('RanList#(0)', 'ERR2'),
-    ('RanSamp#(1,2)', 'ERR2'), ('RanBin#(10,0)', 0), ('RanBin#(10,1)', 10), ('Ran#0', 0),
+    ('RanSamp#(1,2)', 'ERR11'), ('RanBin#(10,0)', 0), ('RanBin#(10,1)', 10), ('Ran#0', 0),
     # --- Numeric Calc (manual examples) ---
     ('Int(~3.5)', -3), ('Frac(~3.5)', -0.5), ('Intg(~10.56)', -11), ('RndFix(1.23456,3)', 1.235),
     ('MOD(17,3)', 2), ('MOD_Exp(2,4,3)', 1), ('17Rmdr7', 3), ('17Int/7', 2), ('GCD(12,18)', 6), ('LCM(4,6)', 12),
@@ -82,12 +82,12 @@ FIXED = [
     ('SolveN(x^(2)-x-1)', '"' + M + '0.6180339887"'),               # OS: decimals
     ('SolveN(2x-1)', '"' + OVER(1, 2) + '"'),                       # OS: {1/2}
     ('SolveN(x^(2))-2', '"' + M + '2"'),                            # OS: {-2}
-    ('SolveN(x^(2)+1)', 'ERR2'),                                    # OS: shows "No Solution"
+    ('SolveN(x^(2)+1)', '"No Solution"'),                           # OS: shows "No Solution" (LST1: as the answer)
     ('SolveN(x^(2)-2x+1)', 1), ('SolveN(x^(2)-6.2x+9.61)', 3.1), ('SolveN((x-1)(x-1.001))', 1),
     ('SolveN(x^(3)-6x^(2)+11x-6)', 1), ('SolveN(sin(x),x,1,10)', math.pi), ('SolveN(e^(x)=5)', math.log(5)),
     ('SolveN(ln(x)=1)', math.e), ('SolveN(sqrt(x)=3)', 9), ('SolveN((x-1000)(x-2000))', 1000),
     ('SolveN(A^(2)-4,A)', -2), ('SolveN(cos(x)=x)', 0.7390851332151607), ('SolveN(x^(2)-4,0,10)', 2),
-    ('SolveN(1/x)', 'ERR2'), ('SolveN(x,5,1)', 'ERR2'),
+    ('SolveN(1/x)', '"No Solution"'), ('SolveN(x,5,1)', 'ERR2'),
     # --- Solve ---
     ('Solve(x^(2)-2,1)', '"1.414213562"'),                          # OS
     ('Solve(x^(2)+1,1)', 'ERR2'),                                   # OS: Can't Solve!
@@ -113,7 +113,20 @@ def run(lines):
     return r.stdout.split('\n')[:-1]
 
 
+def first(got):
+    """LST1: SolveN, FMin, FMax and the random functions with a count answer lists now: the text of the first element
+    (the smallest solution, the x of the minimum), which is what these cases expect. None: not a list"""
+    if not got.startswith('OK {'): return None
+    return re.split('[,}]', got[4:])[0]
+
+
 def value(got):
+    f = first(got)
+    if f is not None:
+        f = f.replace('\x87', '-')
+        m = re.fullmatch(r'(-?)\((\d+)\)\xb9\((\d+)\)', f)
+        try: return (-1 if m.group(1) else 1) * int(m.group(2)) / int(m.group(3)) if m else float(f)
+        except ValueError: return None
     return float(got.split('|')[1]) if got.startswith('OK') else None
 
 
@@ -125,7 +138,7 @@ def check(want, got):
     if isinstance(want, str) and want.startswith('ERR'):
         return got == 'ERR ' + want[3:]
     if isinstance(want, str):
-        return got.startswith('OK ' + want[1:-1] + ' |')
+        return got.startswith('OK ' + want[1:-1] + ' |') or first(got) == want[1:-1]
     return close(value(got), want)
 
 

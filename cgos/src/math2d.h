@@ -27,7 +27,9 @@ typedef enum {
 #define TOK_BASE 0xF000
 enum {
     TOK_SIN = TOK_BASE, TOK_COS, TOK_TAN, TOK_ASIN, TOK_ACOS, TOK_ATAN,
-    TOK_LOG, TOK_LN, TOK_ANS, TOK_COUNT_
+    TOK_LOG, TOK_LN, TOK_ANS,
+    TOK_LIST,               /* LST1: "List " (VARIABLE > List, Catalog > Statistics > List) */
+    TOK_COUNT_
 };
 
 typedef struct expr expr_t;

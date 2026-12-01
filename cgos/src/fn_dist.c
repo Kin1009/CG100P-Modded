@@ -13,6 +13,7 @@
    answer). */
 #include "eval.h"
 #include "fn_dist.h"
+#include "fn_list.h"
 #include "distmath.h"
 #include "os.h"
 #include "osfont.h"
@@ -122,6 +123,7 @@ static void discrete_inverse_check(dist_t const *D, double p, double x)
     dist_vars[DV_XINV2] = x2;
     if(x2 == x) return;
     dist_warn.pending = true;
+    dist_warn.text = NULL;
     dist_warn.area = p;
     dist_warn.unit = unit;
     dist_warn.x = x;
@@ -221,7 +223,13 @@ static value_t run(int id, value_t const *a, int n)
     bool never = D.d == D_GEOMETRIC && D.a == 0 && c->kind != C_INV;
     if(!never && !dm_valid(&D)) return domain();
     if(c->kind == C_CD && lead == 2 && lower > x) return ev_fail(EV_MATH, why_relation);
-    if(list) return ev_fail(EV_MATH, "Lists are not supported here yet");
+    if(list) {              /* LST1: BinomialPD(n,p), BinomialCD(n,p): every x from 0 to n, as a list */
+        value_t out = lst_new((int)(D.a < 999 ? D.a + 1 : 1000));
+        if(!out.kind) return out;
+        for(int k = 0; k <= (int)D.a; k++)
+            mat_of(out)->v[k] = ev_real(c->kind == C_PD ? dm_pdf(&D, k) : dm_prob(&D, TAIL_RANGE, 0, k));
+        return out;
+    }
 
     if(c->kind == C_PD)
         return store(DV_P, never ? 0 : dm_pdf(&D, x));
@@ -388,7 +396,8 @@ void dist_warning_show(void (*behind)(void))
         }
     os_text(OS_X + 157, OS_Y + 45, OSF_MENU, OS_BLACK, "Warning");
     for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + 71) + OS_X + x] = OS_BLACK;
-    for(int i = 0; i < 4; i++) {
+    if(dist_warn.text) os_text(OS_X + 43, OS_Y + 76, OSF_MENU, OS_BLACK, dist_warn.text);      /* LST1 */
+    for(int i = 0; i < 4 && !dist_warn.text; i++) {
         char t[48];
         int n = snprintf(t, sizeof t, "%s", labels[i]);
         warn_number(value[i], t + n, sizeof t - n);
@@ -401,5 +410,6 @@ void dist_warning_show(void (*behind)(void))
     int k;
     do k = key_wait();
     while(k != K_OK && k != K_EXE && k != K_1 && k != K_BACK && k != K_AC);
+    dist_warn.text = NULL;
     key_wait_release();
 }

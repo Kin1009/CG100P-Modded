@@ -206,8 +206,9 @@ static void insert(cursor_t *c, int kind, int i)
     }
     else if(kind == KIND_FN) fn_name(i, t, sizeof t);
     else if(kind == KIND_LIST) {
-        if(i == VARS_ANS) strcpy(t, "List Ans");
-        else snprintf(t, sizeof t, "List %d", i + 1);
+        m2_insert_char(c, TOK_LIST);           /* LST1: "List " is one token */
+        if(i == VARS_ANS) { m2_insert_char(c, TOK_ANS); return; }
+        snprintf(t, sizeof t, "%d", i + 1);
     }
     else {
         char const *pre = kind == KIND_VCT ? "Vct" : "Mat";

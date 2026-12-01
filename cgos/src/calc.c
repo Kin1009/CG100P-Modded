@@ -33,6 +33,7 @@
 #include "fn_dist.h"
 #include "matrix.h"
 #include "matrix_ui.h"
+#include "fn_list.h"
 #include "help.h"
 #include <stdlib.h>
 
@@ -71,6 +72,7 @@ typedef struct {
     expr_t *exact;      /* Exact ln and e: the exact form FORMAT returns to */
     int nwork;
     expr_t *orig;       /* edited in place and not run again yet: the line as it was run (BACK returns to it) */
+    int rscroll;        /* LST1: px a wide list result is scrolled to the left */
 } entry_t;
 
 static entry_t hist[MAXHIST];
@@ -202,6 +204,14 @@ static int stack_up(expr_t const *e, bool result)
     return result ? m2_ink_up(e) : u;
 }
 
+/* LST1: the history entry whose result e is a list ({1,2,3}: on one row, scrolled sideways when it is too wide) */
+static entry_t *list_line(expr_t const *e)
+{
+    for(int i = 0; i < nhist; i++)
+        if(hist[i].res == e) return hist[i].val.kind == EVK_LIST && !hist[i].symbolic ? &hist[i] : NULL;
+    return NULL;
+}
+
 /* + mode: a result too wide for the screen that is plain characters (a big
    whole number) is written over several rows of WRAP characters */
 #define WRAP 20
@@ -251,6 +261,7 @@ static int term_rows(expr_t const *e, int *start)
     start[0] = 0;
     start[1] = e->n;
     if(w <= RIGHT) return 1;
+    if(list_line(e)) return 1;              /* LST1 */
     bool list = false;
     for(int i = 0; i < e->n; i++) if(e->it[i].kind == IT_CHAR && e->it[i].code == ',') list = true;
     int rows = 0, a = 0;
@@ -426,6 +437,51 @@ static void draw(void)
 /* A line that is typed in (the input line, or a history line edited in place),
    main line at L: with the cursor when it is the active one, scrolled sideways
    to keep the cursor in view, with the blue markers where it goes on */
+/* LST1: a list result wider than the screen (measured on OS 02.20): one row from the left edge, cut after
+   x 359 with the blue arrow; LEFT / RIGHT on the highlighted line scroll it 24 px, the arrows are then yellow */
+#define LIST_END at_right(376)
+static int list_scroll_max(int w)
+{
+    int over = w - (TEXT_END + 1);
+    return over > 0 ? (over + 23) / 24 * 24 : 0;
+}
+static void list_marker(int x, int L, uint16_t const *bits, bool left, bool lit)
+{
+    for(int pass = 0; pass < 2; pass++)
+        for(int r = 0; r < 15; r++) {
+            int yy = L + 3 + r, c0 = 15, c1 = -1;
+            for(int c = 0; c < 15; c++)
+                if((bits[r] >> (14 - (left ? 14 - c : c))) & 1) {
+                    if(c < c0) c0 = c;
+                    c1 = c;
+                    if(pass && yy >= 23 && yy <= BOTTOM) gint_vram[DWIDTH * (FR_Y + yy) + FR_X + x + c] = lit ? 0xffe0 : 0x001f;
+                }
+            if(pass || c1 < 0) continue;
+            uint16_t halo = lit ? OS_BLACK : OS_WHITE;
+            if(yy >= 23 && yy <= BOTTOM)
+                drect(FR_X + x + c0 - (left ? 2 : 1), FR_Y + yy, FR_X + (lit && x + c1 + 2 > LIST_END ? LIST_END : x + c1 + (left ? 1 : 2)), FR_Y + yy, halo);
+            if(r == 0 || r == 14) {
+                yy += r ? 1 : -1;
+                if(yy >= 23 && yy <= BOTTOM) drect(FR_X + x + c0, FR_Y + yy, FR_X + x + c1, FR_Y + yy, halo);
+            }
+        }
+}
+static void list_row(entry_t *h, int y, int up, int down, int w, bool lit)
+{
+    if(h->rscroll > list_scroll_max(w)) h->rscroll = list_scroll_max(w);
+    int s = h->rscroll, L = y + up, y0 = y < 23 ? 23 : y, y1 = y + up + down + 2 > BOTTOM ? BOTTOM : y + up + down + 2;
+    if(lit && y0 <= y1) drect(FR_X, FR_Y + y0, FR_X + LIST_END, FR_Y + y1, OS_BLACK);
+    m2_clip_x(0, LIST_END);
+    m2_whole_chars = true;                  /* (a character is drawn when it starts on the row: x 0 to 359) */
+    if(lit) m2_draw_color(h->res, -s, L, OS_WHITE);
+    else m2_draw(h->res, -s, L, NULL);
+    m2_whole_chars = false;
+    m2_clip_x(0, FR_W - 1);
+    if(!lit && y0 <= y1) drect(FR_X + TEXT_END + 2, FR_Y + y0, FR_X + LIST_END, FR_Y + y1, OS_WHITE);
+    if(s > 0) list_marker(3, L, lit ? mark_right_fill : mark_right_line, true, lit);
+    if(w - s > TEXT_END + 1) list_marker(at_right(361), L, lit ? mark_right_fill : mark_right_line, false, lit);
+}
+
 static void draw_typing(expr_t *e, int L, int w, bool active)
 {
     if(active) {
@@ -509,6 +565,12 @@ static void draw_screen(void)
                 continue;
             }
             int x = j ? RIGHT - w : 0;
+            if(j && hist[i].val.kind == EVK_LIST && hist[i].val.n) x += 4;      /* LST1 (measured): "No Solution" ends at the screen's edge */
+            if(j && w > RIGHT && list_line(e)) {    /* LST1 */
+                list_row(&hist[i], y, up, down, w, sel == 2 * i + j);
+                y += up + down + m2_ink_extra(e) + GAP;
+                continue;
+            }
             if(!j && i == edit) {                   /* edited in place: drawn as the input line is */
                 draw_typing(e, y + up, w, true);
                 m2_clip(23, BOTTOM);
@@ -720,6 +782,7 @@ static void auto_ans(action_t const *a)
     if(!op) return;
     value_t const *last = &hist[nhist - 1].val;
     if(last->kind == EVK_MAT || last->kind == EVK_VCT) mat_insert_ans(&cur);
+    else if(last->kind == EVK_LIST) lst_insert_ans(&cur);        /* LST1 */
     else m2_insert_char(&cur, TOK_ANS);
 }
 
@@ -998,6 +1061,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         cas_work_nrows = 0;
     }
     if(matwin) *matwin = matres && (matval.kind == EVK_MAT || matval.kind == EVK_VCT) && res->it[0].kind != IT_GRID;
+    if(matwin && matres && lst_big(&matval)) *matwin = true;     /* LST1: "List Result" */
     return 0;
 }
 
@@ -1020,7 +1084,7 @@ static void execute(void)
     /* too big for the history ("Mat Result"): the Ans window */
     if(matwin)
     {
-        mat_ui_window(&hist[nhist - 1].val);
+        lst_window(&hist[nhist - 1].val);       /* LST1: a list as a column, else mat_ui_window */
         sel = 2 * nhist - 1;            /* back from it: "Mat Result" lit */
     }
 }
@@ -1514,8 +1578,21 @@ os_next_t calc_run(void)
         if(sel >= 0) {
             if(sel & 1) {
                 /* a result: OK or EXE puts it in the input line (a big matrix: its Ans window) */
+                if(k == K_LEFT || k == K_RIGHT) {       /* LST1: a wide list result scrolls */
+                    entry_t *h = &hist[sel / 2];
+                    int w, u, d;
+                    m2_measure(h->res, &w, &u, &d);
+                    if(w > RIGHT && list_line(h->res)) {
+                        h->rscroll += k == K_RIGHT ? 24 : -24;
+                        if(h->rscroll > list_scroll_max(w)) h->rscroll = list_scroll_max(w);
+                        if(h->rscroll < 0) h->rscroll = 0;
+                    }
+                    continue;
+                }
                 if(k == K_OK || k == K_EXE) {
                     entry_t *h = &hist[sel / 2];
+                    if(lst_big(&h->val)) lst_window(&h->val);       /* LST1 */
+                    else
                     if((h->val.kind == EVK_MAT || h->val.kind == EVK_VCT) && h->res->n && h->res->it[0].kind != IT_GRID)
                         mat_ui_window(&h->val);
                     else {

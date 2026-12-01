@@ -20,3 +20,4 @@ toktest 463 463
 uxtest 451 451
 ux2test 128 128
 cqtest 367 367
+listtest 632 632

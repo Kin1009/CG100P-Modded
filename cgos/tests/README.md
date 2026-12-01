@@ -145,3 +145,17 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
   again after it, a matrix answer worked out again, damaged records (7 named ones and 200 mangled: no crash).
 - The history is in the file now: a key script that restarts with a store and presses AC first meets "Delete All?".
 - A frame from the emulator can miss the blinking cursor: take two, 500 ms apart (`shot=a.png wait=500 shot=b.png`).
+
+## LST1: lists in Calculate
+
+    python3 cgos/tests/listtest.py [N] [seed] [-v]   values through sim --eval (every function of Catalog > Statistics, N random
+                                             list expressions against Python, SolveN's list against numpy's roots), 43 real-OS
+                                             frames (list_ref/, index.json = frame, what, keys, allowed pixels) and the shared
+                                             store (a list stored in Calculate is in Statistics' List Editor, and the reverse)
+
+- The frames were taken with the emulator in the US region (Catalog > Statistics is key 8 there); index.json holds the
+  simulator's UK keys (CATALOG, 12 DOWN, OK). A negative allowance compares by shape, up to that many rows up or down.
+- In sim --eval a list is typed as the Catalog types it: `{1,2,3}`, `List1` or `List 1`, `ListAns`, `List1[2]`, `?List1`
+  (the delta), `StdDev_?(`, `Variance_?^2(`, `List>Mat(`, `Mat>List(`. An answer of more than 20 elements prints as
+  `List Result`: read it with `ListAns[k]`, `Dim(ListAns)` or `Sum(`.
+- fntest's SolveN / FMin / FMax cases and the counted random functions now answer lists: fntest reads the first element.

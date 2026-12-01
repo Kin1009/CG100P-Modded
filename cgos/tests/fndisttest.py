@@ -63,8 +63,8 @@ RULES = [
     (['NormCD(1)'], 'ERR1'), (['tPD(1)'], 'ERR1'), (['HypergeoCD(2,5,10)'], 'ERR1'),
     (['NormPD(1,0)'], 0.24197072451914337), (['NormCD(0,1,0)'], 0.3413447460685429),
     (['InvNormCD(0.5,2)'], 2), (['InvNormCD("L",0.5,3)'], 3),
-    # Binomial with only n and P is a list (lists come later); P outside 0..1 is still checked
-    (['BinomialPD(5,0.5)'], 'ERR2'), (['BinomialCD(5,10)'], 'ERR2'),
+    # Binomial with only n and P is a list (LST1: every x from 0 to n, in List Ans); P outside 0..1 is still checked
+    (['BinomialPD(5,0.5)', 'ListAns[1]'], 0.03125), (['BinomialCD(5,10)'], 'ERR2'),
     # Real OS: no Distribution app limits in Calculate
     (['BinomialPD(3,100000,0.5)'], 0), (['PoissonPD(1,1000)'], 0), (['GeoPD(1,0)'], 0),
     (['GeoCD(3,0)'], 0), (['HypergeoPD(1,201,300,400)'], 0),
