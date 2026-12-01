@@ -53,8 +53,8 @@
 | formtest | 402 of 402 | 402 of 402 (one screen hash written again, below) |
 | costtest | | 430 keys, 0 slower; --check 459 of 459 frames the same |
 
-- **listtest.py**: 150 fixed value cases (every function of Catalog > Statistics, the manual's examples, the answers read off
-  the real OS), 300 random list expressions against Python (plus stores and elements through the variables), 60 SolveN lists
+- **listtest.py**: 109 fixed value cases (every function of Catalog > Statistics, the manual's examples, the answers read off
+  the real OS), 397 random cases against Python (300 list expressions, 97 stores and elements through the variables), 60 SolveN lists
   against numpy's roots, the random lists, 43 real-OS frames, the Catalog / VARIABLE routes, and the shared store
   (stored in Calculate → seen in the List Editor; typed or changed in the List Editor → read in Calculate).
 - **Sanitizer runs** (address + undefined): listtest 632 of 632 on that build; 400 random key sequences in Calculate with
@@ -113,8 +113,9 @@ All are marked `LST1` in the code.
   a built-in function's values; `name_at` and the `lst_call` line for registered functions; `fact_of()`, `ev_busy`, and the
   list line in the x! loop; the list line for registered postfix operators; `'{'` in `starts_value`; the list lines in
   `infix_level` and in `term()`; the EV_NEEDLIST text in `ev_message`; `lst_store` tried before `mat_store` in `ev_line`;
-  `ev_busy` around `expr()` in `ev_line` and `ev_value` (a nested ev_value no longer frees the line's lists and matrices:
-  this also closes a use-after-free that `Mat A+Solve(…)` could reach before).
+  `ev_busy` around `expr()` in `ev_line` and `ev_value` (a nested ev_value, as SolveN and FMin make, no longer frees the line's lists and
+  matrices. I met this as a wrong FMin list; by my reading of the code `Mat A+Solve(…)` could reach the same freed memory
+  before, but I did not reproduce that).
 - **evext.c:** evx_list's weak stub became a declaration.
 - **matrix.c** (outside the brief's list, three small edits): include fn_list.h; `mat_finish` calls `lst_ans` (it stored a
   list's first two elements, reading past a one-element list); `mat_show` hands a list to `lst_show`.
