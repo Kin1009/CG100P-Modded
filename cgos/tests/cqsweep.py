@@ -123,13 +123,14 @@ def check(cmd, parsed, text, shown, deg=False):
         f = S(l) - S(r_) if op else S(l)
         if op in ('<', '>', '<=', '>=', '!='):
             trig = bool(f.atoms(sp.sin, sp.cos, sp.tan))
+            if deg: f = f.subs(x, x * sp.pi / 180)
             if shown in ('All Real Numbers', 'No Solution'): pieces = []; allr = shown[0] == 'A'
             elif text is None: return 'unchecked'
             else: pieces = split_args(text[1:-1]); allr = False
             ff = fnum(f)
             ops = {'<': lambda v: v < 0, '>': lambda v: v > 0, '<=': lambda v: v <= 0, '>=': lambda v: v >= 0, '!=': lambda v: v != 0}[op]
             ns = dict(math.__dict__, Abs=abs, E=math.e, log=math.log)
-            lo, hi = (0, 2 * math.pi) if trig else (-20, 20)
+            lo, hi = (0, 2 * math.pi / k) if trig else (-20, 20)
             for i in range(4001):
                 v = lo + (hi - lo) * i / 4000 + (0 if trig else 0.000123)
                 fv = val(ff, v)
@@ -165,7 +166,7 @@ def check(cmd, parsed, text, shown, deg=False):
         extra = [o for o in ours if lo - 1e-9 <= o <= hi + 1e-9 and not any(abs(w - o) < 1e-6 * (1 + abs(w)) for w in want)]
         if extra: return 'unchecked'          # roots the scan did not see (it is the scan that may be short)
         return None
-    if text is None: return 'unchecked'
+    if text is None and shown != 'Diverges': return 'unchecked'
     if name in ('expand', 'simplify', 'factor', 'together', 'partfrac'):
         e, g = S(a0).subs(letters), S(text).subs(letters)
         if not e.free_symbols and not g.free_symbols:
@@ -179,19 +180,25 @@ def check(cmd, parsed, text, shown, deg=False):
         e = S(a0)
         if len(args) >= 3:
             lo, hi = S(parsed[-2]), S(parsed[-1])
-            want = sp.Integral(e, (x, lo, hi)).evalf(15)
             if shown == 'Diverges':
                 ex = sp.integrate(e, (x, lo, hi))
                 return None if ex in (sp.oo, -sp.oo, sp.zoo, sp.nan) or ex.has(sp.oo) else 'says Diverges, SymPy says %s' % ex
+            if lo.is_finite and hi.is_finite:
+                ff = fnum(e); a_, b_ = float(lo), float(hi); n_ = 200000; h_ = (b_ - a_) / n_       # Simpson: sure at the corners of |..|
+                want = (val(ff, a_ + h_ * 1e-6) + val(ff, b_ - h_ * 1e-6) + sum((4 if i % 2 else 2) * val(ff, a_ + i * h_) for i in range(1, n_))) * h_ / 3
+                got = complex(sp.N(S(text)))
+                return None if abs(got - want) < 1e-6 * (1 + abs(want)) else 'value %.10g, should be %.10g' % (got.real, want)
+            want = sp.N(sp.integrate(e, (x, lo, hi)), 15)
             got = complex(sp.N(S(text)))
             return None if abs(got - complex(want)) < 1e-8 * (1 + abs(want)) else 'value %.10g, should be %.10g' % (got.real, float(want))
-        return same_at_points(sp.diff(S(text), x), e, rnd, -3, 3, 2)
+        return same_at_points(sp.diff(S(text), x), e, rnd, -6, 6, 2)
     if name == 'limit':
         e = S(a0); at = S(parsed[-1])
         want = sp.limit(e, x, at); got = S(text)
         return None if abs(complex(sp.N(want - got))) < 1e-9 else 'limit %s, should be %s' % (got, want)
     if name == 'statpts':
         e = S(a0)
+        if deg: e = e.subs(x, x * sp.pi / 180)
         pts = split_args(text[1:-1]) if text != '[]' else []
         xs = []
         for p in pts:
@@ -200,7 +207,7 @@ def check(cmd, parsed, text, shown, deg=False):
             if abs(float(sp.N(e.subs(x, xv))) - yv) > 1e-7 * (1 + abs(yv)): return 'y at x=%.6g is wrong' % xv
             xs.append(xv)
         trig = bool(e.atoms(sp.sin, sp.cos, sp.tan))
-        want = roots_scan(sp.diff(e, x), 0 if trig else -10, 2 * math.pi if trig else 10)
+        want = roots_scan(sp.diff(e, x), 0 if trig else -10, 2 * math.pi / k if trig else 10)
         miss = [w for w in want if not any(abs(w - o) < 1e-6 * (1 + abs(w)) for o in xs)]
         if miss: return 'missing stationary points at x = ' + ', '.join('%.6g' % m for m in miss)
         ff = fnum(sp.diff(e, x))

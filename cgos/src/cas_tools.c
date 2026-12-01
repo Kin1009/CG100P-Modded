@@ -577,7 +577,7 @@ cx cas_statpts(cx f, int s)
     if(cas_error) return 0;
     cas_work("dy/dx=", d1);
     cx g = zero_part(d1, s);
-    cx sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn */
+    cx sol = cas_angle_unit ? cas_solve(g, s) : cas_solve_turn(g, s);          /* CQ1: a trig dy/dx (radians): every root in one turn */
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
     cx d2 = cas_simplify(cas_diff(d1, s));
     cas_work("d\xe5\xc2y/dx\xe5\xc2=", d2);

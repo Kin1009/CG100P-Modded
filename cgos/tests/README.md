@@ -116,3 +116,21 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
 - AC on an empty line with history asks "Delete All?" (as the OS does): a key script that used AC to empty the history
   presses `AC OK`.
 - `1 FRAC 2` types ½ (the value before the key is the numerator); the old order `FRAC 1 DOWN 2` still works.
+
+## CQ1: the CAS on ordinary A-level questions
+
+    ~/dev/cg100/venv/bin/python3 cgos/tests/cqtest.py            367 commands through sim --cas (so through cas_line, as Calculate runs
+                                             them): what the screen shows, the answer in SymPy syntax and the Working, against
+                                             cqtest_expected.txt; and every answer checked by value against SymPy (roots by sign
+                                             changes, inequalities at 4000 points, derivatives and integrals at random points,
+                                             definite integrals against Simpson's rule). Without SymPy (python3, as run.sh runs
+                                             it) only the golden comparison runs.
+    ~/dev/cg100/venv/bin/python3 cgos/tests/cqtest.py --update   write the golden file again; refused while SymPy calls an answer wrong
+    ~/dev/cg100/venv/bin/python3 cgos/tests/cqsweep.py [file] [-v]   the sweep alone: WRONG / REFUSED / UNCHECKED lines and a count
+                                             (cqsweep_cases.txt, 298 inputs; -v prints every answer to read the forms)
+
+- A case line is a command as typed (`INF` = the infinity glyph 7F 53; `deg: ` in front = Degrees).
+- `SIM_CASTEXT=1 sim/build/sim --cas "cmd(...)"` prints the answer in SymPy syntax on stderr as `    = text` (after the
+  line the screen shows, before the Working lines of SIM_WORK=1).
+- solve( with the unknown inside sin/cos/tan (and no other letter) is trigsolve( over one turn from 0 in the angle unit;
+  cas_solve itself is unchanged (principal value), because the Formula Solver and the K2 tools rely on it.

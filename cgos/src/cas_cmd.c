@@ -60,6 +60,28 @@ static cx number_ans(void)
     return r;
 }
 
+/* CQ1: a limit of integration or of limit(: a value, or infinity: the glyph
+   7F 53 (which the line form writes as ?), with a minus before it, or a
+   number of 1E99 or more as the OS's own lists use */
+static cx limit_arg(char const **s)
+{
+    char const *p = *s;
+    bool neg = *p == '~' || *p == '-';
+    if(neg) p++;
+    int len = (p[0] == 0x7f && p[1] == 0x53) ? 2 : (p[0] == '?') ? 1 : (p[0] == 'o' && p[1] == 'o') ? 2 : 0;
+    if(len && (p[len] == ',' || p[len] == ')' || !p[len])) {
+        *s = p + len;
+        return neg ? c_neg(c_sym(S_INF)) : c_sym(S_INF);
+    }
+    cx v = cas_parse_arg(s);
+    if(v && !cas_error && cas_main_symbol(v) < 0) {
+        double d = cas_eval(v, NULL);
+        if(d >= 1e99) return c_sym(S_INF);
+        if(d <= -1e99) return c_neg(c_sym(S_INF));
+    }
+    return v;
+}
+
 /* a definite integral is exact only if the function is defined all the way:
    look at it on a fine grid between the limits */
 static bool definite_ok(cx f, int v, cx lo, cx hi)
@@ -725,12 +747,26 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             /* limit(f, a) or limit(f, x, a), a finite */
             cx e[2] = { 0 };
             int ne = 0;
-            while(*s == ',' && ne < 2) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            while(*s == ',' && ne < 2) { s++; e[ne] = limit_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             cx at = ne == 1 ? e[0] : 0;
-            if(ne == 2 && c_type(e[0]) == C_SYM) { v = c_kind(e[0]); at = e[1]; }
+            if(ne == 2 && c_type(e[0]) == C_SYM && c_kind(e[0]) != S_INF) { v = c_kind(e[0]); at = e[1]; }
+            if(at && isinf(cas_eval(at, NULL))) {
+                /* CQ1: as x goes to infinity */
+                int st = 0;
+                r = cas_limit_inf(cas_simplify(a), v, cas_eval(at, NULL) > 0 ? 1 : -1, &st);
+                if(st == 1) { *code = EV_MATH; ev_reason = "No finite limit"; return true; }
+                if(!r && !cas_error) { *code = EV_MATH; ev_reason = "No limit found"; return true; }
+                if(r) cas_work("From the values as x grows", 0);
+                break;
+            }
             if(at) r = cas_limit(a, v, at);
+            if(!r && at && !cas_error) {
+                /* CQ1: no rule fits: the values either side */
+                r = cas_limit_num(a, v, at);
+                if(r) cas_work("From the values close to it on both sides", 0);
+            }
             if(!r && at && cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = "No finite limit"; return true; }
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = at ? "No limit found" : "limit(f, value) or limit(f, x, value)"; return true; }
             break; }
@@ -906,8 +942,25 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_INTEGRATE: {
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
             cx lo = 0, hi = 0;
-            if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s == ',') { s++; hi = cas_parse_arg(&s); } if(!hi) lo = 0; }
+            if(*s == ',') { s++; lo = limit_arg(&s); if(*s == ',') { s++; hi = limit_arg(&s); } if(!hi) lo = 0; }
             if(v < 0 || cas_error) break;
+            if(hi) {
+                /* CQ1: between limits: |..| split at its zeros, an infinite limit as the limit of F(x) */
+                int st = 0;
+                r = cas_defint(a, v, lo, hi, &st);
+                if(st == 1 && !cas_error) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, "Diverges");
+                    *code = EV_OK;
+                    return true;
+                }
+                if(!r && !cas_error) {
+                    *code = EV_MATH;
+                    ev_reason = st == 3 ? "The function is undefined between the limits" : "No exact integral found";
+                    return true;
+                }
+                break;
+            }
             r = cas_integrate(a, v);
             if(!r) {
                 if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral found"; return true; }
