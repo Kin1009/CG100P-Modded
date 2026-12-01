@@ -333,6 +333,7 @@ int main(int argc, char **argv)
             if(!strcmp(in, "@gra")) { ev_angle = ANGLE_GRA; continue; }
             if(!strcmp(in, "@real")) { ev_complex = 0; continue; }
             if(!strcmp(in, "@abi")) { ev_complex = 1; continue; }
+            if(!strcmp(in, "@polar")) { ev_complex = 2; continue; }       /* CX1 */
             expr_t *out = m2_new(NULL, 0, false);
             fn_prep(in, sizeof in);      /* as m2_to_ascii does (fn_prep.h) */
             int rc = ev_line(in, out);
