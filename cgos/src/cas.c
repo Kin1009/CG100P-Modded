@@ -20,6 +20,8 @@ static uint16_t *K;
 static cnum *Q;
 static int nn, nk, nq, NMAX, KMAX, QMAX;
 int cas_error;
+char const *cas_why;            /* UX3: what the first CAS_MATH was, where it is known (1/0, 0^0, ln 0, tan 90) */
+#define MATH_WHY(w) (cas_error ? 0 : (cas_why = (w))), cas_error = CAS_MATH
 
 #define T(x)     (N[x].type)
 #define NC(x)    (N[x].n)
@@ -67,6 +69,7 @@ void cas_reset(void)
     if(!N && !cas_init(0, 0, 0)) return;
     nn = 1; nk = 0; nq = 0;
     cas_error = CAS_OK;
+    cas_why = NULL;
     mknum(0, 1); mknum(1, 1); mknum(-1, 1); mknum(2, 1); mknum(1, 2);
 }
 
@@ -110,7 +113,7 @@ static double q_d(cnum a) { return (double)a.p / (double)a.q; }
 cx c_rat(int64_t p, int64_t q)
 {
     cnum r;
-    if(!q_norm(&r, p, q)) { cas_error = CAS_MATH; return ZERO; }
+    if(!q_norm(&r, p, q)) { if(q) cas_error = CAS_MATH; else MATH_WHY("It divides by 0"); return ZERO; }
     if(r.q == 1) {
         if(r.p == 0) return ZERO;
         if(r.p == 1) return ONE;
@@ -427,7 +430,7 @@ cx c_pow(cx a, cx b)
     int64_t bp, bq;
     if(c_is(b, 1)) return a;
     if(c_is(b, 0)) {
-        if(c_is(a, 0)) { cas_error = CAS_MATH; return ZERO; }
+        if(c_is(a, 0)) { MATH_WHY("0 to the power 0 has no value"); return ZERO; }
         return ONE;
     }
     if(c_is(a, 1)) return ONE;
@@ -437,7 +440,7 @@ cx c_pow(cx a, cx b)
     if(T(a) == C_NUM && c_rational(b, &bp, &bq)) {
         cnum x = qv(a), r;
         if(x.p == 0) {
-            if(bp < 0) { cas_error = CAS_MATH; return ZERO; }
+            if(bp < 0) { MATH_WHY("It divides by 0"); return ZERO; }
             return ZERO;
         }
         if(bq == 1) {
@@ -581,7 +584,7 @@ cx c_fn(int f, cx a)
         if(f == F_SIN) return sin_k12(k);
         if(f == F_COS) return sin_k12(k + 6);
         cx c = sin_k12(k + 6);
-        if(c_is(c, 0)) { cas_error = CAS_MATH; return ZERO; }
+        if(c_is(c, 0)) { MATH_WHY("tan is undefined there (cos is 0)"); return ZERO; }
         return c_div(sin_k12(k), c);
     }
     if(f >= F_ASIN && f <= F_ATAN && !c_has_float(a)) {
@@ -613,7 +616,7 @@ cx c_fn(int f, cx a)
         if(T(a) == C_POW && T(CH(a, 0)) == C_SYM && N[CH(a, 0)].sub == S_E) return CH(a, 1);
         if(T(a) == C_NUM) {
             cnum x = qv(a);
-            if(x.p <= 0) { cas_error = CAS_MATH; return ZERO; }
+            if(x.p <= 0) { MATH_WHY("ln of 0 or a negative number"); return ZERO; }
             /* ln(n/d) = sum e ln(prime) - ...: so that logs of numbers collect */
             cx terms[40];
             int o = 0;

@@ -31,7 +31,8 @@ extern char const *cas_slot_name[15];  /* how cas_show writes S_F0.. (Casio code
 enum { R_EQ, R_LT, R_GT, R_LE, R_GE, R_NE };
 enum { CAS_OK, CAS_MEMORY, CAS_MATH, CAS_SYNTAX };
 
-extern int cas_error;                 /* set by any failure since cas_reset() */
+extern int cas_error;
+extern char const *cas_why;           /* UX3: the cause of the first CAS_MATH when it is known, else NULL */                 /* set by any failure since cas_reset() */
 
 bool cas_init(int nodes, int kids, int nums);   /* allocate the arena (0s: defaults) */
 void cas_reset(void);
@@ -106,6 +107,11 @@ cx cas_limit_num(cx e, int sym, cx a);                    /* a two-sided limit b
 /* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
    angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
 cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
+bool cas_undefined_at(cx f, int sym, cx x);
+cx cas_csolve(cx eq, int sym, bool any);
+int cas_complex_count(cx eq, int sym);                  /* UX3: non-real roots of a real polynomial (degree 2-12), -1: not one */
+extern char cas_note[48];                               /* UX3: set by cas_line: one line under the result ("+2 complex roots ..."), or "" */                          /* UX3: complex roots: z^n = w (de Moivre), complex polynomials up to degree 4 */
+cx cas_drop_never0(cx a, int sym);                      /* UX3: a's factors that can be 0 (e^u, numbers, 1/x^n dropped) */             /* UX3: f (or eq) undefined at sym = x (exact test); the reason goes in the Working */
 /* a sin u + b cos u as R sin(u+-alpha) / R cos(u+-alpha); form 1..4 = sin+, sin-, cos+, cos-, 0 = best */
 cx cas_rform(cx f, int sym, int form, cx half);
 /* CQ1: the angle unit the engines work in; solve( on a trig equation = every root in one turn from 0 (0: not one) */
@@ -215,6 +221,7 @@ void cas_show(cx a, struct expr *out);
    and write the result. Returns false if the line is not one (then the
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
+bool cas_line_decimal(struct expr *out);        /* UX3: the last symbolic answer with its numbers as decimals (SHIFT EXE) */
 /* set by cas_line: ev_reason says what a command's arguments must be, and is shown whatever Settings > Error Reasons says */
 extern bool cas_reason_show;
 

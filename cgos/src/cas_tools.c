@@ -540,6 +540,8 @@ int cas_showthat(cx l, cx r, int s, double *where)
 
 /* the part of dy/dx that can be 0: factors that never are (e to a power,
    numbers, denominators) dropped, and e^u common to every term divided out */
+static cx zero_part(cx d1, int s);
+cx cas_drop_never0(cx d1, int s) { return zero_part(d1, s); }
 static cx zero_part(cx d1, int s)
 {
     (void)s;
@@ -588,6 +590,7 @@ cx cas_statpts(cx f, int s)
     for(int i = 0; i < c_n(sol) && n < 8; i++) {
         cx a = c_arg(sol, i);
         if(!c_free_of(a, S_I)) continue;
+        if(cas_undefined_at(f, s, a)) continue;     /* UX3: x=0 from e^x/x's top (x^2-x): not in the domain */
         cx y = cas_simplify(cas_subst(f, s, a)), k = cas_simplify(cas_subst(d2, s, a));
         if(cas_error) return 0;
         cas_work("dy/dx=0 at x=", a);
@@ -694,6 +697,7 @@ cx cas_solve_more(cx eq, int s)
     for(int i = 0; i < c_n(sol) && nk < 16; i++) {
         cx a = c_arg(sol, i);
         if(!c_free_of(a, S_I)) { keep[nk++] = a; continue; }
+        if(cas_undefined_at(f, s, a)) continue;                /* UX3: exact test, reason in the Working */
         sv[s] = cas_eval(a, NULL);
         int n = c_type(f) == C_ADD ? c_n(f) : 1;
         double v = 0, mag = 0;
@@ -3414,4 +3418,202 @@ cx cas_k2(int which, cx const *e, int n, bool *indef)
         break;
     }
     return 0;
+}
+
+
+//--- Complex roots (UX3): z^n = w by de Moivre, polynomials with complex coefficients ---------
+
+typedef struct { double re, im; } cd;
+static cd cd_mul(cd a, cd b) { return (cd){ a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re }; }
+static cd cd_div(cd a, cd b) { double d = b.re * b.re + b.im * b.im; return (cd){ (a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d }; }
+
+/* c = re + im i with re, im free of i (i^2 = -1 after expanding) */
+static bool cparts(cx c, cx *re, cx *im)
+{
+    int e0 = cas_error;
+    cx e = cas_expand(c), co[5];
+    int d = cas_poly(e, S_I, co, 4);
+    if(cas_error || d < 0) { cas_error = e0; return false; }
+    cx r[5] = { ZERO, ZERO, ZERO, ZERO, ZERO };
+    for(int k = 0; k <= d; k++) r[k] = co[k];
+    *re = cas_simplify(c_add(c_sub(r[0], r[2]), r[4]));
+    *im = cas_simplify(c_sub(r[1], r[3]));
+    return !cas_error && c_free_of(*re, S_I) && c_free_of(*im, S_I);
+}
+
+static cx c_complex(cx re, cx im) { return cas_simplify(c_add(re, c_mul(im, c_sym(S_I)))); }
+
+static cx flt_root(double re, double im)
+{
+    double m = fabs(re) > fabs(im) ? fabs(re) : fabs(im);
+    if(fabs(re) < 1e-12 * (1 + m)) re = 0;
+    if(fabs(im) < 1e-12 * (1 + m)) im = 0;
+    cx a = re ? c_flt(re) : ZERO, b = im ? c_mul(c_flt(im), c_sym(S_I)) : ZERO;
+    return im ? (re ? c_add(a, b) : b) : a;
+}
+
+/* an angle in radians as the user's unit writes it */
+static cx ang_unit(cx a) { return cas_angle_unit == 1 ? cas_simplify(c_div(c_mul(a, c_int(180)), c_sym(S_PI))) : a; }
+
+/* exact p/q or +-sqrt(p/q) near v (small q), else 0 */
+static cx snap_part(double v)
+{
+    /* loose (a double root is only found to ~1e-8): the candidate is checked exactly after */
+    if(fabs(v) < 1e-6) return ZERO;
+    for(int q = 1; q <= 24; q++) {
+        double p = round(v * q);
+        if(fabs(v - p / q) < 1e-6 * (1 + fabs(v))) return c_rat((int64_t)p, q);
+        double p2 = round(v * v * q);
+        if(p2 > 0 && p2 < 1e9 && fabs(v * v - p2 / q) < 1e-6 * (1 + v * v)) {
+            cx r = c_sqrt(c_rat((int64_t)p2, q));
+            return v < 0 ? c_neg(r) : r;
+        }
+    }
+    return 0;
+}
+
+static bool simple_surd(cx a)
+{
+    int64_t p, q;
+    if(c_type(a) == C_NUM) return true;
+    if(c_type(a) == C_POW) return c_type(c_arg(a, 0)) == C_NUM && c_rational(c_arg(a, 1), &p, &q) && q == 2;
+    if(c_type(a) == C_MUL) { for(int i = 0; i < c_n(a); i++) if(!simple_surd(c_arg(a, i))) return false; return true; }
+    return false;
+}
+
+cx cas_csolve(cx eq, int s, bool any)
+{
+    cx f = c_type(eq) == C_REL ? c_sub(c_arg(eq, 0), c_arg(eq, 1)) : eq;
+    for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) return 0;
+    int e0 = cas_error;
+    f = cas_expand(f);
+    cx co[33];
+    int n = cas_poly(f, s, co, 32);
+    if(cas_error || n < 1) { cas_error = e0; return 0; }
+    cx re[33], im[33];
+    for(int k = 0; k <= n; k++) if(!cparts(co[k], &re[k], &im[k])) return 0;
+    bool binom = true, has_im = false;
+    for(int k = 1; k < n; k++) if(!c_is(re[k], 0) || !c_is(im[k], 0)) binom = false;
+    for(int k = 0; k <= n; k++) if(!c_is(im[k], 0)) has_im = true;
+    if(!any && !has_im && !(binom && n >= 3)) return 0;      /* real coefficients: cas_solve does them */
+    cx out[32];
+    if(binom && n >= 2) {
+        /* z^n = w: modulus and argument, then the n roots (de Moivre) */
+        cx lead = c_complex(re[n], im[n]), w = cas_simplify(c_div(c_neg(c_complex(re[0], im[0])), lead));
+        cx wr, wi;
+        if(!cparts(w, &wr, &wi)) return 0;
+        double a = cas_eval(wr, NULL), b = cas_eval(wi, NULL);
+        if(!isfinite(a) || !isfinite(b)) return 0;
+        cas_work("Write it as", c_rel(R_EQ, c_powi(c_sym(s), n), w));
+        if(a == 0 && b == 0) { out[0] = ZERO; cas_work("w=0: the only root is 0", 0); return c_list(out, 1); }
+        cx r = cas_simplify(c_sqrt(cas_simplify(c_add(c_mul(wr, wr), c_mul(wi, wi)))));
+        cas_work("Modulus |w|=", r);
+        double th = atan2(b, a), k12 = th / M_PI * 12;
+        bool nice = fabs(k12 - round(k12)) < 1e-9;
+        int64_t K = (int64_t)llround(k12);              /* theta = K pi/12 when nice */
+        cas_work("Argument arg w=", ang_unit(nice ? c_mul(c_rat(K, 12), c_sym(S_PI)) : c_flt(th)));
+        cx r2 = cas_simplify(c_add(c_mul(wr, wr), c_mul(wi, wi)));
+        cx R = cas_simplify(c_pow(r2, c_rat(1, 2 * n)));       /* |w|^(1/n) = (|w|^2)^(1/2n): 2^(1/6), not (sqrt 2)^(1/3) */
+        bool simpleR = simple_surd(R);
+        double Rv = cas_eval(R, NULL);
+        cas_work("Each root has modulus", R);
+        cx args[32];
+        bool polar[32] = { false };
+        for(int k = 0; k < n && k < 32; k++) {
+            /* (theta + 2k pi)/n, written between -pi and pi */
+            double phi = (th + 2 * M_PI * k) / n;
+            int64_t num = K + 24 * k, den = 12 * n;       /* phi = num/den pi */
+            if(phi > M_PI + 1e-12) { phi -= 2 * M_PI; num -= 2 * den; }
+            /* exact a+bi when the root's angle is a multiple of pi/6 or pi/4 and its modulus a surd */
+            int64_t k12r = (num * 12) % den == 0 ? (num * 12) / den : 1;
+            bool ex = nice && simpleR && (num * 12) % den == 0 && (k12r % 2 == 0 || k12r % 3 == 0);
+            args[k] = nice ? cas_simplify(c_mul(c_rat(num, den), c_sym(S_PI))) : c_flt(phi);
+            cx z = 0;
+            if(ex) {
+                cx cz = c_fn(F_COS, args[k]), sz = c_fn(F_SIN, args[k]);
+                z = cas_simplify(cas_expand(c_add(c_mul(R, cz), c_mul(c_mul(R, sz), c_sym(S_I)))));
+                if(cas_error) { cas_error = e0; z = 0; }
+            }
+            if(!z) { z = flt_root(Rv * cos(phi), Rv * sin(phi)); polar[k] = true; }
+            out[k] = z;
+        }
+        cx au[32];
+        for(int k = 0; k < n && k < 32; k++) au[k] = ang_unit(args[k]);
+        cas_work(cas_angle_unit == 1 ? "Arguments (arg w + 360k)/n:" : "Arguments (arg w + 2\xe6\x4fk)/n:", c_list(au, n < 32 ? n : 32));
+        for(int k = 0; k < n && k < 32; k++) {
+            if(polar[k]) cas_work("Root (modulus, argument):", c_list((cx[]){ R, au[k] }, 2));
+            cas_work("Root:", c_rel(R_EQ, c_sym(s), out[k]));
+        }
+        return c_list(out, n < 32 ? n : 32);
+    }
+    if(n > 4) return 0;
+    /* degree 1 to 4: every root numerically (Durand-Kerner), then exact where p/q or a surd fits */
+    cd c[5], z[4];
+    for(int k = 0; k <= n; k++) c[k] = (cd){ cas_eval(re[k], NULL), cas_eval(im[k], NULL) };
+    for(int k = 0; k <= n; k++) if(!isfinite(c[k].re) || !isfinite(c[k].im)) return 0;
+    for(int k = 0; k <= n; k++) c[k] = cd_div(c[k], c[n]);
+    cd seed = { 0.4, 0.9 };
+    z[0] = (cd){ 1, 0 };
+    for(int k = 1; k < n; k++) z[k] = cd_mul(z[k - 1], seed);
+    for(int it = 0; it < 500; it++) {
+        double moved = 0;
+        for(int k = 0; k < n; k++) {
+            cd p = { 1, 0 };                       /* monic: p(z) by Horner */
+            for(int j = n - 1; j >= 0; j--) { p = cd_mul(p, z[k]); p.re += c[j].re; p.im += c[j].im; }
+            cd d = { 1, 0 };
+            for(int j = 0; j < n; j++) if(j != k) d = cd_mul(d, (cd){ z[k].re - z[j].re, z[k].im - z[j].im });
+            cd step = cd_div(p, d);
+            z[k].re -= step.re; z[k].im -= step.im;
+            moved += fabs(step.re) + fabs(step.im);
+        }
+        if(moved < 1e-15) break;
+    }
+    bool all = true;
+    for(int k = 0; k < n; k++) {
+        cx a = snap_part(z[k].re), b = snap_part(z[k].im), x = 0;
+        if(a && b) {
+            x = c_complex(a, b);
+            cx chk = cas_simplify(cas_expand(cas_subst(f, s, x)));
+            if(cas_error || !c_is(chk, 0)) { cas_error = e0; x = 0; }
+        }
+        if(!x) { x = flt_root(z[k].re, z[k].im); all = false; }
+        out[k] = x;
+    }
+    cas_work(all ? "Every root found numerically, then checked exactly" : "Roots found numerically (decimals)", 0);
+    return c_list(out, n);
+}
+
+
+/* UX3: how many non-real roots a polynomial with real number coefficients has (degree 2 to 12;
+   Durand-Kerner, a root counts as non-real when its imaginary part is clearly not 0); -1: not one */
+int cas_complex_count(cx eq, int s)
+{
+    cx f = c_type(eq) == C_REL ? c_sub(c_arg(eq, 0), c_arg(eq, 1)) : eq;
+    for(int q = 0; q < S_COUNT; q++) if(q != s && q != S_PI && q != S_E && !c_free_of(f, q)) return -1;
+    int e0 = cas_error;
+    cx co[13];
+    int n = cas_poly(cas_expand(f), s, co, 12);
+    if(cas_error || n < 2) { cas_error = e0; return -1; }
+    cd c[13], z[12];
+    for(int k = 0; k <= n; k++) { c[k] = (cd){ cas_eval(co[k], NULL), 0 }; if(!isfinite(c[k].re)) return -1; }
+    for(int k = 0; k <= n; k++) c[k] = cd_div(c[k], (cd){ cas_eval(co[n], NULL), 0 });
+    z[0] = (cd){ 1, 0 };
+    for(int k = 1; k < n; k++) z[k] = cd_mul(z[k - 1], (cd){ 0.4, 0.9 });
+    for(int it = 0; it < 800; it++) {
+        double moved = 0;
+        for(int k = 0; k < n; k++) {
+            cd p = { 1, 0 };
+            for(int j = n - 1; j >= 0; j--) { p = cd_mul(p, z[k]); p.re += c[j].re; p.im += c[j].im; }
+            cd d = { 1, 0 };
+            for(int j = 0; j < n; j++) if(j != k) d = cd_mul(d, (cd){ z[k].re - z[j].re, z[k].im - z[j].im });
+            if(d.re == 0 && d.im == 0) continue;
+            cd st = cd_div(p, d);
+            z[k].re -= st.re; z[k].im -= st.im;
+            moved += fabs(st.re) + fabs(st.im);
+        }
+        if(moved < 1e-15) break;
+    }
+    int nc = 0;
+    for(int k = 0; k < n; k++) if(fabs(z[k].im) > 1e-4 * (1 + fabs(z[k].re))) nc++;
+    return nc;
 }

@@ -140,7 +140,7 @@ HELP = {
  'rform': ('f:e:a sin x + b cos x,?letter:s,?form:n:1 Rsin(x+a) 2 Rsin(x-a) 3 4 Rcos', 'harmonic rsin rcos'),
  'dsolve': ("f:x:dY/dx equals this (in x and Y),?x0:v:the curve passes (x0; y0),?y0:v:the curve passes (x0; y0)", 'differential equation ode separable'),
  'dsolve2': ("a:v:aY''+bY'+cY=f,b:v:aY''+bY'+cY=f,c:v:aY''+bY'+cY=f,?f:e:the right-hand side,?Y0:v:Y at x=0,?D0:v:Y' at x=0", 'second order differential ode'),
- 'binomtest': ('x:n:successes seen,n:n:trials,p:v:p under H0,level:v:like 0.05,?tail:n:1 p<p0  2 p>p0  3 both', 'hypothesis critical region significance'),
+ 'binomtest': ('x:n:successes seen,n:n:trials,p:v:p under H0,level:v:like 0.05,?tail:n:1 \x11 2 < 3 > as Statistics; none: from x', 'hypothesis critical region significance'),
  'compsq': ('f:e:a quadratic,?letter:s', 'completing vertex turning point'),
  'polydiv': ('f:e:the polynomial,divisor:e', 'division quotient remainder algebraic'),
  'sumseries': ('term:e,letter:s:the letter summed over,from:v,to:v', 'sigma'),

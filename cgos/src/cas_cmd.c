@@ -314,6 +314,28 @@ static bool args_check(int h, char const *name, char const *s)
 
 static bool work_ascending;      /* the Working of a series is written in rising powers too */
 
+/* UX3: what CG100+ could not do, and where to go instead (no guessed cause) */
+static bool has_i(cx a)
+{
+    if(!a) return false;
+    if(c_type(a) == C_SYM && c_kind(a) == S_I) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_i(c_arg(a, i))) return true;
+    return false;
+}
+static char const *cant_do(int op, cx a)
+{
+    switch(op) {
+    case OP_SOLVE:
+        if(has_i(a) && !ev_complex) return "It has i: set Complex Mode\nto a+bi in SETTINGS, then EXE";
+        return "Can't solve this exactly:\nEquation > Solver gives a decimal";
+    case OP_TRIGSOLVE: return "Can't solve this exactly:\nEquation > Solver gives a decimal";
+    case OP_INTEGRATE: return "No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb";
+    case OP_DSOLVE: return "Can't solve this differential\nequation exactly";
+    case OP_STATPTS: return "Can't solve dy/dx=0 exactly:\nGraph Solve finds turning points";
+    }
+    return "Can't work this out exactly";
+}
+
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     bool ascending = false;
@@ -334,6 +356,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     cx a = cas_parse_arg(&s), r = 0;
+    char const *typed_why = cas_error ? cas_why : NULL;    /* UX3: 1/0 in what was typed: a known cause */
     if(a) {
         switch(op) {
         case OP_VALUE: r = a; break;
@@ -358,7 +381,14 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             if(v >= 0 && !cas_error) {
                 int nw = cas_work_n();
-                r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
+                if(ev_complex == 1) {
+                    /* UX3: a+bi mode: z^n = w by de Moivre (n >= 3, or w with i) and polynomials with
+                       complex coefficients (up to degree 4): every root */
+                    int e1 = cas_error;
+                    r = cas_csolve(a, v, false);
+                    if(cas_error) { cas_error = e1; r = 0; cas_work_trim(nw); }
+                }
+                if(!r && !cas_error) r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
                 if(!r && !cas_error) { log_solve(a, v); r = cas_solve_more(a, v); }
                 if(!r && !cas_error) {
                     /* CQ1: no exact method: every real root by sign changes */
@@ -367,6 +397,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(r && c_n(r) == 0) r = 0;
                     if(r) cas_work(cas_solve_approx() ? "No exact method. Numerical: sign change search" : "Found by a sign change search, then checked exactly", 0);
                     cas_error = 0;
+                }
+                if(r && !cas_error && c_n(r) == 0) {
+                    /* UX3: never "No Solution" while a sign change search finds a root (x^x=4 said
+                       No Solution: the exact route lost x=2) */
+                    cx r2 = cas_solve_numeric(a, v);
+                    if(cas_error) cas_error = 0, r2 = 0;
+                    if(r2 && c_n(r2) > 0) {
+                        r = r2;
+                        cas_work(cas_solve_approx() ? "No exact method. Numerical: sign change search" : "Found by a sign change search, then checked exactly", 0);
+                    }
                 }
                 if(r && !cas_error && c_n(r) == 0) {
                     cursor_t c = { out, 0 };
@@ -382,6 +422,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 int n = c_n(r), k = 0;
                 for(int i = 0; i < n && k < 64; i++)
                     if(c_free_of(c_arg(r, i), S_I)) keep[k++] = c_arg(r, i);
+                {   /* UX3: say how many complex roots Real mode leaves out (a polynomial) */
+                    int nc = cas_complex_count(a, v);       /* polynomials only: e^x+e^-x=1 has infinitely many */
+                    if(nc > 0) snprintf(cas_note, sizeof cas_note, "+%d complex root%s (Complex Mode: a+bi)", nc, nc > 1 ? "s" : "");
+                }
                 if(n > 0 && k == 0) {
                     cursor_t c = { out, 0 };
                     m2_insert_string(&c, "No Real Roots");
@@ -410,25 +454,45 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             ascending = true;
             break; }
         case OP_BINOMTEST: {
-            /* binomtest(x, n, p0, alpha, tail): tail 1 H1 p<p0, 2 p>p0, 3 p!=p0 (STH01, STH02) */
-            double v[5] = { cas_eval(a, NULL), 0, 0, 0, 1 };
+            /* binomtest(x, n, p0, alpha, tail) (STH01, STH02). UX3: tail as Statistics > Binomial Test's
+               p row: 1 p!=p0, 2 p<p0, 3 p>p0 (before UX3: 1 <, 2 >, 3 both). Left out: the side x is
+               on (x > np0: p > p0; x < np0: p < p0; x = np0: both), said in the first Working line. */
+            double v[5] = { cas_eval(a, NULL), 0, 0, 0, 0 };
             int nv = 1;
             while(*s == ',' && nv < 5) { s++; cx t = cas_parse_arg(&s); if(!t) break; v[nv++] = cas_eval(t, NULL); }
             if(*s == ')') s++;
             binom_result_t br;
-            int n = (int)v[1], tl = (int)v[4];
-            double *w = (nv >= 4 && n >= 1 && n <= BINOM_MAXN) ? malloc((n + 1) * sizeof *w) : NULL;
-            if(!w || *s || tl < 1 || tl > 3 || v[0] != (int)v[0] || v[1] != n
-               || !binom_test((int)v[0], n, v[2], v[3], tl == 1 ? -1 : tl == 2 ? 1 : 2, &br, w)) {
+            int n = (int)v[1], tl = 0;                  /* tl: 1 <, 2 >, 3 both (as the Working below) */
+            char const *why = NULL;
+            if(*s || nv < 4) why = "binomtest needs x, n, p, level (and the tail)";
+            else if(v[1] != n || n < 1 || n > BINOM_MAXN) why = "n must be a whole number from 1 to 2000";
+            else if(v[0] != (int)v[0] || v[0] < 0 || v[0] > n) why = "x must be a whole number from 0 to n";
+            else if(!(v[2] >= 0 && v[2] <= 1)) why = "p must be from 0 to 1";
+            else if(!(v[3] > 0 && v[3] < 1)) why = "The level must be between 0 and 1, like 0.05";
+            else if(nv == 5 && v[4] != 1 && v[4] != 2 && v[4] != 3) why = "Tail: 1 for p\x11, 2 for p<, 3 for p>";
+            double *w = why ? NULL : malloc((n + 1) * sizeof *w);
+            if(!why && !w) why = "Not enough memory for this n";
+            if(!why) {
+                tl = nv == 5 ? (v[4] == 1 ? 3 : v[4] == 2 ? 1 : 2) : v[0] > n * v[2] ? 2 : v[0] < n * v[2] ? 1 : 3;
+                if(!binom_test((int)v[0], n, v[2], v[3], tl == 1 ? -1 : tl == 2 ? 1 : 2, &br, w)) why = "These values do not make a binomial test";
+            }
+            if(why) {
                 free(w);
                 *code = EV_MATH;
-                ev_reason = "binomtest(x, n, p, level, tail 1 < 2 > 3 both)";
+                ev_reason = why;
                 return true;
             }
             free(w);
             char t[80], a1[24], a2[24], a3[24];
             static char const *const h1[3] = { "<", ">", "\x11" };
             ev_num_text(v[2], 6, '-', a1, sizeof a1);
+            if(nv < 5) {
+                /* no tail given: say which one is tested and why */
+                ev_num_text(n * v[2], 6, '-', a2, sizeof a2);
+                snprintf(t, sizeof t, "x = %d %s np = %s: testing H1: p%s%s", (int)v[0], tl == 1 ? "<" : tl == 2 ? ">" : "=", a2,
+                         h1[tl - 1], a1);
+                cas_work(t, 0);
+            }
             snprintf(t, sizeof t, "X~B(%d,%s)", n, a1);
             cas_work(t, 0);
             snprintf(t, sizeof t, "H0: p=%s", a1);
@@ -596,7 +660,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_ZSOLVE:
             r = cas_zsolve(a);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Use Z for z and W for z* (X and Y are taken)"; return true; }
+            if(!r && !cas_error) {
+                *code = EV_MATH;
+                /* UX3: the old reason ("Use Z for z") was shown when Z was used too */
+                ev_reason = c_free_of(a, 25) && c_free_of(a, 22) ? "Use Z for z and W for z* (X and Y are taken)"
+                          : "zsolve does z and z* equations.\nFor z to a power = w: EXE, a+bi";
+                return true;
+            }
             if(r && c_type(r) == C_LIST && c_n(r) == 0) {
                 if(*s == ')') s++;
                 cursor_t c = { out, 0 };
@@ -963,7 +1033,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             r = cas_integrate(a, v);
             if(!r) {
-                if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral found"; return true; }
+                if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb"; return true; }
                 break;
             }
             if(!hi) { indefinite = true; break; }
@@ -977,7 +1047,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     }
     if(*s == ')') s++;
     if(!r || *s || cas_error) {
-        if(cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = "The expression has no value (for example a division by zero)"; }
+        /* UX3: a cause only when it is known (1/0 typed); otherwise what failed and the other route */
+        if(cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = typed_why ? typed_why : cant_do(op, a); }
         if(cas_error == CAS_MEMORY) { *code = EV_MATH; ev_reason = "The expression is too large to work on"; }
         return true;
     }
@@ -1031,8 +1102,40 @@ void cas_render_work(void)
     cas_work_nrows = o;
 }
 
+char cas_note[48];
+
+/* UX3: SHIFT EXE after a symbolic answer: its numbers as decimals ({3+ln(14314)/ln(5)} -> {8.945549862});
+   letters and non-real parts stay as they are. false: no symbolic answer to show */
+static cx to_dec(cx a)
+{
+    int t = c_type(a);
+    if(t == C_LIST || t == C_REL) {
+        int n = c_n(a);
+        cx v[n > 0 ? n : 1];
+        for(int i = 0; i < n; i++) v[i] = to_dec(c_arg(a, i));
+        return t == C_LIST ? c_list(v, n) : c_rel(c_kind(a), v[0], v[1]);
+    }
+    bool constant = true;
+    for(int q = 0; q < S_COUNT; q++) if(q != S_PI && q != S_E && !c_free_of(a, q)) constant = false;
+    if(!constant || t == C_FLT) return a;
+    double d = cas_eval(a, NULL);
+    return isfinite(d) ? c_flt(d) : a;
+}
+bool cas_line_decimal(expr_t *out)
+{
+    if(!cas_ans_symbolic()) return false;
+    cx a = cas_parse("Ans");
+    if(!a || cas_error) return false;
+    cx d = to_dec(a);
+    if(cas_error) return false;
+    m2_clear(out);
+    cas_show(d, out);
+    return true;
+}
+
 bool cas_line(char const *ascii, expr_t *out, int *code)
 {
+    cas_note[0] = 0;
     cas_work_reset();
     cas_work_rows = NULL;
     cas_work_nrows = 0;
