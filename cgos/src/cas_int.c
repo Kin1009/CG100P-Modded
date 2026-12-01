@@ -22,6 +22,10 @@ static char const *method;         /* the first method used (for the working) */
 char const *cas_int_method(void) { return method; }
 
 static cx integ(cx f, int s);
+static cx cq_more(cx f, int s);    /* CQ1: sqrt of a quadratic, even powers, sec^2 by parts, U = e^x */
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 /* u = a*s + b with a != 0 (a, b free of s) */
 static bool linear(cx u, int s, cx *a)
@@ -573,6 +577,8 @@ static cx integ(cx f, int s)
         cas_error = e0;
         if((r = linear_root_sub(f, s, 0, NULL))) { if(!method) method = "Substitution"; break; }
         cas_error = e0;
+        if((r = cq_more(f, s))) break;             /* CQ1 */
+        cas_error = e0;
     } while(0);
     depth--;
     return r;
@@ -634,3 +640,417 @@ cx cas_integrate(cx f, int s)
     if(!F || !checks(F, f, s)) { cas_error = e0; return 0; }
     return F;
 }
+
+//--- CQ1: more integrals; |f| between limits; infinite limits ------------------------------------
+
+/* b = p X^2 + K with X = s + h, p and K numbers (K not 0) */
+static bool quad_parts(cx b, int s, cx *p, cx *X, cx *K, bool *centred)
+{
+    cx c[3];
+    double v;
+    if(cas_poly(b, s, c, 2) != 2 || !num(c[2], &v) || !num(c[0], &v)) return false;
+    if(!num(c[1], &v) && !c_is(c[1], 0)) return false;
+    *p = c[2];
+    *X = c_add(c_sym(s), c_div(c[1], c_mul(c_int(2), c[2])));
+    *K = c_sub(c[0], c_div(c_mul(c[1], c[1]), c_mul(c_int(4), c[2])));
+    *centred = c_is(c[1], 0);
+    return c_type(*K) == C_NUM && !c_is(*K, 0);
+}
+
+/* the integral of sqrt(b), b a quadratic */
+static cx root_quad(cx b, int s)
+{
+    cx p, X, K;
+    bool cen;
+    if(!quad_parts(b, s, &p, &X, &K, &cen)) return 0;
+    double pv = c_float(p), kv = c_float(K);
+    cx half = c_mul(c_rat(1, 2), c_mul(X, c_sqrt(b))), t;
+    char const *how;
+    if(pv < 0 && kv > 0) { t = c_mul(c_div(K, c_mul(c_int(2), c_sqrt(c_neg(p)))), c_fn(F_ASIN, c_mul(X, c_sqrt(c_div(c_neg(p), K))))); how = "Standard result (from x = a sin u)"; }
+    else if(pv > 0 && kv > 0) { t = c_mul(c_div(K, c_mul(c_int(2), c_sqrt(p))), c_fn(F_ASINH, c_mul(X, c_sqrt(c_div(p, K))))); how = "Standard result (from x = a sinh u)"; }
+    else if(pv > 0 && kv < 0) { t = c_mul(c_div(K, c_mul(c_int(2), c_sqrt(p))), c_fn(F_ACOSH, c_mul(X, c_sqrt(c_div(p, c_neg(K)))))); how = "Standard result (from x = a cosh u)"; }
+    else return 0;
+    if(wlog) { wlog = false; cas_work(how, 0); }
+    return c_add(half, t);
+}
+
+/* even powers of sin, cos, sinh, cosh by the double angle */
+static cx even_rewrite(cx a, int s, bool *ch)
+{
+    cx l;
+    int64_t k;
+    if(c_type(a) == C_POW && c_integer(c_arg(a, 1), &k) && k >= 2 && k <= 8 && k % 2 == 0 && c_type(c_arg(a, 0)) == C_FN
+       && linear(c_arg(c_arg(a, 0), 0), s, &l)) {
+        cx u = c_arg(c_arg(a, 0), 0), d = c_mul(c_int(2), u), sq = 0;
+        switch(c_kind(c_arg(a, 0))) {
+        case F_SIN: sq = c_mul(c_rat(1, 2), c_sub(ONE, c_fn(F_COS, d))); break;
+        case F_COS: sq = c_mul(c_rat(1, 2), c_add(ONE, c_fn(F_COS, d))); break;
+        case F_SINH: sq = c_mul(c_rat(1, 2), c_sub(c_fn(F_COSH, d), ONE)); break;
+        case F_COSH: sq = c_mul(c_rat(1, 2), c_add(c_fn(F_COSH, d), ONE)); break;
+        }
+        if(sq) { *ch = true; return c_powi(sq, (int)(k / 2)); }
+    }
+    int n = c_n(a);
+    if(!n) return a;
+    cx v[n];
+    bool any = false;
+    for(int i = 0; i < n; i++) { bool c = false; v[i] = even_rewrite(c_arg(a, i), s, &c); any |= c; }
+    if(!any) return a;
+    *ch = true;
+    return rebuild(a, v);
+}
+
+/* e^(k s) -> TMP^k everywhere (k a number) */
+static cx exp_rewrite(cx a, int s, bool *ch)
+{
+    cx c[2];
+    if(c_type(a) == C_POW && is_sym(c_arg(a, 0), S_E) && cas_poly(c_arg(a, 1), s, c, 1) == 1 && c_is(c[0], 0) && c_type(c[1]) == C_NUM) {
+        *ch = true;
+        return c_pow(c_sym(TMP), c[1]);
+    }
+    int n = c_n(a);
+    if(!n) return a;
+    cx v[n];
+    bool any = false;
+    for(int i = 0; i < n; i++) { bool c2 = false; v[i] = exp_rewrite(c_arg(a, i), s, &c2); any |= c2; }
+    if(!any) return a;
+    *ch = true;
+    return rebuild(a, v);
+}
+
+/* |sum of positive things| without the bars (e^x + 1) */
+static bool positive(cx a)
+{
+    if(c_type(a) == C_NUM) return c_float(a) > 0;
+    if(c_type(a) == C_POW && is_sym(c_arg(a, 0), S_E)) return true;
+    if(c_type(a) == C_ADD || c_type(a) == C_MUL) {
+        for(int i = 0; i < c_n(a); i++) if(!positive(c_arg(a, i))) return false;
+        return true;
+    }
+    return false;
+}
+static cx abs_off(cx a)
+{
+    int n = c_n(a);
+    if(!n) return a;
+    cx v[n];
+    for(int i = 0; i < n; i++) v[i] = abs_off(c_arg(a, i));
+    if(is_fn(a, F_ABS) && positive(v[0])) return v[0];
+    return rebuild(a, v);
+}
+
+static cx cq_more(cx f, int s)
+{
+    int e0 = cas_error;
+    cx p, X, K;
+    bool cen, me = wlog;
+    if(c_type(f) == C_POW && !c_cmp(c_arg(f, 1), c_rat(1, 2))) TRY(root_quad(c_arg(f, 0), s));
+    if(c_type(f) == C_MUL && c_n(f) == 2) {
+        /* x^2/sqrt(b) and 1/(x^2 sqrt(b)), b = p x^2 + K */
+        cx B = c_arg(f, 0), O = c_arg(f, 1);
+        if(!(c_type(B) == C_POW && !c_cmp(c_arg(B, 1), c_rat(-1, 2)))) { cx t = B; B = O; O = t; }
+        if(c_type(B) == C_POW && !c_cmp(c_arg(B, 1), c_rat(-1, 2)) && quad_parts(c_arg(B, 0), s, &p, &X, &K, &cen) && cen
+           && c_type(O) == C_POW && is_sym(c_arg(O, 0), s)) {
+            cx b = c_arg(B, 0);
+            if(c_is(c_arg(O, 1), -2)) {
+                if(wlog) { wlog = false; cas_work("Standard result (from x = a sec u or a sin u)", 0); }
+                return c_neg(c_div(c_sqrt(b), c_mul(K, c_sym(s))));
+            }
+            if(c_is(c_arg(O, 1), 2)) {
+                cx g = c_sub(c_div(c_sqrt(b), p), c_mul(c_div(K, p), B));
+                wlog = false;
+                cx r = integ(g, s);
+                if(cas_error) { cas_error = e0; r = 0; }
+                if(r) { if(me) cas_work("Top rewritten with the bottom:", g); return r; }
+                wlog = me;
+            }
+        }
+    }
+    {
+        bool ch = false;
+        cx g = even_rewrite(f, s, &ch);
+        if(ch) {
+            wlog = false;
+            cx r = integ(cas_expand(g), s);
+            if(cas_error) { cas_error = e0; r = 0; }
+            if(r) { if(me) cas_work("Identity:", g); if(!method) method = "Identities"; return r; }
+            wlog = me;
+        }
+    }
+    if(c_type(f) == C_MUL) {
+        /* by parts with dv = sec^2, cosec^2, sech^2 */
+        cx P = ONE, T = 0, a;
+        bool ok = true;
+        for(int i = 0; i < c_n(f) && ok; i++) {
+            cx x = c_arg(f, i);
+            if(c_free_of(x, s) || is_poly(x, s)) P = c_mul(P, x);
+            else if(!T) T = x;
+            else ok = false;
+        }
+        if(ok && T && !c_is(P, 1) && c_type(T) == C_POW && c_is(c_arg(T, 1), -2) && c_type(c_arg(T, 0)) == C_FN
+           && (is_fn(c_arg(T, 0), F_COS) || is_fn(c_arg(T, 0), F_SIN) || is_fn(c_arg(T, 0), F_COSH)) && linear(c_arg(c_arg(T, 0), 0), s, &a)) {
+            cx V = table(T, s);
+            if(V) {
+                wlog = false;
+                cx vdu = cas_expand(c_mul(cas_diff(P, s), V)), rest = integ(vdu, s);
+                if(cas_error) { cas_error = e0; rest = 0; }
+                if(rest) {
+                    if(me) {
+                        cas_work("By parts: u=", P); cas_work("dv/dx=", T); cas_work("v=", V);
+                        cas_work("uv - \xe6\xbb" "" "v(du/dx)dx, with v(du/dx)=", vdu);
+                    }
+                    if(!method) method = "Parts";
+                    return c_sub(c_mul(P, V), rest);
+                }
+                wlog = me;
+            }
+        }
+    }
+    if(s != TMP) {
+        /* a function of e^x alone: U = e^x */
+        bool ch = false;
+        cx g = exp_rewrite(f, s, &ch);
+        if(ch && c_free_of(g, s)) {
+            g = c_div(g, c_sym(TMP));
+            wlog = false;
+            cx F = integ(g, TMP);
+            if(cas_error) { cas_error = e0; F = 0; }
+            if(F) {
+                cx ex = c_pow(c_sym(S_E), c_sym(s));
+                if(me) {
+                    cas_work("Substitution: U=", ex);
+                    cas_work("dU/dx=", ex);
+                    cas_work("Integral in U:", cas_subst(g, TMP, USYM));
+                    cas_work("Integrated:", cas_subst(F, TMP, USYM));
+                }
+                if(!method) method = "Substitution";
+                F = replace(F, ln_abs(c_sym(TMP)), c_fn(F_LN, c_sym(TMP)));
+                return abs_off(cas_subst(F, TMP, ex));
+            }
+            wlog = me;
+        }
+    }
+    return 0;
+}
+
+static double ival(cx f, int s, double x)
+{
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    sv[s] = x;
+    return cas_eval(f, sv);
+}
+
+/* the limit of e as s goes to +infinity (sign 1) or -infinity (-1).
+   *status: 0 found, 1 no finite limit (it grows), 2 not found */
+cx cas_limit_inf(cx e, int s, int sign, int *status)
+{
+    *status = 0;
+    if(c_free_of(e, s)) return e;
+    double v1 = ival(e, s, sign * 1e4), v2 = ival(e, s, sign * 1e8), v3 = ival(e, s, sign * 1e16);
+    bool conv = isfinite(v1) && isfinite(v2) && isfinite(v3) && fabs(v3 - v2) <= 1e-6 * (1 + fabs(v3)) && fabs(v2 - v1) <= 1e-3 * (1 + fabs(v2));
+    if(!conv) {
+        bool grows = (isinf(v3) || isinf(v2)) || (isfinite(v1) && isfinite(v2) && isfinite(v3) && fabs(v3) > fabs(v2) && fabs(v2) > fabs(v1) && fabs(v3) > 10);
+        *status = grows ? 1 : 2;
+        return 0;
+    }
+    if(fabs(v3) < 1e-9 && fabs(v2) < 1e-5) return ZERO;
+    int st;
+    if(c_type(e) == C_ADD) {
+        cx sum = ZERO;
+        bool ok = true;
+        for(int i = 0; i < c_n(e) && ok; i++) {
+            cx t = cas_limit_inf(c_arg(e, i), s, sign, &st);
+            if(!t || st) ok = false; else sum = c_add(sum, t);
+        }
+        if(ok) return sum;
+    }
+    if(c_type(e) == C_MUL) {
+        cx k = ONE, rest = ONE;
+        for(int i = 0; i < c_n(e); i++) { cx x = c_arg(e, i); if(c_free_of(x, s)) k = c_mul(k, x); else rest = c_mul(rest, x); }
+        if(!c_is(k, 1)) {
+            cx t = cas_limit_inf(rest, s, sign, &st);
+            if(t && !st) return c_mul(k, t);
+        }
+    }
+    if(is_fn(e, F_ATAN)) {
+        double u = ival(c_arg(e, 0), s, sign * 1e8);
+        if(isfinite(u) && fabs(u) > 1e6) return c_mul(c_rat(u > 0 ? 1 : -1, 2), c_sym(S_PI));
+    }
+    if(is_fn(e, F_TANH)) {
+        double u = ival(c_arg(e, 0), s, sign * 1e8);
+        if(isfinite(u) && fabs(u) > 1e6) return c_int(u > 0 ? 1 : -1);
+    }
+    for(int q = 1; q <= 12; q++) {
+        double pr = round(v3 * q), pp = round(v3 * q / M_PI);
+        if(fabs(v3 - pr / q) < 1e-9 * (1 + fabs(v3))) return c_rat((int64_t)pr, q);
+        if(pp != 0 && fabs(v3 - pp * M_PI / q) < 1e-9 * (1 + fabs(v3))) return c_mul(c_rat((int64_t)pp, q), c_sym(S_PI));
+    }
+    *status = 2;
+    return 0;
+}
+
+/* the limit of e as s goes to a from both sides, by values (0 when they do not settle); exact when 0, p/q */
+cx cas_limit_num(cx e, int s, cx a)
+{
+    double av = cas_eval(a, NULL), side[2] = { NAN, NAN };
+    if(!isfinite(av)) return 0;
+    for(int k = 0; k < 2; k++) {
+        double sg = k ? -1 : 1, v1 = ival(e, s, av + sg * 1e-6), v2 = ival(e, s, av + sg * 1e-9), v3 = ival(e, s, av + sg * 1e-12 * (1 + fabs(av)));
+        if(!isfinite(v1) || !isfinite(v2) || !isfinite(v3)) continue;
+        if(fabs(v3 - v2) > 1e-6 * (1 + fabs(v3)) || fabs(v2 - v1) > 1e-3 * (1 + fabs(v2))) return 0;
+        side[k] = v3;
+    }
+    if(isnan(side[0]) && isnan(side[1])) return 0;
+    double v = isnan(side[0]) ? side[1] : side[0];
+    if(!isnan(side[0]) && !isnan(side[1]) && fabs(side[0] - side[1]) > 1e-6 * (1 + fabs(v))) return 0;
+    if(fabs(v) < 1e-7) return ZERO;
+    for(int q = 1; q <= 12; q++) {
+        double pr = round(v * q);
+        if(fabs(v - pr / q) < 1e-7 * (1 + fabs(v))) return c_rat((int64_t)pr, q);
+    }
+    return 0;
+}
+
+static int abs_args(cx a, int s, cx *out, int n, int max)
+{
+    if(c_free_of(a, s)) return n;
+    if(is_fn(a, F_ABS)) {
+        bool dup = false;
+        for(int i = 0; i < n; i++) if(!c_cmp(out[i], c_arg(a, 0))) dup = true;
+        if(!dup && n < max) out[n++] = c_arg(a, 0);
+    }
+    for(int i = 0; i < c_n(a); i++) n = abs_args(c_arg(a, i), s, out, n, max);
+    return n;
+}
+
+/* The integral of f from lo to hi (numbers; S_INF or minus it for an infinite
+   end). |..| is split where its inside is 0; an infinite end is the limit of
+   F(x). *status: 0 a value, 1 it diverges, 2 no integral or limit found,
+   3 f is undefined between the limits. Logs its Working. */
+cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
+{
+    *status = 2;
+    double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL);
+    if(isnan(a) || isnan(b)) return 0;
+    bool ia = isinf(a), ib = isinf(b);
+    if(ia && a > 0) return 0;
+    if(ib && b < 0) return 0;
+    /* defined all the way (the finite part, a wide window of an infinite one) */
+    double wa = ia ? fmin(-60, b - 60) : a, wb = ib ? fmax(60, a + 60) : b;
+    for(int i = 0; i <= 400; i++) {
+        double x = wa + (wb - wa) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
+        if(!isfinite(ival(f, s, x))) { *status = 3; return 0; }
+    }
+    /* breakpoints: where the inside of an |..| is 0 */
+    enum { MAXB = 12 };
+    cx inside[4], bp[MAXB + 2];
+    double bx[MAXB + 2];
+    int na = abs_args(f, s, inside, 0, 4), nb = 0;
+    bp[nb] = lo; bx[nb++] = a;
+    for(int i = 0; i < na; i++) {
+        int e0 = cas_error, nw0 = cas_work_n();
+        cx r = cas_solve_turn(inside[i], s);
+        if(cas_error || !r) { cas_error = e0; r = cas_solve_numeric(inside[i], s); }
+        if(cas_error || !r) { cas_error = e0; r = c_list(NULL, 0); }
+        cas_work_trim(nw0);
+        if(!ia && !ib) {
+            /* every sign change of the inside between the limits; exact from the roots above, p/q or a part of pi */
+            cx found[MAXB];
+            int nf = 0;
+            double px = a, pv = ival(inside[i], s, a);
+            for(int k = 1; k <= 2000 && nf < MAXB; k++) {
+                double x = a + (b - a) * k / 2000, v = ival(inside[i], s, x);
+                if(isfinite(pv) && isfinite(v) && ((pv < 0 && v > 0) || (pv > 0 && v < 0) || (v == 0 && k < 2000))) {
+                    double l = px, h = x, lv = pv;
+                    for(int it = 0; it < 80 && v != 0; it++) {
+                        double m = (l + h) / 2, mv = ival(inside[i], s, m);
+                        if(mv == 0) { l = h = m; break; }
+                        if((lv < 0) == (mv < 0)) { l = m; lv = mv; } else h = m;
+                    }
+                    double root = v == 0 ? x : (l + h) / 2;
+                    cx ex = 0;
+                    for(int j = 0; j < c_n(r) && !ex; j++) if(fabs(cas_eval(c_arg(r, j), NULL) - root) < 1e-9 * (1 + fabs(root))) ex = c_arg(r, j);
+                    for(int q = 1; q <= 12 && !ex; q++) {
+                        double pr = round(root * q), pp = round(root * q / M_PI);
+                        if(fabs(root - pr / q) < 1e-10 * (1 + fabs(root))) ex = c_rat((int64_t)pr, q);
+                        else if(fabs(root - pp * M_PI / q) < 1e-10 * (1 + fabs(root))) ex = c_mul(c_rat((int64_t)pp, q), c_sym(S_PI));
+                    }
+                    found[nf++] = ex ? ex : c_flt(root);
+                }
+                px = x; pv = v;
+            }
+            r = c_list(found, nf);
+        }
+        for(int k = 0; k < c_n(r) && nb < MAXB; k++) {
+            cx v = c_arg(r, k);
+            double x = c_free_of(v, S_I) ? cas_eval(v, NULL) : NAN;
+            if(!(x > a && x < b)) continue;
+            bool dup = false;
+            for(int j = 0; j < nb; j++) if(fabs(bx[j] - x) < 1e-12 * (1 + fabs(x))) dup = true;
+            if(dup) continue;
+            int j = nb++;
+            while(j > 1 && bx[j - 1] > x) { bp[j] = bp[j - 1]; bx[j] = bx[j - 1]; j--; }
+            bp[j] = v; bx[j] = x;
+        }
+    }
+    bp[nb] = hi; bx[nb++] = b;
+    if(na && nb > 2) {
+        cx mid[MAXB];
+        for(int j = 1; j < nb - 1; j++) mid[j - 1] = bp[j];
+        cas_work("Split where the inside of |..| is 0: x=", nb == 3 ? mid[0] : c_list(mid, nb - 2));
+    }
+    cx total = ZERO;
+    for(int j = 0; j + 1 < nb; j++) {
+        double m = isinf(bx[j]) ? bx[j + 1] - 1 : isinf(bx[j + 1]) ? bx[j] + 1 : (bx[j] + bx[j + 1]) / 2;
+        cx g = f;
+        for(int i = 0; i < na; i++) {
+            double v = ival(inside[i], s, m);
+            g = replace(g, c_fn(F_ABS, inside[i]), v < 0 ? c_neg(inside[i]) : inside[i]);
+        }
+        int nw = cas_work_n();
+        cx F = cas_integrate(g, s);
+        if(!F) { *status = 2; return 0; }
+        if(na) {
+            cas_work_trim(nw);
+            cas_work("For", c_rel(R_LT, c_rel(R_LT, bp[j], c_sym(s)), bp[j + 1]));
+            cas_work("the function is", g);
+        }
+        cas_work("F(x)=", F);
+        cx end[2];
+        for(int k = 0; k < 2; k++) {
+            cx at = bp[j + k];
+            if(isinf(bx[j + k])) {
+                int st;
+                end[k] = cas_limit_inf(F, s, bx[j + k] > 0 ? 1 : -1, &st);
+                if(st == 1) cas_work(bx[j + k] > 0 ? "F(x) has no finite limit as x\xe6\x9e\x7f\x53" : "F(x) has no finite limit as x\xe6\x9e\x87\x7f\x53", 0);
+                if(st) { *status = st; return 0; }
+                cas_work(bx[j + k] > 0 ? "As x\xe6\x9e\x7f\x53, F(x)\xe6\x9e" : "As x\xe6\x9e\x87\x7f\x53, F(x)\xe6\x9e", end[k]);
+            }
+            else end[k] = cas_subst(F, s, at);
+        }
+        cx piece = cas_simplify(c_sub(end[1], end[0]));
+        if(piece && !cas_error) piece = cas_simplify(cas_tidy(piece));
+        if(cas_error || !piece) return 0;
+        if(na && nb > 2) cas_work("Integral of this part=", piece);
+        total = c_add(total, piece);
+    }
+    total = cas_simplify(total);
+    if(cas_error || !total) return 0;
+    if(!ia && !ib && b - a <= 200 && cas_main_symbol(total) < 0) {
+        /* the answer against Simpson's rule: one that disagrees is refused */
+        double h = (b - a) / 2000, ends = ival(f, s, a + h * 1e-9) + ival(f, s, b - h * 1e-9), tv = cas_eval(total, NULL), odd = 0, even = 0, quarter = 0;
+        for(int k = 1; k < 2000; k++) {
+            double v = ival(f, s, a + k * h);
+            if(k % 2) odd += v; else if(k % 4) quarter += v; else even += v;
+        }
+        /* 2000 strips, and 1000 from the same values: only when the two agree is the rule trusted */
+        double fine = (ends + 4 * odd + 2 * (even + quarter)) * h / 3, coarse = (ends + 4 * quarter + 2 * even) * 2 * h / 3;
+        if(isfinite(fine) && isfinite(coarse) && isfinite(tv) && fabs(fine - coarse) < 1e-5 * (1 + fabs(fine))
+           && fabs(fine - tv) > 1e-3 * (1 + fabs(fine))) { *status = 2; return 0; }
+    }
+    cas_work(na && nb > 2 ? "Total=" : "F(b)-F(a)=", total);
+    *status = 0;
+    return total;
+}
+

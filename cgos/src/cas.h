@@ -98,12 +98,27 @@ bool cas_solve_approx(void);          /* the last solve gave decimals found nume
 cx cas_integrate(cx f, int sym);      /* an antiderivative (no +C), checked by differentiating; 0 if none found */
 char const *cas_int_method(void);     /* the first method it used, or NULL */
 cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
+/* CQ1: f from lo to hi (S_INF for an infinite end; |..| split at its zeros). *status 0 value, 1 diverges, 2 none found, 3 undefined between */
+cx cas_defint(cx f, int sym, cx lo, cx hi, int *status);
+cx cas_limit_inf(cx e, int sym, int sign, int *status);   /* as sym -> +-infinity: 0 found, 1 grows, 2 not found */
+cx cas_limit_num(cx e, int sym, cx a);                    /* a two-sided limit by values (0, p/q), or 0 */
 
 /* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
    angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
 cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
 /* a sin u + b cos u as R sin(u+-alpha) / R cos(u+-alpha); form 1..4 = sin+, sin-, cos+, cos-, 0 = best */
 cx cas_rform(cx f, int sym, int form, cx half);
+/* CQ1: the angle unit the engines work in; solve( on a trig equation = every root in one turn from 0 (0: not one) */
+extern int cas_angle_unit;            /* 0 radians, 1 degrees, 2 gradians */
+cx cas_trig_half(void);
+bool cas_has_trig(cx a, int sym);
+cx cas_trig_radians(cx f);
+cx cas_solve_trig(cx eq, int sym);
+cx cas_solve_turn(cx eq, int sym);      /* cas_solve; a trig equation: every root in one turn */
+cx cas_solve_numeric(cx eq, int sym);   /* every real root by sign changes, exact where p/q or a root fits; 0: another letter */
+cx cas_tidy(cx a);                      /* |number|, ln of roots and fractions, sqrt(u^2) = |u| */
+cx cas_simplify_more(cx a);             /* simplify( as typed: + rational bottoms, trig identities when shorter */
+cx cas_one_fraction(cx r);              /* a sum of fractions over one factorised bottom */
 
 /* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
    {-2<x<3}); *all = every real number. 0 if it cannot be solved. */

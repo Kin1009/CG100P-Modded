@@ -23,10 +23,89 @@ static void put_int(int64_t n)
     str(b);
 }
 
+/* CQ1: ln 2 + ln 5 is written ln(10), (ln 3 - ln 2)/2 as ln(3/2)/2: the logs
+   of whole numbers in one sum that share everything else become one log,
+   shown through a stand-in symbol */
+#define LN_SYM (S_F0 + 14)
+static int64_t ln_p, ln_q;
+static bool ln_busy;
+
+static bool ln_term(cx t, cx *coef, cx *rest, int64_t *arg)
+{
+    int n = c_type(t) == C_MUL ? c_n(t) : 1;
+    for(int i = 0; i < n; i++) {
+        cx f = c_type(t) == C_MUL ? c_arg(t, i) : t;
+        if(c_type(f) != C_FN || c_kind(f) != F_LN || !c_integer(c_arg(f, 0), arg) || *arg < 2) continue;
+        cx r = c_div(t, f);
+        *coef = c_int(1); *rest = r;
+        if(c_type(r) == C_NUM) { *coef = r; *rest = c_int(1); }
+        else if(c_type(r) == C_MUL && c_type(c_arg(r, 0)) == C_NUM) { *coef = c_arg(r, 0); *rest = c_div(r, *coef); }
+        return true;
+    }
+    return false;
+}
+
+/* the sum a with its like logs as one (0: nothing to join); sets ln_p, ln_q */
+static cx ln_joined(cx a)
+{
+    int n = c_n(a), first = -1, cnt = 0;
+    if(n > 24) return 0;
+    cx coef[24], rest[24];
+    int64_t arg[24], K[24], D = 1, g = 0, p, q;
+    bool in[24];
+    for(int i = 0; i < n; i++) {
+        in[i] = ln_term(c_arg(a, i), &coef[i], &rest[i], &arg[i]);
+        if(in[i] && first < 0) first = i;
+    }
+    if(first < 0) return 0;
+    for(int i = 0; i < n; i++) {
+        in[i] = in[i] && c_cmp(rest[i], rest[first]) == 0;
+        if(!in[i]) continue;
+        cnt++;
+        c_rational(coef[i], &p, &q);
+        int64_t x = D, y = q;
+        while(y) { int64_t m = x % y; x = y; y = m; }
+        if(D / x > 1000 / q) return 0;
+        D = D / x * q;
+    }
+    if(cnt < 2) return 0;
+    for(int i = 0; i < n; i++) {
+        if(!in[i]) continue;
+        c_rational(coef[i], &p, &q);
+        K[i] = p * (D / q);
+        int64_t x = g, y = K[i] < 0 ? -K[i] : K[i];
+        while(y) { int64_t m = x % y; x = y; y = m; }
+        g = x;
+    }
+    int64_t P = 1, Q = 1;
+    for(int i = 0; i < n; i++) {
+        if(!in[i]) continue;
+        int64_t k = K[i] / g, *w = k > 0 ? &P : &Q;
+        if(k < 0) k = -k;
+        if(k > 40) return 0;
+        for(int j = 0; j < k; j++) { if(*w > 1000000000 / arg[i]) return 0; *w *= arg[i]; }
+    }
+    int sign = 1;
+    if(P == 1) { sign = -1; P = Q; Q = 1; }
+    { int64_t x = P, y = Q; while(y) { int64_t m = x % y; x = y; y = m; } P /= x; Q /= x; }
+    if(P == 1 && Q == 1) return 0;
+    cx sum = c_mul(c_rat(sign * g, D), c_mul(c_sym(LN_SYM), rest[first]));
+    for(int i = 0; i < n; i++) if(!in[i]) sum = c_add(sum, c_arg(a, i));
+    ln_p = P; ln_q = Q;
+    return sum;
+}
+
 static void put_sym(int s)
 {
     static char const *const names[S_F0 - 26] = {
         "\x90", "\xE6\x47", "r", "\xE6\x4F", "e", "\x7F\x50", "\x7F\x53", "C", "A", "B", "D", "n" };
+    if(s == LN_SYM && ln_p) {                   /* CQ1: the one log a sum of logs was put into (put_sum) */
+        m2_insert_char(C, TOK_LN);
+        if(ln_q == 1) put_int(ln_p);
+        else { m2_insert_frac(C); put_int(ln_p); m2_right(C); put_int(ln_q); m2_right(C); }
+        str(")");
+        return;
+    }
     if(s >= S_F0) { str(cas_slot_name[s - S_F0] ? cas_slot_name[s - S_F0] : "?"); return; }
     if(s < 26) { char t[2] = { (char)('A' + s), 0 }; str(t); }
     else str(names[s - 26]);
@@ -161,7 +240,12 @@ static void put_factor(cx f)
     case C_FN: put_fn(f); break;
     case C_FLT: put_float(c_float(f)); break;
     case C_NUM: { int64_t p, q; c_rational(f, &p, &q); put_int(p); break; }
-    default: str("("); show(f); str(")"); break;
+    default:
+        if(c_type(f) == C_ADD && !ln_busy) {            /* CQ1: logs that join into one need no brackets */
+            cx j = ln_joined(f);
+            if(j && c_type(j) != C_ADD) { ln_busy = true; show(j); ln_busy = false; ln_p = 0; break; }
+        }
+        str("("); show(f); str(")"); break;
     }
 }
 
@@ -242,6 +326,10 @@ static void put_signed_term(cx t, bool first)
 
 static void put_sum(cx a)
 {
+    if(!ln_busy) {
+        cx j = ln_joined(a);
+        if(j) { ln_busy = true; show(j); ln_busy = false; ln_p = 0; return; }
+    }
     int n = c_n(a), s = main_symbol(a);
     cx t[n];
     int key[n];

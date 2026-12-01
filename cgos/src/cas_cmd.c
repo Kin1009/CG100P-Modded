@@ -60,6 +60,28 @@ static cx number_ans(void)
     return r;
 }
 
+/* CQ1: a limit of integration or of limit(: a value, or infinity: the glyph
+   7F 53 (which the line form writes as ?), with a minus before it, or a
+   number of 1E99 or more as the OS's own lists use */
+static cx limit_arg(char const **s)
+{
+    char const *p = *s;
+    bool neg = *p == '~' || *p == '-';
+    if(neg) p++;
+    int len = (p[0] == 0x7f && p[1] == 0x53) ? 2 : (p[0] == '?') ? 1 : (p[0] == 'o' && p[1] == 'o') ? 2 : 0;
+    if(len && (p[len] == ',' || p[len] == ')' || !p[len])) {
+        *s = p + len;
+        return neg ? c_neg(c_sym(S_INF)) : c_sym(S_INF);
+    }
+    cx v = cas_parse_arg(s);
+    if(v && !cas_error && cas_main_symbol(v) < 0) {
+        double d = cas_eval(v, NULL);
+        if(d >= 1e99) return c_sym(S_INF);
+        if(d <= -1e99) return c_neg(c_sym(S_INF));
+    }
+    return v;
+}
+
 /* a definite integral is exact only if the function is defined all the way:
    look at it on a fine grid between the limits */
 static bool definite_ok(cx f, int v, cx lo, cx hi)
@@ -310,12 +332,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     ev_reason = NULL;
     if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
+    cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     cx a = cas_parse_arg(&s), r = 0;
     if(a) {
         switch(op) {
         case OP_VALUE: r = a; break;
         case OP_EXPAND: r = cas_expand(a); break;
-        case OP_SIMPLIFY: r = cas_simplify(a); break;
+        case OP_SIMPLIFY: r = cas_simplify_more(a); break;       /* CQ1 */
         case OP_TOGETHER: r = cas_together(a); break;
         case OP_FACTOR: r = cas_factor(a); break;
         case OP_SOLVE: {
@@ -333,7 +356,25 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 break;
             }
-            if(v >= 0) { log_solve(a, v); r = cas_solve_more(a, v); }
+            if(v >= 0 && !cas_error) {
+                int nw = cas_work_n();
+                r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
+                if(!r && !cas_error) { log_solve(a, v); r = cas_solve_more(a, v); }
+                if(!r && !cas_error) {
+                    /* CQ1: no exact method: every real root by sign changes */
+                    cas_work_trim(nw);
+                    r = cas_solve_numeric(a, v);
+                    if(r && c_n(r) == 0) r = 0;
+                    if(r) cas_work(cas_solve_approx() ? "No exact method. Numerical: sign change search" : "Found by a sign change search, then checked exactly", 0);
+                    cas_error = 0;
+                }
+                if(r && !cas_error && c_n(r) == 0) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+            }
             if(!r && !cas_error) cas_error = CAS_MATH;
             if(r && !cas_error && !ev_complex) {
                 /* Real mode: complex roots are left out; none real -> say so */
@@ -353,6 +394,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
+            if(r && !cas_error && c_type(a) != C_ADD) r = cas_one_fraction(r);     /* CQ1: a quotient's answer as one fraction */
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
             /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
@@ -705,12 +747,26 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             /* limit(f, a) or limit(f, x, a), a finite */
             cx e[2] = { 0 };
             int ne = 0;
-            while(*s == ',' && ne < 2) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            while(*s == ',' && ne < 2) { s++; e[ne] = limit_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             cx at = ne == 1 ? e[0] : 0;
-            if(ne == 2 && c_type(e[0]) == C_SYM) { v = c_kind(e[0]); at = e[1]; }
+            if(ne == 2 && c_type(e[0]) == C_SYM && c_kind(e[0]) != S_INF) { v = c_kind(e[0]); at = e[1]; }
+            if(at && isinf(cas_eval(at, NULL))) {
+                /* CQ1: as x goes to infinity */
+                int st = 0;
+                r = cas_limit_inf(cas_simplify(a), v, cas_eval(at, NULL) > 0 ? 1 : -1, &st);
+                if(st == 1) { *code = EV_MATH; ev_reason = "No finite limit"; return true; }
+                if(!r && !cas_error) { *code = EV_MATH; ev_reason = "No limit found"; return true; }
+                if(r) cas_work("From the values as x grows", 0);
+                break;
+            }
             if(at) r = cas_limit(a, v, at);
+            if(!r && at && !cas_error) {
+                /* CQ1: no rule fits: the values either side */
+                r = cas_limit_num(a, v, at);
+                if(r) cas_work("From the values close to it on both sides", 0);
+            }
             if(!r && at && cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = "No finite limit"; return true; }
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = at ? "No limit found" : "limit(f, value) or limit(f, x, value)"; return true; }
             break; }
@@ -886,8 +942,25 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_INTEGRATE: {
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
             cx lo = 0, hi = 0;
-            if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s == ',') { s++; hi = cas_parse_arg(&s); } if(!hi) lo = 0; }
+            if(*s == ',') { s++; lo = limit_arg(&s); if(*s == ',') { s++; hi = limit_arg(&s); } if(!hi) lo = 0; }
             if(v < 0 || cas_error) break;
+            if(hi) {
+                /* CQ1: between limits: |..| split at its zeros, an infinite limit as the limit of F(x) */
+                int st = 0;
+                r = cas_defint(a, v, lo, hi, &st);
+                if(st == 1 && !cas_error) {
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, "Diverges");
+                    *code = EV_OK;
+                    return true;
+                }
+                if(!r && !cas_error) {
+                    *code = EV_MATH;
+                    ev_reason = st == 3 ? "The function is undefined between the limits" : "No exact integral found";
+                    return true;
+                }
+                break;
+            }
             r = cas_integrate(a, v);
             if(!r) {
                 if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral found"; return true; }
@@ -897,6 +970,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!definite_ok(a, v, lo, hi)) { *code = EV_MATH; ev_reason = "The function is undefined between the limits"; return true; }
             cas_work("F(x)=", r);
             r = cas_simplify(c_sub(cas_subst(r, v, hi), cas_subst(r, v, lo)));
+            if(r && !cas_error) r = cas_simplify(cas_tidy(r));          /* CQ1: -ln(|sqrt(2)/2|) is ln(2)/2 */
             cas_work("F(b)-F(a)=", r);
             break; }
         }

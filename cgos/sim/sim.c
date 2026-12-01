@@ -361,6 +361,11 @@ int main(int argc, char **argv)
             m2_to_linear(out, lin, sizeof lin);
             fprintf(stderr, "%s\n", lin);
             if(code && ev_reason && getenv("SIM_REASON")) fprintf(stderr, "    %s\n", ev_reason);      /* why (tests/uxtest.py) */
+            if(getenv("SIM_CASTEXT") && !code && cas_ans_symbolic()) {      /* CQ1: the answer in SymPy syntax (tests/cqsweep.py, cqtest.py) */
+                static char ct[4096];
+                cx av = cas_parse("Ans");
+                if(av && cas_text(av, ct, sizeof ct) > 0) fprintf(stderr, "    = %s\n", ct);
+            }
             if(getenv("SIM_WORK"))              /* the Working lines too */
                 for(int w = 0; w < cas_work_n(); w++) {
                     char t[300] = "";
