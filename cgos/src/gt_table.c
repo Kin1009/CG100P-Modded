@@ -31,20 +31,30 @@ void gt_cell_text(double v, char *out, int size)
    Settings > Derivative each is followed by its y' column (DERIV set) */
 #define DERIV 64
 #define NCOLS (2 * NFUNC)
+#define YT 128                 /* GT4: a Param row's Yt column (its Xt column has no flag) */
+#define COLROW(c) ((c) & 63)
 static int table_funcs(int *out)
 {
     int n = 0;
-    for(int i = 0; i < gt_nfn; i++)
+    for(int i = 0; i < gt_nfn; i++) {
+        /* GT4: r= rows give an r column, Param rows Xt and Yt (measured) */
+        bool on = gt_fn[i].on && !m2_empty(gt_fn[i].e);
+        if(on && gt_fn[i].type == GT_R) { out[n++] = i; continue; }
+        if(on && gt_fn[i].type == GT_PARAM) { out[n++] = i; out[n++] = i | YT; continue; }
         if(gt_yfn(i)) {
             out[n++] = i;
             if(gt_derivative) out[n++] = i | DERIV;
         }
+    }
     return n;
 }
 
 /* column c's value at x; slopes are given to 8 decimals */
 static double col_value(int c, double x, bool *ok)
 {
+    func_t const *f = &gt_fn[COLROW(c)];                  /* GT4: theta / T for r= and Param */
+    if(f->type == GT_R) return gt_eval(f->e, 27, x, ok);
+    if(f->type == GT_PARAM) return (c & YT) ? (f->e2 ? gt_eval(f->e2, 19, x, ok) : (*ok = false, 0)) : gt_eval(f->e, 19, x, ok);
     if(!(c & DERIV)) return gt_fval(c, x, ok);
     bool o1, o2;
     double h = 1e-6 * (fabs(x) > 1 ? fabs(x) : 1);
@@ -92,27 +102,38 @@ void gt_readout(int x, int y, uint16_t c, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_MENU, c, t);
 }
 
+static bool linking;               /* GT4: Graph-Link: no tab bar, no value below */
 static void table_screen(bool tabs)
 {
-    os_clear();
+    bool split = gt_set.with_table;          /* GT4: Table with Graph */
+    int sh = split ? 168 : 0;
+    if(split) gt_split_graph();
+    else os_clear();
     os_status(&img_status_list);
     int f[NCOLS], nf = table_funcs(f);
     int cols[4], nc = 1;
     cols[0] = -1;
-    for(int i = gt_tleft; i < nf && nc < 4; i++) cols[nc++] = f[i];
+    for(int i = gt_tleft; i < nf && nc < (split ? 2 : 4); i++) cols[nc++] = f[i];
     int selc = gt_tcol ? gt_tcol - gt_tleft : 0;
-    if(selc > 0 && selc < nc) {
+    if(selc > 0 && selc < nc && !split) {
         if(cols[selc] & DERIV) gt_readout(0, 24, OS_BLACK, "d\xe6\xf0/d\x90");
-        else gt_fn_label(cols[selc]);
+        else gt_fn_label(COLROW(cols[selc]));
     }
     for(int c = 0; c < nc; c++) {
-        int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
-        uint16_t col = c ? gt_fcol(cols[c] & ~DERIV) : OS_BLACK;
+        int x0 = sh + 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
+        uint16_t col = c ? gt_fcol(COLROW(cols[c])) : OS_BLACK;
         char h[8];
         if(c) snprintf(h, sizeof h, "\xE6\xF1%s%d", cols[c] & DERIV ? "'" : "", (cols[c] & ~DERIV) + 1);
         else snprintf(h, sizeof h, "\x90");
+        /* GT4: r1, Xt1 / Yt1, and theta or T over the first column (the first row's kind) */
+        int ty = nf ? gt_fn[COLROW(f[0])].type : GT_Y;
+        if(c && gt_fn[COLROW(cols[c])].type == GT_R) snprintf(h, sizeof h, "r%d", COLROW(cols[c]) + 1);
+        if(c && gt_fn[COLROW(cols[c])].type == GT_PARAM) snprintf(h, sizeof h, "%ct%d", cols[c] & YT ? 'Y' : 'X', COLROW(cols[c]) + 1);
+        if(!c && ty == GT_R) snprintf(h, sizeof h, "\xE6\x47");
+        int nudge = !c && ty == GT_R ? -1 : 0;        /* (measured: the theta sits 1 px left of where an x would) */
+        if(!c && ty == GT_PARAM) snprintf(h, sizeof h, "T");
         int w = os_text_width(OSF_MENU, h);
-        os_text(FR_X + (x0 + x1 + (c ? -3 : -1) - w) / 2, FR_Y + 48, OSF_MENU, col, h);
+        os_text(FR_X + (x0 + x1 + (c ? -3 : -1) - w) / 2 + nudge, FR_Y + 48, OSF_MENU, col, h);
         drect(FR_X + x0, FR_Y + 66, FR_X + x1, FR_Y + 66, 0x001f);
     }
     char big[40] = "";
@@ -120,10 +141,10 @@ static void table_screen(bool tabs)
         int ri = gt_ttop + r, y = 78 + 24 * r;
         double x = gt_tx[ri];
         for(int c = 0; c < nc; c++) {
-            int x0 = 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
-            bool s = (ri == gt_trow && c == selc);
+            int x0 = sh + 48 + 84 * c + FR_DR * c / 3, x1 = x0 + 71;
+            bool s = (ri == gt_trow && c == selc) && !(split && gt_split_graph_on);
             char t[32];
-            uint16_t col = c ? gt_fcol(cols[c] & ~DERIV) : OS_BLACK;
+            uint16_t col = c ? gt_fcol(COLROW(cols[c])) : OS_BLACK;
             bool ok = true;
             double v = c ? col_value(cols[c], x, &ok) : x;
             if(ok) gt_cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
@@ -141,23 +162,23 @@ static void table_screen(bool tabs)
         /* the matrix bracket: a serif only where the table begins or ends */
         int shown = gt_ntx - gt_ttop < 4 ? gt_ntx - gt_ttop : 4;
         int last = 78 + 24 * (shown - 1) + 12;
-        drect(FR_X + 36, FR_Y + 78, FR_X + 36, FR_Y + last, 0x001f);
+        drect(FR_X + sh + 36, FR_Y + 78, FR_X + sh + 36, FR_Y + last, 0x001f);
         int rb = FR_X + at_right(381);         /* the right bracket */
         /* (measured: none while more columns wait to the right) */
         bool right = gt_tleft + nc - 1 >= nf;
         if(right) drect(rb, FR_Y + 78, rb, FR_Y + last, 0x001f);
         if(gt_ttop == 0) {
-            drect(FR_X + 36, FR_Y + 78, FR_X + 42, FR_Y + 78, 0x001f);
+            drect(FR_X + sh + 36, FR_Y + 78, FR_X + sh + 42, FR_Y + 78, 0x001f);
             if(right) drect(rb - 6, FR_Y + 78, rb, FR_Y + 78, 0x001f);
         }
         if(gt_ttop + 4 >= gt_ntx) {
-            drect(FR_X + 36, FR_Y + last, FR_X + 42, FR_Y + last, 0x001f);
+            drect(FR_X + sh + 36, FR_Y + last, FR_X + sh + 42, FR_Y + last, 0x001f);
             if(right) drect(rb - 6, FR_Y + last, rb, FR_Y + last, 0x001f);
         }
         /* the selected value in full, in the maths font */
         int cells = 0, len = 1;
         for(unsigned char const *q = (unsigned char const *)big; *q; q += len) { math_cell(q, &len); cells++; }
-        os_text(FR_X + at_right(381) - 18 * cells, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
+        if(!linking) os_text(FR_X + at_right(381) - 18 * cells, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
     }
     if(tabs) os_tabs(&img_gt_tabs_table);
 }
@@ -299,14 +320,96 @@ static void table_store(void)
 }
 
 /* Table > Tools. Returns the tab to be on afterwards. */
+/* GT4: Table with Graph. Measured: Tools gains Switch Active Window (first)
+   and, once the graph is drawn, Graph-Link; Switch draws the table's points
+   in the half window and makes it the active one (no cell highlighted);
+   there Tools is Switch Active Window, Graph-Link, View Window, Trace, Zoom,
+   Sketch (Trace, Zoom and Sketch are not done here). Graph-Link: a pointer
+   at the table cursor's point, UP / DOWN move both, BACK ends. */
+static void graph_link(void)
+{
+    int f[NCOLS], nf = table_funcs(f);
+    bool was = gt_split_graph_on;
+    gt_split_graph_on = false;
+    if(!gt_tcol) gt_tcol = 1;        /* (measured: the y cell is the one lit) */
+    table_view();
+    key_wait_release();
+    linking = true;
+    while(nf) {
+        gt_no_tabs = true;
+        table_screen(false);
+        gt_no_tabs = false;
+        bool ok = false;
+        double y = 0;
+        if(gt_trow < gt_ntx) {
+            y = col_value(f[0], gt_tx[gt_trow], &ok);
+            if(ok) gt_split_pointer(gt_tx[gt_trow], y);
+        }
+        gt_fn_label(COLROW(f[0]));
+        char v[24], t[32];
+        if(gt_trow < gt_ntx) {
+            ev_num_text(gt_tx[gt_trow], 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
+            gt_readout(0, at_bottom(198), OS_BLACK, t);
+            if(ok) { ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v); gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t); }
+        }
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) break;
+        if(k == K_UP || k == K_DOWN) { gt_table_key(k); table_view(); }
+    }
+    linking = false;
+    gt_split_graph_on = was;
+}
+void gt_split_tools(void)
+{
+    static popitem_t const gt[6] = { { "Switch Active Window", NULL, 0 }, { "Graph-Link", NULL, 0 },
+        { "View Window", NULL, 0 }, { "Trace", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON } };
+    int t = popup_list("Tools", gt, 6, 0, gt_draw_table);
+    if(t == 0) gt_split_graph_on = false;
+    if(t == 1) graph_link();
+    if(t == 2) gt_view_window(gt_draw_table, false);
+}
+static int split_table_tools(void)
+{
+    popitem_t it[10];
+    int map[10], n = 0;
+    it[n] = (popitem_t){ "Switch Active Window", NULL, 0 }; map[n++] = 100;
+    it[n] = (popitem_t){ "Set Table Domain", NULL, 0 }; map[n++] = 0;
+    it[n] = (popitem_t){ "Graph Points", NULL, 0 }; map[n++] = 101;
+    it[n] = (popitem_t){ "Graph Points (Joined)", NULL, 0 }; map[n++] = 102;
+    if(gt_split_pts) { it[n] = (popitem_t){ "Graph-Link", NULL, 0 }; map[n++] = 103; }
+    it[n] = (popitem_t){ "View Window", NULL, 0 }; map[n++] = 3;
+    it[n] = (popitem_t){ "Row", NULL, POP_CHEVRON }; map[n++] = 4;
+    it[n] = (popitem_t){ "Edit", NULL, 0 }; map[n++] = 5;
+    it[n] = (popitem_t){ "Store List", NULL, 0 }; map[n++] = 6;
+    it[n] = (popitem_t){ "Delete", NULL, POP_CHEVRON }; map[n++] = 7;
+    int t = popup_list("Tools", it, n, 0, gt_draw_table);
+    if(t < 0) return -1;
+    t = map[t];
+    if(t == 100) { if(!gt_split_pts) gt_split_pts = 1; gt_split_graph_on = true; return -2; }
+    if(t == 101 || t == 102) {
+        if(gt_view_window(gt_draw_table, true)) { gt_split_pts = t - 100; gt_split_graph_on = true; }
+        return -2;
+    }
+    if(t == 103) { graph_link(); return -2; }
+    return t;
+}
+
 int gt_table_tools(void)
 {
     static popitem_t const tt[8] = { { "Set Table Domain", NULL, 0 }, { "Graph Points", NULL, 0 },
         { "Graph Points (Joined)", NULL, 0 }, { "View Window", NULL, 0 }, { "Row", NULL, POP_CHEVRON },
         { "Edit", NULL, 0 }, { "Store List", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } };
     int t = 0;
+    if(gt_set.with_table) {                 /* GT4 */
+        t = split_table_tools();
+        if(t == -2) return 2;
+        if(t < 0) return 2;
+        goto picked;
+    }
 again:      /* BACK in the Row or Delete list comes back to Tools (measured) */
     t = popup_list("Tools", tt, 8, t, gt_draw_table);
+picked:
     if(t == 0) table_domain();
     if(t == 1 || t == 2) {
         if(gt_view_window(draw_table_bare, true)) { gt_points_mode = t; return 1; }
@@ -352,4 +455,16 @@ void gt_table_key(int k)
     }
     if(gt_tcol == 0 && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) table_edit_x(k);
     table_view();
+}
+
+/* GT4: a row that is on and cannot be tabled: an X= row, or a y= row with a
+   domain or a family (measured: "Invalid Graph Type", then the Function tab) */
+bool gt_table_invalid(void)
+{
+    for(int i = 0; i < gt_nfn; i++) {
+        if(!gt_fn[i].on || m2_empty(gt_fn[i].e)) continue;
+        if(gt_fn[i].type == GT_X) return true;
+        if(gt_fn[i].type == GT_Y && gt_has_form(i)) return true;
+    }
+    return false;
 }

@@ -16,6 +16,7 @@
 #include "osfont.h"
 #include "catalog.h"
 #include "fn_prep.h"
+#include "fn_fnmem.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -1243,6 +1244,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
         { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE5CA, "^(-1)" }, { 0x8C, "deg" },
         { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "`ang" }, { 0xE691, ">" },     /* CX1: the polar mark was "<", which is "less than" */
         { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
+        { 0xE6F1, "`y" },                   /* GT4: the italic y of y1 (fn_fnmem.c) */
         { 0x10, "<=" }, { 0x11, "!=" }, { 0x12, ">=" },
         { 0x9C, "`dg" }, { 0xAC, "`rd" }, { 0xBC, "`gr" },          /* CX1: the angle marks (fn_cplx.c) */
         { 0xBB, "/" },                       /* the linear fraction mark (matrix_ui.c) */
@@ -1361,6 +1363,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
 {
     out[0] = 0;
     ascii_expr(e, out, 0, size);
+    fnmem_prep(out, size);   /* GT4: y1(2) (fn_fnmem.c) */
     fn_prep(out, size);      /* nPr, Rmdr, Ran#, d²/dx², SolveN...: fn_solve.c */
 }
 
