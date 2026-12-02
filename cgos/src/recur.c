@@ -170,8 +170,14 @@ static char const *build_table(void)
         if(rc_seq[i].on) { rc_cols[rc_ncol++] = i; sel |= 1 << i; }
     }
     if(!sel) return "No item is selected";
-    if(dom_start < (pure_general() ? 0 : rc_first)) FAIL("Invalid Setting", "Start is before the first term");
-    if(dom_end <= dom_start) FAIL("Invalid Setting", "End must be more than Start");
+    /* UX6: the reason names the setting (Setup > Set Table Domain) */
+    static char reason[64];
+    if(dom_start < (pure_general() ? 0 : rc_first)) {
+        snprintf(reason, sizeof reason, "Table Start %d is before %c%s", dom_start,
+                 rc_type == RT_AB1 ? 'v' : 'u', sub_digit[rc_first]);
+        FAIL("Invalid Setting", reason);
+    }
+    if(dom_end <= dom_start) FAIL("Invalid Setting", "Table End must be > Start");
 
     /* what the selected formulas need: referring to a later term or to a
        sequence with no formula is a Syntax ERROR */
@@ -602,6 +608,12 @@ static void setup_menu(void)
             int c = pick_list("Setup > First Term", firsts, 2, rc_first, draw_sequences);
             if(c < 0) continue;
             if(c != rc_first) { rc_first = c; have_table = false; rg_reset(); }
+            /* CG100+ (UX6): the Table starts at the first term (the OS keeps Start 0 and
+               the Table says Invalid Setting) */
+            if(os_extras && dom_start < rc_first) {
+                dom_start = rc_first;
+                if(dom_end <= dom_start) dom_end = dom_start + 5;
+            }
             return;
         }
         case 2: rg_view_window(draw_sequences, false); break;
@@ -681,6 +693,19 @@ static void behind_edit(void) { draw_sequences(); }
 /* Edit row i. first: the key that starts it afresh, or -1 (edit what is
    there); with: what a menu picked, to start it with. BACK and AC put it
    back as it was. */
+/* UX6: does a formula hold Casio's x (the x key types 0x90)? In Recursion x is
+   not the sequence's term: a trap the real OS lets pass in silence */
+static bool has_x(expr_t const *e)
+{
+    if(!e) return false;
+    for(int i = 0; i < e->n; i++) {
+        item_t const *t = &e->it[i];
+        if(t->kind == IT_CHAR && t->code == 0x90) return true;
+        if(has_x(t->a) || has_x(t->b) || has_x(t->c) || has_x(t->d)) return true;
+    }
+    return false;
+}
+
 static void edit_row(int i, int first, expr_t const *with)
 {
     row_t r[9];
@@ -725,6 +750,19 @@ static void edit_row(int i, int first, expr_t const *with)
     m2_free(keep);
     have_table = false;
     rg_reset();
+    /* CG100+ (UX6): one line about x, as the formula is entered */
+    if(os_extras && !r[i].part && has_x(*pe)) {
+        char t1[32], t2[48];
+        if(pure_general()) {
+            snprintf(t1, sizeof t1, "x is not n here:");
+            snprintf(t2, sizeof t2, "n is in CATALOG > Recursion");
+        }
+        else {
+            snprintf(t1, sizeof t1, "x is not %c\xE5\xDE here:", "uvw"[r[i].seq]);
+            snprintf(t2, sizeof t2, "%c\xE5\xDE is in CATALOG > Recursion", "uvw"[r[i].seq]);
+        }
+        popup_message(t1, t2, draw_sequences);
+    }
     int nr = list_rows(r);
     fsel = i + 1 < nr ? i + 1 : nr;
 }

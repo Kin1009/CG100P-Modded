@@ -13,11 +13,17 @@
 #include "statdist.h"
 #include "stattests.h"
 #include "x_statnotes.h"
+#include "matrix_ui.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* CG100+ (UX6): the Two-Way test's tables, row by column as the Observed matrix:
+   tw_show 1 the expected frequencies, 2 each cell's (O-E)^2/E; 0 neither */
+static int tw_show, tw_rows, tw_cols;
+static double *tw_obs, *tw_exp;
 
 #define MU "\xe6\x4b"
 #define SIG "\xe6\x51"
@@ -246,14 +252,22 @@ void st_open(int f, bool interval)
     case 'C': stat_colour_popup(&colour); break;
     case 'O': case 'W': {
         /* the matrices A to Z (the OS's own picker: not captured) */
-        static char s[26][8];
-        char const *items[26];
+        static char s[27][16];
+        char const *items[27];
         for(int i = 0; i < 26; i++) {
             snprintf(s[i], sizeof s[i], "Mat %c", 'A' + i);
             items[i] = s[i];
         }
         int *m = c == 'O' ? &mat_obs : &mat_exp;
-        r = choose_of(c == 'O' ? "Observed:" : "Expected:", items, 26, *m, *m);
+        /* CG100+ (UX6): a last row types the Observed table here, in Calculate's matrix
+           editor (its size first when it is empty), then comes back to this form */
+        int ed = os_extras && c == 'O';
+        if(ed) { snprintf(s[26], sizeof s[26], "Edit Mat %c", 'A' + *m); items[26] = s[26]; }
+        r = choose_of(c == 'O' ? "Observed:" : "Expected:", items, 26 + ed, *m, *m);
+        if(ed && r == 26) {
+            if(mat_ui_list_key(false, *m, K_OK, stat_draw_form)) stat_go_home = true;
+            break;
+        }
         if(r >= 0) *m = r;
         break;
     }
@@ -746,8 +760,13 @@ static char const *test_(int kd)
         if(!e) return "Memory ERROR";
         why = st_twoway(rows, cols, o->v, e, &r);
         if(!why && !vars_set_mat(mat_exp, rows, cols, e)) why = "Memory ERROR";
-        free(e);
-        if(why) return why;
+        if(why) { free(e); return why; }
+        /* UX6: kept for the Expected and Contribution tables */
+        free(tw_exp); free(tw_obs);
+        tw_exp = e;
+        tw_obs = malloc((size_t)rows * cols * sizeof *tw_obs);
+        tw_rows = tw_obs ? rows : 0; tw_cols = cols;
+        if(tw_obs) memcpy(tw_obs, o->v, (size_t)rows * cols * sizeof *tw_obs);
         stat_results_clear(kinds[kd].name);
         test_head(kd, "\xe6\x56\xe5\xc2", &r, SD_CHI2, r.df, 0);
         num_line("df", r.df);
@@ -898,20 +917,25 @@ bool st_form_graphs(void)
    its whole value is in the maths font on row 168 */
 static int tcol, trow, tleft, ttop;
 static bool cells_shown;                /* the model fit's table, not ANOVA's */
-
 static void table_reset(void)
 {
     tcol = trow = tleft = ttop = 0;
     cells_shown = false;
+    tw_show = 0;
 }
 
-static int table_cols(void) { return cells_shown ? 3 : 5; }
-static int table_rows(void) { return cells_shown ? fit->cells : anova.rows; }
-#define TVIS (cells_shown ? 3 : 4)      /* columns in view */
+static int table_cols(void) { return tw_show ? tw_cols : cells_shown ? 3 : 5; }
+static int table_rows(void) { return tw_show ? tw_rows : cells_shown ? fit->cells : anova.rows; }
+#define TVIS (tw_show || cells_shown ? 3 : 4)      /* columns in view */
 
 /* false: the cell is empty */
 static bool table_value(int r, int c, double *v)
 {
+    if(tw_show) {
+        double o = tw_obs[r * tw_cols + c], e = tw_exp[r * tw_cols + c];
+        *v = tw_show == 1 ? e : e != 0 ? (o - e) * (o - e) / e : 0;
+        return true;
+    }
     if(cells_shown) {
         *v = c == 0 ? fit->obs[r] : c == 1 ? fit->exp[r] : fit->cntrb[r];
         return true;
@@ -938,6 +962,7 @@ static void cell_name(int r, char *out, int size)
 
 static void row_name(int r, char *out, int size)
 {
+    if(tw_show) { snprintf(out, size, "Row %d", r + 1); return; }
     if(cells_shown) { cell_name(r, out, size); return; }
     char k = anova.kind[r];
     snprintf(out, size, "%s", k == 'E' ? "ERR" : k == 'X' ? "AB" : k == 'A' ? "A" : "B");
@@ -963,19 +988,22 @@ void st_table_draw(void)
 {
     static char const *const an_heads[5] = { "df", "ss", "ms", "F", "P" };
     static char const *const cell_heads[3] = { "O", "E", "(O-E)\xe5\xc2/E" };
-    int nc = table_cols(), nr = table_rows(), vis = TVIS, first = cells_shown ? 120 : 36;
+    int nc = table_cols(), nr = table_rows(), vis = TVIS, first = cells_shown || tw_show ? 120 : 36;
     if(tcol < tleft) tleft = tcol;
     if(tcol >= tleft + vis) tleft = tcol - vis + 1;
     if(trow < ttop) ttop = trow;
     if(trow >= ttop + 4) ttop = trow - 3;
     int shown = nr < 4 ? nr : 4, bottom = 69 + 24 * (shown < 2 ? 2 : shown);
     stat_draw_blank();
-    tput(0, 24, OSF_MATH, 0x001f, cells_shown ? "Expected Cells" : "ANOVA");
+    tput(0, 24, OSF_MATH, 0x001f, tw_show == 1 ? "Expected Frequencies" : tw_show == 2 ? "Contribution (O-E)\xe5\xc2/E"
+                                  : cells_shown ? "Expected Cells" : "ANOVA");
     for(int k = 0; k <= vis; k++) tbar(first + 84 * k, 48, first + 84 * k, bottom, OS_BLACK);
     tbar(0, 72, first + 84 * vis, 72, OS_BLACK);
     for(int k = 0; k < vis && tleft + k < nc; k++) {
         int c = tleft + k, x = first + 84 * k;
-        char const *h = cells_shown ? cell_heads[c] : an_heads[c];
+        char const *h = cells_shown ? cell_heads[c] : an_heads[c < 5 ? c : 0];
+        char hb[12];
+        if(tw_show) { snprintf(hb, sizeof hb, "Col %d", c + 1); h = hb; }
         int w = os_text_width(OSF_MENU, h), hx = x + 42 - w / 2;
         if(!k && tleft) { stat_arrow(x + 13, 57, true); hx = x + 32; }
         if(k == vis - 1 && c + 1 < nc) { stat_arrow(x + 61, 57, false); hx = x + 37; }
@@ -992,7 +1020,11 @@ void st_table_draw(void)
             if(sel) tbar(x + 12, y + 2, x + 83, y + 22, OS_BLACK);
             double v;
             if(!table_value(r, c, &v)) continue;
-            stat_fit_text(v, 6, t, sizeof t);
+            if(tw_show && v >= 0 && v < 200000) {      /* 4 d.p., zeros kept: 1.8240 (UX6) */
+                int q = (int)(v * 1e4 + 0.5);
+                snprintf(t, sizeof t, "%d.%04d", q / 10000, q % 10000);
+            }
+            else stat_fit_text(v, 6, t, sizeof t);
             tput(x + 84 - os_text_width(OSF_MENU, t), y + 5, OSF_MENU,
                  sel ? OS_WHITE : OS_BLACK, t);
         }
@@ -1090,18 +1122,29 @@ void st_result_tools(void)
 {
     void (*behind)(void) = st_view == SV_TABLE ? st_table_draw : stat_draw_results;
     bool lr = run_kind == SK_LR && !cells_shown;
-    popitem_t it[4];
-    int n = 0, ia = -1;
+    popitem_t it[6];
+    int n = 0, ia = -1, ie = -1, ic = -1, ir = -1;
     if(lr) it[n++] = (popitem_t){ "Save Function", NULL, 0 };
     it[n++] = (popitem_t){ "Save Result in List", NULL, 0 };
     if(lr) it[n++] = (popitem_t){ "Save Residuals in List", NULL, 0 };
     if(run_kind == SK_MODEL)            /* CG100+ */
         it[n++] = (popitem_t){ cells_shown ? "Show Results" : "Show Expected & Cells", NULL, 0 };
+    if(os_extras && run_kind == SK_TW && tw_rows) {     /* CG100+ (UX6): the tables behind the answer */
+        if(tw_show != 1) { ie = n; it[n++] = (popitem_t){ "Expected Frequencies", NULL, 0 }; }
+        if(tw_show != 2) { ic = n; it[n++] = (popitem_t){ "Contributions", NULL, 0 }; }
+        if(tw_show) { ir = n; it[n++] = (popitem_t){ "Show Results", NULL, 0 }; }
+    }
     if(os_extras) { ia = n; it[n++] = (popitem_t){ "Assumptions", NULL, 0 }; }     /* CG100+ (STW1) */
     popup_whole_frame = true;
     int r = popup_list("Tools", it, n, 0, behind);
     popup_whole_frame = false;
     if(r < 0) return;
+    if(r >= 0 && (r == ie || r == ic || r == ir)) {
+        tw_show = r == ie ? 1 : r == ic ? 2 : 0;
+        st_view = tw_show ? SV_TABLE : SV_TEXT;
+        tcol = trow = tleft = ttop = 0;
+        return;
+    }
     if(r == ia) {
         sn_test_assumptions(&(sn_test_t){ run_kind, p0, ex[0], num[0], ex[1], num[1], mu0, sigma[0], tlevel, clevel, pooled });
         return;

@@ -31,6 +31,7 @@
 #include "vars.h"
 #include "x_formula.h"
 #include "x_statnotes.h"
+bool stat_binom_from(double x, double n, double p, int tail);     /* stat.c (UX6) */
 
 #include <stdio.h>
 #include <string.h>
@@ -1682,10 +1683,18 @@ static void key_setup(int k)
         /* CG100+ (Normal): the Formula Solver's two Normal forms, after Casio's item */
         static popitem_t const tools[3] = { { "Input Descriptions", NULL, 0 },
             { "Find x, P, \xe6\x4b or \xe6\x51", NULL, 0 }, { "Find \xe6\x4b and \xe6\x51", NULL, 0 } };
-        popitem_t tl[4] = { tools[0], tools[1], tools[2], { "Conditions", NULL, 0 } };     /* CG100+ (STW1) */
-        int nt = os_extras && dsel == D_NORMAL ? 3 : 1, ic = -1;
+        popitem_t tl[5] = { tools[0], tools[1], tools[2], { "Conditions", NULL, 0 } };     /* CG100+ (STW1) */
+        int nt = os_extras && dsel == D_NORMAL ? 3 : 1, ic = -1, ih = -1;
         if(os_extras && dsel <= D_GEOMETRIC) { tl[nt] = tl[3]; ic = nt++; }
+        /* CG100+ (UX6): the binomial test from these numbers (Statistics' form, filled in) */
+        if(os_extras && dsel == D_BINOMIAL && !st[dsel].list) { tl[nt] = (popitem_t){ "Hypothesis Test", NULL, 0 }; ih = nt++; }
         int r = menu("Tools", tl, nt, 0, behind_setup);
+        if(r >= 0 && r == ih) {
+            setup_t const *s = &st[dsel];
+            int tail = s->tail == TAIL_GE ? 2 : s->tail == TAIL_LE ? 1 : -1;
+            if(stat_binom_from(s->tail == TAIL_RANGE ? s->lo : s->x, s->p[0], s->p[1], tail)) go_home = true;
+            return;
+        }
         if(r >= 0 && r == ic) {
             sn_dist_conditions(dsel, st[dsel].p, st[dsel].lo, st[dsel].hi, st[dsel].tail == TAIL_RANGE && !st[dsel].list);
             return;

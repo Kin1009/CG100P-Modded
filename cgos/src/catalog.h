@@ -20,7 +20,7 @@ void cat_token_ascii(uint16_t code, char *out, int size);
 /* ---- CG100+: command help. One table (tools/mkcatalog.py HELP) feeds the
    hint bar, the argument check in cas_cmd.c and the search. ---- */
 #define CAT_ARGS_MAX 8
-typedef struct { char name[16]; char type; bool opt; char note[48]; } cat_arg_t;
+typedef struct { char name[16]; char type; bool opt; char note[64]; } cat_arg_t;
 /* The help row of a CG100+ command given as "circle3(", or -1 */
 int cat_help_by_name(char const *name);
 /* Its arguments (at most max are written; the count is returned); *more: others may follow */

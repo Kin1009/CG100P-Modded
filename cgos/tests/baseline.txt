@@ -28,3 +28,4 @@ tpl1test 141 141
 gt5test 28 28
 statvartest 84 84
 notestest 52 52
+ux6test 848 848

@@ -1,6 +1,7 @@
 /* CG100+: Graph&Table, the Table tab (and Table Setting, Store List). */
 #include "gt.h"
 #include "vars.h"
+#include "settings.h"
 
 double gt_tstart = 1, gt_tend = 5, gt_tstep = 1;
 double gt_tx[NTABLE];
@@ -459,6 +460,21 @@ void gt_table_key(int k)
 
 /* GT4: a row that is on and cannot be tabled: an X= row, or a y= row with a
    domain or a family (measured: "Invalid Graph Type", then the Function tab) */
+/* UX6: with Error Reasons (extras), the row the Table cannot show; NULL otherwise */
+char const *gt_table_invalid_why(void)
+{
+    static char t[40];
+    if(!os_extras || !set_reasons) return NULL;
+    for(int i = 0; i < gt_nfn; i++) {
+        if(!gt_fn[i].on || m2_empty(gt_fn[i].e)) continue;
+        if(gt_fn[i].type == GT_X || (gt_fn[i].type == GT_Y && gt_has_form(i))) {
+            snprintf(t, sizeof t, "Table: turn row %d off", i + 1);
+            return t;
+        }
+    }
+    return NULL;
+}
+
 bool gt_table_invalid(void)
 {
     for(int i = 0; i < gt_nfn; i++) {

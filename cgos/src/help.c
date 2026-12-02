@@ -111,7 +111,7 @@ static char const *const help_page[] = {
     "A test's result ends with H0, H1 and the conclusion in words.",
     "Distribution > Normal > TOOLS: find x, P, mu or sigma.",
     "#The commands",
-    "Each is typed as shown. [ ] marks what can be left out.",
+    "Each is typed as shown. What comes after \"if you like\" can be left out.",
     "@CMD",
     NULL
 };
