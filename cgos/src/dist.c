@@ -31,6 +31,7 @@
 #include "vars.h"
 #include "x_formula.h"
 #include "x_statnotes.h"
+#include "x_eqx.h"
 bool stat_binom_from(double x, double n, double p, int tail);     /* stat.c (UX6) */
 
 #include <stdio.h>
@@ -179,6 +180,9 @@ static void status_bar(void)
              77, 0, 25, 23);
 }
 
+/* HOMES3: the screens x_eqx.c draws for Distribution */
+void dist_blank(void) { blank(); status_bar(); }
+
 static void scrollbar(int slots, int vis, int top)
 {
     if(slots <= vis) return;
@@ -269,21 +273,33 @@ static void cut10(double v, char *out, int size)
 
 //--- Select -------------------------------------------------------------------------
 
+/* CG100+ (HOMES3): Discrete (Table) and Continuous pdf after Casio's types (x_eqx.c);
+   xsel: the one lit (-1: one of Casio's, dsel) */
+static int xsel = -1;
+static int nselect(void) { return D_COUNT + (os_extras ? XQ_NDIST : 0); }
+
 static void draw_select(void)
 {
-    if(dsel < ltop) ltop = dsel;
-    if(dsel > ltop + 2) ltop = dsel - 2;
+    if(!os_extras) xsel = -1;
+    int cur = xsel >= 0 ? D_COUNT + xsel : dsel;
+    if(cur < ltop) ltop = cur;
+    if(cur > ltop + 2) ltop = cur - 2;
     blank();
     status_bar();
     put_text(0, 24, OSF_MATH, BLUE, "Select Distribution");
     for(int k = 0; k < 3; k++) {
         int i = ltop + k, y = 48 + 48 * k;
-        bool s = (i == dsel);
+        bool s = (i == cur);
         if(s) bar(0, y, at_right(378), y + 47, OS_BLACK);
+        if(i >= D_COUNT) {
+            put_text(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, xq_dist_name(i - D_COUNT));
+            xq_dist_icon(i - D_COUNT, at_right(304), y, s);
+            continue;
+        }
         put_text(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, info[i].name);
         part(at_right(304), y, &img_dist_icons, 0, 48 * (i + (s ? D_COUNT : 0)), 72, 48);
     }
-    scrollbar(D_COUNT, 3, ltop);
+    scrollbar(nselect(), 3, ltop);
     os_tabs(&img_dist_tabs_select);
 }
 
@@ -1662,11 +1678,16 @@ static void enter_setup(void)
 
 static void key_select(int k)
 {
-    if(k == K_UP) dsel = (dsel + D_COUNT - 1) % D_COUNT;
-    if(k == K_DOWN) dsel = (dsel + 1) % D_COUNT;
-    if(k == K_PGUP) dsel = dsel > 3 ? dsel - 3 : 0;
-    if(k == K_PGDOWN) dsel = dsel + 3 < D_COUNT ? dsel + 3 : D_COUNT - 1;
-    if(k >= 0 && (k == K_OK || k == K_EXE || k == K_RIGHT || k == K_NEXTTAB)) enter_setup();
+    int n = nselect(), cur = xsel >= 0 ? D_COUNT + xsel : dsel;
+    if(k == K_UP) cur = (cur + n - 1) % n;
+    if(k == K_DOWN) cur = (cur + 1) % n;
+    if(k == K_PGUP) cur = cur > 3 ? cur - 3 : 0;
+    if(k == K_PGDOWN) cur = cur + 3 < n ? cur + 3 : n - 1;
+    if(cur >= D_COUNT) xsel = cur - D_COUNT; else { xsel = -1; dsel = cur; }
+    if(k >= 0 && (k == K_OK || k == K_EXE || k == K_RIGHT || k == K_NEXTTAB)) {
+        if(xsel >= 0) { if(xq_dist(xsel, draw_select)) go_home = true; key_wait_release(); }
+        else enter_setup();
+    }
 }
 
 static void key_setup(int k)
@@ -1683,12 +1704,22 @@ static void key_setup(int k)
         /* CG100+ (Normal): the Formula Solver's two Normal forms, after Casio's item */
         static popitem_t const tools[3] = { { "Input Descriptions", NULL, 0 },
             { "Find x, P, \xe6\x4b or \xe6\x51", NULL, 0 }, { "Find \xe6\x4b and \xe6\x51", NULL, 0 } };
-        popitem_t tl[5] = { tools[0], tools[1], tools[2], { "Conditions", NULL, 0 } };     /* CG100+ (STW1) */
+        popitem_t tl[8] = { tools[0], tools[1], tools[2], { "Conditions", NULL, 0 } };     /* CG100+ (STW1) */
         int nt = os_extras && dsel == D_NORMAL ? 3 : 1, ic = -1, ih = -1;
         if(os_extras && dsel <= D_GEOMETRIC) { tl[nt] = tl[3]; ic = nt++; }
         /* CG100+ (UX6): the binomial test from these numbers (Statistics' form, filled in) */
         if(os_extras && dsel == D_BINOMIAL && !st[dsel].list) { tl[nt] = (popitem_t){ "Hypothesis Test", NULL, 0 }; ih = nt++; }
+        /* CG100+ (HOMES3): least n for P(at least one), the r-th success on trial n (x_eqx.c), after ux6's */
+        int il = -1;
+        if(os_extras && (dsel == D_BINOMIAL || dsel == D_GEOMETRIC)) {
+            tl[nt] = (popitem_t){ "Least n", NULL, 0 }; il = nt++;
+            tl[nt++] = (popitem_t){ "r-th Success", NULL, 0 };
+        }
         int r = menu("Tools", tl, nt, 0, behind_setup);
+        if(il >= 0 && (r == il || r == il + 1)) {
+            if(xq_dist_tool(r - il, st[dsel].p[dsel == D_BINOMIAL ? 1 : 0], behind_setup)) go_home = true;
+            return;
+        }
         if(r >= 0 && r == ih) {
             setup_t const *s = &st[dsel];
             int tail = s->tail == TAIL_GE ? 2 : s->tail == TAIL_LE ? 1 : -1;

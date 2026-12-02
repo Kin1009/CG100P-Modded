@@ -13,7 +13,10 @@
    Input Descriptions (Setup, as Distribution's) and Show Working (Result).
    The maths is the Calculate commands' own (cas_line on trigsolve( etc.),
    so the answers, the roots rejected where the equation is undefined and the
-   Working are the same as there; Calculate's Ans is not changed. */
+   Working are the same as there; Calculate's Ans is not changed.
+   HOMES3: Differential Equation (First Order, Second Order, Two Equations,
+   TOOLS > Form a DE, Solve It), Distribution's Discrete (Table) and
+   Continuous pdf, Binomial / Geometric > TOOLS > Least n, r-th Success. */
 
 #include "os.h"
 #include "osfont.h"
@@ -54,7 +57,8 @@ extern char working_title[48];
 
 enum { F_EQ, F_EXPR, F_NUM, F_ANGLE, F_WHOLE,
        F_HEAD,                  /* HOMES2: a heading over the rows after it (a point, a vector): not a field */
-       F_GIVEN };               /* HOMES2: what was typed elsewhere (the Polynomial editor's f(x)): shown, not edited */
+       F_GIVEN,                 /* HOMES2: what was typed elsewhere (the Polynomial editor's f(x)): shown, not edited */
+       F_CHOICE };              /* HOMES3: one of the options in tag ('|' between them), picked from a list */
 enum { D_NONE, D_FROM, D_TO, D_STEPS, D_STRIPS };       /* its value while it is empty */
 
 typedef struct {
@@ -76,7 +80,11 @@ enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
        /* HOMES2: Equation > Polynomial > TOOLS (the editor's coefficients) */
        X_DIVA, X_DIVL, X_DIVQ, X_FACTOR, X_RPK, X_RPPLUS, X_RPINV, X_RPSQ,
        /* HOMES2: Calculate > Matrix > TOOLS > With Letters (the result only) */
-       X_MDET, X_MINV, X_COUNT };
+       X_MDET, X_MINV,
+       /* HOMES3: Equation > Differential Equation, and TOOLS > Form a DE */
+       X_DE1, X_DE2, X_DESYS, X_DE1F, X_FPROP, X_FTANK, X_FFORCE, X_FRATES,
+       /* HOMES3: Distribution's extra types, and Binomial / Geometric > TOOLS */
+       X_DTABLE, X_CPDF, X_LEASTN, X_RTH, X_COUNT };
 
 /* a point or vector: a heading, then x=, y=, z= (z empty: 2D) */
 #define VEC(head, tag, d1) { head, F_HEAD, D_NONE, 0, d1, tag }, { "x=", F_NUM, D_NONE, 0, NULL, NULL }, \
@@ -157,9 +165,66 @@ static form_t const forms[X_COUNT] = {
     [X_RPSQ] = { AL SQ, "New Roots " AL SQ, 1, { FX } },
     [X_MDET] = { "Determinant", "Determinant", 0, { { 0 } } },
     [X_MINV] = { "Inverse", "Inverse", 0, { { 0 } } },
+    [X_DE1] = { "First Order", "First Order DE", 4, {
+        { "dy/dx=", F_EXPR, D_NONE, 0, "dy/dx: what it equals, in x\nand Y, e.g. xY or x+Y", NULL },
+        { "Starts at (empty: general)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "x=", F_NUM, D_NONE, 1, "x, y: a point the curve goes\nthrough, e.g. x=0, y=2", NULL },
+        { "y=", F_NUM, D_NONE, 1, "Both empty: the general\nsolution, with a constant", NULL } } },
+    [X_DE2] = { "Second Order", "Second Order DE", 8, {
+        { "ay''+by'+cy=f(x)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "a=", F_NUM, D_NONE, 0, "a: the number in front of y''", NULL },
+        { "b=", F_NUM, D_NONE, 0, "b: the number in front of y'", NULL },
+        { "c=", F_NUM, D_NONE, 0, "c: the number in front of y", NULL },
+        { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the right-hand side,\ne.g. x or sin x; empty: 0", NULL },
+        { "When x=0 (empty: general)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "y=", F_NUM, D_NONE, 1, "y, y': their values at x=0,\nboth or neither", NULL },
+        { "y'=", F_NUM, D_NONE, 1, "Both empty: the general\nsolution, with A and B", NULL } } },
+    [X_DESYS] = { "Two Equations", "Two Equations", 5, {
+        { "dx/dT=", F_EXPR, D_NONE, 0, "dx/dT: in x and Y, e.g. x+2Y\n(T is the time)", NULL },
+        { "dy/dT=", F_EXPR, D_NONE, 0, "dy/dT: in x and Y, e.g. 3x+2Y", NULL },
+        { "When T=0 (empty: general)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "x=", F_NUM, D_NONE, 1, "x, y: their values at T=0,\nboth or neither", NULL },
+        { "y=", F_NUM, D_NONE, 1, "Both empty: the general\nsolution, with A and B", NULL } } },
+    [X_FPROP] = { "Proportional", "DE: Proportional", 7, {
+        { "Amount:", F_EXPR, D_NONE, 0, "Amount: the letter for what\nchanges with time T, e.g. N", NULL },
+        { "Rate:", F_CHOICE, D_NONE, 0, "Rate: proportional or\ninversely proportional to ...", "Proportional|Inversely proportional" },
+        { "To:", F_EXPR, D_NONE, 0, "To: what the rate is\nproportional to, e.g. N", NULL },
+        { "Amount is", F_CHOICE, D_NONE, 0, "Amount is: increasing or\ndecreasing with time", "Increasing|Decreasing" },
+        { "To find K (empty: leave K)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Amount=", F_NUM, D_NONE, 1, "Amount, Rate: an amount and\nhow fast it changes then", NULL },
+        { "Rate=", F_NUM, D_NONE, 1, "(both empty: K stays a letter)", NULL } } },
+    [X_FTANK] = { "Tank", "DE: Tank", 4, {
+        { "Volume at start=", F_EXPR, D_NONE, 0, "Volume at start: the liquid\nin the tank when T=0", NULL },
+        { "Flow in=", F_EXPR, D_NONE, 0, "Flow in, Flow out: liquid in\nand out per unit of time T", NULL },
+        { "Flow out=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Salt in=", F_EXPR, D_NONE, 0, "Salt in: salt in per unit of\ntime (x: the salt in the tank)", NULL } } },
+    [X_FFORCE] = { "Forces F=ma", "DE: Forces F=ma", 3, {
+        { "Mass=", F_EXPR, D_NONE, 0, "Mass: in kg, e.g. 2", NULL },
+        { "Forces:", F_EXPR, D_NONE, 0, "Forces: along the motion, added\n(against it: minus), e.g. 10-2V\nV: the velocity, x: the distance", NULL },
+        { "Write as", F_CHOICE, D_NONE, 0, "Write as: the acceleration as", "dV/dT|V dV/dx|d" SQ "x/dT" SQ "|d(V" SQ ")/dx" } } },
+    [X_FRATES] = { "Linked Rates", "DE: Linked Rates", 4, {
+        { "Formula:", F_EQ, D_NONE, 0, "Formula: one quantity from\nanother, e.g. V=" PI "H" SQ " (letters)", NULL },
+        { "Rate known for:", F_EXPR, D_NONE, 0, "Rate known for: the letter\nwhose rate is given, e.g. V", NULL },
+        { "Its rate=", F_EXPR, D_NONE, 0, "Its rate: how fast it changes\nwith time T, e.g. 5", NULL },
+        { "When:", F_EQ, D_NONE, 1, "When: a value, e.g. H=3\n(empty: in general)", NULL } } },
+    [X_DTABLE] = { "Discrete (Table)", "Discrete (Table)", 2, {
+        { "x", F_HEAD, D_NONE, 0, "x: each value X can take", NULL },
+        { "P", F_HEAD, D_NONE, 0, "P(X=x): its probability (one\nletter such as K is found)\nTOOLS: fill from two Lists", NULL } } },
+    [X_CPDF] = { "Continuous pdf", "Continuous pdf", 3, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the pdf, e.g. Kx" SQ "\n(a letter such as K is found)", NULL },
+        { "From=", F_NUM, D_NONE, 0, "From, To: the interval where\nf(x) is not 0", NULL },
+        { "To=", F_NUM, D_NONE, 0, NULL, NULL } } },
+    [X_LEASTN] = { "Least n", "Least n", 2, {
+        { "p=", F_NUM, D_NONE, 0, "p: the chance of a success\nin one trial", NULL },
+        { "Target=", F_NUM, D_NONE, 0, "Target: P(at least one success)\nmust be more than this, e.g. 0.95", NULL } } },
+    [X_RTH] = { "r-th Success", "r-th Success", 3, {
+        { "r=", F_WHOLE, D_NONE, 0, "r: which success, e.g. 3 for\nthe 3rd", NULL },
+        { "n=", F_WHOLE, D_NONE, 0, "n: the trial it happens on", NULL },
+        { "p=", F_NUM, D_NONE, 0, "p: the chance of a success\nin one trial", NULL } } },
 };
 
-static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods" };
+static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods",
+    "Differential Equation" };
 
 char const *xq_type_name(int k) { return type_name[k]; }
 
@@ -190,6 +255,14 @@ void xq_type_icon(int k, int x, int y, bool lit)
         }
         eq_bar(cx - 1, cy - 1, cx + 1, cy + 1, bl);
     }
+    else if(k == 4) {
+        /* dy over dx, then =f(x) */
+        eq_put(x + 8, y + 4, OSF_MENU, fg, "dy");
+        eq_bar(x + 6, y + 23, x + 30, y + 23, fg);
+        eq_put(x + 8, y + 26, OSF_MENU, fg, "dx");
+        int e = eq_put(x + 34, y + 15, OSF_MENU, fg, "=");
+        eq_put(e, y + 15, OSF_MENU, bl, "f");
+    }
     else {
         int e = eq_put(x + 4, y + 15, OSF_MENU, fg, "x=g(");
         e = eq_put(e, y + 15, OSF_MENU, fg, "x");
@@ -208,6 +281,42 @@ static char given_ascii[400];           /* ... and as the commands read it */
 static char given_name[2];              /* HOMES2: the matrix's letter (With Letters) */
 static expr_t *given_grid;              /* ... and its cells, for the Working's first row */
 static char a[MAXF][200];               /* the fields as the commands read them */
+static uint8_t ch[X_COUNT][MAXF];       /* HOMES3: F_CHOICE's option */
+static bool in_dist;                    /* HOMES3: opened from Distribution (its tabs) */
+static bool force_lower;                /* HOMES3: one row's letters in lower case (m in the auxiliary equation) */
+/* HOMES3: Form a DE's equation for First Order (X_DE1F): its letters, and f in them */
+static form_t fform;
+static char f_lab[3][16];
+static int f_dep, f_ind;
+static expr_t *f_rhs;
+static bool f_ok, want_solve;
+/* HOMES3: Discrete (Table): x and P(X=x) in two columns */
+#define TMAX 20
+static expr_t *tcell[TMAX][2];
+static int tcol;
+
+/* HOMES3: the DE types keep their letters as typed (A, B, K are constants; y is Y) */
+static bool caps(void) { return which >= X_DE1 && which <= X_FRATES; }
+static bool is_de(void) { return which >= X_DE1 && which <= X_DE1F; }
+static bool is_formed(void) { return which >= X_FPROP && which <= X_FRATES; }
+
+/* F_CHOICE: option k of tag */
+static void choice_text(field_t const *f, int k, char *out, int size)
+{
+    char const *s = f->tag;
+    while(k-- > 0 && strchr(s, '|')) s = strchr(s, '|') + 1;
+    char const *e = strchr(s, '|');
+    int n = e ? (int)(e - s) : (int)strlen(s);
+    if(n >= size) n = size - 1;
+    memcpy(out, s, n);
+    out[n] = 0;
+}
+static int choice_count(field_t const *f)
+{
+    int n = 1;
+    for(char const *s = f->tag; *s; s++) n += *s == '|';
+    return n;
+}
 
 typedef struct {
     char lab[64];               /* Casio codes */
@@ -299,9 +408,22 @@ static void scroll_bar(int first, int shown, int total)
     eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
 }
 
+extern bopti_image_t img_dist_tabs_setup, img_dist_tabs_results;
+/* the Equation app's tabs, or Distribution's (HOMES3) */
+static void tabs(bool result)
+{
+    if(in_dist) os_tabs(result ? &img_dist_tabs_results : &img_dist_tabs_setup);
+    else eq_tab_bar(result ? TB_SOLVED : TB_SETUP);
+}
+
+static void draw_table(expr_t const *edit, cursor_t const *cur);
+void dist_blank(void);                  /* dist.c: white, with Distribution's status bar */
+static void xblank(void) { if(in_dist) dist_blank(); else eq_blank(); }
+
 static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
 {
-    eq_blank();
+    if(which == X_DTABLE) { draw_table(edit, cur); return; }
+    xblank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
     int nf = form->nf, edit_x = 0, edit_y = 0;
     if(line * 24 < off) off = line * 24;
@@ -331,9 +453,26 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
         int x = put_label(18, y, f->name, fg);
         if(f->kind == F_EQ || f->kind == F_EXPR) x += 6;
         if(edit && i == line) { edit_x = x; edit_y = y; continue; }
+        if(f->kind == F_CHOICE) {
+            char t[40];
+            choice_text(f, ch[which][i], t, sizeof t);
+            eq_put(x + 6, y + 3, OSF_MENU, fg, t);
+            if(lit) pencil_at(y);
+            continue;
+        }
         if(fv[i]) {
             m2_clip_x(x, at_right(f->kind == F_ANGLE ? 340 : 358));
-            m2_draw_color(fv[i], x, y, fg);
+            int w, up, down;
+            m2_measure(fv[i], &w, &up, &down);
+            expr_t *sm = which >= X_DE1 && (up > 0 || down > 24) ? m2_copy(fv[i], NULL, 0) : NULL;
+            if(sm) {
+                /* HOMES3: a fraction in a field in the small font, so that it fits its row */
+                m2_set_small(sm);
+                m2_measure(sm, &w, &up, &down);
+                m2_draw_color(sm, x, y + (24 - up - down) / 2 + up, fg);
+                m2_free(sm);
+            }
+            else m2_draw_color(fv[i], x, y, fg);
             m2_clip_x(-1000, 1000);
         }
         else if(default_shown(f)) eq_put(x, y, OSF_MATH, fg, default_shown(f));
@@ -343,7 +482,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
     }
     if(edit && edit_y) draw_typed(edit, cur, edit_x, edit_y);
     if((nf + 1) * 24 > WINDOW) scroll_bar(off / 24, WINDOW / 24, nf + 1);
-    eq_tab_bar(TB_SETUP);
+    tabs(false);
 }
 
 static void draw_setup(void) { draw_setup_with(NULL, NULL); }
@@ -469,8 +608,11 @@ static expr_t *show(cx a)
 {
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return NULL;
-    cas_show_lower = true;
+    cas_show_lower = force_lower || !caps();
+    extern bool cas_show_fsign;
+    cas_show_fsign = caps();
     cas_show(a, e);
+    cas_show_fsign = false;
     cas_show_lower = false;
     return e;
 }
@@ -485,7 +627,13 @@ static void add_row(char const *lab, cx a)
     r->d = NULL;
     r->blue = false;
     r->unit = res_unit;
-    cx d = cas_to_decimal(a);
+    cx d;
+    if(caps()) {
+        /* HOMES3: a DE's answer keeps e (its numbers as decimals): e^x, not 2.718^x */
+        d = cas_to_decimal(cas_subst(a, S_E, c_sym(S_K3)));
+        if(d && !cas_error) d = cas_subst(d, S_K3, c_sym(S_E));
+    }
+    else d = cas_to_decimal(a);
     if(d && !cas_error && c_cmp(d, a)) { r->d = show(d); any_dec = true; }
 }
 
@@ -578,6 +726,80 @@ static cx work_find(char const *lab)
     }
     return 0;
 }
+/* HOMES3: a Working row is labelled with something starting lab */
+static bool work_has(char const *lab)
+{
+    for(int i = 0; i < cas_work_n(); i++) {
+        char const *l = cas_work_label(i);
+        if(l && !strncmp(l, lab, strlen(lab))) return true;
+    }
+    return false;
+}
+/* HOMES3: a row put before the Working's own (lab, then a; lower: its letters in lower case) */
+static void work_prepend(char const *lab, cx a, bool lower)
+{
+    expr_t *e = m2_new(NULL, 0, false), **w = realloc(work_rows, (work_n + 1) * sizeof *w);
+    if(!e || !w) { m2_free(e); if(w) work_rows = w; return; }
+    work_rows = w;
+    cursor_t c = { e, 0 };
+    m2_insert_string(&c, lab);
+    if(a) {
+        force_lower = lower;
+        expr_t *x = show(a);
+        force_lower = false;
+        if(x) { m2_insert_expr(&c, x); m2_free(x); }
+    }
+    memmove(work_rows + 1, work_rows, work_n * sizeof *work_rows);
+    work_rows[0] = e;
+    work_n++;
+}
+/* HOMES3: a tree as the commands read it (letters as typed) */
+static bool to_ascii(cx v, char *out, int size)
+{
+    expr_t *e = show(v);
+    if(!e) return false;
+    m2_to_ascii(e, out, size);
+    m2_free(e);
+    return true;
+}
+static bool has_letter(char const *s)
+{
+    cas_reset();
+    cx p = cas_parse(s);
+    bool r = false;
+    for(int q = 0; p && !cas_error && q < 26; q++) if(!c_free_of(p, q)) r = true;
+    cas_reset();
+    return r;
+}
+static char const *ordinal(int n)
+{
+    if(n % 100 >= 11 && n % 100 <= 13) return "th";
+    return n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th";
+}
+/* "A, B: any constants" for the constants in s, as a blue line */
+static void constants_note(cx s)
+{
+    static int const k[4] = { 0, 1, 2, 10 };
+    char t[48] = "";
+    int n = 0;
+    for(int i = 0; i < 4; i++) {
+        if(c_free_of(s, k[i])) continue;
+        size_t l = strlen(t);
+        snprintf(t + l, sizeof t - l, "%s%c", n ? ", " : "", 'A' + k[i]);
+        n++;
+    }
+    if(!n) return;
+    size_t l = strlen(t);
+    snprintf(t + l, sizeof t - l, n > 1 ? ": any constants" : ": any constant");
+    add_text(t, true);
+}
+static int table_rows(void)
+{
+    int n = 0;
+    for(int i = 0; i < TMAX; i++) if(tcell[i][0] || tcell[i][1]) n = i + 1;
+    return n;
+}
+
 static void work_notes(char const *const *words, int n)
 {
     for(int i = 0; i < cas_work_n(); i++) {
@@ -641,6 +863,7 @@ static bool execute(void)
         field_t const *f = &form->f[i];
         if(f->kind == F_HEAD) head = f->name;
         if(f->kind == F_HEAD || f->kind == F_GIVEN) { a[i][0] = 0; continue; }
+        if(f->kind == F_CHOICE) { snprintf(a[i], sizeof a[i], "%d", ch[which][i]); continue; }
         if(fv[i]) m2_to_ascii(fv[i], a[i], sizeof a[i]);
         else if(default_ascii(f)) snprintf(a[i], sizeof a[i], "%s", default_ascii(f));
         else if(f->optional) a[i][0] = 0;
@@ -676,6 +899,91 @@ static bool execute(void)
     case X_FACTOR: snprintf(cmd, sizeof cmd, "factorthm(%s,%s)", P, a[1]); break;
     case X_RPK: case X_RPPLUS: snprintf(cmd, sizeof cmd, "rootmap(%s,%d,%s)", P, which == X_RPK ? 1 : 2, a[1]); break;
     case X_RPINV: case X_RPSQ: snprintf(cmd, sizeof cmd, "rootmap(%s,%d,0)", P, which == X_RPINV ? 3 : 4); break;
+    case X_DE1: case X_DE1F: {
+        if(!a[2][0] != !a[3][0]) {
+            line = a[2][0] ? 3 : 2;
+            error("Missing Value", which == X_DE1F ? "Fill in both values, or neither" : "Fill in both x and y, or neither");
+            return false;
+        }
+        char f[400];
+        snprintf(f, sizeof f, "%s", a[0]);
+        if(which == X_DE1F) {
+            /* Form a DE's letters: Y for the amount, x for the time (as dsolve after deprop in Calculate) */
+            cas_reset();
+            cx e = cas_parse(a[0]);
+            bool ok = e && !cas_error;
+            if(ok) {
+                e = cas_subst(cas_subst(e, f_dep, c_sym(S_K1)), f_ind, c_sym(S_K2));
+                ok = to_ascii(cas_subst(cas_subst(e, S_K1, c_sym(24)), S_K2, c_sym(S_X)), f, sizeof f);
+            }
+            cas_reset();
+            if(!ok) { line = 0; error("Syntax ERROR", "Check each field"); return false; }
+        }
+        if(a[2][0]) snprintf(cmd, sizeof cmd, "dsolve(%s,%s,%s)", f, a[2], a[3]);
+        else snprintf(cmd, sizeof cmd, "dsolve(%s)", f);
+        break; }
+    case X_DE2: {
+        if(!a[6][0] != !a[7][0]) { line = a[6][0] ? 7 : 6; error("Missing Value", "Fill in both y and y', or neither"); return false; }
+        char const *f = a[4][0] ? a[4] : "0";
+        if(!a[6][0]) snprintf(cmd, sizeof cmd, "dsolve2(%s,%s,%s,%s)", a[1], a[2], a[3], f);
+        else if(has_letter(a[1]) || has_letter(a[2]) || has_letter(a[3]))
+            snprintf(cmd, sizeof cmd, "dsolvec(%s,%s,%s,%s,Y=%s,D=%s)", a[1], a[2], a[3], f, a[6], a[7]);
+        else snprintf(cmd, sizeof cmd, "dsolve2(%s,%s,%s,%s,%s,%s)", a[1], a[2], a[3], f, a[6], a[7]);
+        break; }
+    case X_DESYS: {
+        if(!a[3][0] != !a[4][0]) { line = a[3][0] ? 4 : 3; error("Missing Value", "Fill in both x and y, or neither"); return false; }
+        /* the numbers in front of x and Y in each */
+        char co[4][80];
+        cas_reset();
+        bool ok = true;
+        cx X = c_sym(S_X), Y = c_sym(24);
+        for(int i = 0; i < 2 && ok; i++) {
+            cx e = cas_parse(a[i]);
+            if(!e || cas_error) { ok = false; break; }
+            cx p = cas_simplify(cas_diff(e, S_X)), q = cas_simplify(cas_diff(e, 24));
+            cx rest = p && q && !cas_error ? cas_simplify(cas_expand(c_sub(e, c_add(c_mul(p, X), c_mul(q, Y))))) : 0;
+            ok = rest && !cas_error && c_is(rest, 0) && c_free_of(p, S_X) && c_free_of(p, 24) && c_free_of(q, S_X) && c_free_of(q, 24)
+                 && to_ascii(p, co[2 * i], sizeof co[0]) && to_ascii(q, co[2 * i + 1], sizeof co[0]);
+        }
+        cas_reset();
+        if(!ok) { error("Math ERROR", "Each must be like 2x+3Y"); return false; }
+        if(a[3][0]) snprintf(cmd, sizeof cmd, "dsolvesys(%s,%s,%s,%s,%s,%s)", co[0], co[1], co[2], co[3], a[3], a[4]);
+        else snprintf(cmd, sizeof cmd, "dsolvesys(%s,%s,%s,%s)", co[0], co[1], co[2], co[3]);
+        break; }
+    case X_FPROP: {
+        if(!(a[0][0] >= 'A' && a[0][0] <= 'Z' && !a[0][1])) { line = 0; error("Syntax ERROR", "Amount: one letter, e.g. N"); return false; }
+        if(!a[5][0] != !a[6][0]) { line = a[5][0] ? 6 : 5; error("Missing Value", "Fill in both, or neither"); return false; }
+        int kind = (ch[which][1] ? 2 : 1) * (ch[which][3] ? -1 : 1);
+        if(a[5][0]) snprintf(cmd, sizeof cmd, "deprop(%s,%s,%d,%s=%s,%s)", a[0], a[2], kind, a[0], a[5], a[6]);
+        else snprintf(cmd, sizeof cmd, "deprop(%s,%s,%d)", a[0], a[2], kind);
+        break; }
+    case X_FTANK: snprintf(cmd, sizeof cmd, "detank(%s,%s,%s,%s)", a[0], a[1], a[2], a[3]); break;
+    case X_FFORCE: snprintf(cmd, sizeof cmd, "deforce(%s,%s,%d)", a[0], a[1], ch[which][2] + 1); break;
+    case X_FRATES:
+        if(a[3][0]) snprintf(cmd, sizeof cmd, "derates(%s,%s,%s,%s)", a[0], a[1], a[2], a[3]);
+        else snprintf(cmd, sizeof cmd, "derates(%s,%s,%s)", a[0], a[1], a[2]);
+        break;
+    case X_DTABLE: {
+        int nr = table_rows(), len = snprintf(cmd, sizeof cmd, "dtable((");
+        if(!nr) { error("Missing Value", "Fill in the table"); return false; }
+        for(int c = 0; c < 2; c++) {
+            for(int i = 0; i < nr; i++) {
+                char t[100], m[32];
+                if(!tcell[i][c]) {
+                    snprintf(m, sizeof m, "Fill in row %d", i + 1);
+                    line = i; tcol = c;
+                    error("Missing Value", m);
+                    return false;
+                }
+                m2_to_ascii(tcell[i][c], t, sizeof t);
+                len += snprintf(cmd + len, sizeof cmd - len, "%s%s", i ? "," : "", t);
+            }
+            len += snprintf(cmd + len, sizeof cmd - len, c ? "))" : "),(");
+        }
+        break; }
+    case X_CPDF: snprintf(cmd, sizeof cmd, "cpdf(%s,%s,%s)", a[0], a[1], a[2]); break;
+    case X_LEASTN: snprintf(cmd, sizeof cmd, "leastn(%s,%s)", a[0], a[1]); break;
+    case X_RTH: snprintf(cmd, sizeof cmd, "rth(%s,%s,%s)", a[0], a[1], a[2]); break;
     case X_TRIG: snprintf(cmd, sizeof cmd, "trigsolve(%s,%s,%s,%s)", a[0], letter, a[1], a[2]); break;
     case X_SIMULT:
         if(a[2][0]) snprintf(cmd, sizeof cmd, "simult(%s,%s,%s)", a[0], a[1], a[2]);
@@ -712,7 +1020,7 @@ static bool run_cmd(char const *cmd)
     int code = EV_SYNTAX;
     cas_keep_ans = true;
     cas_show_paren = which >= X_VANGLE;     /* HOMES2: (1, 2, 3), not braces, in the Working */
-    cas_show_lower = which >= X_DIVA;       /* ... and its letters as on the Result (w, k; the lines' L, M stay) */
+    cas_show_lower = which >= X_DIVA && !caps();    /* ... and its letters as on the Result (w, k; the lines' L, M stay) */
     bool ok = cas_line(cmd, out, &code);
     cas_show_paren = cas_show_lower = false;
     cas_keep_ans = false;
@@ -730,6 +1038,15 @@ static bool run_cmd(char const *cmd)
     work_n = cas_work_nrows;
     cas_work_rows = NULL;
     cas_work_nrows = 0;
+    /* HOMES3: Form a DE's "To solve it: dsolve(Ans)" is Calculate's route; here it is TOOLS > Solve It */
+    for(int i = work_n - 1; i >= 0 && is_formed(); i--) {
+        char t[200] = "";
+        m2_to_linear(work_rows[i], t, sizeof t);
+        if(!strstr(t, "dsolve")) continue;
+        m2_free(work_rows[i]);
+        memmove(work_rows + i, work_rows + i + 1, (work_n - i - 1) * sizeof *work_rows);
+        work_n--;
+    }
     cx v = cas_last;
     char lab[40];
     if(!v) {
@@ -797,6 +1114,115 @@ static bool run_cmd(char const *cmd)
     }
     m2_free(out);
     switch(which) {
+    case X_DE1: case X_DE1F: case X_DE2: {
+        /* y=..., labelled; with letters in a, b, c the list has N=... after it */
+        bool many = c_type(v) == C_LIST && c_n(v);
+        cx sol = many ? c_arg(v, 0) : v;
+        int dep = 24;
+        if(which == X_DE1F) { sol = cas_de_back(sol, f_dep, f_ind); dep = f_dep; }
+        if(c_type(sol) == C_REL && c_type(c_arg(sol, 0)) == C_SYM && c_kind(c_arg(sol, 0)) == dep)
+            add_row(which == X_DE1F ? f_lab[2] : "y=", c_arg(sol, 1));
+        else if(c_type(sol) == C_REL) {
+            /* an implicit answer: each side on its own row */
+            add_row("", c_arg(sol, 0));
+            add_row("=", c_arg(sol, 1));
+        }
+        else add_row("", sol);
+        for(int i = 1; many && i < c_n(v); i++) add_row("", c_arg(v, i));
+        if(which == X_DE2) {
+            /* the auxiliary equation am^2+bm+c=0, as taught (in the Working too) */
+            cx co[3];
+            bool ok = true;
+            for(int i = 0; i < 3 && ok; i++) { co[i] = cas_parse(a[i + 1]); ok = co[i] && !cas_error; }
+            if(ok) {
+                cx m = c_sym('M' - 'A');
+                cx aux = c_rel(R_EQ, cas_expand(c_add(c_add(c_mul(co[0], c_pow(m, c_int(2))), c_mul(co[1], m)), co[2])), c_int(0));
+                if(!cas_error) {
+                    /* m as taught (M with letters in a, b, c, as the answer's K); no decimals */
+                    bool low = true, ad = any_dec;
+                    for(int i = 0; i < 3; i++) for(int q = 0; q < 26; q++) if(!c_free_of(co[i], q)) low = false;
+                    add_text("Auxiliary equation:", true);
+                    force_lower = low;
+                    add_row("", aux);
+                    force_lower = false;
+                    m2_free(rows[nrows - 1].d);
+                    rows[nrows - 1].d = NULL;
+                    any_dec = ad;
+                    work_prepend("Auxiliary equation: ", aux, low);
+                }
+            }
+            cas_error = 0;
+        }
+        else if(work_has("Separate")) add_text("Separate the variables", true);
+        else if(work_has("Linear")) {
+            cx I = work_find("Integrating factor");
+            add_text(I ? "Linear: the integrating factor is" : "Linear: use an integrating factor", true);
+            if(I) add_row("", I);
+        }
+        else if(work_has("Integrate")) add_text("Integrate both sides", true);
+        if(which == X_DE1F && (f_dep != 24 || f_ind != S_X)) {
+            char t[48];
+            snprintf(t, sizeof t, "Solve with Y for %c, x for %c", f_dep == S_X ? 'x' : 'A' + f_dep, f_ind == S_X ? 'x' : 'A' + f_ind);
+            work_prepend(t, 0, false);
+        }
+        constants_note(sol);
+        break; }
+    case X_DESYS:
+        if(c_type(v) == C_LIST) for(int i = 0; i < c_n(v); i++) add_row("", c_arg(v, i));
+        else add_row("", v);
+        constants_note(v);
+        break;
+    case X_FPROP: case X_FTANK: case X_FFORCE: case X_FRATES: {
+        add_row("", v);
+        /* the equation as First Order takes it (dN/dT=f; V dV/dx=g: dV/dx=g/V), its letters kept */
+        f_ok = false;
+        int dep = -1, ind = -1;
+        cx t = c_type(v) == C_REL ? cas_de_take(c_rel(R_EQ, c_arg(v, 0), c_int(1)), &dep, &ind) : 0;
+        if(!t && which == X_FPROP && c_type(v) == C_REL) {
+            /* K still a letter: Calculate's dsolve(Ans) refuses it; the amount and T are known here */
+            cas_error = 0;
+            dep = a[0][0] - 'A';
+            ind = dep == 'T' - 'A' ? S_X : 'T' - 'A';
+            t = c_int(1);
+        }
+        bool letter_ok = (dep == S_X || (dep >= 0 && dep < 26)) && (ind == S_X || (ind >= 0 && ind < 26)) && dep != ind;
+        if(t && !cas_error && letter_ok) {
+            cx f = cas_simplify(c_mul(c_arg(v, 1), t == c_int(1) || c_is(t, 1) ? c_int(1) : cas_de_back(t, dep, ind)));
+            m2_free(f_rhs);
+            f_rhs = f && !cas_error ? show(f) : NULL;
+            f_dep = dep;
+            f_ind = ind;
+            f_ok = f_rhs != NULL;
+        }
+        cas_error = 0;
+        if(f_ok) add_text("To solve it: TOOLS, Solve It", true);
+        else if(which == X_FFORCE && ch[which][2] == 2) add_text("Second order: use Second Order", true);
+        break; }
+    case X_DTABLE: case X_CPDF:
+        /* E(X)=, Var(X)=, then SD= (and a letter's value first, the median last) */
+        for(int i = 0; c_type(v) == C_LIST && i < c_n(v); i++) {
+            cx el = c_arg(v, i);
+            add_row("", el);
+            if(c_type(el) == C_REL && c_type(c_arg(el, 0)) == C_SYM && c_kind(c_arg(el, 0)) == S_F0 + 2) {
+                cx sd = cas_simplify(c_sqrt(c_arg(el, 1)));
+                if(sd && !cas_error) add_row("SD=", sd);
+                cas_error = 0;
+            }
+        }
+        break;
+    case X_LEASTN: {
+        char t[24];
+        linear(fv[1], t, sizeof t);
+        snprintf(lab, sizeof lab, "P(at least one)>%s when", t);
+        add_text(lab, true);
+        add_row("n=", v);
+        break; }
+    case X_RTH: {
+        int r = atoi(a[0]), n = atoi(a[1]);
+        snprintf(lab, sizeof lab, "%d%s success on trial %d:", r, ordinal(r), n);
+        add_text(lab, true);
+        add_row("P=", v);
+        break; }
     case X_TRIG: {
         res_unit = ev_angle == ANGLE_DEG ? DEG : "";
         snprintf(lab, sizeof lab, "%s=", letter[0] == 't' ? THETA : "x");
@@ -1020,8 +1446,30 @@ done:
             m2_insert_char(&c, '=');
             m2_insert_expr(&c, given_grid);
         }
-        for(int i = 0; i < form->nf; i++) {
+        if(which == X_DTABLE) {
+            /* x=(1, 2, 3), P=(0.2, 0.5, 0.3) */
+            int nr = table_rows();
+            for(int col = 0; col < 2; col++) {
+                m2_insert_string(&c, col ? ", P=(" : "x=(");
+                for(int i = 0; i < nr; i++) {
+                    if(i) m2_insert_string(&c, ", ");
+                    if(tcell[i][col]) m2_insert_expr(&c, tcell[i][col]);
+                }
+                m2_insert_char(&c, ')');
+            }
+        }
+        for(int i = 0; i < form->nf && which != X_DTABLE; i++) {
             field_t const *f = &form->f[i];
+            if(f->kind == F_HEAD && !f->tag) continue;
+            if(f->kind == F_CHOICE) {
+                char t[40];
+                choice_text(f, ch[which][i], t, sizeof t);
+                if(c.pos) m2_insert_string(&c, ", ");
+                m2_insert_string(&c, f->name);
+                m2_insert_char(&c, ' ');
+                m2_insert_string(&c, t);
+                continue;
+            }
             if(f->kind == F_GIVEN && given) {
                 m2_insert_string(&c, f->name);
                 m2_insert_expr(&c, given);
@@ -1078,7 +1526,7 @@ static int put_label(int x, int y, char const *s, uint16_t fg)
 
 static void draw_result(void)
 {
-    eq_blank();
+    xblank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
     int top = VALUE_Y;
     res_more = false;
@@ -1108,7 +1556,7 @@ static void draw_result(void)
         res_shown++;
     }
     if(res_first || res_more) scroll_bar(res_first, res_shown, nrows);
-    eq_tab_bar(TB_SOLVED);
+    tabs(true);
 }
 
 static void show_work(void)
@@ -1116,6 +1564,136 @@ static void show_work(void)
     if(!work_n) { eq_error("No Working", NULL, draw_result); return; }
     snprintf(working_title, sizeof working_title, "Working: %s", form->title);
     working_view(work_q, work_rows, work_n);
+}
+
+//--- HOMES3: Discrete (Table): a small two-column editor --------------------------------
+
+#define COL1 194
+static int t_top;
+
+static void draw_table(expr_t const *edit, cursor_t const *cur)
+{
+    xblank();
+    eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
+    eq_put(18, VALUE_Y + 3, OSF_MENU, EQ_BLUE, "x");
+    eq_put(COL1 + 12, VALUE_Y + 3, OSF_MENU, EQ_BLUE, "P(X=x)");
+    eq_bar(0, VALUE_Y + 23, at_right(378), VALUE_Y + 23, OS_BLACK);
+    int nr = table_rows(), nl = (nr < TMAX ? nr + 1 : nr) + 1, vis = WINDOW / 24 - 1;
+    if(line < t_top) t_top = line;
+    if(line >= t_top + vis) t_top = line - vis + 1;
+    int ex = 0, ey = 0;
+    for(int i = t_top; i < nl && i < t_top + vis; i++) {
+        int y = VALUE_Y + 24 + 24 * (i - t_top);
+        if(i == nl - 1) {
+            dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, i == line && !edit ? 24 : 0, 90, 24, DIMAGE_NONE);
+            continue;
+        }
+        for(int c = 0; c < 2; c++) {
+            int x0 = c ? COL1 : 0, x1 = c ? at_right(378) : COL1 - 3;
+            bool lit = i == line && c == tcol && !edit;
+            uint16_t fg = lit ? OS_WHITE : OS_BLACK;
+            if(lit) eq_bar(x0, y, x1, y + 23, OS_BLACK);
+            if(edit && i == line && c == tcol) { ex = x0 + 12; ey = y; continue; }
+            if(tcell[i][c]) {
+                m2_clip_x(x0 + 12, x1 - 2);
+                m2_draw_color(tcell[i][c], x0 + 12, y, fg);
+                m2_clip_x(-1000, 1000);
+            }
+        }
+    }
+    eq_bar(COL1 - 2, VALUE_Y, COL1 - 2, VALUE_Y + 24 + 24 * (nl - 1 - t_top < vis ? nl - 1 - t_top : vis) - 1, OS_BLACK);
+    if(edit && ey) draw_typed(edit, cur, ex, ey);
+    if(nl > vis) scroll_bar(t_top, vis, nl);
+    tabs(false);
+}
+
+/* type in the lit cell (first: the key, or -1 to edit it); EXE moves on to the next cell. True: HOME */
+static bool table_enter(int first)
+{
+    expr_t **cell = &tcell[line][tcol];
+    expr_t *e = *cell && first < 0 ? m2_copy(*cell, NULL, 0) : m2_new(NULL, 0, false);
+    if(!e) return false;
+    cursor_t c = { e, first < 0 ? e->n : 0 };
+    if(first >= 0) keypad_type(&c, first);
+    bool home = false;
+    while(1) {
+        draw_table(e, &c);
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) {
+            m2_free(*cell);
+            *cell = m2_empty(e) ? NULL : m2_copy(e, NULL, 0);
+            if(tcol == 0) tcol = 1;
+            else if(line < TMAX - 1) { tcol = 0; line++; }
+            break;
+        }
+        if(k == K_HOME) home = true;
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        keypad_type(&c, k);
+    }
+    m2_free(e);
+    return home;
+}
+
+/* a key on the table: 1 Execute, 2 HOME, else 0 */
+static int table_key(int k)
+{
+    int nr = table_rows(), nl = (nr < TMAX ? nr + 1 : nr) + 1;
+    if(k == K_UP) line = (line + nl - 1) % nl;
+    else if(k == K_DOWN) line = (line + 1) % nl;
+    else if(k == K_LEFT) tcol = 0;
+    else if(k == K_RIGHT) { if(line < nl - 1) tcol = 1; }
+    else if(line == nl - 1) return k == K_EXE || k == K_OK;
+    else if(k == K_DEL || k == K_AC) {
+        m2_free(tcell[line][tcol]);
+        tcell[line][tcol] = NULL;
+        if(!tcell[line][0] && !tcell[line][1]) {
+            /* an empty row goes, the rows under it move up */
+            for(int i = line; i < TMAX - 1; i++) { tcell[i][0] = tcell[i + 1][0]; tcell[i][1] = tcell[i + 1][1]; }
+            tcell[TMAX - 1][0] = tcell[TMAX - 1][1] = NULL;
+        }
+    }
+    else if(k == K_EXE || k == K_OK) return table_enter(-1) ? 2 : 0;
+    else if(eq_types_something(k)) return table_enter(k) ? 2 : 0;
+    return 0;
+}
+
+static expr_t *num_expr(double d)
+{
+    char t[32];
+    ev_num_text(d, 10, '\x87', t, sizeof t);
+    expr_t *e = m2_new(NULL, 0, false);
+    if(e) { cursor_t c = { e, 0 }; m2_insert_string(&c, t); }
+    return e;
+}
+
+/* TOOLS > Fill From Lists: x from one List, P(X=x) from another */
+static void fill_from_lists(void)
+{
+    popitem_t it[VARS_LISTS];
+    char names[VARS_LISTS][10];
+    int slot[VARS_LISTS], n = 0;
+    vars_init();
+    for(int i = 0; i < VARS_LISTS; i++) {
+        if(!vars_list_len(i)) continue;
+        snprintf(names[n], sizeof names[n], "List %d", i + 1);
+        it[n] = (popitem_t){ names[n], NULL, 0 };
+        slot[n++] = i;
+    }
+    if(!n) { eq_error("No List Stored", "Store one in Statistics", draw_setup); return; }
+    int rx = popup_list("x values", it, n, 0, draw_setup);
+    if(rx < 0) return;
+    int rp = popup_list("Probabilities", it, n, rx + 1 < n ? rx + 1 : 0, draw_setup);
+    if(rp < 0) return;
+    int lx = slot[rx], lp = slot[rp], len = vars_list_len(lx);
+    if(vars_list_len(lp) != len) { eq_error("Dimension ERROR", "The Lists are not the same length", draw_setup); return; }
+    for(int i = 0; i < TMAX; i++) for(int c = 0; c < 2; c++) { m2_free(tcell[i][c]); tcell[i][c] = NULL; }
+    for(int i = 0; i < len && i < TMAX; i++) {
+        tcell[i][0] = num_expr(vars_list_get(lx, i));
+        tcell[i][1] = num_expr(vars_list_get(lp, i));
+    }
+    line = tcol = 0;
 }
 
 //--- Keys ----------------------------------------------------------------------------------
@@ -1132,27 +1710,96 @@ static bool result_screen(void)
         if(k == K_BACK || k == K_PREVTAB) return false;
         else if(k == K_FORMAT) { if(any_dec) res_dec = !res_dec; }
         else if(k == K_TOOLS) {
-            static popitem_t const it[1] = { { "Show Working", NULL, 0 } };
-            if(popup_list("Tools", it, 1, 0, draw_result) == 0) show_work();
+            /* HOMES3: Form a DE's equation goes on to First Order */
+            static popitem_t const it[2] = { { "Show Working", NULL, 0 }, { "Solve It", NULL, 0 } };
+            int r = popup_list("Tools", it, is_formed() && f_ok ? 2 : 1, 0, draw_result);
+            if(r == 0) show_work();
+            if(r == 1) { want_solve = true; return false; }
         }
         else if(k == K_UP && res_first) res_first--;
         else if(k == K_DOWN && res_more) res_first++;
     }
 }
 
-/* One form until it is left. True: HOME */
-static bool run_form(int w)
+static void enter_form(int w)
 {
     which = w;
-    form = &forms[w];
+    form = w == X_DE1F ? &fform : &forms[w];
     fv = fx[w];
     line = off = 0;
     err_behind = NULL;
     while(!selectable(line)) line++;
+    if(w == X_DTABLE) line = tcol = t_top = 0;
+}
+
+/* HOMES3: F_CHOICE: its options in a list */
+static void pick_choice(void)
+{
+    field_t const *f = &form->f[line];
+    popitem_t it[6];
+    char t[6][40], title[40];
+    int n = choice_count(f);
+    if(n > 6) n = 6;
+    for(int i = 0; i < n; i++) { choice_text(f, i, t[i], sizeof t[i]); it[i] = (popitem_t){ t[i], NULL, 0 }; }
+    snprintf(title, sizeof title, "%s", f->name);
+    size_t l = strlen(title);
+    if(l && title[l - 1] == ':') title[l - 1] = 0;
+    int r = popup_list(title, it, n, ch[which][line], draw_setup);
+    if(r >= 0) ch[which][line] = r;
+}
+
+/* HOMES3: First Order with Form a DE's equation in it, in its own letters */
+static void open_formed(void)
+{
+    char d = f_dep == S_X ? 'x' : 'A' + f_dep, i = f_ind == S_X ? 'x' : 'A' + f_ind;
+    snprintf(f_lab[0], sizeof f_lab[0], "d%c/d%c=", d, i);
+    snprintf(f_lab[1], sizeof f_lab[1], "%c=", i);
+    snprintf(f_lab[2], sizeof f_lab[2], "%c=", d);
+    fform = forms[X_DE1];
+    fform.f[0].name = f_lab[0];
+    fform.f[0].desc = "The equation from Form a DE\n(you may change it)";
+    fform.f[2].name = f_lab[1];
+    fform.f[2].desc = "A starting point: the time (or\ndistance) and the amount then";
+    fform.f[3].name = f_lab[2];
+    for(int k = 0; k < MAXF; k++) { m2_free(fx[X_DE1F][k]); fx[X_DE1F][k] = NULL; }
+    fx[X_DE1F][0] = m2_copy(f_rhs, NULL, 0);
+    enter_form(X_DE1F);
+}
+
+static bool run_form(int w);
+
+/* HOMES3: TOOLS > Form a DE on a Differential Equation's Setup. True: HOME */
+static bool form_a_de(void)
+{
+    static int last;
+    static popitem_t const it[4] = { { "Proportional", NULL, 0 }, { "Tank", NULL, 0 },
+        { "Forces F=ma", NULL, 0 }, { "Linked Rates", NULL, 0 } };
+    int r = popup_list("Form a DE", it, 4, last, draw_setup);
+    if(r < 0) return false;
+    last = r;
+    int w0 = which, l0 = line, o0 = off, d0 = f_dep, i0 = f_ind;
+    bool home = run_form(X_FPROP + r);
+    enter_form(w0);
+    line = l0;
+    off = o0;
+    if(home) return true;
+    if(want_solve) { want_solve = false; open_formed(); }
+    else { f_dep = d0; f_ind = i0; }
+    return false;
+}
+
+/* One form until it is left. True: HOME */
+static bool run_form(int w)
+{
+    enter_form(w);
     bool result = false;
     key_wait_release();
     while(1) {
-        if(result) { if(result_screen()) return true; result = false; }
+        if(result) {
+            if(result_screen()) return true;
+            result = false;
+            if(want_solve) return false;
+        }
         draw_setup();
         dupdate();
         int k = key_wait();
@@ -1161,8 +1808,20 @@ static bool run_form(int w)
         if(k == K_BACK || k == K_PREVTAB) return false;
         if(k == K_SETTINGS) { settings_menu(draw_setup); continue; }
         if(k == K_TOOLS) {
-            static popitem_t const it[1] = { { "Input Descriptions", NULL, 0 } };
-            if(popup_list("Tools", it, 1, 0, draw_setup) == 0) descriptions();
+            popitem_t it[2] = { { "Input Descriptions", NULL, 0 } };
+            int n = 1;
+            if(is_de()) it[n++] = (popitem_t){ "Form a DE", NULL, 0 };
+            if(which == X_DTABLE) it[n++] = (popitem_t){ "Fill From Lists", NULL, 0 };
+            int r = popup_list("Tools", it, n, 0, draw_setup);
+            if(r == 0) descriptions();
+            else if(r == 1 && is_de()) { if(form_a_de()) return true; }
+            else if(r == 1) fill_from_lists();
+            continue;
+        }
+        if(which == X_DTABLE && k != K_NEXTTAB) {
+            int t = table_key(k);
+            if(t == 2) return true;
+            if(t == 1) result = execute();
             continue;
         }
         if(k == K_UP) move_line(-1);
@@ -1170,6 +1829,7 @@ static bool run_form(int w)
         else if(k == K_VARIABLE && is_vector_form()) pick_vector();
         else if(k == K_NEXTTAB) result = execute();
         else if(line == form->nf) { if(k == K_EXE || k == K_OK) result = execute(); }
+        else if(form->f[line].kind == F_CHOICE) { if(k == K_EXE || k == K_OK || k == K_RIGHT) pick_choice(); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; }
         else if(k == K_EXE || k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
         else if(eq_types_something(k)) { if(enter(k)) return true; }
@@ -1178,7 +1838,7 @@ static bool run_form(int w)
 
 bool xq_run(int k, void (*behind)(void))
 {
-    static int last_c, last_n;
+    static int last_c, last_n, last_d;
     if(k == 0) return run_form(X_TRIG);
     if(k == 1) return run_form(X_SIMULT);
     if(k == 2) {
@@ -1188,12 +1848,65 @@ bool xq_run(int k, void (*behind)(void))
         last_c = r;
         return run_form(X_CIRCLE3 + r);
     }
+    if(k == 4) {
+        /* HOMES3 */
+        static popitem_t const it[3] = { { "First Order", NULL, 0 }, { "Second Order", NULL, 0 }, { "Two Equations", NULL, 0 } };
+        int r = popup_list("Differential Equation", it, 3, last_d, behind);
+        if(r < 0) return false;
+        last_d = r;
+        return run_form(X_DE1 + r);
+    }
     static popitem_t const it[4] = { { "Sign Change", NULL, 0 }, { "Newton-Raphson", NULL, 0 },
         { "Fixed-Point Iteration", NULL, 0 }, { "Trapezium Rule", NULL, 0 } };
     int r = popup_list("Numerical Methods", it, 4, last_n, behind);
     if(r < 0) return false;
     last_n = r;
     return run_form(X_SIGN + r);
+}
+
+//--- HOMES3: Distribution's extra types and Binomial / Geometric tools ---------------------
+
+char const *xq_dist_name(int k) { return k ? "Continuous pdf" : "Discrete (Table)"; }
+
+void xq_dist_icon(int k, int x, int y, bool lit)
+{
+    uint16_t fg = lit ? OS_WHITE : OS_BLACK, bl = lit ? 0x7bff : EQ_BLUE;
+    if(k == 0) {
+        /* a little table: x over P */
+        eq_put(x + 6, y + 4, OSF_MENU, fg, "x");
+        eq_put(x + 26, y + 4, OSF_MENU, bl, "1 2 3");
+        eq_bar(x + 4, y + 23, x + 66, y + 23, fg);
+        eq_put(x + 6, y + 26, OSF_MENU, fg, "P");
+        eq_put(x + 26, y + 26, OSF_MENU, bl, ". . .");
+    }
+    else {
+        /* a hump over an axis */
+        for(int i = 0; i <= 50; i++) {
+            int h = (int)lround(26 * sin(3.14159265 * i / 50));
+            eq_bar(x + 10 + i, y + 38 - h, x + 10 + i, y + 39 - h, bl);
+        }
+        eq_bar(x + 6, y + 40, x + 66, y + 40, fg);
+    }
+}
+
+bool xq_dist(int k, void (*behind)(void))
+{
+    (void)behind;
+    in_dist = true;
+    bool home = run_form(k ? X_CPDF : X_DTABLE);
+    in_dist = false;
+    return home;
+}
+
+bool xq_dist_tool(int k, double p, void (*behind)(void))
+{
+    (void)behind;
+    int w = k ? X_RTH : X_LEASTN, i = k ? 2 : 0;
+    if(p >= 1e-4 && p <= 1) { m2_free(fx[w][i]); fx[w][i] = num_expr(p); }      /* the Setup's p */
+    in_dist = true;
+    bool home = run_form(w);
+    in_dist = false;
+    return home;
 }
 
 //--- HOMES2: Calculate's Vector and Matrix tabs, Equation's Polynomial ---------------------------
