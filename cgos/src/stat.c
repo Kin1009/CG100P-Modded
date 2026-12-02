@@ -766,8 +766,8 @@ static int form_lines(int *k)
     }
     else {
         n = st_lines(stype == ST_INTERVAL, k);
-        if(os_extras && stype == ST_TEST && (st_test == SK_Z1 || st_test == SK_T1))
-            k[n++] = F_LEVEL;                   /* CG100+: for the conclusion line */
+        if(os_extras && stype == ST_TEST)
+            k[n++] = F_LEVEL;                   /* CG100+: for the conclusion line (UX6: on every test) */
     }
     if(!(screen == SC_SUB && graphs[gsel].type == G_NONE)) k[n++] = F_EXEC;
     return n;
@@ -812,7 +812,7 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_TTYPE: put_text(0, y, OSF_MATH, fg, "Binomial Test"); break;
     case F_BX: label = "x"; fit_text(bin_x, 10, val, sizeof val); break;
     case F_BN: label = "n"; fit_text(bin_n, 10, val, sizeof val); break;
-    case F_BP: label = "p0"; fit_text(bin_p, 10, val, sizeof val); break;
+    case F_BP: label = "p"; fit_text(bin_p, 10, val, sizeof val); break;     /* UX6: p, not p0 (H0's p) */
     case F_LEVEL: label = "Level"; fit_text(tlevel, 10, val, sizeof val); break;
     case F_XL1: label = "1Var XList"; cx = 216; list_name(c1x, val, sizeof val); break;
     case F_FR1: label = "1Var Freq"; cx = 216; list_name(c1f, val, sizeof val); break;
@@ -829,10 +829,13 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_GF: lx = 0; cx = 216; label = "Frequency"; list_name(g->f, val, sizeof val); break;
     case F_MARK: lx = 0; cx = 216; label = "Mark Type"; break;
     case F_GCOL: lx = 0; cx = 216; label = "Color"; break;
-    case F_MU:                  /* the binomial test's tail */
-        label = "p";
-        snprintf(val, sizeof val, "%sp0", tdata_tail == 0 ? "\x11" : tdata_tail == 1 ? "<" : ">");
+    case F_MU: {                /* the binomial test's tail; UX6: "H1  :p>0.7", the p put in */
+        char pv[24];
+        fit_text(bin_p, 10, pv, sizeof pv);
+        label = "H1";
+        snprintf(val, sizeof val, "p%s%s", tdata_tail == 0 ? "\x11" : tdata_tail == 1 ? "<" : ">", pv);
         break;
+    }
     case F_OUTLIERS: lx = 0; cx = 216; label = "Outliers"; snprintf(val, sizeof val, "Off"); break;
     case F_BOXC: lx = 0; cx = 216; label = "Box"; sw = 0; break;
     case F_WHISK: lx = 0; cx = 216; label = "Whisker"; sw = 0; break;
@@ -933,6 +936,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
 }
 
 static void draw_form(void) { draw_form_at(NULL, NULL); }
+void stat_draw_form(void) { draw_form(); }      /* UX6: behind stattests.c's matrix editor */
 
 /* (the OS ignores VARIABLE on the setup forms and Select List No.: checked on
    the emulator) */
@@ -1238,7 +1242,10 @@ static char const *binom_run(void)
     char t[40];
     add("p", bin_p);
     if(nrl) rl[0].sign = tdata_tail == 0 ? '\x11' : tdata_tail == 1 ? '<' : '>';
-    add("Prob", b.p);                               /* the tail probability of x */
+    /* the tail probability of x, named: P(X\x12x) or P(X\x10x) (UX6; was "Prob") */
+    bool upper = tdata_tail == 2 || (tdata_tail == 0 && !(x < n * bin_p));
+    snprintf(t, sizeof t, "P(X%c%d)", upper ? '\x12' : '\x10', x);
+    add(t, b.p);
     if(b.lo_c >= 0 && b.hi_c <= n) snprintf(t, sizeof t, "CR: X\x10%d or X\x12%d", b.lo_c, b.hi_c);
     else if(b.lo_c >= 0) snprintf(t, sizeof t, "CR: X\x10%d", b.lo_c);
     else if(b.hi_c <= n) snprintf(t, sizeof t, "CR: X\x12%d", b.hi_c);
@@ -1265,8 +1272,11 @@ static void draw_text_results(void)
         if(!l->sign) { put_text(0, y, OSF_MATH, OS_BLACK, l->val); continue; }
         char sg[2] = { l->sign, 0 };
         put_text(18, y, OSF_MATH, OS_BLACK, l->name);
-        put_text(108, y, OSF_MATH, OS_BLACK, sg);
-        put_text(126, y, OSF_MATH, OS_BLACK, l->val);
+        /* a name longer than the column (UX6: "P(X\x12 21)") pushes the sign and value right */
+        int sx = 18 + os_text_width(OSF_MATH, l->name);
+        if(sx < 108) sx = 108;
+        put_text(sx, y, OSF_MATH, OS_BLACK, sg);
+        put_text(sx + 18, y, OSF_MATH, OS_BLACK, l->val);
     }
     scrollbar(48, nrl, 6, otop);
     if(out_kind == O_GRESULT) {
@@ -2519,8 +2529,12 @@ static void key_form(int k)
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
         if(screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;
-        static char const *const t[2] = { "Input Descriptions", "Which Test?" };     /* CG100+ (STW1): Which Test? */
-        if(labels_menu("Tools", t, os_extras && stype == ST_TEST ? 2 : 1, 0, draw_form) == 1) sn_which_test(draw_form);
+        /* CG100+ (STW1): Which Test?; (UX6) Binomial Test: CG100+'s own test, here so it is not
+           only row 6 of Casio's list, under ANOVA (Casio's rows keep their numbers) */
+        static char const *const t[3] = { "Input Descriptions", "Which Test?", "Binomial Test" };
+        int r = labels_menu("Tools", t, os_extras && stype == ST_TEST ? 3 : 1, 0, draw_form);
+        if(r == 1) sn_which_test(draw_form);
+        if(r == 2) { st_test = SK_BINOM; row = 2; rtop = 0; }
         return;
     }
     bool go = (k == K_OK || k == K_EXE || k == K_RIGHT);
@@ -2563,8 +2577,12 @@ static void key_form(int k)
         break;
     case F_TTYPE: st_choose(false); break;
     case F_MU: {
-        static char const *const tp[3] = { "\x11p0", "<p0", ">p0" };
-        int r = pick("p:", tp, 3, tdata_tail, 0, tdata_tail, draw_form);
+        static char tb[3][32];      /* UX6: "p>0.7", with the form's p */
+        char pv[24];
+        fit_text(bin_p, 10, pv, sizeof pv);
+        for(int i = 0; i < 3; i++) snprintf(tb[i], sizeof tb[i], "p%s%s", i == 0 ? "\x11" : i == 1 ? "<" : ">", pv);
+        char const *const tp[3] = { tb[0], tb[1], tb[2] };
+        int r = pick("H1:", tp, 3, tdata_tail, 0, tdata_tail, draw_form);
         if(r >= 0) tdata_tail = r;
         break;
     }
@@ -2628,10 +2646,11 @@ static void key_out(int k)
 
 static void stat_pack(void), stat_unpack(void);     /* SAVE1: at the end of this file */
 
+static bool stat_inited;
+
 os_next_t stat_run(void)
 {
-    static bool inited;
-    if(!inited) { inited = true; lrow = 1; ltop = 1; stat_unpack(); }
+    if(!stat_inited) { stat_inited = true; lrow = 1; ltop = 1; stat_unpack(); }
     vars_app_hook(stat_pack);
     work_arrays();      /* before any gather(gx, ...) */
     /* another app may have shortened the list under the cursor */
@@ -2654,6 +2673,41 @@ os_next_t stat_run(void)
         else key_form(k);
         if(go_home) { go_home = false; return GO_HOME; }
     }
+}
+
+/* UX6: Distribution > Binomial > Tools > Hypothesis Test. This app's Binomial Test form
+   with x, n and p put in and the H1 line lit; Execute, Results and Tools work as in
+   Statistics, and BACK on the form comes back. tail: 0 p not equal, 1 p<, 2 p>, -1 as it
+   was. Statistics' own screen is put back afterwards (a results tab as its form, the
+   lines being the test's now). True when HOME was pressed. */
+bool stat_binom_from(double x, double n, double p, int tail)
+{
+    if(!stat_inited) { stat_inited = true; lrow = 1; ltop = 1; stat_unpack(); }
+    work_arrays();
+    int s_screen = screen, s_stype = stype, s_test = st_test, s_row = row, s_rtop = rtop;
+    stype = ST_TEST;
+    st_test = SK_BINOM;
+    bin_x = x; bin_n = n; bin_p = p;
+    if(tail >= 0 && tail <= 2) tdata_tail = tail;
+    screen = SC_SETUP;
+    row = 2;                    /* the title, Binomial Test, then H1 */
+    rtop = 0;
+    bool home = false;
+    key_wait_release();
+    while(screen != SC_LIST) {
+        if(screen == SC_OUT) draw_out();
+        else draw_form();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) { home = true; break; }
+        if(k == K_SETTINGS) settings_menu(screen == SC_OUT ? draw_out : draw_form);
+        else if(screen == SC_OUT) key_out(k);
+        else key_form(k);
+        if(go_home) { go_home = false; home = true; break; }
+    }
+    screen = s_screen == SC_OUT ? SC_SETUP : s_screen;
+    stype = s_stype; st_test = s_test; row = s_row; rtop = s_rtop;
+    return home;
 }
 
 //--- SAVE1: Statistics' state in CG100P.VAR ---------------------------------------------

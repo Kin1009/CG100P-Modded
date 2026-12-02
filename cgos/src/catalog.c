@@ -16,6 +16,7 @@
 #include "catalog.h"
 #include "fn_dist.h"
 #include "fn_stat.h"     /* ST3 */
+#include "eval.h"        /* UX6: ev_angle for the trig hints */
 #include <stdio.h>
 #include "catalog_data.h"
 #include "popup_panel.h"
@@ -207,32 +208,61 @@ char const *cat_type_text(char type)
     case 's': return "a letter";
     case 'n': return "a whole number";
     case 'v': return "a number";
+    case 'x': return "a value or an expression";       /* UX6: was empty */
     }
     return "";
 }
 
-/* "circle3(P,Q,R)", "integrate(f[,letter,from,to])", "limit(f,value,...)";
-   *a0 .. *a1: the bytes of argument arg's name (both 0 if there is none) */
-void cat_help_signature(int h, char *out, int size, int arg, int *a0, int *a1)
+/* UX6: words: the hint bar's first row, "trigsolve(equation, then, if you like: variable,
+   from, to)"; else (error messages, the Help page) "trigsolve(equation,variable,from,to)".
+   No [ ]. *a0 .. *a1: the bytes of argument arg's name (both 0 if there is none) */
+static void signature(int h, char *out, int size, int arg, int *a0, int *a1, int words)
 {
     cat_arg_t a[CAT_ARGS_MAX];
-    bool more, open = false;
+    bool more, opt = false;
     int na = cat_help_args(h, a, CAT_ARGS_MAX, &more), n = 0, o0 = 0, o1 = 0;
     char const *s = item_label(cat_help_item[h]);
     while(*s && n < size - 8) { out[n++] = *s; if(*s++ == '(') break; }
     for(int i = 0; i < na && n < size - 8; i++) {
-        if(a[i].opt && !open) { out[n++] = '['; open = true; }
-        if(i) out[n++] = ',';
+        char const *sep = !i ? "" : words ? ", " : ",";
+        if(words && a[i].opt && !opt) { sep = !i ? "if you like: " : words > 1 ? ", then, if you like: " : ", if you like: "; opt = true; }
+        while(*sep && n < size - 8) out[n++] = *sep++;
         if(i == arg) o0 = n;
         for(char const *p = a[i].name; *p && n < size - 8; ) out[n++] = *p++;
         if(i == arg) o1 = n;
     }
-    if(more && n < size - 8) { memcpy(out + n, ",...", 4); n += 4; }
-    if(open) out[n++] = ']';
+    if(more && n < size - 8) { char const *m = words ? ", ..." : ",..."; while(*m) out[n++] = *m++; }
     out[n++] = ')';
     out[n] = 0;
     if(a0) *a0 = o0;
     if(a1) *a1 = o1;
+}
+
+void cat_help_signature(int h, char *out, int size, int arg, int *a0, int *a1)
+{
+    signature(h, out, size, arg, a0, a1, 0);
+}
+
+/* UX6: a note "@F" / "@T" is the angle unit's whole turn: "0 (in degrees now)", "360 (in
+   degrees now)", "2\xd0 (in radians now)"; any other note as it is */
+static void note_text(char const *n, char *out, int size)
+{
+    static char const *const unit[3] = { "radians", "degrees", "gradians" };
+    static char const *const turn[3] = { "2\xd0", "360", "400" };
+    int u = ev_angle >= 0 && ev_angle <= 2 ? ev_angle : 1;
+    if(!strcmp(n, "@F")) snprintf(out, size, "0 (in %s now)", unit[u]);
+    else if(!strcmp(n, "@T")) snprintf(out, size, "%s (in %s now)", turn[u], unit[u]);
+    else snprintf(out, size, "%s", n);
+}
+
+/* UX6: the font a hint row fits in: the menu font, else the condensed one (plain
+   ASCII only: it has no theta, sigma or superscripts), else -1 */
+static int hint_font(char const *s, int room)
+{
+    if(os_text_width(OSF_MENU, s) <= room) return OSF_MENU;
+    for(char const *p = s; *p; p++) if((unsigned char)*p >= 0x80 || (unsigned char)*p < 0x20) return -1;
+    if(os_text_width(OSF_NARROW, s) <= room) return OSF_NARROW;
+    return -1;
 }
 
 /* The name a category row gives the item ("Circle Through 3 Points"), or NULL */
@@ -297,36 +327,43 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w)
     cat_arg_t a[CAT_ARGS_MAX];
     bool more;
     int na = cat_help_args(h, a, CAT_ARGS_MAX, &more), a0, a1;
-    char sig[96], t[120];
+    char sig[160], t[120], note[64];
     drect(x0, y0, x0 + w - 1, y0 + CAT_HINT_H - 1, OS_WHITE);
     for(int x = 0; x < w; x += 2) gint_vram[DWIDTH * y0 + x0 + x] = OS_BLACK;
-    cat_help_signature(h, sig, sizeof sig, arg, &a0, &a1);
-    int x = x0 + 3, y = y0 + 3;
-    if(os_text_width(OSF_MENU, sig) > w - 6) label(x - OS_X, y - OS_Y, OS_BLACK, sig, x0 + w - 3 - OS_X);
+    /* ", then, if you like:", else ", if you like:", else (too long even condensed) the short form */
+    int x = x0 + 3, y = y0 + 3, f = -1;
+    for(int words = 2; words >= 0 && f < 0; words--) {
+        signature(h, sig, sizeof sig, arg, &a0, &a1, words);
+        f = hint_font(sig, w - 6);
+    }
+    if(f < 0) label(x - OS_X, y - OS_Y, OS_BLACK, sig, x0 + w - 3 - OS_X);
     else {
         char c = sig[a0];
         sig[a0] = 0;
-        x = os_text(x, y, OSF_MENU, OS_BLACK, sig);
+        x = os_text(x, y, f, OS_BLACK, sig);
         sig[a0] = c; c = sig[a1]; sig[a1] = 0;
-        x = os_text(x, y, OSF_MENU, 0x001f, sig + a0);
+        x = os_text(x, y, f, 0x001f, sig + a0);
         sig[a1] = c;
-        os_text(x, y, OSF_MENU, OS_BLACK, sig + a1);
+        os_text(x, y, f, OS_BLACK, sig + a1);
     }
     char const *name = item_name(cat_help_item[h]);
     if(arg < na) {
         cat_arg_t const *g = &a[arg];
         char const *type = cat_type_text(g->type);
         bool list = g->type == 'p' || g->type == 'c' || g->type == 'l' || g->type == 'm';
-        if(list && g->note[0]) snprintf(t, sizeof t, "%s: %s%s", g->name, g->note, strchr(type, ','));
+        note_text(g->note, note, sizeof note);
+        if(list && note[0]) snprintf(t, sizeof t, "%s: %s%s", g->name, note, strchr(type, ','));
         else {
-            snprintf(t, sizeof t, "%s: %s%s", g->name, g->note[0] ? g->note : type, g->opt ? " (optional)" : "");
-            if(g->opt && os_text_width(OSF_MENU, t) > w - 6)        /* no room for the word: the [ ] above say it */
-                snprintf(t, sizeof t, "%s: %s", g->name, g->note[0] ? g->note : type);
+            snprintf(t, sizeof t, "%s: %s%s", g->name, note[0] ? note : type, g->opt ? " (can leave out)" : "");
+            if(g->opt && hint_font(t, w - 6) < 0)        /* no room for the words: the first row says it */
+                snprintf(t, sizeof t, "%s: %s", g->name, note[0] ? note : type);
         }
     }
     else if(more) snprintf(t, sizeof t, "%s", name ? name : "");
     else snprintf(t, sizeof t, "Too many values: it takes %d", na);
-    label(x0 + 3 - OS_X, y0 + 22 - OS_Y, OS_BLACK, t, x0 + w - 3 - OS_X);
+    int f2 = hint_font(t, w - 6);
+    if(f2 < 0) label(x0 + 3 - OS_X, y0 + 22 - OS_Y, OS_BLACK, t, x0 + w - 3 - OS_X);
+    else os_text(x0 + 3, y0 + 22, f2, OS_BLACK, t);
 }
 
 //--- Inserting ---------------------------------------------------------------
@@ -1002,7 +1039,7 @@ bool cat_help_command(int k, char *sig, int size, char const **name)
     for(int h = 0; h < CAT_HELP_N; h++) {
         if(cat_help_item[h] < CAT_ALG_FIRST) continue;
         if(k-- == 0) {
-            cat_help_signature(h, sig, size, -1, NULL, NULL);
+            signature(h, sig, size, -1, NULL, NULL, 1);      /* UX6: "if you like:" before what can be left out */
             *name = item_name(cat_help_item[h]);
             return true;
         }

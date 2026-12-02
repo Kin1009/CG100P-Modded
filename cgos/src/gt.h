@@ -63,6 +63,7 @@ void gt_table_ready(void);
 void gt_table_reload(void);        /* entering the app: the lists may have changed */
 bool gt_table_range(void);
 bool gt_table_invalid(void);       /* GT4: an X= row or a domain / family is on */
+char const *gt_table_invalid_why(void);     /* UX6: its Error Reasons line, or NULL */
 /* GT4: Settings > Table with Graph: the graph window in the left half of the
    Table tab (axes only until Switch Active Window, then the table's points) */
 #define GT_SPLIT_W 186
