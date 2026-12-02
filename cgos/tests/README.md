@@ -186,3 +186,18 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
   (save1_main.var), saving on a pause and not without a change, damaged state records, the file cut at every 64th byte,
   200 mangled files. `vartest.py --asan` builds a simulator with -fsanitize=address,undefined for the damaged-file runs
   (or SAN_SIM=path). save1_ref/: the real OS's frames of an app left and opened again.
+
+
+## STW1: statistics sentences (extras only)
+
+    python3 cgos/tests/notestest.py [word] [-v]   every list of src/x_statnotes.c (Distribution > Tools > Conditions, a test's
+                                             Results > Tools > Assumptions, calculation Results > Tools > Comment, List Editor >
+                                             Tools > Sampling, Hypothesis Test form > Tools > Which Test?) read as text with
+                                             SIM_TEXTLOG=1 (the Working viewer's WORKQ / WORK rows and its title) against
+                                             notestest_expected.txt; and each new Tools row: there with the extras, gone with
+                                             SIM_VANILLA=1
+    python3 cgos/tests/notestest.py --update     write the golden file again (check each new line against its mark scheme first)
+
+- A case with a 'pre' part runs Statistics first in the same SIM_STORE folder, then `IDLE` (the pause that saves), so
+  Distribution's Conditions sees Statistics' last data (fn_stat.c's variables).
+- RanInt# in the simulator starts from the same seed every run, so the random lists are repeatable.

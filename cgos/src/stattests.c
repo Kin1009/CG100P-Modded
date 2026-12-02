@@ -12,6 +12,7 @@
 #include "vars.h"
 #include "statdist.h"
 #include "stattests.h"
+#include "x_statnotes.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -1089,17 +1090,22 @@ void st_result_tools(void)
 {
     void (*behind)(void) = st_view == SV_TABLE ? st_table_draw : stat_draw_results;
     bool lr = run_kind == SK_LR && !cells_shown;
-    popitem_t it[3];
-    int n = 0;
+    popitem_t it[4];
+    int n = 0, ia = -1;
     if(lr) it[n++] = (popitem_t){ "Save Function", NULL, 0 };
     it[n++] = (popitem_t){ "Save Result in List", NULL, 0 };
     if(lr) it[n++] = (popitem_t){ "Save Residuals in List", NULL, 0 };
     if(run_kind == SK_MODEL)            /* CG100+ */
         it[n++] = (popitem_t){ cells_shown ? "Show Results" : "Show Expected & Cells", NULL, 0 };
+    if(os_extras) { ia = n; it[n++] = (popitem_t){ "Assumptions", NULL, 0 }; }     /* CG100+ (STW1) */
     popup_whole_frame = true;
     int r = popup_list("Tools", it, n, 0, behind);
     popup_whole_frame = false;
     if(r < 0) return;
+    if(r == ia) {
+        sn_test_assumptions(&(sn_test_t){ run_kind, p0, ex[0], num[0], ex[1], num[1], mu0, sigma[0], tlevel, clevel, pooled });
+        return;
+    }
     if(lr) {
         if(r == 1) save_result();
         if(r == 2) save_residuals();
