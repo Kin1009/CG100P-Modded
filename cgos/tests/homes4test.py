@@ -62,7 +62,7 @@ LIN = 'NEXTTAB TOOLS 2 '
 LINP = LIN + 'DOWN 1 EXE 3 EXE 2 EXE 1 2 EXE '
 LINE = LIN + 'EXE 2 DOWN 1 EXE 6 EXE 3 EXE 5 4 EXE '
 F2 = 'XTT SQUARE EXE LPAR XTT MINUS 2 RPAR SQUARE PLUS 3 EXE '
-TRF = F2 + 'UP UP TOOLS 8 '
+TRF = F2 + 'UP TOOLS 8 '                         # UX7: the cursor on the new graph y2 (From: y1, To: y2 by default)
 GR = 'XTT SQUARE MINUS 4 XTT EXE NEXTTAB OK '
 RNG = GR + 'TOOLS 2 9 '
 PAR = 'UP EXE EXE 3 BACK DOWN XTT SQUARE EXE 2 XTT EXE UP '
@@ -126,7 +126,7 @@ SCREENS = [
     ('r form R sin(x+a)', RF + 'NEXTTAB', C),
     ('r form R sin(x+a), FORMAT', RF + 'NEXTTAB FORMAT', C),
     ('r form R sin(x+a), FORMAT, down', RF + 'NEXTTAB FORMAT DOWN', C),
-    ('r form R cos(x-a)', RF + 'EXE DOWN DOWN DOWN EXE NEXTTAB', C),
+    ('r form R cos(x-a)', RF + 'EXE DOWN DOWN DOWN DOWN EXE NEXTTAB', C),     # UX7: Best fit is the first form
     ('r form working', RF + 'NEXTTAB TOOLS EXE', C),
     ('show that popup', TS, C),
     ('show that setup', TS + 'EXE', C),
@@ -172,7 +172,7 @@ SCREENS = [
     ('transformation choice', TRF + 'EXE', GT),
     ('transformation translation', TRF + 'NEXTTAB', GT),
     ('transformation working', TRF + 'NEXTTAB TOOLS EXE', GT),
-    ('transformation stretch', 'XTT SQUARE EXE 2 XTT SQUARE EXE UP UP TOOLS 8 NEXTTAB', GT),
+    ('transformation stretch', 'XTT SQUARE EXE 2 XTT SQUARE EXE UP TOOLS 8 NEXTTAB', GT),
     ('graph solve list', GR + 'TOOLS 2 UP', GT),
     ('range setup', RNG, GT),
     ('range descriptions', RNG + 'TOOLS EXE', GT),
@@ -290,7 +290,7 @@ check('OK then EXE: the history keeps it (32 at x=0)', h(BIN + 'NEXTTAB OK EXE')
 check('Degree: R Form gives alpha in degrees', '53.13' in run(RF + 'NEXTTAB', deg=True)[2] or h(RF + 'NEXTTAB', deg=True) != h(RF + 'NEXTTAB'))
 check('HOME from a Calculate setup goes HOME', h(TI + 'EXE HOME') == h('HOME'))
 check('HOME from Series Sum goes HOME', h('TOOLS 2 HOME', RC) == h('HOME', RC))
-check('HOME from Transformation goes HOME', h(TRF + 'HOME', GT) == h(F2 + 'UP UP HOME', GT))
+check('HOME from Transformation goes HOME', h(TRF + 'HOME', GT) == h(F2 + 'UP HOME', GT))
 # extras off: Casio's menus
 check('extras off: Calculate TOOLS has 4 rows', 'Integration Methods' not in run('TOOLS', C, True)[2] and 'Prime Factorization' in run('TOOLS', C, True)[2])
 check('extras off: no Complex Series in a+bi', 'Complex Series' not in run(CPL + 'TOOLS UP', C, True)[2])

@@ -276,7 +276,7 @@ static form_t const forms[X_COUNT] = {
         { "a sin x+b cos x", F_HEAD, D_NONE, 0, NULL, NULL },
         { "a=", F_NUM, D_NONE, 0, "a, b: the numbers in\na sin x+b cos x", NULL },
         { "b=", F_NUM, D_NONE, 0, NULL, NULL },
-        { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question\nasks for, " AL " acute", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" } } },
+        { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question\nasks for (Best fit: " AL " acute)", "Best fit|R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" } } },
     [X_SHOW] = { "Show That", "Show That", 2, {
         { "Start:", F_EXPR, D_NONE, 0, "Start: what to begin with,\ne.g. sin 2x/(1+cos 2x)", NULL },
         { "Target:", F_EXPR, D_NONE, 0, "Target: what to show it\nequals, e.g. tan x", NULL } } },
@@ -314,9 +314,24 @@ static form_t const forms[X_COUNT] = {
     [X_PAREA] = { "Area", "Parametric: Area", 4, { PXY,
         { "From T=", F_NUM, D_NONE, 0, "From T, To T: the values of T\nat the ends", NULL },
         { "To T=", F_NUM, D_NONE, 0, NULL, NULL } } },
-    [X_PDIFF] = { "dy/dx", "Parametric: dy/dx", 2, { PXY } },
+    [X_PDIFF] = { "dy/dx", "Parametric: dy/dx", 3, { PXY,
+        { "At T=", F_NUM, D_NONE, 1, "At T: a value of T for the\ngradient and the point (empty: none)", NULL } } },
 };
 static form_t tform;                    /* HOMES4: Transformation and Range, with the graphs as the options */
+static char transf_rev[620], transf_note[64];     /* UX7: Transformation the other way round */
+static bool transf_reversed, transf_trig;
+/* UX7: "(60, 4)" -> "(60°, 4)": a degree sign after a vector's first entry */
+static void deg_first(expr_t *e)
+{
+    if(!e) return;
+    int depth = 0;
+    for(int k = 0; k < e->n; k++) {
+        if(e->it[k].kind != IT_CHAR) continue;
+        if(e->it[k].code == '(') depth++;
+        else if(e->it[k].code == ')') depth--;
+        else if(e->it[k].code == ',' && depth == 1) { cursor_t c = { e, k }; m2_insert_string(&c, "\x9c"); return; }
+    }
+}
 static char ttag[640];
 static int tmap[20];                    /* option -> Graph&Table row */
 
@@ -1127,7 +1142,10 @@ static bool execute(void)
         if(a[2][0]) snprintf(cmd, sizeof cmd, "seriesx(%s,%s,%s)", a[0], a[1], a[2]);
         else snprintf(cmd, sizeof cmd, "seriesx(%s,%s)", a[0], a[1]);
         break;
-    case X_RFORM: snprintf(cmd, sizeof cmd, "rform((%s)sin(x)+(%s)cos(x),x,%d)", a[1], a[2], ch[which][3] + 1); break;
+    case X_RFORM:           /* UX7: Form 0 is Best fit (the form with alpha acute for these signs) */
+        if(!ch[which][3]) snprintf(cmd, sizeof cmd, "rform((%s)sin(x)+(%s)cos(x),x)", a[1], a[2]);
+        else snprintf(cmd, sizeof cmd, "rform((%s)sin(x)+(%s)cos(x),x,%d)", a[1], a[2], ch[which][3]);
+        break;
     case X_SHOW: snprintf(cmd, sizeof cmd, "showthat(%s,%s)", a[0], a[1]); break;
     case X_CIS:
         if(a[2][0]) snprintf(cmd, sizeof cmd, "cis(%s,K,%s,%s)", a[0], a[1], a[2]);
@@ -1144,7 +1162,15 @@ static bool execute(void)
             if(m2_empty(e)) { line = i; error("Missing Value", "That graph is empty"); return false; }
             m2_to_ascii(e, f[i], sizeof f[i]);
         }
-        if(which == X_TRANSF) snprintf(cmd, sizeof cmd, "transf(%s,%s)", f[0], f[1]);
+        if(which == X_TRANSF) {
+            snprintf(cmd, sizeof cmd, "transf(%s,%s)", f[0], f[1]);
+            /* UX7: the other way round, tried when this way is not found */
+            snprintf(transf_rev, sizeof transf_rev, "transf(%s,%s)", f[1], f[0]);
+            int y0 = tmap[ch[which][0]] + 1, y1 = tmap[ch[which][1]] + 1;
+            snprintf(transf_note, sizeof transf_note, "y%d to y%d: Not Found. The other way, y%d to y%d:", y0, y1, y1, y0);
+            transf_trig = false;
+            for(int i = 0; i < 2; i++) transf_trig |= strstr(f[i], "sin(") || strstr(f[i], "cos(") || strstr(f[i], "tan(");
+        }
         else snprintf(cmd, sizeof cmd, "fnrange(%s,%s,%s)", f[0], a[1], a[2]);
         break; }
     case X_PCART: snprintf(cmd, sizeof cmd, "pcart(%s,%s)", a[0], a[1]); break;
@@ -1304,6 +1330,20 @@ static bool run_cmd(char const *cmd)
     cas_show_paren = which >= X_VANGLE;     /* HOMES2: (1, 2, 3), not braces, in the Working */
     cas_show_lower = which >= X_DIVA && !caps() && which != X_IFORM;    /* ... and its letters as on the Result (w, k; the lines' L, M stay) */
     bool ok = cas_line(cmd, out, &code);
+    transf_reversed = false;
+    if(ok && code == EV_OK && which == X_TRANSF) {
+        /* UX7: not found this way: try the other way and say so */
+        char t[24];
+        m2_to_linear(out, t, sizeof t);
+        expr_t *o2 = strcmp(t, "Not Found") ? NULL : m2_new(NULL, 0, false);
+        int c2 = EV_SYNTAX;
+        if(o2 && cas_line(transf_rev, o2, &c2) && c2 == EV_OK && (m2_to_linear(o2, t, sizeof t), strcmp(t, "Not Found"))) {
+            m2_free(out);
+            out = o2;
+            transf_reversed = true;
+        }
+        else if(o2) { m2_free(o2); m2_clear(out); ok = cas_line(cmd, out, &code); }     /* the first way's Working back */
+    }
     cas_show_paren = cas_show_lower = false;
     cas_keep_ans = false;
     if(!ok || code != EV_OK) {
@@ -1384,15 +1424,24 @@ static bool run_cmd(char const *cmd)
         }
         if(which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF) {
             /* HOMES4: the word, then each step (the Working's own rows: what it says in blue, then the line) */
+            if(which == X_TRANSF && transf_reversed) add_wrapped(transf_note, true);      /* UX7 */
             row_t *r = &rows[nrows++];
             r->lab[0] = 0; r->x = out; out = NULL; r->d = NULL; r->blue = false; r->unit = "";
             for(int i = 0; i < cas_work_n() && nrows < MAXR - 1; i++) {
                 char const *l = cas_work_label(i);
                 cx e = cas_work_expr(i);
                 /* a short label on the row (n=1: left side=1), a long one above it */
+                /* UX7: Transformation of a trig graph in Degree: its shifts and alpha are angles (60°, (60°, 4)) */
+                bool ang = which == X_TRANSF && transf_trig && ev_angle == ANGLE_DEG && e && l
+                           && (strstr(l, "c=") || !strcmp(l, AL "=") || !strncmp(l, "Max", 3) || !strncmp(l, "Min", 3));
+                bool vec = which == X_TRANSF && transf_trig && ev_angle == ANGLE_DEG && e && l && strstr(l, "vector");
+                int n0 = nrows;
+                if(ang) res_unit = DEG;
                 if(e && l && l[0] && strlen(l) <= 18 && expr_width(e) + 16 * (int)strlen(l) + 30 <= 360) add_row(l, e);
                 else if(e) { if(l && l[0]) add_wrapped(l, true); add_row("", e); }
                 else { char t[64]; work_line_text(i, t, sizeof t); add_wrapped(t, true); }
+                res_unit = "";
+                if(vec && nrows > n0) { deg_first(rows[nrows - 1].x); deg_first(rows[nrows - 1].d); }
             }
         }
         if(which == X_VERIFY && nrows == 1 && !cas_work_n() && rows[0].x) {
@@ -1566,6 +1615,24 @@ static bool run_cmd(char const *cmd)
     case X_CIS: case X_CISBIN: case X_SUMS: case X_PAREA: case X_PDIFF:
         if(which <= X_CISBIN) set_paste(v);
         add_value(which == X_PAREA ? "Area=" : which == X_PDIFF ? "dy/dx=" : "Sum=", v);
+        if(which == X_PDIFF && a[2][0]) {
+            /* UX7: At T=: the gradient there and the point (x, y) */
+            cx T = cas_parse(a[2]), xt = cas_parse(a[0]), yt = cas_parse(a[1]);
+            int ts = xt && cas_main_symbol(xt) >= 0 ? cas_main_symbol(xt) : 19;
+            if(T && xt && yt && !cas_error) {
+                char tl[24];
+                linear(fv[2], tl, sizeof tl);
+                snprintf(lab, sizeof lab, "At T=%s", tl);
+                add_text(lab, true);
+                cx dv = cas_simplify(cas_subst(v, ts, T));
+                if(dv && !cas_error) add_row("dy/dx=", dv);
+                else add_text("dx/dt=0 there: no gradient", true);
+                cas_error = 0;
+                cx px = cas_simplify(cas_subst(xt, ts, T)), py = cas_simplify(cas_subst(yt, ts, T));
+                if(px && py && !cas_error) point_row("Point ", c_list((cx[]){ px, py }, 2));
+            }
+            cas_error = 0;
+        }
         break;
     case X_LINMOD: case X_RANGE: case X_PCART:
         if(which == X_RANGE) add_text("For these x, the range is", true);
@@ -1582,6 +1649,14 @@ static bool run_cmd(char const *cmd)
         /* 5sin(x+tan-1(4/3)), R=, alpha= (FORMAT: in decimals), where the max and min are */
         set_paste(v);
         add_row("", v);
+        {   /* UX7: Best fit names the form; a picked form with no acute alpha says which form fits */
+            static char const *const fname[5] = { "", "R sin(x+" AL ")", "R sin(x-" AL ")", "R cos(x+" AL ")", "R cos(x-" AL ")" };
+            if(!ch[which][3] && cas_rform_used >= 1 && cas_rform_used <= 4) {
+                snprintf(lab, sizeof lab, "Best fit: %s%s", cas_rform_neg ? "-" : "", fname[cas_rform_used]);
+                add_text(lab, true);
+            }
+            if(cas_rform_why) add_text(cas_rform_why, true);
+        }
         cx R = work_find("R="), al = work_find(AL "=");
         if(R) add_row("R=", R);
         if(al) { res_unit = ev_angle == ANGLE_DEG ? DEG : ""; add_row(AL "=", al); res_unit = ""; }
@@ -1833,6 +1908,7 @@ static bool run_cmd(char const *cmd)
         char const *l = cas_work_label(i);
         if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram"))) add_text(l, true);
     }
+    if(!strcmp(cas_note, EV_CALC_NOTE)) add_text(EV_CALC_NOTE, true);      /* UX7: radian calculus under Deg / Gra */
     if(calcx() && paste_x) add_text("OK: put it in the Calculate line", true);     /* HOMES4 */
 done:
     /* the Working's first row: what was given */
@@ -2215,8 +2291,10 @@ static bool run_form(int w)
             int n = 1;
             if(is_de()) it[n++] = (popitem_t){ "Form a DE", NULL, 0 };
             if(which == X_DTABLE) it[n++] = (popitem_t){ "Fill From Lists", NULL, 0 };
+            if(which == X_TRANSF) it[n++] = (popitem_t){ "Swap From/To", NULL, 0 };    /* UX7 */
             int r = popup_list("Tools", it, n, 0, draw_setup);
             if(r == 0) descriptions();
+            else if(r == 1 && which == X_TRANSF) { uint8_t t = ch[which][0]; ch[which][0] = ch[which][1]; ch[which][1] = t; }
             else if(r == 1 && is_de()) { if(form_a_de()) return true; }
             else if(r == 1) fill_from_lists();
             continue;
@@ -2469,7 +2547,11 @@ bool xq_gt(int tool, int f, void (*behind)(void))
         for(int i = 0; i < (tool ? 1 : 2); i++) tform.f[i].tag = ttag;
         int n = choice_count(&tform.f[0]);
         ch[w][0] = at;
-        if(!tool) ch[w][1] = n > 1 ? (at + 1) % n : at;
+        if(!tool) {
+            /* UX7: From is the first graph that is not the cursor row (y1), To the cursor row (the new graph) */
+            ch[w][0] = n > 1 && at == 0 ? 1 : 0;
+            ch[w][1] = at;
+        }
     }
     else {
         /* x and y from the Param row, each time */

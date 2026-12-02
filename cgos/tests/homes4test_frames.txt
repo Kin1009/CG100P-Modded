@@ -51,14 +51,14 @@ known results ln(1+2x) 0d6b3538fad238da
 known results ln(1+2x), down 8fe93c91ce107fb6
 known results root(1+x) at 0.02 ecdcd673b23a5d31
 known results estimate, FORMAT b57e95cb9889b53b
-r form setup 2cd7872e4556644f
-r form descriptions c778b62d4746581f
-r form choice bd8e17452c98d01c
-r form R sin(x+a) e754887fb35be922
-r form R sin(x+a), FORMAT adc99ecc6fcaf698
-r form R sin(x+a), FORMAT, down adc99ecc6fcaf698
+r form setup 4974e1c901eb593c
+r form descriptions 1c7fb4255326fe17
+r form choice f1bf5cd16bda0ea1
+r form R sin(x+a) b6114a94ee8706ce
+r form R sin(x+a), FORMAT 921cbc0bc0fd42e7
+r form R sin(x+a), FORMAT, down 43f8583d9db54bb2
 r form R cos(x-a) 68a2fcbddfdba5ad
-r form working cb25f178153719a1
+r form working 40721f8eb8450923
 show that popup e01c573c891bf885
 show that setup e53b4402c303b519
 show that descriptions 2815070a093ed47a
@@ -112,8 +112,8 @@ range working 31a379f44c2c9f2c
 param tools 9d759f7b23235147
 cartesian setup 208a02063f0dbdef
 cartesian descriptions 5fba5456eeac0419
-cartesian result add0a5f151d4c685
-cartesian working c1aabbe27e68b2c9
+cartesian result 89d5e9e4888b1adf
+cartesian working b57ed4e6f03977fd
 area setup 762f1acbfe8a8168
 area result 38e1dca24c362f2e
 area working 97393b2e75eaec6a

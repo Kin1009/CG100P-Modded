@@ -638,13 +638,17 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
 /* f = A sin(u) + B cos(u) (u linear in s) -> R sin(u+-a) or R cos(u+-a).
    form 1..4 = sin(+), sin(-), cos(+), cos(-); 0 = the one with 0 < a < 90 deg,
    sin first when A > 0. half = the angle unit's half turn. */
-char const *cas_rform_why;          /* WA1: why the picked form does not fit (no CAS error) */
+char const *cas_rform_why;          /* WA1: why the picked form does not fit (no CAS error); UX7: with an answer, which form fits */
+int cas_rform_used;                 /* UX7: the form answered (1..4) and -R in front */
+bool cas_rform_neg;
 
 cx cas_rform(cx f, int s, int form, cx half)
 {
     static char why[80];
     static char const *const fname[5] = { "", "R sin(x+\xe6\x40)", "R sin(x-\xe6\x40)", "R cos(x+\xe6\x40)", "R cos(x-\xe6\x40)" };
     cas_rform_why = NULL;
+    cas_rform_used = 0;
+    cas_rform_neg = false;
     cx ks[8];
     int nk = kernels(f, s, ks, 0, 8);
     if(nk < 1 || nk > 2) return 0;
@@ -678,7 +682,18 @@ cx cas_rform(cx f, int s, int form, cx half)
         for(int i = 0; i < 4 && !form; i++) if(FITS_NEG(pr[i])) form = pr[i];
         if(!form) form = 1;
     }
-    if(!FITS_POS(form) && !FITS_NEG(form)) {
+    bool signed_alpha = false;
+    if(!FITS_POS(form) && !FITS_NEG(form) && p[form] != 0 && q[form] != 0) {
+        /* UX7: the picked form has no acute alpha (a sin x + b cos x, b < 0 as R sin(x+alpha)): never an error.
+           The answer in that form with a signed alpha (-90 < alpha < 90 deg: 2√3 sin(x+(-60))), and the form
+           that fits with an acute alpha named in one plain line */
+        int alt = (form & 1) ? form + 1 : form - 1;
+        snprintf(why, sizeof why, "a%s0, b%s0: %s%s fits", a > 0 ? ">" : "<", b > 0 ? ">" : "<",
+                 FITS_POS(alt) ? "" : "-", fname[alt]);
+        cas_rform_why = why;
+        signed_alpha = true;
+    }
+    else if(!FITS_POS(form) && !FITS_NEG(form)) {
         /* no acute alpha: name the forms that fit */
         int fi[2], n = 0;
         bool ng[2];
@@ -688,9 +703,11 @@ cx cas_rform(cx f, int s, int form, cx half)
         cas_rform_why = why;
         return 0;
     }
-    bool negR = !FITS_POS(form);
+    bool negR = signed_alpha ? p[form] < 0 : !FITS_POS(form);
     cx Pa = negR ? c_neg(P[form]) : P[form], Qa = negR ? c_neg(Q[form]) : Q[form];
-    double pa = fabs(p[form]), qa = fabs(q[form]);
+    double pa = fabs(p[form]), qa = signed_alpha ? (negR ? -q[form] : q[form]) : fabs(q[form]);
+    cas_rform_used = form;
+    cas_rform_neg = negR;
     #undef FITS_POS
     #undef FITS_NEG
     bool radians = c_type(half) == C_SYM;
@@ -724,7 +741,8 @@ cx cas_rform(cx f, int s, int form, cx half)
     cas_work("R=", R);
     if(tabs) cas_work("tan\xe6\x40" "=", tabs);          /* HOMES4: alpha, as R sin(x+alpha) is written */
     cas_work("\xe6\x40" "=", alpha);
-    if(c_type(alpha) == C_FN) cas_work("\xe6\x40" " (decimal)=", c_flt(av));
+    if(c_type(alpha) == C_FN) cas_work("\xe6\x40" " (decimal)=", c_flt(signed_alpha && !radians ? av * cas_eval(half, NULL) / M_PI : av));
+    if(signed_alpha) cas_work(why, 0);          /* UX7: "a>0, b<0: R sin(x-alpha) fits" */
     /* max R where the inside is 90 deg (sin) or 0 (cos); min -R 180 deg further (swapped for -R) */
     cx at_max = fn == F_SIN ? quarter : c_int(0), at_min = c_add(at_max, half);
     if(negR) { cx t = at_max; at_max = at_min; at_min = t; }

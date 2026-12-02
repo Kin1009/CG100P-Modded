@@ -1468,9 +1468,11 @@ static cx subst_expr(cx a, cx from, cx to)
 }
 
 /* x(t), y(t) -> an equation in x and y (X, Y): t eliminated, or sin^2 + cos^2 = 1 */
+char const *cas_pcart_why;               /* UX7: the eliminations tried, when none works */
 cx cas_pcart(cx x, cx y, int t)
 {
     int X = 23, Y = 24;
+    cas_pcart_why = NULL;
     if(has_fn(x, F_SIN) || has_fn(x, F_COS)) {
         /* x = a + b cos t (or sin), y = c + d sin t (or cos) */
         cx cx_[2], cy[2];
@@ -1490,12 +1492,46 @@ cx cas_pcart(cx x, cx y, int t)
             cas_work(which ? "sin t=" : "cos t=", px);
             cas_work(which ? "cos t=" : "sin t=", py);
         }
-        if(!px) return 0;
+        if(!px) { cas_pcart_why = "Tried sin\xe5\xc2+cos\xe5\xc2=1; x and y must be a+b cos t and c+d sin t"; return 0; }
         cas_work("Use sin\xe5\xc2t+cos\xe5\xc2t=1", 0);
         return c_rel(R_EQ, c_add(c_powi(px, 2), c_powi(py, 2)), ONE);
     }
+    cas_pcart_why = NULL;
+    {   /* UX7: x = a + b t^m, y = c + d t^n: (x-a)/b = t^m, (y-c)/d = t^n, so ((x-a)/b)^n = ((y-c)/d)^m
+           (x = 2 + t^3, y = t^2 - 1: (x-2)^2 = (y+1)^3, AQA 7357/2 SQP Q3b). A linear one is made t's subject below. */
+        cx px[13], py[13];
+        int dx = cas_poly(cas_expand(x), t, px, 12), dy = cas_poly(cas_expand(y), t, py, 12);
+        bool mono = dx >= 2 && dy >= 2;
+        for(int i = 1; mono && i < dx; i++) mono = c_is(px[i], 0);
+        for(int i = 1; mono && i < dy; i++) mono = c_is(py[i], 0);
+        if(mono && c_free_of(px[0], t) && c_free_of(px[dx], t) && c_free_of(py[0], t) && c_free_of(py[dy], t)) {
+            int g = dx, h = dy;
+            while(h) { int r = g % h; g = h; h = r; }
+            cx u = cas_simplify(c_div(c_sub(c_sym(X), px[0]), px[dx])), v = cas_simplify(c_div(c_sub(c_sym(Y), py[0]), py[dy]));
+            cas_work("Powers of t:", c_rel(R_EQ, c_powi(c_sym(t), dx), u));
+            cas_work("and", c_rel(R_EQ, c_powi(c_sym(t), dy), v));
+            char lab[48];
+            snprintf(lab, sizeof lab, "Powers %d and %d: both are T^%d", dy / g, dx / g, dx * dy / g);
+            cas_work(lab, 0);
+            return c_rel(R_EQ, c_powi(u, dy / g), c_powi(v, dx / g));
+        }
+        if(dy == 1 && dx != 1 && c_free_of(py[0], t) && c_free_of(py[1], t)) {
+            /* y linear: t from y, into x */
+            cx tv = cas_simplify(c_div(c_sub(c_sym(Y), py[0]), py[1]));
+            cas_work("Make t the subject:", c_rel(R_EQ, c_sym(t), tv));
+            cx xv = cas_simplify(cas_expand(cas_subst(x, t, tv)));
+            cas_work("Put it into x:", c_rel(R_EQ, c_sym(X), xv));
+            return c_rel(R_EQ, c_sym(X), xv);
+        }
+        cas_error = 0;
+    }
+    int e0 = cas_error;
     cx sol = cas_solve(c_sub(x, c_sym(X)), t);
-    if(cas_error || !sol || c_type(sol) != C_LIST || c_n(sol) < 1) return 0;
+    if(cas_error || !sol || c_type(sol) != C_LIST || c_n(sol) < 1) {
+        cas_error = e0;
+        cas_pcart_why = "Tried t from x or y, powers of t and sin\xe5\xc2+cos\xe5\xc2=1; none works";
+        return 0;
+    }
     cx tv = c_arg(sol, 0);
     cas_work("Make t the subject:", c_rel(R_EQ, c_sym(t), tv));
     cx yv = cas_simplify(cas_subst(y, t, tv));
@@ -1580,8 +1616,8 @@ static int transf_fn(cx f, cx g, int s)
             /* R sin(x+-alpha) or R cos(x+-alpha): the form that fits (checked at a point) */
             double sv[S_COUNT] = { 0 };
             sv[s] = 0.7;
-            cx r = cas_rform(t, s, (c_kind(nf) == F_SIN ? 1 : 3) + form, c_sym(S_PI));
-            if(r && !cas_error && fabs(cas_eval(r, sv) - cas_eval(t, sv)) < 1e-9) { g = c_add(r, d); break; }
+            cx r = cas_rform(t, s, (c_kind(nf) == F_SIN ? 1 : 3) + form, cas_trig_half());   /* UX7: alpha in the angle setting, as the input's own shifts */
+            if(r && !cas_error && !cas_rform_why && fabs(cas_eval(cas_trig_radians(r), sv) - cas_eval(cas_trig_radians(t), sv)) < 1e-9) { g = c_add(r, d); break; }
             cas_error = e0;
             cas_work_trim(nw);
         }

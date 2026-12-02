@@ -75,6 +75,7 @@ typedef struct {
     expr_t *orig;       /* edited in place and not run again yet: the line as it was run (BACK returns to it) */
     int rscroll;        /* LST1: px a wide list result is scrolled to the left */
     char note[48];      /* UX3: one line under the result ("+2 complex roots (Complex Mode: a+bi)"), or "" */
+    bool note_blue;     /* UX7: the note is "Calculus: x in radians" (blue) */
 } entry_t;
 #define NOTE_H 19                               /* UX3: the note's row */
 #define note_h(h) ((h)->note[0] ? NOTE_H : 0)
@@ -810,7 +811,8 @@ static void draw_screen(void)
         }
         if(hist[i].note[0]) {                   /* UX3: the note under the result, right-aligned, small */
             if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
-                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, hist[i].note), FR_Y + y, OSF_MENU, OS_BLACK, hist[i].note);
+                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, hist[i].note), FR_Y + y, OSF_MENU,
+                        hist[i].note_blue ? 0x001f : OS_BLACK, hist[i].note);
             y += NOTE_H;
         }
     }
@@ -1277,6 +1279,9 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         h->symbolic = symbolic;
         h->note[0] = 0;
         if(symbolic && os_extras) strcpy(h->note, cas_note);   /* UX3 (cas_note fits: 48 bytes both) */
+        h->note_blue = !symbolic && os_extras && ev_calc_note;
+        if(h->note_blue) strcpy(h->note, EV_CALC_NOTE);
+        if(symbolic && !strcmp(h->note, EV_CALC_NOTE)) h->note_blue = true;       /* UX7: ∫, d/dx, Σ worked in radians under Deg / Gra */
         h->work = symbolic ? cas_work_rows : NULL;
         h->nwork = symbolic ? cas_work_nrows : 0;
         cas_work_rows = NULL;

@@ -648,6 +648,45 @@ static double integrate(char const *f, double a, double b)
     return gk_adapt(f, a, b, k, g, 1e-11 * (fabs(k) > 1e-3 ? fabs(k) : 1e-3), 0);
 }
 
+/* UX7: with + on, the variable of Casio's numeric calculus (∫, d/dx, d²/dx², Σ) is in radians whatever
+   Settings > Angle says (A-level calculus is radian calculus; the CAS screens work that way). It applies when
+   the text takes sin, cos or tan (or an inverse) of something with the variable in it. ev_calc_note is set
+   when the rule changed the value under Deg / Gra (Calculate shows "Calculus: x in radians" under it). */
+bool os_extras __attribute__((weak)) = false;     /* apps.c's own wins; host harnesses: Casio's rule */
+bool ev_calc_note;
+static bool name_at(char const *s, char const *f, int var)
+{
+    if(s > f && ((s[-1] >= 'a' && s[-1] <= 'z') || (s[-1] >= 'A' && s[-1] <= 'Z') || s[-1] == '`')) return false;
+    if(var == 26) return *s == 'x' && !(s[1] >= 'a' && s[1] <= 'z');
+    if(var == 27) return !strncmp(s, "theta", 5);
+    if(var == 28) return *s == 'r' && !(s[1] >= 'a' && s[1] <= 'z');
+    return var >= 0 && var < 26 && *s == 'A' + var && !(s[1] >= 'a' && s[1] <= 'z');
+}
+bool ev_trig_of_var(char const *f, char const *end, int var)
+{
+    if(!end) end = f + strlen(f);
+    for(char const *s = f; s + 4 <= end; s++) {
+        if(strncmp(s, "sin(", 4) && strncmp(s, "cos(", 4) && strncmp(s, "tan(", 4)) continue;
+        int depth = 0;
+        for(char const *q = s + 3; q < end && *q; q++) {
+            if(*q == '(') depth++;
+            else if(*q == ')') { if(!--depth) break; }
+            else if(name_at(q, f, var)) return true;
+        }
+    }
+    return false;
+}
+int ev_calc_rad_begin(char const *f, char const *end, int var)
+{
+    int was = ev_angle;
+    if(os_extras && ev_angle != ANGLE_RAD && ev_trig_of_var(f, end, var)) ev_angle = ANGLE_RAD;
+    return was;
+}
+void ev_calc_rad_note(double rad, double set, bool set_ok)
+{
+    if(!set_ok || !(fabs(rad - set) <= 1e-10 * (fabs(rad) > 1 ? fabs(rad) : 1))) ev_calc_note = true;
+}
+
 /* A double that is really a simple fraction becomes exact (Casio shows
    ∫₀¹x²dx = ⅓) */
 static value_t rationalise(double v)
@@ -699,6 +738,7 @@ static value_t primary(void)
         p += 6;
         char const *f = p;
         skip_fn(f);
+        char const *f_end = p;                   /* UX7 */
         if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
         p++;
         int len, vi = var_index(p, &len);
@@ -715,10 +755,22 @@ static value_t primary(void)
         if(lo.d != floor(lo.d) || hi.d != floor(hi.d) || hi.d - lo.d > 100000) { err = EV_MATH, ev_reason = "\xe5Q needs whole-number limits (at most 100000 terms)"; return inexact(0); }
         value_t old = ev_vars[vi], sum = rational(0, 1);
         char const *save = p;
+        int was = ev_calc_rad_begin(f, f_end, vi);  /* UX7 */
         for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
             ev_vars[vi] = rational(k, 1);
             p = f;
             sum = v_add(sum, expr());
+        }
+        if(was != ev_angle) {                   /* UX7: the same sum in the setting, for the note */
+            ev_angle = was;
+            int e0 = err;
+            value_t s2 = rational(0, 1);
+            for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
+                ev_vars[vi] = rational(k, 1);
+                p = f;
+                s2 = v_add(s2, expr());
+            }
+            if(!e0) { ev_calc_rad_note(sum.d, s2.d, !err); err = EV_OK; }
         }
         p = save;
         ev_vars[vi] = old;
@@ -728,6 +780,7 @@ static value_t primary(void)
         p += 6;
         char const *f = p;
         skip_fn(f);
+        char const *at_p = p;                    /* UX7: where f ends */
         if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
         p++;
         value_t at = expr();
@@ -735,9 +788,19 @@ static value_t primary(void)
         if(err) return inexact(0);
         /* Richardson-extrapolated central differences */
         double a = at.d, h = 1e-3 * (fabs(a) > 1 ? fabs(a) : 1);
+        int was = ev_calc_rad_begin(f, at_p, 26);     /* UX7 */
         double d1 = (eval_at(f, a + h) - eval_at(f, a - h)) / (2 * h);
         double d2 = (eval_at(f, a + h / 2) - eval_at(f, a - h / 2)) / h;
         double d = (4 * d2 - d1) / 3;
+        if(was != ev_angle) {
+            ev_angle = was;
+            if(!err) {
+                double s1 = (eval_at(f, a + h) - eval_at(f, a - h)) / (2 * h);
+                double s2 = (eval_at(f, a + h / 2) - eval_at(f, a - h / 2)) / h;
+                ev_calc_rad_note(d, (4 * s2 - s1) / 3, !err);
+                err = EV_OK;
+            }
+        }
         if(err) return inexact(0);
         saw_exact = true;
         return rationalise(d);
@@ -746,6 +809,7 @@ static value_t primary(void)
         p += 6;
         char const *f = p;
         skip_fn(f);                              /* skip the integrand */
+        char const *f_end = p;                   /* UX7 */
         if(*p != ',') { err = EV_SYNTAX; return inexact(0); }
         p++;
         value_t lo = expr();
@@ -754,7 +818,12 @@ static value_t primary(void)
         value_t hi = expr();
         if(*p == ')') p++;
         if(err) return inexact(0);
+        int was = ev_calc_rad_begin(f, f_end, 26);     /* UX7 */
         double r = integrate(f, lo.d, hi.d);
+        if(was != ev_angle) {
+            ev_angle = was;
+            if(!err) { double r2 = integrate(f, lo.d, hi.d); ev_calc_rad_note(r, r2, !err); err = EV_OK; }
+        }
         if(err) return inexact(0);
         saw_exact = true;
         return rationalise(r);
@@ -1185,6 +1254,7 @@ int ev_line(char const *ascii, expr_t *out)
     ovf = false;
     ev_reason = NULL;
     err = EV_OK;
+    ev_calc_note = false;                           /* UX7 */
     saw_decimal = saw_exact = false;
     cx_form = 0;                                    /* CX1 */
     mat_begin();

@@ -32,6 +32,15 @@ extern int ev_complex;           /* Complex Mode: 0 Real, 1 a+bi, 2 r∠θ */
 extern value_t ev_vars[29];        /* A-Z, x, theta, r */
 extern value_t ev_ans;
 extern char const *ev_reason;   /* plain-English cause of the last error, or NULL */
+/* UX7: with + on, numeric calculus (∫, d/dx, d²/dx², Σ, Graph Solve ∫dx, dy/dx) works trig of its variable
+   in radians whatever the angle setting. ev_calc_rad_begin switches ev_angle to Radian when that applies
+   (end NULL: to the end of f) and returns the setting to put back; ev_calc_rad_note(value in radians, value
+   in the setting, that worked) sets ev_calc_note when the rule changed the answer (reset by ev_line). */
+extern bool ev_calc_note;
+bool ev_trig_of_var(char const *f, char const *end, int var);
+int ev_calc_rad_begin(char const *f, char const *end, int var);
+void ev_calc_rad_note(double rad, double set, bool set_ok);
+#define EV_CALC_NOTE "Calculus: x in radians"
 
 /* Evaluate the ASCII form of a line (m2_to_ascii). On EV_OK the result is
    written into out (an empty expression) as Casio displays it, and Ans is
