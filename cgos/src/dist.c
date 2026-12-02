@@ -30,6 +30,7 @@
 #include "distmath.h"
 #include "vars.h"
 #include "x_formula.h"
+#include "x_statnotes.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -1614,8 +1615,16 @@ static void results_tools(void)
     static popitem_t const ltools[2] = { { "Tail", NULL, POP_CHEVRON },
         { "Save Probabilities in List", NULL, 0 } };
     bool list = st[dsel].list;
-    int r = list ? menu("Tools", ltools, 2, 0, draw_results)
-                 : menu("Tools", tools, 3, 0, behind_value);
+    /* CG100+ (STW1): Conditions after Casio's rows (Binomial, Normal, Poisson, Geometric) */
+    popitem_t lt[3] = { ltools[0], ltools[1], { "Conditions", NULL, 0 } };
+    popitem_t vt[4] = { tools[0], tools[1], tools[2], { "Conditions", NULL, 0 } };
+    bool ce = os_extras && dsel <= D_GEOMETRIC;
+    int r = list ? menu("Tools", lt, 2 + ce, 0, draw_results)
+                 : menu("Tools", vt, 3 + ce, 0, behind_value);
+    if(ce && r == (list ? 2 : 3)) {
+        sn_dist_conditions(dsel, st[dsel].p, st[dsel].lo, st[dsel].hi, st[dsel].tail == TAIL_RANGE && !list);
+        return;
+    }
     if(list && r >= 0) r++;
     if(list && r == 2) save_probabilities();
     else if(r == 2) view_window();
@@ -1673,7 +1682,14 @@ static void key_setup(int k)
         /* CG100+ (Normal): the Formula Solver's two Normal forms, after Casio's item */
         static popitem_t const tools[3] = { { "Input Descriptions", NULL, 0 },
             { "Find x, P, \xe6\x4b or \xe6\x51", NULL, 0 }, { "Find \xe6\x4b and \xe6\x51", NULL, 0 } };
-        int r = menu("Tools", tools, os_extras && dsel == D_NORMAL ? 3 : 1, 0, behind_setup);
+        popitem_t tl[4] = { tools[0], tools[1], tools[2], { "Conditions", NULL, 0 } };     /* CG100+ (STW1) */
+        int nt = os_extras && dsel == D_NORMAL ? 3 : 1, ic = -1;
+        if(os_extras && dsel <= D_GEOMETRIC) { tl[nt] = tl[3]; ic = nt++; }
+        int r = menu("Tools", tl, nt, 0, behind_setup);
+        if(r >= 0 && r == ic) {
+            sn_dist_conditions(dsel, st[dsel].p, st[dsel].lo, st[dsel].hi, st[dsel].tail == TAIL_RANGE && !st[dsel].list);
+            return;
+        }
         if(r == 0) descriptions();
         if(r == 1 && x_formula_form(XF_NORMAL1)) go_home = true;
         if(r == 2 && x_formula_form(XF_NORMAL2)) go_home = true;

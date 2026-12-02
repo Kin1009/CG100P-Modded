@@ -27,6 +27,7 @@
 #include "fn_dist.h"
 #include "stattests.h"
 #include "fn_stat.h"
+#include "x_statnotes.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -609,21 +610,22 @@ static void delete_all_lists(void)
    sub-list was left with BACK (the OS then shows Tools once more) */
 static int list_tools_once(int at, bool *again)
 {
-    static char const *const top[7] = { "Sort/Jump", "Edit", "Delete", "Insert", "View Window",
-        "Color", "CSV" };
+    static char const *const top[8] = { "Sort/Jump", "Edit", "Delete", "Insert", "View Window",
+        "Color", "CSV", "Sampling" };      /* CG100+ (STW1): Sampling, extras only */
     *again = false;
     popup_art = colour_value;
     int r;
     menu_at = at;
     if(lrow >= 1)
-        r = labels_menu("Tools", top, 7, 1u | (1u << 2) | (1u << 5) | (1u << 6), draw_list);
+        r = labels_menu("Tools", top, 7 + os_extras, 1u | (1u << 2) | (1u << 5) | (1u << 6), draw_list);
     else {      /* measured: one row fewer with the cursor off the data */
-        static char const *const t6[6] = { "Sort/Jump", "Edit", "Delete", "Insert",
-            "View Window", "CSV" };
+        static char const *const t6[7] = { "Sort/Jump", "Edit", "Delete", "Insert",
+            "View Window", "CSV", "Sampling" };
         popup_art = NULL;
         menu_at = at == 6 ? 5 : at;
-        r = labels_menu("Tools", t6, 6, 1u | (1u << 2) | (1u << 5), draw_list);
+        r = labels_menu("Tools", t6, 6 + os_extras, 1u | (1u << 2) | (1u << 5), draw_list);
         if(r == 5) r = 6;
+        else if(r == 6) r = 7;
     }
     popup_art = NULL;
     if(r == 0) {
@@ -674,6 +676,7 @@ static int list_tools_once(int at, bool *again)
         popitem_t const o[2] = { { "Load", NULL, POP_CHEVRON }, { "Save As", NULL, 0 } };
         if(menu("Tools > CSV", o, 2, 0, draw_list) < 0) *again = true;
     }
+    if(r == 7) sn_sampling(lcol, draw_list);       /* CG100+ (STW1) */
     return r;
 }
 
@@ -2058,6 +2061,14 @@ static void out_tools(void)
     if(out_kind == O_RGRAPH) { st3_rgraph_tools(); return; }
     if(out_kind == O_CALC) {
         static char const *const t[2] = { "Save Function", "Save Residuals in List" };
+        if(os_extras) {     /* CG100+ (STW1): Comment after Casio's rows */
+            static char const *const tc[3] = { "Save Function", "Save Residuals in List", "Comment" };
+            int f = ctype >= C_REG0 ? 0 : 2, r = labels_menu("Tools", tc + f, 3 - f, 0, draw_text_results);
+            if(r >= 0 && r + f == 0) st3_save_function();
+            if(r >= 0 && r + f == 2)
+                sn_comment(ctype, ctype == C_1VAR ? c1x : c2x, c2y, ctype == C_1VAR ? c1f : c2f, draw_text_results);
+            return;
+        }
         if(ctype >= C_REG0 && labels_menu("Tools", t, 2, 0, draw_text_results) == 0) st3_save_function();   /* ST3 */
         return;
     }
@@ -2508,8 +2519,8 @@ static void key_form(int k)
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
         if(screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;
-        static char const *const t[1] = { "Input Descriptions" };
-        labels_menu("Tools", t, 1, 0, draw_form);
+        static char const *const t[2] = { "Input Descriptions", "Which Test?" };     /* CG100+ (STW1): Which Test? */
+        if(labels_menu("Tools", t, os_extras && stype == ST_TEST ? 2 : 1, 0, draw_form) == 1) sn_which_test(draw_form);
         return;
     }
     bool go = (k == K_OK || k == K_EXE || k == K_RIGHT);
