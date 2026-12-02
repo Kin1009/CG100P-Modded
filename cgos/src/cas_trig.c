@@ -682,9 +682,9 @@ cx cas_rform(cx f, int s, int form, cx half)
     cx inner = (form == 1 || form == 3) ? c_add(A_, alpha) : c_sub(A_, alpha);
     cx res = c_mul(R, c_fn(fn, inner));
     cas_work("R=", R);
-    cas_work("tan\xe6\x47" "=", tabs);
-    cas_work("\xe6\x47" "=", alpha);
-    if(c_type(alpha) == C_FN) cas_work("\xe6\x47" " (decimal)=", c_flt(av));
+    cas_work("tan\xe6\x40" "=", tabs);          /* HOMES4: alpha, as R sin(x+alpha) is written */
+    cas_work("\xe6\x40" "=", alpha);
+    if(c_type(alpha) == C_FN) cas_work("\xe6\x40" " (decimal)=", c_flt(av));
     /* max R where the inside is 90 deg (sin) or 0 (cos); min -R 180 deg further */
     cx q = radians ? c_div(c_sym(S_PI), c_int(2)) : c_div(half, c_int(2));
     cx at_max = fn == F_SIN ? q : c_int(0), at_min = c_add(at_max, half);

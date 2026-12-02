@@ -35,6 +35,7 @@
 #include "matrix_ui.h"
 #include "fn_list.h"
 #include "help.h"
+#include "x_eqx.h"
 #include <stdlib.h>
 
 #include <math.h>
@@ -1699,9 +1700,32 @@ os_next_t calc_run(void)
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
             static popitem_t const items[] = { { "m" CH_MUL "n", NULL, 0 }, { "Delete Line", NULL, 0 },
                 { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 }, { "Show Working", NULL, 0 },
-                { "CG100+ Help", NULL, 0 } };
-            int c = calc_popup("Tools", items, os_extras ? 6 : 4);
-            if(c == 5) { help_run(); continue; }
+                /* HOMES4: the A-level setups (x_eqx.c) */
+                { "Integration Methods", NULL, 0 }, { "Expansions", NULL, 0 }, { "R Form", NULL, 0 }, { "Show That", NULL, 0 },
+                { "Complex Series", NULL, 0 }, { "CG100+ Help", NULL, 0 } };
+            /* HOMES4: Complex Series in a+bi only */
+            popitem_t it[11];
+            int n = 0;
+            for(int i = 0; i < 11 && os_extras; i++) if(i != 9 || ev_complex == 1) it[n++] = items[i];
+            int c = os_extras ? calc_popup("Tools", it, n) : calc_popup("Tools", items, 4);
+            if(c == n - 1 && os_extras) { help_run(); continue; }
+            if(c == 9 && os_extras) {
+                expr_t *p = NULL;
+                if(xq_cplx(&p, draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
+                if(p) { if(sel >= 0) sel = -1; m2_insert_expr(&cur, p); m2_free(p); }
+                continue;
+            }
+            if(c >= 5 && c <= 8) {
+                expr_t *p = NULL;
+                if(xq_calc(c - 5, &p, draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
+                if(p) {
+                    /* OK on the Result: the answer goes in the line, as Ans would */
+                    if(sel >= 0) sel = -1;
+                    m2_insert_expr(&cur, p);
+                    m2_free(p);
+                }
+                continue;
+            }
             if(c == 3) { hist_prime_factor(); continue; }       /* HIST1 */
             if(c == 0) { sel = -1; mat_ui_template(&cur, draw_behind); continue; }    /* m x n */
             if(c == 4 && nhist > 0) {                   /* CG100+: the method lines of a symbolic answer */

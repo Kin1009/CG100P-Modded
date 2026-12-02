@@ -1698,13 +1698,15 @@ cx cas_linmodel(int kind, cx p, cx q)
     double x1 = cas_eval(P[0], NULL), y1 = cas_eval(P[1], NULL), x2 = cas_eval(Q[0], NULL), y2 = cas_eval(Q[1], NULL);
     if(!(y1 > 0 && y2 > 0) || x1 == x2 || (kind == 1 && !(x1 > 0 && x2 > 0))) return 0;
     if(kind == 1) {
-        cas_work("y=ax^n, so log y = log a + n log x: a straight line, gradient n", 0);
+        cas_work_text("Power model:", "y = ax\x04n\x03, so log y = log a + n log x", NULL, 0);    /* HOMES4: no caret */
+        cas_work("A straight line, gradient n", 0);
         double nn = (log(y2) - log(y1)) / (log(x2) - log(x1)), a = y1 / pow(x1, nn);
         cas_work("n=(log y2-log y1)/(log x2-log x1)=", c_flt(nn));
         cas_work("a=", c_flt(a));
         return c_rel(R_EQ, c_sym(24), c_mul(c_flt(a), c_pow(c_sym(23), c_flt(nn))));
     }
-    cas_work("y=ab^x, so log y = log a + x log b: a straight line, gradient log b", 0);
+    cas_work_text("Exponential model:", "y = ab\x04x\x03, so log y = log a + x log b", NULL, 0);
+    cas_work("A straight line, gradient log b", 0);
     double b = exp((log(y2) - log(y1)) / (x2 - x1)), a = y1 / pow(b, x1);
     cas_work("log b=(log y2-log y1)/(x2-x1), b=", c_flt(b));
     cas_work("a=", c_flt(a));

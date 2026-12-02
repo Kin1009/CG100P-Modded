@@ -70,8 +70,8 @@ WORK Sum of n terms: S = (a(1-r^(n)))/(1-r) = ((√(2))/(4)(1-((√(2))/(2))⁸)
 ## t11 rform
 WORKQ rform(cos(x)-4sin(x))
 WORK R=√(17)
-WORK tanθ=4
-WORK θ=75.96375653
+WORK tanα=4
+WORK α=75.96375653
 WORK Max R when x=284.0362435
 WORK Min -R when x=104.0362435
 

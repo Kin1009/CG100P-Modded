@@ -9,6 +9,7 @@
    is a black bar (x 0-378) with a "•••" button; the Draw Graph / Display
    Table buttons follow the last row. */
 #include "gt.h"
+#include "x_eqx.h"
 #include "cas.h"
 #include "vars.h"
 #include "catalog.h"
@@ -410,9 +411,10 @@ static void graph_tools(void)
         { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
         { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 },
         { "Explore", NULL, 0 } };       /* CG100+ (gt_clear.c) */
-    static popitem_t const gs[8] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
+    static popitem_t const gs[9] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
-        { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 } };
+        { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 },
+        { "Range", NULL, 0 } };         /* HOMES4 (CG100+ extras): x_eqx.c */
     static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
         { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
@@ -427,8 +429,9 @@ static void graph_tools(void)
             if(gt_vw_preset) gt_tab = 0;     /* a preset drops the graph (measured) */
         }
         if(t == 1) {
-            int s = popup_list("Tools > Graph Solve", gs, 8, 0, gt_behind_graph);
+            int s = popup_list("Tools > Graph Solve", gs, os_extras ? 9 : 8, 0, gt_behind_graph);
             if(s < 0) continue;
+            if(s == 8) { xq_home = xq_gt(1, gt_first_graph(), gt_behind_graph); gt_graph_full = true; return; }
             gt_gsolve(s);
             gt_graph_full = true;
         }
@@ -818,6 +821,7 @@ os_next_t gt_run(void)
             if(r == 2) delete_all();
             if(r >= 10 && r < 17) built_in(fsel, r - 10);
             if(r == 20 && fsel >= 0 && fsel < frows()) linear_equation(fsel);      /* GT4 */
+            if(xq_home) { xq_home = false; gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }     /* HOMES4 */
             continue;
         }
         /* DEL and AC on the list ask first (measured) */
@@ -865,7 +869,11 @@ os_next_t gt_run(void)
                 edit_row(fsel, k);
         }
         else if(k == K_BACK) { gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
-        else if(k == K_TOOLS) { graph_tools(); gt_graph_full = true; }
+        else if(k == K_TOOLS) {
+            graph_tools();
+            gt_graph_full = true;
+            if(xq_home) { xq_home = false; gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }     /* HOMES4 */
+        }
         else if(k == K_SETTINGS) {
             gt_setup_t was = gt_set;
             int angle = ev_angle;

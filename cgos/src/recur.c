@@ -19,6 +19,7 @@
 #include "vars.h"
 #include "settings.h"
 #include "catalog.h"
+#include "x_eqx.h"
 #include <gint/display.h>
 
 extern bopti_image_t img_recur_tabs, img_recur_execute;
@@ -645,7 +646,7 @@ static void sequence_tools(int seq)
 {
     int sel = 0;
     while(1) {
-        popitem_t it[4];
+        popitem_t it[6];
         int n = 0, t;
         if(seq >= 0) {
             it[n++] = (popitem_t){ "Select", NULL, rc_seq[seq].on ? POP_TOGGLE_ON : POP_TOGGLE_OFF };
@@ -653,12 +654,18 @@ static void sequence_tools(int seq)
             it[n++] = (popitem_t){ "Line Color", NULL, POP_CHEVRON };
         }
         it[n++] = (popitem_t){ "Delete", NULL, POP_CHEVRON };
+        int ndel = n - 1;
+        if(os_extras) {             /* HOMES4: CG100+'s setups (x_eqx.c) */
+            it[n++] = (popitem_t){ "Series Sum", NULL, 0 };
+            it[n++] = (popitem_t){ "Induction", NULL, 0 };
+        }
         art_style = rc_seq[seq < 0 ? 0 : seq].style;
         art_colour = rc_seq[seq < 0 ? 0 : seq].colour;
         popup_art = seq >= 0 ? tools_art : NULL;
         t = sel = popup_list("Tools", it, n, sel, draw_sequences);
         popup_art = NULL;
         if(t < 0) return;
+        if(t > ndel) { xq_home = xq_recur(t - ndel - 1, draw_sequences); return; }
         if(seq < 0) t = 3;
         if(t == 0) { rc_seq[seq].on = !rc_seq[seq].on; have_table = false; rg_reset(); return; }
         if(t == 1) {
@@ -1129,6 +1136,7 @@ os_next_t recur_run(void)
         if(k == K_UP) { fsel = fsel <= -1 ? nr : fsel - 1; continue; }
         if(k == K_TOOLS) {
             sequence_tools(fsel >= 0 && fsel < nr && !r[fsel].part && !m2_empty(rc_seq[r[fsel].seq].f) ? r[fsel].seq : -1);
+            if(xq_home) { xq_home = false; popup_whole_frame = false; return GO_HOME; }     /* HOMES4 */
             continue;
         }
         if(fsel == -1) { if(k == K_OK || k == K_EXE || k == K_RIGHT) setup_menu(); continue; }

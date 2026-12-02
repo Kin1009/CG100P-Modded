@@ -32,4 +32,20 @@ void xq_dist_icon(int k, int x, int y, bool lit);
 bool xq_dist(int k, void (*behind)(void));
 bool xq_dist_tool(int k, double p, void (*behind)(void));
 
+/* HOMES4 (CG100+ extras only). Calculate > TOOLS: tool 0 Integration Methods, 1 Expansions, 2 R Form,
+   3 Show That. *paste: what OK on the Result gave for the Calculate line (NULL: none; the caller frees it).
+   True: HOME */
+#include "math2d.h"
+bool xq_calc(int tool, expr_t **paste, void (*behind)(void));
+/* Calculate in a+bi > TOOLS > Complex Series (Geometric, With nCr); *paste as xq_calc's */
+bool xq_cplx(expr_t **paste, void (*behind)(void));
+/* Recursion > TOOLS: k 0 Series Sum, 1 Induction; Statistics > Calc > TOOLS > Linearise a Model */
+bool xq_recur(int k, void (*behind)(void));
+bool xq_linmodel(void (*behind)(void));
+/* Graph&Table: tool 0 Transformation (Function tab; f: the row the cursor is on), 1 Graph Solve > Range,
+   2 Cartesian, 3 Area, 4 dy/dx (a Param row f). True: HOME */
+bool xq_gt(int tool, int f, void (*behind)(void));
+/* set when a form's HOME could not be passed back (the caller's tools return nothing): go HOME */
+extern bool xq_home;
+
 #endif
