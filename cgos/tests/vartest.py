@@ -538,4 +538,255 @@ if keep:
 else:
     check('hist damaged: (no record to damage)', False)
 
+
+# ---- SAVE1: every app's state, exact values, saving on a pause, damaged records ----
+# Version 2 files are little-endian (vars.c); the files written above are version 1 (this machine's
+# order, little-endian here too), so every case above is also "an old file still loads".
+APP, EXACT = 8, 9
+A_EQ, A_SOLVER, A_RECUR, A_DIST, A_NUMINEQ, A_STAT, A_XFORM, A_XFB, A_STATT = range(9)
+SAN = os.environ.get('SAN_SIM')         # a simulator built with -fsanitize=address,undefined (--asan builds one)
+if '--asan' in sys.argv:
+    SAN = os.path.join(tempfile.mkdtemp(prefix='vartest_san'), 'sim')
+    src = sorted(f for f in os.listdir('../src') if f.endswith('.c') and f not in ('main.c', 'packed_assets.c'))
+    subprocess.check_call(['gcc', '-w', '-O1', '-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
+                           '-DM2_HOST', '-DSIM_COST_ON', '-I../sim', '-I../src', '-include', 'fxprintf.h', '-DSIM_WRAP_TEXT',
+                           '-Wl,--wrap=os_text', '-o', SAN, '../sim/sim.c', '../sim/build/assets.o']
+                          + ['../src/' + f for f in src] + ['-lm'])
+
+def run2(keys, store=None, app=None, vanilla=True, exe=None):
+    env = dict(os.environ, ASAN_OPTIONS='detect_leaks=0')
+    for k in ('SIM_STORE', 'SIM_APP', 'SIM_VANILLA'): env.pop(k, None)
+    if vanilla: env['SIM_VANILLA'] = '1'
+    if store: env['SIM_STORE'] = store
+    if app: env['SIM_APP'] = app
+    r = subprocess.run([exe or 'sim/sim'] + keys.split(), capture_output=True, env=env, timeout=60)
+    if r.returncode or not r.stdout:
+        raise RuntimeError('sim failed %s %s' % (r.returncode, r.stderr[-300:]))
+    return Image.open(io.BytesIO(r.stdout)).convert('RGB')
+
+def same_pixels(a, b):
+    return int((np.asarray(a) != np.asarray(b)).any(axis=2).sum())
+
+# name: app, keys typed, keys that open the screen again in a fresh start, the same in the run that typed
+# them (after HOME), extras on, the record that must be in the file
+KEEP = [
+    ('eq simultaneous editor', 'equation', 'OK OK 5 EXE 6 EXE 7 EXE', '', None, False, A_EQ),
+    ('eq polynomial result', 'equation', 'DOWN OK OK 1 EXE MINUS 3 EXE 2 EXE NEXTTAB DOWN', '', None, False, A_EQ),
+    ('eq solver', 'equation', 'DOWN DOWN OK EXE ALPHA XTT PLUS 3 5 EXE DOWN DOWN', '', None, False, A_SOLVER),
+    ('recursion sequence', 'recur', '2 EXE 5 EXE', '', None, False, A_RECUR),
+    ('recursion table', 'recur', '2 EXE 5 EXE NEXTTAB DOWN DOWN', '', None, False, A_RECUR),
+    ('distribution setup', 'dist', 'OK DOWN DOWN 3 EXE 1 0 EXE 0 DOT 4 EXE', '', None, False, A_DIST),
+    ('distribution results', 'dist', 'OK DOWN DOWN 3 EXE 1 0 EXE 0 DOT 4 EXE NEXTTAB', '', None, False, A_DIST),
+    ('distribution normal', 'dist', 'DOWN OK DOWN DOWN 1 DOT 5 EXE 2 EXE 3 EXE', '', None, False, A_DIST),
+    ('num ineq result', 'numineq', 'OK OK 1 EXE MINUS 3 EXE 2 EXE EXE', '', None, False, A_NUMINEQ),
+    ('num ineq editor', 'numineq', 'DOWN OK DOWN OK 1 EXE 2', '', None, False, A_NUMINEQ),
+    ('statistics setup', 'stat', 'RIGHT LEFT 4 EXE 5 EXE 6 EXE NEXTTAB DOWN DOWN', '', None, False, A_STAT),
+    ('statistics list editor', 'stat', 'RIGHT LEFT 4 EXE 5 EXE RIGHT 7 EXE UP', '', None, False, A_STATT),
+    ('formula solver (extra)', 'equation', 'TOOLS OK OK 5 EXE 2 EXE', 'TOOLS OK OK', None, True, A_XFORM),
+    ('free body (extra)', 'equation', 'TOOLS 1 UP EXE EXE 1 0 EXE 0 EXE EXE 1 4 EXE 0 EXE EXE 1 2 EXE 0 EXE',
+     'TOOLS 1 UP EXE', 'TOOLS 1 EXE', True, A_XFB),
+]
+kept = {}
+for name, app, keys, again, again_same, extras, need in KEEP:
+    try:
+        d = tempfile.mkdtemp(prefix='vartest')
+        before = run2(keys + ' HOME ' + (again if again_same is None else again_same), d, app, not extras)
+        after = run2(again, d, app, not extras)
+        fresh = run2(again, None, app, not extras)
+        n, m = same_pixels(before, after), same_pixels(after, fresh)
+        data = open(os.path.join(d, FILE), 'rb').read()
+        r = parse(data)
+        kept[name] = (app, again, extras, data, fresh)
+        check('kept: ' + name, n == 0 and m > 0 and (APP, need) in r and data[4:6] == b'\x02\x00',
+              '%d pixels from the screen before, %d from a fresh one, records %s' % (n, m, sorted(k for k in r if k[0] == APP)))
+        shutil.rmtree(d)
+    except Exception as e:
+        check('kept: ' + name, False, str(e))
+
+# exact values in variables, lists, matrices and vectors after a restart
+CAT = 'CATALOG ' + 'DOWN ' * 12 + 'OK '
+MA_ = 'VARIABLE DOWN DOWN DOWN OK OK'
+VA_ = 'VARIABLE DOWN DOWN OK OK'
+EXACT_CASES = [
+    ('alpha 1/3, sqrt2/2', '1 FRAC 3 RIGHT SHIFT XTT ALPHA XTT EXE SQRT 2 RIGHT FRAC 2 RIGHT SHIFT XTT ALPHA FRAC EXE',
+     'ALPHA XTT EXE ALPHA FRAC EXE'),
+    ('list {1/3, sqrt2, pi}', CAT + '1 1 FRAC 3 RIGHT COMMA SQRT 2 RIGHT COMMA SHIFT 7 RIGHT SHIFT XTT ' + CAT + '2 1 EXE',
+     CAT + '2 1 EXE'),
+    ('Mat A [1/3, sqrt2]', 'TOOLS OK 1 EXE 2 EXE OK 1 FRAC 3 RIGHT RIGHT SQRT 2 RIGHT RIGHT SHIFT XTT ' + MA_ + ' EXE', MA_ + ' EXE'),
+    ('Vct A [pi/6, 2/3]', 'TOOLS OK 1 EXE 2 EXE OK SHIFT 7 DIV 6 RIGHT 2 FRAC 3 RIGHT RIGHT SHIFT XTT ' + VA_ + ' EXE', VA_ + ' EXE'),
+]
+for name, keys, show in EXACT_CASES:
+    try:
+        d = tempfile.mkdtemp(prefix='vartest')
+        before = run2(keys + ' AC OK ' + show, d, 'calc')
+        run2(keys + ' AC OK HOME', d, 'calc')
+        after = run2(show, d, 'calc')
+        r = parse(open(os.path.join(d, FILE), 'rb').read())
+        n = same_pixels(before, after)
+        need = 'alpha' in name or any(k[0] == EXACT for k in r)
+        check('exact after a restart: ' + name, n == 0 and need, '%d pixels, records %s' % (n, sorted(r)))
+        shutil.rmtree(d)
+    except Exception as e:
+        check('exact after a restart: ' + name, False, str(e))
+
+# the real OS (emulator, 2 Dec 2026, save1_ref/): an app left to HOME and opened again shows the same screen,
+# values, tab and lit cell; this is the rule the "kept:" cases above hold CG100+ to over a restart
+for app in ('eq', 'dist', 'stat'):
+    a = Image.open('save1_ref/%s_before.png' % app).convert('RGB')
+    b = Image.open('save1_ref/%s_after.png' % app).convert('RGB')
+    check('real OS keeps it: ' + app, same_pixels(a, b) == 0, '%d pixels' % same_pixels(a, b))
+
+# a symbolic Ans (CAS, an extra): after a restart Ans+1 is still x^2+2x+2; mangled records do not crash
+SYMANS = 10
+try:
+    d = tempfile.mkdtemp(prefix='vartest')
+    typed = 'CATALOG SQUARE OK LPAR XTT PLUS 1 RPAR SQUARE EXE'
+    before = run2(typed + ' HOME ALPHA FORMAT PLUS 1 EXE', d, 'calc', False)
+    d2 = tempfile.mkdtemp(prefix='vartest')
+    run2(typed + ' HOME', d2, 'calc', False)
+    after = run2('ALPHA FORMAT PLUS 1 EXE', d2, 'calc', False)
+    recs = parse(open(os.path.join(d2, FILE), 'rb').read())
+    check('symbolic Ans after a restart', same_pixels(before, after) == 0 and (SYMANS, 0) in recs, '%d pixels' % same_pixels(before, after))
+    rng = random.Random(9)
+    crashed = []
+    for trial in range(60):
+        body = []
+        for (t, i), v in recs.items():
+            v = bytearray(v)
+            if t == SYMANS:
+                for _ in range(rng.randrange(1, 5)): v[rng.randrange(len(v))] = rng.randrange(256)
+                if trial % 3 == 2: v = v[:rng.randrange(len(v) + 1)]
+            body.append(rec(t, i, bytes(v)))
+        try:
+            with Store(raw=varfile(body, 2)) as s:
+                run2('ALPHA FORMAT PLUS 1 EXE', s.dir, 'calc', False, SAN)
+        except Exception as e:
+            crashed.append((trial, str(e)[-120:]))
+    check('60 mangled symbolic Ans records, no crash', not crashed, str(crashed[:3]))
+    shutil.rmtree(d); shutil.rmtree(d2)
+except Exception as e:
+    check('symbolic Ans after a restart', False, str(e))
+
+# a file CG100+ wrote before SAVE1 (main d85e9df: version 1, A = 1/3, List 1 and Mat A as doubles)
+try:
+    with Store(raw=open('save1_main.var', 'rb').read()) as s:
+        got = run2('ALPHA XTT EXE ' + CAT + '2 1 EXE ' + MA_ + ' EXE', s.dir, 'calc')
+        with Store(raw=open('save1_main.var', 'rb').read()) as t:
+            run2('9 SHIFT XTT ALPHA FRAC EXE AC OK HOME', t.dir, 'calc')   # B = 9: loaded and written again (version 2)
+            again = run2('ALPHA XTT EXE ' + CAT + '2 1 EXE ' + MA_ + ' EXE', t.dir, 'calc')
+            data = t.read()
+        old = parse(open('save1_main.var', 'rb').read())
+        new = parse(data)
+        check('main\'s file loads, and the same after it is written as version 2',
+              same_pixels(got, again) == 0 and data[4:6] == b'\x02\x00' and (ALPHA, 1) in new
+              and all(new.get(k) == v for k, v in old.items() if k[0] in (LIST, MAT, VCT, FN) or k == (ALPHA, 0)),
+              '%d pixels' % same_pixels(got, again))
+        want = run2('1 FRAC 3 RIGHT SHIFT XTT ALPHA XTT EXE AC OK ALPHA XTT EXE', None, 'calc')
+        check('main\'s file: A is still 1/3', same_pixels(want, run2('ALPHA XTT EXE', s.dir, 'calc')) == 0)
+except Exception as e:
+    check('main\'s file loads', False, str(e))
+
+# saving on a pause (IDLE: keywait.c's pause after a burst of keys) and not without a change
+try:
+    d = tempfile.mkdtemp(prefix='vartest')
+    run2('5 SHIFT XTT ALPHA XTT EXE IDLE', d, 'calc')            # never leaves Calculate
+    r = parse(open(os.path.join(d, FILE), 'rb').read())
+    check('a pause after 5->A saves A', (ALPHA, 0) in r and struct.unpack('<d', r[ALPHA, 0][:8])[0] == 5)
+    run2('OK OK 7 EXE IDLE', d, 'equation')
+    r = parse(open(os.path.join(d, FILE), 'rb').read())
+    check('a pause in Equation saves its state', (APP, A_EQ) in r)
+    st = os.stat(os.path.join(d, FILE)).st_mtime_ns
+    run2('UP DOWN LEFT RIGHT IDLE IDLE HOME', d, 'equation')
+    run2('LEFT RIGHT IDLE', d, 'calc')
+    check('keys that change nothing write nothing', os.stat(os.path.join(d, FILE)).st_mtime_ns == st)
+    shutil.rmtree(d)
+except Exception as e:
+    check('saving on a pause', False, str(e))
+
+# damaged app records: another version, cut short, the file cut at every 64th byte, 200 mangled files
+def app_default(name, raw, exe=None):
+    """pixels between the screen from raw and the one from the same file without its app records"""
+    app, again, extras, data, fresh = kept[name]
+    recs = parse(data)
+    with Store(raw=varfile([rec(t, i, v) for (t, i), v in recs.items() if t != APP], 2)) as s:
+        base = run2(again, s.dir, app, not extras)
+    with Store(raw=raw) as s:
+        got = run2(again, s.dir, app, not extras, exe)
+    if len(raw) < 16 or raw[:4] != b'CGVR' or len(raw) < 16 + struct.unpack('<I', raw[8:12])[0]:
+        base = fresh                    # a file that is not read: everything at its defaults
+    return same_pixels(base, got)
+if len(kept) == len(KEEP):
+    for name, (app, again, extras, data, fresh) in kept.items():
+        recs = parse(data)
+        apps = [k for k in recs if k[0] == APP]
+        try:
+            other = [rec(t, i, (bytes([recs[t, i][0] ^ 0x40]) + recs[t, i][1:]) if t == APP else recs[t, i]) for t, i in recs]
+            short = [rec(t, i, recs[t, i][:len(recs[t, i]) // 2] if t == APP else recs[t, i]) for t, i in recs]
+            one = [rec(t, i, recs[t, i][:1] if t == APP else recs[t, i]) for t, i in recs]
+            n1, n2, n3 = (app_default(name, varfile(x, 2)) for x in (other, short, one))
+            check('damaged state, defaults: ' + name, n1 == n2 == n3 == 0, 'pixels %d %d %d' % (n1, n2, n3))
+        except Exception as e:
+            check('damaged state, defaults: ' + name, False, str(e))
+    full_ = kept['eq polynomial result'][3]
+    cut = []
+    for at in range(0, len(full_), 64):
+        try:
+            if app_default('eq polynomial result', full_[:at], SAN): cut.append(at)
+        except Exception as e:
+            cut.append((at, str(e)[:80]))
+    check('file cut at every 64th byte (%d files): defaults, no crash' % len(range(0, len(full_), 64)), not cut, str(cut[:4]))
+    rng = random.Random(2)
+    names = list(kept)
+    crashed = []
+    for trial in range(200):
+        name = names[trial % len(names)]
+        app, again, extras, data, fresh = kept[name]
+        recs = parse(data)
+        body = []
+        for (t, i), v in recs.items():
+            v = bytearray(v)
+            if t in (APP, EXACT) and v:
+                for _ in range(rng.randrange(1, 8)):
+                    v[rng.randrange(len(v))] = rng.randrange(256)
+                if trial % 4 == 3: v = v[:rng.randrange(len(v) + 1)]
+            body.append(rec(t, i, bytes(v)))
+        if trial % 10 == 9:
+            raw = bytes(rng.randrange(256) for _ in range(rng.randrange(1, 3000)))       # random bytes
+        elif trial % 10 == 8:
+            raw = varfile(body, 2)[:4] + struct.pack('<H', 3 + trial) + varfile(body, 2)[6:]   # another version
+        else:
+            raw = varfile(body, 2)
+        try:
+            with Store(raw=raw) as s:
+                run2(again + ' DOWN EXE RIGHT NEXTTAB HOME', s.dir, app, not extras, SAN)
+        except Exception as e:
+            crashed.append((trial, name, str(e)[-120:]))
+    check('200 mangled app-state files, no crash' + (' (sanitizers)' if SAN else ''), not crashed, str(crashed[:3]))
+else:
+    check('damaged state: (a kept case failed)', False)
+# the exact records mangled
+try:
+    d = tempfile.mkdtemp(prefix='vartest')
+    run2(EXACT_CASES[1][1] + ' AC OK ' + EXACT_CASES[2][1] + ' AC OK HOME', d, 'calc')
+    recs = parse(open(os.path.join(d, FILE), 'rb').read())
+    rng = random.Random(5)
+    crashed = []
+    for trial in range(60):
+        body = []
+        for (t, i), v in recs.items():
+            v = bytearray(v)
+            if t == EXACT:
+                for _ in range(rng.randrange(1, 6)): v[rng.randrange(len(v))] = rng.randrange(256)
+                if trial % 3 == 2: v = v[:rng.randrange(len(v) + 1)]
+            body.append(rec(t, i, bytes(v)))
+        try:
+            with Store(raw=varfile(body, 2)) as s:
+                run2(CAT + '2 1 EXE ' + MA_ + ' EXE', s.dir, 'calc', True, SAN)
+        except Exception as e:
+            crashed.append((trial, str(e)[-120:]))
+    check('60 mangled exact records, no crash', not crashed, str(crashed[:3]))
+    shutil.rmtree(d)
+except Exception as e:
+    check('mangled exact records', False, str(e))
+
 print('passed %d of %d' % (good, total))

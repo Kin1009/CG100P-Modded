@@ -972,6 +972,8 @@ static void key_result(int k)
     if(k == K_FORMAT) res_decimal = !res_decimal;
 }
 
+static void eq_pack(void), eq_unpack(void);     /* SAVE1: at the end of this file */
+
 os_next_t eq_run(void)
 {
     static bool inited;
@@ -979,7 +981,9 @@ os_next_t eq_run(void)
         inited = true;
         clear_table(&tab[0]);
         clear_table(&tab[1]);
+        eq_unpack();
     }
+    vars_app_hook(eq_pack);
     key_wait_release();
     while(1) {
         if(screen == SCR_TYPE) draw_type();
@@ -1008,4 +1012,61 @@ os_next_t eq_run(void)
         }
         if(go_home) { go_home = false; return GO_HOME; }
     }
+}
+
+//--- SAVE1: Equation's state in CG100P.VAR -------------------------------------------
+/* The real OS keeps both coefficient tables, the tab and the lit cell when
+   Equation is left (emulator, 2 Dec 2026), so all of it is kept here, and the
+   Solver's own record (solver.c). A record that does not read back whole
+   leaves the defaults. */
+void solver_save(void);
+void solver_load(void);
+#define EQ_STATE 1
+
+static void eq_pack(void)
+{
+    vpack_t w;
+    vp_begin(&w, EQ_STATE);
+    vp_u8(&w, screen); vp_u8(&w, type); vp_u8(&w, tsel); vp_u8(&w, nsel); vp_u8(&w, ntop);
+    vp_u8(&w, res_sel); vp_u8(&w, res_top); vp_u8(&w, res_decimal);
+    for(int t = 0; t < 2; t++) {
+        table_t const *x = &tab[t];
+        vp_u8(&w, x->num); vp_u8(&w, x->row); vp_u8(&w, x->col); vp_u8(&w, x->scroll);
+        for(int r = 0; r < EQ_MAXVAR; r++)
+            for(int c = 0; c <= EQ_MAXVAR; c++) vp_value(&w, &x->c[r][c]);
+    }
+    vp_end(&w, VA_APP_EQ);
+    solver_save();
+}
+
+static void eq_unpack(void)
+{
+    solver_load();
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_EQ, EQ_STATE)) return;
+    table_t *t2 = malloc(2 * sizeof *t2);
+    if(!t2) return;
+    int s = vr_u8(&r), ty = vr_u8(&r), ts = vr_u8(&r), ns = vr_u8(&r), nt = vr_u8(&r);
+    int rs = vr_u8(&r), rt = vr_u8(&r), rd = vr_u8(&r);
+    bool ok = s <= SCR_SOLVER && ty <= TYPE_SOLVER && ts <= TYPE_SOLVER && ns < NUMBERS && nt < NUMBERS
+           && (ty < 2 || s == SCR_SOLVER || s == SCR_TYPE);
+    for(int t = 0; t < 2; t++) {
+        table_t *x = &t2[t];
+        x->num = vr_u8(&r); x->row = vr_u8(&r); x->col = vr_u8(&r); x->scroll = vr_u8(&r);
+        ok = ok && (x->num == 0 || (x->num >= 2 && x->num <= EQ_MAXVAR))
+                && x->row < EQ_MAXVAR && x->col <= EQ_MAXVAR && x->scroll <= EQ_MAXVAR;
+        for(int i = 0; i < EQ_MAXVAR; i++)
+            for(int c = 0; c <= EQ_MAXVAR; c++) x->c[i][c] = vr_value(&r);
+    }
+    if(ok && s >= SCR_EDITOR && s <= SCR_RESULT && !t2[ty].num) ok = false;
+    if(ok && vr_done(&r)) {
+        memcpy(tab, t2, sizeof tab);
+        screen = s; type = ty; tsel = ts; nsel = ns; ntop = nt;
+        if(screen == SCR_RESULT) {
+            screen = SCR_EDITOR;
+            solve();                        /* the result shown again (as it was: same table) */
+            if(screen == SCR_RESULT && rs < res_rows && rt <= rs) { res_sel = rs; res_top = rt; res_decimal = rd != 0; }
+        }
+    }
+    free(t2);
 }

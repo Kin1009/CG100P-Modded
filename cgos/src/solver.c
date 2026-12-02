@@ -535,3 +535,44 @@ int solver_key(int k)
     else if(kd != L_FOR && kd != L_EXEC && eq_types_something(k)) enter(line, k);
     return SV_STAY;
 }
+
+//--- SAVE1: the Solver's state in CG100P.VAR (equation.c calls these) --------------------
+/* The equation, the unknown, the lit line, the bounds and the result shown;
+   the variables' values are Alpha variables (kept by vars.c). */
+#include "vars.h"
+#define SV_STATE 1
+
+void solver_save(void)
+{
+    vpack_t w;
+    vp_begin(&w, SV_STATE);
+    vp_expr(&w, eqn);
+    vp_u8(&w, target); vp_u8(&w, line); vp_u16(&w, off);
+    vp_d(&w, lower); vp_d(&w, upper);
+    vp_u8(&w, on_result); vp_u8(&w, converged);
+    vp_d(&w, res_x); vp_d(&w, res_lft); vp_d(&w, res_rgt);
+    vp_end(&w, VA_APP_SOLVER);
+}
+
+void solver_load(void)
+{
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_SOLVER, SV_STATE)) return;
+    expr_t *e = vr_expr(&r);
+    int t = vr_u8(&r), l = vr_u8(&r), o = vr_u16(&r);
+    double lo = vr_d(&r), up = vr_d(&r);
+    int onr = vr_u8(&r), conv = vr_u8(&r);
+    double x = vr_d(&r), lf = vr_d(&r), rg = vr_d(&r);
+    if(!vr_done(&r)) { if(e) m2_free(e); return; }
+    if(eqn) m2_free(eqn);
+    eqn = e;
+    nvars = 0;
+    collect(eqn);
+    if(!nvars && eqn) { m2_free(eqn); eqn = NULL; }
+    target = t < nvars ? t : 0;
+    line = l < line_count() ? l : 0;
+    off = o < 2000 ? o : 0;
+    lower = lo; upper = up;
+    on_result = onr && eqn; converged = conv != 0;
+    res_x = x; res_lft = lf; res_rgt = rg;
+}

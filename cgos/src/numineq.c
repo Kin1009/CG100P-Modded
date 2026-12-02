@@ -825,6 +825,8 @@ static bool value_harness(void)
 }
 #endif
 
+static void numineq_pack(void), numineq_unpack(void);     /* SAVE1: at the end of this file */
+
 os_next_t numineq_run(void)
 {
 #ifdef M2_HOST
@@ -834,7 +836,9 @@ os_next_t numineq_run(void)
     if(!inited) {
         inited = true;
         clear_coefficients();
+        numineq_unpack();
     }
+    vars_app_hook(numineq_pack);
     key_wait_release();
     while(1) {
         draw();
@@ -853,5 +857,45 @@ os_next_t numineq_run(void)
         else if(screen == SCR_EDITOR) key_editor(k);
         else key_result(k);
         if(go_home) { go_home = false; return GO_HOME; }
+    }
+}
+
+//--- SAVE1: Num Ineq's state in CG100P.VAR ----------------------------------------------
+/* The real OS keeps the degree, the type, the coefficients and the tab when
+   Num Ineq is left (emulator, 2 Dec 2026). A result on show is worked out
+   again from the same coefficients. */
+#define NI_STATE 1
+
+static void numineq_pack(void)
+{
+    vpack_t w;
+    vp_begin(&w, NI_STATE);
+    vp_u8(&w, screen); vp_u8(&w, degree); vp_u8(&w, rel + 1); vp_u8(&w, dsel); vp_u8(&w, tsel); vp_u8(&w, col);
+    vp_u8(&w, res_sel); vp_u8(&w, res_top); vp_u8(&w, res_decimal);
+    for(int i = 0; i <= NI_MAXDEG; i++) vp_value(&w, &coef[i]);
+    vp_end(&w, VA_APP_NUMINEQ);
+}
+
+static void numineq_unpack(void)
+{
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_NUMINEQ, NI_STATE)) return;
+    int s = vr_u8(&r), dg = vr_u8(&r), rl = vr_u8(&r) - 1, ds = vr_u8(&r), ts = vr_u8(&r), c = vr_u8(&r);
+    int rs = vr_u8(&r), rt = vr_u8(&r), rd = vr_u8(&r);
+    value_t v[NI_MAXDEG + 1];
+    for(int i = 0; i <= NI_MAXDEG; i++) v[i] = vr_value(&r);
+    if(!vr_done(&r) || s > SCR_RESULT || (dg && (dg < 2 || dg > NI_MAXDEG)) || rl < -1 || rl > NI_LE
+       || ds > 2 || ts > 3 || c > NI_MAXDEG || (s >= SCR_EDITOR && (!dg || rl < 0)))
+        return;
+    memcpy(coef, v, sizeof coef);
+    degree = dg; rel = rl; dsel = ds; tsel = ts; col = c;
+    screen = s == SCR_RESULT ? SCR_EDITOR : s;
+    if(s == SCR_RESULT) {
+        ni_result_t x;
+        if(ni_solve(coef, degree, rel, &x) != NI_MATH) {
+            res = x;
+            res_sel = rs; res_top = rt; res_decimal = rd != 0;
+            screen = SCR_RESULT;
+        }
     }
 }

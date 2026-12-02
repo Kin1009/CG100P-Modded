@@ -64,8 +64,17 @@ value_t lst_none(void)
 
 //--- The variables -----------------------------------------------------------------
 
+/* SAVE1: the exact copy kept in the store (and its file), after a restart */
+static void adopt(int slot)
+{
+    int n;
+    value_t const *x = vars_exact(VX_LIST, slot, &n);
+    if(x && (shadow[slot] = malloc(n * sizeof *x))) { memcpy(shadow[slot], x, n * sizeof *x); shadow_n[slot] = n; }
+}
+
 static value_t var_get(int slot, int i)
 {
+    if(!shadow[slot]) adopt(slot);      /* SAVE1 */
     double d = vars_list_get(slot, i);
     if(shadow[slot] && shadow_n[slot] == vars_list_len(slot) && i < shadow_n[slot] && shadow[slot][i].d == d)
         return shadow[slot][i];
@@ -95,6 +104,7 @@ static bool var_store(int slot, ev_mat_t const *m)
         memcpy(shadow[slot], m->v, n * sizeof(value_t));
         shadow_n[slot] = n;
     }
+    vars_set_exact(VX_LIST, slot, shadow[slot], shadow[slot] ? shadow_n[slot] : 0);     /* SAVE1 */
     return true;
 }
 
@@ -110,7 +120,7 @@ static bool var_put(int slot, int i, value_t v)
             shadow_n[slot] = n;
         }
     }
-    if(shadow[slot] && shadow_n[slot] == n) shadow[slot][i] = v;
+    if(shadow[slot] && shadow_n[slot] == n) { shadow[slot][i] = v; vars_put_exact(VX_LIST, slot, i, &v, n); }  /* SAVE1 */
     return vars_list_set(slot, i, v.d);
 }
 

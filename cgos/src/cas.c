@@ -1264,3 +1264,63 @@ char const *cas_work_label(int i) { return work[i].label; }
 cx cas_work_expr(int i) { return work[i].a; }
 
 bool cas_show_ascending;      /* cas_show.c: series in rising powers */
+
+/* SAVE1: the symbolic Ans in CG100P.VAR (vars.c calls these). The bytes are
+   ans_buf's, a number's p and q little-endian; a restore walks them first
+   (types, operand counts, sizes, depth) and keeps nothing it cannot read whole. */
+static int64_t ans_i64(uint8_t const *b) { uint64_t v = 0; for(int k = 7; k >= 0; k--) v = v << 8 | b[k]; return (int64_t)v; }
+
+/* power: the operand is an exponent (kept small: the display works out degrees in int) */
+static int ans_check_in(uint8_t const *b, int len, int at, int depth, bool power)
+{
+    if(depth > 60 || at < 0 || at + 4 > len) return -1;
+    int t = b[at], sub = b[at + 1], n = b[at + 2] | b[at + 3] << 8;
+    at += 4;
+    if(t == C_NUM || t == C_FLT) {
+        if(at + 16 > len) return -1;
+        if(t == C_NUM) {
+            int64_t p = ans_i64(b + at), q = ans_i64(b + at + 8), lim = power ? 1000 : (int64_t)1 << 53;
+            if(q <= 0 || p > lim || p < -lim || q > lim) return -1;
+        }
+        else if(power) return -1;
+        return at + 16;
+    }
+    if(t == C_SYM) return n == 0 && sub < S_COUNT ? at : -1;
+    if(t > C_LIST || n > 64 || (t == C_FN && (n != 1 || sub >= F_COUNT)) || (t == C_POW && n != 2)
+       || (t == C_REL && (n != 2 || sub > R_NE)) || ((t == C_MUL || t == C_ADD) && n < 1)) return -1;
+    for(int i = 0; i < n && at >= 0; i++) at = ans_check_in(b, len, at, depth + 1, t == C_POW && i == 1);
+    return at;
+}
+static int ans_check(uint8_t const *b, int len, int at, int depth) { return ans_check_in(b, len, at, depth, false); }
+
+/* this machine's numbers to little-endian or back (the same reversal) */
+static void ans_order(uint8_t *b, int len, int at)
+{
+    uint16_t one = 1;
+    if(*(uint8_t *)&one == 1) return;
+    while(at >= 0 && at + 4 <= len) {
+        int t = b[at];
+        at += 4;
+        if(t == C_NUM || t == C_FLT) {
+            for(int h = 0; h < 16; h += 8)
+                for(int k = 0; k < 4; k++) { uint8_t x = b[at + h + k]; b[at + h + k] = b[at + h + 7 - k]; b[at + h + 7 - k] = x; }
+            at += 16;
+        }
+    }
+}
+
+int cas_ans_export(uint8_t *out, int size)
+{
+    if(ans_len <= 0 || ans_len > size) return 0;
+    memcpy(out, ans_buf, ans_len);
+    ans_order(out, ans_len, 0);
+    return ans_len;
+}
+
+void cas_ans_import(uint8_t const *d, int n)
+{
+    if(n <= 0 || n > (int)sizeof ans_buf || ans_check(d, n, 0, 0) != n) return;     /* checked as stored (little-endian) */
+    memcpy(ans_buf, d, n);
+    ans_order(ans_buf, n, 0);
+    ans_len = n;
+}

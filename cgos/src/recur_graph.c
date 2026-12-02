@@ -375,3 +375,11 @@ void rg_split(void)
             for(int a = -1; a <= 1; a++) for(int b = -1; b <= 1; b++) part(x + a, y + b, popup_colours[rc_seq[rc_cols[i]].colour]);
         }
 }
+
+/* SAVE1: Recursion's View Window, for its state record (recur.c) */
+void rg_window(double *w, bool set)
+{
+    if(set) memcpy(win, w, sizeof win);
+    else if(depth) get_window(w);
+    else memcpy(w, win, sizeof win);
+}

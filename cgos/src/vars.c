@@ -6,14 +6,22 @@
              u32 Adler-32 of the payload
      payload records: u8 tag, u8 index, u32 length, length bytes
    A reader skips the tags it does not know, so later versions only add tags.
-   A short or damaged file, or one with a bad checksum, is ignored whole. */
+   A short or damaged file, or one with a bad checksum, is ignored whole.
+   SAVE1 (2 Dec 2026): version 2 writes every number little-endian (a file
+   from the simulator and one from the calculator are the same); version 1
+   files (this machine's own order) still load. New records: T_APP, one
+   app's state (vars_set_app, packed with vp_* / read with vr_*), and
+   T_EXACT, the exact form of a stored list, matrix or vector. */
 #include "os.h"
 #include "vars.h"
 #include <stdlib.h>
 #include <string.h>
 
-enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META, T_HIST };    /* T_HIST (HIST1): Calculate's history, as calc.c packs it */
-#define VERSION 1
+enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META, T_HIST,     /* T_HIST (HIST1): Calculate's history, as calc.c packs it */
+       T_APP, T_EXACT, T_SYMANS };                                  /* SAVE1 */
+int cas_ans_export(uint8_t *out, int size);         /* cas.c: the symbolic Ans (SAVE1) */
+void cas_ans_import(uint8_t const *d, int n);
+#define VERSION 2
 #define HEAD 16
 #define CHUNK 8192          /* file parts: the lib's bounce buffer stays small */
 
@@ -40,6 +48,22 @@ static uint32_t adler(uint8_t const *p, uint32_t n)
 }
 
 void vars_touch(void) { }      /* the file's checksum decides what changed */
+
+/* SAVE1: fixed byte order. Written: always little-endian. Read: little-endian,
+   or (rd_le false: a version 1 file) this machine's own order. */
+static bool rd_le = true;
+static void w16(uint8_t *p, uint32_t v) { p[0] = v; p[1] = v >> 8; }
+static void w32(uint8_t *p, uint32_t v) { w16(p, v); w16(p + 2, v >> 16); }
+static void w64(uint8_t *p, uint64_t v) { w32(p, (uint32_t)v); w32(p + 4, (uint32_t)(v >> 32)); }
+static void wd(uint8_t *p, double d) { uint64_t u; memcpy(&u, &d, 8); w64(p, u); }
+static uint32_t le16(uint8_t const *p) { return p[0] | p[1] << 8; }
+static uint32_t le32(uint8_t const *p) { return le16(p) | le16(p + 2) << 16; }
+static uint64_t le64(uint8_t const *p) { return le32(p) | (uint64_t)le32(p + 4) << 32; }
+static uint32_t r16(uint8_t const *p) { uint16_t v; if(rd_le) return le16(p); memcpy(&v, p, 2); return v; }
+static uint32_t r32(uint8_t const *p) { uint32_t v; if(rd_le) return le32(p); memcpy(&v, p, 4); return v; }
+static uint64_t r64(uint8_t const *p) { uint64_t v; if(rd_le) return le64(p); memcpy(&v, p, 8); return v; }
+static double rdd(uint8_t const *p) { uint64_t u = r64(p); double d; memcpy(&d, &u, 8); return d; }
+static bool host_le(void) { uint16_t one = 1; return *(uint8_t *)&one == 1; }
 
 //--- Alpha -------------------------------------------------------------------------
 
@@ -403,7 +427,7 @@ void vars_fn_ascii(int f, int part, char *out, int size) { fn_text(f, part, out,
 
 //--- The file ----------------------------------------------------------------------
 
-typedef struct { uint8_t *p; uint32_t n, cap; bool fail; } buf_t;
+typedef vpack_t buf_t;
 
 static void put(buf_t *b, void const *d, uint32_t n)
 {
@@ -418,14 +442,21 @@ static void put(buf_t *b, void const *d, uint32_t n)
     b->n += n;
 }
 
-static void record(buf_t *b, int tag, int idx, void const *d1, uint32_t n1, void const *d2, uint32_t n2)
+static void rhead(buf_t *b, int tag, int idx, uint32_t len)
 {
     uint8_t h[6] = { tag, idx };
-    uint32_t len = n1 + n2;
-    memcpy(h + 2, &len, 4);
-    put(b, h, 6); put(b, d1, n1);
+    w32(h + 2, len);
+    put(b, h, 6);
+}
+
+static void record(buf_t *b, int tag, int idx, void const *d1, uint32_t n1, void const *d2, uint32_t n2)
+{
+    rhead(b, tag, idx, n1 + n2);
+    put(b, d1, n1);
     if(n2) put(b, d2, n2);
 }
+
+static void putd(buf_t *b, double d) { uint8_t t[8]; wd(t, d); put(b, t, 8); }
 
 /* The records' own layouts (the compiler's structs may change; these only
    grow in a later version, so old files stay readable):
@@ -441,6 +472,41 @@ static void record(buf_t *b, int tag, int idx, void const *d1, uint32_t n1, void
 #define SUBLEN     (2 * VARS_SUB_MAX + 2)
 #define LIST_HEAD  (2 + SUBLEN)
 #define FN_HEAD    10
+
+/* ALPHA's layout of one number (also used by T_EXACT and vp_value): bytes written */
+static int value_bytes(value_t const *s, uint8_t *r)
+{
+    int n = s->exact && !s->kind && s->n >= 0 && s->n <= EV_TERMS ? s->n : 0;
+    wd(r, s->d); wd(r + 8, s->kind ? 0 : s->im);
+    r[16] = s->exact && !s->kind; r[17] = n;
+    for(int k = 0; k < n; k++) {
+        uint8_t *t = r + ALPHA_HEAD + k * TERM;
+        w64(t, (uint64_t)s->t[k].p); w64(t + 8, (uint64_t)s->t[k].q); w32(t + 16, (uint32_t)s->t[k].s);
+        t[20] = (uint8_t)s->t[k].pi;
+    }
+    return ALPHA_HEAD + n * TERM;
+}
+
+/* bytes used, or -1 (short, too many terms, a zero denominator) */
+static int value_read(uint8_t const *d, uint32_t len, value_t *v)
+{
+    if(len < ALPHA_HEAD) return -1;
+    int n = d[17];
+    if(n > EV_TERMS || len < ALPHA_HEAD + (uint32_t)n * TERM) return -1;
+    memset(v, 0, sizeof *v);
+    v->d = rdd(d); v->im = rdd(d + 8);
+    v->exact = d[16] != 0; v->n = n;
+    for(int k = 0; k < n; k++) {
+        uint8_t const *t = d + ALPHA_HEAD + k * TERM;
+        v->t[k].p = (int64_t)r64(t); v->t[k].q = (int64_t)r64(t + 8); v->t[k].s = (int32_t)r32(t + 16);
+        v->t[k].pi = (int8_t)t[20];
+        if(!v->t[k].q) return -1;
+    }
+    return ALPHA_HEAD + n * TERM;
+}
+
+static void image_extra(buf_t *b);
+static bool take_extra(int tag, int idx, uint8_t const *d, uint32_t len);
 
 /* HIST1: Calculate's history, one record that calc.c packs and reads (hist_save / hist_load there) */
 #define HIST_MAX 65536
@@ -470,67 +536,56 @@ static void image(buf_t *b)
         value_t const *s = alpha_slot(i);
         if(s->kind) continue;         /* lists and matrices in Ans are not kept */
         uint8_t r[ALPHA_HEAD + EV_TERMS * TERM];
-        int n = s->exact && s->n >= 0 && s->n <= EV_TERMS ? s->n : 0;
-        memcpy(r, &s->d, 8); memcpy(r + 8, &s->im, 8);
-        r[16] = s->exact; r[17] = n;
-        for(int k = 0; k < n; k++) {
-            uint8_t *t = r + ALPHA_HEAD + k * TERM;
-            memcpy(t, &s->t[k].p, 8); memcpy(t + 8, &s->t[k].q, 8); memcpy(t + 16, &s->t[k].s, 4);
-            t[20] = s->t[k].pi;
-        }
-        record(b, T_ALPHA, i, r, ALPHA_HEAD + n * TERM, NULL, 0);
+        record(b, T_ALPHA, i, r, value_bytes(s, r), NULL, 0);
     }
-    uint8_t meta[2] = { VERSION, vars_list_file };
+    uint8_t meta[2] = { 1, vars_list_file };      /* META's own layout (1); the header has the file's version */
     record(b, T_META, 0, meta, 2, NULL, 0);
     for(int f = 0; f < VARS_FILES; f++)
         for(int l = 0; l <= VARS_LISTS; l++) {
             vlist_t *x = lists[f][l];
             if(!x) continue;
             uint8_t h[LIST_HEAD] = { 0 };
-            memcpy(h, &x->n, 2);
+            w16(h, x->n);
             strncpy((char *)h + 2, x->sub, SUBLEN - 1);
-            record(b, T_LIST, f * 27 + l, h, LIST_HEAD, x->v, x->n * sizeof(double));
+            rhead(b, T_LIST, f * 27 + l, LIST_HEAD + x->n * 8);
+            put(b, h, LIST_HEAD);
+            for(int i = 0; i < x->n; i++) putd(b, x->v[i]);
         }
     for(int k = 0; k < 2; k++)
         for(int m = 0; m <= VARS_ANS; m++) {
             vars_mat_t *x = (k ? vcts : mats)[m];
             if(!x) continue;
-            uint16_t h[2] = { x->rows, x->cols };
-            record(b, k ? T_VCT : T_MAT, m, h, 4, x->v, x->rows * x->cols * sizeof(double));
+            uint8_t h[4];
+            w16(h, x->rows); w16(h + 2, x->cols);
+            int n = x->rows * x->cols;
+            rhead(b, k ? T_VCT : T_MAT, m, 4 + n * 8);
+            put(b, h, 4);
+            for(int i = 0; i < n; i++) putd(b, x->v[i]);
         }
     for(int f = 0; f < VARS_FUNCS; f++)
         if(fns[f]) {
             vfn_t const *x = fns[f];
             uint8_t h[FN_HEAD] = { x->a.type, x->a.rel, x->a.style, x->a.colour, x->a.on };
-            memcpy(h + 6, &x->len1, 2); memcpy(h + 8, &x->len2, 2);
+            w16(h + 6, x->len1); w16(h + 8, x->len2);
             record(b, T_FN, f, h, FN_HEAD, x->data, x->len1 + x->len2);
         }
     if(hist_blob && hist_len) record(b, T_HIST, 0, hist_blob, hist_len, NULL, 0);
+    image_extra(b);
 }
 
 static void take(int tag, int idx, uint8_t const *d, uint32_t len)
 {
+    if(take_extra(tag, idx, d, len)) return;
     if(tag == T_ALPHA && idx < VA_COUNT && len >= ALPHA_HEAD) {
-        int n = d[17];
-        if(n > EV_TERMS || len < ALPHA_HEAD + (uint32_t)n * TERM) return;
         value_t v;
-        memset(&v, 0, sizeof v);
-        memcpy(&v.d, d, 8); memcpy(&v.im, d + 8, 8);
-        v.exact = d[16] != 0; v.n = n;
-        for(int k = 0; k < n; k++) {
-            uint8_t const *t = d + ALPHA_HEAD + k * TERM;
-            memcpy(&v.t[k].p, t, 8); memcpy(&v.t[k].q, t + 8, 8); memcpy(&v.t[k].s, t + 16, 4);
-            v.t[k].pi = (int8_t)t[20];
-            if(!v.t[k].q) return;
-        }
+        if(value_read(d, len, &v) < 0) return;
         *alpha_slot(idx) = v;
     }
     else if(tag == T_META && len >= 2) {
         if(d[1] < VARS_FILES) vars_list_file = d[1];
     }
     else if(tag == T_LIST && idx < VARS_FILES * 27 && len >= LIST_HEAD) {
-        uint16_t n;
-        memcpy(&n, d, 2);
+        uint32_t n = r16(d);
         int f = idx / 27, l = idx % 27;
         if(n > VARS_LIST_MAX || len != LIST_HEAD + n * sizeof(double) || (l == VARS_ANS && f)) return;
         if(!list_resize_in(f, l, n ? n : 1)) return;
@@ -538,19 +593,18 @@ static void take(int tag, int idx, uint8_t const *d, uint32_t len)
         x->n = n;
         memcpy(x->sub, d + 2, sizeof x->sub - 1);
         x->sub[sizeof x->sub - 1] = 0;
-        memcpy(x->v, d + LIST_HEAD, n * sizeof(double));
+        for(uint32_t i = 0; i < n; i++) x->v[i] = rdd(d + LIST_HEAD + 8 * i);
     }
     else if((tag == T_MAT || tag == T_VCT) && idx <= VARS_ANS && len >= 4) {
-        uint16_t h[2];
-        memcpy(h, d, 4);
+        uint32_t h[2] = { r16(d), r16(d + 2) };
         if(h[0] > VARS_MAT_MAX || h[1] > VARS_MAT_MAX || !h[0] || !h[1]
            || len != 4 + (uint32_t)h[0] * h[1] * sizeof(double)) return;
         vars_mat_t **t = tag == T_MAT ? mats : vcts;
-        if(put_mat(t, idx, h[0], h[1], NULL)) memcpy(t[idx]->v, d + 4, len - 4);
+        if(put_mat(t, idx, h[0], h[1], NULL))
+            for(uint32_t i = 0; i < h[0] * h[1]; i++) t[idx]->v[i] = rdd(d + 4 + 8 * i);
     }
     else if(tag == T_FN && idx < VARS_FUNCS && len >= FN_HEAD) {
-        uint16_t len1, len2;
-        memcpy(&len1, d + 6, 2); memcpy(&len2, d + 8, 2);
+        uint32_t len1 = r16(d + 6), len2 = r16(d + 8);
         if(len != FN_HEAD + (uint32_t)len1 + len2 || d[0] > VF_EQ) return;
         vfn_t *x = malloc(sizeof *x + len1 + len2);
         if(!x) return;
@@ -576,27 +630,29 @@ static void load(void)
 {
     uint8_t h[HEAD];
     if(file_read(VARS_FILE, h, HEAD) < HEAD || memcmp(h, "CGVR", 4)) return;
-    uint16_t version, hsize;
-    uint32_t size, sum;
-    memcpy(&version, h + 4, 2); memcpy(&hsize, h + 6, 2);
-    memcpy(&size, h + 8, 4); memcpy(&sum, h + 12, 4);
-    if(version < 1 || hsize < HEAD || size > (8u << 20)) return;
+    /* version 2 on: little-endian (bytes 02 00); version 1: this machine's order */
+    uint16_t v1;
+    memcpy(&v1, h + 4, 2);
+    rd_le = h[4] >= 2 && h[5] == 0;
+    if(!rd_le) { if(v1 != 1) return; rd_le = host_le(); }
+    uint32_t hsize = r16(h + 6), size = r32(h + 8), sum = r32(h + 12);
+    if(hsize < HEAD || size > (8u << 20)) { rd_le = true; return; }
     uint8_t *p = malloc(size ? size : 1);
     if(!p) return;
     for(uint32_t at = 0; at < size; ) {
         uint32_t k = size - at < CHUNK ? size - at : CHUNK;
-        if(file_read_part(VARS_FILE, hsize + at, p + at, k) != (int)k) { free(p); return; }
+        if(file_read_part(VARS_FILE, hsize + at, p + at, k) != (int)k) { free(p); rd_le = true; return; }
         at += k;
     }
-    if(adler(p, size) != sum) { free(p); return; }
+    if(adler(p, size) != sum) { free(p); rd_le = true; return; }
     for(uint32_t at = 0; at + 6 <= size; ) {
-        uint32_t len;
-        memcpy(&len, p + at + 2, 4);
+        uint32_t len = r32(p + at + 2);
         if(len > size - at - 6) break;
         take(p[at], p[at + 1], p + at + 6, len);
         at += 6 + len;
     }
     free(p);
+    rd_le = true;       /* everything read from now on (app records) is little-endian */
 }
 
 void vars_init(void)
@@ -624,9 +680,8 @@ void vars_save_if_dirty(void)
     if(b.fail) { free(b.p); return; }
     uint32_t size = b.n - HEAD, sum = adler(b.p + HEAD, size);
     if(sum == saved_sum && size == saved_size) { free(b.p); return; }
-    uint16_t version = VERSION, hsize = HEAD;
-    memcpy(b.p + 4, &version, 2); memcpy(b.p + 6, &hsize, 2);
-    memcpy(b.p + 8, &size, 4); memcpy(b.p + 12, &sum, 4);
+    w16(b.p + 4, VERSION); w16(b.p + 6, HEAD);
+    w32(b.p + 8, size); w32(b.p + 12, sum);
     bool usb = usb_hold();
     int rc = 0;
     if(b.n <= CHUNK) rc = file_write(VARS_FILE, b.p, b.n);
@@ -638,4 +693,272 @@ void vars_save_if_dirty(void)
     if(usb) cg_remote_start();
     if(rc >= 0) { saved_sum = sum; saved_size = size; }
     free(b.p);
+}
+
+//--- SAVE1: app state, exact forms, saving on a pause -------------------------------
+
+static uint8_t *app_blob[VA_APPS];
+static uint32_t app_len[VA_APPS];
+#define APP_MAX 65536
+
+void vars_set_app(int app, uint8_t const *d, uint32_t len)
+{
+    if((unsigned)app >= VA_APPS) return;
+    free(app_blob[app]);
+    app_blob[app] = NULL;
+    app_len[app] = 0;
+    if(!d || !len || len > APP_MAX || !(app_blob[app] = malloc(len))) return;
+    memcpy(app_blob[app], d, len);
+    app_len[app] = len;
+}
+
+uint8_t const *vars_app(int app, uint32_t *len)
+{
+    vars_init();
+    *len = (unsigned)app < VA_APPS ? app_len[app] : 0;
+    return *len ? app_blob[app] : NULL;
+}
+
+void vars_clear_apps(void)
+{
+    for(int i = 0; i < VA_APPS; i++) vars_set_app(i, NULL, 0);
+}
+
+/* Exact forms: lists by (file, list), matrices 0-26 and vectors 27-53. An element
+   whose double is not the stored one any more is not written (and comes back as
+   the double). */
+#define XSLOTS (VARS_FILES * 27 + 54)
+static value_t *xv[XSLOTS];
+static int xn[XSLOTS];
+
+static int xslot(int kind, int slot)
+{
+    if(kind == VX_LIST) return (unsigned)slot <= VARS_ANS ? vars_list_file * 27 + slot : -1;
+    return (unsigned)slot < 54 ? VARS_FILES * 27 + slot : -1;
+}
+
+static bool needs_exact(value_t const *v) { return v->exact && !v->kind && !v->im && v->n > 0 && !(v->n == 1 && v->t[0].q == 1 && v->t[0].s == 1 && !v->t[0].pi); }
+
+void vars_set_exact(int kind, int slot, value_t const *v, int n)
+{
+    int x = xslot(kind, slot);
+    if(x < 0) return;
+    free(xv[x]);
+    xv[x] = NULL;
+    xn[x] = 0;
+    bool any = false;
+    for(int i = 0; v && i < n && !any; i++) any = needs_exact(&v[i]);
+    if(!any || n > VARS_LIST_MAX * VARS_MAT_MAX || !(xv[x] = malloc(n * sizeof *v))) return;
+    memcpy(xv[x], v, n * sizeof *v);
+    xn[x] = n;
+}
+
+void vars_put_exact(int kind, int slot, int i, value_t const *v, int n)
+{
+    int x = xslot(kind, slot);
+    if(x < 0 || i < 0 || i >= n) return;
+    if(xv[x] && xn[x] != n) { free(xv[x]); xv[x] = NULL; xn[x] = 0; }
+    if(!xv[x]) {
+        if(!needs_exact(v) || !(xv[x] = malloc(n * sizeof *v))) return;
+        for(int k = 0; k < n; k++) { memset(&xv[x][k], 0, sizeof *v); xv[x][k].d = __builtin_nan(""); }
+        xn[x] = n;
+    }
+    xv[x][i] = *v;
+}
+
+value_t const *vars_exact(int kind, int slot, int *n)
+{
+    vars_init();
+    int x = xslot(kind, slot);
+    *n = x < 0 ? 0 : xn[x];
+    return *n ? xv[x] : NULL;
+}
+
+/* the stored doubles of exact slot x (NULL: empty) */
+static double const *x_doubles(int x, int *n)
+{
+    if(x < VARS_FILES * 27) { vlist_t *l = lists[x / 27][x % 27]; *n = l ? l->n : 0; return l ? l->v : NULL; }
+    int m = x - VARS_FILES * 27;
+    vars_mat_t const *s = m < 27 ? mats[m] : vcts[m - 27];
+    *n = s ? s->rows * s->cols : 0;
+    return s ? s->v : NULL;
+}
+
+static void image_extra(buf_t *b)
+{
+    for(int x = 0; x < XSLOTS; x++) {
+        int n;
+        double const *d = x_doubles(x, &n);
+        if(!xv[x] || !d || n != xn[x]) continue;
+        uint32_t len = 2, at = b->n;
+        uint8_t h[2];
+        w16(h, n);
+        rhead(b, T_EXACT, x, 0);
+        put(b, h, 2);
+        for(int i = 0; i < n; i++) {
+            uint8_t r[1 + ALPHA_HEAD + EV_TERMS * TERM] = { 0 };
+            int k = 1;
+            if(xv[x][i].d == d[i] && needs_exact(&xv[x][i])) { r[0] = 1; k += value_bytes(&xv[x][i], r + 1); }
+            put(b, r, k);
+            len += k;
+        }
+        if(!b->fail) w32(b->p + at + 2, len);
+    }
+    for(int a = 0; a < VA_APPS; a++)
+        if(app_blob[a]) record(b, T_APP, a, app_blob[a], app_len[a], NULL, 0);
+    uint8_t *s = malloc(4096);
+    int n = s ? cas_ans_export(s, 4096) : 0;
+    if(n > 0) record(b, T_SYMANS, 0, s, n, NULL, 0);
+    free(s);
+}
+
+static bool take_extra(int tag, int idx, uint8_t const *d, uint32_t len)
+{
+    if(tag == T_APP) {
+        if(idx < VA_APPS) vars_set_app(idx, d, len);
+        return true;
+    }
+    if(tag == T_SYMANS) {
+        if(!idx) cas_ans_import(d, len);
+        return true;
+    }
+    if(tag != T_EXACT) return false;
+    if(idx >= XSLOTS || len < 2) return true;
+    uint32_t n = r16(d), at = 2;
+    if(!n || n > len) return true;
+    value_t *v = malloc(n * sizeof *v);
+    if(!v) return true;
+    for(uint32_t i = 0; i < n; i++) {
+        memset(&v[i], 0, sizeof *v);
+        v[i].d = __builtin_nan("");
+        if(at >= len) { free(v); return true; }
+        if(d[at++]) {
+            int k = value_read(d + at, len - at, &v[i]);
+            if(k < 0) { free(v); return true; }
+            at += k;
+        }
+    }
+    if(at != len) { free(v); return true; }
+    free(xv[idx]);
+    xv[idx] = v;
+    xn[idx] = n;
+    return true;
+}
+
+/* The app now open packs its state on leaving and on a pause */
+static void (*app_pack)(void);
+void vars_app_hook(void (*pack)(void)) { app_pack = pack; }
+void vars_app_leave(void)
+{
+    if(app_pack) app_pack();
+    app_pack = NULL;
+}
+void vars_idle(void)
+{
+    if(!loaded) return;
+    if(app_pack) app_pack();
+    vars_save_if_dirty();
+}
+
+//--- Packing an app's state (little-endian) ---
+
+void vp_begin(vpack_t *w, int version) { memset(w, 0, sizeof *w); vp_u8(w, version); }
+void vp_u8(vpack_t *w, int v) { uint8_t b = v; put(w, &b, 1); }
+void vp_u16(vpack_t *w, int v) { uint8_t b[2]; w16(b, v); put(w, b, 2); }
+void vp_i32(vpack_t *w, int32_t v) { uint8_t b[4]; w32(b, (uint32_t)v); put(w, b, 4); }
+void vp_d(vpack_t *w, double v) { putd(w, v); }
+void vp_value(vpack_t *w, value_t const *v)
+{
+    uint8_t r[ALPHA_HEAD + EV_TERMS * TERM];
+    put(w, r, value_bytes(v, r));
+}
+void vp_expr(vpack_t *w, expr_t const *e)
+{
+    if(!e) { vp_u16(w, 0); return; }
+    uint8_t *t = malloc(65535);
+    int n = t ? vars_pack_expr(e, t, 65535) : -1;
+    if(n <= 0) w->fail = true;
+    else { vp_u16(w, n); put(w, t, n); }
+    free(t);
+}
+void vp_text(vpack_t *w, char const *s)
+{
+    size_t n = strlen(s);
+    if(n > 65535) { w->fail = true; return; }
+    vp_u16(w, n);
+    put(w, s, n);
+}
+void vp_end(vpack_t *w, int app)
+{
+    if(!w->fail) vars_set_app(app, w->p, w->n);
+    free(w->p);
+    memset(w, 0, sizeof *w);
+}
+
+bool vr_begin(vread_t *r, int app, int version)
+{
+    uint32_t len;
+    memset(r, 0, sizeof *r);
+    r->p = vars_app(app, &len);
+    r->n = len;
+    r->bad = !r->p || len < 1 || r->p[0] != version;
+    r->at = 1;
+    return !r->bad;
+}
+static uint8_t const *vr_take(vread_t *r, uint32_t k)
+{
+    if(r->bad || r->n - r->at < k) { r->bad = true; return NULL; }
+    r->at += k;
+    return r->p + r->at - k;
+}
+int vr_u8(vread_t *r) { uint8_t const *p = vr_take(r, 1); return p ? p[0] : 0; }
+int vr_u16(vread_t *r) { uint8_t const *p = vr_take(r, 2); return p ? (int)le16(p) : 0; }
+int32_t vr_i32(vread_t *r) { uint8_t const *p = vr_take(r, 4); return p ? (int32_t)le32(p) : 0; }
+double vr_d(vread_t *r)
+{
+    uint8_t const *p = vr_take(r, 8);
+    if(!p) return 0;
+    uint64_t u = le64(p);
+    double d;
+    memcpy(&d, &u, 8);
+    return d;
+}
+value_t vr_value(vread_t *r)
+{
+    value_t v;
+    memset(&v, 0, sizeof v);
+    if(r->bad) return v;
+    bool le = rd_le;
+    rd_le = true;
+    int k = value_read(r->p + r->at, r->n - r->at, &v);
+    rd_le = le;
+    if(k < 0) { r->bad = true; memset(&v, 0, sizeof v); return v; }
+    r->at += k;
+    return v;
+}
+expr_t *vr_expr(vread_t *r)
+{
+    int n = vr_u16(r);
+    if(!n) return NULL;
+    uint8_t const *p = vr_take(r, n);
+    expr_t *e = p ? vars_unpack_expr(p, n) : NULL;
+    if(!e) r->bad = true;
+    return e;
+}
+void vr_text(vread_t *r, char *out, int size)
+{
+    int n = vr_u16(r);
+    uint8_t const *p = vr_take(r, n);
+    out[0] = 0;
+    if(!p || n >= size) { r->bad = true; return; }
+    memcpy(out, p, n);
+    out[n] = 0;
+}
+bool vr_done(vread_t const *r) { return !r->bad && r->at == r->n; }
+void vp_bytes(vpack_t *w, void const *d, uint32_t n) { put(w, d, n); }
+bool vr_bytes(vread_t *r, void *out, uint32_t n)
+{
+    uint8_t const *p = vr_take(r, n);
+    if(p) memcpy(out, p, n);
+    return p != NULL;
 }

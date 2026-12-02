@@ -127,3 +127,57 @@ void vars_element_text(double v, char *out, int size);
    vars_set_hist copies len bytes (NULL or 0: none); vars_hist returns what was loaded or set. */
 void vars_set_hist(uint8_t const *d, uint32_t len);
 uint8_t const *vars_hist(uint32_t *len);
+
+/* ---- SAVE1 (2 Dec 2026): app state, exact forms, saving on a pause ----
+
+   One record per app in CG100P.VAR (tag T_APP). The app packs its state with
+   vp_begin(&w, version), vp_u8 ... vp_expr, vp_end(&w, app) (little-endian,
+   so a calculator file and a simulator file are the same), and reads it back
+   with vr_begin(&r, app, version) ... vr_done(&r): an app commits what it read
+   only when vr_done is true (a short, damaged or other-version record leaves
+   it at its defaults). */
+enum { VA_APP_EQ, VA_APP_SOLVER, VA_APP_RECUR, VA_APP_DIST, VA_APP_NUMINEQ, VA_APP_STAT,
+       VA_APP_XFORM, VA_APP_XFB, VA_APP_STATT, VA_APPS = 16 };
+void vars_set_app(int app, uint8_t const *d, uint32_t len);     /* NULL or 0: none */
+uint8_t const *vars_app(int app, uint32_t *len);
+void vars_clear_apps(void);             /* every app-state record (for a later Reset) */
+
+typedef struct { uint8_t *p; uint32_t n, cap; bool fail; } vpack_t;
+void vp_begin(vpack_t *w, int version);
+void vp_u8(vpack_t *w, int v);
+void vp_u16(vpack_t *w, int v);
+void vp_i32(vpack_t *w, int32_t v);
+void vp_d(vpack_t *w, double v);
+void vp_value(vpack_t *w, value_t const *v);    /* a number, exact form kept (lists etc.: the double only) */
+void vp_expr(vpack_t *w, expr_t const *e);      /* NULL allowed */
+void vp_text(vpack_t *w, char const *s);
+void vp_end(vpack_t *w, int app);               /* stores the record (not if anything failed) */
+
+typedef struct { uint8_t const *p; uint32_t n, at; bool bad; } vread_t;
+bool vr_begin(vread_t *r, int app, int version);
+int vr_u8(vread_t *r);
+int vr_u16(vread_t *r);
+int32_t vr_i32(vread_t *r);
+double vr_d(vread_t *r);
+value_t vr_value(vread_t *r);
+expr_t *vr_expr(vread_t *r);                    /* NULL: none, or bad (then r->bad) */
+void vr_text(vread_t *r, char *out, int size);
+bool vr_done(vread_t const *r);                 /* read whole, nothing bad */
+void vp_bytes(vpack_t *w, void const *d, uint32_t n);   /* raw bytes (only for structs of single bytes) */
+bool vr_bytes(vread_t *r, void *out, uint32_t n);
+
+/* The app open now: its pack function runs when it is left (main.c calls
+   vars_app_leave) and on a pause in the keys (keywait.c calls vars_idle, which
+   then writes the file if anything changed: one write per burst of keys). */
+void vars_app_hook(void (*pack)(void));
+void vars_app_leave(void);
+void vars_idle(void);
+
+/* The exact form of a stored list (VX_LIST: slot 0-25 or VARS_ANS, in the list
+   file in use) or matrix / vector (VX_MAT: 0-26 Mat, 27-53 Vct), kept beside
+   the doubles and in the file. An element is used only while its .d is still
+   the stored double. matrix.c and fn_list.c keep theirs here. */
+enum { VX_LIST, VX_MAT };
+void vars_set_exact(int kind, int slot, value_t const *v, int n);    /* NULL or no exact element: none */
+void vars_put_exact(int kind, int slot, int i, value_t const *v, int n);
+value_t const *vars_exact(int kind, int slot, int *n);

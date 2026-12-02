@@ -3038,6 +3038,8 @@ static bool enter(int first)
 }
 
 /* One form until it is left. True: HOME */
+void xform_load(void), xform_save(void), xfb_load(void), xfb_save(void);     /* SAVE1: at the ends of this file and x_freebody.c */
+
 static bool run_form(int which)
 {
     form = &xf_forms[which];
@@ -3095,7 +3097,10 @@ static bool run_form(int which)
 
 bool x_formula_form(int which)
 {
-    return run_form(which);
+    xform_load();                   /* SAVE1 */
+    bool home = run_form(which);
+    xform_save();
+    return home;
 }
 
 bool x_formula_menu(void (*behind)(void))
@@ -3121,12 +3126,62 @@ bool x_formula_menu(void (*behind)(void))
         if(r < 0) continue;
         last[c] = r;
         popup_whole_frame = false;
-        if(c == 0 && r == n) return x_freebody();
+        if(c == 0 && r == n) { xfb_load(); home = x_freebody(); xfb_save(); return home; }     /* SAVE1 */
+        xform_load();
         home = run_form(first + r);
+        xform_save();
         return home;
     }
     popup_whole_frame = false;
     return home;
+}
+
+
+//--- SAVE1: the forms' values in CG100P.VAR (an extra: always kept) ---------------------
+/* Every form's typed values (a number, or the letters typed: then NAN and the
+   expression) and which forms have been filled with their defaults. Read the
+   first time a form opens, written each time one is left. */
+#include "vars.h"
+#define XF_STATE 1
+static bool xf_loaded;
+
+void xform_save(void)
+{
+    if(!xf_loaded) return;
+    vpack_t w;
+    vp_begin(&w, XF_STATE);
+    vp_u8(&w, XF_NFORMS); vp_u8(&w, XF_MAXF);
+    vp_i32(&w, (int32_t)filled);
+    for(int f = 0; f < XF_NFORMS; f++)
+        for(int i = 0; i < XF_MAXF; i++) { vp_d(&w, val[f][i]); vp_expr(&w, sym_e[f][i]); }
+    vp_end(&w, VA_APP_XFORM);
+}
+
+void xform_load(void)
+{
+    if(xf_loaded) return;
+    xf_loaded = true;
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_XFORM, XF_STATE)) return;
+    if(vr_u8(&r) != XF_NFORMS || vr_u8(&r) != XF_MAXF) return;
+    uint32_t fl = (uint32_t)vr_i32(&r);
+    double *v = malloc(sizeof val);
+    expr_t **e = calloc(XF_NFORMS * XF_MAXF, sizeof *e);
+    if(!v || !e) { free(v); free(e); return; }
+    for(int k = 0; k < XF_NFORMS * XF_MAXF && !r.bad; k++) { v[k] = vr_d(&r); e[k] = vr_expr(&r); }
+    if(!vr_done(&r)) {
+        for(int k = 0; k < XF_NFORMS * XF_MAXF; k++) if(e[k]) m2_free(e[k]);
+        free(v); free(e);
+        return;
+    }
+    filled = fl;
+    for(int f = 0; f < XF_NFORMS; f++)
+        for(int i = 0; i < XF_MAXF; i++) {
+            val[f][i] = v[f * XF_MAXF + i];
+            if(sym_e[f][i]) m2_free(sym_e[f][i]);
+            sym_e[f][i] = e[f * XF_MAXF + i];
+        }
+    free(v); free(e);
 }
 
 #endif

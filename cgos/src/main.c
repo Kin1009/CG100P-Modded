@@ -31,9 +31,11 @@ int main(void)
             break;
         }
         os_next_t next = apps[app].run();
+        vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)
             break;
     }
+    vars_save_if_dirty();     /* SAVE1: System's GO_QUIT and the exit popup leave here */
     backlight_restore();      /* the OS's own level again */
     cg_quit();
     return rc;

@@ -1439,3 +1439,44 @@ void st_note_one(double m, double s, double n)
     sx[0] = s;
     num[0] = n;
 }
+
+//--- SAVE1: the test and interval forms in CG100P.VAR (stat.c calls these) ----------------
+#define STT_STATE 1
+
+void stattests_pack(void)
+{
+    vpack_t w;
+    vp_begin(&w, STT_STATE);
+    vp_u8(&w, st_test); vp_u8(&w, st_interval); vp_u8(&w, st_view);
+    double const d[] = { mu0, sigma[0], sigma[1], mean[0], mean[1], sx[0], sx[1], num[0], num[1], ex[0], ex[1],
+                         p0, clevel, dfree, model.trials, model.param };
+    for(unsigned i = 0; i < sizeof d / sizeof *d; i++) vp_d(&w, d[i]);
+    int const n[] = { by_values, pooled, list1, list2, freq1, freq2, colour, xlist, ylist, lfreq, obs_list, exp_list,
+                      cntrb_list, mat_obs, mat_exp, how_many, fac_a, fac_b, dep, model.model, model.first,
+                      model.estimate, model.pool, ratio_list };
+    for(unsigned i = 0; i < sizeof n / sizeof *n; i++) vp_i32(&w, n[i]);
+    vp_end(&w, VA_APP_STATT);
+}
+
+void stattests_unpack(void)
+{
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_STATT, STT_STATE)) return;
+    int t = vr_u8(&r), iv = vr_u8(&r), v = vr_u8(&r);
+    double d[16];
+    int n[24];
+    for(int i = 0; i < 16; i++) d[i] = vr_d(&r);
+    for(int i = 0; i < 24; i++) n[i] = vr_i32(&r);
+    bool ok = vr_done(&r) && t < SK_IZ1 && iv >= SK_IZ1 && iv <= SK_IT2 && v <= SV_TABLE;
+    for(int i = 2; i < 19; i++) ok = ok && n[i] >= -1 && n[i] < 27;     /* lists, matrices (0-26), counts, colour */
+    ok = ok && n[19] >= GM_UNIFORM && n[19] <= GM_RATIO && n[20] >= -100000 && n[20] <= 100000 && n[23] >= 0 && n[23] < 26;
+    if(!ok) return;
+    st_test = t; st_interval = iv; st_view = v;
+    mu0 = d[0]; sigma[0] = d[1]; sigma[1] = d[2]; mean[0] = d[3]; mean[1] = d[4]; sx[0] = d[5]; sx[1] = d[6];
+    num[0] = d[7]; num[1] = d[8]; ex[0] = d[9]; ex[1] = d[10]; p0 = d[11]; clevel = d[12]; dfree = d[13];
+    model.trials = d[14]; model.param = d[15];
+    by_values = n[0] != 0; pooled = n[1] != 0; list1 = n[2]; list2 = n[3]; freq1 = n[4]; freq2 = n[5]; colour = n[6];
+    xlist = n[7]; ylist = n[8]; lfreq = n[9]; obs_list = n[10]; exp_list = n[11]; cntrb_list = n[12];
+    mat_obs = n[13]; mat_exp = n[14]; how_many = n[15]; fac_a = n[16]; fac_b = n[17]; dep = n[18];
+    model.model = n[19]; model.first = n[20]; model.estimate = n[21] != 0; model.pool = n[22] != 0; ratio_list = n[23];
+}
