@@ -37,6 +37,8 @@ extern char const *cas_why;           /* UX3: the cause of the first CAS_MATH wh
 
 bool cas_init(int nodes, int kids, int nums);   /* allocate the arena (0s: defaults) */
 void cas_reset(void);
+extern int cas_mem_hit;
+extern int cas_gen;                   /* PERF2: cas_reset() count */               /* PERF2: CAS_MEMORY happened since the caller cleared it */
 
 /* Building (always canonical) */
 cx c_int(int64_t n);
