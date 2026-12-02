@@ -233,7 +233,12 @@ void cas_show(cx a, struct expr *out);
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
 bool cas_expr_decimal(struct expr const *in, struct expr *out);   /* UX4: FORMAT: any symbolic answer's numbers as decimals */
-bool cas_line_decimal(struct expr *out);        /* UX3: the last symbolic answer with its numbers as decimals (SHIFT EXE) */
+bool cas_line_decimal(struct expr *out);
+/* TPL1: the last cas_line answer as a tree (0: a word such as No Solution; valid until cas_reset);
+   cas_keep_ans: cas_line leaves Ans as it is (the Equation app's extra types) */
+extern cx cas_last;
+extern bool cas_keep_ans;
+cx cas_to_decimal(cx a);                 /* its numbers as decimals (FORMAT) */        /* UX3: the last symbolic answer with its numbers as decimals (SHIFT EXE) */
 /* set by cas_line: ev_reason says what a command's arguments must be, and is shown whatever Settings > Error Reasons says */
 extern bool cas_reason_show;
 
