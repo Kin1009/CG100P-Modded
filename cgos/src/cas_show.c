@@ -121,6 +121,10 @@ static void put_sym(int s)
     else str(names[s - 26]);
 }
 bool cas_show_lower;
+bool cas_show_posfirst;                 /* PFIX1: Show That's Working: a sum leads with a positive term (21-θ, not -θ+21) */
+bool cas_show_work;                     /* PFIX1: a Working row: a fraction's bottom leads with a positive term, -60/(r²-r) is 60/(r-r²) */
+static bool in_den;                     /* PFIX1: showing a fraction's bottom (cas_show_work) */
+static bool lt_num(cx a) { return c_type(a) == C_NUM || c_type(a) == C_FLT; }
 bool cas_show_fsign;                    /* HOMES3: a negative decimal factor in a term gives the term its sign */
 bool cas_show_paren;            /* HOMES2: lists as (1, 2, 3) (the Equation / Vector setups' Working) */
 
@@ -300,7 +304,9 @@ static void put_term(int64_t p, int64_t q, cx *f, int n)
     cx num[n + 1], den[n + 1];
     int nn = 0, nd = 0;
     for(int i = 0; i < n; i++) {
-        if(c_type(f[i]) == C_POW && neg_exponent(c_arg(f[i], 1))) den[nd++] = c_pow(c_arg(f[i], 0), c_neg(c_arg(f[i], 1)));
+        if(c_type(f[i]) == C_POW && neg_exponent(c_arg(f[i], 1))
+           && !(cas_show_posfirst && c_type(c_arg(f[i], 0)) == C_SYM && c_kind(c_arg(f[i], 0)) == S_E && !lt_num(c_arg(f[i], 1))))   /* PFIX1: Ae^(-kt) as typed */
+            den[nd++] = c_pow(c_arg(f[i], 0), c_neg(c_arg(f[i], 1)));
         else num[nn++] = f[i];
     }
     if(q == 1 && nd == 0) { put_product(p, num, nn); return; }
@@ -308,7 +314,7 @@ static void put_term(int64_t p, int64_t q, cx *f, int n)
     if(p == 1 && nn == 1 && c_type(num[0]) == C_ADD) show(num[0]);     /* and alone on top */
     else put_product(p, num, nn);
     m2_right(C);
-    if(q == 1 && nd == 1 && c_type(den[0]) == C_ADD) show(den[0]);     /* a sum alone under the bar: no brackets */
+    if(q == 1 && nd == 1 && c_type(den[0]) == C_ADD) { bool was = in_den; in_den = cas_show_work; show(den[0]); in_den = was; }    /* a sum alone under the bar: no brackets */
     else put_product(q, den, nd);
     m2_right(C);
 }
@@ -326,6 +332,27 @@ static void put_signed_term(cx t, bool first)
         return;
     }
     n = split(t, &sign, &p, &q, f, 24);
+    if(cas_show_work && sign < 0 && q == 1) {
+        /* PFIX1: -60/(r²-r) is 60/(r-r²): the sign into a bottom that has a negative term */
+        int di = -1, nden = 0;
+        for(int i = 0; i < n; i++)
+            if(c_type(f[i]) == C_POW && neg_exponent(c_arg(f[i], 1))) { nden++; if(c_type(c_arg(f[i], 0)) == C_ADD && c_is(c_arg(f[i], 1), -1)) di = i; }
+        if(nden == 1 && di >= 0) {
+            cx b = c_arg(f[di], 0);
+            bool negterm = false;
+            for(int i = 0; i < c_n(b); i++) {
+                int sg;
+                int64_t p_, q_;
+                cx f_[24];
+                split(c_arg(b, i), &sg, &p_, &q_, f_, 24);
+                if(sg < 0) negterm = true;
+            }
+            int e0 = cas_error;
+            cx nb = negterm ? cas_expand(c_neg(b)) : 0;
+            if(nb && !cas_error && c_type(nb) == C_ADD) { f[di] = c_pow(nb, c_int(-1)); sign = 1; }
+            cas_error = e0;
+        }
+    }
     for(int i = 0; i < n && cas_show_fsign; i++)      /* HOMES3: -2.5e^x, not +-2.5e^x */
         if(c_type(f[i]) == C_FLT && c_float(f[i]) < 0) { f[i] = c_flt(-c_float(f[i])); sign = -sign; }
     if(n == 1 && c_type(f[0]) == C_ADD && p == 1 && q == 1) {
@@ -387,6 +414,18 @@ static void put_sum(cx a)
                     if(!(c_type(f[k]) == C_SYM || (c_type(f[k]) == C_POW && c_type(c_arg(f[k], 0)) == C_SYM && c_integer(c_arg(f[k], 1), &e)))) plain = false;
                 }
                 if(signi > 0 && plain) { cx tt = t[i]; memmove(t + 1, t, i * sizeof *t); t[0] = tt; break; }
+            }
+    }
+    if((cas_show_posfirst || in_den) && n >= 2) {
+        /* PFIX1: a positive term leads (Show That's Working; a fraction's bottom in any Working) */
+        int sg;
+        int64_t p_, q_;
+        cx f_[24];
+        split(t[0], &sg, &p_, &q_, f_, 24);
+        if(sg < 0)
+            for(int i = 1; i < n; i++) {
+                split(t[i], &sg, &p_, &q_, f_, 24);
+                if(sg > 0) { cx tt = t[i]; memmove(t + 1, t, i * sizeof *t); t[0] = tt; break; }
             }
     }
     if(s < 0) {

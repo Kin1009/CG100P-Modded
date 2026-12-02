@@ -35,7 +35,7 @@ with letters tools 73423b92ac104e85
 determinant result 28fc96fa77acfd70
 determinant working 3eabcfd5a6b6fbc8
 inverse result 90615dc9f4740078
-inverse FORMAT 2c6a24998fbcf7bc
+inverse FORMAT 758dac58ce2c99aa
 inverse working 52ad6cc24def6250
 inverse 3x3 09e277a4c2eee2d6
 inverse 3x3 FORMAT 968fb48494b9a52a

@@ -26,7 +26,7 @@ mean value shown equal 9cb32818fbe16a95
 mean value not equal c2e41667c5415e9d
 rms value e9afb62cd1e3b28a
 rms value, FORMAT 4860b9702846b24e
-expansions popup faf72c9ccf0cf1de
+expansions popup 21011da88e824afa
 binomial setup b480eba6b4313867
 binomial descriptions 6689b9e0cba2ad2d
 binomial (2+3x) to the 5 92e7b50d25d2bab2

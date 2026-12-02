@@ -87,7 +87,7 @@ enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
        /* HOMES3: Distribution's extra types, and Binomial / Geometric > TOOLS */
        X_DTABLE, X_CPDF, X_LEASTN, X_RTH,
        /* HOMES4: Calculate > TOOLS: Integration Methods, Expansions, R Form, Show That */
-       X_ISUB, X_IPARTS, X_IFORM, X_IMEAN, X_IRMS, X_BINOM, X_BTERM, X_MACL, X_KNOWN, X_RFORM, X_SHOW, X_VERIFY,
+       X_ISUB, X_IPARTS, X_IFORM, X_IMEAN, X_IRMS, X_BINOM, X_BTERM, X_MACL, X_SMALL, X_KNOWN, X_RFORM, X_SHOW, X_VERIFY,
        /* HOMES4: Calculate (a+bi) > TOOLS > Complex Series; Recursion, Statistics and Graph&Table TOOLS */
        X_CIS, X_CISBIN, X_SUMS, X_INDUCT, X_LINMOD, X_TRANSF, X_RANGE, X_PCART, X_PAREA, X_PDIFF,
        X_COUNT };
@@ -272,6 +272,8 @@ static form_t const forms[X_COUNT] = {
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): built from known series,\ne.g. ln(1+2x) or 1/(1-2x)", NULL },
         { "Up to power=", F_WHOLE, D_POWER, 0, "Up to power: the last power\nof x kept, 1 to 8", NULL },
         { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: a small x to put\nin, e.g. 0.02 (empty: none)", NULL } } },
+    [X_SMALL] = { "Small Angles", "Small Angles", 1, {          /* PFIX1 */
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): with sin, cos, tan of kx,\ne.g. (4+sin 5x-3cos 2x)/(1+2tan x)\n(x small, in radians)", NULL } } },
     [X_RFORM] = { "R Form", "R Form", 4, {
         { "a sin x+b cos x", F_HEAD, D_NONE, 0, NULL, NULL },
         { "a=", F_NUM, D_NONE, 0, "a, b: the numbers in\na sin x+b cos x", NULL },
@@ -737,7 +739,10 @@ static expr_t *show(cx a)
     extern bool cas_show_paren;
     bool was_paren = cas_show_paren;
     if(which >= X_ISUB) cas_show_paren = true;     /* HOMES4: (2, 3), not braces */
+    cas_show_posfirst = which == X_SHOW;           /* PFIX1: Show That's lines lead with a positive term: 21-θ, 60/(r-r²) */
+    cas_show_work = which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF;
     cas_show(a, e);
+    cas_show_posfirst = cas_show_work = false;
     cas_show_paren = was_paren;
     cas_show_ascending = false;
     cas_show_fsign = false;
@@ -1138,6 +1143,7 @@ static bool execute(void)
     case X_BINOM: snprintf(cmd, sizeof cmd, "binomial(((%s)+(%s)x)^(%s),x,%s)", a[0], a[1], a[2], a[3]); break;
     case X_BTERM: snprintf(cmd, sizeof cmd, "binterm(%s,%s)", a[0], a[1]); break;
     case X_MACL: snprintf(cmd, sizeof cmd, "series(%s,x,%s)", a[0], a[1]); break;
+    case X_SMALL: snprintf(cmd, sizeof cmd, "smallangle(%s,x)", a[0]); break;
     case X_KNOWN:
         if(a[2][0]) snprintf(cmd, sizeof cmd, "seriesx(%s,%s,%s)", a[0], a[1], a[2]);
         else snprintf(cmd, sizeof cmd, "seriesx(%s,%s)", a[0], a[1]);
@@ -1572,6 +1578,7 @@ static bool run_cmd(char const *cmd)
             }
         }
         break;
+    case X_SMALL: add_row("y" "\xe6\xb1", v); break;        /* PFIX1: y ~ 3x+1 */
     case X_BINOM: case X_MACL: case X_KNOWN: {
         /* (2+3x)^5=32+240x+..., then where it is valid and the estimate */
         bool many = c_type(v) == C_LIST && c_n(v);
@@ -2467,15 +2474,15 @@ bool xq_calc(int tool, expr_t **paste, void (*behind)(void))
     static int last[4];
     static popitem_t const im[5] = { { "By Substitution", NULL, 0 }, { "By Parts", NULL, 0 }, { "Match a Form", NULL, 0 },
         { "Mean Value", NULL, 0 }, { "RMS Value", NULL, 0 } };
-    static popitem_t const ex[4] = { { "Binomial", NULL, 0 }, { "One Term", NULL, 0 }, { "Maclaurin", NULL, 0 },
-        { "From Known Results", NULL, 0 } };
+    static popitem_t const ex[5] = { { "Binomial", NULL, 0 }, { "One Term", NULL, 0 }, { "Maclaurin", NULL, 0 },
+        { "Small Angles", NULL, 0 }, { "From Known Results", NULL, 0 } };
     static popitem_t const sh[2] = { { "Show That", NULL, 0 }, { "Identity Check", NULL, 0 } };
     *paste = NULL;
     int w = X_RFORM;
     if(tool != 2) {
         popitem_t const *it = tool == 0 ? im : tool == 1 ? ex : sh;
         int r = popup_list(tool == 0 ? "Integration Methods" : tool == 1 ? "Expansions" : "Show That", it,
-                           tool == 0 ? 5 : tool == 1 ? 4 : 2, last[tool], behind);
+                           tool == 0 ? 5 : tool == 1 ? 5 : 2, last[tool], behind);
         if(r < 0) return false;
         last[tool] = r;
         w = (tool == 0 ? X_ISUB : tool == 1 ? X_BINOM : X_SHOW) + r;

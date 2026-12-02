@@ -546,6 +546,10 @@ static cx integ(cx f, int s)
             cx k[n], v[n];
             for(int i = 0; i < n; i++) { cx x = c_arg(f, i); if(c_free_of(x, s)) k[nk++] = x; else v[nv++] = x; }
             if(nk) {
+                /* PFIX1: the number taken out in the Working: "Take out 4: ∫x sin(2x) dx" */
+                int64_t kp, kq;
+                if(wlog && depth == 1 && c_rational(c_prod(k, nk), &kp, &kq) && !(kq == 1 && (kp == 1 || kp == -1)))
+                    cas_work_text("", "Take out \x06" "0: \xe6\xbb\x06" "1 dx", (cx[]){ c_prod(k, nk), c_prod(v, nv) }, 2);
                 cx g = integ(c_prod(v, nv), s);
                 if(g) r = c_mul(c_prod(k, nk), g);
                 break;
