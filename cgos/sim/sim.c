@@ -388,6 +388,7 @@ int main(int argc, char **argv)
                 for(int w = 0; w < cas_work_n(); w++) {
                     char t[300] = "";
                     if(cas_work_expr(w)) cas_text(cas_work_expr(w), t, sizeof t);
+                    if(cas_work_txt(w)[0]) cas_work_row_text(w, t, sizeof t);
                     fprintf(stderr, "    %s %s\n", cas_work_label(w), t);
                 }
             y += up + down + 8;

@@ -183,7 +183,10 @@ int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction
 cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/roots routes, roots checked (Working) */
 cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
 int cas_showthat(cx l, cx r, int sym, double *where);   /* lines from l to r: 1 shown, 2 only numerically, 0 not equal, -1 cannot */                              /* compound and multiple angles written out */
-cx cas_rationalise(cx f);                             /* a surd bottom made rational */
+cx cas_rationalise(cx f);
+extern char cas_statpts_kind[8];
+extern bool cas_show_lower;           /* UX4: letters A-Z (not X, R) shown lowercase (the Formula Solver's results) */      /* UX4: cas_statpts' points: 'M' max, 'm' min, 'i' inflection, '?' */
+cx cas_tidy_surd(cx v);                               /* UX4: 15(1+sqrt(2))/32, not -30sqrt(2)/(-128+64sqrt(2)) */                             /* a surd bottom made rational */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
 cx cas_cis(cx term, int k, cx lo, cx hi, int binom);    /* C+iS: sum of w cos/sin(k theta), k = lo..hi (S_INF: to infinity); binom: with C(n,k) */
@@ -203,6 +206,14 @@ cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the e
 /* Working (K3): method lines the engines log as they go, a Casio-coded label
    and an expression (or 0). cas_line turns them into rows for the viewer. */
 #define CAS_WORK_MAX 48
+#define CAS_WORK_REFS 12
+/* UX4: a Working line written as taught. txt is Casio text with marks: \x01 a fraction (numerator next),
+   \x02 to its denominator, \x03 out of a fraction, power or root, \x04 a power (its exponent next),
+   \x05 a square root, \x06 k the value ref[k] (bracketed where it must be) */
+void cas_work_text(char const *label, char const *txt, cx const *ref, int nref);
+char const *cas_work_txt(int i);
+void cas_work_row_text(int i, char *out, int size);        /* the line as one row of Casio text (tests) */
+cx cas_work_ref(int i, int k);
 void cas_work_reset(void);
 void cas_work(char const *label, cx a);
 int cas_work_n(void);
@@ -221,6 +232,7 @@ void cas_show(cx a, struct expr *out);
    and write the result. Returns false if the line is not one (then the
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
+bool cas_expr_decimal(struct expr const *in, struct expr *out);   /* UX4: FORMAT: any symbolic answer's numbers as decimals */
 bool cas_line_decimal(struct expr *out);        /* UX3: the last symbolic answer with its numbers as decimals (SHIFT EXE) */
 /* set by cas_line: ev_reason says what a command's arguments must be, and is shown whatever Settings > Error Reasons says */
 extern bool cas_reason_show;

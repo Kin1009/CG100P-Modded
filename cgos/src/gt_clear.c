@@ -24,6 +24,7 @@
 #include "cas.h"
 
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
+extern char working_title[48];                                          /* calc.c: the viewer's title row */
 
 #ifdef M2_HOST
 int sim_key_poll(void);            /* sim.c: a key written "!KEY" comes during the plot */
@@ -1163,6 +1164,7 @@ static void show_working(void)
     cas_work_nrows = 0;
     cas_render_work();
     if(cas_work_rows) {
+        snprintf(working_title, sizeof working_title, "Working: Explore");     /* UX4 */
         working_view(gt_fn[V->fi[V->cur]].e, cas_work_rows, cas_work_nrows);
         for(int i = 0; i < cas_work_nrows; i++) m2_free(cas_work_rows[i]);
         free(cas_work_rows);

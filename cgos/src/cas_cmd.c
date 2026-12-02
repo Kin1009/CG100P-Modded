@@ -444,7 +444,12 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
             int64_t n = 3;
-            if(*s == ',') { s++; cx nn = cas_parse_arg(&s); if(!nn || !c_integer(nn, &n) || n < 1 || n > 12) { *code = EV_MATH; ev_reason = "The number of terms is 1 to 12"; return true; } }
+            if(*s == ',') {
+                s++;
+                cx nn = cas_parse_arg(&s);
+                if(!nn || !c_integer(nn, &n) || n < 1 || n > 12) { *code = EV_MATH; ev_reason = "The number of terms is 1 to 12"; return true; }
+                if(op == OP_BINOMIAL) n--;      /* UX4: binomial's third argument is how many terms: up to x^(n-1) */
+            }
             if(v < 0 || cas_error) break;
             cx valid = 0;
             r = op == OP_SERIES ? cas_series(a, v, (int)n) : cas_binomial(a, v, (int)n, &valid);
@@ -1057,6 +1062,28 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_show_ascending = ascending;
     cas_show(r, out);
     cas_show_ascending = false;
+    if(op == OP_STATPTS && c_type(r) == C_LIST) {
+        /* UX4: each point labelled: max (-1, 10)  min (3, -22) (Ans keeps the list) */
+        m2_clear(out);
+        cursor_t c = { out, 0 };
+        for(int i = 0; i < c_n(r) && i < 8; i++) {
+            cx p = c_arg(r, i);
+            if(c_type(p) != C_LIST || c_n(p) != 2) continue;
+            char k = cas_statpts_kind[i];
+            if(i) m2_insert_string(&c, "  ");
+            m2_insert_string(&c, k == 'M' ? "max " : k == 'm' ? "min " : k == 'i' ? "inflection " : "");
+            m2_insert_char(&c, '(');
+            for(int j = 0; j < 2; j++) {
+                expr_t *t = m2_new(NULL, 0, false);
+                if(!t) break;
+                cas_show(c_arg(p, j), t);
+                m2_insert_expr(&c, t);
+                m2_free(t);
+                if(!j) m2_insert_string(&c, ", ");
+            }
+            m2_insert_char(&c, ')');
+        }
+    }
     if(indefinite) {                          /* + C, after the terms */
         cursor_t c = { out, out->n };
         m2_insert_string(&c, "+C");
@@ -1069,6 +1096,75 @@ expr_t **cas_work_rows;
 int cas_work_nrows;
 
 /* the logged method lines as rows for Calculate's Working viewer */
+/* UX4: a value in a taught line needs brackets: a sum, a negative, or anything not one symbol or
+   number raised to a power */
+static bool ref_brackets(cx a, bool powered)
+{
+    int t = c_type(a);
+    if(t == C_ADD) return true;
+    bool neg = false;
+    if(t == C_NUM || t == C_FLT) neg = cas_eval(a, NULL) < 0;
+    else if(t == C_MUL && c_n(a) && (c_type(c_arg(a, 0)) == C_NUM || c_type(c_arg(a, 0)) == C_FLT)) neg = cas_eval(c_arg(a, 0), NULL) < 0;
+    if(neg) return true;
+    if(!powered) return false;
+    int64_t p, q;
+    if(t == C_NUM) return !c_rational(a, &p, &q) || q != 1;
+    return t != C_FLT && t != C_SYM;
+}
+
+static void put_taught(cursor_t *c, int i)
+{
+    char const *t = cas_work_txt(i);
+    char run[100];
+    int n = 0, depth = 0;
+    unsigned char last = 0;                                 /* the last thing put in that is not a space */
+    while(1) {
+        unsigned char ch = (unsigned char)*t;
+        if(ch == ' ' && depth > 0) { t++; continue; }      /* no spaces inside a fraction, power or root */
+        if(ch && ch > 6) {
+            int len = (ch == 0xE5 || ch == 0xE6 || ch == 0xE7 || ch == 0x7F || ch == 0xF7) && t[1] ? 2 : 1;
+            if(n + len < (int)sizeof run) { memcpy(run + n, t, len); n += len; }
+            if(ch != ' ') last = len == 1 ? ch : 'a';
+            t += len;
+            continue;
+        }
+        if(n) { run[n] = 0; m2_insert_string(c, run); n = 0; }
+        if(!ch) break;
+        t++;
+        if(ch == 1) { m2_insert_template(c, IT_FRAC); depth++; }
+        else if(ch == 2) m2_right(c);
+        else if(ch == 3) { m2_right(c); depth--; }
+        else if(ch == 4) { m2_insert_template(c, IT_POW); depth++; }
+        else if(ch == 5) { m2_insert_template(c, IT_SQRT); depth++; }
+        else if(ch == 6 && *t) {
+            cx v = cas_work_ref(i, (unsigned char)*t++ - '0');
+            if(!v) continue;
+            expr_t *e = m2_new(NULL, 0, false);
+            if(!e) continue;
+            cas_show(v, e);
+            /* (after "=", ",", ":" or "(" a value needs no brackets unless it is raised to a power) */
+            bool sep = !last || last == '=' || last == ',' || last == ':' || last == '(';
+            bool br = ref_brackets(v, *t == 4) && (*t == 4 || !sep);
+            last = 'a';
+            if(br) m2_insert_char(c, '(');
+            m2_insert_expr(c, e);
+            if(br) m2_insert_char(c, ')');
+            m2_free(e);
+        }
+    }
+}
+
+void cas_work_row_text(int i, char *out, int size)
+{
+    out[0] = 0;
+    expr_t *row = m2_new(NULL, 0, false);
+    if(!row) return;
+    cursor_t c = { row, 0 };
+    put_taught(&c, i);
+    m2_to_linear(row, out, size);
+    m2_free(row);
+}
+
 void cas_render_work(void)
 {
     int n = cas_work_n();
@@ -1078,6 +1174,15 @@ void cas_render_work(void)
     int o = 0;
     for(int i = 0; i < n; i++) {
         expr_t *row = m2_new(NULL, 0, false);
+        if(cas_work_txt(i)[0]) {                    /* UX4: "label: the taught line" */
+            cursor_t c = { row, 0 };
+            m2_insert_string(&c, cas_work_label(i));
+            size_t ll = strlen(cas_work_label(i));
+            if(ll) m2_insert_char(&c, ' ');
+            put_taught(&c, i);
+            rows[o++] = row;
+            continue;
+        }
         if(cas_work_expr(i)) cas_show(cas_work_expr(i), row);
         int ew, u, d, lw;
         m2_measure(row, &ew, &u, &d);
@@ -1087,7 +1192,7 @@ void cas_render_work(void)
         cursor_t lc = { lab, 0 };
         m2_insert_string(&lc, l);
         m2_measure(lab, &lw, &u, &d);
-        if(cas_work_expr(i) && lw + 16 + ew > 370 && ew <= 370 && len) {
+        if(0 && cas_work_expr(i) && lw + 16 + ew > 370 && ew <= 370 && len) {     /* UX4: the viewer wraps rows itself */
             rows[o++] = lab;                    /* label and expression do not fit on one row: two rows */
             rows[o++] = row;
             continue;
@@ -1095,7 +1200,7 @@ void cas_render_work(void)
         m2_free(lab);
         cursor_t c = { row, 0 };
         m2_insert_string(&c, l);
-        if(cas_work_expr(i) && len && l[len - 1] != '=') m2_insert_char(&c, ' ');
+        if(cas_work_expr(i) && len && (l[len - 1] != '=' || (len > 1 && l[len - 2] == ' '))) m2_insert_char(&c, ' ');     /* ("x=", "x = ") */
         rows[o++] = row;
     }
     cas_work_rows = rows;
@@ -1117,6 +1222,20 @@ static cx to_dec(cx a)
     }
     bool constant = true;
     for(int q = 0; q < S_COUNT; q++) if(q != S_PI && q != S_E && !c_free_of(a, q)) constant = false;
+    if(!constant && (t == C_ADD || t == C_MUL || t == C_FN || t == C_POW) && c_n(a) <= 24) {
+        /* UX4: the numbers inside an expression in x (sqrt(17)cos(x+atan(4)) -> 4.123105626cos(x+1.325817664));
+           a power's whole-number exponent stays */
+        int n = c_n(a);
+        cx v[24];
+        for(int i = 0; i < n; i++) v[i] = to_dec(c_arg(a, i));
+        if(t == C_POW) {
+            int64_t p, q;
+            if(c_rational(c_arg(a, 1), &p, &q) && q == 1) v[1] = c_arg(a, 1);
+            return c_pow(v[0], v[1]);
+        }
+        if(t == C_FN) return c_fn(c_kind(a), v[0]);
+        return t == C_ADD ? c_sum(v, n) : c_prod(v, n);
+    }
     if(!constant || t == C_FLT) return a;
     double d = cas_eval(a, NULL);
     return isfinite(d) ? c_flt(d) : a;
@@ -1128,6 +1247,79 @@ bool cas_line_decimal(expr_t *out)
     if(!a || cas_error) return false;
     cx d = to_dec(a);
     if(cas_error) return false;
+    m2_clear(out);
+    cas_show(d, out);
+    return true;
+}
+
+/* UX4: FORMAT on any symbolic answer in the history: its numbers as decimals (false: none to turn) */
+bool cas_expr_decimal(expr_t const *in, expr_t *out)
+{
+    static char a[400];
+    m2_to_ascii(in, a, sizeof a);
+#ifdef M2_HOST
+    if(getenv("DECDBG")) fprintf(stderr, "DEC [%s]\n", a);
+#endif
+    if(!cas_init(0, 0, 0)) return false;
+    cas_reset();
+    cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
+    if(!strncmp(a, "max", 3) || !strncmp(a, "min", 3) || !strncmp(a, "inflection", 10)) {
+        /* statpts' labelled points: each (x, y) in decimals, the words kept */
+        m2_clear(out);
+        cursor_t c = { out, 0 };
+        bool any = false;
+        for(char const *p = a; *p; ) {
+            if(*p != '(') {
+                char w[2] = { *p == ' ' && p[1] == ' ' ? ' ' : *p, 0 };
+                m2_insert_string(&c, w);
+                p++;
+                continue;
+            }
+            char const *q = p;
+            for(int depth = 0; *q; q++) {
+                if(*q == '(') depth++;
+                if(*q == ')' && --depth == 0) break;
+            }
+            if(!*q || q - p > 180) return false;
+            /* the two numbers between the brackets, split at the comma outside any bracket */
+            char const *cm = NULL;
+            int dp = 0;
+            for(char const *r = p + 1; r < q; r++) {
+                if(*r == '(' || *r == '{') dp++;
+                if(*r == ')' || *r == '}') dp--;
+                if(*r == ',' && !dp) { cm = r; break; }
+            }
+            if(!cm) return false;
+            cx d[2];
+            for(int j = 0; j < 2; j++) {
+                char g[200];
+                char const *b0 = j ? cm + 1 : p + 1, *b1 = j ? q : cm;
+                while(*b0 == ' ') b0++;
+                memcpy(g, b0, b1 - b0);
+                g[b1 - b0] = 0;
+                cx e = cas_parse(g);
+                if(!e || cas_error) return false;
+                d[j] = to_dec(e);
+                if(c_cmp(d[j], e)) any = true;
+            }
+            m2_insert_char(&c, '(');
+            for(int j = 0; j < 2; j++) {
+                expr_t *t = m2_new(NULL, 0, false);
+                if(!t) return false;
+                cas_show(d[j], t);
+                m2_insert_expr(&c, t);
+                m2_free(t);
+                if(!j) m2_insert_string(&c, ", ");
+            }
+            m2_insert_char(&c, ')');
+            p = q + 1;
+        }
+        return any;
+    }
+    cx e = cas_parse(a);
+    if(!e || cas_error) return false;
+    cx d = to_dec(e);
+    if(cas_error || !c_cmp(d, e)) return false;
     m2_clear(out);
     cas_show(d, out);
     return true;

@@ -7,6 +7,7 @@
 #include "cas.h"
 #include <math.h>
 #include <string.h>
+#include <stdio.h>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -113,17 +114,14 @@ static cx arg_in_unit(cx a)
     return c_type(half_) == C_SYM ? a : c_div(c_mul(a, half_), c_sym(S_PI));
 }
 
+/* UX4: the kernel values the roots came from, written after the search (log_summary) */
+static cx logged_base[8];
+static int hit_k;                   /* the logged value the last exact_root used, -1: none */
 static void log_kernel(cx K, cx val, cx base, int fk)
 {
-    for(int i = 0; i < nlogged; i++) if(!c_cmp(logged[i][0], K) && !c_cmp(logged[i][1], val)) return;
-    if(nlogged < 8) { logged[nlogged][0] = K; logged[nlogged][1] = val; nlogged++; }
-    cx A = arg_in_unit(c_arg(K, 0));
-    cas_work("Solve", c_rel(R_EQ, c_fn(fk, A), val));
-    cas_work("Principal value:", c_rel(R_EQ, A, in_unit(base)));
-    bool deg = c_type(half_) != C_SYM;
-    if(fk == F_SIN) cas_work(deg ? "Also 180-it; add 360n" : "Also \xe6\x4f" "-it; add 2\xe6\x4f" "n", 0);
-    if(fk == F_COS) cas_work(deg ? "Also -it; add 360n" : "Also -it; add 2\xe6\x4f" "n", 0);
-    if(fk == F_TAN) cas_work(deg ? "Add 180n" : "Add \xe6\x4f" "n", 0);
+    (void)fk;
+    for(int i = 0; i < nlogged; i++) if(!c_cmp(logged[i][0], K) && !c_cmp(logged[i][1], val)) { hit_k = i; return; }
+    if(nlogged < 8) { logged[nlogged][0] = K; logged[nlogged][1] = val; logged_base[nlogged] = base; hit_k = nlogged++; }
 }
 
 static cx exact_root(cx f, int s, double r, cx const *ks, int nk, bool radians, double tiny)
@@ -226,15 +224,15 @@ static int undef_walk(cx a, int s, cx x, cx k, cx *why)
     return 0;
 }
 
+static char const *const undef_what[] = { "", "A denominator is 0 there:", "tan is undefined there:",
+    "A square root of a negative there:", "ln of 0 or a negative there:" };
 static bool undefined_at(cx f, int s, cx x, cx k)
 {
     cx why = 0;
     int r = undef_walk(f, s, x, k, &why);
     if(!r) return false;
-    static char const *const what[] = { "", "There a bottom is 0:", "There tan is undefined:",
-        "There a square root of a negative:", "There ln of 0 or a negative:" };
     cas_work("Rejected (undefined):", c_rel(R_EQ, c_sym(s), x));
-    cas_work(what[r], why);
+    cas_work(undef_what[r], why);
     return true;
 }
 
@@ -242,6 +240,188 @@ bool cas_undefined_at(cx f, int s, cx x)
 {
     if(c_type(f) == C_REL) f = c_sub(c_arg(f, 0), c_arg(f, 1));
     return undefined_at(f, s, x, cas_angle_unit ? c_div(c_sym(S_PI), cas_trig_half()) : 0);
+}
+
+/* UX4: the equation in one function of one angle: as it is, else after the double angle formulae
+   and/or sin^2 = 1 - cos^2 (or cos^2 = 1 - sin^2). Its top (the bottoms multiplied out) in *top,
+   the function in *K, the identity used in *id (NULL: none). false: not possible */
+static bool no_root_of(cx a, int sym)        /* no fractional power of anything with sym in it */
+{
+    if(c_type(a) == C_POW && !c_free_of(c_arg(a, 0), sym)) {
+        int64_t p, q;
+        if(!c_rational(c_arg(a, 1), &p, &q) || q != 1) return false;
+    }
+    for(int i = 0; i < c_n(a); i++) if(!no_root_of(c_arg(a, i), sym)) return false;
+    return true;
+}
+static bool single(cx f, int s, cx *K)
+{
+    cx ks[8];
+    int nk = kernels(f, s, ks, 0, 8);
+    for(int i = 0; i < nk; i++) {
+        cx g = replace(f, ks[i], c_sym(TMP));
+        if(c_free_of(g, s) && no_root_of(g, TMP)) { *K = ks[i]; return true; }
+    }
+    return false;
+}
+/* the top of g over one bottom, multiplied out */
+static cx numer(cx g)
+{
+    cx t = cas_together(g);
+    if(cas_error || !t) return 0;
+    cx nu = t;
+    if(c_type(t) == C_MUL) {
+        cx v[24];
+        int n = 0;
+        for(int i = 0; i < c_n(t) && n < 24; i++) {
+            cx a = c_arg(t, i);
+            int64_t p, q;
+            if(c_type(a) == C_POW && c_rational(c_arg(a, 1), &p, &q) && p < 0) continue;
+            v[n++] = a;
+        }
+        nu = n ? c_prod(v, n) : c_int(1);
+    }
+    else if(c_type(t) == C_POW) {
+        int64_t p, q;
+        if(c_rational(c_arg(t, 1), &p, &q) && p < 0) nu = c_int(1);
+    }
+    return cas_expand(nu);
+}
+
+/* UX4: the equation in one function of one angle (or a product of such factors): f as typed (in the
+   user's unit), after the double angle formulae and/or sin^2 = 1 - cos^2 (or cos^2 = 1 - sin^2) if it
+   needs them. The top (bottoms multiplied out) in *top; one factor: tops[0], Ks[0]; factorised: *fac
+   and each factor with its function. The identity used in *id (NULL: none). false: not possible */
+#define MAXFAC 4
+static cx id_ref;                   /* the identity line's value: "Divide by cos x" */
+static bool one_function(cx f, int s, cx *top, cx *fac, cx *tops, cx *Ks, int *nfac, char const **id)
+{
+    int err = cas_error, w = cas_work_n();
+    *id = NULL;
+    *fac = 0;
+    *nfac = 0;
+    cx g = f, K;
+    id_ref = 0;
+    if(!single(g, s, &K)) {
+        /* a sin u + b cos u = 0: divided by cos u, a tan u + b = 0 */
+        cx ks[8];
+        int nk = kernels(g, s, ks, 0, 8);
+        if(nk == 2 && c_kind(ks[0]) != F_TAN && c_kind(ks[1]) != F_TAN && c_kind(ks[0]) != c_kind(ks[1]) && !c_cmp(c_arg(ks[0], 0), c_arg(ks[1], 0))) {
+            cx sn = c_kind(ks[0]) == F_SIN ? ks[0] : ks[1], cs = c_kind(ks[0]) == F_SIN ? ks[1] : ks[0];
+            cx a = cas_simplify(replace(replace(g, sn, c_int(1)), cs, c_int(0)));
+            cx b = cas_simplify(replace(replace(g, sn, c_int(0)), cs, c_int(1)));
+            if(!cas_error && c_free_of(a, s) && c_free_of(b, s) && !c_is(a, 0) && !c_is(b, 0)) {
+                cx rest = cas_simplify(c_sub(g, c_add(c_mul(a, sn), c_mul(b, cs))));
+                if(!cas_error && c_is(rest, 0)) {
+                    g = c_add(c_mul(a, c_fn(F_TAN, c_arg(sn, 0))), b);
+                    *id = "Divide by";
+                    id_ref = cs;
+                }
+            }
+            cas_error = err;
+        }
+    }
+    if(!single(g, s, &K)) {
+        cx e = cas_trigexpand(g);
+        cas_work_trim(w);
+        if(cas_error || !e) { cas_error = err; return false; }
+        if(c_cmp(e, f)) { g = cas_simplify(e); *id = "Use the double angle formulae"; }
+        if(cas_error) { cas_error = err; return false; }
+    }
+    if(!single(g, s, &K)) {
+        /* sin and cos of one angle: one of them squared away */
+        cx ks[8];
+        int nk = kernels(g, s, ks, 0, 8);
+        for(int i = 0; i < nk; i++) {
+            if(c_kind(ks[i]) != F_SIN && c_kind(ks[i]) != F_COS) continue;
+            cx other = c_fn(c_kind(ks[i]) == F_SIN ? F_COS : F_SIN, c_arg(ks[i], 0));
+            cx h = cas_simplify(replace(g, ks[i], c_sqrt(c_sub(c_int(1), c_powi(other, 2)))));
+            if(cas_error) { cas_error = err; continue; }
+            cx K2;
+            if(single(h, s, &K2) && !c_cmp(K2, other)) {
+                g = h;
+                *id = c_kind(ks[i]) == F_SIN ? (*id ? "Double angles, then sin\xe5\xc2=1-cos\xe5\xc2" : "Use sin\xe5\xc2=1-cos\xe5\xc2")
+                                             : (*id ? "Double angles, then cos\xe5\xc2=1-sin\xe5\xc2" : "Use cos\xe5\xc2=1-sin\xe5\xc2");
+                break;
+            }
+        }
+    }
+    cx nu = numer(g);
+    if(cas_error || !nu) { cas_error = err; return false; }
+    *top = nu;
+    if(single(nu, s, &K)) {
+        cx c[9];                                    /* the highest power with a + sign: 2cos^2 x - cos x - 1 = 0 */
+        int d = cas_poly(replace(nu, K, c_sym(TMP)), TMP, c, 8);
+        if(!cas_error && d > 0 && cas_eval(c[d], NULL) < 0) { cx m = cas_expand(c_neg(nu)); if(!cas_error && m) nu = m; }
+        cas_error = err;
+        *top = nu;
+        tops[0] = nu; Ks[0] = K; *nfac = 1;
+        return true;
+    }
+    /* a product of factors, each in one function: cos x(2sin x - 1) = 0 (a function in every term
+       taken out, else the factor engine) */
+    cx fa = 0;
+    if(c_type(nu) == C_ADD) {
+        cx ks[8];
+        int nk = kernels(nu, s, ks, 0, 8);
+        for(int i = 0; i < nk && !fa; i++) {
+            bool all = true;
+            for(int j = 0; j < c_n(nu) && all; j++) {
+                cx t = c_arg(nu, j);
+                bool in = !c_cmp(t, ks[i]);
+                if(c_type(t) == C_POW && !c_cmp(c_arg(t, 0), ks[i])) in = true;
+                for(int m = 0; c_type(t) == C_MUL && m < c_n(t); m++) {
+                    cx u = c_arg(t, m);
+                    if(!c_cmp(u, ks[i]) || (c_type(u) == C_POW && !c_cmp(c_arg(u, 0), ks[i]))) in = true;
+                }
+                all = in;
+            }
+            if(!all) continue;
+            cx rest = cas_expand(cas_simplify(c_div(nu, ks[i])));
+            if(cas_error || !rest) { cas_error = err; continue; }
+            fa = c_raw(C_MUL, (cx[]){ ks[i], rest }, 2);
+        }
+    }
+    if(!fa) fa = cas_factor(nu);
+    cas_work_trim(w);
+    if(cas_error || !fa || c_type(fa) != C_MUL) { cas_error = err; return false; }
+    for(int i = 0; i < c_n(fa); i++) {
+        cx a = c_arg(fa, i);
+        if(c_free_of(a, s)) continue;
+        int64_t p, q;
+        if(c_type(a) == C_POW && c_rational(c_arg(a, 1), &p, &q) && q == 1 && p > 0) a = c_arg(a, 0);
+        if(*nfac == MAXFAC || !single(a, s, &K)) { cas_error = err; *nfac = 0; return false; }
+        tops[*nfac] = a;
+        Ks[(*nfac)++] = K;
+    }
+    if(*nfac < 2) { cas_error = err; *nfac = 0; return false; }
+    *fac = fa;
+    return true;
+}
+
+/* UX4: "x = a, b, c" (values as refs) */
+static void work_values(char const *label, cx lhs, cx const *v, int n)
+{
+    char t[100];
+    cx ref[CAS_WORK_REFS];
+    int k = 0, nr = 0;
+    ref[nr++] = lhs;
+    k += snprintf(t + k, sizeof t - k, "\x06" "0 = ");
+    for(int i = 0; i < n && nr < CAS_WORK_REFS && k < (int)sizeof t - 8; i++) {
+        if(i) k += snprintf(t + k, sizeof t - k, ", ");
+        t[k++] = 6; t[k++] = (char)('0' + nr); t[k] = 0;
+        ref[nr++] = v[i];
+    }
+    cas_work_text(label, t, ref, nr);
+}
+
+/* UX4: why f has no value at x (0: it has one); *why the part that fails */
+static int why_undefined(cx f, int s, cx x, cx k, cx *why)
+{
+    int e0 = cas_error;
+    int r = undef_walk(f, s, x, k, why);
+    cas_error = e0;
+    return r;
 }
 
 cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
@@ -302,15 +482,152 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
     {
         cas_work("Every root in", c_rel(R_LE, c_rel(R_LE, lo, c_sym(s)), hi));
     }
-    cx out[MAXR];
-    int no = 0;
+    /* UX4: the method as written: the identity, the equation in one function (or factorised), its roots */
+    cx top = 0, fac = 0, tops[MAXFAC], Ks[MAXFAC], fx = f;
+    int nfac = 0, np = 0;
+    char const *id = NULL;
+    cx pk[8], pval[8];                                /* each function and a value it takes */
+    if(one_function(f0, s, &top, &fac, tops, Ks, &nfac, &id)) {
+        if(id && id_ref) cas_work_text(id, "\x06" "0", &id_ref, 1);
+        else if(id) cas_work(id, 0);
+        if(fac) cas_work("Factorise:", c_rel(R_EQ, fac, c_int(0)));
+        else cas_work("In one function:", c_rel(R_EQ, top, c_int(0)));
+        for(int j = 0; j < nfac; j++) {
+            int err = cas_error;
+            cx rs = cas_solve(replace(tops[j], Ks[j], c_sym(TMP)), TMP);
+            if(cas_error || !rs || c_type(rs) != C_LIST) { cas_error = err; continue; }
+            for(int i = 0; i < c_n(rs) && np < 6; i++) { pk[np] = Ks[j]; pval[np++] = c_arg(rs, i); }
+        }
+        if(np) {                                    /* "So cos x = -1/4 or cos x = 1" */
+            char t[100];
+            cx ref[CAS_WORK_REFS];
+            int k = 0;
+            for(int i = 0; i < np; i++) {
+                if(i) k += snprintf(t + k, sizeof t - k, " or ");
+                t[k++] = 6; t[k++] = (char)('0' + 2 * i); t[k++] = ' '; t[k++] = '='; t[k++] = ' ';
+                t[k++] = 6; t[k++] = (char)('0' + 2 * i + 1); t[k] = 0;
+                ref[2 * i] = pk[i]; ref[2 * i + 1] = pval[i];
+            }
+            cas_work_text("So", t, ref, 2 * np);
+        }
+        /* its functions first, so the roots are written in them (cos\xe5\xca(-1/4), not \xe6\x4f-sin\xe5\xca(\x86(15)/4)) */
+        cx k2[8];
+        int n2 = 0;
+        for(int j = 0; j < nfac && n2 < 8; j++) {
+            cx K = radians ? Ks[j] : to_radians(Ks[j], k0);
+            bool dup = false;
+            for(int i = 0; i < n2; i++) if(!c_cmp(k2[i], K)) dup = true;
+            if(!dup) k2[n2++] = K;
+        }
+        for(int i = 0; i < nk && n2 < 8; i++) {
+            bool dup = false;
+            for(int j = 0; j < n2; j++) if(!c_cmp(k2[j], ks[i])) dup = true;
+            if(!dup) k2[n2++] = ks[i];
+        }
+        memcpy(ks, k2, sizeof k2[0] * n2);
+        nk = n2;
+        if(nfac == 1) fx = radians ? top : to_radians(top, k0);
+    }
+    cx out[MAXR], rej[MAXR];
+    int no = 0, nrej = 0, from[MAXR];
+    int w0 = cas_work_n();
     for(int i = 0; i < nr; i++) {
-        cx x = exact_root(f, s, roots[i], ks, nk, radians, tiny);
+        hit_k = -1;
+        cx x = exact_root(fx, s, roots[i], ks, nk, radians, tiny);
+        if(!x && fx != f) { hit_k = -1; x = exact_root(f, s, roots[i], ks, nk, radians, tiny); }
         if(x && !radians && c_type(x) != C_NUM) x = 0;     /* degrees: exact only when rational */
         cx r = x ? x : c_flt(roots[i]);
-        if(undefined_at(f0, s, r, k0)) continue;            /* UX3: sin 360 = 0 exactly: cosec undefined */
+        if(undefined_at(f0, s, r, k0)) { cas_work_trim(w0); rej[nrej++] = r; continue; }   /* UX3: sin 360 = 0 exactly: cosec undefined */
+        from[no] = hit_k;
         out[no++] = r;
     }
+    bool deg = !radians;
+    char const *others[3][2] = {
+        { "The others: 180\x9c minus it; add or take away 360\x9c", "The others: \xe6\x4f minus it; add or take away 2\xe6\x4f" },
+        { "The others: 360\x9c minus it; add or take away 360\x9c", "The others: 2\xe6\x4f minus it; add or take away 2\xe6\x4f" },
+        { "The others: add or take away 180\x9c", "The others: add or take away \xe6\x4f" } };
+    if(np) {
+        /* UX4: each value: its principal value, the rule for the others, the ones in the range, the ones rejected */
+        double H = cas_eval(half, NULL), lv = cas_eval(lo, NULL), hv = cas_eval(hi, NULL);
+        if(radians) H = M_PI;
+        for(int i = 0; i < np; i++) {
+            int fk = c_kind(pk[i]), row = fk == F_SIN ? 0 : fk == F_COS ? 1 : 2;
+            double v = cas_eval(pval[i], NULL);
+            cx A = c_arg(pk[i], 0), a, b;
+            if(!isfinite(v)) continue;
+            if(fk != F_TAN && fabs(v) > 1 + 1e-12) {
+                cas_work_text("", fk == F_SIN ? "\x06" "0 = \x06" "1: no solution (sin is between -1 and 1)"
+                                              : "\x06" "0 = \x06" "1: no solution (cos is between -1 and 1)", (cx[]){ pk[i], pval[i] }, 2);
+                continue;
+            }
+            if(!linear(A, s, &a, &b)) continue;
+            int err = cas_error;
+            cx base = c_fn(fk == F_SIN ? F_ASIN : fk == F_COS ? F_ACOS : F_ATAN, pval[i]);
+            cx bu = radians ? cas_simplify(base) : in_unit(base);
+            if(cas_error) { cas_error = err; continue; }
+            cas_work_text("", deg ? "\x06" "0 = \x06" "1: principal value \x06" "2 = \x06" "3\x9c"
+                                  : "\x06" "0 = \x06" "1: principal value \x06" "2 = \x06" "3", (cx[]){ pk[i], pval[i], A, bu }, 4);
+            cas_work(others[row][radians], 0);
+            /* every value of the angle in the range, from the principal one */
+            double bv = cas_eval(base, NULL) * H / M_PI, per = (fk == F_TAN ? 1 : 2) * H;
+            double av = cas_eval(a, NULL), b0 = cas_eval(b, NULL);
+            if(!isfinite(bv) || !isfinite(av) || av == 0) continue;
+            double A1 = av * lv + b0, A2 = av * hv + b0;
+            if(A1 > A2) { double t = A1; A1 = A2; A2 = t; }
+            double c2[2] = { bv, fk == F_SIN ? H - bv : -bv };
+            cx inr[MAXR], rj[MAXR], why = 0;
+            int ni = 0, nj = 0, wr = 0;
+            for(int c = 0; c < (fk == F_TAN ? 1 : 2); c++)
+                for(double n = ceil((A1 - c2[c]) / per - 1e-9); n <= floor((A2 - c2[c]) / per + 1e-9) && ni + nj < MAXR - 1; n++) {
+                    double x = (c2[c] + n * per - b0) / av;
+                    cx m = 0;
+                    for(int o = 0; o < no && !m; o++) if(fabs(cas_eval(out[o], NULL) - x) < 1e-6 * (1 + fabs(x))) m = out[o];
+                    if(m) {
+                        bool dup = false;
+                        for(int j = 0; j < ni; j++) if(inr[j] == m) dup = true;
+                        if(!dup) inr[ni++] = m;
+                        continue;
+                    }
+                    cx xc = 0;                          /* not a root: the value exactly, and why */
+                    for(int q = 1; q <= 24 && !xc; q++) {
+                        double kq = round(x * q / (radians ? M_PI : 1));
+                        if(fabs(x * q / (radians ? M_PI : 1) - kq) < 1e-9 * q) xc = radians ? c_mul(c_rat((int64_t)kq, q), c_sym(S_PI)) : c_rat((int64_t)kq, q);
+                    }
+                    if(!xc) xc = c_flt(x);
+                    cx w = 0;
+                    int r = why_undefined(f0, s, xc, k0, &w);
+                    if(!r) continue;
+                    bool dup = false;
+                    for(int j = 0; j < nj; j++) if(!c_cmp(rj[j], xc)) dup = true;
+                    if(dup) continue;
+                    rj[nj++] = xc;
+                    if(!wr) { wr = r; why = w; }
+                }
+            /* in order */
+            for(int p = 1; p < ni; p++) for(int j = p; j > 0 && cas_eval(inr[j - 1], NULL) > cas_eval(inr[j], NULL); j--) { cx t = inr[j]; inr[j] = inr[j - 1]; inr[j - 1] = t; }
+            for(int p = 1; p < nj; p++) for(int j = p; j > 0 && cas_eval(rj[j - 1], NULL) > cas_eval(rj[j], NULL); j--) { cx t = rj[j]; rj[j] = rj[j - 1]; rj[j - 1] = t; }
+            if(ni) work_values("In the range:", c_sym(s), inr, ni);
+            if(!ni && !nj) cas_work("None in the range", 0);
+            if(nj) {
+                work_values("Rejected:", c_sym(s), rj, nj);
+                cas_work(undef_what[wr], why);
+            }
+        }
+        return c_list(out, no);
+    }
+    /* UX4: each value: its principal value, the values in the range */
+    for(int j = 0; j < nlogged; j++) {
+        int fk = c_kind(logged[j][0]), row = fk == F_SIN ? 0 : fk == F_COS ? 1 : 2;
+        cx A = cas_simplify(arg_in_unit(c_arg(logged[j][0], 0)));
+        cas_work("Solve", c_rel(R_EQ, c_fn(fk, A), logged[j][1]));
+        cas_work("Principal value:", c_rel(R_EQ, A, in_unit(logged_base[j])));
+        cas_work(others[row][radians], 0);
+        cx in[MAXR];
+        int ni = 0;
+        for(int i = 0; i < no; i++) if(from[i] == j) in[ni++] = out[i];
+        if(ni) work_values("In the range:", c_sym(s), in, ni);
+    }
+    for(int i = 0; i < nrej; i++) undefined_at(f0, s, rej[i], k0);     /* the rejected, each with its reason */
     return c_list(out, no);
 }
 

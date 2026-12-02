@@ -454,6 +454,205 @@ xf_form_t const xf_forms[XF_NFORMS] = {
     FORM("Centre of Mass", "Centre of Mass", com_f, com_e),
 };
 
+/* UX4: each equation as it is taught, written once: "name|equation". {X} is field X: its name, or its value in
+   the line with the numbers put in. NULL: an equation a student does not write (it is shown worked out instead) */
+static char const *const suvat_t[] = {
+    "Constant acceleration|{V} = {U} + {A}{T}",
+    "Constant acceleration|{S} = {U}{T} + \x01" "1\x02" "2\x03{A}{T}\x04" "2\x03",
+    "Constant acceleration|{S} = {V}{T} - \x01" "1\x02" "2\x03{A}{T}\x04" "2\x03",
+    "Constant acceleration|{V}\x04" "2\x03 = {U}\x04" "2\x03 + 2{A}{S}",
+    "Constant acceleration|{S} = \x01" "1\x02" "2\x03({U} + {V}){T}",
+};
+static char const *const proj_t[] = {
+    "Vertically, s = -h at landing|-{A} = {U} sin {T} \xa9 {C} - \x01" "1\x02" "2\x03{G}{C}\x04" "2\x03",
+    "Horizontally|{R} = {U} cos {T} \xa9 {C}",
+    "Vertically, v = 0 at the top|({U} sin {T})\x04" "2\x03 = 2{G}({H} - {A})",
+    "Energy|{V}\x04" "2\x03 = {U}\x04" "2\x03 + 2{G}{A}",
+    NULL,
+    NULL,
+    NULL,
+};
+static char const *const force_up_t[] = {
+    "Resolve perpendicular to the slope|{R} = {M}{G} cos {T}",
+    "Friction (limiting)|{F} = {Q}{R}",
+    "Newton II along the slope|{P} - {F} - {M}{G} sin {T} = {M}{A}",
+    "Newton II, with F = \xe6KR|{P} - {Q}{M}{G} cos {T} - {M}{G} sin {T} = {M}{A}",
+};
+static char const *const force_down_t[] = {
+    "Resolve perpendicular to the slope|{R} = {M}{G} cos {T}",
+    "Friction (limiting)|{F} = {Q}{R}",
+    "Newton II along the slope|{P} + {F} - {M}{G} sin {T} = {M}{A}",
+    "Newton II, with F = \xe6KR|{P} + {Q}{M}{G} cos {T} - {M}{G} sin {T} = {M}{A}",
+};
+static char const *const moment_t[] = {
+    "Resolve vertically|{R} + {S} = {W} + {M}\x0e" " + {N}\x0f",
+    "Moments about p|{S}({Q} - {P}) = {W}(\x01" "1\x02" "2\x03{L} - {P}) + {M}({D} - {P})\x0e" " + {N}({E} - {P})\x0f",
+    "Moments about q|{R}({Q} - {P}) = {W}({Q} - \x01" "1\x02" "2\x03{L}) + {M}({Q} - {D})\x0e" " + {N}({Q} - {E})\x0f",
+    "Moments about d\xe5\xd1|{R}({P} - {D}) + {S}({Q} - {D}) = {W}(\x01" "1\x02" "2\x03{L} - {D})\x0e" " + {N}({E} - {D})\x0f",
+    "Moments about d\xe5\xd2|{R}({P} - {E}) + {S}({Q} - {E}) = {W}(\x01" "1\x02" "2\x03{L} - {E}) + {M}({D} - {E})",
+};
+static char const *const coll_t[] = {
+    "Momentum|{M}{U} + {N}{W} = {M}{V} + {N}{X}",
+    "Restitution|{X} - {V} = {E}({U} - {W})",
+    "Momentum and restitution|({M} + {N}){V} = {M}{U} + {N}{W} - {N}{E}({U} - {W})",
+    "Momentum and restitution|({M} + {N}){X} = {M}{U} + {N}{W} + {M}{E}({U} - {W})",
+    "Impulse on B|{I} = {N}({X} - {W})",
+    "Kinetic energy lost|{K} = \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03 + \x01" "1\x02" "2\x03{N}{W}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{N}{X}\x04" "2\x03",
+    "Loss as a percentage|{L} = \x01" "100{K}\x02\x01" "1\x02" "2\x03{M}{U}\x04" "2\x03 + \x01" "1\x02" "2\x03{N}{W}\x04" "2\x03\x03",
+    "Speed of separation|{S} = {X} - {V}",
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+};
+static char const *const energy_t[] = {
+    "Work-energy|{W}\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03\x0e" " + {M}{G}{H}\x0f",
+};
+static char const *const power_t[] = {
+    "Power|{P} = {F}{V}",
+    "Newton II along the slope|{F}\x0e" " - {R}\x0f\x0e" " - {M}{G} sin {T}\x0f = {M}{A}",
+    "Newton II, with F = P \xb9 v|\x01{P}\x02{V}\x03\x0e" " - {R}\x0f\x0e" " - {M}{G} sin {T}\x0f = {M}{A}",
+};
+static char const *const circ_t[] = {
+    "Speed|{V} = {R}{W}",
+    "Acceleration towards the centre|{A} = \x01{V}\x04" "2\x03\x02{R}\x03",
+    "Acceleration towards the centre|{A} = {R}{W}\x04" "2\x03",
+    "Newton II towards the centre|{F} = {M}{A}",
+    "Period|{T} = \x01" "2\xe6O\x02{W}\x03",
+    "Period|{T} = \x01" "2\xe6O{R}\x02{V}\x03",
+};
+static char const *const elastic_t[] = {
+    "Hooke's law|{T} = \x01{L}{X}\x02{N}\x03",
+    "Elastic energy|{E} = \x01{L}{X}\x04" "2\x03\x02" "2{N}\x03",
+    "Stiffness|{K} = \x01{L}\x02{N}\x03",
+    "Hooke's law|{T} = {K}{X}",
+    "Elastic energy|{E} = \x01" "1\x02" "2\x03{K}{X}\x04" "2\x03",
+};
+static char const *const shm_t[] = {
+    "Period|{T} = \x01" "2\xe6O\x02{W}\x03",
+    "Speed|{V}\x04" "2\x03 = {W}\x04" "2\x03({A}\x04" "2\x03 - {X}\x04" "2\x03)",
+    "Greatest speed|{M} = {A}{W}",
+    "Greatest acceleration|{B} = {A}{W}\x04" "2\x03",
+};
+static char const *const ap_t[] = {
+    "nth term|{U} = {A} + ({N} - 1){D}",
+    "Sum of n terms|{S} = \x01{N}\x02" "2\x03(2{A} + ({N} - 1){D})",
+    "Sum of n terms|{S} = \x01{N}\x02" "2\x03({A} + {U})",
+};
+static char const *const gp_t[] = {
+    "nth term|{U} = {A}{R}\x04{N} - 1\x03",
+    "Sum of n terms|{S} = \x01{A}(1 - {R}\x04{N}\x03)\x02" "1 - {R}\x03",
+    "Sum to infinity|{T} = \x01{A}\x02" "1 - {R}\x03",
+};
+static char const *const tri_t[] = {
+    "Angles of a triangle|{P} + {Q} + {R} = 180\x9c",
+    "Cosine rule|{A}\x04" "2\x03 = {B}\x04" "2\x03 + {C}\x04" "2\x03 - 2{B}{C} cos {P}",
+    "Cosine rule|{B}\x04" "2\x03 = {A}\x04" "2\x03 + {C}\x04" "2\x03 - 2{A}{C} cos {Q}",
+    "Cosine rule|{C}\x04" "2\x03 = {A}\x04" "2\x03 + {B}\x04" "2\x03 - 2{A}{B} cos {R}",
+    "Sine rule|\x01{A}\x02sin {P}\x03 = \x01{B}\x02sin {Q}\x03",
+    "Sine rule|\x01{B}\x02sin {Q}\x03 = \x01{C}\x02sin {R}\x03",
+    "Area|{S} = \x01" "1\x02" "2\x03{A}{B} sin {R}",
+};
+static char const *const arc_t[] = {
+    "Arc length|{L} = {R}{T}",
+    "Sector area|{A} = \x01" "1\x02" "2\x03{R}\x04" "2\x03{T}",
+    "Segment area|{S} = \x01" "1\x02" "2\x03{R}\x04" "2\x03({T} - sin {T})",
+    "Chord|{C} = 2{R} sin \x01{T}\x02" "2\x03",
+    "Perimeter|{P} = 2{R} + {L}",
+};
+static char const *const obl_t[] = {
+    "Momentum along the line of centres|{M}{U} cos {A} + {N}{W} cos {B} = {M}{P} + {N}{Q}",
+    "Restitution|{Q} - {P} = {E}({U} cos {A} - {W} cos {B})",
+    NULL,
+    NULL,
+    "Speed of A after|{V}\x04" "2\x03 = {P}\x04" "2\x03 + ({U} sin {A})\x04" "2\x03",
+    "Speed of B after|{X}\x04" "2\x03 = {Q}\x04" "2\x03 + ({W} sin {B})\x04" "2\x03",
+    "Along the line of centres|{V} cos {C} = {P}",
+    "Along the line of centres|{X} cos {D} = {Q}",
+    "Direction of A after|{P} sin {C} = {U} sin {A} cos {C}",
+    "Direction of B after|{Q} sin {D} = {W} sin {B} cos {D}",
+    "Impulse on B|{I} = {N}({Q} - {W} cos {B})",
+    "Kinetic energy lost|{K} = \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03 + \x01" "1\x02" "2\x03{N}{W}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{N}{X}\x04" "2\x03",
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+};
+static char const *const wall_t[] = {
+    "Along the wall|{P} = {U} cos {A}",
+    "Into the wall|{Q} = {U} sin {A}",
+    "Speed before|{U}\x04" "2\x03 = {P}\x04" "2\x03 + {Q}\x04" "2\x03",
+    "Speed after|{V}\x04" "2\x03 = {P}\x04" "2\x03 + ({E}{Q})\x04" "2\x03",
+    "Along the wall after|{V} cos {B} = {P}",
+    "Direction after|tan {B} = \x01{E}{Q}\x02{P}\x03",
+    "Turn|{D} = {A} + {B}",
+    "Impulse|{I} = {M}{Q} + {M}{E}{Q}",
+    "Kinetic energy lost|{K} = \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03",
+    "Loss as a percentage|{L} = \x01" "100{K}\x02\x01" "1\x02" "2\x03{M}{U}\x04" "2\x03\x03",
+    NULL,
+    NULL,
+};
+static char const *const slope_up_t[] = {
+    "Friction (limiting)|{F} = {Q}{M}{G} cos {T}",
+    "Height gained|{H} = {S} sin {T}",
+    "Work-energy|\x0e" "{P}{S} \x0f- {F}{S}\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03 + {M}{G}{H}",
+    NULL,
+};
+static char const *const slope_down_t[] = {
+    "Friction (limiting)|{F} = {Q}{M}{G} cos {T}",
+    "Height lost|{H} = {S} sin {T}",
+    "Work-energy|\x0e" "{P}{S} + \x0f{M}{G}{H} - {F}{S}\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03",
+    NULL,
+};
+static char const *const vcirc_t[] = {
+    "Height above the lowest point|{H} = {R} - {R} cos {T}",
+    "Energy|{V}\x04" "2\x03 = {U}\x04" "2\x03 - 2{G}{H}",
+    "Newton II towards the centre|{N} - {M}{G} cos {T} = \x01{M}{V}\x04" "2\x03\x02{R}\x03",
+    "Least speed for complete circles|{S}\x04" "2\x03 = 5{G}{R}",
+    NULL,
+    NULL,
+};
+static char const *const vout_t[] = {
+    "Height below the top|{H} = {R} - {R} cos {T}",
+    "Energy|{V}\x04" "2\x03 = {U}\x04" "2\x03 + 2{G}{H}",
+    "Newton II towards the centre|{M}{G} cos {T} - {N} = \x01{M}{V}\x04" "2\x03\x02{R}\x03",
+    NULL,
+    NULL,
+};
+static char const *const com_t[] = {
+    "Moments about the y-axis|({M} + {N} + {O}){X} = {M}{A} + {N}{B} + {O}{C}",
+    "Moments about the x-axis|({M} + {N} + {O}){Y} = {M}{D} + {N}{E} + {O}{F}",
+};
+#define TAUGHT(t) { t, sizeof t / sizeof *t }
+static struct { char const *const *t; int n; } const taught[XF_NFORMS] = {
+    TAUGHT(suvat_t),
+    TAUGHT(proj_t),
+    TAUGHT(force_up_t),
+    TAUGHT(force_down_t),
+    TAUGHT(moment_t),
+    TAUGHT(coll_t),
+    TAUGHT(energy_t),
+    TAUGHT(power_t),
+    TAUGHT(circ_t),
+    TAUGHT(elastic_t),
+    TAUGHT(shm_t),
+    { NULL, 0 },
+    { NULL, 0 },
+    TAUGHT(ap_t),
+    TAUGHT(gp_t),
+    TAUGHT(tri_t),
+    TAUGHT(arc_t),
+    TAUGHT(obl_t),
+    TAUGHT(wall_t),
+    TAUGHT(slope_up_t),
+    TAUGHT(slope_down_t),
+    TAUGHT(vcirc_t),
+    TAUGHT(vout_t),
+    TAUGHT(com_t),
+};
+
 static double prob_to_z(double p)
 {
     dist_t N = { D_NORMAL, 0, 1, 0 };
@@ -749,6 +948,10 @@ static struct {
     uint32_t given;                 /* bit i: field i was given */
     int ne;                         /* equations used here (not the "~" ones) */
     uint32_t plus;                  /* bit e: equation e is the first two put together ("+...") */
+    uint8_t src[XF_MAXE];           /* UX4: equation e's place in the form's list (its taught line) */
+    double kn[XF_MAXF];             /* UX4: a field's value as typed (NAN: none, or typed in letters) */
+    bool exact;                     /* UX4: a field was typed exactly (a root, pi, letters): answers stay exact */
+    int form;
     bool numbers;                   /* no field was typed in letters */
 } Y;
 
@@ -990,6 +1193,13 @@ static cx tidy(cx v)
         if(!cas_error && c) { lb = cas_text(c, t, sizeof t); if(lb < la) { a = c; la = lb; } }
         cas_error = e0;
     }
+    /* UX4: a surd bottom made rational: 15(1+sqrt(2))/32 */
+    if(!xf_has_letters(a)) {
+        int e1 = cas_error;
+        cx s = cas_tidy_surd(a);
+        if(!cas_error && s && s != a) return s;
+        cas_error = e1;
+    }
     /* a common factor out when that is shorter: U(1-E)/2, not U/2-EU/2 */
     int err = cas_error;
     cx f = pull_common(a);
@@ -1017,6 +1227,123 @@ static void sym_keep(void)
     for(int i = 0; i < Y.F->nf; i++) Y.out[Y.n][i] = Y.v[i];
     Y.n++;
 }
+
+static bool is_angle(int i);
+static cx round_flt(cx a);
+
+/* UX4: a field's value in a Working line: as typed, an angle in degrees */
+static cx shown_value(int i)
+{
+    cx v = Y.v[i];
+    if(!v) return 0;
+    if((Y.given >> i & 1) && isfinite(Y.kn[i])) {
+        double d = Y.kn[i];
+        return d == floor(d) && fabs(d) < 1e9 ? c_int((int64_t)d) : c_flt(d);
+    }
+    bool number = !xf_has_letters(v);
+    for(int s = S_F0; s < S_COUNT; s++) if(!c_free_of(v, s)) number = false;
+    int err = cas_error;
+    if(number && is_angle(i)) {
+        cx d = c_type(v) == C_FLT ? c_flt(c_float(v) * 180 / M_PI) : cas_simplify(c_mul(v, c_div(c_int(180), c_sym(S_PI))));
+        if(!cas_error) v = d;
+    }
+    if(number && !Y.exact && c_type(v) != C_FLT) {      /* typed in decimals: found in decimals */
+        double x = cas_eval(v, NULL);
+        if(isfinite(x) && x != floor(x)) v = c_flt(x);
+    }
+    cx r = round_flt(v);
+    if(cas_error) r = v;
+    cas_error = err;
+    return r;
+}
+
+/* UX4: equation e as taught (subst: with the known values put in). false: it has no taught form */
+static bool xf_taught(int e, bool subst)
+{
+    int f = Y.form, k = Y.src[e];
+    if(!taught[f].t || k >= taught[f].n || !taught[f].t[k]) return false;
+    char const *s = taught[f].t[k];
+    char lab[60], out[100];
+    cx ref[CAS_WORK_REFS];
+    int n = 0, nr = 0, l = 0;
+    while(*s && *s != '|' && l < (int)sizeof lab - 2) lab[l++] = *s++;
+    lab[l++] = ':';
+    lab[l] = 0;
+    if(*s == '|') s++;
+    bool value = false;                 /* the last thing put in was a value */
+    unsigned char prev = 0;
+    while(*s && n < (int)sizeof out - 16) {
+        if(*s == 14) {                  /* a part dropped when a field in it is a 0 the form started with */
+            char const *e2 = strchr(s, 15);
+            bool drop = false;
+            for(char const *p = s; e2 && p < e2; p++)
+                if(*p == '{' && p[1] && p[2] == '}')
+                    for(int i = 0; i < Y.F->nf; i++)
+                        if(Y.F->f[i].sym == p[1] && Y.F->f[i].def == XF_ZERO && Y.kn[i] == 0) drop = true;
+            s = drop && e2 ? e2 + 1 : s + 1;
+            continue;
+        }
+        if(*s == 15) { s++; continue; }
+        if(*s == '{' && s[1] && s[2] == '}') {
+            int i = 0;
+            while(i < Y.F->nf && Y.F->f[i].sym != s[1]) i++;
+            s += 3;
+            if(i == Y.F->nf) continue;
+            cx v = subst ? shown_value(i) : 0;
+            if(v && nr < CAS_WORK_REFS) {
+                /* a value after a value, a letter, a digit or a bracket: x */
+                bool sym = c_type(v) == C_SYM;     /* (the unknown itself: 6d, not 6\xa9d; no degree sign) */
+                if(n && !sym && (value || (prev >= '0' && prev <= '9') || (prev >= 'A' && prev <= 'Z') || (prev >= 'a' && prev <= 'z')
+                         || prev == ')' || prev == 0x9c || prev == 3 || prev >= 0x40)) out[n++] = (char)0xa9;
+                out[n++] = 6;
+                out[n++] = (char)('0' + nr);
+                ref[nr++] = v;
+                if(is_angle(i) && !sym) out[n++] = (char)0x9c;
+                value = true;
+                prev = 0;
+                continue;
+            }
+            char const *nm = Y.F->f[i].name;
+            while(*nm && n < (int)sizeof out - 16) { prev = (unsigned char)*nm; out[n++] = *nm++; }
+            value = false;
+            continue;
+        }
+        prev = (unsigned char)*s;
+        out[n++] = *s++;
+        value = false;
+    }
+    out[n] = 0;
+    /* a side that starts with a dropped part: "-Fd = ...", "= -Fd" */
+    char *p = out;
+    while(*p == ' ') p++;
+    if(p[0] == '-' && p[1] == ' ') memmove(p + 1, p + 2, strlen(p + 2) + 1);
+    for(char *q = strstr(p, "= - "); q; q = strstr(q + 1, "= - ")) memmove(q + 3, q + 4, strlen(q + 4) + 1);
+    cas_work_text(subst ? "" : lab, p, ref, nr);
+    return true;
+}
+
+/* UX4: an "= 0" equation with its negative terms taken to the other side */
+static bool term_negative(cx t)
+{
+    int ty = c_type(t);
+    if(ty == C_NUM || ty == C_FLT) return cas_eval(t, NULL) < 0;
+    if(ty == C_MUL && c_n(t)) { cx a = c_arg(t, 0); if(c_type(a) == C_NUM || c_type(a) == C_FLT) return cas_eval(a, NULL) < 0; }
+    return false;
+}
+static cx split_eq(cx g)
+{
+    if(c_type(g) != C_ADD || c_n(g) > 16) return c_rel(R_EQ, g, c_int(0));
+    cx L[16], R[16];
+    int nl = 0, nr = 0;
+    for(int i = 0; i < c_n(g); i++) {
+        cx t = c_arg(g, i);
+        if(term_negative(t)) R[nr++] = c_neg(t);
+        else L[nl++] = t;
+    }
+    if(!nl || !nr) return c_rel(R_EQ, g, c_int(0));
+    return c_rel(R_EQ, c_sum(L, nl), c_sum(R, nr));
+}
+static void use_line(int e) { if(!xf_taught(e, false)) xf_work("Use:", split_eq(whole_eq(Y.eq[e]))); }
 
 static void sym_search(int depth)
 {
@@ -1050,13 +1377,15 @@ static void sym_search(int depth)
            subject, then the values put in */
         char lab[64];
         /* "+": the first two equations solved together; each is shown as it is used */
+        /* UX4: each equation as taught, then the same with the numbers put in */
+        bool taught_e = false;
         if(Y.plus >> e & 1)
             for(int j = 0; j < 2; j++) {
-                xf_work("Use:", c_rel(R_EQ, whole_eq(Y.eq[j]), c_int(0)));
-                if(j == 0) xf_work("Substitute:", c_rel(R_EQ, whole_eq(subst_known(Y.eq[j])), c_int(0)));
+                use_line(j);
+                if(j == 0 && !xf_taught(j, true)) xf_work("Substitute:", split_eq(whole_eq(subst_known(Y.eq[j]))));
             }
-        else xf_work("Use:", c_rel(R_EQ, whole_eq(Y.eq[e]), c_int(0)));
-        cx gen = Y.numbers || (Y.plus >> e & 1) || rev_p >= 0 ? 0 : cas_solve(Y.eq[e], S_F0 + i);     /* (in numbers, or with a letter carried: the substituted line says it) */
+        else { taught_e = xf_taught(e, false); if(!taught_e) use_line(e); }
+        cx gen = taught_e || Y.numbers || (Y.plus >> e & 1) || rev_p >= 0 ? 0 : cas_solve(Y.eq[e], S_F0 + i);     /* (in numbers, or with a letter carried: the substituted line says it) */
         if(gen && !cas_error && c_type(gen) == C_LIST && c_n(gen) >= 1 && c_n(gen) <= 2) {
             snprintf(lab, sizeof lab, "Make %s the subject:", Y.F->f[i].name);
             cx gl[2];
@@ -1064,7 +1393,8 @@ static void sym_search(int depth)
             cas_work(lab, c_rel(R_EQ, c_sym(S_F0 + i), c_n(gen) == 1 ? gl[0] : c_list(gl, 2)));
         }
         cas_error = err;
-        xf_work("Substitute:", c_rel(R_EQ, whole_eq(Y.plus >> e & 1 ? subst_known(Y.eq[1]) : g), c_int(0)));
+        if(!xf_taught(Y.plus >> e & 1 ? 1 : e, true))
+            xf_work("Substitute:", split_eq(whole_eq(Y.plus >> e & 1 ? subst_known(Y.eq[1]) : g)));
         snprintf(lab, sizeof lab, "%s=", Y.F->f[i].name);
         for(int k = 0; k < nr; k++) {
             if(cas_error) continue;
@@ -1113,7 +1443,7 @@ static cx plain_num(int i, cx v)
     if(cas_error || xf_has_letters(v) || !c_free_of(v, S_I)) return v;
     for(int s = S_F0; s < S_COUNT; s++) if(!c_free_of(v, s)) return v;
     char t[40];
-    if(!has_flt(v) && cas_text(v, t, sizeof t) < 30) {
+    if(!has_flt(v) && cas_text(v, t, sizeof t) < (Y.exact ? 60 : 30)) {     /* (typed exactly: kept exact) */
         if(!is_angle(i)) return v;
         int64_t p, q;
         cx d = cas_simplify(c_mul(v, c_div(c_int(180), c_sym(S_PI))));
@@ -1213,7 +1543,7 @@ static void xf_work(char const *label, cx a)
 static void work_value(int i, cx v)
 {
     char lab[72];
-    snprintf(lab, sizeof lab, "%s=", Y.F->f[i].name);
+    snprintf(lab, sizeof lab, "%s =", Y.F->f[i].name);
     bool number = !xf_has_letters(v);
     for(int s = S_F0; s < S_COUNT; s++) if(!c_free_of(v, s)) number = false;
     if(number && is_angle(i)) {
@@ -1221,6 +1551,22 @@ static void work_value(int i, cx v)
         cx d = c_type(v) == C_FLT ? c_flt(c_float(v) * 180 / M_PI) : cas_simplify(c_mul(v, c_div(c_int(180), c_sym(S_PI))));
         if(!cas_error) v = d;
         cas_error = err;
+    }
+    /* UX4: the answer with its unit; typed in decimals: in decimals */
+    if(number && !Y.exact && c_type(v) != C_FLT) {
+        double x = cas_eval(v, NULL);
+        if(isfinite(x) && x != floor(x)) v = c_flt(x);
+    }
+    char const *u = Y.F->f[i].unit;
+    if(number && u[0]) {
+        int err = cas_error;
+        cx r = round_flt(v);
+        if(cas_error) r = v;
+        cas_error = err;
+        char t[24];
+        snprintf(t, sizeof t, "\x06" "0%s%s", strcmp(u, DEG) ? " " : "", u);
+        cas_work_text(lab, t, &r, 1);
+        return;
     }
     xf_work(lab, v);
 }
@@ -1266,9 +1612,9 @@ static void rev_solve(int e, int depth)
     cx sol = cas_solve(g, S_F0 + p);
     if(cas_error || !sol || c_type(sol) != C_LIST || !c_n(sol)) { cas_error = err; return; }
     /* ("+": the first two equations put together: those are what a student writes) */
-    for(int j = Y.plus >> e & 1 ? 0 : e; j <= (Y.plus >> e & 1 ? 1 : e); j++)
-        xf_work("Use:", c_rel(R_EQ, whole_eq(Y.eq[j]), c_int(0)));
-    xf_work("Substitute:", c_rel(R_EQ, whole_eq(g), c_int(0)));
+    for(int j = Y.plus >> e & 1 ? 0 : e; j <= (Y.plus >> e & 1 ? 1 : e); j++) use_line(j);
+    bool put = !(Y.plus >> e & 1) && xf_taught(e, true);
+    if(!put) xf_work("Substitute:", split_eq(whole_eq(g)));
     char lab[72];
     cx keep[XF_MAXF];
     memcpy(keep, Y.v, sizeof keep);
@@ -1331,7 +1677,7 @@ static int sym_run(int form, double const *known, char const *const *text, uint1
     *n = 0;
     if(!cas_init(0, 0, 0)) return XF_MEMORY;
     cas_reset();
-    Y.F = F; Y.out = out; Y.n = 0; Y.stalled = false;
+    Y.F = F; Y.out = out; Y.n = 0; Y.stalled = false; Y.form = form; Y.exact = false;
     for(int i = 0; i < S_COUNT; i++) Y.sample[i] = 1.3 + 0.37 * i;
     Y.given = 0;
     Y.plus = 0;
@@ -1350,8 +1696,11 @@ static int sym_run(int form, double const *known, char const *const *text, uint1
             if(c_type(v) == C_SYM && (r == XF_UNIT || r == XF_ANGLE || r == XF_PROB))
                 Y.sample[c_kind(v)] = r == XF_ANGLE ? 0.7 + 0.05 * i : 0.35 + 0.03 * i;
         }
+        Y.kn[i] = NAN;
+        if(text && text[i]) Y.exact = true;
         else if(!isnan(known[i])) {
             double d = known[i];
+            Y.kn[i] = d;
             if((r != XF_ANY && d < 0) || (r == XF_ANGLE && d > 90) || (r == XF_GT0 && d == 0) || (r == XF_UNIT && d > 1)
                || (r == XF_ANG180 && (d == 0 || d >= 180)) || (r == XF_RAD && (d == 0 || d > 2 * M_PI))
                || (r == XF_PROB && !(d > 0 && d < 1)) || (r == XF_DIR && d > 180)) { *n = i; return XF_RANGE; }
@@ -1367,6 +1716,7 @@ static int sym_run(int form, double const *known, char const *const *text, uint1
         char t[240];
         if(F->eq[k][0] == '~') continue;        /* Working uses the equations a student writes */
         int e = Y.ne++;
+        Y.src[e] = (uint8_t)k;
         if(F->eq[k][0] == '+') Y.plus |= 1u << e;
         sym_text_of(F->eq[k] + (F->eq[k][0] == '+'), t, sizeof t);
         cx q = cas_parse(t);
@@ -1477,6 +1827,7 @@ static expr_t *sym_e[XF_NFORMS][XF_MAXF];  /* a field typed with letters (its va
 static expr_t **cs;                     /* the form's */
 static expr_t *res_e[XF_SOLS][XF_MAXF];   /* a result in letters, drawn */
 static bool sym_result;
+static bool res_dec;                    /* UX4: FORMAT: an exact result shown in decimals */
 /* TOOLS > Assumptions: the model's standard assumptions and comments (PG04),
    one string per form, sentences split by '|' */
 static char const *const notes[XF_NFORMS] = {
@@ -1510,6 +1861,7 @@ static expr_t **work_rows;              /* Working of the last letters solve (FO
 static int work_n;
 static expr_t *work_q;
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
+extern char working_title[48];                                          /* calc.c: the viewer's title row */
 static int res_first;                   /* the result tab scrolled: first shown */
 static bool res_more;                   /* a result is below the window */
 static uint32_t filled;                  /* bit k: val[k] has its defaults */
@@ -1593,6 +1945,40 @@ static void pencil_at(int y)
             if((rows[j] >> (15 - i)) & 1) eq_bar(at_right(362 + i), y + 4 + j, at_right(362 + i), y + 4 + j, OS_WHITE);
 }
 
+/* UX4: a function (sin, ln, ...) anywhere in a: its value is a decimal */
+static bool any_fn(cx a)
+{
+    if(c_type(a) == C_FN) return true;
+    for(int i = 0; i < c_n(a); i++) if(any_fn(c_arg(a, i))) return true;
+    return false;
+}
+
+/* UX4: a typed value on one line: its fractions as a/b (a root or a power stays as it is) */
+static expr_t *flat_copy(expr_t const *e)
+{
+    expr_t *o = m2_new(NULL, 0, false);
+    if(!o) return NULL;
+    cursor_t c = { o, 0 };
+    for(int i = 0; i < e->n; i++) {
+        item_t const *it = &e->it[i];
+        if(it->kind == IT_FRAC && it->a && it->b) {
+            bool bn = it->a->n > 1, bd = it->b->n > 1;
+            if(bn) m2_insert_char(&c, '(');
+            m2_insert_expr(&c, it->a);
+            if(bn) m2_insert_char(&c, ')');
+            m2_insert_char(&c, '/');
+            if(bd) m2_insert_char(&c, '(');
+            m2_insert_expr(&c, it->b);
+            if(bd) m2_insert_char(&c, ')');
+            continue;
+        }
+        expr_t one = *e;
+        one.it = (item_t *)it; one.n = 1; one.cap = 1;
+        m2_insert_expr(&c, &one);
+    }
+    return o;
+}
+
 /* edit != NULL: the lit line is being typed */
 static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
 {
@@ -1620,7 +2006,13 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
             int w, up, down;
             m2_measure(cs[i], &w, &up, &down);
             m2_clip_x(x, at_right(358));
-            m2_draw_color(cs[i], x, y, fg);
+            expr_t *sm = NULL;
+            if(up > 6 || down > 24) {           /* UX4: taller than the row (a typed fraction): on one line, a/b */
+                sm = flat_copy(cs[i]);
+                if(sm) m2_measure(sm, &w, &up, &down);
+            }
+            m2_draw_color(sm ? sm : cs[i], x, y, fg);
+            if(sm) m2_free(sm);
             m2_clip_x(-1000, 1000);
         }
         else if(isnan(cv[i])) { eq_put(x, y, OSF_MATH, fg, "?"); put_unit(y, fg, i); }
@@ -1660,7 +2052,7 @@ static void draw_result(void)
         if(!isnan(asked[i])) continue;
         if(count++ < res_first) continue;
         if(top >= VALUE_Y + WINDOW) { res_more = true; continue; }
-        if(sym_result && res_e[sol_at][i]) {
+        if(sym_result && res_e[sol_at][i] && !(res_dec && isfinite(sols[sol_at][i]))) {
             /* in letters: the name on the expression's main line */
             int w, up, down;
             m2_measure(res_e[sol_at][i], &w, &up, &down);
@@ -1704,7 +2096,7 @@ static void show_notes(void)
     int n = 0, num = 1;
     bool first = true;
     while(*s && n < 40) {
-        char line[64];
+        char line[200];
         int len = 0, w, up, down;
         /* "1. " on a sentence's first row, the same indent after */
         len = snprintf(line, sizeof line, first ? "%d. " : "   ", num);
@@ -1721,7 +2113,7 @@ static void show_notes(void)
             cursor_t c = { row, 0 };
             m2_insert_string(&c, line);
             m2_measure(row, &w, &up, &down);
-            if(w > 360 && len > 3) break;
+            (void)w;                                 /* (UX4: the viewer carries a long sentence on itself) */
             len += wl;
             s += wl;
         }
@@ -1734,6 +2126,7 @@ static void show_notes(void)
         if(*s == '|') { s++; num++; first = true; }
         else if(len <= 3 && *s) s++;        /* a word wider than the screen */
     }
+    snprintf(working_title, sizeof working_title, "Assumptions");     /* UX4: the viewer's title row */
     working_view(q, rows, n);
     for(int i = 0; i < n; i++) m2_free(rows[i]);
     m2_free(q);
@@ -1755,7 +2148,9 @@ static bool tools_menu(bool result)
 /* the CAS's logged lines become the Working rows */
 static void take_work(void)
 {
+    cas_show_lower = true;
     cas_render_work();
+    cas_show_lower = false;
     work_rows = cas_work_rows;
     work_n = cas_work_nrows;
     cas_work_rows = NULL;
@@ -1771,12 +2166,127 @@ static void take_work(void)
    exact search from the same values */
 static bool can_work(void)
 {
-    int f = form - xf_forms;
-    return sym_result ? work_n > 0 : f != XF_NORMAL1 && f != XF_NORMAL2;
+    return sym_result ? work_n > 0 : true;      /* (UX4: the Normal forms too) */
+}
+
+
+/* UX4: the Working's first row: what was given ("m=2, æG=30, ...") */
+/* UX4: a letter in a value is shown as the Working shows it: G typed for g is g (as cas_show) */
+static void lower_letters(expr_t *e)
+{
+    for(int i = 0; e && i < e->n; i++) {
+        item_t *it = &e->it[i];
+        if(it->kind == IT_CHAR) { if(it->code >= 'A' && it->code <= 'Z' && it->code != 'X') it->code += 'a' - 'A'; }
+        else if(it->kind != IT_GRID) { lower_letters(it->a); lower_letters(it->b); lower_letters(it->c); lower_letters(it->d); }
+    }
+}
+
+static void make_question(void)
+{
+    if(work_q) m2_free(work_q);
+    work_q = m2_new(NULL, 0, false);
+    if(!work_q) return;
+    cursor_t c = { work_q, 0 };
+    bool first = true;
+    for(int i = 0; i < form->nf; i++) {
+        if(!cs[i] && isnan(cv[i])) continue;
+        if(!cs[i] && cv[i] == 0 && form->f[i].def == XF_ZERO) continue;     /* (a 0 the form starts with) */
+        if(!first) m2_insert_string(&c, ", ");
+        first = false;
+        m2_insert_string(&c, form->f[i].name);
+        m2_insert_char(&c, '=');
+        if(cs[i]) {
+            expr_t *v = m2_copy(cs[i], NULL, 0);
+            if(v) { lower_letters(v); m2_insert_expr(&c, v); m2_free(v); }
+        }
+        else {
+            char t[32];
+            ev_num_text(cv[i], 10, '\x87', t, sizeof t);
+            m2_insert_string(&c, t);
+        }
+        if(!strcmp(form->f[i].unit, DEG)) m2_insert_string(&c, DEG);
+    }
+    if(first) m2_insert_string(&c, form->title);
+}
+
+
+/* UX4: the Normal forms (solved by numbers, z from tables): their Working as a student writes it.
+   Fields: x P z mu sigma (form 1); x1 P1 z1 x2 P2 z2 mu sigma (form 2) */
+static char nw_t[100];
+static cx nw_ref[CAS_WORK_REFS];
+static int nw_n, nw_r;
+static double nw_val(int i) { return !isnan(asked[i]) ? asked[i] : sols[sol_at][i]; }
+static void nw_s(char const *s) { while(*s && nw_n < (int)sizeof nw_t - 4) nw_t[nw_n++] = *s++; nw_t[nw_n] = 0; }
+static void nw_v(double v)
+{
+    if(nw_r >= CAS_WORK_REFS || nw_n > (int)sizeof nw_t - 4) return;
+    nw_t[nw_n++] = 6; nw_t[nw_n++] = (char)('0' + nw_r); nw_t[nw_n] = 0;
+    int err = cas_error;
+    cx r = round_flt(c_flt(v));
+    cas_error = err;
+    nw_ref[nw_r++] = r;
+}
+static void nw_f(int i, bool name)            /* a field: its value, or its name when it is found here */
+{
+    if(name || isnan(nw_val(i))) nw_s(form->f[i].name);
+    else nw_v(nw_val(i));
+}
+static void nw_line(char const *label) { cas_work_text(label, nw_t, nw_ref, nw_r); nw_n = nw_r = 0; nw_t[0] = 0; }
+static bool given(int i) { return !isnan(asked[i]); }
+
+static void normal_work(int f)
+{
+    nw_n = nw_r = 0;
+    int pairs = f == XF_NORMAL1 ? 1 : 2, X[2] = { 0, 3 }, P[2] = { 1, 4 }, Z[2] = { 2, 5 };
+    int M = pairs == 1 ? 3 : 6, SG = M + 1;
+    for(int k = 0; k < pairs; k++)                  /* z from a probability: the inverse normal */
+        if(given(P[k]) && !given(Z[k])) {
+            nw_s("P(Z < "); nw_s(form->f[Z[k]].name); nw_s(") = "); nw_f(P[k], false);
+            nw_s(", so "); nw_s(form->f[Z[k]].name); nw_s(" = "); nw_f(Z[k], false);
+            nw_line("Inverse normal:");
+        }
+    if(pairs == 1) {
+        nw_s(form->f[Z[0]].name); nw_s(" = \x01"); nw_s(form->f[X[0]].name); nw_s(" - "); nw_s(form->f[M].name);
+        nw_s("\x02"); nw_s(form->f[SG].name); nw_s("\x03");
+        nw_line("Standardise:");
+        bool zfound = !given(Z[0]) && !given(P[0]);
+        nw_f(Z[0], zfound); nw_s(" = \x01"); nw_f(X[0], !given(X[0])); nw_s(" - "); nw_f(M, !given(M));
+        nw_s("\x02"); nw_f(SG, !given(SG)); nw_s("\x03");
+        nw_line("");
+        for(int i = 0; i < form->nf; i++)
+            if(!given(i) && i != P[0] && (i != Z[0] || zfound)) { nw_s(form->f[i].name); nw_s(" = "); nw_v(nw_val(i)); nw_line(""); }
+        if(!given(P[0])) {
+            nw_s("P(X < "); nw_f(X[0], false); nw_s(") = P(Z < "); nw_f(Z[0], false); nw_s(") = "); nw_f(P[0], false);
+            nw_line("");
+        }
+        return;
+    }
+    nw_s(form->f[X[0]].name); nw_s(" = "); nw_s(form->f[M].name); nw_s(" + "); nw_s(form->f[SG].name); nw_s(form->f[Z[0]].name);
+    nw_s(", "); nw_s(form->f[X[1]].name); nw_s(" = "); nw_s(form->f[M].name); nw_s(" + "); nw_s(form->f[SG].name); nw_s(form->f[Z[1]].name);
+    nw_line("Standardise:");
+    for(int k = 0; k < 2; k++) {
+        nw_f(X[k], !given(X[k])); nw_s(" = "); nw_f(M, !given(M)); nw_s(" + ");
+        nw_f(Z[k], false); nw_s(given(SG) ? "\xa9" : ""); nw_f(SG, !given(SG));
+        nw_line("");
+    }
+    if(!given(M) && !given(SG)) {
+        nw_f(X[1], false); nw_s(" - "); nw_f(X[0], false); nw_s(" = ("); nw_f(Z[1], false); nw_s(" - "); nw_f(Z[0], false);
+        nw_s(")"); nw_s(form->f[SG].name);
+        nw_line("Subtract:");
+    }
+    for(int j = 0; j < 2; j++) {                    /* sigma first: the subtraction gives it */
+        int i = j ? M : SG;
+        if(!given(i)) { nw_s(form->f[i].name); nw_s(" = "); nw_v(nw_val(i)); nw_line(""); }
+    }
 }
 
 static void show_work(void)
 {
+    int fi = form - xf_forms;
+    if(!sym_result && !work_n && (fi == XF_NORMAL1 || fi == XF_NORMAL2)) {
+        cas_work_reset();
+        if(cas_init(0, 0, 0)) { cas_reset(); normal_work(fi); take_work(); }
+    }
     if(!sym_result && !work_n) {
         uint16_t (*out)[XF_MAXF] = malloc(XF_SOLS * sizeof *out);
         int n;
@@ -1784,7 +2294,11 @@ static void show_work(void)
         if(out && xf_solve_sym(form - xf_forms, asked, NULL, out, &n) == XF_OK) take_work();
         free(out);
     }
-    if(work_n) working_view(work_q, work_rows, work_n);
+    if(work_n) {
+        make_question();
+        snprintf(working_title, sizeof working_title, "Working: %s", form->title);
+        working_view(work_q, work_rows, work_n);
+    }
     else eq_error("No Working", NULL, draw_result);
 }
 
@@ -1809,6 +2323,13 @@ static bool execute(void)
         uint16_t out[XF_SOLS][XF_MAXF];
         cas_work_reset();
         rc = xf_solve_sym(form - xf_forms, cv, txt, out, &n);
+        bool only_exact = true;             /* UX4: exact values, no letters: the number search if this fails */
+        for(int i = 0; i < form->nf; i++) if(cs[i] && isnan(cv[i])) only_exact = false;
+        if(rc != XF_OK && only_exact) {
+            sym_result = false;
+            rc = xf_solve_any(form - xf_forms, cv, sols, &n);
+            goto solved;
+        }
         if(rc == XF_OK) take_work();
         if(rc == XF_OK)
             for(int k = 0; k < n; k++)
@@ -1816,11 +2337,15 @@ static bool execute(void)
                     if(cs[i] || !isnan(cv[i])) continue;
                     if(!out[k][i]) { sols[k][i] = NAN; continue; }
                     res_e[k][i] = m2_new(NULL, 0, false);
+                    cas_show_lower = true;
                     cas_show(out[k][i], res_e[k][i]);
+                    cas_show_lower = false;
                     sols[k][i] = cas_eval(out[k][i], NULL);
                 }
     }
     else rc = xf_solve_any(form - xf_forms, cv, sols, &n);
+solved:
+    res_dec = false;
     if(rc == XF_OK) {
         memcpy(asked, cv, sizeof asked[0] * form->nf);
         for(int i = 0; i < form->nf; i++) if(cs[i]) asked[i] = 0;     /* given, in letters */
@@ -1868,16 +2393,43 @@ static bool enter(int first)
                 char ascii[160];
                 m2_to_ascii(e, ascii, sizeof ascii);
                 /* letters (A-Z, x, theta, r) are symbols here, not variables */
-                bool letters = false;
+                bool letters = false, exact = false;
                 if(cas_init(0, 0, 0)) {
                     cas_reset();
                     cx p = cas_parse(ascii);
                     letters = p && !cas_error && xf_has_letters(p);
+                    /* UX4: a value typed exactly (a root, pi, a fraction that is no short decimal) is kept as typed */
+                    if(p && !cas_error && !letters && !c_has_float(p)) {
+                        int64_t pn, qd;
+                        if(!c_rational(p, &pn, &qd)) exact = c_type(p) != C_FLT && !any_fn(p);    /* (10 sin 15: a decimal) */
+                        else {                  /* a fraction typed (3/4), or one that is no short decimal (1/3); 0.00015 is a decimal */
+                            int64_t r = qd;
+                            while(r % 2 == 0) r /= 2;
+                            while(r % 5 == 0) r /= 5;
+                            exact = qd > 1 && (r > 1 || strchr(ascii, '/'));
+                        }
+                    }
                 }
                 if(letters) {
                     if(cs[line]) m2_free(cs[line]);
                     cs[line] = m2_copy(e, NULL, 0);
                     cv[line] = NAN;
+                    line++;
+                    break;
+                }
+                if(exact) {
+                    value_t keep = ev_ans;
+                    expr_t *res = m2_new(NULL, 0, false);
+                    int rc = ev_line(ascii, res);
+                    m2_free(res);
+                    double v = ev_ans.d;
+                    if(rc == EV_OK && (ev_ans.im || ev_ans.kind)) rc = ev_ans.im ? EV_NONREAL : EV_SYNTAX;
+                    ev_ans = keep;
+                    if(rc == EV_OK && !isfinite(v)) rc = EV_MATH;
+                    if(rc != EV_OK) { eq_error(ev_message(rc), NULL, draw_form); continue; }
+                    if(cs[line]) m2_free(cs[line]);
+                    cs[line] = m2_copy(e, NULL, 0);
+                    cv[line] = v;               /* (the number search's value; the exact search reads cs) */
                     line++;
                     break;
                 }
@@ -1933,7 +2485,15 @@ static bool run_form(int which)
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         if(result) {
             if(k == K_BACK || k == K_PREVTAB) result = false;
-            if(k == K_FORMAT && can_work()) { show_work(); continue; }
+            if(k == K_FORMAT) {
+                /* UX4: an exact result: exact <-> decimal; else (numbers, letters) its Working */
+                bool any = false;
+                for(int i = 0; i < form->nf; i++)
+                    if(isnan(asked[i]) && res_e[sol_at][i] && isfinite(sols[sol_at][i])) any = true;
+                if(sym_result && any) res_dec = !res_dec;
+                else if(can_work()) show_work();
+                continue;
+            }
             if(k == K_TOOLS) { tools_menu(true); continue; }
             if(k == K_UP && res_first) res_first--;
             if(k == K_DOWN && res_more) res_first++;

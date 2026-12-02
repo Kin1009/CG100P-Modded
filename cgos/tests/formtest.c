@@ -522,7 +522,7 @@ static void reverse(void)
               T_(NULL, NULL, NULL, NULL, "U*(1-E*L)/(1+L)", "U*(1+E)/(1+L)", NULL, "L*M*U*(1+E)/(1+L)"));
     work_has("Working: e < 0 rejected", COLL, K(3, 1, 1, 0, Q, Q, Q, Q, Q, 21, Q), NULL, "Rejected: e < 0");
     work_has("Working: e > 1 rejected", COLL, K(2, 3, 4, -1, Q, Q, Q, 13, Q, Q, Q), NULL, "Rejected: e > 1");
-    work_has("Working: the equation in e", COLL, K(3, 1, 1, 0, Q, Q, Q, Q, Q, 21, Q), NULL, "Substitute:");
+    work_has("Working: the equation in e", COLL, K(3, 1, 1, 0, Q, Q, Q, Q, Q, 21, Q), NULL, "Loss as a percentage:");   /* (UX4: as taught) */
 
     //--- Oblique impact of two spheres
     any("oblique fwd", OBL, K(2, 3, 0.5, 4, 30, 2, 120, Q, Q, Q, Q, Q, Q, Q, Q), XF_OK, 1, SETS(OB_(2, 3, 0.5, 4, 30, 2, 120)));
@@ -552,7 +552,7 @@ static void reverse(void)
     ANYBAD("oblique: B moving off cannot stop A", OBL, K(3, 5, 0.8, Q, 0, 2, 120, 0, Q, Q, Q, Q, Q, Q, Q), XF_NO_SOLUTION);
     sym_check("y421 nov21 5: exact", OBL, T_(NULL), K(2, 4, Q, 6, 0, 2.5, 90, Q, Q, Q, Q, Q, 45, Q, Q),
               T_(NULL, NULL, "1/4", NULL, NULL, NULL, NULL, "1", "5/2"));
-    work_has("Working: nov21 5 finds e", OBL, K(2, 4, Q, 6, 0, 2.5, 90, Q, Q, Q, Q, Q, 45, Q, Q), NULL, "e=");
+    work_has("Working: nov21 5 finds e", OBL, K(2, 4, Q, 6, 0, 2.5, 90, Q, Q, Q, Q, Q, 45, Q, Q), NULL, "e =");
 
     //--- A sphere and a wall
     ANY1("wall fwd from u, angle", WALL, K(2, Q, Q, 10, 30, 0.5, Q, Q, Q, Q, Q, Q), WL(2, 10 * COSD(30), 5.0, 0.5));

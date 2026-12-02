@@ -569,6 +569,14 @@ static double fn_eval(int f, double x)
     return NAN;
 }
 
+static bool has_asin(cx a)
+{
+    if(T(a) == C_FN && N[a].sub == F_ASIN) return true;
+    if(T(a) <= C_SYM) return false;
+    for(int i = 0; i < NC(a); i++) if(has_asin(CH(a, i))) return true;
+    return false;
+}
+
 cx c_fn(int f, cx a)
 {
     int64_t p, q;
@@ -590,8 +598,9 @@ cx c_fn(int f, cx a)
     if(f >= F_ASIN && f <= F_ATAN && !c_has_float(a)) {
         /* exact angles: the values k pi/12 on [0, pi/2] (negative ones by the sign rule above) */
         if(f == F_ACOS) {
+            /* UX4: only an exact angle is written through sin: cos\xe5\xca(-1/4) stays, not pi/2+sin\xe5\xca(1/4) */
             cx as = c_fn(F_ASIN, a);
-            if(!(T(as) == C_FN && N[as].sub == F_ASIN)) return c_sub(c_mul(HALF, c_sym(S_PI)), as);
+            if(!has_asin(as)) return c_sub(c_mul(HALF, c_sym(S_PI)), as);
             return mk(C_FN, f, 1, &a);
         }
         bool symbols = false;
@@ -1225,7 +1234,7 @@ int cas_poly(cx a, int s, cx *c, int max_deg)
 
 //--- Working (K3) ------------------------------------------------------------------------
 
-static struct { char label[72]; cx a; } work[CAS_WORK_MAX];
+static struct { char label[72]; cx a; char txt[100]; cx ref[CAS_WORK_REFS]; } work[CAS_WORK_MAX];
 static int nwork;
 void cas_work_reset(void) { nwork = 0; }
 void cas_work(char const *label, cx a)
@@ -1234,8 +1243,21 @@ void cas_work(char const *label, cx a)
     int i = 0;
     for(; label && label[i] && i < 71; i++) work[nwork].label[i] = label[i];
     work[nwork].label[i] = 0;
+    work[nwork].txt[0] = 0;
     work[nwork++].a = a;
 }
+/* UX4: a line written as taught (Casio text with the marks of cas.h), values in ref[] */
+void cas_work_text(char const *label, char const *txt, cx const *ref, int nref)
+{
+    if(nwork >= CAS_WORK_MAX) return;
+    cas_work(label, 0);
+    int i = 0;
+    for(; txt[i] && i < (int)sizeof work[0].txt - 1; i++) work[nwork - 1].txt[i] = txt[i];
+    work[nwork - 1].txt[i] = 0;
+    for(int k = 0; k < nref && k < CAS_WORK_REFS; k++) work[nwork - 1].ref[k] = ref[k];
+}
+char const *cas_work_txt(int i) { return work[i].txt; }
+cx cas_work_ref(int i, int k) { return k < CAS_WORK_REFS ? work[i].ref[k] : 0; }
 int cas_work_n(void) { return nwork; }
 void cas_work_trim(int n) { if(n >= 0 && n < nwork) nwork = n; }
 char const *cas_work_label(int i) { return work[i].label; }

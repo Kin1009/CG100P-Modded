@@ -126,7 +126,7 @@ ALG_SIGNS = [('Less Than (<)', '<'), ('Greater Than (>)', '>'), ('Less or Equal 
 #        v belongs) are checked before the command runs; the rest is for the hint bar.
 TT = 'T:e:x in terms of T,y:e:y in terms of T'.replace('T:e', 'x:e', 1)
 HELP = {
- 'binomial': ('f:e:like (1+2x)^5,?letter:s,?terms:n:powers up to this (1 to 12)', 'expansion power bracket'),
+ 'binomial': ('f:e:like (1+2x)^5,?letter:s,?terms:n:how many terms (1 to 12)', 'expansion power bracket'),
  'diff': ('f:e,?letter:s', 'differentiate gradient dy/dx'),
  'expand': ('f:e', 'brackets multiply out'),
  'factor': ('f:e', 'factorise brackets'),

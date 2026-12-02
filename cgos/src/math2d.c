@@ -1488,6 +1488,10 @@ static void set_small(expr_t *e)
     }
 }
 
+/* UX4: the whole expression in the small size (the Working viewer) */
+void m2_set_small(expr_t *e) { set_small(e); }
+char const *m2_token_text(uint16_t code) { return tok_text(code); }
+
 /* Items a..b-1 of src move to the end of dst */
 static void take_items(expr_t *dst, expr_t *src, int a, int b)
 {

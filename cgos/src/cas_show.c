@@ -95,6 +95,7 @@ static cx ln_joined(cx a)
     return sum;
 }
 
+extern bool cas_show_lower;
 static void put_sym(int s)
 {
     static char const *const names[S_F0 - 26] = {
@@ -107,9 +108,11 @@ static void put_sym(int s)
         return;
     }
     if(s >= S_F0) { str(cas_slot_name[s - S_F0] ? cas_slot_name[s - S_F0] : "?"); return; }
-    if(s < 26) { char t[2] = { (char)('A' + s), 0 }; str(t); }
+    /* UX4: the Formula Solver: G typed for g is shown as g (X stays: x is a letter of its own) */
+    if(s < 26) { char t[2] = { (char)((cas_show_lower && s != 'X' - 'A' ? 'a' : 'A') + s), 0 }; str(t); }
     else str(names[s - 26]);
 }
+bool cas_show_lower;
 
 static bool is_sym(cx a, int s) { return c_type(a) == C_SYM && c_kind(a) == s; }
 
@@ -255,6 +258,7 @@ static int rank(cx f)
 {
     cx b = (c_type(f) == C_POW) ? c_arg(f, 0) : f;
     if(c_type(f) == C_POW && c_type(b) == C_NUM) return 0;
+    if(c_type(f) == C_FLT) return 0;                /* UX4: a decimal leads, 4.123105626cos(x+75.96), not cos(...)4.12 */
     if(c_type(b) == C_SYM) {
         int s = c_kind(b);
         /* 2pi x, 6xe^(3x), 2xi: e alone sits with pi, e to a power after the letters */

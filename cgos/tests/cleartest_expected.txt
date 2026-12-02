@@ -12,7 +12,7 @@ points-walk 41e771df17dc7ee0
 points-zoom 755bec4e62e106af
 trace 9791cfd4634a0bc4
 trace-edge 586f8e84b15c2be2
-working 4e0674ff60d5c35b
+working 1b2796a2e50d109a
 asymptotes 3b3bb3057c6919e4
 asymptotes-z 3f21c09e9dac70f3
 ends cfdf1471a108734b

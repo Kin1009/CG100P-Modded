@@ -119,7 +119,7 @@ FRAMES = [
     ('solve-quadratic', 'calc', EQ + ' EXE'),
     ('solve-letter', 'calc', '2 ALPHA XTT PLUS 1 SHIFT LPAR 7 EXE'),
     ('solve-surd', 'calc', 'XTT SQUARE SHIFT LPAR 2 EXE'),
-    ('solve-working', 'calc', EQ + ' EXE FORMAT'),
+    ('solve-working', 'calc', EQ + ' EXE TOOLS 5'),        # UX4: FORMAT is exact <-> decimal; the Working is Tools > Show Working
     ('gsolve-root', 'gt', 'XTT SQUARE MINUS 2 EXE ' + GS + ' 1 OK'),
     ('gsolve-root-coords', 'gt', 'XTT SQUARE MINUS 2 EXE ' + GS + ' 1 OK RIGHT OK'),
     ('gsolve-min-whole', 'gt', 'XTT SQUARE MINUS 2 XTT MINUS 1 EXE ' + GS + ' 3 OK'),
