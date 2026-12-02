@@ -144,7 +144,7 @@ check('BACK from the Setup is the Type list, Trig Solve lit', h(TRIG + 'BACK') =
 check('fields are kept after leaving', h(TRIG + EQ1 + 'BACK EXE', True) == h(TRIG + EQ1 + 'UP', True))
 check('DEL empties a field', h(TRIG + EQ1 + 'UP DEL UP', True) != h(TRIG + EQ1 + 'UP UP', True))
 check('EXE on Execute = NEXTTAB', h(TRIG + EQ1 + 'DOWN DOWN EXE', True) == h(TRIG + EQ1 + 'NEXTTAB', True))
-check('UP from Simultaneous wraps to the last extra', h('UP') == h(D3 + 'DOWN DOWN DOWN'))
+check('UP from Simultaneous wraps to the last extra', h('UP') == h(D3 + 'DOWN DOWN DOWN DOWN'))      # HOMES3: Differential Equation is last
 check('Trig Solve in Radian then Degree: To follows the unit', h(TRIG) != h(TRIG, True))
 # extras off: Casio's three types, as before
 check('extras off: DOWN x3 wraps to Simultaneous', h(D3, vanilla=True) == h('', vanilla=True))

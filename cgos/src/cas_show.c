@@ -113,6 +113,7 @@ static void put_sym(int s)
     else str(names[s - 26]);
 }
 bool cas_show_lower;
+bool cas_show_fsign;                    /* HOMES3: a negative decimal factor in a term gives the term its sign */
 bool cas_show_paren;            /* HOMES2: lists as (1, 2, 3) (the Equation / Vector setups' Working) */
 
 static bool is_sym(cx a, int s) { return c_type(a) == C_SYM && c_kind(a) == s; }
@@ -317,6 +318,8 @@ static void put_signed_term(cx t, bool first)
         return;
     }
     n = split(t, &sign, &p, &q, f, 24);
+    for(int i = 0; i < n && cas_show_fsign; i++)      /* HOMES3: -2.5e^x, not +-2.5e^x */
+        if(c_type(f[i]) == C_FLT && c_float(f[i]) < 0) { f[i] = c_flt(-c_float(f[i])); sign = -sign; }
     if(n == 1 && c_type(f[0]) == C_ADD && p == 1 && q == 1) {
         /* a bracketed sum standing alone as a term */
         if(!first) str(sign < 0 ? "-" : "+");
