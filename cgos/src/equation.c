@@ -294,10 +294,12 @@ static void draw_type(void)
     for(int r = 0; r < 3 && ttop + r < nt; r++) {
         int k = ttop + r, y = 48 + 48 * r;
         bool s = (k == tsel);
+        /* UX9: with the extras' scroll bar the lit row stops short of it, so that it shows from the first screen */
         if(s) eq_bar(0, y, at_right(378), y + 47, OS_BLACK);
         eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, k < 3 ? type_names[k] : xq_type_name(k - 3));
         if(k < 3) part(at_right(295), y, &img_eq_icons, 0, 48 * (k + (s ? 3 : 0)), 84, 48);
         else xq_type_icon(k - 3, at_right(295), y, s);
+        if(s && nt > 3) eq_bar(at_right(376), y, at_right(379), y + 47, OS_WHITE);
     }
     if(nt > 3) {                        /* the Solver's scroll bar, by rows */
         int y0 = 48 + 144 * ttop / nt, y1 = 48 + 144 * (ttop + 3) / nt - 1;

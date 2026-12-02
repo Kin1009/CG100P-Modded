@@ -36,6 +36,7 @@
 #include "fn_list.h"
 #include "help.h"
 #include "x_eqx.h"
+#include "working.h"
 #include <stdlib.h>
 
 #include <math.h>
@@ -400,13 +401,17 @@ char working_title[48];
 #define WV_INDENT 16
 #define WV_WIDTH  (FR_W - 14)             /* text ends before the scrollbar */
 
-typedef struct { expr_t *e; int i0, i1, x, up, down; bool rule; } wvline_t;
+/* wvline_t: working.h (UX9) */
+static uint16_t wv_fg = OS_BLACK;         /* UX9: the Result tab draws its notes in blue */
+static int wv_y0 = 23, wv_y1 = -1;        /* UX9: the rows text may be drawn on (-1: to the frame's bottom) */
+static int wv_avail = 0;                  /* UX9: a width other than the viewer's (0: none) */
+static bool wv_plain;                     /* UX9: the Result tab: its text as one string (AB.AC, no close dot) */
 
 /* the menu font's text for one character item (a token: its letters) */
 static void wv_char(uint16_t code, char *t)
 {
     if(code >= TOK_BASE) { snprintf(t, 24, "%s", m2_token_text(code)); return; }
-    if(code == 0x87 || code == 0x99) code = '-';    /* minus and the answer's negative sign: the menu font has only '-' */
+    if((code == 0x87 && !wv_plain) || code == 0x99) code = '-';    /* minus and the answer's negative sign: the menu font has only '-' (UX9: the Result tab's text keeps 0x87, as its rows always drew it) */
     if(code < 0x100) { t[0] = (char)code; t[1] = 0; }
     else { t[0] = (char)(code >> 8); t[1] = (char)code; t[2] = 0; }
 }
@@ -416,6 +421,7 @@ static void wv_char(uint16_t code, char *t)
 static bool wv_tight_dot(expr_t const *e, int i)
 {
     item_t const *it = &e->it[i];
+    if(wv_plain) return false;
     return it->kind == IT_CHAR && it->code == '.' && i > 0 && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code != ' ';
 }
 
@@ -461,7 +467,7 @@ static int wv_lines(expr_t *e, wvline_t *L, int n, int max, bool rule)
     int i0 = 0, first = 1;
     if(!e->n && n < max) { L[n++] = (wvline_t){ e, 0, 0, WV_LEFT, 0, 17, rule }; return n; }
     while(i0 < e->n && n < max) {
-        int avail = WV_WIDTH - WV_LEFT - (first ? 0 : WV_INDENT), w = 0, i = i0, brk = -1, bq = 0, U = 0, D = 17;
+        int avail = (wv_avail ? wv_avail : WV_WIDTH - WV_LEFT) - (first ? 0 : WV_INDENT), w = 0, i = i0, brk = -1, bq = 0, U = 0, D = 17;
         while(i < e->n) {
             int u, d, iw = wv_item(e, i, &u, &d), q = i > i0 ? wv_break_before(e, i) : 0;
             /* the best place, the later one of two as good; a better one wins only in the second half */
@@ -505,13 +511,13 @@ static void wv_draw_line(wvline_t const *l, int y, int hx)
         }
         if(nb) {
             buf[nb] = 0;
-            if(L >= 23 && L + 17 <= FR_H) x = os_text(FR_X + x, FR_Y + L, OSF_MENU, OS_BLACK, buf) - FR_X;
+            if(L >= wv_y0 && L + 17 <= (wv_y1 < 0 ? FR_H : wv_y1)) x = os_text(FR_X + x, FR_Y + L, OSF_MENU, wv_fg, buf) - FR_X;
             else x += os_text_width(OSF_MENU, buf);
             nb = 0;
         }
         if(!it) break;
         if(dot) {
-            if(L >= 23 && L + 17 <= FR_H) os_text(FR_X + x - WV_DOT, FR_Y + L, OSF_MENU, OS_BLACK, ".");
+            if(L >= wv_y0 && L + 17 <= (wv_y1 < 0 ? FR_H : wv_y1)) os_text(FR_X + x - WV_DOT, FR_Y + L, OSF_MENU, wv_fg, ".");
             x += os_text_width(OSF_MENU, ".") - 2 * WV_DOT;
             continue;
         }
@@ -519,7 +525,8 @@ static void wv_draw_line(wvline_t const *l, int y, int hx)
         one.it = (item_t *)it; one.n = 1; one.cap = 1;
         int w, u, d;
         m2_measure(&one, &w, &u, &d);
-        m2_draw(&one, x, L + wv_drop(it), NULL);
+        if(wv_fg != OS_BLACK) m2_draw_color(&one, x, L + wv_drop(it), wv_fg);
+        else m2_draw(&one, x, L + wv_drop(it), NULL);
         x += w;
     }
     if(l->rule) {                                   /* a dotted rule under the question */
@@ -527,6 +534,32 @@ static void wv_draw_line(wvline_t const *l, int y, int hx)
         for(int rx = 0; rx < FR_W - 8; rx += 2)
             if(ry >= WV_BODY - 2 && ry < FR_H) gint_vram[DWIDTH * (FR_Y + ry) + FR_X + rx] = OS_BLACK;
     }
+}
+
+/* UX9: the same lines for the setup forms' Result tab (working.h) */
+int wv_wrap(expr_t *e, wvline_t *L, int n, int max, int width)
+{
+    wv_avail = width;
+    wv_plain = true;
+    int n0 = n;
+    n = wv_lines(e, L, n, max, false);
+    wv_avail = 0;
+    wv_plain = false;
+    for(int i = n0; i < n; i++) L[i].x -= WV_LEFT;
+    return n;
+}
+int wv_line_h(wvline_t const *l) { return wv_h(l); }
+int wv_line_w(wvline_t const *l)
+{
+    int x = l->x;
+    for(int k = l->i0; k < l->i1; k++) { int u, d; x += wv_item(l->e, k, &u, &d); }
+    return x;
+}
+void wv_draw_at(wvline_t const *l, int x, int y, uint16_t fg, int y0, int y1)
+{
+    wv_fg = fg; wv_y0 = y0; wv_y1 = y1; wv_plain = true;
+    wv_draw_line(l, y, -x);
+    wv_fg = OS_BLACK; wv_y0 = 23; wv_y1 = -1; wv_plain = false;
 }
 
 static void wv_title(expr_t const *q, char *t, int size)
@@ -686,6 +719,7 @@ static void list_marker(int x, int L, uint16_t const *bits, bool left, bool lit)
             }
         }
 }
+void wv_scroll_mark(int x, int L, bool left) { list_marker(x, L, mark_right_line, left, false); }      /* UX9 (working.h) */
 static void list_row(entry_t *h, int y, int up, int down, int w, bool lit)
 {
     if(h->rscroll > list_scroll_max(w)) h->rscroll = list_scroll_max(w);
