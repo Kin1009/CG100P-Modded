@@ -594,6 +594,7 @@ static void invert(cx kernel, cx value, int s, int depth)
             } else { target = c_fn(F_ACOSH, value); solve_expr(c_add(inside, target), s, depth + 1); }
             break;
         case F_TANH: if(v == v && fabs(v) >= 1) return; target = v == v ? c_mul(c_rat(1, 2), c_fn(F_LN, c_div(c_add(ONE, value), c_sub(ONE, value)))) : c_fn(F_ATANH, value); break;
+        case F_FACT: return;                    /* UX8: n! = value is not solved */
         case F_ABS:
             if(v == v && v < 0) return;
             solve_expr(c_add(inside, value), s, depth + 1);

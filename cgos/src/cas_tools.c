@@ -75,7 +75,21 @@ static cx power_sum(int j, cx N)
 
 /* sum of f for s = lo .. hi (hi may be a letter): polynomials up to degree 4
    and geometric terms k c^(m s + q); the result factorised */
+static cx sumseries_sym(cx f, int s, cx lo, cx hi);
 cx cas_sumseries(cx f, int s, cx lo, cx hi)
+{
+    int e0 = cas_error;
+    cx r = sumseries_sym(f, s, lo, hi);
+    int64_t a, b;
+    if(r && !cas_error) return r;
+    /* UX8: a term the sum formulas do not cover (nCr, r!): whole-number limits, term by term */
+    if(!c_integer(lo, &a) || !c_integer(hi, &b) || b < a || b - a > 200) return r;
+    cas_error = e0;
+    cx t = ZERO;
+    for(int64_t i = a; i <= b && !cas_error; i++) t = c_add(t, cas_simplify(cas_subst(f, s, c_int(i))));
+    return cas_error ? 0 : t;
+}
+static cx sumseries_sym(cx f, int s, cx lo, cx hi)
 {
     cx g = cas_expand(f), terms[24], out[24];
     int n = c_type(g) == C_ADD ? c_n(g) : 1, no = 0;
@@ -1468,6 +1482,40 @@ int cas_factorthm(cx p, int s, cx a, cx *rem)
     return 0;
 }
 
+/* UX8: factorials in the step: each (k+c)! written as (k+m)! (k+m+1)...(k+c), m the smallest
+   c in the line, so that (k+1)!(k+2) and (k+2)! meet */
+static void fact_min(cx a, int K, int64_t *m, bool *any)
+{
+    if(c_type(a) == C_FN && c_kind(a) == F_FACT) {
+        int64_t c;
+        if(c_integer(cas_simplify(c_sub(c_arg(a, 0), c_sym(K))), &c)) { if(!*any || c < *m) *m = c; *any = true; }
+    }
+    for(int i = 0; i < c_n(a); i++) fact_min(c_arg(a, i), K, m, any);
+}
+static cx fact_shift(cx a, int K, int64_t m)
+{
+    if(c_type(a) == C_FN && c_kind(a) == F_FACT) {
+        int64_t c;
+        if(!c_integer(cas_simplify(c_sub(c_arg(a, 0), c_sym(K))), &c) || c <= m || c - m > 20) return a;
+        cx r = c_fn(F_FACT, c_add(c_sym(K), c_int(m)));
+        for(int64_t j = m + 1; j <= c; j++) r = c_mul(r, c_add(c_sym(K), c_int(j)));
+        return r;
+    }
+    int n = c_n(a);
+    if(!n || c_type(a) == C_NUM || c_type(a) == C_SYM || c_type(a) == C_FLT) return a;
+    cx v[n];
+    bool ch = false;
+    for(int i = 0; i < n; i++) { v[i] = fact_shift(c_arg(a, i), K, m); if(v[i] != c_arg(a, i)) ch = true; }
+    if(!ch) return a;
+    switch(c_type(a)) {
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: return c_prod(v, n);
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    }
+    return a;
+}
+
 /* sum of term(r) for r = 1..n = formula(n), by induction: 1 proved, 0 the
    step fails, -1 the base case fails. k is worked as K and shown as "k" */
 int cas_induct(cx term, int r, cx formula, int n)
@@ -1486,13 +1534,20 @@ int cas_induct(cx term, int r, cx formula, int n)
     cx next = cas_subst(term, r, c_add(c_sym(K), ONE));
     cx sum = c_add(fk, next);
     cas_work("Sum to k+1 = (sum to k) + term k+1 =", shown(sum));
+    cx want = cas_subst(formula, n, c_add(c_sym(K), ONE));
+    int64_t fm = 0;
+    bool facts = false;
+    fact_min(sum, K, &fm, &facts);
+    fact_min(want, K, &fm, &facts);
+    cx want_s = want;
+    if(facts) { sum = fact_shift(sum, K, fm); want_s = fact_shift(want, K, fm); }      /* UX8 */
     int e0 = cas_error;
     cx tog = cas_factor(cas_together(sum));
     if(cas_error || !tog) { cas_error = e0; tog = cas_together(sum); }
     cas_work("=", shown(tog));
-    cx want = cas_subst(formula, n, c_add(c_sym(K), ONE));
     cas_work("The formula with n=k+1:", shown(want));
-    if(!c_is(cas_simplify(cas_expand(c_sub(sum, want))), 0)) { cas_work("Not equal: the step fails", 0); return 0; }
+    if(facts && c_cmp(want, want_s)) cas_work("=", shown(want_s));
+    if(!c_is(cas_simplify(cas_expand(c_sub(sum, want_s))), 0)) { cas_work("Not equal: the step fails", 0); return 0; }
     cas_work("They are equal, so true for n=k+1", 0);
     cas_work("True for n=1; n=k gives n=k+1: true for all n\x12" "1 by induction", 0);
     return 1;

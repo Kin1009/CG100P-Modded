@@ -40,7 +40,21 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w);
    name, category row name and keywords; the pick is inserted like the
    Catalog's. Set catalog_behind first. False if nothing was inserted. */
 bool catalog_search(cursor_t *c);
-extern bool catalog_go_home;        /* PFIX4: the screen a search opened was left with HOME */
+extern bool catalog_go_home;
+extern bool catalog_fields;         /* UX8: set while a setup field searches (no screens are offered) */
+
+/* UX8: THE field editor's keys, one place for every setup field (the CG100+ forms of
+   x_eqx.c and x_formula.c, Casio's Solver line and coefficient cells): CATALOG opens the
+   Catalog and OK types the item at the cursor, SHIFT CATALOG the search (+ on; nothing
+   with + off, as on the OS), VARIABLE the Variable menu (A-Z, functions, lists...), every
+   other key as Calculate's line (keypad_type: SHIFT/ALPHA, templates, Ans, cursor keys).
+   behind: the screen under the popups. True: the key was used. CLIP/PASTE belong here. */
+bool field_type(cursor_t *c, int k, void (*behind)(void));
+/* UX8: a key that opens a popup in a field (CATALOG, VARIABLE): on a lit field that is
+   not being typed in, it starts the typing as a typed key does */
+bool field_popup_key(int k);
+/* UX8: on a lit field, a key that starts the typing besides eq_types_something's: the popup keys, ALPHA FORMAT (Ans) */
+bool field_starts(int k);        /* PFIX4: the screen a search opened was left with HOME */
 
 /* The Help page (help.c): CG100+'s commands in turn, signature and Catalog row name */
 bool cat_help_command(int k, char *sig, int size, char const **name);

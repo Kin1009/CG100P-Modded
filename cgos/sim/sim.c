@@ -335,6 +335,7 @@ int main(int argc, char **argv)
         sv = *end == ',' ? end + 1 : NULL;
     }
     if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
+    if(getenv("SIM_ANS")) ev_ans = ev_real(atof(getenv("SIM_ANS")));       /* UX8: Ans before the app starts */
     if(getenv("SIM_ABI")) ev_complex = 1;          /* UX3: Complex Mode a+bi (sim --cas) */
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"

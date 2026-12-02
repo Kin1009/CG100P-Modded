@@ -35,7 +35,7 @@ SEP = 'XTT ' + Y + 'EXE '            # dy/dx = xY
 D2 = '1 EXE MINUS 3 EXE 2 EXE '      # y'' - 3y' + 2y
 D2C = D2 + 'XTT EXE 0 EXE 1 EXE '    # = x, y(0)=0, y'(0)=1
 S2 = 'XTT PLUS 2 ' + Y + 'EXE 3 XTT PLUS 2 ' + Y + 'EXE '     # x'=x+2y, y'=3x+2y
-PROP = FD + 'EXE ' + N + 'EXE DOWN ' + N + 'EXE EXE DOWN EXE DOWN 1 0 0 EXE 5 EXE '   # dN/dT = -kN, rate 5 when N=100
+PROP = FD + 'EXE ' + N + 'EXE DOWN ' + N + 'EXE OK DOWN EXE DOWN 1 0 0 EXE 5 EXE '   # UX8: OK opens a choice (EXE moves on)   # dN/dT = -kN, rate 5 when N=100
 TANK = FD + 'DOWN EXE 1 0 0 EXE 3 EXE 2 EXE 6 EXE '
 FORCE = FD + 'DOWN DOWN EXE 2 EXE 1 0 MINUS 2 ' + V + 'EXE '
 RATES = FD + 'DOWN DOWN DOWN EXE ' + V + 'SHIFT LPAR SHIFT 7 ' + H + 'SQUARE EXE ' + V + 'EXE 5 EXE '
@@ -87,7 +87,7 @@ SCREENS = [
     ('form a DE popup', FD, E),
     ('proportional setup', FD + 'EXE', E),
     ('proportional descriptions', FD + 'EXE TOOLS EXE', E),
-    ('proportional rate choice', FD + 'EXE DOWN EXE', E),
+    ('proportional rate choice', FD + 'EXE DOWN OK', E),
     ('proportional filled', PROP, E),
     ('proportional result', PROP + 'NEXTTAB', E),
     ('proportional result tools', PROP + 'NEXTTAB TOOLS', E),
@@ -106,11 +106,11 @@ SCREENS = [
     ('tank solved from 0', TANK + SOLVE + 'DOWN 0 EXE 0 EXE NEXTTAB', E),
     ('forces setup', FD + 'DOWN DOWN EXE', E),
     ('forces descriptions', FD + 'DOWN DOWN EXE TOOLS EXE', E),
-    ('forces write-as choice', FD + 'DOWN DOWN EXE DOWN DOWN EXE', E),
-    ('forces V dV/dx', FORCE + 'EXE DOWN EXE NEXTTAB', E),
+    ('forces write-as choice', FD + 'DOWN DOWN EXE DOWN DOWN OK', E),
+    ('forces V dV/dx', FORCE + 'OK DOWN EXE NEXTTAB', E),
     ('forces dV/dT', FORCE + 'NEXTTAB', E),
-    ('forces second order', FORCE + 'EXE DOWN DOWN EXE NEXTTAB', E),
-    ('forces V dV/dx solved', FORCE + 'EXE DOWN EXE ' + SOLVE + 'DOWN 0 EXE 0 EXE NEXTTAB', E),
+    ('forces second order', FORCE + 'OK DOWN DOWN EXE NEXTTAB', E),
+    ('forces V dV/dx solved', FORCE + 'OK DOWN EXE ' + SOLVE + 'DOWN 0 EXE 0 EXE NEXTTAB', E),
     ('linked rates setup', FD + 'DOWN DOWN DOWN EXE', E),
     ('linked rates descriptions', FD + 'DOWN DOWN DOWN EXE TOOLS EXE', E),
     ('linked rates general', RATES + 'NEXTTAB', E),

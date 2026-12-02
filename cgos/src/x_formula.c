@@ -8,6 +8,7 @@
    nothing unknown left must then hold, which throws out the pairs that do not
    belong together. */
 #include "x_formula.h"
+#include "catalog.h"
 #include "x_freebody.h"
 #include "cas.h"
 #include "distmath.h"
@@ -2939,12 +2940,20 @@ solved:
 
 /* Type on the lit line; first: the key pressed, or -1 to edit what is there.
    An empty line makes the field unknown. True: HOME */
+static expr_t const *typing_e;          /* UX8: behind the field editor's popups */
+static cursor_t const *typing_c;
+static void draw_typing(void) { draw_form_with(typing_e, typing_c); }
 static bool enter(int first)
 {
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
     char before[96] = "";
-    if(first >= 0) keypad_type(&c, first);
+    typing_e = e;
+    typing_c = &c;
+    if(first >= 0) {
+        field_type(&c, first, draw_typing);       /* UX8: the one field editor (catalog.h) */
+        if(field_popup_key(first) && m2_empty(e)) { m2_free(e); return false; }
+    }
     else if(cs[line]) {
         m2_free(e);
         e = m2_copy(cs[line], NULL, 0);
@@ -3031,7 +3040,9 @@ static bool enter(int first)
         if(k == K_HOME) home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        typing_e = e;
+        typing_c = &c;
+        field_type(&c, k, draw_typing);
     }
     m2_free(e);
     return home;
@@ -3089,9 +3100,10 @@ static bool run_form(int which)
         else if(line == form->nf) {
             if(k == K_EXE || k == K_OK) result = execute();
         }
+        else if(k == K_EXE) line++;            /* UX8: one EXE flow: EXE moves down (the last field to Execute) */
         else if(k == K_DEL || k == K_AC) { cv[line] = NAN; if(cs[line]) m2_free(cs[line]); cs[line] = NULL; }
-        else if(k == K_EXE || k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
-        else if(eq_types_something(k)) { if(enter(k)) return true; }
+        else if(k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
+        else if(eq_types_something(k) || field_starts(k)) { if(enter(k)) return true; }
     }
 }
 

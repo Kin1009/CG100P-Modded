@@ -108,7 +108,7 @@ GS = GT + F14 + 'EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE SHIFT 7 EXE '         # Gr
 GS2 = GT + 'XTT SQUARE MINUS 1 EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE 3 EXE '
 NUM = EQ + D(6) + 'EXE '                                                       # Equation > Numerical Methods
 NR = NUM + 'DOWN EXE 2 XTT POW 3 RIGHT MINUS 4 XTT MINUS 3 EXE 3 EXE 3 EXE '  # f, x=3, Steps=3 (Q15)
-X0 = 'EXE UP EXE '                                                             # Start as: x0 (picked from the list)
+X0 = 'OK UP EXE '    # UX8: OK opens a choice (EXE moves on)                                                             # Start as: x0 (picked from the list)
 FP = NUM + 'DOWN DOWN EXE 2 PLUS FRAC 1 DOWN XTT RIGHT EXE 1 EXE 3 EXE '      # g = 2+1/x, x=1, Steps=3
 AREA_TXT = 'Area (crosses at %s/2) = 4%s' % (PI, PI)
 AREA_DEC = 'Area (crosses at 1.570796327) = 12.56637061'

@@ -206,7 +206,7 @@ SCREENS.update({
     'ux5_hint_filled': 'TOOLS 1 5 7 EXE UP',
     'ux5_hint_unknown': 'TOOLS 1 5 7 EXE',
     'ux5_hint_gone_after_del': 'TOOLS 1 5 7 EXE UP DEL',
-    'ux5_exe_on_unknown_types': 'TOOLS 1 5 7 EXE EXE 5',
+    'ux5_exe_on_unknown_types': 'TOOLS 1 5 7 EXE OK 5',     # UX8: OK opens a field (EXE moves on)
     'ux5_moments_aqa': MOM_AQA,
     'ux5_moments_aqa_result': MOM_AQA + ' NEXTTAB',
     'ux5_moments_aqa_decimal': MOM_AQA + ' NEXTTAB FORMAT',

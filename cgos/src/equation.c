@@ -22,6 +22,7 @@
    root) with the value ending at x1 + 1, brackets at x 39 and x1 + 7; the
    selected value exactly at the bottom right (ending at x 384). */
 #include "equation.h"
+#include "catalog.h"
 #include "vars.h"
 #include "eqapp.h"
 #include "x_eqx.h"
@@ -533,14 +534,8 @@ static int evaluate(expr_t const *e, value_t *out)
     return rc;
 }
 
-/* The VARIABLE key: the shared menu, dimming the whole frame as this app's
-   popups do */
-static void variables(cursor_t *c, void (*behind)(void))
-{
-    varmenu_whole_frame = true;
-    varmenu_run(c, behind);
-    varmenu_whole_frame = false;
-}
+/* (UX8: the VARIABLE and CATALOG keys go through field_type, catalog.h, which dims the
+   whole frame as this app's popups do) */
 
 /* The line being typed, behind the popup */
 static expr_t const *typing_e;
@@ -559,8 +554,11 @@ static void edit_cell(int first)
     /* the line as it was filled in: left unchanged, the cell keeps its value
        to full precision (a fraction stays a fraction) */
     char before[200] = "";
-    if(first == K_VARIABLE) {
-        variables(&c, draw_editor);
+    typing_e = e;
+    typing_c = &c;
+    if(field_popup_key(first)) {
+        /* UX8: CATALOG and VARIABLE open over the editor, as on the OS (tests/ux8_ref) */
+        field_type(&c, first, draw_editor);
         if(m2_empty(e)) { m2_free(e); return; }
     }
     else if(first >= 0) keypad_type(&c, first);
@@ -592,13 +590,7 @@ static void edit_cell(int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k == K_VARIABLE) {
-            typing_e = e;
-            typing_c = &c;
-            variables(&c, draw_typing);
-            continue;
-        }
-        keypad_type(&c, k);
+        field_type(&c, k, draw_typing);         /* UX8: the one field editor (catalog.h) */
     }
     m2_free(e);
 }
@@ -963,7 +955,7 @@ static void key_editor(int k)
         if(k == K_DOWN && t->col + 3 <= t->num) t->col += 3;
     }
     if(k == K_TOOLS) editor_tools();
-    else if(k == K_VARIABLE) edit_cell(K_VARIABLE);
+    else if(field_popup_key(k)) edit_cell(k);           /* UX8: CATALOG too (the OS opens it) */
     else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
     else if(eq_types_something(k)) edit_cell(k);
 }
