@@ -477,4 +477,19 @@ stat-trace 6:DOWN 216066
 stat-trace 7:BACK 1307720
 stat-trace 8:RIGHT 1300419
 stat-trace 9:PLUS 1166067
-stat-trace 10:MINUS 1301476
+stat-trace 10:MINUS 1301476stat-reggraph 1:TOOLS 2540770
+stat-reggraph 2:DOWN 187142
+stat-reggraph 3:DOWN 155705
+stat-reggraph 4:UP 155284
+stat-reggraph 5:BACK 1634999
+stat-reggraph 6:TOOLS 2540769
+stat-reggraph 7:1 2677678
+stat-reggraph 8:DOWN 203901
+stat-reggraph 9:UP 203224
+stat-reggraph 10:BACK 1635031
+stat-reggraph 11:BACK 1634938
+stat-reggraph 12:PREVTAB 1575997
+stat-reggraph 13:TOOLS 2442452
+stat-reggraph 14:DOWN 190333
+stat-reggraph 15:UP 189659
+stat-reggraph 16:BACK 1576209

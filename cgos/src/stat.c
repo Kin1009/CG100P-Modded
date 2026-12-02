@@ -84,7 +84,8 @@ double tlevel = 0.05;                   /* CG100+: the conclusion's Level */
 int tdata_tail;                         /* 0 not equal, 1 less, 2 greater */
 
 static int out_kind;                    /* what SC_OUT shows */
-enum { O_CALC, O_GRAPH, O_TEST, O_INTERVAL, O_GRESULT, O_TGRAPH };   /* TGRAPH: a test's graph */
+enum { O_CALC, O_GRAPH, O_TEST, O_INTERVAL, O_GRESULT, O_TGRAPH,     /* TGRAPH: a test's graph */
+       O_RGRAPH };      /* ST3: the Results' "Regression Graph" tab */
 static int otop;
 
 //--- Drawing helpers -----------------------------------------------------------
@@ -1291,7 +1292,8 @@ static gwin_t st3_view;
 static double st3_xscl, st3_yscl;       /* the View Window's scales; 0: the OS's own */
 static void st3_view_apply(void);
 static void st3_reset(void), st3_trace(void), st3_ycal(void), st3_view_window(void), st3_zoom_item(int q),
-    st3_graph_key(int k);
+    st3_graph_key(int k), st3_rgraph_tools(void), st3_rgraph_key(int k), st3_open_rgraph(void), st3_pick_calc(void),
+    st3_save_function(void);
 /* Graph&Table's helpers (gt.h's PX1 / PY1 are not this file's, so only these) */
 void gt_pointer(int cx, int cy, uint16_t c);
 void gt_readout(int x, int y, uint16_t c, char const *t);
@@ -1803,9 +1805,11 @@ static void draw_graph(void)
     else if(!st3_bare) gt_full_peek();
 }
 
+static void st3_draw_rgraph(void);
 static void draw_out(void)
 {
     if(out_kind == O_GRAPH) { draw_graph(); if(st3_full) gt_full_marks(); }
+    else if(out_kind == O_RGRAPH) { st3_draw_rgraph(); if(st3_full) gt_full_marks(); }
     else if(out_kind == O_TGRAPH) st_graph_draw();
     else if((out_kind == O_TEST || out_kind == O_INTERVAL) && st_view == SV_TABLE) st_table_draw();
     else draw_text_results();
@@ -1990,6 +1994,7 @@ static void result_tools(void)
         "Save Residuals in List" };
     while(1) {
         int r = labels_menu("Tools", t, ctype >= C_REG0 ? 3 : 1, 1u, draw_text_results);
+        if(r == 1) { st3_save_function(); return; }     /* ST3 */
         if(r != 0) return;
         popitem_t it[13];
         for(int i = 0; i < 13; i++) {
@@ -2050,9 +2055,10 @@ static void graph_tools(void)
 static void out_tools(void)
 {
     if(out_kind == O_GRESULT) { result_tools(); return; }
+    if(out_kind == O_RGRAPH) { st3_rgraph_tools(); return; }
     if(out_kind == O_CALC) {
         static char const *const t[2] = { "Save Function", "Save Residuals in List" };
-        if(ctype >= C_REG0) labels_menu("Tools", t, 2, 0, draw_text_results);
+        if(ctype >= C_REG0 && labels_menu("Tools", t, 2, 0, draw_text_results) == 0) st3_save_function();   /* ST3 */
         return;
     }
     if(out_kind == O_TEST || out_kind == O_INTERVAL) { st_result_tools(); return; }
@@ -2588,6 +2594,8 @@ static void key_out(int k)
         return;
     }
     /* (measured: BACK leaves this tab as it is) */
+    if(out_kind == O_RGRAPH) { st3_rgraph_key(k); return; }
+    if(out_kind == O_GRESULT && k == K_NEXTTAB) { st3_open_rgraph(); return; }
     if(out_kind == O_GRESULT && (k == K_PREVTAB || k == K_NEXTTAB)) {
         out_kind = O_GRAPH;
         return;
@@ -2595,6 +2603,7 @@ static void key_out(int k)
     if(out_kind == O_GRESULT && k == K_BACK) return;
     if(out_kind == O_GRAPH && k == K_NEXTTAB && graph_tabs() == TB_GRAPH_MORE) {
         graph_results(graph_calc_type());
+        st3_pick_calc();        /* ST3: "Select Type of Statistics" over it (measured) */
         return;
     }
     if(k == K_BACK || k == K_PREVTAB) { screen = SC_SETUP; if(gsel >= 0) rtop = 0; return; }
@@ -3083,4 +3092,143 @@ static void st3_ycal(void)
     }
     st3_drop_picture();
     st3_full = true;
+}
+
+
+//--- ST3: from a graph to its numbers ------------------------------------------------------
+/* Measured on OS 02.20 (emulator, 2 Dec 2026), Graph1 Scatter: > on the Graph tab
+   opens "Select Type of Statistics" (2-Variable ticked) over the Results tab;
+   a pick shows that calculation. > on Results opens "Regression Graph": the
+   scatter plot with the chosen regression drawn over it in the graph's colour.
+   Its Tools: Draw Regression Graph (a list of the 11 regressions: another one
+   drawn over it, the tab bar goes), Draw Function, Trace, Zoom, View Window,
+   Sketch, Graph Solve. Results > Tools > Save Function: "Save Function" with
+   y1: .. y20:. */
+static int st3_rg_extra = -1;           /* Draw Regression Graph's choice (a REG_ type), or -1 */
+
+static void st3_pick_calc(void)
+{
+    popitem_t it[13];
+    for(int i = 0; i < 13; i++) {
+        it[i].label = calc_list[i + 1];
+        it[i].value = NULL;
+        it[i].flags = POP_CHECK_ANY | (i + 1 == ctype ? POP_CHECK : 0);
+    }
+    int q = menu("Select Type of Statistics", it, 13, ctype - 1, draw_text_results);
+    if(q >= 0) graph_results(q + 1);
+}
+
+/* the graph type that draws regression ty (a+bx: the same line as ax+b) */
+static int st3_reg_graph(int ty)
+{
+    static int const kind[] = { REG_AXB, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
+        REG_EXPE, REG_EXPAB, REG_POWER, REG_SIN, REG_LOGISTIC };
+    if(ty == REG_ABX) return G_LINEAR;
+    for(int i = 0; i < 11; i++) if(kind[i] == ty) return G_LINEAR + i;
+    return G_NONE;
+}
+
+static void st3_overlay(int ty)
+{
+    graph_t g = graphs[drawn];
+    g.type = st3_reg_graph(ty);
+    if(g.type != G_NONE) plot_graph(&g, false);
+}
+
+static void st3_draw_rgraph(void)
+{
+    blank();
+    status_bar();
+    bool first = true;
+    for(int i = 0; i < 3; i++)
+        if(graphs[i].type != G_NONE) {
+            if(first) drawn = i;
+            plot_graph(&graphs[i], first);
+            first = false;
+        }
+    if(ctype >= C_REG0) st3_overlay(ctype - C_REG0);
+    if(st3_rg_extra >= 0) st3_overlay(st3_rg_extra);
+    if(st3_full) { if(!st3_bare) gt_full_peek(); return; }
+    /* "Results | Regression Graph", the second one chosen */
+    stat_tabs_test(1);
+    bar(212, at_bottom(195), 336, at_bottom(214), OS_WHITE);
+    put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(195), OSF_MENU,
+             OS_BLACK, "Regression Graph");
+}
+
+static void st3_open_rgraph(void)
+{
+    st3_rg_extra = -1;
+    st3_full = false;
+    st3_vcustom = false;
+    out_kind = O_RGRAPH;
+}
+
+static void st3_rgraph_key(int k)
+{
+    if(k == K_PREVTAB) { out_kind = O_GRESULT; st3_full = false; st3_vcustom = false; return; }
+    if(k == K_TOOLS) { st3_rgraph_tools(); return; }
+    st3_graph_key(k);
+}
+
+static void st3_rgraph_tools(void)
+{
+    static char const *const a[7] = { "Draw Regression Graph", "Draw Function", "Trace", "Zoom",
+        "View Window", "Sketch", "Graph Solve" };
+    static char const *const zooms[9] = { "Zoom Box", "Zoom In", "Zoom Out", "Zoom Square",
+        "Zoom Integer", "Zoom Round", "Zoom Original", "Zoom In/Out Factors", "Zoom Previous" };
+    static int const kind[11] = { REG_AXB, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
+        REG_EXPE, REG_EXPAB, REG_POWER, REG_SIN, REG_LOGISTIC };
+    char const *regs[11];
+    for(int i = 0; i < 11; i++) regs[i] = calc_list[C_REG0 + kind[i]];
+    int r = labels_menu("Tools", a, 7, (1u << 0) | (1u << 3) | (1u << 5) | (1u << 6), st3_draw_rgraph);
+    if(r == 0) {
+        int q = labels_menu("Tools > Draw Regression Graph", regs, 11, 0, st3_draw_rgraph);
+        if(q >= 0) { st3_rg_extra = kind[q]; st3_full = true; }
+    }
+    else if(r == 2) st3_trace();
+    else if(r == 3) {
+        int q = labels_menu("Tools > Zoom", zooms, 9, 0, st3_draw_rgraph);
+        if(q >= 0) st3_zoom_item(q);
+    }
+    else if(r == 4) st3_view_window();
+    else if(r == 6) st3_ycal();
+}
+
+/* Results > Tools > Save Function: the straight-line forms (ax+b, a+bx,
+   Med-Med) into the y memory picked; the others are not built */
+static void st3_put_number(cursor_t *c, double v)
+{
+    char t[32];
+    ev_num_text(v, 10, NEG, t, sizeof t);
+    for(char const *s = t; *s; s++) m2_insert_char(c, (uint8_t)*s);
+}
+
+static void st3_save_function(void)
+{
+    int t = ctype - C_REG0;
+    if(t != REG_AXB && t != REG_ABX && t != REG_MEDMED) return;
+    static char rows[20][40];
+    static char labels[20][8];
+    popitem_t it[20];
+    for(int i = 0; i < 20; i++) {
+        snprintf(labels[i], sizeof labels[i], "\xe6\xf1%d:", i + 1);
+        rows[i][0] = 0;
+        if(!vars_fn_empty(i)) vars_fn_text(i, 0, rows[i], sizeof rows[i]);
+        it[i] = (popitem_t){ labels[i], rows[i], 0 };
+    }
+    int q = menu("Save Function", it, 20, 0, draw_text_results);
+    if(q < 0) return;
+    expr_t *e = m2_new(NULL, 0, false);
+    if(!e) return;
+    cursor_t c = { e, 0 };
+    st3_put_number(&c, reg.a);          /* a x + b, or a + b x */
+    if(t != REG_ABX) m2_insert_char(&c, 0x90);
+    m2_insert_char(&c, reg.b < 0 ? '-' : '+');
+    st3_put_number(&c, fabs(reg.b));
+    if(t == REG_ABX) m2_insert_char(&c, 0x90);
+    vars_fnattr_t a = vars_fn_attr(q);
+    if(vars_fn_empty(q)) a = (vars_fnattr_t){ 0, 0, 0, (uint8_t)("\1\2\4\3\0"[q % 5]), 1 };
+    vars_set_fn(q, a, e, NULL);
+    m2_free(e);
 }

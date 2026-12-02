@@ -217,6 +217,16 @@ case('st3_zoomin', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB TOOLS 2 BACK RIGHT P
 case('st3_zoomout', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB TOOLS 2 BACK RIGHT PLUS MINUS"))
 case('st3_zoom_menu', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB TOOLS 2 BACK RIGHT PLUS MINUS TOOLS 3"))
 case('st3_vw_back', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB TOOLS 2 BACK RIGHT PLUS MINUS TOOLS 4 BACK"))
+# ST3: from the graph to its numbers: > opens "Select Type of Statistics", 2 = LinearReg,
+# > again the Regression Graph tab, its Tools, Results > Tools > Save Function
+case('st3_calcpick_lin', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB NEXTTAB 2"))
+case('st3_reggraph', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB NEXTTAB 2 NEXTTAB"))
+case('st3_drawreg_menu', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB NEXTTAB 2 NEXTTAB TOOLS 1"))
+case('st3_drawreg', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB NEXTTAB 2 NEXTTAB TOOLS 1 1"))
+case('st3_reggraph_tools', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB NEXTTAB 2 NEXTTAB TOOLS 1 1 TOOLS"))
+case('st3_reggraph_back', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB NEXTTAB 2 NEXTTAB TOOLS 1 1 TOOLS BACK PREVTAB"))
+case('st3_result_tools', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB NEXTTAB 2 NEXTTAB TOOLS 1 1 TOOLS BACK PREVTAB TOOLS"))
+case('st3_savefn', ST3L + K("NEXTTAB PGUP PGUP OK 2 NEXTTAB NEXTTAB 2 NEXTTAB TOOLS 1 1 TOOLS BACK PREVTAB TOOLS 2"))
 
 def q(im):
     a = np.asarray(im, int)
