@@ -24,6 +24,7 @@
 #include "equation.h"
 #include "vars.h"
 #include "eqapp.h"
+#include "x_eqx.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -278,16 +279,29 @@ static void show_root(value_t re, value_t im, bool decimal, expr_t *out)
 
 static char const *const type_names[3] = { "Simultaneous", "Polynomial", "Solver" };
 
+/* TPL1: with CG100+'s extras the list goes on below Solver (x_eqx.c) and scrolls */
+static int ntypes(void) { return os_extras ? 3 + XQ_NTYPES : 3; }
+static int ttop;
+
 static void draw_type(void)
 {
     eq_blank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, "Equation");
-    for(int k = 0; k < 3; k++) {
-        int y = 48 + 48 * k;
+    int nt = ntypes();
+    if(tsel < ttop) ttop = tsel;
+    if(tsel > ttop + 2) ttop = tsel - 2;
+    for(int r = 0; r < 3 && ttop + r < nt; r++) {
+        int k = ttop + r, y = 48 + 48 * r;
         bool s = (k == tsel);
         if(s) eq_bar(0, y, at_right(378), y + 47, OS_BLACK);
-        eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, type_names[k]);
-        part(at_right(295), y, &img_eq_icons, 0, 48 * (k + (s ? 3 : 0)), 84, 48);
+        eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, k < 3 ? type_names[k] : xq_type_name(k - 3));
+        if(k < 3) part(at_right(295), y, &img_eq_icons, 0, 48 * (k + (s ? 3 : 0)), 84, 48);
+        else xq_type_icon(k - 3, at_right(295), y, s);
+    }
+    if(nt > 3) {                        /* the Solver's scroll bar, by rows */
+        int y0 = 48 + 144 * ttop / nt, y1 = 48 + 144 * (ttop + 3) / nt - 1;
+        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
+        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
     }
     eq_tab_bar(TB_TYPE);
     if(tsel != TYPE_SIMUL) {
@@ -889,6 +903,7 @@ static bool forward(int k) { return k == K_OK || k == K_EXE || k == K_RIGHT || k
 
 static void open_type(void)
 {
+    if(tsel >= 3) { if(xq_run(tsel - 3, draw_type)) go_home = true; return; }
     type = tsel;
     if(type == TYPE_SOLVER) {
         solver_open();
@@ -903,8 +918,8 @@ static void open_type(void)
 static void key_type(int k)
 {
     if(k == K_TOOLS && os_extras) { bool x_formula_menu(void (*)(void)); go_home = x_formula_menu(draw_type); }
-    if(k == K_UP) tsel = (tsel + 2) % 3;
-    if(k == K_DOWN) tsel = (tsel + 1) % 3;
+    if(k == K_UP) tsel = (tsel + ntypes() - 1) % ntypes();
+    if(k == K_DOWN) tsel = (tsel + 1) % ntypes();
     if(forward(k)) open_type();
 }
 

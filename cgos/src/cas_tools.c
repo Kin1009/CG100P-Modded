@@ -140,7 +140,7 @@ cx cas_newton(cx f, int s, cx x0, int n)
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
     if(!isfinite(x) || n < 1 || n > 20) return 0;
     cas_work("f'(x)=", d);
-    cas_work("x(n+1) = x(n) - f(x(n))/f'(x(n))", 0);
+    cas_work("Each step: new x = x - f(x)/f'(x)", 0);     /* TPL1: then each step with its numbers, as a mark scheme writes it */
     int k = 0;
     it[k++] = c_flt(x);
     for(int i = 0; i < n; i++) {
@@ -149,6 +149,15 @@ cx cas_newton(cx f, int s, cx x0, int n)
         if(!isfinite(fv) || !isfinite(dv)) { cas_work("f or f' has no value here: it fails", 0); break; }
         if(dv == 0) { cas_work("f'(x)=0 here: it fails (a turning point)", 0); break; }
         double nx = x - fv / dv;
+        {
+            char t[80], sub[12];
+            int sl = 0, m = k + 1;          /* x0 is called x1 (the field's name) */
+            char dg[6];
+            snprintf(dg, sizeof dg, "%d", m);
+            for(char const *p = dg; *p && sl < 9; p++) sl += snprintf(sub + sl, sizeof sub - sl, *p == '1' ? "\xe5\xd1" : "\xe7%c", *p);
+            snprintf(t, sizeof t, "x%s = \x06" "0 - \x01\x06" "1\x02\x06" "2\x03 = \x06" "3", sub);
+            cas_work_text("", t, (cx[]){ c_flt(x), c_flt(fv), c_flt(dv), c_flt(nx) }, 4);
+        }
         it[k++] = c_flt(nx);
         if(fabs(nx - x) < 1e-12 * (1 + fabs(nx))) { x = nx; break; }
         if(fabs(nx) > 1e12) { cas_work("The iterates grow: it diverges", 0); break; }

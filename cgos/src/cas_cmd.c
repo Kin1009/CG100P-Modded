@@ -1057,7 +1057,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         if(cas_error == CAS_MEMORY) { *code = EV_MATH; ev_reason = "The expression is too large to work on"; }
         return true;
     }
-    cas_set_ans(r);
+    cas_last = r;
+    if(!cas_keep_ans) cas_set_ans(r);
     work_ascending = ascending;
     cas_show_ascending = ascending;
     cas_show(r, out);
@@ -1240,6 +1241,8 @@ static cx to_dec(cx a)
     double d = cas_eval(a, NULL);
     return isfinite(d) ? c_flt(d) : a;
 }
+cx cas_to_decimal(cx a) { return to_dec(a); }
+
 bool cas_line_decimal(expr_t *out)
 {
     if(!cas_ans_symbolic()) return false;
@@ -1325,9 +1328,13 @@ bool cas_expr_decimal(expr_t const *in, expr_t *out)
     return true;
 }
 
+bool cas_keep_ans;
+cx cas_last;
+
 bool cas_line(char const *ascii, expr_t *out, int *code)
 {
     cas_note[0] = 0;
+    cas_last = 0;
     cas_work_reset();
     cas_work_rows = NULL;
     cas_work_nrows = 0;
