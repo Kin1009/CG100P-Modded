@@ -104,7 +104,7 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "De
            ('seriesx()', 'Series From Known Results', ''), ('binterm()', 'Binomial: Term in x^k', ''),
            ('dsolvec()', "2nd-Order DE: Any Conditions", ''), ('dsolvesys()', "Coupled DEs: dx/dt, dy/dt", ''),
            ('intsub()', 'Integral: Substitution', ''), ('intparts()', 'Integral: By Parts', ''), ('intform()', 'Integral: Match Form', ''),
-           ('meanval()', 'Mean Value of f', ''), ('rmsval()', 'RMS Value of f', ''),
+           ('meanval()', 'Mean Value of f', ''), ('rmsval()', 'RMS Value of f', ''), ('smallangle()', 'Small Angles', ''),
            ('deprop()', 'Form DE: Proportional', ''), ('detank()', 'Form DE: Tank', ''), ('deforce()', 'Form DE: Forces (F=ma)', ''), ('derates()', 'Form DE: Linked Rates', '')]
 # the category's rows, in the order calc.c had them
 ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'trigsolve()', 'simult()', 'partfrac()',
@@ -112,7 +112,7 @@ ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'trigsolve()', 'si
 # CG100+'s second category
 CALC_ORDER = ['diff()', 'integrate()', 'binomial()', 'series()', 'sumseries()', 'dsolve()', 'dsolve2()', 'dsolvec()', 'dsolvesys()',
               'statpts()', 'fnrange()', 'firstp()', 'parea()', 'implicit()', 'paramdiff()', 'limit()', 'newton()', 'fixedpt()', 'trap()', 'signchange()', 'cis()', 'cisbin()', 'seriesx()', 'binterm()',
-              'intsub()', 'intparts()', 'intform()', 'meanval()', 'rmsval()', 'deprop()', 'detank()', 'deforce()', 'derates()']
+              'intsub()', 'intparts()', 'intform()', 'meanval()', 'rmsval()', 'deprop()', 'detank()', 'deforce()', 'derates()', 'smallangle()']
 # then the inequality signs: Symbol's own items under CG100+'s names
 ALG_SIGNS = [('Less Than (<)', '<'), ('Greater Than (>)', '>'), ('Less or Equal (\x10)', '\x10'),
              ('Greater or Equal (\x12)', '\x12')]
@@ -196,6 +196,7 @@ HELP = {
  'intform': ('function:x:what to integrate,*', 'integration show printed'),
  'meanval': ('function:e,from:v,to:v,?printed value:x:to check', 'average integral'),
  'rmsval': ('function:e,from:v,to:v,?printed value:x:to check', 'root mean square'),
+ 'smallangle': ('function:e:with sin cos tan of kx,?variable:s:' + VT, 'small angle approximation approx sin cos tan theta'),
  'deprop': ('quantity:x:its letter,rate:x:its rate is proportional to this,sign:x:1 or 2; with - if it falls,*', 'differential equation proportional growth decay'),
  'detank': ('volume:x:a letter or a number,in:x:flow in,out:x:flow out,solute:x:solute coming in,?printed:x:the printed equation', 'differential equation mixing salt'),
  'deforce': ("mass:x:like 2 or m,forces:x:their sum: like 10-2V,form:x:1 dV/dT 2 VdV/dx 3 x'' 4 d(V" + SQ + ")/dx,?printed:x:the printed equation", 'differential equation newton resistance'),

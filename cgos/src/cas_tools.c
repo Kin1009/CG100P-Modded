@@ -526,9 +526,239 @@ static cx sin2_out(cx a)
     return a;
 }
 
+/* PFIX1: an equation to an equation by taking ln (log, or e / 10 to the power) of both sides, with the log laws */
+static bool lt_free(cx a)                   /* no letters (numbers, pi, e, ln of numbers) */
+{
+    for(int q = 0; q < S_PI; q++) if(!c_free_of(a, q)) return false;
+    return true;
+}
+
+/* a = k ln(P), k free of letters */
+static bool ln_side(cx a, cx *k, cx *P)
+{
+    if(c_type(a) == C_FN && c_kind(a) == F_LN) { *k = ONE; *P = c_arg(a, 0); return !lt_free(*P); }
+    if(c_type(a) != C_MUL) return false;
+    cx kk = ONE, p = 0;
+    for(int i = 0; i < c_n(a); i++) {
+        cx f = c_arg(a, i);
+        if(c_type(f) == C_FN && c_kind(f) == F_LN && !p && !lt_free(f)) { p = c_arg(f, 0); continue; }
+        if(!lt_free(f)) return false;
+        kk = c_mul(kk, f);
+    }
+    if(!p) return false;
+    *k = kk; *P = p;
+    return true;
+}
+
+/* a = c ln(z), c anything (n ln x) */
+static bool ln_term(cx a, cx *c, cx *z)
+{
+    cx k = ONE, p = 0;
+    for(int i = 0; i < (c_type(a) == C_MUL ? c_n(a) : 1); i++) {
+        cx f = c_type(a) == C_MUL ? c_arg(a, i) : a;
+        if(c_type(f) == C_FN && c_kind(f) == F_LN && !p) p = c_arg(f, 0);
+        else k = c_mul(k, f);
+    }
+    if(!p) return false;
+    *c = k; *z = p;
+    return true;
+}
+
+/* "ln", "log" (k = 1/ln 10), else NULL */
+static char const *ln_name(cx k)
+{
+    if(c_is(k, 1)) return "ln";
+    int e0 = cas_error;
+    bool ten = c_is(cas_simplify(c_mul(k, c_fn(F_LN, c_int(10)))), 1);
+    cas_error = e0;
+    return ten ? "log" : NULL;
+}
+
+static bool neg_lead(cx a)
+{
+    if(c_type(a) == C_NUM) return c_float(a) < 0;
+    return c_type(a) == C_MUL && c_type(c_arg(a, 0)) == C_NUM && c_float(c_arg(a, 0)) < 0;
+}
+
+typedef struct { char t[100]; int n; cx ref[CAS_WORK_REFS]; int nr; bool ok; } lt_text_t;
+static void lt_put(lt_text_t *o, char const *s)
+{
+    while(*s) { if(o->n >= (int)sizeof o->t - 1) { o->ok = false; return; } o->t[o->n++] = *s++; }
+    o->t[o->n] = 0;
+}
+static void lt_ref(lt_text_t *o, cx v)
+{
+    if(o->nr >= CAS_WORK_REFS) { o->ok = false; return; }
+    char r[3] = { 6, (char)('0' + o->nr), 0 };
+    o->ref[o->nr++] = v;
+    lt_put(o, r);
+}
+
+/* the start rearranged to P = Q, then L of both sides, split by the log laws, to the target (k L(P) = T2) */
+static int log_take(cx l, cx P, cx k, cx T2, cx r)
+{
+    char const *L = ln_name(k);
+    if(!L) return -1;
+    int e0 = cas_error;
+    cx Q = 0;
+    bool moved = false;
+    if(c_is(cas_expand(c_sub(c_arg(l, 0), P)), 0)) Q = c_arg(l, 1);
+    else if(c_is(cas_expand(c_sub(c_arg(l, 1), P)), 0)) Q = c_arg(l, 0);
+    else {
+        for(int side = 0; side < 2 && !Q; side++) {          /* theta = 21 - A e^(-kt): 21 - theta = A e^(-kt) */
+            cx a = c_arg(l, side);
+            if(c_type(a) != C_SYM || c_free_of(P, c_kind(a))) continue;
+            cx q = cas_expand(cas_subst(P, c_kind(a), c_arg(l, 1 - side)));
+            if(!cas_error && c_free_of(q, c_kind(a))) Q = q;
+            cas_error = e0;
+        }
+        for(int v = 0; v < S_PI && !Q; v++) {
+            if(c_free_of(P, v) || c_free_of(l, v)) continue;
+            int nw = cas_work_n();
+            cx sol = cas_solve(l, v);
+            cas_work_trim(nw);
+            if(!sol || cas_error || c_type(sol) != C_LIST || c_n(sol) != 1) { cas_error = e0; continue; }
+            cx q = cas_expand(cas_subst(P, v, c_arg(sol, 0)));
+            if(!cas_error && c_free_of(q, v)) Q = q;
+            cas_error = e0;
+        }
+        moved = true;
+    }
+    if(!Q || cas_error) return -1;
+    /* the log laws, factor by factor: ln(A e^(-kt)) = ln A + ln e^(-kt) = ln A - kt */
+    int nf = c_type(Q) == C_MUL ? c_n(Q) : 1;
+    if(nf > 6) return -1;
+    cx fac[6], co[6], ar[6], S = ZERO;
+    bool laws = nf > 1;
+    for(int i = 0; i < nf; i++) {
+        cx f = fac[i] = c_type(Q) == C_MUL ? c_arg(Q, i) : Q;
+        co[i] = ONE; ar[i] = f;
+        if(c_type(f) == C_NUM && c_float(f) <= 0) return -1;
+        if(c_type(f) == C_POW) {
+            cx b = c_arg(f, 0);
+            if(c_type(b) == C_NUM && c_float(b) <= 0) return -1;
+            co[i] = c_arg(f, 1);
+            ar[i] = c_type(b) == C_SYM && c_kind(b) == S_E && L[1] == 'n' ? 0 : b;
+            laws = true;
+        }
+        S = c_add(S, ar[i] ? c_mul(co[i], c_fn(F_LN, ar[i])) : co[i]);
+    }
+    if(cas_error) return -1;
+    if(!c_is(cas_simplify(cas_expand(c_sub(c_mul(k, S), T2))), 0) || cas_error) { cas_error = e0; return -1; }
+    cas_work("Start:", l);
+    if(moved) cas_work("Rearrange:", c_rel(R_EQ, Q, P));
+    char lab[40];
+    snprintf(lab, sizeof lab, "Take %s of both sides:", L);
+    lt_text_t o = { .ok = true };
+    lt_put(&o, L); lt_put(&o, "(\x06" "0) = "); lt_put(&o, L); lt_put(&o, "(\x06" "1)");
+    o.ref[0] = Q; o.ref[1] = P; o.nr = 2;
+    cas_work_text(lab, o.t, o.ref, o.nr);
+    if(laws) {
+        lt_text_t a = { .ok = true }, b = { .ok = true };
+        for(int i = 0; i < nf; i++) {
+            if(i) lt_put(&a, " + ");
+            lt_put(&a, L); lt_put(&a, " "); lt_ref(&a, fac[i]);
+            bool ng = neg_lead(co[i]);
+            cx c = ng ? c_neg(co[i]) : co[i];
+            lt_put(&b, i ? (ng ? " - " : " + ") : ng ? "\x87" : "");
+            if(!ar[i]) { lt_ref(&b, c); continue; }
+            if(!c_is(c, 1)) {
+                if(c_type(c) == C_ADD) { lt_put(&b, "("); lt_ref(&b, c); lt_put(&b, ")"); }
+                else lt_ref(&b, c);
+                lt_put(&b, " ");
+            }
+            lt_put(&b, L); lt_put(&b, " "); lt_ref(&b, ar[i]);
+        }
+        lt_put(&a, " = "); lt_put(&a, L); lt_put(&a, " "); lt_ref(&a, P);
+        lt_put(&b, " = "); lt_put(&b, L); lt_put(&b, " "); lt_ref(&b, P);
+        if(!a.ok || !b.ok) return -1;
+        cas_work_text(nf > 1 ? "Log laws:" : "Log of a power:", a.t, a.ref, a.nr);
+        cas_work_text("", b.t, b.ref, b.nr);
+    }
+    if(L[1] == 'o') {
+        /* log base 10 written as log: log Y = log A + N log X */
+        lt_text_t g = { .ok = true };
+        lt_put(&g, "log "); lt_ref(&g, P); lt_put(&g, " = ");
+        cx T = cas_expand(T2);
+        int n = c_type(T) == C_ADD ? c_n(T) : 1;
+        for(int i = 0; i < n && g.ok; i++) {
+            cx t = c_mul(c_type(T) == C_ADD ? c_arg(T, i) : T, c_fn(F_LN, c_int(10))), c = ONE, z = 0;
+            bool ng = neg_lead(t);
+            if(ng) t = c_neg(t);
+            lt_put(&g, i ? (ng ? " - " : " + ") : ng ? "\x87" : "");
+            for(int j = 0; j < (c_type(t) == C_MUL ? c_n(t) : 1); j++) {
+                cx f = c_type(t) == C_MUL ? c_arg(t, j) : t;
+                if(c_type(f) == C_FN && c_kind(f) == F_LN && !z) z = c_arg(f, 0);
+                else c = c_mul(c, f);
+            }
+            if(!z) { g.ok = false; break; }
+            if(!c_is(c, 1)) { lt_ref(&g, c); lt_put(&g, " "); }
+            lt_put(&g, "log "); lt_ref(&g, z);
+        }
+        if(g.ok && !cas_error) cas_work_text("Rearrange:", g.t, g.ref, g.nr);
+        else { cas_error = e0; cas_work("Rearrange:", r); }
+    }
+    else cas_work("Rearrange:", r);
+    cas_work("As required", 0);
+    return 1;
+}
+
+/* the start k L(P) = S2: e (or 10) to the power of both sides, the powers split, then to the target */
+static int exp_take(cx l, cx P, cx k, cx S2, cx r)
+{
+    char const *L = ln_name(k);
+    if(!L) return -1;
+    int e0 = cas_error;
+    bool ten = L[1] == 'o';
+    cx B = ten ? c_int(10) : c_sym(S_E), lnB = ten ? c_fn(F_LN, c_int(10)) : ONE;
+    int nt = c_type(S2) == C_ADD ? c_n(S2) : 1;
+    if(nt > 6) return -1;
+    cx pw[6], val[6], E = ONE;
+    for(int i = 0; i < nt; i++) {
+        cx t = c_type(S2) == C_ADD ? c_arg(S2, i) : S2, c, z;
+        pw[i] = c_raw(C_POW, (cx[]){ B, t }, 2);
+        cx m = cas_expand(c_mul(t, lnB));
+        val[i] = !cas_error && ln_term(m, &c, &z) ? c_pow(z, c) : c_pow(B, t);    /* e^(ln A) = A, e^(n ln x) = x^n */
+        E = c_mul(E, val[i]);
+    }
+    if(cas_error) { cas_error = e0; return -1; }
+    /* the target: the same equation P = E (up to a constant factor) */
+    cx d = cas_expand(c_sub(P, E)), dt = cas_expand(c_sub(c_arg(r, 0), c_arg(r, 1)));
+    if(cas_error || c_is(d, 0)) { cas_error = e0; return -1; }
+    cx m = cas_simplify(c_div(dt, d));
+    if(cas_error || !lt_free(m) || c_is(m, 0)) { cas_error = e0; return -1; }
+    cas_work("Start:", l);
+    cas_work_text(ten ? "Take 10 to the power of both sides:" : "Take e to the power of both sides:", "\x06" "0 = \x06" "1",
+                  (cx[]){ P, c_raw(C_POW, (cx[]){ B, S2 }, 2) }, 2);
+    if(nt > 1) cas_work_text("", "= \x06" "0", (cx[]){ c_raw(C_MUL, pw, nt) }, 1);
+    cas_work_text("", "= \x06" "0", &E, 1);
+    cas_work("So", c_rel(R_EQ, P, E));
+    cas_work("Rearrange:", r);
+    cas_work("As required", 0);
+    return 1;
+}
+
+static int showthat_logs(cx l, cx r)
+{
+    cx k, P;
+    int nw = cas_work_n(), e0 = cas_error;
+    for(int side = 0; side < 2; side++) {       /* the target has ln(P): take ln */
+        if(!ln_side(c_arg(r, side), &k, &P)) continue;
+        if(log_take(l, P, k, c_arg(r, 1 - side), r) == 1) return 1;
+        cas_work_trim(nw); cas_error = e0;
+    }
+    for(int side = 0; side < 2; side++) {       /* the start has ln(P): e to the power */
+        if(!ln_side(c_arg(l, side), &k, &P)) continue;
+        if(exp_take(l, P, k, c_arg(l, 1 - side), r) == 1) return 1;
+        cas_work_trim(nw); cas_error = e0;
+    }
+    return -1;
+}
+
 int cas_showthat(cx l, cx r, int s, double *where)
 {
     if(c_type(l) == C_REL || c_type(r) == C_REL) {
+        int e0 = cas_error;
         /* equations: the same up to a constant factor */
         if(c_type(l) != C_REL || c_type(r) != C_REL || c_kind(l) != R_EQ || c_kind(r) != R_EQ) return -1;
         cx L = cas_expand(c_sub(c_arg(l, 0), c_arg(l, 1))), R = cas_expand(c_sub(c_arg(r, 0), c_arg(r, 1)));
@@ -536,7 +766,7 @@ int cas_showthat(cx l, cx r, int s, double *where)
         cx k = cas_simplify(c_div(L, R));
         bool letters = false;
         for(int q = 0; q < S_PI; q++) if(!c_free_of(k, q)) letters = true;
-        if(cas_error || letters || c_is(k, 0)) return -1;
+        if(cas_error || letters || c_is(k, 0)) { cas_error = e0; return showthat_logs(l, r); }      /* PFIX1 */
         cas_work("Start:", l);
         cas_work("All on one side:", c_rel(R_EQ, L, ZERO));
         if(!c_is(k, 1)) { cas_work("Divide by", k); cas_work("", c_rel(R_EQ, R, ZERO)); }
@@ -589,7 +819,16 @@ int cas_showthat(cx l, cx r, int s, double *where)
         cas_work("Not reached by algebra: equal at every value tried", 0);
         return 2;
     }
-    if(c_cmp(cur, r)) cas_work("Rearrange:", r);
+    if(c_cmp(cur, r)) {
+        /* PFIX1: -60/(r²-r) and 60/(r-r²) are written alike (a bottom leads with a positive term): no second line */
+        cx n1, d1, n2, d2;
+        frac_split(cur, &n1, &d1);
+        frac_split(r, &n2, &d2);
+        int e0 = cas_error;
+        bool same = !c_cmp(cas_expand(c_neg(n1)), cas_expand(n2)) && !c_cmp(cas_expand(c_neg(d1)), cas_expand(d2));
+        cas_error = e0;
+        if(!same) cas_work("Rearrange:", r);
+    }
     cas_work("As required", 0);
     return 1;
 }
@@ -3200,7 +3439,8 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
         if(!F || cas_error) { cas_error = e0; return 0; }
         cas_work("cosh 2u=1+2sinh\xe5\xc2u=2cosh\xe5\xc2u-1:", w2);
     }
-    cas_work("Integrate:", F);
+    if(lo) cas_work("Integrate:", F);
+    else cas_work_text("Integrate:", "\x06" "0+c", &F, 1);        /* PFIX1: the constant comes in as they integrate */
     if(lo) { cx r = k2_limits(F, us, ul, uh); return k2_agrees(f, xs, lo, hi, r) ? r : 0; }
     *indef = true;
     cx uinv = rev ? k2_inv(c_sub(g, c_sym(xs)), us, ZERO) : g;
@@ -3208,12 +3448,17 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     k2_us = xs;
     cx back = k2_map(k2_map(k2_map(cas_subst(F, us, uinv), k2_fi1), k2_rt1), k2_abs1);
     if(cas_error) { cas_error = e0; return F; }
-    snprintf(lab, sizeof lab, "Back in %s:", xn); cas_work(lab, back);
+    snprintf(lab, sizeof lab, "Back in %s:", xn); cas_work_text(lab, "\x06" "0+c", &back, 1);
     if(c_type(back) == C_ADD) {
-        cx t[24];
+        cx t[24], num = ZERO;
         int n = 0;
-        for(int i = 0; i < c_n(back) && n < 24; i++) if(k2_letters(c_arg(back, i))) t[n++] = c_arg(back, i);
-        if(n < c_n(back) && n) { back = c_sum(t, n); cas_work("The number goes into C:", back); }
+        for(int i = 0; i < c_n(back) && n < 24; i++) { if(k2_letters(c_arg(back, i))) t[n++] = c_arg(back, i); else num = c_add(num, c_arg(back, i)); }
+        if(n < c_n(back) && n) {
+            /* PFIX1: the number joins the constant: = ... + k, where k = c + 1 */
+            back = c_sum(t, n);
+            bool ng = cas_eval(num, NULL) < 0;
+            cas_work_text("", ng ? "= \x06" "0+k, where k=c-\x06" "1" : "= \x06" "0+k, where k=c+\x06" "1", (cx[]){ back, ng ? c_neg(num) : num }, 2);
+        }
     }
     return back;
 }
@@ -3252,7 +3497,8 @@ static cx cas_intparts(cx f, int s, cx u, cx lo, cx hi, bool *indef)
     if(!cas_int_method() || !strstr(cas_int_method(), "arts")) cas_work_trim(nw);
     cas_work("\xe6\xbbv(du/dx)dx=", W);
     cx F = c_sub(uv, W);
-    cas_work("Integral:", F);
+    if(lo) cas_work("Integral:", F);
+    else cas_work_text("Integral:", "\x06" "0+c", &F, 1);        /* PFIX1: + c as they integrate */
     if(lo) { cx r = k2_limits(F, s, lo, hi); return k2_agrees(f, s, lo, hi, r) ? r : 0; }
     *indef = true;
     return F;

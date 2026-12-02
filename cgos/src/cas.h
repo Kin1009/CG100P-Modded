@@ -145,7 +145,13 @@ cx cas_simult(cx const *eqs, int n, int *status);
    c(a+b sym)^p up to sym^n (all terms for a whole p), *valid = |x|<.. or 0 */
 cx cas_series(cx f, int sym, int n);
 cx cas_binomial(cx f, int sym, int n, cx *valid);
+/* PFIX1: small angles: sin u ~ u, tan u ~ u, cos u ~ 1-u^2/2 (u = k sym), the mark scheme's lines in the Working;
+   a polynomial after cancelling, else its series to first order (0: cas_small_why says why) */
+cx cas_smallangle(cx f, int sym);
+extern char const *cas_small_why;
 extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series) */
+extern bool cas_show_posfirst;        /* PFIX1: sums lead with a positive term (Show That's Working) */
+extern bool cas_show_work;            /* PFIX1: a Working row: fractions' bottoms lead with a positive term */
 
 /* Part 8 (cas_ode.c): dY/dx = f(x, Y) (separable, linear); x0/y0 0 = general.
    a Y'' + b Y' + c Y = f; y0/dy0 0 = general. Results are Y = ... relations. */

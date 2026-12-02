@@ -251,6 +251,9 @@ derates 1	derates(relation, known, rate, if you like: more) | known: V or H: the
 derates 2	derates(relation, known, rate, if you like: more) | rate: the rate given: like 5
 derates 3	derates(relation, known, rate, if you like: more) | more: H=value or the printed form (can leave out)
 derates 4	derates(relation, known, rate, if you like: more) | Too many values: it takes 4
+smallangle 0	smallangle(function, then, if you like: variable) | function: with sin cos tan of kx
+smallangle 1	smallangle(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
+smallangle 2	smallangle(function, then, if you like: variable) | Too many values: it takes 2
 GCD(,) 0	GCD(a, b) | a: a whole number
 GCD(,) 1	GCD(a, b) | b: a whole number
 GCD(,) 2	GCD(a, b) | Too many values: it takes 2

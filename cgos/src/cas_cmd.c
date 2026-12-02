@@ -13,7 +13,7 @@
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
        OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT, OP_STATPTS, OP_FIRSTP, OP_FACTORTHM, OP_INDUCT, OP_FNRANGE, OP_DTABLE, OP_CPDF, OP_MDET, OP_MINV, OP_VANGLE, OP_VMEET, OP_VPLANE, OP_VDIST, OP_ZSOLVE, OP_PCART, OP_PAREA, OP_FIXEDPT, OP_TRANSF, OP_CIRCLE, OP_CIRCLE3, OP_RTH, OP_VTRI, OP_LINMODEL, OP_LEASTN, OP_CIS, OP_CISBIN, OP_ROOTPAT, OP_SERIESX, OP_BINTERM, OP_DSOLVEC, OP_DSOLVESYS,
-       OP_INTSUB, OP_INTPARTS, OP_INTFORM, OP_MEANVAL, OP_RMSVAL, OP_DEPROP, OP_DETANK, OP_DEFORCE, OP_DERATES, OP_ROOTMAP };
+       OP_INTSUB, OP_INTPARTS, OP_INTFORM, OP_MEANVAL, OP_RMSVAL, OP_DEPROP, OP_DETANK, OP_DEFORCE, OP_DERATES, OP_ROOTMAP, OP_SMALLANGLE };
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
@@ -22,7 +22,7 @@ static struct { char const *name; int op; } const cmds[] = {
     { "limit(", OP_LIMIT }, { "inverse(", OP_INVERSE }, { "texpand(", OP_TEXPAND }, { "rationalise(", OP_RATIONALISE },
     { "logcombine(", OP_LOGCOMBINE }, { "signchange(", OP_SIGNCHANGE }, { "showthat(", OP_SHOWTHAT }, { "statpts(", OP_STATPTS }, { "firstp(", OP_FIRSTP }, { "factorthm(", OP_FACTORTHM }, { "induct(", OP_INDUCT }, { "fnrange(", OP_FNRANGE }, { "dtable(", OP_DTABLE }, { "cpdf(", OP_CPDF }, { "mdet(", OP_MDET }, { "minv(", OP_MINV }, { "vangle(", OP_VANGLE }, { "vmeet(", OP_VMEET }, { "vplane(", OP_VPLANE }, { "vdist(", OP_VDIST }, { "zsolve(", OP_ZSOLVE }, { "pcart(", OP_PCART }, { "parea(", OP_PAREA }, { "fixedpt(", OP_FIXEDPT }, { "transf(", OP_TRANSF }, { "circle3(", OP_CIRCLE3 }, { "circle(", OP_CIRCLE }, { "rth(", OP_RTH }, { "vtri(", OP_VTRI }, { "linmodel(", OP_LINMODEL }, { "leastn(", OP_LEASTN },
     { "cis(", OP_CIS }, { "cisbin(", OP_CISBIN }, { "rootpat(", OP_ROOTPAT }, { "rootmap(", OP_ROOTMAP }, { "seriesx(", OP_SERIESX }, { "binterm(", OP_BINTERM }, { "dsolvec(", OP_DSOLVEC }, { "dsolvesys(", OP_DSOLVESYS },
-    { "intsub(", OP_INTSUB }, { "intparts(", OP_INTPARTS }, { "intform(", OP_INTFORM }, { "meanval(", OP_MEANVAL }, { "rmsval(", OP_RMSVAL },
+    { "smallangle(", OP_SMALLANGLE }, { "intsub(", OP_INTSUB }, { "intparts(", OP_INTPARTS }, { "intform(", OP_INTFORM }, { "meanval(", OP_MEANVAL }, { "rmsval(", OP_RMSVAL },
     { "deprop(", OP_DEPROP }, { "detank(", OP_DETANK }, { "deforce(", OP_DEFORCE }, { "derates(", OP_DERATES },
 };
 
@@ -313,6 +313,7 @@ static bool args_check(int h, char const *name, char const *s)
 }
 
 static bool work_ascending;      /* the Working of a series is written in rising powers too */
+static bool work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
 
 /* UX3: what CG100+ could not do, and where to go instead (no guessed cause) */
 static bool has_i(cx a)
@@ -338,6 +339,7 @@ static char const *cant_do(int op, cx a)
 
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
+    work_posfirst = !strncmp(ascii, "showthat(", 9);
     bool ascending = false;
     bool indefinite = false;
     int op = -1;
@@ -439,6 +441,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int v = arg_symbol(&s, S_X);
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
             if(r && !cas_error && c_type(a) != C_ADD) r = cas_top_common(cas_one_fraction(r), v);     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
+            break; }
+        case OP_SMALLANGLE: {
+            /* PFIX1: smallangle(f[, x]): sin, cos, tan of kx replaced, the mark scheme's lines in the Working */
+            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            if(v < 0 || cas_error) break;
+            r = cas_smallangle(a, v);
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_small_why ? cas_small_why : "Small angles: sin, cos, tan of kx only"; return true; }
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
             /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
@@ -1054,7 +1063,11 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(!cas_error) { *code = EV_MATH; ev_reason = "No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb"; return true; }
                 break;
             }
-            if(!hi) { indefinite = true; break; }
+            if(!hi) {
+                indefinite = true;
+                if(cas_work_n()) cas_work_text("", "= \x06" "0+c", &r, 1);     /* PFIX1: the constant, as the answer is written */
+                break;
+            }
             if(!definite_ok(a, v, lo, hi)) { *code = EV_MATH; ev_reason = "The function is undefined between the limits"; return true; }
             cas_work("F(x)=", r);
             r = cas_simplify(c_sub(cas_subst(r, v, hi), cas_subst(r, v, lo)));
@@ -1132,22 +1145,25 @@ static void put_taught(cursor_t *c, int i)
     char run[100];
     int n = 0, depth = 0;
     unsigned char last = 0;                                 /* the last thing put in that is not a space */
+    bool slot = false, slot_was = false;                    /* PFIX1: just inside a fraction's top or bottom */
     while(1) {
         unsigned char ch = (unsigned char)*t;
         if(ch == ' ' && depth > 0) { t++; continue; }      /* no spaces inside a fraction, power or root */
         if(ch && ch > 6) {
             int len = (ch == 0xE5 || ch == 0xE6 || ch == 0xE7 || ch == 0x7F || ch == 0xF7) && t[1] ? 2 : 1;
             if(n + len < (int)sizeof run) { memcpy(run + n, t, len); n += len; }
-            if(ch != ' ') last = len == 1 ? ch : 'a';
+            if(ch != ' ') { last = len == 1 ? ch : (ch == 0xE6 && (unsigned char)t[1] == 0xB1) ? '=' : 'a'; slot = false; }     /* PFIX1: after "≈" as after "=" */
             t += len;
             continue;
         }
         if(n) { run[n] = 0; m2_insert_string(c, run); n = 0; }
         if(!ch) break;
         t++;
-        if(ch == 1) { m2_insert_template(c, IT_FRAC); depth++; }
-        else if(ch == 2) m2_right(c);
-        else if(ch == 3) { m2_right(c); depth--; }
+        if(ch == 1) { m2_insert_template(c, IT_FRAC); depth++; slot = true; continue; }     /* PFIX1: a value alone on top or below needs no brackets */
+        else if(ch == 2) { m2_right(c); slot = true; continue; }
+        slot_was = slot;
+        slot = false;
+        if(ch == 3) { m2_right(c); depth--; }
         else if(ch == 4) { m2_insert_template(c, IT_POW); depth++; }
         else if(ch == 5) { m2_insert_template(c, IT_SQRT); depth++; }
         else if(ch == 6 && *t) {
@@ -1158,7 +1174,7 @@ static void put_taught(cursor_t *c, int i)
             cas_show(v, e);
             /* (after "=", ",", ":" or "(" a value needs no brackets unless it is raised to a power) */
             bool sep = !last || last == '=' || last == ',' || last == ':' || last == '(';
-            bool br = ref_brackets(v, *t == 4) && (*t == 4 || !sep);
+            bool br = ref_brackets(v, *t == 4) && (*t == 4 || !sep) && !(slot_was && (*t == 2 || *t == 3));
             last = 'a';
             if(br) m2_insert_char(c, '(');
             m2_insert_expr(c, e);
@@ -1173,13 +1189,28 @@ void cas_work_row_text(int i, char *out, int size)
     out[0] = 0;
     expr_t *row = m2_new(NULL, 0, false);
     if(!row) return;
+    bool w0 = cas_show_work, p0 = cas_show_posfirst;      /* PFIX1: as cas_render_work shows it */
+    cas_show_work = true;
+    cas_show_posfirst = work_posfirst;
     cursor_t c = { row, 0 };
     put_taught(&c, i);
     m2_to_linear(row, out, size);
     m2_free(row);
+    cas_show_work = w0;
+    cas_show_posfirst = p0;
 }
 
+static void render_work_(void);
 void cas_render_work(void)
+{
+    bool w0 = cas_show_work, p0 = cas_show_posfirst;
+    cas_show_work = true;
+    cas_show_posfirst = work_posfirst;
+    render_work_();
+    cas_show_work = w0;
+    cas_show_posfirst = p0;
+}
+static void render_work_(void)
 {
     int n = cas_work_n();
     if(!n) return;
@@ -1251,6 +1282,8 @@ static cx to_dec(cx a)
         return t == C_ADD ? c_sum(v, n) : c_prod(v, n);
     }
     if(!constant || t == C_FLT) return a;
+    int64_t whole;
+    if(t == C_NUM && c_integer(a, &whole)) return a;        /* PFIX1: whole numbers stay: r(1-r), not r(-1r+1) */
     double d = cas_eval(a, NULL);
     return isfinite(d) ? c_flt(d) : a;
 }
@@ -1377,7 +1410,7 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     if(r && *code == EV_OK && !cas_note[0] && os_extras && ev_angle != ANGLE_RAD) {
         /* UX7: CG100+'s calculus is radian maths: under Deg / Gra an answer with trig in it (or from it) says so */
         static char const *const calc[] = { "integrate(", "diff(", "dsolve", "intsub(", "intparts(", "intform(", "meanval(",
-            "rmsval(", "series(", "seriesx(", "paramdiff(", "implicit(", "parea(", "cpdf(" };
+            "rmsval(", "series(", "seriesx(", "smallangle(", "paramdiff(", "implicit(", "parea(", "cpdf(" };
         bool is_calc = false;
         for(unsigned i = 0; i < sizeof calc / sizeof *calc; i++) if(!strncmp(ascii, calc[i], strlen(calc[i]))) is_calc = true;
         char lin[200] = "";

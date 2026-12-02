@@ -39,7 +39,7 @@ sign change none 9e0327d8be72fd0d
 newton setup a8558fad90115baa
 newton descriptions b6c817197786caf2
 newton result 2929b5569e0b3faf
-newton working 7335bd488227a5fe
+newton working de416e5f94da429b
 newton steps out of range 3cc5b609c9cdc933
 fixed point result e401f0d749cc3594
 fixed point descriptions 8b8042beeeff2c7a
