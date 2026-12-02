@@ -285,7 +285,7 @@ STORE = CAT + '1 4 COMMA 5 COMMA 6 RIGHT SHIFT XTT ' + CAT + '2 1 EXE'          
 SUM = CAT + 'XTT ' + CAT + '2 1 EXE'                                           # Sum(List 1)
 with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b, tempfile.TemporaryDirectory() as c:
     run(STORE + ' AC OK HOME', store=a)                 # Calculate stores it (and empties its history)
-    run('RIGHT LEFT 4 EXE 5 EXE 6 EXE HOME', 'stat', store=b)      # Statistics' List Editor types it
+    run('RIGHT LEFT 4 EXE 5 EXE 6 EXE UP UP UP HOME', 'stat', store=b)      # Statistics' List Editor types it (SAVE1: its cell is kept, as the real OS does: back to row 1)
     in_stat = run('', 'stat', store=a)
     check('stored in Calculate, seen in the List Editor', diff(in_stat, run('', 'stat', store=b), cursor=False) == 0)
     check('... and the editor is not empty', diff(in_stat, run('', 'stat', store=c), cursor=False) > 0)

@@ -2459,4 +2459,51 @@ bool x_freebody(void)
     }
 }
 
+
+//--- SAVE1: the problem typed in Free Body in CG100P.VAR (an extra: always kept) ---------
+/* fb is made of single bytes only (chars, uint8_t, bool), so its bytes are the
+   same on the calculator and in the simulator; its size is in the record and a
+   record of another size is not used. Read the first time Free Body opens,
+   written each time it is left. */
+#include "vars.h"
+#define FB_STATE 1
+static bool fb_loaded;
+
+void xfb_save(void)
+{
+    if(!fb_loaded) return;
+    vpack_t w;
+    vp_begin(&w, FB_STATE);
+    vp_u16(&w, sizeof fb);
+    vp_bytes(&w, &fb, sizeof fb);
+    vp_end(&w, VA_APP_XFB);
+}
+
+static bool fb_text_ok(char *s, int size) { return memchr(s, 0, size) != NULL; }
+
+void xfb_load(void)
+{
+    if(fb_loaded) return;
+    fb_loaded = true;
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_XFB, FB_STATE) || vr_u16(&r) != (int)sizeof fb) return;
+    fb_model_t *m = malloc(sizeof *m);
+    if(!m) return;
+    bool ok = vr_bytes(&r, m, sizeof *m) && vr_done(&r) && m->np <= FB_MAXP && m->nf <= FB_MAXF && m->ne <= FB_MAXE
+              && m->nunk <= FB_MAXU;
+    for(int i = 0; ok && i < FB_MAXP; i++)
+        ok = m->p[i].kind <= FB_PT_POLAR && fb_text_ok(m->p[i].x, FB_TXT) && fb_text_ok(m->p[i].y, FB_TXT)
+             && m->p[i].base < FB_MAXP && m->p[i].to < FB_MAXP;
+    for(int i = 0; ok && i < FB_MAXF; i++)
+        ok = fb_text_ok(m->f[i].mag, FB_TXT) && fb_text_ok(m->f[i].ang, FB_TXT) && fb_text_ok(m->f[i].fr, 4)
+             && fb_text_ok(m->f[i].mu, FB_TXT) && m->f[i].at < FB_MAXP && m->f[i].to < FB_MAXP && m->f[i].body < 3
+             && m->f[i].kind <= FB_OUT;
+    for(int i = 0; ok && i < FB_MAXU; i++) ok = m->unk[i] < S_COUNT;
+    for(int i = 0; ok && i < FB_MAXE; i++)
+        ok = m->e[i].kind < FB_E_KINDS && fb_text_ok(m->e[i].txt, sizeof m->e[i].txt) && m->e[i].body < 3
+             && m->e[i].ref < (FB_MAXP > FB_MAXF ? FB_MAXP : FB_MAXF);
+    if(ok) fb = *m;
+    free(m);
+}
+
 #endif

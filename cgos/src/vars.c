@@ -18,7 +18,9 @@
 #include <string.h>
 
 enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META, T_HIST,     /* T_HIST (HIST1): Calculate's history, as calc.c packs it */
-       T_APP, T_EXACT };                                            /* SAVE1 */
+       T_APP, T_EXACT, T_SYMANS };                                  /* SAVE1 */
+int cas_ans_export(uint8_t *out, int size);         /* cas.c: the symbolic Ans (SAVE1) */
+void cas_ans_import(uint8_t const *d, int n);
 #define VERSION 2
 #define HEAD 16
 #define CHUNK 8192          /* file parts: the lib's bounce buffer stays small */
@@ -804,12 +806,20 @@ static void image_extra(buf_t *b)
     }
     for(int a = 0; a < VA_APPS; a++)
         if(app_blob[a]) record(b, T_APP, a, app_blob[a], app_len[a], NULL, 0);
+    uint8_t *s = malloc(4096);
+    int n = s ? cas_ans_export(s, 4096) : 0;
+    if(n > 0) record(b, T_SYMANS, 0, s, n, NULL, 0);
+    free(s);
 }
 
 static bool take_extra(int tag, int idx, uint8_t const *d, uint32_t len)
 {
     if(tag == T_APP) {
         if(idx < VA_APPS) vars_set_app(idx, d, len);
+        return true;
+    }
+    if(tag == T_SYMANS) {
+        if(!idx) cas_ans_import(d, len);
         return true;
     }
     if(tag != T_EXACT) return false;
@@ -945,3 +955,10 @@ void vr_text(vread_t *r, char *out, int size)
     out[n] = 0;
 }
 bool vr_done(vread_t const *r) { return !r->bad && r->at == r->n; }
+void vp_bytes(vpack_t *w, void const *d, uint32_t n) { put(w, d, n); }
+bool vr_bytes(vread_t *r, void *out, uint32_t n)
+{
+    uint8_t const *p = vr_take(r, n);
+    if(p) memcpy(out, p, n);
+    return p != NULL;
+}

@@ -170,3 +170,19 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
 - ux2_ref/ux3-shiftexe.png: the real OS (emulator, 1 Dec 2026) shows 0 for SHIFT EXE on `5^(x-2)=71570`; only the result
   row is compared (the typed line's spacing after the exponent is 1 px apart, math2d).
 
+
+## SAVE1: what a student typed is kept
+
+- CG100P.VAR is version 2: every number little-endian (a calculator file and a simulator file are the same); version 1
+  files (main before SAVE1, this machine's order) still load. New records: T_APP (8, one per app: Equation, its Solver,
+  Recursion, Distribution, Num Ineq, Statistics and its test forms, the Formula Solver, Free Body; packed with vars.h's
+  vp_* / vr_*), T_EXACT (9, the exact form of a stored list, matrix or vector) and T_SYMANS (10, a symbolic Ans).
+- Saved when an app is left (main.c), and on the calculator after 1.5 s without a key following a burst of keys
+  (keywait.c, calculator only); a save writes the file only if its checksum moved. In the simulator the key `IDLE` is
+  that pause.
+- An app now opens where it was left (tab, cell, values), as the real OS does: a key script that uses SIM_STORE meets the
+  state of the last run in that store. Use a fresh folder per script.
+- vartest.py: "kept:" (each app typed, left, started again: the same screen pixel for pixel), exact values, main's file
+  (save1_main.var), saving on a pause and not without a change, damaged state records, the file cut at every 64th byte,
+  200 mangled files. `vartest.py --asan` builds a simulator with -fsanitize=address,undefined for the damaged-file runs
+  (or SAN_SIM=path). save1_ref/: the real OS's frames of an app left and opened again.

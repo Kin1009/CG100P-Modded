@@ -2586,10 +2586,13 @@ static void key_out(int k)
     if(k == K_PGDOWN) otop = otop + 12 < nrl ? otop + 6 : nrl > 6 ? nrl - 6 : 0;
 }
 
+static void stat_pack(void), stat_unpack(void);     /* SAVE1: at the end of this file */
+
 os_next_t stat_run(void)
 {
     static bool inited;
-    if(!inited) { inited = true; lrow = 1; ltop = 1; }
+    if(!inited) { inited = true; lrow = 1; ltop = 1; stat_unpack(); }
+    vars_app_hook(stat_pack);
     work_arrays();      /* before any gather(gx, ...) */
     /* another app may have shortened the list under the cursor */
     if(lrow > vars_list_len(lcol) + 1) {
@@ -2611,4 +2614,70 @@ os_next_t stat_run(void)
         else key_form(k);
         if(go_home) { go_home = false; return GO_HOME; }
     }
+}
+
+//--- SAVE1: Statistics' state in CG100P.VAR ---------------------------------------------
+/* The lists are shared variables (vars.c). Kept here: the List Editor's cell
+   and colours, the setup forms (Calculate's lists, the three graphs, the
+   histogram, CG100+'s binomial test and Level) and the tab; the test and
+   interval forms are stattests.c's own record. A results screen comes back
+   as its setup form. */
+void stattests_pack(void);
+void stattests_unpack(void);
+#define STAT_STATE 1
+
+static void stat_pack(void)
+{
+    vpack_t w;
+    vp_begin(&w, STAT_STATE);
+    for(int i = 0; i < NLIST; i++) vp_u8(&w, list_colour[i]);
+    vp_u8(&w, screen == SC_OUT ? SC_SETUP : screen);
+    vp_i32(&w, lcol); vp_i32(&w, lrow); vp_i32(&w, ltop); vp_i32(&w, lleft);
+    vp_u8(&w, stype); vp_i32(&w, row); vp_i32(&w, rtop); vp_u8(&w, gsel);
+    vp_i32(&w, ctype); vp_i32(&w, c1x); vp_i32(&w, c1f); vp_i32(&w, c2x); vp_i32(&w, c2y); vp_i32(&w, c2f);
+    for(int g = 0; g < 3; g++) {
+        graph_t const *x = &graphs[g];
+        vp_i32(&w, x->type); vp_i32(&w, x->x); vp_i32(&w, x->y); vp_i32(&w, x->f); vp_i32(&w, x->mark); vp_i32(&w, x->colour);
+    }
+    vp_d(&w, hist_start); vp_d(&w, hist_width);
+    vp_d(&w, bin_x); vp_d(&w, bin_n); vp_d(&w, bin_p); vp_d(&w, tlevel); vp_u8(&w, tdata_tail);
+    vp_end(&w, VA_APP_STAT);
+    stattests_pack();
+}
+
+static bool in_range(int v, int lo, int hi) { return v >= lo && v <= hi; }
+
+static void stat_unpack(void)
+{
+    stattests_unpack();
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_STAT, STAT_STATE)) return;
+    int lc[NLIST];
+    bool ok = true;
+    for(int i = 0; i < NLIST; i++) { lc[i] = vr_u8(&r); ok = ok && lc[i] < 16; }
+    int sc = vr_u8(&r), a = vr_i32(&r), b = vr_i32(&r), c = vr_i32(&r), d = vr_i32(&r);
+    int sty = vr_u8(&r), rw = vr_i32(&r), rt = vr_i32(&r), gs = vr_u8(&r);
+    int ct = vr_i32(&r), x1 = vr_i32(&r), f1 = vr_i32(&r), x2 = vr_i32(&r), y2 = vr_i32(&r), f2 = vr_i32(&r);
+    graph_t g[3];
+    for(int i = 0; i < 3; i++) {
+        g[i].type = vr_i32(&r); g[i].x = vr_i32(&r); g[i].y = vr_i32(&r); g[i].f = vr_i32(&r);
+        g[i].mark = vr_i32(&r); g[i].colour = vr_i32(&r);
+        ok = ok && in_range(g[i].type, 0, G_COUNT - 1) && in_range(g[i].x, 0, NLIST - 1) && in_range(g[i].y, 0, NLIST - 1)
+                && in_range(g[i].f, -1, NLIST - 1) && in_range(g[i].mark, 0, 15) && in_range(g[i].colour, 0, 15);
+    }
+    double hs = vr_d(&r), hw = vr_d(&r), bx = vr_d(&r), bn = vr_d(&r), bp = vr_d(&r), tl = vr_d(&r);
+    int tt = vr_u8(&r);
+    ok = ok && vr_done(&r) && sc <= SC_SUB && in_range(a, 0, NLIST - 1) && in_range(b, -1, VARS_LIST_MAX + 1)
+         && in_range(c, -1, VARS_LIST_MAX + 1) && in_range(d, 0, NLIST - 1) && sty <= ST_INTERVAL
+         && in_range(rw, 0, 40) && in_range(rt, 0, rw) && gs < 3 && in_range(ct, 0, C_COUNT - 1)
+         && in_range(x1, 0, NLIST - 1) && in_range(f1, -1, NLIST - 1) && in_range(x2, 0, NLIST - 1)
+         && in_range(y2, 0, NLIST - 1) && in_range(f2, -1, NLIST - 1) && hw > 0 && tl > 0 && tl < 1 && tt <= 2;
+    if(!ok) return;
+    memcpy(list_colour, lc, sizeof list_colour);
+    screen = sc; lcol = a; lrow = b; ltop = c; lleft = d;
+    stype = sty; row = rw; rtop = rt; gsel = gs;
+    ctype = ct; c1x = x1; c1f = f1; c2x = x2; c2y = y2; c2f = f2;
+    memcpy(graphs, g, sizeof graphs);
+    hist_start = hs; hist_width = hw;
+    bin_x = bx; bin_n = bn; bin_p = bp; tlevel = tl; tdata_tail = tt;
 }

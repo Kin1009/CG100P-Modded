@@ -137,7 +137,7 @@ uint8_t const *vars_hist(uint32_t *len);
    only when vr_done is true (a short, damaged or other-version record leaves
    it at its defaults). */
 enum { VA_APP_EQ, VA_APP_SOLVER, VA_APP_RECUR, VA_APP_DIST, VA_APP_NUMINEQ, VA_APP_STAT,
-       VA_APP_XFORM, VA_APP_XFB, VA_APPS = 16 };
+       VA_APP_XFORM, VA_APP_XFB, VA_APP_STATT, VA_APPS = 16 };
 void vars_set_app(int app, uint8_t const *d, uint32_t len);     /* NULL or 0: none */
 uint8_t const *vars_app(int app, uint32_t *len);
 void vars_clear_apps(void);             /* every app-state record (for a later Reset) */
@@ -163,6 +163,8 @@ value_t vr_value(vread_t *r);
 expr_t *vr_expr(vread_t *r);                    /* NULL: none, or bad (then r->bad) */
 void vr_text(vread_t *r, char *out, int size);
 bool vr_done(vread_t const *r);                 /* read whole, nothing bad */
+void vp_bytes(vpack_t *w, void const *d, uint32_t n);   /* raw bytes (only for structs of single bytes) */
+bool vr_bytes(vread_t *r, void *out, uint32_t n);
 
 /* The app open now: its pack function runs when it is left (main.c calls
    vars_app_leave) and on a pause in the keys (keywait.c calls vars_idle, which
