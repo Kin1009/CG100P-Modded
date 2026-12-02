@@ -885,8 +885,14 @@ static void settings_menu(void (*behind)(void))
 
 static void editor_tools(void)
 {
-    static popitem_t const tools[2] = { { "Edit", NULL, 0 }, { "Delete All", NULL, 0 } };
-    int r = menu("Tools", tools, 2, 0, draw_editor);
+    /* HOMES2: Polynomial's extra tools (CG100+ extras only), on the coefficients typed */
+    static popitem_t const tools[5] = { { "Edit", NULL, 0 }, { "Delete All", NULL, 0 },
+        { "Divide", NULL, POP_CHEVRON }, { "Factor Theorem", NULL, 0 }, { "Root Patterns", NULL, POP_CHEVRON } };
+    int r = menu("Tools", tools, os_extras && type == TYPE_POLY ? 5 : 2, 0, draw_editor);
+    if(r >= 2) {
+        if(xq_poly(r - 2, tab[type].c[0], tab[type].num, draw_editor)) go_home = true;
+        return;
+    }
     if(r == 0) edit_cell(-1);
     if(r == 1) {
         static char const *const yes[2] = { "OK", "Cancel" };

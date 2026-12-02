@@ -113,6 +113,7 @@ static void put_sym(int s)
     else str(names[s - 26]);
 }
 bool cas_show_lower;
+bool cas_show_paren;            /* HOMES2: lists as (1, 2, 3) (the Equation / Vector setups' Working) */
 
 static bool is_sym(cx a, int s) { return c_type(a) == C_SYM && c_kind(a) == s; }
 
@@ -415,6 +416,15 @@ static void show(cx a)
         show(c_arg(a, 1));
         break;
     case C_LIST:
+        if(cas_show_paren) {
+            /* HOMES2: a vector (1, 2, 3); solutions k=2, k=-2 without brackets */
+            bool rels = true;
+            for(int i = 0; i < c_n(a); i++) if(c_type(c_arg(a, i)) != C_REL) rels = false;
+            if(!rels) str("(");
+            for(int i = 0; i < c_n(a); i++) { if(i) str(", "); show(c_arg(a, i)); }
+            if(!rels) str(")");
+            break;
+        }
         str("{");
         for(int i = 0; i < c_n(a); i++) { if(i) str(","); show(c_arg(a, i)); }
         str("}");

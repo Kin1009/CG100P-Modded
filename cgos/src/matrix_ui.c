@@ -15,6 +15,7 @@
 #include "matrix.h"
 #include "matrix_ui.h"
 #include "err_assets.h"
+#include "x_eqx.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -41,6 +42,7 @@ typedef struct {
     int r, c, top, left;
     expr_t *entry;          /* being typed, or NULL */
     cursor_t cur;
+    expr_t **sym;           /* HOMES2: With Letters: the cells as typed, row by row (NULL: the numbers) */
 } win_t;
 
 static win_t *shown;        /* the window behind a popup */
@@ -133,6 +135,22 @@ static void window_draw(win_t *w)
             int r = w->top + i, c = w->left + j;
             bool lit = r == w->r && c == w->c;
             if(lit) bar(COL_X(j), ROW_Y(i) - 3, COL_X(j) + COL_W - 1, ROW_Y(i) + 17);
+            if(w->sym) {
+                /* HOMES2: the cell as typed, cut to its column */
+                char lt[48] = "";
+                expr_t const *ce = w->sym[r * cols + c];
+                if(ce && !m2_empty(ce)) m2_to_linear(ce, lt, sizeof lt);
+                else strcpy(lt, "0");
+                while(strlen(lt) > 1 && os_text_width(OSF_MENU, lt) > COL_W - 2) {
+                    size_t l = strlen(lt) - 1;
+                    lt[l] = 0;
+                    uint8_t lead = l ? (uint8_t)lt[l - 1] : 0;
+                    if(lead == 0x7f || lead == 0xe5 || lead == 0xe6 || lead == 0xe7 || lead == 0xf7 || lead == 0xf9) lt[l - 1] = 0;
+                }
+                os_text(FR_X + COL_X(j) + COL_W - os_text_width(OSF_MENU, lt), FR_Y + ROW_Y(i), OSF_MENU,
+                        lit ? OS_WHITE : OS_BLACK, lt);
+                continue;
+            }
             value_t v = entry_at(w, r, c);
             vars_element_text(v.d, t, sizeof t);
             os_text(FR_X + COL_X(j) + COL_W - os_text_width(OSF_MENU, t), FR_Y + ROW_Y(i), OSF_MENU,
@@ -141,6 +159,15 @@ static void window_draw(win_t *w)
     }
     /* the line under the entries: what is being typed, or the lit entry in full */
     if(w->entry) m2_draw(w->entry, 0, ENTRY_Y, &w->cur);
+    else if(rows && w->sym) {
+        os_text(FR_X, FR_Y + ENTRY_Y + 3, OSF_MENU, 0x001f, "With Letters");
+        expr_t const *ce = w->sym[w->r * cols + w->c];
+        if(ce && !m2_empty(ce)) {
+            int ew, up, down;
+            m2_measure(ce, &ew, &up, &down);
+            m2_draw(ce, at_right(378) - ew, down > 21 ? at_bottom(191) - down : ENTRY_Y, NULL);
+        }
+    }
     else if(rows) {
         expr_t *e = m2_new(NULL, 0, false);
         value_t v = entry_at(w, w->r, w->c);
@@ -504,16 +531,20 @@ static void commit(win_t *w)
     else if(w->r + 1 < rows) { w->r++; w->c = 0; }
 }
 
-static void tools(win_t *w)
+static bool letters_run(int slot);
+
+/* True: HOME */
+static bool tools(win_t *w)
 {
-    static char const *const mat_items[4] = { "Row Operation", "Row", "Column", "Edit" };
+    static char const *const mat_items[5] = { "Row Operation", "Row", "Column", "Edit", "With Letters" };
     static char const *const ops[4] = { "Swap", "*Row", "*Row+", "Row+" };
     static char const *const lines[3] = { "Delete", "Insert", "Add" };
     bool vct = w->slot >= 27;
     int first = vct ? 1 : 0;
-    int s = menu("Tools", mat_items + first, 4 - first, 7 >> first, window_behind);
-    if(s < 0) return;
+    int s = menu("Tools", mat_items + first, (!vct && os_extras ? 5 : 4) - first, 7 >> first, window_behind);
+    if(s < 0) return false;
     s += first;
+    if(s == 4) return letters_run(w->slot);          /* HOMES2 (CG100+ extras only) */
     if(s == 3) start_entry(w, true);
     else if(s == 0) {
         int op = menu("Tools > Row Operation", ops, 4, 0, window_behind);
@@ -524,6 +555,122 @@ static void tools(win_t *w)
         int a = menu(row ? "Tools > Row" : "Tools > Column", lines, 3, 0, window_behind);
         if(a >= 0) change_lines(w, row, (row ? w->r : w->c) + (a == 2), a != 0);
     }
+    return false;
+}
+
+//--- HOMES2: With Letters -----------------------------------------------------------
+/* The matrix's own window, its cells typed as letters (k, x, 2a...) and kept as typed;
+   TOOLS: Determinant, Inverse (x_eqx.c's Result tab: 2D, FORMAT, Show Working).
+   A cell not typed here follows the matrix's number. Kept while CG100+ runs. */
+static expr_t *let_cell[26][16];
+static bool let_typed[26][16];
+static int let_size[26];
+
+static void letters_cells(expr_t **cell, int n, char *out, int size, expr_t *grid)
+{
+    int len = snprintf(out, size, "(");
+    for(int r = 0; r < n; r++) {
+        len += snprintf(out + len, size - len, "%s(", r ? "," : "");
+        for(int c = 0; c < n; c++) {
+            char t[120] = "0";
+            if(cell[r * n + c] && !m2_empty(cell[r * n + c])) m2_to_ascii(cell[r * n + c], t, sizeof t);
+            len += snprintf(out + len, size - len, "%s%s", c ? "," : "", t);
+        }
+        len += snprintf(out + len, size - len, ")");
+    }
+    snprintf(out + len, size - len, ")");
+    cursor_t gc = { grid, 0 };
+    m2_insert_grid(&gc, n, n);
+    for(int i = 0; i < grid->n; i++) {
+        if(grid->it[i].kind != IT_GRID) continue;
+        for(int k = 0; k < n * n; k++) {
+            expr_t *g = m2_grid_cell(&grid->it[i], k);
+            cursor_t cc = { g, 0 };
+            if(g && cell[k] && !m2_empty(cell[k])) m2_insert_expr(&cc, cell[k]);
+            else if(g) m2_insert_char(&cc, '0');
+        }
+        break;
+    }
+}
+
+static bool letters_run(int slot)
+{
+    int rows, cols;
+    if(!mat_var_dim(slot, &rows, &cols)) return false;
+    if(rows != cols || rows < 2 || rows > 4) {
+        popup_message("Dimension ERROR", "A square matrix, 2x2 to 4x4", window_behind);
+        return false;
+    }
+    int s = slot % 27, n = rows;
+    if(let_size[s] != n) for(int i = 0; i < 16; i++) let_typed[s][i] = false;
+    let_size[s] = n;
+    for(int i = 0; i < n * n; i++) {
+        if(let_typed[s][i] && let_cell[s][i]) continue;
+        m2_free(let_cell[s][i]);
+        let_cell[s][i] = m2_new(NULL, 0, false);
+        value_t v = mat_var_get(slot, i / n, i % n);
+        if(let_cell[s][i]) ev_show(v, v.exact ? 1 : 2, let_cell[s][i]);
+    }
+    win_t w = { .slot = slot, .sym = let_cell[s] };
+    win_t *was = shown;
+    shown = &w;
+    bool home = false;
+    key_wait_release();
+    while(1) {
+        window_draw(&w);
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) { home = true; break; }
+        if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&w.cur, k); continue; }
+        int at = w.r * n + w.c;
+        if(w.entry) {
+            if(k == K_EXE || k == K_OK) {
+                m2_free(w.sym[at]);
+                w.sym[at] = m2_copy(w.entry, NULL, 0);
+                let_typed[s][at] = true;
+                end_entry(&w);
+                if(w.c + 1 < n) w.c++;
+                else if(w.r + 1 < n) { w.r++; w.c = 0; }
+            }
+            else if(k == K_BACK) end_entry(&w);
+            else if(k == K_AC) { m2_clear(w.entry); w.cur = (cursor_t){ w.entry, 0 }; }
+            else keypad_type(&w.cur, k);
+            continue;
+        }
+        if(k == K_BACK) break;
+        if(k == K_UP) w.r = (w.r + n - 1) % n;
+        else if(k == K_DOWN) w.r = (w.r + 1) % n;
+        else if(k == K_LEFT || k == K_RIGHT) {
+            at = (at + (k == K_RIGHT ? 1 : n * n - 1)) % (n * n);
+            w.r = at / n;
+            w.c = at % n;
+        }
+        else if(k == K_TOOLS) {
+            static char const *const it[3] = { "Determinant", "Inverse", "Edit" };
+            int c = menu("Tools", it, 3, 0, window_behind);
+            if(c == 2 || c < 0) { if(c == 2) { w.entry = m2_copy(w.sym[at], NULL, 0); w.cur = (cursor_t){ w.entry, w.entry->n }; } continue; }
+            if(c == 1 && n > 3) { popup_message("Dimension ERROR", "Inverse: 2x2 or 3x3", window_behind); continue; }
+            static char cells[1100];
+            expr_t *grid = m2_new(NULL, 0, false);
+            if(!grid) continue;
+            letters_cells(w.sym, n, cells, sizeof cells, grid);
+            bool h = xq_matrix(c == 1, 'A' + s, cells, grid, window_behind);
+            m2_free(grid);
+            key_wait_release();
+            if(h) { home = true; break; }
+        }
+        else if(k == K_EXE || k == K_OK) { w.entry = m2_copy(w.sym[at], NULL, 0); w.cur = (cursor_t){ w.entry, w.entry->n }; }
+        else if(k == K_DEL || k == K_AC) { m2_clear(w.sym[at]); let_typed[s][at] = true; }
+        else if(k != K_FORMAT && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG) {
+            w.entry = m2_new(NULL, 0, false);
+            w.cur = (cursor_t){ w.entry, 0 };
+            if(!keypad_type(&w.cur, k) || m2_empty(w.entry)) end_entry(&w);
+        }
+    }
+    if(w.entry) end_entry(&w);
+    shown = was;
+    key_wait_release();
+    return home;
 }
 
 /* Runs the window until BACK or OK; true if HOME was pressed */
@@ -558,7 +705,7 @@ static bool window_run(int slot, value_t const *ans)
             w.c = at % cols;
         }
         else if(slot < 0) continue;
-        else if(k == K_TOOLS) tools(&w);
+        else if(k == K_TOOLS) { if(tools(&w)) { home = true; break; } }
         else if(k != K_EXE && k != K_AC && k != K_DEL && k != K_FORMAT && k != K_SETTINGS
                 && k != K_VARIABLE && k != K_CATALOG) {
             start_entry(&w, false);
@@ -581,9 +728,10 @@ bool mat_ui_list_key(bool vct, int i, int key, void (*behind)(void))
     bool have = mat_var_dim(slot, &rows, &cols);
     if(key == K_TOOLS) {
         static char const *const items[4] = { "Dimension", "CSV", "Delete", "Delete All" };
-        static char const *const vitems[3] = { "Dimension", "Delete", "Delete All" };
+        static char const *const vitems[4] = { "Dimension", "Delete", "Delete All", "Lines & Planes" };
         static char const *const csv[2] = { "Load", "Save As" };
-        int s = vct ? menu("Tools", vitems, 3, 0, behind) : menu("Tools", items, 4, 2, behind);
+        int s = vct ? menu("Tools", vitems, os_extras ? 4 : 3, 0, behind) : menu("Tools", items, 4, 2, behind);
+        if(vct && s == 3) return xq_vectors(behind);        /* HOMES2 (CG100+ extras only) */
         if(!vct && s > 0) {
             /* CSV files are not read or written yet */
             if(s == 1) menu("Tools > CSV", csv, 2, 0, behind);

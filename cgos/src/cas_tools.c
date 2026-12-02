@@ -2006,6 +2006,70 @@ static int rp_go(cx const *eq0, cx const *val0, int lu, cx lv)
     return 1;
 }
 
+/* HOMES2: the equation in w whose roots are p's roots (in s) changed: kind 1 k.a, 2 a+k,
+   3 1/a, 4 a^2. By substitution, as taught (w=2x so x=w/2 ...); integer coefficients
+   when they are rational, the first one positive */
+cx cas_rootmap(cx p, int s, int kind, cx k)
+{
+    cx c[9], d[17];
+    if(c_type(p) == C_REL) p = c_sub(c_arg(p, 0), c_arg(p, 1));
+    int n = cas_poly(cas_expand(p), s, c, 8);
+    int W = 'W' - 'A';
+    if(n < 1 || kind < 1 || kind > 4 || !c_free_of(p, W) || (kind == 1 && c_is(k, 0))) return 0;
+    cx w = c_sym(W), x = c_sym(s), q;
+    if(kind <= 2) {
+        cx sub = kind == 1 ? c_div(w, k) : c_sub(w, k);
+        cas_work("Let", c_rel(R_EQ, w, kind == 1 ? c_mul(k, x) : c_add(x, k)));
+        cas_work("so", c_rel(R_EQ, x, cas_simplify(sub)));
+        q = cas_expand(cas_subst(p, s, sub));
+        cas_work("Put it in f(x)=0:", c_rel(R_EQ, q, ZERO));
+    }
+    else if(kind == 3) {
+        cx t[9];
+        for(int i = 0; i <= n; i++) t[i] = c_mul(c[i], c_powi(w, n - i));
+        cas_work("Let", c_rel(R_EQ, w, c_div(ONE, x)));
+        cas_work("so", c_rel(R_EQ, x, c_div(ONE, w)));
+        cas_work("Put it in f(x)=0, times", c_powi(w, n));
+        q = cas_expand(c_sum(t, n + 1));
+    }
+    else {
+        cx E = ZERO, O = ZERO;
+        for(int i = 0; i <= n; i++) {
+            if(i % 2) O = c_add(O, c_mul(c[i], c_powi(w, (i - 1) / 2)));
+            else E = c_add(E, c_mul(c[i], c_powi(w, i / 2)));
+        }
+        E = cas_simplify(E);
+        O = cas_simplify(O);
+        cas_work("Let", c_rel(R_EQ, w, c_powi(x, 2)));
+        cas_work("so", c_rel(R_EQ, x, c_sqrt(w)));
+        cas_work("Even powers on one side:", c_rel(R_EQ, E, c_neg(c_mul(O, c_sqrt(w)))));
+        cas_work("Square both sides:", c_rel(R_EQ, c_powi(E, 2), c_mul(w, c_powi(O, 2))));
+        q = cas_expand(c_sub(c_powi(E, 2), c_mul(w, c_powi(O, 2))));
+    }
+    if(cas_error) return 0;
+    int m = cas_poly(q, W, d, 16);
+    if(m < 1) return 0;
+    /* times the denominators' lcm, the first coefficient positive */
+    int64_t L = 1;
+    for(int i = 0; i <= m; i++) {
+        int64_t P, Q;
+        if(!c_rational(d[i], &P, &Q)) { L = 1; break; }
+        int64_t g = L, b = Q;
+        while(b) { int64_t t = g % b; g = b; b = t; }
+        if(L / g > 1000000000 / Q) { L = 1; break; }
+        L = L / g * Q;
+    }
+    double lead = cas_eval(d[m], NULL);
+    if(lead < 0) L = -L;
+    if(L != 1) {
+        q = cas_expand(c_mul(c_int(L), q));
+        if(L > 1) cas_work("Multiply by", c_int(L));
+    }
+    cx r = c_rel(R_EQ, q, ZERO);
+    cas_work("So the new equation is", r);
+    return r;
+}
+
 /* a cubic or quartic p (in s) whose roots follow the pattern pat ({A, 1/A, B}):
    the sum, pairs, triples and product equations, solved for the roots and
    for the letters among the coefficients. cond: a condition such as A>0, or 0 */

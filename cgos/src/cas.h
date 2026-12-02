@@ -190,6 +190,8 @@ cx cas_tidy_surd(cx v);                               /* UX4: 15(1+sqrt(2))/32, 
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
 cx cas_cis(cx term, int k, cx lo, cx hi, int binom);    /* C+iS: sum of w cos/sin(k theta), k = lo..hi (S_INF: to infinity); binom: with C(n,k) */
+cx cas_rootmap(cx p, int sym, int kind, cx k);         /* HOMES2: the equation in w for p's roots made k.a (1), a+k (2), 1/a (3), a^2 (4) */
+extern bool cas_show_paren;                            /* HOMES2: cas_show writes a list as (1, 2, 3) */
 cx cas_rootpat(cx p, int sym, cx pat, cx cond);         /* roots in a pattern {A,1/A,B}: Vieta, the roots and the letters; cond (A>0) or 0 */
 cx cas_seriesx(cx f, int sym, int n, cx at);            /* series from known results + validity; at: a value of x, or a surd to estimate (0: none) */
 cx cas_binterm(cx f, int sym, cx w);                    /* the term in x^w of (ax^m+bx^k)^n */

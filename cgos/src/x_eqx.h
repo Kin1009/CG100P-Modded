@@ -13,4 +13,14 @@ void xq_type_icon(int k, int x, int y, bool lit);
 /* type k chosen on the Type list (behind: that list). True: HOME */
 bool xq_run(int k, void (*behind)(void));
 
+/* HOMES2 (CG100+ extras only). Calculate > Vector tab > TOOLS > Lines & Planes: the five setups */
+bool xq_vectors(void (*behind)(void));
+/* Equation > Polynomial > TOOLS: tool 0 Divide, 1 Factor Theorem, 2 Root Patterns, on the editor's
+   coefficients c[0..deg] (highest power first) */
+#include "eval.h"
+bool xq_poly(int tool, value_t const *c, int deg, void (*behind)(void));
+/* Calculate > Matrix > TOOLS > With Letters: the determinant or inverse of cells ("((a,b),(c,d))"),
+   Mat name; grid: the cells as shown (the Working's first row). True: HOME */
+bool xq_matrix(bool inverse, char name, char const *cells, expr_t const *grid, void (*behind)(void));
+
 #endif
