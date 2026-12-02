@@ -97,7 +97,7 @@ linearise power 1f67eec29581b4dd
 linearise power working 3040913c61d108b6
 linearise exponential 98d79b18e26acac7
 linearise exponential working db001fa7db446234
-function tools on y= d497a0449a36b60a
+function tools on y= ae95a31843c1e834
 transformation setup 49a184808366044b
 transformation descriptions ab18714bfbf90d54
 transformation choice 2d9ab0c75118dd23
@@ -105,10 +105,10 @@ transformation translation a1478c6424655744
 transformation working 10a8cfc85287c086
 transformation stretch c928f6be134bba4f
 graph solve list 746f14dd5f62a70c
-range setup c0cca72a4d69dff4
-range descriptions 1d73d2605d72bebb
-range result ef6c346d42b532ef
-range working 31a379f44c2c9f2c
+range setup 0e344dfb13bfdc20
+range descriptions 3c2a28e8f903120b
+range result 1a21252791908e1c
+range working 81e75ddfa1fc983b
 param tools 9d759f7b23235147
 cartesian setup 208a02063f0dbdef
 cartesian descriptions 5fba5456eeac0419

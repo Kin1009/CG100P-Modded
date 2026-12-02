@@ -134,6 +134,15 @@ static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int d
     propfont_t const *f = &fonts[font];
     for(; *s; s++) {
         propfont_t const *pg = (font == OSF_MENU) ? page_of((unsigned char)*s) : NULL;
+        if(pg == &pages[3] && (unsigned char)s[1] == 0x53) {
+            /* PFIX2: infinity (7F 53): the menu font's 7F page stops before it; drawn here */
+            static uint16_t const inf[6] = { 0x306, 0x489, 0x451, 0x451, 0x489, 0x306 };
+            for(int r = 0; draw && r < 6; r++) for(int i = 0; i < 11; i++)
+                if((inf[r] >> (10 - i)) & 1) plot(x + i, y + 7 + r, color);
+            x += 13;
+            s++;
+            continue;
+        }
         if(pg && s[1]) { s++; x += prop_char(x, y, pg, (unsigned char)*s, color, draw); }
         else x += prop_char(x, y, f, (unsigned char)*s, color, draw);
     }

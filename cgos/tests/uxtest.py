@@ -152,7 +152,7 @@ BAD = [  # wrong count or shape: an Argument ERROR that says what it wants
     'circle3()', 'circle3((1,2),,(3,4))', 'dtable(1,2)', 'dtable((1,2,3))', 'mdet((1,2))', 'mdet(5)', 'minv((1,2),(3,4))',
     'vangle((1,2,3))', 'vangle(1,2)', 'vmeet((1,2,3),(1,0,1))', 'vplane((1,0,0),(0,1,0))', 'vtri((0,0),(1,1))', 'linmodel(1,2,3)',
     'expand((1,2))', 'expand(x,2)', 'diff()', 'integrate(x,x,0,1,2)', 'solve()', 'trap(x^(2),0,1)', 'showthat(x)', 'statpts((1,2))',
-    'induct(R)', 'fnrange(x^(2),0)', 'signchange(x^(2)-2,1)', 'binomtest(3,20)', 'factorthm(x^(2)-1)', 'leastn(0.2)',
+    'induct(R)', 'compose(x)', 'signchange(x^(2)-2,1)', 'binomtest(3,20)', 'factorthm(x^(2)-1)', 'leastn(0.2)',
 ]
 SYNTAX = ['expand(2+)', 'solve(x^(2)=)']      # a real syntax error still says what the command takes
 got = [(t, cas(t)) for t in lines + BAD + SYNTAX] if want('forms') or want('errors') or update else []

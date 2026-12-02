@@ -2461,6 +2461,41 @@ static void gsolve_r(int kind, int fi)
     }
 }
 
+/* PFIX2: is c (a turning point found by the slope's sign) next to a vertical asymptote? |f| grows
+   without limit within a pixel of it. *ax: the asymptote's x (where |1/f| is least), rounded */
+static bool near_asymptote(int fi, double c, double h, double *ax)
+{
+    bool ok;
+    double ref = gt_ymax - gt_ymin, big = 0;
+    for(int s = -1; s <= 1; s += 2) {
+        double v = gt_fval(fi, c + s * h, &ok);
+        if(ok && isfinite(v) && fabs(v) > ref) ref = fabs(v);
+    }
+    for(int k = 0; k <= 30; k++) for(int s = -1; s <= 1; s += 2) {
+        double v = gt_fval(fi, c + s * h * ldexp(1, -k), &ok);
+        if(!ok || !isfinite(v)) big = INFINITY;
+        else if(fabs(v) > big) big = fabs(v);
+    }
+    if(!(big > 1000 * ref)) return false;
+    double lo = c - h, hi = c + h, gr = 0.6180339887498949;
+    for(int it = 0; it < 80; it++) {
+        double m1 = hi - gr * (hi - lo), m2 = lo + gr * (hi - lo);
+        double v1 = gt_fval(fi, m1, &ok), v2;
+        double a1 = ok && isfinite(v1) ? fabs(1 / v1) : 0;
+        v2 = gt_fval(fi, m2, &ok);
+        double a2 = ok && isfinite(v2) ? fabs(1 / v2) : 0;
+        if(a1 < a2) hi = m2; else lo = m1;
+    }
+    double x = (lo + hi) / 2, tol = 1e-3 * h;
+    for(int d = 0; d <= 6; d++) {       /* the roundest x that close: 1, not 0.999999 */
+        double p = pow(10, d), r = round(x * p) / p;
+        if(fabs(r - x) < tol) { x = r; break; }
+    }
+    if(fabs(x) < tol) x = 0;
+    *ax = x;
+    return true;
+}
+
 void gt_gsolve(int kind)
 {
     static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", INTDX,
@@ -2497,6 +2532,8 @@ void gt_gsolve(int kind)
     double xs[64], ys[64];
     int n = 0;
     if(kind == 0 || kind == 3) n = find_zeros(fi, fb, 0, xs, 64);
+    bool asym = false;
+    double asym_x = 0;
     if(kind == 1 || kind == 2) {
         double c[64];
         int m = find_zeros(fi, -1, 1, c, 64);
@@ -2505,7 +2542,11 @@ void gt_gsolve(int kind)
             double h = (gt_xmax - gt_xmin) / (GX1 - GX0);
             double y0 = gt_fval(fi, c[i], &ok), yl = gt_fval(fi, c[i] - h, &ok), yr = gt_fval(fi, c[i] + h, &ok);
             bool isMax = y0 >= yl && y0 >= yr;
-            if((kind == 1) == isMax) xs[n++] = c[i];
+            if((kind == 1) != isMax) continue;
+            /* PFIX2 (CG100+ extras): a "turning point" within a pixel of a vertical asymptote is not one */
+            double ax;
+            if(os_extras && near_asymptote(fi, c[i], h, &ax)) { if(!asym) asym_x = ax; asym = true; continue; }
+            xs[n++] = c[i];
         }
     }
     if(kind == 4) { integral(fi); return; }
@@ -2544,6 +2585,14 @@ void gt_gsolve(int kind)
         bool ok;
         ys[i] = gt_fval(fi, xs[i], &ok);
         if(fabs(ys[i]) < 1e-10) ys[i] = 0;
+    }
+    if(n == 0 && asym) {
+        /* PFIX2: say why there is none */
+        char t[40];
+        snprintf(t, sizeof t, "(asymptote at x = %.6g)", asym_x);
+        for(char *p = t; *p; p++) if(*p == '-') *p = '\x87';
+        popup_message(kind == 1 ? "No maximum in this window" : "No minimum in this window", t, gt_behind_graph);
+        return;
     }
     if(n == 0) {
         static char const *const ok1[1] = { "OK" };

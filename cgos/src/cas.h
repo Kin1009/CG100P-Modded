@@ -168,7 +168,11 @@ cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
-cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym */
+cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym (PFIX2: with its domain; many-to-one: restricted) */
+cx cas_compose(cx g, cx f, int sym);                  /* PFIX2: g(f(x)), its domain and range in the Working */
+extern char const *cas_range_why;                     /* PFIX2: why fnrange found no range */
+extern int cas_range_first;                           /* PFIX2: the first Working line of the range's summary, or -1 */
+extern cx cas_draw_fn, cas_draw_lo, cas_draw_hi;      /* PFIX2: inverse / compose: the function to graph and its domain (0: no end) */
 cx cas_trigexpand(cx f);
 cx cas_vtri(cx a, cx b, cx c);                          /* triangle from position vectors: area, sides, verdict */
 cx cas_linmodel(int kind, cx p, cx q);                 /* 1: y=ax^n, 2: y=ab^x through two points */

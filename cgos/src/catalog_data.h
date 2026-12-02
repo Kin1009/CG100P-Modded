@@ -2,7 +2,7 @@
 #pragma once
 #include <stdint.h>
 
-#define CAT_ITEMS 465
+#define CAT_ITEMS 466
 #define CAT_ALG_FIRST 394
 #define CAT_SUB 0x8000      /* ref: a menu */
 #define CAT_HISTORY 0xffff
@@ -46,10 +46,10 @@ static uint16_t const cat_off[CAT_ITEMS] = {
     0x3a72, 0x2441, 0x3a76, 0x3a78, 0x3a7a, 0x3a7e, 0x3a80, 0x3a82, 0x3a5a, 0x3a7c, 0x0005, 0x0010,
     0x0017, 0x0020, 0x0029, 0x0035, 0x0040, 0x0049, 0x0054, 0x005d, 0x0065, 0x0071, 0x0079, 0x0082,
     0x008c, 0x0098, 0x00a1, 0x00ab, 0x00b7, 0x00c0, 0x00c7, 0x00d2, 0x00de, 0x00e7, 0x00ef, 0x00f9,
-    0x0103, 0x0111, 0x011e, 0x012b, 0x0136, 0x0140, 0x0149, 0x0155, 0x015e, 0x0168, 0x0171, 0x0178,
-    0x017f, 0x0186, 0x018f, 0x0197, 0x01a0, 0x01a8, 0x01b1, 0x01b9, 0x01c1, 0x01cb, 0x01d4, 0x01dd,
-    0x01e7, 0x01ed, 0x01f4, 0x01ff, 0x0208, 0x020e, 0x0217, 0x0221, 0x022b, 0x0235, 0x023f, 0x024b,
-    0x0254, 0x025f, 0x0269, 0x0273, 0x027c, 0x0289, 0x0292, 0x029b, 0x02a5,
+    0x0103, 0x0111, 0x011e, 0x012b, 0x0136, 0x0140, 0x0149, 0x0155, 0x015e, 0x0168, 0x0172, 0x017b,
+    0x0182, 0x0189, 0x0190, 0x0199, 0x01a1, 0x01aa, 0x01b2, 0x01bb, 0x01c3, 0x01cb, 0x01d5, 0x01de,
+    0x01e7, 0x01f1, 0x01f7, 0x01fe, 0x0209, 0x0212, 0x0218, 0x0221, 0x022b, 0x0235, 0x023f, 0x0249,
+    0x0255, 0x025e, 0x0269, 0x0273, 0x027d, 0x0286, 0x0293, 0x029c, 0x02a5, 0x02af,
 };
 static uint8_t const cat_info[CAT_ITEMS] = {
       0,   1,   1,   1,   1,   6,   1,  64,   2, 116,   2,   1,   1,   2,   0,   1,   1,   2,   2,   1,
@@ -75,7 +75,7 @@ static uint8_t const cat_info[CAT_ITEMS] = {
      75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,
      75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,
      75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,  75,
-     75,  75,  75,  75,  75,
+     75,  75,  75,  75,  75,  75,
 };
 /* All: the items of list A .. Z and Symbol */
 static uint16_t const cat_letter[28] = {
@@ -83,19 +83,19 @@ static uint16_t const cat_letter[28] = {
     193, 195, 214, 218, 239, 273, 290, 295, 300, 304, 317, 327, 330, 377,
 };
 /* CG100+'s items in All: letter, and the item each goes in front of */
-static uint16_t const cat_alg_at[71][2] = {
+static uint16_t const cat_alg_at[72][2] = {
     { 1, 17 }, { 3, 55 }, { 4, 64 }, { 5, 69 }, { 8, 107 }, { 15, 204 },
     { 18, 243 }, { 18, 254 }, { 18, 254 }, { 18, 259 }, { 19, 287 }, { 17, 235 },
     { 3, 59 }, { 3, 59 }, { 1, 17 }, { 2, 49 }, { 15, 214 }, { 18, 273 },
     { 13, 193 }, { 19, 290 }, { 8, 117 }, { 15, 214 }, { 21, 300 }, { 11, 146 },
     { 8, 117 }, { 19, 290 }, { 17, 239 }, { 11, 146 }, { 18, 273 }, { 18, 273 },
-    { 18, 273 }, { 5, 86 }, { 5, 86 }, { 8, 117 }, { 5, 86 }, { 3, 59 },
-    { 2, 49 }, { 12, 182 }, { 12, 182 }, { 21, 300 }, { 21, 300 }, { 21, 300 },
-    { 21, 300 }, { 25, 330 }, { 15, 214 }, { 15, 214 }, { 5, 86 }, { 19, 290 },
-    { 2, 49 }, { 2, 49 }, { 17, 239 }, { 21, 300 }, { 11, 146 }, { 11, 146 },
-    { 2, 49 }, { 2, 49 }, { 17, 239 }, { 18, 273 }, { 1, 21 }, { 3, 59 },
-    { 3, 59 }, { 8, 117 }, { 8, 117 }, { 8, 117 }, { 12, 182 }, { 17, 239 },
-    { 18, 273 }, { 3, 59 }, { 3, 59 }, { 3, 59 }, { 3, 59 },
+    { 18, 273 }, { 5, 86 }, { 5, 86 }, { 8, 117 }, { 5, 86 }, { 2, 49 },
+    { 3, 59 }, { 2, 49 }, { 12, 182 }, { 12, 182 }, { 21, 300 }, { 21, 300 },
+    { 21, 300 }, { 21, 300 }, { 25, 330 }, { 15, 214 }, { 15, 214 }, { 5, 86 },
+    { 19, 290 }, { 2, 49 }, { 2, 49 }, { 17, 239 }, { 21, 300 }, { 11, 146 },
+    { 11, 146 }, { 2, 49 }, { 2, 49 }, { 17, 239 }, { 18, 273 }, { 1, 21 },
+    { 3, 59 }, { 3, 59 }, { 8, 117 }, { 8, 117 }, { 8, 117 }, { 12, 182 },
+    { 17, 239 }, { 18, 273 }, { 3, 59 }, { 3, 59 }, { 3, 59 }, { 3, 59 },
 };
 typedef struct { uint16_t title, first; uint8_t n; } cat_menu_t;
 static cat_menu_t const cat_menus[46] = {
@@ -103,17 +103,17 @@ static cat_menu_t const cat_menus[46] = {
     { 0x00d7, 50, 10 }, { 0x00e5, 60, 7 }, { 0x012c, 67, 6 }, { 0x015d, 73, 5 }, { 0x0103, 78, 6 },
     { 0x0176, 84, 8 }, { 0x0178, 92, 8 }, { 0x017a, 100, 12 }, { 0x0180, 112, 6 }, { 0x0192, 118, 10 },
     { 0x0198, 128, 2 }, { 0x019f, 130, 30 }, { 0x01a4, 160, 6 }, { 0x010e, 166, 8 }, { 0x01c5, 174, 1 },
-    { 0x01cb, 175, 1 }, { 0x01d5, 176, 4 }, { 0x014c, 180, 12 }, { 0x09fc, 341, 18 }, { 0x0a03, 359, 9 },
-    { 0x0a08, 368, 15 }, { 0x0a0f, 383, 11 }, { 0x0a14, 394, 4 }, { 0x0a20, 398, 5 }, { 0x0a29, 403, 10 },
-    { 0x0a2e, 413, 5 }, { 0x0a34, 418, 10 }, { 0x0a3d, 428, 14 }, { 0x0a44, 442, 5 }, { 0x011b, 192, 7 },
-    { 0x010e, 199, 23 }, { 0x0103, 222, 23 }, { 0x013c, 245, 11 }, { 0x82c2, 256, 41 }, { 0x859c, 297, 34 },
-    { 0x01cb, 331, 7 }, { 0x01de, 447, 15 }, { 0x004a, 338, 3 }, { 0x3a2e, 462, 6 }, { 0x3a3e, 468, 4 },
-    { 0x3a4a, 472, 6 },
+    { 0x01cb, 175, 1 }, { 0x01d5, 176, 4 }, { 0x014c, 180, 12 }, { 0x09fc, 342, 18 }, { 0x0a03, 360, 9 },
+    { 0x0a08, 369, 15 }, { 0x0a0f, 384, 11 }, { 0x0a14, 395, 4 }, { 0x0a20, 399, 5 }, { 0x0a29, 404, 10 },
+    { 0x0a2e, 414, 5 }, { 0x0a34, 419, 10 }, { 0x0a3d, 429, 14 }, { 0x0a44, 443, 5 }, { 0x011b, 192, 7 },
+    { 0x010e, 199, 23 }, { 0x0103, 222, 23 }, { 0x013c, 245, 11 }, { 0x82cc, 256, 42 }, { 0x85b6, 298, 34 },
+    { 0x01cb, 332, 7 }, { 0x01de, 448, 15 }, { 0x004a, 339, 3 }, { 0x3a2e, 463, 6 }, { 0x3a3e, 469, 4 },
+    { 0x3a4a, 473, 6 },
 };
 /* a menu row: what it is, and (the first CAT_NAMED rows) its name (0: show
    the item's label; 0x8000: in cat_own) */
-#define CAT_NAMED 341
-static uint16_t const cat_refs[478] = {
+#define CAT_NAMED 342
+static uint16_t const cat_refs[479] = {
     0xffff, 0x8001, 0x8002, 0x8003, 0x8004, 0x8005, 0x8006, 0x8007, 0x8008, 0x8016, 0x8022, 0x8023,
     0x8024, 0x8025, 0xfffe, 0x0032, 0x0033, 0x006a, 0x00f3, 0x0104, 0x00eb, 0x006c, 0x00fd, 0x004d,
     0x004c, 0x0156, 0x00c6, 0x0016, 0x00e1, 0x00e3, 0x00e5, 0x00e2, 0x00e4, 0x00e6, 0x0005, 0x0059,
@@ -136,24 +136,24 @@ static uint16_t const cat_refs[478] = {
     0x0098, 0x009b, 0x009d, 0x000d, 0x010c, 0x00d4, 0x002f, 0x00ce, 0x008c, 0x0131, 0x013e, 0x010a,
     0x010b, 0x0127, 0x0128, 0x008d, 0x0097, 0x0174, 0x0175, 0x0176, 0x0177, 0x0178, 0x0173, 0x0172,
     0x0171, 0x0170, 0x016f, 0x016e, 0x0191, 0x018c, 0x018d, 0x0193, 0x0194, 0x0192, 0x018f, 0x0199,
-    0x019a, 0x0195, 0x01a0, 0x0198, 0x01a2, 0x01a3, 0x01a4, 0x01a5, 0x01a7, 0x01aa, 0x01ab, 0x01ad,
-    0x01ae, 0x01af, 0x01b0, 0x01b1, 0x01b2, 0x01b3, 0x01b4, 0x01b5, 0x01b6, 0x01b9, 0x01ba, 0x01bb,
-    0x01bc, 0x01bd, 0x01be, 0x01bf, 0x01c2, 0x014f, 0x0150, 0x0151, 0x0152, 0x018b, 0x018e, 0x018a,
-    0x0190, 0x019b, 0x0196, 0x0197, 0x01c5, 0x01c6, 0x01a8, 0x01ac, 0x01a9, 0x01b7, 0x019e, 0x019f,
-    0x01a1, 0x019c, 0x01b8, 0x019d, 0x01a6, 0x01c0, 0x01c1, 0x01c3, 0x01c4, 0x01c7, 0x01c8, 0x01c9,
-    0x01ca, 0x01cb, 0x01cd, 0x01ce, 0x01cf, 0x01d0, 0x01cc, 0x00b7, 0x0123, 0x012a, 0x012e, 0x0124,
-    0x012b, 0x012f, 0x802b, 0x802c, 0x802d, 0x004b, 0x0001, 0x009f, 0x00aa, 0x0026, 0x0092, 0x007e,
-    0x000c, 0x0085, 0x00cd, 0x00a1, 0x0064, 0x0050, 0x0143, 0x0045, 0x00e7, 0x00a2, 0x00b9, 0x0027,
-    0x0094, 0x005d, 0x0080, 0x0065, 0x0054, 0x0144, 0x0004, 0x00a4, 0x0028, 0x00a9, 0x0084, 0x0095,
-    0x0066, 0x0055, 0x0049, 0x004a, 0x0057, 0x0058, 0x00d5, 0x00d9, 0x0120, 0x0118, 0x0030, 0x00c0,
-    0x00a0, 0x00b0, 0x00ef, 0x00a5, 0x005c, 0x0034, 0x012d, 0x0145, 0x00f0, 0x0113, 0x0017, 0x0076,
-    0x0041, 0x00dd, 0x0093, 0x007f, 0x0081, 0x0051, 0x00a3, 0x0122, 0x009e, 0x0056, 0x007a, 0x00b5,
-    0x00c2, 0x0087, 0x0102, 0x011c, 0x011b, 0x00b6, 0x0088, 0x011d, 0x003a, 0x007b, 0x00ca, 0x0082,
-    0x00ab, 0x00ac, 0x000b, 0x0067, 0x0068, 0x0089, 0x000f, 0x007c, 0x003f, 0x0075, 0x001a, 0x0018,
-    0x0019, 0x0079, 0x0077, 0x0078, 0x0086, 0x0083, 0x0052, 0x0013, 0x003e, 0x007d, 0x012c, 0x001b,
-    0x005e, 0x0053, 0x0014, 0x0166, 0x0163, 0x001c, 0x0020, 0x001d, 0x001e, 0x001f, 0x0022, 0x0021,
-    0x0165, 0x014e, 0x0150, 0x014f, 0x0152, 0x0151, 0x017a, 0x0188, 0x017b, 0x017c, 0x017d, 0x017e,
-    0x017f, 0x0180, 0x0181, 0x0182, 0x0183, 0x0184, 0x0189, 0x0185, 0x0186, 0x0187,
+    0x019a, 0x0195, 0x01a0, 0x0198, 0x01a2, 0x01ad, 0x01a3, 0x01a4, 0x01a5, 0x01a7, 0x01aa, 0x01ab,
+    0x01ae, 0x01af, 0x01b0, 0x01b1, 0x01b2, 0x01b3, 0x01b4, 0x01b5, 0x01b6, 0x01b7, 0x01ba, 0x01bb,
+    0x01bc, 0x01bd, 0x01be, 0x01bf, 0x01c0, 0x01c3, 0x014f, 0x0150, 0x0151, 0x0152, 0x018b, 0x018e,
+    0x018a, 0x0190, 0x019b, 0x0196, 0x0197, 0x01c6, 0x01c7, 0x01a8, 0x01ac, 0x01a9, 0x01b8, 0x019e,
+    0x019f, 0x01a1, 0x019c, 0x01b9, 0x019d, 0x01a6, 0x01c1, 0x01c2, 0x01c4, 0x01c5, 0x01c8, 0x01c9,
+    0x01ca, 0x01cb, 0x01cc, 0x01ce, 0x01cf, 0x01d0, 0x01d1, 0x01cd, 0x00b7, 0x0123, 0x012a, 0x012e,
+    0x0124, 0x012b, 0x012f, 0x802b, 0x802c, 0x802d, 0x004b, 0x0001, 0x009f, 0x00aa, 0x0026, 0x0092,
+    0x007e, 0x000c, 0x0085, 0x00cd, 0x00a1, 0x0064, 0x0050, 0x0143, 0x0045, 0x00e7, 0x00a2, 0x00b9,
+    0x0027, 0x0094, 0x005d, 0x0080, 0x0065, 0x0054, 0x0144, 0x0004, 0x00a4, 0x0028, 0x00a9, 0x0084,
+    0x0095, 0x0066, 0x0055, 0x0049, 0x004a, 0x0057, 0x0058, 0x00d5, 0x00d9, 0x0120, 0x0118, 0x0030,
+    0x00c0, 0x00a0, 0x00b0, 0x00ef, 0x00a5, 0x005c, 0x0034, 0x012d, 0x0145, 0x00f0, 0x0113, 0x0017,
+    0x0076, 0x0041, 0x00dd, 0x0093, 0x007f, 0x0081, 0x0051, 0x00a3, 0x0122, 0x009e, 0x0056, 0x007a,
+    0x00b5, 0x00c2, 0x0087, 0x0102, 0x011c, 0x011b, 0x00b6, 0x0088, 0x011d, 0x003a, 0x007b, 0x00ca,
+    0x0082, 0x00ab, 0x00ac, 0x000b, 0x0067, 0x0068, 0x0089, 0x000f, 0x007c, 0x003f, 0x0075, 0x001a,
+    0x0018, 0x0019, 0x0079, 0x0077, 0x0078, 0x0086, 0x0083, 0x0052, 0x0013, 0x003e, 0x007d, 0x012c,
+    0x001b, 0x005e, 0x0053, 0x0014, 0x0166, 0x0163, 0x001c, 0x0020, 0x001d, 0x001e, 0x001f, 0x0022,
+    0x0021, 0x0165, 0x014e, 0x0150, 0x014f, 0x0152, 0x0151, 0x017a, 0x0188, 0x017b, 0x017c, 0x017d,
+    0x017e, 0x017f, 0x0180, 0x0181, 0x0182, 0x0183, 0x0184, 0x0189, 0x0185, 0x0186, 0x0187,
 };
 static uint16_t const cat_names[CAT_NAMED] = {
     0x0066, 0x007f, 0x00a3, 0x00af, 0x00c9, 0x00d7, 0x00e5, 0x012c, 0x015d, 0x014c, 0x011b, 0x010e,
@@ -161,7 +161,7 @@ static uint16_t const cat_names[CAT_NAMED] = {
     0x02be, 0x02cf, 0x02dd, 0x02ee, 0x02fe, 0x0315, 0x032d, 0x0344, 0x035d, 0x0379, 0x0399, 0x0391,
     0x0395, 0x03a8, 0x03b5, 0x03c3, 0x03cd, 0x03dd, 0x03ec, 0x03ff, 0x00c9, 0x0418, 0x0424, 0x0432,
     0x0441, 0x044d, 0x00d7, 0x0459, 0x0468, 0x0474, 0x0485, 0x0495, 0x04a6, 0x04bf, 0x04ce, 0x04da,
-    0x04e5, 0x04fe, 0x0507, 0x82af, 0x82b7, 0x0519, 0x0523, 0x099f, 0x09a4, 0x09a9, 0x09ae, 0x09b5,
+    0x04e5, 0x04fe, 0x0507, 0x82b9, 0x82c1, 0x0519, 0x0523, 0x099f, 0x09a4, 0x09a9, 0x09ae, 0x09b5,
     0x09bc, 0x0103, 0x010e, 0x01c5, 0x01cb, 0x01d5, 0x0176, 0x0178, 0x017a, 0x0180, 0x0192, 0x0198,
     0x0a55, 0x0a82, 0x0a9c, 0x0a4a, 0x0a61, 0x0a6c, 0x0ab2, 0x0ac1, 0x0ad0, 0x0adc, 0x0ae7, 0x0afd,
     0x0b12, 0x0b2c, 0x0b42, 0x0b51, 0x0b60, 0x0b79, 0x0b92, 0x0bab, 0x0bc4, 0x0bdd, 0x0bf5, 0x0c12,
@@ -174,21 +174,21 @@ static uint16_t const cat_names[CAT_NAMED] = {
     0x0000, 0x09fc, 0x0a03, 0x0a08, 0x0a0f, 0x0a14, 0x0a20, 0x0a29, 0x0a2e, 0x0a34, 0x0a3d, 0x0a44,
     0x0936, 0x093e, 0x0946, 0x094f, 0x0964, 0x0979, 0x0988, 0x06ea, 0x0701, 0x0802, 0x0817, 0x0830,
     0x0851, 0x0865, 0x087d, 0x071b, 0x0731, 0x074b, 0x0765, 0x077e, 0x079b, 0x0898, 0x08ae, 0x08c8,
-    0x08e5, 0x0900, 0x091a, 0x07b8, 0x07ce, 0x07e8, 0x82bf, 0x0532, 0x04da, 0x0537, 0x0541, 0x0553,
+    0x08e5, 0x0900, 0x091a, 0x07b8, 0x07ce, 0x07e8, 0x82c9, 0x0532, 0x04da, 0x0537, 0x0541, 0x0553,
     0x055b, 0x0563, 0x0568, 0x056f, 0x057d, 0x0592, 0x059f, 0x05b4, 0x05c5, 0x05d4, 0x05e5, 0x05f6,
     0x0610, 0x062e, 0x0640, 0x0654, 0x0663, 0x09c3, 0x09c9, 0x09cf, 0x09d4, 0x09d9, 0x09df, 0x09e4,
-    0x09e9, 0x09ee, 0x09f3, 0x09f8, 0x82ca, 0x82d3, 0x82da, 0x82e4, 0x82f0, 0x82fb, 0x8312, 0x8324,
-    0x8334, 0x8340, 0x835a, 0x836a, 0x8378, 0x8389, 0x8395, 0x83a1, 0x83ae, 0x83b8, 0x83c7, 0x83d7,
-    0x83ed, 0x8403, 0x8419, 0x842b, 0x8441, 0x844d, 0x8464, 0x847b, 0x848d, 0x84a5, 0x84bb, 0x84d2,
-    0x84ea, 0x8502, 0x8518, 0x852a, 0x8541, 0x8556, 0x8564, 0x8575, 0x8587, 0x85a5, 0x85b6, 0x85c2,
-    0x85d5, 0x85e6, 0x85f1, 0x8603, 0x861d, 0x863a, 0x8654, 0x8666, 0x8678, 0x8689, 0x8699, 0x86a8,
-    0x86b9, 0x86bf, 0x86ce, 0x86e4, 0x86f3, 0x86ff, 0x870f, 0x8721, 0x873b, 0x8751, 0x8768, 0x877b,
-    0x8790, 0x87a0, 0x87af, 0x87c5, 0x87d3, 0x87ea, 0x8800, 0x140d, 0x0000, 0x0000, 0x0000, 0x0000,
-    0x0000, 0x0000, 0x3a2e, 0x3a3e, 0x3a4a,
+    0x09e9, 0x09ee, 0x09f3, 0x09f8, 0x82d4, 0x82dd, 0x82e4, 0x82ee, 0x82fa, 0x8305, 0x831c, 0x832e,
+    0x833e, 0x834a, 0x8364, 0x8374, 0x8382, 0x8393, 0x83a3, 0x83af, 0x83bb, 0x83c8, 0x83d2, 0x83e1,
+    0x83f1, 0x8407, 0x841d, 0x8433, 0x8445, 0x845b, 0x8467, 0x847e, 0x8495, 0x84a7, 0x84bf, 0x84d5,
+    0x84ec, 0x8504, 0x851c, 0x8532, 0x8544, 0x855b, 0x8570, 0x857e, 0x858f, 0x85a1, 0x85bf, 0x85d0,
+    0x85dc, 0x85ef, 0x8600, 0x860b, 0x861d, 0x8637, 0x8654, 0x866e, 0x8680, 0x8692, 0x86a3, 0x86b3,
+    0x86c2, 0x86d3, 0x86d9, 0x86e8, 0x86fe, 0x870d, 0x8719, 0x8729, 0x873b, 0x8755, 0x876b, 0x8782,
+    0x8795, 0x87aa, 0x87ba, 0x87c9, 0x87df, 0x87ed, 0x8804, 0x881a, 0x140d, 0x0000, 0x0000, 0x0000,
+    0x0000, 0x0000, 0x0000, 0x3a2e, 0x3a3e, 0x3a4a,
 };
-static char const cat_own[] = "Ran#\000binomial()\000diff()\000expand()\000factor()\000integrate()\000partfrac()\000series()\000simplify()\000simult()\000solve()\000trigsolve()\000rform()\000dsolve()\000dsolve2()\000binomtest()\000compsq()\000polydiv()\000sumseries()\000newton()\000trap()\000implicit()\000paramdiff()\000verify()\000limit()\000inverse()\000texpand()\000rationalise()\000logcombine()\000signchange()\000showthat()\000statpts()\000firstp()\000factorthm()\000induct()\000fnrange()\000dtable()\000cpdf()\000mdet()\000minv()\000vangle()\000vmeet()\000vplane()\000vdist()\000zsolve()\000pcart()\000parea()\000fixedpt()\000transf()\000circle()\000circle3()\000rth()\000vtri()\000linmodel()\000leastn()\000cis()\000cisbin()\000rootpat()\000seriesx()\000binterm()\000dsolvec()\000dsolvesys()\000intsub()\000intparts()\000intform()\000meanval()\000rmsval()\000smallangle()\000deprop()\000detank()\000deforce()\000derates()\000\346\236r\177T\346G\000\346\236a+b\177P\000{}\000Algebra\000Simplify\000Expand\000Factorize\000Solve Exact\000Trig Solve\000Simultaneous Equations\000Partial Fractions\000Complete Square\000Poly Divide\000Harmonic Form: Rcos, Rsin\000Verify Identity\000Binomial Test\000Inverse Function\000Trig Expand\000Rationalise\000Combine Logs\000Show That\000Factor Theorem\000Induction (Sum)\000Discrete Table E, Var\000Continuous pdf E, Var\000Determinant (Letters)\000Inverse (Letters)\000Angle Between Vectors\000Lines Meet?\000Plane Through 3 Points\000Point to Line Distance\000Solve in z and z*\000Parametric to Cartesian\000Name a Transformation\000Circle: Centre, Radius\000Circle Through 3 Points\000r-th Success on Trial n\000Triangle From Vectors\000Linearise a Model\000Least n (At Least One)\000Root Pattern (Vieta)\000Less Than (<)\000Greater Than (>)\000Less or Equal (\020)\000Greater or Equal (\022)\000Calculus\000Derivative f'(\220)\000Integral \346\273\000Binomial Expansion\000Maclaurin Series\000Series Sum\000Solve dy/dx = ...\0002nd-Order DE: y(0), y'(0)\0002nd-Order DE: Any Conditions\000Coupled DEs: dx/dt, dy/dt\000Stationary Points\000Range on Interval\000First Principles\000Parametric Area\000Implicit dy/dx\000Parametric dy/dx\000Limit\000Newton-Raphson\000Fixed-Point Iteration\000Trapezium Rule\000Sign Change\000C+iS Series Sum\000C+iS Binomial Sum\000Series From Known Results\000Binomial: Term in x^k\000Integral: Substitution\000Integral: By Parts\000Integral: Match Form\000Mean Value of f\000RMS Value of f\000Form DE: Proportional\000Form DE: Tank\000Form DE: Forces (F=ma)\000Form DE: Linked Rates\000Small Angles\000";
+static char const cat_own[] = "Ran#\000binomial()\000diff()\000expand()\000factor()\000integrate()\000partfrac()\000series()\000simplify()\000simult()\000solve()\000trigsolve()\000rform()\000dsolve()\000dsolve2()\000binomtest()\000compsq()\000polydiv()\000sumseries()\000newton()\000trap()\000implicit()\000paramdiff()\000verify()\000limit()\000inverse()\000texpand()\000rationalise()\000logcombine()\000signchange()\000showthat()\000statpts()\000firstp()\000factorthm()\000induct()\000fnrange()\000compose()\000dtable()\000cpdf()\000mdet()\000minv()\000vangle()\000vmeet()\000vplane()\000vdist()\000zsolve()\000pcart()\000parea()\000fixedpt()\000transf()\000circle()\000circle3()\000rth()\000vtri()\000linmodel()\000leastn()\000cis()\000cisbin()\000rootpat()\000seriesx()\000binterm()\000dsolvec()\000dsolvesys()\000intsub()\000intparts()\000intform()\000meanval()\000rmsval()\000smallangle()\000deprop()\000detank()\000deforce()\000derates()\000\346\236r\177T\346G\000\346\236a+b\177P\000{}\000Algebra\000Simplify\000Expand\000Factorize\000Solve Exact\000Trig Solve\000Simultaneous Equations\000Partial Fractions\000Complete Square\000Poly Divide\000Harmonic Form: Rcos, Rsin\000Verify Identity\000Binomial Test\000Inverse Function\000Composite gf(x)\000Trig Expand\000Rationalise\000Combine Logs\000Show That\000Factor Theorem\000Induction (Sum)\000Discrete Table E, Var\000Continuous pdf E, Var\000Determinant (Letters)\000Inverse (Letters)\000Angle Between Vectors\000Lines Meet?\000Plane Through 3 Points\000Point to Line Distance\000Solve in z and z*\000Parametric to Cartesian\000Name a Transformation\000Circle: Centre, Radius\000Circle Through 3 Points\000r-th Success on Trial n\000Triangle From Vectors\000Linearise a Model\000Least n (At Least One)\000Root Pattern (Vieta)\000Less Than (<)\000Greater Than (>)\000Less or Equal (\020)\000Greater or Equal (\022)\000Calculus\000Derivative f'(\220)\000Integral \346\273\000Binomial Expansion\000Maclaurin Series\000Series Sum\000Solve dy/dx = ...\0002nd-Order DE: y(0), y'(0)\0002nd-Order DE: Any Conditions\000Coupled DEs: dx/dt, dy/dt\000Stationary Points\000Range on Interval\000First Principles\000Parametric Area\000Implicit dy/dx\000Parametric dy/dx\000Limit\000Newton-Raphson\000Fixed-Point Iteration\000Trapezium Rule\000Sign Change\000C+iS Series Sum\000C+iS Binomial Sum\000Series From Known Results\000Binomial: Term in x^k\000Integral: Substitution\000Integral: By Parts\000Integral: Match Form\000Mean Value of f\000RMS Value of f\000Form DE: Proportional\000Form DE: Tank\000Form DE: Forces (F=ma)\000Form DE: Linked Rates\000Small Angles\000";
 /* command help (HELP and OSHELP): the item, and where its "arguments\0keywords\0" start in cat_help_text */
-#define CAT_HELP_N 123
+#define CAT_HELP_N 124
 static uint16_t const cat_help_item[CAT_HELP_N] = {
     5, 8, 13, 17, 18, 22, 36, 37, 46, 50, 57, 71, 72, 76,
     77, 78, 89, 90, 91, 96, 106, 109, 110, 111, 112, 113, 114, 115,
@@ -198,7 +198,7 @@ static uint16_t const cat_help_item[CAT_HELP_N] = {
     412, 413, 414, 415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425,
     426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439,
     440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453,
-    454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464,
+    454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464, 465,
 };
 static uint16_t const cat_help_off[CAT_HELP_N] = {
     0, 9, 36, 63, 126, 157, 169, 202, 223, 250, 274, 307, 336, 365,
@@ -206,9 +206,9 @@ static uint16_t const cat_help_off[CAT_HELP_N] = {
     705, 718, 749, 768, 784, 805, 840, 880, 897, 915, 953, 970, 984, 1002,
     1028, 1037, 1057, 1085, 1104, 1136, 1154, 1185, 1207, 1217, 1235, 1363, 1455, 1508,
     1554, 1706, 1786, 1911, 1963, 2074, 2214, 2307, 2452, 2590, 2799, 2978, 3076, 3169,
-    3254, 3362, 3454, 3519, 3582, 3630, 3711, 3782, 3842, 3898, 3955, 4052, 4124, 4240,
-    4320, 4392, 4457, 4528, 4636, 4751, 4776, 4792, 4819, 4963, 5061, 5159, 5224, 5283,
-    5372, 5476, 5563, 5602, 5656, 5730, 5802, 5936, 6029, 6098, 6158, 6253, 6353, 6447,
-    6578, 6718, 6782, 6815, 6871, 6937, 7003, 7126, 7272, 7422, 7586,
+    3254, 3362, 3454, 3519, 3582, 3630, 3711, 3845, 3905, 3961, 4018, 4115, 4187, 4303,
+    4383, 4455, 4520, 4621, 4741, 4849, 4964, 4989, 5005, 5032, 5176, 5274, 5372, 5437,
+    5496, 5585, 5689, 5776, 5815, 5869, 5943, 6015, 6149, 6242, 6311, 6371, 6466, 6566,
+    6660, 6791, 6931, 6995, 7028, 7084, 7150, 7216, 7339, 7485, 7635, 7799,
 };
-static char const cat_help_text[] = "\000modulus\000u:x:a vector,v:x:a vector\000\000A:x:a matrix,B:x:a matrix\000\000x:n:P(X\020x); or lower then upper,n:n,p:v\000probability cumulative\000x:n:P(X=x),n:n,p:v\000probability\000\000ncr choose\000lower:v,upper:v,df:v\000chi squared\000x:v,df:v\000chi squared\000u:x:a vector,v:x:a vector\000\000\000differentiate gradient\000u:x:a vector,v:x:a vector\000scalar\000lower:v,upper:v,ndf:v,ddf:v\000\000value:v,matrix:x:like Mat A\000\000function:e,from:v,to:v\000\000function:e,from:v,to:v\000\000x:v,ndf:v,ddf:v\000\000a:n,b:n\000hcf highest common factor\000x:n:P(X\020x); or lower then upper,p:v\000\000x:n:P(X=x),p:v\000\000x:n,n:n,M:n,N:n\000\000\000integral area integrate\000area:v,n:n,p:v\000\000area:v,df:v\000chi squared\000area:v,ndf:v,ddf:v\000\000area:v,p:v\000\000area:v,n:n,M:n,N:n\000\000area:v:the area to the left,?\346Q:v,?\346K:v\000\000area:v,\346J:v\000\000area:v,df:v\000\000a:n,b:n\000lowest common multiple\000\000natural logarithm\000\000logarithm base\000n:n,m:n:the divisor\000\000n:n,p:n:the power,m:n:the divisor\000\000lower:v,upper:v,?\346Q:v,?\346K:v\000probability\000x:v,?\346Q:v,?\346K:v\000\000\000npr arrangements\000x:n:P(X\020x); or lower then upper,\346J:v\000\000x:n:P(X=x),\346J:v\000\000x:v,y:v\000polar\000n:n,p:v,?count:n\000\000from:n,to:n,?count:n\000dice\000count:n\000\000\346Q:v,\346K:v,?count:n\000\000list:x:like List 1,count:n\000\000r:v,\346G:v\000cartesian\000value:v,places:n\000decimal places\000\000sigma sum series\000equation:x:like x\345\303=2x+1\000roots\000lower:v,upper:v,df:v\000\000x:v,df:v\000\000\000square root sqrt\000bracket:e:like (1+2x)\345\305,?variable:s:like t when there is no x,?up to:n:the highest power wanted: like 3\000expansion power bracket\000function:e:like x\345\302sin x,?variable:s:like t when there is no x\000differentiate gradient dy/dx\000expression:e:like (x+2)(x-3)\345\302\000brackets multiply out\000expression:e:like x\345\303-7x+6\000factorise brackets\000function:e:like x ln x,?variable:s:like t when there is no x,?from:v:the lower limit: like 1,?to:v:the upper limit: like 2\000integral area antiderivative\000fraction:e:like (5x+1)/((x+1)(x-2)),?variable:s:like t when there is no x\000split\000function:e:like ln(1+2x),?variable:s:like t when there is no x,?up to:n:the highest power: like 3 (1 to 12)\000taylor expansion\000expression:e:like (x\345\302-9)/(x+3)\000tidy cancel collect\000equation 1:q:like y=x\345\302-3x,equation 2:q:like x+y=1,?equation 3:q:only for three unknowns\000pair linear quadratic\000equation:x:like 2ln x=ln(x+6) or x\345\302<3x,?variable:s:like t when there is no x\000roots equation inequality quadratic cubic roots complex roots\000equation:q:like 2cos\345\302x=sin x+1,?variable:s:x or \346G,?from:v:@F,?to:v:@T\000sin cos tan interval\000expression:e:like 3sin x+4cos x,?variable:s:like t when there is no x,?form:n:1 Rsin(x+a) 2 Rsin(x-a) 3 Rcos(x+a) 4 Rcos(x-a)\000harmonic rsin rcos\000dy/dx:x:typed with Y: like xY/(4-x\345\302),?start x:v:y(0)=1 gives 0,?start y:v:y(0)=1 gives 1\000differential equation ode separable first order\000a:v:the number in front of y'',b:v:the number in front of y',c:v:the number in front of y,?right side:e:what ay''+by'+cy equals: like 3x+2,?y(0):v:y when x=0,?y'(0):v:y' when x=0\000second order differential ode\000x:n:successes seen: like 21,n:n:trials: like 25,p:v:p if H0 is true: like 0.7,level:v:like 0.05 for 5%,?H1:n:1 p\021 2 p< 3 p> (none: from x)\000hypothesis critical region significance\000quadratic:e:like 2x\345\302-12x+5,?variable:s:like t when there is no x\000completing vertex turning point\000polynomial:e:like x\345\303+2x-5,divisor:e:like x-2 or x\345\302+1\000division quotient remainder algebraic\000r-th term:e:like 3r+2,counting letter:s:like r,from:v:like 1,to:v:like 20 or N\000sigma\000function:e:f(x) when solving f(x)=0,start:v:the first x: like 2,?steps:n:how many (up to 20)\000iteration root\000function:e:like 1/(1+x\345\302),from:v:like 0,to:v:like 1,strips:n:like 4\000area estimate ordinates\000equation:q:typed with Y: like x\345\302+xY+Y\345\302=7\000differentiation dy/dx\000x:e:x in terms of T,y:e:y in terms of T\000gradient differentiate\000left side:e,right side:e\000prove check identities\000function:e:like (x\345\302-4)/(x-2),value:x:what x tends to: like 2,*\000tends approaches\000function:e:like (2x+1)/(x-3),?variable:s:like t when there is no x\000f-1\000expression:e:like sin(x+30) or tan 2x\000compound double angle\000expression:e:like 2/(3-\2065)\000surd denominator rationalize\000expression:e:like 2ln x-ln(x+1)\000laws ln single logarithm\000function:e:like x\345\303-x-1,a:v:the left end: like 1,b:v:the right end: like 2\000root interval between\000start:x:the side you start from,target:x:the printed result\000prove hence\000function:e:like x\345\303-6x\345\302+9x,?variable:s:like t when there is no x\000turning maximum minimum max min nature inflection\000function:e:like x\345\302+3x,?variable:s:like t when there is no x\000derivative limit h\000polynomial:e:like x\345\303-7x+6,a:v:tests the factor (x-a): like 1\000remainder\000r-th term:e:in R: like R(R+1),sum:e:the formula in N\000proof prove\000function:e:like x\345\302-4x,from:v:like 0,to:v:like 5\000greatest least domain\000x:l:the x values,P:l:their probabilities\000random variable expectation variance mean probability distribution\000pdf:e:f(x) (k allowed): like kx(4-x),from:v:like 0,to:v:like 4\000density expectation variance median random variable\000matrix:m\000matrix singular\000matrix:m\000matrix\000u:c,v:c\000dot scalar product\000A:c:a point on line 1,D:c:the direction of line 1,B:c:a point on line 2,E:c:the direction of line 2\000intersect intersection skew parallel vector\000P:c:a point on the plane,Q:c:a point on the plane,R:c:a point on the plane\000normal vector equation\000P:c:the point,A:c:a point on the line,D:c:the direction of the line\000perpendicular shortest vector\000equation:q:in Z; W stands for z*\000complex conjugate complex roots\000x:e:x in terms of T,y:e:y in terms of T\000eliminate equation\000x:e:x in terms of T,y:e:y in terms of T,from:v:T at the start,to:v:T at the end\000integral\000g(x):e:from x=g(x),start:v:the first x: like 1.5,?steps:n:how many (up to 30)\000cobweb staircase converge\000before:e:the curve before,after:e:the curve after\000translation stretch reflection graph\000equation:q:in X and Y\000completed square\000P:p,Q:p,R:p\000three circumcircle equation centre radius\000r:n:successes,n:n:the trial of the r-th,p:v\000negative binomial probability\000A:c:a corner,B:c:a corner,C:c:a corner\000area sides right angle isosceles\000model:n:1 a power law  2 exponential,P:p:on the straight-line graph,Q:p:on the straight-line graph\000log logarithm straight line reduce\000p:v:chance of success each time,target:v:P(at least one) must pass this\000probability smallest\000r-th term:e,counting letter:s,from:v,?to:v\000complex cos sin de moivre\000r-th term:e,counting letter:s,n:v\000complex cos sin de moivre\000polynomial:e:a cubic or quartic,roots:x:like A then 1/A then B,*\000sum product roots cubic roots\000function:e,?up to:n:highest power (1 to 8),?x value:v:a value to put in\000maclaurin standard validity\000bracket:e:like (2x+3/x)\345\306,power:v:the power of x wanted\000coefficient independent constant term\000a:v:the number in front of y'',b:v:the number in front of y',c:v:the number in front of y,*\000second order boundary differential ode\000p:v:dx/dt=px+qy,q:v:dx/dt=px+qy,r:v:dy/dt=rx+sy,s:v:dy/dt=rx+sy,?x(0):v:x when T=0,?y(0):v:y when T=0\000coupled simultaneous differential ode\000function:e,substitution:q:like U=1+x\345\302 or x=sin U,*\000integration\000function:e,*\000integration product\000function:x:what to integrate,*\000integration show printed\000function:e,from:v,to:v,?printed value:x:to check\000average integral\000function:e,from:v,to:v,?printed value:x:to check\000root mean square\000function:e:with sin cos tan of kx,?variable:s:like t when there is no x\000small angle approximation approx sin cos tan theta\000quantity:x:its letter,rate:x:its rate is proportional to this,sign:x:1 or 2; with - if it falls,*\000differential equation proportional growth decay\000volume:x:a letter or a number,in:x:flow in,out:x:flow out,solute:x:solute coming in,?printed:x:the printed equation\000differential equation mixing salt\000mass:x:like 2 or m,forces:x:their sum: like 10-2V,form:x:1 dV/dT 2 VdV/dx 3 x'' 4 d(V\345\302)/dx,?printed:x:the printed equation\000differential equation newton resistance\000relation:q:like V=g(H),known:s:V or H: the one whose rate is given,rate:x:the rate given: like 5,?more:x:H=value or the printed form\000connected related rates chain rule\000";
+static char const cat_help_text[] = "\000modulus\000u:x:a vector,v:x:a vector\000\000A:x:a matrix,B:x:a matrix\000\000x:n:P(X\020x); or lower then upper,n:n,p:v\000probability cumulative\000x:n:P(X=x),n:n,p:v\000probability\000\000ncr choose\000lower:v,upper:v,df:v\000chi squared\000x:v,df:v\000chi squared\000u:x:a vector,v:x:a vector\000\000\000differentiate gradient\000u:x:a vector,v:x:a vector\000scalar\000lower:v,upper:v,ndf:v,ddf:v\000\000value:v,matrix:x:like Mat A\000\000function:e,from:v,to:v\000\000function:e,from:v,to:v\000\000x:v,ndf:v,ddf:v\000\000a:n,b:n\000hcf highest common factor\000x:n:P(X\020x); or lower then upper,p:v\000\000x:n:P(X=x),p:v\000\000x:n,n:n,M:n,N:n\000\000\000integral area integrate\000area:v,n:n,p:v\000\000area:v,df:v\000chi squared\000area:v,ndf:v,ddf:v\000\000area:v,p:v\000\000area:v,n:n,M:n,N:n\000\000area:v:the area to the left,?\346Q:v,?\346K:v\000\000area:v,\346J:v\000\000area:v,df:v\000\000a:n,b:n\000lowest common multiple\000\000natural logarithm\000\000logarithm base\000n:n,m:n:the divisor\000\000n:n,p:n:the power,m:n:the divisor\000\000lower:v,upper:v,?\346Q:v,?\346K:v\000probability\000x:v,?\346Q:v,?\346K:v\000\000\000npr arrangements\000x:n:P(X\020x); or lower then upper,\346J:v\000\000x:n:P(X=x),\346J:v\000\000x:v,y:v\000polar\000n:n,p:v,?count:n\000\000from:n,to:n,?count:n\000dice\000count:n\000\000\346Q:v,\346K:v,?count:n\000\000list:x:like List 1,count:n\000\000r:v,\346G:v\000cartesian\000value:v,places:n\000decimal places\000\000sigma sum series\000equation:x:like x\345\303=2x+1\000roots\000lower:v,upper:v,df:v\000\000x:v,df:v\000\000\000square root sqrt\000bracket:e:like (1+2x)\345\305,?variable:s:like t when there is no x,?up to:n:the highest power wanted: like 3\000expansion power bracket\000function:e:like x\345\302sin x,?variable:s:like t when there is no x\000differentiate gradient dy/dx\000expression:e:like (x+2)(x-3)\345\302\000brackets multiply out\000expression:e:like x\345\303-7x+6\000factorise brackets\000function:e:like x ln x,?variable:s:like t when there is no x,?from:v:the lower limit: like 1,?to:v:the upper limit: like 2\000integral area antiderivative\000fraction:e:like (5x+1)/((x+1)(x-2)),?variable:s:like t when there is no x\000split\000function:e:like ln(1+2x),?variable:s:like t when there is no x,?up to:n:the highest power: like 3 (1 to 12)\000taylor expansion\000expression:e:like (x\345\302-9)/(x+3)\000tidy cancel collect\000equation 1:q:like y=x\345\302-3x,equation 2:q:like x+y=1,?equation 3:q:only for three unknowns\000pair linear quadratic\000equation:x:like 2ln x=ln(x+6) or x\345\302<3x,?variable:s:like t when there is no x\000roots equation inequality quadratic cubic roots complex roots\000equation:q:like 2cos\345\302x=sin x+1,?variable:s:x or \346G,?from:v:@F,?to:v:@T\000sin cos tan interval\000expression:e:like 3sin x+4cos x,?variable:s:like t when there is no x,?form:n:1 Rsin(x+a) 2 Rsin(x-a) 3 Rcos(x+a) 4 Rcos(x-a)\000harmonic rsin rcos\000dy/dx:x:typed with Y: like xY/(4-x\345\302),?start x:v:y(0)=1 gives 0,?start y:v:y(0)=1 gives 1\000differential equation ode separable first order\000a:v:the number in front of y'',b:v:the number in front of y',c:v:the number in front of y,?right side:e:what ay''+by'+cy equals: like 3x+2,?y(0):v:y when x=0,?y'(0):v:y' when x=0\000second order differential ode\000x:n:successes seen: like 21,n:n:trials: like 25,p:v:p if H0 is true: like 0.7,level:v:like 0.05 for 5%,?H1:n:1 p\021 2 p< 3 p> (none: from x)\000hypothesis critical region significance\000quadratic:e:like 2x\345\302-12x+5,?variable:s:like t when there is no x\000completing vertex turning point\000polynomial:e:like x\345\303+2x-5,divisor:e:like x-2 or x\345\302+1\000division quotient remainder algebraic\000r-th term:e:like 3r+2,counting letter:s:like r,from:v:like 1,to:v:like 20 or N\000sigma\000function:e:f(x) when solving f(x)=0,start:v:the first x: like 2,?steps:n:how many (up to 20)\000iteration root\000function:e:like 1/(1+x\345\302),from:v:like 0,to:v:like 1,strips:n:like 4\000area estimate ordinates\000equation:q:typed with Y: like x\345\302+xY+Y\345\302=7\000differentiation dy/dx\000x:e:x in terms of T,y:e:y in terms of T\000gradient differentiate\000left side:e,right side:e\000prove check identities\000function:e:like (x\345\302-4)/(x-2),value:x:what x tends to: like 2,*\000tends approaches\000function:e:like (2x+1)/(x-3),?variable:s:like t when there is no x\000f-1 inverse one-to-one many-to-one onetoone manytoone domain range\000expression:e:like sin(x+30) or tan 2x\000compound double angle\000expression:e:like 2/(3-\2065)\000surd denominator rationalize\000expression:e:like 2ln x-ln(x+1)\000laws ln single logarithm\000function:e:like x\345\303-x-1,a:v:the left end: like 1,b:v:the right end: like 2\000root interval between\000start:x:the side you start from,target:x:the printed result\000prove hence\000function:e:like x\345\303-6x\345\302+9x,?variable:s:like t when there is no x\000turning maximum minimum max min nature inflection\000function:e:like x\345\302+3x,?variable:s:like t when there is no x\000derivative limit h\000polynomial:e:like x\345\303-7x+6,a:v:tests the factor (x-a): like 1\000remainder\000r-th term:e:in R: like R(R+1),sum:e:the formula in N\000proof prove\000function:e:like x\345\302-4x,?from:v:like 0,?to:v:like 5\000greatest least domain range set notation interval\000outer:e:g (done second): like \206x,inner:e:f (done first): like x\345\302+5\000composite gf fg function of a function domain range\000x:l:the x values,P:l:their probabilities\000random variable expectation variance mean probability distribution\000pdf:e:f(x) (k allowed): like kx(4-x),from:v:like 0,to:v:like 4\000density expectation variance median random variable\000matrix:m\000matrix singular\000matrix:m\000matrix\000u:c,v:c\000dot scalar product\000A:c:a point on line 1,D:c:the direction of line 1,B:c:a point on line 2,E:c:the direction of line 2\000intersect intersection skew parallel vector\000P:c:a point on the plane,Q:c:a point on the plane,R:c:a point on the plane\000normal vector equation\000P:c:the point,A:c:a point on the line,D:c:the direction of the line\000perpendicular shortest vector\000equation:q:in Z; W stands for z*\000complex conjugate complex roots\000x:e:x in terms of T,y:e:y in terms of T\000eliminate equation\000x:e:x in terms of T,y:e:y in terms of T,from:v:T at the start,to:v:T at the end\000integral\000g(x):e:from x=g(x),start:v:the first x: like 1.5,?steps:n:how many (up to 30)\000cobweb staircase converge\000before:e:the curve before,after:e:the curve after\000translation stretch reflection graph\000equation:q:in X and Y\000completed square\000P:p,Q:p,R:p\000three circumcircle equation centre radius\000r:n:successes,n:n:the trial of the r-th,p:v\000negative binomial probability\000A:c:a corner,B:c:a corner,C:c:a corner\000area sides right angle isosceles\000model:n:1 a power law  2 exponential,P:p:on the straight-line graph,Q:p:on the straight-line graph\000log logarithm straight line reduce\000p:v:chance of success each time,target:v:P(at least one) must pass this\000probability smallest\000r-th term:e,counting letter:s,from:v,?to:v\000complex cos sin de moivre\000r-th term:e,counting letter:s,n:v\000complex cos sin de moivre\000polynomial:e:a cubic or quartic,roots:x:like A then 1/A then B,*\000sum product roots cubic roots\000function:e,?up to:n:highest power (1 to 8),?x value:v:a value to put in\000maclaurin standard validity\000bracket:e:like (2x+3/x)\345\306,power:v:the power of x wanted\000coefficient independent constant term\000a:v:the number in front of y'',b:v:the number in front of y',c:v:the number in front of y,*\000second order boundary differential ode\000p:v:dx/dt=px+qy,q:v:dx/dt=px+qy,r:v:dy/dt=rx+sy,s:v:dy/dt=rx+sy,?x(0):v:x when T=0,?y(0):v:y when T=0\000coupled simultaneous differential ode\000function:e,substitution:q:like U=1+x\345\302 or x=sin U,*\000integration\000function:e,*\000integration product\000function:x:what to integrate,*\000integration show printed\000function:e,from:v,to:v,?printed value:x:to check\000average integral\000function:e,from:v,to:v,?printed value:x:to check\000root mean square\000function:e:with sin cos tan of kx,?variable:s:like t when there is no x\000small angle approximation approx sin cos tan theta\000quantity:x:its letter,rate:x:its rate is proportional to this,sign:x:1 or 2; with - if it falls,*\000differential equation proportional growth decay\000volume:x:a letter or a number,in:x:flow in,out:x:flow out,solute:x:solute coming in,?printed:x:the printed equation\000differential equation mixing salt\000mass:x:like 2 or m,forces:x:their sum: like 10-2V,form:x:1 dV/dT 2 VdV/dx 3 x'' 4 d(V\345\302)/dx,?printed:x:the printed equation\000differential equation newton resistance\000relation:q:like V=g(H),known:s:V or H: the one whose rate is given,rate:x:the rate given: like 5,?more:x:H=value or the printed form\000connected related rates chain rule\000";

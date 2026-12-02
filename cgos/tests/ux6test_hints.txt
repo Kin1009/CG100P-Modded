@@ -41,6 +41,9 @@ binomtest 5	binomtest(x, n, p, level, then, if you like: H1) | Too many values: 
 inverse 0	inverse(function, then, if you like: variable) | function: like (2x+1)/(x-3)
 inverse 1	inverse(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
 inverse 2	inverse(function, then, if you like: variable) | Too many values: it takes 2
+compose 0	compose(outer, inner) | outer: g (done second): like \x86x
+compose 1	compose(outer, inner) | inner: f (done first): like x\xe5\xc2+5
+compose 2	compose(outer, inner) | Too many values: it takes 2
 texpand 0	texpand(expression) | expression: like sin(x+30) or tan 2x
 texpand 1	texpand(expression) | Too many values: it takes 1
 rationalise 0	rationalise(expression) | expression: like 2/(3-\x865)
@@ -161,10 +164,10 @@ dsolvesys 6	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | Too many valu
 statpts 0	statpts(function, then, if you like: variable) | function: like x\xe5\xc3-6x\xe5\xc2+9x
 statpts 1	statpts(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
 statpts 2	statpts(function, then, if you like: variable) | Too many values: it takes 2
-fnrange 0	fnrange(function, from, to) | function: like x\xe5\xc2-4x
-fnrange 1	fnrange(function, from, to) | from: like 0
-fnrange 2	fnrange(function, from, to) | to: like 5
-fnrange 3	fnrange(function, from, to) | Too many values: it takes 3
+fnrange 0	fnrange(function, then, if you like: from, to) | function: like x\xe5\xc2-4x
+fnrange 1	fnrange(function, then, if you like: from, to) | from: like 0 (can leave out)
+fnrange 2	fnrange(function, then, if you like: from, to) | to: like 5 (can leave out)
+fnrange 3	fnrange(function, then, if you like: from, to) | Too many values: it takes 3
 firstp 0	firstp(function, then, if you like: variable) | function: like x\xe5\xc2+3x
 firstp 1	firstp(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
 firstp 2	firstp(function, then, if you like: variable) | Too many values: it takes 2

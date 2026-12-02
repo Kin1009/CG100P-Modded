@@ -99,7 +99,7 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "De
            ('trigsolve()', 'Trig Solve', 'Trn()'), ('rform()', 'Harmonic Form: Rcos, Rsin', 'Rmdr'),
            ('dsolve()', 'Solve dy/dx = ...', ''), ('dsolve2()', "2nd-Order DE: y(0), y'(0)", ''), ('binomtest()', 'Binomial Test', 'BinomialCD(,)'),
            ('compsq()', 'Complete Square', ''), ('polydiv()', 'Poly Divide', ''), ('sumseries()', 'Series Sum', ''), ('newton()', 'Newton-Raphson', ''), ('trap()', 'Trapezium Rule', ''), ('implicit()', 'Implicit dy/dx', ''), ('paramdiff()', 'Parametric dy/dx', ''), ('verify()', 'Verify Identity', ''),
-           ('limit()', 'Limit', ''), ('inverse()', 'Inverse Function', ''), ('texpand()', 'Trig Expand', ''), ('rationalise()', 'Rationalise', ''), ('logcombine()', 'Combine Logs', ''), ('signchange()', 'Sign Change', ''), ('showthat()', 'Show That', ''), ('statpts()', 'Stationary Points', ''), ('firstp()', 'First Principles', ''), ('factorthm()', 'Factor Theorem', ''), ('induct()', 'Induction (Sum)', ''), ('fnrange()', 'Range on Interval', ''), ('dtable()', 'Discrete Table E, Var', ''), ('cpdf()', 'Continuous pdf E, Var', ''), ('mdet()', 'Determinant (Letters)', ''), ('minv()', 'Inverse (Letters)', ''), ('vangle()', 'Angle Between Vectors', ''), ('vmeet()', 'Lines Meet?', ''), ('vplane()', 'Plane Through 3 Points', ''), ('vdist()', 'Point to Line Distance', ''), ('zsolve()', 'Solve in z and z*', ''), ('pcart()', 'Parametric to Cartesian', ''), ('parea()', 'Parametric Area', ''), ('fixedpt()', 'Fixed-Point Iteration', ''), ('transf()', 'Name a Transformation', ''), ('circle()', 'Circle: Centre, Radius', ''), ('circle3()', 'Circle Through 3 Points', ''), ('rth()', 'r-th Success on Trial n', ''), ('vtri()', 'Triangle From Vectors', ''), ('linmodel()', 'Linearise a Model', ''), ('leastn()', 'Least n (At Least One)', ''),
+           ('limit()', 'Limit', ''), ('inverse()', 'Inverse Function', ''), ('texpand()', 'Trig Expand', ''), ('rationalise()', 'Rationalise', ''), ('logcombine()', 'Combine Logs', ''), ('signchange()', 'Sign Change', ''), ('showthat()', 'Show That', ''), ('statpts()', 'Stationary Points', ''), ('firstp()', 'First Principles', ''), ('factorthm()', 'Factor Theorem', ''), ('induct()', 'Induction (Sum)', ''), ('fnrange()', 'Range on Interval', ''), ('compose()', 'Composite gf(x)', ''), ('dtable()', 'Discrete Table E, Var', ''), ('cpdf()', 'Continuous pdf E, Var', ''), ('mdet()', 'Determinant (Letters)', ''), ('minv()', 'Inverse (Letters)', ''), ('vangle()', 'Angle Between Vectors', ''), ('vmeet()', 'Lines Meet?', ''), ('vplane()', 'Plane Through 3 Points', ''), ('vdist()', 'Point to Line Distance', ''), ('zsolve()', 'Solve in z and z*', ''), ('pcart()', 'Parametric to Cartesian', ''), ('parea()', 'Parametric Area', ''), ('fixedpt()', 'Fixed-Point Iteration', ''), ('transf()', 'Name a Transformation', ''), ('circle()', 'Circle: Centre, Radius', ''), ('circle3()', 'Circle Through 3 Points', ''), ('rth()', 'r-th Success on Trial n', ''), ('vtri()', 'Triangle From Vectors', ''), ('linmodel()', 'Linearise a Model', ''), ('leastn()', 'Least n (At Least One)', ''),
            ('cis()', 'C+iS Series Sum', ''), ('cisbin()', 'C+iS Binomial Sum', ''), ('rootpat()', 'Root Pattern (Vieta)', ''),
            ('seriesx()', 'Series From Known Results', ''), ('binterm()', 'Binomial: Term in x^k', ''),
            ('dsolvec()', "2nd-Order DE: Any Conditions", ''), ('dsolvesys()', "Coupled DEs: dx/dt, dy/dt", ''),
@@ -108,7 +108,7 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', "De
            ('deprop()', 'Form DE: Proportional', ''), ('detank()', 'Form DE: Tank', ''), ('deforce()', 'Form DE: Forces (F=ma)', ''), ('derates()', 'Form DE: Linked Rates', '')]
 # the category's rows, in the order calc.c had them
 ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'trigsolve()', 'simult()', 'partfrac()',
-             'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'texpand()', 'rationalise()', 'logcombine()', 'showthat()', 'factorthm()', 'induct()', 'dtable()', 'cpdf()', 'mdet()', 'minv()', 'vangle()', 'vmeet()', 'vplane()', 'vdist()', 'zsolve()', 'pcart()', 'transf()', 'circle()', 'circle3()', 'rth()', 'vtri()', 'linmodel()', 'leastn()', 'rootpat()']
+             'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'compose()', 'texpand()', 'rationalise()', 'logcombine()', 'showthat()', 'factorthm()', 'induct()', 'dtable()', 'cpdf()', 'mdet()', 'minv()', 'vangle()', 'vmeet()', 'vplane()', 'vdist()', 'zsolve()', 'pcart()', 'transf()', 'circle()', 'circle3()', 'rth()', 'vtri()', 'linmodel()', 'leastn()', 'rootpat()']
 # CG100+'s second category
 CALC_ORDER = ['diff()', 'integrate()', 'binomial()', 'series()', 'sumseries()', 'dsolve()', 'dsolve2()', 'dsolvec()', 'dsolvesys()',
               'statpts()', 'fnrange()', 'firstp()', 'parea()', 'implicit()', 'paramdiff()', 'limit()', 'newton()', 'fixedpt()', 'trap()', 'signchange()', 'cis()', 'cisbin()', 'seriesx()', 'binterm()',
@@ -154,7 +154,8 @@ HELP = {
  'paramdiff': (TT, 'gradient differentiate'),
  'verify': ('left side:e,right side:e', 'prove check identities'),
  'limit': ('function:e:like (x' + SQ + '-4)/(x-2),value:x:what x tends to: like 2,*', 'tends approaches'),
- 'inverse': ('function:e:like (2x+1)/(x-3),?variable:s:' + VT, 'f-1'),
+ 'inverse': ('function:e:like (2x+1)/(x-3),?variable:s:' + VT, 'f-1 inverse one-to-one many-to-one onetoone manytoone domain range'),
+ 'compose': ('outer:e:g (done second): like \x86x,inner:e:f (done first): like x' + SQ + '+5', 'composite gf fg function of a function domain range'),
  'texpand': ('expression:e:like sin(x+30) or tan 2x', 'compound double angle'),
  'rationalise': ('expression:e:like 2/(3-' + RT + '5)', 'surd denominator rationalize'),
  'logcombine': ('expression:e:like 2ln x-ln(x+1)', 'laws ln single logarithm'),
@@ -164,7 +165,7 @@ HELP = {
  'firstp': ('function:e:like x' + SQ + '+3x,?variable:s:' + VT, 'derivative limit h'),
  'factorthm': ('polynomial:e:like x' + CU + '-7x+6,a:v:tests the factor (x-a): like 1', 'remainder'),
  'induct': ('r-th term:e:in R: like R(R+1),sum:e:the formula in N', 'proof prove'),
- 'fnrange': ('function:e:like x' + SQ + '-4x,from:v:like 0,to:v:like 5', 'greatest least domain'),
+ 'fnrange': ('function:e:like x' + SQ + '-4x,?from:v:like 0,?to:v:like 5', 'greatest least domain range set notation interval'),
  'dtable': ('x:l:the x values,P:l:their probabilities', 'random variable expectation variance mean probability distribution'),
  'cpdf': ('pdf:e:f(x) (k allowed): like kx(4-x),from:v:like 0,to:v:like 4', 'density expectation variance median random variable'),
  'mdet': ('matrix:m', 'matrix singular'),

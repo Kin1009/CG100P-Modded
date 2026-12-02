@@ -272,7 +272,9 @@ for (name, keys, app), (h, ppm, log) in zip(SCREENS, res):
     shown = '\n'.join(l for l in log.splitlines() if not l.startswith('SIM') and not l.startswith('KEY'))
     # (WORK lines are the Working's 2D rows written out: a power there is drawn raised, not as ^)
     flat = '\n'.join(l for l in shown.splitlines() if not l.startswith('WORK'))
-    check('no [ ] { } or command name: ' + name, not any(c in shown for c in '[]{}') and not any(b in shown for b in BAD[:-1])
+    # PFIX2: the Range result gives set notation {y : y >= 5} and the interval [5, oo): those lines may hold { } [ ]
+    noset = '\n'.join(l for l in shown.splitlines() if not l.startswith(('Set notation:', 'Interval:')) and 'Set notation:' not in l and 'Interval:' not in l)
+    check('no [ ] { } or command name: ' + name, not any(c in noset for c in '[]{}') and not any(b in shown for b in BAD[:-1])
           and '^' not in flat)
 
 # behaviours

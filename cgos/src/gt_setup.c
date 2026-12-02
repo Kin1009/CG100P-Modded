@@ -322,7 +322,11 @@ int gt_func_tools(int f, void (*under)(void))
                 { "Solve", NULL, 0 } };          /* CG100+: on an Equation row */
             /* HOMES4 (CG100+ extras): Transformation on a y= row, Cartesian / Area / dy/dx on a Param row */
             int n = os_extras && g->type == GT_EQ ? 8 : 7;
-            if(os_extras && g->type == GT_Y) tl[n++] = (popitem_t){ "Transformation", NULL, 0 };
+            if(os_extras && g->type == GT_Y) {
+                tl[n++] = (popitem_t){ "Transformation", NULL, 0 };
+                tl[n++] = (popitem_t){ "Inverse", NULL, 0 };         /* PFIX2 */
+                tl[n++] = (popitem_t){ "Composite", NULL, 0 };
+            }
             if(os_extras && g->type == GT_PARAM) {
                 tl[n++] = (popitem_t){ "Cartesian", NULL, 0 };
                 tl[n++] = (popitem_t){ "Area", NULL, 0 };
@@ -330,7 +334,7 @@ int gt_func_tools(int f, void (*under)(void))
             }
             t = sel = menu(5, "Tools", tl, n, sel, under);
             if(t == 7 && g->type == GT_EQ) { gt_eq_solve(f, under); return 0; }
-            if(t >= 7 && g->type == GT_Y) { xq_home = xq_gt(0, f, under); return 0; }
+            if(t >= 7 && g->type == GT_Y) { xq_home = xq_gt(t == 7 ? 0 : t == 8 ? 5 : 6, f, under); return 0; }
             if(t >= 7 && g->type == GT_PARAM) { xq_home = xq_gt(2 + t - 7, f, under); return 0; }
         }
         else {
