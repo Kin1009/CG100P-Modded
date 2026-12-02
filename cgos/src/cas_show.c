@@ -152,6 +152,7 @@ static int main_symbol(cx a)
     for(int s = 0; s < 26; s++) if(!c_free_of(a, s)) return s;
     if(!c_free_of(a, S_R)) return S_R;
     if(!c_free_of(a, S_N)) return S_N;
+    if(!c_free_of(a, S_F0 + 14)) return S_F0 + 14;     /* PFIX3: x-sub-n of an iteration's Working (cas_tools.c) */
     return -1;
 }
 

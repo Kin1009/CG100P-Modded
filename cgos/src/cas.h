@@ -101,6 +101,13 @@ char const *cas_int_method(void);     /* the first method it used, or NULL */
 cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
 /* CQ1: f from lo to hi (S_INF for an infinite end; |..| split at its zeros). *status 0 value, 1 diverges, 2 none found, 3 undefined between */
 cx cas_defint(cx f, int sym, cx lo, cx hi, int *status);
+/* PFIX3: the area between y = f and the x-axis from lo to hi when f crosses it (Working lines; F: f's integral
+   or 0). cas_area_n: the crossings (0: none), at cas_area_x[]; cas_area_val: the area. Reset by cas_line. */
+#define CAS_AREA_MAX 8
+void cas_area_check(cx f, int sym, cx F, cx lo, cx hi);
+extern int cas_area_n;
+extern cx cas_area_x[CAS_AREA_MAX], cas_area_val;
+extern char cas_area_note[48], cas_area_note_dec[48];   /* PFIX3: set by cas_line: "Area (crosses at pi/2) = 4pi" (a line under cas_note) and with decimals (FORMAT), or "" */
 cx cas_limit_inf(cx e, int sym, int sign, int *status);   /* as sym -> +-infinity: 0 found, 1 grows, 2 not found */
 cx cas_limit_num(cx e, int sym, cx a);                    /* a two-sided limit by values (0, p/q), or 0 */
 
@@ -162,7 +169,8 @@ cx cas_dsolve2(cx a, cx b, cx c, cx f, int xs, int Ys, cx y0, cx dy0);
 cx cas_compsq(cx f, int sym);                         /* a(x+p)^2+q */
 cx cas_polydiv(cx p, cx d, int sym);                  /* {quotient, remainder} */
 cx cas_sumseries(cx f, int sym, cx lo, cx hi);        /* sum for sym = lo..hi, factorised */
-cx cas_newton(cx f, int sym, cx x0, int n);           /* the iterates */
+cx cas_newton(cx f, int sym, cx x0, int n, int first);     /* first: the start is x0 (0) or x1 (1) */
+extern int cas_iter_first;      /* PFIX3: newton( / fixedpt( name the start x0 (0) or x1 (1, typed); the Equation forms set it */           /* the iterates */
 cx cas_trap(cx f, int sym, cx a, cx b, int n);        /* trapezium rule, n strips */
 cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
@@ -181,7 +189,7 @@ cx cas_rth(cx r, cx n, cx p);                           /* P(r-th success on tri
 cx cas_circle(cx eq);                                   /* circle in X, Y: {centre, radius} */
 cx cas_circle3(cx p, cx q, cx r);                      /* circle through 3 points: equation in X, Y */
 int cas_transf(cx f, cx g, int sym);                    /* names the transformation f -> g (Working has the details) */
-cx cas_fixedpt(cx g, int sym, cx x0, int n);           /* x(n+1)=g(x(n)): values; convergence in the Working */
+cx cas_fixedpt(cx g, int sym, cx x0, int n, int first);           /* x(n+1)=g(x(n)): values; convergence in the Working */
 cx cas_zsolve(cx eq);                                   /* equation in Z (z) and W (z*): z = x + iy */
 cx cas_pcart(cx x, cx y, int t);                       /* parametric to cartesian in X, Y */
 cx cas_parea(cx x, cx y, int t, cx t1, cx t2);         /* area: integral of y dx/dt */

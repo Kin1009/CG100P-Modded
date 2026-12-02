@@ -680,7 +680,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int64_t k = 6;
             if(ne < 1 || (ne == 2 && (!c_integer(e[1], &k) || k < 1 || k > 30))) { *code = EV_MATH; ev_reason = "fixedpt(g, start[, steps up to 30])"; return true; }
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
-            r = cas_fixedpt(a, v, e[0], (int)k);
+            r = cas_fixedpt(a, v, e[0], (int)k, cas_iter_first);       /* PFIX3: x0 or x1 */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "fixedpt(g, start[, steps up to 30])"; return true; }
             break; }
         case OP_ZSOLVE:
@@ -952,7 +952,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             if(op == OP_NEWTON) {
                 k = 5;
-                if(ne >= 1 && (ne < 2 || (c_integer(e[1], &k) && k >= 1 && k <= 20))) r = cas_newton(a, v, e[0], (int)k);
+                if(ne >= 1 && (ne < 2 || (c_integer(e[1], &k) && k >= 1 && k <= 20))) r = cas_newton(a, v, e[0], (int)k, cas_iter_first);    /* PFIX3: x0 or x1 */
                 usage = "newton(f, start[, steps up to 20])";
             }
             if(op == OP_TRAP) {
@@ -1191,7 +1191,7 @@ static void put_taught(cursor_t *c, int i)
             if(!e) continue;
             cas_show(v, e);
             /* (after "=", ",", ":" or "(" a value needs no brackets unless it is raised to a power) */
-            bool sep = !last || last == '=' || last == ',' || last == ':' || last == '(';
+            bool sep = !last || last == '=' || last == ',' || last == ':' || last == '(' || last == '|';     /* PFIX3: |-3pi| */
             bool br = ref_brackets(v, *t == 4) && (*t == 4 || !sep) && !(slot_was && (*t == 2 || *t == 3));
             last = 'a';
             if(br) m2_insert_char(c, '(');
@@ -1271,6 +1271,53 @@ static void render_work_(void)
 }
 
 char cas_note[48];
+char cas_area_note[48], cas_area_note_dec[48];
+
+/* PFIX3: a short line's brackets around a lone number or pi go: (pi)/(2) is pi/2 */
+static void unbracket(char *t)
+{
+    for(char *p = t; *p; p++) {
+        if(*p != '(') continue;
+        unsigned char b = p > t ? (unsigned char)p[-1] : ' ';
+        if((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')) continue;      /* sin( and the like */
+        char *q = p + 1;
+        while(*q && ((*q >= '0' && *q <= '9') || *q == '.' || ((unsigned char)*q == 0xE6 && q[1] == 0x4F))) q += (unsigned char)*q == 0xE6 ? 2 : 1;
+        if(*q != ')' || q == p + 1) continue;
+        memmove(q, q + 1, strlen(q + 1) + 1);
+        memmove(p, p + 1, strlen(p + 1) + 1);
+        p--;
+    }
+}
+
+/* PFIX3: the line under the answer when the curve crosses the x-axis between the limits:
+   "Area (crosses at pi/2) = 4pi", and with decimals for FORMAT */
+static void area_note(void)
+{
+    if(!cas_area_n || !cas_area_val) return;
+    for(int dec = 0; dec < 2; dec++) {
+        char *dst = dec ? cas_area_note_dec : cas_area_note;
+        for(int form = 0; form < 2; form++) {
+            cx ref[5];
+            char t[100], out[120] = "";
+            int len = snprintf(t, sizeof t, form ? "Area (crosses the x-axis) = " : "Area (crosses at "), n = 0;
+            for(int j = 0; !form && j < cas_area_n && j < 3; j++) {
+                len += snprintf(t + len, sizeof t - len, j ? ", \x06%c" : "\x06%c", '0' + n);
+                ref[n++] = dec ? c_flt(cas_eval(cas_area_x[j], NULL)) : cas_area_x[j];
+            }
+            if(!form && cas_area_n > 3) len += snprintf(t + len, sizeof t - len, ", ...");
+            snprintf(t + len, sizeof t - len, form ? "\x06%c" : ") = \x06%c", '0' + n);
+            ref[n++] = dec ? c_flt(cas_eval(cas_area_val, NULL)) : cas_area_val;
+            int nw = cas_work_n();
+            cas_work_text("", t, ref, n);
+            if(cas_work_n() <= nw) return;
+            cas_work_row_text(nw, out, sizeof out);
+            cas_work_trim(nw);
+            unbracket(out);
+            for(char *q = out; *q; q++) if((unsigned char)*q == 0xB9) *q = '/';      /* the menu font draws its divide as a divide sign */
+            if(out[0] && strlen(out) < sizeof cas_area_note) { strcpy(dst, out); break; }
+        }
+    }
+}
 
 /* UX3: SHIFT EXE after a symbolic answer: its numbers as decimals ({3+ln(14314)/ln(5)} -> {8.945549862});
    letters and non-real parts stay as they are. false: no symbolic answer to show */
@@ -1398,6 +1445,8 @@ cx cas_last;
 bool cas_line(char const *ascii, expr_t *out, int *code)
 {
     cas_note[0] = 0;
+    cas_area_note[0] = cas_area_note_dec[0] = 0;
+    cas_area_n = 0;                 /* PFIX3 */
     cas_last = 0;
     cas_work_reset();
     cas_work_rows = NULL;
@@ -1424,6 +1473,7 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     cas_solve_note = NULL;
     bool r = cas_line_(ascii, out, code);
     if(r && *code == EV_OK && cas_solve_note && !cas_note[0]) snprintf(cas_note, sizeof cas_note, "%s", cas_solve_note);    /* WA1 */
+    if(r && *code == EV_OK) area_note();      /* PFIX3: the integral is not the area (a line of its own) */
     extern bool os_extras;
     if(r && *code == EV_OK && !cas_note[0] && os_extras && ev_angle != ANGLE_RAD) {
         /* UX7: CG100+'s calculus is radian maths: under Deg / Gra an answer with trig in it (or from it) says so */

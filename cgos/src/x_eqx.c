@@ -46,6 +46,7 @@ extern char working_title[48];
 #define PI "\xe6\x4f"
 #define THETA "\xe6\x47"
 #define SQ "\xe5\xc2"
+#define S0 "\xe7" "0"         /* PFIX3 */
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 #define S3 "\xe5\xd3"
@@ -127,14 +128,18 @@ static form_t const forms[X_COUNT] = {
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): a root is where f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5" },
         { "a=", F_NUM, D_NONE, 0, "a: one end of the interval" },
         { "b=", F_NUM, D_NONE, 0, "b: the other end" } } },
-    [X_NEWTON] = { "Newton-Raphson", "Newton-Raphson", 3, {
+    /* PFIX3: Start as x0 or x1, as the question names the first value (AQA 7357/1 Jun25 Q15c starts at x0:
+       its x3 is the third new value); the start's row and the Result rows are named from it */
+    [X_NEWTON] = { "Newton-Raphson", "Newton-Raphson", 4, {
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): solves f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5" },
-        { "x" S1 "=", F_NUM, D_NONE, 0, "x" S1 ": the first value" },
-        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\n(x" S2 ", x" S3 ", ...), 1 to 20" } } },
-    [X_FIXED] = { "Fixed-Point Iteration", "Fixed-Point", 3, {
+        { "x" S1 "=", F_NUM, D_NONE, 0, "The first value (named as\nStart as says)" },
+        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\nafter the first, 1 to 20" },
+        { "Start as:", F_CHOICE, D_NONE, 0, "Start as: what the question\ncalls the first value, x" S0 " or x" S1, "x" S0 "|x" S1 } } },
+    [X_FIXED] = { "Fixed-Point Iteration", "Fixed-Point", 4, {
         { "g(x)=", F_EXPR, D_NONE, 0, "g(x): the equation as x=g(x),\ne.g. the cube root of (2x+5)" },
-        { "x" S1 "=", F_NUM, D_NONE, 0, "x" S1 ": the first value" },
-        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\n(x" S2 ", x" S3 ", ...), 1 to 20" } } },
+        { "x" S1 "=", F_NUM, D_NONE, 0, "The first value (named as\nStart as says)" },
+        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\nafter the first, 1 to 20" },
+        { "Start as:", F_CHOICE, D_NONE, 0, "Start as: what the question\ncalls the first value, x" S0 " or x" S1, "x" S0 "|x" S1 } } },
     [X_TRAP] = { "Trapezium Rule", "Trapezium Rule", 4, {
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the curve y=f(x)" },
         { "a=", F_NUM, D_NONE, 0, "a: the lower limit" },
@@ -402,7 +407,13 @@ static char given_ascii[400];           /* ... and as the commands read it */
 static char given_name[2];              /* HOMES2: the matrix's letter (With Letters) */
 static expr_t *given_grid;              /* ... and its cells, for the Working's first row */
 static char a[MAXF][200];               /* the fields as the commands read them */
-static uint8_t ch[X_COUNT][MAXF];       /* HOMES3: F_CHOICE's option */
+static uint8_t ch[X_COUNT][MAXF] = { [X_NEWTON] = { 0, 0, 0, 1 }, [X_FIXED] = { 0, 0, 0, 1 } };   /* HOMES3: F_CHOICE's option (PFIX3: Start as x1 at first) */
+/* PFIX3: a field's name; the iterations' start row is named from Start as (x0= or x1=) */
+static char const *fname(field_t const *f)
+{
+    if((which == X_NEWTON || which == X_FIXED) && form == &forms[which] && f == &form->f[1]) return ch[which][3] ? "x" S1 "=" : "x" S0 "=";
+    return f->name;
+}
 static bool in_dist;                    /* HOMES3: opened from Distribution (its tabs) */
 static bool force_lower;                /* HOMES3: one row's letters in lower case (m in the auxiliary equation) */
 /* HOMES3: Form a DE's equation for First Order (X_DE1F): its letters, and f in them */
@@ -581,7 +592,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
         }
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
-        int x = put_label(18, y, f->name, fg);
+        int x = put_label(18, y, fname(f), fg);
         if(f->kind == F_EQ || f->kind == F_EXPR) x += 6;
         if(edit && i == line) { edit_x = x; edit_y = y; continue; }
         if(f->kind == F_CHOICE) {
@@ -1020,8 +1031,8 @@ static bool execute(void)
         else if(f->optional) a[i][0] = 0;
         else {
             char t[64];
-            if(head) snprintf(t, sizeof t, "Fill in %s (%s)", f->name, head);
-            else snprintf(t, sizeof t, "Fill in %s", f->name);
+            if(head) snprintf(t, sizeof t, "Fill in %s (%s)", fname(f), head);
+            else snprintf(t, sizeof t, "Fill in %s", fname(f));
             line = i;
             error("Missing Value", t);
             return false;
@@ -1202,7 +1213,7 @@ static bool execute(void)
     case X_CIRCLE3: snprintf(cmd, sizeof cmd, "circle3((%s,%s),(%s,%s),(%s,%s))", a[0], a[1], a[2], a[3], a[4], a[5]); break;
     case X_CIRCLE: x_to_X(a[0]); snprintf(cmd, sizeof cmd, "circle(%s)", a[0]); break;
     case X_SIGN: snprintf(cmd, sizeof cmd, "signchange(%s,%s,%s)", a[0], a[1], a[2]); break;
-    case X_NEWTON: snprintf(cmd, sizeof cmd, "newton(%s,%s,%s)", a[0], a[1], a[2]); break;
+    case X_NEWTON: snprintf(cmd, sizeof cmd, "newton(%s,%s,%s)", a[0], a[1], a[2]); break;     /* PFIX3: a[3], Start as: cas_iter_first */
     case X_FIXED: snprintf(cmd, sizeof cmd, "fixedpt(%s,%s,%s)", a[0], a[1], a[2]); break;
     case X_TRAP: snprintf(cmd, sizeof cmd, "trap(%s,%s,%s,%s)", a[0], a[1], a[2], a[3]); break;
     }
@@ -1224,7 +1235,10 @@ static bool execute(void)
             return false;
         }
     }
-    return run_cmd(cmd);
+    cas_iter_first = which == X_NEWTON || which == X_FIXED ? ch[which][3] : 1;     /* PFIX3 */
+    bool ran = run_cmd(cmd);
+    cas_iter_first = 1;
+    return ran;
 }
 
 /* The command built from the fields (or the matrix's cells): the Result's rows */
@@ -1848,7 +1862,7 @@ static bool run_cmd(char const *cmd)
         break; }
     case X_NEWTON: case X_FIXED: {
         int n = c_type(v) == C_LIST ? c_n(v) : 0;
-        for(int i = 0; i < n; i++) { sub_name(lab, sizeof lab, "x", i + 1); add_row(lab, c_arg(v, i)); }
+        for(int i = 0; i < n; i++) { sub_name(lab, sizeof lab, "x", i + ch[which][3]); add_row(lab, c_arg(v, i)); }     /* PFIX3: from x0 or x1 */
         break; }
     case X_TRAP:
         add_row("Estimate=", v);
@@ -1999,6 +2013,7 @@ static bool run_cmd(char const *cmd)
         if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram"))) add_text(l, true);
     }
     if(!strcmp(cas_note, EV_CALC_NOTE)) add_text(EV_CALC_NOTE, true);      /* UX7: radian calculus under Deg / Gra */
+    if(cas_area_note[0]) add_text(cas_area_note, false);                  /* PFIX3: the curve crosses the x-axis: the area */
     if(calcx() && paste_x) add_text("OK: put it in the Calculate line", true);     /* HOMES4 */
 done:
     /* the Working's first row: what was given */
@@ -2055,7 +2070,7 @@ done:
             }
             if(!fv[i] && !default_shown(f)) continue;
             if(c.pos) m2_insert_string(&c, ", ");
-            m2_insert_string(&c, f->name);
+            m2_insert_string(&c, fname(f));
             if(fv[i]) m2_insert_expr(&c, fv[i]);
             else m2_insert_string(&c, default_shown(f));
             if(f->kind == F_ANGLE && ev_angle == ANGLE_DEG) m2_insert_string(&c, DEG);

@@ -2205,6 +2205,42 @@ static void integral_screen(void)
     integral_text(at_right(379) - integral_width(INTDX), at_bottom(174), INTDX);
 }
 
+/* PFIX3: with + on, where graph fi crosses the x-axis between lo and hi (x in radians under the UX7 rule):
+   the crossings x[], each part's integral part[] (n crossings, n + 1 parts); 0 when it does not cross */
+#define AREA_MAX 6
+static int area_parts(int fi, double lo, double hi, double *x, double *part)
+{
+    if(!os_extras || !(lo < hi)) return 0;
+    int was = calc_rad_fn(fi), n = 0;
+    bool o;
+    double px = lo, pv = gt_fval(fi, lo, &o);
+    if(!o) pv = NAN;
+    for(int k = 1; k <= 600 && n < AREA_MAX; k++) {
+        double t = lo + (hi - lo) * k / 600, v = gt_fval(fi, t, &o);
+        if(!o) v = NAN;
+        if(v == 0 && k < 600) continue;         /* exactly on the axis: the last value off it is kept (px, pv) */
+        if(isfinite(pv) && isfinite(v) && ((pv < 0 && v > 0) || (pv > 0 && v < 0))) {
+            double l = px, h = t, lv = pv;
+            for(int it = 0; it < 60; it++) {
+                double m = (l + h) / 2, mv = gt_fval(fi, m, &o);
+                if(!o || mv == 0) { l = h = m; break; }
+                if((lv < 0) == (mv < 0)) { l = m; lv = mv; } else h = m;
+            }
+            double r = (l + h) / 2;
+            if(fabs(r) < 1e-12 * (hi - lo)) r = 0;
+            if(r > lo + 1e-9 * (hi - lo) && r < hi - 1e-9 * (hi - lo)) x[n++] = r;
+        }
+        if(!(pv == 0 && v == 0)) { px = t; pv = v; }
+    }
+    for(int j = 0; j <= n && n; j++) {
+        bool ok = true;
+        part[j] = simpson(fi, j ? x[j - 1] : lo, j < n ? x[j] : hi, &ok);
+        if(!ok) n = 0;
+    }
+    ev_angle = was;
+    return n;
+}
+
 /* The result: the area shaded, LOWER=, UPPER= and ∫dx=. With a second graph
    (Intersection) the area between the two */
 static void integral_of(int fi, int fb, double lo, double hi)
@@ -2213,6 +2249,8 @@ static void integral_of(int fi, int fb, double lo, double hi)
     double area = calc_area(fi, lo, hi, &ok, &rad);                 /* UX7 */
     if(fb >= 0) area -= calc_area(fb, lo, hi, &ok2, &rad);
     ok = ok && ok2;
+    double cx_[AREA_MAX], part[AREA_MAX + 1];
+    int ncross = fb < 0 && ok ? area_parts(fi, lo < hi ? lo : hi, lo < hi ? hi : lo, cx_, part) : 0;    /* PFIX3 */
     key_wait_release();
     while(1) {
         gt_no_tabs = true;
@@ -2233,6 +2271,32 @@ static void integral_of(int fi, int fb, double lo, double hi)
         snprintf(t, sizeof t, INTDX "=%s", a);
         integral_text(0, at_bottom(198), t);
         if(rad) calc_rad_text(at_right(379) - os_text_width(OSF_MENU, EV_CALC_NOTE + 10), at_bottom(198));   /* UX7 */
+        if(ncross) {
+            /* PFIX3: it crosses the x-axis: where, and the area = the parts' sizes added (the integral is not the area),
+               at the top, each on white just as wide as its words */
+            char v[24];
+            int len = snprintf(t, sizeof t, "Crosses at x=");
+            for(int j = 0; j < ncross; j++) {
+                ev_num_text(cx_[j], 10, (char)0x87, v, sizeof v);
+                int was = len;
+                len += snprintf(t + len, sizeof t - len, "%s%s", j ? ", " : "", v);
+                if(os_text_width(OSF_MENU, t) > 360 && j) { snprintf(t + was, sizeof t - was, ", ..."); break; }   /* what fits */
+            }
+            drect(FR_X, FR_Y + 24, FR_X + os_text_width(OSF_MENU, t) + 1, FR_Y + 45, OS_WHITE);
+            gt_readout(0, 24, OS_BLACK, t);
+            double tot = 0;
+            len = snprintf(t, sizeof t, "Area=");
+            for(int j = 0; j <= ncross; j++) {
+                tot += fabs(part[j]);
+                if(ncross > 2) continue;
+                area_text(fabs(part[j]), true, v, sizeof v);
+                len += snprintf(t + len, sizeof t - len, "%s%s", j ? "+" : "", v);
+            }
+            area_text(tot, true, v, sizeof v);
+            snprintf(t + len, sizeof t - len, "%s%s", ncross > 2 ? "" : "=", v);
+            drect(FR_X, FR_Y + 46, FR_X + os_text_width(OSF_MENU, t) + 1, FR_Y + 67, OS_WHITE);
+            gt_readout(0, 46, OS_BLACK, t);
+        }
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) return;
@@ -2265,7 +2329,7 @@ static void integral(int fi)
                 ig.x = gt_col_x(ig.col);
             }
             if(k == K_EXE || k == K_OK) { b[s] = ig.x; break; }
-            if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
+            if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT || (os_extras && k == K_SHIFT)) {     /* PFIX3: + on: SHIFT starts it too (pi) */
                 double v;
                 ig.typing = true;
                 if(gt_ask_number(s ? "Upper Bound:" : "Lower Bound:", &v, k, integral_screen)) { b[s] = v; break; }
