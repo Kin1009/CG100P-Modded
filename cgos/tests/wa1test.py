@@ -94,7 +94,8 @@ def ck_rform(c, shown, text, work, deg):
     if refused(shown):
         if a == 0 and b == 0: return None
         return None if not fits else 'refused, but form %d fits' % form
-    if not fits: return 'answered %s, but form %d has no acute alpha' % (shown, form)
+    # UX7: a picked form with no acute alpha answers with a signed alpha (-90 < alpha < 90 deg) and a line naming the form that fits
+    if not fits and not any(w.endswith('fits') for w in work): return 'answered %s for form %d (no acute alpha) without the line naming the form that fits' % (shown, form)
     g = S(text)
     if deg: g = degmode(g); f = degmode(f)
     r = same(g, f, random.Random(3), -400 if deg else -7, 400 if deg else 7)
@@ -102,17 +103,19 @@ def ck_rform(c, shown, text, work, deg):
     P, Qv, R, al = work_val(work, 'R cos' + AL + '='), work_val(work, 'R sin' + AL + '='), work_val(work, 'R='), work_val(work, AL + '=')
     if None in (P, Qv, R, al): return 'Working lacks R cos a / R sin a / R / a'
     P, Qv, R, al = num(P), num(Qv), num(R), num(al) * (DEGF if deg else 1)
-    if P < -1e-12 or Qv < -1e-12: return 'R cos a, R sin a not both >= 0'
-    if not (-1e-12 <= al <= math.pi / 2 + 1e-12): return 'alpha %.6g not in [0, 90 deg]' % al
+    if P < -1e-12 or (fits and Qv < -1e-12): return 'R cos a, R sin a not both >= 0'
+    if fits and not (-1e-12 <= al <= math.pi / 2 + 1e-12): return 'alpha %.6g not in [0, 90 deg]' % al
+    if not fits and not (-math.pi / 2 < al < 1e-12): return 'signed alpha %.6g not in (-90, 0] deg' % al
     if abs(R * math.cos(al) - P) > 1e-7 * (1 + R) or abs(R * math.sin(al) - Qv) > 1e-7 * (1 + R): return 'Working: R cos a, R sin a disagree with R, a'
     if abs(R * R - (a * a + b * b)) > 1e-7 * (1 + R * R): return 'R^2 is not a^2+b^2'
     if form:
         p, q = pq[form]
-        if abs(abs(p) - P) > 1e-7 * (1 + R) or abs(abs(q) - Qv) > 1e-7 * (1 + R): return 'R cos a / R sin a are not the coefficients'
+        if abs(abs(p) - P) > 1e-7 * (1 + R) or abs(abs(q) - abs(Qv)) > 1e-7 * (1 + R): return 'R cos a / R sin a are not the coefficients'
     return None
 
 def ck_transf(c, shown, text, work, deg):
     f, g = S(c['fp']), S(c['gp'])
+    if deg: f, g = degmode(f), degmode(g)      # UX7: in Degree the shifts are in degrees
     if shown == 'Not Found': return 'refused'
     if shown == 'Same Curve': h = f
     else:
@@ -122,13 +125,15 @@ def ck_transf(c, shown, text, work, deg):
             if m:
                 p, q = Q.split_args(m.group(1))
                 h = h.subs(x, x - S(p)) + S(q)
+                if deg and abs(float(S(p))) > 1e-12: c['deg_shift'] = True
             m = re.search(r'Stretch parallel to the ([xy])-axis, scale factor (.*)', w)
             if m:
                 s = S(m.group(2))
                 h = s * h if m.group(1) == 'y' else h.subs(x, x / s)
             if 'reflection in the x-axis' in w.lower(): h = -h
             if 'reflection in the y-axis' in w.lower(): h = h.subs(x, -x)
-    return same(h, g, random.Random(5), -8, 12)
+    if deg and c.get('rfdeg') and not c.get('deg_shift'): return 'no translation in degrees'
+    return same(h, g, random.Random(5), -400 if deg else -8, 400 if deg else 12)
 
 def ck_same(c, shown, text, work, deg):
     if refused(shown): return 'refused'
@@ -326,6 +331,12 @@ def cases():
         elif kind == 3: gs = '-' + F('x')
         else: gs = F('-x')
         add('transf(%s,%s)' % (fs, gs), ck_transf, False, fs=fs, gs=gs)
+    # UX7: R-form transformations in both units (AQA 7357/2 Jun18 Q8a): the translation follows the angle setting
+    for fs, gs in [('sin(x)', 'sqrt(3)sin(x)-3cos(x)+4'), ('sin(x)', 'sin(x)-cos(x)'), ('cos(x)', '3sin(x)+4cos(x)'),
+                   ('sin(x)', 'sin(x)+cos(x)-2'), ('cos(x)', 'cos(x)-sin(x)'), ('sin(x)', 'sin(x+60)')]:
+        for deg in (True, False):
+            if gs == 'sin(x+60)' and not deg: continue
+            add('transf(%s,%s)' % (fs, gs), ck_transf, deg, fs=fs, gs=gs, rfdeg=deg)
     # expand, factor, partfrac, compsq, simplify
     for _ in range(22):
         a, b, c, d, n = rnd.choice([1, 2, 3, -1]), rnd.randint(-4, 4), rnd.choice([1, 2, -1]), rnd.randint(-3, 3), rnd.randint(2, 5)

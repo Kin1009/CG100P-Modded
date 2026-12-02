@@ -364,6 +364,7 @@ int main(int argc, char **argv)
             else {
                 m2_to_linear(out, lin, sizeof lin);
                 printf("OK %s | %.17g | %.17g\n", lin, ev_ans.d, ev_ans.im);
+                if(ev_calc_note && getenv("SIM_NOTE")) printf("NOTE %s\n", EV_CALC_NOTE);   /* UX7 (tests/ux7test.py) */
             }
             m2_free(out);
         }

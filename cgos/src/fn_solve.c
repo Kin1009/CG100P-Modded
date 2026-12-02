@@ -374,7 +374,14 @@ static value_t d2(value_t const *a, int n)
     fun_t f;
     if(!fun_of(a[0], 26, &f) || !fn_real(a[1])) return ev_real(0);
     double d = 0, e = 0;
-    if(!second(&f, a[1].d, &d, &e)) return ev_fail(EV_MATH, "No second derivative here");
+    int was = ev_calc_rad_begin(f.s, NULL, 26);        /* UX7: d²/dx² of trig in radians with + on */
+    bool got = second(&f, a[1].d, &d, &e);
+    if(was != ev_angle) {
+        ev_angle = was;
+        double d0 = 0, e0 = 0;
+        if(got && (!second(&f, a[1].d, &d0, &e0) || fabs(d - d0) > 1e-9 * scale_of(d) + 2 * (e + e0))) ev_calc_note = true;
+    }
+    if(!got) return ev_fail(EV_MATH, "No second derivative here");
     double tol = 4 * e, least = 2e-11 * scale_of(d);
     if(!(tol > least)) tol = least;
     if(tol > 1e-9 * scale_of(d)) tol = 1e-9 * scale_of(d);
@@ -641,10 +648,17 @@ static value_t sum_step(value_t const *a, int n)
     if(lo > hi) return ev_fail(EV_MATH, fn_why_relation);
     if(step < 1 || (hi - lo) / step > 100000) return ev_fail(EV_MATH, fn_why_range);
     double sum = 0;
+    int was = ev_calc_rad_begin(f.s, NULL, f.var);     /* UX7 */
     for(int64_t k = lo; k <= hi; k += step) {
         double y = at(&f, (double)k);
-        if(isnan(y)) return ev_fail(EV_MATH, "A term has no value");
+        if(isnan(y)) { ev_angle = was; return ev_fail(EV_MATH, "A term has no value"); }
         sum += y;
+    }
+    if(was != ev_angle) {
+        ev_angle = was;
+        double s2 = 0;
+        for(int64_t k = lo; k <= hi; k += step) s2 += at(&f, (double)k);
+        ev_calc_rad_note(sum, s2, !isnan(s2));
     }
     return fn_snap(sum, 1e-13 * scale_of(sum));
 }

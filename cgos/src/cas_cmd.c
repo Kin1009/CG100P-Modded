@@ -700,6 +700,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int t = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : cas_main_symbol(e[0]);
             if(t < 0 || ne != (op == OP_PCART ? 1 : 3)) { *code = EV_MATH; ev_reason = op == OP_PCART ? "pcart(x in T, y in T)" : "parea(x in T, y in T, from, to)"; return true; }
             r = op == OP_PCART ? cas_pcart(a, e[0], t) : cas_parea(a, e[0], t, e[1], e[2]);
+            if(!r && op == OP_PCART && cas_pcart_why) { cas_error = 0; *code = EV_MATH; ev_reason = cas_pcart_why; return true; }   /* UX7 */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Cannot take t out / no exact integral"; return true; }
             break; }
         case OP_VANGLE: case OP_VMEET: case OP_VPLANE: case OP_VDIST: {
@@ -988,6 +989,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             cx half = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
             r = cas_rform(a, v, (int)k, half);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_rform_why ? cas_rform_why : "Give a sin(x) + b cos(x)"; return true; }
+            if(r && cas_rform_why) snprintf(cas_note, sizeof cas_note, "%s", cas_rform_why);   /* UX7: signed alpha; the form that fits */
             break; }
         case OP_PARTFRAC: {
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
@@ -1371,6 +1373,19 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     cas_solve_note = NULL;
     bool r = cas_line_(ascii, out, code);
     if(r && *code == EV_OK && cas_solve_note && !cas_note[0]) snprintf(cas_note, sizeof cas_note, "%s", cas_solve_note);    /* WA1 */
+    extern bool os_extras;
+    if(r && *code == EV_OK && !cas_note[0] && os_extras && ev_angle != ANGLE_RAD) {
+        /* UX7: CG100+'s calculus is radian maths: under Deg / Gra an answer with trig in it (or from it) says so */
+        static char const *const calc[] = { "integrate(", "diff(", "dsolve", "intsub(", "intparts(", "intform(", "meanval(",
+            "rmsval(", "series(", "seriesx(", "paramdiff(", "implicit(", "parea(", "cpdf(" };
+        bool is_calc = false;
+        for(unsigned i = 0; i < sizeof calc / sizeof *calc; i++) if(!strncmp(ascii, calc[i], strlen(calc[i]))) is_calc = true;
+        char lin[200] = "";
+        if(is_calc) m2_to_linear(out, lin, sizeof lin);
+        if(is_calc && (strstr(ascii, "sin(") || strstr(ascii, "cos(") || strstr(ascii, "tan(")
+                       || strstr(lin, "sin") || strstr(lin, "cos") || strstr(lin, "tan")))
+            snprintf(cas_note, sizeof cas_note, "%s", EV_CALC_NOTE);
+    }
     if(r && *code == EV_SYNTAX && h >= 0 && !ev_reason) {      /* still say what the command takes */
         char sig[80];
         cat_help_signature(h, sig, sizeof sig, -1, NULL, NULL);

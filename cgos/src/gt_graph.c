@@ -1141,6 +1141,8 @@ static void trace_t_screen(void)
     }
 }
 
+static int calc_rad_fn(int fi);              /* UX7 */
+static void calc_rad_text(int x, int y);
 static void trace_screen(void)
 {
     if(trace_tvar(tr.fi)) { trace_t_screen(); return; }      /* GT4 */
@@ -1169,7 +1171,16 @@ static void trace_screen(void)
     if(gt_derivative && ok) {      /* Settings > Derivative (measured) */
         bool o1, o2;
         double h = (gt_xmax - gt_xmin) * 1e-6;
+        int was = calc_rad_fn(tr.fi);                   /* UX7: dy/dx in radians with + on */
         double d = (gt_fval(tr.fi, tr.x + h, &o1) - gt_fval(tr.fi, tr.x - h, &o2)) / (2 * h);
+        bool rad = false;
+        if(was != ev_angle) {
+            ev_angle = was;
+            bool p1, p2;
+            double d0 = (gt_fval(tr.fi, tr.x + h, &p1) - gt_fval(tr.fi, tr.x - h, &p2)) / (2 * h);
+            rad = !(p1 && p2) || fabs(d - d0) > 1e-8 * (fabs(d) > 1 ? fabs(d) : 1);
+        }
+        if(o1 && o2 && rad) calc_rad_text(0, at_bottom(174));
         if(o1 && o2) {
             char s[24];
             gt_cell_text(fabs(d) < 1e-8 ? 0 : round(d * 1e8) / 1e8, s, sizeof s);
@@ -2119,6 +2130,30 @@ static double simpson(int fi, double lo, double hi, bool *ok)
     return sum * h / 3;
 }
 
+/* UX7: with + on, ∫dx and dy/dx of a graph with trig of x work x in radians whatever the angle setting
+   (A-level calculus); the graph itself follows the setting, as on the OS. Switches ev_angle and returns the
+   setting to put back. */
+static int calc_rad_fn(int fi)
+{
+    char t[300];
+    m2_to_ascii(gt_fn[fi].e, t, sizeof t);
+    return ev_calc_rad_begin(t, NULL, 26);
+}
+/* simpson() under that rule; *rad: the rule changed the value */
+static double calc_area(int fi, double lo, double hi, bool *ok, bool *rad)
+{
+    int was = calc_rad_fn(fi);
+    double a = simpson(fi, lo, hi, ok);
+    if(was != ev_angle) {
+        ev_angle = was;
+        bool o2;
+        double a2 = simpson(fi, lo, hi, &o2);
+        if(*ok && (!o2 || fabs(a - a2) > 1e-9 * (fabs(a) > 1 ? fabs(a) : 1))) *rad = true;
+    }
+    return a;
+}
+static void calc_rad_text(int x, int y) { gt_readout(x, y, 0x001f, EV_CALC_NOTE + 10); }   /* "x in radians" */
+
 /* 8 digits, cut (Casio: -32/3 shows -10.666666) */
 static void area_text(double r, bool ok, char *a, int size)
 {
@@ -2155,8 +2190,8 @@ static void integral_screen(void)
         gt_readout(0, at_bottom(174), OS_BLACK, t);
         ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "b=%s", v);
         gt_readout(at_mid_x(192), at_bottom(174), OS_BLACK, t);
-        bool oi = true;
-        double area = simpson(ig.fi, ig.a, ig.x, &oi);
+        bool oi = true, rad = false;
+        double area = calc_area(ig.fi, ig.a, ig.x, &oi, &rad);       /* UX7 */
         if(ig.typing) v[0] = 0; else area_text(area, oi, v, sizeof v);
         snprintf(t, sizeof t, INTDX "=%s", v);
         integral_text(0, at_bottom(198), t);
@@ -2174,9 +2209,9 @@ static void integral_screen(void)
    (Intersection) the area between the two */
 static void integral_of(int fi, int fb, double lo, double hi)
 {
-    bool ok, ok2 = true;
-    double area = simpson(fi, lo, hi, &ok);
-    if(fb >= 0) area -= simpson(fb, lo, hi, &ok2);
+    bool ok, ok2 = true, rad = false;
+    double area = calc_area(fi, lo, hi, &ok, &rad);                 /* UX7 */
+    if(fb >= 0) area -= calc_area(fb, lo, hi, &ok2, &rad);
     ok = ok && ok2;
     key_wait_release();
     while(1) {
@@ -2197,6 +2232,7 @@ static void integral_of(int fi, int fb, double lo, double hi)
         area_text(area, ok, a, sizeof a);
         snprintf(t, sizeof t, INTDX "=%s", a);
         integral_text(0, at_bottom(198), t);
+        if(rad) calc_rad_text(at_right(379) - os_text_width(OSF_MENU, EV_CALC_NOTE + 10), at_bottom(198));   /* UX7 */
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME || k == K_EXE) return;

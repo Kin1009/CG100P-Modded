@@ -114,7 +114,10 @@ extern char cas_note[48];                               /* UX3: set by cas_line:
 cx cas_drop_never0(cx a, int sym);                      /* UX3: a's factors that can be 0 (e^u, numbers, 1/x^n dropped) */             /* UX3: f (or eq) undefined at sym = x (exact test); the reason goes in the Working */
 /* a sin u + b cos u as R sin(u+-alpha) / R cos(u+-alpha); form 1..4 = sin+, sin-, cos+, cos-, 0 = best */
 cx cas_rform(cx f, int sym, int form, cx half);
-extern char const *cas_rform_why;      /* WA1: set when the picked R form has no acute alpha */
+extern char const *cas_rform_why;      /* WA1: set when the picked R form has no acute alpha (UX7: with an answer: the line naming the form that fits) */
+extern char const *cas_pcart_why;      /* UX7: pcart: the eliminations tried when none works */
+extern int cas_rform_used;             /* UX7: the form answered, 1..4 (best fit: the one picked), and -R in front */
+extern bool cas_rform_neg;
 /* CQ1: the angle unit the engines work in; solve( on a trig equation = every root in one turn from 0 (0: not one) */
 extern int cas_angle_unit;            /* 0 radians, 1 degrees, 2 gradians */
 cx cas_trig_half(void);
