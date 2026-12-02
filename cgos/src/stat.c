@@ -28,6 +28,7 @@
 #include "stattests.h"
 #include "fn_stat.h"
 #include "x_statnotes.h"
+#include "x_eqx.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -2532,6 +2533,12 @@ static void key_form(int k)
         /* CG100+ (STW1): Which Test?; (UX6) Binomial Test: CG100+'s own test, here so it is not
            only row 6 of Casio's list, under ANOVA (Casio's rows keep their numbers) */
         static char const *const t[3] = { "Input Descriptions", "Which Test?", "Binomial Test" };
+        if(os_extras && stype == ST_CALC) {
+            /* HOMES4: Linearise a Model (x_eqx.c) */
+            static char const *const tc[2] = { "Input Descriptions", "Linearise a Model" };
+            if(labels_menu("Tools", tc, 2, 0, draw_form) == 1 && xq_linmodel(draw_form)) go_home = true;
+            return;
+        }
         int r = labels_menu("Tools", t, os_extras && stype == ST_TEST ? 3 : 1, 0, draw_form);
         if(r == 1) sn_which_test(draw_form);
         if(r == 2) { st_test = SK_BINOM; row = 2; rtop = 0; }

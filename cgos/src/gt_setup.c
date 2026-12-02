@@ -7,6 +7,7 @@
    with a check on the current choice; BACK goes back to the list it came
    from. */
 #include "gt.h"
+#include "x_eqx.h"
 
 gt_setup_t gt_set = { .grid = 2, .axes = 2, .coord = true, .label = true, .showeq = true,
                       .plot = 4, .numbers = true };
@@ -314,13 +315,23 @@ int gt_func_tools(int f, void (*under)(void))
         if(on_fn) {
             func_t *g = &gt_fn[f];
             tools_fn = f;
-            popitem_t const tl[8] = { { "Select", NULL, g->on ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+            popitem_t tl[10] = { { "Select", NULL, g->on ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
                 { "Change Symbol", NULL, POP_CHEVRON }, { "Line Style", NULL, POP_CHEVRON },
                 { "Line Color", NULL, POP_CHEVRON }, { "Built-In Function", NULL, POP_CHEVRON },
                 { "Linear Equation (templates)", NULL, 0 }, { "Delete", NULL, POP_CHEVRON },
                 { "Solve", NULL, 0 } };          /* CG100+: on an Equation row */
-            t = sel = menu(5, "Tools", tl, os_extras && g->type == GT_EQ ? 8 : 7, sel, under);
-            if(t == 7) { gt_eq_solve(f, under); return 0; }
+            /* HOMES4 (CG100+ extras): Transformation on a y= row, Cartesian / Area / dy/dx on a Param row */
+            int n = os_extras && g->type == GT_EQ ? 8 : 7;
+            if(os_extras && g->type == GT_Y) tl[n++] = (popitem_t){ "Transformation", NULL, 0 };
+            if(os_extras && g->type == GT_PARAM) {
+                tl[n++] = (popitem_t){ "Cartesian", NULL, 0 };
+                tl[n++] = (popitem_t){ "Area", NULL, 0 };
+                tl[n++] = (popitem_t){ "dy/dx", NULL, 0 };
+            }
+            t = sel = menu(5, "Tools", tl, n, sel, under);
+            if(t == 7 && g->type == GT_EQ) { gt_eq_solve(f, under); return 0; }
+            if(t >= 7 && g->type == GT_Y) { xq_home = xq_gt(0, f, under); return 0; }
+            if(t >= 7 && g->type == GT_PARAM) { xq_home = xq_gt(2 + t - 7, f, under); return 0; }
         }
         else {
             static popitem_t const tl[3] = { { "Built-In Function", NULL, POP_CHEVRON },

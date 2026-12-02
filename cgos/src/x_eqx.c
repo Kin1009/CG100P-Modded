@@ -29,6 +29,7 @@
 #include "x_eqx.h"
 #include "vars.h"
 #include "matrix.h"
+#include "gt.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -59,7 +60,7 @@ enum { F_EQ, F_EXPR, F_NUM, F_ANGLE, F_WHOLE,
        F_HEAD,                  /* HOMES2: a heading over the rows after it (a point, a vector): not a field */
        F_GIVEN,                 /* HOMES2: what was typed elsewhere (the Polynomial editor's f(x)): shown, not edited */
        F_CHOICE };              /* HOMES3: one of the options in tag ('|' between them), picked from a list */
-enum { D_NONE, D_FROM, D_TO, D_STEPS, D_STRIPS };       /* its value while it is empty */
+enum { D_NONE, D_FROM, D_TO, D_STEPS, D_STRIPS, D_TERMS, D_POWER, D_ONE };       /* its value while it is empty */
 
 typedef struct {
     char const *name;           /* Casio codes, as shown */
@@ -84,11 +85,22 @@ enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
        /* HOMES3: Equation > Differential Equation, and TOOLS > Form a DE */
        X_DE1, X_DE2, X_DESYS, X_DE1F, X_FPROP, X_FTANK, X_FFORCE, X_FRATES,
        /* HOMES3: Distribution's extra types, and Binomial / Geometric > TOOLS */
-       X_DTABLE, X_CPDF, X_LEASTN, X_RTH, X_COUNT };
+       X_DTABLE, X_CPDF, X_LEASTN, X_RTH,
+       /* HOMES4: Calculate > TOOLS: Integration Methods, Expansions, R Form, Show That */
+       X_ISUB, X_IPARTS, X_IFORM, X_IMEAN, X_IRMS, X_BINOM, X_BTERM, X_MACL, X_KNOWN, X_RFORM, X_SHOW, X_VERIFY,
+       /* HOMES4: Calculate (a+bi) > TOOLS > Complex Series; Recursion, Statistics and Graph&Table TOOLS */
+       X_CIS, X_CISBIN, X_SUMS, X_INDUCT, X_LINMOD, X_TRANSF, X_RANGE, X_PCART, X_PAREA, X_PDIFF,
+       X_COUNT };
 
 /* a point or vector: a heading, then x=, y=, z= (z empty: 2D) */
 #define VEC(head, tag, d1) { head, F_HEAD, D_NONE, 0, d1, tag }, { "x=", F_NUM, D_NONE, 0, NULL, NULL }, \
     { "y=", F_NUM, D_NONE, 0, NULL, NULL }, { "z=", F_NUM, D_NONE, 1, NULL, NULL }
+/* HOMES4: limits for an integral, both or neither */
+#define LIMITS { "Limits (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL }, \
+    { "From=", F_NUM, D_NONE, 1, "From, To: the limits, in x\n(both empty: no limits, +c)", NULL }, \
+    { "To=", F_NUM, D_NONE, 1, NULL, NULL }
+#define PXY { "x=", F_EXPR, D_NONE, 0, "x, y: in T, as on the\nFunction tab", NULL }, \
+    { "y=", F_EXPR, D_NONE, 0, NULL, NULL }
 #define FX { "f(x)=", F_GIVEN, D_NONE, 0, "f(x): the polynomial typed in\nthe Polynomial editor", NULL }
 
 static form_t const forms[X_COUNT] = {
@@ -221,7 +233,92 @@ static form_t const forms[X_COUNT] = {
         { "r=", F_WHOLE, D_NONE, 0, "r: which success, e.g. 3 for\nthe 3rd", NULL },
         { "n=", F_WHOLE, D_NONE, 0, "n: the trial it happens on", NULL },
         { "p=", F_NUM, D_NONE, 0, "p: the chance of a success\nin one trial", NULL } } },
+    /* HOMES4: Calculate > TOOLS */
+    [X_ISUB] = { "By Substitution", "By Substitution", 5, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): what to integrate,\ne.g. 2x(x" SQ "+1)" "\xe5\xc3", NULL },
+        { "u=", F_EXPR, D_NONE, 0, "u: the substitution, in x,\ne.g. x" SQ "+1", NULL },
+        LIMITS } },
+    [X_IPARTS] = { "By Parts", "By Parts", 5, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): what to integrate,\ne.g. x sin x or x ln x", NULL },
+        { "u=", F_EXPR, D_NONE, 1, "u: the part to differentiate\n(empty: chosen for you)", NULL },
+        LIMITS } },
+    [X_IFORM] = { "Match a Form", "Match a Form", 4, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): what to integrate", NULL },
+        { "From=", F_NUM, D_NONE, 0, "From, To: the limits", NULL },
+        { "To=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Form:", F_EXPR, D_NONE, 1, "Form: the answer's shape, with\nletters, e.g. K ln A or A+B" "\x86" "2\n(empty: the exact value)", NULL } } },
+    [X_IMEAN] = { "Mean Value", "Mean Value", 4, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the function", NULL },
+        { "From=", F_NUM, D_NONE, 0, "From, To: the interval", NULL },
+        { "To=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Show it is=", F_NUM, D_NONE, 1, "Show it is: the answer the\nquestion gives (empty: none)", NULL } } },
+    [X_IRMS] = { "RMS Value", "RMS Value", 4, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the function", NULL },
+        { "From=", F_NUM, D_NONE, 0, "From, To: the interval", NULL },
+        { "To=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Show it is=", F_NUM, D_NONE, 1, "Show it is: the answer the\nquestion gives (empty: none)", NULL } } },
+    [X_BINOM] = { "Binomial", "Binomial Expansion", 4, {
+        { "a=", F_NUM, D_NONE, 0, "a, b: the bracket (a+bx),\ne.g. a=2, b=3 for (2+3x)", NULL },
+        { "b=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "n=", F_NUM, D_NONE, 0, "n: the power, e.g. 5, -1 or 1/2", NULL },
+        { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL } } },
+    [X_BTERM] = { "One Term", "One Term", 2, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): a bracket to a power,\ne.g. (2x+1/x)" "\xe5\xc3", NULL },
+        { "Power of x=", F_NUM, D_NONE, 0, "Power of x: the term wanted,\ne.g. 2 for the x" SQ " term", NULL } } },
+    [X_MACL] = { "Maclaurin", "Maclaurin Series", 2, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the function,\ne.g. sin 3x or ln(1+x)", NULL },
+        { "Up to power=", F_WHOLE, D_POWER, 0, "Up to power: the last power\nof x kept, 1 to 12", NULL } } },
+    [X_KNOWN] = { "From Known Results", "From Known Results", 3, {
+        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): built from known series,\ne.g. ln(1+2x) or 1/(1-2x)", NULL },
+        { "Up to power=", F_WHOLE, D_POWER, 0, "Up to power: the last power\nof x kept, 1 to 8", NULL },
+        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: a small x to put\nin, e.g. 0.02 (empty: none)", NULL } } },
+    [X_RFORM] = { "R Form", "R Form", 4, {
+        { "a sin x+b cos x", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "a=", F_NUM, D_NONE, 0, "a, b: the numbers in\na sin x+b cos x", NULL },
+        { "b=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question\nasks for, R>0, " AL " acute", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" } } },
+    [X_SHOW] = { "Show That", "Show That", 2, {
+        { "Start:", F_EXPR, D_NONE, 0, "Start: what to begin with,\ne.g. sin 2x/(1+cos 2x)", NULL },
+        { "Target:", F_EXPR, D_NONE, 0, "Target: what to show it\nequals, e.g. tan x", NULL } } },
+    [X_VERIFY] = { "Identity Check", "Identity Check", 2, {
+        { "Left side:", F_EXPR, D_NONE, 0, "Left side, Right side: is one\nequal to the other for every x?", NULL },
+        { "Right side:", F_EXPR, D_NONE, 0, "e.g. sin" SQ "x+cos" SQ "x and 1", NULL } } },
+    [X_CIS] = { "Geometric", "Complex Series", 3, {
+        { "Term=", F_EXPR, D_NONE, 0, "Term: the k-th term of C or S,\nin K and x: a number to the\npower K times cos Kx or sin Kx", NULL },
+        { "From k=", F_NUM, D_FROM, 0, "From k: the first k (empty: 0)", NULL },
+        { "To k=", F_NUM, D_NONE, 1, "To k: the last k, e.g. N\n(empty: it goes on for ever)", NULL } } },
+    [X_CISBIN] = { "With nCr", "Complex Series: nCr", 2, {
+        { "Term=", F_EXPR, D_NONE, 0, "Term: what each nCk multiplies,\nin K and x, e.g. cos Kx", NULL },
+        { "n=", F_NUM, D_NONE, 0, "n: k goes from 0 to n,\ne.g. 5 or N", NULL } } },
+    [X_SUMS] = { "Series Sum", "Series Sum", 3, {
+        { "Term=", F_EXPR, D_NONE, 0, "Term: the r-th term, in R,\ne.g. R" SQ " or 2R-1", NULL },
+        { "From r=", F_NUM, D_ONE, 0, "From r: the first r (empty: 1)", NULL },
+        { "To r=", F_NUM, D_NONE, 0, "To r: the last r, e.g. 20 or N", NULL } } },
+    [X_INDUCT] = { "Induction", "Proof by Induction", 2, {
+        { "Term=", F_EXPR, D_NONE, 0, "Term: the r-th term, in R,\ne.g. R" SQ, NULL },
+        { "Sum to n=", F_EXPR, D_NONE, 0, "Sum to n: the formula to prove,\nin N, e.g. N(N+1)(2N+1)/6", NULL } } },
+    [X_LINMOD] = { "Linearise a Model", "Linearise a Model", 5, {
+        { "Model:", F_CHOICE, D_NONE, 0, "Model: power, y=a times x to\nthe n, or exponential, y=a times\nb to the x", "Power, log y on log x|Exponential, log y on x" },
+        { "x" S1 "=", F_NUM, D_NONE, 0, "x" S1 ", y" S1 ": one point of the data", NULL },
+        { "y" S1 "=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "x" S2 "=", F_NUM, D_NONE, 0, "x" S2 ", y" S2 ": another point", NULL },
+        { "y" S2 "=", F_NUM, D_NONE, 0, NULL, NULL } } },
+    [X_TRANSF] = { "Transformation", "Transformation", 2, {
+        { "From:", F_CHOICE, D_NONE, 0, "From: the first graph, y=f(x)", NULL },
+        { "To:", F_CHOICE, D_NONE, 0, "To: the graph it becomes,\ny=g(x)", NULL } } },
+    [X_RANGE] = { "Range", "Range", 3, {
+        { "Graph:", F_CHOICE, D_NONE, 0, "Graph: which function", NULL },
+        { "From=", F_NUM, D_NONE, 0, "From, To: the values of x", NULL },
+        { "To=", F_NUM, D_NONE, 0, NULL, NULL } } },
+    [X_PCART] = { "Cartesian", "Parametric: Cartesian", 2, { PXY } },
+    [X_PAREA] = { "Area", "Parametric: Area", 4, { PXY,
+        { "From T=", F_NUM, D_NONE, 0, "From T, To T: the values of T\nat the ends", NULL },
+        { "To T=", F_NUM, D_NONE, 0, NULL, NULL } } },
+    [X_PDIFF] = { "dy/dx", "Parametric: dy/dx", 2, { PXY } },
 };
+static form_t tform;                    /* HOMES4: Transformation and Range, with the graphs as the options */
+static char ttag[640];
+static int tmap[20];                    /* option -> Graph&Table row */
 
 static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods",
     "Differential Equation" };
@@ -299,6 +396,11 @@ static int tcol;
 static bool caps(void) { return which >= X_DE1 && which <= X_FRATES; }
 static bool is_de(void) { return which >= X_DE1 && which <= X_DE1F; }
 static bool is_formed(void) { return which >= X_FPROP && which <= X_FRATES; }
+/* HOMES4: opened from Calculate > TOOLS (OK on the Result puts the answer in the line) */
+static bool calcx(void) { return which >= X_ISUB && which <= X_CISBIN; }
+static expr_t *paste_x, *paste_d;       /* what OK puts in the Calculate line (NULL: the first row) */
+static expr_t *pasted;                  /* set by OK: for xq_calc's caller */
+static bool show_asc;                   /* a series: rising powers, 1+3x+3x² (as Calculate) */
 
 /* F_CHOICE: option k of tag */
 static void choice_text(field_t const *f, int k, char *out, int size)
@@ -342,6 +444,8 @@ static void free_results(void)
     work_n = 0;
     m2_free(work_q);
     work_q = NULL;
+    m2_free(paste_x); m2_free(paste_d);
+    paste_x = paste_d = NULL;
 }
 
 /* an empty field's value, as shown and as given to the command */
@@ -351,6 +455,9 @@ static char const *default_shown(field_t const *f)
     if(f->def == D_TO) return ev_angle == ANGLE_DEG ? "360" : ev_angle == ANGLE_GRA ? "400" : "2" PI;
     if(f->def == D_STEPS) return "4";
     if(f->def == D_STRIPS) return "4";
+    if(f->def == D_TERMS) return "4";
+    if(f->def == D_POWER) return "3";
+    if(f->def == D_ONE) return "1";
     return NULL;
 }
 static char const *default_ascii(field_t const *f)
@@ -608,10 +715,16 @@ static expr_t *show(cx a)
 {
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return NULL;
-    cas_show_lower = force_lower || !caps();
+    cas_show_lower = force_lower || (!caps() && which != X_IFORM);
     extern bool cas_show_fsign;
-    cas_show_fsign = caps();
+    cas_show_fsign = caps() || which >= X_ISUB;      /* HOMES4 too: 1-0.5x, not 1+-0.5x */
+    cas_show_ascending = show_asc;
+    extern bool cas_show_paren;
+    bool was_paren = cas_show_paren;
+    if(which >= X_ISUB) cas_show_paren = true;     /* HOMES4: (2, 3), not braces */
     cas_show(a, e);
+    cas_show_paren = was_paren;
+    cas_show_ascending = false;
     cas_show_fsign = false;
     cas_show_lower = false;
     return e;
@@ -632,6 +745,16 @@ static void add_row(char const *lab, cx a)
         /* HOMES3: a DE's answer keeps e (its numbers as decimals): e^x, not 2.718^x */
         d = cas_to_decimal(cas_subst(a, S_E, c_sym(S_K3)));
         if(d && !cas_error) d = cas_subst(d, S_K3, c_sym(S_E));
+    }
+    else if(show_asc && c_type(a) == C_ADD) {
+        /* HOMES4: a series term by term: whole coefficients stay (1-x+1.5xåÂ, not 1-1x+1.5xåÂ) */
+        d = 0;
+        for(int i = 0; i < c_n(a) && !cas_error; i++) {
+            cx t = c_arg(a, i), co = cas_simplify(cas_subst(t, S_X, c_int(1)));
+            int64_t n;
+            cx td = co && !cas_error && c_integer(co, &n) ? t : cas_to_decimal(t);
+            d = d ? c_add(d, td) : td;
+        }
     }
     else d = cas_to_decimal(a);
     if(d && !cas_error && c_cmp(d, a)) { r->d = show(d); any_dec = true; }
@@ -984,6 +1107,50 @@ static bool execute(void)
     case X_CPDF: snprintf(cmd, sizeof cmd, "cpdf(%s,%s,%s)", a[0], a[1], a[2]); break;
     case X_LEASTN: snprintf(cmd, sizeof cmd, "leastn(%s,%s)", a[0], a[1]); break;
     case X_RTH: snprintf(cmd, sizeof cmd, "rth(%s,%s,%s)", a[0], a[1], a[2]); break;
+    case X_ISUB: case X_IPARTS: {
+        /* HOMES4: f, u, then the limits (both or neither) */
+        if(!a[3][0] != !a[4][0]) { line = a[3][0] ? 4 : 3; error("Missing Value", "Fill in both limits, or neither"); return false; }
+        char u[300] = "";
+        if(a[1][0]) snprintf(u, sizeof u, strchr(a[1], '=') ? ",%s" : which == X_ISUB ? ",U=(%s)" : ",%s", a[1]);
+        if(a[3][0]) snprintf(cmd, sizeof cmd, "%s(%s%s,%s,%s)", which == X_ISUB ? "intsub" : "intparts", a[0], u, a[3], a[4]);
+        else snprintf(cmd, sizeof cmd, "%s(%s%s)", which == X_ISUB ? "intsub" : "intparts", a[0], u);
+        break; }
+    case X_IFORM: case X_IMEAN: case X_IRMS: {
+        static char const *const nm[3] = { "intform", "meanval", "rmsval" };
+        if(a[3][0]) snprintf(cmd, sizeof cmd, "%s(%s,%s,%s,%s)", nm[which - X_IFORM], a[0], a[1], a[2], a[3]);
+        else snprintf(cmd, sizeof cmd, "%s(%s,%s,%s)", nm[which - X_IFORM], a[0], a[1], a[2]);
+        break; }
+    case X_BINOM: snprintf(cmd, sizeof cmd, "binomial(((%s)+(%s)x)^(%s),x,%s)", a[0], a[1], a[2], a[3]); break;
+    case X_BTERM: snprintf(cmd, sizeof cmd, "binterm(%s,%s)", a[0], a[1]); break;
+    case X_MACL: snprintf(cmd, sizeof cmd, "series(%s,x,%s)", a[0], a[1]); break;
+    case X_KNOWN:
+        if(a[2][0]) snprintf(cmd, sizeof cmd, "seriesx(%s,%s,%s)", a[0], a[1], a[2]);
+        else snprintf(cmd, sizeof cmd, "seriesx(%s,%s)", a[0], a[1]);
+        break;
+    case X_RFORM: snprintf(cmd, sizeof cmd, "rform((%s)sin(x)+(%s)cos(x),x,%d)", a[1], a[2], ch[which][3] + 1); break;
+    case X_SHOW: snprintf(cmd, sizeof cmd, "showthat(%s,%s)", a[0], a[1]); break;
+    case X_CIS:
+        if(a[2][0]) snprintf(cmd, sizeof cmd, "cis(%s,K,%s,%s)", a[0], a[1], a[2]);
+        else snprintf(cmd, sizeof cmd, "cis(%s,K,%s)", a[0], a[1]);
+        break;
+    case X_CISBIN: snprintf(cmd, sizeof cmd, "cisbin(%s,K,%s)", a[0], a[1]); break;
+    case X_SUMS: snprintf(cmd, sizeof cmd, "sumseries(%s,R,%s,%s)", a[0], a[1], a[2]); break;
+    case X_INDUCT: snprintf(cmd, sizeof cmd, "induct(%s,%s)", a[0], a[1]); break;
+    case X_LINMOD: snprintf(cmd, sizeof cmd, "linmodel(%d,(%s,%s),(%s,%s))", ch[which][0] + 1, a[1], a[2], a[3], a[4]); break;
+    case X_TRANSF: case X_RANGE: {
+        char f[2][300];
+        for(int i = 0; i < (which == X_TRANSF ? 2 : 1); i++) {
+            expr_t const *e = gt_fn[tmap[ch[which][i]]].e;
+            if(m2_empty(e)) { line = i; error("Missing Value", "That graph is empty"); return false; }
+            m2_to_ascii(e, f[i], sizeof f[i]);
+        }
+        if(which == X_TRANSF) snprintf(cmd, sizeof cmd, "transf(%s,%s)", f[0], f[1]);
+        else snprintf(cmd, sizeof cmd, "fnrange(%s,%s,%s)", f[0], a[1], a[2]);
+        break; }
+    case X_PCART: snprintf(cmd, sizeof cmd, "pcart(%s,%s)", a[0], a[1]); break;
+    case X_PAREA: snprintf(cmd, sizeof cmd, "parea(%s,%s,%s,%s)", a[0], a[1], a[2], a[3]); break;
+    case X_PDIFF: snprintf(cmd, sizeof cmd, "paramdiff(%s,%s)", a[0], a[1]); break;
+    case X_VERIFY: snprintf(cmd, sizeof cmd, "verify(%s,%s)", a[0], a[1]); break;
     case X_TRIG: snprintf(cmd, sizeof cmd, "trigsolve(%s,%s,%s,%s)", a[0], letter, a[1], a[2]); break;
     case X_SIMULT:
         if(a[2][0]) snprintf(cmd, sizeof cmd, "simult(%s,%s,%s)", a[0], a[1], a[2]);
@@ -1004,10 +1171,125 @@ static bool execute(void)
             return false;
         }
     }
+    if(which == X_BINOM || which == X_MACL || which == X_KNOWN) {
+        /* HOMES4: Terms 1 to 12, Up to power 1 to 12 (1 to 8 from known results) */
+        int i = which == X_BINOM ? 3 : 1, max = which == X_KNOWN ? 8 : 12;
+        double n = atof(a[i]);
+        if(!(n >= 1 && n <= max && n == floor(n))) {
+            line = i;
+            error("Range ERROR", which == X_BINOM ? "Terms: a whole number 1 to 12" : max == 8 ? "Up to power: a whole number 1 to 8" : "Up to power: a whole number 1 to 12");
+            return false;
+        }
+    }
     return run_cmd(cmd);
 }
 
 /* The command built from the fields (or the matrix's cells): the Result's rows */
+static int expr_width(cx a);
+/* HOMES4: "lab" and a value on one row, or the label above when that is too wide */
+static void add_value(char const *lab, cx v)
+{
+    if(expr_width(v) + 16 * (int)strlen(lab) + 30 > 360) { add_text(lab, false); lab = ""; }
+    add_row(lab, v);
+}
+/* HOMES4: a line of text, wrapped once at a space when it is wider than the screen */
+static void add_wrapped(char const *t, bool blue)
+{
+    size_t n = strlen(t);
+    if(n <= 40) { add_text(t, blue); return; }
+    int cut = 40;
+    while(cut > 10 && t[cut] != ' ') cut--;
+    char a[64];
+    memcpy(a, t, cut);
+    a[cut] = 0;
+    add_text(a, blue);
+    add_text(t + cut + 1, blue);
+}
+/* HOMES4: what OK puts in the Calculate line (exact, and its decimal for FORMAT) */
+static void set_paste(cx a)
+{
+    m2_free(paste_x); m2_free(paste_d);
+    paste_x = show(a);
+    cx d = cas_to_decimal(a);
+    paste_d = d && !cas_error && c_cmp(d, a) ? show(d) : NULL;
+}
+/* HOMES4: lhs (as typed) and '=' in front of a row's exact and decimal forms */
+static void prefix(row_t *r, expr_t const *lhs, char ch)
+{
+    for(int k = 0; k < 2; k++) {
+        expr_t *e = k ? r->d : r->x;
+        if(!e) continue;
+        cursor_t c = { e, 0 };
+        if(lhs) m2_insert_expr(&c, lhs);
+        if(ch) m2_insert_char(&c, ch);
+    }
+}
+static int expr_width(cx a)
+{
+    expr_t *e = show(a);
+    int w = 0, up, down;
+    if(e) { m2_measure(e, &w, &up, &down); m2_free(e); }
+    return w;
+}
+/* HOMES4: a series in rising powers: "lhs=series" on one row when it fits, else lhs= over the
+   series, a few terms a row (the next row starts with its sign) */
+#define SERIES_W 330
+/* "+..." after the last row (a series goes on) */
+static void dots(void)
+{
+    if(!nrows) return;
+    for(int k = 0; k < 2; k++) {
+        expr_t *e = k ? rows[nrows - 1].d : rows[nrows - 1].x;
+        if(e) { cursor_t c = { e, e->n }; m2_insert_string(&c, "+..."); }
+    }
+}
+static void eq_rows(expr_t const *lhs, cx s, bool more)
+{
+    show_asc = true;
+    set_paste(s);
+    int lw = 0, up, down;
+    if(lhs) m2_measure(lhs, &lw, &up, &down);
+    if(lw + expr_width(s) + 12 <= SERIES_W || c_type(s) != C_ADD) {
+        int n0 = nrows;
+        add_row("", s);
+        if(nrows > n0 && lhs) prefix(&rows[n0], lhs, '=');
+        show_asc = false;
+        if(more) dots();
+        return;
+    }
+    if(lhs && nrows < MAXR) {
+        row_t *r = &rows[nrows++];
+        r->lab[0] = 0; r->d = NULL; r->blue = false; r->unit = "";
+        r->x = m2_copy(lhs, NULL, 0);
+        if(r->x) { cursor_t c = { r->x, r->x->n }; m2_insert_char(&c, '='); }
+    }
+    /* the terms by rising power */
+    int n = c_n(s) < 24 ? c_n(s) : 24, deg[24];
+    cx t[24];
+    for(int i = 0; i < n; i++) {
+        cx co[13];
+        t[i] = c_arg(s, i);
+        deg[i] = c_free_of(t[i], S_X) ? -1 : cas_poly(t[i], S_X, co, 12);
+    }
+    for(int i = 1; i < n; i++)
+        for(int j = i; j > 0 && deg[j] < deg[j - 1]; j--) { cx q = t[j]; t[j] = t[j - 1]; t[j - 1] = q; int d = deg[j]; deg[j] = deg[j - 1]; deg[j - 1] = d; }
+    for(int i = 0; i < n; ) {
+        cx acc = t[i];
+        int j = i + 1;
+        while(j < n && expr_width(c_add(acc, t[j])) + 16 <= SERIES_W) acc = c_add(acc, t[j++]);
+        int n0 = nrows;
+        add_row("", acc);
+        if(nrows > n0 && i && rows[n0].x) {
+            char l[8] = "";
+            m2_to_linear(rows[n0].x, l, sizeof l);
+            if(l[0] != '-' && (uint8_t)l[0] != 0x87) prefix(&rows[n0], NULL, '+');
+        }
+        i = j;
+    }
+    show_asc = false;
+    if(more) dots();
+}
+
 static bool run_cmd(char const *cmd)
 {
     free_results();
@@ -1020,7 +1302,7 @@ static bool run_cmd(char const *cmd)
     int code = EV_SYNTAX;
     cas_keep_ans = true;
     cas_show_paren = which >= X_VANGLE;     /* HOMES2: (1, 2, 3), not braces, in the Working */
-    cas_show_lower = which >= X_DIVA && !caps();    /* ... and its letters as on the Result (w, k; the lines' L, M stay) */
+    cas_show_lower = which >= X_DIVA && !caps() && which != X_IFORM;    /* ... and its letters as on the Result (w, k; the lines' L, M stay) */
     bool ok = cas_line(cmd, out, &code);
     cas_show_paren = cas_show_lower = false;
     cas_keep_ans = false;
@@ -1029,7 +1311,7 @@ static bool run_cmd(char const *cmd)
         char const *why = ok ? ev_reason : NULL;
         /* a reason that names the typed command's arguments says nothing here */
         if(why && (strchr(why, '(') || strchr(why, ':') || strstr(why, "Check the brackets")))
-            why = which >= X_MDET ? "Check each entry" : "Check each field";
+            why = which >= X_MDET && !calcx() ? "Check each entry" : which == X_BTERM ? "f(x): a bracket to a power" : "Check each field";
         if(ok && code == EV_MATH && which == X_MINV) why = "det=0: no inverse";
         error(ev_message(ok ? code : EV_SYNTAX), why);
         return false;
@@ -1099,6 +1381,24 @@ static bool run_cmd(char const *cmd)
                 add_text(lab, true);
                 if(!c_is(fa, 0)) add_row("Remainder=", fa);
             }
+        }
+        if(which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF) {
+            /* HOMES4: the word, then each step (the Working's own rows: what it says in blue, then the line) */
+            row_t *r = &rows[nrows++];
+            r->lab[0] = 0; r->x = out; out = NULL; r->d = NULL; r->blue = false; r->unit = "";
+            for(int i = 0; i < cas_work_n() && nrows < MAXR - 1; i++) {
+                char const *l = cas_work_label(i);
+                cx e = cas_work_expr(i);
+                /* a short label on the row (n=1: left side=1), a long one above it */
+                if(e && l && l[0] && strlen(l) <= 18 && expr_width(e) + 16 * (int)strlen(l) + 30 <= 360) add_row(l, e);
+                else if(e) { if(l && l[0]) add_wrapped(l, true); add_row("", e); }
+                else { char t[64]; work_line_text(i, t, sizeof t); add_wrapped(t, true); }
+            }
+        }
+        if(which == X_VERIFY && nrows == 1 && !cas_work_n() && rows[0].x) {
+            char t[24];
+            linear(rows[0].x, t, sizeof t);
+            if(!strcmp(t, "Identity")) add_text("The two sides agree for every x", true);
         }
         if(!nrows && nrows < MAXR) {
             row_t *r = &rows[nrows++];
@@ -1197,6 +1497,103 @@ static bool run_cmd(char const *cmd)
         cas_error = 0;
         if(f_ok) add_text("To solve it: TOOLS, Solve It", true);
         else if(which == X_FFORCE && ch[which][2] == 2) add_text("Second order: use Second Order", true);
+        break; }
+    case X_ISUB: case X_IPARTS: case X_IFORM: case X_IMEAN: case X_IRMS:
+        /* HOMES4: the value (K=1, A=4/3 for a form with letters), then the check against the answer given */
+        if(c_type(v) == C_LIST) for(int i = 0; i < c_n(v); i++) add_row("", c_arg(v, i));
+        else {
+            set_paste(v);
+            add_value(which == X_IMEAN ? "Mean value=" : which == X_IRMS ? "RMS value=" : "Integral=", v);
+            /* no limits: +c, as written (not pasted) */
+            row_t *r = &rows[nrows - 1];
+            for(int k = 0; k < 2 && (which == X_ISUB || which == X_IPARTS) && !a[3][0]; k++) {
+                expr_t *e = k ? r->d : r->x;
+                if(e) { cursor_t c = { e, e->n }; m2_insert_string(&c, "+c"); }
+            }
+        }
+        for(int i = 0; i < cas_work_n(); i++) {
+            char const *l = cas_work_label(i);
+            if(l && (strstr(l, "printed") || strstr(l, "Not equal"))) {
+                /* "the printed form" is the answer the question gives */
+                char t[64], u[80], *p;
+                work_line_text(i, t, sizeof t);
+                if((p = strstr(t, "the printed form"))) { *p = 0; snprintf(u, sizeof u, "%sthe answer given%s", t, p + 16); }
+                else snprintf(u, sizeof u, "%s", t);
+                add_text(u, true);
+            }
+        }
+        break;
+    case X_BINOM: case X_MACL: case X_KNOWN: {
+        /* (2+3x)^5=32+240x+..., then where it is valid and the estimate */
+        bool many = c_type(v) == C_LIST && c_n(v);
+        /* the left side as typed: f(x), or (a+bx) to the n */
+        expr_t *lhs = which == X_BINOM ? m2_new(NULL, 0, false) : fv[0] ? m2_copy(fv[0], NULL, 0) : NULL;
+        if(lhs && which == X_BINOM) {
+            cursor_t c = { lhs, 0 };
+            char bt[24] = "";
+            linear(fv[1], bt, sizeof bt);
+            m2_insert_char(&c, '(');
+            m2_insert_expr(&c, fv[0]);
+            if(bt[0] != '-' && (uint8_t)bt[0] != 0x87) m2_insert_char(&c, '+');
+            if(strcmp(bt, "1")) m2_insert_expr(&c, fv[1]);
+            m2_insert_string(&c, "x)");
+            m2_insert_pow(&c, NULL);
+            m2_insert_expr(&c, fv[2]);
+            m2_right(&c);
+        }
+        cx s = many ? c_arg(v, 0) : v;
+        bool more = which != X_BINOM;
+        if(which == X_BINOM && c_type(s) == C_ADD) {
+            /* a whole power n: the CAS gives every term; keep the first Terms (rising powers) */
+            int keep = atoi(a[3]);
+            cx acc = 0, co[13];
+            for(int i = 0; i < c_n(s); i++) {
+                cx t = c_arg(s, i);
+                int d = c_free_of(t, S_X) ? 0 : cas_poly(t, S_X, co, 12);
+                if(d < 0 || d >= keep) { more = true; continue; }
+                acc = acc ? c_add(acc, t) : t;
+            }
+            if(acc) s = acc;
+        }
+        eq_rows(lhs, s, more);
+        m2_free(lhs);
+        /* where it is valid (|x|<1/2, or x>-1/2 and x<=1/2), then the estimate */
+        for(int i = 1, nv = 0; many && i < c_n(v); i++) {
+            if(c_type(c_arg(v, i)) == C_REL) add_row(nv++ ? "and " : "Valid for ", c_arg(v, i));
+            else add_row("Estimate=", c_arg(v, i));
+        }
+        break; }
+    case X_CIS: case X_CISBIN: case X_SUMS: case X_PAREA: case X_PDIFF:
+        if(which <= X_CISBIN) set_paste(v);
+        add_value(which == X_PAREA ? "Area=" : which == X_PDIFF ? "dy/dx=" : "Sum=", v);
+        break;
+    case X_LINMOD: case X_RANGE: case X_PCART:
+        if(which == X_RANGE) add_text("For these x, the range is", true);
+        add_row("", cas_subst(v, 'X' - 'A', c_sym(S_X)));     /* y=3xåÂ: X as the x key types it */
+        break;
+    case X_BTERM: {
+        set_paste(v);
+        add_row("Term=", v);
+        cx co = cas_simplify(cas_subst(v, S_X, c_int(1)));
+        if(co && !cas_error) add_row("Coefficient=", co);
+        cas_error = 0;
+        break; }
+    case X_RFORM: {
+        /* 5sin(x+tan-1(4/3)), R=, alpha= (FORMAT: in decimals), where the max and min are */
+        set_paste(v);
+        add_row("", v);
+        cx R = work_find("R="), al = work_find(AL "=");
+        if(R) add_row("R=", R);
+        if(al) { res_unit = ev_angle == ANGLE_DEG ? DEG : ""; add_row(AL "=", al); res_unit = ""; }
+        for(int i = 0; i < cas_work_n(); i++) {
+            char const *l = cas_work_label(i);
+            if(l && (!strncmp(l, "Max", 3) || !strncmp(l, "Min", 3)) && cas_work_expr(i)) {
+                snprintf(lab, sizeof lab, "%s at ", l[1] == 'a' ? "Max" : "Min");
+                res_unit = ev_angle == ANGLE_DEG ? DEG : "";
+                add_row(lab, cas_work_expr(i));
+                res_unit = "";
+            }
+        }
         break; }
     case X_DTABLE: case X_CPDF:
         /* E(X)=, Var(X)=, then SD= (and a letter's value first, the median last) */
@@ -1436,6 +1833,7 @@ static bool run_cmd(char const *cmd)
         char const *l = cas_work_label(i);
         if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram"))) add_text(l, true);
     }
+    if(calcx() && paste_x) add_text("OK: put it in the Calculate line", true);     /* HOMES4 */
 done:
     /* the Working's first row: what was given */
     work_q = m2_new(NULL, 0, false);
@@ -1709,6 +2107,11 @@ static bool result_screen(void)
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         if(k == K_BACK || k == K_PREVTAB) return false;
         else if(k == K_FORMAT) { if(any_dec) res_dec = !res_dec; }
+        else if(k == K_OK && calcx() && paste_x) {
+            /* HOMES4: the answer into the Calculate line (as shown: exact or decimal) */
+            pasted = m2_copy(res_dec && paste_d ? paste_d : paste_x, NULL, 0);
+            return false;
+        }
         else if(k == K_TOOLS) {
             /* HOMES3: Form a DE's equation goes on to First Order */
             static popitem_t const it[2] = { { "Show Working", NULL, 0 }, { "Solve It", NULL, 0 } };
@@ -1724,7 +2127,7 @@ static bool result_screen(void)
 static void enter_form(int w)
 {
     which = w;
-    form = w == X_DE1F ? &fform : &forms[w];
+    form = w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE ? &tform : &forms[w];
     fv = fx[w];
     line = off = 0;
     err_behind = NULL;
@@ -1736,10 +2139,10 @@ static void enter_form(int w)
 static void pick_choice(void)
 {
     field_t const *f = &form->f[line];
-    popitem_t it[6];
-    char t[6][40], title[40];
+    popitem_t it[20];
+    char t[20][40], title[40];
     int n = choice_count(f);
-    if(n > 6) n = 6;
+    if(n > 20) n = 20;
     for(int i = 0; i < n; i++) { choice_text(f, i, t[i], sizeof t[i]); it[i] = (popitem_t){ t[i], NULL, 0 }; }
     snprintf(title, sizeof title, "%s", f->name);
     size_t l = strlen(title);
@@ -1798,7 +2201,7 @@ static bool run_form(int w)
         if(result) {
             if(result_screen()) return true;
             result = false;
-            if(want_solve) return false;
+            if(want_solve || pasted) return false;
         }
         draw_setup();
         dupdate();
@@ -1978,3 +2381,104 @@ bool xq_matrix(bool inverse, char name, char const *cells, expr_t const *grid, v
     if(!run_cmd(cmd)) return false;
     return result_screen();
 }
+
+//--- HOMES4: Calculate > TOOLS: Integration Methods, Expansions, R Form, Show That ---------------
+
+bool xq_calc(int tool, expr_t **paste, void (*behind)(void))
+{
+    static int last[4];
+    static popitem_t const im[5] = { { "By Substitution", NULL, 0 }, { "By Parts", NULL, 0 }, { "Match a Form", NULL, 0 },
+        { "Mean Value", NULL, 0 }, { "RMS Value", NULL, 0 } };
+    static popitem_t const ex[4] = { { "Binomial", NULL, 0 }, { "One Term", NULL, 0 }, { "Maclaurin", NULL, 0 },
+        { "From Known Results", NULL, 0 } };
+    static popitem_t const sh[2] = { { "Show That", NULL, 0 }, { "Identity Check", NULL, 0 } };
+    *paste = NULL;
+    int w = X_RFORM;
+    if(tool != 2) {
+        popitem_t const *it = tool == 0 ? im : tool == 1 ? ex : sh;
+        int r = popup_list(tool == 0 ? "Integration Methods" : tool == 1 ? "Expansions" : "Show That", it,
+                           tool == 0 ? 5 : tool == 1 ? 4 : 2, last[tool], behind);
+        if(r < 0) return false;
+        last[tool] = r;
+        w = (tool == 0 ? X_ISUB : tool == 1 ? X_BINOM : X_SHOW) + r;
+    }
+    pasted = NULL;
+    bool home = run_form(w);
+    *paste = pasted;
+    pasted = NULL;
+    return home;
+}
+
+
+//--- HOMES4: Complex Series, Recursion, Statistics, Graph&Table -------------------------------------
+
+bool xq_home;
+
+bool xq_cplx(expr_t **paste, void (*behind)(void))
+{
+    static int last;
+    static popitem_t const it[2] = { { "Geometric", NULL, 0 }, { "With nCr", NULL, 0 } };
+    *paste = NULL;
+    int r = popup_list("Complex Series", it, 2, last, behind);
+    if(r < 0) return false;
+    last = r;
+    pasted = NULL;
+    bool home = run_form(X_CIS + r);
+    *paste = pasted;
+    pasted = NULL;
+    return home;
+}
+
+bool xq_recur(int k, void (*behind)(void))
+{
+    (void)behind;
+    return run_form(k ? X_INDUCT : X_SUMS);
+}
+
+bool xq_linmodel(void (*behind)(void))
+{
+    (void)behind;
+    return run_form(X_LINMOD);
+}
+
+/* the graphs as a choice field's options (y= rows with something typed) */
+static int graph_options(int f)
+{
+    int n = 0, len = 0, at = 0;
+    ttag[0] = 0;
+    for(int i = 0; i < gt_nfn && n < 20; i++) {
+        if(gt_fn[i].type != GT_Y || m2_empty(gt_fn[i].e)) continue;
+        char t[40];
+        m2_to_linear(gt_fn[i].e, t, sizeof t);
+        if(strlen(t) > 28) memcpy(t + 26, "...", 4);
+        len += snprintf(ttag + len, sizeof ttag - len, "%sy%d=%s", n ? "|" : "", i + 1, t);
+        if(i == f) at = n;
+        tmap[n++] = i;
+    }
+    return n ? at : -1;
+}
+
+bool xq_gt(int tool, int f, void (*behind)(void))
+{
+    (void)behind;
+    int w = X_TRANSF + tool;
+    if(tool <= 1) {
+        int at = graph_options(f);
+        if(at < 0) { eq_error("No Graph", "Type a y= function first", behind); return false; }
+        tform = forms[w];
+        for(int i = 0; i < (tool ? 1 : 2); i++) tform.f[i].tag = ttag;
+        int n = choice_count(&tform.f[0]);
+        ch[w][0] = at;
+        if(!tool) ch[w][1] = n > 1 ? (at + 1) % n : at;
+    }
+    else {
+        /* x and y from the Param row, each time */
+        for(int i = 0; i < 2; i++) {
+            expr_t const *e = i ? gt_fn[f].e2 : gt_fn[f].e;
+            m2_free(fx[w][i]);
+            fx[w][i] = e && !m2_empty(e) ? m2_copy(e, NULL, 0) : NULL;
+        }
+    }
+    return run_form(w);
+}
+

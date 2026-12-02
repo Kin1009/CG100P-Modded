@@ -23,7 +23,7 @@ for menu, rows in (('SQUARE', order('ALG_ORDER')), ('EXP', order('CALC_ORDER')))
         PICK.setdefault(n, 'CATALOG %s %sOK ' % (menu, 'DOWN ' * k))
 
 # Casio codes in the log, as a student reads them
-CODES = [(b'\xe6\x47', 'θ'), (b'\xe6\x51', 'σ'), (b'\xe6\x4b', 'μ'), (b'\xe6\x4f', 'π'), (b'\xe6\x4a', 'λ'), (b'\xe5\xca', '⁻¹'),
+CODES = [(b'\xe6\x47', 'θ'), (b'\xe6\x40', 'α'), (b'\xe6\x51', 'σ'), (b'\xe6\x4b', 'μ'), (b'\xe6\x4f', 'π'), (b'\xe6\x4a', 'λ'), (b'\xe5\xca', '⁻¹'),
          (b'\xe5\xd1', '₁'), (b'\xe5\xd2', '₂'), (b'\xe5\xd3', '₃'), (b'\x7f\x53', '∞')] + \
         [(bytes([0xe5, 0xc0 + d]), '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]) for d in range(10)] + \
         [(b'\x86', '√'), (b'\xb9', '/'), (b'\xa9', '×'), (b'\x87', '−'), (b'\x99', '−'), (b'\x90', 'x'),
