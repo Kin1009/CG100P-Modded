@@ -96,15 +96,15 @@ cx cas_binomial(cx f, int s, int n, cx *valid)
     if(c_is(a, 0)) return 0;
     int64_t pn;
     bool whole = c_integer(p, &pn) && pn >= 0;
-    cas_work("(a+bx)^n with a=", a);
-    cas_work("b=", b);
-    cas_work("n=", p);
+    /* UX4: written as taught, powers as powers (no caret) */
+    cas_work_text("Expand", "(a+bx)\x04n\x03 with a = \x06" "0, b = \x06" "1, n = \x06" "2", (cx[]){ a, b, p }, 3);
     if(whole) { if(pn > MAXN) return 0; n = (int)pn; }
     else {
         cx r = c_fn(F_ABS, c_div(a, b));
         *valid = c_rel(R_LT, c_fn(F_ABS, c_sym(s)), r);
-        cas_work("Write as a^n(1+(b/a)x)^n:", c_mul(c_pow(a, p), c_pow(c_add(c_int(1), c_mul(c_div(b, a), c_sym(s))), p)));
-        cas_work("Valid while |(b/a)x|<1:", *valid);
+        cx w = c_mul(c_pow(a, p), c_pow(c_add(c_int(1), c_mul(c_div(b, a), c_sym(s))), p));
+        cas_work_text("Write as", "a\x04n\x03(1+\x01" "b\x02" "a\x03x)\x04n\x03 = \x06" "0", &w, 1);
+        cas_work_text("Valid while", "|\x01" "b\x02" "a\x03x| < 1: \x06" "0", valid, 1);
     }
     cx r = 0, terms[MAXN + 1];
     int nt = 0;

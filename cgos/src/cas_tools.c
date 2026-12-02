@@ -5,6 +5,8 @@
 #include "cas.h"
 #include <math.h>
 #include <stddef.h>
+#include <string.h>
+#include <stdio.h>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -105,18 +107,25 @@ cx cas_sumseries(cx f, int s, cx lo, cx hi)
         cx first = c_mul(k, c_pow(base, c_add(c_mul(e[1], lo), e[0])));
         cx count = c_add(c_sub(hi, lo), ONE);
         geo = true;
-        cas_work("Geometric: first term", first);
-        cas_work("ratio", ratio);
+        /* UX4: as taught: a, r, n, the sum formula, the numbers put in */
+        cx a1 = cas_simplify(first), r1 = cas_simplify(ratio), n1 = cas_simplify(count);
         if(c_type(hi) == C_SYM && c_kind(hi) == S_INF) {
             double rv = cas_eval(ratio, NULL);
+            cas_work_text("Geometric:", "a = \x06" "0, r = \x06" "1", (cx[]){ a1, r1 }, 2);
             if(!(fabs(rv) < 1)) { cas_error = CAS_MATH; return 0; }
+            cas_work_text("Sum to infinity:", "S = \x01" "a\x02" "1 - r\x03 = \x01\x06" "0\x02" "1 - \x06" "1\x03", (cx[]){ a1, r1 }, 2);
             out[no++] = c_div(first, c_sub(ONE, ratio));
         }
-        else out[no++] = c_div(c_mul(first, c_sub(c_pow(ratio, count), ONE)), c_sub(ratio, ONE));
+        else {
+            cas_work_text("Geometric:", "a = \x06" "0, r = \x06" "1, n = \x06" "2", (cx[]){ a1, r1, n1 }, 3);
+            cas_work_text("Sum of n terms:", "S = \x01" "a(1 - r\x04n\x03)\x02" "1 - r\x03 = \x01\x06" "0(1 - \x06" "1\x04\x06" "2\x03)\x02" "1 - \x06" "1\x03",
+                          (cx[]){ a1, r1, n1 }, 3);
+            out[no++] = c_div(c_mul(first, c_sub(c_pow(ratio, count), ONE)), c_sub(ratio, ONE));
+        }
     }
     if(!no) return ZERO;
     cx r = c_sum(out, no);
-    if(geo) return cas_simplify(r);
+    if(geo) return cas_tidy_surd(cas_simplify(r));      /* UX4: rationalised, the common number out */
     cas_work("Standard results for the sums of r, r\xe5\xc2" ", r\xe5\xc3", 0);
     cx ex = cas_expand(r);
     cx fa = cas_factor(ex);
@@ -381,6 +390,46 @@ cx cas_rationalise(cx f)
     return cas_simplify(c_div(nu, de));
 }
 
+/* UX4: a surd bottom made rational and the common number taken out, as a mark scheme writes it:
+   -30 sqrt(2)/(-128+64 sqrt(2)) is 15(1+sqrt(2))/32. v as it was when that is not shorter or not possible */
+static int64_t tgcd(int64_t a, int64_t b) { if(a < 0) a = -a; if(b < 0) b = -b; while(b) { int64_t r = a % b; a = b; b = r; } return a; }
+cx cas_tidy_surd(cx v)
+{
+    if(!v || !has_surd(v)) return v;
+    int w = cas_work_n(), err = cas_error;
+    cx nu0, de0;
+    frac_split(v, &nu0, &de0);
+    cx r = has_surd(cas_expand(de0)) ? cas_rationalise(v) : v;
+    cas_work_trim(w);
+    if(cas_error || !r) { cas_error = err; return v; }
+    cx s = cas_expand(r);
+    if(cas_error || c_type(s) != C_ADD || c_n(s) > 16) { cas_error = err; return r; }
+    /* the terms' numbers: p/q each; G their tops' gcd, L their bottoms' lcm */
+    int64_t G = 0, L = 1;
+    bool neg = true;
+    for(int i = 0; i < c_n(s); i++) {
+        cx t = c_arg(s, i), k = t;
+        if(c_type(t) == C_MUL && c_type(c_arg(t, 0)) == C_NUM) k = c_arg(t, 0);
+        int64_t p = 1, q = 1;
+        if(c_type(k) == C_NUM && !c_rational(k, &p, &q)) return r;
+        if(c_type(k) != C_NUM) { p = 1; q = 1; }
+        if(c_has_float(t)) return r;
+        if(p > 0) neg = false;
+        G = tgcd(G, p);
+        if(L / tgcd(L, q) > 1000000 / q) return r;
+        L = L / tgcd(L, q) * q;
+    }
+    if(!G) return r;
+    if(neg) G = -G;
+    cx k = c_rat(G, L);
+    if(c_is(k, 1)) return r;
+    cx rest = cas_expand(c_mul(s, c_rat(L, G)));
+    if(cas_error) { cas_error = err; return r; }
+    cx out = c_raw(C_MUL, (cx[]){ k, rest }, 2);
+    char a[200], b[200];
+    return cas_text(out, a, sizeof a) <= cas_text(v, b, sizeof b) + 6 ? out : r;
+}
+
 /* k ln a + m ln b + ... -> ln(a^k b^m ...) (+ the terms that are not logs) */
 cx cas_logcombine(cx f)
 {
@@ -573,56 +622,80 @@ static cx zero_part(cx d1, int s)
 /* f's stationary points as a list of {x, y}; the Working names each one's
    nature (second derivative, or the sign of dy/dx either side when it is 0)
    and where f increases and decreases */
+char cas_statpts_kind[8];           /* UX4: each point's kind: 'M' maximum, 'm' minimum, 'i' inflection, '?' */
 cx cas_statpts(cx f, int s)
 {
+    /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
     cx d1 = cas_simplify(cas_diff(f, s));
     if(cas_error) return 0;
-    cas_work("dy/dx=", d1);
+    cas_work("dy/dx =", d1);
     cx g = zero_part(d1, s);
     cx sol = cas_angle_unit ? cas_solve(g, s) : cas_solve_turn(g, s);          /* CQ1: a trig dy/dx (radians): every root in one turn */
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
     cx d2 = cas_simplify(cas_diff(d1, s));
-    cas_work("d\xe5\xc2y/dx\xe5\xc2=", d2);
-    cx pts[8];
-    int n = 0;
+    cx pts[8], xs[8];
+    int n = 0, nx = 0;
+    for(int i = 0; i < c_n(sol) && nx < 5; i++) {
+        cx a = c_arg(sol, i);
+        if(!c_free_of(a, S_I) || cas_undefined_at(f, s, a)) continue;     /* UX3: x=0 from e^x/x's top (x^2-x): not in the domain */
+        xs[nx++] = a;
+    }
+    if(nx) {                                        /* "dy/dx = 0: x = -1 or x = 3" */
+        char t[100];
+        cx ref[CAS_WORK_REFS];
+        int k = 0;
+        for(int i = 0; i < nx; i++) {
+            k += snprintf(t + k, sizeof t - k, i ? " or x = " : "x = ");
+            t[k++] = 6; t[k++] = (char)('0' + i); t[k] = 0;
+            ref[i] = xs[i];
+        }
+        cas_work_text("dy/dx = 0:", t, ref, nx);
+        cas_work("d\xe5\xc2y/dx\xe5\xc2 =", d2);
+    }
     double sv[S_COUNT];
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
-    for(int i = 0; i < c_n(sol) && n < 8; i++) {
-        cx a = c_arg(sol, i);
-        if(!c_free_of(a, S_I)) continue;
-        if(cas_undefined_at(f, s, a)) continue;     /* UX3: x=0 from e^x/x's top (x^2-x): not in the domain */
+    for(int i = 0; i < nx && n < 8; i++) {
+        cx a = xs[i];
         cx y = cas_simplify(cas_subst(f, s, a)), k = cas_simplify(cas_subst(d2, s, a));
         if(cas_error) return 0;
-        cas_work("dy/dx=0 at x=", a);
-        cas_work("y=", y);
         double kv = cas_eval(k, NULL), av = cas_eval(a, NULL);
         char const *what;
-        if(isnan(kv)) what = "d\xe5\xc2y/dx\xe5\xc2 has letters: its sign decides, d\xe5\xc2y/dx\xe5\xc2=";
-        else if(kv < 0) what = "d\xe5\xc2y/dx\xe5\xc2<0: maximum, d\xe5\xc2y/dx\xe5\xc2=";
-        else if(kv > 0) what = "d\xe5\xc2y/dx\xe5\xc2>0: minimum, d\xe5\xc2y/dx\xe5\xc2=";
+        if(isnan(kv)) what = "x = \x06" "0: y = \x06" "1, d\xe5\xc2y/dx\xe5\xc2 = \x06" "2: its sign decides";
+        else if(kv < 0) what = "x = \x06" "0: y = \x06" "1, d\xe5\xc2y/dx\xe5\xc2 = \x06" "2 < 0: maximum";
+        else if(kv > 0) what = "x = \x06" "0: y = \x06" "1, d\xe5\xc2y/dx\xe5\xc2 = \x06" "2 > 0: minimum";
         else {
             /* the sign of dy/dx either side */
             double h = 1e-3 * (1 + fabs(av));
             sv[s] = av - h; double lo = cas_eval(d1, sv);
             sv[s] = av + h; double hi = cas_eval(d1, sv);
-            what = lo > 0 && hi < 0 ? "d\xe5\xc2y/dx\xe5\xc2=0, dy/dx + then -: maximum"
-                 : lo < 0 && hi > 0 ? "d\xe5\xc2y/dx\xe5\xc2=0, dy/dx - then +: minimum"
-                 : "d\xe5\xc2y/dx\xe5\xc2=0, dy/dx keeps its sign: point of inflection";
-            k = 0;
+            what = lo > 0 && hi < 0 ? "x = \x06" "0: y = \x06" "1, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx + then -: maximum"
+                 : lo < 0 && hi > 0 ? "x = \x06" "0: y = \x06" "1, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx - then +: minimum"
+                 : "x = \x06" "0: y = \x06" "1, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx keeps its sign: inflection";
         }
-        cas_work(what, k);
+        cas_work_text("", what, (cx[]){ a, y, k }, 3);
+        cas_statpts_kind[n] = isnan(kv) ? '?' : strstr(what, "maximum") ? 'M' : strstr(what, "minimum") ? 'm' : strstr(what, "inflection") ? 'i' : '?';
         pts[n++] = c_list((cx[]){ a, y }, 2);
     }
-    if(!n) cas_work("dy/dx=0 has no real roots: no stationary points", 0);
+    if(!n) cas_work("dy/dx = 0 has no real roots: no stationary points", 0);
     bool all = false;
     int e0 = cas_error;
-    cx inc = cas_solve_ineq(c_rel(R_GT, d1, ZERO), s, &all);
-    if(inc && !cas_error) cas_work(all ? "Increasing for every x" : "Increasing (dy/dx>0):", all ? 0 : inc);
-    cas_error = e0;
-    int before = cas_work_n();                  /* its sign table is the one above */
-    cx dec = cas_solve_ineq(c_rel(R_LT, d1, ZERO), s, &all);
-    cas_work_trim(before);
-    if(dec && !cas_error) cas_work(all ? "Decreasing for every x" : "Decreasing (dy/dx<0):", all ? 0 : dec);
+    for(int up = 1; up >= 0; up--) {
+        int before = cas_work_n();                  /* (the inequality's own lines are not wanted here) */
+        cx r = cas_solve_ineq(c_rel(up ? R_GT : R_LT, d1, ZERO), s, &all);
+        cas_work_trim(before);
+        if(!r || cas_error) { cas_error = e0; continue; }
+        if(all) { cas_work(up ? "Increasing for every x" : "Decreasing for every x", 0); continue; }
+        char t[100];
+        cx ref[CAS_WORK_REFS];
+        int k = 0, nr = 0;
+        int m = c_type(r) == C_LIST ? c_n(r) : 1;
+        for(int i = 0; i < m && nr < CAS_WORK_REFS && k < 80; i++) {
+            if(i) k += snprintf(t + k, sizeof t - k, " or ");
+            t[k++] = 6; t[k++] = (char)('0' + nr); t[k] = 0;
+            ref[nr++] = c_type(r) == C_LIST ? c_arg(r, i) : r;
+        }
+        if(nr) cas_work_text(up ? "Increasing (dy/dx > 0):" : "Decreasing (dy/dx < 0):", t, ref, nr);
+    }
     cas_error = e0;
     return c_list(pts, n);
 }

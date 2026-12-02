@@ -1646,6 +1646,7 @@ int fb_layout(double *x, double *y)
 extern bopti_image_t img_eq_execute;
 bool keypad_type(cursor_t *c, int k);
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
+extern char working_title[48];                                          /* calc.c: the viewer's title row */
 
 #define VALUE_Y 48
 #define VISIBLE 6                       /* 24-row lines */
@@ -2261,6 +2262,7 @@ static void show_working(void)
     expr_t *q = m2_new(NULL, 0, false);
     cursor_t c = { q, 0 };
     m2_insert_string(&c, "Free Body");
+    snprintf(working_title, sizeof working_title, "Working: Free Body");     /* UX4 */
     working_view(q, res, nres);
     m2_free(q);
 }
