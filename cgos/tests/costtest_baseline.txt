@@ -477,7 +477,8 @@ stat-trace 6:DOWN 216066
 stat-trace 7:BACK 1307720
 stat-trace 8:RIGHT 1300419
 stat-trace 9:PLUS 1166067
-stat-trace 10:MINUS 1301476stat-reggraph 1:TOOLS 2540770
+stat-trace 10:MINUS 1301476
+stat-reggraph 1:TOOLS 2540770
 stat-reggraph 2:DOWN 187142
 stat-reggraph 3:DOWN 155705
 stat-reggraph 4:UP 155284
