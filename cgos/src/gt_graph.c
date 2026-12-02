@@ -1028,6 +1028,7 @@ void gt_pointer(int cx, int cy, uint16_t c)
     pointer_colour = 0xf81f;
 }
 void gt_full_marks(void) { full_marks(); }                     /* Recursion */
+void gt_full_peek(void) { full_peek_mark(); }                  /* ST3: Statistics' graph behind a popup */
 
 static void fn_label_at(int i, int y);
 void gt_fn_label(int i) { fn_label_at(i, 24); }

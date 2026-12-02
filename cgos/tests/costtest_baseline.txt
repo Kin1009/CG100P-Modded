@@ -468,3 +468,13 @@ gt-family-trace 6:DOWN 551759
 gt-family-trace 7:DOWN 551047
 gt-family-trace 8:LEFT 542621
 gt-family-trace 9:UP 542383
+stat-trace 1:RIGHT 214246
+stat-trace 2:RIGHT 214407
+stat-trace 3:RIGHT 214277
+stat-trace 4:LEFT 214345
+stat-trace 5:UP 215694
+stat-trace 6:DOWN 216066
+stat-trace 7:BACK 1307720
+stat-trace 8:RIGHT 1300419
+stat-trace 9:PLUS 1166067
+stat-trace 10:MINUS 1301476
