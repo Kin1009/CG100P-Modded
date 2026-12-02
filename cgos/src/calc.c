@@ -93,6 +93,7 @@ static int edit = -1;       /* the history entry whose calculation line the curs
 static int scroll;          /* rows of the history above the view */
 static int hscroll;         /* px of the input line scrolled off to the left */
 static bool no_cursor;      /* behind a popup, or the blink's off phase: the cursor is hidden */
+static bool ins_was;        /* ARR1: INS was armed when the key being handled came */
 static int tab;             /* 0 Calculation, 1 Vector, 2 Matrix (NEXTTAB goes right, wraps) */
 static int list_sel[3], list_top[3];
 
@@ -708,7 +709,10 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
         m2_clip(-1000, -1000);
         m2_draw(e, -hscroll, L, &cur);
         int cx = m2_cursor_x;
-        if(cx > CUR_MAX) hscroll += cx - CUR_MAX;
+        /* ARR1: moving right, the line scrolls left 24 px at a time while the cursor would be
+           right of x 360, the blue ▶'s left (measured: 25 digits typed scroll 96 px and leave the
+           cursor at x 354; the scrape's long-scroll frames fit x 360-365) */
+        while(cx > at_right(360)) { hscroll += 24; cx -= 24; }
         /* moving left, the line scrolls right 24 px at a time whenever the
            cursor would be left of x 318 (measured: it stays at x 318-336) */
         while(cx < at_right(318) && hscroll > 0) { hscroll -= 24; cx += 24; }
@@ -720,11 +724,16 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
     int hs = active ? hscroll : 0;
     m2_clip_x(0, at_right(377));
     m2_whole_chars = true;
+    /* ARR1: with the blue ▶ shown, a character that starts right of x 359 is left out (OS 02.20:
+       "...890▶" without the next digit); one that starts before is drawn and the ▶ goes over it */
+    bool rmark = w - hs > at_right(378);
+    if(rmark) m2_last_start = at_right(359);
     m2_draw(e, -hs, L, (active && !no_cursor) ? &cur : NULL);
+    m2_last_start = 9999;
     m2_whole_chars = false;
     m2_clip_x(0, FR_W - 1);
     if(hs > 0) marker(3, L, mark_left_fill, false);
-    if(w - hs > at_right(378)) marker(at_right(361), L, mark_right_fill, false);
+    if(rmark) marker(at_right(361), L, mark_right_fill, false);
 }
 
 static void draw_screen(void)
@@ -1066,20 +1075,20 @@ static void do_action(action_t const *a)
         }
         return;
     }
-    if(a->kind == A_INS) { m2_overwrite = !m2_overwrite; return; }
-    /* Overwrite mode: a typed character replaces the one at the cursor */
-    if(m2_overwrite && (a->kind == A_TEXT || a->kind == A_TOKEN) && cur.pos < cur.e->n
-       && cur.e->it[cur.pos].kind == IT_CHAR) {
-        cur.pos++;
-        m2_delete(&cur);
-    }
+    /* ARR1: SHIFT DEL is INS. In Math input (all CG100+ has) OS 02.20 has no overwrite mode:
+       INS lasts one key, shows "|>" in place of the item after the cursor, and makes the
+       next √ take what follows as its argument; a character typed after it is inserted. */
+    if(a->kind == A_INS) { m2_ins = !ins_was; return; }
     switch(a->kind) {
     case A_TEXT:  m2_insert_string(&cur, a->text); break;
     case A_TOKEN: m2_insert_char(&cur, (uint16_t)(uintptr_t)a->text); break;
     case A_POW2:  m2_insert_pow(&cur, "2"); break;
     case A_EPOW:  m2_insert_char(&cur, 'e'); m2_insert_template(&cur, IT_POW); break;
     case A_EXP10: m2_insert_string(&cur, "\xE6\xF4\xE6\xF5"); m2_insert_template(&cur, IT_POW); break;
-    default:      m2_insert_capture(&cur, a->kind); break;     /* fraction, mixed, nth root: with the value before them */
+    default:
+        if(ins_was && a->kind == IT_SQRT) m2_insert_wrap(&cur, IT_SQRT);   /* ARR1 */
+        else m2_insert_capture(&cur, a->kind);     /* fraction, mixed, nth root: with the value before them */
+        break;
     }
 }
 
@@ -1756,6 +1765,8 @@ os_next_t calc_run(void)
         keep_visible();
         draw();
         int k = wait_key();
+        ins_was = m2_ins;                       /* ARR1: INS lasts one key (SHIFT and ALPHA keep it) */
+        if(k != K_SHIFT && k != K_ALPHA) m2_ins = false;
 
         if(k == K_HOME) {
             mod = MOD_NONE;

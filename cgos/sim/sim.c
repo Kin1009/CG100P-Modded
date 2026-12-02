@@ -275,7 +275,13 @@ static char const *const badge[APP_COUNT] = {
     "1","2","3","4","5","6","7","8","9","XTT","FRAC","SQRT","POW","SQUARE","EXP","COMMA","SIN","COS","TAN","LPAR","RPAR",
 };
 
-int key_wait_timeout(int ms) { (void)ms; return key_wait(); }
+/* ARR1: the key "BLINK" is the cursor's blink timer firing (its off phase) instead of a key */
+int key_wait_timeout(int ms)
+{
+    (void)ms;
+    if(ki < nkeys && !strcmp(keys[ki], "BLINK")) { ki++; return -1; }
+    return key_wait();
+}
 /* A key written "!KEY" is one pressed while the program is still working on
    the key before it (gt_clear.c asks while it plots): -1 if the next is not */
 int sim_key_poll(void)

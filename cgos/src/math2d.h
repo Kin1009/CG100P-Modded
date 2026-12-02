@@ -92,10 +92,16 @@ void m2_clip(int y0, int y1);
 void m2_clip_x(int x0, int x1);
 /* Set by m2_draw: the x at which it drew the cursor */
 extern int m2_cursor_x;
-/* Overwrite mode (SHIFT DEL): the cursor is drawn as a bar with an arrow */
-extern bool m2_overwrite;
+/* ARR1: INS (SHIFT DEL) is armed in Calculate for the next key (Math input, OS 02.20): the
+   cursor before an item is drawn as a bar with an arrow IN PLACE of that item (on an empty
+   line too; at the end of a line it stays a bar). Only Calculate sets it, for one key. */
+extern bool m2_ins;
+/* ARR1: INS then √: the run that starts at the cursor goes inside the template */
+void m2_insert_wrap(cursor_t *c, int kind);
 /* Set by Calculate's input line: a character cut by the x clip is not drawn at all */
 extern bool m2_whole_chars;
+/* ARR1: ... and, with it, a character that starts right of this x is not drawn either (9999: no limit) */
+extern int m2_last_start;
 void m2_draw_color(expr_t const *e, int x, int L, uint16_t color);
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */

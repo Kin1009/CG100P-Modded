@@ -85,7 +85,8 @@ static void grid_size(item_t const *it, int *w, int *up, int *down, bool *flat, 
 static int clip0 = -1000, clip1 = 1000;   /* rows that may be drawn (and in the frame) */
 static int clipx0 = -1000, clipx1 = 1000; /* columns */
 int m2_cursor_x;                          /* x where the cursor was last drawn */
-bool m2_overwrite;                        /* overwrite mode: the cursor is drawn as "|>" */
+int m2_last_start = 9999;                 /* ARR1: see math2d.h */
+bool m2_ins;                              /* ARR1: INS armed: the cursor is drawn as "|>" over the next item */
 bool m2_whole_chars;                      /* a character cut by the x clip is not drawn */
 static uint32_t const over_cursor[22] = {0x78000000,0x78000000,0x78000000,0x78000000,0x78200000,
     0x78300000,0x78380000,0x783c0000,0x783e0000,0x7fff0000,0x7fff8000,0x7fff8000,0x7fff0000,
@@ -907,7 +908,7 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
         measure_item(&e->it[at], e->small, &w, &up, &down);
     int cw = e->small ? 2 : 3;
     m2_cursor_x = x;
-    if(m2_overwrite && !e->small) {
+    if(m2_ins && !e->small && (pos < e->n || e->n == 0)) {
         uint16_t sv = ink;
         ink = OS_BLACK;
         for(int r = 0; r < 22; r++)
@@ -1051,7 +1052,7 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
     bool top_call = !e->parent && c;
     if(top_call) { blue_brackets = true; bracket_depth = 0; }
     if(e->n == 0) {
-        bool over = m2_overwrite && c && c->e == e && !e->small;
+        bool over = m2_ins && c && c->e == e && !e->small;
         if(e->small) outline(x, L + 1, 10, 14);
         else if(!over) outline(x + 1, L + 1, 16, 20);
         if(c && c->e == e) draw_cursor(e, 0, x, L);
@@ -1059,7 +1060,10 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
         return;
     }
     for(int i = 0; i <= e->n; i++) {
-        if(c && c->e == e && c->pos == i)
+        /* ARR1: the INS cursor takes the place of the item after it (OS 02.20: "|>3" for |33,
+           "2|>3" for 2|+3): that item is drawn after it, a single character not at all */
+        bool ins_here = m2_ins && c && c->e == e && c->pos == i && i < e->n && !e->small;
+        if(c && c->e == e && c->pos == i && !ins_here)
             draw_cursor(e, i, x, L);
         if(i == e->n)
             break;
@@ -1082,7 +1086,8 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
                     break;
                 }
             }
-            if(!m2_whole_chars || (x >= clipx0 && x + w - 1 <= clipx1)) glyph(x, L, it->code, e->small);
+            if((!m2_whole_chars || (x >= clipx0 && x + w - 1 <= clipx1 && x <= m2_last_start)) && !(ins_here && !is_token(it->code)))
+                glyph(x, L, it->code, e->small);
             stretch_top = -1;
             break; }
         case IT_FRAC:
@@ -1211,6 +1216,16 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
             m2_draw(it->a, x, L, c);
             m2_draw(it->b, x + aw + 1, L - 6, c);
             break; }
+        }
+        if(ins_here) {
+            if(it->kind != IT_CHAR || is_token(it->code)) {     /* more than one character: cleared under the arrow */
+                uint16_t sv = ink;
+                ink = OS_WHITE;
+                for(int r = 0; r < 22; r++)
+                    for(int b = 0; b < 17; b++) px(x + b, L + r);
+                ink = sv;
+            }
+            draw_cursor(e, i, x, L);
         }
         x += w;
     }
@@ -1537,6 +1552,28 @@ void m2_insert_capture(cursor_t *c, int kind)
     if(t > pos) take_items(e->it[pos].b, e, pos + 1, t + 1);
     take_items(e->it[pos].a, e, s, pos);
     c->e = e->it[s].b;
+    c->pos = 0;
+}
+
+/* ARR1: INS (SHIFT DEL) then √ (measured on OS 02.20): the run that starts at the cursor, up
+   to an operator, with the sign it starts with, goes inside: |33 -> √(33), 1+|7/6 -> 1+√(7/6),
+   |2+3 -> √(2)+3, 2|+3 -> 2√(+3). Nothing there (the end of the line): an empty template, as
+   without INS. The cursor goes to the start of the slot. */
+void m2_insert_wrap(cursor_t *c, int kind)
+{
+    expr_t *e = c->e;
+    int pos = c->pos, t = pos;
+    if(t < e->n && e->it[t].kind == IT_CHAR) {
+        uint16_t k = e->it[t].code;
+        if(k == '+' || k == '-' || k == 0x89 || k == 0x99 || k == 0x87) t++;
+    }
+    t = chain_end(e, t);
+    if(t == pos) { m2_insert_template(c, kind); return; }
+    cursor_t at = { e, pos };
+    m2_insert_template(&at, kind);
+    if(e->n <= pos || e->it[pos].kind != kind) return;
+    take_items(e->it[pos].a, e, pos + 1, t + 1);
+    c->e = e->it[pos].a;
     c->pos = 0;
 }
 
