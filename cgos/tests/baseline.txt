@@ -4,7 +4,7 @@ gttest2 543 552
 eqtest 239 239
 stattest 486 488
 evaltest 20067 20076
-calctest 1858 2015
+calctest 1864 2015
 fndisttest 1815 1815
 vartest 152 152
 catalogtest 655 657
@@ -42,3 +42,4 @@ pfix4test 106 106
 arrtest 22 22
 ux8test 114 114
 ux9test 55 55
+perf2test 48 48

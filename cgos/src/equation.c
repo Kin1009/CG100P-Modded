@@ -496,7 +496,7 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
         int w, up, down;
         m2_measure(typed, &w, &up, &down);
         eq_bar(0, at_bottom(189) - down - up - 1, FR_W - 1, at_bottom(192), OS_WHITE);
-        m2_draw(typed, 0, at_bottom(189) - down, cur);
+        field_line(typed, cur, 0, at_right(377), at_bottom(189) - down, at_bottom(189) - down - up - 1, at_bottom(192));   /* PERF2: scrolls sideways */
     }
     else {
         value_t v = t->c[type == TYPE_SIMUL ? t->row : 0][t->col];
