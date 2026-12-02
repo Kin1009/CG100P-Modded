@@ -26,6 +26,7 @@
 #include "binomtest.h"
 #include "fn_dist.h"
 #include "stattests.h"
+#include "fn_stat.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -1157,6 +1158,7 @@ static char const *calculate(void)
         if(!sm_one(gx, gf, n, &one)) return "Math ERROR";
         dist_set_one_var(one.mean, one.sd);          /* for Calculate's t( */
         st_note_one(one.mean, one.ssd, one.count);   /* the tests' x-bar, sx, n */
+        stat_vars_one(&one);                         /* ST3: Calculate's x-bar, Q1 ... */
         add(XB, one.mean);
         add("\xe5\x51x", one.sum);
         add("\xe5\x51x\xe5\xc2", one.sum2);
@@ -1180,6 +1182,7 @@ static char const *calculate(void)
         if(!sm_one(gx, gf, n, &one) || !sm_one(gy, gf, n, &two)) return "Math ERROR";
         double sxy = 0;
         for(int i = 0; i < n; i++) sxy += gf[i] * gx[i] * gy[i];
+        stat_vars_two(&one, &two, sxy);              /* ST3 */
         add(XB, one.mean);
         add("\xe5\x51x", one.sum);
         add("\xe5\x51x\xe5\xc2", one.sum2);
@@ -1200,6 +1203,7 @@ static char const *calculate(void)
     }
     int t = ctype - C_REG0;
     if(!sm_regress(t, n, gx, gy, gf, &reg)) return "Math ERROR";
+    stat_vars_reg(&reg, t);                          /* ST3 */
     add("a", reg.a);
     add("b", reg.b);
     if(t == REG_QUAD || t == REG_CUBIC || t == REG_QUART || t == REG_SIN || t == REG_LOGISTIC)
@@ -2659,6 +2663,7 @@ static void stat_pack(void)
     vp_d(&w, bin_x); vp_d(&w, bin_n); vp_d(&w, bin_p); vp_d(&w, tlevel); vp_u8(&w, tdata_tail);
     vp_end(&w, VA_APP_STAT);
     stattests_pack();
+    stat_vars_pack();       /* ST3 */
 }
 
 static bool in_range(int v, int lo, int hi) { return v >= lo && v <= hi; }
