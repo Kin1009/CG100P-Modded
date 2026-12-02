@@ -41,3 +41,4 @@ puttest 20 20
 pfix4test 106 106
 arrtest 22 22
 ux8test 114 114
+ux9test 55 55
