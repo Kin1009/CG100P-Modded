@@ -8,7 +8,8 @@
      type "shot": no payload; answer with a screenshot of what is on screen
      type "osshot": no payload; answer with the OS's screen buffer instead
                   (the MPM menu as it was when the add-in was launched)
-     types "putb", "putc", "pute": a file upload in chunks (see put_begin)
+     types "putb", "putc", "pute", "putv": a file upload in chunks, in parts
+                  when it's big (putrecv.c)
      type "restart": leave the add-in with code 3; MPM then starts it again
                   (from storage, so a file sent with "put" takes effect)
    keys.c merges the remote keys into every keyboard reading. */
@@ -21,6 +22,7 @@
 #include <stdlib.h>
 #include <gint/defs/timeout.h>
 #include "backlight.h"
+#include "putrecv.h"
 
 static bool g_open;
 static char g_putlast[64] = "putstat none";
@@ -36,6 +38,7 @@ bool cg_remote_start(void)
         char t[64];
         int n = file_read("PUTLAST.TXT", t, sizeof t - 1);
         if(n > 0) { t[n] = 0; memcpy(g_putlast, t, n + 1); }
+        put_state(g_putlast);
     }
     usb_interface_t const *interfaces[] = { &usb_ff_bulk, NULL };
     /* Does not wait for a host: with no cable this returns at once */
@@ -78,25 +81,8 @@ static void os_screenshot(void)
     usb_commit_sync(pipe);
 }
 
-/* File upload in chunks, each acknowledged, so no single USB transfer is
-   large:
-     "putb": payload = 12-byte NUL-padded name + 4-byte big-endian total size
-     "putc": payload = up to 1024 bytes, appended
-     "pute": no payload; the USB link is closed, the file saved, the link
-             opened again, and the result sent as text "put <name> <size> <rc>"
-   Every putb/putc is answered with the text "ok <bytes so far>". */
-static char g_put_name[13];
-static uint8_t *g_put_buf;
-static uint32_t g_put_size, g_put_got, g_put_total;
-
-static void reply(char const *fmt, uint32_t a)
-{
-    char t[48];
-    snprintf(t, sizeof t, fmt, (unsigned)a);
-    usb_fxlink_text(t, 0);
-}
-
-static int read_payload(void *dst, uint32_t size)
+/* File upload: putrecv.c has the protocol; these are its ends on the link */
+int put_io_read(void *dst, uint32_t size)
 {
     uint32_t got = 0;
     while(got < size) {
@@ -109,105 +95,21 @@ static int read_payload(void *dst, uint32_t size)
     return 0;
 }
 
-static void put_begin(uint32_t size)
+void put_io_reply(char const *text)
 {
-    uint8_t head[20];
-    free(g_put_buf);
-    g_put_buf = NULL;
-    g_put_got = 0;
-    /* 16 bytes: name, size. 20 bytes: name, packed size, file size (the
-       data comes packed: blocks of [packed length][length][LZ data]) */
-    if((size != 16 && size != 20) || read_payload(head, size) < 0) { reply("error %u", 1); return; }
-    memcpy(g_put_name, head, 12);
-    g_put_name[12] = 0;
-    g_put_size = ((uint32_t)head[12] << 24) | (head[13] << 16) | (head[14] << 8) | head[15];
-    g_put_total = size == 20 ? ((uint32_t)head[16] << 24) | (head[17] << 16) | (head[18] << 8) | head[19] : 0;
-    /* Big blocks from malloc run into memory the OS still uses: a 1.1 MB
-       upload froze the calculator. Packed uploads stay far below that. */
-    if(g_put_size > (900u << 10)) { reply("error %u", 5); return; }
-    g_put_buf = malloc(g_put_size + 1);
-    if(!g_put_buf) { reply("error %u", 2); return; }
-    reply("ok %u", 0);
-}
-
-static void put_chunk(uint32_t size)
-{
-    static uint8_t tmp[1024];
-    if(size > sizeof tmp || read_payload(tmp, size) < 0) { reply("error %u", 3); return; }
-    if(!g_put_buf || g_put_got + size > g_put_size) { reply("error %u", 4); return; }
-    memcpy(g_put_buf + g_put_got, tmp, size);
-    g_put_got += size;
-    reply("ok %u", g_put_got);
+    usb_fxlink_text(text, 0);
 }
 
 /* Saving a big add-in takes the OS a long while; reopening the USB link
    afterwards in the same run proved unreliable (the calculator never came
-   back). So: close the link, save in parts, note the result in PUTLAST.TXT
-   and leave with code 3; MPM starts the (new) add-in, which opens a fresh
-   link, and the laptop asks "putstat" for the result. */
-/* One block of the LZ format cg100-remote packs with: a token (literal
-   count << 4 | match length - 4, 15 = more bytes follow), the literals, then
-   a 2-byte offset back into the output; the block ends after literals. */
-int cg_lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax)
-{
-    uint8_t const *se = s + slen;
-    uint8_t *d = dst, *de = dst + dmax;
-    while(s < se) {
-        int tok = *s++, lit = tok >> 4, b;
-        if(lit == 15) do { if(s >= se) return -1; b = *s++; lit += b; } while(b == 255);
-        if(lit > se - s || lit > de - d) return -1;
-        memcpy(d, s, lit);
-        d += lit; s += lit;
-        if(s >= se) break;
-        if(se - s < 2) return -1;
-        int off = s[0] | (s[1] << 8), ml = (tok & 15) + 4;
-        s += 2;
-        if((tok & 15) == 15) do { if(s >= se) return -1; b = *s++; ml += b; } while(b == 255);
-        if(off == 0 || off > d - dst || ml > de - d) return -1;
-        for(int i = 0; i < ml; i++, d++) *d = d[-off];
-    }
-    return d - dst;
-}
-
-static int put_save_packed(void)
-{
-    static uint8_t out[32768];
-    uint32_t in = 0, off = 0;
-    int rc = 0;
-    while(in + 8 <= g_put_size && rc >= 0) {
-        uint8_t const *h = g_put_buf + in;
-        uint32_t clen = (h[0] << 24) | (h[1] << 16) | (h[2] << 8) | h[3];
-        uint32_t rlen = (h[4] << 24) | (h[5] << 16) | (h[6] << 8) | h[7];
-        in += 8;
-        if(clen > g_put_size - in || rlen > sizeof out) return -201;
-        if(cg_lz_unpack(g_put_buf + in, clen, out, rlen) != (int)rlen) return -202;
-        rc = file_write_part(g_put_name, off, out, rlen, g_put_total);
-        in += clen;
-        off += rlen;
-    }
-    return rc < 0 ? rc : off == g_put_total ? 0 : -203;
-}
-
+   back). So: close the link, save, note the result in PUTLAST.TXT and leave
+   with code 3; MPM starts the (new) add-in, which opens a fresh link, and
+   the laptop asks "putstat" for the result (or sends the next part). */
 static void put_end(void)
 {
-    char t[64];
-    int rc = -200;
+    char t[80];
     usb_close();
-    if(g_put_buf && g_put_got == g_put_size && g_put_total) {
-        rc = put_save_packed();
-        g_put_got = g_put_total;
-    }
-    else if(g_put_buf && g_put_got == g_put_size) {
-        rc = 0;
-        for(uint32_t off = 0; off < g_put_size && rc >= 0; off += 32768) {
-            uint32_t n = g_put_size - off < 32768 ? g_put_size - off : 32768;
-            rc = file_write_part(g_put_name, off, g_put_buf + off, n, g_put_size);
-        }
-    }
-    free(g_put_buf);
-    g_put_buf = NULL;
-    int len = snprintf(t, sizeof t, "put %s %u %d", g_put_name, (unsigned)g_put_got, rc);
-    file_write("PUTLAST.TXT", t, len);
+    put_save(t, sizeof t);
     exit(3);
 }
 
@@ -279,6 +181,10 @@ void cg_remote_poll(void)
                 snprintf(t, sizeof t, "bl %d", backlight_get());
             }
             usb_fxlink_text(t, 0);
+        }
+        else if(ours && !strncmp(h.type, "putv", 16)) {
+            if(h.size > 0) usb_fxlink_drop_transaction();
+            put_version();
         }
         else if(ours && !strncmp(h.type, "putstat", 16)) {
             put_stat();

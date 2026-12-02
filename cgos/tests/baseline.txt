@@ -37,3 +37,4 @@ ux7test 109 109
 pfix1test 67 67
 pfix2test 111 111
 pfix3test 72 72
+puttest 20 20
