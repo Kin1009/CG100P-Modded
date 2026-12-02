@@ -41,7 +41,7 @@ int main(void)
             if(!strcmp(name, "compsq")) r = cas_compsq(e[0], S_X);
             else if(!strcmp(name, "polydiv")) r = cas_polydiv(e[0], e[1], S_X);
             else if(!strcmp(name, "sum")) r = cas_sumseries(e[0], S_R, e[1], e[2]);
-            else if(!strcmp(name, "newton")) { if(n > 2) c_integer(e[2], &k); r = cas_newton(e[0], S_X, e[1], (int)k); }
+            else if(!strcmp(name, "newton")) { if(n > 2) c_integer(e[2], &k); r = cas_newton(e[0], S_X, e[1], (int)k, 1); }
             else if(!strcmp(name, "trap")) { c_integer(e[3], &k); r = cas_trap(e[0], S_X, e[1], e[2], (int)k); }
             else if(!strcmp(name, "implicit")) r = cas_implicit(e[0], S_X, 24);
             else if(!strcmp(name, "param")) r = cas_paramdiff(e[0], e[1], 19);
@@ -58,7 +58,7 @@ int main(void)
             else if(!strcmp(name, "circle")) r = cas_circle(e[0]);
             else if(!strcmp(name, "circle3")) r = cas_circle3(e[0], e[1], e[2]);
             else if(!strcmp(name, "transf")) { printf("OK TRANSF %d\n", cas_transf(e[0], e[1], S_X)); continue; }
-            else if(!strcmp(name, "fixedpt")) r = cas_fixedpt(e[0], S_X, e[1], 6);
+            else if(!strcmp(name, "fixedpt")) r = cas_fixedpt(e[0], S_X, e[1], 6, 1);
             else if(!strcmp(name, "zsolve")) r = cas_zsolve(e[0]);
             else if(!strcmp(name, "pcart")) r = cas_pcart(e[0], e[1], 19);
             else if(!strcmp(name, "parea")) r = cas_parea(e[0], e[1], 19, e[2], e[3]);

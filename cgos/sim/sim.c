@@ -387,6 +387,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s\n", lin);
             if(code && ev_reason && getenv("SIM_REASON")) fprintf(stderr, "    %s\n", ev_reason);      /* why (tests/uxtest.py) */
             if(!code && cas_note[0]) fprintf(stderr, "    note: %s\n", cas_note);           /* UX3: the line under the result */
+            if(!code && cas_area_note[0] && getenv("SIM_WORK")) fprintf(stderr, "    area: %s\n", cas_area_note);     /* PFIX3: and the area's line (with the Working) */
             if(getenv("SIM_CASTEXT") && !code && cas_ans_symbolic()) {      /* CQ1: the answer in SymPy syntax (tests/cqsweep.py, cqtest.py) */
                 static char ct[4096];
                 cx av = cas_parse("Ans");

@@ -132,8 +132,40 @@ cx cas_sumseries(cx f, int s, cx lo, cx hi)
     return fa ? fa : ex;
 }
 
-/* Newton-Raphson from x0: the iterates (decimals) */
-cx cas_newton(cx f, int s, cx x0, int n)
+int cas_iter_first = 1;
+/* PFIX3: the iteration's own names: x with subscript n, n+1, and a number */
+#define XN   "x\xE5\xDE"
+#define XN1  "x\xE5\xDE\xE5\xDB\xE5\xCE"
+static int x_sub(char *out, int size, int m)
+{
+    char dg[8];
+    snprintf(dg, sizeof dg, "%d", m);
+    int sl = snprintf(out, size, "x");
+    for(char const *p = dg; *p && sl < size - 3; p++) sl += snprintf(out + sl, size - sl, *p == '1' ? "\xe5\xd1" : "\xe7%c", *p);
+    return sl;
+}
+/* f with x as x-sub-n (a Formula Solver slot named that way: cas_show writes it) */
+#define XN_SLOT 14
+static cx as_xn(cx f, int s)
+{
+    cas_slot_name[XN_SLOT] = XN;
+    return cas_subst(f, s, c_sym(S_F0 + XN_SLOT));
+}
+/* no x under a fraction bar (a power below 0 of something with x in it) */
+static bool no_x_below(cx a, int s)
+{
+    if(c_type(a) == C_POW && !c_free_of(c_arg(a, 0), s)) {
+        double e = cas_eval(c_arg(a, 1), NULL);
+        if(!(e >= 0)) return false;
+    }
+    for(int i = 0; i < c_n(a); i++) if(!no_x_below(c_arg(a, i), s)) return false;
+    return true;
+}
+
+/* Newton-Raphson from x0: the iterates (decimals). first: the start's number (0: x0, 1: x1, as the question
+   names it). PFIX3: the Working has the general step with f and f' put in, then made one fraction, as a
+   mark scheme prints it (AQA 7357/1 Jun25 Q15b), before the numbers */
+cx cas_newton(cx f, int s, cx x0, int n, int first)
 {
     cx d = cas_simplify(cas_diff(f, s)), it[24];
     double sv[S_COUNT], x = cas_eval(x0, NULL);
@@ -141,6 +173,19 @@ cx cas_newton(cx f, int s, cx x0, int n)
     if(!isfinite(x) || n < 1 || n > 20) return 0;
     cas_work("f'(x)=", d);
     cas_work("Each step: new x = x - f(x)/f'(x)", 0);     /* TPL1: then each step with its numbers, as a mark scheme writes it */
+    {
+        int e0 = cas_error;
+        cx xn = as_xn(c_sym(s), s), fn = as_xn(f, s), dn = as_xn(d, s);
+        cas_work_text("", XN1 " = \x06" "0 - \x01\x06" "1\x02\x06" "2\x03", (cx[]){ xn, fn, dn }, 3);
+        if(no_x_below(d, s) && no_x_below(f, s)) {
+            cx top = cas_expand(c_sub(c_mul(xn, dn), fn));
+            if(top && !cas_error) {
+                cas_work_text("", "= \x01\x06" "0(\x06" "1) - (\x06" "2)\x02\x06" "1\x03", (cx[]){ xn, dn, fn }, 3);
+                cas_work_text("", "= \x01\x06" "0\x02\x06" "1\x03", (cx[]){ top, dn }, 2);
+            }
+        }
+        cas_error = e0;
+    }
     int k = 0;
     it[k++] = c_flt(x);
     for(int i = 0; i < n; i++) {
@@ -150,12 +195,9 @@ cx cas_newton(cx f, int s, cx x0, int n)
         if(dv == 0) { cas_work("f'(x)=0 here: it fails (a turning point)", 0); break; }
         double nx = x - fv / dv;
         {
-            char t[80], sub[12];
-            int sl = 0, m = k + 1;          /* x0 is called x1 (the field's name) */
-            char dg[6];
-            snprintf(dg, sizeof dg, "%d", m);
-            for(char const *p = dg; *p && sl < 9; p++) sl += snprintf(sub + sl, sizeof sub - sl, *p == '1' ? "\xe5\xd1" : "\xe7%c", *p);
-            snprintf(t, sizeof t, "x%s = \x06" "0 - \x01\x06" "1\x02\x06" "2\x03 = \x06" "3", sub);
+            char t[80];
+            int sl = x_sub(t, sizeof t, k + first);         /* PFIX3: named from the start's number */
+            snprintf(t + sl, sizeof t - sl, " = \x06" "0 - \x01\x06" "1\x02\x06" "2\x03 = \x06" "3");
             cas_work_text("", t, (cx[]){ c_flt(x), c_flt(fv), c_flt(dv), c_flt(nx) }, 4);
         }
         it[k++] = c_flt(nx);
@@ -2282,7 +2324,7 @@ cx cas_parea(cx x, cx y, int t, cx t1, cx t2)
 
 /* x(n+1) = g(x(n)) from x0, n steps: the values; the Working says whether it
    converges (|g'| < 1 at the root) and how (staircase or cobweb) */
-cx cas_fixedpt(cx g, int s, cx x0, int n)
+cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
 {
     double sv[S_COUNT], x = cas_eval(x0, NULL);
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
@@ -2290,11 +2332,24 @@ cx cas_fixedpt(cx g, int s, cx x0, int n)
     cx vals[31];
     int k = 0;
     vals[k++] = c_flt(x);
+    /* PFIX3: the rearrangement as the iteration, then each value from the one before */
+    {
+        int e0 = cas_error;
+        cas_work_text("Iterate:", XN1 " = \x06" "0", (cx[]){ as_xn(g, s) }, 1);
+        cas_error = e0;
+    }
     for(int i = 0; i < n; i++) {
         sv[s] = x;
+        double was = x;
         x = cas_eval(g, sv);
         if(!isfinite(x)) { cas_work("g has no value here: the iteration stops", 0); break; }
         vals[k++] = c_flt(x);
+        if(k <= 12) {
+            char t[60];
+            int sl = x_sub(t, sizeof t, k - 1 + first);
+            snprintf(t + sl, sizeof t - sl, " = g(\x06" "0) = \x06" "1");
+            cas_work_text("", t, (cx[]){ c_flt(was), c_flt(x) }, 2);
+        }
     }
     cx d = cas_simplify(cas_diff(g, s));
     cas_work("g'(x)=", d);
@@ -3924,7 +3979,12 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     }
     if(lo) cas_work("Integrate:", F);
     else cas_work_text("Integrate:", "\x06" "0+c", &F, 1);        /* PFIX1: the constant comes in as they integrate */
-    if(lo) { cx r = k2_limits(F, us, ul, uh); return k2_agrees(f, xs, lo, hi, r) ? r : 0; }
+    if(lo) {
+        cx r = k2_limits(F, us, ul, uh);
+        if(!k2_agrees(f, xs, lo, hi, r)) return 0;
+        cas_area_check(f, xs, rev ? 0 : cas_subst(F, us, g), lo, hi);      /* PFIX3: the area when f crosses the x-axis */
+        return r;
+    }
     *indef = true;
     cx uinv = rev ? k2_inv(c_sub(g, c_sym(xs)), us, ZERO) : g;
     if(!uinv) { snprintf(lab, sizeof lab, "(%s is not put back)", xn); cas_work(lab, 0); return F; }
@@ -3982,7 +4042,12 @@ static cx cas_intparts(cx f, int s, cx u, cx lo, cx hi, bool *indef)
     cx F = c_sub(uv, W);
     if(lo) cas_work("Integral:", F);
     else cas_work_text("Integral:", "\x06" "0+c", &F, 1);        /* PFIX1: + c as they integrate */
-    if(lo) { cx r = k2_limits(F, s, lo, hi); return k2_agrees(f, s, lo, hi, r) ? r : 0; }
+    if(lo) {
+        cx r = k2_limits(F, s, lo, hi);
+        if(!k2_agrees(f, s, lo, hi, r)) return 0;
+        cas_area_check(f, s, F, lo, hi);        /* PFIX3: the area when f crosses the x-axis */
+        return r;
+    }
     *indef = true;
     return F;
 }

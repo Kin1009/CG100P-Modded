@@ -7,6 +7,7 @@
    checked: its derivative must equal f at several points, or it is refused. */
 #include "cas.h"
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -928,6 +929,36 @@ static int abs_args(cx a, int s, cx *out, int n, int max)
     return n;
 }
 
+/* PFIX3 (moved out of cas_defint): every sign change of g between a and b, up to max; exact from the
+   roots in exact (a list), else p/q or a part of pi, else a decimal */
+static int sign_changes(cx g, int s, double a, double b, cx exact, cx *found, int max)
+{
+    int nf = 0;
+    double px = a, pv = ival(g, s, a);
+    for(int k = 1; k <= 2000 && nf < max; k++) {
+        double x = a + (b - a) * k / 2000, v = ival(g, s, x);
+        if(isfinite(pv) && isfinite(v) && ((pv < 0 && v > 0) || (pv > 0 && v < 0) || (v == 0 && k < 2000))) {
+            double l = px, h = x, lv = pv;
+            for(int it = 0; it < 80 && v != 0; it++) {
+                double m = (l + h) / 2, mv = ival(g, s, m);
+                if(mv == 0) { l = h = m; break; }
+                if((lv < 0) == (mv < 0)) { l = m; lv = mv; } else h = m;
+            }
+            double root = v == 0 ? x : (l + h) / 2;
+            cx ex = 0;
+            for(int j = 0; exact && j < c_n(exact) && !ex; j++) if(fabs(cas_eval(c_arg(exact, j), NULL) - root) < 1e-9 * (1 + fabs(root))) ex = c_arg(exact, j);
+            for(int q = 1; q <= 12 && !ex; q++) {
+                double pr = round(root * q), pp = round(root * q / M_PI);
+                if(fabs(root - pr / q) < 1e-10 * (1 + fabs(root))) ex = c_rat((int64_t)pr, q);
+                else if(fabs(root - pp * M_PI / q) < 1e-10 * (1 + fabs(root))) ex = c_mul(c_rat((int64_t)pp, q), c_sym(S_PI));
+            }
+            found[nf++] = ex ? ex : c_flt(root);
+        }
+        px = x; pv = v;
+    }
+    return nf;
+}
+
 /* The integral of f from lo to hi (numbers; S_INF or minus it for an infinite
    end). |..| is split where its inside is 0; an infinite end is the limit of
    F(x). *status: 0 a value, 1 it diverges, 2 no integral or limit found,
@@ -961,29 +992,7 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
         if(!ia && !ib) {
             /* every sign change of the inside between the limits; exact from the roots above, p/q or a part of pi */
             cx found[MAXB];
-            int nf = 0;
-            double px = a, pv = ival(inside[i], s, a);
-            for(int k = 1; k <= 2000 && nf < MAXB; k++) {
-                double x = a + (b - a) * k / 2000, v = ival(inside[i], s, x);
-                if(isfinite(pv) && isfinite(v) && ((pv < 0 && v > 0) || (pv > 0 && v < 0) || (v == 0 && k < 2000))) {
-                    double l = px, h = x, lv = pv;
-                    for(int it = 0; it < 80 && v != 0; it++) {
-                        double m = (l + h) / 2, mv = ival(inside[i], s, m);
-                        if(mv == 0) { l = h = m; break; }
-                        if((lv < 0) == (mv < 0)) { l = m; lv = mv; } else h = m;
-                    }
-                    double root = v == 0 ? x : (l + h) / 2;
-                    cx ex = 0;
-                    for(int j = 0; j < c_n(r) && !ex; j++) if(fabs(cas_eval(c_arg(r, j), NULL) - root) < 1e-9 * (1 + fabs(root))) ex = c_arg(r, j);
-                    for(int q = 1; q <= 12 && !ex; q++) {
-                        double pr = round(root * q), pp = round(root * q / M_PI);
-                        if(fabs(root - pr / q) < 1e-10 * (1 + fabs(root))) ex = c_rat((int64_t)pr, q);
-                        else if(fabs(root - pp * M_PI / q) < 1e-10 * (1 + fabs(root))) ex = c_mul(c_rat((int64_t)pp, q), c_sym(S_PI));
-                    }
-                    found[nf++] = ex ? ex : c_flt(root);
-                }
-                px = x; pv = v;
-            }
+            int nf = sign_changes(inside[i], s, a, b, r, found, MAXB);
             r = c_list(found, nf);
         }
         for(int k = 0; k < c_n(r) && nb < MAXB; k++) {
@@ -1004,7 +1013,7 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
         for(int j = 1; j < nb - 1; j++) mid[j - 1] = bp[j];
         cas_work("Split where the inside of |..| is 0: x=", nb == 3 ? mid[0] : c_list(mid, nb - 2));
     }
-    cx total = ZERO;
+    cx total = ZERO, lastF = 0;
     for(int j = 0; j + 1 < nb; j++) {
         double m = isinf(bx[j]) ? bx[j + 1] - 1 : isinf(bx[j + 1]) ? bx[j] + 1 : (bx[j] + bx[j + 1]) / 2;
         cx g = f;
@@ -1015,6 +1024,7 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
         int nw = cas_work_n();
         cx F = cas_integrate(g, s);
         if(!F) { *status = 2; return 0; }
+        lastF = F;
         if(na) {
             cas_work_trim(nw);
             cas_work("For", c_rel(R_LT, c_rel(R_LT, bp[j], c_sym(s)), bp[j + 1]));
@@ -1054,7 +1064,87 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
            && fabs(fine - tv) > 1e-3 * (1 + fabs(fine))) { *status = 2; return 0; }
     }
     cas_work(na && nb > 2 ? "Total=" : "F(b)-F(a)=", total);
+    if(!na && !ia && !ib) cas_area_check(f, s, lastF, lo, hi);     /* PFIX3: the area when f crosses the x-axis */
     *status = 0;
     return total;
+}
+
+/* PFIX3: the area between y = f and the x-axis from lo to hi when f changes sign there (AQA 7357/1 Jun25
+   Q14: the integral of 4x sin 2x from 0 to pi is -2pi, the area pi + 3pi = 4pi). The Working gets the
+   mark scheme's lines: where it crosses, each part [F(x)] between them, Area = the parts' sizes added.
+   F: f's integral (0: worked out here). Sets cas_area_n (0: no crossing, the integral is the area),
+   cas_area_x[], cas_area_val. */
+int cas_area_n;
+cx cas_area_x[CAS_AREA_MAX], cas_area_val;
+void cas_area_check(cx f, int s, cx F, cx lo, cx hi)
+{
+    cas_area_n = 0;
+    cas_area_val = 0;
+    double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL);
+    if(!isfinite(a) || !isfinite(b) || !(a < b) || !c_free_of(lo, s) || !c_free_of(hi, s)) return;
+    for(int q = 0; q < S_COUNT; q++) if(q != s && q != S_PI && q != S_E && !c_free_of(f, q)) return;   /* letters: no values */
+    int e0 = cas_error, nw = cas_work_n();
+    cx r = cas_solve_turn(f, s);
+    if(cas_error || !r || c_type(r) != C_LIST) { cas_error = e0; r = 0; }
+    cas_work_trim(nw);
+    cx found[CAS_AREA_MAX + 4], bp[CAS_AREA_MAX + 2];
+    double bx[CAS_AREA_MAX + 2];
+    int nf = sign_changes(f, s, a, b, r, found, CAS_AREA_MAX + 4), nb = 0;
+    bp[nb] = lo; bx[nb++] = a;
+    double tol = 1e-9 * (b - a);
+    for(int k = 0; k < nf && nb < CAS_AREA_MAX + 1; k++) {
+        double x = cas_eval(found[k], NULL);
+        if(x > a + tol && x < b - tol && x > bx[nb - 1] + tol) { bp[nb] = found[k]; bx[nb++] = x; }
+    }
+    bp[nb] = hi; bx[nb++] = b;
+    /* only where the sign changes (a curve that touches the axis is one part) */
+    int sg[CAS_AREA_MAX + 2];
+    for(int j = 0; j + 1 < nb; j++) { double v = ival(f, s, (bx[j] + bx[j + 1]) / 2); sg[j] = v > 0 ? 1 : v < 0 ? -1 : 0; }
+    int o = 1;
+    for(int j = 1; j + 1 < nb; j++)
+        if(sg[j - 1] && sg[j] && sg[j - 1] != sg[j]) { bp[o] = bp[j]; bx[o++] = bx[j]; }
+    bp[o] = bp[nb - 1]; bx[o++] = bx[nb - 1];
+    nb = o;
+    if(nb < 3) return;
+    if(!F) {
+        nw = cas_work_n();
+        F = cas_integrate(f, s);
+        cas_work_trim(nw);
+        if(!F || cas_error) { cas_error = e0; return; }
+    }
+    cx piece[CAS_AREA_MAX + 1], size[CAS_AREA_MAX + 1];
+    for(int j = 0; j + 1 < nb; j++) {
+        cx p = cas_simplify(c_sub(cas_subst(F, s, bp[j + 1]), cas_subst(F, s, bp[j])));
+        if(p && !cas_error) p = cas_simplify(cas_tidy(p));
+        double v = p && !cas_error ? cas_eval(p, NULL) : NAN;
+        if(!isfinite(v)) { cas_error = e0; return; }
+        piece[j] = p;
+        size[j] = v < 0 ? cas_simplify(c_neg(p)) : p;
+    }
+    cx area = cas_simplify(c_sum(size, nb - 1));
+    if(!area || cas_error) { cas_error = e0; return; }
+    /* "Crosses the x-axis at x = pi/2", the parts, "Area = pi + |-3pi| = 4pi" */
+    char t[100];
+    int len = snprintf(t, sizeof t, "Crosses the x-axis at x = ");
+    for(int j = 1; j + 1 < nb && j <= 8; j++) len += snprintf(t + len, sizeof t - len, j > 1 ? ", \x06%c" : "\x06%c", '0' + j - 1);
+    cas_work_text("", t, bp + 1, nb - 2 < 8 ? nb - 2 : 8);
+    snprintf(t, sizeof t, "So the area is in %d parts:", nb - 1);
+    cas_work(t, 0);
+    for(int j = 0; j + 1 < nb; j++)
+        cas_work_text("", "[F(x)] from \x06" "0 to \x06" "1 = \x06" "2", (cx[]){ bp[j], bp[j + 1], piece[j] }, 3);
+    cx ref[CAS_WORK_REFS];
+    int nr = 0;
+    len = snprintf(t, sizeof t, "Area = ");
+    for(int j = 0; j + 1 < nb && nr < CAS_WORK_REFS - 1; j++) {
+        bool neg = cas_eval(piece[j], NULL) < 0;
+        len += snprintf(t + len, sizeof t - len, "%s%s\x06%c%s", j ? " + " : "", neg ? "|" : "", '0' + nr, neg ? "|" : "");
+        ref[nr++] = piece[j];
+    }
+    snprintf(t + len, sizeof t - len, " = \x06%c", '0' + nr);
+    ref[nr++] = area;
+    cas_work_text("", t, ref, nr);
+    cas_area_n = nb - 2 < CAS_AREA_MAX ? nb - 2 : CAS_AREA_MAX;
+    for(int j = 0; j < cas_area_n; j++) cas_area_x[j] = bp[j + 1];
+    cas_area_val = area;
 }
 

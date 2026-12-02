@@ -1,6 +1,6 @@
-int deg ee0e4ee5cc4ae573
+int deg e21f249bdad61e14
 int deg vanilla 466f63c60c71d511
-int rad 7248662bd49bca8e
+int rad d0f44c808f0026c7
 ddx deg 1787bfa5382dac12
 ddx deg vanilla 0d62a8d256e13c94
 sin30 deg 612d448891b4617b
@@ -25,6 +25,6 @@ de first order deg (OCR Y420 Jun22 Q12) 349d5d0f7943ad70
 de first order rad f08e7435ab811a7b
 trace dy/dx deg 0197daf644e2ad23
 trace dy/dx deg vanilla 9d9310d98b783e79
-graph solve integral deg 39c795cc91d2d480
+graph solve integral deg d9372af4bc3c4f85
 graph solve integral deg vanilla ae8a946c92828b11
-graph solve integral rad 70d23547f59e576f
+graph solve integral rad c9205fdd4d792a7d

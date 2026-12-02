@@ -76,9 +76,12 @@ typedef struct {
     int rscroll;        /* LST1: px a wide list result is scrolled to the left */
     char note[48];      /* UX3: one line under the result ("+2 complex roots (Complex Mode: a+bi)"), or "" */
     bool note_blue;     /* UX7: the note is "Calculus: x in radians" (blue) */
+    char area[48];      /* PFIX3: a row under the note: "Area (crosses at π/2) = 4π" when the curve crosses the x-axis, or "" */
+    char area_dec[48];  /* ... with decimals (FORMAT shows it) */
+    bool area_alt;      /* FORMAT was pressed an odd number of times: area_dec is shown */
 } entry_t;
 #define NOTE_H 19                               /* UX3: the note's row */
-#define note_h(h) ((h)->note[0] ? NOTE_H : 0)
+#define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0))
 
 static entry_t hist[MAXHIST];
 static int nhist = 0;
@@ -809,6 +812,12 @@ static void draw_screen(void)
             }
             y += up + down + (j ? m2_ink_extra(e) : 0) + GAP;
         }
+        if(hist[i].area[0]) {                   /* PFIX3: the area's row, above the note */
+            char const *nt = hist[i].area_alt && hist[i].area_dec[0] ? hist[i].area_dec : hist[i].area;
+            if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
+                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, nt), FR_Y + y, OSF_MENU, OS_BLACK, nt);
+            y += NOTE_H;
+        }
         if(hist[i].note[0]) {                   /* UX3: the note under the result, right-aligned, small */
             if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
                 os_text(FR_X + RIGHT - os_text_width(OSF_MENU, hist[i].note), FR_Y + y, OSF_MENU,
@@ -1197,6 +1206,53 @@ static bool solvable_line(char const *s)
    0, or the error after showing its popup (h is then left as it was). */
 static bool hist_quiet;             /* HIST1: evaluate() for hist_load: no popups */
 static cursor_t hist_err_cur;       /* HIST1: where the evaluator stopped at the last error (e NULL: not known) */
+/* PFIX3: Casio's ∫ template alone on the line, with + on: the CAS's integrate( between the same limits
+   gives the line under the answer when the curve crosses the x-axis ("Area (crosses at π/2) = 4π"; FORMAT:
+   its decimals) and the Working (TOOLS > Show Working). Casio's value stays the answer. */
+static void integ_area(entry_t *h, char const *ascii)
+{
+    if(strncmp(ascii, "integ(", 6)) return;
+    char const *p = ascii + 6, *c[2] = { NULL, NULL };
+    int depth = 0, nc = 0;
+    for(; *p; p++) {
+        unsigned char b = (unsigned char)*p;
+        if((b == 0x7F || b == 0xE5 || b == 0xE6 || b == 0xE7 || b == 0xF7) && p[1]) { p++; continue; }
+        if(b == '(') depth++;
+        else if(b == ')') { if(!depth) break; depth--; }
+        else if(b == ',' && !depth) { if(nc < 2) c[nc] = p; nc++; }
+    }
+    if(*p != ')' || p[1] || nc != 2) return;
+    char cmd[300];
+    int n = p - (ascii + 6);
+    if(n + 20 > (int)sizeof cmd) return;
+    memcpy(cmd, "integrate(", 10);
+    memcpy(cmd + 10, ascii + 6, c[0] - (ascii + 6));       /* (the printf here has no %.*s) */
+    int o = 10 + (int)(c[0] - (ascii + 6));
+    memcpy(cmd + o, ",x", 2);
+    memcpy(cmd + o + 2, c[0], p - c[0]);
+    o += 2 + (int)(p - c[0]);
+    strcpy(cmd + o, ")");
+    bool keep = cas_keep_ans;
+    value_t ans = ev_ans;
+    cas_keep_ans = true;
+    expr_t *tmp = m2_new(NULL, 0, false);
+    int code = EV_OK;
+    bool ok = tmp && cas_line(cmd, tmp, &code) && code == EV_OK && cas_area_note[0];
+    cas_keep_ans = keep;
+    ev_ans = ans;
+    if(tmp) m2_free(tmp);
+    if(ok) {
+        strcpy(h->area, cas_area_note);
+        strcpy(h->area_dec, cas_area_note_dec);
+        h->work = cas_work_rows;
+        h->nwork = cas_work_nrows;
+    }
+    else for(int i = 0; i < cas_work_nrows; i++) m2_free(cas_work_rows[i]);
+    if(!ok) free(cas_work_rows);
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+}
+
 static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *matwin)
 {
     char ascii[256];
@@ -1282,8 +1338,12 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         h->note_blue = !symbolic && os_extras && ev_calc_note;
         if(h->note_blue) strcpy(h->note, EV_CALC_NOTE);
         if(symbolic && !strcmp(h->note, EV_CALC_NOTE)) h->note_blue = true;       /* UX7: ∫, d/dx, Σ worked in radians under Deg / Gra */
+        h->area[0] = h->area_dec[0] = 0;          /* PFIX3 */
+        h->area_alt = false;
+        if(symbolic && os_extras) { strcpy(h->area, cas_area_note); strcpy(h->area_dec, cas_area_note_dec); }
         h->work = symbolic ? cas_work_rows : NULL;
         h->nwork = symbolic ? cas_work_nrows : 0;
+        if(!symbolic && !matres && e == EV_OK && os_extras) integ_area(h, ascii);  /* PFIX3: the ∫ template's area note */
         cas_work_rows = NULL;
         cas_work_nrows = 0;
     }
@@ -1817,11 +1877,13 @@ os_next_t calc_run(void)
                     h->res = h->exact;
                     h->exact = NULL;
                     h->decimal = false;
+                    h->area_alt = false;            /* PFIX3 */
                 }
                 else {
                     expr_t *d = m2_new(NULL, 0, false);
                     if(d && cas_expr_decimal(h->res, d)) { h->exact = h->res; h->res = d; h->decimal = true; h->rscroll = 0; }
                     else if(d) m2_free(d);          /* (no number in it to turn) */
+                    h->area_alt = true;             /* PFIX3: the area's decimals too */
                 }
                 continue;
             }
@@ -1835,12 +1897,13 @@ os_next_t calc_run(void)
                 static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
                     { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };
                 int f = calc_popup("Format", fm, 5);
-                if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); }
+                if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); h->area_alt = !h->area_alt; }
                 if(f == 1) { h->mixed = !h->mixed; ev_show(h->val, h->mixed ? 3 : 1, h->res); }
                 if(f >= 2) ev_show(h->val, f + 2, h->res);
                 continue;
             }
             h->decimal = !h->decimal;
+            h->area_alt = !h->area_alt;             /* PFIX3: the area's row follows */
             ev_show(h->val, h->decimal ? 2 : 1, h->res);
             continue;
         }
