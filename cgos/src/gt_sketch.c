@@ -263,52 +263,138 @@ static void text_tool(void)
 
 //--- Tangent and Normal lines ----------------------------------------------------
 
+/* PFIX4 (+ on): the line as an equation, y=mx+c (x=a when upright), its numbers to 8 places */
+static void line_eq(double x, double y, double m, bool up, char *t, int size)
+{
+    char a[24], b[24];
+    if(up) { ev_num_text(round(x * 1e8) / 1e8, 10, (char)0x87, a, sizeof a); snprintf(t, size, "Line: x=%s", a); return; }
+    m = round(m * 1e8) / 1e8;
+    double c = round((y - m * x) * 1e8) / 1e8;
+    if(m == 0) { ev_num_text(c, 10, (char)0x87, b, sizeof b); snprintf(t, size, "Line: y=%s", b); return; }
+    ev_num_text(m, 10, (char)0x87, a, sizeof a);
+    if(m == 1) a[0] = 0;
+    if(m == -1) { a[0] = (char)0x87; a[1] = 0; }
+    ev_num_text(fabs(c), 10, (char)0x87, b, sizeof b);
+    snprintf(t, size, "Line: y=%s\x90%s%s", a, c == 0 ? "" : c < 0 ? "\x87" : "+", c == 0 ? "" : b);
+}
+
 /* "Select run position" (measured): a trace pointer on the graph with the
    line drawn live; OK keeps the line (and marks the point), and another can
-   be placed; BACK leaves */
-static void tangent(bool normal)
+   be placed; BACK leaves. PFIX4 (+ on): on a Param graph (no y= graph on) the
+   pointer moves on T by the pitch; a number key types the X (or T) to go to;
+   the line's equation is shown under the graph */
+static struct { int fi, col; bool normal, param, xset; double t, xv; } tg;
+static double tg_x, tg_y, tg_m;
+static bool tg_up, tg_ok;
+static void tangent_screen(void)
 {
-    int fi = gt_first_graph();
-    if(fi < 0) return;
-    int col = (GX0 + GX1) / 2;
-    key_wait_release();
-    while(1) {
-        double x = gt_xmin + (col - GX0) * (gt_xmax - gt_xmin) / (GX1 - GX0);
+    double x, y, m = 0, h;
+    bool ok, up = false;
+    if(tg.param) {
+        double x1, y1, x2, y2, lo, hi, p;
+        gt_t_range(&lo, &hi, &p);
+        h = 1e-6 * (fabs(tg.t) + 1);
+        ok = gt_t_point(tg.fi, tg.t, &x, &y) && gt_t_point(tg.fi, tg.t + h, &x2, &y2) && gt_t_point(tg.fi, tg.t - h, &x1, &y1);
+        double dx = (x2 - x1) / (2 * h), dy = (y2 - y1) / (2 * h);
+        if(ok) {
+            up = fabs(dx) < 1e-9 * (1 + fabs(dy));
+            m = up ? 0 : dy / dx;
+            if(tg.normal) { if(up) up = false, m = 0; else if(fabs(m) < 1e-9) up = true; else m = -1 / m; }
+        }
+        tg.col = gt_sx(x);
+    }
+    else {
+        x = tg.xset ? tg.xv : gt_xmin + (tg.col - GX0) * (gt_xmax - gt_xmin) / (GX1 - GX0);
         if(fabs(x) < 1e-12 * (gt_xmax - gt_xmin)) x = 0;
-        bool ok, o1, o2;
-        double y = gt_fval(fi, x, &ok), h = 1e-5 * (gt_xmax - gt_xmin);
-        double m = (gt_fval(fi, x + h, &o1) - gt_fval(fi, x - h, &o2)) / (2 * h);
+        bool o1, o2;
+        h = 1e-5 * (gt_xmax - gt_xmin);
+        y = gt_fval(tg.fi, x, &ok);
+        m = (gt_fval(tg.fi, x + h, &o1) - gt_fval(tg.fi, x - h, &o2)) / (2 * h);
         if(fabs(m) < 1e-9) m = 0;
         ok = ok && o1 && o2;
-        gt_guide_on = ok;
-        gt_guide_x = x;
-        gt_guide_y = y;
-        gt_draw_bare();
-        gt_guide_on = false;
-        gt_status_prompt("Select run position");
-        gt_fn_label(fi);
-        char t[48], a[24];
-        char const *what = normal ? "Normal" : "Tangent";
-        os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
-        ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
-        gt_readout(0, at_bottom(198), OS_BLACK, t);
-        if(ok) ev_num_text(y, 10, (char)0x87, a, sizeof a); else a[0] = 0;
-        snprintf(t, sizeof t, "Y=%s", a);
-        gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
-        if(ok) {      /* over the readouts (measured) */
-            if(normal && m == 0) upright(col, true, SKETCH_COL, gt_set.sketch);
-            else line_through(x, y, normal ? -1 / m : m, SKETCH_COL, gt_set.sketch);
-            gt_pointer(col, gt_sy(y), SKETCH_COL);
+        if(tg.normal) { if(m == 0) up = true; else m = -1 / m; }
+    }
+    gt_guide_on = ok;
+    gt_guide_x = x;
+    gt_guide_y = y;
+    gt_draw_bare();
+    gt_guide_on = false;
+    gt_status_prompt("Select run position");
+    gt_fn_label(tg.fi);
+    char t[48], a[24];
+    char const *what = tg.normal ? "Normal" : "Tangent";
+    os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
+    if(tg.param) {
+        ev_num_text(tg.t, 10, (char)0x87, a, sizeof a);
+        snprintf(t, sizeof t, "T=%s", a);
+        gt_readout(0, at_bottom(150), OS_BLACK, t);
+    }
+    if(ok || !tg.param) ev_num_text(x, 10, (char)0x87, a, sizeof a); else a[0] = 0;
+    snprintf(t, sizeof t, "X=%s", a);
+    gt_readout(0, at_bottom(198), OS_BLACK, t);
+    if(ok) ev_num_text(y, 10, (char)0x87, a, sizeof a); else a[0] = 0;
+    snprintf(t, sizeof t, "Y=%s", a);
+    gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
+    if(ok) {      /* over the readouts (measured) */
+        int col = tg.param || tg.xset ? gt_sx(x) : tg.col;
+        if(up) upright(col, true, SKETCH_COL, gt_set.sketch);
+        else line_through(x, y, m, SKETCH_COL, gt_set.sketch);
+        gt_pointer(col, gt_sy(y), SKETCH_COL);
+        if(os_extras) {
+            line_eq(x, y, m, up, t, sizeof t);
+            gt_readout(0, at_bottom(174), OS_BLACK, t);
         }
+    }
+    tg_x = x; tg_y = y; tg_m = m; tg_up = up; tg_ok = ok;
+}
+
+static void tangent(bool normal)
+{
+    tg.fi = gt_first_graph();
+    tg.param = false;
+    if(tg.fi < 0 && os_extras) {               /* PFIX4: a Param graph, the pointer on T */
+        for(int i = 0; i < gt_nfn && tg.fi < 0; i++)
+            if(gt_fn[i].on && gt_fn[i].type == GT_PARAM && !m2_empty(gt_fn[i].e)) tg.fi = i;
+        tg.param = tg.fi >= 0;
+        double lo, hi, p;
+        gt_t_range(&lo, &hi, &p);
+        tg.t = lo <= 0 && hi >= 0 ? 0 : lo;
+    }
+    if(tg.fi < 0) return;
+    tg.normal = normal;
+    tg.xset = false;
+    tg.col = (GX0 + GX1) / 2;
+    key_wait_release();
+    while(1) {
+        tangent_screen();
         dupdate();
         int k = key_wait();
         if(leaves(k)) break;
-        if(k == K_RIGHT) col += 3;
-        if(k == K_LEFT) col -= 3;
-        if((k == K_OK || k == K_EXE) && ok
-           && add(normal && m == 0 ? SK_VERT : SK_LINE, x, y, normal ? -1 / m : m, 0))
-            gt_keep_mark(x, y);
-        if(k == K_DOWN || k == K_UP) fi = gt_step_graph(fi, k == K_DOWN);
+        if(tg.param && (k == K_RIGHT || k == K_LEFT)) {
+            double lo, hi, p;
+            gt_t_range(&lo, &hi, &p);
+            tg.t += k == K_RIGHT ? p : -p;
+            if(tg.t > hi) tg.t = hi;
+            if(tg.t < lo) tg.t = lo;
+            if(fabs(tg.t) < 1e-12) tg.t = 0;
+        }
+        else if(k == K_RIGHT || k == K_LEFT) {
+            if(tg.xset) tg.col = gt_sx(tg.xv);
+            tg.xset = false;
+            tg.col += k == K_RIGHT ? 3 : -3;
+        }
+        if(os_extras && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) {     /* PFIX4: the X (T) to go to */
+            double v;
+            if(gt_ask_number(tg.param ? "T:" : "X:", &v, k, tangent_screen)) {
+                if(tg.param) tg.t = v;
+                else { tg.xv = v; tg.xset = true; }
+            }
+            continue;
+        }
+        if((k == K_OK || k == K_EXE) && tg_ok
+           && add(tg_up ? SK_VERT : SK_LINE, tg_x, tg_y, tg_m, 0))
+            gt_keep_mark(tg_x, tg_y);
+        if(!tg.param && (k == K_DOWN || k == K_UP)) tg.fi = gt_step_graph(tg.fi, k == K_DOWN);
     }
 }
 

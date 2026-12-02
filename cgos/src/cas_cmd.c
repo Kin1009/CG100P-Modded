@@ -26,6 +26,14 @@ static struct { char const *name; int op; } const cmds[] = {
     { "deprop(", OP_DEPROP }, { "detank(", OP_DETANK }, { "deforce(", OP_DEFORCE }, { "derates(", OP_DERATES },
 };
 
+static bool typed_logs;          /* PFIX4: the line has log( or log_a( typed: answers keep logs (cas_show_logb) */
+static int count_ln(cx a)
+{
+    int n = c_type(a) == C_FN && c_kind(a) == F_LN && !c_free_of(a, S_X) ? 1 : 0;
+    for(int i = 0; i < c_n(a); i++) n += count_ln(c_arg(a, i));
+    return n;
+}
+
 /* The symbol named after a comma (", x)"), or the default when there is none there */
 static int arg_symbol(char const **s, int def)
 {
@@ -363,7 +371,15 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         switch(op) {
         case OP_VALUE: r = a; break;
         case OP_EXPAND: r = cas_expand(a); break;
-        case OP_SIMPLIFY: r = cas_simplify_more(a); break;       /* CQ1 */
+        case OP_SIMPLIFY:
+            r = cas_simplify_more(a);       /* CQ1 */
+            if(r && !cas_error && typed_logs) {     /* PFIX4: logs of one base as one log (log_3(2x) - log_3(x) = log_3 2) */
+                int nw = cas_work_n(), e0 = cas_error;
+                cx c = cas_logcombine(r);
+                if(c && !cas_error && count_ln(c) < count_ln(r)) r = c;
+                else { cas_work_trim(nw); cas_error = e0; }
+            }
+            break;
         case OP_TOGETHER: r = cas_together(a); break;
         case OP_FACTOR: r = cas_factor(a); break;
         case OP_SOLVE: {
@@ -707,8 +723,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             while(*s == ',' && ne < 3) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
             int t = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : cas_main_symbol(e[0]);
-            if(t < 0 || ne != (op == OP_PCART ? 1 : 3)) { *code = EV_MATH; ev_reason = op == OP_PCART ? "pcart(x in T, y in T)" : "parea(x in T, y in T, from, to)"; return true; }
+            if(t < 0 || (op == OP_PCART ? ne != 1 && ne != 3 : ne != 3)) { *code = EV_MATH; ev_reason = op == OP_PCART ? "pcart(x in T, y in T)" : "parea(x in T, y in T, from, to)"; return true; }
+            if(op == OP_PCART) { cas_pcart_lo = ne == 3 ? e[1] : 0; cas_pcart_hi = ne == 3 ? e[2] : 0; }     /* PFIX4: For T from, to */
             r = op == OP_PCART ? cas_pcart(a, e[0], t) : cas_parea(a, e[0], t, e[1], e[2]);
+            cas_pcart_lo = cas_pcart_hi = 0;
             if(!r && op == OP_PCART && cas_pcart_why) { cas_error = 0; *code = EV_MATH; ev_reason = cas_pcart_why; return true; }   /* UX7 */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Cannot take t out / no exact integral"; return true; }
             break; }
@@ -831,7 +849,12 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_STATPTS: {
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
             if(v < 0 || cas_error) break;
-            r = cas_statpts(a, v);
+            if(!c_free_of(a, S_X) && !c_free_of(a, 24) && v == S_X) {
+                /* PFIX4: a curve in x and Y (x^2Y+4Y^3=8x): implicit differentiation */
+                r = cas_statpts_implicit(a, S_X, 24);
+                if(!r && !cas_error) { *code = EV_MATH; ev_reason = "dy/dx=0 cannot be solved exactly on this curve"; return true; }
+            }
+            else r = cas_statpts(a, v);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "dy/dx=0 cannot be solved exactly"; return true; }
             if(r && c_n(r) == 0) {
                 cursor_t c = { out, 0 };
@@ -897,7 +920,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break;
         case OP_LOGCOMBINE:
             r = cas_logcombine(a);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "No ln terms to combine"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = typed_logs ? "No two logs of one base to combine" : "No ln terms to combine"; return true; }
             break;
         case OP_SIGNCHANGE: {
             /* signchange(f, a, b): f(a), f(b), and is there a root between */
@@ -1104,6 +1127,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_last = r;
     if(!cas_keep_ans) cas_set_ans(r);
     work_ascending = ascending;
+    cas_show_logb = typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY);     /* PFIX4: log_3 2, not ln 2/ln 3 */
     cas_show_ascending = ascending;
     cas_show(r, out);
     cas_show_ascending = false;
@@ -1444,6 +1468,8 @@ cx cas_last;
 
 bool cas_line(char const *ascii, expr_t *out, int *code)
 {
+    typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
+    cas_show_logb = false;
     cas_note[0] = 0;
     cas_area_note[0] = cas_area_note_dec[0] = 0;
     cas_area_n = 0;                 /* PFIX3 */

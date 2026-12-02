@@ -1079,6 +1079,9 @@ static bool t_point(int i, double t, double *x, double *y, double *a)
     else { *x = gt_eval(f->e, 19, t, &ok); *y = f->e2 ? gt_eval(f->e2, 19, t, &ok2) : 0; *a = *x; }
     return ok && ok2;
 }
+/* PFIX4: a Param graph's point at T and the T range (Sketch > Tangent / Normal on a Param graph) */
+bool gt_t_point(int i, double t, double *x, double *y) { double a; return gt_fn[i].type == GT_PARAM && t_point(i, t, x, y, &a); }
+void gt_t_range(double *lo, double *hi, double *pitch) { *lo = tmin; *hi = tmax; *pitch = tpitch; }
 static void trim_text(double v, char *out, int size)
 {
     gt_cell_text(v, out, size);

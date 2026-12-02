@@ -239,18 +239,7 @@ cx cas_trap(cx f, int s, cx a, cx b, int n)
     return c_flt(sum * h / 2);
 }
 
-/* F(x, y) = 0: dy/dx = -Fx/Fy */
-cx cas_implicit(cx F, int xs, int ys)
-{
-    if(c_type(F) == C_REL) F = c_sub(c_arg(F, 0), c_arg(F, 1));
-    cx fx = cas_diff(F, xs), fy = cas_diff(F, ys);
-    if(c_is(cas_simplify(fy), 0)) return 0;
-    cas_work("Differentiate each term (y terms get dy/dx)", 0);
-    cas_work("Treating y as fixed, d/dx:", fx);
-    cas_work("Treating x as fixed, d/dy:", fy);
-    cas_work("dy/dx = -(first)/(second)", 0);
-    return cas_simplify(c_neg(c_div(fx, fy)));
-}
+/* F(x, y) = 0: dy/dx = -Fx/Fy (PFIX4: the Working term by term, below lt_ref) */
 
 /* x(t), y(t): dy/dx = (dy/dt)/(dx/dt) */
 cx cas_paramdiff(cx x, cx y, int ts)
@@ -466,19 +455,46 @@ cx cas_tidy_surd(cx v)
 }
 
 /* k ln a + m ln b + ... -> ln(a^k b^m ...) (+ the terms that are not logs) */
+/* PFIX4: logs of one base together: k ln a = ln a^k, ln a + ln b = ln ab; log_3(2x) - log_3(x) is
+   (ln 2x - ln x)/ln 3, so the terms are grouped by what multiplies their ln (1/ln 3: base 3) */
+static bool no_letters(cx a)
+{
+    for(int q = 0; q < S_PI; q++) if(!c_free_of(a, q)) return false;
+    return true;
+}
+int cas_log_groups;                     /* PFIX4: set by cas_logcombine: how many bases (groups) it made */
 cx cas_logcombine(cx f)
 {
-    cx g = cas_expand(f), other[24], prod = ONE;
-    int n = c_type(g) == C_ADD ? c_n(g) : 1, no = 0, logs = 0;
+    cx g = cas_expand(f), other[24], base[6], prod[6];
+    int n = c_type(g) == C_ADD ? c_n(g) : 1, no = 0, logs = 0, nb = 0, cnt[6] = { 0 };
+    bool ln_only = true, moved = false;
+    cas_log_groups = 0;
     for(int i = 0; i < n && i < 24; i++) {
-        cx t = c_type(g) == C_ADD ? c_arg(g, i) : g, k = ONE, l = t;
-        if(c_type(t) == C_MUL && c_n(t) == 2 && c_type(c_arg(t, 0)) == C_NUM) { k = c_arg(t, 0); l = c_arg(t, 1); }
-        if(c_type(l) == C_FN && c_kind(l) == F_LN) { prod = c_mul(prod, c_pow(c_arg(l, 0), k)); logs++; }
-        else other[no++] = t;
+        cx t = c_type(g) == C_ADD ? c_arg(g, i) : g, k = ONE, l = 0, B = ONE;
+        for(int j = 0; j < (c_type(t) == C_MUL ? c_n(t) : 1); j++) {
+            cx fc = c_type(t) == C_MUL ? c_arg(t, j) : t;
+            if(c_type(fc) == C_NUM) k = c_mul(k, fc);
+            else if(c_type(fc) == C_FN && c_kind(fc) == F_LN && !l) l = fc;
+            else B = c_mul(B, fc);
+        }
+        if(l && !no_letters(B)) l = 0;
+        int j = 0;
+        while(l && j < nb && c_cmp(base[j], B)) j++;
+        if(!l || j >= 6) { other[no++] = t; continue; }
+        if(j == nb) { base[nb] = B; prod[nb] = ONE; nb++; }
+        prod[j] = c_mul(prod[j], c_pow(c_arg(l, 0), k));
+        if(!c_is(B, 1)) ln_only = false;
+        if(!c_is(k, 1)) moved = true;
+        cnt[j]++;
+        logs++;
     }
     if(logs < 1) return 0;
-    cas_work("k ln a = ln a^k, then ln a + ln b = ln ab", 0);
-    other[no++] = c_fn(F_LN, cas_simplify(prod));
+    int most = 0;
+    for(int j = 0; j < nb; j++) if(cnt[j] > most) most = cnt[j];
+    if(!ln_only && most < 2 && !moved) return 0;          /* log_2 x + log_3 x: no two of one base */
+    cas_work(ln_only ? "k ln a = ln a^k, then ln a + ln b = ln ab" : "Same base: k log a = log a^k, log a + log b = log ab", 0);
+    for(int j = 0; j < nb && no < 24; j++) other[no++] = c_mul(base[j], c_fn(F_LN, cas_simplify(prod[j])));
+    cas_log_groups = nb;
     return c_sum(other, no);
 }
 
@@ -618,6 +634,115 @@ static void lt_ref(lt_text_t *o, cx v)
     char r[3] = { 6, (char)('0' + o->nr), 0 };
     o->ref[o->nr++] = v;
     lt_put(o, r);
+}
+
+static cx x_lead(cx a, int xs);
+/* PFIX4: one term's d/dx with y a function of x, as text: a + b dy/dx (a: its x part, b: dy/dx's
+   coefficient); first: no + in front. False when it is 0 */
+static bool dterm(lt_text_t *o, cx a, cx b, bool first)
+{
+    bool any = false;
+    cx part[2] = { cas_simplify(a), cas_simplify(b) };
+    for(int k = 0; k < 2; k++) {
+        cx p = part[k];
+        if(c_is(p, 0)) continue;
+        bool ng = neg_lead(p);
+        if(ng) p = cas_simplify(c_neg(p));
+        lt_put(o, first && !any ? (ng ? "\x87" : "") : ng ? " - " : " + ");
+        bool one = k == 1 && c_is(p, 1), br = k == 1 && c_type(p) == C_ADD;
+        if(br) lt_put(o, "(");
+        if(!one) lt_ref(o, x_lead(p, S_X));
+        if(br) lt_put(o, ")");
+        if(k == 1) lt_put(o, one ? "dy/dx" : " dy/dx");
+        any = true;
+    }
+    return any;
+}
+/* PFIX4: for the eye only: products with the number, then x, first (2xY, x^2Y), as a mark scheme writes them */
+static cx x_lead(cx a, int xs)
+{
+    int n = c_n(a), t = c_type(a);
+    if(n == 0 || n > 16 || t == C_FN || t == C_REL || t == C_LIST) return a;
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = x_lead(c_arg(a, i), xs);
+    if(t == C_MUL) {
+        cx w[16];
+        int k = 0;
+        for(int pass = 0; pass < 3; pass++)
+            for(int i = 0; i < n; i++) {
+                int p = c_type(v[i]) == C_NUM ? 0 : !c_free_of(v[i], xs) && c_free_of(c_arg(a, i), 24) ? 1 : 2;
+                if(p == pass) w[k++] = v[i];
+            }
+        return c_raw(C_MUL, w, n);
+    }
+    return c_raw(t, v, n);
+}
+static int xdeg(cx t, int xs) { cx c[13]; int d = cas_poly(t, xs, c, 12); return d < 0 ? 0 : d; }
+static int nterms(cx a) { return c_type(a) == C_ADD ? c_n(a) : c_is(a, 0) ? 0 : 1; }
+static cx term(cx a, int i) { return c_type(a) == C_ADD ? c_arg(a, i) : a; }
+
+/* F(x, y) = G(x, y): the A-level lines: d/dx of each term (y terms get dy/dx), the equation, dy/dx,
+   and where dy/dx = 0 (its top = 0, made y = .. or x = ..) */
+static cx implicit_top;                     /* PFIX4: dy/dx's top (8 - 2xy), set by cas_implicit */
+cx cas_implicit(cx F, int xs, int ys)
+{
+    cx L = c_type(F) == C_REL ? c_arg(F, 0) : F, Rt = c_type(F) == C_REL ? c_arg(F, 1) : ZERO;
+    F = c_sub(L, Rt);
+    implicit_top = 0;
+    cx fx = cas_diff(F, xs), fy = cas_diff(F, ys);
+    if(c_is(cas_simplify(fy), 0)) return 0;
+    cas_work("Differentiate each term (y terms get dy/dx)", 0);
+    lt_text_t eq = { .ok = true };
+    for(int side = 0; side < 2; side++) {
+        cx S = side ? Rt : L, ts[16];
+        bool first = true;
+        int nt = nterms(S) < 16 ? nterms(S) : 16;
+        for(int i = 0; i < nt; i++) ts[i] = term(S, i);
+        for(int i = 1; i < nt; i++)                 /* x's highest power first, as typed: x^2y + 4y^3 */
+            for(int j = i; j > 0 && xdeg(ts[j], xs) > xdeg(ts[j - 1], xs); j--) { cx t = ts[j]; ts[j] = ts[j - 1]; ts[j - 1] = t; }
+        for(int i = 0; i < nt; i++) {
+            cx t = ts[i];
+            if(c_free_of(t, xs) && c_free_of(t, ys)) continue;
+            cx a = cas_diff(t, xs), b = cas_diff(t, ys);
+            if(cas_error) return 0;
+            lt_text_t o = { .ok = true };
+            lt_put(&o, "d/dx(");
+            lt_ref(&o, x_lead(t, xs));
+            lt_put(&o, ") = ");
+            if(!dterm(&o, a, b, true)) lt_put(&o, "0");
+            if(o.ok) cas_work_text("", o.t, o.ref, o.nr);
+            if(dterm(&eq, a, b, first)) first = false;
+        }
+        if(first) lt_put(&eq, "0");
+        if(!side) lt_put(&eq, " = ");
+    }
+    if(eq.ok) cas_work_text("", eq.t, eq.ref, eq.nr);
+    cx d = cas_simplify(c_neg(c_div(fx, fy)));
+    if(cas_error) return 0;
+    cas_work("dy/dx =", x_lead(d, xs));
+    /* the stationary points' line: dy/dx = 0 when its top is 0 */
+    int e0 = cas_error;
+    cx top = cas_top(d);
+    if(cas_error || (c_free_of(top, xs) && c_free_of(top, ys))) { cas_error = e0; return d; }
+    if(neg_lead(term(top, 0))) top = cas_expand(c_neg(top));
+    implicit_top = top;
+    for(int k = 0; k < 2; k++) {
+        int s = k ? xs : ys;
+        if(c_free_of(top, s)) continue;
+        cx r = cas_solve(c_rel(R_EQ, top, ZERO), s);
+        if(cas_error || !r || c_type(r) != C_LIST || !c_n(r)) { cas_error = e0; continue; }
+        lt_text_t o = { .ok = true };
+        lt_put(&o, "dy/dx = 0: ");
+        lt_ref(&o, x_lead(top, xs));
+        lt_put(&o, " = 0, so ");
+        for(int i = 0; i < c_n(r) && i < 3; i++) {
+            if(i) lt_put(&o, " or ");
+            lt_put(&o, s == ys ? "y = " : "x = ");
+            lt_ref(&o, c_arg(r, i));
+        }
+        if(o.ok) { cas_work_text("Stationary points:", o.t, o.ref, o.nr); break; }
+    }
+    return d;
 }
 
 /* the start rearranged to P = Q, then L of both sides, split by the log laws, to the target (k L(P) = T2) */
@@ -1076,6 +1201,135 @@ static cx statpts_(cx f, int s)
         if(nr) cas_work_text(up ? "Increasing (dy/dx > 0):" : "Decreasing (dy/dx < 0):", t, ref, nr);
     }
     cas_error = e0;
+    return c_list(pts, n);
+}
+
+/* PFIX4: the tangent and normal through (px, py) with gradient m (m = 0 as a pointer: dx/dt = 0, upright),
+   as a mark scheme writes them: out[0] y - py = m(x - px), out[1] y = mx + c, out[2] y - py = -1/m (x - px),
+   out[3] y = ...; an upright line is x = px (one row). Returns how many rows (Tangent: the first half) */
+static cx pt_line(cx m, cx px, cx py)
+{
+    cx Y = c_sym(24), X = c_sym(S_X);
+    cx l = c_is(py, 0) ? Y : c_raw(C_ADD, (cx[]){ Y, c_neg(py) }, 2);
+    cx r = c_is(px, 0) ? X : c_raw(C_ADD, (cx[]){ X, c_neg(px) }, 2);
+    if(c_is(m, 1)) return c_rel(R_EQ, l, r);
+    return c_rel(R_EQ, l, c_raw(C_MUL, (cx[]){ m, r }, 2));
+}
+int cas_tangent_lines(cx m, cx px, cx py, cx *out)
+{
+    cx Y = c_sym(24), X = c_sym(S_X);
+    int n = 0;
+    if(!m) { out[n++] = c_rel(R_EQ, X, px); out[n++] = c_rel(R_EQ, Y, py); return n; }
+    out[n++] = c_is(m, 0) ? c_rel(R_EQ, Y, py) : pt_line(m, px, py);
+    if(!c_is(m, 0)) out[n++] = c_rel(R_EQ, Y, cas_expand(c_add(c_mul(m, c_sub(X, px)), py)));
+    if(c_is(m, 0)) { out[n++] = c_rel(R_EQ, X, px); return n; }
+    cx k = cas_simplify(c_neg(c_div(c_int(1), m)));
+    out[n++] = pt_line(k, px, py);
+    out[n++] = c_rel(R_EQ, Y, cas_expand(c_add(c_mul(k, c_sub(X, px)), py)));
+    return cas_error ? 0 : n;
+}
+
+/* PFIX4: stationary points of a curve F(x, y) = G(x, y) (implicit): dy/dx = 0 where its top is 0; that
+   made y = g(x) (or x = h(y)) and put into the curve; the points; d2y/dx2 = -F_xx/F_y there (dy/dx = 0) */
+cx cas_statpts_implicit(cx eq, int xs, int ys)
+{
+    cx d = cas_implicit(eq, xs, ys);
+    if(!d || cas_error) return 0;
+    if(!implicit_top) {                     /* dy/dx's top has no x or y: never 0 (y^2 = x: 1/(2y)) */
+        int e0 = cas_error;
+        cx top = cas_top(d);
+        if(cas_error || !c_free_of(top, xs) || !c_free_of(top, ys) || c_is(cas_simplify(top), 0)) { cas_error = e0; return 0; }
+        cas_work("dy/dx is never 0: no stationary points", 0);
+        return c_list(NULL, 0);
+    }
+    cx L = c_type(eq) == C_REL ? c_arg(eq, 0) : eq, Rt = c_type(eq) == C_REL ? c_arg(eq, 1) : ZERO;
+    cx F = c_sub(L, Rt), top = implicit_top;
+    cx fy = cas_diff(F, ys), d2 = cas_simplify(c_neg(c_div(cas_diff(cas_diff(F, xs), xs), fy)));
+    if(cas_error) return 0;
+    cx px[MAXSOL_ST], py[MAXSOL_ST];
+    int np = 0, e0 = cas_error;
+    bool solved = false;
+    for(int k = 0; k < 2 && !solved; k++) {
+        int s = k ? xs : ys, o = k ? ys : xs;          /* s made the subject of top = 0, then o solved for */
+        if(c_free_of(top, s)) continue;
+        cx r = cas_solve(c_rel(R_EQ, top, ZERO), s);
+        if(cas_error || !r || c_type(r) != C_LIST || !c_n(r)) { cas_error = e0; continue; }
+        bool ok = true;
+        for(int i = 0; i < c_n(r); i++) if(!c_free_of(c_arg(r, i), s)) ok = false;
+        if(!ok) continue;
+        solved = true;
+        for(int i = 0; i < c_n(r) && i < 3; i++) {
+            cx g = c_arg(r, i);
+            cas_work("Put into the curve:", c_rel(R_EQ, cas_subst_raw(L, s, g), cas_subst_raw(Rt, s, g)));
+            cx h = cas_subst(F, s, g), P = cas_top(h);
+            if(cas_error) return 0;
+            if(c_free_of(P, o)) {
+                if(c_is(cas_simplify(P), 0)) { cas_work("This holds for every point: no single points", 0); return 0; }
+                cas_work("This has no solution: no stationary point here", 0);
+                continue;
+            }
+            cas_work("So", cas_poly_line(P, o));
+            cx roots = cas_solve(c_rel(R_EQ, P, ZERO), o);
+            if(cas_error || !roots || c_type(roots) != C_LIST) return 0;
+            int before = cas_work_n();
+            for(int j = 0; j < c_n(roots) && np < MAXSOL_ST; j++) {
+                cx a = c_arg(roots, j);
+                if(!c_free_of(a, S_I) || cas_undefined_at(g, o, a)) continue;
+                cx b = cas_simplify(cas_subst(g, o, a));
+                cx X = k ? b : a, Y = k ? a : b;
+                double sv[S_COUNT];
+                for(int q = 0; q < S_COUNT; q++) sv[q] = NAN;
+                sv[xs] = cas_eval(X, NULL); sv[ys] = cas_eval(Y, NULL);
+                if(isnan(sv[xs]) || isnan(sv[ys]) || fabs(cas_eval(fy, sv)) < 1e-12) continue;      /* not on the curve, or dy/dx's bottom 0 */
+                px[np] = X; py[np] = Y; np++;
+            }
+            cas_work_trim(before);
+            /* "x = -2 sqrt 2 or x = 2 sqrt 2", then 2 sqrt 2 = sqrt 8 */
+            cx rr[CAS_WORK_REFS];
+            int nr = 0;
+            for(int j = 0; j < c_n(roots) && nr < 6; j++) if(c_free_of(c_arg(roots, j), S_I)) rr[nr++] = c_arg(roots, j);
+            if(nr) {
+                char t[100];
+                int m = 0;
+                for(int j = 0; j < nr; j++) {
+                    m += snprintf(t + m, sizeof t - m, j ? " or %s = " : "%s = ", o == xs ? "x" : "y");
+                    t[m++] = 6; t[m++] = (char)('0' + j); t[m] = 0;
+                }
+                cas_work_text("", t, rr, nr);
+                for(int j = 0; j < nr; j++) {
+                    int64_t w = cas_surd_whole(rr[j]);
+                    if(w <= 0) continue;
+                    snprintf(t, sizeof t, "\x06" "0 = \x05%lld\x03", (long long)w);
+                    cas_work_text("", t, &rr[j], 1);
+                    break;
+                }
+            }
+            else cas_work("No real roots: no stationary point here", 0);
+        }
+    }
+    if(!solved) return 0;
+    /* in order of x */
+    for(int i = 1; i < np; i++)
+        for(int j = i; j > 0 && cas_eval(px[j - 1], NULL) > cas_eval(px[j], NULL); j--) {
+            cx t = px[j]; px[j] = px[j - 1]; px[j - 1] = t;
+            t = py[j]; py[j] = py[j - 1]; py[j - 1] = t;
+        }
+    if(!np) { cas_work("dy/dx = 0 at no point of the curve: no stationary points", 0); return c_list(NULL, 0); }
+    cas_work_text("Differentiate again, with dy/dx = 0:", "d\xe5\xc2y/dx\xe5\xc2 = \x06" "0", &d2, 1);
+    cx pts[8];
+    int n = 0;
+    for(int i = 0; i < np && n < 8; i++) {
+        cx k2 = cas_simplify(cas_subst(cas_subst(d2, xs, px[i]), ys, py[i]));
+        if(cas_error) return 0;
+        double kv = cas_eval(k2, NULL);
+        char const *what = isnan(kv) || !c_free_of(k2, S_I) ? "(\x06" "0, \x06" "1): d\xe5\xc2y/dx\xe5\xc2 = \x06" "2: its sign decides the nature"
+                         : kv < 0 ? "(\x06" "0, \x06" "1): d\xe5\xc2y/dx\xe5\xc2 = \x06" "2 < 0: maximum"
+                         : kv > 0 ? "(\x06" "0, \x06" "1): d\xe5\xc2y/dx\xe5\xc2 = \x06" "2 > 0: minimum"
+                         : "(\x06" "0, \x06" "1): d\xe5\xc2y/dx\xe5\xc2 = 0: the nature is not decided here";
+        cas_work_text("", what, (cx[]){ px[i], py[i], k2 }, 3);
+        cas_statpts_kind[n] = isnan(kv) ? '?' : kv < 0 ? 'M' : kv > 0 ? 'm' : '?';
+        pts[n++] = c_list((cx[]){ px[i], py[i] }, 2);
+    }
     return c_list(pts, n);
 }
 
@@ -2233,6 +2487,83 @@ static cx subst_expr(cx a, cx from, cx to)
 
 /* x(t), y(t) -> an equation in x and y (X, Y): t eliminated, or sin^2 + cos^2 = 1 */
 char const *cas_pcart_why;               /* UX7: the eliminations tried, when none works */
+/* PFIX4: a number as Casio text: -1/4 as a minus and a fraction; false when it is not a fraction or whole */
+static bool num_text(cx v, char *t, int size)
+{
+    int64_t p, q;
+    if(!c_rational(v, &p, &q)) return false;
+    char const *m = p < 0 ? "\x87" : "";
+    if(p < 0) p = -p;
+    if(q == 1) snprintf(t, size, "%s%lld", m, (long long)p);
+    else snprintf(t, size, "%s\x01%lld\x02%lld\x03", m, (long long)p, (long long)q);
+    return true;
+}
+
+/* PFIX4: x = k u^2 + c (u linear in t) gives two t; the T range (cas_pcart_lo/hi) picks one: the sign of u
+   there ("4T+1 = sqrt(x)/2 (positive root, since 4T+1 >= 0 for -1/4 <= T <= 0)"); with no range, the
+   first, saying the range decides. Other two-root cases: the root that gives back T over the range */
+cx cas_pcart_lo, cas_pcart_hi, cas_pcart_u, cas_pcart_w;
+int cas_pcart_sign;
+static cx pcart_pick(cx x, int t, cx sol)
+{
+    cas_pcart_u = cas_pcart_w = 0;
+    int X = 23;
+    cx lo = cas_pcart_lo, hi = cas_pcart_hi;
+    double l = lo ? cas_eval(lo, NULL) : NAN, h = hi ? cas_eval(hi, NULL) : NAN;
+    bool range = !isnan(l) && !isnan(h) && l <= h;
+    /* the u^2 form */
+    cx u = 0, k = 0, c = ZERO;
+    for(int i = 0; i < nterms(x); i++) {
+        cx tm = term(x, i), kk = ONE, b = tm;
+        if(c_free_of(tm, t)) { c = c_add(c, tm); continue; }
+        if(c_type(tm) == C_MUL && c_n(tm) == 2 && c_free_of(c_arg(tm, 0), t)) { kk = c_arg(tm, 0); b = c_arg(tm, 1); }
+        int64_t p;
+        cx pc[3];
+        if(u || c_type(b) != C_POW || !c_integer(c_arg(b, 1), &p) || p != 2 || cas_poly(c_arg(b, 0), t, pc, 1) != 1) { u = 0; k = 0; break; }
+        u = c_arg(b, 0); k = kk;
+    }
+    if(u && k) {
+        cx w = cas_simplify(c_sqrt(cas_simplify(c_div(c_sub(c_sym(X), c), k))));
+        double ul = range ? cas_eval(cas_subst(u, t, lo), NULL) : NAN, uh = range ? cas_eval(cas_subst(u, t, hi), NULL) : NAN;
+        int sg = !range ? 1 : ul >= -1e-12 && uh >= -1e-12 ? 1 : ul <= 1e-12 && uh <= 1e-12 ? -1 : 0;
+        if(cas_error) return 0;
+        cx rhs = sg < 0 ? c_neg(w) : w;
+        cas_pcart_u = u; cas_pcart_w = rhs; cas_pcart_sign = range ? sg : 2;
+        char txt[100], a[24], b[24];
+        if(range && num_text(lo, a, sizeof a) && num_text(hi, b, sizeof b)) {
+            if(sg) snprintf(txt, sizeof txt, sg > 0 ? "\x06" "0 = \x06" "1 (positive root: \x06" "0 \x12 0 for %s \x10 T \x10 %s)"
+                                                : "\x06" "0 = \x06" "1 (negative root: \x06" "0 \x10 0 for %s \x10 T \x10 %s)", a, b);
+            else snprintf(txt, sizeof txt, "\x06" "0 = \x06" "1: both roots (\x06" "0 changes sign for %s \x10 T \x10 %s)", a, b);
+            cas_work_text("", txt, (cx[]){ u, rhs }, 2);
+        }
+        else
+            cas_work_text("", "\x06" "0 = \x06" "1 (the positive root; the range of T decides: give For T from, to)", (cx[]){ u, w }, 2);
+        cx r = cas_solve(c_rel(R_EQ, u, rhs), t);
+        if(!cas_error && r && c_type(r) == C_LIST && c_n(r) == 1) return c_arg(r, 0);
+        return c_arg(sol, 0);
+    }
+    if(!range) {
+        cas_work("Two values of t: the first is taken (the range of T decides)", 0);
+        return c_arg(sol, 0);
+    }
+    /* the root that gives back T across the range */
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int j = 0; j < c_n(sol); j++) {
+        bool ok = true;
+        for(int q = 0; q <= 4 && ok; q++) {
+            double tt = l + (h - l) * q / 4;
+            sv[t] = tt;
+            sv[X] = cas_eval(x, sv);
+            double back = cas_eval(c_arg(sol, j), sv);
+            ok = !isnan(back) && fabs(back - tt) < 1e-6 * (1 + fabs(tt));
+        }
+        if(ok) { cas_work_text("The root that gives T for", "\x06" "0 \x10 T \x10 \x06" "1", (cx[]){ lo, hi }, 2); return c_arg(sol, j); }
+    }
+    cas_work("Two values of t: the range of T needs both", 0);
+    return c_arg(sol, 0);
+}
+
 cx cas_pcart(cx x, cx y, int t)
 {
     int X = 23, Y = 24;
@@ -2297,6 +2628,8 @@ cx cas_pcart(cx x, cx y, int t)
         return 0;
     }
     cx tv = c_arg(sol, 0);
+    if(c_n(sol) >= 2) tv = pcart_pick(x, t, sol);       /* PFIX4: which root, and why */
+    if(!tv) return 0;
     cas_work("Make t the subject:", c_rel(R_EQ, c_sym(t), tv));
     cx yv = cas_simplify(cas_subst(y, t, tv));
     cas_work("Put it into y:", c_rel(R_EQ, c_sym(Y), yv));

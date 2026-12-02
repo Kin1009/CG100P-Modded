@@ -30,12 +30,12 @@ typed inverse Q12b 58926fb394205af4
 typed inverse Q12b working 9365303899f9e468
 typed fnrange all real x Q12a 01e5425aa38d0b19
 typed compose Q12d ab65302831a85a13
-search COMPOS 8489f47620282657
-search COMPOSITE e45d1165d89c8f51
-search GF e821bec0fd8614f7
-search FG 2169b7c5e89f158b
+search COMPOS 1fa61beb4cb5406d
+search COMPOSITE c2936bf112deb288
+search GF c6c447756aeac06e
+search FG 10180159d9ddc5f0
 search INVERSE 15f6a23a8162c0d2
-search RANGE a718df10ac806cb8
+search RANGE b35f778eeb83e8b0
 search DOMAIN 3424bc159cdd8e6a
 search ONETOONE 5372720facb51884
 search ONE 3a381bc98731490b

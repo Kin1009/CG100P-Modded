@@ -299,9 +299,37 @@ static void put_product(int64_t k, cx *f, int n)
             if(f[i] && rank(f[i]) == r) put_factor(f[i]);
 }
 
+bool cas_show_logb;
+/* PFIX4: ln of a whole number, or a sum of them (ln 10 = ln 2 + ln 5): that number, else 0 */
+static int64_t ln_whole(cx a)
+{
+    if(c_type(a) == C_FN && c_kind(a) == F_LN) { int64_t b; return c_integer(c_arg(a, 0), &b) && b >= 2 ? b : 0; }
+    if(c_type(a) != C_ADD) return 0;
+    int64_t m = 1;
+    for(int i = 0; i < c_n(a); i++) { int64_t b = ln_whole(c_arg(a, i)); if(!b || m > 100000) return 0; m *= b; }
+    return m;
+}
+
 /* One term without its sign */
 static void put_term(int64_t p, int64_t q, cx *f, int n)
 {
+    if(cas_show_logb && q == 1 && n == 2) {
+        /* PFIX4: ln a / ln b as log_b a (log a when b is 10) */
+        for(int k = 0; k < 2; k++) {
+            cx d = f[k], l = f[1 - k];
+            int64_t b;
+            if(c_type(d) != C_POW || !c_is(c_arg(d, 1), -1) || !(b = ln_whole(c_arg(d, 0)))) continue;
+            if(c_type(l) != C_FN || c_kind(l) != F_LN) continue;
+            if(p != 1) put_int(p);
+            if(b == 10) { m2_insert_char(C, TOK_LOG); show(c_arg(l, 0)); str(")"); return; }
+            m2_insert_template(C, IT_LOGB);
+            put_int(b);
+            m2_right(C);
+            show(c_arg(l, 0));
+            m2_right(C);
+            return;
+        }
+    }
     cx num[n + 1], den[n + 1];
     int nn = 0, nd = 0;
     for(int i = 0; i < n; i++) {

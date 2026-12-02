@@ -319,7 +319,9 @@ static form_t const forms[X_COUNT] = {
         { "Graph:", F_CHOICE, D_NONE, 0, "Graph: which function", NULL },
         { "From=", F_NUM, D_ALLX, 1, "From, To: the values of x\n(empty: all real x that way)", NULL },
         { "To=", F_NUM, D_ALLX, 1, NULL, NULL } } },
-    [X_PCART] = { "Cartesian", "Parametric: Cartesian", 2, { PXY } },
+    [X_PCART] = { "Cartesian", "Parametric: Cartesian", 4, { PXY,         /* PFIX4: the T range decides a root's sign */
+        { "For T from=", F_NUM, D_NONE, 1, "For T from, to: the range of T\nthe question gives (empty: none)", NULL },
+        { "to=", F_NUM, D_NONE, 1, NULL, NULL } } },
     [X_PAREA] = { "Area", "Parametric: Area", 4, { PXY,
         { "From T=", F_NUM, D_NONE, 0, "From T, To T: the values of T\nat the ends", NULL },
         { "To T=", F_NUM, D_NONE, 0, NULL, NULL } } },
@@ -1201,7 +1203,11 @@ static bool execute(void)
         else if(!a[1][0] && !a[2][0]) snprintf(cmd, sizeof cmd, "fnrange(%s)", f[0]);     /* PFIX2: empty: all real x that way */
         else snprintf(cmd, sizeof cmd, "fnrange(%s,%s,%s)", f[0], a[1][0] ? a[1] : "-oo", a[2][0] ? a[2] : "oo");
         break; }
-    case X_PCART: snprintf(cmd, sizeof cmd, "pcart(%s,%s)", a[0], a[1]); break;
+    case X_PCART:
+        if(!a[2][0] != !a[3][0]) { line = a[2][0] ? 3 : 2; error("Missing Value", "Fill in both ends of T, or neither"); return false; }
+        if(a[2][0]) snprintf(cmd, sizeof cmd, "pcart(%s,%s,%s,%s)", a[0], a[1], a[2], a[3]);      /* PFIX4 */
+        else snprintf(cmd, sizeof cmd, "pcart(%s,%s)", a[0], a[1]);
+        break;
     case X_PAREA: snprintf(cmd, sizeof cmd, "parea(%s,%s,%s,%s)", a[0], a[1], a[2], a[3]); break;
     case X_PDIFF: snprintf(cmd, sizeof cmd, "paramdiff(%s,%s)", a[0], a[1]); break;
     case X_VERIFY: snprintf(cmd, sizeof cmd, "verify(%s,%s)", a[0], a[1]); break;
@@ -1717,11 +1723,22 @@ static bool run_cmd(char const *cmd)
                 snprintf(lab, sizeof lab, "At T=%s", tl);
                 add_text(lab, true);
                 cx dv = cas_simplify(cas_subst(v, ts, T));
+                bool dv_ok = dv && !cas_error && c_free_of(dv, ts);     /* PFIX4: else dx/dt = 0 there (upright) */
                 if(dv && !cas_error) add_row("dy/dx=", dv);
                 else add_text("dx/dt=0 there: no gradient", true);
                 cas_error = 0;
                 cx px = cas_simplify(cas_subst(xt, ts, T)), py = cas_simplify(cas_subst(yt, ts, T));
                 if(px && py && !cas_error) point_row("Point ", c_list((cx[]){ px, py }, 2));
+                if(px && py && !cas_error) {
+                    /* PFIX4: the tangent and normal there, as the mark scheme writes them */
+                    cx ln[4];
+                    int nl = cas_tangent_lines(dv_ok ? dv : 0, px, py, ln);
+                    for(int i = 0; i < nl && !cas_error; i++) {
+                        if(i == 0) add_text("Tangent:", true);
+                        if(i == (nl == 4 ? 2 : 1)) add_text("Normal:", true);
+                        add_row("", ln[i]);
+                    }
+                }
             }
             cas_error = 0;
         }
@@ -1741,6 +1758,19 @@ static bool run_cmd(char const *cmd)
         break;
     case X_LINMOD: case X_PCART:
         add_row("", cas_subst(v, 'X' - 'A', c_sym(S_X)));     /* y=3xåÂ: X as the x key types it */
+        if(which == X_PCART && cas_pcart_u) {      /* PFIX4: which root, and why (the T range) */
+            add_row("", cas_subst(c_rel(R_EQ, cas_pcart_u, cas_pcart_w), 'X' - 'A', c_sym(S_X)));
+            char u[40] = "", lo[24] = "", hi[24] = "", t[120];
+            expr_t *e = show(cas_pcart_u);
+            if(e) { m2_to_linear(e, u, sizeof u); m2_free(e); }
+            if(fv[2]) linear(fv[2], lo, sizeof lo);
+            if(fv[3]) linear(fv[3], hi, sizeof hi);
+            if(cas_pcart_sign == 2) snprintf(t, sizeof t, "Positive root taken: the range of T decides (For T from, to)");
+            else if(cas_pcart_sign) snprintf(t, sizeof t, "%s root, since %s%s0 for %s\x10T\x10%s", cas_pcart_sign > 0 ? "Positive" : "Negative",
+                                            u, cas_pcart_sign > 0 ? "\x12" : "\x10", lo, hi);
+            else snprintf(t, sizeof t, "Both roots: %s changes sign for %s\x10T\x10%s", u, lo, hi);
+            add_wrapped(t, true);
+        }
         break;
     case X_BTERM: {
         set_paste(v);
@@ -1848,6 +1878,27 @@ static bool run_cmd(char const *cmd)
                     if(sq < sp) { el[j - 1] = q; el[j] = p; }
                 }
             for(int i = 0; i < n; i++) add_row("", el[i]);
+        }
+        {   /* PFIX4: each surd the other way, 2 sqrt 2 = sqrt 8 (a question asking for x = +-sqrt n reads it off) */
+            int64_t done[4];
+            int nd = 0;
+            for(int s = 0; s < ns && nd < 4; s++) {
+                cx set = many ? c_arg(v, s) : v;
+                for(int i = 0; i < (c_type(set) == C_LIST ? c_n(set) : 0) && nd < 4; i++) {
+                    cx e = c_arg(set, i);
+                    if(c_type(e) != C_REL) continue;
+                    cx val = c_arg(e, 1);
+                    int64_t w = cas_surd_whole(val);
+                    if(w < 0) { w = -w; val = c_neg(val); }
+                    bool seen = !w;
+                    for(int k = 0; k < nd; k++) if(done[k] == w) seen = true;
+                    if(seen) continue;
+                    if(!nd) add_text("Other form:", true);
+                    done[nd++] = w;
+                    add_row("", c_rel(R_EQ, val, c_raw(C_POW, (cx[]){ c_int(w), c_rat(1, 2) }, 2)));
+                    if(nrows) rows[nrows - 1].d = rows[nrows - 1].x;   /* exact under FORMAT too: 2.83=2.83 says nothing */
+                }
+            }
         }
         break; }
     case X_CIRCLE3: case X_CIRCLE: {
@@ -2569,6 +2620,18 @@ bool xq_matrix(bool inverse, char name, char const *cells, expr_t const *grid, v
 }
 
 //--- HOMES4: Calculate > TOOLS: Integration Methods, Expansions, R Form, Show That ---------------
+
+/* PFIX4: one of Calculate's TOOLS forms opened directly (SHIFT CATALOG search by topic): tool as xq_calc, item its row */
+bool xq_calc_form(int tool, int item, expr_t **paste)
+{
+    *paste = NULL;
+    int w = tool == 2 ? X_SHOW + item : (tool == 0 ? X_ISUB : X_BINOM) + item;
+    pasted = NULL;
+    bool home = run_form(w);
+    *paste = pasted;
+    pasted = NULL;
+    return home;
+}
 
 bool xq_calc(int tool, expr_t **paste, void (*behind)(void))
 {

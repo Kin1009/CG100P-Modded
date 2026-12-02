@@ -192,6 +192,9 @@ int cas_transf(cx f, cx g, int sym);                    /* names the transformat
 cx cas_fixedpt(cx g, int sym, cx x0, int n, int first);           /* x(n+1)=g(x(n)): values; convergence in the Working */
 cx cas_zsolve(cx eq);                                   /* equation in Z (z) and W (z*): z = x + iy */
 cx cas_pcart(cx x, cx y, int t);                       /* parametric to cartesian in X, Y */
+extern cx cas_pcart_lo, cas_pcart_hi;
+extern cx cas_pcart_u, cas_pcart_w;                    /* PFIX4: the root taken, u = w (4T+1 = sqrt(X)/2), or 0 */
+extern int cas_pcart_sign;                             /* PFIX4: 1 positive for the range, -1 negative, 0 both, 2 no range */                  /* PFIX4: the T range for cas_pcart (0: none): it decides a square root's sign */
 cx cas_parea(cx x, cx y, int t, cx t1, cx t2);         /* area: integral of y dx/dt */
 cx cas_vangle(cx u, cx v);                              /* angle between vectors (degrees), cos in the Working */
 cx cas_vmeet(cx a1, cx d1, cx a2, cx d2, int *kind);   /* lines: point (kind 0), parallel 1, skew 2 */
@@ -207,9 +210,17 @@ int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*re
 int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction: 1, 0 step fails, -1 base fails */
 cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/roots routes, roots checked (Working) */
 cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
+cx cas_statpts_implicit(cx eq, int xs, int ys);         /* PFIX4: F(x, Y) = G(x, Y): dy/dx = 0, put into the curve, the points; nature by d2y/dx2 */
+cx cas_subst_raw(cx a, int sym, cx with);               /* PFIX4: sym replaced, nothing simplified (the line before tidying) */
+cx cas_poly_line(cx P, int sym);                        /* PFIX4: P = 0 as written: x^4 = 64 (two terms), else a positive lead */
+int64_t cas_surd_whole(cx v);                           /* PFIX4: v = k sqrt(m), |k| > 1: k^2 m (2 sqrt 2: 8), else 0 */
+cx cas_top(cx a);
+int cas_tangent_lines(cx m, cx px, cx py, cx *out);     /* PFIX4: tangent, normal at (px, py), gradient m (0: upright): out[0..3], the count */                                       /* PFIX4: the top of a as one fraction, expanded */
 int cas_showthat(cx l, cx r, int sym, double *where);   /* lines from l to r: 1 shown, 2 only numerically, 0 not equal, -1 cannot */                              /* compound and multiple angles written out */
 cx cas_rationalise(cx f);
 extern char cas_statpts_kind[8];
+extern bool cas_show_logb;            /* PFIX4: ln a / ln b (b whole) shown as log_b a (logcombine / simplify on typed logs) */
+extern int cas_log_groups;
 extern bool cas_show_lower;           /* UX4: letters A-Z (not X, R) shown lowercase (the Formula Solver's results) */      /* UX4: cas_statpts' points: 'M' max, 'm' min, 'i' inflection, '?' */
 cx cas_tidy_surd(cx v);                               /* UX4: 15(1+sqrt(2))/32, not -30sqrt(2)/(-128+64sqrt(2)) */                             /* a surd bottom made rational */
 cx cas_logcombine(cx f);                              /* one logarithm */

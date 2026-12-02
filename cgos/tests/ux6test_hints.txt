@@ -88,9 +88,11 @@ vdist 2	vdist(P, A, D) | D: the direction of the line, typed (a,b,c)
 vdist 3	vdist(P, A, D) | Too many values: it takes 3
 zsolve 0	zsolve(equation) | equation: in Z; W stands for z*
 zsolve 1	zsolve(equation) | Too many values: it takes 1
-pcart 0	pcart(x, y) | x: x in terms of T
-pcart 1	pcart(x, y) | y: y in terms of T
-pcart 2	pcart(x, y) | Too many values: it takes 2
+pcart 0	pcart(x, y, then, if you like: T from, T to) | x: x in terms of T
+pcart 1	pcart(x, y, then, if you like: T from, T to) | y: y in terms of T
+pcart 2	pcart(x, y, then, if you like: T from, T to) | T from: the range of T: it decides a root
+pcart 3	pcart(x, y, then, if you like: T from, T to) | T to: like 0 (can leave out)
+pcart 4	pcart(x, y, then, if you like: T from, T to) | Too many values: it takes 4
 transf 0	transf(before, after) | before: the curve before
 transf 1	transf(before, after) | after: the curve after
 transf 2	transf(before, after) | Too many values: it takes 2

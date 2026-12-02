@@ -18,8 +18,8 @@ transf swapped: the other way 0e5610ac75d54c31
 param cartesian result ec6a69f239d39aa9
 param cartesian working 10faf6e4c97375b7
 param dydx setup eb9d161c9a47a5fe
-param dydx at T=-2 86fe34ea3e6c62d4
-param dydx at T=-2 point f9429334a1bd4a78
+param dydx at T=-2 10c74e53add3bde4
+param dydx at T=-2 point 842e698d29275c6a
 param dydx no T 29d2d404be647bae
 de first order deg (OCR Y420 Jun22 Q12) 349d5d0f7943ad70
 de first order rad f08e7435ab811a7b

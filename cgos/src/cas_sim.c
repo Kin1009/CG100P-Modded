@@ -7,8 +7,96 @@
 #include "cas.h"
 #include <math.h>
 #include <stddef.h>
+#include <stdio.h>
 
 #define MAXV 3
+
+/* PFIX4: a with sym replaced by w, nothing simplified: x^2 (4/x) + 4(4/x)^3 = 8x, the line before tidying */
+cx cas_subst_raw(cx a, int sym, cx w)
+{
+    if(c_type(a) == C_SYM && c_kind(a) == sym) return w;
+    int n = c_n(a);
+    if(c_free_of(a, sym) || n == 0) return a;
+    if(n > 16) return cas_subst(a, sym, w);
+    cx v[16];
+    for(int i = 0; i < n; i++) v[i] = cas_subst_raw(c_arg(a, i), sym, w);
+    switch(c_type(a)) {
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    case C_LIST: return c_list(v, n);
+    default: return c_raw(c_type(a), v, n);
+    }
+}
+
+/* PFIX4: the top of a as one fraction (factors with a negative power left out), expanded */
+cx cas_top(cx a)
+{
+    a = cas_together(a);
+    if(c_type(a) == C_POW && c_type(c_arg(a, 1)) == C_NUM && c_float(c_arg(a, 1)) < 0) return c_int(1);
+    if(c_type(a) != C_MUL) return cas_expand(a);
+    cx t = c_int(1);
+    for(int i = 0; i < c_n(a); i++) {
+        cx f = c_arg(a, i);
+        if(c_type(f) == C_POW && c_type(c_arg(f, 1)) == C_NUM && c_float(c_arg(f, 1)) < 0) continue;
+        t = c_mul(t, f);
+    }
+    return cas_expand(t);
+}
+
+/* PFIX4: P = 0 as a student writes it: x^4 = 64 when it has two terms, else P = 0 led by a positive term */
+cx cas_poly_line(cx P, int s)
+{
+    cx c[13];
+    int d = cas_poly(P, s, c, 12);
+    if(d < 1) return c_rel(R_EQ, P, c_int(0));
+    int nz = 0, k = 0;
+    for(int i = 1; i <= d; i++) if(!c_is(c[i], 0)) { nz++; k = i; }
+    if(nz == 1 && !c_is(c[0], 0) && c_type(c[k]) == C_NUM && c_type(c[0]) == C_NUM)
+        return c_rel(R_EQ, c_powi(c_sym(s), k), c_neg(c_div(c[0], c[k])));
+    if(c_type(c[d]) == C_NUM && c_float(c[d]) < 0) P = cas_expand(c_neg(P));
+    return c_rel(R_EQ, P, c_int(0));
+}
+
+/* PFIX4: v = k sqrt(m) with |k| > 1 and k, m whole: k^2 m with k's sign (2 sqrt 2: 8, -2 sqrt 2: -8), else 0 */
+int64_t cas_surd_whole(cx v)
+{
+    if(c_type(v) != C_MUL || c_n(v) != 2) return 0;
+    cx k = c_arg(v, 0), r = c_arg(v, 1);
+    int64_t kv, m, p, q;
+    if(!c_integer(k, &kv) || kv == 1 || kv == -1 || kv == 0) return 0;
+    if(c_type(r) != C_POW || !c_integer(c_arg(r, 0), &m) || !c_rational(c_arg(r, 1), &p, &q) || p != 1 || q != 2) return 0;
+    if(kv > 3000000 || kv < -3000000 || m > 1000000) return 0;
+    return (kv < 0 ? -1 : 1) * kv * kv * m;
+}
+
+/* PFIX4: the real roots on one Working line, then each surd's other form (2 sqrt 2 = sqrt 8) */
+static void roots_lines(cx roots, int s)
+{
+    cx re[CAS_WORK_REFS];
+    int n = 0;
+    for(int k = 0; k < c_n(roots) && n < 6; k++) if(c_free_of(c_arg(roots, k), S_I)) re[n++] = c_arg(roots, k);
+    if(!n) { cas_work("No real roots", 0); return; }
+    char t[100];
+    int k = 0;
+    for(int i = 0; i < n; i++) {
+        k += snprintf(t + k, sizeof t - k, i ? " or %c = " : "%c = ", s == S_X ? 'x' : s < 26 ? 'A' + s : '?');
+        t[k++] = 6; t[k++] = (char)('0' + i); t[k] = 0;
+    }
+    cas_work_text("Solve:", t, re, n);
+    int64_t done[6];
+    int nd = 0;
+    for(int i = 0; i < n; i++) {
+        int64_t w = cas_surd_whole(re[i]);
+        if(w < 0) w = -w;
+        bool seen = !w;
+        for(int j = 0; j < nd; j++) if(done[j] == w) seen = true;
+        if(seen) continue;
+        done[nd++] = w;
+        cx a = c_type(c_arg(re[i], 0)) == C_NUM && c_float(c_arg(re[i], 0)) < 0 ? c_neg(re[i]) : re[i];
+        snprintf(t, sizeof t, "\x06" "0 = \x05%lld\x03", (long long)w);
+        cas_work_text("", t, &a, 1);
+    }
+}
 
 static int unknowns(cx const *f, int n, int *v)
 {
@@ -104,8 +192,16 @@ cx cas_simult(cx const *eqs, int n, int *status)
             cx roots = cas_solve(other, o);
             if(cas_error || !roots) { cas_error = e0; return 0; }
             cas_work(i ? "From equation 2:" : "From equation 1:", c_rel(R_EQ, c_sym(v[j]), expr));
-            cas_work("Substitute:", c_rel(R_EQ, cas_together(cas_expand(other)), c_int(0)));
-            cas_work("Solve:", roots);
+            {   /* PFIX4: the other equation with it put in, as written; then as a polynomial (x^4 = 64); the real roots */
+                cx e = eqs[1 - i];
+                cas_work("Substitute:", c_type(e) == C_REL ? c_rel(R_EQ, cas_subst_raw(c_arg(e, 0), v[j], expr), cas_subst_raw(c_arg(e, 1), v[j], expr))
+                                                           : c_rel(R_EQ, cas_subst_raw(e, v[j], expr), c_int(0)));
+                cx top = cas_top(other);
+                if(!cas_error && cas_poly(top, o, (cx[13]){ 0 }, 12) >= 1) cas_work("So", cas_poly_line(top, o));
+                else cas_work("So", c_rel(R_EQ, cas_together(cas_expand(other)), c_int(0)));
+                cas_error = e0;
+            }
+            roots_lines(roots, o);
             cx sols[16];
             int ns = 0;
             for(int k = 0; k < c_n(roots) && ns < 16; k++) {
