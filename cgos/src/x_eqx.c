@@ -24,6 +24,8 @@
 #include "eqapp.h"
 #include "settings.h"
 #include "x_eqx.h"
+#include "vars.h"
+#include "matrix.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -43,16 +45,23 @@ extern char working_title[48];
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 #define S3 "\xe5\xd3"
-#define MAXF 6
+#define MAXF 16
 #define MAXR 40
+#define AL "\xe6\x40"                  /* alpha, beta, gamma, delta */
+#define BE "\xe6\x41"
+#define GA "\xe6\x42"
+#define DE "\xe6\x43"
 
-enum { F_EQ, F_EXPR, F_NUM, F_ANGLE, F_WHOLE };          /* what a field holds */
+enum { F_EQ, F_EXPR, F_NUM, F_ANGLE, F_WHOLE,
+       F_HEAD,                  /* HOMES2: a heading over the rows after it (a point, a vector): not a field */
+       F_GIVEN };               /* HOMES2: what was typed elsewhere (the Polynomial editor's f(x)): shown, not edited */
 enum { D_NONE, D_FROM, D_TO, D_STEPS, D_STRIPS };       /* its value while it is empty */
 
 typedef struct {
     char const *name;           /* Casio codes, as shown */
     uint8_t kind, def, optional;
     char const *desc;           /* Input Descriptions: one or two lines ('\n'); NULL: none */
+    char const *tag;            /* F_HEAD: the point's or vector's letter, for the Working's first row */
 } field_t;
 
 typedef struct {
@@ -61,7 +70,18 @@ typedef struct {
     field_t f[MAXF];
 } form_t;
 
-enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP, X_COUNT };
+enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
+       /* HOMES2: Calculate > Vector tab > TOOLS > Lines & Planes */
+       X_VANGLE, X_VMEET, X_VPLANE, X_VDIST, X_VTRI,
+       /* HOMES2: Equation > Polynomial > TOOLS (the editor's coefficients) */
+       X_DIVA, X_DIVL, X_DIVQ, X_FACTOR, X_RPK, X_RPPLUS, X_RPINV, X_RPSQ,
+       /* HOMES2: Calculate > Matrix > TOOLS > With Letters (the result only) */
+       X_MDET, X_MINV, X_COUNT };
+
+/* a point or vector: a heading, then x=, y=, z= (z empty: 2D) */
+#define VEC(head, tag, d1) { head, F_HEAD, D_NONE, 0, d1, tag }, { "x=", F_NUM, D_NONE, 0, NULL, NULL }, \
+    { "y=", F_NUM, D_NONE, 0, NULL, NULL }, { "z=", F_NUM, D_NONE, 1, NULL, NULL }
+#define FX { "f(x)=", F_GIVEN, D_NONE, 0, "f(x): the polynomial typed in\nthe Polynomial editor", NULL }
 
 static form_t const forms[X_COUNT] = {
     [X_TRIG] = { "Trig Solve", "Trig Solve", 3, {
@@ -98,6 +118,45 @@ static form_t const forms[X_COUNT] = {
         { "a=", F_NUM, D_NONE, 0, "a: the lower limit" },
         { "b=", F_NUM, D_NONE, 0, "b: the upper limit" },
         { "Strips=", F_WHOLE, D_STRIPS, 0, "Strips: how many strips (n),\n1 to 50" } } },
+    [X_VANGLE] = { "Angle Between Vectors", "Angle Between Vectors", 8, {
+        VEC("Vector a", "a", "a: the first vector, its x, y, z\n(z empty: a 2D vector)"),
+        VEC("Vector b", "b", "b: the second vector\nVARIABLE: a vector stored in\nthe Vector tab") } },
+    [X_VMEET] = { "Lines Meet?", "Lines Meet?", 16, {
+        VEC("Line 1: point a", "a", "Line 1 is r=a+" "\xe6\x4a" "b:\na: a point on it"),
+        VEC("Line 1: direction b", "b", "b: its direction"),
+        VEC("Line 2: point c", "c", "Line 2 is r=c+" "\xe6\x4b" "d:\nc: a point on it"),
+        VEC("Line 2: direction d", "d", "d: its direction\nVARIABLE: a vector stored in\nthe Vector tab") } },
+    [X_VPLANE] = { "Plane Through 3 Points", "Plane: 3 Points", 12, {
+        VEC("Point P", "P", "P, Q, R: three points on the\nplane, each x, y, z\n(z empty: 0)"),
+        VEC("Point Q", "Q", NULL),
+        VEC("Point R", "R", "VARIABLE: a vector stored in\nthe Vector tab") } },
+    [X_VDIST] = { "Point to Line Distance", "Distance to a Line", 12, {
+        VEC("Point P", "P", "P: the point, its x, y, z\n(z empty: in 2D)"),
+        VEC("Line: point A", "A", "The line is r=a+" "\xe6\x4a" "d:\nA: a point on it"),
+        VEC("Line: direction d", "d", "d: its direction\nVARIABLE: a vector stored in\nthe Vector tab") } },
+    [X_VTRI] = { "Triangle From Vectors", "Triangle From Vectors", 12, {
+        VEC("Point A", "A", "A, B, C: the corners, each\nx, y, z (z empty: in 2D)"),
+        VEC("Point B", "B", NULL),
+        VEC("Point C", "C", "VARIABLE: a vector stored in\nthe Vector tab") } },
+    [X_DIVA] = { "By x-a", "Divide by (x-a)", 2, { FX,
+        { "a=", F_NUM, D_NONE, 0, "a: divides by (x-a), e.g. 2\nfor (x-2), -3 for (x+3)", NULL } } },
+    [X_DIVL] = { "By px+q", "Divide by (px+q)", 3, { FX,
+        { "p=", F_NUM, D_NONE, 0, "p, q: divides by (px+q),\ne.g. p=2, q=-1 for (2x-1)", NULL },
+        { "q=", F_NUM, D_NONE, 0, NULL, NULL } } },
+    [X_DIVQ] = { "By px" SQ "+qx+r", "Divide by (px" SQ "+qx+r)", 4, { FX,
+        { "p=", F_NUM, D_NONE, 0, "p, q, r: divides by px" SQ "+qx+r,\ne.g. p=1, q=0, r=-1 for x" SQ "-1", NULL },
+        { "q=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "r=", F_NUM, D_NONE, 0, NULL, NULL } } },
+    [X_FACTOR] = { "Factor Theorem", "Factor Theorem", 2, { FX,
+        { "a=", F_NUM, D_NONE, 0, "a: is (x-a) a factor? e.g. 2\nfor (x-2), 1/2 for (2x-1)", NULL } } },
+    [X_RPK] = { "k" AL, "New Roots k" AL, 2, { FX,
+        { "k=", F_NUM, D_NONE, 0, "k: each new root is k times\nan old one: k" AL ", k" BE ", ...", NULL } } },
+    [X_RPPLUS] = { AL "+k", "New Roots " AL "+k", 2, { FX,
+        { "k=", F_NUM, D_NONE, 0, "k: each new root is an old\none plus k: " AL "+k, " BE "+k, ...", NULL } } },
+    [X_RPINV] = { "1/" AL, "New Roots 1/" AL, 1, { FX } },
+    [X_RPSQ] = { AL SQ, "New Roots " AL SQ, 1, { FX } },
+    [X_MDET] = { "Determinant", "Determinant", 0, { { 0 } } },
+    [X_MINV] = { "Inverse", "Inverse", 0, { { 0 } } },
 };
 
 static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods" };
@@ -144,11 +203,17 @@ static expr_t *fx[X_COUNT][MAXF];       /* the typed fields (NULL: empty), kept 
 static form_t const *form;
 static expr_t **fv;                     /* its fields */
 static int which, line, off;
+static expr_t *given;                   /* HOMES2: F_GIVEN's f(x), as shown */
+static char given_ascii[400];           /* ... and as the commands read it */
+static char given_name[2];              /* HOMES2: the matrix's letter (With Letters) */
+static expr_t *given_grid;              /* ... and its cells, for the Working's first row */
+static char a[MAXF][200];               /* the fields as the commands read them */
 
 typedef struct {
-    char lab[40];               /* Casio codes */
+    char lab[64];               /* Casio codes */
     expr_t *x, *d;              /* exact, decimal (NULL: the same); both NULL: a line of text */
     bool blue;
+    char const *unit;           /* after the value ("" none) */
 } row_t;
 static row_t rows[MAXR];
 static int nrows, res_first, res_shown;
@@ -251,6 +316,16 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             continue;
         }
         field_t const *f = &form->f[i];
+        if(f->kind == F_HEAD) { eq_put(6, y + 3, OSF_MENU, EQ_BLUE, f->name); continue; }
+        if(f->kind == F_GIVEN) {
+            int gx = put_label(18, y, f->name, OS_BLACK);
+            if(given) {
+                m2_clip_x(gx, at_right(377));
+                m2_draw_color(given, gx, y, OS_BLACK);
+                m2_clip_x(-1000, 1000);
+            }
+            continue;
+        }
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
         int x = put_label(18, y, f->name, fg);
@@ -273,6 +348,48 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
 
 static void draw_setup(void) { draw_setup_with(NULL, NULL); }
 
+/* HOMES2: a row the lit bar can stop on (headings and f(x) are not fields) */
+static bool selectable(int i) { return i >= form->nf || (form->f[i].kind != F_HEAD && form->f[i].kind != F_GIVEN); }
+static void move_line(int d)
+{
+    int lines = form->nf + 1;
+    do line = (line + lines + d) % lines; while(!selectable(line));
+}
+static bool is_vector_form(void) { return which >= X_VANGLE && which <= X_VTRI; }
+
+/* HOMES2: VARIABLE on a point's rows: a vector stored in the Vector tab fills its x, y, z */
+static void pick_vector(void)
+{
+    int head = line;
+    while(head >= 0 && (head >= form->nf || form->f[head].kind != F_HEAD)) head--;
+    if(head < 0) return;
+    popitem_t it[26];
+    char names[26][6];
+    int slot[26], n = 0;
+    vars_init();
+    for(int i = 0; i < 26; i++) {
+        int rw, cl;
+        if(!mat_var_dim(MAT_SLOT(true, i), &rw, &cl) || rw * cl < 2 || rw * cl > 3 || (rw != 1 && cl != 1)) continue;
+        snprintf(names[n], sizeof names[n], "Vct%c", 'A' + i);
+        it[n] = (popitem_t){ names[n], NULL, 0 };
+        slot[n++] = i;
+    }
+    if(!n) { eq_error("No Vector Stored", "Store one in the Vector tab", draw_setup); return; }
+    int r = popup_list("Vector", it, n, 0, draw_setup);
+    if(r < 0) return;
+    int rw, cl;
+    mat_var_dim(MAT_SLOT(true, slot[r]), &rw, &cl);
+    for(int k = 0; k < 3; k++) {
+        expr_t **f = &fv[head + 1 + k];
+        m2_free(*f);
+        *f = NULL;
+        if(k >= rw * cl) continue;
+        value_t v = mat_var_get(MAT_SLOT(true, slot[r]), rw == 1 ? 0 : k, rw == 1 ? k : 0);
+        *f = m2_new(NULL, 0, false);
+        if(*f) ev_show(v, v.exact ? 1 : 2, *f);
+    }
+}
+
 /* Type on the lit line; first: the key pressed, or -1 to edit what is there.
    An empty line empties the field. True: HOME */
 static bool enter(int first)
@@ -289,7 +406,7 @@ static bool enter(int first)
         if(k == K_EXE || k == K_OK) {
             m2_free(fv[line]);
             fv[line] = m2_empty(e) ? NULL : m2_copy(e, NULL, 0);
-            if(line < form->nf) line++;
+            if(line < form->nf) do line++; while(!selectable(line));
             break;
         }
         if(k == K_HOME) home = true;
@@ -367,6 +484,7 @@ static void add_row(char const *lab, cx a)
     r->x = show(a);
     r->d = NULL;
     r->blue = false;
+    r->unit = res_unit;
     cx d = cas_to_decimal(a);
     if(d && !cas_error && c_cmp(d, a)) { r->d = show(d); any_dec = true; }
 }
@@ -378,6 +496,7 @@ static void add_text(char const *t, bool blue)
     snprintf(r->lab, sizeof r->lab, "%s", t);
     r->x = r->d = NULL;
     r->blue = blue;
+    r->unit = "";
 }
 
 /* one Working line as text: its label, then its line or expression */
@@ -393,29 +512,85 @@ static void work_line_text(int i, char *out, int size)
     snprintf(out, size, "%s%s%s", l ? l : "", l && l[0] && t[0] ? " " : "", t);
 }
 
-/* "(a, b)" */
+/* "(a, b)" or "(a, b, c)" */
 static cx point_row(char const *lab, cx p)
 {
-    if(nrows >= MAXR || c_type(p) != C_LIST || c_n(p) != 2) return 0;
+    if(nrows >= MAXR || c_type(p) != C_LIST || c_n(p) < 2 || c_n(p) > 3) return 0;
     row_t *r = &rows[nrows++];
     snprintf(r->lab, sizeof r->lab, "%s", lab);
     r->blue = false;
-    r->d = NULL;
+    r->unit = "";
+    r->x = r->d = NULL;
+    int n = c_n(p);
     for(int pass = 0; pass < 2; pass++) {
-        cx a = c_arg(p, 0), b = c_arg(p, 1);
-        if(pass) { a = cas_to_decimal(a); b = cas_to_decimal(b); if(!c_cmp(a, c_arg(p, 0)) && !c_cmp(b, c_arg(p, 1))) break; any_dec = true; }
-        expr_t *e = m2_new(NULL, 0, false), *ea = show(a), *eb = show(b);
-        if(!e || !ea || !eb) { m2_free(e); m2_free(ea); m2_free(eb); break; }
+        cx v[3];
+        bool same = true;
+        for(int i = 0; i < n; i++) {
+            v[i] = pass ? cas_to_decimal(c_arg(p, i)) : c_arg(p, i);
+            if(c_cmp(v[i], c_arg(p, i))) same = false;
+        }
+        if(pass) { if(same) break; any_dec = true; }
+        expr_t *e = m2_new(NULL, 0, false);
+        if(!e) break;
         cursor_t c = { e, 0 };
         m2_insert_char(&c, '(');
-        m2_insert_expr(&c, ea);
-        m2_insert_string(&c, ", ");
-        m2_insert_expr(&c, eb);
+        for(int i = 0; i < n; i++) {
+            expr_t *ei = show(v[i]);
+            if(!ei) continue;
+            if(i) m2_insert_string(&c, ", ");
+            m2_insert_expr(&c, ei);
+            m2_free(ei);
+        }
         m2_insert_char(&c, ')');
-        m2_free(ea); m2_free(eb);
         if(pass) r->d = e; else r->x = e;
     }
     return p;
+}
+
+/* HOMES2: a matrix {{..},{..}} as the 2D template (dec: its numbers as decimals) */
+static expr_t *grid_of(cx m, bool dec)
+{
+    int rws = c_n(m), cls = c_type(c_arg(m, 0)) == C_LIST ? c_n(c_arg(m, 0)) : 0;
+    expr_t *e = m2_new(NULL, 0, false);
+    if(!e || !rws || !cls) return e;
+    cursor_t c = { e, 0 };
+    m2_insert_grid(&c, rws, cls);
+    for(int i = 0; i < e->n; i++) {
+        if(e->it[i].kind != IT_GRID) continue;
+        for(int k = 0; k < rws * cls; k++) {
+            cx v = c_arg(c_arg(m, k / cls), k % cls);
+            if(dec) v = cas_to_decimal(v);
+            expr_t *ev = show(v), *cell = m2_grid_cell(&e->it[i], k);
+            if(ev && cell) { cursor_t cc = { cell, 0 }; m2_insert_expr(&cc, ev); }
+            m2_free(ev);
+        }
+        break;
+    }
+    return e;
+}
+
+/* HOMES2: the Working's expression on the first row whose label starts with lab, or 0 */
+static cx work_find(char const *lab)
+{
+    for(int i = 0; i < cas_work_n(); i++) {
+        char const *l = cas_work_label(i);
+        if(l && !strncmp(l, lab, strlen(lab)) && cas_work_expr(i)) return cas_work_expr(i);
+    }
+    return 0;
+}
+static void work_notes(char const *const *words, int n)
+{
+    for(int i = 0; i < cas_work_n(); i++) {
+        char const *l = cas_work_label(i);
+        for(int j = 0; l && j < n; j++) if(strstr(l, words[j])) { add_text(l, true); break; }
+    }
+}
+
+/* HOMES2: Casio text of a short expression */
+static void linear(expr_t const *e, char *out, int size)
+{
+    out[0] = 0;
+    if(e) m2_to_linear(e, out, size);
 }
 
 /* "x" with subscript n (the OS's subscript 1 is on another page) */
@@ -450,31 +625,57 @@ static void x_to_X(char *s)
     }
 }
 
-static void error(char const *l1, char const *l2) { eq_error(l1, l2, draw_setup); }
+static void (*err_behind)(void);        /* HOMES2: the screen under an error (NULL: the Setup) */
+static void error(char const *l1, char const *l2) { eq_error(l1, l2, err_behind ? err_behind : draw_setup); }
+static bool run_cmd(char const *cmd);
 
 static bool execute(void)
 {
-    static char a[MAXF][200];
-    static char cmd[900];
+    static char cmd[2600];
     free_results();
     res_first = 0;
     res_dec = any_dec = false;
     res_unit = "";
+    char const *head = NULL;
     for(int i = 0; i < form->nf; i++) {
         field_t const *f = &form->f[i];
+        if(f->kind == F_HEAD) head = f->name;
+        if(f->kind == F_HEAD || f->kind == F_GIVEN) { a[i][0] = 0; continue; }
         if(fv[i]) m2_to_ascii(fv[i], a[i], sizeof a[i]);
         else if(default_ascii(f)) snprintf(a[i], sizeof a[i], "%s", default_ascii(f));
         else if(f->optional) a[i][0] = 0;
         else {
-            char t[48];
-            snprintf(t, sizeof t, "Fill in %s", f->name);
+            char t[64];
+            if(head) snprintf(t, sizeof t, "Fill in %s (%s)", f->name, head);
+            else snprintf(t, sizeof t, "Fill in %s", f->name);
             line = i;
             error("Missing Value", t);
             return false;
         }
     }
     char const *letter = strstr(a[0], "theta") ? "theta" : "x";
+    char const *P = given_ascii;
     switch(which) {
+    case X_VANGLE: case X_VMEET: case X_VPLANE: case X_VDIST: case X_VTRI: {
+        /* (x,y,z) for each heading; 2D when every z is empty (a plane: z empty is 0) */
+        bool three = which == X_VPLANE;
+        for(int i = 0; i < form->nf; i++) if(form->f[i].name[0] == 'z' && a[i][0]) three = true;
+        static char const *const name[5] = { "vangle(", "vmeet(", "vplane(", "vdist(", "vtri(" };
+        int len = snprintf(cmd, sizeof cmd, "%s", name[which - X_VANGLE]);
+        for(int i = 0; i < form->nf; i++) {
+            if(form->f[i].kind != F_HEAD) continue;
+            len += snprintf(cmd + len, sizeof cmd - len, "%s(%s,%s", i ? "," : "", a[i + 1], a[i + 2]);
+            if(three) len += snprintf(cmd + len, sizeof cmd - len, ",%s", a[i + 3][0] ? a[i + 3] : "0");
+            len += snprintf(cmd + len, sizeof cmd - len, ")");
+        }
+        snprintf(cmd + len, sizeof cmd - len, ")");
+        break; }
+    case X_DIVA: snprintf(cmd, sizeof cmd, "polydiv(%s,x-(%s))", P, a[1]); break;
+    case X_DIVL: snprintf(cmd, sizeof cmd, "polydiv(%s,(%s)x+(%s))", P, a[1], a[2]); break;
+    case X_DIVQ: snprintf(cmd, sizeof cmd, "polydiv(%s,(%s)x^(2)+(%s)x+(%s))", P, a[1], a[2], a[3]); break;
+    case X_FACTOR: snprintf(cmd, sizeof cmd, "factorthm(%s,%s)", P, a[1]); break;
+    case X_RPK: case X_RPPLUS: snprintf(cmd, sizeof cmd, "rootmap(%s,%d,%s)", P, which == X_RPK ? 1 : 2, a[1]); break;
+    case X_RPINV: case X_RPSQ: snprintf(cmd, sizeof cmd, "rootmap(%s,%d,0)", P, which == X_RPINV ? 3 : 4); break;
     case X_TRIG: snprintf(cmd, sizeof cmd, "trigsolve(%s,%s,%s,%s)", a[0], letter, a[1], a[2]); break;
     case X_SIMULT:
         if(a[2][0]) snprintf(cmd, sizeof cmd, "simult(%s,%s,%s)", a[0], a[1], a[2]);
@@ -495,17 +696,33 @@ static bool execute(void)
             return false;
         }
     }
+    return run_cmd(cmd);
+}
+
+/* The command built from the fields (or the matrix's cells): the Result's rows */
+static bool run_cmd(char const *cmd)
+{
+    free_results();
+    res_first = 0;
+    res_dec = any_dec = false;
+    res_unit = "";
+    char const *letter = strstr(a[0], "theta") ? "theta" : "x";
     expr_t *out = m2_new(NULL, 0, false);
     if(!out) return false;
     int code = EV_SYNTAX;
     cas_keep_ans = true;
+    cas_show_paren = which >= X_VANGLE;     /* HOMES2: (1, 2, 3), not braces, in the Working */
+    cas_show_lower = which >= X_DIVA;       /* ... and its letters as on the Result (w, k; the lines' L, M stay) */
     bool ok = cas_line(cmd, out, &code);
+    cas_show_paren = cas_show_lower = false;
     cas_keep_ans = false;
     if(!ok || code != EV_OK) {
         m2_free(out);
         char const *why = ok ? ev_reason : NULL;
         /* a reason that names the typed command's arguments says nothing here */
-        if(why && (strchr(why, '(') || strchr(why, ':') || strstr(why, "Check the brackets"))) why = "Check each field";
+        if(why && (strchr(why, '(') || strchr(why, ':') || strstr(why, "Check the brackets")))
+            why = which >= X_MDET ? "Check each entry" : "Check each field";
+        if(ok && code == EV_MATH && which == X_MINV) why = "det=0: no inverse";
         error(ev_message(ok ? code : EV_SYNTAX), why);
         return false;
     }
@@ -540,6 +757,32 @@ static bool execute(void)
                 else { add_text("Same sign: no root shown", true); add_text("(there may be an even number)", true); }
             }
         }
+        if(which == X_VMEET) {
+            char t[40];
+            linear(out, t, sizeof t);
+            add_text(strncmp(t, "Parallel", 8) ? "Skew" : "Parallel", false);
+            add_text("The lines do not meet", true);
+        }
+        if(which == X_FACTOR) {
+            /* f(a), then the factor theorem's conclusion in words */
+            cx p = cas_parse(given_ascii), at = cas_parse(a[1]);
+            if(p && at && !cas_error) {
+                cx fa = cas_simplify(cas_subst(p, S_X, at));
+                int64_t P, Q;
+                cx X1 = c_sym(S_X), fac = c_rational(at, &P, &Q) ? c_sub(c_mul(c_int(Q), X1), c_int(P)) : c_sub(X1, at);
+                char av[24], ft[40], lab[64];
+                linear(fv[1], av, sizeof av);
+                expr_t *fe = show(cas_simplify(fac));
+                linear(fe, ft, sizeof ft);
+                m2_free(fe);
+                snprintf(lab, sizeof lab, "f(%s)=", av);
+                if(!cas_error) add_row(lab, fa);
+                if(c_is(fa, 0)) snprintf(lab, sizeof lab, "f(%s)=0: (%s) is a factor", av, ft);
+                else snprintf(lab, sizeof lab, "Not 0: (%s) is not a factor", ft);
+                add_text(lab, true);
+                if(!c_is(fa, 0)) add_row("Remainder=", fa);
+            }
+        }
         if(!nrows && nrows < MAXR) {
             row_t *r = &rows[nrows++];
             r->lab[0] = 0;
@@ -547,6 +790,7 @@ static bool execute(void)
             out = NULL;
             r->d = NULL;
             r->blue = false;
+            r->unit = "";
         }
         m2_free(out);
         goto done;
@@ -621,6 +865,145 @@ static bool execute(void)
     case X_TRAP:
         add_row("Estimate=", v);
         break;
+    case X_VANGLE: {
+        cx c = work_find("cos");
+        res_unit = DEG;
+        add_row("Angle=", v);
+        res_unit = "";
+        if(c) add_row("cos(Angle)=", c);
+        static char const *const w[1] = { "perpendicular" };
+        work_notes(w, 1);
+        break; }
+    case X_VMEET:
+        point_row("Meet at ", v);
+        break;
+    case X_VPLANE: {
+        cx n = work_find("n=");
+        add_row("Plane: ", v);
+        if(n) point_row("Normal n=", n);
+        break; }
+    case X_VDIST:
+        add_row("Distance=", v);
+        break;
+    case X_VTRI: {
+        add_row("Area=", v);
+        static char const *const side[3] = { "|AB|=", "|AC|=", "|BC|=" };
+        for(int i = 0; i < 3; i++) { cx s = work_find(side[i]); if(s) add_row(side[i], s); }
+        static char const *const w[3] = { "right angle", "isosceles", "equilateral" };
+        work_notes(w, 3);
+        break; }
+    case X_DIVA: case X_DIVL: case X_DIVQ:
+        if(c_type(v) == C_LIST && c_n(v) == 2) {
+            add_row("Quotient=", c_arg(v, 0));
+            add_row("Remainder=", c_arg(v, 1));
+            if(c_is(c_arg(v, 1), 0)) add_text("Remainder 0: it is a factor", true);
+        }
+        break;
+    case X_RPK: case X_RPPLUS: case X_RPINV: case X_RPSQ: {
+        /* "New roots: 2a, 2b, 2c" (alpha, beta ...), then the equation */
+        static char const *const gr[4] = { AL, BE, GA, DE };
+        char k[24] = "", t[64] = "New roots: ";
+        linear(fv[1], k, sizeof k);
+        int deg = 0;
+        cx cf[9];
+        cx p = cas_parse(given_ascii);
+        if(p && !cas_error) deg = cas_poly(cas_expand(p), S_X, cf, 8);
+        for(int i = 0; i < deg && i < 4; i++) {
+            size_t l = strlen(t);
+            char const *g = gr[i];
+            if(which == X_RPK) snprintf(t + l, sizeof t - l, "%s%s%s", i ? ", " : "", k, g);
+            else if(which == X_RPPLUS) snprintf(t + l, sizeof t - l, "%s%s%s%s", i ? ", " : "", g, k[0] == '-' || k[0] == '\x87' ? "" : "+", k);
+            else if(which == X_RPINV) snprintf(t + l, sizeof t - l, "%s1/%s", i ? ", " : "", g);
+            else snprintf(t + l, sizeof t - l, "%s%s" SQ, i ? ", " : "", g);
+        }
+        if(deg > 4) { size_t l = strlen(t); snprintf(t + l, sizeof t - l, ", ..."); }
+        add_text(t, true);
+        add_row("", v);
+        break; }
+    case X_MDET: {
+        char lab[16];
+        snprintf(lab, sizeof lab, "det %s=", given_name);
+        add_row(lab, v);
+        cx s = work_find("Singular");
+        int u = -1;
+        for(int q = 0; q < S_PI && u < 0; q++) if(!c_free_of(v, q)) u = q;
+        if(s && u >= 0) {
+            /* "No inverse when x=3/2" */
+            char nm[16] = "", lab[24];
+            expr_t *ne = show(c_sym(u));
+            linear(ne, nm, sizeof nm);
+            m2_free(ne);
+            snprintf(lab, sizeof lab, "%s=", nm);
+            add_text("No inverse (singular) when", true);
+            if(c_type(s) == C_LIST) for(int i = 0; i < c_n(s); i++) add_row(lab, c_arg(s, i));
+            else add_row(lab, s);
+        }
+        else {
+            static char const *const w[2] = { "singular", "has an inverse" };
+            work_notes(w, 2);
+        }
+        break; }
+    case X_MINV: {
+        /* A^-1 = 1/det x the adjugate, as written */
+        cx det = work_find("det=");
+        if(!det || c_is(det, 0) || nrows >= MAXR) break;
+        int n = c_n(v);
+        cx adj[3];
+        for(int i = 0; i < n && i < 3; i++) {
+            cx rw[3];
+            for(int j = 0; j < n && j < 3; j++) rw[j] = cas_simplify(c_mul(c_arg(c_arg(v, i), j), det));
+            adj[i] = c_list(rw, n);
+        }
+        cx am = c_list(adj, n);
+        row_t *r = &rows[nrows++];
+        r->lab[0] = 0;
+        r->blue = false;
+        r->unit = "";
+        r->x = r->d = NULL;
+        for(int pass = 0; pass < 2; pass++) {
+            /* FORMAT: the inverse's own entries as decimals */
+            if(pass) { cx dv = cas_to_decimal(v); if(!dv || cas_error || !c_cmp(dv, v)) break; any_dec = true; }
+            expr_t *e = m2_new(NULL, 0, false), *de = show(det), *ge = grid_of(pass ? v : am, pass);
+            if(e && de && ge) {
+                cursor_t c = { e, 0 };
+                m2_insert_string(&c, given_name);
+                m2_insert_pow(&c, "\x87" "1");
+                m2_insert_char(&c, '=');
+                if(pass) {
+                    m2_insert_expr(&c, ge);
+                    int ww, up, down;
+                    m2_measure(e, &ww, &up, &down);
+                    if(ww > 340) {
+                        /* too wide for 10-figure decimals */
+                        m2_clear(e);
+                        c = (cursor_t){ e, 0 };
+                        /* (1/det to 3 figures) x the adjugate */
+                        double f = 1 / cas_eval(det, NULL);
+                        char t[24];
+                        snprintf(t, sizeof t, "%.3g", f);
+                        expr_t *ae = grid_of(am, false), *fe = isfinite(f) ? show(c_flt(atof(t))) : NULL;
+                        m2_insert_string(&c, given_name);
+                        m2_insert_pow(&c, "\x87" "1");
+                        m2_insert_char(&c, '=');
+                        if(fe) { m2_insert_expr(&c, fe); m2_insert_char(&c, 0xa9); }
+                        if(ae) m2_insert_expr(&c, ae);
+                        m2_free(ae);
+                        m2_free(fe);
+                    }
+                    m2_free(de); m2_free(ge); r->d = e; continue;
+                }
+                m2_insert_frac(&c);
+                m2_insert_char(&c, '1');
+                m2_down(&c);
+                m2_insert_expr(&c, de);
+                m2_right(&c);
+                m2_insert_expr(&c, ge);
+            }
+            m2_free(de);
+            m2_free(ge);
+            if(pass) r->d = e; else r->x = e;
+        }
+        break; }
     }
     /* what the Working concludes, under the numbers (trapezium: over- or underestimate; iteration: converges, staircase or cobweb) */
     for(int i = 0; i < cas_work_n() && (which == X_TRAP || which == X_FIXED || which == X_NEWTON); i++) {
@@ -632,8 +1015,32 @@ done:
     work_q = m2_new(NULL, 0, false);
     if(work_q) {
         cursor_t c = { work_q, 0 };
+        if(which >= X_MDET && given_grid) {
+            m2_insert_string(&c, given_name);
+            m2_insert_char(&c, '=');
+            m2_insert_expr(&c, given_grid);
+        }
         for(int i = 0; i < form->nf; i++) {
             field_t const *f = &form->f[i];
+            if(f->kind == F_GIVEN && given) {
+                m2_insert_string(&c, f->name);
+                m2_insert_expr(&c, given);
+                continue;
+            }
+            if(f->kind == F_HEAD) {
+                /* a=(1, 2, 3) */
+                if(c.pos) m2_insert_string(&c, ", ");
+                m2_insert_string(&c, f->tag);
+                m2_insert_string(&c, "=(");
+                for(int k = 1; k <= 3; k++) {
+                    if(k == 3 && !fv[i + 3]) break;
+                    if(k > 1) m2_insert_string(&c, ", ");
+                    if(fv[i + k]) m2_insert_expr(&c, fv[i + k]);
+                }
+                m2_insert_char(&c, ')');
+                i += 3;
+                continue;
+            }
             if(!fv[i] && !default_shown(f)) continue;
             if(c.pos) m2_insert_string(&c, ", ");
             m2_insert_string(&c, f->name);
@@ -692,11 +1099,11 @@ static void draw_result(void)
         int h = up + (down > 24 ? down : r->blue ? down + 4 : 24);
         if(res_shown && top + h > VALUE_Y + WINDOW) { res_more = true; break; }
         int x = put_label(18, top + up, r->lab, OS_BLACK);
-        m2_clip_x(x, at_right(res_unit[0] ? 362 : 377));
+        m2_clip_x(x, at_right(r->unit[0] ? 362 : 377));
         if(r->blue) m2_draw_color(e, x, top + up, EQ_BLUE);
         else m2_draw(e, x, top + up, NULL);
         m2_clip_x(-1000, 1000);
-        if(res_unit[0] && !r->blue) eq_put(x + w, top + up, OSF_MATH, OS_BLACK, res_unit);      /* x=30 then the degree sign, as written */
+        if(r->unit[0] && !r->blue) eq_put(x + w, top + up, OSF_MATH, OS_BLACK, r->unit);      /* x=30 then the degree sign, as written */
         top += h;
         res_shown++;
     }
@@ -713,6 +1120,26 @@ static void show_work(void)
 
 //--- Keys ----------------------------------------------------------------------------------
 
+/* The Result tab until BACK (false) or HOME (true) */
+static bool result_screen(void)
+{
+    while(1) {
+        draw_result();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return true;
+        if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
+        if(k == K_BACK || k == K_PREVTAB) return false;
+        else if(k == K_FORMAT) { if(any_dec) res_dec = !res_dec; }
+        else if(k == K_TOOLS) {
+            static popitem_t const it[1] = { { "Show Working", NULL, 0 } };
+            if(popup_list("Tools", it, 1, 0, draw_result) == 0) show_work();
+        }
+        else if(k == K_UP && res_first) res_first--;
+        else if(k == K_DOWN && res_more) res_first++;
+    }
+}
+
 /* One form until it is left. True: HOME */
 static bool run_form(int w)
 {
@@ -720,26 +1147,17 @@ static bool run_form(int w)
     form = &forms[w];
     fv = fx[w];
     line = off = 0;
+    err_behind = NULL;
+    while(!selectable(line)) line++;
     bool result = false;
     key_wait_release();
     while(1) {
-        if(result) draw_result();
-        else draw_setup();
+        if(result) { if(result_screen()) return true; result = false; }
+        draw_setup();
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return true;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
-        if(result) {
-            if(k == K_BACK || k == K_PREVTAB) result = false;
-            else if(k == K_FORMAT) { if(any_dec) res_dec = !res_dec; }
-            else if(k == K_TOOLS) {
-                static popitem_t const it[1] = { { "Show Working", NULL, 0 } };
-                if(popup_list("Tools", it, 1, 0, draw_result) == 0) show_work();
-            }
-            else if(k == K_UP && res_first) res_first--;
-            else if(k == K_DOWN && res_more) res_first++;
-            continue;
-        }
         if(k == K_BACK || k == K_PREVTAB) return false;
         if(k == K_SETTINGS) { settings_menu(draw_setup); continue; }
         if(k == K_TOOLS) {
@@ -747,9 +1165,9 @@ static bool run_form(int w)
             if(popup_list("Tools", it, 1, 0, draw_setup) == 0) descriptions();
             continue;
         }
-        int lines = form->nf + 1;
-        if(k == K_UP) line = (line + lines - 1) % lines;
-        else if(k == K_DOWN) line = (line + 1) % lines;
+        if(k == K_UP) move_line(-1);
+        else if(k == K_DOWN) move_line(1);
+        else if(k == K_VARIABLE && is_vector_form()) pick_vector();
         else if(k == K_NEXTTAB) result = execute();
         else if(line == form->nf) { if(k == K_EXE || k == K_OK) result = execute(); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; }
@@ -776,4 +1194,74 @@ bool xq_run(int k, void (*behind)(void))
     if(r < 0) return false;
     last_n = r;
     return run_form(X_SIGN + r);
+}
+
+//--- HOMES2: Calculate's Vector and Matrix tabs, Equation's Polynomial ---------------------------
+
+bool xq_vectors(void (*behind)(void))
+{
+    static int last;
+    static popitem_t const it[5] = { { "Angle Between Vectors", NULL, 0 }, { "Lines Meet?", NULL, 0 },
+        { "Plane Through 3 Points", NULL, 0 }, { "Point to Line Distance", NULL, 0 }, { "Triangle From Vectors", NULL, 0 } };
+    int r = popup_list("Lines & Planes", it, 5, last, behind);
+    if(r < 0) return false;
+    last = r;
+    return run_form(X_VANGLE + r);
+}
+
+bool xq_poly(int tool, value_t const *c, int deg, void (*behind)(void))
+{
+    static int last_d, last_r;
+    if(deg < 1 || deg > 8) return false;
+    if(c[0].d == 0) { eq_error("Math ERROR", "The first coefficient is 0", behind); return false; }
+    /* f(x) from the editor's coefficients, highest power first */
+    int len = 0;
+    for(int i = 0; i <= deg; i++) {
+        expr_t *e = m2_new(NULL, 0, false);
+        char t[80] = "0";
+        if(e) { ev_show(c[i], c[i].exact ? 1 : 2, e); m2_to_ascii(e, t, sizeof t); m2_free(e); }
+        int p = deg - i;
+        if(p > 1) len += snprintf(given_ascii + len, sizeof given_ascii - len, "%s(%s)x^(%d)", i ? "+" : "", t, p);
+        else if(p == 1) len += snprintf(given_ascii + len, sizeof given_ascii - len, "+(%s)x", t);
+        else len += snprintf(given_ascii + len, sizeof given_ascii - len, "+(%s)", t);
+    }
+    m2_free(given);
+    given = NULL;
+    cas_reset();
+    cx p = cas_parse(given_ascii);
+    if(p && !cas_error) given = show(cas_expand(p));
+    cas_reset();
+    int w;
+    if(tool == 0) {
+        static popitem_t const it[3] = { { "By x-a", NULL, 0 }, { "By px+q", NULL, 0 }, { "By px" SQ "+qx+r", NULL, 0 } };
+        int r = popup_list("Divide", it, 3, last_d, behind);
+        if(r < 0) return false;
+        w = X_DIVA + (last_d = r);
+    }
+    else if(tool == 1) w = X_FACTOR;
+    else {
+        static popitem_t const it[4] = { { "k" AL, NULL, 0 }, { AL "+k", NULL, 0 }, { "1/" AL, NULL, 0 }, { AL SQ, NULL, 0 } };
+        int r = popup_list("New Roots", it, 4, last_r, behind);
+        if(r < 0) return false;
+        w = X_RPK + (last_r = r);
+    }
+    return run_form(w);
+}
+
+bool xq_matrix(bool inverse, char name, char const *cells, expr_t const *grid, void (*behind)(void))
+{
+    err_behind = behind;
+    static char cmd[1200];
+    which = inverse ? X_MINV : X_MDET;
+    form = &forms[which];
+    fv = fx[which];
+    given_name[0] = name;
+    given_name[1] = 0;
+    m2_free(given_grid);
+    given_grid = grid ? m2_copy(grid, NULL, 0) : NULL;
+    snprintf(cmd, sizeof cmd, "%s(%s)", inverse ? "minv" : "mdet", cells);
+    a[0][0] = 0;
+    key_wait_release();
+    if(!run_cmd(cmd)) return false;
+    return result_screen();
 }
