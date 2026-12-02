@@ -69,6 +69,9 @@ WORK Sum of n terms: S = (a(1-r^(n)))/(1-r) = ((√(2))/(4)(1-((√(2))/(2))⁸)
 
 ## t11 rform
 WORKQ rform(cos(x)-4sin(x))
+WORK R cos(x+α)=R cosα cos x-R sinα sin x
+WORK R cosα=1
+WORK R sinα=4
 WORK R=√(17)
 WORK tanα=4
 WORK α=75.96375653

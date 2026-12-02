@@ -52,13 +52,13 @@ known results ln(1+2x), down 8fe93c91ce107fb6
 known results root(1+x) at 0.02 ecdcd673b23a5d31
 known results estimate, FORMAT b57e95cb9889b53b
 r form setup 2cd7872e4556644f
-r form descriptions d818b891f47bdef2
+r form descriptions c778b62d4746581f
 r form choice bd8e17452c98d01c
 r form R sin(x+a) e754887fb35be922
 r form R sin(x+a), FORMAT adc99ecc6fcaf698
 r form R sin(x+a), FORMAT, down adc99ecc6fcaf698
 r form R cos(x-a) 68a2fcbddfdba5ad
-r form working aa2094920d07918b
+r form working cb25f178153719a1
 show that popup e01c573c891bf885
 show that setup e53b4402c303b519
 show that descriptions 2815070a093ed47a

@@ -997,7 +997,7 @@ static void auto_ans(action_t const *a)
 {
     if(no_auto_ans || nhist == 0 || edit >= 0 || !m2_empty(line) || cur.e != line || !ans_fresh) return;
     bool op = (a->kind == A_TEXT && (!strcmp(a->text, "+") || !strcmp(a->text, "-")
-            || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV)))
+            || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV) || !strcmp(a->text, "\x7F\x54")))     /* WA1: the polar mark (cx1) */
             || a->kind == A_POW2 || a->kind == IT_POW;
     if(!op) return;
     value_t const *last = &hist[nhist - 1].val;

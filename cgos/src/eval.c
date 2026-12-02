@@ -335,6 +335,7 @@ static value_t v_pow(value_t a, value_t b)
     }
     if(a.im || b.im || (ev_complex && a.d < 0 && b.d != floor(b.d))) return cx_pow(a, b);     /* CX1: principal value */
     double d = pow(a.d, b.d);
+    if(fabs(d) >= 1e100 && isfinite(a.d) && isfinite(b.d)) { err = EV_MATH, ev_reason = "The answer is 10^100 or more"; return inexact(0); }   /* WA1: 5/e^(e^8) is not 0 (the OS: past 10^100 mid-way is Math ERROR) */
     if(is_zero(a) && b.d < 0) { err = EV_MATH, ev_reason = "Zero to a negative power"; return inexact(0); }
     if(is_zero(a) && !b.im && b.d == 0) { err = EV_MATH, ev_reason = "0 to the power 0 has no value"; return inexact(0); }   /* as the OS */
     if(is_rational(b, &en, &ed) && a.exact) {
@@ -884,7 +885,7 @@ static value_t postfix(void)
 {
     value_t v = primary();
     ERR_AT(true);
-    while(*p == '!' && p[1] != '=') {           /* CX1: "!=" is the relation */
+    while(*p == '!') {                          /* WA1: always n! ("3! = 4"); not-equal is "<>" (math2d.c) */
         p++;
         if(v.kind == EVK_LIST) { v = lst_postfix(fact_of, v); continue; }      /* LST1 */
         int64_t n, d;
@@ -959,11 +960,11 @@ static value_t implied(void)
     return v;
 }
 
-/* CX1: after ">": a store target to the end of the line ("→A", "→List 1"), which m2_to_ascii also writes ">" */
-static bool store_ahead(char const *s)
+
+/* WA1: after ">": a list, matrix or vector store target ("{1,2}>List 1" in the ASCII other apps and tests write);
+   ">" before a variable ("B>A") is the relation, the store being "`>" */
+static bool store_target(char const *s)
 {
-    int len;
-    if(var_index(s, &len) >= 0 && !s[len]) return true;
     return !strncmp(s, "List", 4) || !strncmp(s, "Mat", 3) || !strncmp(s, "Vct", 3) || !strncmp(s, "Dim(", 4);
 }
 
@@ -972,7 +973,7 @@ static value_t infix_level(int level, value_t (*next)(void))
 {
     value_t v = next();
     for(int xi; !err && (xi = ext_find(X_INFIX, level)) >= 0; ) {
-        if(level == 13 && *p == '>' && store_ahead(p + 1)) break;     /* CX1: "→A" is also ">" */
+        if(level == 13 && *p == '>' && p[1] != '=' && store_target(p + 1)) break;     /* the store (above) */
         p += ext[xi].len;
         value_t b = next();
         if(err) break;
@@ -1190,8 +1191,8 @@ int ev_line(char const *ascii, expr_t *out)
     ev_busy++;
     value_t v = expr();
     ev_busy--;
-    if(!err && *p == '>') {
-        p++;
+    if(!err && ((*p == '`' && p[1] == '>') || (*p == '>' && store_target(p + 1)))) {     /* WA1: the store "→" is "`>" (math2d.c); ">" before a variable is the relation */
+        p += *p == '>' ? 1 : 2;
         if(!lst_store(&p, &v, expr) && !mat_store(&p, &v, expr)) {     /* LST1: lst_store first */
             int len, vi = var_index(p, &len);
             if(vi < 0) err = EV_SYNTAX;

@@ -599,6 +599,13 @@ int cas_showthat(cx l, cx r, int s, double *where)
 /* the part of dy/dx that can be 0: factors that never are (e to a power,
    numbers, denominators) dropped, and e^u common to every term divided out */
 static cx zero_part(cx d1, int s);
+/* s to a negative power somewhere in a */
+static bool neg_power(cx a, int s)
+{
+    if(c_type(a) == C_POW && !c_free_of(c_arg(a, 0), s) && c_type(c_arg(a, 1)) == C_NUM && c_float(c_arg(a, 1)) < 0) return true;
+    for(int i = 0; i < c_n(a); i++) if(neg_power(c_arg(a, i), s)) return true;
+    return false;
+}
 cx cas_drop_never0(cx d1, int s) { return zero_part(d1, s); }
 static cx zero_part(cx d1, int s)
 {
@@ -625,6 +632,18 @@ static cx zero_part(cx d1, int s)
             if(!cas_error && c_free_of(q, S_E)) { g = q; break; }
         }
     }
+    /* WA1: x (or x^n) in every term: x times the rest (x + 2x ln x -> x(1 + 2 ln x)); x = 0 is then a
+       root of its own, dropped later where f is not defined (statpts solves each factor) */
+    ex = cas_expand(g); t0 = c_type(ex) == C_ADD ? c_arg(ex, 0) : 0;
+    for(int i = 0; t0 && i < (c_type(t0) == C_MUL ? c_n(t0) : 1); i++) {
+        cx f0 = c_type(t0) == C_MUL ? c_arg(t0, i) : t0;
+        int64_t pn = 1;
+        if((c_type(f0) == C_SYM && c_kind(f0) == s)
+           || (c_type(f0) == C_POW && c_type(c_arg(f0, 0)) == C_SYM && c_kind(c_arg(f0, 0)) == s && c_integer(c_arg(f0, 1), &pn) && pn > 0)) {
+            cx q = cas_expand(c_div(ex, f0));
+            if(!cas_error && !neg_power(q, s) && !c_free_of(q, s)) { g = c_mul(f0, q); break; }
+        }
+    }
     return g;
 }
 
@@ -632,14 +651,100 @@ static cx zero_part(cx d1, int s)
    nature (second derivative, or the sign of dy/dx either side when it is 0)
    and where f increases and decreases */
 char cas_statpts_kind[8];           /* UX4: each point's kind: 'M' maximum, 'm' minimum, 'i' inflection, '?' */
+#define MAXSOL_ST 12
+static cx statpts_(cx f, int s);
+static bool only_in_trig(cx a, int s);
+static bool any_trig(cx a);
 cx cas_statpts(cx f, int s)
+{
+    if(!cas_angle_unit || !cas_has_trig(f, s)) return statpts_(f, s);
+    /* WA1: Degree (Grad). x only inside sin/cos/tan: the calculus in radians, every point in one
+       turn, then each x in the unit. Else the angles made radians, one turn of x being 0 to 360. */
+    int unit = cas_angle_unit;
+    cx half = cas_trig_half(), r;
+    if(only_in_trig(f, s)) {
+        cas_work("Calculus in radians, x in degrees at the end", 0);
+        cas_angle_unit = 0;
+        r = statpts_(f, s);
+        cas_angle_unit = unit;
+        if(!r || cas_error || c_type(r) != C_LIST) return r;
+        cx v[8], xs[8];
+        int n = c_n(r) < 8 ? c_n(r) : 8;
+        for(int i = 0; i < n; i++) {
+            cx p = c_arg(r, i), d = cas_simplify(c_div(c_mul(c_arg(p, 0), half), c_sym(S_PI)));
+            if(c_type(d) != C_NUM) d = c_flt(cas_eval(d, NULL));
+            xs[i] = d;
+            cx y = c_arg(p, 1);
+            if(any_trig(y)) y = c_flt(cas_eval(y, NULL));       /* radian sin/cos would be read in degrees */
+            v[i] = c_list((cx[]){ d, y }, 2);
+        }
+        if(n) {
+            char t[100];
+            int k = 0;
+            for(int i = 0; i < n && i < CAS_WORK_REFS && k < 80; i++) {
+                k += snprintf(t + k, sizeof t - k, i ? ", " : "x = ");
+                t[k++] = 6; t[k++] = (char)('0' + i); t[k] = 0;
+            }
+            cas_work_text(unit == 2 ? "In grads:" : "In degrees:", t, xs, n < CAS_WORK_REFS ? n : CAS_WORK_REFS);
+        }
+        return c_list(v, n);
+    }
+    cx fr = cas_trig_radians(f), hi0 = cas_turn_hi;
+    cas_turn_hi = c_mul(c_int(2), half);
+    cas_angle_unit = 0;
+    r = statpts_(fr, s);
+    cas_angle_unit = unit;
+    cas_turn_hi = hi0;
+    return r;
+}
+
+/* a sin, cos, tan or inverse in a */
+static bool any_trig(cx a)
+{
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN || c_kind(a) == F_ASIN || c_kind(a) == F_ACOS || c_kind(a) == F_ATAN)) return true;
+    for(int i = 0; i < c_n(a); i++) if(any_trig(c_arg(a, i))) return true;
+    return false;
+}
+
+/* s appears only inside sin, cos and tan */
+static bool only_in_trig(cx a, int s)
+{
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN)) return true;
+    if(c_type(a) == C_SYM) return c_kind(a) != s;
+    for(int i = 0; i < c_n(a); i++) if(!only_in_trig(c_arg(a, i), s)) return false;
+    return true;
+}
+
+static cx statpts_(cx f, int s)
 {
     /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
     cx d1 = cas_simplify(cas_diff(f, s));
     if(cas_error) return 0;
     cas_work("dy/dx =", d1);
     cx g = zero_part(d1, s);
-    cx sol = cas_angle_unit ? cas_solve(g, s) : cas_solve_turn(g, s);          /* CQ1: a trig dy/dx (radians): every root in one turn */
+    cx sol = 0;
+    if(c_type(g) == C_MUL) {
+        /* WA1: each factor on its own (x(1 + 2 ln x): cas_solve does not split it) */
+        cx all[MAXSOL_ST];
+        int na = 0;
+        for(int i = 0; i < c_n(g) && !cas_error; i++) {
+            cx t = c_arg(g, i);
+            if(c_free_of(t, s)) continue;
+            if(c_type(t) == C_POW && c_type(c_arg(t, 1)) == C_NUM && c_float(c_arg(t, 1)) > 0) t = c_arg(t, 0);
+            cx r = cas_solve_turn(t, s);
+            if(cas_error || !r || c_type(r) != C_LIST) { na = -1; break; }
+            for(int j = 0; j < c_n(r) && na < MAXSOL_ST; j++) {
+                bool dup = false;
+                for(int k = 0; k < na; k++) if(!c_cmp(all[k], c_arg(r, j))) dup = true;
+                if(!dup) all[na++] = c_arg(r, j);
+            }
+        }
+        if(na >= 0 && !cas_error) {
+            for(int p = 1; p < na; p++) for(int j = p; j > 0 && cas_eval(all[j - 1], NULL) > cas_eval(all[j], NULL); j--) { cx t = all[j]; all[j] = all[j - 1]; all[j - 1] = t; }
+            sol = c_list(all, na);
+        }
+    }
+    if(!sol && !cas_error) sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn (WA1: Degree too, see cas_statpts) */
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
     cx d2 = cas_simplify(cas_diff(d1, s));
     cx pts[8], xs[8];
@@ -1532,12 +1637,20 @@ int cas_transf(cx f, cx g, int s)
         (void)eq;
         /* try the roots of f(x0 + c) = g(x0) (pass 0) or f(b x0) = g(x0) (pass 1) */
         /* pass 0: d drops out of the gradients, f'(x0 + c) = g'(x0) */
-        cx sol = pass ? cas_solve(c_sub(cas_subst(fx, s, x0), g0), C)
+        cx x1 = c_rat(1, 10);       /* WA1: pass 1 at a small x: b x in the principal range (sin 4x) */
+        cx sol = pass ? cas_solve(c_sub(cas_subst(fx, s, x1), cas_simplify(cas_subst(g, s, x1))), C)
                       : cas_solve(c_sub(cas_subst(cas_diff(f, s), s, c_add(x0, c_sym(C))), cas_subst(cas_diff(g, s), s, x0)), C);
         if(cas_error || !sol || c_type(sol) != C_LIST) { cas_error = e0; sol = 0; }
         for(int i = 0; sol && i < c_n(sol); i++) {
             cx c = c_arg(sol, i);
             if(!c_free_of(c, S_I) || c_is(c, 0)) continue;
+            {   /* WA1: (10/7)sin^-1(sin(7/5)) is 2: a root that is a small fraction (of pi) made exact */
+                double cv = cas_eval(c, NULL);
+                for(int q = 1; q <= 12 && isfinite(cv) && c_type(c) != C_NUM; q++) {
+                    if(fabs(cv * q - round(cv * q)) < 1e-9) c = c_rat((int64_t)round(cv * q), q);
+                    else if(fabs(cv * q / M_PI - round(cv * q / M_PI)) < 1e-9) c = c_mul(c_rat((int64_t)round(cv * q / M_PI), q), c_sym(S_PI));
+                }
+            }
             cx moved = cas_subst(fx, C, c);
             cx rest = cas_simplify(cas_expand(c_sub(g, moved)));
             if(cas_error) { cas_error = e0; continue; }

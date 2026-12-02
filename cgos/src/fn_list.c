@@ -516,7 +516,7 @@ static value_t literal(char const **pp, mat_sub_t sub)
         ++*pp;
     }
     if(**pp == '}') ++*pp;
-    else if(**pp && **pp != '>') { syntax("A list ends with }"); goto done; }
+    else if(**pp && **pp != '>' && **pp != '`') { syntax("A list ends with }"); goto done; }     /* WA1: "`>" is the store too */
     out = lst_new(n);
     if(out.kind) memcpy(mat_of(out)->v, e, n * sizeof *e);
 done:

@@ -12,7 +12,7 @@ X10, X10NEG = '\xe6\xfc\xe6\xfd', '\xe6\xfc\xe6\xfe'        # Casio's "x10" (E6F
 SUP = lambda d: ''.join('\xe5' + chr(0xc0 + int(c)) for c in d)     # superscript digits
 FIXED = [
     # implied multiplication binds tighter than x and / (manual: Calculation Priority Sequence 6 and 8)
-    ('6/2(1+2)', 1), ('1/2pi', 1 / (2 * math.pi)), ('100/5sqrt(4)', 10), ('3>A', 3), ('2/3A', 2 / 9),
+    ('6/2(1+2)', 1), ('1/2pi', 1 / (2 * math.pi)), ('100/5sqrt(4)', 10), ('3`>A', 3), ('2/3A', 2 / 9),
     ('2(3)(4)', 24), ('2pi/2pi', 1), ('8/2*4', 16), ('8/4/2', 1), ('2+3*4', 14), ('2*3^(2)', 18),
     ('~2^(2)', -4), ('(~2)^(2)', 4), ('2^(~1)', 0.5), ('3!^(2)', 36), ('2^(3)!', 64),
     # powers: an exponent inside an exponent

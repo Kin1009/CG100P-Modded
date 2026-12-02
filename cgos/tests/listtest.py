@@ -91,7 +91,7 @@ values('fixed', [
     (['{1,2,3}>List1', 'List1'], [1, 2, 3]), (['{1,2,3}>List 1', 'List 1[2]'], 2), (['{1,2,3}>List1', '5>List1[2]', 'List1'], [1, 5, 3]),
     (['{1,2,3}>List1', 'List1>List2', 'List2*2'], [2, 4, 6]), (['{1,2,3}>List1', '7>List1[4]', 'List1'], [1, 2, 3, 7]),
     (['{1,2,3}>List1', 'List1[4]'], 'ERR4'), (['{1,2,3}>List1', 'List1[0]'], 'ERR4'), (['{1,2,3}>List1', '9>List1[5]'], 'ERR4'),
-    (['List26'], 'ERR8'), (['List27'], 'ERR1'), (['List0'], 'ERR1'), (['5>List1'], 'ERR7'), (['{1,2}>A'], 'ERR7'),
+    (['List26'], 'ERR8'), (['List27'], 'ERR1'), (['List0'], 'ERR1'), (['5>List1'], 'ERR7'), (['{1,2}`>A'], 'ERR7'),
     (['{4,5}', 'ListAns'], [4, 5]), (['{4,5}', 'List Ans[2]'], 5), (['3>Dim(List3)', 'List3'], [0, 0, 0]), (['0>Dim(List3)'], 'ERR4'),
     (['{((1)/(2)),sqrt(2)}>List4', 'List4'], [0.5, math.sqrt(2)]),
     # Catalog > Statistics, in its order

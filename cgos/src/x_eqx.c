@@ -276,7 +276,7 @@ static form_t const forms[X_COUNT] = {
         { "a sin x+b cos x", F_HEAD, D_NONE, 0, NULL, NULL },
         { "a=", F_NUM, D_NONE, 0, "a, b: the numbers in\na sin x+b cos x", NULL },
         { "b=", F_NUM, D_NONE, 0, NULL, NULL },
-        { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question\nasks for, R>0, " AL " acute", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" } } },
+        { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question\nasks for, " AL " acute", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" } } },
     [X_SHOW] = { "Show That", "Show That", 2, {
         { "Start:", F_EXPR, D_NONE, 0, "Start: what to begin with,\ne.g. sin 2x/(1+cos 2x)", NULL },
         { "Target:", F_EXPR, D_NONE, 0, "Target: what to show it\nequals, e.g. tan x", NULL } } },

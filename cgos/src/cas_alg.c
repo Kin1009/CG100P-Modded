@@ -3,6 +3,12 @@
    Built on cas.h's public interface only. */
 #include "cas.h"
 #include <math.h>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+#ifndef M_E
+#define M_E 2.71828182845904523536
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -577,9 +583,17 @@ static void invert(cx kernel, cx value, int s, int depth)
         case F_ASIN: target = c_fn(F_SIN, value); break;
         case F_ACOS: target = c_fn(F_COS, value); break;
         case F_ATAN: target = c_fn(F_TAN, value); break;
-        case F_SINH: target = c_fn(F_ASINH, value); break;
-        case F_COSH: if(v == v && v < 1) return; target = c_fn(F_ACOSH, value); solve_expr(c_add(inside, target), s, depth + 1); break;
-        case F_TANH: if(v == v && fabs(v) >= 1) return; target = c_fn(F_ATANH, value); break;
+        /* WA1: with a number, the logs a mark scheme prints: cosh x = 2 gives ln(2 +- sqrt 3) */
+        case F_SINH: target = v == v ? c_fn(F_LN, c_add(value, c_sqrt(c_add(c_powi(value, 2), ONE)))) : c_fn(F_ASINH, value); break;
+        case F_COSH:
+            if(v == v && v < 1) return;
+            if(v == v) {
+                cx r = c_sqrt(c_sub(c_powi(value, 2), ONE));
+                target = c_fn(F_LN, c_add(value, r));
+                if(v > 1) solve_expr(c_sub(inside, c_fn(F_LN, c_sub(value, r))), s, depth + 1);
+            } else { target = c_fn(F_ACOSH, value); solve_expr(c_add(inside, target), s, depth + 1); }
+            break;
+        case F_TANH: if(v == v && fabs(v) >= 1) return; target = v == v ? c_mul(c_rat(1, 2), c_fn(F_LN, c_div(c_add(ONE, value), c_sub(ONE, value)))) : c_fn(F_ATANH, value); break;
         case F_ABS:
             if(v == v && v < 0) return;
             solve_expr(c_add(inside, value), s, depth + 1);
@@ -810,6 +824,13 @@ static cx snap_root(cx f, int s, double x)
             if(x < 0) c = c_neg(c);
             if(c_type(c) != C_NUM && zero_at(f, s, c)) return c;
         }
+        for(int k = 0; q <= 6 && k < 2; k++) {        /* WA1: p/q e, p/q pi (ln x = x/e at e) */
+            double u = k ? M_PI : M_E, pk = round(x * q / u);
+            if(pk != 0 && fabs(x - pk * u / q) < 1e-9 * (1 + fabs(x)) && fabs(pk) < 1e6) {
+                cx c = c_mul(c_rat((int64_t)pk, q), c_sym(k ? S_PI : S_E));
+                if(zero_at(f, s, c)) return c;
+            }
+        }
     }
     return c_flt(x);
 }
@@ -828,7 +849,7 @@ cx cas_solve_numeric(cx eq, int s)
     cx out[MAXSOL];
     int no = 0;
     enum { N = 4000 };
-    double px = 0, pv = NAN;
+    double px = 0, pv = NAN, ppx = 0, ppv = NAN;
     approx_used = false;
     for(int i = 0; i <= N && no < MAXSOL; i++) {
         double t = -8.0 + 16.0 * i / N, x = sinh(t), v = nval(g, s, x);
@@ -854,13 +875,49 @@ cx cas_solve_numeric(cx eq, int s)
             double fr = nval(g, s, root);
             hit = ok && isfinite(fr) && fabs(fr) < 1e-6 * (1 + fabs(pv) + fabs(v));     /* not a jump */
         }
+        if(!hit && i >= 2 && isfinite(ppv) && isfinite(pv) && isfinite(v) && pv != 0 && (ppv < 0) == (pv < 0) && (pv < 0) == (v < 0)
+           && fabs(pv) <= fabs(ppv) && fabs(pv) <= fabs(v)) {
+            /* WA1: a root that only touches the axis (e^x = ex at 1): the least |f| between the neighbours, if 0 */
+            double lo = ppx, hi = x;
+            for(int it = 0; it < 120; it++) {
+                double m1 = lo + (hi - lo) * 0.381966, m2 = lo + (hi - lo) * 0.618034;
+                if(fabs(nval(g, s, m1)) < fabs(nval(g, s, m2))) hi = m2; else lo = m1;
+            }
+            root = (lo + hi) / 2;
+            double fr = nval(g, s, root);
+            hit = isfinite(fr) && fabs(fr) < 1e-12 * (1 + fabs(ppv) + fabs(v));
+            if(hit) {
+                /* sharpen: where f' (central differences) changes sign, so 1.000000016 snaps to 1 */
+                double d = 1e-6 * (1 + fabs(root)), l = root - 100 * d, r = root + 100 * d;
+                double dl = nval(g, s, l + d) - nval(g, s, l - d), dr = nval(g, s, r + d) - nval(g, s, r - d);
+                if(isfinite(dl) && isfinite(dr) && (dl < 0) != (dr < 0)) {
+                    for(int it = 0; it < 60; it++) {
+                        double m = (l + r) / 2, dm = nval(g, s, m + d) - nval(g, s, m - d);
+                        if((dm < 0) == (dl < 0)) { l = m; dl = dm; } else r = m;
+                    }
+                    double m = (l + r) / 2;
+                    if(fabs(nval(g, s, m)) <= fabs(fr) * 10 + 1e-15) root = m;
+                }
+                /* not where f is undefined (tan x cos x = 1 touches at x = 90 deg, where tan has no value) */
+                for(int q = 1; q <= 24 && hit; q++) {
+                    double pq = round(root * q);
+                    if(fabs(root - pq / q) < 1e-6 * (1 + fabs(root)) && fabs(pq) < 1e9) {
+                        int nw = cas_work_n();          /* (cas_undefined_at writes its reason: not wanted here) */
+                        if(cas_undefined_at(f, s, c_rat((int64_t)pq, q))) hit = false;
+                        cas_work_trim(nw);
+                        break;
+                    }
+                }
+            }
+        }
         if(hit) {
             cx c = snap_root(f, s, root);
-            if(cas_undefined_at(f, s, c)) { px = x; pv = v; continue; }     /* UX3: a bottom is 0 there (exact test) */
+            if(cas_undefined_at(f, s, c)) { ppx = px; ppv = pv; px = x; pv = v; continue; }     /* UX3: a bottom is 0 there (exact test) */
             bool dup = false;
             for(int k = 0; k < no; k++) if(fabs(cas_eval(out[k], NULL) - root) < 1e-9 * (1 + fabs(root))) dup = true;
             if(!dup) { out[no++] = c; if(c_type(c) == C_FLT) approx_used = true; }
         }
+        ppx = px; ppv = pv;
         px = x; pv = v;
     }
     return c_list(out, no);
@@ -1051,6 +1108,46 @@ cx cas_simplify_more(cx a)
 
 /* A sum of fractions (a quotient rule's two terms) as one fraction over the
    lowest common bottom; the bottom stays in its factors: -2/(x-1)^2 */
+/* s or e in a negative power somewhere in a */
+static bool neg_pow_in(cx a, int s)
+{
+    if(c_type(a) == C_POW && (!c_free_of(c_arg(a, 0), s) || !c_free_of(c_arg(a, 0), S_E)) && c_type(c_arg(a, 1)) == C_NUM && c_float(c_arg(a, 1)) < 0) return true;
+    for(int i = 0; i < c_n(a); i++) if(neg_pow_in(c_arg(a, i), s)) return true;
+    return false;
+}
+
+/* WA1: a common e^u or x^n taken out of a quotient's top: (x e^x - e^x)/x^2 -> e^x(x-1)/x^2 */
+cx cas_top_common(cx r, int s)
+{
+    if(c_type(r) != C_MUL) return r;
+    bool quot = false;
+    for(int i = 0; i < c_n(r); i++) if(c_type(c_arg(r, i)) == C_POW && c_type(c_arg(c_arg(r, i), 1)) == C_NUM && c_float(c_arg(c_arg(r, i), 1)) < 0) quot = true;
+    if(!quot) return r;
+    int n = c_n(r), e0 = cas_error;
+    cx v[n];
+    bool ch = false;
+    for(int i = 0; i < n; i++) {
+        cx f = c_arg(r, i);
+        v[i] = f;
+        if(c_type(f) != C_ADD) continue;
+        cx t0 = c_arg(f, 0);
+        for(int k = 0; k < (c_type(t0) == C_MUL ? c_n(t0) : 1); k++) {
+            cx f0 = c_type(t0) == C_MUL ? c_arg(t0, k) : t0, b = c_type(f0) == C_POW ? c_arg(f0, 0) : f0;
+            int64_t pn = 1;
+            bool ok = (c_type(f0) == C_POW && c_type(b) == C_SYM && c_kind(b) == S_E)
+                   || (c_type(b) == C_SYM && c_kind(b) == s && (f0 == b || (c_integer(c_arg(f0, 1), &pn) && pn > 0)));
+            if(!ok) continue;
+            cx q = cas_expand(c_div(f, f0));
+            if(cas_error) { cas_error = e0; return r; }
+            if(neg_pow_in(q, s) || c_type(q) != C_ADD) continue;
+            v[i] = c_mul(f0, q);
+            ch = true;
+            break;
+        }
+    }
+    return ch ? c_prod(v, n) : r;
+}
+
 cx cas_one_fraction(cx r)
 {
     if(c_type(r) == C_MUL) {

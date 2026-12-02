@@ -58,6 +58,14 @@ static cx ln_joined(cx a)
         if(in[i] && first < 0) first = i;
     }
     if(first < 0) return 0;
+    {   /* WA1: a number beside ln(a)/ln(b) is k ln(b)/ln(b): 1 + ln 3/ln 2 shows as ln 6/ln 2 */
+        cx r0 = rest[first], L;
+        int64_t b, e;
+        if(c_type(r0) == C_POW && c_integer(c_arg(r0, 1), &e) && e == -1 && c_type(L = c_arg(r0, 0)) == C_FN && c_kind(L) == F_LN
+           && c_integer(c_arg(L, 0), &b) && b > 1)
+            for(int i = 0; i < n; i++)
+                if(!in[i] && c_type(c_arg(a, i)) == C_NUM) { in[i] = true; coef[i] = c_arg(a, i); rest[i] = r0; arg[i] = b; }
+    }
     for(int i = 0; i < n; i++) {
         in[i] = in[i] && c_cmp(rest[i], rest[first]) == 0;
         if(!in[i]) continue;
