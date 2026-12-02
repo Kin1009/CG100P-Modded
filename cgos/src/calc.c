@@ -1253,6 +1253,69 @@ static void integ_area(entry_t *h, char const *ascii)
     cas_work_nrows = 0;
 }
 
+/* PFIX4: Casio's d/dx template alone on the line at a number, with + on: the tangent there as a row under
+   the answer ("Tangent: y=-x/8+3/2"; FORMAT: decimals) and, in TOOLS > Show Working, dy/dx, the point, the
+   tangent and the normal as a mark scheme writes them. Casio's value stays the answer. Not for trig in Degree */
+static void deriv_tangent(entry_t *h, char const *ascii)
+{
+    if(strncmp(ascii, "deriv(", 6)) return;
+    char const *p = ascii + 6, *comma = NULL;
+    int depth = 0;
+    for(; *p; p++) {
+        unsigned char b = (unsigned char)*p;
+        if((b == 0x7F || b == 0xE5 || b == 0xE6 || b == 0xE7 || b == 0xF7) && p[1]) { p++; continue; }
+        if(b == '(') depth++;
+        else if(b == ')') { if(!depth) break; depth--; }
+        else if(b == ',' && !depth) { if(comma) return; comma = p; }
+    }
+    if(*p != ')' || p[1] || !comma) return;
+    char fs[200], as[80];
+    int nf = (int)(comma - (ascii + 6)), na = (int)(p - comma - 1);
+    if(nf <= 0 || nf >= (int)sizeof fs || na <= 0 || na >= (int)sizeof as) return;
+    memcpy(fs, ascii + 6, nf); fs[nf] = 0;          /* (no %.*s here) */
+    memcpy(as, comma + 1, na); as[na] = 0;
+    if(!cas_init(0, 0, 0)) return;
+    cas_reset();
+    cas_work_reset();
+    cx f = cas_parse(fs), a = cas_parse(as);
+    if(!f || !a || cas_error || cas_main_symbol(a) >= 0) return;
+    for(int s = 0; s < S_PI; s++) if(s != S_X && !c_free_of(f, s)) return;
+    if(ev_angle != ANGLE_RAD && cas_has_trig(f, S_X)) return;
+    cx d = cas_simplify(cas_diff(f, S_X));
+    cx m = cas_simplify(cas_subst(d, S_X, a)), y = cas_simplify(cas_subst(f, S_X, a));
+    if(cas_error || isnan(cas_eval(m, NULL)) || isnan(cas_eval(y, NULL))) return;
+    cx ln[4];
+    int n = cas_tangent_lines(m, a, y, ln);
+    if(n < 2 || cas_error) return;
+    cas_work("dy/dx =", d);
+    cas_work_text("At x =", "\x06" "0: dy/dx = \x06" "1, y = \x06" "2", (cx[]){ a, m, y }, 3);
+    for(int i = 0; i < n; i++) cas_work(i == 0 ? "Tangent:" : i == (n == 4 ? 2 : 1) ? "Normal:" : "", ln[i]);
+    char t[48], u[48];
+    expr_t *e = m2_new(NULL, 0, false);
+    if(!e) return;
+    cx tl = ln[n == 4 ? 1 : 0];
+    bool low = cas_show_lower;
+    cas_show_lower = true;                  /* y, not the letter Y */
+    cas_show(tl, e);
+    m2_to_linear(e, u, sizeof u);
+    m2_clear(e);
+    snprintf(t, sizeof t, "Tangent: %s", u);
+    if(strlen(u) > 36) { m2_free(e); cas_show_lower = low; return; }
+    cx td = cas_to_decimal(tl);
+    char ud[48] = "";
+    if(td && !cas_error) { cas_show(td, e); m2_to_linear(e, ud, sizeof ud); }
+    m2_free(e);
+    strcpy(h->area, t);
+    if(ud[0] && strlen(ud) <= 36) snprintf(h->area_dec, sizeof h->area_dec, "Tangent: %s", ud);
+    else strcpy(h->area_dec, t);
+    cas_render_work();
+    cas_show_lower = low;
+    h->work = cas_work_rows;
+    h->nwork = cas_work_nrows;
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+}
+
 static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *matwin)
 {
     char ascii[256];
@@ -1344,6 +1407,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         h->work = symbolic ? cas_work_rows : NULL;
         h->nwork = symbolic ? cas_work_nrows : 0;
         if(!symbolic && !matres && e == EV_OK && os_extras) integ_area(h, ascii);  /* PFIX3: the ∫ template's area note */
+        if(!symbolic && !matres && e == EV_OK && os_extras && !h->area[0]) deriv_tangent(h, ascii);  /* PFIX4: the d/dx template's tangent */
         cas_work_rows = NULL;
         cas_work_nrows = 0;
     }
@@ -1734,6 +1798,7 @@ os_next_t calc_run(void)
             catalog_behind = draw_behind;
             bool was_fresh = ans_fresh && m2_empty(line);
             catalog_search(&cur);
+            if(catalog_go_home) { mod = MOD_NONE; hist_save(); return GO_HOME; }       /* PFIX4: a screen opened by the search */
             hist_postfix_ans(was_fresh);
             continue;
         }

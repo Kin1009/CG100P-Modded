@@ -163,6 +163,8 @@ void gt_step(int s, int x0, int y0, int x1, int y1, uint16_t c, int style);   /*
 void gt_pointer(int cx, int cy, uint16_t c);
 void gt_draw_bare(void);            /* the graph with no tab bar */
 int gt_first_graph(void);           /* the first y= graph that is on, or -1 */
+bool gt_t_point(int i, double t, double *x, double *y);     /* PFIX4: a Param row's point at T */
+void gt_t_range(double *lo, double *hi, double *pitch);     /* PFIX4: Tmin, Tmax, pitch */
 int gt_step_graph(int fi, bool down);
 int gt_pick_plain(int fi, char const *what, int y);     /* "Select graph", the name at row y */
 void gt_keep_mark(double x, double y);

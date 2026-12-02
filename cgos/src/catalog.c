@@ -19,6 +19,8 @@
 #include "eval.h"        /* UX6: ev_angle for the trig hints */
 #include <stdio.h>
 #include "catalog_data.h"
+#include "x_formula.h"       /* PFIX4: search by topic opens forms */
+#include "x_eqx.h"
 #include "popup_panel.h"
 #include <string.h>
 
@@ -825,6 +827,44 @@ static int find_in(char const *s, int n, char const *q)
     return best;
 }
 
+/* PFIX4: setup screens and hints found by topic words (not Catalog items): EXE opens the form (Formula
+   Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY };
+typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
+static cat_screen_t const screens[] = {
+    { "Arithmetic Series  Formula Solver", "arith arithmetic series sequence progression ap nth term sum", SC_FORM, XF_PURE, 0, 0, 0 },
+    { "Geometric Series  Formula Solver", "geom geometric series sequence progression gp ratio sum to infinity", SC_FORM, XF_PURE + 1, 0, 0, 0 },
+    { "Small Angles  Expansions", "small angle angles approx approximation approximate", SC_CALC, 1, 3, 0, 0 },
+    { "Maclaurin  Expansions", "maclaurin series expansion", SC_CALC, 1, 2, 0, 0 },
+    { "Binomial  Expansions", "binomial expansion expand", SC_CALC, 1, 0, 0, 0 },
+    { "By Parts  Integration Methods", "parts integration by integrate", SC_CALC, 0, 1, 0, 0 },
+    { "By Substitution  Integration Methods", "substitution integration integrate", SC_CALC, 0, 0, 0, 0 },
+    { "Show That  (Start, Target)", "show that prove hence", SC_CALC, 2, 0, 0, 0 },
+    { "Tangent, Normal  Graph Sketch", "tangent normal gradient line", SC_SAY, 0, 0,
+      "Graph&Table, Graph tab: TOOLS >", "Sketch > Tangent Line" },
+    { "Tangent, Normal  Param dy/dx", "tangent normal parametric gradient", SC_SAY, 0, 0,
+      "Graph&Table, a Param row: TOOLS >", "dy/dx, At T=: Tangent, Normal" },
+    { "Composite gf(x)  Function tab", "composite composition gf fg function of", SC_SAY, 0, 0,
+      "Graph&Table, Function tab: TOOLS >", "Composite (here: compose()" },
+    { "Range  Graph Solve", "range set of values", SC_SAY, 0, 0,
+      "Graph&Table, Graph tab: TOOLS >", "Graph Solve > Range" },
+    { "Behaviour of a sequence", "convergent divergent periodic increasing decreasing oscillating behaviour sequence", SC_SAY, 0, 0,
+      "Recursion, Table tab: TOOLS >", "Behaviour" },
+    { "Distance, closest point", "closest distance nearest point length", SC_SAY, 0, 0,
+      "Two points: no screen yet. A point", "to a line: vdist() in the Catalog" },
+    { "cot x = 1\xb9tan x", "cot cotangent", SC_TYPE, TOK_TAN, 0, 0, 0 },
+    { "sec x = 1\xb9" "cos x", "sec secant", SC_TYPE, TOK_COS, 0, 0, 0 },
+    { "cosec x = 1\xb9sin x", "cosec csc cosecant", SC_TYPE, TOK_SIN, 0, 0, 0 },
+};
+#define NSCREENS (int)(sizeof screens / sizeof *screens)
+#define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
+bool catalog_go_home;                       /* PFIX4: a screen opened from search was left with HOME */
+static int screen_score(int s, char const *q)
+{
+    int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q), w = find_in(screens[s].label, (int)strlen(screens[s].label), q);
+    return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;   /* 0: the label starts with q, as a command's name would */
+}
+
 /* How well item i answers q. 0: its text starts with q; 1, 2: a later word
    of it does, or q is inside it; 3: a word of its category name starts with
    q; 4: a keyword does; 5, 6: inside the name, inside a keyword; 255: no */
@@ -846,10 +886,17 @@ static int search_fill(char const *q, uint16_t *found)
     int n = 0;
     for(int i = 0; i < CAT_ITEMS; i++)
         score[i] = (i >= cat_letter[27] && i < CAT_ALG_FIRST) ? 255 : *q ? search_score(i, q) : 0;
-    for(int s = 0; s < SCORES; s++)
+    for(int s = 0; s < SCORES; s++) {
+        /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
+        for(int k = 0; *q && k < NSCREENS; k++) if(screens[k].kind != SC_SAY && s < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
         for(int pass = 0; pass < 2; pass++)
             for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
                 if(score[i] == s) found[n++] = (uint16_t)i;
+    }
+    for(int s = 0; s < SCORES; s++)         /* the ones that only say where: after every command */
+        for(int k = 0; *q && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
+    for(int k = 0; *q && k < NSCREENS; k++)  /* q only inside a word (TANGENT in cotangent): last */
+        if(screens[k].kind != SC_SAY && screen_score(k, q) == 5) found[n++] = (uint16_t)(SCREEN0 + k);
     return n;
 }
 
@@ -874,11 +921,14 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
         if(lit) popup_row(y, true, false, false);
         else if(i + 1 != sel && k < POP_ROWS - 1) popup_row(y, false, true, false);
         if(k == 0 && !lit) popup_row(y - PITCH, false, true, false);
+        if(item >= SCREEN0) snprintf(t, sizeof t, "%s", screens[item - SCREEN0].label);     /* PFIX4 */
+        else {
         int len = typed_len(item, &open);
         char const *name = item_name(item);
         if(len > 40) len = 40;
         memcpy(t, item_label(item), len);
         snprintf(t + len, sizeof t - len, "%s%s", name ? "  " : "", name ? name : "");
+        }
         label(44, y, lit ? OS_WHITE : OS_BLACK, t, n > POP_ROWS ? 340 : 344);
     }
     if(n > POP_ROWS) {
@@ -892,7 +942,7 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
 
 bool catalog_search(cursor_t *c)
 {
-    static uint16_t found[CAT_ITEMS];
+    static uint16_t found[CAT_ITEMS + NSCREENS];
     char q[12] = "";
     int nq = 0, n = 0, sel = 0, top = 0, picked = -1;
     bool fresh = true;
@@ -915,6 +965,23 @@ bool catalog_search(cursor_t *c)
         else if(l >= 0 && nq < 10) { q[nq++] = (char)('a' + l); q[nq] = 0; fresh = true; }
     }
     key_wait_release();
+    catalog_go_home = false;
+    if(picked >= SCREEN0) {                 /* PFIX4: a screen or a hint */
+        cat_screen_t const *sc = &screens[picked - SCREEN0];
+        if(sc->kind == SC_TYPE) {
+            m2_insert_char(c, '1'); m2_insert_char(c, 0xB9);
+            m2_insert_char(c, (uint16_t)sc->a); m2_insert_char(c, ')'); m2_left(c);
+        }
+        else if(sc->kind == SC_FORM) catalog_go_home = x_formula_form(sc->a);
+        else if(sc->kind == SC_CALC) {
+            expr_t *p = NULL;
+            catalog_go_home = xq_calc_form(sc->a, sc->b, &p);
+            if(p) { m2_insert_expr(c, p); m2_free(p); }
+        }
+        else popup_message3(sc->label, sc->l2, sc->l3, catalog_behind);
+        catalog_behind = NULL;
+        return true;
+    }
     catalog_behind = NULL;
     if(picked < 0) return false;
     hist_use(picked);

@@ -975,11 +975,96 @@ static void store_list(void)
     free(p);
 }
 
+/* PFIX4 (+ on): how a sequence behaves, in the words of the AQA multiple choice: from its first 500 terms
+   (the table worked out again from the first term, then put back). Convergent to L when the last terms
+   settle, oscillating when they alternate about L (or about 0 when divergent); increasing / decreasing;
+   periodic (period p); divergent when the terms grow without settling */
+static void fmt_limit(double L, double big, char *t, int size)
+{
+    if(fabs(L) < 1e-9 * (1 + big)) L = 0;
+    for(int q = 1; q <= 64; q++) {
+        double p = L * q;
+        if(fabs(p - round(p)) < 1e-7 * (1 + fabs(p)) && fabs(p) < 1e9) {
+            if(q == 1) snprintf(t, size, "%s%lld", round(p) < 0 ? "\x87" : "", (long long)fabs(round(p)));
+            else snprintf(t, size, "%s%lld/%d", round(p) < 0 ? "\x87" : "", (long long)fabs(round(p)), q);
+            return;
+        }
+    }
+    ev_num_text(round(L * 1e9) / 1e9, 10, (char)0x87, t, size);
+}
+static void classify(double const *v, int n, bool blew, char *l2, char *l3, int size)
+{
+    l2[0] = l3[0] = 0;
+    if(n < 4 && !blew) { snprintf(l2, size, "Too few terms to tell"); return; }
+    double big = 0;
+    for(int i = 0; i < n; i++) if(fabs(v[i]) > big) big = fabs(v[i]);
+    double tol = 1e-9 * (1 + big);
+    for(int p = 1; p <= 12 && !blew && n >= 3 * p; p++) {
+        bool ok = true;
+        for(int i = 0; i + p < n && ok; i++) ok = fabs(v[i + p] - v[i]) <= tol;
+        if(!ok) continue;
+        if(p == 1) snprintf(l2, size, "Constant");
+        else snprintf(l2, size, "Periodic (period %d)", p);
+        return;
+    }
+    bool inc = true, dec = true;
+    for(int i = 0; i + 1 < n; i++) {
+        double d = v[i + 1] - v[i];
+        if(i > 0 && fabs(d) <= tol && fabs(v[i] - v[n - 1]) <= tol) break;   /* reached its limit in doubles */
+        if(!(d > 0)) inc = false;
+        if(!(d < 0)) dec = false;
+    }
+    double L = v[n - 1];
+    bool conv = !blew && n >= 100;
+    for(int i = n - 20; conv && i < n; i++) conv = fabs(v[i] - L) <= 1e-7 * (1 + fabs(L));
+    double about = conv ? (fabs(L) < 1e-9 * (1 + big) ? 0 : L) : 0;
+    bool alt = true;
+    int seen = 0;
+    for(int i = 0; i + 1 < n && alt; i++) {
+        double a = v[i] - about, b = v[i + 1] - about;
+        if(conv && (fabs(a) <= 1e-12 * (1 + big) || fabs(b) <= 1e-12 * (1 + big))) break;
+        alt = a * b < 0;
+        seen++;
+    }
+    alt = alt && seen >= 3;
+    double first = 0;
+    for(int i = 0; i < n && i < 10; i++) if(fabs(v[i]) > first) first = fabs(v[i]);
+    bool div = blew || fabs(v[n - 1]) > 1e9 || fabs(v[n - 1]) > 1e3 * (1 + first)
+            || ((inc || dec) && fabs(v[n - 1] - v[n - 2]) >= 0.5 * fabs(v[1] - v[0]));
+    char a[32];
+    if(conv) { fmt_limit(L, big, a, sizeof a); snprintf(l2, size, "Convergent (to %s)", a); }
+    else if(div) snprintf(l2, size, "Divergent");
+    else snprintf(l2, size, "Not settled after %d terms", n);
+    snprintf(l3, size, "%s", inc ? "Increasing" : dec ? "Decreasing" : alt ? "Oscillating (sign alternates)" : "Neither increasing nor decreasing");
+    if(alt && conv && about != 0) snprintf(l3, size, "Oscillating (either side of it)");
+}
+static void behaviour(void)
+{
+    static double v[500];
+    int seq = rc_cols[0], n = 0, s0 = dom_start, e0 = dom_end;
+    bool blew = false;
+    dom_start = pure_general() ? (dom_start > 0 ? dom_start : 0) : rc_first;
+    dom_end = dom_start + 499;
+    char const *err = build_table();
+    for(int r = 0; !err && r < rc_rows && n < 500; r++) {
+        rc_cell_t c = rc_term(r, seq, false);
+        if(c.err || isnan(c.v) || isinf(c.v) || fabs(c.v) > 1e99) { blew = n > 3 && fabs(v[n - 1]) > 1e6; break; }
+        v[n++] = c.v;
+    }
+    dom_start = s0; dom_end = e0;
+    build_table();
+    char l1[32], l2[48], l3[48];
+    snprintf(l1, sizeof l1, "Behaviour of %c%s:", rc_type == RT_AB1 ? 'v' : 'u' + seq, SUB_N);
+    if(err) snprintf(l2, sizeof l2, "Cannot tell"), snprintf(l3, sizeof l3, "%s", err);
+    else classify(v, n, blew, l2, l3, sizeof l2);
+    popup_message3(l1, l2, l3, draw_table);
+}
+
 static void table_tools(void)
 {
     popitem_t it[10];
     int ids[10], n = 0;
-    enum { SWITCH, DOMAIN, POINTS, JOINED, WEB, PHASE, WINDOW, STORE, DEL };
+    enum { SWITCH, DOMAIN, POINTS, JOINED, WEB, PHASE, WINDOW, STORE, DEL, BEHAV };
 #define ITEM(id, label, flags) (it[n] = (popitem_t){ label, NULL, flags }, ids[n++] = id)
     bool phase = rc_type <= RT_N2 && rc_ncol >= 2;
     if(set_v[SI_TABLEGRAPH]) ITEM(SWITCH, "Switch Active Window", 0);
@@ -991,6 +1076,7 @@ static void table_tools(void)
     ITEM(WINDOW, "View Window", 0);
     ITEM(STORE, "Store List", 0);
     ITEM(DEL, "Delete", 0);
+    if(os_extras) ITEM(BEHAV, "Behaviour", 0);       /* PFIX4 */
 #undef ITEM
     int sel = 0;
 again:
@@ -1029,6 +1115,7 @@ again:
     }
     case WINDOW: rg_view_window(draw_table, false); break;
     case STORE: store_list(); break;
+    case BEHAV: behaviour(); break;
     case DEL: {
         static char const *const ok[2] = { "OK", "Cancel" };
         popup_ask_title_y = 49;
