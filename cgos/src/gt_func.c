@@ -821,7 +821,20 @@ os_next_t gt_run(void)
             if(r == 2) delete_all();
             if(r >= 10 && r < 17) built_in(fsel, r - 10);
             if(r == 20 && fsel >= 0 && fsel < frows()) linear_equation(fsel);      /* GT4 */
-            if(xq_home) { xq_home = false; gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }     /* HOMES4 */
+            if(xq_home) { m2_free(xq_draw_e); xq_draw_e = NULL; xq_home = false; gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }     /* HOMES4 */
+            if(xq_draw_e) {
+                /* PFIX2: Inverse / Composite > Draw: the answer in a new y= row, then the graph */
+                if(gt_nfn < NFUNC) {
+                    int i = gt_nfn++;
+                    gt_fn[i] = (func_t){ .e = xq_draw_e, .e2 = NULL, .on = true, .type = GT_Y, .rel = 0, .colour = GT_CYCLE[i % NCOL] };
+                    fsel = i;
+                    fn_save();
+                    gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear();
+                    if(!gt_show_vwin) gt_range_check();
+                }
+                else m2_free(xq_draw_e);
+                xq_draw_e = NULL;
+            }
             continue;
         }
         /* DEL and AC on the list ask first (measured) */

@@ -47,5 +47,6 @@ bool xq_linmodel(void (*behind)(void));
 bool xq_gt(int tool, int f, void (*behind)(void));
 /* set when a form's HOME could not be passed back (the caller's tools return nothing): go HOME */
 extern bool xq_home;
+extern struct expr *xq_draw_e;     /* PFIX2: Inverse / Composite > Draw: the y= row to add (the caller takes it) */
 
 #endif

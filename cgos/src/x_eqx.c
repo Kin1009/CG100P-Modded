@@ -60,7 +60,7 @@ enum { F_EQ, F_EXPR, F_NUM, F_ANGLE, F_WHOLE,
        F_HEAD,                  /* HOMES2: a heading over the rows after it (a point, a vector): not a field */
        F_GIVEN,                 /* HOMES2: what was typed elsewhere (the Polynomial editor's f(x)): shown, not edited */
        F_CHOICE };              /* HOMES3: one of the options in tag ('|' between them), picked from a list */
-enum { D_NONE, D_FROM, D_TO, D_STEPS, D_STRIPS, D_TERMS, D_POWER, D_ONE };       /* its value while it is empty */
+enum { D_NONE, D_FROM, D_TO, D_STEPS, D_STRIPS, D_TERMS, D_POWER, D_ONE, D_ALLX };       /* its value while it is empty */
 
 typedef struct {
     char const *name;           /* Casio codes, as shown */
@@ -90,6 +90,8 @@ enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
        X_ISUB, X_IPARTS, X_IFORM, X_IMEAN, X_IRMS, X_BINOM, X_BTERM, X_MACL, X_SMALL, X_KNOWN, X_RFORM, X_SHOW, X_VERIFY,
        /* HOMES4: Calculate (a+bi) > TOOLS > Complex Series; Recursion, Statistics and Graph&Table TOOLS */
        X_CIS, X_CISBIN, X_SUMS, X_INDUCT, X_LINMOD, X_TRANSF, X_RANGE, X_PCART, X_PAREA, X_PDIFF,
+       /* PFIX2: Graph&Table > Function tab > TOOLS: Inverse, Composite */
+       X_INVERSE, X_COMPOSE,
        X_COUNT };
 
 /* a point or vector: a heading, then x=, y=, z= (z empty: 2D) */
@@ -310,14 +312,19 @@ static form_t const forms[X_COUNT] = {
         { "To:", F_CHOICE, D_NONE, 0, "To: the graph it becomes,\ny=g(x)", NULL } } },
     [X_RANGE] = { "Range", "Range", 3, {
         { "Graph:", F_CHOICE, D_NONE, 0, "Graph: which function", NULL },
-        { "From=", F_NUM, D_NONE, 0, "From, To: the values of x", NULL },
-        { "To=", F_NUM, D_NONE, 0, NULL, NULL } } },
+        { "From=", F_NUM, D_ALLX, 1, "From, To: the values of x\n(empty: all real x that way)", NULL },
+        { "To=", F_NUM, D_ALLX, 1, NULL, NULL } } },
     [X_PCART] = { "Cartesian", "Parametric: Cartesian", 2, { PXY } },
     [X_PAREA] = { "Area", "Parametric: Area", 4, { PXY,
         { "From T=", F_NUM, D_NONE, 0, "From T, To T: the values of T\nat the ends", NULL },
         { "To T=", F_NUM, D_NONE, 0, NULL, NULL } } },
     [X_PDIFF] = { "dy/dx", "Parametric: dy/dx", 3, { PXY,
         { "At T=", F_NUM, D_NONE, 1, "At T: a value of T for the\ngradient and the point (empty: none)", NULL } } },
+    [X_INVERSE] = { "Inverse", "Inverse Function", 1, {           /* PFIX2 */
+        { "Graph:", F_CHOICE, D_NONE, 0, "Graph: the function f whose\ninverse is wanted", NULL } } },
+    [X_COMPOSE] = { "Composite", "Composite Function", 2, {       /* PFIX2 */
+        { "Outer (g):", F_CHOICE, D_NONE, 0, "Outer, g: the one done second.\ngf(x) means g(f(x))", NULL },
+        { "Inner (f):", F_CHOICE, D_NONE, 0, "Inner, f: the one done first,\nput in place of x in g", NULL } } },
 };
 static form_t tform;                    /* HOMES4: Transformation and Range, with the graphs as the options */
 static char transf_rev[620], transf_note[64];     /* UX7: Transformation the other way round */
@@ -600,6 +607,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             m2_clip_x(-1000, 1000);
         }
         else if(default_shown(f)) eq_put(x, y, OSF_MATH, fg, default_shown(f));
+        else if(f->def == D_ALLX) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: all real x)");      /* PFIX2 */
         else if(!f->optional) eq_put(x, y, OSF_MATH, fg, "?");
         put_unit(y, fg, unit_of(f));
         if(lit) pencil_at(y);
@@ -1161,9 +1169,9 @@ static bool execute(void)
     case X_SUMS: snprintf(cmd, sizeof cmd, "sumseries(%s,R,%s,%s)", a[0], a[1], a[2]); break;
     case X_INDUCT: snprintf(cmd, sizeof cmd, "induct(%s,%s)", a[0], a[1]); break;
     case X_LINMOD: snprintf(cmd, sizeof cmd, "linmodel(%d,(%s,%s),(%s,%s))", ch[which][0] + 1, a[1], a[2], a[3], a[4]); break;
-    case X_TRANSF: case X_RANGE: {
+    case X_TRANSF: case X_RANGE: case X_INVERSE: case X_COMPOSE: {
         char f[2][300];
-        for(int i = 0; i < (which == X_TRANSF ? 2 : 1); i++) {
+        for(int i = 0; i < (which == X_TRANSF || which == X_COMPOSE ? 2 : 1); i++) {
             expr_t const *e = gt_fn[tmap[ch[which][i]]].e;
             if(m2_empty(e)) { line = i; error("Missing Value", "That graph is empty"); return false; }
             m2_to_ascii(e, f[i], sizeof f[i]);
@@ -1177,7 +1185,10 @@ static bool execute(void)
             transf_trig = false;
             for(int i = 0; i < 2; i++) transf_trig |= strstr(f[i], "sin(") || strstr(f[i], "cos(") || strstr(f[i], "tan(");
         }
-        else snprintf(cmd, sizeof cmd, "fnrange(%s,%s,%s)", f[0], a[1], a[2]);
+        else if(which == X_INVERSE) snprintf(cmd, sizeof cmd, "inverse(%s)", f[0]);        /* PFIX2 */
+        else if(which == X_COMPOSE) snprintf(cmd, sizeof cmd, "compose(%s,%s)", f[0], f[1]);
+        else if(!a[1][0] && !a[2][0]) snprintf(cmd, sizeof cmd, "fnrange(%s)", f[0]);     /* PFIX2: empty: all real x that way */
+        else snprintf(cmd, sizeof cmd, "fnrange(%s,%s,%s)", f[0], a[1][0] ? a[1] : "-oo", a[2][0] ? a[2] : "oo");
         break; }
     case X_PCART: snprintf(cmd, sizeof cmd, "pcart(%s,%s)", a[0], a[1]); break;
     case X_PAREA: snprintf(cmd, sizeof cmd, "parea(%s,%s,%s,%s)", a[0], a[1], a[2], a[3]); break;
@@ -1320,6 +1331,66 @@ static void eq_rows(expr_t const *lhs, cx s, bool more)
     }
     show_asc = false;
     if(more) dots();
+}
+
+/* PFIX2: the Working's lines from cas_range_first on, as Result rows: notes in blue */
+static void add_row(char const *lab, cx v);
+static void add_wrapped(char const *t, bool blue);
+static void work_result_lines(void)
+{
+    static char const *const note[] = { "As x", "Undefined", "No ", "So ", "The ", "Least", "Greatest", "f is " };
+    for(int i = cas_range_first; i >= 0 && i < cas_work_n() && nrows < MAXR - 1; i++) {
+        char t[64];
+        work_line_text(i, t, sizeof t);
+        /* (1)/(2) as 1/2 */
+        for(char *p = t; (p = strchr(p, '\xb9')); p++) {
+            char *l = p - 1, *r = p + 1, *q;
+            if(l <= t || *l != ')' || *r != '(') continue;
+            char *lo = l - 1;
+            while(lo > t && *lo != '(' && *lo != ')' && *lo != ' ') lo--;
+            if(*lo != '(' || !(q = strchr(r + 1, ')')) || memchr(r + 1, '(', q - r - 1) || memchr(r + 1, ' ', q - r - 1)) continue;
+            /* "(A)" "÷" "(B)" -> "A/B" */
+            char tail[64];
+            snprintf(tail, sizeof tail, "%s", q + 1);
+            size_t la = l - lo - 1, lb = q - r - 1;
+            memmove(lo, lo + 1, la);
+            lo[la] = '/';
+            memmove(lo + la + 1, r + 1, lb);
+            snprintf(lo + la + 1 + lb, sizeof t - (lo + la + 1 + lb - t), "%s", tail);
+            p = lo;
+        }
+        bool blue = false;
+        for(unsigned k = 0; k < sizeof note / sizeof *note; k++) blue |= !strncmp(t, note[k], strlen(note[k]));
+        add_wrapped(t, blue);
+    }
+}
+/* PFIX2: what Draw puts in a y= row: the function and its domain (lo, hi: NAN for none) */
+static expr_t *draw_x;
+static double draw_lo, draw_hi;
+expr_t *xq_draw_e;
+static void set_draw(void)
+{
+    m2_free(draw_x);
+    draw_x = cas_draw_fn ? show(cas_draw_fn) : NULL;
+    draw_lo = cas_draw_lo ? cas_eval(cas_draw_lo, NULL) : NAN;
+    draw_hi = cas_draw_hi ? cas_eval(cas_draw_hi, NULL) : NAN;
+}
+static void make_draw(void)
+{
+    if(!draw_x) return;
+    xq_draw_e = m2_copy(draw_x, NULL, 0);
+    if(isnan(draw_lo) && isnan(draw_hi)) return;
+    /* no end that way: far past the View Window */
+    double w = fmax(fabs(gt_xmin), fabs(gt_xmax)), big = 10;
+    while(big < 100 * w && big < 1e9) big *= 10;
+    char t[64], l[24], h[24];
+    snprintf(l, sizeof l, "%.10g", isnan(draw_lo) ? -big : draw_lo);
+    snprintf(h, sizeof h, "%.10g", isnan(draw_hi) ? big : draw_hi);
+    for(char *p = l; *p; p++) if(*p == '-') *p = '\x87';
+    for(char *p = h; *p; p++) if(*p == '-') *p = '\x87';
+    snprintf(t, sizeof t, ",[%s,%s]", l, h);
+    cursor_t c = { xq_draw_e, xq_draw_e->n };
+    m2_insert_string(&c, t);
 }
 
 static bool run_cmd(char const *cmd)
@@ -1641,8 +1712,20 @@ static bool run_cmd(char const *cmd)
             cas_error = 0;
         }
         break;
-    case X_LINMOD: case X_RANGE: case X_PCART:
-        if(which == X_RANGE) add_text("For these x, the range is", true);
+    case X_RANGE:
+        /* PFIX2: the range as inequalities (one row each: "or" between), then the summary lines */
+        add_text(fv[1] || fv[2] ? "For these x, the range is" : "For all real x, the range is", true);
+        if(c_type(v) == C_LIST) for(int i = 0; i < c_n(v); i++) { if(i) add_text("or", true); add_row("", c_arg(v, i)); }
+        else add_row("", v);
+        work_result_lines();
+        break;
+    case X_INVERSE: case X_COMPOSE:
+        /* PFIX2: the lines from the Working's answer on; Draw graphs the answer with its domain */
+        set_draw();
+        if(cas_range_first < 0) add_row(which == X_INVERSE ? "f\xe5\xca(x)=" : "gf(x)=", c_type(v) == C_LIST ? c_arg(v, 0) : v);
+        work_result_lines();
+        break;
+    case X_LINMOD: case X_PCART:
         add_row("", cas_subst(v, 'X' - 'A', c_sym(S_X)));     /* y=3xåÂ: X as the x key types it */
         break;
     case X_BTERM: {
@@ -2198,8 +2281,11 @@ static bool result_screen(void)
         else if(k == K_TOOLS) {
             /* HOMES3: Form a DE's equation goes on to First Order */
             static popitem_t const it[2] = { { "Show Working", NULL, 0 }, { "Solve It", NULL, 0 } };
-            int r = popup_list("Tools", it, is_formed() && f_ok ? 2 : 1, 0, draw_result);
+            static popitem_t const itd[2] = { { "Show Working", NULL, 0 }, { "Draw", NULL, 0 } };      /* PFIX2 */
+            bool drw = (which == X_INVERSE || which == X_COMPOSE) && draw_x;
+            int r = popup_list("Tools", drw ? itd : it, drw || (is_formed() && f_ok) ? 2 : 1, 0, draw_result);
             if(r == 0) show_work();
+            if(r == 1 && drw) { make_draw(); return false; }
             if(r == 1) { want_solve = true; return false; }
         }
         else if(k == K_UP && res_first) res_first--;
@@ -2210,7 +2296,7 @@ static bool result_screen(void)
 static void enter_form(int w)
 {
     which = w;
-    form = w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE ? &tform : &forms[w];
+    form = w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
     fv = fx[w];
     line = off = 0;
     err_behind = NULL;
@@ -2284,7 +2370,7 @@ static bool run_form(int w)
         if(result) {
             if(result_screen()) return true;
             result = false;
-            if(want_solve || pasted) return false;
+            if(want_solve || pasted || xq_draw_e) return false;
         }
         draw_setup();
         dupdate();
@@ -2547,13 +2633,14 @@ bool xq_gt(int tool, int f, void (*behind)(void))
 {
     (void)behind;
     int w = X_TRANSF + tool;
-    if(tool <= 1) {
+    if(tool <= 1 || w == X_INVERSE || w == X_COMPOSE) {
         int at = graph_options(f);
         if(at < 0) { eq_error("No Graph", "Type a y= function first", behind); return false; }
         tform = forms[w];
-        for(int i = 0; i < (tool ? 1 : 2); i++) tform.f[i].tag = ttag;
+        for(int i = 0; i < (w == X_TRANSF || w == X_COMPOSE ? 2 : 1); i++) tform.f[i].tag = ttag;
         int n = choice_count(&tform.f[0]);
         ch[w][0] = at;
+        if(w == X_COMPOSE) { ch[w][0] = n > 1 ? 1 : 0; ch[w][1] = 0; }     /* PFIX2: gf = y2 of y1, as "gf" is written */
         if(!tool) {
             /* UX7: From is the first graph that is not the cursor row (y1), To the cursor row (the new graph) */
             ch[w][0] = n > 1 && at == 0 ? 1 : 0;

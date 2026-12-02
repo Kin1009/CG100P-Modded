@@ -290,22 +290,6 @@ cx cas_limit(cx f, int s, cx a)
     return 0;
 }
 
-/* the inverse of f (in s): y = f(x) solved for x, then written in x */
-cx cas_inverse(cx f, int s)
-{
-    int Y = s == 24 ? 25 : 24;
-    cas_work("Let Y =", f);
-    int e0 = cas_error;
-    cx sol = cas_solve(c_sub(f, c_sym(Y)), s);
-    if(cas_error || !sol || c_n(sol) < 1) { cas_error = e0; return 0; }
-    cx out[8];
-    int n = c_n(sol) < 8 ? c_n(sol) : 8;
-    cas_work("Make x the subject:", c_rel(R_EQ, c_sym(s), n == 1 ? c_arg(sol, 0) : sol));
-    for(int i = 0; i < n; i++) out[i] = cas_subst(c_arg(sol, i), Y, c_sym(s));
-    if(n > 1) cas_work("More than one: restrict the domain to choose", 0);
-    return n == 1 ? out[0] : c_list(out, n);
-}
-
 /* compound and multiple angles written out */
 static cx texp(cx a, int depth)
 {
@@ -1218,54 +1202,553 @@ int cas_induct(cx term, int r, cx formula, int n)
     return 1;
 }
 
-//--- Range on an interval (PG22) ---------------------------------------------------------------
+//--- Range on an interval (PG22); PFIX2: all real x, open ends, asymptotes, set notation ------------
 
-/* f's range for a <= x <= b: the end values and the stationary values
-   inside. 0 if f is not continuous there (*why says so) */
+/* PFIX2: the range of f for x in (a, b), a or b 0 = no end (all real x that way). The points
+   where f can turn or break (stationary points, zeros of a bottom, a root's or ln's inside)
+   cut the x-axis into pieces where f is continuous and monotonic; each piece gives the values
+   between its ends (the value where f is defined there, else the limit), the union of those
+   is the range. Every step is checked by values. */
+#define RG_MAXP 14
+#define RG_N (RG_MAXP + 2)
+#define INF_T "\x7f\x53"
+#define ARROW " \xe6\x91 "
+typedef struct { cx lo, hi; double lv, hv; bool lc, hc; } ivl_t;     /* lo / hi 0: no bound */
+static struct {
+    int n;                          /* nodes 0..n-1: the ends and the cut points */
+    cx x[RG_N]; double xv[RG_N];    /* x 0: an infinite end */
+    bool def[RG_N]; cx val[RG_N];   /* f defined there (an end: included) */
+    int lk[RG_N], rk[RG_N];         /* the limit from the left / right: 0 value, 1 +inf, -1 -inf, 2 none */
+    cx lv[RG_N], rv[RG_N];
+    bool piece[RG_N];               /* f defined between node i and i+1 */
+    ivl_t out[2 * RG_N]; int nout;  /* the range */
+    ivl_t dom[RG_N]; int ndom;      /* the domain (within a..b) */
+} RG;
+char const *cas_range_why;          /* why there is no range (the error line) */
+static cx rg_mask;                  /* also undefined where this is (a composite's inner function), or 0 */
+int cas_range_first = -1;           /* the first Working line of the summary (the Result shows from it) */
+cx cas_draw_fn, cas_draw_lo, cas_draw_hi;
+
+static double f_at(cx f, int s, double x)
+{
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    sv[s] = x;
+    return cas_eval(f, sv);
+}
+static bool rg_same(double a, double b) { return isfinite(a) && isfinite(b) ? fabs(a - b) <= 1e-9 * (1 + fabs(a) + fabs(b)) : a == b; }
+
+/* the real roots of e = 0 into pts (no Working) */
+static void rg_roots(cx e, int s, cx *pts, int *n)
+{
+    int e0 = cas_error, w0 = cas_work_n();
+    cx sol = c_free_of(e, s) ? 0 : cas_solve(e, s);
+    cas_work_trim(w0);
+    if(cas_error || !sol || c_type(sol) != C_LIST) { cas_error = e0; return; }
+    for(int i = 0; i < c_n(sol) && *n < RG_MAXP; i++) {
+        cx r = c_arg(sol, i);
+        if(c_type(r) == C_REL || !c_free_of(r, S_I) || cas_main_symbol(r) >= 0 || !isfinite(cas_eval(r, NULL))) continue;
+        pts[(*n)++] = r;
+    }
+}
+/* where f can break: a bottom's zeros, a root's or ln's inside at 0 */
+static void rg_sing(cx e, int s, cx *pts, int *n, int depth)
+{
+    if(depth > 12 || c_free_of(e, s)) return;
+    int64_t p, q;
+    if(c_type(e) == C_POW && c_rational(c_arg(e, 1), &p, &q) && (p < 0 || q != 1)) rg_roots(c_arg(e, 0), s, pts, n);
+    if(c_type(e) == C_FN && c_kind(e) == F_LN) rg_roots(c_arg(e, 0), s, pts, n);
+    for(int i = 0; i < c_n(e); i++) rg_sing(c_arg(e, i), s, pts, n, depth + 1);
+}
+
+/* f as x -> p from one side (side -1 from the left, 1 from the right; p infinite: x -> p) */
+static int rg_side(cx f, int s, double p, int side, double *L)
+{
+    double v[4];
+    for(int i = 0; i < 4; i++) {
+        double x = isfinite(p) ? p + side * fmax(1, fabs(p)) * pow(10, -3 - 2 * i) : p > 0 ? pow(10, 2 + 2 * i) : -pow(10, 2 + 2 * i);
+        v[i] = f_at(f, s, x);
+    }
+    if(isinf(v[3]) && !isnan(v[2])) return v[3] > 0 ? 1 : -1;
+    if(!isfinite(v[1]) || !isfinite(v[2]) || !isfinite(v[3])) return 2;
+    double d1 = v[2] - v[1], d2 = v[3] - v[2];
+    if(fabs(d2) <= 1e-6 * (1 + fabs(v[3]))) { *L = v[3]; return 0; }
+    if((d1 > 0) == (d2 > 0) && fabs(d2) >= 0.5 * fabs(d1)) return d2 > 0 ? 1 : -1;
+    return 2;
+}
+/* the limit's exact value where it can (else the decimal) */
+static cx rg_limval(cx f, int s, cx at, double p, double L, int side)
+{
+    int e0 = cas_error, w0 = cas_work_n();
+    cx r = 0;
+    if(at) r = cas_limit(f, s, at);
+    else { int st = 2; r = cas_limit_inf(f, s, side, &st); if(st) r = 0; }
+    if(cas_error || (r && !(fabs(cas_eval(r, NULL) - L) <= 1e-6 * (1 + fabs(L))))) { cas_error = e0; r = 0; }
+    if(!r && at) { r = cas_limit_num(f, s, at); if(cas_error || (r && !(fabs(cas_eval(r, NULL) - L) <= 1e-6 * (1 + fabs(L))))) { cas_error = e0; r = 0; } }
+    cas_work_trim(w0);
+    (void)p;
+    if(!r) {
+        if(fabs(L) < 1e-6) L = 0;
+        if(fabs(L - round(L)) < 1e-6 * (1 + fabs(L))) L = round(L);
+        if(L == floor(L) && fabs(L) < 1e9) r = c_int((int64_t)L);
+        else r = c_flt(L);
+    }
+    return r;
+}
+
+/* an end of a piece: node i seen from the side (1: from the right of it, -1 from the left) */
+static bool rg_end(int i, int side, cx *v, double *d, bool *closed)
+{
+    if(RG.def[i]) { *v = RG.val[i]; *d = cas_eval(*v, NULL); *closed = true; return true; }
+    int k = side > 0 ? RG.rk[i] : RG.lk[i];
+    *closed = false;
+    if(k == 0) { *v = side > 0 ? RG.rv[i] : RG.lv[i]; *d = cas_eval(*v, NULL); return true; }
+    if(k == 1 || k == -1) { *v = 0; *d = k * INFINITY; return true; }
+    return false;
+}
+
+static int ivl_cmp(ivl_t const *a, ivl_t const *b)
+{
+    if(a->lv != b->lv && !rg_same(a->lv, b->lv)) return a->lv < b->lv ? -1 : 1;
+    return a->lc == b->lc ? 0 : a->lc ? -1 : 1;
+}
+/* sorted and joined where they meet */
+static int ivl_merge(ivl_t *v, int n)
+{
+    for(int i = 1; i < n; i++) for(int j = i; j > 0 && ivl_cmp(&v[j], &v[j - 1]) < 0; j--) { ivl_t t = v[j]; v[j] = v[j - 1]; v[j - 1] = t; }
+    int m = 0;
+    for(int i = 0; i < n; i++) {
+        if(m) {
+            ivl_t *c = &v[m - 1];
+            bool meet = v[i].lv < c->hv && !rg_same(v[i].lv, c->hv);
+            if(!meet && rg_same(v[i].lv, c->hv) && (c->hc || v[i].lc)) meet = true;
+            if(meet) {
+                if(v[i].hv > c->hv && !rg_same(v[i].hv, c->hv)) { c->hi = v[i].hi; c->hv = v[i].hv; c->hc = v[i].hc; }
+                else if(rg_same(v[i].hv, c->hv)) c->hc |= v[i].hc;
+                continue;
+            }
+        }
+        v[m++] = v[i];
+    }
+    return m;
+}
+
+static bool rg_fail(char const *why) { cas_range_why = why; return false; }
+
+/* the analysis (no Working lines) */
+static bool rg_run2(cx f, int s, cx a, cx b);
+static bool rg_run(cx f, int s, cx a, cx b)
+{
+    int w0 = cas_work_n();
+    bool ok = rg_run2(f, s, a, b);
+    cas_work_trim(w0);
+    return ok;
+}
+static bool rg_run2(cx f, int s, cx a, cx b)
+{
+    memset(&RG, 0, sizeof RG);
+    double av = a ? cas_eval(a, NULL) : -INFINITY, bv = b ? cas_eval(b, NULL) : INFINITY;
+    if((a && !isfinite(av)) || (b && !isfinite(bv))) return rg_fail("From and To: numbers, or empty");
+    if(!(av < bv)) return rg_fail("From must be less than To");
+    for(int q = 0; q <= S_X; q++)
+        if(q != s && !c_free_of(f, q)) return rg_fail("f has a letter as well as x");
+    cx pts[RG_MAXP];
+    int np = 0, e0 = cas_error;
+    cx d1 = cas_simplify(cas_diff(f, s));
+    if(cas_error || !d1) { cas_error = e0; return rg_fail("No derivative found"); }
+    rg_roots(zero_part(d1, s), s, pts, &np);
+    rg_sing(f, s, pts, &np, 0);
+    rg_sing(d1, s, pts, &np, 0);
+    if(rg_mask) rg_sing(rg_mask, s, pts, &np, 0);
+    /* the nodes: a, the points inside in order, b */
+    int n = 0;
+    RG.x[n] = a; RG.xv[n++] = av;
+    for(int pass = 0; pass < np; pass++) {
+        int best = -1; double bvv = INFINITY;
+        for(int i = 0; i < np; i++) {
+            if(!pts[i]) continue;
+            double v = cas_eval(pts[i], NULL);
+            if(!(v > av) || !(v < bv) || rg_same(v, av) || rg_same(v, bv)) { pts[i] = 0; continue; }
+            if(v < bvv) { bvv = v; best = i; }
+        }
+        if(best < 0) break;
+        if(!rg_same(bvv, RG.xv[n - 1]) && n < RG_N - 1) { RG.x[n] = pts[best]; RG.xv[n++] = bvv; }
+        pts[best] = 0;
+    }
+    RG.x[n] = b; RG.xv[n++] = bv;
+    RG.n = n;
+    for(int i = 0; i < n; i++) {
+        double p = RG.xv[i];
+        RG.lk[i] = RG.rk[i] = 2;
+        if(RG.x[i]) {
+            e0 = cas_error;
+            bool und = cas_undefined_at(f, s, RG.x[i]) || (rg_mask && !isfinite(f_at(rg_mask, s, p)));
+            cx v = und ? 0 : cas_simplify(cas_subst(f, s, RG.x[i]));
+            if(cas_error) { cas_error = e0; v = 0; }
+            if(v && cas_main_symbol(v) < 0 && isfinite(cas_eval(v, NULL)) && c_free_of(v, S_INF)) { RG.def[i] = true; RG.val[i] = v; continue; }
+        }
+        double L = 0;
+        if(i > 0) { RG.lk[i] = rg_side(f, s, p, isfinite(p) ? -1 : 1, &L); if(!RG.lk[i]) RG.lv[i] = rg_limval(f, s, RG.x[i], p, L, 1); }
+        if(i < n - 1) { RG.rk[i] = rg_side(f, s, p, isfinite(p) ? 1 : -1, &L); if(!RG.rk[i]) RG.rv[i] = rg_limval(f, s, RG.x[i], p, L, -1); }
+    }
+    /* each piece: defined at its middle?, its values, checked by values inside */
+    int no = 0, nd = 0;
+    for(int i = 0; i + 1 < n; i++) {
+        double l = RG.xv[i], r = RG.xv[i + 1];
+        double sx[25];
+        for(int j = 0; j < 25; j++) {
+            double t = (j + 0.5) / 25;
+            if(isfinite(l) && isfinite(r)) sx[j] = l + (r - l) * t;
+            else if(isfinite(l)) sx[j] = l + pow(2, j - 8) * fmax(1, fabs(l));
+            else if(isfinite(r)) sx[j] = r - pow(2, j - 8) * fmax(1, fabs(r));
+            else sx[j] = (j & 1 ? 1 : -1) * pow(2, j / 2 - 4);
+        }
+        int fin = 0;
+        for(int j = 0; j < 25; j++) fin += isfinite(f_at(f, s, sx[j])) && (!rg_mask || isfinite(f_at(rg_mask, s, sx[j])));
+        if(!fin) continue;
+        if(fin < 25) return rg_fail("f is undefined in places");
+        RG.piece[i] = true;
+        cx v1, v2; double d1v, d2v; bool c1, c2;
+        if(!rg_end(i, 1, &v1, &d1v, &c1) || !rg_end(i + 1, -1, &v2, &d2v, &c2)) return rg_fail("f has no limit at an end: give From, To");
+        ivl_t *o = &RG.out[no++];
+        if(d1v <= d2v) *o = (ivl_t){ v1, v2, d1v, d2v, c1, c2 };
+        else *o = (ivl_t){ v2, v1, d2v, d1v, c2, c1 };
+        if(!isfinite(o->lv)) o->lo = 0;
+        if(!isfinite(o->hv)) o->hi = 0;
+        for(int j = 0; j < 25; j++) {
+            double v = f_at(f, s, sx[j]), tol = 1e-6 * (1 + fabs(v));
+            if(v < o->lv - tol || v > o->hv + tol) return rg_fail("f turns where it cannot be found");
+        }
+        if(nd && RG.dom[nd - 1].hv == l && (RG.def[i] || RG.dom[nd - 1].hc)) { RG.dom[nd - 1].hi = RG.x[i + 1]; RG.dom[nd - 1].hv = r; RG.dom[nd - 1].hc = RG.def[i + 1]; }
+        else RG.dom[nd++] = (ivl_t){ RG.x[i], RG.x[i + 1], l, r, RG.def[i], RG.def[i + 1] };
+    }
+    for(int i = 0; i < n; i++) {          /* a point on its own (both sides undefined) */
+        if(!RG.def[i] || (i && RG.piece[i - 1]) || (i + 1 < n && RG.piece[i])) continue;
+        double v = cas_eval(RG.val[i], NULL);
+        RG.out[no++] = (ivl_t){ RG.val[i], RG.val[i], v, v, true, true };
+        RG.dom[nd++] = (ivl_t){ RG.x[i], RG.x[i], RG.xv[i], RG.xv[i], true, true };
+    }
+    if(!no) return rg_fail(a || b ? "f is undefined from From to To" : "f is undefined for every x");
+    RG.nout = ivl_merge(RG.out, no);
+    RG.ndom = ivl_merge(RG.dom, nd);
+    return true;
+}
+
+/* text with values: \x06 k marks ref k (cas_work_text) */
+typedef struct { char t[160]; cx r[10]; int nr; } tb_t;
+static void tb(tb_t *b, char const *s) { size_t l = strlen(b->t); snprintf(b->t + l, sizeof b->t - l, "%s", s); }
+static void tbv(tb_t *b, cx v)
+{
+    if(b->nr >= 10) return;
+    char m[3] = { 6, (char)('0' + b->nr), 0 };
+    b->r[b->nr++] = v;
+    tb(b, m);
+}
+static void tb_ineq(tb_t *b, ivl_t const *v, char const *V)
+{
+    if(!v->lo && !v->hi) { tb(b, V); tb(b, " any real value"); return; }
+    if(v->lo && v->hi && rg_same(v->lv, v->hv)) { tb(b, V); tb(b, " = "); tbv(b, v->lo); return; }
+    if(!v->hi) { tb(b, V); tb(b, v->lc ? " \x12 " : " > "); tbv(b, v->lo); return; }
+    if(!v->lo) { tb(b, V); tb(b, v->hc ? " \x10 " : " < "); tbv(b, v->hi); return; }
+    tbv(b, v->lo); tb(b, v->lc ? " \x10 " : " < "); tb(b, V); tb(b, v->hc ? " \x10 " : " < "); tbv(b, v->hi);
+}
+static void tb_list(tb_t *b, ivl_t const *v, int n, char const *V)
+{
+    for(int i = 0; i < n; i++) { if(i) tb(b, " or "); tb_ineq(b, &v[i], V); }
+}
+static void tb_interval(tb_t *b, ivl_t const *v)
+{
+    if(v->lo && v->hi && rg_same(v->lv, v->hv)) { tb(b, "{"); tbv(b, v->lo); tb(b, "}"); return; }
+    tb(b, v->lo && v->lc ? "[" : "(");
+    if(v->lo) tbv(b, v->lo); else tb(b, "\x87" INF_T);
+    tb(b, ", ");
+    if(v->hi) tbv(b, v->hi); else tb(b, INF_T);
+    tb(b, v->hi && v->hc ? "]" : ")");
+}
+static void tb_put(char const *label, tb_t *b) { cas_work_text(label, b->t, b->r, b->nr); }
+
+/* "As x -> 0+, f(x) -> inf" */
+static void rg_limit_line(int i, int side, char const *fname)
+{
+    int k = side > 0 ? RG.rk[i] : RG.lk[i];
+    if(k == 2) return;
+    tb_t b = { "", {0}, 0 };
+    tb(&b, "As x" ARROW);
+    if(!RG.x[i]) tb(&b, RG.xv[i] > 0 ? INF_T : "\x87" INF_T);
+    else { tbv(&b, RG.x[i]); tb(&b, side > 0 ? "\xe5\xcb" : "\xe5\xcc"); }
+    tb(&b, ", "); tb(&b, fname); tb(&b, ARROW);
+    if(k == 1) tb(&b, INF_T);
+    else if(k == -1) tb(&b, "\x87" INF_T);
+    else tbv(&b, side > 0 ? RG.rv[i] : RG.lv[i]);
+    tb_put("", &b);
+}
+
+/* where the least (hi 0) or greatest (hi 1) value is */
+static void rg_extreme_line(int hi, char const *fname, char const *sname)
+{
+    ivl_t const *v = &RG.out[hi ? RG.nout - 1 : 0];
+    cx w = hi ? v->hi : v->lo;
+    bool cl = hi ? v->hc : v->lc;
+    tb_t b = { "", {0}, 0 };
+    if(!w) { tb_put(hi ? "No upper bound" : "No lower bound", &b); return; }
+    if(!cl) {
+        tb(&b, hi ? "No greatest value: " : "No least value: "); tb(&b, fname); tb(&b, " never reaches "); tbv(&b, w);
+        tb_put("", &b);
+        return;
+    }
+    double d = cas_eval(w, NULL);
+    for(int i = 0; i < RG.n; i++) {
+        if(!RG.def[i] || !rg_same(cas_eval(RG.val[i], NULL), d)) continue;
+        tb(&b, hi ? "Greatest value at x = " : "Least value at x = "); tbv(&b, RG.x[i]); tb(&b, ": "); tb(&b, sname); tb(&b, " = "); tbv(&b, w);
+        tb_put("", &b);
+        return;
+    }
+}
+
+/* the range as relations: 5 <= f(x) <= 6, f(x) >= 5, a list when there are gaps */
+static cx rg_relation(ivl_t const *v)
+{
+    cx F = c_sym(S_F0);
+    if(!v->lo && !v->hi) return c_rel(R_LT, c_rel(R_LT, c_neg(c_sym(S_INF)), F), c_sym(S_INF));
+    if(v->lo && v->hi && rg_same(v->lv, v->hv)) return c_rel(R_EQ, F, v->lo);
+    if(!v->hi) return c_rel(v->lc ? R_GE : R_GT, F, v->lo);
+    if(!v->lo) return c_rel(v->hc ? R_LE : R_LT, F, v->hi);
+    return c_rel(v->hc ? R_LE : R_LT, c_rel(v->lc ? R_LE : R_LT, v->lo, F), v->hi);
+}
+static cx rg_result(void)
+{
+    cx r[2 * RG_N];
+    for(int i = 0; i < RG.nout; i++) r[i] = rg_relation(&RG.out[i]);
+    return RG.nout == 1 ? r[0] : c_list(r, RG.nout);
+}
+
+/* the summary lines: the range three ways, least / greatest, open ends, gaps */
+static void rg_summary(char const *fname, char const *sname, bool ends_given)
+{
+    tb_t b = { "", {0}, 0 };
+    tb(&b, "{y : ");
+    for(int i = 0; i < RG.nout; i++) {
+        if(i) tb(&b, "} \xe6\xc3 {y : ");
+        if(!RG.out[i].lo && !RG.out[i].hi) tb(&b, "y any real value");
+        else tb_ineq(&b, &RG.out[i], "y");
+    }
+    tb(&b, "}");
+    tb_put("Set notation:", &b);
+    memset(&b, 0, sizeof b);
+    for(int i = 0; i < RG.nout; i++) { if(i) tb(&b, " \xe6\xc3 "); tb_interval(&b, &RG.out[i]); }
+    tb_put("Interval:", &b);
+    rg_extreme_line(0, sname, sname);
+    rg_extreme_line(1, sname, sname);
+    /* the given ends where f is undefined: left out */
+    int nu = 0, ui[2];
+    if(ends_given) {
+        if(RG.x[0] && !RG.def[0]) ui[nu++] = 0;
+        if(RG.x[RG.n - 1] && !RG.def[RG.n - 1]) ui[nu++] = RG.n - 1;
+    }
+    if(nu) {
+        memset(&b, 0, sizeof b);
+        tb(&b, "f is undefined at x = "); tbv(&b, RG.x[ui[0]]);
+        if(nu > 1) { tb(&b, " and x = "); tbv(&b, RG.x[ui[1]]); }
+        tb_put("", &b);
+        memset(&b, 0, sizeof b);
+        tb(&b, "The range is for ");
+        tb_ineq(&b, &RG.dom[0], "x");
+        tb_put("", &b);
+    }
+    for(int i = 0; i < RG.n; i++) {
+        if(RG.def[i]) continue;
+        if(i > 0 && RG.piece[i - 1]) rg_limit_line(i, -1, fname);
+        if(i + 1 < RG.n && RG.piece[i]) rg_limit_line(i, 1, fname);
+    }
+    for(int i = 0; i + 1 < RG.n; i++) {
+        if(RG.piece[i]) continue;
+        memset(&b, 0, sizeof b);
+        ivl_t g = { RG.x[i], RG.x[i + 1], RG.xv[i], RG.xv[i + 1], !RG.def[i], !RG.def[i + 1] };
+        tb(&b, "Undefined for "); tb_ineq(&b, &g, "x");
+        tb_put("", &b);
+    }
+}
+
+/* f's range for a <= x <= b (0: no end that way). 0 when there is none (cas_range_why says why) */
 cx cas_fnrange(cx f, int s, cx a, cx b)
 {
-    double av = cas_eval(a, NULL), bv = cas_eval(b, NULL), sv[S_COUNT];
-    if(!(av < bv)) return 0;
-    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
-    double prev = NAN;
-    for(int i = 0; i <= 400; i++) {
-        sv[s] = av + (bv - av) * i / 400;
-        double v = cas_eval(f, sv);
-        if(!isfinite(v) || (i && fabs(v - prev) > 1e6)) {
-            cas_work("Not continuous on the interval: no range from end values", 0);
-            return 0;
-        }
-        prev = v;
-    }
-    cx cand[10], at[10];
-    int n = 0;
-    at[n] = a; cand[n++] = cas_simplify(cas_subst(f, s, a));
-    at[n] = b; cand[n++] = cas_simplify(cas_subst(f, s, b));
-    cas_work("At x=", a); cas_work("f(x)=", cand[0]);
-    cas_work("At x=", b); cas_work("f(x)=", cand[1]);
+    cas_range_why = NULL;
+    cas_range_first = -1;
+    if(!rg_run(f, s, a, b)) return 0;
+    /* the method: the ends, dy/dx, the stationary points */
+    if(a && RG.def[0]) { cas_work("At x=", a); cas_work("f(x)=", RG.val[0]); }
+    if(b && RG.def[RG.n - 1]) { cas_work("At x=", b); cas_work("f(x)=", RG.val[RG.n - 1]); }
     cx d1 = cas_simplify(cas_diff(f, s));
-    int e0 = cas_error;
-    cx sol = cas_solve(zero_part(d1, s), s);
-    if(cas_error || !sol || c_type(sol) != C_LIST) { cas_error = e0; sol = 0; }
     cas_work("dy/dx=", d1);
-    for(int i = 0; sol && i < c_n(sol) && n < 10; i++) {
-        cx r = c_arg(sol, i);
-        double rv = cas_eval(r, NULL);
-        if(!c_free_of(r, S_I) || !(rv > av && rv < bv)) continue;
-        at[n] = r; cand[n] = cas_simplify(cas_subst(f, s, r));
-        cas_work("Stationary at x=", r); cas_work("f(x)=", cand[n]);
-        n++;
+    for(int i = 1; i + 1 < RG.n; i++) {
+        if(!RG.def[i]) continue;
+        double g = f_at(d1, s, RG.xv[i]);
+        if(!(fabs(g) < 1e-9)) continue;
+        cas_work("Stationary at x=", RG.x[i]); cas_work("f(x)=", RG.val[i]);
     }
-    int lo = 0, hi = 0;
-    for(int i = 1; i < n; i++) {
-        if(cas_eval(cand[i], NULL) < cas_eval(cand[lo], NULL)) lo = i;
-        if(cas_eval(cand[i], NULL) > cas_eval(cand[hi], NULL)) hi = i;
-    }
-    (void)at;
-    cas_work("Least value:", cand[lo]);
-    cas_work("Greatest value:", cand[hi]);
+    cas_range_first = cas_work_n();
+    rg_summary("f(x)", "f", a || b);
     cas_slot_name[0] = "f(x)";
-    return c_rel(R_LE, c_rel(R_LE, cand[lo], c_sym(S_F0)), cand[hi]);
+    return rg_result();
+}
+
+/* PFIX2: the domain lines and the range of a function made here (inverse, composite) */
+static void rg_domain_line(char const *label)
+{
+    tb_t b = { "", {0}, 0 };
+    if(RG.ndom == 1 && !RG.dom[0].lo && !RG.dom[0].hi) tb(&b, "all real x");
+    else tb_list(&b, RG.dom, RG.ndom, "x");
+    tb_put(label, &b);
+}
+static void rg_range_line(char const *label, char const *V)
+{
+    tb_t b = { "", {0}, 0 };
+    if(RG.nout == 1 && !RG.out[0].lo && !RG.out[0].hi) { tb(&b, "all real values"); }
+    else tb_list(&b, RG.out, RG.nout, V);
+    tb_put(label, &b);
+}
+
+/* PFIX2: k*sqrt(u) with k rational -> sqrt(k^2 u) when that has whole-number coefficients (sqrt(4x-20)/2 -> sqrt(x-5)) */
+static cx tidy_root(cx g, int s)
+{
+    if(c_type(g) == C_ADD) {
+        int n = c_n(g);
+        cx v[n];
+        for(int i = 0; i < n; i++) v[i] = tidy_root(c_arg(g, i), s);
+        return c_sum(v, n);
+    }
+    cx k = ONE, r = g;
+    if(c_type(g) == C_MUL && c_n(g) == 2 && c_type(c_arg(g, 0)) == C_NUM) { k = c_arg(g, 0); r = c_arg(g, 1); }
+    int64_t p, q;
+    if(c_type(r) != C_POW || !c_rational(c_arg(r, 1), &p, &q) || p != 1 || q != 2 || !c_rational(k, &p, &q) || c_is(k, 1) || c_is(k, -1)) return g;
+    int e0 = cas_error;
+    cx u = cas_expand(c_mul(c_powi(c_rational(k, &p, &q) && p < 0 ? c_neg(k) : k, 2), c_arg(r, 0)));
+    cx co[8];
+    int d = cas_poly(u, s, co, 7);
+    if(cas_error || d < 0) { cas_error = e0; return g; }
+    for(int i = 0; i <= d; i++) if(!c_integer(co[i], &p)) return g;
+    cx t = c_sqrt(u);
+    return c_rational(k, &p, &q) && p < 0 ? c_neg(t) : t;
+}
+
+/* the inverse of f (in s): y = f(x) solved for x, then written in x. PFIX2: its domain (the range of f);
+   when f is many-to-one: two x with the same f(x), and the inverse on each side of the turning point */
+cx cas_inverse(cx f, int s)
+{
+    int Y = s == 24 ? 25 : 24;
+    cas_range_first = -1;
+    cas_draw_fn = cas_draw_lo = cas_draw_hi = 0;
+    cas_work("Let Y =", f);
+    int e0 = cas_error;
+    cx sol = cas_solve(c_sub(f, c_sym(Y)), s);
+    if(cas_error || !sol || c_n(sol) < 1) { cas_error = e0; return 0; }
+    cx out[8];
+    int n = c_n(sol) < 8 ? c_n(sol) : 8;
+    for(int i = 0; i < n; i++) out[i] = tidy_root(cas_subst(c_arg(sol, i), Y, c_sym(s)), s);
+    cx shown_sol[8];
+    for(int i = 0; i < n; i++) shown_sol[i] = cas_subst(out[i], s, c_sym(Y));
+    cas_work("Make x the subject:", c_rel(R_EQ, c_sym(s), n == 1 ? shown_sol[0] : c_list(shown_sol, n)));
+    cas_range_first = cas_work_n();
+    if(n == 1) {
+        cas_draw_fn = out[0];
+        /* the domain of the inverse is the range of f */
+        int w0 = cas_work_n();
+        if(rg_run(f, s, 0, 0) && !(RG.nout == 1 && !RG.out[0].lo && !RG.out[0].hi)) {
+            cas_work_trim(w0);
+            tb_t b = { "", {0}, 0 };
+            tb(&b, "f\xe5\xca(x) = "); tbv(&b, out[0]); tb(&b, ", "); tb_list(&b, RG.out, RG.nout, "x");
+            tb_put("", &b);
+            cas_work_text("The domain of f\xe5\xca is the range of f", "", NULL, 0);
+            cx r[2] = { out[0], rg_relation(&RG.out[0]) };
+            if(RG.nout == 1) { cas_draw_lo = RG.out[0].lo; cas_draw_hi = RG.out[0].hi; r[1] = cas_subst(r[1], S_F0, c_sym(s)); return c_list(r, 2); }
+            return out[0];
+        }
+        cas_work_trim(w0);
+        tb_t b = { "", {0}, 0 };
+        tb(&b, "f\xe5\xca(x) = "); tbv(&b, out[0]);
+        tb_put("", &b);
+        return out[0];
+    }
+    /* more than one x for a y: not one-to-one */
+    int w0 = cas_work_n();
+    cx x0 = 0, x1 = 0, y0 = 0;
+    for(int t = 1; t <= 4 && !x0; t++) {
+        cx xt = c_int(t);
+        e0 = cas_error;
+        cx yt = cas_simplify(cas_subst(f, s, xt));
+        if(cas_error || !yt || !isfinite(cas_eval(yt, NULL))) { cas_error = e0; continue; }
+        for(int j = 0; j < n && !x0; j++) {
+            cx xo = cas_simplify(cas_subst(out[j], s, yt));
+            double v = cas_error ? NAN : cas_eval(xo, NULL);
+            if(cas_error) { cas_error = e0; continue; }
+            if(isfinite(v) && !rg_same(v, t) && rg_same(f_at(f, s, v), cas_eval(yt, NULL))) {
+                x0 = v < t ? xo : xt; x1 = v < t ? xt : xo; y0 = yt;
+            }
+        }
+    }
+    cas_work_trim(w0);
+    cx pts[RG_MAXP];
+    int np = 0;
+    cx d1 = cas_simplify(cas_diff(f, s));
+    if(!cas_error && d1) rg_roots(zero_part(d1, s), s, pts, &np);
+    cas_error = e0;
+    if(x0) {
+        tb_t b = { "", {0}, 0 };
+        tb(&b, "f(");  tbv(&b, x0); tb(&b, ") = f("); tbv(&b, x1); tb(&b, ") = "); tbv(&b, y0);
+        tb_put("f is not one-to-one:", &b);
+        cas_work_text("So f has no inverse for all real x", "", NULL, 0);
+    }
+    if(np == 1) {
+        /* each side of the turning point: one branch, the domain of the inverse = the range of f there */
+        cx c = pts[0], keep = 0, keepdom = 0;
+        double cv = cas_eval(c, NULL);
+        for(int side = 1; side >= -1; side -= 2) {
+            if(!rg_run(f, s, side > 0 ? c : 0, side > 0 ? 0 : c) || RG.nout != 1) continue;
+            double xt = cv + side, yt = f_at(f, s, xt);
+            for(int j = 0; j < n; j++) {
+                if(!rg_same(f_at(out[j], s, yt), xt)) continue;
+                tb_t b = { "", {0}, 0 };
+                tb(&b, side > 0 ? "On x \x12 " : "On x \x10 "); tbv(&b, c); tb(&b, ": f\xe5\xca(x) = "); tbv(&b, out[j]);
+                tb(&b, ", "); tb_ineq(&b, &RG.out[0], "x");
+                tb_put("", &b);
+                if(!keep) { keep = out[j]; keepdom = cas_subst(rg_relation(&RG.out[0]), S_F0, c_sym(s)); cas_draw_fn = keep; cas_draw_lo = RG.out[0].lo; cas_draw_hi = RG.out[0].hi; }
+                break;
+            }
+        }
+        if(keep) { cx r[2] = { keep, keepdom }; return c_list(r, 2); }
+    }
+    cas_work("More than one: restrict the domain to choose", 0);
+    return c_list(out, n);
+}
+
+/* PFIX2: gf(x) = g(f(x)), its domain and range */
+cx cas_compose(cx g, cx f, int s)
+{
+    cas_range_first = -1;
+    cas_draw_fn = cas_draw_lo = cas_draw_hi = 0;
+    cas_work("Put f(x) in place of x in g:", 0);
+    int e0 = cas_error;
+    cx r = cas_simplify(cas_subst(g, s, f));
+    if(cas_error || !r) return 0;
+    r = tidy_root(r, s);
+    cas_draw_fn = r;
+    cas_range_first = cas_work_n();
+    tb_t b = { "", {0}, 0 };
+    tbv(&b, r);
+    tb_put("gf(x) = g(f(x)) =", &b);
+    int w0 = cas_work_n();
+    rg_mask = f;                        /* gf is defined only where f is */
+    bool ok = rg_run(r, s, 0, 0);
+    rg_mask = 0;
+    if(ok) {
+        cas_work_trim(w0);
+        rg_domain_line("Domain:");
+        rg_range_line("Range:", "gf(x)");
+        if(RG.ndom == 1) { cas_draw_lo = RG.dom[0].lo; cas_draw_hi = RG.dom[0].hi; }
+        rg_summary("gf(x)", "gf", false);
+    }
+    else { cas_work_trim(w0); cas_error = e0; }
+    return r;
 }
 
 //--- Distributions with letters (PG07) -----------------------------------------------------------

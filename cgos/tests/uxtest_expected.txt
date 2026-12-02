@@ -75,7 +75,7 @@ trap(x^(2),0,1)	Argument ERROR | trap needs 4 values: | trap(function,from,to,st
 showthat(x)	Argument ERROR | showthat needs 2 values: | showthat(start,target)
 statpts((1,2))	Argument ERROR | statpts: function is an expression, | not a list in brackets
 induct(R)	Argument ERROR | induct needs 2 values: | induct(r-th term,sum)
-fnrange(x^(2),0)	Argument ERROR | fnrange needs 3 values: | fnrange(function,from,to)
+compose(x)	Argument ERROR | compose needs 2 values: | compose(outer,inner)
 signchange(x^(2)-2,1)	Argument ERROR | signchange needs 3 values: | signchange(function,a,b)
 binomtest(3,20)	Argument ERROR | binomtest needs 4 or 5 values: | binomtest(x,n,p,level,H1)
 factorthm(x^(2)-1)	Argument ERROR | factorthm needs 2 values: | factorthm(polynomial,a)
