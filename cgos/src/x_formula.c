@@ -1995,24 +1995,23 @@ static void put_unit(int y, uint16_t fg, int i)
     eq_put(at_right(358) - os_text_width(OSF_MENU, u), y + 3, OSF_MENU, fg, u);
 }
 
-/* The line being typed, on a white patch over its neighbours: a fraction is
-   taller than the row, and is moved to stay between the title and the tabs */
-static void draw_typed(expr_t const *e, cursor_t const *c, int x, int y)
+/* PERF2: the height of a row being typed in: 24, or as tall as a fraction (or another tall
+   template) typed in it needs, so that the rows under it move down instead of being drawn over */
+static int edit_h(expr_t const *e)
 {
     int w, up, down;
     m2_measure(e, &w, &up, &down);
-    if(down < 24) down = 24;
-    int ly = y;
-    if(ly + down > at_bottom(192)) ly = at_bottom(192) - down;
-    /* (a root sign's few rows above may reach into the title's gap) */
-    if(ly - up < VALUE_Y - 6) ly = VALUE_Y - 6 + up;
-    if(up > 0 || down > 24 || ly != y) {
-        int x1 = x + w + 4 < at_right(377) ? x + w + 4 : at_right(377);
-        eq_bar(x, ly - up, x1, ly + down - 1, OS_WHITE);
-    }
-    m2_clip_x(x, at_right(377));
-    m2_draw(e, x, ly, c);
-    m2_clip_x(-1000, 1000);             /* off again */
+    return up > 6 || down > 24 ? up + (down > 24 ? down : 24) + 2 : 24;     /* (a power's few rows above fit, as before) */
+}
+
+/* The line being typed, in its row (top, rh: edit_h): it scrolls sideways to keep the cursor
+   in view and draws nothing outside the row (PERF2: it was drawn on a white patch over the
+   rows above and below, and ran off the right edge) */
+static void draw_typed(expr_t const *e, cursor_t const *c, int x, int top, int rh)
+{
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    field_line(e, c, x, at_right(377), rh > 24 ? top + 1 + up : top, rh > 24 ? top : top - up, top + rh - 1);
 }
 
 static void pencil_at(int y)
@@ -2064,14 +2063,15 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
     eq_blank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
     int total = (form->nf + 1) * 24;
-    int edit_x = 0, edit_y = 0;
+    int edit_x = 0, edit_y = 0, extra = edit ? edit_h(edit) - 24 : 0;   /* PERF2: the typed row grows */
     /* the lit line and the one below it stay in view, as in the Solver */
     if(line * 24 < off) off = line * 24;
-    int next = (line < form->nf ? line + 2 : line + 1) * 24;
+    int next = (line < form->nf ? line + 2 : line + 1) * 24 + extra;
     if(next - off > WINDOW) off = next - WINDOW;
     for(int i = 0; i <= form->nf; i++) {
-        int y = VALUE_Y + 24 * i - off;
-        if(y < VALUE_Y || y + 24 > VALUE_Y + WINDOW) continue;
+        int y = VALUE_Y + 24 * i - off + (i > line ? extra : 0), h = i == line ? 24 + extra : 24;
+        if(y < VALUE_Y || y + h > VALUE_Y + WINDOW) continue;
+        if(i == line) y += extra / 2;               /* (its name in the middle of the row) */
         bool lit = i == line && !edit;
         if(i == form->nf) {
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
@@ -2098,7 +2098,7 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
         else put_number(x, y, fg, i, cv[i]);
         if(lit) pencil_at(y);
     }
-    if(edit && edit_y) draw_typed(edit, cur_, edit_x, edit_y);
+    if(edit && edit_y) draw_typed(edit, cur_, edit_x, edit_y - extra / 2, 24 + extra);
     /* UX5: a filled field lit: the status bar row says how to make it the unknown */
     if(!edit && line < form->nf && (cs[line] || !isnan(cv[line]))) {
         eq_bar(36, 1, 232, 22, OS_WHITE);

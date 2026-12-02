@@ -34,6 +34,7 @@
 #include "matrix.h"
 #include "matrix_ui.h"
 #include "fn_list.h"
+#include "fn_prep.h"
 #include "help.h"
 #include "x_eqx.h"
 #include "working.h"
@@ -171,19 +172,21 @@ static uint16_t const mark_left_fill[15] = {0x0003,0x000f,0x003f,0x00ff,0x03ff,0
 #define TEXT_END at_right(359)
 #define CUR_MAX  at_right(342)  /* the cursor is kept at or left of this x */
 
+static int mk_lo = 23, mk_hi = -1;        /* PERF2: field_line's rows (mk_hi < 0: Calculate's 23..BOTTOM) */
 static void marker(int x, int L, uint16_t const *bits, bool flip)
 {
+    int lo = mk_lo, hi = mk_hi < 0 ? BOTTOM : mk_hi;
     /* a white halo first: 2 px on the pointed side, 1 px on the flat side */
     for(int r = 0; r < 15; r++) {
         int yy = L + 3 + r, c0 = 15, c1 = -1;
         for(int c = 0; c < 15; c++)
             if((bits[r] >> (14 - (flip ? 14 - c : c))) & 1) { if(c < c0) c0 = c; c1 = c; }
         bool left = bits == mark_left_fill;
-        if(yy >= 23 && yy <= BOTTOM && c1 >= 0)
+        if(yy >= lo && yy <= hi && c1 >= 0)
             drect(FR_X + x + c0 - (left ? 2 : 1), FR_Y + yy, FR_X + x + c1 + (left ? 1 : 2), FR_Y + yy, OS_WHITE);
         if((r == 0 || r == 14) && c1 >= 0) {    /* and a row above and below the flat edge */
             yy += r ? 1 : -1;
-            if(yy >= 23 && yy <= BOTTOM) drect(FR_X + x + c0, FR_Y + yy, FR_X + x + c1, FR_Y + yy, OS_WHITE);
+            if(yy >= lo && yy <= hi) drect(FR_X + x + c0, FR_Y + yy, FR_X + x + c1, FR_Y + yy, OS_WHITE);
         }
     }
     for(int r = 0; r < 15; r++)
@@ -191,7 +194,7 @@ static void marker(int x, int L, uint16_t const *bits, bool flip)
             int b = flip ? 14 - c : c;
             if((bits[r] >> (14 - b)) & 1) {
                 int yy = L + 3 + r;
-                if(yy >= 23 && yy <= BOTTOM)
+                if(yy >= lo && yy <= hi)
                     gint_vram[DWIDTH * (FR_Y + yy) + FR_X + x + c] = 0x001f;
             }
         }
@@ -770,6 +773,46 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
     if(rmark) marker(at_right(361), L, mark_right_fill, false);
 }
 
+/* PERF2: a setup field's typed line (catalog.h) */
+void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y0, int y1)
+{
+    static expr_t const *last;
+    static int hs;
+    int w, up, down, oy0, oy1, ox0, ox1;
+    m2_measure(e, &w, &up, &down);
+    m2_clip_get(&oy0, &oy1, &ox0, &ox1);
+    if(e != last) { last = e; hs = 0; }
+    int room = x1 - x0;
+    bool over = w + 3 > room;                   /* (3: the cursor after the last character) */
+    if(!over) hs = 0;
+    else {
+        if(c) {                                 /* where the cursor lands: nothing drawn */
+            m2_clip(-1000, -1000);
+            m2_draw(e, x0 - hs, L, c);
+            int cx = m2_cursor_x;
+            while(cx > x1 - 18) { hs += 24; cx -= 24; }             /* left of the blue ▶ */
+            while(cx < x0 + 19 && hs > 0) { hs -= 24; cx += 24; }   /* right of the ◀ */
+        }
+        int most = w + 3 - (room - 18);          /* the end in view, the cursor left of x1 - 18 */
+        if(hs > most) hs = most;
+        if(hs < 0) hs = 0;
+    }
+    bool lmark = hs > 0, rmark = over && x0 - hs + w > x1;
+    m2_clip(y0 > oy0 ? y0 : oy0, y1 < oy1 ? y1 : oy1);
+    m2_clip_x(x0, x1);
+    m2_whole_chars = over;
+    if(rmark) m2_last_start = x1 - 18;
+    m2_draw(e, x0 - hs, L, c);
+    m2_last_start = 9999;
+    m2_whole_chars = false;
+    m2_clip(oy0, oy1);
+    m2_clip_x(ox0, ox1);
+    mk_lo = y0; mk_hi = y1;
+    if(lmark) marker(x0 + 1, L, mark_left_fill, false);
+    if(rmark) marker(x1 - 16, L, mark_right_fill, false);
+    mk_lo = 23; mk_hi = -1;
+}
+
 static void draw_screen(void)
 {
     os_clear();
@@ -1223,6 +1266,64 @@ static bool exact_log(char const *ascii, expr_t *res, double want)
     return ok;
 }
 
+/* PERF2 (+ on): Solve( and SolveN( on a line by themselves give their roots exactly when the
+   symbolic core solves the equation exactly (x^2+x-1: (-1-\x86 5)/2 ...); FORMAT gives the
+   decimals (h->exact, as Exact ln and e). Only x, and no trig in Degree or Gradian. */
+static bool exact_solve(expr_t const *line_e, expr_t *res, value_t v)
+{
+    char ascii[400];                                /* the line: fn_prep put the function's text aside, "(`sn(3,26))" */
+    m2_to_ascii(line_e, ascii, sizeof ascii);
+    bool n = !strncmp(ascii, "(`sn(", 5);
+    if(!os_extras || (!n && strncmp(ascii, "(`so(", 5))) return false;
+    char *end;
+    long slot = strtol(ascii + 5, &end, 10);
+    if(end == ascii + 5 || *end != ',' || (n && strncmp(end, ",26", 3))) return false;     /* (SolveN: solved for x) */
+    char const *f = fn_slot_text((int)slot);
+    char fs[200];
+    if(!f || strlen(f) >= sizeof fs || strstr(f, "Ans")) return false;
+    strcpy(fs, f);
+    int nv = 1;
+    value_t const *vals = &v;
+    if(v.kind) {                                    /* SolveN: a list */
+        ev_mat_t *m = mat_of(v);
+        if(!m || !n) return false;
+        nv = m->rows * m->cols;
+        vals = m->v;
+    }
+    if(nv < 1 || nv > 8 || !cas_init(0, 0, 0)) return false;
+    cas_reset();
+    cx a = cas_parse(fs);
+    if(!a || cas_error) return false;
+    for(int s = 0; s < S_PI; s++) if(s != S_X && !c_free_of(a, s)) return false;   /* letters: the evaluator's values */
+    if(c_free_of(a, S_X) || (ev_angle != ANGLE_RAD && cas_has_trig(a, S_X))) return false;
+    cx eq = c_type(a) == C_REL ? a : c_rel(R_EQ, a, c_int(0));
+    if(c_type(eq) != C_REL || c_kind(eq) != R_EQ) return false;
+    cx sol = cas_solve(eq, S_X);
+    if(!sol || cas_error || c_type(sol) != C_LIST) return false;
+    cx pick[8];
+    for(int i = 0; i < nv; i++) {
+        double want = vals[i].d;
+        pick[i] = 0;
+        if(vals[i].im || !isfinite(want)) return false;
+        for(int j = 0; j < c_n(sol) && !pick[i]; j++) {
+            cx s = c_arg(sol, j);
+            if(c_type(s) == C_REL) s = c_arg(s, 1);
+            double d = cas_eval(s, NULL);
+            if(!c_has_float(s) && fabs(d - want) <= 1e-9 * (1 + fabs(want))) pick[i] = s;
+        }
+        if(!pick[i]) return false;                  /* (every root exact, or the decimals as they are) */
+    }
+    expr_t *t = m2_new(NULL, 0, false);
+    if(!t) return false;
+    cas_show(n ? c_list(pick, nv) : pick[0], t);
+    int w, u, d;
+    m2_measure(t, &w, &u, &d);
+    bool ok = !cas_error && t->n <= 60 && w <= RIGHT;
+    if(ok) { m2_clear(res); cas_show(n ? c_list(pick, nv) : pick[0], res); }
+    m2_free(t);
+    return ok;
+}
+
 /* CG100+: is this line an equation or inequality in a letter, with no command of
    its own? (EXE alone then solves it. On the OS such a line is a Syntax ERROR.) */
 static bool solvable_line(char const *s)
@@ -1433,6 +1534,10 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
         h->exact = NULL;
         if(dec && !symbolic && !matres && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
+            h->exact = m2_copy(res, NULL, 0);
+            dec = false;
+        }
+        else if(dec && !symbolic && os_extras && exact_solve(e_line, res, matres ? matval : ev_ans)) {     /* PERF2 */
             h->exact = m2_copy(res, NULL, 0);
             dec = false;
         }

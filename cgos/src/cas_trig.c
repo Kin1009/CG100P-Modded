@@ -8,6 +8,7 @@
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -19,8 +20,11 @@
 static double F(cx f, int s, double t)
 {
     static double sv[S_COUNT];
-    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    static int last = -1;               /* PERF2: only the letter set last time goes back to NAN */
+    if(last < 0) for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    else sv[last] = NAN;
     sv[s] = t;
+    last = s;
     return cas_eval(f, sv);
 }
 
@@ -443,16 +447,19 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
     double roots[MAXR];
     int nr = 0;
     double h = (b - a) / STEPS, px = a, pv = F(f, s, a);
+    /* PERF2: the scan below visits the same points as the scale loop: their values are kept
+       (the same numbers, so the same roots; computed again if there is no room) */
+    double *seen = malloc((STEPS + 1) * sizeof *seen);
     #define ADD(x) do { double x_ = (x); bool d_ = false; for(int i_ = 0; i_ < nr; i_++) if(fabs(roots[i_] - x_) < h) d_ = true; \
                         if(!d_ && nr < MAXR) roots[nr++] = x_; } while(0)
     double scale_f = 0;
-    for(int i = 0; i <= STEPS; i++) { double v = F(f, s, a + i * h); if(isfinite(v)) scale_f += fmin(fabs(v), 100); }
+    for(int i = 0; i <= STEPS; i++) { double v = F(f, s, a + i * h); if(seen) seen[i] = v; if(isfinite(v)) scale_f += fmin(fabs(v), 100); }
     scale_f /= STEPS + 1;                          /* typical size (asymptotes capped) */
     double tiny = 1e-9 * (1 + scale_f);
     if(isfinite(pv) && fabs(pv) < tiny) ADD(a);
     double ppv = NAN;
     for(int i = 1; i <= STEPS; i++) {
-        double x = (i == STEPS) ? b : a + i * h, v = F(f, s, x);
+        double x = (i == STEPS) ? b : a + i * h, v = seen && i < STEPS ? seen[i] : F(f, s, x);
         if(isfinite(v) && isfinite(pv) && ((pv < 0 && v > 0) || (pv > 0 && v < 0))) {
             double l = px, r = x, lv = pv;
             for(int k = 0; k < 80; k++) {
@@ -477,6 +484,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
         }
         ppv = pv; px = x; pv = v;
     }
+    free(seen);
     /* sort */
     for(int i = 1; i < nr; i++) { double t = roots[i]; int j = i; while(j > 0 && roots[j - 1] > t) { roots[j] = roots[j - 1]; j--; } roots[j] = t; }
     cx ks[8];

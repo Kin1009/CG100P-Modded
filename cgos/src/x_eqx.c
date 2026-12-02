@@ -526,22 +526,23 @@ static void put_unit(int y, uint16_t fg, char const *u)
     if(u[0]) eq_put(at_right(358) - os_text_width(OSF_MENU, u), y + 3, OSF_MENU, fg, u);
 }
 
-/* The line being typed, on a white patch (a fraction is taller than the row) */
-static void draw_typed(expr_t const *e, cursor_t const *c, int x, int y)
+/* PERF2: the height of a row being typed in: 24, or as tall as a fraction (or another tall
+   template) typed in it needs, so that the rows under it move down instead of being drawn over */
+static int edit_h(expr_t const *e)
 {
     int w, up, down;
     m2_measure(e, &w, &up, &down);
-    if(down < 24) down = 24;
-    int ly = y;
-    if(ly + down > at_bottom(192)) ly = at_bottom(192) - down;
-    if(ly - up < VALUE_Y - 6) ly = VALUE_Y - 6 + up;
-    if(up > 0 || down > 24 || ly != y) {
-        int x1 = x + w + 4 < at_right(377) ? x + w + 4 : at_right(377);
-        eq_bar(x, ly - up, x1, ly + down - 1, OS_WHITE);
-    }
-    m2_clip_x(x, at_right(377));
-    m2_draw(e, x, ly, c);
-    m2_clip_x(-1000, 1000);
+    return up > 6 || down > 24 ? up + (down > 24 ? down : 24) + 2 : 24;     /* (a power's few rows above fit, as before) */
+}
+
+/* The line being typed, in its row (top, rh: edit_h) between x and x1: it scrolls sideways
+   to keep the cursor in view and draws nothing outside the row (PERF2: it was drawn on a
+   white patch over the rows above and below, and ran off the right edge) */
+static void draw_typed(expr_t const *e, cursor_t const *c, int x, int top, int rh, int x1)
+{
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    field_line(e, c, x, x1, rh > 24 ? top + 1 + up : top, rh > 24 ? top : top - up, top + rh - 1);
 }
 
 static void pencil_at(int y)
@@ -577,16 +578,19 @@ static void xblank(void) { if(in_dist) dist_blank(); else eq_blank(); }
    so that it no longer runs into the rows above and below; every other row 24 */
 static expr_t *small_field(int i)
 {
-    if(i >= form->nf || !fv[i] || which < X_DE1) return NULL;
+    if(i >= form->nf || !fv[i]) return NULL;
     int w, up, down;
     m2_measure(fv[i], &w, &up, &down);
     if(!(up > 0 || down > 24)) return NULL;
+    if(which < X_DE1 && !(up > 6 || down > 24)) return NULL;     /* PERF2: a fraction in every form (a power as before) */
     expr_t *sm = m2_copy(fv[i], NULL, 0);
     if(sm) m2_set_small(sm);
     return sm;
 }
+static expr_t const *row_edit;      /* PERF2: the line being typed (row_h of the lit line) */
 static int row_h(int i)
 {
+    if(row_edit && i == line) return edit_h(row_edit);
     expr_t *sm = small_field(i);
     if(!sm) return 24;
     int w, up, down;
@@ -626,7 +630,8 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
     if(which == X_DTABLE) { draw_table(edit, cur); return; }
     xblank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
-    int nf = form->nf, edit_x = 0, edit_y = 0;
+    row_edit = edit;
+    int nf = form->nf, edit_x = 0, edit_y = 0, edit_top = 0, edit_rh = 24;
     if(row_y(line) < off) off = row_y(line);
     int next = row_y(line < nf ? line + 2 : line + 1);
     if(next - off > WINDOW) off = next - WINDOW;
@@ -654,7 +659,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
         if(lit) eq_bar(0, y - (rh - 24) / 2, at_right(378), y - (rh - 24) / 2 + rh - 1, OS_BLACK);
         int x = put_label(18, y, fname(f), fg);
         if(f->kind == F_EQ || f->kind == F_EXPR) x += 6;
-        if(edit && i == line) { edit_x = x; edit_y = y; continue; }
+        if(edit && i == line) { edit_x = x; edit_y = y; edit_top = y - (rh - 24) / 2; edit_rh = rh; continue; }
         if(f->kind == F_CHOICE) {
             char t[40];
             choice_text(f, ch[which][i], t, sizeof t);
@@ -666,7 +671,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             m2_clip_x(x, at_right(f->kind == F_ANGLE ? 340 : 358));
             int w, up, down;
             m2_measure(fv[i], &w, &up, &down);
-            expr_t *sm = which >= X_DE1 && (up > 0 || down > 24) ? m2_copy(fv[i], NULL, 0) : NULL;
+            expr_t *sm = (which >= X_DE1 ? up > 0 || down > 24 : up > 6 || down > 24) ? m2_copy(fv[i], NULL, 0) : NULL;
             if(sm) {
                 /* HOMES3: a fraction in a field in the small font, so that it fits its row */
                 m2_set_small(sm);
@@ -683,8 +688,9 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
         put_unit(y, fg, unit_of(f));
         if(lit) pencil_at(y);
     }
-    if(edit && edit_y) draw_typed(edit, cur, edit_x, edit_y);
+    if(edit && edit_y) draw_typed(edit, cur, edit_x, edit_top, edit_rh, at_right(377));
     if(row_y(nf + 1) > WINDOW) scroll_bar(off, WINDOW, row_y(nf + 1));     /* (in rows of 24 as before when every row is) */
+    row_edit = NULL;
     tabs(false);
 }
 
@@ -2554,11 +2560,14 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
     eq_put(COL1 + 12, VALUE_Y + 3, OSF_MENU, EQ_BLUE, "P(X=x)");
     eq_bar(0, VALUE_Y + 23, at_right(378), VALUE_Y + 23, OS_BLACK);
     int nr = table_rows(), nl = (nr < TMAX ? nr + 1 : nr) + 1, vis = WINDOW / 24 - 1;
+    int extra = edit ? edit_h(edit) - 24 : 0;       /* PERF2: the row being typed in grows; the rows under it move down */
     if(line < t_top) t_top = line;
     if(line >= t_top + vis) t_top = line - vis + 1;
-    int ex = 0, ey = 0;
+    while(extra && t_top < line && 24 * (line - t_top + 1) + extra > 24 * vis) t_top++;
+    int ex = 0, ey = 0, ex1 = 0;
     for(int i = t_top; i < nl && i < t_top + vis; i++) {
-        int y = VALUE_Y + 24 + 24 * (i - t_top);
+        int y = VALUE_Y + 24 + 24 * (i - t_top) + (i > line ? extra : 0), h = i == line ? 24 + extra : 24;
+        if(y + h > VALUE_Y + 24 + 24 * vis) break;
         if(i == nl - 1) {
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, i == line && !edit ? 24 : 0, 90, 24, DIMAGE_NONE);
             continue;
@@ -2568,7 +2577,7 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
             bool lit = i == line && c == tcol && !edit;
             uint16_t fg = lit ? OS_WHITE : OS_BLACK;
             if(lit) eq_bar(x0, y, x1, y + 23, OS_BLACK);
-            if(edit && i == line && c == tcol) { ex = x0 + 12; ey = y; continue; }
+            if(edit && i == line && c == tcol) { ex = x0 + 12; ey = y; ex1 = x1 - 2; continue; }
             if(tcell[i][c]) {
                 m2_clip_x(x0 + 12, x1 - 2);
                 m2_draw_color(tcell[i][c], x0 + 12, y, fg);
@@ -2576,8 +2585,11 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
             }
         }
     }
-    eq_bar(COL1 - 2, VALUE_Y, COL1 - 2, VALUE_Y + 24 + 24 * (nl - 1 - t_top < vis ? nl - 1 - t_top : vis) - 1, OS_BLACK);
-    if(edit && ey) draw_typed(edit, cur, ex, ey);
+    int rows = nl - 1 - t_top < vis ? nl - 1 - t_top : vis;
+    int bot = 24 * rows + (line - t_top < rows ? extra : 0);
+    if(bot > 24 * vis) bot = 24 * vis;
+    eq_bar(COL1 - 2, VALUE_Y, COL1 - 2, VALUE_Y + 24 + bot - 1, OS_BLACK);
+    if(edit && ey) draw_typed(edit, cur, ex, ey, 24 + extra, ex1);
     if(nl > vis) scroll_bar(t_top, vis, nl);
     tabs(false);
 }
