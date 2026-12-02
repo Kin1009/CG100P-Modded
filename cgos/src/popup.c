@@ -593,6 +593,28 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
     key_wait_release();
 }
 
+/* CG100+ (UX5): the same panel with three lines (the Formula Solver's reasons) */
+void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void))
+{
+    behind();
+    popup_dim();
+    for(int r = 0; r < ERR_H; r++)
+        for(int c = 0; c < ERR_W; c++) {
+            int i = r * ERR_W + c;
+            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, ERR_Y + r)
+            int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
+            if(v) px(ERR_X + c, ERR_Y + r, col[v]);
+        }
+    os_text(OS_X + 72, OS_Y + 78, OSF_MENU, OS_BLACK, l1);
+    os_text(OS_X + 72, OS_Y + 96, OSF_MENU, OS_BLACK, l2);
+    os_text(OS_X + 72, OS_Y + 114, OSF_MENU, OS_BLACK, l3);
+    dupdate();
+    key_wait_release();
+    key_wait();
+    key_wait_release();
+}
+
 /* For popups with their own rows (Distribution's Tail list): the question
    dialog's frame at any height, and a list row's selection bar and badge. */
 void popup_frame(int y, int h)

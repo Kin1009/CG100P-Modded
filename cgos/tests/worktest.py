@@ -75,8 +75,8 @@ WORK = [
     # Formula Solver: Mechanics
     ('t05 forces and friction', 'equation', 'TOOLS 1 3 0 EXE 2 EXE DOWN DOT 3 EXE DOWN 0 DOT 5 EXE ' + FS, True),
     ('t06 energy and work', 'equation', 'TOOLS 1 7 5 EXE DOWN 2 EXE 6 EXE 1 0 SIN 1 5 RIGHT EXE DEL DOWN 4 EXE 1 0 EXE ' + FS, True),
-    ('t07 moments', 'equation', 'TOOLS 1 5 6 EXE 1 0 0 EXE 1 EXE 5 EXE 5 0 EXE 2 EXE ' + FS, True),
-    ('t07 moments in g', 'equation', 'TOOLS 1 5 6 EXE 1 0 ALPHA COMMA EXE 1 EXE 5 EXE 5 ALPHA COMMA EXE 2 EXE ' + FS, True),
+    ('t07 moments', 'equation', 'TOOLS 1 5 6 EXE 1 0 0 EXE 1 EXE 1 EXE 5 0 EXE 2 EXE ' + FS, True),
+    ('t07 moments in g', 'equation', 'TOOLS 1 5 6 EXE 1 0 ALPHA COMMA EXE 1 EXE 1 EXE 5 ALPHA COMMA EXE 2 EXE ' + FS, True),
     ('suvat', 'equation', 'TOOLS 1 1 2 0 EXE 0 EXE DOWN 9 DOT 8 EXE ' + FS, True),
     # Formula Solver: Pure
     ('t10 geometric series exact', 'equation', GP + 'TOOLS 2', False),
@@ -144,7 +144,7 @@ if want('field'):
     rows = working('equation', GP + 'TOOLS 2')
     check('field: √2/4 typed is √2/4 in the Working', rows and rows[0].startswith('WORKQ a=(√(2))/(4), r=(√(2))/(2), n=8'), rows[0] if rows else '')
     check('Sum n exact: 15(1+√2)/32', any(r == 'WORK Sum n = (15(1+√(2)))/(32)' for r in rows))
-    mg = working('equation', 'TOOLS 1 5 6 EXE 1 0 ALPHA COMMA EXE 1 EXE 5 EXE 5 ALPHA COMMA EXE 2 EXE ' + FS, True)
+    mg = working('equation', 'TOOLS 1 5 6 EXE 1 0 ALPHA COMMA EXE 1 EXE 1 EXE 5 ALPHA COMMA EXE 2 EXE ' + FS, True)   # (UX5: q from Q)
     check('G typed for g is shown as g', any('g' in r and 'G' not in r for r in mg[1:]))
     check('G typed for g is g in the first row too (W=10g)', mg and 'W=10g' in mg[0] and 'G' not in mg[0], mg[0] if mg else '')
 
