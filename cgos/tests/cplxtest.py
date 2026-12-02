@@ -15,7 +15,7 @@
      has no bold i), a sqrt(2)<(1/4)pi or sqrt(2)<-(3/4)pi line drawn 1 row high (REPORT-cx1.md, NOT exact)
 
 ASCII forms: i is i, the polar mark `ang, the angle marks `dg `rd `gr, >r<theta ?r?theta, >a+bi ?a+b?,
->DMS ?DMS, ReP( ?ReP(, the relations = != < > <= >=, And, Or, Xor, Not( (m2_to_ascii / catalog.c).
+>DMS ?DMS, ReP( ?ReP(, the relations = <> < > <= >= (WA1: "<>" not-equal, "`>" the store), And, Or, Xor, Not( (m2_to_ascii / catalog.c).
 
     tests/cplxtest.py [N] [seed] [-v]        N random expressions per mode (default 400)
 Prints "passed X of Y"."""
@@ -111,12 +111,12 @@ FIXED = [
     ('sqrt(~1)', '"1\x7fT90"'), ('1-i', '"' + SQ + '(2)\x7fT' + M + '45"'), ('2' + ANG + '30', '"2\x7fT30"'),   # OS
     ('@rad', None), ('@real', None),
     # relations and logic (priority 13, 14, 15; OS: 3=3 is 1)
-    ('1+1=2', 1), ('2>1=1', 1), ('3!=3', 0), ('3!=4', 1), ('3<=3', 1), ('4>=5', 0), ('~1<0', 1),
+    ('1+1=2', 1), ('2>1=1', 1), ('3<>3', 0), ('3<>4', 1), ('3<=3', 1), ('4>=5', 0), ('~1<0', 1),
     ('1And0', 0), ('1And2', 1), ('0Or0', 0), ('1Or0And0', 1), ('1Xor1', 0), ('1Xor0', 1),
     ('Not(0)', 1), ('Not(3)', 0), ('Not(0)+1', 2), ('1=1And2=3', 0), ('1<2Or1>2', 1),
-    ('0.1+0.2=0.3', 1), ('i=i', 1), ('1+i=1-i', 0), ('i<1', 'ERR3'), ('3!=6', '"1"'), ('3!=4', 1),   # the ASCII "!=" is the relation (as the CAS reads it): 3!=4 is 3 not-equal 4 (REPORT: the OS's 3! = 4 would be 0)
-    # the store is also ">" in the ASCII form: a store target to the end of the line is a store
-    ('5>A', 5), ('A', 5), ('A>3', 1), ('2>A+1', 0), ('7>B', 7), ('B>A+0', 1),   # REPORT: "B>A" alone is read as the store
+    ('0.1+0.2=0.3', 1), ('i=i', 1), ('1+i=1-i', 0), ('i<1', 'ERR3'), ('3!=6', '"1"'), ('3!=4', 0),   # WA1: not-equal is "<>" in the ASCII form, so "3!=4" is 3! = 4 (0, as the OS)
+    # WA1: the store is "`>" in the ASCII form, ">" is always the relation
+    ('5`>A', 5), ('A', 5), ('A>3', 1), ('2>A+1', 0), ('7`>B', 7), ('B>A+0', 1), ('B>A', 1), ('A', 5),
 ]
 
 def fixed():
@@ -286,7 +286,7 @@ def random_logic(n):
         op = rnd.choice(['=', '!=', '<', '>', '<=', '>=', 'And', 'Or', 'Xor'])
         c = rnd.randint(0, 9)
         t = lambda v: ('(~%d)' % -v) if v < 0 else str(v)
-        lines.append(t(a) + op + t(b) + '+' + str(c))      # + binds first: a op (b + c)
+        lines.append(t(a) + op.replace('!=', '<>') + t(b) + '+' + str(c))      # + binds first: a op (b + c); WA1: not-equal is "<>"
         y = b + c
         w = {'=': a == y, '!=': a != y, '<': a < y, '>': a > y, '<=': a <= y, '>=': a >= y,
              'And': bool(a) and bool(y), 'Or': bool(a) or bool(y), 'Xor': bool(a) != bool(y)}[op]

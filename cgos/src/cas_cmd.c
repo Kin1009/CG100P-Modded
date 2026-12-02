@@ -438,7 +438,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
-            if(r && !cas_error && c_type(a) != C_ADD) r = cas_one_fraction(r);     /* CQ1: a quotient's answer as one fraction */
+            if(r && !cas_error && c_type(a) != C_ADD) r = cas_top_common(cas_one_fraction(r), v);     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
             /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
@@ -987,7 +987,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(v < 0 || cas_error) break;
             cx half = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
             r = cas_rform(a, v, (int)k, half);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give a sin(x) + b cos(x)"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_rform_why ? cas_rform_why : "Give a sin(x) + b cos(x)"; return true; }
             break; }
         case OP_PARTFRAC: {
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
@@ -1368,7 +1368,9 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
         ascii = fixed;
         break;
     }
+    cas_solve_note = NULL;
     bool r = cas_line_(ascii, out, code);
+    if(r && *code == EV_OK && cas_solve_note && !cas_note[0]) snprintf(cas_note, sizeof cas_note, "%s", cas_solve_note);    /* WA1 */
     if(r && *code == EV_SYNTAX && h >= 0 && !ev_reason) {      /* still say what the command takes */
         char sig[80];
         cat_help_signature(h, sig, sizeof sig, -1, NULL, NULL);

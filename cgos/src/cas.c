@@ -932,7 +932,7 @@ static cx p_primary(void)
 static cx p_postfix(void)
 {
     cx v = p_primary();
-    while(*ps == '!' && ps[1] != '=') {
+    while(*ps == '!') {                 /* WA1: always n!; not-equal is "<>" */
         int64_t n;
         ps++;
         if(!c_integer(v, &n) || n < 0 || n > 20) { cas_error = CAS_MATH; return ZERO; }
@@ -1014,7 +1014,7 @@ static cx p_rel(void)
     int kind = -1;
     if(eat("<=")) kind = R_LE;
     else if(eat(">=")) kind = R_GE;
-    else if(eat("!=")) kind = R_NE;
+    else if(eat("<>") || eat("!=")) kind = R_NE;      /* WA1: "<>" from math2d.c */
     else if(*ps == '=') { ps++; kind = R_EQ; }
     else if(*ps == '<') { ps++; kind = R_LT; }
     else if(*ps == '>') { ps++; kind = R_GT; }

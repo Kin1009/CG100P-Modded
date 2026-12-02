@@ -392,7 +392,7 @@ def main():
     for lines, want in RULES:
         feed = [('@%s' % l[1:]) if l.startswith('@P=') else l for l in lines]
         if lines[0].startswith('@P='):
-            feed = [lines[0][3:] + '>P'] + lines[1:]
+            feed = [lines[0][3:] + '`>P'] + lines[1:]          # WA1: the store is "`>" in the ASCII form
         st, text, val = evaluate(feed)[-1]
         if isinstance(want, str):
             ok = st == want

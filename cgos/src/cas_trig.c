@@ -24,6 +24,8 @@ static double F(cx f, int s, double t)
     return cas_eval(f, sv);
 }
 
+static cx k_abs(cx k) { return cas_eval(k, NULL) < 0 ? c_neg(k) : k; }
+
 static bool linear(cx u, int s, cx *a, cx *b)
 {
     cx c[2];
@@ -461,7 +463,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
             double m = 0.5 * (l + r);
             if(fabs(F(f, s, m)) < 1e-6 * (1 + scale_f)) ADD(m);      /* not an asymptote */
         }
-        if(isfinite(v) && fabs(v) < tiny) ADD(x);
+        if(isfinite(v) && fabs(v) < tiny && (v == 0 || (fabs(v) <= fabs(pv) && fabs(v) <= fabs(F(f, s, x + h))))) ADD(x);   /* WA1: the smallest of a run (sin x = x near 0) */
         /* a touching root: |f| has a small local minimum at the previous point */
         if(isfinite(ppv) && isfinite(pv) && isfinite(v) && fabs(pv) <= fabs(ppv) && fabs(pv) <= fabs(v)
            && fabs(pv) < 1e-2 * (1 + scale_f) && (pv < 0) == (v < 0) && (pv < 0) == (ppv < 0)) {
@@ -636,8 +638,13 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
 /* f = A sin(u) + B cos(u) (u linear in s) -> R sin(u+-a) or R cos(u+-a).
    form 1..4 = sin(+), sin(-), cos(+), cos(-); 0 = the one with 0 < a < 90 deg,
    sin first when A > 0. half = the angle unit's half turn. */
+char const *cas_rform_why;          /* WA1: why the picked form does not fit (no CAS error) */
+
 cx cas_rform(cx f, int s, int form, cx half)
 {
+    static char why[80];
+    static char const *const fname[5] = { "", "R sin(x+\xe6\x40)", "R sin(x-\xe6\x40)", "R cos(x+\xe6\x40)", "R cos(x-\xe6\x40)" };
+    cas_rform_why = NULL;
     cx ks[8];
     int nk = kernels(f, s, ks, 0, 8);
     if(nk < 1 || nk > 2) return 0;
@@ -649,49 +656,82 @@ cx cas_rform(cx f, int s, int form, cx half)
     g = cas_expand(g);
     if(cas_poly(g, TMP, c1, 1) < 0 || cas_poly(c1[0], S_K2, c2, 1) < 0) return 0;
     cx A = c1[1], B = c2[1];
-    if(!c_free_of(A, S_K2) || !c_is(c2[0], 0) || c_is(A, 0) || c_is(B, 0)) return 0;
+    if(!c_free_of(A, S_K2) || !c_is(c2[0], 0) || (c_is(A, 0) && c_is(B, 0))) return 0;
     double a = cas_eval(A, NULL), b = cas_eval(B, NULL);
-    if(!isfinite(a) || !isfinite(b)) return 0;
+    if(!isfinite(a) || !isfinite(b) || (a == 0 && b == 0)) return 0;
     cx R = c_sqrt(c_add(c_mul(A, A), c_mul(B, B)));
-    /* tan(alpha) and alpha in radians for each form */
-    cx tn[5]; double al[5];
-    tn[1] = c_div(B, A); al[1] = atan2(b, a);
-    tn[2] = c_neg(c_div(B, A)); al[2] = atan2(-b, a);
-    tn[3] = c_neg(c_div(A, B)); al[3] = atan2(-a, b);
-    tn[4] = c_div(A, B); al[4] = atan2(a, b);
+    /* WA1: R cos(alpha) = P and R sin(alpha) = Q for each form; it fits with alpha in
+       [0, 90 deg] when P, Q have the same sign (both <= 0: -R in front) */
+    cx P[5], Q[5]; double p[5], q[5];
+    P[1] = A; Q[1] = B;                         /* R sin(x+a) = R cos a sin x + R sin a cos x */
+    P[2] = A; Q[2] = c_neg(B);                  /* R sin(x-a) = R cos a sin x - R sin a cos x */
+    P[3] = B; Q[3] = c_neg(A);                  /* R cos(x+a) = R cos a cos x - R sin a sin x */
+    P[4] = B; Q[4] = A;                         /* R cos(x-a) = R cos a cos x + R sin a sin x */
+    for(int i = 1; i <= 4; i++) { p[i] = cas_eval(P[i], NULL); q[i] = cas_eval(Q[i], NULL); }
+    #define FITS_POS(i) (p[i] >= 0 && q[i] >= 0)
+    #define FITS_NEG(i) (p[i] <= 0 && q[i] <= 0)
     if(!form) {
+        /* R > 0 first (sin first when a > 0), else -R */
         static int const pref_s[] = { 1, 2, 4, 3 }, pref_c[] = { 4, 3, 1, 2 };
-        int const *p = a > 0 ? pref_s : pref_c;
-        for(int i = 0; i < 4 && !form; i++) if(al[p[i]] > 0 && al[p[i]] < M_PI / 2) form = p[i];
+        int const *pr = a > 0 ? pref_s : pref_c;
+        for(int i = 0; i < 4 && !form; i++) if(FITS_POS(pr[i])) form = pr[i];
+        for(int i = 0; i < 4 && !form; i++) if(FITS_NEG(pr[i])) form = pr[i];
         if(!form) form = 1;
     }
+    if(!FITS_POS(form) && !FITS_NEG(form)) {
+        /* no acute alpha: name the forms that fit */
+        int fi[2], n = 0;
+        bool ng[2];
+        for(int i = 1; i <= 4 && n < 2; i++) if(FITS_POS(i)) { ng[n] = false; fi[n++] = i; }
+        for(int i = 1; i <= 4 && n < 2; i++) if(FITS_NEG(i)) { ng[n] = true; fi[n++] = i; }
+        snprintf(why, sizeof why, "No acute \xe6\x40 for this form. Fits:\n%s%s or %s%s", ng[0] ? "-" : "", fname[fi[0]], ng[1] ? "-" : "", fname[fi[1]]);
+        cas_rform_why = why;
+        return 0;
+    }
+    bool negR = !FITS_POS(form);
+    cx Pa = negR ? c_neg(P[form]) : P[form], Qa = negR ? c_neg(Q[form]) : Q[form];
+    double pa = fabs(p[form]), qa = fabs(q[form]);
+    #undef FITS_POS
+    #undef FITS_NEG
     bool radians = c_type(half) == C_SYM;
     half_ = half;
-    /* alpha: exact when atan gives a multiple of pi, else a decimal in the unit */
-    cx alpha;
-    cx tabs = cas_eval(tn[form], NULL) < 0 ? c_neg(tn[form]) : tn[form];
-    cx at = c_fn(F_ATAN, tabs);
-    bool nice = c_type(at) != C_FN;
-    double av = fabs(al[form]);
-    if(av > M_PI / 2) nice = false;
-    if(nice) alpha = in_unit(at);
-    else alpha = c_flt(radians ? av : av * cas_eval(half, NULL) / M_PI);
-    if(!nice && radians && fabs(av - cas_eval(at, NULL)) < 1e-12) alpha = at;      /* tan^-1(3/4) */
+    cx quarter = radians ? c_div(c_sym(S_PI), c_int(2)) : c_div(half, c_int(2));
+    /* alpha: exact when atan gives a multiple of pi (or tan^-1(q/p) in radians), else a decimal in the unit */
+    cx alpha, tabs = 0;
+    double av = atan2(qa, pa);
+    if(qa == 0) alpha = c_int(0);
+    else if(pa == 0) alpha = quarter;
+    else {
+        tabs = cas_simplify(c_div(Qa, Pa));
+        cx at = c_fn(F_ATAN, tabs);
+        if(c_type(at) != C_FN) alpha = in_unit(at);
+        else if(radians) alpha = at;                /* tan^-1(3/4) */
+        else alpha = c_flt(av * cas_eval(half, NULL) / M_PI);
+    }
     int fn = form <= 2 ? F_SIN : F_COS;
     cx A_ = u;                                  /* typed in the user's unit already */
-    cx inner = (form == 1 || form == 3) ? c_add(A_, alpha) : c_sub(A_, alpha);
+    bool plus = form == 1 || form == 3;
+    cx inner = c_is(alpha, 0) ? A_ : plus ? c_add(A_, alpha) : c_sub(A_, alpha);
     cx res = c_mul(R, c_fn(fn, inner));
+    if(negR) res = c_neg(res);
+    static char const *const expand_s[5] = { "", "R sin(x+\xe6\x40)=R cos\xe6\x40 sin x+R sin\xe6\x40 cos x",
+        "R sin(x-\xe6\x40)=R cos\xe6\x40 sin x-R sin\xe6\x40 cos x", "R cos(x+\xe6\x40)=R cos\xe6\x40 cos x-R sin\xe6\x40 sin x",
+        "R cos(x-\xe6\x40)=R cos\xe6\x40 cos x+R sin\xe6\x40 sin x" };
+    if(negR) cas_work("No R>0 fits: write it as -(R form)", c_neg(f));
+    cas_work(expand_s[form], 0);
+    cas_work("R cos\xe6\x40" "=", Pa);
+    cas_work("R sin\xe6\x40" "=", Qa);
     cas_work("R=", R);
-    cas_work("tan\xe6\x40" "=", tabs);          /* HOMES4: alpha, as R sin(x+alpha) is written */
+    if(tabs) cas_work("tan\xe6\x40" "=", tabs);          /* HOMES4: alpha, as R sin(x+alpha) is written */
     cas_work("\xe6\x40" "=", alpha);
     if(c_type(alpha) == C_FN) cas_work("\xe6\x40" " (decimal)=", c_flt(av));
-    /* max R where the inside is 90 deg (sin) or 0 (cos); min -R 180 deg further */
-    cx q = radians ? c_div(c_sym(S_PI), c_int(2)) : c_div(half, c_int(2));
-    cx at_max = fn == F_SIN ? q : c_int(0), at_min = c_add(at_max, half);
+    /* max R where the inside is 90 deg (sin) or 0 (cos); min -R 180 deg further (swapped for -R) */
+    cx at_max = fn == F_SIN ? quarter : c_int(0), at_min = c_add(at_max, half);
+    if(negR) { cx t = at_max; at_max = at_min; at_min = t; }
     cx co[2];
     if(cas_poly(A_, s, co, 1) == 1) {
-        cx xmax = c_div(c_sub(c_sub(at_max, (form == 1 || form == 3) ? alpha : c_neg(alpha)), co[0]), co[1]);
-        cx xmin = c_div(c_sub(c_sub(at_min, (form == 1 || form == 3) ? alpha : c_neg(alpha)), co[0]), co[1]);
+        cx xmax = c_div(c_sub(c_sub(at_max, plus ? alpha : c_neg(alpha)), co[0]), co[1]);
+        cx xmin = c_div(c_sub(c_sub(at_min, plus ? alpha : c_neg(alpha)), co[0]), co[1]);
         /* into one turn of x: 0 <= x < period */
         cx per = c_div(c_mul(c_int(2), radians ? c_sym(S_PI) : half), co[1]);
         if(cas_eval(per, NULL) < 0) per = c_neg(per);
@@ -728,14 +768,75 @@ cx cas_trig_radians(cx f)
     return cas_angle_unit ? to_radians(f, c_div(c_sym(S_PI), cas_trig_half())) : f;
 }
 
+
+char const *cas_solve_note;         /* WA1: a line for under the answer (cas_line shows it), or NULL */
+cx cas_turn_hi;                     /* WA1: the end of "one turn" for x when it is not 2 half turns (statpts in Degree) */
+
+/* WA1: fn(k s + c) = V with another letter in V (sin(x) = A, A sin(x) = 1, sin(2x) = A): every value in one
+   turn of s from 0, built from the principal value p = fn^-1(V): sin p, half-p; cos p, turn-p; tan p, p+half,
+   each moved by whole periods of s. Which values fall in the turn is decided with the letters at 0.3 (or 3 when
+   that gives no p); cas_note says what to do with a value below 0. 0 when the equation is not of that form. */
+static cx solve_trig_letter(cx eq, int s, cx half)
+{
+    if(c_type(eq) == C_REL && c_kind(eq) != R_EQ) return 0;
+    cx f = c_type(eq) == C_REL ? c_sub(c_arg(eq, 0), c_arg(eq, 1)) : eq;
+    cx ks[4], k, c, co[2];
+    if(kernels(f, s, ks, 0, 4) != 1) return 0;
+    cx K = ks[0], u = c_arg(K, 0);
+    if(!linear(u, s, &k, &c)) return 0;
+    cx g = cas_expand(replace(f, K, c_sym(TMP)));
+    if(cas_error || !c_free_of(g, s) || cas_poly(g, TMP, co, 1) != 1 || c_is(co[1], 0)) return 0;
+    cx V = cas_simplify(c_neg(c_div(co[0], co[1])));
+    if(cas_error) return 0;
+    double sv[S_COUNT], kn = cas_eval(k, NULL), cn = cas_eval(c, NULL), hn = cas_eval(half, NULL), vn = NAN;
+    if(!isfinite(kn) || !isfinite(cn) || kn == 0) return 0;
+    int fk = c_kind(K);
+    for(int t = 0; t < 2 && !(isfinite(vn) && (fk == F_TAN || fabs(vn) <= 1)); t++) {
+        for(int i = 0; i < S_COUNT; i++) sv[i] = t ? 3 : 0.3;
+        vn = cas_eval(V, sv);
+    }
+    if(!isfinite(vn) || (fk != F_TAN && fabs(vn) > 1)) return 0;
+    double pn = (fk == F_SIN ? asin(vn) : fk == F_COS ? acos(vn) : atan(vn)) * hn / M_PI;     /* in the unit */
+    cx p = c_fn(fk == F_SIN ? F_ASIN : fk == F_COS ? F_ACOS : F_ATAN, V);
+    cx turn = c_mul(c_int(2), half);
+    double tn = 2 * hn, per = tn / fabs(kn);
+    cx U[2] = { p, fk == F_SIN ? c_sub(half, p) : fk == F_COS ? c_sub(turn, p) : c_add(p, half) };
+    double Un[2] = { pn, fk == F_SIN ? hn - pn : fk == F_COS ? tn - pn : pn + hn };
+    cx out[16]; double on[16];
+    int n = 0;
+    half_ = half;
+    for(int b = 0; b < 2; b++) {
+        double x0 = (Un[b] - cn) / kn;
+        double m0 = floor(x0 / per + 1e-12);
+        for(int m = 0; n < 16; m++) {
+            double xv = x0 + (m - m0) * per;
+            if(xv >= tn - 1e-9 * tn) break;
+            bool dup = false;
+            for(int i = 0; i < n; i++) if(fabs(on[i] - xv) < 1e-9 * tn) dup = true;
+            if(dup) continue;
+            cx xe = cas_simplify(c_add(c_div(c_sub(U[b], c), k), c_mul(c_int((int64_t)(m - m0)), c_div(turn, k_abs(k)))));
+            if(cas_error) return 0;
+            out[n] = xe; on[n++] = xv;
+        }
+    }
+    for(int i = 1; i < n; i++) for(int j = i; j > 0 && on[j - 1] > on[j]; j--) {
+        cx t = out[j]; out[j] = out[j - 1]; out[j - 1] = t; double d = on[j]; on[j] = on[j - 1]; on[j - 1] = d;
+    }
+    cas_work("Solve", c_rel(R_EQ, K, V));
+    cas_work("Principal value:", c_rel(R_EQ, u, p));
+    work_values("In the range:", c_sym(s), out, n);
+    cas_solve_note = c_type(half) == C_SYM ? "A value below 0: add a whole turn" : cas_angle_unit == 2 ? "A value below 0: add 400" : "A value below 0: add 360";
+    return c_list(out, n);
+}
+
 /* an equation with s inside sin/cos/tan and no other letter: every root in
    one turn from 0 (trigsolve's default). 0 when it is not one. */
 cx cas_solve_trig(cx eq, int s)
 {
     if(c_type(eq) == C_REL && c_kind(eq) != R_EQ) return 0;
     if(!cas_has_trig(eq, s)) return 0;
-    for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(eq, q)) return 0;
     cx half = cas_trig_half();
-    return cas_trigsolve(eq, s, c_int(0), c_mul(c_int(2), half), half);
+    for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(eq, q)) return solve_trig_letter(eq, s, half);
+    return cas_trigsolve(eq, s, c_int(0), cas_turn_hi ? cas_turn_hi : c_mul(c_int(2), half), half);
 }
 

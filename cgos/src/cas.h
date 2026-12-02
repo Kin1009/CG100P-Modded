@@ -114,11 +114,15 @@ extern char cas_note[48];                               /* UX3: set by cas_line:
 cx cas_drop_never0(cx a, int sym);                      /* UX3: a's factors that can be 0 (e^u, numbers, 1/x^n dropped) */             /* UX3: f (or eq) undefined at sym = x (exact test); the reason goes in the Working */
 /* a sin u + b cos u as R sin(u+-alpha) / R cos(u+-alpha); form 1..4 = sin+, sin-, cos+, cos-, 0 = best */
 cx cas_rform(cx f, int sym, int form, cx half);
+extern char const *cas_rform_why;      /* WA1: set when the picked R form has no acute alpha */
 /* CQ1: the angle unit the engines work in; solve( on a trig equation = every root in one turn from 0 (0: not one) */
 extern int cas_angle_unit;            /* 0 radians, 1 degrees, 2 gradians */
 cx cas_trig_half(void);
 bool cas_has_trig(cx a, int sym);
 cx cas_trig_radians(cx f);
+cx cas_top_common(cx r, int s);           /* WA1: e^u or x^n out of a quotient's top */
+extern char const *cas_solve_note;     /* WA1: set by a solve that needs a line under its answer */
+extern cx cas_turn_hi;                 /* WA1: one turn of x for cas_solve_trig when set (statpts in Degree) */
 cx cas_solve_trig(cx eq, int sym);
 cx cas_solve_turn(cx eq, int sym);      /* cas_solve; a trig equation: every root in one turn */
 cx cas_solve_numeric(cx eq, int sym);   /* every real root by sign changes, exact where p/q or a root fits; 0: another letter */

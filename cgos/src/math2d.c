@@ -1242,10 +1242,10 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
     static struct { uint16_t code; char const *ascii; } const map[] = {
         { 0xA9, "*" }, { 0xB9, "/" }, { 0x86, "sqrt" }, { 0x87, "~" }, { 0x0F, "*10^" },
         { 0xE64F, "pi" }, { 0xE5C2, "^2" }, { 0xE5CA, "^(-1)" }, { 0x8C, "deg" },
-        { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "`ang" }, { 0xE691, ">" },     /* CX1: the polar mark was "<", which is "less than" */
+        { 0x90, "x" }, { 0xE647, "theta" }, { 0x7F50, "i" }, { 0x7F54, "`ang" }, { 0xE691, "`>" },     /* CX1: the polar mark was "<", which is "less than"; WA1: the store is "`>", ">" the relation */
         { 0xE6F4, "*" }, { 0xE6F5, "10" }, { 0x65, "e" },
         { 0xE6F1, "`y" },                   /* GT4: the italic y of y1 (fn_fnmem.c) */
-        { 0x10, "<=" }, { 0x11, "!=" }, { 0x12, ">=" },
+        { 0x10, "<=" }, { 0x11, "<>" }, { 0x12, ">=" },      /* WA1: not-equal "<>": "3! = 4" is "3!=4" */
         { 0x9C, "`dg" }, { 0xAC, "`rd" }, { 0xBC, "`gr" },          /* CX1: the angle marks (fn_cplx.c) */
         { 0xBB, "/" },                       /* the linear fraction mark (matrix_ui.c) */
         /* typed from the Catalog */

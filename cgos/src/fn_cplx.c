@@ -288,8 +288,9 @@ void evx_logic(void)
 {
     ev_register_infix("=", 13, op_eq);
     ev_register_infix("!=", 13, op_ne);
+    ev_register_infix("<>", 13, op_ne);                /* WA1: what math2d.c writes for the not-equal sign */
     ev_register_infix("<", 13, op_lt);
-    ev_register_infix(">", 13, op_gt);                 /* eval.c leaves the store's ">" alone */
+    ev_register_infix(">", 13, op_gt);                 /* WA1: the store is "`>" */
     ev_register_infix("<=", 13, op_le);
     ev_register_infix(">=", 13, op_ge);
     ev_register_infix("And", 14, op_and);
