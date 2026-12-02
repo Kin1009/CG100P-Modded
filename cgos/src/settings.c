@@ -17,7 +17,7 @@
 #endif
 
 /* The factory settings: every value not named here is 0 */
-#define FACTORY { [SI_ANGLE] = 1, [SI_DISPLAY] = SD_NORM1, [SI_PIRT] = 1, [SI_X10] = 2, [SI_OPTNUM] = 1, \
+#define FACTORY { [SI_ANGLE] = 0, [SI_DISPLAY] = SD_NORM1, [SI_PIRT] = 1, [SI_X10] = 2, [SI_OPTNUM] = 1, \
     [SI_VWIN] = 1, [SI_INEQ] = 1, [SI_COORD] = 1, [SI_GRID] = 2, [SI_AXES] = 2, [SI_LABEL] = 1, \
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
@@ -224,9 +224,20 @@ void calc_save_settings(void)
     if(usb) cg_remote_start();
 }
 
+/* GT5 (CG100+): SHIFT SETTINGS in Calculate and Graph&Table swaps Degree and
+   Radian (Gradian goes to Degree) and keeps it, as the Settings menu does */
+void settings_angle_toggle(void)
+{
+    ev_angle = ev_angle == ANGLE_DEG ? ANGLE_RAD : ANGLE_DEG;
+    calc_save_settings();
+}
+
+uint8_t settings_default_angle = 0;    /* GT5: Degree for a fresh CG100+ (the simulator's SIM_RAD: Radian) */
+
 void calc_load_settings(void)
 {
     memcpy(set_v, factory, SI_COUNT);
+    set_v[SI_ANGLE] = settings_default_angle;
     set_gridspace = 100;
     push();
     union { cfg0_t old; cfg_t c; } u;

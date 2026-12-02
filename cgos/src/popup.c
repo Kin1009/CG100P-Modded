@@ -52,9 +52,17 @@ void os_strip(int y, bopti_image_t const *img, int split)
     os_strip_rows(y, img, 0, img->height, split);
 }
 
+/* GT5: the status pictures cut with "Rad" in them (the same 25 columns from
+   x 77 as Calculate's) get Calculate's Deg / Gra word over it */
+extern int ev_angle;
+extern bopti_image_t img_calc_status_deg, img_calc_status_gra, img_status_list, img_stat_status,
+                     img_eq_status_abi, img_dist_status;
 void os_status(bopti_image_t const *img)
 {
     os_strip(0, img, OS_W);
+    if(ev_angle != 0 /* ANGLE_RAD */ && (img == &img_status_list || img == &img_stat_status || img == &img_eq_status_abi
+                         || img == &img_dist_status))
+        columns(77, 0, ev_angle == 1 /* ANGLE_DEG */ ? &img_calc_status_deg : &img_calc_status_gra, 77, 0, 25, 23);
     settings_status_art(img);           /* Settings: the mode words */
 }
 

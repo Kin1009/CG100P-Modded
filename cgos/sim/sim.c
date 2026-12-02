@@ -30,6 +30,7 @@ static jmp_buf restart;
 #include "fn_fnmem.h"
 #include "cas.h"
 #include "vars.h"
+#include "settings.h"
 
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 
@@ -309,12 +310,17 @@ int main(int argc, char **argv)
     if(!f) { perror(img); return 1; }
     fread(os, 1, sizeof os, f); fclose(f);
     m2_os = os;
+    /* GT5: a fresh CG100+ starts in Degree; the suites' frames were scraped
+       from the real OS in Radian, so tests/run.sh sets SIM_RAD (only the
+       default: saved settings still win) */
+    if(getenv("SIM_RAD")) settings_default_angle = 1;
     calc_load_settings();
     { void rawpack_init(void); rawpack_init(); }
     textlog = getenv("SIM_TEXTLOG") != NULL;
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
-    if(getenv("SIM_DEG")) ev_angle = ANGLE_DEG;      /* the angle unit, for tests (cleartest.py) */
+    /* the angle unit, for tests (cleartest.py); set_v too: a Settings menu writes it back */
+    if(getenv("SIM_DEG")) { ev_angle = ANGLE_DEG; set_v[SI_ANGLE] = 0; }
     for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */
         char *end;
         ev_vars[sv[0] - 'A'].d = strtod(sv + 2, &end);

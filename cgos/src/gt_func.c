@@ -739,6 +739,7 @@ static void linear_equation(int f)
     fn_save();
 }
 
+static bool gt_shift;          /* GT5: SHIFT pressed where it types nothing */
 os_next_t gt_run(void)
 {
     popup_whole_frame = true;
@@ -765,6 +766,21 @@ os_next_t gt_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) { gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }
+        /* GT5 (CG100+): SHIFT SETTINGS swaps Degree and Radian on every tab: the
+           status bar at once, the graph redrawn (a Trig window becomes the new
+           unit's), the table worked out again. (SHIFT on a row starts typing
+           there: the row's own line handles it, see keypad_type) */
+        {
+            bool was = gt_shift;
+            gt_shift = k == K_SHIFT && !was && !(gt_tab == 0 && fsel >= 0 && fsel < frows());
+            if(k == K_SETTINGS && os_extras && (was || keypad_mod() == 1 /* MOD_SHIFT */)) {
+                if(keypad_mod() == 1) keypad_type(NULL, K_SHIFT);     /* (a table line's SHIFT is used up) */
+                gt_shift = false;
+                gt_angle_toggle();
+                if(gt_tab == 2) gt_table_ready();
+                continue;
+            }
+        }
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             gt_points_mode = 0;
