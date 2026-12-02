@@ -1671,6 +1671,12 @@ os_next_t calc_run(void)
             hist_postfix_ans(was_fresh);
             continue;
         }
+        if(k == K_SETTINGS && (mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) && os_extras) {
+            /* GT5 (CG100+): SHIFT SETTINGS (nothing on the OS) swaps Degree and Radian */
+            mod = mod == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_NONE;
+            settings_angle_toggle();
+            continue;
+        }
         if((k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG) && mod != MOD_SHIFT) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
             sel = -1;
@@ -1906,6 +1912,12 @@ bool keypad_type(cursor_t *c, int k)
     }
     action_t const *a;
     int m = mod;
+    if(k == K_SETTINGS && (m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) && os_extras) {
+        /* GT5 (CG100+): SHIFT SETTINGS in any input line (a Graph&Table row...) */
+        mod = m == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_NONE;
+        settings_angle_toggle();
+        return true;
+    }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);
     else if(m == MOD_ALPHA || m == MOD_ALOCK) a = lookup(alpha, sizeof alpha / sizeof *alpha, k);
     else a = lookup(plain, sizeof plain / sizeof *plain, k);

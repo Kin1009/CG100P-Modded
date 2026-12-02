@@ -105,3 +105,5 @@ void settings_status_art(bopti_image_t const *img);
 
 void calc_save_settings(void);
 void calc_load_settings(void);
+void settings_angle_toggle(void);     /* GT5: SHIFT SETTINGS */
+extern uint8_t settings_default_angle;     /* GT5: the angle with no saved settings: 0 Degree */

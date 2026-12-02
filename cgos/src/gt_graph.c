@@ -625,6 +625,18 @@ static void y_curve(int i, uint16_t c, int style)
 #ifndef LABEL_NEG
 #define LABEL_NEG ((char)0x87)
 #endif
+/* An axis number (GT5, measured on the Trig window): 10 digits cut, not
+   rounded, to 6 characters: -7.853 and 7.8539 for +-5pi/2 */
+static void axis_text(double v, char *t, int size)
+{
+    ev_num_text(v, 10, LABEL_NEG, t, size);
+    char const *dot = strchr(t, '.');
+    if(!dot || strchr(t, 'E') || strchr(t, 0x0F) || strlen(t) <= 6 || dot - t >= 6) return;
+    int n = 6;
+    while(n > 0 && t[n - 1] == '0') n--;
+    if(n > 0 && t[n - 1] == '.') n--;
+    t[n] = 0;
+}
 /* Speed: the graph's picture (frame, grid, axes, numbers, curves: all that is
    under the pointer, the guides, the sketches and the tab bar) is kept in one
    buffer the size of the screen while the Graph tab is open (gt_graph_keep),
@@ -763,6 +775,20 @@ static void draw_graph(void)
     /* (measured: none where they would run off the bottom of the plot) */
     if(numbers && gt_xscl > 0 && xon && (fs || ax + 11 <= PY1)) {
         bool dense = gt_xscl * kx < 24;
+        if(!dense) {
+            /* GT5 (measured): wide numbers close together count as close too:
+               the Trig window's -450 (28 px) 31.5 px apart has only its end
+               ones, -10 (20 px) 30 px apart has them all */
+            double a = ceil((vx0 + 1 / kx) / gt_xscl - 1e-6), b = floor((vx1 - 1 / kx) / gt_xscl + 1e-6);
+            int widest = 0;
+            for(double k = a; k <= b && k - a < 200; k++) {
+                if(fabs(k) < 0.5) continue;
+                axis_text(k * gt_xscl, t, sizeof t);
+                int w = os_text_width(OSF_SMALL, t);
+                if(w > widest) widest = w;
+            }
+            if(gt_xscl * kx < widest + 7) dense = true;
+        }
         int m = dense ? 14 : 1;
         double k0 = ceil((vx0 + m / kx) / gt_xscl - 1e-6), k1 = floor((vx1 - m / kx) / gt_xscl + 1e-6);
         if(split_draw) k1 = floor(vx1 / gt_xscl + 1e-6);     /* GT4 (measured: the half window numbers its last tick) */
@@ -777,7 +803,7 @@ static void draw_graph(void)
             double k = k0 + i;
             if(dense && i != 0 && i != n - 1) continue;
             if(fabs(k) < 0.5) continue;
-            ev_num_text(k * gt_xscl, 10, LABEL_NEG, t, sizeof t);
+            axis_text(k * gt_xscl, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
             int at = gt_sx(k * gt_xscl) - w / 2, lx = fit_x(at, w);
             if(gt_bare_axes && lx < 0) continue;
@@ -791,7 +817,9 @@ static void draw_graph(void)
     }
     if(numbers && gt_yscl > 0 && yon) {
         bool dense = gt_yscl * ky < 12;
-        int m = dense ? 5 : 1;
+        /* (GT5, measured: Initialize's 3 at 2.7 px under the top is left out,
+           the Trig window's 1.5 at 5.25 px is there) */
+        int m = dense ? 5 : fs ? 1 : 4;     /* (Full Screen moves edge ones in: see below) */
         double k0 = ceil((vy0 + m / ky) / gt_yscl - 1e-6), k1 = floor((vy1 - m / ky) / gt_yscl + 1e-6);
         int lasty = -1000;
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
@@ -800,14 +828,14 @@ static void draw_graph(void)
         bool onright = false;
         for(int i = 0; fs && i < n; i++) {
             if(dense && i != 0 && i != n - 1) continue;
-            ev_num_text((k1 - i) * gt_yscl, 10, LABEL_NEG, t, sizeof t);
+            axis_text((k1 - i) * gt_yscl, t, sizeof t);
             if(ay - 1 - os_text_width(OSF_SMALL, t) < 0) onright = true;
         }
         for(int i = 0; i < n; i++) {
             double k = k1 - i;
             if(dense && i != 0 && i != n - 1) continue;
             if(fabs(k) < 0.5) continue;
-            ev_num_text(k * gt_yscl, 10, LABEL_NEG, t, sizeof t);
+            axis_text(k * gt_yscl, t, sizeof t);
             int w = os_text_width(OSF_SMALL, t);
             int py = gt_sy(k * gt_yscl) - 4, lx = ay - 1 - w;
             if(fs) {
@@ -1335,10 +1363,23 @@ int gt_form_run(char const *title, popitem_t const *it, int n, int sel, void (*u
 
 bool (*gt_value_hook)(double v, char *out, int size);     /* Recursion cuts instead */
 
-/* A value as these popups write it: 8 digits, at most 8 decimals */
+/* A value as these popups write it: 10 characters, cut not rounded
+   (GT5, measured on the Trig window: 9.42477796, -9.4247779, 1.57079632,
+   0.04986655, 2.85714285); else 8 digits, at most 8 decimals */
 void gt_value_text(double v, char *out, int size)
 {
     if(gt_value_hook && gt_value_hook(v, out, size)) return;
+    ev_num_text(v, 15, (char)0x87, out, size);
+    char const *dot = strchr(out, '.');
+    if(dot && !strchr(out, 'E') && !strchr(out, 0x0F) && dot - out < 10 && size > 10) {
+        int n = (int)strlen(out);
+        if(n > 10) n = 10;
+        while(n > 0 && out[n - 1] == '0') n--;
+        if(n > 0 && out[n - 1] == '.') n--;
+        out[n] = 0;
+        return;
+    }
+    if(!dot && !strchr(out, 'E') && !strchr(out, 0x0F) && strlen(out) <= 10) return;
     for(int sig = 8; sig > 0; sig--) {
         ev_num_text(v, sig, (char)0x87, out, size);
         char const *dot = strchr(out, '.');
@@ -1357,7 +1398,9 @@ bool gt_form_edit(char const *label, double *v)
     if(first < 0) {
         cursor_t c = { e, 0 };
         char old[24];
-        gt_value_text(*v, old, sizeof old);
+        /* (GT5, measured: the line shows 13 digits, -9.424777960769) */
+        if(gt_value_hook) gt_value_text(*v, old, sizeof old);
+        else ev_num_text(*v, 13, (char)0x87, old, sizeof old);
         m2_insert_string(&c, old);
         first = -2;
     }
@@ -1397,6 +1440,27 @@ static void title_dots(int i, int y, bool sel)
             gt_plot(at_mid_x(x), at_mid_y(r), (x - 64) % 4 < 2 && x >= 64 && x < 74 && (r == 53 || r == 54)
                                                   ? OS_BLACK : OS_WHITE);
 }
+/* Trigonometric: three half turns each side in the angle unit, scale a
+   quarter turn; y -1.6 to 1.6, scale 0.5 (measured, Radian and Degree) */
+static void trig_window(int angle, double w[6])
+{
+    double half = angle == ANGLE_DEG ? 180 : angle == ANGLE_GRA ? 200 : M_PI;
+    double const t[6] = { -3 * half, 3 * half, half / 2, -1.6, 1.6, 0.5 };
+    memcpy(w, t, sizeof t);
+}
+
+/* GT5 (CG100+): SHIFT SETTINGS swaps Degree and Radian; a window that is the
+   Trig preset of the old unit becomes the new unit's (sin x stays a sine) */
+void gt_angle_toggle(void)
+{
+    double w[6];
+    trig_window(ev_angle, w);
+    bool trig = gt_xmin == w[0] && gt_xmax == w[1] && gt_xscl == w[2] && gt_ymin == w[3]
+                && gt_ymax == w[4] && gt_yscl == w[5];
+    settings_angle_toggle();
+    if(trig) { trig_window(ev_angle, w); set_window(w); }
+}
+
 static bool preset_menu(void (*under)(void))
 {
     static popitem_t const pre[4] = { { "Initialize", NULL, 0 }, { "Trigonometric", NULL, 0 },
@@ -1416,12 +1480,7 @@ static bool preset_menu(void (*under)(void))
     }
     push_window();
     if(p == 0) { double const w[6] = { -6.3, 6.3, 1, -3.1, 3.1, 1 }; set_window(w); }
-    if(p == 1) {
-        /* a half turn in the angle unit */
-        double half = ev_angle == ANGLE_DEG ? 180 : ev_angle == ANGLE_GRA ? 200 : M_PI;
-        double const w[6] = { -3 * half, 3 * half, half / 2, -1.6, 1.6, 0.5 };
-        set_window(w);
-    }
+    if(p == 1) { double w[6]; trig_window(ev_angle, w); set_window(w); }
     if(p == 2) { double const w[6] = { -10, 10, 1, -10, 10, 1 }; set_window(w); }
     if(p == 3 && b == 0) {
         double c = (gt_xmin + gt_xmax) / 2, h = (gt_ymax - gt_ymin) * (GX1 - GX0) / (GY1 - GY0) / 2;

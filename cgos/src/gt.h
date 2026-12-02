@@ -26,7 +26,8 @@ extern bopti_image_t img_gt_buttons_draw, img_gt_buttons_table, img_gt_header_se
 extern bopti_image_t img_status_list, img_gt_header, img_gt_tabs_func, img_gt_tabs_graph,
     img_gt_buttons, img_gt_style_blue, img_gt_style_red, img_gt_style_green;
 bool keypad_type(cursor_t *c, int k);
-int keypad_mod(void);              /* SHIFT / ALPHA waiting for a key (0 none) */
+int keypad_mod(void);
+void gt_angle_toggle(void);         /* GT5: SHIFT SETTINGS */              /* SHIFT / ALPHA waiting for a key (0 none) */
 void popup_dim(void);
 
 //--- the functions (gt_func.c) ---------------------------------------------------
