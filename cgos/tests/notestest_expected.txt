@@ -168,9 +168,53 @@ Check:
 10. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
 Statistics' last data:
    \xc2=7.25, s=9.40744, min=1, max=30
-11. min is 0.664s below \xc2, max is 2.42s above
+11. \xc2-2s to \xc2+2s: \x8711.5649 to 26.0649
+12. \xc2-3s to \xc2+3s: \x8720.9723 to 35.4723
+13. \xc2-2s<0 but no value is negative: a Normal model gives impossible negative values
+14. min is 0.664s below \xc2, max is 2.42s above
+15. Mean 7.25, median 4.5: may be skewed
+
+## nrm-data-neg (xbar-2s<0, no negative value)
+title: Conditions: Normal
+top: X~N(5, 2\xe5\xc2)
+Check:
+1. ___ is continuous
+2. Symmetrical about \xe6K=5: mean = median
+3. About 95% within 2\xe6Q of \xe6K: 1 to 9
+4. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
+5. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
+6. P(X=a)=0, so P(X<a)=P(X\x10a)
+7. Lower 1 is 2\xe6Q below \xe6K
+8. Upper 9 is 2\xe6Q above \xe6K
+9. P(1<X<9)=0.9545
+10. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+Statistics' last data:
+   \xc2=4.25, s=4.65219, min=1, max=15
+11. \xc2-2s to \xc2+2s: \x875.05438 to 13.5544
+12. \xc2-3s to \xc2+3s: \x879.70657 to 18.2066
+13. \xc2-2s<0 but no value is negative: a Normal model gives impossible negative values
+14. min is 0.699s below \xc2, max is 2.31s above
+15. Mean 4.25, median 2.5: may be skewed
+
+## nrm-data-fit (data inside xbar 3s)
+title: Conditions: Normal
+top: X~N(50, 3\xe5\xc2)
+Check:
+1. ___ is continuous
+2. Symmetrical about \xe6K=50: mean = median
+3. About 95% within 2\xe6Q of \xe6K: 44 to 56
+4. Nearly all within 3\xe6Q of \xe6K: 41 to 59
+5. P(X=a)=0, so P(X<a)=P(X\x10a)
+6. Lower 46 is 1.33\xe6Q below \xe6K
+7. Upper 54 is 1.33\xe6Q above \xe6K
+8. P(46<X<54)=0.8176
+Statistics' last data:
+   \xc2=50, s=3.62531, min=44, max=56
+9. \xc2-2s to \xc2+2s: 42.7494 to 57.2506
+10. \xc2-3s to \xc2+3s: 39.1241 to 60.8759
+11. min is 1.66s below \xc2, max is 1.66s above
 12. min and max within \xc2-3s to \xc2+3s, so Normal may be suitable
-13. Mean 7.25, median 4.5: may be skewed
+13. Mean 50, median 50: roughly symmetrical
 
 ## geo (geometric)
 title: Conditions: Geometric
@@ -219,6 +263,18 @@ Assume (say it in context):
 5. Write 'population', not 'data'
 Significance level:
 6. 5%: a 5% chance of rejecting H\xe5\xd0 when it is true (in error)
+
+## int-z1 (1-Sample Z Interval)
+title: Assumptions
+top: 1-Sample Z Interval
+Assume (say it in context):
+1. A random sample of ___
+2. \xe6Q known: \xe6Q=1
+3. The population of ___ is Normal
+4. Or n large, so \xc2 is approximately Normal (Central Limit Theorem)
+5. Write 'population', not 'data'
+Confidence level:
+6. 95% of intervals made this way contain the true value
 
 ## test-linreg (pmcc test)
 title: Assumptions

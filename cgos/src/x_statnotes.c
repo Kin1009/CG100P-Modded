@@ -43,6 +43,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(HD_DATA,   "#Statistics' last data:") \
     X(HD_CHECK,  "#Check:") \
     X(HD_LEVEL,  "#Significance level:") \
+    X(HD_CLEVEL, "#Confidence level:") \
     /* PG08 Binomial */ \
     X(B_FIXED,   "A fixed number of trials, n=%1") \
     X(B_TWO,     "Each trial: ___ or not ___") \
@@ -81,6 +82,9 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(N_R3,      "Beyond 3" SG ", so Normal may not be suitable") \
     X(N_DS,      "+" XB "=%1, s=%2, min=%3, max=%4") \
     X(N_DZ,      "min is %1s below " XB ", max is %2s above") \
+    X(N_D2,      XB "-2s to " XB "+2s: %1 to %2") \
+    X(N_D3,      XB "-3s to " XB "+3s: %1 to %2") \
+    X(N_DNEG,    XB "-%1s<0 but no value is negative: a Normal model gives impossible negative values") \
     X(N_DFITY,   "min and max within " XB "-3s to " XB "+3s, so Normal may be suitable") \
     X(N_DFITN,   "%1 is outside " XB "-3s to " XB "+3s, so Normal may not be suitable") \
     X(N_DMED,    "Mean %1, median %2: %3") \
@@ -400,9 +404,13 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
             say(HD_DATA);
             setn(1, xm, 6); setn(2, sx, 6); setn(3, mn, 6); setn(4, mx, 6); say(N_DS);
             if(sx > 0) {
+                setn(1, xm - 2 * sx, 6); setn(2, xm + 2 * sx, 6); say(N_D2);
+                setn(1, xm - 3 * sx, 6); setn(2, xm + 3 * sx, 6); say(N_D3);
+                bool neg = mn >= 0 && xm - 3 * sx < 0;
+                if(neg) { sets(1, xm - 2 * sx < 0 ? "2" : "3"); say(N_DNEG); }
                 setn(1, (xm - mn) / sx, 3); setn(2, (mx - xm) / sx, 3); say(N_DZ);
                 bool lo3 = mn < xm - 3 * sx, hi3 = mx > xm + 3 * sx;
-                if(!lo3 && !hi3) say(N_DFITY);
+                if(!lo3 && !hi3) { if(!neg) say(N_DFITY); }
                 else {
                     char v[24];
                     ev_num_text(hi3 ? mx : mn, 6, '\x87', v, sizeof v);
@@ -505,7 +513,7 @@ void sn_test_assumptions(sn_test_t const *t)
     }
     double lv = iv ? t->clevel : t->level;
     if(lv > 0 && lv < 1) {
-        say(HD_LEVEL);
+        say(iv ? HD_CLEVEL : HD_LEVEL);
         setn(1, lv * 100, 6);
         say(iv ? T_INTV : T_LEVEL);
     }
