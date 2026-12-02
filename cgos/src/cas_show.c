@@ -201,9 +201,17 @@ static void put_float(double v)
 static void put_fn(cx a)
 {
     static char const *const names[F_COUNT] = { NULL, NULL, NULL, NULL, NULL, NULL, "sinh(", "cosh(", "tanh(",
-        "sinh\xe5\xca(", "cosh\xe5\xca(", "tanh\xe5\xca(", NULL, NULL };
-    static uint16_t const toks[F_COUNT] = { TOK_SIN, TOK_COS, TOK_TAN, TOK_ASIN, TOK_ACOS, TOK_ATAN, 0, 0, 0, 0, 0, 0, TOK_LN, 0 };
+        "sinh\xe5\xca(", "cosh\xe5\xca(", "tanh\xe5\xca(", NULL, NULL, NULL };
+    static uint16_t const toks[F_COUNT] = { TOK_SIN, TOK_COS, TOK_TAN, TOK_ASIN, TOK_ACOS, TOK_ATAN, 0, 0, 0, 0, 0, 0, TOK_LN, 0, 0 };
     int f = c_kind(a);
+    if(f == F_FACT) {                       /* UX8: k!, (k+1)! */
+        cx u = c_arg(a, 0);
+        bool br = c_type(u) != C_SYM;
+        if(br) str("(");
+        show(u);
+        str(br ? ")!" : "!");
+        return;
+    }
     if(f == F_ABS) {
         m2_insert_template(C, IT_ABS);
         show(c_arg(a, 0));

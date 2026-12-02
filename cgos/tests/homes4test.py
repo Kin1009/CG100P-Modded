@@ -60,7 +60,7 @@ SUMS = 'TOOLS 2 ' + R + 'SQUARE EXE DOWN ' + N + 'EXE '
 IND = 'TOOLS 3 ' + R + 'SQUARE EXE ' + N + 'LPAR ' + N + 'PLUS 1 RPAR LPAR 2 ' + N + 'PLUS 1 RPAR DIV 6 EXE '
 LIN = 'NEXTTAB TOOLS 2 '
 LINP = LIN + 'DOWN 1 EXE 3 EXE 2 EXE 1 2 EXE '
-LINE = LIN + 'EXE 2 DOWN 1 EXE 6 EXE 3 EXE 5 4 EXE '
+LINE = LIN + 'OK 2 DOWN 1 EXE 6 EXE 3 EXE 5 4 EXE '
 F2 = 'XTT SQUARE EXE LPAR XTT MINUS 2 RPAR SQUARE PLUS 3 EXE '
 TRF = F2 + 'UP TOOLS 8 '                         # UX7: the cursor on the new graph y2 (From: y1, To: y2 by default)
 GR = 'XTT SQUARE MINUS 4 XTT EXE NEXTTAB OK '
@@ -122,11 +122,11 @@ SCREENS = [
     ('known results estimate, FORMAT', KNOWNE + 'NEXTTAB FORMAT', C),
     ('r form setup', TR, C),
     ('r form descriptions', TR + 'TOOLS EXE', C),
-    ('r form choice', RF + 'EXE', C),
+    ('r form choice', RF + 'OK', C),
     ('r form R sin(x+a)', RF + 'NEXTTAB', C),
     ('r form R sin(x+a), FORMAT', RF + 'NEXTTAB FORMAT', C),
     ('r form R sin(x+a), FORMAT, down', RF + 'NEXTTAB FORMAT DOWN', C),
-    ('r form R cos(x-a)', RF + 'EXE DOWN DOWN DOWN DOWN EXE NEXTTAB', C),     # UX7: Best fit is the first form
+    ('r form R cos(x-a)', RF + 'OK DOWN DOWN DOWN DOWN EXE NEXTTAB', C),     # UX7: Best fit is the first form
     ('r form working', RF + 'NEXTTAB TOOLS EXE', C),
     ('show that popup', TS, C),
     ('show that setup', TS + 'EXE', C),
@@ -161,7 +161,7 @@ SCREENS = [
     ('stat calc tools', 'NEXTTAB TOOLS', ST),
     ('linearise setup', LIN, ST),
     ('linearise descriptions', LIN + 'TOOLS EXE', ST),
-    ('linearise model choice', LIN + 'EXE', ST),
+    ('linearise model choice', LIN + 'OK', ST),
     ('linearise power', LINP + 'NEXTTAB', ST),
     ('linearise power working', LINP + 'NEXTTAB TOOLS EXE', ST),
     ('linearise exponential', LINE + 'NEXTTAB', ST),
@@ -169,7 +169,7 @@ SCREENS = [
     ('function tools on y=', F2 + 'UP UP TOOLS UP', GT),
     ('transformation setup', TRF, GT),
     ('transformation descriptions', TRF + 'TOOLS EXE', GT),
-    ('transformation choice', TRF + 'EXE', GT),
+    ('transformation choice', TRF + 'OK', GT),
     ('transformation translation', TRF + 'NEXTTAB', GT),
     ('transformation working', TRF + 'NEXTTAB TOOLS EXE', GT),
     ('transformation stretch', 'XTT SQUARE EXE 2 XTT SQUARE EXE UP TOOLS 8 NEXTTAB', GT),

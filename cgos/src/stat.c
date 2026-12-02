@@ -20,6 +20,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "math2d.h"
+#include "catalog.h"
 #include "eval.h"
 #include "statmath.h"
 #include "vars.h"
@@ -941,12 +942,24 @@ void stat_draw_form(void) { draw_form(); }      /* UX6: behind stattests.c's mat
 
 /* (the OS ignores VARIABLE on the setup forms and Select List No.: checked on
    the emulator) */
+/* UX8: CG100+'s Binomial Test (Distribution > Binomial > TOOLS > Hypothesis Test too) types
+   with the one field editor (catalog.h); Casio's own tests stay as the OS */
+static bool cg_form(void) { return stype == ST_TEST && st_test == SK_BINOM; }
+static expr_t *typing_e;
+static cursor_t *typing_c;
+static void draw_typing(void) { draw_form_at(typing_c, typing_e); }
 static int edit_value(int f, int first)
 {
     double *v = form_value(f);
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    if(first >= 0) keypad_type(&c, first);
+    typing_e = e;
+    typing_c = &c;
+    if(cg_form() && field_popup_key(first)) {
+        field_type(&c, first, draw_typing);
+        if(m2_empty(e)) { m2_free(e); return 0; }
+    }
+    else if(first >= 0) keypad_type(&c, first);
     else {
         char t[32];
         fit_text(*v, 10, t, sizeof t);
@@ -973,7 +986,8 @@ static int edit_value(int f, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        if(cg_form()) field_type(&c, k, draw_typing);
+        else keypad_type(&c, k);
     }
     m2_free(e);
     return move;
@@ -2557,7 +2571,7 @@ static void key_form(int k)
     }
     int f = kind[row - 1];
     if(form_value(f)) {
-        if(go || types_something(k)) {
+        if(go || types_something(k) || (cg_form() && field_starts(k))) {
             int move = edit_value(f, go ? -1 : k);
             if(move > 0 && row < n - 1) row++;
             if(move < 0 && row > 0) row--;

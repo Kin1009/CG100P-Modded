@@ -22,7 +22,8 @@ typedef uint16_t cx;
 
 enum { C_NUM, C_FLT, C_SYM, C_FN, C_POW, C_MUL, C_ADD, C_REL, C_LIST };
 enum { F_SIN, F_COS, F_TAN, F_ASIN, F_ACOS, F_ATAN, F_SINH, F_COSH, F_TANH,
-       F_ASINH, F_ACOSH, F_ATANH, F_LN, F_ABS, F_COUNT };
+       F_ASINH, F_ACOSH, F_ATANH, F_LN, F_ABS,
+       F_FACT /* UX8: n! of a letter (a whole number gives its value) */, F_COUNT };
 /* Symbols: 0-25 are A-Z, then: */
 enum { S_X = 26, S_THETA, S_R, S_PI, S_E, S_I, S_INF, S_C, S_K1, S_K2, S_K3, S_N,
        S_F0, S_COUNT = S_F0 + 15 };   /* S_F0..: the Formula Solver's fields (never typed) */

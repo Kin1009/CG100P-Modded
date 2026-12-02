@@ -12,6 +12,7 @@
    Newton's method from the variable's present value, as the manual says;
    where that fails, a search for a change of sign (bisect). */
 #include "equation.h"
+#include "catalog.h"
 #include "eqapp.h"
 
 #include <math.h>
@@ -410,13 +411,27 @@ static void execute(void)
 
 //--- Entry -----------------------------------------------------------------------------
 
+/* UX8: the line being typed, behind the Catalog and Variable */
+static int typing_line;
+static expr_t const *typing_e;
+static cursor_t const *typing_c;
+static void draw_typing(void) { draw_setup_with(typing_line, typing_e, typing_c); }
+
 /* Type on a line; first: the key pressed, or -1 to edit what is there.
    True when EXE or OK accepted it */
 static bool enter(int k_line, int first)
 {
     expr_t *e = (first < 0 && k_line == L_EQ && eqn) ? m2_copy(eqn, NULL, 0) : m2_new(NULL, 0, false);
     cursor_t c = { e, e->n };
-    if(first >= 0) keypad_type(&c, first);
+    typing_line = k_line;
+    typing_e = e;
+    typing_c = &c;
+    if(field_popup_key(first)) {
+        /* UX8: the Eq line takes CATALOG and VARIABLE, as on the OS (tests/ux8_ref) */
+        field_type(&c, first, solver_draw_setup);
+        if(m2_empty(e)) { m2_free(e); return false; }
+    }
+    else if(first >= 0) keypad_type(&c, first);
     else if(k_line != L_EQ) {
         int kd = kind_of(k_line);
         double v = kd == L_VALUE ? ev_vars[line_var(k_line)].d : kd == L_LOWER ? lower : upper;
@@ -465,7 +480,8 @@ static bool enter(int k_line, int first)
         }
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        if(k_line == L_EQ) field_type(&c, k, draw_typing);      /* UX8: the one field editor */
+        else keypad_type(&c, k);
     }
     if(!keep) m2_free(e);
     return false;
@@ -518,7 +534,7 @@ int solver_key(int k)
         line = 0;
         if(k == K_TOOLS) tools();
         else if(k == K_OK || k == K_EXE) enter(L_EQ, -1);
-        else if(eq_types_something(k)) enter(L_EQ, k);
+        else if(eq_types_something(k) || field_popup_key(k)) enter(L_EQ, k);
         return SV_STAY;
     }
     if(k == K_UP) line = (line + line_count() - 1) % line_count();
@@ -532,7 +548,7 @@ int solver_key(int k)
         else if(kd == L_EXEC) { if(k != K_RIGHT) execute(); }
         else enter(line, -1);
     }
-    else if(kd != L_FOR && kd != L_EXEC && eq_types_something(k)) enter(line, k);
+    else if(kd != L_FOR && kd != L_EXEC && (eq_types_something(k) || (kd == L_EQ && field_popup_key(k)))) enter(line, k);
     return SV_STAY;
 }
 

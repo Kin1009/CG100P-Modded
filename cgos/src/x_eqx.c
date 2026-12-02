@@ -30,6 +30,7 @@
 #include "vars.h"
 #include "matrix.h"
 #include "gt.h"
+#include "catalog.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -674,29 +675,101 @@ static void pick_vector(void)
     }
 }
 
-/* Type on the lit line; first: the key pressed, or -1 to edit what is there.
-   An empty line empties the field. True: HOME */
+/* UX8: forms whose number fields only take numbers (no letter n or K in them): a stored
+   variable there means its value */
+static bool numeric_form(void)
+{
+    return which == X_TRIG || which == X_CIRCLE3 || (which >= X_SIGN && which <= X_TRAP)
+        || (which >= X_VANGLE && which <= X_VTRI) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD;
+}
+
+//--- UX8: one f(x) for a family of screens ---------------------------------------------------
+/* Numerical Methods' f(x) screens (Sign Change, Newton-Raphson, Trapezium Rule) share one f(x),
+   and Integration Methods' five screens theirs: each starts from the last one typed in any of
+   them (shown filled; AC or DEL clears). Fixed-Point's g(x) is another function (x=g(x)), so
+   it keeps its own. Saved with the app state (SAVE1's records). */
+static expr_t *shared_fx[2];
+static bool shared_loaded;
+#define XQ_STATE 1
+static int family(int w)
+{
+    if(w == X_SIGN || w == X_NEWTON || w == X_TRAP) return 0;
+    if(w >= X_ISUB && w <= X_IRMS) return 1;
+    return -1;
+}
+static void shared_save(void)
+{
+    vpack_t w;
+    vp_begin(&w, XQ_STATE);
+    vp_expr(&w, shared_fx[0]);
+    vp_expr(&w, shared_fx[1]);
+    vp_end(&w, VA_APP_XEQX);
+}
+static void shared_load(void)
+{
+    if(shared_loaded) return;
+    shared_loaded = true;
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_XEQX, XQ_STATE)) return;
+    expr_t *a = vr_expr(&r), *b = vr_expr(&r);
+    if(!vr_done(&r)) { if(a) m2_free(a); if(b) m2_free(b); return; }
+    shared_fx[0] = a;
+    shared_fx[1] = b;
+}
+/* field i of the open form was typed or cleared: the family's f(x) follows it */
+static void shared_put(int i)
+{
+    int fam = family(which);
+    if(fam < 0 || i != 0 || form != &forms[which]) return;
+    m2_free(shared_fx[fam]);
+    shared_fx[fam] = fv[0] ? m2_copy(fv[0], NULL, 0) : NULL;
+    shared_save();
+}
+
+/* The line being typed, behind the field editor's popups (Catalog, Variable) */
+static expr_t const *typing_e;
+static cursor_t const *typing_c;
+static void draw_typing(void) { draw_setup_with(typing_e, typing_c); }
+
+/* Type on the lit line; first: the key pressed, or -1 to edit what is there (UX8: the value
+   shown, a default too, with the cursor at the end). An empty line empties the field.
+   Keys: field_type (catalog.h), the one field editor. True: HOME */
 static bool enter(int first)
 {
+    field_t const *f = line < form->nf ? &form->f[line] : NULL;
     expr_t *e = fv[line] && first < 0 ? m2_copy(fv[line], NULL, 0) : m2_new(NULL, 0, false);
     if(!e) return false;
     cursor_t c = { e, first < 0 ? e->n : 0 };
-    if(first >= 0) keypad_type(&c, first);
+    char before[64] = "";
+    if(first < 0 && !fv[line] && f && default_shown(f)) {
+        m2_insert_string(&c, default_shown(f));
+        m2_to_ascii(e, before, sizeof before);
+    }
+    typing_e = e;
+    typing_c = &c;
+    if(first >= 0) {
+        field_type(&c, first, draw_typing);
+        if(field_popup_key(first) && m2_empty(e)) { m2_free(e); return false; }   /* nothing picked */
+    }
     bool home = false;
     while(1) {
         draw_setup_with(e, &c);
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) {
+            char now[64] = "";
+            if(before[0]) m2_to_ascii(e, now, sizeof now);
             m2_free(fv[line]);
-            fv[line] = m2_empty(e) ? NULL : m2_copy(e, NULL, 0);
+            /* a default left as it was stays the default (To= follows the angle unit) */
+            fv[line] = m2_empty(e) || (before[0] && !strcmp(now, before)) ? NULL : m2_copy(e, NULL, 0);
+            shared_put(line);
             if(line < form->nf) do line++; while(!selectable(line));
             break;
         }
         if(k == K_HOME) home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        field_type(&c, k, draw_typing);
     }
     m2_free(e);
     return home;
@@ -1028,7 +1101,16 @@ static bool execute(void)
         if(f->kind == F_HEAD) head = f->name;
         if(f->kind == F_HEAD || f->kind == F_GIVEN) { a[i][0] = 0; continue; }
         if(f->kind == F_CHOICE) { snprintf(a[i], sizeof a[i], "%d", ch[which][i]); continue; }
-        if(fv[i]) m2_to_ascii(fv[i], a[i], sizeof a[i]);
+        if(fv[i]) {
+            m2_to_ascii(fv[i], a[i], sizeof a[i]);
+            /* UX8: a number field with a stored variable in it (VARIABLE > Alpha > A): its value,
+               as the CAS would take A as a letter (Ans it knows) */
+            bool var = false;
+            for(char const *p = a[i]; *p; p++) if(*p >= 'A' && *p <= 'Z' && strncmp(p, "Ans", 3)) var = true; else if(!strncmp(p, "Ans", 3)) p += 2;
+            double v;
+            if(var && numeric_form() && (f->kind == F_NUM || f->kind == F_ANGLE || f->kind == F_WHOLE) && ev_value(a[i], &v))
+                snprintf(a[i], sizeof a[i], "(%.15g)", v);
+        }
         else if(default_ascii(f)) snprintf(a[i], sizeof a[i], "%s", default_ascii(f));
         else if(f->optional) a[i][0] = 0;
         else {
@@ -2244,7 +2326,12 @@ static bool table_enter(int first)
     expr_t *e = *cell && first < 0 ? m2_copy(*cell, NULL, 0) : m2_new(NULL, 0, false);
     if(!e) return false;
     cursor_t c = { e, first < 0 ? e->n : 0 };
-    if(first >= 0) keypad_type(&c, first);
+    typing_e = e;
+    typing_c = &c;
+    if(first >= 0) {
+        field_type(&c, first, draw_typing);
+        if(field_popup_key(first) && m2_empty(e)) { m2_free(e); return false; }
+    }
     bool home = false;
     while(1) {
         draw_table(e, &c);
@@ -2260,7 +2347,7 @@ static bool table_enter(int first)
         if(k == K_HOME) home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        field_type(&c, k, draw_typing);
     }
     m2_free(e);
     return home;
@@ -2284,8 +2371,12 @@ static int table_key(int k)
             tcell[TMAX - 1][0] = tcell[TMAX - 1][1] = NULL;
         }
     }
-    else if(k == K_EXE || k == K_OK) return table_enter(-1) ? 2 : 0;
-    else if(eq_types_something(k)) return table_enter(k) ? 2 : 0;
+    else if(k == K_EXE) {                   /* UX8: EXE moves on, as after typing a cell */
+        if(tcol == 0) tcol = 1;
+        else { tcol = 0; line++; }
+    }
+    else if(k == K_OK) return table_enter(-1) ? 2 : 0;
+    else if(eq_types_something(k) || field_starts(k)) return table_enter(k) ? 2 : 0;
     return 0;
 }
 
@@ -2364,6 +2455,9 @@ static void enter_form(int w)
     which = w;
     form = w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
     fv = fx[w];
+    shared_load();                          /* UX8 */
+    int fam = family(w);
+    if(fam >= 0) { m2_free(fv[0]); fv[0] = shared_fx[fam] ? m2_copy(shared_fx[fam], NULL, 0) : NULL; }
     line = off = 0;
     err_behind = NULL;
     while(!selectable(line)) line++;
@@ -2469,10 +2563,13 @@ static bool run_form(int w)
         else if(k == K_VARIABLE && is_vector_form()) pick_vector();
         else if(k == K_NEXTTAB) result = execute();
         else if(line == form->nf) { if(k == K_EXE || k == K_OK) result = execute(); }
-        else if(form->f[line].kind == F_CHOICE) { if(k == K_EXE || k == K_OK || k == K_RIGHT) pick_choice(); }
-        else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; }
-        else if(k == K_EXE || k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
-        else if(eq_types_something(k)) { if(enter(k)) return true; }
+        /* UX8: one EXE flow: EXE confirms what the lit field shows and moves down (the last
+           field to Execute, where EXE runs); OK or RIGHT opens the field with its value */
+        else if(k == K_EXE) { do line++; while(!selectable(line)); }
+        else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(); }
+        else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; shared_put(line); }
+        else if(k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
+        else if(eq_types_something(k) || field_starts(k)) { if(enter(k)) return true; }
     }
 }
 

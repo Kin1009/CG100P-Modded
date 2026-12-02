@@ -565,6 +565,7 @@ static double fn_eval(int f, double x)
     case F_SINH: return sinh(x); case F_COSH: return cosh(x); case F_TANH: return tanh(x);
     case F_ASINH: return asinh(x); case F_ACOSH: return acosh(x); case F_ATANH: return atanh(x);
     case F_LN: return log(x); case F_ABS: return fabs(x);
+    case F_FACT: return tgamma(x + 1);
     }
     return NAN;
 }
@@ -581,8 +582,20 @@ cx c_fn(int f, cx a)
 {
     int64_t p, q;
     if(T(a) == C_FLT) return c_flt(fn_eval(f, c_float(a)));
+    if(f == F_FACT) {
+        /* UX8: n! of a whole number is its value; of anything else it stays n! */
+        int64_t n;
+        if(c_integer(a, &n)) {
+            if(n < 0 || n > 20) { cas_error = CAS_MATH; return ZERO; }
+            int64_t r = 1;
+            for(int64_t k = 2; k <= n; k++) r *= k;
+            return c_int(r);
+        }
+        if(T(a) == C_NUM) { cas_error = CAS_MATH; return ZERO; }
+        return mk(C_FN, f, 1, &a);
+    }
     /* odd and even functions: the sign comes out */
-    static uint8_t const parity[F_COUNT] = { 1, 2, 1, 1, 0, 1, 1, 2, 1, 1, 0, 1, 0, 2 };   /* 1 odd, 2 even */
+    static uint8_t const parity[F_COUNT] = { 1, 2, 1, 1, 0, 1, 1, 2, 1, 1, 0, 1, 0, 2, 0 };   /* 1 odd, 2 even */
     if(parity[f] && negative_lead(a)) {
         cx r = c_fn(f, c_neg(a));
         return parity[f] == 1 ? c_neg(r) : r;
@@ -698,7 +711,7 @@ double cas_eval(cx a, double const *sv)
 //--- Text out (Python / SymPy syntax) ------------------------------------------------------
 
 static char const *const fn_names[F_COUNT] = { "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh",
-    "asinh", "acosh", "atanh", "log", "Abs" };
+    "asinh", "acosh", "atanh", "log", "Abs", "factorial" };
 static char const *const sym_names[S_COUNT - 26] = { "x", "theta", "r", "pi", "E", "I", "oo", "C", "K1", "K2", "K3", "n",
     "F0", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14" };
 char const *cas_slot_name[15];
@@ -929,12 +942,26 @@ static cx p_primary(void)
     return p_number();
 }
 
+static cx p_fact(cx v);
 static cx p_postfix(void)
 {
-    cx v = p_primary();
+    cx v = p_fact(p_primary());
+    /* UX8: nCr and nPr from the Catalog ("`C", "`P" after fn_prep): n!/(r!(n-r)!), n!/(n-r)! */
+    while(ps[0] == '`' && (ps[1] == 'C' || ps[1] == 'P')) {
+        bool comb = ps[1] == 'C';
+        ps += 2;
+        cx r = p_fact(p_primary());
+        cx q = c_fn(F_FACT, c_sub(v, r));
+        v = c_div(c_fn(F_FACT, v), comb ? c_mul(c_fn(F_FACT, r), q) : q);
+    }
+    return v;
+}
+static cx p_fact(cx v)
+{
     while(*ps == '!') {                 /* WA1: always n!; not-equal is "<>" */
         int64_t n;
         ps++;
+        if(!c_integer(v, &n) && c_type(v) != C_NUM && c_type(v) != C_FLT) { v = c_fn(F_FACT, v); continue; }  /* UX8: (n+1)! */
         if(!c_integer(v, &n) || n < 0 || n > 20) { cas_error = CAS_MATH; return ZERO; }
         int64_t f = 1;
         for(int64_t k = 2; k <= n; k++) f *= k;
@@ -1179,6 +1206,7 @@ cx cas_diff(cx a, int s)
         case F_ATANH: d = c_pow(c_sub(ONE, u2), MINUS1); break;
         case F_LN: d = c_pow(u, MINUS1); break;
         case F_ABS: d = c_div(u, a); break;
+        case F_FACT: cas_error = CAS_MATH; d = ZERO; break;     /* UX8: no derivative of n! */
         }
         return c_mul(d, du); }
     }

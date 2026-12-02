@@ -858,6 +858,7 @@ static cat_screen_t const screens[] = {
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
+bool catalog_fields;                        /* UX8: a search from a setup field: commands only, no screens */
 bool catalog_go_home;                       /* PFIX4: a screen opened from search was left with HOME */
 static int screen_score(int s, char const *q)
 {
@@ -888,14 +889,14 @@ static int search_fill(char const *q, uint16_t *found)
         score[i] = (i >= cat_letter[27] && i < CAT_ALG_FIRST) ? 255 : *q ? search_score(i, q) : 0;
     for(int s = 0; s < SCORES; s++) {
         /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
-        for(int k = 0; *q && k < NSCREENS; k++) if(screens[k].kind != SC_SAY && s < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
+        for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind != SC_SAY && s < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
         for(int pass = 0; pass < 2; pass++)
             for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
                 if(score[i] == s) found[n++] = (uint16_t)i;
     }
     for(int s = 0; s < SCORES; s++)         /* the ones that only say where: after every command */
-        for(int k = 0; *q && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
-    for(int k = 0; *q && k < NSCREENS; k++)  /* q only inside a word (TANGENT in cotangent): last */
+        for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
+    for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++)  /* q only inside a word (TANGENT in cotangent): last */
         if(screens[k].kind != SC_SAY && screen_score(k, q) == 5) found[n++] = (uint16_t)(SCREEN0 + k);
     return n;
 }

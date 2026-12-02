@@ -2107,3 +2107,37 @@ bool keypad_type(cursor_t *c, int k)
 }
 
 int keypad_mod(void) { return mod; }
+
+/* UX8: the one field editor (catalog.h). Its keys are handled here only, so that every
+   setup field types the same as Calculate's line. */
+bool field_popup_key(int k) { return k == K_CATALOG || k == K_VARIABLE; }
+bool field_starts(int k)
+{
+    /* the keys that type although eq_types_something says no: the popups, ALPHA FORMAT (Ans) */
+    return field_popup_key(k) || (k == K_FORMAT && (mod == MOD_ALPHA || mod == MOD_ALOCK));
+}
+bool field_type(cursor_t *c, int k, void (*behind)(void))
+{
+    int m = mod;
+    bool sh = m == MOD_SHIFT || m == MOD_ALOCK_SHIFT;
+    if(k == K_CATALOG || (k == K_VARIABLE && !sh)) {
+        mod = (m == MOD_ALOCK || m == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
+        if(k == K_VARIABLE) {
+            varmenu_whole_frame = true;
+            varmenu_run(c, behind);
+            varmenu_whole_frame = false;
+        }
+        else if(!sh) {
+            catalog_behind = behind;
+            catalog_run(c, 0);              /* Calculate's Catalog (the OS's in the Solver line: the same root) */
+        }
+        else if(os_extras) {
+            catalog_behind = behind;
+            catalog_fields = true;
+            catalog_search(c);
+            catalog_fields = false;
+        }
+        return true;
+    }
+    return keypad_type(c, k);
+}
