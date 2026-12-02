@@ -292,6 +292,7 @@ int key_wait(void)
         cost_key = k;
         if(textlog) fprintf(stderr, "KEY %s\n", k);
         if(*k == '!') k++;
+        if(!strcmp(k, "IDLE")) { vars_idle(); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
         if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
         for(unsigned i = 0; i < sizeof names / sizeof *names; i++)
             if(!strcmp(k, names[i].name)) return names[i].code;
@@ -425,5 +426,5 @@ int main(int argc, char **argv)
     if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
     cost_start();
     setjmp(restart);
-    while(1) { vars_save_if_dirty(); apps[app].run(); }     /* as main.c's loop (SIM_STORE) */
+    while(1) { vars_save_if_dirty(); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }

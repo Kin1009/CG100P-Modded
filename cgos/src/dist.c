@@ -1739,9 +1739,12 @@ static void key_results(int k)
     else if(types_something(k)) edit_result(k);
 }
 
+static void dist_pack(void), dist_unpack(void);     /* SAVE1: at the end of this file */
+
 os_next_t dist_run(void)
 {
-    init_all();
+    if(!inited) { init_all(); dist_unpack(); }
+    vars_app_hook(dist_pack);
     key_wait_release();
     while(1) {
         if(screen == 0) draw_select();
@@ -1758,5 +1761,60 @@ os_next_t dist_run(void)
         else if(screen == 1) key_setup(k);
         else key_results(k);
         if(go_home) { go_home = false; return GO_HOME; }
+    }
+}
+
+//--- SAVE1: Distribution's state in CG100P.VAR ------------------------------------------
+/* The real OS keeps the distribution picked, every field and the lit line when
+   Distribution is left (emulator, 2 Dec 2026). Results on show are worked out
+   again from the same fields (no message if that now fails: Setup instead). */
+#define DI_STATE 1
+
+static void dist_pack(void)
+{
+    vpack_t w;
+    vp_begin(&w, DI_STATE);
+    for(int d = 0; d < D_COUNT; d++) {
+        setup_t const *s = &st[d];
+        vp_u8(&w, s->tail); vp_u8(&w, s->colour);
+        vp_d(&w, s->x); vp_d(&w, s->lo); vp_d(&w, s->hi);
+        for(int i = 0; i < 3; i++) vp_d(&w, s->p[i]);
+        vp_u8(&w, s->dz); vp_u8(&w, s->list); vp_u8(&w, s->li); vp_u8(&w, s->llo); vp_u8(&w, s->lhi);
+    }
+    vp_u8(&w, dsel); vp_u8(&w, screen); vp_u8(&w, ltop); vp_u8(&w, row); vp_u8(&w, rtop);
+    vp_u8(&w, axis_names); vp_u8(&w, grid_mode); vp_u8(&w, axes_mode);
+    vp_end(&w, VA_APP_DIST);
+}
+
+static void dist_unpack(void)
+{
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_DIST, DI_STATE)) return;
+    setup_t s2[D_COUNT];
+    bool ok = true;
+    for(int d = 0; d < D_COUNT; d++) {
+        setup_t *s = &s2[d];
+        memset(s, 0, sizeof *s);
+        s->tail = vr_u8(&r); s->colour = vr_u8(&r);
+        s->x = vr_d(&r); s->lo = vr_d(&r); s->hi = vr_d(&r);
+        for(int i = 0; i < 3; i++) s->p[i] = vr_d(&r);
+        s->dz = vr_u8(&r) != 0; s->list = vr_u8(&r) != 0;
+        s->li = vr_u8(&r); s->llo = vr_u8(&r); s->lhi = vr_u8(&r);
+        ok = ok && s->tail < info[d].ntails && s->colour < 16 && s->li < VARS_LISTS && s->llo < VARS_LISTS
+                && s->lhi < VARS_LISTS;
+    }
+    int ds = vr_u8(&r), sc = vr_u8(&r), lt = vr_u8(&r), rw = vr_u8(&r), rt = vr_u8(&r);
+    int an = vr_u8(&r), gm = vr_u8(&r), am = vr_u8(&r);
+    if(!ok || !vr_done(&r) || ds >= D_COUNT || sc > 2 || lt >= D_COUNT || rw > 12 || rt > rw || gm > 2 || am > 2)
+        return;
+    memcpy(st, s2, sizeof st);
+    dsel = ds; ltop = lt; row = rw; rtop = rt;
+    axis_names = an != 0; grid_mode = gm; axes_mode = am;
+    screen = sc < 2 ? sc : 1;
+    if(sc == 2 && !(st[dsel].list ? compute_list() : check())) {
+        if(!st[dsel].list) compute();
+        focus = 0;
+        full = false;
+        screen = 2;
     }
 }

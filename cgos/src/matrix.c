@@ -569,6 +569,19 @@ bool mat_var_dim(int slot, int *rows, int *cols)
     return true;
 }
 
+/* SAVE1: the exact copy kept in the store (and its file), after a restart */
+static void adopt(int slot)
+{
+    int n, rows, cols;
+    value_t const *v = vars_exact(VX_MAT, slot, &n);
+    if(!v || !mat_var_dim(slot, &rows, &cols) || n != rows * cols || n > MAT_MAX) return;
+    ev_mat_t *x = malloc(mat_size(rows, cols));
+    if(!x) return;
+    x->rows = rows; x->cols = cols; x->src = -1; x->next = NULL;
+    memcpy(x->v, v, n * sizeof *v);
+    shadow[slot] = x;
+}
+
 /* The store keeps doubles. The exact form is kept beside it (until power off)
    and used while it still has the same value; a whole number is exact by
    itself, anything else shows as a decimal. */
@@ -577,6 +590,7 @@ value_t mat_var_get(int slot, int r, int c)
     vars_mat_t const *s = stored(slot);
     if(!s || r < 0 || c < 0 || r >= s->rows || c >= s->cols) return ev_frac(0, 1);
     double d = s->v[r * s->cols + c];
+    if(!shadow[slot]) adopt(slot);      /* SAVE1 */
     ev_mat_t const *x = shadow[slot];
     if(x && x->rows == s->rows && x->cols == s->cols && x->v[r * x->cols + c].d == d) return x->v[r * x->cols + c];
     if(d == floor(d) && fabs(d) < 1e15) return ev_frac((int64_t)d, 1);
@@ -594,6 +608,7 @@ static void drop_shadow(int slot)
 {
     free(shadow[slot]);
     shadow[slot] = NULL;
+    vars_set_exact(VX_MAT, slot, NULL, 0);      /* SAVE1 */
 }
 
 static bool raw_set(int slot, int rows, int cols, double const *d)
@@ -619,6 +634,7 @@ bool mat_var_store(int slot, ev_mat_t const *m)
     if(ok) {
         drop_shadow(slot);
         shadow[slot] = keep;
+        vars_set_exact(VX_MAT, slot, keep ? keep->v : NULL, n);     /* SAVE1 */
     }
     else free(keep);
     return ok;
@@ -644,7 +660,7 @@ bool mat_var_put(int slot, int r, int c, value_t v)
         }
     }
     ev_mat_t *x = shadow[slot];
-    if(x && x->rows == rows && x->cols == cols) x->v[r * cols + c] = v;
+    if(x && x->rows == rows && x->cols == cols) { x->v[r * cols + c] = v; vars_put_exact(VX_MAT, slot, r * cols + c, &v, n); }  /* SAVE1 */
     if(slot >= 27) return vars_vct_put(slot - 27, r * cols + c, v.d);
     return vars_mat_put(slot, r, c, v.d);
 }

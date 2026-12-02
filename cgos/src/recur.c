@@ -1037,6 +1037,8 @@ static void settings(void (*under)(void))
 
 static void under_graph(void) { rg_draw(false); }
 
+static void recur_pack(void), recur_unpack(void);     /* SAVE1: at the end of this file */
+
 os_next_t recur_run(void)
 {
     if(!rc_seq[0].f) {
@@ -1046,7 +1048,9 @@ os_next_t recur_run(void)
             rc_seq[i].init[1] = m2_new(NULL, 0, false);
         }
         clear_all();
+        recur_unpack();
     }
+    vars_app_hook(recur_pack);
     popup_whole_frame = true;
     key_wait_release();
     while(1) {
@@ -1108,5 +1112,76 @@ os_next_t recur_run(void)
         }
         else if(k != K_BACK && k != K_FORMAT && k != K_PGUP && k != K_PGDOWN && k != K_SHIFT && k != K_ALPHA)
             edit_row(fsel, k, NULL);
+    }
+}
+
+//--- SAVE1: Recursion's state in CG100P.VAR --------------------------------------------
+/* The real OS keeps the sequences, the lit row and the tab when Recursion is
+   left (emulator, 2 Dec 2026): kept here with the type, the first term, the
+   table range, the Web Graph start and the View Window. A graph that was on
+   show comes back as its table. */
+void rg_window(double *w, bool set);      /* recur_graph.c */
+#define RC_STATE 1
+
+static void recur_pack(void)
+{
+    vpack_t w;
+    double win[6];
+    rg_window(win, false);
+    vp_begin(&w, RC_STATE);
+    for(int i = 0; i < RC_NSEQ; i++) {
+        rc_seq_t const *s = &rc_seq[i];
+        vp_expr(&w, s->f); vp_expr(&w, s->init[0]); vp_expr(&w, s->init[1]);
+        vp_u8(&w, s->on); vp_u8(&w, s->style); vp_u8(&w, s->colour);
+        vp_d(&w, rg_webstart[i]);
+    }
+    vp_u8(&w, rc_type); vp_u8(&w, rc_first);
+    vp_i32(&w, dom_start); vp_i32(&w, dom_end);
+    for(int i = 0; i < 6; i++) vp_d(&w, win[i]);
+    vp_u8(&w, tab && have_table); vp_i32(&w, fsel); vp_i32(&w, scroll);
+    vp_i32(&w, trow); vp_i32(&w, tcol); vp_i32(&w, ttop); vp_i32(&w, tleft);
+    vp_end(&w, VA_APP_RECUR);
+}
+
+static void recur_unpack(void)
+{
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_RECUR, RC_STATE)) return;
+    expr_t *e[RC_NSEQ][3];
+    int on[RC_NSEQ], style[RC_NSEQ], colour[RC_NSEQ];
+    double web[RC_NSEQ], win[6];
+    for(int i = 0; i < RC_NSEQ; i++) {
+        for(int k = 0; k < 3; k++) e[i][k] = vr_expr(&r);
+        on[i] = vr_u8(&r); style[i] = vr_u8(&r); colour[i] = vr_u8(&r);
+        web[i] = vr_d(&r);
+    }
+    int type = vr_u8(&r), first = vr_u8(&r);
+    int ds = vr_i32(&r), de = vr_i32(&r);
+    for(int i = 0; i < 6; i++) win[i] = vr_d(&r);
+    int t = vr_u8(&r), fs = vr_i32(&r), sc = vr_i32(&r);
+    int tr = vr_i32(&r), tc = vr_i32(&r), tt = vr_i32(&r), tl = vr_i32(&r);
+    bool ok = vr_done(&r) && type < RT_COUNT && first < 2 && ds >= 0 && de >= ds && de - ds < 100000
+           && win[0] < win[1] && win[3] < win[4] && fs >= -1 && fs < 100 && sc >= 0 && sc < 100;
+    for(int i = 0; i < RC_NSEQ; i++) ok = ok && e[i][0] && e[i][1] && e[i][2] && style[i] < 16 && colour[i] < 16;
+    if(!ok) {
+        for(int i = 0; i < RC_NSEQ; i++) for(int k = 0; k < 3; k++) if(e[i][k]) m2_free(e[i][k]);
+        return;
+    }
+    for(int i = 0; i < RC_NSEQ; i++) {
+        rc_seq_t *s = &rc_seq[i];
+        m2_free(s->f); m2_free(s->init[0]); m2_free(s->init[1]);
+        s->f = e[i][0]; s->init[0] = e[i][1]; s->init[1] = e[i][2];
+        s->on = on[i] != 0; s->style = style[i]; s->colour = colour[i];
+        rg_webstart[i] = web[i];
+    }
+    rc_type = type; rc_first = first;
+    dom_start = ds; dom_end = de;
+    rg_window(win, true);
+    fsel = fs; scroll = sc;
+    if(t && !build_table()) {
+        tab = 1;
+        if(tr >= 0 && tr < rc_rows && tc >= 0 && tt >= 0 && tt <= tr && tl >= 0 && tl <= tc && tc < 2 * RC_NSEQ + 1) {
+            trow = tr; tcol = tc; ttop = tt; tleft = tl;
+        }
     }
 }
