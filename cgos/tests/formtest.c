@@ -203,10 +203,25 @@ static void forces_extra(void)
     BAD("mass 0", UP, K(0, 0, g, 0.1, 1, Q, Q, Q), XF_RANGE);
 }
 
+/* UX5: the reason the last solve gave (xf_why_*): equation e, field f (-1: an equation that does not
+   hold, v its first side), v the root outside the range */
+static void why_is(char const *what, int e, int f, double v)
+{
+    bool ok = xf_why_eq == e && xf_why_field == f && near_(f >= 0 ? xf_why_val : xf_why_lhs, v);
+    total++;
+    passed += ok;
+    if(!ok || verbose)
+        printf("%s %s: eq %d field %d val %.10g lhs %.10g rhs %.10g\n", ok ? "ok  " : "FAIL", what, xf_why_eq, xf_why_field, xf_why_val, xf_why_lhs, xf_why_rhs);
+}
+static uint16_t sout[XF_SOLS][XF_MAXF];
+static void sym_check(char const *what, int form, char const *const *text, double const *known, char const *const *want);
+#define T_(...) (char const *const[XF_MAXF]){ __VA_ARGS__ }
+
 static void moments(void)           /* L W p q W1 d1 W2 d2 R1 R2 */
 {
 #define R2_(L, W, p, q, A, a, B, b) (((W) * ((L) / 2.0 - (p)) + (A) * ((a) - (p)) + (B) * ((b) - (p))) / ((q) - (p)))
-#define MS(L, W, p, q, A, a, B, b) S(L, W, p, q, A, a, B, b, \
+/* UX5: q (the field) is support Y's distance from the right-hand end; q here is from the left */
+#define MS(L, W, p, q, A, a, B, b) S(L, W, p, (L) - (q), A, a, B, b, \
     (W) + (A) + (B) - R2_(L, W, p, q, A, a, B, b), R2_(L, W, p, q, A, a, B, b))
     static double const c[7][8] = {
         { 6, 100, 1, 5, 50, 2, 0, 0 }, { 4, 200, 0, 4, 100, 1, 0, 0 }, { 5, 80, 1, 4, 40, 5, 0, 0 },
@@ -222,16 +237,26 @@ static void moments(void)           /* L W p q W1 d1 W2 d2 R1 R2 */
         check(name, MOM, k, XF_OK, 1, (double const (*)[XF_MAXF])w);
     }
     /* about to tilt about q: R1 = 0, how far out can the load go? */
-    ONE_("tipping distance", MOM, K(6, 100, 1, 4, 80, Q, 0, 0, 0, Q),
-         6, 100, 1, 4, 80, 4 + 100 * 1.0 / 80, 0, 0, 0, 180);
-    ONE_("tipping load", MOM, K(6, 100, 1, 4, Q, 6, 0, 0, 0, Q), 6, 100, 1, 4, 50, 6, 0, 0, 0, 150);
-    ONE_("load from reactions", MOM, K(6, 100, 0, 6, Q, Q, 0, 0, 80, 60), 6, 100, 0, 6, 40, 1.5, 0, 0, 80, 60);
-    ONE_("beam's weight", MOM, K(4, Q, 0, 4, 60, 1, 0, 0, Q, 65), 4, 100, 0, 4, 60, 1, 0, 0, 95, 65);
-    ONE_("where the support is", MOM, K(6, 120, 0, Q, 60, 6, 0, 0, Q, 144), 6, 120, 0, 5, 60, 6, 0, 0, 36, 144);
-    ONE_("beam and load", MOM, K(6, Q, 1, 5, Q, 2, 0, 0, 100, 50), 6, 50, 1, 5, 100, 2, 0, 0, 100, 50);
-    ONE_("two loads", MOM, K(6, 100, 0, 6, Q, 1, Q, 5, 120, 100), 6, 100, 0, 6, 75, 1, 45, 5, 120, 100);
-    BAD("two loads unknown", MOM, K(6, 100, 0, 6, Q, Q, 0, 0, Q, Q), XF_NOT_ENOUGH);
-    BAD("reactions wrong", MOM, K(6, 100, 0, 6, 0, 0, 0, 0, 80, 60), XF_NO_SOLUTION);
+    ONE_("tipping distance", MOM, K(6, 100, 1, 2, 80, Q, 0, 0, 0, Q),
+         6, 100, 1, 2, 80, 4 + 100 * 1.0 / 80, 0, 0, 0, 180);
+    ONE_("tipping load", MOM, K(6, 100, 1, 2, Q, 6, 0, 0, 0, Q), 6, 100, 1, 2, 50, 6, 0, 0, 0, 150);
+    ONE_("load from reactions", MOM, K(6, 100, 0, 0, Q, Q, 0, 0, 80, 60), 6, 100, 0, 0, 40, 1.5, 0, 0, 80, 60);
+    ONE_("beam's weight", MOM, K(4, Q, 0, 0, 60, 1, 0, 0, Q, 65), 4, 100, 0, 0, 60, 1, 0, 0, 95, 65);
+    ONE_("where the support is", MOM, K(6, 120, 0, Q, 60, 6, 0, 0, Q, 144), 6, 120, 0, 1, 60, 6, 0, 0, 36, 144);
+    ONE_("beam and load", MOM, K(6, Q, 1, 1, Q, 2, 0, 0, 100, 50), 6, 50, 1, 1, 100, 2, 0, 0, 100, 50);
+    ONE_("two loads", MOM, K(6, 100, 0, 0, Q, 1, Q, 5, 120, 100), 6, 100, 0, 0, 75, 1, 45, 5, 120, 100);
+    BAD("two loads unknown", MOM, K(6, 100, 0, 0, Q, Q, 0, 0, Q, Q), XF_NOT_ENOUGH);
+    BAD("reactions wrong", MOM, K(6, 100, 0, 0, 0, 0, 0, 0, 80, 60), XF_NO_SOLUTION);
+    /* UX5, CRITIQUE-1 task 7 (AQA 7357/2 Jun23 Q17): plank PQ 7 m, X 1.4 m from P, Y 2 m from Q (as the
+       question states it), R at X = 4g: the plank's weight 9.6g, R at Y = 5.6g */
+    ONE_("aqa jun23 17: q from Q", MOM, K(7, Q, 1.4, 2, 0, 0, 0, 0, 4 * g, Q), 7, 9.6 * g, 1.4, 2, 0, 0, 0, 0, 4 * g, 5.6 * g);
+    sym_check("aqa jun23 17: in g", MOM, T_(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, "4*G"), K(7, Q, 1.4, 2, 0, 0, 0, 0, Q, Q),
+              T_(NULL, "48*G/5", NULL, NULL, NULL, NULL, NULL, NULL, NULL, "28*G/5"));
+    /* UX5: no solution says which equation: q read from P (5) puts Y at 2 m, the plank's weight below 0 */
+    BAD("aqa jun23 17: q from P", MOM, K(7, Q, 1.4, 5, 0, 0, 0, 0, 4 * g, Q), XF_NO_SOLUTION);
+    why_is("why: moments about Y gives W < 0", 2, 1, -1.6 * g);
+    BAD("reactions wrong: why", MOM, K(6, 100, 0, 0, 0, 0, 0, 0, 80, 60), XF_NO_SOLUTION);
+    why_is("why: resolving 140 = 100", 0, -1, 140);
 }
 
 //--- Random states ---------------------------------------------------------------------
@@ -304,8 +329,10 @@ static void random_states(int form, int count, int minhide, int maxhide, char co
         truth(form, w);
         memcpy(k, w, sizeof k);
         int hide = minhide + rand() % (maxhide - minhide + 1);
+        /* (UX5: the pull's angle and the weight, added last, stay at their 0: they have tests of their own) */
+        int nh = form == UP || form == DOWN ? 8 : form == 19 ? 11 : xf_forms[form].nf;
         for(int h = 0; h < hide;) {
-            int i = rand() % xf_forms[form].nf;
+            int i = rand() % nh;
             if(isnan(k[i])) continue;
             k[i] = Q; h++;
         }
@@ -338,7 +365,6 @@ static void normal(void)
     BAD("normal statements disagree", XF_NORMAL2, K(50, 0.1, Q, 40, 0.8, Q, Q, Q), XF_NO_SOLUTION);
 }
 /* Letters (PG01): each result checked against its formula at sample values */
-static uint16_t sout[XF_SOLS][XF_MAXF];
 static void sym_check(char const *what, int form, char const *const *text, double const *known, char const *const *want)
 {
     int n, rc = xf_solve_sym(form, known, text, sout, &n);
@@ -361,7 +387,6 @@ static void sym_check(char const *what, int form, char const *const *text, doubl
         }
     }
 }
-#define T_(...) (char const *const[XF_MAXF]){ __VA_ARGS__ }
 #define NN (double const[XF_MAXF]){ Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q, Q }
 static void letters(void)
 {
@@ -637,8 +662,10 @@ static void exact_agrees(int form, int count, int maxhide, char const *name)
         /* (to 3 figures: the exact search works in fractions) */
         for(int i = 0; i < xf_forms[form].nf; i++) k[i] = w[i];
         int hide = 1 + rand() % maxhide;
+        /* (UX5: the pull's angle and the weight, added last, stay at their 0: they have tests of their own) */
+        int nh = form == UP || form == DOWN ? 8 : form == 19 ? 11 : xf_forms[form].nf;
         for(int h = 0; h < hide;) {
-            int i = rand() % xf_forms[form].nf;
+            int i = rand() % nh;
             if(isnan(k[i])) continue;
             k[i] = Q; h++;
         }
@@ -666,6 +693,53 @@ static void exact_agrees(int form, int count, int maxhide, char const *name)
     printf("%-8s exact: %d agree, %d wrong of %d\n", name, both, wrong, count);
 }
 
+/* UX5 (CRITIQUE-1 finding 4): a weight instead of the mass, a pull at an angle */
+static void ux5_forms(void)
+{
+    /* forces: angle m g mu P a R F alpha Weight */
+    /* AQA 7357/2 Jun23 Q15: a weight of 0.65 N on rough level ground, mu 0.4, a = 0.91: P = 0.3204 */
+    ANY1("aqa jun23 15: weight given", UP, K(0, Q, g, 0.4, Q, 0.91, Q, Q, 0, 0.65),
+         S(0, 0.65 / g, g, 0.4, 0.26 + 0.91 * 0.65 / g, 0.91, 0.65, 0.26, 0, 0.65));
+    ONE_("weight from the mass", UP, K(0, 2, g, 0.5, Q, 0, Q, Q, 0, Q), 0, 2, g, 0.5, g, 0, 2 * g, g, 0, 2 * g);
+    {   /* P at 30 above a 20 degree slope, moving up: R = mg cos 20 - P sin 30 */
+        double m = 4, mu = 0.3, a = 0.5, P = (m * a + m * g * SIND(20) + mu * m * g * COSD(20)) / (COSD(30) + mu * SIND(30));
+        double R = m * g * COSD(20) - P * SIND(30);
+        ONE_("pull at an angle, up", UP, K(20, m, g, mu, Q, a, Q, Q, 30, 0), 20, m, g, mu, P, a, R, mu * R, 30, 0);
+        ONE_("pull at an angle: a from P", UP, K(20, m, g, mu, P, Q, Q, Q, 30, 0), 20, m, g, mu, P, a, R, mu * R, 30, 0);
+        /* (at 60 the other angle with the same P is below 0) */
+        double P60 = (m * a + m * g * SIND(20) + mu * m * g * COSD(20)) / (COSD(60) + mu * SIND(60)), R60 = m * g * COSD(20) - P60 * SIND(60);
+        ONE_("pull at an angle: the angle", UP, K(20, m, g, mu, P60, a, Q, Q, Q, 0), 20, m, g, mu, P60, a, R60, mu * R60, 60, 0);
+        double Pd = (m * a + m * g * SIND(20) - mu * m * g * COSD(20)) / (COSD(30) - mu * SIND(30));
+        double Rd = m * g * COSD(20) - Pd * SIND(30);
+        ONE_("pull at an angle, moving down", DOWN, K(20, m, g, mu, Q, a, Q, Q, 30, 0), 20, m, g, mu, Pd, a, Rd, mu * Rd, 30, 0);
+    }
+    /* energy: m g u v h W R d P alpha Weight */
+    /* OCR Y421 Jun22 Q6b: 5 kg, P at 25 above a 15 degree slope, 3 N against it, 2 to 5 m/s over 10 m: P = 23.1 */
+    double P6b = (0.5 * 5 * 21 + 5 * g * 10 * SIND(15) + 30) / (10 * COSD(25));
+    ONE_("ocr jun22 6b: energy, P at 25", ENER, K(5, g, 2, 5, 10 * SIND(15), 0, 3, 10, Q, 25, 0),
+         5, g, 2, 5, 10 * SIND(15), 0, 3, 10, P6b, 25, 0);
+    ONE_("energy: the weight gives m", ENER, K(Q, g, 0, Q, -5, 0, 0, 0, 0, 0, 19.6), 2, g, 0, sqrt(98), -5, 0, 0, 0, 0, 0, 19.6);
+    ONE_("energy: W and P together", ENER, K(2, g, 0, Q, 0, 10, 0, 5, 4, 60, 0), 2, g, 0, sqrt(20), 0, 10, 0, 5, 4, 60, 0);
+    /* slope: m g u v angle d mu R P h F alpha Weight */
+    ANY1("ocr jun22 6b: slope, P at 25", 19, K(5, g, 2, 5, 15, 10, 0, 3, Q, Q, Q, 25, 0),
+         S(5, g, 2, 5, 15, 10, 0, 3, P6b, 10 * SIND(15), 0, 25, 0));
+    {   /* mu 0.2 with a pull at 20 above a 10 degree slope: friction mu(mg cos 10 - P sin 20) */
+        double m = 3, P = 30, F = 0.2 * (m * g * COSD(10) - P * SIND(20));
+        double v = sqrt(4 + 2 * (P * COSD(20) * 6 - F * 6 - m * g * 6 * SIND(10)) / m);
+        ANY1("slope: friction less by P sin alpha", 19, K(m, g, 2, Q, 10, 6, 0.2, 0, P, Q, Q, 20, 0),
+             S(m, g, 2, v, 10, 6, 0.2, 0, P, 6 * SIND(10), F, 20, 0));
+        ANY1("slope: mass from the weight", 19, K(Q, g, 2, v, 10, 6, 0.2, 0, P, Q, Q, 20, m * g),
+             S(m, g, 2, v, 10, 6, 0.2, 0, P, 6 * SIND(10), F, 20, m * g));
+    }
+    /* power: P F v R m g angle a Weight */
+    ONE_("power: the weight", POWR, K(30000, Q, Q, 500, Q, g, 0, 0, 1200 * g), 30000, 500, 60, 500, 1200, g, 0, 0, 1200 * g);
+    /* the Working: the pull's angle and the weight are written as taught */
+    work_has("working: P cos alpha", ENER, K(5, g, 2, 5, 10 * SIND(15), 0, 3, 10, Q, 25, 0), T_(NULL, NULL, NULL, NULL, "10*sin(15*pi/180)"), "Work-energy");
+    work_has("working: weight line", UP, K(0, Q, g, 0.4, Q, 0.91, Q, Q, 0, 0.65), T_(NULL), "Weight");
+    BAD("weight and mass disagree", UP, K(0, 1, g, 0.4, Q, 0.91, Q, Q, 0, 0.65), XF_NO_SOLUTION);
+    why_is("why: the weight line", 4, -1, 0.65);
+}
+
 int main(int argc, char **argv)
 {
     verbose = argc > 1 && !strcmp(argv[1], "-v");
@@ -680,6 +754,7 @@ int main(int argc, char **argv)
     more_forms();
     pure_forms();
     reverse();
+    ux5_forms();
     srand(1);
     random_states(SUVAT, 3000, 1, 2, "suvat");
     random_states(PROJ, 3000, 1, 5, "proj");

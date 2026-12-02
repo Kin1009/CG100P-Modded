@@ -276,9 +276,9 @@ formula-solver 1:DOWN 1465796
 formula-solver 2:DOWN 1465796
 formula-solver 3:UP 1465412
 formula-solver 4:TOOLS 2157373
-formula-solver 5:DOWN 85076
-formula-solver 6:DOWN 85076
-formula-solver 7:UP 84703
+formula-solver 5:DOWN 173109
+formula-solver 6:DOWN 175826
+formula-solver 7:UP 172736
 formula-solver 8:BACK 1465566
 free-body 1:DOWN 1404926
 free-body 2:UP 1404552

@@ -27,6 +27,12 @@
 #define DEG "\x9c"
 #define SN "sin(T*pi/180)"
 #define CS "sin((90-T)*pi/180)"         /* cos T, exactly 0 at 90 */
+#define SB "sin(B*pi/180)"              /* UX5: the pull's angle alpha (B) above the slope or the motion */
+#define CB "sin((90-B)*pi/180)"
+#define ALF "\xe6\x40"
+/* UX5: a weight given instead of the mass ("!K": used only when the field is not a 0 the form started with) */
+#define WEIGHT_F { 'K', XF_GE0, XF_ZERO, "Weight", "N" }
+#define WEIGHT_E "!KK-M*G"
 
 static xf_field_t const suvat_f[] = {
     { 'S', XF_ANY, XF_EMPTY, "s", "m" },
@@ -75,18 +81,21 @@ static xf_field_t const force_f[] = {
     { 'A', XF_ANY, XF_EMPTY, "a", "m/s" SQ },
     { 'R', XF_GE0, XF_EMPTY, "R", "N" },
     { 'F', XF_GE0, XF_EMPTY, "F", "N" },
+    { 'B', XF_ANGLE, XF_ZERO, ALF, DEG },       /* UX5: P at alpha above the slope */
+    WEIGHT_F,
 };
 /* P and a are up the slope; moving up, friction acts down it */
 static char const *const force_up_e[] = {
-    "R-M*G*" CS, "F-Q*R", "P-M*G*" SN "-F-M*A",
-    "P-M*G*" SN "-Q*M*G*" CS "-M*A",
+    "R-M*G*" CS "+P*" SB, "F-Q*R", "P*" CB "-M*G*" SN "-F-M*A",
+    "P*" CB "-M*G*" SN "-Q*M*G*" CS "+Q*P*" SB "-M*A", WEIGHT_E,
 };
 static char const *const force_down_e[] = {
-    "R-M*G*" CS, "F-Q*R", "P-M*G*" SN "+F-M*A",
-    "P-M*G*" SN "+Q*M*G*" CS "-M*A",
+    "R-M*G*" CS "+P*" SB, "F-Q*R", "P*" CB "-M*G*" SN "+F-M*A",
+    "P*" CB "-M*G*" SN "+Q*M*G*" CS "-Q*P*" SB "-M*A", WEIGHT_E,
 };
 
-/* beam L, W; supports at P, Q; loads M at D, N at E; reactions R, S */
+/* beam L, W; support X at P from the left end, support Y at Q from the right end (UX5: as questions
+   give them); loads M at D, N at E from the left end; reactions R at X, S at Y */
 static xf_field_t const moment_f[] = {
     { 'L', XF_GT0, XF_EMPTY, "L", "m" },
     { 'W', XF_GE0, XF_EMPTY, "W", "N" },
@@ -101,11 +110,11 @@ static xf_field_t const moment_f[] = {
 };
 static char const *const moment_e[] = {
     "R+S-W-M-N",
-    "S*Q-S*P-W*L/2+W*P-M*D+M*P-N*E+N*P",               /* moments about p */
-    "R*Q-R*P-W*Q+W*L/2-M*Q+M*D-N*Q+N*E",               /* about q: R1 alone */
+    "S*L-S*Q-S*P-W*L/2+W*P-M*D+M*P-N*E+N*P",           /* moments about X */
+    "R*L-R*Q-R*P-W*L/2+W*Q-M*L+M*Q+M*D-N*L+N*Q+N*E",   /* about Y: R1 alone */
     /* about a load, which drops out: for two unknown weights */
-    "R*P-R*D+S*Q-S*D-W*L/2+W*D-N*E+N*D",
-    "R*P-R*E+S*Q-S*E-W*L/2+W*E-M*D+M*E",
+    "R*P-R*D+S*L-S*Q-S*D-W*L/2+W*D-N*E+N*D",
+    "R*P-R*E+S*L-S*Q-S*E-W*L/2+W*E-M*D+M*E",
 };
 
 /* Direct impact (FS09): A of mass m1 at u1 hits B (m2, u2); v1, v2 after,
@@ -148,8 +157,11 @@ static xf_field_t const energy_f[] = {
     { 'W', XF_ANY, XF_ZERO, "W", "J" },
     { 'R', XF_GE0, XF_ZERO, "R", "N" },
     { 'S', XF_GE0, XF_ZERO, "d", "m" },
+    { 'P', XF_ANY, XF_ZERO, "P", "N" },         /* UX5: a pull at alpha above the motion */
+    { 'B', XF_ANGLE, XF_ZERO, ALF, DEG },
+    WEIGHT_F,
 };
-static char const *const energy_e[] = { "M*V^2-M*U^2+2*M*G*H-2*W+2*R*S" };
+static char const *const energy_e[] = { "M*V^2-M*U^2+2*M*G*H-2*W+2*R*S-2*P*S*" CB, WEIGHT_E };
 
 /* Power (FS13): P = Fv; up a slope at angle T against resistance R */
 static xf_field_t const power_f[] = {
@@ -161,9 +173,10 @@ static xf_field_t const power_f[] = {
     { 'G', XF_GT0, XF_NINE8, "g", "m/s" SQ },
     { 'T', XF_ANGLE, XF_ZERO, "\xe6\x47", DEG },
     { 'A', XF_ANY, XF_EMPTY, "a", "m/s" SQ },
+    WEIGHT_F,
 };
 static char const *const power_e[] = {
-    "P-F*V", "F-R-M*G*" SN "-M*A", "P-R*V-M*G*" SN "*V-M*A*V",
+    "P-F*V", "F-R-M*G*" SN "-M*A", "P-R*V-M*G*" SN "*V-M*A*V", WEIGHT_E,
 };
 
 /* Uniform circular motion (FS15) */
@@ -364,14 +377,16 @@ static xf_field_t const slope_f[] = {
     { 'P', XF_ANY, XF_ZERO, "P", "N" },
     { 'H', XF_GE0, XF_EMPTY, "h", "m" },
     { 'F', XF_GE0, XF_EMPTY, "F", "N" },
+    { 'B', XF_ANGLE, XF_ZERO, ALF, DEG },       /* UX5: P at alpha above the slope */
+    WEIGHT_F,
 };
 static char const *const slope_up_e[] = {
-    "F-Q*M*G*" CS, "H-S*" SN, "M*V^2-M*U^2+2*M*G*H-2*P*S+2*F*S+2*R*S",
-    "~M*V^2-M*U^2+2*M*G*S*" SN "-2*P*S+2*Q*M*G*" CS "*S+2*R*S",
+    "F-Q*M*G*" CS "+Q*P*" SB, "H-S*" SN, "M*V^2-M*U^2+2*M*G*H-2*P*S*" CB "+2*F*S+2*R*S",
+    "~M*V^2-M*U^2+2*M*G*S*" SN "-2*P*S*" CB "+2*Q*(M*G*" CS "-P*" SB ")*S+2*R*S", WEIGHT_E,
 };
 static char const *const slope_down_e[] = {
-    "F-Q*M*G*" CS, "H-S*" SN, "M*V^2-M*U^2-2*M*G*H-2*P*S+2*F*S+2*R*S",
-    "~M*V^2-M*U^2-2*M*G*S*" SN "-2*P*S+2*Q*M*G*" CS "*S+2*R*S",
+    "F-Q*M*G*" CS "+Q*P*" SB, "H-S*" SN, "M*V^2-M*U^2-2*M*G*H-2*P*S*" CB "+2*F*S+2*R*S",
+    "~M*V^2-M*U^2-2*M*G*S*" SN "-2*P*S*" CB "+2*Q*(M*G*" CS "-P*" SB ")*S+2*R*S", WEIGHT_E,
 };
 
 /* Vertical circle on a string (or inside a smooth bowl): u at the lowest
@@ -386,10 +401,11 @@ static xf_field_t const vcirc_f[] = {
     { 'V', XF_GE0, XF_EMPTY, "v", "m/s" },
     { 'N', XF_ANY, XF_EMPTY, "T", "N" },
     { 'S', XF_GT0, XF_EMPTY, "u min", "m/s" },
+    WEIGHT_F,
 };
 static char const *const vcirc_e[] = {
     "H-R+R*" CS, "V^2-U^2+2*G*H", "N*R-M*G*R*" CS "-M*V^2", "S^2-5*G*R",
-    "~N*R-M*U^2+2*M*G*R-3*M*G*R*" CS, "~V^2-U^2+2*G*R-2*G*R*" CS,
+    "~N*R-M*U^2+2*M*G*R-3*M*G*R*" CS, "~V^2-U^2+2*G*R-2*G*R*" CS, WEIGHT_E,
 };
 /* On the outside of a smooth sphere: u at the top, the angle from the upward
    vertical; N the reaction (0: it leaves the surface) */
@@ -402,10 +418,11 @@ static xf_field_t const vout_f[] = {
     { 'H', XF_GE0, XF_EMPTY, "h", "m" },
     { 'V', XF_GE0, XF_EMPTY, "v", "m/s" },
     { 'N', XF_GE0, XF_EMPTY, "R", "N" },
+    WEIGHT_F,
 };
 static char const *const vout_e[] = {
     "H-R+R*" CS, "V^2-U^2-2*G*H", "N*R-M*G*R*" CS "+M*V^2",
-    "~N*R-3*M*G*R*" CS "+2*M*G*R+M*U^2", "~V^2-U^2-2*G*R+2*G*R*" CS,
+    "~N*R-3*M*G*R*" CS "+2*M*G*R+M*U^2", "~V^2-U^2-2*G*R+2*G*R*" CS, WEIGHT_E,
 };
 
 /* Centre of mass of up to three parts (a part cut out: a negative mass) */
@@ -472,24 +489,28 @@ static char const *const proj_t[] = {
     NULL,
     NULL,
 };
+/* UX5: "\x05" "X": field X, not shown, only for the dropping of the part it is in */
+#define WEIGHT_T "Weight|{K} = {M}{G}"
 static char const *const force_up_t[] = {
-    "Resolve perpendicular to the slope|{R} = {M}{G} cos {T}",
+    "Resolve perpendicular to the slope|{R}\x0e" " + {P} sin {B}\x0f = {M}{G} cos {T}",
     "Friction (limiting)|{F} = {Q}{R}",
-    "Newton II along the slope|{P} - {F} - {M}{G} sin {T} = {M}{A}",
-    "Newton II, with F = \xe6KR|{P} - {Q}{M}{G} cos {T} - {M}{G} sin {T} = {M}{A}",
+    "Newton II along the slope|{P}\x0e" " cos {B}\x0f - {F} - {M}{G} sin {T} = {M}{A}",
+    "Newton II, with F = \xe6KR|{P}\x0e" " cos {B}\x0f - {Q}\x0e" "\x05" "B(\x0f{M}{G} cos {T}\x0e" " - {P} sin {B})\x0f - {M}{G} sin {T} = {M}{A}",
+    WEIGHT_T,
 };
 static char const *const force_down_t[] = {
-    "Resolve perpendicular to the slope|{R} = {M}{G} cos {T}",
+    "Resolve perpendicular to the slope|{R}\x0e" " + {P} sin {B}\x0f = {M}{G} cos {T}",
     "Friction (limiting)|{F} = {Q}{R}",
-    "Newton II along the slope|{P} + {F} - {M}{G} sin {T} = {M}{A}",
-    "Newton II, with F = \xe6KR|{P} + {Q}{M}{G} cos {T} - {M}{G} sin {T} = {M}{A}",
+    "Newton II along the slope|{P}\x0e" " cos {B}\x0f + {F} - {M}{G} sin {T} = {M}{A}",
+    "Newton II, with F = \xe6KR|{P}\x0e" " cos {B}\x0f + {Q}\x0e" "\x05" "B(\x0f{M}{G} cos {T}\x0e" " - {P} sin {B})\x0f - {M}{G} sin {T} = {M}{A}",
+    WEIGHT_T,
 };
 static char const *const moment_t[] = {
     "Resolve vertically|{R} + {S} = {W} + {M}\x0e" " + {N}\x0f",
-    "Moments about p|{S}({Q} - {P}) = {W}(\x01" "1\x02" "2\x03{L} - {P}) + {M}({D} - {P})\x0e" " + {N}({E} - {P})\x0f",
-    "Moments about q|{R}({Q} - {P}) = {W}({Q} - \x01" "1\x02" "2\x03{L}) + {M}({Q} - {D})\x0e" " + {N}({Q} - {E})\x0f",
-    "Moments about d\xe5\xd1|{R}({P} - {D}) + {S}({Q} - {D}) = {W}(\x01" "1\x02" "2\x03{L} - {D})\x0e" " + {N}({E} - {D})\x0f",
-    "Moments about d\xe5\xd2|{R}({P} - {E}) + {S}({Q} - {E}) = {W}(\x01" "1\x02" "2\x03{L} - {E}) + {M}({D} - {E})",
+    "Moments about X|{S}({L} - {P} - {Q}) = {W}(\x01" "1\x02" "2\x03{L} - {P}) + {M}({D} - {P})\x0e" " + {N}({E} - {P})\x0f",
+    "Moments about Y|{R}({L} - {P} - {Q}) = {W}(\x01" "1\x02" "2\x03{L} - {Q}) + {M}({L} - {Q} - {D})\x0e" " + {N}({L} - {Q} - {E})\x0f",
+    "Moments about W\xe5\xd1|{R}({P} - {D}) + {S}({L} - {Q} - {D}) = {W}(\x01" "1\x02" "2\x03{L} - {D})\x0e" " + {N}({E} - {D})\x0f",
+    "Moments about W\xe5\xd2|{R}({P} - {E}) + {S}({L} - {Q} - {E}) = {W}(\x01" "1\x02" "2\x03{L} - {E}) + {M}({D} - {E})",
 };
 static char const *const coll_t[] = {
     "Momentum|{M}{U} + {N}{W} = {M}{V} + {N}{X}",
@@ -507,13 +528,16 @@ static char const *const coll_t[] = {
     NULL,
     NULL,
 };
+#define PULL_T "\x0e" "{P}{S}\x0f\x0e" "\x05" "P\x05" "S cos {B}\x0f"     /* "Pd cos a", or "Pd", or nothing */
 static char const *const energy_t[] = {
-    "Work-energy|{W}\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03\x0e" " + {M}{G}{H}\x0f",
+    "Work-energy|" PULL_T "\x0e" "\x05" "P\x05" "S\x05" "W + \x0f\x0e" "{W}\x0f\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03\x0e" " + {M}{G}{H}\x0f",
+    WEIGHT_T,
 };
 static char const *const power_t[] = {
     "Power|{P} = {F}{V}",
     "Newton II along the slope|{F}\x0e" " - {R}\x0f\x0e" " - {M}{G} sin {T}\x0f = {M}{A}",
     "Newton II, with F = P \xb9 v|\x01{P}\x02{V}\x03\x0e" " - {R}\x0f\x0e" " - {M}{G} sin {T}\x0f = {M}{A}",
+    WEIGHT_T,
 };
 static char const *const circ_t[] = {
     "Speed|{V} = {R}{W}",
@@ -594,17 +618,20 @@ static char const *const wall_t[] = {
     NULL,
     NULL,
 };
+#define SLOPE_F_T "Friction (limiting)|{F} = {Q}\x0e" "\x05" "B(\x0f{M}{G} cos {T}\x0e" " - {P} sin {B})\x0f"
 static char const *const slope_up_t[] = {
-    "Friction (limiting)|{F} = {Q}{M}{G} cos {T}",
+    SLOPE_F_T,
     "Height gained|{H} = {S} sin {T}",
-    "Work-energy|\x0e" "{P}{S} \x0f- {F}{S}\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03 + {M}{G}{H}",
+    "Work-energy|" PULL_T "\x0e" "\x05" "P\x05" "S \x0f- {F}{S}\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03 + {M}{G}{H}",
     NULL,
+    WEIGHT_T,
 };
 static char const *const slope_down_t[] = {
-    "Friction (limiting)|{F} = {Q}{M}{G} cos {T}",
+    SLOPE_F_T,
     "Height lost|{H} = {S} sin {T}",
-    "Work-energy|\x0e" "{P}{S} + \x0f{M}{G}{H} - {F}{S}\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03",
+    "Work-energy|" PULL_T "\x0e" "\x05" "P\x05" "S + \x0f{M}{G}{H} - {F}{S}\x0e" " - {R}{S}\x0f = \x01" "1\x02" "2\x03{M}{V}\x04" "2\x03 - \x01" "1\x02" "2\x03{M}{U}\x04" "2\x03",
     NULL,
+    WEIGHT_T,
 };
 static char const *const vcirc_t[] = {
     "Height above the lowest point|{H} = {R} - {R} cos {T}",
@@ -613,6 +640,7 @@ static char const *const vcirc_t[] = {
     "Least speed for complete circles|{S}\x04" "2\x03 = 5{G}{R}",
     NULL,
     NULL,
+    WEIGHT_T,
 };
 static char const *const vout_t[] = {
     "Height below the top|{H} = {R} - {R} cos {T}",
@@ -620,6 +648,7 @@ static char const *const vout_t[] = {
     "Newton II towards the centre|{M}{G} cos {T} - {N} = \x01{M}{V}\x04" "2\x03\x02{R}\x03",
     NULL,
     NULL,
+    WEIGHT_T,
 };
 static char const *const com_t[] = {
     "Moments about the y-axis|({M} + {N} + {O}){X} = {M}{A} + {N}{B} + {O}{C}",
@@ -819,6 +848,26 @@ static bool find_roots(int range, roots_t *rs)
     return true;
 }
 
+/* UX5: why a solve found nothing (see x_formula.h) */
+int xf_why_eq = -1, xf_why_field = -1;
+double xf_why_val, xf_why_lhs, xf_why_rhs;
+uint32_t xf_why_uses;
+
+static int field_of(xf_form_t const *F, char sym)
+{
+    for(int i = 0; i < F->nf; i++) if(F->f[i].sym == sym) return i;
+    return -1;
+}
+
+/* UX5: a pull's angle left at its 0: put in, so that P sin(alpha) is no term in P */
+static cx no_pull_angle(xf_form_t const *F, double const *known, char const *const *text, cx q)
+{
+    for(int i = 0; q && i < F->nf; i++)
+        if(F->f[i].def == XF_ZERO && !strcmp(F->f[i].name, ALF) && !(text && text[i]) && known[i] == 0 && !c_free_of(q, F->f[i].sym - 'A'))
+            q = cas_simplify(cas_subst(q, F->f[i].sym - 'A', c_int(0)));
+    return q;
+}
+
 static void load_values(void)
 {
     for(int i = 0; i < S.form->nf; i++) S.sv[S.form->f[i].sym - 'A'] = S.v[i];
@@ -836,7 +885,13 @@ static bool consistent(void)
         cur = S.eq[e];
         cur_sym = 25;                       /* Z: in no form */
         double mag, f = value_at(0, &mag);
-        if(!(fabs(f) <= 1e-7 * mag + 1e-9)) return false;
+        if(!(fabs(f) <= 1e-7 * mag + 1e-9)) {
+            if(xf_why_eq < 0) {             /* UX5: the first equation found not to hold, its two sides */
+                xf_why_eq = e; xf_why_field = -1; xf_why_uses = S.uses[e];
+                xf_why_lhs = (mag + f) / 2; xf_why_rhs = (mag - f) / 2;
+            }
+            return false;
+        }
     }
     return true;
 }
@@ -869,6 +924,11 @@ static void search(void)
         roots_t rs;
         int rg = S.form->f[unknown].range;
         if(!find_roots(rg == XF_PROB ? XF_ANY : rg, &rs)) continue;
+        if(!rs.n && xf_why_eq < 0) {        /* UX5: no root in range: the root there is, if any */
+            xf_why_eq = e; xf_why_field = unknown; xf_why_uses = S.uses[e];
+            roots_t all;
+            xf_why_val = rg != XF_ANY && rg != XF_PROB && find_roots(XF_ANY, &all) && all.n ? all.r[0] : NAN;
+        }
         for(int k = 0; k < rs.n; k++) {
             S.v[unknown] = rs.r[k];
             search();
@@ -909,8 +969,16 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
     S.sol = sol;
     S.n = 0;
     S.stalled = false;
+    xf_why_eq = xf_why_field = -1;
     for(int e = 0; e < F->ne; e++) {
-        S.eq[e] = F->eq[e][0] == '~' ? cas_expand(cas_parse(F->eq[e] + 1)) : cas_parse(F->eq[e] + (F->eq[e][0] == '+'));    /* (expanded: a square alone has no size to compare with) */
+        char const *t = F->eq[e];
+        if(t[0] == '!') {                   /* UX5: used only when field t[1] is not a known 0 */
+            int f = field_of(F, t[1]);
+            t += 2;
+            if(f >= 0 && known[f] == 0) { S.eq[e] = c_int(0); S.uses[e] = 0; continue; }
+        }
+        S.eq[e] = t[0] == '~' ? cas_expand(cas_parse(t + 1)) : cas_parse(t + (t[0] == '+'));    /* (expanded: a square alone has no size to compare with) */
+        S.eq[e] = no_pull_angle(F, known, NULL, S.eq[e]);
         if(!S.eq[e]) return XF_MEMORY;
         S.uses[e] = 0;
         for(int i = 0; i < F->nf; i++)
@@ -1277,13 +1345,14 @@ static bool xf_taught(int e, bool subst)
             char const *e2 = strchr(s, 15);
             bool drop = false;
             for(char const *p = s; e2 && p < e2; p++)
-                if(*p == '{' && p[1] && p[2] == '}')
+                if((*p == '{' && p[1] && p[2] == '}') || (*p == 5 && p[1]))
                     for(int i = 0; i < Y.F->nf; i++)
                         if(Y.F->f[i].sym == p[1] && Y.F->f[i].def == XF_ZERO && Y.kn[i] == 0) drop = true;
             s = drop && e2 ? e2 + 1 : s + 1;
             continue;
         }
         if(*s == 15) { s++; continue; }
+        if(*s == 5 && s[1]) { s += 2; continue; }      /* UX5: a field that only decides a drop */
         if(*s == '{' && s[1] && s[2] == '}') {
             int i = 0;
             while(i < Y.F->nf && Y.F->f[i].sym != s[1]) i++;
@@ -1318,6 +1387,8 @@ static bool xf_taught(int e, bool subst)
     while(*p == ' ') p++;
     if(p[0] == '-' && p[1] == ' ') memmove(p + 1, p + 2, strlen(p + 2) + 1);
     for(char *q = strstr(p, "= - "); q; q = strstr(q + 1, "= - ")) memmove(q + 3, q + 4, strlen(q + 4) + 1);
+    if(p[0] == '=' && p > out + 1) { *--p = ' '; *--p = '0'; }      /* UX5: every term of a side dropped */
+    else if(p[0] == '=') { memmove(p + 2, p, strlen(p) + 1); p[0] = '0'; p[1] = ' '; }
     cas_work_text(subst ? "" : lab, p, ref, nr);
     return true;
 }
@@ -1714,12 +1785,18 @@ static int sym_run(int form, double const *known, char const *const *text, uint1
     Y.ne = 0;
     for(int k = 0; k < F->ne; k++) {
         char t[240];
-        if(F->eq[k][0] == '~') continue;        /* Working uses the equations a student writes */
+        char const *s = F->eq[k];
+        if(s[0] == '!') {                       /* UX5: used only when field s[1] is not a known 0 */
+            int f = field_of(F, s[1]);
+            s += 2;
+            if(f >= 0 && !(text && text[f]) && known[f] == 0) continue;
+        }
+        if(s[0] == '~') continue;               /* Working uses the equations a student writes */
         int e = Y.ne++;
         Y.src[e] = (uint8_t)k;
-        if(F->eq[k][0] == '+') Y.plus |= 1u << e;
-        sym_text_of(F->eq[k] + (F->eq[k][0] == '+'), t, sizeof t);
-        cx q = cas_parse(t);
+        if(s[0] == '+') Y.plus |= 1u << e;
+        sym_text_of(s + (s[0] == '+'), t, sizeof t);
+        cx q = no_pull_angle(F, known, text, cas_parse(t));
         if(!q) return XF_MEMORY;
         for(int i = 0; i < F->nf; i++) q = cas_subst(q, F->f[i].sym - 'A', c_sym(S_F0 + i));
         Y.eq[e] = q;
@@ -1826,6 +1903,7 @@ static double val[XF_NFORMS][XF_MAXF];  /* kept while CG100+ runs */
 static expr_t *sym_e[XF_NFORMS][XF_MAXF];  /* a field typed with letters (its value is then NAN) */
 static expr_t **cs;                     /* the form's */
 static expr_t *res_e[XF_SOLS][XF_MAXF];   /* a result in letters, drawn */
+static expr_t *res_d[XF_SOLS][XF_MAXF];   /* UX5: the same with its numbers as decimals (FORMAT); NULL: no different */
 static bool sym_result;
 static bool res_dec;                    /* UX4: FORMAT: an exact result shown in decimals */
 /* TOOLS > Assumptions: the model's standard assumptions and comments (PG04),
@@ -2020,6 +2098,11 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
         if(lit) pencil_at(y);
     }
     if(edit && edit_y) draw_typed(edit, cur_, edit_x, edit_y);
+    /* UX5: a filled field lit: the status bar row says how to make it the unknown */
+    if(!edit && line < form->nf && (cs[line] || !isnan(cv[line]))) {
+        eq_bar(36, 1, 232, 22, OS_WHITE);
+        eq_put(40, 3, OSF_MENU, OS_BLACK, "[DEL]: make unknown");
+    }
     if(total > WINDOW) {                /* the Solver's scroll bar */
         int track = at_bottom(192) - VALUE_Y;
         int y0 = VALUE_Y + track * off / total, y1 = y0 + track * WINDOW / total - 1;
@@ -2055,12 +2138,13 @@ static void draw_result(void)
         if(sym_result && res_e[sol_at][i] && !(res_dec && isfinite(sols[sol_at][i]))) {
             /* in letters: the name on the expression's main line */
             int w, up, down;
-            m2_measure(res_e[sol_at][i], &w, &up, &down);
+            expr_t *shown_e = res_dec && res_d[sol_at][i] ? res_d[sol_at][i] : res_e[sol_at][i];
+            m2_measure(shown_e, &w, &up, &down);
             if(shown && top + up + (down > 24 ? down : 24) > VALUE_Y + WINDOW) { res_more = true; top = VALUE_Y + WINDOW; continue; }
             shown++;
             int x = put_name(36, top + up, OS_BLACK, i);
             m2_clip_x(x, at_right(377));
-            m2_draw(res_e[sol_at][i], x, top + up, NULL);
+            m2_draw(shown_e, x, top + up, NULL);
             m2_clip_x(-1000, 1000);
             top += up + (down > 24 ? down : 24);
             continue;
@@ -2079,11 +2163,27 @@ static void draw_result(void)
     eq_tab_bar(TB_SOLVED);
 }
 
+/* UX5: a number in it that is no whole number (a fraction, a root, pi): FORMAT has a decimal form to show */
+static bool not_whole(cx a)
+{
+    int t = c_type(a);
+    if(t == C_NUM) { int64_t p, q; return !c_rational(a, &p, &q) || q != 1; }
+    if(t == C_FLT) return true;
+    if(t == C_SYM) return c_kind(a) == S_PI || c_kind(a) == S_E;
+    if(t == C_POW && c_n(a) == 2) { int64_t p, q; cx e = c_arg(a, 1); if(c_type(e) == C_NUM && c_rational(e, &p, &q) && q != 1) return true; }
+    for(int i = 0; i < c_n(a); i++) if(not_whole(c_arg(a, i))) return true;
+    return false;
+}
+
 /* True: solved, the result is to be shown */
 static void free_results(void)
 {
     for(int k = 0; k < XF_SOLS; k++)
-        for(int i = 0; i < XF_MAXF; i++) { if(res_e[k][i]) m2_free(res_e[k][i]); res_e[k][i] = NULL; }
+        for(int i = 0; i < XF_MAXF; i++) {
+            if(res_e[k][i]) m2_free(res_e[k][i]);
+            if(res_d[k][i]) m2_free(res_d[k][i]);
+            res_e[k][i] = res_d[k][i] = NULL;
+        }
 }
 
 /* the sentences word-wrapped to the screen, shown in the Working viewer */
@@ -2132,17 +2232,401 @@ static void show_notes(void)
     m2_free(q);
 }
 
+
+//--- UX5: Input Descriptions ---------------------------------------------------------------
+
+/* one plain line a field, in the form's order ('|' between fields): what it is, its unit, its direction */
+#define G98 "9.8 unless the question gives another value"
+#define WT "weight mg, when it is given instead of m"
+static char const *const descs[XF_NFORMS] = {
+    /* suvat */ "displacement from the start; take one direction as +|velocity at the start|velocity at the end|acceleration, constant; - if it slows down|time taken",
+    /* proj */ "speed it is projected at|angle of projection above the horizontal|height it starts above the ground|" G98 "|time in the air, until it lands|range: horizontal distance to where it lands|greatest height above the ground|speed as it lands",
+    /* forces up */ "angle of the slope; 0 on level ground|mass; or give Weight instead|" G98 "|coefficient of friction|pulling force, up the slope (forwards on level ground)|acceleration up the slope; - if down|normal reaction from the surface|friction, down the slope: it moves up the slope, or is about to|angle of P above the slope; 0: along the slope|" WT,
+    /* forces down */ "angle of the slope; 0 on level ground|mass; or give Weight instead|" G98 "|coefficient of friction|pulling force, up the slope; - if it pulls down the slope|acceleration up the slope; - if down|normal reaction from the surface|friction, up the slope: it moves down the slope, or is about to|angle of P above the slope; 0: along the slope|" WT,
+    /* moments */ "length of the beam PQ|weight of the beam, at its middle|distance of support X from end P|distance of support Y from end Q|a load on the beam|distance of W\xe5\xd1 from end P|a second load; 0 if there is none|distance of W\xe5\xd2 from end P|reaction at support X, upwards|reaction at support Y, upwards",
+    /* collisions */ "mass of A|mass of B|velocity of A before; + is towards B|velocity of B before; + is the same way as for A|velocity of A after|velocity of B after|coefficient of restitution, 0 to 1|impulse on B, + in the + direction|kinetic energy lost|kinetic energy lost, as a % of the kinetic energy before|speed of separation after",
+    /* energy */ "mass; or give Weight instead|" G98 "|speed at the start|speed at the end|height gained; - if it goes down|work done by a driving force, such as an engine|constant resistance or friction, against the motion|distance moved|pulling force|angle of P above the direction of motion; 0: along it|" WT,
+    /* power */ "power of the engine|driving force of the engine|speed|resistance to the motion|mass; or give Weight instead|" G98 "|angle of the slope it goes up; 0 on a level road|acceleration; 0 at its greatest speed|" WT,
+    /* circular */ "mass|radius of the circle|speed|angular speed|acceleration, towards the centre|resultant force, towards the centre|time for one revolution",
+    /* elastic */ "modulus of elasticity|natural length|extension beyond the natural length|tension|elastic potential energy stored|stiffness \xe6\x4a/l",
+    /* shm */ "acceleration = -\xe6\x58\xe5\xc2x|period: time for one oscillation|amplitude|displacement from the centre|speed at x|greatest speed, at the centre|greatest acceleration, at the ends",
+    /* normal 1 */ "a value of X|probability that X is less than x|standardised value of x, (x-\xe6\x4b)/\xe6\x51|mean|standard deviation",
+    /* normal 2 */ "first value of X|probability that X is less than x\xe5\xd1 (for more than, 1 minus it)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2|standardised value of x\xe5\xd2|mean|standard deviation",
+    /* ap */ "first term|common difference|number of terms|the nth term|sum of the first n terms",
+    /* gp */ "first term|common ratio|number of terms|the nth term|sum of the first n terms|sum to infinity; only when r is between -1 and 1",
+    /* triangle */ "side opposite angle A|side opposite angle B|side opposite angle C|angle A, in degrees|angle B, in degrees|angle C, in degrees|area of the triangle",
+    /* arc */ "radius|angle at the centre, in radians|arc length|area of the sector|area of the segment, between the chord and the arc|length of the chord|perimeter of the sector",
+    /* oblique */ "mass of A|mass of B|coefficient of restitution, 0 to 1|speed of A before|angle of A's path to the line of centres (A to B)|speed of B before|angle of B's path to the line of centres|velocity of A along the line of centres after|velocity of B along the line of centres after|speed of A after|angle of A's path after, to the line of centres|speed of B after|angle of B's path after, to the line of centres|impulse on B, along the line of centres|kinetic energy lost",
+    /* wall */ "mass|velocity along the wall: it does not change|velocity into the wall, before|speed before|angle between the path and the wall, before|coefficient of restitution, 0 to 1|speed after|angle between the path and the wall, after|angle the direction of motion turns through|impulse from the wall|kinetic energy lost|kinetic energy lost, as a % of the kinetic energy before",
+    /* slope up */ "mass; or give Weight instead|" G98 "|speed at the start|speed after moving d up the slope|angle of the slope|distance moved up the slope|coefficient of friction; 0: smooth|any other constant resistance|pulling force; 0 if there is none|height gained|friction, down the slope|angle of P above the slope; 0: along the slope|" WT,
+    /* slope down */ "mass; or give Weight instead|" G98 "|speed at the start|speed after moving d down the slope|angle of the slope|distance moved down the slope|coefficient of friction; 0: smooth|any other constant resistance|pulling force, down the slope; 0 if there is none|height lost|friction, up the slope|angle of P above the slope; 0: along the slope|" WT,
+    /* vertical circle */ "mass|radius: the length of the string|" G98 "|speed at the lowest point|angle turned from the lowest point (from the downward vertical)|height above the lowest point|speed at that point|tension in the string (or the reaction inside a bowl)|least speed at the bottom for complete circles|" WT,
+    /* outside */ "mass|radius of the sphere|" G98 "|speed at the top|angle from the upward vertical|height below the top|speed at that point|reaction of the surface; 0 as it leaves|" WT,
+    /* centre of mass */ "mass (or area) of part 1|x of part 1's centre of mass|y of part 1's centre of mass|mass (or area) of part 2|x of part 2's centre of mass|y of part 2's centre of mass|mass of part 3; 0 if none, - if it is cut out|x of part 3's centre of mass|y of part 3's centre of mass|x of the whole shape's centre of mass|y of the whole shape's centre of mass",
+};
+
+#define DESC_ROWS 72
+static char desc_text[DESC_ROWS][72];
+static uint8_t desc_ind[DESC_ROWS];
+
+/* "name: what it is", word-wrapped to the panel (a carried line indented) */
+static int desc_add(int n, char const *name, char const *d, int len)
+{
+    char line[200];
+    int l = snprintf(line, sizeof line, "%s: ", name);
+    if(len > (int)sizeof line - l - 1) len = sizeof line - l - 1;
+    memcpy(line + l, d, len);
+    line[l + len] = 0;
+    char const *s = line;
+    bool first = true;
+    while(*s && n < DESC_ROWS) {
+        int maxw = first ? 302 : 290, best = 0;
+        char buf[72];
+        for(int k = 0; s[k] && k < 70; k++) {
+            if(s[k] != ' ' && s[k + 1]) continue;
+            int end = s[k] == ' ' ? k : k + 1;
+            memcpy(buf, s, end);
+            buf[end] = 0;
+            if(best && os_text_width(OSF_MENU, buf) > maxw) break;
+            best = end;
+        }
+        if(!best) best = strlen(s) < 70 ? (int)strlen(s) : 70;
+        memcpy(desc_text[n], s, best);
+        desc_text[n][best] = 0;
+        desc_ind[n++] = !first;
+        s += best;
+        while(*s == ' ') s++;
+        first = false;
+    }
+    return n;
+}
+
+/* Distribution's panel (Binomial > TOOLS > Input Descriptions): five lines over an OK row */
+static void input_descriptions(void)
+{
+    char const *d = descs[form - xf_forms];
+    int n = 0, top = 0;
+    for(int i = 0; i < form->nf && d && n < DESC_ROWS - 4; i++) {
+        char const *e = strchr(d, '|');
+        int len = e ? (int)(e - d) : (int)strlen(d);
+        if(n) { desc_text[n][0] = 0; desc_ind[n++] = 0; }
+        n = desc_add(n, form->f[i].name, d, len);
+        d = e ? e + 1 : NULL;
+    }
+    key_wait_release();
+    while(1) {
+        draw_form();
+        popup_dim();
+        popup_frame(47, 144);
+        for(int r = 0; r < 5 && top + r < n; r++)
+            if(desc_text[top + r][0]) eq_put(at_mid_x(43 + 12 * desc_ind[top + r]), at_mid_y(61 + 18 * r), OSF_MENU, OS_BLACK, desc_text[top + r]);
+        if(n > 5) {
+            int y0 = 61 + 89 * top / n, y1 = 61 + 89 * (top + 5) / n - 1, x = at_mid_x(351);
+            eq_bar(x, at_mid_y(y0), x, at_mid_y(y1), OS_BLACK);
+            eq_bar(x - 1, at_mid_y(y0 + 1), x + 1, at_mid_y(y1 - 1), OS_BLACK);
+        }
+        popup_row(160, true, false, false);
+        popup_badge(40, 158, 0, true);
+        eq_put(at_mid_x(67), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP && top > 0) top--;
+        if(k == K_DOWN && top + 5 < n) top++;
+        if(k == K_PGUP) top = top > 5 ? top - 5 : 0;
+        if(k == K_PGDOWN) top = top + 10 <= n ? top + 5 : n > 5 ? n - 5 : 0;
+        if(k == K_OK || k == K_EXE || k == K_1 || k == K_BACK || k == K_AC || k == K_HOME) break;
+    }
+    key_wait_release();
+}
+
+//--- UX5: Diagrams -------------------------------------------------------------------------
+/* Small labelled pictures for the mechanics forms, drawn with lines and the OS's menu font; a
+   field's letter is drawn in blue, as the form names it */
+
+static void fd_px(int x, int y, uint16_t c) { if(x >= 0 && x < 384 && y >= 24 && y < 216) eq_bar(x, y, x, y, c); }
+static void fd_ln(double fx0, double fy0, double fx1, double fy1, int dash)
+{
+    int x0 = (int)lround(fx0), y0 = (int)lround(fy0), x1 = (int)lround(fx1), y1 = (int)lround(fy1);
+    int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for(int k = 0; ; k++) {
+        if(!dash || (k / dash) % 2 == 0) fd_px(x0, y0, OS_BLACK);
+        if(x0 == x1 && y0 == y1) break;
+        int e2 = 2 * err;
+        if(e2 >= dy) { err += dy; x0 += sx; }
+        if(e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+/* an arrow, its head filled, 2 px wide */
+static void fd_arrow(double x0, double y0, double x1, double y1)
+{
+    double L = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+    fd_ln(x0, y0, x1 - 6 * ux, y1 - 6 * uy, 0);
+    fd_ln(x0 + uy * 0.6, y0 - ux * 0.6, x1 - 6 * ux + uy * 0.6, y1 - 6 * uy - ux * 0.6, 0);
+    for(int t = 0; t <= 9; t++) {
+        double bx = x1 - t * ux, by = y1 - t * uy, w = t * 0.45;
+        fd_ln(bx + w * uy, by - w * ux, bx - w * uy, by + w * ux, 0);
+    }
+}
+static void fd_label(double x, double y, char const *s, bool field)
+{
+    eq_put((int)lround(x), (int)lround(y), OSF_MENU, field ? EQ_BLUE : OS_BLACK, s);
+}
+static char const *fname(int i) { return form->f[i].name; }
+/* a field's name centred at (x, y) */
+static void fd_name(double x, double y, int i)
+{
+    fd_label(x - os_text_width(OSF_MENU, fname(i)) / 2.0, y - 8, fname(i), true);
+}
+/* a measurement: a line with a tick at each end, the field's name over its middle */
+static void fd_measure(double x0, double y0, double x1, double y1, int i)
+{
+    double L = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+    double w = os_text_width(OSF_MENU, fname(i)) / 2.0 + 4, h = L / 2 - w;
+    double mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    if(fabs(uy) > 0.7) w = 10, h = L / 2 - w;               /* upright: the gap need only clear a line of text */
+    if(h > 2) { fd_ln(x0, y0, x0 + h * ux, y0 + h * uy, 0); fd_ln(x1, y1, x1 - h * ux, y1 - h * uy, 0); }
+    fd_ln(x0 - 4 * uy, y0 + 4 * ux, x0 + 4 * uy, y0 - 4 * ux, 0);
+    fd_ln(x1 - 4 * uy, y1 + 4 * ux, x1 + 4 * uy, y1 - 4 * ux, 0);
+    fd_name(mx, my, i);
+}
+static void fd_arc(double cx, double cy, double r, double a0, double a1)        /* degrees, anticlockwise */
+{
+    for(double a = a0; a <= a1; a += 40 / r) fd_px((int)lround(cx + r * cos(a * M_PI / 180)), (int)lround(cy - r * sin(a * M_PI / 180)), OS_BLACK);
+}
+static void fd_circle(double cx, double cy, double r) { fd_arc(cx, cy, r, 0, 360); }
+static void fd_disc(double cx, double cy, double r)
+{
+    for(int y = -(int)r; y <= (int)r; y++) { double w = sqrt(r * r - y * y); fd_ln(cx - w, cy + y, cx + w, cy + y, 0); }
+}
+
+/* a slope rising to the right at 25 degrees from A: its base, the far side and the slope itself */
+#define SLX 20
+#define SLY 200
+#define SL_ANG 25.0
+static double slu_x, slu_y, sln_x, sln_y;        /* up the slope; out of it */
+static void slope_at(double s, double up, double *x, double *y)
+{
+    *x = SLX + s * slu_x + up * sln_x;
+    *y = SLY + s * slu_y + up * sln_y;
+}
+static void draw_slope(int theta)
+{
+    double r = SL_ANG * M_PI / 180;
+    slu_x = cos(r); slu_y = -sin(r); sln_x = -sin(r); sln_y = -cos(r);
+    double top = SLY - 320 * tan(r);
+    fd_ln(SLX, SLY, 340, SLY, 0);
+    fd_ln(340, SLY, 340, top, 0);
+    fd_ln(SLX, SLY, 340, top, 0);
+    fd_arc(SLX, SLY, 40, 0, SL_ANG);
+    fd_name(SLX + 52, SLY - 10, theta);
+}
+/* a block on the slope, its base's middle s along it; its centre in *x, *y */
+static void slope_block(double s, double half, double *x, double *y)
+{
+    double ax, ay, bx, by, cx, cy, dx, dy;
+    slope_at(s - half, 0, &ax, &ay); slope_at(s + half, 0, &bx, &by);
+    slope_at(s + half, 2 * half, &cx, &cy); slope_at(s - half, 2 * half, &dx, &dy);
+    fd_ln(ax, ay, bx, by, 0); fd_ln(bx, by, cx, cy, 0); fd_ln(cx, cy, dx, dy, 0); fd_ln(dx, dy, ax, ay, 0);
+    slope_at(s, half, x, y);
+}
+/* P from (x, y) at alpha above the slope, up it (dir 1) or down it (-1), with its angle marked */
+static void slope_pull(double x, double y, double r0, double r1, int dir, int P, int alpha)
+{
+    double base = dir > 0 ? SL_ANG : 180 + SL_ANG, a = base + dir * 25;   /* (drawn at 25 degrees to the slope) */
+    double px = cos(a * M_PI / 180), py = -sin(a * M_PI / 180), bx = cos(base * M_PI / 180), by = -sin(base * M_PI / 180);
+    fd_arrow(x + r0 * px, y + r0 * py, x + r1 * px, y + r1 * py);
+    fd_name(x + (r1 + 9) * px, y + (r1 + 9) * py, P);
+    fd_ln(x + r0 * bx, y + r0 * by, x + r1 * bx, y + r1 * by, 2);
+    double m = (base + a) / 2;
+    fd_arc(x, y, r1 - 12, dir > 0 ? base : a, dir > 0 ? a : base);
+    fd_name(x + (r1 - 2) * cos(m * M_PI / 180) + 4, y - (r1 - 2) * sin(m * M_PI / 180), alpha);
+}
+
+static void diagram_moments(void)          /* L W p q W1 d1 W2 d2 R1 R2 */
+{
+    int P = 40, Q = 344, X = 100, Y = 284, mid = (P + Q) / 2;
+    fd_measure(P, 58, Q, 58, 0);
+    fd_measure(P, 82, 150, 82, 5);
+    fd_arrow(150, 92, 150, 111);
+    fd_name(162, 98, 4);
+    eq_bar(P, 112, Q, 118, OS_BLACK);
+    fd_label(P - 14, 107, "P", false);
+    fd_label(Q + 6, 107, "Q", false);
+    fd_arrow(mid, 119, mid, 150);
+    fd_name(mid + 12, 140, 1);
+    for(int k = 0; k < 2; k++) {
+        int s = k ? Y : X;
+        fd_ln(s, 119, s - 8, 133, 0); fd_ln(s, 119, s + 8, 133, 0); fd_ln(s - 8, 133, s + 8, 133, 0);
+        fd_label(k ? s + 12 : s - 22, 118, k ? "Y" : "X", false);
+        fd_arrow(s, 170, s, 137);
+        fd_name(s + 16, 158, k ? 9 : 8);
+    }
+    fd_measure(P, 190, X, 190, 2);
+    fd_measure(Y, 190, Q, 190, 3);
+}
+
+static void diagram_forces(bool down)       /* angle m g mu P a R F alpha Weight */
+{
+    draw_slope(0);
+    double x, y, ux = slu_x, uy = slu_y, nx = sln_x, ny = sln_y;
+    slope_block(165, 14, &x, &y);
+    fd_arrow(x + 16 * nx, y + 16 * ny, x + 60 * nx, y + 60 * ny);                    /* R */
+    fd_name(x + 70 * nx, y + 70 * ny, 6);
+    fd_arrow(x, y + 16, x, y + 58);                                                  /* mg */
+    fd_label(x + 6, y + 40, "mg", true);
+    slope_pull(x, y, 16, 66, 1, 4, 8);
+    int f = down ? 1 : -1;                                                         /* friction: on the surface, against the motion */
+    double fx0, fy0, fx1, fy1;
+    slope_at(165 + f * 16, 3, &fx0, &fy0);
+    slope_at(165 + f * 52, 3, &fx1, &fy1);
+    fd_arrow(fx0, fy0, fx1, fy1);
+    slope_at(165 + f * 38, -12, &fx0, &fy0);
+    fd_name(fx0, fy0, 7);
+    double ax = x + 38 * nx - 62 * ux, ay = y + 38 * ny - 62 * uy;                 /* a, up the slope */
+    fd_arrow(ax, ay, ax + 30 * ux, ay + 30 * uy);
+    fd_name(ax + 4 * nx + 14 * ux - 8, ay + 14 * uy - 10, 5);
+    fd_label(196, 178, down ? "moving down" : "moving up", false);
+}
+
+static void diagram_slope(bool down)        /* m g u v angle d mu R P h F alpha Weight */
+{
+    draw_slope(4);
+    double s1 = 80, s2 = 245, x1, y1, x2, y2, ux = slu_x, uy = slu_y, nx = sln_x, ny = sln_y;
+    slope_block(s1, 10, &x1, &y1);
+    slope_block(s2, 10, &x2, &y2);
+    /* speeds: u where it starts, v where it ends, along the motion */
+    int m = down ? -1 : 1;
+    double sx = down ? x2 : x1, sy = down ? y2 : y1, ex = down ? x1 : x2, ey = down ? y1 : y2;
+    fd_arrow(sx + 18 * nx - m * 14 * ux, sy + 18 * ny - m * 14 * uy, sx + 18 * nx + m * 14 * ux, sy + 18 * ny + m * 14 * uy);
+    fd_name(sx + 30 * nx, sy + 30 * ny, 2);
+    fd_arrow(ex + 18 * nx - m * 14 * ux, ey + 18 * ny - m * 14 * uy, ex + 18 * nx + m * 14 * ux, ey + 18 * ny + m * 14 * uy);
+    fd_name(ex + 30 * nx, ey + 30 * ny, 3);
+    /* d along the slope, under it; h upright at the right */
+    double ax, ay, bx, by;
+    slope_at(s1, -14, &ax, &ay); slope_at(s2, -14, &bx, &by);
+    fd_measure(ax, ay, bx, by, 5);
+    slope_at(s1, 0, &ax, &ay); slope_at(s2, 0, &bx, &by);
+    fd_ln(ax, ay, 358, ay, 3); fd_ln(bx, by, 358, by, 3);
+    fd_measure(358, by, 358, ay, 9);
+    /* P at alpha where it ends up (going down: where it starts), friction against the motion */
+    double px = down ? x2 : x2, py = down ? y2 : y2;
+    slope_pull(px, py, 12, 56, m, 8, 11);
+    double fx = down ? x1 : x1, fy = down ? y1 : y1;
+    fd_arrow(fx - m * 12 * ux, fy - m * 12 * uy, fx - m * 44 * ux, fy - m * 44 * uy);
+    fd_name(fx - m * 34 * ux + 16 * nx, fy - m * 34 * uy + 16 * ny, 10);
+}
+
+static void diagram_projectile(void)       /* U angle h g t R H V */
+{
+    double k = 80.0 / (110 * 110), lx = 40, ly = 150, hx = 150, hy = 70, gx = 288;
+    fd_ln(8, 196, 376, 196, 0);
+    eq_bar(8, 150, 40, 196, 0xce59);
+    fd_ln(8, 150, 40, 150, 0); fd_ln(40, 150, 40, 196, 0);
+    double px = lx, py = ly;
+    for(double x = lx; x <= gx; x += 2) { double y = hy + k * (x - hx) * (x - hx); fd_ln(px, py, x, y, 0); px = x; py = y; }
+    double dx = 1, dy = 2 * k * (lx - hx), L = hypot(dx, dy);
+    fd_arrow(lx, ly, lx + 54 * dx / L, ly + 54 * dy / L);
+    fd_name(lx + 62 * dx / L + 8, ly + 62 * dy / L, 0);
+    fd_ln(lx, ly, lx + 46, ly, 2);
+    fd_arc(lx, ly, 26, 0, atan2(-dy, dx) * 180 / M_PI);
+    fd_name(lx + 36, ly - 12, 1);
+    fd_measure(24, 150, 24, 196, 2);
+    fd_measure(hx, 196, hx, hy, 6);
+    fd_measure(lx, 206, gx, 206, 5);
+    double vx = 1, vy = 2 * k * (gx - hx), V = hypot(vx, vy);
+    fd_arrow(306, 150, 306 + 40 * vx / V, 150 + 40 * vy / V);
+    fd_name(336, 154, 7);
+    fd_arrow(360, 66, 360, 104);
+    fd_name(370, 84, 3);
+}
+
+static void diagram_circular(void)         /* m r v w a F T */
+{
+    double ox = 120, oy = 128, r = 64, a = 25 * M_PI / 180;
+    fd_circle(ox, oy, r);
+    fd_disc(ox, oy, 2);
+    double ex = ox + r * cos(150 * M_PI / 180), ey = oy - r * sin(150 * M_PI / 180);
+    fd_measure(ox, oy, ex, ey, 1);
+    double px = ox + r * cos(a), py = oy - r * sin(a), tx = -sin(a), ty = -cos(a);
+    fd_disc(px, py, 5);
+    fd_arrow(px + 8 * tx, py + 8 * ty, px + 50 * tx, py + 50 * ty);
+    fd_name(px + 50 * tx + 14, py + 50 * ty + 4, 2);
+    fd_arrow(px - 8 * cos(a), py + 8 * sin(a), px - 38 * cos(a), py + 38 * sin(a));
+    char fa[24];
+    snprintf(fa, sizeof fa, "%s, %s", fname(5), fname(4));
+    fd_label(px - 22 * cos(a) - 8, py + 22 * sin(a) + 6, fa, true);
+    fd_arc(ox, oy, 20, 190, 330);
+    fd_arrow(ox + 20 * cos(320 * M_PI / 180), oy - 20 * sin(320 * M_PI / 180), ox + 20 * cos(334 * M_PI / 180), oy - 20 * sin(334 * M_PI / 180));
+    fd_name(ox, oy + 34, 3);
+    fd_label(214, 70, "F and a: towards", false);
+    fd_label(214, 88, "the centre", false);
+    fd_name(222, 120, 6);
+    fd_label(232, 112, ": one revolution", false);
+}
+
+static void diagram_collisions(void)       /* m1 m2 u1 u2 v1 v2 e ... */
+{
+    fd_arrow(250, 58, 330, 58);
+    fd_label(166, 50, "positive", false);
+    for(int k = 0; k < 2; k++) {
+        int y = k ? 172 : 104;
+        fd_label(8, y - 28, k ? "After" : "Before", false);
+        for(int b = 0; b < 2; b++) {
+            int x = b ? 230 : 80;
+            fd_circle(x, y, 16);
+            fd_label(x - 4, y - 8, b ? "B" : "A", false);
+            if(!k) fd_name(x, y + 26, b);
+            fd_arrow(x + 20, y, x + 70, y);
+            fd_name(x + 45, y - 14, k ? 4 + b : 2 + b);
+        }
+    }
+}
+
+static bool has_diagram(void)
+{
+    int f = form - xf_forms;
+    return f == 1 || f == 2 || f == 3 || f == 4 || f == 5 || f == 8 || f == 19 || f == 20;
+}
+
+static void diagram(void)
+{
+    key_wait_release();
+    eq_blank();
+    char t[48];
+    snprintf(t, sizeof t, "Diagram: %s", form->title);
+    eq_put(4, 26, OSF_MENU, EQ_BLUE, t);
+    int f = form - xf_forms;
+    if(f == 4) diagram_moments();
+    else if(f == 2 || f == 3) diagram_forces(f == 3);
+    else if(f == 19 || f == 20) diagram_slope(f == 20);
+    else if(f == 1) diagram_projectile();
+    else if(f == 8) diagram_circular();
+    else if(f == 5) diagram_collisions();
+    dupdate();
+    key_wait();
+    key_wait_release();
+}
+
 static bool can_work(void);
 static void show_work(void);
 
 static bool tools_menu(bool result)
 {
-    static popitem_t const it[2] = { { "Assumptions", NULL, 0 }, { "Show Working", NULL, 0 } };
-    int n = result && can_work() ? 2 : 1;
+    /* UX5: the Setup tab: Input Descriptions first (Casio's place), then Assumptions; the Result tab keeps
+       Assumptions, Show Working (TOOLS 2); Diagram last on both */
+    popitem_t it[4];
+    int act[4], n = 0;
+    if(!result) { it[n] = (popitem_t){ "Input Descriptions", NULL, 0 }; act[n++] = 0; }
+    it[n] = (popitem_t){ "Assumptions", NULL, 0 }; act[n++] = 1;
+    if(result && can_work()) { it[n] = (popitem_t){ "Show Working", NULL, 0 }; act[n++] = 2; }
+    if(has_diagram()) { it[n] = (popitem_t){ "Diagram", NULL, 0 }; act[n++] = 3; }
     int r = popup_list("Tools", it, n, 0, result ? draw_result : draw_form);
-    if(r == 0) show_notes();
-    if(r == 1) show_work();
-    return r >= 0;
+    if(r < 0) return false;
+    if(act[r] == 0) input_descriptions();
+    if(act[r] == 1) show_notes();
+    if(act[r] == 2) show_work();
+    if(act[r] == 3) diagram();
+    return true;
 }
 
 /* the CAS's logged lines become the Working rows */
@@ -2302,9 +2786,94 @@ static void show_work(void)
     else eq_error("No Working", NULL, draw_result);
 }
 
+/* UX5: the names of the fields in bits (given: only those given, not 0 and not g's 9.8), as many as fit */
+static void name_list(char *t, int size, char const *head, uint32_t bits, bool given, int maxw)
+{
+    int l = snprintf(t, size, "%s", head);
+    bool first = true;
+    for(int i = 0; i < form->nf; i++) {
+        if(!(bits >> i & 1)) continue;
+        if(given && (cs[i] ? false : isnan(cv[i]) || cv[i] == 0 || (form->f[i].def == XF_NINE8 && cv[i] == 9.8))) continue;
+        int was = l;
+        l += snprintf(t + l, size - l, "%s%s", first ? "" : ", ", form->f[i].name);
+        if(l >= size || os_text_width(OSF_MENU, t) > maxw) {
+            if(was + 4 < size) { strcpy(t + was, first ? "" : ", ..."); }
+            return;
+        }
+        first = false;
+    }
+}
+
+static char const *const range_short[] = { "", "\x12" "0", ">0", " 0 to 90\x9c", " 0 to 1", " 0 to 1", " 0 to 180\x9c", " 0 to 2\xe6O", " 0 to 180\x9c" };
+static char const *const range_words[] = { "", "must be 0 or more", "must be more than 0", "must be 0 to 90\x9c",
+    "must be between 0 and 1", "must be 0 to 1", "must be between 0 and 180\x9c", "must be 0 to 2\xe6O", "must be 0 to 180\x9c" };
+
+/* UX5: an error says which field or equation, with the numbers */
+static void why_message(int rc, int n)
+{
+    char l2[96] = "", l3[96] = "";
+    int f = form - xf_forms, maxw = 278;
+    if(rc == XF_RANGE) {
+        snprintf(l2, sizeof l2, "%s %s", form->f[n].name, range_words[form->f[n].range]);
+        eq_error("Range ERROR", l2, draw_form);
+        return;
+    }
+    if(rc == XF_NOTHING) { eq_error("Nothing to solve", "[DEL] on a field: make it unknown", draw_form); return; }
+    if(rc == XF_NOT_ENOUGH) {
+        uint32_t bits = 0;
+        for(int i = 0; i < form->nf; i++) if(!cs[i] && isnan(cv[i])) bits |= 1u << i;
+        name_list(l2, sizeof l2, "Unknown: ", bits, false, maxw);
+        eq_error("Not enough values", l2, draw_form);
+        return;
+    }
+    if(rc != XF_NO_SOLUTION || xf_why_eq < 0) {
+        static char const *const msg[] = { "", "Not enough values", "No Solution", "Range ERROR", "Nothing to solve", "Memory ERROR" };
+        eq_error(msg[rc], rc == XF_NO_SOLUTION ? "No values fit every equation" : NULL, draw_form);
+        return;
+    }
+    /* the equation's name as the Working writes it */
+    char lab[60] = "The equations";
+    if(taught[f].t && xf_why_eq < taught[f].n && taught[f].t[xf_why_eq]) {
+        char const *s = taught[f].t[xf_why_eq];
+        int l = 0;
+        while(s[l] && s[l] != '|' && l < (int)sizeof lab - 1) { lab[l] = s[l]; l++; }
+        lab[l] = 0;
+    }
+    else if(f == XF_NORMAL1 || f == XF_NORMAL2) strcpy(lab, "The statements");
+    char num[40] = "", a[32], b[32];
+    int u = xf_why_field;
+    if(u >= 0 && isfinite(xf_why_val)) {
+        ev_num_text(xf_why_val, 5, '\x87', a, sizeof a);
+        snprintf(num, sizeof num, "%s=%s%s", form->f[u].name, a, !strcmp(form->f[u].unit, DEG) ? "\x9c" : "");
+    }
+    else if(u >= 0) snprintf(num, sizeof num, "no %s fits", form->f[u].name);
+    else {
+        ev_num_text(xf_why_lhs, 5, '\x87', a, sizeof a);
+        ev_num_text(xf_why_rhs, 5, '\x87', b, sizeof b);
+        snprintf(num, sizeof num, "%s \x11 %s", a, b);
+    }
+    snprintf(l2, sizeof l2, "%s: %s", lab, num);
+    uint32_t bits = xf_why_uses & ~(u >= 0 ? 1u << u : 0);
+    if(os_text_width(OSF_MENU, l2) > maxw) {           /* the numbers on the next line */
+        snprintf(l2, sizeof l2, "%s:", lab);
+        char head[64];
+        snprintf(head, sizeof head, "%s; check ", num);
+        name_list(l3, sizeof l3, head, bits, true, maxw);
+    }
+    else if(u >= 0 && isfinite(xf_why_val) && form->f[u].range != XF_ANY) {
+        char head[80];
+        snprintf(head, sizeof head, "Needs %s%s: check ", form->f[u].name, range_short[form->f[u].range]);
+        name_list(l3, sizeof l3, head, bits, true, maxw);
+        if(os_text_width(OSF_MENU, l3) > maxw) name_list(l3, sizeof l3, "Check ", bits, true, maxw);
+    }
+    else name_list(l3, sizeof l3, "Check ", bits, true, maxw);
+    popup_message3("No Solution", l2, l3, draw_form);
+}
+
 static bool execute(void)
 {
     int n, rc;
+    xf_why_eq = -1;
     xf_partial = true;
     bool letters = false;
     for(int i = 0; i < form->nf; i++) if(cs[i]) letters = true;
@@ -2341,6 +2910,16 @@ static bool execute(void)
                     cas_show(out[k][i], res_e[k][i]);
                     cas_show_lower = false;
                     sols[k][i] = cas_eval(out[k][i], NULL);
+                    if(!isfinite(sols[k][i]) && !any_fn(out[k][i]) && not_whole(out[k][i])) {     /* UX5: 48g/5 -> 9.6g on FORMAT (not with sin, cos: no help) */
+                        cx d = cas_to_decimal(out[k][i]);
+                        if(d && !cas_error) {
+                            res_d[k][i] = m2_new(NULL, 0, false);
+                            cas_show_lower = true;
+                            cas_show(d, res_d[k][i]);
+                            cas_show_lower = false;
+                        }
+                        cas_error = 0;
+                    }
                 }
     }
     else rc = xf_solve_any(form - xf_forms, cv, sols, &n);
@@ -2354,9 +2933,7 @@ solved:
         sol_at = 0;
         return true;
     }
-    static char const *const msg[] = { "", "Not enough values", "No Solution", "Range ERROR",
-        "Nothing to solve", "Memory ERROR" };
-    eq_error(msg[rc], rc == XF_RANGE ? form->f[n].name : NULL, draw_form);
+    why_message(rc, n);
     return false;
 }
 
@@ -2489,7 +3066,7 @@ static bool run_form(int which)
                 /* UX4: an exact result: exact <-> decimal; else (numbers, letters) its Working */
                 bool any = false;
                 for(int i = 0; i < form->nf; i++)
-                    if(isnan(asked[i]) && res_e[sol_at][i] && isfinite(sols[sol_at][i])) any = true;
+                    if(isnan(asked[i]) && res_e[sol_at][i] && (isfinite(sols[sol_at][i]) || res_d[sol_at][i])) any = true;
                 if(sym_result && any) res_dec = !res_dec;
                 else if(can_work()) show_work();
                 continue;

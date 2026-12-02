@@ -100,18 +100,18 @@ WORK W - 4×10 = (1)/(2)×5×6² - (1)/(2)×5×2² + 5×9.8×2.588190451
 WORK W = 246.82 J
 
 ## t07 moments
-WORKQ L=6, W=100, p=1, q=5, W₁=50, d₁=2
-WORK Moments about p: R₂(q - p) = W((1)/(2)L - p) + W₁(d₁ - p)
-WORK R₂(5 - 1) = 100((1)/(2)×6 - 1) + 50(2 - 1)
+WORKQ L=6, W=100, p=1, q=1, W₁=50, d₁=2
+WORK Moments about X: R₂(L - p - q) = W((1)/(2)L - p) + W₁(d₁ - p)
+WORK R₂(6 - 1 - 1) = 100((1)/(2)×6 - 1) + 50(2 - 1)
 WORK R₂ = 62.5 N
 WORK Resolve vertically: R₁ + R₂ = W + W₁
 WORK R₁ + 62.5 = 100 + 50
 WORK R₁ = 87.5 N
 
 ## t07 moments in g
-WORKQ L=6, W=10g, p=1, q=5, W₁=5g, d₁=2
-WORK Moments about p: R₂(q - p) = W((1)/(2)L - p) + W₁(d₁ - p)
-WORK R₂(5 - 1) = 10g((1)/(2)×6 - 1) + 5g(2 - 1)
+WORKQ L=6, W=10g, p=1, q=1, W₁=5g, d₁=2
+WORK Moments about X: R₂(L - p - q) = W((1)/(2)L - p) + W₁(d₁ - p)
+WORK R₂(6 - 1 - 1) = 10g((1)/(2)×6 - 1) + 5g(2 - 1)
 WORK R₂ = (25g)/(4)
 WORK Resolve vertically: R₁ + R₂ = W + W₁
 WORK R₁ + (25g)/(4) = 10g + 5g

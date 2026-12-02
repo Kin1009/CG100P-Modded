@@ -50,6 +50,14 @@ enum { XF_OK, XF_NOT_ENOUGH, XF_NO_SOLUTION, XF_RANGE, XF_NOTHING, XF_MEMORY };
 extern bool xf_partial;
 int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n);
 
+/* UX5: why the last xf_solve found no solution: equation xf_why_eq of the form (-1: not known) does
+   not hold, its terms adding to xf_why_lhs on one side and xf_why_rhs on the other; or (xf_why_field
+   >= 0) it has no root for that field in its range, xf_why_val the root outside it (NAN: none).
+   xf_why_uses: bit i, field i is in that equation */
+extern int xf_why_eq, xf_why_field;
+extern double xf_why_val, xf_why_lhs, xf_why_rhs;
+extern uint32_t xf_why_uses;
+
 /* xf_solve, and where that has not enough to go on, the exact search with an
    unknown carried as a letter (PG09: any field can be the unknown) */
 int xf_solve_any(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n);
