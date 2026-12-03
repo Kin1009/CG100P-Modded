@@ -131,7 +131,7 @@ SQ, CU, P5, P6, TH, NE, RT = '\xe5\xc2', '\xe5\xc3', '\xe5\xc5', '\xe5\xc6', '\x
 VT = 'like t when there is no x'
 HELP = {
  'binomial': ('bracket:e:like (1+2x)' + P5 + ',?variable:s:' + VT + ',?up to:n:the highest power wanted: like 3', 'expansion power bracket'),
- 'diff': ('function:e:like x' + SQ + 'sin x,?variable:s:' + VT, 'differentiate gradient dy/dx'),
+ 'diff': ('function:e:like x' + SQ + 'sin x,?variable:s:' + VT + ',?order:v:2 gives d' + SQ + 'y/dx' + SQ, 'differentiate gradient dy/dx d2y/dx2'),
  'expand': ('expression:e:like (x+2)(x-3)' + SQ, 'brackets multiply out'),
  'factor': ('expression:e:like x' + CU + '-7x+6', 'factorise brackets'),
  'integrate': ('function:e:like x ln x,?variable:s:' + VT + ',?from:v:the lower limit: like 1,?to:v:the upper limit: like 2', 'integral area antiderivative'),

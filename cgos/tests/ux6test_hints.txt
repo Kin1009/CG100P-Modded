@@ -120,9 +120,10 @@ leastn 2	leastn(p, target) | Too many values: it takes 2
 rootpat 0	rootpat(polynomial, roots, ...) | polynomial: a cubic or quartic
 rootpat 1	rootpat(polynomial, roots, ...) | roots: like A then 1/A then B
 rootpat 2	rootpat(polynomial, roots, ...) | Root Pattern (Vieta)
-diff 0	diff(function, then, if you like: variable) | function: like x\xe5\xc2sin x
-diff 1	diff(function, then, if you like: variable) | variable: like t when there is no x (can leave out)
-diff 2	diff(function, then, if you like: variable) | Too many values: it takes 2
+diff 0	diff(function, then, if you like: variable, order) | function: like x\xe5\xc2sin x
+diff 1	diff(function, then, if you like: variable, order) | variable: like t when there is no x (can leave out)
+diff 2	diff(function, then, if you like: variable, order) | order: 2 gives d\xe5\xc2y/dx\xe5\xc2 (can leave out)
+diff 3	diff(function, then, if you like: variable, order) | Too many values: it takes 3
 integrate 0	integrate(function, if you like: variable, from, to) | function: like x ln x
 integrate 1	integrate(function, if you like: variable, from, to) | variable: like t when there is no x (can leave out)
 integrate 2	integrate(function, if you like: variable, from, to) | from: the lower limit: like 1 (can leave out)

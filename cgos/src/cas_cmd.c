@@ -162,6 +162,41 @@ static void log_solve(cx a, int v)
 {
     cx f = c_type(a) == C_REL ? c_sub(c_arg(a, 0), c_arg(a, 1)) : a, c[4];
     int d = cas_poly(f, v, c, 3);
+    if(d < 0) {         /* AS2: exponential equations: ln of both sides, or a quadratic in a^x */
+        cx t = cas_ln_both(a, v), c4[5];
+        if(t) { cas_work("Take ln of both sides:", t); return; }
+        if(cas_exp_working(f, v)) return;
+        if(cas_poly(f, v, c4, 4) == 4 && c_is(c4[1], 0) && c_is(c4[3], 0) && !c_is(c4[2], 0)) {
+            /* a quadratic in x^2: x^4 - 5x^2 + 4 = 0 */
+            cx U = c_sym(20);
+            cx g = cas_expand(c_add(c_add(c_mul(c4[4], c_powi(U, 2)), c_mul(c4[2], U)), c4[0]));
+            cas_work("Let U =", c_powi(c_sym(v), 2));
+            cas_work("A quadratic in U:", c_rel(R_EQ, g, c_int(0)));
+            cx fac = cas_factor(g);
+            if(fac && !cas_error && (c_type(fac) == C_MUL || c_type(fac) == C_POW)) cas_work("Factorise:", c_rel(R_EQ, fac, c_int(0)));
+            return;
+        }
+        /* k ln(g) = c (a log of any base): undo the log, g = e^(c/k) */
+        if(c_type(a) == C_REL) {
+            cx L = c_arg(a, 0), R = c_arg(a, 1);
+            if(c_free_of(L, v)) { cx t2 = L; L = R; R = t2; }
+            cx g = 0, k = c_int(1);
+            int nl = 0;
+            for(int i = 0; c_free_of(R, v) && i < (c_type(L) == C_MUL ? c_n(L) : 1); i++) {
+                cx q = c_type(L) == C_MUL ? c_arg(L, i) : L;
+                if(c_type(q) == C_FN && c_kind(q) == F_LN && !c_free_of(c_arg(q, 0), v)) { g = c_arg(q, 0); nl++; }
+                else if(c_free_of(q, v)) k = c_mul(k, q);
+                else nl = 9;
+            }
+            if(g && nl == 1) {
+                int e0 = cas_error;
+                cx val = cas_simplify(c_pow(c_sym(S_E), c_div(R, k)));
+                if(!cas_error && val) cas_work("Undo the log:", c_rel(R_EQ, g, val));
+                cas_error = e0;
+            }
+        }
+        return;
+    }
     if(d < 2) return;
     cx fac = cas_factor(f);
     bool split = c_type(fac) == C_MUL || (c_type(fac) == C_POW && c_type(c_arg(fac, 1)) == C_NUM);
@@ -366,6 +401,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     cx a = cas_parse_arg(&s), r = 0;
+    if(a && cas_angle_unit == 1) a = cas_trig_exact_values(a);     /* AS2: cos(60) = 1/2 in Degree */
     char const *typed_why = cas_error ? cas_why : NULL;    /* UX3: 1/0 in what was typed: a known cause */
     if(a) {
         switch(op) {
@@ -381,7 +417,27 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             break;
         case OP_TOGETHER: r = cas_together(a); break;
-        case OP_FACTOR: r = cas_factor(a); break;
+        case OP_FACTOR: {
+            int64_t n;
+            if(c_integer(a, &n) && n > 1 && n < 1000000000000LL && (!*s || !strcmp(s, ")"))) {
+                /* AS2: a whole number as its prime factors (a counter-example: 2047 = 23 x 89) */
+                char t[160];
+                int k = 0;
+                int64_t m = n;
+                for(int64_t p = 2; p * p <= m && k < 120; p++) {
+                    int e = 0;
+                    while(m % p == 0) { m /= p; e++; }
+                    if(e) k += snprintf(t + k, sizeof t - k, e > 1 ? "%s%lld^(%d)" : "%s%lld", k ? "\xA9" : "", (long long)p, e);
+                }
+                if(m > 1) k += snprintf(t + k, sizeof t - k, "%s%lld", k ? "\xA9" : "", (long long)m);
+                if(m == n) snprintf(t, sizeof t, "%lld is Prime", (long long)n);
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, t);
+                *code = EV_OK;
+                return true;
+            }
+            r = cas_factor(a);
+            break; }
         case OP_SOLVE: {
             int v = arg_symbol(&s, cas_main_symbol(a));
             if(v >= 0 && c_type(a) == C_REL && c_kind(a) != R_EQ) {
@@ -455,7 +511,18 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_DIFF: {
             int v = arg_symbol(&s, S_X);
+            int64_t nd = 1;
+            if(v >= 0 && *s == ',') {           /* AS2: diff(f, x, 2): the second derivative */
+                s++;
+                cx nn = cas_parse_arg(&s);
+                if(!nn || !c_integer(nn, &nd) || nd < 1 || nd > 5) { *code = EV_MATH; ev_reason = "diff(f, x, n): n is 1 to 5"; return true; }
+            }
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
+            for(int i = 1; i < nd && r && !cas_error; i++) {
+                cas_work("dy/dx=", r);
+                r = cas_diff(cas_simplify(r), v);
+                if(r && !cas_error) { r = cas_simplify(r); cas_work(i == 1 ? "Differentiate again: d\xe5\xc2y/dx\xe5\xc2=" : "Differentiate again:", r); }
+            }
             if(r && !cas_error && c_type(a) != C_ADD) r = cas_top_common(cas_one_fraction(r), v);     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
             break; }
         case OP_SMALLANGLE: {
@@ -1091,6 +1158,17 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     m2_insert_string(&c, "Diverges");
                     *code = EV_OK;
                     return true;
+                }
+                if(!r && !cas_error && st != 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
+                    /* AS2: a letter as a limit (the integral from 1 to k = 18): F(k) - F(1) */
+                    cx F = cas_integrate(a, v);
+                    if(F && !cas_error) {
+                        cas_work("F(x)=", F);
+                        r = cas_simplify(c_sub(cas_subst(F, v, hi), cas_subst(F, v, lo)));
+                        if(r && !cas_error) r = cas_simplify(cas_tidy(r));
+                        cas_work("F(b)-F(a)=", r);
+                        break;
+                    }
                 }
                 if(!r && !cas_error) {
                     *code = EV_MATH;

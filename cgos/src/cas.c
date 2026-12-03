@@ -922,6 +922,20 @@ static cx p_primary(void)
         if(root) return c_pow(b, c_pow(a, MINUS1));
         return c_div(c_fn(F_LN, b), c_fn(F_LN, a));
     }
+    if(eat("integ(")) {
+        /* AS2: Casio's integral template inside an equation (the integral from 1 to k of 2x+1 = 18): F(b) - F(a) */
+        cx f = p_rel();
+        if(*ps != ',') { syntax(); return ZERO; }
+        ps++;
+        cx lo = p_rel();
+        if(*ps != ',') { syntax(); return ZERO; }
+        ps++;
+        cx hi = p_rel();
+        close_paren();
+        cx F = cas_error ? 0 : cas_integrate(f, S_X);
+        if(!F) { if(!cas_error) cas_error = CAS_MATH; return ZERO; }
+        return c_sub(cas_subst(F, S_X, hi), cas_subst(F, S_X, lo));
+    }
     if(eat("mixed(")) {
         cx a = p_rel();
         if(*ps != ',') { syntax(); return ZERO; }

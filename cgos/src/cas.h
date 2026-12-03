@@ -129,6 +129,10 @@ extern char const *cas_pcart_why;      /* UX7: pcart: the eliminations tried whe
 extern int cas_rform_used;             /* UX7: the form answered, 1..4 (best fit: the one picked), and -R in front */
 extern bool cas_rform_neg;
 /* CQ1: the angle unit the engines work in; solve( on a trig equation = every root in one turn from 0 (0: not one) */
+bool cas_has_letter(cx a);
+cx cas_ln_both(cx eq, int s);          /* AS2: ln of both sides (a^f = b^g), or 0 */
+bool cas_exp_working(cx f, int s);     /* AS2: Working for a hidden quadratic in a^x */             /* AS2: a letter anywhere (not pi, e) */
+cx cas_trig_exact_values(cx a);        /* AS2: in Degree, cos(60) as 1/2 (numbers only) */
 extern int cas_angle_unit;            /* 0 radians, 1 degrees, 2 gradians */
 cx cas_trig_half(void);
 bool cas_has_trig(cx a, int sym);

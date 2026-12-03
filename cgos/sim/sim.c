@@ -87,6 +87,23 @@ int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
     }
     return __real_os_text(x, y, font, color, str);
 }
+/* AS2: SIM_MATHLOG=1: every expression drawn from another file (results, inputs, Working rows), on
+   stderr as "MATH x y linear text" (math2d.c's own nested draws are not wrapped) */
+void __real_m2_draw(expr_t const *e, int x, int L, cursor_t const *c);
+void __wrap_m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
+{
+    static int on = -1;
+    if(on < 0) on = getenv("SIM_MATHLOG") != NULL;
+    if(on && e) {
+        char lin[600];
+        m2_to_linear((expr_t *)e, lin, sizeof lin);
+        fprintf(stderr, "MATH %d %d ", x - OS_X, L - OS_Y);
+        for(unsigned char const *p = (unsigned char const *)lin; *p; p++)
+            fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
+        fputc('\n', stderr);
+    }
+    __real_m2_draw(e, x, L, c);
+}
 #endif
 uint8_t const *m2_os;
 static char **keys;
