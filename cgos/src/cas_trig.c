@@ -788,6 +788,42 @@ bool cas_has_trig(cx a, int s)
     return false;
 }
 
+/* AS2: a letter (x, K, ...) anywhere in a (pi and e are not letters) */
+bool cas_has_letter(cx a)
+{
+    if(c_type(a) == C_SYM && c_kind(a) < S_PI) return true;
+    for(int i = 0; i < c_n(a); i++) if(cas_has_letter(c_arg(a, i))) return true;
+    return false;
+}
+
+static bool has_trig_fn(cx a)
+{
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN)) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_trig_fn(c_arg(a, i))) return true;
+    return false;
+}
+
+/* AS2: in Degree, sin, cos, tan of a number as its exact value when it has one (cos 60 = 1/2,
+   so the cosine rule typed with cos(60) solves exactly); other numbers are left as typed */
+cx cas_trig_exact_values(cx a)
+{
+    if(cas_angle_unit != 1 || !a) return a;
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN) && !cas_has_letter(c_arg(a, 0))) {
+        int e0 = cas_error;
+        cx t = cas_simplify(c_fn(c_kind(a), c_mul(c_div(c_sym(S_PI), c_int(180)), c_arg(a, 0))));
+        if(cas_error || !t || has_trig_fn(t)) { cas_error = e0; return a; }
+        return t;
+    }
+    int n = c_n(a);
+    if(!n) return a;
+    cx v[n];
+    bool ch = false;
+    for(int i = 0; i < n; i++) { v[i] = cas_trig_exact_values(c_arg(a, i)); if(v[i] != c_arg(a, i)) ch = true; }
+    if(ch && c_type(a) == C_REL) return c_rel(c_kind(a), v[0], v[1]);
+    if(ch && c_type(a) == C_LIST) return c_list(v, n);
+    return ch ? rebuild(a, v) : a;
+}
+
 /* f with its angles in radians whatever the unit is (for values) */
 cx cas_trig_radians(cx f)
 {

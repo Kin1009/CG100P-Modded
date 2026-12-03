@@ -1381,13 +1381,16 @@ static void integ_area(entry_t *h, char const *ascii)
     cas_keep_ans = true;
     expr_t *tmp = m2_new(NULL, 0, false);
     int code = EV_OK;
-    bool ok = tmp && cas_line(cmd, tmp, &code) && code == EV_OK && cas_area_note[0];
+    /* AS2: its Working (term by term, F(x), F(b)-F(a)) whether or not the curve crosses */
+    bool ok = tmp && cas_line(cmd, tmp, &code) && code == EV_OK && (cas_area_note[0] || cas_work_nrows);
     cas_keep_ans = keep;
     ev_ans = ans;
     if(tmp) m2_free(tmp);
     if(ok) {
-        strcpy(h->area, cas_area_note);
-        strcpy(h->area_dec, cas_area_note_dec);
+        if(cas_area_note[0]) {
+            strcpy(h->area, cas_area_note);
+            strcpy(h->area_dec, cas_area_note_dec);
+        }
         h->work = cas_work_rows;
         h->nwork = cas_work_nrows;
     }
