@@ -1405,8 +1405,21 @@ static void integ_area(entry_t *h, char const *ascii)
    tangent and the normal as a mark scheme writes them. Casio's value stays the answer. Not for trig in Degree */
 static void deriv_tangent(entry_t *h, char const *ascii)
 {
-    if(strncmp(ascii, "deriv(", 6)) return;
-    char const *p = ascii + 6, *comma = NULL;
+    char re[256];
+    if(!strncmp(ascii, "(`d2(", 5)) {
+        /* WK1: the line as the evaluator has it, (`d2(slot,a)): the function is in fn_solve.c's slot */
+        extern char const *fn_slot_text(int i);
+        char const *ft = fn_slot_text(atoi(ascii + 5)), *cm = strchr(ascii + 5, ',');
+        size_t L = strlen(ascii);
+        if(!ft || !cm || L < 9 || strcmp(ascii + L - 2, "))")) return;
+        int k = snprintf(re, sizeof re, "deriv2(%s,", ft), na = (int)(ascii + L - 2 - cm - 1);
+        if(na <= 0 || k + na + 2 >= (int)sizeof re) return;
+        memcpy(re + k, cm + 1, na);
+        strcpy(re + k + na, ")");
+        ascii = re;
+    }
+    bool two = !strncmp(ascii, "deriv2(", 7);             /* WK1: d2/dx2 at a number: its Working */    if(!two && strncmp(ascii, "deriv(", 6)) return;
+    char const *p = ascii + (two ? 7 : 6), *comma = NULL, *f0 = p;
     int depth = 0;
     for(; *p; p++) {
         unsigned char b = (unsigned char)*p;
@@ -1417,9 +1430,9 @@ static void deriv_tangent(entry_t *h, char const *ascii)
     }
     if(*p != ')' || p[1] || !comma) return;
     char fs[200], as[80];
-    int nf = (int)(comma - (ascii + 6)), na = (int)(p - comma - 1);
+    int nf = (int)(comma - f0), na = (int)(p - comma - 1);
     if(nf <= 0 || nf >= (int)sizeof fs || na <= 0 || na >= (int)sizeof as) return;
-    memcpy(fs, ascii + 6, nf); fs[nf] = 0;          /* (no %.*s here) */
+    memcpy(fs, f0, nf); fs[nf] = 0;          /* (no %.*s here) */
     memcpy(as, comma + 1, na); as[na] = 0;
     if(!cas_init(0, 0, 0)) return;
     cas_reset();
@@ -1429,6 +1442,19 @@ static void deriv_tangent(entry_t *h, char const *ascii)
     for(int s = 0; s < S_PI; s++) if(s != S_X && !c_free_of(f, s)) return;
     if(ev_angle != ANGLE_RAD && cas_has_trig(f, S_X)) return;
     cx d = cas_simplify(cas_diff(f, S_X));
+    if(two) {
+        cx d2 = cas_simplify(cas_diff(d, S_X)), v = cas_simplify(cas_subst(d2, S_X, a));
+        if(cas_error || isnan(cas_eval(v, NULL))) return;
+        cas_work("dy/dx =", d);
+        cas_work("d\xe5\xc2y/dx\xe5\xc2 =", d2);
+        cas_work_text("At x =", "\x06" "0: d\xe5\xc2y/dx\xe5\xc2 = \x06" "1 = \x06" "2", (cx[]){ a, cas_subst_raw(d2, S_X, a), v }, 3);
+        cas_render_work();
+        h->work = cas_work_rows;
+        h->nwork = cas_work_nrows;
+        cas_work_rows = NULL;
+        cas_work_nrows = 0;
+        return;
+    }
     cx m = cas_simplify(cas_subst(d, S_X, a)), y = cas_simplify(cas_subst(f, S_X, a));
     if(cas_error || isnan(cas_eval(m, NULL)) || isnan(cas_eval(y, NULL))) return;
     cx ln[4];
@@ -1558,7 +1584,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         h->work = symbolic ? cas_work_rows : NULL;
         h->nwork = symbolic ? cas_work_nrows : 0;
         if(!symbolic && !matres && e == EV_OK && os_extras) integ_area(h, ascii);  /* PFIX3: the ∫ template's area note */
-        if(!symbolic && !matres && e == EV_OK && os_extras && !h->area[0]) deriv_tangent(h, ascii);  /* PFIX4: the d/dx template's tangent */
+        if(!symbolic && !matres && e == EV_OK && os_extras && !h->area[0]) deriv_tangent(h, ascii);  /* PFIX4: the d/dx template's tangent; WK1: d2/dx2's Working */
         cas_work_rows = NULL;
         cas_work_nrows = 0;
     }

@@ -81,6 +81,7 @@ typedef struct {
 enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
        /* HOMES2: Calculate > Vector tab > TOOLS > Lines & Planes */
        X_VANGLE, X_VMEET, X_VPLANE, X_VDIST, X_VTRI,
+       X_VMAG, X_VAB, X_VDIV, X_VPAR, X_VPGRAM,          /* WK1: the AS vector questions, with their Working */
        /* HOMES2: Equation > Polynomial > TOOLS (the editor's coefficients) */
        X_DIVA, X_DIVL, X_DIVQ, X_FACTOR, X_RPK, X_RPPLUS, X_RPINV, X_RPSQ,
        /* HOMES2: Calculate > Matrix > TOOLS > With Letters (the result only) */
@@ -167,6 +168,25 @@ static form_t const forms[X_COUNT] = {
         VEC("Point A", "A", "A, B, C: the corners, each\nx, y, z (z empty: in 2D)"),
         VEC("Point B", "B", NULL),
         VEC("Point C", "C", "VARIABLE: a vector stored in\nthe Vector tab") } },
+    /* WK1 */
+    [X_VMAG] = { "Magnitude, Unit Vector", "Magnitude, Unit Vector", 5, {
+        VEC("Vector a", "a", "a: the vector, its x, y, z\n(z empty: a 2D vector)"),
+        { "Length=", F_NUM, D_NONE, 1, "Length: empty for |a| and the\nunit vector; a number for the\nvector that long along a", NULL } } },
+    [X_VAB] = { "Distance AB", "Distance AB", 8, {
+        VEC("Point A", "A", "A, B: the two points, each\nx, y, z (z empty: in 2D)"),
+        VEC("Point B", "B", "VARIABLE: a vector stored in\nthe Vector tab") } },
+    [X_VDIV] = { "Divide AB in m:n", "Divide AB in m:n", 10, {
+        VEC("Point A", "A", "A, B: the ends of the line,\neach x, y, z (z empty: in 2D)"),
+        VEC("Point B", "B", NULL),
+        { "m=", F_NUM, D_NONE, 0, "m, n: P divides AB with\nAP:PB = m:n", NULL },
+        { "n=", F_NUM, D_NONE, 0, NULL, NULL } } },
+    [X_VPAR] = { "Parallel Vectors: Find k", "Parallel: Find k", 8, {
+        VEC("Vector u (with a letter)", "u", "u: its parts with a letter,\ne.g. x=2, y=K (ALPHA K)"),
+        VEC("Vector v", "v", "v: the vector u is parallel to") } },
+    [X_VPGRAM] = { "Parallelogram: 4th Corner", "Parallelogram ABCD", 12, {
+        VEC("Point A", "A", "A, B, C: three corners of\nABCD, in order (z empty: 2D)"),
+        VEC("Point B", "B", NULL),
+        VEC("Point C", "C", "D is found") } },
     [X_DIVA] = { "By x-a", "Divide by (x-a)", 2, { FX,
         { "a=", F_NUM, D_NONE, 0, "a: divides by (x-a), e.g. 2\nfor (x-2), -3 for (x+3)", NULL } } },
     [X_DIVL] = { "By px+q", "Divide by (px+q)", 3, { FX,
@@ -703,7 +723,7 @@ static void move_line(int d)
     int lines = form->nf + 1;
     do line = (line + lines + d) % lines; while(!selectable(line));
 }
-static bool is_vector_form(void) { return which >= X_VANGLE && which <= X_VTRI; }
+static bool is_vector_form(void) { return which >= X_VANGLE && which <= X_VPGRAM; }
 
 /* HOMES2: VARIABLE on a point's rows: a vector stored in the Vector tab fills its x, y, z */
 static void pick_vector(void)
@@ -743,7 +763,7 @@ static void pick_vector(void)
 static bool numeric_form(void)
 {
     return which == X_TRIG || which == X_CIRCLE3 || (which >= X_SIGN && which <= X_TRAP)
-        || (which >= X_VANGLE && which <= X_VTRI) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD;
+        || (which >= X_VANGLE && which <= X_VPGRAM && which != X_VPAR) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD;
 }
 
 //--- UX8: one f(x) for a family of screens ---------------------------------------------------
@@ -1246,14 +1266,22 @@ static bool execute(void)
     char const *letter = strstr(a[0], "theta") ? "theta" : "x";
     char const *P = given_ascii;
     switch(which) {
-    case X_VANGLE: case X_VMEET: case X_VPLANE: case X_VDIST: case X_VTRI: {
+    case X_VANGLE: case X_VMEET: case X_VPLANE: case X_VDIST: case X_VTRI:
+    case X_VMAG: case X_VAB: case X_VDIV: case X_VPAR: case X_VPGRAM: {
         /* (x,y,z) for each heading; 2D when every z is empty (a plane: z empty is 0) */
         bool three = which == X_VPLANE;
         for(int i = 0; i < form->nf; i++) if(form->f[i].name[0] == 'z' && a[i][0]) three = true;
-        static char const *const name[5] = { "vangle(", "vmeet(", "vplane(", "vdist(", "vtri(" };
+        static char const *const name[10] = { "vangle(", "vmeet(", "vplane(", "vdist(", "vtri(",
+                                              "vmag(", "vmag(", "vratio(", "vpar(", "vpgram(" };
         int len = snprintf(cmd, sizeof cmd, "%s", name[which - X_VANGLE]);
         for(int i = 0; i < form->nf; i++) {
-            if(form->f[i].kind != F_HEAD) continue;
+            if(form->f[i].kind != F_HEAD) {
+                /* WK1: a field after the points (Length, m, n): appended when filled */
+                bool coord = i >= 1 && (form->f[i - 1].kind == F_HEAD || (i >= 2 && form->f[i - 2].kind == F_HEAD)
+                                        || (i >= 3 && form->f[i - 3].kind == F_HEAD));
+                if(!coord && a[i][0]) len += snprintf(cmd + len, sizeof cmd - len, ",%s", a[i]);
+                continue;
+            }
             len += snprintf(cmd + len, sizeof cmd - len, "%s(%s,%s", i ? "," : "", a[i + 1], a[i + 2]);
             if(three) len += snprintf(cmd + len, sizeof cmd - len, ",%s", a[i + 3][0] ? a[i + 3] : "0");
             len += snprintf(cmd + len, sizeof cmd - len, ")");
@@ -2174,6 +2202,22 @@ static bool run_cmd(char const *cmd)
     case X_VDIST:
         add_row("Distance=", v);
         break;
+    case X_VMAG:                                    /* WK1 */
+        if(c_type(v) == C_LIST) point_row("Vector=", v);
+        else add_row("|a|=", v);
+        break;
+    case X_VAB:
+        add_row("|AB|=", v);
+        break;
+    case X_VDIV:
+        point_row("P=", v);
+        break;
+    case X_VPAR:
+        add_row("", v);
+        break;
+    case X_VPGRAM:
+        point_row("D=", v);
+        break;
     case X_VTRI: {
         add_row("Area=", v);
         static char const *const side[3] = { "|AB|=", "|AC|=", "|BC|=" };
@@ -2928,9 +2972,11 @@ bool xq_dist_tool(int k, double p, void (*behind)(void))
 bool xq_vectors(void (*behind)(void))
 {
     static int last;
-    static popitem_t const it[5] = { { "Angle Between Vectors", NULL, 0 }, { "Lines Meet?", NULL, 0 },
-        { "Plane Through 3 Points", NULL, 0 }, { "Point to Line Distance", NULL, 0 }, { "Triangle From Vectors", NULL, 0 } };
-    int r = popup_list("Lines & Planes", it, 5, last, behind);
+    static popitem_t const it[10] = { { "Angle Between Vectors", NULL, 0 }, { "Lines Meet?", NULL, 0 },
+        { "Plane Through 3 Points", NULL, 0 }, { "Point to Line Distance", NULL, 0 }, { "Triangle From Vectors", NULL, 0 },
+        { "Magnitude, Unit Vector", NULL, 0 }, { "Distance AB", NULL, 0 }, { "Divide AB in m:n", NULL, 0 },    /* WK1 */
+        { "Parallel Vectors: Find k", NULL, 0 }, { "Parallelogram: 4th Corner", NULL, 0 } };
+    int r = popup_list("Lines & Planes", it, 10, last, behind);
     if(r < 0) return false;
     last = r;
     return run_form(X_VANGLE + r);

@@ -16,8 +16,8 @@ numineqtest 191 193
 recurtest 2650 2669
 cleartest 23 23
 titletest 40 40
-toktest 475 475
-uxtest 461 461
+toktest 547 547
+uxtest 513 513
 ux2test 134 134
 cqtest 397 397
 listtest 632 632
@@ -28,7 +28,7 @@ tpl1test 141 141
 gt5test 28 28
 statvartest 84 84
 notestest 52 52
-ux6test 866 866
+ux6test 944 944
 homes2test 248 248
 homes3test 335 335
 homes4test 364 364
@@ -44,3 +44,4 @@ ux8test 114 114
 ux9test 55 55
 perf2test 48 48
 as2test 43 43
+wk1test 39 39
