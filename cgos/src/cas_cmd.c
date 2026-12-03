@@ -13,7 +13,8 @@
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
        OP_LIMIT, OP_INVERSE, OP_TEXPAND, OP_RATIONALISE, OP_LOGCOMBINE, OP_SIGNCHANGE, OP_SHOWTHAT, OP_STATPTS, OP_FIRSTP, OP_FACTORTHM, OP_INDUCT, OP_FNRANGE, OP_COMPOSE, OP_DTABLE, OP_CPDF, OP_MDET, OP_MINV, OP_VANGLE, OP_VMEET, OP_VPLANE, OP_VDIST, OP_ZSOLVE, OP_PCART, OP_PAREA, OP_FIXEDPT, OP_TRANSF, OP_CIRCLE, OP_CIRCLE3, OP_RTH, OP_VTRI, OP_LINMODEL, OP_LEASTN, OP_CIS, OP_CISBIN, OP_ROOTPAT, OP_SERIESX, OP_BINTERM, OP_DSOLVEC, OP_DSOLVESYS,
-       OP_INTSUB, OP_INTPARTS, OP_INTFORM, OP_MEANVAL, OP_RMSVAL, OP_DEPROP, OP_DETANK, OP_DEFORCE, OP_DERATES, OP_ROOTMAP, OP_SMALLANGLE };
+       OP_INTSUB, OP_INTPARTS, OP_INTFORM, OP_MEANVAL, OP_RMSVAL, OP_DEPROP, OP_DETANK, OP_DEFORCE, OP_DERATES, OP_ROOTMAP, OP_SMALLANGLE,
+       OP_COSRULE, OP_COSRULEA, OP_TRISIN, OP_TRIGEXACT, OP_QUADTP, OP_GRADPT, OP_VMAG, OP_VRATIO, OP_VPAR, OP_VPGRAM, OP_CEXAMPLE, OP_NPROOF };   /* WK1 (cas_wk1.c) */
 static struct { char const *name; int op; } const cmds[] = {
     { "expand(", OP_EXPAND }, { "diff(", OP_DIFF }, { "simplify(", OP_SIMPLIFY }, { "factor(", OP_FACTOR },
     { "solve(", OP_SOLVE }, { "together(", OP_TOGETHER }, { "integrate(", OP_INTEGRATE }, { "trigsolve(", OP_TRIGSOLVE }, { "simult(", OP_SIMULT }, { "partfrac(", OP_PARTFRAC }, { "series(", OP_SERIES }, { "binomial(", OP_BINOMIAL }, { "rform(", OP_RFORM }, { "dsolve(", OP_DSOLVE }, { "dsolve2(", OP_DSOLVE2 }, { "binomtest(", OP_BINOMTEST },
@@ -24,6 +25,8 @@ static struct { char const *name; int op; } const cmds[] = {
     { "cis(", OP_CIS }, { "cisbin(", OP_CISBIN }, { "rootpat(", OP_ROOTPAT }, { "rootmap(", OP_ROOTMAP }, { "seriesx(", OP_SERIESX }, { "binterm(", OP_BINTERM }, { "dsolvec(", OP_DSOLVEC }, { "dsolvesys(", OP_DSOLVESYS },
     { "smallangle(", OP_SMALLANGLE }, { "intsub(", OP_INTSUB }, { "intparts(", OP_INTPARTS }, { "intform(", OP_INTFORM }, { "meanval(", OP_MEANVAL }, { "rmsval(", OP_RMSVAL },
     { "deprop(", OP_DEPROP }, { "detank(", OP_DETANK }, { "deforce(", OP_DEFORCE }, { "derates(", OP_DERATES },
+    { "cosrule(", OP_COSRULE }, { "cosrulea(", OP_COSRULEA }, { "trisin(", OP_TRISIN }, { "trigexact(", OP_TRIGEXACT }, { "quadtp(", OP_QUADTP },
+    { "gradpt(", OP_GRADPT }, { "vmag(", OP_VMAG }, { "vratio(", OP_VRATIO }, { "vpar(", OP_VPAR }, { "vpgram(", OP_VPGRAM }, { "cexample(", OP_CEXAMPLE }, { "nproof(", OP_NPROOF },
 };
 
 static bool typed_logs;          /* PFIX4: the line has log( or log_a( typed: answers keep logs (cas_show_logb) */
@@ -715,8 +718,27 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(cas_error) break;
             int64_t k = 0;
             if(ne == 2 && op == OP_VTRI) r = cas_vtri(a, e[0], e[1]);
-            if(ne == 2 && op == OP_LINMODEL && c_integer(a, &k) && (k == 1 || k == 2)) r = cas_linmodel((int)k, e[0], e[1]);
+            if(ne == 2 && op == OP_LINMODEL && c_integer(a, &k) && (k == 1 || k == 2))
+                r = c_type(e[0]) != C_LIST && c_type(e[1]) != C_LIST ? cas_linmodel_mc((int)k, e[0], e[1]) : cas_linmodel((int)k, e[0], e[1]);  /* WK1: gradient, intercept */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_VTRI ? "vtri((a,b,c),(a,b,c),(a,b,c))" : "linmodel(1: y=ax^n or 2: y=ab^x, (x,y), (x,y))"; return true; }
+            break; }
+        case OP_COSRULE: case OP_COSRULEA: case OP_TRISIN: case OP_TRIGEXACT: case OP_QUADTP: case OP_GRADPT:
+        case OP_VMAG: case OP_VRATIO: case OP_VPAR: case OP_VPGRAM: case OP_CEXAMPLE: case OP_NPROOF: {
+            /* WK1: the AS tools whose point is the Working (cas_wk1.c) */
+            cx e[4] = { 0 };
+            int ne = 0;
+            while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
+            if(cas_error) break;
+            char word[48];
+            r = cas_wk1(op - OP_COSRULE, a, e, ne, word, sizeof word);
+            if(!r && word[0] && !cas_error) {
+                if(*s == ')') s++;
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, word);
+                *code = EV_OK;
+                return true;
+            }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_wk1_usage[op - OP_COSRULE]; return true; }
             break; }
         case OP_RTH: {
             cx e[2] = { 0 };
@@ -1544,7 +1566,18 @@ bool cas_expr_decimal(expr_t const *in, expr_t *out)
 bool cas_keep_ans;
 cx cas_last;
 
+/* WK1: vectors and points as (1, 2), not braces, in the answer and the Working */
+static bool cas_line_main(char const *ascii, expr_t *out, int *code);
 bool cas_line(char const *ascii, expr_t *out, int *code)
+{
+    static char const *const paren[] = { "vmag(", "vratio(", "vpar(", "vpgram(", "quadtp(", "gradpt(" };
+    bool was = cas_show_paren;
+    for(unsigned i = 0; i < sizeof paren / sizeof *paren; i++) if(!strncmp(ascii, paren[i], strlen(paren[i]))) cas_show_paren = true;
+    bool r = cas_line_main(ascii, out, code);
+    cas_show_paren = was;
+    return r;
+}
+static bool cas_line_main(char const *ascii, expr_t *out, int *code)
 {
     typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
     cas_show_logb = false;

@@ -190,7 +190,13 @@ extern int cas_range_first;                           /* PFIX2: the first Workin
 extern cx cas_draw_fn, cas_draw_lo, cas_draw_hi;      /* PFIX2: inverse / compose: the function to graph and its domain (0: no end) */
 cx cas_trigexpand(cx f);
 cx cas_vtri(cx a, cx b, cx c);                          /* triangle from position vectors: area, sides, verdict */
-cx cas_linmodel(int kind, cx p, cx q);                 /* 1: y=ax^n, 2: y=ab^x through two points */
+cx cas_linmodel(int kind, cx p, cx q);
+cx cas_linmodel_mc(int kind, cx m, cx c);              /* WK1: from the log line's gradient and intercept */
+/* WK1 (cas_wk1.c): cosrule, cosangle, triarea, trigexact, quadtp, gradpt, vmag, vratio, vpar, vpgram, cexample,
+   nproof by number; their mark-scheme lines in the Working. word: a result in words (nproof), else "" */
+cx cas_wk1(int which, cx a, cx const *e, int ne, char *word, int size);
+extern char const *const cas_wk1_usage[12];
+/* cas_linmodel: 1: y=ax^n, 2: y=ab^x through two points */
 cx cas_leastn(cx p, cx t);                              /* least n: P(at least one in n) > t */
 cx cas_rth(cx r, cx n, cx p);                           /* P(r-th success on trial n) */
 cx cas_circle(cx eq);                                   /* circle in X, Y: {centre, radius} */
