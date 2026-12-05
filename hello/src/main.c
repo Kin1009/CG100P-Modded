@@ -1,5 +1,5 @@
 /* Hello: the smallest add-in on the shared base (../lib/cg.h).
-   A square you move with the arrows. BACK quits to the MPM menu. */
+   A square you move with the arrows. BACK quits to the add-in menu. */
 
 #include "cg.h"
 

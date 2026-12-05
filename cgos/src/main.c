@@ -1,6 +1,6 @@
-/* CG100+: a clone of the fx-CG100's OS as an add-in, started by MPM when you
+/* CG100+: a clone of the fx-CG100's OS as an add-in, started by the loader when you
    press TOOLS on the real HOME screen. Its "Add-ins" app returns 2, which
-   tells MPM to show the add-in list (with "Casio OS" to leave). */
+   tells the loader to show the add-in list (with "Casio OS" to leave). */
 #include "os.h"
 #include "apps.h"
 #include "vars.h"
@@ -28,9 +28,9 @@ int main(void)
            when CG100+ is left. (Saving here wrote the whole file before HOME was drawn.) */
         int app = home_run();
         if(app == HOME_EXIT)
-            break;                  /* back to MPM's add-in list */
+            break;                  /* back to the loader's add-in list */
         if(app >= HOME_ADDIN) {
-            rc = 0x40 + (app - HOME_ADDIN);   /* MPM starts it, then CG100+ again */
+            rc = 0x40 + (app - HOME_ADDIN);   /* the loader starts it, then CG100+ again */
             break;
         }
         os_next_t next = apps[app].run();
