@@ -15,6 +15,7 @@
 #include "os.h"
 #include "vars.h"
 #include "apps.h"
+#include "math2d.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -226,14 +227,31 @@ static void wait_start(void)
 static int wait_done(int k)
 {
     wait_end = cg_ms();
+    if(k >= 0) m2_blink_key();          /* INP2: the cursor is shown again */
     return os_key_filter(k);
 }
 
+/* INP2: the cursor of any input line blinks here (math2d.h, m2_blink), 0.5 s
+   off, 0.5 s on, as on the OS; with no cursor drawn since the last key
+   (a list, a popup, a result) there is no timer at all */
+#define BLINK_MS 500
 int os_key_wait(void)
 {
     wait_start();
+    uint32_t bt = cg_ms();
     while(1) {
-        int k = taken(key_wait_timeout(os_idle_next()));
+        int next = os_idle_next(), t = next;
+        bool blink = m2_blink_live();
+        int left = BLINK_MS - (int)(cg_ms() - bt);
+        if(left < 0) left = 0;
+        if(blink && left < next) t = left;
+        else blink = false;
+        int k = taken(key_wait_timeout(t));
+        if(k == -1 && blink) {
+            m2_blink_set(!m2_blink.off);
+            bt = cg_ms();
+            continue;
+        }
         if(k == -1) { os_idle_step(); continue; }
         if(k == -2) continue;
         return wait_done(k);
