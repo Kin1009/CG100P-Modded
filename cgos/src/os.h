@@ -60,6 +60,19 @@ int os_key_wait_timeout(int ms);
    every key (the simulator's too); os_cur_app is set by main.c's loop */
 extern int os_cur_app;
 int os_key_filter(int k);
+/* BAT1 (keywait.c): the clock's tick in CG100+ (lib: cg_tick_ms), and while off */
+#define OS_TICK_MS  16
+#define OFF_TICK_MS 64
+/* The OS's Power Properties: Backlight (dim after ms with no key; 0 = never)
+   and Auto Power Off (ms) */
+int os_dim_ms(void);
+int os_off_ms(void);
+/* ... and set (System > Power Properties): the OS's own RAM on the calculator */
+void os_set_dim_ms(int ms);
+void os_set_off_ms(int ms);
+/* ms until the next idle step (the pause save, the dim, the off) is due; does it */
+int os_idle_next(void);
+void os_idle_step(void);
 void os_power_off(void);
 int os_resume_app(void);
 void home_select(int app);
@@ -117,6 +130,8 @@ enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP
        POP_PILL = 64 };        /* a button row: popup_art draws it, no bar */
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
+/* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
+int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
 void popup_dim(void);
 /* behind() and popup_dim() on the first pass of a popup's key loop only
    (bool first = true before the loop): the panel drawn after it must cover

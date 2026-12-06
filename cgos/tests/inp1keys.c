@@ -12,6 +12,7 @@ uint8_t cg_remote_rows[12];
 static uint32_t now_ms;
 uint32_t cg_ms(void) { return now_ms; }
 void cg_sleep_ms(int ms) { now_ms += ms; }
+void cg_idle(void) { now_ms += 16; }          /* BAT1: key_wait sleeps one clock tick (16 ms in CG100+) */
 
 struct iv { int code; uint32_t from, to; };
 static struct iv const *ivs;
