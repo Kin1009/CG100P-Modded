@@ -160,9 +160,10 @@ SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('search SMALL EXE: Small Angles opens', SEARCH('SMALL') + 'EXE', False, 'deg', None, ['Small Angles', 'f(x)='], []),
     ('search TANGENT: where the screens are', SEARCH('TANGENT'), False, 'deg', None, ['Tangent, Normal  Graph Sketch', 'Tangent, Normal  Param dy/dx'], ['No Match']),
     ('search TANGENT EXE: the route', SEARCH('TANGENT') + 'EXE', False, 'deg', None, ['Sketch > Tangent Line'], []),
-    ('search COT: the hint', SEARCH('COT'), False, 'deg', None, ['cot x = 1%stan x' % DIV], ['No Match']),
-    ('search COT EXE: types 1/tan(', SEARCH('COT') + 'EXE', False, 'deg', None, [], ['No Match']),
-    ('search SEC: the hint', SEARCH('SEC'), False, 'deg', None, ['sec x = 1%scos x' % DIV], []),
+    # NOV0FIX1: the hints "cot x = 1/tan x", "sec x = 1/cos x" became entries that type cot(, sec( (fields read them)
+    ('search COT: the entry', SEARCH('COT'), False, 'deg', None, ['cot()  1%stan x' % DIV], ['No Match', 'cot x = ']),
+    ('search COT EXE: types cot(', SEARCH('COT') + 'EXE', False, 'deg', None, [], ['No Match']),
+    ('search SEC: the entry', SEARCH('SEC'), False, 'deg', None, ['sec()  1%scos x' % DIV], ['sec x = ']),
     ('search CLOSEST: what exists', SEARCH('CLOSEST'), False, 'deg', None, ['Distance, closest point'], ['No Match']),
     ('search COMPOS: compose() still first', SEARCH('COMPOS'), False, 'deg', None, ['compose()', 'Composite gf(x)  Function tab'], []),
 ]

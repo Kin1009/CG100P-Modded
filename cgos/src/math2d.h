@@ -110,6 +110,9 @@ void m2_to_ascii(expr_t const *e, char *out, int size);
 /* One-line Casio text (labels): x² as a superscript digit, templates linear */
 void m2_to_linear(expr_t const *e, char *out, int size);
 void m2_set_small(expr_t *e);                   /* UX4: all of it in the small size */
+/* NOV0FIX1: set while a CG+ setup field drawn wholly small is measured or drawn: its own
+   fractions sit with the bar at the middle of the line (not an exponent's, as Casio) */
+extern bool m2_small_mid;
 char const *m2_token_text(uint16_t code);        /* a token's letters (sin( ...) */
 /* HIST1: the cursor for offset off of m2_to_ascii's text (where the evaluator stopped at an
    error), placed as OS 02.20 places it. False when the text is not e's own (rewritten by fn_prep). */

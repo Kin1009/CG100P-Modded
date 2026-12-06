@@ -117,6 +117,9 @@ cx cas_limit_num(cx e, int sym, cx a);                    /* a two-sided limit b
 /* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
    angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
 cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
+/* NOV0FIX1: sin, cos or tan of something not linear in sym (sin x²), else 0; a relation below the top */
+cx cas_trig_nonlinear(cx a, int sym);
+bool cas_inner_rel(cx a, bool top);
 bool cas_undefined_at(cx f, int sym, cx x);
 cx cas_csolve(cx eq, int sym, bool any);
 int cas_complex_count(cx eq, int sym);                  /* UX3: non-real roots of a real polynomial (degree 2-12), -1: not one */

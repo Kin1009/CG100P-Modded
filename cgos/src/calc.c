@@ -21,6 +21,7 @@
 
    Evaluation and the exact display rules: eval.c. */
 #include "os.h"
+#include "printed.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
@@ -2307,5 +2308,8 @@ bool field_type(cursor_t *c, int k, void (*behind)(void))
         }
         return true;
     }
+    /* NOV0FIX1: in a CG+ form's field, SIN then x² (or ^) is sin²( as printed (printed.c) */
+    if(os_extras && field_printed && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_SQUARE || k == K_POW) && pn_power_key(c, k == K_SQUARE))
+        return true;
     return keypad_type(c, k);
 }
