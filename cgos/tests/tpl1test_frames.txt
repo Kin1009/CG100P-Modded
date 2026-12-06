@@ -41,7 +41,7 @@ newton descriptions 6b2ff82301a4af06
 newton result 730fc261bc1d94c2
 newton working a5d1ef7cdb28f0e8
 newton steps out of range b691037a2ce24ba6
-fixed point result 33106c3ad6b8d4d6
+fixed point result fb7f110018b965c4
 fixed point descriptions 243a4f0d4a0740e7
 trapezium setup 15e7258543c12064
 trapezium descriptions c45ca817fa3ccc0f

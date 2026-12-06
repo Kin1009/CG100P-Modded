@@ -53,8 +53,9 @@ Q11 = 'x^(2)Y+4Y^(3)=8x'
 IMPL = ['Differentiate each term (y terms get dy/dx)',
         'd/dx(%s%sY) = 2%sY + %s%s dy/dx' % (X, SQ, X, X, SQ), 'd/dx(4Y%s) = 12Y%s dy/dx' % (CU, SQ), 'd/dx(8%s) = 8' % X,
         '2%sY + %s%s dy/dx + 12Y%s dy/dx = 8' % (X, X, SQ, SQ),
-        'dy/dx = ((8+((-2)*x*Y))*(((12*(Y**2))+(x**2))**(-1)))',
-        'Stationary points: dy/dx = 0: 8-2%sY = 0, so y = (4)%s(%s)' % (X, DIV, X)]
+        'dy/dx = ((8+((-2)*x*Y))*(((12*(Y**2))+(x**2))**(-1)))']
+IMPL0 = IMPL[:]      # NOV3FIX2: implicit() alone: no stationary points line (nov3: nobody asked); statpts keeps it
+IMPL = IMPL + ['Stationary points: dy/dx = 0: 8-2%sY = 0, so y = (4)%s(%s)' % (X, DIV, X)]
 STAT = IMPL + ['Put into the curve: ((4*((4*(x**(-1)))**3))+((4*(x**(-1)))*(x**2)))==(8*x)', 'So (x**4)==64',
         'x = %s2%s(2) or x = 2%s(2)' % (NEG, RT, RT), '2%s(2) = %s(8)' % (RT, RT),
         'Differentiate again, with dy/dx = 0: %s = %s(2Y)%s(%s%s+12Y%s)' % (D2, NEG, DIV, X, SQ, SQ),
@@ -67,8 +68,8 @@ PC = '4(4T+1)^(2),e^(-4T)'
 CAS = [  # (name, command, vanilla, must contain, must not contain)
     ('Q11 statpts on the implicit curve: both points, their nature (was No Stationary Points)', 'statpts(%s)' % Q11, False, STAT, ['No Stationary']),
     ('Q11 statpts, + off: the same CAS', 'statpts(%s)' % Q11, True, STAT, ['No Stationary']),
-    ('Q11a implicit: term by term, dy/dx, the stationary points line', 'implicit(%s)' % Q11, False,
-     IMPL + ['(8-2Y%s)%s(%s%s+12Y%s)' % (X, DIV, X, SQ, SQ)], ['Treating']),
+    ('Q11a implicit: term by term, dy/dx, no stationary points line (NOV3FIX2)', 'implicit(%s)' % Q11, False,
+     IMPL0 + ['(8-2Y%s)%s(%s%s+12Y%s)' % (X, DIV, X, SQ, SQ)], ['Treating', 'Stationary points']),
     ('statpts circle x^2+y^2=25: (0,5) max, (0,-5) min', 'statpts(x^(2)+Y^(2)=25)', False,
      ['Stationary points: dy/dx = 0: %s = 0, so x = 0' % X, 'So (Y**2)==25', 'min (0, %s5)  max (0, 5)' % NEG], []),
     ('statpts xy=4: none (y = 0 is not on the curve)', 'statpts(xY=4)', False,
