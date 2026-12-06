@@ -110,7 +110,11 @@ cx cas_defint(cx f, int sym, cx lo, cx hi, int *status);
 #define CAS_AREA_MAX 8
 void cas_area_check(cx f, int sym, cx F, cx lo, cx hi);
 extern int cas_area_n;
-extern bool cas_area_wanted;    /* NOV1FIX3: the student asked for an area (the "area" search): else no area lines */
+extern bool cas_area_wanted;
+/* NOV3FIX3: Equation > Area: the region between y=f and a line from lo to hi (mode 0 the x-axis, 1 y=g,
+   2 the horizontal line through the curve at lo and hi), with its Working; 0 and cas_area_why when it can't */
+cx cas_area_region(cx f, int s, cx lo, cx hi, int mode, cx g);
+extern char const *cas_area_why;    /* NOV1FIX3: the student asked for an area (the "area" search): else no area lines */
 extern cx cas_area_x[CAS_AREA_MAX], cas_area_val;
 extern char cas_area_note[48], cas_area_note_dec[48];   /* PFIX3: set by cas_line: "Area (crosses at pi/2) = 4pi" (a line under cas_note) and with decimals (FORMAT), or "" */
 cx cas_limit_inf(cx e, int sym, int sign, int *status);   /* as sym -> +-infinity: 0 found, 1 grows, 2 not found */

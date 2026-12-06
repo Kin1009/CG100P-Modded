@@ -1,6 +1,6 @@
-Q14 integrate typed: Casio value, the area line 948040d8ca40d730
-Q14 integrate typed, FORMAT: decimals 927c31ce4ec27423
-Q14 integrate typed, Working: the area lines 2e36aab55a32ad0a
+Q14 "area" search, Area: 4pi, the area 0df63210db4f4786
+Q14 "area" search, Area, FORMAT: decimals 5f977031a19d8e44
+Q14 "area" search, Area, Working: the area lines c36355c35d8a8822
 Q14 integral template: no area line (not asked) aa86d72ae4ae9ff0
 Q14 integral template rad: no area line e8fff7800ba087ca
 Q14 integral template, FORMAT: decimals, no area a11c47a9ad6af769

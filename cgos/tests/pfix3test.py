@@ -8,7 +8,7 @@
    only touches; newton( Working: the general step x(n+1) = x(n) - f/f' with f and f' put in, as one fraction,
    = (4x(n)^3+3)/(6x(n)^2-4); fixedpt( Working: x(n+1) = g(x(n)), each value from the one before.
 2. Key scripts from HOME as a student types them (SIM_TEXTLOG for the words drawn; frame hashes in
-   pfix3test_frames.txt, PNGs in tests/pfix3_frames/): Calculate: search AREA > integrate(4x sin 2x, x, 0, pi)
+   pfix3test_frames.txt, PNGs in tests/pfix3_frames/): Calculate: search AREA > (NOV3FIX3) Equation > Area, 4x sin 2x, 0 to pi, x-axis
    (Q14), FORMAT, TOOLS > Show Working; Casio's integral template (+ on: the area line, FORMAT, Working;
    + off: Casio's value alone); TOOLS > Integration Methods > By Parts / By Substitution with limits;
    Graph&Table > Graph Solve > integral dx (+ on: where it crosses, Area = part + part = total; + off: Casio's);
@@ -99,7 +99,8 @@ word = lambda w: ' '.join(LETTER[c] for c in w)
 D = lambda n: 'DOWN ' * n
 CALC, EQ, GT = 'HOME 1 ', 'HOME 2 ', 'HOME 5 '
 F14 = '4 XTT SIN 2 XTT RPAR '                                                  # 4x sin(2x)
-TYPED = CALC + 'SHIFT CATALOG ' + word('AREA') + ' EXE ' + F14 + 'COMMA XTT COMMA 0 COMMA SHIFT 7 EXE '   # Q14 the paper's way
+# NOV3FIX3: "area" opens Equation > Area (Curve, From, To, Line: x-axis): the area lines are its Working, under the answer
+TYPED = CALC + 'SHIFT CATALOG ' + word('AREA') + ' EXE ' + F14 + 'EXE 0 EXE SHIFT 7 EXE EXE EXE EXE '   # Q14 the paper's way
 TPL = CALC + 'CATALOG 2 3 ' + F14 + 'RIGHT 0 RIGHT SHIFT 7 EXE '              # the integral template, 0 to pi
 TI = CALC + 'TOOLS DOWN DOWN DOWN DOWN DOWN EXE '                              # Calculate > TOOLS > Integration Methods
 PARTS = TI + 'DOWN EXE ' + F14 + 'EXE DOWN 0 EXE SHIFT 7 EXE '               # By Parts, u empty, From 0 To pi
@@ -117,9 +118,9 @@ FP = FPF + 'DOWN 1 EXE 3 EXE '
 AREA_TXT = 'Area (crosses at %s/2) = 4%s' % (PI, PI)
 AREA_DEC = 'Area (crosses at 1.570796327) = 12.56637061'
 SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
-    ('Q14 integrate typed: Casio value, the area line', TYPED, False, 'deg', None, [AREA_TXT], ['ERROR']),
-    ('Q14 integrate typed, FORMAT: decimals', TYPED + 'FORMAT', False, 'deg', None, [AREA_DEC], []),
-    ('Q14 integrate typed, Working: the area lines', TYPED + 'TOOLS 5 ' + D(12), False, 'deg', None,
+    ('Q14 "area" search, Area: 4pi, the area', TYPED, False, 'deg', None, ['Area=', 'Take out 4', 'By parts: u=' + X], ['ERROR']),     # (the value is maths: the frame holds 4pi)
+    ('Q14 "area" search, Area, FORMAT: decimals', TYPED + 'FORMAT', False, 'deg', None, ['Area=', 'Take out 4'], ['ERROR']),     # (the frame holds 12.56637061)
+    ('Q14 "area" search, Area, Working: the area lines', TYPED + 'TOOLS EXE ' + D(12), False, 'deg', None,
      ['Crosses the x-axis at x =', '[F(x)] from 0 to', 'Area = %s + |%s3%s| = 4%s' % (PI, '-', PI, PI)], []),
     # NOV1FIX3: the template typed from the Catalog asks for the integral, not the area: no area lines (nov1 Q8)
     ('Q14 integral template: no area line (not asked)', TPL, False, 'deg', None, ['TOOLS: Working'], [AREA_TXT]),
