@@ -903,8 +903,10 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
 }
 
 /* PFIX4: setup screens and hints found by topic words (not Catalog items): EXE opens the form (Formula
-   Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is */
-enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA };     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
+   Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is.
+   G3a: SC_TOPIC says where (or gives the fact) like SC_SAY, but is listed with the screens that open, ahead of
+   typed commands found only by a keyword (PLAN rule 2: SIGNIFICAN finds Hypothesis Test before binomtest()) */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA, SC_TOPIC };     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
 typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
 static cat_screen_t const screens[] = {
     /* NOV2FIX3: coordinate geometry (Equation > Lines and Points), first for the question's words */
@@ -944,6 +946,24 @@ static cat_screen_t const screens[] = {
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
     { "sec()  1\xb9" "cos x", "sec secant", SC_TYPE, 0, 0, "sec(", 0 },
     { "cosec()  1\xb9sin x", "cosec csc cosecant", SC_TYPE, 0, 0, "cosec(", 0 },
+    /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them) */
+    { "Hypothesis Test", "significance level evidence investigate", SC_TOPIC, 0, 0,
+      "Statistics, Setup tab: top row >", "Hypothesis Test" },
+    { "Mean, SD, quartiles  1-Variable", "standard deviation median interquartile iqr outliers", SC_TOPIC, 0, 0,
+      "Statistics: data in List 1, then", "Results tab: TOOLS > Comment" },
+    { "Normal  Distribution", "normally distributed standard deviation", SC_TOPIC, 0, 0,
+      "Distribution > Normal: \xe6\x4b = mean,", "\xe6\x51 = standard deviation" },
+    { "Binomial  Distribution", "assumption", SC_TOPIC, 0, 0,
+      "Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
+    { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,
+      "Statistics, List Editor: TOOLS >", "Sampling (the last row)" },
+    /* facts with no screen that shows them without data (Jun23 Q10, Q11) */
+    { "Correlation r (pmcc)", "", SC_TOPIC, 0, 0,
+      "r is always between -1 and 1;", "any other value is impossible" },
+    { "Mutually exclusive", "", SC_TOPIC, 0, 0,
+      "P(A and B) = 0", "P(A or B) = P(A) + P(B)" },
+    { "Conditional: P(A given B)", "", SC_TOPIC, 0, 0,
+      "P(A given B) = P(A and B)\xb9P(B)", "A, knowing that B has happened" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
