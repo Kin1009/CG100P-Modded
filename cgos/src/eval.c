@@ -1036,7 +1036,7 @@ static value_t implied(void)
     while(!err && starts_value(*p) && ext_find(X_INFIX, 14) < 0 && ext_find(X_INFIX, 15) < 0) {     /* CX1: And, Or, Xor end it */
         /* a number cannot follow a value: (2)3 and 2pi3 are Syntax ERRORs on
            the OS (so is 2(-)3: the negative sign does not start a factor) */
-        if((*p >= '0' && *p <= '9') || *p == '.') { err = EV_SYNTAX, ev_reason = "A number cannot come straight after a value: put \xa9 between them"; break; }
+        if((*p >= '0' && *p <= '9') || *p == '.') { err = EV_SYNTAX, ev_reason = "A number can't follow a value:\nput \xa9 between them"; break; }     /* NOV1FIX2: fits the box */
         v = v_mul(v, unary());
     }
     ERR_AT(false);

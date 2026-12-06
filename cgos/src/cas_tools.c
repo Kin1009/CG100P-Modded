@@ -1406,7 +1406,7 @@ cx cas_statpts_implicit(cx eq, int xs, int ys)
     if(cas_error) return 0;
     cx px[MAXSOL_ST], py[MAXSOL_ST];
     int np = 0, e0 = cas_error;
-    bool solved = false;
+    bool solved = false, by_y = false;
     for(int k = 0; k < 2 && !solved; k++) {
         int s = k ? xs : ys, o = k ? ys : xs;          /* s made the subject of top = 0, then o solved for */
         if(c_free_of(top, s)) continue;
@@ -1416,6 +1416,7 @@ cx cas_statpts_implicit(cx eq, int xs, int ys)
         for(int i = 0; i < c_n(r); i++) if(!c_free_of(c_arg(r, i), s)) ok = false;
         if(!ok) continue;
         solved = true;
+        by_y = !k;
         for(int i = 0; i < c_n(r) && i < 3; i++) {
             cx g = c_arg(r, i);
             cas_work("Put into the curve:", c_rel(R_EQ, cas_subst_raw(L, s, g), cas_subst_raw(Rt, s, g)));
@@ -1466,6 +1467,40 @@ cx cas_statpts_implicit(cx eq, int xs, int ys)
         }
     }
     if(!solved) return 0;
+    if(by_y && !c_free_of(top, xs)) {
+        /* NOV1FIX2: x eliminated too (AQA 7357/1 Jun23 Q15a shows y^2(y-2)=0): "Or put x=2y: (2y)^2+2y^3-4(2y)y=0",
+           then the equation in y, factorised, and its roots */
+        int e1 = cas_error, nw = cas_work_n();
+        cx r = cas_solve(c_rel(R_EQ, top, ZERO), xs);
+        cx co[5];
+        if(!cas_error && r && c_type(r) == C_LIST && c_n(r) == 1 && c_free_of(c_arg(r, 0), xs) && cas_poly(c_arg(r, 0), ys, co, 4) >= 1) {   /* x=2y, not x=4/y */
+            cx g = c_arg(r, 0), P = cas_top(cas_subst(F, xs, g)), roots = 0;
+            if(!cas_error && !c_free_of(P, ys)) roots = cas_solve(c_rel(R_EQ, P, ZERO), ys);
+            if(!cas_error && roots && c_type(roots) == C_LIST && c_n(roots)) {
+                cas_work_text("", "Or put x = \x06" "0: \x06" "1", (cx[]){ g, c_rel(R_EQ, cas_subst_raw(L, xs, g), cas_subst_raw(Rt, xs, g)) }, 2);
+                cas_work("So", cas_poly_line(P, ys));
+                cx fp = cas_factor(P);
+                if(!cas_error && c_type(fp) == C_MUL && c_type(c_arg(fp, 0)) == C_NUM && c_n(fp) > 1) {     /* 2y^2(y-2)=0: y^2(y-2)=0 */
+                    cx rest[8];
+                    int nrest = 0;
+                    for(int j = 1; j < c_n(fp) && nrest < 8; j++) rest[nrest++] = c_arg(fp, j);
+                    fp = nrest == 1 ? rest[0] : c_raw(C_MUL, rest, nrest);
+                }
+                if(!cas_error && (c_type(fp) == C_MUL || c_type(fp) == C_POW)) cas_work("", c_rel(R_EQ, fp, ZERO));
+                cx rr[CAS_WORK_REFS];
+                int nr = 0;
+                char t[100];
+                int m = 0;
+                for(int j = 0; j < c_n(roots) && nr < 6; j++) if(c_free_of(c_arg(roots, j), S_I)) rr[nr++] = c_arg(roots, j);
+                for(int j = 0; j < nr; j++) {
+                    m += snprintf(t + m, sizeof t - m, j ? " or y = " : "so y = ");
+                    t[m++] = 6; t[m++] = (char)('0' + j); t[m] = 0;
+                }
+                if(nr) cas_work_text("", t, rr, nr);
+            }
+        }
+        if(cas_error) { cas_error = e1; cas_work_trim(nw); }
+    }
     /* in order of x */
     for(int i = 1; i < np; i++)
         for(int j = i; j > 0 && cas_eval(px[j - 1], NULL) > cas_eval(px[j], NULL); j--) {
@@ -3806,6 +3841,137 @@ cx cas_binterm(cx f, int s, cx w)
     cas_work("So r=", rv);
     cas_work("Term:", c_raw(C_MUL, (cx[]){ ncr(n, ri), c_raw(C_POW, (cx[]){ t[0], c_int(n - ri) }, 2), c_raw(C_POW, (cx[]){ t[1], rv }, 2) }, 3));
     return cas_simplify(c_mul(ncr(n, ri), c_mul(c_powi(t[0], (int)(n - ri)), c_powi(t[1], (int)ri))));
+}
+
+/* NOV1FIX2: the capital letters of a partial-fraction identity, 1/(16-9x^2) = A/(4-3x) + B/(4+3x) (AQA 7357/1
+   Jun23 Q16a "find the values of A and B"): both sides times the bottom, then x at each root of the bottom
+   (the cover-up), then other x values while a letter is left; checked at a few points. The fraction side must
+   be one partfrac can split. A list A=1/8, B=1/8, or 0 (not this shape) */
+cx cas_pf_letters(cx eq, int s)
+{
+    if(c_type(eq) != C_REL || c_kind(eq) != R_EQ || s < 0) return 0;
+    cx L = c_arg(eq, 0), R = c_arg(eq, 1);
+    int let[3], nl = 0;
+    bool inL = false, inR = false;
+    for(int k = 0; k < 3; k++) {
+        bool l = !c_free_of(L, k), r = !c_free_of(R, k);
+        if(l && r) return 0;
+        if(l || r) { let[nl++] = k; inL |= l; inR |= r; }
+    }
+    if(nl < 2 || (inL && inR)) return 0;
+    for(int k = 3; k < 26; k++) if(k != s && !c_free_of(eq, k)) return 0;
+    cx P = inL ? R : L, Q = inL ? L : R, x = c_sym(s);
+    if(c_free_of(P, s) || c_free_of(Q, s)) return 0;
+    int e0 = cas_error, nw = cas_work_n();
+    /* Q = A M0 + B M1 (+ C M2), each M a function of x alone */
+    cx M[3], sum = c_int(0), D = 0;
+    for(int i = 0; i < nl; i++) {
+        M[i] = cas_simplify(cas_diff(Q, let[i]));
+        for(int j = 0; j < nl; j++) if(!c_free_of(M[i], let[j])) return 0;
+        sum = c_add(sum, c_mul(c_sym(let[i]), M[i]));
+    }
+    cx rest = cas_simplify(c_sub(Q, sum));
+    if(cas_error || !c_is(rest, 0)) { cas_error = e0; return 0; }
+    cx pf = cas_partfrac(P, s);
+    cas_work_trim(nw);
+    if(cas_error || !pf) { cas_error = e0; return 0; }
+    /* the bottom: every bottom of the M's, a factor once (its highest power) */
+    for(int i = 0; i < nl; i++) {
+        cx nu, de;
+        frac_split(cas_together(M[i]), &nu, &de);
+        if(c_free_of(de, s)) continue;
+        if(!D) { D = de; continue; }
+        cx a1, b1;
+        frac_split(cas_together(c_div(D, de)), &a1, &b1);
+        if(c_free_of(b1, s)) continue;                   /* de divides D */
+        frac_split(cas_together(c_div(de, D)), &a1, &b1);
+        D = c_free_of(b1, s) ? de : c_mul(D, de);
+    }
+    if(!D || cas_error) { cas_error = e0; return 0; }
+    {   /* the fraction side's own bottom, as typed (16-9x^2), when every M times it is whole */
+        cx nu, de, a1, b1;
+        bool whole = true;
+        frac_split(P, &nu, &de);
+        for(int i = 0; i < nl && whole; i++) { frac_split(cas_together(c_mul(M[i], de)), &a1, &b1); whole = c_free_of(b1, s); }
+        if(whole && !c_free_of(de, s)) D = de;
+    }
+    cx Pn = cas_together(c_mul(P, D)), MD[3], rhs = c_int(0), t1, t2;
+    frac_split(Pn, &t1, &t2);
+    if(!c_free_of(t2, s)) return 0;
+    Pn = cas_factor(Pn);
+    for(int i = 0; i < nl; i++) {
+        MD[i] = cas_together(c_mul(M[i], D));
+        frac_split(MD[i], &t1, &t2);
+        if(!c_free_of(t2, s)) { cas_error = e0; return 0; }
+        {   /* (x-1)(x+2) factorised; 4-3x as it is, not -(3x-4) */
+            cx f = cas_factor(MD[i]);
+            bool neg = c_type(f) == C_MUL && c_type(c_arg(f, 0)) == C_NUM && c_float(c_arg(f, 0)) < 0;
+            MD[i] = neg ? cas_expand(MD[i]) : f;
+        }
+        rhs = c_add(rhs, c_is(MD[i], 1) ? c_sym(let[i]) : c_raw(C_MUL, (cx[]){ c_sym(let[i]), MD[i] }, 2));
+    }
+    if(cas_error) { cas_error = e0; return 0; }
+    cas_work("Times the bottom:", c_rel(R_EQ, Pn, rhs));
+    /* the x values: the roots of D's linear factors first, then small whole numbers */
+    cx xs[16];
+    int nx = 0;
+    cx fac[8];
+    int mult[8];
+    cx content;
+    int nf = cas_factor_list(cas_expand(D), s, &content, fac, mult, 8);
+    for(int i = 0; i < nf && nx < 8; i++) {
+        cx c[2];
+        if(cas_poly(fac[i], s, c, 1) == 1) xs[nx++] = c_neg(c_div(c[0], c[1]));
+    }
+    static int const more[] = { 0, 1, -1, 2, -2, 3, -3, 4 };
+    for(unsigned i = 0; i < sizeof more / sizeof *more && nx < 16; i++) {
+        bool seen = false;
+        for(int j = 0; j < nx; j++) seen |= !c_cmp(xs[j], c_int(more[i]));
+        double dv = cas_eval(cas_subst(D, s, c_int(more[i])), NULL);
+        if(!seen && isfinite(dv) && dv != 0) xs[nx++] = c_int(more[i]);
+    }
+    cx val[3] = { 0, 0, 0 };
+    int known = 0;
+    bool used[16] = { false };
+    for(int pass = 0; pass < 3 && known < nl; pass++)
+        for(int j = 0; j < nx && known < nl; j++) {
+            if(used[j]) continue;
+            cx lv = cas_simplify(cas_subst(Pn, s, xs[j])), k[3], shown = c_int(0), left = lv;
+            int unk = -1, nu = 0;
+            for(int i = 0; i < nl; i++) {
+                k[i] = cas_simplify(cas_subst(MD[i], s, xs[j]));
+                if(c_is(k[i], 0)) continue;
+                shown = c_add(shown, c_mul(k[i], c_sym(let[i])));
+                if(val[i]) left = c_sub(left, c_mul(k[i], val[i]));
+                else { unk = i; nu++; }
+            }
+            if(cas_error) { cas_error = e0; return 0; }
+            if(nu != 1) continue;
+            used[j] = true;
+            val[unk] = cas_simplify(c_div(left, k[unk]));
+            known++;
+            cas_work_text("", "x=\x06" "0: \x06" "1, \x06" "2", (cx[]){ xs[j], c_rel(R_EQ, lv, shown), c_rel(R_EQ, c_sym(let[unk]), val[unk]) }, 3);
+        }
+    if(known < nl || cas_error) { cas_error = e0; cas_work_trim(nw); return 0; }
+    /* checked: both sides at a few x values */
+    static double const pts[] = { 0.37, 1.29, 2.71, -0.83, 5.9, -3.3 };
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = 0.3 + 0.17 * i;
+    cx q = Q;
+    for(int i = 0; i < nl; i++) q = cas_subst(q, let[i], val[i]);
+    int good = 0;
+    for(unsigned i = 0; i < sizeof pts / sizeof *pts; i++) {
+        sv[s] = pts[i];
+        double a = cas_eval(P, sv), b = cas_eval(q, sv);
+        if(!isfinite(a) || !isfinite(b)) continue;
+        if(fabs(a - b) > 1e-8 * (1 + fabs(a))) { cas_work_trim(nw); return 0; }
+        good++;
+    }
+    if(good < 3 || cas_error) { cas_error = e0; cas_work_trim(nw); return 0; }
+    (void)x;
+    cx out[3];
+    for(int i = 0; i < nl; i++) out[i] = c_rel(R_EQ, c_sym(let[i]), val[i]);
+    return c_list(out, nl);
 }
 
 //--- ODEs with letters and conditions (PG45) -----------------------------------------------------

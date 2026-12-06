@@ -360,6 +360,7 @@ static bool args_check(int h, char const *name, char const *s)
 
 static bool work_ascending;      /* the Working of a series is written in rising powers too */
 static bool work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
+static bool pf_ans;              /* NOV1FIX2: A=1/8, B=1/8 (the letters of a partial-fraction identity) */
 
 /* UX3: what CG100+ could not do, and where to go instead (no guessed cause) */
 static bool has_i(cx a)
@@ -369,16 +370,25 @@ static bool has_i(cx a)
     for(int i = 0; i < c_n(a); i++) if(has_i(c_arg(a, i))) return true;
     return false;
 }
+/* NOV1FIX2: how many unknown letters a has (not pi, e, i) */
+static int unknowns(cx a)
+{
+    int n = 0;
+    for(int k = 0; k < S_COUNT; k++) if(k != S_PI && k != S_E && k != S_I && k != S_INF && !c_free_of(a, k)) n++;
+    return n;
+}
+/* (NOV1FIX2: each row fits the Math ERROR box: tests/nov1fix2test.py) */
 static char const *cant_do(int op, cx a)
 {
     switch(op) {
     case OP_SOLVE:
         if(has_i(a) && !ev_complex) return "It has i: set Complex Mode\nto a+bi in SETTINGS, then EXE";
-        return "Can't solve this exactly:\nEquation > Solver gives a decimal";
-    case OP_TRIGSOLVE: return "Can't solve this exactly:\nEquation > Solver gives a decimal";
+        if(unknowns(a) > 1) return "Can't solve this exactly:\nmore than one unknown";     /* NOV1FIX2: no Solver advice */
+        return "Can't solve exactly. A decimal:\nEquation > Solver";
+    case OP_TRIGSOLVE: return "Can't solve exactly. A decimal:\nEquation > Solver";
     case OP_INTEGRATE: return "No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb";
     case OP_DSOLVE: return "Can't solve this differential\nequation exactly";
-    case OP_STATPTS: return "Can't solve dy/dx=0 exactly:\nGraph Solve finds turning points";
+    case OP_STATPTS: return "Can't solve dy/dx=0 exactly:\nGraph Solve: turning points";     /* NOV1FIX2: fits the box */
     }
     return "Can't work this out exactly";
 }
@@ -386,6 +396,7 @@ static char const *cant_do(int op, cx a)
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     work_posfirst = !strncmp(ascii, "showthat(", 9);
+    pf_ans = false;
     bool ascending = false;
     bool indefinite = false;
     int op = -1;
@@ -456,6 +467,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 break;
             }
+            if(v >= 0 && !cas_error && c_type(a) == C_REL && (r = cas_pf_letters(a, v)) != 0) { work_posfirst = pf_ans = true; break; }     /* NOV1FIX2: find A and B (4-3x as printed) */
             if(v >= 0 && !cas_error) {
                 int nw = cas_work_n();
                 if(ev_complex == 1) {
@@ -1248,6 +1260,19 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_show_ascending = ascending;
     cas_show(r, out);
     cas_show_ascending = false;
+    if(pf_ans && c_type(r) == C_LIST) {
+        /* NOV1FIX2: as the question asks: A=1/8, B=1/8 (Ans keeps the list) */
+        m2_clear(out);
+        cursor_t c = { out, 0 };
+        for(int i = 0; i < c_n(r); i++) {
+            expr_t *t = m2_new(NULL, 0, false);
+            if(!t) break;
+            cas_show(c_arg(r, i), t);
+            if(i) m2_insert_string(&c, ", ");
+            m2_insert_expr(&c, t);
+            m2_free(t);
+        }
+    }
     if(op == OP_STATPTS && c_type(r) == C_LIST) {
         /* UX4: each point labelled: max (-1, 10)  min (3, -22) (Ans keeps the list) */
         m2_clear(out);

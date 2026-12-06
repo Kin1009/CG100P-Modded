@@ -31,7 +31,7 @@ notestest 52 52
 ux6test 944 944
 homes2test 248 248
 homes3test 335 335
-homes4test 364 364
+homes4test 367 367
 wa1test 614 614
 ux7test 109 109
 pfix1test 67 67
@@ -54,3 +54,4 @@ nov0fix1test 37 37
 nov0fix2test 136 136
 nov0fix3test 38 38
 nov1fix1test 17 17
+nov1fix2test 36 36

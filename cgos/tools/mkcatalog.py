@@ -526,7 +526,7 @@ nosearch = set(walk(TREE_UNITS[1][1]))
 nosearch |= {index[B(s)] for s in ('pa|Fa|Adf|SSa|MSa|pb|Fb|Bdf|SSb|MSb|pab|Fab|ABdf|SSab|MSab|Edf|SSe|MSe|'
                                   'a (Regression)|b (Regression)|c (Regression)|d (Regression)|e (Regression)|'
                                   'Ply Coef|Ply Result|Sim Coef|Sim Result|\x8c').split('|')}
-nosearch |= {alg_item[s + '()'] for s in 'showthat binomial smallangle signchange fixedpt trap newton series'.split()}
+nosearch |= {alg_item[s + '()'] for s in 'showthat binomial smallangle signchange fixedpt trap newton series binterm'.split()}   # NOV1FIX2: binterm: Binomial Expansion's Term in x^k
 nosearch_bits = [sum(1 << b for b in range(8) if 8 * i + b in nosearch) for i in range((len(labels) + 7) // 8)]
 help_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in help_text)
 own_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in own)

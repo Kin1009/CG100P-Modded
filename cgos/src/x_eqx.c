@@ -133,17 +133,19 @@ static form_t const forms[X_COUNT] = {
         { "a=", F_NUM, D_NONE, 0, "a: one end of the interval" },
         { "b=", F_NUM, D_NONE, 0, "b: the other end" } } },
     /* PFIX3: Start as x0 or x1, as the question names the first value (AQA 7357/1 Jun25 Q15c starts at x0:
-       its x3 is the third new value); the start's row and the Result rows are named from it */
+       its x3 is the third new value); the start's row and the Result rows are named from it.
+       NOV1FIX2: Start as comes right after f(x), and EXE opens its list, so the start's row is named before the
+       value is typed (AQA 7357/1 Jun23 Q13c: x0=0, find x3; the row "x1=" gave x3=0.7504, a wrong answer) */
     [X_NEWTON] = { "Newton-Raphson", "Newton-Raphson", 4, {
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): solves f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5" },
-        { "x" S1 "=", F_NUM, D_NONE, 0, "The first value (named as\nStart as says)" },
-        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\nafter the first, 1 to 20" },
-        { "Start as:", F_CHOICE, D_NONE, 0, "Start as: what the question\ncalls the first value, x" S0 " or x" S1, "x" S0 "|x" S1 } } },
+        { "Start as:", F_CHOICE, D_NONE, 0, "Start as: what the question\ncalls the first value, x" S0 " or x" S1, "x" S0 "|x" S1 },
+        { "x" S0 "=", F_NUM, D_NONE, 0, "The first value (named as\nStart as says)" },
+        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\nafter the first, 1 to 20" } } },
     [X_FIXED] = { "Fixed-Point Iteration", "Fixed-Point", 4, {
         { "g(x)=", F_EXPR, D_NONE, 0, "g(x): the equation as x=g(x),\ne.g. the cube root of (2x+5)" },
-        { "x" S1 "=", F_NUM, D_NONE, 0, "The first value (named as\nStart as says)" },
-        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\nafter the first, 1 to 20" },
-        { "Start as:", F_CHOICE, D_NONE, 0, "Start as: what the question\ncalls the first value, x" S0 " or x" S1, "x" S0 "|x" S1 } } },
+        { "Start as:", F_CHOICE, D_NONE, 0, "Start as: what the question\ncalls the first value, x" S0 " or x" S1, "x" S0 "|x" S1 },
+        { "x" S0 "=", F_NUM, D_NONE, 0, "The first value (named as\nStart as says)" },
+        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\nafter the first, 1 to 20" } } },
     /* NOV0FIX2: or the table's y values in place of f(x) (AQA 7357/1 Jun24 Q16); From, To as the question says */
     [X_TRAP] = { "Trapezium Rule", "Trapezium Rule", 5, {
         { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the curve y=f(x)\n(empty: the y values below)" },
@@ -289,12 +291,13 @@ static form_t const forms[X_COUNT] = {
         { "From=", F_NUM, D_NONE, 0, "From, To: the interval", NULL },
         { "To=", F_NUM, D_NONE, 0, NULL, NULL },
         { "Show it is=", F_NUM, D_NONE, 1, "Show it is: the answer the\nquestion gives (empty: none)", NULL } } },
-    [X_BINOM] = { "Binomial", "Binomial Expansion", 5, {
-        { "(a+bx)^n", F_HEAD, D_NONE, 0, NULL, NULL },          /* UX9: the model line, as R Form's */
-        { "a=", F_NUM, D_NONE, 0, "a, b: the bracket (a+bx),\ne.g. a=2, b=3 for (2+3x)", NULL },
-        { "b=", F_NUM, D_NONE, 0, NULL, NULL },
-        { "n=", F_NUM, D_NONE, 0, "n: the power, e.g. 5, -1 or 1/2", NULL },
-        { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL } } },
+    /* NOV1FIX2: the bracket as printed, any order and letters ((2x-3)^7, (2x+3/x)^6: AQA 7357/1 Jun23 Q1 made the
+       novice turn (2x-3)^7 into a+bx), and one term with its coefficient (binterm's job, merged) */
+    [X_BINOM] = { "Binomial", "Binomial Expansion", 4, {
+        { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: as printed, with its\npower, e.g. (2x-3)" "\xe5\xc7", NULL },
+        { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL },
+        { "One term (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Power of x=", F_NUM, D_NONE, 1, "Power of x: one term and its\ncoefficient, e.g. 7 for the x" "\xe5\xc7" "\nterm (empty: the expansion)", NULL } } },
     [X_BTERM] = { "One Term", "One Term", 2, {
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): a bracket to a power,\ne.g. (2x+1/x)" "\xe5\xc3", NULL },
         { "Power of x=", F_NUM, D_NONE, 0, "Power of x: the term wanted,\ne.g. 2 for the x" SQ " term", NULL } } },
@@ -435,11 +438,11 @@ static char given_ascii[400];           /* ... and as the commands read it */
 static char given_name[2];              /* HOMES2: the matrix's letter (With Letters) */
 static expr_t *given_grid;              /* ... and its cells, for the Working's first row */
 static char a[MAXF][200];               /* the fields as the commands read them */
-static uint8_t ch[X_COUNT][MAXF] = { [X_NEWTON] = { 0, 0, 0, 1 }, [X_FIXED] = { 0, 0, 0, 1 } };   /* HOMES3: F_CHOICE's option (PFIX3: Start as x1 at first) */
+static uint8_t ch[X_COUNT][MAXF];       /* HOMES3: F_CHOICE's option (NOV1FIX2: Start as x0 at first; EXE opens its list) */
 /* PFIX3: a field's name; the iterations' start row is named from Start as (x0= or x1=) */
 static char const *fname(field_t const *f)
 {
-    if((which == X_NEWTON || which == X_FIXED) && form == &forms[which] && f == &form->f[1]) return ch[which][3] ? "x" S1 "=" : "x" S0 "=";
+    if((which == X_NEWTON || which == X_FIXED) && form == &forms[which] && f == &form->f[2]) return ch[which][1] ? "x" S1 "=" : "x" S0 "=";
     return f->name;
 }
 static bool in_dist;                    /* HOMES3: opened from Distribution (its tabs) */
@@ -1405,7 +1408,10 @@ static bool execute(void)
         if(a[3][0]) snprintf(cmd, sizeof cmd, "%s(%s,%s,%s,%s)", nm[which - X_IFORM], a[0], a[1], a[2], a[3]);
         else snprintf(cmd, sizeof cmd, "%s(%s,%s,%s)", nm[which - X_IFORM], a[0], a[1], a[2]);
         break; }
-    case X_BINOM: snprintf(cmd, sizeof cmd, "binomial(((%s)+(%s)x)^(%s),x,%s)", a[1], a[2], a[3], a[4]); break;
+    case X_BINOM:       /* NOV1FIX2: Term in x^k: binterm's term */
+        if(a[3][0]) snprintf(cmd, sizeof cmd, "binterm(%s,%s)", a[0], a[3]);
+        else snprintf(cmd, sizeof cmd, "binomial(%s,x,%s)", a[0], a[1]);
+        break;
     case X_BTERM: snprintf(cmd, sizeof cmd, "binterm(%s,%s)", a[0], a[1]); break;
     case X_MACL: snprintf(cmd, sizeof cmd, "series(%s,x,%s)", a[0], a[1]); break;
     case X_SMALL: snprintf(cmd, sizeof cmd, "smallangle(%s)", a[0]); break;     /* NOV0FIX1: in its own letter (θ) */
@@ -1463,8 +1469,8 @@ static bool execute(void)
     case X_CIRCLE3: snprintf(cmd, sizeof cmd, "circle3((%s,%s),(%s,%s),(%s,%s))", a[0], a[1], a[2], a[3], a[4], a[5]); break;
     case X_CIRCLE: x_to_X(a[0]); snprintf(cmd, sizeof cmd, "circle(%s)", a[0]); break;
     case X_SIGN: snprintf(cmd, sizeof cmd, "signchange(%s,%s,%s)", a[0], a[1], a[2]); break;
-    case X_NEWTON: snprintf(cmd, sizeof cmd, "newton(%s,%s,%s)", a[0], a[1], a[2]); break;     /* PFIX3: a[3], Start as: cas_iter_first */
-    case X_FIXED: snprintf(cmd, sizeof cmd, "fixedpt(%s,%s,%s)", a[0], a[1], a[2]); break;
+    case X_NEWTON: snprintf(cmd, sizeof cmd, "newton(%s,%s,%s)", a[0], a[2], a[3]); break;     /* PFIX3: a[1], Start as: cas_iter_first */
+    case X_FIXED: snprintf(cmd, sizeof cmd, "fixedpt(%s,%s,%s)", a[0], a[2], a[3]); break;
     case X_TRAP:
         if(a[1][0]) {           /* NOV0FIX2: the strips: one fewer than the y values */
             int n = 0, d = 0;
@@ -1476,7 +1482,7 @@ static bool execute(void)
         break;
     }
     if(which == X_NEWTON || which == X_FIXED || (which == X_TRAP && !a[1][0])) {
-        double n = atof(a[which == X_TRAP ? 4 : 2]);
+        double n = atof(a[which == X_TRAP ? 4 : 3]);
         int max = which == X_TRAP ? 50 : 20;
         if(!(n >= 1 && n <= max && n == floor(n))) {
             error("Range ERROR", which == X_TRAP ? "Strips: a whole number 1 to 50" : "Steps: a whole number 1 to 20");
@@ -1485,7 +1491,7 @@ static bool execute(void)
     }
     if(which == X_BINOM || which == X_MACL || which == X_KNOWN) {
         /* HOMES4: Terms 1 to 12, Up to power 1 to 12 (1 to 8 from known results) */
-        int i = which == X_BINOM ? 4 : 1, max = which == X_KNOWN ? 8 : 12;
+        int i = 1, max = which == X_KNOWN ? 8 : 12;
         double n = atof(a[i]);
         if(!(n >= 1 && n <= max && n == floor(n))) {
             line = i;
@@ -1493,7 +1499,7 @@ static bool execute(void)
             return false;
         }
     }
-    cas_iter_first = which == X_NEWTON || which == X_FIXED ? ch[which][3] : 1;     /* PFIX3 */
+    cas_iter_first = which == X_NEWTON || which == X_FIXED ? ch[which][1] : 1;     /* PFIX3 */
     bool ran = run_cmd(cmd);
     cas_iter_first = 1;
     return ran;
@@ -1595,7 +1601,7 @@ static void eq_rows(expr_t const *lhs, cx s, bool more)
         int n0 = nrows;
         add_row("", acc);
         if(nrows > n0 && i && rows[n0].x) {
-            char l[8] = "";
+            char l[300] = "";          /* NOV1FIX2: the whole row (8 bytes gave "": "+-15120x^3") */
             m2_to_linear(rows[n0].x, l, sizeof l);
             if(l[0] != '-' && (uint8_t)l[0] != 0x87) prefix(&rows[n0], NULL, '+');
         }
@@ -1700,7 +1706,7 @@ static bool run_cmd(char const *cmd)
         char const *why = ok ? ev_reason : NULL;
         /* a reason that names the typed command's arguments says nothing here */
         if(why && strncmp(why, "Can't solve: ", 13) && (strchr(why, '(') || strchr(why, ':') || strstr(why, "Check the brackets")))
-            why = which >= X_MDET && !calcx() ? "Check each entry" : which == X_BTERM ? "f(x): a bracket to a power" : "Check each field";
+            why = which >= X_MDET && !calcx() ? "Check each entry" : which == X_BTERM ? "f(x): a bracket to a power" : which == X_BINOM ? "Bracket: a bracket to a power" : "Check each field";
         if(ok && code == EV_MATH && which == X_MINV) why = "det=0: no inverse";
         error(ev_message(ok ? code : EV_SYNTAX), why);
         return false;
@@ -1976,25 +1982,20 @@ static bool run_cmd(char const *cmd)
         /* (2+3x)^5=32+240x+..., then where it is valid and the estimate */
         bool many = c_type(v) == C_LIST && c_n(v);
         /* the left side as typed: f(x), or (a+bx) to the n */
-        expr_t *lhs = which == X_BINOM ? m2_new(NULL, 0, false) : fv[0] ? m2_copy(fv[0], NULL, 0) : NULL;
-        if(lhs && which == X_BINOM) {
-            cursor_t c = { lhs, 0 };
-            char bt[24] = "";
-            linear(fv[2], bt, sizeof bt);
-            m2_insert_char(&c, '(');
-            m2_insert_expr(&c, fv[1]);
-            if(bt[0] != '-' && (uint8_t)bt[0] != 0x87) m2_insert_char(&c, '+');
-            if(strcmp(bt, "1")) m2_insert_expr(&c, fv[2]);
-            m2_insert_string(&c, "x)");
-            m2_insert_pow(&c, NULL);
-            m2_insert_expr(&c, fv[3]);
-            m2_right(&c);
+        if(which == X_BINOM && a[3][0]) {       /* NOV1FIX2: One term: Power of x */
+            set_paste(v);
+            add_row("Term=", v);
+            cx co = cas_simplify(cas_subst(v, S_X, c_int(1)));
+            if(co && !cas_error) add_row("Coefficient=", co);
+            cas_error = 0;
+            break;
         }
+        expr_t *lhs = fv[0] ? m2_copy(fv[0], NULL, 0) : NULL;
         cx s = many ? c_arg(v, 0) : v;
         bool more = which != X_BINOM;
         if(which == X_BINOM && c_type(s) == C_ADD) {
             /* a whole power n: the CAS gives every term; keep the first Terms (rising powers) */
-            int keep = atoi(a[4]);
+            int keep = atoi(a[1]);
             cx acc = 0, co[13];
             for(int i = 0; i < c_n(s); i++) {
                 cx t = c_arg(s, i);
@@ -2224,7 +2225,7 @@ static bool run_cmd(char const *cmd)
             add_row("f(x)=", work_find("f(x)="));
             if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
         }
-        for(int i = 0; i < n; i++) { sub_name(lab, sizeof lab, "x", i + ch[which][3]); add_row(lab, c_arg(v, i)); }     /* PFIX3: from x0 or x1 */
+        for(int i = 0; i < n; i++) { sub_name(lab, sizeof lab, "x", i + ch[which][1]); add_row(lab, c_arg(v, i)); }     /* PFIX3: from x0 or x1 */
         break; }
     case X_TRAP: {
         /* NOV0FIX2: h, the rule with the values put in, the estimate; below the x-axis the area is its size */
@@ -2886,7 +2887,7 @@ static void enter_form(int w)
 }
 
 /* HOMES3: F_CHOICE: its options in a list */
-static void pick_choice(void)
+static bool pick_choice(void)
 {
     field_t const *f = &form->f[line];
     popitem_t it[20];
@@ -2899,6 +2900,7 @@ static void pick_choice(void)
     if(l && title[l - 1] == ':') title[l - 1] = 0;
     int r = popup_list(title, it, n, ch[which][line], draw_setup);
     if(r >= 0) ch[which][line] = r;
+    return r >= 0;
 }
 
 /* HOMES3: First Order with Form a DE's equation in it, in its own letters */
@@ -2986,6 +2988,8 @@ static bool run_form(int w)
         else if(line == form->nf) { if(k == K_EXE || k == K_OK) result = execute(); }
         /* UX8: one EXE flow: EXE confirms what the lit field shows and moves down (the last
            field to Execute, where EXE runs); OK or RIGHT opens the field with its value */
+        /* NOV1FIX2: Start as: EXE opens its list (as Casio's selection rows), a pick moves on to the value */
+        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED) && form->f[line].kind == F_CHOICE) { if(pick_choice()) do line++; while(!selectable(line)); }
         else if(k == K_EXE) { do line++; while(!selectable(line)); }
         else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; shared_put(line); }
@@ -3167,7 +3171,8 @@ bool xq_calc(int tool, expr_t **paste, void (*behind)(void))
     static int last[4];
     static popitem_t const im[5] = { { "By Substitution", NULL, 0 }, { "By Parts", NULL, 0 }, { "Match a Form", NULL, 0 },
         { "Mean Value", NULL, 0 }, { "RMS Value", NULL, 0 } };
-    static popitem_t const ex[5] = { { "Binomial", NULL, 0 }, { "One Term", NULL, 0 }, { "Maclaurin", NULL, 0 },
+    /* NOV1FIX2: no One Term: Binomial's Term in x^k does it */
+    static popitem_t const ex[4] = { { "Binomial", NULL, 0 }, { "Maclaurin", NULL, 0 },
         { "Small Angles", NULL, 0 }, { "From Known Results", NULL, 0 } };
     static popitem_t const sh[2] = { { "Show That", NULL, 0 }, { "Identity Check", NULL, 0 } };
     *paste = NULL;
@@ -3175,10 +3180,10 @@ bool xq_calc(int tool, expr_t **paste, void (*behind)(void))
     if(tool != 2) {
         popitem_t const *it = tool == 0 ? im : tool == 1 ? ex : sh;
         int r = popup_list(tool == 0 ? "Integration Methods" : tool == 1 ? "Expansions" : "Show That", it,
-                           tool == 0 ? 5 : tool == 1 ? 5 : 2, last[tool], behind);
+                           tool == 0 ? 5 : tool == 1 ? 4 : 2, last[tool], behind);
         if(r < 0) return false;
         last[tool] = r;
-        w = (tool == 0 ? X_ISUB : tool == 1 ? X_BINOM : X_SHOW) + r;
+        w = (tool == 0 ? X_ISUB : tool == 1 ? X_BINOM : X_SHOW) + r + (tool == 1 && r > 0);    /* (One Term's place) */
     }
     pasted = NULL;
     bool home = run_form(w);
