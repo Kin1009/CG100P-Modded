@@ -72,6 +72,7 @@ WORKQ rform(cos(x)-4sin(x))
 WORK R cos(x+α)=R cosα cos x-R sinα sin x
 WORK R cosα=1
 WORK R sinα=4
+WORK R=√(1²+4²)
 WORK R=√(17)
 WORK tanα=4
 WORK α=75.96375653

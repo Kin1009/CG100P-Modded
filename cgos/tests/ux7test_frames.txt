@@ -1,6 +1,6 @@
-int deg a74b2ad27a5f0572
+int deg 370936df222320e7
 int deg vanilla 466f63c60c71d511
-int rad febf1608068d6a9d
+int rad ca419ab3fd15c059
 ddx deg 1787bfa5382dac12
 ddx deg vanilla 0d62a8d256e13c94
 sin30 deg 612d448891b4617b

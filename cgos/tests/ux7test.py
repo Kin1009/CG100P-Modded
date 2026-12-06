@@ -101,10 +101,11 @@ CAS = [  # (name, command, angle, vanilla, must contain, must not contain)
     ('pcart x linear', 'pcart(T+1,T^(2))', 'rad', False, ['Put it into y: Y==(1+((-2)*X)+(X**2))'], []),
     ('pcart trig', 'pcart(1+2cos(T),3sin(T))', 'rad', False, ['Use sin'], ['ERROR']),
     ('pcart fails: says what it tried', 'pcart(e^(T)+T,T^(3)+T)', 'rad', False, ['Tried t from x or y, powers of t and sin'], []),
-    ('integrate asin Deg: radian note', 'integrate(1/sqrt(4-x^(2)))', 'deg', False, ['note: ' + NOTE], []),
+    # NOV1FIX3: no "Calculus: x in radians" under integrate and its screens (nov1: an unasked line)
+    ('integrate asin Deg: no radian note', 'integrate(1/sqrt(4-x^(2)))', 'deg', False, ['asin'], [NOTE]),
     ('integrate asin Rad: no note', 'integrate(1/sqrt(4-x^(2)))', 'rad', False, [], [NOTE]),
     ('integrate x^2 Deg: no note', 'integrate(x^(2))', 'deg', False, [], [NOTE]),
-    ('intparts Deg: radian note', 'intparts(xsin(4x),x,0,pi/2)', 'deg', False, ['note: ' + NOTE], []),
+    ('intparts Deg: no radian note', 'intparts(xsin(4x),x,0,pi/2)', 'deg', False, ['dv/dx= sin((4*x))'], [NOTE]),
     ('dsolve Deg (OCR Y420 Jun22 Q12): radian note', 'dsolve((1+xY)/(4-x^(2)),0,1)', 'deg', False, ['note: ' + NOTE, 'asin'], ['ERROR']),
     ('dsolve Rad: no note', 'dsolve((1+xY)/(4-x^(2)),0,1)', 'rad', False, ['asin'], [NOTE]),
 ]

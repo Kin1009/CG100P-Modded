@@ -1,7 +1,7 @@
 /* NOV0FIX1: printed notation in CG+ setup fields (never Calculate's line, never Casio's Solver).
 
    A function key opens a bracket that printed maths never closes. In a CG+ field, a function's own
-   bracket that the student left open closes before the next top-level +, -, =, the next function
+   bracket that the student left open closes before the next top-level +, -, =, comma, the next function
    name, or the end of the field ("cos 4θ + 2 sin 3θ" = cos(4θ)+2sin(3θ), "sin 2θ cosec θ" =
    sin(2θ)cosec(θ)); a plain bracket left open closes at the end (Calculate's line accepts that).
    The field is then drawn with the brackets it was read with.
@@ -81,6 +81,7 @@ static bool closer(expr_t const *e, int i)
     if(e->it[i].kind != IT_CHAR) return false;
     uint16_t c = e->it[i].code;
     if(c == '=' || c == '<' || c == '>' || c == 0x10 || c == 0x11 || c == 0x12) return true;
+    if(c == ',') return true;           /* NOV1FIX3: a command's next argument (integrate(x sin 4x, x, 0, π/2)) */
     if(c == 0x89 || c == '+' || c == 0x99 || c == '-') return i > 0 && !is_op(e, i - 1) && opens(e, i - 1) == 0;  /* binary */
     return false;
 }
@@ -106,6 +107,7 @@ static void close_one(expr_t *e)
     for(int i = 0; i < n; i++) {
         if(opens(e, i)) { if(sp < DEPTH) st[sp++] = i; }
         else if(ch_at(e, i, ')') && sp) matched[st[--sp]] = true;
+        else if(ch_at(e, i, ',')) while(sp && opens(e, st[sp - 1]) == 1) sp--;    /* NOV1FIX3: sin(4x, ...: not sin's */
     }
     struct { bool fn, m; int cnt; } S[DEPTH];
     sp = 0;

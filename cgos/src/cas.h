@@ -58,6 +58,7 @@ cx c_sum(cx const *v, int n);
 cx c_prod(cx const *v, int n);
 cx c_rel(int kind, cx a, cx b);
 cx c_list(cx const *v, int n);
+cx c_fn_raw(int f, cx a);
 cx c_raw(int type, cx const *v, int n);   /* C_MUL or C_POW exactly as given (a factorised result) */
 
 /* Looking */
@@ -109,6 +110,7 @@ cx cas_defint(cx f, int sym, cx lo, cx hi, int *status);
 #define CAS_AREA_MAX 8
 void cas_area_check(cx f, int sym, cx F, cx lo, cx hi);
 extern int cas_area_n;
+extern bool cas_area_wanted;    /* NOV1FIX3: the student asked for an area (the "area" search): else no area lines */
 extern cx cas_area_x[CAS_AREA_MAX], cas_area_val;
 extern char cas_area_note[48], cas_area_note_dec[48];   /* PFIX3: set by cas_line: "Area (crosses at pi/2) = 4pi" (a line under cas_note) and with decimals (FORMAT), or "" */
 cx cas_limit_inf(cx e, int sym, int sign, int *status);   /* as sym -> +-infinity: 0 found, 1 grows, 2 not found */
@@ -292,6 +294,8 @@ void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (ca
    and write the result. Returns false if the line is not one (then the
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
+bool cas_is_command(char const *ascii);      /* NOV1FIX3 */
+extern bool cas_show_kfirst;                 /* NOV1FIX3: the next sum shown has its constant first */
 bool cas_expr_decimal(struct expr const *in, struct expr *out);   /* UX4: FORMAT: any symbolic answer's numbers as decimals */
 bool cas_line_decimal(struct expr *out);
 /* TPL1: the last cas_line answer as a tree (0: a word such as No Solution; valid until cas_reset);

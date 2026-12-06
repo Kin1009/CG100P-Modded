@@ -4,12 +4,12 @@ second order shm result, right x3 6f2decfa35a28067
 second order shm result, down 51b8579f5862269a
 second order y=x result f4843cff42d5dc1b
 second order complex roots 289cd8c7db194546
-r form sqrt17 result deg 06b6fe5d9512c75e
-r form sqrt17 result deg, right 06b6fe5d9512c75e
-r form sqrt17 result deg, FORMAT a9535b85dd38f4eb
-r form sqrt17 result deg, FORMAT right 4f04a8c3042f26a5
-r form sqrt17 result deg, FORMAT right left a9535b85dd38f4eb
-r form sqrt17 result rad f08b16a269c70772
+r form sqrt17 result deg 631cdb3fc7b227ad
+r form sqrt17 result deg, right 631cdb3fc7b227ad
+r form sqrt17 result deg, FORMAT 80c078f2c8925c05
+r form sqrt17 result deg, FORMAT right ed43b23d2e48320c
+r form sqrt17 result deg, FORMAT right left 80c078f2c8925c05
+r form sqrt17 result rad bce5144474142f89
 transformation result deg 215cbf591c2d3401
 transformation result deg, down 7dcf030e2906e39c
 induction result 3649e971e7062289

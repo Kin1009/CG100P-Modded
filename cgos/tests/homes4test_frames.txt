@@ -54,17 +54,17 @@ known results estimate, FORMAT 41ad20c906d711cf
 r form setup 4974e1c901eb593c
 r form descriptions 1c7fb4255326fe17
 r form choice f1bf5cd16bda0ea1
-r form R sin(x+a) de944cd9231f6012
-r form R sin(x+a), FORMAT c4b7c5e70802fb53
-r form R sin(x+a), FORMAT, down e674cdde238ac364
-r form R cos(x-a) aede1958dbcab0cf
-r form working 40721f8eb8450923
+r form R sin(x+a) c891d8425097b611
+r form R sin(x+a), FORMAT 0c23e7fcf08d5f10
+r form R sin(x+a), FORMAT, down 288e6f03d3bc257b
+r form R cos(x-a) e8cd34a05e6c9a57
+r form working bedf892e7e25d525
 show that popup e01c573c891bf885
 show that setup e53b4402c303b519
 show that descriptions 2815070a093ed47a
 show that shown 591c7023e24df260
 show that shown, down 729c96862e000ecf
-show that not equal 08d3632b7b67316b
+show that not equal e07756b32fde82f6
 identity check setup d15118d679f0a730
 identity check identity b2331410968b850f
 identity check working 45274af3d7a7a6cc

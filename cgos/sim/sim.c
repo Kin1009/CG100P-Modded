@@ -531,6 +531,7 @@ int main(int argc, char **argv)
            (one result per line, as Calculate would show them; errors as text) */
         dclear(0xffff);
         int y = OS_Y + 30;
+        cas_area_wanted = true;         /* NOV1FIX3: the engine's every line; Calculate asks only after an "area" search */
         for(int i = 2; i < argc; i++) {
             expr_t *out = m2_new(NULL, 0, false);
             int code = 0, w, up, down;

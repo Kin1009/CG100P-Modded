@@ -51,7 +51,8 @@ Q8LINES = ['Small angles: sin(5%s) %s 5%s, cos(2%s) %s 1-((2%s)%s)/(2), tan(%s) 
            'Cancel: (1+(3*x))', ' y %s 3%s+1' % (AP, X)]
 LN21 = '(21-%s)' % TH
 CAS = [  # (name, command, angle, vanilla, must contain, must not contain)
-    ('smallangle Q8 (AQA 7357/1 Jun25 Q8)', 'smallangle(%s)' % Q8, 'deg', False, Q8LINES + ['note: ' + NOTE], []),
+    # NOV1FIX3: no "Calculus: x in radians" under Small Angles (nov1: an unasked line)
+    ('smallangle Q8 (AQA 7357/1 Jun25 Q8)', 'smallangle(%s)' % Q8, 'deg', False, Q8LINES, [NOTE]),
     ('smallangle Q8 Rad: no note', 'smallangle(%s)' % Q8, 'rad', False, Q8LINES, [NOTE]),
     ('smallangle Q8 + off: no note', 'smallangle(%s)' % Q8, 'deg', True, Q8LINES, [NOTE]),
     ('smallangle not a polynomial: first and second order', 'smallangle(cos(x)/(1+sin(x)))', 'deg', False,

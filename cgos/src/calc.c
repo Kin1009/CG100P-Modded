@@ -1607,6 +1607,17 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     bracket_exp10(e_line);
     if(e_line->n != n0 && active) { cur.e = e_line; cur.pos = e_line->n; }
     m2_to_ascii(e_line, ascii, sizeof ascii);
+    cas_area_wanted = os_extras && catalog_area_pick;       /* NOV1FIX3: the area lines only when the "area" search led here */
+    if(os_extras && cas_is_command(ascii)) {
+        /* NOV1FIX3: a CG+ command's arguments in printed notation, as in CG+ fields: a function's bracket left
+           open closes at the argument's comma, before + / - or the next function (printed.c). Casio's own
+           expressions keep Casio's brackets. The line is drawn as read. */
+        char was[sizeof ascii];
+        memcpy(was, ascii, sizeof was);
+        pn_close(e_line);
+        m2_to_ascii(e_line, ascii, sizeof ascii);
+        if(strcmp(was, ascii) && active) { cur.e = e_line; cur.pos = e_line->n; }
+    }
     expr_t *res = m2_new(NULL, 0, false);
     int e = EV_SYNTAX;
     ev_reason = NULL;

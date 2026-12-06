@@ -211,7 +211,9 @@ same('search: the pick is in the Catalog history', 'AC ' + SEARCH + word('gcd') 
 # (Further Maths): their letters find the screen, never the command (they stay in Catalog > Calculus)
 GONE = {'showthat': 'Show That  (Start, Target)', 'binomial': 'Binomial  Expansions', 'smallangle': 'Small Angles  Expansions',
         'signchange': 'Sign Change  Equation', 'fixedpt': 'Fixed-Point Iteration  Equation',
-        'trap': 'Trapezium Rule  Equation', 'newton': 'Newton-Raphson  Equation', 'series': None}
+        'trap': 'Trapezium Rule  Equation', 'newton': 'Newton-Raphson  Equation', 'series': None,
+        # NOV1FIX3: the By Parts / By Substitution screens answer "integral" (nov1: 3 duplicate pairs); intform() has no letters' screen
+        'intsub': None, 'intparts': None, 'intform': None}
 for n in PICK:
     if not want('search finds ' + n): continue
     t = texts('AC ' + SEARCH + word(n))
