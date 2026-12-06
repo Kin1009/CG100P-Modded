@@ -22,18 +22,22 @@ int main(void)
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     vars_save_if_dirty();       /* shared variables: loaded here at start */
+    int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
     while(1) {
         /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by
            the pause save (keywait.c: 1.5 s with no key, on HOME or in the next app), or below
            when CG100+ is left. (Saving here wrote the whole file before HOME was drawn.) */
-        int app = home_run();
+        int app = resume >= 0 ? resume : home_run();
+        if(resume >= 0) { home_select(resume); resume = -1; }
         if(app == HOME_EXIT)
             break;                  /* back to the loader's add-in list */
         if(app >= HOME_ADDIN) {
             rc = 0x40 + (app - HOME_ADDIN);   /* the loader starts it, then CG100+ again */
             break;
         }
+        os_cur_app = app;
         os_next_t next = apps[app].run();
+        os_cur_app = -1;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)
             break;

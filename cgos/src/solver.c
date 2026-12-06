@@ -569,7 +569,8 @@ static void solve_for_menu(void)
     popup_whole_frame = true;
     int r = popup_list("Solve for", it, nvars, target, solver_draw_setup);
     popup_whole_frame = false;
-    if(r >= 0) target = r;
+    /* INP1: a pick moves on to the next line, as on the OS (EXE EXE from Solve for reaches the value) */
+    if(r >= 0) { target = r; if(line < line_count() - 1) line++; }
 }
 
 /* Tools: Recall, Delete (as captured, on an empty line). Recall needs the
