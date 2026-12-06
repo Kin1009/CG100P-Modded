@@ -1234,6 +1234,105 @@ static bool exp10_too_long(expr_t const *e)
     return false;
 }
 
+/* EX1 (+ on): Casio's numeric calculus anywhere on a line (the ∫ template, d/dx, d²/dx² at a point) with no
+   other letters: each call worked exactly by the CAS (between the limits; the derivative at the point), in
+   radians as the evaluator works them (UX7), then the line put together and simplified. Shown only when its
+   value agrees with the evaluator's number, so e^2-1 and 2ln2 come out exactly, and a fraction only when the
+   CAS finds the value rational (never a fit to the decimal: e^3 is not 87352/4349). FORMAT gives the decimal. */
+static bool exact_calc(char const *ascii, expr_t *res, double want, double *val)
+{
+    if(!os_extras || strstr(ascii, "Ans") || strstr(ascii, "->") || !isfinite(want)) return false;
+    if(!strstr(ascii, "integ(") && !strstr(ascii, "deriv(") && !strstr(ascii, "(`d2(")) return false;
+    if(!cas_init(0, 0, 0)) return false;
+    cas_reset();
+    int unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
+    char line[300], plain[300];
+    int o = 0, q = 0, ng = 0;
+    cx got[6];
+    bool ok = true;
+    for(char const *p = ascii; *p && ok; ) {
+        unsigned char b = (unsigned char)*p;
+        bool start = p == ascii || !((p[-1] >= 'a' && p[-1] <= 'z') || (p[-1] >= 'A' && p[-1] <= 'Z') || p[-1] == '`');
+        int kind = start && !strncmp(p, "integ(", 6) ? 1 : start && !strncmp(p, "deriv(", 6) ? 2 : !strncmp(p, "(`d2(", 5) ? 3 : 0;
+        if(!kind) {
+            int n = (b == 0x7F || b == 0xE5 || b == 0xE6 || b == 0xE7 || b == 0xF7) && p[1] ? 2 : 1;
+            if(o + n >= (int)sizeof line - 4 || q + n >= (int)sizeof plain - 4) return false;
+            memcpy(line + o, p, n); memcpy(plain + q, p, n);
+            o += n; q += n; p += n;
+            continue;
+        }
+        if(ng >= 6) return false;
+        char const *s = p + (kind == 3 ? 5 : 6);
+        cx f = 0, a = 0, hi = 0;
+        if(kind == 3) {
+            char *end;
+            long slot = strtol(s, &end, 10);
+            char const *ft = end != s && *end == ',' ? fn_slot_text((int)slot) : NULL;
+            if(!ft) return false;
+            f = cas_parse(ft);
+            s = end + 1;
+        }
+        else {
+            f = cas_parse_arg(&s);
+            if(*s++ != ',') return false;
+        }
+        a = cas_parse_arg(&s);
+        if(kind == 1) { if(*s++ != ',') return false; hi = cas_parse_arg(&s); }
+        if(*s++ != ')' || (kind == 3 && *s++ != ')')) return false;
+        if(!f || !a || (kind == 1 && !hi) || cas_error) return false;
+        for(int k = 0; k < S_PI; k++) if(k != S_X && !c_free_of(f, k)) return false;     /* x only */
+        if(cas_has_letter(a) || (hi && cas_has_letter(hi)) || !c_free_of(a, S_X) || (hi && !c_free_of(hi, S_X))) return false;
+        cas_angle_unit = 0;                         /* the calculus in radians (UX7), the limits as numbers */
+        cx r = 0;
+        if(kind == 1) {
+            int st = 0;
+            r = cas_defint(f, S_X, a, hi, &st);
+            if(st) r = 0;
+        }
+        else {
+            cx d = cas_diff(f, S_X);
+            if(d && !cas_error && kind == 3) d = cas_diff(d, S_X);
+            if(d && !cas_error) r = cas_simplify(cas_subst(d, S_X, a));
+        }
+        if(r && !cas_error) r = cas_simplify(r);
+        double v0 = r && !cas_error ? cas_eval(r, NULL) : NAN;
+        cas_angle_unit = 1;
+        double v1 = r && !cas_error ? cas_eval(r, NULL) : NAN;
+        cas_angle_unit = unit;
+        /* a number with no letter, no decimal, and no sin/cos/tan left (read in degrees it would change) */
+        if(!r || cas_error || c_has_float(r) || cas_has_letter(r) || !c_free_of(r, S_X) || !isfinite(v0)
+           || !(fabs(v0 - v1) <= 1e-12 * (1 + fabs(v0)))) return false;
+        got[ng] = r;
+        if(o + 4 >= (int)sizeof line || q + 4 >= (int)sizeof plain) return false;
+        o += sprintf(line + o, "(%c)", 'A' + ng);
+        q += sprintf(plain + q, "(1)");
+        ng++;
+        p = s;
+    }
+    line[o] = plain[q] = 0;
+    cx w = cas_parse(plain);                        /* the rest of the line: numbers only */
+    if(!ok || !w || cas_error || cas_has_letter(w)) { cas_angle_unit = unit; return false; }
+    cx a = cas_parse(line);
+    if(!a || cas_error) return false;
+    for(int i = 0; i < ng; i++) a = cas_subst(a, i, got[i]);
+    cx r = a && !cas_error ? cas_simplify(a) : 0;
+    if(!r || cas_error || c_has_float(r) || cas_has_letter(r) || !c_free_of(r, S_X)) return false;
+    double v = cas_eval(r, NULL);
+    if(!isfinite(v) || fabs(v - want) > 1e-6 * (1 + fabs(want))) return false;
+    expr_t *t = m2_new(NULL, 0, false);
+    if(!t) return false;
+    cas_show(r, t);
+    int wd, u, d;
+    m2_measure(t, &wd, &u, &d);
+    bool fits = !cas_error && t->n <= 60 && wd <= RIGHT;
+    m2_free(t);
+    if(!fits) return false;
+    m2_clear(res);
+    cas_show(r, res);
+    *val = v;
+    return true;
+}
+
 /* Settings > Exact ln and e (CG100+): a line with ln, log or e whose answer
    is a decimal, written exactly when the symbolic core finds a short exact
    form with the same value (letters and trig in degrees fall back by that check) */
@@ -1561,7 +1660,14 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         for(int k = 0; k < res->n; k++)
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
         h->exact = NULL;
-        if(dec && !symbolic && !matres && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
+        double xv;
+        if(!symbolic && !matres && !h->val.kind && exact_calc(ascii, res, ev_ans.d, &xv)) {
+            /* EX1: ∫, d/dx, d²/dx² worked exactly by the CAS; FORMAT: the decimal of the exact value */
+            h->exact = m2_copy(res, NULL, 0);
+            h->val.d = ev_ans.d = xv;
+            dec = false;
+        }
+        else if(dec && !symbolic && !matres && set_exactlog && exact_log(ascii, res, ev_ans.d)) {
             h->exact = m2_copy(res, NULL, 0);
             dec = false;
         }
@@ -2127,6 +2233,7 @@ os_next_t calc_run(void)
             }
             if(h->exact) {                         /* Exact ln and e: exact <-> decimal */
                 h->decimal = !h->decimal;
+                h->area_alt = h->decimal;           /* EX1: the area line's decimals with the answer's (PFIX3) */
                 if(h->decimal) ev_show(h->val, 2, h->res);
                 else { m2_free(h->res); h->res = m2_copy(h->exact, NULL, 0); }
                 continue;
