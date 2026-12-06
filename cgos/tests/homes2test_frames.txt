@@ -53,9 +53,9 @@ divide quadratic setup 62a9ec4d534852e1
 divide quadratic result a0e17d1b3ad88ef5
 factor setup 9006e8830de3e977
 factor descriptions 87ed386ae6e5ee1f
-factor yes 55326552c5e7655d
-factor no 5c503669d92905d3
-factor working baead1bee7141235
+factor yes 7f51b9beea5badc8
+factor no 88ff1584b3162a5a
+factor working 4b39c0356e4f4247
 factor missing a fe7760bb5ce213df
 root patterns popup b93e6bf575a14065
 roots k setup ad11fc2ad78d495c

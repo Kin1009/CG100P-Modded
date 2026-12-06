@@ -56,12 +56,12 @@ CASES = [
  ('Q5 trigsolve(sin(x=1) in Calculate', '1 SHIFT CATALOG DIV 6 COS COMMA MUL EXE SIN XTT SHIFT LPAR 1 EXE', ['Syntax ERROR'], ['No Solution'], 0, 1),
  ('Q5 plain sin(x)²=1', TRIG + ' SIN XTT RPAR SQUARE SHIFT LPAR 1 EXE EXE EXE EXE', ['90', '270'], ['No Solution', 'ERROR'], 0, 1),
  # 2, 3. Q9a small angles, typed as printed in θ
- ('Q9a novice', SMALL + ' COS 4 SHIFT 2 PLUS 2 SIN 3 SHIFT 2 MINUS TAN 2 SHIFT 2 EXE EXE', ['y≈', '-8θ²+4θ+1'], ['ERROR', 'No sin'], 0, 1),
+ ('Q9a novice', SMALL + ' COS 4 SHIFT 2 PLUS 2 SIN 3 SHIFT 2 MINUS TAN 2 SHIFT 2 EXE EXE', ['y≈', '1+4θ-8θ²'], ['ERROR', 'No sin'], 0, 1),
  ('Q9a field drawn', SMALL + ' COS 4 SHIFT 2 PLUS 2 SIN 3 SHIFT 2 MINUS TAN 2 SHIFT 2 EXE', ['cos(4θ)+2sin(3θ)-tan(2θ)'], [], 0, 1),
  ('Q9a substitution lines', SMALL + ' COS 4 SHIFT 2 PLUS 2 SIN 3 SHIFT 2 MINUS TAN 2 SHIFT 2 EXE EXE TOOLS 1',
-  ['Small angles: sin(3θ) ≈ 3θ', 'cos(4θ) ≈ 1-', 'tan(2θ) ≈ 2θ', 'Substitute: 2(3θ)+1-', 'Expand: -8θ²+4θ+1'], [], 0, 1),
- ('Q9a plain, brackets typed', SMALL + ' COS 4 SHIFT 2 RPAR PLUS 2 SIN 3 SHIFT 2 RPAR MINUS TAN 2 SHIFT 2 RPAR EXE EXE', ['-8θ²+4θ+1'], ['ERROR'], 0, 1),
- ('Q9a in x', SMALL + ' COS 4 XTT PLUS 2 SIN 3 XTT MINUS TAN 2 XTT EXE EXE', ['-8x²+4x+1'], ['ERROR'], 0, 1),
+  ['Small angles: sin(3θ) ≈ 3θ', 'cos(4θ) ≈ 1-', 'tan(2θ) ≈ 2θ', 'Substitute: 2(3θ)+1-', 'Expand: 1+4θ-8θ²'], [], 0, 1),
+ ('Q9a plain, brackets typed', SMALL + ' COS 4 SHIFT 2 RPAR PLUS 2 SIN 3 SHIFT 2 RPAR MINUS TAN 2 SHIFT 2 RPAR EXE EXE', ['1+4θ-8θ²'], ['ERROR'], 0, 1),
+ ('Q9a in x', SMALL + ' COS 4 XTT PLUS 2 SIN 3 XTT MINUS TAN 2 XTT EXE EXE', ['1+4x-8x²'], ['ERROR'], 0, 1),
  # 2. Q14c(i) iteration: a trailing open bracket is no ERROR
  ('Q14ci novice', D7 + ' 3 3 MINUS 3 FRAC 2 RIGHT SHIFT EXP XTT EXE EXE DOWN EXE 4 EXE EXE EXE', ['0.9205584583', '3.12416216', '1.291250792'], ['ERROR'], 0, 1),
  ('Q14ci field drawn', D7 + ' 3 3 MINUS 3 FRAC 2 RIGHT SHIFT EXP XTT EXE', ['ln(x)'], [], 0, 1),

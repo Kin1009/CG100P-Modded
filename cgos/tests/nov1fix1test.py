@@ -66,7 +66,7 @@ CASES = [
  ('Jun24 Q6 chain: the answer and the grey row', J24Q6, ['7(3x²+5)(x³+5x)⁶', 'TOOLS: Working'], ['EXE: Working']),
  ('Jun24 Q6 chain [W]: Chain rule', J24Q6 + W, ['Working: diff', 'Chain rule: u=x', 'dy/dx = dy/du × du/dx'], []),
  ('Jun24 Q13a factorthm: the answer and the grey row', J24Q13A, ['Factor', 'TOOLS: Working'], []),
- ('Jun24 Q13a [W]: f(-1/2) substituted, =0', J24Q13A + W, ['Working: factorthm', 'f(-1/2)= 4(-', '=0', 'f(-1/2)=0'], []),
+ ('Jun24 Q13a [W]: f(-1/2) substituted, =0', J24Q13A + W + ' DOWN', ['Working: factorthm', 'f(-1/2)= 4(-', '=0', '+2-', '+4=0', 'f(-1/2)=0'], []),
  ('Jun24 Q14a Sign Change: f(x), f(0), the root', J24Q14A, ['f(x)=', 'x³-e^(-2x+6)', 'f(0)=-403.4287935', 'f(4)=63.86466472',
    'a root lies in 0<x<4'], []),
  ('Jun24 Q16 Trapezium: h, Estimate, Area', J24Q16, ['h=', '0.4', 'Estimate=', '-4.448', 'Area=4.448'], []),

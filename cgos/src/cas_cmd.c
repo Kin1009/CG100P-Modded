@@ -107,6 +107,35 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
     return true;
 }
 
+/* NOV2FIX2: y = u^n: dy/du, dy/dx put together; 1/sin, 1/cos typed as cosec, sec: ending in those (AQA Jun22 Q15a) */
+static bool diff_recip;                 /* the line typed has cosec(, sec( or cot( */
+static int diff_var = S_X;              /* diff's letter (the Working's radian line names it) */
+static void chain_power(cx a, cx u, int v)
+{
+    int64_t n;
+    if(c_type(a) != C_POW || c_arg(a, 0) != u || !c_integer(c_arg(a, 1), &n) || n == 0 || n == 1) return;
+    char nm[4] = "x";
+    if(v == S_THETA) strcpy(nm, "\xe6G");
+    else if(v < 26) { nm[0] = (char)('A' + v); }
+    cx N = c_int(n), du = cas_diff(u, v);
+    char t[100], e0[12], e1[12];
+    snprintf(e0, sizeof e0, n < 0 ? "\x87%d" : "%d", (int)(n < 0 ? -n : n));       /* the powers as written: (sin θ)⁻¹ */
+    snprintf(e1, sizeof e1, n - 1 < 0 ? "\x87%d" : "%d", (int)(n - 1 < 0 ? 1 - n : n - 1));
+    snprintf(t, sizeof t, "y=(\x06" "0)\x04%s\x03", e0);
+    cas_work_text("", t, &u, 1);
+    snprintf(t, sizeof t, "dy/du=%su\x04%s\x03", n == -1 ? "-" : "\x06" "0", e1);
+    cas_work_text("", t, &N, 1);
+    snprintf(t, sizeof t, "dy/d%s=%s(\x06" "1)\x04%s\x03\x06" "2", nm, n == -1 ? "-" : "\x06" "0", e1);
+    cas_work_text("", t, (cx[]){ N, u, du }, 3);
+    if(n == -1 && diff_recip && c_type(u) == C_FN && !c_cmp(c_arg(u, 0), c_sym(v)) && (c_kind(u) == F_SIN || c_kind(u) == F_COS)) {
+        bool s = c_kind(u) == F_SIN;
+        cx o = c_fn(s ? F_COS : F_SIN, c_sym(v));
+        snprintf(t, sizeof t, "=%s\x01\x06" "0\x02\x06" "1\x03\xa9\x01" "1\x02\x06" "1\x03=%s%s(%s)%s(%s)",
+                 s ? "-" : "", s ? "-" : "", s ? "cosec" : "sec", nm, s ? "cot" : "tan", nm);
+        cas_work_text("", t, (cx[]){ o, u }, 2);
+    }
+}
+
 /* Working for diff: the rule at the top of the expression */
 static void log_diff(cx a, int v)
 {
@@ -155,6 +184,7 @@ static void log_diff(cx a, int v)
         cas_work("Chain rule: u=", inner);
         cas_work("du/dx=", cas_diff(inner, v));
         if(!linear_arg) cas_work("dy/dx = dy/du \xa9" " du/dx", 0);
+        if(!linear_arg) chain_power(a, inner, v);      /* NOV2FIX2 */
         return;
     }
     cas_work("Standard result", 0);
@@ -521,8 +551,8 @@ static char const *cant_do(int op, cx a)
 static bool cas_line_(char const *ascii, expr_t *out, int *code);
 static bool showthat_integral(char const *s, expr_t *out, int *code)
 {
-    bool tpl = !strncmp(s, "integ(", 6);
-    char const *p = s + (tpl ? 6 : 10), *c1 = NULL;
+    bool tpl = !strncmp(s, "integ(", 6), dif = !strncmp(s, "diff(", 5);     /* NOV2FIX2: diff(f, x) as Start too */
+    char const *p = s + (tpl ? 6 : dif ? 5 : 10), *c1 = NULL;
     int d = 1;
     for(; *p && d; p++) { if(*p == '(') d++; else if(*p == ')') d--; else if(*p == ',' && d == 1 && !c1) c1 = p; }
     if(d || *p != ',' || !c1) return false;
@@ -555,11 +585,16 @@ static bool showthat_integral(char const *s, expr_t *out, int *code)
     cx dl = cas_simplify(c_sub(val, tg));
     double dv = cas_eval(val, NULL), dt = cas_eval(tg, NULL);
     bool same = (dl && !cas_error && c_is(dl, 0)) || (isfinite(dv) && isfinite(dt) && fabs(dv - dt) < 1e-9 * (1 + fabs(dt)));
+    if(!same && dif && !cas_error) {
+        double where;
+        int sym = cas_main_symbol(c_add(val, tg));
+        same = sym >= 0 && cas_verify(val, tg, sym, &where) == 1;
+    }
     cas_error = 0;
     m2_clear(out);
     cursor_t c = { out, 0 };
     if(same) { cas_work("=", tg); cas_work("As required", 0); }
-    else cas_work_text("", "The integral is \x06" "0, not \x06" "1", (cx[]){ val, tg }, 2);
+    else cas_work_text("", dif ? "The derivative is \x06" "0, not \x06" "1" : "The integral is \x06" "0, not \x06" "1", (cx[]){ val, tg }, 2);
     m2_insert_string(&c, same ? "Shown" : "Not Equal");
     cas_last = 0;                       /* a word for an answer, as showthat's own */
     *code = EV_OK;
@@ -617,7 +652,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     /* after a symbolic answer, any line using Ans is symbolic too */
     if(op < 0 && cas_ans_symbolic() && strstr(ascii, "Ans")) op = OP_VALUE;
     if(op < 0) return false;
-    if(op == OP_SHOWTHAT && (!strncmp(s, "integrate(", 10) || !strncmp(s, "integ(", 6)) && showthat_integral(s, out, code)) return true;
+    if(op == OP_SHOWTHAT && (!strncmp(s, "integrate(", 10) || !strncmp(s, "integ(", 6) || !strncmp(s, "diff(", 5)) && showthat_integral(s, out, code)) return true;
     cas_number_ans = number_ans;
     *code = EV_SYNTAX;
     ev_reason = NULL;
@@ -744,6 +779,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 cx nn = cas_parse_arg(&s);
                 if(!nn || !c_integer(nn, &nd) || nd < 1 || nd > 5) { *code = EV_MATH; ev_reason = "diff(f, x, n): n is 1 to 5"; return true; }
             }
+            diff_recip = strstr(ascii, "cosec(") || strstr(ascii, "sec(") || strstr(ascii, "cot(");
+            diff_var = v;
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
             for(int i = 1; i < nd && r && !cas_error; i++) {
                 cas_work("dy/dx=", r);
@@ -757,6 +794,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
             if(v < 0 || cas_error) break;
             r = cas_smallangle(a, v);
+            ascending = true;                   /* NOV2FIX2: A+Bx+Cx², as the question asks */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_small_why ? cas_small_why : "Small angles: sin, cos, tan of kx only"; return true; }
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
@@ -1902,7 +1940,7 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
     if(r && *code == EV_OK && !cas_note[0] && os_extras && ev_angle != ANGLE_RAD) {
         /* UX7: CG100+'s calculus is radian maths: under Deg / Gra an answer with trig in it (or from it) says so */
         /* NOV1FIX3: not under integrate (and its screens) or Small Angles (nov1: an unasked line) */
-        static char const *const calc[] = { "diff(", "dsolve", "meanval(",
+        static char const *const calc[] = { "dsolve", "meanval(",
             "rmsval(", "series(", "seriesx(", "paramdiff(", "implicit(", "parea(", "cpdf(" };
         bool is_calc = false;
         for(unsigned i = 0; i < sizeof calc / sizeof *calc; i++) if(!strncmp(ascii, calc[i], strlen(calc[i]))) is_calc = true;
@@ -1911,6 +1949,10 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
         if(is_calc && (strstr(ascii, "sin(") || strstr(ascii, "cos(") || strstr(ascii, "tan(")
                        || strstr(lin, "sin") || strstr(lin, "cos") || strstr(lin, "tan")))
             snprintf(cas_note, sizeof cas_note, "%s", EV_CALC_NOTE);
+        /* NOV2FIX2: diff: not under the answer (nov1, nov2); once, at the end of the Working */
+        if(!strncmp(ascii, "diff(", 5) && cas_work_n() && (strstr(ascii, "sin(") || strstr(ascii, "cos(") || strstr(ascii, "tan(")
+           || strstr(ascii, "sec(") || strstr(ascii, "cot(")))
+            cas_work(diff_var == S_THETA ? "Calculus: \xe6G in radians" : EV_CALC_NOTE, 0);
     }
     if(r && *code == EV_SYNTAX && h >= 0 && !ev_reason) {      /* still say what the command takes */
         char sig[80];

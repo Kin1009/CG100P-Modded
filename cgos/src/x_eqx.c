@@ -926,7 +926,7 @@ static expr_t *show(cx a)
     cas_show_lower = force_lower || (!caps() && which != X_IFORM);
     extern bool cas_show_fsign;
     cas_show_fsign = caps() || which >= X_ISUB;      /* HOMES4 too: 1-0.5x, not 1+-0.5x */
-    cas_show_ascending = show_asc;
+    cas_show_ascending = show_asc || which == X_SMALL;     /* NOV2FIX2: Small Angles in rising powers, A+Bx+Cx² */
     extern bool cas_show_paren;
     bool was_paren = cas_show_paren;
     if(which >= X_ISUB) cas_show_paren = true;     /* HOMES4: (2, 3), not braces */

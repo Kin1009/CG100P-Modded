@@ -80,7 +80,7 @@ PATHS = [
   ['h=', '0.25/2(0+1+2(0.5+0.7071+0.866))', 'Estimate='], ['ERROR']),
  ('Q10a the fields in the question\'s words', AP.rsplit(' DOWN EXE', 1)[0], ['Arithmetic Series', 'First term a', 'Difference d', 'Terms n', 'Last term', 'Sum'], ['Term n', 'Sum n']),
  ('Q10a Sum=3750 with S=n/2(a+l)', AP, ['Sum', '3750', 'S=n/2(a+l)=300/2(-7+32)=3750'], ['Not enough']),
- ('Q10a Working: S=n/2(a+l) first', AP + ' TOOLS DOWN EXE', ['Sum of n terms: S = ', '(a + l)', '(-7 + 32)', 'S = 3750'], []),
+ ('Q10a Working: S=n/2(a+l) first', AP + ' TOOLS EXE', ['Sum of n terms: S = ', '(a + l)', '(-7 + 32)', 'S = 3750'], []),
  ('Q12a "periodic" EXE opens Recursion', S('periodic') + ' EXE', ['Type:'], ['TOOLS >', 'Behaviour of a sequence']),
 ]
 
