@@ -127,7 +127,7 @@ SCREENS = [  # (name, keys, angle, vanilla, words drawn, words not drawn)
     ('expansions popup', TE, 'deg', False, ['Binomial', 'One Term', 'Maclaurin', 'Small Angles', 'From Known Results'], []),
     ('small angles setup', SA, 'deg', False, ['Small Angles', 'f(x)='], []),
     ('small angles descriptions', TE + 'DOWN DOWN DOWN EXE TOOLS EXE', 'deg', False, ['f(x): with sin, cos, tan of kx,'], []),
-    ('small angles result Q8', SA + 'NEXTTAB', 'deg', False, ['Small Angles', 'y' + AP, NOTE], ['ERROR']),
+    ('small angles result Q8', SA + 'NEXTTAB', 'deg', False, ['Small Angles', 'y' + AP], [NOTE, 'ERROR']),     # NOV0FIX3: no radians note on Small Angles
     ('small angles result Q8 rad', SA + 'NEXTTAB', 'rad', False, ['y' + AP], [NOTE, 'ERROR']),
     ('small angles working Q8', SA + 'NEXTTAB TOOLS EXE', 'deg', False,
      ['Working: Small Angles', 'Small angles: sin(5%s) %s 5%s, ' % (X, AP, X), 'tan(%s) %s %s' % (X, AP, X)], []),

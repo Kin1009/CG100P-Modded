@@ -915,6 +915,7 @@ static void descriptions(void)
 
 //--- Execute -------------------------------------------------------------------------------
 
+static int show_taught = -1;                     /* NOV0FIX3: show() draws Working row show_taught's taught line */
 static expr_t *show(cx a)
 {
     expr_t *e = m2_new(NULL, 0, false);
@@ -930,7 +931,8 @@ static expr_t *show(cx a)
     cas_show_work = which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF;
     extern bool cas_show_tidy;
     cas_show_tidy = true;                          /* UX9 */
-    cas_show(a, e);
+    if(show_taught >= 0) cas_work_row_expr(show_taught, e);
+    else cas_show(a, e);
     cas_show_posfirst = cas_show_work = cas_show_tidy = false;
     cas_show_paren = was_paren;
     cas_show_ascending = false;
@@ -1796,6 +1798,15 @@ static bool run_cmd(char const *cmd)
                 if(ang) res_unit = DEG;
                 if(e && l && l[0] && strlen(l) <= 18 && expr_width(e) + 16 * (int)strlen(l) + 30 <= 360) add_row(l, e);
                 else if(e) { if(l && l[0]) add_wrapped(l, true); add_row("", e); }
+                else if(cas_work_txt(i)[0] && strchr(cas_work_txt(i), 1) && nrows < MAXR - 1) {
+                    /* NOV0FIX3: a taught line (Multiply top and bottom by (1-√2√n)/(1-√2√n)) in maths, as the others */
+                    if(l && l[0]) add_wrapped(l, true);
+                    row_t *t = &rows[nrows++];
+                    t->lab[0] = 0; t->d = NULL; t->blue = false; t->unit = "";
+                    show_taught = i;
+                    t->x = show(0);
+                    show_taught = -1;
+                }
                 else { char t[64]; work_line_text(i, t, sizeof t); add_wrapped(t, true); }
                 res_unit = "";
                 if(vec && nrows > n0) { deg_first(rows[nrows - 1].x); deg_first(rows[nrows - 1].d); }
@@ -2388,9 +2399,10 @@ static bool run_cmd(char const *cmd)
         char const *l = cas_work_label(i);
         if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram"))) add_text(l, true);
     }
-    if(!strcmp(cas_note, EV_CALC_NOTE)) add_text(EV_CALC_NOTE, true);      /* UX7: radian calculus under Deg / Gra */
+    /* NOV0FIX3: no "OK: put it in the Calculate line" (nov0: nobody needs it); Small Angles without
+       "Calculus: x in radians" (its approximations are radian ones by nature) */
+    if(!strcmp(cas_note, EV_CALC_NOTE) && which != X_SMALL) add_text(EV_CALC_NOTE, true);      /* UX7: radian calculus under Deg / Gra */
     if(cas_area_note[0]) add_text(cas_area_note, false);                  /* PFIX3: the curve crosses the x-axis: the area */
-    if(calcx() && paste_x) add_text("OK: put it in the Calculate line", true);     /* HOMES4 */
 done:
     /* the Working's first row: what was given */
     work_q = m2_new(NULL, 0, false);
@@ -2494,6 +2506,9 @@ typedef struct { int row, kind, h, up, w; wvline_t l; uint16_t fg; } rline_t;   
 static rline_t rl[RL_MAX];
 static int rl_n, rl_npool, res_hmax;
 static expr_t *rl_pool[MAXR];
+#define WL_MAX 48
+static expr_t *wl_pool[WL_MAX];                 /* NOV0FIX3: the Working's rows under the answer (small copies) */
+static int wl_npool;
 
 static int head_rows(void)
 {
@@ -2541,10 +2556,22 @@ static expr_t *row_expr(row_t const *r, expr_t const *e)
     return s;
 }
 
+/* NOV0FIX3: a Working row under the answer writes a list as (3, -2), not {3,-2} (no programmer notation on a Result) */
+static void round_braces(expr_t *e)
+{
+    for(int i = 0; e && i < e->n; i++) {
+        item_t *t = &e->it[i];
+        if(t->kind == IT_CHAR && t->code == '{') t->code = '(';
+        if(t->kind == IT_CHAR && t->code == '}') t->code = ')';
+        round_braces(t->a); round_braces(t->b); round_braces(t->c); round_braces(t->d);
+    }
+}
+
 static void result_layout(void)
 {
     for(int i = 0; i < rl_npool; i++) m2_free(rl_pool[i]);
-    rl_n = rl_npool = res_hmax = 0;
+    for(int i = 0; i < wl_npool; i++) m2_free(wl_pool[i]);
+    rl_n = rl_npool = res_hmax = wl_npool = 0;
     int head = head_rows();
     for(int i = 0; i < nrows && rl_n < RL_MAX; i++) {
         row_t const *r = &rows[i];
@@ -2581,6 +2608,34 @@ static void result_layout(void)
         wvline_t L[12];
         int n = wv_wrap(s, L, 0, 12, RES_W);
         for(int k = 0; k < n && rl_n < RL_MAX; k++) rl[rl_n++] = (rline_t){ i, 2, wv_line_h(&L[k]), 0, 0, L[k], i < head ? OS_BLACK : fg };
+    }
+    /* NOV0FIX3: the Working under the answer, as Show That's lines are (no TOOLS step); a row the
+       Result already shows is not shown twice. Show That, Verify, Induction, Transformations show
+       their Working as their rows already. */
+    bool own = which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF
+               || which == X_SIGN;          /* Sign Change: its rows (f(a), f(b), the conclusion) are its Working */
+    for(int i = 0; i < work_n && os_extras && !own && wl_npool < WL_MAX && rl_n < RL_MAX; i++) {
+        char t[200], u[200];
+        m2_to_linear(work_rows[i], t, sizeof t);
+        bool dup = false;
+        for(int j = 0; j < nrows && !dup; j++) {
+            expr_t *s = row_expr(&rows[j], res_dec && rows[j].d ? rows[j].d : rows[j].x);
+            if(!s) continue;
+            m2_to_linear(s, u, sizeof u);
+            m2_free(s);
+            /* the same row, or the same left side (f(0)=-403.429 under f(0)=-403.4287935) */
+            char const *te = strchr(t, '='), *ue = strchr(u, '=');
+            dup = !strcmp(t, u) || (te && ue && te - t >= 2 && te - t == ue - u && !strncmp(t, u, te - t));
+        }
+        if(dup) continue;
+        expr_t *s = m2_copy(work_rows[i], NULL, 0);
+        if(!s) break;
+        wl_pool[wl_npool++] = s;
+        round_braces(s);
+        m2_set_small(s);
+        wvline_t L[12];
+        int n = wv_wrap(s, L, 0, 12, RES_W);
+        for(int k = 0; k < n && rl_n < RL_MAX; k++) rl[rl_n++] = (rline_t){ nrows, 2, wv_line_h(&L[k]), 0, 0, L[k], OS_BLACK };
     }
     if(res_hx > res_hmax) res_hx = res_hmax;
 }

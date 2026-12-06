@@ -74,6 +74,15 @@ def close(a, b, app='equation', allow=0, **kw):
     y = Image.open(io.BytesIO(run(b, app, **kw)[1])).convert('RGB')
     return sum(1 for v in ImageChops.difference(x, y).convert('L').getdata() if v > 40) <= allow
 
+def same_head(a, b, y1, app='equation', **kw):
+    """NOV0FIX3: the same answer: the frames agree above y1, the scrollbar left out (the Working under the
+    answer follows the input as typed, so it differs)"""
+    from PIL import Image
+    import io
+    x = Image.open(io.BytesIO(run(a, app, **kw)[1])).convert('RGB').crop((0, 0, 376, y1))
+    y = Image.open(io.BytesIO(run(b, app, **kw)[1])).convert('RGB').crop((0, 0, 376, y1))
+    return x.tobytes() == y.tobytes()
+
 def words(keys, app='equation', vanilla=False, **kw):
     return last_frame_text(run(keys, app, vanilla, **kw)[2])
 
@@ -134,10 +143,10 @@ check('induction r*r! = (n+1)!: not proved', 'They are equal' not in w and 'true
 # |sin x| = 1/2 in Trig Solve (Abs from CATALOG > Numeric Calc > 1)
 TSA = TS + 'CATALOG 4 1 SIN XTT RPAR RIGHT SHIFT LPAR 1 FRAC 2 RIGHT EXE '
 # the roots are drawn in the maths font (not in the text log): the same frame as sin(x)^2=1/4, whose roots are 30, 150, 210, 330
-check('Trig Solve |sin x|=1/2: the roots of sin(x)^2=1/4', same(TSA + 'NEXTTAB', TS + 'SIN XTT RPAR SQUARE SHIFT LPAR 1 FRAC 4 RIGHT EXE NEXTTAB', SIM_DEG='1'))
+check('Trig Solve |sin x|=1/2: the roots of sin(x)^2=1/4', same_head(TSA + 'NEXTTAB', TS + 'SIN XTT RPAR SQUARE SHIFT LPAR 1 FRAC 4 RIGHT EXE NEXTTAB', 192, SIM_DEG='1'))
 check('Trig Solve |sin x|=1/2: four roots, not an error', 'Every root' in words(TSA + 'NEXTTAB', SIM_DEG='1'))
 # nCr in Series Sum: sum of 5Cr, r=1..5 = 31
-check('Series Sum 5Cr, r=1 to 5: 31 (the frame of 31/5 summed 5 times)', same('TOOLS 2 5 CATALOG 3 3 ' + R + 'EXE DOWN 5 EXE EXE', 'TOOLS 2 3 1 FRAC 5 RIGHT EXE DOWN 5 EXE EXE', 'recur'))
+check('Series Sum 5Cr, r=1 to 5: 31 (the frame of 31/5 summed 5 times)', same_head('TOOLS 2 5 CATALOG 3 3 ' + R + 'EXE DOWN 5 EXE EXE', 'TOOLS 2 3 1 FRAC 5 RIGHT EXE DOWN 5 EXE EXE', 70, 'recur'))
 # Ans (ALPHA FORMAT) as Newton-Raphson's x1, Ans=1: x2=1.5 for x^2-2
 NR = NM + '2 XTT SQUARE MINUS 2 EXE ALPHA FORMAT EXE '
 check('Newton-Raphson x1=Ans typed on the lit field', not same(NR, NM + '2 XTT SQUARE MINUS 2 EXE EXE', SIM_ANS='1'))

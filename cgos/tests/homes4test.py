@@ -193,7 +193,7 @@ TEXTS = {
     'integration methods popup': ['By Substitution', 'By Parts', 'Match a Form', 'Mean Value', 'RMS Value'],
     'by substitution setup': ['f(x)=', 'u=', 'Limits (empty: none)', 'From=', 'To='],
     'by substitution descriptions': ['f(x): what to integrate,', 'u: the substitution, in x,'],
-    'by substitution indefinite': ['OK: put it in the Calculate line'],
+    'by substitution indefinite': ['dU/dx=2'],      # NOV0FIX3: the Working under the answer, no "OK: put it in the Calculate line"
     'by substitution one limit': ['Fill in both limits, or neither'],
     'by substitution missing': ['Missing Value', 'Fill in f(x)='],
     'by parts descriptions': ['(empty: chosen for you)'],

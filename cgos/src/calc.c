@@ -84,7 +84,12 @@ typedef struct {
     bool area_alt;      /* FORMAT was pressed an odd number of times: area_dec is shown */
 } entry_t;
 #define NOTE_H 19                               /* UX3: the note's row */
-#define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0))
+/* NOV0FIX3: the newest answer with Working gets one grey row naming the route. NOV1FIX1: "TOOLS: Working"
+   (TOOLS opens on Show Working; EXE on the empty line stays Casio's repeat, INP2 measured) */
+#define WORK_HINT "TOOLS: Working"
+#define WORK_HINT_FG 0x7bef
+#define work_hint(h) (os_extras && (h) == &hist[nhist - 1] && (h)->nwork > 0)
+#define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0) + (work_hint(h) ? NOTE_H : 0))
 
 static entry_t hist[MAXHIST];
 static int nhist = 0;
@@ -910,6 +915,11 @@ static void draw_screen(void)
                         hist[i].note_blue ? 0x001f : OS_BLACK, hist[i].note);
             y += NOTE_H;
         }
+        if(work_hint(&hist[i])) {               /* NOV0FIX3 */
+            if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
+                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, WORK_HINT), FR_Y + y, OSF_MENU, WORK_HINT_FG, WORK_HINT);
+            y += NOTE_H;
+        }
     }
     m2_measure(line, &w, &up, &down);
     if(sel == 2 * nhist && sel >= 0 && !m2_empty(line)) {        /* the input line, highlighted */
@@ -993,13 +1003,14 @@ static void rule_above(int i, int y, bool s)
         for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + y - 4) + OS_X + x] = OS_BLACK;
 }
 
-static int calc_popup(char const *title, popitem_t const *items, int n)
+static int calc_popup_at(char const *title, popitem_t const *items, int n, int sel)
 {
     popup_art = rule_above;
-    int r = popup_list(title, items, n, 0, draw_behind);
+    int r = popup_list(title, items, n, sel, draw_behind);
     popup_art = NULL;
     return r;
 }
+static int calc_popup(char const *title, popitem_t const *items, int n) { return calc_popup_at(title, items, n, 0); }
 
 /* "Delete Line?" / "Delete All?": popup_ask's dialog (title at y 49), which
    also has the dotted rule above OK while Cancel is lit (measured). True on OK. */
@@ -2117,7 +2128,9 @@ os_next_t calc_run(void)
             popitem_t it[11];
             int n = 0;
             for(int i = 0; i < 11 && os_extras; i++) if(i != 9 || ev_complex == 1) it[n++] = items[i];
-            int c = os_extras ? calc_popup("Tools", it, n) : calc_popup("Tools", items, 4);
+            /* NOV1FIX1: the answer the grey row "TOOLS: Working" is under: the list opens on Show Working */
+            int at = os_extras && nhist > 0 && hist[menu_entry()].nwork > 0 ? 4 : 0;
+            int c = os_extras ? calc_popup_at("Tools", it, n, at) : calc_popup("Tools", items, 4);
             if(c == n - 1 && os_extras) { help_run(); continue; }
             if(c == 9 && os_extras) {
                 expr_t *p = NULL;

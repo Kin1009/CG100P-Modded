@@ -1202,6 +1202,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     cx F = cas_integrate(a, v);
                     if(F && !cas_error) {
                         cas_work("F(x)=", F);
+                        cas_work_limits(F, v, lo, hi);      /* NOV0FIX3 */
                         r = cas_simplify(c_sub(cas_subst(F, v, hi), cas_subst(F, v, lo)));
                         if(r && !cas_error) r = cas_simplify(cas_tidy(r));
                         cas_work("F(b)-F(a)=", r);
@@ -1297,7 +1298,15 @@ static bool ref_brackets(cx a, bool powered)
     return t != C_FLT && t != C_SYM;
 }
 
+static void put_taught_(cursor_t *c, int i);
 static void put_taught(cursor_t *c, int i)
+{
+    bool a0 = cas_show_asis;
+    cas_show_asis = cas_work_asis(i);           /* NOV0FIX3 */
+    put_taught_(c, i);
+    cas_show_asis = a0;
+}
+static void put_taught_(cursor_t *c, int i)
 {
     char const *t = cas_work_txt(i);
     char run[100];
@@ -1340,6 +1349,14 @@ static void put_taught(cursor_t *c, int i)
             m2_free(e);
         }
     }
+}
+
+/* NOV0FIX3: row i's taught line (its label left out) as maths, with the caller's cas_show flags */
+void cas_work_row_expr(int i, struct expr *out)
+{
+    m2_clear(out);
+    cursor_t c = { out, 0 };
+    put_taught(&c, i);
 }
 
 void cas_work_row_text(int i, char *out, int size)
