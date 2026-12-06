@@ -26,10 +26,10 @@ q12d composite descriptions d99c5ceb035bf5e9
 q12d composite result 2c68c4095865b696
 q12d composite result, down ef86e1fb9251a4c2
 q12d composite draw 1fd53e98529d7197
-typed inverse Q12b 347e85f2e58c7568
+typed inverse Q12b ae83a650048bdb08
 typed inverse Q12b working 9365303899f9e468
-typed fnrange all real x Q12a 3f6a18f06d518433
-typed compose Q12d 54dffd7957286acb
+typed fnrange all real x Q12a 9c4a2ed17e3efe50
+typed compose Q12d f02a982f77f1d6f1
 search COMPOS 1fa61beb4cb5406d
 search COMPOSITE c2936bf112deb288
 search GF 107ae82cc95195bc

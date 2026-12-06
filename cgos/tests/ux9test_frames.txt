@@ -31,6 +31,6 @@ equation type list, vanilla 618ad6cd14eda97d
 chi two-way edit first row c4ef263d31092763
 chi two-way typed a9dce34d9f2284f8
 first order sqrt(4-x^2) 5da0982108eea29b
-calculate a+bi roots sqrt3+i 9ea68f9b0f5ebc02
+calculate a+bi roots sqrt3+i 68507128de5445ec
 by substitution sqrt(4-x^2) 7515557b2d59ba50
 show that result 591c7023e24df260

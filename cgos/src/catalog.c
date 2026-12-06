@@ -968,7 +968,7 @@ static int search_fill(char const *q, uint16_t *found)
     for(unsigned t = 0; t < sizeof topic_first / sizeof *topic_first; t++)
         if(strlen(q) >= 3 && !strncmp(topic_first[t].word, q, strlen(q)))
             for(int i = CAT_ALG_FIRST; i < CAT_ITEMS; i++)
-                if(score[i] < 255 && !strcmp(item_label(i), topic_first[t].item)) score[i] = 0;
+                if(searchable(i) && !strcmp(item_label(i), topic_first[t].item)) score[i] = 0;   /* NOV1FIX1: even when its keys need the whole word (NOV0FIX2) */
     for(int l = 0; *q && l < (int)(sizeof leads / sizeof *leads); l++)
         if(words_score(lead_one, l, q) == 0) {
             int h = cat_help_by_name(leads[l].label);

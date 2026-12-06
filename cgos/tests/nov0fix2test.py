@@ -104,7 +104,8 @@ WORDS = [
  ('change of sign', 'Sign Change  Equation', [], ['binomtest()']),
  ('iterative', 'Fixed-Point Iteration  Equation', [], []),
  ('trapezium', 'Trapezium Rule  Equation', [], []),
- ('sec', 'sec x = 1/cos x', [], ['vmeet()', 'dsolve2()', 'dsolvec()']),
+ ('sec', 'sec()  1/cos x', [],   # NOV0FIX1 renamed the entry (it types sec()); NOV1FIX1 merge
+  ['vmeet()', 'dsolve2()', 'dsolvec()']),
  ('coefficient', 'Binomial  Expansions', ['binterm()  Binomial: Term in x^k'], []),
  ('periodic', 'Sequence Behaviour  Recursion', [], []),
 ]

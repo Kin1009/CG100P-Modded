@@ -52,4 +52,5 @@ inp2test 81 81
 ex1test 57 57
 nov0fix1test 37 37
 nov0fix2test 136 136
-nov0fix3test 34 34
+nov0fix3test 38 38
+nov1fix1test 17 17

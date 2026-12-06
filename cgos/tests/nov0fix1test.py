@@ -41,7 +41,8 @@ COSEC = 'SHIFT CATALOG SQRT 9 MUL SQUARE SQRT EXE'    # the field's search: COSE
 SEC = 'SHIFT CATALOG MUL SQUARE SQRT EXE'             # ... SEC (its first entry)
 Q15 = (SHOW + ' SIN 2 SHIFT 2 ' + COSEC + ' SHIFT 2 PLUS COS 2 SHIFT 2 ' + SEC + ' SHIFT 2 EXE 4 COS SHIFT 2 MINUS '
        + SEC + ' SHIFT 2 EXE EXE')
-Q12 = '1 SHIFT CATALOG 4 SQUARE 6 COS 9 POW COS SQRT EXE EXE HOME 7 UP EXE 2 2 DOWN EXE MINUS FRAC 6 DOWN'
+# NOV1FIX1: Recursion straight from HOME (since NOV0FIX2 the search's "periodic" EXE opens Recursion itself)
+Q12 = 'HOME 7 UP EXE 2 2 DOWN EXE MINUS FRAC 6 DOWN'
 DOWN8 = ' DOWN' * 8
 CASES = [
  # (id, keys, want, never, vanilla, since)
@@ -80,8 +81,9 @@ CASES = [
   ['f(x)= | x³-e^(-2x+6)', 'f(0)=-403.4287935', 'f(4)=63.86466472', 'Sign change and f continuous:', 'a root lies in 0<x<4'], ['ERROR', 'no value'], 0, 1),
  ('Q14a Newton-Raphson L=R', D7 + ' 2 XTT POW 3 RIGHT SHIFT LPAR EXP 6 MINUS 2 XTT RIGHT EXE 2 EXE EXE EXE EXE',
   ['f(x)= | x³-e^(-2x+6)', '1.977357764'], ['ERROR'], 0, 1),
- ('Q14a signchange() Working', '1 SHIFT CATALOG MUL COS COMMA 8 EXE XTT POW 3 RIGHT SHIFT LPAR EXP 6 MINUS 2 XTT RIGHT COMMA 0 COMMA 4 EXE TOOLS 5',
-  ['f(x)=x³-e^(-2x+6)', 'f(0)=-403.429', 'a root lies between'], ['ERROR', 'no value'], 0, 1),
+ # NOV1FIX1: "sign" opens Equation > Sign Change since NOV0FIX2 (signchange() is not listed): the same printed equation there
+ ('Q14a Sign Change: x³=e^(6-2x) as printed', '1 SHIFT CATALOG MUL COS COMMA 8 EXE XTT POW 3 RIGHT SHIFT LPAR EXP 6 MINUS 2 XTT RIGHT EXE 0 EXE 4 EXE EXE',
+  ['x³-e^(-2x+6)', 'f(0)=-403.4287935', 'a root lies in 0<x<4'], ['ERROR', 'no value'], 0, 1),
  # 6. Q12a u n typed as ALPHA U ALPHA N
  ('Q12a U×N: where uₙ is', Q12 + ' ALPHA 1 ALPHA 8 EXE 3 EXE NEXTTAB', ['ERROR', 'uₙ: CATALOG > Recursion'], [], 0, 1),
  ('Q12a uₙ from CATALOG: no line', Q12 + ' CATALOG EXE 2 EXE 3 EXE NEXTTAB', ['-2'], ['CATALOG > Recursion', 'ERROR'], 0, 1),
