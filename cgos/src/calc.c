@@ -1903,78 +1903,14 @@ static void hist_load(void)
     }
 }
 
-/* BAT1: the blink without redrawing the screen. The first blink draws the
-   screen without the cursor, as before, and keeps the box where the two
-   pictures differ (the cursor). After that each blink copies the right
-   picture of the box back and sends only the box to the display
-   (cg_update_rect): no layout, no drawing, no whole frame twice a second
-   while the calculator sits there. A key drops the box. */
-static uint16_t *blink_pic[2];      /* the box with the cursor hidden [0], shown [1] */
-static int bl_x0, bl_y0, bl_x1 = -1, bl_y1;
-static bool blink_kept;
-static void blink_drop(void)
-{
-    free(blink_pic[0]); free(blink_pic[1]);
-    blink_pic[0] = blink_pic[1] = NULL;
-    blink_kept = false;
-}
-/* the VRAM holds the screen with the cursor: draw it without and keep the box */
-static void blink_keep(void)
-{
-    size_t n = (size_t)DWIDTH * DHEIGHT;
-    uint16_t *was = malloc(n * sizeof *was);
-    if(was) memcpy(was, gint_vram, n * sizeof *was);
-    no_cursor = true;
-    draw();
-    no_cursor = false;
-    if(!was) return;
-    int x0 = DWIDTH, y0 = DHEIGHT, x1 = -1, y1 = -1;
-    for(int y = 0; y < DHEIGHT; y++)
-        for(int x = 0; x < DWIDTH; x++)
-            if(was[y * DWIDTH + x] != gint_vram[y * DWIDTH + x]) {
-                if(x < x0) x0 = x;
-                if(x > x1) x1 = x;
-                if(y < y0) y0 = y;
-                y1 = y;
-            }
-    bl_x0 = x0; bl_y0 = y0; bl_x1 = x1; bl_y1 = y1;
-    int w = x1 - x0 + 1, h = y1 - y0 + 1;
-    if(x1 < 0) blink_kept = true;               /* no cursor in view: nothing to blink */
-    else if(w * h <= 8192 && (blink_pic[0] = malloc(w * h * 2)) && (blink_pic[1] = malloc(w * h * 2))) {
-        for(int y = 0; y < h; y++) {
-            memcpy(blink_pic[0] + y * w, gint_vram + (y0 + y) * DWIDTH + x0, w * 2);
-            memcpy(blink_pic[1] + y * w, was + (y0 + y) * DWIDTH + x0, w * 2);
-        }
-        blink_kept = true;
-    }
-    else blink_drop();
-    free(was);
-}
-static void blink_show(bool on)
-{
-    if(bl_x1 < 0) return;
-    int w = bl_x1 - bl_x0 + 1;
-    for(int y = bl_y0; y <= bl_y1; y++)
-        memcpy(gint_vram + y * DWIDTH + bl_x0, blink_pic[on] + (y - bl_y0) * w, w * 2);
-    cg_update_rect(bl_x0, bl_y0, bl_x1, bl_y1);
-}
-
-/* Wait for a key; meanwhile the cursor blinks (0.5 s on, 0.5 s off) */
+/* Wait for a key. INP2: the cursor blinks in the shared key wait (math2d.h,
+   m2_blink), as in every other input line; with a tab or a history line lit
+   no cursor is drawn, so nothing blinks. (BAT1's box copy is that blink now.) */
 static int wait_key(void)
 {
-    bool on = true;
-    while(1) {
-        /* no cursor in view (a tab, a history line picked): no timer either */
-        int k = (tab || sel >= 0) ? key_wait() : key_wait_timeout(500);
-        if(k >= 0) { no_cursor = false; blink_drop(); return k; }
-        if(tab || sel >= 0) continue;
-        on = !on;
-        if(blink_kept) { blink_show(on); continue; }
-        if(!on) { blink_keep(); continue; }
-        no_cursor = !on;
-        draw();
-        no_cursor = false;
-    }
+    int k = key_wait();
+    no_cursor = false;
+    return k;
 }
 
 os_next_t calc_run(void)
@@ -2285,6 +2221,15 @@ os_next_t calc_run(void)
         if(k == K_BACK && !m2_empty(line)) reset_line();        /* HIST1 (measured): BACK empties the input line too */
         if((k == K_EXE || k == K_OK) && !m2_empty(line))
             execute();
+        else if((k == K_EXE || k == K_OK) && nhist > 0 && hist[nhist - 1].expr) {
+            /* INP2 (measured): EXE or OK on an empty line runs the last calculation again */
+            m2_free(line);
+            line = m2_copy(hist[nhist - 1].expr, NULL, 0);
+            cur.e = line;
+            cur.pos = line->n;
+            execute();
+            if(line != cur.e || !m2_empty(line)) { cur.e = line; cur.pos = line->n; }
+        }
     }
 }
 

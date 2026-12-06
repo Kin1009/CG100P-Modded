@@ -89,6 +89,7 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
 
 void popup_dim(void)
 {
+    m2_blink_drop();            /* INP2: nothing blinks behind a popup */
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
     for(int y = 24; y < FR_H; y++) {

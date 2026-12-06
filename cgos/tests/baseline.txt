@@ -48,3 +48,4 @@ wk1test 39 39
 rigtest 27 27
 inp1test 95 95
 bat1test 109 109
+inp2test 81 81
