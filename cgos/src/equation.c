@@ -943,7 +943,9 @@ static void key_editor(int k)
         return;
     }
     if(k == K_NEXTTAB || k == K_OK) { solve(); return; }
-    if(k == K_EXE) { editor_next(); return; }
+    /* INP1: EXE with nothing typed solves, from any cell, as on the OS (a typed
+       value and EXE goes on to the next cell: edit_cell) */
+    if(k == K_EXE) { solve(); return; }
     if(type == TYPE_SIMUL) {
         if(k == K_UP) t->row = (t->row + t->num - 1) % t->num;
         if(k == K_DOWN) t->row = (t->row + 1) % t->num;
