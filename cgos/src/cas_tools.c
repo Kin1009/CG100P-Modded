@@ -981,6 +981,15 @@ static int showthat_trig_eq(cx l, cx r, int s)
     return 1;
 }
 
+/* NOV0FIX3: a square root (a power p/2, p odd) anywhere in a */
+static bool has_half(cx a)
+{
+    int64_t p, q;
+    if(c_type(a) == C_POW && c_rational(c_arg(a, 1), &p, &q) && q == 2) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_half(c_arg(a, i))) return true;
+    return false;
+}
+
 int cas_showthat(cx l, cx r, int s, double *where)
 {
     if(c_type(l) == C_REL || c_type(r) == C_REL) {
@@ -1015,7 +1024,35 @@ int cas_showthat(cx l, cx r, int s, double *where)
     cx seen[6];
     int nseen = 0;
     seen[nseen++] = cur;
-    for(int step = 0; step < 5 && c_cmp(cur, r) && c_cmp(cur, rt); step++) {
+    bool rationalised = false;
+    {
+        /* NOV0FIX3: a root in a two-term bottom that the target has not: rationalise it, as taught.
+           Multiply by (1-√2√n)/(1-√2√n); one fraction over 1-2n; the top expanded */
+        int e0 = cas_error;
+        cx n1, d1, n2, d2;
+        frac_split(cur, &n1, &d1);
+        frac_split(r, &n2, &d2);
+        if(!cas_error && c_type(d1) == C_ADD && c_n(d1) == 2 && has_half(d1) && !has_half(d2)) {
+            int ri = has_half(c_arg(d1, 1)) ? 1 : 0;
+            cx A = c_arg(d1, 1 - ri), B = c_arg(d1, ri);
+            if(!has_half(A)) {
+                cx conj = cas_eval(A, NULL) < 0 ? c_sub(B, A) : c_sub(A, B), top = cas_expand(c_mul(n1, conj)), bot = cas_expand(c_mul(d1, conj));
+                if(!cas_error && !has_half(bot)) {
+                    cas_work_text("Multiply top and bottom by", "\x01\x06" "0\x02\x06" "0\x03", &conj, 1);
+                    if(c_is(n1, 1)) cas_work_text("", "\x01\x06" "0\x02\x06" "1\x03", (cx[]){ conj, bot }, 2);
+                    else {
+                        cas_work_text("", "\x01(\x06" "0)(\x06" "1)\x02\x06" "2\x03", (cx[]){ n1, conj, bot }, 3);
+                        cas_work_text("Expand the top:", "\x01\x06" "0\x02\x06" "1\x03", (cx[]){ top, bot }, 2);
+                    }
+                    cur = c_mul(top, c_pow(bot, c_int(-1)));
+                    seen[nseen++] = cur;
+                    rationalised = true;
+                }
+            }
+        }
+        cas_error = e0;
+    }
+    for(int step = 0; step < 5 && !rationalised && c_cmp(cur, r) && c_cmp(cur, rt); step++) {
         int e0 = cas_error;
         cx nx = 0;
         char const *label = "";
@@ -1058,7 +1095,8 @@ int cas_showthat(cx l, cx r, int s, double *where)
         int e0 = cas_error;
         bool same = !c_cmp(cas_expand(c_neg(n1)), cas_expand(n2)) && !c_cmp(cas_expand(c_neg(d1)), cas_expand(d2));
         cas_error = e0;
-        if(!same) cas_work("Rearrange:", r);
+        if(rationalised && same) cas_work("Multiply top and bottom by -1:", r);     /* NOV0FIX3: 1-2n to 2n-1, as the target */
+        else if(!same) cas_work(rationalised ? "Simplify:" : "Rearrange:", r);
     }
     cas_work("As required", 0);
     return 1;
@@ -1542,6 +1580,31 @@ int cas_factorthm(cx p, int s, cx a, cx *rem)
         else snprintf(fl, sizeof fl, "f(%d/%d)=", (int)P, (int)Q);
     }
     cas_work("Put x=", a);
+    /* NOV0FIX3: the substituted line the mark scheme wants ("must see -1/2 bracketed correctly") */
+    {
+        /* 4(-1/2)³+8(-1/2)²+11(-1/2)+4=0: the powers from the highest, a in brackets */
+        cx c[10], ref[CAS_WORK_REFS];
+        int deg = cas_poly(p, s, c, 8), nr = 0, len = 0;
+        char t[100];
+        ref[nr++] = a;
+        for(int k = deg; k >= 0 && deg >= 1 && nr < CAS_WORK_REFS - 1 && len < 80; k--) {
+            cx ck = cas_simplify(c[k]);
+            if(cas_error || c_is(ck, 0)) continue;
+            bool neg = cas_eval(ck, NULL) < 0;
+            cx mag = neg ? cas_simplify(c_neg(ck)) : ck;
+            if(neg) t[len++] = '-'; else if(len) t[len++] = '+';
+            if(!c_is(mag, 1) || k == 0) { ref[nr] = mag; t[len++] = 6; t[len++] = (char)('0' + nr++); }
+            if(k > 0) { memcpy(t + len, "(\x06" "0)", 4); len += 4; }
+            if(k > 1) { t[len++] = 4; t[len++] = (char)('0' + k); t[len++] = 3; }      /* the power as a template, as x³ is drawn */
+        }
+        if(deg >= 1 && len && !cas_error) {
+            t[len++] = '='; t[len++] = 6; t[len++] = (char)('0' + nr);
+            t[len] = 0;
+            ref[nr++] = v;
+            cas_work_text(fl, t, ref, nr);
+        }
+        cas_error = cas_error == CAS_MATH && deg < 1 ? 0 : cas_error;
+    }
     cas_work(fl, v);
     if(c_is(v, 0)) { cas_work("f=0, so by the factor theorem this is a factor:", fac); return 1; }
     cas_work("Not 0, so not a factor. The remainder is", v);
@@ -3543,7 +3606,8 @@ static cx sx_std(int f, cx p, cx u, int n)
         uk = sx_trunc(c_mul(uk, u), n);
     }
     r = sx_trunc(r, n);
-    cas_work(lab[f < 0 ? f + 2 : li[f]], known);
+    if(f < 0) cas_work_text("", f == -2 ? "Binomial (1+u)\x04" "n\x03=\x06" "0" : "Series of e\x04" "u\x03=\x06" "0", &known, 1);   /* NOV0FIX3: the power raised, not ^ */
+    else cas_work(lab[li[f]], known);
     cas_work("with u=", u);
     if(r) cas_work("Gives:", r);
     return r;

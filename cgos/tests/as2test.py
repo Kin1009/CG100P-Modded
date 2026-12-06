@@ -103,7 +103,7 @@ ROUTES = [  # (name, keys, words drawn)
     ('Show That HW10 2a typed', 'srch:SHOWT EXE 3 SIN x ) TAN x ) = 5 COS x ) - 2 , ( 4 COS x ) - 3 ) ( 2 COS x ) + 1 ) = 0 EXE', ['Shown']),
     ('Show That HW10 2a Working', 'srch:SHOWT EXE 3 SIN x ) TAN x ) = 5 COS x ) - 2 , ( 4 COS x ) - 3 ) ( 2 COS x ) + 1 ) = 0 EXE TOOLS 5',
      ['tan = sin/cos:', 'Multiply by', 'All on one side:']),
-    ('integral template: Working', 'CATALOG 2 3 3 sqrt x > - 1 > 1 > 4 EXE TOOLS 5', ['Integrate term by term', 'F(b)-F(a)=11']),
+    ('integral template: Working', 'CATALOG 2 3 3 sqrt x > - 1 > 1 > 4 EXE TOOLS 5', ['Integrate term by term', 'F(4)-F(1)=(']),     # NOV0FIX3: the limits line; F(b)-F(a)=11 is on the next page (nov0fix3test)
     ('x^4 - 5x^2 + 4: Let U = x^2', 'x ^ 4 > - 5 x sq + 4 = 0 EXE TOOLS 5', ['Let U = ', 'Factorise: (U-1)(U-4)=0']),
     ('ln(2x+1) = 3: undo the log', 'ln 2 x + 1 ) = 3 EXE TOOLS 5', ['Undo the log: 2\\x90+1=e']),
     ('3^(2x+1) - 10 3^x + 3: Let U = 3^x', '3 ^ 2 x + 1 > - 10 * 3 ^ x > + 3 = 0 EXE TOOLS 5', ['Let U = 3', 'Factorise: (3U-1)(U-3)=0']),

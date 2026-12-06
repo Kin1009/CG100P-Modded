@@ -83,7 +83,11 @@ typedef struct {
     bool area_alt;      /* FORMAT was pressed an odd number of times: area_dec is shown */
 } entry_t;
 #define NOTE_H 19                               /* UX3: the note's row */
-#define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0))
+/* NOV0FIX3: the newest answer with Working gets one grey row naming the key: "EXE: Working" (EXE on the empty line) */
+#define WORK_HINT "EXE: Working"
+#define WORK_HINT_FG 0x7bef
+#define work_hint(h) (os_extras && (h) == &hist[nhist - 1] && (h)->nwork > 0)
+#define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0) + (work_hint(h) ? NOTE_H : 0))
 
 static entry_t hist[MAXHIST];
 static int nhist = 0;
@@ -908,6 +912,11 @@ static void draw_screen(void)
             if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
                 os_text(FR_X + RIGHT - os_text_width(OSF_MENU, hist[i].note), FR_Y + y, OSF_MENU,
                         hist[i].note_blue ? 0x001f : OS_BLACK, hist[i].note);
+            y += NOTE_H;
+        }
+        if(work_hint(&hist[i])) {               /* NOV0FIX3 */
+            if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
+                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, WORK_HINT), FR_Y + y, OSF_MENU, WORK_HINT_FG, WORK_HINT);
             y += NOTE_H;
         }
     }
@@ -2227,6 +2236,8 @@ os_next_t calc_run(void)
         if(k == K_BACK && !m2_empty(line)) reset_line();        /* HIST1 (measured): BACK empties the input line too */
         if((k == K_EXE || k == K_OK) && !m2_empty(line))
             execute();
+        else if((k == K_EXE || k == K_OK) && nhist > 0 && work_hint(&hist[nhist - 1]))
+            show_working(&hist[nhist - 1]);         /* NOV0FIX3: the grey row under the answer names this key */
     }
 }
 
