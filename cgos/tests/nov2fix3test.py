@@ -98,7 +98,7 @@ CASES = [
 LINES = 'Lines and Points  Equation'
 FIRST = [(q, LINES) for q in ('midpoint', 'mid point', 'coordinates', 'closest', 'nearest', 'y axis', 'x axis', 'axis', 'intercept',
          'intersects', 'meets', 'perpendicular', 'bisector', 'perpendicular bisector', 'distance', 'line', 'lines', 'parallel', 'point on')] + [
-    ('equation of the tangent', 'Tangent to y=f(x)'), ('tangent to the curve', 'Tangent to y=f(x)'), ('exact area', 'integrate()'),
+    ('equation of the tangent', 'Tangent to y=f(x)'), ('tangent to the curve', 'Tangent to y=f(x)'), ('exact area', 'Area  Equation'),
     ('small values', 'Small Angles  Expansions'), ('common difference', 'Arithmetic Series  Formula Solver'),
     ('first three terms', 'Arithmetic Series  Formula Solver'), ('ascending powers', 'Binomial  Expansions'),
     ('lies in the interval', 'Sign Change  Equation')]

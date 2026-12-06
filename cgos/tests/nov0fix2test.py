@@ -100,7 +100,7 @@ WORDS = [
  ('differentiate', 'diff()  dy/dx: Differentiate', [], []),
  ('chain rule', 'diff()  dy/dx: Differentiate', [], ['derates()']),
  ('show', 'Show That  (Start, Target)', [], []),
- ('expansion', 'Binomial  Expansions', ['Small Angles  Expansions'], []),
+ ('expansion', 'Binomial  Expansions', [], ['Small Angles  Expansions']),     # NOV3FIX3: a category word ("Expansions") matches nothing
  ('small', 'Small Angles  Expansions', [], ['leastn()']),
  ('factor', 'factor()  Factorize', ['factorthm()  Factor Theorem'], []),
  ('sign', 'Sign Change  Equation', [], ['binomtest()']),

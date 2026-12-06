@@ -33,7 +33,7 @@ d/dx template: Working with tangent and normal a3bf56b3d526c096
 d/dx template + off: Casio only 3284f430c46fd79d
 search ARITH: Arithmetic Series first 9e4a8e3488e89a35
 search ARITH EXE: the form opens 93d4c50e437a7dd5
-search GEOM: Geometric Series first 2e54d38b7dd4b9d0
+search GEOM: Geometric Series first f1ef7ea8363fd8ee
 search SMALL EXE: Small Angles opens 2a4ad4b98079f7e7
 search TANGENT: where the screens are d556b0a9201de8e4
 search TANGENT EXE: the route 1d6b64caf59c5d61

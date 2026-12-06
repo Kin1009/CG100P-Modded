@@ -1355,3 +1355,220 @@ void cas_area_check(cx f, int s, cx F, cx lo, cx hi)
     cas_area_val = area;
 }
 
+
+
+/* NOV3FIX3: Equation > Area (AQA 7357/1 Jun21 Q10b: y=tan²x and the horizontal line through the curve at x=±π/4;
+   Jun22 Q14b: (2x-8)ln x and the x-axis). The region between y=f and a line from lo to hi, with the lines a student
+   writes. mode 0: the x-axis (integrate()'s own Working and area lines); 1: the line y=g; 2: the horizontal line
+   through the curve at lo and hi. The area, exact when it is found, else a decimal; 0 with cas_area_why set */
+char const *cas_area_why;
+static double area_simpson(cx h, int s, double a, double b, int n)
+{
+    double w = (b - a) / n, t = ival(h, s, a) + ival(h, s, b);
+    for(int k = 1; k < n; k++) t += (k % 2 ? 4 : 2) * ival(h, s, a + k * w);
+    return t * w / 3;
+}
+/* |h| integrated from a to b, split where h changes sign: NAN when the two step sizes disagree */
+static double area_numeric(cx h, int s, double a, double b)
+{
+    double cut[34], prev = ival(h, s, a), total = 0;
+    int nc = 0;
+    cut[nc++] = a;
+    for(int k = 1; k <= 400 && nc < 32; k++) {
+        double x = a + (b - a) * k / 400, v = ival(h, s, x);
+        if(isfinite(prev) && isfinite(v) && (prev < 0) != (v < 0) && prev != 0 && v != 0) {
+            double lo = x - (b - a) / 400, hi = x, vl = prev;
+            for(int i = 0; i < 80; i++) {
+                double m = (lo + hi) / 2, vm = ival(h, s, m);
+                if((vm < 0) == (vl < 0)) { lo = m; vl = vm; } else hi = m;
+            }
+            cut[nc++] = (lo + hi) / 2;
+        }
+        prev = v;
+    }
+    cut[nc++] = b;
+    for(int j = 0; j + 1 < nc; j++) {
+        double f1 = area_simpson(h, s, cut[j], cut[j + 1], 2000), f2 = area_simpson(h, s, cut[j], cut[j + 1], 1000);
+        if(!isfinite(f1) || fabs(f1 - f2) > 1e-7 * (1 + fabs(f1))) return NAN;
+        total += fabs(f1);
+    }
+    return total;
+}
+/* f with s put in, nothing worked out: tan²(π/4) as the line's height is written */
+static cx area_raw(cx a, int s, cx with)
+{
+    int t = c_type(a), n = c_n(a);
+    if(t == C_SYM) return c_kind(a) == s ? with : a;
+    if(t == C_FN && n == 1) return c_fn_raw(c_kind(a), area_raw(c_arg(a, 0), s, with));
+    if((t == C_ADD || t == C_MUL || t == C_POW) && n <= 16) {
+        cx v[16];
+        for(int i = 0; i < n; i++) v[i] = area_raw(c_arg(a, i), s, with);
+        return c_raw(t, v, n);
+    }
+    return c_free_of(a, s) ? a : cas_subst(a, s, with);
+}
+/* tan²: integrate's "Identity:" row as the student writes it, tan²x = sec²x - 1 */
+static void area_identity(cx f, int s, int from)
+{
+    char lab[40];
+    for(int i = from; i < cas_work_n(); i++) {
+        if(!cas_work_expr(i) || strcmp(cas_work_label(i), "Identity:") || i != cas_work_n() - 1) continue;
+        bool tan2 = c_type(f) == C_POW && c_type(c_arg(f, 0)) == C_FN && c_kind(c_arg(f, 0)) == F_TAN && c_is(c_arg(f, 1), 2)
+                    && c_type(c_arg(c_arg(f, 0), 0)) == C_SYM && c_kind(c_arg(c_arg(f, 0), 0)) == s;
+        if(!tan2) return;
+        cas_work_trim(i);
+        snprintf(lab, sizeof lab, "tan\xe5\xc2%s = sec\xe5\xc2%s - 1", s == S_X ? "\x90" : "\xe6\x47", s == S_X ? "\x90" : "\xe6\x47");
+        cas_work(lab, 0);
+        return;
+    }
+}
+/* a value in a Working text: in brackets when it is a sum or negative ("π/2-(2-π/2)") */
+static bool area_br(cx v) { return c_type(v) == C_ADD || cas_eval(v, NULL) < 0; }
+cx cas_area_region(cx f, int s, cx lo, cx hi, int mode, cx g)
+{
+    cas_area_why = NULL;
+    double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL);
+    if(!isfinite(a) || !isfinite(b) || !c_free_of(lo, s) || !c_free_of(hi, s)) { cas_area_why = "From, To: numbers"; return 0; }
+    if(!(a < b)) { cas_area_why = "To must be more than From"; return 0; }
+    for(int q = 0; q < S_COUNT; q++)
+        if(q != s && q != S_PI && q != S_E && (!c_free_of(f, q) || (g && !c_free_of(g, q)))) { cas_area_why = "Curve and Line: in x only"; return 0; }
+    for(int i = 0; i <= 400; i++) {
+        double x = a + (b - a) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
+        if(!isfinite(ival(f, s, x))) { cas_area_why = "Curve undefined between From, To"; return 0; }
+    }
+    int e0 = cas_error, nw0 = cas_work_n();
+    cx k = 0;
+    if(mode == 2) {
+        /* the line's height: the curve's at To, the same at From */
+        cx ka = cas_simplify(cas_tidy(cas_simplify(cas_subst(f, s, lo)))), kb = cas_simplify(cas_tidy(cas_simplify(cas_subst(f, s, hi))));
+        if(cas_error || !ka || !kb) return 0;
+        double va = cas_eval(ka, NULL), vb = cas_eval(kb, NULL);
+        if(!(fabs(va - vb) <= 1e-9 * (1 + fabs(va)))) { cas_area_why = "Not one height at From and To"; return 0; }
+        k = kb;
+        cas_work_text("", "Line: y = \x06" "0 = \x06" "1", (cx[]){ area_raw(f, s, hi), k }, 2);
+    }
+    else if(mode == 1) k = g;
+    cx h = mode ? cas_simplify(c_sub(f, k)) : f;           /* curve - line */
+    if(cas_error || !h) return 0;
+    if(mode == 0) {
+        bool was = cas_area_wanted;
+        int st = 0;
+        cas_area_wanted = true;
+        cx t = cas_defint(f, s, lo, hi, &st);
+        cas_area_wanted = was;
+        if(t && !cas_error) {
+            if(cas_area_n) return cas_area_val;
+            return split_sum(cas_eval(t, NULL) < 0 ? cas_simplify(c_neg(t)) : t);
+        }
+        cas_error = e0;
+    }
+    else {
+        /* where the curve meets the line between From and To (a touch is no crossing) */
+        int nw = cas_work_n();
+        cx r = cas_solve_turn(h, s), found[8], bp[10];
+        if(cas_error || !r || c_type(r) != C_LIST) { cas_error = e0; r = 0; }
+        cas_work_trim(nw);
+        int nf = sign_changes(h, s, a, b, r, found, 8), nb = 0;
+        double bx[10];
+        bp[nb] = lo; bx[nb++] = a;
+        for(int j = 0; j < nf && nb < 9; j++) {
+            double x = cas_eval(found[j], NULL);
+            if(x > a + 1e-9 * (b - a) && x < b - 1e-9 * (b - a) && x > bx[nb - 1] + 1e-9 * (b - a)) { bp[nb] = found[j]; bx[nb++] = x; }
+        }
+        bp[nb] = hi; bx[nb++] = b;
+        bool flat = c_free_of(k, s);
+        cx ref[CAS_WORK_REFS], R = 0;
+        char t[100];
+        int n;
+        if(flat && nb == 2) {
+            /* Rectangle: (π/4 - (-π/4)) × 1 = π/2 */
+            R = cas_simplify(c_mul(k, c_sub(hi, lo)));
+            if(cas_error || !R) { cas_error = e0; goto numeric; }
+            ref[0] = hi; ref[1] = lo; ref[2] = k; ref[3] = R;
+            snprintf(t, sizeof t, "Rectangle: (\x06" "0 - %s\x06" "1%s) \xa9 %s\x06" "2%s = \x06" "3",
+                     a < 0 ? "(" : "", a < 0 ? ")" : "", area_br(k) ? "(" : "", area_br(k) ? ")" : "");
+            cas_work_text("", t, ref, 4);
+        }
+        int nwf = cas_work_n();
+        cx F = cas_integrate(f, s);                         /* its Working: the identity, by parts ... */
+        cx G = F && !cas_error ? (flat ? c_mul(k, c_sym(s)) : cas_integrate(k, s)) : 0;
+        if(F && G && !cas_error) {
+            F = cas_simplify(F);
+            area_identity(f, s, nwf);
+            /* ∫tan²x dx = tan x - x */
+            ref[0] = f; n = 1;
+            snprintf(t, sizeof t, "\xe6\xbb\x06" "0 dx = ");
+            sum_text(F, t, sizeof t, ref, &n, true);
+            cas_work_text("", t, ref, n);
+            if(nb == 2) {
+                double m = 0;
+                for(int i = 1; i < 40; i++) m += ival(h, s, a + (b - a) * i / 40);
+                bool above = m > 0;                         /* the curve above the line */
+                cx I = cas_simplify(cas_tidy(cas_simplify(c_sub(cas_subst(F, s, hi), cas_subst(F, s, lo)))));
+                if(!flat) R = cas_simplify(cas_tidy(cas_simplify(c_sub(cas_subst(G, s, hi), cas_subst(G, s, lo)))));
+                if(cas_error || !I || !R) { cas_error = e0; goto numeric; }
+                if(!flat) {
+                    cas_work_text("", "\xe6\xbb\x06" "0 dx = \x06" "1", (cx[]){ k, G }, 2);
+                    cas_work_text("", "[\x06" "0] from \x06" "1 to \x06" "2 = \x06" "3", (cx[]){ G, lo, hi, R }, 4);
+                }
+                /* [tan x - x] from -π/4 to π/4 = 2 - π/2 */
+                n = 0;
+                snprintf(t, sizeof t, "[");
+                sum_text(F, t, sizeof t, ref, &n, true);
+                snprintf(t + strlen(t), sizeof t - strlen(t), "] from \x06%c to \x06%c = ", '0' + n, '0' + n + 1);
+                ref[n++] = lo; ref[n++] = hi;
+                sum_text(split_sum(I), t, sizeof t, ref, &n, true);
+                cas_work_text("", t, ref, n);
+                cx A = cas_simplify(above ? c_sub(I, R) : c_sub(R, I)), p = above ? I : R, q = above ? R : I;
+                if(cas_error || !A) { cas_error = e0; goto numeric; }
+                n = 0;
+                snprintf(t, sizeof t, "Area = %s", area_br(p) && c_type(p) != C_ADD ? "(" : "");
+                sum_text(split_sum(p), t, sizeof t, ref, &n, true);
+                snprintf(t + strlen(t), sizeof t - strlen(t), "%s - %s", area_br(p) && c_type(p) != C_ADD ? ")" : "", area_br(q) ? "(" : "");
+                sum_text(split_sum(q), t, sizeof t, ref, &n, true);
+                snprintf(t + strlen(t), sizeof t - strlen(t), "%s = ", area_br(q) ? ")" : "");
+                sum_text(split_sum(A), t, sizeof t, ref, &n, true);
+                cas_work_text("", t, ref, n);
+                return split_sum(A);
+            }
+            /* it crosses the line: each part between the crossings, their sizes added */
+            cx H = cas_simplify(c_sub(F, G)), piece[9], size[9];
+            for(int j = 0; j + 1 < nb; j++) {
+                cx p = cas_simplify(cas_tidy(cas_simplify(c_sub(cas_subst(H, s, bp[j + 1]), cas_subst(H, s, bp[j])))));
+                double v = p && !cas_error ? cas_eval(p, NULL) : NAN;
+                if(!isfinite(v)) { cas_error = e0; goto numeric; }
+                piece[j] = p;
+                size[j] = v < 0 ? cas_simplify(c_neg(p)) : p;
+            }
+            cx area = cas_simplify(c_sum(size, nb - 1));
+            if(!area || cas_error) { cas_error = e0; goto numeric; }
+            int len = snprintf(t, sizeof t, "Meets the line at x = ");
+            for(int j = 1; j + 1 < nb && j <= 8; j++) len += snprintf(t + len, sizeof t - len, j > 1 ? ", \x06%c" : "\x06%c", '0' + j - 1);
+            cas_work_text("", t, bp + 1, nb - 2);
+            snprintf(t, sizeof t, "So the area is in %d parts:", nb - 1);
+            cas_work(t, 0);
+            for(int j = 0; j + 1 < nb; j++)
+                cas_work_text("", "[\x06" "0] from \x06" "1 to \x06" "2 = \x06" "3", (cx[]){ H, bp[j], bp[j + 1], piece[j] }, 4);
+            int nr = 0;
+            len = snprintf(t, sizeof t, "Area = ");
+            for(int j = 0; j + 1 < nb && nr < CAS_WORK_REFS - 1; j++) {
+                bool neg = cas_eval(piece[j], NULL) < 0;
+                len += snprintf(t + len, sizeof t - len, "%s%s\x06%c%s", j ? " + " : "", neg ? "|" : "", '0' + nr, neg ? "|" : "");
+                ref[nr++] = piece[j];
+            }
+            snprintf(t + len, sizeof t - len, " = \x06%c", '0' + nr);
+            ref[nr++] = area;
+            cas_work_text("", t, ref, nr);
+            return split_sum(area);
+        }
+        cas_error = e0;
+    }
+numeric:
+    {
+        cas_work_trim(nw0 + (mode == 2));       /* (the line's height stays) */
+        double v = area_numeric(h, s, a, b);
+        if(!isfinite(v)) { cas_area_why = "No exact or sure decimal area"; return 0; }
+        cas_work("No exact integral: the area as a decimal", 0);
+        return c_flt(v);
+    }
+}

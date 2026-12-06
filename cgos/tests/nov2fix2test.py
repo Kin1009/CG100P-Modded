@@ -50,7 +50,8 @@ AP = '1 ' + S('arithmetic sequence') + ' EXE'
 Q9A = AP + ' 2 XTT PLUS 5 COMMA 5 XTT PLUS 1 COMMA 6 XTT PLUS 7 EXE'
 Q9C = Q9A + D(4) + ' 1 0 0 0 0 0 EXE' + ' EXE' * 4      # NOV3FIX1: past Sum Sₙ: n and the 2nd series rows
 # item 2: integrate((2x-8)ln x, x, 1, 4) from the "area" search (Q14b)
-Q14 = '1 ' + S('area') + ' EXE LPAR 2 XTT MINUS 8 RPAR SHIFT EXP XTT COMMA XTT COMMA 1 COMMA 4 EXE'
+# NOV3FIX3: "area" opens Equation > Area: Curve (2x-8)ln x, From 1, To 4, Line: x-axis (EXE opens it, EXE picks), Execute
+Q14 = '1 ' + S('area') + ' EXE LPAR 2 XTT MINUS 8 RPAR SHIFT EXP XTT EXE 1 EXE 4 EXE EXE EXE EXE'
 # item 3: factorthm with a letter (Q11a)
 Q11 = ('1 ' + S('factor theorem') + ' EXE XTT POW 3 RIGHT PLUS LPAR ALPHA FRAC PLUS 2 RPAR XTT SQUARE PLUS 2 LPAR ALPHA FRAC '
        'PLUS 2 RPAR XTT PLUS 8 COMMA XTT PLUS 2 EXE')
@@ -87,15 +88,15 @@ CASES = [
   ['Working: Geometric Series'], ['Assumptions']),
  ('Geometric Series result: the grey TOOLS: Working row', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(4), False,
   ['242', 'TOOLS: Working'], []),
- ('Q14b answer: exact, no unasked line under it', Q14, False, ['integrate((2x-8)ln(x),x,1,4)', '(33-64ln(2))/(2)', 'TOOLS: Working'],
-  ['Calculus: x in radians', 'below', 'Area']),
- ('Q14b [W]: by parts u, dv/dx, du/dx, v, uv - the integral left', Q14 + W, False,
+ ('Q14b answer: Area, 32 ln 2 - 33/2 exact, the method under it', Q14, False, ['Area=', '32ln(2)-', 'By parts: u=ln(x)', 'dv/dx=2x-8'],
+  ['Calculus: x in radians', '(33-64ln(2))/(2)']),
+ ('Q14b [W]: by parts u, dv/dx, du/dx, v, uv - the integral left', Q14 + W + D(2), False,     # NOV3FIX3: Area's inputs head its Working
   ['By parts: u=ln(x)', 'dv/dx=2x-8', 'du/dx=', 'v=x', 'uv - ∫v(du/dx)dx=(x', '-8x)ln(x)-∫(x-8)dx'], ['Integrate term by term']),
- ('Q14b [W] scrolled: F(x), F(4)-F(1), below the x-axis', Q14 + W + D(6), False,
+ ('Q14b [W] scrolled: F(x), F(4)-F(1), below the x-axis', Q14 + W + D(7), False,
   ['F(x)=(x', '-8x)ln(x)+8x-', 'F(4)-F(1)=(24-16ln(4))-', '-32ln(2)', 'Negative: the region is below the x-axis,'],
   ['Integrate term by term']),
  ('Q14b [W] end: so Area = 32 ln 2 - 33/2', Q14 + W + D(10), False, ['so Area=32ln(2)-'], []),
- ('integrate((x+1)ln x, x, 1, 2): by parts, positive: no below line', Q14.replace('2 XTT MINUS 8', 'XTT PLUS 1').replace('COMMA 4', 'COMMA 2') + W + D(10),
+ ('integrate((x+1)ln x, x, 1, 2): by parts, positive: no below line', Q14.replace('2 XTT MINUS 8', 'XTT PLUS 1').replace('EXE 1 EXE 4 EXE', 'EXE 1 EXE 2 EXE') + W + D(10),
   False, ['F(b)-F(a)='], ['below', 'term by term']),
  ('Q11a [W]: the powers worked out, letters kept as typed', Q11 + W, False,
   ['Factor: x+2', 'Put x=-2', '+2(B+2)(-2)+8', '=-8+4(B+2)-4(B+2)+8=0'], ['2B+4']),

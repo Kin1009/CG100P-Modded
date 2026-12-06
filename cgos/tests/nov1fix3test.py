@@ -46,7 +46,8 @@ D = lambda n: ' DOWN' * n
 
 # item 1: integrate(x sin 4x, x, 0, pi/2) typed as printed (SIN's bracket never closed)
 Q8 = '1 ' + S('integral') + ' EXE XTT SIN 4 XTT COMMA XTT COMMA 0 COMMA FRAC SHIFT 7 DOWN 2 RIGHT EXE'
-Q8AREA = '1 ' + S('area') + ' EXE XTT SIN 4 XTT COMMA XTT COMMA 0 COMMA FRAC SHIFT 7 DOWN 2 RIGHT EXE'
+# NOV3FIX3: the "area" search opens Equation > Area (Curve, From, To, Line: x-axis), with the area lines under the answer
+Q8AREA = '1 ' + S('area') + ' EXE XTT SIN 4 XTT EXE 0 EXE FRAC SHIFT 7 DOWN 2 RIGHT EXE EXE EXE EXE'
 # item 2: Show That, Start = that integral (from the field's search), Target = -pi/8
 Q8ST = ('1 ' + S('show that') + ' EXE ' + S('integral') + ' EXE XTT SIN 4 XTT COMMA XTT COMMA 0 COMMA FRAC SHIFT 7 DOWN 2 RIGHT EXE '
         'MINUS FRAC SHIFT 7 DOWN 8 RIGHT EXE EXE')
@@ -72,7 +73,7 @@ CASES = [
   ['F(x)=-', '(xcos(4x))/(4)', '(sin(4x))/(16)', '(sin(2π))/(16)', '(πcos(2π))/(8)', 'F(0)=0+', '(sin(0))/(16)', 'F(b)-F(a)=-'],
   ['Crosses', 'So the area']),
  ('Q8 + off: Casio has no integrate (a plain Syntax ERROR)', Q8.replace(S('integral') + ' EXE ', 'CATALOG '), True, False, [], ['-(π)/(8)']),
- ('Q8 from the "area" search: the area line, asked for', Q8AREA, False, False, ['-(π)/(8)', 'Area (crosses at π/4) = π/4'], []),
+ ('Q8 from the "area" search: Area, the area, by parts under it', Q8AREA, False, False, ['Area=', '(π)/(4)', 'By parts: u=x'], ['-(π)/(8)']),
  ('Q8 Show That: Shown, by parts', Q8ST, False, False, ['Show That', 'Shown', 'By parts: u=x', 'dv/dx=sin(4x)'], ['ERROR', 'Check each field']),
  ('Q8 Show That scrolled: the limits put in', Q8ST + D(7), False, False, ['(sin(2π))/(16)', '(πcos(2π))/(8)', 'F(0)=0+'], []),
  ('Q8 Show That end: = -pi/8, As required', Q8ST + D(10), False, False, ['F(b)-F(a)=-', '=-', 'As required'], []),
