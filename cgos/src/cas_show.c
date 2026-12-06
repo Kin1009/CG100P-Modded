@@ -413,8 +413,11 @@ static void put_signed_term(cx t, bool first)
     put_term(p, q, f, n);
 }
 
+bool cas_show_kfirst;               /* NOV1FIX3: the next sum shown has its constant first (7+√17cos(t+α)) */
 static void put_sum(cx a)
 {
+    bool kfirst = cas_show_kfirst;
+    cas_show_kfirst = false;
     if(!ln_busy) {
         cx j = ln_joined(a);
         if(j) { ln_busy = true; show(j); ln_busy = false; ln_p = 0; return; }
@@ -427,6 +430,7 @@ static void put_sum(cx a)
         key[i] = (s >= 0) ? -degree(t[i], s) : (c_type(t[i]) == C_NUM ? -1 : !c_free_of(t[i], S_I) ? 1 : 0);   /* UX9: sqrt3+i, not i+sqrt3 */
         if(s >= 0 && c_free_of(t[i], s)) key[i] = 1000 + (c_type(t[i]) == C_NUM ? 1 : 0);   /* constants last */
         if(cas_show_ascending && s >= 0) key[i] = c_free_of(t[i], s) ? -1000 : degree(t[i], s);   /* series: 1+3x+3x^2 */
+        if(kfirst && s >= 0 && c_free_of(t[i], s)) key[i] = -1000;
         int sg;
         int64_t p_, q_;
         cx f_[24];

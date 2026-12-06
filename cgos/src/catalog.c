@@ -412,7 +412,8 @@ static void insert_item(cursor_t *c, int i)
     if(act >= A_TOKEN) {                    /* sin( ... ln( and Ans: the keys' own tokens */
         int t = TOK_BASE + act - A_TOKEN;
         m2_insert_char(c, (uint16_t)t);
-        if(t != TOK_ANS) { m2_insert_char(c, ')'); m2_left(c); }
+        /* NOV1FIX3: in a CG+ field, log( alone, as the LOG key (fields read printed notation: log 4 + log(x+8)) */
+        if(t != TOK_ANS && !catalog_fields) { m2_insert_char(c, ')'); m2_left(c); }
         return;
     }
     switch(act) {
@@ -922,6 +923,7 @@ static cat_screen_t const screens[] = {
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
 bool catalog_fields;                        /* UX8: a search from a setup field: commands only, no screens */
 bool catalog_go_home;                       /* PFIX4: a screen opened from search was left with HOME */
+bool catalog_area_pick;                     /* NOV1FIX3: the last pick came from an "area" search */
 static int screen_score1(int s, char const *q)
 {
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(screens[s].label, (int)strlen(screens[s].label), q, false);
@@ -1059,6 +1061,7 @@ bool catalog_search(cursor_t *c)
     }
     key_wait_release();
     catalog_go_home = false;
+    catalog_area_pick = picked >= 0 && nq >= 3 && !strncmp(q, "area", nq < 4 ? (size_t)nq : 4);
     if(picked >= SCREEN0) {                 /* PFIX4: a screen or a hint */
         cat_screen_t const *sc = &screens[picked - SCREEN0];
         if(sc->kind == SC_TYPE) m2_insert_string(c, sc->l2);       /* NOV0FIX1: cosec( */

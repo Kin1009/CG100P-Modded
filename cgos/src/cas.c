@@ -683,6 +683,7 @@ cx c_fn(int f, cx a)
 }
 
 cx c_raw(int type, cx const *v, int n) { return mk(type, 0, n, v); }
+cx c_fn_raw(int f, cx a) { return mk(C_FN, f, 1, &a); }     /* NOV1FIX3: cos(2pi) kept as written (the limits put in) */
 cx c_rel(int kind, cx a, cx b) { cx v[2] = { a, b }; return mk(C_REL, kind, 2, v); }
 cx c_list(cx const *v, int n) { return mk(C_LIST, 0, n, v); }
 

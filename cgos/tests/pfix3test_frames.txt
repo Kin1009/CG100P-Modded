@@ -1,16 +1,16 @@
-Q14 integrate typed: Casio value, the area line f2850033dd12fd8f
-Q14 integrate typed, FORMAT: decimals 20b734b6d7dfed09
-Q14 integrate typed, Working: the area lines e5422c633570aca7
-Q14 integral template: the area line 141b41d1485200ba
-Q14 integral template rad 2ed161f5fab10e93
-Q14 integral template, FORMAT: decimals 8659e2155b3618e0
-Q14 integral template, FORMAT twice: exact again 141b41d1485200ba
-Q14 integral template, Working 10148f7ce6c4c8e1
+Q14 integrate typed: Casio value, the area line 948040d8ca40d730
+Q14 integrate typed, FORMAT: decimals 927c31ce4ec27423
+Q14 integrate typed, Working: the area lines 2e36aab55a32ad0a
+Q14 integral template: no area line (not asked) aa86d72ae4ae9ff0
+Q14 integral template rad: no area line e8fff7800ba087ca
+Q14 integral template, FORMAT: decimals, no area a11c47a9ad6af769
+Q14 integral template, FORMAT twice: no area aa86d72ae4ae9ff0
+Q14 integral template, Working: the limits, no area 2fccad87784f6056
 integral template + off: Casio only e616d4528858f2d6
 integral template, no crossing: no area line 349e3f272a84c9e1
-Q14 By Parts with limits: the area line c7394d6b93d55284
-Q14 By Parts working: the area lines 837bcc8f3770c0b6
-By Substitution with limits: the area line 8664c4c3629c2b3f
+Q14 By Parts with limits: no area line 5ea96d2281338a40
+Q14 By Parts working: no area lines 603d473f4c74f883
+By Substitution with limits: no area line 0c8da2b156f449bf
 Q14 Graph Solve integral dx: both parts, the area 2a658043d1ddcc9b
 Q14 Graph Solve integral dx deg 140bc17e71e746dc
 Graph Solve integral dx x^2-1, 0 to 3 ed49f6faeef4682c

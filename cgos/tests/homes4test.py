@@ -218,7 +218,7 @@ TEXTS = {
     'show that popup': ['Show That', 'Identity Check'],
     'show that setup': ['Start:', 'Target:'],
     'show that shown': ['Start:'],
-    'show that not equal': ['They differ at'],
+    'show that not equal': ['True only for some x', 'Solution: x=0'],     # NOV1FIX3: not an identity: solved as an equation
     'identity check setup': ['Left side:', 'Right side:'],
     'a+bi tools': ['Complex Series', 'CG100+ Help'],
     'complex series popup': ['Geometric', 'With nCr'],
