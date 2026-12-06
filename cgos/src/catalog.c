@@ -880,6 +880,10 @@ static int search_score(int i, char const *q)
     return w >= 2 ? 3 : k >= 2 ? 4 : w ? 5 : k ? 6 : 255;
 }
 
+/* EX1: a question's word whose tool would otherwise come below a command that only has the word inside its
+   name ("area under the curve": parea() matched "area" first): the item to list first */
+static struct { char const *word, *item; } const topic_first[] = { { "area", "integrate()" } };
+
 /* The items that answer q, best first; equally good: CG100+'s commands, then All's lists in their order */
 static int search_fill(char const *q, uint16_t *found)
 {
@@ -887,6 +891,10 @@ static int search_fill(char const *q, uint16_t *found)
     int n = 0;
     for(int i = 0; i < CAT_ITEMS; i++)
         score[i] = (i >= cat_letter[27] && i < CAT_ALG_FIRST) ? 255 : *q ? search_score(i, q) : 0;
+    for(unsigned t = 0; t < sizeof topic_first / sizeof *topic_first; t++)
+        if(strlen(q) >= 3 && !strncmp(topic_first[t].word, q, strlen(q)))
+            for(int i = CAT_ALG_FIRST; i < CAT_ITEMS; i++)
+                if(score[i] < 255 && !strcmp(item_label(i), topic_first[t].item)) score[i] = 0;
     for(int s = 0; s < SCORES; s++) {
         /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
         for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind != SC_SAY && s < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);

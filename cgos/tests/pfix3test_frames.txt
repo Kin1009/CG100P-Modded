@@ -1,10 +1,10 @@
 Q14 integrate typed: Casio value, the area line 52f35ce3fbb81159
 Q14 integrate typed, FORMAT: decimals 91484bc3065cc57d
 Q14 integrate typed, Working: the area lines be1bee117416678c
-Q14 integral template: the area line 720080a833c8abb8
-Q14 integral template rad a90df5eda2acdc9b
+Q14 integral template: the area line db1325e63e7d5ed5
+Q14 integral template rad 61141efa338ce95a
 Q14 integral template, FORMAT: decimals 48b2a6c759d4d974
-Q14 integral template, FORMAT twice: exact again 720080a833c8abb8
+Q14 integral template, FORMAT twice: exact again db1325e63e7d5ed5
 Q14 integral template, Working 44af27661012c733
 integral template + off: Casio only e616d4528858f2d6
 integral template, no crossing: no area line 52346a21bb30de17
