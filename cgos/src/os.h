@@ -56,6 +56,14 @@ int os_key_wait_timeout(int ms);
 #define key_wait_timeout(ms) os_key_wait_timeout(ms)
 #endif
 
+/* INP1 (keywait.c): SHIFT then AC = OFF from any screen. os_key_filter() takes
+   every key (the simulator's too); os_cur_app is set by main.c's loop */
+extern int os_cur_app;
+int os_key_filter(int k);
+void os_power_off(void);
+int os_resume_app(void);
+void home_select(int app);
+
 /* A new screen: black panel, white frame. Every screen starts with it. */
 void os_clear(void);
 /* A 384-wide bar image at row y, over the frame's width: columns before
