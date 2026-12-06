@@ -16,6 +16,7 @@ int main(void)
 {
     if(!cg_init())
         return 1;
+    cg_tick_ms(OS_TICK_MS);   /* BAT1: 62.5 wake-ups a second instead of 250 (os.h) */
     int rc = 0;
     calc_load_settings();
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */

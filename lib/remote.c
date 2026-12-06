@@ -21,15 +21,85 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <gint/defs/timeout.h>
+#include <gint/clock.h>
+#include <gint/mpu/usb.h>
 #include "backlight.h"
 #include "putrecv.h"
 
 static bool g_open;
+/* BAT1: the link was asked for (cg_remote_start), so it is kept open while a
+   cable is in, and looked for again while none is */
+static bool g_want;
+static uint32_t g_check;        /* cg_ms() of the next look (cg_remote_idle) */
+static uint32_t g_since;        /* when it was opened */
+#define REMOTE_PROBE_MS  10000  /* no cable: look again after this long */
+#define REMOTE_HOST_MS   30000  /* a cable but no host: let it go after this long... */
+#define REMOTE_NOHOST_MS 60000  /* ... and look again after this long */
 static char g_putlast[64] = "putstat none";
 static bool g_putlast_read;
 uint8_t cg_remote_rows[12];   /* same layout as the matrix rows in keys.c */
 
+static bool link_open(void);
+
 bool cg_remote_start(void)
+{
+    g_want = true;
+    g_check = cg_ms() + 1000;
+    return link_open();
+}
+
+static void link_close(void)
+{
+    if(g_open)
+        usb_close();
+    g_open = false;
+    memset(cg_remote_rows, 0, sizeof cg_remote_rows);
+}
+
+/* VBUS, read from the USB module (valid while it is powered: the link open) */
+static bool vbus(void)
+{
+    return SH7305_USB.INTSTS0.VBSTS != 0;
+}
+
+/* BAT1: from cg_idle(), so only while the add-in waits for keys */
+void cg_remote_idle(void)
+{
+    if(!g_want)
+        return;
+    uint32_t now = cg_ms();
+    if((int32_t)(now - g_check) < 0)
+        return;
+    if(g_open) {
+        if(!vbus()) {                       /* no cable (or it was pulled out) */
+            link_close();
+            g_check = now + REMOTE_PROBE_MS;
+        }
+        else if(usb_is_open())              /* a host: keep it */
+            g_check = now + 1000;
+        else if((int32_t)(now - g_since) >= REMOTE_HOST_MS) {
+            link_close();                   /* a charger, or a host that never came */
+            g_check = now + REMOTE_NOHOST_MS;
+        }
+        else
+            g_check = now + 1000;
+        return;
+    }
+    /* closed: open for a moment to read VBUS */
+    if(!link_open()) {
+        g_check = now + REMOTE_PROBE_MS;
+        return;
+    }
+    sleep_us(10000);
+    if(!vbus()) {
+        link_close();
+        g_check = cg_ms() + REMOTE_PROBE_MS;
+        return;
+    }
+    g_check = cg_ms() + 1000;
+}
+
+static bool link_open(void)
 {
     if(g_open)
         return true;
@@ -43,15 +113,14 @@ bool cg_remote_start(void)
     usb_interface_t const *interfaces[] = { &usb_ff_bulk, NULL };
     /* Does not wait for a host: with no cable this returns at once */
     g_open = (usb_open(interfaces, GINT_CALL_NULL) == 0);
+    g_since = cg_ms();
     return g_open;
 }
 
 void cg_remote_stop(void)
 {
-    if(g_open)
-        usb_close();
-    g_open = false;
-    memset(cg_remote_rows, 0, sizeof cg_remote_rows);
+    g_want = false;
+    link_close();
 }
 
 bool cg_remote_connected(void)

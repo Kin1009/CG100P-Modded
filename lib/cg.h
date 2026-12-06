@@ -28,9 +28,21 @@ extern bool cg_trace;
 /* Waits for all keys to be released and stops the clock. Call before
    returning from main(). */
 void cg_quit(void);
-/* Milliseconds since cg_init() (4 ms steps; pauses during file access). */
+/* Milliseconds since cg_init() (one step per tick: 4 ms unless cg_tick_ms()
+   changed it; pauses during file access). */
 uint32_t cg_ms(void);
 void cg_sleep_ms(int ms);
+/* BAT1: the clock's tick, in ms (4 by default: 250 wake-ups a second). Every
+   tick wakes the CPU, so an add-in that waits for keys most of the time can
+   slow it: CG100+ uses 16. 0 = back to 4. */
+void cg_tick_ms(int ms);
+/* BAT1: sleep until the clock's next tick (the CPU sleeps in between).
+   key_wait() and key_wait_timeout() wait this way, one key scan per tick.
+   It also looks after the remote link (closed while no cable is in). */
+void cg_idle(void);
+/* BAT1: send only this box of the VRAM to the display (corners included),
+   e.g. a blinking cursor, instead of the whole frame with dupdate(). */
+void cg_update_rect(int x0, int y0, int x1, int y1);
 /* "02.20.0000" */
 char const *cg_os_version(void);
 /* Free heap in bytes (malloc can give about this much in total). */
@@ -46,7 +58,11 @@ void cg_kill_chord(bool enabled);
 /* With the calculator on USB, `cg100-remote` on the laptop takes screenshots
    and presses keys in the running add-in. cg_init() opens the link unless
    cg_remote is set to false first; cg_quit() closes it. Key presses arrive
-   through keys_update() / key_wait() like real ones. */
+   through keys_update() / key_wait() like real ones.
+   BAT1: the USB module draws current while open, so the link only stays open
+   while a cable is in (VBUS). With none, cg_idle() closes it and looks for a
+   cable again every 10 s (it opens it for 10 ms to read VBUS); a cable with
+   no host on it is let go after 30 s and looked at again a minute later. */
 extern bool cg_remote;
 bool cg_remote_start(void);
 /* One block of cg100-remote's LZ format; returns the unpacked size or -1 */

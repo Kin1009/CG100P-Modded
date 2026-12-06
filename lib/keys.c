@@ -139,7 +139,7 @@ int key_wait_timeout(int ms)
             return g_rep_code;
         if((int)(cg_ms() - t0) >= ms)
             return -1;
-        cg_sleep_ms(8);
+        cg_idle();          /* BAT1: asleep until the clock's next tick */
     }
 }
 
@@ -152,7 +152,7 @@ int key_wait(void)
             return code;
         if(g_rep_fire)
             return g_rep_code;
-        cg_sleep_ms(8);
+        cg_idle();
     }
 }
 
