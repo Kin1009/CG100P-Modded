@@ -462,6 +462,22 @@ static cx by_partial_fractions(cx f, int s)
 
 static bool is_poly(cx a, int s) { cx c[PFD + 1]; return !c_free_of(a, s) && cas_poly(a, s, c, PFD) >= 0; }
 
+static cx parts_V, parts_T, parts_rest;    /* NOV2FIX2: the last by-parts (u = ln): v, u and the integral left */
+static bool parts_top;                    /* NOV2FIX2: the integral was done by parts as a whole (F(x) as written) */
+static bool ln_product(cx f, int s)
+{
+    if(c_type(f) != C_MUL) return false;
+    int ln = 0, sum = 0;
+    for(int i = 0; i < c_n(f); i++) {
+        cx x = c_arg(f, i);
+        if(c_free_of(x, s)) continue;
+        if(is_poly(x, s)) { sum += c_type(x) == C_ADD; continue; }
+        if(c_type(x) == C_FN && c_kind(x) == F_LN) ln++;
+        else return false;
+    }
+    return ln == 1 && sum;
+}
+
 static cx by_parts(cx f, int s)
 {
     cx P = ONE, T = 0;
@@ -487,9 +503,13 @@ static cx by_parts(cx f, int s)
         if(!rest) rest = integ(du = c_mul(cas_diff(T, s), V), s);
         if(!rest) { wlog = me; return 0; }
         if(me) {
-            cas_work("By parts: u=", T); cas_work("dv/dx=", P); cas_work("v=", V);
-            cas_work("uv - \xe6\xbb" "" "v(du/dx)dx, with v(du/dx)=", du);
+            /* NOV2FIX2: u, dv/dx, du/dx, v, then uv - the integral left, as the mark scheme sets it up */
+            cas_work("By parts: u=", T); cas_work("dv/dx=", P); cas_work("du/dx=", cas_diff(T, s)); cas_work("v=", V);
+            bool br = c_type(V) == C_ADD;
+            cas_work_text("", br ? "uv - \xe6\xbb" "v(du/dx)dx=(\x06" "0)\x06" "1-\xe6\xbb(\x06" "2)dx"
+                                 : "uv - \xe6\xbb" "v(du/dx)dx=\x06" "0\x06" "1-\xe6\xbb(\x06" "2)dx", (cx[]){ V, T, du }, 3);
         }
+        parts_V = V; parts_T = T; parts_rest = rest;   /* NOV2FIX2: F(x) shown as (x^2-8x)ln x - ... */
         return c_sub(c_mul(T, V), rest);
     }
     wlog = me;
@@ -560,6 +580,9 @@ static cx integ(cx f, int s)
         if((r = exp_trig(f, s))) { if(!method) method = "Parts, twice"; if(wlog) { wlog = false; cas_work("By parts twice (the integral comes back)", 0); } break; }
         if((r = by_substitution(f, s))) { if(!method) method = "Substitution"; break; }
         cas_error = e0;
+        /* NOV2FIX2: a polynomial times ln (or an inverse trig): by parts, not expanded and term by term */
+        if(depth == 1 && ln_product(f, s) && (r = by_parts(f, s))) { if(!method) method = "Parts"; parts_top = true; break; }
+        cas_error = e0;
         cx g = cas_expand(f), nu_, de_;
         split_frac(f, &nu_, &de_);
         bool rational = !c_free_of(de_, s);            /* a fraction: partial fractions first */
@@ -613,6 +636,7 @@ cx cas_partfrac(cx f, int s)
 {
     depth = 0;
     method = NULL;
+    parts_top = false;
     wlog = true;
     pf_only = true;
     int e0 = cas_error;
@@ -638,6 +662,7 @@ cx cas_integrate(cx f, int s)
 {
     depth = 0;
     method = NULL;
+    parts_top = false;
     wlog = true;
     int e0 = cas_error;
     cx F = integ(f, s);
@@ -1044,13 +1069,81 @@ void cas_work_limits(cx F, int s, cx lo, cx hi)
         cas_work_mark_asis();
         return;
     }
-    char t[60];
+    char t[80];
     snprintf(t, sizeof t, "F(\x06" "0)-F(\x06" "1)=%s\x06" "2%s-%s\x06" "3%s",
              c_type(b) == C_ADD ? "(" : "", c_type(b) == C_ADD ? ")" : "", c_type(a) == C_ADD ? "(" : "", c_type(a) == C_ADD ? ")" : "");
     cas_work_text("", t, (cx[]){ hi, lo, b, a }, 4);
     cas_work_mark_asis();
 }
 
+
+/* NOV2FIX2: a sum written term by term as Working text (cas_show sorts sums): each term's ref from ref[*nr],
+   "-" before a negative one; first: no "+" before the first */
+static void sum_text(cx A, char *t, int size, cx *ref, int *nr, bool first)
+{
+    int n = c_type(A) == C_ADD ? c_n(A) : 1, len = strlen(t), k = 0;
+    for(int pass = 0; pass < 2; pass++)         /* the positive terms first */
+        for(int i = 0; i < n && *nr < CAS_WORK_REFS && len < size - 4; i++) {
+            cx x = c_type(A) == C_ADD ? c_arg(A, i) : A;
+            bool neg = cas_eval(x, (double[S_COUNT]){ [0 ... S_COUNT - 1] = 1.5 }) < 0;
+            if(neg != pass) continue;
+            if(neg) x = c_neg(x);
+            len += snprintf(t + len, size - len, "%s\x06%c", neg ? "-" : first && !k ? "" : "+", '0' + *nr);
+            ref[(*nr)++] = x;
+            k++;
+        }
+}
+
+/* NOV2FIX2: (33-64ln 2)/2 as 33/2-32ln(2): a number times a sum, multiplied out, a positive term first (raw) */
+static cx split_sum(cx A)
+{
+    if(!A || c_type(A) != C_MUL) return A;
+    cx sum = 0, k = ONE;
+    for(int i = 0; i < c_n(A); i++) {
+        cx x = c_arg(A, i);
+        if(c_type(x) == C_ADD && !sum) sum = x; else k = c_mul(k, x);
+    }
+    if(!sum || c_n(sum) > 8) return A;
+    cx pos[8], neg[8];
+    int np = 0, nn = 0;
+    for(int i = 0; i < c_n(sum); i++) {
+        cx t = c_mul(k, c_arg(sum, i));
+        if(cas_eval(t, NULL) < 0) neg[nn++] = t; else pos[np++] = t;
+    }
+    for(int i = 0; i < nn; i++) pos[np++] = neg[i];
+    return c_raw(C_ADD, pos, np);
+}
+
+/* NOV2FIX2: F(b)-F(a) for a by-parts F, each end as put in: F(4)-F(1)=(-16ln(4)+24)-15/2 */
+static cx parts_end(cx F, int s, cx at)
+{
+    cx full = cas_simplify(cas_subst(F, s, at));
+    int64_t p, q;
+    if(c_rational(full, &p, &q)) return full;
+    cx v = cas_simplify(cas_subst(parts_V, s, at)), r = cas_simplify(cas_subst(c_neg(parts_rest), s, at));
+    cx t = c_type(parts_T) == C_FN ? c_fn_raw(c_kind(parts_T), cas_simplify(cas_subst(c_arg(parts_T, 0), s, at))) : cas_subst_raw(parts_T, s, at);
+    cx k[2];
+    int n = 0;
+    if(!c_is(v, 0)) k[n++] = c_is(v, 1) ? t : c_raw(C_MUL, (cx[]){ v, t }, 2);
+    if(!c_is(r, 0)) k[n++] = r;
+    return n == 2 ? c_raw(C_ADD, k, 2) : n ? k[0] : ZERO;
+}
+static void parts_limits(cx F, int s, cx lo, cx hi)
+{
+    int e0 = cas_error;
+    cx b = parts_end(F, s, hi), a = parts_end(F, s, lo);
+    if(cas_error || !a || !b) { cas_error = e0; return; }
+    int64_t p, q;
+    bool ab = c_type(a) == C_ADD || (c_rational(a, &p, &q) && p < 0);
+    char t[60];
+    cx tot = split_sum(cas_simplify(c_sub(cas_subst(F, s, hi), cas_subst(F, s, lo)))), ref[CAS_WORK_REFS] = { hi, lo, b, a };
+    int n = 4;
+    snprintf(t, sizeof t, "F(\x06" "0)-F(\x06" "1)=%s\x06" "2%s-%s\x06" "3%s=",
+             c_type(b) == C_ADD ? "(" : "", c_type(b) == C_ADD ? ")" : "", ab ? "(" : "", ab ? ")" : "");
+    sum_text(tot, t, sizeof t, ref, &n, true);
+    cas_work_text("", t, ref, n);
+    cas_work_mark_asis();
+}
 
 cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
 {
@@ -1119,7 +1212,16 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
             cas_work("For", c_rel(R_LT, c_rel(R_LT, bp[j], c_sym(s)), bp[j + 1]));
             cas_work("the function is", g);
         }
-        cas_work("F(x)=", F);
+        bool pt = parts_top && !na && parts_V && parts_T;
+        if(pt) {                                    /* NOV2FIX2: F(x)=(x^2-8x)ln(x)-x^2/2+8x, as by parts gives it */
+            cx nr = c_neg(parts_rest), ref[CAS_WORK_REFS] = { parts_V, parts_T };
+            char t[80];
+            int n = 2;
+            snprintf(t, sizeof t, c_type(parts_V) == C_ADD ? "F(x)=(\x06" "0)\x06" "1" : "F(x)=\x06" "0\x06" "1");
+            if(!c_is(nr, 0)) sum_text(nr, t, sizeof t, ref, &n, false);
+            cas_work_text("", t, ref, n);
+        }
+        else cas_work("F(x)=", F);
         cx end[2];
         for(int k = 0; k < 2; k++) {
             cx at = bp[j + k];
@@ -1132,7 +1234,8 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
             }
             else end[k] = cas_subst(F, s, at);
         }
-        if(!isinf(bx[j]) && !isinf(bx[j + 1]) && !(na && nb > 2)) cas_work_limits(F, s, bp[j], bp[j + 1]);    /* NOV0FIX3 */
+        if(pt && !isinf(bx[j]) && !isinf(bx[j + 1])) parts_limits(F, s, bp[j], bp[j + 1]);
+        else if(!isinf(bx[j]) && !isinf(bx[j + 1]) && !(na && nb > 2)) cas_work_limits(F, s, bp[j], bp[j + 1]);    /* NOV0FIX3 */
         cx piece = cas_simplify(c_sub(end[1], end[0]));
         if(piece && !cas_error) piece = cas_simplify(cas_tidy(piece));
         if(cas_error || !piece) return 0;
@@ -1155,6 +1258,18 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
     }
     cas_work(na && nb > 2 ? "Total=" : "F(b)-F(a)=", total);
     if(!na && !ia && !ib) cas_area_check(f, s, lastF, lo, hi);     /* PFIX3: the area when f crosses the x-axis */
+    /* NOV2FIX2: negative with the curve under the axis all the way: the area is minus it (in the Working only) */
+    if(!na && !ia && !ib && !cas_area_n && cas_eval(total, NULL) < 0) {
+        bool below = true;
+        for(int k = 1; k < 200 && below; k++) { double v = ival(f, s, a + (b - a) * k / 200); if(v > 1e-12) below = false; }
+        if(below) {
+            cx A = split_sum(cas_simplify(c_neg(total))), ref[CAS_WORK_REFS];
+            char t[80] = "Negative: the region is below the x-axis, so Area=";
+            int n = 0;
+            sum_text(A, t, sizeof t, ref, &n, true);
+            if(!cas_error) cas_work_text("", t, ref, n);
+        }
+    }
     *status = 0;
     return total;
 }

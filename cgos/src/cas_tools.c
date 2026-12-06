@@ -1633,6 +1633,37 @@ cx cas_firstp(cx f, int s)
 
 #include <stdio.h>
 /* p(a): 0 means (x - a) is a factor (qx - p for a = p/q). *rem: p(a) */
+/* NOV2FIX2: p as a sum of c x^k with each c as typed (a product kept, 2(B+2)); false when it is not that */
+static bool fthm_terms(cx p, int s, cx *tc, int deg)
+{
+    int n = c_type(p) == C_ADD ? c_n(p) : 1;
+    for(int i = 0; i < n; i++) {
+        cx x = c_type(p) == C_ADD ? c_arg(p, i) : p, fs[8];
+        int nf = c_type(x) == C_MUL ? c_n(x) : 1, m = 0, k = 0;
+        for(int j = 0; j < nf; j++) {
+            cx f = c_type(x) == C_MUL ? c_arg(x, j) : x;
+            int64_t e;
+            if(c_free_of(f, s)) { if(m == 8) return false; fs[m++] = f; }
+            else if(c_type(f) == C_SYM && c_kind(f) == s) k += 1;
+            else if(c_type(f) == C_POW && c_type(c_arg(f, 0)) == C_SYM && c_kind(c_arg(f, 0)) == s && c_integer(c_arg(f, 1), &e) && e > 0) k += (int)e;
+            else return false;
+        }
+        if(k > deg || tc[k]) return false;
+        tc[k] = !m ? ONE : m == 1 ? fs[0] : c_raw(C_MUL, fs, m);
+    }
+    return true;
+}
+
+/* a coefficient with a letter factorised, as it is typed: 2B+4 is 2(B+2) */
+static cx fthm_coef(cx ck)
+{
+    if(!ck || cas_main_symbol(ck) < 0 || c_type(ck) != C_ADD) return ck;
+    int e0 = cas_error;
+    cx f = cas_factor(ck);
+    if(!f || cas_error) { cas_error = e0; return ck; }
+    return f;
+}
+
 int cas_factorthm(cx p, int s, cx a, cx *rem)
 {
     /* CQ1: the factor as printed (x-1, x+3, 2x-1): the value that makes it 0 */
@@ -1661,9 +1692,13 @@ int cas_factorthm(cx p, int s, cx a, cx *rem)
         cx c[10], ref[CAS_WORK_REFS];
         int deg = cas_poly(p, s, c, 8), nr = 0, len = 0;
         char t[100];
+        /* NOV2FIX2: each coefficient as typed (2(B+2), not 2B+4) when p is a sum of terms c x^k */
+        cx tc[10] = { 0 };
+        bool typed = deg >= 1 && deg <= 8 && fthm_terms(p, s, tc, deg);
         ref[nr++] = a;
         for(int k = deg; k >= 0 && deg >= 1 && nr < CAS_WORK_REFS - 1 && len < 80; k--) {
-            cx ck = cas_simplify(c[k]);
+            cx ck = fthm_coef(typed ? tc[k] : cas_simplify(c[k]));
+            if(!ck) continue;
             if(cas_error || c_is(ck, 0)) continue;
             bool neg = cas_eval(ck, NULL) < 0;
             cx mag = neg ? cas_simplify(c_neg(ck)) : ck;
@@ -1677,10 +1712,53 @@ int cas_factorthm(cx p, int s, cx a, cx *rem)
             t[len] = 0;
             ref[nr++] = v;
             cas_work_text(fl, t, ref, nr);
+            /* NOV2FIX2: the powers worked out, letters kept: = -8+4(B+2)-4(B+2)+8 = 0 */
+            nr = 0; len = 0;
+            t[len++] = '=';
+            for(int k = deg; k >= 0 && nr < CAS_WORK_REFS - 1 && len < 80; k--) {
+                cx ck = fthm_coef(typed ? tc[k] : cas_simplify(c[k]));
+                if(!ck || c_is(ck, 0)) continue;
+                cx kn = ONE, rest[8];
+                int nrest = 0;
+                int nf = c_type(ck) == C_MUL ? c_n(ck) : 1;
+                for(int i = 0; i < nf; i++) {
+                    cx f = c_type(ck) == C_MUL ? c_arg(ck, i) : ck;
+                    int64_t pp, qq;
+                    if(c_rational(f, &pp, &qq) || nrest == 8) kn = c_mul(kn, f); else rest[nrest++] = f;
+                }
+                cx ev = cas_simplify(c_mul(kn, c_powi(a, k)));
+                if(c_is(ev, 0)) { continue; }
+                bool neg = cas_eval(ev, NULL) < 0;
+                cx mag = neg ? cas_simplify(c_neg(ev)) : ev, term;
+                if(!nrest) term = mag;
+                else {
+                    cx fs[9];
+                    int m = 0;
+                    if(!c_is(mag, 1)) fs[m++] = mag;
+                    for(int i = 0; i < nrest; i++) fs[m++] = rest[i];
+                    term = m == 1 ? fs[0] : c_raw(C_MUL, fs, m);
+                }
+                if(neg) t[len++] = '-'; else if(len > 1) t[len++] = '+';
+                ref[nr] = term; t[len++] = 6; t[len++] = (char)('0' + nr++);
+            }
+            t[len++] = '='; t[len++] = 6; t[len++] = (char)('0' + nr);
+            t[len] = 0;
+            ref[nr++] = v;
+            if(nr > 2 && !cas_error) { cas_work_text("", t, ref, nr); cas_work_mark_asis(); }
         }
         cas_error = cas_error == CAS_MATH && deg < 1 ? 0 : cas_error;
     }
     cas_work(fl, v);
+    int other = -1;                         /* NOV2FIX2: a letter besides x left in f: 0 for every value of it */
+    for(int k = 0; k < 26 && other < 0; k++) if(k != s && !c_free_of(p, k)) other = k;
+    if(c_is(v, 0) && other >= 0) {
+        char t[120];
+        size_t fl_n = strlen(fl);
+        memcpy(t, fl, fl_n);
+        strcpy(t + fl_n - 1, "=0 for every \x06" "0, so (\x06" "1) is a factor for all values of \x06" "0");
+        cas_work_text("", t, (cx[]){ c_sym(other), fac }, 2);
+        return 1;
+    }
     if(c_is(v, 0)) { cas_work("f=0, so by the factor theorem this is a factor:", fac); return 1; }
     cas_work("Not 0, so not a factor. The remainder is", v);
     return 0;

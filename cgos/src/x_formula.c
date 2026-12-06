@@ -1907,6 +1907,7 @@ int xf_solve_sym(int form, double const *known, char const *const *text, uint16_
 
 #include "equation.h"
 #include "eqapp.h"
+#include "working.h"
 #include <stdio.h>
 
 extern bopti_image_t img_eq_execute;
@@ -1969,8 +1970,162 @@ static double asked[XF_MAXF];           /* the values it was solved from */
 static int nsols, sol_at;
 
 /* "s=" at x; returns where the value goes */
+/* NOV2FIX2: Arithmetic Series' optional top row "First terms=": the terms the question prints, commas between,
+   letters allowed (2x+5, 5x+1, 6x+7). Equal differences give the letter; a and d are filled from the terms.
+   Its lines lead the Working (and are the result when nothing else is asked). Row -1 of the form. */
+static expr_t *ap_terms;
+static expr_t **terms_rows;             /* its lines, drawn */
+static int terms_n;
+static bool terms_only;                 /* the result is the terms' lines alone */
+static bool work_joined;
+static int terms_count;                 /* how many terms were typed */
+#define TOP_ROW (form->f == ap_f ? -1 : 0)
+
+static void terms_free(void)
+{
+    for(int i = 0; i < terms_n; i++) m2_free(terms_rows[i]);
+    free(terms_rows);
+    terms_rows = NULL;
+    terms_n = 0;
+}
+
+/* the line's top-level commas cut it into terms (at most max) */
+static int split_terms(char *s, char **part, int max)
+{
+    int n = 0, depth = 0;
+    part[n++] = s;
+    for(; *s; s++) {
+        if(*s == '(' || *s == '{' || *s == '[') depth++;
+        else if(*s == ')' || *s == '}' || *s == ']') depth--;
+        else if(*s == ',' && !depth) { *s = 0; if(n == max) return -1; part[n++] = s + 1; }
+    }
+    return n;
+}
+
+/* the terms' lines (cas_work); *a, *d the first term and the difference (NAN: none). NULL, or what is wrong */
+static char const *terms_work(double *a, double *d)
+{
+    char buf[160], *p[6];
+    m2_to_ascii(ap_terms, buf, sizeof buf);
+    int m = split_terms(buf, p, 6);
+    if(m < 0) return "Type up to 6 terms";
+    terms_count = m;
+    cx t[6], v[6];
+    for(int k = 0; k < m; k++) {
+        if(!*p[k]) return "Check the terms";
+        t[k] = cas_parse(p[k]);
+        if(!t[k] || cas_error) return "Check the terms";
+    }
+    cx all = c_sum(t, m);
+    int sym = xf_has_letters(all) ? cas_main_symbol(all) : -1;
+    if(m == 1) {                        /* one number: the first term a (nov0's keys: -7 here, then d) */
+        if(sym >= 0) return "With a letter, type\n3 terms";
+        *a = cas_eval(t[0], NULL);
+        return isfinite(*a) ? NULL : "Check the terms";
+    }
+    if(sym >= 0) {
+        if(m < 3) return "With a letter, type\n3 terms";
+        cas_work_text("", "\x06" "1-(\x06" "0)=\x06" "2-(\x06" "1)", t, 3);
+        cx L = cas_expand(c_sub(t[1], t[0])), R = cas_expand(c_sub(t[2], t[1]));
+        cas_work_text("", "\x06" "0=\x06" "1", (cx[]){ L, R }, 2);
+        if(c_is(cas_expand(c_sub(L, R)), 0)) { cas_work_text("", "Equal for every value", NULL, 0); return "Equal differences\nfor every value"; }
+        cx s = cas_solve(c_rel(R_EQ, L, R), sym);
+        int ns = !s || cas_error ? 0 : c_type(s) == C_LIST ? c_n(s) : 1;
+        if(!ns) { cas_work_text("", "No value makes them equal", NULL, 0); return "No value makes\nthe differences equal"; }
+        if(ns > 1) {
+            cx r[4];
+            for(int k = 0; k < ns && k < 4; k++) r[k] = c_rel(R_EQ, c_sym(sym), c_arg(s, k));
+            cas_work_text("", ns == 2 ? "\x06" "0 or \x06" "1" : "\x06" "0, \x06" "1, \x06" "2", r, ns < 3 ? ns : 3);
+            return "More than one value:\nsee TOOLS > Show Working";
+        }
+        if(c_type(s) == C_LIST) s = c_arg(s, 0);
+        cx r = c_rel(R_EQ, c_sym(sym), s);
+        cas_work_text("", "\x06" "0 (the only solution)", &r, 1);
+        for(int k = 0; k < m; k++) v[k] = cas_simplify(cas_subst(t[k], sym, s));
+        char txt[64];
+        int len = snprintf(txt, sizeof txt, "Terms: ");
+        for(int k = 0; k < m; k++) len += snprintf(txt + len, sizeof txt - len, k ? ", \x06%c" : "\x06%c", '0' + k);
+        cas_work_text("", txt, v, m);
+    }
+    else for(int k = 0; k < m; k++) v[k] = t[k];
+    cx A = v[0], D = cas_simplify(c_sub(v[1], v[0]));
+    for(int k = 2; k < m; k++)
+        if(c_cmp(cas_simplify(c_sub(v[k], v[k - 1])), D)) {
+            cas_work_text("", "\x06" "0-\x06" "1 is not \x06" "2-\x06" "3", (cx[]){ v[k], v[k - 1], v[1], v[0] }, 4);
+            return "Not arithmetic: the\ndifferences are not equal";
+        }
+    if(sym < 0) cas_work_text("", "d=\x06" "0-\x06" "1=\x06" "2", (cx[]){ v[1], v[0], D }, 3);
+    cas_work_text("", "a=\x06" "0, d=\x06" "1", (cx[]){ A, D }, 2);
+    *a = cas_eval(A, NULL);
+    *d = cas_eval(D, NULL);
+    if(!isfinite(*a) || !isfinite(*d)) { *a = *d = NAN; return "Check the terms"; }
+    return NULL;
+}
+
+/* the terms' lines made rows (terms_rows); a and d filled. NULL, or what is wrong */
+static char const *terms_run(void)
+{
+    terms_free();
+    if(!ap_terms || m2_empty(ap_terms) || !cas_init(0, 0, 0)) return NULL;
+    cas_reset();
+    cas_work_reset();
+    double a = NAN, d = NAN;
+    terms_count = 0;
+    char const *why = terms_work(&a, &d);
+    cas_show_lower = true;
+    cas_render_work();
+    cas_show_lower = false;
+    terms_rows = cas_work_rows;
+    terms_n = cas_work_nrows;
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    cas_work_reset();
+    if(why) return why;
+    for(int i = 0; i < 2; i++) {
+        double v = i ? d : a;
+        if(!isfinite(v)) continue;
+        if(cs[i]) m2_free(cs[i]);
+        cs[i] = NULL;
+        cv[i] = v;
+    }
+    return NULL;
+}
+
+/* NOV2FIX2: n from a Sum that is no whole number: "S133=98553<100000<S134=100031, so N=133" (false: none) */
+static double nw_val(int i);
+static int sub_num(char *out, int size, int n)
+{
+    char dg[12];
+    snprintf(dg, sizeof dg, "%d", n);
+    int sl = 0;
+    for(char const *p = dg; *p && sl < size - 3; p++) sl += snprintf(out + sl, size - sl, *p == '1' ? "\xe5\xd1" : "\xe7%c", *p);
+    return sl;
+}
+static bool ap_n_line(char *t, int size)
+{
+    if(form->f != ap_f || !nsols || isnan(asked[4]) || !isnan(asked[2])) return false;
+    double a = nw_val(0), d = nw_val(1), S = asked[4], n = sols[sol_at][2];
+    if(!isfinite(a) || !isfinite(d) || !isfinite(n) || n < 1 || n > 1e9 || fabs(n - round(n)) < 1e-9) return false;
+    int k = (int)floor(n);
+    double s0 = k / 2.0 * (2 * a + (k - 1) * d), s1 = (k + 1) / 2.0 * (2 * a + k * d);
+    bool up = s0 < S && S < s1, down = s0 > S && S > s1;
+    if(!up && !down) return false;
+    char v0[32], v1[32], vs[32];
+    ev_num_text(s0, 10, '\x87', v0, sizeof v0);
+    ev_num_text(s1, 10, '\x87', v1, sizeof v1);
+    ev_num_text(S, 10, '\x87', vs, sizeof vs);
+    char const *rel = up ? "<" : ">";
+    int len = snprintf(t, size, "S");
+    len += sub_num(t + len, size - len, k);
+    len += snprintf(t + len, size - len, "=%s%s%s%sS", v0, rel, vs, rel);
+    len += sub_num(t + len, size - len, k + 1);
+    snprintf(t + len, size - len, "=%s, so N=%d", v1, k);
+    return true;
+}
+
 static int put_name(int x, int y, uint16_t fg, int i)
 {
+    if(i < 0) return eq_put(x, y, OSF_MATH, fg, "First terms=");
     /* a narrow subscript (wherever it is in the name) takes 6 px less */
     char const *name = form->f == ap_f ? ap_l[i] : form->f == gp_f ? gp_l[i] : form->f[i].name;     /* NOV0FIX2 */
     char part[24];
@@ -2077,14 +2232,15 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
 {
     eq_blank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, form->title);
-    int total = (form->nf + 1) * 24;
+    int top = TOP_ROW;                          /* NOV2FIX2: -1: the "First terms=" row first */
+    int total = (form->nf + 1 - top) * 24;
     int edit_x = 0, edit_y = 0, extra = edit ? edit_h(edit) - 24 : 0;   /* PERF2: the typed row grows */
     /* the lit line and the one below it stay in view, as in the Solver */
-    if(line * 24 < off) off = line * 24;
-    int next = (line < form->nf ? line + 2 : line + 1) * 24 + extra;
+    if((line - top) * 24 < off) off = (line - top) * 24;
+    int next = (line < form->nf ? line + 2 : line + 1) * 24 - top * 24 + extra;
     if(next - off > WINDOW) off = next - WINDOW;
-    for(int i = 0; i <= form->nf; i++) {
-        int y = VALUE_Y + 24 * i - off + (i > line ? extra : 0), h = i == line ? 24 + extra : 24;
+    for(int i = top; i <= form->nf; i++) {
+        int y = VALUE_Y + 24 * (i - top) - off + (i > line ? extra : 0), h = i == line ? 24 + extra : 24;
         if(y < VALUE_Y || y + h > VALUE_Y + WINDOW) continue;
         if(i == line) y += extra / 2;               /* (its name in the middle of the row) */
         bool lit = i == line && !edit;
@@ -2096,16 +2252,18 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
         if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
         int x = put_name(18, y, fg, i);
         if(edit && i == line) { edit_x = x; edit_y = y; continue; }   /* last */
-        if(cs[i]) {
+        expr_t *typed = i < 0 ? ap_terms : cs[i];
+        if(i < 0 && !typed) { if(lit) pencil_at(y); continue; }
+        if(typed) {
             int w, up, down;
-            m2_measure(cs[i], &w, &up, &down);
+            m2_measure(typed, &w, &up, &down);
             m2_clip_x(x, at_right(358));
             expr_t *sm = NULL;
             if(up > 6 || down > 24) {           /* UX4: taller than the row (a typed fraction): on one line, a/b */
-                sm = flat_copy(cs[i]);
+                sm = flat_copy(typed);
                 if(sm) m2_measure(sm, &w, &up, &down);
             }
-            m2_draw_color(sm ? sm : cs[i], x, y, fg);
+            m2_draw_color(sm ? sm : typed, x, y, fg);
             if(sm) m2_free(sm);
             m2_clip_x(-1000, 1000);
         }
@@ -2115,7 +2273,7 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
     }
     if(edit && edit_y) draw_typed(edit, cur_, edit_x, edit_y - extra / 2, 24 + extra);
     /* UX5: a filled field lit: the status bar row says how to make it the unknown */
-    if(!edit && line < form->nf && (cs[line] || !isnan(cv[line]))) {
+    if(!edit && line >= 0 && line < form->nf && (cs[line] || !isnan(cv[line]))) {
         eq_bar(36, 1, 232, 22, OS_WHITE);
         eq_put(40, 3, OSF_MENU, OS_BLACK, "[DEL]: make unknown");
     }
@@ -2132,6 +2290,34 @@ static void draw_form(void) { draw_form_with(NULL, NULL); }
 
 /* The unknowns that were asked for: four at most (a form has no more
    equations of its own), so they always fit */
+/* NOV2FIX2: the grey row Calculate's answers have, under the results (on the title row when they fill the window) */
+static bool can_work(void);
+static void work_hint(int y)
+{
+    if(!can_work()) return;
+    int w = os_text_width(OSF_MENU, "TOOLS: Working");
+    int hy = y + 19 <= VALUE_Y + WINDOW ? y : 24;
+    os_text(FR_X + at_right(377) - w, FR_Y + hy, OSF_MENU, 0x7bef, "TOOLS: Working");
+}
+
+/* NOV2FIX2: a Working row under the results, small and wrapped as the Solver's extra lines (never cut off); the next y */
+static int small_row(expr_t const *row, int top)
+{
+    expr_t *s = m2_copy(row, NULL, 0);
+    if(!s) return top;
+    m2_set_small(s);
+    wvline_t L[6];
+    int n = wv_wrap(s, L, 0, 6, 360);
+    for(int j = 0; j < n; j++) {
+        int h = wv_line_h(&L[j]);
+        if(top + h > VALUE_Y + WINDOW) { top = VALUE_Y + WINDOW; break; }
+        wv_draw_at(&L[j], 0, top, OS_BLACK, VALUE_Y, VALUE_Y + WINDOW);
+        top += h;
+    }
+    m2_free(s);
+    return top;
+}
+
 static void draw_result(void)
 {
     eq_blank();
@@ -2147,6 +2333,12 @@ static void draw_result(void)
     }
     int shown = 0, count = 0;
     res_more = false;
+    if(terms_only) {                    /* NOV2FIX2: the terms' lines are the result */
+        for(int k = 0; k < terms_n; k++) top = small_row(terms_rows[k], top);
+        work_hint(top);
+        eq_tab_bar(TB_SOLVED);
+        return;
+    }
     for(int i = 0; i < form->nf; i++) {
         if(!isnan(asked[i])) continue;
         if(count++ < res_first) continue;
@@ -2176,6 +2368,15 @@ static void draw_result(void)
         char t[80];
         snprintf(t, sizeof t, "S=n/2(a+l)=%.10g/2(%.10g%s%.10g)=%.10g", asked[2], asked[0], asked[3] < 0 ? "" : "+", asked[3], sols[sol_at][4]);
         eq_put(0, top, OSF_MATH, EQ_BLUE, t);
+        top += 24;
+    }
+    char nl[96];
+    if(top < VALUE_Y + WINDOW && ap_n_line(nl, sizeof nl)) {        /* NOV2FIX2 */
+        expr_t *r = m2_new(NULL, 0, false);
+        cursor_t c = { r, 0 };
+        m2_insert_string(&c, nl);
+        top = small_row(r, top);
+        m2_free(r);
     }
     if(res_first || res_more) {             /* the Solver's scroll bar, by results */
         int track = at_bottom(192) - VALUE_Y;
@@ -2183,6 +2384,7 @@ static void draw_result(void)
         eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
         eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
     }
+    work_hint(top);
     eq_tab_bar(TB_SOLVED);
 }
 
@@ -2643,7 +2845,9 @@ static bool tools_menu(bool result)
     it[n] = (popitem_t){ "Assumptions", NULL, 0 }; act[n++] = 1;
     if(result && can_work()) { it[n] = (popitem_t){ "Show Working", NULL, 0 }; act[n++] = 2; }
     if(has_diagram()) { it[n] = (popitem_t){ "Diagram", NULL, 0 }; act[n++] = 3; }
-    int r = popup_list("Tools", it, n, 0, result ? draw_result : draw_form);
+    int sel = 0;                        /* NOV2FIX2: the result tab opens on Show Working, as Calculate's TOOLS does */
+    for(int k = 0; k < n; k++) if(act[k] == 2) sel = k;
+    int r = popup_list("Tools", it, n, sel, result ? draw_result : draw_form);
     if(r < 0) return false;
     if(act[r] == 0) input_descriptions();
     if(act[r] == 1) show_notes();
@@ -2673,6 +2877,7 @@ static void take_work(void)
    exact search from the same values */
 static bool can_work(void)
 {
+    if(terms_only) return terms_n > 0;
     return sym_result ? work_n > 0 : true;      /* (UX4: the Normal forms too) */
 }
 
@@ -2695,7 +2900,15 @@ static void make_question(void)
     if(!work_q) return;
     cursor_t c = { work_q, 0 };
     bool first = true;
+    bool terms = form->f == ap_f && ap_terms && terms_n;    /* NOV2FIX2: the terms as given, not the a and d made from them */
+    if(terms) {
+        m2_insert_string(&c, "First terms: ");
+        expr_t *v = m2_copy(ap_terms, NULL, 0);
+        if(v) { lower_letters(v); m2_insert_expr(&c, v); m2_free(v); }
+        first = false;
+    }
     for(int i = 0; i < form->nf; i++) {
+        if(terms && i < 2) continue;
         if(!cs[i] && isnan(cv[i])) continue;
         if(!cs[i] && cv[i] == 0 && form->f[i].def == XF_ZERO) continue;     /* (a 0 the form starts with) */
         if(!first) m2_insert_string(&c, ", ");
@@ -2787,6 +3000,31 @@ static void normal_work(int f)
     }
 }
 
+/* NOV2FIX2: the terms' lines before the solve's, the whole-N line after */
+static void join_extra(void)
+{
+    if(work_joined || form->f != ap_f) return;
+    work_joined = true;
+    char nl[96];
+    bool has_n = !terms_only && ap_n_line(nl, sizeof nl);
+    int n = terms_n + work_n + has_n;
+    if(n == work_n) return;
+    expr_t **rows = malloc(n * sizeof *rows);
+    if(!rows) return;
+    int o = 0;
+    for(int i = 0; i < terms_n; i++) rows[o++] = m2_copy(terms_rows[i], NULL, 0);
+    for(int i = 0; i < work_n; i++) rows[o++] = work_rows[i];
+    if(has_n) {
+        expr_t *r = m2_new(NULL, 0, false);
+        cursor_t c = { r, 0 };
+        m2_insert_string(&c, nl);
+        rows[o++] = r;
+    }
+    free(work_rows);
+    work_rows = rows;
+    work_n = o;
+}
+
 static void show_work(void)
 {
     int fi = form - xf_forms;
@@ -2794,13 +3032,14 @@ static void show_work(void)
         cas_work_reset();
         if(cas_init(0, 0, 0)) { cas_reset(); normal_work(fi); take_work(); }
     }
-    if(!sym_result && !work_n) {
+    if(!sym_result && !work_n && !terms_only) {
         uint16_t (*out)[XF_MAXF] = malloc(XF_SOLS * sizeof *out);
         int n;
         cas_work_reset();
         if(out && xf_solve_sym(form - xf_forms, asked, NULL, out, &n) == XF_OK) take_work();
         free(out);
     }
+    join_extra();
     if(work_n) {
         make_question();
         snprintf(working_title, sizeof working_title, "Working: %s", form->title);
@@ -2899,13 +3138,19 @@ static bool execute(void)
     xf_why_eq = -1;
     xf_partial = true;
     bool letters = false;
-    for(int i = 0; i < form->nf; i++) if(cs[i]) letters = true;
     free_results();
-    sym_result = letters;
     for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);
     free(work_rows);
     work_rows = NULL;
     work_n = 0;
+    work_joined = false;
+    terms_only = false;
+    if(form->f == ap_f) {               /* NOV2FIX2: the terms fill a and d first */
+        char const *why = terms_run();
+        if(why) { eq_error(why, NULL, draw_form); return false; }
+    }
+    for(int i = 0; i < form->nf; i++) if(cs[i]) letters = true;
+    sym_result = letters;
     if(letters) {
         /* PG01: letters in a field: solved exactly, results drawn now
            (the CAS's trees live until its next reset) */
@@ -2956,6 +3201,19 @@ solved:
         sol_at = 0;
         return true;
     }
+    /* NOV2FIX2: the terms given and nothing else to find from: their lines are the result */
+    bool more = false;
+    for(int i = 2; i < form->nf; i++) if(cs[i] || !isnan(cv[i])) more = true;
+    if(form->f == ap_f && terms_n && !more) {
+        memcpy(asked, cv, sizeof asked[0] * form->nf);
+        for(int i = 0; i < XF_MAXF; i++) sols[0][i] = NAN;
+        terms_only = true;
+        sym_result = false;
+        res_first = 0;
+        nsols = 1;
+        sol_at = 0;
+        return true;
+    }
     why_message(rc, n);
     return false;
 }
@@ -2977,6 +3235,9 @@ static bool enter(int first)
         field_type(&c, first, draw_typing);       /* UX8: the one field editor (catalog.h) */
         if(field_popup_key(first) && m2_empty(e)) { m2_free(e); field_printed = false; return false; }
     }
+    else if(line < 0) {                 /* NOV2FIX2: the terms row */
+        if(ap_terms) { m2_free(e); e = m2_copy(ap_terms, NULL, 0); c.e = e; c.pos = e->n; }
+    }
     else if(cs[line]) {
         m2_free(e);
         e = m2_copy(cs[line], NULL, 0);
@@ -2996,6 +3257,20 @@ static bool enter(int first)
         draw_form_with(e, &c);
         dupdate();
         int k = key_wait();
+        if((k == K_EXE || k == K_OK) && line < 0) {      /* NOV2FIX2: the terms: a and d filled from them */
+            if(ap_terms) m2_free(ap_terms);
+            ap_terms = NULL;
+            terms_free();
+            if(!m2_empty(e)) {
+                pn_close(e);
+                ap_terms = m2_copy(e, NULL, 0);
+                char const *why = terms_run();
+                if(why) { eq_error(why, NULL, draw_form); continue; }
+                if(terms_count == 1) line++;    /* one term: it was a; on to d */
+            }
+            line++;
+            break;
+        }
         if(k == K_EXE || k == K_OK) {
             if(m2_empty(e)) { cv[line] = NAN; if(cs[line]) m2_free(cs[line]); cs[line] = NULL; }
             else {
@@ -3088,7 +3363,8 @@ static bool run_form(int which)
             cv[i] = d == XF_ZERO ? 0 : d == XF_NINE8 ? 9.8 : NAN;
         }
     }
-    line = off = 0;
+    line = TOP_ROW;                     /* NOV2FIX2: Arithmetic Series opens on "First terms=" */
+    off = 0;
     bool result = false;
     key_wait_release();
     while(1) {
@@ -3118,14 +3394,15 @@ static bool run_form(int which)
         }
         if(k == K_BACK || k == K_PREVTAB) return false;
         if(k == K_TOOLS) { tools_menu(false); continue; }
-        int lines = form->nf + 1;
-        if(k == K_UP) line = (line + lines - 1) % lines;
-        else if(k == K_DOWN) line = (line + 1) % lines;
+        int top = TOP_ROW;
+        if(k == K_UP) line = line == top ? form->nf : line - 1;
+        else if(k == K_DOWN) line = line == form->nf ? top : line + 1;
         else if(k == K_NEXTTAB) result = execute();
         else if(line == form->nf) {
             if(k == K_EXE || k == K_OK) result = execute();
         }
         else if(k == K_EXE) line++;            /* UX8: one EXE flow: EXE moves down (the last field to Execute) */
+        else if((k == K_DEL || k == K_AC) && line < 0) { if(ap_terms) m2_free(ap_terms); ap_terms = NULL; terms_free(); }
         else if(k == K_DEL || k == K_AC) { cv[line] = NAN; if(cs[line]) m2_free(cs[line]); cs[line] = NULL; }
         else if(k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
         else if(eq_types_something(k) || field_starts(k)) { if(enter(k)) return true; }
