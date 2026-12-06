@@ -1019,6 +1019,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(cas_error) break;
             if(ne != 2) { *code = EV_MATH; ev_reason = "signchange(f, a, b)"; return true; }
             if(*s == ')') s++;
+            if(c_type(a) == C_REL && c_kind(a) == R_EQ) { a = c_sub(c_arg(a, 0), c_arg(a, 1)); cas_work("f(x)=", a); }   /* NOV0FIX1: L=R as printed */
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             double fa, fb;
             bool jump;
@@ -1049,6 +1050,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int ne = 0;
             while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
+            if(op == OP_NEWTON && c_type(a) == C_REL && c_kind(a) == R_EQ) { a = c_sub(c_arg(a, 0), c_arg(a, 1)); cas_work("f(x)=", a); }   /* NOV0FIX1: L=R as printed */
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int64_t k = 0;
             char const *usage = NULL;
@@ -1068,8 +1070,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 usage = "newton(f, start[, steps up to 20])";
             }
             if(op == OP_TRAP) {
-                if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
-                usage = "trap(f, from, to, strips)";
+                if(ne == 3 && c_type(a) == C_LIST) { if(c_integer(e[2], &k) && k == c_n(a) - 1) r = cas_trap_list(a, e[0], e[1]); }  /* NOV0FIX2: a table's y values */
+                else if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
+                usage = "trap(f, from, to, strips); {y values}: strips one fewer";
             }
             if(op == OP_VERIFY) {
                 usage = "verify(left side, right side)";
@@ -1158,6 +1161,19 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             cx lo = c_int(0), hi = c_mul(c_int(2), half);
             if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s != ',') break; s++; hi = cas_parse_arg(&s); }
             if(v < 0 || !lo || !hi || cas_error) break;
+            /* NOV0FIX1: never "No Solution" for what it cannot solve: sin(x=1) is no equation, sin x² is said plainly */
+            if(cas_inner_rel(a, true)) { *code = EV_SYNTAX; return true; }
+            cx bad = cas_trig_nonlinear(a, v);
+            if(bad) {
+                static char why[64];
+                char t[40] = "";
+                expr_t *e = m2_new(NULL, 0, false);
+                if(e) { cas_show(c_arg(bad, 0), e); m2_to_linear(e, t, sizeof t); m2_free(e); }
+                snprintf(why, sizeof why, "Can't solve: %s of %s", c_kind(bad) == F_SIN ? "sin" : c_kind(bad) == F_COS ? "cos" : "tan", t);
+                *code = EV_MATH;
+                ev_reason = why;
+                return true;
+            }
             r = cas_trigsolve(a, v, lo, hi, half);
             if(r && !cas_error && c_n(r) == 0) {
                 cursor_t c = { out, 0 };
@@ -1186,6 +1202,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     cx F = cas_integrate(a, v);
                     if(F && !cas_error) {
                         cas_work("F(x)=", F);
+                        cas_work_limits(F, v, lo, hi);      /* NOV0FIX3 */
                         r = cas_simplify(c_sub(cas_subst(F, v, hi), cas_subst(F, v, lo)));
                         if(r && !cas_error) r = cas_simplify(cas_tidy(r));
                         cas_work("F(b)-F(a)=", r);
@@ -1281,7 +1298,15 @@ static bool ref_brackets(cx a, bool powered)
     return t != C_FLT && t != C_SYM;
 }
 
+static void put_taught_(cursor_t *c, int i);
 static void put_taught(cursor_t *c, int i)
+{
+    bool a0 = cas_show_asis;
+    cas_show_asis = cas_work_asis(i);           /* NOV0FIX3 */
+    put_taught_(c, i);
+    cas_show_asis = a0;
+}
+static void put_taught_(cursor_t *c, int i)
 {
     char const *t = cas_work_txt(i);
     char run[100];
@@ -1324,6 +1349,14 @@ static void put_taught(cursor_t *c, int i)
             m2_free(e);
         }
     }
+}
+
+/* NOV0FIX3: row i's taught line (its label left out) as maths, with the caller's cas_show flags */
+void cas_work_row_expr(int i, struct expr *out)
+{
+    m2_clear(out);
+    cursor_t c = { out, 0 };
+    put_taught(&c, i);
 }
 
 void cas_work_row_text(int i, char *out, int size)

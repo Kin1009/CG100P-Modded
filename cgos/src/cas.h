@@ -117,6 +117,9 @@ cx cas_limit_num(cx e, int sym, cx a);                    /* a two-sided limit b
 /* Part 4 (cas_trig.c): every root of a trig equation in lo..hi (half = the
    angle unit's half turn: pi, 180 or 200), exact where it can be; a list */
 cx cas_trigsolve(cx eq, int sym, cx lo, cx hi, cx half);
+/* NOV0FIX1: sin, cos or tan of something not linear in sym (sin x²), else 0; a relation below the top */
+cx cas_trig_nonlinear(cx a, int sym);
+bool cas_inner_rel(cx a, bool top);
 bool cas_undefined_at(cx f, int sym, cx x);
 cx cas_csolve(cx eq, int sym, bool any);
 int cas_complex_count(cx eq, int sym);                  /* UX3: non-real roots of a real polynomial (degree 2-12), -1: not one */
@@ -166,6 +169,9 @@ extern char const *cas_small_why;
 extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series) */
 extern bool cas_show_posfirst;        /* PFIX1: sums lead with a positive term (Show That's Working) */
 extern bool cas_show_work;            /* PFIX1: a Working row: fractions' bottoms lead with a positive term */
+extern bool cas_show_asis;            /* NOV0FIX3: as substituted: 9^(5/2) kept (not a root), numbers not put over one denominator */
+void cas_work_mark_asis(void);        /* NOV0FIX3: the last Working row is shown with cas_show_asis */
+bool cas_work_asis(int i);
 
 /* Part 8 (cas_ode.c): dY/dx = f(x, Y) (separable, linear); x0/y0 0 = general.
    a Y'' + b Y' + c Y = f; y0/dy0 0 = general. Results are Y = ... relations. */
@@ -179,6 +185,7 @@ cx cas_sumseries(cx f, int sym, cx lo, cx hi);        /* sum for sym = lo..hi, f
 cx cas_newton(cx f, int sym, cx x0, int n, int first);     /* first: the start is x0 (0) or x1 (1) */
 extern int cas_iter_first;      /* PFIX3: newton( / fixedpt( name the start x0 (0) or x1 (1, typed); the Equation forms set it */           /* the iterates */
 cx cas_trap(cx f, int sym, cx a, cx b, int n);        /* trapezium rule, n strips */
+cx cas_trap_list(cx ys, cx a, cx b);                  /* NOV0FIX2: on a table's y values {y0, ..., yn} */
 cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
@@ -262,6 +269,7 @@ cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the e
    \x02 to its denominator, \x03 out of a fraction, power or root, \x04 a power (its exponent next),
    \x05 a square root, \x06 k the value ref[k] (bracketed where it must be) */
 void cas_work_text(char const *label, char const *txt, cx const *ref, int nref);
+void cas_work_limits(cx F, int s, cx lo, cx hi);    /* NOV0FIX3: F(b)-F(a)=(F at b)-(F at a), the limits put in */
 char const *cas_work_txt(int i);
 void cas_work_row_text(int i, char *out, int size);        /* the line as one row of Casio text (tests) */
 cx cas_work_ref(int i, int k);
@@ -278,6 +286,7 @@ void cas_render_work(void);           /* the logged lines into cas_work_rows (ca
 /* Display: the tree as Casio's natural display (cas_show.c) */
 struct expr;
 void cas_show(cx a, struct expr *out);
+void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (cas_work_text) as maths, no label */
 
 /* A Calculate line that is a symbolic command (expand(, diff(, ...): run it
    and write the result. Returns false if the line is not one (then the

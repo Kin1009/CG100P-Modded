@@ -963,6 +963,53 @@ static int sign_changes(cx g, int s, double a, double b, cx exact, cx *found, in
    end). |..| is split where its inside is 0; an infinite end is the limit of
    F(x). *status: 0 a value, 1 it diverges, 2 no integral or limit found,
    3 f is undefined between the limits. Logs its Working. */
+/* NOV0FIX3: F(b)-F(a) with the limits put in, as a student writes it: each power's base worked out
+   (2x+1 at 4 is 9) but the power kept (9^(5/2)), each term worked out when it has no such power,
+   the terms of a sum kept: F(4)-F(0)=(2*9^(5/2)/5-9^(3/2)/3)-(2/5-1/3) */
+static cx subst_shown(cx a, int s, cx w, bool *simple)
+{
+    *simple = true;
+    if(c_free_of(a, s)) return a;
+    if(c_type(a) == C_SYM) return w;
+    int n = c_n(a);
+    if(n == 0 || n > 16 || c_type(a) == C_LIST || c_type(a) == C_REL) return cas_simplify(cas_subst(a, s, w));
+    if(c_type(a) == C_POW) {
+        cx b = cas_simplify(cas_subst(c_arg(a, 0), s, w)), e = cas_simplify(cas_subst(c_arg(a, 1), s, w));
+        int64_t k;
+        if(cas_error) return a;
+        if(c_integer(e, &k) || c_is(b, 0) || c_is(b, 1)) return cas_simplify(c_pow(b, e));
+        *simple = false;
+        return c_raw(C_POW, (cx[]){ b, e }, 2);
+    }
+    if(c_type(a) == C_FN) {
+        cx f = c_fn(c_kind(a), cas_simplify(cas_subst(c_arg(a, 0), s, w)));
+        if(c_type(f) == C_NUM) return f;            /* cos(pi) is -1 */
+        *simple = false;
+        return f;
+    }
+    cx v[16];
+    bool all = true;
+    for(int i = 0; i < n; i++) { bool si; v[i] = subst_shown(c_arg(a, i), s, w, &si); all = all && si; }
+    cx r = c_raw(c_type(a), v, n);
+    if(c_type(a) == C_ADD) { *simple = false; return r; }
+    if(all) return cas_simplify(r);
+    *simple = false;
+    return r;
+}
+void cas_work_limits(cx F, int s, cx lo, cx hi)
+{
+    int e0 = cas_error;
+    bool si;
+    cx b = subst_shown(F, s, hi, &si), a = subst_shown(F, s, lo, &si);
+    if(cas_error || !a || !b) { cas_error = e0; return; }
+    char t[60];
+    snprintf(t, sizeof t, "F(\x06" "0)-F(\x06" "1)=%s\x06" "2%s-%s\x06" "3%s",
+             c_type(b) == C_ADD ? "(" : "", c_type(b) == C_ADD ? ")" : "", c_type(a) == C_ADD ? "(" : "", c_type(a) == C_ADD ? ")" : "");
+    cas_work_text("", t, (cx[]){ hi, lo, b, a }, 4);
+    cas_work_mark_asis();
+}
+
+
 cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
 {
     *status = 2;
@@ -1043,6 +1090,7 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
             }
             else end[k] = cas_subst(F, s, at);
         }
+        if(!isinf(bx[j]) && !isinf(bx[j + 1]) && !(na && nb > 2)) cas_work_limits(F, s, bp[j], bp[j + 1]);    /* NOV0FIX3 */
         cx piece = cas_simplify(c_sub(end[1], end[0]));
         if(piece && !cas_error) piece = cas_simplify(cas_tidy(piece));
         if(cas_error || !piece) return 0;

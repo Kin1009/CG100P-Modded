@@ -207,9 +207,18 @@ same('search: OK with no match does nothing', 'AC 1 ' + SEARCH + word('zzq') + '
 same('search: in the middle of a line', 'AC 7 PLUS ' + SEARCH + word('gcd') + ' OK 5', 'AC 7 PLUS CATALOG 4 2 5')
 same('search: SHIFT CATALOG does nothing with CG100+ Mode off', 'AC 1 SHIFT CATALOG 2', 'AC 1 2', True, True, True)
 same('search: the pick is in the Catalog history', 'AC ' + SEARCH + word('gcd') + ' OK AC CATALOG 1', 'AC CATALOG 4 2 AC CATALOG 1')
+# NOV0FIX2: commands whose setup screen the search lists instead (one way per task), and series()
+# (Further Maths): their letters find the screen, never the command (they stay in Catalog > Calculus)
+GONE = {'showthat': 'Show That  (Start, Target)', 'binomial': 'Binomial  Expansions', 'smallangle': 'Small Angles  Expansions',
+        'signchange': 'Sign Change  Equation', 'fixedpt': 'Fixed-Point Iteration  Equation',
+        'trap': 'Trapezium Rule  Equation', 'newton': 'Newton-Raphson  Equation', 'series': None}
 for n in PICK:
     if not want('search finds ' + n): continue
     t = texts('AC ' + SEARCH + word(n))
     rows = [s for x, y, s in (t or []) if x == 44]
+    if n in GONE:
+        check('search finds %s by its letters: its screen, not %s()' % (n, n), not any(r.startswith(n + '()') for r in rows)
+              and (GONE[n] is None or GONE[n] in rows[:5]), '-> %s' % rows)
+        continue
     check('search finds %s by its letters' % n, any(r.startswith(n + '()') for r in rows[:5]), '-> %s' % rows)
 print('passed %d of %d' % (good, tot))

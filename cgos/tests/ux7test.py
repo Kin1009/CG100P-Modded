@@ -151,7 +151,7 @@ SCREENS = [  # (name, keys, app, angle, vanilla, words drawn, words not drawn)
     ('param dydx at T=-2', PAR + 'TOOLS 0 DOWN DOWN MINUS 2 EXE NEXTTAB', 'gt', 'deg', False, ['At T=', 'dy/dx='], ['ERROR']),
     ('param dydx at T=-2 point', PAR + 'TOOLS 0 DOWN DOWN MINUS 2 EXE NEXTTAB DOWN DOWN DOWN', 'gt', 'deg', False, ['Point'], ['ERROR']),
     ('param dydx no T', PAR + 'TOOLS 0 NEXTTAB', 'gt', 'deg', False, ['dy/dx='], ['At T=']),
-    ('de first order deg (OCR Y420 Jun22 Q12)', DE1 + 'NEXTTAB ' + D12, 'equation', 'deg', False, [NOTE], ['ERROR']),
+    ('de first order deg (OCR Y420 Jun22 Q12)', DE1 + 'NEXTTAB DOWN DOWN ', 'equation', 'deg', False, [NOTE], ['ERROR']),     # NOV0FIX3: the Working follows the note now
     ('de first order rad', DE1 + 'NEXTTAB ' + D12, 'equation', 'rad', False, [], [NOTE, 'ERROR']),
     ('trace dy/dx deg', 'SETTINGS 5 BACK SIN XTT RPAR EXE NEXTTAB OK TOOLS 3', 'gt', 'deg', False, ['x in radians'], ['=0.0174']),
     ('trace dy/dx deg vanilla', 'SETTINGS 5 BACK SIN XTT RPAR EXE NEXTTAB OK TOOLS 3', 'gt', 'deg', True, ['=0.0174'], ['x in radians']),

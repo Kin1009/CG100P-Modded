@@ -222,24 +222,64 @@ cx cas_newton(cx f, int s, cx x0, int n, int first)
     return c_list(it, k);
 }
 
+/* NOV0FIX2: the rule with the values put in, as a student writes it: 0.4/2(-3+0+2(-2.943-2.752)) */
+#define TRAP_NUM(out, size, x) snprintf(out, size, dec4 ? "%.4g" : "%.10g", x)
+static void trap_line(double h, double const *y, int n, bool dec4)
+{
+    char t[72], v[24];
+    int k = TRAP_NUM(t, sizeof t, h);
+    k += snprintf(t + k, sizeof t - k, "/2(");
+    TRAP_NUM(v, sizeof v, y[0]); k += snprintf(t + k, sizeof t - k, "%s", v);
+    TRAP_NUM(v, sizeof v, y[n]); k += snprintf(t + k, sizeof t - k, "%s%s", y[n] < 0 ? "" : "+", v);
+    if(n > 1) {
+        k += snprintf(t + k, sizeof t - k, "%s+2(", k > 30 ? " " : "");
+        for(int i = 1; i < n; i++) {
+            TRAP_NUM(v, sizeof v, y[i]);
+            k += snprintf(t + k, sizeof t - k, "%s%s", i > 1 && y[i] >= 0 ? "+" : "", v);
+        }
+        k += snprintf(t + k, sizeof t - k, ")");
+    }
+    k += snprintf(t + k, sizeof t - k, ")");
+    if(k < (int)sizeof t - 1) cas_work(t, 0);       /* too long to show: the rule's words alone */
+}
+
+/* NOV0FIX2: the rule on a table's y values (equally spaced, from a to b) */
+cx cas_trap_list(cx ys, cx a, cx b)
+{
+    double av = cas_eval(a, NULL), bv = cas_eval(b, NULL), y[51];
+    int n = c_type(ys) == C_LIST ? c_n(ys) - 1 : 0;
+    if(!isfinite(av) || !isfinite(bv) || n < 1 || n > 50) return 0;
+    double h = (bv - av) / n, sum = 0;
+    for(int i = 0; i <= n; i++) {
+        y[i] = cas_eval(c_arg(ys, i), NULL);
+        if(!isfinite(y[i])) return 0;
+        sum += (i == 0 || i == n) ? y[i] : 2 * y[i];
+    }
+    cas_work("h=", c_flt(h));
+    cas_work("h/2 (first + last + 2(the rest))", 0);
+    trap_line(h, y, n, false);
+    return c_flt(sum * h / 2);
+}
+
 /* trapezium rule with n strips */
 cx cas_trap(cx f, int s, cx a, cx b, int n)
 {
     double sv[S_COUNT], av = cas_eval(a, NULL), bv = cas_eval(b, NULL);
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
     if(!isfinite(av) || !isfinite(bv) || n < 1 || n > 200) return 0;
-    double h = (bv - av) / n, sum = 0;
+    double h = (bv - av) / n, sum = 0, yv[9];
     cx ys[9];
     for(int i = 0; i <= n; i++) {
         sv[s] = av + i * h;
         double y = cas_eval(f, sv);
         if(!isfinite(y)) { cas_error = CAS_MATH; return 0; }
         sum += (i == 0 || i == n) ? y : 2 * y;
-        if(i < 9) ys[i] = c_flt(y);
+        if(i < 9) { ys[i] = c_flt(y); yv[i] = y; }
     }
     cas_work("h=", cas_simplify(c_div(c_sub(b, a), c_int(n))));
     cas_work("Ordinates:", c_list(ys, n + 1 < 9 ? n + 1 : 9));
     cas_work("h/2 (first + last + 2(the rest))", 0);
+    if(n < 9) trap_line(h, yv, n, true);          /* NOV0FIX2: the values put in (4 s.f.) */
     /* over or under: the sign of f'' on the interval */
     cx d2 = cas_diff(cas_diff(f, s), s);
     int pos = 0, neg = 0;
@@ -981,6 +1021,15 @@ static int showthat_trig_eq(cx l, cx r, int s)
     return 1;
 }
 
+/* NOV0FIX3: a square root (a power p/2, p odd) anywhere in a */
+static bool has_half(cx a)
+{
+    int64_t p, q;
+    if(c_type(a) == C_POW && c_rational(c_arg(a, 1), &p, &q) && q == 2) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_half(c_arg(a, i))) return true;
+    return false;
+}
+
 int cas_showthat(cx l, cx r, int s, double *where)
 {
     if(c_type(l) == C_REL || c_type(r) == C_REL) {
@@ -1015,7 +1064,35 @@ int cas_showthat(cx l, cx r, int s, double *where)
     cx seen[6];
     int nseen = 0;
     seen[nseen++] = cur;
-    for(int step = 0; step < 5 && c_cmp(cur, r) && c_cmp(cur, rt); step++) {
+    bool rationalised = false;
+    {
+        /* NOV0FIX3: a root in a two-term bottom that the target has not: rationalise it, as taught.
+           Multiply by (1-√2√n)/(1-√2√n); one fraction over 1-2n; the top expanded */
+        int e0 = cas_error;
+        cx n1, d1, n2, d2;
+        frac_split(cur, &n1, &d1);
+        frac_split(r, &n2, &d2);
+        if(!cas_error && c_type(d1) == C_ADD && c_n(d1) == 2 && has_half(d1) && !has_half(d2)) {
+            int ri = has_half(c_arg(d1, 1)) ? 1 : 0;
+            cx A = c_arg(d1, 1 - ri), B = c_arg(d1, ri);
+            if(!has_half(A)) {
+                cx conj = cas_eval(A, NULL) < 0 ? c_sub(B, A) : c_sub(A, B), top = cas_expand(c_mul(n1, conj)), bot = cas_expand(c_mul(d1, conj));
+                if(!cas_error && !has_half(bot)) {
+                    cas_work_text("Multiply top and bottom by", "\x01\x06" "0\x02\x06" "0\x03", &conj, 1);
+                    if(c_is(n1, 1)) cas_work_text("", "\x01\x06" "0\x02\x06" "1\x03", (cx[]){ conj, bot }, 2);
+                    else {
+                        cas_work_text("", "\x01(\x06" "0)(\x06" "1)\x02\x06" "2\x03", (cx[]){ n1, conj, bot }, 3);
+                        cas_work_text("Expand the top:", "\x01\x06" "0\x02\x06" "1\x03", (cx[]){ top, bot }, 2);
+                    }
+                    cur = c_mul(top, c_pow(bot, c_int(-1)));
+                    seen[nseen++] = cur;
+                    rationalised = true;
+                }
+            }
+        }
+        cas_error = e0;
+    }
+    for(int step = 0; step < 5 && !rationalised && c_cmp(cur, r) && c_cmp(cur, rt); step++) {
         int e0 = cas_error;
         cx nx = 0;
         char const *label = "";
@@ -1058,7 +1135,8 @@ int cas_showthat(cx l, cx r, int s, double *where)
         int e0 = cas_error;
         bool same = !c_cmp(cas_expand(c_neg(n1)), cas_expand(n2)) && !c_cmp(cas_expand(c_neg(d1)), cas_expand(d2));
         cas_error = e0;
-        if(!same) cas_work("Rearrange:", r);
+        if(rationalised && same) cas_work("Multiply top and bottom by -1:", r);     /* NOV0FIX3: 1-2n to 2n-1, as the target */
+        else if(!same) cas_work(rationalised ? "Simplify:" : "Rearrange:", r);
     }
     cas_work("As required", 0);
     return 1;
@@ -1542,6 +1620,31 @@ int cas_factorthm(cx p, int s, cx a, cx *rem)
         else snprintf(fl, sizeof fl, "f(%d/%d)=", (int)P, (int)Q);
     }
     cas_work("Put x=", a);
+    /* NOV0FIX3: the substituted line the mark scheme wants ("must see -1/2 bracketed correctly") */
+    {
+        /* 4(-1/2)³+8(-1/2)²+11(-1/2)+4=0: the powers from the highest, a in brackets */
+        cx c[10], ref[CAS_WORK_REFS];
+        int deg = cas_poly(p, s, c, 8), nr = 0, len = 0;
+        char t[100];
+        ref[nr++] = a;
+        for(int k = deg; k >= 0 && deg >= 1 && nr < CAS_WORK_REFS - 1 && len < 80; k--) {
+            cx ck = cas_simplify(c[k]);
+            if(cas_error || c_is(ck, 0)) continue;
+            bool neg = cas_eval(ck, NULL) < 0;
+            cx mag = neg ? cas_simplify(c_neg(ck)) : ck;
+            if(neg) t[len++] = '-'; else if(len) t[len++] = '+';
+            if(!c_is(mag, 1) || k == 0) { ref[nr] = mag; t[len++] = 6; t[len++] = (char)('0' + nr++); }
+            if(k > 0) { memcpy(t + len, "(\x06" "0)", 4); len += 4; }
+            if(k > 1) { t[len++] = 4; t[len++] = (char)('0' + k); t[len++] = 3; }      /* the power as a template, as x³ is drawn */
+        }
+        if(deg >= 1 && len && !cas_error) {
+            t[len++] = '='; t[len++] = 6; t[len++] = (char)('0' + nr);
+            t[len] = 0;
+            ref[nr++] = v;
+            cas_work_text(fl, t, ref, nr);
+        }
+        cas_error = cas_error == CAS_MATH && deg < 1 ? 0 : cas_error;
+    }
     cas_work(fl, v);
     if(c_is(v, 0)) { cas_work("f=0, so by the factor theorem this is a factor:", fac); return 1; }
     cas_work("Not 0, so not a factor. The remainder is", v);
@@ -3543,7 +3646,8 @@ static cx sx_std(int f, cx p, cx u, int n)
         uk = sx_trunc(c_mul(uk, u), n);
     }
     r = sx_trunc(r, n);
-    cas_work(lab[f < 0 ? f + 2 : li[f]], known);
+    if(f < 0) cas_work_text("", f == -2 ? "Binomial (1+u)\x04" "n\x03=\x06" "0" : "Series of e\x04" "u\x03=\x06" "0", &known, 1);   /* NOV0FIX3: the power raised, not ^ */
+    else cas_work(lab[li[f]], known);
     cas_work("with u=", u);
     if(r) cas_work("Gives:", r);
     return r;

@@ -127,7 +127,7 @@ SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('Q11 statpts Working page 3: into the curve, x^4 = 64, sqrt 8', STATP + 'TOOLS 5 PGDOWN PGDOWN', False, 'deg', None, ['Put into the curve:', 'So ', '=64', ' or x = 2'], []),
     ('Q11 statpts Working page 4: the nature', STATP + 'TOOLS 5 PGDOWN PGDOWN PGDOWN', False, 'deg', None, ['Differentiate again,', 'minimum'], []),
     ('Q11a implicit Working: term by term', IMPLI + 'TOOLS 5', False, 'deg', None, ['dy/dx + 12Y', 'dy/dx = 8'], ['Treating']),
-    ('Q11b Simultaneous (Curves) result: Other form sqrt 8', SIMC + 'NEXTTAB ' + D(6), False, 'deg', 'equation', ['Solution 2', 'Other form:'], []),
+    ('Q11b Simultaneous (Curves) result: Other form sqrt 8', SIMC + 'NEXTTAB ' + D(3), False, 'deg', 'equation', ['Solution 2', 'Other form:'], []),     # NOV0FIX3: the Working follows
     ('Q11b Simultaneous (Curves) Working', SIMC + 'NEXTTAB TOOLS EXE', False, 'deg', 'equation', ['Substitute:', 'So ', '=64', 'Solve: x = -2'], []),
     ('Q13b Param dy/dx At T=0: the point and Tangent', PDX + D(4), False, 'deg', 'gt', ['Point ', 'Tangent:'], ['ERROR']),
     ('Q13b Param dy/dx At T=0: Normal', PDX + D(8), False, 'deg', 'gt', ['Normal:'], []),
@@ -155,14 +155,15 @@ SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('d/dx template: Working with tangent and normal', DD + 'TOOLS 5 ' + D(6), False, 'deg', None, ['At x = 1: dy/dx = 2, y = 1', 'Tangent:', 'Normal:'], []),
     ('d/dx template + off: Casio only', DD, True, 'deg', None, [], ['Tangent']),
     ('search ARITH: Arithmetic Series first', SEARCH('ARITH'), False, 'deg', None, ['Arithmetic Series  Formula Solver'], ['No Match']),
-    ('search ARITH EXE: the form opens', SEARCH('ARITH') + 'EXE', False, 'deg', None, ['Arithmetic Series', 'Term n', 'Sum n'], []),
+    ('search ARITH EXE: the form opens', SEARCH('ARITH') + 'EXE', False, 'deg', None, ['Arithmetic Series', 'First term a', 'Last term', 'Sum'], []),
     ('search GEOM: Geometric Series first', SEARCH('GEOM'), False, 'deg', None, ['Geometric Series  Formula Solver'], []),
     ('search SMALL EXE: Small Angles opens', SEARCH('SMALL') + 'EXE', False, 'deg', None, ['Small Angles', 'f(x)='], []),
     ('search TANGENT: where the screens are', SEARCH('TANGENT'), False, 'deg', None, ['Tangent, Normal  Graph Sketch', 'Tangent, Normal  Param dy/dx'], ['No Match']),
     ('search TANGENT EXE: the route', SEARCH('TANGENT') + 'EXE', False, 'deg', None, ['Sketch > Tangent Line'], []),
-    ('search COT: the hint', SEARCH('COT'), False, 'deg', None, ['cot x = 1%stan x' % DIV], ['No Match']),
-    ('search COT EXE: types 1/tan(', SEARCH('COT') + 'EXE', False, 'deg', None, [], ['No Match']),
-    ('search SEC: the hint', SEARCH('SEC'), False, 'deg', None, ['sec x = 1%scos x' % DIV], []),
+    # NOV0FIX1: the hints "cot x = 1/tan x", "sec x = 1/cos x" became entries that type cot(, sec( (fields read them)
+    ('search COT: the entry', SEARCH('COT'), False, 'deg', None, ['cot()  1%stan x' % DIV], ['No Match', 'cot x = ']),
+    ('search COT EXE: types cot(', SEARCH('COT') + 'EXE', False, 'deg', None, [], ['No Match']),
+    ('search SEC: the entry', SEARCH('SEC'), False, 'deg', None, ['sec()  1%scos x' % DIV], ['sec x = ']),
     ('search CLOSEST: what exists', SEARCH('CLOSEST'), False, 'deg', None, ['Distance, closest point'], ['No Match']),
     ('search COMPOS: compose() still first', SEARCH('COMPOS'), False, 'deg', None, ['compose()', 'Composite gf(x)  Function tab'], []),
 ]

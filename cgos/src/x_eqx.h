@@ -37,7 +37,8 @@ bool xq_dist_tool(int k, double p, void (*behind)(void));
    True: HOME */
 #include "math2d.h"
 bool xq_calc(int tool, expr_t **paste, void (*behind)(void));
-bool xq_calc_form(int tool, int item, expr_t **paste);     /* PFIX4: one form, no popup (search by topic) */
+bool xq_calc_form(int tool, int item, expr_t **paste);
+bool xq_num_form(int r);                /* NOV0FIX2: Sign Change, Newton-Raphson, Fixed-Point, Trapezium (search by topic) */     /* PFIX4: one form, no popup (search by topic) */
 /* Calculate in a+bi > TOOLS > Complex Series (Geometric, With nCr); *paste as xq_calc's */
 bool xq_cplx(expr_t **paste, void (*behind)(void));
 /* Recursion > TOOLS: k 0 Series Sum, 1 Induction; Statistics > Calc > TOOLS > Linearise a Model */

@@ -192,7 +192,7 @@ dsolve2 6	dsolve2(a, b, c, if you like: right side, y(0), y'(0)) | Too many valu
 dsolvec 0	dsolvec(a, b, c, ...) | a: the number in front of y''
 dsolvec 1	dsolvec(a, b, c, ...) | b: the number in front of y'
 dsolvec 2	dsolvec(a, b, c, ...) | c: the number in front of y
-dsolvec 3	dsolvec(a, b, c, ...) | 2nd-Order DE: Any Conditions
+dsolvec 3	dsolvec(a, b, c, ...) | 2nd-Order DE (Any)
 dsolvesys 0	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | p: dx/dt=px+qy
 dsolvesys 1	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | q: dx/dt=px+qy
 dsolvesys 2	dsolvesys(p, q, r, s, then, if you like: x(0), y(0)) | r: dy/dt=rx+sy

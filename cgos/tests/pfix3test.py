@@ -99,7 +99,7 @@ word = lambda w: ' '.join(LETTER[c] for c in w)
 D = lambda n: 'DOWN ' * n
 CALC, EQ, GT = 'HOME 1 ', 'HOME 2 ', 'HOME 5 '
 F14 = '4 XTT SIN 2 XTT RPAR '                                                  # 4x sin(2x)
-TYPED = CALC + 'SHIFT CATALOG ' + word('AREA') + ' DOWN EXE ' + F14 + 'COMMA XTT COMMA 0 COMMA SHIFT 7 EXE '   # Q14 the paper's way
+TYPED = CALC + 'SHIFT CATALOG ' + word('AREA') + ' EXE ' + F14 + 'COMMA XTT COMMA 0 COMMA SHIFT 7 EXE '   # Q14 the paper's way
 TPL = CALC + 'CATALOG 2 3 ' + F14 + 'RIGHT 0 RIGHT SHIFT 7 EXE '              # the integral template, 0 to pi
 TI = CALC + 'TOOLS DOWN DOWN DOWN DOWN DOWN EXE '                              # Calculate > TOOLS > Integration Methods
 PARTS = TI + 'DOWN EXE ' + F14 + 'EXE DOWN 0 EXE SHIFT 7 EXE '               # By Parts, u empty, From 0 To pi
@@ -115,13 +115,13 @@ AREA_DEC = 'Area (crosses at 1.570796327) = 12.56637061'
 SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('Q14 integrate typed: Casio value, the area line', TYPED, False, 'deg', None, [AREA_TXT], ['ERROR']),
     ('Q14 integrate typed, FORMAT: decimals', TYPED + 'FORMAT', False, 'deg', None, [AREA_DEC], []),
-    ('Q14 integrate typed, Working: the area lines', TYPED + 'TOOLS 5 ' + D(9), False, 'deg', None,
+    ('Q14 integrate typed, Working: the area lines', TYPED + 'TOOLS 5 ' + D(10), False, 'deg', None,
      ['Crosses the x-axis at x =', '[F(x)] from 0 to', 'Area = %s + |%s3%s| = 4%s' % (PI, '-', PI, PI)], []),
     ('Q14 integral template: the area line', TPL, False, 'deg', None, [AREA_TXT], []),
     ('Q14 integral template rad', TPL, False, 'rad', None, [AREA_TXT], []),
     ('Q14 integral template, FORMAT: decimals', TPL + 'FORMAT', False, 'deg', None, [AREA_DEC], [AREA_TXT]),
     ('Q14 integral template, FORMAT twice: exact again', TPL + 'FORMAT FORMAT', False, 'deg', None, [AREA_TXT], []),
-    ('Q14 integral template, Working', TPL + 'TOOLS 5 ' + D(9), False, 'deg', None, ['Area = %s + |-3%s| = 4%s' % (PI, PI, PI)], []),
+    ('Q14 integral template, Working', TPL + 'TOOLS 5 ' + D(10), False, 'deg', None, ['Area = %s + |-3%s| = 4%s' % (PI, PI, PI)], []),
     ('integral template + off: Casio only', TPL, True, 'deg', None, [], ['Area', 'Crosses']),
     ('integral template, no crossing: no area line', CALC + 'CATALOG 2 3 XTT SQUARE RIGHT 0 RIGHT 1 EXE', False, 'deg', None, [], ['Area', 'Crosses']),
     ('Q14 By Parts with limits: the area line', PARTS + 'NEXTTAB', False, 'deg', None, ['Integral=', AREA_TXT], []),

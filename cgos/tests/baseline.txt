@@ -45,7 +45,12 @@ ux9test 55 55
 perf2test 48 48
 as2test 43 43
 wk1test 39 39
-rigtest 27 27
 inp1test 95 95
 bat1test 109 109
+rigtest 27 27
 inp2test 81 81
+ex1test 57 57
+nov0fix1test 37 37
+nov0fix2test 136 136
+nov0fix3test 38 38
+nov1fix1test 17 17
