@@ -53,7 +53,8 @@ CASES = [
  ('Q5 cos²x=1/4', TRIG + ' COS SQUARE XTT SHIFT LPAR 1 FRAC 4 EXE EXE EXE EXE', ['60', '120', '240', '300'], ['No Solution'], 0, 1),
  ('Q5 sin x² as printed: said plainly', TRIG + ' SIN XTT SQUARE SHIFT LPAR 1 EXE EXE EXE EXE', ["Can't solve: sin of x²"], ['No Solution'], 0, 1),
  ('Q5 sin(x²)=1 closed: never No Solution', TRIG + ' SIN XTT SQUARE RPAR SHIFT LPAR 1 EXE EXE EXE EXE', ["Can't solve: sin of x²"], ['No Solution'], 0, 1),
- ('Q5 trigsolve(sin(x=1) in Calculate', '1 SHIFT CATALOG DIV 6 COS COMMA MUL EXE SIN XTT SHIFT LPAR 1 EXE', ['Syntax ERROR'], ['No Solution'], 0, 1),
+ # NOV3FIX1: trigsolve() is no search result: TRIGS opens the Trig Solve screen, where sin x=1 is the Eq (no bracket to close)
+ ('Q5 TRIGS search: the Trig Solve screen, sin x=1 typed', '1 SHIFT CATALOG DIV 6 COS COMMA MUL EXE SIN XTT SHIFT LPAR 1 EXE', ['Trig Solve', 'Eq:', 'From='], ['Syntax ERROR', 'trigsolve('], 0, 1),
  ('Q5 plain sin(x)²=1', TRIG + ' SIN XTT RPAR SQUARE SHIFT LPAR 1 EXE EXE EXE EXE', ['90', '270'], ['No Solution', 'ERROR'], 0, 1),
  # 2, 3. Q9a small angles, typed as printed in θ
  ('Q9a novice', SMALL + ' COS 4 SHIFT 2 PLUS 2 SIN 3 SHIFT 2 MINUS TAN 2 SHIFT 2 EXE EXE', ['y≈', '1+4θ-8θ²'], ['ERROR', 'No sin'], 0, 1),
@@ -78,7 +79,7 @@ CASES = [
  ('cot in Calculate', '1 SHIFT CATALOG SQRT 9 DIV EXE 4 5 EXE', ['cot(45 | 1'], ['ERROR'], 0, 1),
  # 5. Q14a the equation as printed in Sign Change, Newton-Raphson, signchange()
  ('Q14a novice', D7 + ' 1 XTT POW 3 RIGHT SHIFT LPAR EXP 6 MINUS 2 XTT RIGHT EXE 0 EXE 4 EXE EXE',
-  ['f(x)= | x³-e^(-2x+6)', 'f(0)=-403.4287935', 'f(4)=63.86466472', 'Sign change and f continuous:', 'a root lies in 0<x<4'], ['ERROR', 'no value'], 0, 1),
+  ['f(x)= | x³-e^(-2x+6)', 'f(0)=-403.4287935', 'f(4)=63.86466472', 'Sign change and f continuous,', 'so a root lies in 0<x<4'], ['ERROR', 'no value'], 0, 1),
  ('Q14a Newton-Raphson L=R', D7 + ' 2 XTT POW 3 RIGHT SHIFT LPAR EXP 6 MINUS 2 XTT RIGHT EXE EXE DOWN EXE 2 EXE EXE EXE',     # NOV1FIX2: Start as x1 picked first
   ['f(x)= | x³-e^(-2x+6)', '1.977357764'], ['ERROR'], 0, 1),
  # NOV1FIX1: "sign" opens Equation > Sign Change since NOV0FIX2 (signchange() is not listed): the same printed equation there

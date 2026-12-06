@@ -899,7 +899,7 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
 
 /* PFIX4: setup screens and hints found by topic words (not Catalog items): EXE opens the form (Formula
    Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is */
-enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES };     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG };     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
 typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
 static cat_screen_t const screens[] = {
     /* NOV2FIX3: coordinate geometry (Equation > Lines and Points), first for the question's words */
@@ -910,6 +910,9 @@ static cat_screen_t const screens[] = {
     { "Geometric Series  Formula Solver", "geom geometric series sequence progression gp ratio sum to infinity", SC_FORM, XF_PURE + 1, 0, 0, 0 },
     { "Binomial  Expansions", "binomial expansion expand coefficient term binterm ascending powers", SC_CALC, 1, 0, 0, 0 },     /* NOV1FIX2: binterm's job */
     { "Small Angles  Expansions", "small angle angles approx approximation approximate smallangle", SC_CALC, 1, 3, 0, 0 },
+    /* NOV3FIX1: the Trig Solve screen, not trigsolve() (AQA 7357/1 Jun21 Q8b: "solve ... in the interval") */
+    { "Trig Solve  Equation", "solve trig trigonometric trigonometry interval sin cos tan theta trigsolve",
+      SC_TRIG, 0, 0, 0, 0 },
     { "Sign Change  Equation", "sign change root interval lies between locate signchange", SC_EQN, 0, 0, 0, 0 },
     { "Fixed-Point Iteration  Equation", "fixed point iteration iterative cobweb staircase converge root fixedpt", SC_EQN, 2, 0, 0, 0 },
     { "Newton-Raphson  Equation", "newton raphson iteration iterative root", SC_EQN, 1, 0, 0, 0 },
@@ -956,7 +959,25 @@ static int search_score1(int i, char const *q)
     int k = h >= 0 ? find_in(help_keys(h), (int)strlen(help_keys(h)), q, true) : 0;
     return w >= 2 ? 3 : k >= 2 ? 4 : w ? 5 : k ? 6 : 255;
 }
-static int screen_score(int s, char const *q) { return words_score(screen_score1, s, q); }
+static bool query_has(char const *q, char const *words);
+static int screen_score(int s, char const *q)
+{
+    int r = words_score(screen_score1, s, q);
+    /* NOV3FIX1: Trig Solve for "solve" without a trig word: after the general solvers (x²-5x+6=0 is not its job) */
+    if(screens[s].kind == SC_TRIG && r != 255 && *q
+       && !query_has(q, "trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve"))
+        r += MISS;
+    /* (a command's letters typed, TRIGE for trigexact(): the command first, not "Trig" by its stem) */
+    if(screens[s].kind == SC_TRIG && r != 255)
+        for(char const *p = q; *p; ) {
+            while(*p == ' ') p++;
+            int n = 0;
+            while(p[n] && p[n] != ' ') n++;
+            if(n > 4 && !strncmp(p, "trig", 4) && strncmp(p, "trigsolve", n) && strncmp(p, "trigonometr", n < 11 ? n : 11)) { r += MISS; break; }
+            p += n;
+        }
+    return r;
+}
 static int search_score(int i, char const *q) { return words_score(search_score1, i, q); }
 
 /* NOV0FIX2: the tool a question's words mean, listed first for them (dy/dx, chain rule: diff) */
@@ -1153,6 +1174,7 @@ bool catalog_search(cursor_t *c)
         else if(sc->kind == SC_EQN) catalog_go_home = xq_num_form(sc->a);      /* NOV0FIX2 */
         else if(sc->kind == SC_APP) { recur_run(); catalog_go_home = true; }
         else if(sc->kind == SC_LINES) catalog_go_home = xq_lines_form();     /* NOV2FIX3 */
+        else if(sc->kind == SC_TRIG) catalog_go_home = xq_trig_form();       /* NOV3FIX1 */
         else popup_message3(sc->label, sc->l2, sc->l3, catalog_behind);
         catalog_behind = NULL;
         return true;

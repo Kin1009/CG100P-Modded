@@ -48,7 +48,7 @@ E = lambda n: ' EXE' * n
 # item 1: Arithmetic Series takes the terms the question prints (Q9a, Q9c)
 AP = '1 ' + S('arithmetic sequence') + ' EXE'
 Q9A = AP + ' 2 XTT PLUS 5 COMMA 5 XTT PLUS 1 COMMA 6 XTT PLUS 7 EXE'
-Q9C = Q9A + D(4) + ' 1 0 0 0 0 0 EXE EXE'
+Q9C = Q9A + D(4) + ' 1 0 0 0 0 0 EXE' + ' EXE' * 4      # NOV3FIX1: past Sum Sₙ: n and the 2nd series rows
 # item 2: integrate((2x-8)ln x, x, 1, 4) from the "area" search (Q14b)
 Q14 = '1 ' + S('area') + ' EXE LPAR 2 XTT MINUS 8 RPAR SHIFT EXP XTT COMMA XTT COMMA 1 COMMA 4 EXE'
 # item 3: factorthm with a letter (Q11a)
@@ -66,26 +66,26 @@ NLINE = 'S₁₃₃=98553<100000<S₁₃₄=100031,'
 CASES = [
  # (name, keys, vanilla, [must show, in this order], [must not show])
  ('Arithmetic opens on First terms= (the top row)', AP, False, ['First terms=', 'First term a', 'Difference d'], ['ERROR']),
- ('Q9a terms typed, EXE: a=15, d=11 filled', Q9A, False, ['First terms=', '15', '11', 'Terms n'], ['ERROR']),
- ('Q9a Execute: equal differences, x=5 only, the terms, a and d', Q9A + E(6), False, APW + ['TOOLS: Working'], ['ERROR', 'Not enough']),
- ('Q9a [W]: the same lines in the Working, under the terms given', Q9A + E(6) + W, False,
+ ('Q9a terms typed, EXE: a=15, d=11 filled', Q9A, False, ['First terms=', '15', '11', 'nth term: n'], ['ERROR']),
+ ('Q9a Execute: equal differences, x=5 only, the terms, a and d', Q9A + E(9), False, APW + ['TOOLS: Working'], ['ERROR', 'Not enough']),
+ ('Q9a [W]: the same lines in the Working, under the terms given', Q9A + E(9) + W, False,
   ['Working: Arithmetic Series', 'First terms: 2x+5,5x+1,6x+7'] + APW, ['ERROR']),
- ('Q9c Execute: n, last term, the whole-N line, TOOLS row', Q9C, False, ['Terms n', '133.9791019', NLINE, 'so N=133', 'TOOLS: Working'], ['ERROR']),
+ ('Q9c Execute: n, last term, the whole-N line, TOOLS row', Q9C, False, ['nth term: n', '133.9791019', NLINE, 'so N=133', 'TOOLS: Working'], ['ERROR']),
  ('Q9c [W]: the terms first, then S=n/2(2a+(n-1)d)', Q9C + W, False,
   ['First terms: 2x+5,5x+1,6x+7, S=100000', 'x=5 (the only solution)', 'Terms: 15, 26, 37', 'Sum of n terms: S ='], []),
  ('Q9c [W] scrolled: n<0 rejected, so N=133', Q9C + W + D(10), False, ['Rejected: n < 0', 'n = 133', 'so N=133'], []),
- ('Numbers only: a and d straight from them', AP + ' 3 COMMA 7 COMMA 1 1 EXE' + E(6), False, ['d=7-3=4', 'a=3, d=4'], ['ERROR']),
+ ('Numbers only: a and d straight from them', AP + ' 3 COMMA 7 COMMA 1 1 EXE' + E(9), False, ['d=7-3=4', 'a=3, d=4'], ['ERROR']),
  ('Numbers only: a, d fill the form', AP + ' 3 COMMA 7 COMMA 1 1 EXE', False, ['First terms=', 'First term a', '3', 'Difference d', '4'], []),
  ('Not arithmetic: says so', AP + ' 3 COMMA 7 COMMA 1 2 EXE', False, ['Not arithmetic: the', 'differences are not equal'], []),
  ('One number typed: it is a, the cursor on d (nov0 Q10a keys)', AP + ' MINUS 7 EXE 4 EXE', False, ['First term a', '-7', 'Difference d', '4'], ['ERROR']),
  ('One letter term: asks for three', AP + ' 2 XTT EXE', False, ['With a letter, type'], []),
- ('Old route: a, d typed (DOWN past the terms row), Sum: n and the N line', AP + ' DOWN 1 5 EXE 1 1 EXE EXE EXE 1 0 0 0 0 0 EXE EXE', False,
+ ('Old route: a, d typed (DOWN past the terms row), Sum: n and the N line', AP + ' DOWN 1 5 EXE 1 1 EXE EXE EXE 1 0 0 0 0 0 EXE' + E(4), False,
   ['133.9791019', NLINE, 'so N=133', 'TOOLS: Working'], ['First terms']),
- ('Old route: a whole n has no N line', AP + ' DOWN 2 EXE 3 EXE 1 0 EXE' + E(3), False, ['Last term', '29', 'Sum', '155'], ['so N=']),
+ ('Old route: a whole n has no N line', AP + ' DOWN 2 EXE 3 EXE 1 0 EXE' + E(6), False, ['nth term', '29', 'Sum S', '155'], ['so N=']),
  ('UP from the top row wraps to Execute', AP + ' UP EXE', False, ['Arithmetic Series'], []),
- ('Geometric Series result: TOOLS EXE opens Show Working too', '1 ' + S('geometric') + ' EXE 2 EXE 3 EXE 5 EXE' + E(4) + W, False,
+ ('Geometric Series result: TOOLS EXE opens Show Working too', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(4) + W, False,
   ['Working: Geometric Series'], ['Assumptions']),
- ('Geometric Series result: the grey TOOLS: Working row', '1 ' + S('geometric') + ' EXE 2 EXE 3 EXE 5 EXE' + E(4), False,
+ ('Geometric Series result: the grey TOOLS: Working row', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(4), False,
   ['242', 'TOOLS: Working'], []),
  ('Q14b answer: exact, no unasked line under it', Q14, False, ['integrate((2x-8)ln(x),x,1,4)', '(33-64ln(2))/(2)', 'TOOLS: Working'],
   ['Calculus: x in radians', 'below', 'Area']),

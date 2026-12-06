@@ -38,6 +38,7 @@ bool xq_dist_tool(int k, double p, void (*behind)(void));
 #include "math2d.h"
 bool xq_calc(int tool, expr_t **paste, void (*behind)(void));
 bool xq_calc_form(int tool, int item, expr_t **paste);
+bool xq_trig_form(void);                /* NOV3FIX1: Equation > Trig Solve (search: solve, trig, interval, sin ...) */
 bool xq_lines_form(void);               /* NOV2FIX3: Equation > Lines and Points (search: closest, midpoint ...) */
 bool xq_num_form(int r);                /* NOV0FIX2: Sign Change, Newton-Raphson, Fixed-Point, Trapezium (search by topic) */     /* PFIX4: one form, no popup (search by topic) */
 /* Calculate in a+bi > TOOLS > Complex Series (Geometric, With nCr); *paste as xq_calc's */

@@ -93,6 +93,16 @@ int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
 }
 /* AS2: SIM_MATHLOG=1: every expression drawn from another file (results, inputs, Working rows), on
    stderr as "MATH x y linear text" (math2d.c's own nested draws are not wrapped) */
+/* NOV2FIX1: with SIM_TEXTW=1, where a logged expression ends, "MATHW x y right" (cut off past 384) */
+static void mathw(expr_t const *e, int x, int L)
+{
+    static int tw = -1;
+    if(tw < 0) tw = getenv("SIM_TEXTW") != NULL;
+    if(!tw) return;
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    fprintf(stderr, "MATHW %d %d %d\n", x - OS_X, L - OS_Y, x - OS_X + w);
+}
 void __real_m2_draw(expr_t const *e, int x, int L, cursor_t const *c);
 void __wrap_m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
 {
@@ -105,6 +115,7 @@ void __wrap_m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
         for(unsigned char const *p = (unsigned char const *)lin; *p; p++)
             fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
         fputc('\n', stderr);
+        mathw(e, x, L);
     }
     __real_m2_draw(e, x, L, c);
 }
@@ -121,6 +132,7 @@ void __wrap_m2_draw_color(expr_t const *e, int x, int L, uint16_t color)
         for(unsigned char const *p = (unsigned char const *)lin; *p; p++)
             fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
         fputc('\n', stderr);
+        mathw(e, x, L);
     }
     __real_m2_draw_color(e, x, L, color);
 }
