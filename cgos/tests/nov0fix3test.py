@@ -136,7 +136,8 @@ CASES = [
  ('+ off Solver: no Other roots, no grey row', SOLV, 'KEY ', ['Lft=', 'Rgt='], ['Other roots', 'TOOLS: Working']),
 ]
 CAS = [  # (name, command, must show, must not show): the Working's lines (sim --cas)
- ('definite integral: the limits put in (sin, 0 to pi)', 'integrate(sin(x),x,0,pi)', ['F(π)-F(0)=1-(-1)', 'F(b)-F(a)= 2'], []),
+ # NOV1FIX3: cos kept with the limit in (mark scheme R1 "explicitly substituting"), each end on its own line
+ ('definite integral: the limits put in (sin, 0 to pi)', 'integrate(sin(x),x,0,pi)', ['F(π)=-cos(π)', 'F(0)=-cos(0)', 'F(b)-F(a)= 2'], []),
  ('definite integral: a letter as a limit', 'integrate(x^2+1,x,1,K)', ['F(K)-F(1)=((K³)/(3)+K)-(1+(1)/(3))'], []),
  ('definite integral: e^(2x)', 'integrate(e^(2x),x,0,1)', ['F(1)-F(0)='], []),
  ('factor theorem: a whole number', 'factorthm(x^3-7x+6,1)', ['f(1)= (1)', '-7(1)+6=0', 'by the factor theorem'], []),

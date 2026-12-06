@@ -966,6 +966,7 @@ static int sign_changes(cx g, int s, double a, double b, cx exact, cx *found, in
 /* NOV0FIX3: F(b)-F(a) with the limits put in, as a student writes it: each power's base worked out
    (2x+1 at 4 is 9) but the power kept (9^(5/2)), each term worked out when it has no such power,
    the terms of a sum kept: F(4)-F(0)=(2*9^(5/2)/5-9^(3/2)/3)-(2/5-1/3) */
+static bool limits_fn;          /* NOV1FIX3: a function was kept with a limit in it */
 static cx subst_shown(cx a, int s, cx w, bool *simple)
 {
     *simple = true;
@@ -982,14 +983,45 @@ static cx subst_shown(cx a, int s, cx w, bool *simple)
         return c_raw(C_POW, (cx[]){ b, e }, 2);
     }
     if(c_type(a) == C_FN) {
-        cx f = c_fn(c_kind(a), cas_simplify(cas_subst(c_arg(a, 0), s, w)));
-        if(c_type(f) == C_NUM) return f;            /* cos(pi) is -1 */
+        /* NOV1FIX3: the function kept with the limit in it (mark scheme R1: "explicitly substituting correct
+           limits": -(pi/2)cos(2pi)/4+sin(2pi)/16), unless it has no value to show (|x|, a whole number) */
+        cx in = cas_simplify(cas_subst(c_arg(a, 0), s, w));
+        int k = c_kind(a);
+        if(k != F_SIN && k != F_COS && k != F_TAN && k != F_LN) {
+            cx f = c_fn(k, in);
+            if(c_type(f) == C_NUM) return f;            /* |-2| is 2 */
+            *simple = false;
+            return f;
+        }
         *simple = false;
-        return f;
+        limits_fn = true;
+        return c_fn_raw(k, in);
     }
     cx v[16];
     bool all = true;
     for(int i = 0; i < n; i++) { bool si; v[i] = subst_shown(c_arg(a, i), s, w, &si); all = all && si; }
+    if(c_type(a) == C_MUL) for(int i = 0; i < n; i++) if(c_is(v[i], 0)) return ZERO;    /* NOV1FIX3: -0cos(0)/4 is 0 */
+    if(c_type(a) == C_MUL && !all) {
+        /* NOV1FIX3: with a function kept as written, the numbers in front made one: -pi/8 cos(2pi) */
+        bool fn = false;
+        for(int i = 0; i < n; i++) if(c_type(v[i]) == C_FN) fn = true;
+        if(fn) {
+            cx k = c_int(1), t[16];
+            int m = 0;
+            for(int i = 0; i < n; i++) if(c_type(v[i]) == C_FN || c_type(v[i]) == C_POW) t[m++] = v[i]; else k = c_mul(k, v[i]);
+            k = cas_simplify(k);
+            if(!c_is(k, 1)) {
+                /* -1/8 and pi as factors of their own: -pi cos(2pi)/8 */
+                int nk = c_type(k) == C_MUL ? c_n(k) : 1;
+                if(m + nk > 16) nk = 0;
+                for(int i = m - 1; i >= 0 && nk; i--) t[i + nk] = t[i];
+                for(int i = 0; i < nk; i++) t[i] = c_type(k) == C_MUL ? c_arg(k, i) : k;
+                m += nk;
+            }
+            for(int i = 0; i < m; i++) v[i] = t[i];
+            n = m;
+        }
+    }
     cx r = c_raw(c_type(a), v, n);
     if(c_type(a) == C_ADD) { *simple = false; return r; }
     if(all) return cas_simplify(r);
@@ -1000,8 +1032,18 @@ void cas_work_limits(cx F, int s, cx lo, cx hi)
 {
     int e0 = cas_error;
     bool si;
+    limits_fn = false;
     cx b = subst_shown(F, s, hi, &si), a = subst_shown(F, s, lo, &si);
     if(cas_error || !a || !b) { cas_error = e0; return; }
+    if(limits_fn) {
+        /* NOV1FIX3: sin, cos, tan, ln kept with the limit in: each end on a line of its own (one line is too
+           wide): F(pi/2)=sin(2pi)/16-pi cos(2pi)/8, F(0)=sin(0)/16 */
+        cas_work_text("", "F(\x06" "0)=\x06" "1", (cx[]){ hi, b }, 2);
+        cas_work_mark_asis();
+        cas_work_text("", "F(\x06" "0)=\x06" "1", (cx[]){ lo, a }, 2);
+        cas_work_mark_asis();
+        return;
+    }
     char t[60];
     snprintf(t, sizeof t, "F(\x06" "0)-F(\x06" "1)=%s\x06" "2%s-%s\x06" "3%s",
              c_type(b) == C_ADD ? "(" : "", c_type(b) == C_ADD ? ")" : "", c_type(a) == C_ADD ? "(" : "", c_type(a) == C_ADD ? ")" : "");
@@ -1124,10 +1166,12 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
    cas_area_x[], cas_area_val. */
 int cas_area_n;
 cx cas_area_x[CAS_AREA_MAX], cas_area_val;
+bool cas_area_wanted;
 void cas_area_check(cx f, int s, cx F, cx lo, cx hi)
 {
     cas_area_n = 0;
     cas_area_val = 0;
+    if(!cas_area_wanted) return;        /* NOV1FIX3: a definite integral is its value; the area only when asked */
     double a = cas_eval(lo, NULL), b = cas_eval(hi, NULL);
     if(!isfinite(a) || !isfinite(b) || !(a < b) || !c_free_of(lo, s) || !c_free_of(hi, s)) return;
     for(int q = 0; q < S_COUNT; q++) if(q != s && q != S_PI && q != S_E && !c_free_of(f, q)) return;   /* letters: no values */
