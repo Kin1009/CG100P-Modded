@@ -68,3 +68,4 @@ nov4fix3test 36 36
 normgttest 25 25
 dtabletest 33 33
 leveltest 13 13
+tailtest 25 25
