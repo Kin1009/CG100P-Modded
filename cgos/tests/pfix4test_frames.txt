@@ -35,10 +35,10 @@ search ARITH: Arithmetic Series first 9e4a8e3488e89a35
 search ARITH EXE: the form opens af3e4873aee5cee0
 search GEOM: Geometric Series first 2e54d38b7dd4b9d0
 search SMALL EXE: Small Angles opens 2a4ad4b98079f7e7
-search TANGENT: where the screens are d1e4ccc67ba7e0fb
-search TANGENT EXE: the route 1886cdb4c0e4b525
+search TANGENT: where the screens are d556b0a9201de8e4
+search TANGENT EXE: the route 1d6b64caf59c5d61
 search COT: the entry d8c73df7cb7ad9d9
 search COT EXE: types cot( 309a8a641793b0b3
 search SEC: the entry 886e88463745b363
-search CLOSEST: what exists 7414118ff3e5dfa1
+search CLOSEST: what exists 663ba5c14e6684c8
 search COMPOS: compose() still first 1fa61beb4cb5406d

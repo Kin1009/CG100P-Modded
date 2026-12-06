@@ -856,20 +856,26 @@ static int find_in(char const *s, int n, char const *q, bool kw)
     return best;
 }
 
-/* NOV0FIX2: words a search may hold besides the ones that name something */
+/* NOV0FIX2: words a search may hold besides the ones that name something.
+   NOV2FIX3: and the question's filler words ("exact area", "first three terms", "lies in the interval") */
 static bool stop_word(char const *w)
 {
-    static char const *const stop[] = { "a", "an", "the", "of", "to", "and", "for", "in", "on", "by", "with", "find" };
+    static char const *const stop[] = { "a", "an", "the", "of", "to", "and", "for", "in", "on", "by", "with", "find",
+        "is", "that", "which", "value", "values", "exact", "exactly", "show", "fully", "justify", "smallest", "positive",
+        "only", "first", "three", "given", "your", "answer", "hence" };
     for(unsigned i = 0; i < sizeof stop / sizeof *stop; i++) if(!strcmp(w, stop[i])) return true;
     return false;
 }
 
-/* NOV0FIX2: a query of several words (the space is the DOT key, as ALPHA DOT types one): each word
-   that names something must match; the score is the worst of theirs */
+/* NOV0FIX2: a query of several words (the space is the DOT key, as ALPHA DOT types one): the score is
+   the worst of the words that name something. NOV2FIX3: a word that misses no longer fails the query
+   ("equation of the tangent"): each one missing puts the item a step (MISS) lower */
+#define MISS 8
+#define MISSES 6
 static int words_score(int (*one)(int, char const *), int i, char const *q)
 {
     char w[32];
-    int worst = -1, named = 0;
+    int worst = -1, named = 0, all = 0, hit = 0;
     for(int pass = 0; pass < 2; pass++)
         for(char const *p = q; *p; ) {
             while(*p == ' ') p++;
@@ -881,39 +887,46 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
             p += n;
             if(!pass) { named += !stop_word(w); continue; }
             if(named && stop_word(w)) continue;
+            all++;
             int s = one(i, w);
+            if(s == 255) continue;
+            hit++;
             if(s > worst) worst = s;
         }
-    return worst < 0 ? 255 : worst;
+    if(!hit || all - hit >= MISSES) return 255;
+    return (all - hit) * MISS + worst;
 }
 
 /* PFIX4: setup screens and hints found by topic words (not Catalog items): EXE opens the form (Formula
    Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is */
-enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP };     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES };     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
 typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
 static cat_screen_t const screens[] = {
-    { "Arithmetic Series  Formula Solver", "arith arithmetic series sequence progression ap nth term sum", SC_FORM, XF_PURE, 0, 0, 0 },
+    /* NOV2FIX3: coordinate geometry (Equation > Lines and Points), first for the question's words */
+    { "Lines and Points  Equation", "midpoint mid point points coordinates closest nearest y x axis axes intercept intercepts "
+      "intersect intersects intersection meet meets perpendicular bisector distance line lines parallel gradient straight",
+      SC_LINES, 0, 0, 0, 0 },
+    { "Arithmetic Series  Formula Solver", "arith arithmetic series sequence progression ap nth term sum common difference", SC_FORM, XF_PURE, 0, 0, 0 },
     { "Geometric Series  Formula Solver", "geom geometric series sequence progression gp ratio sum to infinity", SC_FORM, XF_PURE + 1, 0, 0, 0 },
-    { "Binomial  Expansions", "binomial expansion expand coefficient term binterm", SC_CALC, 1, 0, 0, 0 },     /* NOV1FIX2: binterm's job */
+    { "Binomial  Expansions", "binomial expansion expand coefficient term binterm ascending powers", SC_CALC, 1, 0, 0, 0 },     /* NOV1FIX2: binterm's job */
     { "Small Angles  Expansions", "small angle angles approx approximation approximate smallangle", SC_CALC, 1, 3, 0, 0 },
-    { "Sign Change  Equation", "sign change root interval between locate signchange", SC_EQN, 0, 0, 0, 0 },
+    { "Sign Change  Equation", "sign change root interval lies between locate signchange", SC_EQN, 0, 0, 0, 0 },
     { "Fixed-Point Iteration  Equation", "fixed point iteration iterative cobweb staircase converge root fixedpt", SC_EQN, 2, 0, 0, 0 },
     { "Newton-Raphson  Equation", "newton raphson iteration iterative root", SC_EQN, 1, 0, 0, 0 },
     { "Trapezium Rule  Equation", "trapezium trapezoidal rule estimate ordinates strips trap", SC_EQN, 3, 0, 0, 0 },
     { "By Parts  Integration", "parts integration by integrate", SC_CALC, 0, 1, 0, 0 },
     { "By Substitution  Integration", "substitution integration integrate", SC_CALC, 0, 0, 0, 0 },
     { "Show That  (Start, Target)", "show that prove hence showthat", SC_CALC, 2, 0, 0, 0 },
-    { "Tangent, Normal  Graph Sketch", "tangent normal gradient line", SC_SAY, 0, 0,
+    /* NOV2FIX3: named for what they take (two entries were both "Tangent, Normal") */
+    { "Tangent to y=f(x)", "tangent normal gradient line equation curve", SC_SAY, 0, 0,
       "Graph&Table, Graph tab: TOOLS >", "Sketch > Tangent Line" },
-    { "Tangent, Normal  Param dy/dx", "tangent normal parametric gradient", SC_SAY, 0, 0,
+    { "Tangent: parametric curve", "tangent normal parametric gradient", SC_SAY, 0, 0,
       "Graph&Table, a Param row: TOOLS >", "dy/dx, At T=: Tangent, Normal" },
     { "Composite gf(x)  Function tab", "composite composition gf fg function of", SC_SAY, 0, 0,
       "Graph&Table, Function tab: TOOLS >", "Composite (here: compose()" },
     { "Range  Graph Solve", "range set of values", SC_SAY, 0, 0,
       "Graph&Table, Graph tab: TOOLS >", "Graph Solve > Range" },
     { "Sequence Behaviour  Recursion", "convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence", SC_APP, 0, 0, 0, 0 },
-    { "Distance, closest point", "closest distance nearest point length", SC_SAY, 0, 0,
-      "Two points: no screen yet. A point", "to a line: vdist() in the Catalog" },
     /* NOV0FIX1: they type the function (fields and Calculate read cosec, sec, cot), no longer 1÷sin( */
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
     { "sec()  1\xb9" "cos x", "sec secant", SC_TYPE, 0, 0, "sec(", 0 },
@@ -960,15 +973,78 @@ static bool searchable(int i) { return !(cat_nosearch[i >> 3] >> (i & 7) & 1); }
    name ("area under the curve": parea() matched "area" first): the item to list first */
 static struct { char const *word, *item; } const topic_first[] = { { "area", "integrate()" } };
 
+/* NOV2FIX3: items kept out of searches whose words mean another tool: the 3D vector tools out of the 2D
+   words (Lines and Points answers them; a vector word keeps them), linmodel() out of "intercept", the
+   integral template out of "area" (integrate() answers it), the list and spreadsheet sums out of "sum" */
+static struct { char const *words, *items, *keep; } const hide[] = {
+    { "closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets "
+      "parallel point points midpoint mid axis intercept coordinates", "vdist( vmeet( vpar( vpgram(",
+      "vector vectors plane planes 3d skew direction position" },
+    { "intercept intercepts", "linmodel(", "log model linear" },
+    { "area", "\xe6\xbb(", "integral integration" },
+    { "sum sums", "Sum( CellSum(", "list lists cell cells spreadsheet" },
+};
+/* a word of q (filler words aside) is one of words */
+static bool query_has(char const *q, char const *words)
+{
+    char w[32];
+    for(char const *p = q; *p; ) {
+        while(*p == ' ') p++;
+        int n = 0;
+        while(p[n] && p[n] != ' ') n++;
+        if(!n) break;
+        if(n > 31) n = 31;
+        memcpy(w, p, n); w[n] = 0;
+        p += n;
+        if(!stop_word(w) && find_in(words, (int)strlen(words), w, true) >= 2) return true;
+    }
+    return false;
+}
+#define NHIDE (int)(sizeof hide / sizeof *hide)
+static bool hide_on[NHIDE];                 /* the rules this query sets off (search_fill) */
+static bool hidden(int i)
+{
+    for(int h = 0; h < NHIDE; h++) {
+        if(!hide_on[h]) continue;
+        char const *l = item_label(i);
+        for(char const *p = hide[h].items; *p; ) {
+            char const *e = strchr(p, ' ');
+            size_t n = e ? (size_t)(e - p) : strlen(p);
+            if(!strncmp(l, p, n)) return true;
+            p += n;
+            while(*p == ' ') p++;
+        }
+    }
+    return false;
+}
+
+/* NOV2FIX3: a word of q (3 letters or more, filler aside) starts topic word t ("are", "area": area) */
+static bool topic_word(char const *q, char const *t)
+{
+    for(char const *p = q; *p; ) {
+        while(*p == ' ') p++;
+        int n = 0;
+        while(p[n] && p[n] != ' ') n++;
+        if(!n) break;
+        char w[32];
+        int k = n > 31 ? 31 : n;
+        memcpy(w, p, k); w[k] = 0;
+        p += n;
+        if(k >= 3 && !stop_word(w) && !strncmp(t, w, k) && (size_t)k <= strlen(t)) return true;
+    }
+    return false;
+}
+
 /* The items that answer q, best first; equally good: CG100+'s commands, then All's lists in their order */
 static int search_fill(char const *q, uint16_t *found)
 {
     static uint8_t score[CAT_ITEMS];
     int n = 0;
+    for(int h = 0; h < NHIDE; h++) hide_on[h] = *q && query_has(q, hide[h].words) && !query_has(q, hide[h].keep);
     for(int i = 0; i < CAT_ITEMS; i++)
-        score[i] = (i >= cat_letter[27] && i < CAT_ALG_FIRST) || !searchable(i) ? 255 : *q ? search_score(i, q) : 0;
+        score[i] = (i >= cat_letter[27] && i < CAT_ALG_FIRST) || !searchable(i) || hidden(i) ? 255 : *q ? search_score(i, q) : 0;
     for(unsigned t = 0; t < sizeof topic_first / sizeof *topic_first; t++)
-        if(strlen(q) >= 3 && !strncmp(topic_first[t].word, q, strlen(q)))
+        if(topic_word(q, topic_first[t].word))
             for(int i = CAT_ALG_FIRST; i < CAT_ITEMS; i++)
                 if(searchable(i) && !strcmp(item_label(i), topic_first[t].item)) score[i] = 0;   /* NOV1FIX1: even when its keys need the whole word (NOV0FIX2) */
     for(int l = 0; *q && l < (int)(sizeof leads / sizeof *leads); l++)
@@ -976,17 +1052,20 @@ static int search_fill(char const *q, uint16_t *found)
             int h = cat_help_by_name(leads[l].label);
             if(h >= 0) { found[n++] = cat_help_item[h]; score[cat_help_item[h]] = 255; }
         }
-    for(int s = 0; s < SCORES; s++) {
-        /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
-        for(int k = 0; *q && k < NSCREENS; k++) if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && s < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
-        for(int pass = 0; pass < 2; pass++)
-            for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
-                if(score[i] == s) found[n++] = (uint16_t)i;
+    /* NOV2FIX3: by how many of the query's words match (MISS steps), then as before within each */
+    for(int m = 0; m < MISSES * MISS; m += MISS) {
+        for(int s = m; s < m + SCORES; s++) {
+            /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
+            for(int k = 0; *q && k < NSCREENS; k++) if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && s - m < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
+            for(int pass = 0; pass < 2; pass++)
+                for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
+                    if(score[i] == s) found[n++] = (uint16_t)i;
+        }
+        for(int s = m; s < m + SCORES; s++)         /* the ones that only say where: after every command */
+            for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
     }
-    for(int s = 0; s < SCORES; s++)         /* the ones that only say where: after every command */
-        for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
     for(int k = 0; *q && k < NSCREENS; k++)  /* q only inside a word (TANGENT in cotangent): last */
-        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && screen_score(k, q) == 5) found[n++] = (uint16_t)(SCREEN0 + k);
+        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && screen_score(k, q) % MISS == 5) found[n++] = (uint16_t)(SCREEN0 + k);
     return n;
 }
 
@@ -1073,6 +1152,7 @@ bool catalog_search(cursor_t *c)
         }
         else if(sc->kind == SC_EQN) catalog_go_home = xq_num_form(sc->a);      /* NOV0FIX2 */
         else if(sc->kind == SC_APP) { recur_run(); catalog_go_home = true; }
+        else if(sc->kind == SC_LINES) catalog_go_home = xq_lines_form();     /* NOV2FIX3 */
         else popup_message3(sc->label, sc->l2, sc->l3, catalog_behind);
         catalog_behind = NULL;
         return true;
