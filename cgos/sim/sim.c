@@ -24,6 +24,7 @@ static jmp_buf restart;
 #include "cg.h"
 #include "os.h"
 #include "apps.h"
+#include "math2d.h"
 #include "osfont.h"
 #include "eval.h"
 #include "fn_prep.h"
@@ -387,6 +388,14 @@ static int sim_key(void);
 int key_wait(void)
 {
     while(1) {
+        /* INP2: time passing blinks a cursor as keywait.c's os_key_wait does */
+        while(pause_left > 0 && m2_blink_live()) {
+            long step = pause_left < 500 ? pause_left : 500;
+            sim_pass(step);
+            pz_wakes++;
+            if(step == 500) m2_blink_set(!m2_blink.off);
+            if(!pause_left) pause_end();
+        }
         if(pause_left > 0) { sim_pass(pause_left); pause_end(); }
         int k = sim_key();
         if(k == SIM_PAUSE) { pause_start(pause_tok); continue; }
@@ -418,10 +427,13 @@ static int sim_key(void)
         if(*k == '!') k++;
         if(!strcmp(k, "IDLE")) { vars_idle(); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
         if(!strncmp(k, "PAUSE=", 6)) { pause_tok = atol(k + 6); return SIM_PAUSE; }   /* BAT1 */
-        if(!strcmp(k, "BLINK")) continue;       /* BAT1: a blink where nothing blinks (no timer): nothing happens */
+        if(!strcmp(k, "BLINK")) {               /* INP2: the shared blink (math2d.h); nothing blinks: nothing happens */
+            if(m2_blink_live()) m2_blink_set(!m2_blink.off);
+            continue;
+        }
         if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
         for(unsigned i = 0; i < sizeof names / sizeof *names; i++)
-            if(!strcmp(k, names[i].name)) return names[i].code;
+            if(!strcmp(k, names[i].name)) { m2_blink_key(); return names[i].code; }
         fprintf(stderr, "unknown key %s\n", k);
         exit(2);
     }
