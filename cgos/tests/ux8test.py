@@ -160,7 +160,8 @@ check('Trig Solve sin x=0, To=A (VARIABLE > Alpha > A, A=180): two roots (0, 180
 def exe_to_execute(name, keys, app, n):
     """n EXE from the first field land on Execute (the frame of UP from the first field); EXE there runs"""
     check('EXE flow %s: %d EXE reach Execute' % (name, n), same(keys + 'EXE ' * n, keys + 'UP', app), '')
-    check('EXE flow %s: EXE on Execute runs' % name, same(keys + 'UP EXE', keys + 'NEXTTAB', app), '')
+    # NOV2FIX1: against NEXTTAB from the same lit Execute (Trapezium's 6 rows scroll: UP shows the list scrolled)
+    check('EXE flow %s: EXE on Execute runs' % name, same(keys + 'UP EXE', keys + 'UP NEXTTAB', app), '')
 TI = 'TOOLS DOWN DOWN DOWN DOWN DOWN EXE '
 TE = 'TOOLS DOWN DOWN DOWN DOWN DOWN DOWN EXE '
 SCREENS = [
@@ -170,7 +171,7 @@ SCREENS = [
     ('Sign Change', NM + '1 ', 'equation', 3),
     ('Newton-Raphson', NM + '2 ', 'equation', 5),      # NOV1FIX2: EXE on Start as opens its list, EXE picks
     ('Fixed-Point', NM + '3 ', 'equation', 5),
-    ('Trapezium', NM + '4 ', 'equation', 5),       # NOV0FIX2: f(x), y values, From, To, Strips
+    ('Trapezium', NM + '4 ', 'equation', 5),       # NOV0FIX2: f(x), y values, From, To; NOV2FIX1: Ordinates (EXE skips Strips, which follows it)
     ('By Substitution', TI + 'EXE ', 'calc', 4),
     ('Mean Value', TI + 'DOWN DOWN DOWN EXE ', 'calc', 4),
     ('Binomial Expansion', TE + 'EXE ', 'calc', 3),   # NOV1FIX2: Bracket, Terms, Term in x^k

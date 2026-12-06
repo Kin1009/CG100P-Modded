@@ -78,7 +78,7 @@ CASES = [
  ('cot in Calculate', '1 SHIFT CATALOG SQRT 9 DIV EXE 4 5 EXE', ['cot(45 | 1'], ['ERROR'], 0, 1),
  # 5. Q14a the equation as printed in Sign Change, Newton-Raphson, signchange()
  ('Q14a novice', D7 + ' 1 XTT POW 3 RIGHT SHIFT LPAR EXP 6 MINUS 2 XTT RIGHT EXE 0 EXE 4 EXE EXE',
-  ['f(x)= | x³-e^(-2x+6)', 'f(0)=-403.4287935', 'f(4)=63.86466472', 'Sign change and f continuous:', 'a root lies in 0<x<4'], ['ERROR', 'no value'], 0, 1),
+  ['f(x)= | x³-e^(-2x+6)', 'f(0)=-403.4287935', 'f(4)=63.86466472', 'Sign change and f continuous,', 'so a root lies in 0<x<4'], ['ERROR', 'no value'], 0, 1),
  ('Q14a Newton-Raphson L=R', D7 + ' 2 XTT POW 3 RIGHT SHIFT LPAR EXP 6 MINUS 2 XTT RIGHT EXE EXE DOWN EXE 2 EXE EXE EXE',     # NOV1FIX2: Start as x1 picked first
   ['f(x)= | x³-e^(-2x+6)', '1.977357764'], ['ERROR'], 0, 1),
  # NOV1FIX1: "sign" opens Equation > Sign Change since NOV0FIX2 (signchange() is not listed): the same printed equation there

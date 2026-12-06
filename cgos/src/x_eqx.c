@@ -64,7 +64,7 @@ enum { F_EQ, F_EXPR, F_NUM, F_ANGLE, F_WHOLE,
        F_HEAD,                  /* HOMES2: a heading over the rows after it (a point, a vector): not a field */
        F_GIVEN,                 /* HOMES2: what was typed elsewhere (the Polynomial editor's f(x)): shown, not edited */
        F_CHOICE };              /* HOMES3: one of the options in tag ('|' between them), picked from a list */
-enum { D_NONE, D_FROM, D_TO, D_STEPS, D_STRIPS, D_TERMS, D_POWER, D_ONE, D_ALLX };       /* its value while it is empty */
+enum { D_NONE, D_FROM, D_TO, D_STEPS, D_STRIPS, D_TERMS, D_POWER, D_ONE, D_ALLX, D_ORDS };       /* its value while it is empty */
 
 typedef struct {
     char const *name;           /* Casio codes, as shown */
@@ -147,12 +147,14 @@ static form_t const forms[X_COUNT] = {
         { "x" S0 "=", F_NUM, D_NONE, 0, "The first value (named as\nStart as says)" },
         { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\nafter the first, 1 to 20" } } },
     /* NOV0FIX2: or the table's y values in place of f(x) (AQA 7357/1 Jun24 Q16); From, To as the question says */
-    [X_TRAP] = { "Trapezium Rule", "Trapezium Rule", 5, {
+    /* NOV2FIX1: Ordinates (AQA's word: "with 5 ordinates") and Strips, each kept one more / one fewer than the other */
+    [X_TRAP] = { "Trapezium Rule", "Trapezium Rule", 6, {
         { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the curve y=f(x)\n(empty: the y values below)" },
         { "y values=", F_EXPR, D_NONE, 1, "y values: a table's y row,\ne.g. -3,-2.943,-2.752,0" },
         { "From=", F_NUM, D_NONE, 0, "From: the first x (lower limit)" },
         { "To=", F_NUM, D_NONE, 0, "To: the last x (upper limit)" },
-        { "Strips=", F_WHOLE, D_STRIPS, 0, "Strips: how many strips (n),\n1 to 50 (y values: one fewer)" } } },
+        { "Ordinates=", F_WHOLE, D_ORDS, 0, "Ordinates: how many x values\n(y values), 2 to 51" },
+        { "Strips=", F_WHOLE, D_STRIPS, 0, "Strips: how many strips (n),\none fewer than the ordinates" } } },
     [X_VANGLE] = { "Angle Between Vectors", "Angle Between Vectors", 8, {
         VEC("Vector a", "a", "a: the first vector, its x, y, z\n(z empty: a 2D vector)"),
         VEC("Vector b", "b", "b: the second vector\nVARIABLE: a vector stored in\nthe Vector tab") } },
@@ -520,6 +522,26 @@ static void free_results(void)
     paste_x = paste_d = NULL;
 }
 
+/* NOV2FIX1: Trapezium: Ordinates typed sets Strips (one fewer), and the other way; emptied: both back to 5 and 4 */
+static int trap_strips;                 /* the strips of the last Execute (the result's "Ordinates: 5, Strips: 4") */
+static void trap_sync(int i)
+{
+    int o = i == 4 ? 5 : 4;
+    m2_free(fv[o]);
+    fv[o] = NULL;
+    if(!fv[i]) return;
+    char t[24];
+    m2_to_ascii(fv[i], t, sizeof t);
+    char *end;
+    long n = strtol(t, &end, 10);
+    if(*end || end == t) return;        /* (not a whole number: Execute says so) */
+    n += i == 4 ? -1 : 1;
+    fv[o] = m2_new(NULL, 0, false);
+    cursor_t c = { fv[o], 0 };
+    snprintf(t, sizeof t, "%ld", n);
+    m2_insert_string(&c, t);
+}
+
 /* an empty field's value, as shown and as given to the command */
 static char const *default_shown(field_t const *f)
 {
@@ -527,6 +549,7 @@ static char const *default_shown(field_t const *f)
     if(f->def == D_TO) return ev_angle == ANGLE_DEG ? "360" : ev_angle == ANGLE_GRA ? "400" : "2" PI;
     if(f->def == D_STEPS) return "4";
     if(f->def == D_STRIPS) return "4";
+    if(f->def == D_ORDS) return "5";
     if(f->def == D_TERMS) return "4";
     if(f->def == D_POWER) return "3";
     if(f->def == D_ONE) return "1";
@@ -858,6 +881,8 @@ static bool enter(int first)
             /* a default left as it was stays the default (To= follows the angle unit) */
             fv[line] = m2_empty(e) || (before[0] && !strcmp(now, before)) ? NULL : m2_copy(e, NULL, 0);
             shared_put(line);
+            if(which == X_TRAP && (line == 4 || line == 5)) trap_sync(line);
+            if(which == X_TRAP && line == 4) line = 5;      /* (Strips follows it: EXE goes on to Execute) */
             if(line < form->nf) do line++; while(!selectable(line));
             break;
         }
@@ -1477,13 +1502,14 @@ static bool execute(void)
             int n = 0, d = 0;
             for(char const *p = a[1]; *p; p++) { d += (*p == '(' || *p == '{') - (*p == ')' || *p == '}'); n += *p == ',' && d <= (a[1][0] == '{'); }
             snprintf(cmd, sizeof cmd, a[1][0] == '{' ? "trap(%s,%s,%s,%d)" : "trap({%s},%s,%s,%d)", a[1], a[2], a[3], n);
+            trap_strips = n;
         }
         else if(!a[0][0]) { line = 0; error("Missing Value", "Fill in f(x) or y values"); return false; }
-        else snprintf(cmd, sizeof cmd, "trap(%s,%s,%s,%s)", a[0], a[2], a[3], a[4]);
+        else { snprintf(cmd, sizeof cmd, "trap(%s,%s,%s,%s)", a[0], a[2], a[3], a[5]); trap_strips = atoi(a[5]); }
         break;
     }
     if(which == X_NEWTON || which == X_FIXED || (which == X_TRAP && !a[1][0])) {
-        double n = atof(a[which == X_TRAP ? 4 : 3]);
+        double n = atof(a[which == X_TRAP ? 5 : 3]);
         int max = which == X_TRAP ? 50 : 20;
         if(!(n >= 1 && n <= max && n == floor(n))) {
             error("Range ERROR", which == X_TRAP ? "Strips: a whole number 1 to 50" : "Steps: a whole number 1 to 20");
@@ -1509,6 +1535,16 @@ static bool execute(void)
 /* The command built from the fields (or the matrix's cells): the Result's rows */
 static int expr_width(cx a);
 /* HOMES4: "lab" and a value on one row, or the label above when that is too wide */
+static int label_w(char const *s);
+/* NOV2FIX1: label and value on one headline row when they fit (measured), else the label above */
+static void add_fit(char const *lab, cx v)
+{
+    expr_t *e = show(v);
+    int w = 0, up, down;
+    if(e) { m2_measure(e, &w, &up, &down); m2_free(e); }
+    if(RES_X + label_w(lab) + w > at_right(379)) { add_text(lab, false); lab = ""; }
+    add_row(lab, v);
+}
 static void add_value(char const *lab, cx v)
 {
     if(expr_width(v) + 16 * (int)strlen(lab) + 30 > 360) { add_text(lab, false); lab = ""; }
@@ -1521,11 +1557,17 @@ static void add_wrapped(char const *t, bool blue)
     if(n <= 40) { add_text(t, blue); return; }
     int cut = 40;
     while(cut > 10 && t[cut] != ' ') cut--;
+    int skip = 1;
+    if(cut <= 10) {                     /* NOV2FIX1: no space: before a + or -, never inside a number (2.90|88) */
+        for(cut = 40; cut > 10 && t[cut] != '+' && t[cut] != '-' && (uint8_t)t[cut] != 0x87; cut--) {}
+        skip = 0;
+        if(cut <= 10) cut = 40;
+    }
     char a[64];
     memcpy(a, t, cut);
     a[cut] = 0;
     add_text(a, blue);
-    add_text(t + cut + 1, blue);
+    add_text(t + cut + skip, blue);
 }
 /* HOMES4: what OK puts in the Calculate line (exact, and its decimal for FORMAT) */
 static void set_paste(cx a)
@@ -1751,9 +1793,12 @@ static bool run_cmd(char const *cmd)
                 snprintf(lab, sizeof lab, "f(%s)=%s", xb, nb); add_text(lab, false);
                 if(jump) { add_text("f is not continuous between", true); add_text("them: no conclusion", true); }
                 else if(k) {
-                    add_text("Sign change and f continuous:", true);
-                    snprintf(lab, sizeof lab, "a root lies in %s<x<%s", xa, xb);
-                    add_text(lab, true);
+                    /* NOV2FIX1: the ends as typed and f's own letter: "a root lies in π/5 < θ < 2π/5" (AQA 7357/1 Jun22
+                       Q10b: R1 needs π/5 and 2π/5 in the conclusion), never cut off */
+                    add_text("Sign change and f continuous,", true);
+                    cx in = c_rel(R_LT, c_rel(R_LT, lo, c_sym(sym >= 0 ? sym : S_X)), hi);
+                    add_row("so a root lies in ", in);
+                    if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
                 }
                 else { add_text("Same sign: no root shown", true); add_text("(there may be an even number)", true); }
             }
@@ -2231,15 +2276,22 @@ static bool run_cmd(char const *cmd)
         break; }
     case X_TRAP: {
         /* NOV0FIX2: h, the rule with the values put in, the estimate; below the x-axis the area is its size */
+        /* NOV2FIX1: the answer first, in the big font, never cut off (the label above a value too wide for one
+           row); then the method: the ordinates as the question counts them, h, the rule with the values put in */
         cx h = work_find("h=");
+        add_fit("Estimate=", v);
+        if((c_type(v) == C_NUM || c_type(v) == C_FLT) && c_float(v) < 0) {
+            add_text("Below the x-axis: Area=|Estimate|", true);
+            add_fit("Area=", c_flt(-c_float(v)));
+        }
+        res_head = nrows;
+        if(trap_strips > 0) {
+            snprintf(lab, sizeof lab, "Ordinates: %d, Strips: %d", trap_strips + 1, trap_strips);
+            add_text(lab, false);
+        }
         if(h) add_row("h=", h);
         for(int i = 0; i + 1 < cas_work_n(); i++)
             if(!strncmp(cas_work_label(i), "h/2 (", 5) && !cas_work_expr(i + 1) && cas_work_label(i + 1)[0] != 'C') add_wrapped(cas_work_label(i + 1), false);
-        add_row("Estimate=", v);
-        if((c_type(v) == C_NUM || c_type(v) == C_FLT) && c_float(v) < 0) {
-            add_text("Below the x-axis: Area=|Estimate|", true);
-            add_row("Area=", c_flt(-c_float(v)));
-        }
         break; }
     case X_VANGLE: {
         cx c = work_find("cos");
@@ -2992,7 +3044,7 @@ static bool run_form(int w)
            field to Execute, where EXE runs); OK or RIGHT opens the field with its value */
         /* NOV1FIX2: Start as: EXE opens its list (as Casio's selection rows), a pick moves on to the value */
         else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED) && form->f[line].kind == F_CHOICE) { if(pick_choice()) do line++; while(!selectable(line)); }
-        else if(k == K_EXE) { do line++; while(!selectable(line)); }
+        else if(k == K_EXE) { if(which == X_TRAP && line == 4) line = 5; do line++; while(!selectable(line)); }    /* NOV2FIX1: Ordinates, then Execute */
         else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; shared_put(line); }
         else if(k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }

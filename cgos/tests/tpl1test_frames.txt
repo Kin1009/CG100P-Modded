@@ -34,7 +34,7 @@ circle equation surd radius, FORMAT 0b7f3783bad385fd
 numerical popup 4546dfef6c5faf64
 sign change setup ed708ec3e95ddf67
 sign change descriptions a16c20d3313756db
-sign change root 9886fc9eefd9ac4d
+sign change root abd44977e45efe44
 sign change none 25e4bf12dc793d5b
 newton setup 1112e873b0fa014e
 newton descriptions 6b2ff82301a4af06
@@ -43,6 +43,7 @@ newton working a5d1ef7cdb28f0e8
 newton steps out of range b691037a2ce24ba6
 fixed point result 33106c3ad6b8d4d6
 fixed point descriptions 243a4f0d4a0740e7
-trapezium setup 73d577b338ce6170
-trapezium descriptions da113c80b97cadcd
-trapezium result 0d81e44022f0b347
+trapezium setup 15e7258543c12064
+trapezium descriptions c45ca817fa3ccc0f
+trapezium result 6976ed60a1d9d463
+trapezium result, scrolled 1a8d9134b509fe83

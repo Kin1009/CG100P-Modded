@@ -24,7 +24,7 @@ listtest 632 632
 cplxtest 2578 2578
 gt4test 109 109
 worktest 87 87
-tpl1test 141 141
+tpl1test 144 144
 gt5test 28 28
 statvartest 84 84
 notestest 52 52
@@ -56,3 +56,4 @@ nov0fix3test 38 38
 nov1fix1test 17 17
 nov1fix2test 36 36
 nov1fix3test 30 30
+nov2fix1test 36 36
