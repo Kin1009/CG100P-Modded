@@ -159,6 +159,9 @@ int file_write_part(char const *name, int offset, void const *data, int size, in
 /* Size in bytes, or an error. */
 int file_size(char const *name);
 int file_delete(char const *name);
+/* RIG1: true while the rig replays keys over the cable: writes and deletes do
+   nothing and return 0 (lib/remote.c "sandbox"; a restart ends it) */
+extern bool cg_files_sandbox;
 
 /* Save data with a length and a checksum, so a damaged or foreign file is
    refused instead of loaded. save_read() returns the size, or an error
