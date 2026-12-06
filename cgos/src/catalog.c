@@ -893,7 +893,7 @@ typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; 
 static cat_screen_t const screens[] = {
     { "Arithmetic Series  Formula Solver", "arith arithmetic series sequence progression ap nth term sum", SC_FORM, XF_PURE, 0, 0, 0 },
     { "Geometric Series  Formula Solver", "geom geometric series sequence progression gp ratio sum to infinity", SC_FORM, XF_PURE + 1, 0, 0, 0 },
-    { "Binomial  Expansions", "binomial expansion expand coefficient term", SC_CALC, 1, 0, 0, 0 },
+    { "Binomial  Expansions", "binomial expansion expand coefficient term binterm", SC_CALC, 1, 0, 0, 0 },     /* NOV1FIX2: binterm's job */
     { "Small Angles  Expansions", "small angle angles approx approximation approximate smallangle", SC_CALC, 1, 3, 0, 0 },
     { "Sign Change  Equation", "sign change root interval between locate signchange", SC_EQN, 0, 0, 0, 0 },
     { "Fixed-Point Iteration  Equation", "fixed point iteration iterative cobweb staircase converge root fixedpt", SC_EQN, 2, 0, 0, 0 },

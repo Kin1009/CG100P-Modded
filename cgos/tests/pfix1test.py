@@ -115,8 +115,8 @@ TE = CALC + 'TOOLS DOWN DOWN DOWN DOWN DOWN DOWN EXE '    # Calculate > TOOLS > 
 TI = CALC + 'TOOLS DOWN DOWN DOWN DOWN DOWN EXE '         # ... Integration Methods
 TS = CALC + 'TOOLS UP UP EXE '                            # ... Show That
 F8 = 'FRAC 4 PLUS SIN 5 XTT RPAR MINUS 3 COS 2 XTT RPAR DOWN 1 PLUS 2 TAN XTT RPAR RIGHT EXE '
-SA = TE + 'DOWN DOWN DOWN EXE ' + F8                     # Small Angles, f(x) typed
-MAC = TE + 'DOWN DOWN EXE ' + F8 + '1 EXE '              # Maclaurin, up to power 1 (the paper's route)
+SA = TE + 'DOWN DOWN EXE ' + F8                     # Small Angles, f(x) typed
+MAC = TE + 'DOWN EXE ' + F8 + '1 EXE '                   # Maclaurin (NOV1FIX2: One Term left the list), up to power 1 (the paper's route)
 A_, K_, T_, R_ = 'ALPHA XTT ', 'ALPHA LPAR ', 'ALPHA DIV ', 'ALPHA 6 '
 Q10 = (TS + 'EXE SHIFT 2 SHIFT LPAR 2 1 MINUS ' + A_ + 'EXP MINUS ' + K_ + T_ + 'RIGHT EXE '
        + 'SHIFT EXP 2 1 MINUS SHIFT 2 RPAR SHIFT LPAR MINUS ' + K_ + T_ + 'PLUS SHIFT EXP ' + A_ + 'RPAR EXE ')
@@ -124,9 +124,9 @@ Q9 = TS + 'EXE FRAC 6 0 DOWN ' + R_ + 'RIGHT DIV LPAR 1 MINUS ' + R_ + 'RPAR EXE
 Q17 = TI + 'EXE FRAC EXP 2 XTT RIGHT DOWN EXP XTT RIGHT PLUS 1 RIGHT EXE EXP XTT RIGHT PLUS 1 EXE '
 D = lambda n: 'DOWN ' * n
 SCREENS = [  # (name, keys, angle, vanilla, words drawn, words not drawn)
-    ('expansions popup', TE, 'deg', False, ['Binomial', 'One Term', 'Maclaurin', 'Small Angles', 'From Known Results'], []),
+    ('expansions popup', TE, 'deg', False, ['Binomial', 'Maclaurin', 'Small Angles', 'From Known Results'], ['One Term']),
     ('small angles setup', SA, 'deg', False, ['Small Angles', 'f(x)='], []),
-    ('small angles descriptions', TE + 'DOWN DOWN DOWN EXE TOOLS EXE', 'deg', False, ['f(x): with sin, cos, tan of kx,'], []),
+    ('small angles descriptions', TE + 'DOWN DOWN EXE TOOLS EXE', 'deg', False, ['f(x): with sin, cos, tan of kx,'], []),
     ('small angles result Q8', SA + 'NEXTTAB', 'deg', False, ['Small Angles', 'y' + AP], [NOTE, 'ERROR']),     # NOV0FIX3: no radians note on Small Angles
     ('small angles result Q8 rad', SA + 'NEXTTAB', 'rad', False, ['y' + AP], [NOTE, 'ERROR']),
     ('small angles working Q8', SA + 'NEXTTAB TOOLS EXE', 'deg', False,

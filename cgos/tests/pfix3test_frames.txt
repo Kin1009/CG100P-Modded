@@ -16,13 +16,13 @@ Q14 Graph Solve integral dx deg 140bc17e71e746dc
 Graph Solve integral dx x^2-1, 0 to 3 ed49f6faeef4682c
 Graph Solve integral dx + off: Casio only d52b4d6a0dbdc8a4
 Graph Solve integral dx, no crossing 81b1d4515ea565a7
-Q15 Newton-Raphson setup: Start as row 1c035a96ca1e7fc4
-Q15 Newton-Raphson, Start as picked: x0 88c6b7ca6614e16f
+Q15 Newton-Raphson setup: Start as row 97d8c2d4c025228d
+Q15 Newton-Raphson, Start as picked: x0 faf35bdcde6aa06f
 Q15c Newton-Raphson from x0: x3 = 1.709452022 e8cb884293625721
-Newton-Raphson from x1 (default): x4 = 1.709452022 ba03378a1ccf7fea
+Newton-Raphson from x1 (picked): x4 = 1.709452022 ba03378a1ccf7fea
 Q15b Newton-Raphson working: the formula as one fraction 16be2d89dabef3de
 Q15b Newton-Raphson working: the numbers from x0 bd5bea3448b4e489
-Newton-Raphson descriptions 917a0b5f2855662d
-Fixed-Point from x0: rows and Working a1bcf02a535d0d54
-Fixed-Point from x1 (default) 7d0538484677cef8
+Newton-Raphson descriptions d0ef0f9e6b383c2d
+Fixed-Point from x0: rows and Working c1a2af6ee3dba525
+Fixed-Point from x1 (picked) 7d0538484677cef8
 Sign Change keeps its sentence 6b69e3084d0227b1

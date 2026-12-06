@@ -36,13 +36,13 @@ sign change setup ed708ec3e95ddf67
 sign change descriptions a16c20d3313756db
 sign change root 9886fc9eefd9ac4d
 sign change none 25e4bf12dc793d5b
-newton setup 5880b8f2f61fa7c2
-newton descriptions 0a84e8693437c7b6
+newton setup 1112e873b0fa014e
+newton descriptions 6b2ff82301a4af06
 newton result 730fc261bc1d94c2
-newton working 0583a2522f2cca82
-newton steps out of range 8de8a5fbab0d90ce
+newton working a5d1ef7cdb28f0e8
+newton steps out of range b691037a2ce24ba6
 fixed point result 33106c3ad6b8d4d6
-fixed point descriptions be410615912703b9
+fixed point descriptions 243a4f0d4a0740e7
 trapezium setup 73d577b338ce6170
 trapezium descriptions da113c80b97cadcd
 trapezium result 0d81e44022f0b347

@@ -250,6 +250,7 @@ cx cas_rootmap(cx p, int sym, int kind, cx k);         /* HOMES2: the equation i
 extern bool cas_show_paren;                            /* HOMES2: cas_show writes a list as (1, 2, 3) */
 cx cas_rootpat(cx p, int sym, cx pat, cx cond);         /* roots in a pattern {A,1/A,B}: Vieta, the roots and the letters; cond (A>0) or 0 */
 cx cas_seriesx(cx f, int sym, int n, cx at);            /* series from known results + validity; at: a value of x, or a surd to estimate (0: none) */
+cx cas_pf_letters(cx eq, int sym);                      /* NOV1FIX2: A, B (C) of a partial-fraction identity: a list A=.., B=.., or 0 */
 cx cas_binterm(cx f, int sym, cx w);                    /* the term in x^w of (ax^m+bx^k)^n */
 /* a Y'' + b Y' + c Y = f with letters in a, b, c; conditions L=.. (limit as x grows; bare L: finite), Y=.., D=.. (Y(0), Y'(0)) */
 cx cas_dsolvex(cx a, cx b, cx c, cx f, int xs, int Ys, cx const *cond, int nc);

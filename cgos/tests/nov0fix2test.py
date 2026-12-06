@@ -71,7 +71,7 @@ PATHS = [
  ('Q14a Sign Change: f(0), f(4), the conclusion', SIGN + ' XTT POW 3 RIGHT MINUS EXP 6 MINUS 2 XTT RIGHT EXE 0 EXE 4 EXE EXE',
   ['f(0)=-403.4287935', 'f(4)=63.86466472', 'a root lies in 0<x<4'], ['ERROR']),
  ('Q14c(i) "iterative" EXE: the Fixed-Point screen', FIXED, ['Fixed-Point', 'g(x)=', 'Steps='], ['No Match']),
- ('Q14c(i) x2, x3, x4 from x1=4', FIXED + ' 3 MINUS 3 FRAC 2 RIGHT SHIFT EXP XTT RPAR EXE 4 EXE 3 EXE EXE EXE',
+ ('Q14c(i) x2, x3, x4 from x1=4', FIXED + ' 3 MINUS 3 FRAC 2 RIGHT SHIFT EXP XTT RPAR EXE EXE DOWN EXE 4 EXE 3 EXE EXE',     # NOV1FIX2: Start as (x1) picked before the value
   ['0.9205584583', '3.12416216', '1.291250792'], ['ERROR']),
  ('Q16 "trapezium" EXE: f(x) or y values, From, To', S('trapezium') + ' EXE', ['Trapezium Rule', 'f(x)=', 'y values=', 'From=', 'To=', 'Strips='], []),
  ('Q16 table: h, the values put in, the estimate, the area', TRAP,
@@ -106,7 +106,7 @@ WORDS = [
  ('trapezium', 'Trapezium Rule  Equation', [], []),
  ('sec', 'sec()  1/cos x', [],   # NOV0FIX1 renamed the entry (it types sec()); NOV1FIX1 merge
   ['vmeet()', 'dsolve2()', 'dsolvec()']),
- ('coefficient', 'Binomial  Expansions', ['binterm()  Binomial: Term in x^k'], []),
+ ('coefficient', 'Binomial  Expansions', [], ['binterm()  Binomial: Term in x^k']),     # NOV1FIX2: the form's Term in x^k does it
  ('periodic', 'Sequence Behaviour  Recursion', [], []),
 ]
 # more words, only for the rows' widths: every setup screen of the search, long names

@@ -107,9 +107,13 @@ SUBS = TI + 'EXE 2 XTT LPAR XTT SQUARE MINUS 1 RPAR POW 3 RIGHT EXE XTT SQUARE M
 GS = GT + F14 + 'EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE SHIFT 7 EXE '         # Graph Solve > integral dx, 0 to pi
 GS2 = GT + 'XTT SQUARE MINUS 1 EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE 3 EXE '
 NUM = EQ + D(6) + 'EXE '                                                       # Equation > Numerical Methods
-NR = NUM + 'DOWN EXE 2 XTT POW 3 RIGHT MINUS 4 XTT MINUS 3 EXE 3 EXE 3 EXE '  # f, x=3, Steps=3 (Q15)
-X0 = 'OK UP EXE '    # UX8: OK opens a choice (EXE moves on)                                                             # Start as: x0 (picked from the list)
-FP = NUM + 'DOWN DOWN EXE 2 PLUS FRAC 1 DOWN XTT RIGHT EXE 1 EXE 3 EXE '      # g = 2+1/x, x=1, Steps=3
+# NOV1FIX2: Start as comes after f(x) and EXE opens its list (x0 first, the default), so it is picked before the value
+NRF = NUM + 'DOWN EXE 2 XTT POW 3 RIGHT MINUS 4 XTT MINUS 3 EXE '               # f (Q15), on Start as
+X0 = 'EXE EXE '         # Start as: x0 (EXE opens the list, EXE picks the lit x0)
+X1 = 'EXE DOWN EXE '    # Start as: x1
+NR = NRF + 'DOWN 3 EXE 3 EXE '                                                  # x0=3, Steps=3 (Start as left as it is)
+FPF = NUM + 'DOWN DOWN EXE 2 PLUS FRAC 1 DOWN XTT RIGHT EXE '                    # g = 2+1/x, on Start as
+FP = FPF + 'DOWN 1 EXE 3 EXE '
 AREA_TXT = 'Area (crosses at %s/2) = 4%s' % (PI, PI)
 AREA_DEC = 'Area (crosses at 1.570796327) = 12.56637061'
 SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
@@ -134,19 +138,19 @@ SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('Graph Solve integral dx x^2-1, 0 to 3', GS2, False, 'deg', 'gt', ['Crosses at x=1', 'Area=0.66666666+6.6666666=7.3333333'], []),
     ('Graph Solve integral dx + off: Casio only', GS2, True, 'deg', 'gt', ['LOWER=0', 'UPPER=3'], ['Area', 'Crosses']),
     ('Graph Solve integral dx, no crossing', GT + 'XTT SQUARE EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE 1 EXE', False, 'deg', 'gt', ['LOWER=0'], ['Area', 'Crosses']),
-    ('Q15 Newton-Raphson setup: Start as row', NR, False, 'deg', 'equation', ['Newton-Raphson', 'f(x)=', 'x%s' % S1, 'Steps=', 'Start as:'], []),
-    ('Q15 Newton-Raphson, Start as picked: x0', NR + X0, False, 'deg', 'equation', ['x%s' % S0, 'Start as:'], []),
-    ('Q15c Newton-Raphson from x0: x3 = 1.709452022', NR + X0 + 'NEXTTAB', False, 'deg', 'equation',
+    ('Q15 Newton-Raphson setup: Start as row', NR, False, 'deg', 'equation', ['Newton-Raphson', 'f(x)=', 'Start as:', 'x%s' % S0, 'Steps='], ['x%s' % S1]),
+    ('Q15 Newton-Raphson, Start as picked: x0', NRF + X0, False, 'deg', 'equation', ['x%s' % S0, 'Start as:'], ['x%s' % S1]),
+    ('Q15c Newton-Raphson from x0: x3 = 1.709452022', NRF + X0 + '3 EXE 3 EXE NEXTTAB', False, 'deg', 'equation',
      ['x%s' % S0, 'x%s' % S1, 'x%s' % S2, 'x%s' % S3], ['x\xe74']),        # (the values are drawn as maths: the frame)
-    ('Newton-Raphson from x1 (default): x4 = 1.709452022', NR + 'NEXTTAB', False, 'deg', 'equation', ['x%s' % S1, 'x\xe74'], ['x%s' % S0]),
-    ('Q15b Newton-Raphson working: the formula as one fraction', NR + X0 + 'NEXTTAB TOOLS EXE ' + D(4), False, 'deg', 'equation',
+    ('Newton-Raphson from x1 (picked): x4 = 1.709452022', NRF + X1 + '3 EXE 3 EXE NEXTTAB', False, 'deg', 'equation', ['x%s' % S1, 'x\xe74'], ['x%s' % S0]),
+    ('Q15b Newton-Raphson working: the formula as one fraction', NRF + X0 + '3 EXE 3 EXE NEXTTAB TOOLS EXE ' + D(4), False, 'deg', 'equation',
      [XN1 + ' = ' + XN + ' -', '= '], []),
-    ('Q15b Newton-Raphson working: the numbers from x0', NR + X0 + 'NEXTTAB TOOLS EXE ' + D(9), False, 'deg', 'equation',
+    ('Q15b Newton-Raphson working: the numbers from x0', NRF + X0 + '3 EXE 3 EXE NEXTTAB TOOLS EXE ' + D(9), False, 'deg', 'equation',
      ['x%s = 3 - ' % S1, '= 2.22'], []),
-    ('Newton-Raphson descriptions', NUM + 'DOWN EXE TOOLS EXE', False, 'deg', 'equation', ['The first value (named as'], []),
-    ('Fixed-Point from x0: rows and Working', FP + X0 + 'NEXTTAB TOOLS EXE', False, 'deg', 'equation',
+    ('Newton-Raphson descriptions', NUM + 'DOWN EXE TOOLS EXE', False, 'deg', 'equation', ['Start as: what the question'], []),   # NOV1FIX2: Start as is described second
+    ('Fixed-Point from x0: rows and Working', FPF + X0 + '1 EXE 3 EXE NEXTTAB TOOLS EXE', False, 'deg', 'equation',
      ['Iterate:', 'x%s = g(1) = 3' % S1], []),
-    ('Fixed-Point from x1 (default)', FP + 'NEXTTAB', False, 'deg', 'equation', ['x%s' % S1, 'x\xe74', 'converges'], ['x%s' % S0]),
+    ('Fixed-Point from x1 (picked)', FPF + X1 + '1 EXE 3 EXE NEXTTAB', False, 'deg', 'equation', ['x%s' % S1, 'x\xe74', 'converges'], ['x%s' % S0]),
     ('Sign Change keeps its sentence', NUM + 'EXE XTT POW 3 RIGHT MINUS 2 XTT MINUS 5 EXE 2 EXE 3 EXE NEXTTAB', False, 'deg', 'equation', ['Sign Change'], []),
 ]
 exp = {}

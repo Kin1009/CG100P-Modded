@@ -85,6 +85,9 @@ int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
         for(unsigned char const *p = (unsigned char const *)str; *p; p++)
             fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
         fputc('\n', stderr);
+        static int tw = -1;          /* NOV1FIX2: SIM_TEXTW=1: and where it ends, "TEXTW x y right" */
+        if(tw < 0) tw = getenv("SIM_TEXTW") != NULL;
+        if(tw) fprintf(stderr, "TEXTW %d %d %d\n", x - OS_X, y - OS_Y, x - OS_X + os_text_width(font, str));
     }
     return __real_os_text(x, y, font, color, str);
 }
@@ -486,6 +489,16 @@ int main(int argc, char **argv)
     if(getenv("SIM_X")) { ev_vars[26].d = atof(getenv("SIM_X")); ev_vars[26].exact = false; }
     if(getenv("SIM_ANS")) ev_ans = ev_real(atof(getenv("SIM_ANS")));       /* UX8: Ans before the app starts */
     if(getenv("SIM_ABI")) ev_complex = 1;          /* UX3: Complex Mode a+bi (sim --cas) */
+    if(argc > 1 && !strcmp(argv[1], "--width")) {
+        /* NOV1FIX2: each stdin line's width in the menu font (Casio codes as bytes): tests/nov1fix2test.py checks
+           that every Math ERROR reason fits its box */
+        char in[512];
+        while(fgets(in, sizeof in, stdin)) {
+            in[strcspn(in, "\r\n")] = 0;
+            printf("%d\n", os_text_width(OSF_MENU, in));
+        }
+        return 0;
+    }
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"
            "@real" "@abi" set modes, "@A=expr" a variable. Prints
