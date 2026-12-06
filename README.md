@@ -33,7 +33,9 @@ Then HOME, TOOLS, pick the add-in, EXE.
     cg100-remote keys                    # the key names
 
 Works in every add-in built on the base while it runs with the cable in (cg_init() opens
-the link; DEL at launch or `cg_remote = false` skips it). It cannot start an add-in or copy
+the link; DEL at launch or `cg_remote = false` skips it). The link stays open only while a
+cable is in: with none it is closed (the USB module draws current) and looked for again every
+10 s, so a cable plugged in later connects within about 10 s (BAT1). It cannot start an add-in or copy
 a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still done by hand.
 
 ## What the base gives an add-in (lib/cg.h)
@@ -43,6 +45,10 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
   `key_repeat`; `key_wait()` for menus. As on Casio's OS only the cursor keys and DEL
   auto-repeat (500 ms, then every 125 ms), and a key held through a slow step waits its
   delay again instead of firing at once (cg.h: KEY_REPEAT_*, KEY_STALL_MS).
+- Battery (BAT1): `key_wait()` sleeps until the clock's next tick between key scans
+  (`cg_idle()`); the clock ticks every 4 ms unless `cg_tick_ms()` slows it (CG100+: 16 ms);
+  gint's own key timer (for getkey, unused here) is stopped; `cg_update_rect()` sends one
+  box of the VRAM to the display (a blinking cursor) instead of a whole frame.
 - Text: `font_s`, `font_m`, `font_l`, `font_mono` with Greek and maths symbols;
   `text`, `text_center`, `text_right`, `text_wrap`.
 - Screens: `ui_frame`, `ui_hint`, `ui_menu`, `ui_message`, `ui_confirm`.
