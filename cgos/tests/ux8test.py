@@ -160,7 +160,7 @@ SCREENS = [
     ('Sign Change', NM + '1 ', 'equation', 3),
     ('Newton-Raphson', NM + '2 ', 'equation', 4),
     ('Fixed-Point', NM + '3 ', 'equation', 4),
-    ('Trapezium', NM + '4 ', 'equation', 4),
+    ('Trapezium', NM + '4 ', 'equation', 5),       # NOV0FIX2: f(x), y values, From, To, Strips
     ('By Substitution', TI + 'EXE ', 'calc', 4),
     ('Mean Value', TI + 'DOWN DOWN DOWN EXE ', 'calc', 4),
     ('Binomial Expansion', TE + 'EXE ', 'calc', 4),

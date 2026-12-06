@@ -143,11 +143,13 @@ static form_t const forms[X_COUNT] = {
         { "x" S1 "=", F_NUM, D_NONE, 0, "The first value (named as\nStart as says)" },
         { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values\nafter the first, 1 to 20" },
         { "Start as:", F_CHOICE, D_NONE, 0, "Start as: what the question\ncalls the first value, x" S0 " or x" S1, "x" S0 "|x" S1 } } },
-    [X_TRAP] = { "Trapezium Rule", "Trapezium Rule", 4, {
-        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the curve y=f(x)" },
-        { "a=", F_NUM, D_NONE, 0, "a: the lower limit" },
-        { "b=", F_NUM, D_NONE, 0, "b: the upper limit" },
-        { "Strips=", F_WHOLE, D_STRIPS, 0, "Strips: how many strips (n),\n1 to 50" } } },
+    /* NOV0FIX2: or the table's y values in place of f(x) (AQA 7357/1 Jun24 Q16); From, To as the question says */
+    [X_TRAP] = { "Trapezium Rule", "Trapezium Rule", 5, {
+        { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the curve y=f(x)\n(empty: the y values below)" },
+        { "y values=", F_EXPR, D_NONE, 1, "y values: a table's y row,\ne.g. -3,-2.943,-2.752,0" },
+        { "From=", F_NUM, D_NONE, 0, "From: the first x (lower limit)" },
+        { "To=", F_NUM, D_NONE, 0, "To: the last x (upper limit)" },
+        { "Strips=", F_WHOLE, D_STRIPS, 0, "Strips: how many strips (n),\n1 to 50 (y values: one fewer)" } } },
     [X_VANGLE] = { "Angle Between Vectors", "Angle Between Vectors", 8, {
         VEC("Vector a", "a", "a: the first vector, its x, y, z\n(z empty: a 2D vector)"),
         VEC("Vector b", "b", "b: the second vector\nVARIABLE: a vector stored in\nthe Vector tab") } },
@@ -1452,10 +1454,18 @@ static bool execute(void)
     case X_SIGN: snprintf(cmd, sizeof cmd, "signchange(%s,%s,%s)", a[0], a[1], a[2]); break;
     case X_NEWTON: snprintf(cmd, sizeof cmd, "newton(%s,%s,%s)", a[0], a[1], a[2]); break;     /* PFIX3: a[3], Start as: cas_iter_first */
     case X_FIXED: snprintf(cmd, sizeof cmd, "fixedpt(%s,%s,%s)", a[0], a[1], a[2]); break;
-    case X_TRAP: snprintf(cmd, sizeof cmd, "trap(%s,%s,%s,%s)", a[0], a[1], a[2], a[3]); break;
+    case X_TRAP:
+        if(a[1][0]) {           /* NOV0FIX2: the strips: one fewer than the y values */
+            int n = 0, d = 0;
+            for(char const *p = a[1]; *p; p++) { d += (*p == '(' || *p == '{') - (*p == ')' || *p == '}'); n += *p == ',' && d <= (a[1][0] == '{'); }
+            snprintf(cmd, sizeof cmd, a[1][0] == '{' ? "trap(%s,%s,%s,%d)" : "trap({%s},%s,%s,%d)", a[1], a[2], a[3], n);
+        }
+        else if(!a[0][0]) { line = 0; error("Missing Value", "Fill in f(x) or y values"); return false; }
+        else snprintf(cmd, sizeof cmd, "trap(%s,%s,%s,%s)", a[0], a[2], a[3], a[4]);
+        break;
     }
-    if(which == X_NEWTON || which == X_FIXED || which == X_TRAP) {
-        double n = atof(a[which == X_TRAP ? 3 : 2]);
+    if(which == X_NEWTON || which == X_FIXED || (which == X_TRAP && !a[1][0])) {
+        double n = atof(a[which == X_TRAP ? 4 : 2]);
         int max = which == X_TRAP ? 50 : 20;
         if(!(n >= 1 && n <= max && n == floor(n))) {
             error("Range ERROR", which == X_TRAP ? "Strips: a whole number 1 to 50" : "Steps: a whole number 1 to 20");
@@ -2179,9 +2189,18 @@ static bool run_cmd(char const *cmd)
         int n = c_type(v) == C_LIST ? c_n(v) : 0;
         for(int i = 0; i < n; i++) { sub_name(lab, sizeof lab, "x", i + ch[which][3]); add_row(lab, c_arg(v, i)); }     /* PFIX3: from x0 or x1 */
         break; }
-    case X_TRAP:
+    case X_TRAP: {
+        /* NOV0FIX2: h, the rule with the values put in, the estimate; below the x-axis the area is its size */
+        cx h = work_find("h=");
+        if(h) add_row("h=", h);
+        for(int i = 0; i + 1 < cas_work_n(); i++)
+            if(!strncmp(cas_work_label(i), "h/2 (", 5) && !cas_work_expr(i + 1) && cas_work_label(i + 1)[0] != 'C') add_wrapped(cas_work_label(i + 1), false);
         add_row("Estimate=", v);
-        break;
+        if((c_type(v) == C_NUM || c_type(v) == C_FLT) && c_float(v) < 0) {
+            add_text("Below the x-axis: Area=|Estimate|", true);
+            add_row("Area=", c_flt(-c_float(v)));
+        }
+        break; }
     case X_VANGLE: {
         cx c = work_find("cos");
         res_unit = DEG;
@@ -3049,6 +3068,15 @@ bool xq_calc_form(int tool, int item, expr_t **paste)
     pasted = NULL;
     bool home = run_form(w);
     *paste = pasted;
+    pasted = NULL;
+    return home;
+}
+
+/* NOV0FIX2: one of Equation > Numerical Methods' screens opened directly (search by topic): r as in its list */
+bool xq_num_form(int r)
+{
+    pasted = NULL;
+    bool home = run_form(X_SIGN + r);
     pasted = NULL;
     return home;
 }

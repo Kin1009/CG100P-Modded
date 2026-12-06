@@ -155,7 +155,7 @@ SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('d/dx template: Working with tangent and normal', DD + 'TOOLS 5 ' + D(6), False, 'deg', None, ['At x = 1: dy/dx = 2, y = 1', 'Tangent:', 'Normal:'], []),
     ('d/dx template + off: Casio only', DD, True, 'deg', None, [], ['Tangent']),
     ('search ARITH: Arithmetic Series first', SEARCH('ARITH'), False, 'deg', None, ['Arithmetic Series  Formula Solver'], ['No Match']),
-    ('search ARITH EXE: the form opens', SEARCH('ARITH') + 'EXE', False, 'deg', None, ['Arithmetic Series', 'Term n', 'Sum n'], []),
+    ('search ARITH EXE: the form opens', SEARCH('ARITH') + 'EXE', False, 'deg', None, ['Arithmetic Series', 'First term a', 'Last term', 'Sum'], []),
     ('search GEOM: Geometric Series first', SEARCH('GEOM'), False, 'deg', None, ['Geometric Series  Formula Solver'], []),
     ('search SMALL EXE: Small Angles opens', SEARCH('SMALL') + 'EXE', False, 'deg', None, ['Small Angles', 'f(x)='], []),
     ('search TANGENT: where the screens are', SEARCH('TANGENT'), False, 'deg', None, ['Tangent, Normal  Graph Sketch', 'Tangent, Normal  Param dy/dx'], ['No Match']),

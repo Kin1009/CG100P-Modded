@@ -43,6 +43,6 @@ newton working 0583a2522f2cca82
 newton steps out of range 8de8a5fbab0d90ce
 fixed point result a70ad6f8689e5a8a
 fixed point descriptions be410615912703b9
-trapezium setup 312d3c17093e3fb3
-trapezium descriptions a8297b63a772d503
-trapezium result c11235bdbbc7c3a0
+trapezium setup 73d577b338ce6170
+trapezium descriptions da113c80b97cadcd
+trapezium result 8496310e75476064

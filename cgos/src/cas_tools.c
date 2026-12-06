@@ -222,24 +222,64 @@ cx cas_newton(cx f, int s, cx x0, int n, int first)
     return c_list(it, k);
 }
 
+/* NOV0FIX2: the rule with the values put in, as a student writes it: 0.4/2(-3+0+2(-2.943-2.752)) */
+#define TRAP_NUM(out, size, x) snprintf(out, size, dec4 ? "%.4g" : "%.10g", x)
+static void trap_line(double h, double const *y, int n, bool dec4)
+{
+    char t[72], v[24];
+    int k = TRAP_NUM(t, sizeof t, h);
+    k += snprintf(t + k, sizeof t - k, "/2(");
+    TRAP_NUM(v, sizeof v, y[0]); k += snprintf(t + k, sizeof t - k, "%s", v);
+    TRAP_NUM(v, sizeof v, y[n]); k += snprintf(t + k, sizeof t - k, "%s%s", y[n] < 0 ? "" : "+", v);
+    if(n > 1) {
+        k += snprintf(t + k, sizeof t - k, "%s+2(", k > 30 ? " " : "");
+        for(int i = 1; i < n; i++) {
+            TRAP_NUM(v, sizeof v, y[i]);
+            k += snprintf(t + k, sizeof t - k, "%s%s", i > 1 && y[i] >= 0 ? "+" : "", v);
+        }
+        k += snprintf(t + k, sizeof t - k, ")");
+    }
+    k += snprintf(t + k, sizeof t - k, ")");
+    if(k < (int)sizeof t - 1) cas_work(t, 0);       /* too long to show: the rule's words alone */
+}
+
+/* NOV0FIX2: the rule on a table's y values (equally spaced, from a to b) */
+cx cas_trap_list(cx ys, cx a, cx b)
+{
+    double av = cas_eval(a, NULL), bv = cas_eval(b, NULL), y[51];
+    int n = c_type(ys) == C_LIST ? c_n(ys) - 1 : 0;
+    if(!isfinite(av) || !isfinite(bv) || n < 1 || n > 50) return 0;
+    double h = (bv - av) / n, sum = 0;
+    for(int i = 0; i <= n; i++) {
+        y[i] = cas_eval(c_arg(ys, i), NULL);
+        if(!isfinite(y[i])) return 0;
+        sum += (i == 0 || i == n) ? y[i] : 2 * y[i];
+    }
+    cas_work("h=", c_flt(h));
+    cas_work("h/2 (first + last + 2(the rest))", 0);
+    trap_line(h, y, n, false);
+    return c_flt(sum * h / 2);
+}
+
 /* trapezium rule with n strips */
 cx cas_trap(cx f, int s, cx a, cx b, int n)
 {
     double sv[S_COUNT], av = cas_eval(a, NULL), bv = cas_eval(b, NULL);
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
     if(!isfinite(av) || !isfinite(bv) || n < 1 || n > 200) return 0;
-    double h = (bv - av) / n, sum = 0;
+    double h = (bv - av) / n, sum = 0, yv[9];
     cx ys[9];
     for(int i = 0; i <= n; i++) {
         sv[s] = av + i * h;
         double y = cas_eval(f, sv);
         if(!isfinite(y)) { cas_error = CAS_MATH; return 0; }
         sum += (i == 0 || i == n) ? y : 2 * y;
-        if(i < 9) ys[i] = c_flt(y);
+        if(i < 9) { ys[i] = c_flt(y); yv[i] = y; }
     }
     cas_work("h=", cas_simplify(c_div(c_sub(b, a), c_int(n))));
     cas_work("Ordinates:", c_list(ys, n + 1 < 9 ? n + 1 : 9));
     cas_work("h/2 (first + last + 2(the rest))", 0);
+    if(n < 9) trap_line(h, yv, n, true);          /* NOV0FIX2: the values put in (4 s.f.) */
     /* over or under: the sign of f'' on the interval */
     cx d2 = cas_diff(cas_diff(f, s), s);
     int pos = 0, neg = 0;

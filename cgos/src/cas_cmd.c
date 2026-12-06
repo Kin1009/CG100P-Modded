@@ -1068,8 +1068,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 usage = "newton(f, start[, steps up to 20])";
             }
             if(op == OP_TRAP) {
-                if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
-                usage = "trap(f, from, to, strips)";
+                if(ne == 3 && c_type(a) == C_LIST) { if(c_integer(e[2], &k) && k == c_n(a) - 1) r = cas_trap_list(a, e[0], e[1]); }  /* NOV0FIX2: a table's y values */
+                else if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
+                usage = "trap(f, from, to, strips); {y values}: strips one fewer";
             }
             if(op == OP_VERIFY) {
                 usage = "verify(left side, right side)";

@@ -226,10 +226,14 @@ static xf_field_t const ap_f[] = {
     { 'A', XF_ANY, XF_EMPTY, "a", "" },
     { 'D', XF_ANY, XF_EMPTY, "d", "" },
     { 'N', XF_GT0, XF_EMPTY, "n", "" },
-    { 'U', XF_ANY, XF_EMPTY, "Term n", "" },
-    { 'S', XF_ANY, XF_EMPTY, "Sum n", "" },
+    { 'U', XF_ANY, XF_EMPTY, "l", "" },         /* NOV0FIX2: l and S, as in S=n/2(a+l) */
+    { 'S', XF_ANY, XF_EMPTY, "S", "" },
 };
-static char const *const ap_e[] = { "U-A-N*D+D", "2*S-2*N*A-N^2*D+N*D", "2*S-N*A-N*U" };
+/* NOV0FIX2: S=n/2(a+l) first, used only when the last term was given (AQA 7357/1 Jun24 Q10a) */
+static char const *const ap_e[] = { "=U2*S-N*A-N*U", "U-A-N*D+D", "2*S-2*N*A-N^2*D+N*D" };
+/* NOV0FIX2: the rows' names in the question's words (the Working keeps the letters) */
+static char const *const ap_l[] = { "First term a", "Difference d", "Terms n", "Last term", "Sum" };
+static char const *const gp_l[] = { "First term a", "Ratio r", "Terms n", "Last term", "Sum", "Sum to infinity" };
 /* Geometric: a, r, n, nth term, sum, sum to infinity (|r| < 1) */
 static xf_field_t const gp_f[] = {
     { 'A', XF_ANY, XF_EMPTY, "a", "" },
@@ -562,9 +566,9 @@ static char const *const shm_t[] = {
     "Greatest acceleration|{B} = {A}{W}\x04" "2\x03",
 };
 static char const *const ap_t[] = {
+    "Sum of n terms|{S} = \x01{N}\x02" "2\x03({A} + {U})",
     "nth term|{U} = {A} + ({N} - 1){D}",
     "Sum of n terms|{S} = \x01{N}\x02" "2\x03(2{A} + ({N} - 1){D})",
-    "Sum of n terms|{S} = \x01{N}\x02" "2\x03({A} + {U})",
 };
 static char const *const gp_t[] = {
     "nth term|{U} = {A}{R}\x04{N} - 1\x03",
@@ -977,6 +981,11 @@ int xf_solve(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n
             int f = field_of(F, t[1]);
             t += 2;
             if(f >= 0 && known[f] == 0) { S.eq[e] = c_int(0); S.uses[e] = 0; continue; }
+        }
+        if(t[0] == '=') {                   /* NOV0FIX2: used only when field t[1] was given */
+            int f = field_of(F, t[1]);
+            t += 2;
+            if(f >= 0 && isnan(known[f])) { S.eq[e] = c_int(0); S.uses[e] = 0; continue; }
         }
         S.eq[e] = t[0] == '~' ? cas_expand(cas_parse(t + 1)) : cas_parse(t + (t[0] == '+'));    /* (expanded: a square alone has no size to compare with) */
         S.eq[e] = no_pull_angle(F, known, NULL, S.eq[e]);
@@ -1792,6 +1801,11 @@ static int sym_run(int form, double const *known, char const *const *text, uint1
             s += 2;
             if(f >= 0 && !(text && text[f]) && known[f] == 0) continue;
         }
+        if(s[0] == '=') {                       /* NOV0FIX2: used only when field s[1] was given */
+            int f = field_of(F, s[1]);
+            s += 2;
+            if(f >= 0 && !(text && text[f]) && isnan(known[f])) continue;
+        }
         if(s[0] == '~') continue;               /* Working uses the equations a student writes */
         int e = Y.ne++;
         Y.src[e] = (uint8_t)k;
@@ -1923,7 +1937,7 @@ static char const *const notes[XF_NFORMS] = {
     "Acceleration is proportional to the displacement and towards the centre.|Greatest speed at the centre, 0 at the ends.|No resistance (else the amplitude dies away).",
     "The data are continuous, symmetrical and bell-shaped.|About 68% lie within \xe6\x4b\xb1\xe6\x51, 95% within \xe6\x4b\xb1" "2\xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
     "The data are continuous, symmetrical and bell-shaped.|Two statements give two equations in \xe6\x4b and \xe6\x51.|z=(x-\xe6\x4b)/\xe6\x51.",
-    "Term n=a+(n-1)d.|Sum n=n(2a+(n-1)d)/2=n(a+l)/2.|n must be a whole number: round up for \"least n\".",
+    "l=a+(n-1)d.|S=n(2a+(n-1)d)/2=n(a+l)/2.|n must be a whole number: round up for \"least n\".",
     "Term n=ar^(n-1).|Sum n=a(1-r^n)/(1-r).|S\x7f\x53=a/(1-r) only when |r|<1 (convergent).|n must be a whole number: round up for \"least n\".",
     "Sine rule: a/sin A=b/sin B=c/sin C.|Cosine rule: a\xe5\xc2=b\xe5\xc2+c\xe5\xc2-2bc cos A.|Area=(1/2)ab sin C.|Given two sides and a non-included angle there may be two triangles.",
     "\xe6\x47 is in radians.|Arc=r\xe6\x47, sector=(1/2)r\xe5\xc2\xe6\x47.|Segment=(1/2)r\xe5\xc2(\xe6\x47-sin \xe6\x47).",
@@ -1957,7 +1971,7 @@ static int nsols, sol_at;
 static int put_name(int x, int y, uint16_t fg, int i)
 {
     /* a narrow subscript (wherever it is in the name) takes 6 px less */
-    char const *name = form->f[i].name;
+    char const *name = form->f == ap_f ? ap_l[i] : form->f == gp_f ? gp_l[i] : form->f[i].name;     /* NOV0FIX2 */
     char part[24];
     while(*name) {
         char const *s1 = strstr(name, "\xe5\xd1"), *s2 = strstr(name, "\xe5\xd2"), *s3 = strstr(name, "\xe5\xd3");
@@ -2155,6 +2169,13 @@ static void draw_result(void)
         top += 24;
         shown++;
     }
+    /* NOV0FIX2: the line a student writes for the sum, under the results: S=n/2(a+l)=300/2(-7+32)=3750 */
+    if(form->f == ap_f && !isnan(asked[0]) && !isnan(asked[2]) && !isnan(asked[3]) && isnan(asked[4]) && isfinite(sols[sol_at][4])
+       && top < VALUE_Y + WINDOW) {
+        char t[80];
+        snprintf(t, sizeof t, "S=n/2(a+l)=%.10g/2(%.10g%s%.10g)=%.10g", asked[2], asked[0], asked[3] < 0 ? "" : "+", asked[3], sols[sol_at][4]);
+        eq_put(0, top, OSF_MATH, EQ_BLUE, t);
+    }
     if(res_first || res_more) {             /* the Solver's scroll bar, by results */
         int track = at_bottom(192) - VALUE_Y;
         int y0 = VALUE_Y + track * res_first / count, y1 = VALUE_Y + track * (res_first + shown) / count - 1;
@@ -2253,7 +2274,7 @@ static char const *const descs[XF_NFORMS] = {
     /* shm */ "acceleration = -\xe6\x58\xe5\xc2x|period: time for one oscillation|amplitude|displacement from the centre|speed at x|greatest speed, at the centre|greatest acceleration, at the ends",
     /* normal 1 */ "a value of X|probability that X is less than x|standardised value of x, (x-\xe6\x4b)/\xe6\x51|mean|standard deviation",
     /* normal 2 */ "first value of X|probability that X is less than x\xe5\xd1 (for more than, 1 minus it)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2|standardised value of x\xe5\xd2|mean|standard deviation",
-    /* ap */ "first term|common difference|number of terms|the nth term|sum of the first n terms",
+    /* ap */ "first term|common difference|number of terms|the last term (the nth)|sum of the first n terms",
     /* gp */ "first term|common ratio|number of terms|the nth term|sum of the first n terms|sum to infinity; only when r is between -1 and 1",
     /* triangle */ "side opposite angle A|side opposite angle B|side opposite angle C|angle A, in degrees|angle B, in degrees|angle C, in degrees|area of the triangle",
     /* arc */ "radius|angle at the centre, in radians|arc length|area of the sector|area of the segment, between the chord and the arc|length of the chord|perimeter of the sector",
