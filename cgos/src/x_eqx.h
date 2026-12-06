@@ -5,7 +5,7 @@
 
 #include <stdbool.h>
 
-#define XQ_NTYPES 5         /* Trig Solve, Simultaneous (Curves), Circle, Numerical Methods, Differential Equation */
+#define XQ_NTYPES 6         /* Trig Solve, Simultaneous (Curves), Circle, Numerical Methods, Lines and Points (NOV2FIX3), Differential Equation */
 
 char const *xq_type_name(int k);
 /* the type's picture at the right of its row (x, y: the row's corner) */
@@ -38,6 +38,7 @@ bool xq_dist_tool(int k, double p, void (*behind)(void));
 #include "math2d.h"
 bool xq_calc(int tool, expr_t **paste, void (*behind)(void));
 bool xq_calc_form(int tool, int item, expr_t **paste);
+bool xq_lines_form(void);               /* NOV2FIX3: Equation > Lines and Points (search: closest, midpoint ...) */
 bool xq_num_form(int r);                /* NOV0FIX2: Sign Change, Newton-Raphson, Fixed-Point, Trapezium (search by topic) */     /* PFIX4: one form, no popup (search by topic) */
 /* Calculate in a+bi > TOOLS > Complex Series (Geometric, With nCr); *paste as xq_calc's */
 bool xq_cplx(expr_t **paste, void (*behind)(void));

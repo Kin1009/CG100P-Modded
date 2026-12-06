@@ -227,7 +227,13 @@ cx cas_minv(cx m);                                      /* inverse with letters 
 cx cas_dtable(cx xs, cx ps);                            /* discrete table (one letter): k, E(X), Var(X) */
 cx cas_cpdf(cx f, int sym, cx a, cx b);                /* continuous pdf on [a,b]: k, E, Var, median */
 cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */
-cx cas_firstp(cx f, int sym);                           /* first principles, h as H */
+cx cas_firstp(cx f, int sym);
+/* NOV2FIX3: Equation > Lines and Points (cas_lines.c). p: Point A, B ((x,y) lists or 0); l: Line 1, 2 (equations in x
+   and Y, or 0). The answers in out (lab and v; v 0: lab is a line of words; work >= 0: the Working line to show
+   as the value), the method lines in the Working. -1: cas_lines_why says why, *bad the field (0-3) */
+typedef struct { char lab[48]; cx v; int work; } cas_ans_t;
+int cas_lines(cx const *p, cx const *l, cas_ans_t *out, int max, int *bad);
+extern char const *cas_lines_why;                           /* first principles, h as H */
 int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*rem = p(a)) */
 int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction: 1, 0 step fails, -1 base fails */
 cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/roots routes, roots checked (Working) */
