@@ -182,6 +182,7 @@ cx cas_sumseries(cx f, int sym, cx lo, cx hi);        /* sum for sym = lo..hi, f
 cx cas_newton(cx f, int sym, cx x0, int n, int first);     /* first: the start is x0 (0) or x1 (1) */
 extern int cas_iter_first;      /* PFIX3: newton( / fixedpt( name the start x0 (0) or x1 (1, typed); the Equation forms set it */           /* the iterates */
 cx cas_trap(cx f, int sym, cx a, cx b, int n);        /* trapezium rule, n strips */
+cx cas_trap_list(cx ys, cx a, cx b);                  /* NOV0FIX2: on a table's y values {y0, ..., yn} */
 cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */

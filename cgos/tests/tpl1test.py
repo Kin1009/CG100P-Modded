@@ -79,7 +79,7 @@ SCREENS = [
     ('fixed point descriptions', NUM + 'DOWN DOWN EXE TOOLS EXE', False),
     ('trapezium setup', NUM + 'DOWN DOWN DOWN EXE', False),
     ('trapezium descriptions', NUM + 'DOWN DOWN DOWN EXE TOOLS EXE', False),
-    ('trapezium result', NUM + 'DOWN DOWN DOWN EXE XTT SQUARE EXE 0 EXE 1 EXE NEXTTAB', False),
+    ('trapezium result', NUM + 'DOWN DOWN DOWN EXE XTT SQUARE EXE EXE 0 EXE 1 EXE NEXTTAB', False),     # NOV0FIX2: y values (empty) after f(x)
 ]
 # text that must be drawn (SIM_TEXTLOG) on a screen
 TEXTS = {

@@ -272,9 +272,9 @@ d: common difference
 
 n: number of terms
 
-Term n: the nth term
+l: the last term (the nth)
 
-Sum n: sum of the first n terms
+S: sum of the first n terms
 ### TOOLS 3 2
 a: first term
 
