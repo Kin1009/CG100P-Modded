@@ -843,6 +843,7 @@ static value_t primary(void)
         { "LCM(", 15, 2 }, { "Int(", 16, 1 }, { "Frac(", 17, 1 }, { "Intg(", 18, 1 },
         { "sinh(", 19, 1 }, { "cosh(", 20, 1 }, { "tanh(", 21, 1 },
         { "asinh(", 22, 1 }, { "acosh(", 23, 1 }, { "atanh(", 24, 1 }, { "Rnd(", 25, 1 }, { "RndFix(", 26, 2 },
+        { "cosec(", 27, 1 }, { "sec(", 28, 1 }, { "cot(", 29, 1 },       /* NOV0FIX1: typed from the search (+ on) */
     };
     if(*p == '(') {
         p++;
@@ -862,13 +863,18 @@ static value_t primary(void)
         if(!err && lst_any(a, fns[i].nargs)) return lst_each(fn_at, a, fns[i].nargs, ev_again);    /* LST1 */
         if(fns[i].fn == 13 && a[0].kind) return mat_abs(a[0]);
         for(int k = 0; k < fns[i].nargs; k++) if(a[k].kind) return mat_bad();
-        if(a[0].im && ((fns[i].fn >= 1 && fns[i].fn <= 6) || (fns[i].fn >= 19 && fns[i].fn <= 24))) { err = EV_NONREAL, ev_reason = "This needs real numbers"; return inexact(0); }   /* CX1: sin(i) */
+        if(a[0].im && ((fns[i].fn >= 1 && fns[i].fn <= 6) || (fns[i].fn >= 19 && fns[i].fn <= 24) || fns[i].fn >= 27)) { err = EV_NONREAL, ev_reason = "This needs real numbers"; return inexact(0); }   /* CX1: sin(i) */
         if(a[0].im && fns[i].fn == 13) return cx_abs(a[0]);                                       /* CX1: |3+4i| */
         if((fns[i].fn == 8 || fns[i].fn == 9) && (a[0].im || (ev_complex && a[0].d < 0))) return cx_ln(a[0], fns[i].fn == 9);   /* CX1: ln(-1) */
         if((fns[i].fn == 8 || fns[i].fn == 9) && a[0].d < 0) { err = EV_NONREAL, ev_reason = "ln and log of a negative number are not real"; return inexact(0); }   /* CX1: as the OS */
         switch(fns[i].fn) {
         case 1: case 2: case 3: return atrig(fns[i].fn - 1, a[0]);
         case 4: case 5: case 6: return trig(fns[i].fn - 4, a[0]);
+        case 27: case 28: case 29: {            /* NOV0FIX1: cosec = 1/sin, sec = 1/cos, cot = cos/sin */
+            value_t d = trig(fns[i].fn == 28 ? 1 : 0, a[0]);
+            if(err) return inexact(0);
+            if(is_zero(d) || fabs(d.d) < 1e-15) { err = EV_MATH, ev_reason = "1/0: undefined at this angle"; return inexact(0); }
+            return v_div(fns[i].fn == 29 ? trig(1, a[0]) : rational(1, 1), d); }
         case 7: saw_exact = true; return v_sqrt(a[0]);
         case 8: if(a[0].d <= 0) { err = EV_MATH, ev_reason = "ln of zero or a negative number"; return inexact(0); } return inexact(log(a[0].d));
         case 9: {

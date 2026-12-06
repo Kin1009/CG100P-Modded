@@ -852,9 +852,10 @@ static cat_screen_t const screens[] = {
       "Recursion, Table tab: TOOLS >", "Behaviour" },
     { "Distance, closest point", "closest distance nearest point length", SC_SAY, 0, 0,
       "Two points: no screen yet. A point", "to a line: vdist() in the Catalog" },
-    { "cot x = 1\xb9tan x", "cot cotangent", SC_TYPE, TOK_TAN, 0, 0, 0 },
-    { "sec x = 1\xb9" "cos x", "sec secant", SC_TYPE, TOK_COS, 0, 0, 0 },
-    { "cosec x = 1\xb9sin x", "cosec csc cosecant", SC_TYPE, TOK_SIN, 0, 0, 0 },
+    /* NOV0FIX1: they type the function (fields and Calculate read cosec, sec, cot), no longer 1÷sin( */
+    { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
+    { "sec()  1\xb9" "cos x", "sec secant", SC_TYPE, 0, 0, "sec(", 0 },
+    { "cosec()  1\xb9sin x", "cosec csc cosecant", SC_TYPE, 0, 0, "cosec(", 0 },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
@@ -897,15 +898,15 @@ static int search_fill(char const *q, uint16_t *found)
                 if(score[i] < 255 && !strcmp(item_label(i), topic_first[t].item)) score[i] = 0;
     for(int s = 0; s < SCORES; s++) {
         /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
-        for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind != SC_SAY && s < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
+        for(int k = 0; *q && k < NSCREENS; k++) if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && s < 5 && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
         for(int pass = 0; pass < 2; pass++)
             for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
                 if(score[i] == s) found[n++] = (uint16_t)i;
     }
     for(int s = 0; s < SCORES; s++)         /* the ones that only say where: after every command */
         for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && screen_score(k, q) == s) found[n++] = (uint16_t)(SCREEN0 + k);
-    for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++)  /* q only inside a word (TANGENT in cotangent): last */
-        if(screens[k].kind != SC_SAY && screen_score(k, q) == 5) found[n++] = (uint16_t)(SCREEN0 + k);
+    for(int k = 0; *q && k < NSCREENS; k++)  /* q only inside a word (TANGENT in cotangent): last */
+        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && screen_score(k, q) == 5) found[n++] = (uint16_t)(SCREEN0 + k);
     return n;
 }
 
@@ -977,10 +978,7 @@ bool catalog_search(cursor_t *c)
     catalog_go_home = false;
     if(picked >= SCREEN0) {                 /* PFIX4: a screen or a hint */
         cat_screen_t const *sc = &screens[picked - SCREEN0];
-        if(sc->kind == SC_TYPE) {
-            m2_insert_char(c, '1'); m2_insert_char(c, 0xB9);
-            m2_insert_char(c, (uint16_t)sc->a); m2_insert_char(c, ')'); m2_left(c);
-        }
+        if(sc->kind == SC_TYPE) m2_insert_string(c, sc->l2);       /* NOV0FIX1: cosec( */
         else if(sc->kind == SC_FORM) catalog_go_home = x_formula_form(sc->a);
         else if(sc->kind == SC_CALC) {
             expr_t *p = NULL;

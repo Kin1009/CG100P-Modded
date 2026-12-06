@@ -430,6 +430,25 @@ static int why_undefined(cx f, int s, cx x, cx k, cx *why)
     return r;
 }
 
+/* NOV0FIX1: the first sin, cos or tan of something with s in it that is not linear in s (sin x²), else 0:
+   its roots are not one family a turn apart, so the scan below could miss or cut them */
+cx cas_trig_nonlinear(cx a, int s)
+{
+    cx p, q;
+    if(c_type(a) == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN)
+       && !c_free_of(c_arg(a, 0), s) && !linear(c_arg(a, 0), s, &p, &q)) return a;
+    for(int i = 0; i < c_n(a); i++) { cx r = cas_trig_nonlinear(c_arg(a, i), s); if(r) return r; }
+    return 0;
+}
+
+/* NOV0FIX1: a relation inside something (sin(x=1)): not an equation */
+bool cas_inner_rel(cx a, bool top)
+{
+    if(!top && c_type(a) == C_REL) return true;
+    for(int i = 0; i < c_n(a); i++) if(cas_inner_rel(c_arg(a, i), false)) return true;
+    return false;
+}
+
 cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
 {
     cx f = eq;

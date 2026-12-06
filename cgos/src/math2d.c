@@ -12,6 +12,7 @@
    Stacking of tall lines and some spacing inside nested templates are still
    approximations (see CG100-KNOWLEDGE.md section 22). */
 #include "math2d.h"
+#include "printed.h"
 #include "os.h"
 #include "osfont.h"
 #include "catalog.h"
@@ -695,6 +696,7 @@ void m2_delete(cursor_t *c)
 static int inner_up(int up) { return up > 0 ? up - 1 : up; }
 
 typedef struct { int barw, t_num, t_bar, t_den, down, aw, bw, up, bx; } fracgeom_t;
+bool m2_small_mid;
 
 /* A fraction in the small font (an exponent), measured with 8^(2/3): the
    numerator line at the top T, a 2-row bar at T+17, the denominator line
@@ -714,7 +716,9 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
         g.t_num = inner_up(au);
         g.t_bar = g.t_num + ad;
         g.t_den = g.t_bar + 5 + inner_up(bu);
-        g.up = AXIS_SMALL;
+        /* NOV0FIX1: a CG+ setup field drawn wholly small: the bar at the middle of the line's text
+           (3-3/2 ln(x) no longer reads as 3/(3-2 ln(x))); an exponent's fraction as measured */
+        g.up = m2_small_mid && num->parent && !num->parent->parent && num->parent->small ? g.t_bar - 8 : AXIS_SMALL;
         g.bx = 0;
     }
     else {
@@ -1495,6 +1499,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
 {
     out[0] = 0;
     ascii_expr(e, out, 0, size);
+    pn_ascii_powers(out, size);     /* NOV0FIX1: sin²(x) typed in a CG+ field: (sin(x))^(2) */
     fnmem_prep(out, size);   /* GT4: y1(2) (fn_fnmem.c) */
     fn_prep(out, size);      /* nPr, Rmdr, Ran#, d²/dx², SolveN...: fn_solve.c */
 }

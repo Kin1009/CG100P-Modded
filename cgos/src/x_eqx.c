@@ -31,6 +31,7 @@
 #include "matrix.h"
 #include "gt.h"
 #include "catalog.h"
+#include "printed.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -614,7 +615,9 @@ static int row_h(int i)
     expr_t *sm = small_field(i);
     if(!sm) return 24;
     int w, up, down;
+    m2_small_mid = true;
     m2_measure(sm, &w, &up, &down);
+    m2_small_mid = false;
     m2_free(sm);
     return up + down > 24 ? up + down + 2 : 24;      /* x cubed fits its 24 rows as before; 1/2 does not */
 }
@@ -695,8 +698,10 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             if(sm) {
                 /* HOMES3: a fraction in a field in the small font, so that it fits its row */
                 m2_set_small(sm);
+                m2_small_mid = true;            /* NOV0FIX1 */
                 m2_measure(sm, &w, &up, &down);
                 m2_draw_color(sm, x, y + (24 - up - down) / 2 + up, fg);
+                m2_small_mid = false;
                 m2_free(sm);
             }
             else m2_draw_color(fv[i], x, y, fg);
@@ -830,9 +835,10 @@ static bool enter(int first)
     }
     typing_e = e;
     typing_c = &c;
+    field_printed = true;               /* NOV0FIX1: printed notation (printed.c) */
     if(first >= 0) {
         field_type(&c, first, draw_typing);
-        if(field_popup_key(first) && m2_empty(e)) { m2_free(e); return false; }   /* nothing picked */
+        if(field_popup_key(first) && m2_empty(e)) { m2_free(e); field_printed = false; return false; }   /* nothing picked */
     }
     bool home = false;
     while(1) {
@@ -840,6 +846,7 @@ static bool enter(int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) {
+            pn_close(e);                /* NOV0FIX1: drawn with the brackets it was read with */
             char now[64] = "";
             if(before[0]) m2_to_ascii(e, now, sizeof now);
             m2_free(fv[line]);
@@ -854,6 +861,7 @@ static bool enter(int first)
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         field_type(&c, k, draw_typing);
     }
+    field_printed = false;
     m2_free(e);
     return home;
 }
@@ -1243,6 +1251,7 @@ static bool execute(void)
         if(f->kind == F_HEAD || f->kind == F_GIVEN) { a[i][0] = 0; continue; }
         if(f->kind == F_CHOICE) { snprintf(a[i], sizeof a[i], "%d", ch[which][i]); continue; }
         if(fv[i]) {
+            pn_close(fv[i]);                    /* NOV0FIX1: printed notation, brackets closed */
             m2_to_ascii(fv[i], a[i], sizeof a[i]);
             /* UX8: a number field with a stored variable in it (VARIABLE > Alpha > A): its value,
                as the CAS would take A as a letter (Ans it knows) */
@@ -1395,7 +1404,7 @@ static bool execute(void)
     case X_BINOM: snprintf(cmd, sizeof cmd, "binomial(((%s)+(%s)x)^(%s),x,%s)", a[1], a[2], a[3], a[4]); break;
     case X_BTERM: snprintf(cmd, sizeof cmd, "binterm(%s,%s)", a[0], a[1]); break;
     case X_MACL: snprintf(cmd, sizeof cmd, "series(%s,x,%s)", a[0], a[1]); break;
-    case X_SMALL: snprintf(cmd, sizeof cmd, "smallangle(%s,x)", a[0]); break;
+    case X_SMALL: snprintf(cmd, sizeof cmd, "smallangle(%s)", a[0]); break;     /* NOV0FIX1: in its own letter (θ) */
     case X_KNOWN:
         if(a[2][0]) snprintf(cmd, sizeof cmd, "seriesx(%s,%s,%s)", a[0], a[1], a[2]);
         else snprintf(cmd, sizeof cmd, "seriesx(%s,%s)", a[0], a[1]);
@@ -1678,7 +1687,7 @@ static bool run_cmd(char const *cmd)
         m2_free(out);
         char const *why = ok ? ev_reason : NULL;
         /* a reason that names the typed command's arguments says nothing here */
-        if(why && (strchr(why, '(') || strchr(why, ':') || strstr(why, "Check the brackets")))
+        if(why && strncmp(why, "Can't solve: ", 13) && (strchr(why, '(') || strchr(why, ':') || strstr(why, "Check the brackets")))
             why = which >= X_MDET && !calcx() ? "Check each entry" : which == X_BTERM ? "f(x): a bracket to a power" : "Check each field";
         if(ok && code == EV_MATH && which == X_MINV) why = "det=0: no inverse";
         error(ev_message(ok ? code : EV_SYNTAX), why);
@@ -1705,6 +1714,12 @@ static bool run_cmd(char const *cmd)
             cx f = cas_parse(a[0]), lo = cas_parse(a[1]), hi = cas_parse(a[2]);
             double fa, fb;
             bool jump = false;
+            if(f && !cas_error && c_type(f) == C_REL && c_kind(f) == R_EQ) {
+                /* NOV0FIX1: the equation as printed (x³=e^(6-2x)): f(x) = left - right, the M1 line */
+                f = c_sub(c_arg(f, 0), c_arg(f, 1));
+                add_row("f(x)=", f);
+                if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
+            }
             int sym = f ? cas_main_symbol(f) : -1;
             int k = f && lo && hi && !cas_error ? cas_signchange(f, sym >= 0 ? sym : S_X, lo, hi, &fa, &fb, &jump) : -1;
             if(k >= 0) {
@@ -1774,6 +1789,13 @@ static bool run_cmd(char const *cmd)
                 else { char t[64]; work_line_text(i, t, sizeof t); add_wrapped(t, true); }
                 res_unit = "";
                 if(vec && nrows > n0) { deg_first(rows[nrows - 1].x); deg_first(rows[nrows - 1].d); }
+                /* NOV0FIX1: the Start as typed when it has cosec, sec or cot (the CAS reads them as 1/sin ...) */
+                if(which == X_SHOW && l && !strcmp(l, "Start:") && nrows > n0 && fv[0] && (strstr(a[0], "sec(") || strstr(a[0], "cot("))) {
+                    row_t *st = &rows[nrows - 1];
+                    m2_free(st->x); m2_free(st->d);
+                    st->x = m2_copy(fv[0], NULL, 0);
+                    st->d = NULL;
+                }
             }
         }
         if(which == X_VERIFY && nrows == 1 && !cas_work_n() && rows[0].x) {
@@ -2177,6 +2199,10 @@ static bool run_cmd(char const *cmd)
         break; }
     case X_NEWTON: case X_FIXED: {
         int n = c_type(v) == C_LIST ? c_n(v) : 0;
+        if(which == X_NEWTON && work_has("f(x)=")) {          /* NOV0FIX1: the equation as printed: f(x) = left - right first */
+            add_row("f(x)=", work_find("f(x)="));
+            if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
+        }
         for(int i = 0; i < n; i++) { sub_name(lab, sizeof lab, "x", i + ch[which][3]); add_row(lab, c_arg(v, i)); }     /* PFIX3: from x0 or x1 */
         break; }
     case X_TRAP:

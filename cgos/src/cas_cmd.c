@@ -1019,6 +1019,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(cas_error) break;
             if(ne != 2) { *code = EV_MATH; ev_reason = "signchange(f, a, b)"; return true; }
             if(*s == ')') s++;
+            if(c_type(a) == C_REL && c_kind(a) == R_EQ) { a = c_sub(c_arg(a, 0), c_arg(a, 1)); cas_work("f(x)=", a); }   /* NOV0FIX1: L=R as printed */
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             double fa, fb;
             bool jump;
@@ -1049,6 +1050,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int ne = 0;
             while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
+            if(op == OP_NEWTON && c_type(a) == C_REL && c_kind(a) == R_EQ) { a = c_sub(c_arg(a, 0), c_arg(a, 1)); cas_work("f(x)=", a); }   /* NOV0FIX1: L=R as printed */
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int64_t k = 0;
             char const *usage = NULL;
@@ -1158,6 +1160,19 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             cx lo = c_int(0), hi = c_mul(c_int(2), half);
             if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s != ',') break; s++; hi = cas_parse_arg(&s); }
             if(v < 0 || !lo || !hi || cas_error) break;
+            /* NOV0FIX1: never "No Solution" for what it cannot solve: sin(x=1) is no equation, sin x² is said plainly */
+            if(cas_inner_rel(a, true)) { *code = EV_SYNTAX; return true; }
+            cx bad = cas_trig_nonlinear(a, v);
+            if(bad) {
+                static char why[64];
+                char t[40] = "";
+                expr_t *e = m2_new(NULL, 0, false);
+                if(e) { cas_show(c_arg(bad, 0), e); m2_to_linear(e, t, sizeof t); m2_free(e); }
+                snprintf(why, sizeof why, "Can't solve: %s of %s", c_kind(bad) == F_SIN ? "sin" : c_kind(bad) == F_COS ? "cos" : "tan", t);
+                *code = EV_MATH;
+                ev_reason = why;
+                return true;
+            }
             r = cas_trigsolve(a, v, lo, hi, half);
             if(r && !cas_error && c_n(r) == 0) {
                 cursor_t c = { out, 0 };

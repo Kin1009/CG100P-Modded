@@ -17,7 +17,7 @@ trig no solution c032653091d4ed01
 trig result tools e717b62b32585573
 trig working fda7cb808c01eebb
 trig missing equation b316d69a935f4da0
-trig syntax error ef38f0bc27a480a1
+trig syntax error 8739db466208df19
 simultaneous setup fef936349b161724
 simultaneous descriptions 9dc6d25d3e8a5e70
 simultaneous line and circle b6b1ec44bb170dd1

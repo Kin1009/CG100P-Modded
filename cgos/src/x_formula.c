@@ -8,6 +8,7 @@
    nothing unknown left must then hold, which throws out the pairs that do not
    belong together. */
 #include "x_formula.h"
+#include "printed.h"
 #include "catalog.h"
 #include "x_freebody.h"
 #include "cas.h"
@@ -2950,9 +2951,10 @@ static bool enter(int first)
     char before[96] = "";
     typing_e = e;
     typing_c = &c;
+    field_printed = true;               /* NOV0FIX1: printed notation (printed.c) */
     if(first >= 0) {
         field_type(&c, first, draw_typing);       /* UX8: the one field editor (catalog.h) */
-        if(field_popup_key(first) && m2_empty(e)) { m2_free(e); return false; }
+        if(field_popup_key(first) && m2_empty(e)) { m2_free(e); field_printed = false; return false; }
     }
     else if(cs[line]) {
         m2_free(e);
@@ -2977,6 +2979,7 @@ static bool enter(int first)
             if(m2_empty(e)) { cv[line] = NAN; if(cs[line]) m2_free(cs[line]); cs[line] = NULL; }
             else {
                 char ascii[160];
+                pn_close(e);            /* NOV0FIX1: printed notation, brackets closed */
                 m2_to_ascii(e, ascii, sizeof ascii);
                 /* letters (A-Z, x, theta, r) are symbols here, not variables */
                 bool letters = false, exact = false;
@@ -3044,6 +3047,7 @@ static bool enter(int first)
         typing_c = &c;
         field_type(&c, k, draw_typing);
     }
+    field_printed = false;
     m2_free(e);
     return home;
 }

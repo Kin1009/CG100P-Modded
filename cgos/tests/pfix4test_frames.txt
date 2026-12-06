@@ -15,7 +15,7 @@ Sketch Tangent on the Param graph, T=0.25 typed 8bfa7c4ffdd16cde
 Sketch Tangent on the Param graph, + off: nothing (as before) a0971686e8c7668e
 Sketch Tangent on y=x^2, X=1 typed: y=2x-1 636d46c750f497d4
 Sketch Tangent on y=x^2, + off: no equation 250da15b1c90527d
-Q13c Cartesian setup: For T from, to rows 95a49d6ff947d6df
+Q13c Cartesian setup: For T from, to rows d6b91398152c1107
 Q13c Cartesian with the range: positive root, why 18cc0cca7eec9ad5
 Q13c Cartesian with the range: the range line 2c4e82cf4098ca84
 Cartesian with no range: says the range decides 85de6b0ff1e6b4ee
@@ -35,10 +35,10 @@ search ARITH: Arithmetic Series first 80c363a0aaa5ae93
 search ARITH EXE: the form opens 0e06f0b0be94cc19
 search GEOM: Geometric Series first c2014fe7e1127185
 search SMALL EXE: Small Angles opens 2a4ad4b98079f7e7
-search TANGENT: where the screens are 5f9b88ea4c1a90b5
+search TANGENT: where the screens are 300017af2ef63eb7
 search TANGENT EXE: the route 1886cdb4c0e4b525
-search COT: the hint f6d28cc4e925e594
-search COT EXE: types 1/tan( 31f2939a1c254fe2
-search SEC: the hint 88f5e72444907054
+search COT: the entry d8c73df7cb7ad9d9
+search COT EXE: types cot( 309a8a641793b0b3
+search SEC: the entry af3f22860568f89d
 search CLOSEST: what exists 7414118ff3e5dfa1
 search COMPOS: compose() still first 1fa61beb4cb5406d
