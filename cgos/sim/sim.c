@@ -309,7 +309,27 @@ int sim_key_poll(void)
     if(ki >= nkeys || keys[ki][0] != '!') return -1;
     return key_wait();
 }
+/* INP1: every key goes through keywait.c's os_key_filter (SHIFT then AC = OFF), as on
+   the calculator. Weak: the harnesses build without keywait.c. */
+extern int os_key_filter(int k) __attribute__((weak));
+extern int os_cur_app __attribute__((weak));
+extern int os_resume_app(void) __attribute__((weak));
+extern void home_select(int app) __attribute__((weak));
+static int sim_key(void);
 int key_wait(void)
+{
+    int k = sim_key();
+    return os_key_filter ? os_key_filter(k) : k;
+}
+/* Off (keywait.c's os_power_off has saved, kept the picture and blacked the screen):
+   the keys until ON are ignored, as on the OS; a script that ends here shows the dark screen */
+void os_hw_off(void)
+{
+    if(textlog) fprintf(stderr, "POWER OFF\n");
+    while(sim_key() != K_ON) {}
+    if(textlog) fprintf(stderr, "POWER ON\n");
+}
+static int sim_key(void)
 {
     cost_report();
     while(ki < nkeys) {
@@ -447,9 +467,11 @@ int main(int argc, char **argv)
         cost_start();
         setjmp(restart);
         vars_save_if_dirty();
+        int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
         while(1) {
-            int a = home_run();
-            if(a >= 0 && a < APP_COUNT) { apps[a].run(); vars_app_leave(); }
+            int a = resume >= 0 ? resume : home_run();
+            if(resume >= 0) { home_select(resume); resume = -1; }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; apps[a].run(); if(&os_cur_app) os_cur_app = -1; vars_app_leave(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)
@@ -464,5 +486,6 @@ int main(int argc, char **argv)
     if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
     cost_start();
     setjmp(restart);
+    if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
     while(1) { vars_save_if_dirty(); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }

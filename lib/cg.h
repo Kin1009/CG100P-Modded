@@ -78,8 +78,18 @@ void keys_update(void);
 bool key_down(int code);       /* held now */
 bool key_pressed(int code);    /* went down since the last keys_update() */
 bool key_released(int code);   /* went up since the last keys_update() */
+/* INP1: Casio's auto-repeat. Only the cursor keys and DEL repeat (key_repeats);
+   after KEY_REPEAT_FIRST_MS held, then every KEY_REPEAT_NEXT_MS. A gap of more
+   than KEY_STALL_MS between two scans (the program was busy) restarts the
+   delay, so a held key never fires a burst after a slow step. The Casio
+   emulator does not repeat held keys, so these are the fx-9860/CG SDK's
+   defaults (Bkey_Set_RepeatTime 20 x 25 ms, 5 x 25 ms): check on the device. */
+#define KEY_REPEAT_FIRST_MS 500
+#define KEY_REPEAT_NEXT_MS  125
+#define KEY_STALL_MS        100
+bool key_repeats(int code);
 /* Like key_pressed(), and then again and again while the key stays held
-   (after 350 ms, every 60 ms). For cursors and lists. */
+   (only for the keys key_repeats() names). For cursors and lists. */
 bool key_repeat(int code);
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);

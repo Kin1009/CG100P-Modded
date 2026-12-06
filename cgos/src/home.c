@@ -138,6 +138,9 @@ static void cells(int was)
     dupdate();
 }
 
+/* INP1: the app opened without HOME (a resume after SHIFT+AC): lit when HOME comes back */
+void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app; }
+
 int home_run(void)
 {
     /* speed: while the view does not scroll, a move draws two cells (each is

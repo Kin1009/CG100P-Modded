@@ -40,7 +40,9 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
 
 - `cg_init()` / `cg_quit()`: calculator check, code-page protection, a millisecond clock.
 - Keys: `keys_update()` once a frame, then `key_down`, `key_pressed`, `key_released`,
-  `key_repeat`; `key_wait()` for menus.
+  `key_repeat`; `key_wait()` for menus. As on Casio's OS only the cursor keys and DEL
+  auto-repeat (500 ms, then every 125 ms), and a key held through a slow step waits its
+  delay again instead of firing at once (cg.h: KEY_REPEAT_*, KEY_STALL_MS).
 - Text: `font_s`, `font_m`, `font_l`, `font_mono` with Greek and maths symbols;
   `text`, `text_center`, `text_right`, `text_wrap`.
 - Screens: `ui_frame`, `ui_hint`, `ui_menu`, `ui_message`, `ui_confirm`.
