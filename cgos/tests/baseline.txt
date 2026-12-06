@@ -6,7 +6,7 @@ stattest 486 488
 evaltest 20067 20076
 calctest 1864 2015
 fndisttest 1815 1815
-vartest 152 152
+vartest 153 153
 catalogtest 655 657
 settingstest 293 293
 mattest 3366 3366
@@ -46,3 +46,5 @@ perf2test 48 48
 as2test 43 43
 wk1test 39 39
 rigtest 27 27
+inp1test 95 95
+bat1test 109 109

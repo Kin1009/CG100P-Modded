@@ -191,7 +191,30 @@ void dimage(int x, int y, bopti_image_t const *img)
     for(int r = 0; r < img->height; r++)
         for(int c = 0; c < img->width; c++) dpixel(x + c, y + r, img->px[r * img->width + c]);
 }
-void dupdate(void) { cost_frames++; }
+/* BAT1: PAUSE=<ms> in a key script: nothing is pressed for that long. The clock
+   (cg_ms) moves on, the app's own timers fire (key_wait_timeout returns -1) and
+   the idle steps (keywait.c: the pause save, the dim, the off) come at their
+   times. SIM_PAUSELOG=1: a line on stderr per pause,
+     PAUSE <ms> wakes <app timer wake-ups> frames <dupdate> rects <cg_update_rect>
+           rectpx <pixels in them> instr <instructions, with SIM_COST>
+   and DIM / UNDIM / POWER OFF / POWER ON at <ms> lines. SIM_DIM_S, SIM_OFF_S: the
+   Backlight and Auto Power Off times (the OS's defaults: 30, 600). */
+static uint32_t sim_now;
+static long pause_left, pause_ms, pause_tok;
+static long pz_wakes, pz_frames, pz_rects, pz_rectpx;
+static long long pz_ins0;
+static bool pauselog;
+#define SIM_PAUSE (-100)
+void dupdate(void) { cost_frames++; pz_frames++; }
+void cg_update_rect(int x0, int y0, int x1, int y1) { pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); }
+void cg_tick_ms(int ms) { (void)ms; }
+void cg_idle(void) {}
+static int sim_dim = -1, sim_off = -1;      /* set in System > Power Properties */
+int os_dim_ms(void) { return sim_dim >= 0 ? sim_dim : (getenv("SIM_DIM_S") ? atoi(getenv("SIM_DIM_S")) : 30) * 1000; }
+int os_off_ms(void) { return sim_off >= 0 ? sim_off : (getenv("SIM_OFF_S") ? atoi(getenv("SIM_OFF_S")) : 600) * 1000; }
+void os_set_dim_ms(int ms) { sim_dim = ms; }
+void os_set_off_ms(int ms) { sim_off = ms; }
+void os_hw_dim(bool dim) { if(pauselog) fprintf(stderr, "%s at %u\n", dim ? "DIM" : "UNDIM", sim_now); }
 bool os_full_screen;
 int os_backlight;
 void os_present(void) { dupdate(); }
@@ -199,7 +222,7 @@ void key_wait_release(void) {}
 bool cg_remote_connected(void) { return false; }
 bool cg_remote_start(void) { return true; }
 void cg_remote_stop(void) {}
-uint32_t cg_ms(void) { return 0; }
+uint32_t cg_ms(void) { return sim_now; }
 void cg_sleep_ms(int ms) { (void)ms; }
 
 /* Storage: nothing by default (every run starts from factory state). With
@@ -295,11 +318,56 @@ static char const *const badge[APP_COUNT] = {
     "1","2","3","4","5","6","7","8","9","XTT","FRAC","SQRT","POW","SQUARE","EXP","COMMA","SIN","COS","TAN","LPAR","RPAR",
 };
 
+extern int os_idle_next(void) __attribute__((weak));
+extern void os_idle_step(void) __attribute__((weak));
+static long long ins_now(void)
+{
+    long long v = 0;
+    if(cost_fd >= 0 && read(cost_fd, &v, sizeof v) != sizeof v) v = 0;
+    return v;
+}
+static void pause_start(long ms)
+{
+    pause_left = pause_ms = ms;
+    pz_wakes = pz_frames = pz_rects = pz_rectpx = 0;
+    pz_ins0 = ins_now();
+}
+static void pause_end(void)
+{
+    if(pauselog) fprintf(stderr, "PAUSE %ld wakes %ld frames %ld rects %ld rectpx %ld instr %lld\n",
+        pause_ms, pz_wakes, pz_frames, pz_rects, pz_rectpx, ins_now() - pz_ins0);
+    pause_ms = pause_left = 0;
+}
+/* ms of the pause pass, with the idle steps due on the way */
+static void sim_pass(long ms)
+{
+    pause_left -= ms;
+    for(int guard = 0; ms > 0 && guard < 1000; guard++) {
+        int n = os_idle_next ? os_idle_next() : -1;
+        if(n < 0 || n > ms) break;
+        sim_now += n; ms -= n;
+        os_idle_step();
+    }
+    sim_now += ms;
+}
 /* ARR1: the key "BLINK" is the cursor's blink timer firing (its off phase) instead of a key */
 int key_wait_timeout(int ms)
 {
-    (void)ms;
-    if(ki < nkeys && !strcmp(keys[ki], "BLINK")) { ki++; return -1; }
+    if(!pause_left && ki < nkeys && !strcmp(keys[ki], "BLINK")) { ki++; return -1; }
+    if(!pause_left && ki < nkeys && !strncmp(keys[ki], "PAUSE=", 6)) {
+        if(textlog) fprintf(stderr, "KEY %s\n", keys[ki]);
+        pause_start(atol(keys[ki++] + 6));
+    }
+    if(pause_left > 0 && ms > 0) {
+        if(pause_left >= ms) {
+            sim_pass(ms);
+            pz_wakes++;
+            if(!pause_left) pause_end();
+            return -1;
+        }
+        sim_pass(pause_left);
+        pause_end();
+    }
     return key_wait();
 }
 /* A key written "!KEY" is one pressed while the program is still working on
@@ -309,7 +377,37 @@ int sim_key_poll(void)
     if(ki >= nkeys || keys[ki][0] != '!') return -1;
     return key_wait();
 }
+/* INP1: every key goes through keywait.c's os_key_filter (SHIFT then AC = OFF), as on
+   the calculator. Weak: the harnesses build without keywait.c. */
+extern int os_key_filter(int k) __attribute__((weak));
+extern int os_cur_app __attribute__((weak));
+extern int os_resume_app(void) __attribute__((weak));
+extern void home_select(int app) __attribute__((weak));
+static int sim_key(void);
 int key_wait(void)
+{
+    while(1) {
+        if(pause_left > 0) { sim_pass(pause_left); pause_end(); }
+        int k = sim_key();
+        if(k == SIM_PAUSE) { pause_start(pause_tok); continue; }
+        return os_key_filter ? os_key_filter(k) : k;
+    }
+}
+/* Off (keywait.c's os_power_off has saved, kept the picture and blacked the screen):
+   the keys until ON are ignored, as on the OS; a script that ends here shows the dark screen */
+void os_hw_off(void)
+{
+    if(textlog) fprintf(stderr, "POWER OFF\n");
+    if(pauselog) fprintf(stderr, "POWER OFF at %u\n", sim_now);
+    while(1) {
+        int k = sim_key();
+        if(k == SIM_PAUSE) { sim_now += pause_tok; continue; }      /* time passes while off */
+        if(k == K_ON) break;
+    }
+    if(textlog) fprintf(stderr, "POWER ON\n");
+    if(pauselog) fprintf(stderr, "POWER ON at %u\n", sim_now);
+}
+static int sim_key(void)
 {
     cost_report();
     while(ki < nkeys) {
@@ -319,6 +417,8 @@ int key_wait(void)
         if(textlog) fprintf(stderr, "KEY %s\n", k);
         if(*k == '!') k++;
         if(!strcmp(k, "IDLE")) { vars_idle(); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
+        if(!strncmp(k, "PAUSE=", 6)) { pause_tok = atol(k + 6); return SIM_PAUSE; }   /* BAT1 */
+        if(!strcmp(k, "BLINK")) continue;       /* BAT1: a blink where nothing blinks (no timer): nothing happens */
         if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
         for(unsigned i = 0; i < sizeof names / sizeof *names; i++)
             if(!strcmp(k, names[i].name)) return names[i].code;
@@ -344,6 +444,7 @@ int main(int argc, char **argv)
     calc_load_settings();
     { void rawpack_init(void); rawpack_init(); }
     textlog = getenv("SIM_TEXTLOG") != NULL;
+    pauselog = getenv("SIM_PAUSELOG") != NULL;
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
     /* the angle unit, for tests (cleartest.py); set_v too: a Settings menu writes it back */
@@ -447,9 +548,11 @@ int main(int argc, char **argv)
         cost_start();
         setjmp(restart);
         vars_save_if_dirty();
+        int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
         while(1) {
-            int a = home_run();
-            if(a >= 0 && a < APP_COUNT) { apps[a].run(); vars_app_leave(); }
+            int a = resume >= 0 ? resume : home_run();
+            if(resume >= 0) { home_select(resume); resume = -1; }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; apps[a].run(); if(&os_cur_app) os_cur_app = -1; vars_app_leave(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)
@@ -464,5 +567,6 @@ int main(int argc, char **argv)
     if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
     cost_start();
     setjmp(restart);
+    if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
     while(1) { vars_save_if_dirty(); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }
