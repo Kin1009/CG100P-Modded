@@ -101,7 +101,7 @@ TEXTS = {
     'sign change root': ['f(2)=\\x871', 'f(3)=16', 'so a root lies in 2'],       # NOV2FIX1: the ends as typed, f's letter
     'sign change none': ['Same sign: no root shown'],
     'newton steps out of range': ['Steps: a whole number 1 to 20'],
-    'fixed point result': ['converges'],
+    'fixed point result': [': root in 2.094'],      # NOV3FIX2: the interval under the values ("converges" is below it now)
     'trapezium result': ['Estimate=', 'Ordinates: 5, Strips: 4'],        # NOV2FIX1: the answer first, then the method
     'trapezium result, scrolled': ['an overestimate'],
 }

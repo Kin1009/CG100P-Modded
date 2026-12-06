@@ -155,8 +155,8 @@ HELP = {
  'sumseries': ('r-th term:e:like 3r+2,counting letter:s:like r,from:v:like 1,to:v:like 20 or N', 'sigma'),
  'newton': ('function:e:f(x) when solving f(x)=0,start:v:the first x: like 2,?steps:n:how many (up to 20)', 'iteration root'),
  'trap': ('function:x:like 1/(1+x' + SQ + '),from:v:like 0,to:v:like 1,strips:n:like 4', 'area estimate ordinates'),
- 'implicit': ('equation:q:typed with Y: like x' + SQ + '+xY+Y' + SQ + '=7', 'differentiation dy/dx'),
- 'paramdiff': (TT, 'gradient differentiate'),
+ 'implicit': ('equation:q:typed with Y: like x' + SQ + '+xY+Y' + SQ + '=7,?at:x:like y=0 (meets the x-axis)', 'differentiation dy/dx'),   # NOV3FIX2: at
+ 'paramdiff': (TT + ',?at:x:like y=0 (meets the x-axis)', 'gradient differentiate'),   # NOV3FIX2: at
  'verify': ('left side:e,right side:e', 'prove check identities'),
  'limit': ('function:e:like (x' + SQ + '-4)/(x-2),value:x:what x tends to: like 2,*', 'tends approaches'),
  'inverse': ('function:e:like (2x+1)/(x-3),?variable:s:' + VT, 'f-1 inverse one-to-one many-to-one onetoone manytoone domain range'),

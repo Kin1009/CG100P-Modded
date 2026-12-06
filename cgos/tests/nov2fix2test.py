@@ -109,12 +109,13 @@ CASES = [
  ('Q6b lines: first and second order kept', Q6 + D(6), False, ['To first order: y ≈ 1+4x', 'To second order: y ≈ 1+4x-'], []),
  ('Q15 diff(cosec theta): answer, no radians line under it', Q15, False, ['diff(cosec(θ),θ)', '-(cos(θ))/(sin(θ)²)', 'TOOLS: Working'],
   ['Calculus: x in radians', 'Calculus: θ']),
- ('Q15 [W]: chain rule to -cosec theta cot theta, radians said once', Q15 + W + D(6), False,
-  ['dy/dx = dy/du × du/dx', 'y=(sin(θ))', 'dy/du=-u', 'dy/dθ=-(sin(θ))', '(cos(θ))/(sin(θ))', '(1)/(sin(θ))', '=-cosec(θ)cot(θ)',
-   'Calculus: θ in radians'], []),
+ # NOV3FIX2: cosec as 1/sin by the quotient rule (the brief: tan, sec, cosec, cot alike); the same last line; no radians line (nov3)
+ ('Q15 [W]: the quotient rule to -cosec theta cot theta, no radians line', Q15 + W + D(6), False,
+  ['Quotient rule: u=1, v=sin(θ)', 'du/dθ=0, dv/dθ=cos(θ)', '(1)/(sin(θ))', '(cos(θ))/(sin(θ))', '=-cosec(θ)cot(θ)'],
+  ['Calculus: θ in radians', 'Chain rule']),
  ('diff(sin theta squared, theta) typed: power line, no cosec', '1 ' + S('dy') + ' EXE SIN SHIFT 2 RIGHT SQUARE COMMA SHIFT 2 EXE' + W + D(6), False,
   ['dy/dθ=2(sin(θ))'], ['cosec']),
- ('Q15 Show That with diff(...) as Start: Shown', Q15ST, False, ['Show That', 'Shown', 'Chain rule: u='], ['ERROR', 'Check each field']),
+ ('Q15 Show That with diff(...) as Start: Shown', Q15ST, False, ['Show That', 'Shown', 'cosec(θ)='], ['ERROR', 'Check each field']),     # NOV3FIX2: the quotient rule's first line
  ('Q15 Show That end: -cosec cot, As required', Q15ST + D(7), False, ['=-cosec(θ)cot(θ)', 'As required'], []),
  ('Show That diff, a wrong Target: Not Equal, the derivative it is', Q15ST.replace(' MINUS ' + S('cosec'), ' ' + S('cosec')) + D(9), False,
   ['The derivative is'], ['As required']),

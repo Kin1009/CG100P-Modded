@@ -158,10 +158,10 @@ sin(\x90) | = sin(x)
 (1)\xb9(\x90ln(10)) | = ((x**(-1))*((log(2)+log(5))**(-1))) | Standard result
 \x90\xe5\xc2e^(\x90)+2\x90e^(\x90) | = ((2*x*(E**x))+((x**2)*(E**x))) | Product rule: u= (x**2) | v= (E**x) | du/dx= (2*x) | dv/dx= (E**x) | u dv/dx + v du/dx
 (\x90)\xb9(\x86(\x90\xe5\xc2+1)) | = (x*((1+(x**2))**(-1/2))) | Chain rule: u= (1+(x**2)) | du/dx= (2*x) | dy/dx = dy/du \xa9 du/dx
-(1)\xb9(cos(\x90)\xe5\xc2) | = (cos(x)**(-2)) | Standard result
-(sin(\x90))\xb9(cos(\x90)\xe5\xc2) | = (sin(x)*(cos(x)**(-2))) | Chain rule: u= cos(x) | du/dx= ((-1)*sin(x)) | dy/dx = dy/du \xa9 du/dx | y=(cos(\x90))^(\x871) | dy/du=-u^(\x872) | dy/dx=-(cos(\x90))^(\x872)(\x87sin(\x90)) | =(sin(\x90))\xb9(cos(\x90))\xa9(1)\xb9(cos(\x90))=sec(x)tan(x)
-\x87(1)\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))) | Quotient rule: u= cos(x) | v= sin(x) | du/dx= ((-1)*sin(x)) | dv/dx= cos(x) | (v du/dx - u dv/dx)/v\xe5\xc2
-\x87(cos(\x90))\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))*cos(x)) | Chain rule: u= sin(x) | du/dx= cos(x) | dy/dx = dy/du \xa9 du/dx | y=(sin(\x90))^(\x871) | dy/du=-u^(\x872) | dy/dx=-(sin(\x90))^(\x872)cos(\x90) | =-(cos(\x90))\xb9(sin(\x90))\xa9(1)\xb9(sin(\x90))=-cosec(x)cot(x)
+(1)\xb9(cos(\x90)\xe5\xc2) | = (cos(x)**(-2)) | tan(x)=(sin(x))\xb9(cos(x)) | Quotient rule: u=sin(x), v=cos(x) | du/dx=cos(x), dv/dx=-sin(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(cos(x)\xa9cos(x)-sin(x)\xa9(-sin(x)))\xb9(cos\xe5\xc2(x)) | =(sin\xe5\xc2(x)+cos\xe5\xc2(x))\xb9(cos\xe5\xc2(x))=(1)\xb9(cos\xe5\xc2(x)) | =sec\xe5\xc2(x)
+(sin(\x90))\xb9(cos(\x90)\xe5\xc2) | = (sin(x)*(cos(x)**(-2))) | sec(x)=(1)\xb9(cos(x)) | Quotient rule: u=1, v=cos(x) | du/dx=0, dv/dx=-sin(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(cos(x)\xa90-1\xa9(-sin(x)))\xb9(cos\xe5\xc2(x))=(sin(x))\xb9(cos\xe5\xc2(x)) | =(1)\xb9(cos(x))\xa9(sin(x))\xb9(cos(x)) | =sec(x)tan(x)
+\x87(1)\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))) | cot(x)=(cos(x))\xb9(sin(x)) | Quotient rule: u=cos(x), v=sin(x) | du/dx=-sin(x), dv/dx=cos(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(sin(x)\xa9(-sin(x))-cos(x)\xa9cos(x))\xb9(sin\xe5\xc2(x)) | =(-(sin\xe5\xc2(x)+cos\xe5\xc2(x)))\xb9(sin\xe5\xc2(x))=(-1)\xb9(sin\xe5\xc2(x)) | =-cosec\xe5\xc2(x)
+\x87(cos(\x90))\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))*cos(x)) | cosec(x)=(1)\xb9(sin(x)) | Quotient rule: u=1, v=sin(x) | du/dx=0, dv/dx=cos(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(sin(x)\xa90-1\xa9cos(x))\xb9(sin\xe5\xc2(x))=(-cos(x))\xb9(sin\xe5\xc2(x)) | =-(1)\xb9(sin(x))\xa9(cos(x))\xb9(sin(x)) | =-cosec(x)cot(x)
 2^(\x90)ln(2) | = ((2**x)*log(2)) | Standard result
 \x90^(\x90)(ln(\x90)+1) | = ((x**x)*(1+log(x))) | Standard result
 (1)\xb9(\x86(\x87\x90\xe5\xc2+1)) | = ((1+((-1)*(x**2)))**(-1/2)) | Standard result

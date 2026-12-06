@@ -993,6 +993,9 @@ static bool searchable(int i) { return !(cat_nosearch[i >> 3] >> (i & 7) & 1); }
 /* EX1: a question's word whose tool would otherwise come below a command that only has the word inside its
    name ("area under the curve": parea() matched "area" first): the item to list first */
 static struct { char const *word, *item; } const topic_first[] = { { "area", "integrate()" } };
+/* NOV3FIX2: every word given: "gradient of the curve" (an equation in x and y, AQA 7357/1 Jun21 Q12a) lists implicit()
+   first; "gradient of C" (a parametric C) does not */
+static struct { char const *words, *item; } const topic_all[] = { { "gradient curve", "implicit()" } };
 
 /* NOV2FIX3: items kept out of searches whose words mean another tool: the 3D vector tools out of the 2D
    words (Lines and Points answers them; a vector word keeps them), linmodel() out of "intercept", the
@@ -1068,6 +1071,20 @@ static int search_fill(char const *q, uint16_t *found)
         if(topic_word(q, topic_first[t].word))
             for(int i = CAT_ALG_FIRST; i < CAT_ITEMS; i++)
                 if(searchable(i) && !strcmp(item_label(i), topic_first[t].item)) score[i] = 0;   /* NOV1FIX1: even when its keys need the whole word (NOV0FIX2) */
+    for(unsigned t = 0; t < sizeof topic_all / sizeof *topic_all; t++) {
+        bool all = true;
+        for(char const *p = topic_all[t].words; *p && all; ) {
+            char w[16];
+            int k = 0;
+            while(*p == ' ') p++;
+            while(*p && *p != ' ' && k < 15) w[k++] = *p++;
+            w[k] = 0;
+            if(k && !topic_word(q, w)) all = false;
+        }
+        if(all)
+            for(int i = CAT_ALG_FIRST; i < CAT_ITEMS; i++)
+                if(searchable(i) && !strcmp(item_label(i), topic_all[t].item)) score[i] = 0;
+    }
     for(int l = 0; *q && l < (int)(sizeof leads / sizeof *leads); l++)
         if(words_score(lead_one, l, q) == 0) {
             int h = cat_help_by_name(leads[l].label);

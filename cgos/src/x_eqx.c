@@ -2685,6 +2685,11 @@ static bool run_cmd(char const *cmd)
         break; }
     }
     /* what the Working concludes, under the numbers (trapezium: over- or underestimate; iteration: converges, staircase or cobweb) */
+    /* NOV3FIX2: Fixed-Point's interval of width 0.001 first, under the values (AQA 7357/1 Jun21 Q7d) */
+    for(int i = 0; i < cas_work_n() && which == X_FIXED; i++) {
+        char const *l = cas_work_label(i);
+        if(l && strstr(l, ": root in ")) add_text(l, true);
+    }
     for(int i = 0; i < cas_work_n() && (which == X_TRAP || which == X_FIXED || which == X_NEWTON); i++) {
         char const *l = cas_work_label(i);
         if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram"))) add_text(l, true);

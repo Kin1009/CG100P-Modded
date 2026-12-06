@@ -109,6 +109,8 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
 
 /* NOV2FIX2: y = u^n: dy/du, dy/dx put together; 1/sin, 1/cos typed as cosec, sec: ending in those (AQA Jun22 Q15a) */
 static bool diff_recip;                 /* the line typed has cosec(, sec( or cot( */
+/* NOV3FIX2: diff() or gradpt() of an equation in x and y */
+#define DIFF_EQ_WHY "An equation in x and y:\nimplicit() differentiates it"
 static int diff_var = S_X;              /* diff's letter (the Working's radian line names it) */
 static void chain_power(cx a, cx u, int v)
 {
@@ -136,10 +138,81 @@ static void chain_power(cx a, cx u, int v)
     }
 }
 
+
+/* NOV3FIX2: "use the quotient rule to show that dy/dx = sec²x" (AQA 7357/1 Jun21 Q10a): tan, cot, sec and cosec
+   derived as quotients, in the mark scheme's lines, ending on the printed form */
+#define QFR "\x01"
+#define QOV "\x02"
+#define QEN "\x03"
+#define QSQ "\x04" "2" "\x03"
+#define QTM "\xa9"
+static void q_line(char const *fmt, char const *nm)
+{
+    char t[100];
+    int n = 0;
+    for(char const *p = fmt; *p && n < (int)sizeof t - 3; p++) {
+        if(*p == '@') for(char const *q = nm; *q && n < (int)sizeof t - 3; q++) t[n++] = *q;
+        else t[n++] = *p;
+    }
+    t[n] = 0;
+    cas_work_text("", t, NULL, 0);
+}
+static bool trig_q_done;            /* the Working ends on the printed form (Show That adds no "= target") */
+static bool trig_quotient(cx a, int v)
+{
+    cx X = c_sym(v);
+    int kind = -1;                      /* 0 tan, 1 cot, 2 sec, 3 cosec */
+    if(c_type(a) == C_FN && c_kind(a) == F_TAN && !c_cmp(c_arg(a, 0), X)) kind = 0;
+    else if(!diff_recip) return false;
+    else if(c_type(a) == C_POW && c_is(c_arg(a, 1), -1) && c_type(c_arg(a, 0)) == C_FN && !c_cmp(c_arg(c_arg(a, 0), 0), X))
+        kind = c_kind(c_arg(a, 0)) == F_COS ? 2 : c_kind(c_arg(a, 0)) == F_SIN ? 3 : -1;
+    else if(c_type(a) == C_MUL && c_n(a) == 2) {
+        cx p = c_arg(a, 0), q = c_arg(a, 1);
+        if(c_type(p) == C_POW) { cx t = p; p = q; q = t; }
+        if(c_type(p) == C_FN && c_kind(p) == F_COS && !c_cmp(c_arg(p, 0), X) && c_type(q) == C_POW && c_is(c_arg(q, 1), -1)
+           && c_type(c_arg(q, 0)) == C_FN && c_kind(c_arg(q, 0)) == F_SIN && !c_cmp(c_arg(c_arg(q, 0), 0), X)) kind = 1;
+    }
+    if(kind < 0) return false;
+    char nm[4] = "x";
+    if(v == S_THETA) strcpy(nm, "\xe6G");
+    else if(v < 26) nm[0] = (char)('A' + v);
+    static char const *const def[4] = { "tan(@)=" QFR "sin(@)" QOV "cos(@)" QEN, "cot(@)=" QFR "cos(@)" QOV "sin(@)" QEN,
+                                         "sec(@)=" QFR "1" QOV "cos(@)" QEN, "cosec(@)=" QFR "1" QOV "sin(@)" QEN };
+    static char const *const uv[4] = { "Quotient rule: u=sin(@), v=cos(@)", "Quotient rule: u=cos(@), v=sin(@)",
+                                        "Quotient rule: u=1, v=cos(@)", "Quotient rule: u=1, v=sin(@)" };
+    static char const *const duv[4] = { "du/d@=cos(@), dv/d@=-sin(@)", "du/d@=-sin(@), dv/d@=cos(@)",
+                                         "du/d@=0, dv/d@=-sin(@)", "du/d@=0, dv/d@=cos(@)" };
+    static char const *const put[4] = {
+        "=" QFR "cos(@)" QTM "cos(@)-sin(@)" QTM "(-sin(@))" QOV "cos" QSQ "(@)" QEN,
+        "=" QFR "sin(@)" QTM "(-sin(@))-cos(@)" QTM "cos(@)" QOV "sin" QSQ "(@)" QEN,
+        "=" QFR "cos(@)" QTM "0-1" QTM "(-sin(@))" QOV "cos" QSQ "(@)" QEN "=" QFR "sin(@)" QOV "cos" QSQ "(@)" QEN,
+        "=" QFR "sin(@)" QTM "0-1" QTM "cos(@)" QOV "sin" QSQ "(@)" QEN "=" QFR "-cos(@)" QOV "sin" QSQ "(@)" QEN };
+    static char const *const tidy[4] = {
+        "=" QFR "sin" QSQ "(@)+cos" QSQ "(@)" QOV "cos" QSQ "(@)" QEN "=" QFR "1" QOV "cos" QSQ "(@)" QEN,
+        "=" QFR "-(sin" QSQ "(@)+cos" QSQ "(@))" QOV "sin" QSQ "(@)" QEN "=" QFR "-1" QOV "sin" QSQ "(@)" QEN,
+        "=" QFR "1" QOV "cos(@)" QEN QTM QFR "sin(@)" QOV "cos(@)" QEN,
+        "=-" QFR "1" QOV "sin(@)" QEN QTM QFR "cos(@)" QOV "sin(@)" QEN };
+    static char const *const end[4] = { "=sec" QSQ "(@)", "=-cosec" QSQ "(@)", "=sec(@)tan(@)", "=-cosec(@)cot(@)" };
+    q_line(def[kind], nm);
+    q_line(uv[kind], nm);
+    q_line(duv[kind], nm);
+    {
+        char t[60];
+        snprintf(t, sizeof t, "dy/d%s=(v du/d%s - u dv/d%s)/v\xe5\xc2", nm, nm, nm);
+        cas_work(t, 0);
+    }
+    q_line(put[kind], nm);
+    q_line(tidy[kind], nm);
+    q_line(end[kind], nm);
+    trig_q_done = true;
+    return true;
+}
+
 /* Working for diff: the rule at the top of the expression */
 static void log_diff(cx a, int v)
 {
     if(c_free_of(a, v)) return;
+    if(trig_quotient(a, v)) return;         /* NOV3FIX2 */
     int nl = 0;
     cx lin[2];
     bool linear_arg = false;
@@ -593,7 +666,11 @@ static bool showthat_integral(char const *s, expr_t *out, int *code)
     cas_error = 0;
     m2_clear(out);
     cursor_t c = { out, 0 };
-    if(same) { cas_work("=", tg); cas_work("As required", 0); }
+    if(same) {
+        /* NOV3FIX2: tan, sec, cosec, cot derived to the printed form (= sec²(x)): not = 1/cos(x)² after it */
+        if(!(dif && trig_q_done && (strstr(tgt, "sec") || strstr(tgt, "cot")))) cas_work("=", tg);
+        cas_work("As required", 0);
+    }
     else cas_work_text("", dif ? "The derivative is \x06" "0, not \x06" "1" : "The integral is \x06" "0, not \x06" "1", (cx[]){ val, tg }, 2);
     m2_insert_string(&c, same ? "Shown" : "Not Equal");
     cas_last = 0;                       /* a word for an answer, as showthat's own */
@@ -772,6 +849,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             break; }
         case OP_DIFF: {
+            /* NOV3FIX2: an equation (x+y)²=4y+2x+8 is not a function: never 0, say where it goes */
+            if(c_type(a) == C_REL) { *code = EV_MATH; ev_reason = DIFF_EQ_WHY; return true; }
             int v = arg_symbol(&s, S_X);
             int64_t nd = 1;
             if(v >= 0 && *s == ',') {           /* AS2: diff(f, x, 2): the second derivative */
@@ -780,6 +859,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(!nn || !c_integer(nn, &nd) || nd < 1 || nd > 5) { *code = EV_MATH; ev_reason = "diff(f, x, n): n is 1 to 5"; return true; }
             }
             diff_recip = strstr(ascii, "cosec(") || strstr(ascii, "sec(") || strstr(ascii, "cot(");
+            trig_q_done = false;
             diff_var = v;
             if(v >= 0) { log_diff(a, v); r = cas_diff(a, v); }
             for(int i = 1; i < nd && r && !cas_error; i++) {
@@ -991,6 +1071,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int ne = 0;
             while(*s == ',' && ne < 4) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
+            if(op == OP_GRADPT && c_type(a) == C_REL) { *code = EV_MATH; ev_reason = DIFF_EQ_WHY; return true; }   /* NOV3FIX2 */
             char word[48];
             r = cas_wk1(op - OP_COSRULE, a, e, ne, word, sizeof word);
             if(!r && word[0] && !cas_error) {
@@ -1328,8 +1409,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             char const *usage = NULL;
             if(op == OP_POLYDIV) { if(ne == 1) r = cas_polydiv(a, e[0], v); usage = "polydiv(polynomial, divisor)"; }
             if(op == OP_PARAMDIFF) {
-                if(ne == 1) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
-                usage = "paramdiff(x in t, y in t)";
+                if(ne == 1 || ne == 2) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
+                usage = "paramdiff(x in T, y in T[, at])";
+                if(r && ne == 2 && !cas_error) {            /* NOV3FIX2: at a point, T=.., or y=0 (meets the x-axis) */
+                    char const *why = NULL;
+                    r = cas_paramdiff_at(a, e[0], e[1], v < 0 ? 19 : v, &why);
+                    if(!r && !cas_error) { *code = EV_MATH; ev_reason = why ? why : usage; return true; }
+                }
             }
             if(op == OP_SUMSERIES) {
                 /* sumseries(f, r, from, to): the second argument is the letter summed over */
@@ -1368,9 +1454,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = usage; return true; }
             break; }
         case OP_IMPLICIT: {
-            /* implicit(F(x, Y) = 0): dY/dx */
+            /* implicit(F(x, Y) = 0[, at]): dY/dx; NOV3FIX2: at a point, x=.., or y=0 (meets the x-axis) */
+            cx at = 0;
+            if(*s == ',') { s++; at = cas_parse_arg(&s); if(!at) break; }
             if(!cas_error) r = cas_implicit(a, S_X, 24);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give an equation in x and Y"; return true; }
+            if(r && at && !cas_error) {
+                char const *why = NULL;
+                r = cas_implicit_at(a, r, at, S_X, 24, &why);
+                if(!r && !cas_error) { *code = EV_MATH; ev_reason = why ? why : "implicit(equation, at)"; return true; }
+            }
             break; }
         case OP_DSOLVE: {
             /* dsolve(f[, x0, y0]): dY/dx = f(x, Y) */
@@ -1937,23 +2030,10 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
     if(r && *code == EV_OK && cas_solve_note && !cas_note[0]) snprintf(cas_note, sizeof cas_note, "%s", cas_solve_note);    /* WA1 */
     if(r && *code == EV_OK) area_note();      /* PFIX3: the integral is not the area (a line of its own) */
     extern bool os_extras;
-    if(r && *code == EV_OK && !cas_note[0] && os_extras && ev_angle != ANGLE_RAD) {
-        /* UX7: CG100+'s calculus is radian maths: under Deg / Gra an answer with trig in it (or from it) says so */
-        /* NOV1FIX3: not under integrate (and its screens) or Small Angles (nov1: an unasked line) */
-        static char const *const calc[] = { "dsolve", "meanval(",
-            "rmsval(", "series(", "seriesx(", "paramdiff(", "implicit(", "parea(", "cpdf(" };
-        bool is_calc = false;
-        for(unsigned i = 0; i < sizeof calc / sizeof *calc; i++) if(!strncmp(ascii, calc[i], strlen(calc[i]))) is_calc = true;
-        char lin[200] = "";
-        if(is_calc) m2_to_linear(out, lin, sizeof lin);
-        if(is_calc && (strstr(ascii, "sin(") || strstr(ascii, "cos(") || strstr(ascii, "tan(")
-                       || strstr(lin, "sin") || strstr(lin, "cos") || strstr(lin, "tan")))
-            snprintf(cas_note, sizeof cas_note, "%s", EV_CALC_NOTE);
-        /* NOV2FIX2: diff: not under the answer (nov1, nov2); once, at the end of the Working */
-        if(!strncmp(ascii, "diff(", 5) && cas_work_n() && (strstr(ascii, "sin(") || strstr(ascii, "cos(") || strstr(ascii, "tan(")
-           || strstr(ascii, "sec(") || strstr(ascii, "cot(")))
-            cas_work(diff_var == S_THETA ? "Calculus: \xe6G in radians" : EV_CALC_NOTE, 0);
-    }
+    /* NOV3FIX2: no "Calculus: x in radians" under a typed command's answer or in its Working (nov1, nov2, nov3 asked):
+       A-level calculus is radian maths. The numeric templates (∫, d/dx in Degree, whose value differs from
+       Casio's) keep their note: that is in calc.c, not here */
+    (void)diff_var;
     if(r && *code == EV_SYNTAX && h >= 0 && !ev_reason) {      /* still say what the command takes */
         char sig[80];
         cat_help_signature(h, sig, sizeof sig, -1, NULL, NULL);
