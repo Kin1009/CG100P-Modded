@@ -1496,7 +1496,11 @@ check('Jun19 Q16(c): the place line 2 names, %s, is on the Results tab\'s TOOLS 
       % (lv_place, lv_tools, lv_set_tools), lv_place and lv_place in lv_tools and lv_place not in lv_set_tools)
 lv_after = lv_ass[lv_ass.index('Significance level:') + 1:] if 'Significance level:' in lv_ass else []
 lv_after = lv_after[:next((i for i, l in enumerate(lv_after) if i and (l.rstrip().endswith(':') or re.match(r'\d+\. ', l))), len(lv_after))]   # crif1: our Assumptions page goes on to 7. after it
-lv_line = re.sub(r' +', ' ', ' '.join(lv_after)).strip()                 # the line wraps after "when it is"
+lv_after = lv_after[:next((i for i, l in enumerate(lv_after) if i and (l.rstrip().endswith(':') or re.match(r'\d+\. ', l))), len(lv_after))]   # crif1: our Assumptions page goes on to 7. after it
+# line 6 only: it wraps, so join up to the next numbered line or heading (the statnotes stack's #20 puts
+# "If a different sample were used:" / "7. ..." straight after it)
+lv_end = next((k for k, l in enumerate(lv_after) if k and (re.match(r'\d+\. ', l) or l.endswith(':'))), len(lv_after))
+lv_line = re.sub(r' +', ' ', ' '.join(lv_after[:lv_end])).strip()        # the line wraps after "when it is"
 lv_ms = 'There is a 10% chance of rejecting null hypothesis in error'
 check('Jun19 Q16(c) E1 E1 from HOME: Results tab TOOLS > %s, PGDOWN: "Significance level: / %s": the mark scheme\'s "%s" (its'
       ' %d%% the question\'s, H0 the null hypothesis, "when it is true (in error)" the Type I error)' % (lv_place, lv_line, lv_ms, lv_pc),
