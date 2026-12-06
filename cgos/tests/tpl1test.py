@@ -81,6 +81,7 @@ SCREENS = [
     ('trapezium setup', NUM + 'DOWN DOWN DOWN EXE', False),
     ('trapezium descriptions', NUM + 'DOWN DOWN DOWN EXE TOOLS EXE', False),
     ('trapezium result', NUM + 'DOWN DOWN DOWN EXE XTT SQUARE EXE EXE 0 EXE 1 EXE NEXTTAB', False),     # NOV0FIX2: y values (empty) after f(x)
+    ('trapezium result, scrolled', NUM + 'DOWN DOWN DOWN EXE XTT SQUARE EXE EXE 0 EXE 1 EXE NEXTTAB DOWN DOWN DOWN DOWN', False),   # NOV2FIX1
 ]
 # text that must be drawn (SIM_TEXTLOG) on a screen
 TEXTS = {
@@ -97,11 +98,12 @@ TEXTS = {
     'circle 3 points result': ['Centre=', 'Radius='],
     'circle 3 points on a line': ['The points are on a line'],
     'numerical popup': ['Sign Change', 'Newton-Raphson', 'Fixed-Point Iteration', 'Trapezium Rule'],
-    'sign change root': ['f(2)=\\x871', 'f(3)=16', 'a root lies in 2<x<3'],
+    'sign change root': ['f(2)=\\x871', 'f(3)=16', 'so a root lies in 2'],       # NOV2FIX1: the ends as typed, f's letter
     'sign change none': ['Same sign: no root shown'],
     'newton steps out of range': ['Steps: a whole number 1 to 20'],
     'fixed point result': ['converges'],
-    'trapezium result': ['Estimate=', 'an overestimate'],
+    'trapezium result': ['Estimate=', 'Ordinates: 5, Strips: 4'],        # NOV2FIX1: the answer first, then the method
+    'trapezium result, scrolled': ['an overestimate'],
 }
 
 passed = total = 0

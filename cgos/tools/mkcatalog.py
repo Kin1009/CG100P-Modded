@@ -529,6 +529,7 @@ nosearch |= {index[B(s)] for s in ('pa|Fa|Adf|SSa|MSa|pb|Fb|Bdf|SSb|MSb|pab|Fab|
 nosearch |= {alg_item[s + '()'] for s in 'showthat binomial smallangle signchange fixedpt trap newton series binterm'.split()}   # NOV1FIX2: binterm: Binomial Expansion's Term in x^k
 # NOV1FIX3: the By Parts / By Substitution screens answer "integral"; their commands stay typeable, unlisted
 nosearch |= {alg_item[s + '()'] for s in 'intsub intparts intform'.split()}
+nosearch |= {alg_item['trigsolve()']}   # NOV3FIX1: Equation > Trig Solve is the search result for solve/trig/interval (the command stays typable)
 nosearch_bits = [sum(1 << b for b in range(8) if 8 * i + b in nosearch) for i in range((len(labels) + 7) // 8)]
 help_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in help_text)
 own_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in own)

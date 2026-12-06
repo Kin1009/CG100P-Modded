@@ -57,7 +57,8 @@ def rows(err):
     return title, r
 
 YS = '-3,-2.943,-2.752,-2.353,-1.572,0'
-AP = '1 SHIFT CATALOG XTT 6 COS DIV SIN 7 SQUARE DIV COS SQRT EXE MINUS 7 EXE DOWN 3 0 0 EXE 3 2 EXE DOWN EXE'   # critiques/nov0/q10a.keys
+AP_FORM = '1 SHIFT CATALOG XTT 6 COS DIV SIN 7 SQUARE DIV COS SQRT EXE MINUS 7 EXE DOWN 3 0 0 EXE 3 2 EXE'   # critiques/nov0/q10a.keys
+AP = AP_FORM + ' EXE EXE EXE EXE EXE'     # NOV3FIX1: the Sum's own n and the 2nd series rows follow (EXE past them to Execute)
 DIFF = '1 SHIFT CATALOG POW MINUS EXE LPAR XTT POW 3 RIGHT PLUS 5 XTT RPAR POW 7 RIGHT EXE'
 TRAP = S('trapezium') + ' EXE DOWN ' + T(YS) + ' EXE 0 EXE 2 EXE EXE EXE'
 FIXED = '1 SHIFT CATALOG COS DIV SQUARE 6 XTT DIV COS 2 SQUARE EXE'
@@ -69,17 +70,19 @@ PATHS = [
  ('Q6 "chain" lists diff first', S('chain'), ['diff()  dy/dx: Differentiate'], ['derates']),
  ('Q14a "sign" EXE: the Sign Change screen', SIGN, ['Sign Change', 'f(x)=', 'a=', 'b='], ['signchange(']),
  ('Q14a Sign Change: f(0), f(4), the conclusion', SIGN + ' XTT POW 3 RIGHT MINUS EXP 6 MINUS 2 XTT RIGHT EXE 0 EXE 4 EXE EXE',
-  ['f(0)=-403.4287935', 'f(4)=63.86466472', 'a root lies in 0<x<4'], ['ERROR']),
+  ['f(0)=-403.4287935', 'f(4)=63.86466472', 'so a root lies in 0<x<4'], ['ERROR']),
  ('Q14c(i) "iterative" EXE: the Fixed-Point screen', FIXED, ['Fixed-Point', 'g(x)=', 'Steps='], ['No Match']),
  ('Q14c(i) x2, x3, x4 from x1=4', FIXED + ' 3 MINUS 3 FRAC 2 RIGHT SHIFT EXP XTT RPAR EXE EXE DOWN EXE 4 EXE 3 EXE EXE',     # NOV1FIX2: Start as (x1) picked before the value
   ['0.9205584583', '3.12416216', '1.291250792'], ['ERROR']),
  ('Q16 "trapezium" EXE: f(x) or y values, From, To', S('trapezium') + ' EXE', ['Trapezium Rule', 'f(x)=', 'y values=', 'From=', 'To=', 'Strips='], []),
  ('Q16 table: h, the values put in, the estimate, the area', TRAP,
-  ['h=', '0.4', '0.4/2(-3+0+2(-2.943-2.752-2.353', '-1.572))', 'Estimate=', '-4.448', 'Area=|Estimate|', 'Area=4.448'], ['ERROR']),
+  # NOV2FIX1: the answer first (Estimate, Area), then the ordinates, h and the rule; its last line under the window
+  ['Estimate=', '-4.448', 'Area=|Estimate|', 'Area=', '4.448', 'Ordinates: 6, Strips: 5', 'h=', '0.4', '0.4/2(-3+0+2(-2.943-2.752-2.353'], ['ERROR']),
  ('Q16 f(x) route: the values put in (4 s.f.)', S('trapezium') + ' EXE SQRT XTT RIGHT EXE EXE 0 EXE 1 EXE EXE EXE',
   ['h=', '0.25/2(0+1+2(0.5+0.7071+0.866))', 'Estimate='], ['ERROR']),
- ('Q10a the fields in the question\'s words', AP.rsplit(' DOWN EXE', 1)[0], ['Arithmetic Series', 'First term a', 'Difference d', 'Terms n', 'Last term', 'Sum'], ['Term n', 'Sum n']),
- ('Q10a Sum=3750 with S=n/2(a+l)', AP, ['Sum', '3750', 'S=n/2(a+l)=300/2(-7+32)=3750'], ['Not enough']),
+ # NOV3FIX1: a fact for each n (AQA Jun21 Q6a): nth term: n, nth term, Sum Sₙ, Sum Sₙ: n
+ ('Q10a the fields in the question\'s words', AP_FORM, ['Arithmetic Series', 'First term a', 'Difference d', 'nth term: n', 'nth term', 'Sum S', 'Sum S'], ['Term n', 'Sum n']),
+ ('Q10a Sum=3750 with S=n/2(a+l)', AP, ['Sum', '3750', 'S=n/2(a+l)=300/2(-7+32)', '=3750'], ['Not enough']),
  ('Q10a Working: S=n/2(a+l) first', AP + ' TOOLS EXE', ['Sum of n terms: S = ', '(a + l)', '(-7 + 32)', 'S = 3750'], []),
  ('Q12a "periodic" EXE opens Recursion', S('periodic') + ' EXE', ['Type:'], ['TOOLS >', 'Behaviour of a sequence']),
 ]

@@ -214,7 +214,8 @@ GONE = {'showthat': 'Show That  (Start, Target)', 'binomial': 'Binomial  Expansi
         'trap': 'Trapezium Rule  Equation', 'newton': 'Newton-Raphson  Equation', 'series': None,
         'binterm': 'Binomial  Expansions',     # NOV1FIX2: Binomial Expansion's One term (Power of x) does binterm's job
         # NOV1FIX3: the By Parts / By Substitution screens answer "integral" (nov1: 3 duplicate pairs); intform() has no letters' screen
-        'intsub': None, 'intparts': None, 'intform': None}
+        'intsub': None, 'intparts': None, 'intform': None,
+        'trigsolve': 'Trig Solve  Equation'}     # NOV3FIX1: the Trig Solve screen answers solve/trig/interval (AQA Jun21 Q8b)
 for n in PICK:
     if not want('search finds ' + n): continue
     t = texts('AC ' + SEARCH + word(n))

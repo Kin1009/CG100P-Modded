@@ -25,4 +25,4 @@ Q15b Newton-Raphson working: the numbers from x0 bd5bea3448b4e489
 Newton-Raphson descriptions d0ef0f9e6b383c2d
 Fixed-Point from x0: rows and Working c1a2af6ee3dba525
 Fixed-Point from x1 (picked) 7d0538484677cef8
-Sign Change keeps its sentence 6b69e3084d0227b1
+Sign Change keeps its sentence 8e6415edecb405ef

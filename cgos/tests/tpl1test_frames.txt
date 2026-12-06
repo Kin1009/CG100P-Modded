@@ -7,12 +7,12 @@ trig setup filled 4481880cc220c198
 trig tools 98b5296c50fdc857
 trig input descriptions 71d70967e07dd6c5
 trig input descriptions, down 3 c227fd20bc404c61
-trig result sin2x=cos x 326ef983abdffafe
-trig result rejected 0 and 360 74ed30501c86114c
-trig result rejected, FORMAT 74ed30501c86114c
-trig result Radian exact 78cb36e1c77a3ac9
-trig result Radian decimal 30231349a322a4ca
-trig result theta, -180 to 180 b20ef6d77d251be3
+trig result sin2x=cos x 4e82e366d8875e17
+trig result rejected 0 and 360 ad86ed422ceb246d
+trig result rejected, FORMAT ad86ed422ceb246d
+trig result Radian exact 175e090cbbc57aca
+trig result Radian decimal 3e7b77856be83fd1
+trig result theta, -180 to 180 f9abb725f2d87397
 trig no solution a6657ad725bee611
 trig result tools 430aed177fa004b4
 trig working fda7cb808c01eebb
@@ -34,7 +34,7 @@ circle equation surd radius, FORMAT 0b7f3783bad385fd
 numerical popup d2fa16a54c7cf1fe
 sign change setup ed708ec3e95ddf67
 sign change descriptions a16c20d3313756db
-sign change root 9886fc9eefd9ac4d
+sign change root abd44977e45efe44
 sign change none 25e4bf12dc793d5b
 newton setup 1112e873b0fa014e
 newton descriptions 6b2ff82301a4af06
@@ -43,6 +43,7 @@ newton working a5d1ef7cdb28f0e8
 newton steps out of range b691037a2ce24ba6
 fixed point result 33106c3ad6b8d4d6
 fixed point descriptions 243a4f0d4a0740e7
-trapezium setup 73d577b338ce6170
-trapezium descriptions da113c80b97cadcd
-trapezium result 0d81e44022f0b347
+trapezium setup 15e7258543c12064
+trapezium descriptions c45ca817fa3ccc0f
+trapezium result 6976ed60a1d9d463
+trapezium result, scrolled 1a8d9134b509fe83
