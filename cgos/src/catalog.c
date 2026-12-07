@@ -1032,28 +1032,44 @@ static cat_screen_t const screens[] = {
 bool catalog_fields;                        /* UX8: a search from a setup field: commands only, no screens */
 bool catalog_go_home;                       /* PFIX4: a screen opened from search was left with HOME */
 bool catalog_area_pick;                     /* NOV1FIX3: the last pick came from an "area" search */
+/* crif1: the topic rows (SC_TOPIC, Criftal's AQA Paper 3 rows, G3a) were written for the public tree's plain
+   matcher: a label's words as typed (no stems: GROUPED is not "groups"), keys of words run together
+   ("probabilityevents", "probabilitytable") found inside them */
+static int plain_in(char const *s, char const *q)
+{
+    int ql = (int)strlen(q), best = 0;
+    for(int i = 0; s[i] && best < 3; i++) {
+        int k = 0;
+        while(k < ql && s[i + k] && (s[i + k] | (s[i + k] >= 'A' && s[i + k] <= 'Z' ? 32 : 0)) == q[k]) k++;
+        if(k < ql) continue;
+        int v = i == 0 ? 3 : !word_char(s[i - 1]) ? 2 : 1;
+        if(v > best) best = v;
+    }
+    return best;
+}
+static int topic_score(int s, char const *q)
+{
+    char const *l = screens[s].label, *keys = screens[s].keys;
+    int ql = (int)strlen(q), w = plain_in(l, q), v = find_in(keys, (int)strlen(keys), q, true);
+    if(ql <= 2 && w < 3 && !find_in(l, (int)strlen(l), q, true)) w = 0;     /* two letters (TA, PR): the label's start or a whole word (SD) */
+    if(w == 1 && ql < 4) w = 0;
+    if(v >= 2 || w == 3) return 0;     /* a key word: ahead of a typed command named by it (MEDIAN: 1-Variable, then Median()) */
+    bool in = false;                   /* run together: 4 letters at its start are a key word (PROB; PRO keeps its page), inside it low (EVENT) */
+    for(char const *k = keys; *k && ql >= 4; ) {
+        while(*k == ' ') k++;
+        int n = (int)strcspn(k, " ");
+        if(n >= ql && !strncmp(k, q, ql)) return 0;
+        for(int j = 1; j + ql <= n; j++) if(!strncmp(k + j, q, ql)) in = true;
+        k += n;
+    }
+    return w >= 2 ? 1 : w || in ? 5 : 255;
+}
 static int screen_score1(int s, char const *q)
 {
+    if(screens[s].kind == SC_TOPIC) return topic_score(s, q);
     /* NOV3FIX3: the name only, never the category after it ("Formula Solver", "Equation") */
-    char const *l = screens[s].label, *cat = screens[s].kind == SC_TOPIC ? NULL : strstr(l, "  ");     /* crif1: a topic row's words after "  " are its topic (Venn symbols) */
+    char const *l = screens[s].label, *cat = strstr(l, "  ");
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(l, cat ? (int)(cat - l) : (int)strlen(l), q, false);
-    if(screens[s].kind == SC_TOPIC && strlen(q) <= 2 && w == 2 && !find_in(l, (int)strlen(l), q, true)) w = 0;     /* crif1: two letters (TA, PR) start a name: a topic row by its label's start, or a whole word (SD) */
-    if(screens[s].kind == SC_TOPIC && v >= 2) return 0;
-    /* crif1: a topic key made of two words run together ("probabilityevents"): 4 letters or more inside it, low */
-    if(screens[s].kind == SC_TOPIC && !v && !w && strlen(q) >= 3) {
-        /* a key of words run together ("probabilitytable"): 4 letters or more at its start are a key word (PROB;
-           PRO keeps its page), 4 or more inside it are found low (EVENT in "probabilityevents") */
-        size_t ql = strlen(q);
-        int got = 255;
-        for(char const *k = screens[s].keys; *k; ) {
-            while(*k == ' ') k++;
-            size_t n = strcspn(k, " ");
-            if(n >= ql && ql >= 4 && !strncmp(k, q, ql)) return 0;
-            for(size_t j = 1; ql >= 4 && j + ql <= n; j++) if(!strncmp(k + j, q, ql)) got = 5;
-            k += n;
-        }
-        if(got != 255) return got;
-    }     /* crif1 (G3a): a Paper 3 word ahead of a typed command named by it (MEDIAN: 1-Variable, not Median()) */
     return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;   /* 0: the label starts with q, as a command's name would */
 }
 

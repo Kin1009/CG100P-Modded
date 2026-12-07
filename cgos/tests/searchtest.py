@@ -216,14 +216,14 @@ LIST = [
     # rows; CLASS doesn't either: CLA keeps Maclaurin Expansions third. The rows are SC_SAY (after the commands), so "Histogram"
     # and the other words leave H, DEN, FR, W, SK's Paper 1/2 commands where they were
     ('HISTOGRAM', HIST1, 'first'), ('HISTOGRAM', HIST2, 'second'), ('HIST', HIST1, 'first'), ('HIST', HIST2, 'second'),
-    ('WIDTH', HIST1, 'first'), ('WIDTHS', HIST1, 'first'), ('DENSITY', CPDF, 'first'), ('DENSITY', HIST1, 'second'),
-    ('FREQUENCY', HIST1, 'second'), ('SKEW', HIST1, 'third'), ('SKEWED', HIST1, 'second'), ('SKEWNESS', HIST1, 'second'),
-    ('GROUPED', HIST2, 'first'), ('NUMBER', HIST2, 'first'), ('CLASS', HIST1, 'not listed'), ('CLA', MACL, 'third'),
-    ('AREA', 'parea()  Parametric Area', 'first'), ('AREA', HIST1, 'not listed'), ('AREA', HIST2, 'not listed'),
+    ('WIDTH', HIST1, 'first'), ('WIDTHS', HIST1, 'first'), ('DENSITY', CPDF, 'fourth'), ('DENSITY', HIST1, 'listed'),   # crif1: Casio's PD rows first on our main
+    ('FREQUENCY', HIST1, 'listed'), ('SKEW', HIST1, 'listed'), ('SKEWED', HIST1, 'listed'), ('SKEWNESS', HIST1, 'listed'),   # crif1: our main's rows above
+    ('GROUPED', HIST2, 'first'), ('NUMBER', HIST2, 'listed'), ('CLASS', HIST1, 'not listed'), ('CLA', HIST1, 'not listed'),   # crif1: Casio's Random Number rows first; CLA lists nothing on our main
+    ('AREA', 'Area  Equation', 'first'), ('AREA', HIST1, 'not listed'), ('AREA', HIST2, 'not listed'),   # crif1: our Area screen (NOV3FIX3)
     ('ESTIMATE', HIST2, 'not listed'), ('ESTIMATE', HIST1, 'not listed'),
-    ('H', 'showthat()  Show That', 'listed'), ('H', 'factorthm()  Factor Theorem', 'listed'), ('H', HIST1, 'not listed'),
-    ('DEN', 'rationalise()  Rationalise', 'first'), ('DEN', BINTERM, 'listed'), ('FR', 'partfrac()  Partial Fractions', 'listed'),
-    ('W', 'vangle()  Angle Between Vectors', 'listed'), ('SK', VMEET, 'second'),
+    ('H', 'Hypergeometric Cumul Dist', 'listed'), ('H', 'factorthm()  Factor Theorem', 'listed'), ('H', HIST1, 'not listed'),   # crif1: our main's H page
+    ('DEN', 'Identity()  Matrix Identity', 'first'), ('DEN', 'FPD(,,)  F Probability Density', 'listed'), ('FR', 'partfrac()  Partial Fractions', 'listed'),   # crif1: our main's DEN page
+    ('W', 'Lower  Confidence Int Lower Limit', 'listed'), ('SK', HIST1, 'not listed'),   # crif1: our main's W page; SK lists nothing on main
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
