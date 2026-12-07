@@ -145,7 +145,7 @@ LIST = [
     ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
     # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first; ONE, ON as before
     ('ATLEAST', ALO, 'first'), ('SAME', ALO, 'first'), ('TYPE', ALO, 'first'), ('SAMETYPE', ALO, 'first'),
-    ('LEAST', LEASTN, 'first'), ('LEAST', ALO, 'second'), ('ONE', LEASTN, 'first'), ('ONE', INVERSE, 'second'), ('ON', LEASTN, 'listed'),
+    ('LEAST', LEASTN, 'first'), ('LEAST', ALO, 'second'), ('ONE', LEASTN, 'first'), ('ONE', INVERSE, 'second'), ('ON', 'rationalise()  Rationalise', 'first'),     # crif1: ON on our main
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
