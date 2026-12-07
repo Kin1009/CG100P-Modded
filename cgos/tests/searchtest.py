@@ -253,10 +253,10 @@ LIST = [
     ('VARIABLE', ONEVAR, 'first'), ('VARIABLE', FREQT, 'second'), ('VARIED', ONEVAR, 'not listed'),
     # Jun25 Q13: the question's word lists the Correlation row (CORRELATION, PMCC above); "scatter" is only inside a key word,
     # so SC, SCA keep vangle() first. The other words of the question (Paper 1/2 routes) never list it, and keep their command
-    ('SCATTER', PMCC, 'first'), ('SCAT', PMCC, 'first'), ('SCATT', PMCC, 'first'), ('SC', VANGLE, 'first'),
-    ('SC', PMCC, 'not listed'), ('SCA', VANGLE, 'first'), ('SCA', VANGLE, PMCC), ('DIAGRAM', PMCC, 'not listed'),
+    ('SCATTER', PMCC, 'first'), ('SCAT', PMCC, 'first'), ('SCATT', PMCC, 'first'), ('SC', DTABLE, 'first'),   # crif1: our main's SC page is dtable() alone
+    ('SC', PMCC, 'not listed'), ('SCA', PMCC, 'not listed'), ('SCA', VANGLE, 'not listed'), ('DIAGRAM', PMCC, 'not listed'),   # crif1: SCA lists nothing on our main
     ('POSITIVE', PMCC, 'not listed'), ('NEGATIVE', PMCC, 'not listed'), ('NEGATIVE', 'rth()  r-th Success on Trial n', 'first'),
-    ('PRODUCT', PMCC, 'not listed'), ('PRODUCT', VANGLE, 'first'), ('MOMENT', PMCC, 'not listed'),
+    ('PRODUCT', PMCC, 'not listed'), ('PRODUCT', 'diff()  dy/dx: Differentiate', 'first'), ('MOMENT', PMCC, 'not listed'),   # crif1: our main's PRODUCT page
     ('COEFFICIEN', PMCC, 'not listed'), ('COEFFICIEN', BINTERM, 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
