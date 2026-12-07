@@ -951,9 +951,9 @@ static cat_screen_t const screens[] = {
       "Statistics, Setup tab: top row >", "Hypothesis Test" },
     { "Mean, SD, quartiles  1-Variable", "standard deviation median interquartile iqr outliers", SC_TOPIC, 0, 0,
       "Statistics: data in List 1, then", "Results tab: TOOLS > Comment" },
-    { "Normal  Distribution", "normally distributed standard deviation", SC_TOPIC, 0, 0,
+    { "Normal  Distribution", "normally distributed distribution standard deviation", SC_TOPIC, 0, 0,     /* crif1: our labels match by the name only */
       "Distribution > Normal: \xe6\x4b = mean,", "\xe6\x51 = standard deviation" },
-    { "Binomial  Distribution", "assumption", SC_TOPIC, 0, 0,
+    { "Binomial  Distribution", "assumption distribution", SC_TOPIC, 0, 0,
       "Distribution > Binomial", "Assumptions: TOOLS > Conditions" },
     { "Sampling methods", "sample quota stratified systematic opportunity cluster", SC_TOPIC, 0, 0,
       "Statistics, List Editor: TOOLS >", "Sampling (the last row)" },
@@ -975,6 +975,7 @@ static int screen_score1(int s, char const *q)
     /* NOV3FIX3: the name only, never the category after it ("Formula Solver", "Equation") */
     char const *l = screens[s].label, *cat = strstr(l, "  ");
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(l, cat ? (int)(cat - l) : (int)strlen(l), q, false);
+    if(screens[s].kind == SC_TOPIC && v >= 2) return 0;     /* crif1 (G3a): a Paper 3 word ahead of a typed command named by it (MEDIAN: 1-Variable, not Median()) */
     return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;   /* 0: the label starts with q, as a command's name would */
 }
 

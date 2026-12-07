@@ -70,8 +70,9 @@ LIST = [
     ('BINOMIAL', BINOM, 'listed'), ('ASSUMPTION', BINOM, 'first'),                        # Q12(a), Q17
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
-    ('TANGENT', 'Tangent, Normal  Graph Sketch', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
-    ('NORMAL', 'Tangent, Normal  Graph Sketch', 'listed'), ('NORMAL', 'Tangent, Normal  Param dy/dx', 'listed'),
+    # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
+    ('TANGENT', 'Tangent to y=f(x)', 'first'), ('BINOMIAL', 'Binomial  Expansions', 'first'),
+    ('NORMAL', 'NormCD(,)  Normal Cumulative Dist', 'listed'), ('TANGENT', 'Tangent: parametric curve', 'listed'),
 ]
 # 2. (word, the row's popup lines after EXE)
 POP = [
