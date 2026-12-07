@@ -1515,6 +1515,7 @@ lv_after = lv_ass[lv_ass.index('Significance level:') + 1:] if 'Significance lev
 lv_after = lv_after[:next((i for i, l in enumerate(lv_after) if i and (l.rstrip().endswith(':') or re.match(r'\d+\. ', l))), len(lv_after))]   # crif1: our Assumptions page goes on to 7. after it
 lv_after = lv_after[:next((i for i, l in enumerate(lv_after) if i and (l.rstrip().endswith(':') or re.match(r'\d+\. ', l))), len(lv_after))]   # crif1: our Assumptions page goes on to 7. after it
 lv_after = lv_after[:next((i for i, l in enumerate(lv_after) if i and (l.rstrip().endswith(':') or re.match(r'\d+\. ', l))), len(lv_after))]   # crif1: our Assumptions page goes on to 7. after it
+lv_after = lv_after[:next((i for i, l in enumerate(lv_after) if i and (l.rstrip().endswith(':') or re.match(r'\d+\. ', l))), len(lv_after))]   # crif1: our Assumptions page goes on to 7. after it
 # line 6 only: it wraps, so join up to the next numbered line or heading (the statnotes stack's #20 puts
 # "If a different sample were used:" / "7. ..." straight after it)
 lv_end = next((k for k, l in enumerate(lv_after) if k and (re.match(r'\d+\. ', l) or l.endswith(':'))), len(lv_after))
