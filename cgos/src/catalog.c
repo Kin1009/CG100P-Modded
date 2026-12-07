@@ -920,7 +920,7 @@ static cat_screen_t const screens[] = {
       "second third fourth fifth sixth seventh eighth ninth tenth", SC_FORM, XF_PURE, 0, 0, 0 },
     { "Geometric Series  Formula Solver", "geom geometric series sequence progression gp ratio sum to infinity nth term terms "
       "second third fourth fifth sixth seventh eighth ninth tenth", SC_FORM, XF_PURE + 1, 0, 0, 0 },
-    { "Binomial  Expansions", "binomial expansion expand coefficient term binterm ascending powers", SC_CALC, 1, 0, 0, 0 },     /* NOV1FIX2: binterm's job */
+    { "Binomial  Expansions", "binomial expansion expand coefficient term binterm ascending powers independent", SC_CALC, 1, 0, 0, 0 },     /* NOV1FIX2: binterm's job; crif1: "term independent of x" (PR #28 kept binterm() under it) */
     { "Small Angles  Expansions", "small angle angles approx approximation approximate smallangle", SC_CALC, 1, 3, 0, 0 },
     /* NOV3FIX1: the Trig Solve screen, not trigsolve() (AQA 7357/1 Jun21 Q8b: "solve ... in the interval") */
     { "Trig Solve  Equation", "solve trig trigonometric trigonometry interval sin cos tan theta trigsolve",

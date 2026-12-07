@@ -62,7 +62,7 @@ SUMS = 'Mean, SD from sums'
 SUMS2 = '%s = %sx %s n,  s = %s(Sxx %s (n-1))' % (XB, SUMG, DIV, ROOT, DIV)
 SUMS3 = 'Sxx = %s(x-%s)%s or %sx%s - (%sx)%s %s n' % (SUMG, XB, SQ2, SUMG, SQ2, SUMG, SQ2, DIV)
 # Jun22 Q16(c), Q18(b)(iii), written from the mark scheme: P(C) x P(T) compared with P(C and T); 0.335 squared
-TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'binterm()  Binomial: Term in x^k'
+TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'Binomial  Expansions'     # crif1: our Paper 1 route (binterm()'s job)
 INDEP2, INDEP3 = 'P(A and B) = P(A) %s P(B)' % TIMES, 'If not equal: not independent'
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
