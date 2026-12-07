@@ -62,7 +62,7 @@ The per-PR map is ~/dev/cg100/crif1-map.txt, with 46 lines (one per open PR, non
   - PR #74: VARIANCE lists 1-Variable first, then Variance() and Population Variance, then dtable()/cpdf(). The Jun25 Q17(b) check now asks for 1-Variable first with dtable() and cpdf() on the page.
   - PR #76: vangle() has no "scalar" keys on our tree, so SC/SCA/PRODUCT never listed it. SCA now lists only Correlation.
   - PR #93: our Assumptions page goes on to item 7 after the level line. His own cd696b3c reads item 6 only, which fixes it.
-  - homesearchtest: TANGENT finds our "Tangent to y=f(x)" row; COT is our "cot()  1÷tan x" row (typed as cot(); the Binomial paste uses our Expansions form keys.
+  - homesearchtest: TANGENT finds our "Tangent to y=f(x)" row; COT is our "cot()  1÷tan x" row, typed as cot(; the Binomial paste uses our Expansions form keys.
 - ux_frames/search-normal.png was re-recorded (looked at).
 
 ## What clashed, and what was dropped
