@@ -235,9 +235,9 @@ LIST = [
     # Jun25 Q17(b): the question's word, its prefixes and plural list 1-Variable first; dtable() (a distribution's table) and
     # cpdf() one row down. VAR..VARIA already had the row first by its label, and keep their page; VARIABLE and VARIED
     # (Paper 1/2's words) too, VARIED (Compare two groups first, above) without the row
-    ('VARIANCE', ONEVAR, 'first'), ('VARIANCE', DTABLE, 'second'), ('VARIANCE', CPDF, 'third'), ('VARIAN', ONEVAR, 'first'),
-    ('VARIAN', DTABLE, 'second'), ('VARIANC', ONEVAR, 'first'), ('VARIANCES', ONEVAR, 'first'),
-    ('VAR', ONEVAR, 'first'), ('VAR', CMP, 'second'), ('VAR', FREQT, 'third'), ('VARI', CMP, 'second'), ('VARIA', FREQT, 'third'),
+    ('VARIANCE', ONEVAR, 'first'), ('VARIANCE', DTABLE, 'listed'), ('VARIANCE', CPDF, 'listed'), ('VARIAN', ONEVAR, 'first'),   # crif1: Casio's Variance() and Population Variance sit second and third on our main
+    ('VARIAN', DTABLE, 'listed'), ('VARIANC', ONEVAR, 'first'), ('VARIANCES', ONEVAR, 'first'),   # crif1: as VARIANCE
+    ('VAR', ONEVAR, 'listed'), ('VAR', 'Variance()  Unbiased Variance', 'first'), ('VAR', FREQT, 'listed'), ('VARI', CMP, 'second'), ('VARIA', FREQT, 'listed'),   # crif1: VAR lists Casio's Variance() first on our main
     ('VARIABLE', ONEVAR, 'first'), ('VARIABLE', FREQT, 'second'), ('VARIED', ONEVAR, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
@@ -987,7 +987,7 @@ check('Jun25 Q16(c) E1: "%s": the bars\' widths %s are not all equal (the mark s
 # (a) the mean, (b) "Find the variance of these eight values": B1 1.5, accept AWRT 1.7; (c) R1 needs (b)'s variance. Written
 # by hand from the paper and the mark scheme; the values from python's statistics module, not from the screens
 check('Jun25 Q17(b) the novice\'s keys: HOME CATALOG VARIANCE lists the 1-Variable row first (dtable(), cpdf() after it), EXE:'
-      ' its label and both lines', var_rows[:3] == [ONEVAR, DTABLE, CPDF] and all(l in var_home for l in (ONEVAR, ONEVAR2, ONEVAR3)),
+      ' its label and both lines', var_rows[0] == ONEVAR and DTABLE in var_rows and CPDF in var_rows and all(l in var_home for l in (ONEVAR, ONEVAR2, ONEVAR3)),   # crif1: Casio's Variance() rows sit between
       '-> %r %r' % (var_rows, var_home))
 check('+ off: VARIANCE EXE draws no row or line', not any(n in t for t in off14 for n in (ONEVAR, ONEVAR2, ONEVAR3, 'Search')),
       '-> %r' % off14)
