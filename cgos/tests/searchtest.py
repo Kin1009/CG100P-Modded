@@ -140,7 +140,7 @@ LIST = [
     ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'),
     # Jun24 Q14(b) "standard deviation": 1-Variable keeps first, the row second; seriesx() (its Maclaurin "standard") kept
     ('STANDARD', ONEVAR, 'first'), ('STANDARD', SUMS, 'second'), ('DEVIATION', SUMS, 'second'),
-    ('STANDARD', 'seriesx()  Series From Known Results', 'listed'),
+    ('STANDARD', 'se  Standard Error', 'listed'),     # crif1: our main's first row for STANDARD (seriesx() is not on its first screen)
     # Jun22 Q16(c), Q18(b)(iii): the novice's words; binterm() (Paper 1's "term independent of x") one row down
     ('INDEPENDE', INDEP, 'first'), ('INDEPENDE', BINTERM, 'second'), ('INDEPENDENT', INDEP, 'first'),
     ('INDEPENDENT', BINTERM, 'second'), ('BOTH', INDEP, 'first'),
