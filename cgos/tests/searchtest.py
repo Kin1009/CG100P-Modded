@@ -130,9 +130,10 @@ LIST = [
     # Jun22 Q15(a): the question's word and the two that go with it (a census takes all of it; the list is the frame)
     ('POPULATION', POPN, 'first'), ('CENSUS', POPN, 'first'), ('FRAME', POPN, 'first'), ('POP', POPN, 'first'),
     # Jun22 Q16(b)(i), (c): the question's words; dtable() (a distribution's table) one row down, rth(), leastn(), cpdf() kept
-    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', DTABLE, 'second'), ('PROBABILIT', 'rth()  r-th Success on Trial n', 'listed'),
-    ('PROBABILIT', 'leastn()  Least n (At Least One)', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
-    ('RANDOM', PCNT, 'first'), ('RANDOM', DTABLE, 'second'), ('RANDOM', 'cpdf()  Continuous pdf E, Var', 'listed'),
+    # crif1: on our tree Casio's Probability rows come first for these words (main: Binomial Probability, Ran# first)
+    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', 'Binomial Probability', 'second'), ('PROBABILIT', 'GeoPD(,)  Geometric Probability', 'listed'),
+    ('PROBABILIT', 'FPD(,,)  F Probability Density', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
+    ('RANDOM', PCNT, 'first'), ('RANDOM', 'Ran#  Random Number (0 to 1)', 'second'), ('RANDOM', 'Random Integer (n to m)', 'listed'),
     ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
