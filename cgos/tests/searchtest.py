@@ -286,11 +286,11 @@ LIST = [
     # Jun19 Q17(c): the question's count words ("no more than 3", "batches of 13"; AQA's "at most" too), typed as one word,
     # list the Binomial row first. They are only inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1;
     # ATLEAST keeps #46's row alone, INDEPENDE Independent events first, BINOMIAL Binomial Expansions first and this row second
-    ('NOMORETHAN', BINOM, 'first'), ('MORE', BINOM, 'first'), ('MORETHAN', BINOM, 'first'), ('ATMOST', BINOM, 'first'),
+    ('NOMORETHAN', BINOM, 'first'), ('MORE', BINOM, 'listed'), ('MORETHAN', BINOM, 'first'), ('ATMOST', BINOM, 'first'),   # crif1: our main's solve() has the key word more (inequalities), so it stays first
     ('BATCH', BINOM, 'first'), ('BATCHES', BINOM, 'first'), ('BINOMIAL', BINOM, 'second'), ('ATLEAST', BINOM, 'not listed'),
-    ('INDEPENDE', BINOM, 'not listed'), ('N', 'binomial()  Binomial Expansion', 'listed'), ('N', BINOM, 'not listed'),
-    ('NO', 'vplane()  Plane Through 3 Points', 'listed'), ('NO', BINOM, 'not listed'), ('AT', 'statpts()  Stationary Points', 'listed'),
-    ('AT', BINOM, 'not listed'), ('BA', 'logcombine()  Combine Logs', 'first'), ('BA', 'leastn()  Least n (At Least One)', 'listed'),
+    ('INDEPENDE', BINOM, 'not listed'), ('N', 'nproof()  Proof: Odd, Even', 'listed'), ('N', BINOM, 'not listed'),   # crif1: our main's N page
+    ('NO', 'Norm()  Vector Norm', 'listed'), ('NO', BINOM, 'not listed'), ('AT', 'statpts()  Stationary Points', 'listed'),   # crif1: our main's NO page
+    ('AT', BINOM, 'not listed'), ('BA', 'Binomial Probability', 'first'), ('BA', 'Hypergeometric Probability', 'listed'),   # crif1: our main's BA page
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
@@ -321,7 +321,7 @@ POP = [
     ('VARIANCE', [ONEVAR, ONEVAR2, ONEVAR3]), ('VARIANCES', [ONEVAR, ONEVAR2, ONEVAR3]),                                # Jun25 Q17(b)
     ('CORRELATION', [PMCC, PMCC2, PMCC3]), ('SCATTER', [PMCC, PMCC2, PMCC3]),                                          # Jun25 Q13
     ('INTERQUARTILE', [ONEVAR, ONEVAR2, ONEVAR3]), ('IQR', [ONEVAR, ONEVAR2, ONEVAR3]), ('QUARTILE', [ONEVAR, ONEVAR2, ONEVAR3]),  # Jun25 Q18(a)
-    ('NOMORETHAN', [BINOM, BINOM2, BINOM3]), ('MORE', [BINOM, BINOM2, BINOM3]), ('ATMOST', [BINOM, BINOM2, BINOM3]),            # Jun19 Q17(c)
+    ('NOMORETHAN', [BINOM, BINOM2, BINOM3]), ('MORETHAN', [BINOM, BINOM2, BINOM3]), ('ATMOST', [BINOM, BINOM2, BINOM3]),            # Jun19 Q17(c)
     ('BATCH', [BINOM, BINOM2, BINOM3]),
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
