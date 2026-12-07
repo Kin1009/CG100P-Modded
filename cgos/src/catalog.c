@@ -1009,7 +1009,7 @@ static cat_screen_t const screens[] = {
        choice by name; the 1-Variable row above it says "data in List 1". The label starts with a digit: "Frequency"
        first would top F (factor(), fnrange(): Paper 1). "interquartile" only inside a word: INTERQUART, QUARTILE list
        it after 1-Variable, and IN..INTER (integrate(), binterm(), fnrange() on the way) keep their page */
-    { "1-Variable: frequencies in List 2", "frequency iqrinterquartile", SC_TOPIC, 0, 0,
+    { "1-Variable: frequencies in List 2", "frequency iqrinterquartile iqr", SC_TOPIC, 0, 0,
       "Setup tab: 1Var Freq > List > 2,", "then Results tab: TOOLS > Comment" },
     /* Jun24 Q18: a table of probabilities read with the counts row needs its total, 1, and (a)(ii)'s 1 - 0.21 needs
        P(A') = 1 - P(A). No room on the counts or Venn rows. The label starts with a digit and "table" is only inside
@@ -1028,11 +1028,22 @@ static int screen_score1(int s, char const *q)
     /* NOV3FIX3: the name only, never the category after it ("Formula Solver", "Equation") */
     char const *l = screens[s].label, *cat = screens[s].kind == SC_TOPIC ? NULL : strstr(l, "  ");     /* crif1: a topic row's words after "  " are its topic (Venn symbols) */
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(l, cat ? (int)(cat - l) : (int)strlen(l), q, false);
+    if(screens[s].kind == SC_TOPIC && strlen(q) <= 2 && w == 2 && !find_in(l, (int)strlen(l), q, true)) w = 0;     /* crif1: two letters (TA, PR) start a name: a topic row by its label's start, or a whole word (SD) */
     if(screens[s].kind == SC_TOPIC && v >= 2) return 0;
     /* crif1: a topic key made of two words run together ("probabilityevents"): 4 letters or more inside it, low */
     if(screens[s].kind == SC_TOPIC && !v && !w && strlen(q) >= 3) {
-        char const *in = strstr(screens[s].keys, q);      /* (3 letters only at a word's start: "iqrinterquartile") */
-        if(in && (strlen(q) >= 4 || in == screens[s].keys || in[-1] == ' ')) return 5;
+        /* a key of words run together ("probabilitytable"): 4 letters or more at its start are a key word (PROB;
+           PRO keeps its page), 4 or more inside it are found low (EVENT in "probabilityevents") */
+        size_t ql = strlen(q);
+        int got = 255;
+        for(char const *k = screens[s].keys; *k; ) {
+            while(*k == ' ') k++;
+            size_t n = strcspn(k, " ");
+            if(n >= ql && ql >= 4 && !strncmp(k, q, ql)) return 0;
+            for(size_t j = 1; ql >= 4 && j + ql <= n; j++) if(!strncmp(k + j, q, ql)) got = 5;
+            k += n;
+        }
+        if(got != 255) return got;
     }     /* crif1 (G3a): a Paper 3 word ahead of a typed command named by it (MEDIAN: 1-Variable, not Median()) */
     return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;   /* 0: the label starts with q, as a command's name would */
 }

@@ -172,7 +172,8 @@ LIST = [
     ('POPULATION', POPN, 'first'), ('CENSUS', POPN, 'first'), ('FRAME', POPN, 'first'), ('POP', POPN, 'first'),
     # Jun22 Q16(b)(i), (c): the question's words; dtable() (a distribution's table) one row down, rth(), cpdf() kept; since
     # Jun24 Q18's row, dtable() is fourth and leastn() on PROBABILIT's second page (PGDOWN, checked in 16)
-    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', DTABLE, 'fourth'), ('PROBABILIT', 'rth()  r-th Success on Trial n', 'listed'),
+    # crif1: on our tree Casio's Probability rows come next for these words (main: Binomial Probability first)
+    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', 'Binomial Probability', 'fourth'), ('PROBABILIT', 'ChiPD(,)  \xe6V\xe5\xc2 Probability Density', 'listed'),
     ('PROBABILIT', LEASTN, 'not listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
     ('RANDOM', PCNT, 'first'), ('RANDOM', 'Ran#  Random Number (0 to 1)', 'second'), ('RANDOM', 'Random Integer (n to m)', 'listed'),
     ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
@@ -196,8 +197,8 @@ LIST = [
     # Jun24 Q18: the question's "table of probabilities"; the counts and Venn rows keep first and second, the counts row and
     # dtable() first and second for TABLE. The label starts with a digit and "table" is only inside a key word, so P, PR,
     # PRO, TA (partfrac(), paramdiff(), Show That, statpts(): Paper 1/2) keep their page and never list it
-    ('PROBABILIT', TOT1, 'third'), ('PROB', TOT1, 'third'), ('TABLE', TOT1, 'third'), ('TABL', TOT1, 'third'),
-    ('P', 'paramdiff()  Parametric dy/dx', 'listed'), ('P', TOT1, 'not listed'), ('PR', 'Show That  (Start, Target)', 'listed'),
+    ('PROBABILIT', TOT1, 'third'), ('PROB', TOT1, 'third'), ('TABLE', TOT1, 'listed'), ('TABL', TOT1, 'listed'),   # crif1: our main lists Casio's Table Results above it
+    ('P', 'paramdiff()  Parametric dy/dx', 'listed'), ('P', TOT1, 'not listed'), ('PR', 'diff()  dy/dx: Differentiate', 'first'),   # crif1: PR's first row on our main (Show That is not on its page)
     ('PRO', TOT1, 'not listed'), ('TA', 'statpts()  Stationary Points', 'listed'), ('TA', TOT1, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
@@ -808,7 +809,7 @@ check('Jun24 Q18 the novice\'s keys: HOME CATALOG PROBABILIT, the row (row %d, u
       '-> %r %r' % (prob_rows, tot_home))
 check('TABLE (from Calculate), DOWN to the row by its text, EXE: the same lines', all(l in tot_table for l in (TOT1, TOT2, TOT3)),
       '-> %r %r' % (lists['TABLE'], tot_table))
-check('PROBABILIT PGDOWN: leastn() is still listed, one row further down (6th: the row is 3rd)', prob_pg2[-1:] == [LEASTN] and TOT1 in prob_pg2,
+check('PROBABILIT PGDOWN: FPD() is still listed, one row further down (6th: the row is 3rd; crif1: our main\'s 3rd row)', prob_pg2[-1:] == ['FPD(,,)  F Probability Density'] and TOT1 in prob_pg2,
       '-> %r' % prob_pg2)
 check('+ off: PROBABILIT DOWN DOWN EXE draws no row or line', not any(n in t for t in off11 for n in (TOT1, TOT2, TOT3, 'Search')), '-> %r' % off11)
 # what the student writes, from the lines as the screen says them: the counts row (#44) with the table's cells as "number in
