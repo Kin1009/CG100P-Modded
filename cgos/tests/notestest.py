@@ -131,12 +131,12 @@ SMP_CHECKS = [
     # name, keys from HOME, + off, strings ('x y text') the last screen must draw, words no screen may draw
     ('smp-sys-prompt-list', SYS, False, ['48 86 N (how many on the list):'], []),
     ('smp-sys-prompt-sample', SYS + ' 1 0 0 0 EXE', False, ['48 86 n (sample size):'], []),
-    ('smp-sys-plus-off', SYS + ' 1 0 0 0 EXE 1 0 EXE', True, ['59 28 List 1'], ['Sampling', 'Systematic', 'on the list', 'sample size']),
+    ('smp-sys-plus-off', SYS + ' 1 0 0 0 EXE 1 0 EXE', True, ['53 28 List 1'], ['Sampling', 'Systematic', 'on the list', 'sample size']),
     ('smp-srs-prompt-list', SRS, False, ['48 86 N (how many on the list):'], []),
     ('smp-srs-prompt-sample', SRS + ' 4 7 3 5 EXE', False, ['48 86 n (sample size):'], []),
-    ('smp-srs-plus-off', SRS + ' 4 7 3 5 EXE 2 5 EXE', True, ['59 28 List 1'], ['Sampling', 'Simple Random', 'on the list', 'sample size']),
+    ('smp-srs-plus-off', SRS + ' 4 7 3 5 EXE 2 5 EXE', True, ['53 28 List 1'], ['Sampling', 'Simple Random', 'on the list', 'sample size']),
     ('smp-strat-prompt-sample', STR, False, ['48 86 n (sample size):'], []),
-    ('smp-strat-plus-off', STR + ' 1 5 EXE', True, ['59 28 List 1'], ['Sampling', 'Stratified', 'Strata', 'sample size']),
+    ('smp-strat-plus-off', STR + ' 1 5 EXE', True, ['53 28 List 1'], ['Sampling', 'Stratified', 'Strata', 'sample size']),
 ]
 
 def run(app, keys, store, vanilla=False):
