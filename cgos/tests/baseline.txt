@@ -74,3 +74,4 @@ homesearchtest 47 47
 ez1test 53 53
 ez2test 26 26
 themetest 348 348
+examtest 36 36
