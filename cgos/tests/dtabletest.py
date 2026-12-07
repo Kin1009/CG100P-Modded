@@ -92,8 +92,9 @@ CASES = [
          'WORK =' + terms([1, 2, 3, 4], frac), 'WORK =' + frac(S))),
     # From and To left empty: the Result as before, nothing about a probability
     ('empty: k, E(X) as before', TABLE + ' NEXTTAB', both(has('k=' + frac(K), 'E(X)=' + frac(E)), lacks('P('))),
-    ('empty: Var(X), SD as before', TABLE + ' NEXTTAB DOWN DOWN DOWN', has('Var(X)=' + frac(VAR), 'SD=', '(%s(157926))%s(250)' % (ROOT, DIV))),
-    ('empty: FORMAT as before', TABLE + ' NEXTTAB FORMAT DOWN DOWN',
+    # crif1: our Result has Working rows under SD (one DOWN less); as decimals all four fit (no DOWN)
+    ('empty: Var(X), SD as before', TABLE + ' NEXTTAB DOWN DOWN', has('Var(X)=' + frac(VAR), 'SD=', '(%s(157926))%s(250)' % (ROOT, DIV))),
+    ('empty: FORMAT as before', TABLE + ' NEXTTAB FORMAT',
      both(has('k=' + dec(K), 'E(X)=' + dec(E), 'Var(X)=' + dec(VAR), dec(F(math.sqrt(VAR)))), lacks('P('))),
     ('empty: Working as before', TABLE + ' NEXTTAB TOOLS EXE',
      both(has('WORK So k=' + frac(K), 'WORK E(X)=\xe5\x9bxp=' + frac(E)), lacks('WORK P(1', 'WORK =P(X'))),
