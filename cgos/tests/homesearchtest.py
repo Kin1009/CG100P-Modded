@@ -60,13 +60,13 @@ WORDS = ['NORMAL', 'SIGNIFICANCE', 'HYPOTHESIS', 'BINOMIAL', 'MEAN', 'PROBABILIT
          'CORRELATION', 'SAMPLING', 'DEVIATION', 'TEST', 'TANGENT', 'ARITHMETIC']
 # picks found by their row's words (so a row added above them elsewhere does not break the route)
 BINOMTEST, ARITH, BINEXP = 'binomtest()  Binomial Test', 'Arithmetic Series  Formula Solver', 'Binomial  Expansions'
-TANGENT, COT = 'Tangent, Normal  Graph Sketch', 'cot x = 1%stan x' % DIV
+TANGENT, COT = 'Tangent to y=f(x)', 'cot()  1%stan x' % DIV     # crif1: our rows' names (NOV2FIX3, NOV0FIX1)
 Q17 = '2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA 0 DOT 0 2 5 COMMA 3 EXE'        # x=21, n=25, p=0.7, 2.5%, H1: p>0.7
 
 with ThreadPoolExecutor(16) as ex:
     lists = list(ex.map(lambda w: (popup(run(HOME_S(w))[1]), popup(run(CALC_S(w))[1]), popup(run(HOME_S(w, 'SHIFT'))[1])), WORDS))
     find = {}                                                             # (word, row) -> DOWN presses
-    for w, row in (('SIGNIFICANCE', BINOMTEST), ('ARITHMETIC', ARITH), ('BINOMIAL', BINEXP), ('NORMAL', TANGENT), ('COT', COT)):
+    for w, row in (('SIGNIFICANCE', BINOMTEST), ('ARITHMETIC', ARITH), ('BINOMIAL', BINEXP), ('TANGENT', TANGENT), ('COT', COT)):
         r = rows(run(HOME_S(w))[1])
         find[w] = 'DOWN ' * r.index(row) if row in r else None
     down = lambda w: 'BACK ' if find[w] is None else find[w]                              # (not listed: no pick)
@@ -84,9 +84,10 @@ with ThreadPoolExecutor(16) as ex:
         'typed from matrix tab': 'HOME 1 NEXTTAB NEXTTAB HOME ' + pick('SIGNIFICANCE')[5:],
         'form': pick('ARITHMETIC', 'RIGHT'), 'form back': pick('ARITHMETIC', 'RIGHT') + ' BACK',
         'form home': pick('ARITHMETIC', 'RIGHT') + ' 3 EXE HOME', 'form back then 3': pick('ARITHMETIC', 'RIGHT') + ' BACK 3',
-        'paste': pick('BINOMIAL') + ' 2 EXE 3 EXE 5 EXE NEXTTAB OK', 'paste calc': cpick('BINOMIAL') + ' 2 EXE 3 EXE 5 EXE NEXTTAB OK',
+        'paste': pick('BINOMIAL') + ' LPAR 2 PLUS 3 XTT RPAR POW 5 EXE NEXTTAB OK',      # crif1: our form takes the bracket
+        'paste calc': cpick('BINOMIAL') + ' LPAR 2 PLUS 3 XTT RPAR POW 5 EXE NEXTTAB OK',
         'paste form back': pick('BINOMIAL', 'PGDOWN') + ' BACK',
-        'say': pick('NORMAL', 'PGDOWN'), 'say ok': pick('NORMAL', 'PGDOWN') + ' OK', 'say ok 5': pick('NORMAL') + ' OK 5',
+        'say': pick('TANGENT', 'PGDOWN'), 'say ok': pick('TANGENT', 'PGDOWN') + ' OK', 'say ok 5': pick('TANGENT') + ' OK 5',
         'home 5': 'HOME 5',
         'hint keys': pick('COT'), 'hint keys calc': cpick('COT'),
         'back': 'HOME RIGHT CATALOG ' + WORD('NORMAL') + ' BACK', 'ac': 'HOME RIGHT CATALOG AC',
@@ -139,12 +140,12 @@ check('BINOMIAL (2+3x)^5, OK: %s in Calculate\'s line' % want.encode('unicode_es
       want in maths(D('paste')) and F('paste') == F('paste calc'), '-> %r' % maths(D('paste')))
 check('the expansion form, BACK: HOME as it was', F('paste form back') == F('home pgdown'))
 # a row that says where: its lines over HOME, then the app it names is a badge key away
-check('NORMAL lists Tangent, Normal; EXE: where it is', find['NORMAL'] is not None and
+check('TANGENT lists Tangent to y=f(x); EXE: where it is', find['TANGENT'] is not None and
       all(l in said(D('say')) for l in (TANGENT, 'Graph&Table, Graph tab: TOOLS >', 'Sketch > Tangent Line')), '-> %r' % said(D('say')))
 check('the message, OK: HOME as it was', F('say ok') == F('home pgdown'))
 check('the message, OK, then 5: Graph&Table', F('say ok 5') == F('home 5'))
 # a hint's keys: typed in Calculate's line
-check('COT: 1%stan() typed in Calculate, as from Calculate' % DIV, '1%stan()' % DIV in maths(D('hint keys'))
+check('COT: cot( typed in Calculate, as from Calculate', any(t.startswith('cot(') for t in maths(D('hint keys')))
       and F('hint keys') == F('hint keys calc'), '-> %r' % maths(D('hint keys')))
 # 3. left without a pick: HOME as it was
 check('BACK in the search: HOME as it was', F('back') == F('home right'))
