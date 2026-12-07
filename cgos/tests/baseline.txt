@@ -28,7 +28,7 @@ tpl1test 144 144
 gt5test 28 28
 statvartest 84 84
 notestest 52 52
-ux6test 948 948
+ux6test 971 971
 homes2test 248 248
 homes3test 335 335
 homes4test 368 368

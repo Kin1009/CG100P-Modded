@@ -199,7 +199,7 @@ BTT = 'HOME OK SHIFT CATALOG MUL COS COMMA 8 COS EXP COS SQRT XTT 8 EXE 2 1 COMM
 has('Q17 from HOME: binomtest H1 hint in words', 'os', BTT, 'H1: 1 changed 2 decreased 3 increased')
 has('Q17 from HOME: binomtest without H1 is refused', 'os', BTT[:-len(' COMMA')] + ' EXE', 'binomtest needs 5 values:')
 if want('Q17 from HOME: binomtest Working'):
-    wr = work_rows('os', BTT + ' 3 EXE TOOLS DOWN DOWN DOWN DOWN OK')
+    wr = work_rows('os', BTT + ' 3 EXE TOOLS 5')   # 5 Show Working (TOOLS opens on it after a result here)
     for row in ('H0: p=0.7', 'H1: p>0.7', 'P(X\\x1221)=0.090472', 'Compare with the level: 0.025', 'Critical region: X\\x1223',
                 'Not in the critical region: do not reject H0.'):
         check('Q17 from HOME: binomtest Working ' + row, wr is not None and row in wr, '-> %s' % wr)
