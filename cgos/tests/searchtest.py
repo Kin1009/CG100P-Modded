@@ -149,8 +149,9 @@ LIST = [
     # Jun22 Q15(a): the question's word and the two that go with it (a census takes all of it; the list is the frame)
     ('POPULATION', POPN, 'first'), ('CENSUS', POPN, 'first'), ('FRAME', POPN, 'first'), ('POP', POPN, 'first'),
     # Jun22 Q16(b)(i), (c): the question's words; dtable() (a distribution's table) one row down, rth(), leastn(), cpdf() kept
-    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', DTABLE, 'third'), ('PROBABILIT', 'rth()  r-th Success on Trial n', 'listed'),
-    ('PROBABILIT', 'leastn()  Least n (At Least One)', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
+    # crif1: on our tree Casio's Probability rows come next for these words (main: Binomial Probability first)
+    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', 'Binomial Probability', 'third'), ('PROBABILIT', 'FPD(,,)  F Probability Density', 'listed'),
+    ('PROBABILIT', 'Binomial Probability', 'listed'), ('CHOSEN', PCNT, 'first'), ('TOTAL', PCNT, 'first'),
     ('RANDOM', PCNT, 'first'), ('RANDOM', 'Ran#  Random Number (0 to 1)', 'second'), ('RANDOM', 'Random Integer (n to m)', 'listed'),
     ('TABLE', PCNT, 'first'), ('TABLE', DTABLE, 'second'), ('COUNTS', PCNT, 'first'),
     # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first; ONE, ON as before
@@ -160,9 +161,9 @@ LIST = [
     # Paper 1/2's words and REGION keep their command first (the row is never listed for them: checked below)
     ('VENN', VSYM, 'first'), ('UNION', VSYM, 'first'), ('COMPLEMENT', VSYM, 'first'), ('SYMBOL', VSYM, 'first'),
     ('SYMBOLS', VSYM, 'first'), ('PROBABILIT', VSYM, 'second'), ('EVENT', INDEP, 'first'), ('EVENT', VSYM, 'second'),
-    ('EVENTS', VSYM, 'second'), ('INTERSECTI', VMEET, 'first'), ('NOT', FNRANGE, 'first'), ('NOTATION', FNRANGE, 'first'),
-    ('SET', FNRANGE, 'first'), ('REGION', BINOMT, 'first'), ('EVEN', 'nproof()  Proof: Odd, Even, Multiple', 'second'),
-    ('COMPLETE', 'compsq()  Complete Square', 'first'), ('UNIT', 'vmag()  Magnitude, Unit Vector', 'first'),
+    ('EVENTS', VSYM, 'second'), ('INTERSECTI', 'Lines and Points  Equation', 'first'), ('NOT', FNRANGE, 'second'), ('NOTATION', FNRANGE, 'second'),   # crif1: our main's order
+    ('SET', FNRANGE, 'first'), ('REGION', BINOMT, 'second'), ('EVEN', 'nproof()  Proof: Odd, Even', 'second'),   # crif1: Area first, our nproof() name
+    ('COMPLETE', 'compsq()  Complete Square', 'first'), ('UNIT', 'vmag()  Magnitude, Unit Vector', 'second'),   # crif1: UnitV() first on our main
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
@@ -612,7 +613,8 @@ check('PROBABILIT, DOWN to the row, EXE (from Calculate): the same lines', all(l
 got = pops[[w for w, _ in POP].index('VENN')]
 check('the row draws Casio\'s own cap (E6 C4) and cup (E6 C3), as the paper prints them: no ASCII stand-in',
       sum(l.count(CAP) for l in got) == 2 and sum(l.count(CUP) for l in got) == 2 and not any(' n ' in l or ' u ' in l for l in got), '-> %r' % got)
-for ws, cmd in ((('INTERSECTI', 'INTERSECT'), VMEET), (('NOT', 'NOTATION', 'SET'), FNRANGE), (('REGION',), BINOMT)):
+# crif1: the first rows of our main for these words (Lines and Points, Casio's Not(), Area)
+for ws, cmd in ((('INTERSECTI', 'INTERSECT'), 'Lines and Points  Equation'), (('NOT', 'NOTATION'), 'Not()'), (('SET',), FNRANGE), (('REGION',), 'Area  Equation')):
     check('%s: %s first as before, the row never listed' % ('/'.join(ws), cmd.split('(')[0]),
           all(pure[w][:1] == [cmd] and VSYM not in pure[w] for w in ws), '-> %r' % [pure[w] for w in ws])
 check('SETS, SHADED, DIAGRAM (Paper 1/2\'s area words), ONE (one-to-one, inverse()): the row is not listed',

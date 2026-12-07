@@ -1012,9 +1012,11 @@ bool catalog_area_pick;                     /* NOV1FIX3: the last pick came from
 static int screen_score1(int s, char const *q)
 {
     /* NOV3FIX3: the name only, never the category after it ("Formula Solver", "Equation") */
-    char const *l = screens[s].label, *cat = strstr(l, "  ");
+    char const *l = screens[s].label, *cat = screens[s].kind == SC_TOPIC ? NULL : strstr(l, "  ");     /* crif1: a topic row's words after "  " are its topic (Venn symbols) */
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(l, cat ? (int)(cat - l) : (int)strlen(l), q, false);
-    if(screens[s].kind == SC_TOPIC && v >= 2) return 0;     /* crif1 (G3a): a Paper 3 word ahead of a typed command named by it (MEDIAN: 1-Variable, not Median()) */
+    if(screens[s].kind == SC_TOPIC && v >= 2) return 0;
+    /* crif1: a topic key made of two words run together ("probabilityevents"): 4 letters or more inside it, low */
+    if(screens[s].kind == SC_TOPIC && !v && !w && strlen(q) >= 4 && strstr(screens[s].keys, q)) return 5;     /* crif1 (G3a): a Paper 3 word ahead of a typed command named by it (MEDIAN: 1-Variable, not Median()) */
     return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;   /* 0: the label starts with q, as a command's name would */
 }
 
