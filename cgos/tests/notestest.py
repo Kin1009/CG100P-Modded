@@ -8,6 +8,7 @@ A case with a 'pre' part runs that first in the same SIM_STORE folder (Statistic
 Distribution). Then: with SIM_VANILLA=1 no Tools menu shows any of the five rows, and with the extras on
 each one does. Which Test? (AQA 7357's three tests only) also: its popup's rows, the routes its lines name
 followed on the form, the pmcc comparison for H1: rho<0 on one row, the tail beside each H1 (1-tailed / 2-tailed),
+what the significance level means on every page, with no data and with a blank for the number (Jun19 Q16(c)),
 and no non-AQA test (K-S, Wilcoxon, Spearman) behind any of its choices. Sampling
 also: the words on the prompts of Systematic, Simple Random and Stratified, and nothing of them with the + off.
 
@@ -27,6 +28,7 @@ HT = L + ' NEXTTAB PGUP PGUP OK 3'                                          # Se
 CALC1 = ' NEXTTAB PGUP PGUP OK 1 NEXTTAB'                                    # 1-Variable results
 CALC2 = ' NEXTTAB PGUP PGUP OK 1 DOWN OK 2 NEXTTAB'                          # 2-Variable results
 REG = ' NEXTTAB PGUP PGUP OK 1 DOWN OK 3 NEXTTAB'                            # LinearReg(ax+b) results
+COM = ' NEXTTAB NEXTTAB TOOLS OK OK'                                         # from List 1 (HOME 4): Results > Comment > Describe
 def one_list(vals): return 'RIGHT LEFT ' + lst(vals) + ' UP' * len(vals)          # (RIGHT LEFT: as stattest2's ST3L)
 def two_lists(a, b): return 'RIGHT LEFT ' + lst(a) + ' RIGHT ' + lst(b) + ' LEFT' + ' UP' * len(b)
 BIN = 'OK DOWN DOWN DOWN %s EXE %s EXE TOOLS 2'                              # Distribution > Binomial
@@ -53,6 +55,10 @@ CASES = [
     ('bin-sd-jun23q12f', 'os', 'HOME RIGHT RIGHT OK OK DOWN DOWN DOWN 3 2 EXE 0 DOT 4 EXE TOOLS DOWN OK PGDOWN', 'a3 Jun23 Q12f', None),
     # the novice's keys from HOME (critique Jun24 Q15(b)): "show that the variance is 6.93", the numbers put in are the B1
     ('bin-var-jun24q15b', 'os', 'HOME 3 OK DOWN DOWN DOWN 4 8 EXE 0 DOT 1 7 5 EXE TOOLS DOWN OK', 'a3 Jun24 Q15b', None),
+    # the novice's keys from HOME (critique Nov21 Q11): "X ~ B(n, p)", mean 225, variance 144, find p. n and p are what is
+    # asked, so the form keeps its defaults; the line under 8 is the way back: p = 1 - 144/225 = 0.36, the B1 (0.64 is 1-p,
+    # a printed wrong choice)
+    ('bin-p-nov21q11', 'os', 'HOME 3 OK TOOLS DOWN OK', 'a3 Nov21 Q11', None),
     ('poi-y422jun19q2a', 'dist', POI % digits('1.6'), 'y422 jun19 Q2a', None),
     ('poi-y432samq4', 'dist', POI % digits('7.4'), 'y432 SAM Q4(i)', None),
     ('poi-data', 'dist', POI % digits('2.5'), 'mean vs variance', ('stat', one_list(POIS_DATA) + CALC1)),
@@ -77,6 +83,22 @@ CASES = [
      '6 4 1 5 2 0 DIV 2 4 EXE 2 4 EXE NEXTTAB TOOLS DOWN OK', 'a3 Jun23 Q14c', None),
     # PG17 Comment
     ('com-outliers', 'stat', one_list(['1', '2', '3', '4', '5', '6', '7', '30']) + CALC1 + ' TOOLS 1 1', 'a3 Nov21 Q13a(ii)', None),
+    # the novice's keys from HOME (critique Nov21 Q13(a)(ii)): the LDS extract's CO2; both limits on line 7 and "192 is the
+    # only outlier" on line 8 are the R1F. "only" is said per rule when one observation, over all the data, is outside
+    ('com-only-nov21q13a', 'os', 'HOME 4 ' + lst(['154', '146', '138', '159', '138', '130', '146', '146', '192', '122', '175', '140', '146'])
+     + COM, 'a3 Nov21 Q13a(ii)', None),
+    ('com-only-jun19q12a', 'os', 'HOME 4 ' + lst(['162', '169', '172', '156', '146', '161', '159', '164', '157', '160']) + COM,
+     'a3 Jun19 Q12a: one, below', None),
+    ('com-two-high', 'os', 'HOME 4 ' + lst(['10', '11', '12', '12', '13', '13', '13', '14', '14', '15', '15', '16', '30', '31']) + COM,
+     'two outliers: no "only"', None),
+    ('com-both-sides', 'os', 'HOME 4 ' + lst(['2', '20', '21', '22', '22', '23', '23', '24', '24', '25', '26', '45']) + COM,
+     'one below, one above: no "only"', None),
+    ('com-repeat', 'os', 'HOME 4 ' + lst(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '30', '30']) + COM,
+     '30 twice is two outliers: one line, no "only"', None),
+    ('com-none-iqr', 'os', 'HOME 4 ' + lst(['10', '11', '12', '13', '14', '15', '16', '21']) + COM,
+     'none by 1.5 IQR, the only one by 2 s', None),
+    ('com-freq-twice', 'os', 'HOME 4 ' + lst(['10', '11', '12', '13', '14', '15', '16', '40']) + ' RIGHT ' + lst(['2', '2', '3', '3', '3', '2', '2', '2'])
+     + ' NEXTTAB DOWN DOWN DOWN OK DOWN OK 2 EXE' + COM, 'Setup 1Var Freq List2: 40 with frequency 2, no "only"', None),
     # the novice's keys from HOME (critique Jun23 Q15(a)(i)): IQR=Q3-Q1 is the line that lets the question's quartiles be used
     ('com-iqr-jun23q15a', 'os', 'HOME RIGHT RIGHT RIGHT OK ' + lst(['950', '989', '1247', '1415', '1506', '1680', '1833', '2040'])
      + ' NEXTTAB NEXTTAB TOOLS OK OK', 'a3 Jun23 Q15a(i)', None),
@@ -110,6 +132,10 @@ CASES = [
     ('wt-prop-on-1prop', 'os', HT0 + ' DOWN OK 1 3 TOOLS DOWN OK 1', 'form on 1-Prop Z Test: AQA tests a proportion with the binomial', None),
     ('wt-mean-on-t', 'os', HT0 + ' DOWN OK 2 1 TOOLS DOWN OK 2', 'form on 1-Sample t Test: AQA gives sigma, so Z', None),
     ('wt-prop-on-binomial', 'os', HT0 + ' TOOLS 3 TOOLS DOWN OK 1', 'from the Binomial Test form', None),
+    # the novice's keys from HOME (Jun19 Q16(c): "with reference to the 10% significance level", no numbers): the search
+    # row's "level: Which Test?", the question's "mean"; the default form has no data. "Significance level:" and its
+    # line with 10 in the blanks are the E1 E1 ("a 10% chance of rejecting null hypothesis in error")
+    ('wt-level-jun19q16c', 'os', WT + ' DOWN OK', 'a3 Jun19 Q16c', None),
 ]
 
 # the Tools menus with a new row: app, keys, the row
@@ -142,6 +168,14 @@ WT_CHECKS = [
     # DOWN: one line on, as the novice reads on to rows 4-5
     # crif1: on our screen row 2 wraps once more ("=0" on its own line): two lines on
     ('wt-pmcc-tails-jun19q15', WT + ' DOWN DOWN OK DOWN DOWN', ('negative (1-tailed),', 'positive (1-tailed),', 'correlation (2-tailed)')),
+    # Jun19 Q16(c), the novice's keys from HOME: the level's line is on the first screen of the page (no scrolling), each
+    # part drawn whole (it wraps after "when it is")
+    ('wt-level-jun19q16c-drawn', WT + ' DOWN OK',
+     ('Significance level:', r'__%: a __% chance of rejecting H\xe5\xd0 when it is', 'true (in error)')),
+    # a blank, not the form's Level: after a run at Level 0.1 (Jun19 Q16(b)'s numbers), back on the Setup tab, the page
+    # still says __% (Level is kept between runs, so an earlier question's 5% would be on screen under (c)'s 10%)
+    ('wt-level-blank-after-run', HT0 + ' DOWN DOWN OK 2 DOWN OK 1 DOWN 7 8 DOT 9 EXE 2 5 EXE 8 0 DOT 4 EXE 9 1 8 EXE 0 DOT 1 EXE'
+     ' NEXTTAB PREVTAB TOOLS DOWN OK 2', (r'__%: a __% chance of rejecting H\xe5\xd0 when it is',)),
 ]
 
 # Sampling's prompts say which number is which (critique Jun22 Q15(b): Systematic's "N:" and "n:" were guessed), the
@@ -169,6 +203,18 @@ def last_screen(log, at=False):
     """the strings drawn after the last key (at: with their x y, 'x y string')"""
     last = log[log.rfind('\nKEY ') + 1:] if '\nKEY ' in log else log
     return [l.split(' ', 1 if at else 3)[-1] for l in last.splitlines() if re.match(r'^TEXT -?\d+ -?\d+ ', l)]
+
+def unwrapped(seen):
+    """imp1: last_screen(log, True)'s rows with a row's pieces joined and a row drawn at x 20 (the indent a long line
+    wraps to) joined back onto the row above: a line's words whatever font measures the wrap (Criftal's stand-in font
+    fits on one row what the real OS 02.20 font wraps)"""
+    out, prev = [], None
+    for s in seen:
+        x, y, t = s.split(' ', 2)
+        if y == prev or (x == '20' and out): out[-1] += t
+        else: out.append(t)
+        prev = y
+    return out
 
 def text_of(log):
     """the last list the viewer showed: its title, then its rows"""
@@ -243,7 +289,7 @@ def main():
             seen = last_screen(run('os', keys, store), want is not WT_ROWS)
         if want is WT_ROWS: good = want[0] in seen and seen[seen.index(want[0]):] == want
         elif isinstance(want, str): good = any(want in s for s in seen)
-        elif isinstance(want, tuple): good = all(any(w in s for s in seen) for w in want)
+        elif isinstance(want, tuple): good = all(any(w in s for s in seen + unwrapped(seen)) for w in want)   # imp1: wraps
         else: good = all(w in seen for w in want)
         if verbose: print(name, seen)
         if good: checks += 1

@@ -13,16 +13,19 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
 6. Jun22 Q18(c), Jun24 Q14 (sums given, no data): the row's lines with the questions' numbers put in give the mark
    schemes' 1.73 and sqrt(2.81/40) = 0.265, and 2700 and 400 (sigma, divide by n: Jun24 takes 400 only), also typed in
    Calculate from HOME (the novice's keys: MEAN, the row); on random data they agree with python's statistics module
-   (pstdev); STANDARD and DEVIATION list the row, UNBIASED doesn't (unbiased is Sxx / (n-1), which the row doesn't say);
+   (pstdev); STANDARD and DEVIATION list the row third, MEAN second (MEAN DOWN EXE), UNBIASED doesn't (unbiased is Sxx /
+   (n-1), which the row doesn't say);
 7. Jun22 Q16(c), Q18(b)(iii) (independent, both): INDEPENDE lists the row first and binterm() (Paper 1) second, BOTH
    finds it; its lines with the questions' numbers put in give 0.112 and 153/1280 not= 21/240 (not independent), and
    they agree with counting two picks and with the conditional test;
 8. Jun22 Q18(d) (compare, no data lists): COMPARE, SPREAD, VARIED (and AVERAGE, meanval() second) list the row first;
-   its rule with Summer's 1.78, 0.23 and (c)'s 1.73, 0.268 (or 0.265) picks the groups the mark scheme does, and the
-   sentences have its words and none it refuses;
+   its rule (the data's statistic, mean or SD, before the slash) with Summer's 1.78, 0.23 and (c)'s 1.73, 0.268 (or 0.265)
+   picks the groups the mark scheme does, and the sentences have its words and none it refuses;
 9. Jun22 Q11 (X ~ N(14, 0.35), circle the standard deviation): STANDARD, the Normal row (found by its text), EXE, from
-   Calculate and from HOME (the novice's keys): the row lines N(mu, sigma^2) up with the question, so 0.35 is the
-   variance, and its root(2nd) typed in Calculate gives 0.5916 -> 0.59 (the mark scheme's circle; python's sqrt).
+   Calculate and from HOME; STANDARD and DEVIATION list it second (1-Variable first, the sums row third), so the keys
+   as played, HOME CATALOG STANDARD DOWN EXE, open it and not the sums row: the row lines N(mu, sigma^2) up with the
+   question, so 0.35 is the variance, and its root(2nd) typed in Calculate gives 0.5916 -> 0.59 (the mark scheme's
+   circle; python's sqrt).
 10. Jun22 Q12 (box plot 1, 4, 6, 17, 23; circle the shape): SKEWED, SYMMETRICA, BOX (and the novice's other words) list
    the box plot row first, SKEW keeps vmeet() (Paper 1) second; EXE, also from HOME; the plot's five numbers put on the
    label's five names and through its rule give 11 > 2, positive skew (the mark scheme's circle), a symmetric and a
@@ -35,11 +38,13 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    into its two lines and then into the Independent events row gives 153/1280 not= 7/80 (not independent) and 101/240,
    as the mark scheme, and the same numbers come from counting 240 households built from the mark scheme's Venn regions;
    the line's "all of A" is the table's C (153) and, on the Venn, C's four regions added (not the 239 of every C column).
-13. Jun23 Q13 (20% bronze, 80% silver, two coins with replacement; (a) same type, (b) both bronze given at least one):
+13. Jun23 Q13 (20% bronze, 80% silver, two coins, the first placed back; (a) same type, (b) both bronze given at least one):
    ATLEAST, SAME, TYPE list the row first, LEAST keeps leastn() first and lists it second, ONE and ON don't list it (they
-   stay Paper 1/2's "one-to-one" route to inverse(), so the label says "1"); EXE, also from HOME;
-   its lines with the question's numbers and the Independent events row give 0.04 + 0.64 = 0.68 and 1 - 0.64 = 0.36, the
-   Conditional row then 0.04/0.36 = 1/9, as the mark scheme, and both lines agree with counting picks.
+   stay Paper 1/2's "one-to-one" route to inverse(), so the label says "1"); REPLACE, REPLACED, REPLACEMEN, PUTBACK list it
+   first, BACK lists it; P, PUT, NO, BOTH, PLACES don't; EXE, also from HOME. Its label and lines with the question's
+   numbers ("places it back": the put-back line, P(both A) = P(A) x P(A)) give 0.04 + 0.64 = 0.68 and 1 - 0.64 = 0.36, the
+   Conditional row then 0.04/0.36 = 1/9, as the mark scheme, also typed in Calculate from HOME; the Independent events row
+   (BOTH) agrees; the label and lines agree with counting picks, and the put-back line fails for picks not put back.
 14. Jun24 Q13 ((A u C) n B: which Venn diagram) and Q18(a)(ii), (iii) (a table of probabilities; P[(G n H)'], P(H | G')):
    VENN, UNION, COMPLEMENT, SYMBOLS list the symbols row first, PROBABILIT second (the counts row still first), EVENT
    second (Independent events first); INTERSECTI, NOT, NOTATION, SET (vmeet(), fnrange(): Paper 1/2) and REGION
@@ -94,14 +99,15 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    (e) 0.38 x 0.12 = 0.0456 not= 0.07, as the mark scheme and as counting 100 outcomes.
 22. Jun19 Q17(c) (brownies baked in batches of 13; P(no more than 3 of a batch are under 35 g), the binomial not named):
    NOMORETHAN, MORE, MORETHAN, ATMOST, BATCH, BATCHES list the Binomial row first (No Match before); the words are only
-   inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1, ATLEAST and INDEPENDE never list it and
-   BINOMIAL keeps it second; EXE (and BINOMIAL DOWN EXE), also from HOME; + off: no row. From HOME: (b)(ii)'s p from
-   Normal (X<=) 35 with (a)'s mu and sigma (python from P(X < 30) = 0.1, P(X > 32.5) = 0.8), then line 1's "x out of n" with
-   3 out of 13 on Binomial's x and Numtrial (default tail X<=) gives P(X<=3) = 0.2938686736 as python's math.comb, the
-   mark scheme's 0.294; line 2's TOOLS > Conditions then shows X~B(13, p) and n=13 (the M1's model).
+   inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1, INDEPENDE never lists it, ATLEAST lists it
+   second, after #46's row (Nov20 Q18(a)(iii), 31), and BINOMIAL keeps it second; EXE (and BINOMIAL DOWN EXE), also from
+   HOME; + off: no row. From HOME: (b)(ii)'s p from Normal (X<=) 35 with (a)'s mu and sigma (python from P(X < 30) = 0.1,
+   P(X > 32.5) = 0.8), then line 1's "x out of n" with 3 out of 13 on Binomial's x and Numtrial (default tail X<=) gives
+   P(X<=3) = 0.2938686736 as python's math.comb, the mark scheme's 0.294; line 1's TOOLS > Conditions then shows
+   X~B(13, p) and n=13 (the M1's model).
 23. Jun19 Q13(c)(i) (30 attempts a day, P(fall) = 0.2, B(30, 0.2); P(at least 5 falls on each of 5 days)): EACH, EAC list
    the Independent events row first (No Match before); "each" is only inside a key word, so EA keeps parea() first and
-   linmodel() on page 1, E keeps expand() first; INDEPENDE, BOTH, EVENT as before, ATLEAST keeps #46's row alone, EVERY
+   linmodel() on page 1, E keeps expand() first; INDEPENDE, BOTH, EVENT as before, ATLEAST never lists it, EVERY
    (Jun22 Q15's "every 100th"), CONSECUTIV, DAYS never list it; EXE, also from HOME; + off: no row. From HOME: (b)(ii)'s
    P(X>=5) from Binomial (Tail (X>=) by its text, x 5, Numtrial 30, p 0.2) as python's 1 - P(X<=4) (math.comb); line 1's
    rule "and so on" for the question's 5 days, five factors typed in Calculate, gives 0.2291402504 as python with that p
@@ -114,18 +120,94 @@ Keys from HOME as the zero-knowledge student types them: HOME, OK (Calculate), S
    14 + 38 = 52 of the 50 low-exercise teachers (14/50 + 38/50 = 26/25 > 1), as the mark scheme and as counting 120 teachers
    built from the table (at least 2 of the 50 have both).
 25. Jun19 Q16(c) (at the 10% significance level H0 is rejected; with reference to the 10% level, why there may be no change):
-   from HOME, LEVEL and SIGNIFICAN EXE give the Hypothesis Test row, line 2 now "Hypothesis Test; level: Assumptions"; + off:
+   from HOME, LEVEL and SIGNIFICAN EXE give the Hypothesis Test row, line 2 now "Hypothesis Test; level: Which Test?"; + off:
    no row. Then as the lines say, from HOME: Statistics, Setup tab, top row > Hypothesis Test (by its text), a 1-Sample Z Test
    with (b)'s numbers and the question's 10% as Level (the Level row found by its text) rejects H0 (p as python's NormalDist,
-   < 0.1); Assumptions, the place line 2 names, is on the Results tab's TOOLS, not the Setup tab's; there it says "6. 10%: a
-   10% chance of rejecting H0 when it is true (in error)", the mark scheme's E1 E1 ("a 10% chance of rejecting null
-   hypothesis in error").
+   < 0.1). (c) has no numbers: Which Test?, the place line 2 names, is on the Setup tab's TOOLS, whose default form gives "No
+   data"; its row for the question's "mean" (by its text) ends "Significance level: / 3. __%: a __% chance of rejecting H0
+   when it is true (in error)", with the question's 10 the mark scheme's E1 E1 ("a 10% chance of rejecting null hypothesis
+   in error"). After the run, the Results tab's TOOLS > Assumptions says it with the 10: "6. 10%: a 10% chance ...".
 26. Jun19 Q10 (a scatter diagram of seven crosses falling almost on a line: moderate or strong, positive or negative): from
    HOME, CORRELATIO lists the Correlation row first, EXE: line 2 "Near 1, -1: strong (line); 0: scattered"; STRONG, MODERATE
    (the options' words) find nothing, the question's word is the way in; + off: no row. The crosses as read from the paper
    (page 12), r by python's statistics.correlation (-0.99): they fall (line 1: r<0) and lie on a line (line 2: strong), so of
    the four options the lines pick strong negative, the mark scheme's B1; the 2-Variable Comment from HOME on the crosses
    says "Strong negative correlation" too (its Strong is |r| >= 0.7).
+27. Nov21 Q14 (P(A n B) = 0.1, P(A' n B') = 0.2, P(B) = 2P(A); (a) P(A), (b) P(B | A), (c) independent?): from HOME, EVENTS
+   (the question's only word) lists Independent events, the Venn row, then the addition rule's row; UNION lists it under the
+   Venn row; NEITHER, ADDITION, TWOEVENTS first, OR above factor(); P, A, B, N, NE, E, O, U, UN, UNI, AD, TWO, AND, NOT and the
+   Jun19/Jun23/Jun24/Jun25 routes' words (MUTUALLY, GIVEN, VENN, PROBABILIT, INDEPENDE) never list it; EXE, also from HOME;
+   + off: no row. Q14 worked through the lines: the givens in the Venn row's words, (a) 1 - 0.2 = 0.8 = P(A) + 2P(A) - 0.1,
+   typed into Equation > Solver from HOME: A=0.3; (b) the Conditional row with A and B swapped, 0.1 / 0.3 = 1/3 (Calculate's
+   FORMAT gives the 1/3 the mark scheme needs); (c) 0.3 x 0.6 = 0.18 not= 0.1, not independent, as the mark scheme, python
+   (the only P(A) whose Venn regions leave 0.2 outside) and counting 10 outcomes; line 1 with P(A and B) = 0 is Mutually
+   exclusive's rule.
+28. Nov21 Q11 (X ~ B(n, p), mean 225, variance 144; circle p: 0.36, 0.6, 0.64, 0.8), with Jun24 Q15(a)(b) and Jun19 Q13(a)
+   (the mean and variance of a binomial given only as B(n, p)): from HOME, MEAN lists the Binomial row third (1-Variable and
+   Jun24 Q14(b)'s sums row keep first and second), B (the critique's first word) keeps it fourth; ME, MEA, VAR never list it,
+   and VARI.. VARIANCES don't either (no "variance" key: with Casio's Variance() and Population Variance, VARIA's frequencies
+   row would leave the real OS's page); DOWN to it by its text, EXE: "x out of n. Its TOOLS > Conditions:" / "mean, variance,
+   assumptions"; + off: no row. Then what the lines say, from HOME: Distribution, Binomial, TOOLS, Conditions with
+   the form's defaults: lines 7 and 8 (np, np(1-p)) and under them "So 1-p=variance/mean, p=1-variance/mean"; the line with the
+   question's 225 and 144 gives 1-p = 16/25 (0.64, the printed wrong choice) and p = 9/25 = 0.36, the mark scheme's B1, the
+   only choice (python) with a whole n and np(1-p) = 144; the form with n = 225/0.36 = 625 and 0.36 shows mean 225 and
+   variance 144.
+29. Nov21 Q16 (the discrete random variable X has the probability function c(7 - 2x) for x = 0..3, k for x = 4; (a) show
+   16c + k = 1, (b) P(X >= 3) = 5/8: c and k) and Jun23 Q15(b) (a table of the probability distribution of N with 0.9k,
+   0.4k, 1.7k; P(1 <= N < 5)): from HOME, DISCRETE (DISC.., the stem's first word) lists the Discrete row first, above
+   dtable(); DISTRIBUTI third (Normal, Binomial, the row), above dtable(); RANDOMVARI (No Match before) lists it; D keeps
+   diff() and dsolve() on page 1, DI diff() first; TABLE, PROBABILIT, FUNCTION never list it; EXE: "Its 9th row, Discrete
+   (Table): / x and P(X=x) (letters: k, or c and k)"; + off: no row. Then what the lines say, from HOME: Distribution's 9th
+   row opens Discrete (Table) (x, P(X=x)); Q16's function typed as python works it out (7c, 5c, 3c, c, k) with Find From = 3
+   gives "16c+k=1" (a) and P(X>=3) = c+k; set to the question's 5/8, the two in Equation > Simultaneous give X = 0.025, Y = 0.6,
+   python's c = 1/40, k = 3/5 (b); Q15(b)'s table with Find P(From<=X<To), 1, 5 gives k = 2/25 and 181/250 = 0.724, as python
+   and the mark schemes.
+30. Nov21 Q18(a)(i) (X ~ N(372, 3.5^2), "equal to 372 grams"), Jun19 Q17(b)(i) ("P(X not= 35)"), Jun23 Q14(a) ("not equal
+   to 24 500 kg"), Jun19 Q17(a) and Nov21 Q18(b) (Normal's Find items): from HOME, NORMAL (and NORMA) lists the row that names
+   Normal's TOOLS items on page 1 under the Normal row (second here; third on the real OS, after Casio's Norm()), above
+   Casio's Inverse Normal; NOTEQUAL (No Match before) first; N, NO, X, K, Q, EQUAL, STANDARD, MEAN,
+   DISTRIBUTION never list it on page 1; EXE: "=, not=: Normal TOOLS / Conditions: P(X=a) = 0, P(X not= a) = 1 / Find mu and
+   sigma; Find x, P, mu or sigma"; + off: no row. Line 1 gives the three B1s (0, 1, 1), as the mark schemes and python (a
+   Normal's P(a-h < X < a+h) goes to 0 with h); the lines' items are Normal's TOOLS items, and from HOME each by its text:
+   Conditions with 372, 3.5 says the same for X~N(372, 3.5^2); Find mu and sigma with Jun19 Q17(a)'s values (the second P
+   "greater than", picked by its text) gives mu 37.28, sigma 5.683, and with Nov21 Q18(b)(ii)'s 339.55, 3.289; Find x, P, mu
+   or sigma with Nov21 Q18(b)(i)'s gives z = 1.96: python's NormalDist and the mark schemes' ranges.
+31. Nov20 Q18(a) (shirts with defects packed in boxes of 30 at random; P(exactly 5 with a colour defect), P(fewer than 15
+   with a sewing defect), P(at least 20 without a fabric defect); the binomial not named), from HOME: EXACTLY, FEWERTHAN,
+   BOXES (No Match before) list the Binomial row first; ATLEAST lists it second (#46's row first), FEWER after solve(), BOX
+   after the Box plot row, EXACT after solve() and trigexact(); E, EX, F, FE, AT, BO, PROBABILIT never list it, and keep
+   their first rows; NOMORETHAN, BINOMIAL as before; EXE (DOWN to it by its text for ATLEAST, FEWER); + off: no row. Then
+   what the lines say, from HOME: line 1's "x out of n" with the question's counts out of a box of 30 on the label's
+   Distribution > Binomial (by its text), the Tail row by the question's word ((X=) for exactly, "(X<) fewer than", (X>=)
+   for at least), p from the question's table, (iii)'s from "do not have" with the "1 = P(A) + P(A')" row's 1 - P(A) typed
+   in Calculate (0.7): P(X=5) = 0.1047284747, P(X<15) = P(X<=14) = 0.8246309465, P(X>=20) = 0.7303703863, as python's
+   math.comb with exact fractions, in the mark scheme's ranges.
+32. Nov20 Q12(a) (box plots of CO2 emissions: London 39, 119, 142, 168, 346; North West 13, 118, 129, 155, 356; one comparison
+   of central tendency and one of spread), from HOME: TENDENCY and CENTRAL TENDENCY (No Match / circle() before) list the
+   Compare row alone, COMPARISON, COMPARISONS, SPREAD first; CENTRAL keeps circle() and circle3() first and second and lists it
+   third, TEND keeps limit() first ("tends to"), CEN Population first and circle() above it (the real OS has Casio's
+   Percent() between), CENTRE never lists it; BOX, MEDIAN, IQR, RANGE
+   keep their first rows and don't list it; EXE (CENTRAL: DOWN to it by its text), also BOX EXE; + off: no row. Then the lines
+   with the plot: the statistic after each slash is the box plot's (Med, one of the Box plot row's five names; the IQR from
+   the bracket's Q3-Q1 with those names), so London's median 142 > 129 is higher on average and London's IQR 168 - 119 = 49
+   > 155 - 118 = 37 is more spread, the mark scheme's E1 E1 (median only; IQR, not the range, whose 307 < 343 points the
+   other way), also typed in Calculate from HOME; and the same rule's data statistics (before the slash) still give Jun24
+   Q14(c) (Village A: sums 945000, 2607500000, n 350 -> 2700, 400; Village B 3100, 325) and Jun25 Q20(d) (2000: N(0.41,
+   0.07^2), 2010: N(0.36, 0.09^2)) the mark schemes' groups, with "on average" and "spread" in the sentences.
+33. Nov20 Q13 (200 teachers, 109 secondary; (c) "select three different teachers at random ... all three chosen are
+   secondary"), from HOME: CHOSEN lists the counts row first and "2+ picks without replacement" second; WITHOUT, WITHOUTREP,
+   WITHOUT REPLACEMENT, PICKS (No Match / the put-back row before) list it first; REPLACE, REPLACEMENT keep the put-back row
+   first and list it; WITH REPLACEMENT, BACK, PUT BACK keep the put-back row (BACK, PUT BACK never list this one); N, NO, NOT,
+   PUT, DIFFEREN, DIFFERENT, ONE, RANDOM never list it; EXE (DOWN to it by its text); + off: no row. Then the lines: line 1
+   names the question's case ("Different ones") and a of n (109 of 200), line 2's three factors with them give 109/200 x
+   108/199 x 107/198 = 34989/218900 = 0.1598 (python's C(109,3)/C(200,3); the mark scheme's M1 A1, not the refused
+   (109/200)^3), also typed in Calculate from HOME; by counting on 40 random boxes, line 2 is P(all A) for 1-3 picks kept
+   out and the put-back row's P(A) x P(A) for 2 put back, each wrong for the other case. Q13(a), (b): CHOSEN EXE still opens
+   the counts row (18/25, 153/200), GIVEN EXE the Conditional row (47/56, also typed in Calculate).
+34. Nov20 Q17(a)(i) (X "is normally distributed with mean 8 hours and standard deviation 1.5 hours"; "Find P(X not= 8)"), from
+   HOME: NORMALLY, the stem's word, lists the Normal row first and item 30's row second (the Normal row only before), on the real
+   OS too; the novice's keys HOME CATALOG NORMALLY DOWN EXE give its three lines, and line 1's P(X not= a) = 1 is the mark
+   scheme's B1 1 (python: N(8, 1.5^2), 1 - P(8-h < X < 8+h) -> 1). NORMAL, NORMA, NOTEQUAL, EQUAL keep item 30's places.
 Prints 'passed N of M'."""
 import functools, math, os, random, re, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -166,11 +248,21 @@ def run(keys, vanilla=False, maths=False):
 
 rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x == 44 and y >= 72]   # the search list
 said = lambda d: [t for x, y, t in d]
+def unwrap(d):
+    """imp1: the rows of a popup top to bottom (a row's pieces joined), a row drawn at x 20 (the indent a long line wraps
+    to) joined back onto the row above: a line's words whatever font measures the wrap (Criftal's stand-in font fits lines
+    on one row that the real OS 02.20 font wraps)"""
+    out = []
+    for y in sorted({y for x, y, t in d}):
+        r = sorted((x, t) for x, yy, t in d if yy == y)
+        if r[0][0] == 20 and out: out[-1] += ''.join(t for x, t in r)
+        else: out.append(''.join(t for x, t in r))
+    return out
 
 NORMAL, BINOM, HYP = 'Normal  Distribution', 'Binomial  Distribution', 'Hypothesis Test'
 # the route to the test (Statistics, Setup tab, top row > Hypothesis Test); Jun19 Q16(c), from the mark scheme ("a 10% chance
-# of rejecting null hypothesis in error"): the level's meaning is on a result's TOOLS > Assumptions, which the line names
-HYP2, HYP3 = 'Statistics, Setup tab: top row >', 'Hypothesis Test; level: Assumptions'
+# of rejecting null hypothesis in error"): the level's meaning is on the form's TOOLS > Which Test?, which the line names
+HYP2, HYP3 = 'Statistics, Setup tab: top row >', 'Hypothesis Test; level: Which Test?'
 ONEVAR, SAMP = 'Mean, SD, quartiles  1-Variable', 'Sampling methods'
 PMCC, MUTEX, GIVEN = 'Correlation r (pmcc)', 'Mutually exclusive', 'Conditional: P(A given B)'
 # Jun19 Q14(b), written from the mark scheme (14 + 38 = 52 > 50): mutually exclusive means nobody in both
@@ -190,9 +282,12 @@ TIMES, INDEP, BINTERM = '\xa9', 'Independent events', 'Binomial  Expansions'    
 # checks (Jun22, Jun23, Jun24, Jun25) read the formula before ", and so on"
 SOON = ', and so on'
 INDEP2, INDEP3 = 'P(A and B) = P(A) %s P(B)%s' % (TIMES, SOON), 'If not equal: not independent'
-# Jun22 Q18(d), written from the mark scheme: the bigger mean is higher "on average", the bigger SD "more varied"/"spread"
+# Jun22 Q18(d), written from the mark scheme: the bigger mean is higher "on average", the bigger SD "more varied"/"spread".
+# Nov20 Q12(a), from its mark scheme: a box plot gives the median ("must use median only") and the IQR = Q3 - Q1 (range/IQR/SIQR)
 CMP, MEANVAL = 'Compare two groups', 'meanval()  Mean Value of f'
-CMP2, CMP3 = 'Bigger mean: higher on average', 'Bigger SD: more varied (spread)'
+CMP2, CMP3 = 'Bigger mean/Med: higher on average', 'Bigger SD/IQR (Q3-Q1): more spread'
+# 'Bigger <the data's statistic>/<the box plot's> [(<how, from the plot's names>)]: <what that group is>'
+CMPRULE = r'Bigger (\w+)/(\w+)(?: \(([^)]*)\))?: (.+)$'
 # Jun22 Q11, written from the question and mark scheme: in N(mu, sigma^2) the 2nd number is the variance, the SD its root
 NRM2 = 'N(%s, %s%s): %s = mean, %s%s = variance,' % (MU, SG, SQ2, MU, SG, SQ2)
 NRM3 = '%s = standard deviation = %s(2nd)' % (SG, ROOT)
@@ -206,13 +301,18 @@ POPN, POPN2, POPN3 = 'Population (census: all of it)', 'Whole group the sample i
 # question's 120 teachers, not the 114 the table's cells add to
 PCNT, DTABLE = 'Probability from counts (table)', 'dtable()  Discrete Table E, Var'
 PCNT2, PCNT3 = 'P(A) = all of A %s total (everyone)' % DIV, 'P(A and B) = number in both %s total' % DIV
-# Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver
-ALO, LEASTN, INVERSE = 'At least 1, same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
-ALO2, ALO3 = 'P(at least one A) = 1 - P(no A)', 'Same type: P(both A) + P(both B)'
+# Jun23 Q13, written from the mark scheme: at least one = 1 - none (1 - 0.8 x 0.8); same type = both bronze + both silver;
+# the coin put back, so both bronze = 0.2 x 0.2 (three facts, two lines: the at-least rule is in the label)
+ALO, LEASTN, INVERSE = 'At least 1 = 1 - P(none); same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
+ALO2, ALO3 = 'Same type: P(both A) + P(both B)', 'Put back: P(both A) = P(A) %s P(A)' % TIMES
 # Jun24 Q13, Q18(a): the symbols in words. Cap and cup are Casio's own codes (fx-9860G/fx-CG table: E6 C4, E6 C3)
 CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Range on Interval', 'binomtest()  Binomial Test'
 VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
 VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  P(A|B): P(A given B)"
+# Nov21 Q14, written from the mark scheme (P(A u B) = P(A) + P(B) - P(A n B), P(A u B) = 0.8 from P(A' n B') = 0.2): the
+# addition rule and "neither", with the paper's A' kept and its cap and cup in the Venn row's words
+ORR = '%s: P(A or B), neither' % CUP
+ORR2, ORR3 = 'P(A or B) = P(A) + P(B) - P(A and B)', "P(A or B) = 1 - P(A' and B'): neither"
 # Jun24 Q12: a frequency table; Casio's Setup row "1Var Freq" and its choice "List" by name (read from the Setup screen)
 FREQT, FREQT2, FREQT3 = '1-Variable: frequencies in List 2', 'Setup tab: 1Var Freq > List > 2,', 'then Results tab: TOOLS > Comment'
 # Jun24 Q18: a table of probabilities; its total for the counts row, and the complement for (a)(ii)'s 1 - P(G n H). Jun25
@@ -225,8 +325,19 @@ CPDF, MACL = 'cpdf()  Continuous pdf E, Var', 'Maclaurin  Expansions'
 # Jun25 Q17(b): the 1-Variable row's lines, the route to its Comment (sigma^2 and s^2 there); Jun25 Q18(a), written from the
 # mark scheme (b - a): the interquartile range of quartiles given without data
 ONEVAR2, ONEVAR3 = 'Statistics: data in List 1, Results:', 'TOOLS > Comment;  IQR = Q3 - Q1'
-# Jun19 Q17(c): the Binomial row says when it applies ("no more than 3 brownies in a batch of 13": 3 out of 13) and where
-BINOM2, BINOM3 = 'x out of n: Distribution > Binomial', 'Assumptions: TOOLS > Conditions'
+# Jun19 Q17(c): the Binomial row says when it applies ("no more than 3 brownies in a batch of 13": 3 out of 13); its label
+# names the app. Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): the mean and the variance (np, np(1-p)) are at TOOLS > Conditions,
+# with the assumptions (Jun22 Q14(a), Jun23 Q12(a): ASSUMPTION)
+BINOM2, BINOM3 = 'x out of n. Its TOOLS > Conditions:', 'mean, variance, assumptions'
+# Nov21 Q16, Jun23 Q15(b): where the screen is (Distribution's 9th row, Discrete (Table)), what goes in it (its two
+# columns' headings), and the letters the two questions use (Jun23 k; Nov21 c and k)
+DTD, DTD2, DTD3 = 'Discrete  Distribution', 'Its 9th row, Discrete (Table):', 'x and P(X=x) (letters: k, or c and k)'
+# Nov21 Q18(a)(i) (B1 0), Jun19 Q17(b)(i) and Jun23 Q14(a) (B1 1), from the mark schemes: a Normal variable is continuous, so
+# P(X = a) = 0 and P(X not= a) = 1; Jun19 Q17(a), Nov21 Q18(b): Normal's other TOOLS items, by the names TOOLS shows
+NE = '\x11'      # Casio's not-equal
+NTL = '=, %s: Normal TOOLS' % NE
+NTL2, NTL3 = 'Conditions: P(X=a) = 0, P(X%sa) = 1' % NE, 'Find %s and %s; Find x, P, %s or %s' % (MU, SG, MU, SG)
+DIFF, LE, GE = 'diff()  dy/dx: Differentiate', '\x10', '\x12'      # Casio's <= and >=
 # 1. (word, row, how): 'first', 'second', 'listed', or a command's row it must be above
 LIST = [
     ('CORRELATION', PMCC, 'first'), ('PMCC', PMCC, 'first'),                              # Q10
@@ -236,7 +347,7 @@ LIST = [
     ('EVIDENCE', HYP, 'first'), ('INVESTIGATE', HYP, 'first'),
     ('NORMAL', NORMAL, 'first'), ('NORMALLY', NORMAL, 'first'), ('DISTRIBUTED', NORMAL, 'first'),   # Q14, Q16
     ('DISTRIBUTION', NORMAL, 'dtable()  Discrete Table E, Var'),
-    ('DEVIATION', ONEVAR, 'first'), ('DEVIATION', NORMAL, 'listed'), ('STANDARD', NORMAL, 'listed'),
+    ('DEVIATION', ONEVAR, 'first'), ('DEVIATION', NORMAL, 'second'), ('STANDARD', NORMAL, 'second'),   # Jun22 Q11: DOWN EXE
     ('MEAN', ONEVAR, 'first'), ('MEAN', ONEVAR, 'meanval()  Mean Value of f'), ('SD', ONEVAR, 'first'),
     ('MEDIAN', ONEVAR, 'first'), ('QUARTILE', ONEVAR, 'first'), ('INTERQUARTILE', ONEVAR, 'first'),   # Q15(a)
     ('IQR', ONEVAR, 'first'), ('OUTLIER', ONEVAR, 'first'),
@@ -247,9 +358,10 @@ LIST = [
     # Jun22 Q18(c): the novice's words; ESTIMATE keeps the Trapezium Rule (Paper 1) below (crif1: our screen, not trap()); MEAN, SD keep 1-Variable first
     ('ESTIMATE', SUMS, 'first'), ('ESTIMATE', 'Trapezium Rule  Equation', 'listed'), ('ESTIMATES', SUMS, 'first'),
     ('SUMMARISED', SUMS, 'first'), ('SUMMARY', SUMS, 'first'), ('SXX', SUMS, 'first'), ('UNBIASED', SUMS, 'not listed'),
-    ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'),
-    # Jun24 Q14(b) "standard deviation": 1-Variable keeps first, the row second; seriesx() (its Maclaurin "standard") kept
-    ('STANDARD', ONEVAR, 'first'), ('STANDARD', SUMS, 'second'), ('DEVIATION', SUMS, 'second'),
+    ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'), ('MEAN', SUMS, 'second'),
+    # Jun24 Q14(b) "standard deviation": 1-Variable keeps first, the row third, after Normal (Jun22 Q11's only words: its
+    # DOWN EXE); Q14's route is MEAN (second, above); seriesx() (its Maclaurin "standard") kept
+    ('STANDARD', ONEVAR, 'first'), ('STANDARD', SUMS, 'third'), ('DEVIATION', SUMS, 'third'),
     ('STANDARD', 'se  Standard Error', 'listed'),     # crif1: our main's first row for STANDARD (seriesx() is not on its first screen)
     # Jun22 Q16(c), Q18(b)(iii): the novice's words; binterm() (Paper 1's "term independent of x") one row down
     ('INDEPENDE', INDEP, 'first'), ('INDEPENDE', BINTERM, 'second'), ('INDEPENDENT', INDEP, 'first'),
@@ -273,6 +385,12 @@ LIST = [
     # Jun23 Q13: the question's phrases (typed whole or as one word); LEAST keeps leastn() (a different task) first; ONE, ON as before
     ('ATLEAST', ALO, 'first'), ('SAME', ALO, 'first'), ('TYPE', ALO, 'first'), ('SAMETYPE', ALO, 'first'),
     ('LEAST', LEASTN, 'first'), ('LEAST', ALO, 'second'), ('ONE', LEASTN, 'first'), ('ONE', INVERSE, 'second'), ('ON', 'rationalise()  Rationalise', 'first'),     # crif1: ON on our main
+    # REPLACE (critique-jun23-B's word; REPLACED, "with replacement") first, BACK (the question's "places it back", only inside
+    # "putback": added at the end) listed. The label's words are no "no", "both" or "put": P (its score-0 commands first), PUT,
+    # NO, BOTH (Independent events first: checked above) and PLACES (Casio's decimal places row) don't have it on their page
+    ('REPLACE', ALO, 'first'), ('REPLACED', ALO, 'first'), ('REPLACEMENT', ALO, 'first'), ('PUTBACK', ALO, 'first'),
+    ('BACK', ALO, 'listed'), ('P', ALO, 'not listed'), ('PUT', ALO, 'not listed'),
+    ('NO', ALO, 'not listed'), ('BOTH', ALO, 'not listed'), ('PLACES', ALO, 'not listed'),
     # Jun24 Q13, Q18(a): the questions' other words; PROBABILIT keeps the counts row first, EVENT Independent events first;
     # Paper 1/2's words and REGION keep their command first (the row is never listed for them: checked below)
     ('VENN', VSYM, 'first'), ('UNION', VSYM, 'first'), ('COMPLEMENT', VSYM, 'first'), ('SYMBOL', VSYM, 'first'),
@@ -308,6 +426,7 @@ LIST = [
     # Jun25 Q17(b): the question's word, its prefixes and plural list 1-Variable first; dtable() (a distribution's table) and
     # cpdf() one row down. VAR..VARIA already had the row first by its label, and keep their page; VARIABLE and VARIED
     # (Paper 1/2's words) too, VARIED (Compare two groups first, above) without the row
+    # Nov21 Q11 lists the Binomial row by MEAN, not VARIANCE (below), so cpdf() keeps the real OS's page 1 after Casio's two
     ('VARIANCE', ONEVAR, 'first'), ('VARIANCE', DTABLE, 'listed'), ('VARIANCE', CPDF, 'listed'), ('VARIAN', ONEVAR, 'first'),   # crif1: Casio's Variance() and Population Variance sit second and third on our main
     ('VARIAN', DTABLE, 'listed'), ('VARIANC', ONEVAR, 'first'), ('VARIANCES', ONEVAR, 'first'),   # crif1: as VARIANCE
     ('VAR', ONEVAR, 'listed'), ('VAR', 'Variance()  Unbiased Variance', 'first'), ('VAR', FREQT, 'listed'), ('VARI', CMP, 'second'), ('VARIA', FREQT, 'listed'),   # crif1: VAR lists Casio's Variance() first on our main
@@ -321,18 +440,57 @@ LIST = [
     ('COEFFICIEN', PMCC, 'not listed'), ('COEFFICIEN', BINTERM, 'first'),
     # Jun19 Q17(c): the question's count words ("no more than 3", "batches of 13"; AQA's "at most" too), typed as one word,
     # list the Binomial row first. They are only inside a key word, so N, NO, AT, BA keep their Paper 1/2 commands on page 1;
-    # ATLEAST keeps #46's row alone, INDEPENDE Independent events first, BINOMIAL Binomial Expansions first and this row second
+    # ATLEAST keeps #46's row first and lists this one second (Nov20 Q18(a)(iii): 31), INDEPENDE Independent events first,
+    # BINOMIAL Binomial Expansions first and this row second
     ('NOMORETHAN', BINOM, 'first'), ('MORE', BINOM, 'listed'), ('MORETHAN', BINOM, 'first'), ('ATMOST', BINOM, 'first'),   # crif1: our main's solve() has the key word more (inequalities), so it stays first
-    ('BATCH', BINOM, 'first'), ('BATCHES', BINOM, 'first'), ('BINOMIAL', BINOM, 'second'), ('ATLEAST', BINOM, 'not listed'),
+    ('BATCH', BINOM, 'first'), ('BATCHES', BINOM, 'first'), ('BINOMIAL', BINOM, 'second'), ('ATLEAST', BINOM, 'second'),
     ('INDEPENDE', BINOM, 'not listed'), ('N', 'nproof()  Proof: Odd, Even', 'listed'), ('N', BINOM, 'not listed'),   # crif1: our main's N page
     ('NO', 'Norm()  Vector Norm', 'listed'), ('NO', BINOM, 'not listed'), ('AT', 'statpts()  Stationary Points', 'listed'),   # crif1: our main's NO page
     ('AT', BINOM, 'not listed'), ('BA', 'Binomial Probability', 'first'), ('BA', 'Hypergeometric Probability', 'listed'),   # crif1: our main's BA page
     # Jun19 Q13(c)(i): "on each of the 5 days" lists the Independent events row first. "each" is only inside a key word, so EA
-    # keeps its Paper 1/2 commands (parea() first, linmodel() still on page 1) and E expand() first; ATLEAST keeps #46's row
-    # alone; EVERY (Jun22 Q15's "every 100th adult": sampling), CONSECUTIV (Paper 1/2's integers, terms), DAYS never list it
+    # keeps its Paper 1/2 commands (parea() first, linmodel() still on page 1) and E expand() first; ATLEAST never lists
+    # it; EVERY (Jun22 Q15's "every 100th adult": sampling), CONSECUTIV (Paper 1/2's integers, terms), DAYS never list it
     ('EACH', INDEP, 'first'), ('EAC', INDEP, 'first'), ('EA', 'parea()  Parametric Area', 'first'),
     ('EA', 'meanval()  Mean Value of f', 'listed'), ('EA', INDEP, 'not listed'), ('E', 'expand()  Expand', 'first'),   # crif1: our main's EA page (CellMean() takes the last place)
     ('ATLEAST', INDEP, 'not listed'), ('EVERY', INDEP, 'not listed'), ('CONSECUTIV', INDEP, 'not listed'), ('DAYS', INDEP, 'not listed'),
+    # Nov21 Q14: the question's "two events" lists the addition rule's row third (Independent events and the Venn row keep first
+    # and second, EVEN keeps nproof() second: "events" is only inside a key word); UNION under the Venn row; NEITHER, ADDITION,
+    # TWOEVENTS first; OR above factor() (whose names only have "or" inside them). The label starts with Casio's cup and has no
+    # "and" or "not", so the letters' and Paper 1/2 words' pages, and the other probability routes, never list it
+    ('EVENTS', ORR, 'third'), ('EVENT', ORR, 'third'), ('UNION', ORR, 'second'), ('NEITHER', ORR, 'first'),
+    ('ADDITION', ORR, 'first'), ('TWOEVENTS', ORR, 'first'), ('OR', ORR, 'factor()  Factorize'), ('EVEN', VSYM, ORR),
+    ('P', ORR, 'not listed'), ('A', ORR, 'not listed'), ('B', ORR, 'not listed'), ('N', ORR, 'not listed'), ('NE', ORR, 'not listed'),
+    ('E', ORR, 'not listed'), ('O', ORR, 'not listed'), ('U', ORR, 'not listed'), ('UN', ORR, 'not listed'), ('UNI', ORR, 'not listed'),
+    ('AD', ORR, 'not listed'), ('TWO', CMP, 'first'), ('TWO', ORR, 'not listed'), ('AND', ORR, 'not listed'), ('NOT', ORR, 'not listed'),
+    ('MUTUALLY', ORR, 'not listed'), ('GIVEN', ORR, 'not listed'), ('VENN', ORR, 'not listed'), ('PROBABILIT', ORR, 'not listed'),
+    ('INDEPENDE', ORR, 'not listed'),
+    # Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): "X ~ B(n, p)" and its mean list the Binomial row: MEAN third (1-Variable and
+    # Jun24 Q14(b)'s sums row first and second: checked above). rmsval() (not AQA 7357) leaves MEAN's page. ME, MEA, VAR never
+    # list it (a key word is whole, or 4 letters of its start); B keeps it fourth (after Binomial Expansions and the two
+    # integration forms). The VARIANCE words don't list it: a "variance" key put it on VARI, VARIA too, and on the real OS
+    # (Casio's Variance() and Population Variance) VARIA's frequencies row (above) went to page 2
+    ('MEAN', BINOM, 'third'), ('VARIAN', BINOM, 'not listed'), ('VARIANC', BINOM, 'not listed'), ('VARIANCES', BINOM, 'not listed'),
+    ('VARI', BINOM, 'not listed'), ('ME', BINOM, 'not listed'), ('MEA', BINOM, 'not listed'), ('VAR', BINOM, 'not listed'),
+    ('B', BINOM, 'fourth'),
+    # Nov21 Q16 ("The discrete random variable X"), Jun23 Q15(b) ("the probability distribution"): the screen above the typed
+    # dtable(). D keeps diff() and dsolve() (Paper 1/2) on page 1 (dsolvec(), 2nd-order: not AQA 7357, goes), DI diff() first;
+    # TABLE, PROBABILIT keep their pages (Jun24 Q18's "1 = P(A) + P(A')"; Casio's rows on the real OS), FUNCTION its Paper 1 rows
+    ('DISCRETE', DTD, 'first'), ('DISCRETE', DTD, DTABLE), ('DISC', DTD, 'first'), ('DISCRET', DTD, 'first'),
+    ('DISTRIBUTION', DTD, 'third'), ('DISTRIBUTION', DTD, DTABLE), ('RANDOMVARI', DTD, 'first'),
+    ('D', DIFF, 'second'), ('D', 'dsolve()  Solve dy/dx = ...', 'listed'), ('DI', DIFF, 'first'),
+    ('TABLE', DTD, 'not listed'), ('PROBABILIT', DTD, 'not listed'), ('FUNCTION', DTD, 'not listed'),
+    ('FUNCTION', INVERSE, 'first'),
+    # Nov21 Q18(a)(i) "equal to 372", Jun23 Q14(a) "not equal to", Jun19 Q17(b)(i) "P(X not= 35)", Jun19 Q17(a), Nov21 Q18(b):
+    # the row that names Normal's TOOLS items, on NORMAL's page 1 above Casio's Inverse Normal (second here; third on the real
+    # OS, where NORMAL's stem "norm" finds Casio's Norm() first), second under NORMA, first under NOTEQUAL. Its label has no
+    # letter first, no single letter, mu or sigma (their second bytes read as K, Q), and EQUAL finds it only inside the key
+    # word, so N, NO, X, K, Q and EQUAL keep their page 1 (integrate(), cexample(), dsolve()); STANDARD (Jun22 Q11), MEAN
+    # (Jun24 Q14), DISTRIBUTI (Jun23 Q15(b)) never list it
+    ('NORMAL', NTL, 'Inverse Normal Cumul Dist'), ('NORMA', NTL, 'second'), ('NOTEQUAL', NTL, 'first'), ('EQUAL', NTL, 'not listed'),
+    ('N', NTL, 'not listed'), ('NO', NTL, 'not listed'), ('X', NTL, 'not listed'), ('K', NTL, 'not listed'), ('Q', NTL, 'not listed'),
+    ('STANDARD', NTL, 'not listed'), ('MEAN', NTL, 'not listed'), ('DISTRIBUTION', NTL, 'not listed'),
+    # Nov20 Q17(a)(i) "is normally distributed": NORMALLY, the stem's word, lists the row under the Normal row (both images)
+    ('NORMALLY', NTL, 'second'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),
     # crif1: our tree's names for the tangent rows (NOV2FIX3); under NORMAL ours list Casio's Normal commands, not them
@@ -356,6 +514,7 @@ POP = [
     ('POPULATION', [POPN, POPN2, POPN3]), ('CENSUS', [POPN, POPN2, POPN3]), ('FRAME', [POPN, POPN2, POPN3]),   # Jun22 Q15(a)
     ('PROBABILIT', [PCNT, PCNT2, PCNT3]), ('CHOSEN', [PCNT, PCNT2, PCNT3]), ('TOTAL', [PCNT, PCNT2, PCNT3]),   # Jun22 Q16
     ('ATLEAST', [ALO, ALO2, ALO3]), ('SAMETYPE', [ALO, ALO2, ALO3]), ('SAME', [ALO, ALO2, ALO3]),            # Jun23 Q13
+    ('REPLACE', [ALO, ALO2, ALO3]),
     ('VENN', [VSYM, VSYM2, VSYM3]), ('UNION', [VSYM, VSYM2, VSYM3]), ('SYMBOLS', [VSYM, VSYM2, VSYM3]),       # Jun24 Q13, Q18
     ('COMPLEMENT', [VSYM, VSYM2, VSYM3]),
     ('FREQUENCY', [FREQT, FREQT2, FREQT3]),                                                             # Jun24 Q12
@@ -366,6 +525,9 @@ POP = [
     ('NOMORETHAN', [BINOM, BINOM2, BINOM3]), ('MORETHAN', [BINOM, BINOM2, BINOM3]), ('ATMOST', [BINOM, BINOM2, BINOM3]),            # Jun19 Q17(c)
     ('BATCH', [BINOM, BINOM2, BINOM3]),
     ('EACH', [INDEP, INDEP2, INDEP3]),                                                                                          # Jun19 Q13(c)(i)
+    ('NEITHER', [ORR, ORR2, ORR3]), ('ADDITION', [ORR, ORR2, ORR3]), ('TWOEVENTS', [ORR, ORR2, ORR3]),                         # Nov21 Q14
+    ('DISCRETE', [DTD, DTD2, DTD3]), ('RANDOMVARI', [DTD, DTD2, DTD3]),                                                        # Nov21 Q16
+    ('NOTEQUAL', [NTL, NTL2, NTL3]),                                                                                            # Jun23 Q14(a)
 ]
 # 3. each route, from HOME (HOME 3 = Distribution, HOME 4 = Statistics, as on the HOME screen)
 ROUTES = [
@@ -373,8 +535,10 @@ ROUTES = [
     ('1-Variable: data in List 1, Results tab, TOOLS > Comment', 'HOME 4 1 EXE 2 EXE 7 EXE NEXTTAB NEXTTAB TOOLS OK',
      ['Describe']),
     ('Normal: the label\'s Distribution (HOME 3) > Normal, its mu and sigma rows', 'HOME 3 DOWN OK', ['Normal', MU, SG]),
-    ('Binomial: Distribution > Binomial > TOOLS > Conditions', 'HOME 3 OK TOOLS', ['Conditions']),
+    ('Binomial: the label\'s Distribution (HOME 3) > Binomial > TOOLS > Conditions', 'HOME 3 OK TOOLS', ['Conditions']),
     ('Sampling: Statistics, List Editor, TOOLS, the last row', 'HOME 4 TOOLS UP', ['Sampling']),
+    ('Discrete (Table): the label\'s Distribution (HOME 3), its 9th row, columns x and P(X=x)', 'HOME 3' + ' DOWN' * 8 + ' OK',
+     ['Discrete (Table)', 'P(X=x)', 'Find:']),
 ]
 
 with ThreadPoolExecutor(16) as ex:
@@ -385,13 +549,16 @@ with ThreadPoolExecutor(16) as ex:
     off = said(run(SEARCH('NORMAL'), True))
     off2 = said(run(SEARCH('BOTH') + ' EXE', True))
     off3 = said(run(SEARCH('COMPARE') + ' EXE', True))
-    # Jun22 Q11: STANDARD lists 1-Variable first; the student goes down to the Normal row by its text
+    # Jun22 Q11: STANDARD lists 1-Variable first; the student goes down to the Normal row by its text; and the keys as
+    # played (critique-jun22-B): one DOWN, from HOME, for STANDARD and DEVIATION (the question's words)
     STD = ' '.join(LETTER[c] for c in 'STANDARD')
     home_rows = rows(run('HOME CATALOG ' + STD))
     down = lambda r: ' DOWN' * (r.index(NORMAL) if NORMAL in r else 0)
     std = said(run(SEARCH('STANDARD') + down(lists['STANDARD']) + ' EXE'))
     std_home = said(run('HOME CATALOG ' + STD + down(home_rows) + ' EXE'))
     off4 = said(run(SEARCH('STANDARD') + ' DOWN EXE', True))
+    std_down = said(run('HOME CATALOG ' + STD + ' DOWN EXE'))
+    dev_down = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'DEVIATION') + ' DOWN EXE'))
     # Jun22 Q12: the novice's keys, HOME CATALOG SKEWED (the row is the only one), EXE
     skew_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SKEWED') + ' EXE'))
     off5 = said(run(SEARCH('SKEWED') + ' EXE', True))
@@ -421,6 +588,7 @@ with ThreadPoolExecutor(16) as ex:
     MN = ' '.join(LETTER[c] for c in 'MEAN')
     mean_rows = rows(run('HOME CATALOG ' + MN))
     sums_home = said(run('HOME CATALOG ' + MN + ' DOWN' * (mean_rows.index(SUMS) if SUMS in mean_rows else 0) + ' EXE'))
+    mean_down = said(run('HOME CATALOG ' + MN + ' DOWN EXE'))     # the keys as replayed (replay-m1-b: MEAN DOWN EXE)
     # Jun24 Q12: the novice's keys, HOME CATALOG INTERQUART (the question's word), DOWN to the frequency row by its text, EXE
     IQ = ' '.join(LETTER[c] for c in 'INTERQUART')
     iq_rows = rows(run('HOME CATALOG ' + IQ))
@@ -468,7 +636,7 @@ with ThreadPoolExecutor(16) as ex:
     # Jun19 Q17(c): the novice's keys, HOME CATALOG NOMORETHAN ("no more than 3") and BATCH ("batches of 13") EXE; BINOMIAL
     # DOWN EXE (the row second). Then from HOME what the lines say: (b)(ii)'s p from Normal (HOME 3 > Normal), (X<=) 35, with
     # (a)'s mu and sigma typed as that form shows them (10 figures); Distribution > Binomial (HOME 3, the first row) with
-    # line 1's x out of n and that p; its result; line 2's TOOLS > Conditions
+    # line 1's x out of n and that p; its result; line 1's TOOLS > Conditions
     nmt_home, batch_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE')) for w in ('NOMORETHAN', 'BATCH'))
     binom_down = said(run(SEARCH('BINOMIAL') + ' DOWN EXE'))
     off17 = said(run(SEARCH('NOMORETHAN') + ' EXE', True))
@@ -480,7 +648,7 @@ with ThreadPoolExecutor(16) as ex:
     bw_flat = lambda d: [''.join(t for x, yy, t in sorted(d) if yy == y) for y in sorted({y for x, y, t in d})]
     bw_qb = bw_flat(run('HOME 3 DOWN OK DOWN DOWN DOWN 3 5 EXE %s EXE %s EXE NEXTTAB' % (bw_keys('%.10g' % bw_mu), bw_keys('%.10g' % bw_sg))))
     bw_p = next((m.group(1) for m in (re.fullmatch(r'P\(X\x1035\)=(0\.\d+)', l) for l in bw_qb) if m), '')
-    bw_m = next((m for m in (re.fullmatch(r'(\w) out of (\w): Distribution > Binomial', l) for l in nmt_home) if m), None)
+    bw_m = next((m for m in (re.match(r'(\w) out of (\w)\. ', l) for l in nmt_home) if m), None)
     # the question's numbers on the line's letters: no more than 3 brownies (x) out of a batch of 13 (n)
     bw_fill = {'x': '3', 'n': '13'} if bw_m and bw_m.groups() == ('x', 'n') else {}
     bw_form = said(run('HOME 3 OK'))
@@ -530,7 +698,15 @@ with ThreadPoolExecutor(16) as ex:
     lv_res = bw_flat(run(LVK + ' NEXTTAB'))
     lv_set_tools = [t for x, y, t in sorted(run(LVS + ' TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     lv_tools = [t for x, y, t in sorted(run(LVK + ' NEXTTAB TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
-    lv_ass = bw_flat(run(LVK + ' NEXTTAB TOOLS' + ' DOWN' * (lv_tools.index(lv_place) if lv_place in lv_tools else 0) + ' OK PGDOWN'))
+    lv_ass = bw_flat(run(LVK + ' NEXTTAB TOOLS' + ' DOWN' * (lv_tools.index('Assumptions') if 'Assumptions' in lv_tools else 0) + ' OK PGDOWN'))
+    # (c) itself has no numbers: the default form run ("No data"); the place line 2 names on the Setup tab's TOOLS, by its
+    # text; its row for the question's "mean" (a row whose first word is a word of the question), by its text
+    lv_nodata = said(run(LVS + ' NEXTTAB'))
+    lv_q0 = 'Another test is performed to determine whether the mean amount of fat purchased per person has changed'
+    LVW = LVS + ' TOOLS' + ' DOWN' * (lv_set_tools.index(lv_place) if lv_place in lv_set_tools else 0) + ' OK'
+    lv_wrows = [t for x, y, t in sorted(run(LVW), key=lambda r: r[1]) if x == 67 and y >= 72]
+    lv_wk = next((k for k, t in enumerate(lv_wrows) if t.split()[0].lower() in lv_q0.lower().split()), -1)
+    lv_wt = bw_flat(run(LVW + ' DOWN' * max(lv_wk, 0) + ' OK'))
     # Jun19 Q10: the novice's keys, HOME CATALOG CORRELATIO (the question's "correlation") and EXE (co_home above); the
     # options' words STRONG and MODERATE. Then a cross-check from HOME: the crosses typed in Statistics (List 1 x, List 2 y),
     # Setup tab's calculation 2-Variable, Results tab, TOOLS > Comment > Correlation
@@ -542,6 +718,90 @@ with ThreadPoolExecutor(16) as ex:
     q10_typed = lambda vs: ' '.join(' '.join(str(v)) + ' EXE' for v in vs)
     q10_com = bw_flat(run('HOME 4 RIGHT LEFT %s RIGHT %s LEFT%s NEXTTAB PGUP PGUP OK 1 DOWN OK 2 NEXTTAB TOOLS 1 2'
                           % (q10_typed(x for x, y in q10_pts), q10_typed(y for x, y in q10_pts), ' UP' * len(q10_pts))))
+    # Nov21 Q14: the novice's keys, HOME CATALOG EVENTS (the question's "two events"), DOWN to the Venn row and to the addition
+    # rule's row by their text, EXE; UNION (the Venn row's key) the same; INDEPENDE ((c)'s "independent events") and GIVEN
+    # ((b)'s "|", "given" in the Venn row) EXE are indep_home and given_home. The Equation menu (HOME 2) read for its Solver row
+    EVS, UNS = (' '.join(LETTER[c] for c in w) for w in ('EVENTS', 'UNION'))
+    q14_ev, q14_un = rows(run('HOME CATALOG ' + EVS)), rows(run('HOME CATALOG ' + UNS))
+    to_orr = lambda r: ' DOWN' * (r.index(ORR) if ORR in r else 0)
+    q14_venn = said(run('HOME CATALOG ' + EVS + to_row(q14_ev) + ' EXE'))
+    q14_home = said(run('HOME CATALOG ' + EVS + to_orr(q14_ev) + ' EXE'))
+    q14_union = said(run('HOME CATALOG ' + UNS + to_orr(q14_un) + ' EXE'))
+    off22 = said(run(SEARCH('NEITHER') + ' EXE', True))
+    q14_eqmenu = [t for x, y, t in sorted(run('HOME 2'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    # Nov21 Q11: the novice's keys (critique-nov21-B: B, then MEAN), HOME CATALOG B (the question's B(n, p)) and MEAN (one of
+    # its only words), DOWN to the Binomial row by its text, EXE. Then what line 1 says, from HOME: Distribution (HOME 3),
+    # Binomial (its first row), TOOLS, Conditions by its text, OK, PGDOWN to the numbers; with the form's defaults (n and p
+    # are what the question asks for), and with n = 625, p = 0.36 typed (the answer checked on the screen)
+    to_bin = lambda r: ' DOWN' * (r.index(BINOM) if BINOM in r else 0)
+    q11_mr, q11_br = rows(run('HOME CATALOG ' + MN)), rows(run('HOME CATALOG ' + LETTER['B']))
+    q11_mean, q11_b = said(run('HOME CATALOG ' + MN + to_bin(q11_mr) + ' EXE')), said(run('HOME CATALOG ' + LETTER['B'] + to_bin(q11_br) + ' EXE'))
+    off23 = said(run(SEARCH('MEAN') + ' DOWN DOWN EXE', True))
+    q11_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    q11_tools = [t for x, y, t in sorted(run('HOME 3 OK TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
+    Q11C = 'HOME 3' + ' DOWN' * (q11_dist.index('Binomial') if 'Binomial' in q11_dist else 0) + ' OK%s TOOLS' \
+           + ' DOWN' * (q11_tools.index('Conditions') if 'Conditions' in q11_tools else 0) + ' OK PGDOWN'
+    # imp1: unwrap, not bw_flat: on the real OS font "So 1-p=variance/mean, " wraps before "p=...", and line 8 with 625,
+    # 0.36 before "=144"
+    q11_cond = unwrap(run(Q11C % ''))
+    q11_chk = unwrap(run(Q11C % ' DOWN DOWN DOWN 6 2 5 EXE 0 DOT 3 6 EXE'))
+    # Nov21 Q16: the novice's keys, HOME CATALOG DISCRETE (the stem's first word) EXE; Jun23 Q15(b): HOME CATALOG DISTRIBUTI
+    # ("the probability distribution"), DOWN to the row by its text, EXE. Then what the lines say, from HOME: Distribution
+    # (HOME 3), DOWN to the row line 1 numbers, OK; each question's x and P(X=x) typed into the two columns (letters with
+    # ALPHA: C on SQRT, K on LPAR); Nov21: Find left as P(From<=X<=To), From 3 and To empty for P(X>=3) (the empty end is no
+    # end), NEXTTAB; Jun23: Find's shape picked by its text (P(From<=X<To) for P(1<=N<5)), From 1, To 5, NEXTTAB, FORMAT
+    DSC, DSB = (' '.join(LETTER[c] for c in w) for w in ('DISCRETE', 'DISTRIBUTI'))
+    q16_rows, q15_rows = rows(run('HOME CATALOG ' + DSC)), rows(run('HOME CATALOG ' + DSB))
+    q16_home = said(run('HOME CATALOG ' + DSC + ' EXE'))
+    q15_home = said(run('HOME CATALOG ' + DSB + ' DOWN' * (q15_rows.index(DTD) if DTD in q15_rows else 0) + ' EXE'))
+    off24 = said(run(SEARCH('DISCRETE') + ' EXE', True))
+    dt_m = next((m for m in (re.fullmatch(r'Its (\d+)th row, (.+):', l) for l in q16_home) if m), None)
+    dt_row, dt_name = (int(dt_m.group(1)), dt_m.group(2)) if dt_m else (1, '')
+    DTK = 'HOME 3' + ' DOWN' * (dt_row - 1) + ' OK'
+    dt_screen = run(DTK)
+    dt_key = lambda v: ' '.join('DOT' if ch == '.' else 'ALPHA ' + LETTER[ch.upper()] if ch.isalpha() else ch for ch in v)
+    dt_typed = lambda tab: ' '.join('%s EXE %s EXE' % (dt_key(str(x)), dt_key(p)) for x, p in tab)
+    # Nov21 Q16's function, worked out here: P(X=x) = c(7 - 2x) for x = 0..3 (7c, 5c, 3c, c), k for x = 4
+    q16_tab = [(x, ('%dc' % (7 - 2 * x)).replace('1c', 'c')) for x in range(4)] + [(4, 'k')]
+    q16_res = run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB', maths=True)
+    # imp1: the Working read to its end (PGDOWN) with wrapped lines joined: on the real OS font its last two lines each wrap,
+    # and "then Equation > Simultaneous (c as X, k as Y)" is below the first screen
+    q16_w1 = unwrap(run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB TOOLS EXE'))
+    q16_w2 = unwrap(run(DTK + ' ' + dt_typed(q16_tab) + ' DOWN DOWN 3 EXE DOWN NEXTTAB TOOLS EXE PGDOWN'))
+    q16_work = q16_w1 + [l for l in q16_w2 if l not in q16_w1]
+    # Jun23 Q15(b)'s table as printed (n = 0..5, "6 or more" typed as 6)
+    q15_tab = [(0, '0.14'), (1, '0.37'), (2, '0.9k'), (3, '0.25'), (4, '0.4k'), (5, '1.7k'), (6, '0')]
+    q15_shapes = [t for x, y, t in sorted(run(DTK + ' ' + dt_typed(q15_tab) + ' DOWN OK'), key=lambda r: r[1]) if x == 67 and y >= 72]
+    q15_pick = q15_shapes.index('P(From\x10X<To)') + 1 if 'P(From\x10X<To)' in q15_shapes else 0
+    q15_res = bw_flat(run(DTK + ' ' + dt_typed(q15_tab) + ' DOWN OK %d DOWN 1 EXE 5 EXE NEXTTAB FORMAT' % q15_pick, maths=True))
+    # Nov21 Q18(a)(i), Jun19 Q17(b)(i): the novice's keys, HOME CATALOG NORMAL (the stems' "normal"), DOWN to the row by its
+    # text, EXE; Jun23 Q14(a): HOME CATALOG NOTEQUAL (its "not equal", one word) EXE. Then the items the lines name, from HOME:
+    # Distribution (HOME 3), the label's Normal by its text, TOOLS, each item by its text: Conditions with Nov21's 372 and
+    # 3.5 (PGDOWN to its last line); Find mu and sigma with Jun19 Q17(a)'s two values (the second P's "greater than" picked
+    # by its text) and with Nov21 Q18(b)(ii)'s; Find x, P, mu or sigma with Nov21 Q18(b)(i)'s
+    NRM, NEQ = (' '.join(LETTER[c] for c in w) for w in ('NORMAL', 'NOTEQUAL'))
+    ntl_rows = rows(run('HOME CATALOG ' + NRM))
+    ntl_home = said(run('HOME CATALOG ' + NRM + ' DOWN' * (ntl_rows.index(NTL) if NTL in ntl_rows else 0) + ' EXE'))
+    neq_home = said(run('HOME CATALOG ' + NEQ + ' EXE'))
+    # Nov20 Q17(a)(i): the novice's keys, HOME CATALOG NORMALLY (the stem's "is normally distributed") DOWN EXE
+    NLY = ' '.join(LETTER[c] for c in 'NORMALLY')
+    nly_rows = rows(run('HOME CATALOG ' + NLY))
+    nly_home = said(run('HOME CATALOG ' + NLY + ' DOWN EXE'))
+    off25 = said(run(SEARCH('NOTEQUAL') + ' EXE', True))
+    nt_app = NTL.split(': ', 1)[1].split()[0] if ': ' in NTL else ''
+    nt_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    NTA = 'HOME 3' + ' DOWN' * (nt_dist.index(nt_app) if nt_app in nt_dist else 0) + ' OK'
+    nt_tools = [t for x, y, t in sorted(run(NTA + ' TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
+    nt_items = [NTL2.split(': ', 1)[0]] + NTL3.split('; ')
+    nt_key = lambda item, typed: NTA + typed + ' TOOLS' + ' DOWN' * (nt_tools.index(item) if item in nt_tools else 0) + ' OK'
+    nt_cond = bw_flat(run(nt_key(nt_items[0], ' DOWN DOWN DOWN DOWN 3 7 2 EXE 3 DOT 5 EXE')))
+    nt_cond2 = bw_flat(run(nt_key(nt_items[0], ' DOWN DOWN DOWN DOWN 3 7 2 EXE 3 DOT 5 EXE') + ' PGDOWN'))
+    NT2 = nt_key(nt_items[1], '') + ' 3 0 EXE 0 DOT 1 EXE DOWN 3 2 DOT 5 EXE OK'
+    nt_gt = [t for x, y, t in sorted(run(NT2), key=lambda r: r[1]) if x == 67 and y >= 72]
+    nt_gtk = next((i + 1 for i, t in enumerate(nt_gt) if ': greater than' in t), 0)      # "greater than, exceeds"
+    nt_q17 = bw_flat(run(NT2 + ' %d 0 DOT 8 EXE NEXTTAB' % nt_gtk))
+    nt_q18b = bw_flat(run(nt_key(nt_items[1], '') + ' 3 4 6 EXE 0 DOT 9 7 5 EXE DOWN 3 3 6 EXE 0 DOT 1 4 EXE NEXTTAB'))
+    nt_q18a = bw_flat(run(nt_key(nt_items[2], '') + ' 3 4 6 EXE 0 DOT 9 7 5 EXE NEXTTAB'))
 
 for w, row, how in LIST:
     r = lists[w]
@@ -626,6 +886,8 @@ check('data: %s = root(Sxx / n) is statistics.pstdev' % SG, ok_s)
 # lines the novice's keys from HOME draw: sum x^2 needs the second Sxx form
 check('Jun24 Q14 the novice\'s keys: HOME CATALOG MEAN, the sums row, EXE: the label and both lines', SUMS in mean_rows and
       all(l in sums_home for l in (SUMS, SUMS2, SUMS3)), '-> %r %r' % (mean_rows, sums_home))
+check('Jun24 Q14 HOME CATALOG MEAN DOWN EXE (one DOWN, as replayed): the sums row, not Normal (MEAN doesn\'t list it)',
+      all(l in mean_down for l in (SUMS, SUMS2, SUMS3)) and NORMAL not in mean_rows, '-> %r %r' % (mean_rows, mean_down))
 f24 = forms(sums_home)
 put24 = lambda e: re.sub(r'\bn\b', '350', e.replace(SUMG + 'x' + SQ2, '2607500000').replace(SUMG + 'x', '945000'))
 mean24 = put24(f24.get(XB, [''])[0])
@@ -686,9 +948,10 @@ agree = bool(rhs) and all((Fraction(ab, m) == put(rhs, Fraction(a, m), Fraction(
 check('product test = conditional test, P(B given A) = P(B), on %d tables (Q16 not independent, 240/120/60/30 independent)'
       % len(tables), agree and Fraction(21, 153) != Fraction(45, 240) and put(rhs, Fraction(120, 240), Fraction(60, 240)) == Fraction(30, 240))
 
-# 8. Jun22 Q18(d): the rule as the screen says it after COMPARE EXE ('Bigger <statistic>: <what that group is>')
+# 8. Jun22 Q18(d): the rule as the screen says it after COMPARE EXE ('Bigger <statistic>/<box plot's>: <what that group is>');
+# Jun22 gives means and SDs, so the data's statistic (before the slash)
 got = pops[[w for w, _ in POP].index('COMPARE')]
-rule = dict(m.groups() for m in (re.match(r'Bigger (\w+): (.+)$', l) for l in got) if m)
+rule = {m.group(1): m.group(4) for m in (re.match(CMPRULE, l) for l in got) if m}
 # Summer: the question's stem (mean 1.78, standard deviation 0.23); Winter: (c) from sum h = 69.2, sum (h - h-bar)^2 = 2.81,
 # n = 40, worked out here (the mark scheme takes [0.265, 0.27]: root(2.81/40) = 0.265, the row's, or root(2.81/39) = 0.268)
 summer = {'mean': Fraction('1.78'), 'SD': Fraction('0.23')}
@@ -699,9 +962,9 @@ def write(sd):                              # what the student writes from the r
     w = dict(winter, SD=sd)
     return {k: '%s athletes are %s' % ('Summer' if summer[k] > w[k] else 'Winter', v) for k, v in rule.items()}
 # the mark scheme's two E1F, written by hand: Summer taller on average; Winter heights more varied (Summer less varied)
-want = {'mean': 'Summer athletes are higher on average', 'SD': 'Winter athletes are more varied (spread)'}
+want = {'mean': 'Summer athletes are higher on average', 'SD': 'Winter athletes are more spread'}
 for sd in (math.sqrt(2.81 / 39), math.sqrt(2.81 / 40)):
-    check('Q18(d) E1F E1F: 1.78 > 1.73 and %.3f > 0.23: Summer higher on average, Winter more varied, as the mark scheme'
+    check('Q18(d) E1F E1F: 1.78 > 1.73 and %.3f > 0.23: Summer higher on average, Winter more spread, as the mark scheme'
           % sd, write(sd) == want,
           '-> %r' % write(sd))
 said_cmp = [rule.get('mean', ''), rule.get('SD', '')]
@@ -721,6 +984,9 @@ check('Jun22 Q11: STANDARD, the Normal row (row %d), EXE: N(mu, sigma^2), sigma^
       all(l in std for l in (NORMAL, NRM2, NRM3)), '-> %r' % std)
 check('Jun22 Q11 the novice\'s keys: HOME CATALOG STANDARD, the Normal row, EXE: the same lines', NORMAL in home_rows and
       all(l in std_home for l in (NORMAL, NRM2, NRM3)), '-> %r %r' % (home_rows, std_home))
+for word, seen in (('STANDARD', std_down), ('DEVIATION', dev_down)):
+    check('Jun22 Q11 the keys as played: HOME CATALOG %s DOWN EXE: the Normal row\'s lines, none of the sums row\'s' % word,
+          all(l in seen for l in (NORMAL, NRM2, NRM3)) and not any(l in seen for l in (SUMS, SUMS2, SUMS3)), '-> %r' % seen)
 check('+ off: STANDARD DOWN EXE draws no Normal line', not any(n in t for t in off4 for n in (NRM2, NRM3, 'Search')),
       '-> %r' % off4)
 # the screen's N(...) lined up with the question's, place by place; what each place is, read from the same line
@@ -889,20 +1155,29 @@ check('ONE, ON: the row is not listed (the "one-to-one" route to inverse() as be
       '-> %r %r' % (lists['ONE'], lists['ON']))
 check('+ off: ATLEAST EXE draws no row or line', not any(n in t for t in off8 for n in (ALO, ALO2, ALO3, 'Search')),
       '-> %r' % off8)
-q13 = 'There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins'
+q13 = ('There are two types of coins in a money box: 20% are bronze coins, 80% are silver coins. Craig takes out a coin at'
+       ' random and places it back in the money box. Craig then takes out a second coin at random.')
 pb, ps = (Fraction(int(v), 100) for v in re.findall(r'(\d+)% are', q13))
-# what the student writes: "both" from the Independent events row (#28), its P(A), P(B) = one coin's chance each
-got = pops[[w for w, _ in POP].index('BOTH')]
-rule = next((l.removesuffix(SOON).split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
-both = lambda p: eval(rule.replace('P(A)', repr(p)).replace('P(B)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction}) if rule else None
+# (a), what the student writes, from the screen after SAME EXE alone: "places it back" is the put-back line's case, so
+# both bronze is P(A) x P(A) with A = bronze (one coin's chance), both silver the same with A = silver
+got = pops[[w for w, _ in POP].index('SAME')]
+put = next((l for l in got if l.startswith('Put back: P(both A) = ')), '')
+rule = put.split(' = ', 1)[1] if put else ''
+both = lambda p: eval(rule.replace('P(A)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction}) if rule else None
 bb, ss = both(pb), both(ps)
-check('Jun23 Q13(a) M1: P(both bronze) = 0.2 %s 0.2 = 0.04, P(both silver) = 0.8 %s 0.8 = 0.64 (the Independent events row)'
-      % (TIMES, TIMES), (pb, ps) == (Fraction(1, 5), Fraction(4, 5)) and (bb, ss) == (Fraction('0.04'), Fraction('0.64')),
-      '-> %r' % ((bb, ss),))
-# the row's lines as the screen says them after ATLEAST EXE; A = bronze, B = silver (the question's two types)
+check('Jun23 Q13(a) M1: "places it back", so the row\'s "%s" gives P(both bronze) = 0.2 %s 0.2 = 0.04, P(both silver) = 0.8'
+      ' %s 0.8 = 0.64' % (put, TIMES, TIMES), 'places it back' in q13 and rule == 'P(A) %s P(A)' % TIMES
+      and (pb, ps) == (Fraction(1, 5), Fraction(4, 5)) and (bb, ss) == (Fraction('0.04'), Fraction('0.64')), '-> %r' % ((bb, ss),))
+# the Independent events row (BOTH, #28) says the same for two picks put back (independent): 0.2 x 0.2, 0.8 x 0.8
+got = pops[[w for w, _ in POP].index('BOTH')]
+irule = next((l.removesuffix(SOON).split(' = ', 1)[1] for l in got if l.startswith('P(A and B) = ')), '')
+ib = lambda p: eval(irule.replace('P(A)', repr(p)).replace('P(B)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction}) if irule else None
+check('Jun23 Q13: BOTH\'s Independent events row agrees with the put-back line (0.04, 0.64)', (ib(pb), ib(ps)) == (bb, ss) != (None, None),
+      '-> %r' % ((ib(pb), ib(ps)),))
+# the row's other lines as the screen says them after ATLEAST EXE; A = bronze, B = silver (the question's two types)
 got = pops[[w for w, _ in POP].index('ATLEAST')]
 same = next((l.split(': ', 1)[1] for l in got if l.startswith('Same type: ')), '')
-alo = next((l.split(' = ', 1)[1] for l in got if l.startswith('P(at least one A) = ')), '')
+alo = next((l.split(' = ', 1)[1].split(';')[0] for l in got if l.startswith('At least 1 = ')), '')
 val = lambda e, d: eval(functools.reduce(lambda e, kv: e.replace(*kv), ((k, repr(v)) for k, v in d.items()), e)
                         .replace(DIV, '/'), {'Fraction': Fraction}) if e and None not in d.values() else None
 pa = val(same, {'P(both A)': bb, 'P(both B)': ss})
@@ -913,10 +1188,10 @@ P2 = lambda f: Fraction(sum(map(f, picks)), len(picks))
 check('Jun23 Q13(a) A1: same type = P(both A) + P(both B) = 0.04 + 0.64 = 0.68 = 17/25, as counting 100 picks',
       same == 'P(both A) + P(both B)' and pa == Fraction(17, 25) == P2(lambda p: p[0] == p[1]) and float(pa) == 0.68,
       '-> %r = %r' % (same, pa))
-# (b): "no bronze" of two coins is both silver (two types); counting says the same
-pn = val(alo, {'P(no A)': ss})
-check('Jun23 Q13(b) M1: P(at least one bronze) = 1 - P(no bronze) = 1 - 0.64 = 0.36, as counting 100 picks',
-      alo == '1 - P(no A)' and P2(lambda p: 'B' not in p) == ss and pn == Fraction(9, 25) == P2(lambda p: 'B' in p),
+# (b): the label's "1 - P(none)"; no bronze of two coins is both silver (two types), the put-back line's 0.64; counting agrees
+pn = val(alo, {'P(none)': ss})
+check('Jun23 Q13(b) M1: P(at least one bronze) = 1 - P(none) = 1 - P(both silver) = 1 - 0.64 = 0.36, as counting 100 picks',
+      alo == '1 - P(none)' and P2(lambda p: 'B' not in p) == ss and pn == Fraction(9, 25) == P2(lambda p: 'B' in p),
       '-> %r = %r' % (alo, pn))
 # then the Conditional row (#14): A = both bronze, B = at least one bronze; both bronze is inside at least one bronze, so
 # P(A and B) is P(both bronze) (counting: the pairs in both are the both-bronze pairs)
@@ -927,13 +1202,27 @@ both_in = P2(lambda p: p == ('B', 'B') and 'B' in p) == bb
 check('Jun23 Q13(b) A1: P(both bronze given at least one) = 0.04 %s 0.36 = 1/9 = 0.111, as counting (4 of 36 picks)' % DIV,
       both_in and pg == Fraction(1, 9) == Fraction(sum(p == ('B', 'B') for p in picks), sum('B' in p for p in picks))
       and round(float(pg), 2) == 0.11, '-> %r = %r' % (cond, pg))
-# both lines in general, by counting: at least one in A = all - none in A, for every event A of a 6-outcome space and two
-# or three picks; same type = the "both" cases added, for random two-type boxes, put back or not
+# what the novice types in Calculate from HOME: the lines with the question's numbers put in (one coin's chance as a decimal)
+dec = {pb: '0.2', ps: '0.8'}
+pick2 = lambda p: rule.replace('P(A)', dec[p]).replace(' ', '') if rule else ''
+expr_a = same.replace('P(both A)', pick2(pb)).replace('P(both B)', pick2(ps)).replace(' ', '') if same else ''
+expr_b = alo.replace('P(none)', pick2(ps)).replace(' ', '') if alo else ''
+expr_c = cond.replace('P(A and B)', pick2(pb)).replace('P(B)', '(' + expr_b + ')').replace(' ', '') if cond and expr_b else ''
+CK = {'.': 'DOT', '+': 'PLUS', '-': 'MINUS', TIMES: 'MUL', DIV: 'DIV', '(': 'LPAR', ')': 'RPAR'}
+calc = lambda e: [t for x, y, t in run('HOME OK ' + ' '.join(CK.get(ch, ch) for ch in e) + ' EXE', maths=True)
+                  if re.fullmatch(r'\d*\.\d+', t)] if e else []
+for name, e, want in (('(a) same type', expr_a, Fraction(17, 25)), ('(b) at least one bronze', expr_b, Fraction(9, 25)),
+                      ('(b) both bronze given at least one', expr_c, Fraction(1, 9))):
+    got = calc(e)
+    check('Jun23 Q13%s: %s typed in Calculate from HOME = %s (%s)' % (name, e, got[-1] if got else '?', want),
+          bool(got) and abs(float(got[-1]) - float(want)) < 1e-9, '-> %r' % got)
+# the lines in general, by counting: at least one in A = 1 - none in A, for every event A of a 6-outcome space and two or
+# three picks; same type = the "both" cases added, for random two-type boxes, put back or not
 seqs = {k: list(product(range(6), repeat=k)) for k in (2, 3)}
 ok_alo = bool(alo) and all(Fraction(sum(any(i in A for i in q) for q in seqs[k]), 6 ** k) ==
-                           val(alo, {'P(no A)': Fraction(sum(all(i not in A for i in q) for q in seqs[k]), 6 ** k)})
+                           val(alo, {'P(none)': Fraction(sum(all(i not in A for i in q) for q in seqs[k]), 6 ** k)})
                            for k in (2, 3) for A in subsets)
-rnd, ok_same = random.Random(13), bool(same)
+rnd, ok_same, ok_put, bad_kept = random.Random(13), bool(same), bool(rule), 0
 for _ in range(60):
     na, nb = rnd.randint(1, 9), rnd.randint(1, 9)
     box = 'A' * na + 'B' * nb
@@ -941,8 +1230,14 @@ for _ in range(60):
         pr = [(i, j) for i in range(len(box)) for j in range(len(box)) if back or i != j]
         cnt = lambda f: Fraction(sum(f(box[i], box[j]) for i, j in pr), len(pr))
         ok_same &= val(same, {'P(both A)': cnt(lambda x, y: x == y == 'A'), 'P(both B)': cnt(lambda x, y: x == y == 'B')}) == cnt(lambda x, y: x == y)
-check('counting: P(at least one A) = 1 - P(no A) for every A on 6 outcomes, 2 and 3 picks; same type = P(both A) + P(both B)'
+        # "Put back: P(both A) = P(A) x P(A)": holds for every box put back, and for none kept out (why the line says it)
+        holds = all(both(Fraction(box.count(t), len(box))) == cnt(lambda x, y: x == y == t) for t in 'AB') if rule else False
+        if back: ok_put &= holds
+        else: bad_kept += not holds
+check('counting: P(at least 1) = 1 - P(none) for every A on 6 outcomes, 2 and 3 picks; same type = P(both A) + P(both B)'
       ' on 60 random two-type boxes, put back or not', ok_alo and ok_same)
+check('counting: the put-back line P(both A) = P(A) %s P(A) holds on all 60 boxes put back, and on none of them when the'
+      ' first coin is kept out (%d of 60 differ)' % (TIMES, bad_kept), ok_put and bad_kept == 60)
 # 14. Jun24 Q13: "The shaded region on one of the Venn diagrams below represents (A u C) n B. Identify this Venn diagram."
 # Mark scheme B1: the bottom left box (the modified paper's third diagram). Q18: "the table of probabilities below": G and H
 # 0.21, G and H' 0.18, G' and H 0.07, G' and H' 0.54. (a)(ii) "Find P[(G n H)']": M1 1 - P(G n H) or 0.07 + 0.18 + 0.54,
@@ -1386,7 +1681,7 @@ bw_ppy = statistics.NormalDist(float('%.10g' % bw_mu), float('%.10g' % bw_sg)).c
 check('Jun19 Q17(b)(ii) from HOME: Normal (X<=) 35 with (a)\'s mu = %.10g, sigma = %.10g gives P(X<=35) = %s (python NormalDist:'
       ' %.10f; the mark scheme\'s FT range for (c) is p in (0.31, 0.37))' % (bw_mu, bw_sg, bw_p, bw_ppy),
       bw_p == '%.10f' % bw_ppy and 0.31 < bw_ppy < 0.37, '-> %r' % bw_qb)
-check('Jun19 Q17(c) line 1\'s "x out of n" takes the question\'s 3 out of a batch of 13 to Distribution > Binomial (HOME 3, the'
+check('Jun19 Q17(c) line 1\'s "x out of n" takes the question\'s 3 out of a batch of 13 to the label\'s Binomial (HOME 3, the'
       ' first row): fields x and Numtrial, default tail (X<=), as "no more than 3" is', bw_fill == {'x': '3', 'n': '13'}
       and all(l in bw_form for l in ('Binomial', 'x', 'Numtrial', 'p', '(X\x10)')), '-> %r %r' % (bw_m and bw_m.groups(), bw_form))
 bw_bcdf = lambda n, p, k: sum(math.comb(n, i) * p**i * (1 - p)**(n - i) for i in range(k + 1))
@@ -1395,7 +1690,7 @@ bw_w = bw_bcdf(13, Fraction(bw_p), 3) if bw_p else None
 check('Jun19 Q17(c) M1 A1 from HOME: x=3, Numtrial=13, p=%s gives P(X<=3)=%s (python math.comb with that p: %.10f; with the full'
       ' p %.10f; the mark scheme\'s 0.294, FT [0.23, 0.39])' % (bw_p, bw_v, bw_w or 0, bw_bcdf(13, statistics.NormalDist(bw_mu, bw_sg).cdf(35), 3)),
       bw_w is not None and bw_v == '%.10f' % bw_w and 0.23 <= bw_w <= 0.39 and round(float(bw_w), 3) == 0.294, '-> %r' % bw_res)
-check('Jun19 Q17(c) line 2\'s TOOLS > Conditions: X~B(13, %s) and "1. A fixed number of trials, n=13": the M1\'s model, the'
+check('Jun19 Q17(c) line 1\'s TOOLS > Conditions: X~B(13, %s) and "1. A fixed number of trials, n=13": the M1\'s model, the'
       ' line\'s n is the form\'s Numtrial' % bw_p, bw_p and 'X~B(13, %s)' % bw_p in bw_cond and '1. A fixed number of trials, n=13' in bw_cond,
       '-> %r' % bw_cond)
 # 23. Jun19 Q13: Patrick has 30 attempts at a trick each day, P(falls off) = 0.2 each time, B(30, 0.2). "(c) Patrick has 30
@@ -1499,7 +1794,7 @@ H0 = 'H\xe5\xd0'                                   # H with Casio's subscript 0,
 check('Jun19 Q16(c) the novice\'s keys: HOME CATALOG LEVEL (the question\'s "10%% significance level") EXE: "%s / %s / %s"'
       % (HYP, HYP2, HYP3), all(l in lv_home for l in (HYP, HYP2, HYP3)), '-> %r' % lv_home)
 check('Jun19 Q16(c) from HOME, SIGNIFICAN EXE: the same lines, line 2 names the level\'s place: "%s"' % HYP3,
-      all(l in sig_home for l in (HYP, HYP2, HYP3)) and (lv_test, lv_place) == (HYP, 'Assumptions'), '-> %r' % sig_home)
+      all(l in sig_home for l in (HYP, HYP2, HYP3)) and (lv_test, lv_place) == (HYP, 'Which Test?'), '-> %r' % sig_home)
 lv_z = (80.4 - 78.9) / (25.0 / math.sqrt(918))            # (b)'s numbers; mu not= 78.9, two tails
 lv_p = 2 * (1 - statistics.NormalDist().cdf(lv_z))
 lv_scr = {l.split('=')[0]: l.split('=', 1)[1] for l in lv_res if re.fullmatch(r'[zp]=-?\d+\.\d+', l)}
@@ -1509,16 +1804,29 @@ check('Jun19 Q16(c) from HOME as lines 1 and 2 say: Statistics, Setup tab, top r
                                           '%g' % float(lv_lvl), lv_k, lv_scr.get('z'), lv_scr.get('p'), '%g' % float(lv_lvl), lv_z, lv_p),
       lv_lvl == Fraction(1, 10) and abs(float(lv_scr.get('z', 0)) - lv_z) < 5e-9 and abs(float(lv_scr.get('p', 1)) - lv_p) < 5e-9
       and lv_p < lv_lvl and 'Reject H0' in lv_res, '-> %r' % lv_res)
-check('Jun19 Q16(c): the place line 2 names, %s, is on the Results tab\'s TOOLS (%r), not the Setup tab\'s (%r)'
-      % (lv_place, lv_tools, lv_set_tools), lv_place and lv_place in lv_tools and lv_place not in lv_set_tools)
-lv_after = lv_ass[lv_ass.index('Significance level:') + 1:] if 'Significance level:' in lv_ass else []
-# line 6 only: it wraps, so join up to the next numbered line or heading (the statnotes stack's #20 puts
-# "If a different sample were used:" / "7. ..." straight after it)
-lv_end = next((k for k, l in enumerate(lv_after) if k and (re.match(r'\d+\. ', l) or l.endswith(':'))), len(lv_after))
-lv_line = re.sub(r' +', ' ', ' '.join(lv_after[:lv_end])).strip()        # the line wraps after "when it is"
+check('Jun19 Q16(c): the place line 2 names, %s, is on the Setup tab\'s TOOLS (%r), where (c) has no numbers: the default form'
+      ' run gives "No data"' % (lv_place, lv_set_tools), lv_place and lv_place in lv_set_tools and 'No data' in lv_nodata,
+      '-> %r' % lv_nodata)
+def lv_level_line(page):
+    """the line after "Significance level:", joined up to the next numbered line or heading (it wraps after "when it is";
+    on Assumptions the statnotes stack's #20 puts "If a different sample were used:" / "7. ..." straight after it)"""
+    after = page[page.index('Significance level:') + 1:] if 'Significance level:' in page else []
+    end = next((k for k, l in enumerate(after) if k and (re.match(r'\d+\. ', l) or l.endswith(':'))), len(after))
+    return re.sub(r' +', ' ', ' '.join(after[:end])).strip()
 lv_ms = 'There is a 10% chance of rejecting null hypothesis in error'
-check('Jun19 Q16(c) E1 E1 from HOME: Results tab TOOLS > %s, PGDOWN: "Significance level: / %s": the mark scheme\'s "%s" (its'
-      ' %d%% the question\'s, H0 the null hypothesis, "when it is true (in error)" the Type I error)' % (lv_place, lv_line, lv_ms, lv_pc),
+lv_wline = lv_level_line(lv_wt)
+lv_wfill = re.sub(r'^\d+\. ', '', lv_wline).replace('__', str(lv_pc))       # the question's 10 in the blanks
+check('Jun19 Q16(c) E1 E1 from HOME with no data: Setup tab TOOLS > %s > %s (the question\'s "mean", row %d): "Significance'
+      ' level: / %s"; with the question\'s %d in the blanks "%s", the mark scheme\'s "%s" (H0 the null hypothesis, "when it is'
+      ' true (in error)" the Type I error); a blank, not the form\'s Level (0.05)'
+      % (lv_place, lv_wrows[lv_wk] if lv_wk >= 0 else None, lv_wk + 1, lv_wline, lv_pc, lv_wfill, lv_ms),
+      lv_wt[:2] == ['Which Test?', '1-Sample Z Test'] and re.fullmatch(r'\d+\. __%: a __% chance of rejecting ' + H0
+                                                                       + r' when it is true \(in error\)', lv_wline)
+      and lv_wfill == '%d%%: a %d%% chance of rejecting %s when it is true (in error)' % (lv_pc, lv_pc, H0)
+      and '%d%% chance of rejecting' % lv_pc in lv_ms and lv_ms.endswith('in error'), '-> %r %r' % (lv_wrows, lv_wt))
+lv_line = lv_level_line(lv_ass)
+check('Jun19 Q16(c) after the run, the same sentence with the level put in: Results tab TOOLS > Assumptions (%r), PGDOWN:'
+      ' "Significance level: / %s": the mark scheme\'s "%s" (its %d%% the question\'s)' % (lv_tools, lv_line, lv_ms, lv_pc),
       lv_ass[:1] == ['Assumptions'] and lv_line == '6. %d%%: a %d%% chance of rejecting %s when it is true (in error)' % (lv_pc, lv_pc, H0)
       and '%d%% chance of rejecting' % lv_pc in lv_ms and lv_ms.endswith('in error'), '-> %r' % lv_ass)
 check('+ off: LEVEL EXE draws no row or line', not any(n in t for t in off20 for n in (HYP, HYP2, HYP3, 'Search')), '-> %r' % off20)
@@ -1554,4 +1862,522 @@ check('Jun19 Q10 cross-check from HOME: the crosses in Statistics, 2-Variable, T
       q10_com[:1] == ['Comment: Correlation'] and q10_cr and abs(float(q10_cr) - q10_r) < 5e-5
       and any(l.endswith('Strong negative correlation') for l in q10_com), '-> %r' % q10_com[:4])
 check('+ off: CORRELATIO EXE draws no row or line', not any(n in t for t in off21 for n in (PMCC, PMCC2, PMCC3, 'Search')), '-> %r' % off21)
+# 27. Nov21 Q14: "A and B are two events such that P(A n B) = 0.1, P(A' n B') = 0.2, P(B) = 2P(A). (a) Find P(A)": B1 uses
+# P(A u B) = P(A) + P(B) - P(A n B) with 0.1 in, B1 uses P(A u B) = 0.8, M1 puts P(B) = 2P(A) in, A1 P(A) = 0.3. "(b) Find
+# P(B | A)": M1 0.1 / their P(A), A1F 1/3 (0.3 recurring allowed, not 0.33...). "(c) Determine if A and B are independent
+# events": R1 0.3 x 0.6 = 0.18 not= 0.1. Written by hand from the paper (page 20) and the mark scheme; the student's working
+# below uses only what the screens say
+check('Nov21 Q14 the novice\'s keys: HOME CATALOG EVENTS lists Independent events, the Venn row, then the row (row %d); DOWN to'
+      ' the Venn row EXE and to the row EXE: their labels and lines' % (q14_ev.index(ORR) + 1 if ORR in q14_ev else 0),
+      q14_ev[:3] == [INDEP, VSYM, ORR] and all(l in q14_venn for l in (VSYM, VSYM2, VSYM3))
+      and all(l in q14_home for l in (ORR, ORR2, ORR3)), '-> %r %r %r' % (q14_ev, q14_venn, q14_home))
+check('Nov21 Q14 HOME CATALOG UNION: the Venn row first, the row second (row %d), DOWN EXE: the same lines'
+      % (q14_un.index(ORR) + 1 if ORR in q14_un else 0), q14_un[:2] == [VSYM, ORR] and all(l in q14_union for l in (ORR, ORR2, ORR3)),
+      '-> %r %r' % (q14_un, q14_union))
+check('+ off: NEITHER EXE draws no row or line', not any(n in t for t in off22 for n in (ORR, ORR2, ORR3, 'Search')), '-> %r' % off22)
+# the givens in the screen's words: the paper's cap (U+2229) is Casio's E6 C4, which the Venn row calls "and"; A' as printed
+q14_say = lambda e: e.replace('∩', ' %s ' % sym.get(CAP, '?')).replace('∪', ' %s ' % sym.get(CUP, '?'))
+q14_giv = {q14_say(k): F(v) for k, v in (('P(A∩B)', '0.1'), ("P(A'∩B')", '0.2'))}
+check('Nov21 Q14 the givens in the Venn row\'s words: P(A n B) = "P(A and B)", P(A\' n B\') = "P(A\' and B\')", as the row\'s lines'
+      ' write them', sorted(q14_giv) == sorted(['P(A and B)', "P(A' and B')"]) and 'P(A and B)' in ORR2 and "P(A' and B')" in ORR3,
+      '-> %r' % q14_giv)
+# (a): line 2 (its words after the last ": " say what it is) with the given put in, then line 1 with P(A and B) and that value
+q14_l2 = next((l.split(' = ', 1) for l in q14_home if l.startswith('P(A or B) = P(')), ['', ''])
+q14_l3 = next((l.split(' = ', 1) for l in q14_home if l.startswith('P(A or B) = 1')), ['', ''])
+q14_rhs3, q14_what = q14_l3[1].rsplit(': ', 1) if ': ' in q14_l3[1] else (q14_l3[1], '')
+q14_or = val(q14_rhs3, q14_giv) if q14_rhs3 else None
+q14_w1 = '%g = %s' % (q14_or, q14_l2[1].replace('P(A and B)', '%g' % q14_giv['P(A and B)'])) if q14_or is not None and q14_l2[1] else ''
+check('Nov21 Q14(a) B1 B1: line 2, %s: P(A or B) = 1 - 0.2 = 0.8; line 1 with 0.1: "0.8 = P(A) + P(B) - 0.1" (the mark scheme\'s'
+      ' P(A u B) = 0.8 and its rule with 0.1 in)' % q14_what, q14_l2[0] == q14_l3[0] == 'P(A or B)' and q14_what == 'neither'
+      and q14_or == F(4, 5) and q14_w1 == '0.8 = P(A) + P(B) - 0.1', '-> %r %r' % (q14_or, q14_w1))
+# M1: the question's P(B) = 2P(A) put in; A1: the equation typed into Equation > Solver (HOME 2, its Solver row by its text),
+# P(A) written as the letter A (ALPHA XTT); the result's A=... line
+q14_w2 = q14_w1.replace('P(B)', '2P(A)')
+q14_eq = q14_w2.replace('P(A)', 'A').replace(' ', '')
+Q14K = {'.': 'DOT', '=': 'SHIFT LPAR', 'A': 'ALPHA XTT', '+': 'PLUS', '-': 'MINUS'}
+q14_keys = 'HOME 2' + ' DOWN' * (q14_eqmenu.index('Solver') if 'Solver' in q14_eqmenu else 0) + ' OK ' \
+           + ' '.join(Q14K.get(c, c) for c in q14_eq) + ' EXE NEXTTAB'
+q14_sol = bw_flat(run(q14_keys)) if q14_eq else []
+q14_pa = next((F(m.group(1)) for m in (re.fullmatch(r'A=(\d*\.?\d+)', l) for l in q14_sol) if m), None)
+# python, the mark scheme's other route (a Venn diagram): the four regions for P(A) = k/1000, A only P(A) - 0.1, B only
+# 2P(A) - 0.1, both 0.1; the P(A) whose regions are all >= 0 and leave 0.2 outside
+q14_py = [F(k, 1000) for k in range(1001) if F(k, 1000) - F(1, 10) >= 0 and 2 * F(k, 1000) - F(1, 10) >= 0
+          and 1 - (F(k, 1000) - F(1, 10)) - (2 * F(k, 1000) - F(1, 10)) - F(1, 10) == F(1, 5)]
+check('Nov21 Q14(a) M1 A1: "0.8 = P(A) + 2P(A) - 0.1"; typed from HOME into Equation > Solver (row %d) as %s: A=%s (python: only'
+      ' P(A) = 3/10 leaves 0.2 outside A and B)' % (q14_eqmenu.index('Solver') + 1 if 'Solver' in q14_eqmenu else 0, q14_eq, q14_pa),
+      q14_w2 == '0.8 = P(A) + 2P(A) - 0.1' and q14_pa == F(3, 10) and q14_py == [F(3, 10)]
+      and val(q14_l2[1], {'P(A and B)': F(1, 10), 'P(A)': q14_pa, 'P(B)': 2 * q14_pa}) == q14_or, '-> %r %r %r' % (q14_eq, q14_sol, q14_py))
+# (b): P(B | A) in the Venn row's words is "P(B given A)"; the Conditional row is written for A given B, so its A and B swap.
+# P(B and A) is the given P(A and B). Typed in Calculate from HOME, then Casio's FORMAT (the answer as a fraction)
+q14_b = 'P(B|A)'.replace(bar[0], ' %s ' % bar[1])
+q14_rule = next((l for l in given_home if l.startswith('P(A given B) = ')), '').translate(str.maketrans('AB', 'BA'))
+q14_lhs, q14_rhs = q14_rule.split(' = ', 1) if ' = ' in q14_rule else ('', '')
+q14_pb = val(q14_rhs, {'P(B and A)': q14_giv['P(A and B)'], 'P(A)': q14_pa}) if q14_lhs == q14_b else None
+q14_calc = [t for x, y, t in run('HOME OK 0 DOT 1 DIV 0 DOT 3 EXE', maths=True) if re.fullmatch(r'\d*\.\d+', t)]
+q14_frac = [t for x, y, t in run('HOME OK 0 DOT 1 DIV 0 DOT 3 EXE FORMAT', maths=True) if re.fullmatch(r'\(\d+\)%s\(\d+\)' % DIV, t)]
+check('Nov21 Q14(b) M1 A1F: P(B given A) = P(B and A) %s P(A) = 0.1 %s 0.3 = 1/3 (the Conditional row, A and B swapped; python'
+      ' 1/10 over 3/10); Calculate from HOME %s, FORMAT %s: the 1/3 the mark scheme wants' % (DIV, DIV, q14_calc, q14_frac),
+      q14_b == 'P(B given A)' and q14_rhs == 'P(B and A)%sP(A)' % DIV and q14_pb == F(1, 3) == F(1, 10) / F(3, 10)
+      and q14_calc and abs(float(q14_calc[-1]) - 1 / 3) < 1e-9 and q14_frac[-1:] == ['(1)%s(3)' % DIV], '-> %r %r' % (q14_rule, q14_pb))
+# (c): the Independent events row with P(A) from (a) and P(B) = 2P(A) (the question); the row's words for "not equal"
+q14_ind = next((l.removesuffix(SOON).split(' = ', 1) for l in indep_home if l.startswith('P(A and B) = ')), ['', ''])
+q14_prod = val(q14_ind[1].replace(TIMES, '*'), {'P(A)': q14_pa, 'P(B)': 2 * q14_pa}) if q14_pa is not None and q14_ind[1] else None
+q14_not = any('not equal' in l and l.endswith('not independent') for l in indep_home)
+q14_c = [t for x, y, t in run('HOME OK 0 DOT 3 MUL 0 DOT 6 EXE', maths=True) if re.fullmatch(r'\d*\.\d+', t)]
+check('Nov21 Q14(c) R1: P(A) %s P(B) = 0.3 %s 0.6 = 0.18 (Calculate from HOME: %s) not= P(A and B) = 0.1, so not independent'
+      ' (the row\'s words)' % (TIMES, TIMES, q14_c), q14_ind[0] == 'P(A and B)' and q14_prod == F(9, 50) and q14_c[-1:] == ['0.18']
+      and q14_prod != q14_giv['P(A and B)'] and q14_not, '-> %r %r' % (q14_ind, q14_prod))
+# counting: 10 equally likely outcomes in the four regions (A only 2, both 1, B only 5, neither 2)
+q14_out = [set(r) for r, n in (('A', 2), ('AB', 1), ('B', 5), ('', 2)) for _ in range(n)]
+q14_cnt = lambda f: F(sum(bool(f(o)) for o in q14_out), len(q14_out))
+check('counting 10 outcomes: P(A and B) = 1/10, P(A\' and B\') = 2/10, P(B) = 6/10 = 2 x 3/10, as the question; P(A or B) = 8/10,'
+      ' P(A) = 3/10, B in 1 of the 3 in A, 3/10 x 6/10 not= 1/10, as the lines give',
+      q14_cnt(lambda o: o == {'A', 'B'}) == q14_giv['P(A and B)'] and q14_cnt(lambda o: not o) == q14_giv["P(A' and B')"]
+      and q14_cnt(lambda o: 'B' in o) == 2 * q14_cnt(lambda o: 'A' in o) and q14_cnt(bool) == q14_or and q14_cnt(lambda o: 'A' in o) == q14_pa
+      and F(sum('B' in o for o in q14_out if 'A' in o), sum('A' in o for o in q14_out)) == q14_pb and q14_cnt(lambda o: 'A' in o) * q14_cnt(lambda o: 'B' in o) == q14_prod != F(1, 10),
+      '-> %r' % len(q14_out))
+# the two rows agree: line 1 with P(A and B) = 0 is Mutually exclusive's "P(A or B) = P(A) + P(B)" (Jun19 Q14(b), Jun23 Q11,
+# Jun25 Q19(a) use that row, found by MUTUALLY: checked above)
+q14_me = next((l.split(' = ', 1)[1] for l in mutex_home if l.startswith('P(A or B) = ')), '')
+check('Nov21 Q14 line 1 with P(A and B) = 0 gives Mutually exclusive\'s "P(A or B) = %s" (at P(A), P(B) = 0.2, 0.5 and 0.31, 0.6)' % q14_me,
+      q14_me and all(val(q14_l2[1], {'P(A and B)': F(0), 'P(A)': a, 'P(B)': b}) == val(q14_me, {'P(A)': a, 'P(B)': b})
+                     for a, b in ((F('0.2'), F('0.5')), (F('0.31'), F('0.6')))), '-> %r %r' % (q14_l2, q14_me))
+# 28. Nov21 Q11: "X ~ B(n, p). The mean value of X is 225. The variance of X is 144. Find p. Circle your answer: 0.36, 0.6, 0.64,
+# 0.8": B1 0.36 (np = 225, np(1 - p) = 144). Jun24 Q15 (X ~ B(48, 0.175): (a) the mean, (b) show that the variance is 6.93) and
+# Jun19 Q13(a) (B(30, 0.2): the mean, the variance) take the same route. Written by hand from the papers and mark schemes
+check('Nov21 Q11 the novice\'s keys: HOME CATALOG MEAN lists 1-Variable, the sums row (Jun24 Q14(b)), then the Binomial row; B'
+      ' (the question\'s B(n, p)) lists it fourth; DOWN to it, EXE: "%s / %s / %s"' % (BINOM, BINOM2, BINOM3),
+      q11_mr[:3] == [ONEVAR, SUMS, BINOM] and q11_br[3:4] == [BINOM]
+      and all(l in d for d in (q11_mean, q11_b) for l in (BINOM, BINOM2, BINOM3)), '-> %r %r %r %r' % (q11_mr, q11_br, q11_mean, q11_b))
+check('+ off: MEAN DOWN DOWN EXE draws no row or line', not any(n in t for t in off23 for n in (BINOM, BINOM2, BINOM3, 'Search')), '-> %r' % off23)
+# the route the lines name, from HOME: the label's app, its Binomial row, TOOLS, then line 1's Conditions; the line under 8
+q11_at = next((i for i, l in enumerate(q11_cond) if l.startswith('8. Variance np(1-p)=')), -1)
+q11_line = q11_cond[q11_at + 1].strip() if 0 <= q11_at < len(q11_cond) - 1 else ''
+check('Nov21 Q11 line 1\'s route from HOME: Distribution, Binomial (row %d), TOOLS, Conditions (row %d), PGDOWN: "7. Mean np=" and'
+      ' "8. Variance np(1-p)=", then "%s"' % (q11_dist.index('Binomial') + 1 if 'Binomial' in q11_dist else 0,
+      q11_tools.index('Conditions') + 1 if 'Conditions' in q11_tools else 0, q11_line),
+      any(l.startswith('7. Mean np=') for l in q11_cond) and q11_at >= 0 and q11_line.startswith('So 1-p=variance%smean' % DIV),
+      '-> %r' % q11_cond)
+# the line with the question's numbers put in for its words: 1-p first (0.64 is the printed wrong choice), then p
+q11_sub = lambda e: Fraction(eval(e.replace('variance', 'Fraction(144)').replace('mean', 'Fraction(225)').replace(DIV, '/'), {'Fraction': Fraction}))
+q11_parts = dict(p.split('=', 1) for p in q11_line.removeprefix('So ').split(', ')) if q11_line.count('=') == 2 else {}
+q11_q, q11_p = (q11_sub(q11_parts[k]) if k in q11_parts else None for k in ('1-p', 'p'))
+# python, from the stem alone: the printed choices whose n = 225/p is whole and gives np(1-p) = 144
+q11_ok = [c for c in ('0.36', '0.6', '0.64', '0.8') if (225 / Fraction(c)).denominator == 1 and 225 * (1 - Fraction(c)) == 144]
+check('Nov21 Q11 B1: the line with mean 225, variance 144: 1-p = 144 %s 225 = %s (0.64, the trap), p = 1 - 144 %s 225 = %s = 0.36,'
+      ' the mark scheme\'s answer and the only choice (python) with a whole n and np(1-p) = 144' % (DIV, q11_q, DIV, q11_p),
+      q11_q == Fraction(16, 25) and q11_p == Fraction(9, 25) and q11_ok == ['0.36'] and float(q11_p) == 0.36, '-> %r %r' % (q11_parts, q11_ok))
+# the answer back on the screen: n = 225 / 0.36 = 625 and 0.36 typed on the form give the question's mean and variance
+q11_n = 225 / Fraction('0.36')
+check('Nov21 Q11 checked from HOME: n = 225 / 0.36 = %s, p = 0.36 on the form: "7. Mean np=625%s0.36=225", "8. Variance'
+      ' np(1-p)=625%s0.36%s0.64=144" (python: %s, %s)' % (q11_n, TIMES, TIMES, TIMES, q11_n * Fraction('0.36'), q11_n * Fraction('0.36') * Fraction('0.64')),
+      q11_n == 625 and '7. Mean np=625%s0.36=225' % TIMES in q11_chk and '8. Variance np(1-p)=625%s0.36%s0.64=144' % (TIMES, TIMES) in q11_chk
+      and q11_n * Fraction('0.36') == 225 and q11_n * Fraction('0.36') * Fraction('0.64') == 144, '-> %r' % q11_chk)
+# 29. Nov21 Q16: "The discrete random variable X has the probability function P(X = x) = c(7 - 2x) for x = 0, 1, 2, 3; k for
+# x = 4; 0 otherwise, where c and k are constants. (a) Show that 16c + k = 1": M1 the probabilities in c (7c, 5c, 3c, c), R1
+# all five added to 1, 16c + k = 1. "(b) Given that P(X >= 3) = 5/8, find the values of c and k": M1 c + k = 5/8, A1 c = 1/40,
+# k = 3/5. Jun23 Q15(b): "The table shows the probability distribution of the number of previous owners, N" (0.14, 0.37, 0.9k,
+# 0.25, 0.4k, 1.7k, 0 for n = 0..5, 6 or more), "Find the value of P(1 <= N < 5)": M1 A1 k = 0.08, M1 A1 0.724. Written by
+# hand from the papers (Nov21 page 23, Jun23 page 22) and the mark schemes
+check('Nov21 Q16 the novice\'s keys: HOME CATALOG DISCRETE lists the row first, dtable() second (the typed command was the only'
+      ' row); EXE: "%s / %s / %s"' % (DTD, DTD2, DTD3), q16_rows[:2] == [DTD, DTABLE] and all(l in q16_home for l in (DTD, DTD2, DTD3)),
+      '-> %r %r' % (q16_rows, q16_home))
+check('Jun23 Q15(b) the novice\'s keys: HOME CATALOG DISTRIBUTI lists Normal, Binomial, the row (row %d), above dtable() (page 2 on'
+      ' the real OS, after Casio\'s ChiCD(), FCD()); DOWN to it, EXE: the same lines' % (q15_rows.index(DTD) + 1 if DTD in q15_rows else 0),
+      q15_rows[:3] == [NORMAL, BINOM, DTD] and all(l in q15_home for l in (DTD, DTD2, DTD3)), '-> %r %r' % (q15_rows, q15_home))
+check('+ off: DISCRETE EXE draws no row or line', not any(n in t for t in off24 for n in (DTD, DTD2, DTD3, 'Search')), '-> %r' % off24)
+# line 1's route: the label's app (HOME 3), the row by its number, the screen it names; line 2's words are the columns'
+# headings, and its letters are the questions' own (Jun23: one, k; Nov21: two, c and k)
+dt_cols = [t for x, y, t in sorted(dt_screen) if y == 51]
+dt_l = re.search(r'\(letters: (\w), or (\w) and (\w)\)$', DTD3 if DTD3 in q16_home else '')
+check('line 1\'s route from HOME: Distribution, row %d (DOWN x %d), OK: "%s", columns %r; line 2 names them and the letters %r'
+      % (dt_row, dt_row - 1, dt_name, dt_cols, dt_l and dt_l.groups()), dt_row == 9 and dt_name == 'Discrete (Table)'
+      and (0, 24, dt_name) in dt_screen and dt_cols == ['x', 'P(X=x)'] and DTD3.startswith(' and '.join(dt_cols) + ' (letters: ')
+      and dt_l is not None and dt_l.groups() == ('k', 'c', 'k'), '-> %r' % (dt_screen,))
+# (a): python, from the stem: P(X=x) = c(7 - 2x) for x = 0..3 is 7c, 5c, 3c, c; with k they add to 1
+q16_cs = [7 - 2 * x for x in range(4)]
+q16_sum = '+'.join(p for x, p in q16_tab) + '=1'
+q16_eq = '%dc+k=1' % sum(q16_cs)
+q16_s = [t for x, y, t in q16_res]
+check('Nov21 Q16(a) M1 R1 from HOME: the five P(X=x) typed as python gets them (%s), Find From 3: the Result "%s" (python: %s'
+      ' c, one k) and the Working "Total probability = 1: %s" / "So %s"' % (', '.join(p for x, p in q16_tab), q16_eq, ' + '.join(map(str, q16_cs)), q16_sum, q16_eq),
+      q16_eq == '16c+k=1' and q16_eq in q16_s and 'Total probability = 1: ' + q16_sum in q16_work and 'So ' + q16_eq in q16_work
+      and 'ERROR' not in ' '.join(q16_s), '-> %r %r' % (q16_s, q16_work))
+# (b) M1: P(X >= 3) = P(X=3) + P(X=4) in c and k (python: c(7 - 6) = c, and k), on the same screen
+q16_ge = '+'.join(['c' if q16_cs[3] == 1 else '%dc' % q16_cs[3], 'k'])
+check('Nov21 Q16(b) M1 on the same screen: "P(X%s3)" "=%s" (python: P(X=3) + P(X=4) = %s), and the Working says what to do with it:'
+      ' "%s"' % (GE, q16_ge, q16_ge, next((l for l in q16_work if l.startswith('then Equation')), '')),
+      'P(X%s3)' % GE in q16_s and q16_ge in q16_s and 'P(X%s3)=P(X=3)+P(X=4)' % GE in q16_work
+      and 'then Equation > Simultaneous (c as X, k as Y)' in q16_work, '-> %r %r' % (q16_s, q16_work))
+# (b) A1: the two equations the screen wrote, the second set to the question's 5/8, into Equation > Simultaneous from HOME
+# (its row by its text, 2 unknowns, a1 X + b1 Y = c1 row by row: c as X, k as Y as the Working says)
+lin = lambda e, v: int(re.search(r'(\d*)%s' % v, e).group(1) or 1) if re.search(r'(\d*)%s' % v, e) else 0
+q16_e1 = next((t for t in q16_s if re.fullmatch(r'\d*c\+\d*k=1', t)), '')
+q16_e2 = next((t for t in q16_s if re.fullmatch(r'\d*c\+\d*k', t)), '')
+q16_co = [lin(q16_e1, 'c'), lin(q16_e1, 'k'), F(1), lin(q16_e2, 'c'), lin(q16_e2, 'k'), F(5, 8)]
+q16_num = lambda v: ' '.join(str(F(v).numerator)) + ('' if F(v).denominator == 1 else ' FRAC ' + ' '.join(str(F(v).denominator)))
+q16_sim = bw_flat(run('HOME 2' + ' DOWN' * (q14_eqmenu.index('Simultaneous') if 'Simultaneous' in q14_eqmenu else 0) + ' OK OK '
+                      + ' EXE '.join(q16_num(v) for v in q16_co) + ' EXE EXE', maths=True))
+# python, from the stem alone: sum c(7 - 2x) + k = 1 and c(7 - 6) + k = 5/8 (Cramer's rule)
+q16_a, q16_b = (sum(q16_cs), 1, F(1)), (q16_cs[3], 1, F(5, 8))
+q16_det = q16_a[0] * q16_b[1] - q16_b[0] * q16_a[1]
+q16_c = (q16_a[2] * q16_b[1] - q16_b[2] * q16_a[1]) / q16_det
+q16_k = (q16_a[0] * q16_b[2] - q16_b[0] * q16_a[2]) / q16_det
+check('Nov21 Q16(b) A1 from HOME: %s and %s = 5/8 into Equation > Simultaneous: X=0.025, Y=0.6 (python from the stem: c = %s, k = %s,'
+      ' the mark scheme\'s 1/40 and 3/5)' % (q16_e1, q16_e2, q16_c, q16_k),
+      q16_co == [16, 1, 1, 1, 1, F(5, 8)] and (q16_c, q16_k) == (F(1, 40), F(3, 5)) and 'X%g' % q16_c in q16_sim and 'Y%g' % q16_k in q16_sim
+      and '(1)%s(40)' % DIV in q16_sim and q16_c * sum(q16_cs) + q16_k == 1, '-> %r %r' % (q16_co, q16_sim))
+# Jun23 Q15(b): python on the printed table: k from the total 1, then P(N = 1) to P(N = 4)
+q15_k = (1 - sum(F(p) for x, p in q15_tab if 'k' not in p)) / sum(F(p[:-1]) for x, p in q15_tab if 'k' in p)
+q15_p = sum(F(p[:-1]) * q15_k if 'k' in p else F(p) for x, p in q15_tab if 1 <= x < 5)
+check('Jun23 Q15(b) M1 A1 M1 A1 from HOME: the table typed (n 0..6), Find %s (shape %d by its text), 1, 5, FORMAT: k=%g,'
+      ' P(1%sX<5)=P(1%sX%s4) = %g (python: k = %s, %s; the mark scheme\'s 0.08, 0.724)' % ('P(From%sX<To)' % LE, q15_pick, q15_k, LE, LE, LE, q15_p, q15_k, q15_p),
+      (q15_k, q15_p) == (F(2, 25), F(181, 250)) and 'k=%g' % q15_k in q15_res and 'P(1%sX<5)=P(1%sX%s4)' % (LE, LE, LE) in q15_res
+      and '%g' % q15_p in q15_res, '-> %r %r' % (q15_shapes, q15_res))
+# 30. Nov21 Q18: "(a) The weight, X grams, of jam in a jar can be modelled as a normal variable with mean 372 and a standard
+# deviation of 3.5. (i) Find the probability that the weight of jam in a jar is equal to 372 grams." B1 0. "(b) The weight,
+# Y grams, of marmalade in a jar can be modelled as a normal variable with mean mu and standard deviation sigma. (i) Given that
+# P(Y < 346) = 0.975, show that 346 - mu = 1.96 sigma" (z = 1.96); "(ii) Given also that P(Y < 336) = 0.14, find mu and sigma"
+# B1 z = -1.08 (AWFW [-1.1, -1.08]), A1 sigma 3.29 (AWRT 3.3), A1 mu 340 (AWRT). Jun19 Q17 (brownies, X ~ N(mu, sigma^2)): "10%
+# of the brownies have a mass less than 30 grams. 80% of the brownies have a mass greater than 32.5 grams. (a) Find the mean
+# and standard deviation of X" B1 z AWFW [-1.29, -1.28] or [-0.85, -0.84], A1 sigma AWFW (5.2, 5.9), A1 mu AWFW (37.1, 37.5);
+# "(b)(i) Find P(X not= 35)" B1 1. Jun23 Q14: "may be modelled by a normal distribution with mean 24 500 kg and standard
+# deviation 5 200 kg. (a) State the probability that the mass ... on any given day is not equal to 24 500 kg." B1 1.
+# Written by hand from the papers and the mark schemes; python's statistics.NormalDist
+check('Nov21 Q18(a)(i), Jun19 Q17(b)(i) the novice\'s keys: HOME CATALOG NORMAL lists Normal first and the row on page 1 (row %d;'
+      ' the real OS has Casio\'s Norm() between), DOWN to it by its index, EXE: "%s / %s / %s"'
+      % (ntl_rows.index(NTL) + 1 if NTL in ntl_rows else 0, NTL, NTL2, NTL3),
+      ntl_rows[:1] == [NORMAL] and NTL in ntl_rows and all(l in ntl_home for l in (NTL, NTL2, NTL3)),
+      '-> %r %r' % (ntl_rows, ntl_home))
+check('Jun23 Q14(a) the novice\'s keys: HOME CATALOG NOTEQUAL (the question\'s "not equal") EXE: the same three lines',
+      all(l in neq_home for l in (NTL, NTL2, NTL3)), '-> %r' % neq_home)
+check('+ off: NOTEQUAL EXE draws no row or line', not any(n in t for t in off25 for n in (NTL, NTL2, NTL3, 'Search')), '-> %r' % off25)
+# line 1's two values, read from what is drawn
+nt_m = next((m for m in (re.fullmatch(r'Conditions: P\(X=a\) = (\d+), P\(X%sa\) = (\d+)' % NE, l) for l in ntl_home) if m), None)
+nt_eq, nt_ne = (int(nt_m.group(1)), int(nt_m.group(2))) if nt_m else (None, None)
+# python: a Normal's P(a - h < X < a + h) goes to 0 with h (less than 2h x the peak density), so P(X = a) = 0, P(X not= a) = 1
+nt_lim = lambda d, a: [d.cdf(a + h) - d.cdf(a - h) for h in (1e-2, 1e-4, 1e-6)]
+nt_j, nt_b, nt_c = statistics.NormalDist(372, 3.5), statistics.NormalDist(bw_mu, bw_sg), statistics.NormalDist(24500, 5200)
+nt_zero = lambda d, a: all(0 <= v < 2 * h / (d.stdev * math.sqrt(2 * math.pi)) + 1e-12 for v, h in zip(nt_lim(d, a), (1e-2, 1e-4, 1e-6)))
+check('Nov21 Q18(a)(i) B1: "equal to 372" with line 1\'s P(X=a) = %s gives P(X=372) = 0 (python: P(372-h < X < 372+h) = %s ->'
+      ' 0; the mark scheme\'s 0)' % (nt_eq, ', '.join('%.3g' % v for v in nt_lim(nt_j, 372))), nt_eq == 0 and nt_zero(nt_j, 372), '-> %r' % ntl_home)
+check('Jun19 Q17(b)(i) B1: P(X%s35) with line 1\'s P(X%sa) = %s is 1 (python with (a)\'s mu, sigma: 1 - P(35-h < X < 35+h) = %s'
+      ' -> 1; the mark scheme\'s 1)' % (NE, NE, nt_ne, ', '.join('%.6g' % (1 - v) for v in nt_lim(nt_b, 35))),
+      nt_ne == 1 and nt_eq == 0 and nt_zero(nt_b, 35), '-> %r' % ntl_home)
+check('Jun23 Q14(a) B1: "not equal to 24 500 kg" with line 1 from NOTEQUAL is 1 (python: N(24500, 5200^2), 1 - P(24500-h < X <'
+      ' 24500+h) -> 1; the mark scheme\'s 1)', NTL2 in neq_home and nt_ne == 1 and nt_zero(nt_c, 24500), '-> %r' % neq_home)
+# Nov20 Q17: "The lifetime of Zaple smartphone batteries, X hours, is normally distributed with mean 8 hours and standard
+# deviation 1.5 hours. (a)(i) Find P(X not= 8)" B1 1. Written by hand from the paper and the mark scheme
+check('Nov20 Q17(a)(i) the novice\'s keys: HOME CATALOG NORMALLY (the stem\'s "normally distributed") lists Normal first and the'
+      ' row second, DOWN EXE: "%s / %s / %s"' % (NTL, NTL2, NTL3),
+      nly_rows[:2] == [NORMAL, NTL] and all(l in nly_home for l in (NTL, NTL2, NTL3)), '-> %r %r' % (nly_rows, nly_home))
+nly_m = next((m for m in (re.fullmatch(r'Conditions: P\(X=a\) = (\d+), P\(X%sa\) = (\d+)' % NE, l) for l in nly_home) if m), None)
+nt_z = statistics.NormalDist(8, 1.5)
+check('Nov20 Q17(a)(i) B1: P(X%s8) with line 1\'s P(X%sa) = %s (from NORMALLY) is 1 (python: N(8, 1.5^2), 1 - P(8-h < X < 8+h) = %s'
+      ' -> 1; the mark scheme\'s 1)' % (NE, NE, nly_m.group(2) if nly_m else '?', ', '.join('%.6g' % (1 - v) for v in nt_lim(nt_z, 8))),
+      bool(nly_m) and int(nly_m.group(2)) == 1 and int(nly_m.group(1)) == 0 and nt_zero(nt_z, 8), '-> %r' % nly_home)
+check('the lines\' items %r are Normal\'s TOOLS items (%s: HOME 3, row %d, TOOLS %r)' % (nt_items, nt_app, nt_dist.index(nt_app) + 1 if nt_app in nt_dist else 0, nt_tools),
+      nt_app == 'Normal' and all(i in nt_tools for i in nt_items) and len(nt_items) == 3, '-> %r' % nt_tools)
+check('line 1\'s route from HOME: Normal with Nov21\'s 372, 3.5, TOOLS > %s: "X~N(372, 3.5%s)" and the same fact (P(X=a)=0 and'
+      ' P(X%sa)=1)' % (nt_items[0], SQ2, NE), 'Conditions: Normal' in nt_cond and 'X~N(372, 3.5%s)' % SQ2 in nt_cond
+      and any('P(X=a)=0 and P(X%sa)=1' % NE in l for l in nt_cond2), '-> %r %r' % (nt_cond, nt_cond2))
+# Jun19 Q17(a): python, P(X < 30) = 0.1 and P(X > 32.5) = 0.8 (so P(X < 32.5) = 0.2): bw_mu, bw_sg above
+nt_val = lambda res, name: next((float(m.group(1)) for m in (re.fullmatch(r'%s=(-?[\d.]+)' % re.escape(name), l.replace('\x87', '-')) for l in res) if m), None)
+nt_mu17, nt_sg17 = nt_val(nt_q17, MU), nt_val(nt_q17, SG)
+check('Jun19 Q17(a) B1 M1 M1 A1 M1 A1 A1 from HOME: line 2\'s %s (TOOLS row %d), 30, P(X<x)=0.1, 32.5, "%s" (row %d) 0.8: mu=%s, sigma=%s'
+      ' (python NormalDist: %.10g, %.10g; the mark scheme\'s 37.3 in (37.1, 37.5), 5.68 in (5.2, 5.9))'
+      % (nt_items[1], nt_tools.index(nt_items[1]) + 1 if nt_items[1] in nt_tools else 0, nt_gt[nt_gtk - 1] if nt_gtk else '?', nt_gtk,
+         nt_mu17, nt_sg17, bw_mu, bw_sg),
+      nt_mu17 is not None and nt_sg17 is not None and math.isclose(nt_mu17, bw_mu, rel_tol=1e-8) and math.isclose(nt_sg17, bw_sg, rel_tol=1e-8)
+      and 37.1 < nt_mu17 < 37.5 and 5.2 < nt_sg17 < 5.9, '-> %r %r' % (nt_gt, nt_q17))
+nt_z = statistics.NormalDist()
+nt_z1, nt_z2 = nt_z.inv_cdf(0.975), nt_z.inv_cdf(0.14)
+nt_s18 = (346 - 336) / (nt_z1 - nt_z2)
+nt_m18 = 346 - nt_z1 * nt_s18
+nt_zz = nt_val(nt_q18a, 'z')
+check('Nov21 Q18(b)(i) from HOME: line 2\'s %s, x=346, P(X<x)=0.975: z=%s (python inv_cdf(0.975) = %.10g; the mark scheme\'s 1.96)'
+      % (nt_items[2], nt_zz, nt_z1), nt_zz is not None and math.isclose(nt_zz, nt_z1, rel_tol=1e-9) and round(nt_zz, 2) == 1.96, '-> %r' % nt_q18a)
+nt_mu18, nt_sg18 = nt_val(nt_q18b, MU), nt_val(nt_q18b, SG)
+check('Nov21 Q18(b)(ii) B1 M1 A1 A1 from HOME: line 2\'s %s, 346 with 0.975, 336 with 0.14: mu=%s, sigma=%s (python: z = %.4f,'
+      ' %.4f, mu %.10g, sigma %.10g; the mark scheme\'s 340 and 3.29)' % (nt_items[1], nt_mu18, nt_sg18, nt_z1, nt_z2, nt_m18, nt_s18),
+      nt_mu18 is not None and nt_sg18 is not None and math.isclose(nt_mu18, nt_m18, rel_tol=1e-8) and math.isclose(nt_sg18, nt_s18, rel_tol=1e-8)
+      and round(nt_mu18) == 340 and round(nt_sg18, 2) == 3.29 and -1.1 <= nt_z2 <= -1.08, '-> %r' % nt_q18b)
+# 31. Nov20 Q18 (the paper dated June 2020): "Of the shirts with defects, the proportion of each type of defect is as shown":
+# Colour 0.25, Fabric 0.30, Sewing 0.40, Sizing 0.05. "Shirts with defects are packed in boxes of 30 at random. (a) Find the
+# probability that: (i) a box contains exactly 5 shirts with a colour defect (ii) a box contains fewer than 15 shirts with a
+# sewing defect (iii) a box contains at least 20 shirts which do not have a fabric defect." Mark scheme: (i) M1 B(30, 0.25)
+# (PI by the answer), A1 AWRT 0.105; (ii) M1 B(30, 0.40) or P(X < 15) = P(X <= 14) (PI by the answer), A1 AWRT 0.825; (iii) B1
+# B(30, 0.70) (PI by the answer), M1 1 - P(X <= 19), A1 AWFW [0.73, 0.7304]. Written by hand from the paper and the mark
+# scheme; python's math.comb and Fraction. The binomial is never named: the question's own words find the row
+Q18N = 'Shirts with defects are packed in boxes of 30 at random.'
+Q18T = {'colour': '0.25', 'fabric': '0.30', 'sewing': '0.40', 'sizing': '0.05'}
+Q18A = ['a box contains exactly 5 shirts with a colour defect', 'a box contains fewer than 15 shirts with a sewing defect',
+        'a box contains at least 20 shirts which do not have a fabric defect']
+SOLVE, TRIGX, FIXPT = 'solve()  Solve Exact', 'trigexact()  Exact sin, cos, tan', 'Fixed-Point Iteration  Equation'
+# from HOME (HOME CATALOG, the novice's keys): the question's words list the row; the letters before them and the other
+# routes' words keep their first rows (the words are only inside a key word, so the row comes last)
+Q18L = [
+    ('EXACTLY', BINOM, 'first'), ('FEWERTHAN', BINOM, 'first'), ('BOXES', BINOM, 'first'), ('ATLEAST', ALO, 'first'),
+    ('ATLEAST', BINOM, 'second'), ('FEWER', SOLVE, 'first'), ('FEWER', BINOM, 'second'), ('BOX', BOXP, 'first'),
+    ('BOX', BINOM, 'second'), ('EXACT', SOLVE, 'first'), ('EXACT', TRIGX, 'second'), ('EXACT', BINOM, 'third'),
+    ('NOMORETHAN', BINOM, 'first'), ('BINOMIAL', BINTERM, 'first'), ('BINOMIAL', BINOM, 'second'),
+    ('E', 'expand()  Expand', 'first'), ('E', BINOM, 'not listed'), ('EX', SOLVE, 'first'), ('EX', BINOM, 'not listed'),
+    ('F', FIXPT, 'first'), ('F', BINOM, 'not listed'), ('FE', SOLVE, 'first'), ('FE', BINOM, 'not listed'),
+    ('AT', ALO, 'first'), ('AT', BINOM, 'not listed'), ('BO', BOXP, 'first'), ('BO', BINOM, 'not listed'),
+    ('PROBABILIT', PCNT, 'first'), ('PROBABILIT', BINOM, 'not listed'),
+]
+HS = lambda w: 'HOME CATALOG ' + ' '.join(LETTER[c] for c in w)
+with ThreadPoolExecutor(16) as ex:
+    q18w = sorted({w for w, _, _ in Q18L})
+    q18lists = dict(zip(q18w, ex.map(lambda w: rows(run(HS(w))), q18w)))
+    # the novice's keys: the word, DOWN to the row by its text, EXE
+    q18e = ['EXACTLY', 'FEWERTHAN', 'BOXES', 'ATLEAST', 'FEWER']
+    q18exe = list(ex.map(lambda w: said(run(HS(w) + ' DOWN' * (q18lists[w].index(BINOM) if BINOM in q18lists.get(w, []) else 0)
+                                            + ' EXE')), q18e))
+    off21 = said(run(SEARCH('EXACTLY') + ' EXE', True))
+    # what the lines say, from HOME: the label's Distribution (HOME 3), its Binomial row by its text, the Tail row (OK)
+    q18_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 50]
+    Q18D = 'HOME 3' + ' DOWN' * (q18_dist.index('Binomial') if 'Binomial' in q18_dist else 0) + ' OK'
+    q18_form = said(run(Q18D))
+    q18_tails = [t for x, y, t in sorted(run(Q18D + ' OK'), key=lambda r: r[1]) if x == 127 and t.startswith('(')]
+    # "1 = P(A) + P(A')" (PROBABILIT, DOWN to it by its text, EXE): (iii)'s "do not have a fabric defect" is 1 - P(A),
+    # typed in Calculate from HOME
+    q18_prob = rows(run(HS('PROBABILIT')))
+    q18_tot = said(run(HS('PROBABILIT') + ' DOWN' * (q18_prob.index(TOT1) if TOT1 in q18_prob else 0) + ' EXE'))
+    q18_not = [t for x, y, t in run('HOME OK 1 MINUS %s EXE' % bw_keys(Q18T['fabric']), maths=True) if re.fullmatch(r'\d+(\.\d+)?', t)]
+    q18n = int(re.search(r'boxes of (\d+)', Q18N).group(1))
+    q18x = [re.search(r'(?:exactly|fewer than|at least) (\d+) shirts .*?(\w+) defect$', a).groups() for a in Q18A]
+    q18p = [Fraction(Q18T[q18x[0][1]]), Fraction(Q18T[q18x[1][1]]), 1 - Fraction(Q18T[q18x[2][1]])]
+    q18want = ['(X=)', 'fewer than', '(X\x12)']       # the Tail row each part's word picks: exactly, fewer than, at least
+    q18k = [next((str(i + 1) for i, t in enumerate(q18_tails) if w in t), '0') for w in q18want]
+    q18typed = [q18p[0], q18p[1], Fraction(q18_not[-1]) if q18_not else Fraction(0)]
+    q18res = list(ex.map(lambda i: bw_flat(run(Q18D + ' OK %s DOWN DOWN %s EXE %s EXE %s EXE NEXTTAB' % (q18k[i],
+                         bw_keys(q18x[i][0]), bw_keys(str(q18n)), bw_keys('%g' % float(q18typed[i]))))), range(3)))
+for w, row, how in Q18L:
+    r = q18lists[w]
+    ok = {'first': r[:1] == [row], 'second': r[1:2] == [row], 'third': r[2:3] == [row], 'not listed': row not in r}[how]
+    check('Nov20 Q18(a) from HOME: search %s: %s %s' % (w, row, how), ok, '-> %r' % r)
+for w, got in zip(q18e, q18exe):
+    check('Nov20 Q18(a) the novice\'s keys: HOME CATALOG %s%s EXE: "%s / %s / %s"' % (w, '' if w in ('EXACTLY', 'FEWERTHAN', 'BOXES')
+          else ' DOWN to the row', BINOM, BINOM2, BINOM3), all(l in got for l in (BINOM, BINOM2, BINOM3)), '-> %r' % got)
+check('+ off: EXACTLY EXE draws no row or line', not any(n in t for t in off21 for n in (BINOM, BINOM2, BINOM3, 'Search')), '-> %r' % off21)
+check('Nov20 Q18(a) line 1\'s "x out of n" takes the question\'s counts out of a box of %d to the label\'s Distribution (HOME 3),'
+      ' Binomial (row %d): fields x, Numtrial, p; Tail rows for the words: %s' % (q18n, q18_dist.index('Binomial') + 1 if 'Binomial'
+      in q18_dist else 0, ', '.join('%s %s' % kw for kw in zip(q18k, q18want))), BINOM2.startswith('x out of n') and q18n == 30
+      and all(l in q18_form for l in ('Binomial', 'x', 'Numtrial', 'p')) and '0' not in q18k, '-> %r %r' % (q18_form, q18_tails))
+q18pmf = lambda n, p, k: math.comb(n, k) * p**k * (1 - p)**(n - k)
+q18py = [q18pmf(30, q18p[0], 5), sum(q18pmf(30, q18p[1], k) for k in range(15)), sum(q18pmf(30, q18p[2], k) for k in range(20, 31))]
+q18got = [next((m.group(1) for m in (re.fullmatch(pat, l) for l in res) if m), '') for pat, res in
+          zip((r'P\(X=5\)=(0\.\d+)', r'P\(X<15\)=P\(X\x1014\)=(0\.\d+)', r'P\(X\x1220\)=(0\.\d+)'), q18res)]
+check('Nov20 Q18(a)(i) M1 A1 from HOME: Tail (X=) ("exactly", row %s), x=%s, Numtrial=30, p=%g (colour) gives P(X=5)=%s (python'
+      ' math.comb, exact: %.10f; the mark scheme\'s AWRT 0.105)' % (q18k[0], q18x[0][0], float(q18p[0]), q18got[0], q18py[0]),
+      q18x[0] == ('5', 'colour') and q18got[0] == '%.10f' % q18py[0] and round(float(q18py[0]), 3) == 0.105, '-> %r' % q18res[0])
+check('Nov20 Q18(a)(ii) M1 A1 from HOME: Tail "(X<) fewer than" (row %s), x=%s, Numtrial=30, p=%g (sewing) gives P(X<15)=P(X%s14)'
+      '=%s, the M1\'s form (python, exact: %.10f; the mark scheme\'s AWRT 0.825)' % (q18k[1], q18x[1][0], float(q18p[1]), LE, q18got[1], q18py[1]),
+      q18x[1] == ('15', 'sewing') and q18got[1] == '%.10f' % q18py[1] and round(float(q18py[1]), 3) == 0.825, '-> %r' % q18res[1])
+check('Nov20 Q18(a)(iii) p for "do not have a fabric defect": the "1 = P(A) + P(A\')" row (PROBABILIT, row %d) says "1 - P(A)";'
+      ' 1 - %s typed in Calculate from HOME gives %s (python: %g, the B1\'s B(30, 0.70))' % (q18_prob.index(TOT1) + 1 if TOT1 in
+      q18_prob else 0, Q18T['fabric'], q18_not[-1] if q18_not else '?', float(q18p[2])), TOT3 in q18_tot and TOT3.endswith('1 - P(A)')
+      and q18x[2] == ('20', 'fabric') and q18typed[2] == q18p[2] == Fraction(7, 10), '-> %r %r' % (q18_tot, q18_not))
+check('Nov20 Q18(a)(iii) B1 A1 from HOME: Tail (X%s) ("at least", row %s), x=%s, Numtrial=30, p=%g gives P(X%s20)=%s (python, exact:'
+      ' 1 - P(X<=19) = 1 - %.10f = %.10f; the mark scheme\'s AWFW [0.73, 0.7304])' % (GE, q18k[2], q18x[2][0], float(q18p[2]), GE, q18got[2],
+      1 - q18py[2], q18py[2]), q18got[2] == '%.10f' % q18py[2] and 0.73 <= float(q18py[2]) <= 0.7304, '-> %r' % q18res[2])
+# 32. Nov20 Q12 (the paper dated June 2020): "The box plot below summarises the CO2 emissions, in g/km, for cars in the Large
+# Data Set from the London and North West regions" (London 39, 119, 142, 168, 346; North West 13, 118, 129, 155, 356, as printed
+# on the plot). "(a) Using the box plot, give one comparison of central tendency and one comparison of spread for the two
+# regions." Mark scheme: E1 "Compares correctly the medians and infers that London is greater. Must use median only"; E1
+# "Compares correctly the ranges and infers that London is less or compares correctly the IQR/SIQR and infers that London's
+# IQR/SIQR is greater. Must use range/IQR/SIQR only" (IQR London 49, North West 37). Written by hand from the paper and the
+# mark scheme. The Compare row was written for means and SDs (Jun22 Q18(d)); a box plot has neither
+Q12P = {'London': (39, 119, 142, 168, 346), 'North West': (13, 118, 129, 155, 356)}
+CIRCLE, CIRCLE3, LIMIT = 'circle()  Circle: Centre, Radius', 'circle3()  Circle Through 3 Points', 'limit()  Limit'
+HSW = lambda w: 'HOME CATALOG ' + ' '.join('DOT' if c == ' ' else LETTER[c] for c in w)
+# from HOME: the question's words list the row; "central tendency" is only inside a key word, so CENTRAL keeps its Paper 1
+# rows first and TEND (Paper 1's "tends to") keeps limit(); the other Q12 words keep their rows and never list it
+Q12L = [
+    ('TENDENCY', CMP, 'first'), ('CENTRAL TENDENCY', CMP, 'first'), ('COMPARISON', CMP, 'first'), ('COMPARISONS', CMP, 'first'),
+    ('SPREAD', CMP, 'first'), ('CENTRAL', CIRCLE, 'first'), ('CENTRAL', CIRCLE3, 'second'), ('CENTRAL', CMP, 'third'),
+    ('TEND', LIMIT, 'first'), ('CEN', POPN, 'first'), ('CEN', CIRCLE, CMP), ('CENTRE', CIRCLE, 'first'), ('CENTRE', CMP, 'not listed'),
+    ('BOX', BOXP, 'first'), ('MEDIAN', ONEVAR, 'first'), ('MEDIAN', CMP, 'not listed'), ('IQR', ONEVAR, 'first'),
+    ('IQR', CMP, 'not listed'), ('RANGE', FNRANGE, 'first'), ('RANGE', CMP, 'not listed'),
+]
+with ThreadPoolExecutor(16) as ex:
+    q12w = sorted({w for w, _, _ in Q12L})
+    q12lists = dict(zip(q12w, ex.map(lambda w: rows(run(HSW(w))), q12w)))
+    # the novice's keys: the word (CENTRAL: DOWN to the row by its text), EXE; the box plot row (BOX EXE) for the five names
+    q12e = ['COMPARISON', 'SPREAD', 'TENDENCY', 'CENTRAL TENDENCY', 'CENTRAL']
+    q12exe = list(ex.map(lambda w: said(run(HSW(w) + ' DOWN' * (q12lists[w].index(CMP) if CMP in q12lists.get(w, []) else 0)
+                                            + ' EXE')), q12e))
+    q12box = said(run(HSW('BOX') + ' EXE'))
+    off22 = said(run(SEARCH('TENDENCY') + ' EXE', True))
+for w, row, how in Q12L:
+    r = q12lists[w]
+    ok = {'first': r[:1] == [row], 'second': r[1:2] == [row], 'third': r[2:3] == [row], 'not listed': row not in r}.get(how,
+         row in r and (how not in r or r.index(row) < r.index(how)))     # a row it must be above, as LIST's
+    check('Nov20 Q12(a) from HOME: search %s: %s %s' % (w, row, how if how in ('first', 'second', 'third', 'not listed') else 'above ' + how),
+          ok, '-> %r' % r)
+for w, got in zip(q12e, q12exe):
+    check('Nov20 Q12(a) the novice\'s keys: HOME CATALOG %s%s EXE: "%s / %s / %s"' % (w, ' DOWN to the row' if w == 'CENTRAL'
+          else '', CMP, CMP2, CMP3), all(l in got for l in (CMP, CMP2, CMP3)), '-> %r' % got)
+check('Nov20 Q12(a) from HOME: BOX EXE names the plot\'s five lines "%s"' % BOXP, BOXP in q12box, '-> %r' % q12box)
+check('+ off: TENDENCY EXE draws no row or line', not any(n in t for t in off22 for n in (CMP, CMP2, CMP3, 'Search')), '-> %r' % off22)
+# what the student reads: the box plot's five numbers on the Box plot row's five names; after each slash on the Compare
+# row, the box plot's statistic, a name of the five or worked out from them as its bracket says
+q12names = BOXP.split(': ', 1)[1].split(', ') if BOXP in q12box else []
+q12lines = [m.groups() for m in (re.match(CMPRULE, l) for l in q12exe[0]) if m]
+def q12stat(region, name, how):
+    v = dict(zip(q12names, Q12P[region]))
+    if name in v: return v[name]
+    m = re.fullmatch(r'(\w+)-(\w+)', how or '')
+    return v[m.group(1)] - v[m.group(2)] if m and m.group(1) in v and m.group(2) in v else None
+q12vals = {b: {r: q12stat(r, b, how) for r in Q12P} for a, b, how, what in q12lines}
+q12said = {b: '%s is %s' % (max(Q12P, key=lambda r: q12vals[b][r] or 0), what) for a, b, how, what in q12lines}
+check('Nov20 Q12(a): the plot\'s statistics after the slashes are %s; the box plot\'s five names %s give them for London and'
+      ' North West: %s' % (', '.join(q12vals), ', '.join(q12names), q12vals), q12names == ['min', 'Q1', 'Med', 'Q3', 'max']
+      and list(q12vals) == ['Med', 'IQR'] and all(None not in v.values() for v in q12vals.values()), '-> %r' % q12lines)
+# by hand (python): the medians are the plots' middle lines, the IQR the box's ends (upper quartile - lower quartile)
+check('Nov20 Q12(a) E1 (central tendency): the line\'s Med is the median, London 142 > North West 129 (median only: a box plot'
+      ' has no mean), so "%s"' % q12said.get('Med'), q12vals.get('Med') == {'London': 142, 'North West': 129} and
+      q12said.get('Med') == 'London is higher on average' and 'on average' in q12said['Med'], '-> %r %r' % (q12vals, q12said))
+q12iqr = {r: q[3] - q[1] for r, q in Q12P.items()}
+check('Nov20 Q12(a) E1 (spread): the line\'s IQR (Q3-Q1) is London 168 - 119 = %d > North West 155 - 118 = %d (the mark'
+      ' scheme\'s 49 and 37), so "%s": London\'s IQR is greater' % (q12iqr['London'], q12iqr['North West'], q12said.get('IQR')),
+      q12vals.get('IQR') == q12iqr == {'London': 49, 'North West': 37} and q12said.get('IQR') == 'London is more spread',
+      '-> %r %r' % (q12vals, q12said))
+# the row names the IQR, not the range (Jun22's mark scheme refuses comparisons with "range"); here the range, 307 < 343,
+# would give the opposite word (London less spread), which this mark scheme takes as the other route
+q12rng = {r: q[4] - q[0] for r, q in Q12P.items()}
+check('Nov20 Q12(a): the spread line uses the IQR, one of the mark scheme\'s range/IQR/SIQR, and no "range" is on the row'
+      ' (the ranges %d, %d would compare the other way)' % (q12rng['London'], q12rng['North West']),
+      [b for a, b, how, what in q12lines] == ['Med', 'IQR'] and q12rng == {'London': 307, 'North West': 343} and not any('range'
+      in l.lower() for l in q12exe[0]), '-> %r' % q12exe[0])
+q12calc = [t for x, y, t in run('HOME OK 1 6 8 MINUS 1 1 9 EXE 1 5 5 MINUS 1 1 8 EXE', maths=True) if re.fullmatch(r'\d+', t)]
+check('Nov20 Q12(a) from HOME: 168 - 119 and 155 - 118 typed in Calculate give 49 and 37', q12calc[-2:] == ['49', '37'], '-> %r' % q12calc)
+# the same rule with the data's statistics (before the slash), as Jun24 Q14(c) and Jun25 Q20(d) read it (means and SDs)
+q12data = {a: what for a, b, how, what in q12lines}
+def q12write(g1, g2, n1, n2):
+    return {k: '%s is %s' % (n1 if g1[k] > g2[k] else n2, v) for k, v in q12data.items()}
+j24a = {'mean': Fraction(945000, 350), 'SD': math.sqrt(Fraction(2607500000, 350) - Fraction(945000, 350) ** 2)}
+j24w = q12write(j24a, {'mean': 3100, 'SD': 325}, 'Village A', 'Village B')
+check('Jun24 Q14(c) E1F E1F: Village A 945000/350 = 2700 < 3100, sigma = root(2607500000/350 - 2700^2) = 400 > 325: "%s",'
+      ' "%s" (the mark scheme: A less on average, A\'s variation higher)' % (j24w.get('mean'), j24w.get('SD')),
+      j24a['mean'] == 2700 and j24a['SD'] == 400 and j24w == {'mean': 'Village B is higher on average', 'SD': 'Village A is more spread'},
+      '-> %r' % j24w)
+j25w = q12write({'mean': 0.41, 'SD': 0.07}, {'mean': 0.36, 'SD': 0.09}, '2000', '2010')
+check('Jun25 Q20(d) E1 E1: 2000 N(0.41, 0.07^2), 2010 N(0.36, 0.09^2): "%s", "%s" (the mark scheme: 2000 greater on average'
+      ' and less varied), with "on average" and "spread" and no "range" or "variety"' % (j25w.get('mean'), j25w.get('SD')),
+      j25w == {'mean': '2000 is higher on average', 'SD': '2010 is more spread'} and not any(b in v for v in j25w.values()
+      for b in ('range', 'variety')), '-> %r' % j25w)
+# 33. Nov20 Q13 (the paper dated June 2020): 200 teachers; Male 9, 24, 23 and Female 35, 85, 24 (Primary, Secondary,
+# Sixth-form). "(a) A teacher is selected at random. Find the probability that: (i) the teacher is female (ii) the teacher is
+# not a sixth-form teacher. (b) Given that a randomly chosen teacher is male, find the probability that this teacher is not a
+# primary teacher. (c) Diedre wants to select three different teachers at random to be part of a school project. Calculate
+# the probability that all three chosen are secondary teachers." Mark scheme: (a)(i) B1 18/25, (ii) B1 153/200; (b) M1 56
+# (9 + 24 + 23), A1 47/56 (AWRT 0.84); (c) M1 109/200 x 108/199 x 107/198 (PI by the answer), A1 AWRT 0.16, "Do not allow 0.16
+# coming from incorrect working" ((109/200)^3 = 0.1619, the put-back product). Written by hand from the paper and the mark
+# scheme; python's Fraction, math.comb and counting
+Q13T = {'Male': (9, 24, 23), 'Female': (35, 85, 24)}
+Q13K = ('Primary', 'Secondary', 'Sixth-form')
+Q13Q = ('Diedre wants to select three different teachers at random to be part of a school project. Calculate the probability'
+        ' that all three chosen are secondary teachers.')
+NPB = '2+ picks without replacement'
+NPB2, NPB3 = 'Different ones, a of n are A: P(all A)', '= a%sn %s (a-1)%s(n-1) %s (a-2)%s(n-2)...' % (DIV, TIMES, DIV, TIMES, DIV)
+# from HOME: the question's CHOSEN lists the counts row first (Q13(a)'s route) and this row second; AQA's "without replacement"
+# lists it first; REPLACE(MENT) keep the put-back row first. The critique's label words are not in this one, so N, NOT, BACK,
+# PUT BACK, PUT, DIFFEREN, DIFFERENT, ONE never list it (their pages as on #120)
+Q13L = [
+    ('CHOSEN', PCNT, 'first'), ('CHOSEN', NPB, 'second'), ('CHOSE', PCNT, 'first'), ('CHOSE', NPB, 'second'),
+    ('WITHOUT', NPB, 'first'), ('WITHOUTREP', NPB, 'first'), ('WITHOUT REPLACEMENT', NPB, 'first'), ('PICKS', NPB, 'first'),
+    ('REPLACEMENT', ALO, 'first'), ('REPLACEMENT', NPB, 'listed'), ('REPLACE', ALO, 'first'), ('REPLACE', NPB, 'listed'),
+    ('WITH REPLACEMENT', ALO, 'first'), ('RANDOM', PCNT, 'first'), ('RANDOM', NPB, 'not listed'), ('GIVEN', GIVEN, 'first'),
+    ('N', NPB, 'not listed'), ('NO', NPB, 'not listed'), ('NOT', NPB, 'not listed'), ('BACK', ALO, 'listed'),
+    ('BACK', NPB, 'not listed'), ('PUT BACK', ALO, 'listed'), ('PUT BACK', NPB, 'not listed'), ('PUT', NPB, 'not listed'),
+    ('DIFFEREN', NPB, 'not listed'), ('DIFFERENT', NPB, 'not listed'), ('ONE', NPB, 'not listed'), ('SAME', ALO, 'first'),
+]
+with ThreadPoolExecutor(16) as ex:
+    q13w = sorted({w for w, _, _ in Q13L})
+    q13lists = dict(zip(q13w, ex.map(lambda w: rows(run(HSW(w))), q13w)))
+    # the novice's keys: the word, DOWN to the row by its text, EXE
+    q13e = ['CHOSEN', 'WITHOUT', 'WITHOUT REPLACEMENT', 'PICKS', 'REPLACEMENT']
+    q13exe = list(ex.map(lambda w: said(run(HSW(w) + ' DOWN' * (q13lists[w].index(NPB) if NPB in q13lists.get(w, []) else 0)
+                                            + ' EXE')), q13e))
+    q13cnt = said(run(HSW('CHOSEN') + ' EXE'))             # (a): CHOSEN's first row, as before
+    q13giv = said(run(HSW('GIVEN') + ' EXE'))              # (b): the Conditional row
+    q13rep = said(run(HSW('REPLACEMENT') + ' EXE'))        # REPLACEMENT's first row: the put-back row, as before
+    off23 = said(run(SEARCH('WITHOUT') + ' EXE', True))
+for w, row, how in Q13L:
+    r = q13lists[w]
+    ok = {'first': r[:1] == [row], 'second': r[1:2] == [row], 'listed': row in r, 'not listed': row not in r}[how]
+    check('Nov20 Q13 from HOME: search %s: %s %s' % (w, row, how), ok, '-> %r' % r)
+for w, got in zip(q13e, q13exe):
+    check('Nov20 Q13(c) the novice\'s keys: HOME CATALOG %s%s EXE: "%s / %s / %s"' % (w, '' if q13lists[w][:1] == [NPB]
+          else ' DOWN to the row', NPB, NPB2, NPB3), all(l in got for l in (NPB, NPB2, NPB3)), '-> %r' % got)
+check('+ off: WITHOUT EXE draws no row or line', not any(n in t for t in off23 for n in (NPB, NPB2, NPB3, 'Search')), '-> %r' % off23)
+# what the student reads: line 1 names the case by the question's word and says what a and n are; line 2 is the product,
+# one factor a pick, each with one A and one in all fewer than the last (as drawn: the third factor is written)
+q13l = q13exe[0]
+q13c = next((l for l in q13l if l.startswith('Different ones, ')), '')
+q13f = next((l for l in q13l if l.startswith('= ')), '')
+q13fac = q13f[2:].removesuffix('...').split(' %s ' % TIMES) if q13f.endswith('...') else []
+Q13AN = r'(?<![A-Za-z])[an](?![A-Za-z])'      # the letters a and n alone (not inside a word)
+def q13p(fac, a, n):                                   # the line's factors with a and n put in, multiplied
+    sub = lambda e: re.sub(Q13AN, lambda m: str(a if m.group() == 'a' else n), e.replace(DIV, '/'))
+    return functools.reduce(lambda p, e: p * eval(re.sub(r'(\d+)', r'Fraction(\1)', sub(e)), {'Fraction': Fraction}), fac,
+                            Fraction(1)) if fac else None
+q13n = sum(map(sum, Q13T.values()))
+q13a = sum(v[Q13K.index('Secondary')] for v in Q13T.values())
+q13k = {'two': 2, 'three': 3}[re.search(r'select (\w+) different teachers', Q13Q).group(1)]
+q13v = q13p(q13fac[:q13k], q13a, q13n)
+check('Nov20 Q13(c): "%s" is line 1\'s case ("Different ones"), %d of %d teachers are secondary (a of n are A), and "all three'
+      ' chosen are secondary" is P(all A); line 2 has a factor for each of the %d picks' % ('three different teachers', q13a, q13n,
+      q13k), 'three different teachers' in Q13Q and q13c == NPB2 and q13c.endswith('P(all A)') and 'all three chosen are secondary'
+      in Q13Q and (q13a, q13n) == (109, 200) and len(q13fac) >= q13k == 3, '-> %r %r' % (q13c, q13fac))
+q13want = Fraction(math.comb(109, 3), math.comb(200, 3))
+check('Nov20 Q13(c) M1 A1: line 2 with a = 109, n = 200 is 109/200 %s 108/199 %s 107/198 = %s = %.10f (python: C(109,3)/C(200,3)'
+      ' = 34989/218900; the mark scheme\'s AWRT 0.16), not the put-back (109/200)^3 = %.4f it refuses' % (TIMES, TIMES, q13v,
+      float(q13v or 0), float(Fraction(109, 200) ** 3)), q13v == q13want == Fraction(34989, 218900) and round(float(q13v), 2) == 0.16
+      and q13v != Fraction(109, 200) ** 3, '-> %r %r' % (q13f, q13v))
+# what the novice types in Calculate from HOME: line 2's factors with the numbers put in
+q13e2 = TIMES.join(re.sub(Q13AN, lambda m: '%d' % (q13a if m.group() == 'a' else q13n), f) for f in q13fac[:q13k])
+q13e2 = re.sub(r'\((\d+)-(\d+)\)', lambda m: str(int(m.group(1)) - int(m.group(2))), q13e2)
+q13calc = [t for x, y, t in run('HOME OK ' + ' '.join(CK.get(ch, ch) for ch in q13e2) + ' EXE', maths=True)
+           if re.fullmatch(r'\d*\.\d+', t)] if q13fac else []
+check('Nov20 Q13(c) from HOME: %s typed in Calculate gives %s (python: %.10f)' % (q13e2, q13calc[-1] if q13calc else '?',
+      float(q13want)), q13e2 == '109%s200%s108%s199%s107%s198' % (DIV, TIMES, DIV, TIMES, DIV) and bool(q13calc)
+      and abs(float(q13calc[-1]) - float(q13want)) < 1e-9, '-> %r' % q13calc)
+# the two rows side by side, by counting on random boxes (a of n are A, 1 to 3 picks): this row's product is P(all A) when the
+# picks are kept out (different ones), the put-back row's P(A) x P(A) when they are put back, and neither for the other case
+q13put = next((l.split(' = ', 1)[1] for l in q13rep if l.startswith('Put back: P(both A) = ')), '')
+q13both = lambda p: eval(q13put.replace('P(A)', repr(p)).replace(TIMES, '*'), {'Fraction': Fraction})
+q13r, ok_kept, ok_back, q13diff = random.Random(1320), bool(q13fac), q13put == 'P(A) %s P(A)' % TIMES, 0
+for _ in range(40):
+    qa, qb = q13r.randint(1, 6), q13r.randint(1, 6)
+    qbox, qn = 'A' * qa + 'B' * qb, qa + qb
+    for k in range(1, min(3, qn) + 1):
+        qkept = [q for q in product(range(qn), repeat=k) if len(set(q)) == k]
+        qpk = Fraction(sum(all(qbox[i] == 'A' for i in q) for q in qkept), len(qkept))
+        qpb = Fraction(sum(all(qbox[i] == 'A' for i in q) for q in product(range(qn), repeat=k)), qn ** k)   # put back
+        ok_kept &= q13p(q13fac[:k], qa, qn) == qpk
+        if k == 2:
+            ok_back = ok_back and q13both(Fraction(qa, qn)) == qpb     # the put-back row's line, counted put back
+            q13diff += ok_back and q13p(q13fac[:2], qa, qn) != qpb and q13both(Fraction(qa, qn)) != qpk
+check('counting: line 2\'s first k factors are P(all A) for k = 1, 2, 3 picks kept out on 40 random boxes; REPLACEMENT EXE\'s'
+      ' put-back row "%s" is P(both A) put back; for 2 picks each row is wrong for the other case on all 40 (%d)' % (ALO3, q13diff),
+      ALO in q13rep and ok_kept and ok_back and q13diff == 40, '-> %r' % q13rep)
+# Q13(a), (b) through the rows the question's other words reach, as before: CHOSEN EXE (the counts row) and GIVEN EXE
+q13pa = next((l.split(' = ', 1)[1].removesuffix(' (everyone)').replace('all of A', 'X') for l in q13cnt if l.startswith('P(A) = ')), '')
+pf = val(q13pa, {'X': Fraction(sum(Q13T['Female'])), 'total': Fraction(q13n)})
+pns = val(q13pa, {'X': Fraction(sum(v[0] + v[1] for v in Q13T.values())), 'total': Fraction(q13n)})
+check('Nov20 Q13(a) B1 B1 from HOME: CHOSEN EXE still opens "%s": female (35 + 85 + 24) %s 200 = %s, not sixth-form (9 + 24 + 35'
+      ' + 85) %s 200 = %s (the mark scheme\'s 18/25, 153/200)' % (PCNT, DIV, pf, DIV, pns), PCNT in q13cnt and pf == Fraction(18, 25)
+      and pns == Fraction(153, 200), '-> %r' % q13cnt)
+q13cond = next((l.split(' = ', 1)[1] for l in q13giv if l.startswith('P(A given B) = ')), '')
+both_ = lambda c: Fraction(c, q13n)                     # the counts row's line 2: number in both / total
+pgm = val(q13cond, {'P(A and B)': both_(Q13T['Male'][1] + Q13T['Male'][2]), 'P(B)': both_(sum(Q13T['Male']))})
+q13bc = [t for x, y, t in run('HOME OK LPAR 2 4 PLUS 2 3 RPAR DIV LPAR 9 PLUS 2 4 PLUS 2 3 RPAR EXE', maths=True)
+         if re.fullmatch(r'\d*\.\d+', t)]
+check('Nov20 Q13(b) M1 A1 from HOME: GIVEN EXE, P(not primary given male) = (47%s200) %s (56%s200) = %s; (24 + 23) %s (9 + 24 + 23)'
+      ' typed in Calculate gives %s (the mark scheme\'s 47/56, AWRT 0.84)' % (DIV, DIV, DIV, pgm, DIV, q13bc[-1] if q13bc else '?'),
+      pgm == Fraction(47, 56) and bool(q13bc) and abs(float(q13bc[-1]) - 47 / 56) < 1e-9 and round(float(pgm), 2) == 0.84,
+      '-> %r %r' % (q13giv, q13bc))
 print('passed %d of %d' % (passed, total))

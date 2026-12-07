@@ -27,7 +27,7 @@ worktest 87 87
 tpl1test 144 144
 gt5test 28 28
 statvartest 84 84
-notestest 80 80
+notestest 91 91
 ux6test 971 971
 homes2test 248 248
 homes3test 335 335
@@ -65,11 +65,11 @@ nov3fix3test 92 92
 nov4fix1test 47 47
 nov4fix2test 55 55
 nov4fix3test 36 36
-normgttest 25 25
-dtabletest 33 33
-leveltest 46 46
+normgttest 45 45
+dtabletest 43 43
+leveltest 56 56
 tailtest 25 25
-searchtest 444 444
+searchtest 686 686
 homesearchtest 47 47
 ez1test 53 53
 ez2test 26 26

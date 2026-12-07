@@ -58,6 +58,7 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(B_FAIL2,   "P(___) may change, e.g. over time") \
     X(B_MEAN,    "Mean np=%1" TM "%2=%3") \
     X(B_VAR,     "Variance np(1-p)=%1" TM "%2" TM "%3=%4") \
+    X(B_BACK,    "+So 1-p=variance" DV "mean, p=1-variance" DV "mean") \
     X(B_SD,      "Standard deviation " RT "(np(1-p))=" RT "%1=%2") \
     X(B_POIS,    "n large, p small, so Po(%1) approximates it") \
     X(B_NORM,    "np>5 and n(1-p)>5, so N(%1, %2) approximates it (continuity correction)") \
@@ -146,6 +147,8 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
     X(HD_OUT2,   "#Outliers, 2 standard deviations:") \
     X(C_F2,      XB "-2s=%1, " XB "+2s=%2") \
     X(C_OUT,     "%1 is an outlier (%2)") \
+    /* "192 is the only outlier", with both limits on the line before (Nov21 Q13(a)(ii) R1F) */ \
+    X(C_OUT1,    "%1 is the only outlier (%2)") \
     X(C_NOOUT,   "No outliers") \
     X(C_ACT,     "Check an outlier: remove it if an error, keep it if a real value") \
     X(C_WITHOUT, "Without %1: " XB " %2 to %3, s %4 to %5") \
@@ -344,6 +347,9 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
         /* "show that" questions give the value: the numbers put in are the mark (n, p as lines 1 and 4) */
         setn(1, n, 10); setn(2, pr, 10); setn(3, m, 6); say(B_MEAN);
         setn(3, 1 - pr, 10); setn(4, v, 6); say(B_VAR);
+        /* questions give the mean and variance and ask for p: variance / mean is 1-p, not p (Nov21 Q11 prints 0.64,
+           144/225, as a wrong choice). In letters: there n and p are the unknowns, so the form has no numbers for it */
+        say(B_BACK);
         /* questions ask for the standard deviation: the variance line's number, square-rooted */
         if(v >= 0) { setn(1, v, 6); setn(2, sqrt(v), 6); say(B_SD); }
         if(n >= 50 && pr <= 0.1) { setn(1, m, 6); say(B_POIS); }
@@ -580,6 +586,18 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
         say(r ? HD_OUT2 : HD_OUT1);
         setn(1, lim[r][0], 6); setn(2, lim[r][1], 6);
         say(r ? C_F2 : C_F1);
+        /* "only" when one observation is outside, counted over every row (not just the 4 listed):
+           a value in two rows, or with a frequency of 2, is two outliers */
+        double cnt = 0;
+        int at = -1;
+        bool other = false;
+        for(int i = 0; i < d->n; i++) {
+            if(d->f[i] <= 0 || (d->x[i] >= lim[r][0] && d->x[i] <= lim[r][1])) continue;
+            cnt += d->f[i];
+            if(at >= 0 && d->x[i] != d->x[at]) other = true;
+            if(at < 0) at = i;
+        }
+        bool only = !other && cnt == 1;
         int found = 0;
         for(int i = 0; i < d->n && found < 4; i++) {
             double v = d->x[i];
@@ -591,7 +609,7 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
             ev_num_text(v, 6, '\x87', a, sizeof a);
             ev_num_text(v > lim[r][1] ? lim[r][1] : lim[r][0], 6, '\x87', b, sizeof b);
             snprintf(c, sizeof c, "%s%c%s", a, v > lim[r][1] ? '>' : '<', b);
-            sets(1, a); sets(2, c); say(C_OUT);
+            sets(1, a); sets(2, c); say(only ? C_OUT1 : C_OUT);
             found++;
             bool have = false;
             for(int j = 0; j < nout; j++) if(outv[j] == v) have = true;
@@ -948,9 +966,19 @@ void sn_which_test(void (*behind)(void))
     popitem_t const it[3] = { { "Proportion or probability", NULL, 0 }, { "Mean (Normal)", NULL, 0 },
         { "Correlation (pmcc)", NULL, 0 } };
     reset();
+    static char const *const top[3] = { "Binomial Test", "1-Sample Z Test", "Correlation (pmcc)" };
     int r = popup_list("Tools > Which Test?", it, 3, 0, behind);
-    if(r == 0) { say(W_BIN); show("Which Test?", "Binomial Test"); }
-    if(r == 1) { say(W_Z); say(W_ZVAR); show("Which Test?", "1-Sample Z Test"); }
-    if(r == 2) { say(W_R); say(W_RDEC); say(W_RH1); say(W_RYES); say(W_RNO); show("Which Test?", "Correlation (pmcc)"); }
+    if(r == 0) say(W_BIN);
+    if(r == 1) { say(W_Z); say(W_ZVAR); }
+    if(r == 2) { say(W_R); say(W_RDEC); say(W_RH1); say(W_RYES); say(W_RNO); }
+    if(r >= 0 && r < 3) {
+        /* what the level means, as Assumptions says it, here too: a question may ask it with no numbers to run a test
+           on (AQA Jun19 Q16(c)). A blank, not the form's Level: that is always set (0.05 by default, kept between
+           runs), and (b)'s 5% test would leave "5%" on screen under (c)'s 10% */
+        say(HD_LEVEL);
+        sets(1, "__");
+        say(T_LEVEL);
+        show("Which Test?", top[r]);
+    }
     reset();
 }

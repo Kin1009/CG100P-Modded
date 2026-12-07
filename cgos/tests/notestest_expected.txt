@@ -13,6 +13,7 @@ Why it may not hold:
 Numbers:
 7. Mean np=7\xa90.65=4.55
 8. Variance np(1-p)=7\xa90.65\xa90.35=1.5925
+   So 1-p=variance\xb9mean, p=1-variance\xb9mean
 9. Standard deviation \x86(np(1-p))=\x861.5925=1.26194
 
 ## bin-nov21q17a (a3 Nov21 Q17a)
@@ -30,6 +31,7 @@ Why it may not hold:
 Numbers:
 7. Mean np=10\xa90.6=6
 8. Variance np(1-p)=10\xa90.6\xa90.4=2.4
+   So 1-p=variance\xb9mean, p=1-variance\xb9mean
 9. Standard deviation \x86(np(1-p))=\x862.4=1.54919
 
 ## bin-poisson (n large p small)
@@ -47,6 +49,7 @@ Why it may not hold:
 Numbers:
 7. Mean np=100\xa90.03=3
 8. Variance np(1-p)=100\xa90.03\xa90.97=2.91
+   So 1-p=variance\xb9mean, p=1-variance\xb9mean
 9. Standard deviation \x86(np(1-p))=\x862.91=1.70587
 10. n large, p small, so Po(3) approximates it
 
@@ -65,6 +68,7 @@ Why it may not hold:
 Numbers:
 7. Mean np=50\xa90.4=20
 8. Variance np(1-p)=50\xa90.4\xa90.6=12
+   So 1-p=variance\xb9mean, p=1-variance\xb9mean
 9. Standard deviation \x86(np(1-p))=\x8612=3.4641
 10. np>5 and n(1-p)>5, so N(20, 12) approximates it (continuity correction)
 
@@ -83,6 +87,7 @@ Why it may not hold:
 Numbers:
 7. Mean np=8\xa90.5=4
 8. Variance np(1-p)=8\xa90.5\xa90.5=2
+   So 1-p=variance\xb9mean, p=1-variance\xb9mean
 9. Standard deviation \x86(np(1-p))=\x862=1.41421
 Statistics' last data:
 10. np=4, \xc2=4.5: close
@@ -104,6 +109,7 @@ Why it may not hold:
 Numbers:
 7. Mean np=32\xa90.4=12.8
 8. Variance np(1-p)=32\xa90.4\xa90.6=7.68
+   So 1-p=variance\xb9mean, p=1-variance\xb9mean
 9. Standard deviation \x86(np(1-p))=\x867.68=2.77128
 10. np>5 and n(1-p)>5, so N(12.8, 7.68) approximates it (continuity correction)
 
@@ -122,8 +128,27 @@ Why it may not hold:
 Numbers:
 7. Mean np=48\xa90.175=8.4
 8. Variance np(1-p)=48\xa90.175\xa90.825=6.93
+   So 1-p=variance\xb9mean, p=1-variance\xb9mean
 9. Standard deviation \x86(np(1-p))=\x866.93=2.63249
 10. np>5 and n(1-p)>5, so N(8.4, 6.93) approximates it (continuity correction)
+
+## bin-p-nov21q11 (a3 Nov21 Q11)
+title: Conditions: Binomial
+top: X~B(1, 0)
+In the question:
+1. A fixed number of trials, n=1
+2. Each trial: ___ or not ___
+Assume (say it in context):
+3. One ___ is independent of another
+4. P(___) stays 0 from trial to trial
+Why it may not hold:
+5. One ___ may affect the next
+6. P(___) may change, e.g. over time
+Numbers:
+7. Mean np=1\xa90=0
+8. Variance np(1-p)=1\xa90\xa91=0
+   So 1-p=variance\xb9mean, p=1-variance\xb9mean
+9. Standard deviation \x86(np(1-p))=\x860=0
 
 ## poi-y422jun19q2a (y422 jun19 Q2a)
 title: Conditions: Poisson
@@ -381,12 +406,144 @@ Centre, spread and shape:
 4. Q3-Med=2, Med-Q1=2: roughly symmetrical
 Outliers, 1.5\xa9IQR from the quartiles:
 5. Q1-1.5\xa9IQR=\x873.5, Q3+1.5\xa9IQR=12.5
-6. 30 is an outlier (30>12.5)
+6. 30 is the only outlier (30>12.5)
 Outliers, 2 standard deviations:
 7. \xc2-2s=\x8711.5649, \xc2+2s=26.0649
-8. 30 is an outlier (30>26.0649)
+8. 30 is the only outlier (30>26.0649)
 9. Check an outlier: remove it if an error, keep it if a real value
 10. Without 30: \xc2 7.25 to 4, s 9.40744 to 2.16025
+11. With outliers or skew, use the median and IQR
+
+## com-only-nov21q13a (a3 Nov21 Q13a(ii))
+title: Comment: 1-Variable
+top: n=13, \xc2=148.615, s=18.4776
+Centre, spread and shape:
+1. Mean 148.615, median 146
+2. s=18.4776, IQR=Q3-Q1=156.5-138=18.5
+3. Variance: \xe6Q\xe5\xc2=315.16 (\xb9n), s\xe5\xc2=341.423 (\xb9(n-1))
+4. Q3-Med=10.5 > Med-Q1=8: positive skew
+Outliers, 1.5\xa9IQR from the quartiles:
+5. Q1-1.5\xa9IQR=110.25, Q3+1.5\xa9IQR=184.25
+6. 192 is the only outlier (192>184.25)
+Outliers, 2 standard deviations:
+7. \xc2-2s=111.66, \xc2+2s=185.571
+8. 192 is the only outlier (192>185.571)
+9. Check an outlier: remove it if an error, keep it if a real value
+10. Without 192: \xc2 148.615 to 145, s 18.4776 to 13.6781
+11. With outliers or skew, use the median and IQR
+
+## com-only-jun19q12a (a3 Jun19 Q12a: one, below)
+title: Comment: 1-Variable
+top: n=10, \xc2=160.6, s=7.18331
+Centre, spread and shape:
+1. Mean 160.6, median 160.5
+2. s=7.18331, IQR=Q3-Q1=164-157=7
+3. Variance: \xe6Q\xe5\xc2=46.44 (\xb9n), s\xe5\xc2=51.6 (\xb9(n-1))
+4. Q3-Med=3.5, Med-Q1=3.5: roughly symmetrical
+Outliers, 1.5\xa9IQR from the quartiles:
+5. Q1-1.5\xa9IQR=146.5, Q3+1.5\xa9IQR=174.5
+6. 146 is the only outlier (146<146.5)
+Outliers, 2 standard deviations:
+7. \xc2-2s=146.233, \xc2+2s=174.967
+8. 146 is the only outlier (146<146.233)
+9. Check an outlier: remove it if an error, keep it if a real value
+10. Without 146: \xc2 160.6 to 162.222, s 7.18331 to 5.33333
+11. With outliers or skew, use the median and IQR
+
+## com-two-high (two outliers: no "only")
+title: Comment: 1-Variable
+top: n=14, \xc2=15.6429, s=6.49979
+Centre, spread and shape:
+1. Mean 15.6429, median 13.5
+2. s=6.49979, IQR=Q3-Q1=15-12=3
+3. Variance: \xe6Q\xe5\xc2=39.2296 (\xb9n), s\xe5\xc2=42.2473 (\xb9(n-1))
+4. Q3-Med=1.5, Med-Q1=1.5: roughly symmetrical
+Outliers, 1.5\xa9IQR from the quartiles:
+5. Q1-1.5\xa9IQR=7.5, Q3+1.5\xa9IQR=19.5
+6. 30 is an outlier (30>19.5)
+7. 31 is an outlier (31>19.5)
+Outliers, 2 standard deviations:
+8. \xc2-2s=2.64328, \xc2+2s=28.6424
+9. 30 is an outlier (30>28.6424)
+10. 31 is an outlier (31>28.6424)
+11. Check an outlier: remove it if an error, keep it if a real value
+12. Without 30: \xc2 15.6429 to 14.5385, s 6.49979 to 5.22199
+13. Without 31: \xc2 15.6429 to 14.4615, s 6.49979 to 4.9601
+14. With outliers or skew, use the median and IQR
+
+## com-both-sides (one below, one above: no "only")
+title: Comment: 1-Variable
+top: n=12, \xc2=23.0833, s=9.31722
+Centre, spread and shape:
+1. Mean 23.0833, median 23
+2. s=9.31722, IQR=Q3-Q1=24.5-21.5=3
+3. Variance: \xe6Q\xe5\xc2=79.5764 (\xb9n), s\xe5\xc2=86.8106 (\xb9(n-1))
+4. Q3-Med=1.5, Med-Q1=1.5: roughly symmetrical
+Outliers, 1.5\xa9IQR from the quartiles:
+5. Q1-1.5\xa9IQR=17, Q3+1.5\xa9IQR=29
+6. 2 is an outlier (2<17)
+7. 45 is an outlier (45>29)
+Outliers, 2 standard deviations:
+8. \xc2-2s=4.44889, \xc2+2s=41.7178
+9. 2 is an outlier (2<4.44889)
+10. 45 is an outlier (45>41.7178)
+11. Check an outlier: remove it if an error, keep it if a real value
+12. Without 2: \xc2 23.0833 to 25, s 9.31722 to 6.85565
+13. Without 45: \xc2 23.0833 to 21.0909, s 9.31722 to 6.56437
+14. With outliers or skew, use the median and IQR
+
+## com-repeat (30 twice is two outliers: one line, no "only")
+title: Comment: 1-Variable
+top: n=12, \xc2=9.58333, s=9.92204
+Centre, spread and shape:
+1. Mean 9.58333, median 6.5
+2. s=9.92204, IQR=Q3-Q1=9.5-3.5=6
+3. Variance: \xe6Q\xe5\xc2=90.2431 (\xb9n), s\xe5\xc2=98.447 (\xb9(n-1))
+4. Q3-Med=3, Med-Q1=3: roughly symmetrical
+Outliers, 1.5\xa9IQR from the quartiles:
+5. Q1-1.5\xa9IQR=\x875.5, Q3+1.5\xa9IQR=18.5
+6. 30 is an outlier (30>18.5)
+Outliers, 2 standard deviations:
+7. \xc2-2s=\x8710.2608, \xc2+2s=29.4274
+8. 30 is an outlier (30>29.4274)
+9. Check an outlier: remove it if an error, keep it if a real value
+10. Without 30: \xc2 9.58333 to 7.72727, s 9.92204 to 7.92579
+11. With outliers or skew, use the median and IQR
+
+## com-none-iqr (none by 1.5 IQR, the only one by 2 s)
+title: Comment: 1-Variable
+top: n=8, \xc2=14, s=3.4641
+Centre, spread and shape:
+1. Mean 14, median 13.5
+2. s=3.4641, IQR=Q3-Q1=15.5-11.5=4
+3. Variance: \xe6Q\xe5\xc2=10.5 (\xb9n), s\xe5\xc2=12 (\xb9(n-1))
+4. Q3-Med=2, Med-Q1=2: roughly symmetrical
+Outliers, 1.5\xa9IQR from the quartiles:
+5. Q1-1.5\xa9IQR=5.5, Q3+1.5\xa9IQR=21.5
+6. No outliers
+Outliers, 2 standard deviations:
+7. \xc2-2s=7.0718, \xc2+2s=20.9282
+8. 21 is the only outlier (21>20.9282)
+9. Check an outlier: remove it if an error, keep it if a real value
+10. Without 21: \xc2 14 to 13, s 3.4641 to 2.16025
+11. With outliers or skew, use the median and IQR
+
+## com-freq-twice (Setup 1Var Freq List2: 40 with frequency 2, no "only")
+title: Comment: 1-Variable
+top: n=19, \xc2=15.8421, s=8.70034
+Centre, spread and shape:
+1. Mean 15.8421, median 13
+2. s=8.70034, IQR=Q3-Q1=15-12=3
+3. Variance: \xe6Q\xe5\xc2=71.7119 (\xb9n), s\xe5\xc2=75.6959 (\xb9(n-1))
+4. Q3-Med=2 > Med-Q1=1: positive skew
+Outliers, 1.5\xa9IQR from the quartiles:
+5. Q1-1.5\xa9IQR=7.5, Q3+1.5\xa9IQR=19.5
+6. 40 is an outlier (40>19.5)
+Outliers, 2 standard deviations:
+7. \xc2-2s=\x871.55857, \xc2+2s=33.2428
+8. 40 is an outlier (40>33.2428)
+9. Check an outlier: remove it if an error, keep it if a real value
+10. Without 40: \xc2 15.8421 to 14.5, s 8.70034 to 6.6266
 11. With outliers or skew, use the median and IQR
 
 ## com-iqr-jun23q15a (a3 Jun23 Q15a(i))
@@ -589,23 +746,31 @@ Flaws to look for:
 title: Which Test?
 top: Binomial Test
 1. On this form: Tools > Binomial Test
+Significance level:
+2. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-prop-jun22q19 (a3 Jun22 Q19)
 title: Which Test?
 top: Binomial Test
 1. On this form: Tools > Binomial Test
+Significance level:
+2. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-mean-jun23q14b (a3 Jun23 Q14b)
 title: Which Test?
 top: 1-Sample Z Test
 1. On this form: 2nd row > Z Test > 1-Sample Z Test
 2. Data: Variable; \xe6Q = standard deviation = \x86variance
+Significance level:
+3. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-mean-jun22q17 (a3 Jun22 Q17)
 title: Which Test?
 top: 1-Sample Z Test
 1. On this form: 2nd row > Z Test > 1-Sample Z Test
 2. Data: Variable; \xe6Q = standard deviation = \x86variance
+Significance level:
+3. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-pmcc (AQA 7357 O1: r and a critical value or p given)
 title: Which Test?
@@ -615,6 +780,8 @@ top: Correlation (pmcc)
 3. H\xe5\xd1: \xe6P<0 if it says negative (1-tailed), \xe6P>0 positive (1-tailed), \xe6P\x110 any correlation (2-tailed)
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
+Significance level:
+6. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-pmcc-up (UP to the last row)
 title: Which Test?
@@ -624,6 +791,8 @@ top: Correlation (pmcc)
 3. H\xe5\xd1: \xe6P<0 if it says negative (1-tailed), \xe6P>0 positive (1-tailed), \xe6P\x110 any correlation (2-tailed)
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
+Significance level:
+6. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-pmcc-jun24q16 (a3 Jun24 Q16)
 title: Which Test?
@@ -633,20 +802,36 @@ top: Correlation (pmcc)
 3. H\xe5\xd1: \xe6P<0 if it says negative (1-tailed), \xe6P>0 positive (1-tailed), \xe6P\x110 any correlation (2-tailed)
 4. Reject H\xe5\xd0: Sufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
 5. Do not reject H\xe5\xd0: Insufficient evidence at the __% level to suggest a negative (positive) correlation between ___ and ___
+Significance level:
+6. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-prop-on-1prop (form on 1-Prop Z Test: AQA tests a proportion with the binomial)
 title: Which Test?
 top: Binomial Test
 1. On this form: Tools > Binomial Test
+Significance level:
+2. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-mean-on-t (form on 1-Sample t Test: AQA gives sigma, so Z)
 title: Which Test?
 top: 1-Sample Z Test
 1. On this form: 2nd row > Z Test > 1-Sample Z Test
 2. Data: Variable; \xe6Q = standard deviation = \x86variance
+Significance level:
+3. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
 ## wt-prop-on-binomial (from the Binomial Test form)
 title: Which Test?
 top: Binomial Test
 1. On this form: Tools > Binomial Test
+Significance level:
+2. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
+
+## wt-level-jun19q16c (a3 Jun19 Q16c)
+title: Which Test?
+top: 1-Sample Z Test
+1. On this form: 2nd row > Z Test > 1-Sample Z Test
+2. Data: Variable; \xe6Q = standard deviation = \x86variance
+Significance level:
+3. __%: a __% chance of rejecting H\xe5\xd0 when it is true (in error)
 
