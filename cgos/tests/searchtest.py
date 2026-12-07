@@ -182,8 +182,8 @@ LIST = [
     # (Paper 1) first (the label starts with a digit); INTER (on the way to INTERSECTI, INTERVAL), MEAN (meanval()) and
     # TABLE (the counts row, dtable()) don't have the row on their page
     ('FREQUENCY', FREQT, 'first'), ('FREQUENCIES', FREQT, 'first'), ('FREQ', FREQT, 'first'),
-    ('INTERQUARTILE', FREQT, 'second'), ('IQR', FREQT, 'second'), ('QUARTILE', FREQT, 'second'),
-    ('F', 'factor()  Factorize', 'first'), ('INTER', FREQT, 'not listed'), ('MEAN', FREQT, 'not listed'),
+    ('INTERQUARTILE', FREQT, 'second'), ('IQR', FREQT, 'second'), ('QUARTILE', FREQT, 'listed'),     # crif1: Casio's Q1, Q3 are on our main's QUARTILE list
+    ('F', 'factor()  Factorize', 'second'), ('INTER', FREQT, 'not listed'), ('MEAN', FREQT, 'not listed'),   # crif1: F: our Fixed-Point Iteration screen first on main
     ('TABLE', FREQT, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),

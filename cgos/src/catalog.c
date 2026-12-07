@@ -1024,7 +1024,10 @@ static int screen_score1(int s, char const *q)
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(l, cat ? (int)(cat - l) : (int)strlen(l), q, false);
     if(screens[s].kind == SC_TOPIC && v >= 2) return 0;
     /* crif1: a topic key made of two words run together ("probabilityevents"): 4 letters or more inside it, low */
-    if(screens[s].kind == SC_TOPIC && !v && !w && strlen(q) >= 4 && strstr(screens[s].keys, q)) return 5;     /* crif1 (G3a): a Paper 3 word ahead of a typed command named by it (MEDIAN: 1-Variable, not Median()) */
+    if(screens[s].kind == SC_TOPIC && !v && !w && strlen(q) >= 3) {
+        char const *in = strstr(screens[s].keys, q);      /* (3 letters only at a word's start: "iqrinterquartile") */
+        if(in && (strlen(q) >= 4 || in == screens[s].keys || in[-1] == ' ')) return 5;
+    }     /* crif1 (G3a): a Paper 3 word ahead of a typed command named by it (MEDIAN: 1-Variable, not Median()) */
     return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;   /* 0: the label starts with q, as a command's name would */
 }
 
