@@ -140,7 +140,8 @@ WT_CHECKS = [
     # Jun19 Q15 (the table's 5% is under "1-tailed" 0.549 and under "2-tailed" 0.632; the B1 is 0.549): the tail beside
     # each H1, each part drawn whole (a tuple: every part inside some string of the last screen, not cut at its "-");
     # DOWN: one line on, as the novice reads on to rows 4-5
-    ('wt-pmcc-tails-jun19q15', WT + ' DOWN DOWN OK DOWN', ('negative (1-tailed),', 'positive (1-tailed),', 'correlation (2-tailed)')),
+    # crif1: on our screen row 2 wraps once more ("=0" on its own line): two lines on
+    ('wt-pmcc-tails-jun19q15', WT + ' DOWN DOWN OK DOWN DOWN', ('negative (1-tailed),', 'positive (1-tailed),', 'correlation (2-tailed)')),
 ]
 
 # Sampling's prompts say which number is which (critique Jun22 Q15(b): Systematic's "N:" and "n:" were guessed), the
