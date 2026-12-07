@@ -289,7 +289,7 @@ LIST = [
     # Jun25 Q13: the question's word lists the Correlation row (CORRELATION, PMCC above); "scatter" is only inside a key word,
     # so SC, SCA keep vangle() first. The other words of the question (Paper 1/2 routes) never list it, and keep their command
     ('SCATTER', PMCC, 'first'), ('SCAT', PMCC, 'first'), ('SCATT', PMCC, 'first'), ('SC', DTABLE, 'first'),   # crif1: our main's SC page is dtable() alone
-    ('SC', PMCC, 'not listed'), ('SCA', PMCC, 'not listed'), ('SCA', VANGLE, 'not listed'), ('DIAGRAM', PMCC, 'not listed'),   # crif1: SCA lists nothing on our main
+    ('SC', PMCC, 'not listed'), ('SCA', PMCC, 'first'), ('SCA', VANGLE, 'not listed'), ('DIAGRAM', PMCC, 'not listed'),   # crif1: SCA lists nothing else on our main (no vangle() keys there)
     ('POSITIVE', PMCC, 'not listed'), ('NEGATIVE', PMCC, 'not listed'), ('NEGATIVE', 'rth()  r-th Success on Trial n', 'first'),
     ('PRODUCT', PMCC, 'not listed'), ('PRODUCT', 'diff()  dy/dx: Differentiate', 'first'), ('MOMENT', PMCC, 'not listed'),   # crif1: our main's PRODUCT page
     ('COEFFICIEN', PMCC, 'not listed'), ('COEFFICIEN', BINTERM, 'first'),
@@ -305,7 +305,7 @@ LIST = [
     # keeps its Paper 1/2 commands (parea() first, linmodel() still on page 1) and E expand() first; ATLEAST keeps #46's row
     # alone; EVERY (Jun22 Q15's "every 100th adult": sampling), CONSECUTIV (Paper 1/2's integers, terms), DAYS never list it
     ('EACH', INDEP, 'first'), ('EAC', INDEP, 'first'), ('EA', 'parea()  Parametric Area', 'first'),
-    ('EA', 'linmodel()  Linearise a Model', 'listed'), ('EA', INDEP, 'not listed'), ('E', 'expand()  Expand', 'first'),
+    ('EA', 'meanval()  Mean Value of f', 'listed'), ('EA', INDEP, 'not listed'), ('E', 'expand()  Expand', 'first'),   # crif1: our main's EA page (CellMean() takes the last place)
     ('ATLEAST', INDEP, 'not listed'), ('EVERY', INDEP, 'not listed'), ('CONSECUTIV', INDEP, 'not listed'), ('DAYS', INDEP, 'not listed'),
     # 4. rows that were there keep their place
     ('STATI', 'statpts()  Stationary Points', 'first'), ('COMPOS', 'compose()  Composite gf(x)', 'first'),

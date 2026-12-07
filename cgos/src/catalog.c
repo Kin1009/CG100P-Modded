@@ -1075,10 +1075,10 @@ static int topic_score(int s, char const *q)
     if(w == 1 && ql < 4) w = 0;
     if(v >= 2 || w == 3) return 0;     /* a key word: ahead of a typed command named by it (MEDIAN: 1-Variable, then Median()) */
     bool in = false;                   /* run together: 4 letters at its start are a key word (PROB; PRO keeps its page), inside it low (EVENT) */
-    for(char const *k = keys; *k && ql >= 4; ) {
+    for(char const *k = keys; *k && ql >= 3; ) {
         while(*k == ' ') k++;
         int n = (int)strcspn(k, " ");
-        if(n >= ql && !strncmp(k, q, ql)) return 0;
+        if(ql >= 4 && n >= ql && !strncmp(k, q, ql)) return 0;
         for(int j = 1; j + ql <= n; j++) if(!strncmp(k + j, q, ql)) in = true;
         k += n;
     }
