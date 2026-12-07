@@ -3390,7 +3390,8 @@ static void why_message(int rc, int n)
         char head[80];
         snprintf(head, sizeof head, "Needs %s%s: check ", fname(u), range_short[form->f[u].range]);
         name_list(l3, sizeof l3, head, bits, true, maxw);
-        if(os_text_width(OSF_MENU, l3) > maxw) name_list(l3, sizeof l3, "Check ", bits, true, maxw);
+        /* crif1: the rows cut short ("check P(X<x1), ...") say less than the whole list without the head */
+        if(os_text_width(OSF_MENU, l3) > maxw || strstr(l3, ", ...")) name_list(l3, sizeof l3, "Check ", bits, true, maxw);
     }
     else name_list(l3, sizeof l3, "Check ", bits, true, maxw);
     popup_message3("No Solution", l2, l3, draw_form);
