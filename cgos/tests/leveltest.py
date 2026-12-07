@@ -176,7 +176,7 @@ assert 2 * (1 - phi(1 / math.sqrt(0.2))) <= 0.05
 Z2 = HT + ' DOWN OK 1 2 DOWN OK 2 DOWN DOWN 1 EXE 1 EXE 5 EXE 1 0 EXE 4 EXE 1 0 EXE NEXTTAB'
 # binomtest() typed (Jun23 Q17's search route): its Working's last row
 BTT = ('HOME OK SHIFT CATALOG MUL COS COMMA 8 COS EXP COS SQRT XTT 8 EXE 2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA'
-       ' 0 DOT 0 2 5 COMMA 3 EXE TOOLS DOWN DOWN DOWN DOWN OK')
+       ' 0 DOT 0 2 5 COMMA 3 EXE TOOLS 5')      # 5 Show Working (crif1: TOOLS opens on it after a result)
 def last_work(want):
     return lambda w: [] if w and w[-1] == want else ['last Working row %r' % (w[-1] if w else None)]
 
