@@ -75,8 +75,8 @@ LIST = [
     ('STRATIFIED', SAMP, 'first'), ('OPPORTUNITY', SAMP, 'first'),
     ('GIVEN', GIVEN, 'first'), ('CONDITIONAL', GIVEN, 'first'),                           # Q13(b)
     ('BINOMIAL', BINOM, 'listed'), ('ASSUMPTION', BINOM, 'first'),                        # Q12(a), Q17
-    # Jun22 Q18(c): the novice's words; ESTIMATE keeps trap() (Paper 1) below; MEAN, SD keep 1-Variable first
-    ('ESTIMATE', SUMS, 'first'), ('ESTIMATE', 'trap()  Trapezium Rule', 'listed'), ('ESTIMATES', SUMS, 'first'),
+    # Jun22 Q18(c): the novice's words; ESTIMATE keeps the Trapezium Rule (Paper 1) below (crif1: our screen, not trap()); MEAN, SD keep 1-Variable first
+    ('ESTIMATE', SUMS, 'first'), ('ESTIMATE', 'Trapezium Rule  Equation', 'listed'), ('ESTIMATES', SUMS, 'first'),
     ('SUMMARISED', SUMS, 'first'), ('SUMMARY', SUMS, 'first'), ('SXX', SUMS, 'first'), ('UNBIASED', SUMS, 'first'),
     ('SUMS', SUMS, 'listed'), ('MEAN', SUMS, 'listed'), ('MEAN', ONEVAR, SUMS), ('SD', SUMS, 'listed'),
     # 4. rows that were there keep their place
