@@ -1457,7 +1457,8 @@ static bool solvable_line(char const *s)
 {
     bool rel = false, letter = false;
     int depth = 0;
-    if(strstr(s, "->") || strstr(s, "Ans")) return false;
+    /* EZ3: the store is "`>" since WA1 (3→A was read as the inequality 3>A: "Can't solve exactly") */
+    if(strstr(s, "->") || strstr(s, "`>") || strstr(s, "Ans")) return false;
     for(char const *p = s; *p; p++) {
         if(*p == '(' || *p == '{' || *p == '[') depth++;
         else if(*p == ')' || *p == '}' || *p == ']') depth--;
