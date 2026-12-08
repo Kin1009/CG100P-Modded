@@ -97,7 +97,7 @@ static sdef_t const defs[SI_COUNT] = {
 /* Each app's list, Casio's order (OS 02.20 frames) */
 #define G_TAIL SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
-    SI_X10, SI_OPTNUM, SI_FMTKEY, SI_BIGINT, SI_REASONS, SI_EXACTLOG, SI_LOWER };
+    SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LOWER, SI_BIGINT, SI_REASONS, SI_EXACTLOG };    /* EZ3: Lowercase Letters first of CG100+'s own */
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_dist[] = { SI_ANGLE, SI_GRID, SI_AXES, SI_LABEL, SI_DISPLAY, SI_FRAC, SI_BACKGROUND,
     SI_X10, SI_OPTNUM, SI_FMTKEY };
