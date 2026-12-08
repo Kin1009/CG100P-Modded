@@ -810,6 +810,12 @@ int main(int argc, char **argv)
     fread(os, 1, sizeof os, f); fclose(f);
     m2_os = os;
     if(!cg_init()) {                /* EXAMLOCK: as on the calculator, before anything */
+        /* EZ3: the calculator's cg_exam_say draws these two lines with gint's font and waits
+           for a key; the sim logs them (exam.c's own text) and still draws nothing else */
+        extern char const cg_app_name[];
+        char line[48];
+        cg_exam_text((char const *)m2_os + 0x20020, cg_app_name, line, sizeof line);
+        fprintf(stderr, "EXAMSAY %s\nEXAMSAY %s\n", line, CG_EXAM_PRESS);
         fprintf(stderr, "cg_init: refused (Exam Mode, or an OS without a proved check)\n");
         return 1;
     }
