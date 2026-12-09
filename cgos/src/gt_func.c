@@ -798,6 +798,7 @@ os_next_t gt_run(void)
     while(1) {
         fnmem_forget();                     /* GT4: a row may have changed */
         fnmem_stack_hit = false;
+        gt_dim_hit = false;
         gt_graph_keep(gt_tab == 1);
         if(gt_tab == 0) gt_draw_functions(NULL, -1);
         else if(gt_tab == 1) gt_graph_screen();
@@ -808,6 +809,13 @@ os_next_t gt_run(void)
             gt_graph_keep(false);
             gt_tab = 0;
             fsel = ftop = 0;
+            continue;
+        }
+        if(gt_tab == 1 && gt_dim_hit) {     /* APPS1: {1,2,3}x+{1,2}: the same, the cursor where it was (measured) */
+            gt_dim_hit = false;
+            popup_message("Dimension ERROR", NULL, gt_draw_bare);
+            gt_graph_keep(false);
+            gt_tab = 0;
             continue;
         }
         dupdate();

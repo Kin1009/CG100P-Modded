@@ -11,7 +11,9 @@
          country, a storage reset, OS Update).
   stat   Results > Tools > Save Function for every regression and LinearReg t Test, as
          the OS writes them (emulator, 9 Dec 2026: read back in Graph&Table).
-  gt     A function not selected (its box), rows too long for the screen (cut, the blue
+         Graphs: Tools > Zoom > Box, In / Out (centre picked), In/Out Factors (frames, gt-shared factors).
+  gt     Lists of different lengths in a row: Dimension ERROR as the OS (was: nothing).
+         A function not selected (its box), rows too long for the screen (cut, the blue
          arrow), Tools > Select keeping its popup: frames from the real OS (gt_*).
     python3 tests/apps1test.py [-v]"""
 import os
@@ -311,6 +313,43 @@ case('gt: long rows, all selected: the lit one cut before "...", the others with
 out, _ = sim(GT + 'TOOLS 1 1 BACK', 'gt')
 n = far(out, 'gt_long_rows')
 case('gt: Tools > Select twice: selected again', n == 0, '%d px' % n)
+
+# --- stat: Tools > Zoom > Box, In / Out (a centre picked first), In/Out Factors on a statistics graph --
+# (emulator, 9 Dec 2026: StatGraph1 Scatter of List 1 / List 2; was: Box and the Factors did
+# nothing, In and Out zoomed at once about the middle)
+SCAT = LISTS + ' NEXTTAB PGUP PGUP OK 2 NEXTTAB '
+for png, keys in (
+        ('stat_zoombox_start', 'TOOLS 3 1'),
+        ('stat_zoombox_moved', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP'),
+        ('stat_zoombox_end', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK'),
+        ('stat_zoombox_box', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP'),
+        ('stat_zoombox_done', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK'),
+        ('stat_zoomfac', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK TOOLS 3 DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK'),
+        ('stat_zoomfac_typed', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK TOOLS 3 DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK OK 3 EXE'),
+        ('stat_zoomfac_back', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK TOOLS 3 DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK OK 3 EXE BACK'),
+        ('stat_zoomin_pick', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK TOOLS 3 DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK OK 3 EXE BACK TOOLS 3 2'),
+        ('stat_zoomin_moved', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK TOOLS 3 DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK OK 3 EXE BACK TOOLS 3 2 RIGHT'),
+        ('stat_zoomin_done', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK TOOLS 3 DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK OK 3 EXE BACK TOOLS 3 2 RIGHT OK'),
+        ('stat_zoomout_pick', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK TOOLS 3 DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK OK 3 EXE BACK TOOLS 3 2 RIGHT OK TOOLS 3 3'),
+        ('stat_zoomout_done', 'TOOLS 3 1 RIGHT RIGHT RIGHT UP UP OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT UP UP UP UP OK TOOLS 3 DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK OK 3 EXE BACK TOOLS 3 2 RIGHT OK TOOLS 3 3 OK'),
+        ):
+    out, _ = sim(SCAT + keys, 'stat')
+    n = far(out, png)
+    case('stat zoom: ' + png[5:] + ' as the OS', n == 0, '%d px' % n)
+_, err = sim(SCAT + 'TOOLS 3 1 BACK', 'stat')
+case('stat zoom: BACK leaves Zoom Box with nothing changed', 'Select range' not in ''.join(last_text(err)), last_text(err))
+
+# --- gt: lists of different lengths in a row: Dimension ERROR (was: nothing drawn, nothing said) --------
+LB = 'CATALOG ' + 'DOWN ' * 12 + 'OK 1'
+DIM = LB + ' 1 COMMA 2 COMMA 3 RIGHT XTT PLUS ' + LB + ' 1 COMMA 2 RIGHT'
+for name, keys, png in (('y1={1,2,3}x+{1,2} typed', '', 'gt_dim_row'),
+                        ('drawn: "Dimension ERROR" over the axes', ' EXE NEXTTAB OK', 'gt_dim_error'),
+                        ('BACK: the Function tab, the cursor where it was (y2)', ' EXE NEXTTAB OK BACK', 'gt_dim_back')):
+    out, _ = sim(DIM + keys, 'gt')
+    n = far(out, png)
+    case('gt dimension: ' + name, n == 0, '%d px' % n)
+_, err = sim(LB + ' 1 COMMA 2 COMMA 3 RIGHT XTT PLUS ' + LB + ' 4 COMMA 5 COMMA 6 RIGHT EXE NEXTTAB OK', 'gt')
+case('gt dimension: lists of the same length draw, no error', 'Dimension ERROR' not in err)
 
 print('apps1test: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

@@ -2899,12 +2899,15 @@ static void st3_zoom_by(double f)
     st3_full = true;
 }
 
-/* Tools > Zoom: In, Out, Square, Integer, Round, Original, Previous
-   (Box and the Factors are not done) */
+/* Tools > Zoom: Box, In, Out, Square, Integer, Round, Original, In/Out Factors, Previous */
+static void st3_zoom_box(void), st3_zoom_center(bool in), st3_behind(void);
+void gt_zoom_factors(void (*under)(void));
+void gt_status_prompt(char const *text);
+extern double gt_zfx, gt_zfy;
 static void st3_zoom_item(int q)
 {
-    if(q == 1) st3_zoom_by(2);
-    else if(q == 2) st3_zoom_by(0.5);
+    if(q == 1 || q == 2) st3_zoom_center(q == 1);      /* APPS1: a centre picked first (measured) */
+    else if(q == 7) { popup_whole_frame = true; gt_zoom_factors(st3_behind); popup_whole_frame = false; }
     else if(q == 3 || q == 4 || q == 5) {
         st3_zoom_by(1);
         gwin_t *w = &st3_view;
@@ -2918,6 +2921,7 @@ static void st3_zoom_item(int q)
         w->xmin = xc - 189 / w->xs;
         w->y0 = yc - (w->row0 - rc) / w->ys;
     }
+    else if(q == 0) st3_zoom_box();
     else if(q == 6) { st3_prev = win; st3_prev_custom = st3_vcustom; st3_vcustom = false; }
     else if(q == 8) {
         gwin_t w = st3_vcustom ? st3_view : win;
@@ -3173,6 +3177,95 @@ static void st3_trace(void)
             }
             if(!moved) { int i = st3t.i, col = st3t.col; st3_start(from); st3t.i = i; st3t.col = col; }
         }
+    }
+    st3_drop_picture();
+    st3_full = true;
+}
+
+/* APPS1: Tools > Zoom on a statistics graph (emulator, 9 Dec 2026), as Graph&Table's, over the
+   whole plot: a prompt on the status line, the pointer from the middle (column 192, row 120;
+   a value is read at the row's middle), 3 dots a key, X= and Y= in black, the zoom's word
+   (BOX, IN, OUT) above them on the right. Box: "Select range start point", OK, "Select range
+   end point" with the box drawn from the first corner (magenta, 3 dots thick), OK zooms to it,
+   the grid keeping its spacing. In / Out: "Select center position", OK: the window centred
+   there, scaled by the Zoom In/Out Factors (Graph&Table's, 2 and 2 at first). */
+static bool st3_pick(char const *status, char const *what, bool box, int c0, int r0, int *pcol, int *prow,
+                     double *px, double *py)
+{
+    int col = *pcol, row = *prow;
+    key_wait_release();
+    while(1) {
+        st3_picture();
+        double x = st3_curve_x(col), y = win.y0 + (win.row0 + GDY - row - 0.5) / win.ys;
+        if(fabs(x) < 1e-12 / win.xs) x = 0;
+        if(fabs(y) < 1e-12 / win.ys) y = 0;
+        gt_status_prompt(status);
+        if(box) {
+            int xa = c0 < col ? c0 : col, xb = c0 < col ? col : c0, ya = r0 < row ? r0 : row, yb = r0 < row ? row : r0;
+            for(int i = xa - 1; i <= xb + 1; i++) for(int d = -1; d <= 1; d++) { gpx(i, ya + d, 0xf81f); gpx(i, yb + d, 0xf81f); }
+            for(int i = ya - 1; i <= yb + 1; i++) for(int d = -1; d <= 1; d++) { gpx(xa + d, i, 0xf81f); gpx(xb + d, i, 0xf81f); }
+        }
+        st3_point(col, row);
+        st3_xy(x, y, OS_BLACK, "Y");
+        gt_readout(at_right(379) - os_text_width(OSF_MENU, what), at_bottom(174), OS_BLACK, what);
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_AC || k == K_HOME) return false;
+        if(k == K_OK || k == K_EXE) { *pcol = col; *prow = row; *px = x; *py = y; return true; }
+        if(k == K_RIGHT) col += 3;
+        if(k == K_LEFT) col -= 3;
+        if(k == K_UP) row -= 3;
+        if(k == K_DOWN) row += 3;
+        if(col < 3) col = 3;
+        if(col > PX1) col = PX1;
+        if(row < 27) row = 27;
+        if(row > PY1) row = PY1;
+    }
+}
+
+static void st3_zoom_box(void)
+{
+    st3_drop_picture();
+    int col = 192 + GDX, row = 120 + GDY;
+    double x0, y0, x, y;
+    if(st3_pick("Select range start point", "BOX", false, 0, 0, &col, &row, &x0, &y0)) {
+        int c0 = col, r0 = row;
+        while(st3_pick("Select range end point", "BOX", true, c0, r0, &col, &row, &x, &y)) {
+            if(x == x0 || y == y0) continue;
+            st3_prev = st3_vcustom ? st3_view : win;
+            st3_prev_custom = st3_vcustom;
+            if(!(st3_xscl > 0)) st3_xscl = tick_step(win.xs);
+            if(!(st3_yscl > 0)) st3_yscl = tick_step(win.ys);
+            st3_view.xmin = x < x0 ? x : x0;
+            st3_view.xs = 378 / fabs(x - x0);
+            st3_view.y0 = y < y0 ? y : y0;
+            st3_view.row0 = 213.5;      /* (so a row's middle reads as the OS's window does: measured) */
+            st3_view.ys = (213 - 27) / fabs(y - y0);
+            st3_vcustom = true;
+            break;
+        }
+    }
+    st3_drop_picture();
+    st3_full = true;
+}
+
+static void st3_zoom_center(bool in)
+{
+    st3_drop_picture();
+    int col = 192 + GDX, row = 120 + GDY;
+    double x, y;
+    if(st3_pick("Select center position", in ? "IN" : "OUT", false, 0, 0, &col, &row, &x, &y)) {
+        st3_prev = st3_vcustom ? st3_view : win;
+        st3_prev_custom = st3_vcustom;
+        if(!(st3_xscl > 0)) st3_xscl = tick_step(win.xs);
+        if(!(st3_yscl > 0)) st3_yscl = tick_step(win.ys);
+        st3_view = win;
+        st3_view.xs = in ? win.xs * gt_zfx : win.xs / gt_zfx;
+        st3_view.ys = in ? win.ys * gt_zfy : win.ys / gt_zfy;
+        st3_view.xmin = x - 189 / st3_view.xs;
+        st3_view.y0 = y - (st3_view.row0 - 120 - 0.5) / st3_view.ys;
+        st3_vcustom = true;
     }
     st3_drop_picture();
     st3_full = true;
