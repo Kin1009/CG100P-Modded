@@ -9,6 +9,10 @@
          Behaviour: what each pick does, what is saved (SIM_STORE), and the plain
          messages where CG100+ cannot do what the OS does (another language or
          country, a storage reset, OS Update).
+  stat   Results > Tools > Save Function for every regression and LinearReg t Test, as
+         the OS writes them (emulator, 9 Dec 2026: read back in Graph&Table).
+  gt     A function not selected (its box), rows too long for the screen (cut, the blue
+         arrow), Tools > Select keeping its popup: frames from the real OS (gt_*).
     python3 tests/apps1test.py [-v]"""
 import os
 import re
@@ -234,6 +238,79 @@ case('sys reset: Main Memory, Cancel: A still 7', 'MATH 353 92 7' in m, m)
 # --- sys: CG100+ on (extras) keeps the same pages --------------------------------------------------------
 out, _ = sim('UP UP UP OK', vanilla=False)
 case('sys: with CG100+ on, CSV Format is the same page', far(out, 'sys_csv') == 0)
+
+# --- stat: Results > Tools > Save Function, every regression as OS 02.20 writes it ----------------------
+# (emulator, 9 Dec 2026: List 1 = 1..8, List 2 = 2 4 5 4 5 7 8 9, each saved and read back in
+# Graph&Table): 15 digits, "+" between the terms with a negative keeping its sign (+-0.36),
+# x² x³ x⁴, ln(x), e^(bx), a×(b^x), x^b, a sin(bx+c)+d, c over 1+a e^(-bx); LinearReg t Test: bx+a.
+LISTS = ('RIGHT LEFT 1 EXE 2 EXE 3 EXE 4 EXE 5 EXE 6 EXE 7 EXE 8 EXE RIGHT 2 EXE 4 EXE 5 EXE 4 EXE 5 EXE '
+         '7 EXE 8 EXE 9 EXE LEFT UP UP UP UP UP UP UP UP')
+CALC = LISTS + ' NEXTTAB PGUP PGUP OK 1 DOWN OK '
+REGS = [('LinearReg(ax+b)', '3', 'Nx+N'), ('LinearReg(a+bx)', '4', 'N+Nx'), ('Med-Med', '5', 'Nx+N'),
+        ('QuadReg', '6', 'Nx²+Nx+N'), ('CubicReg', '7', 'Nx³+Nx²+Nx+N'), ('QuartReg', '8', 'Nx⁴+Nx³+Nx²+Nx+N'),
+        ('LogReg', '9', 'N+Nln(x)'), ('ExpReg(a·e^bx)', 'DOWN ' * 9 + 'OK', 'Ne^(Nx)'),
+        ('ExpReg(a·b^x)', 'DOWN ' * 10 + 'OK', 'N×(N^(x))'), ('PowerReg', 'DOWN ' * 11 + 'OK', 'Nx^(N)'),
+        ('SinReg', 'DOWN ' * 12 + 'OK', 'Nsin(Nx+N)+N'), ('LogisticReg', 'DOWN ' * 13 + 'OK', '(N)/(N+Ne^(Nx))')]
+SHOWN = (('\\x90', 'x'), ('\\xe5\\xc2', '²'), ('\\xe5\\xc3', '³'), ('\\xe5\\xc4', '⁴'), ('\\xa9', '×'), ('\\xb9', '/'),
+         ('\\x87', '-'))
+
+
+def saved_row(keys):
+    """the y1 that keys saved, as Graph&Table's edit line has it (MATHLOG)"""
+    store = tempfile.mkdtemp()
+    sim(keys + ' HOME', 'stat', store=store)
+    _, err = sim('OK', 'gt', store=store)
+    shutil.rmtree(store)
+    m = [l.split(' ', 3)[3] for l in err.split('\n') if l.startswith('MATH ') and len(l.split(' ', 3)) > 3]
+    return m[-1] if m else ''
+
+
+def shape(s):
+    for a, b in SHOWN:
+        s = s.replace(a, b)
+    return re.sub(r'-?\d+(\.\d+)?', 'N', s)
+
+
+for name, pick, want in REGS:
+    row = saved_row(CALC + pick + ' NEXTTAB TOOLS 1 1')
+    case('stat save function: %s is saved as %s' % (name, want), shape(row) == want, row)
+row = saved_row(CALC + '7 NEXTTAB TOOLS 1 1')
+case('stat save function: a negative coefficient keeps its sign after "+" (+-0.36..., as the OS)',
+     '+\\x870.361471861471862\\x90' in row, row)
+row = saved_row(CALC + '6 NEXTTAB TOOLS 1 1')
+case('stat save function: 15 digits (QuadReg c = 2.14285714285714)', row.endswith('+2.14285714285714'), row)
+row = saved_row(LISTS + ' NEXTTAB PGUP PGUP OK 3 DOWN OK 2 3 NEXTTAB TOOLS 1 1')
+case('stat save function: LinearReg t Test saves bx+a (it did nothing before)',
+     row == '0.904761904761905\\x90+1.42857142857143', row)
+ok, t = shows(CALC + '6 NEXTTAB TOOLS 1 1 TOOLS 1', '\\xe6\\xf11: 0.047619047619047', app='stat')
+case('stat save function: the list shows "y1: " and the function, cut with dots, as the OS', ok, t)
+store = tempfile.mkdtemp()
+sim(CALC + '6 NEXTTAB TOOLS 1 1 HOME', 'stat', store=store)
+out, _ = sim('', 'gt', store=store)
+shutil.rmtree(store)
+w, h, d = ppm(out)
+px = lambda x, y: tuple(d[3 * (y * w + x):3 * (y * w + x) + 3])
+case('stat save function: the saved y1 is not selected (white box, as the OS)', px(20, 60) == (248, 252, 248), px(20, 60))
+case('stat save function: its colour is y1\'s blue', px(6, 60) == (0, 0, 248), px(6, 60))
+
+# --- gt: a function not selected, rows too long for the screen, Tools > Select ---------------------------
+N1 = '1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0'
+N2 = '9 8 7 6 5 4 3 2 1 0 9 8 7 6 5 4 3 2 1 0'
+GT = N1 + ' EXE ' + N2 + ' EXE XTT EXE UP UP UP '
+for name, keys, png in (
+        ('Tools > Select: the switch goes off and the popup stays (the list behind unchanged)', 'TOOLS 1', 'gt_select_off_popup'),
+        ('y1 not selected, on the bar: a white box, its outline and stroke blue; long text cut before "..."', 'TOOLS 1 BACK', 'gt_desel_y1'),
+        ('y3 not selected; the long rows end in a blue arrow', 'TOOLS 1 BACK DOWN DOWN TOOLS 1 BACK', 'gt_desel_y3'),
+        ('y1 and y3 not selected, y1 lit', 'TOOLS 1 BACK DOWN DOWN TOOLS 1 BACK UP UP', 'gt_desel_y3_up')):
+    out, _ = sim(GT + keys, 'gt')
+    n = far(out, png)
+    case('gt: ' + name, n == 0, '%d px' % n)
+out, _ = sim(GT, 'gt')
+n = far(out, 'gt_long_rows')
+case('gt: long rows, all selected: the lit one cut before "...", the others with the arrow', n == 0, '%d px' % n)
+out, _ = sim(GT + 'TOOLS 1 1 BACK', 'gt')
+n = far(out, 'gt_long_rows')
+case('gt: Tools > Select twice: selected again', n == 0, '%d px' % n)
 
 print('apps1test: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

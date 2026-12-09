@@ -3318,40 +3318,115 @@ static void st3_rgraph_tools(void)
     else if(r == 6) st3_ycal();
 }
 
-/* Results > Tools > Save Function: the straight-line forms (ax+b, a+bx,
-   Med-Med) into the y memory picked; the others are not built */
-static void st3_put_number(cursor_t *c, double v)
+/* Results > Tools > Save Function, as OS 02.20 writes it (emulator, 9 Dec 2026, every
+   regression read back in Graph&Table): each coefficient with 15 digits, the terms joined
+   by "+" (a negative one keeps its own sign: +-0.36), x² x³ x⁴, ln(x), e^(bx) and x^b as
+   powers, a×(b^x), a sin(bx+c)+d, and c over 1+a e^(-bx). LinearReg t Test saves bx+a. A
+   memory that was empty gets its row's colour and is left unselected. */
+static void sf_num(cursor_t *c, double v)
 {
-    char t[32];
-    ev_num_text(v, 10, NEG, t, sizeof t);
-    for(char const *s = t; *s; s++) m2_insert_char(c, (uint8_t)*s);
+    char t[40];
+    ev_num_text(v, 15, NEG, t, sizeof t);
+    for(char const *s = t; *s; s++)        /* ev_num_text's E-5 is Casio's ᴇ(-)5 */
+        m2_insert_char(c, *s == 'E' ? 0x0F : *s == '-' ? 0x87 : (uint8_t)*s);
 }
 
-static void st3_save_function(void)
+static void sf_pow(cursor_t *c, char const *exp)    /* a power of x: exp in its box */
 {
-    int t = ctype - C_REG0;
-    if(t != REG_AXB && t != REG_ABX && t != REG_MEDMED) return;
-    static char rows[20][40];
-    static char labels[20][8];
+    m2_insert_char(c, 0x90);
+    m2_insert_pow(c, exp);
+}
+
+static void sf_build(cursor_t *c, int t, double const *k)
+{
+    double a = k[0], b = k[1], cc = k[2], d = k[3];
+    switch(t) {
+    case REG_ABX: sf_num(c, a); m2_insert_char(c, '+'); sf_num(c, b); m2_insert_char(c, 0x90); break;
+    case REG_QUAD:
+        sf_num(c, a); sf_pow(c, "2"); m2_insert_char(c, '+');
+        sf_num(c, b); m2_insert_char(c, 0x90); m2_insert_char(c, '+'); sf_num(c, cc); break;
+    case REG_CUBIC:
+    case REG_QUART: {
+        int n = t == REG_CUBIC ? 3 : 4;
+        for(int i = 0; i <= n; i++) {
+            if(i) m2_insert_char(c, '+');
+            sf_num(c, k[i]);
+            if(n - i >= 2) { char e[2] = { (char)('0' + n - i), 0 }; sf_pow(c, e); }
+            else if(n - i == 1) m2_insert_char(c, 0x90);
+        }
+        break;
+    }
+    case REG_LOG:
+        sf_num(c, a); m2_insert_char(c, '+'); sf_num(c, b);
+        m2_insert_char(c, TOK_LN); m2_insert_char(c, 0x90); m2_insert_char(c, ')'); break;
+    case REG_EXPE:
+        sf_num(c, a); m2_insert_char(c, 'e');
+        m2_insert_template(c, IT_POW); sf_num(c, b); m2_insert_char(c, 0x90); m2_right(c); break;
+    case REG_EXPAB:
+        sf_num(c, a); m2_insert_string(c, CH_MUL); m2_insert_char(c, '(');
+        sf_num(c, b); m2_insert_pow(c, "\x90"); m2_insert_char(c, ')'); break;
+    case REG_POWER:
+        sf_num(c, a); m2_insert_char(c, 0x90);
+        m2_insert_template(c, IT_POW); sf_num(c, b); m2_right(c); break;
+    case REG_SIN:
+        sf_num(c, a); m2_insert_char(c, TOK_SIN); sf_num(c, b); m2_insert_char(c, 0x90);
+        m2_insert_char(c, '+'); sf_num(c, cc); m2_insert_char(c, ')');
+        m2_insert_char(c, '+'); sf_num(c, d); break;
+    case REG_LOGISTIC:
+        m2_insert_frac(c); sf_num(c, cc); m2_right(c);
+        m2_insert_string(c, "1+"); sf_num(c, a); m2_insert_char(c, 'e');
+        m2_insert_template(c, IT_POW); m2_insert_char(c, 0x87); sf_num(c, b); m2_insert_char(c, 0x90);
+        m2_right(c); m2_right(c); break;
+    default:                                /* ax+b, Med-Med */
+        sf_num(c, a); m2_insert_char(c, 0x90); m2_insert_char(c, '+'); sf_num(c, b); break;
+    }
+}
+
+static void sf_save(int t, double const *k, void (*behind)(void))
+{
+    /* each row "y1:" and the function on it, cut to the row with "..." (as VARIABLE > Function) */
+    static char rows[20][100];
     popitem_t it[20];
     for(int i = 0; i < 20; i++) {
-        snprintf(labels[i], sizeof labels[i], "\xe6\xf1%d:", i + 1);
-        rows[i][0] = 0;
-        if(!vars_fn_empty(i)) vars_fn_text(i, 0, rows[i], sizeof rows[i]);
-        it[i] = (popitem_t){ labels[i], rows[i], 0 };
+        int n = snprintf(rows[i], sizeof rows[i], "\xe6\xf1%d: ", i + 1);
+        if(!vars_fn_empty(i)) vars_fn_text(i, 0, rows[i] + n, (int)sizeof rows[i] - n - 3);
+        char *s = rows[i];
+        if(os_text_width(OSF_MENU, s) > 269) {
+            int at = strlen(s), room = 269 - os_text_width(OSF_MENU, "\xE5\x94");
+            while(at > n && os_text_width(OSF_MENU, s) > room) {
+                int k = 0, last = 0;
+                while(k < at) {
+                    last = k;
+                    unsigned char ch = s[k];
+                    k += (ch == 0x7F || (ch >= 0xE5 && ch <= 0xE7)) ? 2 : 1;
+                }
+                s[at = last] = 0;
+            }
+            strcat(s, "\xE5\x94");
+        }
+        it[i] = (popitem_t){ rows[i], NULL, 0 };
     }
-    int q = menu("Save Function", it, 20, 0, draw_text_results);
+    int q = menu("Save Function", it, 20, 0, behind);
     if(q < 0) return;
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return;
     cursor_t c = { e, 0 };
-    st3_put_number(&c, reg.a);          /* a x + b, or a + b x */
-    if(t != REG_ABX) m2_insert_char(&c, 0x90);
-    m2_insert_char(&c, reg.b < 0 ? '-' : '+');
-    st3_put_number(&c, fabs(reg.b));
-    if(t == REG_ABX) m2_insert_char(&c, 0x90);
+    sf_build(&c, t, k);
     vars_fnattr_t a = vars_fn_attr(q);
-    if(vars_fn_empty(q)) a = (vars_fnattr_t){ 0, 0, 0, (uint8_t)("\1\2\4\3\0"[q % 5]), 1 };
+    if(vars_fn_empty(q)) a = (vars_fnattr_t){ 0, 0, 0, (uint8_t)("\1\2\4\3\0"[q % 5]), 0 };
     vars_set_fn(q, a, e, NULL);
     m2_free(e);
+}
+
+static void st3_save_function(void)
+{
+    double k[5] = { reg.a, reg.b, reg.c, reg.d, reg.e };
+    sf_save(ctype - C_REG0, k, draw_text_results);
+}
+
+/* LinearReg t Test > Tools > Save Function (stattests.c): b x + a */
+void stat_save_line(double a, double b, void (*behind)(void))
+{
+    double k[5] = { b, a, 0, 0, 0 };
+    sf_save(REG_AXB, k, behind);
 }
