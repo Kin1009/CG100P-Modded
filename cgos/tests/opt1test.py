@@ -116,5 +116,28 @@ check('cost intersection', q and q[0] < 6000000, 'sin x and cos x, Intersection:
 q = key_cost('1 ' + ns['LONG'], 20)
 check('cost typing', q and max(q) < 1450000, 'the last 20 keys of a long line: max %d (main: 1.52M)' % max(q))
 
+# 5. Size (OPT1 pass 2): the shared pictures and the packed images
+import hashlib, re as _re
+def packed_images(path):
+    t = open(path).read()
+    arr = {m.group(1): m.group(2) for m in _re.finditer(r'static \w+ const (\w+)\[\d+\] = \{([^}]*)\};', t)}
+    lz = {m.group(1): (m.group(2), m.group(3)) for m in _re.finditer(r'\{ &img_(\w+), (\w+), (\d+) \}', t)}
+    out = {}
+    for m in _re.finditer(r'bopti_image_t img_(\w+) = \{ (.*?)\(uint16_t \*\)(\w+) \};', t):
+        n = m.group(1)
+        out[n] = hashlib.md5(('%s|%s|%s|%s' % (m.group(2), arr[m.group(3)], arr[lz[n][0]], lz[n][1])).encode()).hexdigest()
+    return out, list(arr.values())
+imgs, arrays = packed_images('../src/packed_assets.c')
+if UPDATE: open('opt1_packed.txt', 'w').write(''.join('%s %s\n' % kv for kv in sorted(imgs.items())))
+want_p = dict(l.split() for l in open('opt1_packed.txt') if l.strip())
+for n in sorted(want_p):
+    check('packed image %s' % n, imgs.get(n) == want_p[n], 'its palette and packed pixels as on main')
+check('packed images: no array twice', len(arrays) == len(set(arrays)), '%d arrays' % len(arrays))
+srcs = {f: open(os.path.join('../src', f)).read() for f in os.listdir('../src') if f.endswith('.c')}
+for name in ['badge_fk[6][22]', 'stroke_art[5][11]', 'frac_art[16]', 'mixed_art[16]', 'more_icon[24]']:   # (recur.c's more_icon[17] is another picture)
+    where = sorted(f for f, t in srcs.items() if 'uint32_t const ' + name in t)
+    check('shared picture %s' % name, where == ['art.c'], 'defined in %s' % ', '.join(where))
+check('frac_icon_bits is frac_art', '#define frac_icon_bits frac_art' in open('../src/badges.h').read())
+
 print('opt1test: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

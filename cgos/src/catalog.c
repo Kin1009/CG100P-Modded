@@ -901,7 +901,7 @@ static bool stop_word(char const *w)
 #define MISSES 6
 /* OPT1: the query's words, split and checked against the filler list once per query (words_score was
    asked for every item and screen, and split the query twice each time) */
-static struct { char q[80]; int n; char w[40][32]; } wq = { "\1", 0, {{0}} };
+static struct { char q[80]; int n; char w[40][32]; } wq;   /* (zero: the query "", which has no words) */
 static void words_split(char const *q)
 {
     if(!strcmp(wq.q, q)) return;
