@@ -1,0 +1,36 @@
+second order shm result 6f2decfa35a28067
+second order shm result, right 6f2decfa35a28067
+second order shm result, right x3 6f2decfa35a28067
+second order shm result, down 51b8579f5862269a
+second order y=x result f4843cff42d5dc1b
+second order complex roots 289cd8c7db194546
+r form sqrt17 result deg 631cdb3fc7b227ad
+r form sqrt17 result deg, right 631cdb3fc7b227ad
+r form sqrt17 result deg, FORMAT 80c078f2c8925c05
+r form sqrt17 result deg, FORMAT right ed43b23d2e48320c
+r form sqrt17 result deg, FORMAT right left 80c078f2c8925c05
+r form sqrt17 result rad bce5144474142f89
+transformation result deg 215cbf591c2d3401
+transformation result deg, down 7dcf030e2906e39c
+induction result 3649e971e7062289
+induction result, down cc4048c9d2006582
+equation type list d213ee820a8b637c
+chi two-way observed list 6ba5ca941833dd41
+chi two-way expected list a94221a7b9631034
+chi goodness of fit 5429d9c881ff1da6
+chi two-way observed list, vanilla f239983b1ac2a95b
+moments setup, vanilla Equation 618ad6cd14eda97d
+binomial setup (1+x)^1/2 5d5b6b640598cc7b
+binomial result (1+x)^1/2 da722de16d5551dc
+binomial setup 615733cf6cbcfafe
+binomial (2+3x)^5 result 454e66338f9a5526
+moments setup c54c9525d947ca19
+moments setup, down 0a1053fb41e02cf7
+equation type list, down 40e813efef15e97b
+equation type list, vanilla 618ad6cd14eda97d
+chi two-way edit first row 67d5ea533c3056ef
+chi two-way typed a9dce34d9f2284f8
+first order sqrt(4-x^2) 5da0982108eea29b
+calculate a+bi roots sqrt3+i 68507128de5445ec
+by substitution sqrt(4-x^2) 7515557b2d59ba50
+show that result 591c7023e24df260

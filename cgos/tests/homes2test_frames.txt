@@ -1,0 +1,71 @@
+vector list tools 2bd4f0c7e0192433
+lines and planes popup 41e4fb07830a16c1
+angle setup 20b0496bdfd0939f
+angle descriptions 266528bd891a4f1d
+angle typing 8a3a15b3295e103c
+angle setup filled f4ba158913e83db0
+angle result 0582b8589f96ac6c
+angle result FORMAT 889893d49b32d509
+angle working 19c2bd53a40dd8ca
+angle 2D perpendicular a6a4291f5de0a8ec
+angle missing value 3039fc26958901cc
+angle VARIABLE none stored 1df3b5de3ef97043
+angle VARIABLE list 0ada68ef92a1d06e
+angle VARIABLE filled 0c89afe4ee47dff2
+meet setup 1a24957ecc9e1813
+meet descriptions c135e5ded62f8697
+meet result 01d25b9127379b91
+meet working 7f10325956b2e150
+meet skew 8e0760883925c865
+meet parallel 24494798f217a720
+plane setup 54abb60dca9057c4
+plane result f59754fff2880006
+plane working 3c20db99c3c958e9
+distance setup 77f468c0cbef65f1
+distance result 57f096074c20e443
+distance result FORMAT 167aae37bb2fa28b
+triangle setup 6cdd55b4cb0d9307
+triangle result 93e499f1b9899ced
+triangle working b85f97f4f9bd1cfb
+matrix editor tools 77efc52291013e4f
+with letters editor ce3edec92be3d41f
+with letters x typed fe795ed6379b0297
+with letters typing 165d9792eb32f74c
+with letters tools 73423b92ac104e85
+determinant result 2e0cc984359bcd02
+determinant working 3eabcfd5a6b6fbc8
+inverse result b77f4028721ed00e
+inverse FORMAT f8c5bc71d251bc10
+inverse working 52ad6cc24def6250
+inverse 3x3 cb272b1cfcf494f4
+inverse 3x3 FORMAT a9b0ba173a554f1e
+inverse det 0 d3708e9c6d2b50cb
+with letters not square 91fdaa088b9fecbf
+polynomial tools 3dceef420f100a0e
+divide popup d01e51934f3042cf
+divide x-a setup 5d5e7c20519a965c
+divide x-a descriptions 6c6059191b70984f
+divide x-a result a43de1758c376937
+divide x-a factor c15943dfbec54e66
+divide x-a working c532002bc48d65eb
+divide px+q result 90d3c54f8f0cf477
+divide quadratic setup 62a9ec4d534852e1
+divide quadratic result a0e17d1b3ad88ef5
+factor setup 9006e8830de3e977
+factor descriptions 87ed386ae6e5ee1f
+factor yes 7f51b9beea5badc8
+factor no 88ff1584b3162a5a
+factor working 4b39c0356e4f4247
+factor missing a fe7760bb5ce213df
+root patterns popup b93e6bf575a14065
+roots k setup ad11fc2ad78d495c
+roots k descriptions 23efd0af4ee0d6a6
+roots 2 alpha f5162d6dc0fecb06
+roots 2 alpha working fef42fceb9004506
+roots alpha+1 7bbbce0785345fac
+roots alpha-3 d9f5013ecea74ee9
+roots 1 over alpha 2adf815331b3951e
+roots 1 over alpha working 0c6c58f0ce7a99ff
+roots alpha squared caaf8a9fb9ce5330
+roots alpha squared working fea3b5f3dd08e525
+simultaneous tools unchanged ae131e690091e593
