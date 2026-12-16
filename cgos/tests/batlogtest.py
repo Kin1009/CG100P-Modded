@@ -383,7 +383,8 @@ es = logged(err)
 case('sim: the backlight level (12) and the battery type (Ni-MH: 2 << 4) recorded',
      all(e['light'] == 12 and e['flags'] >> 4 == 2 for e in es))
 P = 'DOWN DOWN DOWN DOWN DOWN DOWN OK'
-_, err = sim('UP OK DOWN DOWN DOWN DOWN OK 3 PAUSE=300000', 'sys', B)     # COMBO9: Power Mode is in System > CG100+ (SET2)
+# COMBO9: Power Mode is in System > CG100+ (SET2); V1IMP: 3 DOWN since INT1 hid the Level row (4 reached Start in CG100+)
+_, err = sim('UP OK DOWN DOWN DOWN OK 3 PAUSE=300000', 'sys', B)
 es = logged(err)
 case('sim: Power Mode set to Fast (System > CG100+): the next entry says Fast (2)',
      (es[-1]['flags'] >> 2) & 3 == 2 and (es[0]['flags'] >> 2) & 3 == 1, [e['flags'] for e in es])

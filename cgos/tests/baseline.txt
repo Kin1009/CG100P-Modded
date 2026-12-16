@@ -87,5 +87,6 @@ basen1test 205 205
 apps1test 108 108
 gint1test 123 123
 opt1test 382 382
-giac1test 129 129
+batlogtest 105 105
+giac1test 131 131
 nb1test 57 57

@@ -283,5 +283,23 @@ check('digits: the row in Advanced with giac', 'giac Digits' in drawn_sim(SIMG, 
 check('digits: no row in Student (giac build)', 'giac Digits' not in drawn_sim(SIMG, sysp, SIM_APP='os'), '')
 check('digits: no row without giac (Advanced)', 'giac Digits' not in drawn_sim(SIM, sysp, SIM_APP='os', SIM_ADVANCED='1'), '')
 
+# 7. V1IMP: sim/giac_cg.h (so sim-giac builds with only libgiac-dev) is giaccore's interface, word for word
+import re as _re
+def decls(t):
+    t = _re.sub(r'/\*.*?\*/', ' ', t.replace('\r', ''), flags=_re.S)
+    return ' '.join(t.split())
+ours = open(os.path.join(HERE, '..', 'sim', 'giac_cg.h')).read()
+used = sorted(set(_re.findall(r'\b(giac_cg_\w+)\s*\(', open(os.path.join(HERE, '..', 'src', 'giac_fb.c')).read())))
+check('header: every giac_cg_ call in giac_fb.c is declared in sim/giac_cg.h', used and all(_re.search(r'\b%s\s*\(' % f, decls(ours)) for f in used), used)
+theirs = None
+for d in [os.environ.get('SIM_GIAC', ''), os.path.expanduser('~/dev/khicas-cg100/build/light/giaccore'), os.path.expanduser('~/dev/khicas-flash/giaccore')]:
+    if d and os.path.exists(os.path.join(d, 'giac_cg.h')) and os.path.abspath(d) != os.path.abspath(os.path.join(HERE, '..', 'sim')):
+        theirs = open(os.path.join(d, 'giac_cg.h')).read(); break
+if theirs is None:   # khicas-cg100's giaccore commit, when this clone has it
+    p = subprocess.run(['git', 'cat-file', '-p', '2040ca82:giaccore/giac_cg.h'], capture_output=True, text=True)
+    theirs = p.stdout if p.returncode == 0 else None
+check('header: the same declarations as khicas-cg100\'s giaccore/giac_cg.h%s' % ('' if theirs else ' (none here to compare)'),
+      theirs is None or decls(ours) == decls(theirs), (decls(ours)[:120], decls(theirs or '')[:120]))
+
 print('passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)
