@@ -240,7 +240,8 @@ void calc_save_settings(void)
 /* BOOT1: "Start in CG100+" (System > Power Properties). The loader (cu-loader)
    cannot read CG100P.CFG's format, so the setting is also a small file of its
    own in the storage root: present = On. 32 bytes: "CUSTART1", then the
-   add-in's file name (NUL-padded), which the loader starts at power-on. Any doubt there (no file, a bad magic, a
+   add-in's file name (NUL-padded), which the loader starts at power-on unless
+   the calculator is in Exam Mode. Any doubt there (no file, a bad magic, a
    name it cannot find) is a normal start: Casio's HOME. */
 #define START_FILE "CUSTART.BIN"
 void settings_start_sync(void)

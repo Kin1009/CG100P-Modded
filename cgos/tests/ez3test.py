@@ -6,6 +6,7 @@
          Graph&Table, the Settings file); X, E, I, R and a word's capitals stay as they are; off,
          and with CG100+ off (SIM_VANILLA), the screens are exactly as before.
   store  3->A EXE stores 3 with CG100+ on (it was read as the inequality 3>A).
+  exam   in Exam Mode the one line saying why, then nothing else (lib/sys.c cg_exam_say).
   long   a long answer never loses its start: a tall expansion scrolls a row at a time with
          UP / DOWN, an unbreakable wide one starts at its left with LEFT / RIGHT to scroll,
          the Binomial Expansions form's Result tab shows every term.
@@ -28,7 +29,7 @@ def check(name, ok, what):
 
 def sim(keys, **env):
     e = dict(os.environ)
-    for k in ('SIM_VANILLA', 'SIM_RAD', 'SIM_DEG', 'SIM_APP', 'SIM_LOWER', 'SIM_STORE'): e.pop(k, None)
+    for k in ('SIM_VANILLA', 'SIM_RAD', 'SIM_DEG', 'SIM_APP', 'SIM_LOWER', 'SIM_STORE', 'SIM_EXAM'): e.pop(k, None)
     e.update({'SIM_TEXTLOG': '1', 'SIM_MATHLOG': '1', 'SIM_FIELDLOG': '1'})
     e.update({k: str(v) for k, v in env.items()})
     p = subprocess.run([SIM] + keys.split(), env=e, capture_output=True, timeout=300)
@@ -122,6 +123,11 @@ check('lower-savedoff', rc == 0 and not lines(err, 'SHOWN'), 'a file saved with 
 rc, out, err = sim('SHIFT TOOLS RIGHT RIGHT RIGHT RIGHT RIGHT', **{})
 check('lower-help', 'Lowercase Letters' in ' '.join(t for _, _, t in lines(err, 'TEXT')),
       'the Help page names the setting')
+
+# --- exam -------------------------------------------------------------------------------------
+rc, out, err = sim('1 EXE', SIM_EXAM='on')
+check('exam-say', rc == 1 and out == b'' and err.startswith("EXAMSAY CG100+ doesn't run in Exam Mode\nEXAMSAY Press any key\n"),
+      'Exam Mode: the reason, then the OS: %r' % err[:90])
 
 # --- long -------------------------------------------------------------------------------------
 EXP20 = '1 %s EXE LPAR 1 PLUS 2 XTT RPAR POW 2 0 EXE' % search('expand')
