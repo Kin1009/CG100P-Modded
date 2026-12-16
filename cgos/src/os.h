@@ -95,7 +95,7 @@ int os_resume_app(void);
 /* BOOT3: started by the loader at power-on: the panel black at once (keywait.c) */
 void os_power_on_black(void);
 /* BOOT3: CG100+'s power-off picture is on (the extras and System > Power
-   Properties > Power-off Animation) */
+   Properties > Power-off Animation, now System > CG100+ > Power-off Effect) */
 bool os_off_anim(void);
 void home_select(int app);
 

@@ -885,7 +885,7 @@ static os_next_t reset_page(void)
    step over it, and it scrolls into view with the row under it). A switch is Casio's toggle
    (OK flips it, as Full Screen's was in Display Settings); a choice shows its value before the
    chevron and OK opens Casio's list popup (Theme: the picker). These were in Display Settings
-   (Full Screen, Theme), Power Properties (Start in CG100+, Power-off Animation), Battery Settings
+   (Full Screen, Theme), Power Properties (Start in CG100+, Power-off Effect), Battery Settings
    (Power Mode) and Calculate's Settings (Lowercase Letters, Unlimited Integers, Error Reasons,
    Exact ln and e): the same values (set_v, os_full_screen), so a CG100P.CFG keeps them. */
 enum { CK_HEAD, CK_LINE, CK_TOG, CK_LIST, CK_THEME, CK_FULL };
@@ -897,7 +897,10 @@ static cgrow_t const cg_all[] = {
     { "Look", CK_HEAD, 0 },
     { "Theme", CK_THEME, SI_THEME },
     { "Full Screen", CK_FULL, CG_FULL },
-    { "Power-off Animation", CK_TOG, SI_OFFANIM },
+    /* V1IMP: "Power-off Animation" (19 letters of 18 px from x 8, to x 350) ran into the toggle at x 344;
+       "Power-off Effect" ends at x 296. A toggle row fits 18 letters (to x 332, as Unlimited Integers);
+       v1imptest checks every row of the page */
+    { "Power-off Effect", CK_TOG, SI_OFFANIM },
     { "Power", CK_HEAD, 0 },
     { "Power Mode", CK_LIST, SI_POWERMODE },
     { "Start in CG100+", CK_TOG, SI_BOOTSTART },

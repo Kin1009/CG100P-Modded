@@ -95,7 +95,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_BOOTSTART]  = { "Start in CG100+", NULL, T_TOG },
     [SI_POWERMODE]  = { "Power Mode", "Battery Saver\nNormal\nFast", T_LIST },
     [SI_LOWER]      = { "Lowercase Letters", NULL, T_TOG },
-    [SI_OFFANIM]    = { "Power-off Animation", NULL, T_TOG },
+    [SI_OFFANIM]    = { "Power-off Effect", NULL, T_TOG },   /* V1IMP: was "Power-off Animation", which ran into its toggle */
     [SI_CSVSEP]     = { "Separator", "Comma\nSemi-Colon", T_LIST },
     [SI_CSVDEC]     = { "Decimal Separator", "Period\nComma", T_LIST },
     [SI_CSVSUB]     = { "Import Sub Name", NULL, T_TOG },
@@ -659,7 +659,7 @@ static srow_t const sys_rows[] = {
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Theme", "System > CG100+", "themes colour colours color colors dark light look appearance", W_CG, SP_CG, SI_THEME },
     { "Full Screen", "System > CG100+", "fullscreen border bigger frame", W_CG, SP_CG, CG_FULL },
-    { "Power-off Animation", "System > CG100+", "power off poweroff animation crt screen shutdown boot", W_CG, SP_CG, SI_OFFANIM },
+    { "Power-off Effect", "System > CG100+", "power off poweroff animation crt screen shutdown boot", W_CG, SP_CG, SI_OFFANIM },
     { "Power Mode", "System > CG100+", "speed fast faster slow slower battery saver clock performance", W_CG, SP_CG, SI_POWERMODE },
     { "Start in CG100+", "System > CG100+", "startup autostart launch boot", W_CG, SP_CG, SI_BOOTSTART },
     { "Lowercase Letters", "System > CG100+", "small capital capitals uppercase case alpha", W_CG, SP_CG, SI_LOWER },

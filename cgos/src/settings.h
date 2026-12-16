@@ -60,7 +60,7 @@ enum {
     /* EZ3: Calculate's Settings &gt; Lowercase Letters (on): ALPHA letters drawn as a, b, c (math2d.c
        m2_lower). Last, so a CG100P.CFG from before it reads as before (and gets the default) */
     SI_LOWER,
-    /* BOOT3: System > Power Properties > Power-off Animation (0 Off, 1 On, the
+    /* BOOT3: System > CG100+ > Power-off Effect (was Power-off Animation) (0 Off, 1 On, the
        default): CG100+'s power-off picture (boot.c). Off: the off at once, over
        black. BOOT2's Boot Screen in the same place (its Off turned the
        power-off picture off too: it reads as Power-off Animation Off). Appended

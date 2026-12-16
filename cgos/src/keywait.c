@@ -103,7 +103,7 @@ bool os_off_quiet(void) { return off_quiet; }
 /* BOOT3: with CG100+'s extras the off is CG100+'s own, then the OS's real off
    without its message, over black (Sayer, 9 Dec: "remove our power on screen
    and only have a power off one"):
-   - System > Power Properties > Power-off Animation On (the default):
+   - System > CG100+ > Power-off Effect On (the default; was Power-off Animation):
      boot_off_play (boot.c): the screen cuts to the mark at rest, then a red
      CRT close, to black. SHIFT AC: keys do not stop it (off means off). Auto
      Power Off: any key stops it, the screen comes back and the key does what
@@ -166,7 +166,7 @@ static void os_wake_screen(void)
 static bool power_off_quiet;    /* PowerOff without its message (BAT2, BOOT2) */
 bool os_power_off_message(void) { return !power_off_quiet; }
 
-/* BOOT3: System > Power Properties > Power-off Animation (with the extras) */
+/* BOOT3: System > CG100+ > Power-off Effect (with the extras) */
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] == 1; }
 
 static void power_off(bool autooff)

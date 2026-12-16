@@ -6,7 +6,8 @@ a crt close, like the power off on old tvs, but red"; "power-off can also be
 disabled, like doesnt show at all, just instant"): the screen cuts to the mark
 at rest, it is held 0.3 s, it squashes to a line (brighter, redder), the line
 shrinks to a red-white dot with a red glow, the dot lingers and fades, black.
-System > CG100+ > Power-off Animation (was Boot Screen; Power Properties until COMBO9).
+System > CG100+ > Power-off Effect (was Boot Screen; Power Properties until COMBO9; Power-off
+Animation until V1IMP, whose label ran into its toggle).
 
   render  the power-off's renderer alone (boot2check.c, on the host): the
           still first and whole, held, drawn by changes (one buffer or two in
@@ -23,7 +24,7 @@ System > CG100+ > Power-off Animation (was Boot Screen; Power Properties until C
   keys    SHIFT AC: keys do not stop it. Auto Power Off: any key stops it, the
           screen comes back, the key acts; the off comes again later. Dead
           batteries: no picture
-  setting Power-off Animation: On for a fresh CG100+, the fourth row (the page
+  setting Power-off Effect: On for a fresh CG100+, the fourth row (the page
           scrolls), hidden with the extras off, kept; a saved Boot Screen
           value carries over (Off stays Off); Off: instant, black, the OS's
           off without its message, the screen put back at ON
@@ -306,19 +307,19 @@ enum = re.sub(r'/\*.*?\*/', '', enum, flags=re.S)
 enum = enum[enum.index('SI_ANGLE,', re.search(r'enum\s*\{', enum).end()):enum.index('SI_COUNT')]
 slot = [n.strip() for n in enum.split(',') if n.strip()].index('SI_OFFANIM')
 _, err = sim(PP + ROW, extra={'SIM_TEXTLOG': '1'})
-case('setting: from HOME: TAN (System), UP, OK (System > CG100+), 2 DOWN: the Power-off Animation row',
-     'Power-off Animation' in err, err[-300:])
+case('setting: from HOME: TAN (System), UP, OK (System > CG100+), 2 DOWN: the Power-off Effect row (V1IMP: was Power-off Animation)',
+     'Power-off Effect' in err, err[-300:])
 _, err0 = sim(CALC + ' SHIFT AC ON')
 case('setting: On for a fresh CG100+ (SHIFT AC plays the picture)', 'OFF played' in err0)
 case('setting: Boot Screen is gone from the page', 'Boot Screen' not in err)
 top, _ = sim(PP)
 down3, _ = sim(PP + ROW)
-case('setting: 2 DOWN lights the Power-off Animation row (not the top one)', down3 != top)
+case('setting: 2 DOWN lights the Power-off Effect row (not the top one)', down3 != top)
 w, h, d = ppm(top)
 sb = [y for y in range(0, h) if at(d, w, 381, y) == (0, 0, 0)]
 case('setting: the page has a scrollbar (more rows than shown)', len(sb) > 60, len(sb))
 _, errv = sim(PP + ROW, vanilla=True, extra={'SIM_TEXTLOG': '1'})
-case('setting: hidden with the extras off (no Power-off Animation row)', 'Power-off Animation' not in errv)
+case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off Effect' not in errv and 'Power-off Animation' not in errv)
 
 
 def with_cfg(cfg, fn):

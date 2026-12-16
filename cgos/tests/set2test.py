@@ -103,7 +103,7 @@ check('a CG100P.CFG is written (%d bytes, count %d = SI_COUNT %d)' % (len(FRESH 
 #--- 1. route ---------------------------------------------------------------------------------------------------
 CG = 'TAN UP OK'
 ROWS = [('Level', 'SI_LEVEL', 'list'), ('Theme', 'SI_THEME', 'theme'), ('Full Screen', None, 'full'),
-        ('Power-off Animation', 'SI_OFFANIM', 'tog'), ('Power Mode', 'SI_POWERMODE', 'list'), ('Start in CG100+', 'SI_BOOTSTART', 'tog'),
+        ('Power-off Effect', 'SI_OFFANIM', 'tog'), ('Power Mode', 'SI_POWERMODE', 'list'), ('Start in CG100+', 'SI_BOOTSTART', 'tog'),
         ('Lowercase Letters', 'SI_LOWER', 'tog'), ('Unlimited Integers', 'SI_BIGINT', 'tog'), ('Error Reasons', 'SI_REASONS', 'tog'),
         ('Exact ln and e', 'SI_EXACTLOG', 'tog')]
 rc, out, err = run('TAN UP')
