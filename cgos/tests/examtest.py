@@ -126,7 +126,11 @@ st, ok = judge(logof([]), '02.00.0000')
 case('log: OS 02.00.0000, never in Exam Mode -> allowed', ok, 'refused')
 
 # --- os ------------------------------------------------------------------------
-sys.path.insert(0, os.path.join(CU, 'tests'))
+# V1SMALL (as v1imp's pwr1test/bat2test): cu-loader's main has no tests/sh4.py (it is on its boot1 and flash
+# branches): the first cu-loader checkout that has it
+SH4 = next((d for d in [os.path.join(CU, 'tests')] + sorted(__import__('glob').glob(os.path.expanduser('~/dev/cu-loader-*/tests')))
+            if os.path.exists(os.path.join(d, 'sh4.py'))), os.path.join(CU, 'tests'))
+sys.path.insert(0, SH4)
 try:
     from sh4 import Cpu, put_log, LOG_OFF
     have = True

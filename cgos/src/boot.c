@@ -642,7 +642,7 @@ int boot_frame(int t, int rect[4])
             int i = d * 64 / GLOW_SY;
             gy[y] = i > 256 ? 0 : boot_gauss[i];
             int hw = 0;             /* how far the glow reaches on this row */
-            if(gy[y]) while(MARK_CX + hw < W && (gx[MARK_CX + hw] || gx[MARK_CX - hw])) hw++;
+            if(gy[y]) while(MARK_CX + hw < W && (gx[MARK_CX + hw] || (MARK_CX - hw >= 0 && gx[MARK_CX - hw]))) hw++;     /* V1SMALL: not left of gx[0] (Full Screen) */
             glow_hw[y] = hw;
             glow_row[y] = 0;
             was_x0[y] = old_x0[y] = W; was_x1[y] = old_x1[y] = 0;
