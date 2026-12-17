@@ -14,6 +14,7 @@
 #include "vars.h"
 #include "advanced.h"
 #include "oshook.h"
+#include "website.h"
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
@@ -735,7 +736,7 @@ static void pick_capture(int p)
 /* User Name: two lines of up to 19 characters (CG100P.USR), typed with the
    alpha lock on as the page opens (its icon in the status bar); ALPHA turns it
    off for digits. The lit line has Casio's pencil at its end. "ID" is the
-   calculator's number: CG100+ cannot read it, so it shows the emulator's zeros */
+   calculator's number, read where the OS reads it (website.c) */
 #define UN_MAX 19
 #define USER_FILE "CG100P.USR"
 static char uname[2][UN_MAX + 1];
@@ -783,7 +784,9 @@ static void draw_user(void)
         drect(FR_X + 18, FR_Y + y + 26, FR_X + at_right(359), FR_Y + y + 26, OS_BLACK);
     }
     os_text(FR_X, FR_Y + 96, OSF_MATH, 0x001f, "Organization");
-    os_text(FR_X + 24, FR_Y + at_bottom(183), OSF_MENU, OS_BLACK, "ID: 00000000");
+    char id[16] = "ID: ";
+    website_id(id + 4);                 /* V1APPS: the calculator's own ID, as the OS reads it */
+    os_text(FR_X + 24, FR_Y + at_bottom(183), OSF_MENU, OS_BLACK, id);
 }
 
 /* the letter each key types with ALPHA (the orange legends) */

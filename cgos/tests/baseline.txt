@@ -97,3 +97,4 @@ v1mergetest 110 110
 v1hookstest 47 47
 v1graphtest 61 61
 v1trigtest 142 142
+v1appstest 32 32
