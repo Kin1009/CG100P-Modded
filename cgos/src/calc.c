@@ -182,6 +182,7 @@ static int mk_lo = 23, mk_hi = -1;        /* PERF2: field_line's rows (mk_hi < 0
 static void marker(int x, int L, uint16_t const *bits, bool flip)
 {
     int lo = mk_lo, hi = mk_hi < 0 ? BOTTOM : mk_hi;
+    if(lo < 0) lo = 0;          /* V1SMALL: a field scrolled above the frame (a tall nest in Equation's editor) wrote before the VRAM */
     /* a white halo first: 2 px on the pointed side, 1 px on the flat side */
     for(int r = 0; r < 15; r++) {
         int yy = L + 3 + r, c0 = 15, c1 = -1;

@@ -62,7 +62,10 @@ enum {
     SI_LOWER,
     /* BOOT3: System > CG100+ > Power-off Effect (was Power-off Animation) (0 Off, 1 On, the
        default): CG100+'s power-off picture (boot.c). Off: the off at once, over
-       black. BOOT2's Boot Screen in the same place (its Off turned the
+       black. V1PWR: 1 reads "CG100+", and 2 "Casio": the OS's own off message
+       (PowerOff(1), as with the extras off); the list shows CG100+, Casio, Off.
+       With the Casio Unlocked OS image's hook (oshook.c) the choice holds when
+       the calculator is switched off outside CG100+ too. BOOT2's Boot Screen in the same place (its Off turned the
        power-off picture off too: it reads as Power-off Animation Off). Appended
        after SI_LOWER: older CG100P.CFG files load */
     SI_OFFANIM,
