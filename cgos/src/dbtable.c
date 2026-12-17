@@ -579,9 +579,10 @@ static int search_list(int by)
 {
     sort_list(by);
     if(!sorted || !recs || !strs) return 0;
-    static char labels[118][16];
+    /* (on the heap: the giac build's static RAM is full) */
+    char (*labels)[16] = malloc(118 * sizeof *labels);
     popitem_t *it = malloc(118 * sizeof *it);
-    if(!it) return 0;
+    if(!it || !labels) { free(it); free(labels); return 0; }
     for(int i = 0; i < 118; i++) {
         char const *s = list_key(sorted[i], by);
         int n = 0;
@@ -626,6 +627,7 @@ static int search_list(int by)
     }
     popup_whole_frame = whole;
     free(it);
+    free(labels);
     key_wait_release();
     return picked;
 }

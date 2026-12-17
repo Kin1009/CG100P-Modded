@@ -24,7 +24,7 @@ Plain text (UTF-8, lines end with LF or CR LF). The first line is exactly
 
     CUDB 1
 
-(the version). A higher version than the calculator knows shows "Needs a newer CG100+" and nothing else. Every
+(the version). A higher version than the calculator knows shows "These files need a newer CG100+." and nothing else. Every
 other line is either empty, a comment starting with `#`, or an entry of three fields separated by a TAB:
 
     TYPE<TAB>FILE<TAB>TITLE

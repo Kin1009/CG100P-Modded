@@ -57,7 +57,7 @@ static int const cat_first[6] = { 0, 10, 17, 29, 36, 39 };
 static char const *const cat_names[6] = { "Universal", "Electromagnetic", "Atomic & Nuclear", "Physico-Chemical",
                                           "Adopted Values", "My Drawer" };
 
-static double value[NCONST];
+static double *value;           /* NCONST (on the heap: the giac build's static RAM is full) */
 static uint8_t edited[NCONST / 8 + 1];
 static int8_t drawer[NCONST];
 static int ndrawer;
@@ -82,6 +82,8 @@ static void pack(void)
 static void load(void)
 {
     if(loaded) return;
+    if(!value) value = malloc(NCONST * sizeof *value);
+    if(!value) return;
     loaded = true;
     for(int i = 0; i < NCONST; i++) value[i] = def_value(i);
     memset(edited, 0, sizeof edited);
@@ -107,7 +109,7 @@ static void load(void)
     db_table_read(&r);
     if(!vr_done(&r) || nd > NCONST) { db_table_commit(false); return; }
     db_table_commit(true);
-    memcpy(value, v, sizeof value);
+    memcpy(value, v, NCONST * sizeof *value);
     memcpy(edited, e, sizeof edited);
     memcpy(drawer, d, nd);
     ndrawer = nd;
@@ -163,7 +165,7 @@ void db_value_text(double x, char *out, int size)
 //--- Drawing --------------------------------------------------------------------------
 
 static int cat, sel, top, nrows;
-static int rows_of[NCONST];          /* the constants of the open category */
+static int8_t rows_of[NCONST];       /* the constants of the open category */
 static char editbuf[40];
 static int editlen, editpos;
 static bool editing, nocursor;          /* (no cursor behind an error: measured) */
@@ -521,6 +523,7 @@ static bool list_run(void)
 bool db_const_run(void)
 {
     load();
+    if(!value) return false;
     vars_app_hook(pack);
     cat = 0;
     key_wait_release();

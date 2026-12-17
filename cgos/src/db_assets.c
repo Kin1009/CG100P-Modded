@@ -183,7 +183,7 @@ static struct { int w, h, bpp; uint16_t const *pal; uint8_t const *lz; int size;
     { 912, 192, 8, pal_zoom, lz_zoom, 25620 },
 };
 
-static uint16_t *unpacked[DBI_COUNT_];
+static uint16_t **unpacked;     /* (on the heap: the giac build's static RAM is full) */
 
 /* one block of the LZ format (lib/remote.c's cg_lz_unpack, rawpack.c) */
 static int unlz(uint8_t const *s, int slen, uint8_t *dst, int rlen)
@@ -211,6 +211,8 @@ uint16_t const *db_img(int id, int *w, int *h)
     if(id < 0 || id >= DBI_COUNT_) return NULL;
     *w = pics[id].w;
     *h = pics[id].h;
+    if(!unpacked) unpacked = calloc(DBI_COUNT_, sizeof *unpacked);
+    if(!unpacked) return NULL;
     if(unpacked[id]) return unpacked[id];
     int W = pics[id].w, H = pics[id].h, bpp = pics[id].bpp, per = 8 / bpp, stride = (W + per - 1) / per;
     int n = stride * H;
@@ -239,12 +241,14 @@ uint16_t const *db_img(int id, int *w, int *h)
 
 void db_img_drop(int id)
 {
-    if(id < 0 || id >= DBI_COUNT_) return;
+    if(id < 0 || id >= DBI_COUNT_ || !unpacked) return;
     free(unpacked[id]);
     unpacked[id] = NULL;
 }
 
 void db_img_free(void)
 {
-    for(int i = 0; i < DBI_COUNT_; i++) { free(unpacked[i]); unpacked[i] = NULL; }
+    if(unpacked) for(int i = 0; i < DBI_COUNT_; i++) free(unpacked[i]);
+    free(unpacked);
+    unpacked = NULL;
 }
