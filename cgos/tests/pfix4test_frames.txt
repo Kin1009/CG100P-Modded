@@ -9,12 +9,12 @@ Q11b Simultaneous (Curves) result: Other form sqrt 8 6afa27e94366540f
 Q11b Simultaneous (Curves) Working 0ee281304ac7ae01
 Q13b Param dy/dx At T=0: the point and Tangent 97b3273175804912
 Q13b Param dy/dx At T=0: Normal 7a8af57fe205e711
-Q13b Sketch Tangent on the Param graph: on T, the equation e189620d89baf8ea
-Q13b Sketch Normal on the Param graph 52c5b248ec221283
+Q13b Sketch Tangent on the Param graph: on T, the equation 374abfb0dff29137
+Q13b Sketch Normal on the Param graph 1831d9ea4321c5f9
 Sketch Tangent on the Param graph, T=0.25 typed 8bfa7c4ffdd16cde
 Sketch Tangent on the Param graph, + off: nothing (as before) a0971686e8c7668e
-Sketch Tangent on y=x^2, X=1 typed: y=2x-1 636d46c750f497d4
-Sketch Tangent on y=x^2, + off: no equation 250da15b1c90527d
+Sketch Tangent on y=x^2, X=1 typed: y=2x-1 6f62178b3f5bf3f2
+Sketch Tangent on y=x^2, + off: no equation a81c3b7072b8ae78
 Q13c Cartesian setup: For T from, to rows d6b91398152c1107
 Q13c Cartesian with the range: positive root, why 30c4b1ba7ad23f02
 Q13c Cartesian with the range: the range line 23524f79b16a83fc

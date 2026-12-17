@@ -233,6 +233,34 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     os_tabs(&img_gt_tabs_func);
 }
 
+/* V1GRAPH (+): a y= row typed with an "=", as a question prints its curve. y=2x+1 (or 2x+1=y) keeps the side
+   that isn't y; anything else (x^2+y^2=4, (x-2)^2+(y+3)^2=13) becomes an Equation row, which draws it, where
+   Casio's OS says Syntax ERROR. With + off the row stays as typed (Syntax ERROR when drawn, as the OS) */
+static void row_relation(int i)
+{
+    func_t *g = &gt_fn[i];
+    if(!os_extras || g->type != GT_Y || g->rel || !g->e) return;
+    expr_t *e = g->e;
+    int eq = -1, depth = 0;
+    for(int k = 0; k < e->n; k++) {
+        item_t const *it = &e->it[k];
+        if(it->kind != IT_CHAR) continue;
+        if(it->code == '(') depth++;
+        else if(it->code == ')') depth--;
+        else if(it->code == '=' && depth <= 0) { if(eq >= 0) return; eq = k; }    /* two: leave it (Syntax ERROR) */
+    }
+    if(eq <= 0 || eq >= e->n - 1) return;
+    char l[160], r[160];
+    expr_t *L = m2_copy_range(e, 0, eq), *R = m2_copy_range(e, eq + 1, e->n);
+    if(!L || !R) { m2_free(L); m2_free(R); return; }
+    m2_to_ascii(L, l, sizeof l);
+    m2_to_ascii(R, r, sizeof r);
+    m2_free(L); m2_free(R);
+    if(!strcmp(l, "Y") && !strchr(r, 'Y')) m2_delete_range(e, 0, eq + 1);
+    else if(!strcmp(r, "Y") && !strchr(l, 'Y')) m2_delete_range(e, eq, e->n);
+    else g->type = GT_EQ;
+}
+
 /* The header's Setup menu (emulator, OS 02.20): Type (the type for new
    rows: a list of 12 with a check, opening on it), View Window, Set Table
    Domain; BACK from a list goes back to Setup */
@@ -438,6 +466,7 @@ static void edit_row(int i, int first)
         if(saved) m2_free(saved);
     }
     editing_new = false;
+    if(!cancelled) row_relation(i);
     if(m2_empty(gt_fn[i].e) && i == gt_nfn - 1) fn_delete(i);
     else if(!cancelled && fsel < NFUNC - 1) fsel = i + 1;
 }
@@ -476,6 +505,7 @@ static void graph_tools(void)
             if(s == 8) { xq_home = xq_gt(1, gt_first_graph(), gt_behind_graph); gt_graph_full = true; return; }
             gt_gsolve(s);
             gt_graph_full = true;
+            if(gt_gsolve_none) { gt_tab = 0; fsel = gt_nfn; }     /* V1GRAPH: after Not Found (measured) */
         }
         if(t == 2) gt_trace();
         if(t == 3 && !gt_modify_run()) {
@@ -798,6 +828,7 @@ os_next_t gt_run(void)
         fnmem_forget();                     /* GT4: a row may have changed */
         fnmem_stack_hit = false;
         gt_dim_hit = false;
+        gt_syntax_hit = false;
         gt_graph_keep(gt_tab == 1);
         if(gt_tab == 0) gt_draw_functions(NULL, -1);
         else if(gt_tab == 1) gt_graph_screen();
@@ -808,6 +839,13 @@ os_next_t gt_run(void)
             gt_graph_keep(false);
             gt_tab = 0;
             fsel = ftop = 0;
+            continue;
+        }
+        if(gt_tab == 1 && gt_syntax_hit) {     /* V1GRAPH: a row that can't be read: the OS's panel, then the Function tab, the cursor where it was (measured) */
+            gt_syntax_hit = false;
+            popup_message("Syntax ERROR", NULL, gt_draw_bare);
+            gt_graph_keep(false);
+            gt_tab = 0;
             continue;
         }
         if(gt_tab == 1 && gt_dim_hit) {     /* APPS1: {1,2,3}x+{1,2}: the same, the cursor where it was (measured) */

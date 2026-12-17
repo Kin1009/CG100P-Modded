@@ -38,6 +38,8 @@ EXES = ('3 FRAC 4 RIGHT PLUS 5 FRAC 6 EXE SQRT 1 2 RIGHT PLUS SQRT 2 7 EXE SIN 6
         'LPAR 2 PLUS SQRT 3 RPAR SQUARE EXE 1 DOT 0 5 POW 1 2 EXE')
 STAT100 = ' '.join(' '.join(str(10 + (i * 37) % 61)) + ' EXE' for i in range(100))
 SC = 'SIN XTT RPAR EXE COS XTT RPAR EXE'
+SEMI = 'SQRT 4 MINUS XTT SQUARE EXE MINUS SQRT 4 MINUS XTT SQUARE EXE'     # V1GRAPH: a circle as two halves
+CIRC = 'XTT SQUARE PLUS ALPHA MINUS SQUARE SHIFT LPAR 4 EXE'                  # V1GRAPH: x^2+y^2=4 typed in y1: an Eq row (+ on)
 THEME = 'TAN UP OK'      # SET2: System (TAN), CG100+ (its last row: UP), OK: Theme is lit first (Level hidden while Advanced adds nothing)
 
 # (name, what it is, keys from HOME, keys measured (the rest only lead there), extra env)
@@ -66,6 +68,12 @@ SEQ = [
     ('graph-gsolve',    'Graph Solve: Root, next root, Intersection', '5 ' + G + ' NEXTTAB OK', 'TOOLS 2 1 DOWN UP OK RIGHT LEFT OK BACK TOOLS 2 4 OK OK RIGHT BACK', {}),
     ('graph-trig',      'sin x and cos x: Intersection (no picking), next', '5 ' + SC + ' NEXTTAB OK', 'TOOLS 2 4 RIGHT RIGHT LEFT BACK', {}),
     ('graph-trace',     'Trace along the graph', '5 ' + G + ' NEXTTAB OK', 'TOOLS 3 RIGHT RIGHT RIGHT LEFT UP DOWN BACK', {}),
+    ('graph-circle',    'V1GRAPH: a circle as two halves, drawn', '5', SEMI + ' NEXTTAB OK', {}),
+    ('graph-circle-eq', 'V1GRAPH: x^2+y^2=4 typed whole (an Eq row), drawn', '5', CIRC + ' NEXTTAB OK', {}),
+    ('graph-tangent',   'V1GRAPH: Sketch > Tangent along the top half, kept, moved on', '5 ' + SEMI + ' NEXTTAB OK', 'TOOLS 6 2 RIGHT RIGHT RIGHT OK RIGHT BACK', {}),
+    ('graph-tangent-eq', 'V1GRAPH: Tangent on the Eq circle: the lower point, x=1 typed, Show Working', '5 ' + CIRC + ' NEXTTAB OK', 'TOOLS 6 2 RIGHT RIGHT DOWN 1 EXE TOOLS EXE BACK BACK', {}),
+    ('graph-maxmin',    'V1GRAPH: Graph Solve Max and Min on the halves', '5 ' + SEMI + ' NEXTTAB OK', 'TOOLS 2 2 OK BACK TOOLS 2 3 OK BACK', {}),
+    ('graph-full-trace', 'V1GRAPH: Full Screen: Trace opened, a popup closed (the first frames after a draw)', '5 ' + SEMI + ' NEXTTAB OK', 'TOOLS 3 RIGHT BACK TOOLS BACK', {'SIM_FULL': '1'}),
     ('table',           'Table: made and scrolled', '5 ' + G, 'NEXTTAB OK NEXTTAB DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT LEFT UP', {}),
     ('stat-100',        'Statistics: 100 values typed into List 1', '4', STAT100, {}),
     ('stat-100-calc',   '... 1-Variable on them, then back to the list', '4 ' + STAT100, 'NEXTTAB NEXTTAB PREVTAB PREVTAB UP UP UP DOWN DOWN', {}),
