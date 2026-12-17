@@ -100,4 +100,4 @@ v1graphtest 61 61
 v1trigtest 142 142
 v1appstest 247 247
 v1apps2test 86 86
-v1apps3test 85 87
+v1apps3test 139 141
