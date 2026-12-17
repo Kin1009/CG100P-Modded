@@ -25,12 +25,15 @@
    has none of those screens (batt_check() is there for when it does). With
    CG100+'s extras on, it also shows it once when the batteries first read low
    (17 or 18) since start or ON, so a student knows before the calculator goes
-   off; with them off (SIM_VANILLA) there is none, as on the OS. */
+   off; with them off (SIM_VANILLA) there is none, as on the OS. V1HOOKS:
+   System > CG100+ > Battery Warning Off: none either (the dead-battery off
+   and batt_check's refusals stay). */
 #include "os.h"
 #include "batt.h"
 #include "theme.h"
 #include "osfont.h"
 #include "batlog.h"
+#include "settings.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -250,7 +253,7 @@ void batt_step(void)
     if(batt_frame())
         cg_update_rect(FR_X + BATT_X, FR_Y + BATT_Y, FR_X + BATT_X + BATT_W - 1, FR_Y + BATT_Y + BATT_H - 1);
     bool low = batt_level == 17 || batt_level == 18;
-    if(low && !warned && os_extras) { warned = true; batt_warning(); }
+    if(low && !warned && os_extras && set_v[SI_BATTWARN] == 1) { warned = true; batt_warning(); }   /* V1HOOKS: Battery Warning */
     if(batt_level == 18) os_power_off_dead();
 }
 
