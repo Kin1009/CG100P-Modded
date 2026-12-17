@@ -366,6 +366,8 @@ void cg_remote_stop(void) {}
 uint32_t cg_ms(void) { return sim_now; }
 void cg_sleep_ms(int ms) { (void)ms; }
 
+void memory_app_opened(int app) __attribute__((weak));     /* V1APPS2: memory.c (main.c calls it) */
+
 /* Storage: nothing by default (every run starts from factory state). With
    SIM_STORE=<folder> files are really read and written there, for save and
    reload tests. */
@@ -385,6 +387,7 @@ int file_mkdir(char const *n)
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE MKDIR %s\n", n);
     if(!getenv("SIM_STORE")) return 0;
     snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* V1APPS2: folders in folders */
     mkdir(path, 0777);
     return 0;
 }
@@ -408,6 +411,52 @@ int file_write(char const *n, void const *d, int s)
     return s;
 }
 
+/* V1APPS: the CSV file lists: the entries of SIM_STORE (or a folder in it)
+   matching "*" or "*.ext", folders included (none without SIM_STORE) */
+#include <dirent.h>
+#include <strings.h>
+int file_find(char const *pattern, file_find_t *out, int max)
+{
+    char dir[512];
+    if(!getenv("SIM_STORE")) return 0;
+    char const *sep = strrchr(pattern, '\\');
+    char sub[64] = "";          /* (no "%.*s": fxprintf.h's printf has no '*') */
+    if(sep && sep - pattern < 63) { memcpy(sub, pattern, sep - pattern); sub[sep - pattern] = 0; }
+    snprintf(dir, sizeof dir, "%s/%s", getenv("SIM_STORE"), sub);
+    char const *pat = sep ? sep + 1 : pattern;
+    DIR *d = opendir(dir);
+    if(!d) return -1;
+    int n = 0;
+    struct dirent *e;
+    while(n < max && (e = readdir(d))) {
+        if(e->d_name[0] == '.' || strlen(e->d_name) > FILE_NAME_MAX) continue;
+        if(pat[0] == '*' && pat[1] == '.') {
+            char const *dot = strrchr(e->d_name, '.');
+            if(!dot || strcasecmp(dot, pat + 1)) continue;
+        }
+        char path[1100];
+        struct stat st;
+        snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+        if(stat(path, &st)) continue;
+        snprintf(out[n].name, sizeof out[n].name, "%s", e->d_name);
+        out[n].folder = S_ISDIR(st.st_mode);
+        out[n].size = S_ISDIR(st.st_mode) ? 0 : (uint32_t)st.st_size;
+        n++;
+    }
+    closedir(d);
+    return n;
+}
+int file_size(char const *n)
+{
+    FILE *f = store_open(n, "rb");
+    if(!f) return -1;
+    fseek(f, 0, SEEK_END);
+    int s = (int)ftell(f);
+    fclose(f);
+    return s;
+}
+int file_write_exact(char const *n, void const *d, int s) { return file_write(n, d, s) == s ? 0 : -1; }
+
 int file_delete(char const *n)
 {
     char path[512];
@@ -415,7 +464,21 @@ int file_delete(char const *n)
     if(clocklog_on()) fprintf(stderr, "FILE DELETE %s at %u\n", n, sim_now);
     if(!getenv("SIM_STORE")) return -1;
     snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* V1APPS2: folders in folders */
     return remove(path) ? -1 : 0;
+}
+
+/* V1APPS2: Storage Memory's Rename Folder (SIM_FILELOG=1: a line) */
+int file_rename(char const *from, char const *to)
+{
+    char a[512], b[512];
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE RENAME %s %s\n", from, to);
+    if(!getenv("SIM_STORE")) return -1;
+    snprintf(a, sizeof a, "%s/%s", getenv("SIM_STORE"), from);
+    snprintf(b, sizeof b, "%s/%s", getenv("SIM_STORE"), to);
+    for(char *p = a; *p; p++) if(*p == '\\') *p = '/';
+    for(char *p = b; *p; p++) if(*p == '\\') *p = '/';
+    return rename(a, b) ? -1 : 0;
 }
 
 int file_read_part(char const *n, int offset, void *b, int size)
@@ -425,6 +488,19 @@ int file_read_part(char const *n, int offset, void *b, int size)
     int got = fseek(f, offset, SEEK_SET) ? -1 : (int)fread(b, 1, size, f);
     fclose(f);
     return got;
+}
+/* V1APPS2: as lib/files.c's: the file is exactly total bytes (SIM_FILELOG=1: a line per part) */
+int file_write_part_exact(char const *n, int offset, void const *d, int size, int total)
+{
+    if(size < 0 || offset < 0 || total < offset + size) return -102;
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE PART %s %d %d %d\n", n, offset, size, total);
+    int rc = file_write_part(n, offset, d, size, total);
+    if(rc < 0) return rc;
+    if(offset + size == total) {
+        FILE *f = store_open(n, "r+b");
+        if(f) { fflush(f); if(ftruncate(fileno(f), total)) {} fclose(f); }
+    }
+    return 0;
 }
 int file_write_part(char const *n, int offset, void const *d, int size, int total)
 {
@@ -707,6 +783,7 @@ int sim_key_poll(void)
    the calculator. Weak: the harnesses build without keywait.c. */
 extern int os_key_filter(int k) __attribute__((weak));
 extern int os_cur_app __attribute__((weak));
+extern int os_last_app __attribute__((weak));
 extern int os_resume_app(void) __attribute__((weak));
 extern void home_select(int app) __attribute__((weak));
 extern void os_power_on_black(void) __attribute__((weak));
@@ -1241,7 +1318,7 @@ int main(int argc, char **argv)
         while(1) {
             int a = resume >= 0 ? resume : home_run();
             if(resume >= 0) { home_select(resume); resume = -1; }
-            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; apps[a].run(); if(&os_cur_app) os_cur_app = -1; vars_app_leave(); }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(&os_last_app) os_last_app = a; vars_app_leave(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)
@@ -1257,5 +1334,5 @@ int main(int argc, char **argv)
     cost_start();
     setjmp(restart);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
-    while(1) { vars_save_if_dirty(); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
+    while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }

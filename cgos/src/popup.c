@@ -126,6 +126,17 @@ static void lit_row(int y)
 }
 
 static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c);
+
+/* V1APPS: the CSV lists' icons, 12 x 13 from the row's top + 2 (measured on
+   OS 02.20, Matrix Tools > CSV > Load): a folder, and a page with its corner turned */
+static uint16_t const folder_bits[13] = { 0, 0xfc00, 0xfe00, 0, 0xfff0, 0xfff0, 0xfff0, 0xfff0,
+    0xfff0, 0xfff0, 0xfff0, 0xfff0, 0 };
+static uint16_t const doc_bits[13] = { 0xfe00, 0xff00, 0xc380, 0xc3c0, 0xc3e0, 0xc060, 0xc060,
+    0xc060, 0xc060, 0xc060, 0xc060, 0xffe0, 0xffe0 };
+#define NODATA_Y 122
+#define CSV_ERR_X 204
+#define FN_X 180
+#define FN_Y 120
 /* The settings switch (26 x 15), on or off */
 static void toggle(int x, int y, bool on, uint16_t c)
 {
@@ -187,6 +198,8 @@ int popup_typed = -1;
 int popup_from;
 int popup_ask_title_y = 45;
 bool popup_title_left;          /* APPS1: popup_choose's long lists: the title at the left */
+char const *popup_title_more;
+int popup_exit_key;             /* V1APPS: the key that closed popup_list (-1 returned) */   /* V1APPS: with popup_title_left, the title in blue and this after it in black ("Load" " \\DATA") */
 static bool drawing_only;
 void (*popup_art)(int i, int y, bool sel);
 
@@ -257,9 +270,20 @@ static void head(char *out, int size, char const *s, int n)
     out[n] = 0;
 }
 
+/* V1APPS: the CSV file lists (popup_title_more set) draw their dotted rules a little
+   differently: the one under the title to x 346, those between rows to 342, and the
+   scrollbar over 125 rows (measured: Matrix Tools > CSV > Load) */
+#define FILE_LIST (popup_title_left && popup_title_more)
+static void title_rule(void)
+{
+    if(!FILE_LIST) { popup_row(ITEM0 - PITCH, false, true, false); return; }
+    for(int x = 32; x <= 346; x += 2) px(x, ITEM0 - PITCH + 21, OS_BLACK);
+}
+
 static void draw_rows(char const *title, popitem_t const *items, int n, int sel, int top,
                  void (*behind)(void), int rows)
 {
+    int rule_end = FILE_LIST ? 342 : 344;
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
     if(rows != ROWS_ALL) goto list;
     if(!popup_keep_under || OS_SLOW) {
@@ -268,7 +292,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
     if(popup_whole_frame) {
         popup_frame(POP_Y, POP_H);
-        if(sel != top) popup_row(ITEM0 - PITCH, false, true, false);   /* under the title */
+        if(sel != top) title_rule();   /* under the title */
     }
     else
         for(int r = 0; r < POP_H; r++)
@@ -313,9 +337,19 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
                 if((chevron_bits[r] >> (7 - b)) & 1) px(x + w1 + 7 + b, 49 + r, OS_BLACK);
         os_text(OS_X + x + w1 + 20, OS_Y + 45, OSF_MENU, OS_BLACK, gt + 3);
     }
+    else if(popup_title_left && popup_title_more) {
+        os_text(OS_X + 43, OS_Y + 45, OSF_MENU, 0x001f, title);
+        os_text(OS_X + 45 + os_text_width(OSF_MENU, title), OS_Y + 45, OSF_MENU, OS_BLACK, popup_title_more);
+    }
     else {
         int tw = os_text_width(OSF_MENU, title);
         os_text(OS_X + (popup_title_left ? 43 : 191 - tw / 2), OS_Y + 45, OSF_MENU, OS_BLACK, title);
+    }
+    if(n == 0 && FILE_LIST) {
+        /* V1APPS: an empty file list (measured: Matrix Tools > CSV > Load); other popups draw
+           their panel with no rows first (the Variable list) and must stay blank */
+        title_rule();
+        os_text(OS_X + 192 - os_text_width(OSF_MENU, "No Data") / 2, OS_Y + NODATA_Y, OSF_MENU, OS_BLACK, "No Data");
     }
 
 list:;
@@ -334,7 +368,7 @@ list:;
             for(int x = 31; x <= 346; x++) px(x, y + 21, OS_WHITE);
             if((it->flags & POP_PILL) ? i < n - 1
                : (i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1)
-                for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
+                for(int x = 32; x <= rule_end; x += 2) px(x, y + 21, OS_BLACK);
             continue;
         }
         if(rows != ROWS_ALL) {
@@ -344,7 +378,7 @@ list:;
                 uint16_t *p = gint_vram + DWIDTH * (OS_Y + r) + OS_X + 31;
                 for(int x = 31; x <= 346; x++) *p++ = OS_WHITE;
             }
-            if(k == 0 && popup_whole_frame && sel != top) popup_row(ITEM0 - PITCH, false, true, false);
+            if(k == 0 && popup_whole_frame && sel != top) title_rule();
         }
         bool s = (i == sel), lit = s;      /* lit: a pill row's button */
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
@@ -364,7 +398,7 @@ list:;
             lit_row(y);
         }
         else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1) {
-            for(int x = 32; x <= 344; x += 2)
+            for(int x = 32; x <= rule_end; x += 2)
                 px(x, y + 21, OS_BLACK);
         }
         /* a list that scrolls also has the line above its first row */
@@ -385,6 +419,15 @@ list:;
             for(int r = 0; r < 18; r++)
                 for(int i = 0; i < w; i++)
                     if((b[r * nb + i / 8] >> (7 - i % 8)) & 1) px(TEXT_X + dx + i, y + r, fg);
+        }
+        else if(it->label[0] == '\x04' || it->label[0] == '\x05') {
+            /* V1APPS: a folder or a file in the CSV lists: its icon, the name 21 px on */
+            bool folder = it->label[0] == '\x04';
+            int ix = TEXT_X + bx + (folder ? 0 : 1);
+            for(int r = 0; r < 13; r++)
+                for(int b = 0; b < 12; b++)
+                    if(((folder ? folder_bits : doc_bits)[r] >> (15 - b)) & 1) px(ix + b, y + 2 + r, fg);
+            os_text(OS_X + TEXT_X + bx + 20, OS_Y + y, OSF_MENU, fg, it->label + 1);
         }
         else if(it->label[0] == '\x03') {      /* a colour swatch and its name */
             uint16_t fill = popup_colours[(it->label[1] - '0') % POPUP_COLOURS];
@@ -428,8 +471,9 @@ list:;
         if(popup_whole_frame) {
             /* both ends cut from the 126 rows, each rounded on its own (fits
                7 to 26 items, Graph&Table; Statistics' 19 Settings) */
-            y0 = t0 + 126 * top / n;
-            y1 = t0 + 126 * (top + POP_ROWS) / n - 1;
+            int h = FILE_LIST ? 125 : 126;
+            y0 = t0 + h * top / n;
+            y1 = t0 + h * (top + POP_ROWS) / n - 1;
         }
         if(y1 > t1) { y1 = t1; y0 = t1 - len + 1; }
         for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
@@ -475,6 +519,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
 {
     int top = *at, was = ROWS_ALL, was_top = 0;
     if(sel < 0 || sel >= n) sel = 0;
+    if(n == 0) sel = -1;
     if(top < 0 || top > n - POP_ROWS) top = n > POP_ROWS ? n - POP_ROWS : 0;
     if(top < 0) top = 0;
     popup_typed = -1;
@@ -482,6 +527,12 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
+        if(n == 0) {        /* V1APPS: "No Data": only leaving does anything */
+            draw_rows(title, items, n, 0, 0, behind, ROWS_ALL);
+            int k = key_wait();
+            if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; popup_exit_key = k; break; }
+            continue;
+        }
         if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
         /* (art that draws outside its own row: the whole panel again, not the screen behind) */
         if(popup_art_whole && was != ROWS_ALL) { was = ROWS_ALL; popup_keep_under = true; }
@@ -499,7 +550,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         }
         else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
-        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; break; }
+        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; popup_exit_key = k; break; }
     }
 done:
     *at = top;
@@ -529,12 +580,49 @@ static void stretched_panel(int y0, int h, int from)
         int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
             int i = sr * ERR_W + c;
-            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, y0 + r)
+            /* V1APPS2: two pixels of the bitmap's lower right corner are white where
+               the stretched dialog's frame is black (i_over1/2, measured) */
+            if((sr == ERR_H - 3 && c == ERR_W - 5) || (sr == ERR_H - 2 && c == ERR_W - 6)) {
+                px(ERR_X + c, y0 + r, OS_BLACK);
+                continue;
+            }
+            if(sr < ERR_H - 3) { PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, y0 + r) }
             int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(v == 3) v = 1;
             if(sr >= 20 && sr < ERR_H - 14 && v == 2 && c > 10 && c < ERR_W - 15) v = 1;
             if(v) px(ERR_X + c, y0 + r, v == 1 ? OS_WHITE : OS_BLACK);
         }
+    }
+}
+
+/* popup_ask's panel, drawn alone (V1APPS: also the dialog left dimmed under the next one) */
+void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
+{
+    /* (Graph&Table's, measured with its title row, has the whole frame) */
+    if(popup_ask_title_y != 45) popup_frame(ASK_Y, ASK_H);
+    else stretched_panel(ASK_Y, ASK_H, 0);
+    /* V1APPS: a title of several lines ("[Mat_A.csv]\nAlready Exists\nOverwrite OK?"),
+       18 apart, from 4 px lower (measured) */
+    for(int ty = popup_ask_title_y + (strchr(title, '\n') ? 4 : 0), i = 0; title[i]; ty += 18) {
+        char line[48];
+        int m = 0;
+        while(title[i] && title[i] != '\n' && m < 47) line[m++] = title[i++];
+        line[m] = 0;
+        if(title[i] == '\n') i++;
+        os_text(OS_X + 43, OS_Y + ty, OSF_MENU, OS_BLACK, line);
+    }
+    /* V1APPS: the dotted rule over the first choice once it is not lit (measured) */
+    if(sel != 0) for(int x = 32; x <= 344; x += 2) px(x, ASK_ITEM0 - 4, OS_BLACK);
+    for(int k = 0; k < n; k++) {
+        int y = ASK_ITEM0 + PITCH * k;
+        bool s = (k == sel);
+        if(s)
+            for(int r = y - 4; r <= y + 21; r++) {
+                bool edge = (r == y - 4 || r == y + 21);
+                for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++) px(x, r, OS_BLACK);
+            }
+        badge(BADGE_X, y - 2, k, s);
+        os_text(OS_X + TEXT_X, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
     }
 }
 
@@ -545,21 +633,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
     key_wait_release();
     while(1) {
         popup_under(behind, &first);
-        /* (Graph&Table's, measured with its title row, has the whole frame) */
-        if(popup_ask_title_y != 45) popup_frame(ASK_Y, ASK_H);
-        else stretched_panel(ASK_Y, ASK_H, 0);
-        os_text(OS_X + 43, OS_Y + popup_ask_title_y, OSF_MENU, OS_BLACK, title);
-        for(int k = 0; k < n; k++) {
-            int y = ASK_ITEM0 + PITCH * k;
-            bool s = (k == sel);
-            if(s)
-                for(int r = y - 4; r <= y + 21; r++) {
-                    bool edge = (r == y - 4 || r == y + 21);
-                    for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++) px(x, r, OS_BLACK);
-                }
-            badge(BADGE_X, y - 2, k, s);
-            os_text(OS_X + TEXT_X, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
-        }
+        popup_ask_draw(title, items, n, sel);
         dupdate();
         int k = key_wait();
         if(k == K_UP) sel = (sel + n - 1) % n;
@@ -804,4 +878,179 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
     }
+}
+
+
+//--- V1APPS: the CSV dialogs (Matrix and Statistics Tools > CSV) ------------------
+
+/* The error panel without its warning sign (popup_input's) */
+static void plain_err_panel(void)
+{
+    for(int r = 0; r < ERR_H; r++)
+        for(int cc = 0; cc < ERR_W; cc++) {
+            int i = r * ERR_W + cc;
+            PANEL_WHITE4(err_panel, i, cc, ERR_W, ERR_X + cc, ERR_Y + r)
+            int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            if(v == 3 || (v == 2 && r > 20 && r < ERR_H - 14 && cc > 10 && cc < ERR_W - 15)) v = 1;
+            if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
+        }
+}
+
+static void err_panel_sign(void)
+{
+    for(int r = 0; r < ERR_H; r++)
+        for(int c = 0; c < ERR_W; c++) {
+            int i = r * ERR_W + c;
+            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, ERR_Y + r)
+            int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
+            if(v) px(ERR_X + c, ERR_Y + r, col[v]);
+        }
+}
+
+static void wait_any_key(void)
+{
+    dupdate();
+    key_wait_release();
+    key_wait();
+    key_wait_release();
+}
+
+/* The file's progress panel while it is read or written (measured, Matrix
+   Tools > CSV, a 999-row file): the stretched panel from y 60, 108 rows; the
+   file's name at (43, 74); a rounded bar 43-340, rows 130-142, filled blue to
+   permille/1000 */
+void popup_progress(char const *name, int permille)
+{
+    stretched_panel(60, 108, 0);
+    os_text(OS_X + 43, OS_Y + 74, OSF_MENU, OS_BLACK, name);
+    static uint8_t const in[13] = { 4, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4 };   /* the ends' inset */
+    for(int r = 0; r < 13; r++) {
+        int y = 130 + r;
+        if(r == 0 || r == 12) { for(int x = 47; x <= 336; x++) px(x, y, OS_BLACK); continue; }
+        int a = 43 + in[r], b = 340 - in[r];
+        px(a, y, OS_BLACK); px(b, y, OS_BLACK);
+        if(r == 1 || r == 11) { px(a + 1, y, OS_BLACK); px(b - 1, y, OS_BLACK); }
+        if(r == 2 || r == 10) { px(a + 1, y, OS_BLACK); px(b - 1, y, OS_BLACK); }
+        if(r >= 3 && r <= 9) {
+            int f0 = 46 + (r == 3 || r == 9 ? 2 : r == 4 || r == 8 ? 1 : 0);
+            int f1 = f0 + (291 - 2 * (f0 - 46)) * permille / 1000;
+            for(int x = f0; x <= f1; x++) px(x, y, 0x001f);
+        }
+    }
+}
+
+/* "Complete!": the panel with a green tick where the warning sign is
+   (measured: Matrix Tools > CSV > Save As); any key closes it */
+static uint32_t const done_ink[19] = { 0x03f80000, 0x0e0e0000, 0x38038000, 0x20008000, 0x6000c000,
+    0x40004000, 0xc00c6000, 0x801c2000, 0x8c382000, 0x8e702000, 0x87e02000, 0x83c02000, 0xc1806000,
+    0x40004000, 0x6000c000, 0x20008000, 0x38038000, 0x0e0e0000, 0x03f80000 };
+static uint32_t const done_fill[19] = { 0, 0x01f00000, 0x07fc0000, 0x1fff0000, 0x1fff0000, 0x3fff8000,
+    0x3ff38000, 0x7fe3c000, 0x73c7c000, 0x718fc000, 0x781fc000, 0x7c3fc000, 0x3e7f8000, 0x3fff8000,
+    0x1fff0000, 0x1fff0000, 0x07fc0000, 0x01f00000, 0 };
+void popup_complete(char const *text, void (*behind)(void))
+{
+    if(behind) behind();
+    popup_dim();
+    plain_err_panel();
+    bits1(41, 103, done_ink, 19, 19, OS_BLACK);
+    bits1(41, 103, done_fill, 19, 19, 0x07e0);
+    os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, text);
+    wait_any_key();
+}
+
+/* "CSV error / in row [r] / or column [c]" (the OS's own strings, measured):
+   three lines 18 apart from y 86, the numbers at x 205 */
+void popup_csv_error(int row, int col, void (*behind)(void))
+{
+    if(behind) behind();
+    popup_dim();
+    err_panel_sign();
+    char b[16];
+    os_text(OS_X + 72, OS_Y + 86, OSF_MENU, OS_BLACK, "CSV error");
+    os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, "  in row");
+    os_text(OS_X + 72, OS_Y + 122, OSF_MENU, OS_BLACK, "  or column");
+    snprintf(b, sizeof b, "[%d]", row);
+    os_text(OS_X + CSV_ERR_X, OS_Y + 104, OSF_MENU, OS_BLACK, b);
+    snprintf(b, sizeof b, "[%d]", col);
+    os_text(OS_X + CSV_ERR_X, OS_Y + 122, OSF_MENU, OS_BLACK, b);
+    wait_any_key();
+}
+
+/* "File Name:" (Save As): up to max letters and digits, typed with the alpha
+   lock on as it opens (its icon in the status bar); ALPHA turns it off for
+   digits, ALPHA again types one letter, SHIFT ALPHA locks it again. The name
+   in the maths font from x 181 over a rule (181-326, rows 144-145); the
+   cursor, popup_input's bar, at the insertion point (measured). EXE or OK
+   with a name: true; BACK: false. */
+extern bopti_image_t img_mod_shift, img_mod_alpha, img_mod_alock;
+static char fn_letter(int k)
+{
+    static int const keys[26] = { K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE, K_EXP, K_COMMA, K_SIN, K_COS,
+        K_TAN, K_LPAR, K_RPAR, K_7, K_8, K_9, K_4, K_5, K_6, K_MUL, K_DIV, K_1, K_2, K_3, K_PLUS, K_MINUS, K_0 };
+    for(int i = 0; i < 26; i++) if(keys[i] == k) return (char)('A' + i);
+    return 0;
+}
+static char fn_digit(int k)
+{
+    static int const keys[10] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 };
+    for(int i = 0; i < 10; i++) if(keys[i] == k) return (char)('0' + i);
+    return 0;
+}
+bopti_image_t const *popup_fn_icon;        /* the status icon as File Name closed (the OS keeps it there) */
+bool popup_filename(char const *label, char *name, int max, void (*behind)(void))
+{
+    enum { M_NONE, M_ALPHA, M_LOCK };
+    int mode = M_LOCK, pos = 0;
+    bool shift = false, ok = false;
+    key_wait_release();
+    os_mod_own = true;
+    while(1) {
+        if(behind) behind();
+        popup_dim();
+        bopti_image_t const *mi = shift ? &img_mod_shift : mode == M_LOCK ? &img_mod_alock
+            : mode == M_ALPHA ? &img_mod_alpha : NULL;
+        if(mi) dsubimage(FR_X + 16, FR_Y, mi, 0, 0, 23, 23, DIMAGE_NONE);
+        plain_err_panel();
+        os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
+        os_text(OS_X + FN_X, OS_Y + FN_Y, OSF_MATH, OS_BLACK, name);
+        char head_[16];
+        int n = (int)strlen(name);
+        memcpy(head_, name, pos);
+        head_[pos] = 0;
+        int cx = FN_X + os_text_width(OSF_MATH, head_);
+        m2_blink_mark(OS_X - FR_X + cx, OS_Y - FR_Y + 120, OS_X - FR_X + cx + 2, OS_Y - FR_Y + 141);   /* it blinks (measured) */
+        for(int y = 120; y < 142; y++) for(int x = cx; x < cx + 3; x++) px(x, y, OS_BLACK);
+        m2_blink_drawn();
+        for(int x = FN_X; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK) break;
+        if((k == K_EXE || k == K_OK) && n) { popup_fn_icon = mi; ok = true; break; }
+        if(k == K_SHIFT) { shift = !shift; continue; }
+        if(k == K_ALPHA) {
+            if(shift) { mode = M_LOCK; shift = false; }
+            else mode = mode == M_NONE ? M_ALPHA : M_NONE;
+            continue;
+        }
+        shift = false;
+        if(k == K_LEFT && pos > 0) pos--;
+        else if(k == K_RIGHT && pos < n) pos++;
+        else if(k == K_AC) { name[0] = 0; pos = 0; }
+        /* DEL: the letter before the cursor; at the start, the one after it (measured:
+           DEL x5 on "Mat_A" with the cursor at the start leaves it empty) */
+        else if(k == K_DEL && pos > 0) { memmove(name + pos - 1, name + pos, n - pos + 1); pos--; }
+        else if(k == K_DEL && n) memmove(name, name + 1, n);
+        else {
+            char c = mode != M_NONE ? fn_letter(k) : fn_digit(k);
+            if(c && n < max) {
+                memmove(name + pos + 1, name + pos, n - pos + 1);
+                name[pos++] = c;
+            }
+            if(c && mode == M_ALPHA) mode = M_NONE;
+        }
+    }
+    os_mod_own = false;
+    key_wait_release();
+    return ok;
 }

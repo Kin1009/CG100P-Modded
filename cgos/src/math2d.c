@@ -1023,6 +1023,18 @@ static void blink_drawn(void)
         memcpy(b->bar + y * b->w, gint_vram + (b->y0 + y) * DWIDTH + b->x0, b->w * sizeof(uint16_t));
 }
 
+/* V1APPS: a cursor drawn outside m2_draw (popup_filename): mark its box, frame
+   coordinates, before drawing it, then m2_blink_drawn() once drawn */
+void m2_blink_mark(int x0, int y0, int x1, int y1)
+{
+    int c[4] = { clipx0, clipx1, clip0, clip1 };
+    clipx0 = clip0 = -10000;
+    clipx1 = clip1 = 10000;
+    blink_box(x0, y0, x1, y1);
+    clipx0 = c[0]; clipx1 = c[1]; clip0 = c[2]; clip1 = c[3];
+}
+void m2_blink_drawn(void) { blink_drawn(); }
+
 bool m2_blink_live(void)
 {
     m2_blink_t *b = &m2_blink;

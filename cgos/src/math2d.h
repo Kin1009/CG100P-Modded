@@ -107,6 +107,8 @@ bool m2_blink_live(void);               /* a cursor drawn since the last key, st
 void m2_blink_set(bool off);            /* hide (off) or show it, and send the box to the display */
 void m2_blink_key(void);                /* a key goes to the app: the cursor is shown again */
 void m2_blink_drop(void);
+void m2_blink_mark(int x0, int y0, int x1, int y1);   /* V1APPS: a cursor drawn by hand */
+void m2_blink_drawn(void);
 /* ARR1: INS (SHIFT DEL) is armed in Calculate for the next key (Math input, OS 02.20): the
    cursor before an item is drawn as a bar with an arrow IN PLACE of that item (on an empty
    line too; at the end of a line it stays a bar). Only Calculate sets it, for one key. */

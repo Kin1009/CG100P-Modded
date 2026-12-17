@@ -17,6 +17,7 @@
    on the right or bottom edge follows that edge, the list's columns and rows
    spread, and a graph keeps its scale and fills the larger plot. The pop_
    helpers draw on top of popups, in the popup's own centred coordinates. */
+#include "memory.h"
 #include "os.h"
 #include "theme.h"
 #include "osfont.h"
@@ -36,6 +37,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "csvio.h"
 
 extern bopti_image_t img_stat_status, img_stat_tabs, img_dist_execute;
 extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
@@ -362,11 +364,17 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         char t[24];
         bool on = (l == lcol);
         if(on && lrow == -1) bar(x, 24, x + cw - 2, 45, OS_BLACK);
-        snprintf(t, sizeof t, "List %d", l + 1);
+        snprintf(t, sizeof t, l < 9 ? "List %d" : "List%d", l + 1);     /* "List10" on (measured) */
         put_text(x + (cw - 2) / 2 - os_text_width(OSF_MENU, t) / 2, 28, OSF_MENU,
                  on && lrow == -1 ? OS_WHITE : OS_BLACK, t);
         if(on && lrow == 0) bar(x, 47, x + cw - 2, 69, OS_BLACK);
-        put_text(x + 6, 51, OSF_MENU, on && lrow == 0 ? OS_WHITE : OS_BLACK, vars_list_sub(l));
+        /* the sub name: the letters that fit in the cell (measured: an 8-letter
+           CSV name "abcdefgh" shows "abcdefg") */
+        char sb[24];
+        strncpy(sb, vars_list_sub(l), sizeof sb - 1);
+        sb[sizeof sb - 1] = 0;
+        for(int n = strlen(sb); n > 0 && os_text_width(OSF_MENU, sb) > cw - 8; ) sb[--n] = 0;
+        put_text(x + 6, 51, OSF_MENU, on && lrow == 0 ? OS_WHITE : OS_BLACK, sb);
         for(int r = 0; r < 4; r++) {
             int i = ltop + r, y = 71 + rh * r;
             bool s = on && lrow == i;
@@ -605,6 +613,61 @@ static void delete_all_lists(void)
     ltop = 1;
 }
 
+/* V1APPS: CSV files. The columns go into the lists from the cursor's (List)
+   or from List 1 (File); past List 26 they are left out; each list as long as
+   its last number, with 0 in the gaps; the header's names as sub names when
+   System > CSV Format > Import Sub Name is on */
+static void lists_from_csv(bool file)
+{
+    csv_data_t d;
+    bool subs = csv_import_subs();
+    if(!csv_load(&d, NLIST, subs, draw_list)) return;
+    int c0 = file ? 0 : lcol;
+    if(file) {      /* measured: the cursor then goes to List 1, row 1 */
+        for(int l = 0; l < NLIST; l++) delete_list(l);
+        lcol = lleft = 0;
+        lrow = ltop = 1;
+    }
+    bool ok = true;
+    for(int j = 0; j < d.cols && c0 + j < NLIST; j++) {
+        int l = c0 + j, n = d.len[j];
+        if(!vars_list_resize(l, n)) { ok = false; break; }
+        double *v = vars_list_data(l);
+        for(int i = 0; i < n; i++) v[i] = d.v[i * d.cols + j];
+        if(subs && d.header) vars_set_list_sub(l, j < CSV_SUBS ? d.sub[j] : "");
+    }
+    vars_touch();
+    csv_free(&d);
+    if(!ok) popup_message("Memory ERROR", NULL, draw_list);
+}
+
+static bool list_cell(int r, int c, double *v)
+{
+    if(r >= vars_list_len(c)) return false;
+    *v = vars_list_data(c)[r];
+    return true;
+}
+
+/* Save As: List 1 to the last list that has numbers, an empty cell where a
+   list is shorter; with Import Sub Name on, a header row of the quoted sub
+   names first. Nothing when every list is empty (measured). The name offered:
+   the list file's, "FILE1" */
+static void lists_to_csv(void)
+{
+    int cols = 0, rows = 0;
+    for(int l = 0; l < NLIST; l++) {
+        int n = vars_list_len(l);
+        if(n) cols = l + 1;
+        if(n > rows) rows = n;
+    }
+    if(!cols) return;
+    char const *subs[NLIST];
+    for(int l = 0; l < cols; l++) subs[l] = vars_list_sub(l);
+    char name[9];
+    snprintf(name, sizeof name, "FILE%d", vars_list_file + 1);
+    csv_save(name, rows, cols, list_cell, csv_import_subs() ? subs : NULL, draw_list);
+}
+
 /* One run of the List Editor's Tools: the row picked, or -1; *again when its
    sub-list was left with BACK (the OS then shows Tools once more) */
 static int list_tools_once(int at, bool *again)
@@ -671,9 +734,17 @@ static int list_tools_once(int at, bool *again)
         else list_colour[lcol] = q;
     }
     if(r == 6) {
-        /* the lists are not written to or read from CSV files here */
+        /* V1APPS: CSV files (csvio.c). Load > List: from the list the cursor is in;
+           Load > File: the whole list file, every list emptied first (measured) */
         popitem_t const o[2] = { { "Load", NULL, POP_CHEVRON }, { "Save As", NULL, 0 } };
-        if(menu("Tools > CSV", o, 2, 0, draw_list) < 0) *again = true;
+        int q = menu("Tools > CSV", o, 2, 0, draw_list);
+        if(q < 0) *again = true;
+        if(q == 0) {
+            static char const *const lf[2] = { "List", "File" };
+            int w = labels_menu("Tools > CSV > Load", lf, 2, 0, draw_list);
+            if(w >= 0) lists_from_csv(w == 1);
+        }
+        if(q == 1) lists_to_csv();
     }
     if(r == 7) sn_sampling(lcol, draw_list);       /* CG100+ (STW1) */
     return r;
@@ -2008,6 +2079,7 @@ static void execute(void)
         }
         if(why) { popup_message(why, NULL, draw_form); return; }
     }
+    memory_mark(MEM_STAT | MEM_YSTAT);      /* V1APPS2: Main Memory's STAT and Y=DATA */
     screen = SC_OUT;
 }
 
@@ -2535,10 +2607,12 @@ static void key_list(int k)
     if(k == K_CATALOG) catalog_menu();
     if(k == K_DEL) list_delete_value();
     if(k == K_AC) delete_all_lists();
-    if(k == K_EXE || k == K_OK) {
-        if(lrow >= 1) enter_cell(lrow <= n ? -1 : -2);
-        else if(lrow == 0) to_setup();          /* measured */
-    }
+    /* V1APPS2 (measured, OS 02.20 in cgemu): OK or EXE on a cell, the SUB row or a
+       list's name, with nothing typed, goes to the Setup tab, as NEXTTAB does (the
+       OS's "Select Type" popup there opens by itself only on a calculator where no
+       type was ever chosen; CG100+ starts with Calculate Summary Statistics, as
+       after a first use). A value is changed by typing over it. */
+    if(k == K_EXE || k == K_OK) to_setup();
     else if(types_something(k)) {
         if(lrow == 0) enter_sub(k);
         else enter_cell(k);

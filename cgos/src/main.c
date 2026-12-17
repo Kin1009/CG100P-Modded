@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "batt.h"
 #include "oshook.h"
+#include "memory.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -47,8 +48,10 @@ int main(void)
             break;
         }
         os_cur_app = app;
+        memory_app_opened(app);         /* V1APPS2: Main Memory's groups for the app */
         os_next_t next = apps[app].run();
         os_cur_app = -1;
+        os_last_app = app;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)
             break;

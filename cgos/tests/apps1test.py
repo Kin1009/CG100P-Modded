@@ -118,7 +118,8 @@ case('sys: from HOME, TAN (System) UP UP UP OK is CSV Format', far(out, 'sys_csv
 out, _ = sim('TAN DOWN DOWN HOME TAN', 'os')
 case('sys: left on Language and opened again: still on Language (as the OS)', far(out, 'sys_manager_language') == 0)
 out, _ = sim('TAN UP HOME 1 HOME TAN', 'os')
-case('sys: User Name lit, Calculate and back: still User Name, the list scrolled', far(out, 'sys_manager_last') == 0)
+# V1APPS: measured in cgemu (LPAR UP HOME 1 HOME LPAR): another app in between starts System at Reset again
+case('sys: User Name lit, Calculate and back: at Reset again, as the OS', far(out, 'sys_manager_after_app') == 0)
 out, _ = sim('DOWN OK BACK')
 case('sys: BACK on a page: the manager, the row still lit', far(out, 'sys_manager_version') == 0)
 ok, t = shows('UP UP UP UP UP UP UP UP UP UP', 'Reset')
@@ -141,7 +142,7 @@ case('sys csv: with Comma between values, Decimal Comma is refused (manual): Per
 _, err = sim(P + ' OK 2 DOWN OK 2 UP OK 1')
 t = last_text(err)
 case('sys csv: Separator back to Comma puts the decimal back to Period', 'Period' in t and 'Semi-Colon' not in t, t)
-ok, t = shows(P + ' DOWN DOWN OK 1', 'On')
+ok, t = shows(P + ' DOWN DOWN OK 1 OK', 'On')      # V1APPS: OK closes the OS's Attention note first
 case('sys csv: Import Sub Name > On', ok and 'Off' not in t, t)
 _, err = sim(P + ' OK BACK')
 t = last_text(err)

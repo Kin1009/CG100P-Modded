@@ -23,6 +23,7 @@
 #include "os.h"
 #include "theme.h"
 #include "osfont.h"
+#include "website.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -177,6 +178,12 @@ int home_run(void)
             static char const *const items[] = { "OK", "Cancel" };
             if(popup_ask("Exit CG100+?", items, 2, draw_screen) == 0)
                 return HOME_EXIT;
+            was = -1;
+            continue;
+        }
+        if(k == K_SETTINGS) {
+            /* V1APPS: the OS's Get Started page (Website, the calculator's ID, a QR code) */
+            website_page();
             was = -1;
             continue;
         }

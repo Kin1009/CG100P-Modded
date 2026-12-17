@@ -2834,3 +2834,30 @@ bool field_type(cursor_t *c, int k, void (*behind)(void))
         return true;
     return keypad_type(c, k);
 }
+
+/* V1APPS2: the Memory app's SYSTEM item, Calculate's history there. Its size as
+   OS 02.20 shows it (measured: 44 bytes once Calculate has been open, then 64
+   for "1+2" and 68 for "3x45": 52 + 4 for each thing typed); delete empties it */
+int calc_mem_size(void)
+{
+    if(!line) {
+        line = m2_new(NULL, 0, false);
+        cur.e = line;
+        cur.pos = 0;
+        hist_load();
+    }
+    int n = 44;
+    for(int i = 0; i < nhist; i++) n += 52 + 4 * (hist[i].expr ? hist[i].expr->n : 0);
+    return n;
+}
+void calc_mem_delete(void)
+{
+    if(!line) {
+        line = m2_new(NULL, 0, false);
+        cur.e = line;
+        cur.pos = 0;
+        hist_load();
+    }
+    clear_history();
+    hist_save();
+}

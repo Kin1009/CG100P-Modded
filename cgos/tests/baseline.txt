@@ -12,7 +12,7 @@ settingstest 293 293
 mattest 3366 3366
 fntest 1870 1870
 stattest2 125 150
-numineqtest 191 193
+numineqtest 192 193
 recurtest 2650 2669
 cleartest 28 28
 titletest 40 40
@@ -98,3 +98,5 @@ v1mergetest 110 110
 v1hookstest 47 47
 v1graphtest 61 61
 v1trigtest 142 142
+v1appstest 247 247
+v1apps2test 86 86

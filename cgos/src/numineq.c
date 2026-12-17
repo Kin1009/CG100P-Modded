@@ -18,6 +18,7 @@
    one with "and X<>Xk": the hole comes first when the interval has no lower
    end ("X<>X1 and X<X2"), otherwise after the bounds ("X1<X and X<>X2").
    Non-strict types list lone points as "X=Xk". */
+#include "memory.h"
 #include "numineq.h"
 #include "apps.h"
 #include "catalog.h"
@@ -664,6 +665,7 @@ static void key_degree(int k)
         }
         tsel = 0;
         screen = SCR_TYPE;
+        memory_mark(MEM_NUMINEQ);           /* V1APPS2: Main Memory's NUMINEQ */
     }
 }
 
