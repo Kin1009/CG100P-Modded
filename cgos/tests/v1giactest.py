@@ -114,6 +114,13 @@ CASES = [
     ('limit-1px-1ox', cmd('LIMIT') + 'LPAR 1 PLUS XTT RPAR POW FRAC 1 DOWN XTT RIGHT RIGHT COMMA 0 EXE', True, 'e'),
     ('simplify-sqrt3p2sqrt2', cmd('SIMPLIFY') + 'SQRT 3 PLUS 2 SQRT 2 EXE', True, '1 + sqrt 2'),
     ('simplify-2pow', cmd('SIMPLIFY') + 'FRAC 2 POW XTT PLUS 1 RIGHT PLUS 2 POW XTT RIGHT DOWN 2 POW XTT EXE', True, '3'),
+    # the giac build as the real CG100+ (inbox 17 Dec 02:00): what everyone does daily, from flash
+    ('exit-first-exe', 'HOME TOOLS OK wait=3000 EXE wait=3000', False,
+     "Exit CG100+, then ONE EXE in the loader's list starts it again (gint-cu v1giac: KEYSC enables back to the OS)"),
+    ('kept-after-restart', cmd('SIMPLIFY') + 'SQRT 3 PLUS 2 SQRT 2 EXE HOME TOOLS OK wait=3000 EXE wait=3000 1', False,
+     "Calculate's history saved from flash and read back after a restart (FLASH3 storage writes; giac_mem\n     # starts again at 0 with the new run, so 'not asked' is about the run after the restart)"),
+    ('off-on', 'SHIFT AC wait=4000 ON wait=3000', False, 'SHIFT AC, ON: back at HOME as the normal build'),
+    ('licence', 'TAN DOWN OK TOOLS DOWN EXE', False, 'System > Version > TOOLS > Licence: GPL-3.0 or later, giac (C) Parisse'),
 ]
 if not ready:
     for name, *_ in CASES:
@@ -148,5 +155,27 @@ else:
         open(ref, 'wb').write(open(shot, 'rb').read())
     check("loader: cu-loader 0.5.15 (no flash mode) says it's too big, CG100+ does not start",
           os.path.exists(shot) and os.path.exists(ref) and same_png(shot, ref), log[-300:])
+# --- 4. the licence notice (sim): a giac build shows it as a second Tools item of Version, with the extras only ----
+SIMG, SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim-giac'), os.path.join(HERE, '..', 'sim', 'build', 'sim')
+def drawn(sim, keys, **kw):
+    e = dict(os.environ)
+    for k in ('SIM_VANILLA', 'SIM_ADVANCED'): e.pop(k, None)
+    e.update(SIM_APP='os', SIM_TEXTLOG='1', **kw)
+    try:
+        p = subprocess.run([sim] + keys.split(), capture_output=True, timeout=120, env=e)
+    except OSError:
+        return ''
+    return p.stderr.decode('latin-1')
+tools = 'TAN DOWN OK TOOLS'
+check('licence: giac build, Version > TOOLS lists OS Update and Licence', 'Licence' in drawn(SIMG, tools) and
+      'OS Update' in drawn(SIMG, tools), 'no sim-giac' if not os.path.exists(SIMG) else '')
+t = drawn(SIMG, tools + ' DOWN EXE')
+check('licence: its text: free software, GPL-3.0 or later, no warranty, giac (C) Bernard Parisse',
+      'CG100+ is free software:' in t and 'GPL-3.0 or later, no warranty.' in t and 'giac (C) Bernard Parisse' in t, t[-300:])
+check('licence: not in Casio\'s own list (SIM_VANILLA: OS Update alone)', 'Licence' not in drawn(SIMG, tools, SIM_VANILLA='1')
+      and 'OS Update' in drawn(SIMG, tools, SIM_VANILLA='1'))
+check('licence: not in a build without giac (its licence is not GPL-3)', 'Licence' not in drawn(SIM, tools)
+      and 'OS Update' in drawn(SIM, tools))
+
 print('v1giactest: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

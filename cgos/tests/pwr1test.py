@@ -371,7 +371,7 @@ case('src: after it, CG100+\'s backlight level as at start (main.c)',
 case('src: the old dark loop stays as the fallback (other OS, rig replay)', 'key_pressed(K_ON)' in body)
 pw = open(os.path.join(ROOT, 'lib', 'power.c')).read()
 case('src: the call is one world switch with the link closed around it and the TLB repaired after',
-     re.search(r'cg_remote_stop\(\);\s*gint_world_switch\(GINT_CALL\(\(void \*\)a, message \? 1 : 0\)\);\s*gtlb_repair\(\);', pw)
+     re.search(r'cg_remote_stop\(\);\s*gint_world_switch\(GINT_CALL\(\(void \*\)a, message \? 1 : 0\)\);\s*(?:if\(!cg_flash_mode\(\)\) )?gtlb_repair\(\);', pw)
      is not None and 'return cg_power_off_with(1);' in pw)
 def code_only(path):
     s = open(path, errors='replace').read()
