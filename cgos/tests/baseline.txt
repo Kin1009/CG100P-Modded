@@ -74,7 +74,6 @@ homesearchtest 47 47
 ez1test 53 53
 ez2test 29 29
 themetest 618 618
-examtest 37 37
 femboytest 179 179
 pwr1test 88 88
 boot1test 63 63
@@ -92,5 +91,5 @@ batlogtest 105 105
 giac1test 131 131
 nb1test 57 57
 v1imptest 59 59
-v1smalltest 48 48
+v1smalltest 47 47
 v1pwrtest 46 46

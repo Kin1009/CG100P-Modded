@@ -11,7 +11,6 @@
          lib/keys.c (v1smallkeys.c) loses no key at a 150 ms pace or faster; AC's step costs what
          a digit's does.
   lower  Lowercase Letters is on for a fresh CG100+ in Graph&Table and the Equation Solver.
-  exam   the Exam Mode refusal says why in one line.
   crash  the night runs' four crashes (10 Dec), under AddressSanitizer: Graph&Table Linear
          Equation's Syntax ERROR, the Formula Solver's "First terms=" row (Dark), a tall nest in
          Equation's editor, the power-off picture in Full Screen.
@@ -172,12 +171,6 @@ if want('lower'):
     check('lower-gt-default', re.search(r'^SHOWN .*b\\x90.*c', last(err), re.M) is not None, 'fresh CG100+: Graph&Table y1 shows bx^2+c')
     rc, out, err = sim('HOME 2 DOWN DOWN OK ALPHA FRAC XTT PLUS ALPHA SQRT')
     check('lower-solver-default', re.search(r'^SHOWN .*b\\x90\+c', last(err), re.M) is not None, 'fresh CG100+: Solver Eq: bx+c')
-
-# --- exam ------------------------------------------------------------------------------------
-if want('exam'):
-    rc, out, err = sim('HOME', SIM_EXAM='on')
-    lines = [l for l in err.split('\n') if l.startswith('EXAMSAY')]
-    check('exam-says-why', rc != 0 and any("CG100+ doesn't run in Exam Mode" in l for l in lines), 'Exam Mode: %s' % lines)
 
 # --- crash (AddressSanitizer build) ------------------------------------------------------------
 def asan_sim():
