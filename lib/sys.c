@@ -252,9 +252,10 @@ void cg_update_rect(int x0, int y0, int x1, int y1)
 
 size_t cg_ram_free(void)
 {
-    static char const *const arenas[] = { "_uram", "_ld1" };
+    /* V1HW: the loader's areas and, after gint-cu's user RAM move, the old user RAM (_ld1.._ld3, REPORT-v1hw.md) */
+    static char const *const arenas[] = { "_uram", "_ld1", "_ld2", "_ld3" };
     size_t total = 0;
-    for(int i = 0; i < 2; i++) {
+    for(int i = 0; i < 4; i++) {
         kmalloc_arena_t *a = kmalloc_get_arena(arenas[i]);
         if(!a)
             continue;
