@@ -72,6 +72,14 @@ extern bool gt_split_graph_on;     /* the graph window is the active one */
 void gt_split_graph(void);
 void gt_split_pointer(double x, double y);
 void gt_split_tools(void);         /* gt_table.c: TOOLS while the graph window is active */
+/* V1APPS3: the active half window's own tools: between gt_split_enter and gt_split_leave
+   draw_graph draws the half window (gt_gw) with the table at its right (gt_split_rhs) */
+extern bool gt_split_live;
+void gt_split_enter(void);
+void gt_split_leave(void);
+void gt_split_screen(void);        /* the active half window, the table, the tab bar or not */
+void gt_split_rhs(void);           /* gt_table.c */
+void gt_split_key(int k);          /* gt_table.c: a key while the graph window is active */
 int gt_lin_kind(int i, double *v); /* GT4: a Linear Equation template row (1 ax+by+c=0, 2 y-y1=m(x-x1)), its values */
 int gt_table_tools(void);
 void gt_table_key(int k);

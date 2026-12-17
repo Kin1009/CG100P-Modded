@@ -909,7 +909,7 @@ os_next_t gt_run(void)
             continue;
         }
         if(gt_tab == 2 && gt_set.with_table && gt_split_graph_on) {     /* GT4: the graph window is active */
-            if(k == K_TOOLS) gt_split_tools();
+            gt_split_key(k);           /* V1APPS3 */
             continue;
         }
         if(gt_tab == 2) {

@@ -105,13 +105,26 @@ void gt_readout(int x, int y, uint16_t c, char const *t)
 }
 
 static bool linking;               /* GT4: Graph-Link: no tab bar, no value below */
+static void table_cells(bool split);
 static void table_screen(bool tabs)
 {
     bool split = gt_set.with_table;          /* GT4: Table with Graph */
-    int sh = split ? 168 : 0;
+    if(split && gt_split_graph_on && !linking) { gt_split_screen(); return; }    /* V1APPS3: the graph window is the active one */
     if(split) gt_split_graph();
     else os_clear();
     os_status(&img_status_list);
+    table_cells(split);
+    if(tabs) os_tabs(&img_gt_tabs_table);
+}
+/* V1APPS3: the table at the right of the active half window (draw_graph) */
+void gt_split_rhs(void)
+{
+    drect(FR_X + GX0 + GT_SPLIT_W + 1, FR_Y + 24, FR_X + FR_W - 1, FR_Y + (gt_no_tabs ? FR_H - 1 : TABS_ROW - 1), OS_WHITE);
+    table_cells(true);
+}
+static void table_cells(bool split)
+{
+    int sh = split ? 168 : 0;
     int f[NCOLS], nf = table_funcs(f);
     int cols[4], nc = 1;
     cols[0] = -1;
@@ -182,7 +195,6 @@ static void table_screen(bool tabs)
         for(unsigned char const *q = (unsigned char const *)big; *q; q += len) { math_cell(q, &len); cells++; }
         if(!linking) os_text(FR_X + at_right(381) - 18 * cells, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
     }
-    if(tabs) os_tabs(&img_gt_tabs_table);
 }
 
 void gt_draw_table(void) { table_screen(true); }
@@ -362,14 +374,50 @@ static void graph_link(void)
     linking = false;
     gt_split_graph_on = was;
 }
+/* V1APPS3 (measured): View Window, Trace, Zoom and Sketch work on the half window as the
+   Graph tab's on the whole one (gt_split_enter): Trace and Sketch's Tangent / Normal go along
+   the table's x values; afterwards the tab bar is hidden, as OK and PAGE DOWN hide it. */
+static void split_behind(void) { gt_split_enter(); gt_behind_graph(); gt_split_leave(); }
+static void split_behind_tool(void) { gt_split_enter(); gt_behind_tool(); gt_split_leave(); }
 void gt_split_tools(void)
 {
     static popitem_t const gt[6] = { { "Switch Active Window", NULL, 0 }, { "Graph-Link", NULL, 0 },
         { "View Window", NULL, 0 }, { "Trace", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON } };
-    int t = popup_list("Tools", gt, 6, 0, gt_draw_table);
-    if(t == 0) gt_split_graph_on = false;
+    static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
+        { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
+        { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
+        { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
+    gt_split_enter();
+    gt_hold_graph();
+    gt_split_leave();
+    int t = popup_list("Tools", gt, 6, 0, split_behind);
+    if(t == 0) { gt_split_graph_on = false; gt_graph_full = false; }
     if(t == 1) graph_link();
-    if(t == 2) gt_view_window(gt_draw_table, false);
+    if(t < 2) return;
+    gt_split_enter();
+    if(t == 2) { gt_view_window(split_behind_tool, false); gt_graph_full = true; }
+    if(t == 3) { gt_trace(); gt_graph_full = true; }
+    if(t == 4 && gt_zoom_menu(split_behind)) gt_graph_full = true;
+    if(t == 5) {
+        int s = popup_list("Tools > Sketch", sl, 11, 0, split_behind);
+        if(s >= 0) {
+            gt_sketch(s);
+            gt_graph_full = true;
+            if(s == 0) gt_nmark = 0;
+        }
+    }
+    gt_split_leave();
+}
+/* a key while the half window is the active one (measured): BACK makes the table the
+   active one again; the arrows, + and -, OK and PAGE DOWN / UP as on the Graph tab */
+void gt_split_key(int k)
+{
+    if(k == K_TOOLS) { gt_split_tools(); return; }
+    if(k == K_BACK) { gt_split_graph_on = false; gt_graph_full = false; return; }
+    if(k == K_SHIFT || k == K_ALPHA || k == K_SETTINGS) return;
+    gt_split_enter();
+    gt_graph_key(k);
+    gt_split_leave();
 }
 static int split_table_tools(void)
 {

@@ -127,7 +127,7 @@ static void move(int k, int *col, int *row)
     if(k == K_DOWN) *row += 3;
     for(int i = 0; i < 9; i++)
         if(k == num[i]) {
-            *col = (GX0 + GX1) / 2 + (i % 3 - 1) * 120;
+            *col = (GX0 + GX1) / 2 + (i % 3 - 1) * (gt_split_live ? 60 : 120);     /* (V1APPS3, measured: 60 in the half window) */
             *row = (GY0 + GY1) / 2 - (i / 3 - 1) * 60;
         }
     if(*col < TX0) *col = TX0;
@@ -147,7 +147,8 @@ static void point_at(int col, int row, double *x, double *y)
 static void readouts(char const *what, double x, double y)
 {
     char t[48], a[24];
-    os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
+    if(!gt_split_live)          /* (V1APPS3, measured: not in the half window, the table is there) */
+        os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
     ev_num_text(x, 10, (char)0x87, a, sizeof a);
     snprintf(t, sizeof t, "X=%s", a);
     gt_readout(0, at_bottom(198), OS_BLACK, t);
@@ -717,7 +718,8 @@ static void tangent_screen(void)
     gt_fn_label(tg.fi);
     char t[56], a[24];
     char const *what = tg.normal ? "Normal" : "Tangent";
-    os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
+    if(!gt_split_live)          /* (V1APPS3, measured: not in the half window, the table is there) */
+        os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
     if(tg.kind == 1) {
         ev_num_text(tg.t, 10, (char)0x87, a, sizeof a);
         snprintf(t, sizeof t, "T=%s", a);
@@ -768,12 +770,22 @@ static void tangent(bool normal)
     tg.k = 0;
     tg.col = (GX0 + GX1) / 2;
     tan_start();
+    /* V1APPS3 (measured): in the half window the pointer goes along the table's x values */
+    int row = 0;
+    if(gt_split_live && !gt_ntx) return;
     key_wait_release();
     while(1) {
+        if(gt_split_live) { tg.xv = gt_tx[row]; tg.xset = true; }
         tangent_screen();
         dupdate();
         int k = key_wait();
         if(leaves(k)) break;
+        if(gt_split_live && (k == K_RIGHT || k == K_LEFT)) {
+            if(k == K_RIGHT && row + 1 < gt_ntx) row++;
+            if(k == K_LEFT && row > 0) row--;
+            continue;
+        }
+        if(gt_split_live && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) continue;
         if(tg.kind == 1 && (k == K_RIGHT || k == K_LEFT)) {
             double lo, hi, p;
             gt_t_range(&lo, &hi, &p);
@@ -796,7 +808,7 @@ static void tangent(bool normal)
             continue;
         }
         if((k == K_OK || k == K_EXE) && tg_ok
-           && add(tg_up ? SK_VERT : SK_LINE, tg_x, tg_y, tg_m, 0))
+           && add(tg_up ? SK_VERT : SK_LINE, tg_x, tg_y, tg_m, 0) && !gt_split_live)
             gt_keep_mark(tg_x, tg_y);
         if(k == K_DOWN || k == K_UP) {
             bool down = k == K_DOWN;
@@ -824,7 +836,10 @@ void gt_sketch(int s)
     if(s == 3) {
         int fi = gt_first_graph();
         if(fi < 0) return;
-        fi = gt_pick_plain(fi, "Inverse", 150);
+        int ny = 0;
+        for(int i = 0; i < gt_nfn; i++) ny += gt_yfn(i);
+        if(!gt_split_live || ny > 1)        /* (V1APPS3, measured: the half window draws a single graph's at once) */
+            fi = gt_pick_plain(fi, "Inverse", 150);
         if(fi >= 0 && add(SK_INVERSE, 0, 0, 0, 0)) sk[nsk - 1].fn = fi;
     }
     if(s >= 4 && s <= 9) draw_tool(s);
