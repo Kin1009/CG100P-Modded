@@ -50,8 +50,9 @@ lines are kept as they were) and deletes its file.
 
 ## Text (notes, sheets, tables, titles)
 
-UTF-8. Characters the calculator's fonts have are drawn: ASCII 32-126, and these as themselves: £ ° ± × ÷ π θ
-² ³ (and é è ê ë à â ä ô ö ü ç drawn without their accent). Anything else is drawn as `?`. A TAB is four spaces.
+UTF-8. Characters the calculator's fonts have are drawn: ASCII 32-126, and these as themselves: ° × ÷ π θ
+² ³ ≤ ≥ ≠. Latin letters with accents (U+00C0-U+00FF: é, à, ö, ç ...) are drawn as the plain letter. Anything
+else is drawn as `?`. A TAB is four spaces.
 A byte sequence that is not valid UTF-8 is drawn as `?` per byte. A UTF-8 byte-order mark at the start is skipped.
 
 ## note: text with a little Markdown
@@ -96,10 +97,8 @@ The maths is CG100+'s line form (what Calculate's `m2_to_ascii` writes):
 | `log(2,x)` | log₂x |
 | `int(f,a,b)` | ∫ from a to b of f dx |
 | `sum(f,k,a,b)` | Σ for k = a to b of f |
-| `d/dx(f)` | d/dx (f) |
-| `*` | × |  `<=` `>=` `<>` | ≤ ≥ ≠ |
+| `*` | × between two numbers (`2*3`), else nothing (`2*pi*r` is 2πr) |  `<=` `>=` `<>` | ≤ ≥ ≠ |
 | `pi` `theta` | π θ |
-| `+-` | ± |
 
 Letters, digits, `+ - = , . ( ) ! < >` are themselves.
 

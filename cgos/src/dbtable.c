@@ -226,7 +226,6 @@ static int order_at(int ix)
 static int cur = 1;             /* the cursor's cell */
 static int series = -1;         /* the series shown, or -1 */
 static int zleft = 1, ztop = 1; /* the zoomed window */
-static int lan;                 /* the Lanthanoids (1) / Actinoids (2) screen's cell, 0-14 */
 static bool editing, nocursor;
 static char editbuf[16];
 static int editlen, editpos;
@@ -303,7 +302,7 @@ static void draw_zoom(void)
     ring(48 + 48 * (c - zleft), 48 + 24 * (r - ztop), 48, 24);
 }
 
-static void zoom_follow(int r0, int c0)
+static void zoom_follow(int c0)
 {
     int r, c;
     pos_of(cur, &r, &c);
@@ -404,7 +403,7 @@ static void detail_edit(void)
             t[editlen] = 0;
             char *e;
             strtod(t, &e);
-            if(!editlen || *e || t[0] == '.' && !t[1]) {
+            if(!editlen || *e || (t[0] == '.' && !t[1])) {
                 nocursor = true;
                 popup_message("Syntax ERROR", NULL, draw_detail);
                 nocursor = false;
@@ -748,7 +747,7 @@ static void move_zoom(int k)
         for(int rr = r + d; rr >= 1 && rr <= 7; rr += d)
             if(code_at(rr, c)) { cur = code_at(rr, c); break; }
     }
-    zoom_follow(r, c);
+    zoom_follow(c);
 }
 
 static void zoom_in(void)

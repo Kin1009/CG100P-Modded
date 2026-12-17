@@ -313,8 +313,13 @@ def saved_cases():
         case('saved: Store writes AB.csv', len(rows) == 119 and rows[0] == '1,H,1s,1.008'
              and rows[25] == '26,Fe,[Ar]3d⁶4s²,55.845' and rows[117] == '118,Og,,294', rows[:2])
         # the readers on broken files (also run under ASan/UBSan for the report)
-        r = subprocess.run([SIM, '--cudb-fuzz', '1', '3000'], capture_output=True, timeout=600)
-        case('fuzz: 3000 broken files read', r.returncode == 0, r.stdout[-300:] + r.stderr[-300:])
+        f = os.path.join(d, 'f')
+        os.makedirs(os.path.join(f, 'CUDB'))
+        r = subprocess.run([SIM, '--cudb-fuzz', '1', '3000'], capture_output=True, timeout=600,
+                           env=dict(os.environ, SIM_STORE=f))
+        m = re.search(rb'pages drawn (\d+)', r.stdout)
+        case('fuzz: 3000 broken files read, pictures drawn', r.returncode == 0 and m and int(m.group(1)) > 0,
+             r.stdout[-300:] + r.stderr[-300:])
     finally:
         shutil.rmtree(d)
 
