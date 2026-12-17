@@ -76,3 +76,10 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
 
 `lib/tlb/` comes from CGDoom (GPL-2.0), so an add-in that links this base is GPL-2.0 if it
 is ever given to someone else. For add-ins that stay on your own calculator it changes nothing.
+
+CG100+ (`cgos/`) is GPL-3.0-or-later from 1.0.0 (`cgos/COPYING`): its 1.0.0 build links giac
+(Bernard Parisse, GPL-3.0-or-later), `tools/build-giac.sh`. That build runs from flash and leaves
+`lib/tlb/` out, so no GPL-2.0 code is in it. Whoever is given the file must be able to get the
+source of all of it: REPORT-v1giac.md lists what that is. A CG100+ built without giac still
+links `lib/tlb/`: GPL-2.0 code (CGDoom says "version 2", not "or later") can't go into a GPL-3.0
+program, so giving that build away needs CGDoom's authors to allow "or later", or `lib/tlb/` left out.

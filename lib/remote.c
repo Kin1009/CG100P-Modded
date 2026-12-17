@@ -50,6 +50,9 @@
 char const cg_build_id[] = "CGBUILD:" CG_BUILD;
 /* The add-in's name and its settings for the rig: CG100+ has its own (rigcfg.c) */
 __attribute__((weak)) char const cg_app_id[] = "addin";
+/* V1GIAC: the add-in's own file in storage, as the loader and the rig name it ("CGOS.g3a" for
+   CG100+, rigcfg.c); empty: not known */
+__attribute__((weak)) char const cg_app_file[] = "";
 __attribute__((weak)) int cg_remote_cfg(char const *in, char *out, int max)
 {
     (void)in;
@@ -212,6 +215,19 @@ int put_io_read(void *dst, uint32_t size)
 void put_io_reply(char const *text)
 {
     usb_fxlink_text(text, 0);
+}
+
+bool put_io_running(char const *name)
+{
+    if(!cg_flash_mode() || !cg_app_file[0])
+        return false;
+    for(int i = 0; ; i++) {             /* storage names: case does not count */
+        char a = name[i], b = cg_app_file[i];
+        if(a >= 'a' && a <= 'z') a -= 32;
+        if(b >= 'a' && b <= 'z') b -= 32;
+        if(a != b) return false;
+        if(!a) return true;
+    }
 }
 
 /* Saving a big add-in takes the OS a long while; reopening the USB link

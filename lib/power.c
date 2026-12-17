@@ -99,7 +99,7 @@ bool cg_power_off_with(int message)
     bool usb = usb_is_open();
     if(usb) cg_remote_stop();
     gint_world_switch(GINT_CALL((void *)a, message ? 1 : 0));
-    gtlb_repair();
+    if(!cg_flash_mode()) gtlb_repair();     /* V1GIAC: (a no-op in flash mode: no table) */
     if(cg_power_wake) cg_power_wake();  /* BOOT2: before anything else */
     if(usb) cg_remote_start();
     return true;

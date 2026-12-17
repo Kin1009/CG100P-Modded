@@ -20,6 +20,43 @@
 
 bool giac_on(void) { return HAVE_GIAC; }
 
+/* V1GIAC: giac's cost on the calculator, kept where the emulator can read it (cgemu's peek=, the
+   address from `sh-elf-nm build-cg/cgos | grep giac_mem`): [0] 'GMEM', [1] giac calls, then for the
+   heaps _uram and _ld1 (the loader's free RAM) free, used and peak used bytes after the last call,
+   [8] the last call's time and [9] the longest, in ms, [10] _ld1's used bytes before giac's first call (CG100+
+   alone). Nothing reads it on the calculator. */
+#if HAVE_GIAC && !defined(M2_HOST)
+#include <gint/kmalloc.h>
+#include "cg.h"
+__attribute__((used)) volatile uint32_t giac_mem[11] = { 0x474D454D };
+static int geval(char const *in, char *out, int size, unsigned flags)
+{
+    if(!giac_mem[1]) {
+        kmalloc_arena_t *a = kmalloc_get_arena("_ld1");
+        kmalloc_gint_stats_t *s = a ? kmalloc_get_gint_stats(a) : 0;
+        if(s) giac_mem[10] = s->used_memory;
+    }
+    uint32_t t0 = cg_ms();
+    int r = giac_cg_eval(in, out, size, flags);
+    uint32_t dt = cg_ms() - t0;
+    static char const *const names[2] = { "_uram", "_ld1" };
+    for(int i = 0; i < 2; i++) {
+        kmalloc_arena_t *a = kmalloc_get_arena(names[i]);
+        kmalloc_gint_stats_t *s = a ? kmalloc_get_gint_stats(a) : 0;
+        if(!s) continue;
+        giac_mem[2 + 3 * i] = s->free_memory;
+        giac_mem[3 + 3 * i] = s->used_memory;
+        giac_mem[4 + 3 * i] = s->peak_used_memory;
+    }
+    giac_mem[1]++;
+    giac_mem[8] = dt;
+    if(dt > giac_mem[9]) giac_mem[9] = dt;
+    return r;
+}
+#elif HAVE_GIAC
+#define geval giac_cg_eval
+#endif
+
 /*--- CG100+'s tree as giac's text -----------------------------------------------------------*/
 static char const *const fn_giac[F_COUNT] = { "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh",
     "tanh", "asinh", "acosh", "atanh", "ln", "abs", "factorial" };
@@ -475,7 +512,7 @@ static cx ask(char const *cmd, cx a, int v, cx lo, cx hi)
     n = put(g_in, n, sizeof g_in, ")");
     if(n < 0) return 0;
     giac_cg_limit_ms(GIAC_STUDENT_MS);
-    int r = giac_cg_eval(g_in, g_out, sizeof g_out, 0);
+    int r = geval(g_in, g_out, sizeof g_out, 0);
     giac_cg_limit_ms(0);
     if(r != GIAC_CG_OK) { giac_why = GIAC_WHY_GIAC + r; return 0; }
     cx ans = giac_parse(g_out);
@@ -825,7 +862,7 @@ int giac_line(char const *s, char *out, int size)
     if(giac_line_text(s, in, sizeof in) < 0 || !in[0]) return GIAC_LINE_SYNTAX;
     giac_cg_limit_ms(0);                     /* Advanced: as long as it takes; AC stops it */
     giac_cg_digits(adv_digits());            /* GIAC2: System > CG100+ > giac Digits */
-    int r = giac_cg_eval(in, out, size, 0);
+    int r = geval(in, out, size, 0);
     if(r == GIAC_CG_OK) return GIAC_LINE_OK;
     if(r == GIAC_CG_SYNTAX) return GIAC_LINE_SYNTAX;
     if(r == GIAC_CG_BREAK) return GIAC_LINE_BREAK;

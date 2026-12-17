@@ -13,6 +13,7 @@
 #include "badges.h"
 #include "vars.h"
 #include "advanced.h"
+#include "giac_fb.h"
 #include "oshook.h"
 #include "website.h"
 #include <string.h>
@@ -638,9 +639,15 @@ static os_next_t version_page(void)
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;
         if(k == K_TOOLS) {
-            static popitem_t const t[1] = { { "OS Update", NULL, 0 } };
-            if(sys_list("Tools", t, 1, draw_version) == 0)
+            /* V1GIAC: a giac build is GPL-3 as a whole, so it shows the licence's notice (GPL-3 section 5(d))
+               as one more Tools item, with the extras only (Casio's own list stays one item) */
+            static popitem_t const t[2] = { { "OS Update", NULL, 0 }, { "Licence", NULL, 0 } };
+            int p = sys_list("Tools", t, os_extras && giac_on() ? 2 : 1, draw_version);
+            if(p == 0)
                 popup_message("OS Update: leave CG100+", "and use the OS's System app", draw_version);
+            else if(p == 1)
+                popup_message3("CG100+ is free software:", "GPL-3.0 or later, no warranty.",
+                    "giac (C) Bernard Parisse", draw_version);
         }
     }
 }

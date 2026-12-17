@@ -121,7 +121,7 @@ int cg_battery_level(void)
     if(cg_files_sandbox || usb_is_open()) return 0;
     cg_clock_os();          /* CLK1: the OS's exact clock for its own code */
     int s = gint_world_switch(GINT_CALL((void *)k->update));
-    gtlb_repair();
+    if(!cg_flash_mode()) gtlb_repair();     /* V1GIAC: (a no-op in flash mode: no table) */
     s &= 0xFF;
     return (s >= 1 && s <= 3) || s == 17 || s == 18 ? s : 0;
 }
@@ -137,7 +137,7 @@ int cg_battery_raw(void)
     if(cg_files_sandbox || usb_is_open()) return -1;
     cg_clock_os();
     int v = gint_world_switch(GINT_CALL((void *)k->adc, 1));
-    gtlb_repair();
+    if(!cg_flash_mode()) gtlb_repair();
     return v >= 0 && v <= 1023 ? v : -1;
 }
 
