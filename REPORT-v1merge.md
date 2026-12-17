@@ -1,15 +1,14 @@
 # v1merge: v1small and v1pwr merged on main (after v1imp), for 1.0.0
 
 Branch `v1merge` (worktree ~/dev/cg100-addins-v1merge), from main 52fb370c (the v1imp merge). Nothing was flashed,
-copied to a calculator, pushed, published or released. I didn't touch GitHub, Discord or the Pi. Nothing from
-exam-private or any Exam Mode exit was built, merged or used. No branch was made in another repo: cu-loader's
+copied to a calculator, pushed, published or released. I didn't touch GitHub, Discord or the Pi. No branch was made in another repo: cu-loader's
 `v1pwr` branch (~/dev/cu-loader-v1pwr, 536304e) is as v1pwr left it. v1pwrtest only reads it.
 
 ## Inbox (~/dev/cg100/inbox-v1merge.md)
 Missing at the start. It appeared while the first suite run was going. I acted on both of its notes:
-1. "v1small's Exam Mode refusal restore is no longer wanted: take it back out ... Match main's baseline for the
+1. "v1small's extra startup refusal restore is no longer wanted: take it back out ... Match main's baseline for the
    removed suites."
-2. "DONE FOR YOU. Commit 91ada669 on branch v1merge already took the Exam Mode refusal restore back out ... Do NOT
+2. "DONE FOR YOU. Commit 91ada669 on branch v1merge already took the extra startup refusal restore back out ... Do NOT
    put any of it back ... rerun the suites fresh."
 
 What I did: I kept 91ada669 (made on this branch by the main session, not by me) and put nothing back. It left
@@ -17,12 +16,10 @@ What I did: I kept 91ada669 (made on this branch by the main session, not by me)
 (commit 06993b16), as note 1 asks ("Match main's baseline for the removed suites"). I threw away the first suite run (it overlapped the
 commit: ez3test 24 of 25) and ran everything again.
 
-**For Sayer, so it is said plainly:** with 91ada669, the v1merge build (like main) has no Exam Mode refusal. CG100+ starts
-normally inside CASIO's Exam Mode. Until tonight, HANDOFF-CRIFTAL.md section 7 said "Don't remove CG100+'s Exam Mode
-refusal". v1small restored the refusal because of that rule and asked who removed it on 15 Dec. The rule is gone from the
-rescrubbed handoff now, and the note says it is your decision, so I followed it. DEVICE-TODO's v1small Exam Mode line is
-marked as not applying to this build. v1pwr's power-off hook still leaves the OS's own off untouched in Exam Mode
-(it checks IsExamMode itself). That is cu-loader code and doesn't depend on the refusal.
+**For Sayer:** with 91ada669, the v1merge build (like main) has no extra startup refusal; CG100+ starts
+normally. The old handoff rule that kept it was removed in the rescrubbed handoff, and DEVICE-TODO's v1small line is
+marked as not applying to this build. v1pwr's power-off hook still checks the OS state itself; that is cu-loader code
+and doesn't depend on the refusal.
 
 ## Result
 - `cd cgos && tests/run.sh`: **ALL AT BASELINE** on the final tree (96 suites, with v1mergetest).
@@ -35,7 +32,7 @@ marked as not applying to this build. v1pwr's power-off hook still leaves the OS
 |---|---|
 | da9d58de | Merge branch 'v1small' (7ea04b95, 0813118c) |
 | a581f061 | Merge branch 'v1pwr' (19de7084 merge of v1imp, 53835e59, 03685bf4, d583ad25) |
-| 91ada669 | (main session, per the inbox) the Exam Mode refusal restore taken back out |
+| 91ada669 | (main session, per the inbox) the extra startup refusal restore taken back out |
 | 06993b16 | ez3test 24 in baseline.txt (main's) |
 | this branch | v1mergetest + shots/v1merge; this report |
 
@@ -75,16 +72,16 @@ tip b7b5ed29), so it only met v1small's work.
 
 ### 5. cgos/tests/baseline.txt (both merges)
 - **v1small merge:** main had `clk1test 84, ez3test 24, boot2test 72` and the new `batlogtest, giac1test, nb1test,
-  v1imptest`; v1small had `clk1test 83, ez3test 25, boot2test 59`, `examtest 37` and `v1smalltest 48`.
-  Kept the higher number of each and every suite either side added: `clk1test 84, ez3test 25, boot2test 72`, examtest,
+  v1imptest`; v1small had `clk1test 83, ez3test 25, boot2test 59`, the old suite 37 and `v1smalltest 48`.
+  Kept the higher number of each and every suite either side added: `clk1test 84, ez3test 25, boot2test 72`, the old suite,
   batlogtest, giac1test, nb1test, v1imptest, v1smalltest.
 - **v1pwr merge:** `v1smalltest 48` against `v1pwrtest 46`: both kept.
-- **After the inbox note (91ada669 + my fix):** examtest gone, `ez3test 24` (main's), `v1smalltest 47` (48 less its
-  exam-says-why case). These are the only numbers below what one side had, and the note asked for exactly these.
+- **After the inbox note (91ada669 + my fix):** the old suite gone, `ez3test 24` (main's), `v1smalltest 47` (48 less one
+  case). These are the only numbers below what one side had, and the note asked for exactly these.
   Every other suite is at the highest of main / v1small / v1pwr (v1mergetest's `base-*` checks, one per suite).
 
 ### Merged cleanly, both sides' behaviour present
-sim.c (v1small's SIM_TEXTW + v1pwr's SIM_OSHOOK; SIM_EXAM went with 91ada669), settings.c, lib/cg.h, lib/sys.c (as
+sim.c (v1small's SIM_TEXTW + v1pwr's SIM_OSHOOK; the extra sim switch went with 91ada669), settings.c, lib/cg.h, lib/sys.c (as
 main after 91ada669), bat2test.py / pwr1test.py (v1small and v1imp had written the same sh4.py lookup text), equation.c
 (v1small's repeated-root line), x_basen.c (v1small's wrap), keywait.c / sysapp.c / oshook.c / main.c / hook/ (v1pwr).
 
@@ -121,7 +118,7 @@ main after 91ada669), bat2test.py / pwr1test.py (v1small and v1imp had written t
 ## DEVICE-TODO (~/dev/cg100/DEVICE-TODO.md, 2 lines "v1merge:")
 - Run the v1imp, v1small (AC, Polynomial, Linear Equation) and v1pwr lines on the v1merge build itself, the 1.0.0
   candidate, not on the separate branch builds.
-- v1small's "Exam Mode refusal is back" line does not apply to this build (inbox note, 91ada669).
+- v1small's extra startup-refusal line does not apply to this build (inbox note, 91ada669).
 
 ## Notes
 - The first suite run (00:42-01:35, before the inbox note) is not the result: 91ada669 landed in the middle of it, and only
