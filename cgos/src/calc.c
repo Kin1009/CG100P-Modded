@@ -2496,25 +2496,32 @@ os_next_t calc_run(void)
             static popitem_t const items[] = { { "m" CH_MUL "n", NULL, 0 }, { "Delete Line", NULL, 0 },
                 { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 }, { "Show Working", NULL, 0 },
                 /* HOMES4: the A-level setups (x_eqx.c) */
-                { "Integration Methods", NULL, 0 }, { "Expansions", NULL, 0 }, { "R Form", NULL, 0 }, { "Show That", NULL, 0 },
-                { "Complex Series", NULL, 0 }, { "CG100+ Help", NULL, 0 } };
-            /* HOMES4: Complex Series in a+bi only */
-            popitem_t it[11];
-            int n = 0;
-            for(int i = 0; i < 11 && os_extras; i++) if(i != 9 || ev_complex == 1) it[n++] = items[i];
+                /* V1SOLVE: Solve a Question (x_eqx.c) after Expansions: every other item keeps its place from the
+                   top (DOWN x5 Integration Methods) and from the bottom (UP UP Show That) */
+                { "Integration Methods", NULL, 0 }, { "Expansions", NULL, 0 }, { "Solve a Question", NULL, 0 },
+                { "R Form", NULL, 0 }, { "Show That", NULL, 0 }, { "Complex Series", NULL, 0 }, { "CG100+ Help", NULL, 0 } };
+            /* HOMES4: Complex Series in a+bi only; c is the item's index in items[] */
+            popitem_t it[12];
+            int n = 0, id[12];
+            for(int i = 0; i < 12 && os_extras; i++) if(i != 10 || ev_complex == 1) { id[n] = i; it[n++] = items[i]; }
             /* NOV1FIX1: the answer the grey row "TOOLS: Working" is under: the list opens on Show Working */
             int at = os_extras && nhist > 0 && hist[menu_entry()].nwork > 0 ? 4 : 0;
             int c = os_extras ? calc_popup_at("Tools", it, n, at) : calc_popup("Tools", items, 4);
-            if(c == n - 1 && os_extras) { help_run(); continue; }
-            if(c == 9 && os_extras) {
+            if(c >= 0 && os_extras) c = id[c];
+            if(c == 11 && os_extras) { help_run(); continue; }
+            if(c == 7 && os_extras) {
+                if(xq_solve(draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
+                continue;
+            }
+            if(c == 10 && os_extras) {
                 expr_t *p = NULL;
                 if(xq_cplx(&p, draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
                 if(p) { if(sel >= 0) sel = -1; m2_insert_expr(&cur, p); m2_free(p); }
                 continue;
             }
-            if(c >= 5 && c <= 8) {
+            if(c >= 5 && c <= 9 && c != 7) {
                 expr_t *p = NULL;
-                if(xq_calc(c - 5, &p, draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
+                if(xq_calc(c - 5 - (c > 7), &p, draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
                 if(p) {
                     /* OK on the Result: the answer goes in the line, as Ans would */
                     if(sel >= 0) sel = -1;
