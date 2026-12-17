@@ -139,19 +139,19 @@ Q['binomial 7357/2 Jun24 Q9aii'] = solve('expansion', '{frac{1}{2-3x}}', 'EXE 3 
 Q['parts 7357/1 Jun23 Q8'] = solve('parts', '{xsin(4x)}', 'EXE EXE 0 EXE', '{frac{pi}{2}}', 'EXE EXE')
 Q['subst 7357/3 Jun23 Q8'] = solve('substitution', '{frac{x^{9}}{(x^{5}+2)^{3}}}', 'EXE', '{x^{5}+2}', 'EXE 0 EXE 1 EXE EXE')
 Q['subst 7357/2 Nov20 Q5'] = solve('substitution', '{xsqrt{4x+1}}', 'EXE', '{4x+1}', 'EXE', '{-frac{1}{4}}', 'EXE 6 EXE EXE')
-Q['newton 7357/1 Jun18 Q8b'] = solve('newton', '{x-2sin(x)}', 'EXE EXE EXE EXE EXE EXE EXE DOWN EXE SHIFT 7 EXE 2 EXE EXE')
+Q['newton 7357/1 Jun18 Q8b'] = solve('newton', '{x-2sin(x)}', 'EXE EXE EXE EXE EXE EXE EXE DOWN EXE SHIFT 7 EXE 2 EXE EXE EXE EXE')
 Q['vectors 7357/2 Jun25 Q17'] = solve('vector', 'MINUS 3 EXE 5 EXE 1 EXE 5 EXE 4 EXE MINUS 2 EXE 1 EXE MINUS 1 EXE 0 EXE EXE')
 Q['btest 7357/3 Jun22 Q19'] = solve('binomial hypothesis', '35 EXE 0.42 EXE EXE DOWN EXE 10 EXE 18 EXE EXE')
 Q['ntest 7357/3 Jun22 Q17'] = solve('normal hypothesis', '34 EXE 4.5 EXE EXE DOWN EXE 2.5 EXE 30 EXE 36.2 EXE EXE')
 Q['cond 7356/2 Jun25 Q14'] = solve('conditional', '0.25 EXE 0.6 EXE EXE EXE EXE EXE EXE DOWN EXE EXE')
 Q['cond 7357/3 Jun22 Q16c'] = solve('conditional', '{frac{153}{240}}', 'EXE', '{frac{45}{240}}', 'EXE', '{frac{21}{240}}', 'EXE EXE EXE EXE EXE EXE EXE')
-Q['normal 7357/3 Jun22 Q18bii'] = solve('normally distributed', '1.78 EXE 0.23 EXE 1.7 EXE 1.9 EXE EXE EXE EXE EXE EXE EXE EXE EXE')
-Q['normal 7357/3 Jun18 Q16d'] = solve('normally distributed', 'EXE 0.21 EXE EXE EXE EXE EXE EXE 0.75 EXE EXE DOWN EXE 0.1 EXE EXE')
-Q['suvat 7356/1 Jun22 Q16b'] = solve('suvat', 'EXE 1.2 EXE 7.8 EXE 2 EXE EXE EXE')
-Q['slope 7357/2 Jun22 Q19a'] = solve('inclined', '25 EXE 20 EXE EXE EXE 230 EXE 1.2 EXE EXE EXE EXE EXE EXE EXE')
-Q['moments 7357/2 Jun25 Q18a'] = solve('moments', '2.5 EXE 400 EXE 0 EXE 1.9 EXE 294.3 EXE 2.3 EXE EXE EXE EXE EXE EXE')
-Q['projectile 7357/2 Jun22 Q13b'] = solve('projectile', '7 EXE 60 EXE EXE EXE EXE EXE EXE EXE EXE')
-Q['projectile 7357/2 Jun25 Q14'] = solve('projectile', '{sqrt{40²+25²}}', 'EXE SHIFT TAN', '{frac{25}{40}}', 'RPAR EXE 2.5 EXE EXE EXE EXE EXE EXE EXE')
+Q['normal 7357/3 Jun22 Q18bii'] = solve('normally distributed', '1.78 EXE 0.23 EXE 1.7 EXE 1.9 EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE')
+Q['normal 7357/3 Jun18 Q16d'] = solve('normally distributed', 'EXE 0.21 EXE EXE EXE EXE EXE EXE 0.75 EXE EXE DOWN EXE 0.1 EXE EXE EXE EXE')
+Q['suvat 7356/1 Jun22 Q16b'] = solve('suvat', 'EXE 1.2 EXE 7.8 EXE 2 EXE EXE EXE EXE EXE')
+Q['slope 7357/2 Jun22 Q19a'] = solve('inclined', '25 EXE 20 EXE EXE EXE 230 EXE 1.2 EXE EXE EXE EXE EXE EXE EXE EXE EXE')
+Q['moments 7357/2 Jun25 Q18a'] = solve('moments', '2.5 EXE 400 EXE 0 EXE 1.9 EXE 294.3 EXE 2.3 EXE EXE EXE EXE EXE EXE EXE EXE')
+Q['projectile 7357/2 Jun22 Q13b'] = solve('projectile', '7 EXE 60 EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE')
+Q['projectile 7357/2 Jun25 Q14'] = solve('projectile', '{sqrt{40²+25²}}', 'EXE SHIFT TAN', '{frac{25}{40}}', 'RPAR EXE EXE EXE 2.5 EXE EXE EXE EXE EXE EXE EXE EXE EXE')
 for n, ks in Q.items():
     job(n, ks)
     job(n + ' working', ks + ['TOOLS', 'EXE'])
@@ -185,8 +185,12 @@ check('HOME: EXAM finds it', 'Solve a Question' in rows(res['home exam']), rows(
 check('HOME: SOLVE alone does not list it (solve() first)', 'Solve a Question' not in rows(res['home solve']) and rows(res['home solve'])[:1] != [], rows(res['home solve'])[:3])
 NAMES = ['Stationary Points', 'Tangent and Normal', 'Area Between', 'Trig Equation', 'Partial Fractions', 'Binomial Expansion',
          'Integration by Parts', 'Integration by Substitution', 'Root: Sign Change, Iteration', 'Vectors: Points A, B, C',
+         'Implicit Curve', 'Parametric Curve', 'R sin(x+α), Max and Min', 'Triangle: Sine, Cosine Rule', 'Arc and Sector',
+         'Differential Equation', 'Connected Rates of Change', 'Exponential Model',
          'Binomial Hypothesis Test', 'Normal Hypothesis Test', 'Conditional Probability', 'Normal Distribution',
-         'Constant Acceleration', 'Forces on a Slope', 'Moments', 'Projectiles']
+         'Binomial Distribution', 'Correlation Hypothesis Test',
+         'Constant Acceleration', 'Forces on a Slope', 'Moments', 'Projectiles',
+         'Variable Acceleration', 'Forces as Vectors: F=ma', 'Connected Particles: Pulley']   # (V1SOLVE2: 13 types more)
 check('types: the title', 'Question: type its words' in res['picker']['texts'], res['picker']['texts'][:2])
 check('types: the first five in order', rows(res['picker']) == NAMES[:5], rows(res['picker']))
 check('types: UP wraps to the last', rows(res['picker end'])[-1:] == NAMES[-1:], rows(res['picker end']))

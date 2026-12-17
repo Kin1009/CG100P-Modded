@@ -368,9 +368,12 @@ static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
 {
     int64_t p, q, bp, bq;
     if(k != 1 || (n == 0 && nrt == 0)) put_int(k);
-    if(cas_show_asis && k != 1)                 /* NOV0FIX3: 2×9^(5/2), not 29^(5/2) */
+    /* NOV0FIX3: 2×9^(5/2), not 29^(5/2); V1SOLVE2: always (3×2^(2t) read as 32^(2t), Parametric Curve's
+       dy/dx), but not before a root of a number (3√2) */
+    if(k != 1 && (n || nrt))
         for(int i = 0; i < n; i++)
-            if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_NUM) { str("\xa9"); break; }
+            if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_NUM
+               && !(c_rational(c_arg(f[i], 1), &p, &q) && p == 1 && q == 2 && !cas_show_asis)) { str("\xa9"); break; }
     /* square roots of numbers: one root of their product */
     int64_t rad = 1;
     for(int i = 0; i < n; i++)

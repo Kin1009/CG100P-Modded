@@ -1211,6 +1211,36 @@ static bool neg_pow_in(cx a, int s)
 }
 
 /* WA1: a common e^u or x^n taken out of a quotient's top: (x e^x - e^x)/x^2 -> e^x(x-1)/x^2 */
+/* V1SOLVE2: a quotient with e^u in every term on top: e^u times the rest simplified (the x^n common to top and
+   bottom cancelled); r itself when that is not so, or the two differ anywhere checked */
+cx cas_quot_tidy(cx r, int s)
+{
+    int e0 = cas_error;
+    cx eu = 0;
+    /* e^u: a factor of the first term of the sum on top */
+    for(int i = 0; i < (c_type(r) == C_MUL ? c_n(r) : 1) && !eu; i++) {
+        cx f = c_type(r) == C_MUL ? c_arg(r, i) : r;
+        if(c_type(f) != C_ADD) continue;
+        cx t0 = c_arg(f, 0);
+        for(int k = 0; k < (c_type(t0) == C_MUL ? c_n(t0) : 1) && !eu; k++) {
+            cx g = c_type(t0) == C_MUL ? c_arg(t0, k) : t0;
+            if(c_type(g) == C_POW && c_type(c_arg(g, 0)) == C_SYM && c_kind(c_arg(g, 0)) == S_E) eu = g;
+        }
+    }
+    if(!eu) return r;
+    cx rest = cas_simplify(c_div(r, eu));
+    if(!rest || cas_error || !c_free_of(rest, S_E)) { cas_error = e0; return r; }
+    cx out = c_raw(C_MUL, (cx[]){ eu, rest }, 2);
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int k = 1; k <= 3; k++) {
+        sv[s] = 0.37 * k + 0.11;
+        double a = cas_eval(r, sv), b = cas_eval(out, sv);
+        if(!isfinite(a) || !isfinite(b) || fabs(a - b) > 1e-9 * (1 + fabs(a))) return r;
+    }
+    return out;
+}
+
 cx cas_top_common(cx r, int s)
 {
     if(c_type(r) != C_MUL) return r;

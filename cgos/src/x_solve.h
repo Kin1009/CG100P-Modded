@@ -12,9 +12,11 @@
 #include <stdint.h>
 
 /* the question types, in the order of the list (catalog.c's SC_SOLVE rows and x_eqx.c's sforms[]) */
+/* V1SOLVE2: the new types after each group's first ones (pure, statistics, mechanics) */
 enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_SUBST, XS_ROOT, XS_VECT,
-       XS_BTEST, XS_NTEST, XS_COND, XS_NORMAL,
-       XS_SUVAT, XS_SLOPE, XS_MOMENTS, XS_PROJ, XS_N };
+       XS_IMPLICIT, XS_PARAM, XS_RFORM, XS_TRIANGLE, XS_SECTOR, XS_DE, XS_RATES, XS_MODEL,
+       XS_BTEST, XS_NTEST, XS_COND, XS_NORMAL, XS_BDIST, XS_CORR,
+       XS_SUVAT, XS_SLOPE, XS_MOMENTS, XS_PROJ, XS_VARACC, XS_FMA, XS_CONNECT, XS_N };
 
 /* where a solution goes (x_eqx.c's Result tab) */
 typedef struct {
@@ -28,5 +30,23 @@ typedef struct {
    to light (-1: none) */
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field);
+
+/* V1SOLVE2: the form's Accuracy: row (0: all digits, 1-3: 3-5 significant figures, 4-8: 1-5 decimal places),
+   set by the caller before xs_solve */
+extern int xs_acc;
+
+/* V1SOLVE2: parts that are another type. After a solution, what the next type may take: the givens and the
+   answers by what they are ("a=" an acceleration, "curve" the curve's equation, "line" a tangent found), as
+   shown. xs_carry_key: the key field i of type t takes (NULL: none); xs_carry_find: its value (NULL: none) */
+char const *xs_carry_key(int t, char const *name);
+struct expr const *xs_carry_find(char const *key);
+void xs_carry_given(char const *key, struct expr const *e);     /* a given, unless an answer has that key */
+void xs_carry_clear(void);
+
+/* V1SOLVE2: a differential equation's Rate: options (x_solve.c's de_dep[], de_ind[] in this order) */
+#define XS_DE_RATES "dy/dx|dy/dt|dx/dt|dh/dt|dP/dt|dV/dt|dN/dt|dA/dt|dm/dt|dr/dt|dt/dx|d\xe6\x47/dt"
+
+/* V1SOLVE2: field i's name where it depends on a choice (a differential equation's letters); NULL: its own */
+char const *xs_field_name(int t, int i, uint8_t const *ch);
 
 #endif

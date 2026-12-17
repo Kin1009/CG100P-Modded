@@ -103,3 +103,4 @@ v1apps2test 86 86
 v1apps3test 139 141
 v1dbtest 222 222
 v1solvetest 127 127
+v1solve2test 79 79
