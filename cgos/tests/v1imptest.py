@@ -95,13 +95,13 @@ STATES = [('Student, the top', CG, SIM, {}),
           ('theme Dark', CG, SIM, {'SIM_THEME': 'Dark'}),
           ('Power Mode Battery Saver', CG + ' DOWN DOWN DOWN OK 1', SIM, {}),
           ('theme Solarized Light', CG, SIM, {'SIM_THEME': 'Solarized Light'}),
-          ('theme Dark, scrolled to the end', CG + ' DOWN' * 8, SIM, {'SIM_THEME': 'Dark'})]
+          ('theme Dark, scrolled to the end', CG + ' DOWN' * 9, SIM, {'SIM_THEME': 'Dark'})]     # V1HOOKS: 9 (Battery Warning added)
 if os.path.exists(SIMG):
     STATES += [('Advanced with giac (Level, giac Digits)', CG, SIMG, {'SIM_ADVANCED': '1'}),
-               ('Advanced with giac, scrolled to the end', CG + ' DOWN' * 10, SIMG, {'SIM_ADVANCED': '1'})]
+               ('Advanced with giac, scrolled to the end', CG + ' DOWN' * 11, SIMG, {'SIM_ADVANCED': '1'})]
 else:
     print('v1imptest: no %s: the Advanced rows are checked without giac' % SIMG)
-    STATES += [('Advanced', CG, SIM, {'SIM_ADVANCED': '1'}), ('Advanced, scrolled to the end', CG + ' DOWN' * 10, SIM, {'SIM_ADVANCED': '1'})]
+    STATES += [('Advanced', CG, SIM, {'SIM_ADVANCED': '1'}), ('Advanced, scrolled to the end', CG + ' DOWN' * 11, SIM, {'SIM_ADVANCED': '1'})]
 with ThreadPoolExecutor(8) as ex:
     results = list(ex.map(lambda st: rows_fit(st[0], st[1], st[2], **st[3]), STATES))
 seen = set()

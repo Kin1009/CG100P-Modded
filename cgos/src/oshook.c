@@ -15,7 +15,14 @@
          u32 link 0x8C000000, u32 entry (link + offhook_entry), u32 FNV-1a 32
          of the payload, 8 bytes 0
      +48 the payload (offhook_bin, its mode word at +8 set: 1 the picture, 0
-         black) */
+         black)
+
+   V1HOOKS: the image's table also has id 2 (start: cu-loader's start hook, at
+   a cold start of the OS, posts the key that runs the loader's power-on mode,
+   which opens CUSTART.BIN's add-in). With Start in CG100+ On the file carries
+   an entry with id 2 too (its other fields 0: it is only a switch), after id 1
+   when both are wanted; Power-off Effect Casio with Start in CG100+ On is a
+   file with only id 2. The payload then follows the n entries (offset 16 + 32 n). */
 #include "oshook.h"
 #include "os.h"
 #include "settings.h"
@@ -35,61 +42,83 @@ int file_delete(char const *name);
 static void put32(uint8_t *p, uint32_t v) { p[0] = v >> 24; p[1] = v >> 16; p[2] = v >> 8; p[3] = v; }
 static void put16(uint8_t *p, uint32_t v) { p[0] = v >> 8; p[1] = v; }
 
-int oshook_size(void) { return HEAD + (int)offhook_len; }
+static int entries(int mode, bool start) { return (mode >= 0) + start; }
 
-void oshook_build(uint8_t *buf, int mode)
+int oshook_size(int mode, bool start)
 {
-    memset(buf, 0, HEAD);
+    int n = entries(mode, start);
+    return n ? 16 + 32 * n + (mode >= 0 ? (int)offhook_len : 0) : 0;
+}
+
+void oshook_build(uint8_t *buf, int mode, bool start)
+{
+    int n = entries(mode, start), pay = 16 + 32 * n;
+    memset(buf, 0, pay);
     memcpy(buf, "CUHF", 4);
     put16(buf + 4, 1);
-    put16(buf + 6, 1);
+    put16(buf + 6, n);
     uint8_t *e = buf + 16;
-    put16(e, 1);
-    put16(e + 2, 0);
-    put32(e + 4, HEAD);
-    put32(e + 8, offhook_len);
-    put32(e + 12, 0x8C000000);
-    put32(e + 16, 0x8C000000 + offhook_entry);
-    memcpy(buf + HEAD, offhook_bin, offhook_len);
-    put32(buf + HEAD + 8, mode);
-    uint32_t h = 0x811C9DC5;
-    for(uint32_t i = 0; i < offhook_len; i++) h = (h ^ buf[HEAD + i]) * 0x01000193;
-    put32(e + 20, h);
+    if(mode >= 0) {
+        put16(e, 1);
+        put16(e + 2, 0);
+        put32(e + 4, pay);
+        put32(e + 8, offhook_len);
+        put32(e + 12, 0x8C000000);
+        put32(e + 16, 0x8C000000 + offhook_entry);
+        memcpy(buf + pay, offhook_bin, offhook_len);
+        put32(buf + pay + 8, mode);
+        uint32_t h = 0x811C9DC5;
+        for(uint32_t i = 0; i < offhook_len; i++) h = (h ^ buf[pay + i]) * 0x01000193;
+        put32(e + 20, h);
+        e += 32;
+    }
+    if(start) put16(e, 2);
 }
 
 #ifdef M2_HOST
 #include <stdlib.h>
-bool oshook_present(void) { return getenv("SIM_OSHOOK") != NULL; }
+/* SIM_OSHOOK: the ids the image has (1 id 1 only, as the v1pwr image; 2 id 2
+   only; 3 both, as the v1hooks image) */
+int oshook_present(void)
+{
+    char const *s = getenv("SIM_OSHOOK");
+    return s ? (atoi(s) & 3) << 1 : 0;
+}
 #else
-bool oshook_present(void)
+int oshook_present(void)
 {
     /* the table, read from flash (P1), as the stub has it (hooks.S) */
     uint8_t const *t = (uint8_t const *)0x80B01000;
-    if(memcmp(t, "CUHK", 4) || t[4] != 0 || t[5] != 1) return false;
+    if(memcmp(t, "CUHK", 4) || t[4] != 0 || t[5] != 1) return 0;
     char const *v = cg_os_version();
     uint32_t want = !memcmp(v, "02.20.0000", 10) ? 0x0220 : !memcmp(v, "02.00.0000", 10) ? 0x0200 : 0;
     uint32_t tag = (uint32_t)t[8] << 24 | t[9] << 16 | t[10] << 8 | t[11];
-    if(!want || tag != want) return false;
-    int slots = t[6] << 8 | t[7];
+    if(!want || tag != want) return 0;
+    int slots = t[6] << 8 | t[7], ids = 0;
     for(int i = 0; i < slots && i < 16; i++)
-        if(t[16 + 16 * i] == 0 && t[17 + 16 * i] == 1) return true;     /* id 1: power-off */
-    return false;
+        if(t[16 + 16 * i] == 0 && (t[17 + 16 * i] == 1 || t[17 + 16 * i] == 2))
+            ids |= 1 << t[17 + 16 * i];             /* id 1: power-off; V1HOOKS: id 2: start */
+    return ids;
 }
 #endif
 
 void oshook_sync(void)
 {
     if(!oshook_present()) return;
+    int ids = oshook_present();
     int v = set_v[SI_OFFANIM];
-    bool want = os_extras && v != 2;
-    uint8_t got[HEAD + 12];
-    int n = file_read(HOOK_FILE, got, sizeof got);
-    int size = oshook_size();
+    int mode = (ids & 2) && os_extras && v != 2 ? v == 1 : -1;
+    bool start = (ids & 4) && os_extras && set_v[SI_BOOTSTART] == 1;
+    bool want = mode >= 0 || start;
+    int size = oshook_size(mode, start);
+    /* the same: the header and entries (the size and sum) and the payload's first words (its mode) */
+    int cmp = want ? 16 + 32 * entries(mode, start) + (mode >= 0 ? 12 : 0) : 0;
+    uint8_t got[16 + 64 + 12];
+    int n = file_read(HOOK_FILE, got, want ? cmp : (int)sizeof got);
     uint8_t *buf = want ? malloc(size) : NULL;
     if(want && !buf) return;
-    if(want) oshook_build(buf, v == 1 ? 1 : 0);
-    /* the same: the header (its size and sum) and the payload's first words (its mode) */
-    bool same = want ? n == (int)sizeof got && !memcmp(got, buf, sizeof got) : n < 0;
+    if(want) oshook_build(buf, mode, start);
+    bool same = want ? n == cmp && !memcmp(got, buf, cmp) : n < 0;
     if(!same) {
         bool usb = cg_remote_connected();
         if(usb) cg_remote_stop();

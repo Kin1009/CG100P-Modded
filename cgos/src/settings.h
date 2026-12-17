@@ -79,6 +79,10 @@ enum {
     /* GIAC2: System > CG100+ > giac Digits (0 12, the default; 1 20, 2 30, 3 50, 4 100): the digits of giac(...)'s
        decimals in the Advanced tube of a giac build (advanced.h, adv_digits). Appended: older CG100P.CFG files load */
     SI_GIACDIGITS,
+    /* V1HOOKS: System > CG100+ > Battery Warning (1 On, the default; 0 Off): CG100+'s own
+       "Low Batteries!" when the batteries first read low (batt.c). The OS's refusals and the
+       dead-battery off stay. Appended: older CG100P.CFG files load as On */
+    SI_BATTWARN,
     SI_COUNT
 };
 

@@ -905,6 +905,7 @@ static cgrow_t const cg_all[] = {
     { "Power", CK_HEAD, 0 },
     { "Power Mode", CK_LIST, SI_POWERMODE },
     { "Start in CG100+", CK_TOG, SI_BOOTSTART },
+    { "Battery Warning", CK_TOG, SI_BATTWARN },     /* V1HOOKS: CG100+'s low-battery warning (batt.c) */
     { "Input", CK_HEAD, 0 },
     { "Lowercase Letters", CK_TOG, SI_LOWER },
     { "Maths", CK_HEAD, 0 },
@@ -1030,7 +1031,7 @@ static os_next_t cg_page(int item)
             if(r->kind == CK_FULL) os_full_screen = !os_full_screen;
             else set_v[r->item] = set_v[r->item] != 1;
             calc_save_settings();
-            if(r->item == SI_BOOTSTART) settings_start_sync();
+            if(r->item == SI_BOOTSTART) { settings_start_sync(); oshook_sync(); }   /* V1HOOKS: and the start hook's entry */
             if(r->item == SI_LOWER) settings_apply();
             continue;
         }
