@@ -4,7 +4,7 @@
   base   baseline.txt keeps every suite main (52fb370c), v1small (0813118c) and v1pwr (d583ad25) had,
          each at the highest of their numbers. The only lower ones are the Exam Mode refusal's, taken
          back out by Sayer's note (~/dev/cg100/inbox-v1merge.md, commit 91ada669): examtest gone,
-         ez3test at main's 24, v1smalltest 47 (48 less its exam-says-why case).
+         ez3test at main's 24, v1smalltest 47.
   tree   the three tips are in this branch's history; no conflict marker in any tracked file.
   src    each conflict kept one copy of what both sides wrote: popup_message / popup_message3 call
          a non-NULL behind() once; x_formula.c's First terms row guarded once in name_w and in
