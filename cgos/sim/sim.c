@@ -1089,6 +1089,7 @@ int main(int argc, char **argv)
     if(getenv("SIM_VANILLA")) os_extras = false;
     cg_clock_init();            /* CLK1: as lib's cg_init (the fake registers: the OS's clock) */
     settings_power_apply();     /* ... and main.c's Power Mode */
+    { void oshook_sync(void); oshook_sync(); }  /* V1PWR: ... and the OS hook's file (with SIM_OSHOOK) */
     if(getenv("SIM_THEME")) {
         /* THEME1: SIM_THEME=<number or name> ("dark", "solarized-light"): as if chosen in
            System > Display Settings > Theme */

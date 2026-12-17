@@ -299,7 +299,8 @@ case('keys: dead batteries: no picture, the OS\'s quiet off over a black screen'
 
 # setting ------------------------------------------------------------------------------------
 # COMBO9: SET2 moved Power-off Animation from Power Properties to System > CG100+, where it is a toggle (OK flips it,
-# the setting is saved at once; no On/Off text): its state is read from CG100P.CFG and from what SHIFT AC does
+# the setting is saved at once; no On/Off text): its state is read from CG100P.CFG and from what SHIFT AC does.
+# V1PWR: a list now (CG100+, Casio, Off): OK opens it, 1 / 2 / 3 picks (v1pwrtest.py checks Casio)
 PP = 'TAN UP OK'                    # System (TAN), CG100+ (the System Manager's last row: UP), OK
 ROW = ' DOWN DOWN'                  # Theme (lit first: Level is hidden while Advanced adds nothing), Full Screen, then Power-off Animation
 enum = open(os.path.join(HERE, '..', 'src', 'settings.h')).read()
@@ -331,9 +332,9 @@ def with_cfg(cfg, fn):
 
 
 with tempfile.TemporaryDirectory() as st:
-    sim(PP + ROW + ' OK', extra={'SIM_STORE': st})
+    sim(PP + ROW + ' OK 3', extra={'SIM_STORE': st})
     cfg_off = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
-case('setting: OK turns it Off, kept in CG100P.CFG (its slot, %d, is 0)' % slot, cfg_off[12 + slot] == 0, cfg_off[12 + slot])
+case('setting: OK and 3 (Off, V1PWR: its list) turn it Off, kept in CG100P.CFG (its slot, %d, is 0)' % slot, cfg_off[12 + slot] == 0, cfg_off[12 + slot])
 fr4, after4, err4 = with_cfg(cfg_off, lambda st: framedir(CALC + ' SHIFT AC ON', {'SIM_STORE': st, 'SIM_PANEL': '1'}))
 f4 = frames(err4)
 case('setting: Off: SHIFT AC is instant: black at once (every pixel), no picture, then the OS\'s off without its message',
@@ -353,7 +354,7 @@ case('setting: Off, in a theme (Dark): black is black; the screen put back is as
 
 
 def on_again(st):
-    sim(PP + ROW + ' OK', extra={'SIM_STORE': st})
+    sim(PP + ROW + ' OK 1', extra={'SIM_STORE': st})
     return sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}), open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
 
 
@@ -411,9 +412,10 @@ case('src: lib/power.c: for PowerOff(0) on 02.20 the applied level is made the u
 case('src: lib/power.c: cg_power_wake runs right after the TLB repair, before the link is opened again',
      re.search(r'gtlb_repair\(\);\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n\s*if\(usb\) cg_remote_start\(\);', pw)
      is not None)
-case('src: keywait.c: no off message with the extras or for dead batteries; the picture only with Power-off Animation',
-     'power_off_quiet = os_extras || off_quiet;' in kw
-     and 'bool own = os_extras && !off_quiet, anim = own && os_off_anim();' in kw
+case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
+     'power_off_quiet = own || off_quiet;' in kw
+     and 'bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();' in kw
+     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }' in kw
      and 'if(own && !anim) show_black("off-black");' in kw
      and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw
      and 'cg_power_off_with(os_power_off_message())' in kw)

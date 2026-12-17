@@ -36,6 +36,23 @@
 #include <stdio.h>
 #endif
 
+/* V1PWR: where a row is drawn. CG100+ draws into a whole panel (gint_vram,
+   off_frame's out); the OS hook (cgos/hook/offhook.c, BOOT_HOOK) has no room
+   for one: each row is drawn into one buffer and handed on as it is done
+   (boot_row_done), a frame's rows announced first (boot_rows) */
+#ifdef BOOT_HOOK
+uint16_t *boot_row(int y);
+void boot_row_done(int y, uint16_t *row);
+void boot_rows(int y0, int y1);
+#define BOOT_ROW(base, y)       boot_row(y)
+#define BOOT_ROW_DONE(y, row)   boot_row_done(y, row)
+#define BOOT_ROWS(y0, y1)       boot_rows(y0, y1)
+#else
+#define BOOT_ROW(base, y)       ((base) + (y) * W)
+#define BOOT_ROW_DONE(y, row)   ((void)0)
+#define BOOT_ROWS(y0, y1)       ((void)0)
+#endif
+
 #define W DWIDTH
 #define H DHEIGHT
 
@@ -572,7 +589,7 @@ void boot_still(void)
         if(P[i].py1 > y1) y1 = P[i].py1;
     }
     for(int y = 0; y < H; y++) {
-        uint16_t *row = gint_vram + y * W;
+        uint16_t *row = BOOT_ROW(gint_vram, y);
         uint8_t const *br = bayer[y & 3];
         int gyv = gy[y];
         /* the polygons on this row and their extent */
@@ -585,7 +602,7 @@ void boot_still(void)
                 }
         if(cx0 < 0) cx0 = 0;
         if(cx1 > W) cx1 = W;
-        if(cx1 <= cx0) { background(row, 0, W, gyv, br); continue; }
+        if(cx1 <= cx0) { background(row, 0, W, gyv, br); BOOT_ROW_DONE(y, row); continue; }
 
         for(int j = 0; j < 4; j++) fill(&sb[j][cx0 * 4], ID_BG, (cx1 - cx0) * 4);
         nfin = 0;
@@ -613,6 +630,7 @@ void boot_still(void)
         background(row, 0, cx0, gyv, br);
         background(row, cx1, W, gyv, br);
         resolve(row, cx0, cx1, y, gyv);
+        BOOT_ROW_DONE(y, row);
     }
 }
 
@@ -751,7 +769,11 @@ static inline uint16_t emit(int R, int G, int B, int spill, int d)
     return out565(R, G, B, d);
 }
 
-#if defined(M2_HOST) || defined(BOOT_NO_PLAY)
+#if defined(BOOT_HOOK)
+void *boot_hook_alloc(unsigned n);       /* (offhook.c: from the hook's area) */
+static void *crt_alloc(void) { return boot_hook_alloc(sizeof(crt_t)); }
+static void crt_free(void *p) { (void)p; }
+#elif defined(M2_HOST) || defined(BOOT_NO_PLAY)
 static void *crt_alloc(void) { return malloc(sizeof(crt_t)); }
 static void crt_free(void *p) { free(p); }
 #else
@@ -771,37 +793,43 @@ void off_end(void)
     crt = NULL;
 }
 
-bool off_begin(uint16_t const *still)
+/* the boxes' places in markpx (V1PWR: apart, so the OS hook can take the
+   still a row at a time as it is drawn) */
+static void off_boxes(void)
 {
-    if(!crt) crt = crt_alloc();
-    if(!crt) return false;
-    off_src = still;
-    off_shown = false;
-    lit0 = 0; lit1 = H;
-    /* the boxes' pixels (boot_still drew the still: its boxes and glow are
-       this picture's) */
     int at = 0;
     for(int b = 0; b < 2; b++) {
         memcpy(box[b], mark_box[b], sizeof box[b]);
         int w = box[b][2] - box[b][0], h = box[b][3] - box[b][1];
         if(w <= 0 || h <= 0 || at + w * h > MARK_PX) { box[b][2] = box[b][0]; box[b][3] = box[b][1]; continue; }
         box_at[b] = at;
-        for(int y = 0; y < h; y++) {
-            int r = box[b][1] + y, m0 = w, m1 = 0;
-            for(int x = 0; x < w; x++) {
-                uint32_t c = still[r * W + box[b][0] + x];
-                markpx[at + y * w + x] = (c >> 11) | (c & 0x7e0) << 6 | (c & 31) << 22;
-                /* (the glow there is the glow's own: the rows' glow draws it) */
-                if(c != bglut[(gx[box[b][0] + x] * gy[r]) >> 10][bayer[r & 3][(box[b][0] + x) & 3]]) {
-                    if(x < m0) m0 = x;
-                    m1 = x + 1;
-                }
-            }
-            mspan[b][y][0] = box[b][0] + (m1 > m0 ? m0 : 0);
-            mspan[b][y][1] = box[b][0] + (m1 > m0 ? m1 : 0);
-        }
         at += w * h;
     }
+}
+
+/* the boxes' pixels on row r of the still */
+static void off_still_row(int r, uint16_t const *row)
+{
+    for(int b = 0; b < 2; b++) {
+        if(r < box[b][1] || r >= box[b][3]) continue;
+        int w = box[b][2] - box[b][0], y = r - box[b][1], at = box_at[b], m0 = w, m1 = 0;
+        for(int x = 0; x < w; x++) {
+            uint32_t c = row[box[b][0] + x];
+            markpx[at + y * w + x] = (c >> 11) | (c & 0x7e0) << 6 | (c & 31) << 22;
+            /* (the glow there is the glow's own: the rows' glow draws it) */
+            if(c != bglut[(gx[box[b][0] + x] * gy[r]) >> 10][bayer[r & 3][(box[b][0] + x) & 3]]) {
+                if(x < m0) m0 = x;
+                m1 = x + 1;
+            }
+        }
+        mspan[b][y][0] = box[b][0] + (m1 > m0 ? m0 : 0);
+        mspan[b][y][1] = box[b][0] + (m1 > m0 ? m1 : 0);
+    }
+}
+
+/* the tables that do not depend on the still */
+static void off_tables(void)
+{
     glow_x1 = W;
     while(glow_x1 > 0 && !gx[glow_x1 - 1]) glow_x1--;
     glow_x1 = (glow_x1 + 3) & ~3;       /* (gx is one value for 4 columns) */
@@ -813,6 +841,20 @@ bool off_begin(uint16_t const *still)
     for(int j = 0; j < G1_N; j++) { int i = isqrt((uint32_t)j << 8) * 4 / 9; glow1[j] = i > 256 ? 0 : boot_gauss[i]; }
     for(int j = 0; j < G2_N; j++) { int i = isqrt((uint32_t)j << 8) * 2 / 14; glow2[j] = i > 256 ? 0 : boot_gauss[i]; }
     for(int i = 0; i < CORE_N; i++) sq4[i] = isqrt((uint32_t)i << 4);
+}
+
+bool off_begin(uint16_t const *still)
+{
+    if(!crt) crt = crt_alloc();
+    if(!crt) return false;
+    off_src = still;
+    off_shown = false;
+    lit0 = 0; lit1 = H;
+    /* the boxes' pixels (boot_still drew the still: its boxes and glow are
+       this picture's) */
+    off_boxes();
+    for(int r = 0; r < H; r++) off_still_row(r, still + r * W);
+    off_tables();
     return true;
 }
 
@@ -1108,6 +1150,28 @@ static void beam_row(look_t const *k, int y, uint16_t *o, bool light, int *e0, i
     }
 }
 
+/* row y of the frame k: lit rows [n0, n1), the beam's [b0, b1) */
+__attribute__((optimize("O2")))
+static inline void off_row(look_t const *k, int y, uint16_t *o, int n0, int n1, int b0, int b1)
+{
+    if(y < n0 || y >= n1) { memset(o, 0, W * 2); return; }
+    bool beam = y >= b0 && y < b1;
+    if(!beam) {
+        if(!k->hh || !squash_row(k, y, o, false, NULL, NULL)) memset(o, 0, W * 2);
+        return;
+    }
+    int e0 = W, e1 = 0;
+    if(!k->hh || !squash_row(k, y, o, true, &e0, &e1)) {
+        beam_row(k, y, o, false, NULL, NULL);          /* the beam alone */
+        return;
+    }
+    beam_row(k, y, o, true, &e0, &e1);
+    memset(o, 0, e0 * 2);
+    memset(o + e1, 0, (W - e1) * 2);
+    uint8_t const *br = bayer[y & 3];
+    for(int x = e0; x < e1; x++) o[x] = emit(lr[x], lg[x], lb[x], k->spill, br[x & 3]);
+}
+
 __attribute__((optimize("O2")))
 int off_frame(int ms, uint16_t *out, int rows[2])
 {
@@ -1142,24 +1206,11 @@ int off_frame(int ms, uint16_t *out, int rows[2])
     if(s1 <= s0) { lit0 = lit1 = 0; return 0; }
     s0 &= ~3; s1 = (s1 + 3) & ~3;
     if(s1 > H) s1 = H;
+    BOOT_ROWS(s0, s1);
     for(int y = s0; y < s1; y++) {
-        uint16_t *o = out + y * W;
-        if(y < n0 || y >= n1) { memset(o, 0, W * 2); continue; }
-        bool beam = y >= b0 && y < b1;
-        if(!beam) {
-            if(!k.hh || !squash_row(&k, y, o, false, NULL, NULL)) memset(o, 0, W * 2);
-            continue;
-        }
-        int e0 = W, e1 = 0;
-        if(!k.hh || !squash_row(&k, y, o, true, &e0, &e1)) {
-            beam_row(&k, y, o, false, NULL, NULL);          /* the beam alone */
-            continue;
-        }
-        beam_row(&k, y, o, true, &e0, &e1);
-        memset(o, 0, e0 * 2);
-        memset(o + e1, 0, (W - e1) * 2);
-        uint8_t const *br = bayer[y & 3];
-        for(int x = e0; x < e1; x++) o[x] = emit(lr[x], lg[x], lb[x], k.spill, br[x & 3]);
+        uint16_t *o = BOOT_ROW(out, y);
+        off_row(&k, y, o, n0, n1, b0, b1);
+        BOOT_ROW_DONE(y, o);
     }
     lit0 = n0; lit1 = n1;
     rows[0] = s0; rows[1] = s1;

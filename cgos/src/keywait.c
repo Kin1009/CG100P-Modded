@@ -108,7 +108,10 @@ bool os_off_quiet(void) { return off_quiet; }
      CRT close, to black. SHIFT AC: keys do not stop it (off means off). Auto
      Power Off: any key stops it, the screen comes back and the key does what
      it does, as if the OS's Auto Power Off had not come yet. Off ("power-off
-     can also be disabled ... just instant"): the panel black at once;
+     can also be disabled ... just instant"): the panel black at once. Casio
+     (V1PWR; Sayer, 15 Dec: "Casio's own white off screen ... Hand over to the
+     OS's own off screen, not a redrawn copy"): the OS's own off with its
+     message, PowerOff(1), as with the extras off (below);
    - then the save (it takes a moment, over black);
    - the off is PowerOff(0), the OS's off without its message (BAT2's off for
      dead batteries): its message (PowerOff(1)) clears the OS's screen to white
@@ -166,8 +169,10 @@ static void os_wake_screen(void)
 static bool power_off_quiet;    /* PowerOff without its message (BAT2, BOOT2) */
 bool os_power_off_message(void) { return !power_off_quiet; }
 
-/* BOOT3: System > CG100+ > Power-off Effect (with the extras) */
+/* BOOT3: System > CG100+ > Power-off Effect (with the extras): 1 CG100+, 0 Off,
+   2 Casio (V1PWR) */
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] == 1; }
+static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }
 
 static void power_off(bool autooff)
 {
@@ -175,7 +180,7 @@ static void power_off(bool autooff)
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     uint16_t *keep = malloc(n);
     if(keep) memcpy(keep, gint_vram, n);
-    bool own = os_extras && !off_quiet, anim = own && os_off_anim();
+    bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();
     if(anim) {
         int k = boot_off_play(autooff);
         if(k != -1) {           /* Auto Power Off, stopped by a key */
@@ -189,12 +194,12 @@ static void power_off(bool autooff)
     batlog_off();               /* BATLOG1: the reading just before the off (in the file if it is written now) */
     undim_count();              /* (the off is not dimmed time) */
     if(own && !anim) show_black("off-black");   /* the animation off: black at once */
-    else if(os_extras) memset(gint_vram, 0, n);
+    else if(own || (off_quiet && os_extras)) memset(gint_vram, 0, n);
     vars_resume = os_cur_app;
     vars_idle();                /* the open app's state, then the file if it changed */
     if(off_quiet) vars_save_log();      /* BATLOG1: dead batteries: the log too, before the RAM may go */
     since = false;
-    power_off_quiet = os_extras || off_quiet;
+    power_off_quiet = own || off_quiet;    /* (V1PWR: Casio's is the OS's message) */
     wake_keep = keep;
     wake_shown = false;
     os_hw_wake = os_extras ? os_wake_screen : NULL;
