@@ -112,6 +112,15 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
 
 /* NOV2FIX2: y = u^n: dy/du, dy/dx put together; 1/sin, 1/cos typed as cosec, sec: ending in those (AQA Jun22 Q15a) */
 static bool diff_recip;                 /* the line typed has cosec(, sec( or cot( */
+static int work_recip;                  /* V1TRIG: the Working shown with cas_show_recip (cas_line): 1 every row,
+                                           2 the first and last rows with a value only (Show That's tan = sin/cos rows stay) */
+static bool row_recip(int i)
+{
+    if(work_recip != 2) return work_recip == 1;
+    int first = -1, last = -1;
+    for(int k = 0; k < cas_work_n(); k++) if(cas_work_expr(k) && !cas_work_txt(k)[0]) { if(first < 0) first = k; last = k; }
+    return i == first || i == last;
+}
 /* NOV3FIX2: diff() or gradpt() of an equation in x and y */
 #define DIFF_EQ_WHY "An equation in x and y:\nimplicit() differentiates it"
 static int diff_var = S_X;              /* diff's letter (the Working's radian line names it) */
@@ -132,6 +141,14 @@ static void chain_power(cx a, cx u, int v)
     cas_work_text("", t, &N, 1);
     snprintf(t, sizeof t, "dy/d%s=%s(\x06" "1)\x04%s\x03\x06" "2", nm, n == -1 ? "-" : "\x06" "0", e1);
     cas_work_text("", t, (cx[]){ N, u, du }, 3);
+    if(work_recip && n < 0 && c_type(u) == C_FN && (c_kind(u) == F_SIN || c_kind(u) == F_COS)
+       && !(n == -1 && diff_recip && !c_cmp(c_arg(u, 0), c_sym(v)))) {
+        /* V1TRIG: a power of sin or cos ends on the printed form: = 2sec(x)²tan(x) */
+        int e0 = cas_error;
+        cx d = cas_diff(a, v);
+        if(!cas_error && d) cas_work_text("", "=\x06" "0", &d, 1);
+        cas_error = e0;
+    }
     if(n == -1 && diff_recip && c_type(u) == C_FN && !c_cmp(c_arg(u, 0), c_sym(v)) && (c_kind(u) == F_SIN || c_kind(u) == F_COS)) {
         bool s = c_kind(u) == F_SIN;
         cx o = c_fn(s ? F_COS : F_SIN, c_sym(v));
@@ -211,6 +228,40 @@ static bool trig_quotient(cx a, int v)
     return true;
 }
 
+/* V1TRIG: tan, sec, cosec or cot of an inner function u by the chain rule with its printed derivative:
+   y = sec(u), dy/du = sec(u)tan(u), dy/dx = dy/du × du/dx = 2sec(2x)tan(2x) */
+static bool recip_chain(cx a, int v)
+{
+    int kind = -1;                      /* 0 tan, 1 cot, 2 sec, 3 cosec */
+    cx u = 0;
+    if(c_type(a) == C_FN && c_kind(a) == F_TAN) { kind = 0; u = c_arg(a, 0); }
+    else if(c_type(a) == C_POW && c_is(c_arg(a, 1), -1) && c_type(c_arg(a, 0)) == C_FN
+            && (c_kind(c_arg(a, 0)) == F_COS || c_kind(c_arg(a, 0)) == F_SIN)) {
+        kind = c_kind(c_arg(a, 0)) == F_COS ? 2 : 3;
+        u = c_arg(c_arg(a, 0), 0);
+    }
+    else if(c_type(a) == C_MUL && c_n(a) == 2) {
+        cx p = c_arg(a, 0), q = c_arg(a, 1);
+        if(c_type(p) == C_POW) { cx t = p; p = q; q = t; }
+        if(c_type(p) == C_FN && c_kind(p) == F_COS && c_type(q) == C_POW && c_is(c_arg(q, 1), -1)
+           && c_type(c_arg(q, 0)) == C_FN && c_kind(c_arg(q, 0)) == F_SIN && !c_cmp(c_arg(c_arg(q, 0), 0), c_arg(p, 0))) {
+            kind = 1;
+            u = c_arg(p, 0);
+        }
+    }
+    if(kind < 0 || !u || (c_type(u) == C_SYM && c_kind(u) == v) || c_free_of(u, v)) return false;
+    static char const *const yd[4] = { "y=tan(u), dy/du=sec\xe5\xc2(u)", "y=cot(u), dy/du=-cosec\xe5\xc2(u)",
+                                       "y=sec(u), dy/du=sec(u)tan(u)", "y=cosec(u), dy/du=-cosec(u)cot(u)" };
+    int e0 = cas_error;
+    cx du = cas_diff(u, v), d = cas_diff(a, v);
+    if(cas_error || !du || !d) { cas_error = e0; return false; }
+    cas_work("Chain rule: u=", u);
+    cas_work("du/dx=", du);
+    cas_work_text("", yd[kind], NULL, 0);
+    cas_work_text("", "dy/dx = dy/du \xa9 du/dx = \x06" "0", &d, 1);
+    return true;
+}
+
 /* Working for diff: the rule at the top of the expression */
 static void log_diff(cx a, int v)
 {
@@ -229,7 +280,9 @@ static void log_diff(cx a, int v)
             cx t = c_arg(a, i);
             int64_t e;
             if(c_free_of(t, v)) { k = c_mul(k, t); continue; }
-            if(c_type(t) == C_POW && c_integer(c_arg(t, 1), &e) && e < 0 && !c_free_of(c_arg(t, 0), v)) { w = c_mul(w, c_powi(c_arg(t, 0), (int)-e)); quot = true; continue; }
+            bool rt = work_recip && c_type(t) == C_POW && c_type(c_arg(t, 0)) == C_FN
+                      && (c_kind(c_arg(t, 0)) == F_SIN || c_kind(c_arg(t, 0)) == F_COS);     /* V1TRIG: x sec x by the product rule, v=sec x */
+            if(!rt && c_type(t) == C_POW && c_integer(c_arg(t, 1), &e) && e < 0 && !c_free_of(c_arg(t, 0), v)) { w = c_mul(w, c_powi(c_arg(t, 0), (int)-e)); quot = true; continue; }
             u = c_mul(u, t);
             nf++;
         }
@@ -249,6 +302,7 @@ static void log_diff(cx a, int v)
         }
         if(!c_is(k, 1) && nf == 1) { log_diff(u, v); return; }
     }
+    if(work_recip && recip_chain(a, v)) return;     /* V1TRIG */
     cx inner = 0, cc[2];
     if(c_type(a) == C_POW) {
         if(!c_free_of(c_arg(a, 0), v) && c_free_of(c_arg(a, 1), v)) inner = c_arg(a, 0);
@@ -1853,7 +1907,10 @@ void cas_work_row_expr(int i, struct expr *out)
 {
     m2_clear(out);
     cursor_t c = { out, 0 };
+    bool r0 = cas_show_recip;
+    cas_show_recip = row_recip(i);      /* V1TRIG */
     put_taught(&c, i);
+    cas_show_recip = r0;
 }
 
 void cas_work_row_text(int i, char *out, int size)
@@ -1861,26 +1918,29 @@ void cas_work_row_text(int i, char *out, int size)
     out[0] = 0;
     expr_t *row = m2_new(NULL, 0, false);
     if(!row) return;
-    bool w0 = cas_show_work, p0 = cas_show_posfirst;      /* PFIX1: as cas_render_work shows it */
+    bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;      /* PFIX1: as cas_render_work shows it */
     cas_show_work = true;
     cas_show_posfirst = work_posfirst;
+    cas_show_recip = row_recip(i);      /* V1TRIG */
     cursor_t c = { row, 0 };
     put_taught(&c, i);
     m2_to_linear(row, out, size);
     m2_free(row);
     cas_show_work = w0;
     cas_show_posfirst = p0;
+    cas_show_recip = r0;
 }
 
 static void render_work_(void);
 void cas_render_work(void)
 {
-    bool w0 = cas_show_work, p0 = cas_show_posfirst;
+    bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;
     cas_show_work = true;
     cas_show_posfirst = work_posfirst;
     render_work_();
     cas_show_work = w0;
     cas_show_posfirst = p0;
+    cas_show_recip = r0;
 }
 static void render_work_(void)
 {
@@ -1891,6 +1951,7 @@ static void render_work_(void)
     int o = 0;
     for(int i = 0; i < n; i++) {
         expr_t *row = m2_new(NULL, 0, false);
+        cas_show_recip = row_recip(i);              /* V1TRIG */
         if(cas_work_txt(i)[0]) {                    /* UX4: "label: the taught line" */
             cursor_t c = { row, 0 };
             m2_insert_string(&c, cas_work_label(i));
@@ -2098,6 +2159,12 @@ cx cas_last;
 
 /* WK1: vectors and points as (1, 2), not braces, in the answer and the Working */
 static bool cas_line_main(char const *ascii, expr_t *out, int *code);
+/* V1TRIG: the answer and its Working in sec, cosec, cot (the printed forms: d/dx tan x = sec²x, ∫tan x = ln|sec x|)
+   when the line is diff or integrate, or has tan, sec, cosec or cot in it */
+static bool recip_line(char const *a)
+{
+    return !strncmp(a, "diff(", 5) || !strncmp(a, "integrate(", 10) || strstr(a, "sec(") || strstr(a, "cot(") || strstr(a, "tan(");
+}
 /* NOV1FIX3: the line is a CG+ command (its arguments read in printed notation, calc.c) */
 bool cas_is_command(char const *ascii)
 {
@@ -2109,7 +2176,11 @@ bool cas_line(char const *ascii, expr_t *out, int *code)
     static char const *const paren[] = { "vmag(", "vratio(", "vpar(", "vpgram(", "quadtp(", "gradpt(" };
     bool was = cas_show_paren;
     for(unsigned i = 0; i < sizeof paren / sizeof *paren; i++) if(!strncmp(ascii, paren[i], strlen(paren[i]))) cas_show_paren = true;
+    bool rc0 = cas_show_recip;
+    cas_show_recip = recip_line(ascii);
+    work_recip = !cas_show_recip ? 0 : !strncmp(ascii, "diff(", 5) || !strncmp(ascii, "integrate(", 10) || !strncmp(ascii, "simplify(", 9) ? 1 : 2;
     bool r = cas_line_main(ascii, out, code);
+    cas_show_recip = rc0;
     cas_show_paren = was;
     return r;
 }

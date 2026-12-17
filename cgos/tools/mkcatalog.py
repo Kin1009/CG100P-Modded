@@ -110,7 +110,11 @@ ALGEBRA = [('binomial()', 'Binomial Expansion', 'BinomialCD(,)'), ('diff()', 'dy
            ('intsub()', 'Integral: Substitution', ''), ('intparts()', 'Integral: By Parts', ''), ('intform()', 'Integral: Match Form', ''),
            ('meanval()', 'Mean Value of f', ''), ('rmsval()', 'RMS Value of f', ''), ('smallangle()', 'Small Angles', ''),
            ('deprop()', 'Form DE: Proportional', ''), ('detank()', 'Form DE: Tank', ''), ('deforce()', 'Form DE: Forces (F=ma)', ''), ('derates()', 'Form DE: Linked Rates', ''),
-           ('giac()', 'giac Command', '')]   # GIAC1: Advanced only (catalog.c adv_hidden)
+           ('giac()', 'giac Command', ''),   # GIAC1: Advanced only (catalog.c adv_hidden)
+           # V1TRIG: sec, cosec, cot: functions, not commands (Calculate's evaluator and the CAS read them); in All and Algebra
+           ('sec()', 'sec x = 1\xb9cos x', 'Seq(,,,,)'), ('cosec()', 'cosec x = 1\xb9sin x', 'cosh()'), ('cot()', 'cot x = 1\xb9tan x', 'CrossP(,)')]
+# V1TRIG: the functions among them (no command help; the search lists them by its own "sec()  1÷cos x" rows)
+TRIGFN = ['sec()', 'cosec()', 'cot()']
 # the category's rows, in the order calc.c had them
 ALG_ORDER = ['simplify()', 'expand()', 'factor()', 'solve()', 'trigsolve()', 'simult()', 'partfrac()',
              'compsq()', 'polydiv()', 'rform()', 'verify()', 'binomtest()', 'inverse()', 'compose()', 'texpand()', 'rationalise()', 'logcombine()', 'showthat()', 'factorthm()', 'induct()', 'dtable()', 'cpdf()', 'mdet()', 'minv()', 'vangle()', 'vmeet()', 'vplane()', 'vdist()', 'zsolve()', 'pcart()', 'transf()', 'circle()', 'circle3()', 'rth()', 'vtri()', 'linmodel()', 'leastn()', 'rootpat()',
@@ -480,6 +484,7 @@ def add_menu(title, items):
 m_root = add_menu('Catalog', ROOT)
 m_alg = len(menus)
 menus.append((name_ref('Algebra'), [(name_ref(next(n for l, n, b in ALGEBRA if l == lab)), alg_item[lab]) for lab in ALG_ORDER]
+              + [(name_ref(next(n for l, n, b in ALGEBRA if l == lab)), alg_item[lab]) for lab in TRIGFN]     # V1TRIG: after the commands
               + [(name_ref(n), index[B(s)]) for n, s in ALG_SIGNS]))
 m_calc = len(menus)
 menus.append((name_ref('Calculus'), [(name_ref(next(n for l, n, b in ALGEBRA if l == lab)), alg_item[lab]) for lab in CALC_ORDER]))
@@ -507,7 +512,7 @@ def arr(vals, fmt, per=14):
 
 # the command help, as catalog.c reads it
 for lab, name, before in ALGEBRA:
-    assert lab[:-2] in HELP, 'no HELP for ' + lab
+    assert lab[:-2] in HELP or lab in TRIGFN, 'no HELP for ' + lab
 help_rows = [(alg_item[n + '()'], s, k) for n, (s, k) in HELP.items()] + [(index[B(l)], s, k) for l, (s, k) in OSHELP.items()]
 help_rows.sort()
 for it, s, k in help_rows:
@@ -534,6 +539,7 @@ nosearch |= {index[B(s)] for s in ('pa|Fa|Adf|SSa|MSa|pb|Fb|Bdf|SSb|MSb|pab|Fab|
 nosearch |= {alg_item[s + '()'] for s in 'showthat binomial smallangle signchange fixedpt trap newton series binterm'.split()}   # NOV1FIX2: binterm: Binomial Expansion's Term in x^k
 # NOV1FIX3: the By Parts / By Substitution screens answer "integral"; their commands stay typeable, unlisted
 nosearch |= {alg_item[s + '()'] for s in 'intsub intparts intform'.split()}
+nosearch |= {alg_item[s] for s in TRIGFN}   # V1TRIG: the search's own sec(), cosec(), cot() rows type them
 nosearch |= {alg_item['trigsolve()']}   # NOV3FIX1: Equation > Trig Solve is the search result for solve/trig/interval (the command stays typable)
 nosearch_bits = [sum(1 << b for b in range(8) if 8 * i + b in nosearch) for i in range((len(labels) + 7) // 8)]
 help_c = ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else '\\%03o' % c for c in help_text)

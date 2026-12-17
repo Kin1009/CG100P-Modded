@@ -297,11 +297,77 @@ static int rank(cx f)
     return 6;
 }
 
-/* k times the factors (all with positive exponents), side by side */
-static void put_product(int64_t k, cx *f, int n)
+/* V1TRIG: sec, cosec, tan and cot of one argument, the powers a term's sin and cos make (put_term) */
+typedef struct { cx u; int8_t sec, cosec, tan, cot; } recip_t;
+#define RT_MAX 4
+/* cas_show_recip (cas.h, defined in cas.c): 1/cos²x is sec²x, sin x/cos²x is sec x tan x */
+static void put_recip_one(char const *name, uint16_t tok, cx u, int pw)
+{
+    if(!pw) return;
+    if(tok) m2_insert_char(C, tok);
+    else str(name);
+    show(u);
+    str(")");
+    if(pw > 1) { m2_insert_template(C, IT_POW); put_int(pw); m2_right(C); }
+}
+static void put_recips(recip_t const *rt, int nrt)
+{
+    for(int i = 0; i < nrt; i++) {
+        put_recip_one("sec(", 0, rt[i].u, rt[i].sec);
+        put_recip_one("cosec(", 0, rt[i].u, rt[i].cosec);
+        put_recip_one(NULL, TOK_TAN, rt[i].u, rt[i].tan);
+        put_recip_one("cot(", 0, rt[i].u, rt[i].cot);
+    }
+}
+/* V1TRIG: the term's sin, cos and tan factors as sec, cosec, tan and cot where every one of them goes
+   (sin^a cos^b of one argument: tan^a sec^(-b-a), cot^b cosec^(-a-b), or sec^-b cosec^-a); f keeps the rest.
+   false (f untouched) when one of them would stay a sin or cos, or a power is not whole */
+static bool recip_split(cx *f, int *n, recip_t *rt, int *nrt)
+{
+    int a[RT_MAX] = { 0 }, b[RT_MAX] = { 0 }, ng = 0;
+    cx u[RT_MAX];
+    bool any_neg = false, trig[24] = { 0 };
+    for(int i = 0; i < *n && i < 24; i++) {
+        cx x = f[i], base = x;
+        int64_t e = 1;
+        if(c_type(x) == C_POW) { base = c_arg(x, 0); if(c_type(base) != C_FN) continue; if(!c_integer(c_arg(x, 1), &e)) { if(c_kind(base) <= F_TAN) return false; continue; } }
+        if(c_type(base) != C_FN) continue;
+        int k = c_kind(base);
+        if(k != F_SIN && k != F_COS && k != F_TAN) continue;
+        cx arg = c_arg(base, 0);
+        int g = 0;
+        while(g < ng && c_cmp(u[g], arg)) g++;
+        if(g == ng) { if(ng == RT_MAX) return false; u[ng++] = arg; }
+        if(k == F_SIN) a[g] += (int)e;
+        else if(k == F_COS) b[g] += (int)e;
+        else { a[g] += (int)e; b[g] -= (int)e; }
+        if(k != F_TAN && e < 0) any_neg = true;
+        trig[i] = true;
+    }
+    if(!any_neg) return false;
+    for(int g = 0; g < ng; g++) {
+        recip_t r = { u[g], 0, 0, 0, 0 };
+        if(b[g] < 0 && a[g] >= 0 && a[g] <= -b[g]) { r.tan = a[g]; r.sec = -b[g] - a[g]; }
+        else if(a[g] < 0 && b[g] >= 0 && b[g] <= -a[g]) { r.cot = b[g]; r.cosec = -a[g] - b[g]; }
+        else if(a[g] < 0 && b[g] < 0) { r.sec = -b[g]; r.cosec = -a[g]; }
+        else return false;
+        if(r.sec > 9 || r.cosec > 9 || r.tan > 9 || r.cot > 9) return false;
+        rt[g] = r;
+    }
+    *nrt = ng;
+    int m = 0;
+    for(int i = 0; i < *n; i++) if(i >= 24 || !trig[i]) f[m++] = f[i];
+    *n = m;
+    return true;
+}
+
+/* k times the factors (all with positive exponents), side by side; V1TRIG: rt's sec, cosec... first among the functions */
+static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt);
+static void put_product(int64_t k, cx *f, int n) { put_product_rt(k, f, n, NULL, 0); }
+static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
 {
     int64_t p, q, bp, bq;
-    if(k != 1 || n == 0) put_int(k);
+    if(k != 1 || (n == 0 && nrt == 0)) put_int(k);
     if(cas_show_asis && k != 1)                 /* NOV0FIX3: 2×9^(5/2), not 29^(5/2) */
         for(int i = 0; i < n; i++)
             if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_NUM) { str("\xa9"); break; }
@@ -311,9 +377,11 @@ static void put_product(int64_t k, cx *f, int n)
         if(c_type(f[i]) == C_POW && c_rational(c_arg(f[i], 0), &bp, &bq) && c_rational(c_arg(f[i], 1), &p, &q)
            && p == 1 && q == 2 && bq == 1 && rad < 1000000) { rad *= bp; f[i] = 0; }
     if(rad > 1) { m2_insert_sqrt(C); put_int(rad); m2_right(C); }
-    for(int r = 0; r <= 6; r++)
+    for(int r = 0; r <= 6; r++) {
+        if(r == 5) put_recips(rt, nrt);
         for(int i = 0; i < n; i++)
             if(f[i] && rank(f[i]) == r) put_factor(f[i]);
+    }
 }
 
 bool cas_show_logb;
@@ -347,6 +415,11 @@ static void put_term(int64_t p, int64_t q, cx *f, int n)
             return;
         }
     }
+    recip_t rt[RT_MAX];
+    int nrt = 0;
+    cx g[n + 1];
+    memcpy(g, f, n * sizeof *f);
+    if(cas_show_recip && recip_split(g, &n, rt, &nrt)) f = g;     /* V1TRIG */
     cx num[n + 1], den[n + 1];
     int nn = 0, nd = 0;
     for(int i = 0; i < n; i++) {
@@ -355,10 +428,10 @@ static void put_term(int64_t p, int64_t q, cx *f, int n)
             den[nd++] = c_pow(c_arg(f[i], 0), c_neg(c_arg(f[i], 1)));
         else num[nn++] = f[i];
     }
-    if(q == 1 && nd == 0) { put_product(p, num, nn); return; }
+    if(q == 1 && nd == 0) { put_product_rt(p, num, nn, rt, nrt); return; }
     m2_insert_frac(C);
-    if(p == 1 && nn == 1 && c_type(num[0]) == C_ADD) show(num[0]);     /* and alone on top */
-    else put_product(p, num, nn);
+    if(p == 1 && nn == 1 && nrt == 0 && c_type(num[0]) == C_ADD) show(num[0]);     /* and alone on top */
+    else put_product_rt(p, num, nn, rt, nrt);
     m2_right(C);
     if(q == 1 && nd == 1 && c_type(den[0]) == C_ADD) { bool was = in_den; in_den = cas_show_work; show(den[0]); in_den = was; }    /* a sum alone under the bar: no brackets */
     else put_product(q, den, nd);
@@ -408,12 +481,70 @@ static void put_signed_term(cx t, bool first)
         str("("); show(f[0]); str(")");
         return;
     }
+    if(cas_show_recip && sign < 0 && n == 1 && c_type(f[0]) == C_FN && c_kind(f[0]) == F_LN) {
+        /* V1TRIG: -ln|cos u| is ln|sec u| (the integral of tan u as printed) */
+        cx in = c_arg(f[0], 0);
+        bool ab = c_type(in) == C_FN && c_kind(in) == F_ABS;
+        cx cs = ab ? c_arg(in, 0) : in;
+        if(c_type(cs) == C_FN && c_kind(cs) == F_COS) {
+            if(!first) str("+");
+            if(q != 1) m2_insert_frac(C);
+            if(p != 1) put_int(p);
+            m2_insert_char(C, TOK_LN);
+            if(ab) m2_insert_template(C, IT_ABS);
+            str("sec(");
+            show(c_arg(cs, 0));
+            str(")");
+            if(ab) m2_right(C);
+            str(")");
+            if(q != 1) { m2_right(C); put_int(q); m2_right(C); }
+            return;
+        }
+    }
     if(!first) str(sign < 0 ? "-" : "+");
     else if(sign < 0) str("\x87");
     put_term(p, q, f, n);
 }
 
 bool cas_show_kfirst;               /* NOV1FIX3: the next sum shown has its constant first (7+√17cos(t+α)) */
+/* V1TRIG: the power of K in term t (K, K^n or a product with one of them and the rest free of K's letter), -1: not so */
+static int kernel_pow(cx t, cx K)
+{
+    int64_t e;
+    if(!c_cmp(t, K)) return 1;
+    if(c_type(t) == C_POW && !c_cmp(c_arg(t, 0), K) && c_integer(c_arg(t, 1), &e) && e > 0 && e < 50) return (int)e;
+    if(c_type(t) == C_MUL) {
+        int p = 0;
+        for(int i = 0; i < c_n(t); i++) {
+            int q = kernel_pow(c_arg(t, i), K);
+            if(q > 0) { if(p) return -1; p = q; }
+        }
+        return p;
+    }
+    return 0;
+}
+/* V1TRIG: the one sin, cos or tan of s that every term of the sum a is a whole power of (or free of s), else 0 */
+static cx one_kernel(cx a, int s)
+{
+    cx K = 0;
+    int nk = 0;
+    for(int i = 0; i < c_n(a); i++) {
+        cx t = c_arg(a, i);
+        if(c_free_of(t, s)) continue;
+        int nf = c_type(t) == C_MUL ? c_n(t) : 1;
+        for(int j = 0; j < nf; j++) {
+            cx x = c_type(t) == C_MUL ? c_arg(t, j) : t, b = c_type(x) == C_POW ? c_arg(x, 0) : x;
+            if(c_free_of(x, s)) continue;
+            if(c_type(b) != C_FN || (c_kind(b) != F_SIN && c_kind(b) != F_COS && c_kind(b) != F_TAN)) return 0;
+            if(!K) K = b;
+            else if(c_cmp(K, b)) return 0;
+            int64_t e;
+            if(c_type(x) == C_POW && (!c_integer(c_arg(x, 1), &e) || e <= 0)) return 0;
+        }
+        nk++;
+    }
+    return nk >= 2 ? K : 0;
+}
 static void put_sum(cx a)
 {
     bool kfirst = cas_show_kfirst;
@@ -425,9 +556,20 @@ static void put_sum(cx a)
     int n = c_n(a), s = main_symbol(a);
     cx t[n];
     int key[n];
+    cx K = s >= 0 && !cas_show_ascending ? one_kernel(a, s) : 0;
+    if(K) {                                         /* V1TRIG: only when the highest power is a + term (sin x - sin³x/3 stays) */
+        int top = -1, hp = -1;
+        for(int i = 0; i < n; i++) { int p = kernel_pow(c_arg(a, i), K); if(p > hp) { hp = p; top = i; } }
+        int sg;
+        int64_t p_, q_;
+        cx f_[24];
+        if(top >= 0) split(c_arg(a, top), &sg, &p_, &q_, f_, 24);
+        if(top < 0 || sg < 0) K = 0;
+    }
     for(int i = 0; i < n; i++) {
         t[i] = c_arg(a, i);
         key[i] = (s >= 0) ? -degree(t[i], s) : (c_type(t[i]) == C_NUM ? -1 : !c_free_of(t[i], S_I) ? 1 : 0);   /* UX9: sqrt3+i, not i+sqrt3 */
+        if(K) key[i] = -kernel_pow(t[i], K);          /* V1TRIG: 3sin²x+4sin x-4, in descending powers of the one function */
         if(s >= 0 && c_free_of(t[i], s)) key[i] = 1000 + (c_type(t[i]) == C_NUM ? 1 : 0);   /* constants last */
         if(cas_show_ascending && s >= 0) key[i] = c_free_of(t[i], s) ? -1000 : degree(t[i], s);   /* series: 1+3x+3x^2 */
         if(kfirst && s >= 0 && c_free_of(t[i], s)) key[i] = -1000;
@@ -436,6 +578,12 @@ static void put_sum(cx a)
         cx f_[24];
         split(t[i], &sg, &p_, &q_, f_, 24);
         key[i] = 2 * key[i] + (sg < 0);                /* same degree: positive terms first (x ln x - x) */
+        if(cas_show_recip) {                           /* V1TRIG: sec u + tan u, cosec u + cot u: the sec or cosec first */
+            cx tt = t[i];
+            bool sc = c_type(tt) == C_POW && c_is(c_arg(tt, 1), -1) && c_type(c_arg(tt, 0)) == C_FN
+                      && (c_kind(c_arg(tt, 0)) == F_SIN || c_kind(c_arg(tt, 0)) == F_COS);
+            key[i] = 2 * key[i] + !sc;
+        }
     }
     for(int i = 1; i < n; i++) {                       /* stable sort by key */
         cx tt = t[i]; int k = key[i], j = i;
@@ -533,10 +681,51 @@ static void show(cx a)
     }
 }
 
+/* V1TRIG: with cas_show_recip, a product with a bracket and a sin or cos power written out term by term when every
+   term is then in sec, cosec, tan, cot: (x sin x + cos x)/cos²x is x sec x tan x + sec x (the product rule's form) */
+static bool has_neg_trig(cx *f, int n)
+{
+    for(int i = 0; i < n; i++)
+        if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_FN && (c_kind(c_arg(f[i], 0)) == F_SIN || c_kind(c_arg(f[i], 0)) == F_COS)
+           && neg_exponent(c_arg(f[i], 1))) return true;
+    return false;
+}
+static cx recip_tidy(cx a)
+{
+    int sign, n;
+    int64_t p, q;
+    cx f[24];
+    if(c_type(a) != C_MUL) return a;
+    n = split(a, &sign, &p, &q, f, 24);
+    bool sum = false;
+    for(int i = 0; i < n; i++) if(c_type(f[i]) == C_ADD) sum = true;
+    if(!sum || !has_neg_trig(f, n)) return a;
+    /* the bottom that is not sin or cos (x² of (x sec²x - tan x)/x²) stays one bottom */
+    cx D = c_int(1);
+    for(int i = 0; i < n; i++)
+        if(c_type(f[i]) == C_POW && neg_exponent(c_arg(f[i], 1))
+           && !(c_type(c_arg(f[i], 0)) == C_FN && (c_kind(c_arg(f[i], 0)) == F_SIN || c_kind(c_arg(f[i], 0)) == F_COS)))
+            D = c_mul(D, c_pow(c_arg(f[i], 0), c_neg(c_arg(f[i], 1))));
+    int e0 = cas_error;
+    cx e = cas_expand(c_mul(a, D));
+    if(cas_error || !e || c_type(e) != C_ADD || c_n(e) > 4) { cas_error = e0; return a; }
+    for(int i = 0; i < c_n(e); i++) {
+        recip_t rt[RT_MAX];
+        int nrt, m = split(c_arg(e, i), &sign, &p, &q, f, 24);
+        if(has_neg_trig(f, m) && !recip_split(f, &m, rt, &nrt)) return a;
+        for(int k = 0; k < m; k++) if(c_type(f[k]) == C_POW && neg_exponent(c_arg(f[k], 1))) return a;   /* nothing left under a bar */
+    }
+    if(c_is(D, 1)) return e;
+    cx r = c_mul(e, c_pow(D, c_int(-1)));
+    if(cas_error || !r || c_type(r) != C_MUL) { cas_error = e0; return a; }
+    return r;
+}
+
 void cas_show(cx a, expr_t *out)
 {
     cursor_t c = { out, 0 };
     m2_clear(out);
     C = &c;
+    if(cas_show_recip) a = recip_tidy(a);       /* V1TRIG */
     show(a);
 }

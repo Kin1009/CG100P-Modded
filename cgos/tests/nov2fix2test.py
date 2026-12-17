@@ -108,7 +108,7 @@ CASES = [
  ('Q6b lines: the binomial step for the root', Q6 + D(3), False, ['Substitute:', 'Expand:', '=(1+u)'], ['Expand: 4x+']),
  ('Q6b lines: u, then 1 + u/2 = 1 - x^2/4', Q6 + D(6), False, ['u=-', '(u)/(2)', '=1-', '(x²)/(4)', 'To first order'], []),
  ('Q6b lines: first and second order kept', Q6 + D(6), False, ['To first order: y ≈ 1+4x', 'To second order: y ≈ 1+4x-'], []),
- ('Q15 diff(cosec theta): answer, no radians line under it', Q15, False, ['diff(cosec(θ),θ)', '-(cos(θ))/(sin(θ)²)', 'TOOLS: Working'],
+ ('Q15 diff(cosec theta): answer -cosec θ cot θ (V1TRIG: the printed form), no radians line under it', Q15, False, ['diff(cosec(θ),θ)', '-cosec(θ)cot(θ)', 'TOOLS: Working'],
   ['Calculus: x in radians', 'Calculus: θ']),
  # NOV3FIX2: cosec as 1/sin by the quotient rule (the brief: tan, sec, cosec, cot alike); the same last line; no radians line (nov3)
  ('Q15 [W]: the quotient rule to -cosec theta cot theta, no radians line', Q15 + W + D(6), False,
