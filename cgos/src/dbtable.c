@@ -1,0 +1,811 @@
+/* CG100+ (V1DB): Database > Periodic Table, as OS 02.20.
+
+   Measured on the fx-CG100 emulator with Casio's own OS 02.20 (tests/v1db_ref):
+   - The table: status "[OK]:Detail" ("[OK]:Jump to La" / "Jump to Ac" on the L* and A*
+     cells); cells 20 x 15 from (22, 39), the lanthanoids' row at y 147, the
+     actinoids' at 162, both from column 4; the cursor a white 2 px ring. The
+     cursor's symbol (the maths font, centred on x 90), "No." and the number, and
+     the weight (centred on 117) in the gap of rows 1-3; "Lant." / "No.57~71" and
+     "Acti." / "No.89~103" on the L* and A* cells.
+   - RIGHT / LEFT: the next / previous cell row after row (L* and A* included), Og
+     to H and back; in the lanthanoids' row the next one, Lu to Hf and La back to Ba
+     (Lr to Rf, Ac to Ra). UP / DOWN: the column, round (Rf DOWN is La; Ac DOWN Ti).
+     OK: the element's details, or on L* / A* the cursor to La / Ac.
+   - + (or <) zooms: 7 columns x 6 rows of 48 x 24 cells; RIGHT / LEFT go on row
+     after row but stop at H and Og, UP / DOWN stop at the ends. The window moves
+     a column when the cursor steps out of it, and after a jump puts the cursor's
+     column second (B from Be: 12-18). OK on L* / A*: the Lanthanoids / Actinoids
+     screen (5 x 3 cells; the cursor stops at the edges). -, > or BACK: the table.
+     TOOLS does nothing while zoomed.
+   - TOOLS: Series > (six; the series' cells outlined, its name bottom left),
+     Clear, Store ("Store in Spreadsheet", a name of 8), Initialize Weight ("Init
+     All Atomic / Weight Data?"), Search > Name / Symbol (A-Z lists, the first
+     of each letter badged, a letter key jumps), Atomic No., Weight (the lightest
+     element at least that heavy); "Not Found" else.
+   - Details: number and symbol, name (an asterisk when the weight is bracketed),
+     the kind ("Non-Metal", "Metal", "Metal/Trans Ele") and series, the electron
+     configuration, the OS's caption, and "Weight :" in a black bar with the
+     badge. TOOLS: Edit (the cursor before the weight: digits and the point are
+     inserted, 12 at most), Store (Store Alpha Mem.), Initialize, 1<->[1] (the
+     brackets shown or not).
+   The element data and captions are the OS's own, read from it at run time, as
+   its fonts are: nothing of Casio's is copied into CG100+. Not as the OS (CG100+
+   cannot): no photo on the details screen (the OS's photos are in a format CG100+
+   cannot read), and Store writes \<name>.csv in the storage memory (CG100+ has no
+   Spreadsheet app): columns A-D as the OS's: number, symbol, configuration, weight. */
+#include "os.h"
+#include "osfont.h"
+#include "theme.h"
+#include "vars.h"
+#include "db_assets.h"
+#include "database.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern bopti_image_t img_sys_status, img_mod_alock;
+
+//--- The OS's data ---------------------------------------------------------------------
+
+#ifdef M2_HOST
+extern uint8_t const *m2_os;
+static uint8_t const *os_at(uint32_t a) { return m2_os + (a - 0x80000000u); }
+#else
+static uint8_t const *os_at(uint32_t a) { return (uint8_t const *)a; }
+#endif
+#define REC_AT    0x8069f58cu       /* 118 records of 52 bytes: symbol, configuration, flags, weight */
+#define NAMES_AT  0x801a8be2u       /* 118 names, then two caption lines each */
+#define OS_SIZE   11927552u
+#define NSTR      (118 * 3)
+
+static uint8_t const *recs;
+static char const **strs;
+static bool tried;
+
+static bool recs_ok(uint8_t const *p)
+{
+    return !memcmp(p, "H\0\0\0", 4) && !memcmp(p + 52, "He\0\0", 4) && !memcmp(p + 104, "Li\0\0", 4)
+        && !memcmp(p + 117 * 52, "Og\0\0", 4);
+}
+
+static bool strs_at(char const *p)
+{
+    if(memcmp(p, "Hydrogen\0Helium\0Lithium\0", 24)) return false;
+    if(!strs) strs = malloc(NSTR * sizeof *strs);
+    if(!strs) return false;
+    for(int i = 0; i < NSTR; i++) {
+        int n = 0;
+        while(n < 64 && p[n]) n++;
+        if(n == 64) { free(strs); strs = NULL; return false; }
+        strs[i] = p;
+        p += n + 1;
+    }
+    return true;
+}
+
+static void find_data(void)
+{
+    if(tried) return;
+    tried = true;
+    if(recs_ok(os_at(REC_AT))) recs = os_at(REC_AT);
+    bool s = strs_at((char const *)os_at(NAMES_AT));
+#ifndef M2_HOST
+    /* another OS (02.00): the same bytes elsewhere */
+    for(uint32_t a = 0x80000000u; (!recs || !s) && a + 8192 < 0x80000000u + OS_SIZE; a += 2) {
+        uint8_t const *p = os_at(a);
+        if(!recs && !(a & 3) && p[0] == 'H' && recs_ok(p)) recs = p;
+        if(!s && p[0] == 'H' && p[1] == 'y') s = strs_at((char const *)p);
+    }
+#endif
+}
+
+static char const *sym(int n) { return recs ? (char const *)recs + 52 * (n - 1) : ""; }
+static uint8_t const *config(int n) { return recs ? recs + 52 * (n - 1) + 4 : (uint8_t const *)""; }
+static int flags(int n) { return recs ? recs[52 * (n - 1) + 34] << 8 | recs[52 * (n - 1) + 35] : 0; }
+static char const *def_weight(int n) { return recs ? (char const *)recs + 52 * (n - 1) + 36 : ""; }
+static char const *ename(int n) { return strs ? strs[n - 1] : ""; }
+static char const *caption(int n, int line) { return strs ? strs[118 + 2 * (n - 1) + line] : ""; }
+
+//--- Weights: edited, brackets shown or not (saved with the constants: dbconst.c) -------
+
+typedef struct { uint8_t bits; char w[13]; } wed_t;     /* bits: 1 brackets toggled, 2 weight edited */
+static wed_t *wed, *stage;
+
+static wed_t *weds(void)
+{
+    if(!wed) wed = calloc(118, sizeof *wed);
+    return wed;
+}
+
+void db_table_pack(vpack_t *w)
+{
+    int n = 0;
+    if(wed) for(int i = 0; i < 118; i++) if(wed[i].bits) n++;
+    vp_u8(w, n);
+    if(wed) for(int i = 0; i < 118; i++) if(wed[i].bits) {
+        vp_u8(w, i + 1);
+        vp_u8(w, wed[i].bits);
+        if(wed[i].bits & 2) vp_text(w, wed[i].w);
+    }
+}
+
+void db_table_read(vread_t *r)
+{
+    free(stage);
+    stage = calloc(118, sizeof *stage);
+    int n = vr_u8(r);
+    for(int k = 0; k < n && k < 118; k++) {
+        int e = vr_u8(r), b = vr_u8(r);
+        char t[13] = "";
+        if(b & 2) vr_text(r, t, sizeof t);
+        if(e < 1 || e > 118 || (b & ~3)) { r->bad = true; break; }
+        if(stage) { stage[e - 1].bits = (uint8_t)b; memcpy(stage[e - 1].w, t, sizeof t); }
+    }
+}
+
+void db_table_commit(bool ok)
+{
+    if(ok && stage) { free(wed); wed = stage; }
+    else free(stage);
+    stage = NULL;
+}
+
+static bool bracketed(int n)
+{
+    bool b = flags(n) >> 8 & 0x02;
+    return wed && (wed[n - 1].bits & 1) ? !b : b;
+}
+
+static char const *weight_plain(int n)
+{
+    return wed && (wed[n - 1].bits & 2) ? wed[n - 1].w : def_weight(n);
+}
+
+static void weight_text(int n, char *out, int size)
+{
+    snprintf(out, size, bracketed(n) ? "[%s]" : "%s", weight_plain(n));
+}
+
+//--- The table's layout ------------------------------------------------------------------
+
+#define LSTAR 119
+#define ASTAR 120
+
+/* row r (1-7, 8: lanthanoids, 9: actinoids), column c (1-18): the cell's element,
+   LSTAR, ASTAR or 0 */
+static int code_at(int r, int c)
+{
+    if(c < 1 || c > 18) return 0;
+    if(r == 1) return c == 1 ? 1 : c == 18 ? 2 : 0;
+    if(r == 2 || r == 3) { int b = r == 2 ? 2 : 10; return c <= 2 ? b + c : c >= 13 ? b + c - 10 : 0; }
+    if(r == 4 || r == 5) return (r == 4 ? 18 : 36) + c;
+    if(r == 6 || r == 7) {
+        int b = r == 6 ? 54 : 86;
+        if(c <= 2) return b + c;
+        if(c == 3) return r == 6 ? LSTAR : ASTAR;
+        return b + 14 + c;
+    }
+    if(r == 8 || r == 9) return c >= 4 ? (r == 8 ? 57 : 89) + c - 4 : 0;
+    return 0;
+}
+
+static void pos_of(int code, int *r, int *c)
+{
+    for(int i = 1; i <= 9; i++) for(int j = 1; j <= 18; j++)
+        if(code_at(i, j) == code) { *r = i; *c = j; return; }
+    *r = *c = 1;
+}
+
+static int cell_x(int c) { return 22 + 20 * (c - 1); }
+static int cell_y(int r) { return r <= 7 ? 39 + 15 * (r - 1) : r == 8 ? 147 : 162; }
+
+/* the cells of rows 1-7 in order (90) */
+static int order_ix(int code)
+{
+    int k = 0;
+    for(int i = 1; i <= 7; i++) for(int j = 1; j <= 18; j++) {
+        int x = code_at(i, j);
+        if(x == code) return k;
+        if(x) k++;
+    }
+    return -1;
+}
+
+static int order_at(int ix)
+{
+    int k = 0;
+    for(int i = 1; i <= 7; i++) for(int j = 1; j <= 18; j++) {
+        int x = code_at(i, j);
+        if(x && k++ == ix) return x;
+    }
+    return 1;
+}
+
+//--- State ---------------------------------------------------------------------------------
+
+static int cur = 1;             /* the cursor's cell */
+static int series = -1;         /* the series shown, or -1 */
+static int zleft = 1, ztop = 1; /* the zoomed window */
+static int lan;                 /* the Lanthanoids (1) / Actinoids (2) screen's cell, 0-14 */
+static bool editing, nocursor;
+static char editbuf[16];
+static int editlen, editpos;
+
+static void ring(int x, int y, int w, int h)
+{
+    drect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + 1, OS_WHITE);
+    drect(FR_X + x, FR_Y + y + h - 2, FR_X + x + w - 1, FR_Y + y + h - 1, OS_WHITE);
+    drect(FR_X + x, FR_Y + y, FR_X + x + 1, FR_Y + y + h - 1, OS_WHITE);
+    drect(FR_X + x + w - 2, FR_Y + y, FR_X + x + w - 1, FR_Y + y + h - 1, OS_WHITE);
+}
+
+static void status(void)
+{
+    char t[32];
+    if(cur == LSTAR || cur == ASTAR) snprintf(t, sizeof t, "[OK]:Jump to %s", cur == LSTAR ? "La" : "Ac");
+    else snprintf(t, sizeof t, "[OK]:Detail");
+    db_status(t);
+}
+
+//--- The table -------------------------------------------------------------------------------
+
+static int const ser_x[6] = { 4, 4, 4, 4, 4, 4 }, ser_y[6] = { 84, 54, 54, 54, 39, 84 };
+
+static void header(void)
+{
+    char t[24];
+    if(cur == LSTAR || cur == ASTAR) {
+        char const *s = cur == LSTAR ? "Lant." : "Acti.";
+        os_text(FR_X + 75, FR_Y + 43, OSF_MATH, OS_WHITE, s);       /* (not centred: measured) */
+        os_text(FR_X + 75, FR_Y + 69, OSF_SMALL, OS_WHITE, cur == LSTAR ? "No.57~71" : "No.89~103");
+        return;
+    }
+    char const *s = sym(cur);
+    char sy[5];
+    memcpy(sy, s, 4);
+    sy[4] = 0;
+    os_text(FR_X + 90 - os_text_width(OSF_MATH, sy) / 2, FR_Y + 43, OSF_MATH, OS_WHITE, sy);
+    os_text(FR_X + 117, FR_Y + 54, OSF_SMALL, OS_WHITE, "No.");
+    snprintf(t, sizeof t, "%d", cur);
+    os_text(FR_X + 134, FR_Y + 49, OSF_MENU, OS_WHITE, t);
+    weight_text(cur, t, sizeof t);
+    os_text(FR_X + 117 - os_text_width(OSF_SMALL, t) / 2, FR_Y + 69, OSF_SMALL, OS_WHITE, t);
+}
+
+static void draw_table(void)
+{
+    status();
+    db_blit(DBI_PTBASE, 0, 23, 0, -1);
+    if(series >= 0) db_blit(DBI_SER0 + series, ser_x[series], ser_y[series], 0, -1);
+    header();
+    int r, c;
+    pos_of(cur, &r, &c);
+    ring(cell_x(c), cell_y(r), 20, 15);
+}
+
+//--- Zoomed ------------------------------------------------------------------------------------
+
+static void draw_zoom(void)
+{
+    status();
+    drect(FR_X, FR_Y + 23, FR_X + 383, FR_Y + 23, OS_WHITE);
+    drect(FR_X, FR_Y + 24, FR_X + 383, FR_Y + 191, OS_BLACK);
+    db_blit_rect(DBI_ZOOM, 0, 24, 0, 0, 48, 24);
+    for(int c = 0; c < 7; c++) db_blit_rect(DBI_ZOOM, 48 + 48 * c, 24, 48 + 48 * (zleft - 1 + c), 0, 48, 24);
+    for(int r = 0; r < 6; r++) {
+        db_blit_rect(DBI_ZOOM, 0, 48 + 24 * r, 0, 24 + 24 * (ztop - 1 + r), 48, 24);
+        for(int c = 0; c < 7; c++)
+            db_blit_rect(DBI_ZOOM, 48 + 48 * c, 48 + 24 * r, 48 + 48 * (zleft - 1 + c), 24 + 24 * (ztop - 1 + r), 48, 24);
+    }
+    db_blit(DBI_ZBAR, 0, 192, 0, -1);
+    int r, c;
+    pos_of(cur, &r, &c);
+    ring(48 + 48 * (c - zleft), 48 + 24 * (r - ztop), 48, 24);
+}
+
+static void zoom_follow(int r0, int c0)
+{
+    int r, c;
+    pos_of(cur, &r, &c);
+    if(c < zleft || c > zleft + 6) {
+        if(c == c0 + 1 || c == c0 - 1) zleft = c < zleft ? c : c - 6;
+        else zleft = c - 1;
+    }
+    if(zleft < 1) zleft = 1;
+    if(zleft > 12) zleft = 12;
+    if(r < ztop) ztop = r;
+    if(r > ztop + 5) ztop = r - 5;
+}
+
+static int lanscr;                  /* 1: Lanthanoids, 2: Actinoids */
+
+static void draw_lan(void)
+{
+    status();
+    db_blit(lanscr == 2 ? DBI_ACT : DBI_LAN, 0, 23, 0, -1);
+    db_blit(DBI_ZBAR, 0, 192, 0, -1);
+    int i = cur - (lanscr == 2 ? 89 : 57);
+    ring(72 + 48 * (i % 5), 85 + 24 * (i / 5), 48, 24);
+}
+
+static void (*view)(void) = draw_table;
+
+//--- Details -------------------------------------------------------------------------------
+
+/* Casio text (configuration: E5 C0-C9 are superscript digits) */
+static void ctext(int x, int y, uint8_t const *s, int max)
+{
+    char t[40];
+    int n = 0;
+    while(n < max && s[n] && n < (int)sizeof t - 1) { t[n] = (char)s[n]; n++; }
+    t[n] = 0;
+    os_text(FR_X + x, FR_Y + y, OSF_MENU, OS_BLACK, t);
+}
+
+static void draw_detail(void)
+{
+    os_clear();
+    db_status(NULL);
+    char t[48];
+    int f = flags(cur), y = 26;
+    char sy[5];
+    memcpy(sy, sym(cur), 4);
+    sy[4] = 0;
+    snprintf(t, sizeof t, "%d %s", cur, sy);
+    os_text(FR_X + 0, FR_Y + y, OSF_MENU, OS_BLACK, t);
+    snprintf(t, sizeof t, bracketed(cur) ? "%s*" : "%s", ename(cur));
+    os_text(FR_X + 0, FR_Y + y + 19, OSF_MENU, OS_BLACK, t);
+    char const *kind = (f >> 8) & 0x01 ? "Non-Metal" : (f & 0x02) ? "Metal/Trans Ele" : "Metal";
+    os_text(FR_X + 12, FR_Y + y + 38, OSF_MENU, OS_BLACK, kind);
+    static uint8_t const sbit[5] = { 0x10, 0x20, 0x04, 0x40, 0x80 };
+    static char const *const sname[5] = { "Alkali Metal", "Alkaline Earth", "Halogen", "Noble Gas", "Rare Earth" };
+    for(int i = 0; i < 5; i++) if(f & sbit[i]) { os_text(FR_X + 12, FR_Y + y + 57, OSF_MENU, OS_BLACK, sname[i]); break; }
+    ctext(0, y + 76, config(cur), 30);
+    os_text(FR_X + 0, FR_Y + y + 96, OSF_MENU, OS_BLACK, caption(cur, 0));      /* (a pixel lower: measured) */
+    os_text(FR_X + 0, FR_Y + y + 115, OSF_MENU, OS_BLACK, caption(cur, 1));
+    /* the weight's bar */
+    int by = 168;
+    if(editing) {
+        os_text(FR_X + 0, FR_Y + by, OSF_MATH, OS_BLACK, "Weight :");
+        int x = FR_X + os_text_width(OSF_MATH, "Weight :");
+        memcpy(t, editbuf, editlen);
+        t[editlen] = 0;
+        os_text(x, FR_Y + by, OSF_MATH, OS_BLACK, t);
+        t[editpos] = 0;
+        int cx = x + os_text_width(OSF_MATH, t);
+        if(!nocursor) drect(cx, FR_Y + by, cx + 2, FR_Y + by + 21, OS_BLACK);
+        return;
+    }
+    drect(FR_X, FR_Y + by, FR_X + at_right(377), FR_Y + by + 23, OS_BLACK);
+    char w[20];
+    weight_text(cur, w, sizeof w);
+    snprintf(t, sizeof t, "Weight :%s", w);
+    os_text(FR_X + 0, FR_Y + by, OSF_MATH, OS_WHITE, t);
+    db_badge_at(at_right(360), by + 3);
+}
+
+static void detail_edit(void)
+{
+    char const *w = weight_plain(cur);
+    editlen = (int)strlen(w);
+    if(editlen > 12) editlen = 12;
+    memcpy(editbuf, w, editlen);
+    editpos = 0;
+    editing = true;
+    key_wait_release();
+    while(1) {
+        draw_detail();
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_OK || k == K_EXE) {
+            char t[16];
+            memcpy(t, editbuf, editlen);
+            t[editlen] = 0;
+            char *e;
+            strtod(t, &e);
+            if(!editlen || *e || t[0] == '.' && !t[1]) {
+                nocursor = true;
+                popup_message("Syntax ERROR", NULL, draw_detail);
+                nocursor = false;
+                continue;
+            }
+            wed_t *d = weds();
+            if(d) { memcpy(d[cur - 1].w, t, editlen + 1); d[cur - 1].bits |= 2; db_changed(); }
+            break;
+        }
+        if(k == K_LEFT && editpos > 0) editpos--;
+        else if(k == K_RIGHT && editpos < editlen) editpos++;
+        else if(k == K_DEL && editpos > 0) { memmove(editbuf + editpos - 1, editbuf + editpos, editlen - editpos); editlen--; editpos--; }
+        else if(k == K_AC) editlen = editpos = 0;
+        else {
+            static int const dk[11] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_DOT };
+            for(int i = 0; i < 11; i++) if(k == dk[i] && editlen < 12) {
+                memmove(editbuf + editpos + 1, editbuf + editpos, editlen - editpos);
+                editbuf[editpos++] = i < 10 ? (char)('0' + i) : '.';
+                editlen++;
+            }
+        }
+    }
+    editing = false;
+    key_wait_release();
+}
+
+static int menu(char const *t, char const *const *items, int n, unsigned chev, void (*behind)(void))
+{
+    popitem_t it[6];
+    for(int i = 0; i < n; i++) it[i] = (popitem_t){ items[i], NULL, (chev >> i) & 1 ? POP_CHEVRON : 0 };
+    bool whole = popup_whole_frame;
+    popup_whole_frame = true;
+    int r = popup_list(t, it, n, 0, behind);
+    popup_whole_frame = whole;
+    return r;
+}
+
+/* the details screen: false back to the table, true HOME */
+static bool detail(void)
+{
+    key_wait_release();
+    while(1) {
+        draw_detail();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return true;
+        if(k == K_BACK) return false;
+        if(k == K_TOOLS) {
+            static char const *const t[4] = { "Edit", "Store", "Initialize", "1\xe6\x94[1]" };
+            int r = menu("Tools", t, 4, 0, draw_detail);
+            wed_t *d = weds();
+            if(r == 0) detail_edit();
+            if(r == 1) {
+                char c = db_ask_letter(draw_detail);
+                char w[16];
+                snprintf(w, sizeof w, "%s", weight_plain(cur));
+                if(c) vars_set_alpha_d(c - 'A', strtod(w, NULL));
+            }
+            if(r == 2 && d) { d[cur - 1].bits = 0; db_changed(); }
+            if(r == 3 && d) { d[cur - 1].bits ^= 1; db_changed(); }
+            key_wait_release();
+        }
+    }
+}
+
+//--- Dialogs ---------------------------------------------------------------------------------
+
+/* Search's Atomic No. (0) and Weight (1), Store's name (2): the OS's dialog (its
+   picture), the text in the maths font with the cursor after it */
+static bool dlg_input(int kind, char *buf, int max)
+{
+    static int const img[3] = { DBI_DSNO, DBI_DSW, DBI_DSST };
+    int n = 0;
+    buf[0] = 0;
+    bool ok = false, alpha = kind == 2;
+    key_wait_release();
+    if(alpha) os_mod_own = true;
+    while(1) {
+        view();
+        popup_dim();
+        if(alpha) dsubimage(FR_X + 16, FR_Y, &img_mod_alock, 0, 0, 23, 23, DIMAGE_NONE);
+        db_blit(img[kind], 26, 52, 0, -1);
+        int w = os_text_width(OSF_MATH, buf);
+        int x = kind == 0 ? 270 : kind == 1 ? 108 : 180;
+        os_text(OS_X + x, OS_Y + 144, OSF_MATH, OS_BLACK, buf);
+        drect(OS_X + x + w, OS_Y + 144, OS_X + x + w + 2, OS_Y + 165, OS_BLACK);
+        dupdate();
+        int k = key_wait();
+        if(k == K_BACK || k == K_HOME) break;
+        if((k == K_OK || k == K_EXE) && n) { ok = true; break; }
+        if(k == K_DEL && n) buf[--n] = 0;
+        else if(k == K_AC) buf[n = 0] = 0;
+        else if(n < max) {
+            char c = 0;
+            static int const dk[10] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 };
+            if(alpha) c = db_letter_of(k);
+            else {
+                for(int i = 0; i < 10; i++) if(k == dk[i]) c = (char)('0' + i);
+                if(kind == 1 && k == K_DOT) c = '.';
+            }
+            if(c) { buf[n++] = c; buf[n] = 0; }
+        }
+    }
+    os_mod_own = false;
+    key_wait_release();
+    return ok;
+}
+
+/* "Not Found" / (1) OK over the search's dialog, dimmed (the OS's picture) */
+static void not_found(int kind)
+{
+    view();
+    popup_dim();
+    db_blit(kind ? DBI_DSW : DBI_DSNO, 26, 52, 0, -1);
+    popup_dim();
+    db_blit(DBI_DNF, 26, 60, 0, -1);
+    dupdate();
+    key_wait_release();
+    while(1) {
+        int k = key_wait();
+        if(k == K_OK || k == K_EXE || k == K_1 || k == K_BACK || k == K_AC || k == K_HOME) break;
+    }
+    key_wait_release();
+}
+
+//--- Search lists -----------------------------------------------------------------------------
+
+static uint32_t const letter_badge[26][22] = {
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x040c08, 0x080c04, 0x081e04, 0x101e02, 0x103302, 0x103302, 0x103302, 0x107f82, 0x107f82, 0x086184, 0x086184, 0x046188, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* A */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x047f08, 0x087f84, 0x086184, 0x106182, 0x106182, 0x107f02, 0x107f02, 0x106182, 0x106182, 0x086184, 0x087f84, 0x047f08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* B */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x041f08, 0x083f84, 0x087184, 0x106002, 0x106002, 0x106002, 0x106002, 0x106002, 0x106002, 0x087184, 0x083f84, 0x041f08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* C */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x047e08, 0x087f04, 0x086384, 0x106182, 0x106182, 0x106182, 0x106182, 0x106182, 0x106182, 0x086384, 0x087f04, 0x047e08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* D */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x047f88, 0x087f84, 0x086004, 0x106002, 0x106002, 0x107f02, 0x107f02, 0x106002, 0x106002, 0x086004, 0x087f84, 0x047f88, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* E */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x047f88, 0x087f84, 0x086004, 0x106002, 0x106002, 0x107f02, 0x107f02, 0x106002, 0x106002, 0x086004, 0x086004, 0x046008, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* F */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x041f08, 0x083f84, 0x087184, 0x106002, 0x106002, 0x106782, 0x106782, 0x106182, 0x106182, 0x087184, 0x083f84, 0x041f08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* G */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x046188, 0x086184, 0x086184, 0x106182, 0x106182, 0x107f82, 0x107f82, 0x106182, 0x106182, 0x086184, 0x086184, 0x046188, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* H */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x043f08, 0x083f04, 0x080c04, 0x100c02, 0x100c02, 0x100c02, 0x100c02, 0x100c02, 0x100c02, 0x080c04, 0x083f04, 0x043f08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* I */
+    { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 }, /* J */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x046188, 0x086384, 0x086304, 0x106702, 0x106e02, 0x107c02, 0x107e02, 0x107702, 0x106302, 0x086384, 0x086184, 0x046188, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* K */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x046008, 0x086004, 0x086004, 0x106002, 0x106002, 0x106002, 0x106002, 0x106002, 0x106002, 0x086004, 0x087f84, 0x047f88, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* L */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x04c0c8, 0x08c0c4, 0x08e1c4, 0x10e1c2, 0x10f3c2, 0x10ffc2, 0x10dec2, 0x10dec2, 0x10ccc2, 0x08ccc4, 0x08ccc4, 0x04c0c8, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* M */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x046188, 0x087184, 0x087184, 0x107982, 0x107982, 0x106d82, 0x106d82, 0x106782, 0x106782, 0x086384, 0x086384, 0x046188, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* N */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x043f08, 0x087f84, 0x08e1c4, 0x10c0c2, 0x10c0c2, 0x10c0c2, 0x10c0c2, 0x10c0c2, 0x10c0c2, 0x08e1c4, 0x087f84, 0x043f08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* O */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x047f08, 0x087f84, 0x0861c4, 0x1060c2, 0x1060c2, 0x1061c2, 0x107f82, 0x107f02, 0x106002, 0x086004, 0x086004, 0x046008, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* P */
+    { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 }, /* Q */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x047f08, 0x087f84, 0x0861c4, 0x1060c2, 0x1060c2, 0x1061c2, 0x107f82, 0x107f02, 0x106182, 0x086184, 0x0860c4, 0x0460c8, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* R */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x041f08, 0x083f84, 0x087184, 0x106002, 0x107002, 0x107f02, 0x103f82, 0x100382, 0x100182, 0x086384, 0x087f04, 0x043e08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* S */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x047f88, 0x087f84, 0x080c04, 0x100c02, 0x100c02, 0x100c02, 0x100c02, 0x100c02, 0x100c02, 0x080c04, 0x080c04, 0x040c08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* T */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x046188, 0x086184, 0x086184, 0x106182, 0x106182, 0x106182, 0x106182, 0x106182, 0x106182, 0x086184, 0x087f84, 0x043f08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* U */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x046188, 0x086184, 0x086184, 0x103302, 0x103302, 0x103302, 0x101e02, 0x101e02, 0x101e02, 0x080c04, 0x080c04, 0x040c08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* V */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x04c0c8, 0x08ccc4, 0x08ccc4, 0x10dec2, 0x10dec2, 0x10dec2, 0x10f3c2, 0x10f3c2, 0x107382, 0x086184, 0x086184, 0x046188, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* W */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x046188, 0x086184, 0x083304, 0x103302, 0x101e02, 0x101e02, 0x101e02, 0x101e02, 0x103302, 0x083304, 0x086184, 0x046188, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* X */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x046188, 0x086184, 0x086184, 0x103302, 0x103302, 0x101e02, 0x101e02, 0x100c02, 0x100c02, 0x080c04, 0x080c04, 0x040c08, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* Y */
+    { 0x000000, 0x000000, 0x003f00, 0x00c0c0, 0x010020, 0x020010, 0x047f88, 0x087f84, 0x080384, 0x100702, 0x100602, 0x100e02, 0x101c02, 0x101802, 0x103802, 0x087004, 0x087f84, 0x047f88, 0x020010, 0x010020, 0x00c0c0, 0x003f00 }, /* Z */
+};
+
+static uint8_t *sorted;         /* 118 elements in A-Z order of name (0) or symbol (1) */
+
+static char const *list_key(int n, int by) { return by ? sym(n) : ename(n); }
+
+static void sort_list(int by)
+{
+    if(!sorted) sorted = malloc(118);
+    if(!sorted) return;
+    for(int i = 0; i < 118; i++) sorted[i] = (uint8_t)(i + 1);
+    for(int i = 1; i < 118; i++)        /* insertion sort: 118 items */
+        for(int j = i; j > 0 && strcmp(list_key(sorted[j - 1], by), list_key(sorted[j], by)) > 0; j--) {
+            uint8_t t = sorted[j]; sorted[j] = sorted[j - 1]; sorted[j - 1] = t;
+        }
+}
+
+static int search_list(int by)
+{
+    sort_list(by);
+    if(!sorted || !recs || !strs) return 0;
+    static char labels[118][16];
+    popitem_t *it = malloc(118 * sizeof *it);
+    if(!it) return 0;
+    for(int i = 0; i < 118; i++) {
+        char const *s = list_key(sorted[i], by);
+        int n = 0;
+        while(n < 15 && s[n] && (by == 0 || n < 4)) { labels[i][n] = s[n]; n++; }
+        labels[i][n] = 0;
+        it[i] = (popitem_t){ labels[i], NULL, 0 };
+    }
+    char const *title = by ? "Tools > Search > Symbol" : "Tools > Search > Name";
+    int sel = 0, top = 0, picked = 0;
+    bool whole = popup_whole_frame;
+    popup_whole_frame = true;
+    key_wait_release();
+    while(1) {
+        if(sel < top) top = sel;
+        if(sel >= top + 5) top = sel - 4;
+        popup_draw_top(title, it, 118, sel, top, view);
+        /* the badges: the first of each letter's, circled (not 1-9, 0, A-E) */
+        for(int k = 0; k < 5; k++) {
+            int i = top + k, y = 72 + 25 * k;
+            bool lit = i == sel;
+            drect(OS_X + 40, OS_Y + y - 2, OS_X + 63, OS_Y + y + 19, lit ? OS_BLACK : OS_WHITE);
+            char l = labels[i][0];
+            if(l < 'A' || l > 'Z' || (i > 0 && labels[i - 1][0] == l)) continue;
+            for(int r = 0; r < 22; r++) for(int b = 0; b < 24; b++)
+                if(letter_badge[l - 'A'][r] >> (23 - b) & 1)
+                    gint_vram[DWIDTH * (OS_Y + y - 2 + r) + OS_X + 40 + b] = lit ? OS_WHITE : OS_BLACK;
+        }
+        dupdate();
+        int k = key_wait();
+        if(k == K_UP) sel = (sel + 117) % 118;
+        else if(k == K_DOWN) sel = (sel + 1) % 118;
+        else if(k == K_OK || k == K_EXE || k == K_RIGHT) { picked = sorted[sel]; break; }
+        else if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS) break;
+        else {
+            char l = db_letter_of(k);
+            for(int i = 0; l && i < 118; i++) if(labels[i][0] == l) {
+                sel = i;
+                top = i > 113 ? 113 : i;
+                break;
+            }
+        }
+    }
+    popup_whole_frame = whole;
+    free(it);
+    key_wait_release();
+    return picked;
+}
+
+//--- Tools -----------------------------------------------------------------------------------------
+
+static void store_csv(char const *name)
+{
+    /* \<name>.csv: number, symbol, configuration (superscripts as UTF-8), weight */
+    char *b = malloc(118 * 64);
+    if(!b) return;
+    int o = 0;
+    for(int n = 1; n <= 118; n++) {
+        char sy[5];
+        memcpy(sy, sym(n), 4);
+        sy[4] = 0;
+        o += snprintf(b + o, 64, "%d,%s,", n, sy);
+        uint8_t const *c = config(n);
+        for(int i = 0; i < 30 && c[i]; i++) {
+            if(c[i] == 0xe5 && i + 1 < 30 && c[i + 1] >= 0xc0 && c[i + 1] <= 0xc9) {
+                static char const *const sup[10] = { "⁰", "¹", "²", "³", "⁴", "⁵",
+                                                     "⁶", "⁷", "⁸", "⁹" };
+                char const *u = sup[c[++i] - 0xc0];
+                while(*u) b[o++] = *u++;
+            }
+            else b[o++] = (char)c[i];
+        }
+        o += snprintf(b + o, 24, ",%s\r\n", weight_plain(n));
+    }
+    char path[24];
+    snprintf(path, sizeof path, "%s.csv", name);
+    if(file_write_exact(path, b, o)) popup_message("Memory ERROR", NULL, view);
+    free(b);
+}
+
+static void jump_to(int n)
+{
+    if(n >= 1 && n <= 118) cur = n;
+}
+
+static void tools(void)
+{
+    static char const *const t[5] = { "Series", "Clear", "Store", "Initialize Weight", "Search" };
+    int r = menu("Tools", t, 5, 1 | 16, view);
+    if(r == 0) {
+        static char const *const s[6] = { "Transition", "Alkali Metals", "Alkaline Earth Metal", "Halogens",
+                                          "Noble Gases", "Rare Earth" };
+        int k = menu("Tools > Series", s, 6, 0, view);
+        if(k >= 0) series = k;
+    }
+    if(r == 1) series = -1;
+    if(r == 2) {
+        char name[9];
+        if(dlg_input(2, name, 8)) store_csv(name);
+    }
+    if(r == 3) {
+        static char const *const ok[2] = { "OK", "Cancel" };
+        popup_ask_framed = true;
+        int a = popup_ask("Init All Atomic\n     Weight Data?", ok, 2, view);
+        popup_ask_framed = false;
+        if(a == 0 && wed) { memset(wed, 0, 118 * sizeof *wed); db_changed(); }
+    }
+    if(r == 4) {
+        static char const *const s[4] = { "Name", "Symbol", "Atomic No.", "Weight" };
+        int k = menu("Tools > Search", s, 4, 1 | 2, view);
+        if(k == 0 || k == 1) jump_to(search_list(k));
+        if(k == 2) {
+            char b[4];
+            if(dlg_input(0, b, 3)) { int n = atoi(b); if(n >= 1 && n <= 118) cur = n; else not_found(0); }
+        }
+        if(k == 3) {
+            char b[13];
+            if(dlg_input(1, b, 12)) {
+                double x = strtod(b, NULL), best = 0;
+                int bn = 0;
+                for(int n = 1; n <= 118; n++) {
+                    double v = strtod(weight_plain(n), NULL);
+                    if(v >= x && (!bn || v < best)) { best = v; bn = n; }
+                }
+                if(bn) cur = bn; else not_found(1);
+            }
+        }
+    }
+    key_wait_release();
+}
+
+//--- The app's loop ------------------------------------------------------------------------------
+
+static void move_main(int k)
+{
+    int r, c;
+    pos_of(cur, &r, &c);
+    if(k == K_RIGHT) {
+        if(r <= 7) cur = order_at((order_ix(cur) + 1) % 90);
+        else cur = c < 18 ? code_at(r, c + 1) : r == 8 ? 72 : 104;
+    }
+    if(k == K_LEFT) {
+        if(r <= 7) cur = order_at((order_ix(cur) + 89) % 90);
+        else cur = c > 4 ? code_at(r, c - 1) : r == 8 ? 56 : 88;
+    }
+    if(k == K_UP || k == K_DOWN) {
+        int d = k == K_DOWN ? 1 : -1;
+        for(int i = 1; i <= 9; i++) {
+            int rr = (r - 1 + d * i + 90) % 9 + 1;
+            if(code_at(rr, c)) { cur = code_at(rr, c); break; }
+        }
+    }
+}
+
+static void move_zoom(int k)
+{
+    int r, c;
+    pos_of(cur, &r, &c);
+    int ix = order_ix(cur);
+    if(k == K_RIGHT && ix < 89) cur = order_at(ix + 1);
+    if(k == K_LEFT && ix > 0) cur = order_at(ix - 1);
+    if(k == K_UP || k == K_DOWN) {
+        int d = k == K_DOWN ? 1 : -1;
+        for(int rr = r + d; rr >= 1 && rr <= 7; rr += d)
+            if(code_at(rr, c)) { cur = code_at(rr, c); break; }
+    }
+    zoom_follow(r, c);
+}
+
+static void zoom_in(void)
+{
+    int r, c;
+    pos_of(cur, &r, &c);
+    if(r >= 8) { lanscr = r - 7; view = draw_lan; return; }
+    zleft = c - 3;
+    if(zleft < 1) zleft = 1;
+    if(zleft > 12) zleft = 12;
+    ztop = r > 6 ? 2 : 1;
+    view = draw_zoom;
+}
+
+bool db_table_run(void)
+{
+    db_load();
+    find_data();
+    view = draw_table;
+    key_wait_release();
+    bool home = false;
+    while(1) {
+        view();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) { home = true; break; }
+        if(view == draw_table) {
+            if(k == K_BACK) break;
+            if(k == K_PLUS || k == K_PREVTAB) zoom_in();
+            else if(k == K_TOOLS) tools();
+            else if(k == K_OK || k == K_EXE) {
+                if(cur == LSTAR) cur = 57;
+                else if(cur == ASTAR) cur = 89;
+                else if(detail()) { home = true; break; }
+            }
+            else move_main(k);
+        }
+        else if(view == draw_zoom) {
+            if(k == K_MINUS || k == K_NEXTTAB || k == K_BACK) view = draw_table;
+            else if(k == K_OK || k == K_EXE) {
+                if(cur == LSTAR || cur == ASTAR) { lanscr = cur == LSTAR ? 1 : 2; cur = lanscr == 1 ? 57 : 89; view = draw_lan; }
+                else if(detail()) { home = true; break; }
+            }
+            else move_zoom(k);
+        }
+        else {
+            int b = lanscr == 2 ? 89 : 57, i = cur - b;
+            if(k == K_MINUS || k == K_NEXTTAB) view = draw_table;
+            else if(k == K_BACK) { cur = lanscr == 2 ? ASTAR : LSTAR; zoom_in(); }
+            else if(k == K_OK || k == K_EXE) { if(detail()) { home = true; break; } }
+            else if(k == K_RIGHT && i < 14) cur++;
+            else if(k == K_LEFT && i > 0) cur--;
+            else if(k == K_DOWN && i + 5 <= 14) cur += 5;
+            else if(k == K_UP && i >= 5) cur -= 5;
+        }
+    }
+    free(sorted);
+    sorted = NULL;
+    return home;
+}

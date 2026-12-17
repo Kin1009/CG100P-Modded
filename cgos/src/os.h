@@ -192,6 +192,7 @@ extern int popup_typed;
 extern int popup_from;
 /* popup_ask's title row: 45; Graph&Table's "Delete All?" was measured at 49 */
 extern int popup_ask_title_y;
+extern bool popup_ask_framed;
 extern bool popup_title_left;
 /* V1APPS: with popup_title_left, the title in blue and this after it in black
    (the CSV file lists' "Load \\DATA"); labels "\x04Name" and "\x05Name" draw a
@@ -207,6 +208,7 @@ void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
 /* the popup as popup_list draws it, without showing it (to put a dialog over it) */
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
+void popup_draw_top(char const *title, popitem_t const *items, int n, int sel, int top, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */
 extern void (*popup_art)(int i, int y, bool sel);
 /* For popups with their own rows (Distribution's Tail list) */

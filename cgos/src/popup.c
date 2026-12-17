@@ -197,6 +197,7 @@ bool popup_whole_frame;
 int popup_typed = -1;
 int popup_from;
 int popup_ask_title_y = 45;
+bool popup_ask_framed;          /* V1DB: popup_frame's panel with the title at 45 (Database's Init All Atomic) */
 bool popup_title_left;          /* APPS1: popup_choose's long lists: the title at the left */
 char const *popup_title_more;
 int popup_exit_key;             /* V1APPS: the key that closed popup_list (-1 returned) */   /* V1APPS: with popup_title_left, the title in blue and this after it in black ("Load" " \\DATA") */
@@ -497,6 +498,15 @@ void popup_draw(char const *title, popitem_t const *items, int n, int sel, void 
     drawing_only = was;
 }
 
+/* V1DB: popup_draw scrolled to top (Database's search lists put the found row first) */
+void popup_draw_top(char const *title, popitem_t const *items, int n, int sel, int top, void (*behind)(void))
+{
+    bool was = drawing_only;
+    drawing_only = true;
+    draw(title, items, n, sel, top, behind);
+    drawing_only = was;
+}
+
 /* Key that picks item i directly: 1-9, 0, then A-E (XTT, FRAC, SQRT, POW, x²) */
 static int pick_key(int i)
 {
@@ -599,7 +609,7 @@ static void stretched_panel(int y0, int h, int from)
 void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
 {
     /* (Graph&Table's, measured with its title row, has the whole frame) */
-    if(popup_ask_title_y != 45) popup_frame(ASK_Y, ASK_H);
+    if(popup_ask_title_y != 45 || popup_ask_framed) popup_frame(ASK_Y, ASK_H);
     else stretched_panel(ASK_Y, ASK_H, 0);
     /* V1APPS: a title of several lines ("[Mat_A.csv]\nAlready Exists\nOverwrite OK?"),
        18 apart, from 4 px lower (measured) */
