@@ -313,6 +313,7 @@ void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (ca
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
 bool cas_is_command(char const *ascii);      /* NOV1FIX3 */
+extern bool cas_show_recip;                  /* V1TRIG: sin, cos powers shown as sec, cosec, tan, cot (1/cos²x is sec(x)²) */
 extern bool cas_show_kfirst;                 /* NOV1FIX3: the next sum shown has its constant first */
 bool cas_expr_decimal(struct expr const *in, struct expr *out);   /* UX4: FORMAT: any symbolic answer's numbers as decimals */
 bool cas_line_decimal(struct expr *out);

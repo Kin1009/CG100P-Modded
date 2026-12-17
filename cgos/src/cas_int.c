@@ -100,7 +100,18 @@ static cx quad_table(cx b, cx e, int s)
     return 0;
 }
 
+/* V1TRIG: the printed standard result a trig entry of the table used (integ's Working row), @ the letter */
+static char const *trig_std;
+static cx trig_arg;
+#define TS_INT "\xe6\xbb"
+#define TS_SQ "\xe5\xc2"
+static cx table_(cx f, int s);
 static cx table(cx f, int s)
+{
+    trig_std = NULL;
+    return table_(f, s);
+}
+static cx table_(cx f, int s)
 {
     cx a;
     if(c_free_of(f, s)) return c_mul(f, c_sym(s));
@@ -118,16 +129,18 @@ static cx table(cx f, int s)
         }
         if(c_is(e, -2) && c_type(b) == C_FN && linear(c_arg(b, 0), s, &a)) {
             cx u = c_arg(b, 0);
-            if(is_fn(b, F_COS)) return c_div(c_fn(F_TAN, u), a);
-            if(is_fn(b, F_SIN)) return c_neg(c_div(c_fn(F_COS, u), c_mul(a, c_fn(F_SIN, u))));
+            if(is_fn(b, F_COS)) { trig_std = TS_INT "sec" TS_SQ "(@)d@=tan(@)"; trig_arg = u; return c_div(c_fn(F_TAN, u), a); }
+            if(is_fn(b, F_SIN)) { trig_std = TS_INT "cosec" TS_SQ "(@)d@=-cot(@)"; trig_arg = u; return c_neg(c_div(c_fn(F_COS, u), c_mul(a, c_fn(F_SIN, u)))); }
             if(is_fn(b, F_COSH)) return c_div(c_fn(F_TANH, u), a);
         }
         if(c_is(e, -1) && is_fn(b, F_COS) && linear(c_arg(b, 0), s, &a)) {   /* sec u = ln|sec u + tan u| */
             cx u = c_arg(b, 0);
+            trig_std = TS_INT "sec(@)d@=ln|sec(@)+tan(@)|"; trig_arg = u;
             return c_div(ln_abs(c_add(f, c_fn(F_TAN, u))), a);
         }
         if(c_is(e, -1) && is_fn(b, F_SIN) && linear(c_arg(b, 0), s, &a)) {   /* cosec u = -ln|cosec u + cot u| */
             cx u = c_arg(b, 0);
+            trig_std = TS_INT "cosec(@)d@=-ln|cosec(@)+cot(@)|"; trig_arg = u;
             return c_neg(c_div(ln_abs(c_add(f, c_div(c_fn(F_COS, u), c_fn(F_SIN, u)))), a));
         }
         if(c_is(e, -1) && c_type(b) == C_ADD && c_n(b) == 2) {     /* 1/(1 +- cos u) by the half angle */
@@ -149,7 +162,7 @@ static cx table(cx f, int s)
         switch(c_kind(f)) {
         case F_SIN: return c_neg(c_div(c_fn(F_COS, u), a));
         case F_COS: return c_div(c_fn(F_SIN, u), a);
-        case F_TAN: return c_neg(c_div(ln_abs(c_fn(F_COS, u)), a));
+        case F_TAN: trig_std = TS_INT "tan(@)d@=ln|sec(@)|"; trig_arg = u; return c_neg(c_div(ln_abs(c_fn(F_COS, u)), a));
         case F_SINH: return c_div(c_fn(F_COSH, u), a);
         case F_COSH: return c_div(c_fn(F_SINH, u), a);
         case F_TANH: return c_div(c_fn(F_LN, c_fn(F_COSH, u)), a);
@@ -161,8 +174,29 @@ static cx table(cx f, int s)
         cx x = c_arg(f, 0), y = c_arg(f, 1);
         if(is_fn(x, F_TAN)) { cx t = x; x = y; y = t; }
         if(is_fn(y, F_TAN) && c_type(x) == C_POW && c_is(c_arg(x, 1), -1) && is_fn(c_arg(x, 0), F_COS)
-           && !c_cmp(c_arg(c_arg(x, 0), 0), c_arg(y, 0)) && linear(c_arg(y, 0), s, &a))
+           && !c_cmp(c_arg(c_arg(x, 0), 0), c_arg(y, 0)) && linear(c_arg(y, 0), s, &a)) {
+            trig_std = TS_INT "sec(@)tan(@)d@=sec(@)"; trig_arg = c_arg(y, 0);
             return c_div(x, a);
+        }
+        /* V1TRIG: sin u/cos²u (sec u tan u), cos u/sin²u (cosec u cot u), cos u/sin u (cot u) */
+        x = c_arg(f, 0); y = c_arg(f, 1);
+        if(c_type(x) == C_POW) { cx t = x; x = y; y = t; }
+        if(c_type(y) == C_POW && c_type(c_arg(y, 0)) == C_FN && c_type(x) == C_FN && !c_cmp(c_arg(x, 0), c_arg(c_arg(y, 0), 0))
+           && linear(c_arg(x, 0), s, &a)) {
+            cx u = c_arg(x, 0), b = c_arg(y, 0);
+            if(is_fn(x, F_SIN) && is_fn(b, F_COS) && c_is(c_arg(y, 1), -2)) {
+                trig_std = TS_INT "sec(@)tan(@)d@=sec(@)"; trig_arg = u;
+                return c_div(c_pow(b, c_int(-1)), a);
+            }
+            if(is_fn(x, F_COS) && is_fn(b, F_SIN) && c_is(c_arg(y, 1), -2)) {
+                trig_std = TS_INT "cosec(@)cot(@)d@=-cosec(@)"; trig_arg = u;
+                return c_neg(c_div(c_pow(b, c_int(-1)), a));
+            }
+            if(is_fn(x, F_COS) && is_fn(b, F_SIN) && c_is(c_arg(y, 1), -1)) {
+                trig_std = TS_INT "cot(@)d@=ln|sin(@)|"; trig_arg = u;
+                return c_div(ln_abs(c_fn(F_SIN, u)), a);
+            }
+        }
     }
     return 0;
 }
@@ -264,6 +298,16 @@ static cx trig_rewrite(cx a, int s, bool *ch)
         case F_SIN: *ch = true; return c_mul(c_rat(1, 2), c_sub(ONE, c2));
         case F_COS: *ch = true; return c_mul(c_rat(1, 2), c_add(ONE, c2));
         case F_TAN: *ch = true; return c_sub(c_pow(c_fn(F_COS, u), c_int(-2)), ONE);
+        }
+    }
+    if(c_type(a) == C_MUL && c_n(a) == 2) {
+        /* V1TRIG: cot² u = cosec² u - 1 (cos² u/sin² u) */
+        cx p = c_arg(a, 0), q = c_arg(a, 1);
+        if(c_type(p) == C_POW && c_is(c_arg(p, 1), -2)) { cx t = p; p = q; q = t; }
+        if(c_type(p) == C_POW && c_is(c_arg(p, 1), 2) && is_fn(c_arg(p, 0), F_COS) && c_type(q) == C_POW && c_is(c_arg(q, 1), -2)
+           && is_fn(c_arg(q, 0), F_SIN) && !c_cmp(c_arg(c_arg(p, 0), 0), c_arg(c_arg(q, 0), 0)) && linear(c_arg(c_arg(p, 0), 0), s, &l)) {
+            *ch = true;
+            return c_sub(q, ONE);
         }
     }
     int64_t k;
@@ -552,7 +596,26 @@ static cx integ(cx f, int s)
     depth++;
     cx r = 0;
     do {
-        if((r = table(f, s))) { if(wlog) { wlog = false; cas_work("Standard integral", 0); } break; }
+        if((r = table(f, s))) {
+            if(wlog) {
+                wlog = false;
+                cas_work("Standard integral", 0);
+                if(trig_std && c_type(trig_arg) == C_SYM && c_kind(trig_arg) == s) {     /* V1TRIG: the result used, as the formula book prints it (of x itself) */
+                    char t[80], nm[3] = "\x90";
+                    int n = 0;
+                    if(s == S_THETA) strcpy(nm, "\xe6\x47");
+                    else if(s < 26) nm[0] = (char)('A' + s);
+                    else if(s == S_R) nm[0] = 'r';
+                    for(char const *p = trig_std; *p && n < (int)sizeof t - 3; p++) {
+                        if(*p == '@') for(char const *q = nm; *q && n < (int)sizeof t - 3; q++) t[n++] = *q;
+                        else t[n++] = *p;
+                    }
+                    t[n] = 0;
+                    cas_work_text("", t, NULL, 0);
+                }
+            }
+            break;
+        }
         if(c_type(f) == C_ADD) {
             if(wlog) { wlog = false; cas_work("Integrate term by term", 0); }
             int n = c_n(f);

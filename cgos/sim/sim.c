@@ -1192,6 +1192,15 @@ int main(int argc, char **argv)
                 cx av = cas_parse("Ans");
                 if(av && cas_text(av, ct, sizeof ct) > 0) fprintf(stderr, "    = %s\n", ct);
             }
+            if(getenv("SIM_WORKROWS")) {        /* V1TRIG: the Working rows as Calculate draws them (cas_show's flags) */
+                extern struct expr **cas_work_rows;
+                extern int cas_work_nrows;
+                for(int w = 0; w < cas_work_nrows; w++) {
+                    char t[600] = "";
+                    if(cas_work_rows[w]) m2_to_linear(cas_work_rows[w], t, sizeof t);
+                    fprintf(stderr, "    | %s\n", t);
+                }
+            }
             if(getenv("SIM_WORK"))              /* the Working lines too */
                 for(int w = 0; w < cas_work_n(); w++) {
                     char t[300] = "";
