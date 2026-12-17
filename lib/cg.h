@@ -225,6 +225,9 @@ int file_write(char const *name, void const *data, int size);
 /* A big file in parts: offset 0 first (creates it with size total), then the
    rest in order; even part sizes except the last. Use for files over ~64 KB. */
 int file_write_part(char const *name, int offset, void const *data, int size, int total);
+/* V1APPS2: the same with exactly total bytes (no pad byte; parts even but the last),
+   for a big file read by other programs (CSV) */
+int file_write_part_exact(char const *name, int offset, void const *data, int size, int total);
 /* Size in bytes, or an error. */
 int file_size(char const *name);
 int file_delete(char const *name);

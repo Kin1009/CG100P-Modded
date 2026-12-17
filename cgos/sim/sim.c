@@ -472,6 +472,19 @@ int file_read_part(char const *n, int offset, void *b, int size)
     fclose(f);
     return got;
 }
+/* V1APPS2: as lib/files.c's: the file is exactly total bytes (SIM_FILELOG=1: a line per part) */
+int file_write_part_exact(char const *n, int offset, void const *d, int size, int total)
+{
+    if(size < 0 || offset < 0 || total < offset + size) return -102;
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE PART %s %d %d %d\n", n, offset, size, total);
+    int rc = file_write_part(n, offset, d, size, total);
+    if(rc < 0) return rc;
+    if(offset + size == total) {
+        FILE *f = store_open(n, "r+b");
+        if(f) { fflush(f); if(ftruncate(fileno(f), total)) {} fclose(f); }
+    }
+    return 0;
+}
 int file_write_part(char const *n, int offset, void const *d, int size, int total)
 {
     (void)total;

@@ -99,3 +99,4 @@ v1hookstest 47 47
 v1graphtest 61 61
 v1trigtest 142 142
 v1appstest 247 247
+v1apps2test 25

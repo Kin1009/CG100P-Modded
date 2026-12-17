@@ -580,7 +580,13 @@ static void stretched_panel(int y0, int h, int from)
         int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
             int i = sr * ERR_W + c;
-            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, y0 + r)
+            /* V1APPS2: two pixels of the bitmap's lower right corner are white where
+               the stretched dialog's frame is black (i_over1/2, measured) */
+            if((sr == ERR_H - 3 && c == ERR_W - 5) || (sr == ERR_H - 2 && c == ERR_W - 6)) {
+                px(ERR_X + c, y0 + r, OS_BLACK);
+                continue;
+            }
+            if(sr < ERR_H - 3) { PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, y0 + r) }
             int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
             if(v == 3) v = 1;
             if(sr >= 20 && sr < ERR_H - 14 && v == 2 && c > 10 && c < ERR_W - 15) v = 1;

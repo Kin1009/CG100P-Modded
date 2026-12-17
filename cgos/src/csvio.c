@@ -135,13 +135,66 @@ void csv_number(double x, bool comma, char *out)
 
 //--- Reading ----------------------------------------------------------------------
 
-/* The end of the line from i, and where the next one starts */
-static int line_end(char const *b, int n, int i, int *next)
+/* V1APPS2: the bytes come from a buffer (csv_parse) or from the file itself, read
+   in pieces (CSV_CHUNK at a time), so a big file is never held whole in RAM: one
+   line at a time is all the parser keeps (its longest line: a 999-column row). */
+#define CSV_CHUNK 8192
+typedef struct {
+    char const *mem;            /* the bytes, or NULL: the file */
+    char const *path;
+    int size, pos;
+    char *chunk;                /* the file's bytes [c0, c0 + cn) */
+    int c0, cn;
+    char *line;
+    int lcap;
+    bool fail;
+} src_t;
+
+int csv_buf_peak;               /* the largest buffer this file asked for (the tests) */
+static void heap_log(char const *what);
+static void *buf_alloc(size_t n)
 {
-    int e = i;
-    while(e < n && b[e] != '\r' && b[e] != '\n') e++;
-    *next = e < n ? (b[e] == '\r' && e + 1 < n && b[e + 1] == '\n' ? e + 2 : e + 1) : n;
-    return e;
+    if((int)n > csv_buf_peak) csv_buf_peak = (int)n;
+    return malloc(n);
+}
+
+static int src_byte(src_t *s, int i)
+{
+    if(i >= s->size || s->fail) return -1;
+    if(s->mem) return (uint8_t)s->mem[i];
+    if(i < s->c0 || i >= s->c0 + s->cn) {
+        int k = file_read_part(s->path, i, s->chunk, CSV_CHUNK);
+        if(k <= 0) { s->fail = true; return -1; }
+        s->c0 = i;
+        s->cn = k;
+    }
+    return (uint8_t)s->chunk[i - s->c0];
+}
+
+/* The next line, without its end (CR LF, LF or CR), in s->line; false at the end */
+static bool src_line(src_t *s, int *len)
+{
+    if(s->pos >= s->size || s->fail) return false;
+    int n = 0, b;
+    while((b = src_byte(s, s->pos)) >= 0 && b != '\r' && b != '\n') {
+        if(n + 1 >= s->lcap) {
+            int cap = s->lcap ? 2 * s->lcap : 256;
+            char *p = realloc(s->line, cap);
+            if(!p) { s->fail = true; return false; }
+            if(cap > csv_buf_peak) csv_buf_peak = cap;
+            s->line = p;
+            s->lcap = cap;
+        }
+        s->line[n++] = (char)b;
+        s->pos++;
+    }
+    if(s->fail) return false;
+    if(b == '\r') { s->pos++; if(src_byte(s, s->pos) == '\n') s->pos++; }
+    else if(b == '\n') s->pos++;
+    if(!s->line && !(s->line = buf_alloc(s->lcap = 256))) { s->fail = true; return false; }
+    s->line[n] = 0;
+    *len = n;
+    return true;
 }
 
 /* The header's quoted names; false: one is not quoted */
@@ -164,60 +217,82 @@ static bool header_names(char const *b, int i, int e, int sep, csv_data_t *d)
     return true;
 }
 
-int csv_parse(char const *b, int n, int maxcols, bool subs, csv_data_t *d, int *erow, int *ecol)
+static int parse(src_t *s, int maxcols, bool subs, csv_data_t *d, int *erow, int *ecol)
 {
     int sep = sep_char();
     bool comma = dec_comma();
     memset(d, 0, sizeof *d);
     *erow = *ecol = 0;
-    int i = 0, next;
-    if(n >= 3 && (uint8_t)b[0] == 0xef && (uint8_t)b[1] == 0xbb && (uint8_t)b[2] == 0xbf) i = 3;
-    if(i < n && b[i] == '"') {
-        int e = line_end(b, n, i, &next);
+    int len;
+    s->pos = 0;
+    if(src_byte(s, 0) == 0xef && src_byte(s, 1) == 0xbb && src_byte(s, 2) == 0xbf) s->pos = 3;
+    if(src_byte(s, s->pos) == '"') {
+        if(!src_line(s, &len)) return CSV_MEMORY;
         d->header = true;
-        if(subs && !header_names(b, i, e, sep, d)) return CSV_TYPE;
-        i = next;
+        if(subs && !header_names(s->line, 0, len, sep, d)) return CSV_TYPE;
     }
     /* First the size and every cell checked, in reading order */
-    int start = i, rows = 0, cols = 0;
-    while(i < n) {
-        int e = line_end(b, n, i, &next);
+    int start = s->pos, rows = 0, cols = 0;
+    while(src_line(s, &len)) {
+        char const *b = s->line;
         if(++rows > CSV_ROWS) return CSV_SIZE;
         int seps = 0;
-        for(int k = i; k < e; k++) if(b[k] == sep) seps++;
-        int cells = seps + (e > i && b[e - 1] != sep ? 1 : 0);
-        for(int c = 0, k = i; c < cells; c++) {
+        for(int k = 0; k < len; k++) if(b[k] == sep) seps++;
+        int cells = seps + (len > 0 && b[len - 1] != sep ? 1 : 0);
+        for(int c = 0, k = 0; c < cells; c++) {
             int f = k;
-            while(f < e && b[f] != sep) f++;
+            while(f < len && b[f] != sep) f++;
             if(c >= maxcols) return CSV_SIZE;
             double v;
             if(f > k && !cell_value(b + k, f - k, comma, &v)) { *erow = rows; *ecol = c + 1; return CSV_CELL; }
             k = f + 1;
         }
         if(cells > cols) cols = cells;
-        i = next;
     }
+    if(s->fail) return CSV_MEMORY;
     if(!rows || !cols) return CSV_CELL;
     d->v = calloc((size_t)rows * cols, sizeof *d->v);
     d->len = calloc(cols, sizeof *d->len);
     if(!d->v || !d->len) { csv_free(d); return CSV_MEMORY; }
     d->rows = rows;
     d->cols = cols;
-    i = start;
+    s->pos = start;
     for(int r = 0; r < rows; r++) {
-        int e = line_end(b, n, i, &next);
-        for(int c = 0, k = i; k < e && c < cols; c++) {
+        if(!src_line(s, &len)) { csv_free(d); return CSV_MEMORY; }
+        char const *b = s->line;
+        for(int c = 0, k = 0; k < len && c < cols; c++) {
             int f = k;
-            while(f < e && b[f] != sep) f++;
+            while(f < len && b[f] != sep) f++;
             if(f > k) {
                 cell_value(b + k, f - k, comma, &d->v[r * cols + c]);
                 d->len[c] = (uint16_t)(r + 1);
             }
             k = f + 1;
         }
-        i = next;
     }
     return CSV_OK;
+}
+
+int csv_parse(char const *b, int n, int maxcols, bool subs, csv_data_t *d, int *erow, int *ecol)
+{
+    src_t s = { .mem = b, .size = n };
+    int rc = parse(&s, maxcols, subs, d, erow, ecol);
+    free(s.line);
+    return rc;
+}
+
+/* The file itself, read in pieces */
+static int parse_file(char const *path, int maxcols, bool subs, csv_data_t *d, int *erow, int *ecol)
+{
+    memset(d, 0, sizeof *d);
+    *erow = *ecol = 0;
+    src_t s = { .path = path, .size = file_size(path) };
+    if(s.size < 0) return CSV_MEMORY;
+    if(s.size && !(s.chunk = buf_alloc(CSV_CHUNK))) return CSV_MEMORY;
+    int rc = parse(&s, maxcols, subs, d, erow, ecol);
+    free(s.chunk);
+    free(s.line);
+    return rc;
 }
 
 //--- The file lists ---------------------------------------------------------------
@@ -358,17 +433,6 @@ static void show_progress(char const *name, int permille)
 
 //--- Load -------------------------------------------------------------------------
 
-static bool read_file(char const *path, char **buf, int *n)
-{
-    int size = file_size(path);
-    if(size < 0) return false;
-    *buf = malloc(size + 1);
-    if(!*buf) return false;
-    *n = size ? file_read(path, *buf, size) : 0;
-    if(*n < 0) { free(*buf); return false; }
-    return true;
-}
-
 bool csv_load(csv_data_t *d, int maxcols, bool subs, void (*behind)(void))
 {
     prog_ask = NULL;
@@ -388,14 +452,10 @@ bool csv_load(csv_data_t *d, int maxcols, bool subs, void (*behind)(void))
         if(entries[r].folder) { strcpy(folder, entries[r].name); root_sel = r; sel = 0; continue; }
         char path[2 * FILE_NAME_MAX + 2];
         snprintf(path, sizeof path, "%s%s%s", folder, folder[0] ? "\\" : "", entries[r].name);
-        char *buf;
-        int n, er, ec, rc;
+        int er, ec, rc;
         show_progress(entries[r].label + 1, 0);
-        if(!read_file(path, &buf, &n)) rc = CSV_MEMORY;
-        else {
-            rc = csv_parse(buf, n, maxcols, subs, d, &er, &ec);
-            free(buf);
-        }
+        rc = parse_file(path, maxcols, subs, d, &er, &ec);
+        heap_log("load");
         if(rc == CSV_OK) return true;
         /* (measured: over the list, the progress panel gone; but over the panel
            for a sub-name row it could not read) */
@@ -409,32 +469,83 @@ bool csv_load(csv_data_t *d, int maxcols, bool subs, void (*behind)(void))
 
 //--- Save As ----------------------------------------------------------------------
 
-static char *build(int rows, int cols, bool (*cell)(int r, int c, double *v), char const *const *subs, int *size)
+/* V1APPS2: the file is written in pieces of CSV_CHUNK bytes (even, as the OS wants
+   every part but the last), from a first pass that only counts its size: the
+   file is never held whole in RAM */
+typedef struct {
+    char const *path, *shown;
+    char *buf;
+    int n, off, total, rc;
+    bool counting;
+} out_t;
+
+static void out_flush(out_t *w)
 {
-    int sep = sep_char();
+    if(!w->n) return;
+    if(w->rc >= 0) w->rc = file_write_part_exact(w->path, w->off, w->buf, w->n, w->total);
+    w->off += w->n;
+    w->n = 0;
+    if(w->rc >= 0 && w->off < w->total) show_progress(w->shown, (int)((long long)w->off * 1000 / w->total));
+}
+
+static void out_put(out_t *w, char const *s, int n)
+{
+    if(w->counting) { w->total += n; return; }
+    while(n > 0) {
+        int k = CSV_CHUNK - w->n < n ? CSV_CHUNK - w->n : n;
+        memcpy(w->buf + w->n, s, k);
+        w->n += k;
+        s += k;
+        n -= k;
+        if(w->n == CSV_CHUNK) out_flush(w);
+    }
+}
+
+static void emit(out_t *w, int rows, int cols, bool (*cell)(int r, int c, double *v), char const *const *subs)
+{
+    char sep = (char)sep_char(), t[32];
     bool comma = dec_comma();
-    size_t cap = (size_t)rows * cols * 17 + (size_t)rows * 2 + (subs ? (size_t)cols * 12 + 2 : 0) + 1;
-    char *b = malloc(cap), *p = b;
-    if(!b) return NULL;
     if(subs) {
         for(int c = 0; c < cols; c++) {
-            if(c) *p++ = (char)sep;
-            p += sprintf(p, "\"%s\"", subs[c]);
+            if(c) out_put(w, &sep, 1);
+            out_put(w, "\"", 1);
+            out_put(w, subs[c], (int)strlen(subs[c]));
+            out_put(w, "\"", 1);
         }
-        *p++ = '\r';
-        *p++ = '\n';
+        out_put(w, "\r\n", 2);
     }
     for(int r = 0; r < rows; r++) {
         for(int c = 0; c < cols; c++) {
-            if(c) *p++ = (char)sep;
+            if(c) out_put(w, &sep, 1);
             double v;
-            if(cell(r, c, &v)) { csv_number(v, comma, p); p += strlen(p); }
+            if(cell(r, c, &v)) { csv_number(v, comma, t); out_put(w, t, (int)strlen(t)); }
         }
-        *p++ = '\r';
-        *p++ = '\n';
+        out_put(w, "\r\n", 2);
     }
-    *size = (int)(p - b);
-    return b;
+}
+
+static int write_csv(char const *path, char const *shown, int rows, int cols,
+                     bool (*cell)(int r, int c, double *v), char const *const *subs)
+{
+    out_t w = { .path = path, .shown = shown, .counting = true };
+    emit(&w, rows, cols, cell, subs);
+    w.counting = false;
+    if(!(w.buf = buf_alloc(CSV_CHUNK))) return -1;
+    emit(&w, rows, cols, cell, subs);
+    out_flush(&w);
+    free(w.buf);
+    if(w.rc < 0) file_delete(path);         /* no half-written file left behind */
+    return w.rc;
+}
+
+/* SIM_HEAPLOG=1 (the tests): the largest buffer a load or save asked for */
+static void heap_log(char const *what)
+{
+#ifdef M2_HOST
+    if(getenv("SIM_HEAPLOG")) fprintf(stderr, "CSVBUF %s %d\n", what, csv_buf_peak);
+#else
+    (void)what;
+#endif
 }
 
 bool csv_save(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
@@ -472,11 +583,9 @@ bool csv_save(char const *name, int rows, int cols, bool (*cell)(int r, int c, d
             if(popup_ask(q, ask_ok, 2, ask_behind) != 0) continue;
             prog_ask = q;
         }
-        int size;
         show_progress(shown, 0);
-        char *b = build(rows, cols, cell, subs, &size);
-        int rc = b ? file_write_exact(path, b, size) : -1;
-        free(b);
+        int rc = write_csv(path, shown, rows, cols, cell, subs);
+        heap_log("save");
         prog_permille = 1000;
         if(rc < 0) { popup_message("Memory ERROR", NULL, prog_behind); return false; }
         popup_complete("Complete!", prog_behind);

@@ -172,9 +172,7 @@ def frame_case(c):
 
 with ThreadPoolExecutor(8) as ex:
     for c, n in ex.map(frame_case, cases['frames']):
-        tol = c.get('tol', 0)
-        case('csv %s: the real OS\'s frame (%d px apart%s)' % (c['name'], n, ', %d allowed: a panel corner' % tol if tol else ''),
-             n <= tol, n)
+        case('csv %s: the real OS\'s frame (%d px apart)' % (c['name'], n), n == 0, n)
 
 
 def save_case(c):

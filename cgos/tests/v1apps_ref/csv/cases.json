@@ -1799,8 +1799,7 @@
 "OK",
 "EXE"
 ],
-"frame": "i_over1.png",
-"tol": 2
+"frame": "i_over1.png"
 },
 {
 "name": "i_over2",
@@ -1831,8 +1830,7 @@
 "EXE",
 "DOWN"
 ],
-"frame": "i_over2.png",
-"tol": 2
+"frame": "i_over2.png"
 },
 {
 "name": "i_over3",

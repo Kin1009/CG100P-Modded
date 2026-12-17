@@ -2605,10 +2605,12 @@ static void key_list(int k)
     if(k == K_CATALOG) catalog_menu();
     if(k == K_DEL) list_delete_value();
     if(k == K_AC) delete_all_lists();
-    if(k == K_EXE || k == K_OK) {
-        if(lrow >= 1) enter_cell(lrow <= n ? -1 : -2);
-        else if(lrow == 0) to_setup();          /* measured */
-    }
+    /* V1APPS2 (measured, OS 02.20 in cgemu): OK or EXE on a cell, the SUB row or a
+       list's name, with nothing typed, goes to the Setup tab, as NEXTTAB does (the
+       OS's "Select Type" popup there opens by itself only on a calculator where no
+       type was ever chosen; CG100+ starts with Calculate Summary Statistics, as
+       after a first use). A value is changed by typing over it. */
+    if(k == K_EXE || k == K_OK) to_setup();
     else if(types_something(k)) {
         if(lrow == 0) enter_sub(k);
         else enter_cell(k);

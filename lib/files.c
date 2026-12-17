@@ -445,6 +445,24 @@ int file_write_part(char const *name, int offset, void const *data, int size, in
     return rc;
 }
 
+/* V1APPS2: file_write_part with exactly total bytes (no pad byte): a big CSV
+   file written in pieces. Every part but the last must have an even size. */
+int file_write_part_exact(char const *name, int offset, void const *data, int size, int total)
+{
+    if(size < 0 || offset < 0 || total < offset + size || (size > 0 && !data))
+        return ERR_ARG;
+    uint8_t *bounce = p1_alloc(size > 0 ? size : 2);
+    if(!bounce)
+        return ERR_MEMORY;
+    if(size > 0) memcpy(bounce, data, size);
+    if(!g_job && !(g_job = p1_alloc(sizeof *g_job))) { kfree(bounce); return ERR_MEMORY; }
+    g_job->offset = offset;
+    g_job->total = total;
+    int rc = run(OP_WRITE_PART, name, bounce, size);
+    kfree(bounce);
+    return rc;
+}
+
 //--- Saves: "CGSV", length, checksum, data ---
 
 typedef struct {
