@@ -255,7 +255,12 @@ cg_protect_t cg_protect_info(void);
 #if defined(GINT_CU) && GINT_CU >= 1
 #include <gint/cu.h>
 #endif
-#if defined(GINT_CU_FLASH)
+#if defined(GINT_CU_FLASH) && defined(CG_GIAC) && CG_GIAC
+/* V1GIAC: a giac build (~4.6 MB) is over the loader's RAM limit, so it only ever runs from flash
+   (a loader without flash mode refuses it: "It's too big"). lib/tlb (CGDoom's, GPL-2.0) is then
+   not in the build at all (lib/cg100.cmake), which keeps the GPL-3 giac binary clear of it. */
+static inline bool cg_flash_mode(void) { return true; }
+#elif defined(GINT_CU_FLASH)
 static inline bool cg_flash_mode(void) { return gint_cu_flash_pages != 0; }
 #else
 static inline bool cg_flash_mode(void) { return false; }

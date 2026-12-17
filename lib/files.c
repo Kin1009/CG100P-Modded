@@ -486,6 +486,8 @@ int save_read(char const *name, void *out, int max)
 
 cg_protect_t cg_protect_info(void)
 {
+    if(cg_flash_mode())                     /* V1GIAC: no lib/tlb pinning from flash */
+        return (cg_protect_t){ .os_calls = g_os_calls };
     cg_protect_t p = {
         .pages = gtlb_stats.pages,
         .pinned = gtlb_stats.pinned,
