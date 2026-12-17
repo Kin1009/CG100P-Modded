@@ -82,6 +82,9 @@ int put_io_read(void *dst, uint32_t size)
     return 0;
 }
 void put_io_reply(char const *text) { snprintf(g_reply, sizeof g_reply, "%s", text); }
+/* V1GIAC: the file the add-in runs from in flash ("": run from RAM, as before) */
+static char const *g_running = "";
+bool put_io_running(char const *name) { return g_running[0] && !strcmp(name, g_running); }
 
 static void msg(void (*fn)(uint32_t), void const *p, uint32_t n)
 {
@@ -334,6 +337,22 @@ int main(int argc, char **argv)
         pute();
         check("a whole upload after parts that stopped: saved, PUTPART.BIN deleted", u == 0 && !strncmp(g_putlast, "put CGOS.g3a 32768 0", 20) && !find("PUTPART.BIN"), g_putlast);
     }
+
+    /* V1GIAC: run from flash (the giac build): its own file can't be saved over while it runs */
+    reset_fs(); file_write("CGOS.g3a", old, sizeof old); start();
+    g_running = "CGOS.g3a";
+    {
+        int os1 = g_os;
+        r = send_parts("CGOS.g3a", pk, pn, rn, PUT_CAP, -1);
+        check("flash: an upload of the running CGOS.g3a -> error 7 at its putb, before any data",
+            !strncmp(r, "part 0: error 7", 15), r);
+        check("flash: ... and storage untouched (the old CGOS.g3a whole, no PUTPART.BIN, no OS call)",
+            same("CGOS.g3a", old, sizeof old) && !find("PUTPART.BIN") && !find("PUTLAST.TXT") && g_os == os1, "");
+        r = send_parts("OTHER.g3a", pk, pn, rn, 200u << 10, -1);
+        snprintf(want, sizeof want, "put OTHER.g3a %u 0", rn);
+        check("flash: another file still goes in, in parts", !strcmp(r, want) && same("OTHER.g3a", raw, rn), r);
+    }
+    g_running = "";
 
     /* a second file (the real CG100+ build when there is one) */
     if(argc >= 5) {

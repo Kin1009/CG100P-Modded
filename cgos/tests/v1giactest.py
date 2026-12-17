@@ -121,6 +121,9 @@ CASES = [
      "Calculate's history saved from flash and read back after a restart (FLASH3 storage writes; giac_mem\n     # starts again at 0 with the new run, so 'not asked' is about the run after the restart)"),
     ('off-on', 'SHIFT AC wait=4000 ON wait=3000', False, 'SHIFT AC, ON: back at HOME as the normal build'),
     ('licence', 'TAN DOWN OK TOOLS DOWN EXE', False, 'System > Version > TOOLS > Licence: GPL-3.0 or later, giac (C) Parisse'),
+    ('advanced-ifactor', 'TAN UP OK OK DOWN EXE HOME ' + cmd('GIAC') + ' '.join('ALPHA ' + L[c] for c in 'IFACTOR')
+     + ' LPAR 2 POW 6 7 RIGHT MINUS 1 RPAR EXE wait=30000', True,
+     "Level Advanced: giac's own command, giac(IFACTOR(2^67-1)) = 193707721 x 761838257287"),
 ]
 if not ready:
     for name, *_ in CASES:
@@ -155,6 +158,15 @@ else:
         open(ref, 'wb').write(open(shot, 'rb').read())
     check("loader: cu-loader 0.5.15 (no flash mode) says it's too big, CG100+ does not start",
           os.path.exists(shot) and os.path.exists(ref) and same_png(shot, ref), log[-300:])
+# --- 3b. a cable upload can't save over the running file (lib/putrecv.c error 7; puttest has its cases) ------
+rc = open(os.path.join(ROOT, 'cgos', 'src', 'rigcfg.c')).read()
+rm = open(os.path.join(ROOT, 'lib', 'remote.c')).read()
+check('upload: CG100+ names its own file CGOS.g3a (rigcfg.c), remote.c refuses it only in flash mode',
+      'char const cg_app_file[] = "CGOS.g3a";' in rc and 'if(!cg_flash_mode() || !cg_app_file[0])' in rm
+      and 'bool put_io_running(char const *name)' in rm)
+check('upload: the giac build has the check linked in (_put_io_running, _cg_app_file)',
+      ' _put_io_running' in syms and ' _cg_app_file' in syms, 'no ELF' if not syms else '')
+
 # --- 4. the licence notice (sim): a giac build shows it as a second Tools item of Version, with the extras only ----
 SIMG, SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim-giac'), os.path.join(HERE, '..', 'sim', 'build', 'sim')
 def drawn(sim, keys, **kw):
