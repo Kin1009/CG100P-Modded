@@ -13,7 +13,7 @@ int cudb_char_len(char const *s)
     return (c == 0x7f || (c >= 0xe5 && c <= 0xe7)) && s[1] ? 2 : 1;
 }
 
-/* a code point -> Casio's character (1 or 2 bytes in out), 0 if the fonts lack it */
+/* a code point -> Casio's character (1 to 3 bytes in out), 0 if the fonts lack it */
 static int casio_of(uint32_t u, char *out)
 {
     static struct { uint16_t u; uint16_t c; } const map[] = {
@@ -23,6 +23,21 @@ static int casio_of(uint32_t u, char *out)
         { 0x2264, 0x10 }, { 0x2265, 0x12 }, { 0x2260, 0x11 },       /* ≤ ≥ ≠ */
     };
     if(u >= 32 && u < 127) { out[0] = (char)u; return 1; }
+    /* V1INST: what Word and Notepad put in ordinary text, as the nearest ASCII (the fonts have none of it) */
+    static struct { uint16_t u; char s[4]; } const plain[] = {
+        { 0xa0, " " }, { 0x2009, " " }, { 0x202f, " " },                                  /* no-break and thin spaces */
+        { 0x2010, "-" }, { 0x2011, "-" }, { 0x2012, "-" }, { 0x2013, "-" }, { 0x2014, "-" }, { 0x2015, "-" },
+        { 0x2212, "-" },                                                                  /* dashes, the minus sign */
+        { 0x2018, "'" }, { 0x2019, "'" }, { 0x201a, "'" }, { 0x201b, "'" }, { 0x2032, "'" }, /* single quotes, prime */
+        { 0x201c, "\"" }, { 0x201d, "\"" }, { 0x201e, "\"" }, { 0x201f, "\"" }, { 0x2033, "\"" },
+        { 0xab, "\"" }, { 0xbb, "\"" },                                                    /* double quotes */
+        { 0x2026, "..." }, { 0x2022, "*" }, { 0xb7, "*" },                                 /* ellipsis, bullets */
+    };
+    for(unsigned i = 0; i < sizeof plain / sizeof *plain; i++) if(plain[i].u == u) {
+        int k = (int)strlen(plain[i].s);
+        memcpy(out, plain[i].s, k);
+        return k;
+    }
     for(unsigned i = 0; i < sizeof map / sizeof *map; i++) if(map[i].u == u) {
         if(map[i].c > 0xff) { out[0] = (char)(map[i].c >> 8); out[1] = (char)map[i].c; return 2; }
         out[0] = (char)map[i].c;
@@ -61,7 +76,7 @@ int cudb_text(char const *s, int n, char *out, int size)
     while(i < n) {
         int len;
         int32_t u = utf8((uint8_t const *)s + i, n - i, &len);
-        char c[2];
+        char c[4];
         int k;
         if(u == '\t') { if(o + 4 >= size) break; memcpy(out + o, "    ", 4); o += 4; i += len; continue; }
         k = u < 0 ? 0 : casio_of((uint32_t)u, c);
