@@ -1205,6 +1205,10 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    if(argc > 3 && !strcmp(argv[1], "--cudb-fuzz")) {       /* V1DB: the My files readers on broken files */
+        int cudb_fuzz(uint32_t seed, int count);
+        return cudb_fuzz((uint32_t)strtoul(argv[2], NULL, 10), atoi(argv[3]));
+    }
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"
            "@real" "@abi" set modes, "@A=expr" a variable. Prints
