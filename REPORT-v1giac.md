@@ -2,7 +2,7 @@
 
 Branch `v1giac` (from main, main merged in again at 651087cf as inbox-v1giac.md asked).
 The giac build is built as the real 1.0.0 CG100+ (Sayer, inbox 17 Dec 02:00), not a side build.
-CG100+ with giac, built by `tools/build-giac.sh`, is 4,700,780 B. It is too big to copy to RAM, so it runs from flash
+CG100+ with giac, built by `tools/build-giac.sh`, is 4,700,776 B. It is too big to copy to RAM, so it runs from flash
 through Criftal's loader (cu-loader flash3) and gint-cu's flash mode. In the emulator, running Casio's OS 02.20 with the
 15 MB storage unlock, it starts, answers what giac adds, saves, powers off and on, and restarts. Every Casio screen and
 daily screen looks exactly as in the normal build. Four things that only a giac build has, or that the giac toolchain
@@ -18,8 +18,8 @@ brought, were wrong and are fixed: items 1-4.
 | check | result |
 |---|---|
 | `cd cgos && tests/run.sh` | **ALL AT BASELINE**, 97 suites (puttest 20 -> 23, v1giactest new: 50) |
-| calculator build, `./build.sh cgos` (cgdoom toolchain) | 0 errors, CGOS.g3a 1,610,360 B (no giac in it, under 2 MiB) |
-| the 1.0.0 giac build, `tools/build-giac.sh` | 0 errors, cgos/CGOS-giac.g3a 4,700,780 B |
+| calculator build, `./build.sh cgos` (cgdoom toolchain) | 0 errors, CGOS.g3a 1,610,356 B (no giac in it, under 2 MiB) |
+| the 1.0.0 giac build, `tools/build-giac.sh` | 0 errors, cgos/CGOS-giac.g3a 4,700,776 B |
 | v1giactest (emulator: the giac build itself on OS 02.20 + storage unlock + flash3) | 50 of 50 |
 | every screen suite run on sim-giac instead of sim | all at baseline except what the Level row and giac's own answers change (section B) |
 
@@ -166,7 +166,7 @@ its frames are sampled at slightly different moments.
 
 | | normal build (RAM) | giac build (flash) |
 |---|---|---|
-| file | 1,610,360 B | 4,700,780 B (RAM limit 3,604,480 B; under CG_ROM_MIB 8) |
+| file | 1,610,356 B | 4,700,776 B (RAM limit 3,604,480 B; under CG_ROM_MIB 8) |
 | .text / .rodata | 1,205,952 / 369,316 B | 4,081,228 / 583,256 B |
 | static RAM (.data + .bss, gint's 512 KiB area) | 307,808 B | **494,160 B: 30 KB left** |
 | startup, EXE in the Add-ins grid to HOME settled (`tests/v1giacmeasure.py`) | 290 ms | 290 ms |
