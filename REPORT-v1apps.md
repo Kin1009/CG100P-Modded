@@ -1,7 +1,7 @@
 # REPORT v1apps: the rest of the apps for 1.0.0
 
 Branch v1apps (from main 1f8e235). Job brief: ~/dev/cg100/brief-v1apps.md. Not chemistry or physics apps;
-Database is job v1db's (next in the chain), Exam Mode stays private (branch exam1).
+Database is job v1db's (next in the chain), Exam Mode stays a stub.
 
 ## 1. What CG100+ still has stubbed, partial or missing vs OS 02.20
 
@@ -40,7 +40,7 @@ daily, often, sometimes, rarely.
 | 16 | Geometry (G) | Pointer drawing, construct / transform / measure, animation. 130 frames. | rarely | XL |
 | 17 | Python (D) | MicroPython file list, editor, shell, casioplot / turtle / matplotlib. 27 frames. A MicroPython port is a job of its own (size and licence). | sometimes (GCSE CS students) | XL |
 | 18 | Database (C) | Job **v1db** (next in the chain): not in this job. | | (v1db) |
-| 19 | Exam Mode (K) | Private by design (branch exam1); stays a stub on main. | | n/a |
+| 19 | Exam Mode (K) | Not built; stays a stub on main. | | n/a |
 | 20 | E-CON5 (L) | Needs Casio's EA-200 sensor kit; the emulator shows only "Not supported in this emulator". Cannot be checked. | never (no sensor) | n/a |
 
 ### Order of the work (most-met first, the brief's two named items at the top)

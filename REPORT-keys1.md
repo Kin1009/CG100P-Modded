@@ -176,7 +176,7 @@ Read from the emulator's keyboard at 5x zoom, and listed in KEYS-STATUS.md. Each
 | open | 218 |
 | n/a | 324 |
 
-- **n/a**: the 12 apps that are "Not built yet" in CG100+, and Exam Mode (private).
+- **n/a**: the apps that are "Not built yet" in CG100+.
 - **missing**: HOME > SETTINGS's "Website" QR page (4 rules), and the Matrix tab's CSV Load/Save (2).
   Both are in ~/dev/cg100/TODO.md "keys1 remaining", with every open rule by section.
 

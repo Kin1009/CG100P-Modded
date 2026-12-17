@@ -123,7 +123,7 @@ os_backlight is 0.
 
 ## 5. How it was checked (tests/pwr1test.py, 88 checks, in run.sh)
 
-These use the stock images from cu-loader's testdata, as examtest does.
+These use the stock images from cu-loader's testdata, as the other stock-image tests do.
 
 **lib (27, with the check that the images are there): lib/power.c compiled on the host with -Wall -Werror and run
 on the images.**

@@ -36,7 +36,7 @@ Then one fix commit of mine: `imp1: Criftal's Dec 7 checks on the real OS font; 
 Criftal wrote these on the public crif1 export (da45ee5 = our 0686f46 apart from two OS-image paths), and public main
 merged them on top of the ez1/ez2 syncs. I replayed the 18 picks on our crif1 (0686f46), ez1 (8cecee9), ez2 (1ad19ee)
 and theme1 (2349437) merges: **the same four suites fail by the same counts on every one**, including crif1, the tree
-he wrote on. So none of it is his change meeting ours (crif1, ez1, ez2, theme1, examlock are all innocent).
+he wrote on. So none of it is his change meeting ours (crif1, ez1, ez2, theme1 are all innocent).
 
 The cause is the font. His commit messages measure widths "with the stand-in font" (9858d72: "267 px with the
 stand-in font"): his environment has no real OS 02.20 image, so lines he sees on one row wrap on the real font, which

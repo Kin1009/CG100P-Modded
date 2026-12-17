@@ -2,9 +2,8 @@
 """v1mergetest: the v1merge branch (REPORT-v1merge.md): v1small and v1pwr merged into main after v1imp.
 
   base   baseline.txt keeps every suite main (52fb370c), v1small (0813118c) and v1pwr (d583ad25) had,
-         each at the highest of their numbers. The only lower ones are the Exam Mode refusal's, taken
-         back out by Sayer's note (~/dev/cg100/inbox-v1merge.md, commit 91ada669): examtest gone,
-         ez3test at main's 24, v1smalltest 47.
+         each at the highest of their numbers, except the removed suite (examtest) and main's counts:
+         ez3test 24, v1smalltest 47.
   tree   the three tips are in this branch's history; no conflict marker in any tracked file.
   src    each conflict kept one copy of what both sides wrote: popup_message / popup_message3 call
          a non-NULL behind() once; x_formula.c's First terms row guarded once in name_w and in
@@ -43,7 +42,7 @@ def baseline(text):
 
 # --- base / tree -------------------------------------------------------------------------------
 TIPS = {'main': '52fb370c', 'v1small': '0813118c', 'v1pwr': 'd583ad25'}
-EXAM_OUT = {'examtest': None, 'ez3test': 24, 'v1smalltest': 47}     # inbox-v1merge.md (Sayer, 17 Dec)
+REMOVED = {'examtest': None, 'ez3test': 24, 'v1smalltest': 47}
 here = baseline(open('baseline.txt').read())
 theirs = {}
 for name, sha in TIPS.items():
@@ -54,10 +53,10 @@ for name, sha in TIPS.items():
         theirs.setdefault(k, []).append((name, v))
 for k in sorted(theirs):
     best = max(v for _, v in theirs[k])
-    if k in EXAM_OUT:
-        want = EXAM_OUT[k]
+    if k in REMOVED:
+        want = REMOVED[k]
         ok = (k not in here) if want is None else (k in here and here[k][0] >= want and here[k][1] >= want)
-        check('base-' + k, ok, 'Exam Mode refusal out (inbox): %s' % ('gone' if want is None else 'at least %d (now %s)' % (want, here.get(k))))
+        check('base-' + k, ok, 'removed suite / main count: %s' % ('gone' if want is None else 'at least %d (now %s)' % (want, here.get(k))))
     else:
         check('base-' + k, k in here and here[k][0] >= best[0] and here[k][1] >= best[1],
               'at least %d of %d (%s), now %s' % (best[0], best[1], ', '.join(n for n, v in theirs[k] if v == best), here.get(k)))

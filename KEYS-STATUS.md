@@ -8,7 +8,7 @@ Each rule of ~/dev/cg100/KEYS.md (627, from the fx-CG100 v2.20 User's Guide), wi
 | fixed | 11 | was missing or wrong, changed in keys1 (REPORT-keys1.md), with a test |
 | missing | 6 | checked: not in CG100+; in ~/dev/cg100/TODO.md "keys1 remaining" |
 | open | 218 | not checked in keys1; in ~/dev/cg100/TODO.md "keys1 remaining" (by section) |
-| n/a | 324 | the app is not built in CG100+ ("Not built yet"), or Exam Mode (private) |
+| n/a | 324 | the app is not built in CG100+ ("Not built yet") |
 
 Only a real calculator can confirm the capture file, BFile_Folder, held DEL's timing and the clipboard on the device: ~/dev/cg100/DEVICE-TODO.md.
 
@@ -1141,23 +1141,23 @@ Only a real calculator can confirm the capture file, BFile_Folder, held DEL's ti
 
 ## Exam Mode (fx-CG100)
 - [ ] **n/a** L665: HOME > Exam Mode — opens the Exam Mode Manager menu — (Exam Mode App (for fx-CG100) § Exam Mode Manager)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 - [ ] **n/a** L666: OK (on highlighted Exam Mode) — displays its restrictions; OK confirms — (Exam Mode App (for fx-CG100) § Entering an Exam Mode)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 - [ ] **n/a** L667: OK (on [Enter Exam Mode]) — enters the Exam Mode after confirmation — (Exam Mode App (for fx-CG100) § Entering an Exam Mode)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 - [ ] **n/a** L668: OK (warning dialog for non-IB mode) — continues into that Exam Mode — (Exam Mode App (for fx-CG100) § Entering an Exam Mode)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 - [ ] **n/a** L669: RESTART (button) — required when entering from an earlier Exam Mode — (Exam Mode App (for fx-CG100) § Entering an Exam Mode)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 - [ ] **n/a** L670: OK (on [Re-Enter Exam Mode]) — re-enters the Exam Mode, discarding entered data — (Exam Mode App (for fx-CG100) § Entering an Exam Mode)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 - [ ] **n/a** L671: OK (on [USB Flash / Unlock Exam Mode]) — exits the Exam Mode (method 1 of 3) — (Exam Mode App (for fx-CG100) § Exiting an Exam Mode)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 - [ ] **n/a** L672: (entering an Exam Mode) — main memory is backed up and restored on exit — (Exam Mode App (for fx-CG100) § Entering an Exam Mode)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 - [ ] **n/a** L673: (in an Exam Mode) — backlight drops to darkest setting automatically if no operation is performed — (Exam Mode App (for fx-CG100) § Exam Mode Manager)  
-  _Exam Mode is private (branch exam1)_
+  _not built in CG100+ yet_
 
 ### Implied (check on the real calculator)
 

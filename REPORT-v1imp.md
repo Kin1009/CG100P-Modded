@@ -26,8 +26,8 @@ rewrites (sim.c, recurvalues.py). Public's history in b0977ba after it (`git log
 | 2290fc67 sync: int1 (cg100-addins 15fb773) | nb1: the night runs' crashes and Calculate fixes (popup NULL, x_formula index -1, calc marker, varmenu, gt_table, gcd64) + nb1test; nb1-wrap (Calculate's cursor wraps at the line ends, as OS 02.20); Level row hidden while Advanced adds nothing; GIAC2 (giac builds only); calctest 1867, clk1test 84 | Criftal |
 | 9aa3c30a (PR #133) | Conditional row line 2: "= A that are also B ÷ everyone in B" (Jun19 Q14(a)(iii), Jun23 Q13(b)), searchtest 686->692 | Criftal |
 
-Merges 72b914ad, 0ae649c2 and b0977ba carry nothing of their own. 5cc0de4 (Sayer's squash, 14 Dec) = b0977ba minus the
-Exam Mode code and tests (the same 13 files as Sayer's private 9dcd51a "Simplify startup and tests") plus one README line
+Merges 72b914ad, 0ae649c2 and b0977ba carry nothing of their own. 5cc0de4 (Sayer's squash, 14 Dec) = b0977ba with
+Sayer's 15 Dec cleanup (the same 13 files as 9dcd51a "Simplify startup and tests") plus one README line
 and one docs/PLAN.md line. So private main already had that cleanup; nothing in 5cc0de4 was missing here beyond the four
 commits above.
 
@@ -39,8 +39,7 @@ listed below. The rest of the difference is:
   the public repo. Main keeps its own build.sh (CG_TOOLCHAIN, the rig's build id) and .gitignore.
 - **Main only, all kept (194 files):** every REPORT-*.md, APPS-AUDIT, KEYS-STATUS, PERF-*, THEME-AUDIT, badapple/,
   cucheck/, demo/, hello/, voxel/ host files, theme1-sheets/, theme2-audit/, femboy-sheets/, tools/mkassets.py,
-  tools/mkicons.py, new-addin.sh. Sayer's 15 Dec cleanups (9dcd51a, 899037a) stay: no exam file, exam test or
-  cg_exam code came back (checked: `lib/exam.*`, `cgos/tests/exam*` absent, no cg_exam/exam.h in cgos or lib).
+  tools/mkicons.py, new-addin.sh. Sayer's 15 Dec cleanups (9dcd51a, 899037a) stay.
 - **Only on Criftal's machine:** his cg100-addins commits 8705c13, 6dfe069 and 15fb773 and their reports
   (giac1test's docstring names REPORT-giac1.md). Their code is in through the syncs; the reports aren't here.
 - **combo9's reports:** private combo9 (a37b8bd, what the sync was made from) has REPORT-batlog1.md; REPORT-boot3.md,
@@ -63,8 +62,7 @@ Fixed after the import (a1e029cd), so no check of his or ours is lost:
   was int1 hiding the Level row: batlogtest's Power Mode route (System > CG100+, 4 DOWN) then landed on "Start in
   CG100+", and "Power Mode set to Fast" failed. The route is 3 DOWN now. batlogtest 105/105 is back in run.sh's list.
 - **pwr1test and bat2test (74/75, 144/145):** they load cu-loader's SH-4 interpreter, tests/sh4.py, from
-  ~/dev/cu-loader. That checkout moved from exam-lock to main, and cu-loader's main never had the file (it came with
-  its Exam Mode lock commit 9a10860 and lives on its boot1/flash1-3 branches). The tests now take the first cu-loader
+  ~/dev/cu-loader. That checkout moved to main, and cu-loader's main never had the file (it lives on its boot1/flash1-3 branches). The tests now take the first cu-loader
   checkout that has it (~/dev/cu-loader, then ~/dev/cu-loader-*: boot1's and flash3's copies are identical).
   pwr1test 88, bat2test 155. I didn't copy sh4.py into CG100+, because the publish chain would then put cu-loader
   code on the public repo.

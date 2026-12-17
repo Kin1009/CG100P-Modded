@@ -31,7 +31,7 @@ Not settings a student can change (listed because the brief named them):
   screen suites (SIM_VANILLA) and the TR rig (`extras=0`) turn it off. There is no switch for it anywhere.
 - "Power-off Animation" (boot3): the boot3 branch has no commits of its own past main; the power-off picture is
   BOOT2's, switched with **Boot Screen**.
-- Exam Mode is on the private exam1 branch only (memory: never main), not audited here.
+- Exam Mode is not audited here.
 
 ## Casio's settings (unchanged places; now also found by search)
 

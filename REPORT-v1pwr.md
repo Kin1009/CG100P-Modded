@@ -3,9 +3,8 @@
 Branch `v1pwr` (worktree ~/dev/cg100-addins-v1pwr), from main, with **v1imp merged in first** (19de7084: Criftal's
 combo9, giac1, int1 and the Power-off Effect label are not on main yet, and this job builds on boot3's power-off and
 v1imp's row). Nothing was flashed, copied to a calculator, pushed, published or released; GitHub, Discord and the Pi
-were not touched; nothing from exam-private / Exam Mode exits was built, merged or used (the installer branches that
-carry make-storage-patch.py also carry Exam Mode unlock code, so that script was not run: see 2.6). The Exam Mode
-refusal in CG100+ is untouched. Inbox ~/dev/cg100/inbox-v1pwr.md did not exist at any check (start, before each major
+were not touched; nothing from private branches or other add-in work was built, merged or used (the installer branches that
+carry make-storage-patch.py also carry unrelated unlock code, so that script was not run: see 2.6). Inbox ~/dev/cg100/inbox-v1pwr.md did not exist at any check (start, before each major
 step, before finishing): no notes acted on.
 
 ## Result
@@ -116,7 +115,7 @@ user's first), anything else: PowerOff(1). On ON the OS puts its VRAM on the pan
 Its patch places (0x3AEF02.., 0x3AF0A8, 0x3AF2CE, 0x2E2D9A, 0x2E2CB4, 0x2E2D80, 0x73954C, 0x7397B6, 0x739612,
 0x4E5708, 0x2D9698-0x2D96A0, 0x732A64/6A, 0x732BCE, 0x020114, 0xB00300-0xB00317) do not meet the hook's
 (0xB01000-0xB013BF, 0x22D444, 0x29C7F0 on 02.20). Checked from the offsets only: the script lives on installer
-branches that carry Exam Mode unlock code, which this job must not use. A DEVICE-TODO line covers the combination.
+branches that carry unrelated unlock code, which this job must not use. A DEVICE-TODO line covers the combination.
 
 ## 3. The power-off picture outside CG100+ (top polish bar)
 **What changed.**

@@ -54,8 +54,8 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 CU = os.path.expanduser('~/dev/cu-loader')
 sys.path.insert(0, HERE)
-# V1IMP: cu-loader's main has no tests/sh4.py (it came with its Exam Mode lock commit and is on its boot1
-# and flash branches): the first cu-loader checkout that has it
+# V1IMP: cu-loader's main has no tests/sh4.py (it is on its boot1 and flash branches): the first cu-loader
+# checkout that has it
 SH4 = next((d for d in [os.path.join(CU, 'tests')] + sorted(glob.glob(os.path.expanduser('~/dev/cu-loader-*/tests')))
             if os.path.exists(os.path.join(d, 'sh4.py'))), os.path.join(CU, 'tests'))
 sys.path.insert(0, SH4)

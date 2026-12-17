@@ -3,7 +3,7 @@
 
 On the calculator CG100+ now calls the OS's own PowerOff (lib/power.c) through a
 world switch; the simulator cannot run the OS, so most of this test looks at the
-stock OS images themselves (cu-loader's testdata, as examtest does):
+stock OS images themselves (cu-loader's testdata, as the other stock-image tests do):
   lib    lib/power.c's cg_power_off_addr() compiled on the host and run on the
          stock and the Casio Unlocked images: the right address for 02.20 and
          02.00 only, 0 for any other version or API, and 0 when any byte of the

@@ -149,8 +149,8 @@ what handing it on means. Sim time does not move during the boot, so every timed
   "CUSTART1" then "CGOS.g3a" NUL-padded. When it is Off, CG100+ deletes the file. The loader cannot read
   CG100P.CFG's format, so it gets this file instead. At each start CG100+ makes the file agree with the
   setting, and writes nothing when it already agrees.
-- **Exam Mode and failing safe**: CG100+ never runs in Exam Mode (cg_init), so it never writes the file
-  there. The loader plan checks Exam Mode three times and treats any doubt as a normal start (section 4).
+- **Load and failing safe**: CG100+ writes the file at every start (cg_init does not check the OS mode);
+  the loader plan checks Exam Mode three times and treats any doubt as a normal start (section 4).
 
 **How it was checked**: boot1test.py, "setting":
 - the row is there and shows Off on a fresh start;

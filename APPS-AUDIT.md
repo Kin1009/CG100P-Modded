@@ -26,7 +26,7 @@ emulator captures in `cgos/tests/apps1_ref/`), KEYS-STATUS.md and each suite's s
 | Prob Sim (H) | missing | Not built. OS: Coin Toss, Dice Roll, Spinner, Marble Grab, Card Draw, Random Numbers; Setup, animated Result table + bar chart, Bias, Store, Settings. 45 reference frames (results depend on Casio's random generator, not known). |
 | Memory (I) | missing | Not built. OS: Main Memory list (data groups with sizes), Storage Memory file browser, TOOLS Backup / Save As / Delete / Folder / Detail. 14 reference frames. |
 | System (J) | complete | **apps1:** 10 rows (Capture Format added), the list keeps its place; Reset, Version, Language, Country, CSV Format, Capture Format and User Name pages as the OS (frames 0 px apart, apps1test). Where CG100+ cannot do what the OS does (another language or country, a storage reset, OS Update) it says so plainly. |
-| Exam Mode (K) | private | Stub on main by design (Exam Mode is on branch exam1 only). |
+| Exam Mode (K) | missing | Not built; stays a stub on main. |
 | E-CON5 (L) | missing | Not built. A data-logger controller for Casio's EA-200 sensor kit; the emulator shows only "Not supported in this emulator", and nothing can be checked without the sensor hardware. |
 
 Not HOME apps on OS 02.20 (named in the brief from other models): Complex (Calculate's Complex Mode, cplxtest

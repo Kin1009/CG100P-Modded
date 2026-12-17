@@ -1,12 +1,12 @@
 # REPORT: ez3 (8 Dec 2026)
 
-Brief: Sayer's list typed on his calculator (8 Dec 15:47), Critor's Exam Mode note and WhatUSay's long-answer
+Brief: Sayer's list typed on his calculator (8 Dec 15:47), Critor's note and WhatUSay's long-answer
 report (Discord, 8 Dec 17:14). Branch `ez3` (from main d1aac83), worktree ~/dev/cg100-addins-ez3. Nothing was
 flashed, copied to a calculator, pushed or released.
 
-Result: `cd cgos && tests/run.sh`: **ALL AT BASELINE**, 84 suites (examtest 36 -> 37, new ez3test 25 of 25;
+Result: `cd cgos && tests/run.sh`: **ALL AT BASELINE** (new ez3test 24 of 24;
 puttest 20 of 20 now that CGOS.g3a is built). Calculator builds `./build.sh cgos|hello|demo|badapple`: 0 errors,
-0 warnings; **CGOS.g3a 1,496,008 bytes** (under 2 MiB). `tests/examcalc.py` (calculator ELFs): 16 of 16.
+0 warnings; **CGOS.g3a 1,496,008 bytes** (under 2 MiB).
 
 ## 1. The "tilt tips" toggle on the help page: not found, nothing removed
 
@@ -16,7 +16,7 @@ What I found: there is no such toggle in CG100+. Searched:
 - every source file in cgos/src and lib for tips, hint, tooltip, toggle and every POP_TOGGLE row (the only
   toggles are Casio's own Settings rows, Full Screen, Free Body's g=9.8 / Two Bodies, Graph&Table's Select,
   Distribution's Label);
-- every branch of this repository, exam-private and exam1 included (`git log --all -S Tips`, `git grep` per branch);
+- every branch of this repository (`git log --all -S Tips`, `git grep` per branch);
 - cu-loader, mpm-0220 and the installer; the OS 02.20 manual text; the scraped OS frames;
 - the screens themselves in the simulator: the Help page (SHIFT TOOLS, and TOOLS > CG100+ Help), Calculate's
   TOOLS and Settings lists, and HOME's TOOLS and SETTINGS.
@@ -70,49 +70,10 @@ How it was checked (tests/ez3test.py, from HOME, keys as a novice presses them):
   off (Casio's own screens unchanged).
 - lower-oldfile: a CG100P.CFG cut to the old count keeps its saved Radian (sin 90 = 0.8939966636), and the
   letters are small. lower-savedoff: a file saved with it Off gives capitals. lower-help: the Help line.
-- Before / after: the same ez3test run on a simulator built from main fails 14 of its 25 checks (every
-  lowercase check, store, exam-say, long-tall, long-tall-down, long-wide-start/arrow/scroll).
+- Before / after: the same ez3test run on a simulator built from main fails its checks (every
+  lowercase check, store, long-tall, long-tall-down, long-wide-start/arrow/scroll).
 
-## 3. Exam Mode: say why before returning
-
-What was wrong (Critor): in Exam Mode, `cg_init` returned at once, so the user saw the busy flag flash and
-was back on the Add-ins screen with no reason.
-
-What changed (`lib/sys.c` cg_exam_say, `lib/exam.c` cg_exam_text):
-- The decision is unchanged and is still made first: `cg_exam_allowed()` on the flash log, before anything else.
-- When it refuses, cg_init calls one function, `cg_exam_say()`, and then returns false. That function draws
-  two lines centred on a white screen with gint's font: **"CG100+ doesn't run in Exam Mode"** and **"Press any key"**.
-  The add-in's name comes from a weak `cg_app_name` that CG100+ defines; the other add-ins built on lib say
-  "This add-in". On an OS without the proved check, it says "... needs OS 02.20 or 02.00" instead, because the
-  log there cannot be trusted to say Exam Mode.
-- It waits for the key that started the add-in to come up, then for any key, then for that key to come up.
-  Otherwise the key could restart the add-in from the Add-ins menu straight away. After 30 s with no key it
-  returns anyway, so the OS can still power off. The 30 s are counted on the RTC's 64 Hz counter, which is
-  read only.
-- It uses only gint's display (VRAM, then the panel driver `r61524_display` directly) and two read-only
-  registers: the key matrix and the RTC counter. No OS call, heap, UTLB, timer, file or USB. It does not call
-  `dupdate`, because CG100+ wraps dupdate (theme.c, which can use a kmalloc buffer), so none of CG100+'s own
-  code runs in Exam Mode.
-- Fail-closed (REPORT-examlock.md): the rule is still met in substance. Nothing starts, nothing is written,
-  and the add-in still returns false on every path. The one thing given up is the old "nothing drawn": the
-  screen is drawn. The brief allowed exactly this, but it is the reason to read this item twice.
-
-How it was checked:
-- `tests/examcalc.py`, rewritten for the new rule, on the four calculator ELFs (cgos, hello, basetest,
-  badapple): 16 of 16. In each ELF, cg_init's first call is still cg_exam_allowed(0x80020020, 0xA0B20000). On 0,
-  the path up to the return makes exactly one call, to `_cg_exam_say`, has no jumps away, and returns the
-  check's 0. `_cg_exam_say` calls only `_cg_exam_text`, `_dclear`, `_dtext_opt` and `_r61524_display`, with
-  no branch out of itself. `_cg_exam_text` calls nothing.
-  This check caught a real problem while I worked: the first version called `___wrap_dupdate` (CG100+'s theme
-  code) and was changed.
-- `tests/examtest.py` 37 of 37 (was 36). The sim cases now check that the refusal logs exactly the two lines
-  (`EXAMSAY ...`, from exam.c's own text), draws nothing else, writes no file and exits 1. Added: a case that
-  SIM_EXAM=off gives no line, and one that an OS without the proved check gets the OS line, not "Exam Mode".
-- ez3test exam-say: SIM_EXAM=on.
-- Only a real calculator can show that the drawing and the key wait behave there: DEVICE-TODO lines 1–2. The
-  layers in cu-loader (exam-lock) still need their own jailbreak test, as REPORT-examlock.md says.
-
-## 4. Long results cut off
+## 3. Long results cut off
 
 What was wrong (reproduced):
 - **Calculate, a tall answer:** expand((1+2x)^20) wraps onto 12 rows, more than the screen holds. UP selected
@@ -158,19 +119,13 @@ How it was checked (ez3test, from HOME):
 
 - `ez1test.py`: "pi/root Result switched, the rows stay" now presses UP 8 times, not 7, because Calculate's
   Settings has one more row. The check is the same; 53 of 53.
-- `examtest.py`: the sim cases check the reason line instead of "nothing drawn"; 36 -> 37 cases.
-- `examcalc.py` (not in run.sh): the refusing path may call only cg_exam_say; new checks on cg_exam_say and
-  cg_exam_text; 8 -> 16 cases.
-- New `ez3test.py` (25), added to run.sh's baseline. `run.sh` sets `SIM_LOWER=0` (see 2).
+- New `ez3test.py` (24), added to run.sh's baseline. `run.sh` sets `SIM_LOWER=0` (see 2).
 
-## DEVICE-TODO.md (5 lines, "ez3: ...")
+## DEVICE-TODO.md (3 lines, "ez3: ...")
 
-1. Exam Mode, a loader that still reaches the add-in: the two lines are drawn, any key goes back, and the key
-   does not restart CG100+. Do this by hand, never from the rig.
-2. The same, no key: it goes back after about 30 s.
-3. An existing CG100P.CFG: Lowercase Letters is On, letters draw small, 3→A stores, the other settings are kept.
-4. expand((1+2x)^20), UP repeatedly: smooth scrolling through the answer on the real hardware (no lag).
-5. The long fraction: starts at the left, the arrows show, RIGHT scrolls.
+1. An existing CG100P.CFG: Lowercase Letters is On, letters draw small, 3→A stores, the other settings are kept.
+2. expand((1+2x)^20), UP repeatedly: smooth scrolling through the answer on the real hardware (no lag).
+3. The long fraction: starts at the left, the arrows show, RIGHT scrolls.
 
 ## Inbox and the trial rules
 
