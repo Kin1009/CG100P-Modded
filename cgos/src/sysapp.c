@@ -493,29 +493,42 @@ static int8_t const warn_sign[19][3] = {
     {9,8,0}, {9,8,-1}, {9,7,0}, {8,7,1}, {8,6,0}, {7,6,-1}, {7,4,-1}, {5,2,-1}, {3,-1,-1},
 };
 
-/* the OS's question: true for OK */
-static bool battery_ask(void)
+/* The OS's warning question: the (!) sign centred at x sx, its title 16 px on, a
+   dotted rule, two lines, then n numbered choices; the choice, or n - 1 for BACK/AC */
+static void warn_line(int y, char const *s)
 {
-    static char const *const labels[2] = { "OK", "Cancel" };
+    size_t n = strlen(s);
+    if(n < 2 || strcmp(s + n - 2, " .")) { os_text(OS_X + 43, OS_Y + y, OSF_MENU, OS_BLACK, s); return; }
+    char b[48];         /* "... name ." : the OS sets its last period 4 px nearer (measured) */
+    memcpy(b, s, n - 1);
+    b[n - 1] = 0;
+    os_text(OS_X + 43, OS_Y + y, OSF_MENU, OS_BLACK, b);
+    os_text(OS_X + 43 + os_text_width(OSF_MENU, b) - 4, OS_Y + y, OSF_MENU, OS_BLACK, ".");
+}
+
+/* -2 for HOME when home is set (the OS then leaves for HOME) */
+static int warn_ask(int sx, char const *head, char const *l1, char const *l2,
+    char const *const *labels, int n, void (*behind)(void), bool home)
+{
     int sel = 0;
     bool first = true;
     key_wait_release();
     while(1) {
-        popup_under(draw_battery, &first);
-        popup_frame(35, BATT_ASK_H);
+        popup_under(behind, &first);
+        popup_frame(35, BATT_ASK_H - 25 * (2 - n));
         for(int r = 0; r < 19; r++)
             for(int k = -9; k <= 9; k++) {
                 int d = k < 0 ? -k : k;
                 if(d > warn_sign[r][0]) continue;
-                gint_vram[DWIDTH * (OS_Y + 43 + r) + OS_X + 141 + k] =
+                gint_vram[DWIDTH * (OS_Y + 43 + r) + OS_X + sx + k] =
                     d > warn_sign[r][1] || d <= warn_sign[r][2] ? OS_BLACK : 0xffe0;
             }
-        os_text(OS_X + 157, OS_Y + 45, OSF_MENU, OS_BLACK, "Warning");
+        os_text(OS_X + sx + 16, OS_Y + 45, OSF_MENU, OS_BLACK, head);
         for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + 71) + OS_X + x] = OS_BLACK;
-        os_text(OS_X + 43, OS_Y + 76, OSF_MENU, OS_BLACK, "Battery capacity detection");
-        os_text(OS_X + 43, OS_Y + 94, OSF_MENU, OS_BLACK, "depends on battery type. OK?");
+        warn_line(76, l1);
+        warn_line(94, l2);
         if(sel != 0) popup_row(138 - 25, false, true, false);     /* the rule over OK (measured) */
-        for(int i = 0; i < 2; i++) {
+        for(int i = 0; i < n; i++) {
             int y = 138 + 25 * i;
             popup_row(y, i == sel, false, false);
             popup_badge(40, y - 2, i, i == sel);
@@ -523,13 +536,22 @@ static bool battery_ask(void)
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP || k == K_DOWN) sel ^= 1;
-        if(k == K_1 || k == K_2) { sel = k == K_2; break; }
+        if(n > 1 && (k == K_UP || k == K_DOWN)) sel = (sel + (k == K_UP ? n - 1 : 1)) % n;
+        if(k >= K_1 && k < K_1 + n) { sel = k - K_1; break; }
         if(k == K_OK || k == K_EXE) break;
-        if(k == K_BACK || k == K_AC || k == K_LEFT) { sel = 1; break; }
+        if(k == K_BACK || k == K_AC || k == K_LEFT) { sel = n - 1; break; }
+        if(k == K_HOME && home) { sel = -2; break; }
     }
     key_wait_release();
-    return sel == 0;
+    return sel;
+}
+
+/* the OS's question: true for OK */
+static bool battery_ask(void)
+{
+    static char const *const labels[2] = { "OK", "Cancel" };
+    return warn_ask(141, "Warning", "Battery capacity detection", "depends on battery type. OK?",
+        labels, 2, draw_battery, false) == 0;
 }
 
 static os_next_t battery_page(void)
@@ -680,10 +702,28 @@ static void draw_csv(void)
         if(hl) chevron(y + 24, fg);
     }
 }
+static bool csv_att;        /* the Attention note was left with HOME (shown again on return) */
 static os_next_t csv_page(int row)
 {
     csel = row;
+    bool att = csv_att;
+    csv_att = false;
     while(1) {
+        if(att) {
+            /* picking On, even again, shows the OS's note over the old setting; OK, EXE,
+               BACK or AC then sets On; HOME leaves it as it was, the note waiting there
+               if System is opened again next (emulator, OS 02.20) */
+            static char const *const ok[1] = { "OK" };
+            att = false;
+            if(warn_ask(133, "Attention", "Only letters and numbers", "are allowed for sub name .",
+                        ok, 1, draw_csv, true) == -2) {
+                csv_att = true;
+                return GO_HOME;
+            }
+            set_v[SI_CSVSUB] = 1;
+            calc_save_settings();
+            continue;
+        }
         draw_csv();
         dupdate();
         int k = key_wait();
@@ -711,7 +751,8 @@ static os_next_t csv_page(int row)
         else {
             p = popup_choose(t, sub_names, 2, set_v[SI_CSVSUB] == 1 ? 0 : 1, draw_csv);
             if(p < 0) continue;
-            set_v[SI_CSVSUB] = p == 0;
+            if(p == 0) { att = true; continue; }
+            set_v[SI_CSVSUB] = 0;
         }
         calc_save_settings();
     }
@@ -1070,7 +1111,7 @@ os_next_t sys_open(int page, int row)
     case SP_BACKLIGHT: return backlight_page();
     case SP_POWER:     return power_page(row);
     case SP_BATTERY:   return battery_page();
-    case SP_CSV:       return csv_page(row);
+    case SP_CSV:       csv_att = false; return csv_page(row);
     case SP_CAPTURE:   return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
     case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
     case SP_COUNTRY:   return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
@@ -1081,10 +1122,38 @@ os_next_t sys_open(int page, int row)
     return GO_QUIT;
 }
 
+/* the manager's row sel opened; again: as it was left with HOME (its row kept) */
+static os_next_t sys_page(bool again)
+{
+    switch(sel) {
+    case 0: return reset_page();
+    case 1: return version_page();
+    case 2: return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
+    case 3: return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
+    case 4: return display_page();
+    case 5: return power_page(again ? wsel : 0);
+    case 6: return battery_page();
+    case 7: if(!again) csv_att = false;
+            return csv_page(again ? csel : 0);
+    case 8: return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
+    case 9: return user_page();
+    case 10: return cg_page(-1);
+    }
+    return GO_QUIT;
+}
+
 os_next_t sys_run(void)
 {
+    static bool in_page;        /* HOME was pressed on a page */
     key_wait_release();
-    /* APPS1: the list keeps its place (sel, top) from the last time */
+    /* APPS1: the list keeps its place (sel, top) from the last time. V1APPS: as the OS,
+       only when no other app was opened since (HOME 1 HOME, then System: at Reset), and
+       a page left with HOME opens again as it was (measured: CSV Format, its row kept) */
+    if(os_last_app != os_cur_app) { sel = top = 0; in_page = csv_att = false; }
+    if(in_page) {
+        in_page = false;
+        if(sys_page(true) == GO_HOME) { in_page = true; return GO_HOME; }
+    }
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + VIS) top = sel - VIS + 1;
@@ -1095,20 +1164,6 @@ os_next_t sys_run(void)
         if(k == K_UP) sel = (sel + ROWS - 1) % ROWS;
         if(k == K_DOWN) sel = (sel + 1) % ROWS;
         if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
-        os_next_t r = GO_QUIT;
-        switch(sel) {
-        case 0: r = reset_page(); break;
-        case 1: r = version_page(); break;
-        case 2: r = one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language); break;
-        case 3: r = one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country); break;
-        case 4: r = display_page(); break;
-        case 5: r = power_page(0); break;
-        case 6: r = battery_page(); break;
-        case 7: r = csv_page(0); break;
-        case 8: r = one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture); break;
-        case 9: r = user_page(); break;
-        case 10: r = cg_page(-1); break;
-        }
-        if(r == GO_HOME) return GO_HOME;
+        if(sys_page(false) == GO_HOME) { in_page = true; return GO_HOME; }
     }
 }

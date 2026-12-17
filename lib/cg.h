@@ -210,6 +210,15 @@ int file_read_part(char const *name, int offset, void *buf, int size);
    lists add-ins. Returns how many were written to out, or an error. */
 typedef struct { char name[16]; uint32_t size; } file_entry_t;
 int file_list(char const *pattern, file_entry_t *out, int max);
+/* V1APPS: every entry matching a pattern ("*", "DATA\\*"), folders included and of
+   any size, in the OS's order; names up to FILE_NAME_MAX characters (longer ones
+   are left out). Returns how many were written to out, or an error. */
+#define FILE_NAME_MAX 40
+typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; } file_find_t;
+int file_find(char const *pattern, file_find_t *out, int max);
+/* V1APPS: file_write with exactly size bytes (no pad byte for an odd size), for
+   files read by other programs (CSV) */
+int file_write_exact(char const *name, void const *data, int size);
 /* Creates or replaces the file. Sizes are rounded up to an even number of
    bytes (an OS limit). Returns 0 or an error. */
 int file_write(char const *name, void const *data, int size);

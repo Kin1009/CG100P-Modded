@@ -408,6 +408,52 @@ int file_write(char const *n, void const *d, int s)
     return s;
 }
 
+/* V1APPS: the CSV file lists: the entries of SIM_STORE (or a folder in it)
+   matching "*" or "*.ext", folders included (none without SIM_STORE) */
+#include <dirent.h>
+#include <strings.h>
+int file_find(char const *pattern, file_find_t *out, int max)
+{
+    char dir[512];
+    if(!getenv("SIM_STORE")) return 0;
+    char const *sep = strrchr(pattern, '\\');
+    char sub[64] = "";          /* (no "%.*s": fxprintf.h's printf has no '*') */
+    if(sep && sep - pattern < 63) { memcpy(sub, pattern, sep - pattern); sub[sep - pattern] = 0; }
+    snprintf(dir, sizeof dir, "%s/%s", getenv("SIM_STORE"), sub);
+    char const *pat = sep ? sep + 1 : pattern;
+    DIR *d = opendir(dir);
+    if(!d) return -1;
+    int n = 0;
+    struct dirent *e;
+    while(n < max && (e = readdir(d))) {
+        if(e->d_name[0] == '.' || strlen(e->d_name) > FILE_NAME_MAX) continue;
+        if(pat[0] == '*' && pat[1] == '.') {
+            char const *dot = strrchr(e->d_name, '.');
+            if(!dot || strcasecmp(dot, pat + 1)) continue;
+        }
+        char path[1100];
+        struct stat st;
+        snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+        if(stat(path, &st)) continue;
+        snprintf(out[n].name, sizeof out[n].name, "%s", e->d_name);
+        out[n].folder = S_ISDIR(st.st_mode);
+        out[n].size = S_ISDIR(st.st_mode) ? 0 : (uint32_t)st.st_size;
+        n++;
+    }
+    closedir(d);
+    return n;
+}
+int file_size(char const *n)
+{
+    FILE *f = store_open(n, "rb");
+    if(!f) return -1;
+    fseek(f, 0, SEEK_END);
+    int s = (int)ftell(f);
+    fclose(f);
+    return s;
+}
+int file_write_exact(char const *n, void const *d, int s) { return file_write(n, d, s) == s ? 0 : -1; }
+
 int file_delete(char const *n)
 {
     char path[512];
@@ -707,6 +753,7 @@ int sim_key_poll(void)
    the calculator. Weak: the harnesses build without keywait.c. */
 extern int os_key_filter(int k) __attribute__((weak));
 extern int os_cur_app __attribute__((weak));
+extern int os_last_app __attribute__((weak));
 extern int os_resume_app(void) __attribute__((weak));
 extern void home_select(int app) __attribute__((weak));
 extern void os_power_on_black(void) __attribute__((weak));
@@ -1241,7 +1288,7 @@ int main(int argc, char **argv)
         while(1) {
             int a = resume >= 0 ? resume : home_run();
             if(resume >= 0) { home_select(resume); resume = -1; }
-            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; apps[a].run(); if(&os_cur_app) os_cur_app = -1; vars_app_leave(); }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(&os_last_app) os_last_app = a; vars_app_leave(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)

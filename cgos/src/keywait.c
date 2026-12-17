@@ -45,6 +45,8 @@
    again after a reset (or after the OS restarted on ON) it opens that app, in
    the state it was saved with. */
 int os_cur_app = -1;            /* main.c: the app running, -1 on HOME */
+int os_last_app = -1;           /* V1APPS: main.c: the app opened last (an app keeps its place only if
+                                   it is opened again next, as on the OS) */
 static bool shift_on;
 /* BOOT1: a key handed on: the next key the app gets (BOOT3: the key that
    stopped the power-off picture; KEYS1: one pressed during a capture's box) */
@@ -252,6 +254,7 @@ static void mod_patch(uint16_t *buf, bool get)
         }
 }
 
+bool os_mod_own;                /* V1APPS: the screen draws its own (File Name) */
 static void mod_indicator(void)
 {
     bool changed = false;
@@ -264,7 +267,8 @@ static void mod_indicator(void)
     int m = keypad_mod();               /* 1 SHIFT, 2 ALPHA, 3 A-LOCK, 4 A-LOCK + SHIFT */
     bool keypad = m != mod_before;      /* an editor's line took the key */
     bopti_image_t const *img = NULL;
-    if(shift_on) img = !keypad || m == 1 || m == 4 ? &img_mod_shift : NULL;
+    if(os_mod_own) ;
+    else if(shift_on) img = !keypad || m == 1 || m == 4 ? &img_mod_shift : NULL;
     else if(keypad_clip()) img = &img_mod_clip;
     else if(alpha_on) {
         if(keypad) img = m == 2 ? &img_mod_alpha : m == 3 ? &img_mod_alock : NULL;

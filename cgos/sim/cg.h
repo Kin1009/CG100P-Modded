@@ -40,4 +40,11 @@ int file_read(char const *name, void *buf, int max);
 int file_read_part(char const *name, int offset, void *buf, int size);
 int file_write(char const *name, void const *data, int size);
 int file_write_part(char const *name, int offset, void const *data, int size, int total);
+/* V1APPS: as lib/cg.h's */
+#define FILE_NAME_MAX 40
+typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; } file_find_t;
+int file_find(char const *pattern, file_find_t *out, int max);
+int file_write_exact(char const *name, void const *data, int size);
+int file_size(char const *name);
+int file_delete(char const *name);
 #endif

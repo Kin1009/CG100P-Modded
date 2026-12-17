@@ -25,10 +25,10 @@
 
 #define WRITE_CHUNK (32 << 10)
 
-enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART, OP_FIND, OP_MKDIR };
+enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART, OP_FIND, OP_MKDIR, OP_FINDALL };
 
 typedef struct {
-    uint16_t path[32];
+    uint16_t path[72];      /* V1APPS: "\\fls0\" + a folder + a long name (CSV files from a computer) */
     int op;
     uint8_t *buf;     /* P1 */
     int size;
@@ -84,6 +84,17 @@ static bool valid_83(char const *name, bool folder)
     return base > 0 && ext != 0;
 }
 
+/* V1APPS: a long file name as a computer writes one ("my data 2024.csv"): up to
+   FILE_NAME_MAX printable ASCII characters, none of the ones storage refuses */
+static bool valid_long(char const *name)
+{
+    int n = 0;
+    for(char const *c = name; *c; c++, n++)
+        if(*c < 0x20 || *c > 0x7e || strchr("\\/:*?\"<>|", *c))
+            return false;
+    return n > 0 && n <= FILE_NAME_MAX && name[0] != ' ' && name[0] != '.';
+}
+
 /* KEYS1: a name in the root, or in one folder: "Capt\\Capt01.bmp" */
 static bool valid_name(char const *name)
 {
@@ -91,14 +102,14 @@ static bool valid_name(char const *name)
         return false;
     char const *sep = strchr(name, '\\');
     if(!sep)
-        return valid_83(name, false);
+        return valid_83(name, false) || valid_long(name);
     char folder[9];
     int n = (int)(sep - name);
     if(n < 1 || n > 8 || strchr(sep + 1, '\\'))
         return false;
     memcpy(folder, name, n);
     folder[n] = 0;
-    return valid_83(folder, true) && valid_83(sep + 1, false);
+    return valid_83(folder, true) && (valid_83(sep + 1, false) || valid_long(sep + 1));
 }
 
 static bool valid_folder(char const *name)
@@ -235,6 +246,28 @@ static int os_job(void *arg)
                 int k = 0;
                 for(; k < 15 && j->found[k]; k++) e->name[k] = (char)j->found[k];
                 e->name[k] = 0;
+                e->size = j->info.file_size;
+                n++;
+            }
+            rc = BFile_FindNext(h, j->found, &j->info);
+        }
+        BFile_FindClose(h);
+        j->result = n;
+        break;
+    }
+
+    case OP_FINDALL: {
+        /* V1APPS: every entry, folders too, in the OS's order (the CSV file lists) */
+        int h = -1, n = 0;
+        rc = BFile_FindFirst(j->path, &h, j->found, &j->info);
+        while(rc == 0 && n < j->size) {
+            int k = 0;
+            while(k <= FILE_NAME_MAX && j->found[k]) k++;
+            if(k <= FILE_NAME_MAX) {            /* (a longer name could not be opened here) */
+                file_find_t *e = (file_find_t *)j->buf + n;
+                for(int i = 0; i < k; i++) e->name[i] = (char)j->found[i];
+                e->name[k] = 0;
+                e->folder = j->info.type == 0x00;
                 e->size = j->info.file_size;
                 n++;
             }
@@ -511,7 +544,7 @@ int file_list(char const *pattern, file_entry_t *out, int max)
     static char const prefix[] = "\\\\fls0\\";
     int n = 0;
     for(int i = 0; prefix[i]; i++) g_job->path[n++] = (uint8_t)prefix[i];
-    for(int i = 0; pattern[i] && n < 31; i++) g_job->path[n++] = (uint8_t)pattern[i];
+    for(int i = 0; pattern[i] && n < 71; i++) g_job->path[n++] = (uint8_t)pattern[i];
     g_job->path[n] = 0;
     g_job->op = OP_FIND;
     g_job->buf = buf;
@@ -521,5 +554,50 @@ int file_list(char const *pattern, file_entry_t *out, int max)
     int rc = g_job->result;
     if(rc > 0) memcpy(out, buf, rc * sizeof(file_entry_t));
     kfree(buf);
+    return rc;
+}
+
+/* V1APPS: every entry matching a pattern ("*", "DATA\\*"), folders included,
+   whatever its size, in the OS's order */
+int file_find(char const *pattern, file_find_t *out, int max)
+{
+    if(max <= 0)
+        return 0;
+    if(!g_job && !(g_job = p1_alloc(sizeof *g_job)))
+        return ERR_MEMORY;
+    uint8_t *buf = p1_alloc(max * sizeof(file_find_t));
+    if(!buf)
+        return ERR_MEMORY;
+    static char const prefix[] = "\\\\fls0\\";
+    int n = 0;
+    for(int i = 0; prefix[i]; i++) g_job->path[n++] = (uint8_t)prefix[i];
+    for(int i = 0; pattern[i] && n < 71; i++) g_job->path[n++] = (uint8_t)pattern[i];
+    g_job->path[n] = 0;
+    g_job->op = OP_FINDALL;
+    g_job->buf = buf;
+    g_job->size = max;
+    g_job->result = -1;
+    os_call(g_job);
+    int rc = g_job->result;
+    if(rc > 0) memcpy(out, buf, rc * sizeof(file_find_t));
+    kfree(buf);
+    return rc;
+}
+
+/* V1APPS: file_write without the pad byte, for a file whose every byte is read
+   elsewhere (a CSV file: the OS's own Save As writes odd sizes) */
+int file_write_exact(char const *name, void const *data, int size)
+{
+    if(size < 0 || (size > 0 && !data))
+        return ERR_ARG;
+    uint8_t *bounce = NULL;
+    if(size > 0) {
+        bounce = p1_alloc(size);
+        if(!bounce)
+            return ERR_MEMORY;
+        memcpy(bounce, data, size);
+    }
+    int rc = run(OP_WRITE, name, bounce, size);
+    kfree(bounce);
     return rc;
 }

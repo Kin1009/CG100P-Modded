@@ -8,7 +8,16 @@
         of 179 IDs (website_ref.txt: the real OS's modules, hashed). Keys as measured:
         AC / BACK / HOME back to HOME, LEFT / RIGHT the backlight (kept), the rest
         nothing. System > User Name shows the same ID.
+  csv   Matrix and Statistics Tools > CSV > Load / Save As, System > CSV Format.
+        tests/v1apps_ref/csv/cases.json: each case's files (in SIM_STORE), keys, and
+        the real OS's frame for its last screen (cgemu, OS 02.20, the same files and
+        keys, HOME's US order mapped to the sim's UK one); a cursor caught in its
+        off phase gets the sim's BLINK key. "saves": the file the real OS wrote
+        (save_*.csv) must come out byte for byte.
     python3 tests/v1appstest.py [-v]"""
+import json
+import shutil
+import tempfile
 import hashlib
 import os
 import re
@@ -135,6 +144,54 @@ case('RIGHT stops at the top level (34)', a == b)
 _, err = sim('TAN 9 DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK', app='os', extra={'SIM_CALC_ID': 'Lm0Np1Qr', 'SIM_SLOW': '1'})
 t = last_text(err)
 case('System > User Name: "ID: <the calculator\'s ID>" (was always zeros)', 'ID: Lm0Np1Qr' in t, t)
+
+# --- csv: Tools > CSV > Load / Save As ---------------------------------------------
+CSV = os.path.join(REF, 'csv')
+cases = json.load(open(os.path.join(CSV, 'cases.json')))
+
+
+def csv_run(files, keys):
+    d = tempfile.mkdtemp(prefix='v1csv')
+    for n, c in files.items():
+        p = os.path.join(d, *n.split('\\'))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w', newline='') as f:
+            f.write(c)
+    env = dict(os.environ, SIM_APP='os', SIM_VANILLA='1', SIM_RAD='1', SIM_STORE=d)
+    for k in ('SIM_THEME', 'SIM_FULL', 'SIM_LOWER', 'SIM_SLOW', 'SIM_CALC_ID', 'SIM_CALC_N', 'SIM_CALC_MODEL'):
+        env.pop(k, None)
+    p = subprocess.run([SIM] + keys, env=env, capture_output=True, timeout=120)
+    return p.stdout, d
+
+
+def frame_case(c):
+    out, d = csv_run(c['files'], c['keys'])
+    shutil.rmtree(d, ignore_errors=True)
+    return c, far(out, c['frame'], CSV)
+
+
+with ThreadPoolExecutor(8) as ex:
+    for c, n in ex.map(frame_case, cases['frames']):
+        tol = c.get('tol', 0)
+        case('csv %s: the real OS\'s frame (%d px apart%s)' % (c['name'], n, ', %d allowed: a panel corner' % tol if tol else ''),
+             n <= tol, n)
+
+
+def save_case(c):
+    _, d = csv_run({c['file']: c['input']}, c['keys'])
+    try:
+        got = open(os.path.join(d, c['get']), 'rb').read()
+    except OSError:
+        got = None
+    shutil.rmtree(d, ignore_errors=True)
+    return c, got
+
+
+with ThreadPoolExecutor(8) as ex:
+    for c, got in ex.map(save_case, cases['saves']):
+        want = open(os.path.join(CSV, c['want']), 'rb').read()
+        case('csv Save As %s: %s byte for byte as the real OS wrote it' % (c['name'], c['get']), got == want,
+             '%r vs %r' % (got[:80] if got else got, want[:80]))
 
 print('passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

@@ -59,6 +59,7 @@ int os_key_wait_timeout(int ms);
 /* INP1 (keywait.c): SHIFT then AC = OFF from any screen. os_key_filter() takes
    every key (the simulator's too); os_cur_app is set by main.c's loop */
 extern int os_cur_app;
+extern int os_last_app;
 int os_key_filter(int k);
 /* KEYS1 (capture.c): SHIFT x10, Casio's screen capture (os_key_filter calls it) */
 void os_capture(void);
@@ -73,6 +74,7 @@ bool keypad_clip(void);
 void keypad_mod_icon(int x, int y);
 int keypad_mod(void);
 void keypad_mod_clear(void);
+extern bool os_mod_own;                 /* keywait.c: the screen draws SHIFT/ALPHA itself (V1APPS) */
 void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicator taken out of a saved frame */
 struct expr;
 void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */
@@ -191,6 +193,18 @@ extern int popup_from;
 /* popup_ask's title row: 45; Graph&Table's "Delete All?" was measured at 49 */
 extern int popup_ask_title_y;
 extern bool popup_title_left;
+/* V1APPS: with popup_title_left, the title in blue and this after it in black
+   (the CSV file lists' "Load \\DATA"); labels "\x04Name" and "\x05Name" draw a
+   folder or a file icon first; a list of no items shows "No Data" */
+extern char const *popup_title_more;
+extern int popup_exit_key;      /* the key that made popup_list return -1 (BACK, AC...) */
+/* V1APPS: the CSV dialogs: "Complete!" with its green tick; "CSV error / in row
+   [r] / or column [c]"; the File Name entry (letters with the alpha lock on,
+   digits; max characters; false: BACK) */
+void popup_complete(char const *text, void (*behind)(void));
+void popup_progress(char const *name, int permille);
+void popup_csv_error(int row, int col, void (*behind)(void));
+bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
 /* the popup as popup_list draws it, without showing it (to put a dialog over it) */
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */
@@ -203,6 +217,8 @@ void popup_badge(int x, int y, int k, bool sel);
 bool popup_value(char const *title, struct expr *e, void (*behind)(void), int first);
 /* A question ("Delete All?" OK / Cancel) in the smaller dialog */
 int popup_ask(char const *title, char const *const *items, int n, void (*behind)(void));
+void popup_ask_draw(char const *title, char const *const *items, int n, int sel);
+extern bopti_image_t const *popup_fn_icon;
 /* Number entry dialog; e is edited in place (first: a key already typed, or -1); true on EXE */
 struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);

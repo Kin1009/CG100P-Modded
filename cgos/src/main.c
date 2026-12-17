@@ -49,6 +49,7 @@ int main(void)
         os_cur_app = app;
         os_next_t next = apps[app].run();
         os_cur_app = -1;
+        os_last_app = app;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)
             break;
