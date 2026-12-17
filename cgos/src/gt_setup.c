@@ -73,6 +73,7 @@ static uint8_t const *art_strokes;      /* a stroke picture per row (Line Style,
 static char const *const *art_names;
 static int art_kind;                    /* 0 none, 1 Settings, 2 strokes, 3 fractions, 4 FORMAT, 5 Tools */
 static int tools_fn;
+static bool tools_sym = true;           /* V1APPS3: the Tools list has Change Symbol (a y= or X= row) */
 
 static void rows_art(int i, int y, bool sel)
 {
@@ -102,6 +103,7 @@ static void rows_art(int i, int y, bool sel)
         pop_text(89, y, fg, art_syms[i]);
         break;
     case 5:
+        if(!tools_sym && i >= 1) i++;
         if(i == 1) {      /* (measured: 4 px left of the other values' edge) */
             char const *t = gt_rel_text[gt_fn[tools_fn].rel];
             pop_text(318 - os_text_width(OSF_MENU, t), y, fg, t);
@@ -318,6 +320,10 @@ static int func_tools(int f, void (*under)(void))
                 { "Solve", NULL, 0 } };          /* CG100+: on an Equation row */
             /* HOMES4 (CG100+ extras): Transformation on a y= row, Cartesian / Area / dy/dx on a Param row */
             int n = os_extras && g->type == GT_EQ ? 8 : 7;
+            /* V1APPS3 (measured, OS 02.20): Change Symbol is on y= and X= rows only, not on a
+               Line, r= or Param row */
+            bool sym = tools_sym = (g->type == GT_Y || g->type == GT_X) && !gt_lin_kind(f, NULL);
+            if(!sym) { memmove(tl + 1, tl + 2, sizeof *tl * (n - 2)); n--; }
             if(os_extras && g->type == GT_Y) {
                 tl[n++] = (popitem_t){ "Transformation", NULL, 0 };
                 tl[n++] = (popitem_t){ "Inverse", NULL, 0 };         /* PFIX2 */
@@ -329,6 +335,8 @@ static int func_tools(int f, void (*under)(void))
                 tl[n++] = (popitem_t){ "dy/dx", NULL, 0 };
             }
             t = sel = menu(5, "Tools", tl, n, sel, under);
+            tools_sym = true;
+            if(t >= 1 && !sym) t++;
             if(t == 7 && g->type == GT_EQ) { gt_eq_solve(f, under); return 0; }
             if(t >= 7 && g->type == GT_Y) { xq_home = xq_gt(t == 7 ? 0 : t == 8 ? 5 : 6, f, under); return 0; }
             if(t >= 7 && g->type == GT_PARAM) { xq_home = xq_gt(2 + t - 7, f, under); return 0; }

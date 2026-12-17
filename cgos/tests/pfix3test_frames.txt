@@ -13,9 +13,9 @@ Q14 By Parts working: no area lines 603d473f4c74f883
 By Substitution with limits: no area line 0c8da2b156f449bf
 Q14 Graph Solve integral dx: both parts, the area 2a658043d1ddcc9b
 Q14 Graph Solve integral dx deg 140bc17e71e746dc
-Graph Solve integral dx x^2-1, 0 to 3 ed49f6faeef4682c
-Graph Solve integral dx + off: Casio only d52b4d6a0dbdc8a4
-Graph Solve integral dx, no crossing 81b1d4515ea565a7
+Graph Solve integral dx x^2-1, 0 to 3 8959923e3496d1f3
+Graph Solve integral dx + off: Casio only b790961631abab28
+Graph Solve integral dx, no crossing b2f9ce325895bd93
 Q15 Newton-Raphson setup: Start as row 97d8c2d4c025228d
 Q15 Newton-Raphson, Start as picked: x0 faf35bdcde6aa06f
 Q15c Newton-Raphson from x0: x3 = 1.709452022 e8cb884293625721

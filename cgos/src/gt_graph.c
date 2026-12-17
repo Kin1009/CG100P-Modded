@@ -75,8 +75,10 @@ static void clamp(int *v, int lo, int hi)
     if(*v > hi) *v = hi;
 }
 
+bool gt_split_live;              /* V1APPS3: the half window's own tools (gt_split_enter) */
 static void plot(int x, int y, uint16_t c)
 {
+    if(gt_split_live && x > GX0 + GT_SPLIT_W) return;      /* V1APPS3: not over the table */
     if(x >= 0 && x < FR_W && y >= 23 && y < FR_H)
         gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
 }
@@ -524,8 +526,9 @@ static void draw_points(void)
             if(y < -400) y = -400;
             if(y > 600) y = 600;
             if(have && gt_points_mode == 2) seg3(px, py, x, y, c);
-            if(split_draw) {        /* GT4: 3 x 3 dots in the half window (measured) */
-                for(int dy = -1; dy <= 1; dy++) for(int dx = -1; dx <= 1; dx++) plot(x + dx, y + dy, c);
+            if(split_draw || gt_split_live) {        /* GT4: 3 x 3 dots in the half window (measured) */
+                for(int dy = -1; dy <= 1; dy++)         /* (V1APPS3, measured: not past the window's top or bottom row) */
+                    for(int dx = -1; dx <= 1; dx++) if(y + dy >= PY0 && y + dy <= PY1) plot(x + dx, y + dy, c);
                 px = x; py = y; have = true;
                 continue;
             }
@@ -561,7 +564,10 @@ static void shade_area(void)
 static void guides(double x, double y)
 {
     int gx = gt_sx(x), gy = gt_sy(y), ax0 = gt_sx(0), ay0 = gt_sy(0);
-    for(int k = 3; k < abs(gy - ay0); k += 3) plot(gx, ay0 + (gy < ay0 ? -k : k), OS_BLACK);
+    for(int k = 3; k < abs(gy - ay0); k += 3) {
+        int r = ay0 + (gy < ay0 ? -k : k);
+        if(r >= PY0 && r <= PY1) plot(gx, r, OS_BLACK);       /* (V1APPS3, measured: not above the window) */
+    }
     for(int k = 3; k < abs(gx - ax0); k += 3) plot(ax0 + (gx < ax0 ? -k : k), gy, OS_BLACK);
 }
 
@@ -820,7 +826,7 @@ static uint32_t content_key_tabs(bool any_tabs)
     /* (with the tab bar only the numbers under it are left out, see draw_graph:
        the picture is the same with and without it, but for the "x" of an axis
        below the window and for Full Screen) */
-    int16_t n[11] = { gt_shade_fn, gt_shade_fn2, 0, 0,
+    int16_t n[11] = { gt_shade_fn, gt_shade_fn2, gt_gw, gt_split_live,     /* (V1APPS3: the half window) */
                       !any_tabs && (os_full_screen || gt_ymin > 0) ? gt_no_tabs : 2, gt_bare_axes,
                       os_full_screen, ev_angle, ev_complex, gt_nfn, gt_derivative };
     uint32_t h = key_add(2166136261u, w, sizeof w);
@@ -959,7 +965,21 @@ static void draw_graph(void)
         }
         int m = dense ? 14 : 1;
         double k0 = ceil((vx0 + m / kx) / gt_xscl - 1e-6), k1 = floor((vx1 - m / kx) / gt_xscl + 1e-6);
-        if(split_draw) k1 = floor(vx1 / gt_xscl + 1e-6);     /* GT4 (measured: the half window numbers its last tick) */
+        bool half = split_draw || gt_split_live;
+        if(half) {
+            /* V1APPS3 (measured: -6.3..6.3 numbers -5 and 6, -12.6..12.6 -11 and 11): the half window
+               numbers the ticks whose number fits inside it, only the outermost two where they are close */
+            double a = ceil(vx0 / gt_xscl - 1e-6), b = floor(vx1 / gt_xscl + 1e-6);
+            k0 = 1e9; k1 = -1e9;
+            for(double k = a; k <= b && k - a < 400; k++) {
+                if(fabs(k) < 0.5) continue;
+                axis_text(k * gt_xscl, t, sizeof t);
+                int w = os_text_width(OSF_SMALL, t), at = gt_sx(k * gt_xscl) - w / 2;
+                if(at < GX0 || at + w > GX1) continue;
+                if(k < k0) k0 = k;
+                if(k > k1) k1 = k;
+            }
+        }
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
         /* Full Screen: below the axis, or above it where there is no room
            left below (then none under the "x"); a number at a side edge is
@@ -977,6 +997,7 @@ static void draw_graph(void)
             if(gt_bare_axes && lx < 0) continue;
             /* (measured: a number the plot's left edge would cut is left out) */
             if(!fs && at < GX0) continue;
+            if(half && at + w > GX1) continue;
             if(fs && lx != at && lx < last + 2) continue;
             if(fs && ly < ax && lx + w >= at_right(373) - 1) continue;
             graph_label(lx, ly, t);
@@ -987,7 +1008,7 @@ static void draw_graph(void)
         bool dense = gt_yscl * ky < 12;
         /* (GT5, measured: Initialize's 3 at 2.7 px under the top is left out,
            the Trig window's 1.5 at 5.25 px is there) */
-        int m = dense ? 5 : fs ? 1 : 4;     /* (Full Screen moves edge ones in: see below) */
+        int m = dense ? 5 : fs ? 1 : 5;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out) */
         double k0 = ceil((vy0 + m / ky) / gt_yscl - 1e-6), k1 = floor((vy1 - m / ky) / gt_yscl + 1e-6);
         int lasty = -1000;
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
@@ -1034,18 +1055,26 @@ static void draw_graph(void)
         int lx = ax;
         clamp(&lx, 40, at_bottom(214));
         if(vy0 > 0) lx = at_bottom(gt_no_tabs ? 214 : 192);
+        /* (V1APPS3, measured: each letter has a white shadow one dot down and right, seen where the grid runs under it) */
+        for(int pass = 0; pass < 2; pass++)
         for(int r = 0; r < 9; r++)
             for(int b = 0; b < 16; b++)
-                if((xl[r] >> (15 - b)) & 1) plot(at_right(373) - (GW - gt_gw) + b, lx - 13 + r, OS_BLACK);
+                if((xl[r] >> (15 - b)) & 1) plot(at_right(373) - (GW - gt_gw) + b + !pass, lx - 13 + r + !pass, pass ? OS_BLACK : OS_WHITE);
         int ly = ay;
         clamp(&ly, 3, at_right(367));
+        for(int pass = 0; pass < 2; pass++)
         for(int r = 0; r < 12; r++)
             for(int b = 0; b < 16; b++)
-                if((yl[r] >> (15 - b)) & 1) plot(ly + 4 + b, 27 + r, OS_BLACK);
+                if((yl[r] >> (15 - b)) & 1) plot(ly + 4 + b + !pass, 27 + r + !pass, pass ? OS_BLACK : OS_WHITE);
     }
     /* the origin: the menu font's O below left of it (measured, Standard
        window); Full Screen: above the axis where there is no room below */
-    if(gt_set.label && xon && yon) gt_readout(fit_x(ay - 14, 14), fs && ax + 22 > FR_H ? ax - 18 : ax + 4, OS_BLACK, "O");
+    if(gt_set.label && xon && yon) {
+        int ox = fit_x(ay - 14, 14);
+        gt_readout(ox, fs && ax + 22 > FR_H ? ax - 18 : ax + 4, OS_BLACK, "O");
+        if(!fs && ax + 4 + 15 > PY1)        /* (V1APPS3, measured: cut at the window's bottom) */
+            drect(FR_X + (ox > 0 ? ox : 0), FR_Y + PY1 + 1, FR_X + ox + 16, FR_Y + (PY1 + 16 < FR_H - 1 ? PY1 + 16 : FR_H - 1), OS_WHITE);
+    }
     /* curves */
     if(!gt_points_mode) shade_inequalities();
     if(gt_modify.on && gt_modify.prev) {      /* Modify: the curves as they were, thin */
@@ -1056,7 +1085,7 @@ static void draw_graph(void)
             if(gt_yfn(i) && gt_has_letters(i)) y_curve(i, popup_colours[gt_set.plot], GT_THIN);
         memcpy(ev_vars, now, sizeof now);
     }
-    if(split_draw && !gt_points_mode) ;          /* GT4: Table with Graph, nothing drawn yet */
+    if((split_draw || gt_split_live) && !gt_points_mode) ;          /* GT4: Table with Graph, nothing drawn yet */
     else if(gt_points_mode) draw_points();
     else
     for(int pass = 0; pass < 2; pass++)       /* the highlighted graphs go on top */
@@ -1075,7 +1104,7 @@ static void draw_graph(void)
         }
         gt_member = keep_m;
     }
-    if(paste_e && gt_nfn < NFUNC && !gt_points_mode && !split_draw) {      /* KEYS1: the pasted graph */
+    if(paste_e && gt_nfn < NFUNC && !gt_points_mode && !split_draw && !gt_split_live) {      /* KEYS1: the pasted graph */
         int i = gt_nfn++;
         gt_fn[i] = (func_t){ .e = paste_e, .e2 = NULL, .on = true, .type = GT_Y, .rel = 0, .colour = GT_CYCLE[0] };
         y_curve(i, gt_fcol(i), GT_NORMAL);
@@ -1110,9 +1139,10 @@ over:
         int w = os_text_width(OSF_SMALL, t);
         graph_label(gt_mark_left[i] ? fit_x(cx - 8 - w, w) : beside(cx, 8, w), cy + gt_mark_dy[i], t);
     }
+    if(gt_split_live) gt_split_rhs();       /* V1APPS3: the table at the right of the half window */
     if(!gt_no_tabs) {
         drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
-        os_tabs(&img_gt_tabs_graph);
+        os_tabs(gt_split_live ? &img_gt_tabs_table : &img_gt_tabs_graph);
     }
 }
 
@@ -1344,7 +1374,7 @@ static void trace_screen(void)
     draw_graph();
     gt_guide_on = false;
     gt_no_tabs = false;
-    os_status(&img_gt_status_trace);
+    if(!gt_split_live) os_status(&img_gt_status_trace);      /* (V1APPS3, measured: the half window's Trace keeps the status bar) */
     gt_fn_label(tr.fi);
     char xs[24], ys[24] = "ERROR", t[64];      /* V1GRAPH: no value there: "Y=ERROR" (measured: sqrt(4-x^2) at x=2.1) */
     ev_num_text(tr.x, 10, (char)0x87, xs, sizeof xs);
@@ -1352,8 +1382,8 @@ static void trace_screen(void)
         ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
         int cx = gt_sx(tr.x), cy = gt_sy(y);
         draw_pointer(cx, cy);
-        plot(cx, cy, 0xffff);           /* V1GRAPH: Trace's pointer is open in the middle (measured: x^2 at x=1; G-Solve's is not) */
-        if(tr.coords && gt_set.coord) {
+        if(!gt_split_live) plot(cx, cy, 0xffff);           /* V1GRAPH: Trace's pointer is open in the middle (measured: x^2 at x=1; G-Solve's is not; V1APPS3: the half window's is not) */
+        if(tr.coords && gt_set.coord && !gt_split_live) {
             coord_text(tr.x, y, t, sizeof t);
             graph_label(beside(cx, 9, os_text_width(OSF_SMALL, t)), cy + 2, t);
         }
@@ -1397,6 +1427,14 @@ void gt_trace(void)
     tr.x = gt_col_x(tr.col);
     tr.coords = true;
     tr.m = 0;
+    /* V1APPS3 (measured): the half window's Trace goes along the table's x values, from the first
+       row whichever row is lit; LEFT / RIGHT stop at the ends, OK and the number keys do nothing */
+    int row = 0;
+    if(gt_split_live) {
+        if(!gt_ntx) return;
+        tr.x = gt_tx[0];
+        tr.col = gt_sx(tr.x);
+    }
     key_wait_release();
     while(1) {
         if(fabs(tr.x) < 1e-12 * (gt_xmax - gt_xmin)) tr.x = 0;
@@ -1405,6 +1443,13 @@ void gt_trace(void)
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
+        if(gt_split_live && k != K_UP && k != K_DOWN) {
+            if(k == K_RIGHT && row + 1 < gt_ntx) row++;
+            if(k == K_LEFT && row > 0) row--;
+            tr.x = gt_tx[row];
+            tr.col = gt_sx(tr.x);
+            continue;
+        }
         if((k == K_RIGHT || k == K_LEFT) && trace_tvar(tr.fi)) {     /* GT4: T / theta by the pitch */
             tr_t += k == K_RIGHT ? tpitch : -tpitch;
             if(tr_t > tmax) tr_t = tmax;
@@ -1861,6 +1906,17 @@ static double nice_scale(double v)
 
 static double round_to(double v, double unit) { return round(v / unit) * unit; }
 
+/* V1APPS3: Zoom Auto's scales (measured on 40 windows and graphs): from half the range h, the
+   power of ten p with 1 < h/p <= 10; p, or 2p when h/p is 9 or more, or 5p when h is p times 10
+   exactly (h 6.3 gives 1, 9.01 gives 2, 10 gives 5, 10.5 gives 10, 68 gives 10, 100 gives 50) */
+static double auto_scale(double lo, double hi)
+{
+    double h = (hi - lo) / 2;
+    if(!(h > 0)) return 1;
+    double p = pow(10, floor(log10(h) - 1e-12)), m = h / p;
+    return m >= 10 * (1 - 1e-12) ? 5 * p : m >= 9 ? 2 * p : p;
+}
+
 /* Zoom Square and Zoom Round open the scales up when the ticks would crowd
    (measured: 5 became 10 at 7 px a tick) */
 static void open_scales(void)
@@ -1894,6 +1950,14 @@ void gt_zoom(int z)
         double lo = 1e300, hi = -1e300;
         for(int i = 0; i < gt_nfn; i++) {
             if(!gt_yfn(i)) continue;
+            if(gt_split_live) {             /* V1APPS3 (measured): the half window's: the table's points */
+                for(int r = 0; r < gt_ntx; r++) {
+                    bool ok;
+                    double v = gt_fval(i, gt_tx[r], &ok);
+                    if(ok && !isnan(v) && fabs(v) < 1e50) { if(v < lo) lo = v; if(v > hi) hi = v; }
+                }
+                continue;
+            }
             for(int x = GX0; x <= GX1; x++) {
                 bool ok;
                 double v = gt_fval(i, gt_col_x(x), &ok);
@@ -1905,8 +1969,8 @@ void gt_zoom(int z)
         push_window();
         if(lo == hi) { lo -= 1; hi += 1; }
         gt_ymin = lo; gt_ymax = hi;
-        gt_xscl = nice_scale((gt_xmax - gt_xmin) / 4);
-        gt_yscl = nice_scale((gt_ymax - gt_ymin) / 12);
+        gt_xscl = auto_scale(gt_xmin, gt_xmax);
+        gt_yscl = auto_scale(gt_ymin, gt_ymax);
         return;
     }
     zoomed = true;
@@ -1930,10 +1994,12 @@ void gt_zoom(int z)
     case 2: hx /= gt_zfx; hy /= gt_zfy; break;
     case 3: hx *= gt_zfx; hy *= gt_zfy; break;
     case 4:       /* equal dots: the narrower axis is widened */
+        if(gt_split_live) { hx = hy * (GX1 - GX0) / (GY1 - GY0); break; }     /* V1APPS3 (measured): the half window's x follows y */
         if(hx / (GX1 - GX0) > hy / (GY1 - GY0)) hy = hx * (GY1 - GY0) / (GX1 - GX0);
         else hx = hy * (GX1 - GX0) / (GY1 - GY0);
         break;
-    case 5: hx = (GX1 - GX0) / 2.0; hy = (GY1 - GY0) / 2.0; cx = round(cx); cy = round(cy);
+    /* V1APPS3 (measured): a third of a unit a dot (-63 to 63 by -31 to 31; the half window -31 to 31) */
+    case 5: hx = (GX1 - GX0) / 6.0; hy = (GY1 - GY0) / 6.0; cx = round(cx); cy = round(cy);
         gt_xscl = gt_yscl = 10; break;
     default: nzoom_hist--; return;
     }
@@ -1961,7 +2027,8 @@ void gt_graph_key(int k)
     if(arrow && os_extras) step = held >= GT_PAN_FAST_MS ? 144 : held >= GT_PAN_MID_MS ? 72 : 36;
     gt_pan_quick = arrow && held > 0;
     int dx = k == K_RIGHT ? step : k == K_LEFT ? -step : 0, dy = k == K_UP ? step : k == K_DOWN ? -step : 0;
-    double ux = (gt_xmax - gt_xmin) / (GX1 - GX0), uy = (gt_ymax - gt_ymin) / (GY1 - GY0);
+    /* (V1APPS3, measured: the half window moves as far as the whole one would, 36 of its 378 dots) */
+    double ux = (gt_xmax - gt_xmin) / (gt_split_live ? GW : GX1 - GX0), uy = (gt_ymax - gt_ymin) / (GY1 - GY0);
     gt_xmin += dx * ux; gt_xmax += dx * ux;
     gt_ymin += dy * uy; gt_ymax += dy * uy;
     if(dx || dy || k == K_PLUS || k == K_MINUS) window_changed();
@@ -3119,6 +3186,32 @@ void gt_split_graph(void)
     drect(FR_X + GX0 + GT_SPLIT_W + 1, FR_Y + 24, FR_X + FR_W - 1, FR_Y + (gt_no_tabs ? FR_H - 1 : TABS_ROW - 1), OS_WHITE);
     if(!gt_split_graph_on && !gt_no_tabs)          /* (measured: the active graph window goes down to the tabs; Graph-Link's to the bottom) */
         drect(FR_X, FR_Y + 168, FR_X + GX0 + GT_SPLIT_W, FR_Y + TABS_ROW - 1, OS_WHITE);
+}
+/* V1APPS3: the half window as the active one. While entered, draw_graph draws the
+   graph in the left half (gt_gw) with the table's points, and the table at its right
+   (gt_split_rhs), so the full window's tools (Trace, Zoom, Sketch, the arrows) run on
+   it as they are. Entering again inside is allowed (popups draw the screen behind). */
+static int live_depth, live_w, live_pm;
+void gt_split_enter(void)
+{
+    if(live_depth++) return;
+    live_w = gt_gw; live_pm = gt_points_mode;
+    gt_gw = GT_SPLIT_W;
+    gt_points_mode = gt_split_pts;
+    gt_split_live = true;
+}
+void gt_split_leave(void)
+{
+    if(!live_depth || --live_depth) return;
+    gt_split_live = false;
+    gt_gw = live_w;
+    gt_points_mode = live_pm;
+}
+void gt_split_screen(void)
+{
+    gt_split_enter();
+    gt_graph_screen();
+    gt_split_leave();
 }
 /* Graph-Link: the pointer on the half window at (x, y) */
 void gt_split_pointer(double x, double y)

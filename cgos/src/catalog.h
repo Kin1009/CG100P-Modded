@@ -56,6 +56,7 @@ bool field_type(cursor_t *c, int k, void (*behind)(void));
    rows y0..y1: it scrolls sideways to keep the cursor in view (24 px at a time, as Calculate's
    line) with Calculate's blue ◀ ▶ where there is more, and never draws outside the field */
 void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y0, int y1);
+extern int field_keep_x, field_lmark_dx;      /* V1APPS3 (calc.c) */
 /* UX8: a key that opens a popup in a field (CATALOG, VARIABLE): on a lit field that is
    not being typed in, it starts the typing as a typed key does */
 bool field_popup_key(int k);

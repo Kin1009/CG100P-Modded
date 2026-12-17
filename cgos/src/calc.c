@@ -815,7 +815,10 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
     if(rmark) marker(at_right(361), L, mark_right_fill, false);
 }
 
-/* PERF2: a setup field's typed line (catalog.h) */
+/* PERF2: a setup field's typed line (catalog.h). V1APPS3: field_keep_x > 0: moving left, the
+   line scrolls back while the cursor is left of that x (Graph&Table's rows, as Calculate's line);
+   field_lmark_dx: the ◀'s place right of x0 */
+int field_keep_x, field_lmark_dx = 1;
 void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y0, int y1)
 {
     static expr_t const *last;
@@ -832,10 +835,11 @@ void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y
             m2_clip(-1000, -1000);
             m2_draw(e, x0 - hs, L, c);
             int cx = m2_cursor_x;
-            while(cx > x1 - 18) { hs += 24; cx -= 24; }             /* left of the blue ▶ */
-            while(cx < x0 + 19 && hs > 0) { hs -= 24; cx += 24; }   /* right of the ◀ */
+            while(cx > x1 - (field_keep_x > 0 ? 17 : 18)) { hs += 24; cx -= 24; }             /* left of the blue ▶ */
+            while(cx < (field_keep_x > 0 ? field_keep_x : x0 + 19) && hs > 0) { hs -= 24; cx += 24; }   /* right of the ◀ */
         }
         int most = w + 3 - (room - 18);          /* the end in view, the cursor left of x1 - 18 */
+        if(field_keep_x > 0) most = hs;          /* (V1APPS3: 24 px steps only, measured: the cursor at 340 after 19 digits) */
         if(hs > most) hs = most;
         if(hs < 0) hs = 0;
     }
@@ -850,7 +854,7 @@ void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y
     m2_clip(oy0, oy1);
     m2_clip_x(ox0, ox1);
     mk_lo = y0; mk_hi = y1;
-    if(lmark) marker(x0 + 1, L, mark_left_fill, false);
+    if(lmark) marker(x0 + field_lmark_dx, L, mark_left_fill, false);
     if(rmark) marker(x1 - 16, L, mark_right_fill, false);
     mk_lo = 23; mk_hi = -1;
 }

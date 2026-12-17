@@ -1,12 +1,12 @@
-isect two graphs: first 9095f262207eeb13
-isect two graphs: RIGHT, exact Y in Degree a43a22ed28c22ba1
-isect two graphs: OK coordinates 02f8b535dd5e5a4e
-isect three graphs asks d8c4e405da215e57
-isect three graphs second d334238c6ee33c8f
-integral intersection two graphs 026e2e0a497b2ecc
-root trig Degree eff34268128cd27d
-root trig Degree RIGHT 746b901439075772
-isect two graphs + off 2640f5d230968dae
+isect two graphs: first c114849af0d4569f
+isect two graphs: RIGHT, exact Y in Degree ee350c24e6f8cafd
+isect two graphs: OK coordinates cb3da38acbb1dd96
+isect three graphs asks 5ec3b876ac711ed8
+isect three graphs second 6b152854678fe5f0
+integral intersection two graphs 294aadd5ebe54b19
+root trig Degree 7f6025377ee1ecf3
+root trig Degree RIGHT 0a0be2a03e6b29f8
+isect two graphs + off 15fb956b17410449
 trig solve long typed 9c61c96ed7d9b64d
 trig solve long LEFT x12 dd6519e4f64f0215
 trig solve long to the start 002149903b603dae

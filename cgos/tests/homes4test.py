@@ -66,7 +66,7 @@ F2 = 'XTT SQUARE EXE LPAR XTT MINUS 2 RPAR SQUARE PLUS 3 EXE '
 TRF = F2 + 'UP TOOLS 8 '                         # UX7: the cursor on the new graph y2 (From: y1, To: y2 by default)
 GR = 'XTT SQUARE MINUS 4 XTT EXE NEXTTAB OK '
 RNG = GR + 'TOOLS 2 9 '
-PAR = 'UP EXE EXE 3 BACK DOWN XTT SQUARE EXE 2 XTT EXE UP '
+PAR = 'UP EXE EXE 3 BACK DOWN XTT SQUARE EXE 2 XTT EXE UP '     # V1APPS3: UP lights Yt1; Change Symbol is not on a Param row's Tools (OS 02.20), so its extras are 7, 8, 9
 SCREENS = [
     ('calculate tools', 'TOOLS', C),
     ('calculate tools, down', 'TOOLS UP', C),
@@ -180,14 +180,14 @@ SCREENS = [
     ('range result', RNG + 'DOWN 0 EXE 5 EXE NEXTTAB', GT),
     ('range working', RNG + 'DOWN 0 EXE 5 EXE NEXTTAB TOOLS EXE', GT),
     ('param tools', PAR + 'TOOLS UP', GT),
-    ('cartesian setup', PAR + 'TOOLS 8', GT),
-    ('cartesian descriptions', PAR + 'TOOLS 8 TOOLS EXE', GT),
-    ('cartesian result', PAR + 'TOOLS 8 NEXTTAB', GT),
-    ('cartesian working', PAR + 'TOOLS 8 NEXTTAB TOOLS EXE', GT),
-    ('area setup', PAR + 'TOOLS 9', GT),
-    ('area result', PAR + 'TOOLS 9 DOWN DOWN 0 EXE 2 EXE NEXTTAB', GT),
-    ('area working', PAR + 'TOOLS 9 DOWN DOWN 0 EXE 2 EXE NEXTTAB TOOLS EXE', GT),
-    ('dy/dx result', PAR + 'TOOLS 0 NEXTTAB', GT),
+    ('cartesian setup', PAR + 'TOOLS 7', GT),
+    ('cartesian descriptions', PAR + 'TOOLS 7 TOOLS EXE', GT),
+    ('cartesian result', PAR + 'TOOLS 7 NEXTTAB', GT),
+    ('cartesian working', PAR + 'TOOLS 7 NEXTTAB TOOLS EXE', GT),
+    ('area setup', PAR + 'TOOLS 8', GT),
+    ('area result', PAR + 'TOOLS 8 DOWN DOWN 0 EXE 2 EXE NEXTTAB', GT),
+    ('area working', PAR + 'TOOLS 8 DOWN DOWN 0 EXE 2 EXE NEXTTAB TOOLS EXE', GT),
+    ('dy/dx result', PAR + 'TOOLS 9 NEXTTAB', GT),
 ]
 TEXTS = {
     'calculate tools, down': ['Integration Methods', 'Expansions', 'R Form', 'Show That', 'CG100+ Help'],

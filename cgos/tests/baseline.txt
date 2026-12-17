@@ -86,7 +86,7 @@ theme2test 336 336
 basen1test 205 205
 apps1test 108 108
 gint1test 123 123
-opt1test 388 388
+opt1test 392 392
 batlogtest 105 105
 giac1test 131 131
 nb1test 57 57
@@ -100,3 +100,4 @@ v1graphtest 61 61
 v1trigtest 142 142
 v1appstest 247 247
 v1apps2test 86 86
+v1apps3test 139 141
