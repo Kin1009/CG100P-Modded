@@ -13,6 +13,7 @@
 #include "badges.h"
 #include "vars.h"
 #include "advanced.h"
+#include "oshook.h"
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
@@ -900,7 +901,7 @@ static cgrow_t const cg_all[] = {
     /* V1IMP: "Power-off Animation" (19 letters of 18 px from x 8, to x 350) ran into the toggle at x 344;
        "Power-off Effect" ends at x 296. A toggle row fits 18 letters (to x 332, as Unlimited Integers);
        v1imptest checks every row of the page */
-    { "Power-off Effect", CK_TOG, SI_OFFANIM },
+    { "Power-off Effect", CK_LIST, SI_OFFANIM },     /* V1PWR: CG100+, Casio, Off */
     { "Power", CK_HEAD, 0 },
     { "Power Mode", CK_LIST, SI_POWERMODE },
     { "Start in CG100+", CK_TOG, SI_BOOTSTART },
@@ -913,6 +914,10 @@ static cgrow_t const cg_all[] = {
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
 static char const *const level_names[2] = { "Student", "Advanced" };
+/* V1PWR: Power-off Effect's choices as the list shows them, and their values (SI_OFFANIM) */
+static char const *const pfx_names[3] = { "CG100+", "Casio", "Off" };
+static uint8_t const pfx_values[3] = { 1, 2, 0 };
+static int pfx_pick(void) { int v = set_v[SI_OFFANIM]; return v == 2 ? 1 : v == 0 ? 2 : 0; }
 static cgrow_t const *cg_rows[CG_ALL];
 static int cg_n, cg_sel, cg_top;
 
@@ -924,6 +929,7 @@ static char const *cg_value(cgrow_t const *r)
     if(r->item == SI_LEVEL) return level_names[set_v[SI_LEVEL] & 1];
     if(r->item == SI_GIACDIGITS) return adv_digits_names[set_v[SI_GIACDIGITS] % 5];
     if(r->item == SI_POWERMODE) return pm_names[set_v[SI_POWERMODE] % 3];
+    if(r->item == SI_OFFANIM) return pfx_names[pfx_pick()];
     return NULL;
 }
 
@@ -944,6 +950,17 @@ static void draw_cg(void)
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, r->name);     /* (x 8: Display Settings' rows) */
         if(r->kind == CK_TOG || r->kind == CK_FULL) {
             popup_toggle(at_right(344), y + 4, r->kind == CK_FULL ? os_full_screen : set_v[r->item] == 1, fg);
+            continue;
+        }
+        if(r->item == SI_OFFANIM) {
+            /* V1PWR: Power-off Effect's choice where a toggle's switch is, no chevron: after
+               "Power-off Effect" (to x 296) a value and a chevron have 4 letters' room, and
+               "CG100+" and "Casio" are longer (the maths font when it fits, as below) */
+            char const *v = cg_value(r);
+            int vw = os_text_width(OSF_MATH, v);
+            if(FR_X + at_right(378) - vw < FR_X + 8 + os_text_width(OSF_MATH, r->name) + 18)
+                os_text(FR_X + at_right(378) - os_text_width(OSF_MENU, v), FR_Y + y + 3, OSF_MENU, fg, v);
+            else os_text(FR_X + at_right(378) - vw, FR_Y + y, OSF_MATH, fg, v);
             continue;
         }
         /* the value before the chevron (a long theme name in the menu font, as it was in Display Settings) */
@@ -1015,6 +1032,16 @@ static os_next_t cg_page(int item)
             calc_save_settings();
             if(r->item == SI_BOOTSTART) settings_start_sync();
             if(r->item == SI_LOWER) settings_apply();
+            continue;
+        }
+        if(r->item == SI_OFFANIM) {         /* V1PWR */
+            int cur = pfx_pick();
+            int p = popup_choose("Power-off Effect:", pfx_names, 3, cur, draw_cg);
+            if(p >= 0 && p != cur) {
+                set_v[SI_OFFANIM] = pfx_values[p];
+                calc_save_settings();
+                oshook_sync();
+            }
             continue;
         }
         bool level = r->item == SI_LEVEL, digits = r->item == SI_GIACDIGITS;

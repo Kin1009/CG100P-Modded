@@ -8,3 +8,4 @@ cgos/tests/conform/
 cgos/tests/ref
 cgos/tests/sim
 build-giac/
+cgos/hook/build/
