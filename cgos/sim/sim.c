@@ -15,7 +15,11 @@
                       SIM_FBPLAIN=1: Femboy's extras over the frame left out (tests);
                       SIM_THEMECHECK=1 SIM_THEMELOG=<file>: frames in Casio's
                       colours, the themed frame checked (theme_check)
-     RESTART (a key)  leave to a fresh start of the app from anywhere. */
+     RESTART (a key)  leave to a fresh start of the app from anywhere.
+     SIM_EXAM=1|on    the calculator is in CASIO's Exam Mode: cg_init() refuses, the
+                      sim exits 1 at once with nothing drawn (EXAMLOCK; also "off" =
+                      entered and left, "unknown" = a state the OS never writes,
+                      "full" = no free slot). Unset or 0: never in Exam Mode. */
 #define FXPRINTF_IMPL
 #include "fxprintf.h"
 #include <stdarg.h>
@@ -1023,6 +1027,35 @@ static int sim_key(void)
     return 0;
 }
 
+/* EXAMLOCK: lib/sys.c's cg_init() asks lib/exam.c first; the sim fakes the OS's
+   Exam Mode log in flash (SIM_EXAM, see the top) and asks the same code. */
+#include "../../lib/exam.c"
+static uint8_t sim_exam_log[CG_EXAM_SLOTS * CG_EXAM_SLOT];
+static void sim_exam_record(int slot, unsigned state)
+{
+    uint8_t *s = sim_exam_log + slot * CG_EXAM_SLOT;
+    s[0] = 0x0f; s[1] = 0xff;               /* committed */
+    s[2] = state >> 8; s[3] = state & 0xff;
+    s[4] = 0; s[5] = 2;                     /* kind 2 */
+}
+bool cg_init(void)
+{
+    char const *e = getenv("SIM_EXAM");
+    if(e && !*e) e = NULL;
+    memset(sim_exam_log, 0xff, sizeof sim_exam_log);
+    if(e && (!strcmp(e, "1") || !strcmp(e, "on")))
+        sim_exam_record(0, 0x95ff);
+    else if(e && !strcmp(e, "off"))
+        sim_exam_record(0, 0x95ff), sim_exam_record(1, 0x9505);
+    else if(e && !strcmp(e, "unknown"))
+        sim_exam_record(0, 0x1234);
+    else if(e && !strcmp(e, "full"))
+        for(int i = 0; i < CG_EXAM_SLOTS; i++) sim_exam_record(i, 0x9505);
+    else if(e && strcmp(e, "0"))
+        { fprintf(stderr, "SIM_EXAM: 1, on, off, unknown, full or 0\n"); exit(2); }
+    return cg_exam_allowed((char const *)m2_os + 0x20020, sim_exam_log);
+}
+
 int main(int argc, char **argv)
 {
     static uint8_t os[12 << 20];
@@ -1031,6 +1064,16 @@ int main(int argc, char **argv)
     if(!f) { perror(img); return 1; }
     fread(os, 1, sizeof os, f); fclose(f);
     m2_os = os;
+    if(!cg_init()) {                /* EXAMLOCK: as on the calculator, before anything */
+        /* EZ3: the calculator's cg_exam_say draws these two lines with gint's font and waits
+           for a key; the sim logs them (exam.c's own text) and still draws nothing else */
+        extern char const cg_app_name[];
+        char line[48];
+        cg_exam_text((char const *)m2_os + 0x20020, cg_app_name, line, sizeof line);
+        fprintf(stderr, "EXAMSAY %s\nEXAMSAY %s\n", line, CG_EXAM_PRESS);
+        fprintf(stderr, "cg_init: refused (Exam Mode, or an OS without a proved check)\n");
+        return 1;
+    }
     /* GT5: a fresh CG100+ starts in Degree; the suites' frames were scraped
        from the real OS in Radian, so tests/run.sh sets SIM_RAD (only the
        default: saved settings still win) */

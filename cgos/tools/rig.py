@@ -50,7 +50,7 @@ APPS = ["calc", "equation", "dist", "stat", "gt", "numineq", "recur", "conic", "
         "sheet", "db", "python", "basen", "fin", "geom", "probsim", "memory", "sys", "exam", "econ"]
 BADGE = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "XTT", "FRAC", "SQRT", "POW", "SQUARE", "EXP",
          "COMMA", "SIN", "COS", "TAN", "LPAR", "RPAR"]
-NEVER_APPS = {"memory", "sys", "exam"}     # Memory deletes, System resets, stock app needs hands
+NEVER_APPS = {"memory", "sys", "exam"}     # Memory deletes, System resets, Exam Mode needs hands
 TAP_MS, GAP_MS = 90, 120
 EP_OUT, EP_IN = 0x02, 0x81
 PUT_CAP_OLD = 900 << 10

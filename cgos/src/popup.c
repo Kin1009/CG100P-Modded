@@ -690,7 +690,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
    parameter ." lines at y 86 and 104; one line sits at 104 (Calculate). */
 void popup_message(char const *l1, char const *l2, void (*behind)(void))
 {
-    if(behind) behind();        /* NB1: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
+    if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {

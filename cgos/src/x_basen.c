@@ -197,6 +197,18 @@ static void say_kind(int kind, char const *s)
             while(take > room / 2 && s[take] != ' ') take--;
             if(s[take] != ' ') take = room;
         }
+        if(kind == 2)                   /* V1SMALL: the answer (menu font) by its measured width, not 36 characters */
+            for(;;) {
+                char t[LW + 3];
+                int j = 0;
+                if(!first) { t[j++] = ' '; t[j++] = ' '; }
+                memcpy(t + j, s, take);
+                t[j + take] = 0;
+                if(take <= 1 || os_text_width(OSF_MENU, t) <= at_right(370) - 4) break;
+                int b = take - 1;
+                while(b > room / 2 && s[b] != ' ') b--;
+                take = s[b] == ' ' && b > 0 ? b : take - 1;
+            }
         int k = 0;
         if(!first) { part[k++] = ' '; part[k++] = ' '; }
         memcpy(part + k, s, take);
@@ -1699,6 +1711,8 @@ bool bn_tool_harness(void)
     err_behind = NULL;
     run_tool[tool]();
     for(int i = 0; i < nl; i++) fprintf(stderr, "%c%c%s\n", "  #="[lkind[i] == 2 ? 3 : lkind[i] == 1 ? 2 : 0], lcont[i] ? '+' : ' ', ltext[i]);
+    if(getenv("SIM_TEXTW"))             /* V1SMALL: each answer row's width (v1smalltest: it fits) */
+        for(int i = 0; i < nl; i++) if(lkind[i] == 2) fprintf(stderr, "W %d %d\n", os_text_width(OSF_MENU, ltext[i]), at_right(370) - 4);
     exit(0);
 }
 #endif
