@@ -410,7 +410,7 @@ g = pw.find('if(!message && !memcmp(cg_os_version(), "02.20.0000", 10))')
 case('src: lib/power.c: for PowerOff(0) on 02.20 the applied level is made the user\'s first, before the world switch',
      g > 0 and 'if(u >= 1 && u <= 5) *OS_LEVEL_APPLIED = u;' in pw[g:g + 200] and g < pw.index('gint_world_switch(GINT_CALL'))
 case('src: lib/power.c: cg_power_wake runs right after the TLB repair, before the link is opened again',
-     re.search(r'gtlb_repair\(\);\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n\s*if\(usb\) cg_remote_start\(\);', pw)
+     re.search(r'(?:if\(!cg_flash_mode\(\)\) )?gtlb_repair\(\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n\s*if\(usb\) cg_remote_start\(\);', pw)
      is not None)
 case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
      'power_off_quiet = own || off_quiet;' in kw

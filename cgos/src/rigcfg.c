@@ -12,6 +12,7 @@
 #include <string.h>
 
 char const cg_app_id[] = "CG100+";
+char const cg_app_file[] = "CGOS.g3a";     /* V1GIAC: lib/remote.c (no upload over it from flash) */
 
 int cg_remote_cfg(char const *in, char *out, int max)
 {
