@@ -24,11 +24,13 @@ bool giac_on(void) { return HAVE_GIAC; }
    address from `sh-elf-nm build-cg/cgos | grep giac_mem`): [0] 'GMEM', [1] giac calls, then for the
    heaps _uram and _ld1 (the loader's free RAM) free, used and peak used bytes after the last call,
    [8] the last call's time and [9] the longest, in ms, [10] _ld1's used bytes before giac's first call (CG100+
-   alone). Nothing reads it on the calculator. */
+   alone). V1HW: [11..13] and [14..16] the same for _ld2 and _ld3: the page table's unused tail (cu-loader v1hw,
+   flash mode) and the loader's old user RAM after gint-cu moved the user RAM (an add-in linked past 512 KiB);
+   0 when there is none. Nothing reads it on the calculator. */
 #if HAVE_GIAC && !defined(M2_HOST)
 #include <gint/kmalloc.h>
 #include "cg.h"
-__attribute__((used)) volatile uint32_t giac_mem[11] = { 0x474D454D };
+__attribute__((used)) volatile uint32_t giac_mem[17] = { 0x474D454D };
 static int geval(char const *in, char *out, int size, unsigned flags)
 {
     if(!giac_mem[1]) {
@@ -39,14 +41,15 @@ static int geval(char const *in, char *out, int size, unsigned flags)
     uint32_t t0 = cg_ms();
     int r = giac_cg_eval(in, out, size, flags);
     uint32_t dt = cg_ms() - t0;
-    static char const *const names[2] = { "_uram", "_ld1" };
-    for(int i = 0; i < 2; i++) {
+    static char const *const names[4] = { "_uram", "_ld1", "_ld2", "_ld3" };
+    static unsigned char const at[4] = { 2, 5, 11, 14 };
+    for(int i = 0; i < 4; i++) {
         kmalloc_arena_t *a = kmalloc_get_arena(names[i]);
         kmalloc_gint_stats_t *s = a ? kmalloc_get_gint_stats(a) : 0;
         if(!s) continue;
-        giac_mem[2 + 3 * i] = s->free_memory;
-        giac_mem[3 + 3 * i] = s->used_memory;
-        giac_mem[4 + 3 * i] = s->peak_used_memory;
+        giac_mem[at[i]] = s->free_memory;
+        giac_mem[at[i] + 1] = s->used_memory;
+        giac_mem[at[i] + 2] = s->peak_used_memory;
     }
     giac_mem[1]++;
     giac_mem[8] = dt;

@@ -8,13 +8,14 @@
 #   CG_GIAC       khicas-cg100's giac core: `make VARIANT=light core` there -> build/light/giaccore
 #                 (default ~/dev/khicas-cg100-v1giac/build/light/giaccore)
 #   CG_TOOLCHAIN  a toolchain whose gint is gint-cu with GINT_CU_FLASH (gint-cu flash3):
-#                 `~/dev/gint-cu-v1giac/cu-build.sh PREFIX` (default ~/dev/cg100/toolchain-v1giac)
+#                 `~/dev/gint-cu-v1hw/cu-build.sh PREFIX` (default ~/dev/cg100/toolchain-v1hw: gint-cu v1hw,
+#                 the cache flush after storage writes, cached VRAM, up to 1 MiB of static RAM, REPORT-v1hw.md)
 # On the calculator the file goes in as CGOS.g3a (the name the loader's "Start in CG100+" and the
 # rig look for), with cu-loader flash3's mpm.bin (or later) and the 15 MB storage unlock.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 export CG_GIAC=${CG_GIAC:-$HOME/dev/khicas-cg100-v1giac/build/light/giaccore}
-export CG_TOOLCHAIN=${CG_TOOLCHAIN:-$HOME/dev/cg100/toolchain-v1giac}
+export CG_TOOLCHAIN=${CG_TOOLCHAIN:-$HOME/dev/cg100/toolchain-v1hw}
 [ -f "$CG_GIAC/libgiaccore.a" ] || { echo "build-giac: no $CG_GIAC/libgiaccore.a (make VARIANT=light core in khicas-cg100)"; exit 1; }
 stage=$root/build-giac
 mkdir -p "$stage/cgos"
