@@ -190,7 +190,7 @@ SCREENS = [
     ('dy/dx result', PAR + 'TOOLS 9 NEXTTAB', GT),
 ]
 TEXTS = {
-    'calculate tools, down': ['Integration Methods', 'Expansions', 'R Form', 'Show That', 'CG100+ Help'],
+    'calculate tools, down': ['Expansions', 'Solve a Question', 'R Form', 'Show That', 'CG100+ Help'],     # V1SOLVE: Solve a Question after Expansions
     'integration methods popup': ['By Substitution', 'By Parts', 'Match a Form', 'Mean Value', 'RMS Value'],
     'by substitution setup': ['f(x)=', 'u=', 'Limits (empty: none)', 'From=', 'To='],
     'by substitution descriptions': ['f(x): what to integrate,', 'u: the substitution, in x,'],

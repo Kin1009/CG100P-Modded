@@ -41,6 +41,9 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w);
    Catalog's. Set catalog_behind first. False if nothing was inserted. */
 bool catalog_search(cursor_t *c);
 extern bool catalog_go_home;
+/* V1SOLVE: Solve a Question's types (x_solve.h) in the search's look, found by the question's words
+   (all of them, in order, before a letter is typed); last: the row lit first. The type, or -1 (AC, BACK) */
+int catalog_solve_pick(void (*behind)(void), int last);
 extern bool catalog_solid_edge;     /* BASEN1: set by Base-N round catalog_run: the panel's bottom right edge drawn solid */
 extern bool catalog_area_pick;      /* NOV1FIX3: the last pick came from an "area" search */
 extern bool catalog_fields;         /* UX8: set while a setup field searches (no screens are offered) */
