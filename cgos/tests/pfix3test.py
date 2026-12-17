@@ -105,8 +105,9 @@ TPL = CALC + 'CATALOG 2 3 ' + F14 + 'RIGHT 0 RIGHT SHIFT 7 EXE '              # 
 TI = CALC + 'TOOLS DOWN DOWN DOWN DOWN DOWN EXE '                              # Calculate > TOOLS > Integration Methods
 PARTS = TI + 'DOWN EXE ' + F14 + 'EXE DOWN 0 EXE SHIFT 7 EXE '               # By Parts, u empty, From 0 To pi
 SUBS = TI + 'EXE 2 XTT LPAR XTT SQUARE MINUS 1 RPAR POW 3 RIGHT EXE XTT SQUARE MINUS 1 EXE 0 EXE 2 EXE '
-GS = GT + F14 + 'EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE SHIFT 7 EXE '         # Graph Solve > integral dx, 0 to pi
-GS2 = GT + 'XTT SQUARE MINUS 1 EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE 3 EXE '
+# V1GRAPH: one graph, no picking: the bounds come straight after 1 (measured on the OS)
+GS = GT + F14 + 'EXE NEXTTAB OK TOOLS 2 5 1 0 EXE SHIFT 7 EXE '         # Graph Solve > integral dx, 0 to pi
+GS2 = GT + 'XTT SQUARE MINUS 1 EXE NEXTTAB OK TOOLS 2 5 1 0 EXE 3 EXE '
 NUM = EQ + D(6) + 'EXE '                                                       # Equation > Numerical Methods
 # NOV1FIX2: Start as comes after f(x) and EXE opens its list (x0 first, the default), so it is picked before the value
 NRF = NUM + 'DOWN EXE 2 XTT POW 3 RIGHT MINUS 4 XTT MINUS 3 EXE '               # f (Q15), on Start as
@@ -140,7 +141,7 @@ SCREENS = [  # (name, keys, vanilla, angle, app, words drawn, words not drawn)
     ('Q14 Graph Solve integral dx deg', GS, False, 'deg', 'gt', ['Crosses at x=1.570796327', 'Area=3.1415926+9.4247779=12.56637', 'x in radians'], []),
     ('Graph Solve integral dx x^2-1, 0 to 3', GS2, False, 'deg', 'gt', ['Crosses at x=1', 'Area=0.66666666+6.6666666=7.3333333'], []),
     ('Graph Solve integral dx + off: Casio only', GS2, True, 'deg', 'gt', ['LOWER=0', 'UPPER=3'], ['Area', 'Crosses']),
-    ('Graph Solve integral dx, no crossing', GT + 'XTT SQUARE EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE 1 EXE', False, 'deg', 'gt', ['LOWER=0'], ['Area', 'Crosses']),
+    ('Graph Solve integral dx, no crossing', GT + 'XTT SQUARE EXE NEXTTAB OK TOOLS 2 5 1 0 EXE 1 EXE', False, 'deg', 'gt', ['LOWER=0'], ['Area', 'Crosses']),
     ('Q15 Newton-Raphson setup: Start as row', NR, False, 'deg', 'equation', ['Newton-Raphson', 'f(x)=', 'Start as:', 'x%s' % S0, 'Steps='], ['x%s' % S1]),
     ('Q15 Newton-Raphson, Start as picked: x0', NRF + X0, False, 'deg', 'equation', ['x%s' % S0, 'Start as:'], ['x%s' % S1]),
     ('Q15c Newton-Raphson from x0: x3 = 1.709452022', NRF + X0 + '3 EXE 3 EXE NEXTTAB', False, 'deg', 'equation',

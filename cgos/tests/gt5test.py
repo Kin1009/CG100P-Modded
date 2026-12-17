@@ -56,7 +56,7 @@ check('labels/initialize', run('XTT SQUARE MINUS 1 EXE NEXTTAB 2 1 1'), 'gt5_ref
 # y numbers: one 2.7 px under the top (Initialize's 3) is left out, on the Graph tab and in G-Solve
 check('labels/initialize-x2-2', run('XTT SQUARE MINUS 2 EXE NEXTTAB 2 1 1'), 'gt5_ref/initialize_x2-2.png')
 # (the OS skips "Select graph" when there is one graph; the simulator wants OK: NOT FIXED, see REPORT-gt5.md)
-check('labels/gsolve-root-initialize', run('XTT SQUARE MINUS 2 EXE NEXTTAB 2 1 1 TOOLS 2 1 OK'), 'gt5_ref/gsolve-root-initialize.png')
+check('labels/gsolve-root-initialize', run('XTT SQUARE MINUS 2 EXE NEXTTAB 2 1 1 TOOLS 2 1'), 'gt5_ref/gsolve-root-initialize.png')   # V1GRAPH: one graph, no picking (the OS shows ROOT on TOOLS 2 1)
 # 3. a fresh CG100+ is in Degree (no saved settings); the suites' SIM_RAD gives Radian
 check('default/degree', run('TAN XTT RPAR EXE', rad=False), 'gt5_ref/typed_deg_tan.png')
 check('default/sim-rad', run('SIN XTT RPAR EXE'), 'gt5_ref/typed_rad_sin.png')

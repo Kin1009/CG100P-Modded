@@ -122,10 +122,12 @@ SCREENS = [  # (name, keys, vanilla, app, words drawn, words not drawn)
     ('q09 range from 0 to 1 result, down', RQ9 + 'NEXTTAB ' + D(4), False, 'gt',
      ['f is undefined at x = 0 and x = 1', 'The range is for 0 < x < 1', 'As x %s 0\xe5\xcb, f(x) %s %s' % (ARW, ARW, INF)], []),
     ('q09 range from 1 to 0: the true reason', Y9 + 'TOOLS 2 9 DOWN 1 EXE 0 EXE NEXTTAB', False, 'gt', ['From must be less than To'], ['not continuous']),
-    ('q09 minimum value + on: past the asymptote', Y9 + 'TOOLS 2 3 EXE', False, 'gt', ['MIN', 'X=1/2', 'Y=240'], ['E-5']),
-    ('q09 minimum value + off: Casio', Y9 + 'TOOLS 2 3 EXE', True, 'gt', ['MIN', 'X=%s1.258850098E-5' % NEG, 'Y=%s4766194.546' % NEG], []),
-    ('q09 maximum value + on: none in the window', Y9 + 'TOOLS 2 2 EXE', False, 'gt', ['No maximum in this window', '(asymptote at x = 0)'], []),
-    ('1/x minimum + on: none in the window', 'FRAC 1 DOWN XTT RIGHT EXE NEXTTAB OK TOOLS 2 3 EXE', False, 'gt', ['No minimum in this window', '(asymptote at x = 0)'], []),
+    # V1GRAPH: one graph, no picking (measured on the OS: MIN straight after TOOLS 2 3)
+    ('q09 minimum value + on: past the asymptote', Y9 + 'TOOLS 2 3', False, 'gt', ['MIN', 'X=1/2', 'Y=240'], ['E-5']),
+    # V1GRAPH: the OS gives the true minimum, MIN X=0.5 Y=240 (measured); E-5 was the old search's false turn by the asymptote
+    ('q09 minimum value + off: Casio', Y9 + 'TOOLS 2 3', True, 'gt', ['MIN', 'X=0.5', 'Y=240'], ['E-5']),
+    ('q09 maximum value + on: none in the window', Y9 + 'TOOLS 2 2', False, 'gt', ['No maximum in this window', '(asymptote at x = 0)'], []),
+    ('1/x minimum + on: none in the window', 'FRAC 1 DOWN XTT RIGHT EXE NEXTTAB OK TOOLS 2 3', False, 'gt', ['No minimum in this window', '(asymptote at x = 0)'], []),
     ('x^2-2 minimum + on: unchanged', 'XTT SQUARE MINUS 2 EXE NEXTTAB OK TOOLS 2 3 EXE', False, 'gt', ['MIN', 'X=0', 'Y=%s2' % NEG], ['No minimum']),
     ('function tools on y=: Inverse, Composite', F12 + 'UP UP TOOLS UP', False, 'gt', ['Transformation', 'Inverse', 'Composite'], []),
     ('q12b inverse setup', INVK, False, 'gt', ['Inverse Function', 'Graph:', 'y1=' + X + SQ + '+5'], []),

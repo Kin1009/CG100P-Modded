@@ -1685,6 +1685,7 @@ static bool ec_run(ec_line_t const *l, value_t *out)
     return true;
 }
 
+int ev_value_err;
 bool ev_value(char const *ascii, double *out)
 {
     COST(COST_EVAL);
@@ -1707,6 +1708,7 @@ bool ev_value(char const *ascii, double *out)
     else p += strlen(p);                    /* (all of it read, as expr() leaves it) */
     ev_busy--;
     bool ok = !err && !*p && !v.im && !v.kind;
+    ev_value_err = err ? err : *p ? EV_SYNTAX : ok ? EV_OK : EV_MATH;     /* V1GRAPH */
     *out = v.d;
     p = sp;
     err = se;

@@ -52,6 +52,7 @@ char const *ev_message(int code);
 int ev_error_at(char const *ascii, bool *inner);
 /* The plain value of a line (for graphs and tables); false on any error */
 bool ev_value(char const *ascii, double *out);
+extern int ev_value_err;     /* V1GRAPH: why the last ev_value was false (EV_SYNTAX: it can't be read, as Graph's Syntax ERROR) */
 /* v as text with sig significant digits (hand-made: no float printf here) */
 void ev_num_text(double v, int sig, char neg, char *out, int size);
 /* Write v as Calculate shows it: mode 0 as after EXE, 1 the standard

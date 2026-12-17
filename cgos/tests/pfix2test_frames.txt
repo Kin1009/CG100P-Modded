@@ -6,18 +6,18 @@ q12a range working 78f220676b864a87
 q09 range from 0 to 1 result 970cc5b9ee958769
 q09 range from 0 to 1 result, down a83bc7ca4693f776
 q09 range from 1 to 0: the true reason 72153e3493b080f1
-q09 minimum value + on: past the asymptote f308a13fcb9e3c60
-q09 minimum value + off: Casio 902437fd5a454d89
+q09 minimum value + on: past the asymptote 8a6489636b8c1633
+q09 minimum value + off: Casio 2720636301e2cafc
 q09 maximum value + on: none in the window ea5cb29b16e42973
 1/x minimum + on: none in the window dc465c9d61313690
-x^2-2 minimum + on: unchanged dc409ad6f8e4d778
+x^2-2 minimum + on: unchanged ad231b4b3056de73
 function tools on y=: Inverse, Composite 97adba9477dcae3b
 q12b inverse setup fa42abcbd810f13e
 q12b inverse descriptions 407df4725accaf40
 q12b inverse result 6d6a22d1d897355c
 q12b inverse working 68d091459e1c1967
 q12b inverse tools: Draw 9725a58a85eeed29
-q12b inverse draw: graph 25371138cfd29957
+q12b inverse draw: graph 434ddc09ebc81ccb
 q12b inverse draw: the new row dcdaf6cd24e25c6a
 q12c inverse of sqrt x c10cdb24610e887d
 q12c inverse of sqrt x draw 3a8d0e5ca22d5c29

@@ -148,6 +148,12 @@ void gt_pan(void);
 void gt_range_check(void);          /* "Out of Drawing Range" */
 void gt_graph_key(int k);          /* the keys of the Graph tab itself */
 void gt_gsolve(int kind);
+extern bool gt_gsolve_none;
+extern bool gt_syntax_hit;
+/* V1GRAPH: an Equation row's two sides as text, and lhs - rhs at (x, y) (gt_graph.c) */
+bool gt_eq_sides(expr_t const *e, char *l, char *r, int size);
+double gt_eq_f(char const *l, char const *r, double x, double y, bool *ok);         /* V1GRAPH: a row drawn could not be read (Syntax ERROR, then the Function tab) */        /* V1GRAPH: the last Graph Solve said Not Found (the Function tab comes next) */
+double gt_clean(double v, double span);    /* V1GRAPH: v to 12 digits of span (a column's x as the OS's decimals give it) */
 /* gt_sketch.c: Sketch and Modify */
 void gt_sketch_draw(void);          /* what has been sketched, over the graph */
 void gt_sketch_clear(void);
