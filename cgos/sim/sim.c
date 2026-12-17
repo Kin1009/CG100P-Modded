@@ -366,6 +366,8 @@ void cg_remote_stop(void) {}
 uint32_t cg_ms(void) { return sim_now; }
 void cg_sleep_ms(int ms) { (void)ms; }
 
+void memory_app_opened(int app) __attribute__((weak));     /* V1APPS2: memory.c (main.c calls it) */
+
 /* Storage: nothing by default (every run starts from factory state). With
    SIM_STORE=<folder> files are really read and written there, for save and
    reload tests. */
@@ -385,6 +387,7 @@ int file_mkdir(char const *n)
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE MKDIR %s\n", n);
     if(!getenv("SIM_STORE")) return 0;
     snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* V1APPS2: folders in folders */
     mkdir(path, 0777);
     return 0;
 }
@@ -461,7 +464,21 @@ int file_delete(char const *n)
     if(clocklog_on()) fprintf(stderr, "FILE DELETE %s at %u\n", n, sim_now);
     if(!getenv("SIM_STORE")) return -1;
     snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* V1APPS2: folders in folders */
     return remove(path) ? -1 : 0;
+}
+
+/* V1APPS2: Storage Memory's Rename Folder (SIM_FILELOG=1: a line) */
+int file_rename(char const *from, char const *to)
+{
+    char a[512], b[512];
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE RENAME %s %s\n", from, to);
+    if(!getenv("SIM_STORE")) return -1;
+    snprintf(a, sizeof a, "%s/%s", getenv("SIM_STORE"), from);
+    snprintf(b, sizeof b, "%s/%s", getenv("SIM_STORE"), to);
+    for(char *p = a; *p; p++) if(*p == '\\') *p = '/';
+    for(char *p = b; *p; p++) if(*p == '\\') *p = '/';
+    return rename(a, b) ? -1 : 0;
 }
 
 int file_read_part(char const *n, int offset, void *b, int size)
@@ -1301,7 +1318,7 @@ int main(int argc, char **argv)
         while(1) {
             int a = resume >= 0 ? resume : home_run();
             if(resume >= 0) { home_select(resume); resume = -1; }
-            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(&os_last_app) os_last_app = a; vars_app_leave(); }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(&os_last_app) os_last_app = a; vars_app_leave(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)
@@ -1317,5 +1334,5 @@ int main(int argc, char **argv)
     cost_start();
     setjmp(restart);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
-    while(1) { vars_save_if_dirty(); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
+    while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }

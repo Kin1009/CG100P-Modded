@@ -339,9 +339,33 @@ static int by_name(void const *a, void const *b)
 
 /* folder NULL: the root's folders (all; csv: its .csv files too); else the
    .csv files in that folder */
+/* V1APPS2: the lists' arrays live on the heap while a CSV dialog is open (8 KB
+   of static RAM the giac build has not got) */
+static entry_t *entries;
+static popitem_t *list_items;
+static file_find_t *found_f;
+static void lists_put(void)
+{
+    free(entries);
+    free(list_items);
+    free(found_f);
+    entries = NULL;
+    list_items = NULL;
+    found_f = NULL;
+}
+static bool lists_get(void)
+{
+    entries = malloc(CSV_LIST * sizeof *entries);
+    list_items = malloc(CSV_LIST * sizeof *list_items);
+    found_f = malloc(CSV_LIST * sizeof *found_f);
+    if(entries && list_items && found_f) return true;
+    lists_put();
+    return false;
+}
+
 static int list_entries(char const *folder, bool csv, entry_t *out, int max)
 {
-    static file_find_t f[CSV_LIST];
+    file_find_t *f = found_f;
     char pat[16];
     snprintf(pat, sizeof pat, "%s%s*", folder ? folder : "", folder ? "\\" : "");
     int n = file_find(pat, f, CSV_LIST), k = 0;
@@ -358,11 +382,9 @@ static int list_entries(char const *folder, bool csv, entry_t *out, int max)
     return k;
 }
 
-static entry_t entries[CSV_LIST];
 static int n_entries;
 static char const *list_title, *list_more;
 static void (*list_under)(void);
-static popitem_t list_items[CSV_LIST];
 static int list_sel;
 
 static void fill_items(void)
@@ -433,7 +455,15 @@ static void show_progress(char const *name, int permille)
 
 //--- Load -------------------------------------------------------------------------
 
+static bool load_in(csv_data_t *d, int maxcols, bool subs, void (*behind)(void));
 bool csv_load(csv_data_t *d, int maxcols, bool subs, void (*behind)(void))
+{
+    if(!lists_get()) return false;
+    bool r = load_in(d, maxcols, subs, behind);
+    lists_put();
+    return r;
+}
+static bool load_in(csv_data_t *d, int maxcols, bool subs, void (*behind)(void))
 {
     prog_ask = NULL;
     char folder[FILE_NAME_MAX + 1] = "";
@@ -548,8 +578,18 @@ static void heap_log(char const *what)
 #endif
 }
 
+static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
+                    char const *const *subs, void (*behind)(void));
 bool csv_save(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
               char const *const *subs, void (*behind)(void))
+{
+    if(!lists_get()) return false;
+    bool r = save_in(name, rows, cols, cell, subs, behind);
+    lists_put();
+    return r;
+}
+static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
+                    char const *const *subs, void (*behind)(void))
 {
     char fname[CSV_NAME + 1];
     char more[16];

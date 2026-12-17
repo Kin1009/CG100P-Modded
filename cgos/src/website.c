@@ -275,7 +275,7 @@ static void rs(uint8_t const *data, int n, uint8_t *ec)
 
 /* modules: bit 0 dark; F = a function module (not masked, not data) */
 #define F 0x20
-static uint8_t qm[QN][QN];
+static uint8_t (*qm)[QN];      /* V1APPS2: website_qr's own out (no static copy: the giac build's RAM) */
 
 static void finder(int r, int c)
 {
@@ -298,7 +298,7 @@ static bool fmt_cell(int r, int c)
 
 static void functions(void)
 {
-    memset(qm, 0, sizeof qm);
+    memset(qm, 0, QN * QN);
     finder(0, 0); finder(0, QN - 7); finder(QN - 7, 0);
     for(int i = 8; i < QN - 8; i++) qm[6][i] = qm[i][6] = F | !(i & 1);
     static int const al[3] = { 6, 24, 42 };
@@ -424,6 +424,7 @@ int website_qr(char const *url, uint8_t out[49][49])
     rs(bb.b + QBLOCK, QBLOCK, ec[1]);
     for(int i = 0; i < QBLOCK; i++) cw[2 * i] = bb.b[i], cw[2 * i + 1] = bb.b[QBLOCK + i];
     for(int i = 0; i < QEC; i++) cw[QDATA + 2 * i] = ec[0][i], cw[QDATA + 2 * i + 1] = ec[1][i];
+    qm = out;                   /* worked on in place; only bit 0 is left in it at the end */
     functions();
     place(cw, QDATA + 2 * QEC);
     int best = -1, best_pen = 0;

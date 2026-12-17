@@ -47,4 +47,5 @@ int file_find(char const *pattern, file_find_t *out, int max);
 int file_write_exact(char const *name, void const *data, int size);
 int file_size(char const *name);
 int file_delete(char const *name);
+int file_rename(char const *from, char const *to);      /* V1APPS2: as lib/cg.h's */
 #endif

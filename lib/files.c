@@ -25,10 +25,12 @@
 
 #define WRITE_CHUNK (32 << 10)
 
-enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART, OP_FIND, OP_MKDIR, OP_FINDALL };
+enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART, OP_FIND, OP_MKDIR, OP_FINDALL, OP_RENAME };
+#define PATH_MAX_U16 100        /* V1APPS2: "\\fls0\" + three folders + a long name */
 
 typedef struct {
-    uint16_t path[72];      /* V1APPS: "\\fls0\" + a folder + a long name (CSV files from a computer) */
+    uint16_t path[PATH_MAX_U16];    /* V1APPS: "\\fls0\" + a folder + a long name (CSV files from a computer) */
+    uint16_t path2[PATH_MAX_U16];   /* V1APPS2: OP_RENAME's new name */
     int op;
     uint8_t *buf;     /* P1 */
     int size;
@@ -95,27 +97,30 @@ static bool valid_long(char const *name)
     return n > 0 && n <= FILE_NAME_MAX && name[0] != ' ' && name[0] != '.';
 }
 
-/* KEYS1: a name in the root, or in one folder: "Capt\\Capt01.bmp" */
-static bool valid_name(char const *name)
+/* KEYS1: a name in the root, or in a folder: "Capt\\Capt01.bmp". V1APPS2: up to
+   three folders deep, as the Memory app makes them ("A\\B\\C\\NAME.EXT") */
+#define FOLDER_DEPTH 3
+static bool valid_path(char const *name, bool folder)
 {
     if(!name)
         return false;
-    char const *sep = strchr(name, '\\');
-    if(!sep)
-        return valid_83(name, false) || valid_long(name);
-    char folder[9];
-    int n = (int)(sep - name);
-    if(n < 1 || n > 8 || strchr(sep + 1, '\\'))
-        return false;
-    memcpy(folder, name, n);
-    folder[n] = 0;
-    return valid_83(folder, true) && (valid_83(sep + 1, false) || valid_long(sep + 1));
+    char const *p = name, *sep;
+    int depth = 0;
+    while((sep = strchr(p, '\\'))) {
+        char part[9];
+        int n = (int)(sep - p);
+        if(n < 1 || n > 8 || ++depth > (folder ? FOLDER_DEPTH - 1 : FOLDER_DEPTH))
+            return false;
+        memcpy(part, p, n);
+        part[n] = 0;
+        if(!valid_83(part, true))
+            return false;
+        p = sep + 1;
+    }
+    return folder ? valid_83(p, true) : valid_83(p, false) || valid_long(p);
 }
-
-static bool valid_folder(char const *name)
-{
-    return name && !strchr(name, '\\') && valid_83(name, true);
-}
+static bool valid_name(char const *name) { return valid_path(name, false); }
+static bool valid_folder(char const *name) { return valid_path(name, true); }
 
 static int write_all(int fd, uint8_t const *data, int size)
 {
@@ -283,6 +288,11 @@ static int os_job(void *arg)
         j->result = (rc >= 0 || rc == BFile_EntryNotFound) ? 0 : rc;
         break;
 
+    case OP_RENAME:         /* V1APPS2: Storage Memory's Rename Folder */
+        rc = BFile_Rename(j->path, j->path2);
+        j->result = rc >= 0 ? 0 : rc;
+        break;
+
     case OP_MKDIR:          /* KEYS1: a folder (one that is there already is fine) */
         fd = BFile_Open(j->path, BFile_ReadOnly);
         if(fd >= 0) { BFile_Close(fd); j->result = 0; break; }
@@ -324,7 +334,7 @@ static int run(int op, char const *name, uint8_t *p1buf, int size)
 {
     if(!valid_name(name))
         return ERR_NAME;
-    if(cg_files_sandbox && (op == OP_WRITE || op == OP_WRITE_PART || op == OP_DELETE || op == OP_MKDIR))
+    if(cg_files_sandbox && (op == OP_WRITE || op == OP_WRITE_PART || op == OP_DELETE || op == OP_MKDIR || op == OP_RENAME))
         return 0;
     if(!g_job && !(g_job = p1_alloc(sizeof *g_job)))
         return ERR_MEMORY;
@@ -359,6 +369,21 @@ int file_delete(char const *name)
 int file_mkdir(char const *name)
 {
     return valid_folder(name) ? run(OP_MKDIR, name, NULL, 0) : ERR_NAME;
+}
+
+/* V1APPS2: a folder or a file renamed (Storage Memory's Rename Folder) */
+int file_rename(char const *from, char const *to)
+{
+    if(!(valid_name(to) || valid_folder(to)))
+        return ERR_NAME;
+    if(!g_job && !(g_job = p1_alloc(sizeof *g_job)))
+        return ERR_MEMORY;
+    static char const prefix[] = "\\\\fls0\\";
+    int n = 0;
+    for(int i = 0; prefix[i]; i++) g_job->path2[n++] = (uint8_t)prefix[i];
+    for(int i = 0; to[i] && n < PATH_MAX_U16 - 1; i++) g_job->path2[n++] = (uint8_t)to[i];
+    g_job->path2[n] = 0;
+    return run(OP_RENAME, from, NULL, 0);
 }
 
 int file_read(char const *name, void *buf, int max)
@@ -564,7 +589,7 @@ int file_list(char const *pattern, file_entry_t *out, int max)
     static char const prefix[] = "\\\\fls0\\";
     int n = 0;
     for(int i = 0; prefix[i]; i++) g_job->path[n++] = (uint8_t)prefix[i];
-    for(int i = 0; pattern[i] && n < 71; i++) g_job->path[n++] = (uint8_t)pattern[i];
+    for(int i = 0; pattern[i] && n < PATH_MAX_U16 - 1; i++) g_job->path[n++] = (uint8_t)pattern[i];
     g_job->path[n] = 0;
     g_job->op = OP_FIND;
     g_job->buf = buf;
@@ -591,7 +616,7 @@ int file_find(char const *pattern, file_find_t *out, int max)
     static char const prefix[] = "\\\\fls0\\";
     int n = 0;
     for(int i = 0; prefix[i]; i++) g_job->path[n++] = (uint8_t)prefix[i];
-    for(int i = 0; pattern[i] && n < 71; i++) g_job->path[n++] = (uint8_t)pattern[i];
+    for(int i = 0; pattern[i] && n < PATH_MAX_U16 - 1; i++) g_job->path[n++] = (uint8_t)pattern[i];
     g_job->path[n] = 0;
     g_job->op = OP_FINDALL;
     g_job->buf = buf;

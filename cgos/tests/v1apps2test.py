@@ -69,6 +69,9 @@ def put_files(d, c):
         shutil.copy(os.path.join(REF, f), p)
     for n in c.get('folders', []):
         os.makedirs(os.path.join(d, *n.split('\\')), exist_ok=True)
+    for n, size in c.get('files_zero', {}).items():     # Memory's sizes: so many zero bytes
+        with open(os.path.join(d, *n.split('\\')), 'wb') as f:
+            f.write(bytes(size))
 
 
 def run(c):

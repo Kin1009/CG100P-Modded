@@ -17,6 +17,7 @@
    on the right or bottom edge follows that edge, the list's columns and rows
    spread, and a graph keeps its scale and fills the larger plot. The pop_
    helpers draw on top of popups, in the popup's own centred coordinates. */
+#include "memory.h"
 #include "os.h"
 #include "theme.h"
 #include "osfont.h"
@@ -2078,6 +2079,7 @@ static void execute(void)
         }
         if(why) { popup_message(why, NULL, draw_form); return; }
     }
+    memory_mark(MEM_STAT | MEM_YSTAT);      /* V1APPS2: Main Memory's STAT and Y=DATA */
     screen = SC_OUT;
 }
 

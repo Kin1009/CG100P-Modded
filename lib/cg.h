@@ -231,9 +231,11 @@ int file_write_part_exact(char const *name, int offset, void const *data, int si
 /* Size in bytes, or an error. */
 int file_size(char const *name);
 int file_delete(char const *name);
-/* KEYS1: a folder in the root (fine if it is there already); names may then be
-   "FOLDER\\NAME.EXT" (one level) */
+/* KEYS1: a folder (fine if it is there already); names may then be
+   "FOLDER\\NAME.EXT". V1APPS2: folders up to three deep ("A\\B\\C\\NAME.EXT") */
 int file_mkdir(char const *name);
+/* V1APPS2: a folder or file renamed ("DATA" to "OLD", "A\\B" to "A\\C"); 0 or an error */
+int file_rename(char const *from, char const *to);
 /* RIG1: true while the rig replays keys over the cable: writes and deletes do
    nothing and return 0 (lib/remote.c "sandbox"; a restart ends it) */
 extern bool cg_files_sandbox;

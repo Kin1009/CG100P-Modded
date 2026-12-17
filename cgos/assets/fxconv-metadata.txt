@@ -147,3 +147,6 @@ sys_country_art.png:
 
 sys_country_art2.png:
   custom-type: skip
+
+mem_*.png:
+  custom-type: skip
