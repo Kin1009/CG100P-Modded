@@ -964,6 +964,9 @@ static cgrow_t const cg_all[] = {
     { "Input", CK_HEAD, 0 },
     { "Lowercase Letters", CK_TOG, SI_LOWER },
     { "Maths", CK_HEAD, 0 },
+    /* V101INDEX: Standard / Index (cas_show.c). First under Maths: how answers are written is what a student comes
+       here for; the rows below keep their places from the end (UP counts in ux6test, ez1test) */
+    { "Answer Form", CK_LIST, SI_ANSFORM },
     { "Unlimited Integers", CK_TOG, SI_BIGINT },
     { "Error Reasons", CK_TOG, SI_REASONS },
     { "Exact ln and e", CK_TOG, SI_EXACTLOG },
@@ -974,6 +977,7 @@ static char const *const level_names[2] = { "Student", "Advanced" };
 static char const *const pfx_names[3] = { "CG100+", "Casio", "Off" };
 static uint8_t const pfx_values[3] = { 1, 2, 0 };
 static int pfx_pick(void) { int v = set_v[SI_OFFANIM]; return v == 2 ? 1 : v == 0 ? 2 : 0; }
+static char const *const ansform_names[2] = { "Standard", "Index" };    /* V101INDEX */
 static cgrow_t const *cg_rows[CG_ALL];
 static int cg_n, cg_sel, cg_top;
 
@@ -986,6 +990,7 @@ static char const *cg_value(cgrow_t const *r)
     if(r->item == SI_GIACDIGITS) return adv_digits_names[set_v[SI_GIACDIGITS] % 5];
     if(r->item == SI_POWERMODE) return pm_names[set_v[SI_POWERMODE] % 3];
     if(r->item == SI_OFFANIM) return pfx_names[pfx_pick()];
+    if(r->item == SI_ANSFORM) return ansform_names[set_v[SI_ANSFORM] & 1];
     return NULL;
 }
 
@@ -1098,6 +1103,12 @@ static os_next_t cg_page(int item)
                 calc_save_settings();
                 oshook_sync();
             }
+            continue;
+        }
+        if(r->item == SI_ANSFORM) {         /* V101INDEX */
+            int cur = set_v[SI_ANSFORM] & 1;
+            int p = popup_choose("Answer Form:", ansform_names, 2, cur, draw_cg);
+            if(p >= 0 && p != cur) { set_v[SI_ANSFORM] = (uint8_t)p; calc_save_settings(); }
             continue;
         }
         bool level = r->item == SI_LEVEL, digits = r->item == SI_GIACDIGITS;

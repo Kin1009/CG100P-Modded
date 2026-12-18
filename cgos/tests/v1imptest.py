@@ -91,17 +91,17 @@ check('fit: the toggle starts at x %d, the menu font has %d px cells (Full Scree
       fs and 300 < TOG < 384 and lab and X0 + CELL * 10 < lab[-1] < X0 + CELL * 11, (TOG, lab[-1:] if lab else None))
 
 STATES = [('Student, the top', CG, SIM, {}),
-          ('Student, scrolled to the end', CG + ' DOWN' * 8, SIM, {}),
+          ('Student, scrolled to the end', CG + ' DOWN' * 9, SIM, {}),     # V101INDEX: 9 (Answer Form added)
           ('theme Dark', CG, SIM, {'SIM_THEME': 'Dark'}),
           ('Power Mode Battery Saver', CG + ' DOWN DOWN DOWN OK 1', SIM, {}),
           ('theme Solarized Light', CG, SIM, {'SIM_THEME': 'Solarized Light'}),
-          ('theme Dark, scrolled to the end', CG + ' DOWN' * 9, SIM, {'SIM_THEME': 'Dark'})]     # V1HOOKS: 9 (Battery Warning added)
+          ('theme Dark, scrolled to the end', CG + ' DOWN' * 10, SIM, {'SIM_THEME': 'Dark'})]     # V1HOOKS: 9 (Battery Warning added); V101INDEX: 10 (Answer Form)
 if os.path.exists(SIMG):
     STATES += [('Advanced with giac (Level, giac Digits)', CG, SIMG, {'SIM_ADVANCED': '1'}),
-               ('Advanced with giac, scrolled to the end', CG + ' DOWN' * 11, SIMG, {'SIM_ADVANCED': '1'})]
+               ('Advanced with giac, scrolled to the end', CG + ' DOWN' * 12, SIMG, {'SIM_ADVANCED': '1'})]     # V101INDEX: 12
 else:
     print('v1imptest: no %s: the Advanced rows are checked without giac' % SIMG)
-    STATES += [('Advanced', CG, SIM, {'SIM_ADVANCED': '1'}), ('Advanced, scrolled to the end', CG + ' DOWN' * 11, SIM, {'SIM_ADVANCED': '1'})]
+    STATES += [('Advanced', CG, SIM, {'SIM_ADVANCED': '1'}), ('Advanced, scrolled to the end', CG + ' DOWN' * 12, SIM, {'SIM_ADVANCED': '1'})]
 with ThreadPoolExecutor(8) as ex:
     results = list(ex.map(lambda st: rows_fit(st[0], st[1], st[2], **st[3]), STATES))
 seen = set()
@@ -111,7 +111,7 @@ for state, res in results:
         seen.add(s)
         check('fit: %s: "%s" (to x %d) clear of its %s (x %d)' % (state, s, e, what, r), e <= r - 4 and gap, (e, r, gap))
 check('fit: every row of the page was seen: %s' % ', '.join(sorted(seen)), {'Theme', 'Full Screen', 'Power-off Effect', 'Power Mode',
-      'Start in CG100+', 'Lowercase Letters', 'Unlimited Integers', 'Error Reasons', 'Exact ln and e'} <= seen, sorted(seen))
+      'Start in CG100+', 'Lowercase Letters', 'Unlimited Integers', 'Error Reasons', 'Exact ln and e', 'Answer Form'} <= seen, sorted(seen))
 
 # 2. name ------------------------------------------------------------------------------------------------------
 rc, out, err = run(CG + ' DOWN DOWN')

@@ -314,6 +314,10 @@ void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (ca
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
 bool cas_is_command(char const *ascii);      /* NOV1FIX3 */
+/* V101INDEX: Answer Form Index: letters under a fraction bar shown as negative indices (x⁻², (x+1)(x-1)⁻²);
+   cas_show_index forces it for one call, cas_index_on (set by settings.c) says whether the setting is on */
+extern bool cas_show_index;
+extern bool (*cas_index_on)(void);
 extern bool cas_show_recip;                  /* V1TRIG: sin, cos powers shown as sec, cosec, tan, cot (1/cos²x is sec(x)²) */
 extern bool cas_show_kfirst;                 /* NOV1FIX3: the next sum shown has its constant first */
 bool cas_expr_decimal(struct expr const *in, struct expr *out);   /* UX4: FORMAT: any symbolic answer's numbers as decimals */

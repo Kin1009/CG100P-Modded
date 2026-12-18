@@ -1170,7 +1170,8 @@ int main(int argc, char **argv)
     if(getenv("SIM_FBPLAIN")) theme_fb_plain = true;    /* FEMBOY: the extras over the frame left out (tests) */
     /* the angle unit, for tests (cleartest.py); set_v too: a Settings menu writes it back */
     if(getenv("SIM_DEG")) { ev_angle = ANGLE_DEG; set_v[SI_ANGLE] = 0; }
-    if(getenv("SIM_ADVANCED")) set_v[SI_LEVEL] = 1;     /* GIAC1: the Advanced tube (giac1test.py) */
+    if(getenv("SIM_ADVANCED")) set_v[SI_LEVEL] = 1;
+    if(getenv("SIM_INDEX")) set_v[SI_ANSFORM] = 1;      /* V101INDEX: Answer Form Index (v101indextest.py) */     /* GIAC1: the Advanced tube (giac1test.py) */
     if(getenv("SIM_GIACDIGITS")) set_v[SI_GIACDIGITS] = (uint8_t)atoi(getenv("SIM_GIACDIGITS"));  /* GIAC2: 0..4 */
     for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */
         char *end;
@@ -1277,6 +1278,75 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    if(argc > 1 && !strcmp(argv[1], "--index")) {
+        /* (index_read: below main) */
+        bool index_read(char const *s, char const *t, cx *a, cx *b);
+        /* V101INDEX: each command's answer and Working rows in Answer Form Standard and Index, as Calculate draws
+           them (linear text, height in pixels), and the proof that Index changed only the look: each Index row read
+           back (m2_to_ascii, cas_parse) equals the Standard row read back, by the CAS's simplify of the difference
+           (0) and at random points. tests/v101indextest.py; SymPy checks the SYM lines again. */
+        cas_area_wanted = true;
+        bool rows = getenv("SIM_INDEXROWS") != NULL;
+        for(int i = 2; i < argc; i++) {
+            static char sa[64][700], ia[64][700], sl[64][700], il[64][700];
+            int sh[64], ih[64], ns = 0, ni = 0;
+            for(int pass = 0; pass < 2; pass++) {
+                cas_show_index = pass == 1;
+                expr_t *out = m2_new(NULL, 0, false);
+                int code = 0, w, up, down;
+                bool ok = cas_line(argv[i], out, &code);
+                cas_show_index = false;
+                if(!ok || code) { fprintf(stderr, "ERR %s %s\n", argv[i], ok ? ev_message(code) : "not a command"); m2_free(out); goto next_cmd; }
+                char (*A)[700] = pass ? ia : sa, (*L)[700] = pass ? il : sl;
+                int *H = pass ? ih : sh, n = 0;
+                m2_to_ascii(out, A[n], 700); m2_to_linear(out, L[n], 700);
+                m2_measure(out, &w, &up, &down); H[n++] = up + down;
+                m2_free(out);
+                for(int r = 0; rows && r < cas_work_nrows && n < 64; r++) {
+                    A[n][0] = L[n][0] = 0; H[n] = 0;
+                    if(cas_work_rows[r]) { m2_to_ascii(cas_work_rows[r], A[n], 700); m2_to_linear(cas_work_rows[r], L[n], 700);
+                                           m2_measure(cas_work_rows[r], &w, &up, &down); H[n] = up + down; }
+                    n++;
+                }
+                if(pass) ni = n; else ns = n;
+            }
+            fprintf(stderr, "CMD %s\n", argv[i]);
+            for(int r = 0; r < ns && r < ni; r++) {
+                fprintf(stderr, "%s STD h=%d %s\n%s IDX h=%d %s\n", r ? "ROW" : "ANS", sh[r], sl[r], r ? "ROW" : "ANS", ih[r], il[r]);
+                if(!strcmp(sa[r], ia[r])) { fprintf(stderr, "CHK same\n"); continue; }
+                /* a row with a label (du/dx=, "Take out 4: ", "Partial fractions: ") and a tail (+c, " dx") the two
+                   share is read without them */
+                cx a, b;
+                if(!index_read(sa[r], ia[r], &a, &b)) { fprintf(stderr, "CHK unread\n  std %s\n  idx %s\n", sa[r], ia[r]); continue; }
+                bool many = c_type(a) == C_LIST || c_type(a) == C_REL;
+                bool same_shape = c_type(a) == c_type(b) && (!many || c_n(a) == c_n(b));
+                int nparts = many ? c_n(a) : 1, zero = 0, pts = 0, bad = 0;
+                for(int k = 0; same_shape && k < nparts; k++) {
+                    cx u = many ? c_arg(a, k) : a, v = many ? c_arg(b, k) : b;
+                    if(c_type(u) == C_REL && c_type(v) == C_REL && c_n(u) == 2) { u = c_sub(c_arg(u, 1), c_arg(u, 0)); v = c_sub(c_arg(v, 1), c_arg(v, 0)); }
+                    cx d = cas_simplify(c_sub(u, v));
+                    if(d && !cas_error && c_is(d, 0)) zero++;
+                    cas_error = 0;
+                    unsigned seed = 12345u + 777u * (unsigned)k;
+                    for(int t = 0; t < 8; t++) {
+                        double sv[S_COUNT];
+                        for(int s = 0; s < S_COUNT; s++) { seed = seed * 1103515245u + 12345u; sv[s] = 0.35 + 2.3 * ((seed >> 8) & 0xffff) / 65536.0; }
+                        double x = cas_eval(u, sv), y = cas_eval(v, sv);
+                        if(!isfinite(x) && !isfinite(y)) continue;
+                        if(!isfinite(x) || !isfinite(y) || fabs(x - y) > 1e-9 * (1 + fabs(x))) bad++;
+                        else pts++;
+                    }
+                }
+                static char ta[4096], tb[4096];
+                ta[0] = tb[0] = 0;
+                cas_text(a, ta, sizeof ta); cas_text(b, tb, sizeof tb);
+                fprintf(stderr, "CHK %s simplify0=%d/%d points=%d bad=%d\nSYM %s\nSYM %s\n",
+                        same_shape && zero == nparts && pts >= 3 && !bad ? "equal" : "DIFFER", zero, nparts, pts, bad, ta, tb);
+            }
+        next_cmd: ;
+        }
+        return 0;
+    }
     if(argc > 1 && !strcmp(argv[1], "--cas")) {
         /* Symbolic commands, drawn: sim --cas "expand((x+1)^(3))" ... > out.ppm
            (one result per line, as Calculate would show them; errors as text) */
@@ -1368,4 +1438,44 @@ int main(int argc, char **argv)
     setjmp(restart);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
     while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); vars_app_leave(); sim_handoff(); }     /* as main.c's loop (SIM_STORE) */
+}
+
+/* V101INDEX (--index): two rows' maths read back as trees, without the label and tail they share: from after the
+   last '=' or ':' of their common start, and without a common end "+c", "dx" or " dx" */
+bool index_read(char const *s, char const *t, cx *a, cx *b)
+{
+    int n = 0, cut = 0;
+    while(s[n] && s[n] == t[n]) { if(s[n] == '=' || s[n] == ':') cut = n + 1; n++; }
+    for(int pass = 0; pass < 2; pass++) {
+        int from = pass ? 0 : cut;
+        if(pass && !cut) break;
+        if(pass) from = cut;                    /* (the same start; a tail to drop) */
+        char u[700], v[700];
+        snprintf(u, sizeof u, "%s", s + from);
+        snprintf(v, sizeof v, "%s", t + from);
+        if(pass || 1) {
+            static char const *const tails[] = { " dx", "dx", "+c", "+C" };
+            for(unsigned k = 0; k < sizeof tails / sizeof *tails; k++) {
+                size_t lu = strlen(u), lv = strlen(v), lt = strlen(tails[k]);
+                if(lu > lt && lv > lt && !strcmp(u + lu - lt, tails[k]) && !strcmp(v + lv - lt, tails[k]) && pass) { u[lu - lt] = 0; v[lv - lt] = 0; }
+            }
+        }
+        if(pass) {          /* a common end from ", " on (a domain: ", x < 0 or x > 0") */
+            size_t lu = strlen(u), lv = strlen(v), L = 0;
+            while(L < lu && L < lv && u[lu - 1 - L] == v[lv - 1 - L]) L++;
+            char *c = strstr(u + lu - L, ", ");
+            if(c) { size_t k = (size_t)(c - u); v[lv - (lu - k)] = 0; u[k] = 0; }
+        }
+        char const *pu = u, *pv = v;
+        while(*pu == ' ') pu++;
+        while(*pv == ' ') pv++;
+        /* an integral sign both start with (Take out 4: ∫...dx): the integrand */
+        if(((unsigned char)*pu >= 0x80 || *pu == '?') && *pu == *pv && pass) { pu++; pv++; }
+        cas_error = 0;
+        *a = cas_parse(pu);
+        *b = *a && !cas_error ? cas_parse(pv) : 0;
+        if(*a && *b && !cas_error) return true;
+        cas_error = 0;
+    }
+    return false;
 }

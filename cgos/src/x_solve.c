@@ -412,7 +412,10 @@ static bool t_area(A, uint8_t const *ch)
         cas_show_lower = true;
         cas_show_paren = true;
         expr_t *e0 = m2_new(NULL, 0, false), *e1 = m2_new(NULL, 0, false);
+        bool (*ix)(void) = cas_index_on;
+        cas_index_on = NULL;                /* V101INDEX: text read back below (parse): always Standard */
         if(e0 && e1) { cas_show(v[0], e0); cas_show(v[n - 1], e1);     /* (more than twice: the region is from the first to the last, in pieces) */ m2_to_ascii(e0, lo, sizeof lo); m2_to_ascii(e1, hi, sizeof hi); }
+        cas_index_on = ix;
         m2_free(e0); m2_free(e1);
         cas_show_paren = false;
         cas_show_lower = low;
@@ -718,7 +721,10 @@ static bool t_binom(A)
         bool low = cas_show_lower;
         cas_show_lower = true;
         expr_t *e = m2_new(NULL, 0, false);
+        bool (*ix)(void) = cas_index_on;
+        cas_index_on = NULL;                /* V101INDEX: ex is read back below (parse): always Standard */
         if(e) { cas_show(c_arg(r, 0), e); m2_to_ascii(e, ex, sizeof ex); m2_free(e); }
+        cas_index_on = ix;
         cas_show_lower = low;
         work_answer("");
         put_expansion(lab(""));
