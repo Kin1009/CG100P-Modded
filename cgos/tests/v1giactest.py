@@ -112,8 +112,12 @@ CASES = [
      '2 - pi/2'),
     ('int-sinx-x-refused', cmd('INTEGRATE') + 'FRAC SIN XTT RPAR DOWN XTT EXE', True,
      "No exact integral (giac's Si(x) is not CG100+'s: turned away)"),
-    ('solve-x4-10x2p1', cmd('SOLVE') + 'XTT POW 4 RIGHT MINUS 1 0 XTT SQUARE PLUS 1' + EQ + '0 EXE', True,
-     '+-sqrt2 +-sqrt3, exact, not decimals'),
+    # V101WORK: x^4-10x^2+1 is a quadratic in x^2 with Working of CG100+'s own now (giac not asked, the same roots);
+    # giac's exact polynomial roots are checked on a quartic with no A-level method (CG100+ alone: decimals)
+    ('solve-x4-10x2p1', cmd('SOLVE') + 'XTT POW 4 RIGHT MINUS 1 0 XTT SQUARE PLUS 1' + EQ + '0 EXE', False,
+     '+-sqrt2 +-sqrt3, exact (CG100+: Let U = x^2), TOOLS: Working'),
+    ('solve-x4-4x3', cmd('SOLVE') + 'XTT POW 4 RIGHT MINUS 4 XTT POW 3 RIGHT PLUS 2 XTT SQUARE PLUS 4 XTT MINUS 1' + EQ + '0 EXE', True,
+     "1 +- sqrt(2 +- sqrt 2), giac's exact roots, not decimals"),
     ('solve-x4pxp1', cmd('SOLVE') + 'XTT POW 4 RIGHT PLUS XTT PLUS 1' + EQ + '0 EXE', True, 'No Real Roots'),
     ('limit-1px-1ox', cmd('LIMIT') + 'LPAR 1 PLUS XTT RPAR POW FRAC 1 DOWN XTT RIGHT RIGHT COMMA 0 EXE', True, 'e'),
     ('simplify-sqrt3p2sqrt2', cmd('SIMPLIFY') + 'SQRT 3 PLUS 2 SQRT 2 EXE', True, '1 + sqrt 2'),

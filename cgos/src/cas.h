@@ -249,6 +249,11 @@ extern char const *cas_lines_why;                           /* first principles,
 int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*rem = p(a)) */
 int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction: 1, 0 step fails, -1 base fails */
 cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/roots routes, roots checked (Working) */
+/* V101WORK (cas_eqw.c): logs, exponentials, hidden quadratics, modulus, fractions, nCr as the mark scheme works
+   them (Working lines, each root checked, rejected roots named); 0 (no lines left) when it is none of these.
+   typed: the line as typed (its log bases), or 0 */
+cx cas_eqwork(cx eq, int sym, char const *typed);
+extern bool cas_eqw_logs, cas_eqw_noreal;                                /* its lines show logs (as log_b) */
 cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
 cx cas_statpts_implicit(cx eq, int xs, int ys);         /* PFIX4: F(x, Y) = G(x, Y): dy/dx = 0, put into the curve, the points; nature by d2y/dx2 */
 cx cas_subst_raw(cx a, int sym, cx with);               /* PFIX4: sym replaced, nothing simplified (the line before tidying) */

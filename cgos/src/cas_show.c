@@ -406,12 +406,15 @@ static void put_term(int64_t p, int64_t q, cx *f, int n)
         for(int k = 0; k < 2; k++) {
             cx d = f[k], l = f[1 - k];
             int64_t b;
-            if(c_type(d) != C_POW || !c_is(c_arg(d, 1), -1) || !(b = ln_whole(c_arg(d, 0)))) continue;
+            /* V101WORK: a letter base too (log_a x: 7357/3 Jun18 Q7) */
+            cx lb = c_type(d) == C_POW ? c_arg(d, 0) : 0;
+            bool letter = lb && c_type(lb) == C_FN && c_kind(lb) == F_LN && c_type(c_arg(lb, 0)) == C_SYM && c_kind(c_arg(lb, 0)) < 26;
+            if(c_type(d) != C_POW || !c_is(c_arg(d, 1), -1) || !(letter || (b = ln_whole(c_arg(d, 0))))) continue;
             if(c_type(l) != C_FN || c_kind(l) != F_LN) continue;
             if(p != 1) put_int(p);
-            if(b == 10) { m2_insert_char(C, TOK_LOG); show(c_arg(l, 0)); str(")"); return; }
+            if(!letter && b == 10) { m2_insert_char(C, TOK_LOG); show(c_arg(l, 0)); str(")"); return; }
             m2_insert_template(C, IT_LOGB);
-            put_int(b);
+            if(letter) show(c_arg(lb, 0)); else put_int(b);
             m2_right(C);
             show(c_arg(l, 0));
             m2_right(C);

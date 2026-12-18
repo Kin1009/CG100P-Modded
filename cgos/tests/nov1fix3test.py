@@ -61,7 +61,7 @@ Q6CALC = ('1 2 ' + S('log') + ' DOWN EXE XTT RIGHT SHIFT LPAR ' + S('log') + ' D
 # item 4: rform(8 - 4 sin t - (1 - cos t)), t typed as ALPHA T
 Q12 = '1 ' + S('harmonic') + ' EXE 8 MINUS 4 SIN ALPHA DIV RPAR MINUS LPAR 1 MINUS COS ALPHA DIV RPAR RPAR EXE'
 SHOW = '1 ' + S('show that') + ' EXE '
-LOGW = ['-4x-32=0', '(x+4)(x-8)=0', 'x=-4 or x=8', 'log(-4) has no real value', 'so x=-4 is', 'not a solution', 'Exactly one solution: x=8']
+LOGW = ['-4x-32=0', '(x+4)(x-8)=0', 'x=-4 or x=8', 'Reject x=-4: x>0 is needed for log(x)', 'Exactly one solution: x=8']     # V101WORK: the reason as a mark scheme gives it
 
 CASES = [
  # (name, keys, vanilla, rad, [must show, in this order], [must not show])
@@ -83,11 +83,11 @@ CASES = [
  ('Q8 Show That, a wrong Target, end: the value it is', Q8ST.replace('DOWN 8', 'DOWN 4') + D(10), False, False,
   ['The integral is', 'not'], ['As required']),
  ('Q6 Show That: not an identity, the log laws', Q6ST, False, False,
-  ['Not an Identity', 'True only for some x: solve Start =', 'Power and add laws:', 'log(x', ')=log(4(x+8))'], ['Not Equal', 'differ at']),
+  ['Not an Identity', 'True only for some x: solve Start =', 'Power law:', 'log(x', 'Addition law:'], ['Not Equal', 'differ at']),     # V101WORK: one law a line
  ('Q6 Show That scrolled: quadratic, roots, -4 rejected, exactly one', Q6ST + D(9), False, False, LOGW, ['sign change']),
  ('Q6 Calculate solve: {8}', Q6CALC, False, False, ['2log(x)=log(4)+log(x+8)', '{8}', 'TOOLS: Working'], []),
  ('Q6 Calculate [W]: the log laws, no sign change search', Q6CALC + W, False, False,
-  ['Working: solve', 'Power and add laws:', 'log(x', ')=log(4(x+8))', 'Same log both sides, so', '=4x+32'], ['sign change']),
+  ['Working: solve', 'Power law:', 'log(x', 'Addition law:', ')=log(4(x+8))', 'Same log both sides, so', '=4(x+8)'], ['sign change']),     # V101WORK
  ('Q6 Calculate [W] scrolled: roots, -4 rejected, exactly one', Q6CALC + W + D(9), False, False, LOGW, ['sign change']),
  ('Q12b rform with a constant and t: 7 + sqrt17 cos(t + 75.96)', Q12, False, False,
   ['rform(8-4sin(T)-(1-cos(T)))', '7+√(17)cos(T', '+75.96375653)', 'TOOLS: Working'], ['ERROR', 'Give a sin']),
