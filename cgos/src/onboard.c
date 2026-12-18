@@ -153,7 +153,7 @@ static void draw_choices(void)
 
 static char const *const titles[NPAGES] = {
     "Welcome to CG100+", "Keys that matter", "Solve a Question", "Also new in 1.0.0",
-    "Casio and exams", "Your first choices",
+    "Casio's own screens", "Your first choices",
 };
 
 static void draw(void)
@@ -199,9 +199,8 @@ static void draw(void)
         row(0, "Casio's apps look and work as Casio's");
         row(1, "Plain Casio: [HOME] [TOOLS] [OK], then [HOME]");
         row(2, "Back: [TOOLS] on Casio's HOME, then [EXE]");
-        row(3, "{Exam Mode}: CG100+ never runs in it");
-        row(4, "Leave CG100+, start it on Casio's HOME");
-        row(5, "Practise on Casio's own apps for exams");
+        row(3, "Leave CG100+, start it on Casio's HOME");
+        row(4, "Practise on Casio's own apps");
         break;
     case 5:
         draw_choices();

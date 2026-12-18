@@ -30,7 +30,7 @@ bool cg_power_on_start(void);
    writes the app's name as the OS's own app table spells it ("@SSHEET", "@PYTHON", ...: '@',
    then A-Z, 0-9 or '-', at most 15 characters) where the loader reads it; return CG_OSAPP_EXIT
    from main() after it, and Casio's HOME opens that app as if EXE was pressed on it (HOME's own
-   checks, Exam Mode's too). HOME then TOOLS comes back to this add-in. false: it can't (an
+   checks included). HOME then TOOLS comes back to this add-in. false: it can't (an
    older loader, or a bad name): show how to do it by hand instead. */
 #define CG_OSAPP_EXIT (-0x4F)   /* gint returns main()'s value as an int8_t */
 bool cg_osapp_available(void);

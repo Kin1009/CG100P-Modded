@@ -60,14 +60,14 @@ right. **RIGHT, OK or EXE** go on, **LEFT** goes back, **BACK or HOME leave from
 | 2 | Keys that matter | HOME: Every app; CATALOG: On HOME: search, like *tangent*; SHIFT ALPHA: The words above the keys; TOOLS: On an answer: Show Working; FORMAT: Exact answer or decimal; SHIFT TOOLS: Help, in Calculate | sim: home.c (CATALOG on HOME = search), Calculate's TOOLS menu on an answer lists "Show Working" (TEXTLOG), help.c (FORMAT, SHIFT TOOLS) |
 | 3 | Solve a Question | "Whole exam questions, part by part / CATALOG on HOME, type *question*, OK / Pick the type, fill in what it gives: / every answer, with the Working to write"; **in a giac build only**: "Behind it all, *giac* checks the answers / and does the maths CG100+'s own can't" | REPORT-v1solve.md item 1, REPORT-v1solve2.md; REPORT-v1giac.md, giac_fb.h (giac_same, giac_value_ok: the checks); the giac rows follow `giac_on()` |
 | 4 | Also new in 1.0.0 | *Database*: Periodic Table, Constants, / and My files: your own notes and PDFs; *Power Mode*: Battery Saver, Normal, Fast; *System > CG100+*: every CG100+ switch, / some for the whole calculator; Search finds any setting by its name | REPORT-v1db.md; sysapp.c pm_names; REPORT-v1pwr.md (Power-off Effect outside CG100+), REPORT-v1hooks.md (Start in CG100+ at power-on); SET2's settings search |
-| 5 | Casio and exams | "Casio's apps look and work as Casio's / Plain Casio: HOME TOOLS OK, then HOME / Back: TOOLS on Casio's HOME, then EXE / *Exam Mode*: CG100+ never runs in it / Leave CG100+, start it on Casio's HOME / Practise on Casio's own apps for exams" | home.c (TOOLS: "Exit CG100+?"), cu-loader menu.c (HOME or BACK in the Add-ins list returns to Casio's HOME; EXE starts the add-in), REPORT-v1hw.md line 149 ("Nothing runs in Exam Mode: the loader refuses to call any add-in there") |
+| 5 | Casio's own screens | "Casio's apps look and work as Casio's / Plain Casio: HOME TOOLS OK, then HOME / Back: TOOLS on Casio's HOME, then EXE / Leave CG100+, start it on Casio's HOME / Practise on Casio's own apps" | home.c (TOOLS: "Exit CG100+?"), cu-loader menu.c (HOME or BACK in the Add-ins list returns to Casio's HOME; EXE starts the add-in) |
 | 6 | Your first choices | see 3 | |
 
 **How it was checked.** onbtest section 2: the six titles in order by RIGHT, OK and EXE; LEFT back on pages 2-6, LEFT
 on page 1 and RIGHT on page 6 stay; each page's dot lit and the others grey (pixels); every drawn row ends inside
-the screen (SIM_TEXTW), in normal and Full Screen; page 2 names the six keys; page 5 says how to leave CG100+ and
-names Exam Mode; no giac rows without giac; sim-giac's page 3 has them, inside the screen. Section 9 pins 12 frames
-(tests/onb_ref/: every page, page 6 with Power Mode lit, page 1 Full Screen, page 2 Dark, Help, search, Exam Mode).
+the screen (SIM_TEXTW), in normal and Full Screen; page 2 names the six keys; page 5 says how to leave CG100+ for
+Casio's own screens; no giac rows without giac; sim-giac's page 3 has them, inside the screen. Section 8 pins 11 frames
+(tests/onb_ref/: every page, page 6 with Power Mode lit, page 1 Full Screen, page 2 Dark, Help, search).
 
 ## 3. The last page: first choices
 
@@ -111,20 +111,10 @@ Calculate's search lists it; tangent, solve, area, stationary points, normal dis
 theme, power, new, newton, help, start, starting value never list it. searchtest 692, homesearchtest 47 and
 opt1test 392 are unchanged.
 
-## 5. Exam Mode on CG100+'s HOME
+## 5. HOME's last app
 
-**What was wrong.** HOME > Exam Mode in CG100+ showed "Not built yet. HOME or BACK returns." The tour tells a student
-that Exam Mode is Casio's own and starts from Casio's HOME; CG100+'s own Exam Mode cell contradicted it and left them
-stuck.
-
-**What changed.** `apps.c`: with the extras on, Exam Mode's page says "Exam Mode is Casio's own: CG100+ / never runs in
-it / OK leaves CG100+, then press HOME / and open Exam Mode on Casio's HOME / BACK or HOME returns". OK returns GO_QUIT,
-which leaves CG100+ exactly as HOME > TOOLS > Exit CG100+ does (the Add-ins list, where HOME is Casio's HOME). With the
-extras off: the placeholder as before. The function is **weak**, like the stubs, so the private exam1 branch's own
-exam_run still wins when main is merged into it.
-
-**How it was checked.** onbtest section 8: the text, its rows inside the screen, BACK returns to HOME, OK leaves (in the
-simulator's loop: HOME again), the extras off still the placeholder, the weak attribute in the source; frame pinned.
+The last HOME app uses the ordinary weak stub again, like the other unbuilt apps (the custom page was dropped in
+review; the tour now keeps to Casio's own screens). onbtest checks the ordinary placeholder with the extras off.
 
 ## 6. Every other suite starts at HOME
 
@@ -153,7 +143,7 @@ simulator's loop: HOME again), the extras off still the placeholder, the weak at
 | 02-page2-keys.png | page 2, the key caps |
 | 03-page3-solve-a-question.png | page 3, normal build (no giac rows) |
 | 04-page4-new-in-1.0.0.png | page 4 |
-| 05-page5-casio-and-exams.png | page 5 |
+| 05-page5-casio-own-screens.png | page 5 |
 | 06-page6-first-choices.png | page 6, Start lit |
 | 07-page6-theme-lit.png | page 6, Theme lit, its hint |
 | 08-page6-power-mode-popup.png | Power Mode's list popup over page 6 |
@@ -164,7 +154,6 @@ simulator's loop: HOME again), the extras off still the placeholder, the weak at
 | 13-help-ok-opens-tour.png | CG100+ Help with its new row |
 | 14-search-welcome.png | HOME search "welcome" |
 | 15-search-getting-started.png | HOME search "getting started" |
-| 16-exam-mode-in-cg100.png | Exam Mode on CG100+'s HOME |
 | 17-emulator-first-start-real-os.png | the calculator build's first start in cgemu on Casio's OS 02.20 |
 | 18-emulator-started-again-home.png | the same storage after BACK, Exit CG100+ and EXE: HOME |
 | 19-emulator-giac-build-page3.png | the 1.0.0 giac build's page 3 in cgemu, with its giac rows |
@@ -173,7 +162,7 @@ simulator's loop: HOME again), the extras off still the placeholder, the weak at
 
 Seven lines added to ~/dev/cg100/DEVICE-TODO.md (prefix "v1onb:"): the first start and never again on the calculator,
 an update over an existing CFG, the power-on start with Start in CG100+ On, the first choices taking effect, the key caps
-and logo on the real panel, rig replays on a calculator that has not dismissed the tour yet, and Exam Mode's OK route.
+and logo on the real panel, rig replays on a calculator that has not dismissed the tour yet.
 
 ## After merging
 
@@ -185,6 +174,6 @@ and logo on the real panel, rig replays on a calculator that has not dismissed t
 ## Notes against the north star
 
 - Rule 7 ("hints only where someone would otherwise be stuck"): the tour is shown once, every page is skippable with one
-  key, and it holds only what a new user cannot find by looking (search on HOME's CATALOG, Exit CG100+, Exam Mode,
+  key, and it holds only what a new user cannot find by looking (search on HOME's CATALOG, Exit CG100+,
   where the switches are). Nothing on any other screen changed. I think the rule holds.
 - "BACK/EXIT skips": the fx-CG100 has no EXIT key; BACK and HOME both skip.

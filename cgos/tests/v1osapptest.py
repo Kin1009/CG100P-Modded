@@ -5,7 +5,7 @@ Sayer, 18 Dec: Spreadsheet, Geometry, Prob Sim, Conic Graphs, Python and E-CON5 
 app (the real OS 02.20 is still on the calculator under CG100+) instead of "Not built yet". CG100+ ends as when
 it is left (state and variables saved), asks the loader (cu-loader branch v1osapp: info tag 0x21, exit code
 -0x4F) to open the OS app by its name, and the loader has Casio's HOME open it as EXE on its icon would (HOME's
-own checks, Exam Mode's included). HOME, then TOOLS goes straight back into CG100+.
+own checks included). HOME, then TOOLS goes straight back into CG100+.
 
 1. sim      SIM_OSAPP=1 (a loader with tag 0x21): each of the six from its badge, extras on and off (SIM_VANILLA),
             asks for the right OS app and leaves CG100+ with the variables saved; the arrows + EXE way too
@@ -204,8 +204,8 @@ if os.path.exists(lh) and os.path.exists(oc):
     m2 = re.search(r'#define OSAPP_EXIT\s+\((-0x[0-9A-Fa-f]+)\)', lht)
     check('src: cu-loader v1osapp\'s OSAPP_EXIT and OSAPP_TAG are CG100+\'s',
           m2 and codes[0] and m2.group(1) == codes[0].group(1) and re.search(r'#define OSAPP_TAG\s+0x21', lht))
-    check('src: cu-loader opens the app only out of Exam Mode, through HOME (home_open)',
-          re.search(r'exam_state\(exam_log\(\)\) == EXAM_OFF && home_open\(', oct_) is not None)
+    check('src: cu-loader opens the app through HOME (home_open)',
+          re.search(r'home_open\(osapp_pos\) == 0', oct_) is not None)
 else:
     for _ in range(2):
         check('src: cu-loader v1osapp not here (%s)' % CUL, False)

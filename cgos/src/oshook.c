@@ -4,8 +4,8 @@
 
    The Casio Unlocked OS image (cu-loader, branch v1pwr) has a hook table at
    0xB01000 (layout 1, REPORT-v1pwr.md): the OS's two PowerOff(1) calls
-   (SHIFT AC in GetKey, Auto Power Off) go to its stub, which (on batteries,
-   out of Exam Mode) reads this file, runs its power-off payload in the off
+   (SHIFT AC in GetKey, Auto Power Off) go to its stub, which (on batteries)
+   reads this file, runs its power-off payload in the off
    message's own scratch and then switches off: PowerOff(0) when the payload
    answers 0. No file, or a stock image: the OS's own off, as ever.
 

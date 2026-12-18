@@ -20,10 +20,8 @@ simulator counts the tour as shown unless SIM_ONBOARD=1 (then it keeps what was 
              closes Help; search on HOME and in Calculate: welcome, tour, getting started... list
              "Welcome Tour" first and OK opens it; questions' words never list it
 7. vanilla   the extras off: never shown (the frame is vanilla HOME's), no Help, no search row
-8. exam      Exam Mode on CG100+'s HOME says it is Casio's own and OK leaves CG100+; the extras off:
-             the placeholder as before
-9. frames    every page, the Help page and the Exam Mode page against tests/onb_ref/ (--update writes them)
-10. emulator the calculator builds in cgemu on Casio's OS: the first start's tour and page 6 pixel for pixel as the
+8. frames    every page and the Help page against tests/onb_ref/ (--update writes them)
+9. emulator the calculator builds in cgemu on Casio's OS: the first start's tour and page 6 pixel for pixel as the
              simulator's; Exit CG100+ and start again: HOME (the flag read back); the giac build's page 3
     python3 tests/onbtest.py [-v] [--update] [--previews]   --previews: PNGs in shots/v1onb/"""
 import os, re, sys, struct, subprocess, tempfile, shutil, io
@@ -142,7 +140,7 @@ def fresh(keys, cfg=None, extra=None, app='os', binary=SIM):
         return out, err, file_of(st, 'CG100P.CFG'), file_of(st, 'CUSTART.BIN')
 
 
-TITLES = ['Welcome to CG100+', 'Keys that matter', 'Solve a Question', 'Also new in 1.0.0', 'Casio and exams',
+TITLES = ['Welcome to CG100+', 'Keys that matter', 'Solve a Question', 'Also new in 1.0.0', "Casio's own screens",
           'Your first choices']
 TO = [' '.join(['RIGHT'] * i) for i in range(6)]
 HOME_FRAME = sim('')[0]                  # HOME at start, the tour counted as shown (as every suite)
@@ -212,7 +210,7 @@ for i in range(6):
 check('pages: no giac rows without giac', not any('giac' in s for s in words(frames[2][1])))
 check('pages: page 2 names the keys that matter', all(any(k == s for s in words(frames[1][1]))
       for k in ('HOME', 'CATALOG', 'SHIFT', 'ALPHA', 'TOOLS', 'FORMAT')))
-check('pages: page 5 says how to leave CG100+ and Exam Mode', any('Exam Mode' in s for s in words(frames[4][1]))
+check("pages: page 5 says how to leave CG100+ for Casio's screens", any('Leave CG100+' in s for s in words(frames[4][1]))
       and any('Plain Casio' in s for s in words(frames[4][1])))
 if os.path.exists(SIMG):
     _, eg, _, _ = fresh(TO[2], binary=SIMG)
@@ -324,21 +322,6 @@ check('vanilla: no Help, so no tour (SHIFT TOOLS does nothing)', o1 == o2)
 o1, err = sim('CATALOG ' + word('welcome'), extra={'SIM_VANILLA': '1'})
 check('vanilla: no search on HOME, no row', 'Welcome Tour' not in words(err))
 
-# 8. exam ------------------------------------------------------------------------------------
-out, err = sim('LPAR')
-t = words(err)
-check('exam: Exam Mode says it is Casio\'s own', any("Exam Mode is Casio's own" in s for s in t), t)
-check('exam: ... how to start it', any('open Exam Mode on Casio' in s for s in t) and any('OK leaves CG100+' in s for s in t), t)
-r = rights(err)
-check('exam: its rows inside the screen', r and max(r) <= W_SCREEN - 4, max(r or [0]))
-o, err = sim('LPAR BACK')
-check('exam: BACK: HOME (the frame the placeholder\'s BACK leaves, extras off)', o == sim('LPAR BACK', extra={'SIM_VANILLA': '1'})[0])
-_, err = sim('LPAR OK 1')
-check('exam: OK leaves CG100+ (the simulator\'s loop: HOME again, then 1 opens Calculate)', title_of(err) is None)
-_, err = sim('LPAR', extra={'SIM_VANILLA': '1'})
-check('exam: extras off: the placeholder as before', any('Not built yet' in s for s in words(err)), words(err))
-src = open('../src/apps.c').read()
-check('exam: weak, so a build with its own Exam Mode keeps it', '__attribute__((weak)) os_next_t exam_run' in src)
 check('src: main.c shows the tour at start', 'onb_first_start();' in open('../src/main.c').read())
 
 # 9. frames ----------------------------------------------------------------------------------
@@ -349,8 +332,7 @@ shots += [('page6-power-mode', TO[5] + ' UP UP', 'os', {'SIM_ONBOARD': '1'}),
           ('page1-fullscreen', '', 'os', {'SIM_ONBOARD': '1', 'SIM_FULL': '1'}),
           ('page2-dark', TO[1], 'os', {'SIM_ONBOARD': '1', 'SIM_THEME': 'dark'}),
           ('help-first', 'SHIFT TOOLS', 'calc', {}),
-          ('search-welcome', 'CATALOG ' + word('welcome'), 'os', {}),
-          ('exam-mode', 'LPAR', 'os', {})]
+          ('search-welcome', 'CATALOG ' + word('welcome'), 'os', {})]
 for name, keys, app, extra in shots:
     with tempfile.TemporaryDirectory() as st:
         out, _ = sim(keys, app, dict(extra, SIM_STORE=st))

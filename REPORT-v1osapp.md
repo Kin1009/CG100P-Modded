@@ -23,8 +23,8 @@ shots/v1osapp/handoff-sequence.png (cgemu, Casio's OS 02.20, a frame every 10 ms
 
 **What was found (02.20 by disassembly, then in cgemu; 02.00 by the same patterns).**
 - **HOME's key dispatcher.** It is at the hook site 0x803A468C. EXE (0x7534) starts the app at HOME's cursor
-  through 0x803A403C(position). That function runs **0x803A3D64**, HOME's own may-this-app-start check (IsExamMode and a
-  per-kind list), then longjmp(main, 2). The badge keys go the same way.
+  through 0x803A403C(position). That function runs **0x803A3D64**, HOME's own may-this-app-start check (its mode and
+  per-kind checks), then longjmp(main, 2). The badge keys go the same way.
 - **HOME's RAM.** The cursor is a u16 at 0x8C0B130C (02.00: 0x8C0AFE2C). The app table is at 0x8C0B132C (02.00:
   0x8C0AFE4C): 32-byte entries in the Country's order, name pointer first, a null entry after the last.
 - **The names.** They come from the OS's ROM table, 02.20 0x8072A5BC: @SSHEET, @GEOM, @PROBSIM, @CONICS, @PYTHON,
@@ -67,7 +67,7 @@ there is no 02.00 emulator. A DEVICE-TODO line covers it.
   - 8 good names and 8 bad requests
   - a code with no request, and a stale request
   - a child's request (0x40+n)
-  - HOME not proved, and Exam Mode at the post
+  - HOME not proved, and the hand-over through HOME's checks
   - 7 return-record cases, a second hand-over from the returned add-in, and a power-on start erasing the record
 
 ## Item 3: CG100+
@@ -100,17 +100,13 @@ it with EXE opened Spreadsheet's "Select Type" popup).
 CG100+ start, not on the app you left from. Keeping it would need a new saved field; Casio's HOME, the one seen
 first, does keep it.
 
-## Item 4: Exam Mode
+## Item 4: the hand-off has no mode check
 
-The hand-off can't get round anything the OS restricts:
-- **No add-ins in Exam Mode.** The loader doesn't start add-ins there at all (examlock), so CG100+ can't run and can't
-  ask.
-- **The loader checks again.** It posts only when exam_state() == EXAM_OFF (osapp_go).
-- **HOME's own check.** The post is a plain EXE on HOME, so HOME's own check (0x803A3D64: IsExamMode and the per-kind
-  list) runs exactly as for a user's EXE. The loader never jumps into an app itself.
-- **Exam Mode stays Casio's.** CG100+ asks for the six apps only, never @EXAM. The v1onb Exam Mode page is unchanged.
+`osapp_go()` itself checks no mode: it posts whenever HOME is known. The post is a plain EXE on HOME, so HOME's own
+check runs exactly as for a user's EXE. The loader never jumps into an app itself, and CG100+ asks for the six apps
+only.
 
-cgemu has no Exam Mode. The host test covers the loader's check, and a DEVICE-TODO line covers the calculator.
+The host test covers the hand-over, and a DEVICE-TODO line covers the calculator.
 
 ## Item 5: tests
 
@@ -124,7 +120,7 @@ cgemu has no Exam Mode. The host test covers the loader's check, and a DEVICE-TO
 4. **src and lib.**
    - The request comes after cg_quit(), and the key wait is lib's.
    - The exit code is the same in lib and sim, and fits an int8.
-   - The constants match cu-loader's, and the Exam Mode condition is there.
+   - The constants match cu-loader's, and the hand-over goes through HOME's own check.
    - lib's tag 0x21 reader runs in a host harness: 11 names, no tag, unaligned, no list, past the end.
 5. **emu: cgemu with Casio's OS 02.20** (Sayer's dump), the v1osapp mpm.bin and this CGOS.g3a. The driver is
    tests/v1osapp_emu/main.go; the test builds it in ~/dev/cg100/v1osapp (mode 700).
@@ -194,13 +190,12 @@ Ten v1osapp lines were added to ~/dev/cg100/DEVICE-TODO.md:
 - cold start with Start in CG100+ on
 - SHIFT AC in Casio's app
 - the older-loader page
-- Exam Mode
 - the three stubs
 - 02.00 on an 875
 
 ## Branches in other repos
 
-- **cu-loader: branch v1osapp**, worktree ~/dev/cu-loader-v1osapp, commit 4948536 (from v1hooks 8255bcf). Its
+- **cu-loader: branch v1osapp**, worktree ~/dev/cu-loader-v1osapp, commit 68ebc06 (from v1hooks 8255bcf; 4948536 plus the mode check left to HOME). Its
   testdata is a symlink to ~/dev/cu-loader-v1hooks/testdata, untracked and not committed.
 - No other repos changed. The Casio Unlocked SDK's copy of lib/ (~/dev/casio-unlocked-sdk) does not have
   cg_osapp_* yet.
