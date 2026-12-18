@@ -108,3 +108,4 @@ v1hwtest 69 69
 onbtest 154 154
 v1insttest 28 28
 v1osapptest 61 61
+noexamtest 7 7
