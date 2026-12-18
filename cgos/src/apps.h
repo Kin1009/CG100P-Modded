@@ -25,3 +25,5 @@ os_next_t probsim_run(void);
 os_next_t memory_run(void);
 os_next_t exam_run(void);
 os_next_t econ_run(void);
+/* V1OSAPP: the OS's name of the Casio app to open when CG100+ ends ("@SSHEET"), or NULL */
+extern char const *os_handoff;

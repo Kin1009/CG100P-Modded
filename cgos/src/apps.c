@@ -1,6 +1,7 @@
 /* The app table and the stubs for apps that are not built yet. */
 #include "apps.h"
 #include "osfont.h"
+#include <stdio.h>
 
 bool os_extras = true;
 char const cg_app_name[] = "CG100+";
@@ -29,18 +30,56 @@ os_next_t app_placeholder(int app)
 
 #define STUB(fn, index) __attribute__((weak)) os_next_t fn(void) { return app_placeholder(index); }
 STUB(numineq_run, 5)
-STUB(conic_run, 7)
 STUB(g3d_run, 8)
 STUB(dyna_run, 9)
-STUB(sheet_run, 10)
 STUB(db_run, 11)
-STUB(python_run, 12)
 STUB(basen_run, 13)
 STUB(fin_run, 14)
-STUB(geom_run, 15)
-STUB(probsim_run, 16)
 STUB(memory_run, 17)
-STUB(econ_run, 20)
+
+/* V1OSAPP (Sayer, 18 Dec): the apps CG100+ doesn't build open Casio's OWN app. The real OS is still
+   on the calculator under CG100+: CG100+ ends as it does when left (the app's state and the shared
+   variables saved), and the loader has Casio's HOME open the app as if EXE was pressed on it (HOME's
+   own checks, Exam Mode's included). HOME, then TOOLS comes back into CG100+. Extras on or off.
+   An older loader can't do it (no tag 0x21): a short page says how to do it by hand. Weak, as the
+   stubs: a build of CG100+'s own version replaces it. */
+char const *os_handoff;         /* main.c: the OS's name of the app to open once CG100+ has ended */
+
+static os_next_t casio_app(int app, char const *os_name)
+{
+    if(cg_osapp_available()) {
+        /* The key that chose the app first comes up: CG100+'s save on the way out is an OS file
+           call, and the OS's own keyboard driver runs in it. A key still held there is kept as a
+           press, and Casio's app took it as its first key (FRAC drew a fraction mark in Spreadsheet,
+           EXE opened its Select Type). lib/keys.c's own wait, not os.h's key_wait_release() macro,
+           which only marks the key as held. */
+        (key_wait_release)();
+        os_handoff = os_name;
+        return GO_QUIT;
+    }
+    char l1[48];
+    snprintf(l1, sizeof l1, "Leave CG100+ and open %s", app_names[app]);
+    key_wait_release();
+    os_clear();
+    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
+    os_text(FR_X + 4, FR_Y + 3, OSF_MENU, OS_WHITE, app_names[app]);
+    os_text(FR_X + 8, FR_Y + 34, OSF_MENU, OS_BLACK, l1);
+    os_text(FR_X + 8, FR_Y + 56, OSF_MENU, OS_BLACK, "from Casio's HOME");
+    os_text(FR_X + 8, FR_Y + 88, OSF_MENU, 0x001f, "HOME or BACK returns");
+    dupdate();
+    while(1) {
+        int k = key_wait();
+        if(k == K_HOME || k == K_BACK)
+            return GO_HOME;
+    }
+}
+#define CASIO(fn, index, name) __attribute__((weak)) os_next_t fn(void) { return casio_app(index, name); }
+CASIO(conic_run, 7, "@CONICS")
+CASIO(sheet_run, 10, "@SSHEET")
+CASIO(python_run, 12, "@PYTHON")
+CASIO(geom_run, 15, "@GEOM")
+CASIO(probsim_run, 16, "@PROBSIM")
+CASIO(econ_run, 20, "@E-CON5")
 
 /* V1ONB: Exam Mode is Casio's own. The loader never starts an add-in in Exam Mode, so CG100+ cannot
    run there, and "Not built yet" here left a student stuck the day of an exam. With the extras on the

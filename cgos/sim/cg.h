@@ -27,6 +27,10 @@ int key_wait_timeout(int ms);
 extern bool key_del_repeats;     /* KEYS1 (lib/keys.c): DEL repeats too */
 int key_held_ms(void);
 void key_wait_release(void);
+/* V1OSAPP: as lib/cg.h; SIM_OSAPP=1 stands in for a loader that can hand over (sim.c) */
+#define CG_OSAPP_EXIT (-0x4F)
+bool cg_osapp_available(void);
+bool cg_osapp_request(char const *name);
 bool cg_remote_connected(void);
 bool cg_remote_open(void);
 bool cg_remote_start(void);

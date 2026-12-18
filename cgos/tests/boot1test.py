@@ -247,7 +247,9 @@ case('setting: the novice\'s route from HOME: TAN (System), UP, OK, then 5 DOWN'
 
 # lib ----------------------------------------------------------------------------------------
 src = open(os.path.join(HERE, '..', '..', 'lib', 'sys.c')).read()
-m = re.search(r'bool cg_power_on_start\(void\)\n\{.*?\n\}\n', src, re.S)
+# V1OSAPP: the list is read by load_info_tag(), which cg_power_on_start() and tag 0x21's reader share
+m = re.search(r'(static uint32_t load_info_tag\(uint32_t tag\)\n\{.*?\n\}\n)?bool cg_power_on_start\(void\)\n\{.*?\n\}\n',
+              src, re.S)
 case('lib: cg_power_on_start is in lib/sys.c', m is not None)
 if m:
     fn = m.group(0).replace('a < 0x8C000000u || a > 0x8CFFFF80u', '!ram_ok(a)')
