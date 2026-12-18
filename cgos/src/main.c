@@ -62,5 +62,8 @@ int main(void)
                                  battery log, if the file does not have all of it (RAM is lost now) */
     backlight_restore();      /* the OS's own level again */
     cg_quit();
+    /* V1OSAPP: an app CG100+ doesn't build: the loader opens Casio's own once CG100+ has ended (apps.c) */
+    if(os_handoff && cg_osapp_request(os_handoff))
+        rc = CG_OSAPP_EXIT;
     return rc;
 }

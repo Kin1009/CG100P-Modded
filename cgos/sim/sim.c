@@ -1049,6 +1049,30 @@ long long sim_instructions(void)
     return v;
 }
 bool cg_power_on_start(void) { return getenv("SIM_POWERON") && atoi(getenv("SIM_POWERON")) == 1; }
+/* V1OSAPP: SIM_OSAPP=1: the loader gives tag 0x21 (it can open one of Casio's apps when CG100+ ends) */
+bool cg_osapp_available(void) { return getenv("SIM_OSAPP") && atoi(getenv("SIM_OSAPP")) == 1; }
+bool cg_osapp_request(char const *name)
+{
+    int n = name ? (int)strlen(name) : 0;
+    if(!cg_osapp_available() || n < 2 || n > 15 || name[0] != '@') return false;
+    for(int i = 1; i < n; i++)
+        if(!((name[i] >= 'A' && name[i] <= 'Z') || (name[i] >= '0' && name[i] <= '9') || name[i] == '-')) return false;
+    fprintf(stderr, "OSAPP %s\n", name);
+    return true;
+}
+/* V1OSAPP: an app CG100+ doesn't build handed over to Casio's (apps.c os_handoff): CG100+ ends as
+   main.c ends it (the shared variables and the log saved), the request goes to the loader, and the run
+   ends with "OSAPP <name>" on stderr and CG100+'s last frame (Casio's app is cgemu's: v1osapptest) */
+extern char const *os_handoff;
+static void sim_handoff(void)
+{
+    if(!os_handoff) return;
+    void vars_save_log(void);
+    vars_save_log();
+    if(textlog) fprintf(stderr, "LEAVE CG100+\n");
+    cg_osapp_request(os_handoff);
+    dump();
+}
 
 static int sim_key(void)
 {
@@ -1327,7 +1351,7 @@ int main(int argc, char **argv)
         while(1) {
             int a = resume >= 0 ? resume : home_run();
             if(resume >= 0) { home_select(resume); resume = -1; }
-            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(&os_last_app) os_last_app = a; vars_app_leave(); }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(&os_last_app) os_last_app = a; vars_app_leave(); sim_handoff(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)
@@ -1343,5 +1367,5 @@ int main(int argc, char **argv)
     cost_start();
     setjmp(restart);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
-    while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
+    while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); vars_app_leave(); sim_handoff(); }     /* as main.c's loop (SIM_STORE) */
 }

@@ -25,6 +25,16 @@
 bool cg_init(void);
 /* BOOT1: the loader started this add-in at power-on (its info list, tag 0x20) */
 bool cg_power_on_start(void);
+/* V1OSAPP: hand over to one of Casio's own apps when this add-in ends (cu-loader v1osapp).
+   cg_osapp_available(): the loader can (its info list has tag 0x21). cg_osapp_request(name):
+   writes the app's name as the OS's own app table spells it ("@SSHEET", "@PYTHON", ...: '@',
+   then A-Z, 0-9 or '-', at most 15 characters) where the loader reads it; return CG_OSAPP_EXIT
+   from main() after it, and Casio's HOME opens that app as if EXE was pressed on it (HOME's own
+   checks, Exam Mode's too). HOME then TOOLS comes back to this add-in. false: it can't (an
+   older loader, or a bad name): show how to do it by hand instead. */
+#define CG_OSAPP_EXIT (-0x4F)   /* gint returns main()'s value as an int8_t */
+bool cg_osapp_available(void);
+bool cg_osapp_request(char const *name);
 /* Set true before cg_init() to list each start-up step on screen: if the
    add-in dies while starting, the last line names the step. */
 extern bool cg_trace;
