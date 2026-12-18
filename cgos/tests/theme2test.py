@@ -153,7 +153,7 @@ check('Dark / Num Ineq: its lit row is Dark\'s lit colour', n > 1000, '%d px' % 
 
 #--- 5. System > CG100+ (SET2; it was Display Settings): a long name ---------------------------------------
 
-ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
+ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
 with tempfile.TemporaryDirectory() as st:
     run(ROUTE + ' OK RIGHT RIGHT OK', SIM_STORE=st)
     rc, ppm, log = run(ROUTE, SIM_STORE=st)
@@ -188,7 +188,7 @@ check('DOWN moves a row (Light to the fourth card)', saved('DOWN OK') == ORDER[3
 check('UP moves back a row', saved('RIGHT DOWN UP OK') == ORDER[1])
 check('EXE chooses as OK does', saved('RIGHT EXE') == ORDER[1])
 rc, ppm, log = run(ROUTE + ' OK HOME')
-check('HOME leaves the picker for HOME (System lit, as it was)', rc == 0 and ppm == run('DOWN DOWN DOWN DOWN RIGHT RIGHT')[1])
+check('HOME leaves the picker for HOME (System lit, as it was)', rc == 0 and ppm == run('DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT')[1])   # V101FIX: + on, System is a cell further (HOME's Question cell)
 rc, ppm, log = run(ROUTE + ' OK RIGHT')
 w, h, s = frame(ppm)
 tick = sum(1 for y in range(100, 135) for x in range(0, 128) if s[w * y + x] == 0x001f)
@@ -210,8 +210,8 @@ for t in ('dark', 'femboy', 'paper'):
 
 #--- 7. The panel ---------------------------------------------------------------------------------------
 
-SWITCH = ('OK HOME RIGHT OK HOME RIGHT RIGHT OK HOME RIGHT RIGHT RIGHT OK HOME RIGHT RIGHT RIGHT RIGHT OK HOME '
-          'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN OK HOME PGDOWN PGUP')
+SWITCH = ('OK HOME RIGHT RIGHT OK HOME RIGHT RIGHT RIGHT OK HOME RIGHT RIGHT RIGHT RIGHT OK HOME RIGHT RIGHT RIGHT RIGHT RIGHT OK HOME '
+          'DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT OK DOWN OK HOME PGDOWN PGUP')     # V101FIX: + on, every app a cell further (HOME's Question cell); arrows as before, not badge keys, so the frames stay like main's
 TYPING = 'OK 1 PLUS 2 MUL 3 MINUS 4 DIV 5 EXE 6 7 8 9 DEL DEL LEFT RIGHT'
 def panel(args):
     t, keys = args

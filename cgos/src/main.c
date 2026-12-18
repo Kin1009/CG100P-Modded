@@ -58,12 +58,14 @@ int main(void)
         if(next == GO_QUIT)
             break;
     }
+    /* V101FIX: every key up before CG100+ ends: the EXE of "Exit CG100+?" still down reached the loader's
+       add-in list, which started CG100+ again (cgemu: the exit right after the welcome tour; os.h's
+       key_wait_release() only marks the key, lib's waits) */
+    (key_wait_release)();
+    settings_flush();         /* V101FIX: a setting changed since the last pause (settings.c) */
     vars_save_log();          /* SAVE1: System's GO_QUIT and the exit popup leave here; BATLOG1: and the
                                  battery log, if the file does not have all of it (RAM is lost now) */
     backlight_restore();      /* the OS's own level again */
     cg_quit();
-    /* V1OSAPP: an app CG100+ doesn't build: the loader opens Casio's own once CG100+ has ended (apps.c) */
-    if(os_handoff && cg_osapp_request(os_handoff))
-        rc = CG_OSAPP_EXIT;
     return rc;
 }

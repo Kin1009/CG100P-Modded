@@ -181,7 +181,7 @@ lacks('vanilla: no Hypothesis Test in Distribution', 'dist', BT + ' TOOLS', 'Hyp
 # the data or the Tail row (X<= here). Values from python3 math.comb: P(X>=21)=0.090472, P(X>=23)=0.0089605,
 # P(X<=11)=0.0059940, P(X<=12)=0.017470, so two-tailed at 2.5%: CR X<=11 or X>=23 (actual level 0.014955).
 # V4 (AQA Nov20 Q18(b)(i)): the region's boundary probabilities in place of Sig, so the decision is on the next page.
-NOV = 'HOME RIGHT RIGHT OK OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN OK'   # Binomial n 25 p 0.7 > Hypothesis Test
+NOV = 'HOME 3 OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN OK'   # Binomial n 25 p 0.7 > Hypothesis Test
 NOVR = ' DOWN DOWN 2 1 EXE DOWN 0 DOT 0 2 5 EXE NEXTTAB'                               # x 21, Level 0.025, Execute
 has('Q17 from HOME: binomial H1 starts at p not equal, not p< from the Tail', 'os', NOV, 'H1 | : | p\\x110.7')
 lacks('Q17 from HOME: binomial H1 not one-sided before it is picked', 'os', NOV, 'p<0.7', vanilla=False)

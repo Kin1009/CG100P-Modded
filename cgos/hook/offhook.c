@@ -20,8 +20,20 @@
    is skipped to the next moment, as there.
 
    Modes (the word at +8 of the payload, set by CG100+ as it writes the
-   file): 1 = the picture (Power-off Effect "CG100+"), 0 = the panel black at
-   once (Power-off Effect "Off"). Power-off Effect "Casio": no file. */
+   file), its low byte: 1 = the picture (Power-off Effect "CG100+"), 0 = the
+   panel black at once (Power-off Effect "Off"), 2 = nothing drawn: the OS's
+   own off message (Power-off Effect "Casio" with bit 8; "Casio" alone: no
+   entry for this payload at all).
+
+   V101FIX: bit 8 (HOOK_RESTART) = Start in CG100+ is On. The image's start
+   hook (id 2) opens CG100+ only when the OS itself starts, and a short off
+   outside CG100+ only resumes where it was (Casio's HOME), so 1.0.0's switch
+   seemed to do nothing. With the bit, this sets the OS's own "restart on this
+   off" byte (the one its link code sets while a session is open: PowerOff
+   then takes its deep branch at once, the branch an hour off takes), so ON
+   starts the OS afresh, the start hook runs and CG100+ opens. The OS clears
+   the byte at every start. Only on an OS whose PowerOff and the byte's
+   reader are byte for byte the ones read here (restart_on_on). */
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -201,6 +213,53 @@ typedef struct {
 } hook_ctx_t;
 
 extern uint32_t hook_mode;      /* (offhook_start.S: the header's word) */
+
+/* ---- V101FIX: ON restarts the OS (Start in CG100+ On) */
+#define HOOK_RESTART 0x100
+static uint32_t fnv(uint8_t const *p, uint32_t n)
+{
+    uint32_t h = 0x811C9DC5;
+    for(uint32_t i = 0; i < n; i++) h = (h ^ p[i]) * 0x01000193;
+    return h;
+}
+#ifdef HOOK_HOST
+/* the host test's ROM and RAM (v1pwrtest, v101boottest): none = nothing done */
+__attribute__((weak)) uint8_t const *host_rom_at(uint32_t a) { (void)a; return NULL; }
+__attribute__((weak)) uint8_t *host_ram_at(uint32_t a) { (void)a; return NULL; }
+#define ROM(a) host_rom_at(a)
+#define RAM(a) host_ram_at(a)
+#else
+#define ROM(a) ((uint8_t const *)(uintptr_t)(a))
+#define RAM(a) ((uint8_t *)(uintptr_t)(a))
+#endif
+/* The OS's PowerOff (its bytes to the next function, literal pools included: lib/power.c's own
+   proof), the word in its literal pool that holds the byte's reader (02.20 0x803070A8: mov.l, jsr,
+   then the deep branch when it answers 1), the reader (mov.l @(disp,pc),r6; mov.b @r6,r2; tst;
+   movt; rts; xor #1: "the byte is not 0") and the byte its literal names. */
+static struct { uint32_t os, off, len, sum, lit, reader, byte; } const restart_os[] = {
+    { 0x0220, 0x80306F50, 0x4D0, 0x4DA0310D, 0x80307170, 0x801B70D8, 0x8C073514 },
+    { 0x0200, 0x802A2428, 0x4AC, 0xE49F7510, 0x802A2648, 0x8015DA74, 0x8C072034 },
+};
+static uint8_t const reader_code[12] = { 0xd6, 0x3e, 0x62, 0x60, 0x22, 0x28, 0x00, 0x29, 0x00, 0x0b, 0xca, 0x01 };
+static uint32_t rd32(uint8_t const *p) { return (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
+/* 1: the byte set (ON restarts the OS); 0: an OS not proved here, nothing written */
+static int restart_on_on(uint32_t os)
+{
+    for(unsigned i = 0; i < sizeof restart_os / sizeof restart_os[0]; i++) {
+        if(restart_os[i].os != os) continue;
+        uint8_t const *po = ROM(restart_os[i].off), *lit = ROM(restart_os[i].lit);
+        uint8_t const *rd = ROM(restart_os[i].reader);
+        uint8_t const *rdlit = ROM(((restart_os[i].reader + 4) & ~3u) + 0x3e * 4);
+        uint8_t *b = RAM(restart_os[i].byte);
+        if(!po || !lit || !rd || !rdlit || !b) return 0;
+        if(fnv(po, restart_os[i].len) != restart_os[i].sum) return 0;
+        if(rd32(lit) != restart_os[i].reader || memcmp(rd, reader_code, 12)) return 0;
+        if(rd32(rdlit) != restart_os[i].byte) return 0;
+        *(volatile uint8_t *)b = 1;
+        return 1;
+    }
+    return 0;
+}
 extern uint8_t __bss_start[], __bss_end[];
 
 #ifndef HOOK_HOST
@@ -209,6 +268,8 @@ __attribute__((section(".text.main")))
 int hook_main(hook_ctx_t const *ctx)
 {
     if(ctx->size < 32 || ctx->abi != 1 || ctx->id != 1) return 1;
+    if(hook_mode & HOOK_RESTART) restart_on_on(ctx->os);
+    if((hook_mode & 0xff) == 2) return 1;      /* V101FIX: Power-off Effect Casio: the OS's own off */
 #ifndef HOOK_HOST
     if((uintptr_t)__bss_end > ctx->area1) return 1;
     memset(__bss_start, 0, __bss_end - __bss_start);
@@ -221,7 +282,7 @@ int hook_main(hook_ctx_t const *ctx)
 #endif
     panel_open();
     clock_start();
-    if(hook_mode != 1 || !(crt = crt_alloc())) {
+    if((hook_mode & 0xff) != 1 || !(crt = crt_alloc())) {
         /* Off (or no room for the tables, which the test rules out): black */
         panel_window(0, H - 1);
         panel_black(W * H);

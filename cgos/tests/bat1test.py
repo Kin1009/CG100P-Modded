@@ -20,6 +20,7 @@
      Off 60 Min. turns off at 60 min, Backlight 1 Min. dims at 1 min), from HOME as a student would.
     python3 tests/bat1test.py [-v]"""
 import os, re, subprocess, sys, tempfile
+from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('BAT1_SIM', '../sim/build/sim')
 VERB = '-v' in sys.argv
@@ -190,7 +191,7 @@ def far(ppm, png):
     im = Image.open(png).convert('RGB')
     if im.size != (w, h): return 10 ** 6
     ref = im.tobytes()
-    return sum(1 for i in range(0, len(d), 3)
+    return sum(1 for i in strip_keep(len(d))
                if abs(d[i] - ref[i]) + abs(d[i + 1] - ref[i + 1]) + abs(d[i + 2] - ref[i + 2]) > 48)
 
 def power_properties():

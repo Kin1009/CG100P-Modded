@@ -149,7 +149,10 @@ uint8_t const *settings_items(int app, int *n);
    os_status calls it */
 void settings_status_art(bopti_image_t const *img);
 
-void calc_save_settings(void);
+void calc_save_settings(void);     /* V101FIX: marks the change; settings_flush() writes it */
+void settings_files_later(void);   /* V101FIX: and CUSTART.BIN / CUHOOKS.BIN (Start in CG100+, Power-off Effect) */
+void settings_flush(void);         /* V101FIX: what changed, written now (pause save, power-off, exit) */
+bool settings_unsaved(void);
 void calc_load_settings(void);
 void settings_angle_toggle(void);     /* GT5: SHIFT SETTINGS */
 /* SET2: the values pushed to the parts that keep their own copy (ev_angle, ev_complex, m2_lower),

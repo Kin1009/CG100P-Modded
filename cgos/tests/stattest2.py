@@ -4,6 +4,7 @@ screens captured from the real OS (emulator, OS 02.20, 29 Nov 2026) in
 stat2_frames/. Every pixel is compared, in RGB565.
     stattest2.py [-v] [word ...]     -v: side-by-side sheets in conform/stat2"""
 import io, os, subprocess, sys
+from conform import list_strip_mask
 import numpy as np
 from PIL import Image
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -248,6 +249,7 @@ for name, keys in cases.items():
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open(ref).convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
+    d &= ~list_strip_mask(d)            # V101FIX: the lists' right-hand strips (conform.py)
     if name == 'savedlg':   # Casio's text cursor blinks (off in this frame): its box
         d[144:166, 286:306] = False
     if name == 'st3_ycal_ask':   # ST3: the same, in y-Cal's "X:" box

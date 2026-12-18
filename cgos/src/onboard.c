@@ -124,8 +124,8 @@ static void draw_choices(void)
         bool hl = choice == i;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+            drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);     /* V101FIX */
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, choice_names[i]);
         if(i == 2) { popup_toggle(at_right(344), y + 4, set_v[SI_BOOTSTART] == 1, fg); continue; }
@@ -164,7 +164,7 @@ static void draw(void)
     switch(page) {
     case 0:
         logo(FR_W / 2, 56);
-        rich(8, 104, "All of Casio's apps, plus tools for", true);
+        rich(8, 104, "Casio's calculator, plus tools for", true);   /* V101FIX: not "All of Casio's apps" (7 are to come) */
         rich(8, 126, "A-level and GCSE maths", true);
         rich(8, 148, "Casio's keys and menus work as always:", true);
         rich(8, 170, "CG100+ only adds to them", true);
@@ -179,7 +179,7 @@ static void draw(void)
         break;
     case 2:
         row(0, "Whole exam questions, part by part");
-        row(1, "[CATALOG] on HOME, type {question}, [OK]");
+        row(1, "On HOME: {Question}, by Calculate, or [0]");    /* V101FIX: its own HOME cell (was: CATALOG, type question) */
         row(2, "Pick the type, fill in what it gives:");
         row(3, "every answer, with the Working to write");
         if(giac_on()) {
@@ -266,9 +266,7 @@ bool onb_run(void)
         }
         else {
             set_v[SI_BOOTSTART] = set_v[SI_BOOTSTART] != 1;
-            calc_save_settings();
-            settings_start_sync();
-            oshook_sync();
+            settings_files_later();     /* V101FIX: written later (settings.c) */
         }
     }
     if(set_v[SI_WELCOME] < ONB_VERSION) {

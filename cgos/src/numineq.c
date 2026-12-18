@@ -313,7 +313,7 @@ static void draw_list(char const *title, char const *question, char const *curre
     for(int i = 0; i < n; i++) {
         int y = 96 + 24 * i;
         bool s = (i == sel);
-        if(s) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+        if(s) eq_bar(0, y, list_end(false), y + 23, OS_BLACK);       /* V101FIX */
         char label[64];
         char *p = form_label(label, n == 4 ? degree : i + 2);
         if(n == 4) { p = put(put(p, rel_text[i]), "0"); *p = 0; }

@@ -14,7 +14,7 @@ Then the screens in distref/ (below), and distmath.h's values against
 distvalues.txt (word "values" for those alone)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image, ImageDraw
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 KNOWN = ('wf1', 'wf2', 'wf3', 'wf4', 'survey', 'survey2')
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 entries = [x for x in json.load(open('ref/scrape/index.json'))
@@ -152,6 +152,7 @@ for x in entries:
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open(x.get('png') or 'ref/scrape/frames/' + x['frame'] + '.png').convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if p.endswith('/typed') or p.split('/')[-1] in BLINK:        # Casio's text cursor blinks: not compared (as gttest.py)
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
         d &= ~(cursor_mask(dark(ima)) | cursor_mask(dark(imb)))

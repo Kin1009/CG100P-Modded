@@ -84,12 +84,13 @@ static void size_text(uint32_t n, char *out)
 
 /* a list row: name at x 36; ':' and the size when size >= 0; the badge when lit,
    else a chevron for a folder */
+static bool row_sb;         /* V101FIX: the list has its scrollbar (the bar stops short of it) */
 static void row(int y, int kind, char const *name, int size, bool folder, bool lit)
 {
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
     if(lit) {
-        drect(FR_X, FR_Y + y, FR_X + at_right(379), FR_Y + y + 23, OS_BLACK);
-        theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(379), FR_Y + y + 23);
+        drect(FR_X, FR_Y + y, FR_X + list_end(row_sb), FR_Y + y + 23, OS_BLACK);
+        theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(row_sb), FR_Y + y + 23);
     }
     icon(kind, y, lit);
     if(lit) cell(CELL_BADGE, at_right(356), y, 24);       /* (the size's last column over it: measured) */
@@ -108,7 +109,7 @@ static void scrollbar(int n, int first)
 {
     if(n <= VIS) return;
     int track = 143 + FR_DB;        /* measured: 12 files, the thumb 48-118 at the top, 119-190 at the end */
-    int t = 48 + track * first / n, b = 48 + track * (first + VIS) / n - 1, x = FR_X + at_right(381);
+    int t = 48 + track * first / n, b = 48 + track * (first + VIS) / n - 1, x = FR_X + LIST_SB_X;
     drect(x, FR_Y + t, x, FR_Y + b, OS_BLACK);
     drect(x - 1, FR_Y + t + 1, x - 1, FR_Y + b - 1, OS_BLACK);
     drect(x + 1, FR_Y + t + 1, x + 1, FR_Y + b - 1, OS_BLACK);
@@ -259,6 +260,7 @@ static void draw_main(void)
     snprintf(s, sizeof s, "%d Bytes Free", main_free());
     status(s);
     os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Main Memory");
+    row_sb = mn > VIS;
     for(int i = top; i < top + VIS && i < mn; i++)
         row(48 + 24 * (i - top), is_group(mi[i].kind) ? IC_FOLDER : IC_G4M, mi[i].name, mi[i].size,
             is_group(mi[i].kind), i == sel);
@@ -516,6 +518,7 @@ static void draw_smem(void)
     }
     if(!sn)
         os_text(FR_X + (at_right(384) - os_text_width(OSF_MATH, "No Data")) / 2 - 3, FR_Y + at_mid_y(96), OSF_MATH, 0x8c51, "No Data");
+    row_sb = sn > VIS;
     for(int i = top; i < top + VIS && i < sn; i++)
         row(48 + 24 * (i - top), kind_of(&si[i]), si[i].shown, si[i].folder ? -1 : (int)si[i].size,
             si[i].folder, i == sel);

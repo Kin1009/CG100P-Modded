@@ -1516,7 +1516,7 @@ static void draw_form(void)
         int i = rows[r];
         bfield_t const *f = &T->f[i];
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-        if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+        if(lit) eq_bar(0, y, list_end(false), y + 23, OS_BLACK);     /* V101FIX (the scrollbar is the results') */
         int x = eq_put(18, y, OSF_MATH, fg, label_of(tool, i));
         if(f->kind == BF_CHOICE) {
             char t[48];
@@ -1564,8 +1564,8 @@ static void draw_result(void)
     if(nl > RVIS) {                     /* the scrollbar (as the Equation forms') */
         int track = at_bottom(214) - RES_Y;
         int y0 = RES_Y + track * rtop / nl, y1 = RES_Y + track * (rtop + RVIS) / nl - 1;
-        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+        eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+        eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
     }
 }
 

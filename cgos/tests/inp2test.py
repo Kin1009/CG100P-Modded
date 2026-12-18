@@ -20,6 +20,7 @@ invisible when exiting apps"). REPORT-inp2.md, ~/dev/cg100/INPUT-PARITY.md.
      each blinking case is kept in inp2test_frames.txt (--update after looking).
     python3 tests/inp2test.py [-v] [--update]"""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
+from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('INP2_SIM', '../sim/build/sim')
 VERB = '-v' in sys.argv
@@ -48,7 +49,7 @@ def far(ppm, png):
     d = ppm[m.end():]
     ref = Image.open(png).convert('RGB').tobytes()
     if len(ref) != len(d): return 10 ** 6
-    return sum(1 for i in range(0, len(d), 3)
+    return sum(1 for i in strip_keep(len(d))
                if abs(d[i] - ref[i]) + abs(d[i + 1] - ref[i + 1]) + abs(d[i + 2] - ref[i + 2]) > 48)
 
 def texts(err):

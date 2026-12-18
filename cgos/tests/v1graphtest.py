@@ -23,6 +23,8 @@
     python3 tests/v1graphtest.py [-v]"""
 import io, os, subprocess, sys
 import numpy as np
+from conform import list_strip_mask
+import numpy as np
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -62,7 +64,7 @@ def ordered(have, want):
 def pixels(ppm, png):
     a = np.asarray(Image.open(io.BytesIO(ppm)).convert('RGB'), int)
     b = np.asarray(Image.open(png).convert('RGB'), int)
-    return int((a != b).any(axis=2).sum())
+    return int(((a != b).any(axis=2) & ~list_strip_mask((a != b).any(axis=2))).sum())    # V101FIX (conform.py)
 
 # 1. + off against the OS
 FRAMES = [

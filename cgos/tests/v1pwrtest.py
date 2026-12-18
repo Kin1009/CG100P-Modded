@@ -507,8 +507,10 @@ kw = open('../src/keywait.c').read()
 oh = open('../src/oshook.c').read()
 bc = open('../src/boot.c').read()
 check('src: main.c: oshook_sync() at start, after the loader\'s start flag', 0 < mainc.find('settings_start_sync();') < mainc.find('oshook_sync();'))
-check('src: sysapp.c: a new Power-off Effect is saved, then the file synced', re.search(
-    r'set_v\[SI_OFFANIM\] = pfx_values\[p\];\s*calc_save_settings\(\);\s*oshook_sync\(\);', sysc) is not None)
+# V101FIX: the files are written later (settings_flush: the idle pause, power-off, leaving), never at the key
+check('src: sysapp.c: a new Power-off Effect is kept, CG100P.CFG and CUHOOKS.BIN written later (V101FIX)', re.search(
+    r'set_v\[SI_OFFANIM\] = pfx_values\[p\];\s*settings_files_later\(\);', sysc) is not None
+    and re.search(r'void settings_flush\(void\)\s*\{.*?cfg_write\(\).*?oshook_sync\(\);', open('../src/settings.c').read(), re.S) is not None)
 check('src: keywait.c: Casio (or the extras off) is the OS\'s off with its message',
       'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }' in kw
       and 'power_off_quiet = own || off_quiet;' in kw)

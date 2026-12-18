@@ -9,7 +9,7 @@ _hook_header:
     .ascii  "CUPO"              /* +0 */
     .long   1                   /* +4 layout */
 _hook_mode:
-    .long   1                   /* +8 mode: 1 the picture, 0 black (CG100+ sets it) */
+    .long   1                   /* +8 mode: 1 the picture, 0 black, 2 none (CG100+ sets it); +0x100: ON restarts the OS (V101FIX) */
     .long   _hook_start - _hook_header   /* +12 the entry's offset */
     .long   ___bss_end - _hook_header    /* +16 the bytes it needs (bss included) */
     .long   0, 0, 0             /* +20 */

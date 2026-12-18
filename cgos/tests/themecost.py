@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 SIM = sys.argv[sys.argv.index('--sim') + 1] if '--sim' in sys.argv else '../sim/build/sim'
 SEQ = {
-    'switch': 'OK HOME RIGHT OK HOME RIGHT RIGHT OK HOME RIGHT RIGHT RIGHT OK HOME RIGHT RIGHT RIGHT RIGHT OK HOME '
+    'switch': 'OK HOME 2 HOME 3 HOME 4 HOME 5 HOME '
               'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN OK HOME PGDOWN PGUP',
     'typing': 'OK 1 PLUS 2 MUL 3 MINUS 4 DIV 5 EXE 6 7 8 9 DEL DEL LEFT RIGHT',
 }
