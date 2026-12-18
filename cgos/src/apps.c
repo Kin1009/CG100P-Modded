@@ -40,8 +40,36 @@ STUB(fin_run, 14)
 STUB(geom_run, 15)
 STUB(probsim_run, 16)
 STUB(memory_run, 17)
-STUB(exam_run, 19)
 STUB(econ_run, 20)
+
+/* V1ONB: Exam Mode is Casio's own. The loader never starts an add-in in Exam Mode, so CG100+ cannot
+   run there, and "Not built yet" here left a student stuck the day of an exam. With the extras on the
+   page says so, and OK leaves CG100+ (as HOME > TOOLS > Exit CG100+: the Add-ins list, where HOME is
+   Casio's HOME). With them off: the placeholder, as before. Weak, as the stubs: a build with its own
+   Exam Mode keeps it */
+__attribute__((weak)) os_next_t exam_run(void)
+{
+    if(!os_extras) return app_placeholder(19);
+    static char const *const lines[] = {
+        "Exam Mode is Casio's own: CG100+",
+        "never runs in it",
+        "OK leaves CG100+, then press HOME",
+        "and open Exam Mode on Casio's HOME",
+        "BACK or HOME returns",
+    };
+    key_wait_release();
+    os_clear();
+    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
+    os_text(FR_X + 4, FR_Y + 3, OSF_MENU, OS_WHITE, app_names[19]);
+    for(int i = 0; i < 5; i++)
+        os_text(FR_X + 8, FR_Y + 34 + 22 * i + (i == 4 ? 10 : 0), OSF_MENU, i == 4 ? 0x001f : OS_BLACK, lines[i]);
+    dupdate();
+    while(1) {
+        int k = key_wait();
+        if(k == K_OK || k == K_EXE) return GO_QUIT;
+        if(k == K_HOME || k == K_BACK) return GO_HOME;
+    }
+}
 
 app_t const apps[APP_COUNT] = {
     {"calc", calc_run}, {"equation", eq_run}, {"dist", dist_run}, {"stat", stat_run}, {"gt", gt_run},

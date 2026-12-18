@@ -155,8 +155,10 @@ with tempfile.TemporaryDirectory() as st:
     sim(PAGE_BW + ' OK', extra={'SIM_STORE': st})
     c1 = cfg_of(st)
     check('setting: OK switches it Off, saved in CG100P.CFG (slot %d = 0)' % BW, c1 and c1[12 + BW] == 0, c1 and c1[12 + BW])
-    check('setting: ... the slot is the last one, after giac Digits (older files load as On)',
-          c1 and c1[5] == len(SI) and BW == len(SI) - 1, (c1 and c1[5], BW, len(SI)))
+    # V1ONB: SI_WELCOME (the welcome tour's flag, not a row) was appended after it: the slot is still the one
+    # straight after giac Digits, and the file holds every slot (an older file, count short of it, loads as On below)
+    check('setting: ... the slot is the one after giac Digits, in the file (older files load as On)',
+          c1 and c1[5] == len(SI) and BW == SI.index('SI_GIACDIGITS') + 1, (c1 and c1[5], BW, len(SI)))
     sim(PAGE_BW + ' OK', extra={'SIM_STORE': st})
     c2 = cfg_of(st)
     check('setting: OK again: On again (1)', c2 and c2[12 + BW] == 1)

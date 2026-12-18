@@ -371,6 +371,9 @@ static int theme_page(void)
     }
 }
 
+/* V1ONB: the Theme picker for the welcome tour's first choices (onboard.c); 0 when left with HOME */
+int sys_theme_page(void) { return theme_page(); }
+
 static os_next_t display_page(void)
 {
     psel = 0;
@@ -467,7 +470,8 @@ static char const *const batt_names[2] = { "Alkaline batteries", "Ni-MH" };
    Start in CG100+): Power Mode, the CPU clock (settings.c, lib/clock.h).
    Battery Saver: a slower CPU; Normal (the default): the OS's own clock, never
    touched; Fast: a faster CPU while CG100+ works, the OS's clock while it waits. */
-static char const *const pm_names[3] = { "Battery Saver", "Normal", "Fast" };
+char const *const sys_pm_names[3] = { "Battery Saver", "Normal", "Fast" };   /* V1ONB: the tour's last page too */
+#define pm_names sys_pm_names
 static int bsel;
 static int brows(void) { return os_extras ? 2 : 1; }   /* SET2: Power Mode is in System > CG100+; BATLOG1: Battery Log with the extras */
 

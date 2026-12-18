@@ -73,11 +73,15 @@ def giac_mem_addr():
     return None
 MEM = giac_mem_addr() if ready else None
 
+from onbcfg import seen_cfg
+SEEN = seen_cfg()
 def emu(keys, name, mpm=MPM3):
     os.makedirs(OUT, exist_ok=True)
     shot = os.path.join(OUT, name + '.png')
     steps = keys.split() + ['panel=' + shot] + (['peek=0x%x:11' % MEM] if MEM and mpm == MPM3 else [])
-    p = subprocess.run([CGEMU, '-flash', FLASH, '-states', STATES, '--file', mpm + ':mpm.bin', '--g3a', GIAC] + steps,
+    # V1ONB: the welcome tour counted as shown (tests/onbcfg.py), so a first start is HOME, as before it
+    p = subprocess.run([CGEMU, '-flash', FLASH, '-states', STATES, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
+                        '--g3a', GIAC] + steps,
                        capture_output=True, text=True, timeout=600)
     mem = None
     m = re.search(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)

@@ -10,6 +10,7 @@
 #include "batt.h"
 #include "oshook.h"
 #include "memory.h"
+#include "onboard.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -34,6 +35,7 @@ int main(void)
     batt_start();             /* BAT2: the battery level, before the first screen (batt.c) */
     vars_save_if_dirty();       /* shared variables: loaded here at start */
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
+    onb_first_start();              /* V1ONB: the welcome tour, the first time this CG100+ starts (onboard.c) */
     if(resume < 0) theme_splash();  /* FEMBOY: its line on HOME's status bar until a key (theme.c) */
     while(1) {
         /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by

@@ -197,6 +197,8 @@ MEM = None
 for l in syms.splitlines():
     if l.endswith(' _giac_mem'): MEM = int(l.split()[0], 16)
 ready = all(os.path.exists(p) for p in (CGEMU, FLASH, MPM_HW, MPM_F3, GIAC, NORMAL, BIG, BIGF)) and MEM
+from onbcfg import seen_cfg
+SEEN = seen_cfg()
 def emu(name, keys, mpm, g3a, peek=True):
     os.makedirs(OUT, exist_ok=True)
     tag = ('hw' if mpm == MPM_HW else 'f3') + '-' + os.path.basename(g3a).split('.')[0]
@@ -205,7 +207,9 @@ def emu(name, keys, mpm, g3a, peek=True):
     shot = os.path.join(OUT, name + '.png')
     g = g3a + (':' + os.path.basename(g3a) if g3a in (BIG, BIGF) else '')
     steps = keys.split() + ['panel=' + shot] + (['peek=0x%x:17' % MEM] if peek else [])
-    p = subprocess.run([CGEMU, '-flash', FLASH, '-states', states, '--file', mpm + ':mpm.bin', '--g3a', g] + steps,
+    # V1ONB: CG100+'s welcome tour counted as shown (tests/onbcfg.py): HwBig ignores the file
+    p = subprocess.run([CGEMU, '-flash', FLASH, '-states', states, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
+                        '--g3a', g] + steps,
                        capture_output=True, text=True, timeout=900)
     mem = None
     mm = re.search(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)
