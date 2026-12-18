@@ -1,0 +1,205 @@
+/* V101PHOTO: a small zlib / deflate decoder (RFC 1950, RFC 1951), written for CG100+.
+   Canonical Huffman codes are decoded a bit at a time from per-length counts; the
+   whole output buffer is the window, so no 32 KB window of its own is needed. */
+#include "inflate.h"
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    uint16_t count[16];        /* codes of each length (1..15) */
+    uint16_t sym[288];         /* symbols in code order */
+} huff_t;
+
+typedef struct {
+    uint8_t const *in, *in_end;
+    uint32_t bitbuf;
+    int bitcnt;
+    bool bad;
+    uint8_t *out, *op, *out_end;
+    huff_t lit, dist;
+    uint8_t lens[288 + 32];
+} zs_t;
+
+static inline void fill(zs_t *s, int n)
+{
+    while(s->bitcnt < n) {
+        uint32_t b = 0;
+        if(s->in < s->in_end) b = *s->in++;
+        else s->bad = true;
+        s->bitbuf |= b << s->bitcnt;
+        s->bitcnt += 8;
+    }
+}
+
+static inline unsigned getbits(zs_t *s, int n)
+{
+    if(!n) return 0;
+    fill(s, n);
+    unsigned v = s->bitbuf & ((1u << n) - 1);
+    s->bitbuf >>= n;
+    s->bitcnt -= n;
+    return v;
+}
+
+/* the code from lengths len[0..n); false if it is over-subscribed */
+static bool build(huff_t *h, uint8_t const *len, int n)
+{
+    uint16_t next[16];
+    memset(h->count, 0, sizeof h->count);
+    for(int i = 0; i < n; i++) h->count[len[i]]++;
+    h->count[0] = 0;
+    int left = 1;
+    for(int l = 1; l < 16; l++) {
+        left = 2 * left - h->count[l];
+        if(left < 0) return false;
+    }
+    next[1] = 0;
+    for(int l = 1; l < 15; l++) next[l + 1] = next[l] + h->count[l];
+    for(int i = 0; i < n; i++) if(len[i]) h->sym[next[len[i]]++] = (uint16_t)i;
+    return true;
+}
+
+static int decode(zs_t *s, huff_t const *h)
+{
+    int code = 0, first = 0, index = 0;
+    for(int l = 1; l < 16; l++) {
+        if(!s->bitcnt) fill(s, 1);
+        code |= s->bitbuf & 1;
+        s->bitbuf >>= 1;
+        s->bitcnt--;
+        int c = h->count[l];
+        if(code - first < c) return h->sym[index + code - first];
+        index += c;
+        first = (first + c) << 1;
+        code <<= 1;
+    }
+    s->bad = true;
+    return -1;
+}
+
+static uint16_t const len_base[29] = { 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
+    35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258 };
+static uint8_t const len_extra[29] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+    3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0 };
+static uint16_t const dist_base[30] = { 1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129,
+    193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577 };
+static uint8_t const dist_extra[30] = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+    7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13 };
+
+/* the symbols of one Huffman block, up to its end code */
+static bool codes(zs_t *s)
+{
+    while(1) {
+        int sym = decode(s, &s->lit);
+        if(s->bad || sym < 0) return false;
+        if(sym < 256) {
+            if(s->op >= s->out_end) return false;
+            *s->op++ = (uint8_t)sym;
+            continue;
+        }
+        if(sym == 256) return true;
+        sym -= 257;
+        if(sym >= 29) return false;
+        int len = len_base[sym] + (int)getbits(s, len_extra[sym]);
+        int d = decode(s, &s->dist);
+        if(s->bad || d < 0 || d >= 30) return false;
+        int dist = dist_base[d] + (int)getbits(s, dist_extra[d]);
+        if(s->bad || dist > s->op - s->out || len > s->out_end - s->op) return false;
+        uint8_t *from = s->op - dist;
+        while(len--) *s->op++ = *from++;
+    }
+}
+
+static bool fixed(zs_t *s)
+{
+    int i = 0;
+    for(; i < 144; i++) s->lens[i] = 8;
+    for(; i < 256; i++) s->lens[i] = 9;
+    for(; i < 280; i++) s->lens[i] = 7;
+    for(; i < 288; i++) s->lens[i] = 8;
+    build(&s->lit, s->lens, 288);
+    for(i = 0; i < 30; i++) s->lens[i] = 5;
+    build(&s->dist, s->lens, 30);
+    return codes(s);
+}
+
+static bool dynamic(zs_t *s)
+{
+    static uint8_t const order[19] = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 };
+    int nlen = (int)getbits(s, 5) + 257, ndist = (int)getbits(s, 5) + 1, ncode = (int)getbits(s, 4) + 4;
+    if(nlen > 286 || ndist > 30) return false;
+    memset(s->lens, 0, 19);
+    for(int i = 0; i < ncode; i++) s->lens[order[i]] = (uint8_t)getbits(s, 3);
+    if(s->bad || !build(&s->lit, s->lens, 19)) return false;
+    int i = 0;
+    while(i < nlen + ndist) {
+        int sym = decode(s, &s->lit);
+        if(s->bad || sym < 0) return false;
+        if(sym < 16) { s->lens[i++] = (uint8_t)sym; continue; }
+        int rep, val = 0;
+        if(sym == 16) {
+            if(!i) return false;
+            val = s->lens[i - 1];
+            rep = 3 + (int)getbits(s, 2);
+        }
+        else if(sym == 17) rep = 3 + (int)getbits(s, 3);
+        else rep = 11 + (int)getbits(s, 7);
+        if(i + rep > nlen + ndist) return false;
+        while(rep--) s->lens[i++] = (uint8_t)val;
+    }
+    if(s->bad || !s->lens[256]) return false;
+    if(!build(&s->lit, s->lens, nlen) || !build(&s->dist, s->lens + nlen, ndist)) return false;
+    return codes(s);
+}
+
+static bool stored(zs_t *s)
+{
+    s->bitbuf >>= s->bitcnt & 7;           /* to the next byte */
+    s->bitcnt &= ~7;
+    unsigned len = getbits(s, 16), nlen = getbits(s, 16);
+    if(s->bad || (len ^ 0xFFFFu) != nlen || (long)len > s->out_end - s->op) return false;
+    while(len && s->bitcnt) { *s->op++ = (uint8_t)getbits(s, 8); len--; }
+    if((long)len > s->in_end - s->in) return false;
+    memcpy(s->op, s->in, len);
+    s->op += len;
+    s->in += len;
+    return true;
+}
+
+int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
+{
+    if(inlen < 6 || (in[0] & 0x0F) != 8 || (in[0] >> 4) > 7 || (in[1] & 0x20) || ((in[0] << 8) | in[1]) % 31)
+        return -1;
+    zs_t *s = malloc(sizeof *s);
+    if(!s) return -1;
+    memset(s, 0, sizeof *s);
+    s->in = in + 2;
+    s->in_end = in + inlen - 4;            /* the Adler-32 at the end */
+    s->out = s->op = out;
+    s->out_end = out + outmax;
+    bool ok = true, last = false;
+    while(ok && !last) {
+        last = getbits(s, 1);
+        int type = (int)getbits(s, 2);
+        if(s->bad) ok = false;
+        else if(type == 0) ok = stored(s);
+        else if(type == 1) ok = fixed(s);
+        else if(type == 2) ok = dynamic(s);
+        else ok = false;
+    }
+    int n = (int)(s->op - out);
+    ok = ok && !s->bad;
+    free(s);
+    if(!ok) return -1;
+    uint32_t a = 1, b = 0;
+    for(int i = 0; i < n; ) {
+        int end = i + 5552 < n ? i + 5552 : n;
+        for(; i < end; i++) { a += out[i]; b += a; }
+        a %= 65521;
+        b %= 65521;
+    }
+    uint8_t const *t = in + inlen - 4;
+    uint32_t want = (uint32_t)t[0] << 24 | (uint32_t)t[1] << 16 | (uint32_t)t[2] << 8 | t[3];
+    return (b << 16 | a) == want ? n : -1;
+}

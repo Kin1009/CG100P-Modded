@@ -4,8 +4,9 @@
   1. Every Casio screen of Database, replayed from HOME with a novice's keys
      (SQRT opens Database in UK order), against the real OS 02.20's frame
      (tests/v1db_ref/cases.json: "os_keys" are the keys cgemu got, US HOME
-     order). The details screen's photo (Casio's, not readable by CG100+) is
-     masked (magenta) in those frames.
+     order). The details screens' photos are compared too (V101PHOTO: CG100+
+     reads them from the OS; nothing is masked), with 17 more elements across
+     the table (d2_*) and the weight as the details show it (dw_*, dwe*).
   2. My files (CG100+'s own, + on): people's files made with tools/cudb.py, the
      list, each viewer, search, delete, Send to List, broken and missing files,
      against CG100+'s own frames (tests/v1db_ref/own/; --update rewrites them).
