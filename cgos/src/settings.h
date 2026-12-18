@@ -83,6 +83,10 @@ enum {
        "Low Batteries!" when the batteries first read low (batt.c). The OS's refusals and the
        dead-battery off stay. Appended: older CG100P.CFG files load as On */
     SI_BATTWARN,
+    /* V1ONB: the welcome tour's version this CG100+ has shown (onboard.h, ONB_VERSION); 0, the factory
+       value, shows it at start. Not a row. Appended: a CG100P.CFG from before it reads 0, so an update
+       from an older CG100+ shows the tour too */
+    SI_WELCOME,
     SI_COUNT
 };
 

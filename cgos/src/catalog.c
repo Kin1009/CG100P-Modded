@@ -27,6 +27,7 @@
 #include "x_solve.h"
 #include "apps.h"          /* NOV0FIX2: recur_run */
 #include "popup_panel.h"
+#include "onboard.h"         /* V1ONB: the welcome tour */
 #include <string.h>
 
 void (*catalog_behind)(void);
@@ -954,7 +955,7 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
    Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is.
    G3a: SC_TOPIC says where (or gives the fact) like SC_SAY, but is listed with the screens that open, ahead of
    typed commands found only by a keyword (PLAN rule 2: SIGNIFICAN finds Hypothesis Test before binomtest()) */
-enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA, SC_TOPIC, SC_SOLVE };     /* V1SOLVE: SC_SOLVE Solve a Question */     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA, SC_TOPIC, SC_SOLVE, SC_TOUR };   /* V1ONB: SC_TOUR the welcome tour */     /* V1SOLVE: SC_SOLVE Solve a Question */     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
 typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
 static cat_screen_t const screens[] = {
     /* NOV2FIX3: coordinate geometry (Equation > Lines and Points), first for the question's words */
@@ -1165,6 +1166,11 @@ static cat_screen_t const screens[] = {
     /* V1SOLVE: Solve a Question, by the words a question has about itself (its type's words are its own search's:
        catalog_solve_pick); last, so no row before it moves */
     { "Solve a Question", "question questions exam", SC_SOLVE, 0, 0, 0, 0 },
+    /* V1ONB: the welcome tour again (onboard.c), by its own words only (as Solve a Question: no other
+       row's words find it); last, so no row before it moves. Not "help" or "new" (opt1test's corpus types
+       them, "new" on the way to NEWTON: every list there stays main's), nor "started" (its stem is
+       STARTING's: "starting value"); "getting started" finds it by GETTING */
+    { "Welcome Tour", "welcome tour getting introduction intro onboarding tutorial guide", SC_TOUR, 0, 0, 0, 0 },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
@@ -1208,7 +1214,7 @@ static int topic_score(int s, char const *q)
 static int screen_score1(int s, char const *q)
 {
     if(screens[s].kind == SC_TOPIC) return topic_score(s, q);
-    if(screens[s].kind == SC_SOLVE) { int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true); return v >= 2 ? 0 : 255; }   /* V1SOLVE: its keys only (SOLVE is solve()'s) */
+    if(screens[s].kind == SC_SOLVE || screens[s].kind == SC_TOUR) { int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true); return v >= 2 ? 0 : 255; }   /* V1SOLVE: its keys only (SOLVE is solve()'s) */
     /* NOV3FIX3: the name only, never the category after it ("Formula Solver", "Equation") */
     char const *l = screens[s].label, *cat = strstr(l, "  ");
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(l, cat ? (int)(cat - l) : (int)strlen(l), q, false);
@@ -1596,6 +1602,7 @@ bool catalog_search(cursor_t *c)
         else if(sc->kind == SC_TRIG) catalog_go_home = xq_trig_form();       /* NOV3FIX1 */
         else if(sc->kind == SC_AREA) catalog_go_home = xq_area_form();       /* NOV3FIX3 */
         else if(sc->kind == SC_SOLVE) catalog_go_home = xq_solve(catalog_behind);     /* V1SOLVE */
+        else if(sc->kind == SC_TOUR) catalog_go_home = onb_run();      /* V1ONB */
         else popup_message3(sc->label, sc->l2, sc->l3, catalog_behind);
         catalog_behind = NULL;
         return true;

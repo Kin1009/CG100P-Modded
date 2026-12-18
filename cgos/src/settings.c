@@ -103,6 +103,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_LEVEL]      = { "Level", "Student\nAdvanced", T_LIST },
     [SI_GIACDIGITS] = { "giac Digits", "12\n20\n30\n50\n100", T_LIST },
     [SI_BATTWARN]   = { "Battery Warning", NULL, T_TOG },        /* V1HOOKS */
+    [SI_WELCOME]    = { "Welcome", NULL, T_VALUE },              /* V1ONB: not a row (onboard.c) */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */

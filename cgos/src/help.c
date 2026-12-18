@@ -5,11 +5,12 @@
 
    Reached from Calculate: TOOLS > CG100+ Help, or SHIFT TOOLS.
    Keys: UP / DOWN a row, PGUP / PGDOWN a page, LEFT / RIGHT the part before /
-   after, BACK, AC, EXE or OK close. */
+   after, BACK, AC or EXE close. V1ONB: OK opens the welcome tour (onboard.c). */
 #include "os.h"
 #include "osfont.h"
 #include "catalog.h"
 #include "help.h"
+#include "onboard.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -74,6 +75,7 @@ static void add(char const *s, int style)
 static char const *const help_page[] = {
     "#CG100+ Help",
     "UP and DOWN scroll. LEFT and RIGHT jump to the next part. BACK closes.",
+    "OK opens the welcome tour.",          /* V1ONB (onboard.c) */
     "Everything here is extra: Casio's own keys and menus work as they always do.",
     "#Calculate: typing",
     "6 then the fraction key gives 6 over an empty box, as on Casio.",
@@ -207,7 +209,10 @@ void help_run(void)
         else if(k == K_LEFT) {
             for(int i = top - 1; i >= 0; i--) if(rows[i].style == H_HEAD) { top = i; break; }
         }
-        else if(k == K_BACK || k == K_AC || k == K_EXE || k == K_OK || k == K_HOME) break;
+        else if(k == K_OK) {                    /* V1ONB: the welcome tour, then this page again */
+            if(onb_run()) break;
+        }
+        else if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
     }
     free(rows);
     rows = NULL;

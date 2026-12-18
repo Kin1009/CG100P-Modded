@@ -38,6 +38,7 @@ static jmp_buf restart;
 #include "vars.h"
 #include "settings.h"
 #include "theme.h"
+#include "onboard.h"
 
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 
@@ -1121,6 +1122,9 @@ int main(int argc, char **argv)
     pauselog = getenv("SIM_PAUSELOG") != NULL;
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
+    /* V1ONB: every suite starts at HOME, so the welcome tour counts as shown; SIM_ONBOARD=1 keeps what was
+       saved (none: a first start, the tour at once; onbtest.py) */
+    if(!getenv("SIM_ONBOARD")) set_v[SI_WELCOME] = ONB_VERSION;
     cg_clock_init();            /* CLK1: as lib's cg_init (the fake registers: the OS's clock) */
     settings_power_apply();     /* ... and main.c's Power Mode */
     { void oshook_sync(void); oshook_sync(); }  /* V1PWR: ... and the OS hook's file (with SIM_OSHOOK) */
@@ -1313,6 +1317,7 @@ int main(int argc, char **argv)
         vars_save_if_dirty();
         int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
         if(os_power_on_black) os_power_on_black();           /* BOOT3: as main.c */
+        onb_first_start();          /* V1ONB: as main.c */
         if(resume < 0) {            /* FEMBOY: as main.c (its line is drawn and kept, not a screen's text) */
             int tl = textlog;
             textlog = 0;
