@@ -1,7 +1,12 @@
 # Licences
 
-CG100+ and the add-in base (everything here unless a file or folder says otherwise) are free software under the
-**GNU Lesser General Public License v3.0 or later** (LICENSE, which builds on COPYING, the GPL v3).
+CG100+ (`cgos/`) is free software under the **GNU General Public License v3.0 or later** from 1.0.0
+(`cgos/COPYING`). The add-in base (`lib/`) and everything else here unless a file or folder says otherwise is
+under the **GNU Lesser General Public License v3.0 or later** (LICENSE, which builds on COPYING, the GPL v3).
+
+CG100+ with giac includes giac by Bernard Parisse (GPL-3.0-or-later). Its source as built:
+[khicas-cg100](https://github.com/PointOfPressure/khicas-cg100/tree/v1giac) and
+[gint-cu](https://github.com/PointOfPressure/gint-cu/tree/v1giac), both on branch `v1giac`.
 
 Exceptions:
 - `lib/tlb/` is copied from CGDoom's CG100 port (Sasha Cheparukhin) and stays under its own licence, **GPL-2.0**

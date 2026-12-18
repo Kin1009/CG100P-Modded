@@ -62,6 +62,21 @@ Needs a jailbroken fx-CG100 / Graph Math+ with the MPM add-in menu.
 Toolchain, simulator and screen tests: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
     cgos/tests/run.sh        # build the simulator, compare every screen suite
+    ./build.sh cgos          # cgos/CGOS.g3a
+
+CG100+ with giac (the build a calculator with 15 MB storage gets) needs three more pieces:
+
+1. A toolchain from [cgdoom-cg100](https://github.com/cheparukhin/cgdoom-cg100)'s `tools/build-toolchain.sh`.
+2. [gint-cu](https://github.com/PointOfPressure/gint-cu/tree/v1giac), branch `v1giac`, installed into that toolchain
+   from a gint-cu checkout: `./cu-build.sh <toolchain prefix>`.
+3. giac's core from [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100/tree/v1giac), branch `v1giac`:
+   with the toolchain at `./toolchain` (a symlink is fine), `make VARIANT=light core`.
+
+Then:
+
+    CG_GIAC=<khicas-cg100>/build/light/giaccore CG_TOOLCHAIN=<toolchain prefix> tools/build-giac.sh   # cgos/CGOS-giac.g3a
+
+To run a CGOS.g3a you built, copy it to the calculator as `CGOS.g3a` in USB Flash mode.
 
 ## Contribute with an AI agent
 
@@ -80,5 +95,7 @@ Doing it by hand works the same way: read [AGENTS.md](AGENTS.md).
 
 ## Licence
 
-LGPL-3.0-or-later. Exceptions (lib/tlb is GPL-2.0, CASIO screen assets, fonts and the OS image not included) are in [NOTICE.md](NOTICE.md).
+CG100+ (`cgos/`) is GPL-3.0-or-later from 1.0.0 (`cgos/COPYING`). The add-in base (`lib/`) is LGPL-3.0-or-later.
+CG100+ with giac includes giac by Bernard Parisse (GPL-3.0-or-later). Exceptions (lib/tlb is GPL-2.0, CASIO screen
+assets, fonts and the OS image not included) are in [NOTICE.md](NOTICE.md).
 Not affiliated with or endorsed by CASIO.
