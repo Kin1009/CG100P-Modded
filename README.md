@@ -51,7 +51,7 @@ For revision and homework.
 
 ## Install
 
-Needs a jailbroken fx-CG100 / Graph Math+ with the MPM add-in menu.
+Needs an fx-CG100 / Graph Math+ jailbroken with Casio Unlocked (its own add-in loader, not MPM).
 
 1. Get the [Casio Unlocked](https://casio-unlocked.pages.dev) app. It jailbreaks the calculator and installs CG100+.
 2. Plug the calculator in. The app keeps CG100+ up to date.
