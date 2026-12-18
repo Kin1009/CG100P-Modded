@@ -241,24 +241,27 @@ with tempfile.TemporaryDirectory() as st:
     _, e = sim(PAGE_START + ' OK', 'os', hk)
     f = file_of(st, HF)
     FILES['both'] = f
-    check('file: Start in CG100+ On: id 1 then id 2 (%d bytes: 16 + 2 x 32 + the payload at 80)' % len(f or b''),
-          f == want_file(1, True) and 'FILE WRITE CUHOOKS.BIN' in e, f and f[:8])
+    # V101FIX: with Start On the power-off entry is always there, its mode | 0x100: the payload makes the next ON
+    # restart the OS (offhook.c restart_on_on), so the start hook runs after a short off from Casio's HOME too
+    check('file: Start in CG100+ On: id 1 (mode 1 | 0x100, V101FIX) then id 2 (%d bytes: 16 + 2 x 32 + the payload at 80)' % len(f or b''),
+          f == want_file(0x101, True) and 'FILE WRITE CUHOOKS.BIN' in e, f and f[:8])
     check('file: ... and the loader\'s CUSTART.BIN, as before', file_of(st, 'CUSTART.BIN') == b'CUSTART1CGOS.g3a' + bytes(16))
     _, e = sim('AC', 'os', hk)
     check('file: the next start, the file right: not written again', 'FILE WRITE CUHOOKS' not in e and 'FILE DELETE CUHOOKS' not in e)
     _, e = sim(PAGE_PFX + ' OK 2', 'os', hk)
     f = file_of(st, HF)
     FILES['start'] = f
-    check('file: Power-off Effect Casio, Start On: id 2 alone (48 bytes)', f == want_file(None, True), f)
+    check('file: Power-off Effect Casio, Start On: id 1 (mode 2 | 0x100: the OS\'s own off, then the restart; V101FIX) and id 2',
+          f == want_file(0x102, True), f and f[:16])
     _, e = sim('AC', 'os', hk)
     check('file: ... the next start: not written again', 'FILE WRITE CUHOOKS' not in e and 'FILE DELETE CUHOOKS' not in e)
     _, e = sim(PAGE_PFX + ' OK 3', 'os', hk)
-    check('file: Off (black) with Start On: mode 0 and id 2', file_of(st, HF) == want_file(0, True))
+    check('file: Off (black) with Start On: mode 0 | 0x100 (V101FIX) and id 2', file_of(st, HF) == want_file(0x100, True))
     _, e = sim(PAGE_PFX + ' OK 2', 'os', hk)
     _, e = sim(PAGE_START + ' OK', 'os', hk)
     check('file: Casio and Start Off: deleted (the OS\'s own off and start)', file_of(st, HF) is None and 'FILE DELETE CUHOOKS.BIN' in e)
     _, e = sim(PAGE_START + ' OK', 'os', hk)
-    check('file: Start On again: id 2 alone again', file_of(st, HF) == want_file(None, True))
+    check('file: Start On again (Casio): id 1 mode 2 | 0x100 and id 2 again (V101FIX)', file_of(st, HF) == want_file(0x102, True))
     _, e = sim('AC', 'os', dict(hk, SIM_VANILLA='1'))
     check('file: the extras off (Casio\'s own screens): deleted', file_of(st, HF) is None)
 with tempfile.TemporaryDirectory() as st:
@@ -306,14 +309,50 @@ if LD and all(FILES.get(k) for k in ('both', 'start', 'pwr')):
         run.cpu.flash_exam = False
         run.go(0x8C000000 + pentry)
         p = ch.problems(run, 0)
-        check('os %s: power-off hook, the two-entry file: CG100+\'s payload called (mode 1), then PowerOff(0), all put back' % v[0],
-              not p and ('payload',) in run.calls and run.ctx and run.payload_seen[8:12] == b'\0\0\0\1', p)
+        check('os %s: power-off hook, the two-entry file: CG100+\'s payload called (mode 1 | 0x100, V101FIX), then PowerOff(0), all put back' % v[0],
+              not p and ('payload',) in run.calls and run.ctx and run.payload_seen[8:12] == b'\0\0\1\1', p)
+        # V101FIX: the payload itself (real=True: its code run on this OS image). With 0x100 it sets the one byte
+        # PowerOff reads to take its deep branch, so the next ON restarts the OS and the start hook (id 2) runs:
+        # Start in CG100+ then works after a short off from Casio's HOME too. Nothing else outside its areas.
+        byte = {'02.20': 0x8C073514, '02.00': 0x8C072034}[v[0]]
+        allowed = lambda a: (0x8C000000 <= a < 0x8C000000 + ch.VRAM_LEN or ch.SP - 0x400 <= a < ch.SP
+                             or ch.VRAM <= a < ch.VRAM + ch.VRAM_LEN or any(b <= a < b + s for b, s in ch.SCRATCH)
+                             or a == run.lv_applied)
+        for mode, lab in ((0x102, 'Casio + Start'), (0x101, 'CG100+ picture + Start'), (0x100, 'Off (black) + Start'),
+                          (2, 'Casio, Start Off'), (1, 'CG100+ picture, Start Off')):
+            run = ch.Run(v, img, files={ch.FILE: want_file(mode, mode >= 0x100)}, real=True)
+            run.cpu.flash_exam = False
+            try:
+                run.go()
+            except ch.Stop:
+                pass                    # (modes 0/1 go on to draw: the harness has no display; the byte is set before)
+            other = sorted({a for a, n in run.cpu.writes if not allowed(a)})
+            want = [byte] if mode & 0x100 else []
+            casio = (mode & 0xff) == 2
+            check('os %s: the payload run, %s (mode 0x%X): %s%s' % (v[0], lab, mode,
+                  'the OS\'s restart byte 0x%08X set to 1 and nothing else' % byte if want else 'no byte of the OS\'s written',
+                  ', then the OS\'s own off (PowerOff(1))' if casio else ''),
+                  other == want and (not want or run.cpu.get(byte, 1) == b'\1')
+                  and (not casio or (run.off and run.off['r4'] == 1)), ([hex(a) for a in other], run.off and run.off['r4']))
+        # ... and on an OS image that is not the one it knows (one byte of PowerOff changed), it writes nothing
+        bad = bytearray(img)
+        po = {'02.20': 0x80306F50, '02.00': 0x802A2428}[v[0]] - 0x80000000 + 0x40
+        bad[po] ^= 0x01
+        run = ch.Run(v, bytes(bad), files={ch.FILE: want_file(0x102, True)}, real=True)
+        run.cpu.flash_exam = False
+        try:
+            run.go()
+        except ch.Stop:
+            pass
+        other = sorted({a for a, n in run.cpu.writes if not allowed(a)})
+        check('os %s: ... PowerOff not the one it knows (a byte changed): the byte left alone, the OS\'s own off' % v[0],
+              other == [] and run.off and run.off['r4'] == 1, ([hex(a) for a in other], run.off and run.off['r4']))
         run = ch.Run(v, img, files={ch.FILE: FILES['start']})
         run.cpu.flash_exam = False
         run.go(0x8C000000 + pentry)
-        p = ch.problems(run, 1)
-        check('os %s: power-off hook, id 2 alone: the OS\'s own off (PowerOff(1)), no payload' % v[0],
-              not p and ('payload',) not in run.calls, p)
+        p = ch.problems(run, 0)
+        check('os %s: power-off hook, Casio + Start On: the payload called (mode 2 | 0x100, V101FIX: was id 2 alone, no payload)' % v[0],
+              ('payload',) in run.calls and run.payload_seen[8:12] == b'\0\0\1\2', p)
 else:
     print('v1hookstest: no cu-loader v1hooks (tests/check-hooks.py with StartRun, build/ images): os not run')
     for _ in range(12):
@@ -323,8 +362,11 @@ else:
 sysc = open('../src/sysapp.c').read()
 batc = open('../src/batt.c').read()
 ohc = open('../src/oshook.c').read()
-check('src: Start in CG100+\'s switch syncs CUSTART.BIN and then the hook file',
-      'if(r->item == SI_BOOTSTART) { settings_start_sync(); oshook_sync(); }' in sysc)
+# V101FIX: the switch redraws at once; CUSTART.BIN and the hook file are written by settings_flush (the idle pause,
+# power-off, leaving CG100+), CUSTART.BIN first
+check('src: Start in CG100+\'s switch: the files later (V101FIX), CUSTART.BIN and then the hook file',
+      'if(r->item == SI_BOOTSTART) settings_files_later();' in sysc
+      and re.search(r'settings_start_sync\(\);\s*oshook_sync\(\);', open('../src/settings.c').read()) is not None)
 check('src: batt.c warns only with Battery Warning On (and the extras)',
       re.search(r'if\(low && !warned && os_extras && set_v\[SI_BATTWARN\] == 1\)', batc) is not None)
 check('src: oshook.c writes id 2 only when the image\'s table has it (bit 1 << 2) and Start in CG100+ is On with the extras',

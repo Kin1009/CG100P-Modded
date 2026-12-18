@@ -30,7 +30,7 @@ def dec(v): return '%.10g' % float(v)
 def terms(xs, f): return '+'.join(f(PN[x]) for x in xs)
 def prob(test): return sum(PN[x] for x in X if test(x))
 
-TABLE = ('HOME RIGHT RIGHT OK ' + 'DOWN ' * 8 + 'OK '                 # Distribution > Discrete (Table), the 9th row
+TABLE = ('HOME 3 ' + 'DOWN ' * 8 + 'OK '                 # Distribution > Discrete (Table), the 9th row
          '0 EXE 0 DOT 1 4 EXE 1 EXE 0 DOT 3 7 EXE 2 EXE 0 DOT 9 ALPHA LPAR EXE 3 EXE 0 DOT 2 5 EXE '
          '4 EXE 0 DOT 4 ALPHA LPAR EXE 5 EXE 1 DOT 7 ALPHA LPAR EXE 6 EXE 0 EXE')
 def find(pick, lo, hi):
@@ -96,13 +96,13 @@ assert S == F(181, 250) and dec(S) == '0.724'
 STEP = 'P(1%sX<5)=P(1%sX%s4)' % (LE, LE, LE)
 CASES = [
     # the Setup: three rows under the table, Find's list in the question's shape, Input Descriptions
-    ('setup: Find, From, To under the table', 'HOME RIGHT RIGHT OK ' + 'DOWN ' * 8 + 'OK',
+    ('setup: Find, From, To under the table', 'HOME 3 ' + 'DOWN ' * 8 + 'OK',
      has('x', 'P(X=x)', 'Find:', 'P(From%sX%sTo)' % (LE, LE), 'From=', 'To=')),
     ('setup: Find lists the four shapes', TABLE + ' DOWN OK',
      has('P(From%sX%sTo)' % (LE, LE), 'P(From%sX<To)' % LE, 'P(From<X%sTo)' % LE, 'P(From<X<To)')),
     ('setup: the picked shape, From and To shown', TABLE + ' ' + find(2, 1, 5),
      both(has('Find:', 'P(From%sX<To)' % LE, 'From=', 'To='), lacks('P(From%sX%sTo)' % (LE, LE)))),
-    ('setup: Input Descriptions say what Find is', 'HOME RIGHT RIGHT OK ' + 'DOWN ' * 8 + 'OK TOOLS 1 DOWN DOWN DOWN DOWN',
+    ('setup: Input Descriptions say what Find is', 'HOME 3 ' + 'DOWN ' * 8 + 'OK TOOLS 1 DOWN DOWN DOWN DOWN',
      has('Find: the probability, with <')),
     # Q15(b): k first (M1 A1), then P(1<=N<5) as written (M1 A1)
     ('Q15b: k=2/25 first', Q15B, both(has('k=' + frac(K)), above('k=', STEP))),
@@ -141,7 +141,7 @@ CASES = [
      both(has('P(3%sX%s3)' % (LE, LE), dec(PN[3])), lacks('+'))),
     ('none in range: 0', TABLE + ' ' + find(None, 5, 1) + ' NEXTTAB FORMAT', both(has('P(5%sX%s1)' % (LE, LE)), exact('0'))),
     # x values that are not whole numbers: the sum is still over the table's x, no X<5-is-X<=4 step
-    ('halves: no step, the right x', 'HOME RIGHT RIGHT OK ' + 'DOWN ' * 8 + 'OK 0 DOT 5 EXE 0 DOT 2 EXE 1 DOT 5 EXE 0 DOT 3 EXE '
+    ('halves: no step, the right x', 'HOME 3 ' + 'DOWN ' * 8 + 'OK 0 DOT 5 EXE 0 DOT 2 EXE 1 DOT 5 EXE 0 DOT 3 EXE '
      '2 DOT 5 EXE 0 DOT 5 EXE ' + find(2, 0.5, 2.5) + ' NEXTTAB FORMAT',
      both(has('P(0.5%sX<2.5)' % LE, '0.2+0.3'), exact('0.5'), lacks('=P(0.5'))),
     # the keys as the other forms take them: EXE moves on, DEL empties, a From that is not a number
@@ -149,7 +149,7 @@ CASES = [
     ('DEL empties To: P(X>=1)', TABLE + ' ' + find(None, 1, 4) + ' UP DEL NEXTTAB FORMAT',
      has('P(X%s1)' % GE, dec(prob(lambda x: x >= 1)))),
     ('From not a number: says so', TABLE + ' DOWN DOWN 1 PLUS EXE 4 EXE NEXTTAB', has('From: a number')),
-    ('empty table: as before', 'HOME RIGHT RIGHT OK ' + 'DOWN ' * 8 + 'OK DOWN DOWN 1 EXE 4 EXE NEXTTAB', has('Fill in the table')),
+    ('empty table: as before', 'HOME 3 ' + 'DOWN ' * 8 + 'OK DOWN DOWN 1 EXE 4 EXE NEXTTAB', has('Fill in the table')),
     # issue 98, Nov21 Q16: two letters. (a) the five P(X=x) added to 1 (M1 R1), never a value, no Math ERROR
     ('Q16a: 16c+k=1, no Math ERROR', Q16TAB + ' NEXTTAB', both(exact(Q16EQ), lacks('ERROR', 'E(X)', 'Var(X)', 'SD='))),
     ('Q16a: the five added to 1', Q16TAB + ' NEXTTAB',
@@ -167,7 +167,7 @@ CASES = [
     ('Q16b: where to go next, on the Result', Q16B + ' DOWN DOWN DOWN', has('Two letters: set this equal', 'Equation > Simultaneous')),
     ('Q16b: Equation > Simultaneous: c=0.025, k=0.6', SIMUL, both(exact(dec(QC), dec(QK)), has(frac(QC)))),
     # + off: Distribution has no Discrete (Table)
-    ('vanilla: no Discrete (Table)', 'HOME RIGHT RIGHT OK ' + 'DOWN ' * 8, lacks('Discrete (Table)', 'Find:')),
+    ('vanilla: no Discrete (Table)', 'HOME 3 ' + 'DOWN ' * 8, lacks('Discrete (Table)', 'Find:')),
 ]
 
 def cas(cmd):

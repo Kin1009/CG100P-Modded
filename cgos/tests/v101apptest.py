@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+r"""V101FIX item 1: the OS-app hand-off (v1osapp) is gone; HOME's apps that CG100+ doesn't build open its own page.
+
+Sayer, 18 Dec (1.0.1): HOME's Spreadsheet, Geometry, Prob Sim, Conic Graphs, Python and E-CON5 no longer leave
+CG100+ for Casio's own app. Spreadsheet and Prob Sim say "Not built yet" (built next, v101sheet / v101probsim);
+Geometry, Conic Graphs, Python, E-CON5, Financial, Dyna Graph and 3D Graph say "Coming in a future update".
+This replaces tests/v1osapptest.py (61 cases) and checks the new route, with more cases than it had:
+
+1. sim     each of the nine from its badge key and by the arrows + EXE, extras on and off (SIM_VANILLA): its page
+           (the app's name, its line, "HOME or BACK returns."), CG100+ not left
+2. back    HOME and BACK from each page come back to CG100+'s HOME with the cursor on the app (the same frame as
+           HOME with the arrows on it), extras on and off
+3. src     the hand-off is gone from lib/ (cg.h, sys.c), the simulator (cg.h, sim.c) and cgos (main.c, apps.c,
+           apps.h); the nine are app_placeholder / app_coming in apps.c; no text says CG100+ opens Casio's apps
+           (the welcome tour's first page included); v1osapptest is gone from run.sh's list
+    python3 tests/v101apptest.py [-v]"""
+import os, re, sys, subprocess
+from concurrent.futures import ThreadPoolExecutor
+HERE = os.path.dirname(os.path.abspath(__file__))
+os.chdir(HERE)
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+SIM = '../sim/build/sim'
+V = '-v' in sys.argv
+passed = total = 0
+
+
+def check(name, ok, why=''):
+    global passed, total
+    total += 1
+    passed += bool(ok)
+    if V or not ok:
+        print('%s %s %s' % ('ok  ' if ok else 'FAIL', name, str(why)[:300]))
+
+
+def sim(keys, extra=None):
+    env = dict(os.environ, SIM_APP='os', SIM_RAD='1', SIM_TEXTLOG='1')
+    for k in ('SIM_VANILLA', 'SIM_STORE', 'SIM_THEME', 'SIM_FULL', 'SIM_PANEL', 'SIM_LOWER', 'SIM_ONBOARD'):
+        env.pop(k, None)
+    env.update(extra or {})
+    p = subprocess.run([SIM] + keys.split(), env=env, capture_output=True, timeout=300)
+    return p.stdout, p.stderr.decode('latin1')
+
+
+def last(err):
+    i = err.rfind('\nKEY ')
+    return err[i:] if i >= 0 else err
+
+
+def texts(err):
+    return [l.split(' ', 3)[3] for l in last(err).splitlines() if l.startswith('TEXT ') and len(l.split(' ', 3)) == 4]
+
+
+# app: (its place on CG100+'s HOME (UK order), its badge key, its name, its line)
+NOT_BUILT, COMING = 'Not built yet. HOME or BACK returns.', 'Coming in a future update.'
+APPS = {
+    'sheet':   (10, 'FRAC',  'Spreadsheet',  NOT_BUILT),
+    'probsim': (16, 'SIN',   'Prob Sim',     NOT_BUILT),
+    'geom':    (15, 'COMMA', 'Geometry',     COMING),
+    'conic':   (7,  '8',     'Conic Graphs', COMING),
+    'python':  (12, 'POW',   'Python',       COMING),
+    'econ':    (20, 'RPAR',  'E-CON5',       COMING),
+    'fin':     (14, 'EXP',   'Financial',    COMING),
+    'dyna':    (9,  'XTT',   'Dyna Graph',   COMING),
+    'g3d':     (8,  '9',     '3D Graph',     COMING),
+}
+MODES = {'': {}, '/vanilla': {'SIM_VANILLA': '1'}}
+
+
+def arrows(i, on):
+    c = i + 1 if on and i >= 1 else i       # + on: HOME's Question cell after Calculate (V101FIX)
+    return ' '.join(['DOWN'] * (c // 4) + ['RIGHT'] * (c % 4))
+
+
+jobs = {}
+for n, (i, k, name, line) in APPS.items():
+    for m, env in MODES.items():
+        jobs[n + m] = (k, env)
+        jobs[n + m + '/arrows'] = (arrows(i, not m) + ' EXE', env)
+        jobs[n + m + '/on-it'] = (arrows(i, not m), env)
+        jobs[n + m + '/home'] = (k + ' HOME', env)
+        jobs[n + m + '/back'] = (k + ' BACK', env)
+with ThreadPoolExecutor(8) as ex:
+    res = dict(zip(jobs, ex.map(lambda j: sim(*j), jobs.values())))
+
+# 1. sim: the pages ---------------------------------------------------------------------------------
+for n, (i, k, name, line) in APPS.items():
+    for m in MODES:
+        for how, key in (('', k), ('/arrows', 'arrows + EXE')):
+            out, err = res[n + m + how]
+            t = texts(err)
+            want = [name, line] + ([] if line == NOT_BUILT else ['HOME or BACK returns.'])
+            check('page %s%s by %s: %s' % (n, m, key, ' / '.join(want)),
+                  all(w in t for w in want) and 'LEAVE CG100+' not in err and not re.search(r'^OSAPP ', err, re.M)
+                  and not any('Casio' in x for x in t), t)
+
+# 2. back -------------------------------------------------------------------------------------------
+for n, (i, k, name, line) in APPS.items():
+    for m in MODES:
+        on_it = res[n + m + '/on-it'][0]
+        for how in ('home', 'back'):
+            out, err = res[n + m + '/' + how]
+            check('back %s%s: %s returns to CG100+\'s HOME on %s' % (n, m, how.upper(), name),
+                  out and out == on_it and 'LEAVE CG100+' not in err)
+
+# 3. src --------------------------------------------------------------------------------------------
+def src(p):
+    return open(os.path.join(ROOT, p), encoding='utf-8', errors='replace').read()
+
+
+gone = re.compile(r'cg_osapp|os_handoff|casio_app|CG_OSAPP|SIM_OSAPP|sim_handoff|osapp_slot')
+for p in ('lib/cg.h', 'lib/sys.c', 'cgos/sim/cg.h', 'cgos/sim/sim.c', 'cgos/src/main.c', 'cgos/src/apps.c', 'cgos/src/apps.h'):
+    hits = [l.strip() for l in src(p).splitlines() if gone.search(l) and 'V101FIX' not in l]
+    check('src %s: no hand-off code left' % p, not hits, hits)
+appsc = src('cgos/src/apps.c')
+stubs = set(re.findall(r'STUB\((\w+), *\d+\)', appsc))
+later = set(re.findall(r'LATER\((\w+), *\d+\)', appsc))
+check('src apps.c: Spreadsheet and Prob Sim are app_placeholder ("Not built yet")', {'sheet_run', 'probsim_run'} <= stubs, stubs)
+check('src apps.c: the other seven are app_coming ("Coming in a future update")',
+      later == {'geom_run', 'conic_run', 'python_run', 'econ_run', 'fin_run', 'dyna_run', 'g3d_run'}, later)
+check('src apps.c: both pages\' lines', NOT_BUILT in appsc and COMING in appsc and '"HOME or BACK returns."' in appsc)
+said = []
+for d in ('cgos/src', 'lib'):
+    for f in sorted(os.listdir(os.path.join(ROOT, d))):
+        if f.endswith(('.c', '.h')) and f != 'packed_assets.c':
+            for l in src(d + '/' + f).splitlines():
+                for s in re.findall(r'"((?:[^"\\]|\\.)*)"', l.split('/*')[0]):     # the strings shown, not comments
+                    if re.search(r"All of Casio's apps|opens? Casio's (own )?app|Leave CG100\+ and open", s):
+                        said.append(f + ': ' + s)
+check("text: nothing says CG100+ opens Casio's apps (help, catalog, tour)", not said, said)
+out, err = sim('', {'SIM_ONBOARD': '1'})
+t = texts(err)
+check("tour page 1: \"Casio's calculator, plus tools for\" (was \"All of Casio's apps, plus tools for\")",
+      any("Casio's calculator, plus tools for" in x for x in t) and not any("All of Casio's apps" in x for x in t), t)
+base = open('baseline.txt').read()
+check('run.sh: v1osapptest is gone from baseline.txt (this suite replaces it)', not re.search(r'^v1osapptest ', base, re.M)
+      and re.search(r'^v101apptest ', base, re.M) is not None)
+check('tests: v1osapptest.py and its driver are gone', not os.path.exists('v1osapptest.py') and not os.path.exists('v1osapp_emu'))
+print('v101apptest: passed %d of %d' % (passed, total))
+sys.exit(0 if passed == total else 1)

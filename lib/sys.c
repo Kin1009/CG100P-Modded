@@ -291,30 +291,6 @@ bool cg_power_on_start(void)
     return load_info_tag(0x20) == 1;
 }
 
-/* V1OSAPP: tag 0x21 is the address of the loader's 16-byte request (in its own RAM, P1) */
-static char *osapp_slot(void)
-{
-    uint32_t a = load_info_tag(0x21);
-    if(!a || (a & 3) || a < 0x8C000000u || a > 0x8CFFFFF0u)
-        return NULL;
-    return (char *)(uintptr_t)a;
-}
-bool cg_osapp_available(void)
-{
-    return osapp_slot() != NULL;
-}
-bool cg_osapp_request(char const *name)
-{
-    char *s = osapp_slot();
-    int n = name ? (int)strlen(name) : 0;
-    if(!s || n < 2 || n > 15 || name[0] != '@')
-        return false;
-    for(int i = 1; i < n; i++)
-        if(!((name[i] >= 'A' && name[i] <= 'Z') || (name[i] >= '0' && name[i] <= '9') || name[i] == '-'))
-            return false;
-    memcpy(s, name, n + 1);
-    return true;
-}
 
 /* fxlibc leaves %f/%e/%g out of printf unless asked (it saves space) */
 extern void __printf_enable_fp(void);

@@ -85,8 +85,8 @@ static void my_files_row(int y, bool lit)
 {
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
     if(lit) {
-        drect(FR_X, FR_Y + y, FR_X + at_right(379), FR_Y + y + 47, OS_BLACK);
-        theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(379), FR_Y + y + 47);
+        drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 47, OS_BLACK);          /* V101FIX */
+        theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 47);
     }
     /* a folder, 20 x 16, in the icons' blue */
     static char const *const art[16] = {
@@ -105,7 +105,7 @@ static void my_files_row(int y, bool lit)
     uint16_t const *p = db_img(DBI_ROWS, &w, &h);
     if(p) {
         int src = lit ? 48 : 96;          /* row 0 lit / row 1 unlit */
-        for(int r = 0; r < 48; r++) for(int c = 352; c < 384; c++)
+        for(int r = 0; r < 48; r++) for(int c = 352; c < 378; c++)     /* (V101FIX: not its x 378-383: the bar runs on there) */
             gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + at_right(c)] = p[(src + r) * w + c];
     }
 }
@@ -115,7 +115,14 @@ static void draw_menu(void)
     os_clear();
     os_status(&img_sys_status);
     db_blit(DBI_TITLE, 0, 23, 0, -1);
-    for(int i = 0; i < 2; i++) db_blit(DBI_ROWS, 0, 48 + 48 * i, 96 * i + 48 * (menu_sel == i), 48);
+    for(int i = 0; i < 2; i++) {
+        db_blit(DBI_ROWS, 0, 48 + 48 * i, 96 * i + 48 * (menu_sel == i), 48);
+        if(menu_sel == i) {             /* V101FIX: the lit bar to the right edge (Casio's picture stops at x 377) */
+            int y = 48 + 48 * i;
+            drect(FR_X + at_right(378), FR_Y + y, FR_X + list_end(false), FR_Y + y + 47, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 47);
+        }
+    }
     if(os_extras) my_files_row(144, menu_sel == 2);
 }
 

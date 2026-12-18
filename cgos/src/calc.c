@@ -119,7 +119,7 @@ static uint8_t const row_chevron[10] = {0xc0,0xe0,0x70,0x38,0x1c,0x1c,0x38,0x70,
    column one row longer at each end */
 static void bar3(int y0, int y1)
 {
-    int x = FR_X + at_right(381);
+    int x = FR_X + LIST_SB_X;
     drect(x, FR_Y + y0, x, FR_Y + y1, OS_BLACK);
     drect(x - 1, FR_Y + y0 + 1, x - 1, FR_Y + y1 - 1, OS_BLACK);
     drect(x + 1, FR_Y + y0 + 1, x + 1, FR_Y + y1 - 1, OS_BLACK);
@@ -136,8 +136,8 @@ static void draw_list_tab(void)
         int i = top + k, y = 48 + 24 * k;
         bool s = (i == sel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
-        if(s) { drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-                theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23); }
+        if(s) { drect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 23, OS_BLACK);       /* V101FIX: 27 rows, always a scrollbar */
+                theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 23); }
         char name[12];
         if(i == VARS_ANS) snprintf(name, sizeof name, "%sAns", pre);
         else snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
@@ -725,7 +725,8 @@ static void draw(void)
    to keep the cursor in view, with the blue markers where it goes on */
 /* LST1: a list result wider than the screen (measured on OS 02.20): one row from the left edge, cut after
    x 359 with the blue arrow; LEFT / RIGHT on the highlighted line scroll it 24 px, the arrows are then yellow */
-#define LIST_END at_right(376)
+#define LIST_END list_end(true)          /* V101FIX: the lit bar: the history always has its scrollbar (was x 376) */
+#define LIST_CLIP at_right(376)          /* ... and where a wide answer's text stops, as before (a digit after the arrow stays hidden) */
 static int list_scroll_max(int w)
 {
     int over = w - (TEXT_END + 1);
@@ -770,7 +771,7 @@ static void list_row(entry_t *h, int y, int up, int down, int w, bool lit)
     int s = h->rscroll, L = y + up, y0 = y < 23 ? 23 : y, y1 = y + up + down + 2 > BOTTOM ? BOTTOM : y + up + down + 2;
     if(lit && y0 <= y1) { drect(FR_X, FR_Y + y0, FR_X + LIST_END, FR_Y + y1, OS_BLACK);
                           theme_sel_rect(FR_X, FR_Y + y0, FR_X + LIST_END, FR_Y + y1); }
-    m2_clip_x(0, LIST_END);
+    m2_clip_x(0, LIST_CLIP);
     m2_whole_chars = true;                  /* (a character is drawn when it starts on the row: x 0 to 359) */
     if(lit) m2_draw_color(h->res, -s, L, OS_WHITE);
     else m2_draw(h->res, -s, L, NULL);

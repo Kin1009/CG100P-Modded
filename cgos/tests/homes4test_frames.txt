@@ -1,120 +1,120 @@
-calculate tools 7d8f5f2f1d5a84b6
-calculate tools, down c6cf794be4069a5e
-integration methods popup d4c57bcba934d7fa
-by substitution setup 29c4bdb839d1119b
-by substitution descriptions c588edaf440bb9b2
-by substitution typing 07f4fa20498f7831
-by substitution indefinite 95db48fa559fe23d
-by substitution definite 6149e9050da0f149
-by substitution definite, FORMAT 4e889baff242bc9b
+calculate tools 1d10913a971798e1
+calculate tools, down 98fff9df4b6ca353
+integration methods popup d9e4ca15187b2a49
+by substitution setup 5399d3f388de9766
+by substitution descriptions 728e2661a39c0895
+by substitution typing cfc78d89d0841e35
+by substitution indefinite f0d2776738162b00
+by substitution definite 79a550a4bb564467
+by substitution definite, FORMAT 971178c99a7c2ab0
 by substitution working 3b5695a7a261de86
-by substitution one limit c514e570c5ca03f0
-by substitution missing 0d68d45e2591a53e
-by parts setup 6e23e1255fe16aa8
-by parts descriptions 5213270114e658c6
-by parts indefinite f1c3a4ce6a3c48d5
-by parts definite 37b5ff2deea7573a
+by substitution one limit ebee6b9bc739b68c
+by substitution missing a548bf1a39082e70
+by parts setup 625908c224650d59
+by parts descriptions 9c9eaaa616383462
+by parts indefinite f846e2daeb278db6
+by parts definite 6e94f3c25d891f43
 by parts working ee8bd5d8a7f30294
-match a form setup 7869bd167738ec2d
-match a form descriptions e49f4797ab5cb777
-match a form exact 5cadce31e463a431
-match a form K ln A 147f0eee96fab668
-mean value setup 9fdd94ad223506f3
-mean value descriptions 058ad635ad6e1815
+match a form setup e402c1b6805c3784
+match a form descriptions 872731d1735f117f
+match a form exact 61ca5c998b6b3ae2
+match a form K ln A 23e9597847fa1fff
+mean value setup 2a0e6c07f12196a8
+mean value descriptions e126bcb16ffe7db0
 mean value 126c32766f586a8a
-mean value shown equal 31cd7643520cd9bd
-mean value not equal 750c28f297f45fc2
-rms value ebd2aa5bee19fd2c
-rms value, FORMAT cc1615fdbd8aa6fa
-expansions popup 2468851e428f4148
-binomial setup 615733cf6cbcfafe
-binomial descriptions f8cce91fda018d5e
+mean value shown equal efab01181d8aab8d
+mean value not equal 7124a649ac6b41ca
+rms value 734a7b03c1fdd3ec
+rms value, FORMAT 52cf038b6e6f422e
+expansions popup 300d4d642e9de2ac
+binomial setup 9b095b04769410e0
+binomial descriptions 932f697403511106
 binomial (2+3x) to the 5 454e66338f9a5526
-binomial 6 terms 5004d439d34fb18d
-binomial n=-1/2 f7352f99fd8cceeb
-binomial n=-1/2, FORMAT 23fd3233b47241c6
-binomial n=-1/2, down ad8a8335b546078c
+binomial 6 terms 7375545fd1c0641f
+binomial n=-1/2 de3b6159f6c8a20c
+binomial n=-1/2, FORMAT 0ab1015e30bace30
+binomial n=-1/2, down 2b2b0421cf49e159
 binomial working 375615923511ddd3
-binomial terms 0 0097f075dda344ab
-binomial term in x^k setup 615733cf6cbcfafe
-binomial term in x^k descriptions 19cd780a545d1509
-binomial term in x squared 645b9823441c18ac
+binomial terms 0 37d840937d295135
+binomial term in x^k setup 9b095b04769410e0
+binomial term in x^k descriptions 3a9d3d40a700389b
+binomial term in x squared ce2766ed142dd315
 binomial term in x^k working 474319992e2b5172
 binomial term in x^k, not a power 0a5844ec7cb2eec4
-maclaurin setup 27b6c6c29942e7ea
+maclaurin setup 1011d8bb8beccdfa
 maclaurin sin 3x 74dbf9b344a52981
-maclaurin up to 5 80e82ec3e587556c
+maclaurin up to 5 92fb5e5722795db2
 maclaurin working ad7b335a6a612ee0
-known results setup b8bb80fc71103fb3
-known results descriptions cad3846bc36cfc18
-known results ln(1+2x) eaf69408d5ff33d6
-known results ln(1+2x), down b14ad0ea5470b25f
-known results root(1+x) at 0.02 be787d37278bcd3c
-known results estimate, FORMAT 41ad20c906d711cf
-r form setup 4974e1c901eb593c
-r form descriptions 1c7fb4255326fe17
-r form choice f1bf5cd16bda0ea1
-r form R sin(x+a) c891d8425097b611
-r form R sin(x+a), FORMAT 0c23e7fcf08d5f10
-r form R sin(x+a), FORMAT, down 288e6f03d3bc257b
-r form R cos(x-a) e8cd34a05e6c9a57
+known results setup 975fe348ba103e92
+known results descriptions 822edcd49cfd8746
+known results ln(1+2x) f7019c5c606b7a34
+known results ln(1+2x), down b70b1a91f34fbf89
+known results root(1+x) at 0.02 476d4e61cdfc1ce4
+known results estimate, FORMAT 7b46312790c8763b
+r form setup d3acd0858ef1f78e
+r form descriptions d121fa84aa642fc9
+r form choice 57340a5ecf097b9d
+r form R sin(x+a) 82bb5da4dfd2cac3
+r form R sin(x+a), FORMAT ad97aa67a21f19ed
+r form R sin(x+a), FORMAT, down 28ebb41030654042
+r form R cos(x-a) eb7b252524c384d5
 r form working bedf892e7e25d525
-show that popup e01c573c891bf885
-show that setup e53b4402c303b519
-show that descriptions 2815070a093ed47a
-show that shown 591c7023e24df260
-show that shown, down 729c96862e000ecf
+show that popup 0c0e2777b5ed8bf2
+show that setup 1da202a8934ee901
+show that descriptions dc0de86e102cc385
+show that shown 18db7b38e6b7d234
+show that shown, down 37b4eb042dd0c9c3
 show that not equal e07756b32fde82f6
-identity check setup d15118d679f0a730
+identity check setup 23fc902087da4696
 identity check identity b2331410968b850f
 identity check working 45274af3d7a7a6cc
-ok pastes the expansion b3426408f2d50c6b
-ok pastes the decimal dada0570df7f3eed
-a+bi tools d129a011024a317e
-complex series popup 291a14ac15a4928e
-complex series setup c93f573de817857a
-complex series descriptions fffb372fbe2bc28a
-complex series geometric 60cecf885c63386d
+ok pastes the expansion 4f17a335fcd854b7
+ok pastes the decimal 8de235f8c8dc0aa1
+a+bi tools 3327f33a10a1f8bf
+complex series popup f8a6cec3e553339a
+complex series setup e1bce36d1700ee1d
+complex series descriptions 4e9bbc8b7b70af5c
+complex series geometric 76ffa83fdc8d41e4
 complex series working 47085292e7938335
-complex series nCr 0c7546c5cfedaecd
-recursion tools 575f917a7a53703c
-series sum setup ed06ea6e1fc2e543
-series sum descriptions e058f4ec11224fe5
+complex series nCr 0ec8c7f80db43b83
+recursion tools a94ab776fa3cac69
+series sum setup e3e0fc2c080b04d7
+series sum descriptions 0d47f080e19c9c82
 series sum to n 182206d0645c9dff
 series sum to 10 9c6e9d9eb702c28a
 series sum working f845b895fa8579dc
-series sum missing 2d6ce68aef82adeb
-induction setup 1d26a0dcdcbc958d
-induction descriptions 79e37c3190b50757
-induction proved 7dcf2e0de7ca555a
-induction proved, down a43acf2f84d66f39
-induction step fails 5c9a498a8b30eff9
-stat calc tools d3a97589ed5de7a8
-linearise setup fa7ad41d4339efcf
-linearise descriptions a99ce3b4c657e195
-linearise model choice 7690a017e9606653
+series sum missing de8abf7d93db26dd
+induction setup 202055bbb3c99933
+induction descriptions 23c769853bb16d7d
+induction proved 5aedf5e31d04d298
+induction proved, down fb2be8218bc49ee3
+induction step fails fcc7a3030325b5ba
+stat calc tools eb379ce40198d782
+linearise setup 2898e4dc7c4263bf
+linearise descriptions 47f4eb1e4159d86f
+linearise model choice 61bb98f54d30eb4a
 linearise power 7c935b7bb78757e0
 linearise power working 3040913c61d108b6
 linearise exponential a6115b09ceeb5c5f
 linearise exponential working db001fa7db446234
-function tools on y= ae95a31843c1e834
-transformation setup 49a184808366044b
-transformation descriptions ab18714bfbf90d54
-transformation choice 2d9ab0c75118dd23
+function tools on y= bcdd6ee3de4c3ee9
+transformation setup a10ce7fa4ae5d477
+transformation descriptions 62abe3df8867d756
+transformation choice be3eb78c8b70e3bb
 transformation translation 8f754751231b075c
 transformation working 10a8cfc85287c086
 transformation stretch ab5f824806dd8788
-graph solve list 746f14dd5f62a70c
-range setup 0e344dfb13bfdc20
-range descriptions 3c2a28e8f903120b
-range result f0904cb3cd9449fc
+graph solve list 300074d282976f35
+range setup d8a947c0c45bc510
+range descriptions bfbd04c9fd40b67a
+range result 0c956fa0defcc449
 range working 81e75ddfa1fc983b
-param tools 2b317388efedc7d3
-cartesian setup e334bb8af0094baa
-cartesian descriptions ab379e27655b2fd1
-cartesian result a605ce7869fc70e1
+param tools ef5647481b66a00b
+cartesian setup 7667562d7f4dfe40
+cartesian descriptions a85fb2f49f37a40a
+cartesian result 9b331229120fef60
 cartesian working b57ed4e6f03977fd
-area setup 762f1acbfe8a8168
-area result 0dd1fb1e4949406e
+area setup 8238e948eb1183a0
+area result 7343204b3440dece
 area working 97393b2e75eaec6a
 dy/dx result a7189a0e2a9ee288

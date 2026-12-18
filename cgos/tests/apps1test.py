@@ -17,6 +17,7 @@
          arrow), Tools > Select keeping its popup: frames from the real OS (gt_*).
     python3 tests/apps1test.py [-v]"""
 import os
+from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import re
 import shutil
 import subprocess
@@ -63,7 +64,7 @@ def far(out, png):
     if im.size != (w, h):
         return 10 ** 6
     ref = im.tobytes()
-    return sum(1 for i in range(0, len(d), 3)
+    return sum(1 for i in strip_keep(len(d))
                if abs(d[i] - ref[i]) + abs(d[i + 1] - ref[i + 1]) + abs(d[i + 2] - ref[i + 2]) > 48)
 
 

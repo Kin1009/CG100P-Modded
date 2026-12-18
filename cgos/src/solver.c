@@ -134,6 +134,7 @@ static void chevron_at(int y)
             if((rows[j] >> (7 - i)) & 1) eq_bar(at_right(366 + i), y + 7 + j, at_right(366 + i), y + 7 + j, OS_WHITE);
 }
 
+static bool setup_sb;       /* V101FIX: the setup list has its scrollbar (draw_setup_with) */
 /* The lines other than the equation, at screen row y */
 static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t const *cur)
 {
@@ -144,7 +145,7 @@ static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t cons
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
         return;
     }
-    if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+    if(lit) eq_bar(0, y, list_end(setup_sb), y + 23, OS_BLACK);     /* V101FIX */
     char name[4], num[64];
     var_name(k == L_VALUE ? line_var(i) : vars[target], name);
     int x = 18;
@@ -175,7 +176,7 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         /* only the equation line until there is one */
         bool lit = edit_line != L_EQ;
         int up = shown ? eq_up(shown) : 0;
-        if(lit) eq_bar(0, 48, at_right(378), 48 + 23, OS_BLACK);
+        if(lit) eq_bar(0, 48, list_end(false), 48 + 23, OS_BLACK);     /* V101FIX */
         eq_put(0, 48 + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
         if(shown && cur) field_line(shown, cur, 54, at_right(377), 48 + up, 48, at_bottom(191));    /* PERF2: scrolls sideways */
         else if(shown) m2_draw(shown, 54, 48 + up, cur);
@@ -185,6 +186,7 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         int count = line_count();
         int total = h + (count - 1) * 24;
         int max = total > 144 ? total - 144 : 0;
+        setup_sb = max;
         int top = line == L_EQ ? 0 : h + (line - 1) * 24;       /* in the list */
         int bot = line == L_EQ ? h : top + 24;
         if(fresh) { off = max < 24 ? max : 0; fresh = false; }
@@ -202,7 +204,7 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         int ey = 48 - off;
         bool lit = line == L_EQ && edit_line < 0;
         if(ey > 24) {
-            if(lit) eq_bar(0, ey, at_right(378), ey + h - 1, OS_BLACK);
+            if(lit) eq_bar(0, ey, list_end(max), ey + h - 1, OS_BLACK);     /* V101FIX */
             eq_put(0, ey + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
             m2_clip(48, at_bottom(191));
             if(lit) m2_draw_color(eqn, 54, ey + up, OS_WHITE);
@@ -212,8 +214,8 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         if(max) {
             int track = at_bottom(144);     /* to the bottom */
             int len = track * 144 / total, y0 = 48 + track * off / total, y1 = y0 + len - 1;
-            eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-            eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+            eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+            eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
         }
     }
     eq_put(0, 24, OSF_MATH, EQ_BLUE, "Solver");

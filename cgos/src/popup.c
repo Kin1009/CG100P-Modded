@@ -118,11 +118,12 @@ void popup_dim(void)
 
 /* THEME1: a list row's bar (popup coordinates: x 31-346, rows y-4 .. y+21,
    corners cut) takes the theme's selection colours */
+bool popup_scrolls;             /* V101FIX: os.h POP_BAR_END (the bar to x 351, 347 by a scrollbar; was 346) */
 static void lit_row(int y)
 {
-    theme_sel_rect(OS_X + 31, OS_Y + y - 3, OS_X + 346, OS_Y + y + 20);
-    theme_sel_rect(OS_X + 32, OS_Y + y - 4, OS_X + 345, OS_Y + y - 4);
-    theme_sel_rect(OS_X + 32, OS_Y + y + 21, OS_X + 345, OS_Y + y + 21);
+    theme_sel_rect(OS_X + 31, OS_Y + y - 3, OS_X + POP_BAR_END, OS_Y + y + 20);
+    theme_sel_rect(OS_X + 32, OS_Y + y - 4, OS_X + POP_BAR_END - 1, OS_Y + y - 4);
+    theme_sel_rect(OS_X + 32, OS_Y + y + 21, OS_X + POP_BAR_END - 1, OS_Y + y + 21);
 }
 
 static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c);
@@ -354,6 +355,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
 
 list:;
+    popup_scrolls = n > POP_ROWS;       /* V101FIX */
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
     int dx = checks ? 18 : 0;
@@ -366,7 +368,7 @@ list:;
         if(rows >= 0 && i != sel && i != rows) {
             /* the row above a row that changed: only its dotted line */
             if(i + 1 != sel && i + 1 != rows) continue;
-            for(int x = 31; x <= 346; x++) px(x, y + 21, OS_WHITE);
+            for(int x = 31; x <= POP_BAR_END; x++) px(x, y + 21, OS_WHITE);
             if((it->flags & POP_PILL) ? i < n - 1
                : (i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1)
                 for(int x = 32; x <= rule_end; x += 2) px(x, y + 21, OS_BLACK);
@@ -377,7 +379,7 @@ list:;
                 /* (the lit row's bar covers its band but for the cut corners) */
                 if(i == sel && !(it->flags & POP_PILL) && r != y - 4 && r != y + 21) continue;
                 uint16_t *p = gint_vram + DWIDTH * (OS_Y + r) + OS_X + 31;
-                for(int x = 31; x <= 346; x++) *p++ = OS_WHITE;
+                for(int x = 31; x <= POP_BAR_END; x++) *p++ = OS_WHITE;
             }
             if(k == 0 && popup_whole_frame && sel != top) title_rule();
         }
@@ -393,7 +395,7 @@ list:;
             for(int r = y - 4; r <= y + 21; r++) {
                 bool edge = (r == y - 4 || r == y + 21);
                 uint16_t *row = gint_vram + DWIDTH * (OS_Y + r) + OS_X;    /* (speed: no check per pixel) */
-                for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++)
+                for(int x = edge ? 32 : 31; x <= (edge ? POP_BAR_END - 1 : POP_BAR_END); x++)
                     row[x] = OS_BLACK;
             }
             lit_row(y);
@@ -480,6 +482,7 @@ list:;
         for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
+    popup_scrolls = false;
     if(!drawing_only) dupdate();
 }
 
@@ -629,7 +632,7 @@ void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
         if(s)
             for(int r = y - 4; r <= y + 21; r++) {
                 bool edge = (r == y - 4 || r == y + 21);
-                for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++) px(x, r, OS_BLACK);
+                for(int x = edge ? 32 : 31; x <= (edge ? POP_BAR_END - 1 : POP_BAR_END); x++) px(x, r, OS_BLACK);
             }
         badge(BADGE_X, y - 2, k, s);
         os_text(OS_X + TEXT_X, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
@@ -672,8 +675,11 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
 static int choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void), bool plain)
 {
     /* APPS1: more than five choices (System > Language, measured): the list popup's
-       panel from y 35, five rows that scroll with its scrollbar, the title at the left */
-    if(n > 5 && n <= 16 && !plain) {
+       panel from y 35, five rows that scroll with its scrollbar, the title at the left.
+       V101FIX (Sayer: "giac digits menu also not properly formatted"): five too (giac Digits);
+       the compact panel holds four rows (its fifth ran off the screen at y 229, and 4 and 5
+       did not pick) */
+    if(n > 4 && n <= 16 && !plain) {
         popitem_t it[16];
         for(int k = 0; k < n; k++) it[k] = (popitem_t){ items[k], NULL, POP_CHECK_ANY | (k == checked ? POP_CHECK : 0) };
         bool wf = popup_whole_frame;
@@ -841,7 +847,7 @@ void popup_row(int y, bool sel, bool dotted, bool checked)
     if(sel) {
         for(int r = y - 4; r <= y + 21; r++) {
             bool edge = (r == y - 4 || r == y + 21);
-            for(int x = edge ? 32 : 31; x <= (edge ? 345 : 346); x++) px(x, r, OS_BLACK);
+            for(int x = edge ? 32 : 31; x <= (edge ? POP_BAR_END - 1 : POP_BAR_END); x++) px(x, r, OS_BLACK);
         }
         lit_row(y);
     }

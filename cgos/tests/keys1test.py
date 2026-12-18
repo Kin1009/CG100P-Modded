@@ -15,6 +15,7 @@ Graph&Table - CLIP in a row; SHIFT/ALPHA on a row: the icon, the row stays selec
            tab draws the clipboard's function over the graph (no row added).
 Prints 'passed N of M'."""
 import io, os, re, struct, subprocess, sys, tempfile, shutil
+from conform import list_strip_mask
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +49,7 @@ def img(ppm): return Image.open(io.BytesIO(ppm)).convert('RGB')
 def off(a, b, box=None):
     """pixels that differ (in the panel's RGB565); box = (x0, y0, x1, y1) only that"""
     d = (q(a) != q(b)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if box: d = d[box[1]:box[3], box[0]:box[2]]
     return int(d.sum())
 def ref(n): return Image.open('%s/%s.png' % (REF, n)).convert('RGB')

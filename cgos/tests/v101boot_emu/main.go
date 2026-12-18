@@ -1,6 +1,6 @@
 package main
 
-// V1OSAPP: the emulator driver for tests/v1osapptest.py. It runs Casio's boot code and OS from a PRIVATE
+// V101FIX: the emulator driver for tests/v101boottest.py (from v1osapp's). It runs Casio's boot code and OS from a PRIVATE
 // flash dump (never in this repo; the test builds this into ~/dev/cg100/v1osapp and points it at the dump),
 // so the real OS's HOME, the Casio Unlocked loader and CG100+ run as on the calculator. Steps, in order:
 //   boot                       a cold start of the OS from the flash (Casio's start-up, the start hook)
@@ -9,6 +9,7 @@ package main
 //   launch=NAME                from Casio's HOME: TOOLS, the arrows to NAME in the loader's grid, EXE
 //   KEY / press=KEY            a key tap, then on until the screen is still / no settling
 //   wait=MS  settle  shot=PNG  panel=PNG  peek=ADDR:N  poke=ADDR:HEX  home  bp=ADDR  bpr=ADDR:REG
+//   long=SEC                   SEC seconds of calculator time, in 1 s slices (a long off)
 //   seqname=P  seq=MS:N        a shot every MS for N slices, written as P-<ms>.png when the frame changed
 //   down=KEY / up=KEY          a key held / let go with nothing run (hold=KEY:MS does both)
 //   watch=ADDR:LEN             CPU writes to ADDR..+LEN logged with the writer and a call stack (debugging)
@@ -200,6 +201,13 @@ func main() {
 		case "wait":
 			ms, _ := strconv.Atoi(v)
 			run(e, time.Duration(ms)*time.Millisecond)
+		case "long":
+			// SEC seconds of calculator time in 1 s slices (an off long enough for the OS's deep branch)
+			sec, _ := strconv.Atoi(v)
+			for i := 0; i < sec && e.Fault() == ""; i++ {
+				e.Step(int(e.InstrPerSecond()))
+			}
+			fmt.Println("long", sec, "asleep", e.Asleep())
 		case "settle":
 			fmt.Println("settled", settle(e, 10*time.Second, 1000*time.Millisecond))
 		case "shot":

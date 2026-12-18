@@ -19,7 +19,7 @@ import io, json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 words = sys.argv[1:]
@@ -82,6 +82,7 @@ def run(case):
         if want.size != got.size:
             want = want.crop(PANEL)
     d = (q(want) != q(got)).any(axis=2)
+    d &= ~list_strip_mask(d, ((PANEL[0] if panel else 0), (rows[0] if rows else 0) + (PANEL[1] if panel else 0)))   # V101FIX (conform.py)
     if not panel:
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
         d &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))

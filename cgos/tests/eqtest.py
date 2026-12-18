@@ -17,7 +17,7 @@ the state each section began in:
 The calculator's x was 67.6 when the Solver was scraped (SIM_X)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
 entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Equation/')]
@@ -81,6 +81,7 @@ for x in entries:
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open('ref/scrape/frames/' + x['frame'] + '.png').convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if p.endswith(('/typed', '-typing', '-typed')):   # Casio's text cursor blinks: not compared
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
         d &= ~(cursor_mask(dark(ima)) | cursor_mask(dark(imb)))

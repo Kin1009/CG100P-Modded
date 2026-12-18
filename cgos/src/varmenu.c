@@ -273,6 +273,7 @@ static void list_draw(int kind, int sel, int top, void (*behind)(void))
         chevron(x + w1 + 7, 49, OS_BLACK);
         os_text(OS_X + x + w1 + 20, OS_Y + 45, OSF_MENU, OS_BLACK, kind_names[kind]);
     }
+    popup_scrolls = n > 5;              /* V101FIX */
     for(int k = 0; k < 5; k++) {
         int i = top + k, y = 72 + 25 * k;
         bool s = i == sel;
@@ -292,6 +293,7 @@ static void list_draw(int kind, int sel, int top, void (*behind)(void))
         else line_row(kind, i, text);
         os_text(OS_X + TEXT_X, OS_Y + y, OSF_MENU, fg, text);
     }
+    popup_scrolls = false;
     if(n > 5) {          /* the scroll bar: both ends cut from 126 rows (measured) */
         int y0 = 68 + 126 * top / n, y1 = 68 + 126 * (top + 5) / n - 1;
         for(int y = y0; y <= y1; y++)

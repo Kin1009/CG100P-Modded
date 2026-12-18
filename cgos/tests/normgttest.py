@@ -42,8 +42,8 @@ X05 = 100 + 15 * inv(0.95)
 P120 = 1 - Phi(20 / 15)
 
 S1, S2, M, S = '\xe5\xd1', '\xe5\xd2', '\xe6\x4b', '\xe6\x51'        # subscript 1, 2, mu, sigma (Casio codes)
-NS = 'HOME RIGHT RIGHT OK DOWN OK TOOLS DOWN DOWN OK'                 # Distribution > Normal > Tools > Find mu and sigma
-N1 = 'HOME RIGHT RIGHT OK DOWN OK TOOLS DOWN OK'                      # ... > Find x, P, mu or sigma
+NS = 'HOME 3 DOWN OK TOOLS DOWN DOWN OK'                 # Distribution > Normal > Tools > Find mu and sigma
+N1 = 'HOME 3 DOWN OK TOOLS DOWN OK'                      # ... > Find x, P, mu or sigma
 TO_P2 = NS + ' 5 DOT 9 EXE 0 DOT 6 EXE DOWN 6 DOT 1 EXE'             # x1 5.9, P(X<x1) 0.6, x2 6.1: on the second P row
 Q16B = TO_P2 + ' OK DOWN OK 0 DOT 2 EXE NEXTTAB'                      # OK, "greater than", 0.2, Execute
 OLD = TO_P2 + ' 0 DOT 2 EXE NEXTTAB'                                  # the novice's keys before: 0.2 under P(X<x2)
@@ -176,13 +176,13 @@ CASES = [
     ('Input Descriptions, two values: first row', NS + ' TOOLS OK',
      flat('P(X<x%s): probability that X is less than x%s ([OK]: greater than, exceeds)' % (S1, S1))),
     # + off: Casio's own Normal Input Descriptions don't change
-    ('vanilla: Casio Normal Input Descriptions', 'HOME RIGHT RIGHT OK DOWN OK TOOLS OK', both(has('OK'), lacks('exceeds'))),
+    ('vanilla: Casio Normal Input Descriptions', 'HOME 3 DOWN OK TOOLS OK', both(has('OK'), lacks('exceeds'))),
     # + off: Distribution's Normal Tools has Casio's item only
-    ('vanilla: no Find mu and sigma', 'HOME RIGHT RIGHT OK DOWN OK TOOLS', both(has('Input Descriptions'), lacks('Find'))),
+    ('vanilla: no Find mu and sigma', 'HOME 3 DOWN OK TOOLS', both(has('Input Descriptions'), lacks('Find'))),
 ]
 # kept over a restart (SAVE1): the row still reads P(X>x2) with its 0.2, and gives the same answer
 KEPT = TO_P2 + ' OK 2 0 DOT 2 EXE BACK IDLE'
-AGAIN = 'HOME RIGHT RIGHT OK TOOLS DOWN DOWN OK'             # Distribution opens on Normal, where it was left
+AGAIN = 'HOME 3 TOOLS DOWN DOWN OK'             # Distribution opens on Normal, where it was left
 TWO = [
     ('kept: P(X>x2) and 0.2 after a restart', KEPT, AGAIN, has('P(X>x' + S2, '0.2', 'P(X<x' + S1)),
     ('kept: same answer after a restart', KEPT, AGAIN + ' NEXTTAB', has(*RESULT)),

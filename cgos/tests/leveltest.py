@@ -35,15 +35,15 @@ def casio(v): return ('%.9g' % v)[:10]
 ZS, PS = casio(Z), casio(P2)                    # 2.10090851, 0.03564899
 
 # Q17 by the Distribution route: B(25, 0.7), Tools > Hypothesis Test, H1 p>, x 21, Level 0.025, Execute
-Q17 = ('HOME RIGHT RIGHT OK OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN OK OK 3 DOWN DOWN 2 1 EXE'
+Q17 = ('HOME 3 OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN OK OK 3 DOWN DOWN 2 1 EXE'
        ' DOWN 0 DOT 0 2 5 EXE NEXTTAB IDLE')
 # Q14(b): HOME (its cursor still on Distribution) > Statistics > Setup > Hypothesis Test, Data: Variable,
 # mu: not= ("has changed"), mu0 24500, sigma 5200, x-bar 641520/24, n 24
 TYPED = ('OK NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN OK 1 DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE'
          ' 6 4 1 5 2 0 DIV 2 4 EXE 2 4 EXE')
 AFTER = Q17 + ' HOME RIGHT ' + TYPED
-FRESH = 'HOME RIGHT RIGHT RIGHT ' + TYPED         # nothing before it (vanilla has no Distribution route)
-HT = 'HOME RIGHT RIGHT RIGHT OK NEXTTAB OK DOWN DOWN OK'      # Statistics > Setup > Hypothesis Test
+FRESH = 'HOME 4 ' + TYPED[3:]         # nothing before it (vanilla has no Distribution route); V101FIX: by its badge (+ on, HOME's Question cell moves the arrows' way)
+HT = 'HOME 4 NEXTTAB OK DOWN DOWN OK'      # Statistics > Setup > Hypothesis Test
 
 def run(keys, vanilla=False):
     """the strings drawn after the last key, in order"""
@@ -167,7 +167,7 @@ def concl(sentence, reject):
 
 # the four questions, the novice's keys from HOME (critiques jun23-B and jun22-B, on #2's H1 words and
 # #4's Level row), then DOWN until the whole sentence is on screen
-J23Q14B = ('HOME RIGHT RIGHT RIGHT OK NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE'
+J23Q14B = ('HOME 4 NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE'
            ' 6 4 1 5 2 0 DIV 2 4 EXE 2 4 EXE NEXTTAB')
 J23Q17 = Q17[:-len(' IDLE')]
 J22Q17 = ('HOME 4 NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN OK 3 DOWN 3 4 EXE 4 DOT 5 EXE 3 6 DOT 2 EXE 3 0 EXE'
@@ -205,7 +205,7 @@ mx, my = sum(LX) / 6, sum(LY) / 6
 R = sum((a - mx) * (b - my) for a, b in zip(LX, LY)) / math.sqrt(sum((a - mx) ** 2 for a in LX) * sum((b - my) ** 2 for b in LY))
 TL = R * math.sqrt(4 / (1 - R * R))
 assert 2 * (1 - t_cdf(TL, 4)) <= 0.05 and 1 - t_cdf(TL, 4) <= 0.05 and not t_cdf(TL, 4) <= 0.05
-LR = ('HOME RIGHT RIGHT RIGHT OK 1 EXE 2 EXE 3 EXE 4 EXE 5 EXE 6 EXE RIGHT UP UP UP UP UP UP 2 EXE 4 EXE 5 EXE 4 EXE'
+LR = ('HOME 4 1 EXE 2 EXE 3 EXE 4 EXE 5 EXE 6 EXE RIGHT UP UP UP UP UP UP 2 EXE 4 EXE 5 EXE 4 EXE'
       ' 6 EXE 7 EXE NEXTTAB OK DOWN DOWN OK DOWN OK 2 3')
 # 1-Proportion Z Test with Jun22 Q19's numbers (p from the Normal approximation, worked out here)
 P1Z = (18 / 35 - 0.42) / math.sqrt(0.42 * 0.58 / 35)

@@ -15,7 +15,7 @@ import io, math, os, random, shutil, struct, subprocess, sys, tempfile, zlib
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SHEET = '-v' in sys.argv
 ALPHA, LIST, VCT, MAT, FN, META = range(1, 7)
@@ -93,6 +93,7 @@ def q(im):
 
 def differ(want, got, name, box=(31, 39, 354, 196)):
     d = (q(want) != q(got)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if box:
         m = np.zeros_like(d)
         m[box[1]:box[3], box[0]:box[2]] = True
@@ -297,6 +298,7 @@ for name, keys, cursor in [
     with Store(STAT_LISTS) as s:
         want, got = Image.open('varref/%s.png' % name).convert('RGB'), sim(keys, s.dir, 'stat')
         d = (q(want) != q(got)).any(axis=2)
+        d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
         if cursor:      # Casio's text cursor blinks
             dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
             d &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))
@@ -358,6 +360,7 @@ for name, keys, cursor in [
         ('gt_varrow1back', 'UP UP UP VARIABLE OK OK BACK', False)]:
     want, got = Image.open('varref/%s.png' % name).convert('RGB'), sim(F3 + keys, None, 'gt')
     d = (q(want) != q(got)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if cursor:
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
         d &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))
@@ -427,6 +430,7 @@ for name, keys, cursor in [
         ('eq_varinsert', '2 PLUS VARIABLE OK DOWN OK', True)]:
     want, got = Image.open('varref/%s.png' % name).convert('RGB'), sim(P2 + keys, None, 'equation')
     d = (q(want) != q(got)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if cursor:
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
         d &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))

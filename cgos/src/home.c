@@ -13,7 +13,7 @@
    - the view scrolls by the least needed to keep the selection visible;
    - page up selects the first visible app, or if already there the page
      before; page down the same with the last visible app;
-   - an app's badge key (1-9, A-L) opens it directly.
+   - an app's badge key (1-9, A-L) opens it directly (+ on: 0 opens Solve a Question, V101FIX).
    CG100+ adds Calculate's search on CATALOG (+ on; calc_search, calc.c).
    CG100+ adds the other add-ins in storage as cells after E-CON5, the way
    Casio's HOME shows add-ins on models that have them: the add-in's own
@@ -27,7 +27,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_statusbar_home;
+extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_statusbar_home, img_home_solve;
+#include "x_eqx.h"
 
 
 #define COLS 4
@@ -42,7 +43,19 @@ static char add_name[MAX_ADDINS][17];
 static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected */
 
 
-#define CELLS (APP_COUNT + nadd)
+/* V101FIX (Sayer, 18 Dec 16:35: "Solve a Question is too hidden"): + on, its own cell right after
+   Calculate, where a student with a question starts (badge 0, the one key no app has; every app keeps
+   its badge). With + off HOME is Casio's, cell for cell. A cell is an app, SOLVE_CELL, or an add-in. */
+#define SOLVE_AT 1
+#define SOLVE_CELL (-1)
+static int solve_n(void) { return os_extras ? 1 : 0; }
+static int cell_item(int c)
+{
+    if(solve_n() && c == SOLVE_AT) return SOLVE_CELL;
+    return solve_n() && c > SOLVE_AT ? c - 1 : c;   /* (>= APP_COUNT: an add-in) */
+}
+static int app_cell(int a) { return solve_n() && a >= SOLVE_AT ? a + 1 : a; }
+#define CELLS (APP_COUNT + nadd + solve_n())
 #define TOTAL_ROWS ((CELLS + COLS - 1) / COLS)
 #define MAX_SCROLL (TOTAL_ROWS - ROWS)
 
@@ -56,6 +69,15 @@ static void lit_tile(int x, int y)
         theme_sel_rect(x + 9 - i, y + 5 + i, x + 82 + i, y + 5 + i);
         theme_sel_rect(x + 9 - i, y + 42 - i, x + 82 + i, y + 42 - i);
     }
+}
+
+/* V101FIX: the Solve a Question cell, a picture as Casio's cells are (assets/home_solve.png, unselected
+   over selected: the icon and its badge 0 in the apps' colours, the lit tile, the name "Question" in the
+   narrow font, black on the page; "Solve a Question" is 112 px in it, a cell has 90) */
+static void draw_solve(int x, int y, bool selected)
+{
+    dsubimage(x, y, &img_home_solve, 0, selected ? CELL_H : 0, CELL_W, CELL_H, DIMAGE_NONE);
+    if(selected) lit_tile(x, y);
 }
 
 static void draw_addin(int k, int x, int y, bool selected)
@@ -120,20 +142,20 @@ static void draw_screen(void)
         int col = i % COLS, row = i / COLS - scroll;
         int x = FR_X + CELL_W * col + FR_DR * col / (COLS - 1);
         int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
-        if(i >= APP_COUNT) { draw_addin(i - APP_COUNT, x, y, i == sel); continue; }
-        draw_cell(i, x, y, i == sel);
+        int it = cell_item(i);
+        if(it == SOLVE_CELL) { draw_solve(x, y, i == sel); continue; }
+        if(it >= APP_COUNT) { draw_addin(it - APP_COUNT, x, y, i == sel); continue; }
+        draw_cell(it, x, y, i == sel);
     }
 
     /* Track 190 rows from y = 24; the thumb covers the visible share. */
-    int track = at_bottom(190), bx = FR_X + at_right(374);
+    /* V101FIX: the lists' 3 px thumb, flush on the right edge (os.h list_end; it was
+       Casio's 4 px one at x 374-377, its corners cut) */
+    int track = at_bottom(190), bx = FR_X + LIST_SB_X;
     int thumb = track * ROWS / TOTAL_ROWS;
     int top = FR_Y + 24 + track * scroll / TOTAL_ROWS;
-    drect(bx, top, bx + 3, top + thumb - 1, OS_BLACK);
-    /* The real thumb has its four corner pixels cut off */
-    dpixel(bx, top, OS_WHITE);
-    dpixel(bx + 3, top, OS_WHITE);
-    dpixel(bx, top + thumb - 1, OS_WHITE);
-    dpixel(bx + 3, top + thumb - 1, OS_WHITE);
+    drect(bx, top, bx, top + thumb - 1, OS_BLACK);
+    drect(bx - 1, top + 1, bx + 1, top + thumb - 2, OS_BLACK);
 }
 
 static void draw(void)
@@ -149,14 +171,16 @@ static void cells(int was)
         int i = n ? sel : was, col = i % COLS, row = i / COLS - scroll;
         int x = FR_X + CELL_W * col + FR_DR * col / (COLS - 1);
         int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
-        if(i >= APP_COUNT) draw_addin(i - APP_COUNT, x, y, i == sel);
-        else draw_cell(i, x, y, i == sel);
+        int it = cell_item(i);
+        if(it == SOLVE_CELL) draw_solve(x, y, i == sel);
+        else if(it >= APP_COUNT) draw_addin(it - APP_COUNT, x, y, i == sel);
+        else draw_cell(it, x, y, i == sel);
     }
     dupdate();
 }
 
 /* INP1: the app opened without HOME (a resume after SHIFT+AC): lit when HOME comes back */
-void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app; }
+void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app_cell(app); }
 
 int home_run(void)
 {
@@ -171,8 +195,24 @@ int home_run(void)
         was = sel; was_scroll = scroll;
         int k = key_wait();
 
-        if(k == K_OK || k == K_EXE)
-            return sel < APP_COUNT ? sel : HOME_ADDIN + add_index[sel - APP_COUNT];
+        if((k == K_OK || k == K_EXE || (k == K_0 && solve_n())) && cell_item(k == K_0 ? SOLVE_AT : sel) == SOLVE_CELL) {
+            /* V101FIX: Solve a Question opens over HOME, as from HOME's search; BACK comes back here */
+            if(k == K_0) {
+                int s0 = scroll;
+                was = sel;
+                sel = SOLVE_AT;
+                keep_visible();
+                if(scroll == s0 && !OS_SLOW) cells(was);
+                else draw();
+            }
+            xq_solve(draw_screen);
+            was = -1;
+            continue;
+        }
+        if(k == K_OK || k == K_EXE) {
+            int it = cell_item(sel);
+            return it < APP_COUNT ? it : HOME_ADDIN + add_index[it - APP_COUNT];
+        }
         if(k == K_TOOLS) {
             /* a question sized like the OS's own (Delete All?), not a 5-row list for one item */
             static char const *const items[] = { "OK", "Cancel" };
@@ -203,11 +243,11 @@ int home_run(void)
             if(k == badge_keys[i]) {
                 int s0 = scroll;
                 was = sel;
-                sel = i;
+                sel = app_cell(i);
                 keep_visible();
                 if(scroll == s0 && !OS_SLOW) cells(was);     /* PERF2: the two cells, as a move */
                 else draw();
-                return sel;
+                return i;
             }
 
         int row = sel / COLS, col = sel % COLS;

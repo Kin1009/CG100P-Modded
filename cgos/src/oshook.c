@@ -22,7 +22,16 @@
    which opens CUSTART.BIN's add-in). With Start in CG100+ On the file carries
    an entry with id 2 too (its other fields 0: it is only a switch), after id 1
    when both are wanted; Power-off Effect Casio with Start in CG100+ On is a
-   file with only id 2. The payload then follows the n entries (offset 16 + 32 n). */
+   file with only id 2. The payload then follows the n entries (offset 16 + 32 n).
+
+   V101FIX: the start hook runs only when the OS itself starts (a cold start,
+   or ON after an hour off), so with Start in CG100+ On a short off outside
+   CG100+ came back to Casio's HOME. With the start hook in the image (id 2)
+   and the power-off hook too (id 1), Start in CG100+ On now also sets the
+   payload's HOOK_RESTART bit (0x100 in its mode word): the off takes the OS's
+   own deep branch and ON starts the OS afresh, into CG100+ (hook/offhook.c).
+   Power-off Effect Casio with it is an id 1 entry too, mode 2: the payload
+   draws nothing and the OS shows its own off message. */
 #include "oshook.h"
 #include "os.h"
 #include "settings.h"
@@ -107,8 +116,10 @@ void oshook_sync(void)
     if(!oshook_present()) return;
     int ids = oshook_present();
     int v = set_v[SI_OFFANIM];
-    int mode = (ids & 2) && os_extras && v != 2 ? v == 1 : -1;
     bool start = (ids & 4) && os_extras && set_v[SI_BOOTSTART] == 1;
+    bool restart = start && (ids & 2);       /* V101FIX: ON after any off outside CG100+ opens it */
+    int mode = (ids & 2) && os_extras && (v != 2 || restart) ? (v == 2 ? 2 : v == 1) : -1;
+    if(restart) mode |= 0x100;
     bool want = mode >= 0 || start;
     int size = oshook_size(mode, start);
     /* the same: the header and entries (the size and sum) and the payload's first words (its mode) */

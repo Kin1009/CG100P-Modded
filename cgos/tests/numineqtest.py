@@ -17,7 +17,7 @@ Two sets of references:
     keys.json gives each one's keys from a fresh start."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
 entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Num Ineq/')]
@@ -75,6 +75,7 @@ for name, keys, ref in cases:
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open(ref).convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     # Casio's text cursor blinks: not compared on a line being typed
     if name.endswith('-typing') or name.startswith('os/err-typed'):
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200

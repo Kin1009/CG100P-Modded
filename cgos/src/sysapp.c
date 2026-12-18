@@ -80,7 +80,7 @@ static void scrollbar(int n, int vis, int first)
     if(n <= vis) return;
     /* thumb length measured on the real screen (116 px for 7 of 9 rows);
        BOOT2: other lists in proportion (Power Properties: 3 of 4, 112 px) */
-    int len = 116 * vis * 9 / (n * 7), t = 48 + (at_bottom(167) - len) * first / (n - vis), x = FR_X + at_right(381);
+    int len = 116 * vis * 9 / (n * 7), t = 48 + (at_bottom(167) - len) * first / (n - vis), x = FR_X + LIST_SB_X;
     drect(x, FR_Y + t, x, FR_Y + t + len - 1, OS_BLACK);
     drect(x - 1, FR_Y + t + 1, x - 1, FR_Y + t + len - 2, OS_BLACK);
     drect(x + 1, FR_Y + t + 1, x + 1, FR_Y + t + len - 2, OS_BLACK);
@@ -99,7 +99,8 @@ static void title(char const *t)
    middle column whole, the outer two a row shorter at each end */
 static void mgr_scrollbar(int n, int vis, int first)
 {
-    int t = 48 + 167 * first / n, b = 48 + 167 * (first + vis) / n - 1, x = FR_X + at_right(381);
+    if(n <= vis) return;                /* V101FIX: no scrollbar, the bars run the whole width */
+    int t = 48 + 167 * first / n, b = 48 + 167 * (first + vis) / n - 1, x = FR_X + LIST_SB_X;
     b += FR_DB * (first + vis) / n;
     drect(x, FR_Y + t, x, FR_Y + b, OS_BLACK);
     drect(x - 1, FR_Y + t + 1, x - 1, FR_Y + b - 1, OS_BLACK);
@@ -114,8 +115,8 @@ static void draw_manager(void)
         bool hl = i == sel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+            drect(FR_X, FR_Y + y, FR_X + list_end(ROWS > VIS), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(ROWS > VIS), FR_Y + y + 23);
         }
         /* (APPS1's three icons have their lit pictures too: 11-13, as cut; and
            Language's, 14: the rule below is 15 pixels off for it, measured) */
@@ -193,8 +194,8 @@ static void draw_display(void)
         bool hl = i == psel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(382), FR_Y + y + 23, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(382), FR_Y + y + 23);
+            drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, pnames[i]);
         chevron(y, fg);
@@ -425,8 +426,8 @@ static void draw_power(void)
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         char const *v = i == 0 ? off_names[choice(os_off_ms(), off_ms, 2)] : dim_names[choice(os_dim_ms(), dim_ms, 3)];
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47);
+            drect(FR_X, FR_Y + y, FR_X + list_end(wrows() > WVIS), FR_Y + y + 47, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(wrows() > WVIS), FR_Y + y + 47);
         }
         os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, wnames[i]);
         os_text(FR_X + at_right(360) - os_text_width(OSF_MATH, v), FR_Y + y + 24, OSF_MATH, fg, v);
@@ -484,8 +485,8 @@ static void draw_battery(void)
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         char const *pm = "Battery Log";       /* BATLOG1: row 1 with the extras */
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+            drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
         os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, i == 0 ? batt_names[os_batt_type() == 2] : pm);
         if(hl) chevron(y, fg);
@@ -601,8 +602,8 @@ static void value_row(int y, char const *v, bool hl)
 {
     uint16_t fg = hl ? OS_WHITE : OS_BLACK;
     if(hl) {
-        drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-        theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+        drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
+        theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
     }
     os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, v);
     if(hl) chevron(y, fg);
@@ -705,8 +706,8 @@ static void draw_csv(void)
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         char const *v = csv_value(i);
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47);
+            drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 47, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 47);
         }
         os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, csv_labels[i]);
         os_text(FR_X + at_right(360) - os_text_width(OSF_MATH, v), FR_Y + y + 24, OSF_MATH, fg, v);
@@ -826,8 +827,8 @@ static void draw_user(void)
         bool hl = i == usel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+            drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
             for(int r = 0; r < 15; r++)
                 for(int c = 0; c < 16; c++)
                     if((pencil[r] >> (15 - c)) & 1) px(at_right(362) + c, y + 4 + r, fg);
@@ -904,8 +905,8 @@ static void draw_reset(void)
         int y = 48 + 24 * i;
         bool hl = i == rsel;
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+            drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
         os_text(FR_X + 18, FR_Y + y, OSF_MATH, hl ? OS_WHITE : OS_BLACK, reset_names[i]);
     }
@@ -1000,8 +1001,8 @@ static void draw_cg(void)
         if(r->kind == CK_HEAD) { os_text(FR_X, FR_Y + y, OSF_MATH, 0x001f, r->name); continue; }
         if(r->kind == CK_LINE) { os_text(FR_X + 8, FR_Y + y + 3, OSF_MENU, OS_BLACK, adv_summary()); continue; }
         if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 23);
+            drect(FR_X, FR_Y + y, FR_X + list_end(cg_n > VIS), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(cg_n > VIS), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, r->name);     /* (x 8: Display Settings' rows) */
         if(r->kind == CK_TOG || r->kind == CK_FULL) {
@@ -1086,7 +1087,7 @@ static os_next_t cg_page(int item)
             if(r->kind == CK_FULL) os_full_screen = !os_full_screen;
             else set_v[r->item] = set_v[r->item] != 1;
             calc_save_settings();
-            if(r->item == SI_BOOTSTART) { settings_start_sync(); oshook_sync(); }   /* V1HOOKS: and the start hook's entry */
+            if(r->item == SI_BOOTSTART) settings_files_later();   /* V1HOOKS: and the start hook's entry (V101FIX: written later) */
             if(r->item == SI_LOWER) settings_apply();
             continue;
         }
@@ -1095,8 +1096,7 @@ static os_next_t cg_page(int item)
             int p = popup_choose("Power-off Effect:", pfx_names, 3, cur, draw_cg);
             if(p >= 0 && p != cur) {
                 set_v[SI_OFFANIM] = pfx_values[p];
-                calc_save_settings();
-                oshook_sync();
+                settings_files_later();     /* V101FIX: CG100P.CFG and CUHOOKS.BIN, written later */
             }
             continue;
         }

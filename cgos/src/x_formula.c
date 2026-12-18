@@ -2427,7 +2427,7 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
             continue;
         }
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-        if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+        if(lit) eq_bar(0, y, list_end(total > WINDOW), y + 23, OS_BLACK);     /* V101FIX */
         int vw = 0;                     /* NOV2FIX1: a series value too wide after its name: the name small */
         /* NB1, V1SMALL: not the "First terms=" row (i -1: no name, cs[-1]/cv[-1] would be another slot; night run 10 Dec) */
         if(i >= 0 && (form->f == ap_f || form->f == gp_f) && !(edit && i == line)) {
@@ -2477,8 +2477,8 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
     if(total > WINDOW) {                /* the Solver's scroll bar */
         int track = at_bottom(192) - VALUE_Y;
         int y0 = VALUE_Y + track * off / total, y1 = y0 + track * WINDOW / total - 1;
-        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+        eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+        eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
     }
     eq_tab_bar(TB_SETUP);
 }
@@ -2603,8 +2603,8 @@ static void draw_result(void)
     if(res_first || res_more) {             /* the Solver's scroll bar, by results */
         int track = at_bottom(192) - VALUE_Y;
         int y0 = VALUE_Y + track * res_first / count, y1 = VALUE_Y + track * (res_first + shown) / count - 1;
-        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+        eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+        eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
     }
     work_hint(top);
     eq_tab_bar(TB_SOLVED);
@@ -2636,8 +2636,8 @@ static void draw_letter_rows(void)
     if(res_first || res_more) {
         int track = at_bottom(192) - VALUE_Y;
         int y0 = VALUE_Y + track * res_first / n, y1 = VALUE_Y + track * (res_first + shown) / n - 1;
-        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+        eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+        eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
     }
 }
 

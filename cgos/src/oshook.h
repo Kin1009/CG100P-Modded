@@ -21,7 +21,8 @@ int oshook_present(void);
    when the image has the hook. At start and when the setting changes. */
 void oshook_sync(void);
 
-/* the file's bytes for a mode (1 the picture, 0 black, -1 no power-off entry)
+/* the file's bytes for a mode (1 the picture, 0 black, 2 nothing drawn: the OS's own off message,
+   -1 no power-off entry; V101FIX: | 0x100: ON restarts the OS, into CG100+)
    and the start entry into buf (oshook_size() bytes, 0: no file); for the tests too */
 int oshook_size(int mode, bool start);
 void oshook_build(uint8_t *buf, int mode, bool start);

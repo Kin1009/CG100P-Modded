@@ -468,8 +468,8 @@ static void draw_sequences(void)
         bool filled = !m2_empty(e);
         if(s) {
             int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > bot ? bot : L + downs[i] + 2;
-            drect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1);
+            drect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1, OS_BLACK);     /* V101FIX */
+            theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1);
         }
         if(!part && filled && !ed && rc_seq[seq].on) colour_box(L, seq, s);
         char name[16];
