@@ -16,6 +16,9 @@
 /* Supplied by the caller (remote.c on the calculator, the host test) */
 int put_io_read(void *dst, uint32_t size);     /* the message's payload; < 0: none came */
 void put_io_reply(char const *text);           /* a text message back */
+/* V1GIAC: true when name is the file this add-in is running from in flash (cu-loader FLASH1-3):
+   saving over it would change the code under the running add-in, so "putb" refuses it (error 7) */
+bool put_io_running(char const *name);
 
 /* The text of PUTLAST.TXT as this run of the add-in found it (once, before
    the first message): it says where an upload in parts got to. */

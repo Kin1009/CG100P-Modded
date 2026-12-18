@@ -23,8 +23,8 @@ param dydx at T=-2 point 6efb40e2b3b4f307
 param dydx no T 8e62d5e1532e9cfe
 de first order deg (OCR Y420 Jun22 Q12) da9380e8092be56f
 de first order rad c7754238a03fa9de
-trace dy/dx deg 0197daf644e2ad23
-trace dy/dx deg vanilla 9d9310d98b783e79
+trace dy/dx deg 7a03618264b83d79
+trace dy/dx deg vanilla cedd0c5577935bc9
 graph solve integral deg d9372af4bc3c4f85
-graph solve integral deg vanilla ae8a946c92828b11
+graph solve integral deg vanilla 7fea4fef7f48341e
 graph solve integral rad c9205fdd4d792a7d

@@ -698,6 +698,67 @@ static void draw_detail(value_t re, value_t im, bool decimal)
     m2_free(e);
 }
 
+/* V1SMALL (Sayer 8 Dec: "show repeated roots and how many times each repeats, e.g.
+   x = 2 (repeated, x2)"): CG100+'s extras say Casio's magenta "×2" in words, on a line
+   under the table: the lit root if it repeats, else the first that does, exact or
+   decimal as the value at the bottom right is (FORMAT). Nothing when no root repeats.
+   top: the row under the table. Drawn only where it clears the value below it. */
+static void repeat_line(int top)
+{
+    int pick = -1;
+    if(res_sel < res_roots && poly.r[res_index[res_sel]].mult > 1) pick = res_sel;
+    for(int i = 0; i < res_roots && pick < 0; i++)
+        if(poly.r[res_index[i]].mult > 1) pick = i;
+    if(pick < 0) return;
+    value_t re, im;
+    int mult;
+    row_value(pick, &re, &im, &mult);
+    char words[24];
+    snprintf(words, sizeof words, "(repeated, \xa9%d)", mult);
+    int ww = os_text_width(OSF_MENU, words);
+
+    /* the lit value at the bottom right (draw_detail): the line stays clear of it, above
+       it or to its left; a two-line value (from row 144) may be as wide as the frame */
+    value_t lre, lim;
+    int lm;
+    row_value(res_sel, &lre, &lim, &lm);
+    expr_t *d = m2_new(NULL, 0, false);
+    show_root(lre, lim, res_decimal || !root_pi, d);
+    int dw, dup, ddown;
+    m2_measure(d, &dw, &dup, &ddown);
+    m2_free(d);
+    bool two = dw > FR_W && lim.d != 0;
+    int dtop = two ? at_bottom(144) - dup : at_bottom(189) - ddown - dup;
+    int dleft = two ? 0 : at_right(377) - dw;
+
+    /* "x=" and the root in the maths font, exact as the value below is; if that
+       does not fit, its decimal */
+    expr_t *e = m2_new(NULL, 0, false);
+    bool decimal = res_decimal || !root_pi;
+    for(;;) {
+        m2_clear(e);
+        cursor_t c = { e, 0 };
+        m2_insert_string(&c, "\x90=");        /* the XTT key's x */
+        expr_t *v = m2_new(NULL, 0, false);
+        show_root(re, im, decimal, v);
+        append(e, v);
+        m2_free(v);
+        int w, up, down;
+        m2_measure(e, &w, &up, &down);
+        int x0 = 14 + w + 8 + ww <= FR_W - 6 ? 14 : 4;      /* under the X1 labels, or nearer the edge */
+        int right = x0 + w + 8 + ww;
+        bool clear = top + up + down <= dtop - 4 || (!two && right <= dleft - 8);
+        if(right <= FR_W - 2 && top + up + down <= at_bottom(190) && clear) {
+            m2_draw(e, x0, top + up, NULL);
+            eq_put(x0 + w + 8, top + up + 2, OSF_MENU, OS_BLACK, words);
+            break;
+        }
+        if(decimal) break;              /* no room even for the decimal: Casio's x2 says it */
+        decimal = true;
+    }
+    m2_free(e);
+}
+
 static void draw_result(void)
 {
     eq_blank();
@@ -732,6 +793,7 @@ static void draw_result(void)
         }
     }
     int bottom = 54 + 24 * (seen - 1) + 12;
+    if(os_extras && type != TYPE_SIMUL) repeat_line(54 + 24 * seen + 6);
     bracket(39, 54, bottom, 1, res_top == 0, res_top + seen == res_rows);
     bracket(x1 + 7, 54, bottom, -1, res_top == 0, res_top + seen == res_rows);
 

@@ -25,7 +25,7 @@
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
     [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1, [SI_LOWER] = 1, \
-    [SI_OFFANIM] = 1 }
+    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1 }
 uint8_t set_v[SI_COUNT] = FACTORY;
 static uint8_t const factory[SI_COUNT] = FACTORY;
 int32_t set_gridspace = 100;
@@ -95,13 +95,15 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_BOOTSTART]  = { "Start in CG100+", NULL, T_TOG },
     [SI_POWERMODE]  = { "Power Mode", "Battery Saver\nNormal\nFast", T_LIST },
     [SI_LOWER]      = { "Lowercase Letters", NULL, T_TOG },
-    [SI_OFFANIM]    = { "Power-off Animation", NULL, T_TOG },
+    [SI_OFFANIM]    = { "Power-off Effect", "Off\nCG100+\nCasio", T_LIST },   /* V1IMP: was "Power-off Animation", which ran into its toggle; V1PWR: a choice of three */
     [SI_CSVSEP]     = { "Separator", "Comma\nSemi-Colon", T_LIST },
     [SI_CSVDEC]     = { "Decimal Separator", "Period\nComma", T_LIST },
     [SI_CSVSUB]     = { "Import Sub Name", NULL, T_TOG },
     [SI_CAPTURE]    = { "Capture Format", "Memory\nBitmap", T_LIST },
     [SI_LEVEL]      = { "Level", "Student\nAdvanced", T_LIST },
     [SI_GIACDIGITS] = { "giac Digits", "12\n20\n30\n50\n100", T_LIST },
+    [SI_BATTWARN]   = { "Battery Warning", NULL, T_TOG },        /* V1HOOKS */
+    [SI_WELCOME]    = { "Welcome", NULL, T_VALUE },              /* V1ONB: not a row (onboard.c) */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -659,9 +661,10 @@ static srow_t const sys_rows[] = {
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Theme", "System > CG100+", "themes colour colours color colors dark light look appearance", W_CG, SP_CG, SI_THEME },
     { "Full Screen", "System > CG100+", "fullscreen border bigger frame", W_CG, SP_CG, CG_FULL },
-    { "Power-off Animation", "System > CG100+", "power off poweroff animation crt screen shutdown boot", W_CG, SP_CG, SI_OFFANIM },
+    { "Power-off Effect", "System > CG100+", "power off poweroff animation crt screen shutdown boot", W_CG, SP_CG, SI_OFFANIM },
     { "Power Mode", "System > CG100+", "speed fast faster slow slower battery saver clock performance", W_CG, SP_CG, SI_POWERMODE },
     { "Start in CG100+", "System > CG100+", "startup autostart launch boot", W_CG, SP_CG, SI_BOOTSTART },
+    { "Battery Warning", "System > CG100+", "low battery batteries flat replace alert power", W_CG, SP_CG, SI_BATTWARN },   /* V1HOOKS */
     { "Lowercase Letters", "System > CG100+", "small capital capitals uppercase case alpha", W_CG, SP_CG, SI_LOWER },
     { "Exact ln and e", "System > CG100+", "log logs logarithm logarithms", W_CG, SP_CG, SI_EXACTLOG },
     { "Unlimited Integers", "System > CG100+", "big large integer digits long whole numbers", W_CG, SP_CG, SI_BIGINT },

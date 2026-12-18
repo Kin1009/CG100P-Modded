@@ -148,7 +148,8 @@ bool cas_has_trig(cx a, int sym);
 int cas_pi_in_trig(cx a);               /* NOV4FIX2: the first sin/cos/tan with pi in its bracket (F_SIN..), or -1 */
 extern char cas_ineq_note[48];          /* NOV4FIX2: "Each lasts 108.55945" after a periodic inequality, or "" */
 cx cas_trig_radians(cx f);
-cx cas_top_common(cx r, int s);           /* WA1: e^u or x^n out of a quotient's top */
+cx cas_top_common(cx r, int s);
+cx cas_quot_tidy(cx r, int s);                /* V1SOLVE2: e^u (the rest simplified), for d²y/dx² of a quotient */           /* WA1: e^u or x^n out of a quotient's top */
 extern char const *cas_solve_note;     /* WA1: set by a solve that needs a line under its answer */
 extern cx cas_turn_hi;                 /* WA1: one turn of x for cas_solve_trig when set (statpts in Degree) */
 cx cas_solve_trig(cx eq, int sym);
@@ -313,6 +314,7 @@ void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (ca
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
 bool cas_is_command(char const *ascii);      /* NOV1FIX3 */
+extern bool cas_show_recip;                  /* V1TRIG: sin, cos powers shown as sec, cosec, tan, cot (1/cos²x is sec(x)²) */
 extern bool cas_show_kfirst;                 /* NOV1FIX3: the next sum shown has its constant first */
 bool cas_expr_decimal(struct expr const *in, struct expr *out);   /* UX4: FORMAT: any symbolic answer's numbers as decimals */
 bool cas_line_decimal(struct expr *out);

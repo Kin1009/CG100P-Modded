@@ -43,6 +43,13 @@ static bool round_to(char *d, int n, int *e)
     }
     if(n >= 15) return true;
     bool up = d[n] >= '5';
+    /* V1APPS: a carry to 10^100, past the largest number, is not made: 9.9999999999x10^99
+       shows 9.999999999x10^99 (measured, Calculate and a CSV file's cell) */
+    if(up && *e == 99) {
+        int i = 0;
+        while(i < n && d[i] == '9') i++;
+        if(i == n) up = false;
+    }
     for(int i = n; i < 15; i++) d[i] = '0';
     for(int i = n - 1; up && i >= 0; i--) {
         if(d[i] == '9') d[i] = '0';

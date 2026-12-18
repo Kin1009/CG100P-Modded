@@ -33,15 +33,44 @@ static bopti_image_t const *const styles[3] = { &img_gt_style_blue, &img_gt_styl
    affect any function that has already been entered") */
 static uint8_t new_type, new_rel;
 
+/* V1APPS3 (measured, OS 02.20): the type names of Setup > Type and the header, the letters
+   in the fonts' bold cells (r E5B2, X E5B3; y is E6F1); the 13th is CG100+'s */
+static char const *const type_names[13] = { "\xE6\xF1=", "\xE5\xB2=", "Param", "\xE5\xB3=", "\xE6\xF1>", "\xE6\xF1<",
+    "\xE6\xF1\x12", "\xE6\xF1\x10", "\xE5\xB3>", "\xE5\xB3<", "\xE5\xB3\x12", "\xE5\xB3\x10", "Equation" };
+static int type_index(void)
+{
+    return new_type == GT_EQ ? 12 : new_rel ? (new_type == GT_X ? 7 : 3) + new_rel : new_type;
+}
+
+/* V1APPS3 (measured): a Param row is two lines, Xt and Yt, each lit, typed and
+   entered on its own: EXE on Xt goes on to Yt, EXE on Yt to the next row. The
+   empty row of a Param type shows both. */
+static int fpart;              /* the lit line of a Param row: 0 Xt, 1 Yt */
+static int edit_part;          /* the line being typed */
+static bool editing_new;       /* typing a new row: no empty row after it yet */
+static bool two_lines(int i)
+{
+    if(i < gt_nfn) return gt_fn[i].type == GT_PARAM && gt_fn[i].e2;
+    return i == gt_nfn && !editing_new && new_type == GT_PARAM;
+}
+/* a row with something in it (a Param row: in either line) */
+static bool row_filled(int i)
+{
+    if(i >= gt_nfn) return false;
+    if(!m2_empty(gt_fn[i].e)) return true;
+    return gt_fn[i].type == GT_PARAM && gt_fn[i].e2 && !m2_empty(gt_fn[i].e2);
+}
+
 /* "y1=", "r1=", "X1=", "Xt1=" / "Yt1=" (part 1 of a Param row), "y1>" ...
    in the maths font from x 40, one 18 px cell each; returns the expression's x */
 static int row_label(int i, int part, int L, uint16_t col, bool filled)
 {
-    static char const *const names[5] = { "\xE6\xF1", "r", "Xt", "X", "Eq" };
+    /* V1APPS3: r, X and Y are the maths font's bold cells (measured) */
+    static char const *const names[5] = { "\xE6\xF1", "\xE5\xB2", "\xE5\xB3t", "\xE5\xB3", "Eq" };
     char t[12];
     func_t const *f = &gt_fn[i];
     int type = i < gt_nfn ? f->type : new_type, rel = i < gt_nfn ? f->rel : new_rel;
-    snprintf(t, sizeof t, "%s%d", type == GT_PARAM && part ? "Yt" : names[type], i + 1);
+    snprintf(t, sizeof t, "%s%d", type == GT_PARAM && part ? "\xE5\xB4t" : names[type], i + 1);
     int x = os_text(FR_X + 40, FR_Y + L, OSF_MATH, col, t) - FR_X;
     char const *sign = !filled || type == GT_EQ ? ":" : rel ? gt_rel_text[rel] : "=";
     os_text(FR_X + x, FR_Y + L, OSF_MATH, col, sign);
@@ -78,29 +107,159 @@ static void style_mark(int style, int L, int bot, uint16_t colour)
 /* Focus on the Function tab: -1 = the header (Viewing Setup), 0..rows-1 =
    the rows, rows = Draw Graph, rows + 1 = Display Table (DOWN goes round:
    measured order rows -> Draw Graph -> Display Table -> header -> y1). */
-static bool editing_new;       /* typing a new row: no empty row after it yet */
 static int frows(void) { return editing_new ? gt_nfn : (gt_nfn + 1 < NFUNC ? gt_nfn + 1 : NFUNC); }
 
 static void lin_row(int i, int L, bool s);      /* GT4 (below) */
+/* V1APPS3: the line being typed scrolls sideways, the blue ◀ and ▶ at its cut ends; moving
+   left it scrolls back while the cursor is left of x 318, as Calculate's line (measured) */
+static void row_field(expr_t *e, cursor_t const *c, int x, int L, int bot)
+{
+    field_keep_x = at_right(318);
+    field_lmark_dx = 2;
+    field_line(e, c, x, at_right(377), L, 48, bot);
+    field_keep_x = 0;
+    field_lmark_dx = 1;
+}
+
+/* V1APPS3: pieces of a row, shared by the one-line rows and a Param row's two */
+static void row_box(int i, int L, int bot, bool s)
+{
+    if(!(i == gt_select_held ? gt_select_was : gt_fn[i].on)) {
+        /* APPS1: a function not selected (Tools > Select, Statistics' Save Function): the
+           same box with its outline and stroke in the colour, white inside, and on the
+           black bar black around it (measured, OS 02.20) */
+        dimage(FR_X + 4, FR_Y + L + 1, styles[0]);
+        uint16_t col = gt_fcol(i);
+        for(int r = L + 1; r < L + 22 && r <= bot; r++) {
+            if(r < 48) continue;
+            uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
+            int a = 4, z = 33;
+            while(a <= 33 && row[a] != OS_BLACK) a++;
+            while(z >= a && row[z] != OS_BLACK) z--;
+            for(int x = 4; x <= 33; x++)
+                if(x < a || x > z) { if(s) row[x] = OS_BLACK; }
+                else row[x] = row[x] == 0x001f ? OS_WHITE : col;
+        }
+    }
+    else {
+        /* blue, red and green boxes are cut from the OS; another colour
+           is the blue one recoloured (measured on magenta) */
+        int ci = gt_fn[i].colour, k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
+        dimage(FR_X + 4, FR_Y + L + 1, styles[k]);
+        if(k == 0 && ci != 1)
+            for(int r = L + 1; r < L + 23 && r < FR_H; r++)
+                for(int x = 4; x < 36; x++)
+                    if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == 0x001f)
+                        gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = gt_fcol(i);
+        if(s)      /* on the black bar the outline is white (measured) */
+            for(int r = L + 1; r < L + 22 && r <= bot; r++) {
+                if(r < 48) continue;
+                uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
+                int a = 4, z = 33;
+                while(a <= 33 && row[a] != OS_BLACK) a++;
+                while(z >= a && row[z] != OS_BLACK) z--;
+                for(int x = 4; x <= 33; x++)
+                    if(x < a || x > z) row[x] = OS_BLACK;
+                    else if(row[x] == OS_BLACK) row[x] = OS_WHITE;
+            }
+    }
+    if(gt_fn[i].style) style_mark(gt_fn[i].style, L, bot, gt_fcol(i));
+}
+
+/* a line's label and, when draw_e, its expression (s: on the black bar) */
+static void row_text(int i, int part, int y, expr_t *e, bool s, bool filled, bool draw_e, int bot)
+{
+    int ex = row_label(i, part, y, s ? OS_WHITE : OS_BLACK, filled);
+    if(draw_e) {
+        /* APPS1: a row too long for the screen is cut at x 357 before the "..." disc of
+           the selected row, at 360 on the others, which end in a blue arrow (measured) */
+        int cy0, cy1, cx0, cx1, w, up, dn;
+        m2_clip_get(&cy0, &cy1, &cx0, &cx1);
+        m2_measure(e, &w, &up, &dn);
+        bool over = ex + w > at_right(360);
+        m2_clip_x(cx0, at_right(s ? 357 : 360));
+        if(s) m2_draw_color(e, ex, y, OS_WHITE);
+        else m2_draw(e, ex, y, NULL);
+        m2_clip_x(cx0, cx1);
+        if(over && !s) {
+            static uint16_t const arrow[15] = { 0x6000, 0x7800, 0x7e00, 0x6f80, 0x63e0, 0x60f8,
+                0x603e, 0x600f, 0x603e, 0x60f8, 0x63e0, 0x6f80, 0x7e00, 0x7800, 0x6000 };
+            for(int r = 0; r < 15; r++) {
+                int yy = y + 3 + r;
+                if(yy < 48 || yy > bot) continue;
+                for(int b = 0; b < 16; b++)       /* (its white is drawn too: it covers x 360) */
+                    gint_vram[DWIDTH * (FR_Y + yy) + FR_X + at_right(360) + b] =
+                        (arrow[r] >> (15 - b)) & 1 ? 0x001f : OS_WHITE;
+            }
+        }
+    }
+}
+
+static void sel_bar(int y0, int y1, int bot)
+{
+    if(y0 < 48) y0 = 48;
+    if(y1 > bot) y1 = bot;
+    drect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1, OS_BLACK);
+    theme_sel_rect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1);
+}
+
+static void more_disc(int L)
+{
+    for(int r = 0; r < 24; r++)
+        for(int b = 0; b < 25; b++)
+            if((more_icon[r] >> (31 - b)) & 1)
+                gint_vram[DWIDTH * (FR_Y + L + r) + FR_X + at_right(354) + b] = OS_WHITE;
+}
+
+/* a Param row: Xt at L (its top t0), Yt at l2 (its top t2); only the lit line is on the
+   bar, only the line being typed is in the row's colour; the box stays by Xt unless Xt
+   is being typed, and the other line shows ":" until the row has been entered (measured) */
+static void param_row(int i, int L, int t0, int l2, int t2, int d1, int d2, int bot, int editing,
+    cursor_t const *edit)
+{
+    int sp = editing < 0 && i == fsel ? fpart : -1, ep = i == editing ? edit_part : -1;
+    bool committed = i < gt_nfn && !(i == editing && editing_new);
+    if(sp == 0) sel_bar(t0, L + d1 + 2, bot);
+    if(sp == 1) sel_bar(t2, l2 + d2 + 2, bot);
+    if(committed && ep != 0) row_box(i, L, bot, sp == 0);
+    expr_t const *top = edit ? edit->e : NULL;
+    while(top && top->parent) top = top->parent;
+    for(int part = 0; part < 2; part++) {
+        int y = part ? l2 : L;
+        expr_t *e = i < gt_nfn ? (part ? gt_fn[i].e2 : gt_fn[i].e) : NULL;
+        if(part == ep) {
+            int ex = row_label(i, part, y, gt_fcol(i), true);
+            row_field(e, top && top == e ? edit : NULL, ex, y, bot);
+            continue;
+        }
+        row_text(i, part, y, e, sp == part, committed, e && !m2_empty(e), bot);
+    }
+    if(sp >= 0) more_disc(sp ? l2 : L);
+}
+
 void gt_draw_functions(cursor_t const *edit, int editing)
 {
     os_clear();
     int rows = frows();
     int bot = at_bottom(192);               /* the row above the tab bar */
     /* lay out: rows stack like Calculate's lines from top 48, then the buttons */
-    int tops[NFUNC + 1], Ls[NFUNC], downs[NFUNC], L2[NFUNC];
+    int tops[NFUNC + 1], Ls[NFUNC], downs[NFUNC], L2[NFUNC], down1[NFUNC], tops2[NFUNC], down2[NFUNC];
     int top = 48, w, up, down;
+    if(!(fsel >= 0 && fsel < rows && two_lines(fsel))) fpart = 0;
     for(int i = 0; i < rows; i++) {
+        bool two = two_lines(i);
         bool filled = i < gt_nfn && (!m2_empty(gt_fn[i].e) || i == editing);
         up = 0; down = 21;
-        if(filled) m2_measure(gt_fn[i].e, &w, &up, &down);
+        if(two ? i < gt_nfn && (!m2_empty(gt_fn[i].e) || (i == editing && edit_part == 0)) : filled) m2_measure(gt_fn[i].e, &w, &up, &down);
         if(filled && gt_lin_kind(i, NULL)) { up = 0; down = 69; }     /* GT4: "1:Line" and its values (measured: 72 rows) */
-        tops[i] = top; Ls[i] = top + up; downs[i] = down;
+        tops[i] = top; Ls[i] = top + up; downs[i] = down1[i] = down;
         top = Ls[i] + down + 3;
-        if(i < gt_nfn && gt_fn[i].type == GT_PARAM && gt_fn[i].e2) {     /* the Yt line */
+        if(two) {           /* the Yt line (V1APPS3: the empty row's too) */
             up = 0; down = 21;
-            if(filled) m2_measure(gt_fn[i].e2, &w, &up, &down);
+            if(i < gt_nfn && (!m2_empty(gt_fn[i].e2) || (i == editing && edit_part == 1))) m2_measure(gt_fn[i].e2, &w, &up, &down);
+            tops2[i] = top;
             L2[i] = top + up;
+            down2[i] = down;
             downs[i] = L2[i] + down - Ls[i];
             top = L2[i] + down + 3;
         }
@@ -109,7 +268,12 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     tops[rows] = top;                       /* the buttons block (47 rows) */
     /* scroll so the focused item is visible (rows 48..bot) */
     int fy0 = 48, fy1 = 71;
-    if(editing >= 0) { fy0 = tops[editing]; fy1 = Ls[editing] + downs[editing] + 2; }
+    int fl = editing >= 0 ? editing : fsel, fp = editing >= 0 ? edit_part : fpart;
+    if(fl >= 0 && fl < rows && L2[fl] >= 0) {          /* V1APPS3: a Param row's line */
+        if(fp) { fy0 = tops2[fl]; fy1 = L2[fl] + down2[fl] + 2; }
+        else { fy0 = tops[fl]; fy1 = Ls[fl] + down1[fl] + 2; }
+    }
+    else if(editing >= 0) { fy0 = tops[editing]; fy1 = Ls[editing] + downs[editing] + 2; }
     else if(fsel >= 0 && fsel < rows) { fy0 = tops[fsel]; fy1 = Ls[fsel] + downs[fsel] + 2; }
     else if(fsel == rows) { fy0 = tops[rows]; fy1 = tops[rows] + 23; }
     else if(fsel == rows + 1) { fy0 = tops[rows] + 24; fy1 = tops[rows] + 48; }   /* measured: block bottom at 190 */
@@ -123,6 +287,10 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     for(int i = 0; i < rows; i++) {
         int L = Ls[i] - scroll, t0 = tops[i] - scroll;
         if(L > bot || L + downs[i] < 48) continue;
+        if(L2[i] >= 0) {
+            param_row(i, L, t0, L2[i] - scroll, tops2[i] - scroll, down1[i], down2[i], bot, editing, edit);
+            continue;
+        }
         bool s = (editing < 0 && i == fsel), filled = i < gt_nfn && (!m2_empty(gt_fn[i].e) || i == editing);
         if(s) {
             int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > bot ? bot : L + downs[i] + 2;
@@ -135,88 +303,22 @@ void gt_draw_functions(cursor_t const *edit, int editing)
             /* EZ1: the cursor may be inside a template (a power's exponent...): its row is its top */
             expr_t const *top = edit ? edit->e : NULL;
             while(top && top->parent) top = top->parent;
-            m2_draw(gt_fn[i].e, ex, L, top == gt_fn[i].e ? edit : NULL);
+            row_field(gt_fn[i].e, top == gt_fn[i].e ? edit : NULL, ex, L, bot);
             if(l2 >= 0) {
                 ex = row_label(i, 1, l2, gt_fcol(i), true);
                 m2_draw(gt_fn[i].e2, ex, l2, top && top == gt_fn[i].e2 ? edit : NULL);
             }
             continue;
         }
-        if(filled && !(i == gt_select_held ? gt_select_was : gt_fn[i].on)) {
-            /* APPS1: a function not selected (Tools > Select, Statistics' Save Function): the
-               same box with its outline and stroke in the colour, white inside, and on the
-               black bar black around it (measured, OS 02.20) */
-            dimage(FR_X + 4, FR_Y + L + 1, styles[0]);
-            uint16_t col = gt_fcol(i);
-            for(int r = L + 1; r < L + 22 && r <= bot; r++) {
-                if(r < 48) continue;
-                uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
-                int a = 4, z = 33;
-                while(a <= 33 && row[a] != OS_BLACK) a++;
-                while(z >= a && row[z] != OS_BLACK) z--;
-                for(int x = 4; x <= 33; x++)
-                    if(x < a || x > z) { if(s) row[x] = OS_BLACK; }
-                    else row[x] = row[x] == 0x001f ? OS_WHITE : col;
-            }
-        }
-        else if(filled) {
-            /* blue, red and green boxes are cut from the OS; another colour
-               is the blue one recoloured (measured on magenta) */
-            int ci = gt_fn[i].colour, k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
-            dimage(FR_X + 4, FR_Y + L + 1, styles[k]);
-            if(k == 0 && ci != 1)
-                for(int r = L + 1; r < L + 23 && r < FR_H; r++)
-                    for(int x = 4; x < 36; x++)
-                        if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == 0x001f)
-                            gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = gt_fcol(i);
-            if(s)      /* on the black bar the outline is white (measured) */
-                for(int r = L + 1; r < L + 22 && r <= bot; r++) {
-                    if(r < 48) continue;
-                    uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
-                    int a = 4, z = 33;
-                    while(a <= 33 && row[a] != OS_BLACK) a++;
-                    while(z >= a && row[z] != OS_BLACK) z--;
-                    for(int x = 4; x <= 33; x++)
-                        if(x < a || x > z) row[x] = OS_BLACK;
-                        else if(row[x] == OS_BLACK) row[x] = OS_WHITE;
-                }
-        }
-        if(filled && gt_fn[i].style) style_mark(gt_fn[i].style, L, bot, gt_fcol(i));
+        if(filled) row_box(i, L, bot, s);
         for(int part = 0; part < 2; part++) {
             int y = part ? l2 : L;
             if(y < 0) break;
             if(filled && i != editing && gt_lin_kind(i, NULL)) { lin_row(i, L, s); break; }     /* GT4 */
             expr_t *e = part ? gt_fn[i].e2 : i < gt_nfn ? gt_fn[i].e : NULL;
-            int ex = row_label(i, part, y, s ? OS_WHITE : OS_BLACK, filled);
-            if(filled) {
-                /* APPS1: a row too long for the screen is cut at x 357 before the "..." disc of
-                   the selected row, at 360 on the others, which end in a blue arrow (measured) */
-                int cy0, cy1, cx0, cx1, w, up, dn;
-                m2_clip_get(&cy0, &cy1, &cx0, &cx1);
-                m2_measure(e, &w, &up, &dn);
-                bool over = ex + w > at_right(360);
-                m2_clip_x(cx0, at_right(s ? 357 : 360));
-                if(s) m2_draw_color(e, ex, y, OS_WHITE);
-                else m2_draw(e, ex, y, NULL);
-                m2_clip_x(cx0, cx1);
-                if(over && !s) {
-                    static uint16_t const arrow[15] = { 0x6000, 0x7800, 0x7e00, 0x6f80, 0x63e0, 0x60f8,
-                        0x603e, 0x600f, 0x603e, 0x60f8, 0x63e0, 0x6f80, 0x7e00, 0x7800, 0x6000 };
-                    for(int r = 0; r < 15; r++) {
-                        int yy = y + 3 + r;
-                        if(yy < 48 || yy > bot) continue;
-                        for(int b = 0; b < 16; b++)       /* (its white is drawn too: it covers x 360) */
-                            gint_vram[DWIDTH * (FR_Y + yy) + FR_X + at_right(360) + b] =
-                                (arrow[r] >> (15 - b)) & 1 ? 0x001f : OS_WHITE;
-                    }
-                }
-            }
+            row_text(i, part, y, e, s, filled, filled, bot);
         }
-        if(s)
-            for(int r = 0; r < 24; r++)
-                for(int b = 0; b < 25; b++)
-                    if((more_icon[r] >> (31 - b)) & 1)
-                        gint_vram[DWIDTH * (FR_Y + L + r) + FR_X + at_right(354) + b] = OS_WHITE;
+        if(s) more_disc(L);
     }
     m2_clip(0, FR_H - 1);
     int by = tops[rows] - scroll;
@@ -228,9 +330,44 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     os_status(&img_status_list);
     keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP (measured) */
     os_strip(23, (editing < 0 && fsel == -1) ? &img_gt_header_sel : &img_gt_header, OS_SPLIT);
+    if(type_index()) {
+        /* V1APPS3: the header names the type new rows get (measured: menu font at x 61, row 27;
+           the picture is "Type: y="): its colours are read from the picture */
+        uint16_t bg = gint_vram[DWIDTH * (FR_Y + 35) + FR_X + 100], fg = gint_vram[DWIDTH * (FR_Y + 30) + FR_X + 50];
+        drect(FR_X + 61, FR_Y + 26, FR_X + 188, FR_Y + 45, bg);
+        os_text(FR_X + 61, FR_Y + 27, OSF_MENU, fg, type_names[type_index()]);
+    }
     /* the list is clipped at row 191: row 192 stays white above the tabs */
     drect(FR_X, FR_Y + bot, FR_X + FR_W - 1, FR_Y + bot, OS_WHITE);
     os_tabs(&img_gt_tabs_func);
+}
+
+/* V1GRAPH (+): a y= row typed with an "=", as a question prints its curve. y=2x+1 (or 2x+1=y) keeps the side
+   that isn't y; anything else (x^2+y^2=4, (x-2)^2+(y+3)^2=13) becomes an Equation row, which draws it, where
+   Casio's OS says Syntax ERROR. With + off the row stays as typed (Syntax ERROR when drawn, as the OS) */
+static void row_relation(int i)
+{
+    func_t *g = &gt_fn[i];
+    if(!os_extras || g->type != GT_Y || g->rel || !g->e) return;
+    expr_t *e = g->e;
+    int eq = -1, depth = 0;
+    for(int k = 0; k < e->n; k++) {
+        item_t const *it = &e->it[k];
+        if(it->kind != IT_CHAR) continue;
+        if(it->code == '(') depth++;
+        else if(it->code == ')') depth--;
+        else if(it->code == '=' && depth <= 0) { if(eq >= 0) return; eq = k; }    /* two: leave it (Syntax ERROR) */
+    }
+    if(eq <= 0 || eq >= e->n - 1) return;
+    char l[160], r[160];
+    expr_t *L = m2_copy_range(e, 0, eq), *R = m2_copy_range(e, eq + 1, e->n);
+    if(!L || !R) { m2_free(L); m2_free(R); return; }
+    m2_to_ascii(L, l, sizeof l);
+    m2_to_ascii(R, r, sizeof r);
+    m2_free(L); m2_free(R);
+    if(!strcmp(l, "Y") && !strchr(r, 'Y')) m2_delete_range(e, 0, eq + 1);
+    else if(!strcmp(r, "Y") && !strchr(l, 'Y')) m2_delete_range(e, eq, e->n);
+    else g->type = GT_EQ;
 }
 
 /* The header's Setup menu (emulator, OS 02.20): Type (the type for new
@@ -238,10 +375,9 @@ void gt_draw_functions(cursor_t const *edit, int editing)
    Domain; BACK from a list goes back to Setup */
 static void setup(void)
 {
-    static char const *const types[13] = { "\xE6\xF1=", "r=", "Param", "X=", "\xE6\xF1>", "\xE6\xF1<", "\xE6\xF1\x12", "\xE6\xF1\x10",
-        "X>", "X<", "X\x12", "X\x10", "Equation" };         /* the 13th is CG100+'s */
+    char const *const *types = type_names;
     int ntypes = os_extras ? 13 : 12;
-    int cur = new_type == GT_EQ ? 12 : new_rel ? (new_type == GT_X ? 7 : 3) + new_rel : new_type, sel = 0;
+    int cur = type_index(), sel = 0;
     while(1) {
         popitem_t const it[3] = { { "Type", types[cur], POP_CHEVRON }, { "View Window", NULL, 0 },
                                   { "Set Table Domain", NULL, 0 } };
@@ -365,6 +501,30 @@ static int new_row(void)
     return gt_nfn++;
 }
 
+/* V1APPS3 (measured, OS 02.20): an entered row has its open brackets closed at its end:
+   sin(x+cos(x becomes sin(x+cos(x)), cos(T becomes cos(T) */
+static void close_brackets(expr_t *e)
+{
+    if(!e) return;
+    int depth = 0;
+    for(int k = 0; k < e->n; k++) {
+        item_t const *it = &e->it[k];
+        if(it->a) close_brackets(it->a);
+        if(it->b) close_brackets(it->b);
+        if(it->c) close_brackets(it->c);
+        if(it->d) close_brackets(it->d);
+        if(it->kind != IT_CHAR) continue;
+        if(it->code == '(') depth++;
+        else if(it->code == ')') { if(depth) depth--; }
+        else if(it->code >= TOK_BASE || (it->code >= 0xD000 && it->code < 0xE000)) {
+            char const *t = m2_token_text(it->code);
+            if(t && *t && t[strlen(t) - 1] == '(') depth++;
+        }
+    }
+    cursor_t c = { e, e->n };
+    while(depth-- > 0) m2_insert_char(&c, ')');
+}
+
 /* first: the key that starts the row afresh, or -1. K_VARIABLE: the menu
    opens over the list, and a pick starts the row with that name (measured);
    nothing picked, nothing happens. */
@@ -399,12 +559,16 @@ static void edit_row(int i, int first)
     }
     /* BACK cancels: the row goes back to what it was (manual, "To edit a function") */
     bool cancelled = false;
-    for(int part = 0; part < 2 && !cancelled; part++) {
+    /* V1APPS3: a Param row's line is typed alone (measured) */
+    bool two = gt_fn[i].type == GT_PARAM && gt_fn[i].e2;
+    int p0 = two ? fpart : 0, p1 = two ? fpart + 1 : 2;
+    for(int part = p0; part < p1 && !cancelled; part++) {
         expr_t **ep = part ? &gt_fn[i].e2 : &gt_fn[i].e;
         if(!*ep) break;
-        cursor_t c = { *ep, first == -2 && part == 0 ? 0 : (*ep)->n };     /* INP2: -2 (RIGHT, OK, EXE): at the start (measured) */
+        edit_part = part;
+        cursor_t c = { *ep, first == -2 && part == p0 ? 0 : (*ep)->n };     /* INP2: -2 (RIGHT, OK, EXE): at the start (measured) */
         expr_t *saved = m2_copy(*ep, NULL, 0);
-        if(first >= 0 && part == 0) {
+        if(first >= 0 && part == p0) {
             /* typing on a row starts it afresh with that key */
             m2_clear(*ep);
             c.pos = 0;
@@ -435,11 +599,15 @@ static void edit_row(int i, int first)
             keypad_type(&c, k);
         }
         if(cancelled && saved) { m2_free(*ep); *ep = saved; saved = NULL; }
+        if(!cancelled && !gt_lin_kind(i, NULL)) close_brackets(*ep);
         if(saved) m2_free(saved);
     }
     editing_new = false;
-    if(m2_empty(gt_fn[i].e) && i == gt_nfn - 1) fn_delete(i);
-    else if(!cancelled && fsel < NFUNC - 1) fsel = i + 1;
+    edit_part = 0;
+    if(!cancelled) row_relation(i);
+    if(!row_filled(i) && i == gt_nfn - 1) fn_delete(i);
+    else if(!cancelled && two && p0 == 0) { fsel = i; fpart = 1; }      /* V1APPS3: Xt entered: on to Yt */
+    else if(!cancelled && fsel < NFUNC - 1) { fsel = i + 1; fpart = 0; }
 }
 
 
@@ -476,6 +644,7 @@ static void graph_tools(void)
             if(s == 8) { xq_home = xq_gt(1, gt_first_graph(), gt_behind_graph); gt_graph_full = true; return; }
             gt_gsolve(s);
             gt_graph_full = true;
+            if(gt_gsolve_none) { gt_tab = 0; fsel = gt_nfn; }     /* V1GRAPH: after Not Found (measured) */
         }
         if(t == 2) gt_trace();
         if(t == 3 && !gt_modify_run()) {
@@ -570,6 +739,13 @@ static uint32_t const lin_pencil[15] = { 0x00180000, 0x003c0000, 0x001e0000, 0x0
     0x03f00000, 0x07f00000, 0x0fe00000, 0x1fc00000, 0x3f800000, 0x7f000000, 0xfe000000,
     0xfc000000, 0xf8000000, 0xf0000000 };      /* (dist.c's) */
 
+/* V1APPS3 (measured): the templates' status bar is the list's without its printer icon */
+static void lin_status(void)
+{
+    os_status(&img_status_list);
+    drect(FR_X + 171, FR_Y + 4, FR_X + 187, FR_Y + 16, gint_vram[DWIDTH * (FR_Y + 10) + FR_X + 169]);
+}
+
 /* black and white swapped in a box (text cut from the OS, on a black bar) */
 static void lin_swap(int x, int y, int w, int h)
 {
@@ -623,14 +799,14 @@ static void lin_row(int i, int L, bool s)
         os_text(FR_X + ul[j] + 36 - w / 2, FR_Y + ty, OSF_MENU, fg, t);
     }
     if(k == 1) {
-        os_text(FR_X + 116, FR_Y + ty, OSF_MENU, fg, "x+");
-        os_text(FR_X + 208, FR_Y + ty, OSF_MENU, fg, "y+");
+        os_text(FR_X + 115, FR_Y + ty, OSF_MENU, fg, "\x90+");         /* V1APPS3 (measured): the variables' x and y */
+        os_text(FR_X + 207, FR_Y + ty, OSF_MENU, fg, "\xE6\xF0+");
         os_text(FR_X + 299, FR_Y + ty, OSF_MENU, fg, "=0");
     }
     else {
-        os_text(FR_X + 44, FR_Y + ty, OSF_MENU, fg, "y-");
+        os_text(FR_X + 43, FR_Y + ty, OSF_MENU, fg, "\xE6\xF0-");
         os_text(FR_X + 139, FR_Y + ty, OSF_MENU, fg, "=");
-        os_text(FR_X + 223, FR_Y + ty, OSF_MENU, fg, "(x-");
+        os_text(FR_X + 223, FR_Y + ty, OSF_MENU, fg, "(\x90-");
         os_text(FR_X + 327, FR_Y + ty, OSF_MENU, fg, ")");
     }
 }
@@ -651,8 +827,8 @@ static int lin_pick(void)
             if(s) lin_swap(19, top + 16, t->width, t->height);
             dimage(FR_X + 305, FR_Y + top + 4, r ? (s ? &img_gt_lin_pick2s : &img_gt_lin_pick2) : (s ? &img_gt_lin_pick1s : &img_gt_lin_pick1));
         }
-        os_text(FR_X + 0, FR_Y + 25, OSF_MATH, 0x001f, "Linear Equation");
-        os_status(&img_calc_status);
+        os_text(FR_X + 0, FR_Y + 24, OSF_MATH, 0x001f, "Linear Equation");     /* V1APPS3 (measured: row 24) */
+        lin_status();
         os_tabs(&img_gt_tabs_func);
         dupdate();
         int k = key_wait();
@@ -683,8 +859,8 @@ static bool lin_entry(int tpl, double *v, int colour)
             int y = 72 + 24 * j;
             bool s = j == sel && ed < 0;
             uint16_t fg = s ? OS_WHITE : OS_BLACK;
-            if(s) { drect(FR_X, FR_Y + y, FR_X + at_right(383), FR_Y + y + 23, OS_BLACK);
-                    theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(383), FR_Y + y + 23); }
+            if(s) { drect(FR_X, FR_Y + y, FR_X + at_right(377), FR_Y + y + 23, OS_BLACK);       /* V1APPS3 (measured: to x 377) */
+                    theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(377), FR_Y + y + 23); }
             int x = 72;
             if(tpl == 1) {
                 char l[16];
@@ -707,7 +883,7 @@ static bool lin_entry(int tpl, double *v, int colour)
         }
         if(sel == 3 && ed < 0) dsubimage(FR_X + at_right(289), FR_Y + 144, &img_dist_execute, 0, 24, 92, 24, DIMAGE_NONE);
         else dsubimage(FR_X + at_right(289), FR_Y + 144, &img_eq_execute, 0, 0, 90, 24, DIMAGE_NONE);
-        os_status(&img_calc_status);
+        lin_status();
         os_tabs(&img_gt_tabs_func);
         dupdate();
         int k = key_wait();
@@ -798,6 +974,7 @@ os_next_t gt_run(void)
         fnmem_forget();                     /* GT4: a row may have changed */
         fnmem_stack_hit = false;
         gt_dim_hit = false;
+        gt_syntax_hit = false;
         gt_graph_keep(gt_tab == 1);
         if(gt_tab == 0) gt_draw_functions(NULL, -1);
         else if(gt_tab == 1) gt_graph_screen();
@@ -808,6 +985,13 @@ os_next_t gt_run(void)
             gt_graph_keep(false);
             gt_tab = 0;
             fsel = ftop = 0;
+            continue;
+        }
+        if(gt_tab == 1 && gt_syntax_hit) {     /* V1GRAPH: a row that can't be read: the OS's panel, then the Function tab, the cursor where it was (measured) */
+            gt_syntax_hit = false;
+            popup_message("Syntax ERROR", NULL, gt_draw_bare);
+            gt_graph_keep(false);
+            gt_tab = 0;
             continue;
         }
         if(gt_tab == 1 && gt_dim_hit) {     /* APPS1: {1,2,3}x+{1,2}: the same, the cursor where it was (measured) */
@@ -871,7 +1055,7 @@ os_next_t gt_run(void)
             continue;
         }
         if(gt_tab == 2 && gt_set.with_table && gt_split_graph_on) {     /* GT4: the graph window is active */
-            if(k == K_TOOLS) gt_split_tools();
+            gt_split_key(k);           /* V1APPS3 */
             continue;
         }
         if(gt_tab == 2) {
@@ -939,9 +1123,20 @@ os_next_t gt_run(void)
         if(gt_tab == 0 && k == K_SETTINGS) { gt_setup_menu(gt_behind_func); continue; }
         if(gt_tab == 0) {
             int rows = frows();
-            if(k == K_DOWN) fsel = fsel >= rows + 1 ? -1 : fsel + 1;
-            if(k == K_UP) fsel = fsel <= -1 ? rows + 1 : fsel - 1;
-            if(fsel == rows && (k == K_OK || k == K_EXE)) { gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear(); if(!gt_show_vwin) gt_range_check(); continue; }
+            /* V1APPS3: a Param row's Xt and Yt are lit one at a time (measured) */
+            bool two = fsel >= 0 && fsel < rows && two_lines(fsel);
+            if(k == K_DOWN && two && fpart == 0) { fpart = 1; continue; }
+            if(k == K_UP && two && fpart == 1) { fpart = 0; continue; }
+            if(k == K_DOWN) { fsel = fsel >= rows + 1 ? -1 : fsel + 1; fpart = 0; }
+            if(k == K_UP) {
+                fsel = fsel <= -1 ? rows + 1 : fsel - 1;
+                fpart = fsel >= 0 && fsel < rows && two_lines(fsel);
+            }
+            if(fsel == rows && (k == K_OK || k == K_EXE)) {
+                /* V1APPS3 (measured, OS 02.20): Draw Graph shows the View Window first, as the Graph tab does */
+                if(gt_show_vwin && !gt_view_window(gt_behind_func, true)) continue;
+                gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear(); if(!gt_show_vwin) gt_range_check(); continue;
+            }
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE) && gt_table_invalid()) { popup_message("Invalid Graph Type", gt_table_invalid_why(), gt_behind_func); continue; }   /* GT4 */
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
             if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }

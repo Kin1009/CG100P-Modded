@@ -57,12 +57,12 @@ No Solution
 {0,(\xe6O)\xb9(3),\xe6O,(5\xe6O)\xb9(3),2\xe6O} | = [0,((1/3)*pi),pi,((5/3)*pi),(2*pi)] | Every root in 0<=x<=(2*pi) | Use the double angle formulae | Factorise: (sin(x)*((-1)+(2*cos(x))))==0 | So sin(\x90) = 0 or cos(\x90) = (1)\xb9(2) | sin(\x90) = 0: principal value \x90 = 0 | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = 0, \xe6O, 2\xe6O | cos(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(3) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(3), (5\xe6O)\xb9(3)
 {(\xe6O)\xb9(3),(2\xe6O)\xb9(3),(4\xe6O)\xb9(3),(5\xe6O)\xb9(3)} | = [((1/3)*pi),((2/3)*pi),((4/3)*pi),((5/3)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-3)+(tan(x)**2))==0 | So tan(\x90) = \x87\x86(3) or tan(\x90) = \x86(3) | tan(\x90) = \x87\x86(3): principal value \x90 = \x87(\xe6O)\xb9(3) | The others: add or take away \xe6O | In the range: \x90 = (2\xe6O)\xb9(3), (5\xe6O)\xb9(3) | tan(\x90) = \x86(3): principal value \x90 = (\xe6O)\xb9(3) | The others: add or take away \xe6O | In the range: \x90 = (\xe6O)\xb9(3), (4\xe6O)\xb9(3)
 {1.80278059,5.767406935} | = [(1.802780589520693),(5.7674069352454627)] | Every root in 0<=x<=(2*pi)
-{tan\xe5\xca(3),(3\xe6O)\xb9(4),\xe6O+tan\xe5\xca(3),(7\xe6O)\xb9(4)} | = [atan(3),((3/4)*pi),(pi+atan(3)),((7/4)*pi)] | Every root in 0<=x<=(2*pi) | Solve tan(x)==3 | Principal value: x==atan(3) | The others: add or take away \xe6O | In the range: \x90 = tan\xe5\xca(3), \xe6O+tan\xe5\xca(3) | Solve tan(x)==(-1) | Principal value: x==((-1/4)*pi) | The others: add or take away \xe6O | In the range: \x90 = (3\xe6O)\xb9(4), (7\xe6O)\xb9(4)
+{tan\xe5\xca(3),(3\xe6O)\xb9(4),\xe6O+tan\xe5\xca(3),(7\xe6O)\xb9(4)} | = [atan(3),((3/4)*pi),(pi+atan(3)),((7/4)*pi)] | Every root in 0<=x<=(2*pi) | Use sec\xe5\xc2=1+tan\xe5\xc2 | In one function: ((-3)+((-2)*tan(x))+(tan(x)**2))==0 | So tan(\x90) = \x871 or tan(\x90) = 3 | tan(\x90) = \x871: principal value \x90 = \x87(\xe6O)\xb9(4) | The others: add or take away \xe6O | In the range: \x90 = (3\xe6O)\xb9(4), (7\xe6O)\xb9(4) | tan(\x90) = 3: principal value \x90 = tan\xe5\xca(3) | The others: add or take away \xe6O | In the range: \x90 = tan\xe5\xca(3), \xe6O+tan\xe5\xca(3)
 {(\xe6O)\xb9(6),(\xe6O)\xb9(2),(5\xe6O)\xb9(6)} | = [((1/6)*pi),((1/2)*pi),((5/6)*pi)] | Every root in 0<=x<=(2*pi) | Double angles, then cos\xe5\xc2=1-sin\xe5\xc2 | In one function: (1+((-3)*sin(x))+(2*(sin(x)**2)))==0 | So sin(\x90) = (1)\xb9(2) or sin(\x90) = 1 | sin(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(6) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6) | sin(\x90) = 1: principal value \x90 = (\xe6O)\xb9(2) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(2)
 {(2\xe6O)\xb9(3),(4\xe6O)\xb9(3)} | = [((2/3)*pi),((4/3)*pi)] | Every root in 0<=x<=(2*pi) | Use sin\xe5\xc2=1-cos\xe5\xc2 | In one function: ((-2)+((-3)*cos(x))+(2*(cos(x)**2)))==0 | So cos(\x90) = \x87(1)\xb9(2) or cos(\x90) = 2 | cos(\x90) = \x87(1)\xb9(2): principal value \x90 = (2\xe6O)\xb9(3) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (2\xe6O)\xb9(3), (4\xe6O)\xb9(3) | cos(\x90) = 2: no solution (cos is between -1 and 1)
 {(\xe6O)\xb9(4),(5\xe6O)\xb9(4)} | = [((1/4)*pi),((5/4)*pi)] | Every root in 0<=x<=(2*pi) | Divide by cos(\x90) | In one function: ((-1)+tan(x))==0 | So tan(\x90) = 1 | tan(\x90) = 1: principal value \x90 = (\xe6O)\xb9(4) | The others: add or take away \xe6O | In the range: \x90 = (\xe6O)\xb9(4), (5\xe6O)\xb9(4)
-{(\xe6O)\xb9(6),(5\xe6O)\xb9(6)} | = [((1/6)*pi),((5/6)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1)+(2*sin(x)))==0 | So sin(\x90) = (1)\xb9(2) | sin(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(6) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6)
-{(\xe6O)\xb9(6),(7\xe6O)\xb9(6)} | = [((1/6)*pi),((7/6)*pi)] | Every root in 0<=x<=(2*pi) | Solve sin(x)==(1/2) | Principal value: x==((1/6)*pi) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6) | Solve sin(x)==(-1/2) | Principal value: x==((-1/6)*pi) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (7\xe6O)\xb9(6)
+{(\xe6O)\xb9(6),(5\xe6O)\xb9(6)} | = [((1/6)*pi),((5/6)*pi)] | Every root in 0<=x<=(2*pi) | Use cosec=1/sin | In one function: ((-1)+(2*sin(x)))==0 | So sin(\x90) = (1)\xb9(2) | sin(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(6) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6)
+{(\xe6O)\xb9(6),(7\xe6O)\xb9(6)} | = [((1/6)*pi),((7/6)*pi)] | Every root in 0<=x<=(2*pi) | Use cot=1/tan | In one function: ((-1)+((3**(1/2))*tan(x)))==0 | So tan(\x90) = (\x86(3))\xb9(3) | tan(\x90) = (\x86(3))\xb9(3): principal value \x90 = (\xe6O)\xb9(6) | The others: add or take away \xe6O | In the range: \x90 = (\xe6O)\xb9(6), (7\xe6O)\xb9(6)
 {0,(\xe6O)\xb9(3),(2\xe6O)\xb9(3),\xe6O,(4\xe6O)\xb9(3),(5\xe6O)\xb9(3),2\xe6O} | = [0,((1/3)*pi),((2/3)*pi),pi,((4/3)*pi),((5/3)*pi),(2*pi)] | Every root in 0<=x<=(2*pi) | In one function: sin((3*x))==0 | So sin(3\x90) = 0 | sin(3\x90) = 0: principal value 3\x90 = 0 | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = 0, (\xe6O)\xb9(3), (2\xe6O)\xb9(3), \xe6O, (4\xe6O)\xb9(3), (5\xe6O)\xb9(3), 2\xe6O
 {(\xe6O)\xb9(12),(17\xe6O)\xb9(12)} | = [((1/12)*pi),((17/12)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1/2)+cos((x+((1/4)*pi))))==0 | So cos(\x90+(\xe6O)\xb9(4)) = (1)\xb9(2) | cos(\x90+(\xe6O)\xb9(4)) = (1)\xb9(2): principal value (\x90+(\xe6O)\xb9(4)) = (\xe6O)\xb9(3) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(12), (17\xe6O)\xb9(12)
 {sin\xe5\xca((3)\xb9(4)),\xe6O-sin\xe5\xca((3)\xb9(4))} | = [asin((3/4)),(pi+((-1)*asin((3/4))))] | Every root in 0<=x<=(2*pi) | In one function: ((-3)+(4*sin(x)))==0 | So sin(\x90) = (3)\xb9(4) | sin(\x90) = (3)\xb9(4): principal value \x90 = sin\xe5\xca((3)\xb9(4)) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = sin\xe5\xca((3)\xb9(4)), \xe6O-sin\xe5\xca((3)\xb9(4))
@@ -130,7 +130,7 @@ sin(\x90) | = sin(x)
 (\x90\xe5\xc5)\xb9(Y) | = ((Y**(-1))*(x**5))
 sin(\x90) | = sin(x)
 1 | = 1
-(1)\xb9(cos(\x90)\xe5\xc2) | = (cos(x)**(-2))
+sec(\x90)\xe5\xc2 | = (cos(x)**(-2))
 (1)\xb9(\x90+1) | = ((1+x)**(-1))
 (sin(\x90))\xb9(cos(\x90)) | = (sin(x)*(cos(x)**(-1)))
 4 | = 4
@@ -158,10 +158,10 @@ sin(\x90) | = sin(x)
 (1)\xb9(\x90ln(10)) | = ((x**(-1))*((log(2)+log(5))**(-1))) | Standard result
 \x90\xe5\xc2e^(\x90)+2\x90e^(\x90) | = ((2*x*(E**x))+((x**2)*(E**x))) | Product rule: u= (x**2) | v= (E**x) | du/dx= (2*x) | dv/dx= (E**x) | u dv/dx + v du/dx
 (\x90)\xb9(\x86(\x90\xe5\xc2+1)) | = (x*((1+(x**2))**(-1/2))) | Chain rule: u= (1+(x**2)) | du/dx= (2*x) | dy/dx = dy/du \xa9 du/dx
-(1)\xb9(cos(\x90)\xe5\xc2) | = (cos(x)**(-2)) | tan(x)=(sin(x))\xb9(cos(x)) | Quotient rule: u=sin(x), v=cos(x) | du/dx=cos(x), dv/dx=-sin(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(cos(x)\xa9cos(x)-sin(x)\xa9(-sin(x)))\xb9(cos\xe5\xc2(x)) | =(sin\xe5\xc2(x)+cos\xe5\xc2(x))\xb9(cos\xe5\xc2(x))=(1)\xb9(cos\xe5\xc2(x)) | =sec\xe5\xc2(x)
-(sin(\x90))\xb9(cos(\x90)\xe5\xc2) | = (sin(x)*(cos(x)**(-2))) | sec(x)=(1)\xb9(cos(x)) | Quotient rule: u=1, v=cos(x) | du/dx=0, dv/dx=-sin(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(cos(x)\xa90-1\xa9(-sin(x)))\xb9(cos\xe5\xc2(x))=(sin(x))\xb9(cos\xe5\xc2(x)) | =(1)\xb9(cos(x))\xa9(sin(x))\xb9(cos(x)) | =sec(x)tan(x)
-\x87(1)\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))) | cot(x)=(cos(x))\xb9(sin(x)) | Quotient rule: u=cos(x), v=sin(x) | du/dx=-sin(x), dv/dx=cos(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(sin(x)\xa9(-sin(x))-cos(x)\xa9cos(x))\xb9(sin\xe5\xc2(x)) | =(-(sin\xe5\xc2(x)+cos\xe5\xc2(x)))\xb9(sin\xe5\xc2(x))=(-1)\xb9(sin\xe5\xc2(x)) | =-cosec\xe5\xc2(x)
-\x87(cos(\x90))\xb9(sin(\x90)\xe5\xc2) | = ((-1)*(sin(x)**(-2))*cos(x)) | cosec(x)=(1)\xb9(sin(x)) | Quotient rule: u=1, v=sin(x) | du/dx=0, dv/dx=cos(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(sin(x)\xa90-1\xa9cos(x))\xb9(sin\xe5\xc2(x))=(-cos(x))\xb9(sin\xe5\xc2(x)) | =-(1)\xb9(sin(x))\xa9(cos(x))\xb9(sin(x)) | =-cosec(x)cot(x)
+sec(\x90)\xe5\xc2 | = (cos(x)**(-2)) | tan(x)=(sin(x))\xb9(cos(x)) | Quotient rule: u=sin(x), v=cos(x) | du/dx=cos(x), dv/dx=-sin(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(cos(x)\xa9cos(x)-sin(x)\xa9(-sin(x)))\xb9(cos\xe5\xc2(x)) | =(sin\xe5\xc2(x)+cos\xe5\xc2(x))\xb9(cos\xe5\xc2(x))=(1)\xb9(cos\xe5\xc2(x)) | =sec\xe5\xc2(x)
+sec(\x90)tan(\x90) | = (sin(x)*(cos(x)**(-2))) | sec(x)=(1)\xb9(cos(x)) | Quotient rule: u=1, v=cos(x) | du/dx=0, dv/dx=-sin(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(cos(x)\xa90-1\xa9(-sin(x)))\xb9(cos\xe5\xc2(x))=(sin(x))\xb9(cos\xe5\xc2(x)) | =(1)\xb9(cos(x))\xa9(sin(x))\xb9(cos(x)) | =sec(x)tan(x)
+\x87cosec(\x90)\xe5\xc2 | = ((-1)*(sin(x)**(-2))) | cot(x)=(cos(x))\xb9(sin(x)) | Quotient rule: u=cos(x), v=sin(x) | du/dx=-sin(x), dv/dx=cos(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(sin(x)\xa9(-sin(x))-cos(x)\xa9cos(x))\xb9(sin\xe5\xc2(x)) | =(-(sin\xe5\xc2(x)+cos\xe5\xc2(x)))\xb9(sin\xe5\xc2(x))=(-1)\xb9(sin\xe5\xc2(x)) | =-cosec\xe5\xc2(x)
+\x87cosec(\x90)cot(\x90) | = ((-1)*(sin(x)**(-2))*cos(x)) | cosec(x)=(1)\xb9(sin(x)) | Quotient rule: u=1, v=sin(x) | du/dx=0, dv/dx=cos(x) | dy/dx=(v du/dx - u dv/dx)/v\xe5\xc2 | =(sin(x)\xa90-1\xa9cos(x))\xb9(sin\xe5\xc2(x))=(-cos(x))\xb9(sin\xe5\xc2(x)) | =-(1)\xb9(sin(x))\xa9(cos(x))\xb9(sin(x)) | =-cosec(x)cot(x)
 2^(\x90)ln(2) | = ((2**x)*log(2)) | Standard result
 \x90^(\x90)(ln(\x90)+1) | = ((x**x)*(1+log(x))) | Standard result
 (1)\xb9(\x86(\x87\x90\xe5\xc2+1)) | = ((1+((-1)*(x**2)))**(-1/2)) | Standard result
@@ -170,7 +170,7 @@ sin(\x90) | = sin(x)
 3sin(\x90)\xe5\xc2cos(\x90) | = (3*(sin(x)**2)*cos(x)) | Chain rule: u= sin(x) | du/dx= cos(x) | dy/dx = dy/du \xa9 du/dx | y=(sin(\x90))\xe5\xc3 | dy/du=3u\xe5\xc2 | dy/dx=3(sin(\x90))\xe5\xc2cos(\x90)
 (\x87\x90\xe5\xc2+1)\xb9((\x90\xe5\xc2+1)\xe5\xc2) | = (((1+(x**2))**(-2))*(1+((-1)*(x**2)))) | Quotient rule: u= x | v= (1+(x**2)) | du/dx= 1 | dv/dx= (2*x) | (v du/dx - u dv/dx)/v\xe5\xc2
 (e^(\x90)(\x90-1))\xb9(\x90\xe5\xc2) | = ((x**(-2))*(E**x)*((-1)+x)) | Quotient rule: u= (E**x) | v= x | du/dx= (E**x) | dv/dx= 1 | (v du/dx - u dv/dx)/v\xe5\xc2
-(cos(\x90))\xb9(sin(\x90)) | = ((sin(x)**(-1))*cos(x)) | Chain rule: u= sin(x) | du/dx= cos(x) | dy/dx = dy/du \xa9 du/dx
+cot(\x90) | = ((sin(x)**(-1))*cos(x)) | Chain rule: u= sin(x) | du/dx= cos(x) | dy/dx = dy/du \xa9 du/dx
 ln(\x90)+1 | = (1+log(x)) | Product rule: u= x | v= log(x) | du/dx= 1 | dv/dx= (x**(-1)) | u dv/dx + v du/dx
 \x87(1)\xb9(2\x90^((3)\xb9(2))) | = ((-1/2)*(x**(-3/2))) | Standard result
 10(2\x90+1)\xe5\xc4 | = (10*((1+(2*x))**4)) | Chain rule: u= (1+(2*x)) | du/dx= 2
@@ -192,8 +192,8 @@ ln((\x90))+C | = log(Abs(x)) | Standard integral | = ln((\x90))+c
 \x87(cos(2\x90))\xb9(2)+C | = ((-1/2)*cos((2*x))) | Standard integral | = \x87(cos(2\x90))\xb9(2)+c
 (\x90)\xb9(2)+(sin(2\x90))\xb9(4)+C | = (((1/2)*x)+((1/4)*sin((2*x)))) | Identity: ((1/2)+((1/2)*cos((2*x)))) | = (\x90)\xb9(2)+(sin(2\x90))\xb9(4)+c
 (\x90)\xb9(2)-(sin(2\x90))\xb9(4)+C | = (((1/2)*x)+((-1/4)*sin((2*x)))) | Identity: ((1/2)+((-1/2)*cos((2*x)))) | = (\x90)\xb9(2)-(sin(2\x90))\xb9(4)+c
-\x87ln((cos(\x90)))+C | = ((-1)*log(Abs(cos(x)))) | Standard integral | = \x87ln((cos(\x90)))+c
-tan(\x90)+C | = tan(x) | Standard integral | = tan(\x90)+c
+ln((sec(\x90)))+C | = ((-1)*log(Abs(cos(x)))) | Standard integral | \xe6\xbbtan(\x90)d\x90=ln|sec(\x90)| | = ln((sec(\x90)))+c
+tan(\x90)+C | = tan(x) | Standard integral | \xe6\xbbsec\xe5\xc2(\x90)d\x90=tan(\x90) | = tan(\x90)+c
 \x90e^(\x90)-e^(\x90)+C | = (((-1)*(E**x))+(x*(E**x))) | By parts: u= x | dv/dx= (E**x) | v= (E**x) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= (E**x) | = \x90e^(\x90)-e^(\x90)+c
 \x87\x90cos(\x90)+sin(\x90)+C | = (sin(x)+((-1)*x*cos(x))) | By parts: u= x | dv/dx= sin(x) | v= ((-1)*cos(x)) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((-1)*cos(x)) | = \x87\x90cos(\x90)+sin(\x90)+c
 \x90ln(\x90)-\x90+C | = (((-1)*x)+(x*log(x))) | Standard integral | = \x90ln(\x90)-\x90+c
@@ -212,14 +212,14 @@ sin\xe5\xca((\x90)\xb9(2))+C | = asin(((1/2)*x)) | Standard integral | = sin\xe5
 ln((\x90\xe5\xc2+\x90+1))+C | = log(Abs((1+x+(x**2)))) | Substitution: U= (1+x+(x**2)) | dU/dx= (1+(2*x)) | Integral in U: (U**(-1)) | Integrated: log(Abs(U)) | = ln((\x90\xe5\xc2+\x90+1))+c
 ln((\x90))-ln((\x90+1))+C | = (log(Abs(x))+((-1)*log(Abs((1+x))))) | Partial fractions: ((x**(-1))+((-1)*((1+x)**(-1)))) | = ln((\x90))-ln((\x90+1))+c
 \x87\x86(\x87\x90\xe5\xc2+1)+C | = ((-1)*((1+((-1)*(x**2)))**(1/2))) | Substitution: U= (1+((-1)*(x**2))) | dU/dx= ((-2)*x) | Integral in U: ((-1/2)*(U**(-1/2))) | Integrated: ((-1)*(U**(1/2))) | = \x87\x86(\x87\x90\xe5\xc2+1)+c
-(1)\xb9(cos(\x90))+C | = (cos(x)**(-1)) | Standard integral | = (1)\xb9(cos(\x90))+c
+sec(\x90)+C | = (cos(x)**(-1)) | Standard integral | \xe6\xbbsec(\x90)tan(\x90)d\x90=sec(\x90) | = sec(\x90)+c
 sinh\xe5\xca(\x90)+C | = asinh(x) | Standard integral | = sinh\xe5\xca(\x90)+c
 cosh\xe5\xca((\x90)\xb9(2))+C | = acosh(((1/2)*x)) | Standard integral | = cosh\xe5\xca((\x90)\xb9(2))+c
 (cosh(2\x90))\xb9(2)+C | = ((1/2)*cosh((2*x))) | Standard integral | = (cosh(2\x90))\xb9(2)+c
 \x87\x90+tan(\x90)+C | = (((-1)*x)+tan(x)) | Identity: ((-1)+(cos(x)**(-2))) | = \x87\x90+tan(\x90)+c
-ln((sin(\x90)))+C | = log(Abs(sin(x))) | Substitution: U= sin(x) | dU/dx= cos(x) | Integral in U: (U**(-1)) | Integrated: log(Abs(U)) | = ln((sin(\x90)))+c
-ln((tan(\x90)+(1)\xb9(cos(\x90))))+C | = log(Abs((tan(x)+(cos(x)**(-1))))) | Standard integral | = ln((tan(\x90)+(1)\xb9(cos(\x90))))+c
-\x87ln(((1)\xb9(sin(\x90))+(cos(\x90))\xb9(sin(\x90))))+C | = ((-1)*log(Abs(((sin(x)**(-1))+((sin(x)**(-1))*cos(x)))))) | Standard integral | = \x87ln(((1)\xb9(sin(\x90))+(cos(\x90))\xb9(sin(\x90))))+c
+ln((sin(\x90)))+C | = log(Abs(sin(x))) | Standard integral | \xe6\xbbcot(\x90)d\x90=ln|sin(\x90)| | = ln((sin(\x90)))+c
+ln((sec(\x90)+tan(\x90)))+C | = log(Abs((tan(x)+(cos(x)**(-1))))) | Standard integral | \xe6\xbbsec(\x90)d\x90=ln|sec(\x90)+tan(\x90)| | = ln((sec(\x90)+tan(\x90)))+c
+\x87ln((cosec(\x90)+cot(\x90)))+C | = ((-1)*log(Abs(((sin(x)**(-1))+((sin(x)**(-1))*cos(x)))))) | Standard integral | \xe6\xbbcosec(\x90)d\x90=-ln|cosec(\x90)+cot(\x90)| | = \x87ln((cosec(\x90)+cot(\x90)))+c
 \x90-ln(e^(\x90)+1)+C | = (x+((-1)*log((1+(E**x))))) | Substitution: U= (E**x) | dU/dx= (E**x) | Integral in U: ((U**(-1))*((1+U)**(-1))) | Integrated: (log(Abs(U))+((-1)*log(Abs((1+U))))) | = \x90-ln(e^(\x90)+1)+c
 (\x90\x86(\x87\x90\xe5\xc2+1))\xb9(2)+(sin\xe5\xca(\x90))\xb9(2)+C | = (((1/2)*asin(x))+((1/2)*x*((1+((-1)*(x**2)))**(1/2)))) | Standard result (from x = a sin u) | = (\x90\x86(\x87\x90\xe5\xc2+1))\xb9(2)+(sin\xe5\xca(\x90))\xb9(2)+c
 (\x90\x86(\x87\x90\xe5\xc2+4))\xb9(2)+2sin\xe5\xca((\x90)\xb9(2))+C | = ((2*asin(((1/2)*x)))+((1/2)*x*((4+((-1)*(x**2)))**(1/2)))) | Standard result (from x = a sin u) | = (\x90\x86(\x87\x90\xe5\xc2+4))\xb9(2)+2sin\xe5\xca((\x90)\xb9(2))+c
@@ -250,7 +250,7 @@ ln((e^(\x90)+1))+C | = log(Abs((1+(E**x)))) | Substitution: U= (E**x) | dU/dx= (
 (e^(\x90\xe5\xc2))\xb9(2)+C | = ((1/2)*(E**(x**2))) | Substitution: U= (E**(x**2)) | dU/dx= (2*x*(E**(x**2))) | Integral in U: (1/2) | Integrated: ((1/2)*U) | = (e^(\x90\xe5\xc2))\xb9(2)+c
 9 | = 9 | Standard integral | F(x)= ((1/3)*(x**3)) | F(3)-F(0)=9-0 | F(b)-F(a)= 9
 2 | = 2 | Standard integral | F(x)= ((-1)*cos(x)) | F(\xe6O)=\x87cos(\xe6O) | F(0)=\x87cos(0) | F(b)-F(a)= 2
-(ln(2))\xb9(2) | = ((1/2)*log(2)) | Standard integral | F(x)= ((-1)*log(Abs(cos(x)))) | F((\xe6O)\xb9(4))=\x87ln(((\x86(2))\xb9(2))) | F(0)=\x87ln(1) | F(b)-F(a)= ((1/2)*log(2))
+(ln(2))\xb9(2) | = ((1/2)*log(2)) | Standard integral | \xe6\xbbtan(\x90)d\x90=ln|sec(\x90)| | F(x)= ((-1)*log(Abs(cos(x)))) | F((\xe6O)\xb9(4))=\x87ln(((\x86(2))\xb9(2))) | F(0)=\x87ln(1) | F(b)-F(a)= ((1/2)*log(2))
 1 | = 1 | Standard integral | F(x)= log(Abs(x)) | F(e)=ln(e) | F(1)=ln(1) | F(b)-F(a)= 1
 1 | = 1 | By parts: u= x | dv/dx= (E**x) | v= (E**x) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= (E**x) | F(x)= (((-1)*(E**x))+(x*(E**x))) | F(1)-F(0)=(e-e)-(0-1) | F(b)-F(a)= 1
 (5)\xb9(2) | = (5/2) | Split where the inside of |..| is 0: x= 0 | For (-1)<x<0 | the function is ((-1)*x) | F(x)= ((-1/2)*(x**2)) | Integral of this part= (1/2) | For 0<x<2 | the function is x | F(x)= ((1/2)*(x**2)) | Integral of this part= 2 | Total= (5/2)
@@ -263,7 +263,7 @@ ln((e^(\x90)+1))+C | = log(Abs((1+(E**x)))) | Substitution: U= (E**x) | dU/dx= (
 (3)\xb9(2) | = (3/2) | Standard integral | F(x)= ((1/2)*(E**(2*x))) | F(ln(2))-F(0)=(e^(2ln(2)))\xb9(2)-(1)\xb9(2) | F(b)-F(a)= (3/2)
 (ln(2))\xb9(2) | = ((1/2)*log(2)) | Substitution: U= (1+(x**2)) | dU/dx= (2*x) | Integral in U: ((1/2)*(U**(-1))) | Integrated: ((1/2)*log(Abs(U))) | F(x)= ((1/2)*log(Abs((1+(x**2))))) | F(1)=(ln(2))\xb9(2) | F(0)=(ln(1))\xb9(2) | F(b)-F(a)= ((1/2)*log(2))
 (ln((3)\xb9(2)))\xb9(2) | = (((-1/2)*log(2))+((1/2)*log(3))) | Standard integral | F(x)= ((1/2)*log(Abs((((-1)+x)*((1+x)**(-1)))))) | F(3)=(ln((1)\xb9(2)))\xb9(2) | F(2)=(ln((1)\xb9(3)))\xb9(2) | F(b)-F(a)= (((-1/2)*log(2))+((1/2)*log(3)))
-\x86(3) | = (3**(1/2)) | Standard integral | F(x)= tan(x) | F((\xe6O)\xb9(3))=tan((\xe6O)\xb9(3)) | F(0)=tan(0) | F(b)-F(a)= (3**(1/2))
+\x86(3) | = (3**(1/2)) | Standard integral | \xe6\xbbsec\xe5\xc2(\x90)d\x90=tan(\x90) | F(x)= tan(x) | F((\xe6O)\xb9(3))=tan((\xe6O)\xb9(3)) | F(0)=tan(0) | F(b)-F(a)= (3**(1/2))
 \xe6O | = pi | By parts: u= x | dv/dx= sin(x) | v= ((-1)*cos(x)) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((-1)*cos(x)) | F(x)= (sin(x)+((-1)*x*cos(x))) | F(\xe6O)=sin(\xe6O)-\xe6Ocos(\xe6O) | F(0)=0+sin(0) | F(b)-F(a)= pi
 (\xe6O)\xb9(6) | = ((1/6)*pi) | Standard integral | F(x)= asin(((1/2)*x)) | F(1)-F(0)=(\xe6O)\xb9(6)-0 | F(b)-F(a)= ((1/6)*pi)
 (1)\xb9(4) | = (1/4) | Standard integral | F(x)= cosh(x) | F(ln(2))-F(0)=cosh(ln(2))-1 | F(b)-F(a)= (1/4)
@@ -323,7 +323,7 @@ No Real Roots | Let U = (E**x) | A quadratic in U: (1+((-1)*U)+(U**2))==0 | U = 
 {0.7390851332} | = [(0.73908513321516067)] | Every root in 0<=x<=(2*pi)
 2\x90-(1)\xb9(\x90\xe5\xc2) | = ((2*x)+((-1)*(x**(-2)))) | Differentiate term by term
 (e^(2\x90)(2\x90+1))\xb9((\x90+1)\xe5\xc2) | = ((E**(2*x))*((1+x)**(-2))*(1+(2*x))) | Quotient rule: u= (E**(2*x)) | v= (1+x) | du/dx= (2*(E**(2*x))) | dv/dx= 1 | (v du/dx - u dv/dx)/v\xe5\xc2
-(\x90-cos(\x90)\xe5\xc2tan(\x90))\xb9(\x90\xe5\xc2cos(\x90)\xe5\xc2) | = ((x**(-2))*(cos(x)**(-2))*(x+((-1)*(cos(x)**2)*tan(x)))) | Quotient rule: u= tan(x) | v= x | du/dx= (cos(x)**(-2)) | dv/dx= 1 | (v du/dx - u dv/dx)/v\xe5\xc2
+(\x90sec(\x90)\xe5\xc2-tan(\x90))\xb9(\x90\xe5\xc2) | = ((x**(-2))*(cos(x)**(-2))*(x+((-1)*(cos(x)**2)*tan(x)))) | Quotient rule: u= tan(x) | v= x | du/dx= (cos(x)**(-2)) | dv/dx= 1 | (v du/dx - u dv/dx)/v\xe5\xc2
 (17)\xb9((2\x90+5)\xe5\xc2) | = (17*((5+(2*x))**(-2))) | Quotient rule: u= ((-1)+(3*x)) | v= (5+(2*x)) | du/dx= 3 | dv/dx= 2 | (v du/dx - u dv/dx)/v\xe5\xc2
 (\x86(5)-\x86(2))\xb9(3) | = (((-1/3)*(2**(1/2)))+((1/3)*(5**(1/2)))) | Multiply top and bottom by (((-1)*(2**(1/2)))+(5**(1/2)))
 (5+4\x86(2))\xb9(7) | = ((5/7)+((4/7)*(2**(1/2)))) | Multiply top and bottom by (3+(2**(1/2)))
@@ -342,7 +342,7 @@ No Real Roots | Let U = (E**x) | A quadratic in U: (1+((-1)*U)+(U**2))==0 | U = 
 (3\x90)\xb9(8)+(sin(2\x90))\xb9(4)+(sin(4\x90))\xb9(32)+C | = (((3/8)*x)+((1/4)*sin((2*x)))+((1/32)*sin((4*x)))) | Identity: (((1/2)+((1/2)*cos((2*x))))**2) | = (3\x90)\xb9(8)+(sin(2\x90))\xb9(4)+(sin(4\x90))\xb9(32)+c
 (\x90)\xb9(2)+(sinh(4\x90))\xb9(8)+C | = (((1/2)*x)+((1/8)*sinh((4*x)))) | Identity: ((1/2)+((1/2)*cosh((4*x)))) | = (\x90)\xb9(2)+(sinh(4\x90))\xb9(8)+c
 \x90tan(\x90)+ln((cos(\x90)))+C | = (log(Abs(cos(x)))+(x*tan(x))) | By parts: u= x | dv/dx= (cos(x)**(-2)) | v= tan(x) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= tan(x) | = \x90tan(\x90)+ln((cos(\x90)))+c
-\x87(\x90cos(\x90))\xb9(sin(\x90))+ln((sin(\x90)))+C | = (log(Abs(sin(x)))+((-1)*x*(sin(x)**(-1))*cos(x))) | By parts: u= x | dv/dx= (sin(x)**(-2)) | v= ((-1)*(sin(x)**(-1))*cos(x)) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((-1)*(sin(x)**(-1))*cos(x)) | = \x87(\x90cos(\x90))\xb9(sin(\x90))+ln((sin(\x90)))+c
+\x87\x90cot(\x90)+ln((sin(\x90)))+C | = (log(Abs(sin(x)))+((-1)*x*(sin(x)**(-1))*cos(x))) | By parts: u= x | dv/dx= (sin(x)**(-2)) | v= ((-1)*(sin(x)**(-1))*cos(x)) | uv - \xe6\xbbv(du/dx)dx, with v(du/dx)= ((-1)*(sin(x)**(-1))*cos(x)) | = \x87\x90cot(\x90)+ln((sin(\x90)))+c
 e^(\x90)-ln((e^(\x90)+1))+C | = (((-1)*log(Abs((1+(E**x)))))+(E**x)) | Substitution: U= (E**x) | dU/dx= (E**x) | Integral in U: (U*((1+U)**(-1))) | Integrated: (U+((-1)*log(Abs((1+U))))) | = e^(\x90)-ln((e^(\x90)+1))+c
 \x87\x90+ln((e^(\x90)-1))+C | = (((-1)*x)+log(Abs(((-1)+(E**x))))) | Substitution: U= (E**x) | dU/dx= (E**x) | Integral in U: ((U**(-1))*(((-1)+U)**(-1))) | Integrated: (((-1)*log(Abs(U)))+log(Abs(((-1)+U)))) | = \x87\x90+ln((e^(\x90)-1))+c
 \x87(\x90\x86(\x87\x90\xe5\xc2+4))\xb9(2)+2sin\xe5\xca((\x90)\xb9(2))+C | = ((2*asin(((1/2)*x)))+((-1/2)*x*((4+((-1)*(x**2)))**(1/2)))) | Top rewritten with the bottom: ((4*((4+((-1)*(x**2)))**(-1/2)))+((-1)*((4+((-1)*(x**2)))**(1/2)))) | = \x87(\x90\x86(\x87\x90\xe5\xc2+4))\xb9(2)+2sin\xe5\xca((\x90)\xb9(2))+c
@@ -377,7 +377,7 @@ p=0.0017784, CR: X\x1013 | X~B(25,0.7) | H0: p=0.7 | H1: p<0.7 | P(X\x1010)=0.00
 p=0.58855, CR: X\x100 or X\x129 | X~B(20,0.2) | H0: p=0.2 | H1: p\x110.2 | P(X\x124)=0.58855 | Compare with half the level: 0.025 | P(X\x100)=0.011529  P(X\x101)=0.069175 | P(X\x129)=0.0099818  P(X\x128)=0.032143 | Critical region: X\x100 or X\x129 | Actual significance level: 0.021511 | Not in the critical region: do not reject H0. | Insufficient evidence at the 5% level to suggest that the proportion of ___ has changed
 Math ERROR | H1: 1 changed, 2 decreased, 3 increased
 min (1, e) | = [[1,E]] | dy/dx = ((x**(-3))*(((-1)*x*(E**x))+((x**2)*(E**x)))) | Rejected (undefined): x==0 | A denominator is 0 there: x==0 | dy/dx = 0: x = 1 | d\xe5\xc2y/dx\xe5\xc2 = ((x**(-7))*((2*(x**4)*(E**x))+((-2)*(x**5)*(E**x))+((x**6)*(E**x)))) | x = 1: y = e, d\xe5\xc2y/dx\xe5\xc2 = e > 0: minimum | Increasing (dy/dx > 0): \x90>1 | Decreasing (dy/dx < 0): \x90<0 or 0<\x90<1
-min ((2)\xb9(3), (9)\xb9(4e\xe5\xc3)) | = [[(2/3),((9/4)*(E**(-3)))]] | dy/dx = ((x**(-5))*(((-2)*(x**2)*(E**((-5)+(3*x))))+(3*(x**3)*(E**((-5)+(3*x)))))) | Rejected (undefined): x==0 | A denominator is 0 there: x==0 | dy/dx = 0: x = (2)\xb9(3) | d\xe5\xc2y/dx\xe5\xc2 = ((x**(-11))*((6*(x**7)*(E**((-5)+(3*x))))+((-12)*(x**8)*(E**((-5)+(3*x))))+(9*(x**9)*(E**((-5)+(3*x)))))) | x = (2)\xb9(3): y = (9)\xb9(4e\xe5\xc3), d\xe5\xc2y/dx\xe5\xc2 = (81)\xb9(8e\xe5\xc3) > 0: minimum | Increasing (dy/dx > 0): \x90<0 or \x90>(2)\xb9(3) | Decreasing (dy/dx < 0): 0<\x90<(2)\xb9(3)
+min ((2)\xb9(3), (9)\xb9(4e\xe5\xc3)) | = [[(2/3),((9/4)*(E**(-3)))]] | dy/dx = ((x**(-5))*(((-2)*(x**2)*(E**((-5)+(3*x))))+(3*(x**3)*(E**((-5)+(3*x)))))) | Rejected (undefined): x==0 | A denominator is 0 there: x==0 | dy/dx = 0: x = (2)\xb9(3) | d\xe5\xc2y/dx\xe5\xc2 = ((E**((-5)+(3*x)))*((x**(-4))*(6+((-12)*x)+(9*(x**2))))) | x = (2)\xb9(3): y = (9)\xb9(4e\xe5\xc3), d\xe5\xc2y/dx\xe5\xc2 = (81)\xb9(8e\xe5\xc3) > 0: minimum | Increasing (dy/dx > 0): \x90<0 or \x90>(2)\xb9(3) | Decreasing (dy/dx < 0): 0<\x90<(2)\xb9(3)
 max (e, (1)\xb9(e)) | = [[E,(E**(-1))]] | dy/dx = ((x**(-2))*(1+((-1)*log(x)))) | dy/dx = 0: x = e | d\xe5\xc2y/dx\xe5\xc2 = ((x**(-3))*((-3)+(2*log(x)))) | x = e: y = (1)\xb9(e), d\xe5\xc2y/dx\xe5\xc2 = \x87(1)\xb9(e\xe5\xc3) < 0: maximum | Increasing (dy/dx > 0): 0<\x90<e | Decreasing (dy/dx < 0): \x90>e
 Y=(sin\xe5\xca((\x90)\xb9(2))+2)\xb9(\x86(\x87\x90\xe5\xc2+4)) | = Y==((2+asin(((1/2)*x)))*((4+((-1)*(x**2)))**(-1/2))) | Linear: dY/dx+PY=Q with P= ((-1)*x*((4+((-1)*(x**2)))**(-1))) | Substitution: U= (4+((-1)*(x**2))) | dU/dx= ((-2)*x) | Integral in U: ((-1/2)*(U**(-1))) | Integrated: ((-1/2)*log(Abs(U))) | Integrating factor e^\xe6\xbbPdx= ((4+((-1)*(x**2)))**(1/2)) | Standard integral | \xe6\xbb(IQ)dx= asin(((1/2)*x)) | Using the condition: C==2
 {2} | = [2] | Found by a sign change search, then checked exactly

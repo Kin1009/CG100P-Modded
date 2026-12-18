@@ -3,7 +3,7 @@
 
 On the calculator CG100+ now calls the OS's own PowerOff (lib/power.c) through a
 world switch; the simulator cannot run the OS, so most of this test looks at the
-stock OS images themselves (cu-loader's testdata, as examtest does):
+stock OS images themselves (cu-loader's testdata, as the other stock-image tests do):
   lib    lib/power.c's cg_power_off_addr() compiled on the host and run on the
          stock and the Casio Unlocked images: the right address for 02.20 and
          02.00 only, 0 for any other version or API, and 0 when any byte of the
@@ -24,6 +24,7 @@ stock OS images themselves (cu-loader's testdata, as examtest does):
          fallback.
 """
 import ctypes
+import glob
 import os
 import re
 import subprocess
@@ -35,7 +36,11 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 CU = os.path.expanduser('~/dev/cu-loader')
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(CU, 'tests'))
+# V1IMP: cu-loader's main has no tests/sh4.py (it came with its Exam Mode lock commit and is on its boot1
+# and flash branches): the first cu-loader checkout that has it
+SH4 = next((d for d in [os.path.join(CU, 'tests')] + sorted(glob.glob(os.path.expanduser('~/dev/cu-loader-*/tests')))
+            if os.path.exists(os.path.join(d, 'sh4.py'))), os.path.join(CU, 'tests'))
+sys.path.insert(0, SH4)
 passed = total = 0
 
 
@@ -366,7 +371,7 @@ case('src: after it, CG100+\'s backlight level as at start (main.c)',
 case('src: the old dark loop stays as the fallback (other OS, rig replay)', 'key_pressed(K_ON)' in body)
 pw = open(os.path.join(ROOT, 'lib', 'power.c')).read()
 case('src: the call is one world switch with the link closed around it and the TLB repaired after',
-     re.search(r'cg_remote_stop\(\);\s*gint_world_switch\(GINT_CALL\(\(void \*\)a, message \? 1 : 0\)\);\s*gtlb_repair\(\);', pw)
+     re.search(r'cg_remote_stop\(\);\s*gint_world_switch\(GINT_CALL\(\(void \*\)a, message \? 1 : 0\)\);\s*(?:if\(!cg_flash_mode\(\)\) )?gtlb_repair\(\);', pw)
      is not None and 'return cg_power_off_with(1);' in pw)
 def code_only(path):
     s = open(path, errors='replace').read()

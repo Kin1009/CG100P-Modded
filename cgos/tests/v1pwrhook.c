@@ -1,0 +1,36 @@
+/* V1PWR (v1pwrtest.py): the OS hook's payload (hook/offhook.c) on the host:
+   the panel a 396 x 224 buffer with the same window, the clock a counter
+   that moves STEP us a read and ROW us a row sent. Writes each frame as it is on the panel
+   (int t, then 396 x 224 RGB565; t = 0 the still, -1 the black of mode 0).
+     v1pwrhook MODE STEP ROW OUT    prints "ret need crt window_calls rows" */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define HOOK_HOST
+#include "../hook/offhook.c"
+
+uint32_t hook_mode;
+static uint32_t step;
+uint32_t host_ms(void) { host_us += step; return host_us / 1000; }
+static FILE *out;
+void host_frame(int t)
+{
+    fwrite(&t, 4, 1, out);
+    fwrite(host_panel, 2, W * H, out);
+}
+
+int main(int argc, char **argv)
+{
+    if(argc != 5) return 2;
+    hook_mode = atoi(argv[1]);
+    step = atoi(argv[2]);
+    host_row_us = atoi(argv[3]);
+    out = fopen(argv[4], "wb");
+    if(!out) return 2;
+    for(int i = 0; i < W * H; i++) host_panel[i] = 0x5555;    /* the OS's screen */
+    hook_ctx_t ctx = { 32, 1, 1, 0, 0x0220, 1, 0x8C000000, 0x8C028800, 0 };
+    int r = hook_main(&ctx);
+    fclose(out);
+    printf("%d %d %d %d\n", r, (int)sizeof(crt_t), host_window_calls, host_rows);
+    return 0;
+}

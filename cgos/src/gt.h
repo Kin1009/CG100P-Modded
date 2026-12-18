@@ -72,6 +72,14 @@ extern bool gt_split_graph_on;     /* the graph window is the active one */
 void gt_split_graph(void);
 void gt_split_pointer(double x, double y);
 void gt_split_tools(void);         /* gt_table.c: TOOLS while the graph window is active */
+/* V1APPS3: the active half window's own tools: between gt_split_enter and gt_split_leave
+   draw_graph draws the half window (gt_gw) with the table at its right (gt_split_rhs) */
+extern bool gt_split_live;
+void gt_split_enter(void);
+void gt_split_leave(void);
+void gt_split_screen(void);        /* the active half window, the table, the tab bar or not */
+void gt_split_rhs(void);           /* gt_table.c */
+void gt_split_key(int k);          /* gt_table.c: a key while the graph window is active */
 int gt_lin_kind(int i, double *v); /* GT4: a Linear Equation template row (1 ax+by+c=0, 2 y-y1=m(x-x1)), its values */
 int gt_table_tools(void);
 void gt_table_key(int k);
@@ -148,6 +156,12 @@ void gt_pan(void);
 void gt_range_check(void);          /* "Out of Drawing Range" */
 void gt_graph_key(int k);          /* the keys of the Graph tab itself */
 void gt_gsolve(int kind);
+extern bool gt_gsolve_none;
+extern bool gt_syntax_hit;
+/* V1GRAPH: an Equation row's two sides as text, and lhs - rhs at (x, y) (gt_graph.c) */
+bool gt_eq_sides(expr_t const *e, char *l, char *r, int size);
+double gt_eq_f(char const *l, char const *r, double x, double y, bool *ok);         /* V1GRAPH: a row drawn could not be read (Syntax ERROR, then the Function tab) */        /* V1GRAPH: the last Graph Solve said Not Found (the Function tab comes next) */
+double gt_clean(double v, double span);    /* V1GRAPH: v to 12 digits of span (a column's x as the OS's decimals give it) */
 /* gt_sketch.c: Sketch and Modify */
 void gt_sketch_draw(void);          /* what has been sketched, over the graph */
 void gt_sketch_clear(void);

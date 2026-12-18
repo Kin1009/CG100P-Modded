@@ -17,6 +17,7 @@
 #include "matrix_ui.h"
 #include "err_assets.h"
 #include "x_eqx.h"
+#include "csvio.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -719,6 +720,41 @@ static bool window_run(int slot, value_t const *ans)
     return home;
 }
 
+//--- V1APPS: CSV files ------------------------------------------------------------
+
+/* Load: the file's numbers into the variable (its old values gone, no
+   question: measured), then its window, as the OS opens it */
+static bool csv_into(int slot, void (*behind)(void))
+{
+    csv_data_t d;
+    if(!csv_load(&d, VARS_MAT_MAX, false, behind)) return false;
+    bool ok = mat_var_dimension(slot, d.rows, d.cols);
+    for(int r = 0; ok && r < d.rows; r++)
+        for(int c = 0; c < d.cols; c++) mat_var_put(slot, r, c, ev_real(d.v[r * d.cols + c]));
+    csv_free(&d);
+    if(!ok) { popup_message("Memory ERROR", NULL, behind); return false; }
+    return window_run(slot, NULL);
+}
+
+static int csv_slot;
+static bool csv_cell(int r, int c, double *v)
+{
+    *v = mat_var_get(csv_slot, r, c).d;
+    return true;
+}
+
+/* Save As: the name the OS offers, "Mat_A" */
+static void csv_from(int slot, int i, void (*behind)(void))
+{
+    int rows, cols;
+    char name[9];
+    if(!mat_var_dim(slot, &rows, &cols)) return;
+    if(i < 26) snprintf(name, sizeof name, "Mat_%c", 'A' + i);
+    else snprintf(name, sizeof name, "Mat_Ans");
+    csv_slot = slot;
+    csv_save(name, rows, cols, csv_cell, NULL, behind);
+}
+
 //--- Calculate's calls ------------------------------------------------------------
 
 bool mat_ui_list_key(bool vct, int i, int key, void (*behind)(void))
@@ -734,10 +770,14 @@ bool mat_ui_list_key(bool vct, int i, int key, void (*behind)(void))
         int s = vct ? menu("Tools", vitems, os_extras ? 4 : 3, 0, behind) : menu("Tools", items, 4, 2, behind);
         if(vct && s == 3) return xq_vectors(behind);        /* HOMES2 (CG100+ extras only) */
         if(!vct && s > 0) {
-            /* CSV files are not read or written yet */
-            if(s == 1) menu("Tools > CSV", csv, 2, 0, behind);
+            /* V1APPS: CSV files (csvio.c, as OS 02.20 reads and writes them) */
+            if(s == 1) {
+                int c = menu("Tools > CSV", csv, 2, 0, behind);
+                if(c == 0) return csv_into(slot, behind);
+                if(c == 1 && have) csv_from(slot, i, behind);  /* (an empty matrix: nothing, as the OS) */
+                return false;
+            }
             s--;
-            if(s == 0) return false;
         }
         if(s == 0 && set_dimension(slot, behind)) return window_run(slot, NULL);
         if(s == 1 && have && confirm(vct ? "Delete Vector?" : "Delete Matrix?", behind)) mat_var_store(slot, NULL);

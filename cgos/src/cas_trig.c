@@ -300,6 +300,95 @@ static cx numer(cx g)
    and each factor with its function. The identity used in *id (NULL: none). false: not possible */
 #define MAXFAC 4
 static cx id_ref;                   /* the identity line's value: "Divide by cos x" */
+
+/* V1TRIG: sec, cosec and cot typed (cas_show_recip): the equation in one function by the identities a textbook
+   uses. Each term is k sin^a cos^b tan^c of one angle u. In tan: a+b even and not above 0, k tan^(a+c) (1+tan²)^(-(a+b)/2)
+   (sec²=1+tan², cosec²=1+cot², cot=1/tan: 2sec²x = 3tan x + 3, cosec²x - cot x = 3, cot x = √3). In cos: a+c even and
+   not below 0, k (1-cos²)^((a+c)/2) cos^(b-c) (tan²=sec²-1, sec=1/cos: tan²x - 3sec x + 3 = 0). In sin likewise
+   (cot²=cosec²-1, cosec=1/sin). *lab: the identities used */
+static bool recip_rewrite(cx g, int s, cx *out, char *lab, int size)
+{
+    if(!cas_show_recip) return false;
+    int nt = c_type(g) == C_ADD ? c_n(g) : 1;
+    cx u = 0, k[12];
+    int A[12], B[12], Cc[12];
+    bool neg = false;
+    if(nt > 12) return false;
+    for(int i = 0; i < nt; i++) {
+        cx t = c_type(g) == C_ADD ? c_arg(g, i) : g;
+        int nf = c_type(t) == C_MUL ? c_n(t) : 1;
+        A[i] = B[i] = Cc[i] = 0;
+        k[i] = c_int(1);
+        for(int j = 0; j < nf; j++) {
+            cx x = c_type(t) == C_MUL ? c_arg(t, j) : t, base = x;
+            int64_t e = 1;
+            if(c_free_of(x, s)) { k[i] = c_mul(k[i], x); continue; }
+            if(c_type(x) == C_POW) { base = c_arg(x, 0); if(!c_integer(c_arg(x, 1), &e) || e > 20 || e < -20) return false; }
+            if(c_type(base) != C_FN || (c_kind(base) != F_SIN && c_kind(base) != F_COS && c_kind(base) != F_TAN)) return false;
+            if(!u) u = c_arg(base, 0);
+            else if(c_cmp(u, c_arg(base, 0))) return false;
+            if(c_kind(base) == F_SIN) A[i] += (int)e; else if(c_kind(base) == F_COS) B[i] += (int)e; else Cc[i] += (int)e;
+            if(c_kind(base) != F_TAN && e < 0) neg = true;
+        }
+    }
+    if(!neg || !u) return false;
+    cx T = c_fn(F_TAN, u), terms[12];
+    for(int route = 0; route < 3; route++) {
+        bool ok = true, i1 = false, i2 = false, i3 = false;
+        for(int i = 0; i < nt && ok; i++) {
+            int a = A[i], b = B[i], c = Cc[i];
+            if(route == 0) {            /* tan */
+                if(a + b > 0 || (a + b) % 2) { ok = false; break; }
+                if(a + b < 0) { if(a < 0) i2 = true; else i1 = true; }
+                if(a < 0 || a + c < 0) i3 = true;
+                terms[i] = c_mul(k[i], c_mul(c_powi(T, a + c), c_powi(c_add(c_int(1), c_powi(T, 2)), -(a + b) / 2)));
+            }
+            else {                      /* cos (route 1) or sin (route 2) */
+                cx S = c_fn(F_SIN, u), Co = c_fn(F_COS, u);
+                int other = route == 1 ? a + c : b - c, mine = route == 1 ? b - c : a + c;
+                if(other < 0 || other % 2) { ok = false; break; }
+                bool pair = c || (route == 1 ? a > 0 && b < 0 : b > 0 && a < 0);    /* tan or cot in the term */
+                if(pair && other) i1 = true;               /* tan²=sec²-1 / cot²=cosec²-1 */
+                else if(other) i2 = true;                  /* sin²=1-cos² / cos²=1-sin² */
+                if(mine < 0) i3 = true;                    /* sec=1/cos / cosec=1/sin */
+                cx M = route == 1 ? Co : S;
+                terms[i] = c_mul(k[i], c_mul(c_powi(c_sub(c_int(1), c_powi(M, 2)), other / 2), c_powi(M, mine)));
+            }
+        }
+        if(!ok || cas_error) continue;
+        int e0 = cas_error;
+        cx h = cas_expand(c_sum(terms, nt));
+        if(cas_error || !h) { cas_error = e0; continue; }
+        {   /* times the kernel's lowest negative power: no bottoms left (2cos²x - 3cos x + 1 = 0, not cos x times it) */
+            cx M = route == 0 ? T : c_fn(route == 1 ? F_COS : F_SIN, u);
+            int lo = 0, n2 = c_type(h) == C_ADD ? c_n(h) : 1;
+            for(int i = 0; i < n2; i++) {
+                cx t = c_type(h) == C_ADD ? c_arg(h, i) : h;
+                int nf = c_type(t) == C_MUL ? c_n(t) : 1;
+                for(int j = 0; j < nf; j++) {
+                    cx x = c_type(t) == C_MUL ? c_arg(t, j) : t;
+                    int64_t e;
+                    if(c_type(x) == C_POW && !c_cmp(c_arg(x, 0), M) && c_integer(c_arg(x, 1), &e) && e < lo) lo = (int)e;
+                }
+            }
+            if(lo < 0) h = cas_expand(c_mul(h, c_powi(M, -lo)));
+            if(cas_error || !h) { cas_error = e0; continue; }
+        }
+        *out = h;
+        static char const *const nm[3][3] = {
+            { "sec\xe5\xc2=1+tan\xe5\xc2", "cosec\xe5\xc2=1+cot\xe5\xc2", "cot=1/tan" },
+            { "tan\xe5\xc2=sec\xe5\xc2-1", "sin\xe5\xc2=1-cos\xe5\xc2", "sec=1/cos" },
+            { "cot\xe5\xc2=cosec\xe5\xc2-1", "cos\xe5\xc2=1-sin\xe5\xc2", "cosec=1/sin" } };
+        bool use[3] = { i1, i2, i3 };
+        int n = snprintf(lab, size, "Use");
+        bool first = true;
+        for(int j = 0; j < 3; j++) if(use[j] && n < size) { n += snprintf(lab + n, size - n, "%s%s", first ? " " : ", ", nm[route][j]); first = false; }
+        if(first) return false;
+        return true;
+    }
+    return false;
+}
+
 static bool one_function(cx f, int s, cx *top, cx *fac, cx *tops, cx *Ks, int *nfac, char const **id)
 {
     int err = cas_error, w = cas_work_n();
@@ -308,6 +397,13 @@ static bool one_function(cx f, int s, cx *top, cx *fac, cx *tops, cx *Ks, int *n
     *nfac = 0;
     cx g = f, K;
     id_ref = 0;
+    static char rlab[60];
+    {
+        cx h;
+        int e0 = cas_error;
+        if(recip_rewrite(g, s, &h, rlab, sizeof rlab) && single(h, s, &K)) { g = h; *id = rlab; }      /* V1TRIG */
+        cas_error = e0;
+    }
     if(!single(g, s, &K)) {
         /* a sin u + b cos u = 0: divided by cos u, a tan u + b = 0 */
         cx ks[8];

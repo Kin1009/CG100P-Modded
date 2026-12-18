@@ -1314,6 +1314,7 @@ char const *cas_work_label(int i) { return work[i].label; }
 cx cas_work_expr(int i) { return work[i].a; }
 
 bool cas_show_ascending;      /* cas_show.c: series in rising powers */
+bool cas_show_recip;          /* V1TRIG: cas_show.c writes sin, cos powers as sec, cosec, tan, cot; cas_trig.c's identities */
 
 /* SAVE1: the symbolic Ans in CG100P.VAR (vars.c calls these). The bytes are
    ans_buf's, a number's p and q little-endian; a restore walks them first

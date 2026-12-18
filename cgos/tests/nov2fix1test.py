@@ -77,7 +77,7 @@ TRAP = S('trapezium') + 'LPAR 2 XTT MINUS 8 RPAR SHIFT EXP XTT EXE EXE 1 EXE 4 E
 Q5A = (S('trapezium') + 'DOWN 2 DOT 9 0 9 8 8 COMMA 1 DOT 2 6 4 8 5 COMMA 0 DOT 6 2 3 0 5 COMMA 0 DOT 3 2 3 7 4 COMMA '
        '0 DOT 1 7 2 6 3 COMMA 0 DOT 0 9 3 2 9 EXE 1 EXE 4 EXE EXE EXE')          # critiques/nov1/q5a.keys
 SIGN = (S('change of sign') + 'SHIFT 2 SHIFT LPAR SIN 2 SHIFT 2 EXE FRAC SHIFT 7 DOWN 5 RIGHT EXE FRAC 2 SHIFT 7 DOWN 5 RIGHT EXE EXE')
-TAN = '5 LPAR XTT MINUS 2 RPAR POW 4 RIGHT EXE DOWN EXE TOOLS 6 2 0 EXE'
+TAN = '5 LPAR XTT MINUS 2 RPAR POW 4 RIGHT EXE DOWN EXE EXE TOOLS 6 2 0 EXE'     # V1APPS3: Draw Graph shows the View Window first (OS 02.20)
 
 ANSWER = [r'Smallest positive:', TH + r'=135\x9c ((3\xe6O)\xb9(4) rad)']
 LINES = [r'n=0: a=(cos(' + TH + r')\xe5\xc0)=1', r'r=(term(n+1))\xb9(term(n))=cos(' + TH + ')',

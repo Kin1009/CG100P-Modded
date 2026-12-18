@@ -119,6 +119,10 @@ void put_begin(uint32_t size)
     if((size != 16 && size != 20 && size != 28) || put_io_read(head, size) < 0) { reply("error %u", 1); return; }
     memcpy(g_name, head, 12);
     g_name[12] = 0;
+    /* V1GIAC: run from flash, the add-in's own file can't be saved over while it runs (the loader
+       maps its code from that file's blocks after every write): error 7 before any data comes, and
+       nothing in storage changes. The new file goes in by USB Flash (drive mode) instead. */
+    if(put_io_running(g_name)) { reply("error %u", 7); return; }
     g_size = be32(head + 12);
     g_total = size >= 20 ? be32(head + 16) : 0;
     if(size == 28) {

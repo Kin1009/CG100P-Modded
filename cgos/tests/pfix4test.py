@@ -112,8 +112,8 @@ STATP = SEARCH('STATP') + 'EXE ' + CURVE + 'EXE '
 IMPLI = SEARCH('IMPLIC') + 'EXE ' + CURVE + 'EXE '
 SIMC = 'HOME 2 ' + D(4) + 'EXE ' + CURVE + 'EXE ALPHA MINUS SHIFT LPAR 4 DIV XTT EXE '   # Simultaneous (Curves): Y=4/x
 PAR = 'UP EXE EXE 3 BACK DOWN 4 LPAR 4 XTT PLUS 1 RPAR SQUARE EXE EXP MINUS 4 XTT RIGHT EXE UP '   # Param row x=4(4T+1)^2, y=e^(-4T)
-PDX = PAR + 'TOOLS 0 DOWN DOWN 0 EXE NEXTTAB '                                  # dy/dx, At T=0
-CART = PAR + 'TOOLS 8 '                                                          # Cartesian
+PDX = PAR + 'TOOLS 9 DOWN DOWN 0 EXE NEXTTAB '                                  # dy/dx, At T=0 (V1APPS3: no Change Symbol on a Param row)
+CART = PAR + 'TOOLS 7 '                                                          # Cartesian
 RANGE = 'DOWN DOWN MINUS 1 FRAC 4 EXE 0 EXE '                                     # For T from -1/4 to 0
 REC = 'EXE MINUS 1 FRAC 4 RIGHT CATALOG 1 2 EXE 3 2 EXE '                         # u(n+1) = -1/4 u(n), u0 = 32
 BEH = 'NEXTTAB TOOLS UP EXE'

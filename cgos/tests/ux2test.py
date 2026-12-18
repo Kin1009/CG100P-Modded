@@ -120,14 +120,14 @@ FRAMES = [
     ('solve-letter', 'calc', '2 ALPHA XTT PLUS 1 SHIFT LPAR 7 EXE'),
     ('solve-surd', 'calc', 'XTT SQUARE SHIFT LPAR 2 EXE'),
     ('solve-working', 'calc', EQ + ' EXE TOOLS 5'),        # UX4: FORMAT is exact <-> decimal; the Working is Tools > Show Working
-    ('gsolve-root', 'gt', 'XTT SQUARE MINUS 2 EXE ' + GS + ' 1 OK'),
-    ('gsolve-root-coords', 'gt', 'XTT SQUARE MINUS 2 EXE ' + GS + ' 1 OK RIGHT OK'),
-    ('gsolve-min-whole', 'gt', 'XTT SQUARE MINUS 2 XTT MINUS 1 EXE ' + GS + ' 3 OK'),
-    ('gsolve-max-pi', 'gt', 'SIN XTT RPAR EXE ' + GS + ' 2 OK'),
+    ('gsolve-root', 'gt', 'XTT SQUARE MINUS 2 EXE ' + GS + ' 1'),        # V1GRAPH: one graph, no picking (measured on the OS)
+    ('gsolve-root-coords', 'gt', 'XTT SQUARE MINUS 2 EXE ' + GS + ' 1 RIGHT OK'),
+    ('gsolve-min-whole', 'gt', 'XTT SQUARE MINUS 2 XTT MINUS 1 EXE ' + GS + ' 3'),
+    ('gsolve-max-pi', 'gt', 'SIN XTT RPAR EXE ' + GS + ' 2'),
     ('gsolve-intersection', 'gt', 'XTT SQUARE EXE XTT PLUS 1 EXE ' + GS + ' 4'),      # PERF2: two graphs, no picking (was 4 OK OK)
-    ('gsolve-ycal', 'gt', 'XTT SQUARE EXE ' + GS + ' 8 OK 1 DOT 5 EXE'),
-    ('gsolve-xcal', 'gt', 'XTT SQUARE EXE ' + GS + ' 7 OK 2 EXE'),
-    ('gsolve-max-fraction', 'gt', 'XTT POW 3 RIGHT MINUS 3 XTT PLUS FRAC 1 DOWN 3 EXE ' + GS + ' 2 OK'),
+    ('gsolve-ycal', 'gt', 'XTT SQUARE EXE ' + GS + ' 8 1 DOT 5 EXE'),
+    ('gsolve-xcal', 'gt', 'XTT SQUARE EXE ' + GS + ' 7 2 EXE'),
+    ('gsolve-max-fraction', 'gt', 'XTT POW 3 RIGHT MINUS 3 XTT PLUS FRAC 1 DOWN 3 EXE ' + GS + ' 2'),
     ('help-tools-menu', 'calc', 'TOOLS UP'),
     ('help-first', 'calc', 'TOOLS UP OK'),
     ('help-shift-tools', 'calc', 'SHIFT TOOLS RIGHT RIGHT'),

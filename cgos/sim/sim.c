@@ -38,6 +38,7 @@ static jmp_buf restart;
 #include "vars.h"
 #include "settings.h"
 #include "theme.h"
+#include "onboard.h"
 
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 
@@ -366,6 +367,8 @@ void cg_remote_stop(void) {}
 uint32_t cg_ms(void) { return sim_now; }
 void cg_sleep_ms(int ms) { (void)ms; }
 
+void memory_app_opened(int app) __attribute__((weak));     /* V1APPS2: memory.c (main.c calls it) */
+
 /* Storage: nothing by default (every run starts from factory state). With
    SIM_STORE=<folder> files are really read and written there, for save and
    reload tests. */
@@ -385,6 +388,7 @@ int file_mkdir(char const *n)
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE MKDIR %s\n", n);
     if(!getenv("SIM_STORE")) return 0;
     snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* V1APPS2: folders in folders */
     mkdir(path, 0777);
     return 0;
 }
@@ -408,6 +412,52 @@ int file_write(char const *n, void const *d, int s)
     return s;
 }
 
+/* V1APPS: the CSV file lists: the entries of SIM_STORE (or a folder in it)
+   matching "*" or "*.ext", folders included (none without SIM_STORE) */
+#include <dirent.h>
+#include <strings.h>
+int file_find(char const *pattern, file_find_t *out, int max)
+{
+    char dir[512];
+    if(!getenv("SIM_STORE")) return 0;
+    char const *sep = strrchr(pattern, '\\');
+    char sub[64] = "";          /* (no "%.*s": fxprintf.h's printf has no '*') */
+    if(sep && sep - pattern < 63) { memcpy(sub, pattern, sep - pattern); sub[sep - pattern] = 0; }
+    snprintf(dir, sizeof dir, "%s/%s", getenv("SIM_STORE"), sub);
+    char const *pat = sep ? sep + 1 : pattern;
+    DIR *d = opendir(dir);
+    if(!d) return -1;
+    int n = 0;
+    struct dirent *e;
+    while(n < max && (e = readdir(d))) {
+        if(e->d_name[0] == '.' || strlen(e->d_name) > FILE_NAME_MAX) continue;
+        if(pat[0] == '*' && pat[1] == '.') {
+            char const *dot = strrchr(e->d_name, '.');
+            if(!dot || strcasecmp(dot, pat + 1)) continue;
+        }
+        char path[1100];
+        struct stat st;
+        snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+        if(stat(path, &st)) continue;
+        snprintf(out[n].name, sizeof out[n].name, "%s", e->d_name);
+        out[n].folder = S_ISDIR(st.st_mode);
+        out[n].size = S_ISDIR(st.st_mode) ? 0 : (uint32_t)st.st_size;
+        n++;
+    }
+    closedir(d);
+    return n;
+}
+int file_size(char const *n)
+{
+    FILE *f = store_open(n, "rb");
+    if(!f) return -1;
+    fseek(f, 0, SEEK_END);
+    int s = (int)ftell(f);
+    fclose(f);
+    return s;
+}
+int file_write_exact(char const *n, void const *d, int s) { return file_write(n, d, s) == s ? 0 : -1; }
+
 int file_delete(char const *n)
 {
     char path[512];
@@ -415,7 +465,21 @@ int file_delete(char const *n)
     if(clocklog_on()) fprintf(stderr, "FILE DELETE %s at %u\n", n, sim_now);
     if(!getenv("SIM_STORE")) return -1;
     snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
+    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* V1APPS2: folders in folders */
     return remove(path) ? -1 : 0;
+}
+
+/* V1APPS2: Storage Memory's Rename Folder (SIM_FILELOG=1: a line) */
+int file_rename(char const *from, char const *to)
+{
+    char a[512], b[512];
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE RENAME %s %s\n", from, to);
+    if(!getenv("SIM_STORE")) return -1;
+    snprintf(a, sizeof a, "%s/%s", getenv("SIM_STORE"), from);
+    snprintf(b, sizeof b, "%s/%s", getenv("SIM_STORE"), to);
+    for(char *p = a; *p; p++) if(*p == '\\') *p = '/';
+    for(char *p = b; *p; p++) if(*p == '\\') *p = '/';
+    return rename(a, b) ? -1 : 0;
 }
 
 int file_read_part(char const *n, int offset, void *b, int size)
@@ -425,6 +489,19 @@ int file_read_part(char const *n, int offset, void *b, int size)
     int got = fseek(f, offset, SEEK_SET) ? -1 : (int)fread(b, 1, size, f);
     fclose(f);
     return got;
+}
+/* V1APPS2: as lib/files.c's: the file is exactly total bytes (SIM_FILELOG=1: a line per part) */
+int file_write_part_exact(char const *n, int offset, void const *d, int size, int total)
+{
+    if(size < 0 || offset < 0 || total < offset + size) return -102;
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE PART %s %d %d %d\n", n, offset, size, total);
+    int rc = file_write_part(n, offset, d, size, total);
+    if(rc < 0) return rc;
+    if(offset + size == total) {
+        FILE *f = store_open(n, "r+b");
+        if(f) { fflush(f); if(ftruncate(fileno(f), total)) {} fclose(f); }
+    }
+    return 0;
 }
 int file_write_part(char const *n, int offset, void const *d, int size, int total)
 {
@@ -707,6 +784,7 @@ int sim_key_poll(void)
    the calculator. Weak: the harnesses build without keywait.c. */
 extern int os_key_filter(int k) __attribute__((weak));
 extern int os_cur_app __attribute__((weak));
+extern int os_last_app __attribute__((weak));
 extern int os_resume_app(void) __attribute__((weak));
 extern void home_select(int app) __attribute__((weak));
 extern void os_power_on_black(void) __attribute__((weak));
@@ -971,6 +1049,30 @@ long long sim_instructions(void)
     return v;
 }
 bool cg_power_on_start(void) { return getenv("SIM_POWERON") && atoi(getenv("SIM_POWERON")) == 1; }
+/* V1OSAPP: SIM_OSAPP=1: the loader gives tag 0x21 (it can open one of Casio's apps when CG100+ ends) */
+bool cg_osapp_available(void) { return getenv("SIM_OSAPP") && atoi(getenv("SIM_OSAPP")) == 1; }
+bool cg_osapp_request(char const *name)
+{
+    int n = name ? (int)strlen(name) : 0;
+    if(!cg_osapp_available() || n < 2 || n > 15 || name[0] != '@') return false;
+    for(int i = 1; i < n; i++)
+        if(!((name[i] >= 'A' && name[i] <= 'Z') || (name[i] >= '0' && name[i] <= '9') || name[i] == '-')) return false;
+    fprintf(stderr, "OSAPP %s\n", name);
+    return true;
+}
+/* V1OSAPP: an app CG100+ doesn't build handed over to Casio's (apps.c os_handoff): CG100+ ends as
+   main.c ends it (the shared variables and the log saved), the request goes to the loader, and the run
+   ends with "OSAPP <name>" on stderr and CG100+'s last frame (Casio's app is cgemu's: v1osapptest) */
+extern char const *os_handoff;
+static void sim_handoff(void)
+{
+    if(!os_handoff) return;
+    void vars_save_log(void);
+    vars_save_log();
+    if(textlog) fprintf(stderr, "LEAVE CG100+\n");
+    cg_osapp_request(os_handoff);
+    dump();
+}
 
 static int sim_key(void)
 {
@@ -1044,8 +1146,12 @@ int main(int argc, char **argv)
     pauselog = getenv("SIM_PAUSELOG") != NULL;
     if(getenv("SIM_FULL")) os_full_screen = true;
     if(getenv("SIM_VANILLA")) os_extras = false;
+    /* V1ONB: every suite starts at HOME, so the welcome tour counts as shown; SIM_ONBOARD=1 keeps what was
+       saved (none: a first start, the tour at once; onbtest.py) */
+    if(!getenv("SIM_ONBOARD")) set_v[SI_WELCOME] = ONB_VERSION;
     cg_clock_init();            /* CLK1: as lib's cg_init (the fake registers: the OS's clock) */
     settings_power_apply();     /* ... and main.c's Power Mode */
+    { void oshook_sync(void); oshook_sync(); }  /* V1PWR: ... and the OS hook's file (with SIM_OSHOOK) */
     if(getenv("SIM_THEME")) {
         /* THEME1: SIM_THEME=<number or name> ("dark", "solarized-light"): as if chosen in
            System > Display Settings > Theme */
@@ -1127,6 +1233,10 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    if(argc > 3 && !strcmp(argv[1], "--cudb-fuzz")) {       /* V1DB: the My files readers on broken files */
+        int cudb_fuzz(uint32_t seed, int count);
+        return cudb_fuzz((uint32_t)strtoul(argv[2], NULL, 10), atoi(argv[3]));
+    }
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"
            "@real" "@abi" set modes, "@A=expr" a variable. Prints
@@ -1191,6 +1301,15 @@ int main(int argc, char **argv)
                 cx av = cas_parse("Ans");
                 if(av && cas_text(av, ct, sizeof ct) > 0) fprintf(stderr, "    = %s\n", ct);
             }
+            if(getenv("SIM_WORKROWS")) {        /* V1TRIG: the Working rows as Calculate draws them (cas_show's flags) */
+                extern struct expr **cas_work_rows;
+                extern int cas_work_nrows;
+                for(int w = 0; w < cas_work_nrows; w++) {
+                    char t[600] = "";
+                    if(cas_work_rows[w]) m2_to_linear(cas_work_rows[w], t, sizeof t);
+                    fprintf(stderr, "    | %s\n", t);
+                }
+            }
             if(getenv("SIM_WORK"))              /* the Working lines too */
                 for(int w = 0; w < cas_work_n(); w++) {
                     char t[300] = "";
@@ -1222,6 +1341,7 @@ int main(int argc, char **argv)
         vars_save_if_dirty();
         int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
         if(os_power_on_black) os_power_on_black();           /* BOOT3: as main.c */
+        onb_first_start();          /* V1ONB: as main.c */
         if(resume < 0) {            /* FEMBOY: as main.c (its line is drawn and kept, not a screen's text) */
             int tl = textlog;
             textlog = 0;
@@ -1231,7 +1351,7 @@ int main(int argc, char **argv)
         while(1) {
             int a = resume >= 0 ? resume : home_run();
             if(resume >= 0) { home_select(resume); resume = -1; }
-            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; apps[a].run(); if(&os_cur_app) os_cur_app = -1; vars_app_leave(); }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(&os_last_app) os_last_app = a; vars_app_leave(); sim_handoff(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)
@@ -1247,5 +1367,5 @@ int main(int argc, char **argv)
     cost_start();
     setjmp(restart);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
-    while(1) { vars_save_if_dirty(); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
+    while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); vars_app_leave(); sim_handoff(); }     /* as main.c's loop (SIM_STORE) */
 }

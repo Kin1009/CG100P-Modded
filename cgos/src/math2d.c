@@ -1023,6 +1023,18 @@ static void blink_drawn(void)
         memcpy(b->bar + y * b->w, gint_vram + (b->y0 + y) * DWIDTH + b->x0, b->w * sizeof(uint16_t));
 }
 
+/* V1APPS: a cursor drawn outside m2_draw (popup_filename): mark its box, frame
+   coordinates, before drawing it, then m2_blink_drawn() once drawn */
+void m2_blink_mark(int x0, int y0, int x1, int y1)
+{
+    int c[4] = { clipx0, clipx1, clip0, clip1 };
+    clipx0 = clip0 = -10000;
+    clipx1 = clip1 = 10000;
+    blink_box(x0, y0, x1, y1);
+    clipx0 = c[0]; clipx1 = c[1]; clip0 = c[2]; clip1 = c[3];
+}
+void m2_blink_drawn(void) { blink_drawn(); }
+
 bool m2_blink_live(void)
 {
     m2_blink_t *b = &m2_blink;
@@ -1698,6 +1710,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
    are, a one-digit power as a superscript digit (x² = E5C2), other templates
    in linear form */
 static bool lin_shown;          /* EZ3: m2_to_shown: the letters as they are drawn */
+static bool lin_label;          /* V1GRAPH: m2_to_label: and a fraction as the graph label writes it */
 static int lin(expr_t const *e, char *out, int n, int size)
 {
     for(int i = 0; i < e->n && n < size - 8; i++) {
@@ -1726,6 +1739,24 @@ static int lin(expr_t const *e, char *out, int n, int size)
         }
         expr_t *s[4];
         int k = slots(it, s);
+        if(lin_label && it->kind == IT_FRAC && k == 2) {
+            /* V1GRAPH: a fraction as the OS's graph label writes it: the parts either side of its own sign,
+               a part in brackets unless it is one number or one letter (measured: 1/x "1⌟x", 60/(x-x^2)
+               "60⌟(x-x²)", (x+1)/(x-1) "(x+1)⌟(x-1)", x/2 "x⌟2", 2/(3x) "2⌟(3x)") */
+            for(int j = 0; j < 2; j++) {
+                bool num = s[j]->n > 0, bare;
+                for(int q = 0; q < s[j]->n; q++) {
+                    item_t const *c = &s[j]->it[q];
+                    if(c->kind != IT_CHAR || !((c->code >= '0' && c->code <= '9') || c->code == '.')) num = false;
+                }
+                bare = num || (s[j]->n == 1 && s[j]->it[0].kind == IT_CHAR);
+                if(j) n = put(out, n, size, "\xbb");
+                if(!bare) n = put(out, n, size, "(");
+                n = lin(s[j], out, n, size);
+                if(!bare) n = put(out, n, size, ")");
+            }
+            continue;
+        }
         if(it->kind == IT_SQRT) n = put(out, n, size, "\x86(");
         else if(it->kind == IT_POW) n = put(out, n, size, "^(");
         else n = put(out, n, size, "(");
@@ -1749,6 +1780,13 @@ void m2_to_shown(expr_t const *e, char *out, int size)
     lin_shown = true;
     m2_to_linear(e, out, size);
     lin_shown = false;
+}
+
+void m2_to_label(expr_t const *e, char *out, int size)
+{
+    lin_label = true;
+    m2_to_shown(e, out, size);
+    lin_label = false;
 }
 
 

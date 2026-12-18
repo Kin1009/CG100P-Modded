@@ -182,6 +182,7 @@ static int mk_lo = 23, mk_hi = -1;        /* PERF2: field_line's rows (mk_hi < 0
 static void marker(int x, int L, uint16_t const *bits, bool flip)
 {
     int lo = mk_lo, hi = mk_hi < 0 ? BOTTOM : mk_hi;
+    if(lo < 0) lo = 0;          /* V1SMALL: a field scrolled above the frame (a tall nest in Equation's editor) wrote before the VRAM */
     /* a white halo first: 2 px on the pointed side, 1 px on the flat side */
     for(int r = 0; r < 15; r++) {
         int yy = L + 3 + r, c0 = 15, c1 = -1;
@@ -814,7 +815,10 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
     if(rmark) marker(at_right(361), L, mark_right_fill, false);
 }
 
-/* PERF2: a setup field's typed line (catalog.h) */
+/* PERF2: a setup field's typed line (catalog.h). V1APPS3: field_keep_x > 0: moving left, the
+   line scrolls back while the cursor is left of that x (Graph&Table's rows, as Calculate's line);
+   field_lmark_dx: the ◀'s place right of x0 */
+int field_keep_x, field_lmark_dx = 1;
 void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y0, int y1)
 {
     static expr_t const *last;
@@ -831,10 +835,11 @@ void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y
             m2_clip(-1000, -1000);
             m2_draw(e, x0 - hs, L, c);
             int cx = m2_cursor_x;
-            while(cx > x1 - 18) { hs += 24; cx -= 24; }             /* left of the blue ▶ */
-            while(cx < x0 + 19 && hs > 0) { hs -= 24; cx += 24; }   /* right of the ◀ */
+            while(cx > x1 - (field_keep_x > 0 ? 17 : 18)) { hs += 24; cx -= 24; }             /* left of the blue ▶ */
+            while(cx < (field_keep_x > 0 ? field_keep_x : x0 + 19) && hs > 0) { hs -= 24; cx += 24; }   /* right of the ◀ */
         }
         int most = w + 3 - (room - 18);          /* the end in view, the cursor left of x1 - 18 */
+        if(field_keep_x > 0) most = hs;          /* (V1APPS3: 24 px steps only, measured: the cursor at 340 after 19 digits) */
         if(hs > most) hs = most;
         if(hs < 0) hs = 0;
     }
@@ -849,7 +854,7 @@ void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y
     m2_clip(oy0, oy1);
     m2_clip_x(ox0, ox1);
     mk_lo = y0; mk_hi = y1;
-    if(lmark) marker(x0 + 1, L, mark_left_fill, false);
+    if(lmark) marker(x0 + field_lmark_dx, L, mark_left_fill, false);
     if(rmark) marker(x1 - 16, L, mark_right_fill, false);
     mk_lo = 23; mk_hi = -1;
 }
@@ -2491,25 +2496,32 @@ os_next_t calc_run(void)
             static popitem_t const items[] = { { "m" CH_MUL "n", NULL, 0 }, { "Delete Line", NULL, 0 },
                 { "Delete All", NULL, 0 }, { "Prime Factorization", NULL, 0 }, { "Show Working", NULL, 0 },
                 /* HOMES4: the A-level setups (x_eqx.c) */
-                { "Integration Methods", NULL, 0 }, { "Expansions", NULL, 0 }, { "R Form", NULL, 0 }, { "Show That", NULL, 0 },
-                { "Complex Series", NULL, 0 }, { "CG100+ Help", NULL, 0 } };
-            /* HOMES4: Complex Series in a+bi only */
-            popitem_t it[11];
-            int n = 0;
-            for(int i = 0; i < 11 && os_extras; i++) if(i != 9 || ev_complex == 1) it[n++] = items[i];
+                /* V1SOLVE: Solve a Question (x_eqx.c) after Expansions: every other item keeps its place from the
+                   top (DOWN x5 Integration Methods) and from the bottom (UP UP Show That) */
+                { "Integration Methods", NULL, 0 }, { "Expansions", NULL, 0 }, { "Solve a Question", NULL, 0 },
+                { "R Form", NULL, 0 }, { "Show That", NULL, 0 }, { "Complex Series", NULL, 0 }, { "CG100+ Help", NULL, 0 } };
+            /* HOMES4: Complex Series in a+bi only; c is the item's index in items[] */
+            popitem_t it[12];
+            int n = 0, id[12];
+            for(int i = 0; i < 12 && os_extras; i++) if(i != 10 || ev_complex == 1) { id[n] = i; it[n++] = items[i]; }
             /* NOV1FIX1: the answer the grey row "TOOLS: Working" is under: the list opens on Show Working */
             int at = os_extras && nhist > 0 && hist[menu_entry()].nwork > 0 ? 4 : 0;
             int c = os_extras ? calc_popup_at("Tools", it, n, at) : calc_popup("Tools", items, 4);
-            if(c == n - 1 && os_extras) { help_run(); continue; }
-            if(c == 9 && os_extras) {
+            if(c >= 0 && os_extras) c = id[c];
+            if(c == 11 && os_extras) { help_run(); continue; }
+            if(c == 7 && os_extras) {
+                if(xq_solve(draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
+                continue;
+            }
+            if(c == 10 && os_extras) {
                 expr_t *p = NULL;
                 if(xq_cplx(&p, draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
                 if(p) { if(sel >= 0) sel = -1; m2_insert_expr(&cur, p); m2_free(p); }
                 continue;
             }
-            if(c >= 5 && c <= 8) {
+            if(c >= 5 && c <= 9 && c != 7) {
                 expr_t *p = NULL;
-                if(xq_calc(c - 5, &p, draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
+                if(xq_calc(c - 5 - (c > 7), &p, draw_behind)) { mod = MOD_NONE; hist_save(); return GO_HOME; }
                 if(p) {
                     /* OK on the Result: the answer goes in the line, as Ans would */
                     if(sel >= 0) sel = -1;
@@ -2832,4 +2844,31 @@ bool field_type(cursor_t *c, int k, void (*behind)(void))
     if(os_extras && field_printed && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_SQUARE || k == K_POW) && pn_power_key(c, k == K_SQUARE))
         return true;
     return keypad_type(c, k);
+}
+
+/* V1APPS2: the Memory app's SYSTEM item, Calculate's history there. Its size as
+   OS 02.20 shows it (measured: 44 bytes once Calculate has been open, then 64
+   for "1+2" and 68 for "3x45": 52 + 4 for each thing typed); delete empties it */
+int calc_mem_size(void)
+{
+    if(!line) {
+        line = m2_new(NULL, 0, false);
+        cur.e = line;
+        cur.pos = 0;
+        hist_load();
+    }
+    int n = 44;
+    for(int i = 0; i < nhist; i++) n += 52 + 4 * (hist[i].expr ? hist[i].expr->n : 0);
+    return n;
+}
+void calc_mem_delete(void)
+{
+    if(!line) {
+        line = m2_new(NULL, 0, false);
+        cur.e = line;
+        cur.pos = 0;
+        hist_load();
+    }
+    clear_history();
+    hist_save();
 }

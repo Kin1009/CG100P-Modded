@@ -24,8 +24,10 @@
 #include "catalog_data.h"
 #include "x_formula.h"       /* PFIX4: search by topic opens forms */
 #include "x_eqx.h"
+#include "x_solve.h"
 #include "apps.h"          /* NOV0FIX2: recur_run */
 #include "popup_panel.h"
+#include "onboard.h"         /* V1ONB: the welcome tour */
 #include <string.h>
 
 void (*catalog_behind)(void);
@@ -953,7 +955,7 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
    Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is.
    G3a: SC_TOPIC says where (or gives the fact) like SC_SAY, but is listed with the screens that open, ahead of
    typed commands found only by a keyword (PLAN rule 2: SIGNIFICAN finds Hypothesis Test before binomtest()) */
-enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA, SC_TOPIC };     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA, SC_TOPIC, SC_SOLVE, SC_TOUR };   /* V1ONB: SC_TOUR the welcome tour */     /* V1SOLVE: SC_SOLVE Solve a Question */     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
 typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
 static cat_screen_t const screens[] = {
     /* NOV2FIX3: coordinate geometry (Equation > Lines and Points), first for the question's words */
@@ -1161,6 +1163,14 @@ static cat_screen_t const screens[] = {
       "Used as the class widths differ", "Long tail on the left: negative skew" },
     { "Histogram: number from a to b", "grouped", SC_SAY, 0, 0,
       "= total \xa9 bar squares a to b \xb9 all", "An estimate: exact values unknown" },
+    /* V1SOLVE: Solve a Question, by the words a question has about itself (its type's words are its own search's:
+       catalog_solve_pick); last, so no row before it moves */
+    { "Solve a Question", "question questions exam", SC_SOLVE, 0, 0, 0, 0 },
+    /* V1ONB: the welcome tour again (onboard.c), by its own words only (as Solve a Question: no other
+       row's words find it); last, so no row before it moves. Not "help" or "new" (opt1test's corpus types
+       them, "new" on the way to NEWTON: every list there stays main's), nor "started" (its stem is
+       STARTING's: "starting value"); "getting started" finds it by GETTING */
+    { "Welcome Tour", "welcome tour getting introduction intro onboarding tutorial guide", SC_TOUR, 0, 0, 0, 0 },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
@@ -1204,6 +1214,7 @@ static int topic_score(int s, char const *q)
 static int screen_score1(int s, char const *q)
 {
     if(screens[s].kind == SC_TOPIC) return topic_score(s, q);
+    if(screens[s].kind == SC_SOLVE || screens[s].kind == SC_TOUR) { int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true); return v >= 2 ? 0 : 255; }   /* V1SOLVE: its keys only (SOLVE is solve()'s) */
     /* NOV3FIX3: the name only, never the category after it ("Formula Solver", "Equation") */
     char const *l = screens[s].label, *cat = strstr(l, "  ");
     int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true), w = find_in(l, cat ? (int)(cat - l) : (int)strlen(l), q, false);
@@ -1458,6 +1469,8 @@ static int search_fill(char const *q, uint16_t *found)
     return n;
 }
 
+#define SOLVE0 0xD000                       /* V1SOLVE: found[] holds SOLVE0 + t for Solve a Question's type t */
+static bool solve_pick;                     /* V1SOLVE: catalog_solve_pick's list is drawn */
 static void draw_search(char const *q, uint16_t const *found, int n, int sel, int top)
 {
     if(cat_under || OS_SLOW) {
@@ -1468,10 +1481,11 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
     cat_under = false;
     panel();
     char t[80];
-    snprintf(t, sizeof t, "Search: %s", *q ? q : "type a name or a word");
+    char const *pre = solve_pick ? "Question: " : "Search: ";    /* V1SOLVE */
+    snprintf(t, sizeof t, "%s%s", pre, *q ? q : solve_pick ? "type its words" : "type a name or a word");
     /* NOV0FIX2: a long query scrolls: its end stays in view, the front replaced by dots */
-    for(char const *s = q; *s && os_text_width(OSF_MENU, t) > 290; ) snprintf(t, sizeof t, "Search: " DOTS "%s", ++s);
-    if(*q) for(char *p = t + 8; *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;      /* as the keys print the letters */
+    for(char const *s = q; *s && os_text_width(OSF_MENU, t) > 290; ) snprintf(t, sizeof t, "%s" DOTS "%s", pre, ++s);
+    if(*q) for(char *p = t + strlen(pre); *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;      /* as the keys print the letters */
     int x = put_text(191 - os_text_width(OSF_MENU, t) / 2, 45, OS_BLACK, t);
     if(*q) for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
     if(!n) put_text(TEXT_X, ITEM0, OS_BLACK, "No Match");
@@ -1482,6 +1496,12 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
         else if(i + 1 != sel && k < POP_ROWS - 1) popup_row(y, false, true, false);
         if(k == 0 && !lit) popup_row(y - PITCH, false, true, false);
         if(item >= SCREEN0) snprintf(t, sizeof t, "%s", screens[item - SCREEN0].label);     /* PFIX4 */
+        else if(solve_pick) snprintf(t, sizeof t, "%s", xq_solve_name(item - SOLVE0));    /* V1SOLVE */
+        else if(item >= SOLVE0 && item < SOLVE0 + XS_N) {
+            /* V1SOLVE2: a type of Solve a Question, where nothing else matched */
+            snprintf(t, sizeof t, "%s  Solve a Question", xq_solve_name(item - SOLVE0));
+            if(44 + os_text_width(OSF_MENU, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", xq_solve_name(item - SOLVE0));
+        }
         else if(item >= SETROW0) {
             /* SET2: a setting and where it is ("Theme  System > CG100+"); its name alone when that is too wide */
             snprintf(t, sizeof t, "%s  %s", settings_search_label(item - SETROW0), settings_search_where(item - SETROW0));
@@ -1507,6 +1527,7 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
     dupdate();
 }
 
+static int solve_exact1(int t, char const *q);
 bool catalog_search(cursor_t *c)
 {
     static uint16_t found[CAT_ITEMS + NSCREENS + NSETROWS];
@@ -1531,6 +1552,12 @@ bool catalog_search(cursor_t *c)
                 }
             }
 #endif
+            /* V1SOLVE2: words that name nothing here but a type of Solve a Question (PULLEY, SECTOR, PROJECTILE:
+               No Match before) list that type, every word of the search found in its words; a search that
+               finds anything else is as before */
+            if(!n && strlen(qs) >= 3)
+                for(int s = 0; s < MISS; s++)
+                    for(int t = 0; t < XS_N; t++) if(words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
         }
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
@@ -1550,6 +1577,11 @@ bool catalog_search(cursor_t *c)
     key_wait_release();
     catalog_go_home = false;
     catalog_area_pick = picked >= 0 && nq >= 3 && !strncmp(q, "area", nq < 4 ? (size_t)nq : 4);
+    if(picked >= SOLVE0 && picked < SOLVE0 + XS_N) {    /* V1SOLVE2: a type's setup, BACK to the types */
+        catalog_go_home = xq_solve_at(picked - SOLVE0, catalog_behind);
+        catalog_behind = NULL;
+        return true;
+    }
     if(picked >= SETROW0 && picked < SCREEN0) {    /* SET2: a setting: its list or page, the row lit */
         catalog_go_home = settings_search_open(picked - SETROW0, catalog_behind);
         catalog_behind = NULL;
@@ -1569,6 +1601,8 @@ bool catalog_search(cursor_t *c)
         else if(sc->kind == SC_LINES) catalog_go_home = xq_lines_form();     /* NOV2FIX3 */
         else if(sc->kind == SC_TRIG) catalog_go_home = xq_trig_form();       /* NOV3FIX1 */
         else if(sc->kind == SC_AREA) catalog_go_home = xq_area_form();       /* NOV3FIX3 */
+        else if(sc->kind == SC_SOLVE) catalog_go_home = xq_solve(catalog_behind);     /* V1SOLVE */
+        else if(sc->kind == SC_TOUR) catalog_go_home = onb_run();      /* V1ONB */
         else popup_message3(sc->label, sc->l2, sc->l3, catalog_behind);
         catalog_behind = NULL;
         return true;
@@ -1578,6 +1612,103 @@ bool catalog_search(cursor_t *c)
     hist_use(picked);
     insert_item(c, picked);
     return true;
+}
+
+/* V1SOLVE: Solve a Question's types, by the words of the question (stems, as the search's). Its own list:
+   the main search has one row for it ("Solve a Question"), so no other row of the main search moves */
+static char const *const solve_keys[XS_N] = {
+    [XS_STAT] = "stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing",
+    [XS_TANGENT] = "tangent normal gradient line equation curve point meets",
+    [XS_AREA] = "area areas shaded region enclosed bounded between curve curves line axis under integral",
+    [XS_TRIG] = "trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity",
+    [XS_PFRAC] = "partial fractions fraction express form hence integrate",
+    [XS_BINOM] = "binomial expansion expand ascending powers terms valid validity estimate approximation",
+    [XS_PARTS] = "integrate integration parts integral exact",
+    [XS_SUBST] = "integrate integration substitution substitute use integral exact",
+    [XS_ROOT] = "root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies",
+    [XS_VECT] = "vector vectors points magnitude distance angle triangle area position",
+    [XS_BTEST] = "hypothesis test binomial significance level evidence claim proportion critical region",
+    [XS_NTEST] = "hypothesis test normal mean significance level evidence claim sample",
+    [XS_COND] = "conditional probability given independent events venn both either",
+    [XS_NORMAL] = "normal normally distributed distribution mean standard deviation probability",
+    [XS_SUVAT] = "constant acceleration suvat velocity speed displacement distance time particle",
+    [XS_SLOPE] = "slope inclined plane rough smooth friction coefficient forces incline",
+    [XS_MOMENTS] = "moments moment rod beam plank pivot support supports reaction equilibrium uniform",
+    [XS_PROJ] = "projectile projected ball launched angle horizontal range maximum height",
+    /* V1SOLVE2 */
+    [XS_IMPLICIT] = "implicit implicitly curve dy dx gradient tangent normal stationary point xy",
+    [XS_PARAM] = "parametric parametrically parameter curve dy dx gradient tangent normal stationary point",
+    [XS_RFORM] = "form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha",
+    [XS_TRIANGLE] = "triangle sine cosine rule angle side length area obtuse acute",
+    [XS_SECTOR] = "sector arc circle radians radius segment chord perimeter length area angle",
+    [XS_DE] = "differential equation equations solve separable separating separation variables separate given initially",
+    [XS_RATES] = "connected rate rates change increasing decreasing chain rule volume radius",
+    [XS_MODEL] = "exponential model ln log plot straight line gradient intercept growth decay constants",
+    [XS_BDIST] = "binomial distribution probability find mean variance trials",
+    [XS_CORR] = "correlation coefficient pmcc hypothesis test critical value significance evidence",
+    [XS_VARACC] = "variable acceleration velocity displacement time differentiate integrate particle",
+    [XS_FMA] = "force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass",
+    [XS_CONNECT] = "connected particles pulley string tow bar trailer tension car towing inextensible peg",
+};
+static int solve_score1(int t, char const *q)
+{
+    char const *l = xq_solve_name(t), *k = solve_keys[t];
+    int v = find_in(k, (int)strlen(k), q, true), w = find_in(l, (int)strlen(l), q, false);
+    return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;
+}
+/* V1SOLVE2: HOME's search, where nothing else matched: a type only by its whole words (PULLEY, SECTOR), not
+   by a stem or a word's front (INTEGER is not INTEGRATE) */
+static int solve_exact1(int t, char const *q)
+{
+    char const *k[2] = { solve_keys[t], xq_solve_name(t) };
+    int ql = (int)strlen(q);
+    for(int m = 0; m < 2; m++)
+        for(char const *s = k[m]; *s; ) {
+            if(!word_char(*s)) { s++; continue; }
+            char const *e = s;
+            while(*e && word_char(*e)) e++;
+            if(e - s == ql && same(s, q, ql)) return m ? 0 : 1;
+            s = e;
+        }
+    return 255;
+}
+int catalog_solve_pick(void (*behind)(void), int last)
+{
+    uint16_t found[XS_N];
+    char q[72] = "";
+    int nq = 0, n = 0, sel = 0, top = 0, picked = -1;
+    bool fresh = true;
+    solve_pick = true;
+    catalog_behind = behind;
+    cat_under = true;
+    key_wait_release();
+    while(picked < 0) {
+        if(fresh) {
+            n = 0;
+            sel = top = 0;
+            if(!*q) { for(int t = 0; t < XS_N; t++) found[n++] = (uint16_t)(SOLVE0 + t); sel = last >= 0 && last < XS_N ? last : 0; }
+            else
+                for(int s = 0; s < MISSES * MISS; s++)
+                    for(int t = 0; t < XS_N; t++) if(words_score(solve_score1, t, q) == s) found[n++] = (uint16_t)(SOLVE0 + t);
+            fresh = false;
+        }
+        if(sel < top) top = sel;
+        if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
+        draw_search(q, found, n, sel, top);
+        int k = key_wait(), l = letter_of(k);
+        if(k == K_AC || k == K_BACK || k == K_CATALOG) break;
+        if(k == K_DEL) { if(nq) { q[--nq] = 0; fresh = true; } }
+        else if(k == K_UP) { if(n) sel = (sel + n - 1) % n; }
+        else if(k == K_DOWN) { if(n) sel = (sel + 1) % n; }
+        else if(k == K_PGDOWN) { sel += POP_ROWS; if(sel >= n) sel = n ? n - 1 : 0; }
+        else if(k == K_PGUP) { sel -= POP_ROWS; if(sel < 0) sel = 0; }
+        else if(k == K_OK || k == K_EXE) { if(n) picked = found[sel] - SOLVE0; }
+        else if(l >= 0 && nq < 64) { q[nq++] = (char)('a' + l); q[nq] = 0; fresh = true; }
+        else if(k == K_DOT && nq && nq < 64 && q[nq - 1] != ' ') { q[nq++] = ' '; q[nq] = 0; fresh = true; }
+    }
+    key_wait_release();
+    solve_pick = false;
+    return picked;
 }
 
 bool catalog_run(cursor_t *c, int app)

@@ -27,6 +27,10 @@ int key_wait_timeout(int ms);
 extern bool key_del_repeats;     /* KEYS1 (lib/keys.c): DEL repeats too */
 int key_held_ms(void);
 void key_wait_release(void);
+/* V1OSAPP: as lib/cg.h; SIM_OSAPP=1 stands in for a loader that can hand over (sim.c) */
+#define CG_OSAPP_EXIT (-0x4F)
+bool cg_osapp_available(void);
+bool cg_osapp_request(char const *name);
 bool cg_remote_connected(void);
 bool cg_remote_open(void);
 bool cg_remote_start(void);
@@ -40,4 +44,12 @@ int file_read(char const *name, void *buf, int max);
 int file_read_part(char const *name, int offset, void *buf, int size);
 int file_write(char const *name, void const *data, int size);
 int file_write_part(char const *name, int offset, void const *data, int size, int total);
+int file_write_part_exact(char const *name, int offset, void const *data, int size, int total);/* V1APPS: as lib/cg.h's */
+#define FILE_NAME_MAX 40
+typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; } file_find_t;
+int file_find(char const *pattern, file_find_t *out, int max);
+int file_write_exact(char const *name, void const *data, int size);
+int file_size(char const *name);
+int file_delete(char const *name);
+int file_rename(char const *from, char const *to);      /* V1APPS2: as lib/cg.h's */
 #endif

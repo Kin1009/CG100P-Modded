@@ -1,0 +1,27 @@
+/* V1PWR: CG100+'s power-off outside CG100+ too, through the Casio Unlocked OS
+   image's hook (cu-loader src/blob/hooks.S; hook/offhook.c) */
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+
+/* the payload (offhook_bin.c, built by hook/build.sh) */
+extern uint8_t const offhook_bin[];
+extern uint32_t const offhook_len, offhook_need, offhook_entry;
+
+/* the ids the OS image's hook table has (layout 1, this OS version's), as a
+   mask: 1 << 1 power-off, 1 << 2 start (V1HOOKS); 0 no table. The simulator:
+   SIM_OSHOOK (1 power-off only, as the v1pwr image; 3 both) */
+int oshook_present(void);
+
+/* \\fls0\CUHOOKS.BIN as Power-off Effect wants it: CG100+ or Off (with the
+   extras) the payload with that mode; Casio (or the extras off) no file.
+   V1HOOKS: and as Start in CG100+ wants it: On (with the extras) an entry with
+   id 2, so the image's start hook opens CG100+ at a cold start.
+   Written or deleted only when it differs (the header and its sum), and only
+   when the image has the hook. At start and when the setting changes. */
+void oshook_sync(void);
+
+/* the file's bytes for a mode (1 the picture, 0 black, -1 no power-off entry)
+   and the start entry into buf (oshook_size() bytes, 0: no file); for the tests too */
+int oshook_size(int mode, bool start);
+void oshook_build(uint8_t *buf, int mode, bool start);

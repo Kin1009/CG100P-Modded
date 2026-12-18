@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# ./build.sh <addin-folder> [extra fxsdk args]     e.g. ./build.sh cgos
-# Builds <folder>/<Name>.g3a. Toolchain: $CG100_TOOLCHAIN, else the first of ~/.local/share/cg100-toolchain
-# (tools/get-toolchain.sh), ~/cgdoom-cg100/toolchain, ~/dev/cgdoom-cg100/toolchain.
+# ./build.sh <addin-folder> [extra fxsdk args]     e.g. ./build.sh demo
+# Run on the Threadripper. Builds <folder>/<Name>.g3a.
 set -e
-tc="${CG100_TOOLCHAIN:-}"
-if [ -z "$tc" ]; then
-    for d in "$HOME/.local/share/cg100-toolchain" "$HOME/cgdoom-cg100/toolchain" "$HOME/dev/cgdoom-cg100/toolchain"; do
-        [ -x "$d/bin/fxsdk" ] && { tc=$d; break; }
-    done
-fi
-[ -n "$tc" ] && [ -x "$tc/bin/fxsdk" ] || { echo "No toolchain. Run tools/get-toolchain.sh (Linux x86_64), or build one (README.md) and set CG100_TOOLCHAIN." >&2; exit 1; }
-export PATH="$tc/bin:$PATH"
+# GINT1: CG_TOOLCHAIN picks another toolchain (e.g. ~/dev/cg100/toolchain-gint1);
+# the default is the shared one. A build folder set up for another toolchain
+# is started again (CMake keeps the compiler's path).
+TC=${CG_TOOLCHAIN:-$HOME/dev/cgdoom-cg100/toolchain}
+export PATH=$TC/bin:$PATH
 cd "$(dirname "$0")/${1:?usage: ./build.sh <addin-folder>}"
 shift
+if [ -f build-cg/CMakeCache.txt ] && ! grep -q "$TC/share" build-cg/CMakeCache.txt; then
+    rm -rf build-cg
+fi
+# RIG1: the build id (branch, commit, time) that lib/remote.c answers "ver" with,
+# and that the rig finds in the file as CGBUILD:<id>
+mkdir -p build-cg
+id="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo nogit)-$(git describe --always --dirty --abbrev=7 2>/dev/null || echo 0)-$(date +%m%d-%H%M)"
+echo "#define CG_BUILD \"$id\"" > build-cg/cg_build.h
 fxsdk build-cg "$@"
 ls -la *.g3a

@@ -8,6 +8,9 @@
 #include "theme.h"
 #include "settings.h"
 #include "batt.h"
+#include "oshook.h"
+#include "memory.h"
+#include "onboard.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -24,6 +27,7 @@ int main(void)
     calc_load_settings();
     os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
     settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */
+    oshook_sync();            /* V1PWR: the OS hook's file agrees with Power-off Effect (oshook.c) */
     settings_power_apply();   /* CLK1: Power Mode (Normal: the OS's clock, never touched) */
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
@@ -31,6 +35,7 @@ int main(void)
     batt_start();             /* BAT2: the battery level, before the first screen (batt.c) */
     vars_save_if_dirty();       /* shared variables: loaded here at start */
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
+    onb_first_start();              /* V1ONB: the welcome tour, the first time this CG100+ starts (onboard.c) */
     if(resume < 0) theme_splash();  /* FEMBOY: its line on HOME's status bar until a key (theme.c) */
     while(1) {
         /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by
@@ -45,8 +50,10 @@ int main(void)
             break;
         }
         os_cur_app = app;
+        memory_app_opened(app);         /* V1APPS2: Main Memory's groups for the app */
         os_next_t next = apps[app].run();
         os_cur_app = -1;
+        os_last_app = app;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)
             break;
@@ -55,5 +62,8 @@ int main(void)
                                  battery log, if the file does not have all of it (RAM is lost now) */
     backlight_restore();      /* the OS's own level again */
     cg_quit();
+    /* V1OSAPP: an app CG100+ doesn't build: the loader opens Casio's own once CG100+ has ended (apps.c) */
+    if(os_handoff && cg_osapp_request(os_handoff))
+        rc = CG_OSAPP_EXIT;
     return rc;
 }

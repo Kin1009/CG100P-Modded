@@ -42,6 +42,7 @@ status-bar picture scraped from the OS. Now it shows the OS's own level.
   src    keywait.c, theme.c and main.c are wired to it.
     python3 tests/bat2test.py [-v]"""
 import ctypes
+import glob
 import os
 import re
 import subprocess
@@ -53,7 +54,11 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 CU = os.path.expanduser('~/dev/cu-loader')
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(CU, 'tests'))
+# V1IMP: cu-loader's main has no tests/sh4.py (it is on its boot1 and flash branches): the first cu-loader
+# checkout that has it
+SH4 = next((d for d in [os.path.join(CU, 'tests')] + sorted(glob.glob(os.path.expanduser('~/dev/cu-loader-*/tests')))
+            if os.path.exists(os.path.join(d, 'sh4.py'))), os.path.join(CU, 'tests'))
+sys.path.insert(0, SH4)
 VERB = '-v' in sys.argv
 passed = total = 0
 
@@ -546,7 +551,7 @@ th = open(os.path.join(ROOT, 'cgos', 'src', 'theme.c')).read()
 mn = open(os.path.join(ROOT, 'cgos', 'src', 'main.c')).read()
 case('src: keywait.c: the idle steps read the battery, and the dead off is PowerOff(0)',
      'batt_step();' in kw and 'batt_next()' in kw and 'cg_power_off_with(os_power_off_message())' in kw
-     and 'power_off_quiet = os_extras || off_quiet;' in kw and 'batt_after_on();' in kw)     # BOOT2: the message via os_power_off_message(); BOOT3: never with the extras
+     and 'power_off_quiet = own || off_quiet;' in kw and 'batt_after_on();' in kw)     # BOOT2: the message via os_power_off_message(); BOOT3: never with the extras (V1PWR: unless Power-off Effect Casio)
 case('src: theme.c: every frame and every rect sent puts the icon in',
      th.count('batt_frame();') >= 2 and th.index('batt_frame();') < th.index('if(!theme_cur) { __real_dupdate(); return; }'))
 case('src: main.c reads the level before the first screen', mn.index('batt_start();') < mn.index('home_run()'))

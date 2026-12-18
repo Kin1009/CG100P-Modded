@@ -125,7 +125,7 @@ DDX = 'CATALOG 2 1 SIN XTT RPAR RIGHT 0 EXE'
 RF = 'TOOLS UP UP UP EXE SQRT 3 RIGHT EXE MINUS 3 EXE '                       # Calculate > TOOLS > R Form, a=root 3, b=-3
 G2 = 'SIN XTT RPAR EXE SQRT 3 RIGHT SIN XTT RPAR MINUS 3 COS XTT RPAR PLUS 4 EXE UP TOOLS 8 '   # y1, y2, cursor on y2, Transformation
 PAR = 'UP EXE EXE 3 BACK DOWN 2 PLUS XTT POW 3 RIGHT EXE XTT SQUARE MINUS 1 EXE UP '            # Param row x=2+T^3, y=T^2-1
-GS = 'XTT SIN 4 XTT RPAR EXE NEXTTAB OK TOOLS 2 5 1 EXE 0 EXE 7 DIV 2 EXE'     # Graph Solve > integral, 0 to 3.5
+GS = 'XTT SIN 4 XTT RPAR EXE NEXTTAB OK TOOLS 2 5 1 0 EXE 7 DIV 2 EXE'     # Graph Solve > integral, 0 to 3.5
 D12 = 'DOWN ' * 12
 DE1 = 'UP EXE EXE FRAC 1 PLUS XTT ALPHA MINUS DOWN 4 MINUS XTT SQUARE RIGHT EXE 0 EXE 1 EXE '   # Equation > DE > First Order
 SCREENS = [  # (name, keys, app, angle, vanilla, words drawn, words not drawn)
@@ -147,12 +147,12 @@ SCREENS = [  # (name, keys, app, angle, vanilla, words drawn, words not drawn)
     ('transf default result end rad', G2 + 'NEXTTAB', 'gt', 'rad', False, ['then translation by the vector'], ['Not Found']),
     ('transf tools swap', G2 + 'TOOLS', 'gt', 'deg', False, ['Swap From/To'], []),
     ('transf swapped: the other way', G2 + 'TOOLS 2 NEXTTAB', 'gt', 'deg', False, ['y2 to y1: Not Found. The other way, y1'], []),
-    ('param cartesian result', PAR + 'TOOLS 8 NEXTTAB', 'gt', 'deg', False, [], ['ERROR', "Can't"]),
-    ('param cartesian working', PAR + 'TOOLS 8 NEXTTAB TOOLS EXE', 'gt', 'deg', False, ['Powers 2 and 3: both are T^6'], []),
-    ('param dydx setup', PAR + 'TOOLS 0', 'gt', 'deg', False, ['At T='], []),
-    ('param dydx at T=-2', PAR + 'TOOLS 0 DOWN DOWN MINUS 2 EXE NEXTTAB', 'gt', 'deg', False, ['At T=', 'dy/dx='], ['ERROR']),
-    ('param dydx at T=-2 point', PAR + 'TOOLS 0 DOWN DOWN MINUS 2 EXE NEXTTAB DOWN DOWN DOWN', 'gt', 'deg', False, ['Point'], ['ERROR']),
-    ('param dydx no T', PAR + 'TOOLS 0 NEXTTAB', 'gt', 'deg', False, ['dy/dx='], ['At T=']),
+    ('param cartesian result', PAR + 'TOOLS 7 NEXTTAB', 'gt', 'deg', False, [], ['ERROR', "Can't"]),
+    ('param cartesian working', PAR + 'TOOLS 7 NEXTTAB TOOLS EXE', 'gt', 'deg', False, ['Powers 2 and 3: both are T^6'], []),
+    ('param dydx setup', PAR + 'TOOLS 9', 'gt', 'deg', False, ['At T='], []),
+    ('param dydx at T=-2', PAR + 'TOOLS 9 DOWN DOWN MINUS 2 EXE NEXTTAB', 'gt', 'deg', False, ['At T=', 'dy/dx='], ['ERROR']),
+    ('param dydx at T=-2 point', PAR + 'TOOLS 9 DOWN DOWN MINUS 2 EXE NEXTTAB DOWN DOWN DOWN', 'gt', 'deg', False, ['Point'], ['ERROR']),
+    ('param dydx no T', PAR + 'TOOLS 9 NEXTTAB', 'gt', 'deg', False, ['dy/dx='], ['At T=']),
     ('de first order deg (OCR Y420 Jun22 Q12)', DE1 + 'NEXTTAB DOWN DOWN ', 'equation', 'deg', False, [], [NOTE, 'ERROR']),     # NOV3FIX2: no radians line     # NOV0FIX3: the Working follows the note now
     ('de first order rad', DE1 + 'NEXTTAB ' + D12, 'equation', 'rad', False, [], [NOTE, 'ERROR']),
     ('trace dy/dx deg', 'SETTINGS 5 BACK SIN XTT RPAR EXE NEXTTAB OK TOOLS 3', 'gt', 'deg', False, ['x in radians'], ['=0.0174']),

@@ -45,6 +45,8 @@
    again after a reset (or after the OS restarted on ON) it opens that app, in
    the state it was saved with. */
 int os_cur_app = -1;            /* main.c: the app running, -1 on HOME */
+int os_last_app = -1;           /* V1APPS: main.c: the app opened last (an app keeps its place only if
+                                   it is opened again next, as on the OS) */
 static bool shift_on;
 /* BOOT1: a key handed on: the next key the app gets (BOOT3: the key that
    stopped the power-off picture; KEYS1: one pressed during a capture's box) */
@@ -103,12 +105,15 @@ bool os_off_quiet(void) { return off_quiet; }
 /* BOOT3: with CG100+'s extras the off is CG100+'s own, then the OS's real off
    without its message, over black (Sayer, 9 Dec: "remove our power on screen
    and only have a power off one"):
-   - System > Power Properties > Power-off Animation On (the default):
+   - System > CG100+ > Power-off Effect On (the default; was Power-off Animation):
      boot_off_play (boot.c): the screen cuts to the mark at rest, then a red
      CRT close, to black. SHIFT AC: keys do not stop it (off means off). Auto
      Power Off: any key stops it, the screen comes back and the key does what
      it does, as if the OS's Auto Power Off had not come yet. Off ("power-off
-     can also be disabled ... just instant"): the panel black at once;
+     can also be disabled ... just instant"): the panel black at once. Casio
+     (V1PWR; Sayer, 15 Dec: "Casio's own white off screen ... Hand over to the
+     OS's own off screen, not a redrawn copy"): the OS's own off with its
+     message, PowerOff(1), as with the extras off (below);
    - then the save (it takes a moment, over black);
    - the off is PowerOff(0), the OS's off without its message (BAT2's off for
      dead batteries): its message (PowerOff(1)) clears the OS's screen to white
@@ -166,8 +171,10 @@ static void os_wake_screen(void)
 static bool power_off_quiet;    /* PowerOff without its message (BAT2, BOOT2) */
 bool os_power_off_message(void) { return !power_off_quiet; }
 
-/* BOOT3: System > Power Properties > Power-off Animation (with the extras) */
+/* BOOT3: System > CG100+ > Power-off Effect (with the extras): 1 CG100+, 0 Off,
+   2 Casio (V1PWR) */
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] == 1; }
+static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }
 
 static void power_off(bool autooff)
 {
@@ -175,7 +182,7 @@ static void power_off(bool autooff)
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     uint16_t *keep = malloc(n);
     if(keep) memcpy(keep, gint_vram, n);
-    bool own = os_extras && !off_quiet, anim = own && os_off_anim();
+    bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();
     if(anim) {
         int k = boot_off_play(autooff);
         if(k != -1) {           /* Auto Power Off, stopped by a key */
@@ -189,12 +196,12 @@ static void power_off(bool autooff)
     batlog_off();               /* BATLOG1: the reading just before the off (in the file if it is written now) */
     undim_count();              /* (the off is not dimmed time) */
     if(own && !anim) show_black("off-black");   /* the animation off: black at once */
-    else if(os_extras) memset(gint_vram, 0, n);
+    else if(own || (off_quiet && os_extras)) memset(gint_vram, 0, n);
     vars_resume = os_cur_app;
     vars_idle();                /* the open app's state, then the file if it changed */
     if(off_quiet) vars_save_log();      /* BATLOG1: dead batteries: the log too, before the RAM may go */
     since = false;
-    power_off_quiet = os_extras || off_quiet;
+    power_off_quiet = own || off_quiet;    /* (V1PWR: Casio's is the OS's message) */
     wake_keep = keep;
     wake_shown = false;
     os_hw_wake = os_extras ? os_wake_screen : NULL;
@@ -247,6 +254,7 @@ static void mod_patch(uint16_t *buf, bool get)
         }
 }
 
+bool os_mod_own;                /* V1APPS: the screen draws its own (File Name) */
 static void mod_indicator(void)
 {
     bool changed = false;
@@ -259,7 +267,8 @@ static void mod_indicator(void)
     int m = keypad_mod();               /* 1 SHIFT, 2 ALPHA, 3 A-LOCK, 4 A-LOCK + SHIFT */
     bool keypad = m != mod_before;      /* an editor's line took the key */
     bopti_image_t const *img = NULL;
-    if(shift_on) img = !keypad || m == 1 || m == 4 ? &img_mod_shift : NULL;
+    if(os_mod_own) ;
+    else if(shift_on) img = !keypad || m == 1 || m == 4 ? &img_mod_shift : NULL;
     else if(keypad_clip()) img = &img_mod_clip;
     else if(alpha_on) {
         if(keypad) img = m == 2 ? &img_mod_alpha : m == 3 ? &img_mod_alock : NULL;

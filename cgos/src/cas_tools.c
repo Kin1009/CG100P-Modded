@@ -1556,6 +1556,7 @@ static cx statpts_(cx f, int s)
     if(!sol && !cas_error) sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn (WA1: Degree too, see cas_statpts) */
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
     cx d2 = cas_simplify(cas_diff(d1, s));
+    d2 = cas_quot_tidy(d2, s);                      /* V1SOLVE2: e^(3x-5)(9x²-12x+6)/x⁴, not over x^11 */
     cx pts[8], xs[8];
     int n = 0, nx = 0;
     for(int i = 0; i < c_n(sol) && nx < 5; i++) {

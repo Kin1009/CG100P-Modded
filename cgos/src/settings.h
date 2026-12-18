@@ -60,9 +60,12 @@ enum {
     /* EZ3: Calculate's Settings &gt; Lowercase Letters (on): ALPHA letters drawn as a, b, c (math2d.c
        m2_lower). Last, so a CG100P.CFG from before it reads as before (and gets the default) */
     SI_LOWER,
-    /* BOOT3: System > Power Properties > Power-off Animation (0 Off, 1 On, the
+    /* BOOT3: System > CG100+ > Power-off Effect (was Power-off Animation) (0 Off, 1 On, the
        default): CG100+'s power-off picture (boot.c). Off: the off at once, over
-       black. BOOT2's Boot Screen in the same place (its Off turned the
+       black. V1PWR: 1 reads "CG100+", and 2 "Casio": the OS's own off message
+       (PowerOff(1), as with the extras off); the list shows CG100+, Casio, Off.
+       With the Casio Unlocked OS image's hook (oshook.c) the choice holds when
+       the calculator is switched off outside CG100+ too. BOOT2's Boot Screen in the same place (its Off turned the
        power-off picture off too: it reads as Power-off Animation Off). Appended
        after SI_LOWER: older CG100P.CFG files load */
     SI_OFFANIM,
@@ -76,6 +79,14 @@ enum {
     /* GIAC2: System > CG100+ > giac Digits (0 12, the default; 1 20, 2 30, 3 50, 4 100): the digits of giac(...)'s
        decimals in the Advanced tube of a giac build (advanced.h, adv_digits). Appended: older CG100P.CFG files load */
     SI_GIACDIGITS,
+    /* V1HOOKS: System > CG100+ > Battery Warning (1 On, the default; 0 Off): CG100+'s own
+       "Low Batteries!" when the batteries first read low (batt.c). The OS's refusals and the
+       dead-battery off stay. Appended: older CG100P.CFG files load as On */
+    SI_BATTWARN,
+    /* V1ONB: the welcome tour's version this CG100+ has shown (onboard.h, ONB_VERSION); 0, the factory
+       value, shows it at start. Not a row. Appended: a CG100P.CFG from before it reads 0, so an update
+       from an older CG100+ shows the tour too */
+    SI_WELCOME,
     SI_COUNT
 };
 

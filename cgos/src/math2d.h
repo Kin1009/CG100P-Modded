@@ -107,6 +107,8 @@ bool m2_blink_live(void);               /* a cursor drawn since the last key, st
 void m2_blink_set(bool off);            /* hide (off) or show it, and send the box to the display */
 void m2_blink_key(void);                /* a key goes to the app: the cursor is shown again */
 void m2_blink_drop(void);
+void m2_blink_mark(int x0, int y0, int x1, int y1);   /* V1APPS: a cursor drawn by hand */
+void m2_blink_drawn(void);
 /* ARR1: INS (SHIFT DEL) is armed in Calculate for the next key (Math input, OS 02.20): the
    cursor before an item is drawn as a bar with an arrow IN PLACE of that item (on an empty
    line too; at the end of a line it stays a bar). Only Calculate sets it, for one key. */
@@ -138,6 +140,7 @@ void m2_to_linear(expr_t const *e, char *out, int size);
 extern bool m2_lower;
 uint16_t m2_shown_code(expr_t const *e, int i);
 void m2_to_shown(expr_t const *e, char *out, int size);
+void m2_to_label(expr_t const *e, char *out, int size);     /* V1GRAPH: m2_to_shown with a fraction as a graph label writes it (1⌟x) */
 int m2_shown_letter(int c);
 void m2_set_small(expr_t *e);                   /* UX4: all of it in the small size */
 /* NOV0FIX1: set while a CG+ setup field drawn wholly small is measured or drawn: its own

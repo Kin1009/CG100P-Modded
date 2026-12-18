@@ -25,6 +25,16 @@
 bool cg_init(void);
 /* BOOT1: the loader started this add-in at power-on (its info list, tag 0x20) */
 bool cg_power_on_start(void);
+/* V1OSAPP: hand over to one of Casio's own apps when this add-in ends (cu-loader v1osapp).
+   cg_osapp_available(): the loader can (its info list has tag 0x21). cg_osapp_request(name):
+   writes the app's name as the OS's own app table spells it ("@SSHEET", "@PYTHON", ...: '@',
+   then A-Z, 0-9 or '-', at most 15 characters) where the loader reads it; return CG_OSAPP_EXIT
+   from main() after it, and Casio's HOME opens that app as if EXE was pressed on it (HOME's own
+   checks included). HOME then TOOLS comes back to this add-in. false: it can't (an
+   older loader, or a bad name): show how to do it by hand instead. */
+#define CG_OSAPP_EXIT (-0x4F)   /* gint returns main()'s value as an int8_t */
+bool cg_osapp_available(void);
+bool cg_osapp_request(char const *name);
 /* Set true before cg_init() to list each start-up step on screen: if the
    add-in dies while starting, the last line names the step. */
 extern bool cg_trace;
@@ -210,18 +220,32 @@ int file_read_part(char const *name, int offset, void *buf, int size);
    lists add-ins. Returns how many were written to out, or an error. */
 typedef struct { char name[16]; uint32_t size; } file_entry_t;
 int file_list(char const *pattern, file_entry_t *out, int max);
+/* V1APPS: every entry matching a pattern ("*", "DATA\\*"), folders included and of
+   any size, in the OS's order; names up to FILE_NAME_MAX characters (longer ones
+   are left out). Returns how many were written to out, or an error. */
+#define FILE_NAME_MAX 40
+typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; } file_find_t;
+int file_find(char const *pattern, file_find_t *out, int max);
+/* V1APPS: file_write with exactly size bytes (no pad byte for an odd size), for
+   files read by other programs (CSV) */
+int file_write_exact(char const *name, void const *data, int size);
 /* Creates or replaces the file. Sizes are rounded up to an even number of
    bytes (an OS limit). Returns 0 or an error. */
 int file_write(char const *name, void const *data, int size);
 /* A big file in parts: offset 0 first (creates it with size total), then the
    rest in order; even part sizes except the last. Use for files over ~64 KB. */
 int file_write_part(char const *name, int offset, void const *data, int size, int total);
+/* V1APPS2: the same with exactly total bytes (no pad byte; parts even but the last),
+   for a big file read by other programs (CSV) */
+int file_write_part_exact(char const *name, int offset, void const *data, int size, int total);
 /* Size in bytes, or an error. */
 int file_size(char const *name);
 int file_delete(char const *name);
-/* KEYS1: a folder in the root (fine if it is there already); names may then be
-   "FOLDER\\NAME.EXT" (one level) */
+/* KEYS1: a folder (fine if it is there already); names may then be
+   "FOLDER\\NAME.EXT". V1APPS2: folders up to three deep ("A\\B\\C\\NAME.EXT") */
 int file_mkdir(char const *name);
+/* V1APPS2: a folder or file renamed ("DATA" to "OLD", "A\\B" to "A\\C"); 0 or an error */
+int file_rename(char const *from, char const *to);
 /* RIG1: true while the rig replays keys over the cable: writes and deletes do
    nothing and return 0 (lib/remote.c "sandbox"; a restart ends it) */
 extern bool cg_files_sandbox;
@@ -255,7 +279,12 @@ cg_protect_t cg_protect_info(void);
 #if defined(GINT_CU) && GINT_CU >= 1
 #include <gint/cu.h>
 #endif
-#if defined(GINT_CU_FLASH)
+#if defined(GINT_CU_FLASH) && defined(CG_GIAC) && CG_GIAC
+/* V1GIAC: a giac build (~4.6 MB) is over the loader's RAM limit, so it only ever runs from flash
+   (a loader without flash mode refuses it: "It's too big"). lib/tlb (CGDoom's, GPL-2.0) is then
+   not in the build at all (lib/cg100.cmake), which keeps the GPL-3 giac binary clear of it. */
+static inline bool cg_flash_mode(void) { return true; }
+#elif defined(GINT_CU_FLASH)
 static inline bool cg_flash_mode(void) { return gint_cu_flash_pages != 0; }
 #else
 static inline bool cg_flash_mode(void) { return false; }

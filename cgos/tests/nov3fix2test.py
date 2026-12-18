@@ -133,7 +133,7 @@ CASES = [
     ('paramdiff(cos T, sin T) in Degree: no radians line', S('gradient of c') + 'EXE COS ALPHA DIV RPAR COMMA SIN ALPHA DIV RPAR EXE', False,
      ['TOOLS: Working'], [RADS, 'ERROR'], [], []),
     # Q10a
-    ('Q10a diff(tan x, x): 1/cos(x)^2, no radians line', Q10, False, ['(1)' + FR + '(cos(' + X + ')' + SQ + ')', 'TOOLS: Working'], [RADS], [], []),
+    ('Q10a diff(tan x, x): sec(x)^2 (V1TRIG: the printed form, was 1/cos(x)^2), no radians line', Q10, False, ['sec(' + X + ')' + SQ, 'TOOLS: Working'], [RADS, '(1)' + FR + '(cos('], [], []),
     ('Q10a [W]: tan=sin/cos, quotient rule, sin^2+cos^2, = sec^2(x)', Q10 + W, False, [], [], TAN_LINES, ['Standard result', RADS]),
     ('Q10a Show That: Shown', SHOW, False, ['Shown'], ['Not Equal'], [], []),
     ('Q10a Show That [W]: the quotient rule lines, ends = sec^2(x), As required', SHOW + W, False, [], [], TAN_LINES + ['As required'],

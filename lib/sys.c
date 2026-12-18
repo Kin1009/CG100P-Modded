@@ -252,9 +252,10 @@ void cg_update_rect(int x0, int y0, int x1, int y1)
 
 size_t cg_ram_free(void)
 {
-    static char const *const arenas[] = { "_uram", "_ld1" };
+    /* V1HW: the loader's areas and, after gint-cu's user RAM move, the old user RAM (_ld1.._ld3, REPORT-v1hw.md) */
+    static char const *const arenas[] = { "_uram", "_ld1", "_ld2", "_ld3" };
     size_t total = 0;
-    for(int i = 0; i < 2; i++) {
+    for(int i = 0; i < 4; i++) {
         kmalloc_arena_t *a = kmalloc_get_arena(arenas[i]);
         if(!a)
             continue;
@@ -270,19 +271,49 @@ size_t cg_ram_free(void)
    the loader started this add-in at power-on (cu-loader, "Start in CG100+").
    Anything odd (no list, not in RAM, no end in 16 pairs): no. */
 extern uint32_t *gint_load_info;
-bool cg_power_on_start(void)
+/* the value of one tag, or 0 */
+static uint32_t load_info_tag(uint32_t tag)
 {
     uintptr_t a = (uintptr_t)gint_load_info;
     if(!a || (a & 3) || a < 0x8C000000u || a > 0x8CFFFF80u)
-        return false;
+        return 0;
     uint32_t const *p = gint_load_info;
     for(int i = 0; i < 16; i++, p += 2) {
         if(p[0] == 0)
-            return false;
-        if(p[0] == 0x20)
-            return p[1] == 1;
+            return 0;
+        if(p[0] == tag)
+            return p[1];
     }
-    return false;
+    return 0;
+}
+bool cg_power_on_start(void)
+{
+    return load_info_tag(0x20) == 1;
+}
+
+/* V1OSAPP: tag 0x21 is the address of the loader's 16-byte request (in its own RAM, P1) */
+static char *osapp_slot(void)
+{
+    uint32_t a = load_info_tag(0x21);
+    if(!a || (a & 3) || a < 0x8C000000u || a > 0x8CFFFFF0u)
+        return NULL;
+    return (char *)(uintptr_t)a;
+}
+bool cg_osapp_available(void)
+{
+    return osapp_slot() != NULL;
+}
+bool cg_osapp_request(char const *name)
+{
+    char *s = osapp_slot();
+    int n = name ? (int)strlen(name) : 0;
+    if(!s || n < 2 || n > 15 || name[0] != '@')
+        return false;
+    for(int i = 1; i < n; i++)
+        if(!((name[i] >= 'A' && name[i] <= 'Z') || (name[i] >= '0' && name[i] <= '9') || name[i] == '-'))
+            return false;
+    memcpy(s, name, n + 1);
+    return true;
 }
 
 /* fxlibc leaves %f/%e/%g out of printf unless asked (it saves space) */

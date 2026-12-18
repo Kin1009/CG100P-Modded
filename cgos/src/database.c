@@ -1,0 +1,144 @@
+/* CG100+ (V1DB): the Database app (HOME's G), as OS 02.20 draws it, and its
+   "My files" (CG100+'s own, with + on: people's files, cudb.c).
+
+   Measured on the fx-CG100 emulator with Casio's own OS 02.20 (tests/v1db_ref):
+   - The menu: the empty status bar; "Database" in blue (y 23-47); rows of 48 px
+     from y 48: Periodic Table, Fundamental Physical Constants (two lines), each
+     with its icon and a chevron; the lit row black. OK or RIGHT opens a row,
+     BACK and HOME go to HOME. The pictures are the OS's own (assets/db).
+   - Periodic Table and Physical Constants: dbtable.c / dbconst.c.
+   The element and constant data are read from the OS itself, as its fonts are
+   (db_os.c): nothing of Casio's is in CG100+. */
+#include "os.h"
+#include "osfont.h"
+#include "theme.h"
+#include "db_assets.h"
+#include "database.h"
+#include "cudb.h"
+#include <string.h>
+
+extern bopti_image_t img_sys_status;
+bool cudb_run(void);
+
+/* a picture (or rows sy .. sy + h - 1 of it) at frame (x, y) */
+void db_blit(int id, int x, int y, int sy, int h)
+{
+    int w, ih;
+    uint16_t const *p = db_img(id, &w, &ih);
+    if(!p) return;
+    if(h < 0 || sy + h > ih) h = ih - sy;
+    for(int r = 0; r < h; r++) {
+        int yy = FR_Y + y + r;
+        if(yy < 0 || yy >= DHEIGHT) continue;
+        uint16_t const *s = p + (sy + r) * w;
+        uint16_t *d = gint_vram + DWIDTH * yy + FR_X + x;
+        int n = w;
+        if(FR_X + x + n > DWIDTH) n = DWIDTH - FR_X - x;
+        /* (magenta: the panel's round corners, where the screen behind shows) */
+        for(int c = 0; c < n; c++) if(s[c] != 0xF81F) d[c] = s[c];
+    }
+}
+
+/* the part (sx, sy) w x h of a picture at frame (x, y) */
+void db_blit_rect(int id, int x, int y, int sx, int sy, int w, int h)
+{
+    int iw, ih;
+    uint16_t const *p = db_img(id, &iw, &ih);
+    if(!p || sx < 0 || sy < 0 || sx + w > iw || sy + h > ih) return;
+    for(int r = 0; r < h; r++) {
+        int yy = FR_Y + y + r;
+        if(yy < 0 || yy >= DHEIGHT) continue;
+        uint16_t const *s = p + (sy + r) * iw + sx;
+        uint16_t *d = gint_vram + DWIDTH * yy + FR_X + x;
+        for(int c = 0; c < w && FR_X + x + c < DWIDTH; c++) if(s[c] != 0xF81F) d[c] = s[c];
+    }
+}
+
+/* the status bar (System's), with text in white after the battery */
+void db_status(char const *text)
+{
+    os_status(&img_sys_status);
+    if(text && text[0]) {
+        /* cut to the bar */
+        char t[80];
+        int n = 0, w = 0;
+        while(text[n] && n < (int)sizeof t - 1) {
+            int k = cudb_char_len(text + n);
+            char one[3] = { text[n], k > 1 ? text[n + 1] : 0, 0 };
+            int cw = os_text_width(OSF_MENU, one);
+            if(40 + w + cw > at_right(380)) break;
+            w += cw;
+            n += k;
+        }
+        memcpy(t, text, n);
+        t[n] = 0;
+        os_text(FR_X + 39, FR_Y + 3, OSF_MENU, OS_WHITE, t);
+    }
+}
+
+//--- The menu ------------------------------------------------------------------------
+
+static int menu_sel;
+
+/* My files' row: as the OS's rows (icon at x 4, the label at x 36, the chevron) */
+static void my_files_row(int y, bool lit)
+{
+    uint16_t fg = lit ? OS_WHITE : OS_BLACK;
+    if(lit) {
+        drect(FR_X, FR_Y + y, FR_X + at_right(379), FR_Y + y + 47, OS_BLACK);
+        theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(379), FR_Y + y + 47);
+    }
+    /* a folder, 20 x 16, in the icons' blue */
+    static char const *const art[16] = {
+        " #######            ", "#.......#           ", "#........##########.", "#bbbbbbbbbbbbbbbbbb#",
+        "#b................b#", "#b................b#", "#b................b#", "#b................b#",
+        "#b................b#", "#b................b#", "#b................b#", "#b................b#",
+        "#b................b#", "#bbbbbbbbbbbbbbbbbb#", "####################", "                    " };
+    for(int r = 0; r < 16; r++) for(int c = 0; c < 20 && art[r][c]; c++) {
+        char k = art[r][c];
+        uint16_t col = k == '#' ? fg : k == 'b' ? (lit ? 0x7d7f : 0x001f) : k == '.' ? (lit ? OS_BLACK : OS_WHITE) : 0;
+        if(k != ' ') dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, col);
+    }
+    os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, "My files");
+    /* the chevron: the OS's, from row 1 of the picture (the same place in every row) */
+    int w, h;
+    uint16_t const *p = db_img(DBI_ROWS, &w, &h);
+    if(p) {
+        int src = lit ? 48 : 96;          /* row 0 lit / row 1 unlit */
+        for(int r = 0; r < 48; r++) for(int c = 352; c < 384; c++)
+            gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + at_right(c)] = p[(src + r) * w + c];
+    }
+}
+
+static void draw_menu(void)
+{
+    os_clear();
+    os_status(&img_sys_status);
+    db_blit(DBI_TITLE, 0, 23, 0, -1);
+    for(int i = 0; i < 2; i++) db_blit(DBI_ROWS, 0, 48 + 48 * i, 96 * i + 48 * (menu_sel == i), 48);
+    if(os_extras) my_files_row(144, menu_sel == 2);
+}
+
+os_next_t db_run(void)
+{
+    key_wait_release();
+    menu_sel = 0;
+    bool home = false;
+    while(!home) {
+        int n = os_extras ? 3 : 2;
+        draw_menu();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME || k == K_BACK) break;
+        if(k == K_UP) menu_sel = (menu_sel + n - 1) % n;
+        if(k == K_DOWN) menu_sel = (menu_sel + 1) % n;
+        if(k == K_OK || k == K_RIGHT || k == K_EXE) {
+            if(menu_sel == 0) home = db_table_run();
+            else if(menu_sel == 1) home = db_const_run();
+            else home = cudb_run();
+            key_wait_release();
+        }
+    }
+    db_img_free();
+    return GO_HOME;
+}

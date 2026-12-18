@@ -41,6 +41,9 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w);
    Catalog's. Set catalog_behind first. False if nothing was inserted. */
 bool catalog_search(cursor_t *c);
 extern bool catalog_go_home;
+/* V1SOLVE: Solve a Question's types (x_solve.h) in the search's look, found by the question's words
+   (all of them, in order, before a letter is typed); last: the row lit first. The type, or -1 (AC, BACK) */
+int catalog_solve_pick(void (*behind)(void), int last);
 extern bool catalog_solid_edge;     /* BASEN1: set by Base-N round catalog_run: the panel's bottom right edge drawn solid */
 extern bool catalog_area_pick;      /* NOV1FIX3: the last pick came from an "area" search */
 extern bool catalog_fields;         /* UX8: set while a setup field searches (no screens are offered) */
@@ -56,6 +59,7 @@ bool field_type(cursor_t *c, int k, void (*behind)(void));
    rows y0..y1: it scrolls sideways to keep the cursor in view (24 px at a time, as Calculate's
    line) with Calculate's blue ◀ ▶ where there is more, and never draws outside the field */
 void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y0, int y1);
+extern int field_keep_x, field_lmark_dx;      /* V1APPS3 (calc.c) */
 /* UX8: a key that opens a popup in a field (CATALOG, VARIABLE): on a lit field that is
    not being typed in, it starts the typing as a typed key does */
 bool field_popup_key(int k);
