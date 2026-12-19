@@ -141,7 +141,8 @@ uint8_t const *vars_hist(uint32_t *len);
    it at its defaults). */
 enum { VA_APP_EQ, VA_APP_SOLVER, VA_APP_RECUR, VA_APP_DIST, VA_APP_NUMINEQ, VA_APP_STAT,
        VA_APP_XFORM, VA_APP_XFB, VA_APP_STATT, VA_APP_STATV /* ST3: fn_stat.c */, VA_APP_XEQX /* UX8: x_eqx.c shared f(x) */,
-       VA_APP_DB /* V1DB: dbconst.c */, VA_APPS = 16 };
+       VA_APP_DB /* V1DB: dbconst.c */,
+       VA_APP_SHEET = 14 /* V101SHEET: sheet.c (14: clear of other 1.0.1 jobs' next numbers) */, VA_APPS = 16 };
 void vars_set_app(int app, uint8_t const *d, uint32_t len);     /* NULL or 0: none */
 uint8_t const *vars_app(int app, uint32_t *len);
 void vars_clear_apps(void);

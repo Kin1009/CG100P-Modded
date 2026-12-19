@@ -240,6 +240,7 @@ extern bopti_image_t const *popup_fn_icon;
 /* Number entry dialog; e is edited in place (first: a key already typed, or -1); true on EXE */
 struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
+extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */
 os_next_t calc_run(void);
 /* CG100+: Calculate's search (SHIFT CATALOG) over the screen behind() draws, from HOME. True: the pick

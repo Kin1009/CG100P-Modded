@@ -50,7 +50,6 @@ STUB(db_run, 11)
 STUB(basen_run, 13)
 STUB(memory_run, 17)
 STUB(exam_run, 19)
-STUB(sheet_run, 10)             /* v101sheet builds it (1.0.1) */
 STUB(probsim_run, 16)           /* v101probsim builds it (1.0.1) */
 LATER(conic_run, 7)
 LATER(g3d_run, 8)
