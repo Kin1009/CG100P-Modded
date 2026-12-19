@@ -1,12 +1,12 @@
 /* cg: files.
 
-   Every OS file call runs inside one gint_world_switch(), followed by the
-   UTLB repair (tlb/). Paths and data handed to the OS live in P1 memory
+   Every OS file call runs inside one gint_world_switch() (the code pages
+   stay mapped meanwhile: codemap.h). Paths and data handed to the OS live in P1 memory
    (0x8C......): the "_ld1" heap that MPM announces. A caller's buffer that is
    somewhere else is copied through a P1 bounce buffer. The approach is
    CGDoom's (src/gint/files.c), reduced to whole-file reads and writes. */
 #include "cg.h"
-#include "tlb/tlb.h"
+#include "codemap.h"
 
 #include <gint/bfile.h>
 #include <gint/gint.h>
@@ -122,18 +122,17 @@ static bool valid_path(char const *name, bool folder)
 static bool valid_name(char const *name) { return valid_path(name, false); }
 static bool valid_folder(char const *name) { return valid_path(name, true); }
 
+/* BFile_Write in pieces of at most WRITE_CHUNK bytes. A piece counts as written when the OS answers
+   its length or the file's new offset (the two file systems answer differently). V101TLB: written
+   afresh (the earlier copy followed CGDoom's code). */
 static int write_all(int fd, uint8_t const *data, int size)
 {
-    int pos = 0;
-    while(pos < size) {
-        int chunk = size - pos;
-        if(chunk > WRITE_CHUNK)
-            chunk = WRITE_CHUNK;
-        int rc = BFile_Write(fd, data + pos, chunk);
-        /* Bytes written, or the new offset, depending on the file system */
-        if(rc != chunk && rc != pos + chunk)
-            return (rc < 0) ? rc : -1;
-        pos += chunk;
+    for(int done = 0; done < size; ) {
+        int n = size - done < WRITE_CHUNK ? size - done : WRITE_CHUNK;
+        int rc = BFile_Write(fd, data + done, n);
+        if(rc < 0) return rc;
+        if(rc != n && rc != done + n) return -1;
+        done += n;
     }
     return 0;
 }
@@ -314,9 +313,10 @@ static void os_call(job_t *job)
 #if defined(GINT_CU) && GINT_CU >= 1
     uint64_t t0 = cu_clock_us();    /* GINT1: each OS call goes in the crash log */
 #endif
+#ifdef CG_CODEMAP_TEST
+    cg_codemap_test();      /* tests only: the OS call runs with none of the code mapped */
+#endif
     gint_world_switch(GINT_CALL(os_job, (void *)job));
-    if(!cg_flash_mode())        /* FLASH1 */
-        gtlb_repair();
     g_os_calls++;
 #if defined(GINT_CU) && GINT_CU >= 1
     cu_log("file op %d: %d, %u us", job->op, job->result, (unsigned)(cu_clock_us() - t0));
@@ -562,17 +562,15 @@ int save_read(char const *name, void *out, int max)
 
 cg_protect_t cg_protect_info(void)
 {
-    if(cg_flash_mode())                     /* V1GIAC: no lib/tlb pinning from flash */
-        return (cg_protect_t){ .os_calls = g_os_calls };
-    cg_protect_t p = {
-        .pages = gtlb_stats.pages,
-        .pinned = gtlb_stats.pinned,
-        .repairs = gtlb_stats.repairs,
-        .misses = (int)*gtlb_stats.misses,
+    /* V101TLB: nothing is pinned or repaired any more: the pages are mapped on demand
+       (codemap.h; from flash, by the loader) */
+    cg_codemap_stats_t s = cg_codemap_stats();
+    return (cg_protect_t){
+        .pages = s.pages,
+        .misses = (int)s.misses,
         .os_calls = g_os_calls,
-        .safe_start = gtlb_stats.safe,
+        .safe_start = s.pages && !s.os_side,
     };
-    return p;
 }
 
 /* The storage files matching a pattern such as "*.g3a" (folders and files
