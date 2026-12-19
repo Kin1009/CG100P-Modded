@@ -1,6 +1,6 @@
 /* cg: start-up, clock, memory. */
 #include "cg.h"
-#include "tlb/tlb.h"
+#include "codemap.h"
 #include "clock.h"
 
 #include <gint/clock.h>
@@ -67,20 +67,23 @@ static bool supported(void)
         || (!memcmp(v, "02.00.0000", 10) && api == 2);
 }
 
-/* Linker symbols (gint's fxcg50.ld): the sections copied out of the image.
-   The furthest end is the end of the binary. */
+/* gint's fxcg50.ld names where each part of the image starts (the code at 0x00300000, then the load
+   addresses of .data, .ilram and .xyram) and how long it is. The image is as long as the part that ends
+   last. V101TLB: written afresh (the earlier copy followed CGDoom's code). */
 extern char srom[], ldata[], sdata[], lilram[], silram[], lxyram[], sxyram[];
 
 uint32_t cg_image_size(void)
 {
-    uintptr_t end = 0x00300000u + (uintptr_t)srom, e;
-    e = (uintptr_t)ldata + (uintptr_t)sdata;
-    if(e > end) end = e;
-    e = (uintptr_t)lilram + (uintptr_t)silram;
-    if(e > end) end = e;
-    e = (uintptr_t)lxyram + (uintptr_t)sxyram;
-    if(e > end) end = e;
-    return end - 0x00300000u;
+    uintptr_t const part[4][2] = {
+        { 0x00300000u, (uintptr_t)srom },
+        { (uintptr_t)ldata, (uintptr_t)sdata },
+        { (uintptr_t)lilram, (uintptr_t)silram },
+        { (uintptr_t)lxyram, (uintptr_t)sxyram },
+    };
+    uintptr_t top = 0x00300000u;
+    for(int i = 0; i < 4; i++)
+        if(part[i][0] + part[i][1] > top) top = part[i][0] + part[i][1];
+    return (uint32_t)(top - 0x00300000u);
 }
 
 /* 250 Hz unless cg_tick_ms() changed it. Also watches the kill chord, so it works inside an endless loop:
@@ -291,30 +294,6 @@ bool cg_power_on_start(void)
     return load_info_tag(0x20) == 1;
 }
 
-/* V1OSAPP: tag 0x21 is the address of the loader's 16-byte request (in its own RAM, P1) */
-static char *osapp_slot(void)
-{
-    uint32_t a = load_info_tag(0x21);
-    if(!a || (a & 3) || a < 0x8C000000u || a > 0x8CFFFFF0u)
-        return NULL;
-    return (char *)(uintptr_t)a;
-}
-bool cg_osapp_available(void)
-{
-    return osapp_slot() != NULL;
-}
-bool cg_osapp_request(char const *name)
-{
-    char *s = osapp_slot();
-    int n = name ? (int)strlen(name) : 0;
-    if(!s || n < 2 || n > 15 || name[0] != '@')
-        return false;
-    for(int i = 1; i < n; i++)
-        if(!((name[i] >= 'A' && name[i] <= 'Z') || (name[i] >= '0' && name[i] <= '9') || name[i] == '-'))
-            return false;
-    memcpy(s, name, n + 1);
-    return true;
-}
 
 /* fxlibc leaves %f/%e/%g out of printf unless asked (it saves space) */
 extern void __printf_enable_fp(void);
@@ -347,8 +326,12 @@ bool cg_init(void)
     if(!safe)
         cg_clock_init();
     trace(2, safe ? "protecting code pages (safe start)" : "protecting code pages");
-    if(!cg_flash_mode())        /* FLASH1: run from flash, gint maps the pages: no snapshot, no pinning */
-        gtlb_init(safe, cg_image_size());
+    /* V101TLB: the code's pages stay mapped while the OS runs (codemap.h; from flash the loader
+       does it). A safe start keeps the OS's own exception table. */
+    cg_codemap_init(safe, cg_image_size());
+#ifdef CG_CODEMAP_TEST
+    cg_codemap_test();
+#endif
     trace(3, "starting the clock");
 
     g_ms = 0;
@@ -407,6 +390,5 @@ static void cg_unprotect(void)
 {
     g_abort_armed = false;
     cg_clock_os();          /* CLK1: (gint's CPG driver also restores it as it leaves) */
-    if(!cg_flash_mode())
-        gtlb_quit();
+    cg_codemap_quit();      /* V101TLB: the loader's page map and the OS's exception table back */
 }

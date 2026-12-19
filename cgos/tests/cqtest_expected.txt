@@ -3,51 +3,51 @@
 No Real Roots | note: +2 complex roots (Complex Mode: a+bi) | Quadratic formula | b\xe5\xc2-4ac= (-16)
 {1,2,3} | = [1,2,3] | Factorise: (((-1)+x)*((-2)+x)*((-3)+x))==0
 {\x871,1} | = [(-1),1] | Factorise: ((((-1)+x)**2)*(1+x))==0
-{\x872,\x871,1,2} | = [(-2),(-1),1,2] | Let U = (x**2) | A quadratic in U: (4+((-5)*U)+(U**2))==0 | Factorise: (((-1)+U)*((-4)+U))==0
-{\x872,2} | = [(-2),2] | note: +2 complex roots (Complex Mode: a+bi) | Let U = (x**2) | A quadratic in U: ((-4)+((-3)*U)+(U**2))==0 | Factorise: ((1+U)*((-4)+U))==0
+{\x872,\x871,1,2} | = [(-2),(-1),1,2] | Let U = (x**2) | A quadratic in U: (4+((-5)*U)+(U**2))==0 | Factorise: (((-1)+U)*((-4)+U))==0 | U=1 or U=4 | \x90\xe5\xc2=1, so \x90=\x871 or \x90=1 | \x90\xe5\xc2=4, so \x90=\x872 or \x90=2 | Solutions: \x90=\x872 or \x90=\x871 or \x90=1 or \x90=2
+{\x872,2} | = [(-2),2] | note: +2 complex roots (Complex Mode: a+bi) | Let U = (x**2) | A quadratic in U: ((-4)+((-3)*U)+(U**2))==0 | Factorise: ((1+U)*((-4)+U))==0 | U=\x871 or U=4 | \x90\xe5\xc2=\x871 has no solution: \x90\xe5\xc2\x120 | \x90\xe5\xc2=4, so \x90=\x872 or \x90=2 | Solutions: \x90=\x872 or \x90=2
 {\x873,\x87(1)\xb9(2),2} | = [(-3),(-1/2),2] | Factorise: ((1+(2*x))*((-2)+x)*(3+x))==0
-{(3,2)} | = [(2**(1/3))] | note: +2 complex roots (Complex Mode: a+bi)
-{\x870.6823278038} | = [(-0.68232780382801939)] | note: +2 complex roots (Complex Mode: a+bi)
-{(7)\xb9(2)} | = [(7/2)]
-{(1-\x86(5))\xb9(2),(1+\x86(5))\xb9(2)} | = [((1/2)+((-1/2)*(5**(1/2)))),((1/2)+((1/2)*(5**(1/2))))]
-{\x872,3} | = [(-2),3]
-No Solution
-{ln(2),ln(3)} | = [log(2),log(3)] | Let U = (E**x) | A quadratic in U: (6+((-5)*U)+(U**2))==0 | Factorise: (((-2)+U)*((-3)+U))==0 | U = [2,3] | Then each U = (E**x)
-{ln(5)} | = [log(5)] | Take ln of both sides: x==log(5)
-{(ln(20))\xb9(ln(3))} | = [((2*log(2)*(log(3)**(-1)))+((log(3)**(-1))*log(5)))] | Take ln of both sides: (x*log(3))==((2*log(2))+log(5))
-{0,2} | = [0,2] | Let U = (2**x) | A quadratic in U: (4+((-5)*U)+(U**2))==0 | Factorise: (((-1)+U)*((-4)+U))==0 | U = [1,4] | Then each U = (2**x)
-{ln(3)} | = [log(3)] | Let U = (E**x) | A quadratic in U: ((-3)+((-2)*U)+(U**2))==0 | Factorise: ((1+U)*((-3)+U))==0 | U = [(-1),3] | Then each U = (E**x)
-{3} | = [3] | k ln a = ln a^k, then ln a + ln b = ln ab | Combine the logs: log((((-1/6)*x)+((1/6)*(x**2))))==0 | Undo ln: (((-1/6)*x)+((1/6)*(x**2)))==1 | Rejected (undefined): x==(-2) | ln of 0 or a negative there: x<=0
-{(\x871+e\xe5\xc3)\xb9(2)} | = [((-1/2)+((1/2)*(E**3)))] | Undo the log: (1+(2*x))==(E**3)
-{3} | = [3] | k ln a = ln a^k, then ln a + ln b = ln ab | Combine the logs: log(((x**2)*((6+x)**(-1))))==0 | Undo ln: ((x**2)*((6+x)**(-1)))==1 | Rejected (undefined): x==(-2) | ln of 0 or a negative there: x<=0
-{2} | = [2] | Found by a sign change search, then checked exactly
+{(3,2)} | = [(2**(1/3))] | note: +2 complex roots (Complex Mode: a+bi) | Power on its own: (x**3)==2 | Take the root: \x90=(3,2) | Exactly one solution: \x90=(3,2)
+{\x870.6823278038} | = [(-0.68232780382801939)] | note: +2 complex roots (Complex Mode: a+bi) | No exact method: found numerically
+{(7)\xb9(2)} | = [(7/2)] | Multiply both sides by ((-2)+x) | (1+x)==((-6)+(3*x)) | \x90=(7)\xb9(2) | Exactly one solution: \x90=(7)\xb9(2)
+{(1-\x86(5))\xb9(2),(1+\x86(5))\xb9(2)} | = [((1/2)+((-1/2)*(5**(1/2)))),((1/2)+((1/2)*(5**(1/2))))] | Multiply both sides by (x*(1+x)) | (1+(2*x))==(x+(x**2)) | ((-1)+((-1)*x)+(x**2))==0 | Quadratic formula | b\xe5\xc2-4ac= 5 | \x90=(1-\x86(5))\xb9(2) or \x90=(1+\x86(5))\xb9(2) | Solutions: \x90=(1-\x86(5))\xb9(2) or \x90=(1+\x86(5))\xb9(2)
+{\x872,3} | = [(-2),3] | Multiply both sides by (((-1)+x)*(1+x)) | (5+x)==((-1)+(x**2)) | ((-6)+((-1)*x)+(x**2))==0 | ((2+x)*((-3)+x))==0 | \x90=\x872 or \x90=3 | Solutions: \x90=\x872 or \x90=3
+No Solution | Multiply both sides by ((-1)+x) | x==1 | \x90=1 | Reject \x90=1: it makes \x90-1=0 | No solution
+{ln(2),ln(3)} | = [log(2),log(3)] | Let U = (E**x) | A quadratic in U: (6+((-5)*U)+(U**2))==0 | Factorise: (((-2)+U)*((-3)+U))==0 | U=2 or U=3 | e^(\x90)=2, so \x90=ln(2) | e^(\x90)=3, so \x90=ln(3) | Solutions: \x90=ln(2) or \x90=ln(3)
+{ln(5)} | = [log(5)] | Take ln of both sides: x==log(5) | Exactly one solution: \x90=ln(5)
+{(ln(20))\xb9(ln(3))} | = [((2*log(2)*(log(3)**(-1)))+((log(3)**(-1))*log(5)))] | Take ln of both sides: (x*log(3))==((2*log(2))+log(5)) | Exactly one solution: \x90=(ln(20))\xb9(ln(3))
+{0,2} | = [0,2] | Let U = (2**x) | A quadratic in U: (4+((-5)*U)+(U**2))==0 | Factorise: (((-1)+U)*((-4)+U))==0 | U=1 or U=4 | 2^(\x90)=1, so \x90=0 | 2^(\x90)=4, so \x90=2 | Solutions: \x90=0 or \x90=2
+{ln(3)} | = [log(3)] | Let U = (E**x) | Then ((-2)+U+((-3)*(U**(-1))))==0 | Multiply by U | A quadratic in U: ((-3)+((-2)*U)+(U**2))==0 | Factorise: ((1+U)*((-3)+U))==0 | U=\x871 or U=3 | e^(\x90)=\x871 has no solution: e^(\x90)>0 | e^(\x90)=3, so \x90=ln(3) | Exactly one solution: \x90=ln(3)
+{3} | = [3] | Addition law: log((x*((-1)+x)))==log(6) | Same log both sides, so (x*((-1)+x))==6 | ((-6)+((-1)*x)+(x**2))==0 | ((2+x)*((-3)+x))==0 | \x90=\x872 or \x90=3 | Reject \x90=\x872: \x90>0 is needed for ln(\x90) | Exactly one solution: \x90=3
+{(\x871+e\xe5\xc3)\xb9(2)} | = [((-1/2)+((1/2)*(E**3)))] | Undo the log: (1+(2*x))==(E**3) | \x90=(\x871+e\xe5\xc3)\xb9(2) | Exactly one solution: \x90=(\x871+e\xe5\xc3)\xb9(2)
+{3} | = [3] | Power law: log((x**2))==log((6+x)) | Same log both sides, so (x**2)==(6+x) | ((-6)+((-1)*x)+(x**2))==0 | ((2+x)*((-3)+x))==0 | \x90=\x872 or \x90=3 | Reject \x90=\x872: \x90>0 is needed for ln(\x90) | Exactly one solution: \x90=3
+{2} | = [2] | Addition law: (log((x*(3+x)))*(log(10)**(-1)))==1 | Undo the log: (x*(3+x))==10 | ((-10)+(3*x)+(x**2))==0 | (((-2)+x)*(5+x))==0 | \x90=\x875 or \x90=2 | Reject \x90=\x875: \x90>0 is needed for log(\x90) | Exactly one solution: \x90=2
 {2} | = [2] | Root on its own: ((2+x)**(1/2))==x | Square both sides: (2+x)==(x**2) | Rejected (does not fit the original equation): x==(-1)
 {4} | = [4] | Root on its own: ((1+(2*x))**(1/2))==((-1)+x) | Square both sides: (1+(2*x))==(1+((-2)*x)+(x**2)) | Rejected (does not fit the original equation): x==0
 {4} | = [4] | Root on its own: (x**(1/2))==(5+((-1)*((5+x)**(1/2)))) | Square both sides: x==(30+x+((-10)*((5+x)**(1/2))))
-{\x872,3} | = [(-2),3]
-{(1)\xb9(3)} | = [(1/3)] | Found by a sign change search, then checked exactly
-{1} | = [1] | Found by a sign change search, then checked exactly
-{\x873,1} | = [(-3),1] | Found by a sign change search, then checked exactly
-{8} | = [8]
-{1.167303978} | = [(1.1673039782614185)] | note: +4 complex roots (Complex Mode: a+bi)
-{\x871.84140566,1.146193221} | = [(-1.8414056604369606),(1.1461932206205825)] | No exact method. Numerical: sign change search
-{0.1585943396,3.146193221} | = [(0.15859433956303937),(3.1461932206205825)] | No exact method. Numerical: sign change search
-{\x871.532088886,\x870.3472963553,1.879385242} | = [(-1.5320888862379562),(-0.34729635533386072),(1.8793852415718169)]
-{0.5671432904} | = [(0.56714329040978395)] | No exact method. Numerical: sign change search
-{0.5671432904} | = [(0.56714329040978395)] | No exact method. Numerical: sign change search
-{\x870.766664696,2,4} | = [(-0.76666469596212306),2,4] | No exact method. Numerical: sign change search
-{0.7390851332} | = [(0.73908513321516067)] | Every root in 0<=x<=(2*pi)
+{\x872,3} | = [(-2),3] | Either ((-1)+(2*x))==5 | \x90=3 | Or ((-1)+(2*x))==(-5) | \x90=\x872 | Solutions: \x90=\x872 or \x90=3
+{(1)\xb9(3)} | = [(1/3)] | Either ((-2)+x)==(1+(2*x)) | \x90=\x873 | Or ((-2)+x)==((-1)+((-2)*x)) | \x90=(1)\xb9(3) | Reject \x90=\x873: 2\x90+1=\x875<0 | Check \x90=(1)\xb9(3): 2\x90+1=(5)\xb9(3)\x120 | Exactly one solution: \x90=(1)\xb9(3)
+{1} | = [1] | Either x==((-2)+x) | No solution | Or x==(2+((-1)*x)) | \x90=1 | Exactly one solution: \x90=1
+{\x873,1} | = [(-3),1] | Either (1+(3*x))==((-5)+x) | \x90=\x873 | Or (1+(3*x))==(5+((-1)*x)) | \x90=1 | Solutions: \x90=\x873 or \x90=1
+{\x878,8} | = [(-8),8] | Power on its own: (x**(2/3))==4 | Undo the power, both signs: \x90=\x878 or \x90=8 | Solutions: \x90=\x878 or \x90=8
+{1.167303978} | = [(1.1673039782614185)] | note: +4 complex roots (Complex Mode: a+bi) | No exact method: found numerically
+{\x871.84140566,1.146193221} | = [(-1.8414056604369606),(1.1461932206205825)] | No exact method: found numerically by a sign change search
+{0.1585943396,3.146193221} | = [(0.15859433956303937),(3.1461932206205825)] | No exact method: found numerically by a sign change search
+{\x871.532088886,\x870.3472963553,1.879385242} | = [(-1.5320888862379562),(-0.34729635533386072),(1.8793852415718169)] | No exact method: found numerically
+{0.5671432904} | = [(0.56714329040978395)] | No exact method: found numerically by a sign change search
+{0.5671432904} | = [(0.56714329040978395)] | No exact method: found numerically by a sign change search
+{\x870.766664696,2,4} | = [(-0.76666469596212306),2,4] | No exact method: found numerically by a sign change search
+{0.7390851332} | = [(0.73908513321516067)] | Every root in 0<=x<=(2*pi) | No exact method: found numerically
 {2} | = [2] | Factorise: (((-2)+x)**2)==0
 No Real Roots | note: +2 complex roots (Complex Mode: a+bi) | Quadratic formula | b\xe5\xc2-4ac= (-4)
-No Solution
+No Solution | e^(\x90)>0 for every \x90, so no solution
 {\x87(1)\xb9(2),(2)\xb9(3)} | = [(-1/2),(2/3)] | Factorise: ((1+(2*x))*((-2)+(3*x)))==0
-{1,2} | = [1,2] | note: +4 complex roots (Complex Mode: a+bi)
-{4,9} | = [4,9] | Root on its own: ((-5)*(x**(1/2)))==((-6)+((-1)*x)) | Square both sides: (25*x)==(36+(12*x)+(x**2))
-{ln(1+\x86(2))} | = [log((1+(2**(1/2))))]
-{ln(2-\x86(3)),ln(2+\x86(3))} | = [log((2+((-1)*(3**(1/2))))),log((2+(3**(1/2))))]
-{\x87ln(3),0} | = [((-1)*log(3)),0]
-{(ln(3))\xb9(2)} | = [((1/2)*log(3))]
-{2ln(2)} | = [(2*log(2))] | Let U = (E**x) | A quadratic in U: ((-12)+((-1)*U)+(U**2))==0 | Factorise: ((3+U)*((-4)+U))==0 | U = [(-3),4] | Then each U = (E**x)
+{1,2} | = [1,2] | note: +4 complex roots (Complex Mode: a+bi) | Let U = (x**3) | A quadratic in U: (8+((-9)*U)+(U**2))==0 | Factorise: (((-1)+U)*((-8)+U))==0 | U=1 or U=8 | \x90\xe5\xc3=1, so \x90=1 | \x90\xe5\xc3=8, so \x90=2 | Solutions: \x90=1 or \x90=2
+{4,9} | = [4,9] | Let U = (x**(1/2)) | A quadratic in U: (6+((-5)*U)+(U**2))==0 | Factorise: (((-2)+U)*((-3)+U))==0 | U=2 or U=3 | \x86(\x90)=2, so \x90=4 | \x86(\x90)=3, so \x90=9 | Solutions: \x90=4 or \x90=9
+{ln(1+\x86(2))} | = [log((1+(2**(1/2))))] | Write in e^x: (((1/2)*(E**x))+((-1/2)*(E**((-1)*x))))==1 | Let U = (E**x) | Then ((-2)+U+((-1)*(U**(-1))))==0 | Multiply by U | A quadratic in U: ((-1)+((-2)*U)+(U**2))==0 | Quadratic formula | b\xe5\xc2-4ac= 8 | U=1-\x86(2) or U=1+\x86(2) | e^(\x90)=1-\x86(2) has no solution: e^(\x90)>0 | e^(\x90)=1+\x86(2), so \x90=ln(1+\x86(2)) | Exactly one solution: \x90=ln(1+\x86(2))
+{ln(2-\x86(3)),ln(2+\x86(3))} | = [log((2+((-1)*(3**(1/2))))),log((2+(3**(1/2))))] | Write in e^x: (((1/2)*(E**x))+((1/2)*(E**((-1)*x))))==2 | Let U = (E**x) | Then ((-4)+U+(U**(-1)))==0 | Multiply by U | A quadratic in U: (1+((-4)*U)+(U**2))==0 | Quadratic formula | b\xe5\xc2-4ac= 12 | U=2-\x86(3) or U=2+\x86(3) | e^(\x90)=2-\x86(3), so \x90=ln(2-\x86(3)) | e^(\x90)=2+\x86(3), so \x90=ln(2+\x86(3)) | Solutions: \x90=ln(2-\x86(3)) or \x90=ln(2+\x86(3))
+{\x87ln(3),0} | = [((-1)*log(3)),0] | Write in e^x: (((3/2)*(E**x))+((1/2)*(E**((-1)*x))))==2 | Let U = (E**x) | Then ((-4)+(3*U)+(U**(-1)))==0 | Multiply by U | A quadratic in U: (1+((-4)*U)+(3*(U**2)))==0 | Factorise: (((-1)+U)*((-1)+(3*U)))==0 | U=(1)\xb9(3) or U=1 | e^(\x90)=(1)\xb9(3), so \x90=\x87ln(3) | e^(\x90)=1, so \x90=0 | Solutions: \x90=\x87ln(3) or \x90=0
+{(ln(3))\xb9(2)} | = [((1/2)*log(3))] | Write in e^x: ((((E**x)+(E**((-1)*x)))**(-1))*((E**x)+((-1)*(E**((-1)*x)))))==(1/2) | Multiply by the bottom: (((-3)*(E**x))+(E**(3*x)))==0 | Let U = (E**x) | A cubic in U: (((-3)*U)+(U**3))==0 | Factorise: (U*((-3)+(U**2)))==0 | U=\x87\x86(3) or U=0 or U=\x86(3) | e^(\x90)=\x87\x86(3) has no solution: e^(\x90)>0 | e^(\x90)=0 has no solution: e^(\x90)>0 | e^(\x90)=\x86(3), so \x90=(ln(3))\xb9(2) | Exactly one solution: \x90=(ln(3))\xb9(2)
+{2ln(2)} | = [(2*log(2))] | Let U = (E**x) | A quadratic in U: ((-12)+((-1)*U)+(U**2))==0 | Factorise: ((3+U)*((-4)+U))==0 | U=\x873 or U=4 | e^(\x90)=\x873 has no solution: e^(\x90)>0 | e^(\x90)=4, so \x90=2ln(2) | Exactly one solution: \x90=2ln(2)
 {(\xe6O)\xb9(6),(5\xe6O)\xb9(6)} | = [((1/6)*pi),((5/6)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1/2)+sin(x))==0 | So sin(\x90) = (1)\xb9(2) | sin(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(6) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6)
 {(\xe6O)\xb9(6),(5\xe6O)\xb9(6),(7\xe6O)\xb9(6),(11\xe6O)\xb9(6)} | = [((1/6)*pi),((5/6)*pi),((7/6)*pi),((11/6)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1/2)+cos((2*x)))==0 | So cos(2\x90) = (1)\xb9(2) | cos(2\x90) = (1)\xb9(2): principal value 2\x90 = (\xe6O)\xb9(3) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6), (7\xe6O)\xb9(6), (11\xe6O)\xb9(6)
 {(\xe6O)\xb9(4),(5\xe6O)\xb9(4)} | = [((1/4)*pi),((5/4)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1)+tan(x))==0 | So tan(\x90) = 1 | tan(\x90) = 1: principal value \x90 = (\xe6O)\xb9(4) | The others: add or take away \xe6O | In the range: \x90 = (\xe6O)\xb9(4), (5\xe6O)\xb9(4)
@@ -56,7 +56,7 @@ No Solution
 {0,(2\xe6O)\xb9(3),(4\xe6O)\xb9(3),2\xe6O} | = [0,((2/3)*pi),((4/3)*pi),(2*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1)+((-1)*cos(x))+(2*(cos(x)**2)))==0 | So cos(\x90) = \x87(1)\xb9(2) or cos(\x90) = 1 | cos(\x90) = \x87(1)\xb9(2): principal value \x90 = (2\xe6O)\xb9(3) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (2\xe6O)\xb9(3), (4\xe6O)\xb9(3) | cos(\x90) = 1: principal value \x90 = 0 | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = 0, 2\xe6O
 {0,(\xe6O)\xb9(3),\xe6O,(5\xe6O)\xb9(3),2\xe6O} | = [0,((1/3)*pi),pi,((5/3)*pi),(2*pi)] | Every root in 0<=x<=(2*pi) | Use the double angle formulae | Factorise: (sin(x)*((-1)+(2*cos(x))))==0 | So sin(\x90) = 0 or cos(\x90) = (1)\xb9(2) | sin(\x90) = 0: principal value \x90 = 0 | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = 0, \xe6O, 2\xe6O | cos(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(3) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(3), (5\xe6O)\xb9(3)
 {(\xe6O)\xb9(3),(2\xe6O)\xb9(3),(4\xe6O)\xb9(3),(5\xe6O)\xb9(3)} | = [((1/3)*pi),((2/3)*pi),((4/3)*pi),((5/3)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-3)+(tan(x)**2))==0 | So tan(\x90) = \x87\x86(3) or tan(\x90) = \x86(3) | tan(\x90) = \x87\x86(3): principal value \x90 = \x87(\xe6O)\xb9(3) | The others: add or take away \xe6O | In the range: \x90 = (2\xe6O)\xb9(3), (5\xe6O)\xb9(3) | tan(\x90) = \x86(3): principal value \x90 = (\xe6O)\xb9(3) | The others: add or take away \xe6O | In the range: \x90 = (\xe6O)\xb9(3), (4\xe6O)\xb9(3)
-{1.80278059,5.767406935} | = [(1.802780589520693),(5.7674069352454627)] | Every root in 0<=x<=(2*pi)
+{1.80278059,5.767406935} | = [(1.802780589520693),(5.7674069352454627)] | Every root in 0<=x<=(2*pi) | No exact method: found numerically
 {tan\xe5\xca(3),(3\xe6O)\xb9(4),\xe6O+tan\xe5\xca(3),(7\xe6O)\xb9(4)} | = [atan(3),((3/4)*pi),(pi+atan(3)),((7/4)*pi)] | Every root in 0<=x<=(2*pi) | Use sec\xe5\xc2=1+tan\xe5\xc2 | In one function: ((-3)+((-2)*tan(x))+(tan(x)**2))==0 | So tan(\x90) = \x871 or tan(\x90) = 3 | tan(\x90) = \x871: principal value \x90 = \x87(\xe6O)\xb9(4) | The others: add or take away \xe6O | In the range: \x90 = (3\xe6O)\xb9(4), (7\xe6O)\xb9(4) | tan(\x90) = 3: principal value \x90 = tan\xe5\xca(3) | The others: add or take away \xe6O | In the range: \x90 = tan\xe5\xca(3), \xe6O+tan\xe5\xca(3)
 {(\xe6O)\xb9(6),(\xe6O)\xb9(2),(5\xe6O)\xb9(6)} | = [((1/6)*pi),((1/2)*pi),((5/6)*pi)] | Every root in 0<=x<=(2*pi) | Double angles, then cos\xe5\xc2=1-sin\xe5\xc2 | In one function: (1+((-3)*sin(x))+(2*(sin(x)**2)))==0 | So sin(\x90) = (1)\xb9(2) or sin(\x90) = 1 | sin(\x90) = (1)\xb9(2): principal value \x90 = (\xe6O)\xb9(6) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(6), (5\xe6O)\xb9(6) | sin(\x90) = 1: principal value \x90 = (\xe6O)\xb9(2) | The others: \xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(2)
 {(2\xe6O)\xb9(3),(4\xe6O)\xb9(3)} | = [((2/3)*pi),((4/3)*pi)] | Every root in 0<=x<=(2*pi) | Use sin\xe5\xc2=1-cos\xe5\xc2 | In one function: ((-2)+((-3)*cos(x))+(2*(cos(x)**2)))==0 | So cos(\x90) = \x87(1)\xb9(2) or cos(\x90) = 2 | cos(\x90) = \x87(1)\xb9(2): principal value \x90 = (2\xe6O)\xb9(3) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (2\xe6O)\xb9(3), (4\xe6O)\xb9(3) | cos(\x90) = 2: no solution (cos is between -1 and 1)
@@ -316,11 +316,11 @@ No Solution | Every root in 0<=x<=(2*pi) | In one function: ((-2)+sin(x))==0 | S
 {0\x10\x90\x102\xe6O} | = [0<=x<=(2*pi)] | Every root in 0<=x<=(2*pi) | In one function: (2+cos(x))==0 | So cos(\x90) = \x872 | cos(\x90) = \x872: no solution (cos is between -1 and 1) | One turn: 0<=x<=(2*pi) | Critical values: [0,(2*pi)] | Holds: 0<x<(2*pi)
 {(\xe6O)\xb9(4)<\x90<(3\xe6O)\xb9(4),(5\xe6O)\xb9(4)<\x90<(7\xe6O)\xb9(4)} | = [((1/4)*pi)<x<((3/4)*pi),((5/4)*pi)<x<((7/4)*pi)] | Every root in 0<=x<=(2*pi) | In one function: ((-1)+(2*(cos(x)**2)))==0 | So cos(\x90) = \x87(\x86(2))\xb9(2) or cos(\x90) = (\x86(2))\xb9(2) | cos(\x90) = \x87(\x86(2))\xb9(2): principal value \x90 = (3\xe6O)\xb9(4) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (3\xe6O)\xb9(4), (5\xe6O)\xb9(4) | cos(\x90) = (\x86(2))\xb9(2): principal value \x90 = (\xe6O)\xb9(4) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = (\xe6O)\xb9(4), (7\xe6O)\xb9(4) | One turn: 0<=x<=(2*pi) | Critical values: [0,((1/4)*pi),((3/4)*pi),((5/4)*pi),((7/4)*pi),(2*pi)] | Fails: 0<x<((1/4)*pi) | Holds: ((1/4)*pi)<x<((3/4)*pi) | Fails: ((3/4)*pi)<x<((5/4)*pi) | Holds: ((5/4)*pi)<x<((7/4)*pi) | Fails: ((7/4)*pi)<x<(2*pi)
 {2<\x90<3} | = [2<x<3] | Critical values: [2,3] | Holds: 2<x<3 | Fails: x>3
-{\x87(4,5),(4,5)} | = [((-1)*(5**(1/4))),(5**(1/4))] | note: +2 complex roots (Complex Mode: a+bi)
-{\x872} | = [(-2)] | note: +2 complex roots (Complex Mode: a+bi) | Factorise: ((2+x)*(4+((-2)*x)+(x**2)))==0
-{\x872} | = [(-2)] | note: +4 complex roots (Complex Mode: a+bi)
-No Real Roots | Let U = (E**x) | A quadratic in U: (1+((-1)*U)+(U**2))==0 | U = [((1/2)+((1/2)*(3**(1/2))*I)),((1/2)+((-1/2)*(3**(1/2))*I))] | Then each U = (E**x)
-{0.7390851332} | = [(0.73908513321516067)] | Every root in 0<=x<=(2*pi)
+{\x87(4,5),(4,5)} | = [((-1)*(5**(1/4))),(5**(1/4))] | note: +2 complex roots (Complex Mode: a+bi) | Power on its own: (x**4)==5 | Take the root, both signs: \x90=\x87(4,5) or \x90=(4,5) | Solutions: \x90=\x87(4,5) or \x90=(4,5)
+{\x872} | = [(-2)] | note: +2 complex roots (Complex Mode: a+bi) | Power on its own: (x**3)==(-8) | Take the root: \x90=\x872 | Exactly one solution: \x90=\x872
+{\x872} | = [(-2)] | note: +4 complex roots (Complex Mode: a+bi) | Power on its own: (x**5)==(-32) | Take the root: \x90=\x872 | Exactly one solution: \x90=\x872
+No Real Roots | Let U = (E**x) | Then ((-1)+U+(U**(-1)))==0 | Multiply by U | A quadratic in U: (1+((-1)*U)+(U**2))==0 | Quadratic formula | b\xe5\xc2-4ac= (-3) | No real roots
+{0.7390851332} | = [(0.73908513321516067)] | Every root in 0<=x<=(2*pi) | No exact method: found numerically
 2\x90-(1)\xb9(\x90\xe5\xc2) | = ((2*x)+((-1)*(x**(-2)))) | Differentiate term by term
 (e^(2\x90)(2\x90+1))\xb9((\x90+1)\xe5\xc2) | = ((E**(2*x))*((1+x)**(-2))*(1+(2*x))) | Quotient rule: u= (E**(2*x)) | v= (1+x) | du/dx= (2*(E**(2*x))) | dv/dx= 1 | (v du/dx - u dv/dx)/v\xe5\xc2
 (\x90sec(\x90)\xe5\xc2-tan(\x90))\xb9(\x90\xe5\xc2) | = ((x**(-2))*(cos(x)**(-2))*(x+((-1)*(cos(x)**2)*tan(x)))) | Quotient rule: u= tan(x) | v= x | du/dx= (cos(x)**(-2)) | dv/dx= 1 | (v du/dx - u dv/dx)/v\xe5\xc2
@@ -368,7 +368,7 @@ Math ERROR | No finite limit
 {104.4775122,255.5224878} | = [(104.47751218592992),(255.52248781407008)] | Every root in 0<=x<=360 | Double angles, then sin\xe5\xc2=1-cos\xe5\xc2 | In one function: ((-1)+((-3)*cos(x))+(4*(cos(x)**2)))==0 | So cos(\x90) = \x87(1)\xb9(4) or cos(\x90) = 1 | cos(\x90) = \x87(1)\xb9(4): principal value \x90 = 104.4775122\x9c | The others: 360\x9c minus it; add or take away 360\x9c | In the range: \x90 = 104.4775122, 255.5224878 | cos(\x90) = 1: principal value \x90 = 0\x9c | The others: 360\x9c minus it; add or take away 360\x9c | Rejected: \x90 = 0, 360 | A denominator is 0 there: sin(x)==0
 {cos\xe5\xca(\x87(1)\xb9(4)),2\xe6O-cos\xe5\xca(\x87(1)\xb9(4))} | = [acos((-1/4)),((2*pi)+((-1)*acos((-1/4))))] | Every root in 0<=x<=(2*pi) | Double angles, then sin\xe5\xc2=1-cos\xe5\xc2 | In one function: ((-1)+((-3)*cos(x))+(4*(cos(x)**2)))==0 | So cos(\x90) = \x87(1)\xb9(4) or cos(\x90) = 1 | cos(\x90) = \x87(1)\xb9(4): principal value \x90 = cos\xe5\xca(\x87(1)\xb9(4)) | The others: 2\xe6O minus it; add or take away 2\xe6O | In the range: \x90 = cos\xe5\xca(\x87(1)\xb9(4)), 2\xe6O-cos\xe5\xca(\x87(1)\xb9(4)) | cos(\x90) = 1: principal value \x90 = 0 | The others: 2\xe6O minus it; add or take away 2\xe6O | Rejected: \x90 = 0, 2\xe6O | A denominator is 0 there: sin(x)==0
 No Solution | Every root in 0<=x<=360 | Solve cos(x)==0 | Principal value: x==90 | The others: 360\x9c minus it; add or take away 360\x9c | Rejected (undefined): x==90 | tan is undefined there: cos(x)==0
-{3} | = [3] | k ln a = ln a^k, then ln a + ln b = ln ab | Combine the logs: log((((-2/3)*x)+((1/3)*(x**2))))==0 | Undo ln: (((-2/3)*x)+((1/3)*(x**2)))==1 | Rejected (undefined): x==(-1) | ln of 0 or a negative there: x<=0
+{3} | = [3] | Addition law: log((x*((-2)+x)))==log(3) | Same log both sides, so (x*((-2)+x))==3 | ((-3)+((-2)*x)+(x**2))==0 | ((1+x)*((-3)+x))==0 | \x90=\x871 or \x90=3 | Reject \x90=\x871: \x90>0 is needed for ln(\x90) | Exactly one solution: \x90=3
 Argument ERROR | binomtest needs 5 values: | binomtest(x,n,p,level,H1)
 p=0.090472, CR: X\x1011 or X\x1223 | X~B(25,0.7) | H0: p=0.7 | H1: p\x110.7 | P(X\x1221)=0.090472 | Compare with half the level: 0.0125 | P(X\x1011)=0.005994  P(X\x1012)=0.01747 | P(X\x1223)=0.0089605  P(X\x1222)=0.033241 | Critical region: X\x1011 or X\x1223 | Actual significance level: 0.014955 | Not in the critical region: do not reject H0. | Insufficient evidence at the 2.5% level to suggest that the proportion of ___ has changed
 p=0.090472, CR: X\x1223 | X~B(25,0.7) | H0: p=0.7 | H1: p>0.7 | P(X\x1221)=0.090472 | Compare with the level: 0.025 | P(X\x1223)=0.0089605  P(X\x1222)=0.033241 | Critical region: X\x1223 | Actual significance level: 0.0089605 | Not in the critical region: do not reject H0. | Insufficient evidence at the 2.5% level to suggest that the proportion of ___ has increased
@@ -380,7 +380,7 @@ min (1, e) | = [[1,E]] | dy/dx = ((x**(-3))*(((-1)*x*(E**x))+((x**2)*(E**x)))) |
 min ((2)\xb9(3), (9)\xb9(4e\xe5\xc3)) | = [[(2/3),((9/4)*(E**(-3)))]] | dy/dx = ((x**(-5))*(((-2)*(x**2)*(E**((-5)+(3*x))))+(3*(x**3)*(E**((-5)+(3*x)))))) | Rejected (undefined): x==0 | A denominator is 0 there: x==0 | dy/dx = 0: x = (2)\xb9(3) | d\xe5\xc2y/dx\xe5\xc2 = ((E**((-5)+(3*x)))*((x**(-4))*(6+((-12)*x)+(9*(x**2))))) | x = (2)\xb9(3): y = (9)\xb9(4e\xe5\xc3), d\xe5\xc2y/dx\xe5\xc2 = (81)\xb9(8e\xe5\xc3) > 0: minimum | Increasing (dy/dx > 0): \x90<0 or \x90>(2)\xb9(3) | Decreasing (dy/dx < 0): 0<\x90<(2)\xb9(3)
 max (e, (1)\xb9(e)) | = [[E,(E**(-1))]] | dy/dx = ((x**(-2))*(1+((-1)*log(x)))) | dy/dx = 0: x = e | d\xe5\xc2y/dx\xe5\xc2 = ((x**(-3))*((-3)+(2*log(x)))) | x = e: y = (1)\xb9(e), d\xe5\xc2y/dx\xe5\xc2 = \x87(1)\xb9(e\xe5\xc3) < 0: maximum | Increasing (dy/dx > 0): 0<\x90<e | Decreasing (dy/dx < 0): \x90>e
 Y=(sin\xe5\xca((\x90)\xb9(2))+2)\xb9(\x86(\x87\x90\xe5\xc2+4)) | = Y==((2+asin(((1/2)*x)))*((4+((-1)*(x**2)))**(-1/2))) | Linear: dY/dx+PY=Q with P= ((-1)*x*((4+((-1)*(x**2)))**(-1))) | Substitution: U= (4+((-1)*(x**2))) | dU/dx= ((-2)*x) | Integral in U: ((-1/2)*(U**(-1))) | Integrated: ((-1/2)*log(Abs(U))) | Integrating factor e^\xe6\xbbPdx= ((4+((-1)*(x**2)))**(1/2)) | Standard integral | \xe6\xbb(IQ)dx= asin(((1/2)*x)) | Using the condition: C==2
-{2} | = [2] | Found by a sign change search, then checked exactly
+{2} | = [2] | No exact method: found numerically by a sign change search
 Math ERROR | zsolve does z and z* equations. | For z to a power = w: EXE, a+bi | Put z=x+iy, z*=x-iy | Real parts: ((X**3)+((-3)*X*(Y**2)))==0 | Imaginary parts: ((-8)+((-1)*(Y**3))+(3*(X**2)*Y))==0
 Math ERROR | It has i: set Complex Mode | to a+bi in SETTINGS, then EXE
 Math ERROR | No exact integral. A decimal: | CATALOG > Function Analysis > \xe6\xbb
@@ -394,5 +394,5 @@ Math ERROR | No exact integral. A decimal: | CATALOG > Function Analysis > \xe6\
 {\x87\x7fP,\x7fP,\x7fP} | = [((-1)*I),I,I] | Every root found numerically, then checked exactly
 {0.9604093923+0.1569686475\x7fP,\x870.7420494242+0.2812333408\x7fP,\x870.9002667258+1.311225941\x7fP,\x870.3180932423+\x870.7494279292\x7fP} | = [((0.96040939230207623)+((0.15696864751722636)*I)),((-0.74204942420939191)+((0.28123334082030305)*I)),((-0.90026672583307388)+((1.3112259408277631)*I)),((-0.3180932422596105)+((-0.74942792916529266)*I))] | Roots found numerically (decimals)
 {2,\x871+\x86(3)\x7fP,\x871-\x86(3)\x7fP} | = [2,((-1)+((3**(1/2))*I)),((-1)+((-1)*(3**(1/2))*I))] | Write it as (x**3)==8 | Modulus |w|= 8 | Argument arg w= 0 | Each root has modulus 2 | Arguments (arg w + 2\xe6Ok)/n: [0,((2/3)*pi),((-2/3)*pi)] | Root: x==2 | Root: x==((-1)+((3**(1/2))*I)) | Root: x==((-1)+((-1)*(3**(1/2))*I))
-{2} | = [2] | note: +2 complex roots (Complex Mode: a+bi) | Factorise: (((-2)+x)*(4+(2*x)+(x**2)))==0
+{2} | = [2] | note: +2 complex roots (Complex Mode: a+bi) | Power on its own: (x**3)==8 | Take the root: \x90=2 | Exactly one solution: \x90=2
 No Real Roots | note: +2 complex roots (Complex Mode: a+bi) | Quadratic formula | b\xe5\xc2-4ac= (-4)

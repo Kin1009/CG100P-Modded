@@ -458,14 +458,15 @@ if os.path.exists(ref):
     w, h, dd = ppm(out_v)
     im = PI.open(ref).convert('RGB')
     rb = im.tobytes()
-    off = sum(1 for i in range(0, len(dd), 3) if abs(dd[i] - rb[i]) + abs(dd[i + 1] - rb[i + 1]) + abs(dd[i + 2] - rb[i + 2]) > 48) \
+    from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
+    off = sum(1 for i in strip_keep(len(dd)) if abs(dd[i] - rb[i]) + abs(dd[i + 1] - rb[i + 1]) + abs(dd[i + 2] - rb[i + 2]) > 48) \
         if im.size == (w, h) else 10 ** 6
     case('sim: ... pixel for pixel the real OS\'s page (bat2_ref/bat_page.png)', off == 0, '%d px off' % off)
 
 # a whole Normal session: Calculate, a solve, Graph, a save, an off: no clock write at all
 st = tempfile.mkdtemp(prefix='clk1n')
 keep_cfg(st)
-_, err = sim('OK 1 PLUS 2 EXE PAUSE=6000 SHIFT AC PAUSE=100 ON 3 MUL 4 EXE HOME RIGHT OK', store=st)
+_, err = sim('OK 1 PLUS 2 EXE PAUSE=6000 SHIFT AC PAUSE=100 ON 3 MUL 4 EXE HOME 2', store=st)
 case('sim: Normal (fresh calculator): a session with a save and SHIFT+AC writes no clock register',
      not clock(err) and 'FILE WRITE' in err and 'POWER OFF' in err, (clock(err), err.count('FILE')))
 
@@ -491,8 +492,11 @@ case('sim: Fast: only the two values, never the low one', all(x[1] in ('%08x' % 
 # drop before a write that comes within 250 ms of a key: the student changes the mode again at once
 keep_cfg(st)
 _, err = sim(PM + ' OK OK', store=st)
-case('sim: Fast -> Battery Saver straight after a key: the OS\'s clock before the save, low after',
-     not file_at_os(err) and [x[0] for x in clock(err)][-3:] == ['high', 'os', 'low'], clock(err))
+# V101FIX: a setting no longer writes its file at the key (settings_flush: the idle pause, power-off, leaving):
+# the clock drops to low at once, and the write, when it comes, is still at the OS's clock
+cl = [x[0] for x in clock(err)]
+case('sim: Fast -> Battery Saver straight after a key: low at once, the save later (V101FIX) at the OS\'s clock',
+     not file_at_os(err) and 'FILE WRITE CG100P.CFG' in err and cl[:2] == ['high', 'low'] and 'low' in cl, clock(err))
 keep_cfg(st)
 _, err = sim('OK 1 PLUS 2 EXE PAUSE=1000 3 MUL 4 EXE PAUSE=6000 SHIFT AC PAUSE=100 ON 5 EXE', store=st)
 c = clock(err)

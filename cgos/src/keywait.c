@@ -199,6 +199,7 @@ static void power_off(bool autooff)
     else if(own || (off_quiet && os_extras)) memset(gint_vram, 0, n);
     vars_resume = os_cur_app;
     vars_idle();                /* the open app's state, then the file if it changed */
+    settings_flush();           /* V101FIX: a setting changed since the last pause */
     if(off_quiet) vars_save_log();      /* BATLOG1: dead batteries: the log too, before the RAM may go */
     since = false;
     power_off_quiet = own || off_quiet;    /* (V1PWR: Casio's is the OS's message) */
@@ -211,6 +212,7 @@ static void power_off(bool autooff)
     power_off_quiet = false;
     batt_after_on();            /* BAT2: the level again at the next key wait */
     if(keep) { memcpy(gint_vram, keep, n); free(keep); }
+    theme_dirty(0, DHEIGHT - 1);    /* V101FIX: after an off the theme's whole frame is mapped again */
     if(!wake_shown) dupdate();
     vars_resume = -1;           /* written with the next save: a normal start opens HOME */
     key_wait_release();         /* ON is held now: it must not count as a key */
@@ -345,11 +347,28 @@ int os_idle_next(void)
     return left > 0 ? left : 0;
 }
 
+/* The pause save (SAVE1), settings too (V101FIX). A file the OS writes puts its busy
+   spinner on the panel's status bar, past VRAM, and nothing took it away again (1.0.0
+   left it there after Calculate's pause save; V101FIX's later settings save would leave it
+   after every toggle): after an OS call the frame goes to the panel again (VRAM and the
+   theme's mapped frame are still the screen's). The simulator has no spinner. */
+static void pause_save(void)
+{
+#ifndef M2_HOST
+    int calls = cg_protect_info().os_calls;
+#endif
+    vars_idle();
+    settings_flush();
+#ifndef M2_HOST
+    if(cg_protect_info().os_calls != calls) dupdate();
+#endif
+}
+
 void os_idle_step(void)
 {
     batt_step();                /* BAT2: (it may turn the calculator off: dead batteries) */
     batlog_step();              /* BATLOG1: every 5 minutes */
-    if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; vars_idle(); }
+    if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; pause_save(); }
     int idle = (int)(cg_ms() - key_at), dim = os_dim_ms(), off = os_off_ms();
     if(idle >= off) { power_off(true); return; }
     if(!dimmed && dim > 0 && dim < off && idle >= dim) { dimmed = true; dim_at = cg_ms(); os_hw_dim(true); }

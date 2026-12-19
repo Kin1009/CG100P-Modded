@@ -4,8 +4,9 @@
   1. Every Casio screen of Database, replayed from HOME with a novice's keys
      (SQRT opens Database in UK order), against the real OS 02.20's frame
      (tests/v1db_ref/cases.json: "os_keys" are the keys cgemu got, US HOME
-     order). The details screen's photo (Casio's, not readable by CG100+) is
-     masked (magenta) in those frames.
+     order). The details screens' photos are compared too (V101PHOTO: CG100+
+     reads them from the OS; nothing is masked), with 17 more elements across
+     the table (d2_*) and the weight as the details show it (dw_*, dwe*).
   2. My files (CG100+'s own, + on): people's files made with tools/cudb.py, the
      list, each viewer, search, delete, Send to List, broken and missing files,
      against CG100+'s own frames (tests/v1db_ref/own/; --update rewrites them).
@@ -13,6 +14,7 @@
      Store CSV; and the readers fuzzed (sim --cudb-fuzz).
     python3 tests/v1dbtest.py [-v] [--update] [name-prefix]"""
 import json
+from conform import strip_keep          # V101FIX
 import os
 import re
 import shutil
@@ -47,8 +49,9 @@ def ppm(b):
     return (int(m.group(1)), int(m.group(2)), b[m.end():]) if m else (0, 0, b'')
 
 
-def far(out, png):
-    """pixels far from the frame (magenta in the frame: not compared)"""
+def far(out, png, strip=False):
+    """pixels far from the frame (magenta in the frame: not compared; strip: Casio's frames, the lists'
+    right-hand strips not compared either, V101FIX conform.py)"""
     from PIL import Image
     w, h, data = ppm(out)
     if not os.path.exists(png):
@@ -58,7 +61,7 @@ def far(out, png):
         return 10 ** 6
     ref = im.tobytes()
     n = 0
-    for i in range(0, len(data), 3):
+    for i in (strip_keep(len(data)) if strip else range(0, len(data), 3)):
         if ref[i] == 255 and ref[i + 1] == 0 and ref[i + 2] == 255:
             continue
         if abs(data[i] - ref[i]) + abs(data[i + 1] - ref[i + 1]) + abs(data[i + 2] - ref[i + 2]) > 48:
@@ -93,7 +96,7 @@ def os_cases():
     def one(nc):
         n, c = nc
         code, out, err = sim(c['keys'])
-        return n, code, far(out, os.path.join(REF, c['ref']))
+        return n, code, far(out, os.path.join(REF, c['ref']), strip=True)
     with ThreadPoolExecutor(8) as ex:
         for n, code, d in ex.map(one, todo):
             case('os ' + n, code == 0 and d == 0, 'exit %d, %d pixels differ' % (code, d))

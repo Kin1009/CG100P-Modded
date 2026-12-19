@@ -12,6 +12,8 @@
 #include "badges.h"
 #include "theme.h"
 #include "advanced.h"
+#include "oshook.h"
+#include "cas.h"
 #include <stddef.h>
 #include <string.h>
 #ifdef M2_HOST
@@ -104,6 +106,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_GIACDIGITS] = { "giac Digits", "12\n20\n30\n50\n100", T_LIST },
     [SI_BATTWARN]   = { "Battery Warning", NULL, T_TOG },        /* V1HOOKS */
     [SI_WELCOME]    = { "Welcome", NULL, T_VALUE },              /* V1ONB: not a row (onboard.c) */
+    [SI_ANSFORM]    = { "Answer Form", "Standard\nIndex", T_LIST },  /* V101INDEX */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -225,7 +228,29 @@ static uint32_t checksum(cfg_t const *c)
     return s;
 }
 
+/* V101FIX (Sayer, 18 Dec: "there is some lag to clicking some setting toggles"): a change is
+   marked here and written by settings_flush() later (keywait.c's pause save, the power-off,
+   CG100+'s exit; the simulator at the end of its keys), so a toggle's row is drawn again at once.
+   Each write of CG100P.CFG took about 0.2 s before the row came back (cgemu, OS 02.20), Start in
+   CG100+ 1 s (its two files too: settings_files_later). */
+static bool cfg_dirty, files_dirty;
 void calc_save_settings(void)
+{
+    cfg_dirty = true;
+}
+
+/* V101FIX: and the loader's start flag and the OS hook's file (settings_start_sync, oshook_sync) */
+void settings_files_later(void)
+{
+    cfg_dirty = files_dirty = true;
+}
+
+bool settings_unsaved(void)
+{
+    return cfg_dirty || files_dirty;
+}
+
+static void cfg_write(void)
 {
     pull();
     cfg_t c;
@@ -243,6 +268,12 @@ void calc_save_settings(void)
     if(usb) cg_remote_stop();
     file_write("CG100P.CFG", &c, sizeof c);
     if(usb) cg_remote_start();
+}
+
+void settings_flush(void)
+{
+    if(cfg_dirty) { cfg_dirty = false; cfg_write(); }
+    if(files_dirty) { files_dirty = false; settings_start_sync(); oshook_sync(); }
 }
 
 /* BOOT1: "Start in CG100+" (System > Power Properties). The loader (cu-loader)
@@ -294,6 +325,7 @@ void settings_reset_setup(void)
     set_v[SI_BIGINT] = factory[SI_BIGINT];
     set_v[SI_REASONS] = factory[SI_REASONS];
     set_v[SI_EXACTLOG] = factory[SI_EXACTLOG];
+    set_v[SI_ANSFORM] = factory[SI_ANSFORM];      /* V101INDEX: answers' form, as Fraction Result is reset */
     set_v[SI_FMTKEY] = factory[SI_FMTKEY];
     set_v[SI_ENG] = factory[SI_ENG];
     set_v[SI_CSVSEP] = set_v[SI_CSVDEC] = set_v[SI_CSVSUB] = 0;
@@ -305,8 +337,12 @@ void settings_reset_setup(void)
 uint8_t settings_default_angle = 0;    /* GT5: Degree for a fresh CG100+ (the simulator's SIM_RAD: Radian) */
 uint8_t settings_default_lower = 1;    /* EZ3: Lowercase Letters On for a fresh CG100+ (the simulator's SIM_LOWER=0: Off) */
 
+/* V101INDEX: Answer Form Index, only with CG100+'s extras on (cas_show.c asks at each answer) */
+static bool index_form_on(void) { return os_extras && set_v[SI_ANSFORM] == 1; }
+
 void calc_load_settings(void)
 {
+    cas_index_on = index_form_on;
     memcpy(set_v, factory, SI_COUNT);
     set_v[SI_ANGLE] = settings_default_angle;
     set_v[SI_LOWER] = settings_default_lower;
@@ -669,6 +705,9 @@ static srow_t const sys_rows[] = {
     { "Exact ln and e", "System > CG100+", "log logs logarithm logarithms", W_CG, SP_CG, SI_EXACTLOG },
     { "Unlimited Integers", "System > CG100+", "big large integer digits long whole numbers", W_CG, SP_CG, SI_BIGINT },
     { "Error Reasons", "System > CG100+", "error errors reason why math", W_CG, SP_CG, SI_REASONS },
+    /* V101INDEX: found by the words a student has for it (no fraction towers, negative indices) */
+    { "Answer Form", "System > CG100+", "index indices negative fraction fractions tower towers",
+      W_CG, SP_CG, SI_ANSFORM },
     /* Level stays last: it is left out of search while the Advanced tube adds nothing (adv_count) */
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
     /* GIAC2: giac Digits last: listed only in the Advanced tube of a giac build (adv_digits_shown) */

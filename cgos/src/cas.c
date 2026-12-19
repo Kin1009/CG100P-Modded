@@ -448,7 +448,11 @@ cx c_pow(cx a, cx b)
         }
         if(bq == 1) {
             if(bp > -4096 && bp < 4096 && q_powi(&r, x, bp)) return c_rat(r.p, r.q);
-            return c_flt(pow(q_d(x), (double)bp));
+            /* V101WORK: past a double's range (7^1570) the power is kept as it is written, never inf or 0
+               (5^(x-2) = 7^1570 said No Solution): ln of it is 1570 ln 7, its value is still inf */
+            double d = pow(q_d(x), (double)bp);
+            if(!isfinite(d) || d == 0) return mk(C_POW, 0, 2, (cx[]){ a, b });
+            return c_flt(d);
         }
         /* a root: sign, then numerator and denominator over their primes */
         bool neg = x.p < 0;

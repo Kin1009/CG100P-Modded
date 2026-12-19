@@ -11,7 +11,7 @@
    self-refresh) between RTC ticks until ON; then the panel, the backlight at
    the OS's level, and a return to the caller. It is called here exactly as the
    file calls are (files.c): one gint_world_switch(), the remote link closed
-   around it, gtlb_repair() after. */
+   around it (the code pages stay mapped meanwhile: codemap.h). */
 #include "power.h"
 #include <string.h>
 
@@ -49,7 +49,6 @@ uint32_t cg_power_off_addr(char const *version, int api, uint8_t const *rom)
 
 #ifndef CG_POWER_HOST
 #include "cg.h"
-#include "tlb/tlb.h"
 #include <gint/gint.h>
 #include <gint/usb.h>
 
@@ -99,7 +98,6 @@ bool cg_power_off_with(int message)
     bool usb = usb_is_open();
     if(usb) cg_remote_stop();
     gint_world_switch(GINT_CALL((void *)a, message ? 1 : 0));
-    if(!cg_flash_mode()) gtlb_repair();     /* V1GIAC: (a no-op in flash mode: no table) */
     if(cg_power_wake) cg_power_wake();  /* BOOT2: before anything else */
     if(usb) cg_remote_start();
     return true;

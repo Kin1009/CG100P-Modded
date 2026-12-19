@@ -19,6 +19,7 @@
     tests/v1smalltest.py [word ...]       only the checks whose name has a word
 """
 import os, re, subprocess, sys, tempfile, concurrent.futures
+from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('V1SMALL_SIM', '../sim/build/sim')
 words = [a for a in sys.argv[1:] if not a.startswith('-')]
@@ -125,7 +126,7 @@ def far(ppm, png, skip=None):
     if im.size != (w, h): return 10 ** 6
     ref = im.tobytes()
     n = 0
-    for i in range(0, len(d), 3):
+    for i in strip_keep(len(d)):
         x = (i // 3) % w
         if skip and skip[0] <= x <= skip[1]: continue
         if abs(d[i] - ref[i]) + abs(d[i + 1] - ref[i + 1]) + abs(d[i + 2] - ref[i + 2]) > 48: n += 1

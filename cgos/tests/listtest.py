@@ -19,7 +19,7 @@ from fractions import Fraction
 import numpy as np
 from PIL import Image
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 args = [a for a in sys.argv[1:] if not a.startswith('-')]
 verbose = '-v' in sys.argv
@@ -252,11 +252,12 @@ def diff(a, b, cursor=True, dy=0):
     if a is None or b is None: return 10 ** 6
     qa, qb = q(a), q(b)
     d = (qa != qb).any(axis=2)
+    d &= ~list_strip_mask(d)                        # V101FIX: the lists' right-hand strips (conform.py)
     if cursor:
         ink = lambda im: np.asarray(im, dtype=np.int32).sum(axis=2) < 200
         d &= ~(cursor_mask(ink(a)) | cursor_mask(ink(b)))
     if dy:                                          # the history area alone, b moved dy rows
-        d = (qa[28:188] != qb[28 + dy:188 + dy]).any(axis=2)
+        d = (qa[28:188] != qb[28 + dy:188 + dy]).any(axis=2) & ~list_strip_mask(qa[28:188], (0, 28))
     return int(d.sum())
 
 for frame, what, keys, allow in json.load(open('list_ref/index.json')):

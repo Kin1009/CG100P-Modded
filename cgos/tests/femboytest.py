@@ -80,7 +80,7 @@ HEART, CURSOR, G0, G1 = c8(0xFFC8E6), c8(0xD81B67), c8(0xC03A7C), c8(0x8456C0)
 
 #--- 2. The route from HOME -------------------------------------------------------------------------
 
-ROUTE = 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
+ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
 # THEME2: the picker, three cards a row: Femboy is the last card (the others in the list's order before it)
 ORDER = [n for n, p in PAL if not p.get('ex')] + [n for n, p in PAL if p.get('ex')]
 DOWNS = ' DOWN' * ((N + 2) // 3)
@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory() as st:
 
 #--- 3, 4. The extras -----------------------------------------------------------------------------------
 
-GR = 'RIGHT RIGHT RIGHT RIGHT OK XTT SQUARE MINUS 2 EXE SIN XTT EXE'
+GR = '5 XTT SQUARE MINUS 2 EXE SIN XTT EXE'
 SCREENS = [     # name, keys from HOME, the extras it must show
     ('HOME (start)', '', {'heart', 'splash', 'sparkles', 'gradient'}),
     ('HOME after a key', 'RIGHT', {'heart', 'nosplash', 'sparkles'}),
@@ -122,15 +122,15 @@ SCREENS = [     # name, keys from HOME, the extras it must show
     ('Calculate Tools', 'OK TOOLS', {'rowheart'}),
     ('Calculate Catalog', 'OK CATALOG', {'norowheart'}),
     ('Search', 'SHIFT CATALOG', {'rowheart'}),
-    ('System Manager', 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK', {'rowheart'}),
-    ('CG100+ settings', 'DOWN DOWN DOWN DOWN RIGHT RIGHT OK UP OK', {'norowheart'}),   # SET2: where Theme is now (Level's row has a value: no heart, as Settings)
+    ('System Manager', 'TAN', {'rowheart'}),     # V101FIX: the apps by their badges (+ on, HOME's Question cell moves the arrows' way)
+    ('CG100+ settings', 'TAN UP OK', {'norowheart'}),   # SET2: where Theme is now (Level's row has a value: no heart, as Settings)
     ('Theme list', ROUTE + ' OK', {'norowheart'}),               # (the picker: a name too short for one)
-    ('Equation', 'RIGHT OK', {'sparkle'}),
-    ('Trig Solve', 'RIGHT OK DOWN DOWN DOWN EXE', set()),
+    ('Equation', '2', {'sparkle'}),
+    ('Trig Solve', '2 DOWN DOWN DOWN EXE', set()),
     ('Graph functions', GR, {'norowheart'}),                    # (the row's ... button: no heart in the entry)
     ('Graph', GR + ' NEXTTAB EXE', {'heart', 'gradient'}),
-    ('Distribution', 'RIGHT RIGHT OK', {'sparkle'}),
-    ('Statistics', 'RIGHT RIGHT RIGHT OK 1 EXE 2 EXE 3 EXE', set()),
+    ('Distribution', '3', {'sparkle'}),
+    ('Statistics', '4 1 EXE 2 EXE 3 EXE', set()),
 ]
 
 def one(s):

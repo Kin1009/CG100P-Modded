@@ -87,6 +87,10 @@ enum {
        value, shows it at start. Not a row. Appended: a CG100P.CFG from before it reads 0, so an update
        from an older CG100+ shows the tour too */
     SI_WELCOME,
+    /* V101INDEX: System > CG100+ > Answer Form (0 Standard, the default; 1 Index): symbolic answers with letters
+       under a fraction bar written with negative and fractional indices instead (cas_show.c). + on only.
+       Appended: older CG100P.CFG files load as Standard */
+    SI_ANSFORM,
     SI_COUNT
 };
 
@@ -149,7 +153,10 @@ uint8_t const *settings_items(int app, int *n);
    os_status calls it */
 void settings_status_art(bopti_image_t const *img);
 
-void calc_save_settings(void);
+void calc_save_settings(void);     /* V101FIX: marks the change; settings_flush() writes it */
+void settings_files_later(void);   /* V101FIX: and CUSTART.BIN / CUHOOKS.BIN (Start in CG100+, Power-off Effect) */
+void settings_flush(void);         /* V101FIX: what changed, written now (pause save, power-off, exit) */
+bool settings_unsaved(void);
 void calc_load_settings(void);
 void settings_angle_toggle(void);     /* GT5: SHIFT SETTINGS */
 /* SET2: the values pushed to the parts that keep their own copy (ev_angle, ev_complex, m2_lower),

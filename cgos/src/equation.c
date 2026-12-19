@@ -299,18 +299,18 @@ static void draw_type(void)
     for(int r = 0; r < 3 && ttop + r < nt; r++) {
         int k = ttop + r, y = 48 + 48 * r;
         bool s = (k == tsel);
-        /* UX9: with the extras' scroll bar the lit row stops short of it, so that it shows from the first screen */
-        if(s) { eq_bar(0, y, at_right(378), y + 47, OS_BLACK);
-                eq_sel(0, y, nt > 3 ? at_right(375) : at_right(378), y + 47); }
+        /* UX9: with the extras' scroll bar the lit row stops short of it, so that it shows from the first screen
+           (V101FIX: list_end) */
+        if(s) { eq_bar(0, y, list_end(nt > 3), y + 47, OS_BLACK);
+                eq_sel(0, y, list_end(nt > 3), y + 47); }
         eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, k < 3 ? type_names[k] : xq_type_name(k - 3));
         if(k < 3) part(at_right(295), y, &img_eq_icons, 0, 48 * (k + (s ? 3 : 0)), 84, 48);
         else xq_type_icon(k - 3, at_right(295), y, s);
-        if(s && nt > 3) eq_bar(at_right(376), y, at_right(379), y + 47, OS_WHITE);
     }
     if(nt > 3) {                        /* the Solver's scroll bar, by rows */
         int y0 = 48 + 144 * ttop / nt, y1 = 48 + 144 * (ttop + 3) / nt - 1;
-        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+        eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+        eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
     }
     eq_tab_bar(TB_TYPE);
     if(tsel != TYPE_SIMUL) {
@@ -364,7 +364,7 @@ static void draw_number(void)
         int i = ntop + k, y = 96 + 24 * k;
         bool s = (i == nsel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
-        if(s) { eq_bar(0, y, at_right(378), y + 23, OS_BLACK); eq_sel(0, y, at_right(378), y + 23); }
+        if(s) { eq_bar(0, y, list_end(true), y + 23, OS_BLACK); eq_sel(0, y, list_end(true), y + 23); }     /* V101FIX */
         char label[96];
         if(type == TYPE_SIMUL) {
             snprintf(label, sizeof label, "%d", i + 2);
@@ -380,8 +380,8 @@ static void draw_number(void)
        bottom) */
     int track = at_bottom(96);
     int y0 = 96 + track * ntop / NUMBERS, y1 = y0 + track * 4 / NUMBERS - 1;
-    eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-    eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+    eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+    eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
     eq_tab_bar(type == TYPE_SIMUL ? TB_UNKNOWNS : TB_DEGREE);
 }
 

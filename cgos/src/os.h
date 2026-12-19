@@ -44,6 +44,21 @@ static inline int at_bottom(int y) { return y + FR_DB; }
 static inline int at_mid_x(int x)  { return x + FR_DR / 2; }
 static inline int at_mid_y(int y)  { return y + FR_DB / 2; }
 
+/* V101FIX: ONE WIDTH FOR EVERY LIST (Sayer, 18 Dec: his rule wins over Casio's, so it
+   holds with SIM_VANILLA too). With no scrollbar a list's lit bar and its rows run the
+   whole width, to the frame's right edge (x 383; 395 in Full Screen). With one, its 3 px
+   thumb sits flush on that edge (x 381-383) and the bar runs up to it, one column short
+   (x 379) so the two never run together. Every list takes its x from here:
+   list_end(has a scrollbar) for the bar, LIST_SB_X for the thumb's middle column. */
+static inline int list_end(bool sb) { return sb ? FR_W - 5 : FR_W - 1; }
+#define LIST_SB_X (FR_W - 2)
+/* ... and a popup's list (popup coordinates, inside its panel: x 31 to 351, the 2 px
+   margin of its left side kept on the right): the bar to 351, or to 347 when the list
+   scrolls and its thumb is at 349-351. A popup that scrolls sets popup_scrolls while
+   its rows are drawn (popup_row reads it) and clears it after. */
+extern bool popup_scrolls;
+#define POP_BAR_END (popup_scrolls ? 347 : 351)
+
 /* Keys on the calculator: key_wait_release() does not wait (keywait.c).
    OS_KEYS_WAIT 1: lib's own, which stops until the key is let go. */
 #define OS_KEYS_WAIT 0
@@ -185,6 +200,7 @@ void popup_toggle(int x, int y, bool on, uint16_t c);            /* 26 x 15 */
    white graph) and the rule under the title; set by Distribution, measured
    there. Off for the other apps, which draw as before. */
 extern bool popup_whole_frame;
+extern bool popup_scrolls;         /* V101FIX: see list_end() */
 /* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
 extern int popup_typed;
 /* the row that was lit when popup_list's last key picked one (a badge key
@@ -244,5 +260,6 @@ os_next_t dist_run(void);
 os_next_t stat_run(void);
 /* An app that is not built yet. */
 os_next_t app_placeholder(int app);
+os_next_t app_coming(int app);       /* V101FIX: "Coming in a future update" */
 
 #endif

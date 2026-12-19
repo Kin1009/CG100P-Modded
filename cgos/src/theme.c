@@ -335,6 +335,10 @@ void theme_dirty(int y0, int y1)
 void theme_set(int t)
 {
     theme_cur = t >= 0 && t < theme_count ? t : 0;
+    /* V101FIX: back to Light (sent as VRAM is), no tag of the theme before is left in VRAM
+       (a row a screen draws again only in part, as HOME's cells, would keep them) */
+    if(!theme_cur)
+        for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
     for(int k = 0; k < CACHES; k++)
         for(int i = 0; i < CACHE; i++) cache_used[k][i] = false;
     fb_n = fb_seln = 0;
@@ -1030,6 +1034,16 @@ static bool get_fbuf(void)
     if(!r && arena) r = (uint32_t)kmalloc(DWIDTH * DHEIGHT * 2 + 32, NULL);
     if(!r) return false;
     if(r < 0x80000000u || r >= 0xc0000000u) { kfree((void *)r); return false; }
+    /* V101FIX (Sayer, 18 Dec: Dark's HOME showed stray lines on the calculator, not in the
+       simulator nor cgemu, which has no cache): the arena's RAM was used before through the
+       cache (lib/files.c's P1 bounce buffers, lib/tlb's tables), and a dirty line of that use
+       still in the operand cache would be written back over the frame, which is drawn through
+       P2 past the cache, whenever the cache next drops it: 16 pixels of an old frame, kept by
+       every row that does not change. The block's lines are written back and dropped now,
+       before the frame is drawn into it. */
+    uint32_t p1 = (r & 0x1fffffffu) | 0x80000000u;
+    for(uint32_t l = p1 & ~31u; l < p1 + DWIDTH * DHEIGHT * 2 + 32; l += 32)
+        __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
     fbuf_block = (void *)r;
     r = (((r + 31) & ~31u) & 0x1fffffff) | 0xa0000000;
     fbuf = (uint16_t *)r;

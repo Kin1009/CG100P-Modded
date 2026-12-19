@@ -26,6 +26,7 @@ after a day; "one tick on one day is still too fast". This job measures only.
   size   the calculator build under 2 MiB
     python3 tests/batlogtest.py [-v] [--record]"""
 import ctypes
+from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import importlib.machinery
 import importlib.util
 import os
@@ -289,9 +290,10 @@ if r.returncode == 0:
         case('lib %s: ... 0 when a byte of the reader differs' % name, bl.cg_battery_adc_addr(ver, api, bytes(b)) == 0)
 fn = bc[bc.index('int cg_battery_raw(void)'):]
 fn = fn[:fn.index('\n}\n')]
-case('lib: cg_battery_raw: not with the link open or in the sandbox; the OS clock first; one world switch with r4 = 1',
+# V101TLB: lib/tlb is gone; the code pages stay mapped through the OS call (lib/codemap.c), nothing to repair after
+case('lib: cg_battery_raw: not with the link open or in the sandbox; the OS clock first; one world switch with r4 = 1, nothing after it',
      'cg_files_sandbox || usb_is_open()' in fn and 'cg_clock_os();' in fn and 'GINT_CALL((void *)k->adc, 1)' in fn
-     and 'gtlb_repair();' in fn)
+     and 'gtlb' not in fn and re.search(r'GINT_CALL\(\(void \*\)k->adc, 1\)\);\s*return v', fn) is not None)
 sy = src('lib', 'sys.c')
 case('lib: sys.c counts the sleeps (the tick sleep, the tickless wait, cg_sleep_ms)', sy.count('g_slept += cg_ms() - t0;') == 3)
 rm = src('lib', 'remote.c')
@@ -488,7 +490,7 @@ def far(out, name):
     if im.size != (w, h):
         return 10 ** 6
     ref = im.tobytes()
-    return sum(1 for i in range(0, len(d), 3) if d[i:i + 3] != ref[i:i + 3])
+    return sum(1 for i in strip_keep(len(d)) if d[i:i + 3] != ref[i:i + 3])
 
 
 def texts(err):

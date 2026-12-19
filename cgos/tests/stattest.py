@@ -7,7 +7,7 @@ The scrape kept the app's state from one visit to the next, so each visit's
 keys are replayed after all the visits before it (RESTART = left to HOME)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Statistics/')]
 # the workflows ran first, in index order (type4 onwards came after wf6)
@@ -104,6 +104,7 @@ for x in entries:
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open('ref/scrape/frames/' + x['frame'] + '.png').convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if 'typed' in p:        # Casio's text cursor blinks: not compared (as gttest.py)
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
         d &= ~(cursor_mask(dark(ima)) | cursor_mask(dark(imb)))

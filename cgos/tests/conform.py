@@ -42,10 +42,43 @@ def ink(path, crop=None):
     return np.asarray(im, dtype=np.int32).sum(axis=2) < 200, im
 
 
+def list_strip_mask(a, at=None):
+    """V101FIX: the lists' right-hand strips, where CG100+ follows Sayer's rule and not
+    Casio's (os.h list_end: the lit bar to the right edge, or up to a scrollbar flush on
+    it): the frame's x 374-383 under the status bar (rows 23-215), and a popup's x 346-352 over its
+    rows. For a whole 384 x 216 frame, or a crop of one whose top-left corner is at
+    (x, y) = at; any other array is left as it is."""
+    h, w = a.shape[:2]
+    if at is None:
+        if (h, w) != (216, 384):
+            return np.zeros((h, w), bool)
+        at = (0, 0)
+    full = np.zeros((216 + h, 384 + w), bool)
+    full[23:216, 374:384] = True
+    full[55:206, 346:353] = True
+    x, y = at
+    return full[y:y + h, x:x + w]
+
+
+_KEEP = []
+
+
+def strip_keep(n):
+    """V101FIX: range(0, n, 3) over a 384 x 216 RGB frame's bytes with the lists' right-hand strips
+    (list_strip_mask) left out; any other length: the whole range"""
+    if n != 384 * 216 * 3:
+        return range(0, n, 3)
+    if not _KEEP:
+        m = list_strip_mask(np.zeros((216, 384), bool)).ravel()
+        _KEEP.append([3 * k for k in np.nonzero(~m)[0].tolist()])
+    return _KEEP[0]
+
+
 def cursor_mask(a):
     """Pixels of anything that looks like the text cursor: a 3-column black
-    bar at least 18 rows tall (Casio's blinks, so it is never compared)."""
-    m = np.zeros_like(a)
+    bar at least 18 rows tall (Casio's blinks, so it is never compared).
+    V101FIX: and the lists' right-hand strips (list_strip_mask)."""
+    m = list_strip_mask(a)
     h, w = a.shape
     for x in range(w - 1):
         col = a[:, x] & a[:, x + 1]

@@ -199,8 +199,8 @@ static void sel_bar(int y0, int y1, int bot)
 {
     if(y0 < 48) y0 = 48;
     if(y1 > bot) y1 = bot;
-    drect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1, OS_BLACK);
-    theme_sel_rect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1);
+    drect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1, OS_BLACK);     /* V101FIX: no scrollbar */
+    theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1);
 }
 
 static void more_disc(int L)
@@ -294,8 +294,8 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         bool s = (editing < 0 && i == fsel), filled = i < gt_nfn && (!m2_empty(gt_fn[i].e) || i == editing);
         if(s) {
             int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > bot ? bot : L + downs[i] + 2;
-            drect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y0, FR_X + at_right(378), FR_Y + y1);
+            drect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1, OS_BLACK);     /* V101FIX */
+            theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1);
         }
         int l2 = L2[i] < 0 ? -1 : L2[i] - scroll;
         if(i == editing) {
@@ -820,8 +820,8 @@ static int lin_pick(void)
         for(int r = 0; r < 2; r++) {
             int top = 48 + 48 * r;
             bool s = r == sel;
-            if(s) { drect(FR_X, FR_Y + top, FR_X + 378, FR_Y + top + 47, OS_BLACK);
-                    theme_sel_rect(FR_X, FR_Y + top, FR_X + 378, FR_Y + top + 47); }
+            if(s) { drect(FR_X, FR_Y + top, FR_X + list_end(false), FR_Y + top + 47, OS_BLACK);     /* V101FIX */
+                    theme_sel_rect(FR_X, FR_Y + top, FR_X + list_end(false), FR_Y + top + 47); }
             bopti_image_t const *t = r ? &img_gt_lin_text2 : &img_gt_lin_text1;
             dimage(FR_X + 19, FR_Y + top + 16, t);
             if(s) lin_swap(19, top + 16, t->width, t->height);
@@ -859,8 +859,8 @@ static bool lin_entry(int tpl, double *v, int colour)
             int y = 72 + 24 * j;
             bool s = j == sel && ed < 0;
             uint16_t fg = s ? OS_WHITE : OS_BLACK;
-            if(s) { drect(FR_X, FR_Y + y, FR_X + at_right(377), FR_Y + y + 23, OS_BLACK);       /* V1APPS3 (measured: to x 377) */
-                    theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(377), FR_Y + y + 23); }
+            if(s) { drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);       /* V1APPS3 (measured: to x 377); V101FIX: the whole width */
+                    theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23); }
             int x = 72;
             if(tpl == 1) {
                 char l[16];

@@ -124,6 +124,9 @@ home_u2.png:
 home_sel.png:
   custom-type: skip
 
+home_solve.png:
+  custom-type: skip
+
 stat_status.png:
   custom-type: skip
 

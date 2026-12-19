@@ -21,7 +21,8 @@ NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'stat_status', 'stat_tabs', 'recur_tabs', 'recur_execute',
          'gt_lin_pick1', 'gt_lin_pick1s', 'gt_lin_pick2', 'gt_lin_pick2s', 'gt_lin_icon1', 'gt_lin_icon2', 'gt_lin_text1', 'gt_lin_text2', 'gt_lin_lab_m', 'gt_lin_lab_x1', 'gt_lin_lab_y1',
          'mod_clip', 'capt_box', 'sys_lang_art', 'sys_country_art', 'sys_country_art2',
-         'mem_status', 'mem_tabs_main', 'mem_tabs_smem', 'mem_icons']   # V1APPS2: the Memory app   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
+         'mem_status', 'mem_tabs_main', 'mem_tabs_smem', 'mem_icons',
+         'home_solve']   # V101FIX: HOME's Solve a Question cell (unselected, selected)   # V1APPS2: the Memory app   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
 ROOT = os.path.dirname(HERE)
 
 def rgb565(p):
