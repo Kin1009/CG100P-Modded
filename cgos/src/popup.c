@@ -736,6 +736,7 @@ int popup_plain(char const *title, char const *const *items, int n, void (*behin
    (measured: Graph&Table x-Cal "Y:"). Returns true on EXE. */
 bool keypad_type(cursor_t *c, int k);
 int keypad_mod(void);
+bool popup_input_right;
 bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, first == -2 ? 0 : e->n };   /* -2: cursor before the old value */
@@ -764,8 +765,17 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
         if(popup_whole_frame && m2_empty(e))   /* measured: just the cursor */
             for(int y = 120; y < 142; y++) { px(54, y, OS_BLACK); px(55, y, OS_BLACK); px(56, y, OS_BLACK); }
+        else if(popup_input_right) {
+            /* V101SHEET: Spreadsheet's cell names (measured: "1st Cell:" A1, "Cell Range:"
+               B1:B3): the underline from 312 - 30 per character to 326, the name on it */
+            int x0 = 312 - 30 * e->n;
+            if(x0 < 54) x0 = 54;
+            m2_draw(e, at_mid_x(x0), at_mid_y(120), &c);
+            for(int x = x0; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+        }
         else m2_draw(e, at_mid_x(54), at_mid_y(120), &c);
-        for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+        if(!popup_input_right || (popup_whole_frame && m2_empty(e)))
+            for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }

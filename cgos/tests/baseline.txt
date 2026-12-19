@@ -108,8 +108,9 @@ v1hwtest 69 69
 onbtest 154 154
 v1insttest 28 28
 noexamtest 7 7
-v101apptest 86 86
+v101apptest 87 87
 v101listtest 45 45
 v101boottest 14 14
 v101settest 88 88
 v101darktest 18 18
+v101sheettest 244 247

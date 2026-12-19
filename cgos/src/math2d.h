@@ -147,6 +147,7 @@ void m2_set_small(expr_t *e);                   /* UX4: all of it in the small s
    fractions sit with the bar at the middle of the line (not an exponent's, as Casio) */
 extern bool m2_small_mid;
 char const *m2_token_text(uint16_t code);
+int m2_small_ink(uint16_t code, int *x0);                         /* V101SHEET: a glyph's inked columns */
 void m2_small_char(int x, int y, uint16_t code, uint16_t c);     /* BASEN1: the small maths font, cell top left at x, y (frame) */        /* a token's letters (sin( ...) */
 /* HIST1: the cursor for offset off of m2_to_ascii's text (where the evaluator stopped at an
    error), placed as OS 02.20 places it. False when the text is not e's own (rewritten by fn_prep). */

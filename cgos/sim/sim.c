@@ -98,6 +98,17 @@ int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
     }
     return __real_os_text(x, y, font, color, str);
 }
+/* V101SHEET: the Spreadsheet's cells in view (small maths font, drawn a glyph at a
+   time, so not seen above) as "CELL A1 text" */
+void sim_cell_log(int c, int r, char const *str)
+{
+    if(textlog) {
+        fprintf(stderr, "CELL %c%d ", 'A' + c, r + 1);
+        for(unsigned char const *p = (unsigned char const *)str; *p; p++)
+            fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
+        fputc('\n', stderr);
+    }
+}
 /* AS2: SIM_MATHLOG=1: every expression drawn from another file (results, inputs, Working rows), on
    stderr as "MATH x y linear text" (math2d.c's own nested draws are not wrapped) */
 /* NOV2FIX1: with SIM_TEXTW=1, where a logged expression ends, "MATHW x y right" (cut off past 384) */

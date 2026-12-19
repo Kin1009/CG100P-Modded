@@ -1865,6 +1865,24 @@ void m2_set_small(expr_t *e) { set_small(e); }
 char const *m2_token_text(uint16_t code) { return tok_text(code); }
 
 /* BASEN1: one character of the small maths font, its cell's top left at x, y (frame), in colour c */
+/* V101SHEET: the columns a small-font glyph inks: its first in *x0, the count returned (0: none) */
+int m2_small_ink(uint16_t code, int *x0)
+{
+    if(code == 0x7F50) code = 'i';
+    if(code >> 8 == 0xE5) code = 217 + (code & 0xFF);
+    else if(code >> 8 == 0xE6) code = 471 + (code & 0xFF);
+    else if(code > 0xD8) return 0;
+    uint8_t const *g = rom_at(0x804ae804u + 36 * code);
+    unsigned all = 0;
+    for(int r = 0; r < 18; r++, g += 2) all |= (g[0] << 8) | g[1];
+    if(!all) return 0;
+    int a = 0, b = 15;
+    while(!(all & (0x8000 >> a))) a++;
+    while(!(all & (0x8000 >> b))) b--;
+    *x0 = a;
+    return b - a + 1;
+}
+
 void m2_small_char(int x, int y, uint16_t code, uint16_t c)
 {
     uint16_t saved = ink;
