@@ -709,7 +709,7 @@ static srow_t const sys_rows[] = {
     /* V101INDEX: found by the words a student has for it (no fraction towers, negative indices) */
     { "Answer Form", "System > CG100+", "index indices negative fraction fractions tower towers",
       W_CG, SP_CG, SI_ANSFORM },
-    { "Question on HOME", "System > CG100+", "solve a question questions exam home icon cell", W_CG, SP_CG, SI_HOMEQ },   /* V102 */
+    { "Question on HOME", "System > CG100+", "home icon cell", W_CG, SP_CG, SI_HOMEQ },   /* V102 */
     /* Level stays last: it is left out of search while the Advanced tube adds nothing (adv_count) */
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
     /* GIAC2: giac Digits last: listed only in the Advanced tube of a giac build (adv_digits_shown) */
