@@ -941,6 +941,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(cas_error) { cas_error = e1; r = 0; cas_work_trim(nw); }
                 }
                 eq_sym = v;
+                bool eqw = false, said_num = false, by_giac = false;
+                if(!r && !cas_error && !ev_complex) {
+                    /* V101WORK: logs, exponentials, hidden quadratics, modulus, fractions, nCr as the mark scheme works
+                       them, each root checked (cas_eqw.c); its last line is the answer, as log_eq's */
+                    r = cas_eqwork(a, v, ascii);
+                    if(r) log_eq_shown = eqw = true;
+                }
                 if(!r && !cas_error && typed_logs) r = log_eq(a, v);  /* NOV1FIX3: logs of one base: the laws, the quadratic, the roots checked */
                 if(!r && !cas_error) r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
                 if(!r && !cas_error) { log_solve(a, v); r = cas_solve_more(a, v); }
@@ -949,10 +956,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     cas_work_trim(nw);
                     r = cas_solve_numeric(a, v);
                     if(r && c_n(r) == 0) r = 0;
-                    if(r) cas_work(cas_solve_approx() ? "No exact method. Numerical: sign change search" : "Found by a sign change search, then checked exactly", 0);
+                    if(r) { cas_work("No exact method: found numerically by a sign change search", 0); said_num = true; }    /* V101WORK: said plainly */
                     cas_error = 0;
                 }
-                if(!cas_error && !ev_complex && giac_on() && (!r || c_n(r) == 0 || (c_has_float(r) && !c_has_float(a)))) {
+                if(!cas_error && !ev_complex && !eqw && giac_on() && (!r || c_n(r) == 0 || (c_has_float(r) && !c_has_float(a)))) {
                     /* GIAC1: a polynomial CG100+ answers only in decimals (or not at all): giac's exact real roots, each
                        checked to make it 0, all different, as many as Sturm's sequence counts (giac_fb.c) */
                     cx g = giac_solve_poly(a, v);
@@ -967,7 +974,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                             return true;
                         }
                         r = g;
+                        by_giac = true;
                     }
+                }
+                if(r && !cas_error && !ev_complex && c_type(r) == C_LIST && c_n(r) > 0 && !said_num && cas_work_n() - nw <= 1) {
+                    /* V101WORK: no lines of method: say so (a cubic with no whole root, x = cos x) */
+                    if(c_has_float(r) && !c_has_float(a)) { cas_work("No exact method: found numerically", 0); said_num = true; }
+                    else if(by_giac) cas_work("Found exactly by computer algebra, each root checked", 0);
                 }
                 if(r && !cas_error && c_n(r) == 0) {
                     /* UX3: never "No Solution" while a sign change search finds a root (x^x=4 said
@@ -976,12 +989,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(cas_error) cas_error = 0, r2 = 0;
                     if(r2 && c_n(r2) > 0) {
                         r = r2;
-                        cas_work(cas_solve_approx() ? "No exact method. Numerical: sign change search" : "Found by a sign change search, then checked exactly", 0);
+                        cas_work("No exact method: found numerically by a sign change search", 0);     /* V101WORK: said plainly */
+                        said_num = true;
                     }
                 }
                 if(r && !cas_error && c_n(r) == 0) {
                     cursor_t c = { out, 0 };
-                    m2_insert_string(&c, "No Solution");
+                    m2_insert_string(&c, eqw && cas_eqw_noreal ? "No Real Roots" : "No Solution");
                     *code = EV_OK;
                     return true;
                 }

@@ -810,6 +810,7 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
    font) at x + 55 on a line 11 rows lower, then "(" at x + 54 + base width */
 #define LOG_W     (3 * BIG_ADV)
 #define LOGB_SUB  11
+#define LOGB_SUB_S 7          /* V101WORK: in a small row */
 /* |a| (measured, |-5|): 3 px bars at x+2 and 3 px after the contents,
    contents at x+7, reaching 4 rows above them; width = contents + 15 */
 #define ABS_IN    7
@@ -886,9 +887,11 @@ static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, in
     case IT_LOGB:
         m2_measure(it->a, &aw, &au, &ad);
         m2_measure(it->b, &bw, &bu, &bd);
-        *w = LOG_W + aw + bw + 2 * BIG_ADV;
+        /* V101WORK: in a small row (Working) "log" and its brackets small too (they were drawn big, the rest small and raised) */
+        *w = small ? code_width('l', true) + code_width('o', true) + code_width('g', true) + aw + bw + code_width('(', true) + code_width(')', true)
+                   : LOG_W + aw + bw + 2 * BIG_ADV;
         *up = bu + 1; *down = bd;              /* one row above the line (measured) */
-        if(LOGB_SUB + ad - 2 > *down) *down = LOGB_SUB + ad - 2;   /* the small box's last 2 rows do not count (measured) */
+        if((small ? LOGB_SUB_S : LOGB_SUB) + ad - 2 > *down) *down = (small ? LOGB_SUB_S : LOGB_SUB) + ad - 2;   /* the small box's last 2 rows do not count (measured) */
         break;
     case IT_POWB:
         m2_measure(it->a, &aw, &au, &ad);
@@ -1386,15 +1389,16 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
             m2_measure(it->a, &aw, &au, &ad);
             m2_measure(it->b, &bw, &bu, &bd);
             int xx = x, Lg = L;
-            xx += glyph(xx, Lg, 'l', false);
-            xx += glyph(xx, Lg, 'o', false);
-            xx += glyph(xx, Lg, 'g', false);
-            m2_draw(it->a, xx + 1, Lg + LOGB_SUB, c);
+            bool sm = e->small;                /* V101WORK: small in a small row */
+            xx += glyph(xx, Lg, 'l', sm);
+            xx += glyph(xx, Lg, 'o', sm);
+            xx += glyph(xx, Lg, 'g', sm);
+            m2_draw(it->a, xx + 1, Lg + (sm ? LOGB_SUB_S : LOGB_SUB), c);
             xx += aw;
-            xx += glyph(xx, Lg, '(', false);
+            xx += glyph(xx, Lg, '(', sm);
             m2_draw(it->b, xx, Lg, c);
             xx += bw;
-            glyph(xx, Lg, ')', false);
+            glyph(xx, Lg, ')', sm);
             break; }
         case IT_ABS: {
             int aw, au, ad;
