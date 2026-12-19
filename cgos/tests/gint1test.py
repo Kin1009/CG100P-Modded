@@ -295,7 +295,7 @@ check(re.search(r'void cg_idle_for\(int ms\)\s*\{\s*#if defined\(GINT_CU\) && GI
 check(re.search(r'if\(g_cu\)\s*return cu_clock_ms\(\) - g_cu0;\s*#endif\s*return g_ms;', sysc) is not None, 'sys.c: cg_ms() real time on GINT_CU, the tick count otherwise')
 check('timer_pause(g_timer);' in sysc and 'chord_step((int)(cg_ms() - t0));' in sysc, 'sys.c: the tick paused while asleep; the kill chord counted across the sleep')
 check('cg_idle_plan(' in sysc and 'cg_idle_learn(' in sysc, 'sys.c: the policy is lib/idle.h (tested above)')
-check('CG_TOOLCHAIN' in read('../../build.sh'), 'build.sh: CG_TOOLCHAIN picks the toolchain (default: the shared one)')
+check('CG_TOOLCHAIN' in read('../../build.sh'), 'build.sh: CG_TOOLCHAIN picks the toolchain (default since V101TLB: toolchain-v1hw)')
 check(not re.search(r'GINT_CU', ''.join(read(os.path.join('../sim', f)) for f in os.listdir('../sim') if f.endswith(('.c', '.h')))),
       'the simulator does not define GINT_CU: every screen suite runs today\'s code')
 

@@ -4,7 +4,7 @@ For Sayer's fx-CG100: OS 02.20, MPM 1.1 (`mpm.bin` built from `~/dev/mpm-0220`).
 Hardware background: `~/dev/cgdoom-cg100/docs/PLATFORM.md` and `DEVELOPMENT.md`.
 
     lib/           the shared base every add-in is built on (lib/cg.h is the manual)
-    lib/tlb/       code-page protection, copied from CGDoom by lib/tlb/port.py (GPL-2.0)
+    lib/codemap.*  keeps an add-in's code pages mapped while the OS runs (V101TLB)
     lib/fonts/     four fonts as PNG grids, made by tools/mkfont.py
     hello/         the smallest add-in
     demo/          BaseTest: one screen per piece of the base
@@ -15,7 +15,9 @@ Hardware background: `~/dev/cgdoom-cg100/docs/PLATFORM.md` and `DEVELOPMENT.md`.
     ./build.sh demo                 # -> demo/BaseTest.g3a
     ./new-addin.sh chess Chess      # new add-in from hello/
 
-Toolchain: `~/dev/cgdoom-cg100/toolchain` (sh-elf-gcc 16.2, fxSDK, the CG100 gint fork).
+Toolchain: `~/dev/cg100/toolchain-v1hw` (the default since V101TLB; `CG_TOOLCHAIN` picks another): cgdoom-cg100's
+toolchain (sh-elf-gcc 16.2, fxSDK) with gint-cu (branch v1giac or later) installed by its `cu-build.sh`. lib needs
+gint-cu's `GINT_CU_FLASH` and refuses another gint.
 
 ## Put it on the calculator (HP laptop)
 
@@ -58,7 +60,7 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
   declare `extern bopti_image_t img_<name>;`, draw with `dimage` / `dsubimage` (gint).
   `assets/fxconv-metadata.txt` in demo/ is the pattern to copy. 1-bit transparency.
 - Emergency exit from any add-in: hold SHIFT + 7 + 3 + AC for 2 s.
-- Safe start: hold DEL while launching (no page pinning).
+- Safe start: hold DEL while launching (the OS keeps its own exception table; no clock change, no USB link).
 
 ## Rules that differ from fx-CG50 guides
 
@@ -74,12 +76,12 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
 
 ## Licence note
 
-`lib/tlb/` comes from CGDoom (GPL-2.0), so an add-in that links this base is GPL-2.0 if it
-is ever given to someone else. For add-ins that stay on your own calculator it changes nothing.
+`lib/` is LGPL-3.0-or-later. Since 1.0.1 (v101tlb) it has no code from CGDoom: `lib/tlb/` (GPL-2.0 only)
+is gone, and `lib/codemap.c`/`codemap.S` (ours) keep an add-in's code pages mapped instead, with gint-cu's
+page-table miss handler. So an add-in that links this base can be under any licence the LGPL allows.
 
-CG100+ (`cgos/`) is GPL-3.0-or-later from 1.0.0 (`cgos/COPYING`): its 1.0.0 build links giac
-(Bernard Parisse, GPL-3.0-or-later), `tools/build-giac.sh`. That build runs from flash and leaves
-`lib/tlb/` out, so no GPL-2.0 code is in it. Whoever is given the file must be able to get the
-source of all of it: REPORT-v1giac.md lists what that is. A CG100+ built without giac still
-links `lib/tlb/`: GPL-2.0 code (CGDoom says "version 2", not "or later") can't go into a GPL-3.0
-program, so giving that build away needs CGDoom's authors to allow "or later", or `lib/tlb/` left out.
+CG100+ (`cgos/`) is GPL-3.0-or-later from 1.0.0 (`cgos/COPYING`), both builds: `./build.sh cgos` and the
+build with giac (Bernard Parisse, GPL-3.0-or-later), `tools/build-giac.sh`. Whoever is given either file
+must be able to get the source of all of it: this repository (cg100-plus), khicas-cg100 and gint-cu on
+branch `v1giac` (REPORT-v1giac.md, REPORT-v101tlb.md). System > Version > TOOLS > Licence says so on the
+calculator.
