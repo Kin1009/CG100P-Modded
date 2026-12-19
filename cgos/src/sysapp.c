@@ -983,7 +983,6 @@ static cgrow_t const cg_all[] = {
     { "Look", CK_HEAD, 0 },
     { "Theme", CK_THEME, SI_THEME },
     { "Full Screen", CK_FULL, CG_FULL },
-    { "Question on HOME", CK_TOG, SI_HOMEQ },       /* V102: how HOME looks; the rows from the end keep their places */
     /* V1IMP: "Power-off Animation" (19 letters of 18 px from x 8, to x 350) ran into the toggle at x 344;
        "Power-off Effect" ends at x 296. A toggle row fits 18 letters (to x 332, as Unlimited Integers);
        v1imptest checks every row of the page */
@@ -1001,6 +1000,9 @@ static cgrow_t const cg_all[] = {
     { "Unlimited Integers", CK_TOG, SI_BIGINT },
     { "Error Reasons", CK_TOG, SI_REASONS },
     { "Exact ln and e", CK_TOG, SI_EXACTLOG },
+    /* V102: last, under its own heading, so every row above keeps its place counted from the top (DOWN in the suites) */
+    { "HOME", CK_HEAD, 0 },
+    { "Question on HOME", CK_TOG, SI_HOMEQ },
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
 static char const *const level_names[2] = { "Student", "Advanced" };

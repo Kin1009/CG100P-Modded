@@ -109,6 +109,7 @@ def word(s):
 _enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
 SI = re.findall(r'\bSI_\w+', _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT')])
 WEL, PM, BS, TH = SI.index('SI_WELCOME'), SI.index('SI_POWERMODE'), SI.index('SI_BOOTSTART'), SI.index('SI_THEME')
+HQ = SI.index('SI_HOMEQ')     # V102: Question on HOME, the 4th choice, Off by default
 VERSION = int(re.search(r'#define ONB_VERSION (\d+)', open('../src/onboard.h').read()).group(1))
 
 
@@ -143,7 +144,7 @@ def fresh(keys, cfg=None, extra=None, app='os', binary=SIM):
 TITLES = ['Welcome to CG100+', 'Keys that matter', 'Solve a Question', 'Also new in 1.0.0', "Casio's own screens",
           'Your first choices']
 TO = [' '.join(['RIGHT'] * i) for i in range(6)]
-HOME_FRAME = sim('')[0]                  # HOME at start, the tour counted as shown (as every suite)
+HOME_FRAME = sim('', extra={'SIM_HOMEQ': '0'})[0]                  # HOME at start, the tour counted as shown (as every suite)
 VHOME = sim('', extra={'SIM_VANILLA': '1'})[0]
 W_SCREEN = 384
 
@@ -174,7 +175,7 @@ _, err, _, _ = fresh('', cg12)
 check('first: an old CG12 file shows it', title_of(err) == TITLES[0], title_of(err))
 o5, err, _, _ = fresh('', make_cfg(base, {WEL: VERSION}))
 check('first: a file with the flag set does not', o5 == HOME_FRAME and title_of(err) is None, title_of(err))
-o6, err = sim('')
+o6, err = sim('', extra={'SIM_HOMEQ': '0'})
 check('first: the other suites\' start (no SIM_ONBOARD): HOME', title_of(err) is None and o6 == HOME_FRAME)
 
 # 2. pages -----------------------------------------------------------------------------------
@@ -244,10 +245,17 @@ for how in ('BACK', 'HOME', 'OK OK OK OK OK OK', TO[3] + ' BACK'):
 # 5. choices ---------------------------------------------------------------------------------
 _, err, _, _ = fresh(TO[5])
 t = words(err)
-check('choices: Theme, Power Mode, Start in CG100+ and Start', all(k in t for k in ('Theme', 'Power Mode', 'Start in CG100+', 'Start')), t)
+check('choices: Theme, Power Mode, Start in CG100+, Question on HOME and Start', all(k in t for k in ('Theme', 'Power Mode', 'Start in CG100+', 'Question on HOME', 'Start')), t)
+# V102 (Sayer, 19 Dec): Question on HOME is a choice, Off by default; On puts the cell on HOME
+out, err, cfg, _ = fresh(TO[5] + ' OK')
+check('choices: Question on HOME is Off unless chosen (HOME without the cell)', out == HOME_FRAME and (cfg is None or cfg[12 + HQ] == 0), cfg and cfg[12 + HQ])
+out, err, cfg, _ = fresh(TO[5] + ' UP OK DOWN OK')
+check('choices: Question on HOME OK: On, saved, HOME has the cell', cfg and cfg[12 + HQ] == 1 and out != HOME_FRAME and out == sim('')[0], cfg and cfg[12 + HQ])
+out, err, cfg, _ = fresh(TO[5] + ' UP OK OK DOWN OK')
+check('choices: ... OK again: Off', cfg and cfg[12 + HQ] == 0 and out == HOME_FRAME)
 check('choices: the values shown (Light, Normal)', 'Light' in t and 'Normal' in t, t)
 check('choices: Start lit first, its hint', any('System > CG100+' in s for s in t), t)
-for k, hint in ((3, 'Light is Casio'), (2, 'quicker answers'), (1, 'switches on in CG100+'), (0, 'System > CG100+')):
+for k, hint in ((4, 'Light is Casio'), (3, 'quicker answers'), (2, 'switches on in CG100+'), (1, 'Question on HOME'), (0, 'System > CG100+')):
     for full in ('', '1'):
         _, err, _, _ = fresh((TO[5] + ' UP' * k).strip(), extra={'SIM_FULL': full} if full else None)
         r = rights(err)
@@ -255,30 +263,30 @@ for k, hint in ((3, 'Light is Casio'), (2, 'quicker answers'), (1, 'switches on 
               any(hint in s for s in words(err)) and r and max(r) <= W_SCREEN - 4, (words(err), max(r or [0])))
 _, err, _, _ = fresh(TO[5] + ' DOWN')
 check('choices: DOWN from Start goes round to Theme', any('Light is Casio' in s for s in words(err)))
-out, err, cfg, _ = fresh(TO[5] + ' UP UP OK')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP OK')
 check('choices: OK on Power Mode opens its choices', 'Power Mode:' in words(err) and 'Fast' in words(err), words(err))
-out, err, cfg, _ = fresh(TO[5] + ' UP UP OK DOWN DOWN OK')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP OK DOWN DOWN OK')
 check('choices: Fast picked: saved', cfg and cfg[12 + PM] == 2, cfg and cfg[12 + PM])
 check('choices: ... shown on the page', 'Fast' in words(err), words(err))
 with tempfile.TemporaryDirectory() as st:
     e = {'SIM_STORE': st, 'SIM_ONBOARD': '1'}
-    sim(TO[5] + ' UP UP OK DOWN DOWN OK DOWN DOWN OK', extra=e)   # Fast, then Start
+    sim(TO[5] + ' UP UP UP OK DOWN DOWN OK DOWN DOWN DOWN OK', extra=e)   # Fast, then Start
     _, e2 = sim('TAN UP OK DOWN DOWN DOWN', extra=e)            # System > CG100+, Power Mode lit
     check('choices: System > CG100+ shows the Power Mode picked', 'Fast' in words(e2), words(e2))
-out, err, cfg, cs = fresh(TO[5] + ' UP OK')
+out, err, cfg, cs = fresh(TO[5] + ' UP UP OK')
 check('choices: Start in CG100+ OK: On, saved, the loader\'s file written',
       cfg and cfg[12 + BS] == 1 and cs is not None and cs.startswith(b'CUSTART1'), (cfg and cfg[12 + BS], cs))
-out, err, cfg, cs = fresh(TO[5] + ' UP OK OK')
+out, err, cfg, cs = fresh(TO[5] + ' UP UP OK OK')
 check('choices: ... OK again: Off, no file', cfg and cfg[12 + BS] == 0 and cs is None)
-out, err, cfg, _ = fresh(TO[5] + ' UP UP UP OK')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK')
 check('choices: OK on Theme opens the picker', title_of(err) != TITLES[5] and 'Theme' in words(err), words(err))
-out, err, cfg, _ = fresh(TO[5] + ' UP UP UP OK RIGHT OK')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK RIGHT OK')
 check('choices: a theme picked: saved, back on the page', cfg and cfg[12 + TH] != 0 and title_of(err) == TITLES[5], (cfg and cfg[12 + TH], title_of(err)))
-out, err, cfg, _ = fresh(TO[5] + ' UP UP UP OK BACK')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK BACK')
 check('choices: BACK in the picker: back on the page, Light kept', (cfg is None or cfg[12 + TH] == 0) and title_of(err) == TITLES[5])
-out, err, cfg, _ = fresh(TO[5] + ' UP UP UP OK HOME')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK HOME')
 check('choices: HOME in the picker: HOME, the flag saved', out == HOME_FRAME and cfg and cfg[12 + WEL] == VERSION)
-_, err, cfg, _ = fresh(TO[5] + ' UP UP OK BACK')
+_, err, cfg, _ = fresh(TO[5] + ' UP UP UP OK BACK')
 check('choices: BACK in the Power Mode popup: the page, Normal kept', title_of(err) == TITLES[5] and (cfg is None or cfg[12 + PM] == 1))
 
 # 6. reopen ----------------------------------------------------------------------------------
@@ -303,7 +311,7 @@ for q in ('welcome', 'tour', 'getting started', 'getting', 'introduction', 'tuto
     check('reopen: search "%s" lists Welcome Tour first' % q, rows[:1] == ['Welcome Tour'], rows[:4])
     _, err = sim('CATALOG ' + word(q) + ' OK')
     check('reopen: ... OK opens the tour', title_of(err) == TITLES[0], title_of(err))
-o, err = sim('CATALOG ' + word('welcome') + ' OK BACK')
+o, err = sim('CATALOG ' + word('welcome') + ' OK BACK', extra={'SIM_HOMEQ': '0'})
 check('reopen: BACK from the tour opened in search: HOME', o == HOME_FRAME)
 _, err = sim('SHIFT CATALOG ' + word('welcome'), 'calc')
 check('reopen: Calculate\'s search lists it', any(s == 'Welcome Tour' for s in words(err)), words(err))

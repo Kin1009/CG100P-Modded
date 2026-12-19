@@ -100,7 +100,7 @@ def frame(name, app, keys, store=None):
 
 # Error Reasons on (SET2: System > CG100+, two UPs from Level; kept in CG100P.CFG), in a folder copied for each run
 REASONS = tempfile.mkdtemp(prefix='ux6r')
-run('os', 'TAN UP OK UP UP OK BACK', store=REASONS)
+run('os', 'TAN UP OK UP UP UP OK BACK', store=REASONS)   # V102: Question on HOME is the page's last row
 COPIES = []
 def reasons():
     d = tempfile.mkdtemp(prefix='ux6s')

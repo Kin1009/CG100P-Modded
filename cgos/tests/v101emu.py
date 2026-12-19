@@ -20,7 +20,7 @@ GIAC = os.path.join(HERE, '..', 'CGOS-giac.g3a')
 # CG100+ Off), UP OK DOWN OK turns Start in CG100+ On first
 TOUR = ['OK', 'wait=300'] * 5 + ['wait=500']
 TOUR_START_OFF = TOUR + ['OK', 'wait=3000']
-TOUR_START_ON = TOUR + ['UP', 'wait=300', 'OK', 'wait=500', 'DOWN', 'wait=300', 'OK', 'wait=3000']
+TOUR_START_ON = TOUR + ['UP', 'wait=300', 'UP', 'wait=300', 'OK', 'wait=500', 'DOWN', 'wait=300', 'DOWN', 'wait=300', 'OK', 'wait=3000']   # V102: Question on HOME is the row above Start
 
 
 def missing():

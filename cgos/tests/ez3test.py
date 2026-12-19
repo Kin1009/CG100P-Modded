@@ -80,14 +80,14 @@ rc, out, err = sim('%s XTT SQUARE PLUS %s EXE' % (alpha('A'), alpha('B')), SIM_A
 check('lower-graph', any(t == 'a\\x90\\xe5\\xc2+b' for _, _, t in lines(err, 'SHOWN')),
       'Graph&Table y1=ax^2+b: %s' % lines(err, 'SHOWN')[-1:])
 # SET2: Lowercase Letters is in System > CG100+ (the System Manager's last row), under Input
-# V101INDEX: 5 UP from the page's top (it wraps to the end): Answer Form is a row more under Maths
-rc, out, err = sim('TAN UP OK UP UP UP UP UP', **HOME)
+# V101INDEX: 5 UP from the page top (it wraps to the end): Answer Form is a row more under Maths; V102: 6, Question on HOME is last
+rc, out, err = sim('TAN UP OK UP UP UP UP UP UP', **HOME)
 txt = [t for _, _, t in lines(last(err), 'TEXT')]
 check('lower-setting', 'Lowercase Letters' in txt and txt.index('Lowercase Letters') == txt.index('Input') + 1,
       "System > CG100+, the row under Input: %s" % txt[-6:])
 rc, out, err = sim('SETTINGS UP', SIM_VANILLA=1)
 check('lower-setting-vanilla', 'Lowercase Letters' not in last(err), 'hidden with CG100+ off: %s' % [t for _, _, t in lines(err, 'TEXT')][-3:])
-rc, out, err = sim('TAN UP OK UP UP UP UP UP EXE HOME 1 ' + alpha('A'), **HOME)
+rc, out, err = sim('TAN UP OK UP UP UP UP UP UP EXE HOME 1 ' + alpha('A'), **HOME)
 check('lower-off', rc == 0 and not lines(err, 'SHOWN') and any(t == 'A' for _, _, t in lines(err, 'MATH')),
       'Settings > Lowercase Letters off: ALPHA A is drawn A again')
 # the drawing with CG100+ off is the OS's, whatever the setting says
