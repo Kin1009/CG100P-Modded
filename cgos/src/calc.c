@@ -2759,6 +2759,7 @@ os_next_t calc_run(void)
 /* Typing in another app's input line with Calculate's keys (SHIFT/ALPHA,
    templates, cursor keys, DEL). Returns true if the key was used. The
    status-bar indicator state is shared (keypad_mod). */
+bool keypad_flat;
 bool keypad_type(cursor_t *c, int k)
 {
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
@@ -2778,6 +2779,12 @@ bool keypad_type(cursor_t *c, int k)
         /* GT5 (CG100+): SHIFT SETTINGS in any input line (a Graph&Table row...) */
         mod = m == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_NONE;
         settings_angle_toggle();
+        return true;
+    }
+    if(keypad_flat && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_SQUARE || k == K_POW)) {
+        /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured) */
+        mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
+        m2_insert_char(c, k == K_SQUARE ? 0xE5C2 : '^');
         return true;
     }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);

@@ -118,4 +118,27 @@ if not words:
         if not ok:
             print('%-44s want CELL A1 42, CELL A2 84 after an off' % 'sum/saved')
         sums.append(ok)
+    # V101SHEET2: several sheet files (TOOLS > File): 5 saved as B, then New D holding 7, the
+    # calculator off; then D opens, and Load lists B, D, SHEET with their own cells
+    with tempfile.TemporaryDirectory() as store:
+        e2 = dict(env, SIM_STORE=store)
+        F = 'TOOLS' + ' DOWN' * 8 + ' OK'
+        subprocess.run([SIM] + ('FRAC 5 EXE %s DOWN DOWN OK FRAC EXE %s OK POW EXE 7 EXE HOME SHIFT AC' % (F, F)).split(),
+                       capture_output=True, env=e2, timeout=30)
+        cfg = os.path.join(store, 'CG100P.CFG')
+        if os.path.exists(cfg):
+            os.remove(cfg)
+        def last(keys):
+            r = subprocess.run([SIM] + keys.split(), capture_output=True, env=dict(e2, SIM_TEXTLOG='1'), timeout=30)
+            lines = r.stderr.decode('latin-1').splitlines()
+            starts = [i for i, l in enumerate(lines) if l.startswith('KEY ')]
+            return lines[starts[-1] + 1:] if starts else lines
+        got = [last('FRAC'), last('FRAC %s DOWN OK OK' % F), last('FRAC %s DOWN OK DOWN OK' % F),
+               last('FRAC %s DOWN OK DOWN DOWN OK' % F)]
+        want = ['CELL A1 7', 'CELL A1 5', 'CELL A1 7', 'CELL A1 5']
+        ok = all(w in g for w, g in zip(want, got))
+        if not ok:
+            print('%-44s want D 7, B 5, D 7, SHEET 5 after an off, got %s' % ('sum/files saved',
+                  [[l for l in g if l.startswith('CELL')] for g in got]))
+        sums.append(ok)
 print('exact: %d of %d; differing pixels in the rest: %d' % (frames_good + sum(sums), frames_tot + len(sums), pixels))

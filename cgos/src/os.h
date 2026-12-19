@@ -194,7 +194,8 @@ extern uint16_t const popup_colours[POPUP_COLOURS];
 /* The swatch and the settings switch are also used on app screens: x, y are
    frame coordinates. Everything else here that takes x, y (popup_frame,
    popup_row, popup_badge, popup_art) works in the popup's own, centred ones. */
-void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);   /* 28 x 17 */
+void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);
+void popup_style_icon(int x, int y, bool lighter, uint16_t ink, uint16_t bg);  /* V101SHEET2: Paint Style's pictures */   /* 28 x 17 */
 void popup_toggle(int x, int y, bool on, uint16_t c);            /* 26 x 15 */
 /* popup_list with the whole frame (its cut panel's bottom edge breaks over a
    white graph) and the rule under the title; set by Distribution, measured
@@ -209,6 +210,7 @@ extern int popup_from;
 /* popup_ask's title row: 45; Graph&Table's "Delete All?" was measured at 49 */
 extern int popup_ask_title_y;
 extern bool popup_ask_framed;
+extern bool popup_ask_stretched;    /* V101SHEET2: popup_ask_title_y moved, the panel still stretched */
 extern bool popup_title_left;
 /* V1APPS: with popup_title_left, the title in blue and this after it in black
    (the CSV file lists' "Load \\DATA"); labels "\x04Name" and "\x05Name" draw a
@@ -222,6 +224,8 @@ void popup_complete(char const *text, void (*behind)(void));
 void popup_progress(char const *name, int permille);
 void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
+extern char const *popup_filename_title;
+void popup_filename_again(void);    /* V101SHEET2: the last dialog taken, dimmed (under a question after it) */   /* V101SHEET2: set, popup_filename has this title over the label (taller) */
 /* the popup as popup_list draws it, without showing it (to put a dialog over it) */
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 void popup_draw_top(char const *title, popitem_t const *items, int n, int sel, int top, void (*behind)(void));
@@ -240,6 +244,7 @@ extern bopti_image_t const *popup_fn_icon;
 /* Number entry dialog; e is edited in place (first: a key already typed, or -1); true on EXE */
 struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
+extern int popup_input_x;          /* V101SHEET2: with popup_input_right, the value from this x (0: right-aligned) */
 extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */
 os_next_t calc_run(void);
