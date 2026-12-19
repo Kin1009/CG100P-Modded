@@ -101,7 +101,7 @@ v1trigtest 142 142
 v1appstest 247 247
 v1apps2test 86 86
 v1apps3test 139 141
-v1dbtest 222 222
+v1dbtest 269 269
 v1solvetest 127 127
 v1solve2test 79 79
 v1hwtest 69 69
@@ -114,3 +114,4 @@ v101boottest 14 14
 v101settest 88 88
 v101darktest 18 18
 v101worktest 543 543
+v101phototest 190 190
