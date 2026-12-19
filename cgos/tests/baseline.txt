@@ -111,9 +111,10 @@ noexamtest 7 7
 v101apptest 86 86
 v101listtest 45 45
 v101boottest 14 14
-v101settest 88 88
+v101settest 96 96
 v101darktest 18 18
 v101worktest 543 543
 v101phototest 190 190
 v101indextest 549 549
 v101tlbtest 42 42
+v101mergetest 453 453
