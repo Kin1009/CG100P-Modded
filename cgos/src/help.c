@@ -178,7 +178,7 @@ static void draw(int top, int shown)
         if(t0 + len - 1 > y1) t0 = y1 - len + 1;
         y0 = t0; y1 = t0 + len - 1;
     }
-    int x = FR_X + FR_W - 3;
+    int x = FR_X + LIST_SB_X;          /* V101FIX: flush on the right edge */
     drect(x, FR_Y + y0, x, FR_Y + y1, OS_BLACK);
     drect(x - 1, FR_Y + y0 + 1, x - 1, FR_Y + y1 - 1, OS_BLACK);
     drect(x + 1, FR_Y + y0 + 1, x + 1, FR_Y + y1 - 1, OS_BLACK);

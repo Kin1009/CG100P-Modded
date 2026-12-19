@@ -38,7 +38,7 @@ GEO = 'DOWN DOWN DOWN OK DOWN DOWN DOWN %s EXE TOOLS 2'
 POIS_DATA = ['2', '3', '1', '4', '2', '3', '5', '2', '3', '1', '0', '4']
 HT0 = 'HOME 4 NEXTTAB OK DOWN DOWN OK'                                       # from HOME: Statistics > Hypothesis Test
 WT = HT0 + ' TOOLS DOWN OK'                                                  # its Tools > Which Test?
-WT23 = 'HOME RIGHT RIGHT RIGHT OK NEXTTAB OK DOWN DOWN OK TOOLS DOWN OK'      # the same, Statistics by the arrows
+WT23 = 'HOME 4 NEXTTAB OK DOWN DOWN OK TOOLS DOWN OK'      # the same, Statistics by the arrows
 SYS = 'HOME 4 TOOLS UP OK DOWN OK'                                           # from HOME: List Editor > Tools > Sampling > Systematic
 SRS = 'HOME 4 TOOLS UP OK OK'                                                # ... > Simple Random
 STR = 'HOME 4 3 7 EXE 4 5 EXE 1 8 EXE TOOLS UP OK DOWN DOWN OK'              # ... > Stratified, strata 37, 45, 18 in List 1
@@ -52,7 +52,7 @@ CASES = [
     ('bin-normal', 'dist', BIN % ('5 0', digits('0.4')), 'np>5 nq>5', None),
     ('bin-data', 'dist', BIN % ('8', digits('0.5')), 'np npq vs data', ('stat', L + CALC1)),
     # the novice's keys from HOME (critique Jun23 Q12(e)(f)): Conditions, then PGDOWN to the Numbers; the SD is the A1
-    ('bin-sd-jun23q12f', 'os', 'HOME RIGHT RIGHT OK OK DOWN DOWN DOWN 3 2 EXE 0 DOT 4 EXE TOOLS DOWN OK PGDOWN', 'a3 Jun23 Q12f', None),
+    ('bin-sd-jun23q12f', 'os', 'HOME 3 OK DOWN DOWN DOWN 3 2 EXE 0 DOT 4 EXE TOOLS DOWN OK PGDOWN', 'a3 Jun23 Q12f', None),
     # the novice's keys from HOME (critique Jun24 Q15(b)): "show that the variance is 6.93", the numbers put in are the B1
     ('bin-var-jun24q15b', 'os', 'HOME 3 OK DOWN DOWN DOWN 4 8 EXE 0 DOT 1 7 5 EXE TOOLS DOWN OK', 'a3 Jun24 Q15b', None),
     # the novice's keys from HOME (critique Nov21 Q11): "X ~ B(n, p)", mean 225, variance 144, find p. n and p are what is
@@ -68,7 +68,7 @@ CASES = [
     ('nrm-data-neg', 'dist', NRM % ('1', '9', '5', '2'), 'xbar-2s<0, no negative value', ('stat', one_list(['1', '1', '2', '2', '3', '4', '6', '15']) + CALC1)),
     ('nrm-data-fit', 'dist', NRM % ('4 6', '5 4', '5 0', '3'), 'data inside xbar 3s', ('stat', one_list(['47', '44', '49', '50', '50', '51', '53', '56']) + CALC1)),
     # the novice's keys from HOME (critique Jun23 Q14(a)): N(24500, 5200^2), then Conditions; "not equal to" is the B1 (1)
-    ('nrm-ne-jun23q14a', 'os', 'HOME RIGHT RIGHT OK DOWN OK DOWN DOWN DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE TOOLS DOWN DOWN DOWN OK', 'a3 Jun23 Q14a', None),
+    ('nrm-ne-jun23q14a', 'os', 'HOME 3 DOWN OK DOWN DOWN DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE TOOLS DOWN DOWN DOWN OK', 'a3 Jun23 Q14a', None),
     # the novice's keys from HOME (critique Jun24 Q17(a)): N(50, 4^2), then Conditions; 50 and 54 go under the vertex and the
     # right-hand point of inflection (B1 B1), so the line names the points of inflection with their numbers
     ('nrm-infl-jun24q17a', 'os', 'HOME 3 DOWN OK DOWN DOWN DOWN 5 4 EXE 5 0 EXE 4 EXE TOOLS DOWN DOWN DOWN OK', 'a3 Jun24 Q17a', None),
@@ -79,7 +79,7 @@ CASES = [
     ('int-z1', 'stat', L + ' NEXTTAB PGUP PGUP OK 4 NEXTTAB TOOLS 2', '1-Sample Z Interval', None),
     ('test-linreg', 'stat', HT + ' PGUP PGUP DOWN OK 2 3 NEXTTAB TOOLS 4', 'pmcc test', None),
     # the novice's keys from HOME (critique Jun23 Q14(b)), then Results > TOOLS > Assumptions for Q14(c): another sample
-    ('test-z1-jun23q14c', 'os', 'HOME RIGHT RIGHT RIGHT OK NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE '
+    ('test-z1-jun23q14c', 'os', 'HOME 4 NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE '
      '6 4 1 5 2 0 DIV 2 4 EXE 2 4 EXE NEXTTAB TOOLS DOWN OK', 'a3 Jun23 Q14c', None),
     # PG17 Comment
     ('com-outliers', 'stat', one_list(['1', '2', '3', '4', '5', '6', '7', '30']) + CALC1 + ' TOOLS 1 1', 'a3 Nov21 Q13a(ii)', None),
@@ -100,7 +100,7 @@ CASES = [
     ('com-freq-twice', 'os', 'HOME 4 ' + lst(['10', '11', '12', '13', '14', '15', '16', '40']) + ' RIGHT ' + lst(['2', '2', '3', '3', '3', '2', '2', '2'])
      + ' NEXTTAB DOWN DOWN DOWN OK DOWN OK 2 EXE' + COM, 'Setup 1Var Freq List2: 40 with frequency 2, no "only"', None),
     # the novice's keys from HOME (critique Jun23 Q15(a)(i)): IQR=Q3-Q1 is the line that lets the question's quartiles be used
-    ('com-iqr-jun23q15a', 'os', 'HOME RIGHT RIGHT RIGHT OK ' + lst(['950', '989', '1247', '1415', '1506', '1680', '1833', '2040'])
+    ('com-iqr-jun23q15a', 'os', 'HOME 4 ' + lst(['950', '989', '1247', '1415', '1506', '1680', '1833', '2040'])
      + ' NEXTTAB NEXTTAB TOOLS OK OK', 'a3 Jun23 Q15a(i)', None),
     ('com-iqr-negq1', 'stat', one_list(['-5', '-3', '-2', '0', '1', '4', '6', '8']) + CALC1 + ' TOOLS 1 1', 'IQR=Q3-Q1, Q1<0 in brackets', None),
     # the novice's keys from HOME (critique Jun25 Q17(b)): "find the variance" of 2 4 3 1 4 5 2 3; the line gives it (B1: 1.5,
@@ -120,7 +120,7 @@ CASES = [
     ('smp-other', 'stat', L + ' TOOLS 8 4', 'definitions', None),
     ('smp-design', 'stat', L + ' TOOLS 8 5', 'y422 jun19 Q8b, y432 SAM Q2(iii), y432 Jun23 Q2c', None),
     # PG13 Which Test? (AQA 7357 O1-O3 only), from HOME as the novice opens it on the test questions (critiques Jun23
-    # Q14(b)/Q17: HOME RIGHT RIGHT RIGHT OK; Jun22 Q17/Q19: HOME 4), picked by OK, digit key or UP; the test and where it is
+    # Q14(b)/Q17: HOME 4; Jun22 Q17/Q19: HOME 4), picked by OK, digit key or UP; the test and where it is
     ('wt-prop-jun23q17', 'os', WT23 + ' OK', 'a3 Jun23 Q17', None),
     ('wt-prop-jun22q19', 'os', WT + ' 1', 'a3 Jun22 Q19', None),
     ('wt-mean-jun23q14b', 'os', WT23 + ' DOWN OK', 'a3 Jun23 Q14b', None),

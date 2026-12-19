@@ -9,6 +9,7 @@ rows, and Prob Sim, each against the real OS 02.20 (REPORT-v1apps3.md).
   "probsim": Prob Sim's counts with a fixed seed (SIM_SEED) in the sim.
     python3 tests/v1apps3test.py [-v] [name-prefix]"""
 import json
+from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import os
 import re
 import subprocess
@@ -43,7 +44,7 @@ def far(out, png):
     if im.size != (w, h):
         return 10 ** 6
     ref = im.tobytes()
-    return sum(1 for i in range(0, len(data), 3)
+    return sum(1 for i in strip_keep(len(data))
                if abs(data[i] - ref[i]) + abs(data[i + 1] - ref[i + 1]) + abs(data[i + 2] - ref[i + 2]) > 48)
 
 

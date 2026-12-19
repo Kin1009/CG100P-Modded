@@ -169,7 +169,7 @@ static void scrollbar(int y0, int n, int vis, int top)
 {
     if(n <= vis) return;
     int h = at_bottom(191) - y0, a = y0 + h * top / n, b = y0 + h * (top + vis) / n - 1;
-    int x = at_right(381);
+    int x = LIST_SB_X;
     for(int y = a; y <= b; y++) px(x, y, OS_BLACK);
     for(int y = a + 1; y < b; y++) { px(x - 1, y, OS_BLACK); px(x + 1, y, OS_BLACK); }
 }
@@ -271,6 +271,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         pop_text(43, 45 + dy, OSF_MENU, OS_BLACK, title);
         if(sel != top) popup_row(47 + dy, false, true, false);
         int dx = cur >= 0 || cur == -2 ? 18 : 0;
+        popup_scrolls = n > 5;          /* V101FIX */
         for(int k = 0; k < vis; k++) {
             int i = top + k, y = 72 + dy + 25 * k;
             bool s = (i == sel);
@@ -282,6 +283,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
             if(sub & (1u << i))
                 pop_bits(333, y + 4, chevron, 10, 6, s ? OS_WHITE : OS_BLACK);
         }
+        popup_scrolls = false;
         if(n > 5) {
             int track = 127, l = track * 5 / n, a = 68 + (track - 1) * top / n;
             for(int y = a; y < a + l; y++) pop_px(350, y, OS_BLACK);
@@ -870,6 +872,7 @@ static void mark_art(int x, int y, int mark, uint16_t c)
                                       px(x + i, y + 5, c); px(x + i, y + 6, c); }
 }
 
+static bool form_sb;        /* V101FIX: the form has its scrollbar */
 /* One line: the label, ':' and what follows it */
 static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const *e)
 {
@@ -879,7 +882,7 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     char val[48] = "";
     int sw = -1;                /* a swatch: a colour, 10 + colour half-tone, 100 Auto */
     bool pen = form_value(f) != NULL, chev = !pen;
-    if(sel && !edit) bar(0, y, at_right(377), y + 23, OS_BLACK);
+    if(sel && !edit) bar(0, y, list_end(form_sb), y + 23, OS_BLACK);     /* V101FIX */
     graph_t const *g = &graphs[gsel];
     switch(f) {
     case F_CTYPE: put_text(0, y, OSF_MATH, fg, calc_names[ctype]); break;
@@ -974,7 +977,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     status_bar();
     /* the title is line 0 */
     bool tsel = (row == 0);
-    if(tsel) bar(0, 24, at_right(377), 47, BLUE);
+    if(tsel) bar(0, 24, list_end(false), 47, BLUE);      /* V101FIX (above the scrollbar's track) */
     uint16_t tc = tsel ? OS_WHITE : BLUE;
     if(screen == SC_SUB) {
         char t[16];
@@ -996,7 +999,9 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
         if(sel >= rtop + vis) rtop = sel - vis + 1;
     }
     else rtop = 0;
+    form_sb = false;
     if(fixed) form_line(k[0], 48, row == 1, edit, e);
+    form_sb = n - first > vis;      /* V101FIX: as scrollbar() below */
     for(int s = 0; s < vis && first + rtop + s < n; s++) {
         int i = first + rtop + s, y = y0 + 24 * s;
         if(k[i] == F_EXEC)

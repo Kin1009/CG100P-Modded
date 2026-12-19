@@ -14,7 +14,7 @@
 import json, sys, subprocess, io, os
 import numpy as np
 from PIL import Image
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
 words = sys.argv[1:]
@@ -39,6 +39,7 @@ for name, keys in json.load(open('basen1_ref/keys.json')).items():
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open('basen1_ref/%s.png' % name).convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
     m = cursor_mask(dark(ima)) | cursor_mask(dark(imb))
     m[:30] = False; m[62:] = False                  # the input line's cursor only

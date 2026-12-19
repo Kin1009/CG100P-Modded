@@ -132,7 +132,7 @@ static void icon(int type, int x, int y, bool lit)
 static void scrollbar(int n, int first, int vis, int y0, int h)
 {
     if(n <= vis) return;
-    int t = y0 + h * first / n, b = y0 + h * (first + vis) / n - 1, x = at_right(381);
+    int t = y0 + h * first / n, b = y0 + h * (first + vis) / n - 1, x = LIST_SB_X;
     /* (at least 8 rows long: a 999-row table's thumb is still seen) */
     if(b - t < 7) { t = y0 + (h - 8) * first / (n - vis); b = t + 7; }
     fill(x, t, x, b, OS_BLACK);
@@ -166,8 +166,8 @@ static void draw_list(void)
         int i = shown[top + r], y = 48 + 24 * r;
         bool lit = top + r == sel;
         if(lit) {
-            fill(0, y, at_right(379), y + 23, OS_BLACK);
-            theme_sel_rect(pxx(0), pxy(y), pxx(at_right(379)), pxy(y + 23));
+            fill(0, y, list_end(nshown > ROWS), y + 23, OS_BLACK);         /* V101FIX */
+            theme_sel_rect(pxx(0), pxy(y), pxx(list_end(nshown > ROWS)), pxy(y + 23));
         }
         icon(ent[i].type, 4, y + 4, lit);
         os_text(pxx(28), pxy(y + 3), OSF_MENU, lit ? OS_WHITE : OS_BLACK, ent[i].title);

@@ -771,6 +771,7 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
                 gint_vram[DWIDTH * (OS_Y + edge[r][0]) + OS_X + x] = OS_BLACK;
     }
     title(part, nparts);
+    popup_scrolls = l->n > POP_ROWS;    /* V101FIX: the bar stops by the scrollbar */
     for(int k = 0; k < POP_ROWS && v->top + k < l->n; k++) {
         int i = v->top + k, y = ITEM0 + PITCH * k;
         bool lit = i == v->sel;
@@ -803,6 +804,7 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
         label(TEXT_X, y, fg, s, chev ? 328 : 336);
         if(chev) bits16(333, y + 4, chevron, 10, fg);
     }
+    popup_scrolls = false;
     if(l->n > POP_ROWS) {
         /* both ends cut from 126 rows (fits 6 to 47 rows) */
         int y0 = 68 + 126 * v->top / l->n, y1 = 68 + 126 * (v->top + POP_ROWS) / l->n - 1;
@@ -1489,6 +1491,7 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
     int x = put_text(191 - os_text_width(OSF_MENU, t) / 2, 45, OS_BLACK, t);
     if(*q) for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
     if(!n) put_text(TEXT_X, ITEM0, OS_BLACK, "No Match");
+    popup_scrolls = n > POP_ROWS;       /* V101FIX */
     for(int k = 0; k < POP_ROWS && top + k < n; k++) {
         int i = top + k, y = ITEM0 + PITCH * k, item = found[i], open;
         bool lit = i == sel;
@@ -1518,6 +1521,7 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
         }
         label(44, y, lit ? OS_WHITE : OS_BLACK, t, n > POP_ROWS ? 340 : 344);
     }
+    popup_scrolls = false;
     if(n > POP_ROWS) {
         int y0 = 68 + 126 * top / n, y1 = 68 + 126 * (top + POP_ROWS) / n - 1;
         if(y1 < y0 + 2) y1 = y0 + 2;

@@ -23,7 +23,7 @@ def r10(v): return '%.10g' % float(v)
 def row(*parts): return 'ROW ' + '|'.join(parts)              # the result row as drawn, field by field
 
 LE, GE = '\x10', '\x12'                                    # Casio's <= and >=
-DIST = 'HOME RIGHT RIGHT OK'                               # Distribution (the third icon)
+DIST = 'HOME 3'                               # Distribution (the third icon)
 TAIL = DIST + ' OK OK'                                     # Binomial, OK on the Tail row: the list
 def form(pick, x):                                         # pick a Tail row, x, Numtrial 32, p 0.4, Execute
     return '%s %s DOWN DOWN %s EXE 3 2 EXE 0 DOT 4 EXE NEXTTAB' % (TAIL, pick, ' '.join(str(x)))

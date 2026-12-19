@@ -10,7 +10,7 @@ The scrape did not restart the app between sections, so each entry's keys are
 replayed after the keys that build the state its section began in."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Recursion/')]
@@ -73,6 +73,7 @@ for x in entries:
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open(x.get('png') or 'ref/scrape/frames/' + x['frame'] + '.png').convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if p.endswith('typed') or p.endswith('-editing'):      # Casio's text cursor blinks: not compared
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
         d &= ~(cursor_mask(dark(ima)) | cursor_mask(dark(imb)))

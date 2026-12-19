@@ -12,6 +12,7 @@
 #include "badges.h"
 #include "theme.h"
 #include "advanced.h"
+#include "oshook.h"
 #include <stddef.h>
 #include <string.h>
 #ifdef M2_HOST
@@ -225,7 +226,29 @@ static uint32_t checksum(cfg_t const *c)
     return s;
 }
 
+/* V101FIX (Sayer, 18 Dec: "there is some lag to clicking some setting toggles"): a change is
+   marked here and written by settings_flush() later (keywait.c's pause save, the power-off,
+   CG100+'s exit; the simulator at the end of its keys), so a toggle's row is drawn again at once.
+   Each write of CG100P.CFG took about 0.2 s before the row came back (cgemu, OS 02.20), Start in
+   CG100+ 1 s (its two files too: settings_files_later). */
+static bool cfg_dirty, files_dirty;
 void calc_save_settings(void)
+{
+    cfg_dirty = true;
+}
+
+/* V101FIX: and the loader's start flag and the OS hook's file (settings_start_sync, oshook_sync) */
+void settings_files_later(void)
+{
+    cfg_dirty = files_dirty = true;
+}
+
+bool settings_unsaved(void)
+{
+    return cfg_dirty || files_dirty;
+}
+
+static void cfg_write(void)
 {
     pull();
     cfg_t c;
@@ -243,6 +266,12 @@ void calc_save_settings(void)
     if(usb) cg_remote_stop();
     file_write("CG100P.CFG", &c, sizeof c);
     if(usb) cg_remote_start();
+}
+
+void settings_flush(void)
+{
+    if(cfg_dirty) { cfg_dirty = false; cfg_write(); }
+    if(files_dirty) { files_dirty = false; settings_start_sync(); oshook_sync(); }
 }
 
 /* BOOT1: "Start in CG100+" (System > Power Properties). The loader (cu-loader)

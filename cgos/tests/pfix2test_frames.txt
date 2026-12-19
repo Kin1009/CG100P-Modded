@@ -1,45 +1,45 @@
-q12a range setup: From, To empty cdf14485cceb2d00
-q12a range descriptions 516ef50db5d814a6
-q12a range result: all real x ef4a9f8bdae48bf8
-q12a range result, down 14d20fdb5b56b16c
+q12a range setup: From, To empty e2ed5f4ae0f58cc1
+q12a range descriptions dc2341930138f7ea
+q12a range result: all real x 7b2d6de79c154a0b
+q12a range result, down c7e4fc708bd52beb
 q12a range working 78f220676b864a87
-q09 range from 0 to 1 result 970cc5b9ee958769
-q09 range from 0 to 1 result, down a83bc7ca4693f776
+q09 range from 0 to 1 result 7aa80c3c2422429b
+q09 range from 0 to 1 result, down dd483ace263b63f5
 q09 range from 1 to 0: the true reason 72153e3493b080f1
 q09 minimum value + on: past the asymptote fac00ead9d272a66
 q09 minimum value + off: Casio 35327c6aab98dee2
 q09 maximum value + on: none in the window ea5cb29b16e42973
 1/x minimum + on: none in the window dc465c9d61313690
 x^2-2 minimum + on: unchanged 512ca537fa67d8d1
-function tools on y=: Inverse, Composite 97adba9477dcae3b
-q12b inverse setup fa42abcbd810f13e
-q12b inverse descriptions 407df4725accaf40
-q12b inverse result 6d6a22d1d897355c
+function tools on y=: Inverse, Composite 3b9732cc69edee71
+q12b inverse setup b55a5bf317fbdb61
+q12b inverse descriptions 2146eaef54e29fff
+q12b inverse result fbb608bcc5491314
 q12b inverse working 68d091459e1c1967
-q12b inverse tools: Draw 9725a58a85eeed29
+q12b inverse tools: Draw 74da3298f9678a55
 q12b inverse draw: graph 93ce0e62e2100ac3
-q12b inverse draw: the new row dcdaf6cd24e25c6a
+q12b inverse draw: the new row 25a3f7003d47a53f
 q12c inverse of sqrt x c10cdb24610e887d
 q12c inverse of sqrt x draw 27db97b6db184373
-q12d composite setup: g = y2, f = y1 52f143e5ce806ac7
-q12d composite descriptions d99c5ceb035bf5e9
-q12d composite result 2c68c4095865b696
-q12d composite result, down ef86e1fb9251a4c2
+q12d composite setup: g = y2, f = y1 93322c3e788a6853
+q12d composite descriptions 0c7fae45147d2df4
+q12d composite result cafeb89836512017
+q12d composite result, down 43afb9059cbc7c54
 q12d composite draw f24ae0307663c3bd
-typed inverse Q12b ae83a650048bdb08
+typed inverse Q12b ed5c41e9864891ea
 typed inverse Q12b working 9365303899f9e468
-typed fnrange all real x Q12a 9c4a2ed17e3efe50
-typed compose Q12d f02a982f77f1d6f1
-search COMPOS 1fa61beb4cb5406d
-search COMPOSITE c2936bf112deb288
-search GF 107ae82cc95195bc
-search FG 10180159d9ddc5f0
-search INVERSE 43ae7d8e0b108eea
-search RANGE d601273cc7a8c086
-search DOMAIN 3424bc159cdd8e6a
-search ONETOONE 5372720facb51884
-search ONE 4c453824fb2babe2
-search MANY 13361dc25e94a0ae
-+ off: no Inverse, Composite in TOOLS 58c52081c6215e71
-+ off: Graph Solve has no Range b332059a8b3e4f42
+typed fnrange all real x Q12a 482e0a2e742ebac0
+typed compose Q12d 9ad860c9ff339dfb
+search COMPOS 55a602c9c5b59a62
+search COMPOSITE 91853e98f2e03591
+search GF 5ac6f5d139fcf347
+search FG 80be00d42ca1862a
+search INVERSE 1e7f467de80bb49c
+search RANGE 05507d65c69f44f8
+search DOMAIN 39f048cec6b151d8
+search ONETOONE c4e16ecb6913a692
+search ONE e64c83ef4439232a
+search MANY d021164598995d22
++ off: no Inverse, Composite in TOOLS 5d9d40a3443f96a1
++ off: Graph Solve has no Range 9fa5ba07530f4f3d
 Casio's Sketch > Inverse kept f560717cad823fd2

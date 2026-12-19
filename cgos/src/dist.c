@@ -189,7 +189,7 @@ static void scrollbar(int slots, int vis, int top)
     if(slots <= vis) return;
     int track = at_bottom(144);
     int len = track * vis / slots, y0 = 48 + track * top / slots, y1 = y0 + len - 1;
-    int x = at_right(381);
+    int x = LIST_SB_X;
     for(int y = y0; y <= y1; y++) px(x, y, OS_BLACK);
     for(int y = y0 + 1; y < y1; y++) { px(x - 1, y, OS_BLACK); px(x + 1, y, OS_BLACK); }
 }
@@ -291,7 +291,8 @@ static void draw_select(void)
     for(int k = 0; k < 3; k++) {
         int i = ltop + k, y = 48 + 48 * k;
         bool s = (i == cur);
-        if(s) { bar(0, y, at_right(378), y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(378), FR_Y + y + 47); }
+        int x1 = list_end(nselect() > 3);          /* V101FIX */
+        if(s) { bar(0, y, x1, y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 47); }
         if(i >= D_COUNT) {
             put_text(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, xq_dist_name(i - D_COUNT));
             xq_dist_icon(i - D_COUNT, at_right(304), y, s);
@@ -391,7 +392,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         }
         bool inv = sel && !editing;
         uint16_t fg = inv ? OS_WHITE : OS_BLACK;
-        if(inv) bar(0, y, at_right(377), y + 23, OS_BLACK);
+        if(inv) bar(0, y, list_end(n > 6), y + 23, OS_BLACK);     /* V101FIX */
         put_text(k == R_TAIL ? 0 : 18, y, OSF_MATH, fg, line_label(k));
         put_text(162, y, OSF_MATH, fg, ":");
         if(k == R_TAIL) {

@@ -934,8 +934,8 @@ static void scroll_bar(int first, int shown, int total)
 {
     int track = at_bottom(192) - VALUE_Y;
     int y0 = VALUE_Y + track * first / total, y1 = VALUE_Y + track * (first + shown) / total - 1;
-    eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-    eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+    eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+    eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
 }
 
 extern bopti_image_t img_dist_tabs_setup, img_dist_tabs_results;
@@ -1035,7 +1035,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             continue;
         }
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-        if(lit) eq_bar(0, y - (rh - 24) / 2, at_right(378), y - (rh - 24) / 2 + rh - 1, OS_BLACK);
+        if(lit) eq_bar(0, y - (rh - 24) / 2, list_end(row_y(nf + 1) > WINDOW), y - (rh - 24) / 2 + rh - 1, OS_BLACK);     /* V101FIX */
         int x = put_label(18, y, fname(f), fg);
         if(f->kind == F_EQ || f->kind == F_EXPR) x += 6;
         if(edit && i == line) { edit_x = x; edit_y = y; edit_top = y - (rh - 24) / 2; edit_rh = rh; continue; }
@@ -3531,6 +3531,7 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
     eq_put(COL1 + 12, VALUE_Y + 3, OSF_MENU, EQ_BLUE, "P(X=x)");
     eq_bar(0, VALUE_Y + 23, at_right(378), VALUE_Y + 23, OS_BLACK);
     int nt = t_lines(), nl = nt + DT_NF + 1, vis = WINDOW / 24 - 1;
+    bool t_sb = nl > vis;           /* V101FIX: the scrollbar (below) */
     int extra = edit ? edit_h(edit) - 24 : 0;       /* PERF2: the row being typed in grows; the rows under it move down */
     if(line < t_top) t_top = line;
     if(line >= t_top + vis) t_top = line - vis + 1;
@@ -3549,7 +3550,7 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
             field_t const *f = &form->f[fi];
             bool lit = i == line && !edit;
             uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-            if(lit) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+            if(lit) eq_bar(0, y, list_end(t_sb), y + 23, OS_BLACK);     /* V101FIX */
             int x = put_label(18, y, f->name, fg);
             if(edit && i == line) { ex = x; ey = y; ex1 = at_right(377); continue; }
             if(f->kind == F_CHOICE) {
@@ -3566,7 +3567,7 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
             continue;
         }
         for(int c = 0; c < 2; c++) {
-            int x0 = c ? COL1 : 0, x1 = c ? at_right(378) : COL1 - 3;
+            int x0 = c ? COL1 : 0, x1 = c ? list_end(t_sb) : COL1 - 3;     /* V101FIX */
             bool lit = i == line && c == tcol && !edit;
             uint16_t fg = lit ? OS_WHITE : OS_BLACK;
             if(lit) eq_bar(x0, y, x1, y + 23, OS_BLACK);

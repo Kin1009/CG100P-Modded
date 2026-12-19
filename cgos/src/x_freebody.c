@@ -1780,7 +1780,7 @@ static void draw_list(void)
         }
         bool add = k == RW_ADD_POINT || k == RW_ADD_FORCE || k == RW_ADD_EQ;
         char t[FB_ROWLEN + 8], cut[FB_ROWLEN + 8];
-        if(on) eq_bar(0, y, at_right(378), y + 23, OS_BLACK);
+        if(on) eq_bar(0, y, list_end(total > VISIBLE), y + 23, OS_BLACK);     /* V101FIX */
         snprintf(t, sizeof t, "%s", rowtxt ? rowtxt[r] : "");
         if(k == RW_EQ && fb_is_equation(i)) {
             int n = 0;
@@ -1795,8 +1795,8 @@ static void draw_list(void)
     if(total > VISIBLE) {
         int track = at_bottom(192) - VALUE_Y;
         int y0 = VALUE_Y + track * top / total, y1 = VALUE_Y + track * (top + VISIBLE) / total - 1;
-        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+        eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+        eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
     }
     eq_tab_bar(TB_SETUP);
 }
@@ -2251,8 +2251,8 @@ static void draw_result(void)
     if((res_top || res_more) && count) {
         int track = at_bottom(192) - VALUE_Y;
         int y0 = VALUE_Y + track * res_top / count, y1 = VALUE_Y + track * (res_top + shown) / count - 1;
-        eq_bar(at_right(381), y0, at_right(381), y1, OS_BLACK);
-        eq_bar(at_right(380), y0 + 1, at_right(382), y1 - 1, OS_BLACK);
+        eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);
+        eq_bar(LIST_SB_X - 1, y0 + 1, LIST_SB_X + 1, y1 - 1, OS_BLACK);
     }
     eq_tab_bar(TB_SOLVED);
 }

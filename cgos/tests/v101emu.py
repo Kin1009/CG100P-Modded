@@ -1,0 +1,97 @@
+"""V101FIX: the cgemu harness of v101boottest, v101settest and v101darktest.
+
+The real chain as on Sayer's calculator: Casio's OS 02.20 with the storage unlock and the Casio Unlocked loader as
+1.0.0 installs them (cu-loader v1release), from a PRIVATE flash: that OS image spliced into Sayer's dump
+(~/dev/cg100/v101fix/p100/flash-100.bin; Casio's bytes, never in a repo), the loader's mpm.bin, and a CG100+
+build put in the storage and started from the loader's list as on the calculator. The driver
+(tests/v101boot_emu/main.go) is built into WORK (mode 700: Casio's frames and states stay there)."""
+import hashlib, os, shutil, subprocess
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOMED = os.path.expanduser('~')
+WORK = os.environ.get('CG_V101_WORK', os.path.join(HOMED, 'dev/cg100/v101fix/emu'))
+FLASH = os.environ.get('CG_V101_FLASH', os.path.join(HOMED, 'dev/cg100/v101fix/p100/flash-100.bin'))
+EMU_GO = os.environ.get('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50/emu_go'))
+MPM = os.environ.get('CU_MPM', os.path.join(HOMED, 'dev/cu-loader-v1release/build/mpm.bin'))
+GO = shutil.which('go') or os.path.join(HOMED, '.local/go/bin/go')
+NORMAL = os.path.join(HERE, '..', 'CGOS.g3a')
+GIAC = os.path.join(HERE, '..', 'CGOS-giac.g3a')
+# the welcome tour: pages 1-5 (OK), then on its choices the focus is on Start: OK keeps the choices (Start in
+# CG100+ Off), UP OK DOWN OK turns Start in CG100+ On first
+TOUR = ['OK', 'wait=300'] * 5 + ['wait=500']
+TOUR_START_OFF = TOUR + ['OK', 'wait=3000']
+TOUR_START_ON = TOUR + ['UP', 'wait=300', 'OK', 'wait=500', 'DOWN', 'wait=300', 'OK', 'wait=3000']
+
+
+def missing():
+    return [p for p in (GO, EMU_GO, FLASH, MPM) if not os.path.exists(p)]
+
+
+def sha(*paths):
+    h = hashlib.sha256()
+    for p in paths:
+        h.update(open(p, 'rb').read() if os.path.exists(p) else p.encode())
+    return h.hexdigest()
+
+
+def build():
+    os.makedirs(WORK, exist_ok=True)
+    os.chmod(WORK, 0o700)
+    src = os.path.join(HERE, 'v101boot_emu', 'main.go')
+    bd = os.path.join(WORK, 'drv-src')
+    os.makedirs(bd, exist_ok=True)
+    gomod = 'module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % EMU_GO
+    exe = os.path.join(WORK, 'drv')
+    if (not os.path.exists(exe) or not os.path.exists(os.path.join(bd, 'main.go'))
+            or open(os.path.join(bd, 'main.go')).read() != open(src).read()
+            or open(os.path.join(bd, 'go.mod')).read() != gomod):
+        shutil.copy(src, os.path.join(bd, 'main.go'))
+        open(os.path.join(bd, 'go.mod'), 'w').write(gomod)
+        subprocess.run([GO, 'build', '-o', exe, '.'], cwd=bd, check=True)
+
+
+def drv(*steps, flash=None):
+    p = subprocess.run([os.path.join(WORK, 'drv'), flash or FLASH] + [s for s in steps if s], capture_output=True,
+                       timeout=900, cwd=WORK)
+    return p.stdout.decode('latin1') + p.stderr.decode('latin1')
+
+
+def cached(name, key, make):
+    """a state in WORK, made again when its key (the inputs' hashes) changes"""
+    st, kf = os.path.join(WORK, name + '.state'), os.path.join(WORK, name + '.key')
+    if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
+        make(st)
+        open(kf, 'w').write(key)
+    return st
+
+
+def base():
+    """Casio's HOME after a cold start, the 1.0.0 loader in the storage"""
+    return cached('base', sha(FLASH, MPM, os.path.join(WORK, 'drv')),
+                  lambda st: drv('boot', 'wait=1500', 'put=%s:mpm.bin' % MPM, 'wait=500', 'save=' + st))
+
+
+def installed(g3a, name, tour):
+    """g3a put in the storage as CGOS.g3a and started from the loader's list; the welcome tour done with tour's keys:
+    CG100+'s HOME"""
+    b = base()
+    return cached(name, sha(b, g3a, ' '.join(tour)),
+                  lambda st: drv('load=' + b, 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000', *tour, 'save=' + st))
+
+
+def shot(name):
+    return os.path.join(WORK, 'shots', name + '.png')
+
+
+def px(path):
+    return list(Image.open(path).convert('RGB').getdata())
+
+
+def same(a, b):
+    return os.path.exists(a) and os.path.exists(b) and px(a) == px(b)
+
+
+def diff(a, b):
+    if not (os.path.exists(a) and os.path.exists(b)):
+        return -1
+    return sum(x != y for x, y in zip(px(a), px(b)))

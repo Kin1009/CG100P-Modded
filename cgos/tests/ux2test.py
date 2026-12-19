@@ -18,7 +18,7 @@ import io, json, os, subprocess, sys
 import numpy as np
 from PIL import Image
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 update = '--update' in sys.argv
 words = [a for a in sys.argv[1:] if not a.startswith('-')]
@@ -48,6 +48,7 @@ def diff(a, b, cursor=True):
     """pixels that differ (RGB565), the blinking cursor left out"""
     if a is None or b is None: return 10 ** 6
     d = (q(a) != q(b)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if cursor:
         ink = lambda im: np.asarray(im, dtype=np.int32).sum(axis=2) < 200
         d &= ~(cursor_mask(ink(a)) | cursor_mask(ink(b)))

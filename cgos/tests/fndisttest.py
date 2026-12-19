@@ -345,7 +345,7 @@ def screens(sheet_dir=None):
     the history that both screens hold. Compared in RGB565."""
     import numpy as np
     from PIL import Image
-    from conform import cursor_mask
+    from conform import cursor_mask, list_strip_mask
     out = []
     for c in json.load(open('fndist_frames/index.json')):
         data = run_keys(c['keys'])
@@ -356,6 +356,7 @@ def screens(sheet_dir=None):
         want = Image.open('fndist_frames/%s.png' % c['name']).convert('RGB').crop(c['box'])
         q = lambda im: np.asarray(im, int) >> [3, 2, 3]
         diff = (q(got) != q(want)).any(axis=2)
+        diff &= ~list_strip_mask(diff, c['box'][:2])         # V101FIX: the lists' right-hand strips (conform.py)
         if c['box'][1] == 24:                 # history: Casio's cursor blinks
             dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
             diff &= ~(cursor_mask(dark(want)) | cursor_mask(dark(got)))

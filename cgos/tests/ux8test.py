@@ -15,6 +15,8 @@
    Methods' five screens theirs; AC clears it for all; Fixed-Point's g(x) is its own; kept by the save (SIM_STORE).
 Prints 'passed N of M'."""
 import hashlib, os, subprocess, sys, tempfile
+import numpy as np
+from conform import list_strip_mask
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -48,7 +50,8 @@ def pixels_off(ppm, ref):
     a = Image.open(io.BytesIO(ppm)).convert('RGB')
     b = Image.open(os.path.join('ux8_ref', ref)).convert('RGB')
     d = ImageChops.difference(a, b).convert('L')
-    return sum(1 for v in d.getdata() if v > 40)
+    keep = ~list_strip_mask(np.zeros((d.size[1], d.size[0]), bool)).ravel()     # V101FIX: the lists' strips (conform.py)
+    return sum(1 for v, k in zip(d.getdata(), keep) if v > 40 and k)
 
 # ---- 1. Casio's own fields, + off, against the real OS ----------------------------------------------------------
 POLY, SOLV = 'DOWN EXE EXE ', 'DOWN DOWN EXE '

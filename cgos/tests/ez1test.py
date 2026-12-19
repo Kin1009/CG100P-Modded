@@ -20,7 +20,7 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
-from conform import cursor_mask
+from conform import cursor_mask, list_strip_mask
 SIM = os.environ.get('EZ1_SIM', '../sim/build/sim')     # (EZ1_SIM: another build, e.g. main's)
 VERB = '-v' in sys.argv
 REF = 'ez1_ref'
@@ -53,6 +53,7 @@ def off(ppm, ref, masked=False, box=None):
     """pixels that differ from the reference (masked: the text cursor left out, as the screen suites do)"""
     a, b = img(ppm), Image.open(ref).convert('RGB')
     d = (q(a) != q(b)).any(axis=2)
+    d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
     if masked:
         ink = lambda im: np.asarray(im, dtype=np.int32).sum(axis=2) < 200
         d &= ~(cursor_mask(ink(a)) | cursor_mask(ink(b)))

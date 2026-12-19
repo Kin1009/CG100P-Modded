@@ -11,6 +11,8 @@
 5. Random matrices and vectors through sim --eval, checked against exact
    arithmetic with Python's fractions (no numpy needed)."""
 import glob, json, math, os, random, subprocess, sys
+from conform import list_strip_mask
+import numpy as np
 from fractions import Fraction as F
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
@@ -49,8 +51,10 @@ def differ(ref, got, rect, dy=0, near=0):
     a, b = ref.load(), got.load()
     x0, y0, x1, y1 = rect
     bad = 0
+    strip = list_strip_mask(np.zeros((216, 384), bool)) if ref.size == (384, 216) else None    # V101FIX (conform.py)
     for y in range(y0, y1):
         for x in range(x0, x1):
+            if strip is not None and strip[y, x]: continue
             p, q = px565(a[x, y]), px565(b[x, y + dy])
             if any(abs(i - j) > near for i, j in zip(p, q)):
                 bad += 1
@@ -238,7 +242,8 @@ if os.path.isdir(MANUAL):
         got = screen(keys).convert('L').load()
         # the crop's last row is cut by the picture's border; the editor
         # pictures stop above the entry line and tab bar
-        bad = sum(ref[y][x] != (got[x, off + y] < 128) for y in range(1, len(ref) - 1) for x in range(384))
+        strip = list_strip_mask(np.zeros((216, 384), bool))      # V101FIX: the lists' right-hand strips (conform.py)
+        bad = sum(ref[y][x] != (got[x, off + y] < 128) for y in range(1, len(ref) - 1) for x in range(384) if not strip[off + y, x])
         result(bad <= allow, 'manual picture ' + ident, '%d pixels' % bad)
 
 # ---- 3. the scrape ----------------------------------------------------------------

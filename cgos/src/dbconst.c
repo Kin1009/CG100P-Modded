@@ -190,8 +190,8 @@ static void title(char const *t)
 
 static void lit_bar(int y)
 {
-    drect(FR_X, FR_Y + y, FR_X + at_right(377), FR_Y + y + 23, OS_BLACK);
-    theme_sel_rect(FR_X, FR_Y + y, FR_X + at_right(377), FR_Y + y + 23);
+    drect(FR_X, FR_Y + y, FR_X + list_end(nrows > 7), FR_Y + y + 23, OS_BLACK);       /* V101FIX */
+    theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(nrows > 7), FR_Y + y + 23);
 }
 
 void db_badge_at(int x, int y)
@@ -226,7 +226,7 @@ static void scrollbar(int n, int first)
 {
     if(n <= 7) return;
     int track = 168 + FR_DB;
-    int t = 48 + track * first / n, b = 48 + track * (first + 7) / n - 1, x = FR_X + at_right(381);
+    int t = 48 + track * first / n, b = 48 + track * (first + 7) / n - 1, x = FR_X + LIST_SB_X;
     drect(x, FR_Y + t, x, FR_Y + b, OS_BLACK);
     drect(x - 1, FR_Y + t + 1, x - 1, FR_Y + b - 1, OS_BLACK);
     drect(x + 1, FR_Y + t + 1, x + 1, FR_Y + b - 1, OS_BLACK);
