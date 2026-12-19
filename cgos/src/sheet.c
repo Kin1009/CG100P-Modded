@@ -269,8 +269,11 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         expr_t *v = sh_edit_expr(x, set_get(SI_EDITBOX) == 1);
         if(v) {
             int w, up, down;
+            bool lower = m2_lower;
+            m2_lower = false;                   /* references are capitals, as typed */
             m2_measure(v, &w, &up, &down);
             m2_draw_color(v, at_right(378) - w, at_bottom(168), OS_BLACK);
+            m2_lower = lower;
             m2_free(v);
         }
     }
