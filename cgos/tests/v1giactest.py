@@ -37,7 +37,8 @@ def check(name, ok, info=''):
 
 # --- 1. build -------------------------------------------------------------------------
 cm = open(os.path.join(ROOT, 'lib', 'cg100.cmake')).read()
-check('build: cg100.cmake stops CG_GIAC without GINT_CU_FLASH', 'GINT_CU_FLASH' in cm and 'CG_GIAC needs a gint with GINT_CU_FLASH' in cm)
+# V101TLB: every lib add-in needs GINT_CU_FLASH now (lib/codemap.c), the giac build included
+check('build: cg100.cmake stops a build (CG_GIAC or not) without GINT_CU_FLASH', 'GINT_CU_FLASH' in cm and 'lib needs gint-cu with GINT_CU_FLASH' in cm)
 bg = os.path.join(ROOT, 'tools', 'build-giac.sh')
 check('build: tools/build-giac.sh, executable, writes CGOS-giac.g3a and leaves CGOS.g3a', os.access(bg, os.X_OK)
       and 'CGOS-giac.g3a' in open(bg).read())
@@ -112,8 +113,12 @@ CASES = [
      '2 - pi/2'),
     ('int-sinx-x-refused', cmd('INTEGRATE') + 'FRAC SIN XTT RPAR DOWN XTT EXE', True,
      "No exact integral (giac's Si(x) is not CG100+'s: turned away)"),
-    ('solve-x4-10x2p1', cmd('SOLVE') + 'XTT POW 4 RIGHT MINUS 1 0 XTT SQUARE PLUS 1' + EQ + '0 EXE', True,
-     '+-sqrt2 +-sqrt3, exact, not decimals'),
+    # V101WORK: x^4-10x^2+1 is a quadratic in x^2 with Working of CG100+'s own now (giac not asked, the same roots);
+    # giac's exact polynomial roots are checked on a quartic with no A-level method (CG100+ alone: decimals)
+    ('solve-x4-10x2p1', cmd('SOLVE') + 'XTT POW 4 RIGHT MINUS 1 0 XTT SQUARE PLUS 1' + EQ + '0 EXE', False,
+     '+-sqrt2 +-sqrt3, exact (CG100+: Let U = x^2), TOOLS: Working'),
+    ('solve-x4-4x3', cmd('SOLVE') + 'XTT POW 4 RIGHT MINUS 4 XTT POW 3 RIGHT PLUS 2 XTT SQUARE PLUS 4 XTT MINUS 1' + EQ + '0 EXE', True,
+     "1 +- sqrt(2 +- sqrt 2), giac's exact roots, not decimals"),
     ('solve-x4pxp1', cmd('SOLVE') + 'XTT POW 4 RIGHT PLUS XTT PLUS 1' + EQ + '0 EXE', True, 'No Real Roots'),
     ('limit-1px-1ox', cmd('LIMIT') + 'LPAR 1 PLUS XTT RPAR POW FRAC 1 DOWN XTT RIGHT RIGHT COMMA 0 EXE', True, 'e'),
     ('simplify-sqrt3p2sqrt2', cmd('SIMPLIFY') + 'SQRT 3 PLUS 2 SQRT 2 EXE', True, '1 + sqrt 2'),
@@ -186,12 +191,16 @@ tools = 'TAN DOWN OK TOOLS'
 check('licence: giac build, Version > TOOLS lists OS Update and Licence', 'Licence' in drawn(SIMG, tools) and
       'OS Update' in drawn(SIMG, tools), 'no sim-giac' if not os.path.exists(SIMG) else '')
 t = drawn(SIMG, tools + ' DOWN EXE')
-check('licence: its text: free software, GPL-3.0 or later, no warranty, giac (C) Bernard Parisse',
-      'CG100+ is free software:' in t and 'GPL-3.0 or later, no warranty.' in t and 'giac (C) Bernard Parisse' in t, t[-300:])
+# V101TLB: a page of its own with where the source is (README, NOTICE.md)
+check('licence: its text: free software, GPL-3.0 or later, no warranty, giac (C) Bernard Parisse, the sources',
+      'CG100+ is free software: GPL-3.0 or later,' in t and 'no warranty. Source:' in t and 'giac (C) Bernard Parisse' in t
+      and 'github.com/PointOfPressure/cg100-plus' in t and 'github.com/PointOfPressure/khicas-cg100' in t
+      and 'github.com/PointOfPressure/gint-cu' in t and 'branch v1giac' in t, t[-300:])
 check('licence: not in Casio\'s own list (SIM_VANILLA: OS Update alone)', 'Licence' not in drawn(SIMG, tools, SIM_VANILLA='1')
       and 'OS Update' in drawn(SIMG, tools, SIM_VANILLA='1'))
-check('licence: not in a build without giac (its licence is not GPL-3)', 'Licence' not in drawn(SIM, tools)
-      and 'OS Update' in drawn(SIM, tools))
+# V101TLB: the build without giac is GPL-3.0-or-later too (lib/tlb gone): the same notice there
+check('licence: in the build without giac too (both are GPL-3.0 or later)', 'Licence' in drawn(SIM, tools)
+      and 'OS Update' in drawn(SIM, tools) and 'github.com/PointOfPressure/cg100-plus' in drawn(SIM, tools + ' DOWN EXE'))
 
 print('v1giactest: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

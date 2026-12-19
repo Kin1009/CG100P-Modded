@@ -249,6 +249,11 @@ extern char const *cas_lines_why;                           /* first principles,
 int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*rem = p(a)) */
 int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction: 1, 0 step fails, -1 base fails */
 cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/roots routes, roots checked (Working) */
+/* V101WORK (cas_eqw.c): logs, exponentials, hidden quadratics, modulus, fractions, nCr as the mark scheme works
+   them (Working lines, each root checked, rejected roots named); 0 (no lines left) when it is none of these.
+   typed: the line as typed (its log bases), or 0 */
+cx cas_eqwork(cx eq, int sym, char const *typed);
+extern bool cas_eqw_logs, cas_eqw_noreal;                                /* its lines show logs (as log_b) */
 cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
 cx cas_statpts_implicit(cx eq, int xs, int ys);         /* PFIX4: F(x, Y) = G(x, Y): dy/dx = 0, put into the curve, the points; nature by d2y/dx2 */
 cx cas_subst_raw(cx a, int sym, cx with);               /* PFIX4: sym replaced, nothing simplified (the line before tidying) */
@@ -314,6 +319,10 @@ void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (ca
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
 bool cas_is_command(char const *ascii);      /* NOV1FIX3 */
+/* V101INDEX: Answer Form Index: letters under a fraction bar shown as negative indices (x⁻², (x+1)(x-1)⁻²);
+   cas_show_index forces it for one call, cas_index_on (set by settings.c) says whether the setting is on */
+extern bool cas_show_index;
+extern bool (*cas_index_on)(void);
 extern bool cas_show_recip;                  /* V1TRIG: sin, cos powers shown as sec, cosec, tan, cot (1/cos²x is sec(x)²) */
 extern bool cas_show_kfirst;                 /* NOV1FIX3: the next sum shown has its constant first */
 bool cas_expr_decimal(struct expr const *in, struct expr *out);   /* UX4: FORMAT: any symbolic answer's numbers as decimals */

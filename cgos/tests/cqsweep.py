@@ -138,6 +138,9 @@ def check(cmd, parsed, text, shown, deg=False):
     if name in ('solve', 'trigsolve'):
         l, op, r_ = rel_split(a0)
         f = S(l) - S(r_) if op else S(l)
+        # V101WORK: x^(p/q) with q odd is real for x < 0, as Casio and CG100+ take it (x^(2/3) = 4: x = -8 or 8)
+        f = f.replace(lambda e: e.is_Pow and e.exp.is_Rational and not e.exp.is_integer and e.exp.q % 2 == 1 and e.base.has(x),
+                      lambda e: sp.real_root(e.base, e.exp.q) ** e.exp.p)
         if op in ('<', '>', '<=', '>=', '!='):
             trig = bool(f.atoms(sp.sin, sp.cos, sp.tan))
             if deg: f = f.subs(x, x * sp.pi / 180)

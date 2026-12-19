@@ -545,6 +545,16 @@ bool cas_inner_rel(cx a, bool top)
     return false;
 }
 
+/* V101WORK: how long a value is written (to keep the shorter form) */
+static int tlen_v101(cx a)
+{
+    char b[160];                       /* (on the stack: the giac build has little static RAM) */
+    b[0] = 0;
+    cas_text(a, b, sizeof b);
+    int n = (int)strlen(b);
+    return n >= (int)sizeof b - 2 ? 9999 : n;
+}
+
 cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
 {
     cx f = eq;
@@ -621,7 +631,17 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
             int err = cas_error;
             cx rs = cas_solve(replace(tops[j], Ks[j], c_sym(TMP)), TMP);
             if(cas_error || !rs || c_type(rs) != C_LIST) { cas_error = err; continue; }
-            for(int i = 0; i < c_n(rs) && np < 6; i++) { pk[np] = Ks[j]; pval[np++] = c_arg(rs, i); }
+            for(int i = 0; i < c_n(rs) && np < 6; i++) {
+                cx v = c_arg(rs, i);
+                {   /* V101WORK: a surd under a sum rationalised: cos x = 1/(2+\x86 2)+\x86 2/(2+\x86 2) is \x86 2/2 (so x = \xe6\x4f/4) */
+                    int e1 = cas_error, nw1 = cas_work_n();
+                    cx w = c_has_float(v) ? 0 : cas_simplify_more(v);
+                    cas_work_trim(nw1);
+                    if(w && !cas_error && fabs(cas_eval(w, NULL) - cas_eval(v, NULL)) < 1e-12 && tlen_v101(w) < tlen_v101(v)) v = w;
+                    cas_error = e1;
+                }
+                pk[np] = Ks[j]; pval[np++] = v;
+            }
         }
         if(np) {                                    /* "So cos x = -1/4 or cos x = 1" */
             char t[100];
@@ -706,7 +726,18 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
                 for(double n = ceil((A1 - c2[c]) / per - 1e-9); n <= floor((A2 - c2[c]) / per + 1e-9) && ni + nj < MAXR - 1; n++) {
                     double x = (c2[c] + n * per - b0) / av;
                     cx m = 0;
-                    for(int o = 0; o < no && !m; o++) if(fabs(cas_eval(out[o], NULL) - x) < 1e-6 * (1 + fabs(x))) m = out[o];
+                    int mo = -1;
+                    for(int o = 0; o < no && !m; o++) if(fabs(cas_eval(out[o], NULL) - x) < 1e-6 * (1 + fabs(x))) m = out[o], mo = o;
+                    if(m && !c_has_float(m) && c_type(m) != C_NUM) {
+                        /* V101WORK: from the principal value exactly, when that is shorter (\xe6\x4f/4, not acos(1/(2+\x86 2)+..)) */
+                        int e1 = cas_error;
+                        cx Hc = radians ? c_sym(S_PI) : half, perc = c_mul(c_int(fk == F_TAN ? 1 : 2), Hc);
+                        cx cc = c == 0 ? bu : fk == F_SIN ? c_sub(Hc, bu) : c_neg(bu);
+                        cx xe = cas_simplify(c_div(c_sub(c_add(cc, c_mul(c_int((int64_t)n), perc)), b), a));
+                        if(xe && !cas_error && (radians || c_type(xe) == C_NUM) && fabs(cas_eval(xe, NULL) - x) < 1e-9 * (1 + fabs(x))
+                           && tlen_v101(xe) < tlen_v101(m)) out[mo] = m = xe;
+                        cas_error = e1;
+                    }
                     if(m) {
                         bool dup = false;
                         for(int j = 0; j < ni; j++) if(inr[j] == m) dup = true;

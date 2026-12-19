@@ -370,9 +370,10 @@ case('src: after it, CG100+\'s backlight level as at start (main.c)',
      'backlight_init() && os_backlight > 0) backlight_set(os_backlight)' in body)
 case('src: the old dark loop stays as the fallback (other OS, rig replay)', 'key_pressed(K_ON)' in body)
 pw = open(os.path.join(ROOT, 'lib', 'power.c')).read()
-case('src: the call is one world switch with the link closed around it and the TLB repaired after',
-     re.search(r'cg_remote_stop\(\);\s*gint_world_switch\(GINT_CALL\(\(void \*\)a, message \? 1 : 0\)\);\s*(?:if\(!cg_flash_mode\(\)\) )?gtlb_repair\(\);', pw)
-     is not None and 'return cg_power_off_with(1);' in pw)
+# V101TLB: lib/tlb is gone; the code pages stay mapped through the call (lib/codemap.c), nothing to repair after
+case('src: the call is one world switch with the link closed around it, nothing to repair after',
+     re.search(r'cg_remote_stop\(\);\s*gint_world_switch\(GINT_CALL\(\(void \*\)a, message \? 1 : 0\)\);\s*if\(cg_power_wake\)', pw)
+     is not None and 'gtlb' not in pw and 'return cg_power_off_with(1);' in pw)
 def code_only(path):
     s = open(path, errors='replace').read()
     return re.sub(r'/\*.*?\*/|//[^\n]*', '', s, flags=re.S)

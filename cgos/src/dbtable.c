@@ -29,16 +29,23 @@
      inserted, 12 at most), Store (Store Alpha Mem.), Initialize, 1<->[1] (the
      brackets shown or not).
    The element data and captions are the OS's own, read from it at run time, as
-   its fonts are: nothing of Casio's is copied into CG100+. Not as the OS (CG100+
-   cannot): no photo on the details screen (the OS's photos are in a format CG100+
-   cannot read), and Store writes \<name>.csv in the storage memory (CG100+ has no
-   Spreadsheet app): columns A-D as the OS's: number, symbol, configuration, weight. */
+   its fonts are: nothing of Casio's is copied into CG100+. So are the details
+   screen's photos (V101PHOTO): the OS keeps a table of 118 pointers (element n at
+   entry n - 1; 0x8072d87c on 02.20), each to a 16-byte record: width 192, height
+   96, 16 (bits a pixel), 9, 0, the stream's size and address; the stream is zlib
+   (RGB565, big-endian, row by row). The OS inflates it (0x800dd0be) and puts it
+   at 192, 24; CG100+ inflates it the same (inflate.c) into the heap while the
+   details are open and draws it there (at_right: it keeps to the right edge in
+   Full Screen). Not as the OS (CG100+ cannot): Store writes \<name>.csv in the
+   storage memory (CG100+ has no Spreadsheet app): columns A-D as the OS's: number,
+   symbol, configuration, weight. */
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
 #include "vars.h"
 #include "db_assets.h"
 #include "database.h"
+#include "inflate.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -55,12 +62,38 @@ static uint8_t const *os_at(uint32_t a) { return (uint8_t const *)a; }
 #endif
 #define REC_AT    0x8069f58cu       /* 118 records of 52 bytes: symbol, configuration, flags, weight */
 #define NAMES_AT  0x801a8be2u       /* 118 names, then two caption lines each */
+#define PHOTO_AT  0x8072d87cu       /* 118 pointers to the photos' records */
 #define OS_SIZE   11927552u
 #define NSTR      (118 * 3)
+#define PHOTO_W   192
+#define PHOTO_H   96
+#define PHOTO_B   (PHOTO_W * PHOTO_H * 2)
 
 static uint8_t const *recs;
 static char const **strs;
+static uint8_t const *photos;
 static bool tried;
+
+static uint32_t be16(uint8_t const *p) { return (uint32_t)p[0] << 8 | p[1]; }
+static uint32_t be32(uint8_t const *p) { return be16(p) << 16 | be16(p + 2); }
+static bool in_os(uint32_t a, uint32_t n) { return a >= 0x80000000u && a - 0x80000000u + n <= OS_SIZE && n <= OS_SIZE; }
+
+/* a photo's record (192 x 96, 16 bits, kind 9, a zlib stream in the OS), or NULL */
+static uint8_t const *photo_rec(uint32_t a)
+{
+    if(!in_os(a, 16) || (a & 3)) return NULL;
+    uint8_t const *r = os_at(a);
+    if(be16(r) != PHOTO_W || be16(r + 2) != PHOTO_H || be16(r + 4) != 16 || r[6] != 9) return NULL;
+    uint32_t n = be32(r + 8), p = be32(r + 12);
+    if(n < 8 || n > PHOTO_B + 1024 || !in_os(p, n) || os_at(p)[0] != 0x78) return NULL;
+    return r;
+}
+
+static bool photos_ok(uint8_t const *t)
+{
+    for(int i = 0; i < 118; i++) if(!photo_rec(be32(t + 4 * i))) return false;
+    return true;
+}
 
 static bool recs_ok(uint8_t const *p)
 {
@@ -89,12 +122,14 @@ static void find_data(void)
     tried = true;
     if(recs_ok(os_at(REC_AT))) recs = os_at(REC_AT);
     bool s = strs_at((char const *)os_at(NAMES_AT));
+    if(photos_ok(os_at(PHOTO_AT))) photos = os_at(PHOTO_AT);
 #ifndef M2_HOST
     /* another OS (02.00): the same bytes elsewhere */
-    for(uint32_t a = 0x80000000u; (!recs || !s) && a + 8192 < 0x80000000u + OS_SIZE; a += 2) {
+    for(uint32_t a = 0x80000000u; (!recs || !s || !photos) && a + 8192 < 0x80000000u + OS_SIZE; a += 2) {
         uint8_t const *p = os_at(a);
         if(!recs && !(a & 3) && p[0] == 'H' && recs_ok(p)) recs = p;
         if(!s && p[0] == 'H' && p[1] == 'y') s = strs_at((char const *)p);
+        if(!photos && !(a & 3) && p[0] == 0x80 && photos_ok(p)) photos = p;
     }
 #endif
 }
@@ -164,6 +199,47 @@ static char const *weight_plain(int n)
 static void weight_text(int n, char *out, int size)
 {
     snprintf(out, size, bracketed(n) ? "[%s]" : "%s", weight_plain(n));
+}
+
+/* V101PHOTO: the details' "Weight :" shows the weight as a number (the table's header
+   shows it as typed), measured on the OS: at most 10 characters with the digits cut,
+   not rounded (18.998403163: 18.9984031), trailing zeros dropped (72.630: 72.63,
+   007.10: 7.1); from 10^10 and under 0.01 a mantissa of 6 characters at most and
+   x10 with a two-digit exponent (12345678901: 1.2345x10^10, 0.000012: 1.2x10^-05). */
+static void weight_shown(int n, char *out, int size)
+{
+    double x = strtod(weight_plain(n), NULL);
+    char s[48];
+    int ex = 0, cut = 10;
+    bool sci = x != 0 && (x >= 1e10 || x < 0.01);
+    if(x == 0) strcpy(s, "0");
+    else if(sci) {
+        snprintf(s, sizeof s, "%.14e", x);
+        char *e = strchr(s, 'e');
+        ex = e ? atoi(e + 1) : 0;
+        if(e) *e = 0;
+        cut = 6;
+    }
+    else snprintf(s, sizeof s, "%.12f", x);
+    int k = (int)strlen(s);
+    if(k > cut) s[k = cut] = 0;
+    if(strchr(s, '.')) {
+        while(k > 0 && s[k - 1] == '0') s[--k] = 0;
+        if(k > 0 && s[k - 1] == '.') s[--k] = 0;
+    }
+    int o = 0;
+    bool br = bracketed(n);
+    if(br && o < size - 1) out[o++] = '[';
+    for(int i = 0; s[i] && o < size - 1; i++) out[o++] = s[i];
+    if(sci && o < size - 10) {
+        out[o++] = (char)0xE6; out[o++] = (char)0xFC;           /* x10, then 10 or 10 and a minus (as eval.c) */
+        out[o++] = (char)0xE6; out[o++] = (char)(ex < 0 ? 0xFE : 0xFD);
+        if(ex < 0) ex = -ex;
+        out[o++] = (char)0xE5; out[o++] = (char)(0xC0 + ex / 10 % 10);
+        out[o++] = (char)0xE5; out[o++] = (char)(0xC0 + ex % 10);
+    }
+    if(br && o < size - 1) out[o++] = ']';
+    out[o] = 0;
 }
 
 //--- The table's layout ------------------------------------------------------------------
@@ -341,10 +417,39 @@ static void ctext(int x, int y, uint8_t const *s, int max)
     os_text(FR_X + x, FR_Y + y, OSF_MENU, OS_BLACK, t);
 }
 
+/* The element's photo, from the OS (see the top of this file): inflated once into the
+   heap while the details are open (detail() frees it); white if it cannot be. */
+static uint8_t *photo;
+static int16_t photo_n;                 /* the element in photo; -n: n could not be read */
+
+static void draw_photo(int n)
+{
+    if(photo_n != n && photo_n != -n) {
+        photo_n = (int16_t)-n;
+        uint8_t const *r = photos ? photo_rec(be32(photos + 4 * (n - 1))) : NULL;
+        if(!r) return;
+        if(!photo) photo = malloc(PHOTO_B);
+        if(!photo) { photo_n = 0; return; }
+        if(zinflate(photo, PHOTO_B, os_at(be32(r + 12)), (int)be32(r + 8)) != PHOTO_B) return;
+        photo_n = (int16_t)n;
+    }
+    if(photo_n != n) return;
+    int x0 = FR_X + at_right(192), y0 = FR_Y + 24;
+    for(int y = 0; y < PHOTO_H; y++) {
+        uint16_t *d = gint_vram + DWIDTH * (y0 + y) + x0;
+        uint8_t const *s = photo + 2 * PHOTO_W * y;
+        for(int x = 0; x < PHOTO_W; x++, s += 2) d[x] = (uint16_t)(s[0] << 8 | s[1]);
+    }
+    /* a theme leaves the photo in its own colours (mapped, its dark parts were taken for lit
+       rows); a popup's dimming drops this (theme_sel_drop), so a dimmed photo is mapped */
+    theme_raw_rect(x0, y0, x0 + PHOTO_W - 1, y0 + PHOTO_H - 1);
+}
+
 static void draw_detail(void)
 {
     os_clear();
     db_status(NULL);
+    draw_photo(cur);
     char t[48];
     int f = flags(cur), y = 26;
     char sy[5];
@@ -376,8 +481,8 @@ static void draw_detail(void)
         return;
     }
     drect(FR_X, FR_Y + by, FR_X + at_right(377), FR_Y + by + 23, OS_BLACK);
-    char w[20];
-    weight_text(cur, w, sizeof w);
+    char w[24];
+    weight_shown(cur, w, sizeof w);
     snprintf(t, sizeof t, "Weight :%s", w);
     os_text(FR_X + 0, FR_Y + by, OSF_MATH, OS_WHITE, t);
     db_badge_at(at_right(360), by + 3);
@@ -442,7 +547,17 @@ static int menu(char const *t, char const *const *items, int n, unsigned chev, v
 }
 
 /* the details screen: false back to the table, true HOME */
+static bool detail_keys(void);
 static bool detail(void)
+{
+    bool home = detail_keys();
+    free(photo);
+    photo = NULL;
+    photo_n = 0;
+    return home;
+}
+
+static bool detail_keys(void)
 {
     key_wait_release();
     while(1) {

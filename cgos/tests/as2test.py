@@ -42,7 +42,7 @@ CAS = [  # (name, command, words in the output, words not in it)
     ('3^x = 5^(2x-1) exact', 'solve(3^(x)=5^(2x-1))', ['log(5)*', 'Take ln of both sides:'], ['0.759']),
     ('3^x = 20: Working takes ln', 'solve(3^(x)=20)', ['Take ln of both sides: (x*log(3))=='], []),
     ('e^(3x-2) = 5: Working', 'solve(e^(3x-2)=5)', ['= [((2/3)+((1/3)*log(5)))]', 'Take ln of both sides: ((-2)+(3*x))==log(5)'], []),
-    ('hidden quadratic 2^(2x): Let U = 2^x', 'solve(2^(2x)-5*2^(x)+4=0)', ['= [0,2]', 'Let U = (2**x)', 'A quadratic in U: (4+((-5)*U)+(U**2))==0', 'U = [1,4]'], []),
+    ('hidden quadratic 2^(2x): Let U = 2^x', 'solve(2^(2x)-5*2^(x)+4=0)', ['= [0,2]', 'Let U = (2**x)', 'A quadratic in U: (4+((-5)*U)+(U**2))==0', 'U=1 or U=4'], []),     # V101WORK: the U values as a line
     ('hidden quadratic e^(2x): Let U = e^x', 'solve(e^(2x)-7e^(x)+12=0)', ['= [log(3),(2*log(2))]', 'Let U = (E**x)', 'Factorise:'], []),
     ('x^2 = 4 Working unchanged', 'solve(x^(2)=4)', ['Factorise: (((-2)+x)*(2+x))==0'], ['Take ln', 'Let U']),
     ('d2y/dx2: diff(f, x, 2)', 'diff(2x^(5/2),x,2)', ['= ((15/2)*(x**(1/2)))', 'Differentiate again'], []),
@@ -94,7 +94,7 @@ ROUTES = [  # (name, keys, words drawn)
     ('cosine rule typed, EXE solves for B', '7 sq = @B sq + 5 sq - 2 * 5 @B COS 60 ) EXE', ['{\\x87' + '3,8}']),
     ('2^x = 3^(x-1) typed, EXE', '2 ^ x > = 3 ^ x - 1 > EXE', ['ln(3)', 'ln((3)\\xb9(2))']),
     ('3^x = 20: Working row', '3 ^ x > = 20 EXE TOOLS 5', ['Take ln of both sides: \\x90ln(3)=ln(20)']),
-    ('2^(2x) hidden quadratic: Working rows', '2 ^ 2 x > - 5 * 2 ^ x > + 4 = 0 EXE TOOLS 5', ['Let U = 2', 'Factorise: (U-1)(U-4)=0', 'U = {1,4}']),
+    ('2^(2x) hidden quadratic: Working rows', '2 ^ 2 x > - 5 * 2 ^ x > + 4 = 0 EXE TOOLS 5', ['Let U = 2', 'Factorise: (U-1)(U-4)=0', 'U=1 or U=4']),     # V101WORK
     ('integral template = 18 solves for K', 'CATALOG 2 3 2 x + 1 > 1 > @K > = 18 EXE', ['{\\x87' + '5,4}']),
     ('integral template alone unchanged', 'CATALOG 2 3 4 x - x sq > 0 > 4 EXE', ['(32)\\xb9(3)']),
     ('diff(f, x, 2) from search', 'srch:DIFF EXE x ^ 3 > - 12 x , x , 2 EXE', ['6\\x90']),

@@ -44,7 +44,9 @@ def check(name, ok, why=''):
 # key: its first row is lit, whichever is ticked)
 ROWS = [('Theme', 'OK RIGHT OK'), ('Full Screen', 'OK'), ('Power-off Effect', 'OK 2'),
         ('Power Mode', 'OK 3'), ('Start in CG100+', 'OK'), ('Battery Warning', 'OK'),
-        ('Lowercase Letters', 'OK'), ('Unlimited Integers', 'OK'), ('Error Reasons', 'OK'), ('Exact ln and e', 'OK')]
+        ('Lowercase Letters', 'OK'),
+        ('Answer Form', 'OK 2'),          # V101MERGE: v101index's row, first under Maths (2: Index)
+        ('Unlimited Integers', 'OK'), ('Error Reasons', 'OK'), ('Exact ln and e', 'OK')]
 ROUTE = 'TAN UP OK'
 
 

@@ -2,10 +2,12 @@
 # ./build.sh <addin-folder> [extra fxsdk args]     e.g. ./build.sh demo
 # Run on the Threadripper. Builds <folder>/<Name>.g3a.
 set -e
-# GINT1: CG_TOOLCHAIN picks another toolchain (e.g. ~/dev/cg100/toolchain-gint1);
-# the default is the shared one. A build folder set up for another toolchain
-# is started again (CMake keeps the compiler's path).
-TC=${CG_TOOLCHAIN:-$HOME/dev/cgdoom-cg100/toolchain}
+# GINT1: CG_TOOLCHAIN picks another toolchain. A build folder set up for another
+# toolchain is started again (CMake keeps the compiler's path).
+# V101TLB: the default is the giac build's, toolchain-v1hw (cgdoom-cg100's toolchain with
+# gint-cu v1hw installed by its cu-build.sh): lib needs gint-cu's page-table miss handler
+# (lib/codemap.c). The shared ~/dev/cgdoom-cg100/toolchain has no gint-cu and is refused.
+TC=${CG_TOOLCHAIN:-$HOME/dev/cg100/toolchain-v1hw}
 export PATH=$TC/bin:$PATH
 cd "$(dirname "$0")/${1:?usage: ./build.sh <addin-folder>}"
 shift
