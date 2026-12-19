@@ -108,18 +108,21 @@ static void logo(int cx, int y)
 }
 
 /* the first choices' rows, as System > CG100+ draws them */
-static char const *const choice_names[3] = { "Theme", "Power Mode", "Start in CG100+" };
-static char const *const choice_hint[4] = {
+/* V102 (Sayer, 19 Dec): Question on HOME is a choice here, Off by default, not a cell forced onto HOME */
+#define NCH 4
+static char const *const choice_names[NCH] = { "Theme", "Power Mode", "Start in CG100+", "Question on HOME" };
+static char const *const choice_hint[NCH + 1] = {
     "Colours of every screen: Light is Casio's",
     "Fast: quicker answers, more battery use",
     "On: the calculator switches on in CG100+",
+    "On: Solve a Question on HOME, key [0]",
     "Change these any time: System > CG100+",
 };
 void popup_toggle(int x, int y, bool on, uint16_t c);
 
 static void draw_choices(void)
 {
-    for(int i = 0; i < 3; i++) {
+    for(int i = 0; i < NCH; i++) {
         int y = ROW0 + 24 * i;
         bool hl = choice == i;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
@@ -128,7 +131,7 @@ static void draw_choices(void)
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, choice_names[i]);
-        if(i == 2) { popup_toggle(at_right(344), y + 4, set_v[SI_BOOTSTART] == 1, fg); continue; }
+        if(i >= 2) { popup_toggle(at_right(344), y + 4, set_v[i == 2 ? SI_BOOTSTART : SI_HOMEQ] == 1, fg); continue; }
         char const *v = i == 0 ? palettes[theme_cur].name : sys_pm_names[set_v[SI_POWERMODE] % 3];
         int vw = os_text_width(OSF_MENU, v);
         os_text(FR_X + at_right(356) - vw, FR_Y + y + 3, OSF_MENU, fg, v);
@@ -138,17 +141,17 @@ static void draw_choices(void)
             drect(FR_X + at_right(362) + r, FR_Y + y + 18 - r, FR_X + at_right(363) + r, FR_Y + y + 18 - r, fg);
         }
     }
-    os_text(FR_X + 8, FR_Y + ROW0 + 76, OSF_MENU, BLUE, choice_hint[choice]);
+    os_text(FR_X + 8, FR_Y + ROW0 + 24 * NCH + 2, OSF_MENU, BLUE, choice_hint[choice]);
     /* Start: a Casio button, black when lit */
-    int w = 120, x0 = FR_X + (FR_W - w) / 2, y0 = FR_Y + ROW0 + 102, x1 = x0 + w - 1, y1 = y0 + 27;
-    bool hl = choice == 3;
+    int w = 120, x0 = FR_X + (FR_W - w) / 2, y0 = FR_Y + ROW0 + 24 * NCH + 22, x1 = x0 + w - 1, y1 = y0 + 23;   /* V102: 24 high, under 4 rows */
+    bool hl = choice == NCH;
     drect(x0 + 2, y0, x1 - 2, y1, OS_BLACK);
     drect(x0, y0 + 2, x1, y1 - 2, OS_BLACK);
     drect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, OS_BLACK);
     if(hl) theme_sel_rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1);
     else drect(x0 + 2, y0 + 2, x1 - 2, y1 - 2, OS_WHITE);
     int tw = os_text_width(OSF_MATH, "Start");
-    os_text(x0 + (w - tw) / 2, y0 + 2, OSF_MATH, hl ? OS_WHITE : OS_BLACK, "Start");
+    os_text(x0 + (w - tw) / 2, y0, OSF_MATH, hl ? OS_WHITE : OS_BLACK, "Start");
 }
 
 static char const *const titles[NPAGES] = {
@@ -179,7 +182,7 @@ static void draw(void)
         break;
     case 2:
         row(0, "Whole exam questions, part by part");
-        row(1, "On HOME: {Question}, by Calculate, or [0]");    /* V101FIX: its own HOME cell (was: CATALOG, type question) */
+        row(1, "In Calculate: [TOOLS], Solve a Question");    /* V102: the HOME cell is a choice (last page), Off by default */
         row(2, "Pick the type, fill in what it gives:");
         row(3, "every answer, with the Working to write");
         if(giac_on()) {
@@ -214,7 +217,7 @@ static void draw(void)
         rich(at_right(378) - w, fy, "Next [OK]", true);
     }
     else {
-        char const *t = choice == 3 ? "Start [OK]" : "Change [OK]";
+        char const *t = choice == NCH ? "Start [OK]" : "Change [OK]";
         int w = rich(0, fy, t, false);
         rich(at_right(378) - w, fy, t, true);
     }
@@ -233,7 +236,7 @@ static void draw_behind(void) { draw(); }
 bool onb_run(void)
 {
     page = 0;
-    choice = 3;
+    choice = NCH;
     bool home = false;
     key_wait_release();
     while(1) {
@@ -247,10 +250,10 @@ bool onb_run(void)
             if(k == K_RIGHT || k == K_OK || k == K_EXE) page++;
             continue;
         }
-        if(k == K_UP) choice = (choice + 3) % 4;
-        if(k == K_DOWN) choice = (choice + 1) % 4;
+        if(k == K_UP) choice = (choice + NCH) % (NCH + 1);
+        if(k == K_DOWN) choice = (choice + 1) % (NCH + 1);
         if(k != K_OK && k != K_EXE) continue;
-        if(choice == 3) break;
+        if(choice == NCH) break;
         if(choice == 0) {
             if(!sys_theme_page()) { home = true; break; }
             key_wait_release();
@@ -264,9 +267,13 @@ bool onb_run(void)
                 settings_power_apply();
             }
         }
-        else {
+        else if(choice == 2) {
             set_v[SI_BOOTSTART] = set_v[SI_BOOTSTART] != 1;
             settings_files_later();     /* V101FIX: written later (settings.c) */
+        }
+        else {
+            set_v[SI_HOMEQ] = set_v[SI_HOMEQ] != 1;     /* V102 */
+            calc_save_settings();
         }
     }
     if(set_v[SI_WELCOME] < ONB_VERSION) {

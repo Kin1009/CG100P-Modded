@@ -1000,6 +1000,9 @@ static cgrow_t const cg_all[] = {
     { "Unlimited Integers", CK_TOG, SI_BIGINT },
     { "Error Reasons", CK_TOG, SI_REASONS },
     { "Exact ln and e", CK_TOG, SI_EXACTLOG },
+    /* V102: last, under its own heading, so every row above keeps its place counted from the top (DOWN in the suites) */
+    { "HOME", CK_HEAD, 0 },
+    { "Question on HOME", CK_TOG, SI_HOMEQ },
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
 static char const *const level_names[2] = { "Student", "Advanced" };

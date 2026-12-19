@@ -91,6 +91,9 @@ enum {
        under a fraction bar written with negative and fractional indices instead (cas_show.c). + on only.
        Appended: older CG100P.CFG files load as Standard */
     SI_ANSFORM,
+    /* V102 (Sayer, 19 Dec: not plastered on HOME, a toggle in onboarding): System > CG100+ > Question on HOME,
+       Off by default. On: HOME's Solve a Question cell after Calculate (badge 0). Appended: older files load as Off */
+    SI_HOMEQ,
     SI_COUNT
 };
 

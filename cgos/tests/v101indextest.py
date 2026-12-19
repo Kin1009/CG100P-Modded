@@ -227,7 +227,7 @@ def both_frames(sim, cmd):
 
 # --- run everything ---------------------------------------------------------------------------------------------
 HOMESYS = ['TAN', 'UP', 'OK']                     # HOME > System > CG100+ (as v1imptest)
-ROW = HOMESYS + ['UP'] * 4                        # Answer Form: the first row under Maths, 4th from the end (UP wraps)
+ROW = HOMESYS + ['UP'] * 5                        # Answer Form: the first row under Maths, 5th from the end (UP wraps; Question on HOME is last)
 PICK_INDEX = ROW + ['OK', 'DOWN', 'OK']
 CALC = ['HOME', '1']
 def calc_cmd(name, *typed): return CALC + ['SHIFT', 'CATALOG'] + word(name) + ['EXE'] + keys(*typed) + ['EXE']

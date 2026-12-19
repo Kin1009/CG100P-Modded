@@ -24,6 +24,7 @@
 #include "theme.h"
 #include "osfont.h"
 #include "website.h"
+#include "settings.h"     /* V102: SI_HOMEQ */
 #include <stdlib.h>
 #include <string.h>
 
@@ -48,7 +49,7 @@ static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected */
    its badge). With + off HOME is Casio's, cell for cell. A cell is an app, SOLVE_CELL, or an add-in. */
 #define SOLVE_AT 1
 #define SOLVE_CELL (-1)
-static int solve_n(void) { return os_extras ? 1 : 0; }
+static int solve_n(void) { return os_extras && set_v[SI_HOMEQ] == 1 ? 1 : 0; }   /* V102: only when chosen (Off by default) */
 static int cell_item(int c)
 {
     if(solve_n() && c == SOLVE_AT) return SOLVE_CELL;
