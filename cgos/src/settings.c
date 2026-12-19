@@ -107,6 +107,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_BATTWARN]   = { "Battery Warning", NULL, T_TOG },        /* V1HOOKS */
     [SI_WELCOME]    = { "Welcome", NULL, T_VALUE },              /* V1ONB: not a row (onboard.c) */
     [SI_ANSFORM]    = { "Answer Form", "Standard\nIndex", T_LIST },  /* V101INDEX */
+    [SI_HOMEQ]      = { "Question on HOME", NULL, T_TOG },         /* V102 */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -708,6 +709,7 @@ static srow_t const sys_rows[] = {
     /* V101INDEX: found by the words a student has for it (no fraction towers, negative indices) */
     { "Answer Form", "System > CG100+", "index indices negative fraction fractions tower towers",
       W_CG, SP_CG, SI_ANSFORM },
+    { "Question on HOME", "System > CG100+", "solve a question questions exam home icon cell", W_CG, SP_CG, SI_HOMEQ },   /* V102 */
     /* Level stays last: it is left out of search while the Advanced tube adds nothing (adv_count) */
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
     /* GIAC2: giac Digits last: listed only in the Advanced tube of a giac build (adv_digits_shown) */
