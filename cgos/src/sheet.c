@@ -24,6 +24,7 @@
 #include "eqapp.h"
 #include "settings.h"
 #include "csvio.h"
+#include "gt.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +32,7 @@
 
 extern bopti_image_t img_sheet_status, img_sheet_tabs, img_calc_status_deg, img_calc_status_gra;
 bool keypad_type(cursor_t *c, int k);
+extern bool keypad_flat;         /* V101SHEET2: calc.c: x² and ^ as characters */
 int keypad_mod(void);
 
 #define HDR_BG   0x967F         /* #94CEFF */
@@ -44,7 +46,14 @@ int keypad_mod(void);
 #define X0 47
 #define Y0 47
 
-static char const file_name[] = "SHEET";
+/* V101SHEET2: TOOLS > File. The open sheet's name; the other sheets (files[]) keep their cells
+   packed as CG100P.VAR keeps them, all in the app's record */
+#define SH_NAME 8
+#define SH_FILES 16
+static char file_name[SH_NAME + 1] = "SHEET";
+typedef struct { char name[SH_NAME + 1]; uint8_t *blob; uint32_t n; } sfile_t;
+static sfile_t files[SH_FILES];
+static int nfiles;
 
 static int cc, cr;              /* the cursor: column (-1: the row header), row (-1: the column header) */
 static int left, top;           /* the first column and row in view */
@@ -57,6 +66,90 @@ static int pasting;             /* 1 Copy & Paste, 2 Cut & Paste */
 static int sc0, sr0, sc1, sr1;  /* the cells copied or cut */
 static sh_cell_t *clip;         /* their copies */
 static int nclip;
+
+//--- Cell colours (V101SHEET2: TOOLS > Color) ---------------------------------------------------
+
+/* Measured (OS 02.20, cgemu): Color Select has Char Color (8 colours, Black first), Area Color (the
+   same, White the default) and Paint Style (Normal, Lighter the default: every other pixel of the
+   area colour). Each choice is put on the selected cells at once and Color Select stays open on
+   its row; BACK leaves it. Clear > Format (and All) take the colours off again. Empty cells keep
+   their colours. */
+#define C_WHITE 7
+typedef struct { uint16_t at; uint8_t ch, area, light; } sfmt_t;
+static sfmt_t *fmt;
+static int nfmt, capfmt;
+
+static sfmt_t const fmt_none = { 0, 0, C_WHITE, 1 };
+static sfmt_t const *fmt_at(int c, int r)
+{
+    for(int i = 0; i < nfmt; i++) if(fmt[i].at == SH_AT(c, r)) return &fmt[i];
+    return NULL;
+}
+static uint16_t colour_of(int k) { return k == C_WHITE ? OS_WHITE : popup_colours[k % POPUP_COLOURS]; }
+
+/* what = 0 char colour, 1 area colour, 2 paint style */
+static void fmt_set(int c, int r, int what, int v)
+{
+    sfmt_t *f = (sfmt_t *)fmt_at(c, r);
+    if(!f) {
+        if(nfmt == capfmt) {
+            sfmt_t *p = realloc(fmt, (capfmt + 64) * sizeof *p);
+            if(!p) return;
+            fmt = p;
+            capfmt += 64;
+        }
+        f = &fmt[nfmt++];
+        *f = fmt_none;
+        f->at = SH_AT(c, r);
+    }
+    if(what == 0) f->ch = v;
+    else if(what == 1) f->area = v;
+    else f->light = v;
+    if(f->ch == 0 && f->area == C_WHITE && f->light == 1) *f = fmt[--nfmt];
+}
+
+static void fmt_clear(int c0, int r0, int c1, int r1)
+{
+    for(int i = nfmt - 1; i >= 0; i--) {
+        int c = SH_COL(fmt[i].at), r = SH_ROW(fmt[i].at);
+        if(c >= c0 && c <= c1 && r >= r0 && r <= r1) fmt[i] = fmt[--nfmt];
+    }
+}
+
+/* rows (or columns) from k on moved by d, as sh_shift_rows moves the cells */
+static void fmt_shift(bool rows, int k, int d)
+{
+    for(int i = nfmt - 1; i >= 0; i--) {
+        int c = SH_COL(fmt[i].at), r = SH_ROW(fmt[i].at), *p = rows ? &r : &c, lim = rows ? SH_ROWS : SH_COLS;
+        if(*p < k) continue;
+        if(d < 0 && *p < k - d) { fmt[i] = fmt[--nfmt]; continue; }
+        *p += d;
+        if(*p >= lim) { fmt[i] = fmt[--nfmt]; continue; }
+        fmt[i].at = SH_AT(c, r);
+    }
+}
+
+/* the cells and their colours, in the app's record and in a closed sheet's bytes */
+static void pack_sheet(vpack_t *w)
+{
+    sh_pack_cells(w);
+    vp_u16(w, nfmt);
+    for(int i = 0; i < nfmt; i++) { vp_u16(w, fmt[i].at); vp_u8(w, fmt[i].ch); vp_u8(w, fmt[i].area); vp_u8(w, fmt[i].light); }
+}
+static bool unpack_sheet(vread_t *r)
+{
+    nfmt = 0;
+    if(!sh_unpack_cells(r)) return false;
+    int n = vr_u16(r);
+    for(int i = 0; i < n && !r->bad; i++) {
+        int at = vr_u16(r), ch = vr_u8(r), area = vr_u8(r), light = vr_u8(r);
+        if(SH_COL(at) >= SH_COLS || SH_ROW(at) >= SH_ROWS || ch > C_WHITE || area > C_WHITE || light > 1) return false;
+        fmt_set(SH_COL(at), SH_ROW(at), 0, ch);
+        fmt_set(SH_COL(at), SH_ROW(at), 1, area);
+        fmt_set(SH_COL(at), SH_ROW(at), 2, light);
+    }
+    return !r->bad;
+}
 
 //--- Drawing ---------------------------------------------------------------------------------
 
@@ -129,9 +222,27 @@ static bool single(void) { return cc >= 0 && cr >= 0 && (!ranging || (ac == cc &
 
 static void ref_name(char *p, int c, int r) { sprintf(p, "%c%d", 'A' + c, r + 1); }
 
+#include "sheet_sfont.h"
+/* the open sheet's name after "Real" (measured: letters 2 apart, digits in 12-pixel cells) */
+static void status_name(char const *s)
+{
+    for(int x = 229; *s; s++) {
+        char const *c = strchr(sb_chars, *s);
+        if(!c) continue;
+        int g = (int)(c - sb_chars), w = sb_width[g];
+        bool dig = *s >= '0' && *s <= '9';
+        int at = x + (dig ? (8 - w) / 2 + 1 : 0);
+        for(int r = 0; r < 14; r++)
+            for(int i = 0; i < w; i++)
+                if((sb_rows[g][r] >> (15 - i)) & 1) dpixel(FR_X + at + i, FR_Y + 4 + r, OS_WHITE);
+        x += dig ? 12 : w + 2;
+    }
+}
+
 static void status(int k)
 {
-    os_strip_rows(0, &img_sheet_status, 23 * k, 23, OS_W);
+    os_strip_rows(0, &img_sheet_status, 23 * (k == 0 ? 1 : k), 23, OS_W);
+    if(k == 0) status_name(file_name);
     if(k < 2 && ev_angle != ANGLE_RAD)
         dsubimage(FR_X + 77, FR_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg : &img_calc_status_gra,
                   77, 0, 25, 23, DIMAGE_NONE);
@@ -185,10 +296,16 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
     bar(1, 24, 45, 45, OS_WHITE);       /* white even with the whole sheet taken (measured) */
     char nm[12];
     strcpy(nm, file_name);
-    /* as far as fits (4 characters), 10 pixels apart (measured); glyphs' ink starts 7 in */
-    for(int i = 0; i < 4 && nm[i]; i++) {
-        char ch[2] = { nm[i], 0 };
-        small(10 * i - 3, 25, OS_BLACK, ch);
+    /* as far as fits (4 characters), each glyph's ink then 2 blank columns, from column 4
+       (measured: SHEE, IJKL) */
+    /* (measured: letters their ink and 2 blank columns, digits in 12-column cells; Z67, YZ0) */
+    for(int i = 0, x = 4; nm[i]; i++) {
+        int x0 = 0, n = m2_small_ink((unsigned char)nm[i], &x0);
+        bool dig = nm[i] >= '0' && nm[i] <= '9';
+        int at = x + (dig ? 1 + (8 - n) / 2 : 0);
+        if(dig ? x + 11 > 45 : at + n - 1 > 45) break;     /* (a digit's whole cell must fit) */
+        m2_small_char(at - x0, 25 + OS_Y, (unsigned char)nm[i], OS_BLACK);
+        x += dig ? 12 : n + 2;
     }
     bar(46, 24, 46, 166, HDR_LINE);
     bar(1, 46, 46, 46, HDR_LINE);
@@ -213,6 +330,18 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         bar(X0, y + RH - 1, X0 + CW * VCOLS - 2, y + RH - 1, GRID);
     }
     for(int k = 1; k <= VCOLS; k++) bar(X0 + CW * k - 1, Y0, X0 + CW * k - 1, Y0 + RH * VROWS - 1, GRID);
+    /* V101SHEET2: the cells' area colours (Lighter: every other pixel) */
+    for(int i = 0; i < nfmt; i++) {
+        int col = SH_COL(fmt[i].at) - left, row = SH_ROW(fmt[i].at) - top;
+        if(col < 0 || col >= VCOLS || row < 0 || row >= VROWS || fmt[i].area == C_WHITE) continue;
+        int xx = X0 + CW * col, yy = Y0 + RH * row;
+        uint16_t k = colour_of(fmt[i].area);
+        /* inside the cursor's frame a white ring is left (measured) */
+        int c = SH_COL(fmt[i].at), r = SH_ROW(fmt[i].at), in = c >= c0 && c <= c1 && r >= r0 && r <= r1 ? 2 : 0;
+        for(int y = yy + in; y <= yy + RH - 2 - in; y++)
+            for(int x = xx + in; x <= xx + CW - 2 - in; x++)
+                if(!fmt[i].light || !((x + y) & 1)) bar(x, y, x, y, k);
+    }
     /* the cells in view */
     for(int i = 0; i < sh_count; i++) {
         sh_cell_t const *x = &sh_cell[i];
@@ -224,12 +353,18 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         sh_cell_text(x, t, sizeof t, &lft);
         CELL_LOG(SH_COL(x->at), SH_ROW(x->at), t);
         int xx = X0 + CW * col, yy = Y0 + RH * row;
+        sfmt_t const *f = fmt_at(SH_COL(x->at), SH_ROW(x->at));
+        uint16_t ink = f ? colour_of(f->ch) : OS_BLACK;
         if(lft) {
-            bar(xx + 2, yy + 2, xx + 6, yy + RH - 4, OS_BLACK);
-            prop(xx + 10, yy + 1, OS_BLACK, t);
+            /* the text's bar: the cell's height, one column in; inside the cursor's frame a ring
+               narrower (V101SHEET2, measured: os/u0, s2-tb*) */
+            int col_ = SH_COL(x->at), row_ = SH_ROW(x->at);
+            if(col_ >= c0 && col_ <= c1 && row_ >= r0 && row_ <= r1) bar(xx + 2, yy + 2, xx + 6, yy + RH - 4, ink);
+            else bar(xx + 1, yy, xx + 6, yy + RH - 2, ink);
+            prop(xx + 10, yy + 1, ink, t);
         }
-        else if(!strcmp(t, "ERROR")) prop(xx + CW - 8 - prop_w(t), yy + 1, OS_BLACK, t);
-        else small(xx + CW - 12 - SMALL_ADV * small_len(t), yy + 1, OS_BLACK, t);
+        else if(!strcmp(t, "ERROR")) prop(xx + CW - 8 - prop_w(t), yy + 1, ink, t);
+        else small(xx + CW - 12 - SMALL_ADV * small_len(t), yy + 1, ink, t);
     }
     if(pasting) double_box(sc0, sr0, sc1, sr1);
     /* the cursor's frame: over the cells in view */
@@ -315,11 +450,6 @@ static void draw(void) { if(tab) draw_setup(); else draw_grid(); }
 static void error(int rc, void (*behind)(void))
 {
     eq_error(rc == SH_CIRC ? "Circular ERROR" : ev_message(rc), NULL, behind);
-}
-
-static void not_built(void (*behind)(void))
-{
-    popup_message("Not built yet.", NULL, behind);
 }
 
 //--- Moving ----------------------------------------------------------------------------------
@@ -650,6 +780,7 @@ static int f_n, f_sel, f_top;
 static int f_edit = -1;
 static bool f_moved;            /* the scrollbar shows once the cursor has moved (measured) */
 static cursor_t const *f_cur;
+static bool f_ask_next;         /* V101SHEET2: after a dialog the cursor goes on (the Memory forms, measured) */
 
 static void pencil_at(int y)
 {
@@ -762,6 +893,7 @@ static bool form_run(char const *title, fline_t *l, int n)
             if(keep) m2_free(keep);
             if(popup_exit_key == K_HOME) go_home = true;
             if(go_home) return false;
+            if(ok && f_ask_next && f_sel < n - 1) { f_sel++; f_moved = true; }     /* (not onto Execute) */
             continue;
         }
         bool typed = k == K_OK || k == K_EXE ? form_type(f_sel, -1) : form_type(f_sel, k);
@@ -778,7 +910,7 @@ static void set_line(expr_t *e, char const *t)
 }
 
 /* "A1" or "A1:B3" (either corner first) */
-static bool parse_range(expr_t const *e, int *c0, int *r0, int *c1, int *r1)
+bool sheet_parse_range(expr_t const *e, int *c0, int *r0, int *c1, int *r1)
 {
     char a[64];
     m2_to_ascii(e, a, sizeof a);
@@ -817,7 +949,7 @@ static void fill(void)
     bool lower = m2_lower;
     m2_lower = false;
     while(form_run("Fill", l, 2)) {
-        if(!parse_range(range, &c0, &r0, &c1, &r1) || m2_empty(formula)) { error(EV_SYNTAX, draw_form); continue; }
+        if(!sheet_parse_range(range, &c0, &r0, &c1, &r1) || m2_empty(formula)) { error(EV_SYNTAX, draw_form); continue; }
         bool keep = sh_auto;
         sh_auto = false;
         int rc = sh_enter(c0, r0, formula);
@@ -847,13 +979,14 @@ static void sequence(void)
                      { "End", f[3], NULL }, { "Increment", f[4], NULL }, { "1st Cell", f[5], "1st Cell:" } };
     bool lower = m2_lower;
     m2_lower = false;
+    keypad_flat = true;         /* the OS's Sequence lines are linear: A², A^3 (measured) */
     while(form_run("Sequence", l, 6)) {
         char a[400], v[16];
         int c0, r0, c1, r1, rc = EV_OK;
         value_t s, e, d;
         m2_to_ascii(f[1], v, sizeof v);
         int vi = v[0] >= 'A' && v[0] <= 'Z' && !v[1] ? v[0] - 'A' : v[0] == 'x' && !v[1] ? 26 : -1;
-        if(vi < 0 || !parse_range(f[5], &c0, &r0, &c1, &r1) || c0 != c1 || r0 != r1) rc = EV_SYNTAX;
+        if(vi < 0 || !sheet_parse_range(f[5], &c0, &r0, &c1, &r1) || c0 != c1 || r0 != r1) rc = EV_SYNTAX;
         if(!rc) { m2_to_ascii(f[2], a, sizeof a); rc = sh_eval(a, &s); }
         if(!rc) { m2_to_ascii(f[3], a, sizeof a); rc = sh_eval(a, &e); }
         if(!rc) { m2_to_ascii(f[4], a, sizeof a); rc = sh_eval(a, &d); }
@@ -876,6 +1009,396 @@ static void sequence(void)
         cc = c0; cr = r0; ranging = false;
         break;
     }
+    keypad_flat = false;
+    m2_lower = lower;
+}
+
+/* Color Select's rows: their colours on the right (measured: the swatch at 296) */
+static sfmt_t col_now;
+static void colour_art(int i, int y, bool sel)
+{
+    uint16_t edge = sel ? OS_WHITE : OS_BLACK;
+    if(i == 0) popup_swatch(at_mid_x(296), at_mid_y(y), colour_of(col_now.ch), edge);
+    if(i == 1) popup_swatch(at_mid_x(296), at_mid_y(y), colour_of(col_now.area), edge);
+    if(i == 2) popup_style_icon(at_mid_x(296), at_mid_y(y), col_now.light, edge, sel ? OS_BLACK : OS_WHITE);
+}
+#define TEXT_COLX 85      /* the swatch of a checked list's colour row (popup.c's TEXT_X + 18) */
+/* Paint Style's Lighter swatch: grey every other pixel */
+static void style_art(int i, int y, bool sel)
+{
+    popup_style_icon(at_mid_x(TEXT_COLX), at_mid_y(y), i == 1, sel ? OS_WHITE : OS_BLACK, sel ? OS_BLACK : OS_WHITE);
+}
+
+static void colour_menu(void)
+{
+    static char const *const names[8] = { "\x03" "0Black", "\x03" "1Blue", "\x03" "2Red", "\x03" "3Magenta",
+        "\x03" "4Green", "\x03" "5Cyan", "\x03" "6Yellow", "\x03" "7White" };
+    int c0, r0, c1, r1;
+    selection(&c0, &r0, &c1, &r1);
+    /* a whole row, column or the sheet: the cells that hold something */
+    bool whole = cc < 0 || cr < 0;
+    for(int at = 0; !go_home; ) {
+        sfmt_t const *f = fmt_at(c0, r0);
+        col_now = f ? *f : fmt_none;
+        static popitem_t const it[3] = { { "Char Color", NULL, POP_CHEVRON }, { "Area Color", NULL, POP_CHEVRON },
+            { "Paint Style", NULL, POP_CHEVRON } };
+        popup_art = colour_art;
+        int r = menu_sel("Color Select", it, 3, at, draw_grid);
+        popup_art = NULL;
+        if(r < 0) return;
+        at = r;
+        int v = -1;
+        if(r < 2) {
+            popitem_t c[8];
+            int cur = r == 0 ? col_now.ch : col_now.area;
+            for(int i = 0; i < 8; i++) c[i] = (popitem_t){ names[i], NULL, POP_CHECK_ANY | (i == cur ? POP_CHECK : 0) };
+            v = menu(r == 0 ? "Color Select > Char Color" : "Color Select > Area Color", c, 8, draw_grid);
+        }
+        else {
+            popitem_t c[2] = { { "\x03" "7Normal", NULL, POP_CHECK_ANY | (!col_now.light ? POP_CHECK : 0) },
+                               { "\x03" "7Lighter", NULL, POP_CHECK_ANY | (col_now.light ? POP_CHECK : 0) } };
+            popup_art = style_art;
+            v = menu("Color Select > Paint Style", c, 2, draw_grid);
+            popup_art = NULL;
+        }
+        if(v < 0) continue;
+        if(whole) {
+            for(int i = 0; i < sh_count; i++) {
+                int c = SH_COL(sh_cell[i].at), rr = SH_ROW(sh_cell[i].at);
+                if(c >= c0 && c <= c1 && rr >= r0 && rr <= r1) fmt_set(c, rr, r, v);
+            }
+        }
+        else
+            for(int c = c0; c <= c1; c++)
+                for(int rr = r0; rr <= r1; rr++) fmt_set(c, rr, r, v);
+    }
+}
+
+//--- Files (V101SHEET2: TOOLS > File) ---------------------------------------------------------
+
+/* Measured (OS 02.20, cgemu): New and Save As ask "Spreadsheet Name:" under their title (alpha
+   lock on, 8 characters); New with a name that is there opens it. Open ("Load") and Delete list
+   every sheet by name, the open one too; Delete asks "Delete Sheet?", and deleting the open sheet
+   opens the first one left (none left: an empty SHEET). Save As over another sheet asks
+   "[A] / Already Exists / Overwrite OK?". The name shows in the top left cell and the status bar. */
+static bool blob_of_cells(uint8_t **p, uint32_t *n)
+{
+    vpack_t w;
+    memset(&w, 0, sizeof w);
+    pack_sheet(&w);
+    if(w.fail) { free(w.p); return false; }
+    *p = w.p;
+    *n = w.n;
+    return true;
+}
+
+static void cells_of_blob(uint8_t const *p, uint32_t n)
+{
+    vread_t r = { p, n, 0, false };
+    if(!unpack_sheet(&r) || r.at != r.n) { sh_erase_all(); nfmt = 0; }
+    sh_recalc();
+}
+
+static int find_file(char const *name)
+{
+    for(int i = 0; i < nfiles; i++) if(!strcmp(files[i].name, name)) return i;
+    return -1;
+}
+
+/* the open sheet kept under its name in files[] */
+static bool stow(void)
+{
+    uint8_t *p;
+    uint32_t n;
+    if(nfiles >= SH_FILES || !blob_of_cells(&p, &n)) { error(EV_MEMORY, draw_grid); return false; }
+    strcpy(files[nfiles].name, file_name);
+    files[nfiles].blob = p;
+    files[nfiles].n = n;
+    nfiles++;
+    return true;
+}
+
+static void drop_file(int i)
+{
+    free(files[i].blob);
+    files[i] = files[--nfiles];
+}
+
+/* files[i] opened: its cells loaded, and it leaves files[] */
+static void take_file(int i)
+{
+    cells_of_blob(files[i].blob, files[i].n);
+    strcpy(file_name, files[i].name);
+    drop_file(i);
+}
+
+static void home_cursor(void) { cc = cr = 0; left = top = 0; ranging = false; pasting = 0; }
+
+static bool ask_name(char const *title, char *out)
+{
+    out[0] = 0;
+    popup_filename_title = title;
+    bool ok = popup_filename("Spreadsheet Name:", out, SH_NAME, draw_grid);
+    popup_filename_title = NULL;
+    return ok;
+}
+
+static void file_new(void)
+{
+    char nm[SH_NAME + 1];
+    if(!ask_name("File New", nm) || !strcmp(nm, file_name)) return;
+    int i = find_file(nm);
+    if(!stow()) return;
+    if(i >= 0) take_file(i);
+    else { sh_erase_all(); nfmt = 0; strcpy(file_name, nm); }
+    home_cursor();
+}
+
+static void file_save_as(void)
+{
+    char nm[SH_NAME + 1];
+    if(!ask_name("Save As", nm)) return;
+    int i = find_file(nm);
+    bool here = !strcmp(nm, file_name);
+    if(i >= 0 || here) {
+        static char const *const ok[2] = { "OK", "Cancel" };
+        char q[48];
+        snprintf(q, sizeof q, "[%s]\nAlready Exists\nOverwrite OK?", nm);
+        if(popup_ask(q, ok, 2, popup_filename_again) != 0 || here) return;   /* over the dialog (measured) */
+    }
+    if(!stow()) return;             /* the old name keeps what it holds now */
+    if(i >= 0) drop_file(i);
+    strcpy(file_name, nm);
+}
+
+/* every sheet by name, the open one too: -1 none chosen, nfiles the open one, else files[] */
+static int by_name(void const *a, void const *b) { return strcmp(*(char const *const *)a, *(char const *const *)b); }
+static popitem_t pf_it[SH_FILES + 1];
+static int pf_n, pf_sel;
+static char const *pf_title;
+/* the list dimmed under Delete Sheet? (measured) */
+static void pick_behind(void)
+{
+    bool wf = popup_whole_frame, tl = popup_title_left;
+    char const *tm = popup_title_more;
+    popup_whole_frame = popup_title_left = true;
+    popup_title_more = "";
+    popup_draw(pf_title, pf_it, pf_n, pf_sel, draw_grid);
+    popup_whole_frame = wf;
+    popup_title_left = tl;
+    popup_title_more = tm;
+}
+static int pick_file(char const *title)
+{
+    char const *nm[SH_FILES + 1];
+    static char lab[SH_FILES + 1][SH_NAME + 2];
+    popitem_t *it = pf_it;
+    int n = 0;
+    nm[n++] = file_name;
+    for(int i = 0; i < nfiles; i++) nm[n++] = files[i].name;
+    qsort(nm, n, sizeof *nm, by_name);
+    for(int i = 0; i < n; i++) {
+        lab[i][0] = '\x06';           /* the file's icon, the name closer than csvio.c's (popup.c) */
+        strcpy(lab[i] + 1, nm[i]);
+        it[i] = (popitem_t){ lab[i], NULL, 0 };
+    }
+    bool tl = popup_title_left;
+    char const *tm = popup_title_more;
+    popup_title_left = true;
+    popup_title_more = "";              /* the title in blue */
+    int r = menu(title, it, n, draw_grid);
+    popup_title_left = tl;
+    popup_title_more = tm;
+    pf_n = n; pf_sel = r; pf_title = title;
+    if(r < 0) return -1;
+    return nm[r] == file_name ? nfiles : find_file(nm[r]);
+}
+
+static void file_open(void)
+{
+    int i = pick_file("Load");
+    if(i < 0 || i == nfiles) return;
+    char keep[SH_NAME + 1];
+    strcpy(keep, files[i].name);
+    if(!stow()) return;
+    take_file(find_file(keep));
+    home_cursor();
+}
+
+static void sheet_delete(void)
+{
+    int i = pick_file("Delete");
+    if(i < 0) return;
+    static char const *const yes[2] = { "OK", "Cancel" };
+    popup_ask_title_y = 49;             /* measured: the title as Delete All?'s, the panel stretched */
+    popup_ask_stretched = true;
+    int r = popup_ask("Delete Sheet?", yes, 2, pick_behind);
+    popup_ask_stretched = false;
+    popup_ask_title_y = 45;
+    if(r != 0) return;
+    if(i < nfiles) { drop_file(i); return; }
+    /* the open sheet: the first one left by name, else an empty SHEET */
+    int first = -1;
+    for(int k = 0; k < nfiles; k++) if(first < 0 || strcmp(files[k].name, files[first].name) < 0) first = k;
+    if(first >= 0) take_file(first);
+    else { sh_erase_all(); nfmt = 0; strcpy(file_name, "SHEET"); }
+    home_cursor();
+}
+
+//--- Memory (V101SHEET2: TOOLS > Memory > Store / Recall) ----------------------------------------
+
+/* Measured (OS 02.20, cgemu): Store: Alpha, List, File, Matrix, Vector; Recall: List, File, Matrix,
+   Vector. Each is a form ("Store in List Memory": Cell Range (the selection), List[1~26]: 1, Execute;
+   "Recall From List Mem": List[1~26]: 1, 1st Cell: the cursor's cell, Execute). After a dialog the
+   cursor goes on to the next line. Execute does it and goes back to the grid. An empty or text
+   cell is stored as 0 (A1:A9 with A6-A9 empty gave List 1 = 2,4,4,5,7,0,0,0,0). */
+static bool cell_value(int c, int r, value_t *v)
+{
+    sh_cell_t const *x = sh_find(c, r);
+    if(!x || x->kind == CK_TEXT || x->err) { *v = ev_real(0); return false; }
+    *v = x->q > 0 ? ev_frac(x->p, x->q) : ev_real(x->v);
+    return true;
+}
+
+/* a letter A-Z typed in a field: 0-25, else -1 */
+static int field_letter(expr_t const *e)
+{
+    char t[8];
+    m2_to_ascii(e, t, sizeof t);
+    return t[0] >= 'A' && t[0] <= 'Z' && !t[1] ? t[0] - 'A' : t[0] >= 'a' && t[0] <= 'z' && !t[1] ? t[0] - 'a' : -1;
+}
+/* a whole number lo..hi typed in a field, else -1 */
+static int field_number(expr_t const *e, int lo, int hi)
+{
+    char t[40];
+    value_t v;
+    m2_to_ascii(e, t, sizeof t);
+    if(sh_eval(t, &v) != EV_OK || v.d != (int)v.d || v.d < lo || v.d > hi) return -1;
+    return (int)v.d;
+}
+
+
+static void memory_store(int k)
+{
+    static char const *const titles[5] = { "Store in Variable Mem", "Store in List Memory", "Store in File Memory",
+        "Store in Mat Memory", "Store in Vct Memory" };
+    static char const *const names[5] = { "Var Name", "List[1~26]", "File[1~6]", "Mat Name", "Vct Name" };
+    static expr_t *range, *what;
+    if(!range) range = m2_new(NULL, 0, false);
+    if(!what) what = m2_new(NULL, 0, false);
+    if(!range || !what) return;
+    int c0, r0, c1, r1;
+    selection(&c0, &r0, &c1, &r1);
+    char t[24];
+    ref_name(t, c0, r0);
+    if(k) { strcat(t, ":"); ref_name(t + strlen(t), c1, r1); }
+    set_line(range, t);
+    set_line(what, k == 1 || k == 2 ? "1" : "A");
+    fline_t l[2] = { { k ? "Cell Range" : "Cell", range, k ? "Cell Range:" : "Cell:" }, { names[k], what, NULL } };
+    bool lower = m2_lower;
+    m2_lower = false;
+    f_ask_next = true;
+    while(form_run(titles[k], l, 2)) {
+        int n = k == 1 ? field_number(what, 1, 26) : k == 2 ? field_number(what, 1, 6) : field_letter(what);
+        if(n < 0 || !sheet_parse_range(range, &c0, &r0, &c1, &r1) || (!k && (c0 != c1 || r0 != r1))) {
+            error(EV_SYNTAX, draw_form);
+            continue;
+        }
+        if(k == 1) n--;
+        if(k == 2) n--;
+        int rows = r1 - r0 + 1, cols = c1 - c0 + 1, rc = EV_OK;
+        if((k == 1 || k == 4) && rows > 1 && cols > 1) { eq_error("Range ERROR", NULL, draw_form); continue; }
+        value_t v;
+        if(k == 0) {
+            cell_value(c0, r0, &v);
+            vars_set_alpha(n, v);
+            break;
+        }
+        double *d = malloc(rows * cols * sizeof *d);
+        if(!d) { error(EV_MEMORY, draw_form); continue; }
+        for(int r = 0; r < rows; r++)
+            for(int c = 0; c < cols; c++) { cell_value(c0 + c, r0 + r, &v); d[r * cols + c] = v.d; }
+        bool ok = true;
+        if(k == 1) ok = vars_list_store(n, d, rows * cols);
+        if(k == 2) {                    /* each column a list of File n */
+            int keep = vars_list_file;
+            vars_list_file = n;
+            double *col = malloc(rows * sizeof *col);
+            ok = col != NULL;
+            for(int c = 0; ok && c < cols && c < VARS_LISTS; c++) {
+                for(int r = 0; r < rows; r++) col[r] = d[r * cols + c];
+                ok = vars_list_store(c, col, rows);
+            }
+            free(col);
+            vars_list_file = keep;
+        }
+        if(k == 3) ok = vars_set_mat(n, rows, cols, d);
+        if(k == 4) ok = vars_set_vct(n, rows, cols, d);
+        free(d);
+        if(!ok) rc = EV_MEMORY;
+        if(rc) { error(rc, draw_form); continue; }
+        break;
+    }
+    f_ask_next = false;
+    m2_lower = lower;
+}
+
+static void memory_recall(int k)
+{
+    static char const *const titles[4] = { "Recall From List Mem", "Recall From File Mem", "Recall From Mat Mem",
+        "Recall From Vct Mem" };
+    static char const *const names[4] = { "List[1~26]", "File[1~6]", "Mat Name", "Vct Name" };
+    static expr_t *what, *first;
+    if(!what) what = m2_new(NULL, 0, false);
+    if(!first) first = m2_new(NULL, 0, false);
+    if(!what || !first) return;
+    char t[8];
+    ref_name(t, cc < 0 ? 0 : cc, cr < 0 ? 0 : cr);
+    set_line(first, t);
+    set_line(what, k < 2 ? "1" : "A");
+    fline_t l[2] = { { names[k], what, NULL }, { "1st Cell", first, "1st Cell:" } };
+    bool lower = m2_lower;
+    m2_lower = false;
+    f_ask_next = true;
+    while(form_run(titles[k], l, 2)) {
+        int n = k == 0 ? field_number(what, 1, 26) : k == 1 ? field_number(what, 1, 6) : field_letter(what);
+        int c0, r0, c1, r1;
+        if(n < 0 || !sheet_parse_range(first, &c0, &r0, &c1, &r1) || c0 != c1 || r0 != r1) { error(EV_SYNTAX, draw_form); continue; }
+        if(k < 2) n--;
+        /* what goes where: rows x cols of values */
+        int rows = 0, cols = 0;
+        double const *d = NULL;
+        double *tmp = NULL;
+        if(k == 0) { rows = vars_list_len(n); cols = 1; d = vars_list_data(n); }
+        if(k == 1) {
+            for(int i = 0; i < VARS_LISTS; i++) if(vars_list_len_in(n, i)) { cols = i + 1; if(vars_list_len_in(n, i) > rows) rows = vars_list_len_in(n, i); }
+            if(rows && (tmp = calloc(rows * cols, sizeof *tmp))) {
+                for(int i = 0; i < cols; i++) {
+                    double const *s = vars_list_data_in(n, i);
+                    for(int r = 0; s && r < vars_list_len_in(n, i); r++) tmp[r * cols + i] = s[r];
+                }
+                d = tmp;
+            }
+            else if(rows) { error(EV_MEMORY, draw_form); continue; }
+        }
+        if(k >= 2) {
+            vars_mat_t const *m = k == 2 ? vars_mat(n) : vars_vct(n);
+            if(m) { rows = m->rows; cols = m->cols; d = m->v; }
+        }
+        if(!rows || !d) { free(tmp); eq_error("No Data", NULL, draw_form); continue; }
+        if(c0 + cols > SH_COLS || r0 + rows > SH_ROWS) { free(tmp); eq_error("Range ERROR", NULL, draw_form); continue; }
+        int rc = EV_OK;
+        for(int r = 0; !rc && r < rows; r++)
+            for(int c = 0; !rc && c < cols; c++) {
+                value_t v = ev_real(d[r * cols + c]);
+                rc = sh_put_value(c0 + c, r0 + r, &v);
+            }
+        free(tmp);
+        if(sh_auto) sh_recalc();
+        if(rc) { error(rc, draw_form); continue; }
+        break;
+    }
+    f_ask_next = false;
     m2_lower = lower;
 }
 
@@ -910,9 +1433,9 @@ static void tools(void)
         static popitem_t const e[3] = { { "All", NULL, 0 }, { "Row", NULL, 0 }, { "Column", NULL, 0 } };
         int k = menu("Tools > Delete", e, 3, draw_grid);
         if(back(k)) continue;
-        if(k == 0 && ask_delete_all()) { sh_erase_all(); ranging = false; }
-        if(k == 1) { sh_shift_rows(r0, -(r1 - r0 + 1), 0); ranging = false; }
-        if(k == 2) { sh_shift_cols(c0, -(c1 - c0 + 1), 0); ranging = false; }
+        if(k == 0 && ask_delete_all()) { sh_erase_all(); nfmt = 0; ranging = false; }
+        if(k == 1) { sh_shift_rows(r0, -(r1 - r0 + 1), 0); fmt_shift(true, r0, -(r1 - r0 + 1)); ranging = false; }
+        if(k == 2) { sh_shift_cols(c0, -(c1 - c0 + 1), 0); fmt_shift(false, c0, -(c1 - c0 + 1)); ranging = false; }
         break;
     }
     case 6: {
@@ -920,8 +1443,8 @@ static void tools(void)
         int k = menu("Tools > Insert", e, 2, draw_grid);
         if(back(k)) continue;
         bool ok = true;
-        for(int i = 0; k == 0 && ok && i <= r1 - r0; i++) ok = sh_shift_rows(r0, 1, 0);
-        for(int i = 0; k == 1 && ok && i <= c1 - c0; i++) ok = sh_shift_cols(c0, 1, 0);
+        for(int i = 0; k == 0 && ok && i <= r1 - r0; i++) if((ok = sh_shift_rows(r0, 1, 0))) fmt_shift(true, r0, 1);
+        for(int i = 0; k == 1 && ok && i <= c1 - c0; i++) if((ok = sh_shift_cols(c0, 1, 0))) fmt_shift(false, c0, 1);
         if(!ok) eq_error("Range ERROR", NULL, draw_grid);
         break;
     }
@@ -930,6 +1453,7 @@ static void tools(void)
         int k = menu("Tools > Clear", e, 3, draw_grid);
         if(back(k)) continue;
         if(k == 0 || k == 2) clear_range(c0, r0, c1, r1);
+        if(k == 1 || k == 2) fmt_clear(c0, r0, c1, r1);       /* V101SHEET2: the colours */
         break;
     }
     case 9: if(!csv_menu()) continue; break;
@@ -938,19 +1462,38 @@ static void tools(void)
         static popitem_t const e[4] = { { "New", NULL, 0 }, { "Open", NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
         int k = menu("Tools > File", e, 4, draw_grid);
         if(back(k)) continue;
-        if(k >= 0) not_built(draw_grid);
+        if(k == 0) file_new();
+        if(k == 1) file_open();
+        if(k == 2) file_save_as();
+        if(k == 3) sheet_delete();
         break;
     }
     case 12: {
         static popitem_t const e[2] = { { "Store", NULL, POP_CHEVRON }, { "Recall", NULL, POP_CHEVRON } };
         int k = menu("Tools > Memory", e, 2, draw_grid);
         if(back(k)) continue;
-        if(k >= 0) not_built(draw_grid);
+        if(k == 0) {
+            static popitem_t const s[5] = { { "Alpha", NULL, 0 }, { "List", NULL, 0 }, { "File", NULL, 0 },
+                { "Matrix", NULL, 0 }, { "Vector", NULL, 0 } };
+            int q = menu("Tools > Memory > Store", s, 5, draw_grid);
+            if(q >= 0) memory_store(q);
+        }
+        if(k == 1) {
+            static popitem_t const s[4] = { { "List", NULL, 0 }, { "File", NULL, 0 }, { "Matrix", NULL, 0 },
+                { "Vector", NULL, 0 } };
+            int q = menu("Tools > Memory > Recall", s, 4, draw_grid);
+            if(q >= 0) memory_recall(q);
+        }
         break;
     }
     case 0: fill(); break;
     case 1: sequence(); break;
-    case 10: case 11: not_built(draw_grid); break;
+    case 10:        /* V101SHEET2: the shared View Window (Graph&Table's), dimmed as the sheet's popups */
+        popup_whole_frame = true;
+        gt_view_window(draw_grid, false);
+        popup_whole_frame = false;
+        break;
+    case 11: colour_menu(); break;
     }
     return;
     }
@@ -991,10 +1534,25 @@ static int select_type(void)
     return sel;
 }
 
+static void sheet_settings(void (*behind)(void))
+{
+    int n;
+    uint8_t const *items = settings_items(SA_SHEET, &n);
+    popup_whole_frame = true;
+    settings_run(items, n, behind);
+    popup_whole_frame = false;
+    sh_auto = set_get(SI_AUTOCALC);
+}
+
+/* V101SHEET2: the Select Type popup opens by itself until a type is chosen; then the
+   tab is that type's form (Statistics' own, stat.c, on cells), and BACK there is the grid */
 static void setup_open(void)
 {
     tab = 1;
-    if(select_type() >= 0) not_built(draw_setup);
+    int t = stat_sheet_type();
+    if(t < 0 && (t = select_type()) < 0) return;
+    if(stat_sheet_run(t, sheet_settings)) go_home = true;
+    tab = 0;
 }
 
 //--- Keys ------------------------------------------------------------------------------------
@@ -1024,7 +1582,7 @@ static void key_grid(int k)
         return;
     case K_AC:
         if(m) { keypad_mod_clear(); return; }
-        if(ask_delete_all()) { sh_erase_all(); ranging = false; }
+        if(ask_delete_all()) { sh_erase_all(); nfmt = 0; ranging = false; }
         return;
     case K_DEL:
         if(m) { keypad_mod_clear(); return; }
@@ -1058,24 +1616,54 @@ static void key_setup(int k)
 
 //--- Saved state -----------------------------------------------------------------------------
 
-#define SHEET_STATE 1
+#define SHEET_STATE 2         /* V101SHEET2: + the Setup tab's forms (1: without) */
 static void sheet_pack(void)
 {
     vpack_t w;
     vp_begin(&w, SHEET_STATE);
     vp_u8(&w, tab); vp_u8(&w, cc + 1); vp_u16(&w, cr + 1); vp_u8(&w, left); vp_u16(&w, top);
-    sh_pack_cells(&w);
+    pack_sheet(&w);
+    stat_sheet_pack(&w);
+    vp_text(&w, file_name);
+    vp_u8(&w, nfiles);
+    for(int i = 0; i < nfiles; i++) { vp_text(&w, files[i].name); vp_i32(&w, files[i].n); vp_bytes(&w, files[i].blob, files[i].n); }
     vp_end(&w, VA_APP_SHEET);
 }
 
 static void sheet_unpack(void)
 {
     vread_t r;
-    if(!vr_begin(&r, VA_APP_SHEET, SHEET_STATE)) return;
+    int ver = SHEET_STATE;
+    if(!vr_begin(&r, VA_APP_SHEET, ver) && !vr_begin(&r, VA_APP_SHEET, ver = 1)) return;
     int t = vr_u8(&r), c = vr_u8(&r) - 1, rw = vr_u16(&r) - 1, l = vr_u8(&r), tp = vr_u16(&r);
-    if(!sh_unpack_cells(&r) || !vr_done(&r) || t > 1 || c >= SH_COLS || rw >= SH_ROWS || l >= SH_COLS || tp >= SH_ROWS) {
+    bool ok = (ver < 2 ? sh_unpack_cells(&r) : unpack_sheet(&r)) && (ver < 2 || stat_sheet_unpack(&r));
+    /* V101SHEET2: the sheet's name and the other sheets */
+    char nm[SH_NAME + 1] = "SHEET";
+    int nf = 0;
+    static sfile_t got[SH_FILES];
+    if(ok && ver >= 2) {
+        vr_text(&r, nm, sizeof nm);
+        nf = vr_u8(&r);
+        ok = nf <= SH_FILES && nm[0];
+        for(int i = 0; ok && i < nf; i++) {
+            vr_text(&r, got[i].name, sizeof got[i].name);
+            int32_t n = vr_i32(&r);
+            got[i].n = n;
+            got[i].blob = n > 0 && n < 1 << 20 ? malloc(n) : NULL;
+            if(!got[i].blob || !vr_bytes(&r, got[i].blob, n)) { free(got[i].blob); nf = i; ok = false; }
+        }
+    }
+    if(!ok || !vr_done(&r) || t > 1 || c >= SH_COLS || rw >= SH_ROWS || l >= SH_COLS || tp >= SH_ROWS) {
+        for(int i = 0; i < nf; i++) free(got[i].blob);
         sh_erase_all();
+        nfmt = 0;
         return;
+    }
+    if(ver >= 2) {
+        stat_sheet_take();
+        strcpy(file_name, nm);
+        memcpy(files, got, nf * sizeof *got);
+        nfiles = nf;
     }
     tab = t; cc = c; cr = rw; left = l; top = tp;
     sh_recalc();
@@ -1099,14 +1687,7 @@ os_next_t sheet_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
-        if(k == K_SETTINGS && !keypad_mod()) {
-            int n;
-            uint8_t const *items = settings_items(SA_SHEET, &n);
-            popup_whole_frame = true;
-            settings_run(items, n, draw);
-            popup_whole_frame = false;
-            sh_auto = set_get(SI_AUTOCALC);
-        }
+        if(k == K_SETTINGS && !keypad_mod()) sheet_settings(draw);
         else if(tab) key_setup(k);
         else key_grid(k);
         if(go_home) { go_home = false; return GO_HOME; }

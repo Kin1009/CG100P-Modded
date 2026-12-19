@@ -59,5 +59,16 @@ bool sh_number(int c, int r, double *v);
 #include "vars.h"
 void sh_pack_cells(vpack_t *w);
 bool sh_unpack_cells(vread_t *r);
+/* V101SHEET2: "A1" or "A1:B3" (either corner first) */
+bool sheet_parse_range(expr_t const *e, int *c0, int *r0, int *c1, int *r1);
+/* V101SHEET2 (stat.c): the Setup tab, Statistics' forms on cells. stat_sheet_type: the type last
+   chosen (0 Calculate, 1 Graph), -1 none yet. stat_sheet_run: until BACK goes back to the grid;
+   true: HOME. The forms in the sheet's record: pack; unpack (false: not valid), then take. */
+int stat_sheet_type(void);
+bool stat_sheet_run(int type, void (*settings)(void (*behind)(void)));
+void stat_sheet_pack(vpack_t *w);
+bool stat_sheet_unpack(vread_t *r);
+void stat_sheet_take(void);
+void stat_sheet_reset(void);
 void sh_ready(void);        /* the Cell functions registered with the evaluator */
 extern bool sh_auto;        /* Settings > Auto Recalculation (settings.c's value) */
