@@ -634,6 +634,35 @@ static void draw_version(void)
     os_text(FR_X + 18, FR_Y + at_bottom(183), OSF_MENU, OS_BLACK, "(C) 2024 CASIO COMPUTER CO., LTD.");
 }
 
+/* V101TLB: the licence notice (GPL-3 section 5(d)) and where the source of what is in this file can be
+   had, as the public README and NOTICE.md say it. Both builds: CG100+ is GPL-3.0-or-later from 1.0.0. */
+static struct { int x, y; char const *s; } const licence_lines[] = {
+    { 8, 52, "CG100+ is free software: GPL-3.0 or later," },
+    { 8, 70, "no warranty. Source:" },
+    { 22, 88, "github.com/PointOfPressure/cg100-plus" },
+    { 22, 106, "(lib/: LGPL-3.0 or later)" },
+    { 8, 132, "giac (C) Bernard Parisse, GPL-3.0 or later," },
+    { 8, 150, "and gint-cu, both on branch v1giac:" },
+    { 22, 168, "github.com/PointOfPressure/khicas-cg100" },
+    { 22, 186, "github.com/PointOfPressure/gint-cu" },
+};
+static void draw_licence(void)
+{
+    title("Licence");
+    for(int i = 0; i < (int)(sizeof licence_lines / sizeof *licence_lines); i++)
+        os_text(FR_X + licence_lines[i].x, FR_Y + licence_lines[i].y, OSF_NARROW, OS_BLACK, licence_lines[i].s);
+}
+static os_next_t licence_page(void)
+{
+    while(1) {
+        draw_licence();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK || k == K_LEFT || k == K_EXE || k == K_OK) return GO_QUIT;
+    }
+}
+
 static os_next_t version_page(void)
 {
     while(1) {
@@ -643,15 +672,15 @@ static os_next_t version_page(void)
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;
         if(k == K_TOOLS) {
-            /* V1GIAC: a giac build is GPL-3 as a whole, so it shows the licence's notice (GPL-3 section 5(d))
-               as one more Tools item, with the extras only (Casio's own list stays one item) */
+            /* V1GIAC: the licence's notice (GPL-3 section 5(d)) as one more Tools item, with the extras only
+               (Casio's own list stays one item). V101TLB: in both builds (CG100+ is GPL-3 without giac too),
+               a page of its own with where the source is */
             static popitem_t const t[2] = { { "OS Update", NULL, 0 }, { "Licence", NULL, 0 } };
-            int p = sys_list("Tools", t, os_extras && giac_on() ? 2 : 1, draw_version);
+            int p = sys_list("Tools", t, os_extras ? 2 : 1, draw_version);
             if(p == 0)
                 popup_message("OS Update: leave CG100+", "and use the OS's System app", draw_version);
-            else if(p == 1)
-                popup_message3("CG100+ is free software:", "GPL-3.0 or later, no warranty.",
-                    "giac (C) Bernard Parisse", draw_version);
+            else if(p == 1 && licence_page() == GO_HOME)
+                return GO_HOME;
         }
     }
 }

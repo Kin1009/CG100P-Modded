@@ -256,20 +256,23 @@ extern bool cg_files_sandbox;
 int save_write(char const *name, void const *data, int size);
 int save_read(char const *name, void *buf, int max);
 
-/* Numbers for a diagnostics screen. */
+/* Numbers for a diagnostics screen. V101TLB: the code pages are mapped on demand from a page
+   table (codemap.h), nothing is pinned or repaired any more: pinned and repairs stay 0. */
 typedef struct {
-    int pages;        /* code pages found */
-    int pinned;       /* code pages the OS can no longer evict */
-    int repairs;      /* pages put back after file access */
-    int misses;       /* pages reloaded on demand */
+    int pages;        /* 4 KiB code pages in the table (0 from flash: the loader's) */
+    int pinned;       /* (0) */
+    int repairs;      /* (0) */
+    int misses;       /* pages mapped again while the OS ran */
     int os_calls;     /* file operations so far */
-    bool safe_start;  /* DEL was held at launch */
+    bool safe_start;  /* DEL was held at launch: the OS world keeps its own exception table */
 } cg_protect_t;
 cg_protect_t cg_protect_info(void);
 
 /* FLASH1: true when the Casio Unlocked loader runs this add-in from flash (it was too big
    to copy to RAM): its code pages are 4 KiB flash blocks that gint-cu maps on demand
-   (GINT_CU_FLASH), so lib/tlb's snapshot and pinning are not used. Always false with a gint
+   (GINT_CU_FLASH), and the add-in's own file can't be written while it runs. V101TLB: an add-in
+   copied to RAM gets a page table too (codemap.c), so "a table" is not "from flash": the table's
+   first page is in flash (physical below 0x0C000000) only in flash mode. Always false with a gint
    without GINT_CU_FLASH. */
 #if defined(__has_include)
 #if __has_include(<gint/config.h>)        /* (not in the host builds of lib/ files: tests/gint1test.py) */
@@ -281,11 +284,14 @@ cg_protect_t cg_protect_info(void);
 #endif
 #if defined(GINT_CU_FLASH) && defined(CG_GIAC) && CG_GIAC
 /* V1GIAC: a giac build (~4.6 MB) is over the loader's RAM limit, so it only ever runs from flash
-   (a loader without flash mode refuses it: "It's too big"). lib/tlb (CGDoom's, GPL-2.0) is then
-   not in the build at all (lib/cg100.cmake), which keeps the GPL-3 giac binary clear of it. */
+   (a loader without flash mode refuses it: "It's too big"). */
 static inline bool cg_flash_mode(void) { return true; }
 #elif defined(GINT_CU_FLASH)
-static inline bool cg_flash_mode(void) { return gint_cu_flash_pages != 0; }
+static inline bool cg_flash_mode(void)
+{
+    return gint_cu_flash_pages != 0 && gint_cu_flash_table != 0
+        && (*(uint32_t const *)(uintptr_t)gint_cu_flash_table & 0x1FFFFC00u) < 0x0C000000u;
+}
 #else
 static inline bool cg_flash_mode(void) { return false; }
 #endif

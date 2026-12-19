@@ -17,6 +17,17 @@ file(STRINGS "${GINT_CONFIG_PATH}" CG_HAS_FORK REGEX "^#define GINT_CG100_OS_COM
 if(NOT CG_HAS_FORK)
   message(FATAL_ERROR "Needs the CG100 gint fork: run tools/build-toolchain.sh sim gint in ~/dev/cgdoom-cg100")
 endif()
+# V101TLB: lib keeps the add-in's code pages mapped with gint-cu's page-table miss handler
+# (lib/codemap.c), so the gint must be gint-cu with GINT_CU_FLASH. With another gint the add-in
+# would build and then crash at its first file call, so stop here instead.
+get_filename_component(CG_GINT_INC "${GINT_CONFIG_PATH}" DIRECTORY)
+set(CG_HAS_FLASH "")
+if(EXISTS "${CG_GINT_INC}/cu.h")
+  file(STRINGS "${CG_GINT_INC}/cu.h" CG_HAS_FLASH REGEX "^#define GINT_CU_FLASH ")
+endif()
+if(NOT CG_HAS_FLASH)
+  message(FATAL_ERROR "lib needs gint-cu with GINT_CU_FLASH (branch v1giac or later, ./cu-build.sh <toolchain>): CG_TOOLCHAIN=~/dev/cg100/toolchain-v1hw")
+endif()
 
 set(CG_LIB_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
@@ -40,14 +51,8 @@ cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
   cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL" "SOURCES;ASSETS" ${ARGN})
-  file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/tlb/*.c" "${CG_LIB_DIR}/tlb/*.S")
-  # V1GIAC: a giac build runs only from flash, where lib/tlb's pinning is never used (cg_flash_mode()
-  # is true there, lib/cg.h), so CGDoom's GPL-2.0 files stay out of the GPL-3 binary
-  # (the path is read into a variable first: a quoted path in if() is false, so the filter never ran)
-  set(giac "$ENV{CG_GIAC}")
-  if(A_GIAC AND giac)
-    list(FILTER CG_LIB_SOURCES EXCLUDE REGEX "/tlb/")
-  endif()
+  # V101TLB: lib/tlb (CGDoom's, GPL-2.0 only) is gone; lib/codemap.c and codemap.S do its job
+  file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/*.S")
   if(A_ASSETS)
     fxconv_declare_assets(${A_ASSETS} WITH_METADATA)
   endif()
@@ -71,16 +76,7 @@ function(cg100_addin)
       message(FATAL_ERROR "CG_GIAC=${giac}: no libgiaccore.a (make core in khicas-cg100)")
     endif()
     # V1GIAC: giac's image (~4.6 MB) is over the loader's RAM limit, so it runs from flash: that
-    # needs gint-cu with GINT_CU_FLASH. With another gint it would link, then crash at its first
-    # page outside RAM, so stop here instead.
-    get_filename_component(gint_inc "${GINT_CONFIG_PATH}" DIRECTORY)
-    set(CG_HAS_FLASH "")
-    if(EXISTS "${gint_inc}/cu.h")
-      file(STRINGS "${gint_inc}/cu.h" CG_HAS_FLASH REGEX "^#define GINT_CU_FLASH ")
-    endif()
-    if(NOT CG_HAS_FLASH)
-      message(FATAL_ERROR "CG_GIAC needs a gint with GINT_CU_FLASH (gint-cu flash3): CG_TOOLCHAIN=~/dev/cg100/toolchain-v1giac (tools/build-giac.sh)")
-    endif()
+    # needs gint-cu with GINT_CU_FLASH, which every lib add-in needs now (checked above).
     target_compile_definitions(${A_TARGET} PRIVATE CG_GIAC=1)
     target_include_directories(${A_TARGET} PRIVATE "${giac}")
     target_link_libraries(${A_TARGET} -Wl,--start-group "${giac}/libgiaccore.a" "${giac}/libustl.a"
@@ -99,6 +95,11 @@ function(cg100_addin)
     string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom}M" ld "${ld}")
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/rom.ld" "${ld}")
     set_target_properties(Gint::Gint PROPERTIES INTERFACE_LINK_OPTIONS "-T;${CMAKE_CURRENT_BINARY_DIR}/rom.ld")
+  endif()
+  # V101TLB (tests only): CG_CODEMAP_TEST=1 (environment) drops the code's TLB entries before every OS
+  # call (lib/codemap.c), so the OS world's misses are served by lib/codemap.S (tools/build-codemap-test.sh)
+  if("$ENV{CG_CODEMAP_TEST}")
+    target_compile_definitions(${A_TARGET} PRIVATE CG_CODEMAP_TEST=1)
   endif()
   # FLASH1 (tests only): CG_PAD_KIB (environment): that many KiB of known words in the image
   # (bigtest/gen.py), never read, to try flash mode with a real add-in before giac is in it
