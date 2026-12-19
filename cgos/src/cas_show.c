@@ -398,6 +398,96 @@ static int64_t ln_whole(cx a)
     return m;
 }
 
+/* V101INDEX: Answer Form Index (System > CG100+ > Answer Form; cas.h): a term's letters under a fraction bar are
+   written as negative indices instead, so nothing stacks: 1/x² is x⁻², 3/(2x³) is (3/2)x⁻³, 1/√x is x^(-1/2),
+   (x+1)/(x-1)² is (x+1)(x-1)⁻², a fraction inside a bracket, a root or an index the same. Only the display: the
+   tree (and so the value, Ans and the Working's maths) is the one Standard shows. A bottom with no letter (ln 2, π,
+   a whole number) stays the term's number part: a small fraction in front, as numbers are shown in Standard. */
+bool cas_show_index;
+bool (*cas_index_on)(void);
+static bool ix_letter(cx a)              /* a letter anywhere: not π, e, i or ∞ (numbers in a bottom) */
+{
+    if(c_type(a) == C_SYM) { int s = c_kind(a); return s != S_PI && s != S_E && s != S_I && s != S_INF; }
+    for(int i = 0; i < c_n(a); i++) if(ix_letter(c_arg(a, i))) return true;
+    return false;
+}
+/* true when the term was written in index form (f: its factors; num/den as put_term split them) */
+static bool put_term_index(int64_t p, int64_t q, cx *f, int n, recip_t const *rt, int nrt)
+{
+    cx nf[n + 1], lf[n + 1], df[n + 1];      /* number part's top, its bottom; the factors with a letter */
+    int nnf = 0, nlf = 0, ndf = 0, nneg = 0;
+    for(int i = 0; i < n; i++) {
+        bool neg = c_type(f[i]) == C_POW && neg_exponent(c_arg(f[i], 1));
+        if(ix_letter(f[i])) { lf[nlf++] = f[i]; nneg += neg; }
+        else if(neg) df[ndf++] = c_pow(c_arg(f[i], 0), c_neg(c_arg(f[i], 1)));
+        else nf[nnf++] = f[i];
+    }
+    if(!nneg) return false;                 /* nothing with a letter under the bar: as Standard */
+    if(q != 1 || ndf) {
+        /* the number part, a small fraction in front: (3/2)x⁻³, (√3/2)x⁻¹, (1/ln 2)x⁻¹ */
+        m2_insert_frac(C);
+        put_product(p, nf, nnf);
+        m2_right(C);
+        put_product(q, df, ndf);
+        m2_right(C);
+        put_product_rt(1, lf, nlf, rt, nrt);
+        return true;
+    }
+    /* a whole number in front (2(x+1)(x-1)⁻², 3×2⁻ˣ): what was on top first, in Casio's order, then what was under
+       the bar, as negative indices in the same order: (x+1)(x-1)⁻², (1-ln x)x⁻², not x⁻²(1-ln x) */
+    cx top[n + 1], neg[n + 1];
+    int nt = 0, nn = 0;
+    for(int i = 0; i < nnf; i++) top[nt++] = nf[i];
+    for(int i = 0; i < nlf; i++) {
+        if(c_type(lf[i]) == C_POW && neg_exponent(c_arg(lf[i], 1))) neg[nn++] = lf[i];
+        else top[nt++] = lf[i];
+    }
+    if(!nt && !nrt) { put_product(p, neg, nn); return true; }      /* (3×2⁻ˣ: put_product's ×) */
+    put_product_rt(p, top, nt, rt, nrt);
+    for(int i = 0; i < nn; i++)          /* x×2⁻ˣ, not x2⁻ˣ (a number's power after a letter) */
+        if(c_type(c_arg(neg[i], 0)) == C_NUM) { str("\xa9"); break; }
+    put_product(1, neg, nn);
+    return true;
+}
+
+/* V101INDEX: Index only where it is not taller than the fraction it replaces ("shorter or flatter"): √x/(x+1)²'s
+   derivative stays one fraction rather than become (1/2)x^(-1/2)(1-x)(x+1)⁻², whose stacked index beside a stacked
+   1/2 stands taller. Each term is drawn both ways aside and measured (the terms inside it are then drawn in Index
+   without measuring again) */
+static void put_term_plain(int64_t p, int64_t q, cx *f, int n, recip_t const *rt, int nrt);
+static bool ix_measuring;
+static int term_height(int64_t p, int64_t q, cx *f, int n, recip_t const *rt, int nrt, bool index)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    if(!e) return -1;
+    cursor_t c = { e, 0 }, *was = C;
+    C = &c;
+    bool ix = cas_show_index;
+    cas_show_index = index;
+    if(index) put_term_index(p, q, f, n, rt, nrt);
+    else put_term_plain(p, q, f, n, rt, nrt);
+    cas_show_index = ix;
+    C = was;
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    m2_free(e);
+    return up + down;
+}
+static bool put_term_index_flat(int64_t p, int64_t q, cx *f, int n, recip_t const *rt, int nrt)
+{
+    bool any = false;
+    for(int i = 0; i < n && !any; i++)
+        any = c_type(f[i]) == C_POW && neg_exponent(c_arg(f[i], 1)) && ix_letter(f[i]);
+    if(!any) return false;
+    if(!ix_measuring) {
+        ix_measuring = true;
+        int hi = term_height(p, q, f, n, rt, nrt, true), hs = term_height(p, q, f, n, rt, nrt, false);
+        ix_measuring = false;
+        if(hi < 0 || hs < 0 || hi > hs) return false;
+    }
+    return put_term_index(p, q, f, n, rt, nrt);
+}
+
 /* One term without its sign */
 static void put_term(int64_t p, int64_t q, cx *f, int n)
 {
@@ -426,6 +516,13 @@ static void put_term(int64_t p, int64_t q, cx *f, int n)
     cx g[n + 1];
     memcpy(g, f, n * sizeof *f);
     if(cas_show_recip && recip_split(g, &n, rt, &nrt)) f = g;     /* V1TRIG */
+    if(cas_show_index && put_term_index_flat(p, q, f, n, rt, nrt)) return;      /* V101INDEX */
+    put_term_plain(p, q, f, n, rt, nrt);
+}
+
+/* the term as a fraction: what has a negative power under the bar (Standard) */
+static void put_term_plain(int64_t p, int64_t q, cx *f, int n, recip_t const *rt, int nrt)
+{
     cx num[n + 1], den[n + 1];
     int nn = 0, nd = 0;
     for(int i = 0; i < n; i++) {
@@ -733,5 +830,8 @@ void cas_show(cx a, expr_t *out)
     m2_clear(out);
     C = &c;
     if(cas_show_recip) a = recip_tidy(a);       /* V1TRIG */
+    bool ix = cas_show_index;
+    if(cas_index_on && cas_index_on()) cas_show_index = true;     /* V101INDEX: the setting (with + on) */
     show(a);
+    cas_show_index = ix;
 }

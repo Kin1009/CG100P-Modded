@@ -87,6 +87,10 @@ enum {
        value, shows it at start. Not a row. Appended: a CG100P.CFG from before it reads 0, so an update
        from an older CG100+ shows the tour too */
     SI_WELCOME,
+    /* V101INDEX: System > CG100+ > Answer Form (0 Standard, the default; 1 Index): symbolic answers with letters
+       under a fraction bar written with negative and fractional indices instead (cas_show.c). + on only.
+       Appended: older CG100P.CFG files load as Standard */
+    SI_ANSFORM,
     SI_COUNT
 };
 
