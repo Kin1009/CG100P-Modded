@@ -313,9 +313,16 @@ static void tools(void)
 static void view(cudb_entry_t const *e);
 static void pic_cache_free(void);
 
+/* V101INST: what this CG100+ reads, for the Casio Unlocked installer (src/myfiles.rs reads_folder):
+   "CU-MYFILES 1" means the "My files" folder, files as they are. A CG100+ without it (1.0.0 to 1.0.2)
+   reads only \CUDB\, so the installer converts files for that one instead. Keep it in every build. */
+static char const cudb_caps[] = "CU-MYFILES 1";
+
 /* true: HOME was pressed (go to HOME) */
 bool cudb_run(void)
 {
+    /* the marker stays in the binary (LTO and --gc-sections would drop an unused one) */
+    __asm__ volatile("" : : "r"(cudb_caps));
     key_wait_release();
     go_home = false;
     ent = malloc(CUDB_LIST * sizeof *ent);
