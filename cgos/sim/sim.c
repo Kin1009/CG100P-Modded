@@ -707,8 +707,21 @@ static int th_class(uint16_t raw, int x, int y)
     if(raw == TH_T_GRID) return 4;
     if(raw == TH_T_SEL || raw == TH_T_SEL_INK) return 1;
     if(raw == TH_T_BLK || raw == TH_T_BLK_INK) return 6;     /* V103THEME: a black page */
+    if(theme_bar_row(y) && theme_popup_at(x, y)) return 0;    /* V103THEME: a popup's panel over a bar is on the page */
     if(theme_tab_at(x, y)) return 5;
     return theme_bar_row(y) ? 2 : 0;
+}
+/* V103THEME: a grey of a lit box's blended edge (theme.c TH_ON_EDGE: up to 3 columns from a lit pixel):
+   between two surfaces, not text */
+static bool th_edge(uint16_t const *raw, int x, int y)
+{
+    uint16_t c = raw[DWIDTH * y + x];
+    if(c == 0x0000 || c == 0xffff || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_BLK || c == TH_T_BLK_INK) return false;
+    for(int d = -3; d <= 3; d++) {
+        int X = x + d;
+        if(d && X >= 0 && X < DWIDTH && (raw[DWIDTH * y + X] == TH_T_SEL || raw[DWIDTH * y + X] == TH_T_SEL_INK)) return true;
+    }
+    return false;
 }
 static bool th_surface(uint16_t c, int cls) { return cls == 5 ? c == 0xffff : cls ? c == 0x0000 : (c == 0xffff || c == 0x967f); }
 static void theme_check(uint16_t const *raw, uint16_t const *shown)
@@ -729,6 +742,7 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
                 int ca = th_class(ra, x, y), cb = th_class(rb, X, Y);
                 if(ca != cb || ca >= 3) continue;
                 if(theme_raw_at(x, y) || theme_raw_at(X, Y)) continue;     /* THEME2: a preview card: another theme's colours */
+                if(th_edge(raw, x, y) || th_edge(raw, X, Y)) continue;     /* V103THEME: a lit box's blended edge */
                 uint16_t A = shown[DWIDTH * y + x], B = shown[DWIDTH * Y + X];
                 bool sa = th_surface(a, ca), sb = th_surface(b, cb);
                 if(sa && sb) continue;

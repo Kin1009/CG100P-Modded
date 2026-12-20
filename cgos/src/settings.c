@@ -701,7 +701,7 @@ static srow_t const sys_rows[] = {
     { "Reset", "System", "factory default defaults clear restore", W_SYS, SP_RESET, 0 },
     /* CG100+'s own: System > CG100+ (sysapp.c) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
-    { "Theme", "System > CG100+", "themes colour colours color colors dark light look appearance", W_CG, SP_CG, SI_THEME },
+    { "Theme", "System > CG100+", "themes colour colours color colors dark light look appearance oled black night amoled", W_CG, SP_CG, SI_THEME },
     { "Full Screen", "System > CG100+", "fullscreen border bigger frame", W_CG, SP_CG, CG_FULL },
     { "Power-off Effect", "System > CG100+", "power off poweroff animation crt screen shutdown boot", W_CG, SP_CG, SI_OFFANIM },
     { "Power Mode", "System > CG100+", "speed fast faster slow slower battery saver clock performance", W_CG, SP_CG, SI_POWERMODE },

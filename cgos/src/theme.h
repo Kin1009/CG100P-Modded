@@ -94,6 +94,7 @@ void theme_black_drop(void);    /* (os_clear: the page is no longer black) */
    bottom), and never taken for the active tab. Forgotten with the lit rows
    (os_clear, popup_dim) and once the screen is no longer dimmed. */
 void theme_popup_rect(int x0, int y0, int x1, int y1);
+bool theme_popup_at(int x, int y);     /* (tests) */
 /* ... palette t's status bar colour at column i of w (Femboy: its gradient) */
 uint16_t theme_card_bar(int t, int i, int w);
 void theme_sel_drop(void);
@@ -137,3 +138,6 @@ extern bool theme_fb_plain;
 /* the surfaces theme_map knows besides the page (0) and a bar (1) */
 #define TH_ON_BLACK  4          /* V103THEME: a black page */
 #define TH_ON_EDGE   5          /* V103THEME: a grey blending a lit box's edge into the page */
+#define TH_ON_TABDIM 6          /* V103THEME: the active tab under a popup's dots (the page's colours, never lit) */
+/* V103THEME: popup_dim: lit rows already tagged in VRAM are untagged (nothing behind a popup is lit) */
+void theme_dim_untag(void);

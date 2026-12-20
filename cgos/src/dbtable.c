@@ -326,7 +326,21 @@ static void status(void)
    on it a lit row (theme.h theme_black_page). The bottom strip (+, search, -) stays a bar. */
 static void black_page(void)
 {
-    theme_black_page(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 191);
+    /* Full Screen: the pictures are the OS's 384 x 216; the frame's extra columns at the right and
+       rows at the bottom are the same black page, the bottom strip at the bottom and its right end
+       (the ... badge) at the right, as every other screen's bars */
+    int dy = FR_H - OS_H, dx = FR_DR;
+    if(dy > 0 || dx > 0) {
+        for(int r = 215; r >= 192; r--) {
+            uint16_t *s = gint_vram + DWIDTH * (FR_Y + r) + FR_X, *d = gint_vram + DWIDTH * (FR_Y + r + dy) + FR_X;
+            memmove(d + 300 + dx, s + 300, (OS_W - 300) * sizeof *d);
+            memmove(d, s, 300 * sizeof *d);
+            for(int x = 300; x < 300 + dx; x++) d[x] = OS_BLACK;
+        }
+        if(dy > 0) drect(FR_X, FR_Y + 192, FR_X + FR_W - 1, FR_Y + 192 + dy - 1, OS_BLACK);
+        if(dx > 0) drect(FR_X + OS_W, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 191 + dy, OS_BLACK);
+    }
+    theme_black_page(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 191 + dy);
 }
 
 //--- The table -------------------------------------------------------------------------------

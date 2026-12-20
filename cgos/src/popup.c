@@ -107,6 +107,7 @@ void popup_dim(void)
 {
     m2_blink_drop();            /* INP2: nothing blinks behind a popup */
     theme_sel_drop();           /* THEME1: nor is a row behind it lit */
+    theme_dim_untag();          /* V103THEME: ... not even one lit in an earlier frame (popup_keep_under) */
     uint16_t dot = theme_dim_colour();
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
