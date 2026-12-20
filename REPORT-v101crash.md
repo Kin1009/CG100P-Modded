@@ -89,8 +89,9 @@ emptied unread. Its limits (30 sends in 10 minutes per address) and checks are a
   own maths errors leaving none, and privacy (a damaged picture and a note with odd names, a typed product and its answer: none
   of it in the log). Emulator with Casio's OS, **both calculator builds**: an illegal instruction in Calculate then RESTART, then
   AC; a full log; a damaged log; the OS's own create call failing; RAM lost.
-- **Full `tests/run.sh`:** @@RUN@@
-- **Calculator builds:** normal and giac, 0 errors. Normal @@N@@ bytes (limit 2,097,152), giac @@G@@.
+- **Full `tests/run.sh`:** ALL AT BASELINE, 125 suites, on the final code. onbtest scored 159 of 159 against a baseline of
+  154; that baseline was left as it is. No suite count went down.
+- **Calculator builds:** normal and giac, 0 errors. Normal 2,080,140 bytes (limit 2,097,152), giac 5,168,320.
 - **Installer selftests:** Linux 283, Windows under Wine 282, all pass (19 new). `tools/calclog-test.mjs` (new, 10 of 10) runs the app's
   real curl send through the real functions/api/log.js on this computer with a stand-in for Discord. Nothing was sent out.
 - The installer also read the logs the emulator's calculator wrote (a crash, a full log, a failed save).
