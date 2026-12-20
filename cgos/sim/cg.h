@@ -31,6 +31,11 @@ bool cg_remote_connected(void);
 bool cg_remote_open(void);
 bool cg_remote_start(void);
 void cg_remote_stop(void);
+/* V101FILES (lib/usbflash.h): the cable (SIM_USB: 0 by default, 1 in, -1 an
+   OS not known) and the OS's USB Flash (the simulator: SIM_USB_FILE=host:name
+   puts that file in My files as a drag would, and TEXTLOG says it ran) */
+int cg_usb_cable(void);
+bool cg_usb_flash(void);
 uint32_t cg_ms(void);
 void cg_sleep_ms(int ms);
 void cg_tick_ms(int ms);
@@ -42,8 +47,9 @@ int file_write(char const *name, void const *data, int size);
 int file_write_part(char const *name, int offset, void const *data, int size, int total);
 int file_write_part_exact(char const *name, int offset, void const *data, int size, int total);/* V1APPS: as lib/cg.h's */
 #define FILE_NAME_MAX 40
-typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; } file_find_t;
+typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; uint8_t cut; } file_find_t;
 int file_find(char const *pattern, file_find_t *out, int max);
+int file_find_all(char const *pattern, file_find_t *out, int max);     /* V101FILES (lib/cg.h) */
 int file_write_exact(char const *name, void const *data, int size);
 int file_size(char const *name);
 int file_delete(char const *name);
