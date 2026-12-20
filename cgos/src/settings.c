@@ -368,7 +368,7 @@ void calc_load_settings(void)
     }
     cfg_t *c = &u.c;
     theme_set(0);                   /* THEME1: Light until a file says otherwise */
-    if(got == (int)sizeof(cfg_t) && c->magic == CFG_MAGIC && c->version == CFG_VERSION && c->sum != checksum(c)) {
+    if(got == (int)sizeof(cfg_t) && (c->magic != CFG_MAGIC || (c->version == CFG_VERSION && c->sum != checksum(c)))) {
         ELOG(elog_error, "CG100P.CFG damaged: factory settings");   /* V101CRASH */
         cfg_dirty = true;               /* (written again at the next pause: one record, not one a start) */
     }

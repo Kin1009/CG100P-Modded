@@ -635,7 +635,9 @@ static bool usb_hold(void)
 static void load(void)
 {
     uint8_t h[HEAD];
-    if(file_read(VARS_FILE, h, HEAD) < HEAD || memcmp(h, "CGVR", 4)) return;
+    int got = file_read(VARS_FILE, h, HEAD);
+    if(got <= 0) return;
+    if(got < HEAD || memcmp(h, "CGVR", 4)) { ELOG(elog_error, "CG100P.VAR damaged: bad header"); return; }   /* V101CRASH */
     /* version 2 on: little-endian (bytes 02 00); version 1: this machine's order */
     uint16_t v1;
     memcpy(&v1, h + 4, 2);
