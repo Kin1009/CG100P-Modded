@@ -206,7 +206,7 @@ S.update({
     'licence': (['TAN', 'DOWN', 'OK', 'TOOLS', '2'], {}, None, ''),
     'cgplus': (['TAN', 'UP', 'EXE'], {}, None, ''),
     'picker': (['TAN', 'UP', 'EXE', 'OK'], {}, None, ''),
-    'search_theme': (['CATALOG', 'TAN', 'SIN', 'SQUARE', '7', 'SQUARE'], {}, None, 'pop'),
+    'search_theme': (['CATALOG', 'DIV', 'SIN', 'SQUARE', '7', 'SQUARE'], {}, None, 'pop'),
 })
 
 # --- render ------------------------------------------------------------------------------------------
