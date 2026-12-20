@@ -14,7 +14,7 @@
 
 typedef struct { uint32_t code, pc, pr, tea, sr, sp; } elog_crash_t;
 
-#ifdef M2_HOST          /* (some test harnesses link a few files of src/ only) */
+#if defined(M2_HOST) || !defined(__sh__)        /* (some test harnesses link a few files of src/ only) */
 #define ELOG_FN __attribute__((weak))
 #define ELOG(fn, ...) do { if(fn) fn(__VA_ARGS__); } while(0)
 #else
