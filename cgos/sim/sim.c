@@ -100,6 +100,16 @@ int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
 }
 /* V101SHEET: the Spreadsheet's cells in view (small maths font, drawn a glyph at a
    time, so not seen above) as "CELL A1 text" */
+/* Prob Sim: one line a trial ("PS act v v ..."), for v101probsimtest's seeded counts */
+void sim_ps_log(int act, unsigned char const *v, int n)
+{
+    if(textlog) {
+        fprintf(stderr, "PS %d", act);
+        for(int i = 0; i < n; i++) fprintf(stderr, " %d", v[i]);
+        fputc('\n', stderr);
+    }
+}
+
 void sim_cell_log(int c, int r, char const *str)
 {
     if(textlog) {

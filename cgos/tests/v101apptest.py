@@ -5,6 +5,7 @@ Sayer, 18 Dec (1.0.1): HOME's Spreadsheet, Geometry, Prob Sim, Conic Graphs, Pyt
 CG100+ for Casio's own app. Spreadsheet and Prob Sim say "Not built yet" (built next, v101sheet / v101probsim);
 Geometry, Conic Graphs, Python, E-CON5, Financial, Dyna Graph and 3D Graph say "Coming in a future update".
 V101SHEET: Spreadsheet is built now (sheet.c): its checks look for the app itself, and BACK stays on its grid.
+V101PROBSIM: Prob Sim is built now (probsim.c): the same, BACK stays on its list (OS 02.20, cgemu 20 Dec).
 This replaces tests/v1osapptest.py (61 cases) and checks the new route, with more cases than it had:
 
 1. sim     each of the nine from its badge key and by the arrows + EXE, extras on and off (SIM_VANILLA): its page
@@ -55,7 +56,7 @@ def texts(err):
 NOT_BUILT, COMING = 'Not built yet. HOME or BACK returns.', 'Coming in a future update.'
 APPS = {
     'sheet':   (10, 'FRAC',  'Spreadsheet',  None),         # V101SHEET: built (sheet.c)
-    'probsim': (16, 'SIN',   'Prob Sim',     NOT_BUILT),
+    'probsim': (16, 'SIN',   'Prob Sim',     None),         # V101PROBSIM: built (probsim.c)
     'geom':    (15, 'COMMA', 'Geometry',     COMING),
     'conic':   (7,  '8',     'Conic Graphs', COMING),
     'python':  (12, 'POW',   'Python',       COMING),
@@ -105,8 +106,8 @@ for n, (i, k, name, line) in APPS.items():
         on_it = res[n + m + '/on-it'][0]
         for how in ('home', 'back'):
             out, err = res[n + m + '/' + how]
-            if line is None and how == 'back':      # V101SHEET: measured: BACK on the grid does nothing
-                check('back %s%s: BACK stays on the %s grid (OS 02.20)' % (n, m, name),
+            if line is None and how == 'back':      # V101SHEET, V101PROBSIM: measured: BACK on the grid / list does nothing
+                check('back %s%s: BACK stays on the %s %s (OS 02.20)' % (n, m, name, 'list' if n == 'probsim' else 'grid'),
                       out and out == res[n + m][0] and 'LEAVE CG100+' not in err)
                 continue
             check('back %s%s: %s returns to CG100+\'s HOME on %s' % (n, m, how.upper(), name),
@@ -124,7 +125,7 @@ for p in ('lib/cg.h', 'lib/sys.c', 'cgos/sim/cg.h', 'cgos/sim/sim.c', 'cgos/src/
 appsc = src('cgos/src/apps.c')
 stubs = set(re.findall(r'STUB\((\w+), *\d+\)', appsc))
 later = set(re.findall(r'LATER\((\w+), *\d+\)', appsc))
-check('src apps.c: Prob Sim is app_placeholder ("Not built yet")', 'probsim_run' in stubs, stubs)
+check('src: Prob Sim is built (V101PROBSIM: probsim.c, no stub)', 'probsim_run' not in stubs and 'os_next_t probsim_run(void)' in src('cgos/src/probsim.c'), stubs)
 check('src: Spreadsheet is built (V101SHEET: sheet.c, no stub)', 'sheet_run' not in stubs and 'os_next_t sheet_run(void)' in src('cgos/src/sheet.c'), stubs)
 check('src apps.c: the other seven are app_coming ("Coming in a future update")',
       later == {'geom_run', 'conic_run', 'python_run', 'econ_run', 'fin_run', 'dyna_run', 'g3d_run'}, later)

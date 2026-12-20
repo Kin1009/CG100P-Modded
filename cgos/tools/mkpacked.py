@@ -23,7 +23,8 @@ NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'mod_clip', 'capt_box', 'sys_lang_art', 'sys_country_art', 'sys_country_art2',
          'mem_status', 'mem_tabs_main', 'mem_tabs_smem', 'mem_icons',
          'sheet_status', 'sheet_tabs',     # V101SHEET: the Spreadsheet's status bars and tab bars
-         'home_solve']   # V101FIX: HOME's Solve a Question cell (unselected, selected)   # V1APPS2: the Memory app   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
+         'home_solve',
+         'ps_status', 'ps_tabs', 'ps_icons']   # V101PROBSIM: Prob Sim's status bar, tab bars, activity icons   # V101FIX: HOME's Solve a Question cell (unselected, selected)   # V1APPS2: the Memory app   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
 ROOT = os.path.dirname(HERE)
 
 def rgb565(p):
