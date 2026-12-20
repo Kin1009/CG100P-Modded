@@ -753,6 +753,7 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
     popup_dim();
     }
     cat_under = false;
+    PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
     for(int r = 0; r < POP_H; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
@@ -843,6 +844,7 @@ static int badge_of(int key, bool alpha)
 
 static void panel(void)
 {
+    PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
     for(int r = 0; r < POP_H; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;

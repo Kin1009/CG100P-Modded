@@ -39,6 +39,16 @@ void db_blit(int id, int x, int y, int sy, int h)
     }
 }
 
+/* V103THEME: a dialog's picture (Store, Search, Not Found...): db_blit, and in a theme its box is a
+   popup's panel (theme.h theme_popup_rect: on the page even over the bottom bar) */
+void db_panel(int id, int x, int y)
+{
+    int w, ih;
+    if(!db_img(id, &w, &ih)) return;
+    theme_popup_rect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + ih - 1);
+    db_blit(id, x, y, 0, -1);
+}
+
 /* the part (sx, sy) w x h of a picture at frame (x, y) */
 void db_blit_rect(int id, int x, int y, int sx, int sy, int w, int h)
 {
@@ -116,7 +126,15 @@ static void draw_menu(void)
     os_status(&img_sys_status);
     db_blit(DBI_TITLE, 0, 23, 0, -1);
     for(int i = 0; i < 2; i++) {
-        db_blit(DBI_ROWS, 0, 48 + 48 * i, 96 * i + 48 * (menu_sel == i), 48);
+        /* V103THEME: in Full Screen the row's picture parts at its chevron, which keeps to the right
+           edge, and the gap is the row's own colour (a white strip ran through the lit row) */
+        int sy = 96 * i + 48 * (menu_sel == i);
+        if(FR_DR) {
+            db_blit_rect(DBI_ROWS, 0, 48 + 48 * i, 0, sy, 352, 48);
+            drect(FR_X + 352, FR_Y + 48 + 48 * i, FR_X + at_right(352) - 1, FR_Y + 48 + 48 * i + 47, menu_sel == i ? OS_BLACK : OS_WHITE);
+            db_blit_rect(DBI_ROWS, at_right(352), 48 + 48 * i, 352, sy, OS_W - 352, 48);
+        }
+        else db_blit(DBI_ROWS, 0, 48 + 48 * i, sy, 48);
         if(menu_sel == i) {             /* V101FIX: the lit bar to the right edge (Casio's picture stops at x 377) */
             int y = 48 + 48 * i;
             drect(FR_X + at_right(378), FR_Y + y, FR_X + list_end(false), FR_Y + y + 47, OS_BLACK);

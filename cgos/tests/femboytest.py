@@ -84,8 +84,9 @@ ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit fi
 # THEME2: the picker, three cards a row: Femboy is the last card (the others in the list's order before it)
 ORDER = [n for n, p in PAL if not p.get('ex')] + [n for n, p in PAL if p.get('ex')]
 DOWNS = ' DOWN' * ((N + 2) // 3)
+DOWNS += ' RIGHT' * ((N - 1) % 3)     # V103THEME: ... and along the last row to its last card (OLED is before it)
 rc, ppm, log = run(ROUTE + ' OK' + DOWNS)
-last = log.split('KEY DOWN')[-1]
+last = re.split(r'KEY [A-Z0-9]+', log)[-1]       # (the last key's frame)
 rows = [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', last) if int(y) > 100]
 check('the Theme picker: Femboy is the last card, after every other theme', rows and rows[-1] == 'Femboy'
       and rows == ORDER[N - len(rows):], str(rows))

@@ -322,6 +322,27 @@ static void status(void)
     db_status(t);
 }
 
+/* V103THEME: the table's page is black (Casio's): in a theme it is the theme's dark page, nothing
+   on it a lit row (theme.h theme_black_page). The bottom strip (+, search, -) stays a bar. */
+static void black_page(void)
+{
+    /* Full Screen: the pictures are the OS's 384 x 216; the frame's extra columns at the right and
+       rows at the bottom are the same black page, the bottom strip at the bottom and its right end
+       (the ... badge) at the right, as every other screen's bars */
+    int dy = FR_H - OS_H, dx = FR_DR;
+    if(dy > 0 || dx > 0) {
+        for(int r = 215; r >= 192; r--) {
+            uint16_t *s = gint_vram + DWIDTH * (FR_Y + r) + FR_X, *d = gint_vram + DWIDTH * (FR_Y + r + dy) + FR_X;
+            memmove(d + 300 + dx, s + 300, (OS_W - 300) * sizeof *d);
+            memmove(d, s, 300 * sizeof *d);
+            for(int x = 300; x < 300 + dx; x++) d[x] = OS_BLACK;
+        }
+        if(dy > 0) drect(FR_X, FR_Y + 192, FR_X + FR_W - 1, FR_Y + 192 + dy - 1, OS_BLACK);
+        if(dx > 0) drect(FR_X + OS_W, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 191 + dy, OS_BLACK);
+    }
+    theme_black_page(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 191 + dy);
+}
+
 //--- The table -------------------------------------------------------------------------------
 
 static int const ser_x[6] = { 4, 4, 4, 4, 4, 4 }, ser_y[6] = { 84, 54, 54, 54, 39, 84 };
@@ -356,6 +377,7 @@ static void draw_table(void)
     int r, c;
     pos_of(cur, &r, &c);
     ring(cell_x(c), cell_y(r), 20, 15);
+    black_page();
 }
 
 //--- Zoomed ------------------------------------------------------------------------------------
@@ -376,6 +398,7 @@ static void draw_zoom(void)
     int r, c;
     pos_of(cur, &r, &c);
     ring(48 + 48 * (c - zleft), 48 + 24 * (r - ztop), 48, 24);
+    black_page();
 }
 
 static void zoom_follow(int c0)
@@ -401,6 +424,7 @@ static void draw_lan(void)
     db_blit(DBI_ZBAR, 0, 192, 0, -1);
     int i = cur - (lanscr == 2 ? 89 : 57);
     ring(72 + 48 * (i % 5), 85 + 24 * (i / 5), 48, 24);
+    black_page();
 }
 
 static void (*view)(void) = draw_table;
@@ -600,7 +624,7 @@ static bool dlg_input(int kind, char *buf, int max)
         view();
         popup_dim();
         if(alpha) dsubimage(FR_X + 16, FR_Y, &img_mod_alock, 0, 0, 23, 23, DIMAGE_NONE);
-        db_blit(img[kind], 26, 52, 0, -1);
+        db_panel(img[kind], 26, 52);
         int w = os_text_width(OSF_MATH, buf);
         int x = kind == 0 ? 270 : kind == 1 ? 108 : 180;
         os_text(OS_X + x, OS_Y + 144, OSF_MATH, OS_BLACK, buf);
@@ -632,9 +656,9 @@ static void not_found(int kind)
 {
     view();
     popup_dim();
-    db_blit(kind ? DBI_DSW : DBI_DSNO, 26, 52, 0, -1);
+    db_panel(kind ? DBI_DSW : DBI_DSNO, 26, 52);
     popup_dim();
-    db_blit(DBI_DNF, 26, 60, 0, -1);
+    db_panel(DBI_DNF, 26, 60);
     dupdate();
     key_wait_release();
     while(1) {

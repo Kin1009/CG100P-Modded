@@ -142,6 +142,11 @@ void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge 
         uint16_t *p4_ = gint_vram + DWIDTH * (OS_Y + (y)) + OS_X + (x); \
         p4_[0] = p4_[1] = p4_[2] = p4_[3] = OS_WHITE; c += 3; continue; }
 
+/* V103THEME: a popup's panel (popup coordinates: x, y, w, h) is on the page in a theme (theme.h
+   theme_popup_rect), even over a tab bar's rows */
+void theme_popup_rect(int x0, int y0, int x1, int y1);
+#define PANEL_BOX(x, y, w, h) theme_popup_rect(OS_X + (x), OS_Y + (y), OS_X + (x) + (w) - 1, OS_Y + (y) + (h) - 1)
+
 /* The 21 apps of the HOME screen, in the OS's order. */
 #define APP_COUNT 21
 extern char const *const app_names[APP_COUNT];

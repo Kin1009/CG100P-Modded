@@ -988,6 +988,7 @@ static void error_popup(char const *msg)
 {
     draw_screen();
     popup_dim();
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
