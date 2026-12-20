@@ -20,6 +20,10 @@ Question, the tour, the crash screen, Version and Licence, Calculate's Tools, Se
     black, soft white text, a lit colour apart from Casio Unlocked's and Neon's; listed by the Theme picker
     and found by HOME's search for "oled" and "black"; its bars keep a thin rule to the page.
  7. Light: no theme mark is left in a Light frame (every Light frame is Casio's own: the suites check them).
+ 8. Keys ("some of the buttons are broken"): every Database key path of tests/v1db_ref/cases.json (the table,
+    zoom, series, search, store, detail and their Tools, from many elements; Physical Constants) draws the
+    real OS's frame with CG100+ on in Light, in Dark and in OLED (the frame in Casio's colours,
+    SIM_THEMECHECK), and with Question off HOME (the other HOME layout).
 Prints 'passed N of M'."""
 import io, os, re, subprocess, sys, tempfile, shutil, colorsys
 from concurrent.futures import ThreadPoolExecutor
@@ -404,9 +408,42 @@ if 'OLED' in PAL:
         _, log = run(['CATALOG'] + keys, {'SIM_TEXTLOG': '1'})
         last = log[log.rfind('KEY '):]
         check('6. HOME\'s search for "%s" lists Theme' % word, re.search(r'TEXT \d+ \d+ Theme', last) is not None)
-    # chosen in the picker: saved, and shown
-    st = tempfile.mkdtemp()
-    run(['TAN', 'UP', 'EXE', 'OK'] + ['RIGHT'] * 30 + ['UP', 'OK'], {}, None) if False else None
-    shutil.rmtree(st, ignore_errors=True)
+
+# --- 8. Keys -----------------------------------------------------------------------------------------
+# A theme only recolours the frame: every key does what the OS does in every theme. The frame in Casio's
+# colours against the OS's (v1dbtest's references); "top" is Database's own menu (CG100+'s My files row),
+# and a photo's near-black pixels can be a theme mark's colour (left out: they are shown as they are).
+sys.path.insert(0, HERE)
+from conform import strip_keep          # noqa: E402
+import json                             # noqa: E402
+REF = os.path.join(HERE, 'v1db_ref')
+CASES = {n: c for n, c in json.load(open(os.path.join(REF, 'cases.json'))).items() if not n.startswith('top')}
+MARKS = {(0, g, 0) for g in (8, 12, 16, 20, 24)}
+
+
+def keys_case(j):
+    n, how = j
+    extra = {'SIM_THEME': how, 'SIM_THEMECHECK': '1'} if how in ('Dark', 'OLED') else {}
+    if how == 'noq':
+        extra['SIM_HOMEQ'] = '0'
+    im, _ = run(CASES[n]['keys'], extra)
+    ref = np.asarray(Image.open(os.path.join(REF, CASES[n]['ref'])).convert('RGB'), dtype=np.int32)
+    if im is None or im.shape != ref.shape:
+        return n, how, -1
+    a, b = im.reshape(-1), ref.reshape(-1)
+    bad = 0
+    for i in strip_keep(len(a)):
+        if abs(a[i] - b[i]) + abs(a[i + 1] - b[i + 1]) + abs(a[i + 2] - b[i + 2]) > 48 and \
+                not (how in ('Dark', 'OLED') and (b[i], b[i + 1], b[i + 2]) in MARKS):
+            bad += 1
+    return n, how, bad
+
+
+with ThreadPoolExecutor(os.cpu_count() or 8) as ex:
+    K = list(ex.map(keys_case, [(n, how) for n in sorted(CASES) for how in ('Light', 'Dark', 'OLED', 'noq')]))
+for how in ('Light', 'Dark', 'OLED', 'noq'):
+    off = ['%s (%d px)' % (n, d) for n, h, d in K if h == how and d]
+    check('8. Database keys as the OS%s: %d key paths' % ({'Light': '', 'noq': ', Question off HOME'}.get(how, ' in ' + how),
+          len(CASES)), not off, ', '.join(off[:6]))
 
 print('v103themetest: passed %d of %d' % (passed, total))

@@ -316,7 +316,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         popup_frame(POP_Y, popup_fit > 0 && popup_fit < POP_ROWS ? POP_H - PITCH * (POP_ROWS - popup_fit) : POP_H);
         if(sel != top) title_rule();   /* under the title */
     }
-    else
+    else {
         PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
         for(int r = 0; r < POP_H; r++)
             for(int c = 0; c < POP_W; c++) {
@@ -325,6 +325,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
                 int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
                 if(v) px(POP_X + c, POP_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
+    }
 
     char const *gt = popup_whole_frame ? strstr(title, " > ") : NULL;
     char const *gt2 = gt ? strstr(gt + 3, " > ") : NULL;
