@@ -121,3 +121,4 @@ v101mergetest 453 453
 v101sheettest 407 410
 v101probsimtest 360 365
 v101filestest 110 110
+v101insttest 40 40
