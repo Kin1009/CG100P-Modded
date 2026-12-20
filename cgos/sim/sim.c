@@ -385,6 +385,34 @@ bool cg_remote_connected(void) { return false; }
 bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
 bool cg_remote_start(void) { return true; }
 void cg_remote_stop(void) {}
+
+/* V101FILES: lib/usbflash.c's cable and USB Flash */
+int cg_usb_cable(void)
+{
+    char const *s = getenv("SIM_USB");
+    return s ? atoi(s) : 0;
+}
+
+bool cg_usb_flash(void)
+{
+    if(textlog) fprintf(stderr, "USBFLASH (the OS's Select Connection Mode)\n");
+    char const *f = getenv("SIM_USB_FILE");
+    char const *colon = f ? strrchr(f, ':') : NULL;
+    if(!colon) return true;
+    char host[512];
+    int n = colon - f < (int)sizeof host - 1 ? (int)(colon - f) : (int)sizeof host - 1;
+    memcpy(host, f, n);
+    host[n] = 0;
+    FILE *in = fopen(host, "rb");
+    if(!in) return true;
+    static char buf[1 << 22];
+    int size = fread(buf, 1, sizeof buf, in);
+    fclose(in);
+    char name[300];
+    snprintf(name, sizeof name, "My files\\%s", colon + 1);
+    file_write(name, buf, size);
+    return true;
+}
 uint32_t cg_ms(void) { return sim_now; }
 void cg_sleep_ms(int ms) { (void)ms; }
 
@@ -393,12 +421,24 @@ void memory_app_opened(int app) __attribute__((weak));     /* V1APPS2: memory.c 
 /* Storage: nothing by default (every run starts from factory state). With
    SIM_STORE=<folder> files are really read and written there, for save and
    reload tests. */
+/* V101FILES: a storage name as the host's path: "\\" is "/", and a name's Latin-1
+   letters (as the calculator's file calls give them, file_find_all) are UTF-8 here */
+static void sim_path(char *path, int size, char const *n)
+{
+    int k = snprintf(path, size, "%s/", getenv("SIM_STORE"));
+    for(; *n && k < size - 3; n++) {
+        uint8_t c = (uint8_t)*n;
+        if(c == '\\') path[k++] = '/';
+        else if(c < 0x80) path[k++] = (char)c;
+        else { path[k++] = (char)(0xc0 | c >> 6); path[k++] = (char)(0x80 | (c & 0x3f)); }
+    }
+    path[k] = 0;
+}
 static FILE *store_open(char const *n, char const *mode)
 {
     char path[512];
     if(!getenv("SIM_STORE")) return NULL;
-    snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
-    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* KEYS1: "Capt\\Capt01.bmp" */
+    sim_path(path, sizeof path, n);     /* KEYS1: "Capt\\Capt01.bmp" */
     return fopen(path, mode);
 }
 /* KEYS1: a folder in storage (SIM_STORE: a real one; SIM_FILELOG=1: a line per write) */
@@ -408,8 +448,7 @@ int file_mkdir(char const *n)
     char path[512];
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE MKDIR %s\n", n);
     if(!getenv("SIM_STORE")) return 0;
-    snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
-    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* V1APPS2: folders in folders */
+    sim_path(path, sizeof path, n);     /* V1APPS2: folders in folders */
     mkdir(path, 0777);
     return 0;
 }
@@ -468,6 +507,59 @@ int file_find(char const *pattern, file_find_t *out, int max)
     closedir(d);
     return n;
 }
+/* V101FILES: lib/files.c's file_find_all: names as the calculator gives them (Latin-1;
+   cut 1: longer than FILE_NAME_MAX, cut; cut 2: a letter over U+00FF, as '?') */
+int file_find_all(char const *pattern, file_find_t *out, int max)
+{
+    char dir[512];
+    if(!getenv("SIM_STORE")) return -1;
+    char const *sep = strrchr(pattern, '\\');
+    char sub[64] = "";
+    if(sep && sep - pattern < 63) { memcpy(sub, pattern, sep - pattern); sub[sep - pattern] = 0; }
+    sim_path(dir, sizeof dir, sub);
+    DIR *d = opendir(dir);
+    if(!d) return -1;
+    int n = 0;
+    struct dirent *e;
+    /* (sorted, so that a run's order never depends on the host's file system) */
+    struct dirent **list;
+    closedir(d);
+    int k = scandir(dir, &list, NULL, alphasort);
+    if(k < 0) return -1;
+    for(int i = 0; i < k; i++) {
+        e = list[i];
+        if(n < max && strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) {
+            char lat[300];
+            int m = 0, wide = 0;
+            for(uint8_t const *s = (uint8_t const *)e->d_name; *s && m < 299; ) {
+                uint32_t u = *s++;
+                if(u >= 0xc0 && (*s & 0xc0) == 0x80) {
+                    int more = u >= 0xf0 ? 3 : u >= 0xe0 ? 2 : 1;
+                    u &= 0x3f >> more;
+                    while(more-- && (*s & 0xc0) == 0x80) u = u << 6 | (*s++ & 0x3f);
+                }
+                if(u > 0xff) { wide = 1; u = '?'; }
+                lat[m++] = (char)u;
+            }
+            lat[m] = 0;
+            char path[1100];
+            struct stat st;
+            snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+            if(!stat(path, &st)) {
+                int c = m > FILE_NAME_MAX ? FILE_NAME_MAX : m;
+                memcpy(out[n].name, lat, c);
+                out[n].name[c] = 0;
+                out[n].folder = S_ISDIR(st.st_mode);
+                out[n].size = S_ISDIR(st.st_mode) ? 0 : (uint32_t)st.st_size;
+                out[n].cut = m > FILE_NAME_MAX ? 1 : wide ? 2 : 0;
+                n++;
+            }
+        }
+        free(e);
+    }
+    free(list);
+    return n;
+}
 int file_size(char const *n)
 {
     FILE *f = store_open(n, "rb");
@@ -485,8 +577,7 @@ int file_delete(char const *n)
     cg_clock_os();          /* CLK1: as lib/files.c's os_call */
     if(clocklog_on()) fprintf(stderr, "FILE DELETE %s at %u\n", n, sim_now);
     if(!getenv("SIM_STORE")) return -1;
-    snprintf(path, sizeof path, "%s/%s", getenv("SIM_STORE"), n);
-    for(char *p = path; *p; p++) if(*p == '\\') *p = '/';     /* V1APPS2: folders in folders */
+    sim_path(path, sizeof path, n);     /* V1APPS2: folders in folders */
     return remove(path) ? -1 : 0;
 }
 
@@ -1276,8 +1367,15 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    if(argc > 4 && !strcmp(argv[1], "--cimg")) {             /* V101FILES: a picture file decoded */
+        int cudb_cimg_file(char const *path, int w, int h);
+        return cudb_cimg_file(argv[2], atoi(argv[3]), atoi(argv[4]));
+    }
     if(argc > 3 && !strcmp(argv[1], "--cudb-fuzz")) {       /* V1DB: the My files readers on broken files */
         int cudb_fuzz(uint32_t seed, int count);
+        int cudb_fuzz_img(uint32_t seed, int count, char **files, int nfiles);
+        /* V101FILES: picture files after N: the picture decoders on them, broken */
+        if(argc > 4) return cudb_fuzz_img((uint32_t)strtoul(argv[2], NULL, 10), atoi(argv[3]), argv + 4, argc - 4) != 0;
         return cudb_fuzz((uint32_t)strtoul(argv[2], NULL, 10), atoi(argv[3]));
     }
     if(argc > 1 && !strcmp(argv[1], "--eval")) {

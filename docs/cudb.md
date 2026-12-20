@@ -1,13 +1,76 @@
 # CUDB: your own files in CG100+'s Database app
 
-Version 1 (17 Dec 2026). This is the format that the Casio Unlocked installer (or any other program) writes so
-that CG100+ can show people's own files in **Database > My files**. The calculator only reads it. The PC does
-all the converting, so each format here is simple to read and safe to check.
+Version 1 (17 Dec 2026; the "My files" folder 20 Dec 2026, CG100+ 1.0.3). CG100+ shows people's own files in
+**Database > My files**. There are two ways in:
+
+- **The "My files" folder, no installer needed** (below): the calculator as a USB stick. Plug it into a computer,
+  choose USB Flash, drag files into the folder, eject. Notes, tables and pictures open as they are.
+- **The CUDB folder**, which the Casio Unlocked installer (or any other program) writes: everything converted on
+  the PC first (PDFs, and pictures the calculator cannot read itself), with titles chosen there.
+
+The calculator only reads both, apart from Delete.
+
+## The "My files" folder (no installer)
+
+`\fls0\My files\` (the name with its space, as a computer shows it). Opening My files makes the folder if it
+is not there yet, so it is there to find the first time the calculator is plugged in.
+
+**Putting files there.** In My files, TOOLS > Add files (or OK on the empty list) says "Plug the USB cable into
+this calculator and a computer". When the cable goes in, CG100+ opens the OS's own Select Connection Mode;
+choose USB Flash and the calculator is a USB drive on the computer. Drag files into "My files", eject the
+calculator on the computer (or unplug it after ending the connection there), and My files comes straight back
+with the new files listed. On an OS that CG100+ does not know (only 02.20 is), Add files gives the steps from
+HOME instead: plug in at HOME, choose USB Flash, drag the files in, eject, open My files again.
+
+**What is listed.** Every file in the folder, no index needed; folders inside it, and hidden files (names
+starting with a dot, such as `.DS_Store` and the `._` files a Mac makes, `Thumbs.db`, `desktop.ini`), are
+left out. The title is the file's name without its extension ("Photo of board.jpg" is "Photo of board"),
+at most 40 characters. The list is in order of title, A to Z with numbers in number order ("data 9" before
+"data 10") and capitals ignored, after anything an index names (below). At most 250 files of a folder are read
+and 400 entries listed in all.
+
+| extension | listed as | opens as |
+|---|---|---|
+| `.txt` | note | a note (below) |
+| `.md` | formula sheet | a sheet: Markdown with maths (below) |
+| `.csv` | table | a table (below) |
+| `.png`, `.jpg`, `.jpeg`, `.bmp` | picture | the picture, read on the calculator (below) |
+| `.cui` | picture, or pdf when it has more pages | as in CUDB |
+| `.pdf` | pdf | "PDFs need converting: add them with Casio Unlocked on a PC." |
+| `.heic`, `.heif`, `.webp`, `.gif`, `.tif`, `.tiff` | picture | "Can't open this picture: convert it with Casio Unlocked", and the kind |
+| anything else | file | "Can't open this kind of file. These open: .txt .md .csv .png .jpg .bmp" |
+
+**Names.** Long names and spaces work (the OS's file calls take them). A name of more than 40 characters is
+listed cut short and opening it says to rename it on a computer; so does a name with letters outside Latin-1
+(é and the like are fine; Chinese, Greek and so on are not), which is listed as "??" at the end.
+
+**An index is still read.** An `INDEX.TXT` in the folder (the format below, `FILE` names from the same
+folder) gives those files its titles and order; the index itself is not listed, and other files are listed after
+its entries as above.
+
+**Pictures read on the calculator.** Each picture is read from storage in 64 KB pieces and scaled down while it
+is read, to fit 768 x 432 (twice the screen: + zooms in), so a 12-megapixel phone photo needs about 1 MB of
+memory and no more. The status bar's busy icon turns while it reads; AC stops it. The last picture stays in
+memory while My files is open, so BACK and OK again is at once.
+
+| | read | not read (the message says which) |
+|---|---|---|
+| PNG | every colour type and bit depth (1-16), palettes, transparency (drawn over white) | interlaced |
+| JPEG | baseline and extended (8-bit Huffman), grey or colour, any subsampling, restart markers, the EXIF orientation (a phone's portrait photo stands up) | progressive, CMYK, 12-bit, lossless, arithmetic coding |
+| BMP | 1, 4, 8, 16, 24 and 32 bits, plain or bitfields, top-down or bottom-up | compressed (RLE), rows over 32 KB |
+
+A picture at most 65535 pixels a side and 120 megapixels in all. A damaged file says "File damaged" and what is
+wrong; one that stops early shows the part that was there. Timings (cgemu, at the 45 M instructions a second the
+emulator takes for the calculator): a 3.2 MB 12-megapixel phone JPEG 7-8 s, a phone screenshot (1170 x 2532
+PNG) about 3 s, a 12-megapixel PNG about 14 s (every row of a PNG must be unpacked); a real calculator may be
+quicker (DEVICE-TODO).
+
+## The CUDB folder (the installer)
 
 The reference writer is `tools/cudb.py` in this repository (Python 3, Pillow; PDFs need `pdftoppm`).
 Its output is what CG100+'s tests read.
 
-## Where the files go
+### Where the files go
 
 Everything is in one folder of the calculator's storage, `\fls0\CUDB\`:
 
@@ -163,6 +226,8 @@ What the PC should make (tools/cudb.py does this):
 ## Versions
 
 - 1 (17 Dec 2026, CG100+ 1.0.0): the first.
+- The "My files" folder (20 Dec 2026, CG100+ 1.0.3): files listed and read as they are, no index needed;
+  `\CUDB\` is still read, before it.
 
 A later version may add types or fields; CG100+ 1.0.0 lists entries of types it does not know and says "Needs a
 newer CG100+" when they are opened, so an index can mix them.

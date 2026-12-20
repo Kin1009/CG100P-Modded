@@ -214,8 +214,12 @@ int file_list(char const *pattern, file_entry_t *out, int max);
    any size, in the OS's order; names up to FILE_NAME_MAX characters (longer ones
    are left out). Returns how many were written to out, or an error. */
 #define FILE_NAME_MAX 40
-typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; } file_find_t;
+typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; uint8_t cut; } file_find_t;
 int file_find(char const *pattern, file_find_t *out, int max);
+/* V101FILES: the same, with the names file_find leaves out: a name over FILE_NAME_MAX
+   characters comes cut (cut 1), one with a character over U+00FF has '?' for it
+   (cut 2); neither can be opened. Other names come as Latin-1 (U+0000-U+00FF). */
+int file_find_all(char const *pattern, file_find_t *out, int max);
 /* V1APPS: file_write with exactly size bytes (no pad byte for an odd size), for
    files read by other programs (CSV) */
 int file_write_exact(char const *name, void const *data, int size);
