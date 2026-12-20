@@ -246,6 +246,11 @@ static int popn;
 /* V103THEME: the black page's box (blkr, blk_on: theme_black_page; os_clear forgets it) */
 static int16_t blkr[4];
 static bool blk_on;
+/* V103THEME: each row's first lit column (set as a lit box is tagged, forgotten with the tags by os_clear
+   and popup_dim; LIT_NONE: none): only the 3 columns either side of it are looked at for a lit box's blended
+   edge (map_span), so the greys of text and icons elsewhere cost what they did */
+static int16_t lit_x0[DHEIGHT];
+#define LIT_NONE 0x7fff
 
 static bool contrast_at_least(uint16_t a, uint16_t b, int num10);
 static int lin_tab(int v8);
@@ -404,6 +409,7 @@ void theme_set(int t)
     fb_cw = 0;
     blk_on = false;
     popn = 0;
+    for(int y = 0; y < DHEIGHT; y++) lit_x0[y] = LIT_NONE;
     fb_grad_w = 0;          /* FEMBOY: the gradient is worked out at the next frame (fb_frame) */
     theme_dirty(0, DHEIGHT - 1);
     palette_t const *p = &palettes[theme_cur];
@@ -571,6 +577,7 @@ void theme_sel_drop(void)
     seln = 0;
     rawn = 0;
     popn = 0;
+    for(int y = 0; y < DHEIGHT; y++) lit_x0[y] = LIT_NONE;
 }
 
 /* THEME2: a lit row or cell no screen told us about (theme_sel_rect): Casio draws
@@ -625,6 +632,7 @@ static void find_lit(uint8_t const *dirty, uint8_t *tagged)
                 else if(r[x] == 0xffff) { r[x] = TH_T_SEL_INK; any = true; }
             }
             if(any && tagged) tagged[yy] = 1;
+            if(any && bx0 < lit_x0[yy]) lit_x0[yy] = bx0;
         }
         y = top + h;
     }
@@ -645,6 +653,7 @@ static void frame_bars(int *nselp)
     for(int i = 0; i < seln; i++)
         for(int y = selr[i][1]; y <= selr[i][3]; y++) {
             uint16_t *row = gint_vram + DWIDTH * y;
+            if(selr[i][0] < lit_x0[y]) lit_x0[y] = selr[i][0];
             for(int x = selr[i][0]; x <= selr[i][2]; x++) {
                 if(row[x] == 0x0000) row[x] = TH_T_SEL;
                 else if(row[x] == 0xffff) row[x] = TH_T_SEL_INK;
@@ -661,10 +670,11 @@ static void frame_bars(int *nselp)
     /* V103THEME: a popup is up when the bottom row is dimmed (popup_dim's dots); else no
        popup's panel is left to keep (one closed under a redraw without os_clear) */
     {
+        /* (every 8th pair of columns: the dots are every other pixel across the row) */
         uint16_t const *b = gint_vram + DWIDTH * t1;
         int d = 0;
-        for(int x = FR_X; x < FR_X + FR_W; x += 2) d += b[x] == TH_T_DIM || b[x + 1] == TH_T_DIM;
-        dimmed = 4 * d >= FR_W / 2;
+        for(int x = FR_X; x + 1 < FR_X + FR_W; x += 8) d += b[x] == TH_T_DIM || b[x + 1] == TH_T_DIM;
+        dimmed = 16 * d >= FR_W / 2;
         if(!dimmed) popn = 0;
     }
     if(mostly_black(t0, t1)) {
@@ -677,16 +687,22 @@ static void frame_bars(int *nselp)
         for(int k = 0; k < popn; k++)
             if(popr[k][1] <= sy && popr[k][3] >= sy && popr[k][3] + 2 < t1 - 2) sy = popr[k][3] + 2;
         uint16_t const *row = gint_vram + DWIDTH * sy;
-#define TAB_WHITE(x) ((row[x] == 0xffff || (row[x] == TH_T_DIM && x > FR_X && x + 1 < FR_X + FR_W \
-                       && row[(x) - 1] == 0xffff && row[(x) + 1] == 0xffff)) && !(popn && in_pop(x, sy)))
+#define TAB_WHITE(x) (row[x] == 0xffff ? !(popn && in_pop(x, sy)) : dimmed && row[x] == TH_T_DIM && x > FR_X \
+                      && x + 1 < FR_X + FR_W && row[(x) - 1] == 0xffff && row[(x) + 1] == 0xffff && !(popn && in_pop(x, sy)))
         for(int x = FR_X; x < FR_X + FR_W; ) {
-            if(!TAB_WHITE(x)) { x++; continue; }
             int e = x;
-            while(e < FR_X + FR_W && TAB_WHITE(e)) e++;
-#undef TAB_WHITE
+            if(!dimmed) {       /* (as before: no popup, nothing else to look at) */
+                if(row[x] != 0xffff) { x++; continue; }
+                while(e < FR_X + FR_W && row[e] == 0xffff) e++;
+            }
+            else {
+                if(!TAB_WHITE(x)) { x++; continue; }
+                while(e < FR_X + FR_W && TAB_WHITE(e)) e++;
+            }
             if(e - x > best) { best = e - x; tab_x0 = x; tab_x1 = e - 1; }
             x = e;
         }
+#undef TAB_WHITE
         if(best < 40) tab_x0 = tab_x1 = -1;
         /* each row's part of it: between its first and last white columns about
            the tab's top (the slanted edge is a few columns wider) */
@@ -697,7 +713,8 @@ static void frame_bars(int *nselp)
             if(l < FR_X) l = FR_X;
             if(r > FR_X + FR_W - 1) r = FR_X + FR_W - 1;
             uint16_t const *q = gint_vram + DWIDTH * y;
-            for(int x = l; x <= r; x++) if(q[x] == 0xffff && !(popn && in_pop(x, y))) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
+            if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } }
+            else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
         }
     }
     else { bar1_y0 = 1 << 20; bar1_y1 = -1; }
@@ -922,12 +939,13 @@ void theme_key(void)
 typedef uint32_t __attribute__((may_alias)) u32a;
 
 /* V103THEME: a lit row's pixel; black, white or a tag (a surface of its own); a grey */
-static inline bool sel_px(uint16_t c) { return c == TH_T_SEL || c == TH_T_SEL_INK; }
-static inline bool plain_px(uint16_t c)
+#define TH_INL static inline __attribute__((always_inline))
+TH_INL bool sel_px(uint16_t c) { return c == TH_T_SEL || c == TH_T_SEL_INK; }
+TH_INL bool plain_px(uint16_t c)
 {
     return c == 0x0000 || c == 0xffff || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_BLK || c == TH_T_BLK_INK;
 }
-static inline bool greyish(uint16_t c)
+TH_INL bool greyish(uint16_t c)
 {
     int r = (c >> 11) << 1, g = (c >> 5) & 63, b = (c & 31) << 1;
     int mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
@@ -938,7 +956,7 @@ static inline bool greyish(uint16_t c)
    active tab): each colour through the cache; two equal pixels in a row
    (most of a frame) are one 32-bit read and one write */
 __attribute__((optimize("O2")))
-static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, bool wide)
+static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, bool wide, int ex)
 {
     uint16_t last = (uint16_t)~src[i], val = 0;
     uint32_t last2 = ((uint32_t)last << 16) | last, val2 = 0;     /* (no pair is two of a colour not its first's) */
@@ -952,12 +970,20 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
             continue;
         }
         uint16_t c = src[i];
-        if(c != last) {
+        if(__builtin_expect(c != last, 0)) {     /* (V103THEME: the rare case, kept off the loop's straight path) */
             last = c;
             int m = on;
-            if(c == TH_T_SEL || c == TH_T_SEL_INK) on = m = TH_ON_SEL;
-            else if(c == TH_T_BLK || c == TH_T_BLK_INK) on = m = TH_ON_BLACK;     /* V103THEME */
-            else if(c == 0x0000 || c == 0xffff) on = m = bar;
+            /* (V103THEME: black, white and the tags are all within 0x00ff of black or 0x01ff of
+               white: one test passes every other colour on, as cheap as before the black page) */
+            bool other = (uint16_t)(c + 0x0200) >= 0x0300;
+            if(!other) {
+                if(c == TH_T_DIM) {}        /* (a popup's dots: every other pixel of a dimmed screen, so first) */
+                else if(c == 0x0000 || c == 0xffff) on = m = bar;
+                else if(c == TH_T_SEL || c == TH_T_SEL_INK) on = m = TH_ON_SEL;
+                else if(c == TH_T_BLK || c == TH_T_BLK_INK) on = m = TH_ON_BLACK;     /* V103THEME */
+                else other = true;
+            }
+            if(!other) {}
             else if(on == TH_ON_SEL) {
                 /* ... and to its right: a lit tile's rounded corner (grey, next to the page) stays the page's.
                    V103THEME: a grey of up to 3 columns there blends the lit colour into the page */
@@ -965,7 +991,7 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
                 while(j < e && !plain_px(src[j])) j++;
                 if(j < e && !sel_px(src[j])) m = !bar && j - i <= 3 && greyish(c) ? TH_ON_EDGE : bar;
             }
-            else if(!bar && on == bar && greyish(c)) {
+            else if((unsigned)(i - ex + 3) < 7u && !bar && on == bar && greyish(c)) {
                 /* V103THEME: a grey of up to 3 columns on the page just before a lit box: its blended edge */
                 int j = i + 1;
                 while(j < e && j - i <= 3 && !plain_px(src[j])) j++;
@@ -1042,7 +1068,7 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
         int i = s[k].a < a ? a : s[k].a, e = s[k].b > b ? b : s[k].b;
         if(i >= e) continue;
         if(s[k].m < 0) { for(; i < e; i++) dst[i] = src[i]; continue; }
-        map_span(dst, src, i, e, s[k].m, wide);
+        map_span(dst, src, i, e, s[k].m, wide, lit_x0[y] == LIT_NONE ? -100 : lit_x0[y] - x0);
         /* FEMBOY: the bars are a gradient (where they are black: their own colour) */
         if(s[k].m == 1 && p->extras)
             for(; i < e; i++) if(src[i] == 0x0000) dst[i] = fb_grad[x0 + i];
@@ -1059,10 +1085,11 @@ static uint32_t row_context(int y)
     uint32_t h = 2166136261u;
 #define MIXH(v) (h = (h ^ (uint32_t)(v)) * 16777619u)
     MIXH(FR_X); MIXH(FR_W); MIXH(theme_bar_row(y));
-    MIXH(y == bar0_y1 || y == bar1_y0);
+    /* V103THEME (each only when it is in play: a frame's cost is per row) */
+    if(bar_rule) MIXH(y == bar0_y1 || y == bar1_y0);
     bool blkrow = blk_on && y >= blkr[1] && y <= blkr[3];
     if(blkrow) { MIXH(blkr[0]); MIXH(blkr[2]); }
-    if(theme_bar_row(y) || blkrow)
+    if(popn && (blkrow || theme_bar_row(y)))
         for(int k = 0; k < popn; k++)
             if(y >= popr[k][1] && y <= popr[k][3]) { MIXH(popr[k][0]); MIXH(popr[k][2]); }
     if(tab_x0 >= 0 && y >= bar1_y0 && y <= bar1_y1 && y - bar1_y0 < TAB_ROWS) { MIXH(tab_l[y - bar1_y0]); MIXH(tab_r[y - bar1_y0]); MIXH(dimmed); }
@@ -1089,7 +1116,17 @@ static uint32_t sum_row(uint16_t const *row)
 {
     u32a const *q = (u32a const *)row;
     uint32_t h = 2166136261u;
+    /* (V103THEME: six words a turn, the same sum: every row of every frame is summed, so the
+       loop's own count pays for the black page's and the popups' checks) */
+#if DWIDTH / 2 % 6 == 0
+    for(int i = 0; i < DWIDTH / 2; i += 6) {
+        h = (h ^ q[i]) * 16777619u;     h = (h ^ q[i + 1]) * 16777619u;
+        h = (h ^ q[i + 2]) * 16777619u; h = (h ^ q[i + 3]) * 16777619u;
+        h = (h ^ q[i + 4]) * 16777619u; h = (h ^ q[i + 5]) * 16777619u;
+    }
+#else
     for(int i = 0; i < DWIDTH / 2; i++) h = (h ^ q[i]) * 16777619u;
+#endif
     return h;
 }
 

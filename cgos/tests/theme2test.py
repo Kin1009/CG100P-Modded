@@ -80,7 +80,8 @@ for line in out.splitlines():
 N = len(PAL)
 NAMES = [n for n, _ in PAL]
 NEW = ['Arctic', 'Grape', 'Coffee', 'Paper', 'Neon', 'Lavender', 'Amber', 'Sky', 'Slate']
-check('nine new themes, after Femboy\'s number (12)', NAMES[13:] == NEW and NAMES[12] == 'Femboy', str(NAMES))
+# (V103THEME: later themes come after these: OLED is 22)
+check('nine new themes, after Femboy\'s number (12)', NAMES[13:13 + len(NEW)] == NEW and NAMES[12] == 'Femboy', str(NAMES))
 check('Light\'s icon colours are Casio\'s', (PAL[0][1]['ic1'], PAL[0][1]['ic2'], PAL[0][1]['ic3']) == (0x037d, 0xf2a0, 0xfd23),
       '%04x %04x %04x' % (PAL[0][1]['ic1'], PAL[0][1]['ic2'], PAL[0][1]['ic3']))
 for name, p in PAL[1:]:

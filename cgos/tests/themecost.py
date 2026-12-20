@@ -19,6 +19,8 @@ SEQ = {
     'switch': 'OK HOME 2 HOME 3 HOME 4 HOME 5 HOME '
               'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN OK HOME PGDOWN PGUP',
     'typing': 'OK 1 PLUS 2 MUL 3 MINUS 4 DIV 5 EXE 6 7 8 9 DEL DEL LEFT RIGHT',
+    # V103THEME: the Periodic Table (a black page), its zoom and popups over its tab bar
+    'table': 'SQRT OK RIGHT RIGHT DOWN PLUS RIGHT DOWN MINUS TOOLS 5 1 DOWN BACK BACK BACK OK TOOLS BACK BACK',
 }
 pal = subprocess.run([SIM, '--palettes'], capture_output=True, text=True, env=dict(os.environ, SIM_APP='os')).stdout
 NAMES = [l[4:].split('|')[1] for l in pal.splitlines() if l.startswith('PAL ')]
