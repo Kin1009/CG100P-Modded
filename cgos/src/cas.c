@@ -1,5 +1,6 @@
 /* CG100+: the symbolic core. See cas.h for the model. */
 #include "cas.h"
+#include "elog.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,7 +46,7 @@ bool cas_init(int nodes, int kids, int nums)
     N = malloc(NMAX * sizeof *N);
     K = malloc(KMAX * sizeof *K);
     Q = malloc(QMAX * sizeof *Q);
-    if(!N || !K || !Q) { free(N); free(K); free(Q); N = NULL; return false; }
+    if(!N || !K || !Q) { free(N); free(K); free(Q); N = NULL; ELOG(elog_error, "no memory for symbolic maths"); return false; }
     cas_reset();
     return true;
 }

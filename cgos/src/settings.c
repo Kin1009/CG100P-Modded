@@ -14,6 +14,7 @@
 #include "advanced.h"
 #include "oshook.h"
 #include "cas.h"
+#include "elog.h"
 #include <stddef.h>
 #include <string.h>
 #ifdef M2_HOST
@@ -367,6 +368,10 @@ void calc_load_settings(void)
     }
     cfg_t *c = &u.c;
     theme_set(0);                   /* THEME1: Light until a file says otherwise */
+    if(got == (int)sizeof(cfg_t) && c->magic == CFG_MAGIC && c->version == CFG_VERSION && c->sum != checksum(c)) {
+        ELOG(elog_error, "CG100P.CFG damaged: factory settings");   /* V101CRASH */
+        cfg_dirty = true;               /* (written again at the next pause: one record, not one a start) */
+    }
     if(got != (int)sizeof(cfg_t) || c->magic != CFG_MAGIC || c->version != CFG_VERSION
        || c->count > SI_COUNT || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
        || c->gridspace < 1 || c->gridspace > 100000)
