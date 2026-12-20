@@ -299,7 +299,12 @@ static void tools(void)
 {
     static char const *const t[3] = { "Search", "Delete", "Add files" };
     popitem_t it[3] = { { t[0], NULL, 0 }, { t[1], NULL, 0 }, { t[2], NULL, 0 } };
+    /* V103THEME: the whole frame, as the Periodic Table's and Physical Constants' Tools (the list
+       popup's picture was measured over a tab bar, and a piece of the tab showed at its foot here) */
+    bool whole = popup_whole_frame;
+    popup_whole_frame = true;
     int r = popup_list("Tools", it, 3, 0, redraw_list);
+    popup_whole_frame = whole;
     if(r == 0 && nent) search(0);
     if(r == 1 && nshown) {
         static char const *const ok[2] = { "OK", "Cancel" };

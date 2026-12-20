@@ -380,6 +380,23 @@ for n in S:
     fails = [k for k, v in bad.items() if any(x.split(':')[0].endswith('/ ' + n) or x.split(' ')[0] == n for x in v)]
     check('screen %s: clean in every dark theme' % n, not fails, ','.join(fails))
 
+# 4. a popup with its whole frame where no tab bar is under it: Casio's list popup picture was measured
+# over a tab bar and carries a piece of the tab at its foot (a black run across row 200, Light too)
+im = R[('myfiles_tools', 'Light')][0]
+if im is not None:
+    # the longest black run at its foot is its bottom edge: it reaches the right side (the tab's piece
+    # stops at its slant, x 302)
+    best = (0, 0, 0)
+    for y in range(190, 216):
+        blk = (im[y, :, :].sum(axis=1) < 150).astype(int)
+        cur = 0
+        for x, v in enumerate(blk):
+            cur = cur + 1 if v else 0
+            if cur > best[0]:
+                best = (cur, x, y)
+    check('4. My files\' Tools popup: its whole frame, no piece of a tab bar at its foot', best[1] >= 340,
+          'its foot\'s black edge ends at x %d (row %d)' % (best[1], best[2]))
+
 # --- 6. OLED ------------------------------------------------------------------------------------------
 check('6. OLED is a palette', 'OLED' in PAL)
 if 'OLED' in PAL:
