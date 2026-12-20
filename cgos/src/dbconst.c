@@ -290,7 +290,7 @@ static void describe(int i)
 {
     draw_list();
     popup_dim();
-    db_blit(DBI_CDLG, 26, 46, 0, -1);
+    db_panel(DBI_CDLG, 26, 46);
     db_blit(DBI_CD00 + i, 29, 49, 0, -1);
     dupdate();
     key_wait_release();
@@ -320,7 +320,7 @@ char db_ask_letter(void (*behind)(void))
         behind();
         popup_dim();
         dsubimage(FR_X + 16, FR_Y, &img_mod_alock, 0, 0, 23, 23, DIMAGE_NONE);
-        db_blit(DBI_CSTORE, 26, 46, 0, -1);
+        db_panel(DBI_CSTORE, 26, 46);
         if(c) {
             char t[2] = { c, 0 };
             os_text(OS_X + 306, OS_Y + 144, OSF_MATH, OS_BLACK, t);

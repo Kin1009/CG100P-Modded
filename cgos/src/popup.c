@@ -37,6 +37,7 @@ __attribute__((noinline)) void os_clear(void)
        Full Screen). It was the panel black, then the frame white over it (most pixels twice,
        the second time 2 at a time by the CPU into uncached VRAM): on every full redraw */
     theme_sel_drop();           /* THEME1: a lit row drawn before is gone */
+    theme_black_drop();         /* V103THEME: ... and a black page */
     dclear(OS_WHITE);
     if(FR_Y > 0) {
         drect(0, 0, DWIDTH - 1, FR_Y - 1, OS_BLACK);
@@ -315,6 +316,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         if(sel != top) title_rule();   /* under the title */
     }
     else
+        PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
         for(int r = 0; r < POP_H; r++)
             for(int c = 0; c < POP_W; c++) {
                 int i = r * POP_W + c;
@@ -609,6 +611,7 @@ int popup_menu(char const *title, char const *const *labels, int n, void (*behin
 
 static void stretched_panel(int y0, int h, int from)
 {
+    PANEL_BOX(ERR_X, y0, ERR_W, h);     /* V103THEME */
     for(int r = from; r < h; r++) {
         int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
@@ -775,6 +778,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
           if(tall || was_tall) once = true;
           was_tall = tall; }
         popup_under(behind, &once);
+        PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
         for(int r = 0; r < ERR_H; r++)
             for(int cc = 0; cc < ERR_W; cc++) {
                 int i = r * ERR_W + cc;
@@ -822,6 +826,7 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
     ELOG(elog_message, l1, l2);     /* V101CRASH: "File damaged", no memory: a record in CG100P.LOG */
     if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
@@ -843,6 +848,7 @@ void popup_message3(char const *l1, char const *l2, char const *l3, void (*behin
 {
     if(behind) behind();
     popup_dim();
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
@@ -867,6 +873,7 @@ void popup_frame(int y, int h)
     /* measured: the list popup's top corners over the question dialog's
        sides and bottom */
     stretched_panel(y, h, 16);
+    PANEL_BOX(POP_X, y, POP_W, h);      /* V103THEME */
     for(int r = 0; r < 16; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
@@ -942,6 +949,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
 /* The error panel without its warning sign (popup_input's) */
 static void plain_err_panel(void)
 {
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int cc = 0; cc < ERR_W; cc++) {
             int i = r * ERR_W + cc;
@@ -954,6 +962,7 @@ static void plain_err_panel(void)
 
 static void err_panel_sign(void)
 {
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;

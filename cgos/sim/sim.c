@@ -700,12 +700,13 @@ static bool th_role(uint16_t c)
     for(unsigned i = 0; i < sizeof r / sizeof r[0]; i++) if(r[i] == c) return true;
     return false;
 }
-/* 0 the page, 1 a lit row, 2 a bar's rows, 3 dimmed, 4 the grid, 5 the active tab (THEME2) */
+/* 0 the page, 1 a lit row, 2 a bar's rows, 3 dimmed, 4 the grid, 5 the active tab (THEME2), 6 a black page (V103THEME) */
 static int th_class(uint16_t raw, int x, int y)
 {
     if(raw == TH_T_DIM) return 3;
     if(raw == TH_T_GRID) return 4;
     if(raw == TH_T_SEL || raw == TH_T_SEL_INK) return 1;
+    if(raw == TH_T_BLK || raw == TH_T_BLK_INK) return 6;     /* V103THEME: a black page */
     if(theme_tab_at(x, y)) return 5;
     return theme_bar_row(y) ? 2 : 0;
 }
@@ -1360,7 +1361,7 @@ int main(int argc, char **argv)
                    p->bg, p->ink, p->bar, p->bar_ink, p->sel, p->sel_ink, p->accent, p->muted, p->hi, p->dim, p->bezel,
                    p->red, p->green, p->magenta, p->cyan, p->yellow, p->ic1, p->ic2, p->ic3, p->extras);
         }
-        printf("TAGS %04x %04x %04x %04x %04x\n", TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID);
+        printf("TAGS %04x %04x %04x %04x %04x %04x %04x\n", TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID, TH_T_BLK, TH_T_BLK_INK);
         theme_set(1);
         for(int i = 1; i < theme_count; i++) { theme_set(i); printf("GRID %d %04x\n", i, theme_map(TH_T_GRID, false)); }
         theme_set(0);

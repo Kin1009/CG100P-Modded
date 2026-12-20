@@ -62,6 +62,12 @@ palette_t const palettes[] = {
     PAL("Amber",           0x140E04, 0xFFC266, 0x241A08, 0xFFC266, 0xA86A10, 0x000000, 0x8AAEFF, 0xC09A60, 0x3A2A08, 0x000000, 0x000000, 0xFF6A5A, 0x9CE070, 0xF08CD8, 0x6CD8E8, 0xFFF080, 0xFFB040, 0xFF7A3A, 0xFFE8A0, 0),
     PAL("Sky",             0xF2F8FF, 0x0E2A47, 0x1E5FA8, 0xF2F8FF, 0x1E6FD0, 0xFFFFFF, 0x1A4FC0, 0x4E6580, 0xC0DCFF, 0x0E2A47, 0x0E2A47, 0xD0283A, 0x1E7E3E, 0xA82A96, 0x0E7A96, 0x8E7200, 0x2A7AD8, 0xC86E00, 0x3A9A6A, 0),
     PAL("Slate",           0xEEF1F4, 0x1C2430, 0x2F3B4A, 0xEEF1F4, 0x3F5A7A, 0xFFFFFF, 0x2552B8, 0x56606E, 0xC6D4E4, 0x1C2430, 0x1C2430, 0xC0303A, 0x2A7A44, 0x9A3A92, 0x1A7484, 0x8A6E00, 0x3E6E9C, 0xC86A3A, 0x3A9488, 0),
+    /* V103THEME (Sayer 20 Dec 18:01: "we need an oled mode"): pure black page, bars, popups and
+       bezel (an OLED panel's pixels off); soft white text (not 100%: calmer at night); one calm
+       teal-blue for the lit row (not Casio Unlocked's red, nor Neon's pink, nor Dark's bright blue),
+       Casio's blue a sky blue; the bars are told from the page by a thin rule (theme.c, bar == bg),
+       popups by their own outline. The dim dots are black, the light-blue fill a deep blue. */
+    PAL("OLED",            0x000000, 0xE6E6E6, 0x000000, 0xE6E6E6, 0x0E4E66, 0xF2F2F2, 0x6EAAF0, 0x9A9A9A, 0x0C2A3C, 0x000000, 0x000000, 0xFF6B6B, 0x4ADE80, 0xF07BE0, 0x3FD7F0, 0xFFD84D, 0x6EAAF0, 0xF0A060, 0x7FD6B0, 0),
 };
 int const theme_count = sizeof palettes / sizeof palettes[0];
 int theme_cur;
@@ -231,6 +237,15 @@ static int fb_grad_w;
 static uint16_t ic_page[3];             /* the icon colours on the page */
 static uint16_t ic_sel[3];              /* ... on a lit row: pushed to its text colour until they show (3:1) */
 static uint16_t tab_bg, tab_ink;        /* the active tab: the page's colours, or in a dark theme the lit row's */
+static uint16_t blk_bg, blk_ink;        /* V103THEME: a black page (theme_black_page) and its text */
+static uint16_t bar_rule;               /* V103THEME: the bars' edge rule when a bar is the page's colour (OLED), else 0 */
+/* V103THEME: popups' panels over a dimmed screen (theme_popup_rect) */
+#define POP_MAX 4
+static int16_t popr[POP_MAX][4];
+static int popn;
+/* V103THEME: the black page's box (blkr, blk_on: theme_black_page; os_clear forgets it) */
+static int16_t blkr[4];
+static bool blk_on;
 
 uint16_t theme_map(uint16_t c, int bar)
 {
@@ -241,6 +256,19 @@ uint16_t theme_map(uint16_t c, int bar)
     case TH_T_SEL_INK: return p->sel_ink;
     case TH_T_INK:     return p->ink;
     case TH_T_GRID:    return mix(p->cyan, p->bg, 3);
+    case TH_T_BLK:     return blk_bg;
+    case TH_T_BLK_INK: return blk_ink;
+    }
+    /* V103THEME: on a black page every colour is put on the page's scale, dark to light
+       (Casio's own were chosen for black: the tiles' kinds stay apart, their text readable) */
+    if(bar == TH_ON_BLACK) return scale(c, blk_bg, blk_ink);
+    /* V103THEME: a grey of a lit box's blended edge (a HOME tile's rounded corner): between
+       the lit colour (Casio's black) and the page (its white), as light as it is */
+    if(bar == TH_ON_EDGE) {
+        int v[3], s[3], b[3];
+        rgb8(c, v); rgb8(p->sel, s); rgb8(p->bg, b);
+        int t = lum8(v[0], v[1], v[2]);
+        return pack8(div255(s[0] * (255 - t) + b[0] * t), div255(s[1] * (255 - t) + b[1] * t), div255(s[2] * (255 - t) + b[2] * t));
     }
     if(bar == TH_ON_SEL) {
         /* on a lit row: Casio's black is the row, its white the row's text. Casio's
@@ -284,8 +312,9 @@ uint16_t theme_map(uint16_t c, int bar)
 uint16_t theme_untag(uint16_t c)
 {
     if(c == TH_T_DIM || c == TH_T_SEL || c == TH_T_INK) return 0x0000;
-    if(c == TH_T_SEL_INK) return 0xffff;
+    if(c == TH_T_SEL_INK || c == TH_T_BLK_INK) return 0xffff;
     if(c == TH_T_GRID) return 0x07ff;
+    if(c == TH_T_BLK) return 0x0000;
     return c;
 }
 
@@ -316,7 +345,7 @@ static bool contrast_at_least(uint16_t a, uint16_t b, int num10)
 /* What each colour became: one cache for the page, the bars, the lit rows and
    the active tab (a miss works it out; a frame has a few dozen colours) */
 #define CACHE 512
-#define CACHES 4
+#define CACHES 6                        /* page, bar, lit row, active tab, black page, lit edge */
 static uint32_t cache[CACHES][CACHE];   /* (colour << 16) | mapped */
 static bool cache_used[CACHES][CACHE];
 
@@ -343,6 +372,8 @@ void theme_set(int t)
         for(int i = 0; i < CACHE; i++) cache_used[k][i] = false;
     fb_n = fb_seln = 0;
     fb_cw = 0;
+    blk_on = false;
+    popn = 0;
     fb_grad_w = 0;          /* FEMBOY: the gradient is worked out at the next frame (fb_frame) */
     theme_dirty(0, DHEIGHT - 1);
     palette_t const *p = &palettes[theme_cur];
@@ -359,6 +390,10 @@ void theme_set(int t)
     bool dark = rlum(p->bg) < rlum(p->ink);
     tab_bg = dark ? p->sel : p->bg;
     tab_ink = dark ? p->sel_ink : p->ink;
+    /* V103THEME: a black page is the darker of page and ink, its text the lighter */
+    blk_bg = dark ? p->bg : p->ink;
+    blk_ink = dark ? p->ink : p->bg;
+    bar_rule = p->bar == p->bg ? mix(p->ink, p->bg, 2) : 0;
 }
 
 static inline __attribute__((always_inline)) uint16_t lookup(uint16_t c, int bar)
@@ -425,6 +460,52 @@ void theme_raw_rect(int x0, int y0, int x1, int y1)
     rawn++;
 }
 
+
+void theme_popup_rect(int x0, int y0, int x1, int y1)
+{
+    if(!theme_cur) return;
+    if(x0 < 0) x0 = 0;
+    if(y0 < 0) y0 = 0;
+    if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
+    if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
+    for(int i = 0; i < popn; i++)
+        if(popr[i][0] == x0 && popr[i][1] == y0 && popr[i][2] == x1 && popr[i][3] == y1) return;
+    if(popn >= POP_MAX) return;
+    popr[popn][0] = x0; popr[popn][1] = y0; popr[popn][2] = x1; popr[popn][3] = y1;
+    popn++;
+}
+
+static bool in_pop(int x, int y)
+{
+    for(int i = 0; i < popn; i++)
+        if(x >= popr[i][0] && x <= popr[i][2] && y >= popr[i][1] && y <= popr[i][3]) return true;
+    return false;
+}
+
+
+void theme_black_drop(void)
+{
+    blk_on = false;
+}
+
+void theme_black_page(int x0, int y0, int x1, int y1)
+{
+    if(!theme_cur) return;
+    if(x0 < 0) x0 = 0;
+    if(y0 < 0) y0 = 0;
+    if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
+    if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
+    blkr[0] = x0; blkr[1] = y0; blkr[2] = x1; blkr[3] = y1;
+    blk_on = true;
+    for(int y = y0; y <= y1; y++) {
+        uint16_t *r = gint_vram + DWIDTH * y;
+        for(int x = x0; x <= x1; x++) {
+            if(r[x] == 0x0000) r[x] = TH_T_BLK;
+            else if(r[x] == 0xffff) r[x] = TH_T_BLK_INK;
+        }
+    }
+}
+
 bool theme_raw_at(int x, int y)
 {
     for(int i = 0; i < rawn; i++)
@@ -436,6 +517,7 @@ void theme_sel_drop(void)
 {
     seln = 0;
     rawn = 0;
+    popn = 0;
 }
 
 /* THEME2: a lit row or cell no screen told us about (theme_sel_rect): Casio draws
@@ -523,15 +605,28 @@ static void frame_bars(int *nselp)
     bar0_y1 = mostly_black(FR_Y, FR_Y + 22) ? FR_Y + 22 : -1;
     int t0 = FR_Y + at_bottom(193), t1 = FR_Y + FR_H - 1;
     tab_x0 = tab_x1 = -1;
+    /* V103THEME: a popup is up when the bottom row is dimmed (popup_dim's dots); else no
+       popup's panel is left to keep (one closed under a redraw without os_clear) */
+    if(popn) {
+        uint16_t const *b = gint_vram + DWIDTH * t1;
+        int d = 0;
+        for(int x = FR_X; x < FR_X + FR_W; x++) d += b[x] == TH_T_DIM;
+        if(4 * d < FR_W) popn = 0;
+    }
     if(mostly_black(t0, t1)) {
         bar1_y0 = t0; bar1_y1 = t1;
-        /* THEME2: the active tab is the white one; its top rows are white all across */
+        /* THEME2: the active tab is the white one; its top rows are white all across.
+           V103THEME: under a popup's dots too (a dot between two whites is the tab's), and
+           never a popup's panel over the bar */
         uint16_t const *row = gint_vram + DWIDTH * (t0 + 2);
         int best = 0;
+#define TAB_WHITE(x) ((row[x] == 0xffff || (row[x] == TH_T_DIM && x > FR_X && x + 1 < FR_X + FR_W \
+                       && row[(x) - 1] == 0xffff && row[(x) + 1] == 0xffff)) && !(popn && in_pop(x, t0 + 2)))
         for(int x = FR_X; x < FR_X + FR_W; ) {
-            if(row[x] != 0xffff) { x++; continue; }
+            if(!TAB_WHITE(x)) { x++; continue; }
             int e = x;
-            while(e < FR_X + FR_W && row[e] == 0xffff) e++;
+            while(e < FR_X + FR_W && TAB_WHITE(e)) e++;
+#undef TAB_WHITE
             if(e - x > best) { best = e - x; tab_x0 = x; tab_x1 = e - 1; }
             x = e;
         }
@@ -545,7 +640,7 @@ static void frame_bars(int *nselp)
             if(l < FR_X) l = FR_X;
             if(r > FR_X + FR_W - 1) r = FR_X + FR_W - 1;
             uint16_t const *q = gint_vram + DWIDTH * y;
-            for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
+            for(int x = l; x <= r; x++) if(q[x] == 0xffff && !(popn && in_pop(x, y))) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
         }
     }
     else { bar1_y0 = 1 << 20; bar1_y1 = -1; }
@@ -769,6 +864,19 @@ void theme_key(void)
 /* THEME2: 32 bits at a time (two pixels), without breaking aliasing rules */
 typedef uint32_t __attribute__((may_alias)) u32a;
 
+/* V103THEME: a lit row's pixel; black, white or a tag (a surface of its own); a grey */
+static inline bool sel_px(uint16_t c) { return c == TH_T_SEL || c == TH_T_SEL_INK; }
+static inline bool plain_px(uint16_t c)
+{
+    return c == 0x0000 || c == 0xffff || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_BLK || c == TH_T_BLK_INK;
+}
+static inline bool greyish(uint16_t c)
+{
+    int r = (c >> 11) << 1, g = (c >> 5) & 63, b = (c & 31) << 1;
+    int mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    return mx - mn <= 4;
+}
+
 /* One stretch of a row on one surface (bar: 0 the page, 1 a bar, TH_ON_TAB the
    active tab): each colour through the cache; two equal pixels in a row
    (most of a frame) are one 32-bit read and one write */
@@ -791,12 +899,20 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
             last = c;
             int m = on;
             if(c == TH_T_SEL || c == TH_T_SEL_INK) on = m = TH_ON_SEL;
+            else if(c == TH_T_BLK || c == TH_T_BLK_INK) on = m = TH_ON_BLACK;     /* V103THEME */
             else if(c == 0x0000 || c == 0xffff) on = m = bar;
             else if(on == TH_ON_SEL) {
-                /* ... and to its right: a lit tile's rounded corner (grey, next to the page) stays the page's */
+                /* ... and to its right: a lit tile's rounded corner (grey, next to the page) stays the page's.
+                   V103THEME: a grey of up to 3 columns there blends the lit colour into the page */
                 int j = i + 1;
-                while(j < e && src[j] != 0x0000 && src[j] != 0xffff && src[j] != TH_T_SEL && src[j] != TH_T_SEL_INK) j++;
-                if(j < e && src[j] != TH_T_SEL && src[j] != TH_T_SEL_INK) m = bar;
+                while(j < e && !plain_px(src[j])) j++;
+                if(j < e && !sel_px(src[j])) m = !bar && j - i <= 3 && greyish(c) ? TH_ON_EDGE : bar;
+            }
+            else if(!bar && on == bar && greyish(c)) {
+                /* V103THEME: a grey of up to 3 columns on the page just before a lit box: its blended edge */
+                int j = i + 1;
+                while(j < e && j - i <= 3 && !plain_px(src[j])) j++;
+                if(j < e && j - i <= 3 && sel_px(src[j])) m = TH_ON_EDGE;
             }
             val = lookup(c, m);
             last2 = ((uint32_t)c << 16) | c;
@@ -853,6 +969,14 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
        about the tab's top (its slanted edge is a few columns wider) */
     if(tab_x0 >= 0 && y >= bar1_y0 && y <= bar1_y1 && y - bar1_y0 < TAB_ROWS && tab_l[y - bar1_y0] >= 0)
         ns = seg_paint(s, ns, tab_l[y - bar1_y0] - x0, tab_r[y - bar1_y0] + 1 - x0, TH_ON_TAB);
+    /* V103THEME: a black page (its colours with no black or white in the row, too: a header
+       cell's navy above its number); a popup's panel over it or over a bar's rows is on the page */
+    bool blkrow = blk_on && y >= blkr[1] && y <= blkr[3];
+    if(blkrow && !bar) ns = seg_paint(s, ns, blkr[0] - x0, blkr[2] + 1 - x0, TH_ON_BLACK);
+    if(bar || blkrow)
+        for(int k = 0; k < popn; k++)
+            if(y >= popr[k][1] && y <= popr[k][3])
+                ns = seg_paint(s, ns, popr[k][0] - x0, popr[k][2] + 1 - x0, 0);
     for(int k = 0; k < rawn; k++)
         if(y >= rawr[k][1] && y <= rawr[k][3])
             ns = seg_paint(s, ns, rawr[k][0] - x0, rawr[k][2] + 1 - x0, -1);
@@ -865,6 +989,9 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
         /* FEMBOY: the bars are a gradient (where they are black: their own colour) */
         if(s[k].m == 1 && p->extras)
             for(; i < e; i++) if(src[i] == 0x0000) dst[i] = fb_grad[x0 + i];
+        /* V103THEME: a bar the page's colour (OLED) gets a thin rule on its edge next to the page */
+        if(s[k].m == 1 && bar_rule && (y == bar0_y1 || y == bar1_y0))
+            for(i = s[k].a < a ? a : s[k].a; i < e; i++) if(src[i] == 0x0000) dst[i] = bar_rule;
     }
     if(p->extras) fb_row(dst, src, x0, y, a, b);
 }
@@ -875,6 +1002,12 @@ static uint32_t row_context(int y)
     uint32_t h = 2166136261u;
 #define MIXH(v) (h = (h ^ (uint32_t)(v)) * 16777619u)
     MIXH(FR_X); MIXH(FR_W); MIXH(theme_bar_row(y));
+    MIXH(y == bar0_y1 || y == bar1_y0);
+    bool blkrow = blk_on && y >= blkr[1] && y <= blkr[3];
+    if(blkrow) { MIXH(blkr[0]); MIXH(blkr[2]); }
+    if(theme_bar_row(y) || blkrow)
+        for(int k = 0; k < popn; k++)
+            if(y >= popr[k][1] && y <= popr[k][3]) { MIXH(popr[k][0]); MIXH(popr[k][2]); }
     if(tab_x0 >= 0 && y >= bar1_y0 && y <= bar1_y1 && y - bar1_y0 < TAB_ROWS) { MIXH(tab_l[y - bar1_y0]); MIXH(tab_r[y - bar1_y0]); }
     for(int k = 0; k < rawn; k++)
         if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }

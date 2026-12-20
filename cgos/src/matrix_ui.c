@@ -336,6 +336,7 @@ static bool form_value(char const *label, expr_t *e, int first)
         form_fresh = true;      /* (and the form draws it all again after this dialog) */
         }
         once = false;
+        PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
         for(int r = 0; r < ERR_H; r++)
             for(int x = 0; x < ERR_W; x++) {
                 int i = r * ERR_W + x;

@@ -79,6 +79,21 @@ void theme_sel_rect(int x0, int y0, int x1, int y1);
    preview cards); forgotten with the lit rows (theme_sel_drop: os_clear) */
 void theme_raw_rect(int x0, int y0, int x1, int y1);
 bool theme_raw_at(int x, int y);
+/* V103THEME: a page Casio draws black (the Periodic Table): call it once the
+   page and everything on it is drawn, before any popup. Its black is tagged as
+   the page and its white as the page's text, so nothing in it is taken for a
+   lit row, and it is shown as the theme's dark page (a dark theme's own page,
+   a light theme's ink colour), with every other colour on that page's scale
+   from dark to light (Casio's colours were made for black: the tiles keep
+   their kinds apart). Tags live in VRAM, so a frame shown again keeps them and
+   a redraw without the mark drops them. */
+void theme_black_page(int x0, int y0, int x1, int y1);
+void theme_black_drop(void);    /* (os_clear: the page is no longer black) */
+/* V103THEME: a popup's panel (screen coordinates, ends included) over a dimmed
+   screen: the page's colours even over a bar's rows (a tab bar under its
+   bottom), and never taken for the active tab. Forgotten with the lit rows
+   (os_clear, popup_dim) and once the screen is no longer dimmed. */
+void theme_popup_rect(int x0, int y0, int x1, int y1);
 /* ... palette t's status bar colour at column i of w (Femboy: its gradient) */
 uint16_t theme_card_bar(int t, int i, int w);
 void theme_sel_drop(void);
@@ -117,3 +132,8 @@ extern bool theme_fb_plain;
 #define TH_T_SEL_INK 0xff9f
 #define TH_T_INK     0x0080
 #define TH_T_GRID    0x00a0
+#define TH_T_BLK     0x00c0     /* V103THEME: a black page's black (theme_black_page) */
+#define TH_T_BLK_INK 0xfebf     /* ... and its white */
+/* the surfaces theme_map knows besides the page (0) and a bar (1) */
+#define TH_ON_BLACK  4          /* V103THEME: a black page */
+#define TH_ON_EDGE   5          /* V103THEME: a grey blending a lit box's edge into the page */

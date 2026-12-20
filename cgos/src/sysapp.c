@@ -224,7 +224,8 @@ static void draw_display(void)
 /* a card's colour: never one of the theme layer's tags (theme.h) */
 static uint16_t tp_c(uint16_t c)
 {
-    return c == TH_T_DIM || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_INK || c == TH_T_GRID ? c ^ 0x0020 : c;
+    return c == TH_T_DIM || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_INK || c == TH_T_GRID
+        || c == TH_T_BLK || c == TH_T_BLK_INK ? c ^ 0x0020 : c;
 }
 static void tp_rect(int x0, int y0, int x1, int y1, uint16_t c)
 {

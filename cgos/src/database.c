@@ -39,6 +39,16 @@ void db_blit(int id, int x, int y, int sy, int h)
     }
 }
 
+/* V103THEME: a dialog's picture (Store, Search, Not Found...): db_blit, and in a theme its box is a
+   popup's panel (theme.h theme_popup_rect: on the page even over the bottom bar) */
+void db_panel(int id, int x, int y)
+{
+    int w, ih;
+    if(!db_img(id, &w, &ih)) return;
+    theme_popup_rect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + ih - 1);
+    db_blit(id, x, y, 0, -1);
+}
+
 /* the part (sx, sy) w x h of a picture at frame (x, y) */
 void db_blit_rect(int id, int x, int y, int sx, int sy, int w, int h)
 {

@@ -5,6 +5,7 @@
 #include "vars.h"
 
 void db_blit(int id, int x, int y, int sy, int h);
+void db_panel(int id, int x, int y);    /* V103THEME: a dialog's picture, a popup's panel in a theme */
 void db_blit_rect(int id, int x, int y, int sx, int sy, int w, int h);
 void db_status(char const *text);
 /* the Periodic Table and Physical Constants: true if HOME was pressed */
