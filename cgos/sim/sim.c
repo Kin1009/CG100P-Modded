@@ -802,6 +802,47 @@ int sim_key_poll(void)
     if(ki >= nkeys || keys[ki][0] != '!') return -1;
     return key_wait();
 }
+/* V101PROBSIM2: time an app spends on its own, keys not read (Prob Sim's animations and runs): the
+   clock moves on. A PAUSE= next in the keys (or one under way) is used up by it, and when the pause ends
+   here with no keys left, the frame on screen is the picture: "NEXTTAB PAUSE=500" is the screen 500 ms
+   after the key. With no pause the time passes at once and no key is taken. */
+void sim_wait_ms(int ms)
+{
+    if(ms <= 0) return;
+    if(!pause_left && ki < nkeys && !strncmp(keys[ki], "PAUSE=", 6)) {
+        if(textlog) fprintf(stderr, "KEY %s\n", keys[ki]);
+        pause_start(atol(keys[ki++] + 6));
+    }
+    if(pause_left > 0) {
+        long step = ms < pause_left ? ms : pause_left;
+        sim_pass(step);
+        ms -= (int)step;
+        if(!pause_left) {
+            pause_end();
+            if(ki >= nkeys) dump();
+        }
+    }
+    if(ms > 0) sim_now += ms;
+}
+/* V101PROBSIM2: a mark in the keys written NAME=v ("TRIAL=49": the screen once trial 49 is drawn): true
+   (and taken) when it is next; the picture when it was the last key */
+bool sim_at(char const *name, long v)
+{
+    int n = strlen(name);
+    if(ki >= nkeys || strncmp(keys[ki], name, n) || keys[ki][n] != '=' || atol(keys[ki] + n + 1) != v) return false;
+    if(textlog) fprintf(stderr, "KEY %s\n", keys[ki]);
+    ki++;
+    if(ki >= nkeys) dump();
+    return true;
+}
+/* V101PROBSIM2: whether the keys can see what is drawn while an app works on its own (a PAUSE= or a
+   mark next, or a pause under way): if not, Prob Sim draws only the end of a run */
+bool sim_watching(void)
+{
+    if(pause_left > 0) return true;
+    if(ki >= nkeys) return false;
+    return !strncmp(keys[ki], "PAUSE=", 6) || !strncmp(keys[ki], "TRIAL=", 6);
+}
 /* INP1: every key goes through keywait.c's os_key_filter (SHIFT then AC = OFF), as on
    the calculator. Weak: the harnesses build without keywait.c. */
 extern int os_key_filter(int k) __attribute__((weak));

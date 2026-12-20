@@ -7,6 +7,7 @@ References:
     dice/result2 come after draws the scraped calculator had made first: one 1-coin toss here
     (SCRAPE_PFX) puts the generator where it was. wf1/result, ok, dice/setup, dice/result and
     survey/tab2 were shot mid-animation (not built yet: v101probsim2), so they differ.
+  v101probsim_ref/anim (V101PROBSIM2): the animations, the run and Trace's blink, frame by frame.
   v101probsim_ref/: the emulator's OS 02.20 (cgemu --os, 19-20 Dec 2026), every activity's
     setup, choices, results, Table and Graph views, Trace, Bias, Store and the lists it makes.
     keys.json gives each one's emulator keys (wait= dropped here); sim_keys.json the keys
@@ -50,6 +51,14 @@ extra = json.load(open('v101probsim_ref/keys.json'))
 extra.update(json.load(open('v101probsim_ref/sim_keys.json')))
 cases += [('os/' + n, [k for k in v.split() if not k.startswith('wait=')], 'v101probsim_ref/%s.png' % n)
           for n, v in sorted(extra.items())]
+# V101PROBSIM2: the animations, the run (Refresh Freq) and Trace's blink, frame by frame: anim_keys.json
+# gives each one's emulator keys (cgemu --os -raw -key-ms 10: the shot after the last wait) and the
+# sim's (PAUSE=ms after the last key; TRIAL=i: the run's frame after trial i; BLINK: the blink's off)
+anim = json.load(open('v101probsim_ref/anim_keys.json'))
+cases += [('anim/' + n, v['sim'].split(), 'v101probsim_ref/anim/%s.png' % n) for n, v in sorted(anim.items())]
+# (the spinner's arrow is drawn, close to the OS's but not its pixels: its disc is left out)
+_yy, _xx = np.mgrid[0:216, 0:384]
+ARROW = (_xx - 189) ** 2 + (_yy - 121) ** 2 <= 28 ** 2
 
 good = tot = pixels = 0
 for name, keys, ref in cases:
@@ -62,6 +71,8 @@ for name, keys, ref in cases:
     ima = Image.open(ref).convert('RGB')
     d = (q(ima) != q(imb)).any(axis=2)
     d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
+    if name.startswith('anim/spin'):
+        d &= ~ARROW
     if name in CURSOR:
         dark = lambda im: np.asarray(im, int).sum(axis=2) < 200
         d &= ~(cursor_mask(dark(ima)) | cursor_mask(dark(imb)))
