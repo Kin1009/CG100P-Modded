@@ -19,6 +19,7 @@
 #include "err_assets.h"
 #include "settings.h"
 #include "theme.h"
+#include "elog.h"
 
 
 #define ITEM0   72
@@ -28,8 +29,9 @@
 
 //--- The frame and its bars (declared in os.h) -----------------------------------
 
-void os_clear(void)
+__attribute__((noinline)) void os_clear(void)
 {
+    ELOG(elog_screen, __builtin_return_address(0));     /* V101CRASH: where the error log says the student was */
     /* EZ2: each pixel written once: the panel white by gint's dclear (a DMA fill), then the
        black border round the frame (4 rows above and below it, 6 columns each side; none in
        Full Screen). It was the panel black, then the frame white over it (most pixels twice,
@@ -507,6 +509,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                  void (*behind)(void))
 {
     draw_rows(title, items, n, sel, top, behind, ROWS_ALL);
+    ELOG(elog_popup, title);    /* V101CRASH: (after behind(): its os_clear forgets the last one) */
 }
 
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
@@ -816,6 +819,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
    parameter ." lines at y 86 and 104; one line sits at 104 (Calculate). */
 void popup_message(char const *l1, char const *l2, void (*behind)(void))
 {
+    ELOG(elog_message, l1, l2);     /* V101CRASH: "File damaged", no memory: a record in CG100P.LOG */
     if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
     for(int r = 0; r < ERR_H; r++)

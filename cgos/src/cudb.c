@@ -22,6 +22,7 @@
 #include "theme.h"
 #include "cudb.h"
 #include "cudb_img.h"
+#include "elog.h"
 #ifndef M2_HOST
 #include "usbflash.h"
 #endif
@@ -90,6 +91,7 @@ static int add_index(int where)
     int room = CUDB_LIST - nent < CUDB_MAX ? CUDB_LIST - nent : CUDB_MAX;
     int r = cudb_index_parse(b, n, ent + nent, room);
     free(b);
+    if(r == CUDB_NOT_INDEX) ELOG(elog_error, "Database index damaged");
     for(int i = 0; i < r; i++) { ent[nent + i].where = (uint8_t)where; ent[nent + i].raw = RAW_NONE; }
     if(r > 0) nent += r;
     return r;
@@ -1051,6 +1053,7 @@ static void add_files_draw(int cable)
 static void add_files_screen(void)
 {
     key_wait_release();
+    ELOG(elog_flush);           /* V101CRASH: the error log is in storage before the computer reads it */
     int cable = cg_usb_cable();
     while(1) {
         add_files_draw(cable);

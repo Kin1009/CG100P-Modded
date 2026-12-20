@@ -15,6 +15,7 @@
 #include "os.h"
 #include "vars.h"
 #include "batlog.h"
+#include "elog.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -634,22 +635,26 @@ static bool usb_hold(void)
 static void load(void)
 {
     uint8_t h[HEAD];
-    if(file_read(VARS_FILE, h, HEAD) < HEAD || memcmp(h, "CGVR", 4)) return;
+    int got = file_read(VARS_FILE, h, HEAD);
+    if(got <= 0) return;
+    if(got < HEAD || memcmp(h, "CGVR", 4)) { ELOG(elog_error, "CG100P.VAR damaged: bad header"); return; }   /* V101CRASH */
     /* version 2 on: little-endian (bytes 02 00); version 1: this machine's order */
     uint16_t v1;
     memcpy(&v1, h + 4, 2);
     rd_le = h[4] >= 2 && h[5] == 0;
     if(!rd_le) { if(v1 != 1) return; rd_le = host_le(); }
     uint32_t hsize = r16(h + 6), size = r32(h + 8), sum = r32(h + 12);
-    if(hsize < HEAD || size > (8u << 20)) { rd_le = true; return; }
+    if(hsize < HEAD || size > (8u << 20)) { rd_le = true; ELOG(elog_error, "CG100P.VAR damaged: bad size"); return; }
     uint8_t *p = malloc(size ? size : 1);
-    if(!p) return;
+    if(!p) { ELOG(elog_error, "no memory to load CG100P.VAR"); return; }
     for(uint32_t at = 0; at < size; ) {
         uint32_t k = size - at < CHUNK ? size - at : CHUNK;
-        if(file_read_part(VARS_FILE, hsize + at, p + at, k) != (int)k) { free(p); rd_le = true; return; }
+        if(file_read_part(VARS_FILE, hsize + at, p + at, k) != (int)k) {
+            free(p); rd_le = true; ELOG(elog_error, "CG100P.VAR damaged: cut short"); return;
+        }
         at += k;
     }
-    if(adler(p, size) != sum) { free(p); rd_le = true; return; }
+    if(adler(p, size) != sum) { free(p); rd_le = true; ELOG(elog_error, "CG100P.VAR damaged: bad checksum"); return; }
     for(uint32_t at = 0; at + 6 <= size; ) {
         uint32_t len = r32(p + at + 2);
         if(len > size - at - 6) break;

@@ -30,6 +30,7 @@ static volatile int g_tick = TICK_MS;   /* BAT1: ms per tick now (cg_tick_ms) */
 static volatile bool g_chord_on = true;
 static volatile int g_chord_ms;
 static volatile bool g_abort_armed;
+volatile bool cg_abort_meant;           /* V101CRASH (cg.h) */
 
 /* Set to true before cg_init() to show each start-up step on screen. If the
    add-in dies while starting, the last line shown names the step. */
@@ -98,6 +99,7 @@ static void chord_step(int ms)
     g_chord_ms = chord ? g_chord_ms + ms : 0;
     if(g_chord_ms >= 2000 && g_abort_armed) {
         g_abort_armed = false;
+        cg_abort_meant = true;
         abort();   /* gint runs the destructors, then returns to MPM */
     }
 }

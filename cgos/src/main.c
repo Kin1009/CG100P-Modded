@@ -11,6 +11,7 @@
 #include "oshook.h"
 #include "memory.h"
 #include "onboard.h"
+#include "elog.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -24,6 +25,7 @@ int main(void)
         return 1;
     cg_tick_ms(OS_TICK_MS);   /* BAT1: 62.5 wake-ups a second instead of 250 (os.h) */
     int rc = 0;
+    elog_start();             /* V101CRASH: a crash's record, left in RAM, into CG100P.LOG before anything else runs */
     calc_load_settings();
     os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
     settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */
@@ -50,9 +52,11 @@ int main(void)
             break;
         }
         os_cur_app = app;
+        elog_app(app_names[app]);       /* V101CRASH: for the error log's records */
         memory_app_opened(app);         /* V1APPS2: Main Memory's groups for the app */
         os_next_t next = apps[app].run();
         os_cur_app = -1;
+        elog_app(NULL);
         os_last_app = app;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)
@@ -65,6 +69,7 @@ int main(void)
     settings_flush();         /* V101FIX: a setting changed since the last pause (settings.c) */
     vars_save_log();          /* SAVE1: System's GO_QUIT and the exit popup leave here; BATLOG1: and the
                                  battery log, if the file does not have all of it (RAM is lost now) */
+    elog_flush();             /* V101CRASH: errors since the last pause */
     backlight_restore();      /* the OS's own level again */
     cg_quit();
     return rc;

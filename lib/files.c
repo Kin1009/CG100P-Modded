@@ -41,6 +41,8 @@ typedef struct {
 } job_t;
 
 static job_t *g_job;      /* P1 */
+/* V101CRASH: told of every call that failed (op: the numbers above, -1: no P1 memory), cg.h */
+void (*cg_file_error)(int op, int rc, int size, char const *name);
 static int g_os_calls;
 
 static bool is_p1(void const *p)
@@ -54,8 +56,9 @@ static void *p1_alloc(size_t size)
     void *p = kmalloc(size, "_ld1");
     if(p && !is_p1(p)) {
         kfree(p);
-        return NULL;
+        p = NULL;
     }
+    if(!p && cg_file_error) cg_file_error(-1, ERR_MEMORY, (int)size, NULL);
     return p;
 }
 
@@ -359,7 +362,9 @@ static int run(int op, char const *name, uint8_t *p1buf, int size)
     g_job->result = -1;
 
     os_call(g_job);
-    return g_job->result;
+    int rc = g_job->result;
+    if(rc < 0 && cg_file_error) cg_file_error(op, rc, size, name);
+    return rc;
 }
 
 int file_size(char const *name)

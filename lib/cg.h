@@ -68,6 +68,8 @@ uint32_t cg_image_size(void);
 /* Emergency exit: hold SHIFT + 7 + 3 + AC for 2 s and the add-in quits, even
    from an endless loop. On by default. */
 void cg_kill_chord(bool enabled);
+/* V101CRASH: the chord's abort() is meant (cgos/src/elog.c tells it from a crash's) */
+extern volatile bool cg_abort_meant;
 
 //--- Remote link --------------------------------------------------------------
 
@@ -240,6 +242,9 @@ int file_delete(char const *name);
 int file_mkdir(char const *name);
 /* V1APPS2: a folder or file renamed ("DATA" to "OLD", "A\\B" to "A\\C"); 0 or an error */
 int file_rename(char const *from, char const *to);
+/* V101CRASH: called (when set) after every storage call that failed, with the call's number (files.c's OP_*, or -1:
+   no memory for the transfer), its error, the size and the name: CG100+'s error log (cgos/src/elog.c) */
+extern void (*cg_file_error)(int op, int rc, int size, char const *name);
 /* RIG1: true while the rig replays keys over the cable: writes and deletes do
    nothing and return 0 (lib/remote.c "sandbox"; a restart ends it) */
 extern bool cg_files_sandbox;

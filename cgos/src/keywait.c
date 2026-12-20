@@ -21,6 +21,7 @@
 #include "batt.h"
 #include "settings.h"
 #include "batlog.h"
+#include "elog.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -200,6 +201,7 @@ static void power_off(bool autooff)
     vars_resume = os_cur_app;
     vars_idle();                /* the open app's state, then the file if it changed */
     settings_flush();           /* V101FIX: a setting changed since the last pause */
+    ELOG(elog_flush);           /* V101CRASH: CG100P.LOG, if an error was caught */
     if(off_quiet) vars_save_log();      /* BATLOG1: dead batteries: the log too, before the RAM may go */
     since = false;
     power_off_quiet = own || off_quiet;    /* (V1PWR: Casio's is the OS's message) */
@@ -308,6 +310,7 @@ int os_key_filter(int k)
     key_del_repeats = os_extras;        /* KEYS1: held DEL repeats with CG100+'s extras (lib/keys.c) */
     if(k < 0) return k;
     activity();
+    ELOG(elog_key);             /* V101CRASH: an error from here on is another event */
     if(k == K_AC && shift_on) {
         os_power_off();
         return K_SHIFT;
@@ -359,6 +362,7 @@ static void pause_save(void)
 #endif
     vars_idle();
     settings_flush();
+    ELOG(elog_flush);           /* V101CRASH: CG100P.LOG, if an error was caught */
 #ifndef M2_HOST
     if(cg_protect_info().os_calls != calls) dupdate();
 #endif

@@ -434,6 +434,24 @@ static void sim_path(char *path, int size, char const *n)
     }
     path[k] = 0;
 }
+/* V101CRASH: SIM_FILEFAIL=<call>:<error> (read, write, delete, all; "write:-11"): every such storage call
+   on any file but CG100P.LOG fails with that error, as lib/files.c tells the error log (elog.c). "log:-11": the
+   writes of CG100P.LOG itself */
+#include "elog.h"
+static int file_fail(int op, char const *call, char const *n, int size)
+{
+    char const *f = getenv("SIM_FILEFAIL"), *c = f ? strchr(f, ':') : NULL;
+    if(!c) return 0;
+    char w[16];
+    int k = c - f < 15 ? (int)(c - f) : 15;
+    memcpy(w, f, k);
+    w[k] = 0;
+    bool log = !strcmp(n, ELOG_FILE);
+    if(log ? strcmp(w, "log") || op != 1 : strcmp(w, call) && strcmp(w, "all")) return 0;
+    int rc = atoi(c + 1);
+    ELOG(elog_file, op, rc, size, n);
+    return rc;
+}
 static FILE *store_open(char const *n, char const *mode)
 {
     char path[512];
@@ -454,6 +472,8 @@ int file_mkdir(char const *n)
 }
 int file_read(char const *n, void *b, int m)
 {
+    int bad = file_fail(0, "read", n, m);
+    if(bad) return bad;
     FILE *f = store_open(n, "rb");
     if(!f) return -1;
     int got = fread(b, 1, m, f);
@@ -462,6 +482,9 @@ int file_read(char const *n, void *b, int m)
 }
 int file_write(char const *n, void const *d, int s)
 {
+    int bad = file_fail(1, "write", n, s);
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE WRITE %s %d\n", n, s);
+    if(bad) return bad;
     cg_clock_os();          /* CLK1: as lib/files.c's os_call */
     if(clocklog_on()) fprintf(stderr, "FILE WRITE %s at %u\n", n, sim_now);
     cost_write += s;
@@ -620,6 +643,8 @@ int file_write_part(char const *n, int offset, void const *d, int size, int tota
     (void)total;
     cg_clock_os();          /* CLK1: as lib/files.c's os_call */
     if(clocklog_on()) fprintf(stderr, "FILE WRITE %s at %u\n", n, sim_now);
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE WRITE PART %s %d %d\n", n, offset, size);
+    { int bad = file_fail(!strcmp(n, ELOG_FILE) ? 1 : 4, "write", n, size); if(bad) return bad; }
     cost_write += size;
     FILE *f = store_open(n, offset ? "r+b" : "wb");
     if(!f) return size;
@@ -1226,10 +1251,20 @@ static int sim_key(void)
         cost_key = k;
         if(textlog) fprintf(stderr, "KEY %s\n", k);
         if(*k == '!') k++;
-        if(!strcmp(k, "IDLE")) { vars_idle(); settings_flush(); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
+        if(!strcmp(k, "IDLE")) { vars_idle(); settings_flush(); ELOG(elog_flush); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
         if(!strncmp(k, "PAUSE=", 6)) { pause_tok = atol(k + 6); return SIM_PAUSE; }   /* BAT1 */
         if(!strcmp(k, "BLINK")) {               /* INP2: the shared blink (math2d.h); nothing blinks: nothing happens */
             if(m2_blink_live()) m2_blink_set(!m2_blink.off);
+            continue;
+        }
+        if(!strcmp(k, "CRASH")) {
+            /* V101CRASH: a crash here: the record and CG100+'s crash screen (elog.c), made-up registers (a word
+               of the stack is data, the rest are code). The key after it is RESTART, or the picture */
+            static uint32_t const stack[6] = { 0x0034ABCC, 0x12345678, 0x00312340, 3, 0x08112344, 0x003FF002 };
+            elog_crash_t c = { 0x0e0, 0x8C000001, 0x00345678, 0x8C000001, 0x40000000, 0x0817F000 };
+            bool ok = elog_crash && elog_crash(&c, "Read address error", stack, 6);
+            ELOG(elog_crash_screen, &c, "Read address error", ok);
+            if(ki >= nkeys) dump();
             continue;
         }
         if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
@@ -1543,11 +1578,14 @@ int main(int argc, char **argv)
     if(!strcmp(want, "home") && home_run) {     /* the HOME screen itself (an app picked: HOME again) */
         cost_start();
         setjmp(restart);
+        ELOG(elog_start);       /* V101CRASH: as main.c */
         while(1) home_run();
     }
     if(!strcmp(want, "os") && home_run) {       /* PERF2: main.c's loop: HOME, the app picked, HOME again */
         cost_start();
         setjmp(restart);
+        ELOG(elog_start);       /* V101CRASH: as main.c */
+        ELOG(elog_app, NULL);
         vars_save_if_dirty();
         int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
         if(os_power_on_black) os_power_on_black();           /* BOOT3: as main.c */
@@ -1561,7 +1599,7 @@ int main(int argc, char **argv)
         while(1) {
             int a = resume >= 0 ? resume : home_run();
             if(resume >= 0) { home_select(resume); resume = -1; }
-            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(&os_last_app) os_last_app = a; vars_app_leave(); }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; ELOG(elog_app, app_names[a]); if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; ELOG(elog_app, NULL); if(&os_last_app) os_last_app = a; vars_app_leave(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)
@@ -1576,6 +1614,8 @@ int main(int argc, char **argv)
     if(skip && ki < nkeys && !strcmp(keys[ki], badge[app])) ki++;
     cost_start();
     setjmp(restart);
+    ELOG(elog_start);           /* V101CRASH: as main.c */
+    ELOG(elog_app, app_names[app]);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
     while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }
