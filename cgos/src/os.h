@@ -201,6 +201,9 @@ void popup_toggle(int x, int y, bool on, uint16_t c);            /* 26 x 15 */
    white graph) and the rule under the title; set by Distribution, measured
    there. Off for the other apps, which draw as before. */
 extern bool popup_whole_frame;
+/* V101PROBSIM: with popup_whole_frame, a panel that fits this many rows (1-4; 0: the usual five)
+   (measured: Prob Sim's four-choice lists, "Marble Types:", "Refresh Frequency:") */
+extern int popup_fit;
 extern bool popup_scrolls;         /* V101FIX: see list_end() */
 /* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
 extern int popup_typed;

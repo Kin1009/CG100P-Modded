@@ -209,6 +209,7 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 }
 
 bool popup_whole_frame;
+int popup_fit;                  /* V101PROBSIM: see os.h */
 int popup_typed = -1;
 int popup_from;
 int popup_ask_title_y = 45;
@@ -308,7 +309,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         popup_dim();
     }
     if(popup_whole_frame) {
-        popup_frame(POP_Y, POP_H);
+        popup_frame(POP_Y, popup_fit > 0 && popup_fit < POP_ROWS ? POP_H - PITCH * (POP_ROWS - popup_fit) : POP_H);
         if(sel != top) title_rule();   /* under the title */
     }
     else
@@ -385,7 +386,7 @@ list:;
             if(i + 1 != sel && i + 1 != rows) continue;
             for(int x = 31; x <= POP_BAR_END; x++) px(x, y + 21, OS_WHITE);
             if((it->flags & POP_PILL) ? i < n - 1
-               : (i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1)
+               : (i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1 && !(popup_fit && i == n - 1))
                 for(int x = 32; x <= rule_end; x += 2) px(x, y + 21, OS_BLACK);
             continue;
         }
@@ -415,7 +416,7 @@ list:;
             }
             lit_row(y);
         }
-        else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1) {
+        else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1 && !(popup_fit && i == n - 1)) {
             for(int x = 32; x <= rule_end; x += 2)
                 px(x, y + 21, OS_BLACK);
         }
