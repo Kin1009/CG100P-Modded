@@ -30,13 +30,28 @@
 #include "math2d.h"
 #include "theme.h"
 #include "vars.h"
+#include "probsim_anim.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern bopti_image_t img_ps_status, img_ps_tabs, img_ps_icons, img_dist_execute;
 bool keypad_type(cursor_t *c, int k);
+/* V101PROBSIM2: time and marks while a run draws (the simulator's clock and keys: sim.c) */
+#ifdef SIM_WRAP_TEXT
+void sim_wait_ms(int ms);
+bool sim_at(char const *name, long v);
+bool sim_watching(void);
+#define PS_WAIT(ms) sim_wait_ms(ms)
+#define PS_WATCH() sim_watching()
+#define PS_AT(i) sim_at("TRIAL", i)
+#else
+#define PS_WAIT(ms) cg_sleep_ms(ms)
+#define PS_WATCH() true
+#define PS_AT(i) ((void)0)
+#endif
 
 #define BLUE 0x001f
 #define RED  0xf800
@@ -493,6 +508,11 @@ void sim_ps_log(int act, uint8_t const *v, int n);      /* (the simulator's SIM_
 #endif
 
 static int view, trace;
+/* V101PROBSIM2: a run being drawn (Refresh Freq): the table and the chart show the trials up to the last
+   refresh (shown), the status bar the busy icon (and the result's "[OK]: ... Again" only on Again) */
+static bool run_view, run_busy, run_keep;
+static int shown, busy_phase;
+static int nshow(void) { return run_view ? shown : ntrial; }
 static void clear_results(void)
 {
     view = 0;
@@ -575,9 +595,13 @@ static bool none_left(void)
 
 static int counted;             /* the trials the last run drew (its count's box) */
 static void draw_stopped(void);
+static void run_start(bool again);
+static void run_step(int i, int n);
+static void play_anim(uint8_t const *t);
+static bool run_view, run_busy;
 
 /* n more trials (Execute: from none) */
-static void simulate(int n)
+static void simulate(int n, bool again)
 {
     if(run_act != act) {
         clear_results();
@@ -593,12 +617,29 @@ static void simulate(int n)
         if(!p) n = rcap - ntrial;
         else { res = p; rcap = ntrial + n; }
     }
-    int done = 0;
+    int done = 0, start = ntrial;
+    bool anim = set_get(SI_ANIM) && n > 0 && !none_left();
+    run_start(again);
+    run_view = run_busy = true;
     for(; done < n && !none_left(); done++) {
         one_trial(res + per * ntrial);
         PS_LOG(run_act, res + per * ntrial, per);
         ntrial++;
+        if(!PS_WATCH()) continue;
+        if(done == 0 && anim) play_anim(res + per * (ntrial - 1));
+        run_step(done + 1, n);
     }
+    if(n > 1 && done && PS_WATCH()) PS_WAIT(300);      /* (the last frame stays a while before the Result: measured) */
+#ifndef M2_HOST
+    if(anim) keys_update();     /* (a key pressed during the animation does nothing, as on the OS: its press is taken here) */
+#endif
+    {
+        /* (what the table showed at the last refresh, drawn or not) */
+        static uint8_t const every[4] = { 1, 20, 50, 0 };
+        int e = every[run_su.refresh & 3];
+        shown = start + (e ? done - done % e : 0);
+    }
+    run_view = run_busy = false;
     ttop = ntrial > 5 ? ntrial - 5 : 0;
     /* the bag or the deck is empty (Replacement Off), or 9999 in all: the OS stops there; behind
        its message, the result with this run's count in its box when it drew any (measured) */
@@ -721,7 +762,7 @@ static int counts(int *cnt, int n)
 {
     int max = 0;
     for(int i = 0; i < n; i++) cnt[i] = 0;
-    for(int i = 0; i < ntrial; i++) {
+    for(int i = 0, nt = nshow(); i < nt; i++) {
         int o = outcome(res + per * i);
         if(o >= 0 && o < n) cnt[o]++;
     }
@@ -741,7 +782,7 @@ static void draw_chart(chart_t const *c)
     int cnt[64], max = counts(cnt, n);
     for(int y = 25; y <= 160; y++) px(c->axis, y, OS_BLACK);
     for(int x = c->axis; x <= 381; x++) px(x, 160, OS_BLACK);
-    if(max) for(int x = c->axis; x < c->axis + c->tick; x++) px(x, 54, OS_BLACK);
+    for(int x = c->axis; x < c->axis + c->tick; x++) px(x, 54, OS_BLACK);     /* (also with no bars yet: measured) */
     for(int k = 0; k < vis; k++) {
         int i = cleft + k, x0 = c->x0[vis] + c->pitch[vis] * k, x1 = x0 + c->w[vis] - 1;
         if(max && cnt[i]) {
@@ -778,7 +819,11 @@ static void draw_chart(chart_t const *c)
         bar(xm - 3, top - 9, xm + 3, top + 9, 0xffdf);      /* (the OS's 248,248,248: measured) */
         bar(xm - 9, top - 3, xm + 9, top + 3, 0xffdf);
         bits(xm - 9, top - 9, g_trace, 19, 19, PINK);
-        px(xm, top, OS_WHITE);                              /* (its centre: measured) */
+        /* (its centre white, pink every other 0.5 s: the shared cursor blink, math2d.h; measured) */
+        px(xm, top, PINK);
+        m2_blink_mark(OS_X - FR_X + xm, OS_Y - FR_Y + top, OS_X - FR_X + xm, OS_Y - FR_Y + top);
+        px(xm, top, OS_WHITE);
+        m2_blink_drawn();
     }
 }
 
@@ -800,8 +845,10 @@ static int table_cols(void)
 
 static void draw_table(void)
 {
-    int rows = ntrial < 5 ? ntrial : 5;
-    if(ttop > ntrial - rows) ttop = ntrial - rows;
+    int nt = nshow();
+    int rows = nt < 5 ? nt : 5;
+    if(run_view) ttop = nt > 5 ? nt - 5 : 0;
+    if(ttop > nt - rows) ttop = nt - rows;
     if(ttop < 0) ttop = 0;
     bool wide = run_act == A_RANDOM;
     int ncol = table_cols();
@@ -821,12 +868,13 @@ static void draw_table(void)
                  run_act == A_MARBLE ? "Type" : "Card");
         for(int x = x0; x <= x1; x++) px(x, 51, OS_BLACK);
     }
-    if(!rows) return;
-    int y0 = 62, y1 = 62 + 24 * rows - 7;
+    /* (none yet, while a run draws: the brackets of one row, measured) */
+    int y0 = 62, y1 = 62 + 24 * (rows ? rows : 1) - 7;
     int xr = wide ? 342 - 41 * (6 - ncol) : 166 + 71 * (ncol - 1);
-    bool top = ttop == 0, bottom = ttop + rows == ntrial;
+    bool top = ttop == 0, bottom = ttop + rows == nt;
     bracket(14, y0, y1, 1, top, bottom);
     bracket(xr, y0, y1, -1, top, bottom);
+    if(!rows) return;
     /* the values' cells: centred on their column, right-aligned */
     int k = run_act == A_COIN && run_su.coins == 1 ? 4 : run_act == A_DICE || wide ? 2 : run_act == A_CARD ? 3 : 1;
     for(int r = 0; r < rows; r++) {
@@ -854,6 +902,13 @@ static void draw_table(void)
     }
 }
 
+/* the status bar's busy icon while a run draws (measured: four turns) */
+static void busy_icon(void)
+{
+    drect(FR_X + 354, FR_Y + 1, FR_X + 383, FR_Y + 22, OS_BLACK);
+    bits(354, 1, psa_busy[busy_phase & 3], 22, 30, OS_WHITE);
+}
+
 static void status_result(void)
 {
     char t[32];
@@ -865,8 +920,9 @@ static void draw_result(void)
 {
     blank();
     if(!results_there()) { status(NULL); tabs(2); return; }
-    if(view == 0) status_result();
+    if(view == 0 && (!run_busy || run_keep)) status_result();
     else status(NULL);
+    if(run_busy) busy_icon();
     if(view != 2) draw_table();
     if(view == 0 && run_act <= A_MARBLE) draw_chart(&ch_result);
     if(view == 2) draw_chart(&ch_graph);
@@ -877,16 +933,345 @@ static void draw_result(void)
    the full stop is narrower than the font's: measured) */
 #define COUNT_Y 32
 /* the running count, as the OS shows it while it draws (a 39 x 23 box, the number right-aligned) */
-static void draw_stopped(void)
+static void draw_count(int n)
 {
-    draw_result();
-    if(!counted) return;
     drect(FR_X + 270, FR_Y + 27, FR_X + 308, FR_Y + 49, OS_WHITE);
     bar(270, 27, 308, 27, OS_BLACK); bar(270, 49, 308, 49, OS_BLACK);
     bar(270, 27, 270, 49, OS_BLACK); bar(308, 27, 308, 49, OS_BLACK);
     char t[8];
-    snprintf(t, sizeof t, "%d", counted);
+    snprintf(t, sizeof t, "%d", n);
     cells(271, COUNT_Y, 3, OS_BLACK, t);
+}
+/* behind "No More Marbles" and "Too Many Trials": the run's last frame (the table as at its last refresh:
+   with After Last Trial, the one from before the run; measured) */
+static void draw_stopped(void)
+{
+    bool v = run_view;
+    run_view = counted > 0;
+    draw_result();
+    run_view = v;
+    if(counted) draw_count(counted);
+}
+
+//--- The animations and the run (V101PROBSIM2) --------------------------------------------------------
+
+/* Measured in cgemu (OS 02.20): after Execute (NEXTTAB) the screen gets the busy icon at once; the
+   activity's animation of the first trial starts about 100 ms later (60 ms sooner on Again), its frames
+   at the OS's times (probsim_anim_data.c), in a panel over the Result (status bar: the busy icon, and
+   "[OK]: ... Again" only when it was there). Its last frame stays about 0.6 s. Keys pressed meanwhile
+   do nothing. Then the run: each trial puts its number in the count's box; every Refresh Freq trials
+   the table and the chart are drawn again (After Last Trial: never while it runs). The busy icon turns a
+   quarter at the run's first frame, then about every 0.8 s. At the end, the Result. */
+static uint32_t an_t0, busy_at, box_at;
+static int an_off;
+static bool an_first;
+
+static void an_at(int ms)
+{
+    int d = (int)(an_t0 + (uint32_t)(ms - an_off) - cg_ms());
+    if(d > 0) PS_WAIT(d);
+}
+
+/* the animation's panel: a black frame with a shadow right and below, white inside (measured) */
+static void an_panel(void)
+{
+    static uint16_t const rows[17][5] = { { 25, 119, 263 }, { 26, 117, 265 }, { 27, 116, 119, 263, 266 },
+        { 28, 115, 117, 265, 267 }, { 29, 114, 116, 266, 268 }, { 30, 114, 115, 267, 268 }, { 31, 113, 115, 267, 269 },
+        { 32, 113, 114, 268, 270 }, { 184, 113, 115, 267, 271 }, { 185, 114, 115, 267, 271 }, { 186, 114, 116, 266, 270 },
+        { 187, 115, 117, 265, 270 }, { 188, 116, 119, 263, 269 }, { 189, 117, 268 }, { 190, 118, 267 },
+        { 191, 119, 266 }, { 192, 120, 264 } };
+    for(int y = 33; y <= 183; y++) {
+        bar(113, y, 114, y, OS_BLACK); bar(115, y, 267, y, OS_WHITE); bar(268, y, 271, y, OS_BLACK);
+    }
+    for(int i = 0; i < 17; i++) {
+        uint16_t const *r = rows[i];
+        bar(r[1], r[0], r[2], r[0], OS_BLACK);
+        if(r[3]) { bar(r[2] + 1, r[0], r[3] - 1, r[0], OS_WHITE); bar(r[3], r[0], r[4], r[0], OS_BLACK); }
+    }
+}
+
+/* a sprite (probsim_anim.h's run-length code) with its top left at (x, y); ink >= 0: in that colour;
+   only rows an_y0 - an_y1 */
+static int an_y0 = 0, an_y1 = 215;
+static void an_ink(int id, int x, int y, int ink)
+{
+    psa_spr_t const *s = &psa_spr[id];
+    uint8_t const *p = psa_rle + s->off;
+    int n = s->w * s->h;
+    for(int i = 0; i < n; p++) {
+        int c = *p >> 5, k = (*p & 31) + 1;
+        if(c == 7) c = *++p;
+        if(c) for(int j = i; j < i + k; j++) {
+            int yy = y + j / s->w;
+            if(yy >= an_y0 && yy <= an_y1) px(x + j % s->w, yy, ink >= 0 ? ink : psa_pal[c]);
+        }
+        i += k;
+    }
+}
+static void an_spr(int id, int x, int y) { an_ink(id, x, y, -1); }
+
+
+/* a frame at ms: the Result behind it the first time, then the empty panel (the caller draws in it) */
+static void an_frame(int ms)
+{
+    an_at(ms);
+    if(an_first) { draw_result(); an_first = false; }
+    if(run_act != A_RANDOM) an_panel();
+}
+
+/* frames of sprites at their times, up to (not at) ms */
+static void an_puts(psa_put_t const *f, int ms)
+{
+    for(; f->spr >= 0 && f->ms < ms; f++) {
+        an_frame(f->ms);
+        an_spr(f->spr, f->x, f->y);
+        dupdate();
+    }
+}
+
+/* The spinner's arrow at angle a (degrees, clockwise from up), drawn: its shaft a red line between black
+   ones, its head and feathers filled red, outlined black (shaped after the OS's frames, not its code) */
+static double an_c, an_s;
+static void an_pt(int x, int y, double *ox, double *oy)
+{
+    *ox = psa_spin.cx + x * an_c - y * an_s;
+    *oy = psa_spin.cy + x * an_s + y * an_c;
+}
+static int an_rd(double v) { return (int)floor(v + 0.5); }
+static void an_line(int x0, int y0, int x1, int y1, int c)
+{
+    int n = abs(x1 - x0) > abs(y1 - y0) ? abs(x1 - x0) : abs(y1 - y0);
+    for(int k = 0; k <= n; k++) {
+        double x = n ? x0 + (double)(x1 - x0) * k / n : x0, y = n ? y0 + (double)(y1 - y0) * k / n : y0;
+        px(an_rd(x), an_rd(y), c);
+    }
+}
+static void an_poly(int8_t const (*p)[2], int n, int flip)
+{
+    double vx[8], vy[8];
+    int rx[8], ry[8];
+    for(int i = 0; i < n; i++) {
+        an_pt(p[i][0], p[i][1] * flip, &vx[i], &vy[i]);
+        rx[i] = an_rd(vx[i]); ry[i] = an_rd(vy[i]);
+    }
+    double y0 = vy[0], y1 = vy[0];
+    for(int i = 1; i < n; i++) { if(vy[i] < y0) y0 = vy[i]; if(vy[i] > y1) y1 = vy[i]; }
+    for(int y = (int)y0 - 1; y <= (int)y1 + 1; y++) {
+        double xs[8];
+        int k = 0;
+        for(int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            if((vy[i] <= y && y < vy[j]) || (vy[j] <= y && y < vy[i]))
+                xs[k++] = vx[i] + (y - vy[i]) * (vx[j] - vx[i]) / (vy[j] - vy[i]);
+        }
+        for(int a = 1; a < k; a++) for(int b = a; b > 0 && xs[b] < xs[b - 1]; b--) { double t = xs[b]; xs[b] = xs[b - 1]; xs[b - 1] = t; }
+        for(int a = 0; a + 1 < k; a += 2)
+            for(int x = (int)ceil(xs[a]); x <= (int)floor(xs[a + 1]); x++) px(x, y, RED);
+    }
+    for(int i = 0; i < n; i++) an_line(rx[i], ry[i], rx[(i + 1) % n], ry[(i + 1) % n], OS_BLACK);
+}
+static void an_arrow(double a)
+{
+    static int8_t const head[7][2] = { { 25, 0 }, { 15, -4 }, { 14, -3 }, { 16, -1 }, { 16, 1 }, { 14, 3 }, { 15, 4 } };
+    static int8_t const feather[5][2] = { { -24, -3 }, { -17, -3 }, { -14, 0 }, { -21, 0 }, { -25, -2 } };
+    double r = (a - 90) * 3.14159265358979323846 / 180, x, y;
+    an_c = cos(r); an_s = sin(r);
+    an_pt(-18, 0, &x, &y); int ax = an_rd(x), ay = an_rd(y);
+    an_pt(17, 0, &x, &y); int bx = an_rd(x), by = an_rd(y);
+    int ox = 0, oy = 1;
+    if(abs(by - ay) > abs(bx - ax)) { ox = 1; oy = 0; }
+    an_line(ax - ox, ay - oy, bx - ox, by - oy, OS_BLACK);
+    an_line(ax + ox, ay + oy, bx + ox, by + oy, OS_BLACK);
+    an_poly(feather, 5, 1);
+    an_poly(feather, 5, -1);
+    an_poly(head, 7, 1);
+    an_line(ax, ay, bx, by, RED);
+}
+
+/* Random Numbers' number v in box x0's digits, moved down dy, rows 97-120 only */
+static void an_num(int x0, int v, int dy)
+{
+    an_y0 = 97; an_y1 = 120;
+    an_spr(psa_rand.digit[v % 10], x0 + 23, 98 + dy);
+    if(v >= 10) an_spr(psa_rand.digit[v / 10 % 10], x0 + 5, 98 + dy);
+    an_y0 = 0; an_y1 = 215;
+}
+
+/* the spinner's frame with its arrow at a */
+static void an_spin(double a)
+{
+    psa_spin_t const *p = &psa_spin;
+    int n = run_su.sections;
+    an_spr(p->ring[0], p->ring[1], p->ring[2]);
+    an_spr(p->wheel[n - 2][0], p->wheel[n - 2][1], p->wheel[n - 2][2]);
+    double m = fmod(a, 360);
+    int sec = (int)(m * n / 360);
+    an_spr(p->dig[sec < 0 ? 0 : sec > n - 1 ? n - 1 : sec], p->dig_x, p->dig_y);
+    an_arrow(a);
+    an_spr(p->hub[0], p->hub[1], p->hub[2]);
+}
+
+static void play_anim(uint8_t const *t)
+{
+    an_first = true;
+    if(!psa_open()) return;            /* (no memory for the sprites: the run goes on without) */
+    switch(run_act) {
+    case A_COIN: {
+        psa_coin_t const *c = &psa_coin;
+        for(int k = 0; psa_coin_fly[k].ms < c->face_ms; k++) {
+            an_frame(psa_coin_fly[k].ms);
+            an_spr(psa_coin_fly[k].spr, psa_coin_fly[k].x, psa_coin_fly[k].y);
+            dupdate();
+        }
+        an_frame(c->face_ms);
+        for(int i = 0; i < run_su.coins; i++) an_spr(t[i] ? c->tails : c->heads, c->x, c->ys[run_su.coins - 1][i]);
+        dupdate();
+        an_at(c->end_ms);
+        break;
+    }
+    case A_DICE: {
+        psa_dice_t const *d = &psa_dice;
+        int k = 0;
+        while(k < 4 && v_sides[k] != run_su.sides) k++;
+        an_puts(d->roll[k], d->face_ms);
+        an_frame(d->face_ms);
+        for(int i = 0; i < run_su.dice; i++) {
+            int16_t const (*f)[3] = d->face[k];
+            int x = d->x, y = d->ys[run_su.dice - 1][i];
+            if(run_su.sides == 6) { an_spr(f[t[i] - 1][0], x + f[t[i] - 1][1], y + f[t[i] - 1][2]); continue; }
+            x += f[0][1]; y += f[0][2];
+            an_spr(f[0][0], x, y);
+            an_spr(f[t[i]][0], x + f[t[i]][1], y + f[t[i]][2]);
+        }
+        dupdate();
+        an_at(d->end_ms);
+        break;
+    }
+    case A_MARBLE: {
+        psa_marb_t const *m = &psa_marb;
+        for(int k = 0; k < m->n; k++) {
+            an_frame(m->fr[k][1]);
+            if(m->fr[k][0] >= 0) an_spr(m->marble[t[0]], m->x, m->fr[k][0]);
+            an_spr(m->bag, m->bag_x, m->bag_y);
+            dupdate();
+        }
+        an_at(m->end_ms);
+        break;
+    }
+    case A_SPIN: {
+        /* (measured: from section 1's middle a turn and more clockwise, about 10 degrees a frame, then
+           five of 5 degrees to 5 degrees short of the result's middle; its last frame stays 0.6 s) */
+        int n = run_su.sections;
+        double w = 360.0 / n, start = w / 2, rot = 355 + w * (t[0] - 1);
+        int k = (int)((rot - 25) / 10), f0 = psa_spin.first[n - 2], j;
+        for(j = 0; j <= k + 5; j++) {
+            an_frame(f0 + j * 41 / 4);
+            an_spin(j <= k ? start + (rot - 25) * j / k : start + rot - 25 + 5 * (j - k));
+            dupdate();
+        }
+        an_at(f0 + (j - 1) * 41 / 4 + 600);
+        break;
+    }
+    case A_RANDOM: {
+        /* (measured: each box from its number less 11 up to it, a half-way frame between two (the new one
+           coming down from above), the first from the number itself; slower the more numbers) */
+        int K = run_su.nums, span = run_su.end - run_su.start + 1;
+        psa_rand_t const *r = &psa_rand;
+        int16_t const *p = r->panel[K - 1];
+        /* (the half-way frames shorter than the whole ones by d ms; one-digit numbers a little faster) */
+        int d = K > 4 ? 20 : 5 * (K - 1), quick = run_su.end < 10 ? 8 * (K - 1) : 0;
+        int first = r->first[K - 1], last = r->last[K - 1] - quick, two = 2 * (last - first) + d;
+        for(int j = 0; j < 24; j++) {
+            an_frame(first + (two * j / 23 - (j & 1) * d) / 2);
+            an_spr(p[0], p[1], p[2]);
+            for(int i = 0; i < K; i++) {
+                int x0 = 193 - 25 * K + 50 * i;
+                int w = run_su.start + ((t[i] - run_su.start - 11 + j / 2) % span + span) % span;
+                if(j & 1) an_num(x0, w, 0);
+                else {
+                    int old = j ? run_su.start + ((w - run_su.start - 1) % span + span) % span : t[i];
+                    an_num(x0, w, -12);
+                    an_num(x0, old, 12);
+                }
+            }
+            dupdate();
+        }
+        an_at(r->end[K - 1] - quick);
+        break;
+    }
+    case A_CARD: {
+        psa_card_t const *c = &psa_card;
+        an_puts(c->fr, c->face_ms);
+        an_frame(c->face_ms);
+        an_spr(c->back[0], c->back[1], c->back[2]);
+        int x = c->blank[1], y = c->blank[2], r = card_r(t[0]), s = card_s(t[0]);
+        int ink = s == 0 || s == 3 ? RED : OS_BLACK;
+        int16_t const *rk = c->rank[r], *sk = c->suit[s];
+        an_spr(c->blank[0], x, y);
+        an_ink(rk[0], x + rk[1] - psa_spr[rk[0]].w + 1, y + rk[2], ink);
+        an_ink(rk[0], x + rk[3], y + rk[4], ink);
+        an_ink(sk[0], x + sk[1], y + sk[2], ink);
+        an_ink(sk[0], x + sk[3], y + sk[4], ink);
+        dupdate();
+        an_at(c->end_ms);
+        break;
+    }
+    }
+    psa_close();
+}
+
+/* the run's start: the busy icon on what is on screen */
+static void run_start(bool again)
+{
+    an_t0 = box_at = cg_ms();
+    an_off = again ? 60 : 0;
+    run_keep = again && view == 0;
+    busy_phase = 0;
+    shown = ntrial;
+    if(!PS_WATCH()) return;
+    an_at(65);                  /* (the busy icon comes about 65 ms after the key: measured) */
+    busy_icon();
+    dupdate();
+}
+
+#define RUN_FULL_MS 50      /* (the simulator's clock: a frame of the table and the chart, as the OS's) */
+#define RUN_BOX_MS 3        /* (... and one of the count's box alone) */
+/* trial i of n done: its count, and the table and the chart at each refresh */
+static void run_step(int i, int n)
+{
+    static uint8_t const every[4] = { 1, 20, 50, 0 };
+    int e = every[run_su.refresh & 3];
+    bool refresh = e && i % e == 0;
+    uint32_t now = cg_ms();
+    if(i > 1 && (int)(now - busy_at) >= 900) { busy_phase++; busy_at = now; }
+    counted = i;
+    if(refresh) shown = ntrial;
+    /* (the first trial's frame is a whole one too: the panel goes; the busy icon turns 10 ms later
+       but after the coin and the dice, and the Result of one trial follows 20 ms after) */
+    if(refresh || i == 1) {
+        draw_result();
+        if(n > 1) draw_count(i);        /* (a run of one trial has no count: measured) */
+        dupdate();
+        box_at = now;
+        int wait = n == 1 ? 20 : RUN_FULL_MS;
+        if(i == 1) {
+            int late = run_act == A_COIN || run_act == A_DICE ? 0 : 10;
+            if(late) PS_WAIT(late);
+            busy_phase++; busy_at = cg_ms();
+            busy_icon();
+            dupdate();
+            if(n > 1) wait -= late;
+        }
+        PS_WAIT(wait);
+    }
+    else {
+        draw_count(i);
+        busy_icon();
+        /* (the box alone: on the calculator at most every 20 ms) */
+        if(i == n || (int)(now - box_at) >= 20 || PS_WATCH()) { dupdate(); box_at = now; }
+        PS_WAIT(RUN_BOX_MS);
+    }
+    PS_AT(i);
 }
 
 static bool ask_clear(void (*behind)(void))
@@ -1304,7 +1689,7 @@ static void result_tools(void)
     case T_MORE: {
         int32_t v = 1;
         panel_behind = draw_result;
-        if(number_panel("Number of Trials", 1, 999, 3, &v, -1)) simulate((int)v);
+        if(number_panel("Number of Trials", 1, 999, 3, &v, -1)) simulate((int)v, true);
         break;
     }
     case T_DISPLAY: {
@@ -1349,7 +1734,7 @@ static void list_tab(void)
 static void execute(void)
 {
     clear_results();
-    simulate(su[act].trials);
+    simulate(su[act].trials, false);
     tab = 2;
 }
 
@@ -1391,7 +1776,7 @@ static void result_tab(void)
             else if(k == K_BACK || k == K_AC) trace = -1;
             continue;
         }
-        if((k == K_OK || k == K_EXE) && view == 0) simulate(run_su.trials);
+        if((k == K_OK || k == K_EXE) && view == 0) simulate(run_su.trials, true);
         else if(k == K_UP && view != 2) { if(ttop > 0) ttop--; }
         else if(k == K_DOWN && view != 2) { if(ttop + 5 < ntrial) ttop++; }
         else if(k == K_LEFT && view != 1) { if(cleft > 0) cleft--; }
