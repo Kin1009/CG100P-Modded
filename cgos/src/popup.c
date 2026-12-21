@@ -117,15 +117,13 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
 void popup_dim(void)
 {
     m2_blink_drop();            /* INP2: nothing blinks behind a popup */
-    theme_sel_drop();           /* THEME1: nor is a row behind it lit */
-    theme_dim_untag();          /* V103THEME: ... not even one lit in an earlier frame (popup_keep_under) */
-    uint16_t dot = theme_dim_colour();
+    if(theme_cur) { theme_popup_dim(); return; }    /* (what is lit behind it stays lit, dimmed: V110POLISH) */
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
     for(int y = 24; y < FR_H; y++) {
         uint16_t *row = gint_vram + DWIDTH * (FR_Y + y) + FR_X;
         for(int x = y & 1; x < FR_W; x += 2)
-            row[x] = dot;
+            row[x] = OS_BLACK;
     }
 }
 

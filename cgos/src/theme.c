@@ -280,6 +280,10 @@ static uint16_t fb_grad[2][DWIDTH];   /* (V103THEME2: two rows of the dither) */
 static int16_t fb_cx, fb_cy, fb_cw, fb_ch;
 static int fb_grad_w;
 
+#include <string.h>
+#ifndef M2_HOST
+#include <gint/kmalloc.h>
+#endif
 /* V103THEME2: the smooth dimming (dim_row, below) */
 static bool row_dim;
 static uint16_t dim_c;                  /* the palette's dim colour (theme_set) */
@@ -297,11 +301,12 @@ static int popn;
 /* V103THEME: the black page's box (blkr, blk_on: theme_black_page; os_clear forgets it) */
 static int16_t blkr[4];
 static bool blk_on;
-/* V103THEME: each row's first lit column (set as a lit box is tagged, forgotten with the tags by os_clear
-   and popup_dim; LIT_NONE: none): only the 3 columns either side of it are looked at for a lit box's blended
-   edge (map_span), so the greys of text and icons elsewhere cost what they did */
-static int16_t lit_x0[DHEIGHT];
-#define LIT_NONE 0x7fff
+/* V103THEME: the rows with a lit box in them (set as it is tagged, forgotten with the tags by os_clear): only on
+   those is a grey next to a lit pixel looked for (map_span: a lit box's blended edge), so the greys of text and
+   icons elsewhere cost what they did. (V110POLISH: it was the row's first lit column, kept while HOME moves the
+   lit tile without clearing the screen: right of an earlier tile the lit tile's corner greys were the page's,
+   light pixels in a dark theme) */
+static bool lit_on[DHEIGHT];
 
 static bool contrast_at_least(uint16_t a, uint16_t b, int num10);
 static int lin_tab(int v8);
@@ -495,7 +500,7 @@ void theme_set(int t)
     fb_cw = 0;
     blk_on = false;
     popn = 0;
-    for(int y = 0; y < DHEIGHT; y++) lit_x0[y] = LIT_NONE;
+    for(int y = 0; y < DHEIGHT; y++) lit_on[y] = false;
     fb_grad_w = 0;          /* FEMBOY: the gradient is worked out at the next frame (fb_frame) */
     { fbx_t const *e = &fbx[palettes[theme_cur].extras]; fb_heart_c = C8(e->heart); fb_cursor_c = C8(e->cursor); }
     theme_dirty(0, DHEIGHT - 1);
@@ -666,17 +671,6 @@ static inline bool in_spans(int (*ps)[2], int np, int j)
 /* (V103THEME2: theme_blue_sel's bar, till the screen is cleared: under a popup it is Casio's blue again) */
 static int16_t bluer[4] = { -1, -1, -1, -1 };
 
-void theme_dim_untag(void)
-{
-    if(!theme_cur) return;
-    theme_blue_untag();
-    for(int i = 0; i < DWIDTH * DHEIGHT; i++) {
-        uint16_t c = gint_vram[i];
-        if(c == TH_T_SEL) gint_vram[i] = 0x0000;
-        else if(c == TH_T_SEL_INK) gint_vram[i] = 0xffff;
-    }
-}
-
 void theme_blue_untag(void)
 {
     for(int y = bluer[1]; y >= 0 && y <= bluer[3]; y++) {
@@ -704,7 +698,7 @@ void theme_blue_sel(int x0, int y0, int x1, int y1)
             if(r[x] == 0x001f) r[x] = TH_T_SEL;
             else if(r[x] == 0xffff) r[x] = TH_T_SEL_INK;
         }
-        if(x0 < lit_x0[y]) lit_x0[y] = x0;
+        lit_on[y] = true;
     }
     bluer[0] = (int16_t)x0; bluer[1] = (int16_t)y0; bluer[2] = (int16_t)x1; bluer[3] = (int16_t)y1;
 }
@@ -756,7 +750,7 @@ void theme_sel_drop(void)
     rawn = 0;
     popn = 0;
     no_tabs = false;
-    for(int y = 0; y < DHEIGHT; y++) lit_x0[y] = LIT_NONE;
+    for(int y = 0; y < DHEIGHT; y++) lit_on[y] = false;
 }
 
 /* THEME2: a lit row or cell no screen told us about (theme_sel_rect): Casio draws
@@ -768,14 +762,65 @@ void theme_sel_drop(void)
    none), the box grows down while its two edge columns stay black and at least
    half of it is */
 static inline bool dark_px(uint16_t c) { return c == 0x0000 || c == TH_T_SEL; }
-/* half of row y's [x0, x1] dark, and both its ends */
-static bool box_row(int y, int x0, int x1)
+static inline bool sel_dark(uint16_t c) { return c == TH_T_SEL; }
+/* row y's [x0, x1] is a lit box's: a quarter of it dark, and the three columns at both its ends (V110POLISH: it was
+   half and one column: a button's row through a wide word, "Display Table", ended the box half way down it);
+   half: at least half of it dark */
+static bool box_row(int y, int x0, int x1, bool *half)
 {
     uint16_t const *r = gint_vram + DWIDTH * y;
-    if(!dark_px(r[x0]) || !dark_px(r[x1])) return false;
+    for(int k = 0; k < 3; k++) if(!dark_px(r[x0 + k]) || !dark_px(r[x1 - k])) return false;
     int d = 0;
     for(int x = x0; x <= x1; x++) d += dark_px(r[x]);
-    return 2 * d >= x1 - x0 + 1;
+    *half = 2 * d >= x1 - x0 + 1;
+    return 4 * d >= x1 - x0 + 1;
+}
+/* black and white of row y's [x0, x1] tagged as a lit box's */
+static bool tag_run(int y, int x0, int x1)
+{
+    uint16_t *r = gint_vram + DWIDTH * y;
+    bool any = false;
+    for(int x = x0; x <= x1; x++) {
+        if(r[x] == 0x0000) { r[x] = TH_T_SEL; any = true; }
+        else if(r[x] == 0xffff) { r[x] = TH_T_SEL_INK; any = true; }
+    }
+    lit_on[y] = true;
+    return any;
+}
+/* V110POLISH: a lit box's whole shape. The box a screen names (theme_sel_rect) or find_lit finds is a rectangle; what
+   Casio draws has rounded ends, or is a column or two wider: that black stayed the ink, a light line or corner
+   dots round the lit row in a dark theme (Exit CG100+'s OK, Draw Graph, Execute). Each of its rows is followed
+   out sideways while it is black (up to GROW columns, and only where the black ends there), then the rows above and
+   below that are its rounded top and bottom: black from end to end, inside the box's columns and those. */
+#define GROW 12
+static void lit_grow(int x0, int y0, int x1, int y1, uint8_t *tagged)
+{
+    int fx0 = FR_X, fx1 = FR_X + FR_W - 1;
+    if(x1 - x0 < 8) return;
+    for(int y = y0; y <= y1; y++) {
+        uint16_t const *r = gint_vram + DWIDTH * y;
+        int a = x0, b = x1;
+        if(sel_dark(r[x0])) while(a > fx0 && x0 - a <= GROW && r[a - 1] == 0x0000) a--;
+        if(sel_dark(r[x1])) while(b < fx1 && b - x1 <= GROW && r[b + 1] == 0x0000) b++;
+        bool any = false;
+        if(a < x0 && x0 - a <= GROW) any |= tag_run(y, a, x0 - 1);
+        if(b > x1 && b - x1 <= GROW) any |= tag_run(y, x1 + 1, b);
+        if(any && tagged) tagged[y] = 1;
+    }
+    for(int dir = -1; dir <= 1; dir += 2)
+        for(int k = 1, y = (dir < 0 ? y0 : y1) + dir; k <= 5 && y >= FR_Y && y < FR_Y + FR_H; k++, y += dir) {
+            if(theme_bar_row(y) && !in_pop(x0, y)) break;
+            uint16_t const *r = gint_vram + DWIDTH * y;
+            int l = x0 - GROW < fx0 ? fx0 : x0 - GROW, e = x1 + GROW > fx1 ? fx1 : x1 + GROW;
+            int m = (x0 + x1) >> 1;
+            if(r[m] != 0x0000) break;
+            int a = m, b = m;
+            while(a > l && r[a - 1] == 0x0000) a--;
+            while(b < e && r[b + 1] == 0x0000) b++;
+            /* (a longer line, a table's rule or a bar, is not its edge) */
+            if((a > fx0 && r[a - 1] == 0x0000) || (b < fx1 && r[b + 1] == 0x0000) || 2 * (b - a + 1) < x1 - x0 + 1) break;
+            if(tag_run(y, a, b) && tagged) tagged[y] = 1;
+        }
 }
 /* (only rows with dirty[y] set are looked at, NULL: all; a box found from one is
    followed up and down past them, so a box whose text alone changed is whole;
@@ -798,21 +843,14 @@ static void find_lit(uint8_t const *dirty, uint8_t *tagged)
             x = e;
         }
         if(bx1 - bx0 + 1 < 48) { y++; continue; }
-        int top = y, h = 1;
-        while(dirty && top > y0 && y - top < 52 && box_row(top - 1, bx0, bx1)) top--;
+        int top = y, h = 1, halves = 1;
+        bool half;
+        while(dirty && top > y0 && y - top < 52 && box_row(top - 1, bx0, bx1, &half)) { top--; halves += half; }
         h += y - top;
-        while(top + h <= y1 && h < 52 && box_row(top + h, bx0, bx1)) h++;
-        if(h < 12) { y++; continue; }
-        for(int yy = top; yy < top + h; yy++) {
-            uint16_t *r = gint_vram + DWIDTH * yy;
-            bool any = false;
-            for(int x = bx0; x <= bx1; x++) {
-                if(r[x] == 0x0000) { r[x] = TH_T_SEL; any = true; }
-                else if(r[x] == 0xffff) { r[x] = TH_T_SEL_INK; any = true; }
-            }
-            if(any && tagged) tagged[yy] = 1;
-            if(any && bx0 < lit_x0[yy]) lit_x0[yy] = bx0;
-        }
+        while(top + h <= y1 && h < 52 && box_row(top + h, bx0, bx1, &half)) { h++; halves += half; }
+        if(h < 12 || 2 * halves < h) { y++; continue; }
+        for(int yy = top; yy < top + h; yy++) if(tag_run(yy, bx0, bx1) && tagged) tagged[yy] = 1;
+        lit_grow(bx0, top, bx1, top + h - 1, tagged);
         y = top + h;
     }
 }
@@ -831,12 +869,13 @@ static void frame_bars(int *nselp)
 {
     for(int i = 0; i < seln; i++)
         for(int y = selr[i][1]; y <= selr[i][3]; y++) {
-            uint16_t *row = gint_vram + DWIDTH * y;
-            if(selr[i][0] < lit_x0[y]) lit_x0[y] = selr[i][0];
-            for(int x = selr[i][0]; x <= selr[i][2]; x++) {
-                if(row[x] == 0x0000) row[x] = TH_T_SEL;
-                else if(row[x] == 0xffff) row[x] = TH_T_SEL_INK;
-            }
+            /* V110POLISH: from its first black pixel to its last: a named box a little wider than the drawn one
+               takes none of the page (its white was the lit row's text colour: a light corner dot) */
+            uint16_t const *row = gint_vram + DWIDTH * y;
+            int a = selr[i][0], b = selr[i][2];
+            while(a <= b && !dark_px(row[a])) a++;
+            while(b > a && !dark_px(row[b])) b--;
+            if(a <= b) tag_run(y, a, b);
         }
     int nsel = seln;
     seln = 0;
@@ -907,7 +946,54 @@ static void frame_bars(int *nselp)
         }
     }
     else { bar1_y0 = 1 << 20; bar1_y1 = -1; }
+    for(int i = 0; i < nsel; i++) lit_grow(selr[i][0], selr[i][1], selr[i][2], selr[i][3], NULL);
     *nselp = nsel;
+}
+
+/* V110POLISH: the screen behind a popup. Casio lays a checkerboard of black dots over it (popup_dim). In a theme
+   the dots mark the dimmed screen, and each was shown with the colour of the pixel next to it: every other
+   pixel of the text behind was a copy, so it looked fuzzy (Sayer, 21 Dec: "going into a menu like Catalog
+   makes the background stuff look fuzzy"). Now the pixels under the dots are kept here, and theme_row shows the
+   screen itself, whole and sharp, every pixel dimmed alike. DWIDTH / 2 of them a row (88,704 B, from the loader's
+   free RAM at the first popup in a theme; no room: the dots take their neighbours' colours as before).
+   What is lit behind it stays lit, dimmed (its tags were undone: a black row, the theme's light ink). */
+static uint16_t *under;
+static bool under_tried;
+static bool get_under(void)
+{
+    if(under_tried) return under;
+    under_tried = true;
+#ifdef M2_HOST
+    static uint16_t buf[DWIDTH / 2 * DHEIGHT];
+    under = buf;
+#else
+    if(kmalloc_get_arena("_ld1")) under = kmalloc(DWIDTH / 2 * DHEIGHT * 2, "_ld1");
+    if(!under) under = kmalloc(DWIDTH / 2 * DHEIGHT * 2, NULL);
+#endif
+    if(under) memset(under, 0, DWIDTH / 2 * DHEIGHT * 2);
+    return under;
+}
+__attribute__((optimize("O2")))
+void theme_popup_dim(void)
+{
+    int nsel;
+    frame_bars(&nsel);          /* the lit rows drawn and not shown yet, and the bars they are told from */
+    find_lit(NULL, NULL);
+    seln = rawn = popn = 0;
+    no_tabs = false;
+    bool keep = get_under();
+    for(int y = 24; y < FR_H; y++) {
+        uint16_t *row = gint_vram + DWIDTH * (FR_Y + y);
+        uint16_t *u = under + DWIDTH / 2 * (FR_Y + y);
+        bool ch = false;
+        for(int x = FR_X + (y & 1); x < FR_X + FR_W; x += 2) {
+            uint16_t c = row[x];
+            if(c == TH_T_DIM) continue;         /* (dimmed already, under another popup) */
+            if(keep && u[x >> 1] != c) { u[x >> 1] = c; ch = true; }
+            row[x] = TH_T_DIM;
+        }
+        if(ch) row_ok[FR_Y + y] = false;        /* (its dots are the same, what is under them is not) */
+    }
 }
 
 bool theme_bar_row(int y)
@@ -1169,10 +1255,9 @@ TH_INL bool greyish(uint16_t c)
 
 /* V103THEME2: the screen behind a popup, dimmed smoothly. Casio dims it with a checkerboard of
    black dots (popup_dim); a theme showed them as its dim colour's dots, a busy pattern on a light page
-   (Femboy's plum on pink). Now each dot and the pixel it pairs with both take that pixel's colour
-   half-way to the dim colour in linear light: what the checkerboard averages to, as one calm tint.
-   map_span skips the dots (row_dim: the row has some), dim_row gives them and their pairs the tint;
-   a popup's own panel (theme_popup_rect) is never tinted. */
+   (Femboy's plum on pink). Now each pixel of the dimmed screen takes its colour half-way to the dim colour in
+   linear light: what the checkerboard averages to, as one calm tint. V110POLISH: undot gives a row with dots its
+   own pixels back and finds its dimmed stretches; they are mapped like any row's, then dimmed. */
 /* (dim_c's blend is channel by channel: a table for each, 32 + 64 + 32 levels, filled at the first
    dimmed row after theme_set; no colour cache to miss) */
 static uint8_t dtab[128];
@@ -1196,77 +1281,72 @@ TH_INL uint16_t dim_of(uint16_t v)
 {
     return (uint16_t)((dtab[v >> 11] << 11) | (dtab[32 + ((v >> 5) & 63)] << 5) | dtab[96 + (v & 31)]);
 }
-/* (where map_span found no dot between two dots of a row: a popup's panel, which dim_row then
-   steps over instead of looking at each pixel of it for the next dot) */
-#define DGAP_MAX 8
-static int16_t dgap[DGAP_MAX][2];
-static int dgapn, dnd;                  /* (dnd: the next dot, two after the last; on through the row's spans) */
-/* (a dot above or below VRAM's (x, y): the dimmed screen, not a popup's panel; read from VRAM itself,
-   past any cache, and only for a pixel with a dot on one side alone: the edge of a panel) */
-static bool vdot(int x, int y)
+/* The row s as it was under the dots, in o, and its dimmed stretches (dsp). A dot is dimmed, so is a pixel with a
+   dot on both sides. With a dot on one side alone it is next to a popup's panel, or the panel's own edge: the
+   screen has three dots about it, the panel's straight side one; with two (a rounded corner, inside or outside) it
+   is the panel's if it is black and goes on in black away from the dots, as a frame does */
+#define DSP_MAX 16
+static int16_t dsp[DSP_MAX][2];
+static int dspn;
+static bool edge_dimmed(uint16_t c, int x, int y, bool l)
 {
     uint16_t const *v = gint_vram + DWIDTH * y + x;
-    return (y > 0 && v[-DWIDTH] == TH_T_DIM) || (y < DHEIGHT - 1 && v[DWIDTH] == TH_T_DIM);
+    bool u = y > 0 && v[-DWIDTH] == TH_T_DIM, d = y < DHEIGHT - 1 && v[DWIDTH] == TH_T_DIM;
+    if(!u && !d) return false;
+    if(u && d) return true;
+    if(c != 0x0000) return true;
+    return !((l ? v[1] : v[-1]) == 0x0000 || (u ? v[DWIDTH] : v[-DWIDTH]) == 0x0000);
 }
 __attribute__((optimize("O2")))
-static void dim_row(uint16_t *dst, uint16_t const *src, int a, int b, int x0, int y)
+static void undot(uint16_t *o, uint16_t const *s, int a, int b, int x0, int y)
+{
+    uint16_t const *u = under ? under + DWIDTH / 2 * y : NULL;
+    int st = -1;                        /* the stretch being followed */
+    dspn = 0;
+    for(int i = a; i < b; i++) {
+        uint16_t c = s[i];
+        bool dim;
+        if(c == TH_T_DIM) {
+            dim = true;
+            c = u ? u[(x0 + i) >> 1] : i + 1 < b && s[i + 1] != TH_T_DIM ? s[i + 1]
+                : i > a && s[i - 1] != TH_T_DIM ? s[i - 1] : 0xffff;
+        }
+        else {
+            bool l = x0 + i <= FR_X || s[i - 1] == TH_T_DIM, r = x0 + i >= FR_X + FR_W - 1 || s[i + 1] == TH_T_DIM;
+            dim = l && r ? (x0 + i > FR_X && s[i - 1] == TH_T_DIM) || (x0 + i < FR_X + FR_W - 1 && s[i + 1] == TH_T_DIM)
+                : l || r ? edge_dimmed(c, x0 + i, y, l) : false;
+        }
+        o[i] = c;
+        if(dim) { if(st < 0) st = i; }
+        else if(st >= 0) {
+            if(dspn < DSP_MAX) { dsp[dspn][0] = (int16_t)st; dsp[dspn][1] = (int16_t)i; dspn++; }
+            st = -1;
+        }
+    }
+    if(st >= 0 && dspn < DSP_MAX) { dsp[dspn][0] = (int16_t)st; dsp[dspn][1] = (int16_t)b; dspn++; }
+}
+__attribute__((optimize("O2")))
+static void dim_row(uint16_t *dst)
 {
     if(!dtab_ok) dtab_fill();
-    uint16_t lv = palettes[theme_cur].bg, ld = dim_of(lv), dbg = ld;    /* (the last colour dimmed: most of a row is one) */
-    bool pd = false;                    /* the pixel before is dimmed (a dot or a pixel of the dimmed screen) */
-    for(int i = a; i < b; ) {
-        if(src[i] == TH_T_DIM) {
-            /* (most of the row: a dot, the pixel after it, a dot: both that pixel's colour, dimmed) */
-            if(i + 1 < b && src[i + 1] != TH_T_DIM && (i + 2 >= b || src[i + 2] == TH_T_DIM)) {
-                uint16_t const *s = src + i, *se = src + b - 2;
-                uint16_t *d = dst + i;
-                do {
-                    uint16_t v = d[1];
-                    if(v != lv) { lv = v; ld = dim_of(v); }
-                    d[0] = d[1] = ld;
-                    s += 2; d += 2;
-                } while(s < se && s[0] == TH_T_DIM && s[1] != TH_T_DIM && s[2] == TH_T_DIM);
-                i = s - src; pd = true;
-                continue;
-            }
-            dst[i] = pd ? dst[i - 1] : dbg;
-            i++; pd = true;
-            continue;
-        }
-        /* a pixel no dot pairs with: the row's first, or beside a panel: dimmed with a dot one side and
-           the frame's edge, or a dot above or below, the other. (A popup's panel: no dot after the pixel
-           before it, so straight on to the last pixel before the next dot) */
-        bool l = i > a && src[i - 1] == TH_T_DIM;
-        if(!l) {
-            int j = i;
-            for(int k = 0; k < dgapn; k++)
-                if(dgap[k][0] < i && i < dgap[k][1]) { j = dgap[k][1] - 1; break; }
-            while(j + 1 < b && src[j + 1] != TH_T_DIM) j++;
-            if(j > i) { i = j; pd = false; }
-        }
-        bool r = i + 1 < b && src[i + 1] == TH_T_DIM;
-        l = i > a && src[i - 1] == TH_T_DIM;
-        bool on = (l && (r || i + 1 == b)) || (r && i == a) || ((l || r) && vdot(x0 + i, y));
-        if(on) {
+    uint16_t lv = palettes[theme_cur].bg, ld = dim_of(lv);      /* (the last colour dimmed: most of a row is one) */
+    for(int k = 0; k < dspn; k++)
+        for(int i = dsp[k][0]; i < dsp[k][1]; i++) {
             uint16_t v = dst[i];
             if(v != lv) { lv = v; ld = dim_of(v); }
             dst[i] = ld;
         }
-        pd = on;
-        i++;
-    }
 }
 
 /* One stretch of a row on one surface (bar: 0 the page, 1 a bar, TH_ON_TAB the
    active tab): each colour through the cache; two equal pixels in a row
    (most of a frame) are one 32-bit read and one write */
 __attribute__((optimize("O2")))
-static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, bool wide, int ex)
+static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, bool wide, bool lit)
 {
     uint16_t last = (uint16_t)~src[i], val = 0;
     uint32_t last2 = ((uint32_t)last << 16) | last, val2 = 0;     /* (no pair is two of a colour not its first's) */
     int on = bar;
-    int nd = dnd;                       /* (V103THEME2's dgap) */
     while(i < e) {
         if(wide && !(i & 1) && i + 1 < e && *(u32a const *)(src + i) == last2) {
             /* a run of pairs: one compare and one write each */
@@ -1282,12 +1362,7 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
                white: one test passes every other colour on, as cheap as before the black page) */
             bool other = (uint16_t)(c + 0x0200) >= 0x0300;
             if(!other) {
-                if(c == TH_T_DIM) {
-                    row_dim = true;
-                    if(__builtin_expect(i > nd, 0) && dgapn < DGAP_MAX) { dgap[dgapn][0] = (int16_t)(nd - 2); dgap[dgapn][1] = (int16_t)i; dgapn++; }
-                    nd = i + 2; i++;
-                    continue;
-                }  /* V103THEME2: a popup's dot: dim_row gives it its colour */
+                if(c == TH_T_DIM) { row_dim = true; i++; continue; }   /* V103THEME2: a popup's dot: theme_row does the row again without them */
                 if(c == 0x0000 || c == 0xffff) on = m = bar;
                 else if(c == TH_T_SEL || c == TH_T_SEL_INK) on = m = TH_ON_SEL;
                 else if(c == TH_T_BLK || c == TH_T_BLK_INK) on = m = TH_ON_BLACK;     /* V103THEME */
@@ -1302,7 +1377,7 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
                 while(j < e && !plain_px(src[j])) j++;
                 if(j < e && !sel_px(src[j])) m = !bar && j - i <= 3 && greyish(c) ? TH_ON_EDGE : bar;
             }
-            else if((unsigned)(i - ex + 3) < 7u && !bar && on == bar && greyish(c)) {
+            else if(lit && !bar && on == bar && greyish(c)) {
                 /* V103THEME: a grey of up to 3 columns on the page just before a lit box: its blended edge */
                 int j = i + 1;
                 while(j < e && j - i <= 3 && !plain_px(src[j])) j++;
@@ -1314,7 +1389,6 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
         }
         dst[i++] = val;
     }
-    dnd = nd;
 }
 
 /* the stretches of a row: [x0, x1) with a surface; -1 = a preview area, copied as it is */
@@ -1357,8 +1431,16 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
     for(int i = b; i < n; i++) dst[i] = p->bezel;
     if(a >= b) return;
     int bar = y <= bar0_y1 || (y >= bar1_y0 && y <= bar1_y1);
+    /* V110POLISH: a row of a dimmed screen: its dots start at its first or second column (else map_span finds one) */
+    static uint16_t line[DWIDTH] __attribute__((aligned(4)));
     seg_t s[SEG_MAX];
-    int ns = 1;
+    int ns;
+    bool dim = false;
+    row_dim = src[a] == TH_T_DIM || (a + 1 < b && src[a + 1] == TH_T_DIM);
+again:
+    ns = 1;
+    dspn = 0;
+    if(row_dim) { undot(line, src, a, b, x0, y); src = line; dim = true; row_dim = false; }
     s[0] = (seg_t){ (int16_t)a, (int16_t)b, (int8_t)bar };
     /* THEME2: the active tab: between this row's first and last white columns
        about the tab's top (its slanted edge is a few columns wider) */
@@ -1370,18 +1452,26 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
     if(blkrow && !bar) ns = seg_paint(s, ns, blkr[0] - x0, blkr[2] + 1 - x0, TH_ON_BLACK);
     if(bar || blkrow)
         for(int k = 0; k < popn; k++)
-            if(y >= popr[k][1] && y <= popr[k][3])
-                ns = seg_paint(s, ns, popr[k][0] - x0, popr[k][2] + 1 - x0, 0);
+            if(y >= popr[k][1] && y <= popr[k][3]) {
+                /* (V110POLISH: not outside its rounded corners, where the dimmed bar shows) */
+                int c = popr[k][0] - x0, pe = popr[k][2] + 1 - x0;
+                for(int j = 0; j < dspn && c < pe; j++) {
+                    if(dsp[j][1] <= c) continue;
+                    if(dsp[j][0] > c) ns = seg_paint(s, ns, c, dsp[j][0] < pe ? dsp[j][0] : pe, 0);
+                    c = dsp[j][1];
+                }
+                if(c < pe) ns = seg_paint(s, ns, c, pe, 0);
+            }
     for(int k = 0; k < rawn; k++)
         if(y >= rawr[k][1] && y <= rawr[k][3])
             ns = seg_paint(s, ns, rawr[k][0] - x0, rawr[k][2] + 1 - x0, -1);
     bool wide = !(((uintptr_t)src | (uintptr_t)dst) & 3);
-    dnd = 1 << 30;
     for(int k = 0; k < ns; k++) {
         int i = s[k].a < a ? a : s[k].a, e = s[k].b > b ? b : s[k].b;
         if(i >= e) continue;
-        if(s[k].m < 0) { for(; i < e; i++) dst[i] = src[i]; dnd = 1 << 30; continue; }
-        map_span(dst, src, i, e, s[k].m, wide, lit_x0[y] == LIT_NONE ? -100 : lit_x0[y] - x0);
+        if(s[k].m < 0) { for(; i < e; i++) dst[i] = src[i]; continue; }
+        map_span(dst, src, i, e, s[k].m, wide, lit_on[y]);
+        if(row_dim) goto again;
         /* FEMBOY: the bars are a gradient (where they are black: their own colour). V103THEME2:
            dithered (fb_grad's two rows), and what else is on the bar (an icon's shades, a dimmed dot)
            moves with it as far as it is dark, so nothing on it is a patch of the bar's middle colour */
@@ -1397,14 +1487,14 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
                 }
                 uint16_t c = src[i];
                 if(c == 0x0000) dst[i] = g[x0 + i];
-                else if(c != 0xffff && c != TH_T_DIM) dst[i] = grad_shift(dst[i], c, g[x0 + i], p->bar);
+                else if(c != 0xffff) dst[i] = grad_shift(dst[i], c, g[x0 + i], p->bar);
             }
         }
         /* V103THEME: a bar the page's colour (OLED) gets a thin rule on its edge next to the page */
         if(s[k].m == 1 && bar_rule && (y == bar0_y1 || y == bar1_y0))
             for(i = s[k].a < a ? a : s[k].a; i < e; i++) if(src[i] == 0x0000) dst[i] = bar_rule;
     }
-    if(row_dim) { row_dim = false; dim_row(dst, src, a, b, x0, y); dgapn = 0; }
+    if(dim) dim_row(dst);
     if(p->extras) fb_row(dst, src, x0, y, a, b);
 }
 
