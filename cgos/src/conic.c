@@ -65,7 +65,7 @@ static int nforms(int t) { return t == CN_CART ? 9 : t == CN_POLAR ? 15 : 6; }
 
 static uint8_t *art;                   /* inflated: the cells, then the masks */
 
-static bool art_open(void)
+bool conic_open(void)
 {
     if(art) return true;
     art = malloc(conic_rawlen);
@@ -73,7 +73,7 @@ static bool art_open(void)
     if(zinflate(art, conic_rawlen, conic_z, conic_zlen) != conic_rawlen) { free(art); art = NULL; return false; }
     return true;
 }
-static void art_close(void) { free(art); art = NULL; }
+void conic_close(void) { free(art); art = NULL; }
 
 static void px(int x, int y, uint16_t c)
 {
@@ -125,6 +125,29 @@ void conic_tabs(int lit)
 {
     bar(0, at_bottom(193), FR_W - 1, at_bottom(215), OS_WHITE);
     conic_mask(CM_TAB0 + lit, 0, at_bottom(193) - 193, OS_BLACK);
+}
+
+/* V110DYNA: a two-tab bar in the same shapes (0: the first tab, no arrow at its left), other names on it */
+void conic_tabs2(int lit, char const *a, char const *b)
+{
+    int y = at_bottom(193);
+    conic_tabs(lit);
+    if(!a) return;
+    bar(30, y + 2, 170, y + 19, OS_WHITE);
+    bar(212, y + 2, 340, y + 19, OS_BLACK);
+    os_text(FR_X + 108 - os_text_width(OSF_MENU, a) / 2, FR_Y + y + 2, OSF_MENU, OS_BLACK, a);
+    os_text(FR_X + 274 - os_text_width(OSF_MENU, b) / 2, FR_Y + y + 2, OSF_MENU, OS_WHITE, b);
+}
+
+/* a button of the OS's (measured: Execute, Confirm): w wide, 23 rows, lit black */
+void conic_pill(int x, int y, int w, char const *t, bool lit)
+{
+    static uint8_t const in[12] = { 8, 6, 4, 3, 2, 2, 1, 1, 0, 0, 0, 0 };
+    for(int r = 0; r < 23; r++) {
+        int k = r < 12 ? r : 22 - r, a = x + in[k], z = x + w - 1 - in[k], n = k > 0 && k < 5 ? 2 : 1;
+        for(int i = a; i <= z; i++) px(i, y + r, lit || !k || i < a + n || i > z - n ? OS_BLACK : OS_WHITE);
+    }
+    put(x + (w - os_text_width(OSF_MENU, t)) / 2, y + 4, OSF_MENU, lit ? OS_WHITE : OS_BLACK, t);
 }
 
 /* the status bar (measured: Graph&Table's without its list mark) */
@@ -182,8 +205,8 @@ static void draw_list(void)
 //--- Setup ----------------------------------------------------------------------------------
 
 static int s_edit = -1;                /* the row being typed in, or -1 */
-static expr_t const *s_e;
-static cursor_t const *s_c;
+expr_t const *conic_edit_e;           /* the value being typed, for the draw function */
+cursor_t const *conic_edit_c;
 
 #define ROW_Y(i) (72 + 24 * (i))
 #define VAL_X 18
@@ -207,7 +230,7 @@ static void value_text(double v, char *out, int size)
     snprintf(out, size, "%s", t);
 }
 /* a coefficient: under 0.01 or from 10^10 as 1.2345 x10^11, six characters and the power (measured) */
-static void value_draw(double v, int x, int y, uint16_t fg)
+void conic_value_draw(double v, int x, int y, uint16_t fg)
 {
     char t[24];
     if(v == 0 || (fabs(v) >= 0.01 && fabs(v) < 1e10)) { value_text(v, t, sizeof t); put(x, y, OSF_MATH, fg, t); return; }
@@ -250,8 +273,8 @@ static void draw_setup(void)
         char t[40];
         snprintf(t, sizeof t, "%c=", conic_forms[f].co[i]);
         int x = put(VAL_X, y, OSF_MATH, fg, t);
-        if(i == s_edit) m2_draw(s_e, x, y, s_c);
-        else value_draw(conic_co[f][i], x, y, fg);
+        if(i == s_edit) m2_draw(conic_edit_e, x, y, conic_edit_c);
+        else conic_value_draw(conic_co[f][i], x, y, fg);
         int hm = conic_hint_of[f][i];
         if(hm != 255 && i != s_edit) conic_mask(hm, at_right(241) - 241, y, fg);
         if(lit) conic_mask(CM_PENCIL, at_right(362) - 362, y - 72, OS_WHITE);
@@ -279,21 +302,21 @@ bool conic_valid(int f)
 }
 
 static void behind_setup(void) { draw_setup(); }
-static void behind_typing(void) { draw_setup(); }
 
 bool eq_types_something(int k);     /* equation.c: a key that types */
-/* Type into row i: first the key that started it, or -1 to edit the value there */
-static void edit_row(int i, int first)
+/* A coefficient typed in its row (Dyna Graph's too): first the key that started it, or -1 to edit the value
+   there; draw draws the tab; true: EXE stored *val */
+bool conic_edit(double *val, int first, void (*behind_typing)(void))
 {
-    int f = conic_form;
+    bool ok = false;
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    s_e = e; s_c = &c; s_edit = i;
+    conic_edit_e = e; conic_edit_c = &c;
     if(field_popup_key(first)) field_type(&c, first, behind_typing);
     else if(first >= 0) keypad_type(&c, first);
     else {
         value_t v = { 0 };
-        v.d = conic_co[f][i];
+        v.d = *val;
         if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, e);
         else {                /* (measured: every digit it has) */
             char t[32];
@@ -305,7 +328,7 @@ static void edit_row(int i, int first)
         c.pos = 0;            /* (measured: the cursor before the value) */
     }
     while(1) {
-        draw_setup();
+        behind_typing();
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) {
@@ -317,11 +340,8 @@ static void edit_row(int i, int first)
                 popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, behind_typing);
                 continue;
             }
-            conic_store(f, i, v);
-            live = false;
-            int n = conic_forms[f].n;
-            srow[f] = i + 1;
-            while(srow[f] < n && fixed_row(f, srow[f])) srow[f]++;
+            *val = v;
+            ok = true;
             break;
         }
         if(k == K_HOME) { conic_go_home = true; break; }
@@ -330,8 +350,21 @@ static void edit_row(int i, int first)
         if(k == K_UP || k == K_DOWN) continue;
         field_type(&c, k, behind_typing);
     }
-    s_edit = -1;
     m2_free(e);
+    return ok;
+}
+static void edit_row(int i, int first)
+{
+    int f = conic_form, n = conic_forms[f].n;
+    double v = conic_co[f][i];
+    s_edit = i;
+    if(conic_edit(&v, first, draw_setup)) {
+        conic_store(f, i, v);
+        live = false;
+        srow[f] = i + 1;
+        while(srow[f] < n && fixed_row(f, srow[f])) srow[f]++;
+    }
+    s_edit = -1;
 }
 
 //--- Tools and Settings ---------------------------------------------------------------------
@@ -520,7 +553,7 @@ os_next_t conic_run(void)
     if(!inited) init();
     vars_app_hook(cn_pack);
     conic_go_home = false;
-    if(!art_open()) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
+    if(!conic_open()) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
     while(!conic_go_home) {
         if(tab <= 1) list_tab();
         else if(tab == 2) setup_tab();
@@ -530,6 +563,6 @@ os_next_t conic_run(void)
             tab = conic_next_tab;
         }
     }
-    art_close();
+    conic_close();
     return GO_HOME;
 }

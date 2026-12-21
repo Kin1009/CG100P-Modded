@@ -894,6 +894,23 @@ static int find_letters(int *first)
     return graphs;
 }
 
+void gt_letter_swap(expr_t *e, int from, int to)     /* V110DYNA */
+{
+    for(int i = 0; i < e->n; i++) {
+        item_t *it = &e->it[i];
+        if(it->kind == IT_CHAR && it->code == from) it->code = to;
+        expr_t *sub[4] = { it->a, it->b, it->c, it->d };
+        for(int q = 0; q < 4; q++) if(sub[q]) gt_letter_swap(sub[q], from, to);
+    }
+}
+uint32_t gt_letter_set(int i)        /* V110DYNA */
+{
+    uint32_t own = 0;
+    letters(gt_fn[i].e, &own);
+    if(gt_fn[i].type == GT_PARAM && gt_fn[i].e2) letters(gt_fn[i].e2, &own);
+    return own;
+}
+
 bool gt_has_letters(int i)
 {
     uint32_t own = 0;
