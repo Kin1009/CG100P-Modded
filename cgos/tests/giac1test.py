@@ -272,16 +272,17 @@ sysp = 'TAN UP OK'
 check('level: with giac, "Advanced adds: giac commands" under Level', 'Advanced adds: giac commands' in drawn_sim(SIMG, sysp, SIM_APP='os'), '')
 check('level: without giac, no such line (System > CG100+ as before)', 'Advanced adds' not in drawn_sim(SIM, sysp, SIM_APP='os'), '')
 
-# 6. GIAC2: System > CG100+ > giac Digits: the digits of giac(...)'s decimals; the row only in Advanced with giac
+# 6. GIAC2: Calculate's Settings > giac Digits: the digits of giac(...)'s decimals; the row only in Advanced with giac
 o = answer(cas('giac(1/7.0)', SIM_ADVANCED='1'))
 check('digits: 12 by default (giac\'s own)', '0.142857142857' in o and '0.1428571428571' not in o, repr(o[:80]))
 o = answer(cas('giac(1/7.0)', SIM_ADVANCED='1', SIM_GIACDIGITS='2'))
 check('digits: 30', '0.' + '142857' * 5 in o and '0.' + '142857' * 5 + '1' not in o, repr(o[:80]))
 o = answer(cas('giac(1/7.0)', SIM_ADVANCED='1', SIM_GIACDIGITS='4'))
 check('digits: 100 (the last rounded)', '0.' + '142857' * 16 + '1429' in o, repr(o[:120]))
-check('digits: the row in Advanced with giac', 'giac Digits' in drawn_sim(SIMG, sysp, SIM_APP='os', SIM_ADVANCED='1'), '')
-check('digits: no row in Student (giac build)', 'giac Digits' not in drawn_sim(SIMG, sysp, SIM_APP='os'), '')
-check('digits: no row without giac (Advanced)', 'giac Digits' not in drawn_sim(SIM, sysp, SIM_APP='os', SIM_ADVANCED='1'), '')
+digp = '1 SETTINGS UP'         # V110FIXES: the last row of Calculate's Settings
+check('digits: the row in Advanced with giac', 'giac Digits' in drawn_sim(SIMG, digp, SIM_APP='os', SIM_ADVANCED='1'), '')
+check('digits: no row in Student (giac build)', 'giac Digits' not in drawn_sim(SIMG, digp, SIM_APP='os'), '')
+check('digits: no row without giac (Advanced)', 'giac Digits' not in drawn_sim(SIM, digp, SIM_APP='os', SIM_ADVANCED='1'), '')
 
 # 7. V1IMP: sim/giac_cg.h (so sim-giac builds with only libgiac-dev) is giaccore's interface, word for word
 import re as _re

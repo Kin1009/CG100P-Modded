@@ -292,14 +292,14 @@ fn = bc[bc.index('int cg_battery_raw(void)'):]
 fn = fn[:fn.index('\n}\n')]
 # V101TLB: lib/tlb is gone; the code pages stay mapped through the OS call (lib/codemap.c), nothing to repair after
 case('lib: cg_battery_raw: not with the link open or in the sandbox; the OS clock first; one world switch with r4 = 1, nothing after it',
-     'cg_files_sandbox || usb_is_open()' in fn and 'cg_clock_os();' in fn and 'GINT_CALL((void *)k->adc, 1)' in fn
-     and 'gtlb' not in fn and re.search(r'GINT_CALL\(\(void \*\)k->adc, 1\)\);\s*return v', fn) is not None)
+     'cg_files_sandbox || cg_remote_open()' in fn and 'cg_clock_os();' in fn and 'GINT_CALL((void *)k->adc, 1)' in fn
+     and 'gtlb' not in fn and re.search(r'GINT_CALL\(\(void \*\)k->adc, 1\)\);\s*cg_mark\(0\);\s*return v', fn) is not None)
 sy = src('lib', 'sys.c')
 case('lib: sys.c counts the sleeps (the tick sleep, the tickless wait, cg_sleep_ms)', sy.count('g_slept += cg_ms() - t0;') == 3)
 rm = src('lib', 'remote.c')
 case('lib: remote.c answers "batlog" with the add-in\'s bytes as a "cg"/"batlog" message, or "batlog none"',
-     '!strncmp(h.type, "batlog", 16)' in rm and 'usb_fxlink_fill_header(&r, "cg", "batlog", n);' in rm
-     and 'usb_fxlink_text("batlog none", 0);' in rm and '__attribute__((weak)) int cg_remote_batlog' in rm)
+     '!strncmp(h.type, "batlog", 16)' in rm and 'out_begin("cg", "batlog", n);' in rm
+     and 'say("batlog none");' in rm and '__attribute__((weak)) int cg_remote_batlog' in rm)
 case('lib: cg.h declares cg_slept_ms, battery.h cg_battery_raw', 'uint32_t cg_slept_ms(void);' in src('lib', 'cg.h')
      and 'int cg_battery_raw(void);' in src('lib', 'battery.h'))
 
@@ -385,10 +385,10 @@ es = logged(err)
 case('sim: the backlight level (12) and the battery type (Ni-MH: 2 << 4) recorded',
      all(e['light'] == 12 and e['flags'] >> 4 == 2 for e in es))
 P = 'DOWN DOWN DOWN DOWN DOWN DOWN OK'
-# COMBO9: Power Mode is in System > CG100+ (SET2); V1IMP: 3 DOWN since INT1 hid the Level row (4 reached Start in CG100+)
-_, err = sim('UP OK DOWN DOWN DOWN OK 3 PAUSE=300000', 'sys', B)
+# V110FIXES: Power Mode is Power Properties' third row (System > CG100+ since SET2)
+_, err = sim('DOWN DOWN DOWN DOWN DOWN OK DOWN DOWN OK 3 PAUSE=300000', 'sys', B)
 es = logged(err)
-case('sim: Power Mode set to Fast (System > CG100+): the next entry says Fast (2)',
+case('sim: Power Mode set to Fast (Power Properties): the next entry says Fast (2)',
      (es[-1]['flags'] >> 2) & 3 == 2 and (es[0]['flags'] >> 2) & 3 == 1, [e['flags'] for e in es])
 _, err = sim('PAUSE=300000', 'os', B, vanilla=True)
 es = logged(err)
@@ -508,8 +508,8 @@ DAY = 'PAUSE=3600000 SHIFT AC PAUSE=28800000 ON PAUSE=1800000'
 LOG = 'DOWN OK'          # (from the page's first row: Battery Log is the second row since SET2/COMBO9)
 BD = {'SIM_BATT': '3', 'SIM_BATT_ADC': ','.join(map(str, ADC)), 'SIM_OFF_S': '7200'}
 out, err = sim(P, 'sys', B)
-case('page: Battery Settings with the extras: two rows, Battery Log the second (COMBO9: Power Mode in System > CG100+)',
-     texts(err)[-2:] == ['Alkaline batteries', 'Battery Log'] and 'Power Mode' not in ' '.join(texts(err)), texts(err)[-4:])
+case('page: Battery Settings with the extras: Battery Log the second row, then Battery Warning (V110FIXES)',
+     texts(err)[-3:] == ['Alkaline batteries', 'Battery Log', 'Battery Warning'] and 'Power Mode' not in ' '.join(texts(err)), texts(err)[-4:])
 n = far(out, 'settings_rows')
 case('page: ... the frame (batlog_ref/settings_rows.png: %d px apart)' % n, n == 0)
 out, err = sim(P + ' DOWN', 'sys', B)

@@ -392,6 +392,8 @@ bool cg_remote_connected(void) { return false; }
 bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
 bool cg_remote_start(void) { return true; }
 void cg_remote_stop(void) {}
+void cg_remote_hold(void) {}
+void cg_remote_release(void) {}
 
 /* V101FILES: lib/usbflash.c's cable and USB Flash */
 int cg_usb_cable(void)
@@ -1347,6 +1349,7 @@ int main(int argc, char **argv)
     /* EZ3: Lowercase Letters is On for a fresh CG100+; the suites' frames have capitals, so
        tests/run.sh sets SIM_LOWER=0 (only the default: saved settings still win) */
     { char const *lw = getenv("SIM_LOWER"); if(lw) settings_default_lower = lw[0] != '0'; }
+    settings_default_full = getenv("SIM_FULLDEF") != NULL;      /* V110FIXES: Full Screen On for a new setup; the suites: only when asked */
     calc_load_settings();
     { void rawpack_init(void); rawpack_init(); }
     textlog = getenv("SIM_TEXTLOG") != NULL;

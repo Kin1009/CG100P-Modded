@@ -18,6 +18,7 @@ extra stuff") and its extras (src/theme.c, FEMBOY).   tests/femboytest.py [-v] [
    Casio's colours is Light's (SIM_THEMECHECK), and every frame passes the simulator's readability check.
 5. The other themes have none of it: no gradient, no hearts, frames with and without SIM_FBPLAIN the same.
 Prints 'passed N of M'."""
+from tabline import norm
 import io, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
@@ -80,7 +81,7 @@ HEART, CURSOR, G0, G1 = c8(0xFFC8E6), c8(0xD81B67), c8(0xC03A7C), c8(0x8456C0)
 
 #--- 2. The route from HOME -------------------------------------------------------------------------
 
-ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
+ROUTE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'     # V110FIXES: System > Display Settings, its Theme row
 # V103THEME2: the picker is one list (light themes, dark themes, then the palettes with extras): Femboy and
 # Femboy Dark are its last two rows; UP from the first row goes round to the last, UP again to Femboy
 EX = [n for n, p in PAL if p.get('ex')]
@@ -124,7 +125,7 @@ SCREENS = [     # name, keys from HOME, the extras it must show
     ('Calculate Catalog', 'OK CATALOG', {'norowheart'}),
     ('Search', 'SHIFT CATALOG', {'rowheart'}),
     ('System Manager', 'TAN', {'rowheart'}),     # V101FIX: the apps by their badges (+ on, HOME's Question cell moves the arrows' way)
-    ('CG100+ settings', 'TAN UP OK', {'norowheart'}),   # SET2: where Theme is now (Level's row has a value: no heart, as Settings)
+    ('Display Settings', ROUTE, {'norowheart'}),   # SET2: where Theme is now (Level's row has a value: no heart, as Settings)
     ('Theme list', ROUTE + ' OK', {'rowheart'}),                 # (V103THEME2: the list: a heart after the lit theme's name)
     ('Equation', '2', {'nosparkle'}),           # V103THEME2: sparkles only on HOME's tiles
     ('Trig Solve', '2 DOWN DOWN DOWN EXE', set()),
@@ -150,7 +151,7 @@ shots = []
 for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
     check(name + ': runs', ok)
     if not ok: continue
-    same = raw == light or name in ('CG100+ settings', 'Theme list')    # (Femboy named and checked: not Light's)
+    same = norm(raw) == norm(light) or name in ('Display Settings', 'Theme list')    # (Femboy named and checked: not Light's)
     check(name + ': nothing moves (Casio colours = Light), readable', same and not bad, bad[:200])
     w, h, s = frame(shown)
     _, _, p = frame(plain)

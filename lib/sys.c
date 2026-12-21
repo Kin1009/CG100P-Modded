@@ -118,6 +118,12 @@ static uint32_t g_cu0;          /* cu_clock_ms() at cg_init */
 static cg_kw_t g_kw;            /* the key wake's state (idle.h) */
 #endif
 
+volatile uint32_t *cg_mark_at;
+void cg_mark(int id)
+{
+    if(cg_mark_at) *cg_mark_at = id ? 0x4D4B0000u | (uint32_t)id : 0;
+}
+
 void cg_kill_chord(bool enabled)
 {
     g_chord_on = enabled;
@@ -212,7 +218,9 @@ void cg_idle_for(int ms)
     cg_clock_wait();
     cg_remote_idle();
     bool down = any_down(), kw_ok = cu_keywake_available(), armed;
-    ms = cg_idle_plan(&g_kw, ms, down, kw_ok, usb_is_open(),
+    /* V110FIXES: every tick only while a host talks; a link nobody uses sleeps as with no cable (a
+       message's interrupt ends the sleep) */
+    ms = cg_idle_plan(&g_kw, ms, down, kw_ok, cg_remote_busy(),
         cg_clock_level() == CG_CLOCK_HIGH, g_tick, CG_CLOCK_DROP_MS, &armed);
     if(ms <= 0)
         return;

@@ -61,6 +61,13 @@ void os_strip_rows(int y, bopti_image_t const *img, int top, int h, int split)
     columns(0, y, img, 0, top, split, h);
     for(int i = 0; i < FR_DR; i++) columns(split + i, y, img, gap, top, 1, h);
     if(split < OS_W) columns(at_right(split), y, img, split, top, OS_W - split, h);
+    /* V110FIXES: Casio's tab bar ends one row early (its last row is the page's white from the active tab on):
+       in Full Screen that is a white line along the panel's edge, so the bar goes on to the last row
+       (theme.c does the same for a theme in Casio's frame) */
+    if(os_full_screen && y + h == FR_H) {
+        uint16_t *q = gint_vram + DWIDTH * (DHEIGHT - 1);
+        for(int x = 0; x < DWIDTH; x++) if(q[x] == 0xffff && q[x - DWIDTH] == 0) q[x] = 0;
+    }
 }
 
 void os_strip(int y, bopti_image_t const *img, int split)

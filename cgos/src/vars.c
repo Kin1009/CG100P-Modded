@@ -623,15 +623,6 @@ static void take(int tag, int idx, uint8_t const *d, uint32_t len)
     else if(tag == T_HIST && idx == 0 && len <= HIST_MAX) vars_set_hist(d, len);
 }
 
-/* An OS file call drops a USB link that is open: close it first (and the
-   caller opens it again after) */
-static bool usb_hold(void)
-{
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
-    return usb;
-}
-
 static void load(void)
 {
     uint8_t h[HEAD];
@@ -669,9 +660,9 @@ void vars_init(void)
 {
     if(loaded) return;
     loaded = true;
-    bool usb = usb_hold();
+    cg_remote_hold();          /* one closing of the USB link for all the calls (lib/linkplan.h) */
     load();
-    if(usb) cg_remote_start();
+    cg_remote_release();
     /* what is in storage now: nothing to write until something changes */
     buf_t b = { 0 };
     image(&b);
@@ -706,7 +697,7 @@ static void save(bool force)
     }
     w16(b.p + 4, VERSION); w16(b.p + 6, HEAD);
     w32(b.p + 8, size); w32(b.p + 12, sum);
-    bool usb = usb_hold();
+    cg_remote_hold();          /* one closing of the USB link for all the calls (lib/linkplan.h) */
     int rc = 0;
     if(b.n <= CHUNK) rc = file_write(VARS_FILE, b.p, b.n);
     else
@@ -714,7 +705,7 @@ static void save(bool force)
             uint32_t k = b.n - at < CHUNK ? b.n - at : CHUNK;
             rc = file_write_part(VARS_FILE, at, b.p + at, k, b.n);
         }
-    if(usb) cg_remote_start();
+    cg_remote_release();
     if(rc >= 0) {
         saved_sum = state_sum; saved_size = state_size;
         if(logged == batlog_unsaved()) batlog_saved();

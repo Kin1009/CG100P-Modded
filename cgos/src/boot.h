@@ -7,6 +7,18 @@
    gint_vram, in the brand's colours */
 void boot_still(void);
 
+/* V110FIXES: the calculator's User Name on the picture (owner.c), a bit a pixel, white: NULL none.
+   Bytes only: the OS hook's payload carries one (offhook.c) */
+#define OWNER_X 150
+#define OWNER_Y 180
+#define OWNER_W 232
+#define OWNER_H 36
+typedef struct {
+    uint8_t x0, x1, pad[2];     /* the columns used: OWNER_X + [x0, x1) */
+    uint8_t bits[OWNER_H][OWNER_W / 8];
+} boot_owner_t;
+extern boot_owner_t const *boot_owner;
+
 /* BOOT3: the power-off (Sayer, 9 Dec: "the still image, and then a crt close,
    like the power off on old tvs, but red"): the screen cuts to the mark at
    rest, it is held, then it squashes to a line, the line shrinks to a dot,

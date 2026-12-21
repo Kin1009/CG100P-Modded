@@ -520,6 +520,16 @@ static void resolve(uint16_t *row, int x0, int x1, int y, int gyv)
 }
 
 
+/* ---- V110FIXES: the owner's name */
+boot_owner_t const *boot_owner;
+static bool owner_bit(uint8_t const *b, int x) { x -= OWNER_X; return b[x >> 3] & (0x80 >> (x & 7)); }
+static void owner_row(int y, uint16_t *row)
+{
+    if(!boot_owner || y < OWNER_Y || y >= OWNER_Y + OWNER_H) return;
+    uint8_t const *b = boot_owner->bits[y - OWNER_Y];
+    for(int x = OWNER_X + boot_owner->x0; x < OWNER_X + boot_owner->x1; x++) if(owner_bit(b, x)) row[x] = 0xffff;
+}
+
 /* ---- the picture at rest */
 static int mark_box[2][4];      /* the C's and the wordmark's boxes, x0 y0 x1 y1 (ends excluded) */
 #define GLOW_AMP   70           /* the glow at the C: 0.27 */
@@ -602,7 +612,7 @@ void boot_still(void)
                 }
         if(cx0 < 0) cx0 = 0;
         if(cx1 > W) cx1 = W;
-        if(cx1 <= cx0) { background(row, 0, W, gyv, br); BOOT_ROW_DONE(y, row); continue; }
+        if(cx1 <= cx0) { background(row, 0, W, gyv, br); owner_row(y, row); BOOT_ROW_DONE(y, row); continue; }
 
         for(int j = 0; j < 4; j++) fill(&sb[j][cx0 * 4], ID_BG, (cx1 - cx0) * 4);
         nfin = 0;
@@ -630,6 +640,7 @@ void boot_still(void)
         background(row, 0, cx0, gyv, br);
         background(row, cx1, W, gyv, br);
         resolve(row, cx0, cx1, y, gyv);
+        owner_row(y, row);
         BOOT_ROW_DONE(y, row);
     }
 }
@@ -958,6 +969,15 @@ static bool squash_row(look_t const *k, int y, uint16_t *o, bool light, int *e0,
         inb[b] = r1 >= box[b][1] && r0 < box[b][3] && box[b][2] > box[b][0];
         if(inb[b]) { if(box[b][0] < a) a = box[b][0]; if(box[b][2] > z) z = box[b][2]; }
     }
+    /* V110FIXES: the name is under the wordmark, so its columns are added up with that box's */
+    boot_owner_t const *own = boot_owner && r1 >= OWNER_Y && r0 < OWNER_Y + OWNER_H ? boot_owner : NULL;
+    int nx0 = 0, nx1 = 0;
+    if(own) {
+        inb[1] = true;
+        nx0 = OWNER_X + own->x0; nx1 = OWNER_X + own->x1;
+        if(nx0 < a) a = nx0;
+        if(nx1 > z) z = nx1;
+    }
     if(z <= a) return false;
     uint8_t const *br = bayer[y & 3];
     if(light) {
@@ -995,6 +1015,8 @@ static bool squash_row(look_t const *k, int y, uint16_t *o, bool light, int *e0,
             if(s[0] < m0) m0 = s[0];
             if(s[1] > m1) m1 = s[1];
         }
+        bool named = b && own;
+        if(named) { if(nx0 < m0) m0 = nx0; if(nx1 > m1) m1 = nx1; }
         if(m1 <= m0) continue;
         /* shares of 32 at most in the packed word, then into trb/tg */
         int cw = 0, nfl = 0;
@@ -1014,7 +1036,12 @@ static bool squash_row(look_t const *k, int y, uint16_t *o, bool light, int *e0,
             cw += wr;
             if(r >= box[b][1] && r < box[b][3]) {
                 uint32_t const *p = markpx + box_at[b] + (r - box[b][1]) * bw - x0;
-                for(int x = m0; x < m1; x++) acc[x] += wr * p[x];
+                int e = named && box[b][2] < m1 ? box[b][2] : m1;     /* (past the box: the glow, too faint to add) */
+                for(int x = named && x0 > m0 ? x0 : m0; x < e; x++) acc[x] += wr * p[x];
+            }
+            else if(named && r >= OWNER_Y && r < OWNER_Y + OWNER_H) {
+                uint8_t const *nb = own->bits[r - OWNER_Y];
+                for(int x = nx0; x < nx1; x++) if(owner_bit(nb, x)) acc[x] += wr * (31u | 0x7e0u << 6 | 31u << 22);
             }
             else if(gy[r]) {
                 uint8_t const *d = bayer[r & 3];

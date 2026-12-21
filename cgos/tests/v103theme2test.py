@@ -19,6 +19,7 @@ more themes as well and a better theme selector that's more simplistic").
     OK keeps the theme (saved), BACK and HOME put the one before back (not saved); readable in every theme;
     a move maps no more than one whole frame.
 Prints 'passed N of M'."""
+from tabline import norm_array
 import io, os, re, subprocess, sys, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -222,13 +223,13 @@ for t, s, shown, chk, bad in par(bluejob, [(t, s) for t in range(1, len(ORDER)) 
         dm = dominant(shown[26:46, 0:300])
         check('%s / %s: the title bar is the lit row' % (n, s), (dm == rgb(PAL[n]['sel'])).all(), dm)
     check('%s / %s: in Casio\'s colours, Light\'s frame; readable' % (n, s),
-          chk is not None and np.array_equal(chk, LB[s]) and not bad, bad[:200])
+          chk is not None and np.array_equal(norm_array(chk), norm_array(LB[s])) and not bad, bad[:200])
 
 # --- 5. the Theme picker -----------------------------------------------------------------------------------
 dark = lambda n: lum(rgb(PAL[n]['bg'])) < lum(rgb(PAL[n]['ink']))
 PICK = [n for n in ORDER if not PAL[n]['ex'] and not dark(n)] + [n for n in ORDER if not PAL[n]['ex'] and dark(n)] \
     + [n for n in ORDER if PAL[n]['ex']]
-ROUTE = ['TAN', 'UP', 'EXE', 'OK']
+ROUTE = ['TAN'] + ['DOWN'] * 4 + ['EXE', 'DOWN'] + ['OK']
 ROW0, PITCH = 48, 24
 
 

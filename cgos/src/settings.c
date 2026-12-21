@@ -115,10 +115,13 @@ static sdef_t const defs[SI_COUNT] = {
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
 #define G_TAIL SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY
-/* SET2: Calculate's list is Casio's own; CG100+'s rows that followed it (Lowercase Letters, Unlimited
-   Integers, Error Reasons, Exact ln and e) are in System > CG100+ with the rest of CG100+'s settings */
+/* V110FIXES: Calculate's list is Casio's nine rows, then (with the extras: calc_n) CG100+'s own about how
+   answers are written and what is typed; giac Digits last, only in the Advanced tube of a giac build */
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
-    SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_X10, SI_OPTNUM, SI_FMTKEY,
+    SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_GIACDIGITS };
+#define CALC_CASIO 9
+static int calc_n(void) { return os_extras ? (int)sizeof l_calc - !adv_digits_shown() : CALC_CASIO; }
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_dist[] = { SI_ANGLE, SI_GRID, SI_AXES, SI_LABEL, SI_DISPLAY, SI_FRAC, SI_BACKGROUND,
     SI_X10, SI_OPTNUM, SI_FMTKEY };
@@ -145,14 +148,14 @@ static uint8_t const l_probsim[] = { SI_MAXSCALE, SI_ANIM, SI_OPTNUM, SI_FMTKEY 
 
 static struct { uint8_t const *items; uint8_t n; } const lists[SA_APPS] = {
 #define L(a) { a, sizeof a }
-    L(l_calc), L(l_eq), L(l_dist), L(l_stat), L(l_gt), L(l_numineq), L(l_recur), L(l_conic),
+    { l_calc, CALC_CASIO }, L(l_eq), L(l_dist), L(l_stat), L(l_gt), L(l_numineq), L(l_recur), L(l_conic),
     L(l_3d), L(l_dyna), L(l_sheet), L(l_fin), L(l_geom), L(l_probsim),
 #undef L
 };
 
 uint8_t const *settings_items(int app, int *n)
 {
-    *n = lists[app].n;
+    *n = app == SA_CALC ? calc_n() : lists[app].n;
     return lists[app].items;
 }
 
@@ -267,11 +270,10 @@ static void cfg_write(void)
     c.gridspace = set_gridspace;
     memcpy(c.v, set_v, SI_COUNT);
     c.sum = checksum(&c);
-    /* the OS call drops a USB link that is open; open it again after */
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    /* the OS call needs the USB link closed (lib/linkplan.h) */
+    cg_remote_hold();
     file_write("CG100P.CFG", &c, sizeof c);
-    if(usb) cg_remote_start();
+    cg_remote_release();
 }
 
 void settings_flush(void)
@@ -293,11 +295,10 @@ void settings_start_sync(void)
     char got[33];
     int n = file_read(START_FILE, got, sizeof got);
     if(on == (n == 32 && !memcmp(got, flag, 32))) return;
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    cg_remote_hold();
     if(on) file_write(START_FILE, flag, sizeof flag);
     else file_delete(START_FILE);
-    if(usb) cg_remote_start();
+    cg_remote_release();
 }
 
 /* CLK1: Power Mode (System > Battery Settings) sets lib's clock (clock.h). With
@@ -339,6 +340,7 @@ void settings_reset_setup(void)
 }
 
 uint8_t settings_default_angle = 0;    /* GT5: Degree for a fresh CG100+ (the simulator's SIM_RAD: Radian) */
+uint8_t settings_default_full = 1;     /* V110FIXES: Full Screen On for a new setup, no CG100P.CFG (the simulator: only SIM_FULLDEF=1) */
 uint8_t settings_default_lower = 1;    /* EZ3: Lowercase Letters On for a fresh CG100+ (the simulator's SIM_LOWER=0: Off) */
 
 /* V101INDEX: Answer Form Index, only with CG100+'s extras on (cas_show.c asks at each answer) */
@@ -354,6 +356,7 @@ void calc_load_settings(void)
     push();
     union { cfg0_t old; cfg_t c; } u;
     int got = file_read("CG100P.CFG", &u, sizeof u);
+    if(got < 0) os_full_screen = settings_default_full;
     if(got == (int)sizeof(cfg0_t) && u.old.magic == CFG0_MAGIC) {
         cfg0_t c = u.old;
         ev_angle = c.angle <= ANGLE_GRA ? c.angle : ANGLE_RAD;
@@ -581,7 +584,6 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
     char vals[24][12];
     popitem_t row[24];
     uint8_t shown[24];
-    /* (SET2: no app's list has CG100+'s rows now: they are in System > CG100+) */
     if(n > 24) n = 24;
     memcpy(shown, items, n);
     items = shown;
@@ -589,6 +591,12 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
     popup_whole_frame = true;     /* measured: every Settings popup has the whole frame */
     int sel = sel0 >= 0 && sel0 < n ? sel0 : 0, top = 0;   /* EZ1: the rows stay where they are while values change */
     while(1) {
+        /* V110FIXES: marked at each change, not when the list closes: a power-off or a pause with it open keeps it */
+        if(memcmp(before, set_v, SI_COUNT) || gs != set_gridspace) {
+            memcpy(before, set_v, SI_COUNT);
+            gs = set_gridspace;
+            calc_save_settings();
+        }
         for(int i = 0; i < n; i++) {
             int it = items[i], v = set_v[it];
             row[i].label = defs[it].label;
@@ -647,7 +655,7 @@ void settings_menu(void (*draw_behind)(void))
         return;
     }
 #endif
-    settings_run(l_calc, sizeof l_calc, draw_behind);
+    settings_run(l_calc, calc_n(), draw_behind);
 }
 
 //--- SET2: every setting by name, for the search ------------------------------------
@@ -707,34 +715,34 @@ static srow_t const sys_rows[] = {
     { "Country", "System", "uk region", W_SYS, SP_COUNTRY, 0 },
     { "User Name", "System", "name owner organization", W_SYS, SP_USER, 0 },
     { "Reset", "System", "factory default defaults clear restore", W_SYS, SP_RESET, 0 },
-    /* CG100+'s own: System > CG100+ (sysapp.c) */
-    { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
-    { "Theme", "System > CG100+", "themes colour colours color colors dark light look appearance oled black night amoled", W_CG, SP_CG, SI_THEME },
-    { "Full Screen", "System > CG100+", "fullscreen border bigger frame", W_CG, SP_CG, CG_FULL },
-    { "Power-off Effect", "System > CG100+", "power off poweroff animation crt screen shutdown boot", W_CG, SP_CG, SI_OFFANIM },
-    { "Power Mode", "System > CG100+", "speed fast faster slow slower battery saver clock performance", W_CG, SP_CG, SI_POWERMODE },
-    { "Start in CG100+", "System > CG100+", "startup autostart launch boot", W_CG, SP_CG, SI_BOOTSTART },
-    { "Battery Warning", "System > CG100+", "low battery batteries flat replace alert power", W_CG, SP_CG, SI_BATTWARN },   /* V1HOOKS */
-    { "Lowercase Letters", "System > CG100+", "small capital capitals uppercase case alpha", W_CG, SP_CG, SI_LOWER },
-    { "Exact ln and e", "System > CG100+", "log logs logarithm logarithms", W_CG, SP_CG, SI_EXACTLOG },
-    { "Unlimited Integers", "System > CG100+", "big large integer digits long whole numbers", W_CG, SP_CG, SI_BIGINT },
-    { "Error Reasons", "System > CG100+", "error errors reason why math", W_CG, SP_CG, SI_REASONS },
+    /* CG100+'s own, on Casio's pages (sysapp.c) and in Calculate's Settings (l_calc) */
+    { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled", W_CG, SP_DISPLAY, SI_THEME },
+    { "Full Screen", "Display Settings", "fullscreen border bigger frame", W_CG, SP_DISPLAY, CG_FULL },
+    { "Power-off Effect", "Display Settings", "power off poweroff animation crt screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
+    { "Power Mode", "Power Properties", "speed fast faster slow slower battery saver clock performance", W_CG, SP_POWER, 2 },
+    { "Start in CG100+", "Power Properties", "startup autostart launch boot", W_CG, SP_POWER, 3 },
+    { "Battery Warning", "Battery Settings", "low battery batteries flat replace alert power", W_CG, SP_BATTERY, 2 },   /* V1HOOKS */
+    { "Lowercase Letters", "Calculate Settings", "small capital capitals uppercase case alpha", W_CG, SP_CALC, SI_LOWER },
+    { "Exact ln and e", "Calculate Settings", "log logs logarithm logarithms", W_CG, SP_CALC, SI_EXACTLOG },
+    { "Unlimited Integers", "Calculate Settings", "big large integer digits long whole numbers", W_CG, SP_CALC, SI_BIGINT },
+    { "Error Reasons", "Calculate Settings", "error errors reason why math", W_CG, SP_CALC, SI_REASONS },
     /* V101INDEX: found by the words a student has for it (no fraction towers, negative indices) */
-    { "Answer Form", "System > CG100+", "index indices negative fraction fractions tower towers",
-      W_CG, SP_CG, SI_ANSFORM },
-    { "Question on HOME", "System > CG100+", "home icon cell", W_CG, SP_CG, SI_HOMEQ },   /* V102 */
+    { "Answer Form", "Calculate Settings", "index indices negative fraction fractions tower towers",
+      W_CG, SP_CALC, SI_ANSFORM },
+    { "Question on HOME", "Display Settings", "home icon cell", W_CG, SP_DISPLAY, SI_HOMEQ },   /* V102 */
     /* V110FILES: found by what a student has: their eyes, the colours, the size */
-    { "Large Text", "System > CG100+", "big bigger larger font size text letters read reading see eyesight vision "
-      "zoom magnify accessibility", W_CG, SP_CG, SI_LARGETEXT },
-    { "Colour-blind Safe", "System > CG100+", "colour color colours colors blind colourblind colorblind blindness "
-      "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_CG, SI_GRAPHCOL },
-    /* Level stays last: it is left out of search while the Advanced tube adds nothing (adv_count) */
+    { "Large Text", "Display Settings", "big bigger larger font size text letters read reading see eyesight vision "
+      "zoom magnify accessibility", W_CG, SP_DISPLAY, SI_LARGETEXT },
+    { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
+      "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
+    /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
+    { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
     /* GIAC2: giac Digits last: listed only in the Advanced tube of a giac build (adv_digits_shown) */
-    { "giac Digits", "System > CG100+", "giac digits decimal places precision accuracy", W_CG, SP_CG, SI_GIACDIGITS },
+    { "giac Digits", "Calculate Settings", "giac digits decimal places precision accuracy", W_CG, SP_CALC, SI_GIACDIGITS },
 };
 #define NSYS (int)(sizeof sys_rows / sizeof *sys_rows)
-#define NSYS_SHOWN (NSYS - (adv_count() ? 0 : 1) - (adv_digits_shown() ? 0 : 1))
+#define NSYS_SHOWN (NSYS - (adv_count() ? 0 : 2) - (adv_digits_shown() ? 0 : 1))
 #define NAPP_MAX 72
 static struct { uint8_t item, app, row; } app_rows[NAPP_MAX];
 static int napp = -1;
@@ -845,6 +853,10 @@ bool settings_search_open(int i, void (*behind)(void))
         return false;
     }
     srow_t const *r = &sys_rows[i - napp];
+    if(r->a == SP_CALC) {
+        settings_run_at(l_calc, calc_n(), (int)((uint8_t const *)memchr(l_calc, r->b, sizeof l_calc) - l_calc), behind);
+        return false;
+    }
     return sys_open(r->a, r->b) == GO_HOME;
 }
 

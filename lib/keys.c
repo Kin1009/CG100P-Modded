@@ -78,6 +78,7 @@ void keys_update(void)
     g_scanned = true;
     g_rep_fire = false;
     if(pressed >= 0) {
+        key_last_at = now;
         g_rep_code = key_repeats(pressed) ? pressed : -1;
         g_rep_at = now + KEY_REPEAT_FIRST_MS;
         g_rep_started = false;
@@ -144,6 +145,7 @@ bool key_any_down(void)
     return false;
 }
 
+uint32_t key_last_at;
 int key_held_ms(void)
 {
     return g_last_rep ? (int)(cg_ms() - g_rep_down) : 0;
