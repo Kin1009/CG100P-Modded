@@ -23,6 +23,12 @@ ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons
         'recur_tabs', 'dist_tail', 'dist_poptail'}
 # V110GEOM: Geometry's tool pictures (room for its code came from Database's pictures: tools/mkdb.py).
 ZLIB |= {'geom_icons', 'geom_kinds'}
+# V110CONIC: 23 more that HOME does not show, for Conic Graphs' code (the backlight, language and country pictures,
+# Memory's, Distribution's and Graph&Table's tab bars and buttons): 17 KB less.
+ZLIB |= {'bl_a', 'sys_lang_art', 'sys_country_art', 'sys_country_art2', 'sheet_status', 'mem_tabs_main', 'mem_tabs_smem',
+         'dist_status_full', 'dist_status_res', 'dist_tabs_setup', 'dist_tabs_results', 'dist_tabs_select',
+         'gt_buttons', 'gt_buttons_table', 'gt_buttons_draw', 'gt_tabs_func', 'gt_tabs_graph', 'gt_tabs_table',
+         'gt_status_select', 'gt_status_trace', 'gt_header', 'gt_header_sel', 'bl_z'}
 # V110GEOM: unpacked when Geometry first opens (assets_unpack_lazy), not at start: inflating them there
 # made CG100+'s HOME 10-15 ms later after ON (v103powertest)
 LAZY = {'geom_icons', 'geom_kinds'}

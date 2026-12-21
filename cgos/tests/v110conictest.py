@@ -119,14 +119,15 @@ with tempfile.TemporaryDirectory() as d:
     rc, _, _ = run(k, SIM_STORE=d)
     rc2, o, err = run('8', SIM_STORE=d)
     t = ' '.join(last_texts(err))
-    check('stored: back in Setup with its values', rc == rc2 == 0 and 'A=' in t and re.search(r'A= *3', t) and re.search(r'B= *2', t) and re.search(r'H= *1', t) and re.search(r'K= *\S?1', t), t)
+    check('stored: back in Setup with its values', rc == rc2 == 0 and 'A=' in t and re.search(r'A= *3', t) and re.search(r'B= *2', t) and re.search(r'H= *1', t) and re.search(r'K= *\S+1', t), t)
     a = np.asarray(Image.open(io.BytesIO(o)).convert('RGB')).astype(int)
     red = ((a[..., 0] > 200) & (a[..., 1] < 60) & (a[..., 2] < 60)).sum()
     check('stored: the line colour (a red box)', red > 100, red)
     rc, _, err = run('8 TOOLS 1', SIM_STORE=d)
     rc, _, err0 = run(form(0, 6, ['3', '2', '1', '-1']) + ' TOOLS 1 1 3 TOOLS')
     want = run(form(0, 6, ['3', '2', '1', '-1']) + ' TOOLS 1 1 3')[2]
-    check('stored: the View Window', last_texts(err) and [x for x in last_texts(err)[-12:] if re.match(r'^[\\x870-9.]+$', x)] == [x for x in last_texts(want) if re.match(r'^[\\x870-9.]+$', x)], (last_texts(err), last_texts(want)))
+    num = lambda e: [x for x in last_texts(e)[last_texts(e).index('View Window'):] if re.search(r'[0-9]$', x)] if 'View Window' in last_texts(e) else []
+    check('stored: the View Window', num(err) and num(err) == num(want), (num(err), num(want)))
     for f in os.listdir(d):
         p = os.path.join(d, f)
         if os.path.isfile(p) and f.upper().endswith('.VAR'):
