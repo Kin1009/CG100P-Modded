@@ -148,17 +148,17 @@ std = [l[5:] for l in log.split('\n') if l.startswith('WORK ')]
 check('Standard, from HOME: the same nine rows, Subtraction law with its fraction bar',
       len(std) == 9 and all(a.split(':')[0] == b.split(':')[0] for a, b in zip(std, rows)) and xm1 not in std[1], ' / '.join(std[1:3]))
 
-# --- 3. System > CG100+: the Answer Form row in v101fix's layout --------------------------------------------------
-log = keyrun('TAN UP OK UP UP UP UP UP UP UP')                         # up from the Accessibility rows to Answer Form
+# --- 3. Calculate's Settings: the Answer Form row, after Casio's nine (V110FIXES; System > CG100+ until then) ------
+log = keyrun('1 SETTINGS UP')                         # UP wraps to the last row: these five show
 last = log[log.rfind('KEY '):]
 txt = [(int(m.group(1)), int(m.group(2)), m.group(3)) for m in re.finditer(r'TEXT (\d+) (\d+) ([^\n]*)', last)]
 y = {t: yy for x, yy, t in txt}
-order = ['Maths', 'Answer Form', 'Unlimited Integers', 'Error Reasons', 'Exact ln and e']
-check('System > CG100+: Answer Form first under Maths, then Unlimited Integers, Error Reasons, Exact ln and e',
+order = ['Answer Form', 'Unlimited Integers', 'Exact ln and e', 'Error Reasons', 'Lowercase Letters']
+check('Calculate Settings: Answer Form, then Unlimited Integers, Exact ln and e, Error Reasons, Lowercase Letters',
       all(t in y for t in order) and [y[t] for t in order] == sorted(y[t] for t in order)
-      and y['Answer Form'] - y['Maths'] == 24, str(txt))
+      , str(txt))
 val = [x for x, yy, t in txt if t == 'Standard' and abs(yy - y.get('Answer Form', -99)) <= 4]
-check("System > CG100+: Answer Form's value (Standard) clear of its label, before the list's end",
+check("Calculate Settings: Answer Form's value (Standard) clear of its label, before the list's end",
       val and val[0] > 8 + 11 * 12 and val[0] + 8 * 12 <= 383, str(val))
 
 # --- 4. the merged suites and code --------------------------------------------------------------------------------
@@ -175,7 +175,7 @@ check('code: v101work (cas_eqw.c, tried in the solve route)', 'cas_eqwork' in sr
       and 'cas_eqwork' in src('cgos/src/cas_cmd.c'))
 check("code: v101photo (inflate.c, the details' photo)", 'inflate' in src('cgos/src/inflate.c') and 'inflate' in src('cgos/src/dbtable.c'))
 check('code: v101index (SI_ANSFORM, index_form_on, the Answer Form row)', 'SI_ANSFORM' in src('cgos/src/settings.h')
-      and 'index_form_on' in src('cgos/src/settings.c') and '"Answer Form"' in src('cgos/src/sysapp.c'))
+      and 'index_form_on' in src('cgos/src/settings.c') and '"Answer Form"' in src('cgos/src/settings.c'))
 check('code: v101tlb (lib/codemap, no lib/tlb)', os.path.exists(os.path.join(ROOT, 'lib', 'codemap.c'))
       and not os.path.exists(os.path.join(ROOT, 'lib', 'tlb')))
 check('code: v101fix (list_end, HOOK_RESTART, settings_flush)', 'list_end' in src('cgos/src/os.h')

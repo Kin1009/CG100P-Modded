@@ -175,7 +175,7 @@ def frames(err):
     return [m[1] for m in re.findall(r'^FRAME (\d+) (\S+) black', err, re.M)]
 
 
-PAGE = 'TAN UP OK DOWN DOWN'        # System, CG100+, Theme lit first, Full Screen, Power-off Effect
+PAGE = 'TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN'        # System, CG100+, Theme lit first, Full Screen, Power-off Effect
 CFGSLOT = None
 enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
 enum = enum[enum.index('SI_ANGLE,', re.search(r'enum\s*\{', enum).end()):enum.index('SI_COUNT')]

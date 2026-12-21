@@ -204,8 +204,8 @@ S.update({
     'system': (['TAN'], {}, None, ''),
     'version': (['TAN', 'DOWN', 'OK'], {}, None, ''),
     'licence': (['TAN', 'DOWN', 'OK', 'TOOLS', '2'], {}, None, ''),
-    'cgplus': (['TAN', 'UP', 'EXE'], {}, None, ''),
-    'picker': (['TAN', 'UP', 'EXE', 'OK'], {}, None, ''),
+    'cgplus': (['TAN'] + ['DOWN'] * 4 + ['EXE', 'DOWN'], {}, None, ''),
+    'picker': (['TAN'] + ['DOWN'] * 4 + ['EXE', 'DOWN'] + ['OK'], {}, None, ''),
     'search_theme': (['CATALOG', 'DIV', 'SIN', 'SQUARE', '7', 'SQUARE'], {}, None, 'pop'),
 })
 
@@ -398,6 +398,42 @@ if im is not None:
     check('4. My files\' Tools popup: its whole frame, no piece of a tab bar at its foot', best[1] >= 340,
           'its foot\'s black edge ends at x %d (row %d)' % (best[1], best[2]))
 
+# --- 8. the tab bar goes to the last row (V110FIXES, Sayer 21 Dec: "a white line under the Vector tab") -----
+# Casio's own bar ends one row early, on a page that is white. In a theme (and in Full Screen, Light too) no run
+# of 8 or more columns of the last row may be another colour than the bar or tab four rows above it.
+TABBED = {'Calculate': ['1'], 'Equation': ['2'], 'Solver': '2 DOWN DOWN DOWN EXE'.split(), 'Distribution': ['3'],
+          'Statistics': ['4'], 'Graph&Table': ['5'], 'Graph': '5 XTT SQUARE EXE NEXTTAB EXE'.split(),
+          'Table': '5 XTT SQUARE EXE NEXTTAB NEXTTAB EXE'.split(), 'Num Ineq': ['6'], 'Recursion': ['7'],
+          'Calculate, second tab': ['1', 'NEXTTAB']}
+
+
+def last_row(j):
+    app, t, full = j
+    im, _ = run(TABBED[app], dict({'SIM_FULL': '1'} if full else {}, **({'SIM_THEME': t} if t != 'Light' else {})))
+    if im is None: return j, 999
+    a, b = im[-1].astype(int), im[-5].astype(int)
+    best = cur = 0
+    for v in np.abs(a - b).max(axis=1) > 48:
+        cur = cur + 1 if v else 0
+        best = max(best, cur)
+    return j, best
+
+
+with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2)) as ex:
+    LR = dict(ex.map(last_row, [(a, t, f) for a in TABBED for t in ORDER for f in (0, 1) if t != 'Light' or f]))
+for a in TABBED:
+    v = ['%s%s: %d px' % (t, ' (Full Screen)' if f else '', n) for (b, t, f), n in LR.items() if b == a and n >= 8]
+    check('8. %s: the tab bar goes to the last row, every theme, Full Screen on and off' % a, not v, '%d: %s' % (len(v), ' | '.join(v[:4])))
+
+# ... and behind a popup the dimmed bar and its tab stay dark in a dark theme (they went pale: the bar in Casio's
+# frame, the active tab in both), light only where the tabs' names are
+dk8 = [t for t in ORDER if lum(rgb(PAL[t]['bg'])) < 0.2]
+with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2)) as ex:
+    v = ['%s%s %s: %.2f' % r for r in ex.map(lambda j: (j[0], ' (Full Screen)' if j[2] else '', j[1], float(np.median(lum(
+        run([j[1], 'TOOLS'], dict({'SIM_FULL': '1'} if j[2] else {}, SIM_THEME=j[0]))[0][-3, 40:180])))),
+        [(t, a, f) for t in dk8 for a in ('1', '4', '5') for f in (0, 1)]) if r[3] > 0.2]
+check('8. behind a popup the active tab is dark in every dark theme (%d)' % len(dk8), dk8 and not v, '%d: %s' % (len(v), ' | '.join(v[:4])))
+
 # --- 6. OLED ------------------------------------------------------------------------------------------
 check('6. OLED is a palette', 'OLED' in PAL)
 if 'OLED' in PAL:
@@ -424,7 +460,7 @@ if 'OLED' in PAL:
     dk = lambda n: lum(rgb(PAL[n]['bg'])) < lum(rgb(PAL[n]['ink']))
     pick = [n for n in ORDER if not PAL[n].get('ex') and not dk(n)] + [n for n in ORDER if not PAL[n].get('ex') and dk(n)] \
         + [n for n in ORDER if PAL[n].get('ex')]
-    _, log = run(['TAN', 'UP', 'EXE', 'OK'] + ['DOWN'] * pick.index('OLED'), {'SIM_TEXTLOG': '1'})
+    _, log = run(['TAN'] + ['DOWN'] * 4 + ['EXE', 'DOWN'] + ['OK'] + ['DOWN'] * pick.index('OLED'), {'SIM_TEXTLOG': '1'})
     check('6. the Theme picker lists OLED', re.search(r'TEXT \d+ \d+ OLED$', log, re.M) is not None)
     for word, keys in (('oled', ['9', 'RPAR', 'SQUARE', 'POW']), ('black', ['FRAC', 'RPAR', 'XTT', 'SQRT', 'LPAR'])):
         _, log = run(['CATALOG'] + keys, {'SIM_TEXTLOG': '1'})

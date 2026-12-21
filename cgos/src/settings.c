@@ -591,6 +591,12 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
     popup_whole_frame = true;     /* measured: every Settings popup has the whole frame */
     int sel = sel0 >= 0 && sel0 < n ? sel0 : 0, top = 0;   /* EZ1: the rows stay where they are while values change */
     while(1) {
+        /* V110FIXES: marked at each change, not when the list closes: a power-off or a pause with it open keeps it */
+        if(memcmp(before, set_v, SI_COUNT) || gs != set_gridspace) {
+            memcpy(before, set_v, SI_COUNT);
+            gs = set_gridspace;
+            calc_save_settings();
+        }
         for(int i = 0; i < n; i++) {
             int it = items[i], v = set_v[it];
             row[i].label = defs[it].label;

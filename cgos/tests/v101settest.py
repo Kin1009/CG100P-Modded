@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""V101FIX item 4 (Sayer, 18 Dec 15:07: "the settings toggles lag"): every toggle and choice in System > CG100+
+r"""V101FIX item 4 (Sayer, 18 Dec 15:07: "the settings toggles lag"): every toggle and choice of CG100+'s settings
 redraws at once and saves later, never losing a change.
 
 On 1.0.0 each toggle wrote CG100P.CFG (and some the loader's CUHOOKS.BIN) from inside the key: an OS file write,
@@ -8,7 +8,7 @@ Start in CG100+ about 1 s). Now a toggle only marks the settings changed (settin
 settings_files_later); the files are written by settings_flush() at the pause save (keywait.c, IDLE_MS after the
 last key), when CG100+ is left (main.c) and before a power-off (keywait.c power_off).
 
-1. sim (SIM_STORE, SIM_CLOCKLOG's FILE WRITE lines between the KEY lines), every row of System > CG100+:
+1. sim (SIM_STORE, SIM_CLOCKLOG's FILE WRITE lines between the KEY lines), every one of CG100+'s rows:
    - the key that changes it writes no file; the pause (IDLE) writes CG100P.CFG once
    - the change is there in the next run: after the pause, after the run ends with no pause (CG100+ left), and
      after SHIFT AC straight away (written before the off, not after it)
@@ -40,14 +40,19 @@ def check(name, ok, why=''):
 
 
 #--- 1. sim ----------------------------------------------------------------------------------------------------
-# System > CG100+ (+ on): the rows in order, how each is changed (a toggle: OK; a pop-up: OK, then a choice's number
+# CG100+'s rows (+ on), how each is changed (a toggle: OK; a pop-up: OK, then a choice's number
 # key: its first row is lit, whichever is ticked)
-ROWS = [('Theme', 'OK RIGHT OK'), ('Full Screen', 'OK'), ('Power-off Effect', 'OK 2'),
-        ('Power Mode', 'OK 3'), ('Start in CG100+', 'OK'), ('Battery Warning', 'OK'),
-        ('Lowercase Letters', 'OK'),
-        ('Answer Form', 'OK 2'),          # V101MERGE: v101index's row, first under Maths (2: Index)
-        ('Unlimited Integers', 'OK'), ('Error Reasons', 'OK'), ('Exact ln and e', 'OK')]
-ROUTE = 'TAN UP OK'
+# V110FIXES: each on Casio's own page now: the keys from HOME that light it
+DISP, POWER, BATT = ('TAN' + ' DOWN' * n + ' OK' for n in (4, 5, 6))
+SETT = '1 SETTINGS'
+ROWS = [('Theme', 'OK RIGHT OK', DISP + ' DOWN'), ('Full Screen', 'OK', DISP + ' DOWN DOWN'),
+        ('Power-off Effect', 'OK 2', DISP + ' DOWN DOWN DOWN'),
+        ('Power Mode', 'OK 3', POWER + ' DOWN DOWN'), ('Start in CG100+', 'OK 1', POWER + ' UP'),
+        ('Battery Warning', 'OK', BATT + ' UP'), ('Lowercase Letters', 'OK', SETT + ' UP'),
+        ('Answer Form', 'OK 2', SETT + ' UP' * 5),          # (2: Index)
+        ('Unlimited Integers', 'OK', SETT + ' UP' * 4), ('Error Reasons', 'OK', SETT + ' UP' * 2),
+        ('Exact ln and e', 'OK', SETT + ' UP' * 3)]
+ROUTE = DISP
 
 
 def sim(keys, store):
@@ -70,8 +75,7 @@ def writes_after(ev, i):
 
 
 def row_case(r):
-    name, change = ROWS[r]
-    to = ' '.join([ROUTE] + ['DOWN'] * r)
+    name, change, to = ROWS[r]
     nto = len(to.split())
     nch = len(change.split())
     out = []
@@ -104,7 +108,7 @@ def row_case(r):
 def twice():
     with tempfile.TemporaryDirectory() as st:
         sim(ROUTE + ' BACK', st)
-        to = ROUTE + ' DOWN'
+        to = ROUTE + ' DOWN DOWN'
         rc0, before, _ = sim(to, st)
         rc, after, ev = sim(to + ' OK OK IDLE', st)
         n = sum('CG100P.CFG' in l for l in ev)
@@ -152,12 +156,13 @@ def body(path):
 
 def emu_row(args):
     build, st, r, lead = args
-    name, change = ROWS[r]
+    name, change, to = ROWS[r]
     d = os.path.join(SHOTS, '%s-%d' % (build, r))
     os.makedirs(d, exist_ok=True)
     for f in os.listdir(d): os.remove(os.path.join(d, f))
     pre = os.path.join(d, 'pre.png')
-    E.drv('load=' + st, *SYS_CG, *lead, *(['DOWN', 'wait=300'] * r), 'wait=500', 'shot=' + pre,
+    go = [s for k in to.split() for s in (k, 'wait=1500' if k in ('TAN', 'OK', '1', 'SETTINGS') else 'wait=300')]
+    E.drv('load=' + st, *go, 'wait=500', 'shot=' + pre,
           'seqname=' + os.path.join(d, 's'), 'press=OK', 'seq=10:100', 'seq=50:200', 'shot=' + os.path.join(d, 'idle.png'))
     fr = sorted((int(f[2:7]), os.path.join(d, f)) for f in os.listdir(d) if f.startswith('s-'))
     idle = os.path.join(d, 'idle.png')
@@ -184,10 +189,11 @@ off = E.installed(E.NORMAL, 'n-start-off', E.TOUR_START_OFF)
 emu_cases('normal', off, [])
 if os.path.exists(E.GIAC):
     goff = E.installed(E.GIAC, 'g-start-off', E.TOUR_START_OFF)
-    emu_cases('giac', goff, ['DOWN', 'wait=300'])                  # the giac build: Level first
+    emu_cases('giac', goff, [])
     D = lambda n: os.path.join(SHOTS, 'giac-' + n + '.png')
-    E.drv('load=' + goff, *SYS_CG, 'OK', 'wait=600', 'DOWN', 'wait=300', 'OK', 'wait=800', 'DOWN', 'wait=300',
-          'shot=' + D('row'), 'OK', 'wait=800', 'shot=' + D('digits'), '4', 'wait=800', 'shot=' + D('row50'),
+    # Level Advanced (System > CG100+: the giac build's page), then Calculate's Settings, its last row
+    E.drv('load=' + goff, *SYS_CG, 'OK', 'wait=600', 'DOWN', 'wait=300', 'OK', 'wait=800', 'HOME', 'wait=1500',
+          '1', 'wait=1500', 'SETTINGS', 'wait=1000', 'UP', 'wait=500', 'shot=' + D('row'), 'OK', 'wait=800', 'shot=' + D('digits'), '4', 'wait=800', 'shot=' + D('row50'),
           'OK', 'wait=800', 'DOWN', 'DOWN', 'wait=500', 'shot=' + D('digits-lit'), 'EXIT', 'wait=800')
     os.makedirs(REF, exist_ok=True)
     for n in ('digits', 'row50', 'digits-lit'):

@@ -590,6 +590,22 @@ static bool mostly_black(int y0, int y1)
     return 2 * black >= all;
 }
 
+static bool in_pop(int x, int y);
+/* V110FIXES: the same under a popup's dots: by the pixels between the dots, outside its panel (the test above saw
+   every dot or none, by where the frame starts: in Casio's frame a dark theme's tab bar went pale behind a popup) */
+static bool dim_black(int y0, int y1)
+{
+    int black = 0, all = 0;
+    for(int y = y0; y <= y1; y += 2)
+        for(int x = FR_X; x + 1 < FR_X + FR_W; x += 4) {
+            uint16_t const *q = gint_vram + DWIDTH * y + x;
+            if(in_pop(x, y)) continue;
+            all++;
+            black += (*q == TH_T_DIM ? q[1] : *q) == 0x0000;
+        }
+    return 3 * black >= all;
+}
+
 #define SEL_MAX 16
 static int16_t selr[SEL_MAX][4];
 static int seln;
@@ -840,15 +856,15 @@ static void frame_bars(int *nselp)
         dimmed = 16 * d >= FR_W / 2;
         if(!dimmed) popn = 0;
     }
-    if(!no_tabs && mostly_black(t0, t1)) {
+    if(!no_tabs && (dimmed ? dim_black(t0, t1) : mostly_black(t0, t1))) {
         bar1_y0 = t0; bar1_y1 = t1;
         /* THEME2: the active tab is the white one; its top rows are white all across.
            V103THEME: under a popup's dots too (a dot between two whites is the tab's), and
            never a popup's panel over the bar */
         int sy = t0 + 2, best = 0;
-        /* (a popup over the tab bar's top: the first row under it) */
+        /* (a popup over the tab bar's top: a row under the tab's name, whose letters would cut the tab up) */
         for(int k = 0; k < popn; k++)
-            if(popr[k][1] <= sy && popr[k][3] >= sy && popr[k][3] + 2 < t1 - 2) sy = popr[k][3] + 2;
+            if(popr[k][1] <= sy && popr[k][3] >= sy && popr[k][3] < t1 - 2) sy = t1 - 2;
         uint16_t const *row = gint_vram + DWIDTH * sy;
 #define TAB_WHITE(x) (row[x] == 0xffff ? !(popn && in_pop(x, sy)) : dimmed && row[x] == TH_T_DIM && x > FR_X \
                       && x + 1 < FR_X + FR_W && row[(x) - 1] == 0xffff && row[(x) + 1] == 0xffff && !(popn && in_pop(x, sy)))

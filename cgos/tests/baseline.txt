@@ -137,3 +137,7 @@ v110filestest 42 42
 v110merge2test 56 56
 v101geomtest 232 378
 v110geomtest 42 42
+v110linktest 31 31
+v110idletest 54 54
+v110ontest 24 24
+v110fixtest 81 81

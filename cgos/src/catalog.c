@@ -1757,6 +1757,18 @@ static int search_fill(char const *q, uint16_t *found)
     for(int p = 0; p <= geo; p++)
         for(int s = 0; s < MISS && ns; s++)
             for(int i = p ? g0 : 0; i < (p ? ns : n0); i++) if(words_score(set_score1, i, q) == s) found[n++] = (uint16_t)(SETROW0 + i);
+    /* V110FIXES: a setting's own name typed, or its start to the second word ("power mode", "error rea"): it
+       was under every tool with one of the words. First now */
+    if(ns && q[0] && strchr(q, ' ') && strlen(q) >= 7)
+        for(int j = n - 1; j > 0 && found[j] >= SETROW0 && found[j] < SCREEN0; j--) {
+            char const *l = settings_search_label(found[j] - SETROW0);
+            int k = (int)strlen(q);
+            if((int)strlen(l) < k || !same(l, q, k)) continue;
+            uint16_t it = found[j];
+            memmove(found + 1, found, (size_t)j * sizeof *found);
+            found[0] = it;
+            break;
+        }
     if(home) n = home_tail(found, n, whole);
     return n;
 }

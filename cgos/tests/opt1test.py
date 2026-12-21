@@ -83,6 +83,8 @@ def search(keys):
         head, ids = line.rsplit(':', 1)
         ids = ids.split()
         keep = [x for x in ids if not 0xE000 <= int(x) < 0xF000]
+        # V110FIXES: or first, one only, when its own full name is typed ("power mode")
+        if ids and 0xE000 <= int(ids[0]) < 0xF000: ids = ids[1:]
         tail_ok &= ids[:len(keep)] == keep
         s[i] = head + ':' + ''.join(' ' + x for x in keep)
     return '%d %s' % (len(s), hashlib.md5('\n'.join(s).encode('latin1')).hexdigest()) + ('' if tail_ok else ' (a setting not last)')

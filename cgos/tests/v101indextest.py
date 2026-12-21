@@ -227,9 +227,10 @@ def both_frames(sim, cmd):
 
 # --- run everything ---------------------------------------------------------------------------------------------
 HOMESYS = ['TAN', 'UP', 'OK']                     # HOME > System > CG100+ (as v1imptest)
-ROW = HOMESYS + ['UP'] * 7                        # Answer Form: the first row under Maths, 7th from the end (UP wraps; V110FILES: Large Text, Colour-blind Safe last)
-PICK_INDEX = ROW + ['OK', 'DOWN', 'OK']
 CALC = ['HOME', '1']
+ROW = CALC + ['SETTINGS'] + ['UP'] * 5            # V110FIXES: Calculate's Settings: the first row after Casio's nine (UP wraps)
+CHOSEN = ROW + ['OK', 'DOWN', 'OK']
+PICK_INDEX = CHOSEN + ['BACK']
 def calc_cmd(name, *typed): return CALC + ['SHIFT', 'CATALOG'] + word(name) + ['EXE'] + keys(*typed) + ['EXE']
 DIFF_X2 = calc_cmd('diff', '{frac{1}{x²}}')
 HOME_Q = ['HOME', 'CATALOG'] + word('question')
@@ -256,9 +257,9 @@ SQ_STD_WORK = {'stat 7357/1 Jun19 Q13': ['Quotient rule', 'dy/dx = 0: x = (2)÷(
 
 store = tempfile.mkdtemp(prefix='v101index-')
 jobs = {
-    'row': (ROW, {}), 'popup': (ROW + ['OK'], {}), 'chosen': (PICK_INDEX, {}),
+    'row': (ROW, {}), 'popup': (ROW + ['OK'], {}), 'chosen': (CHOSEN, {}),
     'route index': (PICK_INDEX + DIFF_X2, {}), 'route standard': (DIFF_X2, {}),
-    'route back to standard': (PICK_INDEX + ['OK', '1'] + DIFF_X2, {}),       # (the list's 1: Standard)
+    'route back to standard': (CHOSEN + ['OK', '1', 'BACK'] + DIFF_X2, {}),       # (the list's 1: Standard)
     'search index': (CALC + ['SHIFT', 'CATALOG'] + word('index'), {}),
     'search negative': (CALC + ['SHIFT', 'CATALOG'] + word('negative'), {}),
     'search tower': (CALC + ['SHIFT', 'CATALOG'] + word('tower'), {}),
@@ -300,13 +301,13 @@ def at(r, text):
     return [(x, y) for k, x, y, t in r['shown'] if t == text]
 r = res['row']
 lab, val = at(r, 'Answer Form'), [(x, y, t) for k, x, y, t in r['shown'] if k == 'TEXT' and t == 'Standard']
-check('setting: HOME > System > CG100+: "Answer Form" is the first row under Maths', lab and 'Maths' in r['texts'] and
-      r['texts'].index('Answer Form') == r['texts'].index('Maths') + 1, r['texts'])
+check('setting: Calculate\'s Settings: "Answer Form" is lit, the first of CG100+\'s rows after Casio\'s', lab and 'FORMAT Key' not in r['texts'][r['texts'].index('Answer Form'):] and
+      r['texts'][r['texts'].index('Answer Form') + 2:][:1] == ['Unlimited Integers'], r['texts'])
 check('setting: its value is Standard (the default)', bool(val), r['texts'])
-check('setting: "Answer Form" (11 letters of 18 px from x 8) ends clear of its value', lab and val and 8 + 11 * 18 + 4 <= val[0][0], (lab, val))
+check('setting: "Answer Form" ends clear of its value', lab and val and lab[0][0] + 11 * 11 + 4 <= val[0][0], (lab, val))
 frame('setting-row', ppm_image(r['ppm']))
 r = res['popup']
-check('setting: OK lists Standard, Index (Casio\'s list popup)', all(t in r['texts'] for t in ('Answer Form:', 'Standard', 'Index')), r['texts'])
+check('setting: OK lists Standard, Index (Casio\'s list popup)', all(t in r['texts'] for t in ('Settings', 'Answer Form', 'Standard', 'Index')), r['texts'])
 frame('setting-popup', ppm_image(r['ppm']))
 r = res['chosen']
 check('setting: DOWN OK: the row says Index', at(r, 'Answer Form') and 'Index' in r['texts'] and 'Standard' not in r['texts'], r['texts'])
@@ -320,12 +321,12 @@ frame('route-standard', ppm_image(res['route standard']['ppm']))
 rows = lambda r: [t for k, x, y, t in r['shown'] if k == 'TEXT' and x == 44 and y >= 72]
 for w in ('index', 'negative', 'tower', 'fraction'):
     rr = rows(res['search ' + w])
-    check('search: %s lists "Answer Form  System > CG100+"' % w.upper(), 'Answer Form  System > CG100+' in rr, rr)
-check('search: INDEX lists it first', rows(res['search index'])[:1] == ['Answer Form  System > CG100+'], rows(res['search index']))
+    check('search: %s lists "Answer Form  Calculate Settings"' % w.upper(), 'Answer Form  Calculate Settings' in rr, rr)
+check('search: INDEX lists it first', rows(res['search index'])[:1] == ['Answer Form  Calculate Settings'], rows(res['search index']))
 check('search: FRACTION keeps Fraction Result above it', 'Fraction Result' in rows(res['search fraction']) and
-      rows(res['search fraction']).index('Fraction Result') < rows(res['search fraction']).index('Answer Form  System > CG100+'), rows(res['search fraction']))
+      rows(res['search fraction']).index('Fraction Result') < rows(res['search fraction']).index('Answer Form  Calculate Settings'), rows(res['search fraction']))
 r = res['search open']
-check('search: EXE on it opens System > CG100+ on Answer Form', at(r, 'Answer Form') and 'CG100+' in r['texts'], r['texts'])
+check('search: EXE on it opens Calculate\'s Settings on Answer Form', at(r, 'Answer Form') and 'Settings' in r['texts'], r['texts'])
 frame('search-open', ppm_image(r['ppm']))
 check('kept: a new start with the same storage (CG100P.CFG) still answers in Index', '-2x^(-3)' in maths(res['store again']), maths(res['store again']))
 for n in VAN:

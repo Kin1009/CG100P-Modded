@@ -209,15 +209,15 @@ case('look: at power-on nothing of the mark (no red C)', not any(at(b, 62, 112)[
      [w for w, b in fp.values()])
 
 # setting ------------------------------------------------------------------------------------
-# SET2: Start in CG100+ is in System > CG100+ now (the System Manager's last row, UP from the top), a
-# switch as Casio's toggles (OK flips it); it was Power Properties' third row with an Off/On popup
+# V110FIXES: Start in CG100+ is the last row of Power Properties, with Casio's list popup (On, Off), as the
+# page's own rows (it was a switch in System > CG100+ since SET2)
 P = 'UP OK'
-S = P + ' DOWN DOWN DOWN DOWN'     # Theme, Full Screen, Boot Screen, Power Mode, Start in CG100+ (Level hidden while Advanced adds nothing)
+S = 'DOWN DOWN DOWN DOWN DOWN OK UP'
 PP = 'DOWN DOWN DOWN DOWN DOWN OK'      # Power Properties
 _, log = sim(S, app='sys', extra={'SIM_TEXTLOG': '1'})
-case('setting: System > CG100+ has Start in CG100+ ...', re.search(r'TEXT \d+ \d+ Start in CG100\+\n', log) is not None, log[-500:])
+case('setting: Power Properties has Start in CG100+ ...', re.search(r'TEXT \d+ \d+ Start in CG100\+:\n', log) is not None, log[-500:])
 _, log = sim(PP + ' DOWN DOWN', app='sys', extra={'SIM_TEXTLOG': '1'}, vanilla=True)
-case('setting: Power Properties is Casio\'s two rows (no Start in CG100+ there)', 'Start in CG100+' not in log and 'Backlight:' in log)
+case('setting: with the extras off Power Properties is Casio\'s two rows (no Start in CG100+ there)', 'Start in CG100+' not in log and 'Backlight:' in log)
 _, log = sim(P, app='sys', extra={'SIM_TEXTLOG': '1'}, vanilla=True)
 case('setting: hidden with the extras off (no CG100+ row: UP is User Name)', 'CG100+' not in log and 'User Name' in log, log[-300:])
 a, _ = sim(PP + ' DOWN DOWN', app='sys', vanilla=True)
@@ -228,22 +228,22 @@ with tempfile.TemporaryDirectory() as dd:
     off_px, _ = sim(S, app='sys', extra=st)
     f = os.path.join(dd, 'CUSTART.BIN')
     case('setting: ... Off for a fresh CG100+ (lit, nothing written)', not os.path.exists(f) and not os.path.exists(os.path.join(dd, 'CG100P.CFG')))
-    sim(S + ' OK', app='sys', extra=st)
+    sim(S + ' OK 1', app='sys', extra=st)
     data = open(f, 'rb').read() if os.path.exists(f) else b''
-    case('setting: On (OK) writes the start flag CUSTART.BIN', data == b'CUSTART1CGOS.g3a' + bytes(16), data)
+    case('setting: On (OK 1) writes the start flag CUSTART.BIN', data == b'CUSTART1CGOS.g3a' + bytes(16), data)
     on_px, _ = sim(S, app='sys', extra=st)
     case('setting: kept after a restart (shows On: the switch is not the fresh one)', on_px and off_px and on_px != off_px)
-    sim(S + ' OK', app='sys', extra=st)
-    case('setting: Off (OK again) deletes the flag', not os.path.exists(f))
+    sim(S + ' OK 2', app='sys', extra=st)
+    case('setting: Off (OK 2) deletes the flag', not os.path.exists(f))
     again, _ = sim(S, app='sys', extra=st)
     case('setting: ... and shows Off again', again == off_px)
-    sim(S + ' EXE', app='sys', extra=st)
-    case('setting: EXE flips it as OK does (On)', os.path.exists(f))
-    sim(S + ' RIGHT BACK', app='sys', extra=st)
-    case('setting: RIGHT does not flip a switch, BACK leaves it: still On', os.path.exists(f))
+    sim(S + ' EXE EXE', app='sys', extra=st)
+    case('setting: EXE opens the list as OK does, EXE picks its first (On)', os.path.exists(f))
+    sim(S + ' RIGHT DOWN BACK BACK', app='sys', extra=st)
+    case('setting: RIGHT opens the list too, BACK leaves it: still On', os.path.exists(f))
 a, _ = sim('TAN ' + S, app='os')
 b, _ = sim(S, app='sys')
-case('setting: the novice\'s route from HOME: TAN (System), UP, OK, then 5 DOWN', a == b and a)
+case('setting: the novice\'s route from HOME: TAN (System), 5 DOWN, OK, UP', a == b and a)
 
 # lib ----------------------------------------------------------------------------------------
 src = open(os.path.join(HERE, '..', '..', 'lib', 'sys.c')).read()
