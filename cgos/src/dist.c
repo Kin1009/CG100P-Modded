@@ -34,6 +34,7 @@
 #include "x_statnotes.h"
 #include "x_eqx.h"
 #include "art.h"          /* OPT1: the shared pictures (art.c) */
+#include "homesearch.h"   /* V110SEARCH */
 bool stat_binom_from(double x, double n, double p, int tail);     /* stat.c (UX6) */
 
 #include <stdio.h>
@@ -1812,18 +1813,25 @@ static void key_results(int k)
 
 static void dist_pack(void), dist_unpack(void);     /* SAVE1: at the end of this file */
 
+static int preset = -1;         /* V110SEARCH: the distribution HOME's search opens (dist_preset) */
+void dist_preset(int d) { preset = d; }
+
 os_next_t dist_run(void)
 {
     if(!inited) { init_all(); dist_unpack(); }
     vars_app_hook(dist_pack);
+    if(preset >= 0 && preset < D_COUNT) { dsel = preset; xsel = -1; enter_setup(); }
+    preset = -1;
     key_wait_release();
     while(1) {
         if(screen == 0) draw_select();
         else if(screen == 1) draw_setup(NULL, NULL);
         else draw_results();
         dupdate();
-        int k = key_wait();
+        int k = hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */
+        if(k < 0) continue;
         if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK && os_from_search && screen <= 1) return GO_HOME;     /* V110SEARCH: back to HOME's search */
         if(k == K_SETTINGS && screen == 2 && !st[dsel].list)
             full = true;                                    /* measured: the tab bar goes */
         if(k == K_SETTINGS)

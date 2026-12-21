@@ -194,7 +194,8 @@ check('HOME search: a word that finds a command is as before', srow(res['home st
 check('HOME search: INTEGER is not INTEGRATE (whole words only)', not any('Solve a Question' in t or 'Integration' in t for t in srow(res['home positive integer'])), srow(res['home positive integer']))
 check('HOME search: no word, still No Match', 'No Match' in res['home qqq']['texts'])
 check('HOME search: EXE opens the type', 'Connected Particles' in res['home pulley open']['texts'] and 'Set-up:' in res['home pulley open']['texts'], res['home pulley open']['texts'][:4])
-check('HOME search: BACK from it goes to the types', 'Question: type its words' in res['home pulley back']['texts'], res['home pulley back']['texts'][:3])
+# V110SEARCH: HOME's search opens the type alone: BACK goes back to HOME's list, as it was
+check('HOME search: BACK from it goes back to the search', 'Search: PULLEY' in res['home pulley back']['texts'] and 'Connected Particles: Pulley' in res['home pulley back']['texts'], res['home pulley back']['texts'][:3])
 check('accuracy: 3 s.f. (b=20.6, not 20.62...)', 'b=20.6' in '\n'.join(res['tri']['texts']) and 'b=20.62' not in '\n'.join(res['tri']['texts']))
 check('result: a tall row that partly fits is drawn cut', any(t.startswith('(c)') for t in res['cond page']['texts']), res['cond page']['texts'])
 check('projectile: U and Across both: says so', any('Too Many' in t for t in res['proj both']['texts']), res['proj both']['texts'][:3])

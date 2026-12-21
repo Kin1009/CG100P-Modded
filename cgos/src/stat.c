@@ -39,6 +39,7 @@
 #include <stdlib.h>
 #include "csvio.h"
 #include "sheet.h"
+#include "homesearch.h"   /* V110SEARCH */
 
 extern bopti_image_t img_stat_status, img_stat_tabs, img_dist_execute;
 extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
@@ -2947,9 +2948,25 @@ static void stat_pack(void), stat_unpack(void);     /* SAVE1: at the end of this
 
 static bool stat_inited;
 
+/* V110SEARCH: where HOME's search opens Statistics: a calculation (its list editor, the calculation set for
+   Setup) or a test's form (which -1: the test it had) */
+static int preset_st = -1, preset_which;
+void stat_preset(int st, int which) { preset_st = st; preset_which = which; }
+
 os_next_t stat_run(void)
 {
     if(!stat_inited) { stat_inited = true; lrow = 1; ltop = 1; stat_unpack(); }
+    if(preset_st >= 0) {
+        stype = preset_st;
+        row = rtop = 0;
+        if(stype == ST_CALC) { ctype = preset_which; screen = SC_LIST; }
+        else {
+            if(preset_which >= 0) st_test = preset_which;
+            screen = SC_SETUP;
+            row = st_test == SK_BINOM ? 2 : 1;      /* (the binomial test's H1 line, as Distribution's Tools open it) */
+        }
+        preset_st = -1;
+    }
     vars_app_hook(stat_pack);
     work_arrays();      /* before any gather(gx, ...) */
     /* another app may have shortened the list under the cursor */
@@ -2963,8 +2980,10 @@ os_next_t stat_run(void)
         else if(screen == SC_OUT) draw_out();
         else draw_form();
         dupdate();
-        int k = key_wait();
+        int k = hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */
+        if(k < 0) continue;
         if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK && os_from_search && (screen == SC_LIST || screen == SC_SETUP)) return GO_HOME;     /* V110SEARCH */
         if(k == K_SETTINGS)
             settings_menu(screen == SC_LIST ? draw_list : screen == SC_OUT ? draw_out : draw_form);
         else if(screen == SC_LIST) key_list(k);

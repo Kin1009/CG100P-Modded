@@ -9,3 +9,7 @@
    bytes written, or -1 if the stream is broken, does not fit, or its Adler-32 is wrong
    (or there is no memory for the tables). */
 int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen);
+
+/* V110MERGE: the same for CG100+'s own packed images (packed_assets.c, checked when they were made):
+   the stream's Adler-32 is not checked */
+int zinflate_packed(uint8_t *out, int outmax, uint8_t const *in, int inlen);

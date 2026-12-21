@@ -26,6 +26,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
+#include "homesearch.h"     /* V110SEARCH: home_open_app */
 #include "err_assets.h"
 #include "eval.h"
 #include "bigint.h"
@@ -2383,6 +2384,21 @@ static int wait_key(void)
 
 /* G3 (CG100+): HOME's CATALOG key. The same catalog_search as SHIFT CATALOG below, into this line,
    so a command lands with its cursor inside the brackets as it does here */
+/* V110SEARCH: a command picked in HOME's search is typed in the line and Calculate opens over the search
+   (home_open_app): BACK before any EXE empties the line and is the results again; HOME is HOME */
+static bool search_was_fresh, search_fresh;
+static int search_open_calc(void)
+{
+    sel = -1;
+    tab = 0;                    /* the line, where the pick is */
+    hist_postfix_ans(search_was_fresh);
+    search_fresh = true;
+    int r = home_open_app(0);
+    search_fresh = false;
+    search_was_fresh = ans_fresh && m2_empty(line);
+    return r;
+}
+
 bool calc_search(void (*behind)(void))
 {
     if(!line) {
@@ -2391,16 +2407,14 @@ bool calc_search(void (*behind)(void))
         cur.pos = 0;
         hist_load();
     }
-    expr_t *e0 = cur.e;
-    int p0 = cur.pos, n0 = cur.e->n;
-    bool was_fresh = ans_fresh && m2_empty(line);
+    search_was_fresh = ans_fresh && m2_empty(line);
     catalog_behind = behind;
-    catalog_search(&cur);
-    if(catalog_go_home || (cur.e == e0 && cur.pos == p0 && cur.e->n == n0)) return false;
-    sel = -1;
-    tab = 0;                    /* the line, where the pick is */
-    hist_postfix_ans(was_fresh);
-    return true;
+    catalog_home = true;                /* V110SEARCH: HOME's search lists everything (homesearch.h) */
+    catalog_home_calc = search_open_calc;
+    bool lit = catalog_search(&cur);
+    catalog_home_calc = NULL;
+    catalog_home = false;
+    return lit;
 }
 
 os_next_t calc_run(void)
@@ -2740,6 +2754,13 @@ os_next_t calc_run(void)
             /* an empty line: AC asks to clear the history (measured: the Tools > Delete All dialog) */
             if(!m2_empty(line)) reset_line();
             else if(nhist > 0 && calc_ask("Delete All?")) { clear_history(); reset_line(); }
+        }
+        if(k == K_EXE || k == K_OK) search_fresh = false;
+        if(k == K_BACK && os_from_search && sel < 0 && (search_fresh || m2_empty(line))) {     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
+            if(search_fresh) reset_line();
+            mod = MOD_NONE;
+            hist_save();
+            return GO_HOME;
         }
         if(k == K_BACK && !m2_empty(line)) reset_line();        /* HIST1 (measured): BACK empties the input line too */
         if((k == K_EXE || k == K_OK) && !m2_empty(line))

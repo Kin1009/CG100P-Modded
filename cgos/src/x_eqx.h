@@ -55,6 +55,7 @@ bool xq_gt(int tool, int f, void (*behind)(void));
 bool xq_solve(void (*behind)(void));
 bool xq_solve_form(int t);
 bool xq_solve_at(int t, void (*behind)(void));     /* V1SOLVE2: one type, from HOME's search */
+bool xq_solve_only(int t);     /* V110SEARCH: the type's setup, no types list after it */
 char const *xq_solve_name(int t);
 /* set when a form's HOME could not be passed back (the caller's tools return nothing): go HOME */
 extern bool xq_home;

@@ -77,6 +77,7 @@ static bool build(huff_t *h, uint8_t const *len, int n)
     return true;
 }
 
+__attribute__((optimize("O2")))           /* V110MERGE: the hot pair, as putrecv.c's LZ unpacker */
 static int decode(zs_t *s, huff_t const *h)
 {
     /* whole bytes into the buffer while there is room, without running past the end
@@ -117,6 +118,7 @@ static uint8_t const dist_extra[30] = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5
     7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13 };
 
 /* the symbols of one Huffman block, up to its end code */
+__attribute__((optimize("O2")))
 static bool codes(zs_t *s)
 {
     while(1) {
@@ -198,7 +200,7 @@ static bool stored(zs_t *s)
     return true;
 }
 
-int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
+static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check)
 {
     if(inlen < 6 || (in[0] & 0x0F) != 8 || (in[0] >> 4) > 7 || (in[1] & 0x20) || ((in[0] << 8) | in[1]) % 31)
         return -1;
@@ -223,6 +225,7 @@ int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
     ok = ok && !s->bad;
     free(s);
     if(!ok) return -1;
+    if(!check) return n;
     uint32_t a = 1, b = 0;
     for(int i = 0; i < n; ) {
         int end = i + 5552 < n ? i + 5552 : n;
@@ -233,4 +236,16 @@ int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
     uint8_t const *t = in + inlen - 4;
     uint32_t want = (uint32_t)t[0] << 24 | (uint32_t)t[1] << 16 | (uint32_t)t[2] << 8 | t[3];
     return (b << 16 | a) == want ? n : -1;
+}
+
+int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
+{
+    return inflate_z(out, outmax, in, inlen, true);
+}
+
+/* V110MERGE: CG100+'s own packed images (packed_assets.c), checked when tools/mkpacked.py made them:
+   no Adler-32 pass over the output (17 ms of HOME's 129,536-byte lit cells at every start, cgemu) */
+int zinflate_packed(uint8_t *out, int outmax, uint8_t const *in, int inlen)
+{
+    return inflate_z(out, outmax, in, inlen, false);
 }
