@@ -8,7 +8,9 @@ References:
     the box up from survey/tab0/variable-no-popup on (HOME and back keeps it): those replay after VARIABLE.
   v101geom_ref/: the emulator's OS 02.20 (cgemu --os, 21 Dec 2026), drawing and measuring: keys.json
     gives each one's keys (the emulator's HOME is US: Geometry is DOWN DOWN DOWN RIGHT RIGHT OK there,
-    COMMA here)."""
+    COMMA here). V101GEOM2 added anim_*: TOOLS > Animate (Add, Trace, Edit Animations and its dialogs,
+    Add/Display Table, the box's ^ menu, Go at 150 ms to 12 s after the key: the emulator's wait=, the
+    sim's PAUSE=)."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
 from conform import cursor_mask, list_strip_mask

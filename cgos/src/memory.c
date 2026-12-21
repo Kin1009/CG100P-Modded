@@ -265,6 +265,7 @@ static void draw_main(void)
         row(48 + 24 * (i - top), is_group(mi[i].kind) ? IC_FOLDER : IC_G4M, mi[i].name, mi[i].size,
             is_group(mi[i].kind), i == sel);
     scrollbar(mn, top);
+    assets_unpack_img(&img_mem_tabs_main);
     os_tabs(&img_mem_tabs_main);
 }
 
@@ -523,6 +524,7 @@ static void draw_smem(void)
         row(48 + 24 * (i - top), kind_of(&si[i]), si[i].shown, si[i].folder ? -1 : (int)si[i].size,
             si[i].folder, i == sel);
     scrollbar(sn, top);
+    assets_unpack_img(&img_mem_tabs_smem);
     os_tabs(&img_mem_tabs_smem);
 }
 

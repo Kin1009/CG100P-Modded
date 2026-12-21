@@ -98,11 +98,26 @@ enum { M_NONE, M_XY, M_LEN, M_SLOPE, M_EQN, M_RAD, M_CIRC, M_AREA, M_ANGLE, M_PE
 #define GMAX 200
 #define VMAX 600
 #define SMAX 16                 /* texts and functions */
+/* V101GEOM2: TOOLS > Animate. An animation moves a point along the curve it is on (from t0 to t1, the curve's
+   length one unit); traces are points whose places are marked while it runs; the table's columns are
+   measurements taken at each step (one value each: a point's coordinates are two columns, X and Y) */
+#define AMAX 8
+#define TRMAX 8
+#define TCMAX 26
+typedef struct { int16_t p, c; double t0, t1; } ganim_t;
+typedef struct { int16_t s[3]; uint8_t ns, m, j, rad; } gcol_t;     /* the selection measured, its kind, which value, Radian */
+typedef struct {
+    uint8_t na, ntr, ncol, times, steps;    /* times: Times + 1 (0: 10, as new); steps: 0 is 20 */
+    ganim_t a[AMAX];
+    int16_t tr[TRMAX];
+    gcol_t col[TCMAX];
+} ganims_t;
 typedef struct {
     int n, nv, nlab;
     gob_t o[GMAX];
     int16_t v[VMAX];
     char s[SMAX][32];
+    ganims_t A;
 } gfig_t;
 static gfig_t *G, *U;           /* the figure, and the one Undo goes back to */
 static bool undo_there;
@@ -379,6 +394,27 @@ static void sweep(void)
     }
     memcpy(G->v, v2, nv * sizeof *v2);
     G->n = m; G->nv = nv;
+    /* V101GEOM2: the animations, traces and table columns follow their objects; an animation whose point
+       or curve went goes too, and so does the table (manual: deleting an element an animation uses) */
+    ganims_t *A = &G->A;
+    bool lost = false;
+    int k = 0;
+    for(int i = 0; i < A->na; i++) {
+        ganim_t a = A->a[i];
+        if(map[a.p] < 0 || map[a.c] < 0) { lost = true; continue; }
+        a.p = map[a.p]; a.c = map[a.c];
+        A->a[k++] = a;
+    }
+    A->na = k;
+    k = 0;
+    for(int i = 0; i < A->ntr; i++) if(map[A->tr[i]] >= 0) A->tr[k++] = map[A->tr[i]];
+    A->ntr = k;
+    for(int i = 0; i < A->ncol; i++)
+        for(int j = 0; j < A->col[i].ns; j++) {
+            if(map[A->col[i].s[j]] < 0) lost = true;
+            else A->col[i].s[j] = map[A->col[i].s[j]];
+        }
+    if(lost) A->ncol = 0;
 }
 
 //--- The view ------------------------------------------------------------------------------------
@@ -490,10 +526,16 @@ static void label_text(gob_t const *o, char *s)
 /* kinds, in the order of the measurement box's list */
 static int8_t const m_icon[] = { -1, 4, 0, 1, 2, 5, 6, 7, 9, 8, 6, 2, 3, 10, 11, 12 };
 
+/* V101GEOM2: m_vals' capture: while m_ncap >= 0, num() and xy_num() keep their numbers here (the table) */
+static double m_cap[2];
+static int m_ncap = -1;
+#define M_CAPTURE(v) if(m_ncap >= 0) { if(m_ncap < 2) m_cap[m_ncap++] = (v); strcpy(s, "0"); return; }
+
 /* 9 significant digits, cut (the OS's: 2 x pi x 1.2 is 7.53982236) */
 double nf_round15(double v);
 static void num(double v, char *s)
 {
+    M_CAPTURE(v)
     v = nf_round15(v);
     if(v == 0) { strcpy(s, "0"); return; }
     if(v < 0) { *s++ = '-'; v = -v; }
@@ -552,7 +594,8 @@ static double poly_perim(gob_t const *o)
     return l;
 }
 
-static int angle_unit(void) { return set_get(SI_GEO_ANGLE); }    /* 0 Degree, 1 Radian */
+static int ang_force = -1;      /* V101GEOM2: a table column's own unit (the one when it was added) */
+static int angle_unit(void) { return ang_force >= 0 ? ang_force : set_get(SI_GEO_ANGLE); }    /* 0 Degree, 1 Radian */
 static double ang_out(double rad) { return angle_unit() ? rad : rad * 180 / M_PI; }
 
 /* V110GEOM: a figure picked whole (ALPHA, Select Figure: a polygon with its corners and sides, a
@@ -603,7 +646,7 @@ static int m_kinds(int *s, int ns, int *k, int *def)
         gob_t const *a = &G->o[s[0]], *b = &G->o[s[1]];
         if(pt_kind(a->k) && pt_kind(b->k)) k[n++] = M_LEN;
         else if(ln_kind(a->k) && ln_kind(b->k)) { k[n++] = M_ANGLE; k[n++] = M_SUPP; k[n++] = M_CONG; k[n++] = M_LEN; }
-        else if((pt_kind(a->k) && ln_kind(b->k)) || (ln_kind(a->k) && pt_kind(b->k))) { k[n++] = M_LEN; k[n++] = M_ON; }
+        else if((pt_kind(a->k) && (ln_kind(b->k) || rd_kind(b->k))) || ((ln_kind(a->k) || rd_kind(a->k)) && pt_kind(b->k))) { k[n++] = M_LEN; k[n++] = M_ON; }
     }
     else if(ns == 3) {
         int p = 0;
@@ -662,6 +705,7 @@ static double two_angle(gob_t const *o, gob_t const *p)
    is cut to 13 characters, "3.5777,-0.894") */
 static void xy_num(double v, char *s)
 {
+    M_CAPTURE(v)
     v = nf_round15(v);
     double a = floor(fabs(v) * 1e4 + 1e-6);
     if(a == 0) { strcpy(s, "0"); return; }
@@ -710,12 +754,12 @@ static bool m_text(int *s, int ns, int m, char *out)
             num(d, out);
             return true;
         }
-        if(ln_kind(o->k)) { gob_t const *t = o; o = p; p = t; }
-        num(pt_line_d(p, o->x, o->y), out);
+        if(!pt_kind(o->k)) { gob_t const *t = o; o = p; p = t; }
+        num(rd_kind(p->k) ? fabs(dist(o->x, o->y, p->x, p->y) - p->r) : pt_line_d(p, o->x, o->y), out);     /* V101GEOM2: to a circle too (cgemu: 0) */
         return true;
     case M_ON:
-        if(ln_kind(o->k)) { gob_t const *t = o; o = p; p = t; }
-        strcpy(out, pt_line_d(p, o->x, o->y) < 1e-9 ? "Yes" : "No");
+        if(!pt_kind(o->k)) { gob_t const *t = o; o = p; p = t; }
+        strcpy(out, (rd_kind(p->k) ? fabs(dist(o->x, o->y, p->x, p->y) - p->r) : pt_line_d(p, o->x, o->y)) < 1e-9 ? "Yes" : "No");
         return true;
     case M_CONG:
         strcpy(out, fabs(dist(o->x, o->y, o->x2, o->y2) - dist(p->x, p->y, p->x2, p->y2)) < 1e-9 ? "Yes" : "No");
@@ -851,16 +895,43 @@ static char const *tool_prompt(void)
     }
     return NULL;
 }
+static bool hv_off;             /* V101GEOM2: after Go, nothing is lit under the pointer until the next key (cgemu) */
+/* V101GEOM2 (cgemu): how a selected object under the pointer is lit: 0 not (after OK, ALPHA or XTT picked it), 1 its
+   marks dithered (under a popup, after a tool was chosen or the box was put back), 2 dithered and its line yellow (after
+   the pointer moved, or a TOOLS action without a tool) */
+static int qlev = 2;
+static bool in_popup;
+static bool err_up;             /* V101GEOM2: under an error message the status bar has its angle word (cgemu: att) */
+/* (cgemu) with a transformation tool on, only what it can pick is lit: a line for Reflection, a vector for Translation */
+static int tools_q;              /* (cgemu) what a TOOLS action leaves: Animate's 2, a dialog's 1 */
+static int qnow(void)
+{
+    if(tool) return tool == T_REFL || tool == T_TRS ? hv >= 0 && (tool == T_REFL ? ln_kind(G->o[hv].k) : G->o[hv].k == GK_VEC) : 0;
+    return in_popup && !err_up && qlev < 1 ? 1 : qlev;
+}
+static bool anim_on;            /* V101GEOM2: Go is running: no pointer, no word in the status bar (cgemu) */
+/* V101GEOM2 (cgemu): a point's coordinates show the minus as Casio's negative sign (narrower: status bar, box) */
+static void neg_sign(char *t, int m)
+{
+    if(m != M_XY) return;
+    char u[48];
+    int j = 0;
+    for(int i = 0; t[i] && j < 46; i++) u[j++] = t[i] == '-' ? (char)0x87 : t[i];
+    u[j] = 0;
+    strcpy(t, u);
+}
 static void status_bar(void)
 {
     os_status(&img_ps_status);
-    if(no_word) return;
-    int s[MSEL], ns, k[8], nk, ki, m = m_now(s, &ns, k, &nk, &ki);
+    if(no_word || anim_on) return;
+    int s[MSEL], ns, k[8], nk, ki, m = err_up ? M_NONE : m_now(s, &ns, k, &nk, &ki);
     char t[48];
     char const *p = msg[0] ? msg : tool_prompt();
     if(p) put(39, 3, OSF_MENU, OS_WHITE, p);
-    else if(!(mbox && mfocus) && !mdeg && !grasp && m && m_text(s, ns, m, t) && t[0])
+    else if(!(mbox && mfocus) && !mdeg && !grasp && m && m_text(s, ns, m, t) && t[0]) {
+        neg_sign(t, m);
         put(39, 3, OSF_MENU, OS_WHITE, t);
+    }
     else
         dsubimage(FR_X + 77, FR_Y, angle_unit() ? &img_calc_status : &img_calc_status_deg, 77, 0, 25, 23, DIMAGE_NONE);
 }
@@ -916,7 +987,25 @@ static void xbox(int cx, int cy, bool hollow)
             if(!hollow || j < a + 4 || j > b - 4 || i < a + 4 || i > b - 4)
                 px(cx + i, cy + j, getpx(cx + i, cy + j) == OS_BLACK ? OS_WHITE : OS_BLACK);
 }
-static void handle(int x, int y, int style) { if(style) xbox(x, y, style == 1); }
+/* V101GEOM2 (cgemu): the pointer over a selected object: its marks' 19 px squares with every other pixel
+   inverted (black and white only), the first corner's parity par */
+static void dither(int cx, int cy, int par)
+{
+    for(int j = -9; j <= 9; j++)
+        for(int i = -9; i <= 9; i++) {
+            if(((i + j) & 1) != par) continue;
+            uint16_t c = getpx(cx + i, cy + j);
+            if(c == OS_BLACK || c == OS_WHITE) px(cx + i, cy + j, c == OS_BLACK ? OS_WHITE : OS_BLACK);
+        }
+}
+/* style: 1 under the pointer (hollow), 2 selected (filled), 3 / 4 selected under the pointer (a line's, a
+   circle's), 5 none, 7 selected under the pointer, only its marks lit */
+static void handle(int x, int y, int style)
+{
+    if(!style || style == 5) return;
+    xbox(x, y, style == 1);
+    if(style >= 3) dither(x, y, style == 3);
+}
 
 /* the equal sides' tick marks (fixed figures): count across the middle of p-q */
 static void ticks(int x0, int y0, int x1, int y1, int n)
@@ -931,10 +1020,13 @@ static void ticks(int x0, int y0, int x1, int y1, int n)
 }
 
 static double fval(gob_t const *o, double x, bool *ok);
-static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the pointer, 2 selected */
+/* V101GEOM2 (cgemu): a selected curve's marks invert on top of the points (a point on a selected segment at its
+   mark): 1 its line only, 2 its marks only, 0 both */
+static int hmode;
+static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the pointer, 2 selected, 3 both, 5 its line yellow, 7 both (only the marks lit) */
 {
-    uint16_t c = style == 1 ? YELLOW : OS_BLACK;
-    int w = style == 2 ? 1 : 0;
+    uint16_t c = style == 1 || style == 5 ? YELLOW : OS_BLACK;
+    int w = style >= 2 ? 1 : 0;
     if(o->k == GK_TEXT) {
         int x, y;
         spt_xy(o->t, o->u, &x, &y);
@@ -961,13 +1053,13 @@ static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the p
     if(ln_kind(o->k)) {
         int xa, ya, xb, yb;
         if(!line_ends(o, &xa, &ya, &xb, &yb)) return;
-        if(w) thick_seg(xa, ya, xb, yb, 1, OS_BLACK); else seg_px(xa, ya, xb, yb, c);
+        if(hmode != 2) { if(w) thick_seg(xa, ya, xb, yb, 1, c); else seg_px(xa, ya, xb, yb, c); }
         if(o->k == GK_SEG || o->k == GK_VEC || o->k == GK_RAY) {      /* the marks a third of the way from each end (a ray: of A B, cgemu) */
             int ax, ay, bx, by;
             spt_xy(o->x, o->y, &ax, &ay); spt_xy(o->x2, o->y2, &bx, &by);
             xa = ax; ya = ay; xb = bx; yb = by;
         }
-        if(o->k == GK_VEC) {
+        if(o->k == GK_VEC && hmode != 2) {
             double sx0, sy0, sx1, sy1;
             w2s(o->x, o->y, &sx0, &sy0); w2s(o->x2, o->y2, &sx1, &sy1);
             double a = atan2(sy1 - sy0, sx1 - sx0);
@@ -976,24 +1068,27 @@ static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the p
                 seg_px((int)floor(sx1 + .5), (int)floor(sy1 + .5), (int)floor(sx1 + 8 * cos(b) + .5), (int)floor(sy1 + 8 * sin(b) + .5), c);
             }
         }
+        if(hmode == 1) return;
         handle((xa * 2 + xb + 1) / 3, (ya * 2 + yb + 1) / 3, style); handle((xa + xb * 2 + 1) / 3, (ya + yb * 2 + 1) / 3, style);
+        if(style == 7 && line_ends(o, &xa, &ya, &xb, &yb)) thick_seg(xa, ya, xb, yb, 1, OS_BLACK);   /* (cgemu) its line over the marks */
     }
     else if(rd_kind(o->k)) {
         double cx, cy;
         w2s(o->x, o->y, &cx, &cy);
-        round_px(cx, cy, o->r * vs, o->x2, o->y2, o->k == GK_CIRC, w, c);
-        if(o->k == GK_CIRC) {
+        if(hmode != 2) round_px(cx, cy, o->r * vs, o->x2, o->y2, o->k == GK_CIRC, w, c);
+        if(o->k == GK_CIRC && hmode != 1) {
             int r = (int)(o->r * vs * 0.7071 + 0.5), X = (int)floor(cx + .5), Y = (int)floor(cy + .5);
+            if(style == 3) style = 4;
             handle(X - r, Y - r, style); handle(X + r, Y - r, style); handle(X - r, Y + r, style); handle(X + r, Y + r, style);
         }
     }
-    else if(o->k == GK_POLY) {
+    else if(o->k == GK_POLY && hmode != 2) {
         for(int j = 0; j < o->n; j++) {
             int x0, y0, x1, y1;
             spt(&G->o[G->v[o->a + j]], &x0, &y0); spt(&G->o[G->v[o->a + (j + 1) % o->n]], &x1, &y1);
-            if(w) thick_seg(x0, y0, x1, y1, 1, OS_BLACK); else seg_px(x0, y0, x1, y1, c);
+            if(w) thick_seg(x0, y0, x1, y1, 1, c); else seg_px(x0, y0, x1, y1, c);
             int nt = (o->c >> (2 * j)) & 3;
-            if(nt && style != 1 && j < 8) ticks(x0, y0, x1, y1, nt);
+            if(nt && style != 1 && style != 5 && j < 8) ticks(x0, y0, x1, y1, nt);
         }
     }
 }
@@ -1003,11 +1098,13 @@ static void draw_point(int i, int style)
     gob_t const *o = &G->o[i];
     int x, y;
     spt(o, &x, &y);
-    if(style == 2) {
-        /* selected: a black box with a white hole */
+    if(style >= 2) {
+        /* selected: a black box with a white hole (V101GEOM2, cgemu: under the pointer the hole is yellow and the
+           box dithered) */
         for(int j = -6; j <= 6; j++) for(int k = -6; k <= 6; k++)
-            px(x + k, y + j, k * k + j * j <= 13 ? OS_WHITE : OS_BLACK);
-        px(x, y, OS_BLACK);
+            px(x + k, y + j, k * k + j * j <= 13 ? style == 3 ? YELLOW : OS_WHITE : OS_BLACK);
+        if(style >= 3) dither(x, y, 0);
+        else px(x, y, OS_BLACK);
     }
     else if(style == 1) {
         /* under the pointer: a yellow dot in a black ring 19 px across, 4 thick */
@@ -1027,7 +1124,7 @@ static void draw_label(int i)
     spt(o, &x, &y);
     /* the OS's side: away from the middle of the screen as opened, world (0, 0) (seen in 7 figures:
        right of it right, else left; above it up, else down) */
-    double dx = o->x, dy = -o->y;
+    double dx = fabs(o->x) < 1e-9 ? 0 : o->x, dy = fabs(o->y) < 1e-9 ? 0 : -o->y;     /* (cgemu: a point at x 0 by a turn of a circle) */
     char s[8];
     label_text(o, s);
     int w = os_text_width(OSF_MENU, s);
@@ -1056,6 +1153,7 @@ static uint32_t const hand[23] = { 0x00f78000, 0x1fffc000, 0x3f8ce000, 0x71c6600
     0x1e000000, 0x07c00000, 0x00f80000, 0x003f0000, 0x00070000 };
 static void set_tool(int t);
 static void mbox_draw(void);
+static void trace_draw(void);
 
 static void draw_screen(void)
 {
@@ -1069,16 +1167,30 @@ static void draw_screen(void)
                 gob_t const *o = &G->o[i];
                 if((o->fl & (F_HIDE | F_BAD)) || pt_kind(o->k) || o->k == GK_XF || o->z != z) continue;
                 bool s = o->fl & F_SEL;
-                if(pass == (s || i == hv)) draw_curve(o, s ? 2 : i == hv ? 1 : 0);
+                int h = i == hv && !err_up && (!s || qnow());
+                if(pass == (s || h)) { hmode = s; draw_curve(o, s ? h ? qnow() == 2 ? 3 : 7 : 2 : h ? 1 : 0); hmode = 0; }
             }
     for(int i = 0; i < G->n; i++) {
         gob_t const *o = &G->o[i];
         if((o->fl & (F_HIDE | F_BAD)) || !pt_kind(o->k)) continue;
-        draw_point(i, (o->fl & F_SEL) ? 2 : 0);
+        draw_point(i, (o->fl & F_SEL) ? i == hv && !err_up && qnow() ? qnow() == 2 ? 3 : 4 : 2 : 0);
     }
+    hmode = 2;
+    for(int z = -1; z <= 1; z++)
+        for(int i = 0; i < G->n; i++) {
+            gob_t const *o = &G->o[i];
+            if((o->fl & (F_HIDE | F_BAD)) || pt_kind(o->k) || o->k == GK_XF || o->z != z || !(o->fl & F_SEL)) continue;
+            int h = i == hv && !err_up && qnow();
+            draw_curve(o, h ? qnow() == 2 ? 3 : 7 : 2);
+        }
+    hmode = 0;
+    /* (cgemu) a selected curve under the pointer: its line yellow over everything */
+    if(hv >= 0 && !tool && qnow() == 2 && (G->o[hv].fl & F_SEL) && !pt_kind(G->o[hv].k) && !(G->o[hv].fl & (F_HIDE | F_BAD)) && !str_kind(G->o[hv].k))
+        draw_curve(&G->o[hv], 5);
     if(hv >= 0 && pt_kind(G->o[hv].k) && !(G->o[hv].fl & (F_SEL | F_HIDE | F_BAD))) draw_point(hv, 1);
     for(int i = 0; i < G->n; i++)
         if(!(G->o[i].fl & (F_HIDE | F_BAD)) && pt_kind(G->o[i].k)) draw_label(i);
+    trace_draw();
     rubber();
     if(G->n == 0 && !mbox) {
         put(at_right(236), at_bottom(189), OSF_MENU, OS_BLACK, "Press [TOOLS]");
@@ -1101,6 +1213,7 @@ static void draw_screen(void)
     yoff = 0;
     status_bar();
     if(mbox) mbox_draw();
+    if(anim_on || err_up) return;     /* (cgemu: no pointer under an error message) */
     if(grasp || tool == T_PAN) bits32(mx, my, hand, 23, 24, PINK);
     else if(!(mbox && mfocus) && tool != T_SCROLL) bits16(mx, my, arrow, 24, PINK);
 }
@@ -1512,8 +1625,8 @@ static bool transform(int t, int use, double v1, double v2)
 
 //--- Popups --------------------------------------------------------------------------------------
 
-static bool in_popup;
-static void behind(void) { in_popup = true; draw_screen(); in_popup = false; }
+static void (*scr)(void);       /* V101GEOM2: the screen under a popup when it is not the drawing (Edit Animations, the table) */
+static void behind(void) { in_popup = true; if(scr) scr(); else draw_screen(); in_popup = false; }
 
 static int art_icon0 = -1;      /* the submenu's first item's picture (-1: none) */
 static int art_nicons, art_from;
@@ -1604,24 +1717,53 @@ static void key_help(void)
 /* the OS's one-value dialog (measured, cgemu: Number of Sides, Rotation, Dilation, Function): the title,
    a dotted rule at 108, the label, the value over a 2 px underline at 168 (short: Number of Sides', on
    296-326, the value right-aligned). False: BACK. */
+static int ask_key = -1;        /* V101GEOM2: a key already typed (a digit on Edit Animations' Times) */
+static char const *ask_err;     /* ... and the error out of range ("Out of Domain"; else Range ERROR) */
+/* (cgemu) "Times(0=inf)": the dialog's title draws its infinity 18 px wide, bolder than the menu font's (7F 53) */
+static uint32_t const inf_big[8] = { 0x3c1e0000, 0x7f7f0000, 0xe7f38000, 0xc1c18000, 0xc1c18000, 0xe7f38000, 0x7f7f0000, 0x3c1e0000 };
+static void ask_title(char const *title)
+{
+    char t[40];
+    strncpy(t, title, sizeof t - 1); t[sizeof t - 1] = 0;
+    char *b = strchr(t, 1);
+    if(b) *b = 0;
+    int x = os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, t);
+    if(!b) return;
+    for(int j = 0; j < 8; j++) for(int i = 0; i < 18; i++) if((inf_big[j] >> (31 - i)) & 1) gint_vram[DWIDTH * (OS_Y + 71 + j) + x + 1 + i] = OS_BLACK;
+    os_text(x + 19, OS_Y + 67, OSF_MENU, OS_BLACK, b + 1);
+}
+static char const *ask_t, *ask_l;     /* the dialog an error shows over (ask_value) */
+static expr_t *ask_e;
+static bool ask_s;
+static bool ask_3;              /* (cgemu) a whole number up to 3 digits ([2~100]): the line 18 px longer */
+static void ask_draw(cursor_t *c)
+{
+    popup_frame(53, 132);
+    ask_title(ask_t);
+    for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + 108) + OS_X + x] = OS_BLACK;
+    os_text(OS_X + 48, OS_Y + 115, OSF_MENU, OS_BLACK, ask_l);
+    int w, up, dn, x0 = ask_s ? ask_3 ? 270 : 288 : 54;
+    m2_measure(ask_e, &w, &up, &dn);
+    bool nb = m2_no_box;
+    m2_no_box = true;           /* (cgemu) an empty value shows only the cursor */
+    /* (cgemu, V101GEOM2) right-aligned with a cell for the cursor after it: "5" inked 291-303, the cursor 306-308;
+       empty, no cursor at all; the cursor shows about 260 ms after a key there, here at once */
+    int cw = !w ? 0 : c ? 20 : 2;       /* (cgemu) under an error (no cursor) the cursor's cell goes: "55" ends at 322 */
+    m2_draw(ask_e, at_mid_x(ask_s ? 326 - (w + cw < 30 ? 30 : w + cw) : 54), at_mid_y(144), ask_s && !ask_e->n ? NULL : c);
+    m2_no_box = nb;
+    for(int x = x0; x <= 326; x++) for(int y = 168; y <= 169; y++) gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = OS_BLACK;
+}
+static void ask_behind(void) { behind(); popup_dim(); ask_draw(NULL); }
 static bool ask(char const *title, char const *label, expr_t *e, bool shrt)
 {
     cursor_t c = { e, e->n };
     bool first = true;
     key_wait_release();
+    ask_t = title; ask_l = label; ask_e = e; ask_s = shrt;
+    if(ask_key >= 0) { keypad_type(&c, ask_key); ask_key = -1; }
     while(1) {
         popup_under(behind, &first);
-        popup_frame(53, 132);
-        os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
-        for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + 108) + OS_X + x] = OS_BLACK;
-        os_text(OS_X + 48, OS_Y + 115, OSF_MENU, OS_BLACK, label);
-        int w, up, dn, x0 = shrt ? 288 : 54;
-        m2_measure(e, &w, &up, &dn);
-        bool nb = m2_no_box;
-        m2_no_box = true;           /* (cgemu) an empty value shows only the cursor */
-        m2_draw(e, at_mid_x(shrt ? 326 - (w < 30 ? 30 : w) : 54), at_mid_y(144), &c);
-        m2_no_box = nb;
-        for(int x = x0; x <= 326; x++) for(int y = 168; y <= 169; y++) gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = OS_BLACK;
+        ask_draw(&c);
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
@@ -1636,13 +1778,14 @@ static bool ask_value(char const *title, char const *range, double *v, double lo
 {
     expr_t *e = m2_new(NULL, 0, false);
     bool ok = false;
+    ask_3 = whole && hi >= 100;
     while(e && ask(title, range, e, whole)) {
         char a[64];
         double x;
         m2_to_ascii(e, a, sizeof a);
         if(!a[0]) continue;
         if(ev_value(a, &x) && fabs(x) >= lo && fabs(x) <= hi && (!whole || x == floor(x))) { *v = x; ok = true; break; }
-        popup_message(ev_value(a, &x) ? "Range ERROR" : "Syntax ERROR", NULL, behind);
+        popup_message(ev_value(a, &x) ? ask_err ? ask_err : "Range ERROR" : "Syntax ERROR", NULL, ask_err ? ask_behind : behind);
     }
     m2_free(e);
     return ok;
@@ -1675,7 +1818,8 @@ static void zoom_fit(void)
     vcx = (x0 + x1) / 2 - (FR_W / 2.0 - OX) / vs; vcy = (y0 + y1) / 2 + (TOP + (FR_H - TOP) / 2.0 - OY) / vs;
 }
 
-static void clear_all(void) { remember(); G->n = G->nv = G->nlab = 0; tool = npick = 0; }
+static void trace_clear(void);
+static void clear_all(void) { remember(); G->n = G->nv = G->nlab = 0; tool = npick = 0; memset(&G->A, 0, sizeof G->A); trace_clear(); }
 
 static void delete_sel(void)
 {
@@ -1704,7 +1848,7 @@ static void set_tool(int t)
 }
 
 
-static void need(char const *a, char const *b) { popup_message(a, b, behind); }
+static void need(char const *a, char const *b) { err_up = true; popup_message(a, b, behind); err_up = false; }
 static void coming(void) { popup_message("Coming in a", "future update.", behind); }
 static bool ask_ok(char const *q)
 {
@@ -1990,6 +2134,504 @@ static void view_window(void)
     no_word = false;
 }
 
+static char key_char(int k);
+//--- Animation (V101GEOM2) ---------------------------------------------------------------------------
+/* Measured in cgemu --os (OS 02.20, 21 Dec 2026):
+   - Add Animation: a point and the curve it is on (a segment, line, ray, circle, arc, semicircle), both
+     selected; anything else: "First select the applicable figure.". Replace Animation: the others go first.
+   - Go: the selection goes, no pointer, no word in the status bar; the point steps from t0 to t1 in Steps
+     places (t = k / (Steps - 1)), the first at once, the next about 250 ms after the key, then one every
+     500 ms; 500 ms after the last the drawing is as it was. Go (repeat) starts again at t0, Times times
+     (0: until AC or BACK). AC or BACK stops it. A circle's t is a turn from its rightmost point
+     anticlockwise; an arc's and a semicircle's from their first end.
+   - Trace: the selected points (all of them, the old ones dropped). OS 02.20 in cgemu marks nothing while
+     Go runs (every frame only black and white); the manual's parabola is drawn as CG100+'s extra (not
+     vanilla): each trace point's places stay marked until the next Go.
+   - Edit Animations: the maths font, "Edit Animations" in blue, rows " Times   :10", " Steps   :20",
+     " Animations", "  C", "    t0   :0", "    t1   :1", " Traces", "  D"; seven in view. The lit row is
+     black with a picture on its right: > (Times, Steps: a dialog, "Times(0=inf)" [0~20], "Steps"
+     [2~100], else "Out of Domain"), a pencil (t0, t1: typed in place, -10 to 10), ... (Animations, a
+     point, Traces: TOOLS > Delete). A change clears the table.
+   - Add Table (TOOLS, or the box's right "^" > Add Table): the selection's measurement (the box's
+     kind) as columns, worked out at each step: a point X and Y. The table: headers in boxes 109 px
+     wide every 114 px (the lit one black), bars between, seven rows of values cut to 6 characters in
+     12 px cells; LEFT/RIGHT the lit column, UP/DOWN the rows; TOOLS: Store (List, Spreadsheet), Delete
+     (Delete, Delete All). */
+
+static int an_times(void) { return G->A.times ? G->A.times - 1 : 10; }
+static int an_steps(void) { return G->A.steps ? G->A.steps : 20; }
+
+/* animation a's point at f (0 .. 1 of its run) */
+static void an_place(ganim_t const *a, double f)
+{
+    gob_t *p = &G->o[a->p];
+    gob_t const *c = &G->o[a->c];
+    double t = a->t0 + (a->t1 - a->t0) * f;
+    p->t = c->k == GK_CIRC ? 2 * M_PI * t : (c->k == GK_ARC || c->k == GK_SEMI) ? c->x2 + t * (c->y2 - c->x2) :
+           c->k == GK_POLY ? t * c->n : t;
+}
+/* every animation at step k of n */
+static void an_step(int k, int n)
+{
+    double f = n > 1 ? (double)k / (n - 1) : 0;
+    for(int i = 0; i < G->A.na; i++) { an_place(&G->A.a[i], f); eval_all(); }
+}
+static double an_keep[AMAX];
+static void an_save(void) { for(int i = 0; i < G->A.na; i++) an_keep[i] = G->o[G->A.a[i].p].t; }
+static void an_restore(void) { for(int i = 0; i < G->A.na; i++) G->o[G->A.a[i].p].t = an_keep[i]; eval_all(); }
+
+/* the traces' marks (CG100+'s extra), world places on the heap */
+static float *trxy;
+static int ntrxy, trcap;
+static void trace_clear(void) { free(trxy); trxy = NULL; ntrxy = trcap = 0; }
+static void trace_mark(void)
+{
+    for(int i = 0; i < G->A.ntr; i++) {
+        gob_t const *o = &G->o[G->A.tr[i]];
+        if(o->fl & F_BAD) continue;
+        if(ntrxy >= trcap) {
+            float *n = realloc(trxy, (trcap + 256) * 2 * sizeof *n);
+            if(!n) return;
+            trxy = n; trcap += 256;
+        }
+        trxy[2 * ntrxy] = o->x; trxy[2 * ntrxy + 1] = o->y; ntrxy++;
+    }
+}
+static void trace_draw(void)
+{
+    for(int i = 0; i < ntrxy; i++) {
+        int x, y;
+        spt_xy(trxy[2 * i], trxy[2 * i + 1], &x, &y);
+        dot(x, y, BLUE);
+    }
+}
+
+/* a point on a curve and that curve, selected: the animation's pair (false: not such a pair) */
+static bool an_pair(int *p, int *c)
+{
+    int s[3];
+    if(sel_list(s, 3) != 2) return false;
+    for(int k = 0; k < 2; k++) {
+        gob_t const *o = &G->o[s[k]];
+        int other = s[1 - k];
+        gob_t const *q = &G->o[other];
+        if(o->k == GK_ON && o->a == other && (ln_kind(q->k) || rd_kind(q->k) || q->k == GK_POLY)) { *p = s[k]; *c = other; return true; }
+    }
+    return false;
+}
+
+static void an_add(bool replace)
+{
+    int p, c;
+    if(!an_pair(&p, &c)) { need("First select", "the applicable figure."); return; }
+    remember();
+    ganims_t *A = &G->A;
+    if(replace) A->na = 0;
+    int i = 0;
+    while(i < A->na && A->a[i].p != p) i++;
+    if(i >= AMAX) return;
+    A->a[i] = (ganim_t){ p, c, 0, 1 };
+    if(i == A->na) A->na++;
+    A->ncol = 0;
+}
+
+static void an_trace(void)
+{
+    int s[TRMAX], n = 0;
+    for(int i = 0; i < G->n && n < TRMAX; i++) if((G->o[i].fl & F_SEL) && pt_kind(G->o[i].k)) s[n++] = i;
+    if(!n) { need("First select point(s).", NULL); return; }
+    remember();
+    for(int i = 0; i < n; i++) G->A.tr[i] = s[i];
+    G->A.ntr = n;
+    G->A.ncol = 0;
+}
+
+/* Go: once (runs 1) or Times times (0: until AC or BACK) */
+static void an_go(int runs)
+{
+    if(!G->A.na) { need("First configure", "animation settings."); return; }
+    int n = an_steps();
+    deselect_all();
+    set_tool(T_NONE);
+    an_save();
+    trace_clear();
+    anim_on = true;
+    hv = -1;
+    bool stop = false;
+    for(int r = 0; !stop && (runs == 0 || r < runs); r++)
+        for(int k = 0; k < n && !stop; k++) {
+            an_step(k, n);
+            if(os_extras) trace_mark();
+            draw_screen();
+            dupdate();
+            int key = key_wait_timeout(500);      /* (cgemu --raw, OS beside the calculator build: every 500 ms) */
+            if(key == K_AC || key == K_BACK) stop = true;
+            else if(key == K_HOME) { go_home = stop = true; }
+        }
+    if(!stop) key_wait_timeout(500);
+    anim_on = false;
+    an_restore();
+    hv_off = true;
+}
+
+//--- Edit Animations ---
+
+enum { ER_TIMES, ER_STEPS, ER_ANIMS, ER_ANIM, ER_T0, ER_T1, ER_TRACES, ER_TRACE };
+static uint8_t ed_k[3 + 3 * AMAX + 1 + TRMAX], ed_i[3 + 3 * AMAX + 1 + TRMAX];
+static int ed_n, ed_sel, ed_top;
+static bool ed_typing;
+static char ed_tx[24];
+static int ed_cur;
+static void ed_rows(void)
+{
+    int n = 0;
+    ed_k[n++] = ER_TIMES; ed_k[n++] = ER_STEPS; ed_k[n++] = ER_ANIMS;
+    for(int i = 0; i < G->A.na; i++) { ed_k[n] = ER_ANIM; ed_i[n++] = i; ed_k[n] = ER_T0; ed_i[n++] = i; ed_k[n] = ER_T1; ed_i[n++] = i; }
+    ed_k[n++] = ER_TRACES;
+    for(int i = 0; i < G->A.ntr; i++) { ed_k[n] = ER_TRACE; ed_i[n++] = i; }
+    ed_n = n;
+    if(ed_sel >= n) ed_sel = n - 1;
+    if(ed_sel < ed_top) ed_top = ed_sel;
+    if(ed_sel > ed_top + 6) ed_top = ed_sel - 6;
+}
+static void ed_text(int r, char *t)
+{
+    int i = ed_i[r];
+    char v[24];
+    switch(ed_k[r]) {
+    case ER_TIMES: sprintf(t, " Times   :%d", an_times()); break;
+    case ER_STEPS: sprintf(t, " Steps   :%d", an_steps()); break;
+    case ER_ANIMS: strcpy(t, " Animations"); break;
+    case ER_TRACES: strcpy(t, " Traces"); break;
+    case ER_ANIM: case ER_TRACE:
+        strcpy(t, "  ");
+        label_text(&G->o[ed_k[r] == ER_ANIM ? G->A.a[i].p : G->A.tr[i]], t + 2);
+        break;
+    default:
+        if(ed_typing && r == ed_sel) strcpy(v, ed_tx);
+        else num(ed_k[r] == ER_T0 ? G->A.a[i].t0 : G->A.a[i].t1, v);
+        sprintf(t, "    t%d   :%s", ed_k[r] == ER_T1, v);
+    }
+}
+static uint32_t const ed_chev[10] = { 0xc0000000, 0xe0000000, 0x70000000, 0x38000000, 0x1c000000, 0x1c000000, 0x38000000, 0x70000000, 0xe0000000, 0xc0000000 };
+static uint32_t const ed_more[17] = { 0x03e00000, 0x0ff80000, 0x3ffe0000, 0x3ffe0000, 0x7fff0000, 0x7fff0000, 0xffff8000, 0xc6318000, 0xc6318000, 0xc6318000, 0xffff8000, 0x7fff0000, 0x7fff0000, 0x3ffe0000, 0x3ffe0000, 0x0ff80000, 0x03e00000 };
+static uint32_t const ed_pen[15] = { 0x00180000, 0x003c0000, 0x001e0000, 0x00ce0000, 0x01e40000, 0x03f00000, 0x07f00000, 0x0fe00000, 0x1fc00000, 0x3f800000, 0x7f000000, 0xfe000000, 0xfc000000, 0xf8000000, 0xf0000000 };
+static void sbar(int y0, int h, int top, int vis, int n)
+{
+    int a = y0 + h * top / n, b = y0 + h * (top + vis) / n - 1;
+    for(int y = a; y <= b; y++) for(int x = LIST_SB_X - 1; x <= LIST_SB_X + 1; x++) if(x == LIST_SB_X || (y != a && y != b)) px(x, y, OS_BLACK);
+}
+static void ed_draw(void)
+{
+    os_clear();
+    os_status(&img_ps_status);
+    bar(0, TOP, FR_W - 1, FR_H - 1, OS_WHITE);
+    put(0, 24, OSF_MATH, BLUE, "Edit Animations");
+    bool sb = ed_n > 7;
+    for(int r = 0; r < 7 && ed_top + r < ed_n; r++) {
+        int i = ed_top + r, y = 48 + 24 * r, k = ed_k[i];
+        bool lit = i == ed_sel && !ed_typing;
+        char t[40];
+        ed_text(i, t);
+        int E = list_end(sb) - (sb ? 0 : FR_W - 378);       /* the lit bar's end (377 here) */
+        if(lit) bar(0, y, E, y + 23, OS_BLACK);
+        put(0, y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, t);
+        if(lit) {       /* (from the bar's end: the calculator's and Full Screen's frame is wider) */
+            int A = sb ? E - 2 : E;
+            if(k == ER_TIMES || k == ER_STEPS) bits32(A - 11, y + 7, ed_chev, 10, 6, OS_WHITE);
+            else if(k == ER_T0 || k == ER_T1) bits32(A - 15, y + 4, ed_pen, 15, 16, OS_WHITE);
+            else bits32(A - 17, y + 3, ed_more, 17, 18, OS_WHITE);
+        }
+        if(ed_typing && i == ed_sel) { int x = 18 * (10 + ed_cur); bar(x, y, x + 2, y + 21, OS_BLACK); }     /* (cgemu: 3 x 22, blinking) */
+    }
+    if(sb) sbar(47, 169, ed_top, 7, ed_n);
+}
+
+/* a dialog's number for Times or Steps (lo .. hi, whole) */
+static void ed_value(char const *title, char const *range, int lo, int hi, int key, uint8_t *to, int add)
+{
+    double v = 0;
+    ask_key = key; ask_err = "Out of Domain";
+    if(ask_value(title, range, &v, lo, hi, true) && v >= lo) { *to = (int)v + add; G->A.ncol = 0; }
+    ask_err = NULL; ask_key = -1;
+}
+
+static void edit_anims(void)
+{
+    void (*was)(void) = scr;
+    scr = ed_draw;
+    ed_sel = ed_top = 0;
+    ed_typing = false;
+    remember();
+    key_wait_release();
+    while(!go_home) {
+        ed_rows();
+        ed_draw();
+        dupdate();
+        int key = key_wait(), k = ed_k[ed_sel], i = ed_i[ed_sel];
+        if(key == K_HOME) { go_home = true; break; }
+        char c = key_char(key);
+        if(ed_typing) {
+            int n = strlen(ed_tx);
+            if(c && c != ',' && n < 20) { memmove(ed_tx + ed_cur + 1, ed_tx + ed_cur, n - ed_cur + 1); ed_tx[ed_cur++] = c; }
+            else if(key == K_DEL && ed_cur > 0) { memmove(ed_tx + ed_cur - 1, ed_tx + ed_cur, n - ed_cur + 1); ed_cur--; }
+            else if(key == K_LEFT && ed_cur > 0) ed_cur--;
+            else if(key == K_RIGHT && ed_cur < n) ed_cur++;
+            else if(key == K_AC) { ed_tx[0] = 0; ed_cur = 0; }
+            else if(key == K_BACK) ed_typing = false;
+            else if(key == K_EXE || key == K_OK) {
+                double v;
+                if(!ev_value(ed_tx, &v)) { popup_message("Syntax ERROR", NULL, behind); continue; }
+                if(v < -10 || v > 10) { popup_message("Out of Domain", NULL, behind); continue; }
+                if(k == ER_T0) G->A.a[i].t0 = v; else G->A.a[i].t1 = v;
+                G->A.ncol = 0;
+                ed_typing = false;
+                if(ed_sel < ed_n - 1) ed_sel++;
+            }
+            continue;
+        }
+        if(key == K_BACK) break;
+        if(key == K_UP) ed_sel = ed_sel ? ed_sel - 1 : ed_n - 1;
+        else if(key == K_DOWN) ed_sel = ed_sel < ed_n - 1 ? ed_sel + 1 : 0;
+        else if(k == ER_TIMES && (key == K_OK || key == K_EXE || (c >= '0' && c <= '9')))
+            ed_value("Times(0=\x01)", "[0~20]:", 0, 20, key == K_OK || key == K_EXE ? -1 : key, &G->A.times, 1);
+        else if(k == ER_STEPS && (key == K_OK || key == K_EXE || (c >= '0' && c <= '9')))
+            ed_value("Steps", "[2~100]:", 2, 100, key == K_OK || key == K_EXE ? -1 : key, &G->A.steps, 0);
+        else if((k == ER_T0 || k == ER_T1) && (key == K_OK || key == K_EXE)) {
+            num(k == ER_T0 ? G->A.a[i].t0 : G->A.a[i].t1, ed_tx); ed_cur = 0; ed_typing = true;
+        }
+        else if((k == ER_T0 || k == ER_T1) && c && c != ',') { ed_tx[0] = c; ed_tx[1] = 0; ed_cur = 1; ed_typing = true; }
+        else if(key == K_TOOLS && (k == ER_ANIMS || k == ER_ANIM || k == ER_TRACES || k == ER_TRACE)) {
+            static char const *const it[1] = { "Delete" };
+            if(menu("Tools", it, 1, 0, -1, 0) != 0) continue;
+            ganims_t *A = &G->A;
+            if(k == ER_ANIMS) A->na = 0;
+            else if(k == ER_TRACES) A->ntr = 0;
+            else if(k == ER_ANIM) { memmove(&A->a[i], &A->a[i + 1], (A->na - i - 1) * sizeof *A->a); A->na--; }
+            else { memmove(&A->tr[i], &A->tr[i + 1], (A->ntr - i - 1) * sizeof *A->tr); A->ntr--; }
+            A->ncol = 0;
+        }
+    }
+    scr = was;
+    key_wait_release();
+}
+
+//--- The animation table ---
+
+static char const *col_head(gcol_t const *c)
+{
+    switch(c->m) {
+    case M_XY: case M_VEC: return c->j ? "Y" : "X";
+    case M_LEN: return "Length";
+    case M_SLOPE: return "Slope";
+    case M_RAD: return "Radius";
+    case M_CIRC: case M_ARC: return "Circumf";
+    case M_AREA: return "Area";
+    case M_PERIM: return "Perimeter";
+    case M_ANGLE: return "Angle";
+    case M_SUPP: return "Supp Angle";
+    }
+    return "";
+}
+/* the numbers of kind m for selection s (two for a point's X, Y or a vector): how many */
+static int m_vals(int *s, int ns, int m, double *v)
+{
+    char t[48];
+    m_ncap = 0;
+    m_cap[0] = m_cap[1] = NAN;
+    bool ok = m_text(s, ns, m, t);
+    int n = m_ncap;
+    m_ncap = -1;
+    v[0] = m_cap[0]; v[1] = m_cap[1];
+    return ok ? n : 0;
+}
+static bool tabled(int m) { return m == M_XY || m == M_VEC || m == M_LEN || m == M_SLOPE || m == M_RAD || m == M_CIRC ||
+                                   m == M_ARC || m == M_AREA || m == M_PERIM || m == M_ANGLE || m == M_SUPP; }
+
+/* a value cut to 6 characters (cgemu: 0.18947368 is 0.1894, -0.0631578 -0.063, 0.7370 0.737) */
+static void cell6(double v, char *s)
+{
+    if(isnan(v)) { s[0] = 0; return; }
+    if(fabs(v) < 1e-10) v = 0;      /* (cgemu: a circle's last place, sin 2 pi, is 0) */
+    char t[32];
+    num(v, t);
+    int ip = strcspn(t, ".");
+    if(!strchr(t, 'E') && ip <= 6) {
+        t[6] = 0;
+        if(strchr(t, '.')) {
+            int n = strlen(t);
+            while(t[n - 1] == '0') t[--n] = 0;
+            if(t[n - 1] == '.') t[--n] = 0;
+        }
+        if(!strcmp(t, "-0") || !strcmp(t, "-")) strcpy(t, "0");
+    }
+    strcpy(s, t);
+}
+
+static double *tv;              /* the values, row by row */
+static int tv_rows, tcol, ttop, tleft;
+static void tab_compute(void)
+{
+    int n = an_steps(), nc = G->A.ncol;
+    free(tv);
+    tv = malloc(sizeof *tv * (n * nc + 1));
+    tv_rows = tv ? n : 0;
+    if(!tv) return;
+    an_save();
+    for(int k = 0; k < n; k++) {
+        an_step(k, n);
+        for(int c = 0; c < nc; c++) {
+            gcol_t *g = &G->A.col[c];
+            int s[3] = { g->s[0], g->s[1], g->s[2] };
+            double v[2];
+            ang_force = g->rad;
+            tv[k * nc + c] = m_vals(s, g->ns, g->m, v) > g->j ? v[g->j] : NAN;
+            ang_force = -1;
+        }
+    }
+    an_restore();
+}
+
+/* the OS's table cells: s right-aligned in k cells of 12 px from x (each character centred in its cell) */
+static void cells12(int x, int y, int k, uint16_t c, char const *s)
+{
+    int n = strlen(s);
+    for(int i = 0; i < n; i++) {
+        char ch[2] = { s[i], 0 };
+        int cx = x + 12 * (k - n + i);
+        if(ch[0] == '-') { bar(cx + 3, y + 7, cx + 8, y + 8, c); continue; }      /* (cgemu: the table's minus is 6 px) */
+        put(cx + (12 - os_text_width(OSF_MENU, ch)) / 2, y, OSF_MENU, c, ch);
+    }
+}
+
+static void tab_draw(void)
+{
+    int nc = G->A.ncol, vis = nc - tleft < 3 ? nc - tleft : 3;
+    os_clear();
+    os_status(&img_ps_status);
+    bar(0, TOP, FR_W - 1, FR_H - 1, OS_WHITE);
+    for(int c = 0; c < vis; c++) {
+        int x0 = 22 + 114 * c;
+        bool lit = tleft + c == tcol;
+        char const *h = col_head(&G->A.col[tleft + c]);
+        if(lit) bar(x0, 24, x0 + 108, 42, OS_BLACK);
+        put(x0 + 54 - (os_text_width(OSF_MENU, h) + 1) / 2, 25, OSF_MENU, lit ? OS_WHITE : OS_BLACK, h);
+    }
+    for(int c = 0; c <= vis; c++) bar(18 + 114 * c, 48, 20 + 114 * c, 210, OS_BLACK);
+    for(int r = 0; r < 7 && ttop + r < tv_rows; r++)
+        for(int c = 0; c < vis; c++) {
+            char t[32];
+            cell6(tv[(ttop + r) * nc + tleft + c], t);
+            cells12(39 + 114 * c, 49 + 24 * r, 6, OS_BLACK, t);
+        }
+    if(tv_rows > 7) sbar(48, 167, ttop, 7, tv_rows);
+}
+
+/* the lit column's values into List n (1-26) */
+static void tab_store_list(void)
+{
+    double v = 0;
+    ask_err = "Out of Domain";
+    bool ok = ask_value("Store in List Memory", "List[1~26]:", &v, 1, 26, true) && v >= 1;
+    ask_err = NULL;
+    if(!ok) return;
+    double *d = malloc(sizeof *d * (tv_rows + 1));
+    if(!d) return;
+    for(int r = 0; r < tv_rows; r++) { d[r] = tv[r * G->A.ncol + tcol]; if(isnan(d[r])) d[r] = 0; }
+    vars_list_store((int)v, d, tv_rows);
+    free(d);
+}
+
+bool sheet_store_table(char const *name, char const *const *heads, double const *v, int rows, int cols);
+static void tab_store_sheet(void)
+{
+    char nm[9] = "";
+    popup_filename_title = "Store in Spreadsheet";
+    bool ok = popup_filename("Spreadsheet Name:", nm, 8, behind);
+    popup_filename_title = NULL;
+    if(!ok || !nm[0]) return;
+    char const *h[TCMAX];
+    for(int c = 0; c < G->A.ncol; c++) h[c] = col_head(&G->A.col[c]);
+    if(!sheet_store_table(nm, h, tv, tv_rows, G->A.ncol)) popup_message("Memory ERROR", NULL, behind);
+}
+
+static void tab_run(void)
+{
+    void (*was)(void) = scr;
+    scr = tab_draw;
+    tab_compute();
+    if(tcol >= G->A.ncol) tcol = G->A.ncol - 1;
+    if(tcol < 0) tcol = 0;
+    ttop = 0;
+    key_wait_release();
+    while(!go_home && G->A.ncol && tv) {
+        int nc = G->A.ncol;
+        if(tcol >= nc) tcol = nc - 1;
+        if(tcol < tleft) tleft = tcol;
+        if(tcol > tleft + 2) tleft = tcol - 2;
+        if(tleft > nc - 3) tleft = nc > 3 ? nc - 3 : 0;
+        tab_draw();
+        dupdate();
+        int key = key_wait();
+        if(key == K_HOME) { go_home = true; break; }
+        if(key == K_BACK) break;
+        if(key == K_LEFT && tcol > 0) tcol--;
+        else if(key == K_RIGHT && tcol < nc - 1) tcol++;
+        else if(key == K_UP && ttop > 0) ttop--;
+        else if(key == K_DOWN && ttop < tv_rows - 7) ttop++;
+        else if(key == K_TOOLS) {
+            static char const *const top[2] = { "Store", "Delete" };
+            static char const *const st[2] = { "List", "Spreadsheet" };
+            static char const *const de[2] = { "Delete", "Delete All" };
+            int r, s;
+        again:
+            r = menu("Tools", top, 2, 3, -1, 0);
+            if(r < 0) continue;
+            s = menu(r ? "Tools > Delete" : "Tools > Store", r ? de : st, 2, 0, -1, 0);
+            if(s < 0) { if(popup_exit_key == K_BACK && !go_home) goto again; continue; }
+            if(r == 0 && s == 0) tab_store_list();
+            else if(r == 0) tab_store_sheet();
+            else if(s == 0) {
+                ganims_t *A = &G->A;
+                memmove(&A->col[tcol], &A->col[tcol + 1], (A->ncol - tcol - 1) * sizeof *A->col);
+                A->ncol--;
+                tab_compute();
+            }
+            else {
+                int ty = popup_ask_title_y;
+                popup_ask_title_y = 49;         /* (cgemu: as Graph&Table's) */
+                if(ask_ok("Delete All?")) G->A.ncol = 0;
+                popup_ask_title_y = ty;
+            }
+        }
+    }
+    free(tv); tv = NULL;
+    scr = was;
+    key_wait_release();
+}
+
+/* the selection's measurement of kind m (-1: the box's) as table columns, then the table */
+static void tab_add(int m)
+{
+    int s[MSEL], ns, k[8], nk, ki;
+    int mm = m_now(s, &ns, k, &nk, &ki);
+    if(m < 0) m = mm;
+    if(!G->A.na) { need("First configure", "animation settings."); return; }
+    if(!nk || !tabled(m) || ns > 3) { need("First select", "the applicable figure."); return; }
+    double v[2];
+    int nv = m_vals(s, ns, m, v);
+    if(nv < 1) nv = 1;
+    for(int j = 0; j < nv && G->A.ncol < TCMAX; j++) {
+        gcol_t *g = &G->A.col[G->A.ncol++];
+        memset(g, 0, sizeof *g);
+        for(int i = 0; i < ns; i++) g->s[i] = s[i];
+        g->ns = ns; g->m = m; g->j = j; g->rad = angle_unit();
+    }
+    tcol = G->A.ncol - nv;
+    if(tcol < 0) tcol = 0;
+    tab_run();
+}
+
 static void tools_menu(void)
 {
     static char const *const top[11] = { "Draw", "Draw Special", "Option", "Properties", "File", "View", "Edit",
@@ -2024,7 +2666,8 @@ again:
         static char const *const it[7] = { "Text", "Expression", "Number Format", "Clear Constraint", "Show All", "Hide", "Area Calc" };
         s = menu("Tools > Option", it, 7, 0, -1, 0);
         if(s == 0) add_text();
-        else if(s == 1 || s == 6) coming();
+        else if(s == 1) coming();
+        else if(s == 6) need("Create at least one figure", "with a fill color.");     /* (cgemu: no figure has a fill colour here) */
         else if(s == 3) { remember(); for(int i = 0; i < G->n; i++) if(G->o[i].fl & F_SEL) G->o[i].fl &= ~F_LOCK; }
         else if(s == 4) { for(int i = 0; i < G->n; i++) G->o[i].fl &= ~F_HIDE; }
         else if(s == 5) { remember(); for(int i = 0; i < G->n; i++) if(G->o[i].fl & F_SEL) G->o[i].fl = (G->o[i].fl & ~F_SEL) | F_HIDE; }
@@ -2097,14 +2740,14 @@ again:
         static char const *const it[8] = { "Add Animation", "Replace Animation", "Trace", "Edit Animation", "Go (once)",
             "Go (repeat)", "Add Table", "Display Table" };
         s = menu("Tools > Animate", it, 8, 0, -1, 0);
-        int q[1], np = 0;
-        for(int i = 0; i < G->n; i++) np += (G->o[i].fl & F_SEL) && pt_kind(G->o[i].k);
-        /* (cgemu) with nothing set up, the OS's own messages; the rest is for a later version */
-        if(s == 0 || s == 1) { if(sel_list(q, 1)) coming(); else need("First select", "the applicable figure."); }
-        else if(s == 2) { if(np) coming(); else need("First select point(s).", NULL); }
-        else if(s == 3) coming();
-        else if(s >= 4 && s <= 6) need("First configure", "animation settings.");
-        else if(s == 7) popup_message3("First configure", "animation settings and", "create a table.", behind);
+        if(s >= 0) tools_q = 2;
+        if(s == 0 || s == 1) an_add(s == 1);
+        else if(s == 2) an_trace();
+        else if(s == 3) edit_anims();
+        else if(s == 4) an_go(1);
+        else if(s == 5) an_go(an_times());
+        else if(s == 6) tab_add(-1);
+        else if(s == 7) { if(G->A.ncol) tab_run(); else popup_message3("First configure", "animation settings and", "create a table.", behind); }
         break;
     }
     case 10: key_help(); break;
@@ -2150,10 +2793,8 @@ static void kind_icon(int x, int y, int icon, bool lit)
 
 /* the palette over the drawing: up to 3 a row, the last row at the bottom, a round frame thicker
    right and below (cgemu, OS 02.20) */
-static void kind_palette(int const *k, int nk, int lit)
+static void round_frame(int L, int T, int Rr, int B)
 {
-    int cols = nk < 3 ? nk : 3, rows = (nk + 2) / 3, b = at_bottom(0);
-    int gt = b + 159 - 41 * rows, L = 4, T = gt - 7, Rr = 11 + 45 * cols + 9, B = b + 168;
     static int8_t const top[8][4] = { { 6, -8, 0, 0 }, { 4, -6, 0, 0 }, { 3, 6, -8, -5 }, { 2, 4, -6, -4 },
         { 1, 3, -5, -3 }, { 1, 2, -4, -3 }, { 0, 2, -4, -2 }, { 0, 1, -3, -1 } };
     static int8_t const bot[9][4] = { { 0, 2, -4, 0 }, { 1, 2, -4, 0 }, { 1, 3, -5, -1 }, { 2, 4, -6, -1 },
@@ -2165,6 +2806,12 @@ static void kind_palette(int const *k, int nk, int lit)
         for(int x = L + r[1] + 1; x < Rr + r[2]; x++) px(x, y, OS_WHITE);
         for(int x = Rr + r[2]; x <= Rr + r[3]; x++) px(x, y, OS_BLACK);
     }
+}
+static void kind_palette(int const *k, int nk, int lit)
+{
+    int cols = nk < 3 ? nk : 3, rows = (nk + 2) / 3, b = at_bottom(0);
+    int gt = b + 159 - 41 * rows;
+    round_frame(4, gt - 7, 11 + 45 * cols + 9, b + 168);
     for(int i = 0; i < nk; i++) {
         int x = 11 + 45 * (i % 3), y = gt + 41 * (i / 3);
         for(int t = 0; t <= 45; t++) { px(x + t, y, OS_BLACK); px(x + t, y + 41, OS_BLACK); }
@@ -2174,6 +2821,53 @@ static void kind_palette(int const *k, int nk, int lit)
 }
 
 static bool m_locked(int const *s, int m) { gob_t const *o = &G->o[s[0]]; return (o->fl & F_LOCK) && o->mk == m; }
+/* V101GEOM2 (cgemu): a point on a line and the line: their distance (0) shows the lock shut */
+static bool m_shut(int const *s, int ns, int m)
+{
+    if(ns == 2 && (m == M_LEN || m == M_ON))
+        for(int k = 0; k < 2; k++) if(G->o[s[k]].k == GK_ON && G->o[s[k]].a == s[1 - k]) return true;
+    return m && m_locked(s, m);
+}
+
+/* V101GEOM2: the box's right "^" (cgemu): a round-framed list over the drawing's right, its bottom at 183,
+   rows 25 px apart with dotted rules between: "Add Table" (only with an animation), "Paste", "Unlock",
+   "Lock"; the lit row black from 198 to 373 */
+static int mmenu = -1;          /* its lit row; -1 shut */
+static void m_set(int *s, int ns, int m, char const *t);
+static int mmenu_n(void) { return G->A.na ? 4 : 3; }
+static void mmenu_draw(void)
+{
+    static char const *const it[4] = { "Add Table", "Paste", "Unlock", "Lock" };
+    int n = mmenu_n(), b = at_bottom(0), R = at_right(0), T = b + 183 - 25 * n - 16;
+    round_frame(R + 194, T, R + 379, b + 183);
+    for(int i = 0; i < n; i++) {
+        int y = T + 7 + 25 * i;
+        if(i) for(int x = R + 200; x <= R + 372; x += 2) px(x, y, OS_BLACK);
+        if(i == mmenu) {
+            bar(R + 198, y, R + 373, y + 25, OS_BLACK);
+            px(R + 198, y, OS_WHITE); px(R + 373, y, OS_WHITE); px(R + 198, y + 25, OS_WHITE); px(R + 373, y + 25, OS_WHITE);
+        }
+        put(R + 208, y + 4, OSF_MENU, i == mmenu ? OS_WHITE : OS_BLACK, it[i + 4 - n]);
+    }
+}
+static void mmenu_pick(int *s, int ns, int m, int i)
+{
+    int k = i + 4 - mmenu_n();
+    if(k == 0) { tab_add(m); return; }
+    if(k == 1) {
+        expr_t const *e = clip_get();
+        char a[32];
+        if(e && m) { m2_to_ascii(e, a, sizeof a); m_set(s, ns, m, a); }
+        return;
+    }
+    gob_t *o = &G->o[s[0]];
+    if(!m) return;
+    remember();
+    if(k == 2) { if(m_locked(s, m)) o->fl &= ~F_LOCK; return; }
+    o->fl |= F_LOCK; o->mk = m;
+    if(rd_kind(o->k)) o->t = o->r;
+    else if(m == M_LEN && !pt_kind(o->k)) o->t = dist(o->x, o->y, o->x2, o->y2);
+}
 
 static void mbox_draw(void)
 {
@@ -2207,7 +2901,7 @@ static void mbox_draw(void)
     }
     bits16(55, y0 + 11, caret, 6, mf == 1 ? OS_WHITE : OS_BLACK);
     bits16(R - 15, y0 + 11, caret, 6, mf == 4 ? OS_WHITE : OS_BLACK);
-    bits32(R - 44, y0 + 4, m && m_locked(s, m) ? lock_shut : lock_open, 21, 19, mf == 3 ? OS_WHITE : OS_BLACK);
+    bits32(R - 44, y0 + 4, m_shut(s, ns, m) ? lock_shut : lock_open, 21, 19, mf == 3 ? OS_WHITE : OS_BLACK);
     if(medit) {
         char pre[32];
         memcpy(pre, mtx, mcur); pre[mcur] = 0;
@@ -2217,7 +2911,7 @@ static void mbox_draw(void)
     }
     else {
         char t[48];
-        if(m && m_text(s, ns, m, t)) put(72, y0 + 4, OSF_MATH, mf == 2 ? YELLOW : BLUE, t);
+        if(m && m_text(s, ns, m, t)) { neg_sign(t, m); put(72, y0 + 4, OSF_MATH, mf == 2 ? YELLOW : BLUE, t); }
     }
     /* in a theme: the box is on the drawing's page (no tab bar), its black part a black page */
     theme_no_tabbar();
@@ -2226,6 +2920,7 @@ static void mbox_draw(void)
     if(mf == 3) theme_black_page(FR_X + R - 48, FR_Y + y0 + 1, FR_X + R - 22, FR_Y + FR_H - 1);
     if(mf == 4) theme_black_page(FR_X + R - 20, FR_Y + y0 + 1, FR_X + R, FR_Y + FR_H - 1);
     if(mpal >= 0 && nk) kind_palette(k, nk, mpal);
+    if(mmenu >= 0) mmenu_draw();
 }
 
 /* a typed value: the figure moves to fit it, and the value is locked (cgemu: EXE shuts the lock) */
@@ -2371,7 +3066,15 @@ static void mbox_key(int k)
     int s[MSEL], ns, kk[8], nk, ki, m = m_now(s, &ns, kk, &nk, &ki);
     bool just = mjust;
     mjust = false;
-    if(k == K_BACK && just && mpal < 0 && !medit) { mraise = false; mfocus = 0; return; }
+    if(k == K_BACK && just && mpal < 0 && !medit) { mraise = false; mfocus = 0; if(qlev < 1) qlev = 1; return; }
+    if(mmenu >= 0) {
+        int n = mmenu_n();
+        if(k == K_UP) mmenu = (mmenu + n - 1) % n;
+        else if(k == K_DOWN) mmenu = (mmenu + 1) % n;
+        else if(k == K_OK || k == K_EXE) { int i = mmenu; mmenu = -1; mmenu_pick(s, ns, m, i); }
+        else if(k == K_BACK || k == K_AC) mmenu = -1;
+        return;
+    }
     if(mpal >= 0) {
         if(k == K_LEFT) { if(mpal > 0) mpal--; }
         else if(k == K_RIGHT) { if(mpal < nk - 1) mpal++; }
@@ -2401,6 +3104,7 @@ static void mbox_key(int k)
     else if(k == K_OK || k == K_EXE) {
         if(mfocus == 1 && nk) mpal = ki;
         else if(mfocus == 2 && m) { medit = true; if(!m_text(s, ns, m, mtx)) mtx[0] = 0; mcur = 0; }
+        else if(mfocus == 4) mmenu = mmenu_n() - 1 - (m && m_locked(s, m));
         else if(mfocus == 3 && m) {
             gob_t *o = &G->o[s[0]];
             remember();
@@ -2523,7 +3227,7 @@ static void ok_key(void)
         set_tool(T_NONE);
         return;
     }
-    if(i >= 0) select_one(i, !(G->o[i].fl & F_SEL));
+    if(i >= 0) { select_one(i, !(G->o[i].fl & F_SEL)); qlev = 0; }     /* (cgemu: not lit under the pointer until it moves) */
 }
 
 static void scroll(int dx, int dy) { vcx += dx * 30 / vs; vcy -= dy * 30 / vs; }
@@ -2535,6 +3239,7 @@ static void canvas_key(int k)
     bool ac = false;
     int dx = k == K_LEFT ? -1 : k == K_RIGHT ? 1 : 0, dy = k == K_UP ? -1 : k == K_DOWN ? 1 : 0;
     if(dx || dy) {
+        if(!grasp) qlev = 2;
         if(tool == T_SCROLL) { scroll(dx, dy); return; }
         int ox = mx, oy = my;
         move_ptr(dx, dy);
@@ -2553,13 +3258,14 @@ static void canvas_key(int k)
     case K_XTT: {
         int s[1];
         if(tool) break;
+        qlev = 0;
         gpan = false;
         if(!sel_list(s, 1)) { if(hv >= 0) select_one(hv, true); else gpan = true; }
         grasp = true; gx0 = mx; gy0 = my;
         break;
     }
     case K_DEL: delete_sel(); break;
-    case K_ALPHA: os_alpha_off(); select_figure(); break;
+    case K_ALPHA: os_alpha_off(); select_figure(); qlev = 0; break;
     case K_MUL: case K_UNDO: case K_REDO: undo(); break;
     case K_PLUS: zoom(2, OX, OY); break;
     case K_MINUS: zoom(0.5, OX, OY); break;
@@ -2567,7 +3273,7 @@ static void canvas_key(int k)
     case K_DOT: set_tool(T_SCROLL); break;
     case K_0: key_help(); break;
     case K_VARIABLE: mjust = !mbox; mbox = true; mfocus = 2; mraise = true; break;
-    case K_TOOLS: tools_menu(); break;
+    case K_TOOLS: tools_q = 0; tools_menu(); if(tools_q) qlev = tools_q; else if(qlev < 1) qlev = 1; break;
     case K_SETTINGS: settings(); break;
     case K_HOME: go_home = true; break;
     default:
@@ -2584,7 +3290,7 @@ static void canvas_key(int k)
 
 //--- Saved state (CG100P.VAR) ---------------------------------------------------------------------------
 
-#define GEOM_STATE 2             /* 2: Properties' layer, texts and functions, the box's raise (V110GEOM) */
+#define GEOM_STATE 3             /* 2: Properties' layer, texts and functions, the box's raise (V110GEOM); 3: + Animate (V101GEOM2) */
 static void geom_pack(void)
 {
     vpack_t w;
@@ -2602,6 +3308,17 @@ static void geom_pack(void)
     }
     for(int i = 0; i < G->nv; i++) vp_u16(&w, G->v[i]);
     for(int i = 0; i < SMAX; i++) { int l = strnlen(G->s[i], 31); vp_u8(&w, l); vp_bytes(&w, (uint8_t const *)G->s[i], l); }
+    ganims_t const *A = &G->A;
+    uint8_t h[5] = { A->na, A->ntr, A->ncol, A->times, A->steps };
+    vp_bytes(&w, h, 5);
+    for(int i = 0; i < A->na; i++) { vp_u16(&w, A->a[i].p); vp_u16(&w, A->a[i].c); vp_d(&w, A->a[i].t0); vp_d(&w, A->a[i].t1); }
+    for(int i = 0; i < A->ntr; i++) vp_u16(&w, A->tr[i]);
+    for(int i = 0; i < A->ncol; i++) {
+        gcol_t const *c = &A->col[i];
+        uint8_t b[4] = { c->ns, c->m, c->j, c->rad };
+        vp_bytes(&w, b, 4);
+        for(int j = 0; j < 3; j++) vp_u16(&w, c->s[j] + 1);
+    }
     vp_end(&w, VA_APP_GEOM);
 }
 
@@ -2624,7 +3341,8 @@ static bool geom_read(gfig_t *Fp, double *cx, double *cy, double *s, int *x, int
 {
 #define F (*Fp)
     vread_t r;
-    if(!vr_begin(&r, VA_APP_GEOM, GEOM_STATE)) return false;
+    int ver = GEOM_STATE;
+    if(!vr_begin(&r, VA_APP_GEOM, ver) && !vr_begin(&r, VA_APP_GEOM, ver = 2)) return false;
     *cx = vr_d(&r); *cy = vr_d(&r); *s = vr_d(&r);
     *x = vr_u16(&r); *y = vr_u16(&r);
     *mb = vr_u8(&r);
@@ -2643,6 +3361,26 @@ static bool geom_read(gfig_t *Fp, double *cx, double *cy, double *s, int *x, int
     }
     for(int i = 0; i < nv; i++) { F.v[i] = vr_u16(&r); if(F.v[i] >= n) return false; }
     for(int i = 0; i < SMAX; i++) { int l = vr_u8(&r); if(l > 31) return false; vr_bytes(&r, (uint8_t *)F.s[i], l); F.s[i][l] = 0; }
+    if(ver >= 3) {
+        ganims_t *A = &F.A;
+        uint8_t h[5];
+        vr_bytes(&r, h, 5);
+        if(h[0] > AMAX || h[1] > TRMAX || h[2] > TCMAX) return false;
+        A->na = h[0]; A->ntr = h[1]; A->ncol = h[2]; A->times = h[3]; A->steps = h[4];
+        for(int i = 0; i < A->na; i++) {
+            A->a[i].p = vr_u16(&r); A->a[i].c = vr_u16(&r); A->a[i].t0 = vr_d(&r); A->a[i].t1 = vr_d(&r);
+            if(A->a[i].p >= n || A->a[i].c >= n) return false;
+        }
+        for(int i = 0; i < A->ntr; i++) if((A->tr[i] = vr_u16(&r)) >= n) return false;
+        for(int i = 0; i < A->ncol; i++) {
+            gcol_t *c = &A->col[i];
+            uint8_t b[4];
+            vr_bytes(&r, b, 4);
+            c->ns = b[0]; c->m = b[1]; c->j = b[2]; c->rad = b[3];
+            for(int j = 0; j < 3; j++) { c->s[j] = vr_u16(&r) - 1; if(c->s[j] >= n) return false; }
+            if(c->ns > 3 || c->j > 1) return false;
+        }
+    }
     return vr_done(&r);
 #undef F
 }
@@ -2663,14 +3401,16 @@ os_next_t geom_run(void)
     vars_app_hook(geom_pack);
     go_home = false;
     while(!go_home) {
-        hv = mbox && mfocus ? -1 : under(false);
+        hv = (mbox && mfocus) || hv_off ? -1 : under(false);
+
         draw_screen();
         dupdate();
         int k = key_wait();
+        hv_off = false;
         if(!mbox) mdeg = false;
         if(mbox && mfocus) { msg[0] = 0; mbox_key(k); continue; }
         if(mbox && k == K_DOWN && !tool) { mfocus = 2; mraise = true; mjust = false; continue; }
-        if(mbox && k == K_BACK && !tool && !npick) { mbox = mraise = false; continue; }
+        if(mbox && k == K_BACK && !tool && !npick) { mbox = mraise = false; if(qlev < 1) qlev = 1; continue; }
         canvas_key(k);
     }
     return GO_HOME;
