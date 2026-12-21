@@ -212,8 +212,12 @@ CIRC = GX + ' SQUARE PLUS ' + GY + ' SQUARE ' + GEQ + ' 9 EXE'
 GA, GC, GD = 'ALPHA XTT', 'ALPHA SQRT', 'ALPHA POW'
 for name, keys in (('an implicit circle and y=x', CIRC + ' ' + GY + ' ' + GEQ + ' ' + GX + ' EXE NEXTTAB OK'),
                    ('Modify\'s sliders', GA + ' LPAR XTT PLUS ' + GC + ' RPAR SQUARE PLUS ' + GD + ' EXE XTT EXE NEXTTAB OK TOOLS 4'),
-                   ('Trace on y2', 'XTT EXE XTT SQUARE EXE NEXTTAB OK TOOLS 1 DOWN')):
-    p0 = pixels(run2(keys, app='gt')[0]); p1 = pixels(run2(keys, {'SIM_GRAPHCOL': '1'}, app='gt')[0])
+                   ('Trace on y2', 'XTT EXE XTT SQUARE EXE NEXTTAB OK TOOLS 3 DOWN RIGHT RIGHT')):
+    f0, l0 = run2(keys, app='gt'); f1, l1 = run2(keys, {'SIM_GRAPHCOL': '1'}, app='gt')
+    p0, p1 = pixels(f0), pixels(f1)
+    if name.startswith('Trace'):
+        check('... Trace on y2 is Trace (its X= readout), the same with Colour-blind Safe',
+              any(l.startswith('TEXT') and ' X=' in l for l in l0.split('\n')[-40:]) and last(l0) == last(l1), last(l1))
     n0, n1, s1 = sum(c == RED for c in p0), sum(c == RED for c in p1), sum(c == SAFE for c in p1)
     check('Colour-blind Safe with %s: y2 in the safe set\'s first colour, not Casio\'s red' % name, n0 > 20 and n1 == 0 and s1 == n0, (n0, n1, s1))
 a, _ = run2('5 ' + CIRC)
