@@ -121,7 +121,7 @@ for t, fs in setup_frame.items():
         hicon_of['%d,%d' % (t, j)] = hicon_id[k]
 add('BOXK', bbox_mask(im('fc_02'), 0, 30, 38, 66, BLACK))
 add('BOXB', bbox_mask(im('fc_02'), 0, 30, 38, 66, BLUE))
-add('PENCIL', bbox_mask(im('fc_02'), 340, 72, 384, 96, WHITE))
+add('PENCIL', bbox_mask(im('fc_02'), 340, 72, 378, 96, WHITE))       # (the page starts again at 378)
 add('EXE0', bbox_mask(im('fc_02'), 270, 144, 384, 192, BLACK))
 add('EXE1', bbox_mask(im('er_05'), 270, 144, 384, 192, BLACK))
 def rows_of(f):

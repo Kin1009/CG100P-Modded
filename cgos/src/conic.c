@@ -239,7 +239,8 @@ static void draw_setup(void)
         int y = ROW_Y(i);
         bool lit = i == r && s_edit < 0;
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-        if(lit) { bar(0, y, FR_W - 1, y + 23, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + FR_W - 1, FR_Y + y + 23); }
+        int x1 = at_right(377);           /* (measured: six columns of the page after the lit row) */
+        if(lit) { bar(0, y, x1, y + 23, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 23); }
         char t[40];
         snprintf(t, sizeof t, "%c=", conic_forms[f].co[i]);
         int x = put(VAL_X, y, OSF_MATH, fg, t);
