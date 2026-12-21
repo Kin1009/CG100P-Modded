@@ -81,7 +81,8 @@ enum { GK_PT, GK_ON, GK_MID, GK_INT, GK_XPT,                 /* free, on a curve
        /* V101GEOM3: a measurement pasted on the drawing (kind mk of a, b, c, at (t, u)); an expression (string c, at
           (t, u)); Attached Angle (of lines a and b, n: which of its four places) */
        GK_MEAS, GK_EXPR, GK_ANG, GK_NK };
-enum { F_SEL = 1, F_HIDE = 2, F_BAD = 4, F_LOCK = 8, F_DEAD = 16, F_AUTO = 32 };   /* F_AUTO: a point a figure tool made */
+enum { F_SEL = 1, F_HIDE = 2, F_BAD = 4, F_LOCK = 8, F_DEAD = 16, F_AUTO = 32,
+       F_GREEN = 64 };          /* V101GEOM3 (cgemu): what a transformation made of the selection is green */   /* F_AUTO: a point a figure tool made */
 /* GK_XF (not drawn): a transformation, n = its kind; a, b the objects it uses; t, u its numbers */
 enum { XF_REFL, XF_TRV, XF_TRS, XF_ROT, XF_DIL, XF_PREF };
 
@@ -476,7 +477,7 @@ static void seg_px(int x0, int y0, int x1, int y1, uint16_t c)
 /* the part of (x0, y0) + t (dx, dy), t in [t0, t1], on the screen (screen coordinates) */
 static bool clip(double x0, double y0, double dx, double dy, double *t0, double *t1)
 {
-    double p[4] = { -dx, dx, -dy, dy }, q[4] = { x0 + 2, FR_W + 1 - x0, y0 - (TOP - yoff) + 2, FR_H - yoff + 1 - y0 };
+    double p[4] = { -dx, dx, -dy, dy }, q[4] = { x0, FR_W - 1 - x0, y0 - (TOP - yoff) - 1, FR_H - yoff - 1 - y0 };
     for(int i = 0; i < 4; i++) {
         if(p[i] == 0) { if(q[i] < 0) return false; continue; }
         double r = q[i] / p[i];
@@ -572,15 +573,22 @@ static void dot(int x, int y, uint16_t c)
         for(int i = -2 + abs(j); i <= 2 - abs(j); i++) px(x + i, y + j, c);
 }
 
+/* a name as the OS counts them (cgemu): m letters from a0 on: A ... Z, AA, AB; vectors r ... w, rr, rs */
+static void col_name(char *s, int L, char a0, int m)
+{
+    char t[8];
+    int n = 0;
+    for(L++; L > 0 && n < 7; L = (L - 1) / m) t[n++] = a0 + (L - 1) % m;
+    while(n) *s++ = t[--n];
+    *s = 0;
+}
 static void label_text(gob_t const *o, char *s)
 {
     if(o->ls) { strcpy(s, G->s[o->ls - 1]); return; }
     if(!o->lab) { s[0] = 0; return; }
-    int L = (o->lab & 0xfff) - 1, p = o->lab >> 12, m = 26;
-    if(o->k == GK_VEC) { m = 9; s[0] = 'r' + L % 9; }       /* (V101GEOM3, cgemu) vectors are r, s, t ... */
-    else s[0] = 'A' + L % 26;
-    if(L >= m) sprintf(s + 1, "%d", L / m);
-    else s[1] = 0;
+    int p = o->lab >> 12;
+    bool v = o->k == GK_VEC;                                /* (V101GEOM3, cgemu) vectors are r ... w, then rr, rs */
+    col_name(s, (o->lab & 0xfff) - 1, v ? 'r' : 'A', v ? 6 : 26);
     s += strlen(s);
     for(int k = 0; k < p && k < 3; k++) *s++ = '\'';
     *s = 0;
@@ -840,7 +848,7 @@ static void meas_label(gob_t const *o, char *s)
 {
     static char const *const nm[] = { "", "Coord:", "Length:", "Slope:", "Eq:", "Radius:", "Circumf:", "Area:", "\x7F\x54:",
         "Perimeter:", "Circumf:", "Eq:", "", "\x10:", "", "", "" };
-    strcpy(s, o->ls ? G->s[o->ls - 1] : o->k == GK_EXPR ? "EXPR=" : nm[o->mk]);
+    strcpy(s, o->ls ? G->s[o->ls - 1] : o->k == GK_EXPR ? "EXPR=" : o->mk == M_LEN && o->b >= 0 ? "Distance:" : nm[o->mk]);
 }
 
 /* Attached Angle: directions of its two arms (n: 0 the angle between the lines, 1 and 3 beside it, 2 opposite) */
@@ -1362,7 +1370,7 @@ static void ang_text(gob_t const *o)
 static int hmode;
 static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the pointer, 2 selected, 3 both, 5 its line yellow, 7 both (only the marks lit) */
 {
-    uint16_t c = (style == 1 || style == 5) && (qlev == 2 || tool) ? YELLOW : OS_BLACK;
+    uint16_t c = (style == 1 || style == 5) && (qlev == 2 || tool) ? YELLOW : o->fl & F_GREEN ? 0x07e0 : OS_BLACK;
     int w = style >= 2 ? 1 : 0;
     if(o->k == GK_ANG) { if(hmode != 2) ang_draw(o, style == 5 ? 1 : style == 7 ? 2 : style, OS_BLACK); return; }
     if(o->k == GK_FUNC) {
@@ -1455,7 +1463,7 @@ static void draw_point(int i, int style)
             if(abs(j) >= 6 || abs(k) >= 6) px(x + k, y + j, getpx(x + k, y + j) == OS_BLACK ? OS_WHITE : OS_BLACK);
         dot(x, y, qlev == 2 || tool ? YELLOW : OS_BLACK);
     }
-    else dot(x, y, OS_BLACK);
+    else dot(x, y, o->fl & F_GREEN ? 0x07e0 : OS_BLACK);
 }
 
 /* a point's letter: away from the lines that meet there */
@@ -1484,7 +1492,7 @@ static void draw_label(int i)
     int w = os_text_width(OSF_MENU, s);
     int lx = dx > 0 ? x + 2 : x - w;
     int ly = dy < 1e-6 ? y - 14 : y + 2;
-    if(ly >= TOP - 1 && ly + 14 <= FR_H - yoff + 1) put(lx, ly, OSF_MENU, OS_BLACK, s);     /* (cgemu) all of it or none */
+    if(ly >= TOP - 1 && ly + 14 <= FR_H - yoff + 1) put(lx, ly, OSF_MENU, o->fl & F_GREEN ? 0x07e0 : OS_BLACK, s);     /* (cgemu) all of it or none */
 }
 
 /* the first point of a figure being drawn: a small cross */
@@ -2032,7 +2040,7 @@ static bool transform(int t, int use, double v1, double v2)
     G->o[f].n = xk[t - T_REFL];
     G->o[f].lab = 0;
     for(int k = 0; k < G->n; k++) xmemo[k] = -1;
-    for(int k = 0; k < n; k++) if(s[k] != use && !txt_kind(G->o[s[k]].k) && G->o[s[k]].k != GK_ANG) xmap(s[k], f);
+    for(int k = 0; k < n; k++) if(s[k] != use && !txt_kind(G->o[s[k]].k) && G->o[s[k]].k != GK_ANG) { int r = xmap(s[k], f); if(r != s[k]) G->o[r].fl |= F_GREEN; }
     eval_all();
     return true;
 }
@@ -2267,7 +2275,6 @@ static void set_tool(int t)
 
 
 static void need(char const *a, char const *b) { err_up = true; popup_message(a, b, behind); err_up = false; }
-static void coming(void) { popup_message("Coming in a", "future update.", behind); }
 /* Construct > Attached Angle: RIGHT, UP the next of its four places, LEFT, DOWN the one before, OK there (cgemu) */
 static bool att_start(int a, int b)
 {
@@ -3062,6 +3069,9 @@ static void tab_add(int m)
 }
 
 static void add_expr(void);
+static void file_open(void);
+static void file_save(void);
+static void file_delete_(void);
 static void tools_menu(void)
 {
     static char const *const top[11] = { "Draw", "Draw Special", "Option", "Properties", "File", "View", "Edit",
@@ -3114,7 +3124,9 @@ again:
         static char const *const it[4] = { "New", "Open", "Save As", "Delete" };
         s = menu("Tools > File", it, 4, 0x0a, -1, 0);
         if(s == 0) { if(ask_ok("Clear current image?")) { clear_all(); vcx = vcy = 0; vs = 25; } }
-        else if(s > 0) coming();
+        else if(s == 1) file_open();
+        else if(s == 2) file_save();
+        else if(s == 3) file_delete_();
         break;
     }
     case 5: {
@@ -3852,18 +3864,18 @@ static void canvas_key(int k)
 
 //--- Saved state (CG100P.VAR) ---------------------------------------------------------------------------
 
-#define GEOM_STATE 4             /* 4: + pasted measurements, expressions, attached angles, names (V101GEOM3); 2: Properties' layer, texts and functions, the box's raise (V110GEOM); 3: + Animate (V101GEOM2) */
-static void geom_pack(void)
+#define GEOM_STATE 5             /* 5: + the files in Main Memory (V101GEOM3); 4: + pasted measurements, expressions, attached angles, names (V101GEOM3); 2: Properties' layer, texts and functions, the box's raise (V110GEOM); 3: + Animate (V101GEOM2) */
+/* the figure and its view (sel: what is selected too, as a file of the OS's keeps it) */
+static void fig_pack(vpack_t *wp, bool sel)
 {
-    vpack_t w;
-    vp_begin(&w, GEOM_STATE);
+#define w (*wp)
     vp_d(&w, vcx); vp_d(&w, vcy); vp_d(&w, vs);
     vp_u16(&w, mx); vp_u16(&w, my);
     vp_u8(&w, mbox | mfocus << 1 | mraise << 4);
     vp_u16(&w, G->n); vp_u16(&w, G->nv); vp_u16(&w, G->nlab); vp_u16(&w, G->ids);
     for(int i = 0; i < G->n; i++) {
         gob_t const *o = &G->o[i];
-        uint8_t b[5] = { o->k, o->fl & ~F_SEL, o->n, o->mk, (uint8_t)(o->z + 1) };
+        uint8_t b[5] = { o->k, sel ? o->fl : o->fl & ~F_SEL, o->n, o->mk, (uint8_t)(o->z + 1) };
         vp_bytes(&w, b, 5);
         vp_u16(&w, o->a + 1); vp_u16(&w, o->b + 1); vp_u16(&w, o->c + 1); vp_u16(&w, o->lab);
         vp_d(&w, o->t); vp_d(&w, o->u);
@@ -3882,30 +3894,59 @@ static void geom_pack(void)
         vp_bytes(&w, b, 4);
         for(int j = 0; j < 3; j++) vp_u16(&w, c->s[j] + 1);
     }
+#undef w
+}
+static bool fig_read(vread_t *r, int ver, gfig_t *Fp, double *cx, double *cy, double *s, int *x, int *y, int *mb);
+static bool geom_load(void);
+static void geom_pack(void);
+static bool opened;             /* Geometry has been open since CG100+ started */
+static int image_size;          /* the drawing's size as the Memory app shows it (0: not worked out) */
+#include "geom_file.h"
+
+static void geom_pack(void)
+{
+    vpack_t w;
+    vp_begin(&w, GEOM_STATE);
+    fig_pack(&w, false);
+    vp_u8(&w, ngfs);
+    for(int i = 0; i < ngfs; i++) { vp_text(&w, gfs[i].name); vp_i32(&w, gfs[i].size); vp_i32(&w, gfs[i].n); vp_bytes(&w, gfs[i].blob, gfs[i].n); }
     vp_end(&w, VA_APP_GEOM);
 }
 
 /* (into a scratch figure on the heap, checked, then over G: a static one was 16 KB of the giac build's 512 KiB) */
-static bool geom_read(gfig_t *Fp, double *cx, double *cy, double *s, int *x, int *y, int *mb);
 static void geom_unpack(void)
 {
     gfig_t *F = malloc(sizeof *F);
     double cx, cy, s;
     int x, y, mb;
     if(!F) return;
-    if(geom_read(F, &cx, &cy, &s, &x, &y, &mb)) {
+    vread_t r;
+    int ver = GEOM_STATE;
+    while(!vr_begin(&r, VA_APP_GEOM, ver)) if(--ver < 2) { free(F); return; }
+    bool ok = fig_read(&r, ver, F, &cx, &cy, &s, &x, &y, &mb);
+    if(ok && ver >= 5) {
+        int nf = vr_u8(&r);
+        if(nf > GFILES || (nf && !(gfs = malloc(GFILES * sizeof *gfs)))) ok = false;
+        for(; ok && nf; nf--) {
+            gfile_t *f = &gfs[ngfs];
+            vr_text(&r, f->name, sizeof f->name);
+            f->size = vr_i32(&r); f->n = vr_i32(&r);
+            if(f->n > r.n || !(f->blob = malloc(f->n + 1))) { ok = false; break; }
+            if(!vr_bytes(&r, f->blob, f->n)) { free(f->blob); ok = false; break; }
+            ngfs++;
+        }
+    }
+    if(ok && vr_done(&r)) {
         memcpy(G, F, sizeof *F);
         vcx = cx; vcy = cy; vs = s; mx = x; my = y;
         mbox = mb & 1; mfocus = (mb >> 1 & 7) % 5; mraise = mbox && (mb & 16);
     }
     free(F);
 }
-static bool geom_read(gfig_t *Fp, double *cx, double *cy, double *s, int *x, int *y, int *mb)
+static bool fig_read(vread_t *rp, int ver, gfig_t *Fp, double *cx, double *cy, double *s, int *x, int *y, int *mb)
 {
 #define F (*Fp)
-    vread_t r;
-    int ver = GEOM_STATE;
-    while(!vr_begin(&r, VA_APP_GEOM, ver)) if(--ver < 2) return false;
+#define r (*rp)
     *cx = vr_d(&r); *cy = vr_d(&r); *s = vr_d(&r);
     *x = vr_u16(&r); *y = vr_u16(&r);
     *mb = vr_u8(&r);
@@ -3922,7 +3963,7 @@ static bool geom_read(gfig_t *Fp, double *cx, double *cy, double *s, int *x, int
         o->t = vr_d(&r); o->u = vr_d(&r);
         if(ver >= 4) { o->nf = vr_u8(&r); o->ls = vr_u8(&r); o->id = vr_u16(&r); }
         if(o->nf > 12 || o->ls > SMAX || (str_kind(o->k) && (o->c < 0 || o->c >= SMAX))) return false;
-        if((o->k == GK_MEAS && (o->a < 0 || o->c >= i || o->mk >= M_LABEL)) || (o->k == GK_ANG && (o->a < 0 || o->b < 0 || o->n > 3))) return false;
+        if((o->k == GK_MEAS && (o->a < 0 || o->c >= i || (o->mk >= M_LABEL && o->mk != M_SUPP))) || (o->k == GK_ANG && (o->a < 0 || o->b < 0 || o->n > 3))) return false;
         if(o->k >= GK_NK || o->a >= (o->k == GK_POLY ? nv : i) || o->b >= i) return false;
     }
     for(int i = 0; i < nv; i++) { F.v[i] = vr_u16(&r); if(F.v[i] >= n) return false; }
@@ -3947,11 +3988,19 @@ static bool geom_read(gfig_t *Fp, double *cx, double *cy, double *s, int *x, int
             if(c->ns > 3 || c->j > 1) return false;
         }
     }
-    return vr_done(&r);
+    return !r.bad;
 #undef F
+#undef r
 }
 
 static bool inited;
+static bool geom_load(void)     /* the drawing and the files, the first time (false: no memory) */
+{
+    vars_init();
+    if(!G) G = malloc(sizeof *G);
+    if(G && !inited) { memset(G, 0, sizeof *G); inited = true; geom_unpack(); eval_all(); }
+    return G != NULL;
+}
 
 /* V110GEOM: Geometry's pictures are unpacked when it first opens (packed_assets.c; the sim has them) */
 __attribute__((weak)) int assets_unpack_lazy(void) { return 1; }
@@ -3960,9 +4009,9 @@ os_next_t geom_run(void)
 {
     key_wait_release();
     assets_unpack_lazy();
-    if(!G) G = malloc(sizeof *G);
-    if(!G) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
-    if(!inited) { memset(G, 0, sizeof *G); inited = true; geom_unpack(); eval_all(); }
+    if(!geom_load()) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
+    opened = true;
+    image_size = 0;
     if(mx < 0 || mx >= FR_W || my <= TOP || my >= FR_H) { mx = OX; my = OY; }
     vars_app_hook(geom_pack);
     go_home = false;

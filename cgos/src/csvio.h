@@ -33,6 +33,7 @@ bool csv_load(csv_data_t *d, int maxcols, bool subs, void (*behind)(void));
    prefilled), "Already Exists / Overwrite OK?", the file, "Complete!".
    cell(r, c, &v): true if the cell holds a number (false: left empty). subs:
    a quoted header row first (NULL: none) */
+bool raw_save(char const *name, char const *ext, void const *d, int n, void (*behind)(void));      /* V101GEOM3: the same dialogs, these bytes */
 bool csv_save(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
               char const *const *subs, void (*behind)(void));
 
