@@ -274,6 +274,8 @@ static void mod_patch(uint16_t *buf, bool get)
 }
 
 bool os_mod_own;                /* V1APPS: the screen draws its own (File Name) */
+/* V110GEOM: ALPHA is a command there (Geometry's Select Figure): no ALPHA indicator after it */
+void os_alpha_off(void) { alpha_on = alpha_lock_key = false; }
 int os_key_last = -1;           /* V110SEARCH: os.h */
 bool os_from_search;                       /* V110SEARCH: an app opened by HOME's search (home.c home_open_app) */
 static void mod_indicator(void)

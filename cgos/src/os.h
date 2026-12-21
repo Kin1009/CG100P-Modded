@@ -102,6 +102,7 @@ void keypad_mod_icon(int x, int y);
 int keypad_mod(void);
 void keypad_mod_clear(void);
 extern bool os_mod_own;                 /* keywait.c: the screen draws SHIFT/ALPHA itself (V1APPS) */
+void os_alpha_off(void);                /* keywait.c: no ALPHA indicator after this ALPHA (V110GEOM) */
 void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicator taken out of a saved frame */
 struct expr;
 void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */

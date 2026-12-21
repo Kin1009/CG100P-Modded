@@ -22,7 +22,7 @@ from PIL import Image
 ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'eq_icons',
         'recur_tabs', 'dist_tail', 'dist_poptail'}
 # V110GEOM: Geometry's tool pictures (room for its code came from Database's pictures: tools/mkdb.py).
-ZLIB |= {'geom_icons'}
+ZLIB |= {'geom_icons', 'geom_kinds'}
 
 NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'statusbar_home', 'calc_status', 'calc_tabs', 'mod_shift', 'mod_alpha', 'mod_alock',
@@ -40,7 +40,7 @@ NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'sheet_status', 'sheet_tabs',     # V101SHEET: the Spreadsheet's status bars and tab bars
          'home_solve',
          'ps_status', 'ps_tabs', 'ps_icons',
-         'geom_icons']   # V110GEOM: Geometry's tool pictures   # V101PROBSIM: Prob Sim's status bar, tab bars, activity icons   # V101FIX: HOME's Solve a Question cell (unselected, selected)   # V1APPS2: the Memory app   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
+         'geom_icons', 'geom_kinds']   # V110GEOM: Geometry's tool pictures, its measurement kinds   # V101PROBSIM: Prob Sim's status bar, tab bars, activity icons   # V101FIX: HOME's Solve a Question cell (unselected, selected)   # V1APPS2: the Memory app   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
 ROOT = os.path.dirname(HERE)
 
 def rgb565(p):
