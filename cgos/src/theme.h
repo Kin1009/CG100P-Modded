@@ -83,6 +83,8 @@ void theme_sel_rect(int x0, int y0, int x1, int y1);
 /* THEME2: a box drawn in its own colours, never mapped (the Theme picker's
    preview cards); forgotten with the lit rows (theme_sel_drop: os_clear) */
 void theme_raw_rect(int x0, int y0, int x1, int y1);
+/* V110GEOM: this frame's last rows are no tab bar (Geometry's measurement box); forgotten with the lit rows */
+void theme_no_tabbar(void);
 bool theme_raw_at(int x, int y);
 /* V103THEME: a page Casio draws black (the Periodic Table): call it once the
    page and everything on it is drawn, before any popup. Its black is tagged as

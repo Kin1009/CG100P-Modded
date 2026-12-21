@@ -1556,7 +1556,8 @@ static void settings(void)
 }
 
 /* Key Help (measured: the OS's list, five lines in view, "1 OK" under them) */
-static char const *const help_keys[] = { "[0]", "[ALPHA]", "[x,\xCE\xB8,T,Y]", "[AC]", "[VARIABLE]", "[\xC3\x97]", "[1]-[9]", "[.]", "[+]", "[-]", "[FORMAT]" };
+/* (Casio's codes, as the OS: the variable x 0x90, theta E6 47, times A9; cgemu glyph match) */
+static char const *const help_keys[] = { "[0]", "[ALPHA]", "[\x90,\xE6\x47,T,Y]", "[AC]", "[VARIABLE]", "[\xA9]", "[1]-[9]", "[.]", "[+]", "[-]", "[FORMAT]" };
 static char const *const help_does[] = { "Key Help", "Select Figure", "Grasp", "Deselect All", "Measurement Box", "Undo/Redo",
     "Move Cursor", "Scroll", "Zoom In", "Zoom Out", "Zoom to Fit" };
 #define HELP_N 11
@@ -1564,6 +1565,7 @@ static void key_help(void)
 {
     int top = 0;
     bool first = true;
+    no_word = true;                 /* (cgemu: no "Deg" under Key Help) */
     key_wait_release();
     while(1) {
         popup_under(behind, &first);
@@ -1578,7 +1580,7 @@ static void key_help(void)
             os_text(OS_X + 172, y, OSF_MENU, OS_BLACK, help_does[i]);
         }
         /* the scroll bar */
-        int t0 = 74, h = 88, y0 = t0 + h * top / HELP_N, y1 = t0 + h * (top + 5) / HELP_N - 1;
+        int t0 = 74, h = 89, y0 = t0 + h * top / HELP_N, y1 = t0 + h * (top + 5) / HELP_N - 1;
         for(int y = y0; y <= y1; y++)
             for(int x = 350; x <= 352; x++)
                 if(x == 351 || (y != y0 && y != y1)) gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = OS_BLACK;
@@ -1586,8 +1588,8 @@ static void key_help(void)
         for(int r = 169; r <= 194; r++)
             for(int x = r == 169 || r == 194 ? 32 : 31; x <= (r == 169 || r == 194 ? 345 : 346); x++)
                 gint_vram[DWIDTH * (OS_Y + r) + OS_X + x] = OS_BLACK;
-        popup_badge(40, 173, 0, true);
-        os_text(OS_X + 59, OS_Y + 175, OSF_MENU, OS_WHITE, "OK");
+        popup_badge(40, 171, 0, true);
+        os_text(OS_X + 67, OS_Y + 173, OSF_MENU, OS_WHITE, "OK");
         dupdate();
         int k = key_wait();
         if(k == K_UP && top > 0) top--;
@@ -1595,6 +1597,7 @@ static void key_help(void)
         else if(k == K_OK || k == K_EXE || k == K_1 || k == K_BACK || k == K_AC) break;
         else if(k == K_HOME) { go_home = true; break; }
     }
+    no_word = false;
     key_wait_release();
 }
 
@@ -2216,6 +2219,12 @@ static void mbox_draw(void)
         char t[48];
         if(m && m_text(s, ns, m, t)) put(72, y0 + 4, OSF_MATH, mf == 2 ? YELLOW : BLUE, t);
     }
+    /* in a theme: the box is on the drawing's page (no tab bar), its black part a black page */
+    theme_no_tabbar();
+    if(mf == 1) theme_black_page(FR_X + 48, FR_Y + y0, FR_X + 70, FR_Y + FR_H - 1);
+    if(mf == 2 && !medit) theme_black_page(FR_X + 70, FR_Y + y0 + 1, FR_X + R - 49, FR_Y + FR_H - 1);
+    if(mf == 3) theme_black_page(FR_X + R - 48, FR_Y + y0 + 1, FR_X + R - 22, FR_Y + FR_H - 1);
+    if(mf == 4) theme_black_page(FR_X + R - 20, FR_Y + y0 + 1, FR_X + R, FR_Y + FR_H - 1);
     if(mpal >= 0 && nk) kind_palette(k, nk, mpal);
 }
 
@@ -2596,16 +2605,31 @@ static void geom_pack(void)
     vp_end(&w, VA_APP_GEOM);
 }
 
+/* (into a scratch figure on the heap, checked, then over G: a static one was 16 KB of the giac build's 512 KiB) */
+static bool geom_read(gfig_t *Fp, double *cx, double *cy, double *s, int *x, int *y, int *mb);
 static void geom_unpack(void)
 {
+    gfig_t *F = malloc(sizeof *F);
+    double cx, cy, s;
+    int x, y, mb;
+    if(!F) return;
+    if(geom_read(F, &cx, &cy, &s, &x, &y, &mb)) {
+        memcpy(G, F, sizeof *F);
+        vcx = cx; vcy = cy; vs = s; mx = x; my = y;
+        mbox = mb & 1; mfocus = (mb >> 1 & 7) % 5; mraise = mbox && (mb & 16);
+    }
+    free(F);
+}
+static bool geom_read(gfig_t *Fp, double *cx, double *cy, double *s, int *x, int *y, int *mb)
+{
+#define F (*Fp)
     vread_t r;
-    if(!vr_begin(&r, VA_APP_GEOM, GEOM_STATE)) return;
-    double cx = vr_d(&r), cy = vr_d(&r), s = vr_d(&r);
-    int x = vr_u16(&r), y = vr_u16(&r);
-    int mb = vr_u8(&r);
+    if(!vr_begin(&r, VA_APP_GEOM, GEOM_STATE)) return false;
+    *cx = vr_d(&r); *cy = vr_d(&r); *s = vr_d(&r);
+    *x = vr_u16(&r); *y = vr_u16(&r);
+    *mb = vr_u8(&r);
     int n = vr_u16(&r), nv = vr_u16(&r), nl = vr_u16(&r);
-    if(n > GMAX || nv > VMAX || !(s > 0)) return;
-    static gfig_t F;
+    if(n > GMAX || nv > VMAX || !(*s > 0)) return false;
     memset(&F, 0, sizeof F);
     F.n = n; F.nv = nv; F.nlab = nl;
     for(int i = 0; i < n; i++) {
@@ -2615,21 +2639,23 @@ static void geom_unpack(void)
         o->k = b[0]; o->fl = b[1]; o->n = b[2]; o->mk = b[3]; o->z = (int8_t)(b[4] > 2 ? 0 : b[4] - 1);
         o->a = vr_u16(&r) - 1; o->b = vr_u16(&r) - 1; o->c = vr_u16(&r) - 1; o->lab = vr_u16(&r);
         o->t = vr_d(&r); o->u = vr_d(&r);
-        if(o->k >= GK_NK || o->a >= (o->k == GK_POLY ? nv : i) || o->b >= i) return;
+        if(o->k >= GK_NK || o->a >= (o->k == GK_POLY ? nv : i) || o->b >= i) return false;
     }
-    for(int i = 0; i < nv; i++) { F.v[i] = vr_u16(&r); if(F.v[i] >= n) return; }
-    for(int i = 0; i < SMAX; i++) { int l = vr_u8(&r); if(l > 31) return; vr_bytes(&r, (uint8_t *)F.s[i], l); F.s[i][l] = 0; }
-    if(!vr_done(&r)) return;
-    memcpy(G, &F, sizeof F);
-    vcx = cx; vcy = cy; vs = s; mx = x; my = y;
-    mbox = mb & 1; mfocus = (mb >> 1 & 7) % 5; mraise = mbox && (mb & 16);
+    for(int i = 0; i < nv; i++) { F.v[i] = vr_u16(&r); if(F.v[i] >= n) return false; }
+    for(int i = 0; i < SMAX; i++) { int l = vr_u8(&r); if(l > 31) return false; vr_bytes(&r, (uint8_t *)F.s[i], l); F.s[i][l] = 0; }
+    return vr_done(&r);
+#undef F
 }
 
 static bool inited;
 
+/* V110GEOM: Geometry's pictures are unpacked when it first opens (packed_assets.c; the sim has them) */
+__attribute__((weak)) int assets_unpack_lazy(void) { return 1; }
+
 os_next_t geom_run(void)
 {
     key_wait_release();
+    assets_unpack_lazy();
     if(!G) G = malloc(sizeof *G);
     if(!G) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
     if(!inited) { memset(G, 0, sizeof *G); inited = true; geom_unpack(); eval_all(); }

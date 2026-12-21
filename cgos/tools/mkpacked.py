@@ -23,6 +23,9 @@ ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons
         'recur_tabs', 'dist_tail', 'dist_poptail'}
 # V110GEOM: Geometry's tool pictures (room for its code came from Database's pictures: tools/mkdb.py).
 ZLIB |= {'geom_icons', 'geom_kinds'}
+# V110GEOM: unpacked when Geometry first opens (assets_unpack_lazy), not at start: inflating them there
+# made CG100+'s HOME 10-15 ms later after ON (v103powertest)
+LAZY = {'geom_icons', 'geom_kinds'}
 
 NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'statusbar_home', 'calc_status', 'calc_tabs', 'mod_shift', 'mod_alpha', 'mod_alock',
@@ -107,16 +110,19 @@ for n in NAMES:
 
 print('%d images: %d -> %d bytes' % (len(NAMES), total[0], total[1]))
 out.append('static struct { bopti_image_t *img; uint8_t const *lz; int size; } const packed[] = {')
+table.sort(key=lambda t: t[0] in LAZY)       # (the lazy ones last; the sort keeps the others' order)
 for n, ln, size in table:
     out.append('    { &img_%s, lz_%s, %d },' % (n, ln, size))
 out.append('};')
+out.append('#define NPACKED (int)(sizeof packed / sizeof *packed)')
+out.append('#define NLAZY %d       /* V110GEOM: the last ones: assets_unpack_lazy */' % sum(1 for t in table if t[0] in LAZY))
 out.append('''
-/* Unpack every image into RAM; false if memory or data is bad (the images
+/* Unpack images k0..k1-1 into RAM; false if memory or data is bad (the images
    then stay empty and draw nothing). */
-int assets_unpack(void)
+static int unpack_range(int k0, int k1)
 {
     int ok = 1;
-    for(unsigned k = 0; k < sizeof packed / sizeof *packed; k++) {
+    for(int k = k0; k < k1; k++) {
         bopti_image_t *img = packed[k].img;
         if(img->data) continue;
         int size = img->stride * img->height;
@@ -138,5 +144,9 @@ int assets_unpack(void)
         img->flags |= IMAGE_FLAGS_DATA_ALLOC;
     }
     return ok;
-}''')
+}
+/* every image but the lazy ones (at start) */
+int assets_unpack(void) { return unpack_range(0, NPACKED - NLAZY); }
+/* V110GEOM: ... and those (Geometry, when it opens; once) */
+int assets_unpack_lazy(void) { return unpack_range(NPACKED - NLAZY, NPACKED); }''')
 open(os.path.join(ROOT, 'src', 'packed_assets.c'), 'w').write('\n'.join(out) + '\n')

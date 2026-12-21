@@ -186,6 +186,8 @@ int settings_search_count(void);
 char const *settings_search_label(int i);
 char const *settings_search_where(int i);
 char const *settings_search_keys(int i);
+bool settings_search_geo(int i);
+int settings_search_geo0(void);             /* the first Geometry row */            /* V110GEOM: a Geometry row (found by its words, GEOMETRY typed) */
 bool settings_search_open(int i, void (*draw_behind)(void));
 extern uint8_t settings_default_angle;     /* GT5: the angle with no saved settings: 0 Degree */
 extern uint8_t settings_default_lower;     /* EZ3: Lowercase Letters with no saved value: 1 On (the suites' SIM_LOWER=0: Off) */

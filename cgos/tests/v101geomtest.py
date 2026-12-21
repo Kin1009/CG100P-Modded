@@ -65,4 +65,4 @@ for name, keys, ref in cases:
         s.paste(Image.fromarray(dd), (776, 0))
         os.makedirs('conform/v101geom', exist_ok=True)
         s.save('conform/v101geom/' + name.replace('/', '_').replace('>', '') + '.png')
-print('v101geomtest: %d of %d frames identical (%d pixels differ)' % (good, tot, pixels))
+print('v101geomtest: passed %d of %d frames identical (%d pixels differ)' % (good, tot, pixels))

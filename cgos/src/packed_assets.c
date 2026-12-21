@@ -343,13 +343,15 @@ static struct { bopti_image_t *img; uint8_t const *lz; int size; } const packed[
     { &img_geom_icons, lz_geom_icons, 2562 },
     { &img_geom_kinds, lz_geom_kinds, 1163 },
 };
+#define NPACKED (int)(sizeof packed / sizeof *packed)
+#define NLAZY 2       /* V110GEOM: the last ones: assets_unpack_lazy */
 
-/* Unpack every image into RAM; false if memory or data is bad (the images
+/* Unpack images k0..k1-1 into RAM; false if memory or data is bad (the images
    then stay empty and draw nothing). */
-int assets_unpack(void)
+static int unpack_range(int k0, int k1)
 {
     int ok = 1;
-    for(unsigned k = 0; k < sizeof packed / sizeof *packed; k++) {
+    for(int k = k0; k < k1; k++) {
         bopti_image_t *img = packed[k].img;
         if(img->data) continue;
         int size = img->stride * img->height;
@@ -372,3 +374,7 @@ int assets_unpack(void)
     }
     return ok;
 }
+/* every image but the lazy ones (at start) */
+int assets_unpack(void) { return unpack_range(0, NPACKED - NLAZY); }
+/* V110GEOM: ... and those (Geometry, when it opens; once) */
+int assets_unpack_lazy(void) { return unpack_range(NPACKED - NLAZY, NPACKED); }

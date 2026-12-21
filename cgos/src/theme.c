@@ -722,6 +722,11 @@ void theme_black_page(int x0, int y0, int x1, int y1)
     }
 }
 
+/* V110GEOM: this frame's last rows are no tab bar, however black (Geometry's measurement box: its tab
+   runs from the drawing into them, and its black part is a black page); forgotten with the lit rows */
+static bool no_tabs;
+void theme_no_tabbar(void) { if(theme_cur) no_tabs = true; }
+
 bool theme_raw_at(int x, int y)
 {
     for(int i = 0; i < rawn; i++)
@@ -734,6 +739,7 @@ void theme_sel_drop(void)
     seln = 0;
     rawn = 0;
     popn = 0;
+    no_tabs = false;
     for(int y = 0; y < DHEIGHT; y++) lit_x0[y] = LIT_NONE;
 }
 
@@ -834,7 +840,7 @@ static void frame_bars(int *nselp)
         dimmed = 16 * d >= FR_W / 2;
         if(!dimmed) popn = 0;
     }
-    if(mostly_black(t0, t1)) {
+    if(!no_tabs && mostly_black(t0, t1)) {
         bar1_y0 = t0; bar1_y1 = t1;
         /* THEME2: the active tab is the white one; its top rows are white all across.
            V103THEME: under a popup's dots too (a dot between two whites is the tab's), and
@@ -1391,8 +1397,7 @@ static uint32_t row_context(int y)
             if(y >= popr[k][1] && y <= popr[k][3]) { MIXH(popr[k][0]); MIXH(popr[k][2]); }
     if(tab_x0 >= 0 && y >= bar1_y0 && y <= bar1_y1 && y - bar1_y0 < TAB_ROWS) { MIXH(tab_l[y - bar1_y0]); MIXH(tab_r[y - bar1_y0]); MIXH(dimmed); }
     for(int k = 0; k < rawn; k++)
-        if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }
-    if(fb_on()) {
+        if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }    if(fb_on()) {
         MIXH(theme_fb_plain);
         for(int k = 0; k < fb_n; k++)
             if(y >= fb_spr[k].y && y < fb_spr[k].y + fb_spr[k].h) {
