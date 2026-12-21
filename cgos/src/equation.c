@@ -557,6 +557,7 @@ static void draw_typing(void) { draw_editor_with(typing_e, typing_c); }
 /* Type into the selected cell. first: the key already pressed, or -1 to
    edit the present value (Tools > Edit). K_VARIABLE: the menu opens over the
    editor and a pick starts the line with that name (measured) */
+static void eq_save(void);       /* V110DAILY: before a value is stored (below) */
 static void edit_cell(int first)
 {
     table_t *t = &tab[type];
@@ -591,6 +592,7 @@ static void edit_cell(int first)
                 value_t r;
                 int rc = evaluate(e, &r);
                 if(rc != EV_OK) { eq_error(ev_message(rc), NULL, draw_editor); continue; }
+                eq_save();
                 *v = r;
             }
             if(k == K_EXE || k == K_OK) editor_next();
@@ -943,6 +945,18 @@ static void settings_menu(void (*behind)(void))
     }
 }
 
+/* V110DAILY: Undo / Redo on the coefficients (undo.c): the table of the type open, with its cursor */
+#include "undo.h"
+static void *equ_snap(int *size)
+{
+    table_t *d = malloc(sizeof *d);
+    if(d) { *d = tab[type]; *size = sizeof *d; }
+    return d;
+}
+static void equ_put(void const *d, int size) { (void)size; tab[type] = *(table_t const *)d; }
+static undo_grid_t const eq_undo = { equ_snap, equ_put, 0 };
+static void eq_save(void) { undo_grid_save(&eq_undo); }
+
 static void editor_tools(void)
 {
     /* HOMES2: Polynomial's extra tools (CG100+ extras only), on the coefficients typed */
@@ -957,6 +971,7 @@ static void editor_tools(void)
     if(r == 1) {
         static char const *const yes[2] = { "OK", "Cancel" };
         if(popup_ask("Delete All?", yes, 2, draw_editor) == 0) {
+            undo_grid_save(&eq_undo);           /* V110DAILY */
             clear_table(&tab[type]);
             tab[type].row = tab[type].col = tab[type].scroll = 0;
         }
@@ -1009,6 +1024,7 @@ static void key_editor(int k)
         return;
     }
     if(k == K_NEXTTAB || k == K_OK) { solve(); return; }
+    if(k == K_UNDO || k == K_REDO) { undo_grid(&eq_undo, k); return; }        /* V110DAILY */
     /* INP1: EXE with nothing typed solves, from any cell, as on the OS (a typed
        value and EXE goes on to the next cell: edit_cell) */
     if(k == K_EXE) { solve(); return; }
@@ -1044,6 +1060,24 @@ static void eq_pack(void), eq_unpack(void);     /* SAVE1: at the end of this fil
 
 static int preset = -1;         /* V110SEARCH: the type HOME's search opens (eq_preset) */
 void eq_preset(int t) { preset = t; }
+/* V110DAILY: the lit root, or the lit coefficient, as shown, for SHIFT 0's Clipboard Copy */
+static void eq_offer(void)
+{
+    if(!os_extras) return;
+    expr_t *e = m2_new(NULL, 0, false);
+    if(screen == SCR_RESULT) {
+        value_t re, im;
+        int mult;
+        row_value(res_sel, &re, &im, &mult);
+        show_root(re, im, res_decimal || !root_pi, e);
+    }
+    else {
+        table_t *t = &tab[type];
+        show_real(t->c[type == TYPE_SIMUL ? t->row : 0][t->col], false, e);
+    }
+    clip_offer(e);
+    m2_free(e);
+}
 
 os_next_t eq_run(void)
 {
@@ -1058,6 +1092,7 @@ os_next_t eq_run(void)
     if(preset >= 0 && preset < 3) { tsel = preset; screen = SCR_TYPE; open_type(); }
     preset = -1;
     key_wait_release();
+    solver_resume(screen == SCR_SOLVER && !solver_on_result());       /* V110DAILY */
     while(1) {
         if(screen == SCR_TYPE) draw_type();
         else if(screen == SCR_NUMBER) draw_number();
@@ -1066,6 +1101,7 @@ os_next_t eq_run(void)
         else if(solver_on_result()) solver_draw_result();
         else solver_draw_setup();
         dupdate();
+        if(screen == SCR_RESULT || screen == SCR_EDITOR) eq_offer();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK && os_from_search && (screen == SCR_TYPE || screen == SCR_NUMBER || (screen == SCR_SOLVER && !solver_on_result())))

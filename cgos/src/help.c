@@ -116,6 +116,10 @@ static char const *const help_page[] = {
     "#Statistics and Distribution",
     "A test's result ends with H0, H1 and the conclusion in words.",
     "Distribution > Normal > TOOLS: find x, P, mu or sigma.",
+    "#Every app",                                                   /* V110DAILY */
+    "SHIFT BACK undoes the last change in an editor. SHIFT OK redoes it.",
+    "On a result, SHIFT 0 then Copy. Then (SHIFT .) pastes it into any app.",
+    "On HOME, HOME again lists the apps used last.",
     "#The commands",
     "Each is typed as shown. What comes after \"if you like\" can be left out.",
     "@CMD",

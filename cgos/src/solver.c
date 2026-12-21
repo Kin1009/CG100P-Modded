@@ -611,12 +611,18 @@ static expr_t const *typing_e;
 static cursor_t const *typing_c;
 static void draw_typing(void) { draw_setup_with(typing_line, typing_e, typing_c); }
 
-/* Type on a line; first: the key pressed, or -1 to edit what is there.
+/* V110DAILY: the line being typed when HOME was pressed, and its cursor: Equation reopens typing it */
+static expr_t *held;
+static cursor_t held_c;
+static int held_line;
+
+/* Type on a line; first: the key pressed, -1 to edit what is there, -2 to go on with the held line.
    True when EXE or OK accepted it */
 static bool enter(int k_line, int first)
 {
-    expr_t *e = (first < 0 && k_line == L_EQ && eqn) ? m2_copy(eqn, NULL, 0) : m2_new(NULL, 0, false);
+    expr_t *e = first == -2 ? held : (first < 0 && k_line == L_EQ && eqn) ? m2_copy(eqn, NULL, 0) : m2_new(NULL, 0, false);
     cursor_t c = { e, e->n };
+    if(first == -2) { c = held_c; held = NULL; }
     typing_line = k_line;
     typing_e = e;
     typing_c = &c;
@@ -626,7 +632,7 @@ static bool enter(int k_line, int first)
         if(m2_empty(e)) { m2_free(e); return false; }
     }
     else if(first >= 0) keypad_type(&c, first);
-    else if(k_line != L_EQ) {
+    else if(first == -1 && k_line != L_EQ) {
         int kd = kind_of(k_line);
         double v = kd == L_VALUE ? ev_vars[line_var(k_line)].d : kd == L_LOWER ? lower : upper;
         char t[32];
@@ -634,7 +640,7 @@ static bool enter(int k_line, int first)
         if(!strchr(t, 'E')) m2_insert_string(&c, t);
     }
     char before[160] = "";
-    if(first < 0 && k_line != L_EQ) m2_to_ascii(e, before, sizeof before);
+    if(first == -1 && k_line != L_EQ) m2_to_ascii(e, before, sizeof before);
     bool done = false, keep = false;
     while(!done) {
         draw_setup_with(k_line, e, &c);
@@ -672,7 +678,12 @@ static bool enter(int k_line, int first)
             m2_free(e);
             return true;
         }
-        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_HOME) {                       /* V110DAILY: kept as it is for when Equation reopens */
+            if(held) m2_free(held);
+            held = e; held_c = c; held_line = k_line;
+            return false;
+        }
+        if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         if(k_line == L_EQ) field_type(&c, k, draw_typing);      /* UX8: the one field editor */
         else keypad_type(&c, k);
@@ -714,6 +725,13 @@ static void tools(void)
     int r = popup_list("Tools", it, 2, 0, solver_draw_setup);
     popup_whole_frame = false;
     if(r == 1) delete_equation();
+}
+
+/* V110DAILY: Equation opening: with the Solver's setup showing, the line HOME left is typed on again */
+void solver_resume(bool here)
+{
+    if(held && here) enter(held_line, -2);
+    else if(held) { m2_free(held); held = NULL; }
 }
 
 int solver_key(int k)

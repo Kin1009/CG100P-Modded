@@ -1182,6 +1182,51 @@ static void under_graph(void) { rg_draw(false); }
 
 static void recur_pack(void), recur_unpack(void);     /* SAVE1: at the end of this file */
 
+/* V110DAILY: Undo / Redo on the Sequence tab (undo.c): the lit row, then each sequence's formula and first
+   terms, packed as the app record packs them */
+#include "undo.h"
+static void *rcu_snap(int *size)
+{
+    vpack_t w;
+    memset(&w, 0, sizeof w);
+    vp_u8(&w, fsel + 1);
+    for(int i = 0; i < RC_NSEQ; i++) { vp_expr(&w, rc_seq[i].f); vp_expr(&w, rc_seq[i].init[0]); vp_expr(&w, rc_seq[i].init[1]); }
+    if(w.fail) { free(w.p); return NULL; }
+    *size = w.n;
+    return w.p;
+}
+static void rcu_put(void const *d, int size)
+{
+    vread_t r = { d, size, 0, false };
+    fsel = vr_u8(&r) - 1;
+    for(int i = 0; i < RC_NSEQ; i++)
+        for(int j = 0; j < 3; j++) {
+            expr_t *e = vr_expr(&r), *to = j ? rc_seq[i].init[j - 1] : rc_seq[i].f;
+            m2_clear(to);
+            if(e) { cursor_t c = { to, 0 }; m2_insert_expr(&c, e); m2_free(e); }
+        }
+    have_table = false;
+    rg_reset();
+}
+static undo_grid_t const rc_undo = { rcu_snap, rcu_put, 1 };
+
+/* V110DAILY: the lit table cell for SHIFT 0's Clipboard Copy (calc.c clip_offer) */
+static void rc_offer(void)
+{
+    if(!os_extras || !rc_rows || trow >= rc_rows) return;
+    uint8_t seq[6];
+    bool sum[6];
+    value_cols(seq, sum);
+    rc_cell_t v = tcol ? rc_term(trow, seq[tcol - 1], sum[tcol - 1]) : (rc_cell_t){ rc_n0 + trow, 0, 0, false };
+    if(v.err) return;
+    if(!v.q) { clip_offer_num(v.v); return; }
+    expr_t *e = m2_new(NULL, 0, false);         /* a fraction as the cell shows it */
+    if(!e) return;
+    ev_show(ev_frac(v.p, v.q), 1, e);
+    clip_offer(e);
+    m2_free(e);
+}
+
 os_next_t recur_run(void)
 {
     if(!rc_seq[0].f) {
@@ -1196,12 +1241,15 @@ os_next_t recur_run(void)
     vars_app_hook(recur_pack);
     popup_whole_frame = true;
     key_wait_release();
+    bool undo_due = false;
     while(1) {
+        if(undo_due) { undo_due = false; undo_grid_done(&rc_undo); }      /* V110DAILY */
         bool graph = tab == 1 && rg_mode != RG_NONE && !set_v[SI_TABLEGRAPH];
         if(tab == 0) draw_sequences();
         else if(graph) rg_draw(true);
         else draw_table();
         dupdate();
+        if(tab == 1 && !graph && !split_graph) rc_offer();
         int k = key_wait();
         if(k == K_HOME || (k == K_BACK && os_from_search && tab == 0)) { popup_whole_frame = false; return GO_HOME; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_SETTINGS) { settings(tab == 0 ? draw_sequences : graph ? under_graph : draw_table); continue; }
@@ -1222,6 +1270,8 @@ os_next_t recur_run(void)
         int nr = list_rows(r);
         if(fsel > nr) fsel = nr;
         if(k == K_NEXTTAB || k == K_PREVTAB) { open_table(); continue; }
+        if(k == K_UNDO || k == K_REDO) { undo_grid(&rc_undo, k); continue; }      /* V110DAILY */
+        if(k != K_UP && k != K_DOWN && k != K_SHIFT && k != K_ALPHA && k != K_BACK) { undo_grid_save(&rc_undo); undo_due = true; }
         if(k == K_AC) {
             static char const *const ok[2] = { "OK", "Cancel" };
             popup_ask_title_y = 49;

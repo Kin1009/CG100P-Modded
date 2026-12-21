@@ -486,6 +486,11 @@ static bool types_something(int k)
 
 #define FIRST_VARIABLE (-3)     /* enter_cell: the VARIABLE key on a cell */
 
+#include "undo.h"               /* V110DAILY: the List Editor's Undo / Redo (lists_snap, below) */
+static void *lists_snap(int *size);
+static void lists_put(void const *d, int size);
+static undo_grid_t const lists_undo = { lists_snap, lists_put, 3 * sizeof(int) };
+
 /* Types into the cell under the cursor. first: a key, -1 the cell's value,
    -2 nothing, FIRST_VARIABLE the Variable menu's pick (measured: the popup is
    over the list, and picking starts the entry with the name) */
@@ -514,6 +519,7 @@ static void enter_cell(int first)
             double v;
             m2_to_ascii(e, ascii, sizeof ascii);
             if(!ev_value(ascii, &v)) { error_box("Syntax ERROR", draw_list); continue; }
+            undo_grid_save(&lists_undo);       /* V110DAILY */
             if(!vars_list_set(lcol, lrow - 1, v)) { error_box("Memory ERROR", draw_list); continue; }
             if(lrow < LROWS) lrow++;
             break;
@@ -579,10 +585,49 @@ static void enter_sub(int first)
     m2_free(e);
 }
 
+/* V110DAILY: Undo / Redo on the List Editor: every list of the file in use, with their SUB names, and the
+   cursor (undo.c). A block: lcol, lrow, ltop, then per list its length (u16), SUB name and values */
+static void *lists_snap(int *size)
+{
+    int sz = 3 * sizeof(int);
+    for(int l = 0; l < NLIST; l++) sz += 2 + VARS_SUB_MAX * 2 + 1 + vars_list_len(l) * (int)sizeof(double);
+    uint8_t *d = malloc(sz), *p = d;
+    if(!d) return NULL;
+    int cur[3] = { lcol, lrow, ltop };
+    memcpy(p, cur, sizeof cur); p += sizeof cur;
+    for(int l = 0; l < NLIST; l++) {
+        uint16_t n = (uint16_t)vars_list_len(l);
+        memcpy(p, &n, 2); p += 2;
+        strncpy((char *)p, vars_list_sub(l), VARS_SUB_MAX * 2); p[VARS_SUB_MAX * 2] = 0; p += VARS_SUB_MAX * 2 + 1;
+        if(n) memcpy(p, vars_list_data(l), n * sizeof(double));
+        p += n * sizeof(double);
+    }
+    *size = sz;
+    return d;
+}
+static void lists_put(void const *d, int size)
+{
+    uint8_t const *p = d;
+    int cur[3];
+    memcpy(cur, p, sizeof cur); p += sizeof cur;
+    for(int l = 0; l < NLIST; l++) {
+        uint16_t n;
+        memcpy(&n, p, 2); p += 2;
+        vars_set_list_sub(l, (char const *)p); p += VARS_SUB_MAX * 2 + 1;
+        double v[64], *a = n <= 64 ? v : malloc(n * sizeof(double));
+        if(a) { memcpy(a, p, n * sizeof(double)); if(n) vars_list_store(l, a, n); else vars_list_resize(l, 0); }
+        if(a && a != v) free(a);
+        p += n * sizeof(double);
+    }
+    lcol = cur[0]; lrow = cur[1]; ltop = cur[2];
+    (void)size;
+}
+
 static void list_delete_value(void)
 {
     int n = vars_list_len(lcol);
     if(lrow < 1 || lrow > n) return;
+    undo_grid_save(&lists_undo);
     double *v = vars_list_data(lcol);
     memmove(v + lrow - 1, v + lrow, (n - lrow) * sizeof *v);
     vars_list_resize(lcol, n - 1);
@@ -592,6 +637,7 @@ static void list_delete_value(void)
 static void sort_list(bool down)
 {
     int n = vars_list_len(lcol);
+    undo_grid_save(&lists_undo);
     double *v = vars_list_data(lcol);
     for(int i = 1; i < n; i++) {
         double t = v[i];
@@ -659,6 +705,7 @@ static bool ask_delete(char const *title)
 static void delete_all_lists(void)
 {
     if(!ask_delete("Delete All Lists?")) return;
+    undo_grid_save(&lists_undo);        /* V110DAILY */
     for(int l = 0; l < NLIST; l++) delete_list(l);
     lrow = 1;
     ltop = 1;
@@ -673,6 +720,7 @@ static void lists_from_csv(bool file)
     csv_data_t d;
     bool subs = csv_import_subs();
     if(!csv_load(&d, NLIST, subs, draw_list)) return;
+    undo_grid_save(&lists_undo);        /* V110DAILY */
     int c0 = file ? 0 : lcol;
     if(file) {      /* measured: the cursor then goes to List 1, row 1 */
         for(int l = 0; l < NLIST; l++) delete_list(l);
@@ -758,12 +806,14 @@ static int list_tools_once(int at, bool *again)
         if(q < 0) *again = true;
         if(q == 0) list_delete_value();
         if(q == 1 && ask_delete("Delete One List?")) {
+            undo_grid_save(&lists_undo);    /* V110DAILY */
             delete_list(lcol);
             if(lrow > 1) lrow = ltop = 1;
         }
         if(q == 2) delete_all_lists();
     }
     int n = vars_list_len(lcol);
+    if(r == 3 && lrow >= 1 && lrow <= n) undo_grid_save(&lists_undo);     /* V110DAILY */
     if(r == 3 && lrow >= 1 && lrow <= n && vars_list_resize(lcol, n + 1)) {
         double *v = vars_list_data(lcol);
         memmove(v + lrow, v + lrow - 1, (n + 1 - lrow) * sizeof *v);
@@ -2735,6 +2785,7 @@ static bool modifier(int k)
 
 static void key_list(int k)
 {
+    if(k == K_UNDO || k == K_REDO) { undo_grid(&lists_undo, k); return; }      /* V110DAILY */
     if(modifier(k)) return;
     int n = vars_list_len(lcol);
     if(k == K_UP) {
@@ -2952,6 +3003,22 @@ static bool stat_inited;
    Setup) or a test's form (which -1: the test it had) */
 static int preset_st = -1, preset_which;
 void stat_preset(int st, int which) { preset_st = st; preset_which = which; }
+/* V110DAILY: the results' values for SHIFT 0's Clipboard list (calc.c clip_offer_rows) */
+static bool stat_clip_row(int i, popitem_t *it, expr_t *out)
+{
+    if(i < 0 || i >= nrl || !rl[i].sign || !rl[i].isnum) return false;
+    it->label = rl[i].name;
+    it->value = rl[i].val;
+    it->flags = 0;
+    if(out) ev_show(ev_real(rl[i].num), 2, out);
+    return true;
+}
+static void stat_offer(void)
+{
+    if(screen != SC_OUT || out_kind == O_GRAPH || out_kind == O_RGRAPH || out_kind == O_TGRAPH
+       || ((out_kind == O_TEST || out_kind == O_INTERVAL) && st_view == SV_TABLE)) return;
+    clip_offer_rows(nrl, otop, stat_clip_row);
+}
 
 os_next_t stat_run(void)
 {
@@ -2980,6 +3047,7 @@ os_next_t stat_run(void)
         else if(screen == SC_OUT) draw_out();
         else draw_form();
         dupdate();
+        stat_offer();
         int k = hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */
         if(k < 0) continue;
         if(k == K_HOME) return GO_HOME;

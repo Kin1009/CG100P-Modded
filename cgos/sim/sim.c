@@ -909,6 +909,7 @@ static bool hold_on;            /* "RIGHT:600+": still held when the script ends
 static uint32_t hold_t0, hold_end, hold_next;
 int key_held_ms(void) { return held_ms; }
 bool key_del_repeats;            /* KEYS1: as lib/keys.c (set by keywait.c: CG100+'s extras on) */
+bool key_accel;                  /* V110DAILY: as lib/keys.c */
 static bool sim_repeats(int k) { return k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT || (k == K_DEL && key_del_repeats); }
 /* ARR1: the key "BLINK" is the cursor's blink timer firing (its off phase) instead of a key */
 int key_wait_timeout(int ms)
@@ -1002,8 +1003,14 @@ extern void home_select(int app) __attribute__((weak));
 extern void os_power_on_black(void) __attribute__((weak));
 static int sim_key(void);
 extern void os_wait_begin(void) __attribute__((weak));
+extern int os_home_forced(void) __attribute__((weak));
+extern int os_key_handed(void) __attribute__((weak));
+extern void home_opened(int app) __attribute__((weak));     /* V110DAILY (home.c: the harnesses build without it) */
+#define sim_home_opened home_opened
+extern void os_home_clear(void) __attribute__((weak));
 int key_wait(void)
 {
+    if(os_home_forced) { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY: HOME from anywhere (keywait.c) */
     if(os_wait_begin) os_wait_begin();      /* KEYS1: a capture asked for (keywait.c) */
     while(1) {
         /* INP2: time passing blinks a cursor as keywait.c's os_key_wait does */
@@ -1016,9 +1023,12 @@ int key_wait(void)
         }
         if(pause_left > 0) { sim_pass(pause_left); pause_end(); }
         cg_clock_wait();    /* CLK1: waiting for the key (lib/sys.c's cg_idle) */
-        int k = sim_key();
+        int k = os_key_handed ? os_key_handed() : -1;      /* V110DAILY: the key after a held SHIFT (keywait.c) */
+        if(k < 0) k = sim_key();
         if(k == SIM_PAUSE) { pause_start(pause_tok); continue; }
-        return os_key_filter ? os_key_filter(k) : k;
+        if(!os_key_filter) return k;
+        if((k = os_key_filter(k)) == -3) { if(os_wait_begin) os_wait_begin(); continue; }     /* V110DAILY: used up there */
+        return k;
     }
 }
 /* BAT2: the battery (batt.c). SIM_BATT=3 (or 2, 1, 17, 18): the OS's state at
@@ -1268,7 +1278,7 @@ static int sim_key(void)
         if(sim_repeats(hold_code) && hold_next <= hold_end) {
             sim_now = hold_next;
             held_ms = (int)(hold_next - hold_t0);
-            hold_next += KEY_REPEAT_NEXT_MS;
+            hold_next += key_repeat_gap(held_ms, key_accel && hold_code != K_DEL);     /* V110DAILY */
             if(textlog) fprintf(stderr, "KEY (repeat %d ms)\n", held_ms);
             m2_blink_key();
             return hold_code;
@@ -1632,7 +1642,7 @@ int main(int argc, char **argv)
         while(1) {
             int a = resume >= 0 ? resume : home_run();
             if(resume >= 0) { home_select(resume); resume = -1; }
-            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; ELOG(elog_app, app_names[a]); if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; ELOG(elog_app, NULL); if(&os_last_app) os_last_app = a; vars_app_leave(); }
+            if(a >= 0 && a < APP_COUNT) { if(&os_cur_app) os_cur_app = a; if(sim_home_opened) sim_home_opened(a); ELOG(elog_app, app_names[a]); if(memory_app_opened) memory_app_opened(a); apps[a].run(); if(&os_cur_app) os_cur_app = -1; if(os_home_clear) os_home_clear(); ELOG(elog_app, NULL); if(&os_last_app) os_last_app = a; vars_app_leave(); }
         }
     }
     for(int i = 0; i < APP_COUNT; i++)
@@ -1650,7 +1660,7 @@ int main(int argc, char **argv)
     ELOG(elog_start);           /* V101CRASH: as main.c */
     ELOG(elog_app, app_names[app]);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
-    while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
+    while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); if(os_home_clear) os_home_clear(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }
 
 /* V101INDEX (--index): two rows' maths read back as trees, without the label and tail they share: from after the

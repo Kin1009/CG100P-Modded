@@ -24,6 +24,21 @@ int key_wait_timeout(int ms);
    script's "RIGHT:1500" is RIGHT held 1.5 s, sim.c */
 #define KEY_REPEAT_FIRST_MS 500
 #define KEY_REPEAT_NEXT_MS  50
+/* V110DAILY: CG100+'s extras (key_accel, set by cgos's keywait.c): an arrow held on speeds up evenly,
+   every 50 ms until it has been held KEY_ACCEL_FROM_MS, then each gap a little shorter, down to
+   KEY_REPEAT_FAST_MS at KEY_ACCEL_TO_MS (20 a second to 33, no jumps). DEL keeps 50 ms. With the
+   extras off, OS 02.20's own 500 / 50 ms. */
+#define KEY_REPEAT_FAST_MS  30
+#define KEY_ACCEL_FROM_MS   1500
+#define KEY_ACCEL_TO_MS     2500
+extern bool key_accel;
+static inline int key_repeat_gap(int held_ms, bool accel)
+{
+    if(!accel || held_ms <= KEY_ACCEL_FROM_MS) return KEY_REPEAT_NEXT_MS;
+    if(held_ms >= KEY_ACCEL_TO_MS) return KEY_REPEAT_FAST_MS;
+    return KEY_REPEAT_NEXT_MS - (KEY_REPEAT_NEXT_MS - KEY_REPEAT_FAST_MS) * (held_ms - KEY_ACCEL_FROM_MS)
+        / (KEY_ACCEL_TO_MS - KEY_ACCEL_FROM_MS);
+}
 extern bool key_del_repeats;     /* KEYS1 (lib/keys.c): DEL repeats too */
 int key_held_ms(void);
 void key_wait_release(void);

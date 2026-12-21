@@ -597,6 +597,36 @@ static void clear_range(int c0, int r0, int c1, int r1)
     if(sh_auto) sh_recalc();
 }
 
+/* V110DAILY: Copy / Cut & Paste also put the cells' values in the clipboard every app's input pastes
+   from (SHIFT .): one cell its value (a fraction as the cell has it), a row or column of them a list
+   {1,2,3}; text cells are left out, and a larger range leaves the clipboard as it was */
+static void to_clipboard(int c0, int r0, int c1, int r1)
+{
+    if(c0 != c1 && r0 != r1) return;
+    int n = (c1 - c0) + (r1 - r0) + 1;
+    if(n > 99) return;
+    expr_t *e = m2_new(NULL, 0, false), *v = m2_new(NULL, 0, false);
+    int got = 0;
+    for(int i = 0; e && v && i < n; i++) {
+        sh_cell_t const *s = sh_find(c0 + (c1 > c0 ? i : 0), r0 + (r1 > r0 ? i : 0));
+        if(!s || s->kind == CK_TEXT || s->err) continue;
+        m2_clear(v);
+        ev_show(s->q > 0 ? ev_frac(s->p, s->q) : ev_real(s->v), s->q > 0 ? 1 : 2, v);
+        cursor_t c = { e, e->n };
+        if(got++) m2_insert_string(&c, ",");
+        m2_insert_expr(&c, v);
+    }
+    if(got > 1 || (got && n > 1)) {
+        cursor_t c = { e, 0 };
+        m2_insert_string(&c, "{");
+        c.pos = e->n;
+        m2_insert_string(&c, "}");
+    }
+    if(got) clip_put(e);
+    m2_free(e);
+    m2_free(v);
+}
+
 static void start_paste(int how)
 {
     int c0, r0, c1, r1;
@@ -625,6 +655,7 @@ static void start_paste(int how)
         nclip++;
     }
     sc0 = c0; sr0 = r0; sc1 = c1; sr1 = r1;
+    if(os_extras) to_clipboard(c0, r0, c1, r1);       /* V110DAILY */
     pasting = how;
     ranging = false;
     if(cc < 0) cc = c0;
@@ -1100,6 +1131,35 @@ static void cells_of_blob(uint8_t const *p, uint32_t n)
     if(!unpack_sheet(&r) || r.at != r.n) { sh_erase_all(); nfmt = 0; }
     sh_recalc();
 }
+
+/* V110DAILY: Undo / Redo on the sheet (undo.c): the cursor, then the cells and their colours as a closed
+   sheet keeps them. Every key on the grid that may change cells is one step (undo_grid_done drops a step
+   that changed nothing) */
+#include "undo.h"
+static void *sheet_snap(int *size)
+{
+    uint8_t *p;
+    uint32_t n;
+    if(!blob_of_cells(&p, &n)) return NULL;
+    uint8_t *d = malloc(n + 4 * sizeof(int));
+    if(d) {
+        int cur[4] = { cc, cr, left, top };
+        memcpy(d, cur, sizeof cur);
+        memcpy(d + sizeof cur, p, n);
+        *size = n + sizeof cur;
+    }
+    free(p);
+    return d;
+}
+static void sheet_put(void const *d, int size)
+{
+    int cur[4];
+    memcpy(cur, d, sizeof cur);
+    cells_of_blob((uint8_t const *)d + sizeof cur, size - sizeof cur);
+    cc = cur[0]; cr = cur[1]; left = cur[2]; top = cur[3];
+    ranging = false;
+}
+static undo_grid_t const sheet_undo = { sheet_snap, sheet_put, 4 * sizeof(int) };
 
 static int find_file(char const *name)
 {
@@ -1681,8 +1741,10 @@ os_next_t sheet_run(void)
     }
     sh_auto = set_get(SI_AUTOCALC);
     vars_app_hook(sheet_pack);
-    /* opened from HOME: the Spreadsheet tab, the cursor on A1 (measured) */
-    tab = 0; cc = cr = 0; left = top = 0; ranging = false; pasting = 0;
+    /* opened from HOME: the Spreadsheet tab, the cursor on A1 (measured). V110DAILY: with CG100+'s extras the
+       sheet opens where it was left (the tab, the cursor, the view), as every app does */
+    if(!os_extras) { tab = 0; cc = cr = 0; left = top = 0; }
+    ranging = false; pasting = 0;
     key_wait_release();
     while(1) {
         draw();
@@ -1692,7 +1754,9 @@ os_next_t sheet_run(void)
         if(k == K_BACK && os_from_search && !tab && !ranging && !pasting) return GO_HOME;     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_SETTINGS && !keypad_mod()) sheet_settings(draw);
         else if(tab) key_setup(k);
-        else key_grid(k);
+        else if(k == K_UNDO || k == K_REDO) undo_grid(&sheet_undo, k);       /* V110DAILY */
+        else if(k == K_LEFT || k == K_RIGHT || k == K_UP || k == K_DOWN || k == K_SHIFT || k == K_ALPHA || k == K_BACK) key_grid(k);
+        else { undo_grid_save(&sheet_undo); key_grid(k); undo_grid_done(&sheet_undo); }
         if(go_home) { go_home = false; return GO_HOME; }
     }
 }

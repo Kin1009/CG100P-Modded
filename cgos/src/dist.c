@@ -1815,6 +1815,15 @@ static void dist_pack(void), dist_unpack(void);     /* SAVE1: at the end of this
 
 static int preset = -1;         /* V110SEARCH: the distribution HOME's search opens (dist_preset) */
 void dist_preset(int d) { preset = d; }
+/* V110DAILY: the lit value of the results (x, a bound or p; a list's lit cell) is offered
+   to SHIFT 0's Clipboard Copy (calc.c clip_offer) */
+static void dist_offer(void)
+{
+    setup_t const *s = &st[dsel];
+    if(s->list) { if(lres && lsel < ln) clip_offer_num(cell(lsel, lcol)); return; }
+    if(focus == nfields() - 1) clip_offer_num(prob);
+    else clip_offer_num(vx(s->tail == TAIL_RANGE ? (focus ? s->hi : s->lo) : s->x));
+}
 
 os_next_t dist_run(void)
 {
@@ -1828,6 +1837,7 @@ os_next_t dist_run(void)
         else if(screen == 1) draw_setup(NULL, NULL);
         else draw_results();
         dupdate();
+        if(screen == 2) dist_offer();
         int k = hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */
         if(k < 0) continue;
         if(k == K_HOME) return GO_HOME;

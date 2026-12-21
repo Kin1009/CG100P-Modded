@@ -113,6 +113,28 @@ static int const badge_keys[APP_COUNT] = {
 
 static int sel = 0, scroll = 0;
 
+/* V110DAILY: HOME pressed on HOME (+ on; nothing on the OS) shows "Recent", the apps opened last, the one just
+   left first. OK or its number opens it where it was left; BACK or HOME closes the list. Nothing is added to
+   HOME's own screen. main.c tells it each app opened (home_opened) */
+#define RECENT 4
+static int8_t recent[RECENT] = { -1, -1, -1, -1 };
+static void draw_screen(void);
+void home_opened(int app)
+{
+    int i = 0;
+    while(i < RECENT - 1 && recent[i] != app) i++;
+    memmove(recent + 1, recent, i);
+    recent[0] = (int8_t)app;
+}
+static int recent_pick(void)
+{
+    char const *names[RECENT];
+    int n = 0;
+    while(n < RECENT && recent[n] >= 0) { names[n] = app_names[recent[n]]; n++; }
+    int r = n ? popup_plain("Recent", names, n, draw_screen) : -1;
+    return r >= 0 ? recent[r] : -1;
+}
+
 static void keep_visible(void)
 {
     int row = sel / COLS;
@@ -212,11 +234,13 @@ int home_open_app(int a)
     bool was = os_from_search;
     os_from_search = true;
     os_cur_app = a;
+    home_opened(a);             /* V110MERGE: an app the search opened is in HOME's Recent too (V110DAILY) */
     ELOG(elog_app, app_names[a]);
     memory_app_opened(a);
     os_key_last = -1;
     os_next_t next = apps[a].run();
     os_cur_app = -1;
+    os_home_clear();            /* V110MERGE: as main.c's loop (V110DAILY); HOME is told by os_key_last */
     ELOG(elog_app, NULL);
     os_last_app = a;
     vars_app_leave();
@@ -254,13 +278,22 @@ int home_run(void)
                 if(scroll == s0 && !OS_SLOW) cells(was);
                 else draw();
             }
+            os_home_nest(true);         /* V110DAILY: HOME from any of its screens */
             xq_solve(draw_screen);
+            os_home_nest(false);
             was = -1;
             continue;
         }
         if(k == K_OK || k == K_EXE) {
             int it = cell_item(sel);
             return it < APP_COUNT ? it : HOME_ADDIN + add_index[it - APP_COUNT];
+        }
+        if(k == K_HOME && os_extras) {
+            /* V110DAILY: Recent (above) */
+            int a = recent_pick();
+            if(a >= 0) { sel = app_cell(a); keep_visible(); return a; }
+            was = -1;
+            continue;
         }
         if(k == K_TOOLS) {
             /* a question sized like the OS's own (Delete All?), not a 5-row list for one item */
@@ -282,7 +315,9 @@ int home_run(void)
                typed in Calculate's line and Calculate opens; anything else comes back here */
             /* V110SEARCH: what is picked opens over the search (Calculate too); HOME after Calculate lights it */
             search_lit = -1;
+            os_home_nest(true);         /* V110DAILY: HOME from any of its screens (V110MERGE: and from what it opened) */
             calc_search(draw_screen);
+            os_home_nest(false);
             /* System's exit picked there, or an add-in */
             if(catalog_home_exit == HOME_EXIT) return HOME_EXIT;
             if(catalog_home_exit >= HOME_ADDIN_PICK && catalog_home_exit - HOME_ADDIN_PICK < nadd)

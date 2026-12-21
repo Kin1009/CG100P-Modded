@@ -85,6 +85,16 @@ void os_capture(void);
    editor that checks OK, AC or BACK itself hands it on to keypad_type / field_type,
    which take it; an editor that does not hand it on ends CLIP at the next key */
 #define K_CLIPKEY 0x400
+/* V110DAILY: Undo and Redo, one key pair for every editor: SHIFT BACK and SHIFT OK (nothing on the OS: measured
+   in Calculate, OS 02.20). os_key_filter hands them on as these codes (CG100+'s extras only); an input line takes
+   them in keypad_type (calc.c), a grid of cells (lists, matrices, the Spreadsheet...) in its own loop (undo_grid) */
+#define K_UNDO 0x300
+#define K_REDO 0x301
+/* V110DAILY: HOME goes HOME from anywhere in an app, as on the OS (measured: from a popup, an error box, an edit
+   line): after HOME, every key wait in the app gives HOME again until the app has returned (main.c clears it) */
+int os_home_forced(void);
+void os_home_clear(void);
+void os_home_nest(bool on);
 int keypad_clip_filter(int k);
 bool keypad_clip(void);
 /* the status bar's SHIFT / ALPHA / alpha-lock / CLIP icon at x, y (screen coordinates) */
@@ -96,6 +106,13 @@ void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicat
 struct expr;
 void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */
 struct expr const *clip_get(void);      /* what it holds (NULL: empty) */
+/* V110DAILY: a result screen offers its lit answer each time it draws it: SHIFT 0 copies it (calc.c) */
+void clip_offer(struct expr const *e);
+void clip_offer_num(double d);
+bool clip_offered(void);
+void clip_offer_drop(void);
+void clip_offer_copy(void);
+int os_key_handed(void);
 /* BAT1 (keywait.c): the clock's tick in CG100+ (lib: cg_tick_ms), and while off */
 #define OS_TICK_MS  16
 #define OFF_TICK_MS 64
@@ -117,6 +134,7 @@ void os_power_on_black(void);
    Properties > Power-off Animation, now System > CG100+ > Power-off Effect) */
 bool os_off_anim(void);
 void home_select(int app);
+void home_opened(int app);      /* V110DAILY: HOME's Recent list (home.c) */
 
 /* A new screen: black panel, white frame. Every screen starts with it. */
 void os_clear(void);
@@ -175,6 +193,8 @@ enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP
        POP_VALUE = 32,         /* an editable value: underlined; badges grey on it */
        POP_PILL = 64 };        /* a button row: popup_art draws it, no bar */
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
+/* V110DAILY: a screen of values offered to SHIFT 0's Clipboard (calc.c) */
+void clip_offer_rows(int n, int sel, bool (*row)(int i, popitem_t *it, struct expr *out));
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */

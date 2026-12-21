@@ -999,6 +999,10 @@ static cat_screen_t const screens[] = {
     /* v110trace: the labelled sketch (Trace's stops need no finding) */
     { "Key Points  Graph Solve", "key points sketch label turning asymptote asymptotes", SC_SAY, 0, 0,
       "Graph&Table, Graph tab: TOOLS >", "Graph Solve > Key Points" },
+    /* V110DAILY: the everyday keys, found by name (no screen shows them) */
+    { "Undo, Redo", "undo redo", SC_SAY, 0, 0, "In any editor: SHIFT BACK Undo,", "SHIFT OK Redo" },
+    { "Recent Apps", "recent last", SC_SAY, 0, 0, "On HOME: HOME again,", "the apps used last" },
+    { "Copy an Answer", "copy clipboard paste", SC_SAY, 0, 0, "On a result: SHIFT 0 > Copy,", "then SHIFT . pastes it" },
     { "Sequence Behaviour  Recursion", "convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms", SC_APP, 0, 0, 0, 0 },
     /* NOV0FIX1: they type the function (fields and Calculate read cosec, sec, cot), no longer 1÷sin( */
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
@@ -1946,7 +1950,7 @@ again:
             }
             if(amode == 2 && (l >= 0 || k == K_DOT)) amode = 1;
         }
-        if(k == K_AC || k == K_BACK || k == K_CATALOG) break;
+        if(k == K_AC || k == K_BACK || k == K_CATALOG || k == K_HOME) break;     /* V110MERGE: HOME too (V110DAILY: HOME from any screen) */
         if(k == K_DEL) { if(nq) { nq -= nq >= 2 && lead_byte((unsigned char)q[nq - 2]) ? 2 : 1; q[nq] = 0; fresh = true; capped = false; } }
         else if(k == K_UP) { if(n) sel = (sel + n - 1) % n; }
         else if(k == K_DOWN) { if(n) sel = (sel + 1) % n; }
@@ -2090,7 +2094,7 @@ int catalog_solve_pick(void (*behind)(void), int last)
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
         draw_search(q, found, n, sel, top);
         int k = key_wait(), l = letter_of(k);
-        if(k == K_AC || k == K_BACK || k == K_CATALOG) break;
+        if(k == K_AC || k == K_BACK || k == K_CATALOG || k == K_HOME) break;     /* V110MERGE: HOME too (V110DAILY: HOME from any screen) */
         if(k == K_DEL) { if(nq) { q[--nq] = 0; fresh = true; } }
         else if(k == K_UP) { if(n) sel = (sel + n - 1) % n; }
         else if(k == K_DOWN) { if(n) sel = (sel + 1) % n; }
