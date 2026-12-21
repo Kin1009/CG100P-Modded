@@ -901,12 +901,305 @@ bool gt_has_letters(int i)
     return own != 0;
 }
 
+/* V110SLIDER (CG100+'s extras on): Modify's sliders.
+   Each letter's row gets a thin bar showing where its value lies in its Slider Range (Modify's TOOLS > Slider
+   Range: amin and amax, named as View Window names Xmin; -5 to 5 at first). LEFT/RIGHT stop at the ends; a value
+   typed outside widens the range. The ranges and the Step are kept in CG100P.VAR. A letter that multiplies the
+   graph (y=a f(x), y=f(bx)) and is 0 starts at 1, so the graph is there to move.
+   At the top, what the picked letter does to its graph, in the words of AQA's mark schemes (as Transformation's
+   working writes them, cas_tools.c): "Translation by the vector" (a column vector), "Stretch parallel to the
+   y-axis, scale factor 2", "Reflection in the x-axis". Each is found by checking the graph's own values: the
+   letter's values are tried at 9 x across the window and the words are shown only when the graph at the letter's
+   value is exactly (to 7 digits) the graph at its plain value (0 for a translation, 1 for a stretch) moved,
+   stretched or reflected that way. Anything else (the letter in two places, a curve that is neither) says
+   nothing: a wrong description is worse than none. */
+static double sl_lo[26], sl_hi[26];          /* sl_lo >= sl_hi: -5 to 5 */
+static bool sl_loaded;
+static double lo_of(int v) { double d = ev_vars[v].d, l = sl_lo[v] < sl_hi[v] ? sl_lo[v] : -5; return d < l ? d : l; }
+static double hi_of(int v) { double d = ev_vars[v].d, h = sl_lo[v] < sl_hi[v] ? sl_hi[v] : 5; return d > h ? d : h; }
+static void sl_load(void)
+{
+    if(sl_loaded) return;
+    sl_loaded = true;
+    vread_t r;
+    if(!vr_begin(&r, VA_APP_SLIDER, 1)) return;
+    double st = vr_d(&r), lo[26], hi[26];
+    for(int v = 0; v < 26; v++) { lo[v] = vr_d(&r); hi[v] = vr_d(&r); }
+    if(!vr_done(&r) || !(st > 0)) return;
+    mod_step = st;
+    memcpy(sl_lo, lo, sizeof lo);
+    memcpy(sl_hi, hi, sizeof hi);
+}
+static void sl_save(void)
+{
+    vpack_t w;
+    vp_begin(&w, 1);
+    vp_d(&w, mod_step);
+    for(int v = 0; v < 26; v++) { vp_d(&w, sl_lo[v]); vp_d(&w, sl_hi[v]); }
+    vp_end(&w, VA_APP_SLIDER);
+}
+static bool uses(int i, int v)
+{
+    uint32_t set = 0;
+    letters(gt_fn[i].e, &set);
+    return (set >> v) & 1;
+}
+/* graph sl_fi with letter sl_var = L, at x */
+static int sl_fi, sl_var;
+static double fat(double L, double x, bool *ok)
+{
+    value_t keep = ev_vars[sl_var];
+    gt_set_var(sl_var, L);
+    double y = gt_fval(sl_fi, x, ok);
+    ev_vars[sl_var] = keep;
+    if(isnan(y) || fabs(y) > 1e9) *ok = false;
+    return y;
+}
+static bool sl_near(double a, double b) { return fabs(a - b) <= 1e-7 * (1 + fabs(a) + fabs(b)); }
+#define NP 12
+static double xs[NP], b0[NP], b1[NP], P[3][NP];
+static bool o0[NP], o1[NP], po[3][NP];
+static double const probe[3] = { 2.5, -1.75, 0.6 };
+enum { R_NONE, R_TY, R_SY, R_TX, R_SX };
+static struct { uint32_t key; int kind; double k, x0, h; bool inv; } rl;     /* h: R_SY's fixed line y=h */
+static double slope(double L, double x, bool *ok)
+{
+    double h = (gt_xmax - gt_xmin) * 1e-5;
+    bool a, b;
+    double s = (fat(L, x + h, &a) - fat(L, x - h, &b)) / (2 * h);
+    *ok = a && b;
+    return s;
+}
+static double sl_snap(double v)
+{
+    for(int q = 1; q <= 12; q++) {
+        double p = round(v * q);
+        if(fabs(v - p / q) < 1e-6 * (1 + fabs(v))) return p / q;
+    }
+    return v;
+}
+/* the graph at L is the graph at L=0 moved by (-k L, 0) (R_TX), or the graph at L=1 stretched about x=x0 (R_SX:
+   x0 + (x-x0)m at L is x at 1, m = L, or 1/L with inv), at each probe and at L itself; 5 x at least */
+static bool moved(int kind, double L, double const *y, bool const *yo)
+{
+    int c = 0;
+    double m = rl.inv ? 1 / L : L;
+    for(int j = 0; j < NP; j++) {
+        bool q;
+        if(!yo[j]) continue;
+        double w = kind == R_TX ? fat(0, xs[j] + rl.k * L, &q) : fat(1, rl.x0 + (xs[j] - rl.x0) * m, &q);
+        if(!q) continue;
+        if(!sl_near(w, y[j])) return false;
+        c++;
+    }
+    return c >= 4;
+}
+static bool moved_all(int kind)
+{
+    for(int p = 0; p < 3; p++) if(!moved(kind, probe[p], P[p], po[p])) return false;
+    return true;
+}
+/* y = f + D(L) (R_TY, *d = D(L)) or H + s(L)(f - H) (R_SY, *d = s(L)) at L, from the values y */
+static bool shifted(int kind, double const *y, bool const *yo, double *d)
+{
+    int c = 0, h = 0;
+    double first = 0;
+    while(h < NP - 1 && !o0[h]) h++;
+    for(int j = 0; j < NP; j++) {
+        if(!yo[j] || !o0[j]) continue;
+        double t;
+        if(kind == R_TY) t = y[j] - b0[j];
+        else {
+            if(!sl_near(b0[j], b0[h])) return false;     /* (y at 0 the same everywhere) */
+            if(!o1[j] || sl_near(b1[j], b0[h])) continue;
+            t = (y[j] - b0[h]) / (b1[j] - b0[h]);
+        }
+        if(c++ && !sl_near(t, first)) return false;
+        if(c == 1) first = t;
+    }
+    *d = first;
+    if(kind == R_SY) rl.h = sl_snap(b0[h]);
+    return c >= 4;
+}
+static int classify(void)
+{
+    double w = gt_xmax - gt_xmin, d;
+    for(int j = 0; j < NP; j++) {
+        xs[j] = gt_xmin + (j + 0.5731) * w / NP;
+        b0[j] = fat(0, xs[j], &o0[j]);
+        b1[j] = fat(1, xs[j], &o1[j]);
+        for(int p = 0; p < 3; p++) P[p][j] = fat(probe[p], xs[j], &po[p][j]);
+    }
+    int ty = 0, sy = 0;
+    for(int p = 0; p < 3; p++) {
+        ty += shifted(R_TY, P[p], po[p], &d) && !sl_near(d, 0);
+        sy += shifted(R_SY, P[p], po[p], &d) && sl_near(d, probe[p]);
+    }
+    if(ty == 3) return R_TY;
+    if(sy == 3) return R_SY;
+    /* a translation: F(x, L) = G(x + kL), k = F_L / F_x where the graph is steepest, then made exact */
+    int jb = -1;
+    double best = 0, sb = 0;
+    for(int j = 0; j < NP; j++) {
+        bool q;
+        double s = slope(0, xs[j], &q);
+        if(q && fabs(s) > best) { best = fabs(s); sb = s; jb = j; }
+    }
+    if(jb >= 0 && best > 1e-6 && o1[jb]) {
+        bool a, b;
+        double x = xs[jb], k = (fat(1e-4, x, &a) - fat(-1e-4, x, &b)) / 2e-4 / sb;
+        for(int it = 0; it < 4 && a && b; it++) {
+            double g = fat(0, x + k, &a) - b1[jb], s = slope(0, x + k, &b);
+            if(!a || !b || s == 0) break;
+            k -= g / s;
+        }
+        rl.k = sl_snap(k);
+        if(fabs(rl.k) > 1e-9 && moved_all(R_TX)) return R_TX;
+    }
+    /* a stretch: F(x, L) = G(L(x - x0)) or G((x - x0)/L): F_L / F_x at L=1 is (x - x0) or -(x - x0) */
+    int ja = -1;
+    best = 0; jb = -1;
+    double sl[NP];
+    for(int j = 0; j < NP; j++) {
+        bool q;
+        sl[j] = slope(1, xs[j], &q);
+        if(!q) sl[j] = 0;
+        if(fabs(sl[j]) > best) { best = fabs(sl[j]); ja = j; }
+    }
+    best = 0;
+    for(int j = 0; j < NP; j++) if(abs(j - ja) >= 3 && fabs(sl[j]) > best) { best = fabs(sl[j]); jb = j; }
+    if(ja < 0 || jb < 0 || best < 1e-6) return R_NONE;
+    bool a, b, c, e;
+    double ra = (fat(1 + 1e-4, xs[ja], &a) - fat(1 - 1e-4, xs[ja], &b)) / 2e-4 / sl[ja];
+    double rb = (fat(1 + 1e-4, xs[jb], &c) - fat(1 - 1e-4, xs[jb], &e)) / 2e-4 / sl[jb];
+    double al = (rb - ra) / (xs[jb] - xs[ja]);
+    if(!(a && b && c && e) || !(fabs(fabs(al) - 1) < 1e-3)) return R_NONE;
+    rl.inv = al < 0;
+    rl.x0 = xs[ja] - ra / (rl.inv ? -1 : 1);
+    double m = rl.inv ? 1 / probe[0] : probe[0];          /* made exact at one point: F(x, 2.5) */
+    for(int it = 0; it < 4 && po[0][ja]; it++) {
+        double u = rl.x0 + (xs[ja] - rl.x0) * m, g = fat(1, u, &a) - P[0][ja], s = slope(1, u, &b) * (1 - m);
+        if(!a || !b || s == 0) break;
+        rl.x0 -= g / s;
+    }
+    rl.x0 = sl_snap(rl.x0);
+    return moved_all(R_SX) ? R_SX : R_NONE;
+}
+/* a number as the words write it: whole, or p/q (q to 12), else 10 digits */
+static void sl_num(double v, char *t, int size)
+{
+    for(int q = 1; q <= 12; q++) {
+        double p = round(v * q);
+        if(fabs(v * q - p) < 1e-9 * q * (1 + fabs(v)) && fabs(p) < 1e6) {
+            int n = (int)fabs(p);
+            if(q == 1) snprintf(t, size, "%s%d", p < 0 ? "\x87" : "", n);
+            else snprintf(t, size, "%s%d/%d", p < 0 ? "\x87" : "", n, q);
+            return;
+        }
+    }
+    ev_num_text(v, 10, (char)0x87, t, size);
+}
+static void sl_vector(int x, int y, char const *a, char const *b)
+{
+    int wa = os_text_width(OSF_MENU, a), wb = os_text_width(OSF_MENU, b), w = wa > wb ? wa : wb;
+    for(int pass = 0; pass < 2; pass++)
+        for(int r = 0; r < 34; r++) {
+            int e = r < 4 ? 4 - r : r > 29 ? r - 29 : 0, d = e * e / 4, o = !pass;
+            uint16_t c = pass ? OS_BLACK : OS_WHITE;
+            gt_plot(x + d + o, y - 2 + r + o, c);
+            gt_plot(x + w + 10 - d + o, y - 2 + r + o, c);
+        }
+    gt_readout(x + 6 + (w - wa) / 2, y, OS_BLACK, a);
+    gt_readout(x + 6 + (w - wb) / 2, y + 16, OS_BLACK, b);
+}
+static void sl_say(double L, double const *y, bool const *yo);
+static void sl_words(void)
+{
+    if(mod_sel >= mod_n) return;
+    int v = mod_var[mod_sel], fi = -1;
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_yfn(i) && uses(i, v)) { if(fi >= 0) return; fi = i; }     /* (in one graph only) */
+    if(fi < 0) return;
+    sl_fi = fi;
+    sl_var = v;
+    uint32_t key = 2166136261u;
+    for(int u = 0; u < 26; u++) if(u != v) key = (key ^ (uint32_t)(int64_t)(ev_vars[u].d * 4096)) * 16777619u;
+    key = ((key ^ (uint32_t)(v * 64 + fi)) * 16777619u) ^ (uint32_t)(int64_t)(gt_xmin * 4096 + gt_xmax * 8192) ^ 1;
+    bool memo = gt_memo(true);
+    if(rl.key != key) { rl.kind = classify(); rl.key = key; }
+    double L = ev_vars[v].d, y[NP];
+    bool yo[NP];
+    for(int j = 0; j < NP; j++) y[j] = fat(L, xs[j], &yo[j]);
+    sl_say(L, y, yo);
+    gt_memo(memo);
+}
+static void sl_say(double L, double const *y, bool const *yo)
+{
+    double d;
+    char l1[48] = "", l2[48] = "", a[24], b[24];
+    int top = gt_modify.fi >= 0 && gt_set.showeq ? 42 : 24;
+    if(rl.kind == R_TY || rl.kind == R_TX) {
+        if(rl.kind == R_TY ? !shifted(R_TY, y, yo, &d) : !moved(R_TX, L, y, yo)) return;
+        sl_num(rl.kind == R_TY ? 0 : -rl.k * L, a, sizeof a);
+        sl_num(rl.kind == R_TY ? d : 0, b, sizeof b);
+        char const *t = "Translation by the vector";
+        gt_readout(0, top + 8, OS_BLACK, t);
+        sl_vector(os_text_width(OSF_MENU, t) + 10, top, a, b);
+        return;
+    }
+    if(rl.kind == R_SY) { if(!shifted(R_SY, y, yo, &d)) return; }
+    else if(rl.kind == R_SX) { if(L == 0 || !moved(R_SX, L, y, yo)) return; d = rl.inv ? L : 1 / L; }
+    else return;
+    if(d == 0) return;
+    /* the line that stays put: the axis, or (a translation in the formula too) the line y=h or x=x0 */
+    bool sy = rl.kind == R_SY;
+    double at = sy ? rl.h : rl.x0;
+    char line[24];
+    sl_num(at, b, sizeof b);
+    if(sl_near(at, 0)) snprintf(line, sizeof line, "%s-axis", sy ? "x" : "y");
+    else snprintf(line, sizeof line, "line %s=%s", sy ? "y" : "x", b);
+    sl_num(fabs(d), a, sizeof a);
+    if(sl_near(d, -1)) snprintf(l1, sizeof l1, "Reflection in the %s", line);
+    else if(d < 0) {
+        snprintf(l1, sizeof l1, "Reflection in the %s and a stretch", line);
+        snprintf(l2, sizeof l2, "parallel to the %s-axis, scale factor %s", sy ? "y" : "x", a);
+    }
+    else {
+        snprintf(l1, sizeof l1, "Stretch parallel to the %s-axis,", sy ? "y" : "x");
+        if(sl_near(at, 0)) snprintf(l2, sizeof l2, "scale factor %s", a);
+        else snprintf(l2, sizeof l2, "scale factor %s, with %s fixed", a, line + 5);
+    }
+    gt_readout(0, top, OS_BLACK, l1);
+    if(l2[0]) gt_readout(0, top + 16, OS_BLACK, l2);
+}
+/* the bar: the range's ends, 0 when it is inside, the value's thumb in the row's colour */
+static void sl_bar(int x, int y, int v, uint16_t col)
+{
+    double lo = lo_of(v), hi = hi_of(v), d = ev_vars[v].d;
+    int yc = y + 8, w = 80;
+    for(int c = -1; c <= w + 1; c++) { gt_plot(x + c, yc - 1, OS_WHITE); gt_plot(x + c, yc + 1, OS_WHITE); }
+    for(int c = 0; c <= w; c++) gt_plot(x + c, yc, OS_BLACK);
+    int z = lo < 0 && hi > 0 ? x + (int)lround(-lo / (hi - lo) * w) : -1;
+    for(int r = -3; r <= 3; r++) {
+        gt_plot(x, yc + r, OS_BLACK);
+        gt_plot(x + w, yc + r, OS_BLACK);
+        if(z >= 0 && r >= -2 && r <= 2) gt_plot(z, yc + r, OS_BLACK);
+    }
+    int t = x + (hi > lo ? (int)lround((d - lo) / (hi - lo) * w) : 0);
+    for(int r = -6; r <= 6; r++)
+        for(int c = -4; c <= 4; c++) {
+            bool edge = abs(r) == 6 || abs(c) == 4, corner = abs(r) >= 5 && abs(c) >= 3;
+            if(!corner) gt_plot(t + c, yc + r, edge ? OS_WHITE : col);
+        }
+}
+
 static void modify_screen(void)
 {
     static uint8_t const mark[7] = { 2, 4, 6, 7, 6, 4, 2 };
     gt_draw_bare();
     gt_status_prompt("Use [\xe6\x90]/[\xe6\x91]keys, or input.");
     if(gt_modify.fi >= 0) gt_fn_label(gt_modify.fi);      /* only one graph: named */
+    int bx = 0;
     for(int i = 0; i <= mod_n; i++) {
         int y = at_bottom(199 - 15 * (mod_n - i));
         char t[40], a[24];
@@ -914,10 +1207,12 @@ static void modify_screen(void)
         ev_num_text(v, 10, (char)0x87, a, sizeof a);
         uint16_t col = i == mod_sel ? 0xf81f : i == mod_n ? 0x001f : OS_BLACK;
         if(i < mod_n) {         /* (measured: the letter has 13 px) */
-            snprintf(t, sizeof t, "%c", 'A' + mod_var[i]);
+            snprintf(t, sizeof t, "%c", m2_shown_letter('A' + mod_var[i]));       /* V110SLIDER: a, as the formula draws it */
             gt_readout(11, y, col, t);
             snprintf(t, sizeof t, "=%s", a);
             gt_readout(24, y, col, t);
+            int w = 24 + os_text_width(OSF_MENU, t) + 12;
+            if(w > bx) bx = w;
         }
         else {
             snprintf(t, sizeof t, "Step=%s", a);
@@ -928,6 +1223,70 @@ static void modify_screen(void)
                 for(int b = 0; b < mark[r]; b++) gt_plot(2 + b, y + 4 + r, 0xf81f);
     }
     gt_readout(at_right(379) - os_text_width(OSF_MENU, "MODIFY"), at_bottom(174), OS_BLACK, "MODIFY");
+    if(!os_extras) return;
+    for(int i = 0; i < mod_n; i++)
+        sl_bar(bx, at_bottom(199 - 15 * (mod_n - i)), mod_var[i], i == mod_sel ? 0xf81f : OS_BLACK);
+    sl_words();
+}
+
+/* a letter that multiplies its graph and is 0 starts at 1 (the others that are 0 taken as 1 meanwhile) */
+static void sl_starts(void)
+{
+    value_t *keep = gt_vars_spare;
+    for(int i = 0; i < mod_n; i++) {
+        int v = mod_var[i], fi = -1;
+        if(ev_vars[v].d != 0) continue;
+        for(int f = 0; f < gt_nfn && fi < 0; f++) if(gt_yfn(f) && uses(f, v)) fi = f;
+        if(fi < 0) continue;
+        memcpy(keep, ev_vars, sizeof gt_vars_spare);
+        bool memo = gt_memo(true);
+        for(int k = 0; k < mod_n; k++) if(k != i && ev_vars[mod_var[k]].d == 0) gt_set_var(mod_var[k], 1);
+        sl_fi = fi;
+        sl_var = v;
+        int c = 0, flat0 = 1, flat1 = 1;
+        double f0 = 0, f1 = 0;
+        for(int j = 0; j < NP; j++) {
+            bool a, b;
+            double x = gt_xmin + (j + 0.5731) * (gt_xmax - gt_xmin) / NP, y0 = fat(0, x, &a), y1 = fat(1, x, &b);
+            if(!a || !b) continue;
+            if(!c++) { f0 = y0; f1 = y1; }
+            flat0 &= sl_near(y0, f0);
+            flat1 &= sl_near(y1, f1);
+        }
+        gt_memo(memo);
+        memcpy(ev_vars, keep, sizeof gt_vars_spare);
+        if(c >= 4 && flat0 && !flat1) vars_set_alpha_d(v, 1);
+    }
+}
+
+/* TOOLS > Slider Range (V110SLIDER): the picked letter's amin and amax, in View Window's form */
+static void sl_range(int v, void (*under)(void))
+{
+    static char n[2][8], t[2][24];
+    static popitem_t it[2];
+    int sel = 0;
+    snprintf(n[0], 8, "%cmin", m2_shown_letter('A' + v));
+    snprintf(n[1], 8, "%cmax", m2_shown_letter('A' + v));
+    while(1) {
+        double lo = sl_lo[v] < sl_hi[v] ? sl_lo[v] : -5, hi = sl_lo[v] < sl_hi[v] ? sl_hi[v] : 5;
+        gt_value_text(lo, t[0], 24);
+        gt_value_text(hi, t[1], 24);
+        it[0] = (popitem_t){ n[0], t[0], POP_VALUE };
+        it[1] = (popitem_t){ n[1], t[1], POP_VALUE };
+        gt_pill_set(-1, false);
+        sel = gt_form_run("Slider Range", it, 2, sel, under);
+        if(sel < 0) return;
+        gt_form.title = "Slider Range"; gt_form.it = it; gt_form.n = 2; gt_form.sel = popup_from; gt_form.under = under;
+        char lab[10];
+        snprintf(lab, sizeof lab, "%s:", n[sel]);
+        double val = sel ? hi : lo;
+        if(gt_form_edit(lab, &val) && (sel ? lo < val : val < hi)) {
+            sl_lo[v] = sel ? lo : val;
+            sl_hi[v] = sel ? val : hi;
+            sl_save();
+            if(sel < 1) sel++;
+        }
+    }
 }
 
 /* the values go into the shared store, the one before kept for the thin curve */
@@ -974,11 +1333,13 @@ static void modify_copy(int fi)
 }
 
 /* Modify's own Tools (measured): Copy, Zoom, Pan */
-static void gt_modify_tools(int first, void (*under)(void))
+/* (V110SLIDER, CG100+'s extras: a 4th, Slider Range, for the picked letter) */
+static void gt_modify_tools(int first, int v, void (*under)(void))
 {
-    static popitem_t const tl[3] = { { "Copy", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
+    static popitem_t const tl[4] = { { "Copy", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON }, { "Pan", NULL, 0 }, { "Slider Range", NULL, 0 } };
     int t = 0;
-    while((t = popup_list("Tools", tl, 3, t, under)) >= 0) {
+    while((t = popup_list("Tools", tl, os_extras ? 4 : 3, t, under)) >= 0) {
+        if(t == 3) sl_range(v, under);
         if(t == 0) modify_copy(first);
         if(t == 1 && !gt_zoom_menu(under)) continue;
         if(t == 2) gt_pan();
@@ -995,30 +1356,45 @@ bool gt_modify_run(void)
     vars_init();
     mod_sel = 0;
     gt_modify.on = true;
+    gt_modify.fast = os_extras;          /* V110SLIDER */
     gt_modify.fi = graphs == 1 ? first : -1;
     gt_modify.prev = false;
+    rl.key = 0;
+    if(os_extras) { sl_load(); sl_starts(); }
     key_wait_release();
     while(1) {
         modify_screen();
         dupdate();
         int k = key_wait();
         if(leaves(k) || k == K_EXE) break;
-        if(k == K_TOOLS) gt_modify_tools(first, modify_screen);
+        if(k == K_TOOLS) gt_modify_tools(first, mod_var[mod_sel < mod_n ? mod_sel : mod_n - 1], modify_screen);
         if(k == K_UP) mod_sel = mod_sel ? mod_sel - 1 : mod_n;
         if(k == K_DOWN) mod_sel = mod_sel < mod_n ? mod_sel + 1 : 0;
         if((k == K_LEFT || k == K_RIGHT) && mod_sel < mod_n) {
-            double v = ev_vars[mod_var[mod_sel]].d + (k == K_RIGHT ? mod_step : -mod_step);
+            int u = mod_var[mod_sel];
+            double was = ev_vars[u].d, v = was + (k == K_RIGHT ? mod_step : -mod_step);
             if(fabs(v) < 1e-9 * fabs(mod_step)) v = 0;
-            change(mod_var[mod_sel], v);
+            if(os_extras) {                 /* V110SLIDER: the bar's ends stop it */
+                double lo = lo_of(u), hi = hi_of(u);
+                if(v > hi) v = hi;
+                if(v < lo) v = lo;
+                if(v == was) continue;
+            }
+            change(u, v);
         }
         if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
             char label[8];
-            if(mod_sel < mod_n) snprintf(label, sizeof label, "%c:", 'A' + mod_var[mod_sel]);
+            if(mod_sel < mod_n) snprintf(label, sizeof label, "%c:", m2_shown_letter('A' + mod_var[mod_sel]));
             else snprintf(label, sizeof label, "Step:");
             double v;
             if(gt_ask_number(label, &v, k, modify_screen)) {
-                if(mod_sel < mod_n) change(mod_var[mod_sel], v);
-                else if(v > 0) mod_step = v;
+                if(mod_sel < mod_n) {
+                    int u = mod_var[mod_sel];
+                    double l = sl_lo[u] < sl_hi[u] ? sl_lo[u] : -5, h = sl_lo[u] < sl_hi[u] ? sl_hi[u] : 5;
+                    change(u, v);
+                    if(os_extras && (v < l || v > h)) { sl_lo[u] = v < l ? v : l; sl_hi[u] = v > h ? v : h; sl_save(); }   /* V110SLIDER: typed outside: the range takes it in */
+                }
+                else if(v > 0) { mod_step = v; if(os_extras) sl_save(); }
             }
         }
     }
