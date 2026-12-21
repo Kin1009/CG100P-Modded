@@ -1,14 +1,21 @@
 /* V101PHOTO: a small zlib / deflate decoder (RFC 1950, RFC 1951), written for CG100+.
    Canonical Huffman codes are decoded a bit at a time from per-length counts; the
-   whole output buffer is the window, so no 32 KB window of its own is needed. */
+   whole output buffer is the window, so no 32 KB window of its own is needed.
+   V110MERGE: codes of up to FASTB bits (nearly all of them) come from one table look-up
+   of the next FASTB bits instead; longer ones still a bit at a time. The packed images
+   inflated at every start (v110implicit's tabs, v110daily's HOME cells) made the start
+   in CG100+ slower than v103power's limits. */
 #include "inflate.h"
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
+#define FASTB 9
+
 typedef struct {
     uint16_t count[16];        /* codes of each length (1..15) */
     uint16_t sym[288];         /* symbols in code order */
+    uint16_t fast[1 << FASTB]; /* the next FASTB bits (first bit lowest): symbol << 4 | length, 0: longer */
 } huff_t;
 
 typedef struct {
@@ -57,11 +64,33 @@ static bool build(huff_t *h, uint8_t const *len, int n)
     next[1] = 0;
     for(int l = 1; l < 15; l++) next[l + 1] = next[l] + h->count[l];
     for(int i = 0; i < n; i++) if(len[i]) h->sym[next[len[i]]++] = (uint16_t)i;
+    /* the look-up table: each code bit-reversed (deflate sends a code's first bit first,
+       the bit buffer has it lowest), every FASTB-bit pattern that starts with it */
+    memset(h->fast, 0, sizeof h->fast);
+    unsigned code = 0;
+    for(int l = 1, k = 0; l <= FASTB; l++, code <<= 1)
+        for(int j = 0; j < h->count[l]; j++, k++, code++) {
+            unsigned r = 0;
+            for(int b = 0; b < l; b++) r |= ((code >> b) & 1) << (l - 1 - b);
+            for(unsigned x = r; x < (1u << FASTB); x += 1u << l) h->fast[x] = (uint16_t)(h->sym[k] << 4 | l);
+        }
     return true;
 }
 
 static int decode(zs_t *s, huff_t const *h)
 {
+    /* whole bytes into the buffer while there is room, without running past the end
+       (fill() marks that as bad; a short last code needs no more bytes than it has) */
+    while(s->bitcnt <= 24 && s->in < s->in_end) {
+        s->bitbuf |= (uint32_t)*s->in++ << s->bitcnt;
+        s->bitcnt += 8;
+    }
+    unsigned e = h->fast[s->bitbuf & ((1u << FASTB) - 1)];
+    if(e && (int)(e & 15) <= s->bitcnt) {
+        s->bitbuf >>= e & 15;
+        s->bitcnt -= e & 15;
+        return (int)(e >> 4);
+    }
     int code = 0, first = 0, index = 0;
     for(int l = 1; l < 16; l++) {
         if(!s->bitcnt) fill(s, 1);
@@ -107,7 +136,9 @@ static bool codes(zs_t *s)
         int dist = dist_base[d] + (int)getbits(s, dist_extra[d]);
         if(s->bad || dist > s->op - s->out || len > s->out_end - s->op) return false;
         uint8_t *from = s->op - dist;
-        while(len--) *s->op++ = *from++;
+        if(dist == 1) { memset(s->op, *from, len); s->op += len; }      /* a run of one byte */
+        else if(dist >= len) { memcpy(s->op, from, len); s->op += len; } /* no overlap */
+        else while(len--) *s->op++ = *from++;
     }
 }
 
