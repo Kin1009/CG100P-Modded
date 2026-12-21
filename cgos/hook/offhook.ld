@@ -8,6 +8,7 @@ SECTIONS
     .text : {
         KEEP(*(.text.head))
         *(.text.main)
+        KEEP(*(.text.owner))
         *(.text .text.*)
         *(.rodata .rodata.*)
         *(.data .data.*)

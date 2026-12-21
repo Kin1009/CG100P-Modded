@@ -22,6 +22,7 @@
 #include "eval.h"        /* UX6: ev_angle for the trig hints */
 #include <stdio.h>
 #include "catalog_data.h"
+#include "inflate.h"
 #include "x_formula.h"       /* PFIX4: search by topic opens forms */
 #include "x_eqx.h"
 #include "x_solve.h"
@@ -165,7 +166,20 @@ static int help_of(int item)
     }
     return -1;
 }
-static char const *help_spec(int h) { return cat_help_text + cat_help_off[h]; }
+/* V110FIXES: the help text (9 KB) is kept as zlib, 5 KB less of the 2 MiB, and unpacked once, at its first use */
+static char const *help_spec(int h)
+{
+    static char *text;
+    if(!text) {
+        char *t = malloc(CAT_HELP_LEN);
+        if(!t || zinflate_packed((uint8_t *)t, CAT_HELP_LEN, cat_help_z, sizeof cat_help_z) != CAT_HELP_LEN) {
+            free(t);
+            return "\0";                /* (no memory: no help, no words) */
+        }
+        text = t;
+    }
+    return text + cat_help_off[h];
+}
 static char const *help_keys(int h) { char const *s = help_spec(h); return s + strlen(s) + 1; }
 
 int cat_help_by_name(char const *name)
@@ -497,10 +511,9 @@ static void hist_save(void)
 {
     histfile_t f = { HIST_MAGIC, (uint16_t)nhist, { 0 } };
     memcpy(f.h, hist, sizeof hist);
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    cg_remote_hold();
     file_write(HIST_FILE, &f, sizeof f);
-    if(usb) cg_remote_start();
+    cg_remote_release();
 }
 
 static int hist_find(int item)
@@ -1003,7 +1016,7 @@ static cat_screen_t const screens[] = {
     /* V110DAILY: the everyday keys, found by name (no screen shows them) */
     { "Undo, Redo", "undo redo", SC_SAY, 0, 0, "In any editor: SHIFT BACK Undo,", "SHIFT OK Redo" },
     { "Recent Apps", "recent last", SC_SAY, 0, 0, "On HOME: HOME again,", "the apps used last" },
-    { "Copy an Answer", "copy clipboard paste", SC_SAY, 0, 0, "On a result: SHIFT 0 > Copy,", "then SHIFT . pastes it" },
+    { "Copy an Answer", "copy clipboard paste", SC_SAY, 0, 0, "On an answer or line: SHIFT 0,", "Copy, then SHIFT . pastes it" },
     { "Sequence Behaviour  Recursion", "convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms", SC_APP, 0, 0, 0, 0 },
     /* NOV0FIX1: they type the function (fields and Calculate read cosec, sec, cot), no longer 1÷sin( */
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
@@ -1758,6 +1771,18 @@ static int search_fill(char const *q, uint16_t *found)
     for(int p = 0; p <= geo; p++)
         for(int s = 0; s < MISS && ns; s++)
             for(int i = p ? g0 : 0; i < (p ? ns : n0); i++) if(words_score(set_score1, i, q) == s) found[n++] = (uint16_t)(SETROW0 + i);
+    /* V110FIXES: a setting's own name typed, or its start to the second word ("power mode", "error rea"): it
+       was under every tool with one of the words. First now */
+    if(ns && q[0] && strchr(q, ' ') && strlen(q) >= 7)
+        for(int j = n - 1; j > 0 && found[j] >= SETROW0 && found[j] < SCREEN0; j--) {
+            char const *l = settings_search_label(found[j] - SETROW0);
+            int k = (int)strlen(q);
+            if((int)strlen(l) < k || !same(l, q, k)) continue;
+            uint16_t it = found[j];
+            memmove(found + 1, found, (size_t)j * sizeof *found);
+            found[0] = it;
+            break;
+        }
     if(home) n = home_tail(found, n, whole);
     return n;
 }

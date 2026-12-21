@@ -153,15 +153,15 @@ def last(log):
     t = [re.sub(r'^(TEXT|MATH) -?\d+ -?\d+ ?', '', l) for l in log[i:].split('\n') if l.startswith(('TEXT', 'MATH'))]
     return [x for x in t if x]
 def has(lines, s): return any(s in l for l in lines)
-HOMEBAR = 'CATALOG'                     # HOME's status bar (v110search's hint), + on
+# (V110FIXES: HOME's status bar has no text of CG100+'s any more: an empty list is HOME)
 S = 'CATALOG ' + word('nor')
 t = last(run(S + ' HOME'))
 check('HOME in HOME\'s search list goes HOME (it did nothing on v110search; v110daily\'s forced HOME redrew the list 40 times)',
-      t == [HOMEBAR], t)
+      t == [], t)
 log = run(S + ' HOME')
 check('... the list is drawn once after HOME, not again', log[log.rfind('KEY HOME'):].count('Search: NOR') == 0, log[-300:])
 t = last(run('EXE SHIFT CATALOG ' + word('nor') + ' HOME'))
-check('HOME in Calculate\'s SHIFT CATALOG list goes HOME too', t == [HOMEBAR], t)
+check('HOME in Calculate\'s SHIFT CATALOG list goes HOME too', t == [], t)
 BIN = 'CATALOG ' + word('binomial') + ' DOWN EXE'
 t = last(run(BIN))
 check('HOME\'s search opens Binomial Distribution\'s setup with its facts (v110search)', has(t, 'Binomial') and has(t, 'x out of n'), t)
@@ -173,9 +173,9 @@ check('... SHIFT 0 there is v110daily\'s Clipboard (an app opened by the search)
 t = last(run(BD + ' SHIFT 0 OK HOME 1 SHIFT DOT EXE'))
 check('... Copy, HOME, Calculate, SHIFT . (PASTE) EXE: 0.171875', has(t, '0.171875'), t)
 t = last(run(BD + ' HOME'))
-check('... HOME from it goes HOME (not back to the list)', t == [HOMEBAR], t)
+check('... HOME from it goes HOME (not back to the list)', t == [], t)
 t = last(run(BD + ' HOME HOME'))
-check('... HOME again: Recent lists Distribution, opened by the search', t == [HOMEBAR, 'Recent', 'Distribution'], t)
+check('... HOME again: Recent lists Distribution, opened by the search', t == ['Recent', 'Distribution'], t)
 t = last(run(BD + ' HOME HOME EXE'))
 check('... and EXE there opens it where it was left (the result)', has(t, '0.171875'), t)
 t = last(run('CATALOG ' + word('normal') + ' EXE'))
@@ -201,8 +201,8 @@ check('HOME\'s search CSV: v110files\' Save as CSV and Open a CSV first', t[1:3]
 t = last(run('CATALOG ' + word('csv') + ' EXE'))
 check('... EXE: its card says where, whole (TOOLS > CSV > Save As > My files)', has(t, 'TOOLS > CSV > Save As > My files'), t)
 t = last(run('CATALOG ' + word('colour') + ' EXE'))
-check('HOME\'s search COLOUR, EXE: System > CG100+ with Question on HOME and the Accessibility rows together',
-      'Question on HOME' in t and t[-3:] == ['Accessibility', 'Large Text', 'Colour-blind Safe'], t)
+check('HOME\'s search COLOUR, EXE: Display Settings with Question on HOME and the two accessibility rows together',
+      'Display Settings' in t and t[-3:] == ['Large Text', 'Colour-blind Safe', 'Question on HOME'], t)
 for name, keys in (('Clipboard (Copy)', (BD + ' SHIFT 0', 'Copy')), ('Recent (Distribution)', (BD + ' HOME HOME', 'Distribution'))):
     _, a = run2(keys[0]); _, b = run2(keys[0], {'SIM_LARGE': '1'})
     ya, yb = ys(a, keys[1]), ys(b, keys[1])

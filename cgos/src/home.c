@@ -157,21 +157,6 @@ static void draw_cell(int i, int x, int y, bool selected)
     dsubimage(x, y, img, CELL_W * (i - first), 0, CELL_W, CELL_H, DIMAGE_NONE);
 }
 
-/* V110SEARCH: HOME's search is on CATALOG, said in the status bar between the UK badge and the title: a
-   magnifier and the key's name, in the small font, white as the title. + on only. (Not at the bar's right
-   end: Femboy's heart and splash line are there, and a theme moves nothing.) */
-static void search_hint(void)
-{
-    if(!os_extras) return;
-    static uint16_t const glass[11] = { 0x03c, 0x042, 0x081, 0x081, 0x081, 0x081, 0x042, 0x07c, 0x1c0, 0x380, 0x700 };     /* bit c: column c */
-    char const *t = "CATALOG";
-    int x0 = FR_X + 98, y = FR_Y + 6;
-    for(int r = 0; r < 11; r++)
-        for(int c = 0; c < 11; c++)
-            if(glass[r] >> c & 1) dpixel(x0 - 16 + c, y + r, OS_WHITE);
-    os_text(x0, y, OSF_SMALL, OS_WHITE, t);
-}
-
 static void draw_screen(void)
 {
     os_clear();
@@ -179,7 +164,6 @@ static void draw_screen(void)
     os_status(&img_statusbar_home);
     if(os_full_screen)
         dsubimage(FR_X + at_mid_x(130), FR_Y, &img_statusbar_home, 130, 0, 124, 23, DIMAGE_NONE);
-    search_hint();
 
     for(int i = scroll * COLS; i < CELLS && i < (scroll + ROWS) * COLS; i++) {
         /* Full Screen: the cells keep their size; the room between the

@@ -398,7 +398,7 @@ static int64_t ln_whole(cx a)
     return m;
 }
 
-/* V101INDEX: Answer Form Index (System > CG100+ > Answer Form; cas.h): a term's letters under a fraction bar are
+/* V101INDEX: Answer Form Index (Calculate's Settings > Answer Form; cas.h): a term's letters under a fraction bar are
    written as negative indices instead, so nothing stacks: 1/x² is x⁻², 3/(2x³) is (3/2)x⁻³, 1/√x is x^(-1/2),
    (x+1)/(x-1)² is (x+1)(x-1)⁻², a fraction inside a bracket, a root or an index the same. Only the display: the
    tree (and so the value, Ans and the Working's maths) is the one Standard shows. A bottom with no letter (ln 2, π,

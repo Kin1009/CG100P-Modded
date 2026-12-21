@@ -54,7 +54,7 @@ Q = [
     ('chain rule', None, 'diff()  dy/dx: Differentiate', ['diff(']),
     ('binomial test', None, 'Binomial Test  Statistics', ['Binomial Test', 'H1']),
     ('normal', None, 'Normal  Distribution', ['Normal', 'Tail', 'Normal  Distribution']),     # its facts over the form
-    ('dark theme', None, 'Theme  System > CG100+', ['Theme', 'Light']),
+    ('dark theme', None, 'Theme  Display Settings', ['Theme', 'Light']),
     ('iron', None, 'Iron (Fe, 26)  Periodic Table', ['26 Fe', 'Iron']),
     ('x2+y2', 'ALPHA XTT SQUARE PLUS ALPHA MINUS SQUARE', 'Circle  Equation', ['Through 3 Points', 'From its Equation']),    # (maths: "circle")
     ('my notes', None, 'My files  Database', ['My files']),
@@ -97,8 +97,8 @@ Q = [
     ('correlation', None, 'Correlation r (pmcc)', ['Correlation r (pmcc)']),
     ('histogram', None, 'Histogram: frequency density', ['Used as the class widths differ']),
     # settings
-    ('theme', None, 'Theme  System > CG100+', ['Theme']),
-    ('full screen', None, 'Full Screen  System > CG100+', ['Full Screen']),
+    ('theme', None, 'Theme  Display Settings', ['Theme']),
+    ('full screen', None, 'Full Screen  Display Settings', ['Full Screen']),
     ('language', None, 'Language  System', ['English']),
     ('brightness', None, 'Backlight Level  Display Settings', []),
     # the Periodic Table: name, symbol, number
@@ -190,7 +190,7 @@ with ThreadPoolExecutor(16) as ex:
     van = run('HOME', SIM_VANILLA='1'); vcat = run('HOME CATALOG', SIM_VANILLA='1')
     check('+ off: CATALOG on HOME does nothing', van[0] == vcat[0])
     check('+ off: no CATALOG hint on HOME (+ on has it: the frames differ)', not any('CATALOG' in texts(g) for g in van[1]) and van[0] != homeplain[0])
-    check('+ on: HOME says CATALOG in its status bar', any(t == 'CATALOG' and y < 20 for x, y, t in homeplain[1][0]), '-> %r' % homeplain[1][0][:5])
+    check('+ on: nothing added to HOME\'s status bar (V110FIXES: Casio\'s bar)', not any(t == 'CATALOG' and y < 20 for x, y, t in homeplain[1][0]), '-> %r' % homeplain[1][0][:5])
     check('+ on: CATALOG opens the search', any(t.startswith('Search:') for t in texts(run('HOME CATALOG')[1][-1])))
 
 shutil.rmtree(store, ignore_errors=True)

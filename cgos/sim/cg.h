@@ -41,11 +41,14 @@ static inline int key_repeat_gap(int held_ms, bool accel)
 }
 extern bool key_del_repeats;     /* KEYS1 (lib/keys.c): DEL repeats too */
 int key_held_ms(void);
+extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: none) */
 void key_wait_release(void);
 bool cg_remote_connected(void);
 bool cg_remote_open(void);
 bool cg_remote_start(void);
 void cg_remote_stop(void);
+void cg_remote_hold(void);      /* V110FIXES (lib/linkplan.h) */
+void cg_remote_release(void);
 /* V101FILES (lib/usbflash.h): the cable (SIM_USB: 0 by default, 1 in, -1 an
    OS not known) and the OS's USB Flash (the simulator: SIM_USB_FILE=host:name
    puts that file in My files as a drag would, and TEXTLOG says it ran) */

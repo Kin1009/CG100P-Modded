@@ -154,7 +154,7 @@ check('Dark / Num Ineq: its lit row is Dark\'s lit colour', n > 1000, '%d px' % 
 
 #--- 5. System > CG100+ (SET2; it was Display Settings): a long name ---------------------------------------
 
-ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
+ROUTE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'     # V110FIXES: System > Display Settings, its Theme row
 # V103THEME2: the picker's list: light themes, dark ones, then those with extras (Casio Unlocked: the second dark row)
 LIST = ([i for i, (n, p) in enumerate(PAL) if not p.get('ex') and not lum(p['bg']) < lum(p['ink'])]
         + [i for i, (n, p) in enumerate(PAL) if not p.get('ex') and lum(p['bg']) < lum(p['ink'])]

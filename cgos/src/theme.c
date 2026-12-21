@@ -590,6 +590,22 @@ static bool mostly_black(int y0, int y1)
     return 2 * black >= all;
 }
 
+static bool in_pop(int x, int y);
+/* V110FIXES: the same under a popup's dots: by the pixels between the dots, outside its panel (the test above saw
+   every dot or none, by where the frame starts: in Casio's frame a dark theme's tab bar went pale behind a popup) */
+static bool dim_black(int y0, int y1)
+{
+    int black = 0, all = 0;
+    for(int y = y0; y <= y1; y += 2)
+        for(int x = FR_X; x + 1 < FR_X + FR_W; x += 4) {
+            uint16_t const *q = gint_vram + DWIDTH * y + x;
+            if(in_pop(x, y)) continue;
+            all++;
+            black += (*q == TH_T_DIM ? q[1] : *q) == 0x0000;
+        }
+    return 3 * black >= all;
+}
+
 #define SEL_MAX 16
 static int16_t selr[SEL_MAX][4];
 static int seln;
@@ -840,15 +856,15 @@ static void frame_bars(int *nselp)
         dimmed = 16 * d >= FR_W / 2;
         if(!dimmed) popn = 0;
     }
-    if(!no_tabs && mostly_black(t0, t1)) {
+    if(!no_tabs && (dimmed ? dim_black(t0, t1) : mostly_black(t0, t1))) {
         bar1_y0 = t0; bar1_y1 = t1;
         /* THEME2: the active tab is the white one; its top rows are white all across.
            V103THEME: under a popup's dots too (a dot between two whites is the tab's), and
            never a popup's panel over the bar */
         int sy = t0 + 2, best = 0;
-        /* (a popup over the tab bar's top: the first row under it) */
+        /* (a popup over the tab bar's top: a row under the tab's name, whose letters would cut the tab up) */
         for(int k = 0; k < popn; k++)
-            if(popr[k][1] <= sy && popr[k][3] >= sy && popr[k][3] + 2 < t1 - 2) sy = popr[k][3] + 2;
+            if(popr[k][1] <= sy && popr[k][3] >= sy && popr[k][3] < t1 - 2) sy = t1 - 2;
         uint16_t const *row = gint_vram + DWIDTH * sy;
 #define TAB_WHITE(x) (row[x] == 0xffff ? !(popn && in_pop(x, sy)) : dimmed && row[x] == TH_T_DIM && x > FR_X \
                       && x + 1 < FR_X + FR_W && row[(x) - 1] == 0xffff && row[(x) + 1] == 0xffff && !(popn && in_pop(x, sy)))
@@ -878,6 +894,16 @@ static void frame_bars(int *nselp)
             uint16_t const *q = gint_vram + DWIDTH * y;
             if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } }
             else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
+        }
+        /* V110FIXES (Sayer, 21 Dec: "a white line under the Vector tab"): Casio's bar ends one row early, its
+           last row the page's white from the active tab on. In a theme that row is the bar's too, outside the tab */
+        int k = t1 - t0;
+        if(theme_cur && tab_x0 >= 0 && tab_l[k - 1] >= 0) {
+            uint16_t *q = gint_vram + DWIDTH * t1;
+            for(int x = FR_X; x < FR_X + FR_W; x++)
+                if((x < tab_l[k - 1] || x > tab_r[k - 1]) && q[x] == 0xffff && !(popn && in_pop(x, t1))) q[x] = 0x0000;
+            if(tab_l[k] < tab_l[k - 1]) tab_l[k] = tab_l[k - 1];     /* (its rounded corner starts further in) */
+            tab_r[k] = tab_r[k - 1];
         }
     }
     else { bar1_y0 = 1 << 20; bar1_y1 = -1; }
@@ -1514,6 +1540,7 @@ uint16_t theme_grid_colour(void)
 #include <gint/drivers/r61524.h>
 #include <gint/dma.h>
 #include <gint/kmalloc.h>
+#include <string.h>
 
 void __real_dupdate(void);
 void __real_cg_update_rect(int x0, int y0, int x1, int y1);
@@ -1611,6 +1638,14 @@ void __wrap_dupdate(void)
         theme_row(rowbuf, gint_vram + DWIDTH * y, 0, DWIDTH, y);
         for(int x = 0; x < DWIDTH; x++) *lcd = rowbuf[x];
     }
+}
+
+/* V110FIXES: a row of the panel as it is, for cg100-remote's screenshot (lib/remote.c): it sent VRAM, so
+   a dark theme came out as Casio's light page */
+void cg_remote_row(uint16_t *dst, int y)
+{
+    if(theme_cur) theme_row(dst, gint_vram + DWIDTH * y, 0, DWIDTH, y);
+    else memcpy(dst, gint_vram + DWIDTH * y, DWIDTH * 2);
 }
 
 /* BOOT3: the frame buffer, for boot.c's power-off: it draws its frames there

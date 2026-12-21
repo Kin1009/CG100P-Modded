@@ -438,6 +438,16 @@ void elog_start(void)
 {
 #ifndef M2_HOST
     cg_file_error = elog_file;
+    /* V110FIXES: 1 KiB is free after the record (AREA_ADDR + AREA_SIZE): what was running when a run
+       hung (lib/cg.h, cg_mark). A clean end, and an off, leave 0 there */
+    if(area()) {
+        static char const *const what[] = { "stopped in: the USB link", "stopped in: a file call",
+            "stopped in: the battery reading", "stopped in: the idle steps" };
+        cg_mark_at = (volatile uint32_t *)((AREA_ADDR | 0x20000000u) + AREA_SIZE);
+        uint32_t m = *cg_mark_at - 0x4D4B0001u;
+        cg_mark(0);
+        if(m < sizeof what / sizeof *what) elog_error(what[m]);
+    }
 #endif
     due = true;                         /* (nothing waiting: nothing written) */
     this_key = false;
