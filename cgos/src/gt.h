@@ -166,7 +166,10 @@ double gt_clean(double v, double span);    /* V1GRAPH: v to 12 digits of span (a
 void gt_sketch_draw(void);          /* what has been sketched, over the graph */
 void gt_sketch_clear(void);
 bool gt_modify_run(void);           /* false: no formula on has a letter */
-typedef struct { bool on, prev; int fi; double old[26]; } gt_modify_t;     /* fi: the one graph, or -1 */
+typedef struct { bool on, prev, fast; int fi; double old[26]; } gt_modify_t;     /* fi: the one graph, or -1; fast: V110SLIDER (gt_graph.c) */
+bool gt_moves(int i);                  /* V110SLIDER: a y= graph on with a letter or another graph in it */
+bool gt_memo(bool on);                 /* V110SLIDER: gt_eval keeps the formula's text (as a curve does); the old setting back */
+extern value_t gt_vars_spare[26];   /* V110SLIDER: scratch copy of ev_vars (gt_graph.c), for one call at a time */
 bool gt_has_letters(int i);
 void gt_fn_copy(int from, int to);     /* gt_func.c: into an unused function memory */
 extern gt_modify_t gt_modify;

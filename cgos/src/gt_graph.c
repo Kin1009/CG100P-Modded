@@ -265,6 +265,14 @@ static bool has_top_eq(char const *a)
 /* e's value with variable var (ev_vars: x 26, theta 27, T 19, Y 24) set to v */
 /* V110TRACE: values past 1e9 count (locating an asymptote: its x from where the values really end) */
 static bool gt_eval_nocap;
+/* V110SLIDER: the formula's text made once for many values outside a curve (Modify's words); returns what it was */
+bool gt_memo(bool on)
+{
+    bool was = memo_on;
+    memo_on = on;
+    memo_e = NULL;
+    return was;
+}
 double gt_eval(expr_t const *e, int var, double v, bool *ok)
 {
     char ascii[256];
@@ -669,15 +677,27 @@ static uint32_t samp_key;           /* gt_content_key() of this frame (draw_grap
 static bool samp_reused;
 static value_t samp_var[4];
 static uint32_t samp_wrote;
-static void samp_free(void) { for(int i = 0; i < NFUNC; i++) { free(samp[i]); samp[i] = NULL; } }
+/* V110SLIDER: Modify with CG100+'s extras on (gt_modify.fast): a moving graph's values for the letters before
+   are kept too (samp_old), for the thin curve and for a key that changes no letter; samp_ro: the thin curve reads
+   them and keeps nothing */
+static samp_t *samp_old[NFUNC];
+static bool samp_ro;
+static void samp_free(void) { for(int i = 0; i < NFUNC; i++) { free(samp[i]); free(samp_old[i]); samp[i] = samp_old[i] = NULL; } }
 static double samp_ux(void) { return (gt_xmax - gt_xmin) / (GX1 - GX0); }
 static void samp_begin(int i)
 {
     sn.n = 0;
     sn.use = false;
     if(gt_member || i < 0 || i >= NFUNC || OS_SLOW) return;
-    samp_t const *s = samp[i];
     double ux = samp_ux(), x0 = gt_col_x(CX0);
+    if(gt_modify.on && gt_modify.fast) {        /* V110SLIDER: the values for the letters now, or the ones before */
+        samp_t *o = samp_old[i];
+        if(o && o->key == samp_key && (!samp[i] || samp[i]->key != samp_key)) { samp_old[i] = samp[i]; samp[i] = o; }
+        samp_t const *s = samp[i];
+        if(s && !s->quick && s->key == samp_key && s->ux == ux && s->x0 == x0) { sn.shift = 0; sn.use = samp_reused = true; }
+        return;
+    }
+    samp_t const *s = samp[i];
     if(!gt_pan_quick && !gt_modify.on && s && !s->quick && s->key == samp_key && s->ux == ux && s->x0 == x0) { sn.shift = 0; sn.use = samp_reused = true; return; }   /* (Modify's thin curve is drawn with the letters it had) */
     if(!gt_pan_quick || !s || s->key != samp_key || !(fabs(s->ux - ux) <= 1e-12 * fabs(ux))) return;
     double k = (x0 - s->x0) / (3 * ux);
@@ -701,7 +721,8 @@ static bool samp_row(int i, int x, double *row)
 }
 static void samp_end(int i)
 {
-    if(gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n || gt_modify.on) return;    /* (V1GRAPH: not Modify's letters) */
+    if(gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n || (gt_modify.on && !gt_modify.fast) || samp_ro) return;    /* (V1GRAPH: not Modify's letters) */
+    if(gt_modify.on && samp[i] && samp[i]->key != samp_key) { samp_t *t = samp_old[i]; samp_old[i] = samp[i]; samp[i] = t; }   /* V110SLIDER */
     if(!samp[i] && !(samp[i] = malloc(sizeof *samp[i]))) return;
     samp_t *s = samp[i];
     s->key = samp_key;
@@ -819,6 +840,7 @@ bool gt_paste_graph(expr_t const *clip)
 }
 
 /* EZ2: all the picture is drawn from but the x and y range (the sample cache's key) */
+static bool key_no_letters;        /* V110SLIDER: without A-Z (Modify's kept picture) */
 static uint32_t content_key_tabs(bool any_tabs);
 static uint32_t content_key(void) { return content_key_tabs(false); }
 static uint32_t content_key_tabs(bool any_tabs)
@@ -836,7 +858,7 @@ static uint32_t content_key_tabs(bool any_tabs)
     h = key_add(h, &gt_set, sizeof gt_set);
     h = key_add(h, set_v, sizeof set_v);
     /* the letters' values, but not the ones a plot runs through (T Y x theta) */
-    for(int v = 0; v < 29; v++)
+    for(int v = key_no_letters ? 26 : 0; v < 29; v++)
         if(v != 19 && v != 24 && v != 26 && v != 27) h = key_add(h, &ev_vars[v], sizeof ev_vars[v]);
     for(int i = 0; i < gt_nfn; i++) {
         uint8_t f[5] = { gt_fn[i].on, gt_fn[i].rel, gt_fn[i].style, gt_fn[i].colour, gt_fn[i].type };
@@ -889,12 +911,65 @@ static void graph_save(void)
     for(int i = 0; i < 4; i++) kept_var[i] = ev_vars[plot_var[i]];
 }
 
+/* V110SLIDER: Modify with CG100+'s extras on (gt_modify.fast, set by gt_modify_run): the graphs that move with
+   the letters (gt_moves) are drawn last, over a picture of all the rest that is kept while only the letters change
+   (in kept, under a key without A-Z), each moving graph from its kept values when its letters are ones it was
+   drawn with (samp_old). So a key draws only what changed. Drawn with nothing kept (OS_SLOW) the frame is the
+   same, in the same order. Only y= rows, with no domain, family, inequality or shading. */
+bool gt_moves(int i)
+{
+    if(!gt_yfn(i)) return false;
+    char a[256];
+    m2_to_ascii(gt_fn[i].e, a, sizeof a);
+    return gt_has_letters(i) || strstr(a, "`y");          /* (a letter, or another graph in it) */
+}
+static bool mod_fast(void)
+{
+    if(!gt_modify.on || !gt_modify.fast || gt_points_mode || gt_split_live || split_draw || gt_shade_fn >= 0 || paste_e) return false;
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_fn[i].on && !m2_empty(gt_fn[i].e) && (gt_fn[i].type != GT_Y || gt_fn[i].rel || gt_has_form(i))) return false;
+    return true;
+}
+static uint32_t mod_key(void)
+{
+    key_no_letters = true;
+    uint32_t h = graph_key() ^ 0x5a17u;
+    key_no_letters = false;
+    return h;
+}
+value_t gt_vars_spare[26];      /* V110SLIDER: one copy of the letters for Modify's thin curves and sl_starts (3 KB each) */
+
+static void mod_curves(void)
+{
+    if(gt_modify.prev) {            /* the curves as they were, thin (their kept values) */
+        value_t *now = gt_vars_spare;
+        memcpy(now, ev_vars, sizeof gt_vars_spare);
+        for(int v = 0; v < 26; v++) gt_set_var(v, gt_modify.old[v]);
+        uint32_t k = samp_key;
+        samp_key = content_key_tabs(true);
+        samp_ro = true;
+        for(int i = 0; i < gt_nfn; i++)
+            if(gt_moves(i) && gt_has_letters(i)) y_curve(i, popup_colours[gt_set.plot], GT_THIN);
+        samp_ro = false;
+        samp_key = k;
+        memcpy(ev_vars, now, sizeof gt_vars_spare);
+    }
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_moves(i)) y_curve(i, gt_fcol(i), gt_fn[i].style);
+}
+
 static void draw_graph(void)
 {
-    if(graph_kept()) goto over;
+    bool mf = mod_fast();
+    if(!mf && graph_kept()) goto over;
     eval_wrote = 0;
     samp_key = content_key_tabs(true);     /* V1GRAPH: the values do not depend on the tab bar */
     samp_reused = false;
+    if(mf && keep_on && !OS_SLOW && kept && kept_key == mod_key()) {     /* V110SLIDER */
+        memcpy(gint_vram, kept, sizeof(uint16_t) * DWIDTH * DHEIGHT);
+        COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+        goto moving;
+    }
     os_clear();
     os_status(&img_status_list);
     if(gt_shade_fn >= 0) shade_area();
@@ -1079,13 +1154,13 @@ static void draw_graph(void)
     }
     /* curves */
     if(!gt_points_mode) shade_inequalities();
-    if(gt_modify.on && gt_modify.prev) {      /* Modify: the curves as they were, thin */
-        static value_t now[26];       /* whole values: exact ones stay exact */
-        memcpy(now, ev_vars, sizeof now);
+    if(gt_modify.on && gt_modify.prev && !mf) {      /* Modify: the curves as they were, thin */
+        value_t *now = gt_vars_spare;       /* whole values: exact ones stay exact */
+        memcpy(now, ev_vars, sizeof gt_vars_spare);
         for(int v = 0; v < 26; v++) gt_set_var(v, gt_modify.old[v]);
         for(int i = 0; i < gt_nfn; i++)
             if(gt_yfn(i) && gt_has_letters(i)) y_curve(i, popup_colours[gt_set.plot], GT_THIN);
-        memcpy(ev_vars, now, sizeof now);
+        memcpy(ev_vars, now, sizeof gt_vars_spare);
     }
     if((split_draw || gt_split_live) && !gt_points_mode) ;          /* GT4: Table with Graph, nothing drawn yet */
     else if(gt_points_mode) draw_points();
@@ -1093,7 +1168,7 @@ static void draw_graph(void)
     for(int pass = 0; pass < 2; pass++)       /* the highlighted graphs go on top */
     for(int i = 0; i < gt_nfn; i++) {
         if(pass == 0 && gt_fn[i].on && gt_fn[i].type && !m2_empty(gt_fn[i].e)) other_curve(i);
-        if(!gt_yfn(i)) continue;
+        if(!gt_yfn(i) || (mf && gt_moves(i))) continue;
         /* (speed: the picked graphs are drawn again over the kept picture,
            below; here every graph goes in its own colour, in one pass) */
         if(pass) continue;
@@ -1112,6 +1187,15 @@ static void draw_graph(void)
         y_curve(i, gt_fcol(i), GT_NORMAL);
         gt_fn[i] = (func_t){ 0 };
         gt_nfn--;
+    }
+    if(mf) {
+        if(keep_on && !OS_SLOW && (kept || (kept = malloc(sizeof(uint16_t) * DWIDTH * DHEIGHT)))) {
+            memcpy(kept, gint_vram, sizeof(uint16_t) * DWIDTH * DHEIGHT);
+            COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+            kept_key = mod_key();
+        }
+moving:
+        mod_curves();
     }
     if(samp_reused) {
         for(int i = 0; i < 4; i++) if((samp_wrote >> plot_var[i]) & 1) ev_vars[plot_var[i]] = samp_var[i];

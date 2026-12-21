@@ -1178,6 +1178,11 @@ static cat_screen_t const screens[] = {
        them, "new" on the way to NEWTON: every list there stays main's), nor "started" (its stem is
        STARTING's: "starting value"); "getting started" finds it by GETTING */
     { "Welcome Tour", "welcome tour getting introduction intro onboarding tutorial guide", SC_TOUR, 0, 0, 0, 0 },
+    /* V110SLIDER: Casio's Modify, with a slider for each letter and the transformation in words; last, so no row
+       before it moves. Not "transformation", "translation" or "stretch": those find Transformation (Function tab),
+       the tool for a question's two graphs */
+    { "Sliders  Modify", "slider sliders modify animate", SC_SAY, 0, 0,
+      "Graph&Table, Graph tab: TOOLS >", "Modify (a, b, c in y=)" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
