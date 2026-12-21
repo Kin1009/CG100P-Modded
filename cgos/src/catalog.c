@@ -1754,7 +1754,7 @@ static int search_fill(char const *q, uint16_t *found)
     /* V110GEOM: then Geometry's own settings: every word one of a row's words, GEOMETRY one of them
        (one words_score call: a second one un-inlines it, OPT1's cost) */
     int g0 = set_geo0 = ns ? settings_search_geo0() : 0x7fff, n0 = ns < g0 ? ns : g0;
-    int geo = ns > g0 && (query_has(q, "geometry") || query_has(q, "conic"));     /* (V110CONIC: and Conic Graphs', CONIC typed) */
+    int geo = ns > g0 && (query_has(q, "geometry") || query_has(q, "conic") || query_has(q, "dyna"));     /* (V110CONIC: and Conic Graphs', CONIC typed; Dyna Graph's) */
     for(int p = 0; p <= geo; p++)
         for(int s = 0; s < MISS && ns; s++)
             for(int i = p ? g0 : 0; i < (p ? ns : n0); i++) if(words_score(set_score1, i, q) == s) found[n++] = (uint16_t)(SETROW0 + i);

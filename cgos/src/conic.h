@@ -41,8 +41,7 @@ void conic_tabs2(int lit, char const *a, char const *b);     /* two tabs: these 
 void conic_pill(int x, int y, int w, char const *t, bool lit);
 void conic_value_draw(double v, int x, int y, uint16_t fg);
 bool conic_edit(double *val, int first, void (*draw)(void));
-extern expr_t const *conic_edit_e;                           /* what is being typed, for draw */
-extern cursor_t const *conic_edit_c;
+void conic_edit_draw(int x, int y);                          /* what is being typed, for draw */
 void conic_tabs(int lit);                                    /* the tab bar: 0 Type .. 3 Graph */
 void conic_store(int f, int i, double v);                    /* row i's letter, in every form */
 bool conic_valid(int f);                                     /* the values are good (else Invalid Setting) */

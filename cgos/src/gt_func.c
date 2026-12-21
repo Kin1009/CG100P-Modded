@@ -132,12 +132,13 @@ static void row_field(expr_t *e, cursor_t const *c, int x, int L, int bot)
 /* V1APPS3: pieces of a row, shared by the one-line rows and a Param row's two */
 static void row_box(int i, int L, int bot, bool s)
 {
+    int ci = i == gt_select_held ? gt_colour_was : gt_fn[i].colour;
     if(!(i == gt_select_held ? gt_select_was : gt_fn[i].on)) {
         /* APPS1: a function not selected (Tools > Select, Statistics' Save Function): the
            same box with its outline and stroke in the colour, white inside, and on the
            black bar black around it (measured, OS 02.20) */
         dimage(FR_X + 4, FR_Y + L + 1, styles[0]);
-        uint16_t col = gt_fcol(i);
+        uint16_t col = popup_colours[ci];
         for(int r = L + 1; r < L + 22 && r <= bot; r++) {
             if(r < 48) continue;
             uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
@@ -152,14 +153,14 @@ static void row_box(int i, int L, int bot, bool s)
     else {
         /* blue, red and green boxes are cut from the OS; another colour
            is the blue one recoloured (measured on magenta) */
-        int ci = gt_fn[i].colour, k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
+        int k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
         if(theme_graph_cb()) k = 0;     /* V110FILES: Colour-blind Safe: every box the blue one recoloured */
         dimage(FR_X + 4, FR_Y + L + 1, styles[k]);
         if(k == 0 && ci != 1)
             for(int r = L + 1; r < L + 23 && r < FR_H; r++)
                 for(int x = 4; x < 36; x++)
                     if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == 0x001f)
-                        gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = gt_fcol(i);
+                        gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = popup_colours[ci];
         if(s)      /* on the black bar the outline is white (measured) */
             for(int r = L + 1; r < L + 22 && r <= bot; r++) {
                 if(r < 48) continue;
@@ -172,7 +173,7 @@ static void row_box(int i, int L, int bot, bool s)
                     else if(row[x] == OS_BLACK) row[x] = OS_WHITE;
             }
     }
-    if(gt_fn[i].style) style_mark(gt_fn[i].style, L, bot, gt_fcol(i));
+    if(gt_fn[i].style) style_mark(gt_fn[i].style, L, bot, popup_colours[ci]);
 }
 
 /* a line's label and, when draw_e, its expression (s: on the black bar) */
@@ -204,12 +205,13 @@ static void row_text(int i, int part, int y, expr_t *e, bool s, bool filled, boo
     }
 }
 
+static bool fbar;                  /* V110DYNA: the list is longer than the screen: a scroll bar */
 static void sel_bar(int y0, int y1, int bot)
 {
     if(y0 < 48) y0 = 48;
     if(y1 > bot) y1 = bot;
-    drect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1, OS_BLACK);     /* V101FIX: no scrollbar */
-    theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1);
+    drect(FR_X, FR_Y + y0, FR_X + list_end(fbar), FR_Y + y1, OS_BLACK);     /* V101FIX: no scrollbar */
+    theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(fbar), FR_Y + y1);
 }
 
 static void more_disc(int L)
@@ -254,6 +256,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     /* lay out: rows stack like Calculate's lines from top 48, then the buttons */
     int tops[NFUNC + 1], Ls[NFUNC], downs[NFUNC], L2[NFUNC], down1[NFUNC], tops2[NFUNC], down2[NFUNC];
     int top = 48, w, up, down;
+    int const blk = gt_dyna ? 24 : 48;      /* the buttons */
     if(!(fsel >= 0 && fsel < rows && two_lines(fsel))) fpart = 0;
     for(int i = 0; i < rows; i++) {
         bool two = two_lines(i);
@@ -285,12 +288,15 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     else if(editing >= 0) { fy0 = tops[editing]; fy1 = Ls[editing] + downs[editing] + 2; }
     else if(fsel >= 0 && fsel < rows) { fy0 = tops[fsel]; fy1 = Ls[fsel] + downs[fsel] + 2; }
     else if(fsel == rows) { fy0 = tops[rows]; fy1 = tops[rows] + 23; }
-    else if(fsel == rows + 1) { fy0 = tops[rows] + 24; fy1 = tops[rows] + 48; }   /* measured: block bottom at 190 */
+    else if(fsel == rows + 1) { fy0 = tops[rows] + 24; fy1 = tops[rows] + 47; }   /* measured: block bottom at 190 */
     static int scroll;
     if(fsel == -1 && editing < 0) scroll = 0;
-    if(fy1 - scroll > bot) scroll = fy1 - bot;
+    if(fy1 - scroll > bot - 1) scroll = fy1 - bot + 1;      /* (V110DYNA, measured: the lit row ends at 191) */
     if(fy0 - scroll < 48) scroll = fy0 - 48;
     if(scroll < 0) scroll = 0;
+    /* V110DYNA (measured, both apps): the thumb at the right, of the rows and the buttons */
+    int all = tops[rows] - 48 + blk + 1, view = bot - 48;
+    fbar = all > view + 1;
 
     m2_clip(48, bot);
     for(int i = 0; i < rows; i++) {
@@ -303,8 +309,8 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         bool s = (editing < 0 && i == fsel), filled = i < gt_nfn && (!m2_empty(gt_fn[i].e) || i == editing);
         if(s) {
             int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > bot ? bot : L + downs[i] + 2;
-            drect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1, OS_BLACK);     /* V101FIX */
-            theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1);
+            drect(FR_X, FR_Y + y0, FR_X + list_end(fbar), FR_Y + y1, OS_BLACK);     /* V101FIX */
+            theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(fbar), FR_Y + y1);
         }
         int l2 = L2[i] < 0 ? -1 : L2[i] - scroll;
         if(i == editing) {
@@ -330,6 +336,11 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         if(s) more_disc(L);
     }
     m2_clip(0, FR_H - 1);
+    if(fbar) {
+        int y0 = 48 + scroll * view / all, y1 = 47 + (scroll + view) * view / all;
+        drect(FR_X + LIST_SB_X, FR_Y + y0, FR_X + LIST_SB_X, FR_Y + y1, OS_BLACK);
+        drect(FR_X + LIST_SB_X - 1, FR_Y + y0 + 1, FR_X + LIST_SB_X + 1, FR_Y + y1 - 1, OS_BLACK);
+    }
     int by = tops[rows] - scroll;
     if(by <= bot && gt_dyna) conic_pill(at_right(291), by, 88, "Confirm", editing < 0 && fsel == rows);
     else if(by <= bot) {
@@ -419,7 +430,7 @@ static void setup(void)
                                   { "Set Table Domain", NULL, 0 } };
         sel = popup_list("Setup", it, gt_dyna ? 2 : 3, sel, gt_behind_func);
         if(sel < 0) return;
-        if(sel == 1 && gt_dyna) { gt_view_window(gt_behind_func, false); return; }
+        if(sel == 1 && (gt_dyna || !os_extras)) { gt_view_window(gt_behind_func, false); return; }      /* (measured: no Draw here, in both apps) */
         if(sel == 1) { if(gt_view_window(gt_behind_func, true)) { gt_tab = 1; gt_points_mode = 0; } return; }
         if(sel == 2) { gt_table_range(); return; }
         popitem_t o[13];
@@ -552,12 +563,11 @@ static void fn_load(void)
 
 static void fn_save(void)
 {
-    uint32_t was = gt_sel[1];
     for(int i = 0; i < gt_nfn; i++) {
         uint32_t *s = &gt_sel[gt_dyna];
         *s = (*s & ~(1u << i)) | (uint32_t)gt_fn[i].on << i;
     }
-    if(was != gt_sel[1] && !gt_dyna) dyna_pack();
+    if(!gt_dyna) dyna_touch();
     for(int i = 0; i < NFUNC; i++) {
         func_t const *f = &gt_fn[i];
         if(i < gt_nfn)
@@ -1315,12 +1325,11 @@ os_next_t gt_run(void)
 
 
 //--- V110DYNA: Dyna Graph's way in and out ----------------------------------------------
-static struct { int fsel, ftop, fpart, tab; uint8_t type, rel; } gt_was;
+static struct { uint8_t type, rel; } gt_was;
 void gt_dyna_load(void)
 {
     if(!gt_dyna) {
-        gt_was.fsel = fsel; gt_was.ftop = ftop; gt_was.fpart = fpart; gt_was.tab = gt_tab;
-        fsel = ftop = fpart = gt_tab = 0;     /* (measured: the app opens on row 1) */
+        fsel = ftop = fpart = gt_tab = 0;     /* (measured: each app opens on row 1 after the other) */
         gt_dyna = true;
     }
     fn_load();
@@ -1341,7 +1350,7 @@ void gt_dyna_leave(void)
 {
     fn_save();
     gt_dyna = false;
-    fsel = gt_was.fsel; ftop = gt_was.ftop; fpart = gt_was.fpart; gt_tab = gt_was.tab;
+    fsel = ftop = fpart = 0;
     fnmem_rows = NULL;
 }
 

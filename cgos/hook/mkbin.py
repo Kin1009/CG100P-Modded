@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-# V1PWR: offhook.bin -> offhook_bin.c (the payload as bytes, its header checked)
+# V1PWR: offhook.bin -> offhook_bin.c (the payload as a zlib stream, its header checked)
 #   mkbin.py offhook.bin offhook.elf NM
 import struct
 import subprocess
 import sys
+import zlib
 
 b = open(sys.argv[1], 'rb').read()
 syms = {}
@@ -17,6 +18,7 @@ assert syms['_hook_start'] == 0x8C000000 + entry, 'entry'
 assert syms['___bss_end'] == 0x8C000000 + need, 'bss'
 assert syms['_hook_mode'] == 0x8C000008, 'mode word'
 assert len(b) % 4 == 0 and need >= len(b)
+z = zlib.compress(b, 9)       # V110DYNA: 4 KB of the 2 MiB; oshook.c unpacks it into the file
 out = ['/* V1PWR: the OS hook\'s power-off payload (cgos/hook: offhook.c, boot.c\'s',
        '   picture), built by hook/build.sh: do not edit. %d bytes, %d with its bss. */' % (len(b), need),
        '#include <stdint.h>',
@@ -25,8 +27,9 @@ out = ['/* V1PWR: the OS hook\'s power-off payload (cgos/hook: offhook.c, boot.c
        'uint32_t const offhook_len = %d;' % len(b),
        'uint32_t const offhook_need = %d;      /* bytes from 0x8C000000, bss included */' % need,
        'uint32_t const offhook_entry = %d;     /* hook_start */' % entry,
-       'uint8_t const offhook_bin[%d] __attribute__((aligned(4))) = {' % len(b)]
-for i in range(0, len(b), 16):
-    out.append('    ' + ' '.join('0x%02x,' % x for x in b[i:i + 16]))
+       'uint32_t const offhook_zlen = %d;' % len(z),
+       'uint8_t const offhook_z[%d] = {' % len(z)]
+for i in range(0, len(z), 16):
+    out.append('    ' + ' '.join('0x%02x,' % x for x in z[i:i + 16]))
 out.append('};')
 print('\n'.join(out))

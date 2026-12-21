@@ -21,7 +21,7 @@ warning can be switched off).
            still runs the payload from the two-entry file and the stock off for id 2 alone
 5. src     the wiring: Start in CG100+'s switch syncs the hook file; batt.c asks the setting
     python3 tests/v1hookstest.py [-v] [--previews]   --previews: PNGs in shots/v1hooks/"""
-import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util
+import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util, zlib
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -212,7 +212,7 @@ check('warn: Off: a dead battery (18) still switches off (PowerOff(0))',
 
 # 3. file -------------------------------------------------------------------------------------
 src = open('../src/offhook_bin.c').read()
-payload = bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_bin['):]))
+payload = zlib.decompress(bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_z['):])))
 pentry = int(re.search(r'offhook_entry = (\d+);', src).group(1))
 
 

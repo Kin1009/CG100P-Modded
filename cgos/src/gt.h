@@ -254,6 +254,7 @@ void gt_zoom_factors(void (*under)(void));     /* APPS1: Tools > Zoom > Zoom In/
 extern double gt_zfx, gt_zfy;
 extern bool gt_dim_hit;        /* APPS1: set while drawing a row with lists of different lengths */
 extern int gt_select_held;      /* APPS1: the row whose Select the open Tools popup may flip, */
+extern uint8_t gt_colour_was;   /* V110DYNA: its colour too (measured) */
 extern bool gt_select_was;      /* and how the list behind shows it */
 
 /* V110DYNA: Dyna Graph (dyna.c) uses the Function tab as its own (gt_dyna: its header, one Confirm button, its
@@ -267,7 +268,7 @@ void gt_dyna_load(void);            /* gt_fn and its switches, for the Setup tab
 bool gt_dyna_func(void);            /* the Function tab's keys; true: on to Setup, false: HOME */
 void gt_dyna_leave(void);
 void dyna_load(void);               /* dyna.c: the app's record, read once */
-void dyna_pack(void);
+void dyna_touch(void);              /* Graph&Table changed its switches */
 void dyna_settings(void (*behind)(void));
 /* gt_graph.c: row i's curve with the letters as they are now, over what is drawn; a View Window list as it was left */
 void gt_curve_now(int i, int colour, int style);

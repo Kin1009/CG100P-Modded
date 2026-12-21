@@ -6,6 +6,7 @@ CG100+ for Casio's own app. Spreadsheet and Prob Sim say "Not built yet" (built 
 Python, E-CON5, Financial, Dyna Graph and 3D Graph say "Coming in a future update".
 V101SHEET: Spreadsheet is built now (sheet.c): its checks look for the app itself, and BACK stays on its grid.
 V110CONIC: Conic Graphs too (conic.c): BACK stays on its Type tab.
+V110DYNA: Dyna Graph too (dyna.c): BACK stays on its Function tab.
 V101PROBSIM: Prob Sim is built now (probsim.c): the same, BACK stays on its list (OS 02.20, cgemu 20 Dec).
 This replaces tests/v1osapptest.py (61 cases) and checks the new route, with more cases than it had:
 
@@ -63,7 +64,7 @@ APPS = {
     'python':  (12, 'POW',   'Python',       COMING),
     'econ':    (20, 'RPAR',  'E-CON5',       COMING),
     'fin':     (14, 'EXP',   'Financial',    COMING),
-    'dyna':    (9,  'XTT',   'Dyna Graph',   COMING),
+    'dyna':    (9,  'XTT',   'Dyna Graph',   None),         # V110DYNA: built (dyna.c)
     'g3d':     (8,  '9',     '3D Graph',     COMING),
 }
 MODES = {'': {}, '/vanilla': {'SIM_VANILLA': '1'}}
@@ -130,8 +131,9 @@ check('src: Prob Sim is built (V101PROBSIM: probsim.c, no stub)', 'probsim_run' 
 check('src: Spreadsheet is built (V101SHEET: sheet.c, no stub)', 'sheet_run' not in stubs and 'os_next_t sheet_run(void)' in src('cgos/src/sheet.c'), stubs)
 check('src: Geometry is built (V110GEOM: geom.c, no stub)', 'geom_run' not in stubs and 'geom_run' not in later and 'os_next_t geom_run(void)' in src('cgos/src/geom.c'), later)
 check('src: Conic Graphs is built (V110CONIC: conic.c, no stub)', 'conic_run' not in stubs and 'conic_run' not in later and 'os_next_t conic_run(void)' in src('cgos/src/conic.c'), later)
-check('src apps.c: the other five are app_coming ("Coming in a future update")',
-      later == {'python_run', 'econ_run', 'fin_run', 'dyna_run', 'g3d_run'}, later)
+check('src: Dyna Graph is built (V110DYNA: dyna.c, no stub)', 'dyna_run' not in stubs and 'dyna_run' not in later and 'os_next_t dyna_run(void)' in src('cgos/src/dyna.c'), later)
+check('src apps.c: the other four are app_coming ("Coming in a future update")',
+      later == {'python_run', 'econ_run', 'fin_run', 'g3d_run'}, later)
 check('src apps.c: both pages\' lines', NOT_BUILT in appsc and COMING in appsc and '"HOME or BACK returns."' in appsc)
 said = []
 for d in ('cgos/src', 'lib'):

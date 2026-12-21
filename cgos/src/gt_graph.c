@@ -92,7 +92,7 @@ static void dot3(int x, int y, uint16_t c)
 {
     /* thick lines stay inside the plot, columns 3..381 and rows 27..213
        (measured: at the bottom a dot centred below it is not drawn at all) */
-    if(y > PY1) return;
+    if(y > PY1 + gt_dyna) return;           /* (measured: in Dyna Graph one a row below still shows its top) */
     int r = brush;
     /* OPT1: the square clipped once, not each of its pixels tested (one colour: the same pixels) */
     int x0 = x - r < PX0 ? PX0 : x - r, x1 = x + r > PX1 ? PX1 : x + r;
@@ -2094,6 +2094,7 @@ bool gt_form_edit(char const *label, double *v)
     }
     bool ok;
     while((ok = popup_input(label, e, gt_behind_form, first))) {
+        if(m2_empty(e)) { first = -1; continue; }       /* V110DYNA (measured): EXE on nothing does nothing */
         char ascii[128];
         double val;
         m2_to_ascii(e, ascii, sizeof ascii);

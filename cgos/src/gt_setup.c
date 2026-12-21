@@ -294,10 +294,11 @@ static int func_tools(int f, void (*under)(void));
    flips the switch, the row's box changes when the popup closes) */
 int gt_select_held = -1;
 bool gt_select_was;
+uint8_t gt_colour_was;
 int gt_func_tools(int f, void (*under)(void))
 {
     gt_select_held = f >= 0 && f < gt_nfn ? f : -1;
-    if(gt_select_held >= 0) gt_select_was = gt_fn[f].on;
+    if(gt_select_held >= 0) { gt_select_was = gt_fn[f].on; gt_colour_was = gt_fn[f].colour; }
     int r = func_tools(f, under);
     gt_select_held = -1;
     return r;

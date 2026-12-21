@@ -205,8 +205,8 @@ static void draw_list(void)
 //--- Setup ----------------------------------------------------------------------------------
 
 static int s_edit = -1;                /* the row being typed in, or -1 */
-expr_t const *conic_edit_e;           /* the value being typed, for the draw function */
-cursor_t const *conic_edit_c;
+static expr_t const *conic_edit_e;    /* the value being typed, for the draw function */
+static cursor_t const *conic_edit_c;
 
 #define ROW_Y(i) (72 + 24 * (i))
 #define VAL_X 18
@@ -273,7 +273,7 @@ static void draw_setup(void)
         char t[40];
         snprintf(t, sizeof t, "%c=", conic_forms[f].co[i]);
         int x = put(VAL_X, y, OSF_MATH, fg, t);
-        if(i == s_edit) m2_draw(conic_edit_e, x, y, conic_edit_c);
+        if(i == s_edit) conic_edit_draw(x, y);
         else conic_value_draw(conic_co[f][i], x, y, fg);
         int hm = conic_hint_of[f][i];
         if(hm != 255 && i != s_edit) conic_mask(hm, at_right(241) - 241, y, fg);
@@ -304,6 +304,12 @@ bool conic_valid(int f)
 static void behind_setup(void) { draw_setup(); }
 
 bool eq_types_something(int k);     /* equation.c: a key that types */
+/* ... and shown at (x, y): with nothing in it just the cursor (measured) */
+void conic_edit_draw(int x, int y)
+{
+    if(m2_empty(conic_edit_e)) bar(x, y + 1, x + 2, y + 22, OS_BLACK);
+    else m2_draw(conic_edit_e, x, y, conic_edit_c);
+}
 /* A coefficient typed in its row (Dyna Graph's too): first the key that started it, or -1 to edit the value
    there; draw draws the tab; true: EXE stored *val */
 bool conic_edit(double *val, int first, void (*behind_typing)(void))
@@ -332,7 +338,7 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) continue;      /* (measured) */
             char a[160];
             double v;
             m2_to_ascii(e, a, sizeof a);

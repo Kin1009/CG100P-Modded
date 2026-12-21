@@ -13,7 +13,7 @@
      goes from Start to End and back, both ends shown twice, ten times (Looping: until AC), a frame every
      560, 1070 or 1565 ms, then back to Setup. Only AC stops it. Stop&Go: LEFT and RIGHT, round the ends.
      Locus: every step's curve thin in the Plot/Line Color under the one shown. A row's Line Style is not used.
-   - The moving letter keeps its own value (A in Calculate is what it was).
+   - The moving letter is left at the last value shown (A in Calculate).
    CG100+'s extras: BACK and HOME leave a moving graph too, and it may have more steps (each frame is drawn as it
    comes, none is kept in memory). */
 #include "apps.h"
@@ -36,7 +36,7 @@
 #define BLUE 0x001f
 #define RED 0xf800
 #define ROWS 5                          /* the rows in view under the Variable row */
-#define OS_STEPS 50                     /* the OS's most steps */
+#define OS_STEPS 63                     /* the OS's most steps */
 #define MAX_STEPS 999
 
 static int var;                         /* the letter that moves, 0-25 */
@@ -73,16 +73,17 @@ static bool find_letters(void)
 
 //--- Setup ----------------------------------------------------------------------------------
 
-/* a function on one line: "y1=Ax\xb2+B", in the maths or the menu font's letters */
-static void formula(int f, bool maths, char *t, int size)
+/* a function on one line, "y1=(A\xe2\x8c\x9f(x+1))+B" (measured: a power x^(3); CG100+'s extras as the graph's own label) */
+static void formula(int f, char *t, int size)
 {
-    static char const *const nm[2][3] = { { "\xE6\xF1", "r", "f" }, { "\xE6\xF1", "\xE5\xB2", "f" } };
+    static char const *const nm[3] = { "\xE6\xF1", "\xE5\xB2", "f" };
     func_t const *g = &gt_fn[f];
     char a[96] = "", b[96] = "";
-    m2_to_label(g->e, a, sizeof a);
-    if(g->type == GT_PARAM && g->e2) m2_to_label(g->e2, b, sizeof b);
+    void (*line)(expr_t const *, char *, int) = os_extras ? m2_to_label : m2_to_os;
+    line(g->e, a, sizeof a);
+    if(g->type == GT_PARAM && g->e2) line(g->e2, b, sizeof b);
     if(g->type == GT_EQ) snprintf(t, size, "Eq%d:%s", f + 1, a);
-    else snprintf(t, size, g->type == GT_PARAM ? "%s%d=%s,%s" : "%s%d=%s", nm[maths][g->type % 3], f + 1, a, b);
+    else snprintf(t, size, g->type == GT_PARAM ? "%s%d=%s,%s" : "%s%d=%s", nm[g->type % 3], f + 1, a, b);
 }
 static int clen(char const *s) { uint8_t c = (uint8_t)*s; return (c == 0xE5 || c == 0xE6 || c == 0xE7 || c == 0x7F || c == 0xF7 || c == 0xF9) && s[1] ? 2 : 1; }
 
@@ -109,7 +110,7 @@ static void draw_setup(void)
     int f = only();
     if(f < 0) strcpy(t, "Too Many Functions");
     else {
-        formula(f, true, t, sizeof t);
+        formula(f, t, sizeof t);
         int n = 0, k = 0;
         while(t[k] && n < 21) { k += clen(t + k); n++; }        /* (measured: cut at 21 characters) */
         t[k] = 0;
@@ -137,7 +138,7 @@ static void draw_setup(void)
         if(lit) { bar(y); conic_mask(CM_PENCIL, at_right(362) - 362, y - 72, OS_WHITE); }
         snprintf(t, sizeof t, "%c=", m2_shown_letter('A' + let[i]));
         put(18, y, OSF_MATH, fg, t);
-        if(typing && i == at) m2_draw(conic_edit_e, 54, y, conic_edit_c);
+        if(typing && i == at) conic_edit_draw(54, y);
         else conic_value_draw(vars_alpha_d(let[i]), 54, y, fg);
     }
     if(n > ROWS) {
@@ -242,12 +243,12 @@ static void make_label(void)
     if(f < 0 || !gt_set.showeq) return;
     /* the same formula with another letter in its place shows where it is ("Abs(A" has one A that moves) */
     char other[210];
-    formula(f, false, label, sizeof label);
+    formula(f, label, sizeof label);
     expr_t *e[2] = { gt_fn[f].e, gt_fn[f].e2 }, *c[2] = { NULL, NULL };
     for(int i = 0; i < 2; i++) if(e[i]) { c[i] = m2_copy(e[i], NULL, 0); if(c[i]) gt_letter_swap(c[i], 'A' + var, var == 25 ? 'Q' : 'Z'); }
     if(c[0]) gt_fn[f].e = c[0];
     if(c[1]) gt_fn[f].e2 = c[1];
-    formula(f, false, other, sizeof other);
+    formula(f, other, sizeof other);
     gt_fn[f].e = e[0]; gt_fn[f].e2 = e[1];
     m2_free(c[0]);
     if(c[1]) m2_free(c[1]);
@@ -342,6 +343,7 @@ static void draw_locus(void)
     gt_nfn = 0;
 }
 
+static void behind_error(void) { under(); popup_progress("One Moment Please", 0); }      /* (measured) */
 static void play(void)
 {
     static uint16_t const ms[4] = { 0, 1565, 1070, 560 };
@@ -364,7 +366,7 @@ static void play(void)
     turn = 0;
     while(1) {
         frame(k);
-        if(gt_syntax_hit) { popup_message("Syntax ERROR", NULL, under); return; }
+        if(gt_syntax_hit) { popup_message("Syntax ERROR", NULL, behind_error); return; }
         if(!speed) {
             dupdate();
             int key = key_wait();
@@ -375,16 +377,16 @@ static void play(void)
             continue;
         }
         busy();
-        /* (a curve that takes longer than its turn to draw moves the next one on, not two at once) */
-        if((int)(cg_ms() - due) > 0) due = cg_ms();
-        else if(wait_until(due)) return;
         dupdate();
+        /* (a curve that takes longer than its turn to draw moves the next one on, not two at once) */
         due += ms[speed];
+        if((int)(cg_ms() - due) > 0) due = cg_ms() + 1;
+        if(wait_until(due)) return;
         k += way;
         if(k < 0 || k >= n) {
             k -= way;
             way = -way;
-            if(++trips == 20 && !set_v[SI_LOOP]) { wait_until(due); return; }
+            if(++trips == 20 && !set_v[SI_LOOP]) return;
         }
     }
 }
@@ -402,10 +404,9 @@ static void execute(void)
     if(!(st >= 0)) popup_message("Invalid Setting", NULL, under);
     else if(st + 1e-9 >= (os_extras ? MAX_STEPS : OS_STEPS) || !(page = malloc(PAGE))) popup_message("Memory ERROR", NULL, under);
     else {
-        value_t was = ev_vars[var];
         steps = (int)(st + 1e-9) + 1;
         play();
-        ev_vars[var] = was;
+        vars_set_alpha_d(var, vars_alpha_d(var));       /* (measured: A keeps the last value shown) */
         fnmem_forget();
         free(page);
         page = NULL;
@@ -442,7 +443,7 @@ static void setup_tab(void)
 }
 
 #define DY_STATE 1
-void dyna_pack(void)
+static void dyna_pack(void)
 {
     vpack_t w;
     vp_begin(&w, DY_STATE);
@@ -451,6 +452,8 @@ void dyna_pack(void)
     for(int i = 0; i < 4; i++) vp_u8(&w, gt_sel[1] >> (8 * i) & 255);
     vp_end(&w, VA_APP_DYNA);
 }
+static bool used;                       /* there is a record, or the app has been open */
+void dyna_touch(void) { if(used) dyna_pack(); }
 void dyna_load(void)
 {
     static bool done;
@@ -464,6 +467,7 @@ void dyna_load(void)
     uint32_t m = 0;
     for(int i = 0; i < 4; i++) m |= (uint32_t)vr_u8(&r) << (8 * i);
     if(!ok || !vr_done(&r)) return;
+    used = true;
     gt_dyna_tab = t; var = v; speed = s; gt_sel[1] = m;
     memcpy(range, g, sizeof range);
 }
@@ -477,6 +481,7 @@ os_next_t dyna_run(void)
     if(!conic_open()) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
     gt_dyna_load();
     vars_app_hook(dyna_pack);
+    used = true;
     sel = 0;
     while(!conic_go_home) {
         if(gt_dyna_tab) setup_tab();

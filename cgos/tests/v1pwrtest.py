@@ -26,7 +26,7 @@ third choice, Casio (TODO.md, Sayer 15 Dec: "Hand over to the OS's own off scree
            in time, black last), the old panel's window put back, then PowerOff(0)
 6. src     the wiring: main.c syncs the file at start, the setting syncs it, keywait.c's Casio
     python3 tests/v1pwrtest.py [-v] [--previews]   --previews: PNGs in shots/v1pwr/"""
-import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util
+import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util, zlib
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -116,7 +116,7 @@ else:
 # 2. build ------------------------------------------------------------------------------------
 TC = os.environ.get('TC', os.path.expanduser('~/dev/cgdoom-cg100/toolchain/bin/sh-elf-'))
 src = open('../src/offhook_bin.c').read()
-payload = bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_bin['):]))
+payload = zlib.decompress(bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_z['):])))
 plen = int(re.search(r'offhook_len = (\d+);', src).group(1))
 pentry = int(re.search(r'offhook_entry = (\d+);', src).group(1))
 pneed = int(re.search(r'offhook_need = (\d+);', src).group(1))

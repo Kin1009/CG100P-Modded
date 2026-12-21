@@ -14,7 +14,7 @@
      +16 the entry: u16 id 1 (power-off), u16 flags 0, u32 offset 48, u32 size,
          u32 link 0x8C000000, u32 entry (link + offhook_entry), u32 FNV-1a 32
          of the payload, 8 bytes 0
-     +48 the payload (offhook_bin, its mode word at +8 set: 1 the picture, 0
+     +48 the payload (offhook_z unpacked, its mode word at +8 set: 1 the picture, 0
          black)
 
    V1HOOKS: the image's table also has id 2 (start: cu-loader's start hook, at
@@ -35,6 +35,7 @@
 #include "oshook.h"
 #include "os.h"
 #include "settings.h"
+#include "inflate.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -59,7 +60,7 @@ int oshook_size(int mode, bool start)
     return n ? 16 + 32 * n + (mode >= 0 ? (int)offhook_len : 0) : 0;
 }
 
-void oshook_build(uint8_t *buf, int mode, bool start)
+bool oshook_build(uint8_t *buf, int mode, bool start)
 {
     int n = entries(mode, start), pay = 16 + 32 * n;
     memset(buf, 0, pay);
@@ -74,7 +75,7 @@ void oshook_build(uint8_t *buf, int mode, bool start)
         put32(e + 8, offhook_len);
         put32(e + 12, 0x8C000000);
         put32(e + 16, 0x8C000000 + offhook_entry);
-        memcpy(buf + pay, offhook_bin, offhook_len);
+        if(zinflate(buf + pay, offhook_len, offhook_z, offhook_zlen) != (int)offhook_len) return false;
         put32(buf + pay + 8, mode);
         uint32_t h = 0x811C9DC5;
         for(uint32_t i = 0; i < offhook_len; i++) h = (h ^ buf[pay + i]) * 0x01000193;
@@ -82,6 +83,7 @@ void oshook_build(uint8_t *buf, int mode, bool start)
         e += 32;
     }
     if(start) put16(e, 2);
+    return true;
 }
 
 #ifdef M2_HOST
@@ -146,7 +148,10 @@ void oshook_sync(void)
     int n = file_read(HOOK_FILE, got, want ? cmp : (int)sizeof got);
     uint8_t *buf = want ? malloc(size) : NULL;
     if(want && !buf) return;
-    if(want) oshook_build(buf, mode, start);
+    if(want && !oshook_build(buf, mode, start)) {     /* a half-made payload is never written */
+        free(buf);
+        return;
+    }
     bool same = want ? n == cmp && !memcmp(got, buf, cmp) : n < 0;
     if(!same) {
         bool usb = cg_remote_connected();
