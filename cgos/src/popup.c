@@ -1115,6 +1115,7 @@ static char const *fn_label, *fn_title;
 static char fn_name[24];
 static void (*fn_behind)(void);
 char const *popup_filename_foot;    /* V110GEOM: os.h */
+bool popup_filename_empty;          /* V101GEOM3: EXE with nothing typed is taken (Geometry's label: none) */
 static int fn_x = FN_X;
 static void fn_panel(char const *title, char const *label, char const *name, int dy)
 {
@@ -1151,7 +1152,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
        taller panel: the title over a dotted rule at 108, the label at 115, the name on row 144 */
     char const *title = popup_filename_title;
     int dy = popup_filename_foot ? -24 : title ? 24 : 0;
-    fn_x = popup_filename_foot ? 54 : FN_X;
+    fn_x = popup_filename_foot ? popup_filename_empty ? 72 : 54 : FN_X;     /* (cgemu: a label's line starts further in than a text's) */
     enum { M_NONE, M_ALPHA, M_LOCK };
     int mode = M_LOCK, pos = 0;
     bool shift = false, ok = false;
@@ -1175,7 +1176,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_HOME) break;
-        if((k == K_EXE || k == K_OK) && n) {
+        if((k == K_EXE || k == K_OK) && (n || popup_filename_empty)) {
             popup_fn_icon = mi; ok = true;
             fn_label = label; fn_title = title; fn_behind = behind;
             snprintf(fn_name, sizeof fn_name, "%s", name);
