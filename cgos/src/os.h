@@ -217,7 +217,7 @@ void popup_message3(char const *l1, char const *l2, char const *l3, void (*behin
 struct expr;
 /* The list popups' colour swatches: a label "\x03<n>Name" draws swatch n */
 #define POPUP_COLOURS 7
-extern uint16_t const popup_colours[POPUP_COLOURS];
+extern uint16_t popup_colours[POPUP_COLOURS];  /* (V110FILES: Graph Colours sets them, theme_graph_colours) */
 /* The swatch and the settings switch are also used on app screens: x, y are
    frame coordinates. Everything else here that takes x, y (popup_frame,
    popup_row, popup_badge, popup_art) works in the popup's own, centred ones. */
@@ -261,6 +261,7 @@ void popup_draw(char const *title, popitem_t const *items, int n, int sel, void 
 void popup_draw_top(char const *title, popitem_t const *items, int n, int sel, int top, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */
 extern void (*popup_art)(int i, int y, bool sel);
+extern bool popup_art_rule;     /* V110FILES: popup_art only draws a rule (Large Text may use the whole row) */
 /* For popups with their own rows (Distribution's Tail list) */
 void popup_frame(int y, int h);
 void popup_row(int y, bool sel, bool dotted, bool checked);

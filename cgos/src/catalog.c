@@ -1193,6 +1193,12 @@ static cat_screen_t const screens[] = {
        last, so no row before it moves. Not "region" or "shaded" (Area's: "area of the shaded region") */
     { "Circle, Inequality  Function tab", "circle circles ellipse implicit relation inequality inequalities", SC_SAY, 0, 0,
       "Graph&Table, Function tab: type", "x\xe5\xc2+y\xe5\xc2=9, = SHIFT (, < CATALOG" },
+    /* V110FILES: tables both ways: saved as CSV into My files (the computer's installer copies them over), opened again.
+       Last: every entry before keeps its id (opt1test's lists are main's with these two taken out) */
+    { "Save as CSV  My files", "csv save export file files computer laptop pc excel copy transfer usb", SC_SAY, 0, 0,
+      "Lists, matrices, sheets, tables:", "TOOLS > CSV > Save As > My files" },
+    { "Open a CSV  My files", "csv open load import file files computer", SC_SAY, 0, 0,
+      "Database > My files opens it;", "TOOLS > CSV > Load reads it in" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */

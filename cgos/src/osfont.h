@@ -12,6 +12,7 @@ typedef enum {
     OSF_SERIF,    /* small serif bold, 11 rows */
     OSF_NARROW,   /* condensed, 16 rows */
     OSF_MATH,     /* Calculate's input and results: fixed 18 px advance, 24 rows */
+    OSF_LARGE,    /* V110FILES: Large Text: the maths font's letters set close (each its own width + 2), 24 rows */
 } osfont_t;
 
 /* The fonts and strings above are read at their OS 02.20 addresses. OS 02.00

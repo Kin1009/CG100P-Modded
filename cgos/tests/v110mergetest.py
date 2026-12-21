@@ -5,8 +5,10 @@
              kind of stream, every packed image, and broken streams never write past the buffer
 2. source    packed images inflate without the Adler-32 pass (zinflate_packed), the OS's photos keep it;
              mkpacked's zlib images; run.sh's suite timeout; v101tlbtest's emulator runs side by side
-3. together  HOME's search (v110search) with v110daily's HOME, Recent and Clipboard, and v110files' settings and
-             My files rows (sim, + on)
+3. together  HOME's search (v110search) with v110daily's HOME, Recent and Clipboard (sim, + on)
+4. files     v110files' search rows and settings with the rest: CSV and COLOUR found from HOME, Large Text in
+             v110daily's popups, Colour-blind Safe in main's implicit graphs, sliders and trace, v110daily's undo
+             on an implicit row (sim, + on)
     python3 tests/v110mergetest.py [-v]"""
 import os, re, subprocess, sys, tempfile, zlib, random
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,8 +50,9 @@ for m in re.finditer(r'static uint8_t const (lz_\w+)\[\d*\] = \{([^}]*)\}', pa):
     if b and b[0] & 0x80:
         clen, rlen = int.from_bytes(b[:4], 'big') & 0x7fffffff, int.from_bytes(b[4:8], 'big')
         packed.append((m.group(1)[3:], zlib.decompress(b[8:8 + clen]), b[8:8 + clen], rlen))
-check('inflate: the packed images kept as zlib are home_sel, stat_tabs and eq_tabs (%s)' % [p[0] for p in packed],
-      sorted(p[0] for p in packed) == ['eq_tabs', 'home_sel', 'stat_tabs'] and all(len(p[1]) == p[3] for p in packed))
+ZSET = ['dist_poptail', 'dist_tail', 'eq_tabs', 'home_sel', 'mem_icons', 'ps_tabs', 'recur_tabs', 'sheet_tabs', 'stat_tabs']
+check('inflate: the packed images kept as zlib are the nine of mkpacked.py\'s ZLIB (%s)' % sorted(p[0] for p in packed),
+      sorted(p[0] for p in packed) == ZSET and all(len(p[1]) == p[3] for p in packed))
 for name, raw, z, rlen in packed: streams.append((raw, z))
 with tempfile.TemporaryDirectory() as td:
     bin_ = os.path.join(td, 'streams.bin')
@@ -101,7 +104,7 @@ int main(int argc, char **argv)
     o = out.stdout + out.stderr if out else r.stderr[-400:]
 m = re.search(r'streams (\d+) good (\d+) packed (\d+) broken (\d+) over (\d+) wrongb (\d+)', o)
 g = [int(x) for x in m.groups()] if m else []
-check('inflate: zinflate gives zlib\'s bytes for %s streams (stored, fixed, dynamic, RLE, Huffman-only; the 3 packed images)'
+check('inflate: zinflate gives zlib\'s bytes for %s streams (stored, fixed, dynamic, RLE, Huffman-only; the packed images)'
       % (g[0] if g else '?'), g and g[1] == g[0] == len(streams), o)
 check('inflate: zinflate_packed (no Adler-32) gives the same bytes', g and g[2] == g[0], o)
 check('inflate: %s broken streams (a bit flipped, cut short, a buffer one byte short): nothing written past the buffer, '
@@ -115,8 +118,9 @@ check('source: inflate.c looks up codes of up to FASTB (9) bits in one step, lon
 check('source: packed_assets.c inflates with zinflate_packed, the Periodic Table\'s photos with zinflate (Adler-32 checked)',
       'zinflate_packed(d + at' in pa and 'zinflate(photo' in read('cgos', 'src', 'dbtable.c')
       and 'if(!check) return n;' in inf)
-check('source: mkpacked.py makes those three zlib (and calls zinflate_packed)',
-      "ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs'}" in read('cgos', 'tools', 'mkpacked.py') and 'zinflate_packed' in read('cgos', 'tools', 'mkpacked.py'))
+check('source: mkpacked.py makes those zlib (and calls zinflate_packed)',
+      "ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'recur_tabs', 'dist_tail', 'dist_poptail'}"
+      in read('cgos', 'tools', 'mkpacked.py') and 'zinflate_packed' in read('cgos', 'tools', 'mkpacked.py'))
 rs = read('cgos', 'tests', 'run.sh')
 check('source: run.sh gives each suite 1800 s (SUITE_TIMEOUT)', 'timeout ${SUITE_TIMEOUT:-1800} python3' in rs)
 tl = read('cgos', 'tests', 'v101tlbtest.py')
@@ -172,6 +176,52 @@ check('... a key closes them, the setup is ready', has(t, 'Normal') and not has(
 for w, row in (('undo', 'Undo, Redo'), ('recent', 'Recent Apps'), ('clipboard', 'Copy an Answer')):
     t = last(run('CATALOG ' + word(w)))
     check('HOME\'s search %s finds v110daily\'s %s first' % (w.upper(), row), len(t) > 1 and t[1].startswith(row), t)
+
+#--- 4. v110files with the rest (sim, + on) -----------------------------------------------------------------
+def run2(keys, env=None, app='os'):
+    e = dict(os.environ, SIM_APP=app, SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_RAD='1')
+    for k in ('SIM_VANILLA', 'SIM_LOWER', 'SIM_THEME', 'SIM_FULL', 'SIM_STORE', 'SIM_GRAPHCOL', 'SIM_LARGE'): e.pop(k, None)
+    if env: e.update(env)
+    p = subprocess.run([SIM] + keys.split(), env=e, capture_output=True, timeout=300)
+    return p.stdout, p.stderr.decode('latin1')
+def ys(log, s):
+    i = log.rfind('\nKEY ')
+    return [int(l.split(' ', 3)[2]) for l in log[i:].split('\n') if l.startswith('TEXT ') and l.split(' ', 3)[3:] == [s]]
+t = last(run('CATALOG ' + word('csv')))
+check('HOME\'s search CSV: v110files\' Save as CSV and Open a CSV first', t[1:3] == ['Save as CSV  My files', 'Open a CSV  My files'], t)
+t = last(run('CATALOG ' + word('csv') + ' EXE'))
+check('... EXE: its card says where, whole (TOOLS > CSV > Save As > My files)', has(t, 'TOOLS > CSV > Save As > My files'), t)
+t = last(run('CATALOG ' + word('colour') + ' EXE'))
+check('HOME\'s search COLOUR, EXE: System > CG100+ with Question on HOME and the Accessibility rows together',
+      'Question on HOME' in t and t[-3:] == ['Accessibility', 'Large Text', 'Colour-blind Safe'], t)
+for name, keys in (('Clipboard (Copy)', (BD + ' SHIFT 0', 'Copy')), ('Recent (Distribution)', (BD + ' HOME HOME', 'Distribution'))):
+    _, a = run2(keys[0]); _, b = run2(keys[0], {'SIM_LARGE': '1'})
+    ya, yb = ys(a, keys[1]), ys(b, keys[1])
+    check('Large Text: v110daily\'s %s rows 3 px higher in the larger letters' % name, ya and yb and yb[0] == ya[0] - 3, (ya, yb))
+hdr = read('cgos', 'src', 'cb_cols.h')
+cb0 = [int(x, 16) for x in re.findall(r'C8\(0x([0-9A-Fa-f]{6})\)', [l for l in hdr.splitlines() if 'C8(' in l][0])]
+def to565(v): return (((v >> 16) & 255) >> 3) << 11 | (((v >> 8) & 255) >> 2) << 5 | ((v & 255) >> 3)
+def pixels(ppm):
+    m = re.match(rb'P6\s+(\d+)\s+(\d+)\s+255\s', ppm)
+    w, h = int(m.group(1)), int(m.group(2))
+    d = ppm[m.end():m.end() + 3 * w * h]
+    return [((d[i] >> 3) << 11) | ((d[i + 1] >> 2) << 5) | (d[i + 2] >> 3) for i in range(0, len(d), 3)]
+RED, SAFE = 0xf800, to565(cb0[0])
+GX, GY, GEQ = 'XTT', 'ALPHA MINUS', 'SHIFT LPAR'
+CIRC = GX + ' SQUARE PLUS ' + GY + ' SQUARE ' + GEQ + ' 9 EXE'
+GA, GC, GD = 'ALPHA XTT', 'ALPHA SQRT', 'ALPHA POW'
+for name, keys in (('an implicit circle and y=x', CIRC + ' ' + GY + ' ' + GEQ + ' ' + GX + ' EXE NEXTTAB OK'),
+                   ('Modify\'s sliders', GA + ' LPAR XTT PLUS ' + GC + ' RPAR SQUARE PLUS ' + GD + ' EXE XTT EXE NEXTTAB OK TOOLS 4'),
+                   ('Trace on y2', 'XTT EXE XTT SQUARE EXE NEXTTAB OK TOOLS 1 DOWN')):
+    p0 = pixels(run2(keys, app='gt')[0]); p1 = pixels(run2(keys, {'SIM_GRAPHCOL': '1'}, app='gt')[0])
+    n0, n1, s1 = sum(c == RED for c in p0), sum(c == RED for c in p1), sum(c == SAFE for c in p1)
+    check('Colour-blind Safe with %s: y2 in the safe set\'s first colour, not Casio\'s red' % name, n0 > 20 and n1 == 0 and s1 == n0, (n0, n1, s1))
+a, _ = run2('5 ' + CIRC)
+b, _ = run2('5 ' + CIRC + ' ' + GY + ' ' + GEQ + ' ' + GX + ' SQUARE EXE SHIFT BACK')
+check('v110daily\'s undo in Graph&Table: SHIFT BACK takes back an implicit row (y=x^2 under a circle)', a == b)
+c, _ = run2('5 ' + CIRC + ' SHIFT BACK SHIFT OK NEXTTAB OK')
+d, _ = run2('5 ' + CIRC + ' NEXTTAB OK')
+check('... the circle undone and redone draws the same graph', c == d)
 
 print('v110mergetest: passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

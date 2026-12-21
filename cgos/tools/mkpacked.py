@@ -13,8 +13,10 @@ from PIL import Image
 # assets_unpack inflates it with inflate.c's zinflate). HOME's lit cells: 28,867 B of LZ, 7,733 B of zlib,
 # about 20 ms more at a cold start (never at power-on, which resumes in RAM). It made room in the 2 MiB.
 # V110IMPLICIT: Statistics' and Equation's tab bars the same way (9,195 + 6,291 B of LZ, 1,827 + 1,596 of zlib).
-# V110MERGE: home_sel brought into the v110search merge (v110search alone went 7,036 B past 2 MiB).
-ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs'}
+# V110MERGE: home_sel brought into the v110search merge (v110search alone went 7,036 B past 2 MiB); with v110files
+# the build was 1,144 B past again: the six that save the most for their size (57 KB raw, 9.5 KB saved; the
+# decoder is about as fast as LZ per byte since V110MERGE, so the start costs about the same).
+ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'recur_tabs', 'dist_tail', 'dist_poptail'}
 
 NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'statusbar_home', 'calc_status', 'calc_tabs', 'mod_shift', 'mod_alpha', 'mod_alock',

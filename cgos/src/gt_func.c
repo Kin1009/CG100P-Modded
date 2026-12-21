@@ -145,6 +145,7 @@ static void row_box(int i, int L, int bot, bool s)
         /* blue, red and green boxes are cut from the OS; another colour
            is the blue one recoloured (measured on magenta) */
         int ci = gt_fn[i].colour, k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
+        if(theme_graph_cb()) k = 0;     /* V110FILES: Colour-blind Safe: every box the blue one recoloured */
         dimage(FR_X + 4, FR_Y + L + 1, styles[k]);
         if(k == 0 && ci != 1)
             for(int r = L + 1; r < L + 23 && r < FR_H; r++)

@@ -106,6 +106,11 @@ typedef struct {
     int rows, cols;                     /* rows: with the headings */
     bool cut;                           /* more rows or columns than shown */
     char sep;
+    bool head;                          /* V110FILES: row 0 is the headings (false: a file Casio's CSV
+                                           Save As wrote, numbers from its first line: the viewer heads
+                                           its columns A, B, C ...) */
+    bool dcomma;                        /* V110FILES: ';' between cells, so "2,5" is 2.5 (Casio's CSV
+                                           Format: Semi-Colon, Decimal Separator Comma) */
     int32_t *row;                       /* offset of each row's first byte */
 } cudb_csv_t;
 /* scan b (n bytes): rows and columns; t->row malloc'd (cudb_csv_free) */
@@ -115,6 +120,8 @@ void cudb_csv_free(cudb_csv_t *t);
 int cudb_csv_cell(char const *b, int n, cudb_csv_t const *t, int r, int c, char *out, int size);
 /* a cell is a number as Statistics takes it */
 bool cudb_number(char const *s, double *v);
+/* V110FILES: ... in table t (a decimal comma read as the point when t's cells are split by ';') */
+bool cudb_cell_number(cudb_csv_t const *t, char const *s, double *v);
 
 //--- pictures (.CUI) --------------------------------------------------------------
 

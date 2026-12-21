@@ -1096,8 +1096,10 @@ static void rule_above(int i, int y, bool s)
 static int calc_popup_at(char const *title, popitem_t const *items, int n, int sel)
 {
     popup_art = rule_above;
+    popup_art_rule = true;          /* V110FILES: (only a rule: Large Text has the whole row) */
     int r = popup_list(title, items, n, sel, draw_behind);
     popup_art = NULL;
+    popup_art_rule = false;
     return r;
 }
 static int calc_popup(char const *title, popitem_t const *items, int n) { return calc_popup_at(title, items, n, 0); }
