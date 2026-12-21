@@ -254,7 +254,29 @@ void gt_zoom_factors(void (*under)(void));     /* APPS1: Tools > Zoom > Zoom In/
 extern double gt_zfx, gt_zfy;
 extern bool gt_dim_hit;        /* APPS1: set while drawing a row with lists of different lengths */
 extern int gt_select_held;      /* APPS1: the row whose Select the open Tools popup may flip, */
+extern uint8_t gt_colour_was;   /* V110DYNA: its colour too (measured) */
 extern bool gt_select_was;      /* and how the list behind shows it */
+
+/* V110DYNA: Dyna Graph (dyna.c) uses the Function tab as its own (gt_dyna: its header, one Confirm button, its
+   Select switches: gt_sel[1], kept apart from Graph&Table's gt_sel[0], a bit a row) */
+extern bool gt_dyna;
+#define DYNA_LETTERS (~(1u << 19 | 1u << 23 | 1u << 24) & 0x3ffffff)       /* every letter but T, X and Y (measured) */
+extern uint32_t gt_sel[2];
+extern int gt_dyna_tab;             /* 0 Function, 1 Setup: where the app opens (Graph&Table puts it back to 0: measured) */
+bool gt_dyna_can(int i);            /* a row the app can draw: y=, r=, Param (and with the extras an equation) */
+void gt_dyna_load(void);            /* gt_fn and its switches, for the Setup tab */
+bool gt_dyna_func(void);            /* the Function tab's keys; true: on to Setup, false: HOME */
+void gt_dyna_leave(void);
+void dyna_load(void);               /* dyna.c: the app's record, read once */
+void dyna_touch(void);              /* Graph&Table changed its switches */
+void dyna_settings(void (*behind)(void));
+/* gt_graph.c: row i's curve with the letters as they are now, over what is drawn; a View Window list as it was left */
+void gt_curve_now(int i, int colour, int style);
+void gt_behind_form(void);
+extern void (*gt_under_draw)(void); /* drawn under the grid and the axes */
+void dyna_status(void);
+uint32_t gt_letter_set(int i);      /* gt_sketch.c: the letters A-Z in row i */
+void gt_letter_swap(expr_t *e, int from, int to);
 
 /* KEYS1 (gt_graph.c): SHIFT . on the Graph tab draws the clipboard's f(x) or y=f(x) over the
    graphs (false: not one); gt_paste_clear when the tab is left */

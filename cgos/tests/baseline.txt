@@ -108,7 +108,7 @@ v1hwtest 69 69
 onbtest 174 174
 v1insttest 28 28
 noexamtest 7 7
-v101apptest 89 89
+v101apptest 90 90
 v101listtest 45 45
 v101boottest 14 14
 v101settest 96 96
@@ -143,3 +143,4 @@ v110linktest 31 31
 v110idletest 54 54
 v110ontest 25 25
 v110fixtest 81 81
+v1dynatest 422 429
