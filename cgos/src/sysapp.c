@@ -1057,6 +1057,16 @@ static void cg_rows_build(int item)
     for(int i = 0; i < cg_n; i++) if(cg_lit(i) && cg_rows[i]->item == item) cg_sel = i;
 }
 
+/* V103POWER: Start in CG100+ can't work on this calculator: says why and what to do
+   (true), over behind; false when it can */
+bool sys_start_no(void (*behind)(void))
+{
+    int why = oshook_start_no();
+    if(why == 1) popup_message("This OS can't start CG100+:", "flash it with Casio Unlocked", behind);
+    else if(why == 2) popup_message("This loader can't start CG100+:", "Add apps with Casio Unlocked", behind);
+    return why != 0;
+}
+
 /* item: the setting to light first (SI_*, CG_FULL; anything else: Level) */
 static os_next_t cg_page(int item)
 {
@@ -1080,6 +1090,8 @@ static os_next_t cg_page(int item)
         if(r->kind == CK_THEME) { if(!theme_page()) return GO_HOME; continue; }
         if(r->kind == CK_FULL || r->kind == CK_TOG) {
             if(k == K_RIGHT) continue;                       /* (a switch: OK, as Full Screen's was) */
+            if(r->kind == CK_TOG && r->item == SI_BOOTSTART && set_v[SI_BOOTSTART] != 1 && sys_start_no(draw_cg))
+                continue;                                    /* V103POWER: it stays Off */
             if(r->kind == CK_FULL) os_full_screen = !os_full_screen;
             else set_v[r->item] = set_v[r->item] != 1;
             calc_save_settings();

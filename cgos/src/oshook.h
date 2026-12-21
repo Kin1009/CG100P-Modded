@@ -21,6 +21,12 @@ int oshook_present(void);
    when the image has the hook. At start and when the setting changes. */
 void oshook_sync(void);
 
+/* V103POWER: why Start in CG100+ can't work here: 0 it can, 1 the OS image has
+   no start hook (id 2), 2 the loader is older than it (the simulator: SIM_NOSTART=1
+   or 2). System > CG100+ and the welcome tour say so (sys_start_no, sysapp.c)
+   instead of a switch that does nothing; it stays Off. */
+int oshook_start_no(void);
+
 /* the file's bytes for a mode (1 the picture, 0 black, 2 nothing drawn: the OS's own off message,
    -1 no power-off entry; V101FIX: | 0x100: ON restarts the OS, into CG100+)
    and the start entry into buf (oshook_size() bytes, 0: no file); for the tests too */

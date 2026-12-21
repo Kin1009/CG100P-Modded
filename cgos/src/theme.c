@@ -455,10 +455,15 @@ void theme_dirty(int y0, int y1)
 
 void theme_set(int t)
 {
+    int was = theme_cur;
     theme_cur = t >= 0 && t < theme_count ? t : 0;
     /* V101FIX: back to Light (sent as VRAM is), no tag of the theme before is left in VRAM
-       (a row a screen draws again only in part, as HOME's cells, would keep them) */
-    if(!theme_cur)
+       (a row a screen draws again only in part, as HOME's cells, would keep them).
+       V103POWER: only when the theme before was not Light: tags are made only by
+       theme_present, which Light never runs (__wrap_dupdate). At every start
+       calc_load_settings set Light twice, and each pass over the 88,704 pixels was
+       40 ms of the start (cgemu) */
+    if(!theme_cur && was)
         for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
     cache_clear();
     dcache_clear();

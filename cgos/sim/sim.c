@@ -377,6 +377,13 @@ int os_off_ms(void) { return sim_off >= 0 ? sim_off : (getenv("SIM_OFF_S") ? ato
 void os_set_dim_ms(int ms) { sim_dim = ms; }
 void os_set_off_ms(int ms) { sim_off = ms; }
 void os_hw_dim(bool dim) { if(pauselog) fprintf(stderr, "%s at %u\n", dim ? "DIM" : "UNDIM", sim_now); }
+/* V103POWER: the backlight dark (keywait.c, before the save and the OS's off): logged only
+   (SIM_FRAMELOG "BACKLIGHT dark", SIM_PAUSELOG "DARK at"); v103powertest checks the order */
+void os_hw_dark(void)
+{
+    if(getenv("SIM_FRAMELOG")) fprintf(stderr, "BACKLIGHT dark\n");
+    if(pauselog) fprintf(stderr, "DARK at %u\n", sim_now);
+}
 bool os_full_screen;
 int os_backlight;
 void os_present(void) { dupdate(); }

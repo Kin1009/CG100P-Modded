@@ -128,3 +128,4 @@ v103theme2test 431 431
 v110tracetest 159 159
 v110slidertest 90 90
 v110implicittest 80 80
+v103powertest 42 42

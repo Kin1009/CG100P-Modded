@@ -25,6 +25,7 @@
 bool cg_init(void);
 /* BOOT1: the loader started this add-in at power-on (its info list, tag 0x20) */
 bool cg_power_on_start(void);
+uint32_t cg_load_tag(uint32_t tag);     /* V103POWER: a loader info tag's value, 0 if absent */
 /* Set true before cg_init() to list each start-up step on screen: if the
    add-in dies while starting, the last line names the step. */
 extern bool cg_trace;
