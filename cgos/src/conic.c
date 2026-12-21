@@ -82,27 +82,25 @@ static void px(int x, int y, uint16_t c)
 static void bar(int x0, int y0, int x1, int y1, uint16_t c) { drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, c); }
 static int put(int x, int y, osfont_t f, uint16_t c, char const *s) { return os_text(FR_X + x, FR_Y + y, f, c, s) - FR_X; }
 
+static bool bit(conic_mask_t const *k, int r, int i) { return art[k->off + r / 8 * k->w + i] >> (r % 8) & 1; }
+
 void conic_mask(int m, int dx, int dy, uint16_t c)
 {
     if(!art) return;
     conic_mask_t const *k = &conic_masks[m];
-    int stride = (k->w + 7) / 8;
-    uint8_t const *b = art + k->off;
     for(int r = 0; r < k->h; r++)
         for(int i = 0; i < k->w; i++)
-            if((b[r * stride + i / 8] >> (7 - i % 8)) & 1) px(k->x + dx + i, k->y + dy + r, c);
+            if(bit(k, r, i)) px(k->x + dx + i, k->y + dy + r, c);
 }
 
 void conic_mask_shadow(int m, int dx, int dy)
 {
     if(!art) return;
     conic_mask_t const *k = &conic_masks[m];
-    int stride = (k->w + 7) / 8;
     for(int r = 0; r < k->h; r++) {
-        uint8_t const *b = art + k->off + r * stride;
         for(int i = 0; i < k->w; i++) {
             int n = 0;
-            while(i + n < k->w && (b[(i + n) / 8] >> (7 - (i + n) % 8)) & 1) n++;
+            while(i + n < k->w && bit(k, r, i + n)) n++;
             if(n < 20) for(int j = 0; j < n; j++) px(k->x + dx + i + j + 1, k->y + dy + r + 1, OS_WHITE);     /* (20: a fraction's line) */
             i += n;
         }
