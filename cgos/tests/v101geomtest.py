@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""V110GEOM: Geometry (HOME badge F) against OS 02.20, every pixel in RGB565.
+"""V110GEOM: Geometry (HOME badge G) against OS 02.20, every pixel in RGB565.
     v101geomtest.py [-v] [word ...]      -v: side-by-side sheets in conform/v101geom
 
 References:

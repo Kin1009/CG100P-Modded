@@ -1,4 +1,4 @@
-/* CG100+ (V110GEOM, 1.1.0): Geometry (HOME badge F), built as CG100+'s other apps are (Prob Sim,
+/* CG100+ (V110GEOM, 1.1.0): Geometry (HOME badge G), built as CG100+'s other apps are (Prob Sim,
    Memory): its own screen, Casio's popups, TOOLS and Settings, its drawing kept in CG100P.VAR.
 
    Measured on OS 02.20 (scrape "Geometry/...", 130 frames; cgemu --os, 21 Dec 2026):
