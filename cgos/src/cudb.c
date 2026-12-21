@@ -231,7 +231,8 @@ static void draw_list(void)
         os_text(pxx(12), pxy(84), OSF_MENU, OS_BLACK, "Put notes, tables and pictures in");
         os_text(pxx(12), pxy(102), OSF_MENU, OS_BLACK, "the \"My files\" folder: connect the");
         os_text(pxx(12), pxy(120), OSF_MENU, OS_BLACK, "cable, choose USB Flash, drag them in.");
-        os_text(pxx(12), pxy(156), OSF_MENU, OS_BLACK, "[OK]: Add files");
+        os_text(pxx(12), pxy(138), OSF_MENU, OS_BLACK, "Tables saved in an app come here too.");   /* V110FILES */
+        os_text(pxx(12), pxy(168), OSF_MENU, OS_BLACK, "[OK]: Add files");     /* (V110FILES: was 156) */
         return;
     }
     if(!nshown) { os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "No title has this."); return; }
@@ -661,6 +662,14 @@ static void cell_text(char const *b, int n, cudb_csv_t const *t, int r, int c, c
     out[i] = 0;
 }
 
+/* V110FILES: a column's heading when the file has none: A, B ... Z, AA ... (as Spreadsheet) */
+static void head_letters(int c, char *s)
+{
+    if(c >= 26) { *s++ = (char)('A' + c / 26 - 1); c %= 26; }
+    *s++ = (char)('A' + c);
+    *s = 0;
+}
+
 static bool send_column(char const *b, int n, cudb_csv_t const *t, int c)
 {
     static char const *const lists[6] = { "List 1", "List 2", "List 3", "List 4", "List 5", "List 6" };
@@ -668,16 +677,17 @@ static bool send_column(char const *b, int n, cudb_csv_t const *t, int c)
     for(int i = 0; i < 6; i++) it[i] = (popitem_t){ lists[i], NULL, 0 };
     int l = popup_list("Send to List", it, 6, 0, NULL);
     if(l < 0) return false;
-    int rows = t->rows - 1;
+    int f = t->head ? 1 : 0;           /* V110FILES: headings or not */
+    int rows = t->rows - f;
     double *v = malloc(sizeof *v * (rows > 0 ? rows : 1));
     if(!v) return false;
     int m = 0;
-    for(int r = 1; r < t->rows; r++) {
+    for(int r = f; r < t->rows; r++) {
         char raw[64];
         cudb_csv_cell(b, n, t, r, c, raw, sizeof raw);
         double x;
         if(!raw[0] && r == t->rows - 1) break;
-        if(!cudb_number(raw, &x)) {
+        if(!cudb_cell_number(t, raw, &x)) {
             char l2[32];
             snprintf(l2, sizeof l2, "in row %d", r + 1);
             say("Not a number", l2);
@@ -706,6 +716,7 @@ static void view_table(cudb_entry_t const *e)
     cudb_csv_t t;
     if(!cudb_csv_scan(b, n, &t)) { free(b); say("File damaged", "no rows"); return; }
     if(whole > CUDB_CSV_MAX) t.cut = true;
+    int f = t.head ? 1 : 0;             /* V110FILES: the first data row (0: no headings in the file) */
     /* column widths from the cells (at most CUDB_CELL characters) */
     int w[CUDB_COLS];
     for(int c = 0; c < t.cols; c++) {
@@ -718,17 +729,17 @@ static void view_table(cudb_entry_t const *e)
             int len = (int)strlen(s);
             if(len + 2 < longest) continue;
             if(len > longest) longest = len;
-            int k = os_text_width(OSF_MENU, s) + 10 + !r;
+            int k = os_text_width(OSF_MENU, s) + 10 + (r < f);
             if(k > w[c]) w[c] = k;
         }
         if(w[c] > CELL_W) w[c] = CELL_W;
     }
-    int cr = 1 < t.rows ? 1 : 0, cc = 0, r0 = 1, c0 = 0;
+    int cr = f < t.rows ? f : 0, cc = 0, r0 = f, c0 = 0;
     int vis = (VIEW_H - 22) / 20;
     while(1) {
         if(cr < r0) r0 = cr;
         if(cr >= r0 + vis) r0 = cr - vis + 1;
-        if(r0 < 1) r0 = 1;
+        if(r0 < f) r0 = f;
         if(cc < c0) c0 = cc;
         while(1) {             /* the lit column on the screen */
             int x = 0;
@@ -745,7 +756,8 @@ static void view_table(cudb_entry_t const *e)
             char s[CUDB_CELL * 2 + 8];
             /* the headings */
             fill(x, TOP, x + w[c] - 1, TOP + 21, LIGHT);
-            cell_text(b, n, &t, 0, c, s, sizeof s);
+            if(f) cell_text(b, n, &t, 0, c, s, sizeof s);
+            else head_letters(c, s);
             text_bold(pxx(x + 4), pxy(TOP + 2), OS_BLACK, s);
             for(int k = 0; k < vis && r0 + k < t.rows; k++) {
                 int r = r0 + k, y = TOP + 22 + 20 * k;
@@ -755,25 +767,25 @@ static void view_table(cudb_entry_t const *e)
                 for(int m = (int)strlen(s); m > 0 && os_text_width(OSF_MENU, s) > w[c] - 8; ) s[--m] = 0;   /* (never over the next column) */
                 double v;
                 int tx = x + 4;
-                if(cudb_number(s, &v)) tx = x + w[c] - 6 - os_text_width(OSF_MENU, s);
+                if(cudb_cell_number(&t, s, &v)) tx = x + w[c] - 6 - os_text_width(OSF_MENU, s);
                 os_text(pxx(tx), pxy(y + 1), OSF_MENU, lit ? OS_WHITE : OS_BLACK, s);
             }
             x += w[c];
             fill(x - 1, TOP, x - 1, FR_H - 1, LIGHT);
         }
         fill(0, TOP + 21, VIEW_W - 1, TOP + 21, GREY);
-        if(t.rows - 1 > vis) scrollbar(t.rows - 1, r0 - 1, vis, TOP + 24, VIEW_H - 26);
+        if(t.rows - f > vis) scrollbar(t.rows - f, r0 - f, vis, TOP + 24, VIEW_H - 26);
         dupdate();
         int k = view_key();
         if(k == K_HOME || k == K_BACK || k == K_AC) break;
         if(k == K_DOWN && cr < t.rows - 1) cr++;
-        if(k == K_UP && cr > 1) cr--;
+        if(k == K_UP && cr > f) cr--;
         if(k == K_RIGHT && cc < t.cols - 1) cc++;
         if(k == K_LEFT && cc > 0) cc--;
         if(k == K_PGDOWN) { cr += vis; if(cr > t.rows - 1) cr = t.rows - 1; }
-        if(k == K_PGUP) { cr -= vis; if(cr < 1) cr = 1; }
-        if(cr < 1 && t.rows > 1) cr = 1;
-        if(k == K_TOOLS && t.rows > 1) {
+        if(k == K_PGUP) { cr -= vis; if(cr < f) cr = f; }
+        if(cr < f && t.rows > f) cr = f;
+        if(k == K_TOOLS && t.rows > f) {
             popitem_t it[1] = { { "Send to List", NULL, 0 } };
             if(popup_list("Tools", it, 1, 0, NULL) == 0) send_column(b, n, &t, cc);
         }

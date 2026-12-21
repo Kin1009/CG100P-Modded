@@ -1183,6 +1183,12 @@ static cat_screen_t const screens[] = {
        the tool for a question's two graphs */
     { "Sliders  Modify", "slider sliders modify animate", SC_SAY, 0, 0,
       "Graph&Table, Graph tab: TOOLS >", "Modify (a, b, c in y=)" },
+    /* V110FILES: tables both ways: saved as CSV into My files (the computer's installer copies them over), opened again.
+       Last: every entry before keeps its id (opt1test's lists are main's with these two taken out) */
+    { "Save as CSV  My files", "csv save export file files computer laptop pc excel copy transfer usb", SC_SAY, 0, 0,
+      "Lists, matrices, sheets, tables:", "TOOLS > CSV > Save As > My files" },
+    { "Open a CSV  My files", "csv open load import file files computer", SC_SAY, 0, 0,
+      "Database > My files opens it;", "TOOLS > CSV > Load reads it in" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */

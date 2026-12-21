@@ -329,11 +329,17 @@ bool cudb_csv_scan(char const *b, int n, cudb_csv_t *t)
     if(n > CUDB_CSV_MAX) { n = CUDB_CSV_MAX; t->cut = true; }
     int at = 0;
     if(n >= 3 && !memcmp(b, "\xef\xbb\xbf", 3)) at = 3;
-    /* the separator: ',' unless the first line has ';' and no ',' */
+    /* the separator: ',' unless the first line has ';' and no ',' (V110FILES: or only commas
+       between digits, a decimal comma: Casio's CSV Format Semi-Colon with Decimal Separator Comma
+       writes "1;2,5") */
     int s, e;
     line_at(b, n, at, &s, &e);
-    bool comma = memchr(b + s, ',', e - s) != NULL, semi = memchr(b + s, ';', e - s) != NULL;
+    bool comma = false, semi = memchr(b + s, ';', e - s) != NULL;
+    for(int i = s; i < e; i++)
+        if(b[i] == ',' && !(i > s && i + 1 < e && b[i - 1] >= '0' && b[i - 1] <= '9' && b[i + 1] >= '0' && b[i + 1] <= '9'))
+            comma = true;
     t->sep = !comma && semi ? ';' : ',';
+    t->dcomma = t->sep == ';';
     t->row = malloc(sizeof *t->row * (CUDB_ROWS + 1));
     if(!t->row) return false;
     while(at < n) {
@@ -356,6 +362,21 @@ bool cudb_csv_scan(char const *b, int n, cudb_csv_t *t)
         at = next;
     }
     if(!t->rows) { cudb_csv_free(t); return false; }
+    /* V110FILES: headings unless every cell of the first row is a number (a file Casio's Save As
+       wrote has none: its first row is data) */
+    t->head = true;
+    if(t->rows > 1 || t->cols) {
+        bool nums = false;
+        for(int c = 0; c < t->cols; c++) {
+            char cell[48];
+            double v;
+            cudb_csv_cell(b, n, t, 0, c, cell, sizeof cell);
+            if(!cell[0]) continue;
+            if(!cudb_cell_number(t, cell, &v)) { nums = false; break; }
+            nums = true;
+        }
+        if(nums) t->head = false;
+    }
     return true;
 }
 
@@ -424,6 +445,16 @@ bool cudb_number(char const *s, double *v)
     if(s[i]) return false;
     *v = neg ? -x : x;
     return true;
+}
+
+bool cudb_cell_number(cudb_csv_t const *t, char const *s, double *v)
+{
+    if(!t->dcomma || !strchr(s, ',')) return cudb_number(s, v);
+    char tmp[64];
+    int i = 0;
+    for(; s[i] && i < 63; i++) tmp[i] = s[i] == ',' ? '.' : s[i];
+    tmp[i] = 0;
+    return cudb_number(tmp, v);
 }
 
 //--- pictures ----------------------------------------------------------------------

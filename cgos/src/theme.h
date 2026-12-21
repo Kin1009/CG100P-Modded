@@ -44,6 +44,9 @@ extern int const theme_count;
 /* the active theme: 0 = Light (Casio's own colours, nothing mapped) */
 extern int theme_cur;
 void theme_set(int t);
+/* V110FILES: Graph Colours (Standard / Colour-blind Safe) as set: after the setting or the theme changes */
+void theme_graph_colours(void);
+bool theme_graph_cb(void);          /* Colour-blind Safe is on */
 /* V103THEME2: palette t's page is darker than its text (the Theme picker lists light themes first) */
 bool theme_dark(int t);
 

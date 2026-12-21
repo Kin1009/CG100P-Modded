@@ -962,6 +962,12 @@ static cgrow_t const cg_all[] = {
     /* V102: last, under its own heading, so every row above keeps its place counted from the top (DOWN in the suites) */
     { "HOME", CK_HEAD, 0 },
     { "Question on HOME", CK_TOG, SI_HOMEQ },
+    /* V110FILES: easier to see, under the heading phones use for it: bigger letters in lists and menus (popup.c),
+       graph colours apart for colour-blind eyes (theme.c; 17 letters: a toggle row's room). Last, as HOME above,
+       so every row keeps its place counted from the top (DOWN in the suites; UP counts gain two) */
+    { "Accessibility", CK_HEAD, 0 },
+    { "Large Text", CK_TOG, SI_LARGETEXT },
+    { "Colour-blind Safe", CK_TOG, SI_GRAPHCOL },
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
 static char const *const level_names[2] = { "Student", "Advanced" };
@@ -1085,6 +1091,7 @@ static os_next_t cg_page(int item)
             calc_save_settings();
             if(r->item == SI_BOOTSTART) settings_files_later();   /* V1HOOKS: and the start hook's entry (V101FIX: written later) */
             if(r->item == SI_LOWER) settings_apply();
+            if(r->item == SI_GRAPHCOL) theme_graph_colours();     /* V110FILES */
             continue;
         }
         if(r->item == SI_OFFANIM) {         /* V1PWR */

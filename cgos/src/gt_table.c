@@ -2,6 +2,7 @@
 #include "gt.h"
 #include "vars.h"
 #include "settings.h"
+#include "csvio.h"
 
 double gt_tstart = 1, gt_tend = 5, gt_tstep = 1;
 double gt_tx[NTABLE];
@@ -333,6 +334,46 @@ static void table_store(void)
     free(p);
 }
 
+/* V110FILES: Tools > CSV > Save As (CG100+'s extras only; the OS's Table has no CSV): the whole table as
+   a file, as Statistics and Matrix save theirs (csvio.c: the folder list with My files lit, File Name,
+   System > CSV Format's separators), every column of the table, x first, under a quoted heading row of
+   letters and numbers only (X Y1 dY1dX ...: what Statistics' Load takes as sub names). A cell the table
+   shows as ERROR is left empty */
+static int csv_f[NCOLS], csv_nf;
+static char csv_head[NCOLS + 1][9];
+static char const *csv_subs[NCOLS + 1];
+static bool csv_cell(int r, int c, double *v)
+{
+    bool ok = true;
+    *v = c ? col_value(csv_f[c - 1], gt_tx[r], &ok) : gt_tx[r];
+    return ok && isfinite(*v);
+}
+static void table_csv(void)
+{
+    if(!gt_ntx) return;
+    csv_nf = table_funcs(csv_f);
+    int ty = csv_nf ? gt_fn[COLROW(csv_f[0])].type : GT_Y;
+    snprintf(csv_head[0], 9, "%s", ty == GT_R ? "theta" : ty == GT_PARAM ? "T" : "X");
+    for(int c = 0; c < csv_nf; c++) {
+        int k = csv_f[c], row = COLROW(k) + 1;
+        char *h = csv_head[c + 1];
+        if(gt_fn[COLROW(k)].type == GT_R) snprintf(h, 9, "r%d", row);
+        else if(gt_fn[COLROW(k)].type == GT_PARAM) snprintf(h, 9, "%ct%d", k & YT ? 'Y' : 'X', row);
+        else if(k & DERIV) snprintf(h, 9, "dY%ddX", row);
+        else snprintf(h, 9, "Y%d", row);
+    }
+    for(int c = 0; c <= csv_nf; c++) csv_subs[c] = csv_head[c];
+    csv_save("TABLE", gt_ntx, csv_nf + 1, csv_cell, csv_subs, gt_draw_table);
+}
+static bool table_csv_menu(void)
+{
+    static popitem_t const cv[1] = { { "Save As", NULL, 0 } };
+    int r = popup_list("Tools > CSV", cv, 1, 0, gt_draw_table);
+    if(r < 0) return false;
+    table_csv();
+    return true;
+}
+
 /* Table > Tools. Returns the tab to be on afterwards. */
 /* GT4: Table with Graph. Measured: Tools gains Switch Active Window (first)
    and, once the graph is drawn, Graph-Link; Switch draws the table's points
@@ -433,6 +474,7 @@ static int split_table_tools(void)
     it[n] = (popitem_t){ "Edit", NULL, 0 }; map[n++] = 5;
     it[n] = (popitem_t){ "Store List", NULL, 0 }; map[n++] = 6;
     it[n] = (popitem_t){ "Delete", NULL, POP_CHEVRON }; map[n++] = 7;
+    if(os_extras) { it[n] = (popitem_t){ "CSV", NULL, POP_CHEVRON }; map[n++] = 8; }   /* V110FILES */
     int t = popup_list("Tools", it, n, 0, gt_draw_table);
     if(t < 0) return -1;
     t = map[t];
@@ -447,9 +489,10 @@ static int split_table_tools(void)
 
 int gt_table_tools(void)
 {
-    static popitem_t const tt[8] = { { "Set Table Domain", NULL, 0 }, { "Graph Points", NULL, 0 },
+    static popitem_t const tt[9] = { { "Set Table Domain", NULL, 0 }, { "Graph Points", NULL, 0 },
         { "Graph Points (Joined)", NULL, 0 }, { "View Window", NULL, 0 }, { "Row", NULL, POP_CHEVRON },
-        { "Edit", NULL, 0 }, { "Store List", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } };
+        { "Edit", NULL, 0 }, { "Store List", NULL, 0 }, { "Delete", NULL, POP_CHEVRON },
+        { "CSV", NULL, POP_CHEVRON } };     /* V110FILES: CSV, extras only */
     int t = 0;
     if(gt_set.with_table) {                 /* GT4 */
         t = split_table_tools();
@@ -458,7 +501,7 @@ int gt_table_tools(void)
         goto picked;
     }
 again:      /* BACK in the Row or Delete list comes back to Tools (measured) */
-    t = popup_list("Tools", tt, 8, t, gt_draw_table);
+    t = popup_list("Tools", tt, 8 + os_extras, t, gt_draw_table);
 picked:
     if(t == 0) table_domain();
     if(t == 1 || t == 2) {
@@ -480,6 +523,10 @@ picked:
         if(r < 0) goto again;
         if(r == 0 && gt_trow < gt_ntx) { memmove(gt_tx + gt_trow, gt_tx + gt_trow + 1, (gt_ntx - gt_trow - 1) * sizeof *gt_tx); gt_ntx--; }
         if(r == 1) gt_ntx = 0;
+    }
+    if(t == 8 && !table_csv_menu()) {
+        if(gt_set.with_table) return 2;
+        goto again;                 /* (BACK in CSV: Tools again, as Row and Delete) */
     }
     table_view();
     return 2;
