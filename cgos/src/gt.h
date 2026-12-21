@@ -197,7 +197,10 @@ void gt_value_text(double v, char *out, int size);
 extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
-void gt_eq_solve(int f, void (*under)(void));   /* gt_func.c (CG100+): an Equation row's exact solutions, with the Working */
+void gt_eq_solve(int f, void (*under)(void));
+/* V110IMPLICIT (gt_func.c): an Equation row's relation item (-1: none), gt_rel_text's index in *rel; set it */
+int gt_eq_rel(expr_t const *e, int *rel);
+void gt_eq_symbol(expr_t *e, int rel);   /* gt_func.c (CG100+): an Equation row's exact solutions, with the Working */
 /* gt_exact.c (CG100+): a Graph Solve point's exact coordinates as text ("" where there is none) */
 void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
 extern void (*gt_exact_slow)(void);   /* PERF2: called (once) just before gt_exact_one starts a slow solve */

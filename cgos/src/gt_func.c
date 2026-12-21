@@ -342,22 +342,44 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     os_tabs(&img_gt_tabs_func);
 }
 
+/* V110IMPLICIT: where an Equation row's relation (=, >, <, >=, <=: SHIFT ( and the Catalog's Symbol list) is,
+   at the top level; -1: none, or two. *rel: gt_rel_text's index */
+static uint16_t const rel_codes[5] = { '=', '>', '<', 0x12, 0x10 };
+int gt_eq_rel(expr_t const *e, int *rel)
+{
+    int at = -1, depth = 0;
+    for(int k = 0; e && k < e->n; k++) {
+        item_t const *it = &e->it[k];
+        if(it->kind != IT_CHAR) continue;
+        if(it->code == '(') depth++;
+        else if(it->code == ')') depth--;
+        else if(depth <= 0)
+            for(int r = 0; r < 5; r++)
+                if(it->code == rel_codes[r]) {
+                    if(at >= 0) return -1;      /* two: leave it (Syntax ERROR) */
+                    at = k;
+                    if(rel) *rel = r;
+                }
+    }
+    return at;
+}
+void gt_eq_symbol(expr_t *e, int rel)
+{
+    int at = gt_eq_rel(e, NULL);
+    if(at >= 0) e->it[at].code = rel_codes[rel];
+}
+
 /* V1GRAPH (+): a y= row typed with an "=", as a question prints its curve. y=2x+1 (or 2x+1=y) keeps the side
    that isn't y; anything else (x^2+y^2=4, (x-2)^2+(y+3)^2=13) becomes an Equation row, which draws it, where
-   Casio's OS says Syntax ERROR. With + off the row stays as typed (Syntax ERROR when drawn, as the OS) */
+   Casio's OS says Syntax ERROR. V110IMPLICIT: the same with <, >, <=, >=: y<2x+1 (or 2x+1>y) is a y< row,
+   x^2+y^2<=9 an Equation row shaded as an inequality. With + off the row stays as typed (Syntax ERROR when
+   drawn, as the OS) */
 static void row_relation(int i)
 {
     func_t *g = &gt_fn[i];
     if(!os_extras || g->type != GT_Y || g->rel || !g->e) return;
     expr_t *e = g->e;
-    int eq = -1, depth = 0;
-    for(int k = 0; k < e->n; k++) {
-        item_t const *it = &e->it[k];
-        if(it->kind != IT_CHAR) continue;
-        if(it->code == '(') depth++;
-        else if(it->code == ')') depth--;
-        else if(it->code == '=' && depth <= 0) { if(eq >= 0) return; eq = k; }    /* two: leave it (Syntax ERROR) */
-    }
+    int rel = 0, eq = gt_eq_rel(e, &rel);
     if(eq <= 0 || eq >= e->n - 1) return;
     char l[160], r[160];
     expr_t *L = m2_copy_range(e, 0, eq), *R = m2_copy_range(e, eq + 1, e->n);
@@ -366,8 +388,9 @@ static void row_relation(int i)
     m2_to_ascii(R, r, sizeof r);
     m2_free(L); m2_free(R);
     if(!strcmp(l, "Y") && !strchr(r, 'Y')) m2_delete_range(e, 0, eq + 1);
-    else if(!strcmp(r, "Y") && !strchr(l, 'Y')) m2_delete_range(e, eq, e->n);
+    else if(!strcmp(r, "Y") && !strchr(l, 'Y')) { m2_delete_range(e, eq, e->n); if(rel) rel = ((rel - 1) ^ 1) + 1; }
     else g->type = GT_EQ;
+    g->rel = rel;
 }
 
 /* The header's Setup menu (emulator, OS 02.20): Type (the type for new

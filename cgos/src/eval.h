@@ -52,6 +52,10 @@ char const *ev_message(int code);
 int ev_error_at(char const *ascii, bool *inner);
 /* The plain value of a line (for graphs and tables); false on any error */
 bool ev_value(char const *ascii, double *out);
+/* V110IMPLICIT: the values of a line over a box of x and Y, by interval arithmetic (eval.c); -1: not a line it
+   can read (use ev_value), 0: no value in the box */
+enum { EV_BOX_OK = 1, EV_BOX_PART = 2, EV_BOX_JUMP = 4 };
+int ev_box(char const *ascii, double x0, double x1, double y0, double y1, double *lo, double *hi);
 extern int ev_value_err;     /* V1GRAPH: why the last ev_value was false (EV_SYNTAX: it can't be read, as Graph's Syntax ERROR) */
 /* v as text with sig significant digits (hand-made: no float printf here) */
 void ev_num_text(double v, int sig, char neg, char *out, int size);

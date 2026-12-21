@@ -107,6 +107,7 @@ static char const *const help_page[] = {
     "Trace stops on roots, turning points, intercepts, crossings and asymptotes as it passes them, and names them.",     /* v110trace */
     "Graph Solve > Key Points labels them all at once, for a sketch.",
     "TOOLS > Modify: a slider for each letter in y= (a, b, c). LEFT/RIGHT move it; the words at the top name the transformation.",     /* v110slider */
+    "Any relation in x and y can be typed in a row: x\xe5\xc2+y\xe5\xc2=9, xy=4, y\xe5\xc2=x\xe5\xc3-x. The = is SHIFT (. With < or > from CATALOG (or TOOLS > Change Symbol) its region is shaded. Trace and Graph Solve go along the curve.",     /* v110implicit */
     "@EQ",
     "#Equation",
     "TOOLS > Formula Solver: Mechanics, Normal Distribution and Pure forms. Fill in what you know, Execute finds the rest.",

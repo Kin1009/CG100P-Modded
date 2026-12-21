@@ -1183,6 +1183,10 @@ static cat_screen_t const screens[] = {
        the tool for a question's two graphs */
     { "Sliders  Modify", "slider sliders modify animate", SC_SAY, 0, 0,
       "Graph&Table, Graph tab: TOOLS >", "Modify (a, b, c in y=)" },
+    /* V110IMPLICIT: a circle, any relation in x and y, an inequality's region: typed whole in a Function tab row;
+       last, so no row before it moves. Not "region" or "shaded" (Area's: "area of the shaded region") */
+    { "Circle, Inequality  Function tab", "circle circles ellipse implicit relation inequality inequalities", SC_SAY, 0, 0,
+      "Graph&Table, Function tab: type", "x\xe5\xc2+y\xe5\xc2=9, = SHIFT (, < CATALOG" },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
