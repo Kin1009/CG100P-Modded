@@ -75,21 +75,21 @@ N = len(PAL)
 FB = [n for n, _ in PAL].index('Femboy')
 P = PAL[FB][1]
 check('Femboy keeps its number (12: a saved Femboy stays Femboy)', FB == 12, FB)
-check('only Femboy has extras', [n for n, p in PAL if p.get('ex')] == ['Femboy'])
+check('only Femboy and Femboy Dark (V103THEME2) have extras', [n for n, p in PAL if p.get('ex')] == ['Femboy', 'Femboy Dark'])
 HEART, CURSOR, G0, G1 = c8(0xFFC8E6), c8(0xD81B67), c8(0xC03A7C), c8(0x8456C0)
 
 #--- 2. The route from HOME -------------------------------------------------------------------------
 
 ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
-# THEME2: the picker, three cards a row: Femboy is the last card (the others in the list's order before it)
-ORDER = [n for n, p in PAL if not p.get('ex')] + [n for n, p in PAL if p.get('ex')]
-DOWNS = ' DOWN' * ((N + 2) // 3)
-DOWNS += ' RIGHT' * ((N - 1) % 3)     # V103THEME: ... and along the last row to its last card (OLED is before it)
+# V103THEME2: the picker is one list (light themes, dark themes, then the palettes with extras): Femboy and
+# Femboy Dark are its last two rows; UP from the first row goes round to the last, UP again to Femboy
+EX = [n for n, p in PAL if p.get('ex')]
+DOWNS = ' UP' * (len(EX) - EX.index('Femboy'))
 rc, ppm, log = run(ROUTE + ' OK' + DOWNS)
 last = re.split(r'KEY [A-Z0-9]+', log)[-1]       # (the last key's frame)
-rows = [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', last) if int(y) > 100]
-check('the Theme picker: Femboy is the last card, after every other theme', rows and rows[-1] == 'Femboy'
-      and rows == ORDER[N - len(rows):], str(rows))
+rows = [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', last) if int(y) >= 50]
+check('the Theme picker: Femboy and Femboy Dark are the last rows, after every other theme', rows[-2:] == ['Femboy', 'Femboy Dark']
+      and EX == ['Femboy', 'Femboy Dark'], str(rows))
 with tempfile.TemporaryDirectory() as st:
     rc, ppm, log = run(ROUTE + ' OK' + DOWNS + ' OK', SIM_STORE=st)
     w, h, f = frame(ppm)
@@ -125,12 +125,12 @@ SCREENS = [     # name, keys from HOME, the extras it must show
     ('Search', 'SHIFT CATALOG', {'rowheart'}),
     ('System Manager', 'TAN', {'rowheart'}),     # V101FIX: the apps by their badges (+ on, HOME's Question cell moves the arrows' way)
     ('CG100+ settings', 'TAN UP OK', {'norowheart'}),   # SET2: where Theme is now (Level's row has a value: no heart, as Settings)
-    ('Theme list', ROUTE + ' OK', {'norowheart'}),               # (the picker: a name too short for one)
-    ('Equation', '2', {'sparkle'}),
+    ('Theme list', ROUTE + ' OK', {'rowheart'}),                 # (V103THEME2: the list: a heart after the lit theme's name)
+    ('Equation', '2', {'nosparkle'}),           # V103THEME2: sparkles only on HOME's tiles
     ('Trig Solve', '2 DOWN DOWN DOWN EXE', set()),
     ('Graph functions', GR, {'norowheart'}),                    # (the row's ... button: no heart in the entry)
     ('Graph', GR + ' NEXTTAB EXE', {'heart', 'gradient'}),
-    ('Distribution', '3', {'sparkle'}),
+    ('Distribution', '3', {'nosparkle'}),
     ('Statistics', '4 1 EXE 2 EXE 3 EXE', set()),
 ]
 
@@ -185,10 +185,10 @@ for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
         xs, ys = [i % w for i in rowh], [i // w for i in rowh]
         check(name + ': a pastel heart on the lit row', len(rowh) == 27 and max(xs) - min(xs) == 6 and max(ys) - min(ys) == 5,
               '%d px' % len(rowh))
-    if 'sparkles' in want:
-        check(name + ': two sparkles on the lit tile', len(lit) == 17 + 9, '%d px' % len(lit))
-    if 'sparkle' in want:
-        check(name + ': sparkles on the tall lit row', len(lit) in (17, 9, 26), '%d px' % len(lit))
+    if 'sparkles' in want:      # V103THEME2: soft: pastel arms (the heart's colour) round a white core
+        check(name + ': two sparkles on the lit tile', len(lit) == 5 + 1 and len(rowh) == 12 + 8, '%d + %d px' % (len(lit), len(rowh)))
+    if 'nosparkle' in want:
+        check(name + ': no sparkles on a tall list row (only on HOME tiles)', not lit and not rowh, '%d px' % len(lit + rowh))
     cur = [i for i in page if s[i] == CURSOR]
     if 'cursor' in want:
         xs = [i % w for i in cur]
@@ -198,7 +198,7 @@ for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
         check(name + ': the cursor blinks off (no heart)', not cur, '%d px' % len(cur))
     if 'norowheart' in want:
         check(name + ': no heart between a lit row\'s name and its value', not rowh, '%d px' % len(rowh))
-    if not want & {'rowheart', 'norowheart', 'sparkles', 'sparkle'}:
+    if not want & {'rowheart', 'norowheart', 'sparkles', 'nosparkle'}:
         check(name + ': no hearts or sparkles where nothing is lit', not lit and not rowh, '%d px' % len(lit + rowh))
     elif want & {'rowheart', 'norowheart'}:
         check(name + ': no sparkles on a list row', not lit, '%d px' % len(lit))
@@ -211,7 +211,7 @@ def other(args):
     a = run(keys, SIM_THEME=str(t))[1]
     b = run(keys, SIM_THEME=str(t), SIM_FBPLAIN='1')[1]
     return t, keys, a, b
-jobs = [(t, k) for t in range(1, N) if t != FB for k in ('', 'OK 1 PLUS 2', 'OK SETTINGS')]
+jobs = [(t, k) for t in range(1, N) if not PAL[t][1].get('ex') for k in ('', 'OK 1 PLUS 2', 'OK SETTINGS')]
 with ThreadPoolExecutor(16) as ex:
     for t, keys, a, b in ex.map(other, jobs):
         w, h, s = frame(a)

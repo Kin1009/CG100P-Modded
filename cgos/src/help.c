@@ -103,7 +103,10 @@ static char const *const help_page[] = {
     "Error Reasons: a line under Math ERROR that says why.",
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",
     "#Graph&Table",
-    "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",    "@EQ",
+    "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",
+    "Trace stops on roots, turning points, intercepts, crossings and asymptotes as it passes them, and names them.",     /* v110trace */
+    "Graph Solve > Key Points labels them all at once, for a sketch.",
+    "@EQ",
     "#Equation",
     "TOOLS > Formula Solver: Mechanics, Normal Distribution and Pure forms. Fill in what you know, Execute finds the rest.",
     "Type a letter in a field to get a formula instead of a number.",

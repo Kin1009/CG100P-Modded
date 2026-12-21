@@ -208,6 +208,10 @@ extern bool gt_pan_quick;
 #define GT_PAN_FAST_MS 2000
 /* EZ2 (gt_exact.c, CG100+): Graph Solve's TOOLS > Show Working on a result; false: no exact working */
 bool gt_point_working(int kind, int fi, int fb, double x, double y);
+/* V110TRACE (gt_exact.c, CG100+): a vertical asymptote's exact x (false: none); the horizontal asymptotes' y and text */
+int gt_exact_hasym(int fi, double *ys, char txt[][24], int max);
+/* V110TRACE (gt_graph.c, CG100+): Graph Solve > Key Points */
+void gt_keypoints(void);
 extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 
 

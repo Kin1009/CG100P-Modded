@@ -341,7 +341,8 @@ for n, (keys, extra, store, kinds) in S.items():
         # colour, 12 or more of them together) no column inside its span is light on most of its rows
         # (text and badges on the row are light on a few)
         if 'full' in kinds.split() or n.startswith('db'):
-            light = (lum(im) > 0.5) & ~same
+            # (V103THEME2: lighter than the lit row too: Blueprint's and High Contrast Dark's lit rows are light)
+            light = (lum(im) > max(0.5, float(lum(rgb(p['sel']))) + 0.1)) & ~same & ~is_sel
             rows = [y for y in range(24, im.shape[0]) if is_sel[y].sum() >= 60]
             groups, g = [], []
             for y in rows:
@@ -401,7 +402,7 @@ if im is not None:
 check('6. OLED is a palette', 'OLED' in PAL)
 if 'OLED' in PAL:
     o = PAL['OLED']
-    check('6. OLED is after every theme before it (the saved number of each theme is kept)', ORDER.index('OLED') == len(ORDER) - 1 and ORDER.index('Slate') == 21, str(ORDER.index('OLED')))
+    check('6. OLED is after every theme before it, at 22 (the saved number of each theme is kept)', ORDER.index('OLED') == 22 and ORDER.index('Slate') == 21, str(ORDER.index('OLED')))
     check('6. OLED: page, bars, dim and bezel pure black', all(o[k] == 0 for k in ('bg', 'bar', 'dim', 'bezel')))
     ink = rgb(o['ink'])
     check('6. OLED: soft white text (not pure white, >= 12:1 on black)', ink.min() >= 200 and o['ink'] != 0xffff and cr(lum(ink), 0) >= 12)
@@ -419,7 +420,11 @@ if 'OLED' in PAL:
         check('6. OLED: the status bar keeps a thin rule to the page', np.any(lum(r22) > 0.02) and np.all(lum(im[10, 300:380]) < 0.02))
         check('6. OLED: the tab bar keeps a thin rule to the page', np.any(lum(im[193]) > 0.02))
     # the picker lists it; HOME's search finds it
-    _, log = run(['TAN', 'UP', 'EXE', 'OK'] + ['DOWN'] * 8, {'SIM_TEXTLOG': '1'})
+    # (V103THEME2: the picker is one list, light themes, dark ones, then the Femboys: down to OLED's row)
+    dk = lambda n: lum(rgb(PAL[n]['bg'])) < lum(rgb(PAL[n]['ink']))
+    pick = [n for n in ORDER if not PAL[n].get('ex') and not dk(n)] + [n for n in ORDER if not PAL[n].get('ex') and dk(n)] \
+        + [n for n in ORDER if PAL[n].get('ex')]
+    _, log = run(['TAN', 'UP', 'EXE', 'OK'] + ['DOWN'] * pick.index('OLED'), {'SIM_TEXTLOG': '1'})
     check('6. the Theme picker lists OLED', re.search(r'TEXT \d+ \d+ OLED$', log, re.M) is not None)
     for word, keys in (('oled', ['9', 'RPAR', 'SQUARE', 'POW']), ('black', ['FRAC', 'RPAR', 'XTT', 'SQRT', 'LPAR'])):
         _, log = run(['CATALOG'] + keys, {'SIM_TEXTLOG': '1'})

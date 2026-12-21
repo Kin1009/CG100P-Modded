@@ -1052,6 +1052,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     }
     else put_text(0, 24, OSF_MATH, tc, type_names[stype]);
     bits(at_right(366), 31, chevron, 10, 6, tc);
+    if(tsel) theme_blue_sel(FR_X, FR_Y + 24, FR_X + list_end(false), FR_Y + 47);     /* V103THEME2 */
     /* The tests keep their name line and scroll the five under it; the other
        forms scroll everything under the title */
     bool fixed = screen != SC_SUB && (stype == ST_TEST || stype == ST_INTERVAL);
