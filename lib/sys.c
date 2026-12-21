@@ -295,6 +295,12 @@ bool cg_power_on_start(void)
 {
     return load_info_tag(0x20) == 1;
 }
+/* V103POWER: any tag's value (0: not in the list), e.g. 0x21, the loader's
+   hand-over request (V1OSAPP): a loader new enough for the start hook */
+uint32_t cg_load_tag(uint32_t tag)
+{
+    return load_info_tag(tag);
+}
 
 
 /* fxlibc leaves %f/%e/%g out of printf unless asked (it saves space) */
@@ -367,7 +373,11 @@ bool cg_init(void)
         cg_remote_start();
     }
     trace(5, "waiting for keys to be released");
-    key_wait_release();
+    /* V103POWER: only when a key is down. Its three clean scans 10 ms apart were 30 ms
+       of every start (cgemu, the start in CG100+ at power-on: 2213 to 2243 ms) with
+       nothing held; a key still down (ON, EXE from the menu) is waited for as before. */
+    if(key_any_down())
+        key_wait_release();
     keys_update();
     trace(6, "started");
     return true;

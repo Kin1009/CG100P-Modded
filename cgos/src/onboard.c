@@ -26,6 +26,7 @@
 extern bopti_image_t img_sys_status;
 int sys_theme_page(void);               /* sysapp.c: the Theme picker; 0 when left with HOME */
 extern char const *const sys_pm_names[3];
+bool sys_start_no(void (*behind)(void));       /* V103POWER (sysapp.c) */
 
 #define BLUE   0x001f
 #define GREY   0x8410
@@ -268,6 +269,10 @@ bool onb_run(void)
             }
         }
         else if(choice == 2) {
+            if(set_v[SI_BOOTSTART] != 1 && sys_start_no(draw_behind)) {     /* V103POWER: it stays Off */
+                key_wait_release();
+                continue;
+            }
             set_v[SI_BOOTSTART] = set_v[SI_BOOTSTART] != 1;
             settings_files_later();     /* V101FIX: written later (settings.c) */
         }

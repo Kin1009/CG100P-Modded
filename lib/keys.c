@@ -32,6 +32,11 @@ static bool g_scanned;
 /* KEYS1: DEL repeats too while this is set (CG100+'s extras: holding DEL deletes on,
    as before EZ2; with them off, DEL is the OS's single press) */
 bool key_del_repeats;
+bool key_accel;                 /* V110DAILY (cg.h: key_repeat_gap) */
+static int rep_gap(uint32_t now)
+{
+    return key_repeat_gap((int)(now - g_rep_down), key_accel && g_rep_code != K_DEL);
+}
 
 bool key_repeats(int code)
 {
@@ -83,14 +88,15 @@ void keys_update(void)
             g_rep_code = -1;
         else if(stalled)
             /* busy: no catch-up; the wait starts again (shorter once repeating) */
-            g_rep_at = now + (g_rep_started ? KEY_REPEAT_NEXT_MS : KEY_REPEAT_FIRST_MS);
+            g_rep_at = now + (g_rep_started ? rep_gap(now) : KEY_REPEAT_FIRST_MS);
         else if((int32_t)(now - g_rep_at) >= 0) {
             g_rep_fire = true;
             g_rep_started = true;
             /* EZ2: the next one KEY_REPEAT_NEXT_MS after this one was due, so that a
                16 ms scan keeps 50 ms on average; from now if it is that far behind */
-            g_rep_at += KEY_REPEAT_NEXT_MS;
-            if((int32_t)(now - g_rep_at) >= 0) g_rep_at = now + KEY_REPEAT_NEXT_MS;
+            int gap = rep_gap(now);
+            g_rep_at += gap;
+            if((int32_t)(now - g_rep_at) >= 0) g_rep_at = now + gap;
         }
     }
 }

@@ -27,6 +27,7 @@ void solver_draw_result(void);
 bool solver_on_result(void);
 /* One key on the Solver; SETTINGS and HOME are handled by the caller */
 int solver_key(int k);
+void solver_resume(bool here);     /* V110DAILY */
 /* to the Setup tab */
 void solver_open(void);
 

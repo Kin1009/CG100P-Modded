@@ -1,14 +1,21 @@
 /* V101PHOTO: a small zlib / deflate decoder (RFC 1950, RFC 1951), written for CG100+.
    Canonical Huffman codes are decoded a bit at a time from per-length counts; the
-   whole output buffer is the window, so no 32 KB window of its own is needed. */
+   whole output buffer is the window, so no 32 KB window of its own is needed.
+   V110MERGE: codes of up to FASTB bits (nearly all of them) come from one table look-up
+   of the next FASTB bits instead; longer ones still a bit at a time. The packed images
+   inflated at every start (v110implicit's tabs, v110daily's HOME cells) made the start
+   in CG100+ slower than v103power's limits. */
 #include "inflate.h"
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
+#define FASTB 9
+
 typedef struct {
     uint16_t count[16];        /* codes of each length (1..15) */
     uint16_t sym[288];         /* symbols in code order */
+    uint16_t fast[1 << FASTB]; /* the next FASTB bits (first bit lowest): symbol << 4 | length, 0: longer */
 } huff_t;
 
 typedef struct {
@@ -57,11 +64,34 @@ static bool build(huff_t *h, uint8_t const *len, int n)
     next[1] = 0;
     for(int l = 1; l < 15; l++) next[l + 1] = next[l] + h->count[l];
     for(int i = 0; i < n; i++) if(len[i]) h->sym[next[len[i]]++] = (uint16_t)i;
+    /* the look-up table: each code bit-reversed (deflate sends a code's first bit first,
+       the bit buffer has it lowest), every FASTB-bit pattern that starts with it */
+    memset(h->fast, 0, sizeof h->fast);
+    unsigned code = 0;
+    for(int l = 1, k = 0; l <= FASTB; l++, code <<= 1)
+        for(int j = 0; j < h->count[l]; j++, k++, code++) {
+            unsigned r = 0;
+            for(int b = 0; b < l; b++) r |= ((code >> b) & 1) << (l - 1 - b);
+            for(unsigned x = r; x < (1u << FASTB); x += 1u << l) h->fast[x] = (uint16_t)(h->sym[k] << 4 | l);
+        }
     return true;
 }
 
+__attribute__((optimize("O2")))           /* V110MERGE: the hot pair, as putrecv.c's LZ unpacker */
 static int decode(zs_t *s, huff_t const *h)
 {
+    /* whole bytes into the buffer while there is room, without running past the end
+       (fill() marks that as bad; a short last code needs no more bytes than it has) */
+    while(s->bitcnt <= 24 && s->in < s->in_end) {
+        s->bitbuf |= (uint32_t)*s->in++ << s->bitcnt;
+        s->bitcnt += 8;
+    }
+    unsigned e = h->fast[s->bitbuf & ((1u << FASTB) - 1)];
+    if(e && (int)(e & 15) <= s->bitcnt) {
+        s->bitbuf >>= e & 15;
+        s->bitcnt -= e & 15;
+        return (int)(e >> 4);
+    }
     int code = 0, first = 0, index = 0;
     for(int l = 1; l < 16; l++) {
         if(!s->bitcnt) fill(s, 1);
@@ -88,6 +118,7 @@ static uint8_t const dist_extra[30] = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5
     7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13 };
 
 /* the symbols of one Huffman block, up to its end code */
+__attribute__((optimize("O2")))
 static bool codes(zs_t *s)
 {
     while(1) {
@@ -107,7 +138,9 @@ static bool codes(zs_t *s)
         int dist = dist_base[d] + (int)getbits(s, dist_extra[d]);
         if(s->bad || dist > s->op - s->out || len > s->out_end - s->op) return false;
         uint8_t *from = s->op - dist;
-        while(len--) *s->op++ = *from++;
+        if(dist == 1) { memset(s->op, *from, len); s->op += len; }      /* a run of one byte */
+        else if(dist >= len) { memcpy(s->op, from, len); s->op += len; } /* no overlap */
+        else while(len--) *s->op++ = *from++;
     }
 }
 
@@ -167,7 +200,7 @@ static bool stored(zs_t *s)
     return true;
 }
 
-int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
+static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check)
 {
     if(inlen < 6 || (in[0] & 0x0F) != 8 || (in[0] >> 4) > 7 || (in[1] & 0x20) || ((in[0] << 8) | in[1]) % 31)
         return -1;
@@ -192,6 +225,7 @@ int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
     ok = ok && !s->bad;
     free(s);
     if(!ok) return -1;
+    if(!check) return n;
     uint32_t a = 1, b = 0;
     for(int i = 0; i < n; ) {
         int end = i + 5552 < n ? i + 5552 : n;
@@ -202,4 +236,16 @@ int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
     uint8_t const *t = in + inlen - 4;
     uint32_t want = (uint32_t)t[0] << 24 | (uint32_t)t[1] << 16 | (uint32_t)t[2] << 8 | t[3];
     return (b << 16 | a) == want ? n : -1;
+}
+
+int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
+{
+    return inflate_z(out, outmax, in, inlen, true);
+}
+
+/* V110MERGE: CG100+'s own packed images (packed_assets.c), checked when tools/mkpacked.py made them:
+   no Adler-32 pass over the output (17 ms of HOME's 129,536-byte lit cells at every start, cgemu) */
+int zinflate_packed(uint8_t *out, int outmax, uint8_t const *in, int inlen)
+{
+    return inflate_z(out, outmax, in, inlen, false);
 }

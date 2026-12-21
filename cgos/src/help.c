@@ -102,6 +102,7 @@ static char const *const help_page[] = {
     "Exact ln and e: answers like ln(2) and e^2 stay exact.",
     "Error Reasons: a line under Math ERROR that says why.",
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",
+    "Large Text: bigger letters in menus, lists and questions. Colour-blind Safe: graph colours that stay apart for colour-blind eyes.",     /* V110FILES */
     "#Graph&Table",
     "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",
     "Trace stops on roots, turning points, intercepts, crossings and asymptotes as it passes them, and names them.",     /* v110trace */
@@ -118,6 +119,13 @@ static char const *const help_page[] = {
     "#Statistics and Distribution",
     "A test's result ends with H0, H1 and the conclusion in words.",
     "Distribution > Normal > TOOLS: find x, P, mu or sigma.",
+    /* V110FILES: tables to a computer (in this part: a new part would move every part after it for RIGHT) */
+    "Lists, Matrix, Spreadsheet and the Table: TOOLS > CSV > Save As puts the table in My files. The computer's installer copies it to Documents.",
+    "Database > My files opens a CSV; TOOLS > CSV > Load reads one into the app.",
+    "#Every app",                                                   /* V110DAILY */
+    "SHIFT BACK undoes the last change in an editor. SHIFT OK redoes it.",
+    "On a result, SHIFT 0 then Copy. Then (SHIFT .) pastes it into any app.",
+    "On HOME, HOME again lists the apps used last.",
     "#The commands",
     "Each is typed as shown. What comes after \"if you like\" can be left out.",
     "@CMD",

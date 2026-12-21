@@ -52,10 +52,12 @@ int main(void)
             break;
         }
         os_cur_app = app;
+        home_opened(app);               /* V110DAILY: HOME's Recent */
         elog_app(app_names[app]);       /* V101CRASH: for the error log's records */
         memory_app_opened(app);         /* V1APPS2: Main Memory's groups for the app */
         os_next_t next = apps[app].run();
         os_cur_app = -1;
+        os_home_clear();        /* V110DAILY: HOME has come back to HOME */
         elog_app(NULL);
         os_last_app = app;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */

@@ -149,7 +149,7 @@ check('Standard, from HOME: the same nine rows, Subtraction law with its fractio
       len(std) == 9 and all(a.split(':')[0] == b.split(':')[0] for a, b in zip(std, rows)) and xm1 not in std[1], ' / '.join(std[1:3]))
 
 # --- 3. System > CG100+: the Answer Form row in v101fix's layout --------------------------------------------------
-log = keyrun('TAN UP OK UP')
+log = keyrun('TAN UP OK UP UP UP UP UP UP UP')                         # up from the Accessibility rows to Answer Form
 last = log[log.rfind('KEY '):]
 txt = [(int(m.group(1)), int(m.group(2)), m.group(3)) for m in re.finditer(r'TEXT (\d+) (\d+) ([^\n]*)', last)]
 y = {t: yy for x, yy, t in txt}

@@ -127,7 +127,7 @@ for _, k, _r, _a in S3: want(k)
 for k, _f in CALC: want('1 ' + k)
 for _, k, _r, _a, _m in S4: want(k)
 # + on
-PLUS = ['TAN UP OK UP UP UP', 'TAN UP OK UP UP UP OK', '1 SETTINGS UP UP UP UP OK',
+PLUS = ['TAN UP OK UP UP UP UP UP', 'TAN UP OK UP UP UP UP UP OK', '1 SETTINGS UP UP UP UP OK',
         '1 SETTINGS UP UP UP UP', '5 XTT POW 2', '5 XTT POW 2 BLINK', '5 XTT POW 2 POW 3 LEFT LEFT',
         '5 XTT POW 2 POW 3 LEFT LEFT BLINK', '1 CATALOG UP UP UP OK', '1 CATALOG UP UP UP OK BACK',
         '1 CATALOG UP UP UP OK BACK BACK', '1 CATALOG DOWN OK BACK BACK']
@@ -147,7 +147,7 @@ for name, k, ref in S1:
     check('settings: ' + name, n == 0, '%d px off %s' % (n, ref))
 # + on: a switch flipped, the rows stay (the labels' columns the same before and after). SET2: Unlimited
 # Integers is in System > CG100+ (3 UPs from Level); Calculate's list is Casio's 9 rows, pi/root Result 4 UPs from the top
-for a, b, what in [('TAN UP OK UP UP UP', 'TAN UP OK UP UP UP OK', 'Unlimited Integers'),
+for a, b, what in [('TAN UP OK UP UP UP UP UP', 'TAN UP OK UP UP UP UP UP OK', 'Error Reasons'),   # (V110FILES: two rows last; was named Unlimited Integers since V102)
                    ('1 SETTINGS UP UP UP UP', '1 SETTINGS UP UP UP UP OK', 'pi/root Result')]:
     x, y = q(img(got(a, False)[0])), q(img(got(b, False)[0]))
     same = (x[60:200, 30:290] == y[60:200, 30:290]).all()
