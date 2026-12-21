@@ -994,6 +994,11 @@ static cat_screen_t const screens[] = {
       "Graph&Table, Function tab: TOOLS >", "Composite (here: compose()" },
     { "Range  Graph Solve", "range set of values", SC_SAY, 0, 0,
       "Graph&Table, Graph tab: TOOLS >", "Graph Solve > Range" },
+    /* v110trace: the labelled sketch (and Trace's stops, which need no finding) */
+    { "Key Points  Graph Solve", "key points sketch label labelled turning stationary asymptote asymptotes", SC_SAY, 0, 0,
+      "Graph&Table, Graph tab: TOOLS >", "Graph Solve > Key Points" },
+    { "Residual Plot  Statistics", "residual residuals plot", SC_SAY, 0, 0,
+      "Statistics, Results tab: TOOLS >", "Residual Plot" },
     { "Sequence Behaviour  Recursion", "convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms", SC_APP, 0, 0, 0, 0 },
     /* NOV0FIX1: they type the function (fields and Calculate read cosec, sec, cot), no longer 1÷sin( */
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },

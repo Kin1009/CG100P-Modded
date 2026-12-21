@@ -103,7 +103,10 @@ static char const *const help_page[] = {
     "Error Reasons: a line under Math ERROR that says why.",
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",
     "#Graph&Table",
-    "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",    "@EQ",
+    "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",
+    "Trace stops on roots, turning points, intercepts, crossings and asymptotes as it passes them, and names them.",     /* v110trace */
+    "Graph Solve > Key Points labels them all at once, for a sketch.",
+    "@EQ",
     "#Equation",
     "TOOLS > Formula Solver: Mechanics, Normal Distribution and Pure forms. Fill in what you know, Execute finds the rest.",
     "Type a letter in a field to get a formula instead of a number.",
@@ -111,6 +114,7 @@ static char const *const help_page[] = {
     "#Statistics and Distribution",
     "A test's result ends with H0, H1 and the conclusion in words.",
     "Distribution > Normal > TOOLS: find x, P, mu or sigma.",
+    "After a regression, Results > TOOLS > Residual Plot: the residuals and their standard deviation.",     /* v110trace */
     "#The commands",
     "Each is typed as shown. What comes after \"if you like\" can be left out.",
     "@CMD",

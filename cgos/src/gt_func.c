@@ -621,10 +621,11 @@ static void graph_tools(void)
     static popitem_t const tools[7] = { { "View Window", NULL, 0 },
         { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
         { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
-    static popitem_t const gs[9] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
+    static popitem_t const gs[10] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
         { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 },
-        { "Range", NULL, 0 } };         /* HOMES4 (CG100+ extras): x_eqx.c */
+        { "Range", NULL, 0 },           /* HOMES4 (CG100+ extras): x_eqx.c */
+        { "Key Points", NULL, 0 } };    /* V110TRACE (CG100+ extras): every point labelled, gt_keypoints */
     static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
         { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
@@ -639,8 +640,9 @@ static void graph_tools(void)
             if(gt_vw_preset) gt_tab = 0;     /* a preset drops the graph (measured) */
         }
         if(t == 1) {
-            int s = popup_list("Tools > Graph Solve", gs, os_extras ? 9 : 8, 0, gt_behind_graph);
+            int s = popup_list("Tools > Graph Solve", gs, os_extras ? 10 : 8, 0, gt_behind_graph);
             if(s < 0) continue;
+            if(s == 9) { gt_keypoints(); gt_graph_full = true; return; }
             if(s == 8) { xq_home = xq_gt(1, gt_first_graph(), gt_behind_graph); gt_graph_full = true; return; }
             gt_gsolve(s);
             gt_graph_full = true;
