@@ -11,11 +11,12 @@
 #include "catalog.h"
 #include "help.h"
 #include "onboard.h"
+#include "eval.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
-extern bopti_image_t img_calc_status;
+extern bopti_image_t img_calc_status, img_calc_status_deg, img_calc_status_gra;
 
 enum { H_BODY, H_HEAD, H_MORE };            /* H_MORE: the rest of a wrapped line (indented) */
 typedef struct { char t[64]; uint8_t style; } hline_t;
@@ -89,7 +90,8 @@ static char const *const help_page[] = {
     "UP highlights an old line. LEFT or RIGHT puts the cursor in it.",
     "Change it, press EXE: that line and every line under it are worked out again.",
     "BACK undoes the change.",
-    "UP to an answer, then OK: the answer is copied into the new line.",
+    "UP to a line, a calculation or an answer, then OK: it is copied into the new line.",
+    "SHIFT 0 on it: Copy. SHIFT . pastes it in any app.",
     "AC on an empty line asks before it clears the history.",
     "#Calculate: commands",
     "CATALOG > Algebra and CATALOG > Calculus hold CG100+'s commands.",
@@ -175,7 +177,7 @@ static void build(void)
 static void draw(int top, int shown)
 {
     os_clear();
-    os_status(&img_calc_status);
+    os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);     /* V110FIXES: it said Rad in Degree */
     for(int k = 0; k < shown && top + k < nrows; k++) {
         hline_t const *r = &rows[top + k];
         int y = TOP + PITCH * k;

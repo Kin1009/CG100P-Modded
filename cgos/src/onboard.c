@@ -8,7 +8,7 @@
    page dots in the middle, OK Next on the right.
 
    Keys: RIGHT, OK or EXE the next page; LEFT the one before; BACK or HOME leave the tour from any
-   page (straight to HOME). The last page has three first choices, saved as System > CG100+ saves
+   page (straight to HOME). The last page has five first choices, saved as System's own pages save
    them (the same rows, the same values), and a Start button, lit first, so OK on every page ends
    the tour. Leaving it any way sets SI_WELCOME, so it is not shown at start again.
 
@@ -36,7 +36,7 @@ bool sys_start_no(void (*behind)(void));       /* V103POWER (sysapp.c) */
 #define FOOT_Y (at_bottom(194))
 #define NPAGES 6
 
-static int page, choice;                /* the page shown; the lit row of the last page (3: Start) */
+static int page, choice;                /* the page shown; the lit row of the last page (NCH: Start) */
 
 /* a key as a small key cap: its name in the small font in a rounded box, as tall as a menu-font
    capital; returns the x after it */
@@ -108,23 +108,26 @@ static void logo(int cx, int y)
     drect(ox - 2, oy - 8, ox + 2, oy + 8, 0xFD20);
 }
 
-/* the first choices' rows, as System > CG100+ draws them */
+/* the first choices' rows, as System's Display Settings draws them, from the same y (48) */
 /* V102 (Sayer, 19 Dec): Question on HOME is a choice here, Off by default, not a cell forced onto HOME */
-#define NCH 4
-static char const *const choice_names[NCH] = { "Theme", "Power Mode", "Start in CG100+", "Question on HOME" };
+/* V110FIXES (Sayer, 21 Dec): Full Screen, On for a new setup (settings.c, settings_default_full) */
+enum { CH_THEME, CH_FULL, CH_POWER, CH_START, CH_HOMEQ, NCH };
+#define CH_Y0 48
+static char const *const choice_names[NCH] = { "Theme", "Full Screen", "Power Mode", "Start in CG100+", "Question on HOME" };
 static char const *const choice_hint[NCH + 1] = {
     "Colours of every screen: Light is Casio's",
+    "On: the whole panel; Off: Casio's border",
     "Fast: quicker answers, more battery use",
     "On: the calculator switches on in CG100+",
     "On: Solve a Question on HOME, key [0]",
-    "Change these any time: System > CG100+",
+    "Change these any time in System",
 };
 void popup_toggle(int x, int y, bool on, uint16_t c);
 
 static void draw_choices(void)
 {
     for(int i = 0; i < NCH; i++) {
-        int y = ROW0 + 24 * i;
+        int y = CH_Y0 + 24 * i;
         bool hl = choice == i;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) {
@@ -132,8 +135,11 @@ static void draw_choices(void)
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, choice_names[i]);
-        if(i >= 2) { popup_toggle(at_right(344), y + 4, set_v[i == 2 ? SI_BOOTSTART : SI_HOMEQ] == 1, fg); continue; }
-        char const *v = i == 0 ? palettes[theme_cur].name : sys_pm_names[set_v[SI_POWERMODE] % 3];
+        if(i == CH_FULL || i >= CH_START) {
+            popup_toggle(at_right(344), y + 4, i == CH_FULL ? os_full_screen : set_v[i == CH_START ? SI_BOOTSTART : SI_HOMEQ] == 1, fg);
+            continue;
+        }
+        char const *v = i == CH_THEME ? palettes[theme_cur].name : sys_pm_names[set_v[SI_POWERMODE] % 3];
         int vw = os_text_width(OSF_MENU, v);
         os_text(FR_X + at_right(356) - vw, FR_Y + y + 3, OSF_MENU, fg, v);
         /* a chevron, as the System pages' (7 rows each way) */
@@ -142,9 +148,9 @@ static void draw_choices(void)
             drect(FR_X + at_right(362) + r, FR_Y + y + 18 - r, FR_X + at_right(363) + r, FR_Y + y + 18 - r, fg);
         }
     }
-    os_text(FR_X + 8, FR_Y + ROW0 + 24 * NCH + 2, OSF_MENU, BLUE, choice_hint[choice]);
-    /* Start: a Casio button, black when lit */
-    int w = 120, x0 = FR_X + (FR_W - w) / 2, y0 = FR_Y + ROW0 + 24 * NCH + 22, x1 = x0 + w - 1, y1 = y0 + 23;   /* V102: 24 high, under 4 rows */
+    os_text(FR_X + 8, FR_Y + CH_Y0 + 24 * NCH + 1, OSF_MENU, BLUE, choice_hint[choice]);
+    /* Start: a Casio button, black when lit; in the foot's middle (the page dots move left: draw) */
+    int w = 120, x0 = FR_X + (FR_W - w) / 2, y0 = FR_Y + at_bottom(190), x1 = x0 + w - 1, y1 = y0 + 23;
     bool hl = choice == NCH;
     drect(x0 + 2, y0, x1 - 2, y1, OS_BLACK);
     drect(x0, y0 + 2, x1, y1 - 2, OS_BLACK);
@@ -195,8 +201,8 @@ static void draw(void)
         row(0, "{Database}: Periodic Table, Constants,");
         row(1, "and My files: your own notes and PDFs");
         row(2, "{Power Mode}: Battery Saver, Normal, Fast");
-        row(3, "{System > CG100+}: every CG100+ switch,");
-        row(4, "some for the whole calculator");
+        row(3, "CG100+'s settings are with Casio's own:");
+        row(4, "in {System} and Calculate's {Settings}");
         row(5, "Search finds any setting by its name");
         break;
     case 4:
@@ -222,7 +228,7 @@ static void draw(void)
         int w = rich(0, fy, t, false);
         rich(at_right(378) - w, fy, t, true);
     }
-    int dots = NPAGES * 12 + 8, x = (FR_W - dots) / 2, y = fy + 6;
+    int dots = NPAGES * 12 + 8, x = page == NPAGES - 1 ? 8 : (FR_W - dots) / 2, y = fy + 6;
     for(int i = 0; i < NPAGES; i++) {
         int w = i == page ? 14 : 6;
         uint16_t c = i == page ? BLUE : GREY;
@@ -255,11 +261,15 @@ bool onb_run(void)
         if(k == K_DOWN) choice = (choice + 1) % (NCH + 1);
         if(k != K_OK && k != K_EXE) continue;
         if(choice == NCH) break;
-        if(choice == 0) {
+        if(choice == CH_THEME) {
             if(!sys_theme_page()) { home = true; break; }
             key_wait_release();
         }
-        else if(choice == 1) {
+        else if(choice == CH_FULL) {
+            os_full_screen = !os_full_screen;
+            calc_save_settings();
+        }
+        else if(choice == CH_POWER) {
             int cur = set_v[SI_POWERMODE] % 3;
             int p = popup_choose("Power Mode:", sys_pm_names, 3, cur, draw_behind);
             if(p >= 0 && p != cur) {
@@ -268,7 +278,7 @@ bool onb_run(void)
                 settings_power_apply();
             }
         }
-        else if(choice == 2) {
+        else if(choice == CH_START) {
             if(set_v[SI_BOOTSTART] != 1 && sys_start_no(draw_behind)) {     /* V103POWER: it stays Off */
                 key_wait_release();
                 continue;

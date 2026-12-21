@@ -879,6 +879,16 @@ static void frame_bars(int *nselp)
             if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } }
             else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
         }
+        /* V110FIXES (Sayer, 21 Dec: "a white line under the Vector tab"): Casio's bar ends one row early, its
+           last row the page's white from the active tab on. In a theme that row is the bar's too, outside the tab */
+        int k = t1 - t0;
+        if(theme_cur && tab_x0 >= 0 && tab_l[k - 1] >= 0) {
+            uint16_t *q = gint_vram + DWIDTH * t1;
+            for(int x = FR_X; x < FR_X + FR_W; x++)
+                if((x < tab_l[k - 1] || x > tab_r[k - 1]) && q[x] == 0xffff && !(popn && in_pop(x, t1))) q[x] = 0x0000;
+            if(tab_l[k] < tab_l[k - 1]) tab_l[k] = tab_l[k - 1];     /* (its rounded corner starts further in) */
+            tab_r[k] = tab_r[k - 1];
+        }
     }
     else { bar1_y0 = 1 << 20; bar1_y1 = -1; }
     *nselp = nsel;
