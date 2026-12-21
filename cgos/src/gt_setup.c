@@ -312,6 +312,7 @@ static int func_tools(int f, void (*under)(void))
         int t;
         if(on_fn) {
             func_t *g = &gt_fn[f];
+            int c0 = 0;
             tools_fn = f;
             popitem_t tl[10] = { { "Select", NULL, g->on ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
                 { "Change Symbol", NULL, POP_CHEVRON }, { "Line Style", NULL, POP_CHEVRON },
@@ -322,7 +323,9 @@ static int func_tools(int f, void (*under)(void))
             int n = os_extras && g->type == GT_EQ ? 8 : 7;
             /* V1APPS3 (measured, OS 02.20): Change Symbol is on y= and X= rows only, not on a
                Line, r= or Param row */
-            bool sym = tools_sym = (g->type == GT_Y || g->type == GT_X) && !gt_lin_kind(f, NULL);
+            bool sym = tools_sym = ((g->type == GT_Y || g->type == GT_X) && !gt_lin_kind(f, NULL))
+                || (os_extras && g->type == GT_EQ && gt_eq_rel(g->e, &c0) >= 0);     /* V110IMPLICIT: x^2+y^2=9 to <=9 */
+            if(g->type == GT_EQ) g->rel = sym ? c0 : 0;
             if(!sym) { memmove(tl + 1, tl + 2, sizeof *tl * (n - 2)); n--; }
             if(os_extras && g->type == GT_Y) {
                 tl[n++] = (popitem_t){ "Transformation", NULL, 0 };
@@ -361,6 +364,7 @@ static int func_tools(int f, void (*under)(void))
             }
             if(c < 0) continue;
             g->rel = c;
+            if(g->type == GT_EQ) gt_eq_symbol(g->e, c);
             continue;
         case 2: {
             static uint8_t const st[5] = { 0, 1, 2, 4, 3 };
