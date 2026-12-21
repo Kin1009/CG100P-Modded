@@ -108,7 +108,7 @@ v1hwtest 69 69
 onbtest 160 160
 v1insttest 28 28
 noexamtest 7 7
-v101apptest 87 87
+v101apptest 88 88
 v101listtest 45 45
 v101boottest 14 14
 v101settest 96 96
@@ -135,3 +135,5 @@ v110dailytest 81 81
 v110mergetest 36 36
 v110filestest 42 42
 v110merge2test 56 56
+v101geomtest 232 378
+v110geomtest 42 42

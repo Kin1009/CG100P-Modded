@@ -1318,6 +1318,7 @@ static int search_score(int i, char const *q) { return words_score(search_score1
 /* SET2: how well setting i answers a word of q: 0 its name starts with it, 1 a later word of the
    name does, 2 one of its words (settings.c) is it, 3 the word is "setting" or "option", 4 inside
    its name (3 letters or fewer); 255 no */
+static int set_geo0 = 0x7fff;               /* V110GEOM: the first of Geometry's settings rows (search_fill) */
 static int set_score1(int i, char const *q)
 {
     /* (whether the word is "setting" or "option" is the same for every row: worked out once a word) */
@@ -1329,6 +1330,7 @@ static int set_score1(int i, char const *q)
         any_hit = find_in(any, (int)sizeof any - 1, q, true) >= 2;
     }
     char const *l = settings_search_label(i), *k = settings_search_keys(i);
+    if(i >= set_geo0) return find_in(k, (int)strlen(k), q, true) >= 2 ? 2 : 255;     /* V110GEOM: Geometry's: by its words */
     int w = find_in(l, (int)strlen(l), q, false);
     if(w >= 2) return 3 - w;
     if(*k && find_in(k, (int)strlen(k), q, true) >= 2) return 2;
@@ -1534,6 +1536,7 @@ static void typo_scan(void)
     for(int r = 0; r < hs_nrows; r++) { typo_text(hs_rows[r].label); typo_text(hs_rows[r].keys); }
     for(int t = 0; t < XS_N; t++) { typo_text(solve_keys[t]); typo_text(xq_solve_name(t)); }
     int ns = settings_search_count();
+    if(ns > settings_search_geo0()) ns = settings_search_geo0();     /* V110GEOM: (not Geometry's: found by GEOMETRY only) */
     for(int i = 0; i < ns; i++) { typo_text(settings_search_label(i)); typo_text(settings_search_keys(i)); }
     for(int i = CAT_ALG_FIRST; i < CAT_ITEMS; i++) if(searchable(i)) typo_text(item_label(i));
     for(int i = 0; i < CAT_ITEMS; i++) if(searchable(i)) typo_text(item_name(i));
@@ -1748,8 +1751,13 @@ static int search_fill(char const *q, uint16_t *found)
        one that has every word of the query ("dark theme": Theme; "decimal places": Display) */
     int ns = *q && !catalog_fields ? settings_search_count() : 0;
     if(ns > NSETROWS) ns = NSETROWS;
-    for(int s = 0; s < MISS && ns; s++)
-        for(int i = 0; i < ns; i++) if(words_score(set_score1, i, q) == s) found[n++] = (uint16_t)(SETROW0 + i);
+    /* V110GEOM: then Geometry's own settings: every word one of a row's words, GEOMETRY one of them
+       (one words_score call: a second one un-inlines it, OPT1's cost) */
+    int g0 = set_geo0 = ns ? settings_search_geo0() : 0x7fff, n0 = ns < g0 ? ns : g0;
+    int geo = ns > g0 && query_has(q, "geometry");
+    for(int p = 0; p <= geo; p++)
+        for(int s = 0; s < MISS && ns; s++)
+            for(int i = p ? g0 : 0; i < (p ? ns : n0); i++) if(words_score(set_score1, i, q) == s) found[n++] = (uint16_t)(SETROW0 + i);
     if(home) n = home_tail(found, n, whole);
     return n;
 }

@@ -45,7 +45,8 @@ hs_row_t const hs_rows[] = {
     { "Python", "", HS_APP, 0, 12, 0 },
     { "Base-N", "base binary hexadecimal hex octal denary bits twos complement", HS_APP, 0, 13, 0 },
     { "Financial", "finance", HS_APP, 0, 14, 0 },
-    { "Geometry", "", HS_APP, 0, 15, 0 },
+    { "Geometry", "construct construction constructions compass ruler bisector perpendicular midpoint locus polygon "
+      "transformation transformations reflection rotation enlargement translation", HS_APP, 0, 15, 0 },
     { "Prob Sim", "probability simulation dice die coin spinner card marble", HS_APP, 0, 16, 0 },
     { "Memory", "storage backup", HS_APP, 0, 17, 0 },
     { "System", "settings setup version", HS_APP, 0, 18, 0 },

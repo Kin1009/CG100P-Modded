@@ -102,6 +102,7 @@ void keypad_mod_icon(int x, int y);
 int keypad_mod(void);
 void keypad_mod_clear(void);
 extern bool os_mod_own;                 /* keywait.c: the screen draws SHIFT/ALPHA itself (V1APPS) */
+void os_alpha_off(void);                /* keywait.c: no ALPHA indicator after this ALPHA (V110GEOM) */
 void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicator taken out of a saved frame */
 struct expr;
 void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */
@@ -232,6 +233,8 @@ extern bool popup_whole_frame;
    (measured: Prob Sim's four-choice lists, "Marble Types:", "Refresh Frequency:") */
 extern int popup_fit;
 extern bool popup_scrolls;         /* V101FIX: see list_end() */
+extern bool popup_bar_short;       /* V110GEOM: popup_list's bar to 347 though it does not scroll */
+extern char const *popup_filename_foot;  /* V110GEOM: popup_filename in Geometry's Text panel, this help under it */
 /* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
 extern int popup_typed;
 /* the row that was lit when popup_list's last key picked one (a badge key

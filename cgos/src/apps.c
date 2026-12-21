@@ -55,7 +55,6 @@ LATER(g3d_run, 8)
 LATER(dyna_run, 9)
 LATER(python_run, 12)
 LATER(fin_run, 14)
-LATER(geom_run, 15)
 LATER(econ_run, 20)
 
 app_t const apps[APP_COUNT] = {
