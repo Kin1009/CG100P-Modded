@@ -404,10 +404,9 @@ bool batlog_page(void (*title)(char const *))
 #include "battery.h"
 #include "backlight.h"
 #include <gint/rtc.h>
-#include <gint/usb.h>
 
 int os_batlog_adc(void) { return cg_battery_raw(); }
-bool os_usb_on(void) { return usb_is_open(); }
+bool os_usb_on(void) { return cg_remote_open(); }    /* V110FIXES: powered: no reading then (lib/battery.c) */
 uint32_t os_slept_ms(void) { return cg_slept_ms(); }
 int os_light(void)
 {

@@ -47,7 +47,7 @@ def check(name, ok, why=''):
 def sim(keys, app='os', extra=None, binary=SIM):
     env = dict(os.environ, SIM_APP=app, SIM_RAD='1', SIM_TEXTLOG='1', SIM_TEXTW='1', SIM_SLOW='1')
     for k in ('SIM_VANILLA', 'SIM_STORE', 'SIM_THEME', 'SIM_FULL', 'SIM_PANEL', 'SIM_FRAMEDIR', 'SIM_CLOCKLOG',
-              'SIM_PAUSELOG', 'SIM_BATT', 'SIM_OSHOOK', 'SIM_LOWER', 'SIM_ADVANCED', 'SIM_SEARCHLOG', 'SIM_ONBOARD'):
+              'SIM_PAUSELOG', 'SIM_BATT', 'SIM_OSHOOK', 'SIM_LOWER', 'SIM_ADVANCED', 'SIM_SEARCHLOG', 'SIM_ONBOARD', 'SIM_FULLDEF'):
         env.pop(k, None)
     env.update(extra or {})
     p = subprocess.run([binary] + keys.split(), env=env, capture_output=True, timeout=300)
@@ -191,7 +191,7 @@ for i in range(6):
             r = rights(err)
             check('pages: page %d: every row ends inside the screen' % (i + 1), r and max(r) <= W_SCREEN - 4, max(r or [0]))
             # the dots: 6 of them, 12 px a step, centred, the page shown a blue pill 14 wide (onboard.c)
-            x0 = (W_SCREEN - (6 * 12 + 8)) // 2
+            x0 = 8 if i == 5 else (W_SCREEN - (6 * 12 + 8)) // 2     # V110FIXES: page 6: on the left, Start is in the middle
             xs = [x0 + 12 * k + (8 if k > i else 0) for k in range(6)]
             px = [pixel(out, xs[k] + (6 if k == i else 2), 194 + 6 + 2) for k in range(6)]
             blue = [p is not None and p[2] > 200 and p[0] < 60 for p in px]
@@ -254,8 +254,8 @@ check('choices: Question on HOME OK: On, saved, HOME has the cell', cfg and cfg[
 out, err, cfg, _ = fresh(TO[5] + ' UP OK OK DOWN OK')
 check('choices: ... OK again: Off', cfg and cfg[12 + HQ] == 0 and out == HOME_FRAME)
 check('choices: the values shown (Light, Normal)', 'Light' in t and 'Normal' in t, t)
-check('choices: Start lit first, its hint', any('System > CG100+' in s for s in t), t)
-for k, hint in ((4, 'Light is Casio'), (3, 'quicker answers'), (2, 'switches on in CG100+'), (1, 'Question on HOME'), (0, 'System > CG100+')):
+check('choices: Start lit first, its hint', any('any time in System' in s for s in t), t)
+for k, hint in ((5, 'Light is Casio'), (4, 'the whole panel'), (3, 'quicker answers'), (2, 'switches on in CG100+'), (1, 'Question on HOME'), (0, 'any time in System')):
     for full in ('', '1'):
         _, err, _, _ = fresh((TO[5] + ' UP' * k).strip(), extra={'SIM_FULL': full} if full else None)
         r = rights(err)
@@ -271,23 +271,49 @@ check('choices: ... shown on the page', 'Fast' in words(err), words(err))
 with tempfile.TemporaryDirectory() as st:
     e = {'SIM_STORE': st, 'SIM_ONBOARD': '1'}
     sim(TO[5] + ' UP UP UP OK DOWN DOWN OK DOWN DOWN DOWN OK', extra=e)   # Fast, then Start
-    _, e2 = sim('TAN UP OK DOWN DOWN DOWN', extra=e)            # System > CG100+, Power Mode lit
-    check('choices: System > CG100+ shows the Power Mode picked', 'Fast' in words(e2), words(e2))
+    _, e2 = sim('TAN DOWN DOWN DOWN DOWN DOWN OK DOWN DOWN', extra=e)            # Power Properties, Power Mode lit
+    check('choices: Power Properties shows the Power Mode picked', 'Fast' in words(e2), words(e2))
 out, err, cfg, cs = fresh(TO[5] + ' UP UP OK')
 check('choices: Start in CG100+ OK: On, saved, the loader\'s file written',
       cfg and cfg[12 + BS] == 1 and cs is not None and cs.startswith(b'CUSTART1'), (cfg and cfg[12 + BS], cs))
 out, err, cfg, cs = fresh(TO[5] + ' UP UP OK OK')
 check('choices: ... OK again: Off, no file', cfg and cfg[12 + BS] == 0 and cs is None)
-out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP UP OK')
 check('choices: OK on Theme opens the picker', title_of(err) != TITLES[5] and 'Theme' in words(err), words(err))
-out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK RIGHT OK')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP UP OK RIGHT OK')
 check('choices: a theme picked: saved, back on the page', cfg and cfg[12 + TH] != 0 and title_of(err) == TITLES[5], (cfg and cfg[12 + TH], title_of(err)))
-out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK BACK')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP UP OK BACK')
 check('choices: BACK in the picker: back on the page, Light kept', (cfg is None or cfg[12 + TH] == 0) and title_of(err) == TITLES[5])
-out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK HOME')
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP UP OK HOME')
 check('choices: HOME in the picker: HOME, the flag saved', out == HOME_FRAME and cfg and cfg[12 + WEL] == VERSION)
 _, err, cfg, _ = fresh(TO[5] + ' UP UP UP OK BACK')
 check('choices: BACK in the Power Mode popup: the page, Normal kept', title_of(err) == TITLES[5] and (cfg is None or cfg[12 + PM] == 1))
+
+# V110FIXES (Sayer, 21 Dec): Full Screen is a choice, On for a new setup (no CG100P.CFG), an existing file's value kept
+FD = {'SIM_FULLDEF': '1'}
+FHOME = sim('', extra={'SIM_HOMEQ': '0', 'SIM_FULL': '1'})[0]
+out, err, cfg, _ = fresh(TO[5], extra=FD)
+check('full: a new setup starts in Full Screen, the row under Theme', ppm(out)[:2] == (396, 224) or 'Full Screen' in words(err), words(err))
+check('full: the row is second, under Theme', words(err).index('Full Screen') in (2, 3), words(err))
+out, err, cfg, _ = fresh(TO[5] + ' OK', extra=dict(FD, SIM_PANEL='1'))
+check('full: Start keeps it On: saved, HOME in Full Screen', cfg and cfg[6] == 1 and out == FHOME, cfg and cfg[6])
+out, err, cfg, _ = fresh(TO[5] + ' UP UP UP UP OK DOWN DOWN DOWN DOWN OK', extra=dict(FD, SIM_PANEL='1'))
+check('full: OK on it: Off, saved, HOME in Casio\'s frame', cfg and cfg[6] == 0 and out == sim('', extra={'SIM_HOMEQ': '0', 'SIM_PANEL': '1'})[0], cfg and cfg[6])
+_, _, cfg2, _ = fresh(TO[5] + ' UP UP UP UP OK OK DOWN DOWN DOWN DOWN OK', extra=FD)
+check('full: OK twice: On', cfg2 and cfg2[6] == 1, cfg2 and cfg2[6])
+off_cfg = cfg
+out, err, cfg, _ = fresh('', cfg=off_cfg, extra=dict(FD, SIM_PANEL='1'))
+check('full: an existing CG100P.CFG with it Off stays Off (no tour again)', title_of(err) is None and out == sim('', extra={'SIM_HOMEQ': '0', 'SIM_PANEL': '1'})[0])
+out, err, cfg, _ = fresh('', cfg=cfg2, extra={'SIM_PANEL': '1'})
+check('full: an existing CG100P.CFG with it On stays On', title_of(err) is None and out == FHOME)
+for th in ('Light', 'Dark', 'OLED', 'Femboy Dark'):
+    out, err, _, _ = fresh(TO[5] + ' UP UP UP UP', extra=dict(FD, SIM_THEME=th))
+    r = rights(err)
+    check('full: %s: the page fits, the hint above the button' % th, r and max(r) <= 392
+          and max(y for x, y, s in texts(err) if 'whole panel' in s) + 16 <= min(y for x, y, s in texts(err) if s == 'Start') + 1,
+          [(y, s) for x, y, s in texts(err)][-4:])
+o2, e2 = sim('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN', extra=dict(FD, SIM_HOMEQ='0'))
+check('full: the same setting is in System > Display Settings', 'Full Screen' in words(e2))
 
 # 6. reopen ----------------------------------------------------------------------------------
 _, err = sim('SHIFT TOOLS', 'calc')
@@ -392,7 +418,8 @@ def same_as_sim(shot, out):
     if not os.path.exists(shot) or not out:
         return False, 'no frame'
     w, h, d = ppm(out)
-    e = Image.open(shot).convert('RGB').crop((6, 4, 6 + w, 4 + h))
+    e = Image.open(shot).convert('RGB')
+    if (w, h) != e.size: e = e.crop((6, 4, 6 + w, 4 + h))
     q = lambda b: bytes(x >> 3 if i % 3 != 1 else x >> 2 for i, x in enumerate(b))
     a, b = q(e.tobytes()), q(Image.frombytes('RGB', (w, h), d).tobytes())
     n = sum(1 for i in range(0, len(a), 3) if a[i:i + 3] != b[i:i + 3])
@@ -406,15 +433,16 @@ EMU = [('first', 'wait=1500', NORMAL), ('last', 'wait=1500 ' + TO[5], NORMAL),
 if ready:
     with ThreadPoolExecutor(4) as ex:
         got = dict(zip([n for n, _, _ in EMU], ex.map(lambda c: emu(*c), EMU)))
-    sim1 = sim('', extra={'SIM_ONBOARD': '1'})[0]
+    FS = {'SIM_ONBOARD': '1', 'SIM_FULLDEF': '1', 'SIM_PANEL': '1'}       # V110FIXES: a new setup is in Full Screen
+    sim1 = sim('', extra=FS)[0]
     ok, why = same_as_sim(got['first'], sim1)
     check('emulator: the calculator build\'s first start: the tour, as the simulator\'s page 1', ok, why)
-    ok, why = same_as_sim(got['last'], sim(TO[5], extra={'SIM_ONBOARD': '1'})[0])
+    ok, why = same_as_sim(got['last'], sim(TO[5], extra=FS)[0])
     check('emulator: page 6, as the simulator\'s', ok, why)
-    ok, why = same_as_sim(got['again'], HOME_FRAME)
+    ok, why = same_as_sim(got['again'], FHOME)
     check('emulator: BACK, Exit CG100+, started again: HOME (the flag read back from storage)', ok, why)
     if os.path.exists(GIACB) and os.path.exists(SIMG):
-        ok, why = same_as_sim(got['giac-page3'], sim(TO[2], extra={'SIM_ONBOARD': '1'}, binary=SIMG)[0])
+        ok, why = same_as_sim(got['giac-page3'], sim(TO[2], extra=FS, binary=SIMG)[0])
         check('emulator: the giac build\'s page 3 (its giac rows), as sim-giac\'s', ok, why)
     else:
         check('emulator: the giac build\'s page 3', False, 'needs cgos/CGOS-giac.g3a (tools/build-giac.sh) and sim-giac')

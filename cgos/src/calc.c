@@ -1257,8 +1257,11 @@ static void offer_rows_copy(void)
 
 /* SHIFT 0 on the offer: the Clipboard popup over the screen as it is; Copy puts the value in
    the clipboard (SHIFT . pastes it into any input). The screen is put back as it was. */
+static bool clip_took;             /* Copy was picked in the popup below */
+
 void clip_offer_copy(void)
 {
+    clip_took = false;
     if(offer_row) { offer_rows_copy(); return; }
     expr_t *mine = offer;
     if(!mine) return;
@@ -1270,6 +1273,7 @@ void clip_offer_copy(void)
     if(popup_plain("Clipboard", items, 1, clip_shot_behind) == 0) {
         if(clipboard) m2_free(clipboard);
         clipboard = m2_copy(mine, NULL, 0);
+        clip_took = true;
     }
     if(clip_shot) { memcpy(gint_vram, clip_shot, n); free(clip_shot); clip_shot = NULL; }
     dupdate();
@@ -2788,6 +2792,16 @@ os_next_t calc_run(void)
             if(sel >= 0) {
                 /* a highlighted line (measured): a result takes no typing; a calculation line is
                    emptied and typed in afresh */
+                if(a->kind == A_CLIP && os_extras && sel < 2 * nhist) {
+                    /* V110FIXES: SHIFT 0 on a lit line, calculation or result: the Clipboard popup with Copy (the
+                       OS does nothing there: cgemu). Copied: the light goes out, so SHIFT . pastes in the input line */
+                    draw_screen();
+                    clip_offer(sel & 1 ? hist[sel / 2].res : hist[sel / 2].expr);
+                    clip_offer_copy();
+                    clip_offer_drop();
+                    if(clip_took) sel = -1;
+                    continue;
+                }
                 if((sel & 1) || a->kind == A_INS || a->kind == A_CLIP) continue;
                 start_edit(sel, 2);
             }
@@ -2935,7 +2949,14 @@ os_next_t calc_run(void)
             /* a calculation line: LEFT / RIGHT put the cursor in it (at its end / start), AC empties it */
             if(k == K_LEFT || k == K_RIGHT) start_edit(sel, k == K_LEFT ? 1 : 0);
             else if(k == K_AC) start_edit(sel, 2);
-            else if(k == K_OK) sel = -1;
+            else if(k == K_OK) {
+                /* the OS only puts the highlight out (cgemu, OS 02.20). V110FIXES (Sayer, 21 Dec: "you cant click
+                   onto your input to copy it"): with the extras it goes into the input line and the clipboard,
+                   as OK on a result does */
+                int i = sel / 2;
+                sel = -1;
+                if(os_extras && i < nhist) { m2_insert_expr(&cur, hist[i].expr); clip_put(hist[i].expr); }
+            }
             else if(k == K_EXE) {
                 if(sel == 2 * nhist) { sel = -1; execute(); }
                 else {

@@ -122,10 +122,11 @@ def make_cfg(base, values, count=None):
     return bytes(b)
 
 
-CG = 'TAN UP OK'                            # HOME: System, its last row CG100+, OK
-PAGE_BW = CG + ' DOWN DOWN DOWN DOWN DOWN'  # Theme lit first, Full Screen, Power-off Effect, Power Mode, Start in CG100+, Battery Warning
-PAGE_START = CG + ' DOWN DOWN DOWN DOWN'
-PAGE_PFX = CG + ' DOWN DOWN'
+# V110FIXES: each on Casio's own page (all were in System > CG100+)
+CG = 'TAN DOWN DOWN DOWN DOWN DOWN DOWN OK' # HOME: System, Battery Settings
+PAGE_BW = CG + ' UP'                        # the type, Battery Log, Battery Warning
+PAGE_START = 'TAN DOWN DOWN DOWN DOWN DOWN OK UP'    # Power Properties: its last row, a list popup (On, Off)
+PAGE_PFX = 'TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN' # Display Settings: Power-off Effect
 
 # 1. setting ----------------------------------------------------------------------------------
 jobs = {
@@ -141,14 +142,14 @@ with ThreadPoolExecutor(8) as ex:
 out, err = res['row']
 t = texts(err)
 names = [s for x, y, s in t if x < 300]
-check('setting: System > CG100+ has Battery Warning under Power, right after Start in CG100+',
-      'Battery Warning' in names and 'Start in CG100+' in names
-      and names.index('Battery Warning') == names.index('Start in CG100+') + 1, names)
-check('setting: HOME, TAN, UP, OK, DOWN x5 lights it', lit(out, err, 'Battery Warning'))
-check('setting: ... and DOWN x4 is Start in CG100+, still where it was', lit(*res['start'], 'Start in CG100+'))
+check('setting: Battery Settings has Battery Warning, right after Battery Log',
+      'Battery Warning' in names and 'Battery Log' in names
+      and names.index('Battery Warning') == names.index('Battery Log') + 1, names)
+check('setting: HOME, TAN, DOWN x6, OK, UP lights it', lit(out, err, 'Battery Warning'))
+check('setting: ... and Start in CG100+ is the last row of Power Properties', lit(*res['start'], 'Start in CG100+:'))
 row = [(x, y) for x, y, s in t if s == 'Battery Warning']
 check('setting: the label ends before the switch (15 letters; a switch row fits 18)', row and len('Battery Warning') <= 18, row)
-check('setting: hidden with the extras off (no CG100+ page)', 'Battery Warning' not in res['vanilla'][1])
+check('setting: hidden with the extras off (Casio\'s one row)', 'Battery Warning' not in res['vanilla'][1])
 with tempfile.TemporaryDirectory() as st:
     sim(PAGE_BW, extra={'SIM_STORE': st})
     check('setting: On for a fresh CG100+ (nothing written by looking)', cfg_of(st) is None)
@@ -179,7 +180,7 @@ for k, w in (('search', 'battery'), ('search2', 'low battery'), ('search3', 'war
     check('search: "%s" lists Battery Warning (row %s)' % (w, None if p is None else p + 1), p is not None and p < 10, ids[:12])
     if k == 'search' and p is not None:
         o2, e2 = sim('CATALOG ' + word(w) + ' DOWN' * p + ' EXE')
-        check('search: EXE on it opens System > CG100+ with Battery Warning lit, as the route does',
+        check('search: EXE on it opens Battery Settings with Battery Warning lit, as the route does',
               lit(o2, e2, 'Battery Warning') and o2 == res['row'][0])
 
 # 2. warn -------------------------------------------------------------------------------------
@@ -213,6 +214,13 @@ check('warn: Off: a dead battery (18) still switches off (PowerOff(0))',
 # 3. file -------------------------------------------------------------------------------------
 src = open('../src/offhook_bin.c').read()
 payload = zlib.decompress(bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_z['):])))
+
+
+def made_of(mode):
+    """V110FIXES: the entry's word at +24 (oshook.c made_of, no User Name)"""
+    return ((int(re.search(r'offhook_sum = 0x([0-9a-f]+);', src).group(1), 16) ^ mode) * 0x01000193 ^ len(payload)) & 0xffffffff
+
+
 pentry = int(re.search(r'offhook_entry = (\d+);', src).group(1))
 
 
@@ -224,7 +232,7 @@ def want_file(mode, start):
     if mode is not None:
         p = bytearray(payload)
         p[8:12] = struct.pack('>I', mode)
-        ents += struct.pack('>HHIIIII8x', 1, 0, 16 + 32 * n, len(p), 0x8C000000, 0x8C000000 + pentry, fnv1a(p))
+        ents += struct.pack('>HHIIIIII4x', 1, 0, 16 + 32 * n, len(p), 0x8C000000, 0x8C000000 + pentry, fnv1a(p), made_of(mode))
         body = bytes(p)
     if start:
         ents += struct.pack('>H30x', 2)
@@ -238,7 +246,7 @@ with tempfile.TemporaryDirectory() as st:
     _, e = sim('AC', 'os', hk)
     f = file_of(st, HF)
     check('file: v1hooks image, fresh CG100+ (Start Off): the power-off entry alone, as v1pwr wrote it', f == want_file(1, False), f and len(f))
-    _, e = sim(PAGE_START + ' OK', 'os', hk)
+    _, e = sim(PAGE_START + ' OK 1', 'os', hk)
     f = file_of(st, HF)
     FILES['both'] = f
     # V101FIX: with Start On the power-off entry is always there, its mode | 0x100: the payload makes the next ON
@@ -258,21 +266,21 @@ with tempfile.TemporaryDirectory() as st:
     _, e = sim(PAGE_PFX + ' OK 3', 'os', hk)
     check('file: Off (black) with Start On: mode 0 | 0x100 (V101FIX) and id 2', file_of(st, HF) == want_file(0x100, True))
     _, e = sim(PAGE_PFX + ' OK 2', 'os', hk)
-    _, e = sim(PAGE_START + ' OK', 'os', hk)
+    _, e = sim(PAGE_START + ' OK 2', 'os', hk)
     check('file: Casio and Start Off: deleted (the OS\'s own off and start)', file_of(st, HF) is None and 'FILE DELETE CUHOOKS.BIN' in e)
-    _, e = sim(PAGE_START + ' OK', 'os', hk)
+    _, e = sim(PAGE_START + ' OK 1', 'os', hk)
     check('file: Start On again (Casio): id 1 mode 2 | 0x100 and id 2 again (V101FIX)', file_of(st, HF) == want_file(0x102, True))
     _, e = sim('AC', 'os', dict(hk, SIM_VANILLA='1'))
     check('file: the extras off (Casio\'s own screens): deleted', file_of(st, HF) is None)
 with tempfile.TemporaryDirectory() as st:
     hk = {'SIM_STORE': st, 'SIM_OSHOOK': '1', 'SIM_CLOCKLOG': '1'}
-    _, e = sim(PAGE_START + ' OK', 'os', hk)
+    _, e = sim(PAGE_START + ' OK 1', 'os', hk)
     FILES['pwr'] = f = file_of(st, HF)
     check('file: v1pwr image (no id 2 in its table), Start On: no id 2, the v1pwr file exactly', f == want_file(1, False), f and f[:8])
     _, e = sim(PAGE_PFX + ' OK 2', 'os', hk)
     check('file: ... Casio: deleted, Start On or not', file_of(st, HF) is None)
 with tempfile.TemporaryDirectory() as st:
-    _, e = sim(PAGE_START + ' OK', 'os', {'SIM_STORE': st, 'SIM_CLOCKLOG': '1'})
+    _, e = sim(PAGE_START + ' OK 1', 'os', {'SIM_STORE': st, 'SIM_CLOCKLOG': '1'})
     check('file: a stock image (no table): never written, Start On or not', file_of(st, HF) is None and 'CUHOOKS' not in e)
 
 # 4. os ---------------------------------------------------------------------------------------
@@ -365,7 +373,7 @@ ohc = open('../src/oshook.c').read()
 # V101FIX: the switch redraws at once; CUSTART.BIN and the hook file are written by settings_flush (the idle pause,
 # power-off, leaving CG100+), CUSTART.BIN first
 check('src: Start in CG100+\'s switch: the files later (V101FIX), CUSTART.BIN and then the hook file',
-      'if(r->item == SI_BOOTSTART) settings_files_later();' in sysc
+      re.search(r'set_v\[SI_BOOTSTART\] = p == 0;\s*settings_files_later\(\);', sysc) is not None
       and re.search(r'settings_start_sync\(\);\s*oshook_sync\(\);', open('../src/settings.c').read()) is not None)
 check('src: batt.c warns only with Battery Warning On (and the extras)',
       re.search(r'if\(low && !warned && os_extras && set_v\[SI_BATTWARN\] == 1\)', batc) is not None)

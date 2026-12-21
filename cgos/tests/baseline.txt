@@ -86,11 +86,11 @@ theme2test 430 430
 basen1test 205 205
 apps1test 108 108
 gint1test 123 123
-opt1test 397 397
+opt1test 400 400
 batlogtest 105 105
 giac1test 131 131
 nb1test 57 57
-v1imptest 59 59
+v1imptest 80 80
 v1giactest 52 52
 v1smalltest 47 47
 v1pwrtest 46 46
@@ -105,7 +105,7 @@ v1dbtest 269 269
 v1solvetest 127 127
 v1solve2test 79 79
 v1hwtest 69 69
-onbtest 160 160
+onbtest 174 174
 v1insttest 28 28
 noexamtest 7 7
 v101apptest 89 89
@@ -123,7 +123,7 @@ v101probsimtest 360 365
 v101filestest 110 110
 v101insttest 40 40
 v101crashtest 54 54
-v103themetest 111 111
+v103themetest 123 123
 v103theme2test 431 431
 v110tracetest 159 159
 v110slidertest 90 90
@@ -139,3 +139,7 @@ v101geomtest 287 438
 v110geomtest 43 43
 v101conictest 1054 1182
 v110conictest 109 109
+v110linktest 31 31
+v110idletest 54 54
+v110ontest 25 25
+v110fixtest 81 81

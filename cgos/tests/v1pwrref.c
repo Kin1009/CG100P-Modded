@@ -13,6 +13,7 @@
 uint16_t gint_vram[DWIDTH * DHEIGHT];
 #define CGOS_H
 #include "../src/boot.c"
+#include "v110owner.h"
 
 static uint16_t still[W * H], frame[W * H];
 
@@ -21,6 +22,8 @@ int main(int argc, char **argv)
     if(argc < 2) return 2;
     FILE *out = fopen(argv[1], "wb");
     if(!out) return 2;
+    static boot_owner_t own;
+    if(test_owner(&own)) boot_owner = &own;
     boot_still();
     memcpy(still, gint_vram, sizeof still);
     for(int i = 2; i < argc; i++) {

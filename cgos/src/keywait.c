@@ -17,6 +17,7 @@
 #include "apps.h"
 #include "math2d.h"
 #include "boot.h"
+#include "owner.h"
 #include "theme.h"
 #include "batt.h"
 #include "settings.h"
@@ -111,7 +112,7 @@ bool os_off_quiet(void) { return off_quiet; }
 /* BOOT3: with CG100+'s extras the off is CG100+'s own, then the OS's real off
    without its message, over black (Sayer, 9 Dec: "remove our power on screen
    and only have a power off one"):
-   - System > CG100+ > Power-off Effect On (the default; was Power-off Animation):
+   - System > Display Settings > Power-off Effect On (the default; was Power-off Animation):
      boot_off_play (boot.c): the screen cuts to the mark at rest, then a red
      CRT close, to black. SHIFT AC: keys do not stop it (off means off). Auto
      Power Off: any key stops it, the screen comes back and the key does what
@@ -177,7 +178,7 @@ static void os_wake_screen(void)
 static bool power_off_quiet;    /* PowerOff without its message (BAT2, BOOT2) */
 bool os_power_off_message(void) { return !power_off_quiet; }
 
-/* BOOT3: System > CG100+ > Power-off Effect (with the extras): 1 CG100+, 0 Off,
+/* BOOT3: System > Display Settings > Power-off Effect (with the extras): 1 CG100+, 0 Off,
    2 Casio (V1PWR) */
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] == 1; }
 static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }
@@ -193,7 +194,11 @@ static void power_off(bool autooff)
     }
     bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();
     if(anim) {
+        boot_owner_t *who = owner_picture(false);      /* V110FIXES: the User Name, as Casio's message has it */
+        boot_owner = who;
         int k = boot_off_play(autooff);
+        boot_owner = NULL;
+        free(who);
         if(k != -1) {           /* Auto Power Off, stopped by a key */
             if(keep) { memcpy(gint_vram, keep, n); free(keep); }
             dupdate();
@@ -437,8 +442,14 @@ static void pause_save(void)
 void os_idle_step(void)
 {
     batt_step();                /* BAT2: (it may turn the calculator off: dead batteries) */
+#ifndef M2_HOST
+    cg_mark(CG_MARK_IDLE);      /* V110FIXES: a hang from here on is named at the next start (elog.c) */
+#endif
     batlog_step();              /* BATLOG1: every 5 minutes */
     if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; pause_save(); }
+#ifndef M2_HOST
+    cg_mark(0);
+#endif
     int idle = (int)(cg_ms() - key_at), dim = os_dim_ms(), off = os_off_ms();
     if(idle >= off) { power_off(true); return; }
     if(!dimmed && dim > 0 && dim < off && idle >= dim) { dimmed = true; dim_at = cg_ms(); os_hw_dim(true); }

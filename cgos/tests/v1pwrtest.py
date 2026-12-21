@@ -117,6 +117,13 @@ else:
 TC = os.environ.get('TC', os.path.expanduser('~/dev/cgdoom-cg100/toolchain/bin/sh-elf-'))
 src = open('../src/offhook_bin.c').read()
 payload = zlib.decompress(bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_z['):])))
+
+
+def made_of(mode):
+    """V110FIXES: the entry's word at +24 (oshook.c made_of, no User Name)"""
+    return ((int(re.search(r'offhook_sum = 0x([0-9a-f]+);', src).group(1), 16) ^ mode) * 0x01000193 ^ len(payload)) & 0xffffffff
+
+
 plen = int(re.search(r'offhook_len = (\d+);', src).group(1))
 pentry = int(re.search(r'offhook_entry = (\d+);', src).group(1))
 pneed = int(re.search(r'offhook_need = (\d+);', src).group(1))
@@ -168,7 +175,7 @@ def frames(err):
     return [m[1] for m in re.findall(r'^FRAME (\d+) (\S+) black', err, re.M)]
 
 
-PAGE = 'TAN UP OK DOWN DOWN'        # System, CG100+, Theme lit first, Full Screen, Power-off Effect
+PAGE = 'TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN'        # System, CG100+, Theme lit first, Full Screen, Power-off Effect
 CFGSLOT = None
 enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
 enum = enum[enum.index('SI_ANGLE,', re.search(r'enum\s*\{', enum).end()):enum.index('SI_COUNT')]
@@ -233,7 +240,7 @@ def want_file(mode):
     p = bytearray(payload)
     p[8:12] = struct.pack('>I', mode)
     head = b'CUHF' + struct.pack('>HHII', 1, 1, 0, 0)
-    ent = struct.pack('>HHIIIII8x', 1, 0, 48, len(p), 0x8C000000, 0x8C000000 + pentry, fnv1a(p))
+    ent = struct.pack('>HHIIIIII4x', 1, 0, 48, len(p), 0x8C000000, 0x8C000000 + pentry, fnv1a(p), made_of(mode))
     return head + ent + bytes(p)
 
 

@@ -18,6 +18,7 @@
    a contrast of 4.5 or Casio's own; strokes stay told apart, dE >= 10, and an icon's shades dE >= 3).
 --sheets DIR: also writes a screenshot sheet per theme (DIR/<theme>.png) and one of all (DIR/all.png).
 Prints 'passed N of M'."""
+from tabline import norm
 import io, itertools, math, os, re, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
@@ -122,7 +123,7 @@ check('tags are distinct', len(set(TAGS)) == len(TAGS))
 #--- 3. Light is Casio's colours ------------------------------------------------------------
 
 GKEYS = 'RIGHT RIGHT RIGHT RIGHT OK XTT SQUARE MINUS 2 EXE SIN XTT EXE NEXTTAB EXE'
-ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
+ROUTE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'     # V110FIXES: System > Display Settings, its Theme row
 SCREENS = [         # (name, keys from HOME)
     ('HOME', ''),
     ('HOME page 2', 'PGDOWN PGDOWN'),
@@ -232,6 +233,7 @@ def one(args):
         bad = open(lg.name).read().strip()
     rc2, shown, _ = run(keys, SIM_THEME=str(t))
     plain = run(keys)[1]
+    light, plain = norm(light), norm(plain)
     return t, sname, rc == rc2 == 0, light == plain, shown != plain, bad, shown
 jobs = [(t, s) for t in range(1, NTHEMES) for s in SCREENS]
 with ThreadPoolExecutor(16) as ex:

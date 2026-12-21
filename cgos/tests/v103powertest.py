@@ -12,8 +12,8 @@ cgemu (PRIVATE: Casio's OS 02.20 + storage unlock from Sayer's dump, as tests/v1
   - SHIFT AC in CG100+ (Power-off Effect CG100+, Off, Casio), in Calculate, outside CG100+ (Start On and Off),
     Auto Power Off in and outside: after the screen is black nothing more is seen (the backlight dark before
     the save's busy circle and PowerOff's white work area, 02.20 0x80307040)
-  - ON after those: the screen as it was (SHIFT's indicator gone, in an editor too), the OS's own wake (white, 30 ms)
-    the only frame before it; outside CG100+ with Start On: the OS's restart, then black, then CG100+'s HOME
+  - ON after those: the screen as it was (SHIFT's indicator gone, in an editor too), nothing seen before it
+    (V110FIXES: the OS's white wake dark and black); outside CG100+ with Start On: the OS's restart, then black, then CG100+'s HOME
   - an OS image without the start hook (the table's magic swapped, as an OS from before Casio Unlocked 1.0):
     System > CG100+ > Start in CG100+ says why and stays Off
 host: lib's LZ unpacker (one period at a time) against a byte-at-a-time one, every packed image and random streams.
@@ -67,8 +67,8 @@ sy = open('../../lib/sys.c').read()
 check('src: lib/sys.c: cg_init waits for keys only when one is down (30 ms of every start)',
       re.search(r'if\(key_any_down\(\)\)\s*key_wait_release\(\);', sy) is not None)
 sa, ob, ohk = open('../src/sysapp.c').read(), open('../src/onboard.c').read(), open('../src/oshook.c').read()
-check('src: Start in CG100+ refused with a reason in System > CG100+ and the welcome tour (sys_start_no)',
-      'sys_start_no(draw_cg)' in sa and 'sys_start_no(draw_behind)' in ob and 'cg_load_tag(0x21)' in ohk
+check('src: Start in CG100+ refused with a reason in Power Properties and the welcome tour (sys_start_no)',
+      'sys_start_no(draw_power)' in sa and 'sys_start_no(draw_behind)' in ob and 'cg_load_tag(0x21)' in ohk
       and '(oshook_present() & 4)' in ohk)
 pr = open('../../lib/putrecv.c').read()
 lz = re.search(r'(__attribute__\(\(optimize\("O2"\)\)\)\s*)?int cg_lz_unpack\(.*?\n}\n', pr, re.S)
@@ -179,10 +179,10 @@ def texts(err):
     return [l.split(' ', 3)[3] for l in err[i:].splitlines() if l.startswith('TEXT ') and len(l.split(' ', 3)) == 4]
 
 
-ROW = 'TAN UP OK DOWN DOWN DOWN DOWN'      # System, CG100+, Start in CG100+
+ROW = 'TAN DOWN DOWN DOWN DOWN DOWN OK UP'      # V110FIXES: System, Power Properties, Start in CG100+ (On, Off: a list)
 jobs = {
-    'row': (ROW, {}), 'ok': (ROW + ' OK', {}), 'ns1': (ROW + ' OK', {'SIM_NOSTART': '1'}),
-    'ns2': (ROW + ' OK', {'SIM_NOSTART': '2'}), 'ns1b': (ROW + ' OK EXE', {'SIM_NOSTART': '1'}),
+    'row': (ROW, {}), 'ok': (ROW + ' OK 1', {}), 'ns1': (ROW + ' OK 1', {'SIM_NOSTART': '1'}),
+    'ns2': (ROW + ' OK 1', {'SIM_NOSTART': '2'}), 'ns1b': (ROW + ' OK 1 EXE', {'SIM_NOSTART': '1'}),
     'tour': ('OK OK OK OK OK UP UP OK', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
     'tourb': ('OK OK OK OK OK UP UP OK EXE', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
     'tour0': ('OK OK OK OK OK UP UP', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
@@ -281,8 +281,9 @@ if not os.path.exists(NOHOOK) or open(NOHOOK, 'rb').read() != bytes(fb):
 (on, onfl), (off, offfl) = installed('on', E.TOUR_START_ON), installed('off', E.TOUR_START_OFF)
 nh, _ = installed('nohook', E.TOUR_START_OFF, flash=NOHOOK)
 EXIT = ['TOOLS', 'wait=500', 'EXE', 'wait=3000', 'HOME', 'wait=1500']
-PAGE = ['TAN', 'wait=400', 'UP', 'wait=300', 'OK', 'wait=600', 'DOWN', 'wait=300', 'DOWN', 'wait=300']
-STARTROW = PAGE + ['DOWN', 'wait=300', 'DOWN', 'wait=300']
+SYSROW = lambda n: ['TAN', 'wait=400'] + ['DOWN', 'wait=300'] * n + ['OK', 'wait=600']
+PAGE = SYSROW(4) + ['DOWN', 'wait=300'] * 3       # Display Settings: Power-off Effect
+STARTROW = SYSROW(5) + ['UP', 'wait=300']         # Power Properties: Start in CG100+
 FX = lambda n: PAGE + ['OK', 'wait=400', n, 'wait=800', 'HOME', 'wait=3500']
 
 
@@ -319,25 +320,29 @@ def run(k):
 
 with ThreadPoolExecutor(6) as ex:
     R = dict(zip(scen, ex.map(run, scen)))
-    nhout = ex.submit(drv, 'load=' + nh, *STARTROW, 'shot=' + os.path.join(WORK, 'nh-row.png'), 'OK', 'wait=800',
+    nhout = ex.submit(drv, 'load=' + nh, *STARTROW, 'shot=' + os.path.join(WORK, 'nh-row.png'), 'OK', 'wait=800', '1', 'wait=800',
                       'shot=' + os.path.join(WORK, 'nh-msg.png'), 'EXE', 'wait=800',
                       'shot=' + os.path.join(WORK, 'nh-after.png'), flash=NOHOOK).result()
-    okout = ex.submit(drv, 'load=' + off, *STARTROW, 'shot=' + os.path.join(WORK, 'ok-row.png'), 'OK', 'wait=800',
+    okout = ex.submit(drv, 'load=' + off, *STARTROW, 'shot=' + os.path.join(WORK, 'ok-row.png'), 'OK', 'wait=800', '1', 'wait=800',
                       'shot=' + os.path.join(WORK, 'ok-after.png')).result()
 
 
 def segs(out):
     """the trace's segments: lists of (ms, visible, fnv, png path), the duty followed"""
-    res, cur, duty = [], None, 1
+    res, cur, duty, panel = [], None, 1, False
     for l in out.splitlines():
         p = l.split(' ')
         if l == 't0' or (p[0] == 'T' and cur is None):
             cur = []
             res.append(cur)
         if p[0] == 'D':
-            duty = int(p[3])
+            was, duty = duty, int(p[3])
+            # V110FIXES: the backlight up over a frame already sent: seen from now
+            if cur and not was and duty and panel:
+                cur.append((float(p[1]), True, *cur[-1][2:]))
         elif p[0] == 'T':
-            cur.append((float(p[1]), p[3] == '1' and duty != 0, p[5], p[6] if len(p) > 6 else ''))
+            panel = p[3] == '1'
+            cur.append((float(p[1]), panel and duty != 0, p[5], p[6] if len(p) > 6 else ''))
         elif p[0] == 'TEND':
             cur = None
     return res
@@ -377,14 +382,13 @@ def settle(seg):
 
 
 def wake_ok(seg, limit):
-    """ON: the OS's own white wake, then the last screen, nothing else; its time"""
+    """ON: the last screen, nothing seen before it (V110FIXES: the OS's white wake is dark, lib/power.c); its time"""
     v = [f for f in seg if f[1]]
     rest = [f for f in v if kind(f[3]) != 'white']
     t, h = settle(seg)
     # (an editor's cursor blinks on: the first screen is one of the later ones)
     whites = [f for f in v if kind(f[3]) == 'white']
-    ok = (rest and (rest[0][2] == h or rest[0][2] in [f[2] for f in rest[1:]]) and rest[0][0] <= limit
-          and len(whites) <= 1 and all(f[0] < rest[0][0] for f in whites))
+    ok = (rest and not whites and (rest[0][2] == h or rest[0][2] in [f[2] for f in rest[1:]]) and rest[0][0] <= limit)
     return ok, rest[0][0] if rest else None, [kind(f[3]) for f in v]
 
 
@@ -439,7 +443,7 @@ for k, what, limit_off, limit_on in (('in', 'in CG100+ (Power-off Effect CG100+)
         if k == 'out-off':
             check('emu: ... ON: Casio\'s screen at %s ms (the OS\'s wake and its own redraw)' % t, t is not None and t <= limit_on)
         else:
-            check('emu: ... ON: the screen as it was at %s ms, only the OS\'s white wake before it (%s)' % (t, kinds), ok)
+            check('emu: ... ON: the screen as it was at %s ms, nothing seen before it (%s)' % (t, kinds), ok)
 sg = segs(R['in-casio'])
 if len(sg) >= 2:
     ok, t, kinds = wake_ok(sg[1], 40)

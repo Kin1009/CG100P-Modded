@@ -26,7 +26,7 @@
    CG100+'s extras on, it also shows it once when the batteries first read low
    (17 or 18) since start or ON, so a student knows before the calculator goes
    off; with them off (SIM_VANILLA) there is none, as on the OS. V1HOOKS:
-   System > CG100+ > Battery Warning Off: none either (the dead-battery off
+   System > Battery Settings > Battery Warning Off: none either (the dead-battery off
    and batt_check's refusals stay). */
 #include "os.h"
 #include "batt.h"

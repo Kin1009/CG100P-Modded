@@ -9,6 +9,8 @@
 #define HOOK_HOST
 #include "../hook/offhook.c"
 
+#include "v110owner.h"
+
 uint32_t hook_mode;
 static uint32_t step;
 uint32_t host_ms(void) { host_us += step; return host_us / 1000; }
@@ -22,6 +24,7 @@ void host_frame(int t)
 int main(int argc, char **argv)
 {
     if(argc != 5) return 2;
+    test_owner(&hook_owner);
     hook_mode = atoi(argv[1]);
     step = atoi(argv[2]);
     host_row_us = atoi(argv[3]);

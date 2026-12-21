@@ -3,10 +3,11 @@
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>
+#include "boot.h"
 
 /* the payload (offhook_bin.c, built by hook/build.sh) */
-extern uint8_t const offhook_z[];         /* V110DYNA: a zlib stream of offhook_len bytes */
-extern uint32_t const offhook_zlen, offhook_len, offhook_need, offhook_entry;
+extern uint8_t const offhook_z[];       /* V110FIXES: a zlib stream of offhook_len bytes */
+extern uint32_t const offhook_len, offhook_need, offhook_entry, offhook_zlen, offhook_sum, offhook_owner;
 
 /* the ids the OS image's hook table has (layout 1, this OS version's), as a
    mask: 1 << 1 power-off, 1 << 2 start (V1HOOKS); 0 no table. The simulator:
@@ -31,4 +32,4 @@ int oshook_start_no(void);
    -1 no power-off entry; V101FIX: | 0x100: ON restarts the OS, into CG100+)
    and the start entry into buf (oshook_size() bytes, 0: no file); for the tests too */
 int oshook_size(int mode, bool start);
-bool oshook_build(uint8_t *buf, int mode, bool start);        /* false: no memory to unpack it, nothing to write */
+bool oshook_build(uint8_t *buf, int mode, bool start, boot_owner_t const *own);
