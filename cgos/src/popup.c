@@ -84,6 +84,7 @@ void os_status(bopti_image_t const *img)
 
 /* V101GEOM2: the sim links no packed_assets.c (its pictures come unpacked) */
 __attribute__((weak)) int assets_unpack_img(bopti_image_t const *img) { (void)img; return 1; }
+__attribute__((weak)) int assets_unpack_rest(void) { return 1; }
 
 void os_tabs(bopti_image_t const *img)
 {

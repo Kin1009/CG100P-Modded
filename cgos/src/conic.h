@@ -1,0 +1,53 @@
+/* CG100+ (V110CONIC): Conic Graphs, what its files share: conic.c the app (the Type,
+   Equation and Setup tabs, Tools, Settings, storage), conic_graph.c the Graph tab (the
+   curve drawn in Graph&Table's graph window, Trace, Graph Solve, Modify), conic_art.c
+   the pictures cut from OS 02.20 (tools/cutconic.py, tools/mkconic.py). */
+#ifndef CG_CONIC_H
+#define CG_CONIC_H
+#include <stdint.h>
+#include <stdbool.h>
+#include "conic_art.h"
+
+/* conic_art.c: one zlib blob (the list pictures as palette indices, then the 1-bit masks
+   row by row, each row padded to a byte), inflated while the app is open */
+typedef struct { int16_t x, y, w, h; int32_t off; } conic_mask_t;
+extern uint8_t const conic_z[];
+extern int const conic_zlen, conic_rawlen;
+extern uint16_t const conic_pal[];
+extern conic_mask_t const conic_masks[];
+extern uint8_t const conic_text_of[30], conic_label_of[30], conic_hicon_of[30], conic_hint_of[30][4];
+extern uint8_t const conic_icon_of[33][2];
+#define CA_CELL_W 72
+#define CA_CELL_H 48
+
+/* The 30 forms: Cartesian 0-8, Polar 9-23, Parametric 24-29 (the Equation lists' order) */
+#define CN_FORMS 30
+enum { CN_CART, CN_POLAR, CN_PARAM };
+enum { CK_PARABOLA, CK_CIRCLE, CK_ELLIPSE, CK_HYPERBOLA };     /* Graph Solve's four lists */
+typedef struct { uint8_t type, kind, n; char co[5]; } conic_form_t;
+extern conic_form_t const conic_forms[CN_FORMS];
+extern double conic_co[CN_FORMS][4];        /* each form's coefficients, in its rows' order */
+extern int conic_form;                       /* the form Execute drew (and the Setup tab shows) */
+extern uint8_t conic_colour;                 /* Tools > Line Color: an index of popup_colours */
+static inline int conic_type_first(int t) { return t == CN_CART ? 0 : t == CN_POLAR ? 9 : 24; }
+
+/* conic.c */
+void conic_mask(int m, int dx, int dy, uint16_t c);        /* a mask at its place moved by (dx, dy) */
+void conic_mask_shadow(int m, int dx, int dy);              /* its white shadow, one right and down */
+void conic_tabs(int lit);                                    /* the tab bar: 0 Type .. 3 Graph */
+void conic_store(int f, int i, double v);                    /* row i's letter, in every form */
+bool conic_valid(int f);                                     /* the values are good (else Invalid Setting) */
+extern bool conic_go_home;
+void conic_settings(void (*behind)(void));
+void conic_status(void);
+
+/* conic_graph.c */
+void conic_graph_enter(void);       /* between these two Graph&Table's window is the app's */
+void conic_graph_leave(void);
+void conic_graph_tab(void);         /* the Graph tab's key loop (returns when it is left) */
+void conic_graph_reset(void);       /* a new graph: marks and kept lines go */
+bool conic_view_window(void (*under)(void), bool with_draw);
+void conic_window_for(int f);
+void conic_window(double *w, bool set);        /* the app's View Window (9 values) for its record */
+extern int conic_next_tab;          /* where the Graph tab went: 2 Setup (Not Found, BACK) */
+#endif

@@ -4,11 +4,11 @@ Each rule of ~/dev/cg100/KEYS.md (627, from the fx-CG100 v2.20 User's Guide), wi
 
 | Status | Rules | Meaning |
 |---|---:|---|
-| ok | 68 | holds: checked in the simulator in keys1, or a named test covers it |
+| ok | 82 | holds: checked in the simulator in keys1, or a named test covers it (V110CONIC: Conic Graphs) |
 | fixed | 11 | was missing or wrong, changed in keys1 (REPORT-keys1.md), with a test |
 | missing | 6 | checked: not in CG100+; in ~/dev/cg100/TODO.md "keys1 remaining" |
 | open | 218 | not checked in keys1; in ~/dev/cg100/TODO.md "keys1 remaining" (by section) |
-| n/a | 324 | the app is not built in CG100+ ("Not built yet") |
+| n/a | 310 | the app is not built in CG100+ ("Not built yet") |
 
 Only a real calculator can confirm the capture file, BFile_Folder, held DEL's timing and the clipboard on the device: ~/dev/cg100/DEVICE-TODO.md.
 
@@ -642,38 +642,38 @@ Only a real calculator can confirm the capture file, BFile_Folder, held DEL's ti
 ## Conic Graphs
 
 ### Type / equation entry
-- [ ] **n/a** L377: HOME > Conic Graphs — opens the app — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L378: OK or NEXTTAB (Type tab, Cartesian or Polar) — moves to equation-type list — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L379: OK or NEXTTAB (equation-type list) — selects equation type — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L380: PREVTAB or BACK (three times) — returns to the equation type menu — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L381: EXE — enters each coefficient value — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L382: NEXTTAB or OK (Setup / Draw) — draws the graph; OK on Draw button on View Window menu — (Conic Graphs App)  
-  _app not built in CG100+_
+- [x] **ok** L377: HOME > Conic Graphs — opens the app — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L378: OK or NEXTTAB (Type tab, Cartesian or Polar) — moves to equation-type list — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L379: OK or NEXTTAB (equation-type list) — selects equation type — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L380: PREVTAB or BACK (three times) — returns to the equation type menu — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L381: EXE — enters each coefficient value — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L382: NEXTTAB or OK (Setup / Draw) — draws the graph; OK on Draw button on View Window menu — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
 
 ### Graph tab
-- [ ] **n/a** L385: TOOLS > [View Window] — opens View Window — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L386: TOOLS > [Line Color] — colour list — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L387: TOOLS > [Graph Solve] — graph analysis menu — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L388: TOOLS > [Trace] / [Modify] / [Zoom] / [Sketch] / [Pan] / [Fade I/O] — graph tools as in Graph&Table — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L389: TOOLS > [Graph Solve] > [Vertex] / [Focus] — LEFT / RIGHT calculate second vertex/focus and back; RIGHT calculates next value, LEFT scrolls back — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L390: BACK (Graph Solve) — exits Graph Solve — (Conic Graphs App)  
-  _app not built in CG100+_
-- [ ] **n/a** L391: TOOLS > [Modify] — UP / DOWN move pointer; LEFT / RIGHT change value; number keys enter value; BACK exits — (Conic Graphs App)  
-  _app not built in CG100+_
+- [x] **ok** L385: TOOLS > [View Window] — opens View Window — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L386: TOOLS > [Line Color] — colour list — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L387: TOOLS > [Graph Solve] — graph analysis menu — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L388: TOOLS > [Trace] / [Modify] / [Zoom] / [Sketch] / [Pan] / [Fade I/O] — graph tools as in Graph&Table — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L389: TOOLS > [Graph Solve] > [Vertex] / [Focus] — LEFT / RIGHT calculate second vertex/focus and back; RIGHT calculates next value, LEFT scrolls back — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L390: BACK (Graph Solve) — exits Graph Solve — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
+- [x] **ok** L391: TOOLS > [Modify] — UP / DOWN move pointer; LEFT / RIGHT change value; number keys enter value; BACK exits — (Conic Graphs App)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
 
 ### Implied (check on the real calculator)
-- [ ] **n/a** L394: implied: Graph Solve vertex calculation for a parabola has no second vertex to step to — (implied)  
-  _app not built in CG100+_
+- [x] **ok** L394: implied: Graph Solve vertex calculation for a parabola has no second vertex to step to — (implied)  
+  _V110CONIC: v101conictest (frames of OS 02.20), v110conictest_
 
 ## Dyna Graph
 

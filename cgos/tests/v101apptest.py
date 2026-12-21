@@ -3,8 +3,9 @@ r"""V101FIX item 1: the OS-app hand-off (v1osapp) is gone; HOME's apps that CG10
 
 Sayer, 18 Dec (1.0.1): HOME's Spreadsheet, Geometry, Prob Sim, Conic Graphs, Python and E-CON5 no longer leave
 CG100+ for Casio's own app. Spreadsheet and Prob Sim say "Not built yet" (built next, v101sheet / v101probsim);
-Geometry, Conic Graphs, Python, E-CON5, Financial, Dyna Graph and 3D Graph say "Coming in a future update".
+Python, E-CON5, Financial, Dyna Graph and 3D Graph say "Coming in a future update".
 V101SHEET: Spreadsheet is built now (sheet.c): its checks look for the app itself, and BACK stays on its grid.
+V110CONIC: Conic Graphs too (conic.c): BACK stays on its Type tab.
 V101PROBSIM: Prob Sim is built now (probsim.c): the same, BACK stays on its list (OS 02.20, cgemu 20 Dec).
 This replaces tests/v1osapptest.py (61 cases) and checks the new route, with more cases than it had:
 
@@ -58,7 +59,7 @@ APPS = {
     'sheet':   (10, 'FRAC',  'Spreadsheet',  None),         # V101SHEET: built (sheet.c)
     'probsim': (16, 'SIN',   'Prob Sim',     None),         # V101PROBSIM: built (probsim.c)
     'geom':    (15, 'COMMA', 'Geometry',     None),         # V110GEOM: built (geom.c)
-    'conic':   (7,  '8',     'Conic Graphs', COMING),
+    'conic':   (7,  '8',     'Conic Graphs', None),         # V110CONIC: built (conic.c, conic_graph.c)
     'python':  (12, 'POW',   'Python',       COMING),
     'econ':    (20, 'RPAR',  'E-CON5',       COMING),
     'fin':     (14, 'EXP',   'Financial',    COMING),
@@ -106,8 +107,8 @@ for n, (i, k, name, line) in APPS.items():
         on_it = res[n + m + '/on-it'][0]
         for how in ('home', 'back'):
             out, err = res[n + m + '/' + how]
-            if line is None and how == 'back':      # V101SHEET, V101PROBSIM, V110GEOM: measured: BACK on the grid / list / drawing does nothing
-                check('back %s%s: BACK stays on the %s %s (OS 02.20)' % (n, m, name, {'probsim': 'list', 'geom': 'drawing'}.get(n, 'grid')),
+            if line is None and how == 'back':      # V101SHEET, V101PROBSIM, V110GEOM, V110CONIC: measured: BACK on the grid / list / drawing does nothing
+                check('back %s%s: BACK stays on the %s %s (OS 02.20)' % (n, m, name, {'probsim': 'list', 'geom': 'drawing', 'conic': 'Type tab'}.get(n, 'grid')),
                       out and out == res[n + m][0] and 'LEAVE CG100+' not in err)
                 continue
             check('back %s%s: %s returns to CG100+\'s HOME on %s' % (n, m, how.upper(), name),
@@ -128,8 +129,9 @@ later = set(re.findall(r'LATER\((\w+), *\d+\)', appsc))
 check('src: Prob Sim is built (V101PROBSIM: probsim.c, no stub)', 'probsim_run' not in stubs and 'os_next_t probsim_run(void)' in src('cgos/src/probsim.c'), stubs)
 check('src: Spreadsheet is built (V101SHEET: sheet.c, no stub)', 'sheet_run' not in stubs and 'os_next_t sheet_run(void)' in src('cgos/src/sheet.c'), stubs)
 check('src: Geometry is built (V110GEOM: geom.c, no stub)', 'geom_run' not in stubs and 'geom_run' not in later and 'os_next_t geom_run(void)' in src('cgos/src/geom.c'), later)
-check('src apps.c: the other six are app_coming ("Coming in a future update")',
-      later == {'conic_run', 'python_run', 'econ_run', 'fin_run', 'dyna_run', 'g3d_run'}, later)
+check('src: Conic Graphs is built (V110CONIC: conic.c, no stub)', 'conic_run' not in stubs and 'conic_run' not in later and 'os_next_t conic_run(void)' in src('cgos/src/conic.c'), later)
+check('src apps.c: the other five are app_coming ("Coming in a future update")',
+      later == {'python_run', 'econ_run', 'fin_run', 'dyna_run', 'g3d_run'}, later)
 check('src apps.c: both pages\' lines', NOT_BUILT in appsc and COMING in appsc and '"HOME or BACK returns."' in appsc)
 said = []
 for d in ('cgos/src', 'lib'):

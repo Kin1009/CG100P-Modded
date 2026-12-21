@@ -152,6 +152,7 @@ static void draw_cell(int i, int x, int y, bool selected)
         return;
     }
     bopti_image_t const *img = i < 8 ? &img_home_u0 : i < 16 ? &img_home_u1 : &img_home_u2;
+    if(i >= 16) assets_unpack_rest();        /* V110CONIC: the last cells on HOME's first frame */
     int first = i < 8 ? 0 : i < 16 ? 8 : 16;
     dsubimage(x, y, img, CELL_W * (i - first), 0, CELL_W, CELL_H, DIMAGE_NONE);
 }
@@ -266,6 +267,7 @@ int home_run(void)
         if(was >= 0 && was_scroll == scroll && !OS_SLOW) cells(was);
         else draw();
         was = sel; was_scroll = scroll;
+        assets_unpack_rest();       /* V110CONIC: the apps' pictures, while HOME is on the screen (once) */
         int k = key_wait();
 
         if((k == K_OK || k == K_EXE || (k == K_0 && solve_n())) && cell_item(k == K_0 ? SOLVE_AT : sel) == SOLVE_CELL) {

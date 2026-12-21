@@ -181,6 +181,21 @@ void gt_pointer(int cx, int cy, uint16_t c);
 void gt_draw_bare(void);            /* the graph with no tab bar */
 int gt_first_graph(void);           /* the first y= graph that is on, or -1 */
 bool gt_t_point(int i, double t, double *x, double *y);     /* PFIX4: a Param row's point at T */
+extern bool (*gt_auto_range)(double *lim);
+extern double gt_mark_x[], gt_mark_y[];
+extern bool gt_mark_left[];            /* V110CONIC: a kept point's label: its side, its row */
+extern int8_t gt_mark_dy[];
+/* V110CONIC: what Conic Graphs draws with (gt_graph.c): a hook over the curves, its own tab bar,
+   the T,θ range set, and the labels, guides and coordinates as this app's */
+extern void (*gt_extra_draw)(void);
+extern void (*gt_tabs_draw)(void);
+extern void (*gt_status_draw)(void);
+void gt_t_set(double lo, double hi, double pitch);
+void gt_graph_label(int x, int y, char const *t);
+int gt_beside(int cx, int gap, int w);
+int gt_fit_x(int x, int w);
+void gt_guides(double x, double y);
+void gt_coord_text(double x, double y, char *out, int size);
 void gt_t_range(double *lo, double *hi, double *pitch);     /* PFIX4: Tmin, Tmax, pitch */
 int gt_step_graph(int fi, bool down);
 int gt_pick_plain(int fi, char const *what, int y);     /* "Select graph", the name at row y */
