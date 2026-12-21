@@ -156,11 +156,6 @@ static void row_box(int i, int L, int bot, bool s)
         int k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
         if(theme_graph_cb()) k = 0;     /* V110FILES: Colour-blind Safe: every box the blue one recoloured */
         dimage(FR_X + 4, FR_Y + L + 1, styles[k]);
-        if(k == 0 && ci != 1)
-            for(int r = L + 1; r < L + 23 && r < FR_H; r++)
-                for(int x = 4; x < 36; x++)
-                    if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == 0x001f)
-                        gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = popup_colours[ci];
         if(s)      /* on the black bar the outline is white (measured) */
             for(int r = L + 1; r < L + 22 && r <= bot; r++) {
                 if(r < 48) continue;
@@ -172,6 +167,12 @@ static void row_box(int i, int L, int bot, bool s)
                     if(x < a || x > z) row[x] = OS_BLACK;
                     else if(row[x] == OS_BLACK) row[x] = OS_WHITE;
             }
+        /* (V110DYNA: after the outline: a black box, the fifth row's colour, went all white on the bar) */
+        if(k == 0 && ci != 1)
+            for(int r = L + 1; r < L + 23 && r < FR_H; r++)
+                for(int x = 4; x < 36; x++)
+                    if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == 0x001f)
+                        gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = popup_colours[ci];
     }
     if(gt_fn[i].style) style_mark(gt_fn[i].style, L, bot, popup_colours[ci]);
 }
@@ -294,9 +295,12 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     if(fy1 - scroll > bot - 1) scroll = fy1 - bot + 1;      /* (V110DYNA, measured: the lit row ends at 191) */
     if(fy0 - scroll < 48) scroll = fy0 - 48;
     if(scroll < 0) scroll = 0;
-    /* V110DYNA (measured, both apps): the thumb at the right, of the rows and the buttons */
-    int all = tops[rows] - 48 + blk + 1, view = bot - 48;
-    fbar = all > view + 1;
+    /* V110DYNA (measured, both apps): the thumb at the right, in lines of 24: shown when the rows and the
+       buttons are more than the screen's six lines, however tall the rows are */
+    int all = (tops[rows] - 48 + blk + 23) / 24, view = (bot - 47) / 24;
+    int lines = rows + blk / 24;
+    for(int i = 0; i < rows; i++) lines += two_lines(i);
+    fbar = lines > view;
 
     m2_clip(48, bot);
     for(int i = 0; i < rows; i++) {
@@ -336,17 +340,17 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         if(s) more_disc(L);
     }
     m2_clip(0, FR_H - 1);
-    if(fbar) {
-        int y0 = 48 + scroll * view / all, y1 = 47 + (scroll + view) * view / all;
-        drect(FR_X + LIST_SB_X, FR_Y + y0, FR_X + LIST_SB_X, FR_Y + y1, OS_BLACK);
-        drect(FR_X + LIST_SB_X - 1, FR_Y + y0 + 1, FR_X + LIST_SB_X + 1, FR_Y + y1 - 1, OS_BLACK);
-    }
     int by = tops[rows] - scroll;
     if(by <= bot && gt_dyna) conic_pill(at_right(291), by, 88, "Confirm", editing < 0 && fsel == rows);
     else if(by <= bot) {
         bopti_image_t const *bi = (editing < 0 && fsel == rows) ? &img_gt_buttons_draw
             : (editing < 0 && fsel == rows + 1) ? &img_gt_buttons_table : &img_gt_buttons;
         dimage(FR_X + at_right(240), FR_Y + by, bi);
+    }
+    if(fbar) {
+        int h = bot - 49, at = (scroll + 23) / 24, y0 = 48 + at * h / all, y1 = 47 + (at + view) * h / all;
+        drect(FR_X + LIST_SB_X, FR_Y + y0, FR_X + LIST_SB_X, FR_Y + y1, OS_BLACK);
+        drect(FR_X + LIST_SB_X - 1, FR_Y + y0 + 1, FR_X + LIST_SB_X + 1, FR_Y + y1 - 1, OS_BLACK);
     }
     if(gt_dyna) dyna_status();
     else os_status(&img_status_list);

@@ -7,6 +7,7 @@
            --os, 21 Dec 2026; keys.json: each one's keys from HOME and its picture): the Function tab (types, Param,
            built-ins, rows it can't draw, gaps, both apps' Select), Setup (values, letters, errors, long and several
            functions), Tools, the graph (Stop&Go; y=, r=, Param, Locus, Range up, down, decimals), Memory ERROR at 64
+           and the scroll bar of a long Function list, row by row, in both apps (b_...)
            Masked: the text cursor; the busy icon of a moving graph (its turn is a matter of when)
 2. moving  the graph on its own: a value's time at each speed, both ends twice, ten times there and back, Looping, AC;
            with CG100+'s extras BACK and HOME leave it too and it may have more than 63 steps
@@ -81,6 +82,16 @@ for name, n, info in res:
 if words:
     print('v1dynatest: passed %d of %d (frames only)' % (passed, total))
     sys.exit()
+
+# the scroll bar: CG100+ has it one pixel further right (conform.py's list strip), the same rows of it
+def bar_rows(im, x):
+    return {y for y in range(48, 192) if max(im.getpixel((x, y))) < 90}
+for n, v in sorted(json.load(open('v1dyna_ref/keys.json')).items()):
+    if not n.startswith('b_'): continue
+    a = Image.open('v1dyna_ref/%s.png' % v['png']).convert('RGB')
+    b = Image.open(io.BytesIO(subprocess.run([SIM] + v['sim'].split(), capture_output=True, env=env, timeout=120).stdout)).convert('RGB')
+    lit = bar_rows(b, 379)          # CG100+'s lit row goes on under the bar to the edge
+    check('scroll bar: ' + n, bar_rows(a, 381) - lit == bar_rows(b, 382) - lit, (sorted(bar_rows(a, 381)), sorted(bar_rows(b, 382))))
 
 #--- the simulator's texts -----------------------------------------------------------------------------
 def run(keys, plus=True, **kw):

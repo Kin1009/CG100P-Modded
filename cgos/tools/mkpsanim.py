@@ -485,8 +485,8 @@ def emit(data, out):
         r = rle(idx); tab.append('    { %d, %d, %d },    /* %s */' % (idx.shape[1], idx.shape[0], len(blob), name)); blob += r
     L.append('psa_spr_t const psa_spr[%d] = {' % len(tab)); L += tab; L.append('};')
     # (packed: the add-in is near its 2 MiB; probsim.c unpacks it only while an animation plays)
-    import zlib
-    lz = zlib.compress(bytes(blob), 9)          # (V110CONIC: zlib, 6 KB less than LZ)
+    import zlib, deflate
+    lz = deflate.pack(blob)          # (V110CONIC: zlib, 6 KB less than LZ)
     L.append('static uint8_t const psa_z[%d] = {' % len(lz))
     for i in range(0, len(lz), 24): L.append('    ' + ', '.join('%d' % b for b in lz[i:i + 24]) + ',')
     L.append('};')
