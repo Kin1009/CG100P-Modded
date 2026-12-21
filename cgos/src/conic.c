@@ -125,6 +125,14 @@ void conic_tabs(int lit)
 {
     bar(0, at_bottom(193), FR_W - 1, at_bottom(215), OS_WHITE);
     conic_mask(CM_TAB0 + lit, 0, at_bottom(193) - 193, OS_BLACK);
+    /* V110DYNA: Full Screen: the bar to the edge, its last arrow there, as Graph&Table's (os_strip); it ended in
+       12 white columns, and the dark themes then didn't take Type's bar for a tab bar */
+    if(FR_W > 384) for(int y = at_bottom(193); y <= at_bottom(215); y++) {
+        uint16_t *r = &gint_vram[DWIDTH * (FR_Y + y) + FR_X];
+        memmove(r + OS_SPLIT + FR_W - 384, r + OS_SPLIT, 2 * (384 - OS_SPLIT));
+        for(int x = OS_SPLIT; x < OS_SPLIT + FR_W - 384; x++) r[x] = r[OS_SPLIT - 1];
+        if(y == FR_H - 1) for(int x = 0; x < FR_W; x++) if(r[x] == OS_WHITE && r[x - DWIDTH] == OS_BLACK) r[x] = OS_BLACK;     /* (the last row, as os_strip) */
+    }
 }
 
 /* V110DYNA: a two-tab bar in the same shapes (0: the first tab, no arrow at its left), other names on it */

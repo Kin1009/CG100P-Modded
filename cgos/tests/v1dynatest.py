@@ -211,4 +211,10 @@ for n in SCR:
     im = Image.open(io.BytesIO(out)) if out else None
     check('Full Screen: %s' % n, rc == 0 and im and im.size == (396, 224), im and im.size)
 
+# the tab bar goes on to the panel's edge in Full Screen, its last arrow there (Conic Graphs' too: 12 white columns)
+for n, k in (('Function', 'XTT'), ('Setup', 'XTT TOOLS 1 1 NEXTTAB'), ('Conic Type', '8'), ('Conic Setup', '8 NEXTTAB NEXTTAB')):
+    im = Image.open(io.BytesIO(run(k, SIM_FULL='1')[1])).convert('RGB')
+    w, h = im.size
+    check('Full Screen: %s: the tab bar to the edge' % n, w == 396 and all(im.getpixel((x, y)) == (0, 0, 0) for x in range(w - 4, w) for y in range(h - 22, h))
+          and any(im.getpixel((x, h - 12)) != (0, 0, 0) for x in range(w - 14, w - 6)))
 print('v1dynatest: passed %d of %d' % (passed, total))
