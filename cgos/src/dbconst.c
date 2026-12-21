@@ -182,7 +182,8 @@ static void sym(int i, int y, bool lit)
     }
 }
 
-static void title(char const *t)
+/* V110LEARN: shared with dblearn.c (database.h) */
+void db_title(char const *t)
 {
     os_status(&img_sys_status);
     os_text(FR_X + 0, FR_Y + 24, OSF_MATH, BLUE, t);
@@ -192,6 +193,21 @@ static void lit_bar(int y)
 {
     drect(FR_X, FR_Y + y, FR_X + list_end(nrows > 7), FR_Y + y + 23, OS_BLACK);       /* V101FIX */
     theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(nrows > 7), FR_Y + y + 23);
+}
+void db_lit_bar(int y)          /* V110LEARN: a row of a list without a scrollbar */
+{
+    drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
+    theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
+}
+
+/* the chevron (measured: 10 rows from 7 down, 3 px strokes at x 366) */
+void db_chevron(int y, uint16_t fg)
+{
+    static uint8_t const cs[10] = { 0, 0, 1, 2, 3, 3, 2, 1, 0, 0 }, cl[10] = { 2, 3, 3, 3, 3, 3, 3, 3, 3, 2 };
+    for(int k = 0; k < 10; k++) {
+        int x = FR_X + at_right(366) + cs[k];
+        drect(x, FR_Y + y + 7 + k, x + cl[k] - 1, FR_Y + y + 7 + k, fg);
+    }
 }
 
 void db_badge_at(int x, int y)
@@ -235,7 +251,7 @@ static void scrollbar(int n, int first)
 static void draw_list(void)
 {
     os_clear();
-    title(cat_names[cat]);
+    db_title(cat_names[cat]);
     if(!nrows) {
         os_text(FR_X + at_mid_x(192) - os_text_width(OSF_MATH, "No Data") / 2 - 3, FR_Y + 96, OSF_MATH, OS_BLACK, "No Data");
         return;
@@ -268,19 +284,13 @@ static void draw_list(void)
 static void draw_cats(void)
 {
     os_clear();
-    title("Physical Constants");
+    db_title("Physical Constants");
     for(int r = 0; r < 6; r++) {
         int y = 48 + 24 * r;
         bool lit = r == cat;
         if(lit) lit_bar(y);
         os_text(FR_X + 18, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, cat_names[r]);
-        /* the chevron (measured: 10 rows from 7 down, 3 px strokes at x 366) */
-        uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-        static uint8_t const cs[10] = { 0, 0, 1, 2, 3, 3, 2, 1, 0, 0 }, cl[10] = { 2, 3, 3, 3, 3, 3, 3, 3, 3, 2 };
-        for(int k = 0; k < 10; k++) {
-            int x = FR_X + at_right(366) + cs[k];
-            drect(x, FR_Y + y + 7 + k, x + cl[k] - 1, FR_Y + y + 7 + k, fg);
-        }
+        db_chevron(y, lit ? OS_WHITE : OS_BLACK);
     }
 }
 

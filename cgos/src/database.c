@@ -90,14 +90,23 @@ void db_status(char const *text)
 
 static int menu_sel;
 
-/* My files' row: as the OS's rows (icon at x 4, the label at x 36, the chevron) */
-static void my_files_row(int y, bool lit)
+/* My files' row: as the OS's rows (icon at x 4, the label at x 36, the chevron). V110LEARN: Formulae's
+   too (formulae), its icon a pi; sb: the menu has its scrollbar */
+static void my_files_row(int y, bool lit, bool formulae, bool sb)
 {
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
     if(lit) {
-        drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 47, OS_BLACK);          /* V101FIX */
-        theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 47);
+        drect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47, OS_BLACK);          /* V101FIX */
+        theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47);
     }
+    if(formulae) {
+        static uint32_t const pi[16] = { 0x0, 0x3fffc, 0x3fffc, 0x60c0, 0x60c0, 0x60c0, 0x60c0, 0x60c0, 0x60c0, 0x60c0,
+                                         0x60c0, 0x60c0, 0xc0c0, 0xc0c6, 0x1807c, 0x0 };
+        for(int r = 0; r < 16; r++) for(int c = 0; c < 20; c++)
+            if((pi[r] >> (19 - c)) & 1) dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, lit ? 0x7d7f : 0x001f);
+        os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, "Formulae");
+    }
+    else {
     /* a folder, 20 x 16, in the icons' blue */
     static char const *const art[16] = {
         " #######            ", "#.......#           ", "#........##########.", "#bbbbbbbbbbbbbbbbbb#",
@@ -110,6 +119,7 @@ static void my_files_row(int y, bool lit)
         if(k != ' ') dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, col);
     }
     os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, "My files");
+    }
     /* the chevron: the OS's, from row 1 of the picture (the same place in every row) */
     int w, h;
     uint16_t const *p = db_img(DBI_ROWS, &w, &h);
@@ -120,37 +130,49 @@ static void my_files_row(int y, bool lit)
     }
 }
 
+/* V110LEARN: + on, four rows (Formulae the fourth), more than the screen holds: the menu scrolls, with
+   the lists' scrollbar */
+static int menu_top;
 static void draw_menu(void)
 {
+    int n = os_extras ? 4 : 2, vis = (FR_H - 48) / 48;
+    bool sb = n > vis;
+    if(menu_sel < menu_top) menu_top = menu_sel;
+    if(menu_sel >= menu_top + vis) menu_top = menu_sel - vis + 1;
     os_clear();
     os_status(&img_sys_status);
     db_blit(DBI_TITLE, 0, 23, 0, -1);
-    for(int i = 0; i < 2; i++) {
+    for(int i = menu_top; i < n && i < menu_top + vis; i++) {
+        int y = 48 + 48 * (i - menu_top);
+        if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb); continue; }
         /* V103THEME: in Full Screen the row's picture parts at its chevron, which keeps to the right
            edge, and the gap is the row's own colour (a white strip ran through the lit row) */
         int sy = 96 * i + 48 * (menu_sel == i);
         if(FR_DR) {
-            db_blit_rect(DBI_ROWS, 0, 48 + 48 * i, 0, sy, 352, 48);
-            drect(FR_X + 352, FR_Y + 48 + 48 * i, FR_X + at_right(352) - 1, FR_Y + 48 + 48 * i + 47, menu_sel == i ? OS_BLACK : OS_WHITE);
-            db_blit_rect(DBI_ROWS, at_right(352), 48 + 48 * i, 352, sy, OS_W - 352, 48);
+            db_blit_rect(DBI_ROWS, 0, y, 0, sy, 352, 48);
+            drect(FR_X + 352, FR_Y + y, FR_X + at_right(352) - 1, FR_Y + y + 47, menu_sel == i ? OS_BLACK : OS_WHITE);
+            db_blit_rect(DBI_ROWS, at_right(352), y, 352, sy, OS_W - 352, 48);
         }
-        else db_blit(DBI_ROWS, 0, 48 + 48 * i, sy, 48);
+        else db_blit(DBI_ROWS, 0, y, sy, 48);
         if(menu_sel == i) {             /* V101FIX: the lit bar to the right edge (Casio's picture stops at x 377) */
-            int y = 48 + 48 * i;
-            drect(FR_X + at_right(378), FR_Y + y, FR_X + list_end(false), FR_Y + y + 47, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 47);
+            drect(FR_X + at_right(378), FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47);
         }
     }
-    if(os_extras) my_files_row(144, menu_sel == 2);
+    if(sb) {
+        int track = FR_H - 48, t = 48 + track * menu_top / n, b = 48 + track * (menu_top + vis) / n - 1, x = FR_X + LIST_SB_X;
+        drect(x, FR_Y + t, x, FR_Y + b, OS_BLACK);
+        drect(x - 1, FR_Y + t + 1, x + 1, FR_Y + b - 1, OS_BLACK);
+    }
 }
 
 os_next_t db_run(void)
 {
     key_wait_release();
-    menu_sel = 0;
+    menu_sel = menu_top = 0;
     bool home = false;
     while(!home) {
-        int n = os_extras ? 3 : 2;
+        int n = os_extras ? 4 : 2;
         draw_menu();
         dupdate();
         int k = key_wait();
@@ -160,7 +182,8 @@ os_next_t db_run(void)
         if(k == K_OK || k == K_RIGHT || k == K_EXE) {
             if(menu_sel == 0) home = db_table_run();
             else if(menu_sel == 1) home = db_const_run();
-            else home = cudb_run();
+            else if(menu_sel == 2) home = cudb_run();
+            else home = learn_run();        /* V110LEARN */
             key_wait_release();
         }
     }

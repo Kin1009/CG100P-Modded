@@ -86,7 +86,7 @@ theme2test 430 430
 basen1test 205 205
 apps1test 108 108
 gint1test 123 123
-opt1test 396 396
+opt1test 397 397
 batlogtest 105 105
 giac1test 131 131
 nb1test 57 57
@@ -128,3 +128,4 @@ v103theme2test 431 431
 v110tracetest 159 159
 v110slidertest 90 90
 v110implicittest 80 80
+v110learntest 121 121

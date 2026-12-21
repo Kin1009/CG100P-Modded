@@ -133,7 +133,7 @@ FRAMES = [
     ('help-first', 'calc', 'TOOLS UP OK'),
     ('help-shift-tools', 'calc', 'SHIFT TOOLS RIGHT RIGHT'),
     ('help-graph', 'calc', 'SHIFT TOOLS RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT'),
-    ('help-commands', 'calc', 'SHIFT TOOLS ' + 'RIGHT ' * 9),
+    ('help-commands', 'calc', 'SHIFT TOOLS ' + 'RIGHT ' * 10),       # (V110LEARN: Help's Database part is before it)
     ('help-end', 'calc', 'SHIFT TOOLS ' + 'PGDOWN ' * 40),
     ('eq-type-menu', 'gt', 'UP OK 1 UP'),
     ('eq-rows', 'gt', EQT + CIRC + TRIG),

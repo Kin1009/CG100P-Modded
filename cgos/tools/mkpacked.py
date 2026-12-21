@@ -13,7 +13,9 @@ from PIL import Image
 # assets_unpack inflates it with inflate.c's zinflate). HOME's lit cells: 28,867 B of LZ, 7,733 B of zlib,
 # about 20 ms more at a cold start (never at power-on, which resumes in RAM). It made room in the 2 MiB.
 # V110IMPLICIT: Statistics' and Equation's tab bars the same way (9,195 + 6,291 B of LZ, 1,827 + 1,596 of zlib).
-ZLIB = {'stat_tabs', 'eq_tabs'}
+# V110LEARN: seven more pictures not on HOME the same way (Prob Sim's icons and tabs, Distribution's,
+# Memory's and Equation's icons, Spreadsheet's and Recursion's tabs): 17,294 B less, for Database > Formulae.
+ZLIB = {'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'eq_icons', 'recur_tabs'}
 
 NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'statusbar_home', 'calc_status', 'calc_tabs', 'mod_shift', 'mod_alpha', 'mod_alock',

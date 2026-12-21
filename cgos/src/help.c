@@ -113,6 +113,8 @@ static char const *const help_page[] = {
     "TOOLS > Formula Solver: Mechanics, Normal Distribution and Pure forms. Fill in what you know, Execute finds the rest.",
     "Type a letter in a field to get a formula instead of a number.",
     "Mechanics > Free Body: forces on a slope or a pulley, with the diagram and the Working.",
+    "#Database",       /* V110LEARN */
+    "Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet, a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out.",
     "#Statistics and Distribution",
     "A test's result ends with H0, H1 and the conclusion in words.",
     "Distribution > Normal > TOOLS: find x, P, mu or sigma.",
