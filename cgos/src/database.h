@@ -2,12 +2,21 @@
 #ifndef DATABASE_H
 #define DATABASE_H
 #include <stdbool.h>
+#include <stdint.h>
 #include "vars.h"
 
 void db_blit(int id, int x, int y, int sy, int h);
 void db_panel(int id, int x, int y);    /* V103THEME: a dialog's picture, a popup's panel in a theme */
 void db_blit_rect(int id, int x, int y, int sx, int sy, int w, int h);
 void db_status(char const *text);
+/* V110LEARN (dbconst.c): the title in blue under the status bar, a 24 px row's lit bar, the row's chevron */
+void db_title(char const *t);
+void db_lit_bar(int y);
+void db_chevron(int y, uint16_t fg);
+/* V110LEARN (dblearn.c): Formulae (true if HOME was pressed); learn_open(i) one of its rows: 0 the A-level
+   booklet, 1 what must be known, 2 the GCSE sheet, 3 the unit circle, 4 the exact values */
+bool learn_run(void);
+bool learn_open(int i);
 /* the Periodic Table and Physical Constants: true if HOME was pressed */
 bool db_table_run(void);
 bool db_const_run(void);

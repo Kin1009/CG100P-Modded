@@ -4103,6 +4103,14 @@ bool xq_solve_at(int t, void (*behind)(void))
     return xq_solve(behind);
 }
 
+/* V110SEARCH: a type's setup alone (HOME's search: BACK is its results, not the types) */
+bool xq_solve_only(int t)
+{
+    if(t < 0 || t >= XS_N) return false;
+    if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
+    return false;
+}
+
 bool xq_num_form(int r)
 {
     pasted = NULL;

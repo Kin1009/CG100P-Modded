@@ -28,6 +28,7 @@
 #include "apps.h"          /* NOV0FIX2: recur_run */
 #include "popup_panel.h"
 #include "onboard.h"         /* V1ONB: the welcome tour */
+#include "database.h"        /* V110LEARN: Formulae */
 #include <string.h>
 
 void (*catalog_behind)(void);
@@ -959,7 +960,7 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
    Solver, Calculate's TOOLS forms), types a hint's keys (cot x = 1/tan x: no key), or says where the screen is.
    G3a: SC_TOPIC says where (or gives the fact) like SC_SAY, but is listed with the screens that open, ahead of
    typed commands found only by a keyword (PLAN rule 2: SIGNIFICAN finds Hypothesis Test before binomtest()) */
-enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA, SC_TOPIC, SC_SOLVE, SC_TOUR };   /* V1ONB: SC_TOUR the welcome tour */     /* V1SOLVE: SC_SOLVE Solve a Question */     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
+enum { SC_FORM, SC_CALC, SC_TYPE, SC_SAY, SC_EQN, SC_APP, SC_LINES, SC_TRIG, SC_AREA, SC_TOPIC, SC_SOLVE, SC_TOUR, SC_LEARN };   /* V110LEARN: SC_LEARN Database > Formulae (a: its row) */   /* V1ONB: SC_TOUR the welcome tour */     /* V1SOLVE: SC_SOLVE Solve a Question */     /* NOV3FIX3: SC_AREA Area */     /* NOV3FIX1: SC_TRIG Trig Solve */     /* NOV0FIX2: SC_EQN Numerical Methods' screen a, SC_APP Recursion; NOV2FIX3: SC_LINES Lines and Points */
 typedef struct { char const *label, *keys; int kind, a, b; char const *l2, *l3; } cat_screen_t;
 static cat_screen_t const screens[] = {
     /* NOV2FIX3: coordinate geometry (Equation > Lines and Points), first for the question's words */
@@ -1187,6 +1188,14 @@ static cat_screen_t const screens[] = {
        last, so no row before it moves. Not "region" or "shaded" (Area's: "area of the shaded region") */
     { "Circle, Inequality  Function tab", "circle circles ellipse implicit relation inequality inequalities", SC_SAY, 0, 0,
       "Graph&Table, Function tab: type", "x\xe5\xc2+y\xe5\xc2=9, = SHIFT (, < CATALOG" },
+    /* V110LEARN: Database > Formulae: AQA's formulae, what must be known, the unit circle, the exact values;
+       last, so no row before it moves. Keys only, every word of the query one of them and one a lead word (before
+       the |): "values", "circle", "iterative formula" keep the rows they had first (opt1test's novice keys) */
+    { "Formulae  Database", "formula formulae formulas booklet|sheet", SC_LEARN, 0, 0, 0, 0 },
+    { "Must Know  Formulae", "must learn memorise memorize remember|know heart formula formulae formulas", SC_LEARN, 2, 0, 0, 0 },
+    { "GCSE Formulae  Database", "gcse|formula formulae formulas sheet", SC_LEARN, 3, 0, 0, 0 },
+    { "Unit Circle  Database", "unit cast|circle diagram quadrant quadrants", SC_LEARN, 4, 0, 0, 0 },
+    { "Exact Values  Database", "values value|exact table special angle angles", SC_LEARN, 5, 0, 0, 0 },
 };
 #define NSCREENS (int)(sizeof screens / sizeof *screens)
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
@@ -1230,6 +1239,7 @@ static int topic_score(int s, char const *q)
 static int screen_score1(int s, char const *q)
 {
     if(screens[s].kind == SC_TOPIC) return topic_score(s, q);
+    if(screens[s].kind == SC_LEARN) return find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true) >= 2 ? 0 : 255;   /* V110LEARN */
     if(screens[s].kind == SC_SOLVE || screens[s].kind == SC_TOUR) { int v = find_in(screens[s].keys, (int)strlen(screens[s].keys), q, true); return v >= 2 ? 0 : 255; }   /* V1SOLVE: its keys only (SOLVE is solve()'s) */
     /* NOV3FIX3: the name only, never the category after it ("Formula Solver", "Equation") */
     char const *l = screens[s].label, *cat = strstr(l, "  ");
@@ -1254,6 +1264,14 @@ static bool query_has(char const *q, char const *words);
 static int screen_score(int s, char const *q)
 {
     int r = words_score(screen_score1, s, q);
+    /* V110LEARN: Database > Formulae's rows: every word one of its keys, and one a lead word (before the |) */
+    if(screens[s].kind == SC_LEARN && r != 255) {
+        char const *k = screens[s].keys;
+        int lead = (int)strcspn(k, "|");
+        bool led = false;
+        for(int j = 0; j < wq.n; j++) led |= find_in(k, lead, wq.w[j], true) >= 2;
+        return r < MISS && led ? r : 255;
+    }
     /* NOV3FIX1: Trig Solve for "solve" without a trig word: after the general solvers (x²-5x+6=0 is not its job) */
     if(screens[s].kind == SC_TRIG && r != 255 && *q
        && !query_has(q, "trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve"))
@@ -1449,7 +1467,7 @@ static int search_fill(char const *q, uint16_t *found)
        series, "area of the shaded region": Area) is what the words mean: the ones that miss a word are not listed */
     bool whole = n > 0;
     for(int k = 0; *q && !whole && k < NSCREENS; k++)
-        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && ss[k] < MISS) whole = true;   /* (a "where it is" note is no tool) */
+        if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && screens[k].kind != SC_LEARN && ss[k] < MISS) whole = true;   /* (a "where it is" note is no tool) */
     /* NOV3FIX3: "gradient of C" (AQA 7357/1 Jun21 Q14a, a parametric C): the letter names the curve, and nothing
        else (single letters match nothing): paramdiff() and the parametric tangent's note first, as NOV3FIX2 had them */
     int first_say = -1;
@@ -1466,13 +1484,18 @@ static int search_fill(char const *q, uint16_t *found)
     for(int m = 0; m < MISSES * MISS; m += MISS) {
         for(int s = m; s < m + SCORES && !(whole && m); s++) {
             /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
-            for(int k = 0; *q && k < NSCREENS; k++) if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && s - m < 5 && ss[k] == s) found[n++] = (uint16_t)(SCREEN0 + k);
+            for(int k = 0; *q && k < NSCREENS; k++) if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && screens[k].kind != SC_LEARN && s - m < 5 && ss[k] == s) found[n++] = (uint16_t)(SCREEN0 + k);
             for(int pass = 0; pass < 2; pass++)
                 for(int i = pass ? 0 : CAT_ALG_FIRST; i < (pass ? CAT_ALG_FIRST : CAT_ITEMS); i++)
                     if(score[i] == s) found[n++] = (uint16_t)i;
         }
         for(int s = m; s < m + SCORES; s++)         /* the ones that only say where: after every command (a word missed too) */
             for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind == SC_SAY && k != first_say && ss[k] == s) found[n++] = (uint16_t)(SCREEN0 + k);
+        /* V110LEARN: Database > Formulae's rows after every command and "where it is" row of the level (they open, but
+           no row found before them moves), never the cut to whole matches above. (EXACT alone is a question's word, an
+           exact answer: it does not list Exact Values, so solve(), trigexact(), Binomial Distribution stay 1-2-3) */
+        for(int s = m; s < m + SCORES; s++)
+            for(int k = 0; *q && !catalog_fields && k < NSCREENS; k++) if(screens[k].kind == SC_LEARN && ss[k] == s) found[n++] = (uint16_t)(SCREEN0 + k);
     }
     for(int k = 0; *q && k < NSCREENS; k++)  /* q only inside a word (TANGENT in cotangent): last */
         if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && ss[k] % MISS == 5 && (!whole || ss[k] < MISS)) found[n++] = (uint16_t)(SCREEN0 + k);
@@ -1621,6 +1644,7 @@ bool catalog_search(cursor_t *c)
         else if(sc->kind == SC_AREA) catalog_go_home = xq_area_form();       /* NOV3FIX3 */
         else if(sc->kind == SC_SOLVE) catalog_go_home = xq_solve(catalog_behind);     /* V1SOLVE */
         else if(sc->kind == SC_TOUR) catalog_go_home = onb_run();      /* V1ONB */
+        else if(sc->kind == SC_LEARN) catalog_go_home = sc->a ? learn_open(sc->a - 1) : learn_run();     /* V110LEARN */
         else popup_message3(sc->label, sc->l2, sc->l3, catalog_behind);
         catalog_behind = NULL;
         return true;
