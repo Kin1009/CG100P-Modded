@@ -22,6 +22,7 @@
 #include "eval.h"        /* UX6: ev_angle for the trig hints */
 #include <stdio.h>
 #include "catalog_data.h"
+#include "inflate.h"
 #include "x_formula.h"       /* PFIX4: search by topic opens forms */
 #include "x_eqx.h"
 #include "x_solve.h"
@@ -165,7 +166,20 @@ static int help_of(int item)
     }
     return -1;
 }
-static char const *help_spec(int h) { return cat_help_text + cat_help_off[h]; }
+/* V110FIXES: the help text (9 KB) is kept as zlib, 5 KB less of the 2 MiB, and unpacked once, at its first use */
+static char const *help_spec(int h)
+{
+    static char *text;
+    if(!text) {
+        char *t = malloc(CAT_HELP_LEN);
+        if(!t || zinflate_packed((uint8_t *)t, CAT_HELP_LEN, cat_help_z, sizeof cat_help_z) != CAT_HELP_LEN) {
+            free(t);
+            return "\0";                /* (no memory: no help, no words) */
+        }
+        text = t;
+    }
+    return text + cat_help_off[h];
+}
 static char const *help_keys(int h) { char const *s = help_spec(h); return s + strlen(s) + 1; }
 
 int cat_help_by_name(char const *name)
@@ -1753,7 +1767,7 @@ static int search_fill(char const *q, uint16_t *found)
     /* V110GEOM: then Geometry's own settings: every word one of a row's words, GEOMETRY one of them
        (one words_score call: a second one un-inlines it, OPT1's cost) */
     int g0 = set_geo0 = ns ? settings_search_geo0() : 0x7fff, n0 = ns < g0 ? ns : g0;
-    int geo = ns > g0 && query_has(q, "geometry");
+    int geo = ns > g0 && (query_has(q, "geometry") || query_has(q, "conic"));     /* (V110CONIC: and Conic Graphs', CONIC typed) */
     for(int p = 0; p <= geo; p++)
         for(int s = 0; s < MISS && ns; s++)
             for(int i = p ? g0 : 0; i < (p ? ns : n0); i++) if(words_score(set_score1, i, q) == s) found[n++] = (uint16_t)(SETROW0 + i);

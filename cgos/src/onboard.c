@@ -301,5 +301,8 @@ bool onb_run(void)
 
 void onb_first_start(void)
 {
-    if(os_extras && set_v[SI_WELCOME] < ONB_VERSION) onb_run();
+    if(os_extras && set_v[SI_WELCOME] < ONB_VERSION) {
+        assets_unpack_rest();       /* V110CONIC: the tour opens before HOME */
+        onb_run();
+    }
 }

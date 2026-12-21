@@ -20,6 +20,9 @@ double gt_guide_x, gt_guide_y;
 bool gt_no_tabs;
 bool gt_bare_axes;            /* Recursion: no x, y letters, no x numbers that do not fit */
 bool gt_graph_full;           /* after a tool: the tab bar stays away */
+void (*gt_extra_draw)(void);  /* V110CONIC: drawn over the curves (Conic Graphs' curve and kept lines) */
+void (*gt_tabs_draw)(void);   /* V110CONIC: the tab bar in place of Graph&Table's */
+void (*gt_status_draw)(void);  /* V110CONIC: the status bar in place of Graph&Table's */
 #define NMARK 16
 double gt_mark_x[NMARK], gt_mark_y[NMARK];
 bool gt_mark_left[NMARK];     /* which side of the point its label is */
@@ -844,6 +847,13 @@ static void graph_label(int x, int y, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
+/* V110CONIC: Conic Graphs' labels and lines as Graph&Table draws its own */
+void gt_graph_label(int x, int y, char const *t) { graph_label(x, y, t); }
+int gt_beside(int cx, int gap, int w) { return beside(cx, gap, w); }
+int gt_fit_x(int x, int w) { return fit_x(x, w); }
+void gt_guides(double x, double y) { guides(x, y); }
+void gt_coord_text(double x, double y, char *out, int size) { coord_text(x, y, out, size); }
+
 /* One step (the s-th) of a line made of steps, in a Line Style: Broken draws
    one in three, Dot a dot at every other step's end */
 void gt_step(int s, int x0, int y0, int x1, int y1, uint16_t c, int style)
@@ -1200,7 +1210,8 @@ static void draw_graph(void)
         goto moving;
     }
     os_clear();
-    os_status(&img_status_list);
+    if(gt_status_draw) gt_status_draw();         /* V110CONIC: Conic Graphs' has no list mark */
+    else os_status(&img_status_list);
     if(gt_shade_fn >= 0) shade_area();
     double kx = (GX1 - GX0) / (gt_xmax - gt_xmin), ky = (GY1 - GY0) / (gt_ymax - gt_ymin);
     /* the values at the plot's edges (the window's own, or Full Screen's) */
@@ -1302,7 +1313,7 @@ static void draw_graph(void)
             int at = gt_sx(k * gt_xscl) - w / 2, lx = fit_x(at, w);
             if(gt_bare_axes && lx < 0) continue;
             /* (measured: a number the plot's left edge would cut is left out) */
-            if(!fs && at < GX0) continue;
+            if(!fs && (at < GX0 || at + w > FR_W)) continue;    /* (V110CONIC, measured: or the right edge) */
             if(half && at + w > GX1) continue;
             if(fs && lx != at && lx < last + 2) continue;
             if(fs && ly < ax && lx + w >= at_right(373) - 1) continue;
@@ -1314,7 +1325,8 @@ static void draw_graph(void)
         bool dense = gt_yscl * ky < 12;
         /* (GT5, measured: Initialize's 3 at 2.7 px under the top is left out,
            the Trig window's 1.5 at 5.25 px is there) */
-        int m = dense ? 5 : fs ? 1 : 5;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out) */
+        double m = dense ? 5 : fs ? 1 : 4.45;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out;
+                                               V110CONIC: 50 at 4.5 px is there) */
         double k0 = ceil((vy0 + m / ky) / gt_yscl - 1e-6), k1 = floor((vy1 - m / ky) / gt_yscl + 1e-6);
         int lasty = -1000;
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
@@ -1440,6 +1452,7 @@ over:
        being chosen (measured: blue gives yellow, red cyan, green magenta) */
     for(int i = 0; i < gt_nfn && !gt_points_mode; i++)
         if((i == gt_hilite || i == gt_hilite2) && gt_yfn(i)) y_curve(i, (uint16_t)~gt_fcol(gt_hilite), gt_fn[i].style);
+    if(gt_extra_draw) gt_extra_draw();       /* V110CONIC */
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
     gt_sketch_draw();
@@ -1457,7 +1470,8 @@ over:
     if(gt_split_live) gt_split_rhs();       /* V1APPS3: the table at the right of the half window */
     if(!gt_no_tabs) {
         drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
-        os_tabs(gt_split_live ? &img_gt_tabs_table : &img_gt_tabs_graph);
+        if(gt_tabs_draw) gt_tabs_draw();     /* V110CONIC */
+        else os_tabs(gt_split_live ? &img_gt_tabs_table : &img_gt_tabs_graph);
     }
 }
 
@@ -1643,6 +1657,7 @@ static bool t_point(int i, double t, double *x, double *y, double *a)
 /* PFIX4: a Param graph's point at T and the T range (Sketch > Tangent / Normal on a Param graph) */
 bool gt_t_point(int i, double t, double *x, double *y) { double a; return gt_fn[i].type == GT_PARAM && t_point(i, t, x, y, &a); }
 void gt_t_range(double *lo, double *hi, double *pitch) { *lo = tmin; *hi = tmax; *pitch = tpitch; }
+void gt_t_set(double lo, double hi, double pitch) { tmin = lo; tmax = hi; tpitch = pitch; }     /* V110CONIC */
 static void trim_text(double v, char *out, int size)
 {
     gt_cell_text(v, out, size);
@@ -2019,7 +2034,7 @@ bool (*gt_value_hook)(double v, char *out, int size);     /* Recursion cuts inst
 void gt_value_text(double v, char *out, int size)
 {
     if(gt_value_hook && gt_value_hook(v, out, size)) return;
-    ev_num_text(v, 15, (char)0x87, out, size);
+    ev_num_text(v, 10, (char)0x87, out, size);     /* (V110CONIC, measured: rounded to ten digits, then cut) */
     char const *dot = strchr(out, '.');
     if(dot && !strchr(out, 'E') && !strchr(out, 0x0F) && dot - out < 10 && size > 10) {
         int n = (int)strlen(out);
@@ -2330,13 +2345,15 @@ static void open_scales(void)
 
 /* Zoom (items as listed): 0 Auto, 1 Box, 2 In, 3 Out, 4 Square, 5 Integer,
    6 Round, 7 Original, 8 In/Out Factors, 9 Previous */
+bool (*gt_auto_range)(double *lim);      /* V110CONIC: Zoom Auto's xmin, xmax, ymin, ymax from an app's own curve */
 void gt_zoom(int z)
 {
     double cx = (gt_xmin + gt_xmax) / 2, cy = (gt_ymin + gt_ymax) / 2;
     double hx = (gt_xmax - gt_xmin) / 2, hy = (gt_ymax - gt_ymin) / 2;
     if(z == 9) { if(nzoom_hist) set_window(zoom_hist[--nzoom_hist]); return; }
     if(z == 7) { if(zoomed) { push_window(); set_window(orig); zoomed = false; } return; }
-    if(z != 8) window_changed();
+    /* (V110CONIC, measured: Conic Graphs' points stay while the centre or box is picked; draw_extra takes them off) */
+    if(z != 8 && !(gt_extra_draw && (z == 1 || z == 2 || z == 3 || z == 5))) window_changed();
     if(!zoomed && z <= 6) {
         double w[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
         memcpy(orig, w, sizeof w);
@@ -2347,6 +2364,16 @@ void gt_zoom(int z)
         double px, py;
         if(!pick_center(z == 2 ? "IN" : z == 3 ? "OUT" : "INTEGER", &px, &py)) return;
         cx = px; cy = py;
+    }
+    if(z == 0 && gt_auto_range) {
+        double w[4] = { gt_xmin, gt_xmax, gt_ymin, gt_ymax };
+        if(!gt_auto_range(w)) return;
+        zoomed = true;
+        push_window();
+        gt_xmin = w[0]; gt_xmax = w[1]; gt_ymin = w[2]; gt_ymax = w[3];
+        gt_xscl = auto_scale(gt_xmin, gt_xmax);
+        gt_yscl = auto_scale(gt_ymin, gt_ymax);
+        return;
     }
     if(z == 0) {
         /* the x range stays; y runs exactly from the lowest value to the highest */

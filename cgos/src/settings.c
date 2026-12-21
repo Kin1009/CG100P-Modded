@@ -746,6 +746,14 @@ static srow_t const sys_rows[] = {
 #define NAPP_MAX 72
 static struct { uint8_t item, app, row; } app_rows[NAPP_MAX];
 static int napp = -1;
+/* V110CONIC: Conic Graphs' graph settings, after Geometry's: the same settings Graph&Table's rows name, so
+   they too are found only with their app's name typed (CONIC GRID) */
+static struct { uint8_t item; char const *keys; } const conic_rows[] = {
+    { SI_VWIN, "conic graphs show v-win view window settings" }, { SI_COORD, "conic graphs coord coordinates" },
+    { SI_GRID, "conic graphs grid" }, { SI_AXES, "conic graphs axes axis" }, { SI_LABEL, "conic graphs label labels" },
+    { SI_SHOWEQ, "conic graphs show equation" }, { SI_PLOTCOL, "conic graphs plot line color colour" },
+    { SI_SKETCH, "conic graphs sketch line" }, { SI_DRAWTYPE, "conic graphs draw type" } };
+#define NCONIC (int)(sizeof conic_rows / sizeof *conic_rows)
 /* V110GEOM: Geometry's rows no other app lists: after System's (no row before them moves) */
 #define NGEO_MAX 12
 static struct { uint8_t item, row; } geo_rows[NGEO_MAX];
@@ -779,8 +787,14 @@ static void search_rows(void)
 /* the first Geometry row (napp + NSYS_SHOWN, worked out by settings_search_count: adv_count is slow for
    each row's name), and the Geometry row index i is (-1: an app's or System's) */
 static int geo0 = 0x7fff;
-static int geo_at(int i) { return i >= geo0 ? i - geo0 : -1; }
-bool settings_search_geo(int i) { return geo_at(i) >= 0; }
+static int geo_at(int i) { return i >= geo0 && i < geo0 + ngeo ? i - geo0 : -1; }
+static int con_at(int i) { return i >= geo0 + ngeo && i < geo0 + ngeo + NCONIC ? i - geo0 - ngeo : -1; }
+static int con_row(int c)
+{
+    for(int i = 0; i < lists[SA_CONIC].n; i++) if(lists[SA_CONIC].items[i] == conic_rows[c].item) return i;
+    return 0;
+}
+bool settings_search_geo(int i) { return geo_at(i) >= 0 || con_at(i) >= 0; }
 int settings_search_geo0(void) { return geo0; }
 
 int settings_search_count(void)
@@ -792,29 +806,32 @@ int settings_search_count(void)
         static bool listed;
         if(getenv("SIM_SETLIST") && !listed) {
             listed = true;
-            for(int i = 0; i < napp + NSYS_SHOWN + ngeo; i++)
+            for(int i = 0; i < napp + NSYS_SHOWN + ngeo + NCONIC; i++)
                 fprintf(stderr, "SETROW %d|%s|%s|%d\n", i, settings_search_label(i), settings_search_where(i),
-                    i < napp ? app_rows[i].row : geo_at(i) >= 0 ? geo_rows[geo_at(i)].row : -1);
+                    i < napp ? app_rows[i].row : geo_at(i) >= 0 ? geo_rows[geo_at(i)].row : con_at(i) >= 0 ? con_row(con_at(i)) : -1);
         }
     }
 #endif
-    return os_extras ? napp + NSYS_SHOWN + ngeo : 0;     /* (the plain OS has no search) */
+    return os_extras ? napp + NSYS_SHOWN + ngeo + NCONIC : 0;     /* (the plain OS has no search) */
 }
 char const *settings_search_label(int i)
 {
     search_rows();
-    int g = geo_at(i);
+    int g = geo_at(i), c = con_at(i);
+    if(c >= 0) return defs[conic_rows[c].item].label;
     return g >= 0 ? defs[geo_rows[g].item].label : i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label;
 }
 char const *settings_search_where(int i)
 {
     search_rows();
+    if(con_at(i) >= 0) return app_where[SA_CONIC];
     return geo_at(i) >= 0 ? app_where[SA_GEOM] : i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where;
 }
 char const *settings_search_keys(int i)
 {
     search_rows();
-    int g = geo_at(i);
+    int g = geo_at(i), c = con_at(i);
+    if(c >= 0) return conic_rows[c].keys;
     if(g < 0 && i >= napp) return sys_rows[i - napp].keys;
     int it = g >= 0 ? geo_rows[g].item : app_rows[i].item;
     for(unsigned k = 0; k < sizeof app_keys / sizeof *app_keys; k++)
@@ -824,7 +841,8 @@ char const *settings_search_keys(int i)
 bool settings_search_open(int i, void (*behind)(void))
 {
     search_rows();
-    int g = geo_at(i);
+    int g = geo_at(i), c = con_at(i);
+    if(c >= 0) { settings_run_at(lists[SA_CONIC].items, lists[SA_CONIC].n, con_row(c), behind); return false; }
     if(g >= 0) {
         settings_run_at(lists[SA_GEOM].items, lists[SA_GEOM].n, geo_rows[g].row, behind);
         return false;
