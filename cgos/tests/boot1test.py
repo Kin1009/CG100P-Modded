@@ -114,11 +114,11 @@ WAKE = ['os-wake', 'os-putdisp', 'cg-wake']
 _, err = sim('1 SHIFT AC ON')
 case('when: SHIFT AC, then ON: no boot screen: the OS\'s wake, its black screen, then CG100+\'s screen',
      'BOOT' not in err and after_off(err) == WAKE, after_off(err))
-shifted, _ = sim('1 SHIFT', extra={'SIM_PANEL': '1'})
+plain, _ = sim('1', extra={'SIM_PANEL': '1'})
 fr, _, err = framedir('1 SHIFT AC ON', {'SIM_PANEL': '1'})
 cw = [b for n, (w, b) in fr.items() if w == 'cg-wake']
-case('when: ... and that screen is the one left (SHIFT\'s indicator still on), the moment PowerOff returns',
-     cw and cw[0] == shifted)
+case('when: ... and that screen is the one left, without SHIFT\'s indicator (V103POWER), the moment PowerOff returns',
+     cw and cw[0] == plain)
 _, err = sim('1 PAUSE=600000 PAUSE=1000 ON', extra={'SIM_PAUSELOG': '1'})
 case('when: Auto Power Off, then ON: no boot screen either', 'POWER OFF' in err and 'BOOT' not in err
      and after_off(err) == WAKE, after_off(err))
@@ -197,7 +197,7 @@ wk = fr[i + 1][1] if i >= 0 else None
 case('look: at ON the OS\'s own wake (white over its area, modelled), then its screen, black',
      i >= 0 and names[i + 1:i + 3] == ['os-wake', 'os-putdisp'] and max(pixels(fr[i + 2][1])[2]) == 0, names[i:i + 4])
 case('look: then CG100+\'s screen, the last frame', names[-1] == 'cg-wake', names[-1:])
-themed, _ = sim('1 SHIFT', extra={'SIM_PANEL': '1', 'SIM_THEME': '1'})
+themed, _ = sim('1', extra={'SIM_PANEL': '1', 'SIM_THEME': '1'})      # (V103POWER: without SHIFT's indicator)
 ft, _, _ = framedir('1 SHIFT AC ON', {'SIM_THEME': '1', 'SIM_PANEL': '1'})
 cw = [b for n, (w, b) in ft.items() if w == 'cg-wake']
 case('look: in a theme (Dark) the screen at ON is as the theme shows it (not a Light frame first)', cw and cw[0] == themed)

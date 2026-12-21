@@ -56,6 +56,7 @@ static int boot_key = -1;
 void os_hw_off(void);           /* below; the simulator has its own (sim.c) */
 void (*os_hw_wake)(void);       /* BOOT2: run the moment the OS's off returns (lib: cg_power_wake) */
 void os_hw_dim(bool dim);       /* BAT1: likewise */
+void os_hw_dark(void);          /* V103POWER: the backlight dark before the OS's off (sim.c: logged) */
 
 /* BAT1: what happens while nobody presses a key, as on the OS:
    - after IDLE_MS the pause save (SAVE1, INP1);
@@ -182,7 +183,10 @@ static void power_off(bool autooff)
     shift_on = false;
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     uint16_t *keep = malloc(n);
-    if(keep) memcpy(keep, gint_vram, n);
+    if(keep) {
+        memcpy(keep, gint_vram, n);
+        os_mod_unpatch(keep);   /* V103POWER: ON shows the screen without SHIFT's indicator (cgemu: 10 ms of it at ON) */
+    }
     bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();
     if(anim) {
         int k = boot_off_play(autooff);
@@ -198,6 +202,13 @@ static void power_off(bool autooff)
     undim_count();              /* (the off is not dimmed time) */
     if(own && !anim) show_black("off-black");   /* the animation off: black at once */
     else if(own || (off_quiet && os_extras)) memset(gint_vram, 0, n);
+    /* V103POWER: the panel is black now: the backlight goes dark here, before the save, not
+       when the OS gets to it. The save's file writes put the OS's busy circle on the panel
+       (top right), and PowerOff itself paints its work area white (02.20 0x80307040:
+       0x8007B9A4, the colour a constant) about 20 ms before its own backlight off
+       (0x8030746A): cgemu showed both over the black, a white blink at the end of every off.
+       The OS's wake sets the backlight again (its LCD init, then the user's level). */
+    if(own) os_hw_dark();
     vars_resume = os_cur_app;
     vars_idle();                /* the open app's state, then the file if it changed */
     settings_flush();           /* V101FIX: a setting changed since the last pause */
@@ -292,8 +303,15 @@ static void mod_indicator(void)
 void os_mod_unpatch(uint16_t *frame)
 {
     if(!mod_shown) return;
-    for(int r = 0; r < 23; r++)
-        memcpy(&frame[DWIDTH * (mod_y + r) + mod_x], &mod_under[23 * r], 23 * sizeof *mod_under);
+    /* V103POWER: an editor draws the same icon itself (keypad_mod_icon), so what was under
+       ours is that icon again (cgemu: Calculate's ON showed SHIFT's for 15 ms, until its
+       redraw): then each row is the plain status bar's colour, from its right end */
+    bool own = !memcmp(mod_under, mod_drawn, sizeof mod_drawn);
+    for(int r = 0; r < 23; r++) {
+        uint16_t *row = &frame[DWIDTH * (mod_y + r) + mod_x];
+        if(!own) memcpy(row, &mod_under[23 * r], 23 * sizeof *mod_under);
+        else for(int c = 0; c < 23; c++) row[c] = frame[DWIDTH * (mod_y + r) + DWIDTH - 1];
+    }
 }
 
 void os_wait_begin(void)
@@ -422,6 +440,11 @@ void os_set_dim_ms(int ms)
 void os_set_off_ms(int ms)
 {
     if(os_ram_ok()) *(volatile uint32_t *)0xFD8017BC = (uint32_t)(ms / 500);  /* as the OS's screen writes it */
+}
+
+void os_hw_dark(void)
+{
+    backlight_off();            /* duty 0, as the OS's own panel off starts (0x80074672) */
 }
 
 void os_hw_dim(bool dim)

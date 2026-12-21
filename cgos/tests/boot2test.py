@@ -202,6 +202,7 @@ case('os: its off message (0x8030753E) clears its screen (Bdisp_AllClr_VRAM 0x80
 CALC = 'OK 1 PLUS 2 EXE'
 before, _ = sim(CALC, extra={'SIM_PANEL': '1'})
 shifted, _ = sim(CALC + ' SHIFT', extra={'SIM_PANEL': '1'})     # the screen at AC: SHIFT's indicator on
+# V103POWER: at ON the screen comes back without SHIFT's indicator (the screen before SHIFT: before)
 with tempfile.TemporaryDirectory() as st:
     fr, after, err = framedir(CALC + ' SHIFT AC ON', {'SIM_STORE': st, 'SIM_CLOCKLOG': '1', 'SIM_PANEL': '1',
                                                       'SIM_PANELCOST': '1'})
@@ -258,17 +259,18 @@ case('off: the OS\'s own wake paint (modelled: white 6..389 x 0..215, black arou
      wk and wk[3] == 384 * 216 and wk[2] == 396 * 224 - 384 * 216, wk)
 case('off: the screen the OS puts up as it wakes is black', i_off >= 0 and fl[i_off + 2][2] == 396 * 224, fl[i_off + 2:i_off + 3])
 cw = [b for n, (w, b) in fr.items() if w == 'cg-wake']
-case('off: CG100+\'s first picture, the moment PowerOff returns: the screen as it was', cw and cw[0] == shifted)
+case('off: CG100+\'s first picture, the moment PowerOff returns: the screen as it was (without SHIFT\'s indicator)',
+     cw and cw[0] == before)
 whites = [f for f in fl[:i_off + 1] if f[3] and f[1] not in ('off-still', 'off-crt')]
 case('off: no white frame from SHIFT AC to the off (the still\'s wordmark and the line\'s core aside)', i_off >= 0 and not whites, whites)
 case('off: after ON, the screen as before', after == before)
-home, _ = sim('SHIFT', extra={'SIM_PANEL': '1'})
+home, _ = sim('', extra={'SIM_PANEL': '1'})
 fr2, _, err2 = framedir('SHIFT AC ON', {'SIM_PANEL': '1'})
 f2 = frames(err2)
 case('off: from HOME too: the still, black at the end, PowerOff(0) over black, HOME at ON',
      fr2.get(0, ('', b''))[0] == 'off-still' and [f for f in f2 if f[1] == 'off-black'][-1][2] == 396 * 224
      and 'OS PowerOff(0): its screen 0 of' in err2 and [b for n, (w, b) in fr2.items() if w == 'cg-wake'] == [home])
-themed, _ = sim(CALC + ' SHIFT', extra={'SIM_PANEL': '1', 'SIM_THEME': '1'})
+themed, _ = sim(CALC, extra={'SIM_PANEL': '1', 'SIM_THEME': '1'})
 fr3, _, _ = framedir(CALC + ' SHIFT AC ON', {'SIM_THEME': '1', 'SIM_PANEL': '1'})
 case('off: in a theme (Dark): the same picture (the brand\'s colours), and the screen at ON as the theme shows it',
      fr3.get(0, ('', b''))[1] == s and [b for n, (w, b) in fr3.items() if w == 'cg-wake'] == [themed])
@@ -342,7 +344,7 @@ case('setting: Off: SHIFT AC is instant: black at once (every pixel), no picture
      and 'OS PowerOff(0): its screen 0 of' in err4, [f[1] for f in f4][:4])
 case('setting: Off: no white before the off (no OS message, no picture)', not any(f[3] for f in f4[:2]), f4[:2])
 cw = [n for n, (wh, b) in fr4.items() if wh == 'cg-wake']
-case('setting: Off: the moment PowerOff returns, the screen is put back', cw and fr4[cw[0]][1] == shifted
+case('setting: Off: the moment PowerOff returns, the screen is put back', cw and fr4[cw[0]][1] == before
      and 'BOOT' not in err4 and after4 == before)
 _, err5 = with_cfg(cfg_off, lambda st: sim(CALC + ' PAUSE=600000 PAUSE=1000 ON', extra={'SIM_STORE': st, 'SIM_PAUSELOG': '1'}))
 case('setting: Off: Auto Power Off the same: black, no picture, the quiet off', 'POWER OFF' in err5 and 'OFF played' not in err5
