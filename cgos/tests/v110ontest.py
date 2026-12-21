@@ -173,6 +173,15 @@ check('sim: ABC over BB typed in User Name: on the power-off picture, bottom rig
 rows = sorted(set(ys))
 check('sim: two lines, 19 rows apart', any(y not in rows for y in range(min(rows or [0]), max(rows or [0]))) and 28 <= len(range(rows[0], rows[-1])) <= 36, rows)
 check('sim: white letters', all(s1[3 * (W * y + x)] > 240 for x, y in df[:200]))
+# (a line ending in O: its last row is narrower than the letter, which used to cut both lines at that column)
+CAS, FULL = 'SQRT XTT MUL COS 9', 'SIN XTT 8'       # CASIO; HAN, whose last letter is as wide in every row
+pics = []
+for org in (CAS, FULL):
+    n = tempfile.mkdtemp()
+    sim(USER + CAS + ' DOWN ' + org + ' EXE BACK HOME', n)
+    pics.append(still(sim('SHIFT AC', n)[1])[3 * W * 180:3 * W * 195])
+    shutil.rmtree(n)
+check('sim: CASIO over CASIO: no letter cut at the right (the line as it is over a full-width one)', pics[0] and pics[0] == pics[1])
 _, _ = sim(USER + 'AC DOWN AC EXE BACK HOME', b)
 _, f2 = sim('SHIFT AC', b)
 check('sim: the name emptied: the picture as with none', still(f2) == s0)

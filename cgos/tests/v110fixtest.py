@@ -147,7 +147,6 @@ t = texts(sim('1 SETTINGS UP', SIM_VANILLA='1')[1])
 check('settings: + off: Calculate\'s Settings end at FORMAT Key', 'FORMAT Key' in t and 'Lowercase Letters' not in t, t)
 t = texts(sim('TAN UP')[1])
 check('settings: System\'s rows are Casio\'s ten (User Name last; CG100+ only with something on its page)', t[-1:] == ['User Name'] and 'CG100+' not in t, t)
-t = texts(sim('TAN UP OK', SIM_ADVANCED='1')[1])
 for keys, name, page in (('1 SETTINGS UP OK SHIFT AC', 'Lowercase Letters', 0), ('1 SETTINGS UP UP OK SHIFT AC', 'Error Reasons', 0)):
     with tempfile.TemporaryDirectory() as st:
         sim('1', SIM_STORE=st)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""V110FIXES (Sayer, 21 Dec: "put down for a moment, whole calc frozen", the last picture on a dimmed backlight, SHIFT AC
 dead; "there's still a mini flashbang when I power my calc on"). The calculator builds left alone in cgemu (PRIVATE, as
-tests/v103powertest.py; its driver): HOME, Calculate (a save pending), Graph&Table, Settings, the tour's last page, and
+tests/v103powertest.py; its driver): HOME, Calculate (a save pending), Graph&Table, System's Display Settings, the tour's last page, and
 each Power-off Effect; the giac build too (HOME, Calculate).
 In each place: 40 s (the backlight has dimmed) then SHIFT AC and ON; 6 minutes (the battery log's reading) then a key;
 11 minutes (Auto Power Off) then ON; SHIFT AC, ON. After every one the screen is the one that was left, lit,
@@ -27,11 +27,11 @@ def check(name, ok, why=''):
 
 
 WORK = os.environ.get('CG_V110_WORK', os.path.expanduser('~/dev/cg100/v110idle/t'))
-PAGE = ['TAN', 'wait=400', 'UP', 'wait=300', 'OK', 'wait=600']
+PAGE = ['TAN', 'wait=400'] + ['DOWN', 'wait=300'] * 4 + ['OK', 'wait=600']      # System > Display Settings
 CASES = {       # name: (build, installed how, keys)
     'home': ('n', 'on', []),
     'calc': ('n', 'on', ['EXE', 'wait=500', '9', 'MUL', '9', 'EXE', 'wait=800']),
-    'graph': ('n', 'on', ['RIGHT', 'wait=200', 'RIGHT', 'wait=200', 'RIGHT', 'wait=200', 'OK', 'wait=1500']),
+    'graph': ('n', 'on', ['5', 'wait=1500']),
     'settings': ('n', 'on', PAGE),
     'tour': ('n', 'tour', []),
     'fx-off': ('n', 'on', ['EFFECT=3']),
@@ -94,7 +94,7 @@ def go(c):
 
 
 def FX(n):
-    return PAGE + ['DOWN', 'wait=300', 'DOWN', 'wait=300', 'OK', 'wait=400', n, 'wait=800', 'HOME', 'wait=3500']
+    return PAGE + ['DOWN', 'wait=300'] * 3 + ['OK', 'wait=400', n, 'wait=800', 'shot=%s/fx%s.png' % (WORK, n), 'HOME', 'wait=3500']
 
 
 def wakes(out):

@@ -73,7 +73,7 @@ boot_owner_t *owner_picture(bool keep)
             if(v[x]) {
                 o->bits[y][x >> 3] |= 0x80 >> (x & 7);
                 if(x < o->x0) o->x0 = x;
-                o->x1 = x + 1;
+                if(x >= o->x1) o->x1 = x + 1;
             }
         if(was) memcpy(v, was + y * OWNER_W, n);
     }
