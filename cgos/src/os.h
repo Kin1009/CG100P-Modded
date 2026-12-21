@@ -147,6 +147,9 @@ void os_strip(int y, bopti_image_t const *img, int split);
 void os_strip_rows(int y, bopti_image_t const *img, int top, int h, int split);
 void os_status(bopti_image_t const *img);    /* the status bar, nothing moves right */
 void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge */
+/* V101GEOM2: unpack a packed picture kept until it is first drawn (tools/mkpacked.py ONE); the sim's are there */
+int assets_unpack_img(bopti_image_t const *img);
+int assets_unpack_rest(void);       /* V110CONIC: the apps' pictures, after HOME's first frame */
 #define OS_SPLIT 360        /* tab bars: the ->| arrow moves right */
 
 #include "cost.h"

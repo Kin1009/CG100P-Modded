@@ -159,6 +159,7 @@ static void draw_backlight(int level)
     /* the page is frame-anchored: status bar and body grow with Full Screen */
     os_clear();
     drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
+    assets_unpack_img(&img_bl_a);
     dimage(FR_X, FR_Y, &img_bl_a);
     int left = 66 + (level - 1) * 240 / (BACKLIGHT_MAX - 1);   /* dot's left column: 66 .. 306 */
     if(left - 3 > 0) dsubimage(FR_X, FR_Y + 96, &img_bl_z, 0, 0, left - 3, 24, DIMAGE_NONE);
@@ -653,6 +654,7 @@ static void draw_language(void)
 {
     title("Language");
     value_row(48, lang_names[0], true);
+    assets_unpack_img(&img_sys_lang_art);
     dimage(FR_X + at_mid_x(83), FR_Y + at_mid_y(107), &img_sys_lang_art);
 }
 static void draw_country(void)
@@ -660,6 +662,7 @@ static void draw_country(void)
     title("Country");
     value_row(48, country_names[2], true);
     /* (in two halves: the globe has more colours than one picture holds) */
+    assets_unpack_img(&img_sys_country_art); assets_unpack_img(&img_sys_country_art2);
     dimage(FR_X + at_mid_x(79), FR_Y + at_mid_y(104), &img_sys_country_art);
     dimage(FR_X + at_mid_x(178), FR_Y + at_mid_y(104), &img_sys_country_art2);
 }

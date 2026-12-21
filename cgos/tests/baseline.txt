@@ -135,7 +135,7 @@ v110dailytest 81 81
 v110mergetest 36 36
 v110filestest 42 42
 v110merge2test 56 56
-v101geomtest 232 378
-v110geomtest 42 42
+v101geomtest 287 438
+v110geomtest 43 43
 v101conictest 1054 1182
-v110conictest 106 106
+v110conictest 109 109

@@ -102,6 +102,26 @@ for t in range(1, NT):
     bad = [(n, rc, b[:160]) for tt, n, rc, b in res if tt == t and (rc or b)]
     check('theme %s: %d screens run and read' % (names[t], len(SCR)), not bad, bad[:4])
 
+# a lit curve is a dither of three light blues: one theme colour for it, no dots (0x967f is also Casio's fill blue)
+def lit_dots(t):
+    def im(**kw): return np.array(Image.open(io.BytesIO(run('8 OK DOWN', **kw)[1])).convert('RGB')).astype(int)[97:142, 305:376]
+    a, b = im(), im(SIM_THEME=str(t))
+    p = b[(a[..., 2] > 200) & (a[..., 0] > 130) & (a[..., 0] < 170)]
+    return names[t], len(p), int((p.max(0) - p.min(0)).max()) if len(p) else 999
+with ThreadPoolExecutor(8) as ex: dots = list(ex.map(lit_dots, range(1, NT)))
+check('themes: the lit row\'s curve is one colour in each (no dots)', all(n > 100 and d <= 24 for _, n, d in dots), [x for x in dots if x[2] > 24 or x[1] <= 100])
+# the apps' pictures are unpacked after HOME's first frame, or before an app or the tour that opens without it
+mk, hm, mn, ob = (open('../' + f).read() for f in ('tools/mkpacked.py', 'src/home.c', 'src/main.c', 'src/onboard.c'))
+pa = open('../src/packed_assets.c').read()
+rest = pa[:pa.index('#define NPACKED')].count('{ &img_') and [m for m in re.findall(r'\{ &img_(\w+), lz_', pa)]
+cut = len(rest) - sum(int(re.search(r'#define %s (\d+)' % n, pa).group(1)) for n in ('NLAZY', 'NONE', 'NREST'))
+check('start: only LZ pictures and HOME\'s first screen are unpacked before HOME (home_u0, u1, sel, solve zlib)',
+      {'home_u0', 'home_u1', 'home_sel', 'home_solve'} <= set(rest[:cut]) and 'home_u2' in rest[cut:] and 'stat_tabs' in rest[cut:], rest[:cut])
+loop = hm[hm.index('int home_run(void)'):]
+check('start: ... the rest once HOME is drawn, before its first key; before a resumed app; before the tour; before cells 17-22',
+      loop.index('else draw();') < loop.index('assets_unpack_rest();') < loop.index('key_wait();') and 'if(i >= 16) assets_unpack_rest();' in hm
+      and mn.index('if(resume >= 0) assets_unpack_rest();') < mn.index('home_run()') and ob.rindex('assets_unpack_rest();') < ob.rindex('onb_run();'))
+
 #--- 4. Full Screen ----------------------------------------------------------------------------------
 for n, k in SCR.items():
     for kw in ({}, {'SIM_VANILLA': '1'}):

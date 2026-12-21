@@ -72,7 +72,7 @@ for w in ('reflection', 'construction', 'perpendicular'):
 rc, _, err = run(SEARCH + 'COMMA', SIM_SETLIST='1')     # (listed once search counts the settings)
 rows = re.findall(r'^SETROW (\d+)\|([^|]*)\|([^|]*)\|', err, re.M)
 geo = [int(i) for i, l, w in rows if w == 'Geometry Settings']
-other = [int(i) for i, l, w in rows if w != 'Geometry Settings']
+other = [int(i) for i, l, w in rows if w not in ('Geometry Settings', 'Conic Graphs Settings')]     # (V110CONIC: Conic's rows come after these)
 check('Settings search: Geometry\'s rows (%d) after every other (%d)' % (len(geo), len(other)),
       len(geo) >= 5 and other and min(geo) > max(other), (geo, max(other) if other else None))
 
@@ -81,7 +81,11 @@ kj = json.load(open('v101geom_ref/keys.json'))
 out = subprocess.run([SIM, '--palettes'], capture_output=True, text=True, env=dict(os.environ, SIM_APP='os')).stdout
 NT = int(re.search(r'THEMES (\d+)', out).group(1))
 names = [l[4:].split('|')[1] for l in out.splitlines() if l.startswith('PAL ')]
-SCR = ['mb_ang2', 'pk_ang2', 'sc_tri_box', 'mb_kinds', 'mb_type', 'mb_lock', 'mb_poly', 'f1']
+SCR = ['mb_ang2', 'pk_ang2', 'sc_tri_box', 'mb_kinds', 'mb_type', 'mb_lock', 'mb_poly', 'f1',
+       # V101GEOM2: TOOLS > Animate (Edit Animations, its Times dialog and TOOLS, the table and its menus, the box's ^
+       # menu, Go in its run, Store in List Memory)
+       'anim_an_edit', 'anim_ed_5', 'anim_ed_anim_tools', 'anim_dt', 'anim_dt_tools2', 'anim_mb_r_anim', 'anim_go_s10',
+       'anim_st_list', 'anim_tr']
 def one(a):
     t, n = a
     lg = '/tmp/v110geom_%d_%s.log' % (t, n)
@@ -94,7 +98,14 @@ with ThreadPoolExecutor(16) as ex:
     res = list(ex.map(one, [(t, n) for t in range(1, NT) for n in SCR]))
 for t in range(1, NT):
     bad = [(n, rc, b[:160]) for tt, n, rc, b in res if tt == t and (rc or b)]
-    check('theme %s: the measurement box screens run and read (%d)' % (names[t], len(SCR)), not bad, bad[:2])
+    check('theme %s: the measurement box and Animate screens run and read (%d)' % (names[t], len(SCR)), not bad, bad[:2])
+def full(n):
+    rc, o, _ = run(kj[n]['sim'], SIM_FULL='1')
+    return n, rc, len(o)
+with ThreadPoolExecutor(16) as ex:
+    fres = list(ex.map(full, SCR))
+bad = [(n, rc) for n, rc, ln in fres if rc or not ln]
+check('Full Screen: the measurement box and Animate screens run (%d)' % len(SCR), not bad, bad[:3])
 
 #--- 3. Key Help -------------------------------------------------------------------------------------
 def frame(keys, **kw):

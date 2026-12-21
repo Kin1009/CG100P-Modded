@@ -112,7 +112,13 @@ static void cell(int n, int x, int y)
     if(!art || n >= CA_NCELLS) return;
     uint8_t const *p = art + n * CA_CELL_W * CA_CELL_H;
     for(int r = 0; r < CA_CELL_H; r++)
-        for(int i = 0; i < CA_CELL_W; i++) px(x + i, y + r, conic_pal[p[r * CA_CELL_W + i]]);
+        for(int i = 0; i < CA_CELL_W; i++) {
+            uint16_t c = conic_pal[p[r * CA_CELL_W + i]];
+            /* a lit curve is a dither of three light blues; one of them is Casio's fill blue, which a theme
+               maps apart (the curve came out in dots): its neighbour there */
+            if(theme_cur && c == 0x967f) c = 0x969f;
+            px(x + i, y + r, c);
+        }
 }
 
 void conic_tabs(int lit)

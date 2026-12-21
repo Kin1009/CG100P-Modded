@@ -242,6 +242,7 @@ static void status_name(char const *s)
 
 static void status(int k)
 {
+    assets_unpack_img(&img_sheet_status);
     os_strip_rows(0, &img_sheet_status, 23 * (k == 0 ? 1 : k), 23, OS_W);
     if(k == 0) status_name(file_name);
     if(k < 2 && ev_angle != ANGLE_RAD)
@@ -1731,14 +1732,62 @@ static void sheet_unpack(void)
     sh_recalc();
 }
 
-os_next_t sheet_run(void)
+static bool sheet_inited;
+static void sheet_ready(void)
 {
-    static bool inited;
     sh_ready();
-    if(!inited) {
-        inited = true;
+    if(!sheet_inited) {
+        sheet_inited = true;
         sheet_unpack();
     }
+}
+
+/* V101GEOM2: Geometry's animation table (its TOOLS > Store > Spreadsheet, manual: "opens automatically the
+   next time you start up the Spreadsheet app"): the open sheet is kept under its own name as File > Save As
+   would, and a new one of this name holds the table, its headers as text in row 1 and the values under them */
+bool sheet_store_table(char const *name, char const *const *heads, double const *v, int rows, int cols)
+{
+    sheet_ready();
+    int i = find_file(name);
+    if(i >= 0) drop_file(i);
+    if(strcmp(file_name, name) && sh_count) {
+        uint8_t *p;
+        uint32_t n;
+        if(nfiles >= SH_FILES || !blob_of_cells(&p, &n)) return false;
+        strcpy(files[nfiles].name, file_name);
+        files[nfiles].blob = p;
+        files[nfiles].n = n;
+        nfiles++;
+    }
+    sh_erase_all();
+    nfmt = 0;
+    strncpy(file_name, name, SH_NAME);
+    file_name[SH_NAME] = 0;
+    for(int c = 0; c < cols && c < SH_COLS; c++) {
+        int l = strlen(heads[c]);
+        uint8_t *s = malloc(l + 1);
+        sh_cell_t *x = s ? sh_make(c, 0) : NULL;
+        if(!x) { free(s); return false; }
+        memcpy(s, heads[c], l + 1);
+        x->kind = CK_TEXT; x->src = s; x->n = l; x->err = 0;
+        for(int r = 0; r < rows && r + 1 < SH_ROWS; r++) {
+            double d = v[r * cols + c];
+            if(d != d) continue;
+            value_t val;
+            memset(&val, 0, sizeof val);
+            val.d = d;
+            if(sh_put_value(c, r + 1, &val) != EV_OK) return false;
+        }
+    }
+    home_cursor();
+    tab = 0;
+    sheet_pack();
+    return true;
+}
+
+os_next_t sheet_run(void)
+{
+    sheet_ready();
     sh_auto = set_get(SI_AUTOCALC);
     vars_app_hook(sheet_pack);
     /* opened from HOME: the Spreadsheet tab, the cursor on A1 (measured). V110DAILY: with CG100+'s extras the
