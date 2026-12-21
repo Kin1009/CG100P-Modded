@@ -135,6 +135,19 @@ def emu(name, keys, g3a=NORMAL, mpm=REL, flash=F15):
                         '--g3a', g3a] + keys.split() + ['panel=' + shot], capture_output=True, text=True, timeout=900)
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
+def emu_os(name, keys, g3a=NORMAL):
+    states = os.path.join(OUT, 'states-' + name)
+    subprocess.run(['rm', '-rf', states]); os.makedirs(states)
+    shot = os.path.join(OUT, name + '.png')
+    if os.path.exists(shot): os.remove(shot)
+    p = subprocess.run([CGEMU, '-flash', F15, '-states', states, '--os', '--raw', '--key-ms', '20', '--file', REL + ':mpm.bin',
+                        '--file', SEEN + ':CG100P.CFG', '--g3a', g3a] + keys.split() + ['panel=' + shot],
+                       capture_output=True, text=True, timeout=900)
+    peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
+    return shot, peeks, p.stdout + p.stderr
+# V110MERGE: every emulator run that needs nothing from another starts at once (the suite went past run.sh's 900 s
+# under load when 8 of its 18 runs went one after another): stage 1 below, then the runs that need a peek from it.
+EX = concurrent.futures.ThreadPoolExecutor(16)
 def same_png(a, b):
     try:
         from PIL import Image
@@ -159,6 +172,12 @@ def addrs(st):
 CALC = 'wait=1500 1 1 PLUS 2 EXE'
 RESTART = CALC + ' HOME TOOLS OK wait=3000 EXE wait=3000 1'
 OFFON = CALC + ' SHIFT AC wait=4000 ON wait=3000'
+st = sym(s, 'g_os_side')
+EXIT_OS = None
+if st and os.path.exists(NORMAL):
+    p1 = 0x8C160000 + ((st & ~3) - 0x08100000)          # user RAM through P1: the TLB has changed after the exit
+    EXIT_OS = EX.submit(emu_os, 'exit-os', 'TOOLS wait=3000 EXE wait=3000 1 1 PLUS 2 EXE wait=500 HOME TOOLS wait=500 OK '
+                        'wait=3000 peek=0x%x:1' % p1)
 if not ready:
     for i in range(16):
         check('emulator: case %d' % (i + 1), False, 'not ready (see Needs): ' + ' '.join(p for p in need if not os.path.exists(p)))
@@ -189,8 +208,26 @@ else:
         ('cm-47-restart', RESTART + ' ' + vars_peek(corder), CMT, REL, F47),
         ('cm-15-offon', OFFON + ' ' + vars_peek(corder), CMT, REL, F15),
     ]
-    with concurrent.futures.ThreadPoolExecutor(8) as ex:
-        res = dict(zip([c[0] for c in CASES], ex.map(lambda c: emu(c[0], c[1], c[2], c[3], c[4]), CASES)))
+    fut = {c[0]: EX.submit(emu, *c) for c in CASES}
+    wos = sym(cs, 'gint_world_os')
+    fut['cm-exit-a'] = EX.submit(emu, 'cm-exit-a', CALC + ' peek=0x%x:1' % wos, CMT, REL, F15)
+    gst = sym(gs, 'g_os_side') if gs else None
+    if gst and os.path.exists(GIAC):
+        gorder = sorted((sym(gs, k), k) for k in ('g_os_side', 'g_blob', 'g_pages'))
+        fut['giac-flash'] = EX.submit(emu, 'giac-flash', 'wait=3000 1 1 PLUS 2 EXE ' + vars_peek(gorder), GIAC, REL, F15)
+    res = {c[0]: fut[c[0]].result() for c in CASES}
+    # stage 2: the test build's data words (the same run again, peeking the table's data: the emulator is deterministic)
+    # and gint's OS-world buffer of cm-exit-a's run
+    dfut = {}
+    for name in ('cm-15-restart', 'cm-47-restart', 'cm-15-offon'):
+        shot, peeks, out = res[name]
+        d = state(peeks[-1], corder) if peeks else {}
+        if d.get('g_os_side') == 1 and d.get('g_blob'):
+            keys = (RESTART if 'restart' in name else OFFON) + ' peek=0x%x:5' % (d['g_blob'] + 0x7C0)
+            dfut[name] = EX.submit(emu, name + '-d', keys, CMT, REL, F47 if '47' in name else F15)
+    ea = fut['cm-exit-a'].result()
+    wb = ea[1][-1][0] if ea[1] else 0
+    bfut = EX.submit(emu, 'cm-exit-b', CALC + ' peek=0x%x:1' % wb, CMT, REL, F15) if wb else None
     def blobdata(name, order, extra):
         """the exception table's data words of that run: a second, identical run that peeks them"""
         shot, peeks, out = res[name]
@@ -221,9 +258,7 @@ else:
         ok = d.get('g_os_side') == 1 and d.get('g_blob')
         mis = None
         if ok:
-            # the data words: the same run again, peeking the table's data (the emulator is deterministic)
-            keys = (RESTART if 'restart' in name else OFFON) + ' peek=0x%x:5' % (d['g_blob'] + 0x7C0)
-            s2, p2, o2 = emu(name + '-d', keys, CMT, REL, F47 if '47' in name else F15)
+            s2, p2, o2 = dfut[name].result() if name in dfut else (None, [], '')
             if p2:
                 osvbr, table, pages, urc, mis = p2[-1]
                 ok = ok and osvbr == OS_VBR and pages == d['g_pages'] and table & 0xE0000000 == 0x80000000
@@ -231,12 +266,10 @@ else:
               'and CG100+ went on' % (what, mis), ok and mis and mis > 0
               and (os.path.exists(shot) if '47' in name else ref(shot, 'calc')), out[-300:])
     # the OS's own exception table back after Exit CG100+: gint's saved OS-world CPU state (the world buffer is P1)
-    wos = sym(cs, 'gint_world_os')
-    shot, peeks, out = emu('cm-exit-a', CALC + ' peek=0x%x:1' % wos, CMT, REL, F15)
-    wb = peeks[-1][0] if peeks else 0
+    shot, peeks, out = ea
     ok = False
-    if wb:
-        shot, peeks, out = emu('cm-exit-b', CALC + ' peek=0x%x:1' % wb, CMT, REL, F15)
+    if bfut:
+        shot, peeks, out = bfut.result()
         cpu = peeks[-1][0] if peeks else 0         # gint_drivers[0] is the CPU driver: its cpu_state_t {SR, VBR, ...}
         if cpu:
             shot, peeks, out = emu('cm-exit-c', CALC + ' peek=0x%x:2 HOME TOOLS OK wait=3000 peek=0x%x:2' % (cpu, cpu), CMT, REL, F15)
@@ -247,10 +280,8 @@ else:
     check('emulator: the OS world\'s VBR is codemap.S\'s while CG100+ runs and the OS\'s own (0x%08X) after Exit' % OS_VBR,
           ok and ref(shot, 'exit-list'), out[-300:])
     # the giac build from flash: codemap does nothing (the loader maps the pages)
-    gst = sym(gs, 'g_os_side') if gs else None
-    if gst and os.path.exists(GIAC):
-        gorder = sorted((sym(gs, k), k) for k in ('g_os_side', 'g_blob', 'g_pages'))
-        shot, peeks, out = emu('giac-flash', 'wait=3000 1 1 PLUS 2 EXE ' + vars_peek(gorder), GIAC, REL, F15)
+    if 'giac-flash' in fut:
+        shot, peeks, out = fut['giac-flash'].result()
         d = state(peeks[-1], gorder) if peeks else {}
         check('emulator: the giac build runs from flash and codemap stays out of it (%s)' % d,
               d == {'g_os_side': 0, 'g_blob': 0, 'g_pages': 0} and ref(shot, 'giac-calc'), out[-300:])
@@ -261,21 +292,8 @@ else:
 # (--raw: the key is up 20 ms later whatever runs): the Add-ins list stays. Without V101FIX's key wait in main.c CG100+
 # saved on the way out while OK was still down, the OS kept it as a press and the list started CG100+ again (g_os_side
 # 1): lib/tlb's slower start of that save had hidden it here.
-def emu_os(name, keys, g3a=NORMAL):
-    states = os.path.join(OUT, 'states-' + name)
-    subprocess.run(['rm', '-rf', states]); os.makedirs(states)
-    shot = os.path.join(OUT, name + '.png')
-    if os.path.exists(shot): os.remove(shot)
-    p = subprocess.run([CGEMU, '-flash', F15, '-states', states, '--os', '--raw', '--key-ms', '20', '--file', REL + ':mpm.bin',
-                        '--file', SEEN + ':CG100P.CFG', '--g3a', g3a] + keys.split() + ['panel=' + shot],
-                       capture_output=True, text=True, timeout=900)
-    peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
-    return shot, peeks, p.stdout + p.stderr
-st = sym(s, 'g_os_side')
-if st and os.path.exists(NORMAL):
-    p1 = 0x8C160000 + ((st & ~3) - 0x08100000)          # user RAM through P1: the TLB has changed after the exit
-    shot, peeks, out = emu_os('exit-os', 'TOOLS wait=3000 EXE wait=3000 1 1 PLUS 2 EXE wait=500 HOME TOOLS wait=500 OK '
-                              'wait=3000 peek=0x%x:1' % p1)
+if EXIT_OS:
+    shot, peeks, out = EXIT_OS.result()
     side = (peeks[-1][0] >> (8 * (3 - (st & 3)))) & 0xFF if peeks else None
     check('emulator: Exit CG100+ with OK tapped as a person does: the Add-ins list stays, CG100+ does not start again '
           '(g_os_side %s)' % side, side == 0 and ref(shot, 'exit-os-list'), out[-300:])

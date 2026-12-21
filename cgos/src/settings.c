@@ -109,6 +109,8 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_WELCOME]    = { "Welcome", NULL, T_VALUE },              /* V1ONB: not a row (onboard.c) */
     [SI_ANSFORM]    = { "Answer Form", "Standard\nIndex", T_LIST },  /* V101INDEX */
     [SI_HOMEQ]      = { "Question on HOME", NULL, T_TOG },         /* V102 */
+    [SI_GRAPHCOL]   = { "Colour-blind Safe", NULL, T_TOG },   /* V110FILES */
+    [SI_LARGETEXT]  = { "Large Text", NULL, T_TOG },               /* V110FILES */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -715,6 +717,11 @@ static srow_t const sys_rows[] = {
     { "Answer Form", "System > CG100+", "index indices negative fraction fractions tower towers",
       W_CG, SP_CG, SI_ANSFORM },
     { "Question on HOME", "System > CG100+", "home icon cell", W_CG, SP_CG, SI_HOMEQ },   /* V102 */
+    /* V110FILES: found by what a student has: their eyes, the colours, the size */
+    { "Large Text", "System > CG100+", "big bigger larger font size text letters read reading see eyesight vision "
+      "zoom magnify accessibility", W_CG, SP_CG, SI_LARGETEXT },
+    { "Colour-blind Safe", "System > CG100+", "colour color colours colors blind colourblind colorblind blindness "
+      "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_CG, SI_GRAPHCOL },
     /* Level stays last: it is left out of search while the Advanced tube adds nothing (adv_count) */
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
     /* GIAC2: giac Digits last: listed only in the Advanced tube of a giac build (adv_digits_shown) */

@@ -15,11 +15,15 @@ from PIL import Image
 # V110IMPLICIT: Statistics' and Equation's tab bars the same way (9,195 + 6,291 B of LZ, 1,827 + 1,596 of zlib).
 # V110LEARN: seven more pictures not on HOME the same way (Prob Sim's icons and tabs, Distribution's,
 # Memory's and Equation's icons, Spreadsheet's and Recursion's tabs): 17,294 B less, for Database > Formulae.
-# V110GEOM: Geometry's tool pictures, and room for its code: HOME's lit cells (as v110daily) and nine more not on HOME.
-ZLIB = {'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'eq_icons', 'recur_tabs',
-        'geom_icons', 'home_sel', 'home_u0', 'home_u1', 'home_u2', 'bl_a', 'sys_lang_art', 'sheet_status', 'sys_country_art2',
-        'dist_tail', 'dist_poptail', 'sys_country_art', 'mem_tabs_main', 'mem_tabs_smem', 'dist_status_full', 'gt_buttons_table',
-        'gt_buttons'}
+# V110MERGE: home_sel brought into the v110search merge (v110search alone went 7,036 B past 2 MiB); with v110files
+# the build was 1,144 B past again: the six that save the most for their size (57 KB raw, 9.5 KB saved; the
+# decoder is about as fast as LZ per byte since V110MERGE, so the start costs about the same).
+# V110MERGE2: both sets (v110learn's seven and V110MERGE's), the union.
+ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'eq_icons',
+        'recur_tabs', 'dist_tail', 'dist_poptail'}
+# V110GEOM: Geometry's tool pictures, and room for its code: nine more not on HOME.
+ZLIB |= {'geom_icons', 'home_u0', 'home_u1', 'home_u2', 'bl_a', 'sys_lang_art', 'sheet_status', 'sys_country_art2',
+         'sys_country_art', 'mem_tabs_main', 'mem_tabs_smem', 'dist_status_full', 'gt_buttons_table', 'gt_buttons'}
 
 NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'statusbar_home', 'calc_status', 'calc_tabs', 'mod_shift', 'mod_alpha', 'mod_alock',
@@ -127,7 +131,7 @@ int assets_unpack(void)
             int rlen = (s[4] << 24) | (s[5] << 16) | (s[6] << 8) | s[7];
             s += 8;
             if(clen > se - s || rlen > size - at
-               || (z ? zinflate(d + at, rlen, s, clen) : cg_lz_unpack(s, clen, d + at, rlen)) != rlen) { at = -1; break; }
+               || (z ? zinflate_packed(d + at, rlen, s, clen) : cg_lz_unpack(s, clen, d + at, rlen)) != rlen) { at = -1; break; }
             s += clen; at += rlen;
         }
         if(at != size) { free(d); ok = 0; continue; }

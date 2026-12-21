@@ -358,7 +358,7 @@ int assets_unpack(void)
             int rlen = (s[4] << 24) | (s[5] << 16) | (s[6] << 8) | s[7];
             s += 8;
             if(clen > se - s || rlen > size - at
-               || (z ? zinflate(d + at, rlen, s, clen) : cg_lz_unpack(s, clen, d + at, rlen)) != rlen) { at = -1; break; }
+               || (z ? zinflate_packed(d + at, rlen, s, clen) : cg_lz_unpack(s, clen, d + at, rlen)) != rlen) { at = -1; break; }
             s += clen; at += rlen;
         }
         if(at != size) { free(d); ok = 0; continue; }

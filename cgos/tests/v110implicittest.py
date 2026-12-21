@@ -283,7 +283,9 @@ def word(w): return ' '.join(L[c] for c in w.upper())
 for w in ('circle', 'inequality', 'ellipse'):
     _, log = run('CATALOG ' + word(w), app='os')
     check('search %s lists Circle, Inequality' % w.upper(), any(s.startswith('Circle, Inequality') for s in texts(log)), texts(log))
-_, log = run('CATALOG ' + word('circle') + ' UP EXE', app='os')
+# V110MERGE: with v110search HOME's list for CIRCLE is Circle (Equation), circle(), circle3(), Circle, Inequality,
+# Arc and Sector: the row is the fourth, no longer the last
+_, log = run('CATALOG ' + word('circle') + ' DOWN DOWN DOWN EXE', app='os')
 check('its EXE says where and how', 'Graph&Table, Function tab: type' in texts(log), texts(log))
 _, log = run('CATALOG ' + word('circle'), vanilla=True, app='os')
 check('+ off search: no Circle, Inequality', not any(s.startswith('Circle, Inequality') for s in texts(log)), texts(log))

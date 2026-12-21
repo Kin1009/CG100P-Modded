@@ -54,6 +54,7 @@ int memcmp(void const *a, void const *b, size_t n);
    stand-in (v1pwrtest.py), a 396 x 224 panel with the same window */
 #ifdef HOOK_HOST
 uint16_t host_panel[W * H];
+int host_dark;                  /* V103POWER: panel_dark() calls */
 int host_win0, host_win1, host_at, host_rows, host_window_calls;
 uint32_t host_us, host_row_us;   /* the host clock, and what a row sent costs on it */
 static int newpanel;
@@ -176,6 +177,25 @@ static uint32_t now_ms(void)
 }
 #endif
 
+
+/* ---- V103POWER: the backlight dark when the picture ends on black (or at once for
+   Off), as the OS's own panel off starts (0x80074672: duty 0). PowerOff then paints its
+   work area white (0x80307040) about 20 ms before its own backlight off: unseen now.
+   gint's / lib/backlight.c's write: new panels command 0x51, old ones register 0x5A1;
+   on 02.20 the OS's shadow of the duty too (0x8C04D7CC, as its 0x80074AF8 keeps it).
+   The OS's wake lights it again (its LCD init, then the user's level). */
+static void panel_dark(uint32_t os)
+{
+#ifdef HOOK_HOST
+    (void)os;
+    host_dark++;
+#else
+    if(newpanel) { sel(0x0051); *DISPLAY = 0; synco(); }
+    else { sel(0x05a1); *DISPLAY = 0; synco(); }
+    if(os == 0x0220) *(volatile uint32_t *)0x8C04D7CC = 0;
+#endif
+}
+
 /* ---- the rows */
 static uint16_t rowbuf[W] __attribute__((aligned(32)));   /* (rows are written in pairs of pixels) */
 static bool still_rows;          /* boot_still is drawing: take the boxes' pixels */
@@ -287,6 +307,7 @@ int hook_main(hook_ctx_t const *ctx)
         panel_window(0, H - 1);
         panel_black(W * H);
         HOST_FRAME(-1);
+        panel_dark(ctx->os);
         panel_close();
         return 0;
     }
@@ -313,6 +334,7 @@ int hook_main(hook_ctx_t const *ctx)
         int now = (int)(now_ms() - t0);
         k = now >= (k + 1) * OFF_FRAME_MS ? now / OFF_FRAME_MS + 1 : k + 1;
     }
+    panel_dark(ctx->os);
     panel_close();
     return 0;
 }

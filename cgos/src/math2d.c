@@ -277,8 +277,13 @@ static void free_item(item_t *it)
     it->a = it->b = it->c = it->d = NULL;
 }
 
+/* V110DAILY: the input line the undo steps belong to (calc.c): told before AC empties it, forgotten when freed */
+expr_t *m2_watch;
+void (*m2_watch_clear)(expr_t *e);
+
 void m2_clear(expr_t *e)
 {
+    if(e == m2_watch && e->n && m2_watch_clear) m2_watch_clear(e);
     for(int i = 0; i < e->n; i++)
         free_item(&e->it[i]);
     e->n = 0;
@@ -287,6 +292,7 @@ void m2_clear(expr_t *e)
 void m2_free(expr_t *e)
 {
     if(!e) return;
+    if(e == m2_watch) m2_watch = NULL;
     m2_clear(e);
     free(e->it);
     free(e);

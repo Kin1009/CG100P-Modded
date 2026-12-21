@@ -25,6 +25,11 @@
 #include "osfont.h"
 #include "website.h"
 #include "settings.h"     /* V102: SI_HOMEQ */
+#include "apps.h"
+#include "vars.h"
+#include "elog.h"
+#include "memory.h"
+#include "homesearch.h"   /* V110SEARCH */
 #include <stdlib.h>
 #include <string.h>
 
@@ -108,6 +113,28 @@ static int const badge_keys[APP_COUNT] = {
 
 static int sel = 0, scroll = 0;
 
+/* V110DAILY: HOME pressed on HOME (+ on; nothing on the OS) shows "Recent", the apps opened last, the one just
+   left first. OK or its number opens it where it was left; BACK or HOME closes the list. Nothing is added to
+   HOME's own screen. main.c tells it each app opened (home_opened) */
+#define RECENT 4
+static int8_t recent[RECENT] = { -1, -1, -1, -1 };
+static void draw_screen(void);
+void home_opened(int app)
+{
+    int i = 0;
+    while(i < RECENT - 1 && recent[i] != app) i++;
+    memmove(recent + 1, recent, i);
+    recent[0] = (int8_t)app;
+}
+static int recent_pick(void)
+{
+    char const *names[RECENT];
+    int n = 0;
+    while(n < RECENT && recent[n] >= 0) { names[n] = app_names[recent[n]]; n++; }
+    int r = n ? popup_plain("Recent", names, n, draw_screen) : -1;
+    return r >= 0 ? recent[r] : -1;
+}
+
 static void keep_visible(void)
 {
     int row = sel / COLS;
@@ -129,6 +156,21 @@ static void draw_cell(int i, int x, int y, bool selected)
     dsubimage(x, y, img, CELL_W * (i - first), 0, CELL_W, CELL_H, DIMAGE_NONE);
 }
 
+/* V110SEARCH: HOME's search is on CATALOG, said in the status bar between the UK badge and the title: a
+   magnifier and the key's name, in the small font, white as the title. + on only. (Not at the bar's right
+   end: Femboy's heart and splash line are there, and a theme moves nothing.) */
+static void search_hint(void)
+{
+    if(!os_extras) return;
+    static uint16_t const glass[11] = { 0x03c, 0x042, 0x081, 0x081, 0x081, 0x081, 0x042, 0x07c, 0x1c0, 0x380, 0x700 };     /* bit c: column c */
+    char const *t = "CATALOG";
+    int x0 = FR_X + 98, y = FR_Y + 6;
+    for(int r = 0; r < 11; r++)
+        for(int c = 0; c < 11; c++)
+            if(glass[r] >> c & 1) dpixel(x0 - 16 + c, y + r, OS_WHITE);
+    os_text(x0, y, OSF_SMALL, OS_WHITE, t);
+}
+
 static void draw_screen(void)
 {
     os_clear();
@@ -136,6 +178,7 @@ static void draw_screen(void)
     os_status(&img_statusbar_home);
     if(os_full_screen)
         dsubimage(FR_X + at_mid_x(130), FR_Y, &img_statusbar_home, 130, 0, 124, 23, DIMAGE_NONE);
+    search_hint();
 
     for(int i = scroll * COLS; i < CELLS && i < (scroll + ROWS) * COLS; i++) {
         /* Full Screen: the cells keep their size; the room between the
@@ -180,6 +223,34 @@ static void cells(int was)
     dupdate();
 }
 
+/* V110SEARCH: HOME's search opens apps over HOME, as main.c's loop opens them; the app is lit when HOME
+   comes back. BACK where the search opened it leaves it (os_from_search), back to the search's list */
+int home_addins(void) { return nadd; }
+char const *home_addin_name(int i) { return i >= 0 && i < nadd ? add_name[i] : ""; }
+static int search_lit = -1;                /* the app HOME left by HOME from the search (lit), or -1 */
+int home_open_app(int a)
+{
+    if(a < 0 || a >= APP_COUNT) return HS_BACK;
+    bool was = os_from_search;
+    os_from_search = true;
+    os_cur_app = a;
+    home_opened(a);             /* V110MERGE: an app the search opened is in HOME's Recent too (V110DAILY) */
+    ELOG(elog_app, app_names[a]);
+    memory_app_opened(a);
+    os_key_last = -1;
+    os_next_t next = apps[a].run();
+    os_cur_app = -1;
+    os_home_clear();            /* V110MERGE: as main.c's loop (V110DAILY); HOME is told by os_key_last */
+    ELOG(elog_app, NULL);
+    os_last_app = a;
+    vars_app_leave();
+    os_from_search = was;
+    hs_files_forget();          /* (an app may have written to My files) */
+    if(next == GO_QUIT) return HS_QUIT;
+    if(os_key_last == K_HOME) search_lit = a;    /* HOME lights it, as after the app opened from HOME */
+    return os_key_last == K_HOME ? HS_HOME : HS_BACK;
+}
+
 /* INP1: the app opened without HOME (a resume after SHIFT+AC): lit when HOME comes back */
 void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app_cell(app); }
 
@@ -190,6 +261,7 @@ int home_run(void)
     int was = -1, was_scroll = -1;
     key_wait_release();
     keep_visible();
+    hs_files_forget();          /* V110SEARCH: after an app, the search reads My files again */
     while(1) {
         if(was >= 0 && was_scroll == scroll && !OS_SLOW) cells(was);
         else draw();
@@ -206,13 +278,22 @@ int home_run(void)
                 if(scroll == s0 && !OS_SLOW) cells(was);
                 else draw();
             }
+            os_home_nest(true);         /* V110DAILY: HOME from any of its screens */
             xq_solve(draw_screen);
+            os_home_nest(false);
             was = -1;
             continue;
         }
         if(k == K_OK || k == K_EXE) {
             int it = cell_item(sel);
             return it < APP_COUNT ? it : HOME_ADDIN + add_index[it - APP_COUNT];
+        }
+        if(k == K_HOME && os_extras) {
+            /* V110DAILY: Recent (above) */
+            int a = recent_pick();
+            if(a >= 0) { sel = app_cell(a); keep_visible(); return a; }
+            was = -1;
+            continue;
         }
         if(k == K_TOOLS) {
             /* a question sized like the OS's own (Delete All?), not a 5-row list for one item */
@@ -232,11 +313,16 @@ int home_run(void)
             /* G3 (CG100+): every question starts here, so the search does too. CATALOG and SHIFT
                (SHIFT CATALOG, as in Calculate) do nothing on the OS's HOME. A command picked is
                typed in Calculate's line and Calculate opens; anything else comes back here */
-            if(calc_search(draw_screen)) {
-                sel = 0;
-                keep_visible();
-                return 0;
-            }
+            /* V110SEARCH: what is picked opens over the search (Calculate too); HOME after Calculate lights it */
+            search_lit = -1;
+            os_home_nest(true);         /* V110DAILY: HOME from any of its screens (V110MERGE: and from what it opened) */
+            calc_search(draw_screen);
+            os_home_nest(false);
+            /* System's exit picked there, or an add-in */
+            if(catalog_home_exit == HOME_EXIT) return HOME_EXIT;
+            if(catalog_home_exit >= HOME_ADDIN_PICK && catalog_home_exit - HOME_ADDIN_PICK < nadd)
+                return HOME_ADDIN + add_index[catalog_home_exit - HOME_ADDIN_PICK];
+            if(search_lit >= 0) { sel = app_cell(search_lit); keep_visible(); search_lit = -1; }     /* (as after the app) */
             was = -1;
             continue;
         }

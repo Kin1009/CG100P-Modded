@@ -1723,7 +1723,7 @@ static void list_tab(void)
         draw_list();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) { go_home = true; return; }
+        if(k == K_HOME || (k == K_BACK && os_from_search)) { go_home = true; return; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_UP) act = (act + A_N - 1) % A_N;
         else if(k == K_DOWN) act = (act + 1) % A_N;
         else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) tab = 1;
@@ -1757,11 +1757,47 @@ static void setup_tab(void)
     }
 }
 
+/* V110DAILY: the results for SHIFT 0's Clipboard: each outcome's relative frequency (Prob, as Trace
+   shows it), named as the outcome; with Trace on, the traced one alone */
+static bool ps_clip_row(int i, popitem_t *it, expr_t *out)
+{
+    static char (*name)[12], (*val)[12];        /* (the heap: static RAM is short in the giac build) */
+    int n = outcomes(&run_su, run_act), cnt[64];
+    if(n <= 0 || n > 64 || i >= n || !ntrial) return false;
+    if(!name) { name = malloc(64 * sizeof *name); val = malloc(64 * sizeof *val); }
+    if(!name || !val) return false;
+    counts(cnt, n);
+    switch(run_act) {
+    case A_COIN:
+        if(run_su.coins == 1) snprintf(name[i], sizeof name[i], "%s", i ? "Heads" : "Tails");
+        else snprintf(name[i], sizeof name[i], "%d Heads", i);
+        break;
+    case A_DICE: snprintf(name[i], sizeof name[i], "Sum %d", i + run_su.dice); break;
+    case A_SPIN: snprintf(name[i], sizeof name[i], "Sector %d", i + 1); break;
+    case A_MARBLE: snprintf(name[i], sizeof name[i], "Type %c", 'A' + i); break;
+    default: return false;
+    }
+    prob_text(cnt[i], ntrial, val[i], sizeof val[i]);
+    it->label = name[i];
+    it->value = val[i];
+    it->flags = 0;
+    if(out) ev_show(ev_real((double)cnt[i] / ntrial), 2, out);
+    return true;
+}
+static void ps_offer(void)
+{
+    if(!results_there() || run_act > A_MARBLE || view == 1) return;
+    int n = outcomes(&run_su, run_act), cnt[64];
+    if(trace >= 0 && n > 0 && n <= 64 && trace < n && ntrial) { counts(cnt, n); clip_offer_num((double)cnt[trace] / ntrial); }
+    else clip_offer_rows(n, cleft, ps_clip_row);
+}
+
 static void result_tab(void)
 {
     while(!go_home && tab == 2) {
         draw_result();
         dupdate();
+        if(os_extras) ps_offer();      /* V110DAILY */
         int k = key_wait();
         if(k == K_HOME) { go_home = true; return; }
         if(!results_there()) {

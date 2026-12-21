@@ -119,8 +119,9 @@ check('help', not has(t, 'Explore') and has(t, 'Show Working'), 'the help: no Ex
 t = texts(G + GR + ' TOOLS 2 1 OK TOOLS', vanilla=True)
 check('vanilla-tools', not has(t, 'Show Working'), '+ off: TOOLS on a result shows no Show Working')
 same('vanilla-steps', 'RIGHT:3000', N('RIGHT', 52), '+ off: held 3 s = 52 steps of 36 dots, as 52 presses', vanilla=True)
-# 27-28. + on: the longer it is held, the further: 36 dots to 1 s, 72 to 2 s, then 144
-same('fast-steps', 'RIGHT:3000', N('RIGHT', 135), '+ on: held 3 s = 36 + 10x36 + 20x72 + 21x144 dots = 135 presses')
+# 27-28. + on: the longer it is held, the further: 36 dots to 1 s, 72 to 1.5 s, 108 to 2 s, then 144; V110DAILY:
+# past 1.5 s the repeats come faster too, evenly (50 ms gaps down to 30 ms by 2.5 s: lib/cg.h key_repeat_gap)
+same('fast-steps', 'RIGHT:3000', N('RIGHT', 187), '+ on: held 3 s = 36 + 10x36 + 11x72 + 10x108 + 31x144 dots = 187 presses')
 same('fast-up', 'UP:1500', N('UP', 1 + 10 + 2 * 11), '+ on: UP held 1.5 s = 33 presses\' worth')
 
 print('cleartest: passed %d of %d' % (passed, total))

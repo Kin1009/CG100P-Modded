@@ -94,6 +94,13 @@ enum {
     /* V102 (Sayer, 19 Dec: not plastered on HOME, a toggle in onboarding): System > CG100+ > Question on HOME,
        Off by default. On: HOME's Solve a Question cell after Calculate (badge 0). Appended: older files load as Off */
     SI_HOMEQ,
+    /* V110FILES: System > CG100+ > Colour-blind Safe (0 Off, the default; 1 On): the graph colours
+       Red, Green, Magenta, Cyan and Yellow told apart with protanopia, deuteranopia and tritanopia too, in every
+       theme (theme.c cb_cols, tools/cbpalette.py; theme_graph_colours). + on only. Appended: older files load */
+    SI_GRAPHCOL,
+    /* V110FILES: System > CG100+ > Large Text (0 Off, the default; 1 On): menus and lists in the maths font's
+       letters (the larger ones Calculate types in, set close: OSF_LARGE), where every row of the list fits (popup.c). + on only. Appended */
+    SI_LARGETEXT,
     SI_COUNT
 };
 
