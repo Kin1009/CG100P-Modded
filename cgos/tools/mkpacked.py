@@ -21,9 +21,8 @@ from PIL import Image
 # V110MERGE2: both sets (v110learn's seven and V110MERGE's), the union.
 ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'eq_icons',
         'recur_tabs', 'dist_tail', 'dist_poptail'}
-# V110GEOM: Geometry's tool pictures, and room for its code: nine more not on HOME.
-ZLIB |= {'geom_icons', 'home_u0', 'home_u1', 'home_u2', 'bl_a', 'sys_lang_art', 'sheet_status', 'sys_country_art2',
-         'sys_country_art', 'mem_tabs_main', 'mem_tabs_smem', 'dist_status_full', 'gt_buttons_table', 'gt_buttons'}
+# V110GEOM: Geometry's tool pictures (room for its code came from Database's pictures: tools/mkdb.py).
+ZLIB |= {'geom_icons'}
 
 NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'statusbar_home', 'calc_status', 'calc_tabs', 'mod_shift', 'mod_alpha', 'mod_alock',
