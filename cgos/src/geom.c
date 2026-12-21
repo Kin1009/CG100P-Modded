@@ -29,6 +29,7 @@
 #include "theme.h"
 #include "vars.h"
 #include "eval.h"
+#include "gt.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -1724,7 +1725,10 @@ static void add_text(void)
 {
     char t[32] = "";
     popup_filename_title = NULL;
-    if(!popup_filename("Text:", t, 31, behind) || !t[0]) return;
+    popup_filename_foot = "[CATALOG]: Input Symbol";
+    bool ok = popup_filename("Text:", t, 31, behind);
+    popup_filename_foot = NULL;
+    if(!ok || !t[0]) return;
     int j = new_str();
     if(j < 0) { need("Memory ERROR", NULL); return; }
     remember();
@@ -1840,6 +1844,149 @@ static bool trans_form(double *vx, double *vy)
     return done;
 }
 
+
+//--- View > View Window (cgemu, OS 02.20) -----------------------------------------------------------
+
+/* the Confirm button, row 5 (cgemu: 89 x 23 at 259, 169; lit black) */
+static uint32_t const pill_c[2][23][3] = { {
+    0x00ffffff, 0xffffffff, 0xffff0000,
+    0x03000000, 0x00000000, 0x0000c000,
+    0x0c000000, 0x00000000, 0x00003000,
+    0x18000000, 0x00000000, 0x00001800,
+    0x30000000, 0x00000000, 0x00000c00,
+    0x2007c000, 0x000f0c00, 0x00000400,
+    0x400fe000, 0x001f0c00, 0x00000200,
+    0x401c6000, 0x00180c00, 0x00000200,
+    0x80180000, 0x00180000, 0x00000100,
+    0x801803f1, 0xbc7f3c37, 0x97700100,
+    0x801807f9, 0xfe7f3c3f, 0x9ff80100,
+    0x80180619, 0xc6180c38, 0x19980100,
+    0x80180619, 0x86180c30, 0x19980100,
+    0x80180619, 0x86180c30, 0x19980100,
+    0x80180619, 0x86180c30, 0x19980100,
+    0x401c6619, 0x86180c30, 0x19980200,
+    0x400fe7f9, 0x86183f30, 0x19980200,
+    0x2007c3f1, 0x86183f30, 0x19980400,
+    0x30000000, 0x00000000, 0x00000c00,
+    0x18000000, 0x00000000, 0x00001800,
+    0x0c000000, 0x00000000, 0x00003000,
+    0x03000000, 0x00000000, 0x0000c000,
+    0x00ffffff, 0xffffffff, 0xffff0000 }, {
+    0x00ffffff, 0xffffffff, 0xffff0000,
+    0x03ffffff, 0xffffffff, 0xffffc000,
+    0x0fffffff, 0xffffffff, 0xfffff000,
+    0x1fffffff, 0xffffffff, 0xfffff800,
+    0x3fffffff, 0xffffffff, 0xfffffc00,
+    0x3ff83fff, 0xfff0f3ff, 0xfffffc00,
+    0x7ff01fff, 0xffe0f3ff, 0xfffffe00,
+    0x7fe39fff, 0xffe7f3ff, 0xfffffe00,
+    0xffe7ffff, 0xffe7ffff, 0xffffff00,
+    0xffe7fc0e, 0x4380c3c8, 0x688fff00,
+    0xffe7f806, 0x0180c3c0, 0x6007ff00,
+    0xffe7f9e6, 0x39e7f3c7, 0xe667ff00,
+    0xffe7f9e6, 0x79e7f3cf, 0xe667ff00,
+    0xffe7f9e6, 0x79e7f3cf, 0xe667ff00,
+    0xffe7f9e6, 0x79e7f3cf, 0xe667ff00,
+    0x7fe399e6, 0x79e7f3cf, 0xe667fe00,
+    0x7ff01806, 0x79e7c0cf, 0xe667fe00,
+    0x3ff83c0e, 0x79e7c0cf, 0xe667fc00,
+    0x3fffffff, 0xffffffff, 0xfffffc00,
+    0x1fffffff, 0xffffffff, 0xfffff800,
+    0x0fffffff, 0xffffffff, 0xfffff000,
+    0x03ffffff, 0xffffffff, 0xffffc000,
+    0x00ffffff, 0xffffffff, 0xffff0000 } };
+static int vw_pill_dy = -3;
+static void vw_art(int i, int y, bool sel)
+{
+    if(i != 4) return;
+    for(int r = 0; r < 23; r++) {
+        int first = -1, last = -1;
+        for(int c = 0; c < 89; c++) if((pill_c[sel][r][c / 32] >> (31 - c % 32)) & 1) { if(first < 0) first = c; last = c; }
+        for(int c = first; c >= 0 && c <= last; c++)
+            px(259 + c, y + vw_pill_dy + r, (pill_c[sel][r][c / 32] >> (31 - c % 32)) & 1 ? OS_BLACK : OS_WHITE);
+    }
+}
+
+static popitem_t vw_it[5];
+static int vw_sel;
+static void vw_behind(void)
+{
+    popup_art = vw_art;
+    popup_bar_short = true;
+    popup_draw("View Window", vw_it, 5, vw_sel, draw_screen);
+    popup_art = NULL;
+    popup_bar_short = false;
+}
+
+/* a row's value typed (as Graph&Table's View Window: the old value to edit, or the key typed) */
+static bool vw_edit(char const *label, double *v)
+{
+    int first = popup_typed;
+    expr_t *e = m2_new(NULL, 0, false);
+    if(first < 0) {
+        cursor_t c = { e, 0 };
+        char old[24];
+        ev_num_text(*v, 13, (char)0x87, old, sizeof old);
+        m2_insert_string(&c, old);
+        first = -2;
+    }
+    bool ok;
+    while((ok = popup_input(label, e, vw_behind, first))) {
+        char ascii[128];
+        double val;
+        m2_to_ascii(e, ascii, sizeof ascii);
+        if(ev_value(ascii, &val)) { *v = val; break; }
+        popup_message("Syntax ERROR", NULL, vw_behind);
+        first = -1;
+    }
+    m2_free(e);
+    return ok;
+}
+
+static void view_window(void)
+{
+    static char v[3][24];
+    double w[3] = { s2wx(0), s2wx(FR_W - 1), s2wy((TOP + FR_H) / 2.0) };
+    static char const *const names[3] = { "\x90 Minimum", "\x90 Maximum", "\xE6\xF0 Middle" };
+    vw_sel = 0;
+    no_word = true;
+    while(1) {
+        for(int q = 0; q < 3; q++) gt_value_text(w[q], v[q], 24);
+        vw_it[0] = (popitem_t){ "Pre-set Windows", NULL, POP_CHEVRON };
+        for(int q = 0; q < 3; q++) vw_it[q + 1] = (popitem_t){ names[q], v[q], POP_VALUE };
+        vw_it[4] = (popitem_t){ "", NULL, POP_PILL };
+        popup_art = vw_art;
+        popup_bar_short = true;
+        int s = popup_list("View Window", vw_it, 5, vw_sel, draw_screen);
+        popup_art = NULL;
+        popup_bar_short = false;
+        if(s < 0) break;
+        vw_sel = s;
+        if(s == 0) {
+            static popitem_t const pre[1] = { { "Initialize", NULL, 0 } };
+            popup_bar_short = true;
+            int p = popup_list("View Window > Pre-set Windows", pre, 1, 0, draw_screen);
+            popup_bar_short = false;
+            if(p == 0) {
+                /* the start's window: (0, 0) at (191, 120), 25 pixels a unit */
+                w[0] = -OX / 25.0; w[1] = (FR_W - 1 - OX) / 25.0; w[2] = -((TOP + FR_H) / 2.0 - OY) / 25.0;
+            }
+            continue;
+        }
+        if(s == 4) {
+            if(!(w[1] > w[0])) { popup_message("Range ERROR", NULL, vw_behind); continue; }
+            vs = (FR_W - 1) / (w[1] - w[0]);
+            vcx = w[0] + OX / vs;
+            vcy = w[2] + ((TOP + FR_H) / 2.0 - OY) / vs;
+            break;
+        }
+        char label[32];
+        snprintf(label, sizeof label, "%s:", names[s - 1]);
+        if(vw_edit(label, &w[s - 1]) && vw_sel < 4) vw_sel++;
+    }
+    no_word = false;
+}
+
 static void tools_menu(void)
 {
     static char const *const top[11] = { "Draw", "Draw Special", "Option", "Properties", "File", "View", "Edit",
@@ -1898,7 +2045,8 @@ again:
         art_from = 1;
         s = menu("Tools > View", it, 7, 0, 14, 7);
         art_from = 0;
-        if(s == 4) zoom(2, OX, OY);
+        if(s == 0) view_window();
+        else if(s == 4) zoom(2, OX, OY);
         else if(s == 5) zoom(0.5, OX, OY);
         else if(s == 6) zoom_fit();
         else if(s >= 1) set_tool(T_ZBOX + s - 1);

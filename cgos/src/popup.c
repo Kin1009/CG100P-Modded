@@ -123,6 +123,7 @@ void popup_dim(void)
 /* THEME1: a list row's bar (popup coordinates: x 31-346, rows y-4 .. y+21,
    corners cut) takes the theme's selection colours */
 bool popup_scrolls;             /* V101FIX: os.h POP_BAR_END (the bar to x 351, 347 by a scrollbar; was 346) */
+bool popup_bar_short;           /* V110GEOM: the bar to 347 with no scrollbar (Geometry's View Window, cgemu) */
 static void lit_row(int y)
 {
     theme_sel_rect(OS_X + 31, OS_Y + y - 3, OS_X + POP_BAR_END, OS_Y + y + 20);
@@ -412,7 +413,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
 
 list:;
-    popup_scrolls = n > POP_ROWS;       /* V101FIX */
+    popup_scrolls = n > POP_ROWS || popup_bar_short;       /* V101FIX */
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
     int dx = checks ? 18 : 0;
@@ -1110,9 +1111,19 @@ char const *popup_filename_title;
 static char const *fn_label, *fn_title;
 static char fn_name[24];
 static void (*fn_behind)(void);
+char const *popup_filename_foot;    /* V110GEOM: os.h */
+static int fn_x = FN_X;
 static void fn_panel(char const *title, char const *label, char const *name, int dy)
 {
-    if(title) {
+    if(popup_filename_foot) {
+        /* (cgemu, Geometry's Option > Text) a tall panel: the label at the top, the line under it
+           from the left, a dotted rule at 145 and the help under it */
+        popup_frame(35, 168);
+        os_text(OS_X + 48, OS_Y + 63, OSF_MENU, OS_BLACK, label);
+        for(int x = 32; x <= 344; x += 2) px(x, 145, OS_BLACK);
+        os_text(OS_X + 48, OS_Y + 151, OSF_MENU, OS_BLACK, popup_filename_foot);
+    }
+    else if(title) {
         popup_frame(53, 132);
         os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
         for(int x = 32; x <= 344; x += 2) px(x, 108, OS_BLACK);
@@ -1122,21 +1133,22 @@ static void fn_panel(char const *title, char const *label, char const *name, int
         plain_err_panel();
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
     }
-    os_text(OS_X + FN_X, OS_Y + FN_Y + dy, OSF_MATH, OS_BLACK, name);
-    for(int x = FN_X; x <= 326; x++) { px(x, 144 + dy, OS_BLACK); px(x, 145 + dy, OS_BLACK); }
+    os_text(OS_X + fn_x, OS_Y + FN_Y + dy, OSF_MATH, OS_BLACK, name);
+    for(int x = fn_x; x <= 326; x++) { px(x, 144 + dy, OS_BLACK); px(x, 145 + dy, OS_BLACK); }
 }
 void popup_filename_again(void)
 {
     if(fn_behind) fn_behind();
     popup_dim();
-    if(fn_label) fn_panel(fn_title, fn_label, fn_name, fn_title ? 24 : 0);
+    if(fn_label) fn_panel(fn_title, fn_label, fn_name, popup_filename_foot ? -24 : fn_title ? 24 : 0);
 }
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void))
 {
     /* V101SHEET2 (measured, Spreadsheet's File New / Save As): with a title, Select List No.'s
        taller panel: the title over a dotted rule at 108, the label at 115, the name on row 144 */
     char const *title = popup_filename_title;
-    int dy = title ? 24 : 0;
+    int dy = popup_filename_foot ? -24 : title ? 24 : 0;
+    fn_x = popup_filename_foot ? 54 : FN_X;
     enum { M_NONE, M_ALPHA, M_LOCK };
     int mode = M_LOCK, pos = 0;
     bool shift = false, ok = false;
@@ -1153,7 +1165,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         int n = (int)strlen(name);
         memcpy(head_, name, pos);
         head_[pos] = 0;
-        int cx = FN_X + os_text_width(OSF_MATH, head_);
+        int cx = fn_x + os_text_width(OSF_MATH, head_);
         m2_blink_mark(OS_X - FR_X + cx, OS_Y - FR_Y + 120 + dy, OS_X - FR_X + cx + 2, OS_Y - FR_Y + 141 + dy);   /* it blinks (measured) */
         for(int y = 120 + dy; y < 142 + dy; y++) for(int x = cx; x < cx + 3; x++) px(x, y, OS_BLACK);
         m2_blink_drawn();
