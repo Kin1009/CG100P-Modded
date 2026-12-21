@@ -125,6 +125,7 @@ void popup_dim(void)
 
 /* THEME1: a list row's bar (popup coordinates: x 31-346, rows y-4 .. y+21,
    corners cut) takes the theme's selection colours */
+int popup_bar_end;
 bool popup_scrolls;             /* V101FIX: os.h POP_BAR_END (the bar to x 351, 347 by a scrollbar; was 346) */
 bool popup_bar_short;           /* V110GEOM: the bar to 347 with no scrollbar (Geometry's View Window, cgemu) */
 static void lit_row(int y)
