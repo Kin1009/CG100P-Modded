@@ -47,10 +47,104 @@ uint32_t cg_power_off_addr(char const *version, int api, uint8_t const *rom)
     return 0;
 }
 
+/* V110FIXES (Sayer, 21 Dec: "there's still a mini flashbang when I power my calc on"). The end of the
+   OS's PowerOff, at ON: 0x80307420 sets the panel up, paints the OS's area white (0x80073FB0(1)), lights
+   the backlight at the user's level (0x80074A7E), and only some 30 ms later does PowerOff return and
+   the add-in's screen go up. Nothing the add-in can set beforehand keeps it dark (the panel's own start
+   sets duty 0xD2, the level is clamped to 1..5), so two functions run from RAM as they are in the OS,
+   byte for byte but for these: PowerOff's call of 0x80307420 goes to the same steps without the
+   backlight's, and the panel's start (0x80073FB0) has duty 0 and fills with black. cg_power_off_with()
+   lights the backlight itself, with that same OS function, once the add-in's screen is on the panel.
+   A branch to a subroutine reaches 4 KiB, so each one that leaves a copy goes through a jump after it
+   (r1: free at a call). Every other function called stays the OS's own, in its flash. */
+#define PO      0x80306F50u
+#define PO_LEN  0x4D0u
+#define WAKE    0x80307420u     /* the steps above: 0x4A bytes, and their addresses at 0x8030765C */
+#define SET_LEVEL 0x80074A7Eu
+#define PANEL   0x80073FB0u     /* the panel's start: code to 0x80074670, addresses to 0x80074880 */
+#define PANEL_CODE 0x6C0
+#define PANEL_LEN 0x8D0u
+
+static uint32_t rd32(uint8_t const *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+static void wr16(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
+static void wr32(uint8_t *p, uint32_t v) { wr16(p, v >> 16); wr16(p + 2, v); }
+
+/* mov.l @(8,pc),r1; jmp @r1; nop; nop; .long to */
+static void jump(uint8_t *p, uint32_t to)
+{
+    wr32(p, 0xD101412Bu);
+    wr32(p + 4, 0x00090009u);
+    wr32(p + 8, to);
+}
+
+int cg_power_dark_build(uint8_t *dst, uint32_t at, uint8_t const *rom)
+{
+    /* the calls that leave the function (the rest of its 0xBxxx words are addresses in its pools) */
+    static uint16_t const calls[] = { 0x032, 0x042, 0x064, 0x126, 0x136, 0x13E, 0x25A, 0x2CA, 0x2FE, 0x41A };
+    enum { CALLS = sizeof calls / sizeof *calls };
+    uint8_t const *src = rom + (PO - 0x80000000u), *pool = rom + 0x30765Cu;
+    if(fnv1a(src, PO_LEN) != 0x4DA0310Du || fnv1a(rom + (WAKE - 0x80000000u), 0x4A) != 0xE92B6B39u
+       || fnv1a(pool, 0x30) != 0xDC9B23F7u) return 0;
+    int const tramp = PO_LEN, wake = tramp + 12 * CALLS, lits = wake + 72;
+    int const panel = lits + 12 * 4, ptramp = panel + (int)PANEL_LEN;
+    static uint32_t const to_os[] = { 0x80075090u, 0x800747F6u, 0x80074E22u, 0x80073ED4u, 0x80075254u };
+    enum { TO_OS = sizeof to_os / sizeof *to_os };
+    if(fnv1a(rom + (PANEL - 0x80000000u), PANEL_LEN) != 0xA44B7FC6u) return 0;
+    if(!dst) return ptramp + 12 * TO_OS;
+    if(at & 3) return 0;
+    memcpy(dst, src, PO_LEN);
+    for(int i = 0; i < CALLS; i++) {
+        int c = calls[i], t = tramp + 12 * i;
+        uint32_t w = (uint32_t)src[c] << 8 | src[c + 1];
+        int d = (int)(w & 0xFFF);
+        if(w >> 12 != 0xB) return 0;
+        if(d & 0x800) d -= 0x1000;
+        uint32_t to = PO + (uint32_t)(c + 4 + 2 * d);
+        if(to == WAKE) to = at + (uint32_t)wake;
+        wr16(dst + c, 0xB000u | (uint32_t)((t - c - 4) / 2 & 0xFFF));
+        jump(dst + t, to);
+    }
+    memcpy(dst + panel, rom + (PANEL - 0x80000000u), PANEL_LEN);
+    for(int i = 0; i < TO_OS; i++) jump(dst + ptramp + 12 * i, to_os[i]);
+    for(int c = 0; c < PANEL_CODE; c += 2) {
+        uint8_t *q = dst + panel + c;
+        uint32_t w = (uint32_t)q[0] << 8 | q[1];
+        int d = (int)(w & 0xFFF);
+        if(d & 0x800) d -= 0x1000;
+        for(int i = 0; w >> 12 == 0xB && i < TO_OS; i++)
+            if(PANEL + (uint32_t)(c + 4 + 2 * d) == to_os[i])
+                wr16(q, 0xB000u | (uint32_t)((ptramp + 12 * i - panel - c - 4) / 2 & 0xFFF));
+        if(w == 0xE4FF) wr16(q, 0xE400);        /* mov #-1,r4: the fill's white */
+        if(w == 0xE2D2) wr16(q, 0xE200);        /* mov #-46,r2: the duty */
+    }
+    /* the wake: the pool's functions 0 (0x80306BBA), 0x80293A56 (what 0x8030747E jumps to), 1, 2, 1, 3, 4,
+       5 with r4 = 1; not 7 (0x80074A7E, the backlight); then 9 and 11 with the bytes at 8 and 10 */
+    uint32_t lit[12] = { rd32(pool), 0x80293A56u, rd32(pool + 4), rd32(pool + 8), rd32(pool + 16 - 4),
+        rd32(pool + 16), rd32(pool + 20), rd32(pool + 32), rd32(pool + 36), rd32(pool + 40), rd32(pool + 44), 0 };
+    lit[6] = at + (uint32_t)panel;
+    static uint8_t const steps[] = { 0, 1, 2, 3, 2, 4, 5, 6 };
+    for(int i = 0; i < 12; i++) wr32(dst + lits + 4 * i, lit[i]);
+    int p = wake;
+#define LIT(reg, n) (wr16(dst + p, 0xD000u | (reg) << 8 | (uint32_t)((lits + 4 * (n) - ((p + 4) & ~3)) / 4)), p += 2)
+#define OP(w) (wr16(dst + p, (w)), p += 2)
+    OP(0x4F22);                                 /* sts.l pr,@-r15 */
+    for(unsigned i = 0; i < sizeof steps; i++) {
+        LIT(1, steps[i]);
+        OP(0x410B);                             /* jsr @r1 */
+        OP(steps[i] == 6 ? 0xE401 : 0x0009);    /* mov #1,r4 / nop */
+    }
+    LIT(6, 7); LIT(7, 8); OP(0x470B); OP(0x6460);       /* jsr @r7; mov.b @r6,r4 */
+    LIT(6, 9); LIT(2, 10); OP(0x6460); OP(0x422B); OP(0x4F26);  /* mov.b @r6,r4; jmp @r2; lds.l @r15+,pr */
+#undef LIT
+#undef OP
+    return p <= lits ? ptramp + 12 * TO_OS : 0;
+}
+
 #ifndef CG_POWER_HOST
 #include "cg.h"
+#include <gint/kmalloc.h>
+#include <gint/cu.h>
 #include <gint/gint.h>
-#include <gint/usb.h>
 
 int gint_cg100_get_CASIOWIN_API(void);
 
@@ -95,11 +189,26 @@ bool cg_power_off_with(int message)
     }
 
     cg_clock_os();          /* CLK1: the OS's exact clock before its power-off */
-    bool usb = usb_is_open();
-    if(usb) cg_remote_stop();
-    gint_world_switch(GINT_CALL((void *)a, message ? 1 : 0));
+    cg_remote_hold();
+    /* V110FIXES: dark until the add-in's screen is up. Only with a screen to put up, and only from
+       physical RAM (the loader's) with the caches written back: anything else is the OS's own way */
+    uint8_t *ram = NULL;
+    if(cg_power_wake && a == PO && kmalloc_get_arena("_ld1")
+       && (ram = kmalloc(CG_POWER_DARK, "_ld1"))) {
+        uint32_t r = (uint32_t)ram;
+        if(r < 0x80000000u || r >= 0xA0000000u || !cg_power_dark_build(ram, r, (uint8_t const *)0x80000000)
+           || !cu_cache_flush()) {
+            kfree(ram);
+            ram = NULL;
+        }
+    }
+    gint_world_switch(GINT_CALL(ram ? (void *)ram : (void *)a, message ? 1 : 0));
     if(cg_power_wake) cg_power_wake();  /* BOOT2: before anything else */
-    if(usb) cg_remote_start();
+    if(ram) {
+        gint_world_switch(GINT_CALL((void *)SET_LEVEL, (int)*OS_LEVEL_USER));
+        kfree(ram);
+    }
+    cg_remote_release();
     return true;
 }
 #endif

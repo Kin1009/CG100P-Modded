@@ -53,8 +53,8 @@ static uint32_t fnv1a(uint32_t addr, uint32_t n)
     return h;
 }
 
-/* no static state: the giac build's static RAM is tight (REPORT-v1db.md) */
-static bool known(void)
+/* (V110FIXES: the answer kept, two bits: remote.c asks for the cable once a second) */
+static bool check(void)
 {
     char const *v = cg_os_version();
     return v && !memcmp(v, "02.20.0000", 10) && gint_cg100_get_CASIOWIN_API() == 3
@@ -62,6 +62,13 @@ static bool known(void)
         && *KEY_POOL_SET == 0x8C0788C4u && *KEY_POOL_TEST == 0x8C0788C4u
         && fnv1a(CABLE, CABLE_LEN) == CABLE_FNV
         && fnv1a(DIALOG, DIALOG_LEN) == DIALOG_FNV;
+}
+
+static bool known(void)
+{
+    static int8_t k;
+    if(!k) k = check() ? 1 : -1;
+    return k > 0;
 }
 
 int cg_usb_cable(void)
@@ -87,9 +94,8 @@ bool cg_usb_flash(void)
        REPORT-v1osapp.md) would close the popup the same way: drop it */
     *KEY_PENDING = 0;
     cg_clock_os();          /* CLK1: the OS's own clock for its code (as lib/files.c) */
-    bool usb = usb_is_open();
-    if(usb) cg_remote_stop();
+    cg_remote_hold();
     gint_world_switch(GINT_CALL((void *)DIALOG));
-    if(usb) cg_remote_start();
+    cg_remote_release();
     return true;
 }

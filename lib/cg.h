@@ -78,10 +78,8 @@ extern volatile bool cg_abort_meant;
    and presses keys in the running add-in. cg_init() opens the link unless
    cg_remote is set to false first; cg_quit() closes it. Key presses arrive
    through keys_update() / key_wait() like real ones.
-   BAT1: the USB module draws current while open, so the link only stays open
-   while a cable is in (VBUS). With none, cg_idle() closes it and looks for a
-   cable again every 10 s (it opens it for 10 ms to read VBUS); a cable with
-   no host on it is let go after 30 s and looked at again a minute later. */
+   BAT1: the USB module draws current while open, so the link is only open
+   while a cable is in. V110FIXES: lib/linkplan.h has when. */
 extern bool cg_remote;
 bool cg_remote_start(void);
 /* One block of cg100-remote's LZ format; returns the unpacked size or -1 */
@@ -90,6 +88,18 @@ void cg_remote_stop(void);
 bool cg_remote_connected(void);
 /* CLK1: the USB module is powered (link open, host or not): never a raised clock */
 bool cg_remote_open(void);
+/* V110FIXES: around everything that enters the OS (a world switch): the USB module is off in
+   between, whatever a host is doing. They nest; the link opens again by linkplan.h's rules */
+void cg_remote_hold(void);
+void cg_remote_release(void);
+bool cg_remote_busy(void);      /* a host is talking: look every tick */
+void cg_remote_row(uint16_t *dst, int y);   /* weak: a row of the panel as shown, for screenshots */
+
+/* V110FIXES: what is running now, kept in RAM that survives a RESTART (elog.c gives the place): a hang
+   writes nothing, so the next start says where it was. 0: nothing. No storage is written for it */
+enum { CG_MARK_LINK = 1, CG_MARK_FILE, CG_MARK_BATTERY, CG_MARK_IDLE };
+extern volatile uint32_t *cg_mark_at;
+void cg_mark(int id);
 
 //--- Keys ---------------------------------------------------------------------
 
@@ -159,6 +169,7 @@ bool key_repeat(int code);
    how long (ms) that key has been held since it went down; 0 for a fresh
    press. Graph&Table pans further the longer an arrow is held. */
 int key_held_ms(void);
+extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: none) */
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);
 bool key_any_down(void);

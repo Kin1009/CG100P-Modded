@@ -149,11 +149,10 @@ void oshook_sync(void)
     if(want) oshook_build(buf, mode, start);
     bool same = want ? n == cmp && !memcmp(got, buf, cmp) : n < 0;
     if(!same) {
-        bool usb = cg_remote_connected();
-        if(usb) cg_remote_stop();
+        cg_remote_hold();
         if(want) file_write(HOOK_FILE, buf, size);
         else file_delete(HOOK_FILE);
-        if(usb) cg_remote_start();
+        cg_remote_release();
     }
     free(buf);
 }

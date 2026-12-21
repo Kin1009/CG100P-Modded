@@ -392,6 +392,8 @@ bool cg_remote_connected(void) { return false; }
 bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
 bool cg_remote_start(void) { return true; }
 void cg_remote_stop(void) {}
+void cg_remote_hold(void) {}
+void cg_remote_release(void) {}
 
 /* V101FILES: lib/usbflash.c's cable and USB Flash */
 int cg_usb_cable(void)

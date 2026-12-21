@@ -437,8 +437,14 @@ static void pause_save(void)
 void os_idle_step(void)
 {
     batt_step();                /* BAT2: (it may turn the calculator off: dead batteries) */
+#ifndef M2_HOST
+    cg_mark(CG_MARK_IDLE);      /* V110FIXES: a hang from here on is named at the next start (elog.c) */
+#endif
     batlog_step();              /* BATLOG1: every 5 minutes */
     if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; pause_save(); }
+#ifndef M2_HOST
+    cg_mark(0);
+#endif
     int idle = (int)(cg_ms() - key_at), dim = os_dim_ms(), off = os_off_ms();
     if(idle >= off) { power_off(true); return; }
     if(!dimmed && dim > 0 && dim < off && idle >= dim) { dimmed = true; dim_at = cg_ms(); os_hw_dim(true); }

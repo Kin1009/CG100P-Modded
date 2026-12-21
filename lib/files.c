@@ -317,8 +317,8 @@ static int os_job(void *arg)
 static void os_call(job_t *job)
 {
     cg_clock_os();          /* CLK1: no flash access at a raised clock: the OS's first */
-    bool usb = usb_is_open();
-    if(usb) cg_remote_stop();
+    cg_remote_hold();       /* V110FIXES: also while a host is still asking who this is (linkplan.h) */
+    cg_mark(CG_MARK_FILE);
 #if defined(GINT_CU) && GINT_CU >= 1
     uint64_t t0 = cu_clock_us();    /* GINT1: each OS call goes in the crash log */
 #endif
@@ -330,7 +330,8 @@ static void os_call(job_t *job)
 #if defined(GINT_CU) && GINT_CU >= 1
     cu_log("file op %d: %d, %u us", job->op, job->result, (unsigned)(cu_clock_us() - t0));
 #endif
-    if(usb) cg_remote_start();
+    cg_mark(0);
+    cg_remote_release();
 }
 
 /* RIG1: while the TR's rig replays keys (remote.c "sandbox"), nothing is

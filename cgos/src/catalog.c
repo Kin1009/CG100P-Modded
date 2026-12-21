@@ -497,10 +497,9 @@ static void hist_save(void)
 {
     histfile_t f = { HIST_MAGIC, (uint16_t)nhist, { 0 } };
     memcpy(f.h, hist, sizeof hist);
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    cg_remote_hold();
     file_write(HIST_FILE, &f, sizeof f);
-    if(usb) cg_remote_start();
+    cg_remote_release();
 }
 
 static int hist_find(int item)

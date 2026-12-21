@@ -90,7 +90,6 @@ uint32_t cg_battery_adc_addr(char const *version, int api, uint8_t const *rom)
 #ifndef CG_BATTERY_HOST
 #include "cg.h"
 #include <gint/gint.h>
-#include <gint/usb.h>
 
 int gint_cg100_get_CASIOWIN_API(void);
 
@@ -117,9 +116,13 @@ int cg_battery_level(void)
     if(!k) return 0;
     /* RIG1: the rig owns the calculator; an OS call with the cable link open
        freezes it (files.c): keep the last reading instead */
-    if(cg_files_sandbox || usb_is_open()) return 0;
+    /* V110FIXES: "open" is the module powered, not a host there: this was usb_is_open(), false while a
+       host was still asking who this is, and the reading then ran the OS in the middle of that */
+    if(cg_files_sandbox || cg_remote_open()) return 0;
     cg_clock_os();          /* CLK1: the OS's exact clock for its own code */
+    cg_mark(CG_MARK_BATTERY);
     int s = gint_world_switch(GINT_CALL((void *)k->update));
+    cg_mark(0);
     s &= 0xFF;
     return (s >= 1 && s <= 3) || s == 17 || s == 18 ? s : 0;
 }
@@ -132,9 +135,11 @@ int cg_battery_raw(void)
 {
     os_battery_t const *k = os();
     if(!k) return -1;
-    if(cg_files_sandbox || usb_is_open()) return -1;
+    if(cg_files_sandbox || cg_remote_open()) return -1;
     cg_clock_os();
+    cg_mark(CG_MARK_BATTERY);
     int v = gint_world_switch(GINT_CALL((void *)k->adc, 1));
+    cg_mark(0);
     return v >= 0 && v <= 1023 ? v : -1;
 }
 

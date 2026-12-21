@@ -1514,6 +1514,7 @@ uint16_t theme_grid_colour(void)
 #include <gint/drivers/r61524.h>
 #include <gint/dma.h>
 #include <gint/kmalloc.h>
+#include <string.h>
 
 void __real_dupdate(void);
 void __real_cg_update_rect(int x0, int y0, int x1, int y1);
@@ -1611,6 +1612,14 @@ void __wrap_dupdate(void)
         theme_row(rowbuf, gint_vram + DWIDTH * y, 0, DWIDTH, y);
         for(int x = 0; x < DWIDTH; x++) *lcd = rowbuf[x];
     }
+}
+
+/* V110FIXES: a row of the panel as it is, for cg100-remote's screenshot (lib/remote.c): it sent VRAM, so
+   a dark theme came out as Casio's light page */
+void cg_remote_row(uint16_t *dst, int y)
+{
+    if(theme_cur) theme_row(dst, gint_vram + DWIDTH * y, 0, DWIDTH, y);
+    else memcpy(dst, gint_vram + DWIDTH * y, DWIDTH * 2);
 }
 
 /* BOOT3: the frame buffer, for boot.c's power-off: it draws its frames there

@@ -267,11 +267,10 @@ static void cfg_write(void)
     c.gridspace = set_gridspace;
     memcpy(c.v, set_v, SI_COUNT);
     c.sum = checksum(&c);
-    /* the OS call drops a USB link that is open; open it again after */
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    /* the OS call needs the USB link closed (lib/linkplan.h) */
+    cg_remote_hold();
     file_write("CG100P.CFG", &c, sizeof c);
-    if(usb) cg_remote_start();
+    cg_remote_release();
 }
 
 void settings_flush(void)
@@ -293,11 +292,10 @@ void settings_start_sync(void)
     char got[33];
     int n = file_read(START_FILE, got, sizeof got);
     if(on == (n == 32 && !memcmp(got, flag, 32))) return;
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    cg_remote_hold();
     if(on) file_write(START_FILE, flag, sizeof flag);
     else file_delete(START_FILE);
-    if(usb) cg_remote_start();
+    cg_remote_release();
 }
 
 /* CLK1: Power Mode (System > Battery Settings) sets lib's clock (clock.h). With
