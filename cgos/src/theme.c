@@ -68,6 +68,19 @@ palette_t const palettes[] = {
        Casio's blue a sky blue; the bars are told from the page by a thin rule (theme.c, bar == bg),
        popups by their own outline. The dim dots are black, the light-blue fill a deep blue. */
     PAL("OLED",            0x000000, 0xE6E6E6, 0x000000, 0xE6E6E6, 0x0E4E66, 0xF2F2F2, 0x6EAAF0, 0x9A9A9A, 0x0C2A3C, 0x000000, 0x000000, 0xFF6B6B, 0x4ADE80, 0xF07BE0, 0x3FD7F0, 0xFFD84D, 0x6EAAF0, 0xF0A060, 0x7FD6B0, 0),
+    /* V103THEME2 (Sayer 20 Dec 20:18: "dark femboy theme, more themes as well"). Femboy Dark: Femboy's
+       extras (extras = 2: its own gradient, hearts and cursor, theme.c fbx) on a near-black plum page,
+       soft pink-white text, hot-pink lit rows, deep rose-to-lavender bars, lilac / pink / baby-blue icons */
+    PALX("Femboy Dark",     0x170D1A, 0xF8E8F4, 0x44184C, 0xFFFFFF, 0xC42C7C, 0xFFFFFF, 0x8AA2FF, 0xBFA3C4, 0x33224A, 0x050208, 0x050208, 0xFF5C9A, 0x5EE0A0, 0xC890FF, 0x6CD8F0, 0xFFD86A, 0xC39BFF, 0xFF6FB0, 0x8CC8FF, 2),
+    /* ... and five more, each unlike the 23 before: Ember (graphite page, a burning-orange lit row),
+       Blueprint (a blue page, white lines, a pale lit row with dark text), Lemon (a pale yellow page,
+       gold bars), Retro (a handheld's olive-green screen) and High Contrast Dark (black page, white
+       bars with black text, a yellow lit row: 7:1 everywhere, for low vision in the dark) */
+    PAL("Ember",           0x141519, 0xF2E9E1, 0x3C1C12, 0xFFE6D2, 0xB8471A, 0xFFFFFF, 0xFFB067, 0xB0A49A, 0x3A2A22, 0x000000, 0x000000, 0xFF7A66, 0x8ED08A, 0xE99ADB, 0x6FD3E0, 0xFFD25E, 0x8FB8F0, 0xFF8A4C, 0xF2C14E, 0),
+    PAL("Blueprint",       0x10386B, 0xEAF4FF, 0x0A2850, 0xEAF4FF, 0xCFE6FF, 0x0A2850, 0x9CCBFF, 0xA9BCD6, 0x1E4C85, 0x041428, 0x041428, 0xFF8C8C, 0x7CE6A0, 0xF0A0F0, 0x7FF0FF, 0xFFE66B, 0xA8D0FF, 0xFF9E7A, 0xFFE07A, 0),
+    PAL("Lemon",           0xFFF7C2, 0x2E2A10, 0x5C4A00, 0xFFF7C2, 0x8A6400, 0xFFFFFF, 0x2348B8, 0x6E6440, 0xF0DE86, 0x2E2A10, 0x2E2A10, 0xC0282A, 0x2A7A2A, 0xA8288C, 0x0A7890, 0x8A6A00, 0x3A62C8, 0xD8641E, 0x6A8A10, 0),
+    PAL("Retro",           0xC5D3A0, 0x1E3320, 0x34502E, 0xDDE6C0, 0x3E5F2E, 0xE8F0D0, 0x203C9A, 0x44543A, 0xA9BE80, 0x1E3320, 0x1E3320, 0x9A1E1E, 0x1E6A1E, 0x7A1E7A, 0x0E5E6E, 0x6A5A00, 0x2C4E9A, 0x9A3E1E, 0x3E6A1E, 0),
+    PAL("High Contrast Dark", 0x000000, 0xFFFFFF, 0x000000, 0xFFFFFF, 0xFFE600, 0x000000, 0x8CC8FF, 0xC8C8C8, 0x1A3A66, 0x000000, 0x000000, 0xFF6060, 0x40FF40, 0xFF70FF, 0x40FFFF, 0xFFFF40, 0x8CC8FF, 0xFF9040, 0xFFE600, 0),
 };
 int const theme_count = sizeof palettes / sizeof palettes[0];
 int theme_cur;
@@ -208,31 +221,68 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, uint16_t co
     return pack8(o[0], o[1], o[2]);
 }
 
-/* FEMBOY: the colours of the extras (theme.h) */
-#define FB_G0     C8(0xC03A7C)     /* the bars' gradient: rose at the left ... */
-#define FB_G1     C8(0x8456C0)     /* ... lavender at the right (white text >= 4.9 all along) */
-#define FB_HEART  C8(0xFFC8E6)     /* the status bar's heart */
-#define FB_CURSOR C8(0xD81B67)     /* the cursor: hot pink (4.5 on the page) */
+/* FEMBOY: the colours of the extras (theme.h), per palette (palette_t.extras: 1 Femboy,
+   V103THEME2: 2 Femboy Dark): the bars' gradient from g0 at the left to g1 at the right
+   (white text >= 4.5 all along), the hearts, the cursor (4.5 on the page) */
+typedef struct { uint32_t g0, g1, heart, cursor; } fbx_t;
+static fbx_t const fbx[] = {
+    { 0, 0, 0, 0 },
+    { 0xC03A7C, 0x8456C0, 0xFFC8E6, 0xD81B67 },     /* Femboy: rose to lavender, pastel pink, hot pink */
+    { 0x501640, 0x34205C, 0xFFB0D8, 0xFF6FAE },     /* Femboy Dark: plum to violet, dark enough that a mid grey on it keeps 4.5 */
+};
+static uint16_t fb_heart_c, fb_cursor_c;
 
-/* THEME2: palette t's bar colour at column i of w (the Theme picker's cards):
-   its bar, or Femboy's gradient */
-uint16_t theme_card_bar(int t, int i, int w)
+/* V103THEME2: the gradient at column k of d + 1, in 8-bit channels (x 4: a quarter step of
+   RGB565's), then to RGB565 with a 2 x 2 ordered dither (phase: (x & 1) + 2 (y & 1)), so its
+   steps (8 levels of red across the screen: bands 48 columns wide) melt into a smooth blend */
+static uint16_t grad_at(fbx_t const *e, int k, int d, int phase)
+{
+    static uint8_t const bayer[4] = { 0, 2, 3, 1 };
+    int t = bayer[phase & 3], o[3];
+    for(int s = 0; s < 3; s++) {
+        int a = (e->g0 >> (16 - 8 * s)) & 255, b = (e->g1 >> (16 - 8 * s)) & 255;
+        int v = a * 4 + (b - a) * 4 * k / (d > 0 ? d : 1);     /* 0 .. 1020 */
+        int bits = s == 1 ? 6 : 5, q = 4 << (8 - bits);        /* a step of the channel, in quarters */
+        int n = (v + t * (q >> 2)) / q;
+        if(n > (1 << bits) - 1) n = (1 << bits) - 1;
+        o[s] = n;
+    }
+    return (uint16_t)((o[0] << 11) | (o[1] << 5) | o[2]);
+}
+
+/* V103THEME2: a colour v mapped onto a bar (from Casio's c) moved by the gradient's offset g - bar from
+   the bar's middle colour, as much as c is dark (Casio's black: all of it; its white: none) */
+static uint16_t grad_shift(uint16_t v, uint16_t c, uint16_t g, uint16_t bar)
+{
+    int k = 255 - ((((c >> 11) << 3) * 54 + (((c >> 5) & 63) << 2) * 183 + ((c & 31) << 3) * 19) >> 8);
+    int r = (v >> 11) + ((g >> 11) - (bar >> 11)) * k / 255;
+    int gg = ((v >> 5) & 63) + (((g >> 5) & 63) - ((bar >> 5) & 63)) * k / 255;
+    int b = (v & 31) + ((g & 31) - (bar & 31)) * k / 255;
+    r = r < 0 ? 0 : r > 31 ? 31 : r; gg = gg < 0 ? 0 : gg > 63 ? 63 : gg; b = b < 0 ? 0 : b > 31 ? 31 : b;
+    return (uint16_t)((r << 11) | (gg << 5) | b);
+}
+
+/* THEME2: palette t's bar colour at column i of w (the Theme picker's chips), row y
+   (the dither's phase): its bar, or Femboy's gradient */
+uint16_t theme_card_bar(int t, int i, int w, int y)
 {
     palette_t const *p = &palettes[t];
     if(!p->extras || w < 2) return p->bar;
-    int r0 = FB_G0 >> 11, g0 = (FB_G0 >> 5) & 63, b0 = FB_G0 & 31;
-    int r1 = FB_G1 >> 11, g1 = (FB_G1 >> 5) & 63, b1 = FB_G1 & 31, d = w - 1;
-    return (uint16_t)(((r0 + (r1 - r0) * i / d) << 11) | ((g0 + (g1 - g0) * i / d) << 5) | (b0 + (b1 - b0) * i / d));
+    return grad_at(&fbx[p->extras], i, w - 1, (i & 1) + 2 * (y & 1));
 }
 
 /* the extras' state (below, FEMBOY) */
 static bool fb_on(void);
 static void fb_frame(int nsel);
 static int fb_n, fb_seln;
-static uint16_t fb_grad[DWIDTH];
+static uint16_t fb_grad[2][DWIDTH];   /* (V103THEME2: two rows of the dither) */
 static int16_t fb_cx, fb_cy, fb_cw, fb_ch;
 static int fb_grad_w;
 
+/* V103THEME2: the smooth dimming (dim_row, below) */
+static bool row_dim;
+static uint16_t dim_c;                  /* the palette's dim colour (theme_set) */
+static void dcache_clear(void);
 /* THEME2: worked out once per theme (theme_set) */
 static uint16_t ic_page[3];             /* the icon colours on the page */
 static uint16_t ic_sel[3];              /* ... on a lit row: pushed to its text colour until they show (3:1) */
@@ -382,7 +432,14 @@ static bool contrast_at_least(uint16_t a, uint16_t b, int num10)
 #define CACHE 512
 #define CACHES 7                        /* page, bar, lit row, active tab, black page, lit edge, dimmed tab */
 static uint32_t cache[CACHES][CACHE];   /* (colour << 16) | mapped */
-static bool cache_used[CACHES][CACHE];
+/* V103THEME2: an empty entry holds a colour whose hash is not its slot's (cache_clear), so it never
+   matches (no "used" flags: 3.5 KB of static RAM for the giac build, whose RAM is all but full) */
+#define CHASH(c) (((c) ^ ((c) >> 9) ^ ((c) >> 4)) & (CACHE - 1))
+static void cache_clear(void)
+{
+    for(int k = 0; k < CACHES; k++)
+        for(int i = 0; i < CACHE; i++) cache[k][i] = (uint32_t)(i == CHASH(0) ? 1 : 0) << 16;
+}
 
 /* THEME2: the frame as last sent (theme_present): each row's VRAM sum and what
    else its mapping depended on, so only the rows that changed are mapped again */
@@ -403,14 +460,16 @@ void theme_set(int t)
        (a row a screen draws again only in part, as HOME's cells, would keep them) */
     if(!theme_cur)
         for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
-    for(int k = 0; k < CACHES; k++)
-        for(int i = 0; i < CACHE; i++) cache_used[k][i] = false;
+    cache_clear();
+    dcache_clear();
+    dim_c = palettes[theme_cur].dim;
     fb_n = fb_seln = 0;
     fb_cw = 0;
     blk_on = false;
     popn = 0;
     for(int y = 0; y < DHEIGHT; y++) lit_x0[y] = LIT_NONE;
     fb_grad_w = 0;          /* FEMBOY: the gradient is worked out at the next frame (fb_frame) */
+    { fbx_t const *e = &fbx[palettes[theme_cur].extras]; fb_heart_c = C8(e->heart); fb_cursor_c = C8(e->cursor); }
     theme_dirty(0, DHEIGHT - 1);
     palette_t const *p = &palettes[theme_cur];
     ic_page[0] = p->ic1; ic_page[1] = p->ic2; ic_page[2] = p->ic3;
@@ -439,14 +498,18 @@ void theme_set(int t)
     else bar_rule = 0;
 }
 
+bool theme_dark(int t)
+{
+    return t > 0 && t < theme_count && rlum(palettes[t].bg) < rlum(palettes[t].ink);
+}
+
 static inline __attribute__((always_inline)) uint16_t lookup(uint16_t c, int bar)
 {
-    int h = (c ^ (c >> 9) ^ (c >> 4)) & (CACHE - 1);
+    int h = CHASH(c);
     uint32_t e = cache[bar][h];
-    if(cache_used[bar][h] && (e >> 16) == c) return (uint16_t)e;
+    if((e >> 16) == c) return (uint16_t)e;
     uint16_t v = theme_map(c, bar);
     cache[bar][h] = ((uint32_t)c << 16) | v;
-    cache_used[bar][h] = true;
     return v;
 }
 
@@ -527,9 +590,19 @@ static bool in_pop(int x, int y)
 }
 
 
+static inline bool in_spans(int (*ps)[2], int np, int j)
+{
+    for(int k = 0; k < np; k++) if(j >= ps[k][0] && j <= ps[k][1]) return true;
+    return false;
+}
+
+/* (V103THEME2: theme_blue_sel's bar, till the screen is cleared: under a popup it is Casio's blue again) */
+static int16_t bluer[4] = { -1, -1, -1, -1 };
+
 void theme_dim_untag(void)
 {
     if(!theme_cur) return;
+    theme_blue_untag();
     for(int i = 0; i < DWIDTH * DHEIGHT; i++) {
         uint16_t c = gint_vram[i];
         if(c == TH_T_SEL) gint_vram[i] = 0x0000;
@@ -537,9 +610,42 @@ void theme_dim_untag(void)
     }
 }
 
+void theme_blue_untag(void)
+{
+    for(int y = bluer[1]; y >= 0 && y <= bluer[3]; y++) {
+        uint16_t *r = gint_vram + DWIDTH * y;
+        for(int x = bluer[0]; x <= bluer[2]; x++) {
+            if(r[x] == TH_T_SEL) r[x] = 0x001f;
+            else if(r[x] == TH_T_SEL_INK) r[x] = 0xffff;
+        }
+    }
+}
+
+/* V103THEME2: a lit row Casio draws in its blue (Statistics' and the Spreadsheet's selected title bar,
+   white text on 0x001f): its blue and white become the theme's lit row and its text at once (in VRAM),
+   as a black lit row's do; a dark theme's light accent made it a glaring bar with dark text */
+void theme_blue_sel(int x0, int y0, int x1, int y1)
+{
+    if(!theme_cur) return;
+    if(x0 < 0) x0 = 0;
+    if(y0 < 0) y0 = 0;
+    if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
+    if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
+    for(int y = y0; y <= y1; y++) {
+        uint16_t *r = gint_vram + DWIDTH * y;
+        for(int x = x0; x <= x1; x++) {
+            if(r[x] == 0x001f) r[x] = TH_T_SEL;
+            else if(r[x] == 0xffff) r[x] = TH_T_SEL_INK;
+        }
+        if(x0 < lit_x0[y]) lit_x0[y] = x0;
+    }
+    bluer[0] = (int16_t)x0; bluer[1] = (int16_t)y0; bluer[2] = (int16_t)x1; bluer[3] = (int16_t)y1;
+}
+
 void theme_black_drop(void)
 {
     blk_on = false;
+    bluer[1] = -1;                      /* (V103THEME2: called by os_clear alone: a new screen) */
 }
 
 bool theme_popup_at(int x, int y)
@@ -737,6 +843,8 @@ static uint16_t const fb_spark7[7] = {     /* the HOME tile's sparkles, 7 x 7 an
     0x1000, 0x1000, 0x3800, 0xFE00, 0x3800, 0x1000, 0x1000 };
 static uint16_t const fb_spark5[5] = {
     0x2000, 0x2000, 0xF800, 0x2000, 0x2000 };
+static uint16_t const fb_core3[3] = {      /* V103THEME2: a sparkle's white core (its middle row alone: 1 x 1) */
+    0x4000, 0xE000, 0x4000 };
 
 /* the splash line, as a mask (theme_splash): 1 bit a pixel, FB_SPW wide */
 #define FB_SPW 192
@@ -785,9 +893,18 @@ static bool fb_empty(int x0, int y0, int x1, int y1, uint16_t c)
 static void fb_lit(int x0, int y0, int x1, int y1)
 {
     int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    /* V103THEME2: only on a HOME tile (a tall list row, Equation's or Prob Sim's types, got them as
+       stray marks), and soft: pastel arms round a white core */
     if(h >= 28 && w >= 40) {
-        if(fb_empty(x0 + 2, y0 + 1, x0 + 11, y0 + 10, TH_T_SEL)) fb_add(x0 + 4, y0 + 3, 7, 7, palettes[theme_cur].sel_ink, fb_spark7);
-        if(fb_empty(x1 - 9, y1 - 8, x1 - 1, y1 - 1, TH_T_SEL)) fb_add(x1 - 7, y1 - 6, 5, 5, palettes[theme_cur].sel_ink, fb_spark5);
+        if(w > 120) return;
+        if(fb_empty(x0 + 2, y0 + 1, x0 + 11, y0 + 10, TH_T_SEL)) {
+            fb_add(x0 + 4, y0 + 3, 7, 7, fb_heart_c, fb_spark7);
+            fb_add(x0 + 6, y0 + 5, 3, 3, palettes[theme_cur].sel_ink, fb_core3);
+        }
+        if(fb_empty(x1 - 9, y1 - 8, x1 - 1, y1 - 1, TH_T_SEL)) {
+            fb_add(x1 - 7, y1 - 6, 5, 5, fb_heart_c, fb_spark5);
+            fb_add(x1 - 5, y1 - 4, 1, 1, palettes[theme_cur].sel_ink, fb_core3 + 1);
+        }
         return;
     }
     if(h < 10 || h > 27 || w < 120) return;
@@ -815,7 +932,7 @@ static void fb_lit(int x0, int y0, int x1, int y1)
     if(seen && run >= 44) { rs = x1 - run; re = x1 - 1; }
     if(rs < 0 || last - re > 16) return;
     /* (pastel pink, not the row's text colour: it reads as a decoration, never as part of the row) */
-    fb_add(rs + 8, ty, 7, 6, FB_HEART, fb_heart7);
+    fb_add(rs + 8, ty, 7, 6, fb_heart_c, fb_heart7);
 }
 
 /* the cursor: math2d.c's blink box while its bar is on the screen (all black),
@@ -836,13 +953,28 @@ static void fb_gradient(void)
 {
     if(fb_grad_w == FR_W) return;
     fb_grad_w = FR_W;
-    int r0 = FB_G0 >> 11, g0 = (FB_G0 >> 5) & 63, b0 = FB_G0 & 31;
-    int r1 = FB_G1 >> 11, g1 = (FB_G1 >> 5) & 63, b1 = FB_G1 & 31;
+    fbx_t const *e = &fbx[palettes[theme_cur].extras];
     int d = FR_W - 1;
+    /* (as grad_at, without a division a pixel: each channel in 16.16 quarters, stepped along) */
+    int32_t v0[3], st[3];
+    for(int s = 0; s < 3; s++) {
+        int a = (e->g0 >> (16 - 8 * s)) & 255, b = (e->g1 >> (16 - 8 * s)) & 255;
+        v0[s] = (a * 4) << 16;
+        st[s] = (((b - a) * 4) << 16) / d;
+    }
+    static uint8_t const bayer[4] = { 0, 2, 3, 1 };
     for(int x = 0; x < DWIDTH; x++) {
         int k = x - FR_X;
         k = k < 0 ? 0 : k > d ? d : k;
-        fb_grad[x] = (uint16_t)(((r0 + (r1 - r0) * k / d) << 11) | ((g0 + (g1 - g0) * k / d) << 5) | (b0 + (b1 - b0) * k / d));
+        for(int ph = 0; ph < 2; ph++) {
+            int t = bayer[(x & 1) + 2 * ph], o[3];
+            for(int s = 0; s < 3; s++) {
+                int v = (v0[s] + st[s] * k) >> 16, sh = s == 1 ? 4 : 5;     /* (a step: 16 or 32 quarters) */
+                int n = (v + (t << (sh - 2))) >> sh, mx = s == 1 ? 63 : 31;
+                o[s] = n > mx ? mx : n < 0 ? 0 : n;
+            }
+            fb_grad[ph][x] = (uint16_t)((o[0] << 11) | (o[1] << 5) | o[2]);
+        }
     }
 }
 
@@ -861,7 +993,7 @@ static void fb_frame(int nsel)
         /* the heart: 8 columns in from the bar's right end, if nothing is there */
         int hx = FR_X + FR_W - 17, hy = FR_Y + 7;
         bool heart = fb_empty(hx - 3, hy - 2, hx + 11, hy + 9, 0x0000);
-        if(heart) fb_add(hx, hy, 9, 8, FB_HEART, fb_heart9);
+        if(heart) fb_add(hx, hy, 9, 8, fb_heart_c, fb_heart9);
         /* the splash line, ending 8 columns left of the heart (on HOME: right of its title) */
         if(fb_splash_w) {
             int sx = hx - 8 - fb_splash_w, sy = FR_Y + 6;
@@ -904,7 +1036,7 @@ static void fb_row(uint16_t *dst, uint16_t const *src, int x0, int y, int a, int
             bool on = fb_cw == 3 && r < 4 ? (top[r] >> (4 - k)) & 1 : !side;
             if(!on && !side && r == 0) { dst[i] = palettes[theme_cur].bg; continue; }   /* the notch */
             if(!on || (side && src[i] != 0xffff)) continue;
-            dst[i] = FB_CURSOR;
+            dst[i] = fb_cursor_c;
         }
     }
 }
@@ -952,6 +1084,96 @@ TH_INL bool greyish(uint16_t c)
     return mx - mn <= 4;
 }
 
+/* V103THEME2: the screen behind a popup, dimmed smoothly. Casio dims it with a checkerboard of
+   black dots (popup_dim); a theme showed them as its dim colour's dots, a busy pattern on a light page
+   (Femboy's plum on pink). Now each dot and the pixel it pairs with both take that pixel's colour
+   half-way to the dim colour in linear light: what the checkerboard averages to, as one calm tint.
+   map_span skips the dots (row_dim: the row has some), dim_row gives them and their pairs the tint;
+   a popup's own panel (theme_popup_rect) is never tinted. */
+/* (dim_c's blend is channel by channel: a table for each, 32 + 64 + 32 levels, filled at the first
+   dimmed row after theme_set; no colour cache to miss) */
+static uint8_t dtab[128];
+static bool dtab_ok;
+static void dcache_clear(void) { dtab_ok = false; }
+static void dtab_fill(void)
+{
+    int b[3];
+    rgb8(dim_c, b);
+    for(int s = 0; s < 3; s++) {
+        int bits = s == 1 ? 6 : 5, n = 1 << bits, o = s == 0 ? 0 : s == 1 ? 32 : 96;
+        int lb = lin_tab(b[s]);
+        for(int v = 0; v < n; v++) {
+            int v8 = bits == 5 ? (v << 3) | (v >> 2) : (v << 2) | (v >> 4);
+            dtab[o + v] = (uint8_t)(unlin((lin_tab(v8) + lb) >> 1) >> (8 - bits));
+        }
+    }
+    dtab_ok = true;
+}
+TH_INL uint16_t dim_of(uint16_t v)
+{
+    return (uint16_t)((dtab[v >> 11] << 11) | (dtab[32 + ((v >> 5) & 63)] << 5) | dtab[96 + (v & 31)]);
+}
+/* (where map_span found no dot between two dots of a row: a popup's panel, which dim_row then
+   steps over instead of looking at each pixel of it for the next dot) */
+#define DGAP_MAX 8
+static int16_t dgap[DGAP_MAX][2];
+static int dgapn, dnd;                  /* (dnd: the next dot, two after the last; on through the row's spans) */
+/* (a dot above or below VRAM's (x, y): the dimmed screen, not a popup's panel; read from VRAM itself,
+   past any cache, and only for a pixel with a dot on one side alone: the edge of a panel) */
+static bool vdot(int x, int y)
+{
+    uint16_t const *v = gint_vram + DWIDTH * y + x;
+    return (y > 0 && v[-DWIDTH] == TH_T_DIM) || (y < DHEIGHT - 1 && v[DWIDTH] == TH_T_DIM);
+}
+__attribute__((optimize("O2")))
+static void dim_row(uint16_t *dst, uint16_t const *src, int a, int b, int x0, int y)
+{
+    if(!dtab_ok) dtab_fill();
+    uint16_t lv = palettes[theme_cur].bg, ld = dim_of(lv), dbg = ld;    /* (the last colour dimmed: most of a row is one) */
+    bool pd = false;                    /* the pixel before is dimmed (a dot or a pixel of the dimmed screen) */
+    for(int i = a; i < b; ) {
+        if(src[i] == TH_T_DIM) {
+            /* (most of the row: a dot, the pixel after it, a dot: both that pixel's colour, dimmed) */
+            if(i + 1 < b && src[i + 1] != TH_T_DIM && (i + 2 >= b || src[i + 2] == TH_T_DIM)) {
+                uint16_t const *s = src + i, *se = src + b - 2;
+                uint16_t *d = dst + i;
+                do {
+                    uint16_t v = d[1];
+                    if(v != lv) { lv = v; ld = dim_of(v); }
+                    d[0] = d[1] = ld;
+                    s += 2; d += 2;
+                } while(s < se && s[0] == TH_T_DIM && s[1] != TH_T_DIM && s[2] == TH_T_DIM);
+                i = s - src; pd = true;
+                continue;
+            }
+            dst[i] = pd ? dst[i - 1] : dbg;
+            i++; pd = true;
+            continue;
+        }
+        /* a pixel no dot pairs with: the row's first, or beside a panel: dimmed with a dot one side and
+           the frame's edge, or a dot above or below, the other. (A popup's panel: no dot after the pixel
+           before it, so straight on to the last pixel before the next dot) */
+        bool l = i > a && src[i - 1] == TH_T_DIM;
+        if(!l) {
+            int j = i;
+            for(int k = 0; k < dgapn; k++)
+                if(dgap[k][0] < i && i < dgap[k][1]) { j = dgap[k][1] - 1; break; }
+            while(j + 1 < b && src[j + 1] != TH_T_DIM) j++;
+            if(j > i) { i = j; pd = false; }
+        }
+        bool r = i + 1 < b && src[i + 1] == TH_T_DIM;
+        l = i > a && src[i - 1] == TH_T_DIM;
+        bool on = (l && (r || i + 1 == b)) || (r && i == a) || ((l || r) && vdot(x0 + i, y));
+        if(on) {
+            uint16_t v = dst[i];
+            if(v != lv) { lv = v; ld = dim_of(v); }
+            dst[i] = ld;
+        }
+        pd = on;
+        i++;
+    }
+}
+
 /* One stretch of a row on one surface (bar: 0 the page, 1 a bar, TH_ON_TAB the
    active tab): each colour through the cache; two equal pixels in a row
    (most of a frame) are one 32-bit read and one write */
@@ -961,6 +1183,7 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
     uint16_t last = (uint16_t)~src[i], val = 0;
     uint32_t last2 = ((uint32_t)last << 16) | last, val2 = 0;     /* (no pair is two of a colour not its first's) */
     int on = bar;
+    int nd = dnd;                       /* (V103THEME2's dgap) */
     while(i < e) {
         if(wide && !(i & 1) && i + 1 < e && *(u32a const *)(src + i) == last2) {
             /* a run of pairs: one compare and one write each */
@@ -971,18 +1194,23 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
         }
         uint16_t c = src[i];
         if(__builtin_expect(c != last, 0)) {     /* (V103THEME: the rare case, kept off the loop's straight path) */
-            last = c;
             int m = on;
             /* (V103THEME: black, white and the tags are all within 0x00ff of black or 0x01ff of
                white: one test passes every other colour on, as cheap as before the black page) */
             bool other = (uint16_t)(c + 0x0200) >= 0x0300;
             if(!other) {
-                if(c == TH_T_DIM) {}        /* (a popup's dots: every other pixel of a dimmed screen, so first) */
-                else if(c == 0x0000 || c == 0xffff) on = m = bar;
+                if(c == TH_T_DIM) {
+                    row_dim = true;
+                    if(__builtin_expect(i > nd, 0) && dgapn < DGAP_MAX) { dgap[dgapn][0] = (int16_t)(nd - 2); dgap[dgapn][1] = (int16_t)i; dgapn++; }
+                    nd = i + 2; i++;
+                    continue;
+                }  /* V103THEME2: a popup's dot: dim_row gives it its colour */
+                if(c == 0x0000 || c == 0xffff) on = m = bar;
                 else if(c == TH_T_SEL || c == TH_T_SEL_INK) on = m = TH_ON_SEL;
                 else if(c == TH_T_BLK || c == TH_T_BLK_INK) on = m = TH_ON_BLACK;     /* V103THEME */
                 else other = true;
             }
+            last = c;
             if(!other) {}
             else if(on == TH_ON_SEL) {
                 /* ... and to its right: a lit tile's rounded corner (grey, next to the page) stays the page's.
@@ -1003,6 +1231,7 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
         }
         dst[i++] = val;
     }
+    dnd = nd;
 }
 
 /* the stretches of a row: [x0, x1) with a surface; -1 = a preview area, copied as it is */
@@ -1064,18 +1293,35 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
         if(y >= rawr[k][1] && y <= rawr[k][3])
             ns = seg_paint(s, ns, rawr[k][0] - x0, rawr[k][2] + 1 - x0, -1);
     bool wide = !(((uintptr_t)src | (uintptr_t)dst) & 3);
+    dnd = 1 << 30;
     for(int k = 0; k < ns; k++) {
         int i = s[k].a < a ? a : s[k].a, e = s[k].b > b ? b : s[k].b;
         if(i >= e) continue;
-        if(s[k].m < 0) { for(; i < e; i++) dst[i] = src[i]; continue; }
+        if(s[k].m < 0) { for(; i < e; i++) dst[i] = src[i]; dnd = 1 << 30; continue; }
         map_span(dst, src, i, e, s[k].m, wide, lit_x0[y] == LIT_NONE ? -100 : lit_x0[y] - x0);
-        /* FEMBOY: the bars are a gradient (where they are black: their own colour) */
-        if(s[k].m == 1 && p->extras)
-            for(; i < e; i++) if(src[i] == 0x0000) dst[i] = fb_grad[x0 + i];
+        /* FEMBOY: the bars are a gradient (where they are black: their own colour). V103THEME2:
+           dithered (fb_grad's two rows), and what else is on the bar (an icon's shades, a dimmed dot)
+           moves with it as far as it is dark, so nothing on it is a patch of the bar's middle colour */
+        if(s[k].m == 1 && p->extras) {
+            uint16_t const *g = fb_grad[y & 1];
+            bool w2 = wide && !(x0 & 1);
+            for(; i < e; i++) {
+                /* (two black pixels at once: most of a bar) */
+                if(w2 && !(i & 1) && i + 1 < e && *(u32a const *)(src + i) == 0) {
+                    *(u32a *)(dst + i) = *(u32a const *)(g + x0 + i);
+                    i++;
+                    continue;
+                }
+                uint16_t c = src[i];
+                if(c == 0x0000) dst[i] = g[x0 + i];
+                else if(c != 0xffff && c != TH_T_DIM) dst[i] = grad_shift(dst[i], c, g[x0 + i], p->bar);
+            }
+        }
         /* V103THEME: a bar the page's colour (OLED) gets a thin rule on its edge next to the page */
         if(s[k].m == 1 && bar_rule && (y == bar0_y1 || y == bar1_y0))
             for(i = s[k].a < a ? a : s[k].a; i < e; i++) if(src[i] == 0x0000) dst[i] = bar_rule;
     }
+    if(row_dim) { row_dim = false; dim_row(dst, src, a, b, x0, y); dgapn = 0; }
     if(p->extras) fb_row(dst, src, x0, y, a, b);
 }
 

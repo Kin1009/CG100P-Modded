@@ -202,26 +202,24 @@ static void draw_display(void)
     }
 }
 
-/* THEME2: Display Settings > Theme: a full-screen picker (Sayer 8 Dec: "a proper
-   selector rather than the drop down"). Each theme is a card, a small HOME in
-   that theme's own colours (status bar, a lit tile, icons in its icon colours,
-   labels in its ink), with its name under it; three cards a row, two rows in
-   view, scrolling (a scrollbar as System's lists). The arrows move, OK or EXE
-   applies the theme (at once, saved), BACK leaves it as it was; the theme in
-   use has Casio's check before its name, the card in focus a frame and its
-   name on a lit bar. The cards are never mapped by the theme in use
-   (theme_raw_rect). A palette with extras (Femboy) is listed after every
-   other (Sayer: "at the very bottom of the themes"), so a theme added later
-   (its index after Femboy's: the saved value never changes) goes above it. */
-#define TP_COLS 3
-#define TP_VIS  2
-#define TP_CW   128             /* a cell: the card and its name */
-#define TP_CH   84
-#define TP_W    112             /* a card */
-#define TP_H    60
+/* V103THEME2: Display Settings > Theme (System > CG100+ > Theme): one list, as System's own (Sayer
+   20 Dec: "a better theme selector that's more simplistic"). A row per theme: a small chip of its
+   colours (its page, bar, lit row, text and Casio's blue: never mapped by the theme in use,
+   theme_raw_rect) and its name; Casio's check before the theme in use. Moving previews the theme at
+   once: the whole screen is shown in the theme of the lit row. OK or EXE keeps it (saved); BACK
+   (or HOME) goes back to the theme there was. UP / DOWN a row (round from the last to the first),
+   PGUP / PGDOWN a page. The light themes come first, then the dark ones, then Femboy's two
+   (Sayer: "at the very bottom of the themes"); the saved value is the palette's index, so a theme
+   added later keeps every saved one. THEME2's cards (a small HOME per theme, six to a page) were a
+   wall of pictures that showed the look only in miniature. */
+#define TP_VIS  7               /* rows in view (as System Manager's) */
 #define TP_MAX  48
+#define TP_CX   26              /* the chip: x, width, height (in a 24 px row) */
+#define TP_CW   44
+#define TP_CH   18
+#define TP_NX   80              /* the name */
 
-/* a card's colour: never one of the theme layer's tags (theme.h) */
+/* a chip's colour: never one of the theme layer's tags (theme.h) */
 static uint16_t tp_c(uint16_t c)
 {
     return c == TH_T_DIM || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_INK || c == TH_T_GRID
@@ -231,145 +229,105 @@ static void tp_rect(int x0, int y0, int x1, int y1, uint16_t c)
 {
     drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, tp_c(c));
 }
-static void tp_px(int x, int y, uint16_t c) { px(x, y, tp_c(c)); }
 
-/* A small HOME in theme t's colours, its top-left corner at x, y (frame) */
-static void theme_card(int t, int x, int y)
+/* theme t's chip, its top-left corner at x, y (frame): the page with its status bar on top, a line of
+   text in its ink, a word in Casio's blue, and a lit row in its lit colour with text on it */
+static void theme_chip(int t, int x, int y)
 {
     palette_t const *p = &palettes[t];
-    tp_rect(x, y, x + TP_W - 1, y + TP_H - 1, p->bg);
-    /* the status bar: a battery, the UK badge, the title */
-    for(int i = 0; i < TP_W; i++) tp_rect(x + i, y, x + i, y + 8, theme_card_bar(t, i, TP_W));
-    tp_rect(x + 3, y + 2, x + 6, y + 6, p->bar_ink);
-    tp_rect(x + 4, y + 1, x + 5, y + 1, p->bar_ink);
-    tp_rect(x + 10, y + 2, x + 19, y + 6, p->bar_ink);
-    tp_rect(x + 12, y + 3, x + 17, y + 5, theme_card_bar(t, 14, TP_W));
-    tp_rect(x + 46, y + 3, x + 65, y + 5, p->bar_ink);
-    /* six tiles, the first lit; each an icon over its label */
-    for(int k = 0; k < 6; k++) {
-        int tx = x + 3 + 36 * (k % 3), ty = y + 11 + 24 * (k / 3);
-        bool lit = k == 0;
-        uint16_t lab = lit ? p->sel_ink : p->ink;
-        if(lit) {
-            tp_rect(tx, ty, tx + 33, ty + 22, p->sel);
-            tp_px(tx, ty, p->bg); tp_px(tx + 33, ty, p->bg);
-            tp_px(tx, ty + 22, p->bg); tp_px(tx + 33, ty + 22, p->bg);
-        }
-        int ix = tx + 11, iy = ty + 3;      /* the icon: 12 x 12 */
-        switch(k) {
-        case 0:         /* Calculate: x and + in the row's text colour, - in the orange's */
-            for(int d = 0; d < 4; d++) { tp_px(ix + d, iy + d, lab); tp_px(ix + 3 - d, iy + d, lab); }
-            tp_rect(ix + 7, iy + 1, ix + 10, iy + 2, lab);
-            tp_rect(ix + 1, iy + 8, ix + 1, iy + 11, lab);
-            tp_rect(ix, iy + 9, ix + 3, iy + 10, lab);
-            tp_rect(ix + 7, iy + 9, ix + 10, iy + 10, p->ic2);
-            break;
-        case 1:         /* Equation: a curve over a filled part */
-            for(int c = 0; c < 12; c++) {
-                int h = c < 6 ? c * 2 : (11 - c) * 2;
-                tp_px(ix + c, iy + 11 - h, p->ic1);
-                if(c >= 6 && c < 9) tp_rect(ix + c, iy + 12 - h, ix + c, iy + 11, p->ic2);
-            }
-            break;
-        case 2:         /* Statistics: bars */
-            tp_rect(ix, iy + 7, ix + 2, iy + 11, p->ic1);
-            tp_rect(ix + 4, iy + 3, ix + 6, iy + 11, p->ic2);
-            tp_rect(ix + 8, iy, ix + 10, iy + 11, p->ic1);
-            break;
-        case 3:         /* Graph: axes and a curve */
-            tp_rect(ix, iy + 6, ix + 11, iy + 6, p->ink);
-            tp_rect(ix + 5, iy, ix + 5, iy + 11, p->ink);
-            for(int c = 0; c < 12; c++) tp_px(ix + c, iy + 1 + (c - 6) * (c - 6) / 4, p->ic1);
-            break;
-        case 4:         /* Num Ineq: a < x < b */
-            tp_rect(ix, iy + 4, ix + 2, iy + 7, p->ic2);
-            tp_rect(ix + 4, iy + 4, ix + 6, iy + 7, p->ic1);
-            tp_rect(ix + 8, iy + 2, ix + 10, iy + 7, p->ic3);
-            break;
-        default:        /* Spreadsheet: cells, one lit in the yellow's colour */
-            for(int r = 0; r < 3; r++)
-                for(int c = 0; c < 3; c++)
-                    tp_rect(ix + 4 * c, iy + 1 + 4 * r, ix + 4 * c + 2, iy + 3 + 4 * r, r == 1 && c == 1 ? p->ic3 : p->ic1);
-            break;
-        }
-        tp_rect(tx + 9, ty + 18, tx + 24, ty + 19, lab);
-    }
+    tp_rect(x, y, x + TP_CW - 1, y + TP_CH - 1, p->bg);
+    for(int r = 0; r < 4; r++)
+        for(int i = 0; i < TP_CW; i++) px(x + i, y + r, tp_c(theme_card_bar(t, i, TP_CW, r)));
+    tp_rect(x + 3, y + 1, x + 8, y + 2, p->bar_ink);
+    tp_rect(x + 3, y + 6, x + 16, y + 7, p->ink);
+    tp_rect(x + 19, y + 6, x + 26, y + 7, p->accent);
+    tp_rect(x + 2, y + 10, x + TP_CW - 3, y + 15, p->sel);
+    tp_rect(x + 5, y + 12, x + 18, y + 13, p->sel_ink);
+    /* (rounded: the page's colour at the bar's corners, the frame's grey round it) */
+    px(x, y, tp_c(0x8410)); px(x + TP_CW - 1, y, tp_c(0x8410));
 }
 
-/* the picker: draws the page (the focus k, the list scrolled to row top) */
-static void draw_themes(int const *order, int n, int k, int top)
+/* the order of the list: light themes, dark themes, then those with extras (Femboy's) */
+/* (the list's three groups: light themes, dark ones, the Femboys) */
+static int theme_group(int t) { return palettes[t].extras ? 2 : theme_dark(t) ? 1 : 0; }
+
+static int theme_order(int *order)
+{
+    int n = 0;
+    for(int pass = 0; pass < 3; pass++)
+        for(int i = 0; i < theme_count && n < TP_MAX; i++)
+            if(theme_group(i) == pass) order[n++] = i;
+    return n;
+}
+
+/* the picker: the list scrolled to top, the row k lit, the theme kept is cur */
+static void draw_themes(int const *order, int n, int k, int top, int cur)
 {
     title("Theme");
-    for(int s = 0; s < TP_COLS * TP_VIS; s++) {
-        int i = top * TP_COLS + s;
-        if(i >= n) break;
-        int t = order[i];
-        int cx = (s % TP_COLS) * TP_CW, cy = 48 + (s / TP_COLS) * TP_CH;
-        int x = cx + 8, y = cy + 2;
-        bool f = i == k;
-        /* the frame round the card: 2 px in the ink for the focus, else a grey rule */
-        uint16_t fc = f ? OS_BLACK : 0x8410;
-        int b = f ? 2 : 1;
-        drect(FR_X + x - b, FR_Y + y - b, FR_X + x + TP_W - 1 + b, FR_Y + y + TP_H - 1 + b, fc);
-        theme_card(t, x, y);
-        theme_raw_rect(FR_X + x, FR_Y + y, FR_X + x + TP_W - 1, FR_Y + y + TP_H - 1);
-        /* the name, on a lit bar for the focus; the theme in use checked */
-        char const *nm = palettes[t].name;
-        int ck = t == theme_cur ? 14 : 0;
-        /* (a long name in the condensed font, so it stays under its card) */
-        osfont_t nf = OSF_MENU;
-        if(os_text_width(nf, nm) + ck > TP_W + 4) nf = OSF_NARROW;
-        if(os_text_width(nf, nm) + ck > TP_W + 4) nf = OSF_SMALL;
-        int ny = y + TP_H + 3, w = os_text_width(nf, nm);
-        uint16_t fg = f ? OS_WHITE : OS_BLACK;
-        if(f) {
-            drect(FR_X + x - 2, FR_Y + ny - 1, FR_X + x + TP_W + 1, FR_Y + ny + 18, OS_BLACK);
-            theme_sel_rect(FR_X + x - 2, FR_Y + ny - 1, FR_X + x + TP_W + 1, FR_Y + ny + 18);
+    bool sb = n > TP_VIS;
+    for(int i = top; i < top + TP_VIS && i < n; i++) {
+        int y = 48 + 24 * (i - top), t = order[i];
+        bool hl = i == k;
+        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23);
         }
-        int tx = x + (TP_W - w - ck) / 2;
-        if(ck)
+        if(t == cur)
             for(int r = 0; r < 7; r++)
                 for(int c = 0; c < 10; c++)
-                    if((check_bits[r] >> (15 - c)) & 1) px(tx + c, ny + 5 + r, f ? OS_WHITE : 0x001f);
-        os_text(FR_X + tx + ck, FR_Y + ny + (nf == OSF_MENU ? 0 : nf == OSF_NARROW ? 1 : 4), nf, fg, nm);
+                    if((check_bits[r] >> (15 - c)) & 1) px(9 + c, y + 9 + r, hl ? OS_WHITE : 0x001f);
+        /* the chip in a grey frame (a light chip on a light page still has an edge) */
+        int cy = y + (24 - TP_CH) / 2;
+        drect(FR_X + TP_CX - 1, FR_Y + cy - 1, FR_X + TP_CX + TP_CW, FR_Y + cy + TP_CH, hl ? OS_WHITE : 0x8410);
+        theme_chip(t, TP_CX, cy);
+        theme_raw_rect(FR_X + TP_CX, FR_Y + cy, FR_X + TP_CX + TP_CW - 1, FR_Y + cy + TP_CH - 1);
+        os_text(FR_X + TP_NX, FR_Y + y + 2, OSF_MENU, fg, palettes[t].name);
     }
-    int rows = (n + TP_COLS - 1) / TP_COLS;
-    scrollbar(rows, TP_VIS, top);
+    if(sb) scrollbar(n, TP_VIS, top);
 }
 
 /* Returns 1: back to Display Settings, 0: HOME */
 static int theme_page(void)
 {
-    int order[TP_MAX], n = 0, k = 0;
-    for(int pass = 0; pass < 2; pass++)
-        for(int i = 0; i < theme_count && n < TP_MAX; i++)
-            if(!palettes[i].extras == !pass) order[n++] = i;
-    for(int i = 0; i < n; i++) if(order[i] == theme_cur) k = i;
-    int rows = (n + TP_COLS - 1) / TP_COLS, top = k / TP_COLS - (k / TP_COLS >= TP_VIS ? TP_VIS - 1 : 0);
-    if(top > rows - TP_VIS) top = rows - TP_VIS;
+    int order[TP_MAX], n = theme_order(order), k = 0, cur = theme_cur;
+    for(int i = 0; i < n; i++) if(order[i] == cur) k = i;
+    int top = k - TP_VIS / 2;
+    if(top > n - TP_VIS) top = n - TP_VIS;
     if(top < 0) top = 0;
     key_wait_release();
     while(1) {
-        draw_themes(order, n, k, top);
+        draw_themes(order, n, k, top, cur);
         dupdate();
         int key = key_wait();
-        if(key == K_HOME) return 0;
-        if(key == K_BACK) return 1;
+        if(key == K_HOME || key == K_BACK) {
+            if(theme_cur != cur) theme_set(cur);
+            return key == K_BACK;
+        }
         if(key == K_OK || key == K_EXE) {
             int t = order[k];
-            if(t != theme_cur) {
+            if(t != set_v[SI_THEME]) {
                 set_v[SI_THEME] = t;
-                theme_set(t);
                 calc_save_settings();
             }
+            if(t != theme_cur) theme_set(t);
             return 1;
         }
-        if(key == K_LEFT && k > 0) k--;
-        if(key == K_RIGHT && k < n - 1) k++;
-        if(key == K_UP && k >= TP_COLS) k -= TP_COLS;
-        if(key == K_DOWN && k / TP_COLS < rows - 1) k = k + TP_COLS < n ? k + TP_COLS : n - 1;
-        if(k / TP_COLS < top) top = k / TP_COLS;
-        if(k / TP_COLS >= top + TP_VIS) top = k / TP_COLS - TP_VIS + 1;
+        int k0 = k;
+        if(key == K_UP) k = k > 0 ? k - 1 : n - 1;
+        if(key == K_DOWN) k = k < n - 1 ? k + 1 : 0;
+        if(key == K_PGUP) k = k >= TP_VIS ? k - TP_VIS : 0;
+        if(key == K_PGDOWN) k = k + TP_VIS < n ? k + TP_VIS : n - 1;
+        /* RIGHT: the next group's first theme (from Light: Dark); LEFT: this group's first, or from
+           there the group before's (round from either end) */
+        if(key == K_RIGHT || key == K_LEFT) {
+            int g = theme_group(order[k]);
+            int want = key == K_RIGHT ? (g + 1) % 3 : k > 0 && theme_group(order[k - 1]) == g ? g : (g + 2) % 3;
+            for(int i = 0; i < n; i++) if(theme_group(order[i]) == want) { k = i; break; }
+        }
+        if(k < top) top = k;
+        if(k >= top + TP_VIS) top = k - TP_VIS + 1;
+        if(k != k0) theme_set(order[k]);        /* the preview: the whole screen in that theme */
     }
 }
 
