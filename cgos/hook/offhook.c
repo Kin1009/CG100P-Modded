@@ -233,6 +233,12 @@ typedef struct {
 } hook_ctx_t;
 
 extern uint32_t hook_mode;      /* (offhook_start.S: the header's word) */
+/* V110FIXES: the User Name, filled in by CG100+ when it writes the file (oshook.c; x1 0: none) */
+#ifndef HOOK_HOST
+__attribute__((section(".text.owner"), used)) boot_owner_t const volatile hook_owner = { 0 };
+#else
+boot_owner_t hook_owner;
+#endif
 
 /* ---- V101FIX: ON restarts the OS (Start in CG100+ On) */
 #define HOOK_RESTART 0x100
@@ -311,6 +317,7 @@ int hook_main(hook_ctx_t const *ctx)
         panel_close();
         return 0;
     }
+    boot_owner = hook_owner.x1 ? (boot_owner_t const *)&hook_owner : NULL;
     /* the still, to the panel as it is drawn (the cut) */
     panel_window(0, H - 1);
     still_rows = true;

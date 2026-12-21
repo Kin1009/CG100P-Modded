@@ -15,6 +15,7 @@
 #include "advanced.h"
 #include "giac_fb.h"
 #include "oshook.h"
+#include "owner.h"
 #include "website.h"
 #include <string.h>
 
@@ -779,9 +780,7 @@ static void pick_capture(int p)
    off for digits. The lit line has Casio's pencil at its end. "ID" is the
    calculator's number, read where the OS reads it (website.c) */
 #define UN_MAX 19
-#define USER_FILE "CG100P.USR"
 static char uname[2][UN_MAX + 1];
-static bool uloaded;
 static int usel;
 static bool ualock;
 static uint16_t const pencil[15] = { 0x0018,0x003c,0x001e,0x00ce,0x01e4,0x03f0,0x07f0,0x0fe0,0x1fc0,0x3f80,
@@ -789,21 +788,12 @@ static uint16_t const pencil[15] = { 0x0018,0x003c,0x001e,0x00ce,0x01e4,0x03f0,0
 
 static void user_load(void)
 {
-    if(uloaded) return;
-    uloaded = true;
-    char b[2 * (UN_MAX + 1)];
-    if(file_read(USER_FILE, b, sizeof b) != (int)sizeof b) return;
-    for(int i = 0; i < 2; i++) {
-        memcpy(uname[i], b + i * (UN_MAX + 1), UN_MAX);
-        uname[i][UN_MAX] = 0;
-    }
+    owner_read(uname[0], uname[1]);     /* V110FIXES: the OS's own name, the one its off screen shows */
 }
 static void user_save(void)
 {
-    char b[2 * (UN_MAX + 1)];
-    memset(b, 0, sizeof b);
-    for(int i = 0; i < 2; i++) memcpy(b + i * (UN_MAX + 1), uname[i], strlen(uname[i]));
-    file_write(USER_FILE, b, sizeof b);
+    owner_write(uname[0], uname[1]);
+    oshook_sync();                      /* (the power-off picture outside CG100+ carries it) */
 }
 
 static void draw_user(void)

@@ -21,7 +21,7 @@ warning can be switched off).
            still runs the payload from the two-entry file and the stock off for id 2 alone
 5. src     the wiring: Start in CG100+'s switch syncs the hook file; batt.c asks the setting
     python3 tests/v1hookstest.py [-v] [--previews]   --previews: PNGs in shots/v1hooks/"""
-import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util
+import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util, zlib
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -212,7 +212,14 @@ check('warn: Off: a dead battery (18) still switches off (PowerOff(0))',
 
 # 3. file -------------------------------------------------------------------------------------
 src = open('../src/offhook_bin.c').read()
-payload = bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_bin['):]))
+payload = zlib.decompress(bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_z['):])))
+
+
+def made_of(mode):
+    """V110FIXES: the entry's word at +24 (oshook.c made_of, no User Name)"""
+    return ((int(re.search(r'offhook_sum = 0x([0-9a-f]+);', src).group(1), 16) ^ mode) * 0x01000193 ^ len(payload)) & 0xffffffff
+
+
 pentry = int(re.search(r'offhook_entry = (\d+);', src).group(1))
 
 
@@ -224,7 +231,7 @@ def want_file(mode, start):
     if mode is not None:
         p = bytearray(payload)
         p[8:12] = struct.pack('>I', mode)
-        ents += struct.pack('>HHIIIII8x', 1, 0, 16 + 32 * n, len(p), 0x8C000000, 0x8C000000 + pentry, fnv1a(p))
+        ents += struct.pack('>HHIIIIII4x', 1, 0, 16 + 32 * n, len(p), 0x8C000000, 0x8C000000 + pentry, fnv1a(p), made_of(mode))
         body = bytes(p)
     if start:
         ents += struct.pack('>H30x', 2)

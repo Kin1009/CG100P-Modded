@@ -17,6 +17,7 @@
 #include "apps.h"
 #include "math2d.h"
 #include "boot.h"
+#include "owner.h"
 #include "theme.h"
 #include "batt.h"
 #include "settings.h"
@@ -193,7 +194,11 @@ static void power_off(bool autooff)
     }
     bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();
     if(anim) {
+        boot_owner_t *who = owner_picture(false);      /* V110FIXES: the User Name, as Casio's message has it */
+        boot_owner = who;
         int k = boot_off_play(autooff);
+        boot_owner = NULL;
+        free(who);
         if(k != -1) {           /* Auto Power Off, stopped by a key */
             if(keep) { memcpy(gint_vram, keep, n); free(keep); }
             dupdate();
