@@ -54,6 +54,7 @@ static int tab;                        /* 0 Type, 1 Equation, 2 Setup, 3 Graph *
 static int ctype;                      /* Cartesian, Polar, Parametric */
 static int sel_form[3];                /* each Equation list's lit row */
 static int ltop[4];                    /* the first row in view: Type, then each type's list */
+static bool live;                      /* the Graph tab has this form with these values */
 static int srow[CN_FORMS];             /* Setup's lit row (n: Execute) */
 
 /* E of the four polar parabolas is 1 and stays 1 (measured: "E=1", the row cannot be chosen) */
@@ -90,6 +91,22 @@ void conic_mask(int m, int dx, int dy, uint16_t c)
     for(int r = 0; r < k->h; r++)
         for(int i = 0; i < k->w; i++)
             if((b[r * stride + i / 8] >> (7 - i % 8)) & 1) px(k->x + dx + i, k->y + dy + r, c);
+}
+
+void conic_mask_shadow(int m, int dx, int dy)
+{
+    if(!art) return;
+    conic_mask_t const *k = &conic_masks[m];
+    int stride = (k->w + 7) / 8;
+    for(int r = 0; r < k->h; r++) {
+        uint8_t const *b = art + k->off + r * stride;
+        for(int i = 0; i < k->w; i++) {
+            int n = 0;
+            while(i + n < k->w && (b[(i + n) / 8] >> (7 - (i + n) % 8)) & 1) n++;
+            if(n < 20) for(int j = 0; j < n; j++) px(k->x + dx + i + j + 1, k->y + dy + r + 1, OS_WHITE);     /* (20: a fraction's line) */
+            i += n;
+        }
+    }
 }
 
 static void cell(int n, int x, int y)
@@ -167,9 +184,38 @@ static cursor_t const *s_c;
 #define ROW_Y(i) (72 + 24 * (i))
 #define VAL_X 18
 
+/* The OS keeps one value per letter for all 30 forms (measured: A = 2 typed in the first form is every
+   form's A); only the polar parabolas' E is always 1, and opening one makes every E 1 */
+static void store_letter(char l, double v)
+{
+    for(int f = 0; f < CN_FORMS; f++)
+        for(int i = 0; i < conic_forms[f].n; i++)
+            if(conic_forms[f].co[i] == l && !fixed_row(f, i)) conic_co[f][i] = v;
+}
+void conic_store(int f, int i, double v) { store_letter(conic_forms[f].co[i], v); }
+
 static void value_text(double v, char *out, int size)
 {
-    ev_num_text(v, 10, '-', out, size);
+    char t[32];
+    ev_num_text(v, 10, (char)0x87, t, sizeof t);     /* (measured: the short minus, cut to 10 characters) */
+    int n = (int)strlen(t);
+    if(n > 10 && strchr(t, '.')) { n = 10; while(t[n - 1] == '0') n--; if(t[n - 1] == '.') n--; t[n] = 0; }
+    snprintf(out, size, "%s", t);
+}
+/* a coefficient: under 0.01 or from 10^10 as 1.2345 x10^11, six characters and the power (measured) */
+static void value_draw(double v, int x, int y, uint16_t fg)
+{
+    char t[24];
+    if(v == 0 || (fabs(v) >= 0.01 && fabs(v) < 1e10)) { value_text(v, t, sizeof t); put(x, y, OSF_MATH, fg, t); return; }
+    int p = (int)floor(log10(fabs(v)) + 1e-12);
+    double u = pow(10, v < 0 ? 3 : 4), m = v / pow(10, p);
+    m = trunc(m * u + (v < 0 ? -1e-7 : 1e-7)) / u;
+    expr_t *e = m2_new(NULL, 0, false);
+    value_t w = { 0 };
+    w.d = m * pow(10, p);
+    ev_show(w, 2, e);
+    m2_draw_color(e, x, y, fg);
+    m2_free(e);
 }
 
 static void header(int f)
@@ -195,14 +241,11 @@ static void draw_setup(void)
         bool lit = i == r && s_edit < 0;
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) { bar(0, y, FR_W - 1, y + 23, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + FR_W - 1, FR_Y + y + 23); }
-        char t[40], v[24];
+        char t[40];
         snprintf(t, sizeof t, "%c=", conic_forms[f].co[i]);
         int x = put(VAL_X, y, OSF_MATH, fg, t);
         if(i == s_edit) m2_draw(s_e, x, y, s_c);
-        else {
-            value_text(conic_co[f][i], v, sizeof v);
-            put(x, y, OSF_MATH, fg, v);
-        }
+        else value_draw(conic_co[f][i], x, y, fg);
         int hm = conic_hint_of[f][i];
         if(hm != 255 && i != s_edit) conic_mask(hm, at_right(241) - 241, y, fg);
         if(lit) conic_mask(CM_PENCIL, at_right(362) - 362, y - 72, OS_WHITE);
@@ -245,7 +288,14 @@ static void edit_row(int i, int first)
     else {
         value_t v = { 0 };
         v.d = conic_co[f][i];
-        ev_show(v, 2, e);
+        if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, e);
+        else {                /* (measured: every digit it has) */
+            char t[32];
+            snprintf(t, sizeof t, "%.15g", v.d);
+            if(t[0] == '-') t[0] = (char)0x87;
+            m2_insert_string(&c, t);
+            c.e = e;
+        }
         c.pos = 0;            /* (measured: the cursor before the value) */
     }
     while(1) {
@@ -261,7 +311,8 @@ static void edit_row(int i, int first)
                 popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, behind_typing);
                 continue;
             }
-            conic_co[f][i] = v;
+            conic_store(f, i, v);
+            live = false;
             int n = conic_forms[f].n;
             srow[f] = i + 1;
             while(srow[f] < n && fixed_row(f, srow[f])) srow[f]++;
@@ -289,7 +340,7 @@ static void tools_art(int i, int y, bool sel)
 static char const *const colour_labels[7] = { "\x03" "0Black", "\x03" "1Blue", "\x03" "2Red",
     "\x03" "3Magenta", "\x03" "4Green", "\x03" "5Cyan", "\x03" "6Yellow" };
 
-static void setup_tools(void)
+static void setup_tools_loop(void)
 {
     static popitem_t const it[2] = { { "View Window", NULL, 0 }, { "Line Color", NULL, POP_CHEVRON } };
     int sel = 0;
@@ -307,6 +358,13 @@ static void setup_tools(void)
         if(c < 0 && popup_exit_key == K_HOME) { conic_go_home = true; return; }
         if(c >= 0) conic_colour = (uint8_t)c;      /* (measured: back to Tools) */
     }
+}
+static void setup_tools(void)
+{
+    bool whole = popup_whole_frame;
+    popup_whole_frame = true;           /* (measured: the line under the title, the small >) */
+    setup_tools_loop();
+    popup_whole_frame = whole;
 }
 
 void conic_settings(void (*behind)(void))
@@ -332,6 +390,7 @@ static void list_tab(void)
             if(tab == 1) {
                 int f = conic_type_first(ctype) + sel_form[ctype];
                 if(f != conic_form) { conic_form = f; conic_graph_reset(); }
+                live = false;
                 srow[f] = fixed_row(f, 0) ? 1 : 0;
             }
             tab++;
@@ -341,17 +400,23 @@ static void list_tab(void)
     }
 }
 
-static bool go_graph(bool ask_window)
+/* Execute, and the next tab the same (measured): the View Window first, but the graph as it was, its kept
+   points too, when no value was stored and no form opened since it was drawn */
+static bool go_graph(void)
 {
     if(!conic_valid(conic_form)) { popup_message("Invalid Setting", NULL, behind_setup); return false; }
-    if(ask_window && set_v[SI_VWIN] && !conic_view_window(behind_setup, true)) return false;
-    conic_graph_reset();
+    if(!live) {
+        if(set_v[SI_VWIN] && !conic_view_window(behind_setup, true)) return false;
+        conic_graph_reset();
+    }
+    live = true;
     tab = 3;
     return true;
 }
 
 static void setup_tab(void)
 {
+    if(fixed_row(conic_form, 0)) store_letter('E', 1);
     while(!conic_go_home && tab == 2) {
         int f = conic_form, n = conic_forms[f].n, *r = &srow[f];
         if(*r > n) *r = n;
@@ -365,8 +430,8 @@ static void setup_tab(void)
             while(*r < n && fixed_row(f, *r));
         }
         else if(k == K_BACK || k == K_PREVTAB) tab = 1;
-        else if(k == K_NEXTTAB) go_graph(false);
-        else if(k == K_OK || k == K_EXE) { if(*r == n) go_graph(true); else edit_row(*r, -1); }
+        else if(k == K_NEXTTAB) go_graph();
+        else if(k == K_OK || k == K_EXE) { if(*r == n) go_graph(); else edit_row(*r, -1); }
         else if(k == K_TOOLS) setup_tools();
         else if(k == K_SETTINGS) conic_settings(draw_setup);
         else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
@@ -377,15 +442,24 @@ static void setup_tab(void)
 //--- the record -----------------------------------------------------------------------------
 
 #define CN_STATE 1
+static char const letters[] = "ABCDEHKPR";
+static double letter_value(char l)
+{
+    for(int f = 0; f < CN_FORMS; f++)
+        for(int i = 0; i < conic_forms[f].n; i++)
+            if(conic_forms[f].co[i] == l && !fixed_row(f, i)) return conic_co[f][i];
+    return 0;
+}
 static void cn_pack(void)
 {
     vpack_t w;
     vp_begin(&w, CN_STATE);
     vp_u8(&w, tab == 3 ? 2 : tab); vp_u8(&w, ctype); vp_u8(&w, conic_form); vp_u8(&w, conic_colour);
     for(int t = 0; t < 3; t++) vp_u8(&w, sel_form[t]);
-    for(int f = 0; f < CN_FORMS; f++) {
-        vp_u8(&w, srow[f]);
-        vp_bytes(&w, conic_co[f], sizeof conic_co[f]);
+    for(int f = 0; f < CN_FORMS; f++) vp_u8(&w, srow[f]);
+    for(int l = 0; letters[l]; l++) {
+        double v = letter_value(letters[l]);
+        vp_bytes(&w, &v, sizeof v);
     }
     double win[9];
     conic_window(win, false);
@@ -400,22 +474,23 @@ static void cn_unpack(void)
     int t = vr_u8(&r), ct = vr_u8(&r), cf = vr_u8(&r), col = vr_u8(&r);
     int sf[3];
     for(int i = 0; i < 3; i++) sf[i] = vr_u8(&r);
-    static double co[CN_FORMS][4];
+    double co[9];
     int sr[CN_FORMS];
     bool ok = t <= 2 && ct < 3 && cf < CN_FORMS && col < POPUP_COLOURS;
     for(int i = 0; i < 3; i++) ok = ok && sf[i] < nforms(i);
     for(int f = 0; f < CN_FORMS; f++) {
         sr[f] = vr_u8(&r);
-        ok = ok && sr[f] <= conic_forms[f].n && vr_bytes(&r, co[f], sizeof co[f]);
-        for(int i = 0; i < 4; i++) ok = ok && isfinite(co[f][i]);
+        ok = ok && sr[f] <= conic_forms[f].n;
     }
+    ok = ok && vr_bytes(&r, co, sizeof co);
+    for(int l = 0; l < 9; l++) ok = ok && isfinite(co[l]);
     double win[9];
     ok = ok && vr_bytes(&r, win, sizeof win) && vr_done(&r);
     if(!ok) return;
     tab = t; ctype = ct; conic_form = cf; conic_colour = (uint8_t)col;
     memcpy(sel_form, sf, sizeof sel_form);
     memcpy(srow, sr, sizeof srow);
-    memcpy(conic_co, co, sizeof conic_co);
+    for(int l = 0; letters[l]; l++) store_letter(letters[l], co[l]);
     conic_window(win, true);
 }
 

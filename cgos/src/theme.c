@@ -6,6 +6,7 @@
 #include "batt.h"
 #include "math2d.h"
 #include "osfont.h"
+#include "settings.h"
 
 /* 0xRRGGBB -> the display's RGB565 */
 #define C8(h) (uint16_t)(((((h) >> 19) & 0x1f) << 11) | ((((h) >> 10) & 0x3f) << 5) | (((h) >> 3) & 0x1f))
@@ -324,6 +325,27 @@ static uint16_t scale_lin(uint16_t c, uint16_t dark, uint16_t light)
     }
     return pack8(v[0], v[1], v[2]);
 }
+/* V110FILES: System > CG100+ > Colour-blind Safe: the graph colours (Plot and Line
+   Color's Red, Magenta, Green, Cyan and Yellow) are the theme's own colour-blind-safe set (cb_cols.h,
+   tools/cbpalette.py: every pair still apart for red-blind, green-blind and blue-blind eyes, each
+   still reading as its name, 3:1 on the page). In Light, which is sent as drawn, popup_colours are
+   those colours; in a theme the page's Casio colours map to them (theme_map) */
+#include "cb_cols.h"
+static bool graph_cb;
+static uint16_t cbc[5];                 /* red, green, magenta, cyan, yellow */
+static uint16_t const casio_colours[POPUP_COLOURS] = { 0x0000, 0x001f, 0xf800, 0xf81f, 0x07e0, 0x07ff, 0xffe0 };
+static uint16_t cb_of(uint16_t c)
+{
+    switch(c) {
+    case 0xf800: return cbc[0];
+    case 0x07e0: return cbc[1];
+    case 0xf81f: return cbc[2];
+    case 0x07ff: return cbc[3];
+    case 0xffe0: return cbc[4];
+    }
+    return c;
+}
+
 uint16_t theme_map(uint16_t c, int bar)
 {
     palette_t const *p = &palettes[theme_cur];
@@ -357,6 +379,7 @@ uint16_t theme_map(uint16_t c, int bar)
         switch(c) {
         case 0x001f: case 0xf800: case 0x07e0: case 0xf81f: case 0x07ff: case 0xffe0:
         case 0x8410: case 0x7412: case 0x967f:
+            if(graph_cb) c = cb_of(c);      /* V110FILES: a swatch on a lit row (Colour-blind Safe) */
             return s > k ? c : scale(c, p->sel, p->sel_ink);
         }
         return recolour(c, p->sel_ink, p->sel, ic_sel);
@@ -383,11 +406,11 @@ uint16_t theme_map(uint16_t c, int bar)
     case 0xffff: return p->bg;
     case 0x0000: return p->ink;
     case 0x001f: return p->accent;
-    case 0xf800: return p->red;
-    case 0x07e0: return p->green;
-    case 0xf81f: return p->magenta;
-    case 0x07ff: return p->cyan;
-    case 0xffe0: return p->yellow;
+    case 0xf800: return graph_cb ? cbc[0] : p->red;
+    case 0x07e0: return graph_cb ? cbc[1] : p->green;
+    case 0xf81f: return graph_cb ? cbc[2] : p->magenta;
+    case 0x07ff: return graph_cb ? cbc[3] : p->cyan;
+    case 0xffe0: return graph_cb ? cbc[4] : p->yellow;
     case 0x8410: case 0x7412: return p->muted;
     case 0x967f: return p->hi;
     }
@@ -455,10 +478,15 @@ void theme_dirty(int y0, int y1)
 
 void theme_set(int t)
 {
+    int was = theme_cur;
     theme_cur = t >= 0 && t < theme_count ? t : 0;
     /* V101FIX: back to Light (sent as VRAM is), no tag of the theme before is left in VRAM
-       (a row a screen draws again only in part, as HOME's cells, would keep them) */
-    if(!theme_cur)
+       (a row a screen draws again only in part, as HOME's cells, would keep them).
+       V103POWER: only when the theme before was not Light: tags are made only by
+       theme_present, which Light never runs (__wrap_dupdate). At every start
+       calc_load_settings set Light twice, and each pass over the 88,704 pixels was
+       40 ms of the start (cgemu) */
+    if(!theme_cur && was)
         for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
     cache_clear();
     dcache_clear();
@@ -496,6 +524,29 @@ void theme_set(int t)
     /* (3/16 of the ink over black: seen, yet a dimmed grey icon on the bar still reads next to it) */
     if(p->bar == p->bg) { int v[3]; rgb8(p->ink, v); bar_rule = pack8(v[0] * 3 / 16, v[1] * 3 / 16, v[2] * 3 / 16); }
     else bar_rule = 0;
+    theme_graph_colours();
+}
+
+bool theme_graph_cb(void) { return os_extras && set_v[SI_GRAPHCOL] == 1; }
+
+void theme_graph_colours(void)
+{
+    bool cb = os_extras && set_v[SI_GRAPHCOL] == 1;
+    int t = theme_cur < (int)(sizeof cb_cols / sizeof *cb_cols) ? theme_cur : 0;
+    bool was = graph_cb;
+    uint16_t before = popup_colours[2];
+    for(int i = 0; i < 5; i++) cbc[i] = cb_cols[t][i];
+    for(int i = 0; i < POPUP_COLOURS; i++) popup_colours[i] = casio_colours[i];
+    if(cb && !theme_cur) {
+        popup_colours[2] = cbc[0]; popup_colours[3] = cbc[2]; popup_colours[4] = cbc[1];
+        popup_colours[5] = cbc[3]; popup_colours[6] = cbc[4];
+    }
+    graph_cb = cb && theme_cur;
+    if(graph_cb != was || popup_colours[2] != before) {
+        cache_clear();
+        dcache_clear();
+        theme_dirty(0, DHEIGHT - 1);
+    }
 }
 
 bool theme_dark(int t)
@@ -671,6 +722,11 @@ void theme_black_page(int x0, int y0, int x1, int y1)
     }
 }
 
+/* V110GEOM: this frame's last rows are no tab bar, however black (Geometry's measurement box: its tab
+   runs from the drawing into them, and its black part is a black page); forgotten with the lit rows */
+static bool no_tabs;
+void theme_no_tabbar(void) { if(theme_cur) no_tabs = true; }
+
 bool theme_raw_at(int x, int y)
 {
     for(int i = 0; i < rawn; i++)
@@ -683,6 +739,7 @@ void theme_sel_drop(void)
     seln = 0;
     rawn = 0;
     popn = 0;
+    no_tabs = false;
     for(int y = 0; y < DHEIGHT; y++) lit_x0[y] = LIT_NONE;
 }
 
@@ -783,7 +840,7 @@ static void frame_bars(int *nselp)
         dimmed = 16 * d >= FR_W / 2;
         if(!dimmed) popn = 0;
     }
-    if(mostly_black(t0, t1)) {
+    if(!no_tabs && mostly_black(t0, t1)) {
         bar1_y0 = t0; bar1_y1 = t1;
         /* THEME2: the active tab is the white one; its top rows are white all across.
            V103THEME: under a popup's dots too (a dot between two whites is the tab's), and
@@ -1340,8 +1397,7 @@ static uint32_t row_context(int y)
             if(y >= popr[k][1] && y <= popr[k][3]) { MIXH(popr[k][0]); MIXH(popr[k][2]); }
     if(tab_x0 >= 0 && y >= bar1_y0 && y <= bar1_y1 && y - bar1_y0 < TAB_ROWS) { MIXH(tab_l[y - bar1_y0]); MIXH(tab_r[y - bar1_y0]); MIXH(dimmed); }
     for(int k = 0; k < rawn; k++)
-        if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }
-    if(fb_on()) {
+        if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }    if(fb_on()) {
         MIXH(theme_fb_plain);
         for(int k = 0; k < fb_n; k++)
             if(y >= fb_spr[k].y && y < fb_spr[k].y + fb_spr[k].h) {

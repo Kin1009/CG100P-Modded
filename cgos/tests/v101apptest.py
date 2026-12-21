@@ -57,7 +57,7 @@ NOT_BUILT, COMING = 'Not built yet. HOME or BACK returns.', 'Coming in a future 
 APPS = {
     'sheet':   (10, 'FRAC',  'Spreadsheet',  None),         # V101SHEET: built (sheet.c)
     'probsim': (16, 'SIN',   'Prob Sim',     None),         # V101PROBSIM: built (probsim.c)
-    'geom':    (15, 'COMMA', 'Geometry',     COMING),
+    'geom':    (15, 'COMMA', 'Geometry',     None),         # V110GEOM: built (geom.c)
     'conic':   (7,  '8',     'Conic Graphs', COMING),
     'python':  (12, 'POW',   'Python',       COMING),
     'econ':    (20, 'RPAR',  'E-CON5',       COMING),
@@ -106,8 +106,8 @@ for n, (i, k, name, line) in APPS.items():
         on_it = res[n + m + '/on-it'][0]
         for how in ('home', 'back'):
             out, err = res[n + m + '/' + how]
-            if line is None and how == 'back':      # V101SHEET, V101PROBSIM: measured: BACK on the grid / list does nothing
-                check('back %s%s: BACK stays on the %s %s (OS 02.20)' % (n, m, name, 'list' if n == 'probsim' else 'grid'),
+            if line is None and how == 'back':      # V101SHEET, V101PROBSIM, V110GEOM: measured: BACK on the grid / list / drawing does nothing
+                check('back %s%s: BACK stays on the %s %s (OS 02.20)' % (n, m, name, {'probsim': 'list', 'geom': 'drawing'}.get(n, 'grid')),
                       out and out == res[n + m][0] and 'LEAVE CG100+' not in err)
                 continue
             check('back %s%s: %s returns to CG100+\'s HOME on %s' % (n, m, how.upper(), name),
@@ -127,8 +127,9 @@ stubs = set(re.findall(r'STUB\((\w+), *\d+\)', appsc))
 later = set(re.findall(r'LATER\((\w+), *\d+\)', appsc))
 check('src: Prob Sim is built (V101PROBSIM: probsim.c, no stub)', 'probsim_run' not in stubs and 'os_next_t probsim_run(void)' in src('cgos/src/probsim.c'), stubs)
 check('src: Spreadsheet is built (V101SHEET: sheet.c, no stub)', 'sheet_run' not in stubs and 'os_next_t sheet_run(void)' in src('cgos/src/sheet.c'), stubs)
-check('src apps.c: the other seven are app_coming ("Coming in a future update")',
-      later == {'geom_run', 'conic_run', 'python_run', 'econ_run', 'fin_run', 'dyna_run', 'g3d_run'}, later)
+check('src: Geometry is built (V110GEOM: geom.c, no stub)', 'geom_run' not in stubs and 'geom_run' not in later and 'os_next_t geom_run(void)' in src('cgos/src/geom.c'), later)
+check('src apps.c: the other six are app_coming ("Coming in a future update")',
+      later == {'conic_run', 'python_run', 'econ_run', 'fin_run', 'dyna_run', 'g3d_run'}, later)
 check('src apps.c: both pages\' lines', NOT_BUILT in appsc and COMING in appsc and '"HOME or BACK returns."' in appsc)
 said = []
 for d in ('cgos/src', 'lib'):

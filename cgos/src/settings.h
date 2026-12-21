@@ -94,6 +94,13 @@ enum {
     /* V102 (Sayer, 19 Dec: not plastered on HOME, a toggle in onboarding): System > CG100+ > Question on HOME,
        Off by default. On: HOME's Solve a Question cell after Calculate (badge 0). Appended: older files load as Off */
     SI_HOMEQ,
+    /* V110FILES: System > CG100+ > Colour-blind Safe (0 Off, the default; 1 On): the graph colours
+       Red, Green, Magenta, Cyan and Yellow told apart with protanopia, deuteranopia and tritanopia too, in every
+       theme (theme.c cb_cols, tools/cbpalette.py; theme_graph_colours). + on only. Appended: older files load */
+    SI_GRAPHCOL,
+    /* V110FILES: System > CG100+ > Large Text (0 Off, the default; 1 On): menus and lists in the maths font's
+       letters (the larger ones Calculate types in, set close: OSF_LARGE), where every row of the list fits (popup.c). + on only. Appended */
+    SI_LARGETEXT,
     SI_COUNT
 };
 
@@ -179,6 +186,8 @@ int settings_search_count(void);
 char const *settings_search_label(int i);
 char const *settings_search_where(int i);
 char const *settings_search_keys(int i);
+bool settings_search_geo(int i);
+int settings_search_geo0(void);             /* the first Geometry row */            /* V110GEOM: a Geometry row (found by its words, GEOMETRY typed) */
 bool settings_search_open(int i, void (*draw_behind)(void));
 extern uint8_t settings_default_angle;     /* GT5: the angle with no saved settings: 0 Degree */
 extern uint8_t settings_default_lower;     /* EZ3: Lowercase Letters with no saved value: 1 On (the suites' SIM_LOWER=0: Off) */

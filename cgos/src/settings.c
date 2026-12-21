@@ -109,6 +109,8 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_WELCOME]    = { "Welcome", NULL, T_VALUE },              /* V1ONB: not a row (onboard.c) */
     [SI_ANSFORM]    = { "Answer Form", "Standard\nIndex", T_LIST },  /* V101INDEX */
     [SI_HOMEQ]      = { "Question on HOME", NULL, T_TOG },         /* V102 */
+    [SI_GRAPHCOL]   = { "Colour-blind Safe", NULL, T_TOG },   /* V110FILES */
+    [SI_LARGETEXT]  = { "Large Text", NULL, T_TOG },               /* V110FILES */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -663,7 +665,13 @@ static char const *const app_where[SA_APPS] = { "Calculate Settings", "Equation 
 /* the words a student may type for a setting besides its name */
 static struct { uint8_t item; char const *keys; } const app_keys[] = {
     { SI_ANGLE, "degree degrees radian radians gradian gradians deg rad unit units" },
-    { SI_GEO_ANGLE, "degree degrees radian radians deg rad" },
+    /* V110GEOM: Geometry's own rows are found by these words alone, and only with GEOMETRY typed (settings_search_geo) */
+    { SI_GEO_ANGLE, "geometry angle angles degree degrees radian radians deg rad" },
+    { SI_ANGLEUNIT, "geometry angle unit units degree symbol" },
+    { SI_LENUNIT, "geometry length unit units cm mm metre metres inch inches" },
+    { SI_GEO_GRID, "geometry grid gridlines dots squared" },
+    { SI_GRIDSPACE, "geometry grid spacing gap" },
+    { SI_GEO_AXES, "geometry axes axis scale" },
     { SI_COMPLEX, "complex imaginary polar" },
     { SI_DISPLAY, "fix sci norm decimal places significant figures sf dp digits rounding round" },
     { SI_FRAC, "mixed improper fraction fractions" },
@@ -715,6 +723,11 @@ static srow_t const sys_rows[] = {
     { "Answer Form", "System > CG100+", "index indices negative fraction fractions tower towers",
       W_CG, SP_CG, SI_ANSFORM },
     { "Question on HOME", "System > CG100+", "home icon cell", W_CG, SP_CG, SI_HOMEQ },   /* V102 */
+    /* V110FILES: found by what a student has: their eyes, the colours, the size */
+    { "Large Text", "System > CG100+", "big bigger larger font size text letters read reading see eyesight vision "
+      "zoom magnify accessibility", W_CG, SP_CG, SI_LARGETEXT },
+    { "Colour-blind Safe", "System > CG100+", "colour color colours colors blind colourblind colorblind blindness "
+      "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_CG, SI_GRAPHCOL },
     /* Level stays last: it is left out of search while the Advanced tube adds nothing (adv_count) */
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
     /* GIAC2: giac Digits last: listed only in the Advanced tube of a giac build (adv_digits_shown) */
@@ -725,6 +738,10 @@ static srow_t const sys_rows[] = {
 #define NAPP_MAX 72
 static struct { uint8_t item, app, row; } app_rows[NAPP_MAX];
 static int napp = -1;
+/* V110GEOM: Geometry's rows no other app lists: after System's (no row before them moves) */
+#define NGEO_MAX 12
+static struct { uint8_t item, row; } geo_rows[NGEO_MAX];
+static int ngeo;
 
 static void search_rows(void)
 {
@@ -743,45 +760,67 @@ static void search_rows(void)
             napp++;
         }
     }
+    for(int i = 0; i < lists[SA_GEOM].n && ngeo < NGEO_MAX; i++) {
+        int it = lists[SA_GEOM].items[i];
+        if(seen[it]) continue;
+        seen[it] = true;
+        geo_rows[ngeo].item = (uint8_t)it;
+        geo_rows[ngeo++].row = (uint8_t)i;
+    }
 }
+/* the first Geometry row (napp + NSYS_SHOWN, worked out by settings_search_count: adv_count is slow for
+   each row's name), and the Geometry row index i is (-1: an app's or System's) */
+static int geo0 = 0x7fff;
+static int geo_at(int i) { return i >= geo0 ? i - geo0 : -1; }
+bool settings_search_geo(int i) { return geo_at(i) >= 0; }
+int settings_search_geo0(void) { return geo0; }
 
 int settings_search_count(void)
 {
     search_rows();
+    geo0 = napp + NSYS_SHOWN;
 #ifdef M2_HOST
     {   /* tests/set2test.py: SIM_SETLIST=1: every setting search can list, once (its index, name, where) */
         static bool listed;
         if(getenv("SIM_SETLIST") && !listed) {
             listed = true;
-            for(int i = 0; i < napp + NSYS_SHOWN; i++)
-                fprintf(stderr, "SETROW %d|%s|%s|%d\n", i, i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label,
-                    i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where, i < napp ? app_rows[i].row : -1);
+            for(int i = 0; i < napp + NSYS_SHOWN + ngeo; i++)
+                fprintf(stderr, "SETROW %d|%s|%s|%d\n", i, settings_search_label(i), settings_search_where(i),
+                    i < napp ? app_rows[i].row : geo_at(i) >= 0 ? geo_rows[geo_at(i)].row : -1);
         }
     }
 #endif
-    return os_extras ? napp + NSYS_SHOWN : 0;     /* (the plain OS has no search) */
+    return os_extras ? napp + NSYS_SHOWN + ngeo : 0;     /* (the plain OS has no search) */
 }
 char const *settings_search_label(int i)
 {
     search_rows();
-    return i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label;
+    int g = geo_at(i);
+    return g >= 0 ? defs[geo_rows[g].item].label : i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label;
 }
 char const *settings_search_where(int i)
 {
     search_rows();
-    return i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where;
+    return geo_at(i) >= 0 ? app_where[SA_GEOM] : i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where;
 }
 char const *settings_search_keys(int i)
 {
     search_rows();
-    if(i >= napp) return sys_rows[i - napp].keys;
+    int g = geo_at(i);
+    if(g < 0 && i >= napp) return sys_rows[i - napp].keys;
+    int it = g >= 0 ? geo_rows[g].item : app_rows[i].item;
     for(unsigned k = 0; k < sizeof app_keys / sizeof *app_keys; k++)
-        if(app_keys[k].item == app_rows[i].item) return app_keys[k].keys;
+        if(app_keys[k].item == it) return app_keys[k].keys;
     return "";
 }
 bool settings_search_open(int i, void (*behind)(void))
 {
     search_rows();
+    int g = geo_at(i);
+    if(g >= 0) {
+        settings_run_at(lists[SA_GEOM].items, lists[SA_GEOM].n, geo_rows[g].row, behind);
+        return false;
+    }
     if(i < napp) {
         int a = app_rows[i].app;
         settings_run_at(lists[a].items, lists[a].n, app_rows[i].row, behind);

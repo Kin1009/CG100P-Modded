@@ -44,6 +44,9 @@ extern int const theme_count;
 /* the active theme: 0 = Light (Casio's own colours, nothing mapped) */
 extern int theme_cur;
 void theme_set(int t);
+/* V110FILES: Graph Colours (Standard / Colour-blind Safe) as set: after the setting or the theme changes */
+void theme_graph_colours(void);
+bool theme_graph_cb(void);          /* Colour-blind Safe is on */
 /* V103THEME2: palette t's page is darker than its text (the Theme picker lists light themes first) */
 bool theme_dark(int t);
 
@@ -80,6 +83,8 @@ void theme_sel_rect(int x0, int y0, int x1, int y1);
 /* THEME2: a box drawn in its own colours, never mapped (the Theme picker's
    preview cards); forgotten with the lit rows (theme_sel_drop: os_clear) */
 void theme_raw_rect(int x0, int y0, int x1, int y1);
+/* V110GEOM: this frame's last rows are no tab bar (Geometry's measurement box); forgotten with the lit rows */
+void theme_no_tabbar(void);
 bool theme_raw_at(int x, int y);
 /* V103THEME: a page Casio draws black (the Periodic Table): call it once the
    page and everything on it is drawn, before any popup. Its black is tagged as

@@ -52,10 +52,15 @@ static bool shift_on;
 /* BOOT1: a key handed on: the next key the app gets (BOOT3: the key that
    stopped the power-off picture; KEYS1: one pressed during a capture's box) */
 static int boot_key = -1;
+static bool shift_held;         /* V110DAILY: os_key_filter */
+#define K_SWALLOWED (-3)        /* os_key_filter: the key was used up there; the wait goes on */
+static int handed = -1;         /* V110DAILY: os_key_filter: the key after a held SHIFT, the next key */
+int os_key_handed(void) { int h = handed; handed = -1; return h; }
 
 void os_hw_off(void);           /* below; the simulator has its own (sim.c) */
 void (*os_hw_wake)(void);       /* BOOT2: run the moment the OS's off returns (lib: cg_power_wake) */
 void os_hw_dim(bool dim);       /* BAT1: likewise */
+void os_hw_dark(void);          /* V103POWER: the backlight dark before the OS's off (sim.c: logged) */
 
 /* BAT1: what happens while nobody presses a key, as on the OS:
    - after IDLE_MS the pause save (SAVE1, INP1);
@@ -182,7 +187,10 @@ static void power_off(bool autooff)
     shift_on = false;
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     uint16_t *keep = malloc(n);
-    if(keep) memcpy(keep, gint_vram, n);
+    if(keep) {
+        memcpy(keep, gint_vram, n);
+        os_mod_unpatch(keep);   /* V103POWER: ON shows the screen without SHIFT's indicator (cgemu: 10 ms of it at ON) */
+    }
     bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();
     if(anim) {
         int k = boot_off_play(autooff);
@@ -198,6 +206,13 @@ static void power_off(bool autooff)
     undim_count();              /* (the off is not dimmed time) */
     if(own && !anim) show_black("off-black");   /* the animation off: black at once */
     else if(own || (off_quiet && os_extras)) memset(gint_vram, 0, n);
+    /* V103POWER: the panel is black now: the backlight goes dark here, before the save, not
+       when the OS gets to it. The save's file writes put the OS's busy circle on the panel
+       (top right), and PowerOff itself paints its work area white (02.20 0x80307040:
+       0x8007B9A4, the colour a constant) about 20 ms before its own backlight off
+       (0x8030746A): cgemu showed both over the black, a white blink at the end of every off.
+       The OS's wake sets the backlight again (its LCD init, then the user's level). */
+    if(own) os_hw_dark();
     vars_resume = os_cur_app;
     vars_idle();                /* the open app's state, then the file if it changed */
     settings_flush();           /* V101FIX: a setting changed since the last pause */
@@ -259,6 +274,10 @@ static void mod_patch(uint16_t *buf, bool get)
 }
 
 bool os_mod_own;                /* V1APPS: the screen draws its own (File Name) */
+/* V110GEOM: ALPHA is a command there (Geometry's Select Figure): no ALPHA indicator after it */
+void os_alpha_off(void) { alpha_on = alpha_lock_key = false; }
+int os_key_last = -1;           /* V110SEARCH: os.h */
+bool os_from_search;                       /* V110SEARCH: an app opened by HOME's search (home.c home_open_app) */
 static void mod_indicator(void)
 {
     bool changed = false;
@@ -292,8 +311,15 @@ static void mod_indicator(void)
 void os_mod_unpatch(uint16_t *frame)
 {
     if(!mod_shown) return;
-    for(int r = 0; r < 23; r++)
-        memcpy(&frame[DWIDTH * (mod_y + r) + mod_x], &mod_under[23 * r], 23 * sizeof *mod_under);
+    /* V103POWER: an editor draws the same icon itself (keypad_mod_icon), so what was under
+       ours is that icon again (cgemu: Calculate's ON showed SHIFT's for 15 ms, until its
+       redraw): then each row is the plain status bar's colour, from its right end */
+    bool own = !memcmp(mod_under, mod_drawn, sizeof mod_drawn);
+    for(int r = 0; r < 23; r++) {
+        uint16_t *row = &frame[DWIDTH * (mod_y + r) + mod_x];
+        if(!own) memcpy(row, &mod_under[23 * r], 23 * sizeof *mod_under);
+        else for(int c = 0; c < 23; c++) row[c] = frame[DWIDTH * (mod_y + r) + DWIDTH - 1];
+    }
 }
 
 void os_wait_begin(void)
@@ -305,11 +331,50 @@ void os_wait_begin(void)
     mod_indicator();
 }
 
+/* V110DAILY: HOME pressed in an app: the waits below give it again (popups and edit lines close, the app
+   returns) until main.c's loop has the app back. A loop that never takes HOME gets it HOME_TRIES times, then the
+   keys are its own again (as before) */
+#define HOME_TRIES 40
+static int home_due;
+static bool home_nest;
+int os_home_forced(void)
+{
+    if(!home_due || (os_cur_app < 0 && !home_nest)) return -1;
+    if(++home_due > HOME_TRIES) { home_due = 0; return -1; }
+    return K_HOME;
+}
+void os_home_clear(void) { home_due = 0; }
+/* a screen HOME opens over itself (Solve a Question, the search): HOME there comes back to HOME too */
+void os_home_nest(bool on) { home_nest = on; home_due = 0; }
+
 int os_key_filter(int k)
 {
-    key_del_repeats = os_extras;        /* KEYS1: held DEL repeats with CG100+'s extras (lib/keys.c) */
+    key_del_repeats = key_accel = os_extras;        /* KEYS1: held DEL repeats with CG100+'s extras (lib/keys.c) */
     if(k < 0) return k;
     activity();
+    if(k == K_HOME && (os_cur_app >= 0 || home_nest)) home_due = 1;      /* V110DAILY */
+    /* V110DAILY: SHIFT 0 on an answer an app offers (calc.c clip_offer): SHIFT is held back from the app
+       (its indicator shown) until the next key; 0 then opens Clipboard > Copy, anything else (SHIFT again too)
+       reaches the app as SHIFT and then that key, as before */
+    if(shift_held) {
+        shift_held = false;
+        if(k == K_0) { shift_on = false; clip_offer_copy(); return K_SWALLOWED; }
+        handed = k;
+        shift_on = false;
+        k = K_SHIFT;
+    }
+    else if(k == K_SHIFT && !shift_on && !alpha_on && !keypad_mod() && clip_offered()) {
+        shift_held = shift_on = true;
+        mod_before = keypad_mod();
+        return K_SWALLOWED;
+    }
+    if(k != K_SHIFT && k != K_ALPHA) clip_offer_drop();
+    if(shift_on && os_extras && (k == K_BACK || k == K_OK)) {
+        /* V110DAILY: SHIFT BACK Undo, SHIFT OK Redo (os.h) */
+        shift_on = false;
+        keypad_mod_clear();
+        return k == K_BACK ? K_UNDO : K_REDO;
+    }
     ELOG(elog_key);             /* V101CRASH: an error from here on is another event */
     if(k == K_AC && shift_on) {
         os_power_off();
@@ -330,6 +395,7 @@ int os_key_filter(int k)
     alpha_on = k == K_ALPHA ? (alpha_lock_key || !alpha_on) : false;
     shift_on = k == K_SHIFT ? !shift_on : false;
     cg_clock_work();            /* CLK1: a key starts work: Fast raises the clock (lib/clock.c) */
+    os_key_last = k;            /* V110SEARCH */
     return k;
 }
 
@@ -424,6 +490,11 @@ void os_set_off_ms(int ms)
     if(os_ram_ok()) *(volatile uint32_t *)0xFD8017BC = (uint32_t)(ms / 500);  /* as the OS's screen writes it */
 }
 
+void os_hw_dark(void)
+{
+    backlight_off();            /* duty 0, as the OS's own panel off starts (0x80074672) */
+}
+
 void os_hw_dim(bool dim)
 {
     if(dim) backlight_dim();
@@ -489,7 +560,7 @@ static int taken(int k)
 static uint32_t wait_end;
 static void wait_start(void)
 {
-    key_del_repeats = os_extras;        /* KEYS1 (lib/keys.c) */
+    key_del_repeats = key_accel = os_extras;        /* KEYS1 (lib/keys.c) */
     os_wait_begin();
     uint32_t now = cg_ms();
     if((int)(now - wait_end) > BUSY_MS) key_at = now;
@@ -507,10 +578,12 @@ static int wait_done(int k)
 #define BLINK_MS 500
 int os_key_wait(void)
 {
+    { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
     wait_start();
     uint32_t bt = cg_ms();
     while(1) {
-        if(boot_key >= 0) { int b = boot_key; boot_key = -1; return wait_done(b); }
+        if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }
+        if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int next = os_idle_next(), t = next;
         bool blink = m2_blink_live();
         int left = BLINK_MS - (int)(cg_ms() - bt);
@@ -525,16 +598,19 @@ int os_key_wait(void)
         }
         if(k == -1) { os_idle_step(); continue; }
         if(k == -2) continue;
-        return wait_done(k);
+        if((k = wait_done(k)) == K_SWALLOWED) { wait_start(); continue; }    /* V110DAILY */
+        return k;
     }
 }
 
 int os_key_wait_timeout(int ms)
 {
+    { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
     wait_start();
     uint32_t t0 = cg_ms();
     while(1) {
-        if(boot_key >= 0) { int b = boot_key; boot_key = -1; return wait_done(b); }
+        if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }
+        if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int left = ms - (int)(cg_ms() - t0), next = os_idle_next();
         if(left < 0) left = 0;
         int k = taken(key_wait_timeout(next < left ? next : left));
@@ -543,7 +619,8 @@ int os_key_wait_timeout(int ms)
             if(os_idle_next() == 0) os_idle_step();
             if((int)(cg_ms() - t0) < ms) continue;
         }
-        return wait_done(k);
+        if((k = wait_done(k)) == K_SWALLOWED) { wait_start(); continue; }    /* V110DAILY */
+        return k;
     }
 }
 

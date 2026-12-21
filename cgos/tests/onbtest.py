@@ -311,8 +311,11 @@ for q in ('welcome', 'tour', 'getting started', 'getting', 'introduction', 'tuto
     check('reopen: search "%s" lists Welcome Tour first' % q, rows[:1] == ['Welcome Tour'], rows[:4])
     _, err = sim('CATALOG ' + word(q) + ' OK')
     check('reopen: ... OK opens the tour', title_of(err) == TITLES[0], title_of(err))
+# V110SEARCH: what HOME's search opens comes back to its list on BACK; BACK there is HOME
 o, err = sim('CATALOG ' + word('welcome') + ' OK BACK', extra={'SIM_HOMEQ': '0'})
-check('reopen: BACK from the tour opened in search: HOME', o == HOME_FRAME)
+check('reopen: BACK from the tour opened in search: the search again', o == sim('CATALOG ' + word('welcome'), extra={'SIM_HOMEQ': '0'})[0])
+o, err = sim('CATALOG ' + word('welcome') + ' OK BACK BACK', extra={'SIM_HOMEQ': '0'})
+check('reopen: ... BACK again: HOME', o == HOME_FRAME)
 _, err = sim('SHIFT CATALOG ' + word('welcome'), 'calc')
 check('reopen: Calculate\'s search lists it', any(s == 'Welcome Tour' for s in words(err)), words(err))
 for q in ('tangent', 'solve', 'area', 'stationary points', 'normal distribution', 'differentiate', 'exam', 'theme', 'power',

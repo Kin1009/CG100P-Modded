@@ -33,7 +33,9 @@ static inline int conic_type_first(int t) { return t == CN_CART ? 0 : t == CN_PO
 
 /* conic.c */
 void conic_mask(int m, int dx, int dy, uint16_t c);        /* a mask at its place moved by (dx, dy) */
+void conic_mask_shadow(int m, int dx, int dy);              /* its white shadow, one right and down */
 void conic_tabs(int lit);                                    /* the tab bar: 0 Type .. 3 Graph */
+void conic_store(int f, int i, double v);                    /* row i's letter, in every form */
 bool conic_valid(int f);                                     /* the values are good (else Invalid Setting) */
 extern bool conic_go_home;
 void conic_settings(void (*behind)(void));

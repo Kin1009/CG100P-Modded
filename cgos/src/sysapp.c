@@ -962,6 +962,12 @@ static cgrow_t const cg_all[] = {
     /* V102: last, under its own heading, so every row above keeps its place counted from the top (DOWN in the suites) */
     { "HOME", CK_HEAD, 0 },
     { "Question on HOME", CK_TOG, SI_HOMEQ },
+    /* V110FILES: easier to see, under the heading phones use for it: bigger letters in lists and menus (popup.c),
+       graph colours apart for colour-blind eyes (theme.c; 17 letters: a toggle row's room). Last, as HOME above,
+       so every row keeps its place counted from the top (DOWN in the suites; UP counts gain two) */
+    { "Accessibility", CK_HEAD, 0 },
+    { "Large Text", CK_TOG, SI_LARGETEXT },
+    { "Colour-blind Safe", CK_TOG, SI_GRAPHCOL },
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
 static char const *const level_names[2] = { "Student", "Advanced" };
@@ -1057,6 +1063,16 @@ static void cg_rows_build(int item)
     for(int i = 0; i < cg_n; i++) if(cg_lit(i) && cg_rows[i]->item == item) cg_sel = i;
 }
 
+/* V103POWER: Start in CG100+ can't work on this calculator: says why and what to do
+   (true), over behind; false when it can */
+bool sys_start_no(void (*behind)(void))
+{
+    int why = oshook_start_no();
+    if(why == 1) popup_message("This OS can't start CG100+:", "flash it with Casio Unlocked", behind);
+    else if(why == 2) popup_message("This loader can't start CG100+:", "Add apps with Casio Unlocked", behind);
+    return why != 0;
+}
+
 /* item: the setting to light first (SI_*, CG_FULL; anything else: Level) */
 static os_next_t cg_page(int item)
 {
@@ -1080,11 +1096,14 @@ static os_next_t cg_page(int item)
         if(r->kind == CK_THEME) { if(!theme_page()) return GO_HOME; continue; }
         if(r->kind == CK_FULL || r->kind == CK_TOG) {
             if(k == K_RIGHT) continue;                       /* (a switch: OK, as Full Screen's was) */
+            if(r->kind == CK_TOG && r->item == SI_BOOTSTART && set_v[SI_BOOTSTART] != 1 && sys_start_no(draw_cg))
+                continue;                                    /* V103POWER: it stays Off */
             if(r->kind == CK_FULL) os_full_screen = !os_full_screen;
             else set_v[r->item] = set_v[r->item] != 1;
             calc_save_settings();
             if(r->item == SI_BOOTSTART) settings_files_later();   /* V1HOOKS: and the start hook's entry (V101FIX: written later) */
             if(r->item == SI_LOWER) settings_apply();
+            if(r->item == SI_GRAPHCOL) theme_graph_colours();     /* V110FILES */
             continue;
         }
         if(r->item == SI_OFFANIM) {         /* V1PWR */

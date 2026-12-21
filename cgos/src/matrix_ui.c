@@ -438,6 +438,39 @@ static bool set_dimension(int slot, void (*behind)(void))
     return true;
 }
 
+//--- V110DAILY: Undo / Redo in the window (undo.c): the variable's entries, exact where known, and the cursor
+
+#include "undo.h"
+typedef struct { int slot, r, c, rows, cols; } mat_snap_t;
+static void *mat_snap(int *size)
+{
+    mat_snap_t h = { shown->slot, shown->r, shown->c, 0, 0 };
+    if(!mat_var_dim(h.slot, &h.rows, &h.cols)) h.rows = h.cols = 0;
+    int n = h.rows * h.cols;
+    uint8_t *d = malloc(sizeof h + n * sizeof(value_t));
+    if(!d) return NULL;
+    memcpy(d, &h, sizeof h);
+    value_t *v = (value_t *)(d + sizeof h);
+    for(int i = 0; i < n; i++) v[i] = mat_var_get(h.slot, i / h.cols, i % h.cols);
+    *size = sizeof h + n * sizeof(value_t);
+    return d;
+}
+static void mat_put(void const *d, int size)
+{
+    mat_snap_t h;
+    memcpy(&h, d, sizeof h);
+    (void)size;
+    mat_begin();
+    ev_mat_t *m = h.rows ? mat_new(h.rows, h.cols) : NULL;
+    if(m) {
+        memcpy(m->v, (uint8_t const *)d + sizeof h, h.rows * h.cols * sizeof(value_t));
+        mat_var_store(h.slot, m);
+    }
+    mat_begin();
+    if(shown && shown->slot == h.slot) { shown->r = h.r; shown->c = h.c; }
+}
+static undo_grid_t const mat_undo = { mat_snap, mat_put, 0 };
+
 //--- Row and column operations ----------------------------------------------------
 
 /* The variable with row (or column) at inserted (add true) or deleted */
@@ -448,6 +481,7 @@ static void change_lines(win_t *w, bool row, int at, bool add)
     if(!add && (row ? rows : cols) == 1) return;
     int nr = rows + (row ? (add ? 1 : -1) : 0), nc = cols + (row ? 0 : (add ? 1 : -1));
     if(w->slot >= 27 && nr != 1 && nc != 1) { popup_message("Dimension ERROR", NULL, window_behind); return; }
+    undo_grid_save(&mat_undo);          /* V110DAILY */
     mat_begin();
     ev_mat_t *m = mat_new(nr, nc);
     if(!m) { popup_message("Memory ERROR", NULL, window_behind); return; }
@@ -483,6 +517,7 @@ static void row_operation(win_t *w, int op)
     else { k = v[0]; m = (int)v[1].d; n = (int)v[2].d; }
     if(m > rows || n > rows) { popup_message("Argument ERROR", NULL, window_behind); return; }
     m--; n--;
+    undo_grid_save(&mat_undo);          /* V110DAILY */
     for(int j = 0; j < cols; j++) {
         value_t a = mat_var_get(w->slot, m, j), b = mat_var_get(w->slot, n, j);
         if(op == 0) { mat_var_put(w->slot, m, j, b); mat_var_put(w->slot, n, j, a); }
@@ -525,6 +560,7 @@ static void commit(win_t *w)
         int rc = typed_value(w->entry, &v);
         if(!rc && v.im) rc = EV_NONREAL;
         if(rc) { popup_message(ev_message(rc), NULL, window_behind); return; }
+        undo_grid_save(&mat_undo);      /* V110DAILY */
         mat_var_put(w->slot, w->r, w->c, v);
     }
     end_entry(w);
@@ -709,6 +745,7 @@ static bool window_run(int slot, value_t const *ans)
         }
         else if(slot < 0) continue;
         else if(k == K_TOOLS) { if(tools(&w)) { home = true; break; } }
+        else if(k == K_UNDO || k == K_REDO) undo_grid(&mat_undo, k);        /* V110DAILY */
         else if(k != K_EXE && k != K_AC && k != K_DEL && k != K_FORMAT && k != K_SETTINGS
                 && k != K_VARIABLE && k != K_CATALOG) {
             start_entry(&w, false);

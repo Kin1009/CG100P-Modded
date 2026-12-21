@@ -2344,6 +2344,7 @@ static void open_scales(void)
 
 /* Zoom (items as listed): 0 Auto, 1 Box, 2 In, 3 Out, 4 Square, 5 Integer,
    6 Round, 7 Original, 8 In/Out Factors, 9 Previous */
+bool (*gt_auto_range)(double *lim);      /* V110CONIC: Zoom Auto's xmin, xmax, ymin, ymax from an app's own curve */
 void gt_zoom(int z)
 {
     double cx = (gt_xmin + gt_xmax) / 2, cy = (gt_ymin + gt_ymax) / 2;
@@ -2361,6 +2362,16 @@ void gt_zoom(int z)
         double px, py;
         if(!pick_center(z == 2 ? "IN" : z == 3 ? "OUT" : "INTEGER", &px, &py)) return;
         cx = px; cy = py;
+    }
+    if(z == 0 && gt_auto_range) {
+        double w[4] = { gt_xmin, gt_xmax, gt_ymin, gt_ymax };
+        if(!gt_auto_range(w)) return;
+        zoomed = true;
+        push_window();
+        gt_xmin = w[0]; gt_xmax = w[1]; gt_ymin = w[2]; gt_ymax = w[3];
+        gt_xscl = auto_scale(gt_xmin, gt_xmax);
+        gt_yscl = auto_scale(gt_ymin, gt_ymax);
+        return;
     }
     if(z == 0) {
         /* the x range stays; y runs exactly from the lowest value to the highest */
@@ -2438,10 +2449,13 @@ void gt_graph_key(int k)
        is held, the further each step goes: 36 dots (Casio's) for the first second, 72 in
        the next, then 144: across the screen in about half a second, then twice and four
        times that, so any part of a graph is a couple of seconds away. A tap is still
-       Casio's 36. (Steps stay whole multiples of 36: the sample columns line up.) */
+       Casio's 36. (Steps stay whole multiples of 36: the sample columns line up.) V110DAILY: 108 between
+       72 and 144 (past 1.5 s), and the repeats themselves speed up evenly after 1.5 s (lib/cg.h's
+       key_repeat_gap), so the pan gathers speed without a jump. */
     int held = key_held_ms(), step = 36;
     bool arrow = k == K_RIGHT || k == K_LEFT || k == K_UP || k == K_DOWN;
-    if(arrow && os_extras) step = held >= GT_PAN_FAST_MS ? 144 : held >= GT_PAN_MID_MS ? 72 : 36;
+    if(arrow && os_extras)
+        step = held >= GT_PAN_FAST_MS ? 144 : held > GT_PAN_MID2_MS ? 108 : held >= GT_PAN_MID_MS ? 72 : 36;
     gt_pan_quick = arrow && held > 0;
     int dx = k == K_RIGHT ? step : k == K_LEFT ? -step : 0, dy = k == K_UP ? step : k == K_DOWN ? -step : 0;
     /* (V1APPS3, measured: the half window moves as far as the whole one would, 36 of its 378 dots) */

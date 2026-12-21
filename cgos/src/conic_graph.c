@@ -25,6 +25,7 @@
 #include "settings.h"
 #include "osfont.h"
 #include "theme.h"
+#include "math2d.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -54,6 +55,7 @@ static void put_window(double const *w)
 }
 
 static void draw_extra(void);
+static bool auto_range(double *w);
 static void draw_tabs(void) { conic_tabs(3); }
 
 #define NKEEP 8
@@ -81,6 +83,7 @@ void conic_graph_enter(void)
     gt_nfn = 0; gt_nmark = 0;
     for(int i = 0; i < nmk; i++) gt_keep_mark(mk_x[i], mk_y[i]);
     gt_extra_draw = draw_extra;
+    gt_auto_range = auto_range;
     gt_tabs_draw = draw_tabs;
     gt_status_draw = conic_status;
     whole_keep = popup_whole_frame;
@@ -95,6 +98,7 @@ void conic_graph_leave(void)
     gt_set = set_keep; gt_show_vwin = vwin_keep; gt_derivative = deriv_keep;
     gt_nfn = nfn_keep; gt_nmark = 0; (void)nmark_keep;
     gt_extra_draw = NULL;
+    gt_auto_range = NULL;
     gt_tabs_draw = NULL;
     gt_status_draw = NULL;
     gt_graph_full = false;
@@ -211,7 +215,7 @@ static bool polar_r(int f, double const *c, double t, double *r)
 //--- drawing --------------------------------------------------------------------------------
 
 static int row_of(double ry) { return ry < -2000 ? -2000 : ry > 2000 ? 2000 : (int)floor(ry + 0.5 - 1e-7); }
-static int col_of(double cx) { return cx < -2000 ? -2000 : cx > 2000 ? 2000 : (int)floor(cx + 0.5 - 1e-7); }
+static int col_of(double cx) { return cx < -2000 ? -2000 : cx > 2000 ? 2000 : (int)floor(cx + 0.5 + 1e-7); }     /* (measured: a half goes right) */
 static double frow(double y) { return GY1 - (y - gt_ymin) / (gt_ymax - gt_ymin) * (GY1 - GY0); }
 static double fcol(double x) { return GX0 + (x - gt_xmin) / (gt_xmax - gt_xmin) * (GX1 - GX0); }
 
@@ -254,11 +258,11 @@ static int draw_way(int f)
 static int branches(int f) { return f == 7 || f == 8 ? 2 : 1; }
 
 /* the point at T (DR_T, DR_PARAM: radians or the angle unit as T is) */
-static bool t_point(int f, geo_t const *g, double const *c, double t, double *x, double *y)
+static bool t_point_raw(int f, geo_t const *g, double const *c, double t, double *x, double *y)
 {
     double tr = to_rad(t);
     switch(f) {
-    case 4: case 5: case 26: *x = g->h + g->r * cos(tr); *y = g->k + g->r * sin(tr); return true;
+    case 4: case 5: case 15: case 26: *x = g->h + g->r * cos(tr); *y = g->k + g->r * sin(tr); return true;
     case 6: case 27: *x = g->h + c[0] * cos(tr); *y = g->k + c[1] * sin(tr); return true;
     case 24: *x = c[1] + c[0] * t * t; *y = c[2] + t; return true;
     case 25: *x = c[1] + t; *y = c[2] + c[0] * t * t; return true;
@@ -274,6 +278,15 @@ static bool t_point(int f, geo_t const *g, double const *c, double t, double *x,
     double r;
     if(!polar_r(f, c, tr, &r)) return false;
     *x = r * cos(tr); *y = r * sin(tr);
+    return true;
+}
+/* ... with sin π = 0, as Casio's decimals have it */
+static bool t_point(int f, geo_t const *g, double const *c, double t, double *x, double *y)
+{
+    if(!t_point_raw(f, g, c, t, x, y)) return false;
+    double big = fabs(g->h) + fabs(g->k) + fabs(g->r) + fabs(g->A) + fabs(g->B);
+    if(fabs(*x) < 1e-13 * (big + 1)) *x = 0;
+    if(fabs(*y) < 1e-13 * (big + 1)) *y = 0;
     return true;
 }
 /* the sign that breaks a curve: a polar form's denominator, a secant's cosine */
@@ -343,9 +356,46 @@ static void curve(int f, double const *c, uint16_t col, int style)
         if(!t_point(f, &g, c, t, &x, &y)) { have = false; continue; }
         int cx = col_of(fcol(x)), cy = row_of(frow(y));
         if(have && sd == side) seg(px, py, cx, cy);
-        else if(!have || sd != side) gt_dot3(cx, cy, col);
+        else if(!have || sd != side) { if(style == GT_THIN) gt_plot(cx, cy, col); else gt_dot3(cx, cy, col); }
         px = cx; py = cy; have = true; side = sd;
     }
+}
+
+/* Zoom Auto (measured): a y= form keeps the x range and takes the curve's y range over it, an X= form
+   the other way round, the rest the box their T,θ points fill */
+static void grow(double v, double *lo, double *hi)
+{
+    if(!(fabs(v) < 1e50)) return;
+    if(v < *lo) *lo = v;
+    if(v > *hi) *hi = v;
+}
+static bool auto_range(double *w)
+{
+    int f = conic_form, way = draw_way(f);
+    double const *c = conic_co[f];
+    geo_t g = geo_of(f, c);
+    double x0 = 1e300, x1 = -1e300, y0 = 1e300, y1 = -1e300, x, y;
+    if(!conic_valid(f)) return false;
+    if(way == DR_Y) {
+        x0 = w[0]; x1 = w[1];
+        for(int s = 0; s < branches(f); s++)
+            for(int i = GX0; i <= GX1; i++) { y_of(&g, s, gt_col_x(i), &y); grow(y, &y0, &y1); }
+    }
+    else if(way == DR_X) {
+        y0 = w[2]; y1 = w[3];
+        for(int s = 0; s < branches(f); s++)
+            for(int i = GY0; i <= GY1; i++) { x_of(&g, s, gt_row_y(i), &x); grow(x, &x0, &x1); }
+    }
+    else {
+        double lo, hi, pitch;
+        t_range(f, &lo, &hi, &pitch);
+        if(!(pitch > 0)) return false;
+        for(int k = 0; k <= 2000 && lo + k * pitch <= hi + 1e-9 * pitch; k++)
+            if(t_point(f, &g, c, lo + k * pitch, &x, &y)) { grow(x, &x0, &x1); grow(y, &y0, &y1); }
+    }
+    if(!(x0 < x1) || !(y0 < y1)) return false;
+    w[0] = x0; w[1] = x1; w[2] = y0; w[3] = y1;
+    return true;
 }
 
 /* the lines Graph Solve leaves (Directrix, Axis of Symmetry, Asymptotes): through (x, y) with
@@ -361,39 +411,132 @@ static void line_draw(kline_t const *l, uint16_t c)
     if(l->vert) { int x = col_of(fcol(l->x)); gt_curve_line(x, PY0, x, PY1, c); return; }
     double x0 = gt_col_x(PX0), x1 = gt_col_x(PX1);
     int r0 = row_of(frow(l->y + l->m * (x0 - l->x))), r1 = row_of(frow(l->y + l->m * (x1 - l->x)));
-    gt_curve_line(PX0, r0, PX1, r1, c);
+    if(l->m < 0 && r1 - r0 < PX1 - PX0) gt_curve_line(PX1, r1, PX0, r0, c);       /* (measured) */
+    else gt_curve_line(PX0, r0, PX1, r1, c);
 }
+
+/* Where a Graph Solve point's coordinates go, and a kept point's: right and above, left and above, right
+   and below, left and below or left beside, whichever covers the fewest pixels of the graph drawn so far, without the
+   kept points (measured: 47 points in the emulator; a kept point's label on the left counts one column
+   more). In draw_extra: the curves and lines are there, the guides, points and labels not yet */
+static void label_place(int cx, int cy, int w, bool kept, int *tx, int *ty)
+{
+    int least = 1 << 30;
+    static char const ord[] = "aAbBC";       /* above, below, beside; capitals: at the left */
+    for(int i = 0; ord[i]; i++) {
+        char o = ord[i];
+        bool l = o < 'a';
+        o |= 32;
+        int x = l ? cx - 8 - w : cx + 8, y = o == 'a' ? cy - 11 : o == 'b' ? cy + 2 : cy - 5, n = 0;
+        if(x + w > PX1 + 1) continue;
+        int c0 = l ? x : x - 1, c1 = c0 + w + (l && kept ? 2 : 0);
+        for(int r = y; r < y + 10; r++)
+            for(int c = c0; c < c1; c++)
+                if(c >= PX0 && c <= PX1 && r >= PY0 && r <= PY1) n += gint_vram[DWIDTH * (FR_Y + r) + FR_X + c] != OS_WHITE;
+        if(o == 'c' && gt_sx(0) < x) n += w * 2 / 3;   /* (its own dotted line to the axis runs through it) */
+        if(n < least) { least = n; *tx = x; *ty = y; }
+    }
+}
+static void point_text(double x, double y, char *out, int size);
+static bool shown;                 /* Graph Solve's point has its coordinates: (shown_px, shown_py), placed at (lab_x, lab_y) */
+static double shown_px, shown_py;
+static int lab_x, lab_y;
+
+static void conic_marks_clear(void) { nmk = nkl = 0; if(depth) gt_nmark = 0; }
 
 static void draw_extra(void)
 {
+    static double at[4];
+    if(at[0] != gt_xmin || at[1] != gt_xmax || at[2] != gt_ymin || at[3] != gt_ymax) {
+        if(at[0] != at[1]) conic_marks_clear();     /* (measured: a pan or zoom takes them away) */
+        at[0] = gt_xmin; at[1] = gt_xmax; at[2] = gt_ymin; at[3] = gt_ymax;
+    }
     int f = conic_form;
     if(modify_on && modify_prev) curve(f, modify_old, popup_colours[gt_set.plot % POPUP_COLOURS], GT_THIN);
     if(conic_valid(f)) curve(f, conic_co[f], popup_colours[conic_colour % POPUP_COLOURS], GT_NORMAL);
     for(int i = 0; i < nkl; i++) line_draw(&kl[i], popup_colours[gt_set.plot % POPUP_COLOURS]);
+    char t[40];
+    for(int i = 0; i < gt_nmark; i++) {
+        int cx = gt_sx(gt_mark_x[i]), cy = gt_sy(gt_mark_y[i]), x = 0, y = 0;
+        point_text(gt_mark_x[i], gt_mark_y[i], t, sizeof t);
+        label_place(cx, cy, os_text_width(OSF_SMALL, t), true, &x, &y);
+        gt_mark_left[i] = x < cx;
+        gt_mark_dy[i] = (int8_t)(y - cy);
+    }
+    if(shown) {
+        point_text(shown_px, shown_py, t, sizeof t);
+        label_place(gt_sx(shown_px), gt_sy(shown_py), os_text_width(OSF_SMALL, t), false, &lab_x, &lab_y);
+    }
 }
 
 void conic_graph_reset(void)
 {
-    nmk = nkl = 0;
-    if(depth) gt_nmark = 0;
+    conic_marks_clear();
     gt_sketch_clear();
 }
 
 //--- labels and readouts --------------------------------------------------------------------
 
 /* the form as the OS writes it at the top left, in blue (measured: the list's text, moved) */
+/* A value in the bottom readouts (measured, Norm1): under 0.01 or from 10^10 as 6.27905195E-4 (nine
+   digits, cut, a small E), else ten digits, cut to 12 characters (θ=0.062831853 for π/50) */
+static void num_text(double v, char *out, int size)
+{
+    char t[32];
+    if(v != 0 && isfinite(v) && (fabs(v) < 0.01 || fabs(v) >= 1e10)) {
+        int e = (int)floor(log10(fabs(v)) + 1e-12);
+        char m[24];
+        ev_num_text(v / pow(10, e), 10, (char)0x87, m, sizeof m);
+        int max = m[0] == (char)0x87 ? 11 : 10, n = (int)strlen(m);
+        if(n > max) { n = max; while(n > 0 && m[n - 1] == '0') n--; m[n] = 0; }
+        snprintf(t, sizeof t, "%s\x0f%s%d", m, e < 0 ? "\x87" : "", e < 0 ? -e : e);
+    }
+    else {
+        ev_num_text(v, 10, (char)0x87, t, sizeof t);
+        int max = t[0] == (char)0x87 ? 13 : 12, n = (int)strlen(t);
+        if(n > max && strchr(t, '.')) { n = max; while(n > 0 && t[n - 1] == '0') n--; t[n] = 0; }
+    }
+    snprintf(out, size, "%s", t);
+}
+/* ... and beside a point: six characters, the exponent among them ("7.8E-3", "-1E-3") */
+static void cell_text(double v, char *out, int size)
+{
+    char t[32], ex[12] = "";
+    num_text(v, t, sizeof t);
+    char *e = strchr(t, 0x0f);
+    if(e) { snprintf(ex, sizeof ex, "%s", e); *e = 0; }
+    int n = (int)strlen(t), max = 6 - (int)strlen(ex);
+    if(strchr(t, '.')) {
+        int dot = (int)(strchr(t, '.') - t);
+        if(n > max && dot <= max) n = max;
+        while(n > dot + 1 && t[n - 1] == '0') n--;
+        if(n > 0 && t[n - 1] == '.') n--;
+        t[n] = 0;
+    }
+    snprintf(out, size, "%s%s", t, ex);
+}
+static void point_text(double x, double y, char *out, int size)
+{
+    char a[24], b[24];
+    cell_text(x, a, sizeof a);
+    cell_text(y, b, sizeof b);
+    snprintf(out, size, "(%s,%s)", a, b);
+}
+
+/* the form at the top left, with the readouts' white shadow (measured: its letters, not a fraction's line) */
 static void formula_label(void)
 {
     if(!gt_set.showeq) return;
-    int f = conic_form;
-    if(conic_label_of[f] != 255) conic_mask(conic_label_of[f], 0, 0, BLUE);
-    else conic_mask(conic_text_of[f], -15, 12, BLUE);
+    int m = conic_label_of[conic_form], dx = 0, dy = 0;
+    if(m == 255) { m = conic_text_of[conic_form]; dx = -15; dy = 12; }
+    conic_mask_shadow(m, dx, dy);
+    conic_mask(m, dx, dy, BLUE);
 }
 
 static void readout(int x, int y, char const *head, double v)
 {
     char t[48], a[24];
-    ev_num_text(v, 10, (char)0x87, a, sizeof a);
+    num_text(v, a, sizeof a);
     snprintf(t, sizeof t, "%s=%s", head, a);
     gt_readout(x, y, OS_BLACK, t);
 }
@@ -416,12 +559,19 @@ static void polar_readouts(double x, double y, bool raw, double rr, double tt)
     readout(at_mid_x(192), at_bottom(198), THETA, ang_unit(t));
 }
 
+static void keep_mark(double x, double y)
+{
+    if(nmk < NKEEP) { mk_x[nmk] = x; mk_y[nmk] = y; nmk++; }
+    gt_keep_mark(x, y);
+}
+
 static void coords_beside(double x, double y)
 {
     char t[40];
-    gt_coord_text(x, y, t, sizeof t);
+    point_text(x, y, t, sizeof t);
     int cx = gt_sx(x), cy = gt_sy(y);
-    gt_graph_label(gt_beside(cx, 9, os_text_width(OSF_SMALL, t)), cy + 2, t);
+    int w = os_text_width(OSF_SMALL, t);
+    gt_graph_label(gt_beside(cx, 9, w), cy + 2, t);          /* (measured: always at the right, cut off at the edge) */
 }
 
 static void name_right(char const *what)
@@ -457,7 +607,7 @@ static void trace(void)
         else if(way == DR_X) { y = gt_row_y(row); x_of(&g, s, y, &x); }
         else ok = t_point(f, &g, c, t, &x, &y);
         if(ok && !(fabs(x) < 1e15 && fabs(y) < 1e15)) ok = false;
-        gt_guide_on = ok; gt_guide_x = x; gt_guide_y = y;
+        gt_guide_on = ok && ((gt_sy(y) >= PY0 && gt_sy(y) <= PY1) || (gt_sx(x) >= PX0 && gt_sx(x) <= PX1)); gt_guide_x = x; gt_guide_y = y;
         gt_draw_bare();
         gt_guide_on = false;
         os_status(&img_gt_status_trace);
@@ -469,7 +619,8 @@ static void trace(void)
             if(gt_set.coord) coords_beside(x, y);
         }
         if(gt_set.coord) {
-            if(way == DR_POLAR) {
+            if(f == 15) polar_readouts(x, y, false, 0, 0);     /* (measured: its point goes round the circle's own centre) */
+            else if(way == DR_POLAR) {
                 double r;
                 if(polar_r(f, c, to_rad(t), &r)) readout(0, at_bottom(198), "r", r);
                 else readout_err(0, at_bottom(198), "r");
@@ -483,8 +634,9 @@ static void trace(void)
         }
         dupdate();
         int key = key_wait();
-        if(key == K_BACK || key == K_AC || key == K_EXE) break;
+        if(key == K_BACK || key == K_AC) break;
         if(key == K_HOME) { conic_go_home = true; break; }
+        if((key == K_OK || key == K_EXE) && ok) { keep_mark(x, y); continue; }     /* (measured: a red point that stays) */
         int d = key == K_RIGHT ? 1 : key == K_LEFT ? -1 : 0;
         if(way == DR_Y) col += 3 * d;
         else if(way == DR_X) row -= 3 * d;
@@ -606,12 +758,6 @@ static void keep_line(kline_t l)
     if(nkl < NKEEP) kl[nkl++] = l;
 }
 
-static void keep_mark(double x, double y)
-{
-    if(nmk < NKEEP) { mk_x[nmk] = x; mk_y[nmk] = y; nmk++; }
-    gt_keep_mark(x, y);
-}
-
 /* the polar forms' Directrix as the OS writes it (measured) */
 static char const *const polar_dir[4] = { "R" CH_MUL "cos (" THETA "-" CH_PI ")=P", "R" CH_MUL "cos " THETA "=P",
     "R" CH_MUL "cos (" THETA "-(3" CH_PI ")\xBB" "2)=P", "R" CH_MUL "cos (" THETA "-" CH_PI "\xBB" "2)=P" };
@@ -631,7 +777,7 @@ static void gsolve(int item)
     gpt_t pt[NPT];
     int n = 0;
     char text[48] = "";
-    double fx = 0, fy = 0;
+    double fx = 0;
     switch(item) {
     case GS_FOCUS:
         if(g.pf >= 0) {
@@ -682,25 +828,25 @@ static void gsolve(int item)
         double at = g.horiz ? g.h - p : g.k - p;
         keep_line((kline_t){ at, at, 0, g.horiz });
         if(g.pf >= 0 && !os_extras) snprintf(text, sizeof text, "%s", polar_dir[g.pf]);
-        else { char a[24]; ev_num_text(at, 10, (char)0x87, a, sizeof a); snprintf(text, sizeof text, "%s=%s", g.horiz ? "X" : "Y", a); }
+        else { char a[24]; num_text(at, a, sizeof a); snprintf(text, sizeof text, "%s=%s", g.horiz ? "X" : "Y", a); }
         break;
     }
     case GS_SYMMETRY: {
         double at = g.horiz ? g.k : g.h;
         keep_line((kline_t){ at, at, 0, !g.horiz });
         char a[24];
-        ev_num_text(at, 10, (char)0x87, a, sizeof a);
+        num_text(at, a, sizeof a);
         snprintf(text, sizeof text, "%s=%s", g.horiz ? "Y" : "X", a);
         break;
     }
-    case GS_LATUS: fx = fabs(1 / g.a); { char a[24]; ev_num_text(fx, 10, (char)0x87, a, sizeof a); snprintf(text, sizeof text, "L=%s", a); } break;
-    case GS_RADIUS: { char a[24]; ev_num_text(g.r, 10, (char)0x87, a, sizeof a); snprintf(text, sizeof text, "r=%s", a); } break;
+    case GS_LATUS: fx = fabs(1 / g.a); { char a[24]; num_text(fx, a, sizeof a); snprintf(text, sizeof text, "L=%s", a); } break;
+    case GS_RADIUS: { char a[24]; num_text(g.r, a, sizeof a); snprintf(text, sizeof text, "r=%s", a); } break;
     case GS_ECC: {
         double e = g.pf >= 0 ? g.E : g.kind == CK_PARABOLA ? 1 : g.kind == CK_ELLIPSE
             ? sqrt(1 - pow(fmin(g.A, g.B) / fmax(g.A, g.B), 2))
             : (g.vert ? sqrt(1 + g.A * g.A / (g.B * g.B)) : sqrt(1 + g.B * g.B / (g.A * g.A)));
         char a[24];
-        ev_num_text(e, 10, (char)0x87, a, sizeof a);
+        num_text(e, a, sizeof a);
         snprintf(text, sizeof text, "e=%s", a);
         break;
     }
@@ -711,11 +857,10 @@ static void gsolve(int item)
         char a[24];
         if(g.pf >= 0 && !os_extras) short_num(g.vert ? atan(m) : atan(m), a, sizeof a);    /* (measured: the angle) */
         else short_num(m, a, sizeof a);
-        snprintf(text, sizeof text, "SLOPE=\xE6\xB2%s", a);
+        snprintf(text, sizeof text, "SLOPE=\xE5\xBE%s", a);
         break;
     }
     }
-    (void)fy;
     bool point = !text[0];
     if(point && n == 0) { not_found(); return; }
     int cur = 0;
@@ -723,21 +868,21 @@ static void gsolve(int item)
     while(1) {
         gpt_t const *p = &pt[cur];
         gt_guide_on = point; gt_guide_x = p->x; gt_guide_y = p->y;
+        shown = point && coords && gt_set.coord; shown_px = p->x; shown_py = p->y;
         gt_draw_bare();
         gt_guide_on = false;
         if(point) os_status(&img_gt_status_trace);
         formula_label();
         name_right(gs_name[item]);
+        bool lab = shown;
+        shown = false;                /* (a popup's frame behind is without it) */
         if(point) {
             int cx = gt_sx(p->x), cy = gt_sy(p->y);
             gt_pointer(cx, cy, PINK);
-            if(coords && gt_set.coord) {
+            if(lab) {
                 char t[40];
-                gt_coord_text(p->x, p->y, t, sizeof t);
-                int w = os_text_width(OSF_SMALL, t), tx = cx + 8, ty = cy - 11;
-                if(tx + w > PX1 + 1 || (gt_sy(0) >= ty - 3 && gt_sy(0) < ty + 10)) { tx = cx - 8 - w; ty = cy + 2; }
-                gt_graph_label(gt_fit_x(tx, w), ty, t);
-                gt_pointer(cx, cy, PINK);
+                point_text(p->x, p->y, t, sizeof t);
+                gt_graph_label(gt_fit_x(lab_x, os_text_width(OSF_SMALL, t)), lab_y, t);
             }
             if(g.polar) polar_readouts(p->x, p->y, p->raw, p->r, p->t);
             else { readout(0, at_bottom(198), "X", p->x); readout(at_mid_x(192), at_bottom(198), "Y", p->y); }
@@ -748,7 +893,7 @@ static void gsolve(int item)
         if(k == K_HOME) { conic_go_home = true; break; }
         if(k == K_BACK || k == K_AC) { if(point && coords) keep_mark(p->x, p->y); break; }
         if(!point) continue;
-        if(k == K_OK) coords = true;
+        if(k == K_OK || k == K_EXE) coords = true;
         if(k == K_RIGHT && n > 1) { cur = (cur + 1) % n; coords = false; }
         if(k == K_LEFT && n > 1) { cur = (cur + n - 1) % n; coords = false; }
     }
@@ -758,6 +903,23 @@ static void gsolve(int item)
 
 static int mod_sel;
 static double mod_step = 1;
+/* the value's box: empty, OK does nothing (measured); BACK leaves the value as it was */
+static void modify_screen(void);
+static bool ask_value(char const *label, double *v, int first)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    bool ok;
+    while((ok = popup_input(label, e, modify_screen, first))) {
+        first = -1;
+        if(m2_empty(e)) continue;
+        char a[160];
+        m2_to_ascii(e, a, sizeof a);
+        if(ev_value(a, v)) break;
+        popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, modify_screen);
+    }
+    m2_free(e);
+    return ok;
+}
 static void modify_screen(void)
 {
     static uint8_t const mark[7] = { 2, 4, 6, 7, 6, 4, 2 };
@@ -770,7 +932,7 @@ static void modify_screen(void)
         int y = at_bottom(199 - 15 * (nr - i));
         char t[40], a[24];
         double v = i < nr ? conic_co[f][i] : mod_step;
-        ev_num_text(v, 10, (char)0x87, a, sizeof a);
+        num_text(v, a, sizeof a);
         uint16_t col = i == mod_sel ? PINK : i == nr ? BLUE : OS_BLACK;
         if(i < nr) {
             snprintf(t, sizeof t, "%c", conic_forms[f].co[i]);
@@ -783,8 +945,9 @@ static void modify_screen(void)
             gt_readout(10, y, col, t);
         }
         if(i == mod_sel)
-            for(int r = 0; r < 7; r++)
-                for(int b = 0; b < mark[r]; b++) gt_plot(2 + b, y + 4 + r, PINK);
+            for(int d = 1; d >= 0; d--)           /* (measured: a white shadow, then the arrow) */
+                for(int r = 0; r < 7; r++)
+                    for(int b = 0; b < mark[r]; b++) gt_plot(2 + b + d, y + 4 + r + d, d ? OS_WHITE : PINK);
     }
     gt_readout(at_right(379) - os_text_width(OSF_MENU, "MODIFY"), at_bottom(174), OS_BLACK, "MODIFY");
 }
@@ -794,6 +957,7 @@ static void modify(void)
     int f = conic_form, nr = conic_forms[f].n;
     mod_sel = f >= 9 && f <= 12 ? 1 : 0;
     modify_on = true;
+    conic_marks_clear();                /* (measured: the kept points and lines go) */
     key_wait_release();
     while(!conic_go_home) {
         modify_screen();
@@ -813,14 +977,20 @@ static void modify(void)
             char lab[12];
             if(step_row) snprintf(lab, sizeof lab, "Step:");
             else snprintf(lab, sizeof lab, "%c:", conic_forms[f].co[mod_sel]);
-            if(!gt_ask_number(lab, &v, k == K_EXE || k == K_OK ? -1 : k, modify_screen)) continue;
+            if(!ask_value(lab, &v, k == K_EXE || k == K_OK ? -1 : k)) continue;
         }
-        if(v == was) continue;
         if(step_row) { mod_step = v; continue; }
-        memcpy(modify_old, conic_co[f], sizeof modify_old);
+        if(v == was) { modify_prev = false; continue; }
+        double old[4];
+        memcpy(old, conic_co[f], sizeof old);
+        conic_store(f, mod_sel, fabs(v) < 1e-13 ? 0 : v);
+        if(!conic_valid(f)) {                /* (measured: the value stays as it was) */
+            conic_store(f, mod_sel, was);
+            popup_message("Invalid Setting", NULL, modify_screen);
+            continue;
+        }
+        memcpy(modify_old, old, sizeof modify_old);
         modify_prev = true;
-        conic_co[f][mod_sel] = fabs(v) < 1e-13 ? 0 : v;
-        nkl = 0; nmk = 0; gt_nmark = 0;
     }
     modify_on = false;
     modify_prev = false;
@@ -861,7 +1031,7 @@ static void tools(void)
             if(s < 0) continue;
             gt_sketch(sketch_of[s]);
             gt_graph_full = true;
-            if(s == 0) { gt_nmark = 0; nmk = 0; nkl = 0; }
+            if(s == 0) conic_marks_clear();
         }
         if(t == 6) { gt_pan(); gt_graph_full = true; }
         return;

@@ -137,8 +137,33 @@ static void math_char(int x, int y, int cell, uint16_t color)
     }
 }
 
+/* V110FILES: OSF_LARGE: a maths cell's inked columns (lo, the first; the width, 0 for an empty cell) */
+static int cell_ink(int cell, int *lo)
+{
+    if(cell < 0) { *lo = 0; return 0; }
+    uint8_t const *g = OS_AT(os_rom(MATH_BASE + 72 * cell));
+    uint32_t all = 0;
+    for(int r = 0; r < 24; r++, g += 3) all |= (g[0] << 16) | (g[1] << 8) | g[2];
+    if(!all) { *lo = 0; return 0; }
+    int a = 0, b = 23;
+    while(!(all & (0x800000u >> a))) a++;
+    while(!(all & (0x800000u >> b))) b--;
+    *lo = a;
+    return b - a + 1;
+}
+
 static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int draw)
 {
+    if(font == OSF_LARGE) {
+        while(*s) {
+            int len, lo, cell = math_cell((unsigned char const *)s, &len);
+            int w = cell_ink(cell, &lo);
+            if(draw && w) math_char(x - lo, y, cell, color);
+            x += w ? w + 2 : 7;         /* (a space: as wide as the menu font's, scaled) */
+            s += len;
+        }
+        return x - 2;
+    }
     if(font == OSF_MATH) {
         while(*s) {
             int len, cell = math_cell((unsigned char const *)s, &len);
@@ -179,5 +204,5 @@ int os_text_width(osfont_t font, char const *str)
 
 int os_text_height(osfont_t font)
 {
-    return (font == OSF_MATH) ? 24 : fonts[font].rows;
+    return (font == OSF_MATH || font == OSF_LARGE) ? 24 : fonts[font].rows;
 }

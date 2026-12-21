@@ -101,7 +101,7 @@ label_of = {}
 for t, j, frames in [(0, 6, ['L0_06']), (0, 7, ['L0_07']), (0, 8, ['L0_08'])] + \
         [(1, j, ['F1_%02d_d_trace' % j, 'F1_%02d_d_trace' % (j + 7), 'F1_%02d_d_trace' % (j + 11)]) for j in range(4)] + \
         [(2, j, ['L2_%02d' % j]) for j in range(6)]:
-    add('LB%d%d' % (t, j), blue_and(frames, 0, 24, 236, 66))
+    add('LB%d%d' % (t, j), blue_and(frames, 0, 24, 236, 72))
     label_of['%d,%d' % (t, j)] = 'LB%d%d' % (t, j)
 for j in range(7, 15): label_of['1,%d' % j] = 'LB1%d' % ((j - 7) % 4)
 
