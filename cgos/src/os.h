@@ -171,6 +171,13 @@ int assets_unpack_rest(void);       /* V110CONIC: the apps' pictures, after HOME
 void theme_popup_rect(int x0, int y0, int x1, int y1);
 #define PANEL_BOX(x, y, w, h) theme_popup_rect(OS_X + (x), OS_Y + (y), OS_X + (x) + (w) - 1, OS_Y + (y) + (h) - 1)
 
+/* V110POLISH: the status bar's busy icon (busy.c): turn phase of it, drawn in VRAM; a storage call says when it
+   writes; busy_quiet: a save nobody asked for shows none */
+void busy_draw(int phase);
+bool busy_file(int what);
+void busy_start(void);
+extern bool busy_quiet;
+
 /* The 21 apps of the HOME screen, in the OS's order. */
 #define APP_COUNT 21
 extern char const *const app_names[APP_COUNT];

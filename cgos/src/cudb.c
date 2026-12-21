@@ -1004,14 +1004,7 @@ static int pic_read(void *ctx, uint32_t at, uint8_t *buf, int n)
 {
     return file_read_part(((pic_src_t *)ctx)->path, (int)at, buf, n);
 }
-extern uint32_t const psa_busy[4][22];      /* probsim_anim_data.c: the status bar's busy icon */
-static void busy_turn(pic_src_t *s)
-{
-    drect(FR_X + 354, FR_Y + 1, FR_X + 383, FR_Y + 22, OS_BLACK);
-    for(int j = 0; j < 22; j++) for(int i = 0; i < 30; i++)
-        if((psa_busy[s->phase & 3][j] >> (31 - i)) & 1) dpixel(FR_X + 354 + i, FR_Y + 1 + j, OS_WHITE);
-    dupdate();
-}
+static void busy_turn(pic_src_t *s) { busy_draw(s->phase); dupdate(); }
 static bool pic_tick(void *ctx)
 {
     pic_src_t *s = ctx;

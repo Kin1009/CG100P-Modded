@@ -219,11 +219,12 @@ static void power_off(bool autooff)
        The OS's wake sets the backlight again (its LCD init, then the user's level). */
     if(own) os_hw_dark();
     vars_resume = os_cur_app;
+    busy_quiet = true;
     vars_idle();                /* the open app's state, then the file if it changed */
     settings_flush();           /* V101FIX: a setting changed since the last pause */
     ELOG(elog_flush);           /* V101CRASH: CG100P.LOG, if an error was caught */
     if(off_quiet) vars_save_log();      /* BATLOG1: dead batteries: the log too, before the RAM may go */
-    since = false;
+    since = busy_quiet = false;
     power_off_quiet = own || off_quiet;    /* (V1PWR: Casio's is the OS's message) */
     wake_keep = keep;
     wake_shown = false;
@@ -431,9 +432,11 @@ static void pause_save(void)
 #ifndef M2_HOST
     int calls = cg_protect_info().os_calls;
 #endif
+    busy_quiet = true;          /* V110POLISH: a save of our own, in a pause: no busy icon */
     vars_idle();
     settings_flush();
     ELOG(elog_flush);           /* V101CRASH: CG100P.LOG, if an error was caught */
+    busy_quiet = false;
 #ifndef M2_HOST
     if(cg_protect_info().os_calls != calls) dupdate();
 #endif

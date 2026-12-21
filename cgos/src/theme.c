@@ -133,12 +133,6 @@ static uint16_t mix(uint16_t a, uint16_t b, int k)
     return (uint16_t)((r << 11) | (g << 5) | bl);
 }
 
-/* THEME2: a picture's colour (an icon) in the theme. Its whiteness w (the
-   least channel), blackness k (255 - the most) and colour p = 255 - w - k are
-   kept; the colour part takes the theme's icon colour of its hue family, the
-   white part the surface (white), the black part its ink (black). A grey has
-   no colour part: it lands between the two. On a dark page white is the dark
-   page and black the light ink, so fills turn dark and lines light. */
 /* HSV in integers: h 0..359, s and v 0..255 */
 static void to_hsv(int const *v, int *h, int *s, int *val)
 {
@@ -169,20 +163,21 @@ static void from_hsv(int h, int s, int v, int *o)
     o[0] = r; o[1] = g; o[2] = b;
 }
 
-/* THEME2: a picture's colour (an icon) in the theme. Its whiteness w (the
-   least channel), blackness k (255 - the most) and colour p = 255 - w - k are
-   kept; the colour part takes the theme's icon colour of its hue family, the
-   white part the surface (white), the black part its ink (black). A grey has
-   no colour part: it lands between the two. On a dark page white is the dark
-   page and black the light ink, so fills turn dark and lines light. Inside a
-   family the hue keeps its offset from the family's (up to 30 degrees: Casio's
-   navy lines and its blue stay apart). When the ink is close to the icon
-   colour, a colour's black part goes halfway to the page instead */
+/* THEME2, V110POLISH: a picture's colour (an icon) in the theme. A grey lands between the surface (white) and its ink
+   (black). A colour belongs to one of three hue families (Casio's blues and purples, its reds and oranges, its yellows
+   and greens) and takes the theme's own icon colours for it (icon_cols.h, tools/iconpal.py): on the page Casio's
+   bright blue is the family's fill, its navy the line, black the ink, by how black the colour is, and what white it
+   has (a blended edge, a pale fill) the page's; on a lit row Casio's light blue, orange and amber are the family's lit
+   colour, solid, and only what is whiter than them goes to the row's text, what is blacker to the row. (It was each
+   colour's white, black and colour parts mapped alone: a dark theme's navy lines came out half light ink and
+   the lit icons' light blue three fifths white, pale and washed out, and the picture's noise showed in both.) A hue
+   well off its family's (Casio's navy and blue are near) keeps the rest of its offset */
+#include "icon_cols.h"
 static inline int iabs(int x) { return x < 0 ? -x : x; }
-static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, uint16_t const *ic)
+static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
 {
     static int16_t const href[3] = { 215, 22, 40 };   /* Casio's blue, orange, yellow */
-    int v[3], W[3], K[3], I[3];
+    int v[3], W[3], K[3], C[3], o[3];
     rgb8(c, v);
     int r = v[0], g = v[1], b = v[2];
     int mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
@@ -190,35 +185,36 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, uint16_t co
     int p = mx - mn, w = mn, k = 255 - mx;
     rgb8(white, W); rgb8(black, K);
     if(p < 24) {            /* a grey: no hue to speak of */
-        w += p >> 1; k = 255 - w;
-        p = 0;
-        I[0] = I[1] = I[2] = 0;
+        w += p >> 1;
+        for(int i = 0; i < 3; i++) o[i] = div255(W[i] * w + K[i] * (255 - w));
+        return pack8(o[0], o[1], o[2]);
+    }
+    /* the family, from the hue: reds/oranges (hue < 32 or >= 300), yellows/greens (32..150), blues/purples (150..300) */
+    int H, S, V;
+    to_hsv(v, &H, &S, &V);
+    int f = H >= 300 || H < 32 ? 1 : H < 150 ? 2 : 0, d = H - href[f];
+    if(d > 180) d -= 360;
+    if(d < -180) d += 360;
+    d = d > 44 ? 30 : d < -44 ? -30 : d > 14 ? d - 14 : d < -14 ? d + 14 : 0;
+    uint16_t const (*ic)[3] = icon_cols[theme_cur];
+    if(lit) {
+        rgb8(ic[2][f], C);
+        w = w > 155 ? (w - 155) * 255 / 100 : 0;
+        k = k > 16 ? (k - 16) * 255 / 239 : 0;
+        if(w + k > 255) k = 255 - w;
     }
     else {
-        /* the family, from the hue: reds/oranges (hue < 32 or >= 300),
-           yellows/greens (32..150), blues/purples (150..300) */
-        int f, H, S, V;
-        to_hsv(v, &H, &S, &V);
-        f = H >= 300 || H < 32 ? 1 : H < 150 ? 2 : 0;
-        int d = H - href[f];
-        if(d > 180) d -= 360;
-        if(d < -180) d += 360;
-        if(d > 30) d = 30;
-        if(d < -30) d = -30;
-        rgb8(ic[f], I);
-        /* the black part goes to the ink, unless the ink is the icon colour
-           itself (light ink, light icons): then halfway to the page, so a
-           picture's dark shade stays apart from its bright one */
-        if(iabs(K[0] - I[0]) + iabs(K[1] - I[1]) + iabs(K[2] - I[2]) < 110)
-            for(int i = 0; i < 3; i++) K[i] = (I[i] + W[i]) >> 1;
-        if(d) {
-            int h2, s2, v2;
-            to_hsv(I, &h2, &s2, &v2);
-            from_hsv(h2 + d, s2, v2, I);
-        }
+        int A[3], N[3], t = 512 * k / (p + k);      /* (256: half black, Casio's navy) */
+        rgb8(ic[0][f], A); rgb8(ic[1][f], N);
+        for(int i = 0; i < 3; i++) C[i] = t <= 256 ? A[i] + (N[i] - A[i]) * t / 256 : N[i] + (K[i] - N[i]) * (t - 256) / 256;
+        k = 0;
     }
-    int o[3];
-    for(int i = 0; i < 3; i++) o[i] = div255(I[i] * p + W[i] * w + K[i] * k);
+    if(d) {
+        int h2, s2, v2;
+        to_hsv(C, &h2, &s2, &v2);
+        from_hsv(h2 + d, s2, v2, C);
+    }
+    for(int i = 0; i < 3; i++) o[i] = div255(C[i] * (255 - w - k) + W[i] * w + K[i] * k);
     return pack8(o[0], o[1], o[2]);
 }
 
@@ -289,8 +285,6 @@ static bool row_dim;
 static uint16_t dim_c;                  /* the palette's dim colour (theme_set) */
 static void dcache_clear(void);
 /* THEME2: worked out once per theme (theme_set) */
-static uint16_t ic_page[3];             /* the icon colours on the page */
-static uint16_t ic_sel[3];              /* ... on a lit row: pushed to its text colour until they show (3:1) */
 static uint16_t tab_bg, tab_ink;        /* the active tab: the page's colours, or in a dark theme the lit row's */
 static uint16_t blk_bg, blk_ink;        /* V103THEME: a black page (theme_black_page) and its text */
 static uint16_t bar_rule;               /* V103THEME: the bars' edge rule when a bar is the page's colour (OLED), else 0 */
@@ -383,21 +377,21 @@ uint16_t theme_map(uint16_t c, int bar)
         int k = lum8((p->sel_ink >> 11) << 3, ((p->sel_ink >> 5) & 63) << 2, (p->sel_ink & 31) << 3);
         switch(c) {
         case 0x001f: case 0xf800: case 0x07e0: case 0xf81f: case 0x07ff: case 0xffe0:
-        case 0x8410: case 0x7412: case 0x967f:
+        case 0x8410: case 0x7412:           /* (its light-blue fill, 0x967f, is a lit icon's blue: V110POLISH) */
             if(graph_cb) c = cb_of(c);      /* V110FILES: a swatch on a lit row (Colour-blind Safe) */
             return s > k ? c : scale(c, p->sel, p->sel_ink);
         }
-        return recolour(c, p->sel_ink, p->sel, ic_sel);
+        return recolour(c, p->sel_ink, p->sel, true);
     }
     if(bar == TH_ON_TAB) {
         if(c == 0xffff) return tab_bg;
         if(c == 0x0000) return tab_ink;
-        return recolour(c, tab_bg, tab_ink, ic_page);
+        return recolour(c, tab_bg, tab_ink, tab_bg == p->sel);
     }
     if(bar == TH_ON_TABDIM) {
         if(c == 0xffff) return p->bg;
         if(c == 0x0000) return p->ink;
-        return recolour(c, p->bg, p->ink, ic_page);
+        return recolour(c, p->bg, p->ink, false);
     }
     if(bar) {
         if(c == 0x0000) return p->bar;
@@ -419,7 +413,7 @@ uint16_t theme_map(uint16_t c, int bar)
     case 0x8410: case 0x7412: return p->muted;
     case 0x967f: return p->hi;
     }
-    return recolour(c, p->bg, p->ink, ic_page);
+    return recolour(c, p->bg, p->ink, false);
 }
 
 uint16_t theme_untag(uint16_t c)
@@ -505,14 +499,6 @@ void theme_set(int t)
     { fbx_t const *e = &fbx[palettes[theme_cur].extras]; fb_heart_c = C8(e->heart); fb_cursor_c = C8(e->cursor); }
     theme_dirty(0, DHEIGHT - 1);
     palette_t const *p = &palettes[theme_cur];
-    ic_page[0] = p->ic1; ic_page[1] = p->ic2; ic_page[2] = p->ic3;
-    /* on a lit row an icon colour must show on the row (3:1): it is pushed
-       towards the row's text colour until it does */
-    for(int i = 0; i < 3; i++) {
-        uint16_t c = ic_page[i];
-        for(int k = 1; k <= 8 && !contrast_at_least(c, p->sel, 30); k++) c = mix(p->sel_ink, ic_page[i], k);
-        ic_sel[i] = c;
-    }
     /* the active tab is Casio's page-coloured one; in a dark theme the page is
        hardly apart from the bar, so the tab is lit (the lit row's colours) */
     bool dark = rlum(p->bg) < rlum(p->ink);
@@ -576,6 +562,7 @@ static int bar0_y1 = -1, bar1_y0 = 1 << 20, bar1_y1 = -1;
 static int tab_x0 = -1, tab_x1 = -1;
 #define TAB_ROWS 32
 static int16_t tab_l[TAB_ROWS], tab_r[TAB_ROWS];
+static bool tab_kept;                   /* V110POLISH: ... found before the popup's dots went over them (theme_popup_dim) */
 static bool dimmed;                     /* V103THEME: a popup is up (the frame's bottom row has its dots) */
 
 bool theme_tab_at(int x, int y)
@@ -594,6 +581,9 @@ static bool mostly_black(int y0, int y1)
     }
     return 2 * black >= all;
 }
+
+/* V110POLISH: the screen has the status bar */
+bool theme_status_bar(void) { return mostly_black(FR_Y, FR_Y + 22); }
 
 static bool in_pop(int x, int y);
 /* V110FIXES: the same under a popup's dots: by the pixels between the dots, outside its panel (the test above saw
@@ -763,16 +753,17 @@ void theme_sel_drop(void)
    half of it is */
 static inline bool dark_px(uint16_t c) { return c == 0x0000 || c == TH_T_SEL; }
 static inline bool sel_dark(uint16_t c) { return c == TH_T_SEL; }
-/* row y's [x0, x1] is a lit box's: a quarter of it dark, and the three columns at both its ends (V110POLISH: it was
-   half and one column: a button's row through a wide word, "Display Table", ended the box half way down it);
-   half: at least half of it dark */
+/* row y's [x0, x1] is a lit box's: half of it dark and both its ends (half is set), or (V110POLISH) a quarter of it
+   and three columns at each end: a button's row through a wide word, "Display Table", ended the box half way down */
 static bool box_row(int y, int x0, int x1, bool *half)
 {
     uint16_t const *r = gint_vram + DWIDTH * y;
-    for(int k = 0; k < 3; k++) if(!dark_px(r[x0 + k]) || !dark_px(r[x1 - k])) return false;
+    if(!dark_px(r[x0]) || !dark_px(r[x1])) return false;
     int d = 0;
     for(int x = x0; x <= x1; x++) d += dark_px(r[x]);
     *half = 2 * d >= x1 - x0 + 1;
+    if(*half) return true;
+    for(int k = 1; k < 3; k++) if(!dark_px(r[x0 + k]) || !dark_px(r[x1 - k])) return false;
     return 4 * d >= x1 - x0 + 1;
 }
 /* black and white of row y's [x0, x1] tagged as a lit box's */
@@ -884,7 +875,6 @@ static void frame_bars(int *nselp)
        its pixels are black, so a screen without one keeps its page colours */
     bar0_y1 = mostly_black(FR_Y, FR_Y + 22) ? FR_Y + 22 : -1;
     int t0 = FR_Y + at_bottom(193), t1 = FR_Y + FR_H - 1;
-    tab_x0 = tab_x1 = -1;
     /* V103THEME: a popup is up when the bottom row is dimmed (popup_dim's dots); else no
        popup's panel is left to keep (one closed under a redraw without os_clear) */
     {
@@ -893,6 +883,13 @@ static void frame_bars(int *nselp)
         int d = 0;
         for(int x = FR_X; x + 1 < FR_X + FR_W; x += 8) d += b[x] == TH_T_DIM || b[x + 1] == TH_T_DIM;
         dimmed = 16 * d >= FR_W / 2;
+        /* (V110POLISH: a tall popup covers most of that row, Distribution's Tail: the dots down the frame's left edge,
+           which no popup reaches. Its panel was forgotten and the bar beside it shown as the page's ink) */
+        if(!dimmed && popn) {
+            int k = 0;
+            while(k < 12 && gint_vram[DWIDTH * (t1 - k) + FR_X + ((t1 - k - FR_Y) & 1)] == TH_T_DIM) k++;
+            dimmed = k == 12;
+        }
         if(!dimmed) popn = 0;
     }
     if(!no_tabs && (dimmed ? dim_black(t0, t1) : mostly_black(t0, t1))) {
@@ -900,6 +897,8 @@ static void frame_bars(int *nselp)
         /* THEME2: the active tab is the white one; its top rows are white all across.
            V103THEME: under a popup's dots too (a dot between two whites is the tab's), and
            never a popup's panel over the bar */
+        if(dimmed && tab_kept) goto tabs_done;     /* (as they were when the dots went on) */
+        tab_x0 = tab_x1 = -1;
         int sy = t0 + 2, best = 0;
         /* (a popup over the tab bar's top: a row under the tab's name, whose letters would cut the tab up) */
         for(int k = 0; k < popn; k++)
@@ -944,8 +943,10 @@ static void frame_bars(int *nselp)
             if(tab_l[k] < tab_l[k - 1]) tab_l[k] = tab_l[k - 1];     /* (its rounded corner starts further in) */
             tab_r[k] = tab_r[k - 1];
         }
+tabs_done: ;
     }
-    else { bar1_y0 = 1 << 20; bar1_y1 = -1; }
+    else { bar1_y0 = 1 << 20; bar1_y1 = -1; tab_x0 = tab_x1 = -1; }
+    if(!dimmed) tab_kept = false;
     for(int i = 0; i < nsel; i++) lit_grow(selr[i][0], selr[i][1], selr[i][2], selr[i][3], NULL);
     *nselp = nsel;
 }
@@ -979,6 +980,7 @@ void theme_popup_dim(void)
     int nsel;
     frame_bars(&nsel);          /* the lit rows drawn and not shown yet, and the bars they are told from */
     find_lit(NULL, NULL);
+    if(!dimmed) tab_kept = tab_x0 >= 0;     /* the active tab, before a popup covers it: no guess from its corners */
     seln = rawn = popn = 0;
     no_tabs = false;
     bool keep = get_under();
@@ -1037,6 +1039,7 @@ static int16_t fb_sel[SEL_MAX][4];      /* the lit boxes last shown (fb_seln: a 
 
 static bool fb_on(void) { return palettes[theme_cur].extras; }
 bool theme_fb_plain;
+bool theme_busy;                        /* (busy.c: its icon is on the bar, where the heart goes) */
 
 static void fb_add(int x, int y, int w, int h, uint16_t c, uint16_t const *rows)
 {
@@ -1184,6 +1187,7 @@ static void fb_row(uint16_t *dst, uint16_t const *src, int x0, int y, int a, int
     for(int s = 0; s < fb_n; s++) {
         fb_spr_t const *sp = &fb_spr[s];
         int r = y - sp->y;
+        if(theme_busy && sp->rows == fb_heart9) continue;
         if(r < 0 || r >= sp->h) continue;
         for(int k = 0; k < sp->w; k++) {
             int i = sp->x + k - x0;

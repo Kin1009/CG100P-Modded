@@ -139,6 +139,8 @@ void theme_key(void);
    finds them as the difference */
 extern char const theme_splash_text[];
 extern bool theme_fb_plain;
+extern bool theme_busy;             /* the busy icon is on the bar: no heart there (busy.c) */
+bool theme_status_bar(void);        /* V110POLISH: the frame has the status bar (its top rows are black) */
 
 /* The tags: colours no Casio screen or picture uses (themetest checks) */
 #define TH_T_DIM     0x0040

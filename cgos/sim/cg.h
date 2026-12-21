@@ -72,4 +72,5 @@ int file_write_exact(char const *name, void const *data, int size);
 int file_size(char const *name);
 int file_delete(char const *name);
 int file_rename(char const *from, char const *to);      /* V1APPS2: as lib/cg.h's */
+extern bool (*cg_file_busy)(int what);     /* V110POLISH: lib/cg.h */
 #endif

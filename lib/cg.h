@@ -272,6 +272,9 @@ int file_rename(char const *from, char const *to);
 /* V101CRASH: called (when set) after every storage call that failed, with the call's number (files.c's OP_*, or -1:
    no memory for the transfer), its error, the size and the name: CG100+'s error log (cgos/src/elog.c) */
 extern void (*cg_file_error)(int op, int rc, int size, char const *name);
+/* V110POLISH: called (when set) about each OS storage call: 1 it will write, 0 it only reads or looks, -1 it is over.
+   True: the app shows its own busy icon, the OS's hourglass (drawn by the OS on the panel itself) stays off */
+extern bool (*cg_file_busy)(int what);
 /* RIG1: true while the rig replays keys over the cable: writes and deletes do
    nothing and return 0 (lib/remote.c "sandbox"; a restart ends it) */
 extern bool cg_files_sandbox;

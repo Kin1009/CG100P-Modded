@@ -357,7 +357,31 @@ static void panel_frame(void)
     if(cost_fd >= 0 && (getenv("SIM_PANELCHECK") || getenv("SIM_LITLOG"))) ioctl(cost_fd, PERF_EVENT_IOC_ENABLE, 0);
 }
 void dupdate(void) { if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ }
-void cg_update_rect(int x0, int y0, int x1, int y1) { if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); if(theme_cur) theme_dirty(y0, y1); }
+/* V110POLISH: SIM_BUSYSHOT=<folder>: storage calls are told to busy.c as lib/files.c does, and each piece of the
+   panel sent for its icon is a picture there (0.ppm on: the panel as it is then; odd ones with the icon) */
+static void busy_shot(int x0, int y0, int x1, int y1)
+{
+    static uint16_t pan[DWIDTH * DHEIGHT];
+    static int n;
+    if(!n) for(int y = 0; y < DHEIGHT; y++) {
+        if(theme_cur) theme_row(pan + DWIDTH * y, gint_vram + DWIDTH * y, 0, DWIDTH, y);
+        else memcpy(pan + DWIDTH * y, gint_vram + DWIDTH * y, DWIDTH * 2);
+    }
+    for(int y = y0; y <= y1; y++) {
+        if(theme_cur) theme_row(pan + DWIDTH * y + x0, gint_vram + DWIDTH * y + x0, x0, x1 - x0 + 1, y);
+        else memcpy(pan + DWIDTH * y + x0, gint_vram + DWIDTH * y + x0, (x1 - x0 + 1) * 2);
+    }
+    char path[512];
+    snprintf(path, sizeof path, "%s/%d.ppm", getenv("SIM_BUSYSHOT"), n++);
+    FILE *f = fopen(path, "wb");
+    if(!f) return;
+    fprintf(f, "P6\n%d %d\n255\n", DWIDTH, DHEIGHT);
+    for(int i = 0; i < DWIDTH * DHEIGHT; i++) { uint16_t c = pan[i]; fputc((c >> 11) << 3, f); fputc(((c >> 5) & 63) << 2, f); fputc((c & 31) << 3, f); }
+    fclose(f);
+}
+bool (*cg_file_busy)(int what);
+#define FILE_BUSY(w) do { if(cg_file_busy) cg_file_busy(w); } while(0)
+void cg_update_rect(int x0, int y0, int x1, int y1) { if(cg_file_busy && !busy_quiet) busy_shot(x0, y0, x1, y1); if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); if(theme_cur) theme_dirty(y0, y1); }
 void cg_tick_ms(int ms) { (void)ms; }
 /* CLK1: the real lib/clock.c, with its own register file instead of the CPG (here, so
    that every harness that builds sim.c has it too) */
@@ -495,6 +519,7 @@ int file_write(char const *n, void const *d, int s)
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE WRITE %s %d\n", n, s);
     if(bad) return bad;
     cg_clock_os();          /* CLK1: as lib/files.c's os_call */
+    FILE_BUSY(1); FILE_BUSY(-1);
     if(clocklog_on()) fprintf(stderr, "FILE WRITE %s at %u\n", n, sim_now);
     cost_write += s;
     FILE *f = store_open(n, "wb");
@@ -607,6 +632,7 @@ int file_delete(char const *n)
 {
     char path[512];
     cg_clock_os();          /* CLK1: as lib/files.c's os_call */
+    FILE_BUSY(1); FILE_BUSY(-1);
     if(clocklog_on()) fprintf(stderr, "FILE DELETE %s at %u\n", n, sim_now);
     if(!getenv("SIM_STORE")) return -1;
     sim_path(path, sizeof path, n);     /* V1APPS2: folders in folders */
@@ -651,6 +677,7 @@ int file_write_part(char const *n, int offset, void const *d, int size, int tota
 {
     (void)total;
     cg_clock_os();          /* CLK1: as lib/files.c's os_call */
+    FILE_BUSY(1); FILE_BUSY(-1);
     if(clocklog_on()) fprintf(stderr, "FILE WRITE %s at %u\n", n, sim_now);
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE WRITE PART %s %d %d\n", n, offset, size);
     { int bad = file_fail(!strcmp(n, ELOG_FILE) ? 1 : 4, "write", n, size); if(bad) return bad; }
@@ -1637,6 +1664,7 @@ int main(int argc, char **argv)
         ELOG(elog_start);       /* V101CRASH: as main.c */
         ELOG(elog_app, NULL);
         vars_save_if_dirty();
+        if(getenv("SIM_BUSYSHOT")) busy_start();        /* V110POLISH */
         int resume = os_resume_app ? os_resume_app() : -1;      /* INP1: as main.c */
         if(os_power_on_black) os_power_on_black();           /* BOOT3: as main.c */
         onb_first_start();          /* V1ONB: as main.c */
