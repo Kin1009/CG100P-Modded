@@ -68,7 +68,9 @@ One simulated hour each, the real lib/remote.c on a host that connects like the 
 
 * Checked: v110linktest (31) for the above. v110idletest (54) in cgemu, with no computer attached: HOME, Calculate,
   Graph&Table, Display Settings, the tour's last page, Power-off Effect Off and Casio, and the giac build in HOME and
-  Calculate; each left 40 s, 6 min and 11 min, then a key, SHIFT AC or ON. main did not freeze there either.
+  Calculate; each left 40 s, 6 min and 11 min, then a key, SHIFT AC or ON.
+* The same cases on v110conic's builds (main's code) in HOME, Calculate and Graph&Table, normal and giac: no freeze
+  there either. So cgemu cannot reproduce it, and idling alone, without a computer on the cable, is not the cause.
 
 ## 6. Settings where Casio would put them
 
@@ -94,7 +96,8 @@ One simulated hour each, the real lib/remote.c on a host that connects like the 
 * Now: those two OS steps run from a checked copy in RAM, with a black fill and the backlight off. CG100+ lights it
   once its own screen is up. If any OS byte differs from 02.20's, or the loader gives no RAM for it, the OS's own
   power-off is used and the flash stays.
-* Checked frame by frame in cgemu: from ON the first thing seen is the screen that was left, at 40 ms, in all cases above.
+* Checked frame by frame in cgemu: from ON the first thing seen is the screen that was left, at 40 ms, in all cases above. On main's build the
+  same check fails in each of the five cases run: a frame is seen at 5 ms, before the screen at 35 ms.
 * **Not fixed: a full start with Start in CG100+ On** (after a reset, or a long off). The OS draws its own white start
   and up to 10 ms of Casio's HOME before any add-in can run. That needs a one-byte change in the OS image, so a
   re-flash: it is ready on cu-loader's branch v103power-reflash, for Sayer to decide.
