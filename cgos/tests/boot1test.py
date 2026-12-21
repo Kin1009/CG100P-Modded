@@ -307,7 +307,8 @@ case('src: black only with the extras and the loader\'s power-on tag',
 case('src: nothing plays after the OS\'s off: the screen is put back as PowerOff returns',
      'os_boot' not in kw and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw)
 case('src: the key that stopped Auto Power Off\'s picture is the next key both key waits return',
-     kw.count('if(boot_key >= 0) { int b = boot_key; boot_key = -1; return wait_done(b); }') == 2)
+     # V110DAILY: unless that key is a SHIFT held back for the Clipboard (K_SWALLOWED), then the wait goes on
+     kw.count('if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }') == 2)
 case('src: the boot screen\'s code is gone (boot_frame, boot_play, boot_reset, BOOT_MS, os_boot, SIM_BOOTSHOT)',
      not any(re.search(r'\b%s\b' % n, allsrc) for n in ('boot_frame', 'boot_play', 'boot_reset', 'BOOT_MS', 'os_boot', 'os_boot_screen'))
      and 'SIM_BOOTSHOT' not in open(os.path.join(HERE, '..', 'sim', 'sim.c')).read())

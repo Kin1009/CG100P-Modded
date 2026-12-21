@@ -53,6 +53,8 @@ typedef struct { expr_t *e; int pos; } cursor_t;
 expr_t *m2_new(expr_t *parent, int parent_item, bool small);
 void m2_free(expr_t *e);
 void m2_clear(expr_t *e);
+extern expr_t *m2_watch;                        /* V110DAILY: the undo's line (calc.c) */
+extern void (*m2_watch_clear)(expr_t *e);       /* ... told before m2_clear empties it */
 bool m2_empty(expr_t const *e);
 expr_t *m2_copy(expr_t const *e, expr_t *parent, int parent_item);
 

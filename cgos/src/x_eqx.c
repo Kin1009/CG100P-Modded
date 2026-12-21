@@ -3699,12 +3699,32 @@ static void fill_from_lists(void)
 
 //--- Keys ----------------------------------------------------------------------------------
 
+/* V110DAILY: the answers (labelled rows) for SHIFT 0's Clipboard list, each as shown (exact or decimal) */
+static bool res_clip_row(int i, popitem_t *it, expr_t *out)
+{
+    static char (*val)[20];                     /* (the heap: static RAM is short in the giac build) */
+    if(i < 0 || i >= nrows || !rows[i].x || !rows[i].lab[0]) return false;
+    if(!val && !(val = malloc(MAXR * sizeof *val))) return false;
+    expr_t const *e = res_dec && rows[i].d ? rows[i].d : rows[i].x;
+    char a[64];
+    m2_to_ascii(e, a, sizeof a);
+    bool plain = strlen(a) < sizeof val[i];         /* a plain number is shown beside its label */
+    for(char const *s = a; plain && *s; s++) plain = (*s >= '0' && *s <= '9') || strchr(".-E", *s);
+    strcpy(val[i], plain ? a : "");
+    it->label = rows[i].lab;
+    it->value = val[i];
+    it->flags = 0;
+    if(out) { cursor_t c = { out, 0 }; m2_insert_expr(&c, e); }
+    return true;
+}
+
 /* The Result tab until BACK (false) or HOME (true) */
 static bool result_screen(void)
 {
     while(1) {
         draw_result();
         dupdate();
+        clip_offer_rows(nrows, 0, res_clip_row);
         int k = key_wait();
         if(k == K_HOME) return true;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }

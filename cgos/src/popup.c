@@ -567,7 +567,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         if(n == 0) {        /* V1APPS: "No Data": only leaving does anything */
             draw_rows(title, items, n, 0, 0, behind, ROWS_ALL);
             int k = key_wait();
-            if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; popup_exit_key = k; break; }
+            if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
             continue;
         }
         if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
@@ -587,7 +587,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         }
         else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
-        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; popup_exit_key = k; break; }
+        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
     }
 done:
     *at = top;
@@ -679,7 +679,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
         if(k == K_OK || k == K_EXE) break;
         if(k == K_1 && n >= 1) { sel = 0; break; }
         if(k == K_2 && n >= 2) { sel = 1; break; }
-        if(k == K_BACK || k == K_AC) { sel = -1; break; }
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }     /* V110DAILY: HOME too (os_home_forced) */
     }
     key_wait_release();
     return sel;
@@ -739,7 +739,8 @@ static int choose(char const *title, char const *const *items, int n, int checke
         if(k == K_1 && n >= 1) { sel = 0; break; }
         if(k == K_2 && n >= 2) { sel = 1; break; }
         if(k == K_3 && n >= 3) { sel = 2; break; }
-        if(k == K_BACK || k == K_AC || k == K_LEFT) { sel = -1; break; }
+        if(k == K_4 && n >= 4) { sel = 3; break; }      /* V110DAILY: the fourth row too (HOME's Recent) */
+        if(k == K_BACK || k == K_AC || k == K_LEFT || k == K_HOME) { sel = -1; break; }
     }
     key_wait_release();
     return sel;
@@ -814,7 +815,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
-        if(k == K_BACK) { key_wait_release(); return false; }
+        if(k == K_BACK || k == K_HOME) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
     }
@@ -939,7 +940,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
-        if(k == K_BACK) { key_wait_release(); return false; }
+        if(k == K_BACK || k == K_HOME) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
     }
@@ -1120,7 +1121,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         m2_blink_drawn();
         dupdate();
         int k = key_wait();
-        if(k == K_BACK) break;
+        if(k == K_BACK || k == K_HOME) break;
         if((k == K_EXE || k == K_OK) && n) {
             popup_fn_icon = mi; ok = true;
             fn_label = label; fn_title = title; fn_behind = behind;

@@ -1812,6 +1812,16 @@ static void key_results(int k)
 
 static void dist_pack(void), dist_unpack(void);     /* SAVE1: at the end of this file */
 
+/* V110DAILY: the lit value of the results (x, a bound or p; a list's lit cell) is offered
+   to SHIFT 0's Clipboard Copy (calc.c clip_offer) */
+static void dist_offer(void)
+{
+    setup_t const *s = &st[dsel];
+    if(s->list) { if(lres && lsel < ln) clip_offer_num(cell(lsel, lcol)); return; }
+    if(focus == nfields() - 1) clip_offer_num(prob);
+    else clip_offer_num(vx(s->tail == TAIL_RANGE ? (focus ? s->hi : s->lo) : s->x));
+}
+
 os_next_t dist_run(void)
 {
     if(!inited) { init_all(); dist_unpack(); }
@@ -1822,6 +1832,7 @@ os_next_t dist_run(void)
         else if(screen == 1) draw_setup(NULL, NULL);
         else draw_results();
         dupdate();
+        if(screen == 2) dist_offer();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_SETTINGS && screen == 2 && !st[dsel].list)

@@ -421,6 +421,46 @@ static void delete_all(void)
     fsel = ftop = 0;
 }
 
+//--- V110DAILY: Undo / Redo on the Function tab (undo.c): the lit row, then every row (type, relation, style,
+//    colour, on, its expressions), packed as the app records pack them (vars.h vp_expr)
+#include "undo.h"
+static void *gtu_snap(int *size)
+{
+    vpack_t w;
+    memset(&w, 0, sizeof w);
+    vp_u8(&w, fsel + 1); vp_u8(&w, fpart); vp_u8(&w, gt_nfn);
+    for(int i = 0; i < gt_nfn; i++) {
+        func_t const *f = &gt_fn[i];
+        uint8_t a[5] = { f->on, f->rel, f->style, f->colour, f->type };
+        vp_bytes(&w, a, 5);
+        vp_expr(&w, f->e);
+        vp_expr(&w, f->e2);
+    }
+    if(w.fail) { free(w.p); return NULL; }
+    *size = w.n;
+    return w.p;
+}
+static void fn_save(void);
+static void gtu_put(void const *d, int size)
+{
+    vread_t r = { d, size, 0, false };
+    int s = vr_u8(&r) - 1, p = vr_u8(&r), n = vr_u8(&r);
+    while(gt_nfn) fn_delete(gt_nfn - 1);
+    for(int i = 0; i < n && i < NFUNC && !r.bad; i++) {
+        uint8_t a[5] = { 0 };
+        vr_bytes(&r, a, 5);
+        gt_fn[i] = (func_t){ .on = a[0], .rel = a[1], .style = a[2], .colour = a[3], .type = a[4] };
+        gt_fn[i].e = vr_expr(&r);
+        gt_fn[i].e2 = vr_expr(&r);
+        if(!gt_fn[i].e) gt_fn[i].e = m2_new(NULL, 0, false);
+        gt_nfn = i + 1;
+    }
+    fsel = s; fpart = p;
+    fn_save();
+    gt_table_reload();
+}
+static undo_grid_t const gt_undo = { gtu_snap, gtu_put, 2 };
+
 //--- the function memories (vars.h): gt_fn is the copy the app works on --------
 
 static void fn_load(void)
@@ -972,7 +1012,9 @@ os_next_t gt_run(void)
     fnmem_rows = gt_rows;                   /* GT4 */
     gt_table_reload();
     if(fsel > frows() + 1) fsel = 0;
+    bool undo_due = false;
     while(1) {
+        if(undo_due) { undo_due = false; undo_grid_done(&gt_undo); }      /* V110DAILY */
         fnmem_forget();                     /* GT4: a row may have changed */
         fnmem_stack_hit = false;
         gt_dim_hit = false;
@@ -1067,6 +1109,9 @@ os_next_t gt_run(void)
             else gt_table_key(k);
             continue;
         }
+        if(gt_tab == 0 && (k == K_UNDO || k == K_REDO)) { undo_grid(&gt_undo, k); continue; }     /* V110DAILY */
+        if(gt_tab == 0 && k != K_UP && k != K_DOWN && k != K_LEFT && k != K_RIGHT && k != K_SHIFT && k != K_ALPHA
+           && k != K_SETTINGS && k != K_BACK) { undo_grid_save(&gt_undo); undo_due = true; }
         if(gt_tab == 0 && k == K_TOOLS) {
             int r = gt_func_tools(fsel, gt_behind_func);
             if(r == 1 && fsel >= 0 && fsel < gt_nfn) fn_delete(fsel);
