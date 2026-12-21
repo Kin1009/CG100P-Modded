@@ -844,6 +844,7 @@ os_next_t numineq_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK && os_from_search && screen == SCR_DEGREE) return GO_HOME;     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_SETTINGS) {
             /* the OS ignores SETTINGS on the result */
             if(screen == SCR_RESULT) continue;

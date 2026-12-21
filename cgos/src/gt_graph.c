@@ -2424,10 +2424,13 @@ void gt_graph_key(int k)
        is held, the further each step goes: 36 dots (Casio's) for the first second, 72 in
        the next, then 144: across the screen in about half a second, then twice and four
        times that, so any part of a graph is a couple of seconds away. A tap is still
-       Casio's 36. (Steps stay whole multiples of 36: the sample columns line up.) */
+       Casio's 36. (Steps stay whole multiples of 36: the sample columns line up.) V110DAILY: 108 between
+       72 and 144 (past 1.5 s), and the repeats themselves speed up evenly after 1.5 s (lib/cg.h's
+       key_repeat_gap), so the pan gathers speed without a jump. */
     int held = key_held_ms(), step = 36;
     bool arrow = k == K_RIGHT || k == K_LEFT || k == K_UP || k == K_DOWN;
-    if(arrow && os_extras) step = held >= GT_PAN_FAST_MS ? 144 : held >= GT_PAN_MID_MS ? 72 : 36;
+    if(arrow && os_extras)
+        step = held >= GT_PAN_FAST_MS ? 144 : held > GT_PAN_MID2_MS ? 108 : held >= GT_PAN_MID_MS ? 72 : 36;
     gt_pan_quick = arrow && held > 0;
     int dx = k == K_RIGHT ? step : k == K_LEFT ? -step : 0, dy = k == K_UP ? step : k == K_DOWN ? -step : 0;
     /* (V1APPS3, measured: the half window moves as far as the whole one would, 36 of its 378 dots) */

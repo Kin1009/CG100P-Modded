@@ -15,6 +15,7 @@
 #include "db_assets.h"
 #include "database.h"
 #include "cudb.h"
+#include "homesearch.h"   /* V110SEARCH */
 #include <string.h>
 
 extern bopti_image_t img_sys_status;
@@ -166,9 +167,28 @@ static void draw_menu(void)
     }
 }
 
+/* V110SEARCH: what HOME's search opens here: the Periodic Table (an element's page), the Physical
+   Constants (one lit), My files (a file in its viewer); BACK there leaves Database, back to the search */
+static int preset_what = -1, preset_arg = -1;
+char const *db_preset_title;
+void db_preset(int what, int arg) { preset_what = what; preset_arg = arg; db_preset_title = NULL; }
+
 os_next_t db_run(void)
 {
     key_wait_release();
+    if(preset_what >= 0) {
+        int what = preset_what, arg = preset_arg;
+        char const *title = db_preset_title;
+        preset_what = -1;
+        db_preset_title = NULL;
+        bool home = what == 0 ? (arg >= 1 ? db_elem_open(arg) : db_table_run())
+                  : what == 1 ? (arg >= 0 ? db_const_open(arg) : db_const_run())
+                  : what == 3 ? (arg > 0 ? learn_open(arg - 1) : learn_run())     /* V110MERGE2: Formulae (arg: catalog.c's SC_LEARN row) */
+                  : title ? cudb_open_title(title) : cudb_run();
+        db_img_free();
+        os_key_last = home ? K_HOME : K_BACK;
+        return GO_HOME;
+    }
     menu_sel = menu_top = 0;
     bool home = false;
     while(!home) {

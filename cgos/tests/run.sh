@@ -18,8 +18,10 @@ export SIM_RAD=1          # ... scraped in Radian (a fresh CG100+ starts in Degr
 export SIM_LOWER=0        # ... and recorded with capital letters (a fresh CG100+ draws a, b, c: ez3test checks that)
 mkdir -p out
 SUITES=${*:-$(cut -d' ' -f1 baseline.txt)}
+# V110MERGE: 1800 s, not 900: with both lanes' suites running at once (load 77 on 24 cores) the cgemu
+# suites took up to 868 s (v1giactest) and v101tlbtest went past 900 before it ran its runs side by side
 for n in $SUITES; do
-    ( timeout 900 python3 $n.py > out/$n.txt 2>&1 || echo "exit $?" >> out/$n.txt ) &
+    ( timeout ${SUITE_TIMEOUT:-1800} python3 $n.py > out/$n.txt 2>&1 || echo "exit $?" >> out/$n.txt ) &
 done
 wait
 python3 score.py $SUITES

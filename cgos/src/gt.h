@@ -207,10 +207,12 @@ extern void (*gt_exact_slow)(void);   /* PERF2: called (once) just before gt_exa
 void gt_exact_begin(void);     /* PERF2: gt_exact_one for each result of one Graph Solve: the CAS session is kept between them */
 void gt_exact_one(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
 /* EZ2 (gt_graph.c): a held arrow's quick frame is shown (the exact one follows when it is let
-   go: gt_run waits GT_QUIET_MS for the next repeat); held this long, a pan step is 72, then 144 dots */
+   go: gt_run waits GT_QUIET_MS for the next repeat); held this long, a pan step is 72, then (past
+   GT_PAN_MID2_MS, V110DAILY: no doubling at once) 108, then 144 dots */
 extern bool gt_pan_quick;
 #define GT_QUIET_MS 120
 #define GT_PAN_MID_MS 1000
+#define GT_PAN_MID2_MS 1500
 #define GT_PAN_FAST_MS 2000
 /* EZ2 (gt_exact.c, CG100+): Graph Solve's TOOLS > Show Working on a result; false: no exact working */
 bool gt_point_working(int kind, int fi, int fb, double x, double y);
