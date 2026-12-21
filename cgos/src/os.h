@@ -155,6 +155,7 @@ int assets_unpack_rest(void);       /* V110CONIC: the apps' pictures, after HOME
 #include "cost.h"
 
 #define OS_WHITE 0xffff
+#define ICON_BLUE(lit) ((lit) ? 0x9e9f : 0x037d)      /* V110POLISH: the blue of Casio's icons (measured), on the page and on a lit row */
 #define OS_BLACK 0x0000
 
 /* Speed, in a loop that unpacks a 2-bit panel (popup_panel.h, err_assets.h):

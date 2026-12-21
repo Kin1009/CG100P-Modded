@@ -678,13 +678,22 @@ static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (C
 char const *xq_type_name(int k) { return type_name[k]; }
 
 /* V110POLISH: their pictures, drawn as Casio's next to them (tools/mkxqicons.py: its letters, its blues, its
-   2 px axes and filled shapes): 84 x 48, Equation's seven, the same lit, then Distribution's two (72 wide) */
+   2 px axes and filled shapes): 84 x 48, Equation's seven, then Distribution's two (72 wide). A lit row's are the
+   same shapes with the colours changed (xq_lit) */
 extern bopti_image_t img_xq_icons;
-static void xq_icon(int row, int x, int y, int w)
+#include "xq_lit.h"
+static void xq_icon(int row, int x, int y, int w, bool lit)
 {
-    if(assets_unpack_img(&img_xq_icons)) dsubimage(FR_X + x, FR_Y + y, &img_xq_icons, 0, 48 * row, w, 48, DIMAGE_NONE);
+    if(!assets_unpack_img(&img_xq_icons)) return;
+    dsubimage(FR_X + x, FR_Y + y, &img_xq_icons, 0, 48 * row, w, 48, DIMAGE_NONE);
+    for(int r = 0; lit && r < 48; r++) for(int c = 0; c < w; c++) {
+        uint16_t *p = gint_vram + DWIDTH * (FR_Y + y + r) + FR_X + x + c;
+        int k = 0;
+        while(k < 15 && xq_lit[k][0] != *p) k++;
+        *p = xq_lit[k][1];
+    }
 }
-void xq_type_icon(int k, int x, int y, bool lit) { xq_icon(k + (lit ? XQ_NTYPES : 0), x, y, 84); }
+void xq_type_icon(int k, int x, int y, bool lit) { xq_icon(k, x, y, 84, lit); }
 
 //--- State ------------------------------------------------------------------------------
 
@@ -3874,7 +3883,7 @@ bool xq_run(int k, void (*behind)(void))
 
 char const *xq_dist_name(int k) { return k ? "Continuous pdf" : "Discrete (Table)"; }
 
-void xq_dist_icon(int k, int x, int y, bool lit) { xq_icon(2 * XQ_NTYPES + k + (lit ? 2 : 0), x, y, 72); }
+void xq_dist_icon(int k, int x, int y, bool lit) { xq_icon(XQ_NTYPES + k, x, y, 72, lit); }
 
 bool xq_dist(int k, void (*behind)(void))
 {

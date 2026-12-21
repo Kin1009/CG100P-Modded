@@ -9,6 +9,7 @@
    for it, and nothing waits for it. */
 #include "os.h"
 #include "theme.h"
+#include <string.h>
 #include "cg.h"
 
 extern uint32_t const psa_busy[4][22];      /* probsim_anim_data.c: its four turns, 30 x 22 */

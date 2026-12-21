@@ -184,7 +184,7 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
     int mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
     int p = mx - mn, w = mn, k = 255 - mx;
     rgb8(white, W); rgb8(black, K);
-    if(p < 24) {            /* a grey: no hue to speak of */
+    if(p < 24 && !(lit && p > 8 && p * 6 > mx)) {   /* a grey: no hue to speak of (near a lit row's black a little is some) */
         w += p >> 1;
         for(int i = 0; i < 3; i++) o[i] = div255(W[i] * w + K[i] * (255 - w));
         return pack8(o[0], o[1], o[2]);
@@ -1342,6 +1342,8 @@ static void dim_row(uint16_t *dst)
         }
 }
 
+static inline bool pale_blue(uint16_t c) { return c == 0x969f || c == 0x9e9f; }
+
 /* One stretch of a row on one surface (bar: 0 the page, 1 a bar, TH_ON_TAB the
    active tab): each colour through the cache; two equal pixels in a row
    (most of a frame) are one 32-bit read and one write */
@@ -1387,7 +1389,10 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
                 while(j < e && j - i <= 3 && !plain_px(src[j])) j++;
                 if(j < e && j - i <= 3 && sel_px(src[j])) m = TH_ON_EDGE;
             }
-            val = lookup(c, m);
+            /* V110POLISH: a pixel of Casio's fill colour (0x967f, the highlight's) dithered into a picture's light blue
+               is the picture's blue (Distribution's F was speckled) */
+            if(c == 0x967f && ((i + 1 < e && pale_blue(src[i + 1])) || (i && pale_blue(src[i - 1])))) val = lookup(0x969f, m);
+            else val = lookup(c, m);
             last2 = ((uint32_t)c << 16) | c;
             val2 = ((uint32_t)val << 16) | val;
         }
