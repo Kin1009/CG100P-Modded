@@ -51,7 +51,9 @@ for m in re.finditer(r'static uint8_t const (lz_\w+)\[\d*\] = \{([^}]*)\}', pa):
         clen, rlen = int.from_bytes(b[:4], 'big') & 0x7fffffff, int.from_bytes(b[4:8], 'big')
         packed.append((m.group(1)[3:], zlib.decompress(b[8:8 + clen]), b[8:8 + clen], rlen))
 ZSET = ['dist_icons', 'dist_poptail', 'dist_tail', 'eq_icons', 'eq_tabs', 'geom_icons', 'geom_kinds', 'home_sel', 'mem_icons', 'ps_icons', 'ps_tabs', 'recur_tabs', 'sheet_tabs', 'stat_tabs']   # V110MERGE2: + v110learn's three; V110GEOM: + Geometry's two
-check('inflate: the packed images kept as zlib are the fourteen of mkpacked.py\'s ZLIB (%s)' % sorted(p[0] for p in packed),
+ZSET = sorted(ZSET + ['bl_a', 'dist_status_full', 'mem_tabs_main', 'mem_tabs_smem', 'sheet_status', 'sys_country_art',
+                      'sys_country_art2', 'sys_lang_art'])     # V101GEOM2: + the eight unpacked when first drawn (mkpacked ONE)
+check('inflate: the packed images kept as zlib are the twenty-two of mkpacked.py\'s ZLIB (%s)' % sorted(p[0] for p in packed),
       sorted(p[0] for p in packed) == ZSET and all(len(p[1]) == p[3] for p in packed))
 for name, raw, z, rlen in packed: streams.append((raw, z))
 with tempfile.TemporaryDirectory() as td:

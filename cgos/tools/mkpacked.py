@@ -26,6 +26,13 @@ ZLIB |= {'geom_icons', 'geom_kinds'}
 # V110GEOM: unpacked when Geometry first opens (assets_unpack_lazy), not at start: inflating them there
 # made CG100+'s HOME 10-15 ms later after ON (v103powertest)
 LAZY = {'geom_icons', 'geom_kinds'}
+# V101GEOM2: Geometry's Animate (Edit Animations, the table, Store) went 7,160 B past 2 MiB: the eight that save the
+# most and are not HOME's (HOME's own three stay LZ: the ON path), 10,226 B less. As zlib they made CG100+'s HOME
+# 5-15 ms later after ON (v103powertest), so each is unpacked only when it is first drawn (assets_unpack_img):
+# System's Backlight, Language and Country pages, Spreadsheet's status bar, Memory's tabs, Distribution's full bar
+ONE = {'bl_a', 'sys_lang_art', 'sheet_status', 'sys_country_art2', 'sys_country_art', 'mem_tabs_main',
+       'mem_tabs_smem', 'dist_status_full'}
+ZLIB |= ONE
 
 NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'statusbar_home', 'calc_status', 'calc_tabs', 'mod_shift', 'mod_alpha', 'mod_alock',
@@ -110,12 +117,13 @@ for n in NAMES:
 
 print('%d images: %d -> %d bytes' % (len(NAMES), total[0], total[1]))
 out.append('static struct { bopti_image_t *img; uint8_t const *lz; int size; } const packed[] = {')
-table.sort(key=lambda t: t[0] in LAZY)       # (the lazy ones last; the sort keeps the others' order)
+table.sort(key=lambda t: 2 if t[0] in LAZY else 1 if t[0] in ONE else 0)    # (the lazy ones last, after the ONE ones)
 for n, ln, size in table:
     out.append('    { &img_%s, lz_%s, %d },' % (n, ln, size))
 out.append('};')
 out.append('#define NPACKED (int)(sizeof packed / sizeof *packed)')
 out.append('#define NLAZY %d       /* V110GEOM: the last ones: assets_unpack_lazy */' % sum(1 for t in table if t[0] in LAZY))
+out.append('#define NONE %d        /* V101GEOM2: the ones before them: assets_unpack_img */' % sum(1 for t in table if t[0] in ONE))
 out.append('''
 /* Unpack images k0..k1-1 into RAM; false if memory or data is bad (the images
    then stay empty and draw nothing). */
@@ -146,7 +154,13 @@ static int unpack_range(int k0, int k1)
     return ok;
 }
 /* every image but the lazy ones (at start) */
-int assets_unpack(void) { return unpack_range(0, NPACKED - NLAZY); }
+int assets_unpack(void) { return unpack_range(0, NPACKED - NLAZY - NONE); }
+/* V101GEOM2: one of the ONE ones, when it is first drawn (nothing for the others) */
+int assets_unpack_img(bopti_image_t const *img)
+{
+    for(int k = NPACKED - NLAZY - NONE; k < NPACKED - NLAZY; k++) if(packed[k].img == img) return unpack_range(k, k + 1);
+    return 1;
+}
 /* V110GEOM: ... and those (Geometry, when it opens; once) */
 int assets_unpack_lazy(void) { return unpack_range(NPACKED - NLAZY, NPACKED); }''')
 open(os.path.join(ROOT, 'src', 'packed_assets.c'), 'w').write('\n'.join(out) + '\n')

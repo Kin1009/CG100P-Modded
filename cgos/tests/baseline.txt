@@ -135,5 +135,5 @@ v110dailytest 81 81
 v110mergetest 36 36
 v110filestest 42 42
 v110merge2test 56 56
-v101geomtest 232 378
-v110geomtest 42 42
+v101geomtest 287 438
+v110geomtest 43 43

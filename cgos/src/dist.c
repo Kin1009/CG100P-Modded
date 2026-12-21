@@ -1421,7 +1421,7 @@ static void draw_results(void)
     blank();
     draw_graph();
     /* (the mark at the right of the full graph's bar hangs on the right) */
-    if(full) os_strip(0, &img_dist_status_full, 300);
+    if(full) { assets_unpack_img(&img_dist_status_full); os_strip(0, &img_dist_status_full, 300); }
     else os_status(&img_dist_status_res);
 
     if(s->tail == TAIL_RANGE) header(vx(s->lo), vx(s->hi), prob, focus);
