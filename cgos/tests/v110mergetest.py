@@ -53,7 +53,14 @@ for m in re.finditer(r'static uint8_t const (lz_\w+)\[\d*\] = \{([^}]*)\}', pa):
 ZSET = ['dist_icons', 'dist_poptail', 'dist_tail', 'eq_icons', 'eq_tabs', 'geom_icons', 'geom_kinds', 'home_sel', 'mem_icons', 'ps_icons', 'ps_tabs', 'recur_tabs', 'sheet_tabs', 'stat_tabs']   # V110MERGE2: + v110learn's three; V110GEOM: + Geometry's two
 ZSET = sorted(ZSET + ['bl_a', 'dist_status_full', 'mem_tabs_main', 'mem_tabs_smem', 'sheet_status', 'sys_country_art',
                       'sys_country_art2', 'sys_lang_art'])     # V101GEOM2: + the eight unpacked when first drawn (mkpacked ONE)
-check('inflate: the packed images kept as zlib are the twenty-two of mkpacked.py\'s ZLIB (%s)' % sorted(p[0] for p in packed),
+# V110CONIC: + the apps' bars and buttons, unpacked after HOME's first frame (mkpacked REST), and HOME's strips
+ZSET = sorted(ZSET + ['calc_status', 'calc_status_deg', 'calc_status_gra', 'calc_tabs', 'capt_box', 'dist_execute', 'dist_status', 'dist_status_res',
+                      'dist_tabs_results', 'dist_tabs_select', 'dist_tabs_setup', 'bl_z', 'eq_continue', 'eq_execute', 'eq_status_abi',
+                      'gt_buttons', 'gt_buttons_draw', 'gt_buttons_table', 'gt_header', 'gt_header_sel', 'gt_lin_icon2', 'gt_lin_pick1',
+                      'gt_lin_pick1s', 'gt_lin_pick2', 'gt_lin_pick2s', 'gt_lin_text1', 'gt_lin_text2', 'gt_status_select',
+                      'gt_status_trace', 'gt_tabs_func', 'gt_tabs_graph', 'gt_tabs_table', 'home_solve', 'home_u0', 'home_u1', 'home_u2',
+                      'recur_execute', 'status_list', 'tabs_mat', 'tabs_vec'])
+check('inflate: the packed images kept as zlib are the ones of mkpacked.py\'s ZLIB (%s)' % sorted(p[0] for p in packed),
       sorted(p[0] for p in packed) == ZSET and all(len(p[1]) == p[3] for p in packed))
 for name, raw, z, rlen in packed: streams.append((raw, z))
 with tempfile.TemporaryDirectory() as td:

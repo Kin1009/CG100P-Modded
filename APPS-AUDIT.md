@@ -14,7 +14,7 @@ emulator captures in `cgos/tests/apps1_ref/`), KEYS-STATUS.md and each suite's s
 | Graph&Table (5) | partial | Function / Graph / Table tabs, G-Solve, Trace, Zoom, Sketch, View Window, Built-In Functions, Linear Equation templates (gttest2 543/552). **apps1 added:** Dimension ERROR for lists of different lengths; a function not selected drawn as the OS (empty box); long rows cut with the blue arrow; Tools > Select keeps its popup (apps1test). Still missing: in Table-with-Graph, the graph side's Trace, Zoom and Sketch. (Grid Space is a Geometry setting, not Graph&Table's: no gap here.) Circles/tangents/normals: bäsh. |
 | Num Ineq (6) | complete | Degree 2-4, all four relations, FORMAT, TOOLS (numineqtest 191/193: pixel residues). |
 | Recursion (7) | complete | a(n+1), a(n+2), a(n) types, Σ display, table, Points/Joined/Web/Phase graphs (recurtest 2650/2669: pixel residues). |
-| Conic Graphs (8) | missing | Not built. OS: 16 conic forms (parabola, circle, ellipse, hyperbola, general), coefficient form, Execute, graph with G-Solve/Trace/Zoom/Sketch. 124 reference frames. |
+| Conic Graphs (8) | complete | **v110conic built it:** the 30 forms (Cartesian and Polar), Setup, the View Window prompt, the graph with G-Solve, Trace, Zoom, Sketch, Modify, Pan and Fade (v101conictest 1054/1182 on frames of OS 02.20: pixel residues; v110conictest 106/106). |
 | 3D Graph (9) | missing | Not built. OS: Function tab (Z=, sphere, plane, line, cylinder templates), 3D graph with rotation, Trace, Zoom, View Window. 52 reference frames. |
 | Dyna Graph (A) | missing | Not built. OS: Setup tab (built-in functions, coefficient range, speed), Function tab, animated graph. 90 reference frames. |
 | Spreadsheet (B) | missing | Not built. OS: 26 columns x 999 rows, formulas, fill, sort, CATALOG > Spreadsheet functions, copy/paste, CSV, statistics/graph from cells. 159 reference frames. |
@@ -34,7 +34,7 @@ Not HOME apps on OS 02.20 (named in the brief from other models): Complex (Calcu
 Ratio, Probability Sim (= Prob Sim), E-CONS (= E-CON5).
 
 Order of the work in apps1 (smallest gap first): System, then the small Statistics / Graph&Table / Calculate gaps,
-then whole apps (Memory, Prob Sim, Financial, Conic Graphs, Dyna Graph, 3D Graph, Spreadsheet, Geometry).
+then whole apps (Memory, Prob Sim, Financial, Conic Graphs (built in v110conic), Dyna Graph, 3D Graph, Spreadsheet, Geometry).
 
 apps1 stopped at a clean point after System and the small Statistics / Graph&Table gaps (REPORT-apps1.md);
 what is left, with rough sizes, is in ~/dev/cg100/TODO.md under "apps1 remaining".
