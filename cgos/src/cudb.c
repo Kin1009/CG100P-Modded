@@ -326,10 +326,15 @@ static void pic_cache_free(void);
 static char const cudb_caps[] = "CU-MYFILES 1";
 
 /* true: HOME was pressed (go to HOME) */
+/* V110SEARCH: the file of that title opened in its viewer, as from My files' list (BACK leaves); true: HOME */
+static char const *open_title;
+
 bool cudb_run(void)
 {
     /* the marker stays in the binary (LTO and --gc-sections would drop an unused one) */
     __asm__ volatile("" : : "r"(cudb_caps));
+    char const *t = open_title;
+    open_title = NULL;
     key_wait_release();
     go_home = false;
     ent = malloc(CUDB_LIST * sizeof *ent);
@@ -341,7 +346,8 @@ bool cudb_run(void)
     sel = top = 0;
     read_index();
     filter();
-    while(1) {
+    for(int i = 0; t && i < nent; i++) if(!strcmp(ent[i].title, t)) { view(&ent[i]); break; }    /* V110SEARCH */
+    while(!t) {
         draw_list();
         dupdate();
         int k = key_wait();
@@ -369,6 +375,28 @@ bool cudb_run(void)
     ent = NULL;
     shown = NULL;
     return go_home;
+}
+bool cudb_open_title(char const *title) { open_title = title; return cudb_run(); }
+
+/* V110SEARCH: HOME's search: every title on My files' list (Casio text), in one malloc'd block (the pointers,
+   then the titles); the count */
+int cudb_search_titles(char ***out)
+{
+    *out = NULL;
+    if(ent) return 0;                       /* (My files is open: not from HOME) */
+    ent = malloc(CUDB_LIST * sizeof *ent);
+    if(!ent) return 0;
+    read_index();
+    size_t size = nent * sizeof(char *);
+    for(int i = 0; i < nent; i++) size += strlen(ent[i].title) + 1;
+    char **t = malloc(size + 1);
+    int n = t ? nent : 0;
+    for(int i = 0; i < n; i++) { t[i] = i ? t[i - 1] + strlen(t[i - 1]) + 1 : (char *)(t + n); strcpy(t[i], ent[i].title); }
+    free(ent);
+    ent = NULL;
+    nent = 0;
+    *out = t;
+    return n;
 }
 
 //--- Viewers: shared -----------------------------------------------------------------

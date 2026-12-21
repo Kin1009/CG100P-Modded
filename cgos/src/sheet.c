@@ -1687,6 +1687,7 @@ os_next_t sheet_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK && os_from_search && !tab && !ranging && !pasting) return GO_HOME;     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_SETTINGS && !keypad_mod()) sheet_settings(draw);
         else if(tab) key_setup(k);
         else key_grid(k);

@@ -518,6 +518,7 @@ os_next_t basen_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK && os_from_search && m2_empty(line)) return GO_HOME;     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         key(k);
         if(go_home) { go_home = false; return GO_HOME; }
     }

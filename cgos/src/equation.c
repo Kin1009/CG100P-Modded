@@ -28,6 +28,7 @@
 #include "eqapp.h"
 #include "x_eqx.h"
 #include "art.h"          /* OPT1: the shared pictures (art.c) */
+#include "homesearch.h"   /* V110SEARCH */
 
 #include <math.h>
 #include <stdio.h>
@@ -1041,6 +1042,9 @@ static void key_result(int k)
 
 static void eq_pack(void), eq_unpack(void);     /* SAVE1: at the end of this file */
 
+static int preset = -1;         /* V110SEARCH: the type HOME's search opens (eq_preset) */
+void eq_preset(int t) { preset = t; }
+
 os_next_t eq_run(void)
 {
     static bool inited;
@@ -1051,6 +1055,8 @@ os_next_t eq_run(void)
         eq_unpack();
     }
     vars_app_hook(eq_pack);
+    if(preset >= 0 && preset < 3) { tsel = preset; screen = SCR_TYPE; open_type(); }
+    preset = -1;
     key_wait_release();
     while(1) {
         if(screen == SCR_TYPE) draw_type();
@@ -1062,6 +1068,8 @@ os_next_t eq_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK && os_from_search && (screen == SCR_TYPE || screen == SCR_NUMBER || (screen == SCR_SOLVER && !solver_on_result())))
+            return GO_HOME;     /* V110SEARCH: back to HOME's search */
         if(k == K_SETTINGS) {
             /* the OS ignores SETTINGS on a result */
             if(screen == SCR_RESULT || (screen == SCR_SOLVER && solver_on_result())) continue;

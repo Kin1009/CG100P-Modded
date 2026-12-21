@@ -42,6 +42,7 @@ extern bopti_image_t img_eq_execute;
 bool keypad_type(cursor_t *c, int k);
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
 #include "working.h"
+#include "homesearch.h"
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -3819,7 +3820,8 @@ static bool run_form(int w)
         }
         draw_setup();
         dupdate();
-        int k = key_wait();
+        int k = hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */
+        if(k < 0) continue;
         if(k == K_HOME) return true;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         if(k == K_BACK || k == K_PREVTAB) return false;
@@ -4095,6 +4097,14 @@ bool xq_solve_at(int t, void (*behind)(void))
     if(t < 0 || t >= XS_N) return false;
     if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
     return xq_solve(behind);
+}
+
+/* V110SEARCH: a type's setup alone (HOME's search: BACK is its results, not the types) */
+bool xq_solve_only(int t)
+{
+    if(t < 0 || t >= XS_N) return false;
+    if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
+    return false;
 }
 
 bool xq_num_form(int r)

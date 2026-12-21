@@ -46,6 +46,7 @@
 #include "db_assets.h"
 #include "database.h"
 #include "inflate.h"
+#include "homesearch.h"   /* V110SEARCH */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -903,14 +904,24 @@ static void zoom_in(void)
     view = draw_zoom;
 }
 
+/* V110SEARCH: the elements for HOME's search (the OS's own names and symbols), and one element's page */
+int hs_elements(void) { find_data(); return strs && recs ? 118 : 0; }
+char const *hs_elem_name(int n) { find_data(); return strs && n >= 1 && n <= 118 ? ename(n) : ""; }
+char const *hs_elem_sym(int n) { find_data(); return recs && n >= 1 && n <= 118 ? sym(n) : ""; }
+static int open_n;                          /* the element's page db_table_run opens (BACK leaves) */
+bool db_elem_open(int n) { open_n = n; return db_table_run(); }
+
 bool db_table_run(void)
 {
+    int n = open_n;
+    open_n = 0;
     db_load();
     find_data();
     view = draw_table;
     key_wait_release();
     bool home = false;
-    while(1) {
+    if(n >= 1 && n <= 118 && strs && recs) { cur = n; home = detail(); }     /* V110SEARCH */
+    while(!n) {
         view();
         dupdate();
         int k = key_wait();

@@ -259,6 +259,8 @@ static void mod_patch(uint16_t *buf, bool get)
 }
 
 bool os_mod_own;                /* V1APPS: the screen draws its own (File Name) */
+int os_key_last = -1;           /* V110SEARCH: os.h */
+bool os_from_search;                       /* V110SEARCH: an app opened by HOME's search (home.c home_open_app) */
 static void mod_indicator(void)
 {
     bool changed = false;
@@ -330,6 +332,7 @@ int os_key_filter(int k)
     alpha_on = k == K_ALPHA ? (alpha_lock_key || !alpha_on) : false;
     shift_on = k == K_SHIFT ? !shift_on : false;
     cg_clock_work();            /* CLK1: a key starts work: Fast raises the clock (lib/clock.c) */
+    os_key_last = k;            /* V110SEARCH */
     return k;
 }
 

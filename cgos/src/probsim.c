@@ -1723,7 +1723,7 @@ static void list_tab(void)
         draw_list();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) { go_home = true; return; }
+        if(k == K_HOME || (k == K_BACK && os_from_search)) { go_home = true; return; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_UP) act = (act + A_N - 1) % A_N;
         else if(k == K_DOWN) act = (act + 1) % A_N;
         else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) tab = 1;

@@ -1203,7 +1203,7 @@ os_next_t recur_run(void)
         else draw_table();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) { popup_whole_frame = false; return GO_HOME; }
+        if(k == K_HOME || (k == K_BACK && os_from_search && tab == 0)) { popup_whole_frame = false; return GO_HOME; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_SETTINGS) { settings(tab == 0 ? draw_sequences : graph ? under_graph : draw_table); continue; }
         if(tab == 1) {
             /* (measured: either tab key goes back) */

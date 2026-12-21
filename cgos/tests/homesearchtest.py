@@ -4,10 +4,12 @@
 CATALOG on HOME (SHIFT CATALOG too: SHIFT does nothing on HOME) opens Calculate's search over HOME (+ on only).
 Keys from HOME as the zero-knowledge student types them (SIM_APP=os; letters with no ALPHA, ten kept); what is
 drawn is read from SIM_TEXTLOG / SIM_MATHLOG, and screens reached two ways are compared frame for frame:
-1. the search opens from HOME, and a word lists the same rows from HOME as from Calculate's SHIFT CATALOG;
+1. the search opens from HOME, and a word lists every row Calculate's SHIFT CATALOG lists, in its order (V110SEARCH:
+   HOME's own rows, Solve a Question's types, elements, constants, files added among them: SIM_SEARCHLOG's ids);
 2. each kind of pick: a command typed in Calculate's line and Calculate open (Q17's binomtest, answer worked out
    here with math.comb), a form (BACK or HOME: HOME again), a form's answer put in Calculate's line, a row that
-   says where a screen is (its lines over HOME, then that app's badge key opens it), a hint's keys;
+   says where a screen is (its lines over the results), a hint's keys; V110SEARCH: BACK from what opened is the
+   results again, BACK there HOME as it was;
 3. BACK / AC / CATALOG in the search: HOME as it was; HOME's other keys as they were;
 4. + off (SIM_VANILLA=1): CATALOG and SHIFT CATALOG do nothing on HOME, letters are badge keys again.
 Prints 'passed N of M'."""
@@ -48,6 +50,15 @@ def run(keys, vanilla=False):
             out.append((m.group(1), int(m.group(2)), int(m.group(3)), t))
     return hashlib.md5(p.stdout).hexdigest(), out
 
+def ids(keys):                              # V110SEARCH: the whole list the last search found (SIM_SEARCHLOG)
+    e = dict(os.environ)
+    for k in ('SIM_VANILLA', 'SIM_APP', 'SIM_STORE'): e.pop(k, None)
+    e.update(SIM_APP='os', SIM_SEARCHLOG='1')
+    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=60, env=e)
+    s = [l for l in p.stderr.decode('latin-1').split('\n') if l.startswith('SEARCH ')]
+    return [int(x) for x in s[-1].rsplit(':', 1)[1].split()] if s else None
+calc_ids = lambda l: l and [i for i in l if not 0xC000 <= i < 0xE000]      # HOME's own ids taken out
+
 rows = lambda d: [t for k, x, y, t in sorted(d, key=lambda r: r[2]) if k == 'TEXT' and x == 44 and y >= 72]
 popup = lambda d: [t for k, x, y, t in sorted(d, key=lambda r: r[2])               # its title, rows, No Match
                    if k == 'TEXT' and ((y == 45 and t.startswith('Search:')) or (x in (44, 67) and y >= 72))]
@@ -64,7 +75,7 @@ TANGENT, COT = 'Tangent to y=f(x)', 'cot()  1%stan x' % DIV     # crif1: our row
 Q17 = '2 1 COMMA 2 5 COMMA 0 DOT 7 COMMA 0 DOT 0 2 5 COMMA 3 EXE'        # x=21, n=25, p=0.7, 2.5%, H1: p>0.7
 
 with ThreadPoolExecutor(16) as ex:
-    lists = list(ex.map(lambda w: (popup(run(HOME_S(w))[1]), popup(run(CALC_S(w))[1]), popup(run(HOME_S(w, 'SHIFT'))[1])), WORDS))
+    lists = list(ex.map(lambda w: (ids(HOME_S(w)), ids(CALC_S(w)), popup(run(HOME_S(w))[1]), popup(run(HOME_S(w, 'SHIFT'))[1])), WORDS))
     find = {}                                                             # (word, row) -> DOWN presses
     for w, row in (('SIGNIFICANCE', BINOMTEST), ('ARITHMETIC', ARITH), ('BINOMIAL', BINEXP), ('TANGENT', TANGENT), ('COT', COT)):
         r = rows(run(HOME_S(w))[1])
@@ -83,11 +94,14 @@ with ThreadPoolExecutor(16) as ex:
         'typed after text calc': 'HOME 1 1 2 PLUS SHIFT CATALOG ' + WORD('SIGNIFICANCE') + ' ' + down('SIGNIFICANCE') + 'EXE',
         'typed from matrix tab': 'HOME 1 NEXTTAB NEXTTAB HOME ' + pick('SIGNIFICANCE')[5:],
         'form': pick('ARITHMETIC', 'RIGHT'), 'form back': pick('ARITHMETIC', 'RIGHT') + ' BACK',
-        'form home': pick('ARITHMETIC', 'RIGHT') + ' 3 EXE HOME', 'form back then 3': pick('ARITHMETIC', 'RIGHT') + ' BACK 3',
+        'form results': HOME_S('ARITHMETIC', 'RIGHT') + ' ' + down('ARITHMETIC'),
+        'form back back': pick('ARITHMETIC', 'RIGHT') + ' BACK BACK',
+        'form home': pick('ARITHMETIC', 'RIGHT') + ' 3 EXE HOME', 'form back then 3': pick('ARITHMETIC', 'RIGHT') + ' BACK BACK 3',
         'paste': pick('BINOMIAL') + ' LPAR 2 PLUS 3 XTT RPAR POW 5 EXE NEXTTAB OK',      # crif1: our form takes the bracket
         'paste calc': cpick('BINOMIAL') + ' LPAR 2 PLUS 3 XTT RPAR POW 5 EXE NEXTTAB OK',
-        'paste form back': pick('BINOMIAL', 'PGDOWN') + ' BACK',
-        'say': pick('TANGENT', 'PGDOWN'), 'say ok': pick('TANGENT', 'PGDOWN') + ' OK', 'say ok 5': pick('TANGENT') + ' OK 5',
+        'paste form back': pick('BINOMIAL', 'PGDOWN') + ' BACK BACK',
+        'say': pick('TANGENT', 'PGDOWN'), 'say ok': pick('TANGENT', 'PGDOWN') + ' OK',
+        'say results': HOME_S('TANGENT', 'PGDOWN') + ' ' + down('TANGENT'), 'say ok 5': pick('TANGENT') + ' OK BACK 5',
         'home 5': 'HOME 5',
         'hint keys': pick('COT'), 'hint keys calc': cpick('COT'),
         'back': 'HOME RIGHT CATALOG ' + WORD('NORMAL') + ' BACK', 'ac': 'HOME RIGHT CATALOG AC',
@@ -109,8 +123,9 @@ D = lambda n: got[n][1]
 for n in ('open', 'open shift', 'open moved'):
     check('HOME %s: the search' % JOBS[n][5:], SEARCH_TITLE in said(D(n)), '-> %r' % said(D(n))[:3])
 check('CATALOG and SHIFT CATALOG on HOME: the same screen', F('open') == F('open shift'))
-for w, (h, c, s) in zip(WORDS, lists):
-    check('search %s: the same rows from HOME as from Calculate' % w[:10], h and h == c and h == s, '-> %r / %r' % (h, c))
+for w, (h, c, v, s) in zip(WORDS, lists):
+    check('search %s: every row Calculate lists, in its order, from HOME (and SHIFT CATALOG the same)' % w[:10],
+          h and c and calc_ids(h) == c and v and v == s, '-> %r / %r' % (h, c))
 # 2. a command: typed in Calculate's line as Calculate types it, and Calculate opens
 check('SIGNIFICANCE lists binomtest() (Q17)', find['SIGNIFICANCE'] is not None)
 check('binomtest() picked on HOME: Calculate with it typed, its hint bar',
@@ -131,19 +146,20 @@ check('Calculate left on its Matrix tab: opens on the line with the pick (the sc
 # a form: opens; BACK or HOME: HOME again
 check('ARITHMETIC: the Arithmetic Series form opens from HOME', find['ARITHMETIC'] is not None and 'Arithmetic Series' in said(D('form')),
       '-> %r' % said(D('form'))[:3])
-check('the form, BACK: HOME as it was', F('form back') == F('home right'))
+check('the form, BACK: the results again, the row lit (V110SEARCH)', F('form back') == F('form results'))
+check('the form, BACK, BACK: HOME as it was', F('form back back') == F('home right'))
 check('the form, HOME: HOME as it was', F('form home') == F('home right'))
-check('the form, BACK, then 3: Distribution (badge keys work)', F('form back then 3') == F('home 3'))
+check('the form, BACK, BACK, then 3: Distribution (badge keys work)', F('form back then 3') == F('home 3'))
 # a form's answer: OK puts it in Calculate's line, Calculate opens; (2+3x)^5's first terms by comb
 want = '+'.join('%d%s' % (comb(5, k) * 2 ** (5 - k) * 3 ** k, ['', X, X + SQ, X + CU][k]) for k in range(4))
 check('BINOMIAL (2+3x)^5, OK: %s in Calculate\'s line' % want.encode('unicode_escape').decode(),
       want in maths(D('paste')) and F('paste') == F('paste calc'), '-> %r' % maths(D('paste')))
-check('the expansion form, BACK: HOME as it was', F('paste form back') == F('home pgdown'))
+check('the expansion form, BACK, BACK: HOME as it was', F('paste form back') == F('home pgdown'))
 # a row that says where: its lines over HOME, then the app it names is a badge key away
 check('TANGENT lists Tangent to y=f(x); EXE: where it is', find['TANGENT'] is not None and
       all(l in said(D('say')) for l in (TANGENT, 'Graph&Table, Graph tab: TOOLS >', 'Sketch > Tangent Line')), '-> %r' % said(D('say')))
-check('the message, OK: HOME as it was', F('say ok') == F('home pgdown'))
-check('the message, OK, then 5: Graph&Table', F('say ok 5') == F('home 5'))
+check('the message, OK: the results again, the row lit (V110SEARCH)', F('say ok') == F('say results'))
+check('the message, OK, BACK, then 5: Graph&Table', F('say ok 5') == F('home 5'))
 # a hint's keys: typed in Calculate's line
 check('COT: cot( typed in Calculate, as from Calculate', any(t.startswith('cot(') for t in maths(D('hint keys')))
       and F('hint keys') == F('hint keys calc'), '-> %r' % maths(D('hint keys')))

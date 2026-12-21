@@ -74,6 +74,8 @@ int os_key_wait_timeout(int ms);
 /* INP1 (keywait.c): SHIFT then AC = OFF from any screen. os_key_filter() takes
    every key (the simulator's too); os_cur_app is set by main.c's loop */
 extern int os_cur_app;
+extern int os_key_last;         /* V110SEARCH (keywait.c): the last key an app was given (HOME: it was left with HOME) */
+extern bool os_from_search;     /* V110SEARCH (keywait.c; home.c sets it): an app opened by HOME's search: BACK where it opened leaves it */
 extern int os_last_app;
 int os_key_filter(int k);
 /* KEYS1 (capture.c): SHIFT x10, Casio's screen capture (os_key_filter calls it) */

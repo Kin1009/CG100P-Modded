@@ -31,6 +31,7 @@
 #include "eval.h"
 #include "db_assets.h"
 #include "database.h"
+#include "homesearch.h"   /* V110SEARCH */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -497,9 +498,12 @@ static void tools(void)
 }
 
 /* a category's list: true for HOME */
+static int open_at = -1;        /* V110SEARCH: the row lit first (db_const_open) */
 static bool list_run(void)
 {
-    sel = top = 0;
+    sel = open_at >= 0 ? open_at : 0;
+    top = sel >= 7 ? sel - 6 : 0;
+    open_at = -1;
     while(1) {
         build_rows();
         draw_list();
@@ -520,13 +524,24 @@ static bool list_run(void)
     }
 }
 
+/* V110SEARCH: HOME's search: constant i lit in its category's list; BACK leaves (true: HOME) */
+static int open_one = -1;
+bool db_const_open(int i) { open_one = i; return db_const_run(); }
+
 bool db_const_run(void)
 {
+    int one = open_one;
+    open_one = -1;
     load();
     if(!value) return false;
     vars_app_hook(pack);
     cat = 0;
     key_wait_release();
+    if(one >= 0 && one < NCONST) {          /* V110SEARCH */
+        while(cat < 4 && one >= cat_first[cat + 1]) cat++;
+        open_at = one - cat_first[cat];
+        return list_run();
+    }
     while(1) {
         draw_cats();
         dupdate();
