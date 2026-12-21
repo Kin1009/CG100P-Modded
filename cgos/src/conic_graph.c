@@ -304,8 +304,13 @@ static int t_side(int f, double const *c, double t)
 }
 static void t_range(int f, double *lo, double *hi, double *pitch)
 {
+    (void)f;
     gt_t_range(lo, hi, pitch);
-    if(f == 24 || f == 25) { *lo -= M_PI; *hi -= M_PI; }      /* (measured: -π .. π on the standard window) */
+}
+/* (measured: drawing a parametric parabola turns the window's T from 0 .. 2π to -π .. π, for good) */
+void conic_window_for(int f)
+{
+    if((f == 24 || f == 25) && win[6] == 0 && fabs(win[7] - 2 * M_PI) < 1e-9) { win[6] = -M_PI; win[7] = M_PI; }
 }
 
 static void curve(int f, double const *c, uint16_t col, int style)
@@ -355,8 +360,10 @@ static void curve(int f, double const *c, uint16_t col, int style)
         int sd = t_side(f, c, t);
         if(!t_point(f, &g, c, t, &x, &y)) { have = false; continue; }
         int cx = col_of(fcol(x)), cy = row_of(frow(y));
-        if(have && sd == side) seg(px, py, cx, cy);
-        else if(!have || sd != side) { if(style == GT_THIN) gt_plot(cx, cy, col); else gt_dot3(cx, cy, col); }
+        /* (measured: across an asymptote no line, unless one end is in the window: Zoom Auto's) */
+        bool seen = (px >= PX0 && px <= PX1 && py >= PY0 && py <= PY1) || (cx >= PX0 && cx <= PX1 && cy >= PY0 && cy <= PY1);
+        if(have && (sd == side || seen)) seg(px, py, cx, cy);
+        else { if(style == GT_THIN) gt_plot(cx, cy, col); else gt_dot3(cx, cy, col); }
         px = cx; py = cy; have = true; side = sd;
     }
 }
@@ -429,7 +436,7 @@ static void label_place(int cx, int cy, int w, bool kept, int *tx, int *ty)
         o |= 32;
         int x = l ? cx - 8 - w : cx + 8, y = o == 'a' ? cy - 11 : o == 'b' ? cy + 2 : cy - 5, n = 0;
         if(x + w > PX1 + 1) continue;
-        int c0 = l ? x : x - 1, c1 = c0 + w + (l && kept ? 2 : 0);
+        int c0 = l || kept ? x : x - 1, c1 = c0 + w;
         for(int r = y; r < y + 10; r++)
             for(int c = c0; c < c1; c++)
                 if(c >= PX0 && c <= PX1 && r >= PY0 && r <= PY1) n += gint_vram[DWIDTH * (FR_Y + r) + FR_X + c] != OS_WHITE;
@@ -451,6 +458,7 @@ static void draw_extra(void)
         if(at[0] != at[1]) conic_marks_clear();     /* (measured: a pan or zoom takes them away) */
         at[0] = gt_xmin; at[1] = gt_xmax; at[2] = gt_ymin; at[3] = gt_ymax;
     }
+    if(!gt_nmark && nmk) conic_marks_clear();      /* (a zoom that moved nothing) */
     int f = conic_form;
     if(modify_on && modify_prev) curve(f, modify_old, popup_colours[gt_set.plot % POPUP_COLOURS], GT_THIN);
     if(conic_valid(f)) curve(f, conic_co[f], popup_colours[conic_colour % POPUP_COLOURS], GT_NORMAL);

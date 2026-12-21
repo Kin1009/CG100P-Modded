@@ -47,6 +47,7 @@ void conic_graph_leave(void);
 void conic_graph_tab(void);         /* the Graph tab's key loop (returns when it is left) */
 void conic_graph_reset(void);       /* a new graph: marks and kept lines go */
 bool conic_view_window(void (*under)(void), bool with_draw);
+void conic_window_for(int f);
 void conic_window(double *w, bool set);        /* the app's View Window (9 values) for its record */
 extern int conic_next_tab;          /* where the Graph tab went: 2 Setup (Not Found, BACK) */
 #endif

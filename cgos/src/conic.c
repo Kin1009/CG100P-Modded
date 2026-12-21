@@ -218,16 +218,17 @@ static void value_draw(double v, int x, int y, uint16_t fg)
     m2_free(e);
 }
 
+static int head_colour = -1;           /* the colour before a pick: behind the popups until they close (measured) */
 static void header(int f)
 {
-    uint16_t col = popup_colours[conic_colour % POPUP_COLOURS];
+    uint16_t col = popup_colours[(head_colour >= 0 ? head_colour : conic_colour) % POPUP_COLOURS];
     conic_mask(CM_BOXK, 0, 0, OS_BLACK);
     conic_mask(CM_BOXB, 0, 0, col);
     if(f == 5) conic_mask(CM_HDR05, 0, 0, OS_BLACK);
     else conic_mask(conic_text_of[f], 22, 22, OS_BLACK);
     int h = conic_hicon_of[f];
     conic_mask(h, at_right(306) - 306, 0, OS_BLACK);
-    conic_mask(h + 1, at_right(306) - 306, 0, BLUE);
+    conic_mask(h + 1, at_right(306) - 306, 0, col);
 }
 
 static void draw_setup(void)
@@ -356,6 +357,7 @@ static void setup_tools_loop(void)
         for(int i = 0; i < 7; i++) o[i] = (popitem_t){ colour_labels[i], NULL, POP_CHECK_ANY | (i == conic_colour ? POP_CHECK : 0) };
         int c = popup_list("Tools > Line Color", o, 7, 0, behind_setup);
         if(c < 0 && popup_exit_key == K_HOME) { conic_go_home = true; return; }
+        if(c >= 0 && c != conic_colour) live = false;
         if(c >= 0) conic_colour = (uint8_t)c;      /* (measured: back to Tools) */
     }
 }
@@ -363,7 +365,9 @@ static void setup_tools(void)
 {
     bool whole = popup_whole_frame;
     popup_whole_frame = true;           /* (measured: the line under the title, the small >) */
+    head_colour = conic_colour;
     setup_tools_loop();
+    head_colour = -1;
     popup_whole_frame = whole;
 }
 
@@ -407,6 +411,7 @@ static bool go_graph(void)
     if(!conic_valid(conic_form)) { popup_message("Invalid Setting", NULL, behind_setup); return false; }
     if(!live) {
         if(set_v[SI_VWIN] && !conic_view_window(behind_setup, true)) return false;
+        conic_window_for(conic_form);
         conic_graph_reset();
     }
     live = true;

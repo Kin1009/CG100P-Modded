@@ -37,7 +37,7 @@ hs_row_t const hs_rows[] = {
     { "Graph&Table", "plot plotting sketch draw function curve trace asymptote", HS_APP, 0, 4, 0 },
     { "Num Ineq", "inequality inequalities", HS_APP, 0, 5, 0 },
     { "Recursion", "recurrence sequence nth term", HS_APP, 0, 6, 0 },
-    { "Conic Graphs", "conic", HS_APP, 0, 7, 0 },
+    { "Conic Graphs", "conic conics parabola hyperbola ellipse focus foci directrix eccentricity", HS_APP, 0, 7, 0 },
     { "3D Graph", "", HS_APP, 0, 8, 0 },
     { "Dyna Graph", "dynamic", HS_APP, 0, 9, 0 },
     { "Spreadsheet", "cell sheet excel", HS_APP, 0, 10, 0 },

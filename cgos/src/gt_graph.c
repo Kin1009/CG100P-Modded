@@ -1313,7 +1313,7 @@ static void draw_graph(void)
             int at = gt_sx(k * gt_xscl) - w / 2, lx = fit_x(at, w);
             if(gt_bare_axes && lx < 0) continue;
             /* (measured: a number the plot's left edge would cut is left out) */
-            if(!fs && at < GX0) continue;
+            if(!fs && (at < GX0 || at + w > FR_W)) continue;    /* (V110CONIC, measured: or the right edge) */
             if(half && at + w > GX1) continue;
             if(fs && lx != at && lx < last + 2) continue;
             if(fs && ly < ax && lx + w >= at_right(373) - 1) continue;
@@ -1325,7 +1325,8 @@ static void draw_graph(void)
         bool dense = gt_yscl * ky < 12;
         /* (GT5, measured: Initialize's 3 at 2.7 px under the top is left out,
            the Trig window's 1.5 at 5.25 px is there) */
-        int m = dense ? 5 : fs ? 1 : 5;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out) */
+        double m = dense ? 5 : fs ? 1 : 4.45;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out;
+                                               V110CONIC: 50 at 4.5 px is there) */
         double k0 = ceil((vy0 + m / ky) / gt_yscl - 1e-6), k1 = floor((vy1 - m / ky) / gt_yscl + 1e-6);
         int lasty = -1000;
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
@@ -2033,7 +2034,7 @@ bool (*gt_value_hook)(double v, char *out, int size);     /* Recursion cuts inst
 void gt_value_text(double v, char *out, int size)
 {
     if(gt_value_hook && gt_value_hook(v, out, size)) return;
-    ev_num_text(v, 15, (char)0x87, out, size);
+    ev_num_text(v, 10, (char)0x87, out, size);     /* (V110CONIC, measured: rounded to ten digits, then cut) */
     char const *dot = strchr(out, '.');
     if(dot && !strchr(out, 'E') && !strchr(out, 0x0F) && dot - out < 10 && size > 10) {
         int n = (int)strlen(out);
@@ -2351,7 +2352,8 @@ void gt_zoom(int z)
     double hx = (gt_xmax - gt_xmin) / 2, hy = (gt_ymax - gt_ymin) / 2;
     if(z == 9) { if(nzoom_hist) set_window(zoom_hist[--nzoom_hist]); return; }
     if(z == 7) { if(zoomed) { push_window(); set_window(orig); zoomed = false; } return; }
-    if(z != 8) window_changed();
+    /* (V110CONIC, measured: Conic Graphs' points stay while the centre or box is picked; draw_extra takes them off) */
+    if(z != 8 && !(gt_extra_draw && (z == 1 || z == 2 || z == 3 || z == 5))) window_changed();
     if(!zoomed && z <= 6) {
         double w[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
         memcpy(orig, w, sizeof w);
