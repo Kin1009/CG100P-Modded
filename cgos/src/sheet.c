@@ -18,6 +18,7 @@
      CSV >, View Window, Color, Memory >, Recalculate. Copy/Cut & Paste: "[OK]: Paste" over the
      status bar; OK pastes and moves on, BACK ends it.
    - Setup: "Select Type" (the Select Type: popup opens on entering the tab). */
+#include "theme.h"
 #include "apps.h"
 #include "sheet.h"
 #include "catalog.h"
@@ -440,6 +441,7 @@ static void draw_setup(void)
     for(int j = 0; j < 10; j++)
         for(int i = 0; i < 6; i++)
             if((chev[j] >> (7 - i)) & 1) bar(at_right(366) + i, 31 + j, at_right(366) + i, 31 + j, OS_WHITE);
+    theme_blue_sel(FR_X, FR_Y + 24, FR_X + list_end(false), FR_Y + 47);     /* V103THEME2 */
     tabs(1);
 }
 

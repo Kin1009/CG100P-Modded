@@ -700,10 +700,20 @@ static bool th_role(uint16_t c)
     for(unsigned i = 0; i < sizeof r / sizeof r[0]; i++) if(r[i] == c) return true;
     return false;
 }
+/* V103THEME2: a pixel of the dimmed screen behind a popup (theme.c dim_row tints it with its dots):
+   dots both sides (one at the frame's edge), or a dot one side and above or below */
+static bool th_dimmed(int x, int y)
+{
+    uint16_t const *v = gint_vram + DWIDTH * y + x;
+    if(*v == TH_T_DIM) return true;
+    bool l = x > FR_X && v[-1] == TH_T_DIM, r = x + 1 < FR_X + FR_W && v[1] == TH_T_DIM;
+    if((l && (r || x + 1 == FR_X + FR_W)) || (r && x == FR_X)) return true;
+    return (l || r) && ((y > 0 && v[-DWIDTH] == TH_T_DIM) || (y < DHEIGHT - 1 && v[DWIDTH] == TH_T_DIM));
+}
 /* 0 the page, 1 a lit row, 2 a bar's rows, 3 dimmed, 4 the grid, 5 the active tab (THEME2), 6 a black page (V103THEME) */
 static int th_class(uint16_t raw, int x, int y)
 {
-    if(raw == TH_T_DIM) return 3;
+    if(raw == TH_T_DIM || th_dimmed(x, y)) return 3;
     if(raw == TH_T_GRID) return 4;
     if(raw == TH_T_SEL || raw == TH_T_SEL_INK) return 1;
     if(raw == TH_T_BLK || raw == TH_T_BLK_INK) return 6;     /* V103THEME: a black page */
@@ -815,6 +825,7 @@ static void dump(void)
                 theme_fb_plain = false;
             }
             theme_check(gint_vram, shown);
+            theme_blue_untag();         /* V103THEME2 */
             for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
         }
         else fb = shown;

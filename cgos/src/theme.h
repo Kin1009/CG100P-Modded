@@ -44,6 +44,8 @@ extern int const theme_count;
 /* the active theme: 0 = Light (Casio's own colours, nothing mapped) */
 extern int theme_cur;
 void theme_set(int t);
+/* V103THEME2: palette t's page is darker than its text (the Theme picker lists light themes first) */
+bool theme_dark(int t);
 
 /* What a Casio colour becomes in the active theme, on the page (0), in a
    status/tab bar row (1) or on a lit row (TH_ON_SEL: colours of an icon) */
@@ -88,7 +90,13 @@ bool theme_raw_at(int x, int y);
    their kinds apart). Tags live in VRAM, so a frame shown again keeps them and
    a redraw without the mark drops them. */
 void theme_black_page(int x0, int y0, int x1, int y1);
-void theme_black_drop(void);    /* (os_clear: the page is no longer black) */
+void theme_black_drop(void);
+/* V103THEME2: a lit row Casio draws in its blue with white text (Statistics' selected title): call it once
+   the row is drawn; shown as the theme's lit row */
+void theme_blue_sel(int x0, int y0, int x1, int y1);    /* (os_clear: the page is no longer black) */
+/* (theme_blue_sel's bar, its tags Casio's blue and white again, before the other tags are undone:
+   theme_dim_untag and the simulator's SIM_THEMECHECK) */
+void theme_blue_untag(void);
 /* V103THEME: a popup's panel (screen coordinates, ends included) over a dimmed
    screen: the page's colours even over a bar's rows (a tab bar under its
    bottom), and never taken for the active tab. Forgotten with the lit rows
@@ -96,7 +104,7 @@ void theme_black_drop(void);    /* (os_clear: the page is no longer black) */
 void theme_popup_rect(int x0, int y0, int x1, int y1);
 bool theme_popup_at(int x, int y);     /* (tests) */
 /* ... palette t's status bar colour at column i of w (Femboy: its gradient) */
-uint16_t theme_card_bar(int t, int i, int w);
+uint16_t theme_card_bar(int t, int i, int w, int y);    /* (y: the dither's row, V103THEME2) */
 void theme_sel_drop(void);
 uint16_t theme_ink_colour(void);
 /* the graph grid (Casio's cyan lines and dots): in a theme, a quiet mix of
