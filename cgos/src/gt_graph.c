@@ -1271,7 +1271,8 @@ static struct { int fi, col; double x; bool coords; int m; } tr;     /* m: GT4, 
 enum { KP_MAX = 1, KP_MIN = 2, KP_ROOT = 4, KP_ISECT = 8, KP_YICEPT = 16, KP_ASYM = 32 };
 #define KP_N 40
 typedef struct { double x, y; uint8_t kinds; int8_t fb; bool exact; char xs[24], ys[24]; } kp_t;
-static kp_t kp[KP_N];
+typedef struct { int x0, y0, x1, y1; } kp_box_t;
+static kp_t *kp;                /* (on the heap while Trace or Key Points is open: static RAM is tight) */
 static int nkp, kp_fi = -1, kp_m = -1;
 /* the horizontal asymptotes (Key Points) */
 static double kp_hy[2];
@@ -1279,6 +1280,16 @@ static char kp_ht[2][24];
 static int kp_nh;
 static int tr_kp = -1;            /* the key point Trace is on, or -1 */
 static void kp_compute(int fi);
+/* the key points' memory back (leaving Trace or Key Points) */
+static kp_box_t *kp_box_heap(bool on);
+static void kp_release(void)
+{
+    free(kp);
+    kp = NULL;
+    nkp = 0;
+    kp_fi = -1;
+    kp_box_heap(false);
+}
 static int kp_on(double x);
 static void kp_exact(int i);
 static void kp_trace_rows(void);
@@ -1465,7 +1476,7 @@ void gt_trace(void)
        Trace goes by the table's rows) */
     bool smart = os_extras && !gt_split_live;
     tr_kp = -1;
-    kp_fi = -1;
+    kp_release();
     key_wait_release();
     while(1) {
         if(fabs(tr.x) < 1e-12 * (gt_xmax - gt_xmin)) tr.x = 0;
@@ -1554,7 +1565,7 @@ void gt_trace(void)
     gt_member = 0;
     gt_graph_full = true;
     tr_kp = -1;
-    kp_fi = -1;
+    kp_release();
 }
 void gt_behind_func(void) { gt_draw_functions(NULL, -1); }
 
@@ -2957,6 +2968,23 @@ static bool near_asymptote(int fi, double c, double h, double *ax)
     return true;
 }
 /* V110TRACE: near_asymptote's x as found (not rounded) */
+/* golden section: the x in [lo, hi] where g is least, g = |1/f| (mode 0: a pole; no value counts as one), -f
+   (mode 1: a maximum) or f (mode -1: a minimum; no value: never there) */
+static double gs_least(int fi, double lo, double hi, int its, int mode)
+{
+    double gr = 0.6180339887498949;
+    for(int it = 0; it < its; it++) {
+        double m[2] = { hi - gr * (hi - lo), lo + gr * (hi - lo) }, a[2];
+        for(int j = 0; j < 2; j++) {
+            bool ok;
+            double v = gt_fval(fi, m[j], &ok);
+            ok = ok && isfinite(v);
+            a[j] = mode ? (ok ? -mode * v : INFINITY) : (ok ? fabs(1 / v) : 0);
+        }
+        if(a[0] < a[1]) hi = m[1]; else lo = m[0];
+    }
+    return (lo + hi) / 2;
+}
 static bool near_asymptote_raw(int fi, double c, double h, double *ax)
 {
     bool ok;
@@ -2971,16 +2999,7 @@ static bool near_asymptote_raw(int fi, double c, double h, double *ax)
         else if(fabs(v) > big) big = fabs(v);
     }
     if(!(big > 1000 * ref)) return false;
-    double lo = c - h, hi = c + h, gr = 0.6180339887498949;
-    for(int it = 0; it < 80; it++) {
-        double m1 = hi - gr * (hi - lo), m2 = lo + gr * (hi - lo);
-        double v1 = gt_fval(fi, m1, &ok), v2;
-        double a1 = ok && isfinite(v1) ? fabs(1 / v1) : 0;
-        v2 = gt_fval(fi, m2, &ok);
-        double a2 = ok && isfinite(v2) ? fabs(1 / v2) : 0;
-        if(a1 < a2) hi = m2; else lo = m1;
-    }
-    *ax = (lo + hi) / 2;
+    *ax = gs_least(fi, c - h, c + h, 80, 0);
     return true;
 }
 
@@ -3015,15 +3034,16 @@ static void kp_add(double x, int kind, int fb)
    grows by more than 1 over the last thousandth of the distance; e: the edge, side: +1 the values right */
 static bool edge_asymptote(int fi, double e, int side, double h)
 {
-    double a[41];
+    double prev = 0, a30 = 0;
     for(int k = 0; k <= 40; k++) {
         bool ok;
         double v = gt_fval(fi, e + side * h * ldexp(1, -k), &ok);
-        if(!ok || !isfinite(v)) return false;
-        a[k] = fabs(v);
-        if(k && a[k] < a[k - 1]) return false;
+        v = fabs(v);
+        if(!ok || !isfinite(v) || v < prev) return false;
+        prev = v;
+        if(k == 30) a30 = v;
     }
-    return a[40] - a[30] > 1;
+    return prev - a30 > 1;
 }
 
 /* the edge between x0 (no value) and x0 + side h (a value), by halving: the last x with no value, or NAN
@@ -3046,17 +3066,10 @@ static double kp_edge(int fi, double x0, int side, double h)
 /* where |1/f| is least in lo..hi (values past 1e9 counted; no value counts as 0): the pole inside */
 static double kp_pole(int fi, double lo, double hi)
 {
-    double gr = 0.6180339887498949;
     gt_eval_nocap = true;
-    for(int it = 0; it < 120; it++) {
-        double m1 = hi - gr * (hi - lo), m2 = lo + gr * (hi - lo);
-        bool o1, o2;
-        double v1 = gt_fval(fi, m1, &o1), v2 = gt_fval(fi, m2, &o2);
-        double a1 = o1 && isfinite(v1) ? fabs(1 / v1) : 0, a2 = o2 && isfinite(v2) ? fabs(1 / v2) : 0;
-        if(a1 < a2) hi = m2; else lo = m1;
-    }
+    double p = gs_least(fi, lo, hi, 120, 0);
     gt_eval_nocap = false;
-    return (lo + hi) / 2;
+    return p;
 }
 
 /* An asymptote by x0 (values past 1e9 counted): where the values run off on both sides of a point with no
@@ -3089,8 +3102,9 @@ static int kp_asymptotes(int fi, double *out, int max)
 {
     int cols = GX1 - GX0, n = 0;
     double h = kp_h(), tall = gt_ymax - gt_ymin;
-    static double v_[GW + 1];
-    static bool ok_[GW + 1];
+    double *v_ = malloc((GW + 1) * (sizeof(double) + 1));
+    if(!v_) return 0;
+    bool *ok_ = (bool *)(v_ + GW + 1);
     for(int i = 0; i <= cols; i++) {
         v_[i] = gt_fval(fi, gt_col_x(GX0 + i), &ok_[i]);
         ok_[i] = ok_[i] && isfinite(v_[i]);
@@ -3119,6 +3133,7 @@ static int kp_asymptotes(int fi, double *out, int max)
         if(n && fabs(ax - out[n - 1]) <= h) continue;
         out[n++] = ax;
     }
+    free(v_);
     return n;
 }
 
@@ -3131,6 +3146,7 @@ static void kp_compute(int fi)
     nkp = 0;
     kp_fi = fi;
     kp_m = gt_member;
+    if(!kp && !(kp = malloc(KP_N * sizeof *kp))) { memo_on = memo_was; return; }
     double h = kp_h(), c[64], as[16];
     int na = kp_asymptotes(fi, as, 16);
     int m = find_turns(fi, c, 64);
@@ -3150,15 +3166,7 @@ static void kp_compute(int fi)
            highest (lowest) point of the two columns either side, by golden section */
         double s = fabs(gfun(fi, -1, 1, x, &ok)), unit = (gt_ymax - gt_ymin) / (gt_xmax - gt_xmin);
         if(ok && s > 1e-3 * unit && s < 1e3 * unit) {
-            double lo = x - h, hi = x + h, gr = 0.6180339887498949;
-            for(int it = 0; it < 100; it++) {
-                double m1 = hi - gr * (hi - lo), m2 = lo + gr * (hi - lo);
-                bool o1, o2;
-                double f1 = gt_fval(fi, m1, &o1), f2 = gt_fval(fi, m2, &o2);
-                if(!o1 || !o2) break;
-                if(isMax ? f1 > f2 : f1 < f2) hi = m2; else lo = m1;
-            }
-            x = (lo + hi) / 2;
+            x = gs_least(fi, x - h, x + h, 100, isMax ? 1 : -1);
             if(fabs(x) < 1e-10) x = 0;
         }
         kp_add(x, isMax ? KP_MAX : KP_MIN, -1);
@@ -3182,19 +3190,17 @@ static void kp_compute(int fi)
         for(int k = 0; k < nkp; k++) clash |= fabs(kp[k].x - as[i]) <= kp_tol();
         if(!clash) kp_add(as[i], KP_ASYM, -1);
     }
+    int n = 0;
     for(int i = 0; i < nkp; i++) {
+        kp_t p = kp[i];
         bool ok = true;
-        kp[i].y = kp[i].kinds & KP_ROOT ? 0 : kp[i].kinds & KP_ASYM ? 0 : gt_fval(fi, kp[i].x, &ok);
-        if(!ok || !isfinite(kp[i].y)) {           /* (no value after all: not a point) */
-            memmove(&kp[i], &kp[i + 1], (nkp - i - 1) * sizeof *kp);
-            nkp--; i--;
-            continue;
-        }
-        if(fabs(kp[i].y) < 1e-10) kp[i].y = 0;
+        p.y = p.kinds & (KP_ROOT | KP_ASYM) ? 0 : gt_fval(fi, p.x, &ok);
+        if(fabs(p.y) < 1e-10) p.y = 0;
         /* a maximum and a minimum at one x: neither */
-        if((kp[i].kinds & (KP_MAX | KP_MIN)) == (KP_MAX | KP_MIN)) kp[i].kinds &= ~(KP_MAX | KP_MIN);
-        if(!kp[i].kinds) { memmove(&kp[i], &kp[i + 1], (nkp - i - 1) * sizeof *kp); nkp--; i--; }
+        if((p.kinds & (KP_MAX | KP_MIN)) == (KP_MAX | KP_MIN)) p.kinds &= ~(KP_MAX | KP_MIN);
+        if(ok && isfinite(p.y) && p.kinds) kp[n++] = p;      /* (no value after all, or no name left: not a point) */
     }
+    nkp = n;
     memo_on = memo_was;
 }
 
@@ -3217,11 +3223,12 @@ static int kp_gkind(kp_t const *p)
 static void kp_names(kp_t const *p, char *out, int size)
 {
     static char const *const nm[6] = { "MAX", "MIN", "ROOT", "INTSECT", "Y-ICEPT", "ASYMPTOTE" };
-    out[0] = 0;
+    out[0] = 0;          /* (size: room for all six) */
+    (void)size;
     for(int b = 0; b < 6; b++)
         if(p->kinds & (1 << b)) {
-            int l = (int)strlen(out);
-            snprintf(out + l, size - l, "%s%s", l ? ", " : "", nm[b]);
+            if(out[0]) strcat(out, ", ");
+            strcat(out, nm[b]);
         }
 }
 
@@ -3231,14 +3238,8 @@ static void kp_exact(int i)
     kp_t *p = &kp[i];
     if(p->exact) return;
     p->xs[0] = p->ys[0] = 0;
-    int kind = kp_gkind(p);
+    int kind = kp_gkind(p);         /* (an asymptote's x: decimals only, to keep the add-in under 2 MiB) */
     if(kind >= 0) gt_exact_one(kind, kp_fi, kind == 3 ? p->fb : -1, p->x, p->y, p->xs, p->ys, sizeof p->xs);
-    else if(gt_exact_asym(kp_fi, p->x, p->xs, sizeof p->xs)) {
-        /* "1/3" for 0.3333333333; the same number already shown says nothing new */
-        char d[24];
-        ev_num_text(p->x, 10, (char)0x87, d, sizeof d);
-        if(!strcmp(d, p->xs)) p->xs[0] = 0;
-    }
     p->exact = true;
 }
 
@@ -3250,8 +3251,8 @@ static void kp_trace_rows(void)
     kp_t const *p = &kp[tr_kp];
     char names[48];
     kp_names(p, names, sizeof names);
-    if(gt_derivative) exact_row(names, p->exact ? p->xs : "", p->exact ? p->ys : "", at_bottom(156), at_bottom(150), at_bottom(132));
-    else exact_row(names, p->exact ? p->xs : "", p->exact ? p->ys : "", at_bottom(180), at_bottom(174), at_bottom(156));
+    int up = gt_derivative ? 24 : 0;     /* (over dy/dx's row) */
+    exact_row(names, p->exact ? p->xs : "", p->exact ? p->ys : "", at_bottom(180 - up), at_bottom(174 - up), at_bottom(156 - up));
 }
 
 /* a broken line across the plot: dashes of 4 dots, gaps of 3 */
@@ -3480,13 +3481,18 @@ void gt_gsolve(int kind)
 //--- V110TRACE (CG100+ extras): Graph Solve > Key Points ------------------------------------------
 /* Every key point of a graph at once, labelled with its coordinates (exact where Graph Solve finds them),
    the asymptotes drawn broken with their equations: the sketch a "sketch the curve" question asks for.
-   LEFT / RIGHT pick a point (its names and values at the foot, as a Graph Solve result), TOOLS > Show
-   Working gives its method lines, BACK leaves. */
-static int kps_sel;
-typedef struct { int x0, y0, x1, y1; } kp_box_t;
+   BACK leaves. (A point's names, exact values and working are Trace's and Graph Solve's: a browser of the
+   points here was taken out for the add-in's 2 MiB.) */
 #define KP_BOXES (KP_N * 2 + 8)
-static kp_box_t kp_box[KP_BOXES];
+static kp_box_t *kp_box;
 static int kp_nbox;
+static kp_box_t *kp_box_heap(bool on)
+{
+    free(kp_box);
+    kp_box = on ? malloc(KP_BOXES * sizeof *kp_box) : NULL;
+    kp_nbox = 0;
+    return kp_box;
+}
 static bool kp_free(int x0, int y0, int x1, int y1)
 {
     if(x0 < PX0 || x1 > PX1 || y0 < PY0 + 19 || y1 > PY1) return false;      /* (the graph's name on the top row) */
@@ -3496,7 +3502,7 @@ static bool kp_free(int x0, int y0, int x1, int y1)
 }
 static void kp_take(int x0, int y0, int x1, int y1)
 {
-    if(kp_nbox < KP_BOXES) kp_box[kp_nbox++] = (kp_box_t){ x0, y0, x1, y1 };
+    if(kp_box && kp_nbox < KP_BOXES) kp_box[kp_nbox++] = (kp_box_t){ x0, y0, x1, y1 };
 }
 /* a number for a label: exact if there is one, else 6 characters as the OS's coordinates */
 static void kp_num(char const *exact, double v, char *out, int size)
@@ -3508,9 +3514,17 @@ static void kp_num(char const *exact, double v, char *out, int size)
     /* 5 figures, rounded (a label to copy: 3.1416, not the cut 3.1415 of the OS's Trace label) */
     ev_num_text(fabs(v) < 1e-12 ? 0 : v, 5, (char)0x87, out, size);
 }
+/* a label at (x, y), w wide, if that room is free (and then kept) */
+static bool kp_put(int x, int y, int w, char const *t)
+{
+    if(!kp_free(x, y, x + w, y + 11)) return false;
+    kp_take(x, y, x + w, y + 11);
+    graph_label(x, y, t);
+    return true;
+}
 static void kp_label(int px, int py, char const *t, int pref)
 {
-    int w = os_text_width(OSF_SMALL, t), h = 11;
+    int w = os_text_width(OSF_SMALL, t);
     /* right and above, right and below, left and above, left and below, over, under */
     /* (clear of the pointer's arms, 9 dots each way): beside it above and below, over and under it, then
        further out */
@@ -3522,10 +3536,7 @@ static void kp_label(int px, int py, char const *t, int pref)
                                          { 5, 1, 3, 4, 0, 2, 11, 7, 9, 10, 6, 8 } };
     for(int k = 0; k < 12; k++) {
         int *c = cand[order[pref][k]];
-        if(!kp_free(c[0], c[1], c[0] + w, c[1] + h)) continue;
-        kp_take(c[0], c[1], c[0] + w, c[1] + h);
-        graph_label(c[0], c[1], t);
-        return;
+        if(kp_put(c[0], c[1], w, t)) return;
     }
 }
 static void kps_screen(void)
@@ -3533,11 +3544,9 @@ static void kps_screen(void)
     gt_no_tabs = true;
     draw_graph();
     gt_no_tabs = false;
-    gt_status_prompt("[TOOLS]: Show Working");
     gt_fn_label(kp_fi);
     kp_nbox = 0;
-    kp_take(0, at_bottom(180), FR_W, FR_H);                 /* the readouts: the exact and decimal rows, */
-    kp_take(at_right(379) - 120, at_bottom(174), FR_W, FR_H);     /* the point's names */
+    kp_take(gt_sx(0) - 13, gt_sy(0) + 1, gt_sx(0) - 1, gt_sy(0) + 15);      /* (the axes' O) */
     char t[64], a[24], b[24];
     /* the asymptotes, broken, with their equations */
     for(int i = 0; i < kp_nh; i++) {
@@ -3548,12 +3557,7 @@ static void kps_screen(void)
         int w = os_text_width(OSF_SMALL, t);
         /* over its line at the right (clear of the axis' letter), else under it, else at the left */
         int at[4][2] = { { PX1 - 14 - w, r - 13 }, { PX1 - 14 - w, r + 3 }, { PX0 + 4, r - 13 }, { PX0 + 4, r + 3 } };
-        for(int k = 0; k < 4; k++) {
-            if(!kp_free(at[k][0], at[k][1], at[k][0] + w, at[k][1] + 11)) continue;
-            kp_take(at[k][0], at[k][1], at[k][0] + w, at[k][1] + 11);
-            graph_label(at[k][0], at[k][1], t);
-            break;
-        }
+        for(int k = 0; k < 4 && !kp_put(at[k][0], at[k][1], w, t); k++) {}
     }
     for(int i = 0; i < nkp; i++) {
         if(!(kp[i].kinds & KP_ASYM)) continue;
@@ -3563,13 +3567,7 @@ static void kps_screen(void)
         snprintf(t, sizeof t, "x=%s", a);
         int w = os_text_width(OSF_SMALL, t);
         /* right of its line at the top, else left, else a row lower */
-        for(int k = 0; k < 8; k++) {
-            int x = k & 1 ? c - 3 - w : c + 3, y = PY0 + 19 + 12 * (k / 2);
-            if(!kp_free(x, y, x + w, y + 11)) continue;
-            kp_take(x, y, x + w, y + 11);
-            graph_label(x, y, t);
-            break;
-        }
+        for(int k = 0; k < 8 && !kp_put(k & 1 ? c - 3 - w : c + 3, PY0 + 19 + 12 * (k / 2), w, t); k++) {}
     }
     /* the points: a dot each, room kept round every one before any label goes down */
     for(int i = 0; i < nkp; i++) {
@@ -3591,21 +3589,6 @@ static void kps_screen(void)
         snprintf(t, sizeof t, "(%s,%s)", a, b);
         kp_label(c, r, t, kp[i].kinds & KP_MAX ? 1 : kp[i].kinds & KP_MIN ? 2 : 0);
     }
-    /* the point picked: the pointer, its names, exact values and the OS's decimals */
-    if(!nkp) return;
-    kp_t const *p = &kp[kps_sel];
-    bool asym = p->kinds & KP_ASYM;
-    if(!asym) draw_pointer(gt_sx(p->x), gt_sy(p->y));
-    char names[48];
-    kp_names(p, names, sizeof names);
-    exact_row(names, p->exact ? p->xs : "", p->exact && !asym ? p->ys : "", at_bottom(180), at_bottom(174), at_bottom(156));
-    ev_num_text(p->x, 10, (char)0x87, a, sizeof a);
-    snprintf(t, sizeof t, "X=%s", a);
-    gt_readout(0, at_bottom(198), OS_BLACK, t);
-    if(asym) snprintf(b, sizeof b, "ERROR");
-    else ev_num_text(p->y, 10, (char)0x87, b, sizeof b);
-    snprintf(t, sizeof t, "Y=%s", b);
-    gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
 }
 static void kps_frame(void) { kps_screen(); dupdate(); }
 
@@ -3618,19 +3601,13 @@ void gt_keypoints(void)
     if(fi < 0) return;
     gt_member = 0;
     kp_compute(fi);
+    kp_box_heap(true);
     kp_nh = 0;
-    kps_sel = 0;
-    for(int i = 0; i < nkp; i++) kp[i].exact = false;
-    if(!nkp) {
-        kp_nh = gt_exact_hasym(fi, kp_hy, kp_ht, 2);
-        if(!kp_nh) { popup_message("Not Found", NULL, gt_behind_graph); kp_fi = -1; return; }
-    }
-    else {
-        kps_frame();                      /* the decimals first, then the exact values */
-        kp_nh = gt_exact_hasym(fi, kp_hy, kp_ht, 2);
-        gt_exact_begin();
-        for(int i = 0; i < nkp; i++) kp_exact(i);
-    }
+    if(nkp) kps_frame();                  /* the decimals first, then the exact values */
+    kp_nh = gt_exact_hasym(fi, kp_hy, kp_ht, 2);
+    if(!nkp && !kp_nh) { popup_message("Not Found", NULL, gt_behind_graph); kp_release(); return; }
+    gt_exact_begin();
+    for(int i = 0; i < nkp; i++) kp_exact(i);
 #ifdef M2_HOST
     if(getenv("SIM_KPLOG")) {       /* tests (v110tracetest): every point, as worked out */
         for(int i = 0; i < nkp; i++) {
@@ -3642,23 +3619,11 @@ void gt_keypoints(void)
     }
 #endif
     key_wait_release();
-    while(1) {
-        kps_frame();
-        int k = key_wait();
-        if(k == K_BACK || k == K_AC || k == K_HOME) break;
-        if(k == K_RIGHT && kps_sel < nkp - 1) kps_sel++;
-        if(k == K_LEFT && kps_sel > 0) kps_sel--;
-        if(k == K_TOOLS && nkp) {
-            static popitem_t const it[1] = { { "Show Working", NULL, 0 } };
-            kp_t const *p = &kp[kps_sel];
-            int kind = kp_gkind(p);
-            if(popup_list("Tools", it, 1, 0, kps_screen) == 0
-               && (kind < 0 || !gt_point_working(kind, fi, kind == 3 ? p->fb : -1, p->x, p->y)))
-                popup_message("No exact working", "for this point.", kps_screen);
-        }
-    }
-    kp_fi = -1;
+    kps_frame();
+    for(int k = 0; k != K_BACK && k != K_AC && k != K_HOME; k = key_wait()) {}
+    kp_release();
 }
+
 
 //--- Out of Drawing Range -----------------------------------------------------
 

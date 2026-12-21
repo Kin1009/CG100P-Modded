@@ -404,38 +404,6 @@ static cx asym_f(int fi)
     return f && !cas_error ? f : 0;
 }
 
-/* V110TRACE: a vertical asymptote found at x (by values) as an exact x: a fraction (or, in radians, a
-   fraction of pi) that close to x where the CAS finds f undefined; false (xs "") when there is none */
-bool gt_exact_asym(int fi, double x, char *xs, int size)
-{
-    bool was = ex_trig, found = false;
-    xs[0] = 0;
-    cas_work_reset();
-    cx f = asym_f(fi);
-    if(f) {
-        cx cand[2] = { nice_number(x), 0 };
-        if(ex_trig && ev_angle == ANGLE_RAD) {
-            cx q = nice_number(x / M_PI);
-            if(q && !c_is(q, 0)) cand[1] = c_mul(q, c_sym(S_PI));
-        }
-        for(int i = 0; i < 2 && !found; i++) {
-            if(!cand[i] || cas_error) continue;
-            int unit = cas_angle_unit;
-            cas_angle_unit = 0;                 /* (f is in radians now) */
-            bool undef = cas_undefined_at(f, S_X, cand[i]);
-            cas_angle_unit = unit;
-            cas_error = 0;
-            if(undef && exact_text(cand[i], x, xs, size)) found = true;
-            cas_error = 0;
-        }
-    }
-    cas_error = 0;
-    cas_work_reset();
-    ex_trig = was;
-    if(!found) xs[0] = 0;
-    return found;
-}
-
 /* V110TRACE: the horizontal asymptotes y = L of graph fi (L the limit as x goes to + or - infinity, found by
    the CAS and checked by value far out), at most 2: their y and their text (exact, or the OS's decimals) */
 int gt_exact_hasym(int fi, double *ys, char txt[][24], int max)

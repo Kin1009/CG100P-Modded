@@ -125,3 +125,4 @@ v101insttest 40 40
 v101crashtest 54 54
 v103themetest 111 111
 v103theme2test 431 431
+v110tracetest 159 159

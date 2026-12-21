@@ -209,7 +209,6 @@ extern bool gt_pan_quick;
 /* EZ2 (gt_exact.c, CG100+): Graph Solve's TOOLS > Show Working on a result; false: no exact working */
 bool gt_point_working(int kind, int fi, int fb, double x, double y);
 /* V110TRACE (gt_exact.c, CG100+): a vertical asymptote's exact x (false: none); the horizontal asymptotes' y and text */
-bool gt_exact_asym(int fi, double x, char *xs, int size);
 int gt_exact_hasym(int fi, double *ys, char txt[][24], int max);
 /* V110TRACE (gt_graph.c, CG100+): Graph Solve > Key Points */
 void gt_keypoints(void);

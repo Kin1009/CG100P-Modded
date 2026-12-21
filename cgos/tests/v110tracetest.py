@@ -304,7 +304,7 @@ check('trace-vanilla', not st and last_x(t) == 'X=0.6', '+ off: the OS\'s Trace 
 st, t = trace_stops('1 DIV LPAR XTT MINUS 1 RPAR EXE' + GR + ' TOOLS 3 ' + R(10))
 check('trace-asymptote', st[-1] == ('ASYMPTOTE', 'X=1') and 'Y=ERROR' in t[-3:], '1/(x-1): stops on x=1, ASYMPTOTE, Y=ERROR: %s' % st[-1:])
 st, t = trace_stops('TAN XTT RPAR EXE' + GR + ' TOOLS 3 ' + R(16))
-check('trace-asymptote-exact', st[-1] == ('ASYMPTOTE', 'X=1.570796327') and 'X=\xe6O/2' in t, 'tan x: x = pi/2 exactly: %s' % st[-1:])
+check('trace-asymptote-tan', st[-1] == ('ASYMPTOTE', 'X=1.570796327') and 'X=\xe6O/2' not in t, 'tan x: stops on pi/2 (decimals only, for the 2 MiB): %s' % st[-1:])
 st, t = trace_stops('XTT SQUARE EXE XTT PLUS 2 EXE' + GR + ' TOOLS 3 ' + R(20))
 check('trace-intersection', st[-1] == ('INTSECT', 'X=2'), 'x^2 meets x+2 at x=2: %s' % st[-1:])
 st, t = trace_stops('XTT SQUARE EXE XTT PLUS 2 EXE' + GR + ' TOOLS 3 DOWN')
@@ -332,54 +332,14 @@ for name, st in sw:
         if not any(', '.join(p[0]) == nm and abs(p[1] - v) <= 5e-10 * (1 + abs(v)) for p in pts): wrong.append('%s %s' % (nm, xs))
     check('trace-sweep-%s' % name, not wrong and len(st) > 0, '%d stops, each a checked key point: %s' % (len(st), wrong))
 
-# 3b. Statistics: Trace on a regression graph (StatGraph1 set to the fit) stops on the fit's roots, turning
-# points and y-intercept; the fit is SymPy's least squares on the same lists ---------------------------------------
+# 3b. Statistics: Trace on a regression graph (StatGraph1 set to the fit) is Casio's, + on as + off: its stops
+# were tried and taken out again for the add-in's 2 MiB (REPORT-v110trace.md)
 SX, SY = ['-3', '-2', '-1', '0', '1', '2', '3', '4'], ['7', '2', '-1', '-3', '-2', '1', '5', '11']
 SDATA = 'RIGHT LEFT ' + lst(SX) + ' RIGHT ' + lst(SY) + ' LEFT' + ' UP' * 8
 def sgraph(n): return SDATA + ' NEXTTAB PGUP PGUP OK 2 DOWN OK OK' + ' DOWN' * n + ' OK NEXTTAB TOOLS 2'
-NAMES = ('MAX', 'MIN', 'ROOT', 'Y-ICEPT')
-def stat_stops(keys, vanilla=False):
-    _, log = run(keys, app='stat', vanilla=vanilla)
-    fr, cur = [], None
-    for s in texts(log):
-        if s == 'StatGraph1': cur = {}; fr.append(cur)
-        elif cur is None: continue
-        elif s.startswith('X='): cur['x'] = s[2:]
-        elif s.startswith('Y='): cur['y'] = s[2:]
-        elif s.split(', ')[0] in NAMES: cur['n'] = s
-    return fr
-def snum(s): return float(s.replace('\x87', '-').replace('E', 'e'))
-def fit(deg):
-    X = sp.Matrix([[sp.Integer(v) ** k for k in range(deg + 1)] for v in SX])
-    c = (X.T * X).solve(X.T * sp.Matrix([sp.Integer(v) for v in SY]))
-    return sum(c[k] * x ** k for k in range(deg + 1))
-def stat_case(tag, n, deg):
-    f = fit(deg)
-    fr = stat_stops(sgraph(n) + ' LEFT' * 70 + ' RIGHT' * 140)
-    xs = [snum(d['x']) for d in fr if 'x' in d]
-    lo, hi = min(xs), max(xs)
-    want = []
-    for r in sp.Poly(f, x).nroots(n=30):
-        if r.is_real and lo <= r <= hi: want.append(('ROOT', float(r)))
-    for r in sp.Poly(sp.diff(f, x), x).nroots(n=30) if deg > 1 else []:
-        if r.is_real and lo <= r <= hi: want.append(('MAX' if sp.diff(f, x, 2).subs(x, r) < 0 else 'MIN', float(r)))
-    if lo <= 0 <= hi: want.append(('Y-ICEPT', 0.0))
-    stops = [(d['n'], snum(d['x']), snum(d['y'])) for d in fr if 'n' in d]
-    wrong = [s for s in stops if not any(s[0] == w[0] and abs(s[1] - w[1]) <= 1e-9 * (1 + abs(w[1]))
-                                         and abs(s[2] - float(f.subs(x, w[1]))) <= 1e-8 * (1 + abs(s[2])) for w in want)]
-    missed = [w for w in want if not any(s[0] == w[0] and abs(s[1] - w[1]) <= 1e-9 * (1 + abs(w[1])) for s in stops)]
-    check('stat-trace-%s' % tag, stops and not wrong and not missed,
-          '%s fit %s: %d stops, each SymPy\'s, none missed (window %.3g..%.3g): wrong %s missed %s'
-          % (tag, sp.nsimplify(f), len(stops), lo, hi, wrong, missed))
-stat_case('quad', 12, 2)
-stat_case('linear', 10, 1)
-stat_case('cubic', 13, 3)
-fr = stat_stops(sgraph(12) + ' LEFT' * 5)
-check('stat-trace-min', fr[-1].get('n') == 'MIN' and fr[-1]['x'] == '0.1835443038', 'QuadReg graph: LEFT x5 from the middle stops on MIN: %s' % fr[-1])
-fr = stat_stops(sgraph(12) + ' LEFT' * 5, vanilla=True)
-check('stat-trace-vanilla', 'n' not in fr[-1] and fr[-1]['x'] == '0.1296296296', '+ off: Casio\'s 3-dot step, no stop: %s' % fr[-1])
-fr = stat_stops('HOME 4 ' + sgraph(12) + ' LEFT' * 8)
-check('stat-trace-from-home', fr and fr[-1].get('n') == 'Y-ICEPT' and fr[-1]['y'] == '\x872.5', 'from HOME (Statistics, 4): the y-intercept: %s' % fr[-1:])
+a = texts(run(sgraph(12) + ' LEFT' * 5, app='stat')[1])[-4:]
+b = texts(run(sgraph(12) + ' LEFT' * 5, app='stat', vanilla=True)[1])[-4:]
+check('stat-trace-casio', a == b and 'X=0.1296296296' in a, 'QuadReg graph, LEFT x5: Casio\'s 3-dot step either way: %s' % a)
 
 # 3. Key Points' screen -----------------------------------------------------------------------------------
 def rows(keys, env=None, vanilla=False):
@@ -394,14 +354,10 @@ check('kp-menu-vanilla', 'Key Points' not in r and r[-1] == 'y-Cal', '+ off: Cas
 _, log = run(C3 + ' TOOLS 2 UP OK')
 t = texts(log)
 lab = ['(\x871,0)', '(\x87(\x863)/3,(2\x863)/9)', '(0,0)', '((\x863)/3,\x87(2\x863)/9)', '(1,0)']
-check('kp-labels', all(l in t for l in lab) and '[TOOLS]: Show Working' in t, 'x^3-x: every point labelled exactly: %s' % [l for l in lab if l not in t])
-_, log = run(C3 + ' TOOLS 2 UP OK RIGHT')
-t = texts(log)
-check('kp-select', t[-4:] == ['X=\x870.5773502691', 'X=\x870.5773502691', 'Y=0.3849001795', 'Y=0.3849001795'] and 'MAX' in t[-12:],
-      'RIGHT picks the next point, its name and values at the foot: %s' % t[-6:])
-_, log = run(C3 + ' TOOLS 2 UP OK RIGHT TOOLS OK')
-w = [l for l in log if l.startswith('WORK')]
-check('kp-working', any('dy/dx' in l for l in w) and any('maximum' in l for l in w), 'TOOLS > Show Working: the method lines (dy/dx = 0, the nature): %d lines' % len(w))
+check('kp-labels', all(l in t for l in lab), 'x^3-x: every point labelled exactly: %s' % [l for l in lab if l not in t])
+_, log = run(C3 + ' TOOLS 2 UP OK BACK')
+after = texts(log[max(i for i, l in enumerate(log) if l.startswith('KEY ')):])
+check('kp-back', not any(s.startswith('(') for s in after), 'BACK: the graph again, no labels: %s' % after[-4:])
 _, log = run('SQRT XTT MINUS 1 0 0 RIGHT EXE' + GR + ' TOOLS 2 UP OK')
 check('kp-not-found', 'Not Found' in texts(log), 'nothing in the window: Not Found')
 _, log = run('XTT SQUARE EXE XTT PLUS 2 EXE' + GR + ' TOOLS 2 UP OK OK')
@@ -419,7 +375,8 @@ check('kp-from-home', all(l in texts(log) for l in lab), 'from HOME (Graph&Table
 _, log = run('HOME 5 ' + C3 + ' TOOLS 3 ' + R(6), app='os')
 check('trace-from-home', 'MIN' in texts(log), 'from HOME: Trace stops on the minimum')
 
-# 4. Statistics: Residual Plot ------------------------------------------------------------------------------
+# 4. Statistics: no Residual Plot after all (tried, then taken out for the add-in's 2 MiB: REPORT-v110trace.md):
+# the regression results' Tools are main's
 XS, YS = '12345678', '24545789'
 DATA = lst(XS) + ' RIGHT ' + lst(YS) + ' LEFT' + ' UP' * 8
 REG = ' NEXTTAB PGUP PGUP OK 1 DOWN OK %d NEXTTAB'
@@ -429,30 +386,7 @@ def stat_rows(keys, vanilla=False):
     i = max(j for j, l in enumerate(t) if l.endswith(' Tools'))
     return [unesc(l.split(' ', 3)[3]) for l in t[i + 1:] if l.startswith('TEXT 67 ')]
 r = stat_rows(DATA + REG % 3 + ' TOOLS')
-check('resid-menu', r[:3] == ['Save Function', 'Save Residuals in List', 'Residual Plot'], 'LinearReg Results > TOOLS: next to Save Residuals in List: %s' % r)
-r = stat_rows(DATA + REG % 3 + ' TOOLS', vanilla=True)
-check('resid-menu-vanilla', r == ['Save Function', 'Save Residuals in List'], '+ off: Casio\'s two rows: %s' % r)
-r = stat_rows(DATA + REG % 2 + ' TOOLS')
-check('resid-not-2var', 'Residual Plot' not in r, '2-Variable (no fit): no Residual Plot: %s' % r)
-def resid_case(kind, deg, consts):
-    _, log = run(DATA + REG % kind + ' TOOLS 3', {'SIM_RESIDLOG': '1'}, app='stat')
-    got = [tuple(map(float, l.split()[1:])) for l in log if l.startswith('RESID ')]
-    sd = [float(l.split()[1]) for l in log if l.startswith('RESIDSD ')]
-    X = sp.Matrix([[sp.Integer(int(c)) ** k for k in range(deg + 1)] for c in XS])
-    Y = sp.Matrix([sp.Integer(int(c)) for c in YS])
-    beta = (X.T * X).inv() * X.T * Y
-    e = Y - X * beta
-    want_sd = sp.sqrt(sum(v ** 2 for v in e) / (len(XS) - consts))
-    ok = len(got) == len(XS) and all(abs(g[1] - float(w)) < 1e-9 for g, w in zip(got, e)) and sd and abs(sd[0] - float(want_sd)) < 1e-9
-    return ok, got, sd, float(want_sd), texts(log)
-ok, got, sd, want, t = resid_case(3, 1, 2)
-check('resid-linear', ok and 'Residual SD=0.77664316' in t, 'ax+b: the 8 residuals and SD = sqrt(SSres/6) = %.10g = SymPy\'s: %s' % (want, sd))
-ok, got, sd, want, t = resid_case(6, 2, 3)
-check('resid-quadratic', ok, 'ax^2+bx+c: residuals and SD = sqrt(SSres/5) = %.10g = SymPy\'s: %s' % (want, sd))
-_, log = run(DATA + REG % 3 + ' TOOLS 3 BACK', app='stat')
-check('resid-back', texts(log)[-1:] != ['Residual SD=0.77664316'] and any('MSe' in s for s in texts(log)[-30:]), 'BACK: the results again')
-_, log = run('HOME 4 ' + DATA + REG % 3 + ' TOOLS 3', app='os')
-check('resid-from-home', 'Residual SD=0.77664316' in texts(log), 'from HOME (Statistics, 4): the residual plot')
+check('stat-tools-main', r == ['Save Function', 'Save Residuals in List', 'Comment'], 'LinearReg Results > TOOLS (+ on): main\'s rows: %s' % r)
 
 print('passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

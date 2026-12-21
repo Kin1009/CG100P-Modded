@@ -2279,97 +2279,13 @@ static void summary_title(int i, int y, bool sel)
     pop_text(101, 45, OSF_MENU, OS_BLACK, "Calculate Summary Stats");
 }
 
-
-//--- V110TRACE (CG100+ extras): Residual Plot ------------------------------------------------------
-/* After a regression, Results' TOOLS (next to Save Residuals in List): each point's residual, its y minus
-   the fit's y at its x, against x, as a Scatter Plot about the x-axis (the line residual = 0), and under it
-   the residual standard deviation: the square root of (the sum of the squared residuals) / (n - the fit's
-   number of constants); for ax+b the square root of MSe. BACK, EXE or AC go back to the results. */
-static double resid_sd;
-static int resid_n;
-static bool residuals(char const **why)
-{
-    static int8_t const consts[REG_COUNT] = { [REG_AXB] = 2, [REG_ABX] = 2, [REG_MEDMED] = 2, [REG_QUAD] = 3,
-        [REG_CUBIC] = 4, [REG_QUART] = 5, [REG_LOG] = 2, [REG_EXPE] = 2, [REG_EXPAB] = 2, [REG_POWER] = 2,
-        [REG_SIN] = 4, [REG_LOGISTIC] = 3 };
-    int t = ctype - C_REG0;
-    if(t < 0 || t >= REG_COUNT || !work_arrays()) { *why = "Memory ERROR"; return false; }
-    bool nofreq = t == REG_SIN || t == REG_LOGISTIC;
-    int n = gather(c2x, c2y, nofreq ? -1 : c2f, gx, gy, gf, why);
-    if(!n) return false;
-    sm_reg_t r;
-    if(!sm_regress(t, n, gx, gy, gf, &r)) { *why = "Math ERROR"; return false; }
-    double N = 0, ss = 0;
-    for(int i = 0; i < n; i++) {
-        double e = gy[i] - sm_eval(t, &r, gx[i]);
-        if(!isfinite(e)) { *why = "Math ERROR"; return false; }
-        if(fabs(e) < 1e-12 * (1 + fabs(gy[i]))) e = 0;
-        gy[i] = e;
-        ss += gf[i] * e * e;
-        N += gf[i];
-    }
-    resid_n = n;
-    resid_sd = N > consts[t] ? sqrt(ss / (N - consts[t])) : NAN;
-    return true;
-}
-static void resid_draw(void)
-{
-    bool full = st3_full, bare = st3_bare, vc = st3_vcustom;
-    st3_full = st3_bare = true;         /* the plot down to the bottom, no tab bar */
-    st3_vcustom = false;                /* (its own window, from the residuals) */
-    blank();
-    status_bar();
-    double xlo = gx[0], xhi = gx[0], elo = 0, ehi = 0;
-    for(int i = 0; i < resid_n; i++) {
-        if(gx[i] < xlo) xlo = gx[i];
-        if(gx[i] > xhi) xhi = gx[i];
-        if(gy[i] < elo) elo = gy[i];
-        if(gy[i] > ehi) ehi = gy[i];
-    }
-    if(!(ehi - elo > 0)) { elo = -1; ehi = 1; }      /* a perfect fit: every residual 0 */
-    x_window(xlo, xhi);
-    y_window(elo, ehi);
-    frame(!grid_off, 1, false, true);
-    graph_t const *g = &graphs[drawn];
-    uint16_t c = popup_colours[g->colour];
-    for(int i = 0; i < resid_n; i++) mark(gcol(gx[i]), grow(gy[i]), g->mark, c);
-    gt_readout(0, 24, c, "Residuals");
-    char v[24], t[48];
-    if(isfinite(resid_sd)) {
-        fit_text(resid_sd, 10, v, sizeof v);
-        snprintf(t, sizeof t, "Residual SD=%s", v);
-        gt_readout(0, at_bottom(198), OS_BLACK, t);
-    }
-    st3_full = full; st3_bare = bare; st3_vcustom = vc;
-}
-static void residual_plot(void (*behind)(void))
-{
-    char const *why = NULL;
-    if(!residuals(&why)) { popup_message(why ? why : "Math ERROR", NULL, behind); return; }
-#ifdef M2_HOST
-    if(getenv("SIM_RESIDLOG")) {        /* tests (v110tracetest): the residuals and their SD as worked out */
-        for(int i = 0; i < resid_n; i++) fprintf(stderr, "RESID %.15g %.15g\n", gx[i], gy[i]);
-        fprintf(stderr, "RESIDSD %.15g\n", resid_sd);
-    }
-#endif
-    key_wait_release();
-    while(1) {
-        resid_draw();
-        dupdate();
-        int k = key_wait();
-        if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
-    }
-}
-
 static void result_tools(void)
 {
-    static char const *const t[4] = { "Calculate Summary Stats", "Save Function",
-        "Save Residuals in List", "Residual Plot" };       /* V110TRACE: the 4th with + on */
+    static char const *const t[3] = { "Calculate Summary Stats", "Save Function",
+        "Save Residuals in List" };
     while(1) {
-        int r = labels_menu("Tools", t, ctype >= C_REG0 ? (os_extras ? 4 : 3) : 1, 1u, draw_text_results);
+        int r = labels_menu("Tools", t, ctype >= C_REG0 ? 3 : 1, 1u, draw_text_results);
         if(r == 1) { st3_save_function(); return; }     /* ST3 */
-        if(r == 3) { residual_plot(draw_text_results); return; }
         if(r != 0) return;
         popitem_t it[13];
         for(int i = 0; i < 13; i++) {
@@ -2434,12 +2350,10 @@ static void out_tools(void)
     if(out_kind == O_CALC) {
         static char const *const t[2] = { "Save Function", "Save Residuals in List" };
         if(os_extras) {     /* CG100+ (STW1): Comment after Casio's rows */
-            /* V110TRACE: Residual Plot next to Save Residuals in List */
-            static char const *const tc[4] = { "Save Function", "Save Residuals in List", "Residual Plot", "Comment" };
-            int f = ctype >= C_REG0 ? 0 : 3, r = labels_menu("Tools", tc + f, 4 - f, 0, draw_text_results);
+            static char const *const tc[3] = { "Save Function", "Save Residuals in List", "Comment" };
+            int f = ctype >= C_REG0 ? 0 : 2, r = labels_menu("Tools", tc + f, 3 - f, 0, draw_text_results);
             if(r >= 0 && r + f == 0) st3_save_function();
-            if(r >= 0 && r + f == 2) residual_plot(draw_text_results);
-            if(r >= 0 && r + f == 3)
+            if(r >= 0 && r + f == 2)
                 sn_comment(ctype, ctype == C_1VAR ? c1x : c2x, c2y, ctype == C_1VAR ? c1f : c2f, draw_text_results);
             return;
         }
@@ -3369,123 +3283,6 @@ static bool st3_load(int g)
 
 static double st3_curve_x(int col) { return win.xmin + (col - GDX - 3) / win.xs; }
 
-/* v110trace: with + on, Trace on a regression curve stops on its roots, turning points and
-   y-intercept as it passes them, the point's name on the right above X= and Y= (Graph&Table's
-   Trace and G-Solve put it there); the 3-dot steps between them are Casio's. The fit's numbers are
-   decimals, so the values are too. */
-enum { SK_MAX = 1, SK_MIN = 2, SK_ROOT = 4, SK_YICEPT = 16 };
-static struct { double x; int kinds; } st3k[24];
-static int st3nk, st3kat = -1;
-static bool st3k_dirty;
-static double st3_f(double x) { return sm_eval(st3t.ty, &st3t.r, x); }
-/* the fit's slope, for its turning points (the four kinds that turn) */
-static double st3_df(double x)
-{
-    sm_reg_t const *g = &st3t.r;
-    switch(st3t.ty) {
-    case REG_QUAD: return 2 * g->a * x + g->b;
-    case REG_CUBIC: return (3 * g->a * x + 2 * g->b) * x + g->c;
-    case REG_QUART: return ((4 * g->a * x + 3 * g->b) * x + 2 * g->c) * x + g->d;
-    case REG_SIN: return g->a * g->b * cos(g->b * x + g->c);
-    }
-    return 0;
-}
-static void st3k_add(double x, int kinds)
-{
-    double tol = 1e-4 / win.xs;
-    for(int i = 0; i < st3nk; i++)
-        if(fabs(st3k[i].x - x) <= tol) { st3k[i].kinds |= kinds; return; }
-    if(st3nk >= 24) return;
-    int i = st3nk++;
-    while(i > 0 && st3k[i - 1].x > x) { st3k[i] = st3k[i - 1]; i--; }
-    st3k[i].x = x;
-    st3k[i].kinds = kinds;
-}
-static void st3k_find(void)
-{
-    st3nk = 0;
-    st3kat = -1;
-    st3k_dirty = false;
-    if(!os_extras || graphs[st3t.g].type < G_LINEAR) return;
-    int ty = st3t.ty;
-    bool turns = ty == REG_QUAD || ty == REG_CUBIC || ty == REG_QUART || ty == REG_SIN;
-    double h = 1 / win.xs, pv = NAN, dx = 0;
-    int dsg = 0;
-    for(int c = 3; c <= PX1; c++) {
-        double x = st3_curve_x(c), v = st3_f(x);
-        if(!isfinite(v)) { pv = NAN; dsg = 0; continue; }
-        if(v == 0) st3k_add(x, SK_ROOT);
-        else if(isfinite(pv) && pv != 0 && (pv < 0) != (v < 0)) {
-            double a = x - h, b = x, fa = pv;
-            for(int k = 0; k < 200; k++) {
-                double m = (a + b) / 2, fm = st3_f(m);
-                if(m <= a || m >= b || !isfinite(fm)) break;
-                if(fm == 0) { a = b = m; break; }
-                if((fm < 0) == (fa < 0)) { a = m; fa = fm; }
-                else b = m;
-            }
-            st3k_add((a + b) / 2, SK_ROOT);
-        }
-        if(turns) {             /* a turn: the slope's sign changes (a zero between two of one sign is none) */
-            double d = st3_df(x);
-            int sg = d > 0 ? 1 : d < 0 ? -1 : 0;
-            if(sg && dsg && sg != dsg) {
-                double a = dx, b = x;
-                for(int k = 0; k < 200; k++) {
-                    double m = (a + b) / 2, dm = st3_df(m);
-                    if(m <= a || m >= b) break;
-                    if(dm == 0) { a = b = m; break; }
-                    if((dm > 0) == (dsg > 0)) a = m;
-                    else b = m;
-                }
-                double xm = (a + b) / 2;
-                if(isfinite(st3_f(xm))) st3k_add(xm, dsg > 0 ? SK_MAX : SK_MIN);
-            }
-            if(sg) { dsg = sg; dx = x; }
-        }
-        pv = v;
-    }
-    if(st3_curve_x(3) <= 0 && 0 <= st3_curve_x(PX1) && isfinite(st3_f(0))) st3k_add(0, SK_YICEPT);
-    double at = st3_curve_x(st3t.col);
-    for(int i = 0; i < st3nk; i++)
-        if(fabs(st3k[i].x - at) <= 1e-4 * h) st3kat = i;
-}
-static double st3_at_x(void) { return st3kat >= 0 ? st3k[st3kat].x : st3_curve_x(st3t.col); }
-static void st3k_step(bool right)
-{
-    double cur = st3_at_x();
-    int c = st3t.col;
-    if(right) {
-        while(st3_curve_x(c - 3) > cur) c -= 3;
-        while(st3_curve_x(c) <= cur) c += 3;
-    }
-    else {
-        while(st3_curve_x(c + 3) < cur) c += 3;
-        while(st3_curve_x(c) >= cur) c -= 3;
-    }
-    bool in = c >= 3 && c <= PX1;
-    double tx = st3_curve_x(in ? c : right ? PX1 : 3);
-    int best = -1;
-    for(int i = 0; i < st3nk; i++) {
-        double x = st3k[i].x;
-        bool between = right ? x > cur && (in ? x < tx : x <= tx) : x < cur && (in ? x > tx : x >= tx);
-        if(between && (best < 0 || (right ? x < st3k[best].x : x > st3k[best].x))) best = i;
-    }
-    if(best >= 0) st3kat = best;
-    else if(in) { st3kat = -1; st3t.col = c; }
-}
-static void st3k_name(void)
-{
-    static char const *const nm[5] = { "MAX", "MIN", "ROOT", NULL, "Y-ICEPT" };
-    char t[40] = "";
-    for(int b = 0; b < 5; b++)
-        if(nm[b] && (st3k[st3kat].kinds & (1 << b))) {
-            if(t[0]) strcat(t, ", ");
-            strcat(t, nm[b]);
-        }
-    gt_readout(at_right(379) - os_text_width(OSF_MENU, t), at_bottom(174), OS_BLACK, t);
-}
-
 static void st3_label(int g, uint16_t c)
 {
     char t[16];
@@ -3542,13 +3339,11 @@ static void st3_trace_screen(void)
         st3_xy(gx[i], gy[i], c, "Y");
     }
     else if(t >= G_LINEAR) {
-        double x = st3_at_x(), y = sm_eval(st3t.ty, &st3t.r, x);
+        double x = st3_curve_x(st3t.col), y = sm_eval(st3t.ty, &st3t.r, x);
         if(fabs(x) < 1e-12 / win.xs) x = 0;
-        if(st3kat >= 0 && (st3k[st3kat].kinds & SK_ROOT)) y = 0;
         if(isfinite(y)) {
-            st3_point(st3kat >= 0 ? gcol(x) : st3t.col, grow(y));
+            st3_point(st3t.col, grow(y));
             st3_xy(x, y, c, "Y");
-            if(st3kat >= 0) st3k_name();
         }
     }
     else if(t == G_BOX) {
@@ -3585,9 +3380,6 @@ static bool st3_start(int g)
     if(!st3_traceable(graphs[g].type) || !st3_load(g)) return false;
     st3t.i = 0;
     st3t.col = 192 + GDX;
-    st3nk = 0;
-    st3kat = -1;
-    st3k_dirty = true;
     return true;
 }
 
@@ -3601,17 +3393,12 @@ static void st3_trace(void)
     while(1) {
         st3_trace_screen();
         dupdate();
-        if(st3k_dirty) {        /* v110trace: the first frame shows before the search */
-            st3k_find();
-            if(st3kat >= 0) continue;
-        }
         int k = key_wait();
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
         int t = graphs[st3t.g].type;
         if(k == K_LEFT || k == K_RIGHT) {
-            if(t >= G_LINEAR && os_extras) st3k_step(k == K_RIGHT);
-            else if(t >= G_LINEAR) {
+            if(t >= G_LINEAR) {
                 st3t.col += k == K_RIGHT ? 3 : -3;
                 if(st3t.col < 3) st3t.col += 3;
                 if(st3t.col > PX1) st3t.col -= 3;
@@ -3629,12 +3416,7 @@ static void st3_trace(void)
                 int h = (from + (k == K_DOWN ? s : 3 - s)) % 3;
                 moved = graphs[h].type != G_NONE && st3_start(h);
             }
-            if(!moved) {
-                int i = st3t.i, col = st3t.col;
-                st3_start(from);
-                st3t.i = i;
-                st3t.col = col;
-            }
+            if(!moved) { int i = st3t.i, col = st3t.col; st3_start(from); st3t.i = i; st3t.col = col; }
         }
     }
     st3_drop_picture();

@@ -114,7 +114,6 @@ static char const *const help_page[] = {
     "#Statistics and Distribution",
     "A test's result ends with H0, H1 and the conclusion in words.",
     "Distribution > Normal > TOOLS: find x, P, mu or sigma.",
-    "After a regression, Results > TOOLS > Residual Plot: the residuals and their standard deviation.",     /* v110trace */
     "#The commands",
     "Each is typed as shown. What comes after \"if you like\" can be left out.",
     "@CMD",
