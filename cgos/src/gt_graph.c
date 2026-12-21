@@ -20,6 +20,9 @@ double gt_guide_x, gt_guide_y;
 bool gt_no_tabs;
 bool gt_bare_axes;            /* Recursion: no x, y letters, no x numbers that do not fit */
 bool gt_graph_full;           /* after a tool: the tab bar stays away */
+void (*gt_extra_draw)(void);  /* V110CONIC: drawn over the curves (Conic Graphs' curve and kept lines) */
+void (*gt_tabs_draw)(void);   /* V110CONIC: the tab bar in place of Graph&Table's */
+void (*gt_status_draw)(void);  /* V110CONIC: the status bar in place of Graph&Table's */
 #define NMARK 16
 double gt_mark_x[NMARK], gt_mark_y[NMARK];
 bool gt_mark_left[NMARK];     /* which side of the point its label is */
@@ -844,6 +847,13 @@ static void graph_label(int x, int y, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
+/* V110CONIC: Conic Graphs' labels and lines as Graph&Table draws its own */
+void gt_graph_label(int x, int y, char const *t) { graph_label(x, y, t); }
+int gt_beside(int cx, int gap, int w) { return beside(cx, gap, w); }
+int gt_fit_x(int x, int w) { return fit_x(x, w); }
+void gt_guides(double x, double y) { guides(x, y); }
+void gt_coord_text(double x, double y, char *out, int size) { coord_text(x, y, out, size); }
+
 /* One step (the s-th) of a line made of steps, in a Line Style: Broken draws
    one in three, Dot a dot at every other step's end */
 void gt_step(int s, int x0, int y0, int x1, int y1, uint16_t c, int style)
@@ -1200,7 +1210,8 @@ static void draw_graph(void)
         goto moving;
     }
     os_clear();
-    os_status(&img_status_list);
+    if(gt_status_draw) gt_status_draw();         /* V110CONIC: Conic Graphs' has no list mark */
+    else os_status(&img_status_list);
     if(gt_shade_fn >= 0) shade_area();
     double kx = (GX1 - GX0) / (gt_xmax - gt_xmin), ky = (GY1 - GY0) / (gt_ymax - gt_ymin);
     /* the values at the plot's edges (the window's own, or Full Screen's) */
@@ -1440,6 +1451,7 @@ over:
        being chosen (measured: blue gives yellow, red cyan, green magenta) */
     for(int i = 0; i < gt_nfn && !gt_points_mode; i++)
         if((i == gt_hilite || i == gt_hilite2) && gt_yfn(i)) y_curve(i, (uint16_t)~gt_fcol(gt_hilite), gt_fn[i].style);
+    if(gt_extra_draw) gt_extra_draw();       /* V110CONIC */
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
     gt_sketch_draw();
@@ -1457,7 +1469,8 @@ over:
     if(gt_split_live) gt_split_rhs();       /* V1APPS3: the table at the right of the half window */
     if(!gt_no_tabs) {
         drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
-        os_tabs(gt_split_live ? &img_gt_tabs_table : &img_gt_tabs_graph);
+        if(gt_tabs_draw) gt_tabs_draw();     /* V110CONIC */
+        else os_tabs(gt_split_live ? &img_gt_tabs_table : &img_gt_tabs_graph);
     }
 }
 
@@ -1643,6 +1656,7 @@ static bool t_point(int i, double t, double *x, double *y, double *a)
 /* PFIX4: a Param graph's point at T and the T range (Sketch > Tangent / Normal on a Param graph) */
 bool gt_t_point(int i, double t, double *x, double *y) { double a; return gt_fn[i].type == GT_PARAM && t_point(i, t, x, y, &a); }
 void gt_t_range(double *lo, double *hi, double *pitch) { *lo = tmin; *hi = tmax; *pitch = tpitch; }
+void gt_t_set(double lo, double hi, double pitch) { tmin = lo; tmax = hi; tpitch = pitch; }     /* V110CONIC */
 static void trim_text(double v, char *out, int size)
 {
     gt_cell_text(v, out, size);
