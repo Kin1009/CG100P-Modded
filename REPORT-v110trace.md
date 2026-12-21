@@ -145,8 +145,10 @@ Tools does nothing, in both of stat.c's menus.
   * Key Points has the graph's own status bar;
   * Casio's menu badges (0 on the 10th row).
 * **Found where a student looks:** Trace's stops need no finding. Key Points is the last row of Graph Solve. The
-  Catalog search (HOME search reads the same index; v110search does not exist yet) lists "Key Points  Graph
-  Solve" for KEY, SKETCH, LABEL, TURNING, ASYMPTOTE, and EXE says where it is. Not "stationary":
+  search lists "Key Points  Graph Solve" for KEY, SKETCH, LABEL, TURNING and ASYMPTOTE, and EXE says where it
+  is. It is one `screens[]` entry in catalog.c, which both HOME's search (CATALOG on HOME: KEY lists it first)
+  and Calculate's SHIFT CATALOG read. The v110search branch has no commits yet (it is at cff9bf9c), so there is
+  no separate index of its own to add to. Not "stationary":
   statpts() already answers that, and uxtest's frame stays.
 * **Help:** two lines under Graph&Table: Trace's stops, and Key Points.
 * **No tour line and no Settings row:** the + switch (System > CG100+) is the choice. SIM_VANILLA=1 is Casio's
