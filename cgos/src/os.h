@@ -5,16 +5,6 @@
 
 #include "cg.h"
 
-/* Every filled box is also told to the theme (theme.c theme_box): the black ones of a row's size are
-   the lit rows. (weak: the test harnesses build without theme.c) */
-void theme_box(int x0, int y0, int x1, int y1, uint16_t c) __attribute__((weak));
-static inline void os_drect(int x0, int y0, int x1, int y1, uint16_t c)
-{
-    drect(x0, y0, x1, y1, c);
-    if(theme_box) theme_box(x0, y0, x1, y1, c);
-}
-#define drect os_drect
-
 #define OS_W   384
 #define OS_H   216
 #define OS_X   ((DWIDTH - OS_W) / 2)
@@ -320,6 +310,10 @@ extern int popup_input_x;          /* V101SHEET2: with popup_input_right, the va
 extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */
 os_next_t calc_run(void);
+/* CG100+: Calculate's search (SHIFT CATALOG) over the screen behind() draws, from HOME. True: the pick
+   was typed in Calculate's line (open Calculate to show it); false: nothing typed (a screen opened and
+   was left, a "say where" row, or BACK) */
+bool calc_search(void (*behind)(void));
 /* Settings saved by Calculate's Settings menu (CG100P.CFG): read at start-up */
 void calc_load_settings(void);
 /* System (System Manager + the CG100+ page) */

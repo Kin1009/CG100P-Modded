@@ -193,7 +193,7 @@ static void power_off(bool autooff)
     shift_on = false;
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     theme_marks_t marks;
-    theme_marks_get(&marks);
+    theme_marks(&marks, false);
     uint16_t *keep = malloc(n);
     if(keep) {
         memcpy(keep, gint_vram, n);
@@ -220,7 +220,7 @@ static void power_off(bool autooff)
     if(locked && keep) os_mod_unpatch(keep);    /* (SHIFT's arrow: the lock screen's keys forget it is drawn) */
     if(own && !anim) show_black("off-black");   /* the animation off: black at once */
     else if(own || (off_quiet && os_extras)) memset(gint_vram, 0, n);
-<<<<<<< HEAD
+    else if(locked) dclear(OS_BLACK);   /* LOCK: (the OS puts this screen back at ON, before ours) */
     /* V103POWER: the panel is black now: the backlight goes dark here, before the save, not
        when the OS gets to it. The save's file writes put the OS's busy circle on the panel
        (top right), and PowerOff itself paints its work area white (02.20 0x80307040:
@@ -228,12 +228,9 @@ static void power_off(bool autooff)
        (0x8030746A): cgemu showed both over the black, a white blink at the end of every off.
        The OS's wake sets the backlight again (its LCD init, then the user's level). */
     if(own) os_hw_dark();
-    vars_resume = os_cur_app;
     busy_quiet = true;
-=======
-    else if(locked) dclear(OS_BLACK);   /* LOCK: (the OS puts this screen back at ON, before ours) */
+    if(locked) clip_offer_drop();       /* LOCK: SHIFT 0 on the lock screen offers nothing of the app's */
     vars_resume = os_cur_app >= 0 ? os_cur_app : os_resume_keep;
->>>>>>> trial-ours
     vars_idle();                /* the open app's state, then the file if it changed */
     settings_flush();           /* V101FIX: a setting changed since the last pause */
     ELOG(elog_flush);           /* V101CRASH: CG100P.LOG, if an error was caught */
@@ -248,9 +245,9 @@ static void power_off(bool autooff)
     wake_keep = NULL;
     power_off_quiet = false;
     batt_after_on();            /* BAT2: the level again at the next key wait */
-    if(locked) { key_wait_release(); lock_after_on(); }     /* LOCK: back only once it is open */
+    if(locked) { key_wait_release(); lock_after_on(); os_home_clear(); }     /* LOCK: back only once it is open (HOME pressed there is not the app's) */
     if(keep) { memcpy(gint_vram, keep, n); free(keep); }
-    if(locked) theme_marks_put(&marks);
+    if(locked) theme_marks(&marks, true);
     theme_dirty(0, DHEIGHT - 1);    /* V101FIX: after an off the theme's whole frame is mapped again */
     if(!wake_shown) dupdate();
     vars_resume = -1;           /* written with the next save: a normal start opens HOME */
