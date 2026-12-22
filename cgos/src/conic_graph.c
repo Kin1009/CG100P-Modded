@@ -486,43 +486,8 @@ void conic_graph_reset(void)
 //--- labels and readouts --------------------------------------------------------------------
 
 /* the form as the OS writes it at the top left, in blue (measured: the list's text, moved) */
-/* A value in the bottom readouts (measured, Norm1): under 0.01 or from 10^10 as 6.27905195E-4 (nine
-   digits, cut, a small E), else ten digits, cut to 12 characters (θ=0.062831853 for π/50) */
-static void num_text(double v, char *out, int size)
-{
-    char t[32];
-    if(v != 0 && isfinite(v) && (fabs(v) < 0.01 || fabs(v) >= 1e10)) {
-        int e = (int)floor(log10(fabs(v)) + 1e-12);
-        char m[24];
-        ev_num_text(v / pow(10, e), 10, (char)0x87, m, sizeof m);
-        int max = m[0] == (char)0x87 ? 11 : 10, n = (int)strlen(m);
-        if(n > max) { n = max; while(n > 0 && m[n - 1] == '0') n--; m[n] = 0; }
-        snprintf(t, sizeof t, "%s\x0f%s%d", m, e < 0 ? "\x87" : "", e < 0 ? -e : e);
-    }
-    else {
-        ev_num_text(v, 10, (char)0x87, t, sizeof t);
-        int max = t[0] == (char)0x87 ? 13 : 12, n = (int)strlen(t);
-        if(n > max && strchr(t, '.')) { n = max; while(n > 0 && t[n - 1] == '0') n--; t[n] = 0; }
-    }
-    snprintf(out, size, "%s", t);
-}
-/* ... and beside a point: six characters, the exponent among them ("7.8E-3", "-1E-3") */
-static void cell_text(double v, char *out, int size)
-{
-    char t[32], ex[12] = "";
-    num_text(v, t, sizeof t);
-    char *e = strchr(t, 0x0f);
-    if(e) { snprintf(ex, sizeof ex, "%s", e); *e = 0; }
-    int n = (int)strlen(t), max = 6 - (int)strlen(ex);
-    if(strchr(t, '.')) {
-        int dot = (int)(strchr(t, '.') - t);
-        if(n > max && dot <= max) n = max;
-        while(n > dot + 1 && t[n - 1] == '0') n--;
-        if(n > 0 && t[n - 1] == '.') n--;
-        t[n] = 0;
-    }
-    snprintf(out, size, "%s%s", t, ex);
-}
+#define num_text gt_num_text
+#define cell_text gt_cell_text
 static void point_text(double x, double y, char *out, int size)
 {
     char a[24], b[24];

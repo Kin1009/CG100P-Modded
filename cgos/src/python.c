@@ -100,7 +100,7 @@ void py_status(bool names)
 {
     os_status(&img_status_list);
     drect(FR_X + 16, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
-    if(names) os_text(FR_X + 43, FR_Y + 3, OSF_MENU, OS_WHITE, fname);
+    if(names) os_text_raw(FR_X + 43, FR_Y + 3, OSF_MENU, OS_WHITE, fname);
 }
 
 static void scrollbar(int n, int first)
@@ -758,7 +758,7 @@ static bool stay(void) { return popup_exit_key == K_BACK || popup_exit_key == K_
 /* false: back to Tools */
 static bool file_menu(void)
 {
-    static popitem_t const it[] = { { "New", NULL, 0 }, { "Open", NULL, 0 }, { "Save", NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
+    static popitem_t const it[] = { { "New", NULL, 0 }, { LANG_ID(2267, "Open"), NULL, 0 }, { LANG_ID(2268, "Save"), NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
     popup_whole_frame = true;
     int r = popup_list("Tools > File", it, 5, 0, editor_behind);
     popup_whole_frame = false;
@@ -880,7 +880,7 @@ static char *long_name(char const *s)
     if(!t) return NULL;
     strcpy(t, s);
     int n = (int)strlen(t);
-    while(n && os_text_width(OSF_MENU, t) > 254) t[--n] = 0;
+    while(n && os_text_raw_width(OSF_MENU, t) > 254) t[--n] = 0;
     return t;
 }
 static char *cut_name;                  /* Casio's one word that long: its row, for the dots after it */
@@ -888,7 +888,7 @@ static int cut_row;
 static void cut_art(int i, int y, bool sel)
 {
     if(cut_name && i == cut_row) for(int k = 0; k < 3; k++) {
-        int x = OS_X + 68 + os_text_width(OSF_MENU, cut_name) + 4 * k;
+        int x = OS_X + 68 + os_text_raw_width(OSF_MENU, cut_name) + 4 * k;
         drect(x, OS_Y + y + 8, x + 1, OS_Y + y + 9, sel ? OS_WHITE : OS_BLACK);
     }
 }
@@ -941,8 +941,8 @@ static bool catalog(py_word_t *out)
                 py_word_t w;
                 py_word(i, &w);
                 if(w.mask & PW_HIDDEN || !(l >= 0 ? in_all(&w) : w.mask & groups[g].mask) || (l >= 0 && first_letter(w.all) != l)) continue;
-                it[n_found] = (popitem_t){ w.all, NULL, 0 };
-                if(os_text_width(OSF_MENU, w.all) > 279 && !cut_name && (cut_name = long_name(w.all))) { it[n_found].label = cut_name; cut_row = n_found; }
+                it[n_found] = (popitem_t){ w.all, NULL, POP_RAW };
+                if(os_text_raw_width(OSF_MENU, w.all) > 279 && !cut_name && (cut_name = long_name(w.all))) { it[n_found].label = cut_name; cut_row = n_found; }
                 found[n_found++] = w;
             }
             bool rings = l < 0 && g != 6;

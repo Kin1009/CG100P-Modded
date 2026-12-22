@@ -137,7 +137,7 @@ check('src: Dyna Graph is built (V110DYNA: dyna.c, no stub)', 'dyna_run' not in 
 check('src: 3D Graph is built (V110G3D: g3d.c, no stub)', 'g3d_run' not in stubs and 'g3d_run' not in later and 'os_next_t g3d_run(void)' in src('cgos/src/g3d.c'), later)
 check('src: Financial is built (V110FIN: fin.c, no stub)', 'fin_run' not in stubs and 'fin_run' not in later and 'os_next_t fin_run(void)' in src('cgos/src/fin.c'), later)
 check('src: Python is built (V110PYTHON: python.c, no stub)', 'python_run' not in stubs and 'python_run' not in later and 'os_next_t python_run(void)' in src('cgos/src/python.c'), later)
-check('src apps.c: the other one is app_coming ("Coming in a future update")',
+check('src apps.c: the last one is app_coming ("Coming in a future update")',
       later == {'econ_run'}, later)
 check('src apps.c: both pages\' lines', NOT_BUILT in appsc and COMING in appsc and '"HOME or BACK returns."' in appsc)
 said = []

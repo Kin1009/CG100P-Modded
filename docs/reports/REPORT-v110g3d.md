@@ -1,9 +1,9 @@
 # REPORT v110g3d: 3D Graph (HOME badge 9) for CG100+ 2.0.0
 
-Branch v110g3d, with main merged up to a0a647c9 (v110auditmaths). No other repository was touched. Nothing was flashed, copied to a
+Branch v110g3d, with main merged up to 9ce68e11 (v110auditgraph, v200lang, v200boot). No other repository was touched. Nothing was flashed, copied to a
 calculator or published; the emulator (cgemu) was only run.
-Notes acted on: 22 Dec 00:56 (faster builds: merge main), 12:45 (the limit is 3 MiB; reports and pictures live in docs/), 12:50 (merge
-main and fix what the merge broke, no new features).
+Notes acted on: 22 Dec 00:56 (faster builds: merge main), 12:45 (the limit is 3 MiB; reports and pictures live in docs/), 12:50 and
+18:55 (merge main and fix what the merge broke, no new features).
 
 The whole app is built; no follow-up brief is queued. What is still not identical to the OS is under "Left".
 
@@ -65,45 +65,43 @@ In 3D Graph's "Type:" popup, RIGHT, LEFT and TOOLS do nothing, as measured on th
 
 ## 6. Size, start time and RAM
 
-This app was finished under the old 2 MiB limit, with the text of every file packed and unpacked before main(). With main's Python app
-merged in, that made HOME after ON 845 ms (v103powertest allows 840), and at 3 MiB it is not needed. It is taken out again: main's
-own scheme stays (17 files, unpacked after HOME's first frame).
-
-What stays from this branch:
+- **Text**: the text of nearly every file is packed in the add-in and unpacked before main() (coldstr.c), as main has it since
+  v110auditgraph took this branch in. x_formula.c's text stays unpacked, as main decided.
 - **CMakeLists.txt**: one set of size flags and link-time optimisation for CG100+'s own files, except those listed there with the reason.
-  The Python interpreter is built as on main.
+  The Python interpreter keeps its own flags.
 - **inflate.c**: a quicker decoder (checked on the host against zlib: 6,000 streams right, 24,000 damaged ones without a bad read).
 - **Static RAM**: two buffers (32 KB cable uploads, 16 KB battery log) and this app's arrays are on the heap.
 
-| in cgemu | main | this branch |
+| this build, in cgemu | | limit in v103powertest |
 |---|---|---|
-| CGOS.g3a | 2,311,140 B | 2,350,912 B |
-| HOME after ON, from Casio's HOME | 760 ms | 740 ms |
-| HOME, cold start | 2350 ms | 2330 ms |
-| Auto Power Off, first change to dark | 970 ms | 980 ms (one sample is 10 ms) |
+| CGOS.g3a | 2,346,304 B | (3 MiB) |
+| HOME after ON, from Casio's HOME | 835 ms | 840 ms |
+| HOME, cold start | 2425 ms, 275 of it CG100+'s | 2440 and 280 ms |
+| Auto Power Off, first change to dark | 980 ms | 1000 ms |
 
-Static RAM ends at 0x081656b0; it has to stay under 0x0817C000, where gint's stack begins.
+Static RAM ends at 0x0816f9b0; it has to stay under 0x0817C000, where gint's stack begins.
+
+**Worth a job of its own:** the start is only 5 ms under its limits. An earlier state of this branch (before v200lang and v200boot) packed
+17 files only and unpacked them after HOME's first frame: HOME after ON was at 740 ms, for about the same size. It was not kept in this
+merge: v200lang now draws translated text before HOME and v200boot's times were set on the scheme above, so going back needs its own checks.
 
 ## 7. The merge with main
 
-- **Popups**: main's rule for the menu keys (the key that opened a menu closes all of it) replaces this branch's own for SETTINGS and
-  TOOLS. "Type:" still ignores LEFT and RIGHT.
-- **Theme tab bar**: both branches had fixed the arrow beside the last lit tab; main's fix is kept.
-- **A long value in a popup** (Graph&Table, View Window, x Dot): main let its last digit run past the line. It is cut at the line's end,
-  as on the OS: compared with OS 02.20 in cgemu for three keys, 0 px. opt1test's recorded hashes for those three keys follow.
+Main already had this app, through v110auditgraph, with that job's fixes to it. Main's version is kept in every product file, so
+this branch now adds no product code of its own to main. What it adds:
 - **v103powertest, Auto Power Off**: it timed the dark screen from 590 s after a saved state, so the number moved with the build's start
-  (0 ms on main, 280 ms here, limit 270) and said nothing about the off itself. It now times from the first change of the screen to
-  dark, limit 1000 ms. The same number of checks.
+  (0 or 280 ms, limit 270) and said nothing about the off itself. It now times from the first change of the screen to dark, limit
+  1000 ms. The same number of checks.
+- This report and its pictures.
+
+3D Graph was looked at again after the merge, in Light and OLED: [light_oled.png](../shots/v110g3d/light_oled.png).
 
 ## 8. Suites and builds
 
-All 157 suites of tests/run.sh at baseline or better. In the last full run 156 were; v101settest missed the emulator's pictures for one
-setting (94 of 96) while everything ran at once, and passed 96 of 96 rerun alone. No product file changed after that run.
-Checks reworded because the code they quote changed: batlogtest (ring now allocated), v110mergetest (10-bit table), v1fintest,
-v110geomtest and v110conictest (3D Graph's settings rows come after theirs). v1hwtest's four HwBig frames were recorded again: they print
-RAM addresses, and the only change is 32 KB more free RAM. Baselines: v1g3dtest 465 added, v101apptest raised from 92 to 93, none lowered.
+After the merge, all 161 suites of tests/run.sh: ALL AT BASELINE in one run. v1g3dtest 465 of 465; the drawing and turning times
+above were measured again on this build and are the same. No baseline was lowered.
 
-Calculator builds with 0 errors: cgos, giac, the code-map test build, hwbig.
+Calculator builds with 0 errors: cgos, giac, the code-map test build, hwbig. None has run on a real calculator.
 
 ## Left
 
@@ -114,4 +112,4 @@ Calculator builds with 0 errors: cgos, giac, the code-map test build, hwbig.
 ## Shots ([docs/shots/v110g3d](../shots/v110g3d/))
 
 main.png (main screens), vs_os.png (Casio's and ours), every_screen_1.png to every_screen_4.png (all 313 screens of the suite), themes.png,
-fullscreen.png.
+fullscreen.png, light_oled.png (after the last merge). The others were made before v110auditgraph's fixes to the app.

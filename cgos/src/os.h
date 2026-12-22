@@ -127,9 +127,24 @@ int os_key_handed(void);
    and Auto Power Off (ms) */
 int os_dim_ms(void);
 int os_off_ms(void);
-/* ... and set (System > Power Properties): the OS's own RAM on the calculator */
-void os_set_dim_ms(int ms);
-void os_set_off_ms(int ms);
+/* V200BOOT: Casio's own two values, in the OS's RAM on the calculator (keywait.c; the simulator: sim.c). Only
+   Casio's choices are written: 600000 / 3600000, 30000 / 60000 / 180000 */
+int os_casio_dim_ms(void);
+int os_casio_off_ms(void);
+void os_casio_set_dim_ms(int ms);
+void os_casio_set_off_ms(int ms);
+bool os_casio_known(void);
+/* powertime.c: CG100+'s own choices for the two, with the extras: the one in use, one picked (true: the
+   Backlight was longer than Auto Power Off and is now the same) */
+#define PT_OFFS 9
+#define PT_DIMS 8
+extern char const *const pt_off_names[PT_OFFS], *const pt_dim_names[PT_DIMS];
+int pt_off(void);
+int pt_dim(void);
+bool pt_set_off(int i);
+bool pt_set_dim(int i);
+void pt_start(void);            /* the settings loaded */
+void pt_settled(void);          /* an off, or CG100+ left: before settings_flush() */
 /* ms until the next idle step (the pause save, the dim, the off) is due; does it */
 int os_idle_next(void);
 void os_idle_step(void);
@@ -156,6 +171,17 @@ void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge 
 /* V101GEOM2: unpack a packed picture kept until it is first drawn (tools/mkpacked.py ONE); the sim's are there */
 int assets_unpack_img(bopti_image_t const *img);
 int assets_unpack_rest(void);       /* V110CONIC: the apps' pictures, after HOME's first frame */
+/* V200LANG: a picture with words in it is drawn, then its words in the language chosen (lang.c) */
+#include "lang.h"
+static inline void os_picture(int x, int y, bopti_image_t const *img, int left, int top, int w, int h, int flags)
+{
+    dsubimage(x, y, img, left, top, w, h, flags);
+    if(lang_cur) lang_picture(x, y, img, left, top, w, h);
+}
+#undef dsubimage
+#undef dimage
+#define dsubimage os_picture
+#define dimage(x, y, img) os_picture(x, y, img, 0, 0, (img)->width, (img)->height, DIMAGE_NONE)
 #define OS_SPLIT 360        /* tab bars: the ->| arrow moves right */
 
 #include "cost.h"
@@ -209,7 +235,8 @@ int popup_menu(char const *title, char const *const *items, int n, void (*behind
    scrolls past 5 items. sel = item selected at first. */
 enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP_TOGGLE_OFF = 16,
        POP_VALUE = 32,         /* an editable value: underlined; badges grey on it */
-       POP_PILL = 64 };        /* a button row: popup_art draws it, no bar */
+       POP_PILL = 64,          /* a button row: popup_art draws it, no bar */
+       POP_RAW = 128 };        /* V200LANG: the user's own name or text: never translated */
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 /* V110DAILY: a screen of values offered to SHIFT 0's Clipboard (calc.c) */
 void clip_offer_rows(int n, int sel, bool (*row)(int i, popitem_t *it, struct expr *out));
@@ -218,9 +245,12 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
    Database): the first / last row on show, then a page at a time. top: the first row on show, vis: how many
    fit, n: all of them. Any other key: sel as it was */
 int list_page(int k, int sel, int top, int vis, int n);
+int popup_value_key(int k);        /* 1: k starts a number, -1: SHIFT or ALPHA, kept, 0: neither */
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
 int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
+/* V200BOOT: a long one opened on the choice in use */
+int popup_choose_at(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
 /* KEYS1: the same, title centred, no check column (SHIFT 0's Clipboard popup) */
 int popup_plain(char const *title, char const *const *items, int n, void (*behind)(void));
 void popup_dim(void);
@@ -260,7 +290,7 @@ extern char const *popup_filename_foot;  /* V110GEOM: popup_filename in Geometry
 /* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
 extern int popup_typed;
 extern int popup_drop;
-extern bool popup_right_picks;   /* v110g3d: see popup.c */
+extern bool popup_right_picks, popup_settings_key;   /* v110g3d: see popup.c */
 /* the row that was lit when popup_list's last key picked one (a badge key
    picks another row without lighting it first) */
 extern int popup_from;
@@ -317,6 +347,7 @@ extern bopti_image_t const *popup_fn_icon;
 struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
 extern int popup_input_x;          /* V101SHEET2: with popup_input_right, the value from this x (0: right-aligned) */
+extern int popup_input_pos;             /* V110AUDITGRAPH: where popup_input left its cursor; first -3: opens there */
 extern int popup_input_n;          /* V110AUDITMATHS: with popup_input_right, the underline's least length in characters */
 extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */

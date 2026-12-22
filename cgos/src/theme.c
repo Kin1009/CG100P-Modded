@@ -1137,10 +1137,9 @@ static void frame_bars(int *nselp)
             if(l < FR_X) l = FR_X;
             if(r > FR_X + FR_W - 1) r = FR_X + FR_W - 1;
             uint16_t const *q = gint_vram + DWIDTH * y;
-            /* (V110AUDIT: not past two black pixels, or the bar's right arrow counted as the last tab's) */
-            for(int x = tab_x1 + 1; x < r; x++) if(!q[x] && !q[x + 1]) { r = x; break; }
-            if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } }
-            else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
+            /* V110G3D: past the tab only what is white without a break (the bar's last arrow stands next to a lit last tab) */
+            if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } else if(x > tab_x1) break; }
+            else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } else if(!dimmed && x > tab_x1) break;
         }
         /* V110FIXES (Sayer, 21 Dec: "a white line under the Vector tab"): Casio's bar ends one row early, its
            last row the page's white from the active tab on. In a theme that row is the bar's too, outside the tab */
@@ -1340,8 +1339,8 @@ static void fb_gradient(void)
     int32_t v0[3], st[3];
     for(int s = 0; s < 3; s++) {
         int a = (e->g0 >> (16 - 8 * s)) & 255, b = (e->g1 >> (16 - 8 * s)) & 255;
-        v0[s] = (a * 4) << 16;
-        st[s] = (((b - a) * 4) << 16) / d;
+        v0[s] = a * 4 * 65536;
+        st[s] = (b - a) * 4 * 65536 / d;        /* (times, not a shift: b - a can be negative) */
     }
     static uint8_t const bayer[4] = { 0, 2, 3, 1 };
     for(int x = 0; x < DWIDTH; x++) {

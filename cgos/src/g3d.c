@@ -158,7 +158,8 @@ bool g3_shape(g3fn_t const *f, double q[6])
         return true;
     default:
         memcpy(q, v, 5 * sizeof *q);
-        return v[0] > 0 && v[1] < v[2];
+        if(v[1] == v[2]) return false;      /* V110AUDITGRAPH (measured): Zmin over Zmax is good too */
+        return v[0] > 0;
     }
 }
 
@@ -527,6 +528,8 @@ static void type_line(int first)
             if(k == K_XTT && !keypad_mod()) m2_insert_string(&c, var);
             else if(k == K_VARIABLE) row_variable(&c);
             else if(k == K_CATALOG && !keypad_mod()) row_catalog(&c);
+            /* (V110AUDITGRAPH, measured) LEFT at the start goes to the end, RIGHT at the end to the start */
+            else if(!keypad_mod() && c.e == e && ((k == K_LEFT && !c.pos) || (k == K_RIGHT && c.pos == e->n))) c.pos = c.pos ? 0 : e->n;
             else keypad_type(&c, k);
         }
         draw_function();
@@ -604,9 +607,9 @@ static int pick_template(int which, int *sel, int *top)
         int k = key_wait();
         if(k == K_UP) *sel = (*sel + n - 1) % n;
         if(k == K_DOWN) *sel = (*sel + 1) % n;
-        if(k == K_OK || k == K_EXE) return *sel;
+        if(k == K_OK || k == K_EXE || k == K_RIGHT) return *sel;       /* (V110AUDITGRAPH, measured: RIGHT and LEFT too) */
         if(k == K_HOME) { g3_go_home = true; return -1; }
-        if(k == K_BACK) return -1;
+        if(k == K_BACK || (k == K_LEFT && which)) return -1;
         if(k == K_SETTINGS) { g3_settings(draw_templates); if(g3_go_home) return -1; }
     }
 }
@@ -721,13 +724,28 @@ static void form_key(cursor_t *c, int k)
     if(k == K_EXP10 && !keypad_mod()) m2_insert_char(c, 0x0F);
     else field_type(c, k, form_behind);
 }
+static bool cell_line(int first, double *out);
+extern bool keypad_flat, keypad_line;   /* calc.c */
 static bool type_cell(int first, double *out)
+{
+    bool flat = keypad_flat, one = keypad_line;
+    keypad_flat = keypad_line = true;       /* V110AUDITGRAPH (measured): 1⌟2, √(2: one line (a fraction went under the tab bar) */
+    bool ok = cell_line(first, out);
+    keypad_flat = flat;
+    keypad_line = one;
+    return ok;
+}
+static bool cell_line(int first, double *out)
 {
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
     bool ok = false;
     typed_e = e; typed_c = &c;
-    form_key(&c, first);
+    if(first < 0) {         /* (V110AUDITGRAPH, measured: Tools > Edit: the value, the cursor before it) */
+        conic_value_expr(e, *out);
+        c.pos = 0;
+    }
+    else form_key(&c, first);
     while(!m2_empty(e)) {
         f_typing = true;
         draw_form();
@@ -751,10 +769,46 @@ static bool type_cell(int first, double *out)
         if(k == K_UP || k == K_DOWN) continue;
         form_key(&c, k);
     }
+    if(m2_empty(e)) f_blank = true;     /* (V110AUDITGRAPH, measured: DEL to nothing, as AC) */
     f_typing = false;
     typed_e = NULL;
     m2_free(e);
     return ok;
+}
+
+/* V110AUDITGRAPH (measured): TOOLS in a template's form: another form of the same shape (each keeps its values),
+   Edit (the lit value, the cursor before it), Delete All (every value 0) */
+static bool form_confirm(void)
+{
+    static char const *const yn[2] = { "OK", "Cancel" };
+    popup_ask_title_y = 49;
+    bool ok = popup_ask("Delete All?", yn, 2, form_behind) == 0;
+    popup_ask_title_y = 45;
+    return ok;
+}
+static double kept[4][9];       /* each form's values, while the template is open */
+static void form_tools(void)
+{
+    static popitem_t const it[3] = { { "Change Equation Type", NULL, POP_CHEVRON }, { "Edit", NULL, 0 }, { "Delete All", NULL, 0 } };
+    static char const *const nm[3][4] = { { "Cartesian Equation", "Vector Equation", "2 points", "Point & Vector" },
+        { "Cartesian Equation", "Vector Equation", "3 points" }, { "Cart. Equation (factored)", "Cart. Equation (expanded)" } };
+    int s = 0, w = form.type - G3_LINE, n = 4 - w;
+    while((s = popup_list("Tools", it, 3, s, form_behind)) == 0) {
+        popitem_t o[4];
+        for(int i = 0; i < n; i++) o[i] = (popitem_t){ nm[w][i], NULL, POP_CHECK_ANY | (i == form.sub ? POP_CHECK : 0) };
+        int r = popup_list("Tools > Change Equation Type", o, n, 0, form_behind);
+        if(r < 0 && popup_exit_key != K_HOME) continue;
+        if(r >= 0 && r != form.sub) {
+            memcpy(kept[form.sub], form.v, sizeof form.v);
+            form.sub = r;
+            memcpy(form.v, kept[r], sizeof form.v);
+            f_sel = 0;
+        }
+        break;
+    }
+    if(popup_exit_key == K_HOME) { g3_go_home = true; return; }
+    if(s == 1 && type_cell(-1, &form.v[f_sel]) && f_sel < form_n() - 1) f_sel++;
+    if(s == 2 && form_confirm()) { memset(form.v, 0, sizeof form.v); f_sel = 0; }
 }
 
 /* true: the template is stored (its values are good) */
@@ -762,6 +816,7 @@ static bool cells_form(void)
 {
     grid_t const *g = form_grid();
     int n = form_n();
+    memset(kept, 0, sizeof kept);
     f_sel = 0;
     f_typing = f_blank = false;
     while(!g3_go_home) {
@@ -778,6 +833,7 @@ static bool cells_form(void)
         if(k == K_HOME) g3_go_home = true;
         else if(k == K_BACK) return false;
         else if(k == K_SETTINGS) g3_settings(form_behind);
+        else if(k == K_TOOLS) { form_tools(); g = form_grid(); n = form_n(); continue; }
         else if(k == K_RIGHT || k == K_LEFT) {
             int o = (d * g->across + c + (k == K_RIGHT ? 1 : n - 1)) % n;
             c = o % g->across; d = o / g->across;
@@ -836,7 +892,7 @@ static bool rows_form(void)
         dupdate();
         int k = key_wait(), d = 0;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
-        bool types = eq_types_something(k) || (os_extras && field_popup_key(k)), enter = k == K_OK || k == K_EXE;
+        bool types = eq_types_something(k) || (os_extras && field_popup_key(k)), enter = k == K_OK || k == K_EXE || (k == K_RIGHT && f_sel < 6);
         if(f_sel < 6 && (types || enter)) {
             f_typing = true;
             conic_go_home = false;

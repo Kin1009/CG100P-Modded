@@ -114,7 +114,7 @@ static inline uint8_t const *rom_at(uint32_t a) { return m2_os + (os_rom(a) - 0x
 static inline uint8_t const *rom_at(uint32_t a) { return (uint8_t const *)os_rom(a); }
 #endif
 
-static int glyph(int x, int y, uint16_t code, bool small);
+static int glyph(int x, int y, uint16_t code, int small);
 static void grid_size(item_t const *it, int *w, int *up, int *down, bool *flat, int *l0);
 
 static int clip0 = -1000, clip1 = 1000;   /* rows that may be drawn (and in the frame) */
@@ -152,13 +152,13 @@ static void outline(int x, int y, int w, int h)
     vline(x, y, y + h - 1); vline(x + w - 1, y, y + h - 1);
 }
 
-static void glyph1(int x, int y, uint16_t code, bool small);
+static void glyph1(int x, int y, uint16_t code, int small);
 
 /* Stretched brackets (measured on OS 02.20, e.g. ln(e¹), cos(π/6)): a 3 px
    stroke from the line's top row to its bottom row; 7-row caps. Columns
    relative to the pen: "(" caps 10-11, 9-11, 8-10, 7-9, 7-9, 6-8, 6-8, then
    5-7; ")" mirrored: 4-5, 4-6, 5-7, 6-8, 6-8, 7-9, 7-9, then 8-10. */
-static int stretch_top = -1, stretch_bot;  /* rows; stretch_top < 0: normal glyph */
+static int stretch_top = -1000, stretch_bot;  /* rows; stretch_top -1000: normal glyph (a row scrolled up starts above 0) */
 
 static void hline(int x0, int x1, int y);
 static void stretched(int x, bool open)
@@ -175,10 +175,46 @@ static void stretched(int x, bool open)
     }
 }
 
-/* A character or token; brackets turn blue in the input line */
-static int glyph(int x, int y, uint16_t code, bool small)
+/* ... in the small font (measured, 2^((1/2)²)): a 2 px stroke, 5-row caps */
+static void stretched_small(int x, bool open)
 {
-    int adv = small ? SMALL_ADV : BIG_ADV;
+    static int8_t const cap[6][2] = { {4,5}, {3,5}, {3,4}, {2,3}, {2,3}, {1,2} };
+    for(int y = stretch_top; y <= stretch_bot; y++) {
+        int k = y - stretch_top, kb = stretch_bot - y, r = k < kb ? k : kb;
+        if(r > 5) r = 5;
+        if(open) hline(x + cap[r][0], x + cap[r][1], y);
+        else hline(x + 7 - cap[r][1], x + 7 - cap[r][0], y);
+    }
+}
+
+/* V110AUDITGRAPH (measured, 5^(2c2) for every character c): in an exponent the OS spaces the characters by their
+   widths; digits, brackets, the point and the (-) sign keep the 12 px cell. A line of CG100+'s that is small as a whole
+   (Working's) keeps the cell for all of them. "small" is 2 for the first, 1 for the second. */
+static int char_small(expr_t const *e)
+{
+    if(!e->small) return 0;
+    while(e->parent) e = e->parent;
+    return e->small ? 1 : 2;
+}
+static int small_cell(uint16_t code, int *dx)       /* its advance, and where it starts in the cell */
+{
+    static struct { uint16_t code; int8_t dx, adv; } const odd[] = {
+        { 0xA9, -2, 9 }, { ',', -3, 6 }, { ':', -3, 7 }, { 'l', -3, 7 }, { 'i', -2, 8 }, { 't', -2, 9 }, { 'r', -2, 9 },
+        { 'I', -2, 8 }, { 'J', -1, 9 }, { 'O', -1, 11 }, { 'Q', -1, 11 }, { 'M', 0, 12 }, { 'W', 0, 12 }, { 0x90, -1, 11 },
+        { 0x8C, -1, 9 }, { '[', -1, 12 }, { 0xE64F, -1, 11 }, { 0xE647, -1, 10 }, { '+', -1, 10 }, { '-', -1, 10 },
+        { 0xB9, -1, 10 }, { '=', -1, 10 }, { 0xE5CA, -1, 12 },
+        { 0xE6F4, 0, 13 }, { 0xE6F5, 0, 8 }, { 0x7F54, 0, 11 } };
+    *dx = 0;
+    for(unsigned k = 0; k < sizeof odd / sizeof *odd; k++)
+        if(odd[k].code == code) { *dx = odd[k].dx; return odd[k].adv; }
+    if((code >= 'A' && code <= 'Z') || (code >= 'a' && code <= 'z')) { *dx = -1; return 10; }
+    return SMALL_ADV;
+}
+
+/* A character or token; brackets turn blue in the input line */
+static int glyph(int x, int y, uint16_t code, int small)
+{
+    int adv = small ? SMALL_ADV : BIG_ADV, dx = 0;
     if(code == 0x0F) {                  /* EZ1: the ᴇ mark is drawn as the small ×10 (×10 Key: Sci Notation) */
         glyph1(x, y, 0xE6FB, small);
         glyph1(x + adv, y, 0xB5, small);
@@ -194,30 +230,35 @@ static int glyph(int x, int y, uint16_t code, bool small)
         int x0 = x, len;
         while(*t) {
             math_cell(t, &len);
-            glyph1(x, y, len == 2 ? (t[0] << 8 | t[1]) : t[0], small);
+            uint16_t ch = len == 2 ? (t[0] << 8 | t[1]) : t[0];
+            if(small == 2) adv = small_cell(ch, &dx);
+            glyph1(x + dx, y, ch, small);
             x += adv;
             t += len;
         }
         return x - x0;
     }
-    glyph1(x, y, code, small);
+    if(small == 2) adv = small_cell(code, &dx);
+    glyph1(x + dx, y, code, small);
     return adv;
 }
 
-static int code_width(uint16_t code, bool small)
+static int code_width(uint16_t code, int small)
 {
-    int adv = small ? SMALL_ADV : BIG_ADV;
+    int adv = small ? SMALL_ADV : BIG_ADV, dx;
     if(code == 0x0F) return 2 * adv;    /* EZ1: drawn as ×10 */
     if(code == 0xB8 && !small) return 2 * adv;
     if(!is_token(code))
-        return adv;
-    int n = 0, len;
-    for(unsigned char const *t = (unsigned char const *)tok_text(code); *t; t += len, n++)
+        return small == 2 ? small_cell(code, &dx) : adv;
+    int w = 0, len;
+    for(unsigned char const *t = (unsigned char const *)tok_text(code); *t; t += len) {
         math_cell(t, &len);
-    return n * adv;
+        w += small == 2 ? small_cell(len == 2 ? t[0] << 8 | t[1] : t[0], &dx) : adv;
+    }
+    return w;
 }
 
-static void glyph1(int x, int y, uint16_t code, bool small)
+static void glyph1(int x, int y, uint16_t code, int small)
 {
     COST(COST_GLYPH);
     uint16_t saved = ink;
@@ -227,8 +268,9 @@ static void glyph1(int x, int y, uint16_t code, bool small)
         ink = by_depth[bracket_depth > 0 ? (bracket_depth - 1) % 5 : 0];
         if(code == ')' && bracket_depth > 0) bracket_depth--;
     }
-    if(stretch_top >= 0 && !small && (code == '(' || code == ')')) {
-        stretched(x, code == '(');
+    if(stretch_top > -1000 && (code == '(' || code == ')')) {
+        if(small) stretched_small(x, code == '(');
+        else stretched(x, code == '(');
         ink = saved;
         return;
     }
@@ -247,9 +289,21 @@ static void glyph1(int x, int y, uint16_t code, bool small)
                 if(b & 0x800000) px(x + i, y + r);
         }
     }
+    else if(code == 0xE6F4 || code == 0xE6F5 || code == 0x7F54 || (code == 0x7F50 && small == 2)) {
+        /* V110AUDITGRAPH (measured): the small font has no ×10 (5^(2×10³) showed 5^2 3), no italic i and no polar mark;
+           cut from the OS: 13 rows from the line's second */
+        static uint16_t const cut[4][13] = {
+            { 0, 0, 0, 0x0018, 0x0038, 0x0038, 0x0018, 0x3618, 0x3e18, 0x1c18, 0x3e18, 0x3618, 0x0018 },
+            { 0, 0, 0, 0x3800, 0x7c00, 0x6c00, 0x6c00, 0x6c00, 0x6c00, 0x6c00, 0x6c00, 0x7c00, 0x3800 },
+            { 0x0700, 0x0700, 0x0700, 0, 0x3e00, 0x3e00, 0x0e00, 0x1c00, 0x1c00, 0x3b00, 0x3f00, 0x3e00, 0x1c00 },
+            { 0, 0x0300, 0x0700, 0x0600, 0x0e00, 0x1c00, 0x1800, 0x3800, 0x3000, 0x7000, 0x6000, 0xff80, 0xff80 } };
+        for(int r = 0; r < 13; r++)
+            for(int i = 0; i < 16; i++)
+                if((cut[code == 0xE6F4 ? 0 : code == 0xE6F5 ? 1 : code == 0x7F50 ? 2 : 3][r] >> (15 - i)) & 1) px(x + i, y + 1 + r);
+    }
     else {
         /* small maths font: one-byte codes, then the E5 and E6 pages (cells 217.., 471..: theta, pi
-           in an exponent). It has no 7F page: i (7F 50) is drawn as the plain i */
+           in an exponent). It has no 7F page: i (7F 50) of a small line is drawn as the plain i */
         if(code == 0x7F50) code = 'i';
         if(code >> 8 == 0xE5) code = 217 + (code & 0xFF);
         else if(code >> 8 == 0xE6) code = 471 + (code & 0xFF);
@@ -467,6 +521,19 @@ void m2_insert_grid(cursor_t *c, int rows, int cols)
     if(box->n) { c->e = box->it[0].a; c->pos = 0; }
 }
 
+/* V110AUDITGRAPH: an item moved out of (or into) an exponent: its slots' size, as m2_insert_template gives them */
+static void resize(item_t *it, bool sm)
+{
+    static uint8_t const always[] = { [IT_POW] = 1, [IT_NROOT] = 1, [IT_LOGB] = 1, [IT_POWB] = 2, [IT_INTEG] = 6, [IT_DERIV] = 2, [IT_SUM] = 14 };
+    expr_t *s[4] = { it->a, it->b, it->c, it->d };
+    if(it->kind == IT_CHAR) return;
+    for(int k = 0; k < 4; k++) {
+        if(!s[k]) continue;
+        s[k]->small = sm || (it->kind < (int)sizeof always && always[it->kind] >> k & 1);
+        for(int j = 0; j < s[k]->n; j++) resize(&s[k]->it[j], s[k]->small);
+    }
+}
+
 /* The container a slot belongs to, if it is a matrix entry */
 static expr_t *cell_box(expr_t const *e)
 {
@@ -583,9 +650,19 @@ void m2_insert_pow(cursor_t *c, char const *exp)
     }
 }
 
+/* V110AUDITGRAPH (measured): e^ and x10^ are one thing to the cursor and DEL: how many characters before the power
+   at i are its own (the cursor never stops between them) */
+static int pow_head(expr_t const *p, int i)
+{
+    if(i >= p->n || p->it[i].kind != IT_POW || i < 1 || p->it[i - 1].kind != IT_CHAR) return 0;
+    if(p->it[i - 1].code == 0x65) return 1;
+    return i >= 2 && p->it[i - 1].code == 0xE6F5 && p->it[i - 2].kind == IT_CHAR && p->it[i - 2].code == 0xE6F4 ? 2 : 0;
+}
+
 void m2_right(cursor_t *c)
 {
     expr_t *e = c->e;
+    for(int i = 1; i <= 2; i++) if(pow_head(e, c->pos + i) == i) { c->e = e->it[c->pos + i].a; c->pos = 0; return; }
     if(c->pos < e->n) {
         item_t *it = &e->it[c->pos];
         if(it->kind == IT_CHAR) c->pos++;
@@ -632,7 +709,7 @@ void m2_left(cursor_t *c)
     int n = slots(&e->parent->it[e->parent_item], s);
     for(int i = 1; i < n; i++)
         if(s[i] == e) { c->e = s[i - 1]; c->pos = c->e->n; return; }
-    c->pos = e->parent_item;
+    c->pos = e->parent_item - pow_head(e->parent, e->parent_item);
     c->e = e->parent;
 }
 
@@ -700,7 +777,9 @@ void m2_delete(cursor_t *c)
         return;
     }
     if(!e->parent) {
-        /* the start of a line: DEL takes the character at the cursor (measured: 1+2, cursor first, DEL: +2) */
+        /* the start of a line: DEL takes the character at the cursor (measured: 1+2, cursor first, DEL: +2; e^3: 3) */
+        for(int i = 1; i <= 2 && i < e->n; i++)
+            if(pow_head(e, i) == i) { c->e = e->it[i].a; c->pos = 0; m2_delete(c); return; }
         if(e->n > 0 && e->it[0].kind == IT_CHAR) {
             memmove(&e->it[0], &e->it[1], (e->n - 1) * sizeof *e->it);
             e->n--;
@@ -731,7 +810,9 @@ void m2_delete(cursor_t *c)
     int n = slots(t, s);
     bool empty = true;
     for(int k = 0; k < n; k++) if(s[k]->n) empty = false;
-    if(!empty && (t->kind == IT_FRAC || t->kind == IT_SQRT || t->kind == IT_NROOT)) {
+    if(!empty && t->kind == IT_FRAC && s[0] == e) { m2_left(c); return; }       /* V110AUDITGRAPH (measured): out of it, and it stays */
+    int head = pow_head(p, i);
+    if(!empty && (t->kind == IT_FRAC || t->kind == IT_SQRT || t->kind == IT_NROOT || t->kind == IT_POW)) {
         /* measured (OS 02.20): these dissolve, their slots' contents stay in line */
         p->n--;
         memmove(&p->it[i], &p->it[i + 1], (p->n - i) * sizeof *p->it);
@@ -746,6 +827,7 @@ void m2_delete(cursor_t *c)
                 ins.pos++;
                 expr_t *ch[4];
                 for(int q = slots(it, ch) - 1; q >= 0; q--) ch[q]->parent = p;
+                if(s[k]->small != p->small) resize(it, p->small);
             }
             s[k]->n = 0;
             m2_free(s[k]);
@@ -753,6 +835,7 @@ void m2_delete(cursor_t *c)
         renumber(p, i);
         c->e = p;
         c->pos = cpos;
+        while(head--) m2_delete(c);            /* (e^ and x10^ go whole) */
         return;
     }
     if(!empty) {
@@ -767,9 +850,8 @@ void m2_delete(cursor_t *c)
     renumber(p, i);
     c->e = p;
     c->pos = i;
-    /* an emptied ×10 exponent takes its ×10 with it (measured: 4×10□ DEL gives 4) */
-    if(i >= 2 && p->it[i - 1].kind == IT_CHAR && p->it[i - 1].code == 0xE6F5
-       && p->it[i - 2].kind == IT_CHAR && p->it[i - 2].code == 0xE6F4) { m2_delete(c); m2_delete(c); }
+    /* an emptied ×10 exponent takes its ×10 with it (measured: 4×10□ DEL gives 4), and e^ its e */
+    while(head--) m2_delete(c);
 }
 
 //--- Layout -------------------------------------------------------------------
@@ -777,6 +859,7 @@ void m2_delete(cursor_t *c)
 /* Rows a slot reaches above its main line, as fraction spacing counts them:
    the top row of a template's border sits in the gap (measured with √). */
 static int inner_up(int up) { return up > 0 ? up - 1 : up; }
+static int inner_rows(expr_t const *e, int up) { return char_small(e) == 2 ? up : inner_up(up); }     /* (V110AUDITGRAPH, measured: not in an exponent) */
 
 typedef struct { int barw, t_num, t_bar, t_den, down, aw, bw, up, bx; } fracgeom_t;
 bool m2_small_mid;
@@ -806,13 +889,14 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
     m2_measure(den, &g.bw, &bu, &bd);
     g.barw = (g.aw > g.bw ? g.aw : g.bw) + 7;
     if(num->small) {
-        g.t_num = inner_up(au);
+        g.t_num = inner_rows(num, au);
         g.t_bar = g.t_num + ad;
-        g.t_den = g.t_bar + 5 + inner_up(bu);
-        /* NOV0FIX1: a CG+ setup field drawn wholly small: the bar at the middle of the line's text
+        g.t_den = g.t_bar + 5 + inner_rows(den, bu);
+        /* V110AUDITGRAPH (measured: 2^(1/2+1), the bar beside the +'s middle): pow_rise() lifts the whole exponent for it.
+           NOV0FIX1: a CG+ setup field drawn wholly small: the bar at the middle of the line's text
            (3-3/2 ln(x) no longer reads as 3/(3-2 ln(x))); an exponent's fraction as measured */
-        g.up = m2_small_mid && num->parent && !num->parent->parent && num->parent->small ? g.t_bar - 8
-             : !m2_small_line || !num->parent || inside_power(num->parent) ? AXIS_SMALL
+        g.up = char_small(num) == 2 || (m2_small_mid && num->parent && !num->parent->parent && num->parent->small) ? g.t_bar - 8 + (char_small(num) == 2)
+             : !m2_small_line || !num->parent || inside_power(num->parent) ? AXIS_SMALL - 17 + g.t_bar
              : num->parent->parent ? g.t_bar - 8 : g.t_bar + 5;         /* (calc.c draws a line's own fractions 13 rows lower) */
         g.bx = 0;
     }
@@ -820,7 +904,8 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
         g.t_num = 1 + inner_up(au);
         g.t_bar = g.t_num + ad + 3;
         g.t_den = g.t_bar + 5 + inner_up(bu);
-        g.up = AXIS + inner_up(au);            /* CX1: a taller numerator (sqrt 2) leaves the bar where it is (OS: sqrt(2)/2+sqrt(2)/2 i) */
+        g.up = AXIS - 25 + g.t_bar;            /* CX1: a taller numerator (sqrt 2) leaves the bar where it is (OS: sqrt(2)/2+sqrt(2)/2 i);
+                                                  V110AUDITGRAPH: a deeper one too (a fraction in it: 2+(1/2)/3, measured) */
         g.bx = 1;
     }
     g.down = g.t_den + bd - g.up;
@@ -849,9 +934,7 @@ static uint32_t const integral_sign[47] = {0x00030,0x000fc,0x000cc,0x001ce,0x001
     0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,0x00780,
     0x00780,0x00700,0x0e700,0x0e700,0x0e700,0x06600,0x07e00,0x01800};
 #define INT_LIM_X 19
-/* Σ (measured, Σ(x) with upper 10): sign (32-bit rows, from x+1), rows L-4..L+23;
-   upper limit (small) at x+6 on line L-23; lower "var=start" (small) on
-   line L+28 from x+3; "(" at x+33, f at x+51, ")" after f */
+/* Σ (measured): the sign (32-bit rows, from x+1), rows L-4..L+23; the rest: sum_geom() */
 static uint32_t const sigma_sign[28] = {0x0ffffff8,0x0ffffff8,0x07c00038,0x03e00018,0x01f00018,
     0x00f80018,0x007c0000,0x003e0000,0x001f0000,0x000f8000,0x0007c000,0x0003e000,0x0001f000,
     0x0000f800,0x0000f800,0x0001f000,0x0003e000,0x0007c000,0x000f8000,0x001f0000,0x003e0000,
@@ -870,6 +953,59 @@ static bool in_power(expr_t const *e)
         && e->parent->it[e->parent_item].a == e;
 }
 
+/* V110AUDITGRAPH (measured): the rows an exponent's (an index's) contents reach below a character's: they lift it */
+static int below(expr_t const *e, int down) { return char_small(e) == 2 && down > 17 ? down - 17 : 0; }
+/* ... and √ in an exponent is a row lower, its sign a column further left and a row shorter: 2^√3 */
+static int root_up(expr_t const *e) { return char_small(e) == 2 ? 4 : 5; }
+/* V110AUDITGRAPH (measured: (1/2)², √2², (x²)², (1/2)² in an exponent): a power of something taller than a character
+   starts 5 rows above the top of it. The rows from the power's line up to its base's line */
+static void bracket_span(expr_t const *e, int i, int *up, int *down);
+static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, int *down);
+static int pow_rise(item_t const *it, expr_t const *ce)
+{
+    int i = it - ce->it, w, up = 0, down, more = 0;
+    m2_measure(it->a, &w, &up, &down);
+    more = below(it->a, down);
+    up = 0;
+    if(i > 0 && it[-1].kind != IT_CHAR) measure_item(it - 1, ce, &w, &up, &down);
+    else if(i > 0 && it[-1].code == ')') bracket_span(ce, i - 1, &up, &down);
+    return more + (up > 0 ? up + 5 : in_power(ce) || char_small(ce) == 2 ? 5 : 6);
+}
+
+/* Σ (V110AUDITGRAPH, measured with x=1, A=1, x=10, 1/2 and empty limits): the sign (25 px) and the upper limit are centred over
+   "var=start", which starts at x + 1; f's bracket follows the widest of them */
+typedef struct { int low, eq, start, sign, top, f, ly, uy, up, down; } sumgeom_t;
+static sumgeom_t sum_geom(item_t const *it)
+{
+    int bw, bu, bd, cw, cu, cd, dw, du, dd;
+    m2_measure(it->b, &bw, &bu, &bd);
+    m2_measure(it->c, &cw, &cu, &cd);
+    m2_measure(it->d, &dw, &du, &dd);
+    int eq = code_width('=', char_small(it->b)), lw = bw + eq + cw, t = lw > dw ? lw : dw;
+    if(t < 26) t = 26;
+    sumgeom_t g;
+    g.low = 1 + (t - lw) / 2;
+    g.eq = g.low + bw;
+    g.start = g.eq + eq;
+    g.sign = (t - 24) / 2;
+    g.top = g.sign + (26 - dw) / 2;
+    if(g.top < 0) g.top = 0;
+    g.f = t - 1;
+    if(bu < cu) bu = cu;
+    if(bd < cd) bd = cd;
+    g.ly = 27 + bu;
+    g.uy = 22 + below(it->d, dd);
+    g.up = g.uy + du + 1;
+    g.down = g.ly + bd - 2;     /* the small box's last 2 rows do not count (measured) */
+    return g;
+}
+
+/* the base's line below log's: 11 rows, in an exponent 5 (V110AUDITGRAPH, log₂(3)); a taller base hangs from there (log base 1/2) */
+static int logb_sub(expr_t const *e, expr_t const *base, int up)
+{
+    return (char_small(e) == 2 ? 5 : e->small ? LOGB_SUB_S : LOGB_SUB) + (char_small(base) == 2 ? up : 0);
+}
+
 static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, int *down)
 {
     bool small = ce->small;
@@ -880,44 +1016,46 @@ static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, in
         grid_size(it, w, up, down, &flat, &au);
         break; }
     case IT_CHAR:
-        *w = code_width(it->code, small); *up = 0; *down = small ? 17 : 21;
+        *w = code_width(it->code, char_small(ce)); *up = 0; *down = small ? 17 : 21;
         break;
     case IT_FRAC: {
         fracgeom_t g = frac_geom(it->a, it->b);
-        *w = g.barw + g.bx; *up = g.up; *down = g.down;
+        *w = g.barw + (g.bx || char_small(it->a) == 2); *up = g.up;    /* (V110AUDITGRAPH: 1 column after an exponent's one too, measured: 2^((1/2)/3)) */ *down = g.down;
         break; }
     case IT_MIXED: {
         m2_measure(it->a, &aw, &au, &ad);
         fracgeom_t g = frac_geom(it->b, it->c);
         *w = MIXED_X + aw + g.barw + 1;
-        *up = au > AXIS ? au : AXIS;
+        *up = char_small(ce) == 2 ? g.up : AXIS;
+        if(au > *up) *up = au;
         *down = ad > g.down ? ad : g.down;
         break; }
     case IT_SQRT:
         m2_measure(it->a, &aw, &au, &ad);
-        *w = aw + 21; *up = inner_up(au) + 5; *down = ad;
+        *w = aw + 21; *up = inner_rows(ce, au) + root_up(ce); *down = ad;
         break;
     case IT_NROOT: {
         m2_measure(it->a, &aw, &au, &ad);
         m2_measure(it->b, &bw, &bu, &bd);
-        int rup = inner_up(bu) + 5;            /* the radical's top above L */
-        int iup = rup + 8 + au;                /* the index's line is 8 rows above the bar */
+        int rup = inner_rows(ce, bu) + root_up(ce);  /* the radical's top above L */
+        int iup = rup + 8 + au + below(it->a, ad);     /* the index's line is 8 rows above the bar */
         *w = NROOT_DX(aw) + bw + 24;
         *up = iup > rup ? iup : rup; *down = bd;
         break; }
     case IT_POW:
         m2_measure(it->a, &aw, &au, &ad);
         /* EZ1: a power in an exponent rises 5 rows and starts a column nearer (measured: x^2^3 in Graph&Table) */
-        *w = aw + (in_power(ce) ? 2 : 3); *up = au + (in_power(ce) ? 5 : 6); *down = small ? 17 : 21;
+        *w = aw + (in_power(ce) && char_small(ce) != 2 ? 2 : 3); *up = au + pow_rise(it, ce); *down = small ? 17 : 21;
         break;
     case IT_LOGB:
         m2_measure(it->a, &aw, &au, &ad);
         m2_measure(it->b, &bw, &bu, &bd);
         /* V101WORK: in a small row (Working) "log" and its brackets small too (they were drawn big, the rest small and raised) */
-        *w = small ? code_width('l', true) + code_width('o', true) + code_width('g', true) + aw + bw + code_width('(', true) + code_width(')', true)
+        *w = small ? code_width('l', char_small(ce)) + code_width('o', char_small(ce)) + code_width('g', char_small(ce)) + aw + bw + code_width('(', true) + code_width(')', true)
                    : LOG_W + aw + bw + 2 * BIG_ADV;
-        *up = bu + 1; *down = bd;              /* one row above the line (measured) */
-        if((small ? LOGB_SUB_S : LOGB_SUB) + ad - 2 > *down) *down = (small ? LOGB_SUB_S : LOGB_SUB) + ad - 2;   /* the small box's last 2 rows do not count (measured) */
+        *up = bu || char_small(ce) == 2 ? bu : 1; *down = bd;              /* one row above the line (measured) */
+        bd = logb_sub(ce, it->a, au) + ad - (char_small(ce) == 2 ? 0 : 2);
+        if(bd > *down) *down = bd;   /* the small box's last 2 rows do not count (measured) */
         break;
     case IT_POWB:
         m2_measure(it->a, &aw, &au, &ad);
@@ -929,14 +1067,11 @@ static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, in
         *w = aw + 15; *up = au + 4; *down = ad;
         break;
     case IT_SUM: {
-        int cw, cu, cd, dw, du, dd;
+        sumgeom_t g = sum_geom(it);
         m2_measure(it->a, &aw, &au, &ad);
-        m2_measure(it->b, &bw, &bu, &bd);
-        m2_measure(it->c, &cw, &cu, &cd);
-        m2_measure(it->d, &dw, &du, &dd);
-        *w = 51 + aw + BIG_ADV;
-        *up = 23 + du; if(au > *up) *up = au;
-        *down = 28 + (bd > cd ? bd : cd); if(ad > *down) *down = ad;
+        *w = g.f + BIG_ADV + aw + BIG_ADV + 1;
+        *up = g.up; if(au > *up) *up = au;
+        *down = g.down; if(ad > *down) *down = ad;
         break; }
     case IT_DERIV:                          /* code 2: the second derivative */
         m2_measure(it->a, &aw, &au, &ad);
@@ -952,8 +1087,8 @@ static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, in
         m2_measure(it->c, &cw, &cu, &cd);
         int lw = bw > cw ? bw : cw;
         *w = INT_LIM_X + lw + 2 + aw + 2 * BIG_ADV;
-        *up = 15 + cu; if(au > *up) *up = au;
-        *down = 18 + bd; if(ad > *down) *down = ad;    /* measured: the line ends 2 rows above the lower box */
+        *up = 15 + cu + below(it->c, cd); if(au > *up) *up = au;
+        *down = 18 + bu + bd; if(ad > *down) *down = ad;    /* measured: the line ends 2 rows above the lower box */
         break; }
     }
 }
@@ -1145,6 +1280,7 @@ static void radical(int x, int top, int H, int barw)
     for(int r = 0; r < 8; r++)
         for(int b = 0; b < 15; b++)
             if((radical_tick[r] >> (14 - b)) & 1) px(x + b, top + H - 10 + r);
+    if(H < 22) px(x + 7, top + H - 3);          /* (measured, 2^√3) */
 }
 
 static void draw_frac(expr_t const *num, expr_t const *den, int x, int L, cursor_t const *c)
@@ -1169,6 +1305,8 @@ static int bracket_of(item_t const *it)
     }
     return 0;
 }
+
+bool m2_opens(int code) { return bracket_of(&(item_t){ .kind = IT_CHAR, .code = code }) > 0; }
 
 /* Where the operand that ends just before item i begins: a bracket back to
    its match (with the function name that opened it), a number, a number
@@ -1368,8 +1506,10 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
             break;
         case IT_CHAR: {
             int bu = 0, bd = 21;
-            if(!e->small && bracket_of(it)) bracket_span(e, i, &bu, &bd);
-            if(bu > 0 || bd > 21) { stretch_top = L - bu; stretch_bot = L + bd; }
+            int flat = e->small ? 17 : 21;
+            bd = flat;
+            if(bracket_of(it)) bracket_span(e, i, &bu, &bd);
+            if(bu > 0 || bd > flat) { stretch_top = L - bu; stretch_bot = L + bd - e->small; }     /* V110AUDITGRAPH: small ones too */
             if(!e->small && brace_of(it)) {                 /* LST1 */
                 int su, sd;
                 brace_span(e, i, &su, &sd);
@@ -1379,8 +1519,8 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
                 }
             }
             if((!m2_whole_chars || (x >= clipx0 && x + w - 1 <= clipx1 && x <= m2_last_start)) && !(ins_here && !is_token(it->code)))
-                glyph(x, L, m2_shown_code(e, i), e->small);     /* EZ3 */
-            stretch_top = -1;
+                glyph(x, L, m2_shown_code(e, i), char_small(e));     /* EZ3 */
+            stretch_top = -1000;
             break; }
         case IT_FRAC:
             draw_frac(it->a, it->b, x, L, c);
@@ -1394,37 +1534,40 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
         case IT_SQRT: {
             int aw, au, ad;
             m2_measure(it->a, &aw, &au, &ad);
-            int top = L - 5 - inner_up(au);
-            radical(x, top, (L + ad) - top + 1, aw);
+            int top = L - root_up(e) - inner_rows(e, au), sm = char_small(e) == 2;
+            radical(x - sm, top, (L + ad - sm) - top + 1, aw);
             m2_draw(it->a, x + 15, L, c);
             break; }
         case IT_NROOT: {
             int aw, au, ad, bw, bu, bd;
             m2_measure(it->a, &aw, &au, &ad);
             m2_measure(it->b, &bw, &bu, &bd);
-            int dx = NROOT_DX(aw), top = L - 5 - inner_up(bu);
-            m2_draw(it->a, x + NROOT_IX, top - 8, c);
-            radical(x + dx, top, (L + bd) - top + 1, bw);
+            int dx = NROOT_DX(aw), top = L - root_up(e) - inner_rows(e, bu), sm = char_small(e) == 2;
+            m2_draw(it->a, x + NROOT_IX - sm, top - 8 - below(it->a, ad), c);
+            radical(x + dx - sm, top, (L + bd - sm) - top + 1, bw);
             m2_draw(it->b, x + dx + 15, L, c);
             break; }
         case IT_POW:
-            m2_draw(it->a, x + !in_power(e), L - (in_power(e) ? 5 : 6), c);
+            m2_draw(it->a, x + !(in_power(e) || char_small(e) == 2), L - pow_rise(it, e), c);
             break;
         case IT_LOGB: {
             int aw, au, ad, bw, bu, bd;
             m2_measure(it->a, &aw, &au, &ad);
             m2_measure(it->b, &bw, &bu, &bd);
             int xx = x, Lg = L;
-            bool sm = e->small;                /* V101WORK: small in a small row */
+            int sm = char_small(e);            /* V101WORK: small in a small row */
             xx += glyph(xx, Lg, 'l', sm);
             xx += glyph(xx, Lg, 'o', sm);
             xx += glyph(xx, Lg, 'g', sm);
-            m2_draw(it->a, xx + 1, Lg + (sm ? LOGB_SUB_S : LOGB_SUB), c);
+            m2_draw(it->a, xx + (sm != 2), Lg + logb_sub(e, it->a, au), c);
             xx += aw;
-            xx += glyph(xx, Lg, '(', sm);
+            /* V110AUDITGRAPH (measured, log₂(1/2)): the brackets as tall as what is in them */
+            if(bu > 0 || bd > (sm ? 17 : 21)) { stretch_top = L - bu; stretch_bot = L + bd - (sm != 0); }
+            glyph(xx, Lg, '(', sm);
+            xx += sm ? SMALL_ADV : BIG_ADV;
+            glyph(xx + bw, Lg, ')', sm);
+            stretch_top = -1000;
             m2_draw(it->b, xx, Lg, c);
-            xx += bw;
-            glyph(xx, Lg, ')', sm);
             break; }
         case IT_ABS: {
             int aw, au, ad;
@@ -1436,22 +1579,22 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
             m2_draw(it->a, x + ABS_IN, L, c);
             break; }
         case IT_SUM: {
-            int aw, au, ad, bw, bu, bd;
+            int aw, au, ad;
+            sumgeom_t g = sum_geom(it);
             m2_measure(it->a, &aw, &au, &ad);
-            m2_measure(it->b, &bw, &bu, &bd);
             for(int r = 0; r < 28; r++)
                 for(int b = 0; b < 32; b++)
-                    if((sigma_sign[r] >> (31 - b)) & 1) px(x + 5 - 4 + b, L - 4 + r);
-            m2_draw(it->d, x + 6, L - 23, c);
-            m2_draw(it->b, x + 3, L + 28, c);
-            glyph(x + 3 + bw, L + 28, '=', true);
-            m2_draw(it->c, x + 3 + bw + SMALL_ADV, L + 28, c);
+                    if((sigma_sign[r] >> (31 - b)) & 1) px(x + g.sign - 4 + b, L - 4 + r);
+            m2_draw(it->d, x + g.top, L - g.uy, c);
+            m2_draw(it->b, x + g.low, L + g.ly, c);
+            glyph(x + g.eq, L + g.ly, '=', char_small(it->b));
+            m2_draw(it->c, x + g.start, L + g.ly, c);
             int fu = au, fd = ad;
             if(fu > 0 || fd > 21) { stretch_top = L - fu; stretch_bot = L + fd; }
-            glyph(x + 33, L, '(', false);
-            glyph(x + 51 + aw, L, ')', false);
-            stretch_top = -1;
-            m2_draw(it->a, x + 51, L, c);
+            glyph(x + g.f, L, '(', false);
+            glyph(x + g.f + BIG_ADV + aw, L, ')', false);
+            stretch_top = -1000;
+            m2_draw(it->a, x + g.f + BIG_ADV, L, c);
             break; }
         case IT_DERIV: {
             int aw, au, ad, bw, bu, bd;
@@ -1477,7 +1620,7 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
             if(fu > 0 || fd > 21) { stretch_top = L - fu; stretch_bot = L + fd; }
             glyph(x + 44, L, '(', false);
             glyph(x + 62 + aw, L, ')', false);
-            stretch_top = -1;
+            stretch_top = -1000;
             m2_draw(it->a, x + 62, L, c);
             int bx = x + 62 + aw + 17;
             for(int k = 0; k < 3; k++) vline(bx + k, L, L + 33);
@@ -1492,11 +1635,15 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
             m2_measure(it->b, &bw, &bu, &bd);
             m2_measure(it->c, &cw, &cu, &cd);
             int lw = bw > cw ? bw : cw;
-            for(int r = 0; r < 47; r++)
+            /* V110AUDITGRAPH (measured, ∫ from 0 to π/2 and from 1/2 to 1): a taller limit lengthens the sign on its side */
+            int over = cu + below(it->c, cd), under = bu + bd - 17;
+            for(int r = -over; r < 47 + under; r++) {
+                int s = r < 15 - over ? r + over : r < 15 ? 15 : r < 30 ? r : r < 30 + under ? 30 : r - under;
                 for(int b = 0; b < 18; b++)
-                    if((integral_sign[r] >> (17 - b)) & 1) px(x + b, L - 15 + r);
-            m2_draw(it->c, x + INT_LIM_X, L - 15, c);
-            m2_draw(it->b, x + INT_LIM_X, L + 20, c);
+                    if((integral_sign[s] >> (17 - b)) & 1) px(x + b, L - 15 + r);
+            }
+            m2_draw(it->c, x + INT_LIM_X, L - 15 - below(it->c, cd), c);
+            m2_draw(it->b, x + INT_LIM_X, L + 20 + bu, c);
             int xx = x + INT_LIM_X + lw + 2;
             m2_draw(it->a, xx, L, c);
             xx += aw;
@@ -1848,6 +1995,91 @@ static bool chain_stop(item_t const *it)
         || k == '=' || k == ',' || k == ':' || k == 0xE691 || k == '<' || k == '>' || k == 0x10
         || k == 0x11 || k == 0x12 || k == '{' || k == '}' || k == '[' || k == ']'
         || k == 0x7F54;                     /* CX1: the polar mark (OS: 2∠π then FRAC 3 is 2∠(π/3)) */
+}
+
+bool m2_in_exp10(cursor_t const *c)
+{
+    expr_t *p = c->e->parent;
+    int i = c->e->parent_item;
+    return p && p->it[i].kind == IT_POW && i > 0 && p->it[i - 1].kind == IT_CHAR && p->it[i - 1].code == 0xE6F5;
+}
+
+/* V110AUDITGRAPH (measured, Graph&Table and Dyna Graph, OS 02.20): an entered row is kept with its ÷ as fractions and
+   its ×10 numbers in brackets: 1÷x+1 is 1/x + 1, x÷2x is x/(2x), 1÷2×x is 1/2 × x, 1÷2÷x is (1/2)/x, 2×x÷3 is
+   (2×x)/3, (x+1)÷(x-1) loses its brackets, x-÷2 is x-□/2, 2×10□3 is (2×10□3). The top is all of the term
+   before the ÷ (a sign in front of it too), the bottom goes on to the next + - × ÷ , or bracket: what the value was. */
+static bool div_sign(item_t const *it) { return it->kind == IT_CHAR && (it->code == '-' || it->code == '+' || it->code == 0x87 || it->code == 0x89 || it->code == 0x99); }
+static bool div_bare(expr_t const *e)           /* one bracket round all of it */
+{
+    int depth = 0;
+    if(e->n < 2 || e->it[0].kind != IT_CHAR || e->it[0].code != '(') return false;
+    for(int k = 0; k < e->n; k++) {
+        depth += bracket_of(&e->it[k]);
+        if(!depth) return k == e->n - 1;
+    }
+    return false;
+}
+void m2_as_stored(expr_t *e)
+{
+    enum { DEEP = 24 };
+    int from[DEEP], depth = 0;                  /* where the term being read began, by bracket */
+    from[0] = 0;
+    for(int i = 0; i < e->n; i++) {
+        item_t *it = &e->it[i];
+        if(it->kind != IT_CHAR) {
+            expr_t *s[4];
+            int k = slots(it, s);
+            for(int q = 0; q < k; q++) m2_as_stored(s[q]);
+            continue;
+        }
+        if(e10_digit(it) && (i == 0 || !e10_digit(&e->it[i - 1]))) {
+            int j = i;
+            while(j < e->n && e10_digit(&e->it[j])) j++;
+            bool in = i > 0 && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == '(' && j + 3 < e->n
+                && e->it[j + 3].kind == IT_CHAR && e->it[j + 3].code == ')';
+            if(e10_box(e, j)) {
+                if(!in) {
+                    cursor_t c = { e, j + 3 };
+                    m2_insert_char(&c, ')');
+                    c.pos = i;
+                    m2_insert_char(&c, '(');
+                    j++;
+                }
+                i = j + 2 + !in;                /* (on its last item) */
+                continue;
+            }
+        }
+        int b = bracket_of(it);
+        if(b > 0) { if(++depth >= DEEP) return; from[depth] = i + 1; continue; }
+        if(b < 0) { if(depth) depth--; continue; }
+        if(it->code == 0xB9) {
+            int a = from[depth], z = i + 1, d = 0;
+            while(z < e->n && div_sign(&e->it[z])) z++;
+            for(; z < e->n; z++) {
+                int w = bracket_of(&e->it[z]);
+                if(!d && (w < 0 || (!w && chain_stop(&e->it[z])))) break;
+                d += w;
+            }
+            expr_t *part[2] = { m2_copy_range(e, a, i), m2_copy_range(e, i + 1, z) };
+            if(part[0] && part[1]) {
+                m2_delete_range(e, a, z);
+                cursor_t c = { e, a };
+                m2_insert_template(&c, IT_FRAC);
+                for(int q = 0; q < 2; q++) {
+                    while(div_bare(part[q])) { m2_delete_range(part[q], part[q]->n - 1, part[q]->n); m2_delete_range(part[q], 0, 1); }
+                    cursor_t s = { q ? e->it[a].b : e->it[a].a, 0 };
+                    if(s.e) { m2_insert_expr(&s, part[q]); m2_as_stored(s.e); }
+                }
+            }
+            m2_free(part[0]);
+            m2_free(part[1]);
+            i = a;
+            continue;
+        }
+        /* a sign after nothing or an operator is its value's; any other + or -, a relation or a comma starts a term */
+        bool first = i == from[depth] || (e->it[i - 1].kind == IT_CHAR && (e->it[i - 1].code == 0xA9 || div_sign(&e->it[i - 1])));
+        if(it->code != 0xA9 && chain_stop(it) && !(div_sign(it) && first)) from[depth] = i + 1;
+    }
 }
 
 /* The run of values that ends at item i (back to an operator, or to the bracket it is inside) */

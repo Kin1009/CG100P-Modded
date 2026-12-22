@@ -165,8 +165,8 @@ x, y = got(xk(2, '2 EXP10 DEL'))[0], run('1 2', True)[0]
 check('x10 key (2): DEL takes the whole mark (one character)', q(img(x)).tobytes() == q(img(y)).tobytes(), '')
 # (3), the factory setting, outside Calculate (no EXE brackets there): y1 = 1÷2×10□3·x is 0.0005 at x = 1, not 500
 w = last_text(got(GT_TABLE)[1])
-check('x10 key (3): Graph&Table table of 1/2x10^3 x is 0.0005 at x = 1 (it was 500)',
-      re.search(r'^TEXT \d+ \d+ 0\.0005$', w, re.M) is not None and not re.search(r'^TEXT \d+ \d+ 500$', w, re.M), w[-200:])
+check('x10 key (3): Graph&Table table of 1/2x10^3 x is 5E-4, as the OS writes 0.0005, at x = 1 (it was 500)',
+      re.search(r'^TEXT \d+ \d+ 5\\x0f\\x874$', w, re.M) is not None and not re.search(r'^TEXT \d+ \d+ 500$', w, re.M), w[-200:])
 # the setting is kept (CG100P.CFG)
 with tempfile.TemporaryDirectory() as d:
     run('1 SETTINGS 7 1 BACK', True, SIM_STORE=d)

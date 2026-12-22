@@ -97,9 +97,9 @@ static void draw_addin(int k, int x, int y, bool selected)
     int len = (int)strlen(add_name[k]);
     char t[17];
     memcpy(t, add_name[k], len + 1);
-    while(len > 1 && os_text_width(OSF_NARROW, t) > CELL_W - 2) t[--len] = 0;
-    int w = os_text_width(OSF_NARROW, t);
-    os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, selected ? OS_WHITE : OS_BLACK, t);
+    while(len > 1 && os_text_raw_width(OSF_NARROW, t) > CELL_W - 2) t[--len] = 0;
+    int w = os_text_raw_width(OSF_NARROW, t);
+    os_text_raw(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, selected ? OS_WHITE : OS_BLACK, t);
 }
 
 /* HOME order with Country = United Kingdom (System > Country), the setting

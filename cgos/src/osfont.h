@@ -23,6 +23,10 @@ uint32_t os_rom(uint32_t a);
 /* Draw str (ASCII) with its top-left corner at (x, y). Returns the x after it. */
 int os_text(int x, int y, osfont_t font, uint16_t color, char const *str);
 int os_text_width(osfont_t font, char const *str);
+/* V200LANG: both take the English text and show it in the language chosen (lang.h). What the user typed or named
+   is drawn as it is: */
+int os_text_raw(int x, int y, osfont_t font, uint16_t color, char const *str);
+int os_text_raw_width(osfont_t font, char const *str);
 int os_text_height(osfont_t font);
 /* Maths-font cell of the Casio character at s (one or two bytes, *len set). */
 int math_cell(unsigned char const *s, int *len);

@@ -65,10 +65,9 @@ void os_hw_dark(void);          /* V103POWER: the backlight dark before the OS's
 
 /* BAT1: what happens while nobody presses a key, as on the OS:
    - after IDLE_MS the pause save (SAVE1, INP1);
-   - after the OS's Backlight time (System > Power Properties: 30 s, 1 min or
-     3 min) the backlight dims (backlight_dim(): the OS's own dimmed state).
+   - after the Backlight time (System > Power Properties: powertime.c) the backlight dims (backlight_dim(): the OS's own dimmed state).
      Any key brings it back and also does what it does;
-   - after the OS's Auto Power Off time (10 or 60 min) CG100+ turns off the
+   - after the Auto Power Off time (the same page) CG100+ turns off the
      way SHIFT+AC does (os_power_off: save, the OS's power-off, ON brings
      it back).
    The idle time counts from the last key, or from the end of a long step
@@ -221,6 +220,7 @@ static void power_off(bool autooff)
     vars_resume = os_cur_app;
     busy_quiet = true;
     vars_idle();                /* the open app's state, then the file if it changed */
+    pt_settled();               /* V200BOOT: the OS keeps its two times in flash as it powers off */
     settings_flush();           /* V101FIX: a setting changed since the last pause */
     ELOG(elog_flush);           /* V101CRASH: CG100P.LOG, if an error was caught */
     if(off_quiet) vars_save_log();      /* BATLOG1: dead batteries: the log too, before the RAM may go */
@@ -334,6 +334,7 @@ void os_wait_begin(void)
         capt_due = false;
         os_capture();
     }
+    popup_closing = 0;      /* V110AUDITGRAPH */
     mod_indicator();
 }
 
@@ -386,6 +387,12 @@ int os_key_filter(int k)
     ELOG(elog_key);             /* V101CRASH: an error from here on is another event */
     if(k == K_AC && shift_on) {
         os_power_off();
+        return K_SHIFT;
+    }
+    /* V110AUDITGRAPH: SHIFT and a key it has no use for does nothing on the OS (measured in every app of the graph
+       group, and HOME): the app gets a second SHIFT, as after OFF. CG100+ has them open what they open */
+    if(shift_on && !os_extras && (k == K_SETTINGS || k == K_TOOLS || k == K_NEXTTAB || k == K_PREVTAB || k == K_OK)) {
+        shift_on = false;
         return K_SHIFT;
     }
     if(k == K_EXP10 && shift_on) {
@@ -457,7 +464,12 @@ void os_idle_step(void)
     cg_mark(0);
 #endif
     int idle = (int)(cg_ms() - key_at), dim = os_dim_ms(), off = os_off_ms();
-    if(idle >= off) { power_off(true); return; }
+    if(idle >= off) {
+        /* V200BOOT: not while a computer talks to CG100+ over the cable: looked at again in a second */
+        if(cg_remote_busy()) { key_at = cg_ms() - (uint32_t)(off - 1000); return; }
+        power_off(true);
+        return;
+    }
     if(!dimmed && dim > 0 && dim < off && idle >= dim) { dimmed = true; dim_at = cg_ms(); os_hw_dim(true); }
 }
 
@@ -482,27 +494,29 @@ static bool os_ram_ok(void)
     return !memcmp((void const *)0x80020020, "02.20.0000", 10);
 }
 
-int os_dim_ms(void)
+bool os_casio_known(void) { return os_ram_ok(); }
+
+int os_casio_dim_ms(void)
 {
     int v = os_ram_ok() ? *(volatile uint8_t const *)0x8C0B11BC : 1;
     if(v > 6) v = 1;
     return v * 30000;           /* 0: the OS does not dim */
 }
 
-int os_off_ms(void)
+int os_casio_off_ms(void)
 {
     uint32_t v = os_ram_ok() ? *(volatile uint32_t const *)0xFD8017BC : 1200;
     if(v < 1200 || v > 7200) v = 1200;
     return (int)v * 500;
 }
 
-void os_set_dim_ms(int ms)
+void os_casio_set_dim_ms(int ms)
 {
     /* the OS's setter (0x8029CD54) keeps 30 s x value within Auto Power Off */
     if(os_ram_ok()) *(volatile uint8_t *)0x8C0B11BC = (uint8_t)(ms / 30000);
 }
 
-void os_set_off_ms(int ms)
+void os_casio_set_off_ms(int ms)
 {
     if(os_ram_ok()) *(volatile uint32_t *)0xFD8017BC = (uint32_t)(ms / 500);  /* as the OS's screen writes it */
 }

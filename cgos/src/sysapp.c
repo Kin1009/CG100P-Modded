@@ -35,7 +35,8 @@ static bool cg_there;       /* the CG100+ row: only with something on its page (
 #define ROWS (cg_there ? 11 : 10)
 #define VIS  7
 static char const *const names[ROWS_ALL] = { "Reset", "Version", "Language", "Country",
-    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "Capture Format", "User Name", "CG100+" };
+    LANG_ID(1999, "Display Settings"), LANG_ID(2000, "Power Properties"), LANG_ID(2001, "Battery Settings"), "CSV Format",
+    "Capture Format", "User Name", "CG100+" };
 /* which icon each row uses (sys_icons: 0-6 the OS's first seven, 7 CG100+'s, 8-10 cut in APPS1) */
 static int const icon_of[ROWS_ALL] = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 7 };
 static int sel, top;
@@ -158,6 +159,11 @@ static void draw_backlight(int level)
     drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
     assets_unpack_img(&img_bl_a);
     dimage(FR_X, FR_Y, &img_bl_a);
+    if(lang_cur) {                      /* V200LANG: the page's two lines are in the picture */
+        drect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 72, OS_WHITE);
+        os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Display Settings");
+        os_text(FR_X + 18, FR_Y + 48, OSF_MATH, OS_BLACK, "Backlight Level");
+    }
     int left = 66 + (level - 1) * 240 / (BACKLIGHT_MAX - 1);   /* dot's left column: 66 .. 306 */
     if(left - 3 > 0) dsubimage(FR_X, FR_Y + 96, &img_bl_z, 0, 0, left - 3, 24, DIMAGE_NONE);
     drect(FR_X + left - 3, FR_Y + 96, FR_X + left + 14, FR_Y + 119, OS_WHITE);
@@ -421,6 +427,11 @@ static int choice(int ms, int const *table, int n)
 /* row i's choices, and the one it has */
 static char const *const *power_opts(int i, int *n, int *cur)
 {
+    if(os_extras && i < 2) {        /* V200BOOT: more of them (powertime.c) */
+        *n = i ? PT_DIMS : PT_OFFS;
+        *cur = i ? pt_dim() : pt_off();
+        return i ? pt_dim_names : pt_off_names;
+    }
     *n = i == 0 || i == 3 ? 2 : 3;
     *cur = i == 0 ? choice(os_off_ms(), off_ms, 2) : i == 1 ? choice(os_dim_ms(), dim_ms, 3)
          : i == 2 ? set_v[SI_POWERMODE] % 3 : set_v[SI_BOOTSTART] != 1;
@@ -465,9 +476,20 @@ static os_next_t power_page(int row)
         if(k == K_OK || k == K_EXE || k == K_RIGHT) {
             int n, cur;
             char const *const *o = power_opts(wsel, &n, &cur);
+            if(os_extras && wsel < 2) {
+                /* V200BOOT: the Backlight is never longer than Auto Power Off (Casio's rule too): when that changes
+                   it, the page shows it and a box says why */
+                int p = popup_choose_at(wnames[wsel], o, n, cur, draw_power);
+                if(p >= 0 && (wsel ? pt_set_dim(p) : pt_set_off(p))) {
+                    char l[40] = "Backlight is now ";
+                    strcat(strcat(l, pt_dim_names[pt_dim()]), ",");
+                    popup_message(l, "the same as Auto Power Off", draw_power);
+                }
+                continue;
+            }
             int p = popup_choose(wnames[wsel], o, n, cur, draw_power);
-            if(p >= 0 && wsel == 0) os_set_off_ms(off_ms[p]);
-            if(p >= 0 && wsel == 1) os_set_dim_ms(dim_ms[p]);
+            if(p >= 0 && wsel == 0) os_casio_set_off_ms(off_ms[p]);
+            if(p >= 0 && wsel == 1) os_casio_set_dim_ms(dim_ms[p]);
             if(p < 0 || p == cur || wsel < 2) continue;
             if(wsel == 2) { set_v[SI_POWERMODE] = (uint8_t)p; calc_save_settings(); settings_power_apply(); }
             else if(p == 1 || !sys_start_no(draw_power)) {      /* V103POWER: Off when it can't work, saying why */
@@ -708,13 +730,16 @@ static os_next_t version_page(void)
 }
 
 /* Language and Country: the value, and Casio's picture under it */
-static char const *const lang_names[6] = { "English", "Espa\xe6\x12ol", "Fran\xe6\x08" "ais", "Italiano",
-    "Portugu\xe6\x0b" "s", "Nederlands" };
+static char const *const lang_names[6] = { LANG_RAW("English"), LANG_RAW("Espa\xe6\x12ol"), LANG_RAW("Fran\xe6\x08" "ais"),
+    LANG_RAW("Italiano"), LANG_RAW("Portugu\xe6\x0b" "s"), LANG_RAW("Nederlands") };
 static char const *const country_names[4] = { "International", "Portugal", "United Kingdom", "United States" };
+static uint8_t const lang_order[6] = { LANG_EN, LANG_ES, LANG_FR, LANG_IT, LANG_PT, LANG_NL };
 static void draw_language(void)
 {
     title("Language");
-    value_row(48, lang_names[0], true);
+    int l = 0;
+    while(l < 5 && lang_order[l] != lang_cur) l++;
+    value_row(48, lang_names[l], true);
     assets_unpack_img(&img_sys_lang_art);
     dimage(FR_X + at_mid_x(83), FR_Y + at_mid_y(107), &img_sys_lang_art);
 }
@@ -727,11 +752,18 @@ static void draw_country(void)
     dimage(FR_X + at_mid_x(79), FR_Y + at_mid_y(104), &img_sys_country_art);
     dimage(FR_X + at_mid_x(178), FR_Y + at_mid_y(104), &img_sys_country_art2);
 }
-static int cur_english(void) { return 0; }
+static int cur_language(void)
+{
+    int l = 0;
+    while(l < 5 && lang_order[l] != lang_cur) l++;
+    return l;
+}
 static int cur_uk(void) { return 2; }
 static void pick_language(int p)
 {
-    if(p != 0) popup_message("CG100+ is in English only", NULL, draw_language);
+    /* V200LANG: an OS whose texts are not where they are known to be (lang.c) */
+    if(!lang_known()) { if(p != 0) popup_message("English only: the texts of", "this OS version are not known", draw_language); }
+    else lang_choose(lang_order[p]);
 }
 static void pick_country(int p)
 {
@@ -875,7 +907,7 @@ static void draw_user(void)
                 for(int c = 0; c < 16; c++)
                     if((pencil[r] >> (15 - c)) & 1) px(at_right(362) + c, y + 4 + r, fg);
         }
-        os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, uname[i]);
+        os_text_raw(FR_X + 18, FR_Y + y, OSF_MATH, fg, uname[i]);
         drect(FR_X + 18, FR_Y + y + 26, FR_X + at_right(359), FR_Y + y + 26, OS_BLACK);
     }
     os_text(FR_X, FR_Y + 96, OSF_MATH, 0x001f, "Organization");
@@ -972,7 +1004,7 @@ static os_next_t reset_page(void)
             continue;
         }
         static char const *const yn[2] = { "OK", "Cancel" };
-        if(popup_ask("Reset OK?", yn, 2, draw_reset) != 0) continue;
+        if(popup_ask(rsel ? "Reset OK?\nMain Memory" : "Reset OK?\nSettings", yn, 2, draw_reset) != 0) continue;
         if(rsel == 0) settings_reset_setup();
         else { vars_reset_all(); calc_reset_memory(); }
         popup_message("Reset!", NULL, draw_reset);
@@ -1167,7 +1199,7 @@ os_next_t sys_open(int page, int row)
     case SP_DISPLAY:   return cg_page(PG_DISPLAY, row);
     case SP_CSV:       csv_att = false; return csv_page(row);
     case SP_CAPTURE:   return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
-    case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
+    case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_language, pick_language);
     case SP_COUNTRY:   return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
     case SP_USER:      return user_page();
     case SP_RESET:     return reset_page();
@@ -1182,7 +1214,7 @@ static os_next_t sys_page(bool again)
     switch(sel) {
     case 0: return reset_page();
     case 1: return version_page();
-    case 2: return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
+    case 2: return one_value_page(draw_language, "Language:", lang_names, 6, cur_language, pick_language);
     case 3: return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
     case 4: return cg_page(PG_DISPLAY, -1);
     case 5: return power_page(again ? wsel : 0);

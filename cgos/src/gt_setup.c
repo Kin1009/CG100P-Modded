@@ -97,7 +97,7 @@ static void rows_art(int i, int y, bool sel)
         pop_text(104, y, fg, "\xe6\x4f");     /* pi, root, <-> */
         pop_text(115, y, fg, "\x86");
         pop_text(130, y, fg, "\xe6\x94");
-        pop_text(150, y, fg, "Decimal");
+        pop_text(150, y, fg, lang_decimal());
         break;
     case 6:             /* (measured: the signs 4 px right of a label's place) */
         pop_text(89, y, fg, art_syms[i]);

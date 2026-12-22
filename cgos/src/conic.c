@@ -107,6 +107,16 @@ void conic_mask_shadow(int m, int dx, int dy)
     }
 }
 
+/* V200LANG: the words of a two-tab bar over the picture's */
+static void tab_words(int lit, char const *a, char const *b)
+{
+    int y = at_bottom(193);
+    bar(32, y + 2, 170, y + 19, lit ? OS_BLACK : OS_WHITE);
+    bar(212, y + 2, 340, y + 19, lit ? OS_WHITE : OS_BLACK);
+    os_text(FR_X + 108 - os_text_width(OSF_MENU, a) / 2, FR_Y + y + 2, OSF_MENU, lit ? OS_WHITE : OS_BLACK, a);
+    os_text(FR_X + 274 - os_text_width(OSF_MENU, b) / 2, FR_Y + y + 2, OSF_MENU, lit ? OS_BLACK : OS_WHITE, b);
+}
+
 static void cell(int n, int x, int y)
 {
     if(!art || n >= CA_NCELLS) return;
@@ -133,24 +143,26 @@ void conic_tabs(int lit)
         for(int x = OS_SPLIT; x < OS_SPLIT + FR_W - 384; x++) r[x] = r[OS_SPLIT - 1];
         if(y == FR_H - 1) for(int x = 0; x < FR_W; x++) if(r[x] == OS_WHITE && r[x - DWIDTH] == OS_BLACK) r[x] = OS_BLACK;     /* (the last row, as os_strip) */
     }
+    static char const *const name[4][2] = { { "Type", "Equation" }, { "Equation", "Setup" }, { "Setup", "Graph" }, { "Setup", "Graph" } };
+    if(lang_cur) tab_words(lit == 3, name[lit & 3][0], name[lit & 3][1]);
 }
 
 /* V110DYNA: a two-tab bar in the same shapes (0: the first tab, no arrow at its left), other names on it */
 void conic_tabs2(int lit, char const *a, char const *b)
 {
-    int y = at_bottom(193);
     conic_tabs(lit);
-    if(!a) return;
-    bar(32, y + 2, 170, y + 19, OS_WHITE);
-    bar(212, y + 2, 340, y + 19, OS_BLACK);
-    os_text(FR_X + 108 - os_text_width(OSF_MENU, a) / 2, FR_Y + y + 2, OSF_MENU, OS_BLACK, a);
-    os_text(FR_X + 274 - os_text_width(OSF_MENU, b) / 2, FR_Y + y + 2, OSF_MENU, OS_WHITE, b);
+    if(a) tab_words(0, a, b);
 }
 
 /* a button of the OS's (measured: Execute, Confirm): w wide, 23 rows, lit black */
 void conic_pill(int x, int y, int w, char const *t, bool lit)
 {
     static uint8_t const in[12] = { 8, 6, 4, 3, 2, 2, 1, 1, 0, 0, 0, 0 };
+    if(lang_cur) {          /* V200LANG: as wide as its word; a button at the right ends where it did */
+        int more = os_text_width(OSF_MENU, t) + 20 - w;
+        if(x > 100) x -= more;
+        w += more;
+    }
     for(int r = 0; r < 23; r++) {
         int k = r < 12 ? r : 22 - r, a = x + in[k], z = x + w - 1 - in[k], n = k > 0 && k < 5 ? 2 : 1;
         for(int i = a; i <= z; i++) px(i, y + r, lit || !k || i < a + n || i > z - n ? OS_BLACK : OS_WHITE);
@@ -213,7 +225,7 @@ static void draw_list(void)
 //--- Setup ----------------------------------------------------------------------------------
 
 static int s_edit = -1;                /* the row being typed in, or -1 */
-static expr_t const *conic_edit_e;    /* the value being typed, for the draw function */
+static expr_t *conic_edit_e;    /* the value being typed, for the draw function */
 static cursor_t const *conic_edit_c;
 
 #define ROW_Y(i) (72 + 24 * (i))
@@ -287,7 +299,8 @@ static void draw_setup(void)
         if(hm != 255 && i != s_edit) conic_mask(hm, at_right(241) - 241, y, fg);
         if(lit) conic_mask(CM_PENCIL, at_right(362) - 362, y - 72, OS_WHITE);
     }
-    conic_mask(r == n && s_edit < 0 ? CM_EXE1 : CM_EXE0, at_right(290) - 290, ROW_Y(n) - conic_masks[CM_EXE0].y, OS_BLACK);
+    if(lang_cur) conic_pill(at_right(290), ROW_Y(n), 89, "Execute", r == n && s_edit < 0);
+    else conic_mask(r == n && s_edit < 0 ? CM_EXE1 : CM_EXE0, at_right(290) - 290, ROW_Y(n) - conic_masks[CM_EXE0].y, OS_BLACK);
     conic_tabs(2);
 }
 
@@ -320,24 +333,38 @@ void conic_edit_draw(int x, int y)
 }
 /* A coefficient typed in its row (Dyna Graph's too): first the key that started it, or -1 to edit the value
    there; draw draws the tab; true: EXE stored *val */
-static void edit_value(cursor_t *c, double val)       /* a value to edit, the cursor before it (measured) */
+void conic_value_expr(expr_t *e, double val)       /* val as it is written to be edited */
 {
     value_t v = { 0 };
     v.d = val;
-    m2_clear(conic_edit_e);
-    *c = (cursor_t){ conic_edit_e, 0 };
-    if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, conic_edit_e);
+    m2_clear(e);
+    if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, e);
     else {                /* (measured: every digit it has) */
         char t[32];
         snprintf(t, sizeof t, "%.15g", v.d);
         if(t[0] == '-') t[0] = (char)0x87;
-        m2_insert_string(c, t);
+        m2_insert_string(&(cursor_t){ e, 0 }, t);
     }
+}
+static void edit_value(cursor_t *c, double val)       /* a value to edit, the cursor before it (measured) */
+{
+    conic_value_expr(conic_edit_e, val);
     *c = (cursor_t){ conic_edit_e, 0 };
 }
 bool conic_dead;
+extern bool keypad_flat, keypad_line;       /* calc.c */
 char const *(*conic_check)(double v);
+static bool value_line(double *val, int first, void (*behind_typing)(void));
 bool conic_edit(double *val, int first, void (*behind_typing)(void))
+{
+    bool flat = keypad_flat, one = keypad_line;
+    keypad_flat = keypad_line = true;       /* V110AUDITGRAPH (measured): √( and 1⌟2, all one line (a fraction lay over the next row) */
+    bool ok = value_line(val, first, behind_typing);
+    keypad_flat = flat;
+    keypad_line = one;
+    return ok;
+}
+static bool value_line(double *val, int first, void (*behind_typing)(void))
 {
     bool ok = false;
     expr_t *e = m2_new(NULL, 0, false);
@@ -370,6 +397,7 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
         if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         if(k == K_UP || k == K_DOWN) continue;
+        if(!os_extras && field_popup_key(k)) { keypad_mod_clear(); continue; }      /* V110AUDITGRAPH (measured) */
         if(conic_dead && (field_popup_key(k) || k == K_FORMAT || k == K_SETTINGS || k == K_TOOLS)) { keypad_mod_clear(); continue; }
         flat_type(&c, k, behind_typing);
     }
@@ -404,7 +432,7 @@ static char const *const colour_labels[7] = { "\x03" "0Black", "\x03" "1Blue", "
 
 static void setup_tools_loop(void)
 {
-    static popitem_t const it[2] = { { "View Window", NULL, 0 }, { "Line Color", NULL, POP_CHEVRON } };
+    static popitem_t const it[2] = { { LANG_ID(1592, "View Window"), NULL, 0 }, { "Line Color", NULL, POP_CHEVRON } };
     int sel = 0;
     while(!conic_go_home) {
         tools_colour_row = 1;
@@ -498,10 +526,11 @@ static void setup_tab(void)
         else if(k == K_BACK || k == K_PREVTAB) tab = 1;
         else if(k == K_NEXTTAB) go_graph();
         else if(k == K_OK || k == K_EXE) { if(*r == n) go_graph(); else edit_row(*r, -1); }
+        else if(k == K_RIGHT && *r < n) edit_row(*r, -1);      /* V110AUDITGRAPH (measured) */
         else if(k == K_TOOLS) setup_tools();
         else if(k == K_SETTINGS) conic_settings(draw_setup);
         else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
-        else if(*r < n && (field_popup_key(k) || eq_types_something(k))) edit_row(*r, k);
+        else if(*r < n && ((os_extras && field_popup_key(k)) || popup_value_key(k) > 0)) edit_row(*r, k);     /* (V110AUDITGRAPH, measured: VARIABLE and CATALOG do nothing) */
     }
 }
 

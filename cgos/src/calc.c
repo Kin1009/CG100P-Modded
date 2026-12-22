@@ -129,7 +129,7 @@ static void bar3(int y0, int y1)
 static void draw_list_tab(void)
 {
     char const *title = tab == 1 ? "Vector" : "Matrix";
-    char const *pre = tab == 1 ? " Vct " : " Mat ";
+    char const *pre = TR(tab == 1 ? LANG_ID(932, "Vct ") : LANG_ID(933, "Mat "));
     os_status(&img_status_list);
     os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, title);
     int sel = list_sel[tab], top = list_top[tab];
@@ -139,13 +139,14 @@ static void draw_list_tab(void)
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
         if(s) { drect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 23, OS_BLACK);       /* V101FIX: 27 rows, always a scrollbar */
                 theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 23); }
-        char name[12];
-        if(i == VARS_ANS) snprintf(name, sizeof name, "%sAns", pre);
+        char name[24];
+        if(i == VARS_ANS) snprintf(name, sizeof name, "%s%s", pre, TR(LANG_ID(934, "Ans")));
         else snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
-        os_text(FR_X, FR_Y + y, OSF_MATH, fg, name);
+        os_text_raw(FR_X + 18, FR_Y + y, OSF_MATH, fg, name);
         /* the shared vectors and matrices (measured: ":  1x 11") */
         vars_mat_t const *v = tab == 1 ? vars_vct(i) : vars_mat(i);
-        char dim[16] = ":None";
+        char dim[24];
+        snprintf(dim, sizeof dim, ":%s", TR(LANG_ID(935, "None")));
         if(v) snprintf(dim, sizeof dim, ":%3d" CH_MUL "%3d", v->rows, v->cols);
         os_text(FR_X + 216, FR_Y + y, OSF_MATH, fg, dim);
         if(s) {
@@ -1050,21 +1051,22 @@ static void error_popup(char const *msg)
     char r1[64] = "";
     char const *r2 = NULL;
     if((set_reasons || cas_reason_show) && ev_reason) {
-        char const *cut = strchr(ev_reason, '\n');
-        int n1 = cut ? (int)(cut - ev_reason) : (int)strlen(ev_reason);
+        char const *why = TR(ev_reason);        /* V200LANG: whole, then cut */
+        char const *cut = lang_break(why);
+        int n1 = cut ? (int)(cut - why) : (int)strlen(why);
         if(n1 > (int)sizeof r1 - 1) n1 = sizeof r1 - 1;
-        memcpy(r1, ev_reason, n1);
+        memcpy(r1, why, n1);
         r1[n1] = 0;
         if(cut) r2 = cut + 1;
-        else if(os_text_width(OSF_MENU, r1) > 296) {
+        else if(os_text_raw_width(OSF_MENU, r1) > 296) {
             int at = -1;
             for(int i = n1 - 1; i > 0 && at < 0; i--) {
                 if(r1[i] != ' ') continue;
                 r1[i] = 0;
-                if(os_text_width(OSF_MENU, r1) <= 274) at = i;
+                if(os_text_raw_width(OSF_MENU, r1) <= 274) at = i;
             }
-            if(at >= 0) r2 = ev_reason + at + 1;
-            else { memcpy(r1, ev_reason, n1); r1[n1] = 0; }
+            if(at >= 0) r2 = why + at + 1;
+            else { memcpy(r1, why, n1); r1[n1] = 0; }
         }
     }
     char const *nl = strchr(msg, '\n');        /* the OS's two-line messages */
@@ -1078,11 +1080,14 @@ static void error_popup(char const *msg)
         os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, nl + 1);
     }
     else os_text(OS_X + 72, OS_Y + (r2 ? 80 : 104), OSF_MENU, OS_BLACK, msg);
+    char const *up = nl ? NULL : lang_beside(msg, -1), *down = lang_beside(nl ? nl + 1 : msg, 1);     /* V200LANG */
+    if(up && !r2) os_text_raw(OS_X + 72, OS_Y + 86, OSF_MENU, OS_BLACK, up);
+    if(down && !r2) os_text_raw(OS_X + 72, OS_Y + 122, OSF_MENU, OS_BLACK, down);
     if(r2) {
-        os_text(OS_X + 72, OS_Y + 100, OSF_MENU, OS_BLACK, r1);
-        os_text(OS_X + 72, OS_Y + 120, OSF_MENU, OS_BLACK, r2);
+        os_text_raw(OS_X + 72, OS_Y + 100, OSF_MENU, OS_BLACK, r1);
+        os_text_raw(OS_X + 72, OS_Y + 120, OSF_MENU, OS_BLACK, r2);
     }
-    else if(r1[0]) os_text(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, r1);
+    else if(r1[0]) os_text_raw(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, r1);
     dupdate();
     key_wait_release();
     key_wait();
@@ -1568,7 +1573,8 @@ static void do_action(action_t const *a)
     if((a->kind == A_POW2 || a->kind == IT_POW) && cur.pos > 0 && cur.e->it[cur.pos - 1].kind == IT_POW) {
         /* A power straight after a power. Casio's OS ignores the key (3 x² x²
            stays 3²). CG100+ raises the whole power, written with the brackets
-           Casio itself needs for it: (3²)², then the new exponent. */
+           Casio itself needs for it: (3²)², then the new exponent. (V110AUDITGRAPH: an extra: + off, ignored) */
+        if(!os_extras) return;
         int s0 = m2_operand_start(cur.e, cur.pos);
         cursor_t c = { cur.e, cur.pos };
         m2_insert_char(&c, ')');
@@ -3082,6 +3088,8 @@ os_next_t calc_run(void)
 /* Typing in another app's input line with Calculate's keys (SHIFT/ALPHA,
    templates, cursor keys, DEL). Returns true if the key was used. The
    status-bar indicator state is shared (keypad_mod). */
+bool keypad_flat;
+bool keypad_line;               /* V110AUDITGRAPH (measured): a number's box on the OS is all one line: 1⌟2, √(2, e^(1, 2×10 3 too (+ off) */
 bool keypad_type(cursor_t *c, int k)
 {
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
@@ -3119,6 +3127,11 @@ bool keypad_type(cursor_t *c, int k)
         undo_note(c, 1);
         if(k == K_POW) m2_insert_char(c, TOK_FLOGB);
         else m2_insert_string(c, "\xb8");
+        return true;
+    }
+    if(keypad_line && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_FRAC || k == K_SQRT || k == K_EXP || k == K_EXP10)) {
+        mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
+        m2_insert_string(c, k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : k == K_EXP ? "e^(" : "\x0f");
         return true;
     }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);

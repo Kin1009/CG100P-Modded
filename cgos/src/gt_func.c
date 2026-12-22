@@ -361,7 +361,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
            the picture is "Type: y="): its colours are read from the picture */
         uint16_t bg = gint_vram[DWIDTH * (FR_Y + 35) + FR_X + 100], fg = gint_vram[DWIDTH * (FR_Y + 30) + FR_X + 50];
         drect(FR_X + 61, FR_Y + 26, FR_X + 188, FR_Y + 45, bg);
-        os_text(FR_X + 61, FR_Y + 27, OSF_MENU, fg, type_names[type_index()]);
+        os_text(FR_X + 61 + os_text_width(OSF_MENU, "Type") - os_text_raw_width(OSF_MENU, "Type"), FR_Y + 27, OSF_MENU, fg, type_names[type_index()]);
     }
     /* the list is clipped at row 191: row 192 stays white above the tabs */
     drect(FR_X, FR_Y + bot, FR_X + FR_W - 1, FR_Y + bot, OS_WHITE);
@@ -436,10 +436,10 @@ static void setup(void)
         if(sel < 0) return;
         if(sel == 1 && (gt_dyna || !os_extras)) { gt_view_window(gt_behind_func, false); return; }      /* (measured: no Draw here, in both apps) */
         if(sel == 1) { if(gt_view_window(gt_behind_func, true)) { gt_tab = 1; gt_points_mode = 0; } return; }
-        if(sel == 2) { gt_table_range(); return; }
+        if(sel == 2) { gt_table_domain(gt_behind_func); return; }      /* (V110AUDITGRAPH, measured) */
         popitem_t o[13];
         for(int i = 0; i < 13; i++) o[i] = (popitem_t){ types[i], NULL, POP_CHECK_ANY | (i == cur ? POP_CHECK : 0) };
-        int c = popup_list("Setup > Type", o, ntypes, cur, gt_behind_func);
+        int c = popup_list("Setup > Type", o, ntypes, 0, gt_behind_func);      /* (measured: on y=, whatever has the tick) */
         if(c < 0) continue;
         cur = c;
         new_type = c == 12 ? GT_EQ : c < 4 ? c : c < 8 ? GT_Y : GT_X;
@@ -489,7 +489,7 @@ static bool confirm(char const *question)
 
 static void delete_all(void)
 {
-    if(!gt_nfn || !confirm("Delete All?")) return;
+    if(!confirm("Delete All?")) return;         /* (measured: it asks with nothing to delete too) */
     while(gt_nfn) fn_delete(gt_nfn - 1);
     fsel = ftop = 0;
 }
@@ -650,12 +650,27 @@ static void close_brackets(expr_t *e)
 /* V110AUDIT: the functions go to their memories on a pause and at a power off too, as the other apps' records do
    (they went only when the app was left: a RESTART after the off lost them). Not the row being typed: edit_row
    saved the list before it. */
+/* V110AUDITGRAPH (measured): the Function tab, then the Graph tab again with nothing entered or changed in between:
+   the graph as it was left, its sketches, points and shading too, without the View Window first. After the Table tab,
+   or a row entered again as it was, it asks. 0: ask */
+static uint32_t fresh;
 static bool row_typing;
 void gt_fn_pack(void) { if(!row_typing && fnmem_rows) fn_save(); }     /* (fnmem_rows: the app is open; it is called once more as the app is left) */
 
 /* first: the key that starts the row afresh, or -1. K_VARIABLE: the menu
    opens over the list, and a pick starts the row with that name (measured);
    nothing picked, nothing happens. */
+/* V110AUDITGRAPH (measured): HOME in the middle of a row, then the app again: the row is still being typed (it was
+   lost). What was typed waits here; the row in the list is what it was */
+#define FIRST_DRAFT -3
+static struct { expr_t *e; int row, part, pos; uint8_t type; bool dyna; } draft;
+static void draft_keep(int i, int part, expr_t const *e, cursor_t const *c)
+{
+    m2_free(draft.e);
+    draft.e = m2_empty(e) ? NULL : m2_copy(e, NULL, 0);
+    draft.row = i; draft.part = part; draft.pos = c->e == e ? c->pos : e->n;
+    draft.type = gt_fn[i].type; draft.dyna = gt_dyna;
+}
 static void edit_row_in(int i, int first);
 static void edit_row(int i, int first)
 {
@@ -697,12 +712,19 @@ static void edit_row_in(int i, int first)
     /* V1APPS3: a Param row's line is typed alone (measured) */
     bool two = gt_fn[i].type == GT_PARAM && gt_fn[i].e2;
     int p0 = two ? fpart : 0, p1 = two ? fpart + 1 : 2;
+    if(first == FIRST_DRAFT && !two) p0 = draft.part;
     for(int part = p0; part < p1 && !cancelled; part++) {
         expr_t **ep = part ? &gt_fn[i].e2 : &gt_fn[i].e;
         if(!*ep) break;
         edit_part = part;
         cursor_t c = { *ep, first == -2 && part == p0 ? 0 : (*ep)->n };     /* INP2: -2 (RIGHT, OK, EXE): at the start (measured) */
         expr_t *saved = m2_copy(*ep, NULL, 0);
+        if(first == FIRST_DRAFT && part == p0) {
+            m2_free(*ep);
+            *ep = draft.e;
+            draft.e = NULL;
+            c = (cursor_t){ *ep, draft.pos };
+        }
         if(first >= 0 && part == p0) {
             /* typing on a row starts it afresh with that key */
             m2_clear(*ep);
@@ -719,10 +741,13 @@ static void edit_row_in(int i, int first)
             gt_draw_functions(&c, i);
             dupdate();
             int k = key_wait();
-            if(k == K_EXE || k == K_OK) break;
+            /* V110AUDITGRAPH (measured): EXE on nothing does nothing; the row is deleted with DEL, left with BACK */
+            if(k == K_EXE || k == K_OK) { if(m2_empty(*ep)) continue; break; }
             if(k == K_AC) { m2_clear(*ep); c.e = *ep; c.pos = 0; continue; }
+            if(k == K_HOME) draft_keep(i, part, *ep, &c);
             if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
             /* the variable key types the row type's variable: x, theta, T or Y */
+            if(k == K_XTT && !keypad_mod() && m2_in_exp10(&c)) continue;
             if(k == K_XTT && !keypad_mod()) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y", "\x90" }[gt_fn[i].type]); continue; }
             if(k == K_VARIABLE || k == K_CATALOG) {
                 row_cursor = &c;
@@ -731,21 +756,32 @@ static void edit_row_in(int i, int first)
                 else variables(&c, behind_row);
                 continue;
             }
+            /* (measured) LEFT at the start goes to the end, RIGHT at the end to the start */
+            if(!keypad_mod() && c.e == *ep && ((k == K_LEFT && !c.pos) || (k == K_RIGHT && c.pos == c.e->n))) { c.pos = c.pos ? 0 : c.e->n; continue; }
             keypad_type(&c, k);
         }
         if(cancelled && saved) { m2_free(*ep); *ep = saved; saved = NULL; }
-        if(!cancelled && !gt_lin_kind(i, NULL)) close_brackets(*ep);
+        if(!cancelled && !gt_lin_kind(i, NULL)) { close_brackets(*ep); m2_as_stored(*ep); }
         if(saved) m2_free(saved);
     }
     editing_new = false;
     edit_part = 0;
-    if(!cancelled) { row_relation(i); stored(i); }
+    if(!cancelled) { row_relation(i); stored(i); fresh = 0; }
     if(!row_filled(i) && i == gt_nfn - 1) fn_delete(i);
     else if(!cancelled && two && p0 == 0) { fsel = i; fpart = 1; }      /* V1APPS3: Xt entered: on to Yt */
     else if(!cancelled && fsel < NFUNC - 1) { fsel = i + 1; fpart = 0; }
 }
 
 
+
+/* V110AUDITGRAPH (+ on): with no y= graph drawn (only an equation, r=...) ∫dx, Key Points and Inverse did nothing */
+static bool no_y_graph(bool needed)
+{
+    if(!needed || !os_extras || gt_first_graph() >= 0) return false;
+    popup_message("No Graph", "Type a y= function first", gt_behind_graph);
+    gt_graph_full = true;
+    return true;
+}
 
 /* The Graph tab's Tools. BACK in a submenu goes back to the Tools list
    with its row still lit (measured). */
@@ -765,8 +801,13 @@ static void graph_tools(void)
         { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
         { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
-    int t = 0;
-    while((t = popup_list("Tools", tools, 7, t, gt_behind_graph)) >= 0) {
+    /* V110AUDITGRAPH (measured): Graph Points' Tools has no Graph Solve and no Modify */
+    static popitem_t const pts[5] = { { "View Window", NULL, 0 }, { "Trace", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON },
+        { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
+    static uint8_t const pt[5] = { 0, 2, 4, 5, 6 };
+    int t = 0, row = 0;
+    while((row = popup_list("Tools", gt_points_mode ? pts : tools, gt_points_mode ? 5 : 7, row, gt_behind_graph)) >= 0) {
+        t = gt_points_mode ? pt[row] : row;
         gt_hold_graph();
         if(t == 0) {
             gt_vw_preset = false;
@@ -777,6 +818,7 @@ static void graph_tools(void)
         if(t == 1) {
             int s = popup_list("Tools > Graph Solve", gs, os_extras ? 10 : 8, 0, gt_behind_graph);
             if(s < 0) continue;
+            if(no_y_graph(s == 4 || s == 9)) return;
             if(s == 9) { gt_keypoints(); gt_graph_full = true; return; }
             if(s == 8) { xq_home = xq_gt(1, gt_first_graph(), gt_behind_graph); gt_graph_full = true; return; }
             gt_gsolve(s);
@@ -797,6 +839,7 @@ static void graph_tools(void)
         if(t == 5) {
             int s = popup_list("Tools > Sketch", sl, 11, 0, gt_behind_graph);
             if(s < 0) continue;
+            if(no_y_graph(s == 3)) return;
             gt_sketch(s);
             gt_graph_full = true;
             if(s == 0) gt_nmark = 0;
@@ -972,8 +1015,18 @@ static int lin_pick(void)
         int k = key_wait();
         if(k == K_UP || k == K_DOWN) sel ^= 1;
         if(k == K_OK || k == K_EXE) return sel + 1;
-        if(k == K_BACK || k == K_AC) return 0;
+        if(k == K_BACK || k == K_AC || k == K_HOME) return 0;
     }
+}
+
+/* the line in the template's picture is the row's colour (V110AUDITGRAPH, measured: red for y2) */
+static void lin_recolour(int x, int y, int w, int h, uint16_t col)
+{
+    for(int r = 0; r < h; r++)
+        for(int c = 0; c < w; c++) {
+            uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + c];
+            if(*p == 0x001f) *p = col;
+        }
 }
 
 /* the coefficients: rows 0-2, 3 = Execute; true: Execute */
@@ -992,7 +1045,9 @@ static bool lin_entry(int tpl, double *v, int colour)
         dimage(FR_X + 4, FR_Y + 37, styles[kb]);
         bopti_image_t const *t = tpl == 1 ? &img_gt_lin_text1 : &img_gt_lin_text2;
         dimage(FR_X + 41, FR_Y + 40, t);
-        dimage(FR_X + 306, FR_Y + 26, tpl == 1 ? &img_gt_lin_icon1 : &img_gt_lin_icon2);
+        bopti_image_t const *ic = tpl == 1 ? &img_gt_lin_icon1 : &img_gt_lin_icon2;
+        dimage(FR_X + 306, FR_Y + 26, ic);
+        if(popup_colours[ci] != 0x001f) lin_recolour(306, 26, ic->width, ic->height, popup_colours[ci]);
         for(int j = 0; j < 3; j++) {
             int y = 72 + 24 * j;
             bool s = j == sel && ed < 0;
@@ -1009,7 +1064,7 @@ static bool lin_entry(int tpl, double *v, int colour)
                 dimage(FR_X + 18, FR_Y + y, n2[j]);
                 if(s) lin_swap(18, y, n2[j]->width, n2[j]->height);
             }
-            if(j == ed) m2_draw(e, x, y, &c);
+            if(j == ed) { m2_no_box = true; m2_draw(e, x, y, &c); m2_no_box = false; }
             else {
                 char num[24];
                 lin_num(v[j], num, sizeof num);
@@ -1030,8 +1085,9 @@ static bool lin_entry(int tpl, double *v, int colour)
                 char a[128];
                 double d;
                 m2_to_ascii(e, a, sizeof a);
-                if(!m2_empty(e) && !ev_value(a, &d)) { popup_message("Syntax ERROR", NULL, NULL); continue; }
-                if(!m2_empty(e)) v[ed] = d;
+                if(m2_empty(e)) continue;
+                if(!ev_value(a, &d)) { popup_message(ev_message(ev_value_err), NULL, NULL); continue; }
+                v[ed] = d;
                 m2_free(e); e = NULL; ed = -1;
                 sel++;
                 continue;
@@ -1049,8 +1105,18 @@ static bool lin_entry(int tpl, double *v, int colour)
         if(k == K_BACK || k == K_HOME) return false;
         if(sel == 3 && (k == K_OK || k == K_EXE)) return true;
         if(sel < 3) {
-            if(k == K_OK) { e = m2_new(NULL, 0, false); c = (cursor_t){ e, 0 }; ed = sel; continue; }
-            if(k == K_EXE) { sel++; continue; }
+            /* V110AUDITGRAPH (measured): EXE and OK open the value, the cursor before it; DEL does nothing */
+            if(k == K_OK || k == K_EXE) {
+                char old[24];
+                lin_num(v[sel], old, sizeof old);
+                e = m2_new(NULL, 0, false);
+                c = (cursor_t){ e, 0 };
+                m2_insert_string(&c, old);
+                c = (cursor_t){ e, 0 };
+                ed = sel;
+                continue;
+            }
+            if(k == K_DEL || k == K_AC) continue;
             expr_t *ne = m2_new(NULL, 0, false);
             cursor_t nc = { ne, 0 };
             if(keypad_type(&nc, k)) { e = ne; c = nc; ed = sel; }
@@ -1064,14 +1130,18 @@ static void linear_equation(int f)
 {
     double v[3] = { 0, 0, 0 };
     int tpl = gt_lin_kind(f, v);
-    if(!tpl) {
-        tpl = lin_pick();
-        if(!tpl) return;
-        v[0] = v[1] = v[2] = 0;
-    }
+    bool picked = !tpl;
     if(f < 0 || f >= NFUNC) return;
     int colour = f < gt_nfn ? gt_fn[f].colour : (uint8_t)GT_CYCLE[f % NCOL];
-    if(!lin_entry(tpl, v, colour)) return;
+    while(1) {
+        if(picked) {
+            tpl = lin_pick();
+            if(!tpl) return;
+            v[0] = v[1] = v[2] = 0;
+        }
+        if(lin_entry(tpl, v, colour)) break;
+        if(!picked) return;             /* (measured: from a new line, BACK goes back to the two templates) */
+    }
     char form[160], co[128], a[3][32];
     for(int j = 0; j < 3; j++) snprintf(a[j], sizeof a[j], "%.12g", v[j]);
     snprintf(co, sizeof co, "%d,%s,%s,%s", tpl, a[0], a[1], a[2]);
@@ -1107,6 +1177,17 @@ static bool dyna_ready(void)
     if(!let) popup_message(on ? "No Variable" : "No item is selected", NULL, gt_behind_func);
     return let;
 }
+/* V110AUDITGRAPH (measured, OS 02.20): the Graph and Table tabs with no row on: "No item is selected", and the
+   Function tab stays (it was an empty graph or a table of x alone); the Table tab with x from an empty list: "No Data" */
+static bool tab_refused(int tab)
+{
+    bool on = false;
+    for(int i = 0; i < gt_nfn; i++) if(gt_fn[i].on && row_filled(i)) on = true;
+    if(on && !(tab == 2 && gt_table_no_data())) return false;
+    popup_message(on ? "No Data" : "No item is selected", NULL, gt_behind_func);
+    return true;
+}
+extern bool gt_home_next;      /* gt_table.c */
 static bool gt_shift;          /* GT5: SHIFT pressed where it types nothing */
 os_next_t gt_run(void)
 {
@@ -1116,7 +1197,14 @@ os_next_t gt_run(void)
     fnmem_rows = gt_rows;                   /* GT4 */
     gt_table_reload();
     if(fsel > frows() + !gt_dyna) fsel = 0;
+    fresh = 0;
     if(!gt_dyna) { gt_dyna_tab = 0; vars_app_hook(gt_fn_pack); }
+    if(draft.e && draft.dyna == gt_dyna) {
+        int i = draft.row;
+        bool there = i < gt_nfn ? gt_fn[i].type == draft.type && (!draft.part || gt_fn[i].e2) : i == gt_nfn && i < NFUNC && new_type == draft.type && !draft.part;
+        if(there && !gt_tab) { fsel = i; fpart = draft.part; edit_row(i, FIRST_DRAFT); }
+        else { m2_free(draft.e); draft.e = NULL; }
+    }
     bool undo_due = false;
     while(1) {
         if(undo_due) { undo_due = false; undo_grid_done(&gt_undo); }      /* V110DAILY */
@@ -1159,6 +1247,7 @@ os_next_t gt_run(void)
             gt_pan_quick = false;
             if(k < 0) continue;
         }
+        else if(gt_home_next) { k = K_HOME; gt_home_next = false; }
         else k = key_wait();
         if(k == K_HOME || (k == K_BACK && os_from_search && gt_tab == 0 && !keypad_mod())) {     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
             gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME;
@@ -1189,8 +1278,16 @@ os_next_t gt_run(void)
         }
         if(k == K_NEXTTAB || k == K_PREVTAB || k == K_BACK) gt_paste_clear();     /* KEYS1: the tab is left */
         if(k == K_NEXTTAB || k == K_PREVTAB) {
+            /* V110AUDITGRAPH (measured): Graph Points is the Table tab: on is Function, back is the Graph tab, whose
+               View Window is over the points; BACK there, the points again */
+            int pts = gt_tab == 1 ? gt_points_mode : 0;
+            if(pts) gt_tab = 2;
             int from_tab = gt_tab;
+            if(!gt_tab && tab_refused(k == K_NEXTTAB ? 1 : 2)) continue;
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
+            if(gt_tab == 1 && fresh && fresh == gt_picture_key()) { fresh = 0; gt_graph_full = false; continue; }
+            fresh = from_tab == 1 && !gt_tab && !gt_points_mode ? gt_picture_key() : 0;
+            if(fresh) { gt_graph_full = false; continue; }
             gt_points_mode = 0;
             bool was_full = gt_graph_full;      /* GT4: the graph behind Invalid Graph Type */
             gt_graph_full = false;
@@ -1199,7 +1296,10 @@ os_next_t gt_run(void)
             /* INP2 (measured): BACK on the View Window goes back to the tab it came from */
             if(gt_tab == 1 && gt_show_vwin) {
                 /* (measured: over the tab it came from) */
-                if(!gt_view_window(from_tab == 2 ? gt_draw_table : gt_behind_func, true)) { gt_tab = from_tab; continue; }
+                gt_points_mode = pts;
+                bool draw = gt_view_window(pts ? gt_behind_graph : from_tab == 2 ? gt_draw_table : gt_behind_func, true);
+                if(!draw) { gt_tab = pts ? 1 : from_tab; gt_graph_full = pts; continue; }
+                gt_points_mode = 0;
             }
             else if(gt_tab == 1 && k == K_NEXTTAB) gt_range_check();
             if(gt_tab == 2 && gt_table_invalid()) {       /* GT4 (measured: over the tab it came from, then the Function tab) */
@@ -1227,10 +1327,10 @@ os_next_t gt_run(void)
         if(gt_tab == 0 && (k == K_UNDO || k == K_REDO)) { undo_grid(&gt_undo, k); continue; }     /* V110DAILY */
         if(gt_tab == 0 && k != K_UP && k != K_DOWN && k != K_LEFT && k != K_RIGHT && k != K_SHIFT && k != K_ALPHA
            && k != K_SETTINGS && k != K_BACK) { undo_grid_save(&gt_undo); undo_due = true; }
-        if(gt_dyna && k == K_TOOLS && (fsel < 0 || fsel >= frows())) continue;      /* (measured) */
+        if(gt_tab == 0 && (gt_dyna || !os_extras) && k == K_TOOLS && (fsel < 0 || fsel >= frows())) continue;      /* (measured in both apps) */
         if(gt_tab == 0 && k == K_TOOLS) {
             int r = gt_func_tools(fsel, gt_behind_func);
-            if(r == 1 && fsel >= 0 && fsel < gt_nfn) fn_delete(fsel);
+            if(r == 1 && fsel >= 0 && fsel < frows() && confirm("Delete Formula?") && fsel < gt_nfn) fn_delete(fsel);     /* (measured: asks here too) */
             if(r == 2) delete_all();
             if(r >= 10 && r < 17) built_in(fsel, r - 10);
             if(r == 20 && fsel >= 0 && fsel < frows()) linear_equation(fsel);      /* GT4 */
@@ -1258,7 +1358,7 @@ os_next_t gt_run(void)
                || fsel < 0 || fsel >= frows()))
             keypad_mod_clear();             /* KEYS1: a key that types nothing takes SHIFT/ALPHA off */
         if(gt_tab == 0 && k == K_DEL) {
-            if(fsel >= 0 && fsel < gt_nfn && confirm("Delete Formula?")) fn_delete(fsel);
+            if(fsel >= 0 && fsel < frows() && confirm("Delete Formula?") && fsel < gt_nfn) fn_delete(fsel);
             continue;
         }
         if(gt_tab == 0 && k == K_AC) { delete_all(); continue; }
@@ -1296,14 +1396,17 @@ os_next_t gt_run(void)
                 fsel = fsel <= -1 ? rows + !gt_dyna : fsel - 1;
                 fpart = fsel >= 0 && fsel < rows && two_lines(fsel);
             }
+            if(fsel >= rows && (k == K_OK || k == K_EXE) && tab_refused(fsel - rows + 1)) continue;
             if(fsel == rows && (k == K_OK || k == K_EXE)) {
+                if(fresh && fresh == gt_picture_key()) { fresh = 0; gt_tab = 1; gt_graph_full = false; continue; }
+                fresh = 0;
                 /* V1APPS3 (measured, OS 02.20): Draw Graph shows the View Window first, as the Graph tab does */
                 if(gt_show_vwin && !gt_view_window(gt_behind_func, true)) continue;
                 gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear(); if(!gt_show_vwin) gt_range_check(); continue;
             }
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE) && gt_table_invalid()) { popup_message("Invalid Graph Type", gt_table_invalid_why(), gt_behind_func); continue; }   /* GT4 */
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
-            if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
+            if(fsel == -1 && (k == K_OK || k == K_EXE || k == K_RIGHT)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;
             /* KEYS1 (measured): SHIFT or ALPHA on a row shows its indicator and the row stays
                selected; the next key starts the row with its shifted function */
@@ -1315,7 +1418,7 @@ os_next_t gt_run(void)
                     && k != K_PGUP && k != K_PGDOWN)
                 edit_row(fsel, k);
         }
-        else if(k == K_BACK) { gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
+        else if(k == K_BACK) { if(!gt_points_mode) fresh = gt_picture_key(); gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
         else if(k == K_TOOLS) {
             graph_tools();
             gt_graph_full = true;

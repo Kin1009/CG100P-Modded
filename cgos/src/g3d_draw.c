@@ -586,7 +586,7 @@ static void cross_face(p3_t const *a, p3_t const *b, int ax, int32_t lim, p3_t *
 {
     int32_t d = b->c[ax] - a->c[ax], n = lim - a->c[ax];
     while(d > 32767 || d < -32767) { d >>= 1; n >>= 1; }
-    int t = d ? (n << 15) / d : 0;
+    int t = d ? n * 32768 / d : 0;       /* (times, not a shift: n can be negative) */
     for(int k = 0; k < 3; k++) o->c[k] = a->c[k] + (int32_t)(((int64_t)(b->c[k] - a->c[k]) * t) >> 15);
     o->c[ax] = lim;
 }
@@ -646,7 +646,7 @@ static void contour(int64_t const f[4], p3_t const *const p[4], uint16_t c, int 
         if((a < 0) == (b < 0)) continue;
         int64_t d = a - b;
         while(a > 32767 || a < -32767 || d > 32767 || d < -32767) { a >>= 1; d >>= 1; }
-        int t = d ? ((int)a << 15) / (int)d : 0;
+        int t = d ? (int)a * 32768 / (int)d : 0;
         for(int i = 0; i < 3; i++) q[n].c[i] = p[k]->c[i] + (int32_t)(((int64_t)(p[(k + 1) & 3]->c[i] - p[k]->c[i]) * t) >> 15);
         n++;
     }
@@ -956,6 +956,7 @@ HOT static void show_band(void)
 {
     for(int y = by0; y <= by1; y++) {
         int x0 = row0[y - by0], x1 = row1[y - by0];
+        if(x0 > x1) continue;               /* nothing in this row */
         uint16_t const *h = &head[(y - by0) * bw + x0 - bx0];
         uint16_t *v = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x0];
         for(int x = x0; x <= x1; x++, v++) {
