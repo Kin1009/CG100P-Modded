@@ -183,7 +183,7 @@ t = last(run(SEARCH + typed('locus'))[2])
 check('search LOCUS: none of its rows', t and not any('Dyna Graph Settings' in x for x in t), t[:8])
 rows = re.findall(r'^SETROW (\d+)\|([^|]*)\|([^|]*)\|(-?\d+)', run(SEARCH + 'COMMA', SIM_SETLIST='1')[2], re.M)
 dy = [int(i) for i, l, w, r in rows if w == 'Dyna Graph Settings']
-oth = [int(i) for i, l, w, r in rows if w not in ('Dyna Graph Settings', 'Financial Settings')]     # (V110FIN: after these)
+oth = [int(i) for i, l, w, r in rows if w not in ('Dyna Graph Settings', 'Financial Settings', '3D Graph Settings')]     # (V110FIN, V110G3D: after these)
 check('Settings search: its 10 rows after every other, in the 128 search holds', len(dy) == 10 and min(dy) > max(oth) and max(dy) < 128, dy)
 
 #--- 5. themes and Full Screen -------------------------------------------------------------------------

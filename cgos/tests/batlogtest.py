@@ -580,7 +580,7 @@ g3a = os.path.join(ROOT, 'cgos', 'CGOS.g3a')
 case('size: CGOS.g3a under 3 MiB (%s B)' % (os.path.getsize(g3a) if os.path.exists(g3a) else '?'),
      os.path.exists(g3a) and os.path.getsize(g3a) < 3 << 20)
 case('size: the ring in RAM is 16 KiB (1024 x 16), the most the file grows by 16,398 B',
-     'static batlog_t ring[BATLOG_N];' in src('cgos', 'src', 'batlog.c') and '#define BATLOG_N 1024' in src('cgos', 'src', 'batlog.h'))
+     'ring = malloc(BATLOG_N * sizeof *ring)' in src('cgos', 'src', 'batlog.c') and '#define BATLOG_N 1024' in src('cgos', 'src', 'batlog.h'))
 
 shutil.rmtree(tmp, ignore_errors=True)
 print('batlogtest: passed %d of %d' % (passed, total))

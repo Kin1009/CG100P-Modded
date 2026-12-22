@@ -202,7 +202,7 @@ static void gf_out(int i)
         break;
     }
     case 's':
-        if(k == 0x11) { uint8_t t[80]; int n; func_out(G->s[g->c], t, &n); b16(n); vp_bytes(gw, t, n); break; }
+        if(k == 0x11) { uint8_t t[2 * GSTR]; int n; func_out(G->s[g->c], t, &n); b16(n); vp_bytes(gw, t, n); break; }
         if(k == 0x3a) snprintf(s, sizeof s, "%s", G->s[g->c]);
         else if(g && g->k != GK_ANG) meas_label(g, s);
         else s[0] = 0;
@@ -283,7 +283,7 @@ static bool g4m_data(vpack_t *w)
             continue;
         }
         if(o->k == GK_XF) k = o->n == XF_REFL ? 0x17 : o->n == XF_TRV ? 0x16 : o->n == XF_TRS ? 0x15 : o->n == XF_DIL ? 0x19 : 0x18;
-        if(o->k == GK_FUNC) { uint8_t t[80]; int n; if(!func_out(G->s[o->c], t, &n)) continue; }
+        if(o->k == GK_FUNC) { uint8_t t[2 * GSTR]; int n; if(!func_out(G->s[o->c], t, &n)) continue; }
         if(o->k == GK_MEAS && a < 0 && (G->o[o->a].k != GK_POLY || G->o[o->a].n > 5)) continue;
         if((j = gf_node(k, i)) < 0) { ok = false; break; }
 #define N gn[j]
@@ -582,15 +582,16 @@ static int gf_add(int j, int k, int a, int b, int c, double t, double u)
     eval_all();
     return g;
 }
-static int gf_string(int g, uint8_t const *p, int n)
+static int gf_text(int g, uint8_t const *p, int n, int max)
 {
     int j = new_str();
     if(j < 0) return -1;
-    if(n > 31) n = 31;
+    if(n > max) n = max;
     memcpy(G->s[j], p, n); G->s[j][n] = 0;
     if(g >= 0) G->o[g].ls = j + 1;
     return j;
 }
+static int gf_string(int g, uint8_t const *p, int n) { return gf_text(g, p, n, 31); }
 static int gf_free(double x, double y) { int g = add(GK_PT, -1, -1, -1, x, y); if(g >= 0) { G->o[g].lab = 0; G->nlab--; G->o[g].fl |= F_HIDE; } else gbad = true; return g; }
 static int gf_point(int i)
 {
@@ -686,11 +687,11 @@ static int gf_make(int i)
         break;
     }
     case 0x3a: case 0x11: case 0x0f: {
-        char t[64] = "";
+        char t[GSTR] = "";
         if(n.k == 0x3a) memcpy(t, n.tx, n.ln > 31 ? 31 : n.ln);
-        else if(n.k == 0x11) { if(!func_in(n.tx, n.ln, t, 32)) break; }
+        else if(n.k == 0x11) { if(!func_in(n.tx, n.ln, t, GSTR)) break; }
         else memcpy(t, n.tx, n.ln > 31 ? 31 : n.ln);
-        int s = gf_string(-1, (uint8_t const *)t, strlen(t));
+        int s = gf_text(-1, (uint8_t const *)t, strlen(t), n.k == 0x11 ? GSTR - 1 : 31);
         if(s < 0) break;
         g = gf_add(i, n.k == 0x3a ? GK_TEXT : n.k == 0x11 ? GK_FUNC : GK_EXPR, -1, -1, s, n.v[0], n.v[1]);
         break;

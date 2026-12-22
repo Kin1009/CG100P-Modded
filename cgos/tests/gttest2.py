@@ -30,7 +30,9 @@ for p, x in list(idx.items()) + list(mine.items()):
                                             'function/tools/delete/delete-all/confirm'):
         # (these wf1 screens were scraped with the three functions still there)
         # wf2-wf6 start from wf1's three functions (View Window Standard), on the Function tab
-        setup = 'XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE NEXTTAB 2 3 1 BACK'.split()
+        # (y3 entered again: the app was left and opened again before these, so the Graph tab asks
+        # for its View Window; straight back to an unchanged graph it doesn't, on the OS either)
+        setup = 'XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE NEXTTAB 2 3 1 BACK UP EXE EXE'.split()
         if wf.startswith('survey'):
             # the surveys were scraped with Table Setting's Start -2, Step 0.5
             # and the cursor on y1
@@ -57,7 +59,7 @@ for p, x in list(idx.items()) + list(mine.items()):
                      else 'TOOLS 1 1 OK AC MINUS 2 EXE DOWN DOWN OK').split()
     if p == 'Graph&Table/wf7/graph/view-window-standard':
         # the OS's cursor was still on y1
-        i = keys.index('BACK') + 1
+        i = 1 + len(setup)
         keys[i:i] = ['UP', 'UP', 'UP']
     if p in ['Graph&Table/wf5/function/%s/open' % n for n in ('settings', 'format', 'variable')]:
         i = keys.index('BACK') + 1
@@ -75,7 +77,7 @@ for p, x in list(idx.items()) + list(mine.items()):
         # the OS still had the window an earlier Zoom Box had left
         i = len(keys) - keys[::-1].index('TOOLS') - 1 if False else keys.index('TOOLS', 20)
         win = ('TOOLS 1 2 AC MINUS 0 DOT 2 2 EXE OK AC 1 2 DOT 9 2 EXE OK AC 1 0 EXE DOWN OK AC 4 0 DOT 1 3 EXE '
-               'OK AC 4 8 DOT 8 9 EXE OK AC 1 0 EXE BACK').split()
+               'OK AC 4 8 DOT 8 9 EXE OK AC 1 0 EXE BACK NEXTTAB 1').split()
         keys[i:i] = win
     if p.startswith('Graph&Table/survey/tab1/settings'):
         # the survey had been through the Tools list first (BACK hides the tabs)

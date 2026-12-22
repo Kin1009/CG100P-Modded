@@ -54,7 +54,6 @@ STUB(db_run, 11)
 STUB(basen_run, 13)
 STUB(memory_run, 17)
 STUB(exam_run, 19)
-LATER(g3d_run, 8)
 LATER(econ_run, 20)
 
 app_t const apps[APP_COUNT] = {
