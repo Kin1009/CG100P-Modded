@@ -70,17 +70,20 @@ New suite: `cgos/tests/v110auditmathstest.py`, **61 of 61; main before this job 
 * Power off and on in 72 places: the same screen comes back. A pop-up message closes, Python's letter lock goes off.
 * 49 searches opened and left by BACK: all return to the search.
 * Undo after Delete All, Sort, Insert, Delete and One Value.
-* FUZZLINE
+* The four new forms of v110maths1 (Largest or Smallest, Circle, First Principles, Percentage Error) and Sequence, with right,
+  empty, zero, negative and impossible values: 24 screens, every answer right, every error says what to do.
+* **About 61,000 random key runs** in a simulator that checks memory, 19,000 of them on the merged code: no crash, no hang.
 
 ## 3. Suites changed
 
 * `v101sheettest`, `v110dailytest`: they took A1 after HOME for granted; the OS does that only after another app. They open
   Calculate in between now.
-* `v1solve2test`: "No stationary points" (was "No stationary points").
-* `opt1_screens.txt` (2 screens), `opt1_search.txt` (6 lists for PRI, PRIM and PRIME): the changes above.
+* `opt1_screens.txt` (3 screens), `opt1_search.txt` (6 lists for PRI, PRIM and PRIME): the changes above.
 * bat1test and v1fintest went up by one each. No baseline went down.
 
-SUITELINE
+**Full `tests/run.sh` on the merged code: ALL AT BASELINE** (22 Dec, 17:26), with the emulator suites, giac and the
+code-map test build. Builds: CGOS.g3a **2,311,156 B** (the limit is 3 MiB), the giac build and hwbig, 0 errors. **None of this was
+run on a real calculator.**
 
 ## 4. Left, and why
 
@@ -98,6 +101,9 @@ SUITELINE
 
 **For v110auditgraph:** View Window, Graph&Table's table and Recursion still took a stacked fraction in a one-line field when
 looked at; its own list says it has done these.
+
+**For the maths lanes:** First Principles takes powers of x only. The AQA specification also asks for sin x and cos x. That is new
+work, so it was left.
 
 **For Criftal:** nothing seen. Chemistry, Biology, Physics and the new papers were not opened.
 
