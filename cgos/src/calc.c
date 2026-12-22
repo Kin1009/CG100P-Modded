@@ -20,6 +20,7 @@
    right edge, and the history reaches down to the tab bar.
 
    Evaluation and the exact display rules: eval.c. */
+#include "board.h"
 #include "os.h"
 #include "letters.h"
 #include "theme.h"
@@ -1600,7 +1601,7 @@ static void do_action(action_t const *a)
     switch(a->kind) {
     case A_TEXT:
         /* EDXSTATS: a template's own comma: with nothing typed after it, the key steps over it (a second one was a Syntax ERROR) */
-        if(os_extras && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
+        if(board()->edx && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
            && cur.e->it[cur.pos + 1].kind == IT_CHAR && (cur.e->it[cur.pos + 1].code == ',' || cur.e->it[cur.pos + 1].code == ')')
            && cur.pos > 0 && !(cur.e->it[cur.pos - 1].kind == IT_CHAR && (cur.e->it[cur.pos - 1].code == ',' || cur.e->it[cur.pos - 1].code == '('))) { cur.pos++; break; }
         m2_insert_string(&cur, a->text);

@@ -164,3 +164,4 @@ v200snaptest 52 52
 lettertest 1812 1812
 scitest 512 512
 edxstatstest 73 73
+edxstatstest 71 71

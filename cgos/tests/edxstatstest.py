@@ -181,11 +181,11 @@ BAD = [
 for (n, k, why), r in zip(BAD, par(lambda c: run(c[1], 1), BAD)):
     check('refused: ' + n, why in ' '.join(r['texts']), joined(r))
 
-#--- the bracket's comma and hint (both boards), pages, AQA
+#--- the bracket's comma and hint (Edexcel), pages, AQA
 P = ['HOME', 'CATALOG'] + word('binomial probability') + ['EXE']
 C = ['HOME', 'CATALOG'] + word('binomial cumulative') + ['EXE']
 c = lambda *v: sum([tok(x) + ['COMMA'] for x in v], [])[:-1]
-for b in (0, 1):
+for b in (1,):                # (AQA: as it was, ux6test and nov4fix2test)
     check('BinomialPD(3,15,0.48) typed with its commas = 0.01967 (board %d)' % b, '0.0196686' in ''.join(run(P + c('3', '15', '0.48') + ['EXE'], b)['texts']))
     r = run(C + c('3', '8', '20', '0.4'), b)
     check('BinomialCD lower, upper: no "Too many" (board %d)' % b, 'One more is right' in ' '.join(r['texts']), joined(r))
@@ -193,9 +193,9 @@ for b in (0, 1):
     check('BinomialCD, five values: Too many (board %d)' % b, 'Too many values' in ' '.join(r['texts']), joined(r))
     check('P(3<=X<=8) = 0.5920 (board %d)' % b, '0.5919872' in ''.join(run(C + c('3', '8', '20', '0.4') + ['EXE'], b)['texts']))
 def pages(keys, b): return ' '.join(t for f in run(keys, b, SIM_APP='db')['frames'] for x, y, t in f)
-DS = 'UP EXE UP EXE EXE' + ' DOWN' * 40
+DS = 'UP EXE UP EXE EXE' + ' DOWN' * 50
 t = pages(DS, 1)
-for s in ('Perth: southern', 'Leuchars, Leeming', '184 days', 'less than 0.05 mm', 'oktas', '1 kn=1.15 mph'): check('Large Data Set: ' + s, s in t)
+for s in ('Perth: southern', 'Leuchars, Leeming', '184 days', 'less than 0.05 mm', 'its warmest', 'many 0s', 'oktas', '1 kn=1.15 mph'): check('Large Data Set: ' + s, s in t)
 t = pages('UP EXE UP EXE DOWN EXE' + ' DOWN' * 40, 1)
 for s in ('Negative: as ___ increases,', 'follow a curve', 'highest or lowest', 'unlikely to meet'): check('Statistics in Words: ' + s, s in t)
 t = pages('UP EXE', 0)
