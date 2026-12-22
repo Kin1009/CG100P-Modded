@@ -1893,6 +1893,14 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     if(low == 255 || low / MISS * 2 > wq.n) return n;
     for(int s = low / MISS * MISS, e = s + MISS; s < e; s++)
         for(int i = 0; i < all; i++) if(sc[i] == s && at < NSCI) { found[n++] = (uint16_t)(SCI0 + (i < sci_count() ? i : SCISUB + i - sci_count())); at++; }
+#ifdef M2_HOST
+    extern char *getenv(char const *);
+    if(getenv("SIM_SEARCHLOG")) {
+        fprintf(stderr, "SCIENCE");
+        for(int i = n - at; i < n; i++) { int f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); }
+        fputc('\n', stderr);
+    }
+#endif
     return n;
 }
 
