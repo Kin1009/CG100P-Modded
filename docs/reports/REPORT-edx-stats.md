@@ -35,7 +35,8 @@ Types that were there:
 - **Binomial / Normal Distribution**: "Aim %" compares the probability with an aim, in words.
 - **Correlation Test** ends with "as ___ increases, ___ decreases".
 - These extra rows are above Execute (UP reaches them). EXE passes them by, so the old key presses still work.
-- A letter in a statistics field is refused ("A number here, not a letter"). It used to count as 0 or as the stored value.
+- Letters follow the shared guard (`letters.h`, branch `letter-guard`, which this branch is built on): one with nothing stored is refused, a stored
+  one is used and shown ("K=0.2 (stored)"). Venn regions, the rule of Same P(S and X=x) and the curve on a histogram keep their letters exactly.
 
 **Database > Formulae > Statistics Help**: "Large Data Set" and "Statistics in Words".
 
@@ -49,8 +50,6 @@ Typing a command:
 
 Nothing: every change asks for Edexcel first. The types' list, the forms, eight searches and AQA's suites are the same as before. The hint and
 comma changes would help AQA too, but `ux6test`, `nov4fix2test` and `opt1test` pin what AQA shows now, so I left it: a decision for the lead.
-AQA still reads an unset letter in a statistics field as 0. The `letter-guard` branch deals with that for both boards; `no_letters` in
-`value_of` (x_solve.c) is the copy to replace, with `has_letter` in x_solve_stats.h.
 
 ## Each lost part again
 
@@ -101,19 +100,21 @@ New types must have a row in `solve_keys[]` (catalog.c), so I added those seven 
 
 ## Tests
 
-- New: `edxstatstest` (71): 39 worked cases (the three papers, and others by hand or SciPy), 12 refusals, the comma and hint,
+- New: `edxstatstest` (74): 39 worked cases (the three papers, and others by hand or SciPy), 12 refusals, 3 stored letters, the comma and hint,
   the pages, AQA's lists and forms.
 - `v110edexceltest`: the Formulae list has one more row, so its list check, the keys to the tables (UP UP) and the frame `list.png` changed.
+- `lettertest`: 1812 to 1988. It now reads `x_eqx_stats.h` and Edexcel's extra rows, and every number field of them has a case. Controls recorded
+  again: Edexcel's Two Events (4) and Correlation Test (2), which have new answer rows. No AQA control changed.
 - `tools/langlist.py` now also reads the two new `_stats.h` files; `langlist.txt` was written again. The new texts are in English only.
 - Speed was not measured (this PC has no instruction counter).
 
-All suites (`bin/suites`, on main d418fde3): "VERDICT: NO SUITE WORSE THAN MAIN", 163 suites. 30 of them are short of their baseline on this PC,
+All suites (`bin/suites`, on letter-guard 2066c311): "VERDICT: NO SUITE WORSE THAN MAIN", 164 suites. 30 of them are short of their baseline on this PC,
 as main is here, because it lacks private files and an instruction counter:
 fndisttest mattest nov3fix1test ez2test theme2test v1giactest v1pwrtest v1mergetest v1hookstest v1graphtest v1hwtest onbtest v1insttest
 v101boottest v101settest v101darktest v101tlbtest v101insttest v101crashtest v110slidertest v103powertest v110searchtest v110filestest
 v110idletest v110colourtest v1g3dtest v101pythontest v200langtest v200boottest v200countrytest.
 
-CGOS.g3a: 2,348,212 bytes on main (d418fde3), 2,396,780 with this branch (+48,568). No new compiler warnings.
+CGOS.g3a: 2,351,372 bytes on letter-guard (2066c311), 2,399,392 with this branch (+48,020). No new compiler warnings.
 
 ## Still open, by marks
 
