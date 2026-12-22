@@ -432,10 +432,12 @@ static form_t const sforms[XS_N] = {
         { "From=", F_NUM, D_NONE, 1, "From, To: the limits for\nIntegrate (empty: +c)", "(empty: +c)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "Terms=", F_WHOLE, D_NONE, 1, "Terms: how many terms for\nBinomial expansion (empty: 3)", "(empty: 3)" } } },
-    [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 3, (field_t const[]){
+    [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 5, (field_t const[]){
         { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: as printed, with its\npower, e.g. (1+3x)" "\xe5\xc3", NULL },
         { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL },
-        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" } } },
+        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" },
+        { "Integral from=", F_NUM, D_NONE, 1, "Integral from, to: when the\nexpansion is integrated\n(empty: none)", "(empty: none)" },
+        { "Integral to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
     [XS_PARTS] = { "Integration by Parts", "By Parts", 5, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): what to integrate,\ne.g. x sin x or x" SQ "ln x", NULL },
         { "u=", F_EXPR, D_NONE, 1, "u: the part to differentiate\n(empty: chosen for you)", "(empty: chosen for you)" },
@@ -590,6 +592,27 @@ static form_t const sforms[XS_N] = {
         { "Intercept=", F_NUM, D_NONE, 1, NULL, "(Line)" },
         { "Find y at x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Find x for y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        ACCROW } },
+    /* V110MATHS1 */
+    [XS_OPT] = { "Largest or Smallest: Area, Volume", "Largest or Smallest", 4, (field_t const[]){
+        { "Shape:", F_CHOICE, D_NONE, 0, "Shape: the one in the question\n(Other: its formulas in x and y)", "Rectangle in a circle|Rectangle in a semicircle|Rectangle, perimeter known|Cylinder, surface area known|Cylinder, volume known|Open cylinder, area known|Open cylinder, volume known|Square-base box, area known|Square-base box, volume known|Open box, area known|Open box, volume known|Other: x and y" },
+        { "Given=", F_NUM, D_NONE, 1, "What the question gives: a\nnumber, or a letter", "(a value)" },
+        { "Quantity=", F_EXPR, D_NONE, 1, "Quantity: to make largest or\nsmallest, in x and y, e.g. xy", "(for Shape: Other)" },
+        { "Rule:", F_EQ, D_NONE, 1, "Rule: what joins x and y,\ne.g. 2x+y=100", "(for Shape: Other)" } } },
+    [XS_CIRCLE] = { "Circle: Centre, Radius, Points", "Circle", 7, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 1, "Fill in what is given: the\nequation, or the centre and\nradius, or points on it", "(empty: found)" },
+        { "Centre=", F_EXPR, D_NONE, 1, "Centre: a point, e.g. (3,-2)", "(empty: found)" },
+        { "Radius=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "A=", F_EXPR, D_NONE, 1, "A, B, C: points on the circle,\ne.g. (1,4) (A and B only: the\nends of a diameter)", "(empty: none)" },
+        { "B=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "C=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "Point P=", F_EXPR, D_NONE, 1, "P: inside, on or outside it?\nOn it: the tangent there", "(empty: none)" } } },
+    [XS_CHORD] = { "Gradient from First Principles", "First Principles", 2, (field_t const[]){
+        { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "-3x", NULL },
+        { "At x=", F_NUM, D_NONE, 1, "At x: A's x; B's is x+h\n(empty: any x, for dy/dx)", "(empty: any x)" } } },
+    [XS_PERR] = { "Percentage Error", "Percentage Error", 3, (field_t const[]){
+        { "Approximation=", F_NUM, D_NONE, 0, "Approximation: the value found\nby the model or method", NULL },
+        { "True value=", F_NUM, D_NONE, 0, "True value: the exact one", NULL },
         ACCROW } },
     [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 12, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p): n trials, p the\nprobability of each", NULL },

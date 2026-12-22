@@ -1204,6 +1204,74 @@ static int exp_take(cx l, cx P, cx k, cx S2, cx r)
     return 1;
 }
 
+/* V110MATHS1: an equation rearranged as the target prints it, the letter on its own there (AQA 7357/1 Jun18 Q11a(i):
+   10+100(T/30)\xe5\xc3-50(T/30)^4=0 to T=\xe5\xd3\x86(60T\xe5\xc2+162000/T); the iteration questions of every series): expanded, the power
+   isolated, divided through, the root taken; or e^x isolated and ln taken. 1: shown, -1: not that */
+static cx subst_expr(cx a, cx from, cx to);
+static int showthat_rearrange(cx l, cx r)
+{
+    int nw = cas_work_n(), e0 = cas_error;
+    for(int side = 0; side < 2; side++) {
+        cx X = c_arg(r, side), g = c_arg(r, 1 - side);
+        if(c_type(X) != C_SYM || c_kind(X) >= S_PI + 1 || c_free_of(g, c_kind(X))) continue;
+        int s = c_kind(X), k = 1;
+        cx h = g, P = cas_expand(c_sub(c_arg(l, 0), c_arg(l, 1))), pc[13];
+        int64_t p, q;
+        if(c_type(g) == C_POW && c_rational(c_arg(g, 1), &p, &q) && p == 1 && q > 1 && q < 10) { k = (int)q; h = c_arg(g, 0); }
+        int dg = cas_poly(P, s, pc, 12);
+        for(int m = 1; m <= 3 && (dg < 1 || cas_error); m++) {      /* 1/x in it: times x first */
+            cas_error = e0;
+            dg = cas_poly(cas_expand(c_mul(P, c_powi(X, m))), s, pc, 12);
+            if(dg >= 1 && !cas_error) { P = cas_expand(c_mul(P, c_powi(X, m))); cas_work("Start:", l); cas_work(m == 1 ? "Multiply by" : "Multiply by", c_powi(X, m)); break; }
+        }
+        if(dg >= 1 && !cas_error) {
+            for(int j = dg; j >= k; j--) {
+                if(c_is(pc[j], 0)) continue;
+                cx tj = c_mul(pc[j], c_powi(X, j)), rest = cas_expand(c_neg(c_sub(P, tj)));
+                cx over = cas_expand(c_div(rest, pc[j])), last = cas_expand(c_div(over, c_powi(X, j - k)));
+                if(cas_error || !c_is(cas_simplify(cas_expand(c_sub(last, h))), 0)) { cas_error = e0; continue; }
+                if(cas_work_n() == nw) cas_work("Start:", l);
+                cx E = c_rel(R_EQ, P, ZERO);
+                if(c_cmp(E, l)) cas_work("Expand, all on one side:", E);
+                double c = cas_eval(pc[j], NULL);
+                if(isfinite(c) && c < 0) { tj = c_neg(tj); rest = cas_expand(c_neg(rest)); pc[j] = c_neg(pc[j]); }
+                cas_work("Isolate:", c_rel(R_EQ, tj, rest));
+                if(!c_is(pc[j], 1)) {
+                    cx in = cas_simplify(c_div(ONE, pc[j]));
+                    int64_t a, b;
+                    if(c_rational(in, &a, &b) && b == 1) cas_work("Multiply by", in); else cas_work("Divide by", pc[j]);
+                    cas_work("", c_rel(R_EQ, c_powi(X, j), over));
+                }
+                if(j > k) { cas_work("Divide by", c_powi(X, j - k)); cas_work("", c_rel(R_EQ, c_powi(X, k), last)); }
+                if(k > 1) cas_work(k == 2 ? "Square root:" : k == 3 ? "Cube root:" : "Take the root:", r);
+                else if(c_cmp(c_rel(R_EQ, X, last), r)) cas_work("So", r);
+                cas_work("As required", 0);
+                return 1;
+            }
+        }
+        cas_work_trim(nw);
+        cas_error = e0;
+        /* x = ln(h): e^x on its own */
+        if(c_type(g) == C_FN && c_kind(g) == F_LN) {
+            cx T = c_sym(10), ex = c_pow(c_sym(S_E), X), Q = cas_expand(subst_expr(cas_expand(c_sub(c_arg(l, 0), c_arg(l, 1))), ex, T));
+            cx A = cas_simplify(cas_diff(Q, 10)), B = cas_expand(cas_subst(Q, 10, ZERO));
+            if(!cas_error && !c_is(A, 0) && c_free_of(A, 10)) {
+                cx v = cas_expand(c_neg(c_div(B, A)));
+                if(!cas_error && c_is(cas_simplify(cas_expand(c_sub(v, c_arg(g, 0)))), 0)) {
+                    cas_work("Start:", l);
+                    cas_work("Isolate:", c_rel(R_EQ, ex, c_arg(g, 0)));
+                    cas_work("Take ln:", r);
+                    cas_work("As required", 0);
+                    return 1;
+                }
+            }
+        }
+        cas_work_trim(nw);
+        cas_error = e0;
+    }
+    return -1;
+}
+
 static int showthat_logs(cx l, cx r)
 {
     cx k, P;
@@ -1307,7 +1375,11 @@ int cas_showthat(cx l, cx r, int s, double *where)
             int v = showthat_trig_eq(l, r, s);
             if(v >= 0) return v;
         }
-        if(cas_error || letters || c_is(k, 0)) { cas_error = e0; return showthat_logs(l, r); }      /* PFIX1 */
+        if(cas_error || letters || c_is(k, 0)) {
+            cas_error = e0;
+            int v = showthat_rearrange(l, r);                   /* V110MATHS1 */
+            return v >= 0 ? v : showthat_logs(l, r);            /* PFIX1 */
+        }
         cas_work("Start:", l);
         cas_work("All on one side:", c_rel(R_EQ, L, ZERO));
         if(!c_is(k, 1)) { cas_work("Divide by", k); cas_work("", c_rel(R_EQ, R, ZERO)); }
@@ -1362,6 +1434,21 @@ int cas_showthat(cx l, cx r, int s, double *where)
             nx = cas_trigexpand(cur);
             if(nx && !c_cmp(nx, cas_expand(cur))) nx = 0;
             label = "Compound and double angles:";
+            /* V110MATHS1: sin(A-B) from sin(A+B), -B for B (AQA 7357/1 Jun18 Q14d) */
+            if(nx && !cas_error && c_type(cur) == C_FN && (c_kind(cur) == F_SIN || c_kind(cur) == F_COS) && c_type(c_arg(cur, 0)) == C_ADD && c_n(c_arg(cur, 0)) == 2) {
+                cx u = c_arg(cur, 0), a = c_arg(u, 0), b = c_arg(u, 1), nb = c_neg(b), na = c_neg(a);
+                if(c_type(a) == C_MUL && c_type(na) == C_SYM) { cx t = a; a = b; b = t; nb = na; }
+                if(c_type(a) == C_SYM && c_type(nb) == C_SYM && c_type(b) == C_MUL) {
+                    bool sn = c_kind(cur) == F_SIN;
+                    cas_work_text("", sn ? "sin(\x06" "0+\x06" "1) = sin \x06" "0 cos \x06" "1 + cos \x06" "0 sin \x06" "1"
+                                         : "cos(\x06" "0+\x06" "1) = cos \x06" "0 cos \x06" "1 - sin \x06" "0 sin \x06" "1", (cx[]){ a, nb }, 2);
+                    cas_work_text("", "Put -\x06" "0 for \x06" "0:", &nb, 1);
+                    cas_work_text("", sn ? "= sin \x06" "0 cos(-\x06" "1) + cos \x06" "0 sin(-\x06" "1)"
+                                         : "= cos \x06" "0 cos(-\x06" "1) - sin \x06" "0 sin(-\x06" "1)", (cx[]){ a, nb }, 2);
+                    cas_work_text("", "cos(-\x06" "0) = cos \x06" "0, sin(-\x06" "0) = -sin \x06" "0", &nb, 1);
+                    label = "So";
+                }
+            }
         }
         if(step == 1 && c_cmp(sin2_out(cur), cur)) { nx = cas_together(cas_expand(sin2_out(cur))); label = "Use sin\xe5\xc2=1-cos\xe5\xc2:"; }
         if(step == 2) { nx = cas_together(cur); label = has_den(cur) ? "One fraction:" : "Expand:"; }
@@ -3280,6 +3367,14 @@ static cx pcart_pick(cx x, int t, cx sol)
     return c_arg(sol, 0);
 }
 
+/* a power with t in it: 2^t, e^(-t) */
+static bool exp_of(cx a, int t)
+{
+    if(c_type(a) == C_POW && !c_free_of(c_arg(a, 1), t)) return true;
+    for(int i = 0; i < c_n(a); i++) if(exp_of(c_arg(a, i), t)) return true;
+    return false;
+}
+
 cx cas_pcart(cx x, cx y, int t)
 {
     int X = 23, Y = 24;
@@ -3308,6 +3403,23 @@ cx cas_pcart(cx x, cx y, int t)
         return c_rel(R_EQ, c_add(c_powi(px, 2), c_powi(py, 2)), ONE);
     }
     cas_pcart_why = NULL;
+    if(exp_of(x, t) && exp_of(y, t)) {
+        /* V110MATHS1: x = p + b k^-t, y = q + d k^t (AQA 7357/1 Jun18 Q5b: x = 4*2^-t + 3, y = 3*2^t - 5, "in the form
+           xy + ax + by = c"): (x-p)(y-q) has no t left */
+        cx ex = cas_expand(x), ey = cas_expand(y), p = ZERO, q = ZERO;
+        for(int i = 0; i < nterms(ex); i++) if(c_free_of(term(ex, i), t)) p = c_add(p, term(ex, i));
+        for(int i = 0; i < nterms(ey); i++) if(c_free_of(term(ey, i), t)) q = c_add(q, term(ey, i));
+        cx u = cas_simplify(c_sub(ex, p)), v = cas_simplify(c_sub(ey, q)), k = cas_simplify(cas_expand(c_mul(u, v)));
+        if(!cas_error && c_free_of(k, t)) {
+            cx l = c_sub(c_sym(X), p), r = c_sub(c_sym(Y), q);
+            cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ l, u }, 2);
+            cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ r, v }, 2);
+            cas_work_text("Multiply:", "(\x06" "0)(\x06" "1) = \x06" "2", (cx[]){ l, r, k }, 3);
+            cx w = cas_expand(c_mul(l, r)), w0 = cas_simplify(cas_subst(cas_subst(w, X, ZERO), Y, ZERO));
+            return c_rel(R_EQ, cas_simplify(c_sub(w, w0)), cas_simplify(c_sub(k, w0)));
+        }
+        cas_error = 0;
+    }
     {   /* UX7: x = a + b t^m, y = c + d t^n: (x-a)/b = t^m, (y-c)/d = t^n, so ((x-a)/b)^n = ((y-c)/d)^m
            (x = 2 + t^3, y = t^2 - 1: (x-2)^2 = (y+1)^3, AQA 7357/2 SQP Q3b). A linear one is made t's subject below. */
         cx px[13], py[13];
