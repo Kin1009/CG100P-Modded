@@ -19,4 +19,8 @@ int cg_usb_cable(void);
    while the rig replays keys (cg_files_sandbox). */
 bool cg_usb_flash(void);
 
+/* V101GEOM3: forget a key the OS recorded during an earlier OS call (nothing on an unknown OS): call it with every key
+   up, after the last file call, before the OS's own screens (or the loader's list) read keys again. */
+void cg_os_keys_drop(void);
+
 #endif
