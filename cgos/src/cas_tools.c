@@ -2582,6 +2582,7 @@ static struct {
     ivl_t dom[RG_N]; int ndom;      /* the domain (within a..b) */
 } RG;
 static void rg_domain_line(char const *label);
+static bool rg_was;                 /* EDXALG: AQA's inverse and composite keep their lines: no range where there was none */
 static int rg_open;                 /* the same, of the range just found (its lines) */
 int cas_range_open;                 /* EDXALG: the next range's ends left out: 1 a<x, 2 x<b */
 char const *cas_range_why;          /* why there is no range (the error line) */
@@ -2617,7 +2618,7 @@ static void rg_sing(cx e, int s, cx *pts, int *n, int depth)
     if(depth > 12 || c_free_of(e, s)) return;
     int64_t p, q;
     if(c_type(e) == C_POW && c_rational(c_arg(e, 1), &p, &q) && (p < 0 || q != 1)) rg_roots(c_arg(e, 0), s, pts, n);
-    if(c_type(e) == C_FN && (c_kind(e) == F_LN || c_kind(e) == F_ABS)) rg_roots(c_arg(e, 0), s, pts, n);
+    if(c_type(e) == C_FN && (c_kind(e) == F_LN || (c_kind(e) == F_ABS && !rg_was))) rg_roots(c_arg(e, 0), s, pts, n);
     for(int i = 0; i < c_n(e); i++) rg_sing(c_arg(e, i), s, pts, n, depth + 1);
 }
 
@@ -2634,7 +2635,7 @@ static int rg_side(cx f, int s, double p, int side, double *L)
     double d1 = v[2] - v[1], d2 = v[3] - v[2];
     if(fabs(d2) <= 1e-6 * (1 + fabs(v[3]))) { *L = v[3]; return 0; }
     if((d1 > 0) == (d2 > 0) && fabs(d2) >= 0.5 * fabs(d1)) return d2 > 0 ? 1 : -1;
-    if(fabs(d2) <= 0.2 * fabs(d1)) { double r = d2 / d1; *L = v[3] + d2 * r / (1 - r); return 0; }     /* EDXALG: 5/(2x-9), still 2.5E-8 away */
+    if(!rg_was && fabs(d2) <= 0.2 * fabs(d1)) { double r = d2 / d1; *L = v[3] + d2 * r / (1 - r); return 0; }     /* EDXALG: 5/(2x-9), still 2.5E-8 away */
     return 2;
 }
 /* the limit's exact value where it can (else the decimal) */
@@ -2703,6 +2704,13 @@ static bool rg_run(cx f, int s, cx a, cx b)
     int w0 = cas_work_n();
     bool ok = rg_run2(f, s, a, b);
     cas_work_trim(w0);
+    return ok;
+}
+static bool rg_run_was(cx f, int s, cx a, cx b)
+{
+    rg_was = !(cas_edx && cas_edx());
+    bool ok = rg_run(f, s, a, b);
+    rg_was = false;
     return ok;
 }
 static bool rg_run2(cx f, int s, cx a, cx b)
@@ -2775,7 +2783,7 @@ static bool rg_run2(cx f, int s, cx a, cx b)
             else sx[j] = (j & 1 ? 1 : -1) * pow(2, j / 2 - 4);
         }
         int fin = 0;
-        for(int j = 0; j < 25; j++) fin += (isfinite(f_at(f, s, sx[j])) || (isinf(f_at(f, s, sx[j])) && fabs(sx[j]) > 100 && !(isfinite(l) && isfinite(r)))) && (!rg_mask || isfinite(f_at(rg_mask, s, sx[j])));
+        for(int j = 0; j < 25; j++) fin += (isfinite(f_at(f, s, sx[j])) || (!rg_was && isinf(f_at(f, s, sx[j])) && fabs(sx[j]) > 100 && !(isfinite(l) && isfinite(r)))) && (!rg_mask || isfinite(f_at(rg_mask, s, sx[j])));
         if(!fin) continue;
         if(fin < 25) return rg_fail("f is undefined in places");
         RG.piece[i] = true;
@@ -3088,7 +3096,7 @@ cx cas_inverse(cx f, int s)
         cas_draw_fn = out[0];
         /* the domain of the inverse is the range of f */
         int w0 = cas_work_n();
-        if(rg_run(f, s, 0, 0) && !(RG.nout == 1 && !RG.out[0].lo && !RG.out[0].hi)) {
+        if(rg_run_was(f, s, 0, 0) && !(RG.nout == 1 && !RG.out[0].lo && !RG.out[0].hi)) {
             cas_work_trim(w0);
             tb_t b = { "", {0}, 0 };
             tb(&b, "f\xe5\xca(x) = "); tbv(&b, out[0]); tb(&b, ", "); tb_list(&b, RG.out, RG.nout, "x");
@@ -3138,7 +3146,7 @@ cx cas_inverse(cx f, int s)
         cx c = pts[0], keep = 0, keepdom = 0;
         double cv = cas_eval(c, NULL);
         for(int side = 1; side >= -1; side -= 2) {
-            if(!rg_run(f, s, side > 0 ? c : 0, side > 0 ? 0 : c) || RG.nout != 1) continue;
+            if(!rg_run_was(f, s, side > 0 ? c : 0, side > 0 ? 0 : c) || RG.nout != 1) continue;
             double xt = cv + side, yt = f_at(f, s, xt);
             for(int j = 0; j < n; j++) {
                 if(!rg_same(f_at(out[j], s, yt), xt)) continue;
@@ -3214,7 +3222,7 @@ cx cas_compose(cx g, cx f, int s)
     tb_put("gf(x) = g(f(x)) =", &b);
     int w0 = cas_work_n();
     rg_mask = f;                        /* gf is defined only where f is */
-    bool ok = rg_run(r, s, 0, 0);
+    bool ok = rg_run_was(r, s, 0, 0);
     rg_mask = 0;
     if(ok) {
         cas_work_trim(w0);

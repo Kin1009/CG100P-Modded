@@ -121,7 +121,7 @@ Not done from the list: a composite typed without brackets in Graph&Table. Lette
 
 - edxalgebratest: 85 of 85. Answers from the mark schemes or by hand, plus other numbers of the same types.
 - All suites: SUITES
-- Add-in: SIZE. No new compiler warnings.
+- Add-in: 2,348,212 bytes on main, 2,410,920 now (+62,708). No new compiler warnings.
 - cgos/tools/langlist.txt was made again: the new texts are not translated yet.
 - Not checked: a real calculator, and speed.
 
