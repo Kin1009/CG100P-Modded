@@ -327,8 +327,10 @@ static int mk_n(double v) { int i = mk('n', 0, 0); nd[i].v = v; return i; }
 static int p_sum(void);
 static int p_atom(void)
 {
-    static struct { char n[6]; char op; } const fn[] = { { "sqrt(", 'q' }, { "log(", 'l' }, { "ln(", 'L' }, { "exp(", 'e' }, { "abs(", 'a' } };
-    for(int i = 0; i < 5; i++) if(!strncmp(ps, fn[i].n, strlen(fn[i].n))) {
+    static struct { char n[6]; char op; } const fn[] = { { "sqrt(", 'q' }, { "log(", 'l' }, { "ln(", 'L' }, { "exp(", 'e' }, { "abs(", 'a' },
+        { "sinr(", 'i' }, { "cosr(", 'c' }, { "sin(", 'S' }, { "cos(", 'C' }, { "tan(", 'T' } };
+    if(!strncmp(ps, "pi", 2)) { ps += 2; return mk_n(M_PI); }
+    for(int i = 0; i < 10; i++) if(!strncmp(ps, fn[i].n, strlen(fn[i].n))) {
         ps += strlen(fn[i].n);
         int a = p_sum();
         if(*ps == ')') ps++;
@@ -361,6 +363,9 @@ static int count(int n, char s)
     return nd[n].op == 's' ? nd[n].s == s : (k > 0 ? count(nd[n].a, s) : 0) + (k > 1 ? count(nd[n].b, s) : 0);
 }
 
+/* angles are in degrees whatever the calculator's setting (sinr, cosr: radians, for x=A cos(wt)). Turned round: j k the
+   inverses in radians, 1 2 3 those in degrees, always the first angle: a form with a second one says so itself */
+#define DEG (M_PI / 180)
 static double val[SCI_NF];              /* in the equations' units; NAN: not known */
 static double value(int n)
 {
@@ -379,6 +384,16 @@ static double value(int n)
     case 'l': return log10(a);
     case 'L': return log(a);
     case 'e': return exp(a);
+    case 'S': return sin(a * DEG);
+    case 'C': return cos(a * DEG);
+    case 'T': return tan(a * DEG);
+    case 'i': return sin(a);
+    case 'c': return cos(a);
+    case '1': return asin(a) / DEG;
+    case '2': return acos(a) / DEG;
+    case '3': return atan(a) / DEG;
+    case 'j': return asin(a);
+    case 'k': return acos(a);
     default: return fabs(a);
     }
 }
@@ -441,6 +456,11 @@ static int turn(int from, int cur, char s)
         case 'l': from = mk('^', mk_n(10), from); break;
         case 'L': from = mk('e', from, 0); break;
         case 'e': from = mk('L', from, 0); break;
+        case 'S': from = mk('1', from, 0); break;
+        case 'C': from = mk('2', from, 0); break;
+        case 'T': from = mk('3', from, 0); break;
+        case 'i': from = mk('j', from, 0); break;
+        case 'c': from = mk('k', from, 0); break;
         default: break;                     /* abs: the positive one */
         }
         cur = left || kids(p.op) == 1 ? p.a : p.b;
@@ -465,6 +485,7 @@ static void val_text(int i, char *t, int size)       /* field i's value as a lin
 static void tree(int n, bool num, int prec)
 {
     nd_t const *p = &nd[n];
+    if(p->op == 'n' && p->v == M_PI) { tx("\xe6\x4f"); return; }
     if(p->op == 'n') { char t[24]; snprintf(t, sizeof t, "%.10g", p->v); tx(t); return; }
     if(p->op == 's') {
         int i = field_of(p->s);
@@ -479,12 +500,13 @@ static void tree(int n, bool num, int prec)
     }
     if(p->op == '/') { if(prec > 3) tx("("); tx("\1"); tree(p->a, num, 0); tx("\2"); tree(p->b, num, 0); tx("\2"); if(prec > 3) tx(")"); return; }
     if(p->op == '^') { tree(p->a, num, 4); tx("\4"); tree(p->b, num, 0); tx("\2"); return; }
-    if(p->op == 'q' || p->op == 'l' || p->op == 'L' || p->op == 'e' || p->op == 'a') {
+    if(p->op == 'q' || p->op == 'l' || p->op == 'L' || p->op == 'e' || p->op == 'a' || strchr("SCTic123jk", p->op)) {
         if(p->op == 'e') { tx("e\4"); tree(p->a, num, 0); tx("\2"); return; }
         if(p->op == 'q') { tx("\3"); tree(p->a, num, 0); tx("\2"); return; }
-        tx(p->op == 'l' ? "log(" : p->op == 'L' ? "ln(" : "(");
+        tx(p->op == 'l' ? "log(" : p->op == 'L' ? "ln(" : strchr("Si", p->op) ? "sin(" : strchr("Cc", p->op) ? "cos(" : p->op == 'T' ? "tan("
+           : strchr("1j", p->op) ? "sin" S_1 "(" : strchr("2k", p->op) ? "cos" S_1 "(" : p->op == '3' ? "tan" S_1 "(" : "(");
         tree(p->a, num, 0);
-        tx(")");
+        tx(num && strchr("ic", p->op) ? " rad)" : num && strchr("SCT", p->op) ? "\x9c)" : ")");
         return;
     }
     int my = p->op == '*' ? 2 : 1;
@@ -533,10 +555,11 @@ static uint32_t seen;                                   /* the fields an answer 
 static uint32_t real, gdep[SCI_NF], sdep[SCI_NF];        /* bit i: a typed value (or worked out from one); what each came from: values, steps */
 static struct { uint8_t eq, f; double v; } step[30];
 static int nstep;
+static uint32_t conv_done;                              /* the values whose conversion is a line already */
 
 static void load(void)
 {
-    real = seen = 0;
+    real = seen = conv_done = 0;
     nstep = 0;
     for(int i = 0; i < F->nf; i++) {
         sci_field_t const *f = &F->f[i];
@@ -656,7 +679,6 @@ static bool do_eq(int e, char const *body, uint32_t all)
     return true;
 }
 
-static uint32_t conv_done;
 static void convert_line(int i)                         /* a typed value in the equations' unit */
 {
     sci_field_t const *f = &F->f[i];
@@ -750,6 +772,15 @@ static void step_lines(int k, bool final)
     else if(!strcmp(a, v)) sci_line("  =%s%s %s", tb, v, bn);
     else sci_line("  =%s%s=%s %s", tb, v, a, bn);
 }
+
+void sci_ans_in(char sym, char const *name, double v)
+{
+    int i = field_of(sym);
+    if(i < 0) return;
+    sci_unit_t const *u = F->f[i].units ? &F->f[i].units[S->unit[i]] : NULL;
+    sci_ans(name ? name : F->f[i].name, u ? (v - u->a) / u->k : v, u ? u->name : "", 0);
+}
+void sci_conv(char const *syms) { for(; *syms; syms++) { int i = field_of(*syms); if(i >= 0) convert_line(i); } }
 
 static void not_enough(void)
 {
@@ -899,7 +930,6 @@ bool sci_solve_eqs(void)
         out_clear();
         return sci_fail("Not enough values", t);
     }
-    conv_done = 0;
     for(int k = 0; k < nstep; k++) if(need >> k & 1) step_lines(k, want >> step[k].f & 1);
     for(int i = 0; i < F->nf; i++) if(want >> i & 1)
         sci_ans(F->f[i].name, in_unit(i), F->f[i].units ? F->f[i].units[S->unit[i]].name : "", ans_sf(i));

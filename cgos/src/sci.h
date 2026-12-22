@@ -21,7 +21,7 @@
 
    Units: a sci_unit_t list; the equations work in the one with k = 1, a = 0 (value = typed * k + a). Lists below;
    a subject's own go in its file. Units are chosen on the row with LEFT and RIGHT, each conversion is a line.
-   Equations: + - * / ^ ( ) sqrt( log( ln( exp( abs(, numbers, the letters. "C1:N=M/R" holds only while choice C is on its
+   Equations: + - * / ^ ( ) sqrt( log( ln( exp( abs( pi, sin( cos( tan( of degrees, sinr( cosr( of radians, numbers, the letters. "C1:N=M/R" holds only while choice C is on its
    option 1 (0 the first). "?F:G=E" is used only if nothing else can go on and F is empty.
    An unknown that is in an equation twice is not solved for: write a second equation, or a calc.
    Choices: .opts = "First|Second" (their number is the value). .when/.on: the row shows while choice .when is on one of the
@@ -160,6 +160,8 @@ void sci_line(char const *fmt, ...);        /* a line of working */
 void sci_check(char const *fmt, ...);       /* a line between the answers and the working: what was counted or left out */
 /* an answer: sf 0: the least significant figures given (2 or more), else that many; -2: 2 decimal places */
 void sci_ans(char const *name, double v, char const *unit, int sf);
+void sci_ans_in(char sym, char const *name, double v);  /* v (in the equations' unit) in the unit picked on sym's row; name NULL: the row's */
+void sci_conv(char const *syms);            /* the lines that convert these rows' values ("uvs") */
 void sci_ans_text(char const *name, char const *text);
 bool sci_fail(char const *l1, char const *l2);      /* returns false */
 bool sci_solve_eqs(void);                   /* the form's equations, their lines and answers */
