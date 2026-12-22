@@ -1652,9 +1652,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 cx b = 0;
                 if(*s == ',') { s++; b = cas_parse_arg(&s); if(!b || cas_error) break; }
                 char const *why;
-                if(!cas_prove_ineq(a, b, &why)) { cas_error = 0; *code = EV_MATH; ev_reason = why; return true; }
+                int nw = cas_work_n(), got = cas_prove_ineq(a, b, &why);
+                if(!got) {      /* EDXALG: not a condition: the second is what to reach from the first (y>4x) */
+                    double w = 0;
+                    cas_error = 0;
+                    cas_work_trim(nw);
+                    if(b && c_type(b) == C_REL && c_kind(b) != R_EQ && c_kind(b) != R_NE) got = cas_showthat(a, b, -1, &w);
+                    if(got < 1) { cas_error = 0; cas_work_trim(nw); *code = EV_MATH; ev_reason = why; return true; }
+                }
                 cursor_t c = { out, 0 };
-                m2_insert_string(&c, "Shown");
+                m2_insert_string(&c, got == 3 ? cas_shown_if : "Shown");
                 *code = EV_OK;
                 return true;
             }

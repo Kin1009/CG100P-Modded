@@ -12,6 +12,7 @@
 #define MAXV 3
 
 /* PFIX4: a with sym replaced by w, nothing simplified: x^2 (4/x) + 4(4/x)^3 = 8x, the line before tidying */
+#pragma weak cas_eqwork                  /* castest.c links the engine without cas_eqw.c */
 cx cas_subst_raw(cx a, int sym, cx w)
 {
     if(c_type(a) == C_SYM && c_kind(a) == sym) return w;
@@ -242,7 +243,7 @@ cx cas_simult(cx const *eqs, int n, int *status)
                 cx l = c_type(eqs[1 - i]) == C_REL ? c_arg(eqs[1 - i], 0) : 0, h = l ? c_arg(eqs[1 - i], 1) : 0;
                 int nw = cas_work_n();
                 cx r2 = 0;
-                if(l) {
+                if(l && cas_eqwork) {
                     cas_work(i ? "From equation 2:" : "From equation 1:", c_rel(R_EQ, c_sym(v[j]), expr));
                     cx both = c_rel(R_EQ, cas_subst(l, v[j], expr), cas_subst(h, v[j], expr));
                     cas_work("They are equal:", both);

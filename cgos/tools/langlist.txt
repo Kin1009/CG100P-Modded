@@ -68,20 +68,20 @@ Working	wraps	514	cas_cmd.c:1370	If the y-axis is log y (base 10), the points ar
 Working	wraps	260	cas_cmd.c:1374	intercept, so a=10^intercept
 Working	wraps	113	cas_cmd.c:1413	From O(0, 0):
 Working	wraps	442	cas_cmd.c:1413	to the centre \x060; furthest \x060 + \x061 = \x062, nearest \x063
-Working	wraps	420	cas_cmd.c:1657	The target has letters to find: type their values
-Working	wraps	228	cas_cmd.c:1697	From the values as x grows
-Working	wraps	351	cas_cmd.c:1704	From the values close to it on both sides
-Working	wraps	186	cas_cmd.c:1731	The inverse undoes f:
-Working	wraps	232	cas_cmd.c:1731	x = f\xe5\xca(\x060) means f(x) = \x060
-Working	wraps	47	cas_cmd.c:1732 cas_trig.c:895 cas_trig.c:1173 +1	Solve
-Working	wraps	293	cas_cmd.c:1738	More than one: f's domain decides
-Working	wraps	223	cas_cmd.c:1750	No surd left in the bottom
-Working	wraps	416	cas_cmd.c:1777	f is not continuous between them: no conclusion
-Working	wraps	459	cas_cmd.c:1778	Continuous and the sign changes: a root lies between
-Working	wraps	476	cas_cmd.c:1779	Same sign: no root shown (there may be an even number)
-Working	wraps	436	cas_cmd.c:1834	Equal at every value tried (not proved by algebra)
+Working	wraps	420	cas_cmd.c:1664	The target has letters to find: type their values
+Working	wraps	228	cas_cmd.c:1704	From the values as x grows
+Working	wraps	351	cas_cmd.c:1711	From the values close to it on both sides
+Working	wraps	186	cas_cmd.c:1738	The inverse undoes f:
+Working	wraps	232	cas_cmd.c:1738	x = f\xe5\xca(\x060) means f(x) = \x060
+Working	wraps	47	cas_cmd.c:1739 cas_trig.c:895 cas_trig.c:1173 +1	Solve
+Working	wraps	293	cas_cmd.c:1745	More than one: f's domain decides
+Working	wraps	223	cas_cmd.c:1757	No surd left in the bottom
+Working	wraps	416	cas_cmd.c:1784	f is not continuous between them: no conclusion
+Working	wraps	459	cas_cmd.c:1785	Continuous and the sign changes: a root lies between
+Working	wraps	476	cas_cmd.c:1786	Same sign: no root shown (there may be an even number)
+Working	wraps	436	cas_cmd.c:1841	Equal at every value tried (not proved by algebra)
 Working	wraps	217	cas_eqw.c:162	b\xe5\xc2-4ac<0: no real roots
-Working	wraps	112	cas_eqw.c:202 cas_sim.c:78	No real roots
+Working	wraps	112	cas_eqw.c:202 cas_sim.c:79	No real roots
 Working	wraps	135	cas_eqw.c:384	Change of base:
 Working	wraps	148	cas_eqw.c:402	Logs on one side:
 Working	wraps	144	cas_eqw.c:413	Collect the logs:
@@ -160,20 +160,20 @@ Working	wraps	72	cas_series.c:132 x_eqx.c:279	Write as
 Working	wraps	97	cas_series.c:133	Valid while
 Working	wraps	69	cas_series.c:376 cas_series.c:420 cas_tools.c:1730 +3	Expand:
 Working	wraps	114	cas_series.c:397 cas_series.c:398	Small angles:
-Working	wraps	103	cas_series.c:405 cas_series.c:406 cas_sim.c:273 +3	Substitute:
+Working	wraps	103	cas_series.c:405 cas_series.c:406 cas_sim.c:274 +3	Substitute:
 Working	wraps	117	cas_series.c:415 cas_tools.c:1730	One fraction:
 Working	wraps	129	cas_series.c:436	To first order:
 Working	wraps	145	cas_series.c:437	To second order:
-Working	wraps	54	cas_sim.c:85 cas_tools.c:4680	Solve:
-Working	wraps	227	cas_sim.c:148	Equation 2 has one letter:
-Working	wraps	227	cas_sim.c:148	Equation 1 has one letter:
-Working	wraps	79	cas_sim.c:158	Put it in:
-Working	wraps	342	cas_sim.c:214	Linear: eliminate one unknown at a time
-Working	wraps	273	cas_sim.c:215	Left with 0 = a non-zero number
-Working	wraps	242	cas_sim.c:216	An equation cancels to 0 = 0
-Working	wraps	146	cas_sim.c:246 cas_sim.c:270	From equation 2:
-Working	wraps	146	cas_sim.c:246 cas_sim.c:270	From equation 1:
-Working	wraps	132	cas_sim.c:248	They are equal:
+Working	wraps	54	cas_sim.c:86 cas_tools.c:4680	Solve:
+Working	wraps	227	cas_sim.c:149	Equation 2 has one letter:
+Working	wraps	227	cas_sim.c:149	Equation 1 has one letter:
+Working	wraps	79	cas_sim.c:159	Put it in:
+Working	wraps	342	cas_sim.c:215	Linear: eliminate one unknown at a time
+Working	wraps	273	cas_sim.c:216	Left with 0 = a non-zero number
+Working	wraps	242	cas_sim.c:217	An equation cancels to 0 = 0
+Working	wraps	146	cas_sim.c:247 cas_sim.c:271	From equation 2:
+Working	wraps	146	cas_sim.c:247 cas_sim.c:271	From equation 1:
+Working	wraps	132	cas_sim.c:249	They are equal:
 Working	wraps	126	cas_tools.c:27	Turning point:
 Working	wraps	84	cas_tools.c:55	Quotient:
 Working	wraps	97	cas_tools.c:56	Remainder:
@@ -1372,7 +1372,7 @@ Working	wraps	268	x_solve.c:3952	(not limiting:  is at least this)
 help	wraps	1327	board.c:6	, a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out. Exam Board in Calculate's SETTINGS changes the board.
 help	wraps	681	board.c:9	Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet
 help	wraps	949	board.c:13	Formulae: Edexcel's formulae booklet and its statistical tables, what you must learn by heart, the GCSE sheet
-help	wraps	547	cas_cmd.c:684 cas_cmd.c:1991	No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb
+help	wraps	547	cas_cmd.c:684 cas_cmd.c:1998	No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb
 help	wraps	542	cas_cmd.c:1462	zsolve does z and z* equations.\nFor z to a power = w: EXE, a+bi
 help	wraps	535	cas_tools.c:2003	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx keeps its sign: inflection
 help	wraps	539	cas_tools.c:3980	Tried t from x or y, powers of t and sin\xe5\xc2+cos\xe5\xc2=1; none works
@@ -2759,8 +2759,8 @@ row	250	433	cas_cmd.c:682 cas_cmd.c:683	Can't solve exactly. A decimal:\nEquatio
 row	250	410	cas_cmd.c:685	Can't solve this differential\nequation exactly
 row	250	501	cas_cmd.c:686	Can't solve dy/dx=0 exactly:\nGraph Solve: turning points
 row	250	234	cas_cmd.c:688	Can't work this out exactly
-row	250	52	cas_cmd.c:746 cas_cmd.c:1639 cas_cmd.c:1678 +1	Shown
-row	250	81	cas_cmd.c:746 cas_cmd.c:1678	Not Equal
+row	250	52	cas_cmd.c:746 cas_cmd.c:1646 cas_cmd.c:1685 +1	Shown
+row	250	81	cas_cmd.c:746 cas_cmd.c:1685	Not Equal
 row	250	85	cas_cmd.c:774	Solution: 
 row	250	132	cas_cmd.c:781	Not an Identity
 row	250	229	cas_cmd.c:851	Two real roots: b\xe5\xc2-4ac>0
@@ -2843,7 +2843,7 @@ row	250	309	cas_cmd.c:1521	dtable((x values), (probabilities))
 row	250	401	cas_cmd.c:1526	Two lists of the same length; at most 2 letters
 row	250	145	cas_cmd.c:1534	cpdf(f, from, to)
 row	250	413	cas_cmd.c:1537	No exact integral, or no k that makes the total 1
-row	250	255	cas_cmd.c:1560 cas_cmd.c:1741 x_alg.c:189 +2	The domain: like x>2 or 0<x<4
+row	250	255	cas_cmd.c:1560 cas_cmd.c:1748 x_alg.c:189 +2	The domain: like x>2 or 0<x<4
 row	250	127	cas_cmd.c:1566 x_alg.c:214	No range found
 row	250	221	cas_cmd.c:1570	compose(outer g, inner f)
 row	250	161	cas_cmd.c:1576	Cannot put f into g
@@ -2858,51 +2858,51 @@ row	250	115	cas_cmd.c:1611	False for n=1
 row	250	411	cas_cmd.c:1620	dy/dx=0 cannot be solved exactly on this curve
 row	250	293	cas_cmd.c:1623	dy/dx=0 cannot be solved exactly
 row	250	180	cas_cmd.c:1626	No Stationary Points
-row	250	317	cas_cmd.c:1643	showthat(start, the result to reach)
-row	250	158	cas_cmd.c:1659 cas_cmd.c:1678	Cannot Reach Form
-row	250	152	cas_cmd.c:1676 cas_cmd.c:1836	They differ at %s
-row	250	143	cas_cmd.c:1678	Equal, Not Shown
-row	250	126	cas_cmd.c:1694 cas_cmd.c:1707	No finite limit
-row	250	122	cas_cmd.c:1696 cas_cmd.c:1708	No limit found
-row	250	299	cas_cmd.c:1708	limit(f, value) or limit(f, x, value)
-row	250	247	cas_cmd.c:1722	A value, or f's domain: 0<x<4
-row	250	208	cas_cmd.c:1730 x_alg.c:301	f never takes that value
-row	250	225	cas_cmd.c:1745	Cannot make x the subject
-row	250	296	cas_cmd.c:1754	No two logs of one base to combine
-row	250	193	cas_cmd.c:1754	No ln terms to combine
-row	250	164	cas_cmd.c:1762	signchange(f, a, b)
-row	250	193	cas_cmd.c:1769	f has no value at a or b
-row	250	130	cas_cmd.c:1781	Not Continuous
-row	250	102	cas_cmd.c:1781 x_eqx.c:157 x_eqx.c:157 +1	Sign Change
-row	250	126	cas_cmd.c:1781	No Sign Change
-row	250	144	cas_cmd.c:1787	Give a quadratic
-row	250	254	cas_cmd.c:1799	polydiv(polynomial, divisor)
-row	250	250	cas_cmd.c:1802	paramdiff(x in T, y in T[, at])
-row	250	288	cas_cmd.c:1812	sumseries(term, letter, from, to)
-row	250	293	cas_cmd.c:1817	newton(f, start[, steps up to 20])
-row	250	464	cas_cmd.c:1822	trap(f, from, to, strips); {y values}: strips one fewer
-row	250	249	cas_cmd.c:1825	verify(left side, right side)
-row	250	75	cas_cmd.c:1833 cas_cmd.c:1834	Identity
-row	250	132	cas_cmd.c:1835	Not an identity
-row	250	229	cas_cmd.c:1850	Give an equation in x and Y
-row	250	196	cas_cmd.c:1854	implicit(equation, at)
-row	250	238	cas_cmd.c:1867	Not separable or linear in Y
-row	250	451	cas_cmd.c:1877	a, b, c must be numbers; f: polynomial, e^kx, sin, cos
-row	250	479	cas_cmd.c:1883	Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-a)
-row	250	199	cas_cmd.c:1887	Give a sin(x) + b cos(x)
-row	250	385	cas_cmd.c:1895	Not a fraction with a bottom that factorises
-row	250	363	cas_cmd.c:1904	Give 2 or 3 equations in as many unknowns
-row	250	223	cas_cmd.c:1907	Infinitely Many Solutions
-row	250	184	cas_cmd.c:1927	Can't solve: %s of %s
-row	250	77	cas_cmd.c:1951	Diverges
-row	250	392	cas_cmd.c:1977 cas_cmd.c:1999	The function is undefined between the limits
-row	250	204	cas_cmd.c:1977 x_eqx.c:2305 x_solve.c:484 +2	No exact integral found
-row	250	329	cas_cmd.c:2011	The expression is too large to work on
-row	250	36	cas_cmd.c:2043	max 
-row	250	95	cas_cmd.c:2043	inflection 
-row	250	241	cas_cmd.c:2250	Area (crosses the x-axis) = 
-row	250	147	cas_cmd.c:2250	Area (crosses at 
-row	250	312	cas_cmd.c:2492	Check the brackets and commas:\n%s
+row	250	317	cas_cmd.c:1650	showthat(start, the result to reach)
+row	250	158	cas_cmd.c:1666 cas_cmd.c:1685	Cannot Reach Form
+row	250	152	cas_cmd.c:1683 cas_cmd.c:1843	They differ at %s
+row	250	143	cas_cmd.c:1685	Equal, Not Shown
+row	250	126	cas_cmd.c:1701 cas_cmd.c:1714	No finite limit
+row	250	122	cas_cmd.c:1703 cas_cmd.c:1715	No limit found
+row	250	299	cas_cmd.c:1715	limit(f, value) or limit(f, x, value)
+row	250	247	cas_cmd.c:1729	A value, or f's domain: 0<x<4
+row	250	208	cas_cmd.c:1737 x_alg.c:301	f never takes that value
+row	250	225	cas_cmd.c:1752	Cannot make x the subject
+row	250	296	cas_cmd.c:1761	No two logs of one base to combine
+row	250	193	cas_cmd.c:1761	No ln terms to combine
+row	250	164	cas_cmd.c:1769	signchange(f, a, b)
+row	250	193	cas_cmd.c:1776	f has no value at a or b
+row	250	130	cas_cmd.c:1788	Not Continuous
+row	250	102	cas_cmd.c:1788 x_eqx.c:157 x_eqx.c:157 +1	Sign Change
+row	250	126	cas_cmd.c:1788	No Sign Change
+row	250	144	cas_cmd.c:1794	Give a quadratic
+row	250	254	cas_cmd.c:1806	polydiv(polynomial, divisor)
+row	250	250	cas_cmd.c:1809	paramdiff(x in T, y in T[, at])
+row	250	288	cas_cmd.c:1819	sumseries(term, letter, from, to)
+row	250	293	cas_cmd.c:1824	newton(f, start[, steps up to 20])
+row	250	464	cas_cmd.c:1829	trap(f, from, to, strips); {y values}: strips one fewer
+row	250	249	cas_cmd.c:1832	verify(left side, right side)
+row	250	75	cas_cmd.c:1840 cas_cmd.c:1841	Identity
+row	250	132	cas_cmd.c:1842	Not an identity
+row	250	229	cas_cmd.c:1857	Give an equation in x and Y
+row	250	196	cas_cmd.c:1861	implicit(equation, at)
+row	250	238	cas_cmd.c:1874	Not separable or linear in Y
+row	250	451	cas_cmd.c:1884	a, b, c must be numbers; f: polynomial, e^kx, sin, cos
+row	250	479	cas_cmd.c:1890	Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-a)
+row	250	199	cas_cmd.c:1894	Give a sin(x) + b cos(x)
+row	250	385	cas_cmd.c:1902	Not a fraction with a bottom that factorises
+row	250	363	cas_cmd.c:1911	Give 2 or 3 equations in as many unknowns
+row	250	223	cas_cmd.c:1914	Infinitely Many Solutions
+row	250	184	cas_cmd.c:1934	Can't solve: %s of %s
+row	250	77	cas_cmd.c:1958	Diverges
+row	250	392	cas_cmd.c:1984 cas_cmd.c:2006	The function is undefined between the limits
+row	250	204	cas_cmd.c:1984 x_eqx.c:2305 x_solve.c:484 +2	No exact integral found
+row	250	329	cas_cmd.c:2018	The expression is too large to work on
+row	250	36	cas_cmd.c:2050	max 
+row	250	95	cas_cmd.c:2050	inflection 
+row	250	241	cas_cmd.c:2257	Area (crosses the x-axis) = 
+row	250	147	cas_cmd.c:2257	Area (crosses at 
+row	250	312	cas_cmd.c:2499	Check the brackets and commas:\n%s
 row	250	160	cas_eqw.c:199	a root does not fit
 row	250	161	cas_eqw.c:200	numeric disagrees
 row	250	272	cas_eqw.c:430	Addition and subtraction laws:
