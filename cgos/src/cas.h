@@ -259,7 +259,7 @@ extern bool (*cas_float_text)(double v, char *out, int size);
 struct expr;
 void cas_big_x(struct expr *e);
 cx cas_exp_collect(cx r);
-cx cas_inflect(cx f, int sym);                          /* points of inflection {x, y}, convex and concave in the Working; 0 nothing to say */
+cx cas_inflect(cx f, int sym, bool said);                          /* points of inflection {x, y}, convex and concave in the Working (said: d2y/dx2 is there already); 0 nothing to say */
 cx cas_statpts_implicit(cx eq, int xs, int ys);         /* PFIX4: F(x, Y) = G(x, Y): dy/dx = 0, put into the curve, the points; nature by d2y/dx2 */
 cx cas_subst_raw(cx a, int sym, cx with);               /* PFIX4: sym replaced, nothing simplified (the line before tidying) */
 cx cas_poly_line(cx P, int sym);                        /* PFIX4: P = 0 as written: x^4 = 64 (two terms), else a positive lead */

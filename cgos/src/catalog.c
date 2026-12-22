@@ -1678,24 +1678,24 @@ static __attribute__((noinline)) int home_tail(uint16_t *found, int n, bool whol
 static struct { char const *words, *not, *label; int8_t type; } const means[] = {
     { "circle", "unit sector arc segment theorem quadrant", 0, XS_CIRCLE },
     { "centre radius", "sector arc", 0, XS_CIRCLE },
-    { "first principles", "", 0, XS_CHORD },
+    { "first principle", "", 0, XS_CHORD },
     { "gradient line", "tangent normal", "Lines and Points", 0 },
     { "iterative", "", 0, XS_ROOT },
     { "sum first", "", "Arithmetic Series", 0 },
-    { "decimal places", "", "Display", 0 },
-    { "real solutions", "", "Polynomial", 0 },
-    { "real roots", "", "Polynomial", 0 },
-    { "equal roots", "", "Polynomial", 0 },
+    { "decimal place", "", "Display", 0 },
+    { "real solution", "", "Polynomial", 0 },
+    { "real root", "", "Polynomial", 0 },
+    { "equal root", "", "Polynomial", 0 },
     { "repeated root", "", "Polynomial", 0 },
     { "discriminant", "", "Polynomial", 0 },
     { "limitation", "", 0, XS_MODEL },
     { "half life", "", 0, XS_MODEL },
-    { "ascending powers", "", 0, XS_BINOM },
+    { "ascending power", "", 0, XS_BINOM },
     { "inflection", "", 0, XS_STAT },
     { "convex", "", 0, XS_STAT },
     { "concave", "", 0, XS_STAT },
-    { "increasing function", "", 0, XS_STAT },
-    { "decreasing function", "", 0, XS_STAT },
+    { "increasing", "sequence term rate", 0, XS_STAT },
+    { "decreasing", "sequence term rate", 0, XS_STAT },
     { "area under", "", 0, XS_AREA },
     { "modulus equation", "vector vectors complex", "solve()", 0 },
     { "solve equation", "trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians", "solve()", 0 },
@@ -1706,7 +1706,13 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "tide", "", "solve()", 0 },
     { "tidal", "", "solve()", 0 },
 };
-static bool q_word(char const *q, char const *w) { return find_in(q, (int)strlen(q), w, true) >= 2; }
+/* a word of q starts with w (solutions: solution; not by stems: "limit" is not "limitation") */
+static bool q_word(char const *q, char const *w)
+{
+    size_t k = strlen(w);
+    for(char const *p = q; *p; p++) if((p == q || p[-1] == ' ') && !strncmp(p, w, k)) return true;
+    return false;
+}
 static int row_by_label(char const *l)
 {
     int k = (int)strlen(l), h = l[k - 1] == ')' ? cat_help_by_name(l) : -1;

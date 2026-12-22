@@ -247,7 +247,7 @@ SQ = {   # v1solvetest's keys, and what the Index answer and Working show
     ['y=3x-6'], ['24x^(-3)', 'y=3x-6', 'y=-(x)÷(3)+(2)÷(3)'], ['dy/dx=24x^(-3)', 'When x = 2: dy/dx = (24)÷(8) = 3', 'x+3y=2']),
  'subst 7357/3 Jun23 Q8': (solveq('substitution', '{frac{x^{9}}{(x^{5}+2)^{3}}}', 'EXE', '{x^{5}+2}', 'EXE 0 EXE 1 EXE EXE'),
     ['(1)÷(180)'], ['(1)÷(180)'], ['Integral in U, of: ((u)÷(5)-(2)÷(5))u^(-3)', 'Integrate: -(1)÷(5)u^(-1)+(1)÷(5)u^(-2)', 'Upper - lower: (1)÷(180)']),
- 'binomial 7357/2 Jun24 Q9aii': (solveq('expansion', '{frac{1}{2-3x}}', 'EXE 3 EXE EXE EXE'),
+ 'binomial 7357/2 Jun24 Q9aii': (solveq('expansion', '{frac{1}{2-3x}}', 'EXE 3 EXE DOWN DOWN DOWN EXE'),
     ['(1)÷(2)+(3x)÷(4)+(9x²)÷(8)'], ['(1)÷(2)+(3x)÷(4)+(9x²)÷(8)'], []),
 }
 # the Standard Working of each (v1solvetest's own expectations, unchanged)

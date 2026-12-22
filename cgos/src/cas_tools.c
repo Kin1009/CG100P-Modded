@@ -1725,7 +1725,7 @@ static cx statpts_(cx f, int s)
 /* The points of inflection of y = f, {x, y} each, and where the curve is convex and concave (AQA 7357: "show that
    the curve has a point of inflection", "for which x is the curve convex"): d²y/dx² = 0, its sign either side.
    0: nothing to say (d²y/dx² a constant, a sin or cos, or not solved exactly) */
-cx cas_inflect(cx f, int s)
+cx cas_inflect(cx f, int s, bool said)
 {
     if(cas_has_trig(f, s)) return 0;
     cx d2 = cas_quot_tidy(cas_simplify(cas_diff(cas_simplify(cas_diff(f, s)), s)), s);
@@ -1734,7 +1734,7 @@ cx cas_inflect(cx f, int s)
     cx sol = zero_roots(d2, s);
     cas_work_trim(before);
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
-    cas_work("d\xe5\xc2y/dx\xe5\xc2 =", d2);
+    if(!said) cas_work("d\xe5\xc2y/dx\xe5\xc2 =", d2);
     cx pts[4];
     int n = 0;
     double sv[S_COUNT];

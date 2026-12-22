@@ -110,7 +110,7 @@ COPY = [('copy-dist', DS + ' RIGHT SHIFT 0', DS + ' RIGHT SHIFT 0 OK' + PASTE, '
         ('copy-stat', ST + ' SHIFT 0', ST + ' SHIFT 0 DOWN OK' + PASTE, '14'),
         ('copy-recur', RC + ' DOWN RIGHT SHIFT 0', RC + ' DOWN RIGHT SHIFT 0 OK' + PASTE, None),
         ('copy-question', QK + ' SHIFT 0', QK + ' SHIFT 0 OK' + PASTE, None),
-        ('copy-working', QK + ' TOOLS EXE SHIFT 0', QK + ' TOOLS EXE SHIFT 0 OK' + PASTE, None),     # (the list opens on the last row: d2y/dx2 = 6x-6)
+        ('copy-working', QK + ' TOOLS EXE SHIFT 0', QK + ' TOOLS EXE SHIFT 0 UP OK' + PASTE, None),     # (the list opens on the last row, the inflection's; d2y/dx2 = 6x-6 is above it)
         ('copy-probsim', PS + ' SHIFT 0', PS + ' SHIFT 0 DOWN OK' + PASTE, None)]
 for n, a, b, v in COPY:
     job(n + '-pop', a)

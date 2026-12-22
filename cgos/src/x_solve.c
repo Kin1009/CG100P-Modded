@@ -295,11 +295,12 @@ static bool t_stat(A)
         part++;
     }
     else { part--; put_answer(lab(""), NULL, 0); part++; }
+    bool nature = d2 < cmd_n;            /* ((c) has the d2y/dx2 = row) */
     cmd_free();
     /* (d) convex, concave, the points of inflection, where d2y/dx2 = 0 is solved (v110maths1) */
     bool ok = true;
     if(!cas_ready()) return true;
-    cx f = parse(a[0], 0, &ok), pts = ok && c_type(f) != C_REL ? cas_inflect(f, S_X) : 0;
+    cx f = parse(a[0], 0, &ok), pts = ok && c_type(f) != C_REL ? cas_inflect(f, S_X, nature) : 0;
     if(!pts || cas_error) { cas_error = 0; e_title = NULL; cas_work_reset(); return true; }
     if(part < 2) part = 2;
     part++;
@@ -2366,8 +2367,9 @@ static bool t_model(A, uint8_t const *ch)
             if(m == 0) { snprintf(t, sizeof t, "In hours: %ld h %ld min", mn / 60, mn % 60); answer_text(t); }
         }
     }
-    line("Limits of the model: its constants are averages, so", true);
-    line("a real case differs; other causes are left out", false);
+    line("Limits of the model", true);
+    line("Its constants are averages: a real case", false);
+    line("differs, and other causes are left out", false);
     return true;
 }
 
