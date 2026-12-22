@@ -1,8 +1,8 @@
 # REPORT v110polish: everything CG100+ added looks as if Casio drew it (CG100+ 2.0.0)
 
-Branch v110polish (worktree ~/dev/cg100-addins-v110polish), main merged up to dad20ae5 (v110dyna). No other repo was touched, so there are
+Branch v110polish (worktree ~/dev/cg100-addins-v110polish), main merged up to c713a68d (Fast builds). No other repo was touched, so there are
 no v110polish branches elsewhere. Nothing was flashed, copied to a calculator, pushed or published; cgemu was only run.
-Inbox (~/dev/cg100/inbox-v110polish.md): five notes, A to E, all acted on (section 4).
+Inbox (~/dev/cg100/inbox-v110polish.md): five notes on looks, A to E, all acted on (section 4), and "Faster builds" (merged).
 
 Every picture named here is in shots/v110polish/ and was looked at. "Before" is main's build of 21 December.
 
@@ -57,8 +57,12 @@ Light, normal size, the OS's stays exactly as it was. A save nobody asked for (a
 | Prob Sim's runs, Dyna Graph's moving graph | busy.c |
 | giac, CAS, graph drawing | no icon, as on the OS (they show "One Moment Please" or nothing) |
 
-Limit: inside one single OS storage call the icon cannot turn; it turns from call to call (about every 200 ms).
-busy.png (every theme, normal and Full Screen).
+**Not done:** the icon does not turn during a short save. One capture is one storage job of about 0.6 s inside the OS, where CG100+ cannot draw,
+so the ring stands still for it; it turns from one job to the next (every 200 ms) and in the long ones (pictures, Prob Sim, Dyna Graph).
+Turning there too would mean splitting each write into several trips to the OS, which I did not want to risk with people's files.
+
+busy.png (every theme, normal and Full Screen); busy-emulator.png: the real add-in saving a capture in the emulator, Femboy Dark (before, during,
+after) and OLED (during, after): dots on the bar, no box, the bar put back.
 
 ## 3. Found on the way, fixed
 
@@ -66,6 +70,8 @@ busy.png (every theme, normal and Full Screen).
   PDF pages still take the theme, so that black text on white does not glare. photos-before-after.png
 - **Popup panel**: ours lacked the lower right corner over a black tab bar and had white nicks in Exit's right side. The recorded OS frames have a
   solid frame; ours now has too. This is the only change to popups in Light (3 to 125 pixels each).
+- **The giac build did not start** with this branch: 792 bytes of new static RAM left it 32 bytes under the loader's 512 KiB, too few for what gint puts
+  after it. The old check ("under 512 KiB") passed. The row is on the stack now (816 bytes spare, main has 656) and v1hwtest asks for 512.
 - The low battery message dimmed the screen in its own way; it uses the same as every popup.
 
 ## 4. Inbox notes
@@ -77,7 +83,8 @@ a whole, with its soft edge mixed toward the theme's page. Test: every tile (wit
 
 **C. Washed-out icons.** Themes mapped icon colours by brightness only. Each theme now has its own nine icon colours (tools/iconpal.py makes
 src/icon_cols.h): fill, outline and selected, for blue, orange and yellow. Fills have at least 3:1 on the page, selected colours 3:1 on the row,
-where the theme allows it. System's sun and battery are amber in every theme but the two Femboys (they were green, blue or red in thirteen).
+where the theme allows it. System's sun and battery are amber in every theme but the two Femboys (they were green, blue or red in thirteen);
+Midnight's and Forest's orange, itself nearly amber, is a real orange now, so that the two stay apart.
 icons-home-1..3.png and icons-lists-1..3.png: every icon, every theme, both states.
 
 **D. Fuzzy backdrop and edges.** In themes the screen behind a popup is dimmed evenly, no dots, once when the popup opens. Text behind stays
@@ -89,18 +96,19 @@ and Execute (Statistics, Distribution). buttons-before-after.png, buttons.png.
 
 ## 5. Tests
 
-- **v110polishtest** (new, in run.sh and baseline.txt): @@POL@@. Tiles, popups, backdrop, buttons, icons' contrast, busy icon, photos, pictures and 43 frames,
+- **v110polishtest** (new, in run.sh and baseline.txt): 1,334 of 1,334. Tiles, popups, backdrop, buttons, icons' contrast, busy icon, photos, pictures and 43 frames,
   each in every theme. On main's build of 21 December 652 of the then 1,275 passed: it does catch what was reported.
+- v1hwtest 69: its static RAM check asks for 512 bytes to spare (see section 3).
 - opt1test 401 (was 400): the new picture's checksum.
 - Rewritten, same or higher count: v103theme2test (dimming is compared with the screen without its popup), v103themetest (an icon's own colour at the
   edge of a lit box is no stray pixel), v110mergetest (the new picture is packed).
 - **Frames re-recorded, after looking at each before and after**: 53 pictures (homes2, homes3, homes4, tpl1, onb, v101files, v101inst, v1db, v1inst) and 46 of
   opt1test's 400 key sequences. Reason in all of them: the new icons, the whole popup corner or the Question badge; nothing else differs.
-- **run.sh**: @@RUN@@
+- **run.sh**: all 147 suites ALL AT BASELINE on the final code (22 December, 02:24), with main c713a68d merged; no baseline lowered.
 - **Speed** (instructions per frame, themes only; Light adds nothing): typing +1%, switching screens +11%, the frame that opens a popup 3.6 million
   instead of 2.1 million (about 10 to 15 ms more, once, by estimate). Moving in an open popup does not dim again.
-- **Calculator build**: 0 errors, CGOS.g3a @@SIZE@@ (limit 2,097,152). The giac, big and code-map builds also build.
-- @@EMU@@
+- **Calculator build**: 0 errors, CGOS.g3a 2,094,476 bytes (limit 2,097,152: 2,676 left). The giac, big and code-map builds also build.
+- **Emulator (cgemu, the real add-in on OS 02.20)**: HOME, Exit CG100+?, Distribution and a capture in Femboy Dark and OLED, looked at: emulator.png.
 
 ## 6. Only a real calculator can tell
 
@@ -109,4 +117,4 @@ In ~/dev/cg100/DEVICE-TODO.md: the busy icon during a real save, the icons on th
 ## Pictures
 
 rows-before-after, myfiles-before-after, photos-before-after, question-badge, popup-before-after, popup-lit-row-before-after, buttons-before-after (before / after);
-icons-home-1..3, icons-lists-1..3, buttons, popup-exit, popup-tools, busy (every theme).
+icons-home-1..3, icons-lists-1..3, buttons, popup-exit, popup-tools, busy (every theme); emulator, busy-emulator (the real add-in).
