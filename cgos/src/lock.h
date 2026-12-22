@@ -7,9 +7,9 @@
 
 /* 1: a test build. TOOLS on the lock screen also offers Casio's HOME, until
    "cable in, RESTART" is proved to reach it on a real calculator. It is a way
-   round the lock: set to 0 for a release. */
+   round the lock: 0 for a release. */
 #ifndef LOCK_TEST_BUILD
-#define LOCK_TEST_BUILD 1
+#define LOCK_TEST_BUILD 0
 #endif
 
 #define LOCK_FILE  "CG100P.LCK"
