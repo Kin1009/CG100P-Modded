@@ -1448,7 +1448,8 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
     if(a >= b) return;
     int bar = y <= bar0_y1 || (y >= bar1_y0 && y <= bar1_y1);
     /* V110POLISH: a row of a dimmed screen: its dots start at its first or second column (else map_span finds one) */
-    static uint16_t line[DWIDTH] __attribute__((aligned(4)));
+    /* (on the stack: the giac build has a few hundred bytes of static RAM to spare, tests/v1hwtest.py) */
+    uint16_t line[DWIDTH] __attribute__((aligned(4)));
     seg_t s[SEG_MAX];
     int ns;
     bool dim = false;
