@@ -22,6 +22,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "eval.h"
+#include "letters.h"
 #include "cas.h"
 #include "equation.h"
 #include "eqapp.h"
@@ -830,6 +831,7 @@ static bool res_more, res_dec, any_dec;
 static char const *res_unit = "";
 static expr_t **work_rows;
 static int work_n;
+static int letter_said;                 /* 1: the Working's first row is the stored letters' note, on the Result already */
 static expr_t *work_q;
 
 static void free_results(void)
@@ -1144,7 +1146,7 @@ static void pick_vector(void)
 static bool numeric_form(void)
 {
     return which == X_TRIG || which == X_CIRCLE3 || (which >= X_SIGN && which <= X_TRAP)
-        || (which >= X_VANGLE && which <= X_VPGRAM && which != X_VPAR) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD;
+        || (which >= X_VANGLE && which <= X_VPGRAM && which != X_VPAR) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD || which == X_PCART;
 }
 
 //--- UX8: one f(x) for a family of screens ---------------------------------------------------
@@ -1640,8 +1642,62 @@ static void (*err_behind)(void);        /* HOMES2: the screen under an error (NU
 static void error(char const *l1, char const *l2) { eq_error(l1, l2, err_behind ? err_behind : draw_setup); }
 static bool run_cmd(char const *cmd);
 
+static uint8_t work_blue[16];               /* bit i: Working row i is a part's heading (blue) */
+/* letters.h: the stored letters a number field used, above the answer and first in the Working ("K=5 (stored)") */
+static void stored_note(void)
+{
+    char const *t = lt_note();
+    letter_said = 0;
+    if(!t[0]) return;
+    if(nrows < MAXR) {
+        add_text(t, true);
+        row_t r = rows[nrows - 1];
+        memmove(rows + 1, rows, (nrows - 1) * sizeof *rows);
+        rows[0] = r;
+        if(res_head >= 0) res_head++;
+    }
+    expr_t *e = m2_new(NULL, 0, false), **w = e ? realloc(work_rows, (work_n + 1) * sizeof *w) : NULL;
+    if(!w) { m2_free(e); return; }
+    cursor_t c = { e, 0 };
+    m2_insert_string(&c, t);
+    memmove(w + 1, w, work_n * sizeof *w);
+    w[0] = e;
+    work_rows = w;
+    work_n++;
+    letter_said = nrows < MAXR || rows[0].blue;
+    for(int i = sizeof work_blue - 1; i >= 0; i--) work_blue[i] = (uint8_t)(work_blue[i] << 1 | (i ? work_blue[i - 1] >> 7 : 0));
+}
+
+/* the forms that work with a letter in a number field: their own reason stands when they can't */
+static bool carries_letters(void)
+{
+    if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || solve_t == XS_VECT
+        || solve_t == XS_VARACC || solve_t == XS_CONNECT;
+    return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP
+        || which == X_CPDF || which == X_DTABLE || which == X_CIS || which == X_CISBIN || which == X_SUMS;
+}
+/* a calculation that failed with a letter in a number field: the letter is why ("The curve has no point at this x" is
+   not true of x=K). True: line is that field */
+static bool letter_why(char const *l1)
+{
+    if(carries_letters() || !strcmp(l1, "Missing Value") || !strcmp(l1, "Too Many Values")) return false;
+    for(int i = 0; i < form->nf; i++) {
+        int k = form->f[i].kind;
+        if((k == F_NUM || k == F_ANGLE || k == F_WHOLE) && fv[i] && (ev_letters(a[i]) & 0x3ffffff)) { line = i; return true; }
+    }
+    return false;
+}
+
 static bool solve_execute(void);
+static bool execute_(void);
 static bool execute(void)
+{
+    lt_begin();
+    bool ok = execute_();
+    if(ok) stored_note();
+    return ok;
+}
+static bool execute_(void)
 {
     static char cmd[2600];
     free_results();
@@ -1658,13 +1714,14 @@ static bool execute(void)
         if(fv[i]) {
             pn_close(fv[i]);                    /* NOV0FIX1: printed notation, brackets closed */
             m2_to_ascii(fv[i], a[i], sizeof a[i]);
-            /* UX8: a number field with a stored variable in it (VARIABLE > Alpha > A): its value,
-               as the CAS would take A as a letter (Ans it knows) */
-            bool var = false;
-            for(char const *p = a[i]; *p; p++) if(*p >= 'A' && *p <= 'Z' && strncmp(p, "Ans", 3)) var = true; else if(!strncmp(p, "Ans", 3)) p += 2;
+            /* UX8: a number field with a stored variable in it (VARIABLE > Alpha > A): its value, as the CAS
+               would take A as a letter (Ans it knows); shown with the answer, and refused if nothing is stored (letters.h) */
             double v;
-            if(var && numeric_form() && (f->kind == F_NUM || f->kind == F_ANGLE || f->kind == F_WHOLE) && ev_value(a[i], &v))
-                snprintf(a[i], sizeof a[i], "(%.15g)", v);
+            if(numeric_form() && (f->kind == F_NUM || f->kind == F_ANGLE || f->kind == F_WHOLE) && (ev_letters(a[i]) & 0x3ffffff)) {
+                int r = lt_value(a[i], &v);
+                if(r == LT_LETTER) { line = i; error(LT_TITLE, LT_WHY); return false; }
+                if(r == LT_OK) snprintf(a[i], sizeof a[i], f->kind == F_WHOLE ? "%.15g" : "(%.15g)", v);     /* (a count is read with atof) */
+            }
         }
         else if(default_ascii(f)) snprintf(a[i], sizeof a[i], "%s", default_ascii(f));
         else if(f->optional) a[i][0] = 0;
@@ -1794,9 +1851,11 @@ static bool execute(void)
         /* G7: Find's ends (empty: none) and which of them are < */
         double end[2] = { NAN, NAN };
         for(int e = 0; e < 2; e++) {
-            if(a[3 + e][0] && !ev_value(a[3 + e], &end[e])) {
+            int r = a[3 + e][0] ? lt_value(a[3 + e], &end[e]) : LT_OK;
+            if(r != LT_OK) {
                 line = t_lines() + 1 + e;
-                error("Syntax ERROR", e ? "To: a number" : "From: a number");
+                if(r == LT_LETTER) error(LT_TITLE, LT_WHY);
+                else error("Syntax ERROR", e ? "To: a number" : "From: a number");
                 return false;
             }
         }
@@ -1903,6 +1962,7 @@ static bool execute(void)
         double n = atof(a[which == X_TRAP ? 5 : 3]);
         int max = which == X_TRAP ? 50 : 20;
         if(!(n >= 1 && n <= max && n == floor(n))) {
+            if(letter_why("")) { error(LT_TITLE, LT_WHY); return false; }
             error("Range ERROR", which == X_TRAP ? "Strips: a whole number 1 to 50" : "Steps: a whole number 1 to 20");
             return false;
         }
@@ -1912,6 +1972,7 @@ static bool execute(void)
         int i = 1, max = which == X_KNOWN ? 8 : 12;
         double n = atof(a[i]);
         if(!(n >= 1 && n <= max && n == floor(n))) {
+            if(letter_why("")) { error(LT_TITLE, LT_WHY); return false; }
             line = i;
             error("Range ERROR", which == X_BINOM ? "Terms: a whole number 1 to 12" : max == 8 ? "Up to power: a whole number 1 to 8" : "Up to power: a whole number 1 to 12");
             return false;
@@ -1968,7 +2029,6 @@ static void add_wrapped(char const *t, bool blue)
 
 /* V1SOLVE: Solve a Question's solution (x_solve.c): the parts' answers as the headline, then every part's
    Working under its blue heading, as the other setup forms show their Working under the answer */
-static uint8_t work_blue[16];               /* bit i: Working row i is a part's heading (blue) */
 static uint64_t solve_shown;                /* bit i: answer row i came as shown (its decimal is made after) */
 static void sv_value(char const *lab, cx v) { add_fit(lab, v); }
 static void sv_shown(char const *lab, expr_t *e)
@@ -2020,6 +2080,7 @@ static bool solve_execute(void)
     if(!ok) {
         free_results();
         if(f >= 0 && f < form->nf) line = f;
+        if(letter_why(title ? title : "")) { title = LT_TITLE; why = LT_WHY; }
         error(title ? title : "Math ERROR", why);
         return false;
     }
@@ -2463,6 +2524,7 @@ static bool run_cmd(char const *cmd)
         else if(why && strncmp(why, "Can't solve: ", 13) && (strchr(why, '(') || strchr(why, ':') || strstr(why, "Check the brackets")))
             why = which >= X_MDET && !calcx() ? "Check each entry" : which == X_BTERM ? "f(x): a bracket to a power" : which == X_BINOM ? "Bracket: a bracket to a power" : "Check each field";
         if(ok && code == EV_MATH && which == X_MINV) why = "det=0: no inverse";
+        if(letter_why("")) { error(LT_TITLE, LT_WHY); return false; }
         error((which == X_LINES || which == X_AREA) && why && !strncmp(why, "Fill in", 7) ? "Missing Value" : ev_message(ok ? code : EV_SYNTAX), why);
         return false;
     }
@@ -3452,7 +3514,7 @@ static void result_layout(void)
        their Working as their rows already. */
     bool own = which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF || which == X_LINES
                || which == X_SIGN;          /* Sign Change: its rows (f(a), f(b), the conclusion) are its Working */
-    for(int i = 0; i < work_n && os_extras && !own && wl_npool < WL_MAX && rl_n < RL_MAX; i++) {
+    for(int i = letter_said; i < work_n && os_extras && !own && wl_npool < WL_MAX && rl_n < RL_MAX; i++) {
         char t[200], u[200];
         m2_to_linear(work_rows[i], t, sizeof t);
         bool dup = false;
