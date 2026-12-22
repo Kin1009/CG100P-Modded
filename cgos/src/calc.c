@@ -477,7 +477,9 @@ static int wv_item(expr_t const *e, int i, int *up, int *down)
     expr_t one = *e;
     one.it = (item_t *)it; one.n = 1; one.cap = 1;
     int w;
+    m2_small_line = true;
     m2_measure(&one, &w, up, down);
+    m2_small_line = false;
     *up -= wv_drop(it); *down += wv_drop(it);    return w;
 }
 
@@ -559,9 +561,11 @@ static void wv_draw_line(wvline_t const *l, int y, int hx)
         expr_t one = *l->e;
         one.it = (item_t *)it; one.n = 1; one.cap = 1;
         int w, u, d;
+        m2_small_line = true;
         m2_measure(&one, &w, &u, &d);
         if(wv_fg != OS_BLACK) m2_draw_color(&one, x, L + wv_drop(it), wv_fg);
         else m2_draw(&one, x, L + wv_drop(it), NULL);
+        m2_small_line = false;
         x += w;
     }
     if(l->rule) {                                   /* a dotted rule under the question */

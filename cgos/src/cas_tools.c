@@ -243,6 +243,19 @@ static void trap_line(double h, double const *y, int n, bool dec4)
     if(k < (int)sizeof t - 1) cas_work(t, 0);       /* too long to show: the rule's words alone */
 }
 
+/* V110MATHS1: the same strips as rectangles (AQA practice set 2 Paper 1 Q12b: "the total area of the five rectangles"):
+   on each strip's left height, and on its right */
+static void trap_rects(double h, double sum, double y0, double yn)
+{
+    char t[72];
+    for(int i = 0; i < 2; i++) {
+        snprintf(t, sizeof t, "Rectangles, %s heights: %.6g", i ? "right" : "left", h * ((sum + (i ? yn - y0 : y0 - yn)) / 2));
+        for(char *p = t + 12; *p; p++) if(*p == '-') *p = '\x87';       /* the calculator's minus */
+        cas_work(t, 0);
+    }
+    cas_work("More strips: smaller gaps, a closer area", 0);
+}
+
 /* NOV0FIX2: the rule on a table's y values (equally spaced, from a to b) */
 cx cas_trap_list(cx ys, cx a, cx b)
 {
@@ -258,6 +271,7 @@ cx cas_trap_list(cx ys, cx a, cx b)
     cas_work("h=", c_flt(h));
     cas_work("h/2 (first + last + 2(the rest))", 0);
     trap_line(h, y, n, false);
+    trap_rects(h, sum, y[0], y[n]);
     return c_flt(sum * h / 2);
 }
 
@@ -290,6 +304,10 @@ cx cas_trap(cx f, int s, cx a, cx b, int n)
     }
     if(pos && !neg) cas_work("Curve convex (f''>0): an overestimate", 0);
     else if(neg && !pos) cas_work("Curve concave (f''<0): an underestimate", 0);
+    sv[s] = av;
+    double y0 = cas_eval(f, sv);
+    sv[s] = bv;
+    trap_rects(h, sum, y0, cas_eval(f, sv));
     return c_flt(sum * h / 2);
 }
 
@@ -569,6 +587,25 @@ int cas_signchange(cx f, int s, cx a, cx b, double *fa, double *fb, bool *jump)
         prev = v;
     }
     return (*fa < 0) != (*fb < 0) && *fa != 0 && *fb != 0;
+}
+
+/* V110MATHS1: an end where f has no value (x+2ln(e-x) at 3; AQA practice set 2 Paper 1 Q13c(i): "Show that a lies
+   between 2 and 3"): that end moved in to the first tenth of the interval where f has the other sign */
+int cas_signchange_in(cx f, int s, cx *a, cx *b, double *fa, double *fb, bool *jump)
+{
+    int k = cas_signchange(f, s, *a, *b, fa, fb, jump);
+    if(k >= 0 || !isfinite(*fa) == !isfinite(*fb)) return k;
+    bool hi = !isfinite(*fb);
+    double g = cas_eval(hi ? *a : *b, NULL), end = cas_eval(hi ? *b : *a, NULL), sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int j = 9; j > 0 && isfinite(g) && isfinite(end); j--) {
+        sv[s] = g + (end - g) * j / 10;
+        double y = cas_eval(f, sv);
+        if(!isfinite(y) || !(y * (hi ? *fa : *fb) < 0)) continue;
+        *(hi ? b : a) = c_flt(sv[s]);
+        return cas_signchange(f, s, *a, *b, fa, fb, jump);
+    }
+    return k;
 }
 
 //--- Show That (PG02) ------------------------------------------------------------------------
@@ -1204,6 +1241,155 @@ static int exp_take(cx l, cx P, cx k, cx S2, cx r)
     return 1;
 }
 
+/* V110MATHS1: an equation rearranged as the target prints it, the letter on its own there (AQA 7357/1 Jun18 Q11a(i):
+   10+100(T/30)\xe5\xc3-50(T/30)^4=0 to T=\xe5\xd3\x86(60T\xe5\xc2+162000/T); the iteration questions of every series): expanded, the power
+   isolated, divided through, the root taken; or e^x isolated and ln taken. 1: shown, -1: not that */
+static cx subst_expr(cx a, cx from, cx to);
+static bool fn_in(cx a, int f);
+static int showthat_rearrange(cx l, cx r)
+{
+    int nw = cas_work_n(), e0 = cas_error;
+    for(int side = 0; side < 2; side++) {
+        cx X = c_arg(r, side), g = c_arg(r, 1 - side);
+        if(c_type(X) != C_SYM || c_kind(X) >= S_PI + 1 || c_free_of(g, c_kind(X))) continue;
+        int s = c_kind(X), k = 1;
+        cx h = g, P = cas_expand(c_sub(c_arg(l, 0), c_arg(l, 1))), pc[13];
+        int64_t p, q;
+        if(c_type(g) == C_POW && c_rational(c_arg(g, 1), &p, &q) && p == 1 && q > 1 && q < 10) { k = (int)q; h = c_arg(g, 0); }
+        int dg = cas_poly(P, s, pc, 12);
+        for(int m = 1; m <= 3 && (dg < 1 || cas_error); m++) {      /* 1/x in it: times x first */
+            cas_error = e0;
+            dg = cas_poly(cas_expand(c_mul(P, c_powi(X, m))), s, pc, 12);
+            if(dg >= 1 && !cas_error) { P = cas_expand(c_mul(P, c_powi(X, m))); cas_work("Start:", l); cas_work(m == 1 ? "Multiply by" : "Multiply by", c_powi(X, m)); break; }
+        }
+        if(dg >= 1 && !cas_error) {
+            for(int j = dg; j >= k; j--) {
+                if(c_is(pc[j], 0)) continue;
+                cx tj = c_mul(pc[j], c_powi(X, j)), rest = cas_expand(c_neg(c_sub(P, tj)));
+                cx over = cas_expand(c_div(rest, pc[j])), last = cas_expand(c_div(over, c_powi(X, j - k)));
+                if(cas_error || !c_is(cas_simplify(cas_expand(c_sub(last, h))), 0)) { cas_error = e0; continue; }
+                if(cas_work_n() == nw) cas_work("Start:", l);
+                cx E = c_rel(R_EQ, P, ZERO);
+                if(c_cmp(E, l)) cas_work("Expand, all on one side:", E);
+                double c = cas_eval(pc[j], NULL);
+                if(isfinite(c) && c < 0) { tj = c_neg(tj); rest = cas_expand(c_neg(rest)); pc[j] = c_neg(pc[j]); }
+                cas_work("Isolate:", c_rel(R_EQ, tj, rest));
+                if(!c_is(pc[j], 1)) {
+                    cx in = cas_simplify(c_div(ONE, pc[j]));
+                    int64_t a, b;
+                    if(c_rational(in, &a, &b) && b == 1) cas_work("Multiply by", in); else cas_work("Divide by", pc[j]);
+                    cas_work("", c_rel(R_EQ, c_powi(X, j), over));
+                }
+                if(j > k) { cas_work("Divide by", c_powi(X, j - k)); cas_work("", c_rel(R_EQ, c_powi(X, k), last)); }
+                if(k > 1) cas_work(k == 2 ? "Square root:" : k == 3 ? "Cube root:" : "Take the root:", r);
+                else if(c_cmp(c_rel(R_EQ, X, last), r)) cas_work("So", r);
+                cas_work("As required", 0);
+                return 1;
+            }
+        }
+        cas_work_trim(nw);
+        cas_error = e0;
+        /* x = ln(h): e^x on its own */
+        if(c_type(g) == C_FN && c_kind(g) == F_LN) {
+            cx T = c_sym(10), ex = c_pow(c_sym(S_E), X), Q = cas_expand(subst_expr(cas_expand(c_sub(c_arg(l, 0), c_arg(l, 1))), ex, T));
+            cx A = cas_simplify(cas_diff(Q, 10)), B = cas_expand(cas_subst(Q, 10, ZERO));
+            if(!cas_error && !c_is(A, 0) && c_free_of(A, 10)) {
+                cx v = cas_expand(c_neg(c_div(B, A)));
+                if(!cas_error && c_is(cas_simplify(cas_expand(c_sub(v, c_arg(g, 0)))), 0)) {
+                    cas_work("Start:", l);
+                    cas_work("Isolate:", c_rel(R_EQ, ex, c_arg(g, 0)));
+                    cas_work("Take ln:", r);
+                    cas_work("As required", 0);
+                    return 1;
+                }
+            }
+        }
+        cas_work_trim(nw);
+        cas_error = e0;
+        /* x + 2ln(e-x) = 0 to x = e - e^(-x/2) (AQA practice set 2 Paper 1 Q13c(ii)): the ln on its own, e to the power
+           of each side, then the letter inside it */
+        cx D = cas_expand(c_sub(c_arg(l, 0), c_arg(l, 1)));
+        for(int i = 0; i < nterms(D) && !cas_error; i++) {
+            cx t = term(D, i), in, k = ONE;
+            if(c_type(t) == C_FN && c_kind(t) == F_LN) in = c_arg(t, 0);
+            else if(c_type(t) == C_MUL && c_n(t) == 2 && c_free_of(c_arg(t, 0), s) && c_type(c_arg(t, 1)) == C_FN && c_kind(c_arg(t, 1)) == F_LN) { k = c_arg(t, 0); in = c_arg(c_arg(t, 1), 0); }
+            else continue;
+            cx co[2];
+            if(cas_poly(in, s, co, 1) != 1 || !c_free_of(co[0], s) || !c_free_of(co[1], s)) continue;
+            cx ln = c_fn(F_LN, in), v = cas_expand(c_div(c_neg(cas_expand(c_sub(D, t))), k)), E = c_pow(c_sym(S_E), v);
+            if(fn_in(v, F_LN) || cas_error || !c_is(cas_simplify(c_sub(c_div(c_sub(E, co[0]), co[1]), g)), 0)) continue;
+            cas_work("Start:", l);
+            if(!c_is(k, 1)) cas_work("Isolate:", c_rel(R_EQ, c_mul(k, ln), c_mul(k, v)));
+            cas_work(c_is(k, 1) ? "Isolate:" : "", c_rel(R_EQ, ln, v));
+            cas_work("e to the power of each side:", c_rel(R_EQ, in, E));
+            cas_work("So", r);
+            cas_work("As required", 0);
+            return 1;
+        }
+        cas_work_trim(nw);
+        cas_error = e0;
+    }
+    return -1;
+}
+
+/* V110MATHS1: an inequality proved by contradiction (AQA practice set 2 Paper 1 Q8: x+1/x >= 2 for x>0): assume it false,
+   times the bottom, all on one side, the square. cond: the condition given (x>0), or 0. 1: shown; 0: not shown, *why */
+int cas_prove_ineq(cx l, cx cond, char const **why)
+{
+    int kd = c_kind(l);
+    bool strict = kd == R_GT || kd == R_LT, up = kd == R_GE || kd == R_GT;
+    cx A = c_arg(l, up ? 0 : 1), B = c_arg(l, up ? 1 : 0), nu, de;
+    *why = "Not a square, or a square and more";
+    frac_split(cas_together(cas_expand(c_sub(A, B))), &nu, &de);
+    if(cas_error) return 0;
+    double dv = cas_eval(de, NULL);
+    if(isfinite(dv) && dv < 0) { de = c_neg(de); nu = c_neg(nu); }
+    /* the bottom's sign: powers of letters; an odd one needs its letter positive */
+    bool odd = false;
+    int nf = c_type(de) == C_MUL ? c_n(de) : 1;
+    for(int i = 0; i < nf; i++) {
+        cx x = c_type(de) == C_MUL ? c_arg(de, i) : de;
+        int64_t p;
+        if(isfinite(cas_eval(x, NULL))) continue;
+        if(c_type(x) == C_SYM) odd = true;
+        else if(c_type(x) == C_POW && c_type(c_arg(x, 0)) == C_SYM && c_integer(c_arg(x, 1), &p)) odd |= p % 2 != 0;
+        else return 0;
+    }
+    if(odd && !cond) { *why = "Type its condition in Target,\ne.g. x>0"; return 0; }
+    if(odd && !(c_type(cond) == C_REL && (c_kind(cond) == R_GT || c_kind(cond) == R_GE) && c_is(c_arg(cond, 1), 0))) return 0;
+    nu = cas_expand(nu);
+    int s = cas_main_symbol(nu);
+    cx pc[13];
+    if(s < 0 || cas_poly(nu, s, pc, 12) != 2 || cas_error) return 0;
+    double a2 = cas_eval(pc[2], NULL);
+    if(!(a2 > 0)) return 0;
+    cx h = cas_simplify(c_div(pc[1], c_mul(c_int(2), pc[2]))), rest = cas_simplify(cas_expand(c_sub(pc[0], c_mul(pc[2], c_powi(h, 2)))));
+    double rv = cas_eval(rest, NULL);
+    if(cas_error || !isfinite(rv) || rv < 0 || (strict && rv == 0)) {
+        if(isfinite(rv)) *why = "Not true for every value";
+        return 0;
+    }
+    int no = strict ? R_LE : R_LT;
+    cx sq = c_powi(c_add(c_sym(s), h), 2);
+    if(!c_is(pc[2], 1)) sq = c_mul(pc[2], sq);
+    if(!c_is(rest, 0)) sq = c_add(sq, rest);
+    cas_work("Assume it is false:", 0);
+    if(cond) cas_work_text("", "there is an \x06" "0 with", &cond, 1);
+    else cas_work_text("", "there is a value with", NULL, 0);
+    cas_work("", c_rel(no, A, B));
+    if(!c_is(de, 1)) {
+        cas_work_text("", odd ? "Multiply by \x06" "0 (positive):" : "Multiply by \x06" "0 (never negative):", &de, 1);
+        cas_work("", c_rel(no, cas_simplify(cas_expand(c_mul(A, de))), cas_simplify(cas_expand(c_mul(B, de)))));
+    }
+    cas_work("All on one side:", c_rel(no, nu, ZERO));
+    cas_work("So", c_rel(no, sq, ZERO));
+    cas_work(c_is(rest, 0) ? "But a square is never negative:" : "But a square is never negative, so this is above 0:", 0);
+    cas_work("a contradiction, so the assumption is false", 0);
+    if(cond) cas_work_text("", "So \x06" "0 for every \x06" "1", (cx[]){ l, cond }, 2);
+    else cas_work("So for every value", l);
+    return 1;
+}
+
 static int showthat_logs(cx l, cx r)
 {
     cx k, P;
@@ -1307,7 +1493,11 @@ int cas_showthat(cx l, cx r, int s, double *where)
             int v = showthat_trig_eq(l, r, s);
             if(v >= 0) return v;
         }
-        if(cas_error || letters || c_is(k, 0)) { cas_error = e0; return showthat_logs(l, r); }      /* PFIX1 */
+        if(cas_error || letters || c_is(k, 0)) {
+            cas_error = e0;
+            int v = showthat_rearrange(l, r);                   /* V110MATHS1 */
+            return v >= 0 ? v : showthat_logs(l, r);            /* PFIX1 */
+        }
         cas_work("Start:", l);
         cas_work("All on one side:", c_rel(R_EQ, L, ZERO));
         if(!c_is(k, 1)) { cas_work("Divide by", k); cas_work("", c_rel(R_EQ, R, ZERO)); }
@@ -1362,6 +1552,21 @@ int cas_showthat(cx l, cx r, int s, double *where)
             nx = cas_trigexpand(cur);
             if(nx && !c_cmp(nx, cas_expand(cur))) nx = 0;
             label = "Compound and double angles:";
+            /* V110MATHS1: sin(A-B) from sin(A+B), -B for B (AQA 7357/1 Jun18 Q14d) */
+            if(nx && !cas_error && c_type(cur) == C_FN && (c_kind(cur) == F_SIN || c_kind(cur) == F_COS) && c_type(c_arg(cur, 0)) == C_ADD && c_n(c_arg(cur, 0)) == 2) {
+                cx u = c_arg(cur, 0), a = c_arg(u, 0), b = c_arg(u, 1), nb = c_neg(b), na = c_neg(a);
+                if(c_type(a) == C_MUL && c_type(na) == C_SYM) { cx t = a; a = b; b = t; nb = na; }
+                if(c_type(a) == C_SYM && c_type(nb) == C_SYM && c_type(b) == C_MUL) {
+                    bool sn = c_kind(cur) == F_SIN;
+                    cas_work_text("", sn ? "sin(\x06" "0+\x06" "1) = sin \x06" "0 cos \x06" "1 + cos \x06" "0 sin \x06" "1"
+                                         : "cos(\x06" "0+\x06" "1) = cos \x06" "0 cos \x06" "1 - sin \x06" "0 sin \x06" "1", (cx[]){ a, nb }, 2);
+                    cas_work_text("", "Put -\x06" "0 for \x06" "0:", &nb, 1);
+                    cas_work_text("", sn ? "= sin \x06" "0 cos(-\x06" "1) + cos \x06" "0 sin(-\x06" "1)"
+                                         : "= cos \x06" "0 cos(-\x06" "1) - sin \x06" "0 sin(-\x06" "1)", (cx[]){ a, nb }, 2);
+                    cas_work_text("", "cos(-\x06" "0) = cos \x06" "0, sin(-\x06" "0) = -sin \x06" "0", &nb, 1);
+                    label = "So";
+                }
+            }
         }
         if(step == 1 && c_cmp(sin2_out(cur), cur)) { nx = cas_together(cas_expand(sin2_out(cur))); label = "Use sin\xe5\xc2=1-cos\xe5\xc2:"; }
         if(step == 2) { nx = cas_together(cur); label = has_den(cur) ? "One fraction:" : "Expand:"; }
@@ -1459,6 +1664,30 @@ static cx zero_part(cx d1, int s)
 /* f's stationary points as a list of {x, y}; the Working names each one's
    nature (second derivative, or the sign of dy/dx either side when it is 0)
    and where f increases and decreases */
+/* where g > 0 and where g < 0, a Working row each (one row alone where the sign never changes) */
+static void sign_rows(cx g, int s, char const *up_all, char const *down_all, char const *up_l, char const *down_l)
+{
+    bool all = false;
+    int e0 = cas_error;
+    for(int up = 1; up >= 0; up--) {
+        int before = cas_work_n();                  /* (the inequality's own lines are not wanted here) */
+        cx r = cas_solve_ineq(c_rel(up ? R_GT : R_LT, g, ZERO), s, &all);
+        cas_work_trim(before);
+        if(!r || cas_error) { cas_error = e0; continue; }
+        if(all) { cas_work(up ? up_all : down_all, 0); continue; }
+        char t[100];
+        cx ref[CAS_WORK_REFS];
+        int k = 0, nr = 0;
+        int m = c_type(r) == C_LIST ? c_n(r) : 1;
+        for(int i = 0; i < m && nr < CAS_WORK_REFS && k < 80; i++) {
+            if(i) k += snprintf(t + k, sizeof t - k, " or ");
+            t[k++] = 6; t[k++] = (char)('0' + nr); t[k] = 0;
+            ref[nr++] = c_type(r) == C_LIST ? c_arg(r, i) : r;
+        }
+        if(nr) cas_work_text(up ? up_l : down_l, t, ref, nr);
+    }
+    cas_error = e0;
+}
 char cas_statpts_kind[8];           /* UX4: each point's kind: 'M' maximum, 'm' minimum, 'i' inflection, '?' */
 #define MAXSOL_ST 12
 static cx statpts_(cx f, int s);
@@ -1524,12 +1753,9 @@ static bool only_in_trig(cx a, int s)
     return true;
 }
 
-static cx statpts_(cx f, int s)
+/* the roots of d1 = 0 (dy/dx, d²y/dx²), a list, in order; 0 not solved exactly */
+static cx zero_roots(cx d1, int s)
 {
-    /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
-    cx d1 = cas_simplify(cas_diff(f, s));
-    if(cas_error) return 0;
-    cas_work("dy/dx =", d1);
     cx g = zero_part(d1, s);
     cx sol = 0;
     if(c_type(g) == C_MUL) {
@@ -1554,6 +1780,15 @@ static cx statpts_(cx f, int s)
         }
     }
     if(!sol && !cas_error) sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn (WA1: Degree too, see cas_statpts) */
+    return sol;
+}
+static cx statpts_(cx f, int s)
+{
+    /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
+    cx d1 = cas_simplify(cas_diff(f, s));
+    if(cas_error) return 0;
+    cas_work("dy/dx =", d1);
+    cx sol = zero_roots(d1, s);
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
     cx d2 = cas_simplify(cas_diff(d1, s));
     d2 = cas_quot_tidy(d2, s);                      /* V1SOLVE2: e^(3x-5)(9x²-12x+6)/x⁴, not over x^11 */
@@ -1601,26 +1836,41 @@ static cx statpts_(cx f, int s)
         pts[n++] = c_list((cx[]){ a, y }, 2);
     }
     if(!n) cas_work("dy/dx = 0 has no real roots: no stationary points", 0);
-    bool all = false;
-    int e0 = cas_error;
-    for(int up = 1; up >= 0; up--) {
-        int before = cas_work_n();                  /* (the inequality's own lines are not wanted here) */
-        cx r = cas_solve_ineq(c_rel(up ? R_GT : R_LT, d1, ZERO), s, &all);
-        cas_work_trim(before);
-        if(!r || cas_error) { cas_error = e0; continue; }
-        if(all) { cas_work(up ? "Increasing for every x" : "Decreasing for every x", 0); continue; }
-        char t[100];
-        cx ref[CAS_WORK_REFS];
-        int k = 0, nr = 0;
-        int m = c_type(r) == C_LIST ? c_n(r) : 1;
-        for(int i = 0; i < m && nr < CAS_WORK_REFS && k < 80; i++) {
-            if(i) k += snprintf(t + k, sizeof t - k, " or ");
-            t[k++] = 6; t[k++] = (char)('0' + nr); t[k] = 0;
-            ref[nr++] = c_type(r) == C_LIST ? c_arg(r, i) : r;
-        }
-        if(nr) cas_work_text(up ? "Increasing (dy/dx > 0):" : "Decreasing (dy/dx < 0):", t, ref, nr);
+    sign_rows(d1, s, "Increasing for every x", "Decreasing for every x", "Increasing (dy/dx > 0):", "Decreasing (dy/dx < 0):");
+    return c_list(pts, n);
+}
+
+/* The points of inflection of y = f, {x, y} each, and where the curve is convex and concave (AQA 7357: "show that
+   the curve has a point of inflection", "for which x is the curve convex"): d²y/dx² = 0, its sign either side.
+   0: nothing to say (d²y/dx² a constant, a sin or cos, or not solved exactly) */
+cx cas_inflect(cx f, int s, bool said)
+{
+    if(cas_has_trig(f, s)) return 0;
+    cx d2 = cas_quot_tidy(cas_simplify(cas_diff(cas_simplify(cas_diff(f, s)), s)), s);
+    if(cas_error || c_free_of(d2, s)) return 0;
+    int before = cas_work_n();
+    cx sol = zero_roots(d2, s);
+    cas_work_trim(before);
+    if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
+    if(!said) cas_work("d\xe5\xc2y/dx\xe5\xc2 =", d2);
+    cx pts[4];
+    int n = 0;
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int i = 0; i < c_n(sol) && n < 4; i++) {
+        cx a = c_arg(sol, i);
+        if(!c_free_of(a, S_I) || cas_undefined_at(f, s, a)) continue;
+        cx y = cas_simplify(cas_subst(f, s, a));
+        double av = cas_eval(a, NULL), h = 1e-3 * (1 + fabs(av));
+        sv[s] = av - h; double lo = cas_eval(d2, sv);
+        sv[s] = av + h; double hi = cas_eval(d2, sv);
+        if(cas_error || !isfinite(av) || !isfinite(cas_eval(y, NULL))) return 0;
+        bool turns = (lo < 0 && hi > 0) || (lo > 0 && hi < 0);
+        cas_work_text("d\xe5\xc2y/dx\xe5\xc2 = 0:", "x = \x06" "0, y = \x06" "1", (cx[]){ a, y }, 2);
+        cas_work(turns ? "It changes sign: point of inflection" : "It keeps its sign: no inflection", 0);
+        if(turns) pts[n++] = c_list((cx[]){ a, y }, 2);
     }
-    cas_error = e0;
+    sign_rows(d2, s, "Convex for every x (d\xe5\xc2y/dx\xe5\xc2 > 0)", "Concave for every x (d\xe5\xc2y/dx\xe5\xc2 < 0)", "Convex (d\xe5\xc2y/dx\xe5\xc2 > 0):", "Concave (d\xe5\xc2y/dx\xe5\xc2 < 0):");
     return c_list(pts, n);
 }
 
@@ -2121,6 +2371,7 @@ static struct {
     ivl_t out[2 * RG_N]; int nout;  /* the range */
     ivl_t dom[RG_N]; int ndom;      /* the domain (within a..b) */
 } RG;
+static void rg_domain_line(char const *label);
 char const *cas_range_why;          /* why there is no range (the error line) */
 static cx rg_mask;                  /* also undefined where this is (a composite's inner function), or 0 */
 int cas_range_first = -1;           /* the first Working line of the summary (the Result shows from it) */
@@ -2483,6 +2734,7 @@ cx cas_fnrange(cx f, int s, cx a, cx b)
         if(!(fabs(g) < 1e-9)) continue;
         cas_work("Stationary at x=", RG.x[i]); cas_work("f(x)=", RG.val[i]);
     }
+    if(!a && !b) rg_domain_line("Domain:");     /* V110MATHS1: "State the maximum possible domain of f" */
     cas_range_first = cas_work_n();
     rg_summary("f(x)", "f", a || b);
     cas_slot_name[0] = "f(x)";
@@ -3280,6 +3532,14 @@ static cx pcart_pick(cx x, int t, cx sol)
     return c_arg(sol, 0);
 }
 
+/* a power with t in it: 2^t, e^(-t) */
+static bool exp_of(cx a, int t)
+{
+    if(c_type(a) == C_POW && !c_free_of(c_arg(a, 1), t)) return true;
+    for(int i = 0; i < c_n(a); i++) if(exp_of(c_arg(a, i), t)) return true;
+    return false;
+}
+
 cx cas_pcart(cx x, cx y, int t)
 {
     int X = 23, Y = 24;
@@ -3291,7 +3551,8 @@ cx cas_pcart(cx x, cx y, int t)
         int K = 10;
         /* write x and y as polynomials in cos t / sin t of degree 1 */
         cx xk = cas_expand(cas_subst(x, t, c_sym(t))), yk = cas_expand(cas_subst(y, t, c_sym(t)));
-        cx px = 0, py = 0;
+        cx px = 0, py = 0, pcart_a[2] = { 0, 0 }, pcart_b[2] = { 0, 0 };
+        bool pcart_sc = false;
         for(int which = 0; which < 2 && !(px && py); which++) {
             cx tx = which ? sn : cs, ty = which ? cs : sn;
             /* replace the trig function by K and read off a + bK */
@@ -3300,14 +3561,42 @@ cx cas_pcart(cx x, cx y, int t)
             if(cas_poly(gx, K, cx_, 1) != 1 || cas_poly(gy, K, cy, 1) != 1) continue;
             px = cas_simplify(c_div(c_sub(c_sym(X), cx_[0]), cx_[1]));
             py = cas_simplify(c_div(c_sub(c_sym(Y), cy[0]), cy[1]));
+            pcart_a[0] = cx_[0]; pcart_a[1] = cy[0]; pcart_b[0] = cx_[1]; pcart_b[1] = cy[1]; pcart_sc = which;
             cas_work(which ? "sin t=" : "cos t=", px);
             cas_work(which ? "cos t=" : "sin t=", py);
         }
         if(!px) { cas_pcart_why = "Tried sin\xe5\xc2+cos\xe5\xc2=1; x and y must be a+b cos t and c+d sin t"; return 0; }
+        /* V110MATHS1: one radius: a circle, in its own form ((x+6)\xe5\xc2+(y-1)\xe5\xc2=25, AQA practice set 2 Paper 1 Q11a:
+           "By finding the Cartesian equation, prove that C is a circle") */
+        cx r2 = cas_simplify(c_powi(pcart_b[0], 2));
+        if(!cas_error && c_free_of(r2, t) && !c_is(r2, 1) && c_is(cas_simplify(c_sub(r2, c_powi(pcart_b[1], 2))), 0)) {
+            cx u = c_sub(c_sym(X), pcart_a[0]), v = c_sub(c_sym(Y), pcart_a[1]), eq = c_rel(R_EQ, c_add(c_powi(u, 2), c_powi(v, 2)), r2);
+            cas_work_text("So", "\x06" "0 = \x06" "1, \x06" "2 = \x06" "3", (cx[]){ u, c_mul(pcart_b[0], pcart_sc ? sn : cs), v, c_mul(pcart_b[1], pcart_sc ? cs : sn) }, 4);
+            cas_work_text("Square and add:", "\x06" "0(sin\xe5\xc2t+cos\xe5\xc2t) = \x06" "0", &r2, 1);
+            cas_work_text("", "A circle: centre (\x06" "0, \x06" "1), radius \x06" "2", (cx[]){ pcart_a[0], pcart_a[1], cas_simplify(c_sqrt(r2)) }, 3);
+            return eq;
+        }
         cas_work("Use sin\xe5\xc2t+cos\xe5\xc2t=1", 0);
         return c_rel(R_EQ, c_add(c_powi(px, 2), c_powi(py, 2)), ONE);
     }
     cas_pcart_why = NULL;
+    if(exp_of(x, t) && exp_of(y, t)) {
+        /* V110MATHS1: x = p + b k^-t, y = q + d k^t (AQA 7357/1 Jun18 Q5b: x = 4*2^-t + 3, y = 3*2^t - 5, "in the form
+           xy + ax + by = c"): (x-p)(y-q) has no t left */
+        cx ex = cas_expand(x), ey = cas_expand(y), p = ZERO, q = ZERO;
+        for(int i = 0; i < nterms(ex); i++) if(c_free_of(term(ex, i), t)) p = c_add(p, term(ex, i));
+        for(int i = 0; i < nterms(ey); i++) if(c_free_of(term(ey, i), t)) q = c_add(q, term(ey, i));
+        cx u = cas_simplify(c_sub(ex, p)), v = cas_simplify(c_sub(ey, q)), k = cas_simplify(cas_expand(c_mul(u, v)));
+        if(!cas_error && c_free_of(k, t)) {
+            cx l = c_sub(c_sym(X), p), r = c_sub(c_sym(Y), q);
+            cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ l, u }, 2);
+            cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ r, v }, 2);
+            cas_work_text("Multiply:", "(\x06" "0)(\x06" "1) = \x06" "2", (cx[]){ l, r, k }, 3);
+            cx w = cas_expand(c_mul(l, r)), w0 = cas_simplify(cas_subst(cas_subst(w, X, ZERO), Y, ZERO));
+            return c_rel(R_EQ, cas_simplify(c_sub(w, w0)), cas_simplify(c_sub(k, w0)));
+        }
+        cas_error = 0;
+    }
     {   /* UX7: x = a + b t^m, y = c + d t^n: (x-a)/b = t^m, (y-c)/d = t^n, so ((x-a)/b)^n = ((y-c)/d)^m
            (x = 2 + t^3, y = t^2 - 1: (x-2)^2 = (y+1)^3, AQA 7357/2 SQP Q3b). A linear one is made t's subject below. */
         cx px[13], py[13];

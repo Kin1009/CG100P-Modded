@@ -772,6 +772,16 @@ static int inner_up(int up) { return up > 0 ? up - 1 : up; }
 
 typedef struct { int barw, t_num, t_bar, t_den, down, aw, bw, up, bx; } fracgeom_t;
 bool m2_small_mid;
+bool m2_small_line;             /* V110MATHS1: a Working line (calc.c): a fraction inside another is level with its own row's text */
+static bool inside_power(expr_t const *e)
+{
+    for(expr_t const *p = e; p && p->parent; p = p->parent)
+        for(int i = 0; i < p->parent->n; i++) {
+            item_t const *it = &p->parent->it[i];
+            if(it->kind == IT_POW && (it->a == p || it->b == p)) return true;
+        }
+    return false;
+}
 
 /* A fraction in the small font (an exponent), measured with 8^(2/3): the
    numerator line at the top T, a 2-row bar at T+17, the denominator line
@@ -793,7 +803,9 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
         g.t_den = g.t_bar + 5 + inner_up(bu);
         /* NOV0FIX1: a CG+ setup field drawn wholly small: the bar at the middle of the line's text
            (3-3/2 ln(x) no longer reads as 3/(3-2 ln(x))); an exponent's fraction as measured */
-        g.up = m2_small_mid && num->parent && !num->parent->parent && num->parent->small ? g.t_bar - 8 : AXIS_SMALL;
+        g.up = m2_small_mid && num->parent && !num->parent->parent && num->parent->small ? g.t_bar - 8
+             : !m2_small_line || !num->parent || inside_power(num->parent) ? AXIS_SMALL
+             : num->parent->parent ? g.t_bar - 8 : g.t_bar + 5;         /* (calc.c draws a line's own fractions 13 rows lower) */
         g.bx = 0;
     }
     else {
