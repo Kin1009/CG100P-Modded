@@ -449,8 +449,8 @@ m = re.findall(r'^PAUSE 10500 wakes (\d+) frames (\d+) rects (\d+) rectpx (\d+)'
 case('time: a change (3 -> 2) sends only the icon\'s box: no frame, one rect of 13 x 19', m and m[-1][1:] == ('0', '1', '247'), m)
 out, _ = sim('PAUSE=10500', 'os', {'SIM_BATT': '3,2'})
 case('time: ... and the screen shows 2 after it', box(out) == icon_rgb(1))
-_, err = sim('PAUSE=15000 SHIFT AC ON PAUSE=100', 'os', {'SIM_BATT': '3,2,1'})
-case('time: after ON a reading at once (start, 10 s, ON)', events(err, 'BATT 2')[:1] == [10000] and
+_, err = sim('PAUSE=15000 SHIFT AC ON PAUSE=1500', 'os', {'SIM_BATT': '3,2,1'})
+case('time: after ON a reading once the keys are quiet for a second (start, 10 s, ON; V200SNAP)', events(err, 'BATT 2')[:1] == [10000] and
      len(re.findall(r'^BATT 1 at', err, re.M)) == 1, re.findall(r'^BATT.*', err, re.M))
 
 # --- warn ----------------------------------------------------------------------------------------
@@ -463,7 +463,7 @@ case('warn: once: 17 read again at 20, 30, 40 s: no second warning', len(events(
      events(err, 'HOLD 3000'))
 _, err = sim('PAUSE=10500', 'os', {'SIM_BATT': '3,17'}, vanilla=True)
 case('warn: Casio only (extras off): none, as on the OS', 'HOLD' not in err and 'Low Batteries' not in err)
-_, err = sim('PAUSE=10500 SHIFT AC ON PAUSE=100', 'os', {'SIM_BATT': '3,17'})
+_, err = sim('PAUSE=10500 SHIFT AC ON PAUSE=1500', 'os', {'SIM_BATT': '3,17'})
 case('warn: after ON (the OS resets its state at the off), once more', len(events(err, 'HOLD 3000')) == 2,
      events(err, 'HOLD 3000'))
 a, _ = sim('1 PLUS 2 PAUSE=10500', 'calc', {'SIM_BATT': '3,17'})
@@ -490,10 +490,10 @@ case('dead: ... the save first', saved > 0, saved)
 _, err = sim('PAUSE=10500', 'os', {'SIM_BATT': '3,18'}, vanilla=True)
 case('dead: Casio only: off at once, no warning (as the OS\'s key loop)',
      events(err, 'POWER OFF (batteries)') == [10000] and 'HOLD' not in err, re.findall(r'^(?:POWER|HOLD).*', err, re.M))
-_, err = sim('PAUSE=10500 ON PAUSE=100 ON', 'os', {'SIM_BATT': '3,18'}, vanilla=True)
+_, err = sim('PAUSE=10500 ON PAUSE=1500 ON PAUSE=1500', 'os', {'SIM_BATT': '3,18'}, vanilla=True)
 case('dead: ON while still dead: off again, each time', len(events(err, 'POWER OFF (batteries)')) == 3,
      re.findall(r'^POWER.*', err, re.M))
-_, err = sim('PAUSE=10500 ON PAUSE=100', 'os', {'SIM_BATT': '3,18,3'}, vanilla=True)
+_, err = sim('PAUSE=10500 ON PAUSE=1500', 'os', {'SIM_BATT': '3,18,3'}, vanilla=True)
 case('dead: new batteries: ON and it stays on', len(events(err, 'POWER OFF (batteries)')) == 1 and
      events(err, 'POWER ON') == [10000], re.findall(r'^POWER.*', err, re.M))
 _, err = sim('PAUSE=10500 ON', 'os', {'SIM_BATT': '3,17'}, vanilla=True)
@@ -554,7 +554,7 @@ case('src: keywait.c: the idle steps read the battery, and the dead off is Power
      'batt_step();' in kw and 'batt_next()' in kw and 'cg_power_off_with(os_power_off_message())' in kw
      and 'power_off_quiet = own || off_quiet;' in kw and 'batt_after_on();' in kw)     # BOOT2: the message via os_power_off_message(); BOOT3: never with the extras (V1PWR: unless Power-off Effect Casio)
 case('src: theme.c: every frame and every rect sent puts the icon in',
-     th.count('batt_frame();') >= 2 and th.index('batt_frame();') < th.index('if(!theme_cur) { __real_dupdate(); return; }'))
+     th.count('batt_frame();') >= 2 and all('batt_frame();' in th[th.index(f):th.index(f) + 400] for f in ('void __wrap_dupdate(void)\n{', 'bool theme_make_ready(void)\n{')))
 case('src: main.c reads the level before the first screen', mn.index('batt_start();') < mn.index('home_run()'))
 
 print('bat2test: passed %d of %d' % (passed, total))

@@ -14,10 +14,12 @@
 #include "theme.h"
 #include "advanced.h"
 #include "oshook.h"
+#include "save.h"
 #include "cas.h"
 #include "elog.h"
 #include <stddef.h>
 #include <string.h>
+#include <stdlib.h>
 #ifdef M2_HOST
 #include <stdlib.h>
 #include <stdio.h>
@@ -249,7 +251,9 @@ static uint32_t checksum(cfg_t const *c)
    CG100+'s exit; the simulator at the end of its keys), so a toggle's row is drawn again at once.
    Each write of CG100P.CFG took about 0.2 s before the row came back (cgemu, OS 02.20), Start in
    CG100+ 1 s (its two files too: settings_files_later). */
-static bool cfg_dirty, files_dirty;
+static bool cfg_dirty, files_dirty, hook_due;
+/* V200SNAP: a piece at a time, a second copy first (save.c) */
+static savefile_t cfg_file = { .name = "CG100P.CFG", .copy = "CG100P.CF2", .exact = true };
 void calc_save_settings(void)
 {
     cfg_dirty = true;
@@ -260,6 +264,9 @@ void settings_files_later(void)
 {
     cfg_dirty = files_dirty = true;
 }
+
+/* V200SNAP: only the files, only if they differ: at the start */
+void settings_files_check(void) { files_dirty = true; }
 
 /* V200COUNTRY: the OS writes its language and country (all of its Main Memory) to flash only while its off message
    shows (02.20 0x803080A4, called by PowerOff(1)'s 0x8030753E alone). CG100+'s offs are PowerOff(0): a language or
@@ -272,7 +279,7 @@ void os_save_due(void)
 
 bool settings_unsaved(void)
 {
-    return cfg_dirty || files_dirty;
+    return cfg_dirty || files_dirty || hook_due || save_busy(&cfg_file) || oshook_busy();
 }
 
 static void cfg_write(void)
@@ -288,16 +295,30 @@ static void cfg_write(void)
     c.gridspace = set_gridspace;
     memcpy(c.v, set_v, SI_COUNT);
     c.sum = checksum(&c);
-    /* the OS call needs the USB link closed (lib/linkplan.h) */
-    cg_remote_hold();
-    file_write("CG100P.CFG", &c, sizeof c);
-    cg_remote_release();
+    uint8_t *p = malloc(SAVE_CAP(sizeof c));
+    if(!p) return;
+    memcpy(p, &c, sizeof c);
+    save_begin(&cfg_file, p, sizeof c);
 }
 
+/* One piece: one storage call at most. True while there is more */
+bool settings_flush_step(void)
+{
+    if(save_busy(&cfg_file)) save_step(&cfg_file);
+    else if(cfg_dirty) { cfg_dirty = false; cfg_write(); }
+    else if(files_dirty) { files_dirty = false; hook_due = true; settings_start_sync(); }
+    else if(hook_due) { hook_due = false; oshook_begin(); }
+    else return oshook_step();
+    return true;
+}
+
+/* all of it now (CG100+ is left) */
 void settings_flush(void)
 {
-    if(cfg_dirty) { cfg_dirty = false; cfg_write(); }
-    if(files_dirty) { files_dirty = false; settings_start_sync(); oshook_sync(); }
+    if(!settings_unsaved()) return;
+    cg_remote_hold();           /* the OS calls need the USB link closed (lib/linkplan.h): once for all */
+    while(settings_flush_step()) {}
+    cg_remote_release();
 }
 
 /* BOOT1: "Start in CG100+" (System > Power Properties). The loader (cu-loader)
@@ -365,6 +386,12 @@ uint8_t settings_default_lower = 1;    /* EZ3: Lowercase Letters On for a fresh 
 static bool index_form_on(void) { return os_extras && set_v[SI_ANSFORM] == 1; }
 
 bool settings_fresh;
+/* V200SNAP: whole, by its sum */
+static bool cfg_whole(cfg_t const *c, int got)
+{
+    return got == (int)sizeof(cfg_t) && c->magic == CFG_MAGIC && c->version == CFG_VERSION && c->sum == checksum(c);
+}
+
 void calc_load_settings(void)
 {
     cas_index_on = index_form_on;
@@ -375,6 +402,15 @@ void calc_load_settings(void)
     push();
     union { cfg0_t old; cfg_t c; } u;
     int got = file_read("CG100P.CFG", &u, sizeof u);
+    if(!cfg_whole(&u.c, got) && !(got >= 4 && u.old.magic == CFG0_MAGIC)) {
+        /* V200SNAP: the power went while it was written: its second copy is whole */
+        cfg_t c2;
+        if(cfg_whole(&c2, file_read(cfg_file.copy, &c2, sizeof c2))) {
+            u.c = c2;
+            got = sizeof c2;
+            cfg_file.torn = cfg_dirty = true;
+        }
+    }
     settings_fresh = got < 0;
     if(got < 0) os_full_screen = settings_default_full;
     if(got == (int)sizeof(cfg0_t) && u.old.magic == CFG0_MAGIC) {

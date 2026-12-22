@@ -4,6 +4,7 @@
 #include "owner.h"
 #include "os.h"
 #include "osfont.h"
+#include "offfx.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -47,6 +48,9 @@ void owner_write(char const *name, char const *org)
     if(cg_user_write(name, org) && from_old) { from_old = false; file_delete(OLD_FILE); }
 }
 #endif
+
+/* V200SNAP: written: the power-off's picture is made again (offfx.c) */
+void owner_changed(void) { off_prep_drop(); }
 
 boot_owner_t *owner_picture(bool keep)
 {

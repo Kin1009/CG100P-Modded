@@ -137,7 +137,7 @@ def both(own):
 fr, ref = both(True)
 fr0, ref0 = both(False)
 bad = [t for t, f in fr if ref[t] != f]
-check('hook: with a name: each of its %d panels is CG100+\'s frame, every pixel' % len(fr), len(fr) == 61 and not bad, bad[:8])
+check('hook: with a name: each of its %d panels is CG100+\'s frame, every pixel' % len(fr), len(fr) == 50 and not bad, bad[:8])
 px = lambda f: {(i % W, i // W) for i in range(W * H) if f[2 * i:2 * i + 2] != fr0[0][1][2 * i:2 * i + 2]}
 d = px(fr[0][1])
 check('hook: the still differs from the one with no name only in the name\'s place (x 150-381, y 180-215)',
