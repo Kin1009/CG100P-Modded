@@ -91,7 +91,8 @@ in the build minute in the header and the two checksum bytes that cover it.
 Last full run (main merged up to open2): every suite in `tests/run.sh` ALL AT BASELINE, calculator build 0 errors, and
 the identical-ELF check above repeated there. In the first full run v1pwrtest hit its own 900 s limit with the other
 lanes running (46 of 46 alone and in the later runs). v110python landed on main during the last run: after merging it
-the calculator build and FINAL_SUITES were run again, not the whole of run.sh.
+the calculator build and v110colourtest, simtest, calctest, puttest, gint1test, onbtest,
+v103powertest, v101pythontest, v1giactest, v101tlbtest and v1hwtest (all at baseline) were run again, not the whole of run.sh.
 
 ## 7. Branches and files
 
