@@ -81,7 +81,7 @@ static sci_field_t const react_f[] = {
     { 'q', "Moles of product", "n(product)", SU_MOL, SF_POS | SF_STEP },
     { 'S', "Mr of product", "Mr(product)", NULL, SF_POS | SF_MR },
     { 't', "Theoretical mass", "theoretical mass", SU_MASS, SF_POS | SF_STEP },
-    { 'Y', "Percentage yield", "% yield", SU_PC, SF_PCT | SF_SOFT, .def = 100, .ph = "(empty: find, or 100)" },
+    { 'Y', "Percentage yield", "% yield", SU_PC, SF_PCT | SF_SOFT, .def = 100, .ph = "(find, or 100)" },
     { 'r', "Mass of product", "actual mass", SU_MASS, SF_POS },
     { 'U', "Volume of product", "V(product)", SU_VOLCM, SF_POS },
     { 'E', "Density of product", "density(product)", SU_DENS, SF_POS },
@@ -145,9 +145,9 @@ static sci_field_t const atom_f[] = {
     { 'p', "Product in equation", "p", NULL, RATIO, .def = 1 },
     { 'A', "Mr of reactant 1", "Mr" "1", NULL, SF_POS | SF_MR },
     { 'a', "1 in equation", "a", NULL, RATIO, .def = 1 },
-    { 'B', "Mr of reactant 2", "Mr" "2", NULL, SF_GE0 | SF_MR | SF_SOFT, .ph = "(empty: none)" },
+    { 'B', "Mr of reactant 2", "Mr" "2", NULL, SF_GE0 | SF_MR | SF_SOFT, .ph = "(none)" },
     { 'b', "2 in equation", "b", NULL, RATIO, .def = 1 },
-    { 'C', "Mr of reactant 3", "Mr" "3", NULL, SF_GE0 | SF_MR | SF_SOFT, .ph = "(empty: none)" },
+    { 'C', "Mr of reactant 3", "Mr" "3", NULL, SF_GE0 | SF_MR | SF_SOFT, .ph = "(none)" },
     { 'c', "3 in equation", "c", NULL, RATIO, .def = 1 },
     { 'E', "Atom economy", "% atom economy", SU_PC, SF_PCT },
 };
@@ -182,7 +182,7 @@ static sci_field_t const titr_f[] = {
     { 'c', "Conc. in burette", "c", SU_CONC, SF_POS },
     { 'T', "Titre", "V", SU_VOL, SF_POS },
     { 'n', "Moles from burette", "n", SU_MOL, SF_POS | SF_STEP },
-    { 'X', "Equations", NULL, NULL, 0, .opts = "One|Two (eg through I\xe5\xd2)" },
+    { 'X', "Equations", NULL, NULL, 0, .opts = "One|Two (through I\xe5\xd2)" },
     { 'a', "Burette in equation", "burette", NULL, RATIO, .def = 1 },
     { 'b', "Sample in equation", "sample", NULL, RATIO, .def = 1, .when = 'X', .on = 1 },
     { 'd', "Link (I\xe5\xd2) in it", "link", NULL, RATIO, .def = 1, .when = 'X', .on = 2 },
@@ -680,12 +680,12 @@ static sci_field_t const bh_f[] = {
     { 'F', S_DELTA "H of formation", S_DELTA "fH", SU_KJMOL, 0 },
     { 'A', "Atomisation of metal", S_DELTA "atH(M)", SU_KJMOL, 0 },
     { 'I', "1st ionisation energy", "IE1", SU_KJMOL, 0 },
-    { 'J', "2nd ionisation energy", "IE2", SU_KJMOL, SF_SOFT, .ph = "(empty: none)" },
-    { 'K', "3rd ionisation energy", "IE3", SU_KJMOL, SF_SOFT, .ph = "(empty: none)" },
+    { 'J', "2nd ionisation energy", "IE2", SU_KJMOL, SF_SOFT, .ph = "(none)" },
+    { 'K', "3rd ionisation energy", "IE3", SU_KJMOL, SF_SOFT, .ph = "(none)" },
     { 'm', "Metal ions in formula", "metal ions", NULL, RATIO, .def = 1 },
     { 'B', "Atomisation non-metal", S_DELTA "atH(X)", SU_KJMOL, 0 },
     { 'E', "1st electron affinity", "EA1", SU_KJMOL, 0 },
-    { 'G', "2nd electron affinity", "EA2", SU_KJMOL, SF_SOFT, .ph = "(empty: none)" },
+    { 'G', "2nd electron affinity", "EA2", SU_KJMOL, SF_SOFT, .ph = "(none)" },
     { 'x', "Non-metal ions in it", "X ions", NULL, RATIO, .def = 1 },
     { 'T', "Lattice enthalpy of", NULL, NULL, 0, .opts = "formation (-)|dissociation (+)" },
     { 'L', "Lattice enthalpy", S_DELTA "latH", SU_KJMOL, 0 },
@@ -728,7 +728,7 @@ static bool gibbs(void)
 }
 
 static sci_grid_t const gt_g = { 9, 4, { "Side", "Number", S_DELTA "fH kJ", "S  J K" S_1 }, "sxnn", .sides = "Reactant|Product" };
-static sci_field_t const gt_f[] = { { 'H', "or " S_DELTA "H of reaction", S_DELTA "H", SU_KJMOL, 0, .ph = "(if there is no \xe5\x43""fH)" },
+static sci_field_t const gt_f[] = { { 'H', "or " S_DELTA "H of reaction", S_DELTA "H", SU_KJMOL, 0, .ph = "(no \xe5\x43" "fH)" },
     { 'T', "Temperature", "T", SU_TEMP, SF_POS, .ph = "(empty: only \xe5\x43H, \xe5\x43S)" } };
 static bool gibbs_table(void)
 {
@@ -1041,7 +1041,7 @@ static bool gradient(void)
 //--- Equilibria (3.1.6, 3.1.10) ---------------------------------------------------------------------------------
 
 static char const *const eq_names[] = { "A (reactant)", "B (reactant)", "C (product)", "D (product)", "E (product)" };
-static sci_grid_t const eq_g = { 5, 3, { "In equation", "At start", "At equil." }, "xnn", eq_names };
+static sci_grid_t const eq_g = { 5, 3, { "Number", "At start", "At equil." }, "xnn", eq_names };
 static sci_field_t const kc_f[] = {
     { 'X', "The table is in", NULL, NULL, 0, .opts = "mol|mol dm" S_3 },
     { 'V', "Volume", "V", SU_VOL, SF_POS, 1, .when = 'X', .on = 1 },
@@ -1486,13 +1486,13 @@ static sci_field_t const buf_f[] = {
     { 'w', "Volume of salt", "V(salt)", SU_VOL, SF_POS },
     { 'm', "Mass of salt", "m(salt)", SU_MASS, SF_POS },
     { 'M', "Mr of salt", "Mr(salt)", NULL, SF_POS | SF_MR },
-    { 's', "Moles of salt", "n(salt)", SU_MOL, SF_GE0 | SF_STEP | SF_SOFT, .ph = "(empty: none, or find)" },
+    { 's', "Moles of salt", "n(salt)", SU_MOL, SF_GE0 | SF_STEP | SF_SOFT, .ph = "(none)" },
     { 'c', "Conc. of alkali added", "c(OH\xe5\xcc)", SU_CONC, SF_POS },
     { 'u', "Its volume", "V(OH\xe5\xcc)", SU_VOL, SF_POS },
     { 'g', "Mass of alkali added", "m(alkali)", SU_MASS, SF_POS },
     { 'A', "Mr of alkali", "Mr(alkali)", NULL, SF_POS | SF_MR },
-    { 'O', "Moles OH\xe5\xcc added", "n(OH\xe5\xcc)", SU_MOL, SF_GE0 | SF_STEP | SF_SOFT, .ph = "(empty: none)" },
-    { 'h', "Moles H\xe5\xcb added", "n(H\xe5\xcb)", SU_MOL, SF_GE0 | SF_SOFT, .ph = "(empty: none)" },
+    { 'O', "Moles OH\xe5\xcc added", "n(OH\xe5\xcc)", SU_MOL, SF_GE0 | SF_STEP | SF_SOFT, .ph = "(none)" },
+    { 'h', "Moles H\xe5\xcb added", "n(H\xe5\xcb)", SU_MOL, SF_GE0 | SF_SOFT, .ph = "(none)" },
     { 'x', "HA in the buffer", "HA", SU_MOL, SF_POS | SF_HIDE },
     { 'y', "A\xe5\xcc in the buffer", "A\xe5\xcc", SU_MOL, SF_POS | SF_HIDE },
     { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP },
@@ -1703,12 +1703,12 @@ static bool precise(void)
 }
 
 static char const *const ir_p[] = { "#Bond\tWavenumber / cm" S_1, "N-H (amines)\t3300-3500", "O-H (alcohols)\t3230-3550", "C-H\t2850-3300",
-    "O-H (acids)\t2500-3000", "C\xe6\xb4N\t2220-2260", "C=O\t1680-1750", "C=C\t1620-1680", "C-O\t1000-1300", "C-C\t750-1100", 0 };
+    "O-H (acids)\t2500-3000", "C\xe6\xb2N\t2220-2260", "C=O\t1680-1750", "C=C\t1620-1680", "C-O\t1000-1300", "C-C\t750-1100", 0 };
 static char const *const h1_p[] = { "#Type of proton\t\xe6\x43 / ppm", "ROH\t0.5-5.0", "RCH\xe5\xd3\t0.7-1.2", "RNH\xe5\xd2\t1.0-4.5", "R\xe5\xd2" "CH\xe5\xd2\t1.2-1.4", "R\xe5\xd3" "CH\t1.4-1.6",
     "R-CO-CH (next to C=O)\t2.1-2.6", "R-O-CH (alcohol, ether)\t3.1-3.9", "RCH\xe5\xd2" "Cl or Br\t3.1-4.2", "R-COO-CH (ester)\t3.7-4.1", "RCH=CH (alkene)\t4.5-6.0",
     "RCHO (aldehyde)\t9.0-10.0", "RCOOH (acid)\t10.0-12.0", 0 };
 static char const *const c13_p[] = { "#Type of carbon\t\xe6\x43 / ppm", "C-C\t5-40", "R-C-Cl or Br\t10-70", "R-CO-C (next to C=O)\t20-50", "R-C-N\t25-60", "C-O (alcohol, ether, ester)\t50-90",
-    "C=C\t90-150", "R-C\xe6\xb4N\t110-125", "Benzene ring\t110-160", "R-CO- (ester or acid)\t160-185", "R-CO- (aldehyde, ketone)\t190-220", 0 };
+    "C=C\t90-150", "R-C\xe6\xb2N\t110-125", "Benzene ring\t110-160", "R-CO- (ester or acid)\t160-185", "R-CO- (aldehyde, ketone)\t190-220", 0 };
 
 static sci_field_t const no_f[1];
 
@@ -1769,9 +1769,9 @@ static sci_form_t const kinet[] = {
 };
 static sci_form_t const equil[] = {
     SCI_FORM("Kc", "kc equilibrium constant concentration equilibrium amount moles mixture units", kc_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 0,
-        .note = "In equation: the number in front; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|Leave out water or a solid that is not in Kc."),
+        .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|Leave out water or a solid that is not in Kc."),
     SCI_FORM("Kp", "kp equilibrium constant partial pressure mole fraction total pressure gas units", kp_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 1,
-        .note = "In equation: the number in front; empty is 1.|Start and one equilibrium amount: the others are found.|p=mole fraction" S_X "total pressure."),
+        .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|p=mole fraction" S_X "total pressure."),
     SCI_FORM("K of Another Equation", "kc kp equilibrium constant reverse reversed halved equation new", krel_f, NULL, .calc = k_related, .note = "Halved equation: 0.5.|Its unit: kPa\xe5\xcc\xe5\xc2 is kPa to the power -2."),
 };
 static sci_form_t const acids[] = {
@@ -1793,8 +1793,8 @@ static sci_form_t const analys[] = {
     SCI_FORM("Colour: " S_DELTA "E=hf", "colour light absorbed wavelength frequency energy planck transition d electron excited visible", colour_f, colour_e),
     SCI_FORM("Rf Value", "rf chromatography tlc retention solvent front spot", rf_f, rf_e, .calc = rf),
     { .name = "Infrared Table", .keys = "infrared ir spectrum spectroscopy wavenumber absorption bond data", .page = ir_p },
-    { .name = "\xe5\xc1H NMR Table", .keys = "nmr proton hydrogen chemical shift spectrum data ppm", .page = h1_p },
-    { .name = "\xe5\xc1\xe5\xc3" "C NMR Table", .keys = "nmr carbon 13c chemical shift spectrum data ppm", .page = c13_p },
+    { .name = "Proton NMR Table", .keys = "nmr proton hydrogen chemical shift spectrum data ppm", .page = h1_p },
+    { .name = "Carbon-13 NMR Table", .keys = "nmr carbon 13c chemical shift spectrum data ppm", .page = c13_p },
 };
 static sci_group_t const groups[] = {
     SCI_GROUP("Amount of Substance", amount), SCI_GROUP("Atomic Structure", atomic), SCI_GROUP("Energetics", energ), SCI_GROUP("Kinetics", kinet),

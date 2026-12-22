@@ -270,7 +270,7 @@ void sci_ans(char const *name, double v, char const *unit, int sf)
     sci_ans_text(name, t);
     snprintf(ans[i].unit, sizeof ans[0].unit, "%s", unit ? unit : "");
     num_text(v, -8, ans[i].raw, sizeof ans[0].raw);
-    if(!strcmp(ans[i].raw, t)) ans[i].raw[0] = 0;
+    if(!strcmp(ans[i].raw, t) || (!strstr(t, S_X) && strtod(t, NULL) == strtod(ans[i].raw, NULL))) ans[i].raw[0] = 0;
 }
 
 //--- Equations ------------------------------------------------------------------------------------
@@ -788,6 +788,12 @@ static int grid_rows(void)
     for(int r = 0; r < F->grid->rows; r++) if(row_filled(r)) n = r + 1;
     return n < F->grid->rows ? n + 1 : n;
 }
+static bool numbers(void)                       /* it has numbers to round (Balance an Equation has none) */
+{
+    if(F->grid && strchr(F->grid->kind, 'n')) return true;
+    for(int i = 0; i < F->nf; i++) if(F->f[i].sym && !(F->f[i].flags & SF_MR)) return true;
+    return false;
+}
 static void items(void)
 {
     nit = 0;
@@ -796,7 +802,7 @@ static void items(void)
         for(int r = 0; r < grid_rows(); r++) { it[nit].t = I_GRID; it[nit++].i = (uint8_t)r; }
     }
     for(int i = 0; i < F->nf; i++) if(shown(i)) { it[nit].t = I_FIELD; it[nit++].i = (uint8_t)i; }
-    it[nit++].t = I_ACC;
+    if(numbers()) it[nit++].t = I_ACC;
     it[nit++].t = I_EXEC;
     if(line >= nit) line = nit - 1;
     if(F->grid && line < 1) line = 1;
@@ -883,7 +889,7 @@ static void cell_text(int r, int c, char *t, int size)
 }
 static int col_x(int c)
 {
-    int x0 = F->grid->names ? 104 : 0;
+    int x0 = F->grid->names ? 118 : 0;
     return x0 + (list_end(true) - x0) * c / F->grid->cols;
 }
 
@@ -908,8 +914,9 @@ static void draw_form(void)
     label_w = 0;
     for(int k = 0; k < nit; k++) if(it[k].t == I_FIELD) {
         int w = os_text_width(OSF_MENU, F->f[it[k].i].name);
-        if(w > label_w && w <= 190) label_w = w;
+        if(w > label_w && w <= 166) label_w = w;
     }
+    if(label_w < 80) label_w = 80;
     int ex = -1, ex1 = 0, ey = 0;
     for(int k = 0; k < nit; k++) {
         int y = VALUE_Y + 24 * k - off + (k > line ? extra : 0), h = k == line ? 24 + extra : 24, i = it[k].i;
@@ -968,9 +975,9 @@ static void draw_form(void)
         if(on && editing()) { ex = x; ex1 = u[0] && !mr[0] ? ux - 6 : at_right(377); ey = y; if(!mr[0]) eq_put(ux, ly + 3, OSF_MENU, fg, u); continue; }
         eq_put(ux, ly + 3, OSF_MENU, fg, u);
         if(lit) pencil(y);
-        if(isnan(S->v[i])) { if(f->ph) eq_put(x, y + 3, OSF_MENU, lit ? fg : GREY, f->ph); continue; }
+        if(isnan(S->v[i])) { if(f->ph && x + os_text_width(OSF_MENU, f->ph) < ux - 6) eq_put(x, y + 3, OSF_MENU, lit ? fg : GREY, f->ph); continue; }
         if(mr[0]) sci_pretty(S->txt[i], t, sizeof t); else { typed_text(S->txt[i], t, sizeof t); neg(t); }
-        text_fit(x, y, (lit && many ? ux - 18 : ux - 4) - x, fg, t);
+        text_fit(x, y, (lit && many ? ux - 21 : ux - 6) - x, fg, t);
     }
     if(ex >= 0) draw_edit(ex, ex1, ey, 24 + extra);
     if(typing_f && fp && isalpha((unsigned char)fs[fp - 1])) status_hint("[\xe6\x92][\xe6\x93]: Co or CO");
@@ -1141,7 +1148,14 @@ static bool read_page(char const *title, char const *const *page, char const *no
             int y = VALUE_Y + 22 * r;
             char const *s = note ? lines[top + r] : page[top + r];
             if(note) { if(s[0] == '-') eq_bar(6, y + 9, 8, y + 11, EQ_BLUE); eq_put(14, y + 2, OSF_MENU, OS_BLACK, s + 1); continue; }
-            if(s[0] == '#') { eq_put(6, y + 2, OSF_MENU, EQ_BLUE, s + 1); eq_bar(0, y + 21, list_end(true), y + 21, GREY); continue; }
+            if(s[0] == '#') {
+                char const *tb1 = strchr(s, '\t');
+                char hd[60];
+                snprintf(hd, sizeof hd, "%s", s + 1);
+                if(tb1) hd[tb1 - s - 1] = 0;
+                eq_put(6, y + 2, OSF_MENU, EQ_BLUE, hd);
+                if(tb1) eq_put(at_right(376) - os_text_width(OSF_MENU, tb1 + 1), y + 2, OSF_MENU, EQ_BLUE, tb1 + 1);
+                eq_bar(0, y + 21, list_end(true), y + 21, GREY); continue; }
             char const *tab = strchr(s, '\t');
             char a[64];
             int l = tab ? (int)(tab - s) : (int)strlen(s);
@@ -1172,7 +1186,7 @@ static bool read_page(char const *title, char const *const *page, char const *no
 //--- Graphs ---------------------------------------------------------------------------------------------
 
 static double gx0, gx1, gy0, gy1;
-#define GX0 40
+#define GX0 62
 #define GY1 196                             /* the axes' corner, on the screen */
 static int px_x(double x) { return GX0 + (int)lround((x - gx0) / (gx1 - gx0) * (at_right(376) - GX0)); }
 static int px_y(double y) { return at_bottom(GY1) - (int)lround((y - gy0) / (gy1 - gy0) * (at_bottom(GY1) - 34)); }
@@ -1191,6 +1205,8 @@ void sci_axes(double x0, double x1, double y0, double y1, char const *xn, char c
     eq_put(4, 46, OSF_MENU, EQ_BLUE, yn);
     t = sci_n(x1, 0);
     eq_put(r - os_text_width(OSF_MENU, t), b + 4, OSF_MENU, OS_BLACK, t);
+    t = sci_n(x0, 0);
+    eq_put(GX0, b + 4, OSF_MENU, OS_BLACK, t);
     eq_put((GX0 + r - os_text_width(OSF_MENU, xn)) / 2, b + 4, OSF_MENU, EQ_BLUE, xn);
 }
 void sci_plot(double x0, double y0, double x1, double y1, uint16_t c)
@@ -1208,8 +1224,20 @@ void sci_note_at(double x, double y, char const *s) { eq_put(px_x(x) + 6, px_y(y
 //--- Typing -----------------------------------------------------------------------------------------------
 
 /* "1.41*10^(-5)" or "1.41E-5" or "25.0": a literal: its canonical text; false: an expression */
-static bool literal(char const *a, char *t)
+static bool literal(char const *a0, char *t)
 {
+    /* the evaluator's text of it: (2.0*10^(~4)), -(2.0*10^3), ~ and - a minus */
+    char b[40], *a = b;
+    int m = 0;
+    if(strlen(a0) > 38) return false;
+    for(char const *p = a0; *p; p++) b[m++] = *p == '~' ? '-' : *p;
+    b[m] = 0;
+    int sg = *a == '-' && a[1] == '(';
+    if(a[sg] == '(' && b[m - 1] == ')') {
+        int d = 0, i = sg;
+        for(; a[i]; i++) { d += (a[i] == '(') - (a[i] == ')'); if(!d) break; }
+        if(i == m - 1) { b[m - 1] = 0; if(sg) b[1] = '-'; a++; }
+    }
     int n = 0, dots = 0, digits = 0;
     if(*a == '-') t[n++] = *a++;
     while(isdigit((unsigned char)*a) || *a == '.') { dots += *a == '.'; digits += *a != '.'; if(n > 14) return false; t[n++] = *a++; }

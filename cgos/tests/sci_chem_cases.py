@@ -11,7 +11,7 @@ CASES = [
   dict(unit='Mass=5300 mg; Mr=106.0; Volume of solution=0.250 dm3', zero='Mass', miss='Mass=5.30', bad='Mass=-5.30; Mr=106')),
  ('Moles', 'Number of particles=3.01e23; Mr=O2', {'Moles': '0.500 mol', 'Mass': '16.0 g'}, {}),
  ('Reacting Masses, Yield', 'Mass of reactant=10.0; Mr of reactant=CaCO3; Mr of product=CaO; Mass of product=4.20',
-  {'Percentage yield': '74.9 %'}, dict(work=['Theoretical mass'], unit='Mass of reactant=0.0100 kg; Mr of reactant=CaCO3; Mr of product=CaO; Mass of product=4200 mg',
+  {'Percentage yield': '74.9 %'}, dict(work=['5.6'], unit='Mass of reactant=0.0100 kg; Mr of reactant=CaCO3; Mr of product=CaO; Mass of product=4200 mg',
    zero='Mass of reactant', miss='Mass of reactant=10.0', bad='Mass of reactant=10.0; Mr of reactant=CaCO3; Mr of product=CaO; Mass of product=9.00')),      # 10/100.1*56.1=5.604; 4.20/5.604
  ('Limiting Reactant', 'Mass of A=28.0; Mr of A=N2; Mass of B=3.00; Mr of B=H2; B in=3; Product in=2; Mr of product=NH3',
   {'In excess': 'A', 'Mass of product': '17.0 g'}, dict(unit='Mass of A=0.0280 kg; Mr of A=N2; Moles of B=1.50; B in=3; Product in=2; Mr of product=17.0', zero='Mass of A', miss='Mass of A=28.0; Mr of A=N2')),
