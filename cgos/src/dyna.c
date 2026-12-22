@@ -466,6 +466,8 @@ void dyna_load(void)
     memcpy(range, g, sizeof range);
 }
 
+static void dyna_keep(void) { gt_fn_pack(); dyna_pack(); }      /* V110AUDIT: the functions too */
+
 os_next_t dyna_run(void)
 {
     key_wait_release();
@@ -474,7 +476,7 @@ os_next_t dyna_run(void)
     conic_go_home = false;
     if(!conic_open()) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
     gt_dyna_load();
-    vars_app_hook(dyna_pack);
+    vars_app_hook(dyna_keep);
     used = true;
     sel = 0;
     while(!conic_go_home) {

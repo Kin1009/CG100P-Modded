@@ -477,10 +477,10 @@ static bool types_something(int k)
     case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: case K_OK: case K_EXE: case K_BACK:
     case K_HOME: case K_ON: case K_TOOLS: case K_SETTINGS: case K_CATALOG: case K_VARIABLE:
     case K_FORMAT: case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
-    case K_DEL: case K_SHIFT: case K_ALPHA:
+    case K_DEL: case K_UNDO: case K_REDO: case K_SHIFT: case K_ALPHA:
         return false;
     default:
-        return true;
+        return !keypad_types_none(k);
     }
 }
 
@@ -2776,6 +2776,7 @@ static void to_setup(void)
    state; another key that types nothing uses it up */
 static bool modifier(int k)
 {
+    if(keypad_types_none(k)) { keypad_mod_clear(); return true; }       /* V110AUDITUI: SHIFT 0, nothing to paste: the cell stays (cgemu) */
     if(k != K_SHIFT && k != K_ALPHA && (!keypad_mod() || types_something(k))) return false;
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };

@@ -1177,6 +1177,8 @@ static void clip_shot_behind(void)
 
 void keypad_mod_icon(int x, int y)
 {
+    keypad_mod_used(false);
+
     /* KEYS1 (measured): the icon is 23 columns; the 24th of the pictures is the status
        bar's own (Graph&Table's is black there, HOME's and Calculate's are not) */
     bopti_image_t const *img = mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT ? &img_mod_shift
@@ -3065,6 +3067,14 @@ bool keypad_type(cursor_t *c, int k)
 int keypad_mod(void) { return mod; }
 
 /* KEYS1: SHIFT or ALPHA dropped by a key that is not typed (A-LOCK stays) */
+/* V110AUDITUI (cgemu, every form): SHIFT or ALPHA is for one key only. A key that typed nothing with it (an arrow,
+   BACK...) still used it up: it goes when the screen is next drawn, or at the next key (keywait.c) */
+static bool mod_used;
+void keypad_mod_used(bool one) { if(mod_used) keypad_mod_clear(); mod_used = one && (mod == MOD_SHIFT || mod == MOD_ALPHA || mod == MOD_ALOCK_SHIFT); }
+bool keypad_types_none(int k)
+{
+    return (mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) && (k == K_0 || (k == K_DOT && !(clipboard && clipboard->n)));
+}
 void keypad_mod_clear(void)
 {
     if(mod == MOD_SHIFT || mod == MOD_ALPHA) mod = MOD_NONE;
