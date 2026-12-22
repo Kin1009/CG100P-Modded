@@ -40,7 +40,7 @@ is read in 16 places, and each was looked up.
 | Complex | Real Part and Imaginary Part before the two conversions | the same |
 | Distribution | five more items first (P(t), Q(t), R(t), t(x), Normal Probability Density); t, chi-squared and F before Binomial | the same |
 | Variable Data > Statistics > X | another order | the same |
-| Unit Conversions | as UK | the units inside Length, Volume, Time, Temperature, Velocity and Mass in another order (inches, feet and miles before metres) |
+| Unit Conversions | as UK | the units inside Length, Volume, Time, Temperature, Velocity and Mass in another order (°F first, ft/s before m/s, ounces and pounds first, the smallest lengths and times last) |
 | Probability, Vector, Matrix, Statistics, Angle, Hyperbolic, Engineer Symbol, All; Recursion's and Spreadsheet's own groups | as UK | as UK |
 
 ## 2. Point by point
@@ -95,10 +95,11 @@ to keep; a job that adds one should sort by app, not by place (`place_app` in ho
 * New: `v200countrytest.py`, 1,522 checks: 1,456 against private pictures of the real OS (not in the repo; skipped without
   them), the setting, CG100+'s own things, and a new install and restarts in the emulator.
 * Changed because the behaviour did: `apps1test` (Portugal is picked instead of refused), `boot2test` and `v1pwrtest` (the off
-  after a change), `opt1test` (one picture: the lit globe), `onbtest` (a new install follows the OS). The emulator suites now
+  after a change), `opt1test` (one picture: the lit globe), `v110edexceltest` (the two new settings), `onbtest` (a new install follows the OS). The emulator suites now
   set Casio's Country to United Kingdom first, because their keys are the UK's.
-* SUITES_LINE
-* Speed (costtest, against main's simulator): 578 of 579 keys within 1%; one, opening an exact trig answer, 1.4% more.
+* After merging main, all 162 suites of `tests/run.sh` are at baseline: 161 in one full run, and `v110edexceltest` in a second
+  run after its list of settings got the two new ones. The calculator build has no errors.
+* Speed (costtest, against main's simulator): 578 of 579 keys within 1%; one, an OK in the root finder's trig screen, costs 1.4% more; not looked into.
 * Size: `CGOS.g3a` 2.35 MB of the 3 MiB allowed.
 * Seen, not changed (the same in every country): in Calculate, Page Down on a typed line selects it on the OS and does nothing
   in CG100+.
