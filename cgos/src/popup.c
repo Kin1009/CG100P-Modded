@@ -687,7 +687,8 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
     if(top < 0) top = 0;
     popup_typed = -1;
     key_wait_release();
-    bool after_mod = false, mod_was = false;    /* V110AUDITGRAPH (measured): a digit after SHIFT or ALPHA picks no row */
+    int after_mod = 0, mod_was = 0;     /* V110AUDITGRAPH (measured): a digit after SHIFT or ALPHA picks no row.
+                                           V110KEYS (measured): a letter badge's key does after ALPHA (2), whose letter it is */
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
@@ -706,7 +707,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         was = sel; was_top = top;
         int k = key_wait();
         after_mod = mod_was;
-        mod_was = (k == K_SHIFT || k == K_ALPHA) && !mod_was;
+        mod_was = k == K_ALPHA && mod_was != 2 ? 2 : k == K_SHIFT && mod_was != 1 ? 1 : 0;
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         /* V110FIN (measured in Calculate and Financial): the page keys go to the page's end, then a page on; RIGHT
@@ -733,7 +734,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
             }
         }
         else for(int i = 0; i < n && i < BADGES; i++)
-            if(k == pick_key(i) && !after_mod) { sel = i; goto done; }
+            if(k == pick_key(i) && (!after_mod || (after_mod == 2 && i >= 10))) { keypad_mod_clear(); sel = i; goto done; }
         if(popup_exit_also && k == popup_exit_also) { sel = -1; popup_exit_key = k; break; }
         /* V110AUDITGRAPH: AC in a list with another title closes the ones it came from too */
         if((menu && k == menu) || k == K_AC) { popup_closing = k; sel = -1; popup_exit_key = k; break; }

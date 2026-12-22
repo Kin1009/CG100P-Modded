@@ -879,8 +879,9 @@ static void mark_place(int i, bool *left, int8_t *dy)
 static void mark_add(int fi, double x, double y)
 {
     if(gt_nmark >= NMARK) return;
-    for(int i = 0; i < gt_nmark; i++) if(gt_mark_x[i] == x && gt_mark_y[i] == y) return;
-    double h = (gt_xmax - gt_xmin) / (GX1 - GX0);
+    double h = (gt_xmax - gt_xmin) / (GX1 - GX0), hy = (gt_ymax - gt_ymin) / (GY1 - GY0);
+    for(int i = 0; i < gt_nmark; i++)       /* (V110KEYS: kept once, whatever the last digits say) */
+        if(fabs(gt_mark_x[i] - x) < h * 1e-6 && fabs(gt_mark_y[i] - y) < hy * 1e-6) return;
     bool o1 = false, o2 = false, up = false;
     if(gt_yfn(fi)) {
         double d = gt_fval_any(fi, x + h, &o1) - gt_fval_any(fi, x - h, &o2);
@@ -1321,14 +1322,14 @@ static void draw_graph(void)
     bool xon = axes && ax >= PY0 && ax <= PY1, yon = axes && ay >= PX0 && ay <= PX1;
     if(xon) for(int x = PX0; x <= PX1; x++) plot(x, ax, OS_BLACK);
     if(yon) for(int y = PY0; y <= PY1; y++) plot(ay, y, OS_BLACK);
-    if(axes && gt_xscl > 0 && gt_xscl * kx >= 4 && (xon || vy0 > 0)) {
+    if(axes && gt_xscl > 0 && gt_xscl * kx >= 1.5 && (xon || vy0 > 0)) {
         /* (with the axis below the screen the ticks sit on the bottom edge) */
         int base = xon ? ax - 1 : PY1;
         nt = ticks_in(vx0, vx1, gt_xscl, &k0);
         for(int i = 0; i < nt; i++)
             for(int d = 0; d < 3; d++) plot(gt_sx((k0 + i) * gt_xscl), base - d, OS_BLACK);
     }
-    if(gt_yscl > 0 && (yon || (gt_bare_axes && vx0 > 0)) && gt_yscl * ky >= 4) {
+    if(gt_yscl > 0 && (yon || (gt_bare_axes && vx0 > 0)) && gt_yscl * ky >= 1.5) {
         nt = ticks_in(vy0, vy1, gt_yscl, &k0);
         for(int i = 0; i < nt; i++)
             for(int d = 1; d <= 3; d++) plot((yon ? ay : PX0 - 1) + d, gt_sy((k0 + i) * gt_yscl), OS_BLACK);
@@ -1358,10 +1359,9 @@ static void draw_graph(void)
             }
             if(gt_xscl * kx < widest + 7) dense = true;
         }
-        int m = dense ? 14 : 1;
-        double k0 = ceil((vx0 + m / kx) / gt_xscl - 1e-6), k1 = floor((vx1 - m / kx) / gt_xscl + 1e-6);
+        double k0 = ceil((vx0 + 1 / kx) / gt_xscl - 1e-6), k1 = floor((vx1 - 1 / kx) / gt_xscl + 1e-6);
         bool half = split_draw || gt_split_live;
-        if(half) {
+        if(half || dense) {         /* V110KEYS: the whole window's outermost two too (measured: -12.6..12.6 -11 and 12) */
             /* V1APPS3 (measured: -6.3..6.3 numbers -5 and 6, -12.6..12.6 -11 and 11): the half window
                numbers the ticks whose number fits inside it, only the outermost two where they are close */
             double a = ceil(vx0 / gt_xscl - 1e-6), b = floor(vx1 / gt_xscl + 1e-6);
@@ -1403,7 +1403,7 @@ static void draw_graph(void)
         bool dense = gt_yscl * ky < 12;
         /* (GT5, measured: Initialize's 3 at 2.7 px under the top is left out,
            the Trig window's 1.5 at 5.25 px is there) */
-        double m = dense ? 5 : fs ? 1 : 4.45;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out;
+        double m = fs ? 1 : 4.45;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out;
                                                V110CONIC: 50 at 4.5 px is there) */
         double k0 = ceil((vy0 + m / ky) / gt_yscl - 1e-6), k1 = floor((vy1 - m / ky) / gt_yscl + 1e-6);
         int lasty = -1000;
@@ -1822,6 +1822,7 @@ static void trace_t_screen(void)
 
 static int calc_rad_fn(int fi);              /* UX7 */
 static void calc_rad_text(int x, int y);
+static bool tr_behind;              /* V110KEYS (measured): behind the X: box the pointer is not there */
 static void trace_screen(void)
 {
     if(trace_tvar(tr.fi) || eq_row(tr.fi)) { trace_t_screen(); return; }      /* GT4; V110IMPLICIT */
@@ -1844,8 +1845,8 @@ static void trace_screen(void)
     if(ok) {
         gt_num_text(y, ys, sizeof ys);
         int cx = gt_sx(tr.x), cy = gt_sy(y);
-        draw_pointer(cx, cy);
-        if(!gt_split_live) plot(cx, cy, 0xffff);           /* V1GRAPH: Trace's pointer is open in the middle (measured: x^2 at x=1; G-Solve's is not; V1APPS3: the half window's is not) */
+        if(!tr_behind) draw_pointer(cx, cy);
+        if(!gt_split_live && !tr_behind) plot(cx, cy, 0xffff);           /* V1GRAPH: Trace's pointer is open in the middle (measured: x^2 at x=1; G-Solve's is not; V1APPS3: the half window's is not) */
         if(tr.coords && gt_set.coord && !gt_split_live) {
             coord_text(tr.x, y, t, sizeof t);
             graph_label(beside(cx, 9, os_text_width(OSF_SMALL, t)), cy + 2, t);
@@ -1880,6 +1881,7 @@ static void trace_screen(void)
 }
 
 static void trace_frame(void) { trace_screen(); dupdate(); }
+static void behind_trace(void) { tr_behind = true; trace_screen(); tr_behind = false; }
 
 /* Trace: LEFT/RIGHT move 3 columns, UP/DOWN change graph, a number goes to
    that x, OK keeps the point with its coordinates, BACK leaves */
@@ -1978,12 +1980,12 @@ void gt_trace(void)
             double v;
             if(eq_row(tr.fi)) {             /* V110IMPLICIT: the point of the curve at that x nearest the one shown */
                 double y = et.y;
-                if(gt_ask_number("X:", &v, k, trace_screen) && (eq_prep(tr.fi), et_at(v, &y))) { et.x = v; et.y = y; et.ok = true; et.what[0] = 0; }
+                if(gt_ask_number("X:", &v, k, behind_trace) && (eq_prep(tr.fi), et_at(v, &y))) { et.x = v; et.y = y; et.ok = true; et.what[0] = 0; }
             }
             else if(trace_tvar(tr.fi)) {          /* GT4: the T (theta) to go to (not measured) */
                 if(gt_ask_number(gt_fn[tr.fi].type == GT_R ? "\xE6\x47:" : "T:", &v, k, trace_screen)) tr_t = v;
             }
-            else if(gt_ask_x("X:", &v, k, trace_screen)) {
+            else if(gt_ask_x("X:", &v, k, behind_trace)) {
                 tr.x = v;
                 tr.col = gt_sx(v);
                 tr_kp = smart && kp_fi == tr.fi ? kp_on(v) : -1;     /* V110TRACE */
@@ -2339,7 +2341,7 @@ static bool pick_center(char const *what, double *px, double *py)
     /* a free pointer from the middle of the window (measured: X=0 Y=0 on the
        Standard window); arrows move it 3 px */
     int col = (GX0 + GX1) / 2, row = gt_sy((gt_ymin + gt_ymax) / 2);
-    if(box_on) { col = box_col; row = box_row; }
+    if(box_on) { col = pick_col; row = pick_row; }
     key_wait_release();
     while(1) {
         double x = gt_col_x(col);
@@ -2383,11 +2385,12 @@ static void zoom_box(void)
         box_on = true;
         box_x = x0; box_y = y0;
         box_col = pick_col; box_row = pick_row;
-        ok = pick_center("BOX", &x1, &y1);
+        do ok = pick_center("BOX", &x1, &y1);
+        while(ok && (x0 == x1 || y0 == y1));        /* V110KEYS (measured): OK on no box at all stays there */
         box_on = false;
     }
     pick_status = "Select center position";
-    if(!ok || x0 == x1 || y0 == y1) return;
+    if(!ok) return;
     push_window();
     zoomed = true;
     gt_xmin = x0 < x1 ? x0 : x1; gt_xmax = x0 < x1 ? x1 : x0;
@@ -2612,6 +2615,7 @@ void gt_pan(void)
     static uint32_t const hand[24] = { 0x001fe0, 0x01fff0, 0x03f330, 0x03333e, 0x03333f, 0x033333, 0x033333, 0x033333, 0x033333, 0x7b3333, 0xff3333, 0xcf0003, 0xc70003, 0xe30003, 0x710003, 0x380003, 0x180003, 0x1c0003, 0x0c0003, 0x060003, 0x070006, 0x038006, 0x01c00c, 0x00c00c };
     int col = (GX0 + GX1) / 2, row = (GY0 + GY1) / 2;
     bool grabbed = false;
+    double was[6];                          /* V110KEYS (measured): BACK while it is held puts the graph back */
     /* while it is held the picture itself is dragged (measured), from a copy
        of the rows below the status bar */
     int const PICT_ROWS = FR_H - 24;
@@ -2649,10 +2653,11 @@ void gt_pan(void)
                     if((arrow[r] >> (15 - b)) & 1) plot(col + b, row + r, 0xf81f);
         dupdate();
         int k = key_wait();
-        if(k == K_BACK || k == K_AC || k == K_HOME) break;
+        if(k == K_BACK || k == K_AC || k == K_HOME) { if(grabbed) set_window(was); break; }
         if(k == K_OK || k == K_EXE) {
             grabbed = !grabbed;
             if(grabbed) {
+                memcpy(was, (double const[6]){ gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl }, sizeof was);
                 if(!pict) pict = malloc(sizeof *pict * FR_W * PICT_ROWS);
                 gt_no_tabs = true;
                 draw_graph();
@@ -3017,12 +3022,12 @@ static double calc_area(int fi, double lo, double hi, bool *ok, bool *rad)
 }
 static void calc_rad_text(int x, int y) { gt_readout(x, y, 0x001f, EV_CALC_NOTE + 10); }   /* "x in radians" */
 
-/* 8 digits, cut (Casio: -32/3 shows -10.666666) */
+/* ten characters, cut (Casio: -32/3 shows -10.666666; V110KEYS, measured: 3.77123616 beside -3.7712361, -0.885618 for -0.88561808) */
 static void area_text(double r, bool ok, char *a, int size)
 {
     if(!ok) { snprintf(a, size, "?"); return; }
     if(fabs(r) < 1e-12) r = 0;
-    double sc = pow(10, 7 - (int)floor(log10(fabs(r) > 0 ? fabs(r) : 1)));
+    double sc = pow(10, 9 - (r < 0) - (fabs(r) < 10 ? 1 : 1 + (int)floor(log10(fabs(r)) + 1e-12)));
     r = trunc(r * sc + (r < 0 ? -1e-4 : 1e-4)) / sc;
     /* V1GRAPH: Norm1 writes under 0.01 and from 10^10 with the small E and two exponent digits
        (measured: y=x^2 from 0 to 0.3 gives "9E-03") */
@@ -3033,7 +3038,7 @@ static void area_text(double r, bool ok, char *a, int size)
         snprintf(a, size, "%s\x0f%c%02d", m, e < 0 ? (char)0x87 : '+', e < 0 ? -e : e);
         return;
     }
-    ev_num_text(r, 8, (char)0x87, a, size);
+    ev_num_text(r, 9, (char)0x87, a, size);
 }
 
 /* The bound-picking screen: bound 0 is a, 1 is b (the line stays at a) */
@@ -3169,7 +3174,7 @@ static void integral_of(int fi, int fb, double lo, double hi, double size)
             area_sign(at_mid_x(192), at_bottom(198));
             area_text(size, ok, a, sizeof a);
             snprintf(t, sizeof t, "=%s", a);
-            gt_readout(at_mid_x(192) + 22, at_bottom(198), OS_BLACK, t);
+            gt_readout(at_mid_x(192) + 24, at_bottom(198), OS_BLACK, t);
         }
         if(rad) calc_rad_text(at_right(379) - os_text_width(OSF_MENU, EV_CALC_NOTE + 10), at_bottom(198));   /* UX7 */
         if(ncross) {
@@ -3314,7 +3319,10 @@ static void bound_screen(void)
         for(int r = PY0, lx = gt_sx(s ? iv.a : x); r <= PY1; r++)
             if(s || (r - (GY0 - 1) + 9) % 9 < 6)
                 for(int d = -1; d <= 1; d++) plot(lx + d, r, 0x07e0);
-    if(!iv_quiet) draw_pointer(gt_sx(x), gt_sy(y));
+    if(!iv_quiet) {
+        draw_pointer(gt_sx(x), gt_sy(y));
+        plot(gt_sx(x), gt_sy(y), OS_WHITE);         /* (V110KEYS, measured: open in the middle) */
+    }
     integral_text(at_right(379) - integral_width(ivname[iv.kind]), at_bottom(174), ivname[iv.kind]);
 }
 
@@ -3323,8 +3331,8 @@ static void integral_between(int kind, int fa, int fb)
     iv.kind = kind; iv.fa = fa; iv.fb = fb;
     nbnd = 0;
     if(kind != 2) add_bounds(fa, -1, 1);
-    if(kind == 3) add_bounds(fb, -1, 2);
-    if(kind != 1) add_bounds(fa, fb, 3);
+    if(kind == 3 && fb >= 0) add_bounds(fb, -1, 2);
+    if(kind != 1 && fb >= 0) add_bounds(fa, fb, 3);
     if(!nbnd) { not_found(); return; }
     iv.at = 0;
     for(iv.stage = 0; iv.stage < 2; iv.stage++) {
@@ -3353,7 +3361,7 @@ static void integral_between(int kind, int fa, int fb)
     for(int i = 0; i < iv.at; i++) {
         if(bnd[i].x < iv.a) continue;
         double p = calc_area(fa, bnd[i].x, bnd[i + 1].x, &ok, &rad);
-        if(kind != 1) p -= calc_area(fb, bnd[i].x, bnd[i + 1].x, &ok2, &rad);
+        if(kind != 1 && fb >= 0) p -= calc_area(fb, bnd[i].x, bnd[i + 1].x, &ok2, &rad);
         size += fabs(p);
     }
     integral_of(fa, kind != 1 ? fb : -1, iv.a, bnd[iv.at].x, size);
@@ -3919,8 +3927,9 @@ static void gsolve(int kind)
         if(isub < 0) return;
         if(isub > 0) {
             int a, b = -1;
+            if(isub == 2 && !nf_picked) return;             /* V110KEYS (measured): one graph crosses nothing */
             if(isub >= 2 && two_graphs(&a, &b)) picked = a;
-            else if(isub == 1 && !nf_picked) picked = a = first;     /* V1GRAPH: one graph (measured) */
+            else if(!nf_picked) picked = a = first;         /* V1GRAPH: one graph (measured; V110KEYS: Mixed's bounds are its roots) */
             else {
                 a = pick_graph(first, ivname[isub], isub >= 2 ? "Select first graph" : NULL, -1);
                 if(a < 0) return;
@@ -3931,7 +3940,8 @@ static void gsolve(int kind)
         }
     }
     int fi, fb = -1;
-    void (*under)(void) = nf_picked ? behind_pick : gt_behind_graph;     /* V110AUDITGRAPH (measured): with one graph nothing was picked */
+    if(kind == 3 && !nf_picked) return;                     /* V110KEYS (measured) */
+    void (*under)(void) = nf_picked ? behind_pick : gt_behind_tool;      /* (V110KEYS, measured: the tab bar is gone behind it) */
     if(kind == 3 && two_graphs(&fi, &fb)) picked = fi;
     else if(kind != 3 && !nf_picked) picked = fi = first;
     else {

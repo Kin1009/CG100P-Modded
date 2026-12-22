@@ -154,6 +154,7 @@ void gt_hold_graph(void);
 void gt_behind_tool(void);
 void gt_behind_func(void);
 void gt_behind_modify(void);
+bool gt_store_ask(char const *title, int *list, void (*behind)(void));      /* recur.c: "Store in List Memory": the list, 1 to 26 */
 void gt_trace(void);
 void gt_sketch(int s);
 void gt_zoom(int z);

@@ -1396,6 +1396,9 @@ os_next_t gt_run(void)
                 fsel = fsel <= -1 ? rows + !gt_dyna : fsel - 1;
                 fpart = fsel >= 0 && fsel < rows && two_lines(fsel);
             }
+            /* V110KEYS (measured): the page keys go to the header and to the last button */
+            if(k == K_PGUP) { fsel = -1; fpart = 0; continue; }
+            if(k == K_PGDOWN) { fsel = rows + !gt_dyna; fpart = 0; continue; }
             if(fsel >= rows && (k == K_OK || k == K_EXE) && tab_refused(fsel - rows + 1)) continue;
             if(fsel == rows && (k == K_OK || k == K_EXE)) {
                 if(fresh && fresh == gt_picture_key()) { fresh = 0; gt_tab = 1; gt_graph_full = false; continue; }
@@ -1411,6 +1414,7 @@ os_next_t gt_run(void)
             /* KEYS1 (measured): SHIFT or ALPHA on a row shows its indicator and the row stays
                selected; the next key starts the row with its shifted function */
             if(k == K_SHIFT || k == K_ALPHA) { keypad_type(NULL, k); continue; }
+            if(k == K_0 && keypad_mod() == 1 /* MOD_SHIFT */) { keypad_mod_clear(); continue; }     /* V110KEYS (measured): no CLIP here */
             if((k == K_OK || k == K_EXE) && gt_lin_kind(fsel, NULL)) { linear_equation(fsel); continue; }    /* GT4 (measured: OK opens the values) */
             if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, k == K_LEFT ? -1 : -2);   /* manual: l, r or E; INP2 (measured): LEFT at the end, RIGHT and OK at the start */
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK

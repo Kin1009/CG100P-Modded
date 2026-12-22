@@ -988,38 +988,53 @@ static bool open_table(void)
 }
 
 /* "Store in List Memory" (measured): the title over a dotted rule, the
-   prompt under it and the number typed over a short underline */
-static bool store_ask(int *list)
+   prompt under it and the number typed over a short underline. V110KEYS (measured in
+   Recursion, Graph&Table's Table and Statistics' residuals): two digits, no other key;
+   a list there is not: Out of Domain, then what was typed with the cursor before it */
+static struct { char const *title; expr_t *e; cursor_t c; void (*behind)(void); } sa;
+static void store_box(void)
+{
+    static bool once;
+    once = true;
+    popup_under(sa.behind, &once);
+    popup_frame(53, 132);
+    os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, sa.title);
+    for(int x = 32; x <= 344; x += 2) drect(OS_X + x, OS_Y + 108, OS_X + x, OS_Y + 108, OS_BLACK);
+    os_text(OS_X + 48, OS_Y + 115, OSF_MENU, OS_BLACK, "List[1~26]:");
+    m2_no_box = true;
+    m2_draw(sa.e, at_mid_x(288), at_mid_y(144), &sa.c);
+    m2_no_box = false;
+    drect(OS_X + 288, OS_Y + 168, OS_X + 326, OS_Y + 169, OS_BLACK);
+}
+bool gt_store_ask(char const *title, int *list, void (*behind)(void))
 {
     expr_t *e = m2_new(NULL, 0, false);
-    cursor_t c = { e, 0 };
-    bool ok = false, under1 = true;
+    bool ok = false;
+    sa.title = title; sa.e = e; sa.c = (cursor_t){ e, 0 }; sa.behind = behind;
     key_wait_release();
     while(1) {
-        popup_under(draw_table, &under1);
-        popup_frame(53, 132);
-        os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, "Store in List Memory");
-        for(int x = 32; x <= 344; x += 2) drect(OS_X + x, OS_Y + 108, OS_X + x, OS_Y + 108, OS_BLACK);
-        os_text(OS_X + 48, OS_Y + 115, OSF_MENU, OS_BLACK, "List[1~26]:");
-        if(m2_empty(e)) drect(OS_X + 288, OS_Y + 144, OS_X + 290, OS_Y + 165, OS_BLACK);
-        else m2_draw(e, at_mid_x(290), at_mid_y(144), &c);
-        drect(OS_X + 288, OS_Y + 168, OS_X + 326, OS_Y + 169, OS_BLACK);
+        store_box();
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_EXE || k == K_OK) {
             char a[64];
             double v;
+            if(m2_empty(e)) continue;
             m2_to_ascii(e, a, sizeof a);
-            *list = ev_value(a, &v) && v == floor(v) && v >= 1 && v <= VARS_LISTS ? (int)v : 0;
-            ok = true;
-            break;
+            *list = ev_value(a, &v) && v >= 1 && v <= VARS_LISTS ? (int)v : 0;
+            if((ok = *list != 0)) break;
+            popup_message("Out of Domain", NULL, store_box);
+            sa.c = (cursor_t){ e, 0 };
         }
-        if(k == K_AC) { m2_clear(e); c = (cursor_t){ e, 0 }; }    /* NB1: the cursor may have been in a power that is gone now (use after free) */
-        else if(k == K_DEL) m2_delete(&c);
-        else if(e->n < 2) keypad_type(&c, k);
+        else if(k == K_AC) { m2_clear(e); sa.c = (cursor_t){ e, 0 }; }
+        else if(k == K_DEL) m2_delete(&sa.c);
+        else if(k == K_LEFT) { if(sa.c.pos > 0) sa.c.pos--; }
+        else if(k == K_RIGHT) { if(sa.c.pos < e->n) sa.c.pos++; }
+        else if(e->n < 2 && (k == K_0 || (k >= K_1 && k <= K_3) || (k >= K_4 && k <= K_6) || (k >= K_7 && k <= K_9))) keypad_type(&sa.c, k);
     }
     m2_free(e);
+    keypad_mod_clear();
     key_wait_release();
     return ok;
 }
@@ -1030,8 +1045,7 @@ static void store_list(void)
     bool sum[6];
     value_cols(seq, sum);
     int l;
-    if(!store_ask(&l)) return;
-    if(!l) { popup_message("Argument ERROR", NULL, draw_table); return; }
+    if(!gt_store_ask("Store in List Memory", &l, draw_table)) return;
     double *p = malloc(sizeof *p * rc_rows);
     if(!p) return;
     for(int r = 0; r < rc_rows; r++)
