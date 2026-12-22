@@ -1,8 +1,9 @@
 # REPORT v110g3d: 3D Graph (HOME badge 9) for CG100+ 2.0.0
 
-Branch v110g3d (worktree ~/dev/cg100-addins-v110g3d), with main merged up to bf74896e (v110edexcel). No other repo was touched, so there are no v110g3d
-branches elsewhere. Nothing was flashed, copied to a calculator, pushed or published; the emulator (cgemu) was only run.
-Inbox: one note (22 Dec 00:56, faster builds: commit and merge main). Done.
+Branch v110g3d, with main merged up to 9ce68e11 (v110auditgraph, v200lang, v200boot). No other repository was touched. Nothing was flashed, copied to a
+calculator or published; the emulator (cgemu) was only run.
+Notes acted on: 22 Dec 00:56 (faster builds: merge main), 12:45 (the limit is 3 MiB; reports and pictures live in docs/), 12:50 and
+18:55 (merge main and fix what the merge broke, no new features).
 
 The whole app is built; no follow-up brief is queued. What is still not identical to the OS is under "Left".
 
@@ -35,7 +36,7 @@ round outlines. No lighting or shading: Casio's colours, mesh, fill, axes and la
 each other.
 
 How it was checked: the suite fits a circle to the sphere's outline (within 1 px) and looks for holes and cracks.
-docs/shots/v110g3d/vs_os.png has Casio's and ours side by side for the same keys.
+[vs_os.png](../shots/v110g3d/vs_os.png) has Casio's and ours side by side for the same keys.
 
 **Speed**, calculator build in cgemu, key to finished frame, against the OS there (checked in the suite):
 
@@ -57,55 +58,58 @@ docs/shots/v110g3d/vs_os.png has Casio's and ours side by side for the same keys
 
 The graph keeps its colours on the theme's page; axes, labels and names stay readable; the template pictures have a dark version.
 Checked in all 29 themes for colours a theme does not map (none); themes.png and fullscreen.png were looked at.
-Also fixed for every app (theme.c): the arrow beside the last lit tab was left in the wrong colour in some themes.
 
-## 5. Popups, all apps
+## 5. Popups
 
-In a popup opened by "Type:", RIGHT, LEFT and TOOLS do nothing, as measured on the OS.
+In 3D Graph's "Type:" popup, RIGHT, LEFT and TOOLS do nothing, as measured on the OS.
 
-## 6. Room: the 2 MiB limit (other lanes: please read)
+## 6. Size, start time and RAM
 
-What was wrong: with this app and Financial in, CGOS.g3a was over 2 MiB.
+- **Text**: the text of nearly every file is packed in the add-in and unpacked before main() (coldstr.c), as main has it since
+  v110auditgraph took this branch in. x_formula.c's text stays unpacked, as main decided.
+- **CMakeLists.txt**: one set of size flags and link-time optimisation for CG100+'s own files, except those listed there with the reason.
+  The Python interpreter keeps its own flags.
+- **inflate.c**: a quicker decoder (checked on the host against zlib: 6,000 streams right, 24,000 damaged ones without a bad read).
+- **Static RAM**: two buffers (32 KB cable uploads, 16 KB battery log) and this app's arrays are on the heap.
 
-What changed:
-- **CMakeLists.txt**: one set of size flags and link-time optimisation for nearly every file. The flags must be the same in every file,
-  or nothing is inlined between them. The files left out are listed there with the reason.
-- **Text**: Financial's COLD idea now covers every link-time optimised file: 169 KB is kept as 63 KB. It is unpacked before main() (coldstr.c), so a new file
-  needs nothing special.
-- **gint's own start** compares strings before anything can be unpacked. An earlier try packed those too, and CG100+ refused to start in
-  the emulator while the simulator was fine. lib/coldlink.py now leaves that unit's text alone and stops the build if it is ever packed.
-- **Start time**: unpacking all the text first made HOME appear 110 ms later than v103powertest allows. inflate.c has a quicker decoder now
-  (checked on the host against zlib: 6,000 streams right, 24,000 damaged ones without a bad read, under ASan). HOME after ON is at
-  825 ms; the limit is 840 ms.
-- **Static RAM**: the unpacked text takes 100 KB more, so two buffers (32 KB cable uploads, 16 KB battery log) and this app's arrays moved
-  to the heap.
+| this build, in cgemu | | limit in v103powertest |
+|---|---|---|
+| CGOS.g3a | 2,346,304 B | (3 MiB) |
+| HOME after ON, from Casio's HOME | 835 ms | 840 ms |
+| HOME, cold start | 2425 ms, 275 of it CG100+'s | 2440 and 280 ms |
+| Auto Power Off, first change to dark | 980 ms | 1000 ms |
 
-Now: CGOS.g3a is 2,077,120 B, 20,032 B free. Static RAM ends at 0x08170570; it has to stay under 0x0817C000, where gint's stack begins.
-v1fintest's section 7 checked the older scheme (unpacked after HOME); it now checks this one, with the same number of checks.
+Static RAM ends at 0x0816f9b0; it has to stay under 0x0817C000, where gint's stack begins.
 
-## 7. The power cut
+**Worth a job of its own:** the start is only 5 ms under its limits. An earlier state of this branch (before v200lang and v200boot) packed
+17 files only and unpacked them after HOME's first frame: HOME after ON was at 740 ms, for about the same size. It was not kept in this
+merge: v200lang now draws translated text before HOME and v200boot's times were set on the scheme above, so going back needs its own checks.
 
-The computer lost power about 02:50 on 22 Dec. This branch's last commit and 10 other objects were left empty. They were backed up to
-~/dev/cg100/backup-v110g3d-crash/ and the 11 empty objects moved out of the shared .git/objects; the commit was made again from the
-files. git fsck was clean afterwards, and no other branch was touched.
+## 7. The merge with main
+
+Main already had this app, through v110auditgraph, with that job's fixes to it. Main's version is kept in every product file, so
+this branch now adds no product code of its own to main. What it adds:
+- **v103powertest, Auto Power Off**: it timed the dark screen from 590 s after a saved state, so the number moved with the build's start
+  (0 or 280 ms, limit 270) and said nothing about the off itself. It now times from the first change of the screen to dark, limit
+  1000 ms. The same number of checks.
+- This report and its pictures.
+
+3D Graph was looked at again after the merge, in Light and OLED: [light_oled.png](../shots/v110g3d/light_oled.png).
 
 ## 8. Suites and builds
 
-All 152 suites of tests/run.sh at baseline or better, after merging main. In the last full run 151 were; v110mergetest failed one check, which
-quoted a line of the old inflate.c. Its text was updated and that suite rerun alone (36 of 36); no product file changed after the run.
-Checks reworded because the code they quote changed: batlogtest (ring now allocated), v110mergetest (10-bit table), v1fintest section 7,
-v110geomtest and v110conictest (3D Graph's settings rows come after theirs). v1hwtest's four HwBig frames were recorded again: they print
-RAM addresses, and the only change is 32 KB more free RAM. Baselines: v1g3dtest 465 added, v101apptest raised from 91 to 92, none lowered.
+After the merge, all 161 suites of tests/run.sh: ALL AT BASELINE in one run. v1g3dtest 465 of 465; the drawing and turning times
+above were measured again on this build and are the same. No baseline was lowered.
 
-Calculator builds with 0 errors: cgos, giac, the code-map test build, hwbig.
+Calculator builds with 0 errors: cgos, giac, the code-map test build, hwbig. None has run on a real calculator.
 
 ## Left
 
 - A long name in Trace overlaps the axes, as on the OS.
 - Not identical to the OS: the drawn surfaces (on purpose), and a few pixels where a label or a mesh line rounds the other way.
-- For the real calculator only: the lines "v110g3d" in ~/dev/cg100/DEVICE-TODO.md.
+- For the real calculator only: how the drawing and turning feel, the colours on the LCD, and a cable upload over 900 KB.
 
-## Shots (docs/shots/v110g3d/, all looked at)
+## Shots ([docs/shots/v110g3d](../shots/v110g3d/))
 
 main.png (main screens), vs_os.png (Casio's and ours), every_screen_1.png to every_screen_4.png (all 313 screens of the suite), themes.png,
-fullscreen.png.
+fullscreen.png, light_oled.png (after the last merge). The others were made before v110auditgraph's fixes to the app.

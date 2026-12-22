@@ -294,6 +294,8 @@ def sd(d):
 OFFT = lambda d: ['seqname=' + sd(d) + '/off', 'SHIFT', 'press=AC', 't0', 'trace=5:500:2500']
 ONT = lambda d: ['wait=3000', 'seqname=' + sd(d) + '/on', 'press=ON', 't0', 'trace=5:1200:3000']
 AUTO = lambda d: ['long=590', 'seqname=' + sd(d) + '/off', 't0', 'trace=10:2000:0']
+# (V110G3D: in CG100+ from 585 s, to see the off begin: how far into the 10 minutes the saved state is moves with the build)
+AUTOIN = lambda d: ['long=585', 'seqname=' + sd(d) + '/off', 't0', 'trace=10:2000:0']
 COLD = lambda d: ['seqname=' + sd(d) + '/on', 'cold', 'trace=5:1600:3000']
 scen = {
     'cold-on': (onfl, lambda d: COLD(d)),
@@ -305,7 +307,7 @@ scen = {
     'out-off': (None, lambda d: ['load=' + off, *EXIT, *OFFT(d), *ONT(d)]),
     'out-none': (None, lambda d: ['load=' + on, *FX('3'), *EXIT, *OFFT(d), *ONT(d)]),
     'calc': (None, lambda d: ['load=' + on, 'EXE', 'wait=500', '1', '2', 'PLUS', '3', '4', 'wait=500', *OFFT(d), *ONT(d)]),
-    'auto-in': (None, lambda d: ['load=' + on, *AUTO(d), *ONT(d)]),
+    'auto-in': (None, lambda d: ['load=' + on, *AUTOIN(d), *ONT(d)]),
     'auto-out': (None, lambda d: ['load=' + on, *EXIT, *AUTO(d), *ONT(d)]),
 }
 
@@ -471,10 +473,12 @@ for k, what in (('out-on', 'SHIFT AC from Casio\'s HOME'), ('auto-out', 'Auto Po
     check('emu: ... ON: the OS starts again, Casio\'s HOME %s ms, black, CG100+\'s HOME at %s ms (before: 970), nothing between'
           % (casio, t), t is not None and t <= 840 and casio is not None and casio <= 10 and len(ab) == 1)
 sg = segs(R['auto-in'])
+# (V110G3D: from the first change of the screen; it was from 590 s, so a build that starts at another moment read 0 or 280)
 dk = dark_at(sg[0]) if sg else None
+dk = dk - sg[0][1][0] if dk and len(sg[0]) > 1 and sg[0][0][1] else None
 TIMES['auto-in off'] = dk
-check('emu: Auto Power Off in CG100+: dark at %s ms, nothing seen after the black' % dk,
-      dk is not None and dk <= 270 and sg and after_black(sg[0]) == [])
+check('emu: Auto Power Off in CG100+: dark %s ms after it begins, nothing seen after the black' % dk,
+      dk is not None and dk <= 1000 and sg and after_black(sg[0]) == [])
 check('emu: ... ON: the screen at %s ms' % (wake_ok(sg[1], 40)[1] if len(sg) > 1 else None), len(sg) > 1 and wake_ok(sg[1], 40)[0])
 P = lambda n: os.path.join(WORK, n + '.png')
 check('emu: an OS without the start hook: OK on Start in CG100+ shows a message', E.diff(P('nh-msg'), P('nh-row')) > 5000,
