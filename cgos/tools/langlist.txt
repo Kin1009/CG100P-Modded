@@ -1023,6 +1023,7 @@ help	wraps	635	sci_chem.c:1874	emf cell electrode potential standard ecell elect
 help	wraps	555	sci_chem.c:1874	EMF=E(right)-E(left). The more positive electrode is reduced.
 help	wraps	841	sci_chem.c:1878	colour light absorbed wavelength frequency energy planck transition d electron excited visible
 help	wraps	606	sci_chem.c:1880	infrared ir spectrum spectroscopy wavenumber absorption bond data
+help	wraps	679	sci.c:72	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|Standard form|Whole number
 help	wraps	731	sci_bio.c:341	Water moves by osmosis from the higher (less negative) water potential to the lower
 help	wraps	630	sci_bio.c:372	For the point of no change: put the concentrations in order, lowest first
 help	wraps	664	sci_bio.c:379	No change in mass: the solution and the tissue have the same water potential
@@ -1547,6 +1548,8 @@ message	wraps	180	sci.c:1673	Use LEFT, RIGHT or OK
 message	wraps	171	sci.c:1694	OK changes the side
 message	wraps	114	sci.c:1453 sci.c:1470 sci_chem.c:282 +2	Not a formula
 message	wraps	231	sci.c:1453 sci.c:1470	Check capitals, eg Co or CO
+message	wraps	114	sci.c:1464 sci.c:1481 sci_chem.c:282 +2	Not a formula
+message	wraps	231	sci.c:1464 sci.c:1481	Check capitals, eg Co or CO
 message	wraps	118	sheet.c:695	Invalid Range
 message	wraps	240	sysapp.c:405	This OS can't start CG100+:
 message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
@@ -1952,7 +1955,7 @@ row	250	108	calc.c:2822	CG100+ Help
 row	250	132	calc.c:93 solver.c:424 solver.c:426 +2	TOOLS: Working
 row	250	105	calc.c:619 fin_work.c:202 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:620	Working: solve
-row	250	69	calc.c:621 sci.c:1101 sci.c:1101 +1	Working
+row	250	69	calc.c:621 sci.c:1112 sci.c:1112 +1	Working
 row	250	105	calc.c:2087 calc.c:2094	Tangent: %s
 row	250	190	calc.c:2147 cas_cmd.c:884	\xe6O inside %s: radians
 row	250	310	calc.c:2269	A \xa910 exponent has at most 2 digits
@@ -3723,26 +3726,25 @@ row	250	68	sci.c:40	mmol dm
 row	250	55	sci.c:40	mol cm
 row	250	52	sci.c:51 sci_chem.c:25 sci_chem.c:654 +3	kJ mol
 row	250	42	sci.c:51 sci_chem.c:25	J mol
-row	250	558	sci.c:72	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|Standard form
-row	250	189	sci.c:565	must be from 0 to 100
-row	250	170	sci.c:565 sci_bio.c:361 sci_bio.c:1125 +2	must be more than 0
-row	250	151	sci.c:565 sci_bio.c:489	can't be negative
-row	250	285	sci.c:574	is below absolute zero (-273 \x9cC)
-row	250	199	sci.c:577 sci_bio.c:207	must be a whole number
-row	250	133	sci.c:603	%s would be %s
-row	250	198	sci.c:604	%s can't be worked out
-row	250	151	sci.c:605 sci_bio.c:210 sci_bio.c:264 +25	Check the values:
-row	250	249	sci.c:639	Check the unit: %s K is %s \x9cC
-row	250	184	sci.c:718 sci.c:1489	Fill in one more value
-row	250	105	sci.c:728	Also fill in: 
-row	250	154	sci.c:733 sci.c:1489 sci_bio.c:369 +70	Not enough values
-row	250	194	sci.c:782 sci_chem.c:1102	The values don't agree
-row	250	132	sci.c:794 sci_chem.c:165 sci_chem.c:524 +4	Nothing to find
-row	250	256	sci.c:794 sci_chem.c:657 sci_chem.c:831 +2	Clear the one you want ([DEL])
-row	250	79	sci.c:984 sci.c:1598	Accuracy
-row	250	137	sci.c:1021	[OK]: changes it
-row	250	173	sci.c:1022 x_formula.c:2485	[DEL]: make unknown
-row	250	49	sci.c:1514	Notes
+row	250	189	sci.c:576	must be from 0 to 100
+row	250	170	sci.c:576 sci_bio.c:361 sci_bio.c:1125 +2	must be more than 0
+row	250	151	sci.c:576 sci_bio.c:489	can't be negative
+row	250	285	sci.c:585	is below absolute zero (-273 \x9cC)
+row	250	199	sci.c:588 sci_bio.c:207	must be a whole number
+row	250	133	sci.c:614	%s would be %s
+row	250	198	sci.c:615	%s can't be worked out
+row	250	151	sci.c:616 sci_bio.c:210 sci_bio.c:264 +25	Check the values:
+row	250	249	sci.c:650	Check the unit: %s K is %s \x9cC
+row	250	184	sci.c:729 sci.c:1500	Fill in one more value
+row	250	105	sci.c:739	Also fill in: 
+row	250	154	sci.c:744 sci.c:1500 sci_bio.c:369 +70	Not enough values
+row	250	194	sci.c:793 sci_chem.c:1102	The values don't agree
+row	250	132	sci.c:805 sci_chem.c:165 sci_chem.c:524 +4	Nothing to find
+row	250	256	sci.c:805 sci_chem.c:657 sci_chem.c:831 +2	Clear the one you want ([DEL])
+row	250	79	sci.c:995 sci.c:1609	Accuracy
+row	250	137	sci.c:1032	[OK]: changes it
+row	250	173	sci.c:1033 x_formula.c:2485	[DEL]: make unknown
+row	250	49	sci.c:1525	Notes
 row	250	56	sci_bio.c:38 sci_bio.c:40	cm min
 row	250	57	sci_bio.c:38 sci_bio.c:40	dm min
 row	250	56	sci_bio.c:43 sci_bio.c:189 sci_bio.c:996	per cm
