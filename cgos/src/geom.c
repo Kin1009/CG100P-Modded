@@ -2421,11 +2421,18 @@ static int new_str(void)
 }
 
 /* Option > Text (cgemu: "Text:" with the alpha lock on, 31 characters): at the pointer */
+/* (V200LANG: the OS's Geometry puts this together of two texts; E-CON5's one text, the same in English, is abridged) */
+static char const *symbol_foot(void)
+{
+    static char t[64];
+    snprintf(t, sizeof t, LANG_RAW("[CATALOG]: %s"), TR(LANG_ID(2915, "Input Symbol")));
+    return lang_cur ? t : "[CATALOG]: Input Symbol";
+}
 static void add_text(void)
 {
     char t[32] = "";
     popup_filename_title = NULL;
-    popup_filename_foot = "[CATALOG]: Input Symbol";
+    popup_filename_foot = symbol_foot();
     bool ok = popup_filename("Text:", t, 31, behind);
     popup_filename_foot = NULL;
     if(!ok || !t[0]) return;
@@ -2444,7 +2451,7 @@ static void edit_label(gob_t *o)
     else if(o->k == GK_MEAS || o->k == GK_EXPR) meas_label(o, t);
     else label_text(o, t);
     popup_filename_title = NULL;
-    popup_filename_foot = "[CATALOG]: Input Symbol";
+    popup_filename_foot = symbol_foot();
     popup_filename_empty = o->k != GK_TEXT;
     bool ok = popup_filename(o->k == GK_TEXT ? "Text:" : "Label:", t, o->k == GK_TEXT ? 31 : 14, behind);
     popup_filename_foot = NULL;
@@ -3241,7 +3248,7 @@ again:
         break;
     }
     case 4: {
-        static char const *const it[4] = { "New", "Open", "Save As", "Delete" };
+        static char const *const it[4] = { "New", LANG_ID(2267, "Open"), "Save As", "Delete" };
         s = menu("Tools > File", it, 4, 0x0a, -1, 0);
         if(s == 0) { if(ask_ok("Clear current image?")) { clear_all(); vcx = vcy = 0; vs = 25; } }
         else if(s == 1) file_open();

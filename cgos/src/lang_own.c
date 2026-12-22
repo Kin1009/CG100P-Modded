@@ -58,9 +58,9 @@ char const *lang_own(char const *en, int lang)
         if(!p || strncmp(own[i].en, en, (size_t)(p - own[i].en))) continue;
         char const *at[7]; int len[7];
         if(!own[i].t[lang - 1] || !match(own[i].en, en, at, len, 0)) continue;
-        static char out[8][96];
+        static char out[16][96];
         static int turn;
-        char *o = out[turn = (turn + 1) & 7];
+        char *o = out[turn = (turn + 1) & 15];
         int n = 0, k = 0;
         for(char const *t = own[i].t[lang - 1]; *t && n < 95; t++)
             if(t[0] == '%' && (t[1] == 'd' || t[1] == 's')) {

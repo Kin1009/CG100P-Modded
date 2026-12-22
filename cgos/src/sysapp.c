@@ -159,6 +159,11 @@ static void draw_backlight(int level)
     drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
     assets_unpack_img(&img_bl_a);
     dimage(FR_X, FR_Y, &img_bl_a);
+    if(lang_cur) {                      /* V200LANG: the page's two lines are in the picture */
+        drect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 72, OS_WHITE);
+        os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Display Settings");
+        os_text(FR_X + 18, FR_Y + 48, OSF_MATH, OS_BLACK, "Backlight Level");
+    }
     int left = 66 + (level - 1) * 240 / (BACKLIGHT_MAX - 1);   /* dot's left column: 66 .. 306 */
     if(left - 3 > 0) dsubimage(FR_X, FR_Y + 96, &img_bl_z, 0, 0, left - 3, 24, DIMAGE_NONE);
     drect(FR_X + left - 3, FR_Y + 96, FR_X + left + 14, FR_Y + 119, OS_WHITE);
@@ -983,7 +988,7 @@ static os_next_t reset_page(void)
             continue;
         }
         static char const *const yn[2] = { "OK", "Cancel" };
-        if(popup_ask("Reset OK?", yn, 2, draw_reset) != 0) continue;
+        if(popup_ask(rsel ? "Reset OK?\nMain Memory" : "Reset OK?\nSettings", yn, 2, draw_reset) != 0) continue;
         if(rsel == 0) settings_reset_setup();
         else { vars_reset_all(); calc_reset_memory(); }
         popup_message("Reset!", NULL, draw_reset);

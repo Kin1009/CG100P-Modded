@@ -1047,21 +1047,22 @@ static void error_popup(char const *msg)
     char r1[64] = "";
     char const *r2 = NULL;
     if((set_reasons || cas_reason_show) && ev_reason) {
-        char const *cut = strchr(ev_reason, '\n');
-        int n1 = cut ? (int)(cut - ev_reason) : (int)strlen(ev_reason);
+        char const *why = TR(ev_reason);        /* V200LANG: whole, then cut */
+        char const *cut = lang_break(why);
+        int n1 = cut ? (int)(cut - why) : (int)strlen(why);
         if(n1 > (int)sizeof r1 - 1) n1 = sizeof r1 - 1;
-        memcpy(r1, ev_reason, n1);
+        memcpy(r1, why, n1);
         r1[n1] = 0;
         if(cut) r2 = cut + 1;
-        else if(os_text_width(OSF_MENU, r1) > 296) {
+        else if(os_text_raw_width(OSF_MENU, r1) > 296) {
             int at = -1;
             for(int i = n1 - 1; i > 0 && at < 0; i--) {
                 if(r1[i] != ' ') continue;
                 r1[i] = 0;
-                if(os_text_width(OSF_MENU, r1) <= 274) at = i;
+                if(os_text_raw_width(OSF_MENU, r1) <= 274) at = i;
             }
-            if(at >= 0) r2 = ev_reason + at + 1;
-            else { memcpy(r1, ev_reason, n1); r1[n1] = 0; }
+            if(at >= 0) r2 = why + at + 1;
+            else { memcpy(r1, why, n1); r1[n1] = 0; }
         }
     }
     char const *nl = strchr(msg, '\n');        /* the OS's two-line messages */
@@ -1075,11 +1076,14 @@ static void error_popup(char const *msg)
         os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, nl + 1);
     }
     else os_text(OS_X + 72, OS_Y + (r2 ? 80 : 104), OSF_MENU, OS_BLACK, msg);
+    char const *up = nl ? NULL : lang_beside(msg, -1), *down = lang_beside(nl ? nl + 1 : msg, 1);     /* V200LANG */
+    if(up && !r2) os_text_raw(OS_X + 72, OS_Y + 86, OSF_MENU, OS_BLACK, up);
+    if(down && !r2) os_text_raw(OS_X + 72, OS_Y + 122, OSF_MENU, OS_BLACK, down);
     if(r2) {
-        os_text(OS_X + 72, OS_Y + 100, OSF_MENU, OS_BLACK, r1);
-        os_text(OS_X + 72, OS_Y + 120, OSF_MENU, OS_BLACK, r2);
+        os_text_raw(OS_X + 72, OS_Y + 100, OSF_MENU, OS_BLACK, r1);
+        os_text_raw(OS_X + 72, OS_Y + 120, OSF_MENU, OS_BLACK, r2);
     }
-    else if(r1[0]) os_text(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, r1);
+    else if(r1[0]) os_text_raw(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, r1);
     dupdate();
     key_wait_release();
     key_wait();

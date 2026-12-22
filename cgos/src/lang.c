@@ -131,8 +131,10 @@ static struct { uint16_t lo, hi; } const app_ids[APP_COUNT] = {
 void sim_lang_miss(char const *s);      /* sim.c: SIM_LANGMISS */
 #endif
 
+static int last;                        /* the number of the text looked up last (lang_beside) */
 static char const *shown(int i)
 {
+    last = i;
     char const *t = text_of(&tr_pack, i);
     /* an empty one: a second line whose words the first has ("Fundamental" / "Physical Constants" in French); but
        E-CON5's empty ones, 3762 on, were left undone */
@@ -152,7 +154,8 @@ static char const *in_table(char const *s, int n, int want)
     int lo = 1, hi = 0;
     bool geo = app == 15 && lang_page == LANG_SETTINGS;         /* Geometry has settings of its own: 509 to 525 */
     if(lang_page == LANG_SETTINGS) lo = 288, hi = lang_last ? 484 : 575;     /* (each setting: its list, then the short words) */
-    else if(lang_page == LANG_CATALOG) lo = 576, hi = 905;
+    else if(lang_page == LANG_CATALOG) lo = 595, hi = 905;
+    else if(lang_page == LANG_CATALOG_DATA) lo = 617, hi = 905;
     else if(app >= 0 && app < APP_COUNT) lo = app_ids[app].lo, hi = app_ids[app].hi;
     for(unsigned h = hash(s, n) % SLOTS; slots[h]; h = (h + 1) % SLOTS) {
         int i = slots[h] - 1;
@@ -215,6 +218,15 @@ static char const *composed(char const *s)
         put(o, put(o, 0, s, d + 1), t, len);
         return o;
     }
+    char const *gap = strstr(s, "  ");
+    if(!c && gap && gap > s && gap[2] != ' ') {         /* "Regression  Statistics": a search row and its app */
+        int l1, l2;
+        char const *a = part(s, (int)(gap - s), &l1), *b = part(gap + 2, n - (int)(gap - s) - 2, &l2);
+        if(!a || !b) return NULL;
+        char *o = made();
+        put(o, put(o, put(o, 0, a, l1), "  ", 2), b, l2);
+        return o;
+    }
     if(!c) return NULL;
     int col = (int)(c - s), lab = col;
     while(lab > 0 && s[lab - 1] == ' ') lab--;
@@ -253,6 +265,41 @@ char const *lang_find(char const *s)
     sim_lang_miss(s);
 #endif
     return s;
+}
+
+/* The OS keeps a message in slots of three lines, a long note in two: a translation can fill a line that is empty in
+   English. The line before (-1) or after (1) en's, NULL: none */
+char const *lang_beside(char const *en, int step)
+{
+    if(!lang_cur) return NULL;
+    last = -1;
+    lang_find(en);
+    int i = last + step;
+    if(last < 0 || i < 1 || i >= en_pack.n) return NULL;
+    char const *e = text_of(&en_pack, i), *t = text_of(&tr_pack, i);
+    return e && !*e && t && *t ? t : NULL;
+}
+
+/* FORMAT's first row has its signs and its word in one text of the OS's; drawn as pictures, it needs the word */
+char const *lang_decimal(void)
+{
+    char const *t = TR(LANG_ID(503, "\xe6\xe0\xe6O\x86 \xe6\x94 Decimal")), *w = strrchr(t, ' ');
+    static char o[24];
+    if(!lang_cur || !w || strlen(w) > sizeof o - 3) return "Decimal";
+    strcpy(o, LANG_RAW(""));
+    strcat(o, w + 1);
+    return o;
+}
+
+/* The end of s's first line, NULL: it has one. (Never strchr: e acute's second byte is a line feed's) */
+char const *lang_break(char const *s)
+{
+    for(; *s; s++) {
+        uint8_t c = (uint8_t)*s;
+        if(c == '\n') return s;
+        if((c == 0xE5 || c == 0xE6 || c == 0xE7 || c == 0x7F) && s[1]) s++;
+    }
+    return NULL;
 }
 
 //--- The setting ------------------------------------------------------------------------
@@ -369,10 +416,11 @@ void lang_strip(int y, bopti_image_t const *img, int top, int h)
 
 /* A button (a pill, white with a black line or black) with its English word, in the w x h pixels at x, y: as wide as
    the language's word, its right end where it was */
-static void button(int x, int y, int w, int h, char const *en)
+void lang_button(int x, int y, int w, int h, char const *en)
 {
     char const *t = lang_find(en);
-    if(t == en || y < 0 || y + h > DHEIGHT || x + w > DWIDTH) return;
+    en = plain(en);
+    if(!strcmp(t, en) || y < 0 || y + h > DHEIGHT || x + w > DWIDTH) return;
     uint16_t *mid = gint_vram + DWIDTH * (y + h / 2);
     int l = x, r = x + w - 1;
     while(l < r && mid[l] == OS_WHITE) l++;
@@ -399,11 +447,11 @@ extern bopti_image_t img_dist_execute, img_eq_execute, img_recur_execute, img_eq
 void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int w, int h)
 {
     if(img == &img_recur_tabs && w > 300) { lang_strip(y - FR_Y, img, top, h); return; }
-    if(img == &img_dist_execute || img == &img_eq_execute || img == &img_recur_execute) { button(x, y, w, h, "Execute"); return; }
-    if(img == &img_eq_continue) { button(x, y, w, h, "Continue"); return; }
+    if(img == &img_dist_execute || img == &img_eq_execute || img == &img_recur_execute) { lang_button(x, y, w, h, "Execute"); return; }
+    if(img == &img_eq_continue) { lang_button(x, y, w, h, "Continue"); return; }
     if(img == &img_gt_buttons || img == &img_gt_buttons_draw || img == &img_gt_buttons_table) {
-        button(x, y, w, 24, "Draw Graph");
-        button(x, y + 24, w, 23, "Display Table");
+        lang_button(x, y, w, 24, "Draw Graph");
+        lang_button(x, y + 24, w, 23, "Display Table");
         return;
     }
     if(img == &img_sys_lang_art) {
@@ -416,7 +464,7 @@ void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int
         char const *t = i < APP_COUNT ? lang_find(app_names[i]) : NULL;
         if(!t || t == app_names[i]) return;
         drect(x, y + 45, x + w - 1, y + 60, OS_WHITE);
-        os_text_raw(x + w / 2 - raw_width(OSF_NARROW, t) / 2, y + 45, OSF_NARROW, OS_BLACK, t);
+        os_text_raw(x + w / 2 - (raw_width(OSF_NARROW, t) + 1) / 2, y + 45, OSF_NARROW, OS_BLACK, t);
         return;
     }
     /* what follows has its words by the left edge of the whole picture's first columns */
@@ -434,7 +482,7 @@ void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int
         word(x + 199, y + HEAD_Y, -1, OSF_MENU, "Viewing Setup", bg, fg);
         return;
     }
-    if(img == &img_statusbar_home) { word(x + 170, y + BAR_Y, x + 191, OSF_MENU, "HOME", OS_BLACK, OS_WHITE); return; }
+    if(img == &img_statusbar_home) { word(x + 170, y + BAR_Y + 3, x + 192, OSF_MENU, "HOME", OS_BLACK, OS_WHITE); return; }
     if(img == &img_dist_status_full || img == &img_dist_status_res)
         word(x + 40, y + BAR_Y, -1, OSF_MENU, "[TOOLS][OK]: Edit/View Value", OS_BLACK, OS_WHITE);
     else if(img == &img_gt_status_trace) word(x + 40, y + BAR_Y, -1, OSF_MENU, "[OK]: Show coordinates", OS_BLACK, OS_WHITE);

@@ -491,7 +491,8 @@ static void draw_detail(void)
     for(int i = 0; i < 5; i++) if(f & sbit[i]) { os_text(FR_X + 12, FR_Y + y + 57, OSF_MENU, OS_BLACK, sname[i]); break; }
     ctext(0, y + 76, config(cur), 30);
     os_text(FR_X + 0, FR_Y + y + 96, OSF_MENU, OS_BLACK, caption(cur, 0));      /* (a pixel lower: measured) */
-    os_text(FR_X + 0, FR_Y + y + 115, OSF_MENU, OS_BLACK, caption(cur, 1));
+    char const *more = *caption(cur, 1) ? NULL : lang_beside(caption(cur, 0), 1);       /* V200LANG: a line more than in English */
+    os_text(FR_X + 0, FR_Y + y + 115, OSF_MENU, OS_BLACK, more ? more : caption(cur, 1));
     /* the weight's bar */
     int by = 168;
     if(editing) {
@@ -508,8 +509,14 @@ static void draw_detail(void)
     drect(FR_X, FR_Y + by, FR_X + at_right(377), FR_Y + by + 23, OS_BLACK);
     char w[24];
     weight_shown(cur, w, sizeof w);
-    snprintf(t, sizeof t, "Weight :%s", w);
-    os_text(FR_X + 0, FR_Y + by, OSF_MATH, OS_WHITE, t);
+    char lab[24];                       /* V200LANG: the colon in its column, as in English */
+    int n = snprintf(lab, sizeof lab, "%s", lang_cur ? TR(LANG_ID(3101, "Weight")) : "Weight ");
+    if(n > 16) n = 16;
+    while(n && lab[n - 1] == ' ') n--;
+    do lab[n++] = ' '; while(n < 7);
+    lab[lang_cur && n > 7 && lab[6] != ' ' ? 7 : n] = 0;
+    snprintf(t, sizeof t, "%s:%s", lab, w);
+    os_text_raw(FR_X + 0, FR_Y + by, OSF_MATH, OS_WHITE, t);
     db_badge_at(at_right(360), by + 3);
 }
 

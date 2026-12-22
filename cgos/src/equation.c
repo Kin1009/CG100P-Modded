@@ -318,8 +318,9 @@ static void draw_type(void)
         /* the second tab's name follows the item lit (only "Unknowns" was
            captured; the others are written over it) */
         char const *name = tsel == TYPE_POLY ? "Degree" : "Setup";
-        int w0 = os_text_width(OSF_MENU, "Unknowns"), w = os_text_width(OSF_MENU, name);
-        eq_bar(233, at_bottom(195), 233 + w0 - 1, at_bottom(212), OS_BLACK);
+        int w0 = os_text_raw_width(OSF_MENU, "Unknowns"), w = os_text_width(OSF_MENU, name);
+        int wide = lang_cur ? os_text_width(OSF_MENU, "Unknowns") + 1 : w0, x = 233 + (w0 - wide) / 2;      /* V200LANG */
+        eq_bar(x, at_bottom(195), x + wide - 1, at_bottom(212), OS_BLACK);
         eq_put(233 + (w0 - w) / 2, at_bottom(195), OSF_MENU, OS_WHITE, name);
     }
 }
@@ -618,7 +619,7 @@ static void solve(void)
     if(type == TYPE_SIMUL) {
         rc = eq_linear((value_t const (*)[EQ_MAXVAR + 1])t->c, n, sol);
         if(rc == EQ_NONE) { eq_error("No Solution", NULL, draw_editor); return; }
-        if(rc == EQ_INFINITE) { eq_error("Infinitely Many", "Solutions", draw_editor); return; }
+        if(rc == EQ_INFINITE) { eq_error(lang_cur ? "Infinitely" : "Infinitely Many", lang_cur ? "Many Solutions" : "Solutions", draw_editor); return; }
         if(rc != EQ_OK) { eq_error("Math ERROR", NULL, draw_editor); return; }
         res_roots = res_rows = n;
         res_complex = false;
@@ -842,7 +843,7 @@ static void format_rows(int i, int y, bool sel)
     eq_put(at_mid_x(104), at_mid_y(y), OSF_MENU, fg, "\xe6\x4f");
     eq_put(at_mid_x(115), at_mid_y(y), OSF_MENU, fg, "\x86");
     eq_put(at_mid_x(130), at_mid_y(y), OSF_MENU, fg, "\xe6\x94");
-    eq_put(at_mid_x(150), at_mid_y(y), OSF_MENU, fg, "Decimal");
+    eq_put(at_mid_x(150), at_mid_y(y), OSF_MENU, fg, lang_decimal());
 }
 
 /* A Settings submenu: n choices, a check on cur */

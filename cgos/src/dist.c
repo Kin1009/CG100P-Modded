@@ -1551,7 +1551,7 @@ static void format_rows(int i, int y, bool sel)
     put_text(x + 104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> (placed as measured) */
     put_text(x + 115, y, OSF_MENU, fg, "\x86");
     put_text(x + 130, y, OSF_MENU, fg, "\xe6\x94");
-    put_text(x + 150, y, OSF_MENU, fg, "Decimal");
+    put_text(x + 150, y, OSF_MENU, fg, lang_decimal());
 }
 
 /* A Settings submenu: n choices, a check on cur. Returns the one picked. */

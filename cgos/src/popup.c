@@ -409,8 +409,8 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
            7 px after the first, the second 20 px after it (measured) */
         char first[32];
         head(first, sizeof first, title, (int)(gt - title));
-        /* V200LANG: too long for the title (278 is, 270 is not: measured in five languages): "..." for the first */
-        if(lang_cur && os_text_width(OSF_MENU, first) + 20 + os_text_width(OSF_MENU, gt + 3) > 272) strcpy(first, "\xe5\x94");
+        /* V200LANG: too long for the title (278 is, 275 is not: measured in five languages): "..." for the first */
+        if(lang_cur && os_text_width(OSF_MENU, first) + 20 + os_text_width(OSF_MENU, gt + 3) > 275) strcpy(first, "\xe5\x94");
         int w1 = os_text_width(OSF_MENU, first);
         int x = 191 - (w1 + 20 + os_text_width(OSF_MENU, gt + 3)) / 2;
         os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, first);
@@ -729,12 +729,16 @@ void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
     int h = ASK_H + (n > 2 ? PITCH * (n - 2) : 0);      /* V110PYTHON: Yes, No, Cancel (measured) */
     if((popup_ask_title_y != 45 && !popup_ask_stretched) || popup_ask_framed) popup_frame(ASK_Y, h);
     else stretched_panel(ASK_Y, h, 0);
+    char const *whole = lang_cur ? lang_own(title, lang_cur) : NULL;        /* V200LANG: ours of several lines; the OS's go line by line */
+    if(whole) title = whole;
     /* V1APPS: a title of several lines ("[Mat_A.csv]\nAlready Exists\nOverwrite OK?"),
        18 apart, from 4 px lower (measured) */
-    for(int ty = popup_ask_title_y + (strchr(title, '\n') ? 4 : 0), i = 0; title[i]; ty += 18) {
+    for(int ty = popup_ask_title_y + (lang_break(title) ? 4 : 0), i = 0; title[i]; ty += 18) {
         char line[48];
         int m = 0;
-        while(title[i] && title[i] != '\n' && m < 47) line[m++] = title[i++];
+        char const *nl = lang_break(title + i);
+        int end = nl ? (int)(nl - title) : (int)strlen(title);
+        while(i < end && m < 47) line[m++] = title[i++];
         line[m] = 0;
         if(title[i] == '\n') i++;
         os_text(OS_X + 43, OS_Y + ty, OSF_MENU, OS_BLACK, line);
@@ -955,11 +959,12 @@ static bool message_long(char const *const *l)
 {
     char t[6][64];
     int n = 0, wide = 0;
-    for(int i = 0; i < 3; i++) if(l[i] && (strchr(l[i], '\n') || os_text_raw_width(OSF_MENU, l[i]) > MSG_W)) wide++;
+    for(int i = 0; i < 3; i++) if(l[i] && (lang_break(l[i]) || os_text_raw_width(OSF_MENU, l[i]) > MSG_W)) wide++;
     if(!wide) return false;
     for(int i = 0; i < 3; i++)
         for(char const *s = l[i]; s && *s && n < 6; n++) {
-            int len = strcspn(s, "\n");        /* (a break of its own: it was drawn as a P) */
+            char const *nl = lang_break(s);
+            int len = nl ? (int)(nl - s) : (int)strlen(s);        /* (a break of its own: it was drawn as a P) */
             if(len > 63) len = 63;
             for(;;) {
                 memcpy(t[n], s, len);
@@ -999,7 +1004,16 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
     if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
     char const *const *l = message_lines((char const *const[3]) { l1, l2 });
-    if(!message_long(l)) {
+    /* V200LANG: the OS's own message, in a language that needs a line more */
+    char const *up = !l2 || !*l2 ? lang_beside(l1, -1) : NULL, *down = lang_beside(l2 && *l2 ? l2 : l1, 1);
+    char const *const slot[3] = { up ? up : l[0], up ? l[0] : l[1] ? l[1] : down, up || l[1] ? down : NULL };
+    if(up || down) l = slot;
+    if((up || down) && !message_long(l)) {
+        err_draw();
+        int n = l[2] ? 3 : 2, y = up || l[2] || l2 ? 86 : 104;
+        for(int i = 0; i < n; i++) os_text_raw(OS_X + 72, OS_Y + y + 18 * i, OSF_MENU, OS_BLACK, l[i]);
+    }
+    else if(!up && !down && !message_long(l)) {
         err_draw();
         os_text_raw(OS_X + 72, OS_Y + (l[1] ? 86 : 104), OSF_MENU, OS_BLACK, l[0]);
         if(l[1]) os_text_raw(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, l[1]);

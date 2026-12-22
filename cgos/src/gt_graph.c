@@ -2006,7 +2006,7 @@ static int pill_row;           /* the item popup_art draws, and which picture */
 static uint8_t const *pill_off, *pill_on;
 static int pill_x, pill_w;
 
-static void pill_art(int i, int y, bool sel)
+static void pill_picture(int i, int y, bool sel)
 {
     if(i != pill_row) return;
     uint8_t const *b = sel ? pill_on : pill_off;
@@ -2023,6 +2023,11 @@ static void pill_art(int i, int y, bool sel)
         }
 }
 
+static void pill_art(int i, int y, bool sel)
+{
+    pill_picture(i, y, sel);
+    if(lang_cur && i == pill_row) lang_button(OS_X + pill_x, OS_Y + y - 3, pill_w, 24, pill_x == 286 ? LANG_ID(560, "Draw") : "Display Table");
+}
 void gt_pill_set(int row, bool draw)
 {
     pill_row = row;

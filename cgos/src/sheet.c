@@ -1522,7 +1522,7 @@ static void tools(void)
     case 9: if(!csv_menu()) continue; break;
     case 13: sh_recalc(); break;
     case 8: {
-        static popitem_t const e[4] = { { "New", NULL, 0 }, { "Open", NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
+        static popitem_t const e[4] = { { "New", NULL, 0 }, { LANG_ID(2267, "Open"), NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
         int k = menu("Tools > File", e, 4, draw_grid);
         if(back(k)) continue;
         if(k == 0) file_new();

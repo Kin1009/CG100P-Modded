@@ -755,7 +755,7 @@ static bool stay(void) { return popup_exit_key == K_BACK || popup_exit_key == K_
 /* false: back to Tools */
 static bool file_menu(void)
 {
-    static popitem_t const it[] = { { "New", NULL, 0 }, { "Open", NULL, 0 }, { "Save", NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
+    static popitem_t const it[] = { { "New", NULL, 0 }, { LANG_ID(2267, "Open"), NULL, 0 }, { LANG_ID(2268, "Save"), NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
     popup_whole_frame = true;
     int r = popup_list("Tools > File", it, 5, 0, editor_behind);
     popup_whole_frame = false;

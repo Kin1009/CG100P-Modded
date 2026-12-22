@@ -84,7 +84,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_ANIM]       = { "Animation", NULL, T_TOG },
     [SI_LOOP]       = { "Looping", NULL, T_TOG },
     [SI_LOCUS]      = { "Locus", NULL, T_TOG },
-    [SI_SPEED]      = { "Processing Speed", "High\nNormal=Norm", T_LIST },
+    [SI_SPEED]      = { "Processing Speed", "High\n" LANG_ID(474, "Normal") "=Norm", T_LIST },
     [SI_3DAXES]     = { "3D Axes", NULL, T_TOG },
     [SI_BOX]        = { "Box", NULL, T_TOG },
     [SI_3DLABEL]    = { "3D Label", NULL, T_TOG },
@@ -466,7 +466,7 @@ static void art(int i, int y, bool sel)
         ptext(104, y, fg, "\xe6\x4f");     /* pi, root, <-> */
         ptext(115, y, fg, "\x86");
         ptext(130, y, fg, "\xe6\x94");
-        ptext(150, y, fg, "Decimal");
+        ptext(150, y, fg, lang_decimal());
         break;
     case SI_SKETCH: {
         static char const *const names[5] = { "Normal", "Thick", "Broken", "Dot", "Thin" };

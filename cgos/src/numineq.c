@@ -495,6 +495,10 @@ static void draw_result(void)
     eq_tab_bar(TB_RESULT);
     if(res.kind != NI_LIST) {
         eq_put(0, 72, OSF_MATH, OS_BLACK, res.kind == NI_NONE ? "No Solution" : "All Real Values of X");
+        if(res.kind != NI_NONE && lang_cur) {       /* V200LANG: "Tous les nombres / reels" */
+            char const *more = lang_beside("All Real Values of X", 1);
+            if(more) os_text_raw(OS_X, OS_Y + 96, OSF_MATH, OS_BLACK, more);
+        }
         return;
     }
     eq_put(14, 48, OSF_MENU, OS_BLACK, res.text);

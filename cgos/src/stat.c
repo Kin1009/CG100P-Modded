@@ -1310,7 +1310,7 @@ static void colour_popup(int *colour)
 static void select_type(void)
 {
     static char const *const t[4] = { "Calculate Summary Statistics", "Draw Statistics Graph",
-        "Hypothesis Test", "Confidence Interval" };
+        LANG_ID(1004, "Hypothesis Test"), LANG_ID(1005, "Confidence Interval") };
     if(sheet_mode) pick_style = 3;      /* V101SHEET2: the Spreadsheet's two (sheet.c's frame) */
     int r = pick("Select Type:", t, sheet_mode ? 2 : 4, stype, 0, 0, draw_form);
     /* (measured: the form starts again, with 1-Variable) */
@@ -2463,7 +2463,7 @@ static void format_rows(int i, int y, bool sel)
     pop_text(104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> */
     pop_text(115, y, OSF_MENU, fg, "\x86");
     pop_text(130, y, OSF_MENU, fg, "\xe6\x94");
-    pop_text(150, y, OSF_MENU, fg, "Decimal");
+    pop_text(150, y, OSF_MENU, fg, lang_decimal());
 }
 
 /* A Settings submenu: n choices, a check on cur. Returns the one picked. */

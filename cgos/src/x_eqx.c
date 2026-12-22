@@ -1219,9 +1219,10 @@ static void descriptions(void)
     for(int i = 0; i < form->nf && n < 20; i++) {
         char const *d = form->f[i].desc;
         if(!d) continue;
+        d = TR(d);
         if(n) text[n++][0] = 0;
         while(*d && n < 24) {
-            char const *nl = strchr(d, '\n');
+            char const *nl = lang_break(d);
             size_t len = nl ? (size_t)(nl - d) : strlen(d);
             if(len > 47) len = 47;
             memcpy(text[n], d, len);

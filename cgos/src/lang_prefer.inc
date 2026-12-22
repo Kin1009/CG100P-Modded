@@ -7,3 +7,5 @@
     { 15, 294 },                                /* Degree */
     { 17, 1944 },                               /* Main Memory, the page's title */
     { 18, 2027 }, { 18, 2031 }, { 18, 2039 },   /* Display Settings, Power Properties, Battery Settings: titles */
+    { 14, 4275 },                               /* Mode */
+    { 15, 551 },                                /* View Window */

@@ -30,7 +30,7 @@ static inline char const *TR(char const *s) { return lang_cur || *s == '\x1d' ? 
 /* Which of equal English texts is meant, for what is drawn now (popup.c): the pages every app has, which have numbers
    of their own (LANG_SETTINGS, LANG_CATALOG); lang_last: the last of them, not the first: a value on a row, where the OS
    has a short word and the list it opens the long one ("Handm." / "Handmatig") */
-enum { LANG_APP, LANG_SETTINGS, LANG_CATALOG };
+enum { LANG_APP, LANG_SETTINGS, LANG_CATALOG, LANG_CATALOG_DATA };      /* (.._DATA: its Variable Data) */
 extern uint8_t lang_page;
 extern bool lang_last;
 
@@ -49,8 +49,15 @@ int lang_os(void);                      /* the OS's own language, -1 unknown */
 /* V200LANGTEXT: CG100+'s own words. NULL: none (yet) */
 char const *lang_own(char const *en, int lang);
 
+/* A translated text of several lines: the OS's line before (-1) or after (1) en's own that English leaves empty, or NULL;
+   and where a text's first line ends ('\n'), or NULL: strchr would stop inside an e acute */
+char const *lang_beside(char const *en, int step);
+char const *lang_break(char const *s);
+char const *lang_decimal(void);         /* "Decimal" on FORMAT's row */
+
 /* Pictures with words in them (tab bars, the status bar, buttons, HOME): the words again, in the language */
 void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int w, int h);
+void lang_button(int x, int y, int w, int h, char const *en);
 void lang_strip(int y, bopti_image_t const *img, int top, int h);
 
 /* Letters typed without accents find words with them: s in plain small letters, into out */
