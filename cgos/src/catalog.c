@@ -1682,6 +1682,7 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "contradiction", "", "Show That", 0 },
     { "prove sequence", "", 0, XS_SEQ },
     { "sequence defined", "", 0, XS_SEQ },
+    { "recurrence", "sequence defined", "Sequence Behaviour", 0 },
     { "limit sequence", "", 0, XS_SEQ },
     { "limiting value", "", 0, XS_SEQ },
     { "rectangles", "", "Trapezium Rule", 0 },
