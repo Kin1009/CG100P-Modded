@@ -161,9 +161,6 @@ v200timetest 90 90
 v200boottest 137 137
 v200countrytest 1522 1522
 v200snaptest 52 52
-lettertest 1812 1812
 scitest 512 512
-edxstatstest 73 73
-edxstatstest 71 71
 lettertest 1988 1988
 edxstatstest 74 74
