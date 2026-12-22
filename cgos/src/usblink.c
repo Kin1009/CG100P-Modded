@@ -1,7 +1,7 @@
 /* CG100+ (USB1): the USB cable (usblink.h).
 
    The cable is seen by lib's remote link (lib/remote.c). A cable put in opens nothing on CG100+'s other
-   screens (Kin, 22 Dec: no box in the middle of your work): USB is opened from Link.
+   screens (22 Dec: no box in the middle of your work): USB is opened from Link.
 
    Link: "USB: Connected" (a computer answered), "USB: Cable in" (power only so far) or "USB: Not
    connected", each with its picture, then the two ways in: USB Flash (the calculator's files as a drive on

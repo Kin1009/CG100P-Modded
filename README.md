@@ -22,7 +22,7 @@ You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
 
 1. Get [Casio Unlocked](https://casio-unlocked.pages.dev). It jailbreaks the calculator and puts CG100+ on it.
 2. On the calculator: HOME, TOOLS, CG100+, EXE.
-3. To update later, plug the calculator in and use the same app.
+3. To update later, plug the calculator in, open Link on its HOME, and use the same app.
 
 ## Screens
 
@@ -52,7 +52,7 @@ You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
 - **Equation**: trig solve beside Solver, Polynomial and Simultaneous.
 - **Graphs**: exact roots, turning points and intersections.
 - **Statistics and Distribution**: tests with a written conclusion, inverse Normal setups.
-- **Database**: Periodic Table, Constants, and My files for your own notes, tables, pictures and PDFs.
+- **Periodic Table** on HOME, the physical constants in CATALOG, and My Files in eActivity for your own notes, tables, pictures and PDFs.
 - **Themes**, light and dark, and Full Screen.
 - **giac**: on calculators with the 15 MB storage unlock, Bernard Parisse's giac does the maths CG100+'s own engine can't.
 
@@ -62,7 +62,7 @@ New in 2.0.0 so far:
 - Search from HOME (CATALOG) for every app, tool, formula and setting.
 - Edexcel beside AQA: its formula booklet, tables and wording.
 - Implicit graphs and inequalities, sliders for letters in graphs, and a Trace that stops at the points that matter.
-- The unit circle, formula booklet and exact values in Database.
+- The unit circle, formula booklet and exact values in CATALOG > Formulae.
 - Undo and redo, use any answer in another app, and carry on where you left off.
 - Your own themes, made on the calculator or [as a file](docs/THEMES.md).
 
