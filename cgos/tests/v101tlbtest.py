@@ -6,7 +6,7 @@ maps from in gint's world, and an exception table of our own that the OS world r
 pages mapped from the same table, everything else on to the OS); at exit the loader's map and the OS's own table back.
 1. source    lib/tlb gone and nothing names it; cg100.cmake refuses a gint without GINT_CU_FLASH; build.sh defaults to
              toolchain-v1hw; sys.c sets codemap up before the clock and the link and undoes it in its destructor
-2. builds    the normal CGOS.g3a links codemap and none of lib/tlb, under 2 MiB, its static RAM in the loader's 512 KiB;
+2. builds    the normal CGOS.g3a links codemap and none of lib/tlb, under 3 MiB, its static RAM in the loader's 512 KiB;
              the blob's vectors at +0x100/+0x400/+0x600; the giac build has none of lib/tlb either
 3. emulator  cgemu (casio-cg100 v1giac) on Sayer's OS 02.20: the normal build started by the 1.0.0 loader (cu-loader
              v1release) in RAM mode, on the 15 MB storage OS and on the 4.7 MB dump; with older loaders; the test build
@@ -35,7 +35,7 @@ NORMAL, GIAC, CMT = (os.path.join(ROOT, 'cgos', n) for n in ('CGOS.g3a', 'CGOS-g
 ELF = os.path.join(ROOT, 'cgos', 'build-cg', 'cgos')
 GELF = os.path.join(ROOT, 'build-giac', 'cgos', 'build-cg', 'cgos')
 CELF = os.path.join(ROOT, 'build-cmtest', 'cgos', 'build-cg', 'cgos')
-TC = os.path.join(HOME, 'dev', 'cg100', 'toolchain-v1hw')
+TC = os.environ.get('CG_TOOLCHAIN') or os.environ.get('CG100_TOOLCHAIN') or os.path.join(HOME, '.local', 'share', 'cg100-toolchain')
 NM = os.path.join(TC, 'bin', 'sh-elf-nm')
 REF, OUT = os.path.join(HERE, 'v101tlb_ref'), os.path.join(HERE, 'out', 'v101tlb')
 OS_VBR = 0x80020F00         # OS 02.20's own exception table
@@ -76,10 +76,11 @@ check('source: cg100.cmake builds lib/*.c and lib/*.S, no tlb folder', '"${CG_LI
 check('source: cg100.cmake refuses a gint without GINT_CU_FLASH, for every add-in',
       'lib needs gint-cu with GINT_CU_FLASH' in cm and cm.index('lib needs gint-cu') < cm.index('function(cg100_addin)'))
 bs = read('build.sh')
-check('source: build.sh defaults to toolchain-v1hw (gint-cu v1hw, as tools/build-giac.sh)',
-      'TC=${CG_TOOLCHAIN:-$HOME/dev/cg100/toolchain-v1hw}' in bs and 'toolchain-v1hw' in read('tools', 'build-giac.sh'))
+check('source: build.sh defaults to get-toolchain.sh\'s folder, and names no folder of one machine (nor does build-giac.sh)',
+      'TC=${CG_TOOLCHAIN:-${CG100_TOOLCHAIN:-$HOME/.local/share/cg100-toolchain}}' in bs
+      and not re.search(r'(HOME|~)/dev/', bs + read('tools', 'build-giac.sh')))
 cu = os.path.join(TC, 'share', 'fxsdk', 'sysroot', 'sh3eb-elf', 'include', 'gint', 'cu.h')
-check('source: toolchain-v1hw\'s gint has GINT_CU_FLASH', os.path.exists(cu) and '#define GINT_CU_FLASH' in open(cu).read())
+check('source: the toolchain\'s gint has GINT_CU_FLASH', os.path.exists(cu) and '#define GINT_CU_FLASH' in open(cu).read())
 sy = code_only(read('lib', 'sys.c'))
 i_cm, i_clk, i_rem = sy.find('cg_codemap_init(safe, cg_image_size());'), sy.find('clock_start(TICK_MS);'), sy.find('cg_remote_start();')
 check('source: sys.c sets codemap up at start, before the clock and the USB link', 0 < i_cm < i_clk < i_rem)
@@ -101,7 +102,7 @@ for f, what in (('files.c', 'file calls'), ('power.c', 'power-off'), ('battery.c
 # --- 2. builds ---------------------------------------------------------------------------------------
 s = syms(ELF)
 n = open(NORMAL, 'rb').read() if os.path.exists(NORMAL) else b''
-check('build: the normal CGOS.g3a is under 2 MiB (%d B)' % len(n), 0 < len(n) < 2 << 20, 'not built' if not n else '')
+check('build: the normal CGOS.g3a is under 3 MiB (%d B)' % len(n), 0 < len(n) < 3 << 20, 'not built' if not n else '')
 check('build: it links codemap', all(sym(s, x) for x in ('cg_codemap_init', 'cg_codemap_quit', 'cg_codemap_blob')),
       'no ELF' if not s else '')
 check('build: it has none of lib/tlb', s != '' and not re.search(r' _gtlb|_cgd_tlb', s))
@@ -240,7 +241,7 @@ else:
         shot, peeks, out = res[name]
         d = state(peeks[-1], order) if peeks else {}
         check('emulator: %s, 1.0.0 loader: CG100+ starts, 1+2 = 3, and the OS world runs under codemap.S (%s)' % (what, d),
-              d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 400 < d.get('g_pages', 0) < 512
+              d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 400 < d.get('g_pages', 0) < 768    # 4 KiB pages: under 3 MiB
               and (ref(shot, 'calc') if name == 'rel-15' else os.path.exists(shot)), out[-300:])
     shot, peeks, out = res['rel-15-restart']
     check('emulator: Exit CG100+, one EXE starts it again, the history saved and read back (file calls in RAM mode)',

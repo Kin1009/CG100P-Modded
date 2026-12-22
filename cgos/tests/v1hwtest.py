@@ -43,7 +43,7 @@ BIG = os.path.join(ROOT, 'hwbig', 'HwBig.g3a')
 BIGF = os.path.join(ROOT, 'hwbig', 'HwBigF.g3a')
 BIG_ELF = os.path.join(ROOT, 'hwbig', 'build-cg', 'hwbig')
 ELF = os.path.join(ROOT, 'build-giac', 'cgos', 'build-cg', 'cgos')
-NM = os.path.join(HOME, 'dev', 'cg100', 'toolchain-v1hw', 'bin', 'sh-elf-nm')
+NM = os.path.join(os.environ.get('CG_TOOLCHAIN') or os.environ.get('CG100_TOOLCHAIN') or os.path.join(HOME, '.local', 'share', 'cg100-toolchain'), 'bin', 'sh-elf-nm')
 REF = os.path.join(HERE, 'v1hw_ref')
 GREF = os.path.join(HERE, 'v1giac_ref')
 OUT = os.path.join(HERE, 'out', 'v1hw')
@@ -171,8 +171,9 @@ check('CG100+: theme.c drops cache lines only for a P2 VRAM (a P1 one is read as
 check('gint-cu: link limit 1019k (1 MiB minus the VBR\'s 5 KiB)', 'l = 1019k' in read(os.path.join(GCU, 'fxcg50.ld.c')))
 sc = read(os.path.join(ROOT, 'lib', 'sys.c'))
 check('CG100+: cg_ram_free counts _uram and _ld1.._ld3', '{ "_uram", "_ld1", "_ld2", "_ld3" }' in sc)
-check('CG100+: tools/build-giac.sh builds on toolchain-v1hw',
-      'CG_TOOLCHAIN:-$HOME/dev/cg100/toolchain-v1hw' in read(os.path.join(ROOT, 'tools', 'build-giac.sh')))
+check('CG100+: tools/build-giac.sh builds with build.sh, on its toolchain',
+      '"$stage/build.sh" cgos' in read(os.path.join(ROOT, 'tools', 'build-giac.sh'))
+      and 'CG_TOOLCHAIN:-' not in read(os.path.join(ROOT, 'tools', 'build-giac.sh')))
 try:
     syms = subprocess.run([NM, ELF], capture_output=True, text=True).stdout
 except OSError:
