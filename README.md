@@ -16,6 +16,10 @@ Turn the + off in SETTINGS and it behaves like the stock calculator.
 
 For revision and homework.
 
+**`main` is 2.0.0 in progress.** For the released version, use [Casio Unlocked](https://casio-unlocked.pages.dev).
+The full development history is here from the first commit, with private emails and local paths cleaned out and one
+report on CASIO's Exam Mode internals left out.
+
 ## Screens
 
 <table>

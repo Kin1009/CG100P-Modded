@@ -13,8 +13,10 @@ CG100+: CASIO's fx-CG100 OS 02.20 redrawn as an add-in, pixel for pixel, with A-
 [cg100-sdk](https://github.com/PointOfPressure/cg100-sdk)/lib, `lib/cg.h` is its manual). More: docs/DEVELOPING.md,
 cgos/tests/README.md.
 
-Development happens in a private tree and is exported here; pull requests are ported over by hand, so keep each one
-small and about one thing.
+Development happens in the open: every job that passes all the suites lands on `main` with its own commits, and the
+history goes back to the first one (27 Nov 2026). `main` is work in progress; releases are what Casio Unlocked installs.
+Merged pull requests are picked into the maintainer's working copy and tested there too, so keep each one small and about
+one thing. `REPORT-*.md` say what each job did, `shots/` show it.
 
 ## Set up and build
 
