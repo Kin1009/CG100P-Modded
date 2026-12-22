@@ -267,6 +267,7 @@ bool gt_dyna_can(int i);            /* a row the app can draw: y=, r=, Param (an
 void gt_dyna_load(void);            /* gt_fn and its switches, for the Setup tab */
 bool gt_dyna_func(void);            /* the Function tab's keys; true: on to Setup, false: HOME */
 void gt_dyna_leave(void);
+void gt_fn_pack(void);          /* V110AUDIT: vars_app_hook's: the functions to their memories */
 void dyna_load(void);               /* dyna.c: the app's record, read once */
 void dyna_touch(void);              /* Graph&Table changed its switches */
 void dyna_settings(void (*behind)(void));

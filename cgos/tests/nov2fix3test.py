@@ -91,7 +91,7 @@ CASES = [
     ('surds stay exact: (sqrt 2, 1), (0, 3)', SURD, ['((√(2))/(2), 2)', '-√(2)', '√(6)', '√(2)x+y=3'], [], ['ERROR', '.']),
     ('nothing filled: Missing Value', EMPTY, ['Missing Value', 'Fill in a point or a line'], [], []),
     ('one point alone: says what else to fill', ONEPT, ['Missing Value', 'Fill in a second point or a line'], [], []),
-    ('a curve in a line field: says so', CURVE, ['A straight line in x and y, e.g. 5x+3y=15'], [], []),
+    ('a curve in a line field: says so', CURVE, ['A straight line in x and y, e.g.', '5x+3y=15'], [], []),
 ]
 
 # the search: the first result for the question's words

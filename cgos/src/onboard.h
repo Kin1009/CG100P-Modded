@@ -1,5 +1,5 @@
 /* V1ONB: the welcome tour (onboard.c): six short pages that say what CG100+ is, the keys that
-   matter, what 1.0.0 adds, how to get Casio's own calculator back, and a page of first choices. Shown once, the first time CG100+ starts after it is installed or
+   matter, what 2.0.0 adds, how to get Casio's own calculator back, and a page of first choices. Shown once, the first time CG100+ starts after it is installed or
    updated to this tour's version (SI_WELCOME in CG100P.CFG); never with the extras off. Opened
    again from the Help page (OK) and from search ("welcome", "tour", "getting started"). */
 #pragma once
