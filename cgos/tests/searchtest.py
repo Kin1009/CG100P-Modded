@@ -323,7 +323,7 @@ PCNT2, PCNT3 = 'P(A) = all of A %s total (everyone)' % DIV, 'P(A and B) = number
 ALO, LEASTN, INVERSE = 'At least 1 = 1 - P(none); same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
 ALO2, ALO3 = 'Same type: P(both A) + P(both B)', 'Put back: P(both A) = P(A) %s P(A)' % TIMES
 # Jun24 Q13, Q18(a): the symbols in words. Cap and cup are Casio's own codes (fx-9860G/fx-CG table: E6 C4, E6 C3)
-CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Range on Interval', 'binomtest()  Binomial Test'
+CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Domain and Range', 'binomtest()  Binomial Test'
 VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
 VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  P(A|B): P(A given B)"
 # Nov21 Q14, written from the mark scheme (P(A u B) = P(A) + P(B) - P(A n B), P(A u B) = 0.8 from P(A' n B') = 0.2): the

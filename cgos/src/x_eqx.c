@@ -44,6 +44,7 @@ bool keypad_type(cursor_t *c, int k);
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
 #include "working.h"
 #include "homesearch.h"
+#include "numfmt.h"
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -347,8 +348,8 @@ static form_t const forms[X_COUNT] = {
         { "b=", F_NUM, D_NONE, 0, NULL, NULL },
         { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question\nasks for (Best fit: " AL " acute)", "Best fit|R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" } } },
     [X_SHOW] = { "Show That", "Show That", 2, (field_t const[]){
-        { "Start:", F_EXPR, D_NONE, 0, "Start: what to begin with,\ne.g. sin 2x/(1+cos 2x)", NULL },
-        { "Target:", F_EXPR, D_NONE, 0, "Target: what to show it\nequals, e.g. tan x", NULL } } },
+        { "Start:", F_EXPR, D_NONE, 0, "Start: what to begin with,\ne.g. sin 2x/(1+cos 2x), or an\ninequality to prove", NULL },
+        { "Target:", F_EXPR, D_NONE, 1, "Target: what to show it\nequals, e.g. tan x (for an\ninequality: x>0, or empty)", NULL } } },
     [X_VERIFY] = { "Identity Check", "Identity Check", 2, (field_t const[]){
         { "Left side:", F_EXPR, D_NONE, 0, "Left side, Right side: is one\nequal to the other for every x?", NULL },
         { "Right side:", F_EXPR, D_NONE, 0, "e.g. sin" SQ "x+cos" SQ "x and 1", NULL } } },
@@ -432,10 +433,12 @@ static form_t const sforms[XS_N] = {
         { "From=", F_NUM, D_NONE, 1, "From, To: the limits for\nIntegrate (empty: +c)", "(empty: +c)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "Terms=", F_WHOLE, D_NONE, 1, "Terms: how many terms for\nBinomial expansion (empty: 3)", "(empty: 3)" } } },
-    [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 3, (field_t const[]){
+    [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 5, (field_t const[]){
         { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: as printed, with its\npower, e.g. (1+3x)" "\xe5\xc3", NULL },
         { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL },
-        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" } } },
+        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" },
+        { "Integral from=", F_NUM, D_NONE, 1, "Integral from, to: when the\nexpansion is integrated\n(empty: none)", "(empty: none)" },
+        { "Integral to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
     [XS_PARTS] = { "Integration by Parts", "By Parts", 5, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): what to integrate,\ne.g. x sin x or x" SQ "ln x", NULL },
         { "u=", F_EXPR, D_NONE, 1, "u: the part to differentiate\n(empty: chosen for you)", "(empty: chosen for you)" },
@@ -445,7 +448,7 @@ static form_t const sforms[XS_N] = {
         { "u=", F_EXPR, D_NONE, 0, "u: the substitution given,\ne.g. x" SQ "+1", NULL },
         LIMITS } },
     [XS_ROOT] = { "Root: Sign Change, Iteration", "Locate a Root", 9, (field_t const[]){
-        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the root is where f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5", NULL },
+        { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the root is where f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5", "(Iteration: g(x) is enough)" },
         { "From=", F_NUM, D_NONE, 1, "From, To: where the root lies\n(empty: no sign change)", "(empty: none)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Method:", F_CHOICE, D_NONE, 0, "Method: the one the question\nnames", "Newton-Raphson|Iteration x=g(x)" },
@@ -578,8 +581,8 @@ static form_t const sforms[XS_N] = {
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the rate the question\ngives", "dy/dt|dx/dt" },
         { "Rate=", F_EXPR, D_NONE, 0, "Rate: its value, e.g. 5", NULL },
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" } } },
-    [XS_MODEL] = { "Exponential Model", "Exponential Model", 12, (field_t const[]){
-        { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n" },
+    [XS_MODEL] = { "Exponential Model", "Exponential Model", 13, (field_t const[]){
+        { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
         { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept" },
         { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
         { "x" S1 "=", F_NUM, D_NONE, 1, "Two points (x, y) on the model", "(Two points)" },
@@ -590,7 +593,39 @@ static form_t const sforms[XS_N] = {
         { "Intercept=", F_NUM, D_NONE, 1, NULL, "(Line)" },
         { "Find y at x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Find x for y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "c=", F_NUM, D_NONE, 1, "c: the number added in the\nquestion's model, e.g. 21 in\n21+Ae^(-kt)", "(for y=c+Ae^(-kx))" },
         ACCROW } },
+    /* V110MATHS1 */
+    [XS_OPT] = { "Largest or Smallest: Area, Volume", "Largest or Smallest", 4, (field_t const[]){
+        { "Shape:", F_CHOICE, D_NONE, 0, "Shape: the one in the question\n(Other: its formulas in x and y)", "Rectangle in a circle|Rectangle in a semicircle|Rectangle, perimeter known|Cylinder, surface area known|Cylinder, volume known|Open cylinder, area known|Open cylinder, volume known|Square box, area known|Square box, volume known|Open box, area known|Open box, volume known|Other: x and y" },
+        { "Given=", F_NUM, D_NONE, 1, "What the question gives: a\nnumber, or a letter", "(a value)" },
+        { "Quantity=", F_EXPR, D_NONE, 1, "Quantity: to make largest or\nsmallest, in x and y, e.g. xy", "(for Shape: Other)" },
+        { "Rule:", F_EQ, D_NONE, 1, "Rule: what joins x and y,\ne.g. 2x+y=100", "(for Shape: Other)" } } },
+    [XS_CIRCLE] = { "Circle: Centre, Radius, Points", "Circle", 8, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 1, "Fill in what is given: the\nequation, or the centre and\nradius, or points on it", "(empty: found)" },
+        { "Centre=", F_EXPR, D_NONE, 1, "Centre: a point, e.g. (3,-2)", "(empty: found)" },
+        { "Radius=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "A=", F_EXPR, D_NONE, 1, "A, B, C: points on the circle,\ne.g. (1,4) (A and B only: the\nends of a diameter)", "(empty: none)" },
+        { "B=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "C=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "Point P=", F_EXPR, D_NONE, 1, "P: inside, on or outside it?\nOn it: the tangent there", "(empty: none)" },
+        { "Cuts:", F_CHOICE, D_NONE, 0, "Cuts: the axis it cuts at A, B:\nthe chord AB, its angle at the\ncentre and its segment", "Not asked|x-axis|y-axis" } } },
+    [XS_CHORD] = { "Gradient from First Principles", "First Principles", 2, (field_t const[]){
+        { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "-3x", NULL },
+        { "At x=", F_NUM, D_NONE, 1, "At x: A's x; B's is x+h\n(empty: any x, for dy/dx)", "(empty: any x)" } } },
+    [XS_PERR] = { "Percentage Error", "Percentage Error", 3, (field_t const[]){
+        { "Approximation=", F_NUM, D_NONE, 0, "Approximation: the value found\nby the model or method", NULL },
+        { "True value=", F_NUM, D_NONE, 0, "True value: the exact one", NULL },
+        ACCROW } },
+    [XS_SEQ] = { "Sequence: p and q, Limit, Sum S\xe5\xde", "Sequence", 8, (field_t const[]){
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: how the question gives\nthe sequence", "u\xe5\xde\xe5\xdb" "\xe5\xd1" "=pu\xe5\xde+q|Sum of n terms S\xe5\xde" },
+        { "p=", F_NUM, D_NONE, 1, "p, q: in the next term\npu\xe5\xde+q (empty: to be found)", "(empty: found)" },
+        { "q=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "u\xe5\xd1=", F_NUM, D_NONE, 1, "The terms given", "(empty: not given)" },
+        { "u\xe5\xd2=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
+        { "u\xe7" "3=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
+        { "u\xe7" "4=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
+        { "S\xe5\xde=", F_EXPR, D_NONE, 1, "S\xe5\xde: the sum's formula in n,\ne.g. n\xe5\xc2+2n (n: ALPHA 8)", "(Sum of n terms)" } } },
     [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 12, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p): n trials, p the\nprobability of each", NULL },
         { "p=", F_NUM, D_NONE, 0, NULL, NULL },
@@ -1263,6 +1298,14 @@ static void descriptions(void)
 //--- Execute -------------------------------------------------------------------------------
 
 static int show_taught = -1;                     /* NOV0FIX3: show() draws Working row show_taught's taught line */
+/* V110MATHS1: Settings > Display > Fix or Sci in a form's answers, as in Casio's own; false: not set, or a x10 form */
+static bool fix_text(double v, char *out, int size)
+{
+    if(!os_extras || set_v[SI_DISPLAY] >= SD_SCI) return false;
+    nf_text(v, out, size);
+    for(char const *p = out; *p; p++) if((*p < '0' || *p > '9') && *p != '.') return false;
+    return true;
+}
 static expr_t *show(cx a)
 {
     expr_t *e = m2_new(NULL, 0, false);
@@ -1281,7 +1324,7 @@ static expr_t *show(cx a)
     extern bool cas_show_tidy;
     cas_show_tidy = true;                          /* UX9 */
     if(show_taught >= 0) cas_work_row_expr(show_taught, e);
-    else cas_show(a, e);
+    else { cas_float_text = fix_text; cas_show(a, e); cas_float_text = NULL; }
     cas_show_posfirst = cas_show_work = cas_show_tidy = false;
     cas_show_asis = was_asis;
     cas_show_paren = was_paren;
@@ -1791,7 +1834,10 @@ static bool execute(void)
         if(!ch[which][3]) snprintf(cmd, sizeof cmd, "rform((%s)sin(x)+(%s)cos(x),x)", a[1], a[2]);
         else snprintf(cmd, sizeof cmd, "rform((%s)sin(x)+(%s)cos(x),x,%d)", a[1], a[2], ch[which][3]);
         break;
-    case X_SHOW: snprintf(cmd, sizeof cmd, "showthat(%s,%s)", a[0], a[1]); break;
+    case X_SHOW:
+        if(!a[1][0] && !strpbrk(a[0], "<>\x10\x12")) { line = 1; error("Missing Value", "Fill in Target:"); return false; }
+        snprintf(cmd, sizeof cmd, a[1][0] ? "showthat(%s,%s)" : "showthat(%s)", a[0], a[1]);
+        break;
     case X_CIS:
         if(a[2][0]) snprintf(cmd, sizeof cmd, "cis(%s,K,%s,%s)", a[0], a[1], a[2]);
         else snprintf(cmd, sizeof cmd, "cis(%s,K,%s)", a[0], a[1]);
@@ -2446,23 +2492,30 @@ static bool run_cmd(char const *cmd)
                 if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
             }
             int sym = f ? cas_main_symbol(f) : -1;
-            int k = f && lo && hi && !cas_error ? cas_signchange(f, sym >= 0 ? sym : S_X, lo, hi, &fa, &fb, &jump) : -1;
+            int k = f && lo && hi && !cas_error ? cas_signchange_in(f, sym >= 0 ? sym : S_X, &lo, &hi, &fa, &fb, &jump) : -1;
             if(k >= 0) {
                 char xa[24], xb[24], na[24], nb[24];
+                cx lo0 = cas_parse(a[1]), hi0 = cas_parse(a[2]);
+                bool mvlo = c_cmp(lo0, lo) && fabs(cas_eval(lo0, NULL) - cas_eval(lo, NULL)) > 0, mvhi = c_cmp(hi0, hi) && fabs(cas_eval(hi0, NULL) - cas_eval(hi, NULL)) > 0;
                 ev_num_text(cas_eval(lo, NULL), 10, '-', xa, sizeof xa);
                 ev_num_text(cas_eval(hi, NULL), 10, '-', xb, sizeof xb);
                 ev_num_text(fa, 10, '\x87', na, sizeof na);
                 ev_num_text(fb, 10, '\x87', nb, sizeof nb);
                 snprintf(lab, sizeof lab, "f(%s)=%s", xa, na); add_text(lab, false);
                 snprintf(lab, sizeof lab, "f(%s)=%s", xb, nb); add_text(lab, false);
+                if(mvlo || mvhi) {      /* V110MATHS1 */
+                    char xo[24], tx[72];
+                    ev_num_text(cas_eval(mvlo ? lo0 : hi0, NULL), 10, '-', xo, sizeof xo);
+                    snprintf(tx, sizeof tx, "f(%s) has no value: %s is used", xo, mvlo ? xa : xb); add_text(tx, true);
+                }
                 if(jump) { add_text("f is not continuous between", true); add_text("them: no conclusion", true); }
                 else if(k) {
                     /* NOV2FIX1: the ends as typed and f's own letter: "a root lies in π/5 < θ < 2π/5" (AQA 7357/1 Jun22
                        Q10b: R1 needs π/5 and 2π/5 in the conclusion), never cut off */
                     add_text("Sign change and f continuous,", true);
                     /* NOV3FIX1: a decimal end stays a decimal (1.5<x<1.6 as typed, never 3/2<x<8/5) */
-                    cx dlo = strchr(a[1], '.') ? c_flt(cas_eval(lo, NULL)) : lo;
-                    cx dhi = strchr(a[2], '.') ? c_flt(cas_eval(hi, NULL)) : hi;
+                    cx dlo = strchr(a[1], '.') ? c_flt(cas_eval(lo, NULL)) : mvlo ? lo0 : lo;
+                    cx dhi = strchr(a[2], '.') ? c_flt(cas_eval(hi, NULL)) : mvhi ? hi0 : hi;
                     cx in = c_rel(R_LT, c_rel(R_LT, dlo, c_sym(sym >= 0 ? sym : S_X)), dhi);
                     add_row("so a root lies in ", in);
                     if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
@@ -4078,6 +4131,7 @@ bool xq_solve(void (*behind)(void))
     bool home = false;
     while(1) {
         int t = catalog_solve_pick(behind, solve_t);
+        if(t == -2) { calc_search(behind); home = true; break; }     /* V110MATHS1: what HOME's search opens */
         if(t < 0) break;
         if(xq_solve_form(t)) { home = true; break; }
     }
