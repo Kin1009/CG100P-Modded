@@ -1023,6 +1023,183 @@ help	wraps	635	sci_chem.c:1874	emf cell electrode potential standard ecell elect
 help	wraps	555	sci_chem.c:1874	EMF=E(right)-E(left). The more positive electrode is reduced.
 help	wraps	841	sci_chem.c:1878	colour light absorbed wavelength frequency energy planck transition d electron excited visible
 help	wraps	606	sci_chem.c:1880	infrared ir spectrum spectroscopy wavenumber absorption bond data
+help	wraps	731	sci_bio.c:341	Water moves by osmosis from the higher (less negative) water potential to the lower
+help	wraps	630	sci_bio.c:372	For the point of no change: put the concentrations in order, lowest first
+help	wraps	664	sci_bio.c:379	No change in mass: the solution and the tissue have the same water potential
+help	wraps	601	sci_bio.c:385	Length|Area|Volume|Mass|Time|Energy|Energy per area|Concentration
+help	wraps	776	sci_bio.c:588	The bars overlap: the difference is not likely to be significant, it could be due to chance
+help	wraps	736	sci_bio.c:589	The bars do not overlap: the difference is likely to be significant, not due to chance
+help	wraps	592	sci_bio.c:590	Only a statistical test (a t-test) can show whether it is significant
+help	wraps	545	sci_bio.c:865	A- is AA or Aa, B- is BB or Bb: they show the dominant phenotype
+help	wraps	593	sci_bio.c:1051	numbers in categories|measurements, 2 means|2 measured variables
+help	wraps	729	sci_bio.c:1063	The data are frequencies (numbers in categories), compared with expected numbers
+help	wraps	602	sci_bio.c:1064	The data are frequencies: is one category associated with the other?
+help	wraps	682	sci_bio.c:1065	It compares the means of two sets of measurements from different individuals
+help	wraps	663	sci_bio.c:1066	It compares two means, and each value in one set has its partner in the other
+help	wraps	670	sci_bio.c:1068	It looks for a relationship between two variables; ranks are used (Spearman)
+help	wraps	724	sci_bio.c:1070	There is no significant difference between the observed and the expected numbers
+help	wraps	728	sci_bio.c:1136	Null hypothesis: there is no significant difference between observed and expected
+help	wraps	575	sci_bio.c:1152 sci_bio.c:1186	Careful: an expected number is under 5, so the test is not reliable
+help	wraps	612	sci_bio.c:1227 sci_bio.c:1256	Null hypothesis: there is no significant difference between the means
+help	wraps	1410	sci_bio.c:1506	Readings: 2 for a difference (start and end), 1 for one reading.|Both values in the same unit.|A ruler with mm marks: 1 mm for a length, or what the question says.
+help	wraps	1086	sci_bio.c:1509	dilution dilute diluted stock solution distilled water concentration volume make up ppm parts per million percent dilutions
+help	wraps	815	sci_bio.c:1510	c(stock)V(stock)=c(wanted)V(total).|1 g dm is 1000 ppm (parts per million); 1 %ds 10 g dm.
+help	wraps	741	sci_bio.c:1511	serial dilution dilutions series dilute tenfold tubes calibration concentration step
+help	wraps	969	sci_bio.c:1512	A 1 in 10 (tenfold) dilution is 10, a half (doubling) dilution is 2.|Volume moved on: from each tube to the next.
+help	wraps	1468	sci_bio.c:1513	rate reaction initial enzyme uptake growth transpiration photosynthesis respiration per minute hour gram decrease increase mean change day year loss oxygen product
+help	wraps	1499	sci_bio.c:1514	Fill in the start and the end, or only the change.|The time is changed into the unit of the rate.|A tangent: its rise is the change, its run the time.|A minus: the amount falls.
+help	wraps	761	sci_bio.c:1515	rate time taken reciprocal enzyme starch disappear colour end point 1000 decolourise
+help	wraps	656	sci_bio.c:1516	How many times faster for a rise of 10 .|The two rates are in the same unit.
+help	wraps	575	sci_bio.c:1517	pH=-log[H\xe5\xcb], [H\xe5\xcb] in mol dm.|Another: to compare two solutions.
+help	wraps	696	sci_bio.c:1518	rf chromatography pigment amino acid spot origin solvent front distance moved
+help	wraps	899	sci_bio.c:1519	dna base bases percentage adenine thymine cytosine guanine complementary strand pairing nucleotide
+help	wraps	811	sci_bio.c:1520	A pairs with T, C with G.|In double-stranded DNA A=T and C=G. In one strand they need not be.
+help	wraps	1158	sci_bio.c:1521	dna gene bases base pairs mrna codon codons triplet amino acids polypeptide length kilobases intron introns turn helix nucleotides
+help	wraps	1019	sci_bio.c:1522	3 bases code for 1 amino acid.|Introns are cut out of the pre-mRNA.|10 base pairs are one turn of the helix, 3.4 nm.
+help	wraps	1140	sci_bio.c:1525	magnification image actual size real microscope length diameter organelle cell photograph drawing ruler uncertainty micrometres
+help	wraps	1134	sci_bio.c:1526	Measure the image in mm.|Magnification=size of image/actual size.|Uncertainty: that of the ruler, divided by the magnification.
+help	wraps	754	sci_bio.c:1527	scale bar magnification actual size image microscope photograph electron micrograph
+help	wraps	689	sci_bio.c:1528	eyepiece graticule stage micrometer divisions calibrate microscope epu units
+help	wraps	908	sci_bio.c:1529	mitotic index mitosis cells dividing root tip squash cell cycle time stage prophase metaphase anaphase
+help	wraps	1036	sci_bio.c:1530	The mitotic index is a decimal: mark schemes reject a percentage.|Time in a stage: the same fraction of the cell cycle.
+help	wraps	965	sci_bio.c:1531	haemocytometer cells per cm3 colonies colony agar plate bacteria yeast count dilution factor culture original
+help	wraps	687	sci_bio.c:1533	water potential solute pressure osmosis turgid plasmolysis kpa mpa which way
+help	wraps	957	sci_bio.c:1534	osmosis percentage change mass potato tissue sucrose solution water potential no change intercept isotonic
+help	wraps	1539	sci_bio.c:1535	A row for each solution, the lowest concentration first.|No change: a straight line between the two points either side of 0. A graph drawn by hand may read a little differently.
+help	wraps	695	sci_bio.c:1538	surface area to volume ratio cube sphere cylinder cuboid cell organism size sav
+help	wraps	1779	sci_bio.c:1539	A diameter or a radius, not both.|Areas are given: fill in two of surface area, volume and ratio.|The ratio depends on the unit of the lengths: compare in the same unit.|: type 3.14 if the question says so.
+help	wraps	1156	sci_bio.c:1540	circle area cross-sectional circular diameter radius circumference field of view clear zone inhibition colony artery vessel channel
+help	wraps	782	sci_bio.c:1541	: type 3.14 if the question says so.|An inside width: type the subtraction, eg 4.0-2.2.
+help	wraps	718	sci_bio.c:1542	cardiac output heart rate stroke volume beats per minute blood leaving beat cycle
+help	wraps	665	sci_bio.c:1543	pulmonary ventilation rate tidal volume breathing breaths spirometer lungs
+help	wraps	995	sci_bio.c:1544	potometer respirometer bubble capillary tube water uptake oxygen transpiration volume distance moved cylinder
+help	wraps	722	sci_bio.c:1545	Volume in the tube=radiusdistance.|A respirometer with KOH: the oxygen taken in.
+help	wraps	790	sci_bio.c:1548	index diversity simpson species richness biodiversity habitat number organisms biomass
+help	wraps	977	sci_bio.c:1549	One row for each species: how many there were.|Use the formula that the question gives. AQA's own is the first.
+help	wraps	1130	sci_bio.c:1550	meiosis chromosome chromosomes combinations independent segregation gametes homologous pairs diploid haploid fertilisation
+help	wraps	916	sci_bio.c:1551	Without crossing over: 2\xe5\xde different gametes, n the number of pairs.|After random fertilisation: (2\xe5\xde).
+help	wraps	747	sci_bio.c:1552	mean standard deviation sd average median mode range sample variation spread error
+help	wraps	748	sci_bio.c:1553	Leave the frequencies empty if each value is one result.|SD is that of a sample (n-1).
+help	wraps	658	sci_bio.c:1554	standard deviation error bars overlap significant difference means two sd
+help	wraps	746	sci_bio.c:1555	Type one SD. If the question gives 2 SD values, choose 1 SD and type them as they are.
+help	wraps	852	sci_bio.c:1558	net gross primary production productivity npp gpp respiration respiratory losses plant biomass
+help	wraps	996	sci_bio.c:1559	net production consumer consumers ingested food faeces urine respiration secondary productivity energy animal
+help	wraps	780	sci_bio.c:1560	efficiency energy transfer trophic level percentage biomass food chain transferred lost
+help	wraps	965	sci_bio.c:1561	percentage of percentage energy sunlight transferred faeces tissue chain population deaths times fewer flow
+help	wraps	1017	sci_bio.c:1562	Follow the arrows of the diagram: each %dn turn.|Times fewer: divide by it. A month's share of a year: divide by 12.
+help	wraps	610	sci_bio.c:1563	respiratory quotient rq carbon dioxide oxygen respiration substrate
+help	wraps	934	sci_bio.c:1564	calorimeter calorimetry energy heat released biomass burned combusted water temperature kj per g joules
+help	wraps	755	sci_bio.c:1565	total uptake carbon dioxide forest area hours rate time photosynthesis per m2 second
+help	wraps	567	sci_bio.c:1566	light intensity distance lamp inverse square law photosynthesis
+help	wraps	728	sci_bio.c:1569	speed distance time nerve impulse transmission conduction velocity reaction move
+help	wraps	659	sci_bio.c:1570	refractory period maximum frequency impulses action potential per second
+help	wraps	585	sci_bio.c:1571	dose drug injected body mass mg kg per kilogram rat patient tablet
+help	wraps	1141	sci_bio.c:1574	hardy weinberg allele frequency heterozygous homozygous recessive dominant carriers population percentage genotype p2 2pq q2
+help	wraps	1411	sci_bio.c:1575	p+2pq+q=1 and p+q=1.|Start from the recessive phenotype: it is q.|Only the dominant phenotype is given: q is the rest.|Codominant: A and a are the two alleles.
+help	wraps	751	sci_bio.c:1576	allele frequency count genotypes numbers aa gene pool expected codominant observed
+help	wraps	664	sci_bio.c:1577	three alleles blood group abo frequency population multiple hardy weinberg
+help	wraps	1074	sci_bio.c:1578	genetic cross monohybrid dihybrid punnett ratio phenotype genotype offspring probability codominant heterozygous test
+help	wraps	1350	sci_bio.c:1579	A and B stand for any dominant alleles, a and b for the recessive ones.|Only genes that are not linked. Linked genes and epistasis are not worked out here.
+help	wraps	865	sci_bio.c:1580	sex linked linkage x chromosome cross haemophilia colour blind carrier mother father son daughter
+help	wraps	1048	sci_bio.c:1581	X(A) is an X chromosome with the dominant allele, X(a) with the recessive.|Of all children: sons and daughters together.
+help	wraps	700	sci_bio.c:1582	blood group abo rhesus cross probability child son daughter ia ib io codominant
+help	wraps	690	sci_bio.c:1583	probability chance independent and son daughter genetic multiply both events
+help	wraps	750	sci_bio.c:1584	mark release recapture population size estimate marked sample second caught lincoln
+help	wraps	1142	sci_bio.c:1585	quadrat quadrats density population estimate area field view stomata stomatal per mm2 m2 mean number random sampling transect
+help	wraps	1032	sci_bio.c:1586	Total counted in all the quadrats, or the mean in each.|Choose the unit of the density first: areas are changed into it.
+help	wraps	1029	sci_bio.c:1587	population growth bacteria divide division doubling generation time cells culture number exponential binary fission
+help	wraps	726	sci_bio.c:1588	Each division doubles the number: N=N(start)2\xe5\xde.|Standard form: Accuracy has it.
+help	wraps	625	sci_bio.c:1589	exponential growth rate constant k ln log bacteria yeast microorganism
+help	wraps	1080	sci_bio.c:1593	statistical test choose which name suitable null hypothesis chi squared student t correlation coefficient degrees freedom
+help	wraps	1007	sci_bio.c:1594	chi squared chi2 observed expected ratio phenotype 3:1 9:3:3:1 goodness fit significant offspring critical value
+help	wraps	1388	sci_bio.c:1595	A row for each category.|Observed: the numbers counted, never percentages.|Hardy-Weinberg: work out the expected numbers, then choose expected numbers.
+help	wraps	896	sci_bio.c:1596	chi squared chi2 association contingency table two categories frequencies significant critical value
+help	wraps	719	sci_bio.c:1598	t test student unpaired two means difference significant sd critical value groups
+help	wraps	966	sci_bio.c:1599	Two groups of different individuals.|Degrees of freedom: n1+n2-2.|It is two-tailed, as biology's tables are.
+help	wraps	725	sci_bio.c:1600	t test student paired before after same difference mean significant critical value
+help	wraps	804	sci_bio.c:1602	correlation coefficient pearson r relationship variables scatter significant critical value
+help	wraps	562	sci_bio.c:1603	Pearson's r, for a straight-line link between two measurements.
+help	wraps	773	sci_bio.c:1604	spearman rank correlation coefficient rs ranked relationship significant critical value
+help	wraps	858	sci_bio.c:1606	critical value table compare significant degrees freedom chi squared t test correlation spearman
+help	wraps	678	sci_bio.c:1607	When the question gives the value of the test.|t and correlation: two-tailed.
+help	wraps	715	sci_bio.c:1608	p value probability due to chance significant null hypothesis reject accept 0.05
+help	wraps	587	sci_bio.c:1611	percentage percent part whole proportion of total frequency cover
+help	wraps	898	sci_bio.c:1612	percentage change increase decrease difference original new mass volume growth before after greater
+help	wraps	710	sci_bio.c:1613	The change divided by the original value.|A decrease is a minus: 25 %sss is -25.
+help	wraps	765	sci_bio.c:1614	compare percentage totals difference number increase between groups herd population
+help	wraps	549	sci_bio.c:1615	how many times greater faster bigger larger ratio compare to 1
+help	wraps	996	sci_bio.c:1617	gradient straight line linear equation intercept calibration curve slope tangent rate read off graph relationship
+help	wraps	1244	sci_bio.c:1618	Two points give the gradient and the intercept; then an x gives its y, or a y its x.|Is it linear? Work out the gradient of each part and compare.
+help	wraps	728	sci_bio.c:1619	convert unit units length area volume mass micrometre nanometre hectare milligram
+help	wraps	556	sci_bio.c:1619	Choose the unit you want on the second row with LEFT and RIGHT.
+help	wraps	662	sci_bio.c:1620	percentage uncertainty error measurement ruler balance reading apparatus
+help	wraps	581	sci_chem.c:1047	Its units are the value's, per second (mol dm s for a concentration)
+help	wraps	1199	sci_chem.c:1743	mole mol amount mass mr concentration mol dm solution volume avogadro particles atoms molecules number relative formula molecular g dm
+help	wraps	1369	sci_chem.c:1744	Fill in what the question gives, leave the rest empty.|Change a unit with LEFT and RIGHT on its row.|Mr takes a formula: CuSO\xe5\xd4.5H\xe5\xd2O (ALPHA types letters).
+help	wraps	1239	sci_chem.c:1745	reacting mass masses percentage yield theoretical product reactant density equation ratio stoichiometry calculate produced formed needed
+help	wraps	1381	sci_chem.c:1746	In equation: the numbers in front in the balanced equation.|A liquid: its volume and density.|Percentage yield empty: found from the product's mass, or 100.
+help	wraps	543	sci_chem.c:1747	limiting excess reagent reactant which runs out yield product
+help	wraps	1818	sci_chem.c:1748	titration titre burette pipette flask concentration dilute diluted volumetric acid alkali thiosulfate iodine manganate redox percentage purity neutralisation neutralise mass copper iron sample alloy bleach
+help	wraps	2531	sci_chem.c:1749	Burette: the solution of known concentration. Sample: what is in the conical flask.|Made up to: when the sample was taken out of a bigger flask (25.0 from 250 cm).|Volume diluted: a solution put in that flask, eg 10.0 cm of bleach.|Two equations: iodine made by the sample, then titrated.
+help	wraps	576	sci_chem.c:1750	mean titre concordant titration results average burette readings
+help	wraps	582	sci_chem.c:1751	dilution dilute diluted diluting water added concentration volume
+help	wraps	848	sci_chem.c:1752	ideal gas equation pv nrt pressure volume temperature vapour kpa kelvin moles mr volatile liquid
+help	wraps	1031	sci_chem.c:1753	SI units are used: Pa, m, K.|Another substance: moles of a gas made from, or needed by, something else in the equation.
+help	wraps	1043	sci_chem.c:1755	empirical formula molecular percentage composition mass water crystallisation hydrated salt hydrate x simplest ratio
+help	wraps	1373	sci_chem.c:1756	One element in a row, with its %sr its mass.|One %say be empty: the rest up to 100.|Water of crystallisation: two rows, the salt and H\xe5\xd2O, with their masses.
+help	wraps	715	sci_chem.c:1757	molecular formula empirical mr mass spectrum peak m z molecular ion electrospray
+help	wraps	550	sci_chem.c:1758	mr relative molecular formula mass percentage by mass element
+help	wraps	1550	sci_chem.c:1759	ALPHA types letters; small letters come by themselves (NaOH).|UP or DOWN changes the letter before the cursor: Co or CO.|Water of crystallisation: CuSO\xe5\xd4.5H\xe5\xd2O with the point.
+help	wraps	612	sci_chem.c:1761	balance balanced balancing equation ionic half redox chemical symbol
+help	wraps	1073	sci_chem.c:1762	One formula in a row. OK on Side changes it to Product.|A charge: ^ then 2- (SO\xe5\xd4\xe5\xc2\xe5\xcc is SO4^2-).|An electron: E by itself.
+help	wraps	683	sci_chem.c:1763	percentage uncertainty error apparatus balance thermometer burette reading
+help	wraps	1147	sci_chem.c:1763	Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading.|Both values in the same unit.
+help	wraps	769	sci_chem.c:1766	relative atomic mass isotope isotopes isotopic abundance ar mass spectrum percentage
+help	wraps	767	sci_chem.c:1767	A mass can be the unknown, or with Percentages one or two abundances, when Ar is given.
+help	wraps	745	sci_chem.c:1768	time flight tof mass spectrometer kinetic energy ion tube detector speed velocity ke
+help	wraps	647	sci_chem.c:1769	protons neutrons electrons number particles ion atomic mass fundamental
+help	wraps	561	sci_chem.c:1770	precise mr high resolution mass spectrometry molecular formula
+help	wraps	764	sci_chem.c:1770	Finds every formula of C, H, N and O with this Mr.|Use the precise Ar the question gives.
+help	wraps	1265	sci_chem.c:1773	calorimetry enthalpy change combustion neutralisation solution heat temperature rise q mc specific capacity calorimeter bomb energy released
+help	wraps	1280	sci_chem.c:1774	Heat gained by the water or solution: + when it warms up.|H=-q/n: warming is exothermic, H negative.|Moles that reacted: of the one not in excess.
+help	wraps	1196	sci_chem.c:1775	One substance in a row, OK on Side changes it.|An element's enthalpy of formation is 0.|Leave one value empty to find it, with H filled in.
+help	wraps	1066	sci_chem.c:1776	One substance in a row, OK on Side changes it.|CO\xe5\xd2, H\xe5\xd2O and O\xe5\xd2 are 0.|Leave one value empty to find it, with H filled in.
+help	wraps	685	sci_chem.c:1777	bond enthalpy enthalpies mean energy energies broken made breaking reaction
+help	wraps	1339	sci_chem.c:1777	One kind of bond in a row: how many, and its enthalpy.|Broken: in the reactants. Made: in the products.|Leave one value empty to find it, with H filled in.
+help	wraps	928	sci_chem.c:1778	born haber lattice enthalpy electron affinity ionisation energy atomisation formation dissociation cycle
+help	wraps	1023	sci_chem.c:1779	MgCl\xe5\xd2: 1 metal ion, 2 non-metal ions.|Atomisation is for 1 mol of atoms made.|1st electron affinities are negative.
+help	wraps	614	sci_chem.c:1780	enthalpy solution hydration lattice dissociation dissolves ions cycle
+help	wraps	797	sci_chem.c:1782	gibbs free energy change g feasible feasibility temperature entropy enthalpy spontaneous
+help	wraps	638	sci_chem.c:1783	gibbs free energy change enthalpy formation entropy data table feasible
+help	wraps	555	sci_chem.c:1783	One substance in a row with its fH and S.|OK on Side changes it.
+help	wraps	647	sci_chem.c:1784	gibbs free energy graph gradient intercept temperature entropy enthalpy
+help	wraps	551	sci_chem.c:1784	G=H-TS is y=c+mx: the gradient is -S, the intercept at T=0 is H.
+help	wraps	593	sci_chem.c:1787	rate equation constant k order concentration units reaction initial
+help	wraps	667	sci_chem.c:1787	rate=k[A]\xe5\xc1[B]\xe5\xc2: set each order first.|The unit of k comes with the answer.
+help	wraps	666	sci_chem.c:1788	order orders reaction initial rate rates experiment table deduce constant k
+help	wraps	957	sci_chem.c:1788	One experiment in a row. Leave a column empty if it is not there.|One value may be empty in a row: it is found.
+help	wraps	629	sci_chem.c:1789	rate gradient tangent graph concentration time initial zero order curve
+help	wraps	604	sci_chem.c:1790	arrhenius equation activation energy ea constant k rate temperature
+help	wraps	563	sci_chem.c:1791	arrhenius activation energy ea two temperatures rate constants
+help	wraps	571	sci_chem.c:1792	ln k=-Ea/R1/T+ln A: gradient -Ea/R, intercept ln A.|1/T in K\xe5\xcc\xe5\xc1.
+help	wraps	688	sci_chem.c:1796	kc equilibrium constant concentration equilibrium amount moles mixture units
+help	wraps	1663	sci_chem.c:1797	Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|Leave out water or a solid that is not in Kc.
+help	wraps	701	sci_chem.c:1798	kp equilibrium constant partial pressure mole fraction total pressure gas units
+help	wraps	1240	sci_chem.c:1799	Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|p=mole fractiontotal pressure.
+help	wraps	570	sci_chem.c:1800	kc kp equilibrium constant reverse reversed halved equation new
+help	wraps	560	sci_chem.c:1800	Halved equation: 0.5.|Its unit: kPa\xe5\xcc\xe5\xc2 is kPa to the power -2.
+help	wraps	647	sci_chem.c:1804	ph strong acid hydrochloric sulfuric nitric diprotic concentration dilute
+help	wraps	547	sci_chem.c:1805	ph strong base alkali sodium hydroxide kw oh barium strontium
+help	wraps	613	sci_chem.c:1805	Kw is 1.0010\xe5\xcc\xe5\xc1\xe5\xc4 at 25 \x9cC: type the question's own if it gives one.
+help	wraps	731	sci_chem.c:1807	weak acid ka pka ph dissociation constant ethanoic propanoic concentration dilute
+help	wraps	752	sci_chem.c:1808	buffer solution ph weak acid salt sodium ethanoate added potassium hydroxide acidic
+help	wraps	1482	sci_chem.c:1809	OH\xe5\xcc added turns HA into A\xe5\xcc; H\xe5\xcb added turns A\xe5\xcc into HA.|A buffer made from the acid and NaOH: leave the salt empty.|To find a mass of salt: fill in the pH and Mr of salt.
+help	wraps	616	sci_chem.c:1810	ph mixture mixing strong acid base alkali excess neutralisation added
+help	wraps	561	sci_chem.c:1811	titration ph curve equivalence indicator half graph weak strong
+help	wraps	635	sci_chem.c:1814	emf cell electrode potential standard ecell electrochemical voltage half
+help	wraps	555	sci_chem.c:1814	EMF=E(right)-E(left). The more positive electrode is reduced.
+help	wraps	841	sci_chem.c:1818	colour light absorbed wavelength frequency energy planck transition d electron excited visible
+help	wraps	606	sci_chem.c:1820	infrared ir spectrum spectroscopy wavenumber absorption bond data
 help	wraps	36	x_basen.c:608 x_basen.c:754 x_basen.c:1099	Flip
 help	wraps	48	x_basen.c:609 x_basen.c:755 x_basen.c:1100	Add 1
 help	wraps	48	x_basen.c:762	Carry
@@ -1368,6 +1545,8 @@ message	wraps	231	sci.c:1521 sci.c:1538	Check capitals, eg Co or CO
 message	wraps	170	sci.c:1673 sci.c:1694	That is not a choice
 message	wraps	180	sci.c:1673	Use LEFT, RIGHT or OK
 message	wraps	171	sci.c:1694	OK changes the side
+message	wraps	114	sci.c:1453 sci.c:1470 sci_chem.c:282 +2	Not a formula
+message	wraps	231	sci.c:1453 sci.c:1470	Check capitals, eg Co or CO
 message	wraps	118	sheet.c:695	Invalid Range
 message	wraps	240	sysapp.c:405	This OS can't start CG100+:
 message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
@@ -1770,6 +1949,21 @@ row	250	55	calc.c:2822 x_eqx.c:346 x_eqx.c:346	R Form
 row	250	85	calc.c:2822 catalog.c:1759 x_eqx.c:351 +3	Show That
 row	250	131	calc.c:2822 x_eqx.c:357 x_eqx.c:4419	Complex Series
 row	250	108	calc.c:2822	CG100+ Help
+row	250	132	calc.c:93 solver.c:424 solver.c:426 +2	TOOLS: Working
+row	250	105	calc.c:619 fin_work.c:202 gt_exact.c:262 +2	Working: %s
+row	250	127	calc.c:620	Working: solve
+row	250	69	calc.c:621 sci.c:1101 sci.c:1101 +1	Working
+row	250	105	calc.c:2087 calc.c:2094	Tangent: %s
+row	250	190	calc.c:2147 cas_cmd.c:884	\xe6O inside %s: radians
+row	250	310	calc.c:2269	A \xa910 exponent has at most 2 digits
+row	250	115	calc.c:2810 calc.c:2955 fin.c:474 +6	Show Working
+row	250	179	calc.c:2814 x_eqx.c:4266	Integration Methods
+row	250	99	calc.c:2814 x_eqx.c:4266	Expansions
+row	250	143	calc.c:2814 catalog.c:1212 onboard.c:187	Solve a Question
+row	250	55	calc.c:2815 x_eqx.c:346 x_eqx.c:346	R Form
+row	250	85	calc.c:2815 catalog.c:1756 x_eqx.c:351 +3	Show That
+row	250	131	calc.c:2815 x_eqx.c:357 x_eqx.c:4289	Complex Series
+row	250	108	calc.c:2815	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
@@ -3524,6 +3718,1301 @@ row	250	92	sci_chem.c:1886	Equilibria
 row	250	138	sci_chem.c:1886	Acids and Bases
 row	250	134	sci_chem.c:1886	Redox and Cells
 row	250	88	sci_chem.c:1889	Chemistry
+row	250	56	sci.c:40 sci_bio.c:189 sci_chem.c:837 +9	mol dm
+row	250	68	sci.c:40	mmol dm
+row	250	55	sci.c:40	mol cm
+row	250	52	sci.c:51 sci_chem.c:25 sci_chem.c:654 +3	kJ mol
+row	250	42	sci.c:51 sci_chem.c:25	J mol
+row	250	558	sci.c:72	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|Standard form
+row	250	189	sci.c:565	must be from 0 to 100
+row	250	170	sci.c:565 sci_bio.c:361 sci_bio.c:1125 +2	must be more than 0
+row	250	151	sci.c:565 sci_bio.c:489	can't be negative
+row	250	285	sci.c:574	is below absolute zero (-273 \x9cC)
+row	250	199	sci.c:577 sci_bio.c:207	must be a whole number
+row	250	133	sci.c:603	%s would be %s
+row	250	198	sci.c:604	%s can't be worked out
+row	250	151	sci.c:605 sci_bio.c:210 sci_bio.c:264 +25	Check the values:
+row	250	249	sci.c:639	Check the unit: %s K is %s \x9cC
+row	250	184	sci.c:718 sci.c:1489	Fill in one more value
+row	250	105	sci.c:728	Also fill in: 
+row	250	154	sci.c:733 sci.c:1489 sci_bio.c:369 +70	Not enough values
+row	250	194	sci.c:782 sci_chem.c:1102	The values don't agree
+row	250	132	sci.c:794 sci_chem.c:165 sci_chem.c:524 +4	Nothing to find
+row	250	256	sci.c:794 sci_chem.c:657 sci_chem.c:831 +2	Clear the one you want ([DEL])
+row	250	79	sci.c:984 sci.c:1598	Accuracy
+row	250	137	sci.c:1021	[OK]: changes it
+row	250	173	sci.c:1022 x_formula.c:2485	[DEL]: make unknown
+row	250	49	sci.c:1514	Notes
+row	250	56	sci_bio.c:38 sci_bio.c:40	cm min
+row	250	57	sci_bio.c:38 sci_bio.c:40	dm min
+row	250	56	sci_bio.c:43 sci_bio.c:189 sci_bio.c:996	per cm
+row	250	58	sci_bio.c:43 sci_bio.c:996	per mm
+row	250	57	sci_bio.c:43	per dm
+row	250	58	sci_bio.c:52	mm min
+row	250	92	sci_bio.c:53	impulses s
+row	250	227	sci_bio.c:73	min|s|h|day|year|10 years
+row	250	155	sci_bio.c:103 sci_bio.c:360 sci_bio.c:370 +4	A value is missing
+row	250	250	sci_bio.c:103	Each row needs both numbers
+row	250	338	sci_bio.c:114	%s is %s the critical value (%s %s %s)
+row	250	110	sci_bio.c:114 sci_bio.c:1399	greater than
+row	250	71	sci_bio.c:114 sci_bio.c:1399	equal to
+row	250	80	sci_bio.c:114 sci_bio.c:116 sci_bio.c:1399	less than
+row	250	485	sci_bio.c:116	There is %s %s probability that the %s is due to chance
+row	250	84	sci_bio.c:116 sci_bio.c:1399	more than
+row	250	346	sci_bio.c:117	(equal to the critical value: %s or less)
+row	250	461	sci_bio.c:118	Reject the null hypothesis: there is a significant %s
+row	250	473	sci_bio.c:118	Accept the null hypothesis: there is no significant %s
+row	250	135	sci_bio.c:119 sci_bio.c:1403	not significant
+row	250	136	sci_bio.c:120 sci_bio.c:1404	Null hypothesis
+row	250	116	sci_bio.c:128	pH of another
+row	250	139	sci_bio.c:129	[H\xe5\xcb] of another
+row	250	172	sci_bio.c:130	Times more H\xe5\xcb in it
+row	250	131	sci_bio.c:135	Percentages of
+row	250	339	sci_bio.c:135	double-stranded DNA|one strand of DNA
+row	250	99	sci_bio.c:136	Adenine (A)
+row	250	100	sci_bio.c:137	Thymine (T)
+row	250	107	sci_bio.c:138	Cytosine (C)
+row	250	98	sci_bio.c:139	Guanine (G)
+row	250	96	sci_bio.c:140	Strand 1: A
+row	250	96	sci_bio.c:141	Strand 1: T
+row	250	96	sci_bio.c:142	Strand 1: C
+row	250	96	sci_bio.c:143	Strand 1: G
+row	250	96	sci_bio.c:144	Strand 2: A
+row	250	96	sci_bio.c:145	Strand 2: T
+row	250	96	sci_bio.c:146	Strand 2: C
+row	250	96	sci_bio.c:147	Strand 2: G
+row	250	133	sci_bio.c:153	DNA, base pairs
+row	250	85	sci_bio.c:153	DNA bases
+row	250	142	sci_bio.c:154	Bases in introns
+row	250	118	sci_bio.c:155	Bases in mRNA
+row	250	97	sci_bio.c:155	mRNA bases
+row	250	138	sci_bio.c:156	Stop codon in it
+row	250	258	sci_bio.c:156	not counted|yes: 1 codon less
+row	250	103	sci_bio.c:157	Amino acids
+row	250	170	sci_bio.c:158	Base pairs in a turn
+row	250	138	sci_bio.c:159	Length of a turn
+row	250	149	sci_bio.c:160	Length of the DNA
+row	250	147	sci_bio.c:168	Not whole codons
+row	250	285	sci_bio.c:168	3 bases code for each amino acid
+row	250	157	sci_bio.c:174 sci_bio.c:194 sci_bio.c:350	Concentrations in
+row	250	168	sci_bio.c:174	mol dm|g dm, ppm, %
+row	250	128	sci_bio.c:175 sci_bio.c:177	Conc. of stock
+row	250	118	sci_bio.c:176 sci_bio.c:178	Conc. wanted
+row	250	109	sci_bio.c:179	Total volume
+row	250	135	sci_bio.c:180	Volume of stock
+row	250	136	sci_bio.c:181 sci_bio.c:677	Volume of water
+row	250	133	sci_bio.c:182 sci_bio.c:319	Dilution factor
+row	250	283	sci_bio.c:186	mol dm|g dm|%|cells per cm|units
+row	250	159	sci_bio.c:195	Conc. at the start
+row	250	159	sci_bio.c:196 sci_bio.c:206	Dilution each time
+row	250	172	sci_bio.c:197 sci_bio.c:207	Number of dilutions
+row	250	176	sci_bio.c:198	Conc. after them all
+row	250	169	sci_bio.c:199	Volume in each tube
+row	250	140	sci_bio.c:200	Volume moved on
+row	250	160	sci_bio.c:201	Water in each tube
+row	250	302	sci_bio.c:206	must be more than 1 (1 in 10 is 10)
+row	250	315	sci_bio.c:210	It is not a whole number of dilutions
+row	250	142	sci_bio.c:212	After %d: %s %s
+row	250	83	sci_bio.c:234 sci_bio.c:706	Amount in
+row	250	135	sci_bio.c:235	Amount at start
+row	250	119	sci_bio.c:236	Amount at end
+row	250	93	sci_bio.c:238 sci_bio.c:248 sci_bio.c:467	Time taken
+row	250	73	sci_bio.c:239 sci_bio.c:468	Rate per
+row	250	39	sci_bio.c:240 sci_bio.c:250 sci_bio.c:469 +6	Rate
+row	250	113	sci_bio.c:241 sci_bio.c:470	Also for each
+row	250	196	sci_bio.c:241 sci_bio.c:470	nothing else|g|kg|cm|m
+row	250	108	sci_bio.c:242 sci_bio.c:471 sci_bio.c:710	Mass or area
+row	250	115	sci_bio.c:243 sci_bio.c:472 sci_bio.c:707	Rate for each
+row	250	98	sci_bio.c:249	Divide into
+row	250	161	sci_bio.c:255	Rate at the lower T
+row	250	164	sci_bio.c:256	Lower temperature
+row	250	170	sci_bio.c:257	Rate at the higher T
+row	250	170	sci_bio.c:258	Higher temperature
+row	250	315	sci_bio.c:264	T(2) must be the higher temperature
+row	250	169	sci_bio.c:266 sci_bio.c:502 sci_bio.c:1146 +6	Can't be worked out
+row	250	362	sci_bio.c:266	The rate doesn't change with temperature
+row	250	114	sci_bio.c:273 sci_bio.c:285	Size of image
+row	250	97	sci_bio.c:274 sci_bio.c:286 sci_bio.c:296	Actual size
+row	250	124	sci_bio.c:275 sci_bio.c:284 sci_bio.c:1525	Magnification
+row	250	164	sci_bio.c:276	Uncertainty, ruler 
+row	250	88	sci_bio.c:276 sci_bio.c:304 sci_bio.c:321	(if asked)
+row	250	156	sci_bio.c:277	Uncertainty, size 
+row	250	173	sci_bio.c:282	Scale bar, measured
+row	250	167	sci_bio.c:283	Scale bar, its label
+row	250	95	sci_bio.c:283	bar's label
+row	250	163	sci_bio.c:291	One stage division
+row	250	138	sci_bio.c:292	Stage divisions
+row	250	118	sci_bio.c:292	(that line up)
+row	250	153	sci_bio.c:293	Same, in eyepiece
+row	250	193	sci_bio.c:294	One eyepiece division
+row	250	171	sci_bio.c:295	Object, in eyepiece
+row	250	137	sci_bio.c:301	Cells in mitosis
+row	250	143	sci_bio.c:301	(or in the stage)
+row	250	138	sci_bio.c:302	Total cells seen
+row	250	119	sci_bio.c:303 sci_bio.c:311	Mitotic index
+row	250	171	sci_bio.c:304	Length of cell cycle
+row	250	148	sci_bio.c:305	Time in the stage
+row	250	323	sci_bio.c:310	More cells in mitosis than cells in all
+row	250	253	sci_bio.c:311	is from 0 to 1 (15 %ds 0.15)
+row	250	221	sci_bio.c:313	The index would be over 1
+row	250	146	sci_bio.c:317	Cells or colonies
+row	250	111	sci_bio.c:317	(mean count)
+row	250	133	sci_bio.c:318	Volume counted
+row	250	175	sci_bio.c:320	Cells in the original
+row	250	112	sci_bio.c:321	Whole volume
+row	250	138	sci_bio.c:322	Cells in all of it
+row	250	142	sci_bio.c:327	Water potential 
+row	250	158	sci_bio.c:328	Solute potential s
+row	250	181	sci_bio.c:329	Pressure potential p
+row	250	151	sci_bio.c:330	 of the other side
+row	250	111	sci_bio.c:330	(which way?)
+row	250	144	sci_bio.c:335	Solute potential
+row	250	266	sci_bio.c:335 sci_bio.c:336	is 0 or negative: put the minus
+row	250	138	sci_bio.c:336	Water potential
+row	250	316	sci_bio.c:338	The solute potential would be over 0
+row	250	245	sci_bio.c:342	%s=%s kPa: no net movement
+row	250	378	sci_bio.c:342	%s > %s kPa: out of the first, into the other
+row	250	366	sci_bio.c:342	%s < %s kPa: from the other, into the first
+row	250	106	sci_bio.c:343	Water moves
+row	250	140	sci_bio.c:343	no net movement
+row	250	147	sci_bio.c:343	to the other side
+row	250	190	sci_bio.c:343	in from the other side
+row	250	52	sci_bio.c:348	Conc.
+row	250	99	sci_bio.c:348	Mass, start
+row	250	83	sci_bio.c:348	Mass, end
+row	250	240	sci_bio.c:360	Each row needs both masses
+row	250	56	sci_bio.c:361	A mass
+row	250	85	sci_bio.c:364	%shange=
+row	250	75	sci_bio.c:365 sci_bio.c:1421	%shange
+row	250	127	sci_bio.c:365	%shange at %s
+row	250	337	sci_bio.c:369	Fill in the masses, a row for each piece
+row	250	322	sci_bio.c:370	The concentration of each, or of none
+row	250	469	sci_bio.c:377	The change is 0 at more than one place: draw the graph
+row	250	379	sci_bio.c:377	The change is never 0: no point of no change
+row	250	386	sci_bio.c:378	Straight line from %s to %s: no change at %s
+row	250	107	sci_bio.c:380	No change at
+row	250	136	sci_bio.c:392	Energy per area
+row	250	125	sci_bio.c:393 sci_chem.c:37	Concentration
+row	250	51	sci_bio.c:407	Shape
+row	250	394	sci_bio.c:407	Cube|Cuboid|Sphere|Cylinder|Areas are given
+row	250	91	sci_bio.c:408	Lengths in
+row	250	139	sci_bio.c:409	Length of a side
+row	250	78	sci_bio.c:411 sci_bio.c:425 sci_bio.c:1012	Diameter
+row	250	140	sci_bio.c:413	Height or length
+row	250	115	sci_bio.c:414	Ends counted
+row	250	122	sci_bio.c:414	both|one|none
+row	250	111	sci_bio.c:416	Surface area
+row	250	177	sci_bio.c:418	Surface area:volume
+row	250	127	sci_bio.c:429	Circumference
+row	250	148	sci_bio.c:430	Area of the whole
+row	250	77	sci_bio.c:430	(for a %)
+row	250	120	sci_bio.c:431	%sf the whole
+row	250	141	sci_bio.c:436	Time of one beat
+row	250	124	sci_bio.c:436 sci_bio.c:444	(from a graph)
+row	250	90	sci_bio.c:437	Heart rate
+row	250	121	sci_bio.c:438	Stroke volume
+row	250	131	sci_bio.c:439	Cardiac output
+row	250	160	sci_bio.c:444	Time of one breath
+row	250	128	sci_bio.c:445	Breathing rate
+row	250	109	sci_bio.c:446	Tidal volume
+row	250	193	sci_bio.c:447	Pulmonary ventilation
+row	250	145	sci_bio.c:463	Diameter of tube
+row	250	134	sci_bio.c:464	Distance moved
+row	250	222	sci_bio.c:478	Number of each species, n
+row	250	336	sci_bio.c:487	One number for each species, 2 or more
+row	250	76	sci_bio.c:489 x_solve.c:277 x_solve.c:942 +26	A number
+row	250	274	sci_bio.c:490	Numbers of organisms are whole
+row	250	308	sci_bio.c:490	For a biomass use the other formula
+row	250	117	sci_bio.c:493 sci_bio.c:778	They are all 0
+row	250	302	sci_bio.c:502	No species has 2 or more: n(n-1)=0
+row	250	161	sci_bio.c:505 sci_bio.c:510	Index of diversity
+row	250	163	sci_bio.c:515	Diploid number, 2n
+row	250	171	sci_bio.c:516	Homologous pairs, n
+row	250	159	sci_bio.c:517	Different gametes
+row	250	168	sci_bio.c:518	After fertilisation
+row	250	280	sci_bio.c:525	It is not a whole number of pairs
+row	250	240	sci_bio.c:538	A frequency needs its value
+row	250	103	sci_bio.c:539	A frequency
+row	250	289	sci_bio.c:539	must be a whole number, 0 or more
+row	250	273	sci_bio.c:544	Fill in every frequency, or none
+row	250	199	sci_bio.c:549	Fill in 2 values or more
+row	250	56	sci_bio.c:555	Mean =
+row	250	368	sci_bio.c:558	Mean2 SD: %s to %s (over 95 %sf the data)
+row	250	170	sci_bio.c:560	Standard deviation
+row	250	131	sci_bio.c:561	Standard error
+row	250	120	sci_bio.c:574	The bars show
+row	250	231	sci_bio.c:574	2 SD|1 SD|1 standard error
+row	250	79	sci_bio.c:575	Mean of A
+row	250	138	sci_bio.c:576 sci_bio.c:578	(one, not twice)
+row	250	79	sci_bio.c:577	Mean of B
+row	250	267	sci_bio.c:582	Fill in both means and both SDs
+row	250	178	sci_bio.c:585	A: %s: from %s to %s
+row	250	178	sci_bio.c:586	B: %s: from %s to %s
+row	250	74	sci_bio.c:591	The bars
+row	250	125	sci_bio.c:591	do not overlap
+row	250	78	sci_bio.c:603	kJ m year
+row	250	86	sci_bio.c:603	kJ ha year
+row	250	59	sci_bio.c:603	mol m s
+row	250	473	sci_bio.c:606	kJ m year|kJ ha year|g m year|kg ha year|mol m s|(other)
+row	250	46	sci_bio.c:608 sci_bio.c:616	All in
+row	250	191	sci_bio.c:609	Gross production, GPP
+row	250	125	sci_bio.c:610 sci_bio.c:619	Respiration, R
+row	250	171	sci_bio.c:611	Net production, NPP
+row	250	126	sci_bio.c:612	NPP as %sf GPP
+row	250	140	sci_bio.c:617	Ingested food, I
+row	250	166	sci_bio.c:618	Faeces and urine, F
+row	250	151	sci_bio.c:620	Net production, N
+row	250	149	sci_bio.c:621	Efficiency, N of I
+row	250	146	sci_bio.c:626	Energy available
+row	250	114	sci_bio.c:626	(level below)
+row	250	169	sci_bio.c:627	Energy transferred
+row	250	115	sci_bio.c:627	(level above)
+row	250	99	sci_bio.c:628	Energy lost
+row	250	94	sci_bio.c:629	Efficiency
+row	250	109	sci_bio.c:629	%sfficiency
+row	250	140	sci_bio.c:635	Starting amount
+row	250	134	sci_bio.c:635	(empty: 100 %)
+row	250	65	sci_bio.c:636	First %
+row	250	160	sci_bio.c:637 sci_bio.c:638	then this %sf that
+row	250	117	sci_bio.c:640	The answer is
+row	250	292	sci_bio.c:640	a measurement|a number of things
+row	250	239	sci_bio.c:644	Fill in the first percentage
+row	250	150	sci_bio.c:647	Start from 100 %
+row	250	231	sci_bio.c:653	Fill in the starting amount
+row	250	61	sci_bio.c:656 sci_bio.c:657	Answer
+row	250	126	sci_bio.c:662 sci_bio.c:662	CO\xe5\xd2 given out
+row	250	151	sci_bio.c:662	(volume or moles)
+row	250	106	sci_bio.c:663 sci_bio.c:663	O\xe5\xd2 taken in
+row	250	132	sci_bio.c:663	(the same unit)
+row	250	479	sci_bio.c:671	Carbohydrate 1.0, protein about 0.9, lipid about 0.7
+row	250	331	sci_bio.c:672	Over 1: some respiration is anaerobic
+row	250	119	sci_bio.c:677	(=its mass, g)
+row	250	184	sci_bio.c:678 sci_chem.c:593	Temperature at start
+row	250	168	sci_bio.c:679 sci_chem.c:594	Temperature at end
+row	250	151	sci_bio.c:680	Temperature rise
+row	250	138	sci_bio.c:681	J for 1 cm and 1 
+row	250	120	sci_bio.c:682	Heat released
+row	250	107	sci_bio.c:683	Mass burned
+row	250	111	sci_bio.c:684	Energy in 1 g
+row	250	139	sci_bio.c:689	Intensity, first
+row	250	127	sci_bio.c:689	(1 to compare)
+row	250	132	sci_bio.c:690	Distance, first
+row	250	155	sci_bio.c:691	Intensity, second
+row	250	148	sci_bio.c:692	Distance, second
+row	250	159	sci_bio.c:725	Refractory period
+row	250	167	sci_bio.c:726	Maximum frequency
+row	250	40	sci_bio.c:730	Dose
+row	250	87	sci_bio.c:731	Body mass
+row	250	109	sci_bio.c:732	Mass of drug
+row	250	139	sci_bio.c:739	aa, recessive: q
+row	250	174	sci_bio.c:740	Dominant phenotype
+row	250	150	sci_bio.c:741	Aa, carriers: 2pq
+row	250	153	sci_bio.c:742	AA, homozygous: p
+row	250	193	sci_bio.c:743	Allele a (recessive), q
+row	250	186	sci_bio.c:744	Allele A (dominant), p
+row	250	184	sci_bio.c:745	Number in population
+row	250	85	sci_bio.c:745 sci_bio.c:833	(if given)
+row	250	129	sci_bio.c:746 sci_bio.c:772	Number with aa
+row	250	146	sci_bio.c:747	Number dominant
+row	250	129	sci_bio.c:748 sci_bio.c:771	Number with Aa
+row	250	109	sci_bio.c:748	number of Aa
+row	250	129	sci_bio.c:749 sci_bio.c:770	Number with AA
+row	250	109	sci_bio.c:749	number of AA
+row	250	83	sci_bio.c:756	QDPqprdg
+row	250	244	sci_bio.c:759	2pq is never more than 50 %
+row	250	303	sci_bio.c:761	2pq=%s and p+q=1, so 2p(1-p)=%s
+row	250	468	sci_bio.c:763	The question must say which allele is the more common
+row	250	86	sci_bio.c:764	One allele
+row	250	137	sci_bio.c:765	The other allele
+row	250	334	sci_bio.c:776	All three numbers (0 if there are none)
+row	250	303	sci_bio.c:780	Each has 2 alleles: 2%s=%s alleles
+row	250	322	sci_bio.c:783	Expected by Hardy-Weinberg (N=%s):
+row	250	304	sci_bio.c:784	AA: pN=%s, Aa: 2pqN=%s, aa: qN=%s
+row	250	86	sci_bio.c:785	Allele A, p
+row	250	86	sci_bio.c:786	Allele a, q
+row	250	105	sci_bio.c:787	Expected AA
+row	250	105	sci_bio.c:788	Expected Aa
+row	250	105	sci_bio.c:789	Expected aa
+row	250	110	sci_bio.c:794	Allele I(A), p
+row	250	110	sci_bio.c:795	Allele I(B), q
+row	250	109	sci_bio.c:796	Allele I(O), r
+row	250	64	sci_bio.c:797	Group A
+row	250	64	sci_bio.c:798	Group B
+row	250	74	sci_bio.c:799	Group AB
+row	250	65	sci_bio.c:800	Group O
+row	250	138	sci_bio.c:827	Parent 1, gene A
+row	250	138	sci_bio.c:828	Parent 2, gene A
+row	250	105	sci_bio.c:829	Second gene
+row	250	175	sci_bio.c:829	none|yes, not linked
+row	250	138	sci_bio.c:830	Parent 1, gene B
+row	250	138	sci_bio.c:831	Parent 2, gene B
+row	250	61	sci_bio.c:832	Alleles
+row	250	242	sci_bio.c:832	one is dominant|codominant
+row	250	175	sci_bio.c:833	Number of offspring
+row	250	38	sci_bio.c:838	all A
+row	250	110	sci_bio.c:838	half A, half a
+row	250	38	sci_bio.c:838	all B
+row	250	111	sci_bio.c:838	half B, half b
+row	250	391	sci_bio.c:844	Gametes for gene A: parent 1 %s; parent 2 %s
+row	250	123	sci_bio.c:846 sci_bio.c:851	Offspring: %s
+row	250	90	sci_bio.c:847	Genotypes
+row	250	391	sci_bio.c:849	Gametes for gene B: parent 1 %s; parent 2 %s
+row	250	363	sci_bio.c:852	The genes are not linked: multiply the two
+row	250	456	sci_bio.c:864	Codominant: each genotype is a phenotype of its own
+row	250	421	sci_bio.c:865	A- is AA or Aa: they show the dominant phenotype
+row	250	140	sci_bio.c:866	Phenotype ratio
+row	250	119	sci_bio.c:870	Phenotype %s
+row	250	92	sci_bio.c:871 sci_bio.c:898 sci_bio.c:902	all of them
+row	250	242	sci_bio.c:874	Expected %s: %d/%d%s=%s
+row	250	60	sci_bio.c:880	Mother
+row	250	58	sci_bio.c:881	Father
+row	250	142	sci_bio.c:882	The condition is
+row	250	213	sci_bio.c:882	recessive, a|dominant, A
+row	250	64	sci_bio.c:887	all X(A)
+row	250	162	sci_bio.c:887	half X(A), half X(a)
+row	250	64	sci_bio.c:887	all X(a)
+row	250	280	sci_bio.c:892	Eggs: %s. Sperm: half %s, half Y
+row	250	124	sci_bio.c:895	Daughters: %s
+row	250	327	sci_bio.c:897	Sons: %s (Y has no allele of this gene)
+row	250	104	sci_bio.c:899	Sons with it
+row	250	152	sci_bio.c:900	Daughters with it
+row	250	197	sci_bio.c:901	Daughters who carry it
+row	250	127	sci_bio.c:903	Of all children
+row	250	135	sci_bio.c:904	A son who has it
+row	250	74	sci_bio.c:911	Parent 1
+row	250	74	sci_bio.c:912	Parent 2
+row	250	124	sci_bio.c:913	Rhesus as well
+row	250	56	sci_bio.c:913	no|yes
+row	250	144	sci_bio.c:914	Parent 1, Rhesus
+row	250	144	sci_bio.c:915	Parent 2, Rhesus
+row	250	102	sci_bio.c:916	The child is
+row	250	209	sci_bio.c:916	a child|a son|a daughter
+row	250	402	sci_bio.c:931	I(A) and I(B) are codominant, I(O) is recessive
+row	250	231	sci_bio.c:932	Groups of the children: %s
+row	250	467	sci_bio.c:933	Rhesus positive (RR or Rr): %d/4, negative (rr): %d/4
+row	250	44	sci_bio.c:934	A son
+row	250	93	sci_bio.c:934	A daughter
+row	250	233	sci_bio.c:935	Multiply the probabilities
+row	250	79	sci_bio.c:940	Group %s
+row	250	81	sci_bio.c:940 x_statnotes.c:721	 negative
+row	250	80	sci_bio.c:940 x_statnotes.c:721	 positive
+row	250	40	sci_bio.c:940	, son
+row	250	89	sci_bio.c:940	, daughter
+row	250	98	sci_bio.c:941	1 (certain)
+row	250	160	sci_bio.c:948	Probability of one
+row	250	112	sci_bio.c:952	Number in all
+row	250	124	sci_bio.c:952	(for a number)
+row	250	118	sci_bio.c:961	A probability
+row	250	241	sci_bio.c:961	is from 0 to 1 (50 %ds 0.5)
+row	250	264	sci_bio.c:965	Fill in 2 probabilities or more
+row	250	394	sci_bio.c:966	Independent events that all happen: multiply
+row	250	137	sci_bio.c:969	as a percentage
+row	250	110	sci_bio.c:970	which is 1 in
+row	250	147	sci_bio.c:971	Number expected
+row	250	181	sci_bio.c:976	Marked, first sample
+row	250	194	sci_bio.c:977	Caught, second sample
+row	250	182	sci_bio.c:978	Marked in the second
+row	250	136	sci_bio.c:979	Population size
+row	250	381	sci_bio.c:985	More marked in the second than there can be
+row	250	342	sci_bio.c:988	The population is smaller than a sample
+row	250	46	sci_bio.c:996	per m
+row	250	120	sci_bio.c:1006	Total counted
+row	250	162	sci_bio.c:1007	Quadrats or fields
+row	250	108	sci_bio.c:1008	Mean in each
+row	250	133	sci_bio.c:1009	Density wanted
+row	250	280	sci_bio.c:1009	per m|per mm|per cm|per hectare
+row	250	96	sci_bio.c:1010	Each one is
+row	250	272	sci_bio.c:1010	a square|a circle|of known area
+row	250	159	sci_bio.c:1011	Side of the square
+row	250	106	sci_bio.c:1014	Area of each
+row	250	67	sci_bio.c:1015	Density
+row	250	166	sci_bio.c:1016	Area of the habitat
+row	250	107	sci_bio.c:1016	(for a total)
+row	250	156	sci_bio.c:1017	Number in all of it
+row	250	169	sci_bio.c:1022 sci_bio.c:1031	Number at the start
+row	250	167	sci_bio.c:1023	Time for 1 division
+row	250	174	sci_bio.c:1025	Number of divisions
+row	250	153	sci_bio.c:1026 sci_bio.c:1032	Number at the end
+row	250	116	sci_bio.c:1033	Time between
+row	250	184	sci_bio.c:1034	Growth rate constant
+row	250	62	sci_bio.c:1039 sci_chem.c:607 sci_chem.c:608 +2	Number
+row	250	111	sci_bio.c:1040	log\xe5\xd1\xe5\xd0 of it
+row	250	134	sci_bio.c:1041	Another number
+row	250	132	sci_bio.c:1042	log\xe5\xd1\xe5\xd0 of that
+row	250	116	sci_bio.c:1043	First/second
+row	250	155	sci_bio.c:1044	First, %sf second
+row	250	107	sci_bio.c:1051	The data are
+row	250	126	sci_bio.c:1052	Compared with
+row	250	313	sci_bio.c:1052	expected numbers|another category
+row	250	162	sci_bio.c:1053	The two groups are
+row	250	313	sci_bio.c:1053	different ones|the same ones, twice
+row	250	120	sci_bio.c:1054	The link looks
+row	250	266	sci_bio.c:1054	a straight line|only up or down
+row	250	133	sci_bio.c:1055	Categories or n
+row	250	68	sci_bio.c:1055 sci_bio.c:1056	(for df)
+row	250	107	sci_bio.c:1056	Values in all
+row	250	109	sci_bio.c:1061 sci_bio.c:1061 sci_bio.c:1153 +1	Chi-squared
+row	250	245	sci_bio.c:1061	Student's t-test (unpaired)
+row	250	225	sci_bio.c:1061	Student's t-test (paired)
+row	250	238	sci_bio.c:1061	Correlation coefficient (r)
+row	250	248	sci_bio.c:1061	Correlation coefficient (rs)
+row	250	516	sci_bio.c:1067	It looks for a relationship between two measured variables
+row	250	448	sci_bio.c:1071	There is no association between the two categories
+row	250	501	sci_bio.c:1072 sci_bio.c:1073	There is no significant difference between the two means
+row	250	434	sci_bio.c:1074 sci_bio.c:1075	There is no correlation between the two variables
+row	250	86	sci_bio.c:1076 sci_bio.c:1594	Chi: Ratio
+row	250	87	sci_bio.c:1076 sci_bio.c:1596	Chi: Table
+row	250	147	sci_bio.c:1076 sci_bio.c:1598	t-Test, Unpaired
+row	250	126	sci_bio.c:1076 sci_bio.c:1600	t-Test, Paired
+row	250	121	sci_bio.c:1076 sci_bio.c:1602	Correlation, r
+row	250	142	sci_bio.c:1076 sci_bio.c:1604	Spearman's Rank
+row	250	172	sci_bio.c:1079	Null hypothesis: %s
+row	250	143	sci_bio.c:1080	Use the form: %s
+row	250	142	sci_bio.c:1081	Statistical test
+row	250	363	sci_bio.c:1084	Degrees of freedom=(rows-1)(columns-1)
+row	250	206	sci_bio.c:1086	n is the number of pairs
+row	250	166	sci_bio.c:1087	Look up n=%s pairs
+row	250	180	sci_bio.c:1088	Too few for this test
+row	250	273	sci_bio.c:1089	Degrees of freedom=%s-%d=%s
+row	250	167	sci_bio.c:1091 sci_bio.c:1105 sci_bio.c:1359 +1	Degrees of freedom
+row	250	421	sci_bio.c:1098	Degrees of freedom=%s, critical value at %s=%s
+row	250	122	sci_bio.c:1106 sci_bio.c:1350 sci_bio.c:1378	Critical value
+row	250	156	sci_bio.c:1107	less than 0.0001
+row	250	160	sci_bio.c:1110	Expected, or ratio
+row	250	124	sci_bio.c:1112	Second column
+row	250	445	sci_bio.c:1112	a ratio (9:3:3:1)|expected numbers|none: all equal
+row	250	287	sci_bio.c:1123	Each row: observed and expected
+row	250	283	sci_bio.c:1123	Each row: observed and its ratio
+row	250	158	sci_bio.c:1124 sci_bio.c:1170	Observed numbers
+row	250	301	sci_bio.c:1124 sci_bio.c:1170	are whole numbers (not %sr means)
+row	250	171	sci_bio.c:1125	An expected number
+row	250	279	sci_bio.c:1129	2 categories or more, a row each
+row	250	268	sci_bio.c:1130	The observed numbers are all 0
+row	250	281	sci_bio.c:1133	Observed %s, expected %s in all
+row	250	238	sci_bio.c:1134	The totals must be the same
+row	250	159	sci_bio.c:1146	Check the numbers
+row	250	353	sci_bio.c:1150	Degrees of freedom=categories-1=%d-1
+row	250	377	sci_bio.c:1154	difference between observed and expected
+row	250	75	sci_bio.c:1158	Column 1
+row	250	338	sci_bio.c:1165	2 rows and 2 columns or more, no totals
+row	250	327	sci_bio.c:1169	Fill in every cell (0 if there are none)
+row	250	211	sci_bio.c:1174	A row or a column is all 0
+row	250	494	sci_bio.c:1175	Null hypothesis: there is no association between the two
+row	250	188	sci_bio.c:1176	row totalcolumn total
+row	250	96	sci_bio.c:1176	total of all
+row	250	227	sci_bio.c:1180	Row %d, column %d: E=%s, 
+row	250	305	sci_bio.c:1184	Degrees of freedom=(%d-1)(%d-1)
+row	250	66	sci_bio.c:1192	Group 1
+row	250	66	sci_bio.c:1192	Group 2
+row	250	207	sci_bio.c:1194	the table|means and SDs
+row	250	58	sci_bio.c:1195	Mean 1
+row	250	100	sci_bio.c:1197	Number in 1
+row	250	58	sci_bio.c:1198	Mean 2
+row	250	100	sci_bio.c:1200	Number in 2
+row	250	64	sci_bio.c:1215	msnMSN
+row	250	304	sci_bio.c:1215	Mean, SD and number of both groups
+row	250	261	sci_bio.c:1223	2 values or more in each group
+row	250	328	sci_bio.c:1225	A group's values are all the same: SD 0
+row	250	288	sci_bio.c:1228	Group %d: mean=%s, SD=%s, n=%s
+row	250	175	sci_bio.c:1229	difference of means
+row	250	259	sci_bio.c:1231	Degrees of freedom=%s+%s-2
+row	250	261	sci_bio.c:1234 sci_bio.c:1263	difference between the means
+row	250	46	sci_bio.c:1238	First
+row	250	61	sci_bio.c:1238	Second
+row	250	231	sci_bio.c:1244	2 pairs or more, a row each
+row	250	327	sci_bio.c:1254	The differences are all the same: SD 0
+row	250	156	sci_bio.c:1257	Differences d: %s
+row	250	274	sci_bio.c:1258	Mean of d=%s, SD of d=%s, n=%d
+row	250	113	sci_bio.c:1259	mean of d\x03n\x02
+row	250	225	sci_bio.c:1260	Degrees of freedom=%d-1
+row	250	102	sci_bio.c:1271 x_statnotes.c:751	Correlation
+row	250	231	sci_bio.c:1278	3 pairs or more, a row each
+row	250	237	sci_bio.c:1280 sci_bio.c:1333	One variable never changes
+row	250	486	sci_bio.c:1287 sci_bio.c:1336	Null hypothesis: there is no correlation between x and y
+row	250	238	sci_bio.c:1288	Mean of x=%s, mean of y=%s
+row	250	225	sci_bio.c:1292	Degrees of freedom=%d-2
+row	250	182	sci_bio.c:1296	r (without its minus)
+row	250	465	sci_bio.c:1297 sci_bio.c:1353	A correlation does not mean that one causes the other
+row	250	117	sci_bio.c:1307 sci_bio.c:1310 sci_bio.c:1373	Too few pairs
+row	250	332	sci_bio.c:1307	Spearman's rank needs 5 pairs or more
+row	250	143	sci_bio.c:1308	Not in this table
+row	250	224	sci_bio.c:1308	It goes from 5 to 15 pairs
+row	250	371	sci_bio.c:1310	No value is significant at this probability
+row	250	231	sci_bio.c:1328	5 pairs or more, a row each
+row	250	329	sci_bio.c:1337	Rank each variable, the smallest 1%s:
+row	250	304	sci_bio.c:1337	 (equal values share the mean rank)
+row	250	352	sci_bio.c:1341	%s and %s: ranks %s and %s, D=%s, D=%s
+row	250	317	sci_bio.c:1345	n=%d pairs, critical value at %s=%s
+row	250	137	sci_bio.c:1349 sci_bio.c:1360	Number of pairs
+row	250	192	sci_bio.c:1352	rs (without its minus)
+row	250	416	sci_bio.c:1358	Chi-squared|t-test|Correlation, r|Spearman, rs
+row	250	90	sci_bio.c:1361 sci_bio.c:1371 sci_bio.c:1372	Your value
+row	250	111	sci_bio.c:1361	(to compare)
+row	250	259	sci_bio.c:1369	Fill in the degrees of freedom
+row	250	228	sci_bio.c:1369	Fill in the number of pairs
+row	250	139	sci_bio.c:1370	Up to 1000 here
+row	250	265	sci_bio.c:1371	Chi-squared is never negative
+row	250	354	sci_bio.c:1372	A correlation coefficient is from -1 to 1
+row	250	132	sci_bio.c:1373	3 pairs or more
+row	250	282	sci_bio.c:1376	Degrees of freedom=pairs-2=%s
+row	250	210	sci_bio.c:1377	Critical value at %s: %s
+row	250	247	sci_bio.c:1384	equal to|less than|more than
+row	250	107	sci_bio.c:1386	It is about a
+row	250	315	sci_bio.c:1386	difference|correlation|association
+row	250	115	sci_bio.c:1387	Compare with
+row	250	68	sci_bio.c:1394	Fill in P
+row	250	241	sci_bio.c:1395	is from 0 to 1 (5 %ds 0.05)
+row	250	132	sci_bio.c:1397	It can't be told
+row	250	330	sci_bio.c:1397	P could be on either side of that value
+row	250	175	sci_bio.c:1399	P%s, which is %s %s
+row	250	520	sci_bio.c:1400	There is %s probability (%s %) that the %s is due to chance
+row	250	84	sci_bio.c:1400	less than 
+row	250	88	sci_bio.c:1400	more than 
+row	250	283	sci_bio.c:1401	This is %s than a %s probability
+row	250	74	sci_bio.c:1401	not more
+row	250	428	sci_bio.c:1402	The %s is significant: reject the null hypothesis
+row	250	464	sci_bio.c:1402	The %s is not significant: accept the null hypothesis
+row	250	38	sci_bio.c:1411	Part
+row	250	49	sci_bio.c:1412	Whole
+row	250	98	sci_bio.c:1413 sci_bio.c:1611	Percentage
+row	250	124	sci_bio.c:1418	Original value
+row	250	83	sci_bio.c:1419	New value
+row	250	60	sci_bio.c:1420	Change
+row	250	162	sci_bio.c:1421 sci_bio.c:1426	Percentage change
+row	250	192	sci_bio.c:1426	A fall is 100 %st most
+row	250	253	sci_bio.c:1429	Negative: a decrease of %s %
+row	250	187	sci_bio.c:1429	Positive: an increase
+row	250	83	sci_bio.c:1434	Total of A
+row	250	83	sci_bio.c:1436	Total of B
+row	250	76	sci_bio.c:1437	%sf that
+row	250	111	sci_bio.c:1438	Totals are in
+row	250	214	sci_bio.c:1438	ones|thousands|millions
+row	250	290	sci_bio.c:1442	Both totals and both percentages
+row	250	130	sci_bio.c:1448	Difference=%s
+row	250	95	sci_bio.c:1451	Difference
+row	250	63	sci_bio.c:1452	More in
+row	250	152	sci_bio.c:1452	neither: the same
+row	250	135	sci_bio.c:1457	The greater one
+row	250	161	sci_bio.c:1457	(or an expression)
+row	250	116	sci_bio.c:1458	The other one
+row	250	187	sci_bio.c:1459	Times greater (ratio)
+row	250	122	sci_bio.c:1464	Total to share
+row	250	160	sci_bio.c:1465	Part 1 of the ratio
+row	250	54	sci_bio.c:1466	Part 2
+row	250	54	sci_bio.c:1467	Part 3
+row	250	54	sci_bio.c:1468	Part 4
+row	250	251	sci_bio.c:1472	The total and 2 parts or more
+row	250	134	sci_bio.c:1476	Parts in all: %s
+row	250	79	sci_bio.c:1479	Share %d
+row	250	151	sci_bio.c:1491	Gradient m (rate)
+row	250	100	sci_bio.c:1492	Intercept c
+row	250	264	sci_bio.c:1499	The two points have the same x
+row	250	293	sci_bio.c:1500	The line is flat: every x has this y
+row	250	131	sci_bio.c:1509	Dilution, Stock
+row	250	130	sci_bio.c:1511	Serial Dilution
+row	250	110	sci_bio.c:1515	Rate=1/Time
+row	250	477	sci_bio.c:1515	Some questions use 1000/t: type 1000 in Divide into.
+row	250	171	sci_bio.c:1516	Temperature, Q\xe5\xd1\xe5\xd0
+row	250	545	sci_bio.c:1516	q10 temperature coefficient rate enzyme increase 10 degrees
+row	250	136	sci_bio.c:1517	pH of a Solution
+row	250	481	sci_bio.c:1517	ph hydrogen ion concentration acid log enzyme buffer h
+row	250	70	sci_bio.c:1518 sci_chem.c:1819	Rf Value
+row	250	504	sci_bio.c:1518	Both distances from the origin, to the middle of the spot.
+row	250	129	sci_bio.c:1519	DNA: %sf Bases
+row	250	160	sci_bio.c:1521	DNA to Amino Acids
+row	250	80	sci_bio.c:1527	Scale Bar
+row	250	443	sci_bio.c:1527	Measure the bar and the image with the same ruler.
+row	250	166	sci_bio.c:1528	Eyepiece Graticule
+row	250	119	sci_bio.c:1529	Mitotic Index
+row	250	125	sci_bio.c:1531	Counting Cells
+row	250	472	sci_bio.c:1532	Dilution factor: 100 for 1 in 100, 10000 for 10\xe5\xcc\xe5\xc4.
+row	250	137	sci_bio.c:1533	Water Potential
+row	250	443	sci_bio.c:1533	=s+p.|Pure water is 0; every solution is negative.
+row	250	188	sci_bio.c:1534	Osmosis: Mass Change
+row	250	181	sci_bio.c:1538	Surface Area: Volume
+row	250	132	sci_bio.c:1542	Cardiac Output
+row	250	493	sci_bio.c:1542	Time of one beat: from one peak to the next on the graph.
+row	250	193	sci_bio.c:1543	Pulmonary Ventilation
+row	250	158	sci_bio.c:1544	Potometer, Bubble
+row	250	160	sci_bio.c:1548	Index of Diversity
+row	250	197	sci_bio.c:1550	Meiosis: Combinations
+row	250	101	sci_bio.c:1552	Mean and SD
+row	250	168	sci_bio.c:1554	Do SD Bars Overlap?
+row	250	198	sci_bio.c:1558	Production: NPP=GPP-R
+row	250	186	sci_bio.c:1559	Consumers: N=I-(F+R)
+row	250	175	sci_bio.c:1560	Transfer Efficiency
+row	250	469	sci_bio.c:1560	Any unit, the same for all: kJ stands for kJ m year too.
+row	250	187	sci_bio.c:1563	Respiratory Quotient
+row	250	174	sci_bio.c:1564	Calorimeter: Energy
+row	250	194	sci_bio.c:1565	Total=RatexAreaxTime
+row	250	492	sci_bio.c:1565	Minutes and hours are changed into the time of the rate.
+row	250	188	sci_bio.c:1566	Light, Inverse Square
+row	250	413	sci_bio.c:1566	Light intensity is proportional to 1/distance.
+row	250	140	sci_bio.c:1569	Speed (Impulse)
+row	250	158	sci_bio.c:1570	Refractory Period
+row	250	163	sci_bio.c:1571	Dose for Body Mass
+row	250	492	sci_bio.c:1571	Accuracy has Standard form, if the question asks for it.
+row	250	140	sci_bio.c:1574	Hardy-Weinberg
+row	250	163	sci_bio.c:1576	Allele Frequencies
+row	250	347	sci_bio.c:1576	When all three genotypes were counted.
+row	250	155	sci_bio.c:1577	Three Alleles, ABO
+row	250	120	sci_bio.c:1578	Genetic Cross
+row	250	152	sci_bio.c:1580	Sex-Linked Cross
+row	250	155	sci_bio.c:1582	Blood Group Cross
+row	250	188	sci_bio.c:1583	Probability: Multiply
+row	250	169	sci_bio.c:1584	Mark and Recapture
+row	250	157	sci_bio.c:1585	Quadrats, Density
+row	250	159	sci_bio.c:1587	Population Growth
+row	250	185	sci_bio.c:1589	Growth Rate Constant
+row	250	81	sci_bio.c:1590	Log Scale
+row	250	363	sci_bio.c:1590	A reading of 9 on a log\xe5\xd1\xe5\xd0 scale is 10\xe5\xc9.
+row	250	102	sci_bio.c:1593 stat.c:2926 x_statnotes.c:991	Which Test?
+row	250	313	sci_bio.c:1597	Type the counts without the totals.
+row	250	422	sci_bio.c:1601	Each row: the two values of the same individual.
+row	250	512	sci_bio.c:1605	5 to 15 pairs.|Equal values share the mean of their ranks.
+row	250	132	sci_bio.c:1606	Critical Values
+row	250	111	sci_bio.c:1608	What P Means
+row	250	162	sci_bio.c:1612	Percentage Change
+row	250	170	sci_bio.c:1614	Compare %sf Totals
+row	250	132	sci_bio.c:1615	How Many Times
+row	250	452	sci_bio.c:1615	Each row takes a whole expression: 6323^(-0.27).
+row	250	136	sci_bio.c:1616	Share in a Ratio
+row	250	524	sci_bio.c:1616	ratio share parts volume mixture solvent ethanol water acid
+row	250	149	sci_bio.c:1617	Gradient, y=mx+c
+row	250	123	sci_bio.c:1619	Convert a Unit
+row	250	120	sci_bio.c:1620 sci_chem.c:1763	%sncertainty
+row	250	180	sci_bio.c:1623	Biological Molecules
+row	250	44	sci_bio.c:1623	Cells
+row	250	178	sci_bio.c:1623	Exchange, Transport
+row	250	178	sci_bio.c:1623	Variation, Diversity
+row	250	150	sci_bio.c:1624	Energy Transfers
+row	250	189	sci_bio.c:1624	Nerves and Responses
+row	250	192	sci_bio.c:1624	Genetics, Populations
+row	250	153	sci_bio.c:1624	Statistical Tests
+row	250	178	sci_bio.c:1625	Percentages, Graphs
+row	250	65	sci_bio.c:1628	Biology
+row	250	56	sci_chem.c:16 sci_chem.c:22 sci_chem.c:654 +1	J K mol
+row	250	66	sci_chem.c:22	kJ K mol
+row	250	96	sci_chem.c:23	mol dm\xe5\xcc\xe5\xc6
+row	250	56	sci_chem.c:24	dm mol
+row	250	70	sci_chem.c:26 sci_chem.c:27 sci_chem.c:28 +3	mol dm s
+row	250	90	sci_chem.c:27	mol dm\xe5\xc6 s
+row	250	145	sci_chem.c:35	Mr (or a formula)
+row	250	49	sci_chem.c:36 sci_chem.c:1743	Moles
+row	250	160	sci_chem.c:38 sci_chem.c:77 sci_chem.c:1440	Volume of solution
+row	250	115	sci_chem.c:39	Conc. in g dm
+row	250	173	sci_chem.c:40	Number of particles
+row	250	116	sci_chem.c:47 sci_chem.c:63	Volume of gas
+row	250	106	sci_chem.c:49 sci_chem.c:64	Moles of gas
+row	250	99	sci_chem.c:50 sci_chem.c:66	Mass of gas
+row	250	78	sci_chem.c:51 sci_chem.c:67	Mr of gas
+row	250	126	sci_chem.c:52 sci_chem.c:951 sci_chem.c:961 +2	Gas constant R
+row	250	162	sci_chem.c:53	Another substance
+row	250	203	sci_chem.c:53	No|Yes: by the equation
+row	250	134	sci_chem.c:54	Gas in equation
+row	250	153	sci_chem.c:55	Other in equation
+row	250	124	sci_chem.c:56	Moles of other
+row	250	117	sci_chem.c:57	Mass of other
+row	250	96	sci_chem.c:58	Mr of other
+row	250	131	sci_chem.c:65	Volume of 1 mol
+row	250	146	sci_chem.c:72	Mass of reactant
+row	250	125	sci_chem.c:73	Mr of reactant
+row	250	141	sci_chem.c:74	Volume of liquid
+row	250	149	sci_chem.c:75	Density of liquid
+row	250	153	sci_chem.c:76	Conc. of solution
+row	250	153	sci_chem.c:78	Moles of reactant
+row	250	182	sci_chem.c:79	Reactant in equation
+row	250	173	sci_chem.c:80 sci_chem.c:105 sci_chem.c:145	Product in equation
+row	250	146	sci_chem.c:81 sci_chem.c:135	Moles of product
+row	250	118	sci_chem.c:82 sci_chem.c:106	Mr of product
+row	250	149	sci_chem.c:83	Theoretical mass
+row	250	148	sci_chem.c:84 sci_chem.c:107	Percentage yield
+row	250	61	sci_chem.c:84 sci_chem.c:107	%sield
+row	250	123	sci_chem.c:84	(find, or 100)
+row	250	139	sci_chem.c:85 sci_chem.c:139	Mass of product
+row	250	156	sci_chem.c:86	Volume of product
+row	250	164	sci_chem.c:87	Density of product
+row	250	79	sci_chem.c:93	Mass of A
+row	250	119	sci_chem.c:94	or volume of A
+row	250	104	sci_chem.c:95	Density of A
+row	250	86	sci_chem.c:97	Moles of A
+row	250	114	sci_chem.c:98	A in equation
+row	250	79	sci_chem.c:99	Mass of B
+row	250	119	sci_chem.c:100	or volume of B
+row	250	104	sci_chem.c:101	Density of B
+row	250	86	sci_chem.c:103	Moles of B
+row	250	114	sci_chem.c:104	B in equation
+row	250	115	sci_chem.c:107	(empty: 100)
+row	250	185	sci_chem.c:114	Fill in the mass of %s
+row	250	315	sci_chem.c:116	Mass of %s=densityvolume=%s=%s g
+row	250	164	sci_chem.c:118	Fill in the Mr of %s
+row	250	111	sci_chem.c:120	Moles of %s=
+row	250	68	sci_chem.c:120 sci_chem.c:134 sci_chem.c:1455	=%s mol
+row	250	94	sci_chem.c:128	A needs %s
+row	250	105	sci_chem.c:128	=%s mol of B
+row	250	244	sci_chem.c:130	There is just enough of both
+row	250	395	sci_chem.c:130	There is %s mol of B: B runs out, A is in excess
+row	250	395	sci_chem.c:131	There is %s mol of B: B is in excess, A runs out
+row	250	82	sci_chem.c:132	In excess
+row	250	181	sci_chem.c:134	Moles of product=%s
+row	250	233	sci_chem.c:137	Theoretical mass=%s=%s g
+row	250	52	sci_chem.c:138 x_eqx.c:277	Mass=
+row	250	151	sci_chem.c:144	Mr of the product
+row	250	141	sci_chem.c:146	Mr of reactant 1
+row	250	141	sci_chem.c:148	Mr of reactant 2
+row	250	141	sci_chem.c:150	Mr of reactant 3
+row	250	117	sci_chem.c:152 sci_chem.c:176	Atom economy
+row	250	132	sci_chem.c:152	%stom economy
+row	250	364	sci_chem.c:164	Fill in Mr of the product and of reactant 1
+row	250	231	sci_chem.c:165	Clear Atom economy ([DEL])
+row	250	142	sci_chem.c:173	%stom economy=
+row	250	191	sci_chem.c:173	Mr of desired product
+row	250	222	sci_chem.c:173	sum of Mr of all reactants
+row	250	332	sci_chem.c:175	The atom economy would be over 100 %
+row	250	146	sci_chem.c:182	Conc. in burette
+row	250	46	sci_chem.c:183	Titre
+row	250	165	sci_chem.c:184	Moles from burette
+row	250	88	sci_chem.c:185	Equations
+row	250	189	sci_chem.c:185	One|Two (through I\xe5\xd2)
+row	250	171	sci_chem.c:186	Burette in equation
+row	250	164	sci_chem.c:187	Sample in equation
+row	250	129	sci_chem.c:188	Link (I\xe5\xd2) in it
+row	250	145	sci_chem.c:189	Link in the other
+row	250	167	sci_chem.c:190	Sample in the other
+row	250	111	sci_chem.c:191	Moles of link
+row	250	168	sci_chem.c:192	Moles in the sample
+row	250	146	sci_chem.c:193	Volume of sample
+row	250	139	sci_chem.c:194	Conc. of sample
+row	250	157	sci_chem.c:195	Made up to (flask)
+row	250	178	sci_chem.c:195	(empty: not diluted)
+row	250	154	sci_chem.c:196	Moles in the flask
+row	250	129	sci_chem.c:197	Volume diluted
+row	250	152	sci_chem.c:197	(before dilution)
+row	250	192	sci_chem.c:198 sci_chem.c:1409 sci_chem.c:1420 +1	Conc. before dilution
+row	250	171	sci_chem.c:199	Mr of the substance
+row	250	192	sci_chem.c:200	Mass of the substance
+row	250	166	sci_chem.c:201	Density of original
+row	250	182	sci_chem.c:202	Mass of whole sample
+row	250	169	sci_chem.c:203	Percentage by mass
+row	250	380	sci_chem.c:210	Fill in Made up to: the volume after diluting
+row	250	115	sci_chem.c:215	Conc. before
+row	250	122	sci_chem.c:216 sci_chem.c:1410 sci_chem.c:1421 +1	Volume before
+row	250	103	sci_chem.c:217	Conc. after
+row	250	160	sci_chem.c:218 sci_chem.c:1411 sci_chem.c:1422 +1	Total volume after
+row	250	107	sci_chem.c:219	Water added
+row	250	84	sci_chem.c:224	Final / cm
+row	250	99	sci_chem.c:224	Initial / cm
+row	250	207	sci_chem.c:234	Titre %d=%s-%s=%s cm
+row	250	172	sci_chem.c:236	Check the readings:
+row	250	267	sci_chem.c:236	Final must be more than initial
+row	250	216	sci_chem.c:239	Fill in two titres or more
+row	250	182	sci_chem.c:248	No concordant titres
+row	250	331	sci_chem.c:248	None are within 0.10 cm of each other
+row	250	403	sci_chem.c:252	Concordant titres (within 0.10 cm): %d of %d
+row	250	52	sci_chem.c:253	Mean=
+row	250	91	sci_chem.c:254	Mean titre
+row	250	192	sci_chem.c:259	Uncertainty each time
+row	250	167	sci_chem.c:260	Number of readings
+row	250	133	sci_chem.c:261	Value measured
+row	250	207	sci_chem.c:262	Percentage uncertainty
+row	250	68	sci_chem.c:267	Element
+row	250	80	sci_chem.c:267	%sr mass
+row	250	165	sci_chem.c:268	Mr of the compound
+row	250	133	sci_chem.c:268	(for molecular)
+row	250	175	sci_chem.c:281	A row has no element
+row	250	305	sci_chem.c:284	Fill in %sr mass (one may be empty)
+row	250	239	sci_chem.c:291	Fill in two elements or more
+row	250	330	sci_chem.c:293	The percentages are over 100 already
+row	250	265	sci_chem.c:319	Divide by the smallest, %s: %s
+row	250	195	sci_chem.c:320	No whole-number ratio
+row	250	294	sci_chem.c:320	Check the values and the elements
+row	250	76	sci_chem.c:321	Ratio %s
+row	250	221	sci_chem.c:329	Water of crystallisation:
+row	250	261	sci_chem.c:329	Use two rows, the salt and H2O
+row	250	117	sci_chem.c:331	moles of H\xe5\xd2O
+row	250	112	sci_chem.c:331	moles of salt
+row	250	211	sci_chem.c:332	There is almost no water
+row	250	135	sci_chem.c:333	x in salt.xH\xe5\xd2O
+row	250	156	sci_chem.c:342 sci_chem.c:358	Empirical formula
+row	250	121	sci_chem.c:347 sci_chem.c:377	Mr doesn't fit
+row	250	398	sci_chem.c:347 sci_chem.c:377	It is not a whole number of empirical formulae
+row	250	156	sci_chem.c:351 sci_chem.c:380 sci_chem.c:1725	Molecular formula
+row	250	185	sci_chem.c:359	Mr, or m/z of the peak
+row	250	103	sci_chem.c:360	The value is
+row	250	383	sci_chem.c:360	Mr, or m/z of M\xe5\xcb|m/z of MH\xe5\xcb (electrospray)
+row	250	307	sci_chem.c:364	Fill in the empirical formula and Mr
+row	250	311	sci_chem.c:367	Type the empirical formula, eg CH2O
+row	250	293	sci_chem.c:370	MH\xe5\xcb has one H more: Mr=%s-1=%s
+row	250	150	sci_chem.c:384	eg CuSO\xe5\xd4.5H\xe5\xd2O
+row	250	126	sci_chem.c:388 sci_chem.c:1334	Type a formula
+row	250	230	sci_chem.c:388	eg Ca(OH)2 or CuSO4.5H2O
+row	250	134	sci_chem.c:399	%sf %s by mass
+row	250	184	sci_chem.c:406	Formula (e: electron)
+row	250	153	sci_chem.c:406 sci_chem.c:607 sci_chem.c:740	Reactant|Product
+row	250	174	sci_chem.c:423	Not enough formulae
+row	250	330	sci_chem.c:423	Fill in the reactants and the products
+row	250	174	sci_chem.c:446 sci_chem.c:451 sci_chem.c:456	It can't be balanced
+row	250	238	sci_chem.c:446	It has more than one answer
+row	250	331	sci_chem.c:447	Check the formulae, charges and sides
+row	250	234	sci_chem.c:447	Split it into two equations
+row	250	271	sci_chem.c:456	Check which side each one is on
+row	250	172	sci_chem.c:473	%s: %s on each side
+row	250	232	sci_chem.c:478	Charge: %s%d on each side
+row	250	92	sci_chem.c:485	Mass (m/z)
+row	250	92	sci_chem.c:485 sci_chem.c:507	Abundance
+row	250	183	sci_chem.c:487 sci_chem.c:528	Relative atomic mass
+row	250	135	sci_chem.c:488	Abundances are
+row	250	392	sci_chem.c:488	Any (heights, ratio)|Percentages (total 100)
+row	250	141	sci_chem.c:498 sci_chem.c:506 sci_chem.c:512 +12	Check the table:
+row	250	265	sci_chem.c:498 sci_chem.c:866	The values must be more than 0
+row	250	253	sci_chem.c:499	Only one mass can be unknown
+row	250	310	sci_chem.c:503	Fill in the isotopes, one in each row
+row	250	362	sci_chem.c:504	Only a mass or abundances can be unknown
+row	250	259	sci_chem.c:506	The percentages are over 100
+row	250	279	sci_chem.c:507	Abundance of %s=100-%s=%s %
+row	250	273	sci_chem.c:511	Fill in the relative atomic mass
+row	250	310	sci_chem.c:512 sci_chem.c:525	The abundances must be more than 0
+row	250	193	sci_chem.c:514 sci_chem.c:526	sum of massabundance
+row	250	141	sci_chem.c:514 sci_chem.c:526	total abundance
+row	250	236	sci_chem.c:517	The mass would be negative
+row	250	200	sci_chem.c:520	Relative isotopic mass
+row	250	329	sci_chem.c:524	Clear the relative atomic mass ([DEL])
+row	250	397	sci_chem.c:531	Two abundances can be unknown, with Ar given
+row	250	369	sci_chem.c:531	Fill in the abundances, or use percentages
+row	250	246	sci_chem.c:534	Two rows have the same mass
+row	250	476	sci_chem.c:535	Let the abundance of %s be x %: %s is 100-%s-x=%s-x
+row	250	276	sci_chem.c:538	An abundance would be negative
+row	250	144	sci_chem.c:540 sci_chem.c:542	Abundance of %s
+row	250	171	sci_chem.c:548	Mr (mass) of the ion
+row	250	128	sci_chem.c:549	Kinetic energy
+row	250	126	sci_chem.c:550	Length of tube
+row	250	120	sci_chem.c:551	Time of flight
+row	250	131	sci_chem.c:553	Mass of one ion
+row	250	204	sci_chem.c:559	Atomic (proton) number
+row	250	108	sci_chem.c:560	Mass number
+row	250	139	sci_chem.c:561	Charge (2+ is 2)
+row	250	216	sci_chem.c:565	Fill in the atomic number
+row	250	309	sci_chem.c:568	The charge is more than the protons
+row	250	238	sci_chem.c:569	Protons=atomic number=%s
+row	250	68	sci_chem.c:571	Protons
+row	250	354	sci_chem.c:573	The mass number is less than the protons
+row	250	380	sci_chem.c:574	Neutrons=mass number-protons=%s-%s=%s
+row	250	78	sci_chem.c:576	Neutrons
+row	250	85	sci_chem.c:580	Electrons
+row	250	127	sci_chem.c:587	What is heated
+row	250	289	sci_chem.c:587	Water or a solution|A calorimeter
+row	250	106	sci_chem.c:588	Mass heated
+row	250	99	sci_chem.c:590	Its density
+row	250	201	sci_chem.c:591	Specific heat capacity
+row	250	121	sci_chem.c:592	Heat capacity
+row	250	163	sci_chem.c:595	Change (a fall is -)
+row	250	102	sci_chem.c:596	Heat gained
+row	250	157	sci_chem.c:597	Mass that reacted
+row	250	164	sci_chem.c:601	Moles that reacted
+row	250	141	sci_chem.c:602	Enthalpy change
+row	250	51	sci_chem.c:608	Bonds
+row	250	108	sci_chem.c:608	Broken|Made
+row	250	146	sci_chem.c:609 sci_chem.c:675	H of the reaction
+row	250	146	sci_chem.c:610 sci_chem.c:675	S of the reaction
+row	250	250	sci_chem.c:622	A number must be more than 0
+row	250	138	sci_chem.c:632 x_eqx.c:1856	Fill in the table
+row	250	315	sci_chem.c:648 sci_chem.c:756	H=sum fH products-sum fH reactants
+row	250	317	sci_chem.c:649	H=sum cH reactants-sum cH products
+row	250	317	sci_chem.c:649	H=sum bonds broken-sum bonds made
+row	250	297	sci_chem.c:650 sci_chem.c:763	S=sum S products-sum S reactants
+row	250	258	sci_chem.c:655	Only one value can be unknown
+row	250	253	sci_chem.c:656	Bond enthalpies are positive
+row	250	200	sci_chem.c:656	Entropies are positive
+row	250	201	sci_chem.c:658	Fill in S, or every value
+row	250	201	sci_chem.c:658	Fill in H, or every value
+row	250	88	sci_chem.c:660	Reactants
+row	250	79	sci_chem.c:660	Products
+row	250	43	sci_chem.c:660	Made
+row	250	177	sci_chem.c:684	It would be negative
+row	250	122	sci_chem.c:685	Bond enthalpy
+row	250	83	sci_chem.c:685	Entropy S
+row	250	124	sci_chem.c:690	H of formation
+row	250	181	sci_chem.c:691	Atomisation of metal
+row	250	183	sci_chem.c:695	Metal ions in formula
+row	250	198	sci_chem.c:696	Atomisation non-metal
+row	250	173	sci_chem.c:699	Non-metal ions in it
+row	250	52	sci_chem.c:699	X ions
+row	250	170	sci_chem.c:700 sci_chem.c:707	Lattice enthalpy of
+row	250	267	sci_chem.c:700 sci_chem.c:707	formation (-)|dissociation (+)
+row	250	147	sci_chem.c:701 sci_chem.c:708	Lattice enthalpy
+row	250	36	sci_chem.c:701 sci_chem.c:708	latH
+row	250	111	sci_chem.c:706	H of solution
+row	250	37	sci_chem.c:706	solH
+row	250	139	sci_chem.c:709	Hydration, + ion
+row	250	139	sci_chem.c:711	Hydration, - ion
+row	250	39	sci_chem.c:717 x_basen.c:70 x_basen.c:74 +1	Find
+row	250	380	sci_chem.c:717	\xe5CG, or any other|T where it is just feasible
+row	250	155	sci_chem.c:718	Enthalpy change H
+row	250	147	sci_chem.c:719	Entropy change S
+row	250	128	sci_chem.c:721	Gibbs change G
+row	250	117	sci_chem.c:727	Fill in H and S
+row	250	177	sci_chem.c:729	No such temperature
+row	250	332	sci_chem.c:729	G is above 0 at every T: never feasible
+row	250	341	sci_chem.c:729	G is below 0 at every T: always feasible
+row	250	249	sci_chem.c:730	Just feasible when G=H-TS=0
+row	250	343	sci_chem.c:732	Feasible at this temperature and above
+row	250	342	sci_chem.c:732	Feasible at this temperature and below
+row	250	333	sci_chem.c:736 sci_chem.c:769	G is not more than 0: feasible at this T
+row	250	333	sci_chem.c:736 sci_chem.c:769	G is more than 0: not feasible at this T
+row	250	136	sci_chem.c:741	or H of reaction
+row	250	79	sci_chem.c:741	(no \xe5CfH)
+row	250	190	sci_chem.c:742	(empty: only \xe5CH, \xe5CS)
+row	250	136	sci_chem.c:752	Fill in only one:
+row	250	261	sci_chem.c:752	the fH column, or H of reaction
+row	250	290	sci_chem.c:753 sci_chem.c:754	Fill in every fH (0 for an element)
+row	250	185	sci_chem.c:758	  =%s-(%s)=%s kJ mol
+row	250	121	sci_chem.c:760 sci_chem.c:761	Fill in every S
+row	250	173	sci_chem.c:765	  =%s-%s=%s J K mol
+row	250	91	sci_chem.c:768	=%s kJ mol
+row	250	101	sci_chem.c:778	T at point 1
+row	250	101	sci_chem.c:779	G at point 1
+row	250	101	sci_chem.c:780	T at point 2
+row	250	101	sci_chem.c:781	G at point 2
+row	250	172	sci_chem.c:782	Gradient of the line
+row	250	149	sci_chem.c:783	H (the intercept)
+row	250	161	sci_chem.c:784	S (minus gradient)
+row	250	135	sci_chem.c:793 sci_chem.c:838 sci_chem.c:923 +1	Rate constant k
+row	250	162	sci_chem.c:794	Concentration of A
+row	250	96	sci_chem.c:795	Order for A
+row	250	162	sci_chem.c:796	Concentration of B
+row	250	96	sci_chem.c:797	Order for B
+row	250	162	sci_chem.c:798	Concentration of C
+row	250	96	sci_chem.c:799	Order for C
+row	250	371	sci_chem.c:832	Only one can be empty (order 0 needs none)
+row	250	73	sci_chem.c:833 sci_chem.c:916	rate=%s
+row	250	58	sci_chem.c:837	Units: 
+row	250	182	sci_chem.c:842	rate=%s=%s mol dm s
+row	250	177	sci_chem.c:851 sci_chem.c:1164 sci_chem.c:1202	Concentration of %s
+row	250	281	sci_chem.c:872	Two full rows or more are needed
+row	250	166	sci_chem.c:885	No whole orders fit
+row	250	134	sci_chem.c:885	Check the table
+row	250	262	sci_chem.c:886	The rows don't fix every order
+row	250	177	sci_chem.c:901	, [%s] %s (order %d)
+row	250	360	sci_chem.c:904	Experiments %d and %d: [%s] %s, rate %s
+row	250	237	sci_chem.c:905	  so from [%s] alone rate %s
+row	250	151	sci_chem.c:906	: order %d for %s
+row	250	111	sci_chem.c:909	Order for %s
+row	250	213	sci_chem.c:922	=%s %s (experiment %d)
+row	250	213	sci_chem.c:932	Experiment %d: rate=%s
+row	250	194	sci_chem.c:933	Rate in experiment %d
+row	250	214	sci_chem.c:938	Experiment %d: [%s]%s=
+row	250	194	sci_chem.c:939	[%s] in experiment %d
+row	250	182	sci_chem.c:948 sci_chem.c:980 sci_chem.c:1017	Arrhenius constant A
+row	250	181	sci_chem.c:949 sci_chem.c:960 sci_chem.c:978 +1	Activation energy Ea
+row	250	126	sci_chem.c:957	Temperature 1
+row	250	126	sci_chem.c:959	Temperature 2
+row	250	300	sci_chem.c:966	The two temperatures are the same
+row	250	106	sci_chem.c:971	The graph is
+row	250	314	sci_chem.c:971	ln k against 1/T|Use two points of it
+row	250	149	sci_chem.c:972	Gradient (- sign)
+row	250	122	sci_chem.c:973	1/T at point 1
+row	250	122	sci_chem.c:975	1/T at point 2
+row	250	77	sci_chem.c:977 sci_chem.c:1016 x_solve.c:425	Gradient
+row	250	137	sci_chem.c:979	Intercept (ln A)
+row	250	146	sci_chem.c:987	Second column is
+row	250	233	sci_chem.c:999	T and k must be more than 0
+row	250	322	sci_chem.c:1007	Two temperatures or more are needed
+row	250	411	sci_chem.c:1011	Best straight line: gradient=%s, intercept=%s
+row	250	97	sci_chem.c:1012	Gradient=-
+row	250	146	sci_chem.c:1012	, Ea=%s=%s J mol
+row	250	167	sci_chem.c:1013	ln A=intercept, A=e
+row	250	344	sci_chem.c:1014	Ea would be negative: k must rise with T
+row	250	131	sci_chem.c:1034	Time at point 1
+row	250	138	sci_chem.c:1035	Value at point 1
+row	250	131	sci_chem.c:1036	Time at point 2
+row	250	138	sci_chem.c:1037	Value at point 2
+row	250	172	sci_chem.c:1038	Gradient of tangent
+row	250	230	sci_chem.c:1044	The two times are the same
+row	250	153	sci_chem.c:1045	Clear Rate ([DEL])
+row	250	312	sci_chem.c:1045	It is worked out from the two points
+row	250	107	sci_chem.c:1053	A (reactant)
+row	250	107	sci_chem.c:1053	B (reactant)
+row	250	100	sci_chem.c:1053	C (product)
+row	250	100	sci_chem.c:1053	D (product)
+row	250	100	sci_chem.c:1053	E (product)
+row	250	70	sci_chem.c:1054	At start
+row	250	81	sci_chem.c:1054	At equil.
+row	250	125	sci_chem.c:1056 sci_chem.c:1061	The table is in
+row	250	91	sci_chem.c:1056	mol|mol dm
+row	250	192	sci_chem.c:1061	mol|partial pressures
+row	250	143	sci_chem.c:1062	Pressures are in
+row	250	131	sci_chem.c:1062	kPa|Pa|MPa|atm
+row	250	129	sci_chem.c:1063 sci_chem.c:1239	Total pressure
+row	250	327	sci_chem.c:1085	The equation's numbers must be whole
+row	250	226	sci_chem.c:1086	Amounts can't be negative
+row	250	272	sci_chem.c:1093	Fill in a reactant and a product
+row	250	352	sci_chem.c:1102	Check the start and equilibrium amounts
+row	250	252	sci_chem.c:1108	%s changes by %s-%s=%s %s
+row	250	255	sci_chem.c:1112	%s at equilibrium=%s=%s %s
+row	250	191	sci_chem.c:1113	%s at equilibrium=%s
+row	250	376	sci_chem.c:1114	An amount at equilibrium would be negative
+row	250	241	sci_chem.c:1134	Fill in one more amount, or K
+row	250	205	sci_chem.c:1134	Fill in the amounts, or K
+row	250	150	sci_chem.c:1135 sci_chem.c:1251	Fill in the volume
+row	250	363	sci_chem.c:1136	Kp needs an amount at equilibrium of each
+row	250	252	sci_chem.c:1138	Only one amount can be empty
+row	250	245	sci_chem.c:1141	Amounts must be more than 0
+row	250	198	sci_chem.c:1164 sci_chem.c:1202 sci_chem.c:1245	Partial pressure of %s
+row	250	204	sci_chem.c:1166	Moles of %s=%s=%s mol
+row	250	101	sci_chem.c:1167	Moles of %s
+row	250	279	sci_chem.c:1175	Fill in every amount at the start
+row	250	361	sci_chem.c:1196	Let x be the change in concentration (%s)
+row	250	103	sci_chem.c:1198	Solve: x=%s
+row	250	156	sci_chem.c:1211	%s at equilibrium
+row	250	110	sci_chem.c:1211	%s at equil.
+row	250	419	sci_chem.c:1214	Every amount at equilibrium must be more than 0
+row	250	169	sci_chem.c:1219	Total moles=%s=%s
+row	250	180	sci_chem.c:1222	Mole fraction of %s=
+row	250	170	sci_chem.c:1226 sci_chem.c:1238	Mole fraction of %s
+row	250	202	sci_chem.c:1232	, with p=mole fractionP
+row	250	273	sci_chem.c:1244	p%s=mole fractionP=%s=%s %s
+row	250	81	sci_chem.c:1253	, with [ ]=
+row	250	95	sci_chem.c:1259 sci_chem.c:1451 sci_chem.c:1456 +4	=%s mol dm
+row	250	179	sci_chem.c:1273	(the volume cancels)
+row	250	224	sci_chem.c:1274	The units cancel: no units
+row	250	62	sci_chem.c:1280	K given
+row	250	68	sci_chem.c:1281	Its unit
+row	250	164	sci_chem.c:1281	none|Pa|kPa|mol dm
+row	250	170	sci_chem.c:1283	The new equation is
+row	250	250	sci_chem.c:1283	the same way round|reversed
+row	250	339	sci_chem.c:1288	Fill in K and the multiple (0.5: halved)
+row	250	182	sci_chem.c:1293	Reversed: K becomes 
+row	250	312	sci_chem.c:1294	Every number halved: K becomes \x03K\x02
+row	250	305	sci_chem.c:1294	Every number %s: K becomes K\x04%s\x02
+row	250	97	sci_chem.c:1295	New K=(%s)
+row	250	126	sci_chem.c:1298	(%s) to the %s
+row	250	83	sci_chem.c:1299	Units: %s
+row	250	46	sci_chem.c:1300	New K
+row	250	173	sci_chem.c:1307	E of right electrode
+row	250	150	sci_chem.c:1307	(reduced, + side)
+row	250	162	sci_chem.c:1308	E of left electrode
+row	250	157	sci_chem.c:1308	(oxidised, - side)
+row	250	126	sci_chem.c:1309	EMF of the cell
+row	250	486	sci_chem.c:1316	EMF is positive: the reaction is feasible this way round
+row	250	417	sci_chem.c:1316	EMF is not positive: not feasible this way round
+row	250	97	sci_chem.c:1320	eg MnO\xe5\xd4^-
+row	250	240	sci_chem.c:1335	N is in two different states
+row	250	355	sci_chem.c:1335	Do NH4^+ and the other ion by themselves
+row	250	202	sci_chem.c:1342	The rules don't fix this
+row	250	155	sci_chem.c:1342	H is -1 with boron
+row	250	216	sci_chem.c:1359	More than one is unknown
+row	250	273	sci_chem.c:1359	The rules don't fix this formula
+row	250	233	sci_chem.c:1364	The total is the charge, %d
+row	250	476	sci_chem.c:1367	Not whole: the atoms of %s are not all in the same state
+row	250	161	sci_chem.c:1368	Check the formula:
+row	250	255	sci_chem.c:1368	No oxidation state is above 8
+row	250	191	sci_chem.c:1373	Oxidation state of %s
+row	250	162	sci_chem.c:1404	Too dilute for this
+row	250	336	sci_chem.c:1404	The water's own H\xe5\xcb and OH\xe5\xcc count too
+row	250	103	sci_chem.c:1409 sci_chem.c:1410 sci_chem.c:1411 +6	(if diluted)
+row	250	191	sci_chem.c:1412	Concentration of acid
+row	250	214	sci_chem.c:1413 sci_chem.c:1538	H\xe5\xcb per acid (H\xe5\xd2SO\xe5\xd4 2)
+row	250	107	sci_chem.c:1413 sci_chem.c:1538	H\xe5\xcb per acid
+row	250	193	sci_chem.c:1423	Concentration of base
+row	250	225	sci_chem.c:1424 sci_chem.c:1541	OH\xe5\xcc per base (M(OH)\xe5\xd2 2)
+row	250	120	sci_chem.c:1424 sci_chem.c:1541	OH\xe5\xcc per base
+row	250	108	sci_chem.c:1438	Mass of acid
+row	250	104	sci_chem.c:1438 sci_chem.c:1439 sci_chem.c:1440	(if by mass)
+row	250	87	sci_chem.c:1439	Mr of acid
+row	250	163	sci_chem.c:1441 sci_chem.c:1498	Concentration [HA]
+row	250	125	sci_chem.c:1455	Moles of acid=
+row	250	237	sci_chem.c:1466	Two are needed: Ka, [HA], pH
+row	250	191	sci_chem.c:1471	Too weak or too dilute
+row	250	266	sci_chem.c:1471	The water's own H\xe5\xcb counts too
+row	250	440	sci_chem.c:1475	That is over 10%sf [HA]: use [HA]-, +%s-%s=0, =%s
+row	250	103	sci_chem.c:1478	pH=-log=%s
+row	250	260	sci_chem.c:1484	 is more than the acid there is
+row	250	270	sci_chem.c:1486	At equilibrium [HA]=%s-%s=%s
+row	250	474	sci_chem.c:1496	Too much of the acid splits up for [HA] to stay the same
+row	250	164	sci_chem.c:1505	Conc. of weak acid
+row	250	125	sci_chem.c:1506 sci_chem.c:1537 sci_chem.c:1576	Volume of acid
+row	250	161	sci_chem.c:1507	Moles of weak acid
+row	250	115	sci_chem.c:1508	Conc. of salt
+row	250	122	sci_chem.c:1509	Volume of salt
+row	250	105	sci_chem.c:1510	Mass of salt
+row	250	84	sci_chem.c:1511	Mr of salt
+row	250	112	sci_chem.c:1512	Moles of salt
+row	250	188	sci_chem.c:1513	Conc. of alkali added
+row	250	90	sci_chem.c:1514	Its volume
+row	250	178	sci_chem.c:1515	Mass of alkali added
+row	250	100	sci_chem.c:1516	Mr of alkali
+row	250	151	sci_chem.c:1517	Moles OH\xe5\xcc added
+row	250	140	sci_chem.c:1518	Moles H\xe5\xcb added
+row	250	137	sci_chem.c:1519	HA in the buffer
+row	250	147	sci_chem.c:1520	A\xe5\xcc in the buffer
+row	250	366	sci_chem.c:1528	The alkali added: fill in both of its values
+row	250	392	sci_chem.c:1529	The salt: fill in its concentration and volume
+row	250	271	sci_chem.c:1530	The salt: fill in its mass and Mr
+row	250	306	sci_chem.c:1531	 (the volume cancels: moles will do)
+row	250	180	sci_chem.c:1536	Conc. of strong acid
+row	250	182	sci_chem.c:1539	Conc. of strong base
+row	250	127	sci_chem.c:1540	Volume of base
+row	250	345	sci_chem.c:1546	Fill in both concentrations and volumes
+row	250	209	sci_chem.c:1551	Moles of H\xe5\xcb=%s=%s mol
+row	250	220	sci_chem.c:1552	Moles of OH\xe5\xcc=%s=%s mol
+row	250	350	sci_chem.c:1555	Neither is in excess: neutral, =\x03Kw\x02=%s
+row	250	165	sci_chem.c:1560	Too near to neutral
+row	250	264	sci_chem.c:1560	The water's own ions count too
+row	250	227	sci_chem.c:1561	Excess %s=%s-%s=%s mol
+row	250	241	sci_chem.c:1562	Total volume=%s+%s=%s dm
+row	250	144	sci_chem.c:1574	Acid in the flask
+row	250	106	sci_chem.c:1574	Strong|Weak
+row	250	118	sci_chem.c:1575	Conc. of acid
+row	250	167	sci_chem.c:1578	Base in the burette
+row	250	222	sci_chem.c:1578	Strong|Weak (as ammonia)
+row	250	120	sci_chem.c:1579	Conc. of base
+row	250	116	sci_chem.c:1580	Volume added
+row	250	214	sci_chem.c:1580	(empty: the main points)
+row	250	354	sci_chem.c:1599	Fill in the concentrations, volume and Ka
+row	250	324	sci_chem.c:1599	Fill in the concentrations and volume
+row	250	429	sci_chem.c:1602	Equivalence: moles of base=moles of acid=%s=%s
+row	250	137	sci_chem.c:1603	Volume of base=
+row	250	192	sci_chem.c:1606	Volume at equivalence
+row	250	128	sci_chem.c:1607	pH at the start
+row	250	187	sci_chem.c:1608	Start: =[acid], pH=%s
+row	250	200	sci_chem.c:1610	pH at half-equivalence
+row	250	429	sci_chem.c:1611	Half-equivalence (%s cm): [HA]=[A\xe5\xcc], pH=pKa=%s
+row	250	241	sci_chem.c:1614	pH at equivalence is %s: %s
+row	250	67	sci_chem.c:1614	above 7
+row	250	66	sci_chem.c:1614	below 7
+row	250	287	sci_chem.c:1615	no steep part, no indicator suits
+row	250	358	sci_chem.c:1615	phenolphthalein suits, not methyl orange
+row	250	358	sci_chem.c:1615	methyl orange suits, not phenolphthalein
+row	250	196	sci_chem.c:1615	either indicator suits
+row	250	255	sci_chem.c:1616	TOOLS: Graph draws the curve
+row	250	288	sci_chem.c:1619	A weak base's pH needs its own Ka
+row	250	332	sci_chem.c:1619	Clear Volume added, then TOOLS: Graph
+row	250	244	sci_chem.c:1622	Moles of OH\xe5\xcc added=%s=%s
+row	250	255	sci_chem.c:1624	This is the equivalence point
+row	250	409	sci_chem.c:1624	Only the salt is left: not an A-level calculation
+row	250	182	sci_chem.c:1626	Equivalence: neutral
+row	250	243	sci_chem.c:1630	Excess OH\xe5\xcc=%s-%s=%s mol
+row	250	305	sci_chem.c:1637	HA left=%s-%s=%s mol, A\xe5\xcc=%s mol
+row	250	207	sci_chem.c:1643	H\xe5\xcb left=%s-%s=%s mol
+row	250	155	sci_chem.c:1654	volume added / cm
+row	250	137	sci_chem.c:1672	Energy change E
+row	250	98	sci_chem.c:1674	Wavelength
+row	250	140	sci_chem.c:1675	Energy for 1 mol
+row	250	71	sci_chem.c:1675	E(1 mol)
+row	250	153	sci_chem.c:1676	Planck constant h
+row	250	137	sci_chem.c:1677	Speed of light c
+row	250	177	sci_chem.c:1683	Distance of the spot
+row	250	170	sci_chem.c:1684	Distance of solvent
+row	250	322	sci_chem.c:1690	The spot can't pass the solvent front
+row	250	165	sci_chem.c:1691	Rf is never above 1
+row	250	92	sci_chem.c:1697 sci_chem.c:1770	Precise Mr
+row	250	127	sci_chem.c:1698	Precise Ar of H
+row	250	127	sci_chem.c:1699	Precise Ar of C
+row	250	127	sci_chem.c:1700	Precise Ar of N
+row	250	128	sci_chem.c:1701	Precise Ar of O
+row	250	361	sci_chem.c:1706	Fill in the precise Mr and the Ar of H and C
+row	250	109	sci_chem.c:1707	Mr is too big
+row	250	126	sci_chem.c:1707	Only up to 400
+row	250	163	sci_chem.c:1710	Mr must be precise
+row	250	219	sci_chem.c:1710	At least 3 decimal places
+row	250	131	sci_chem.c:1727	No formula fits
+row	250	388	sci_chem.c:1727	Only C, H, N and O are tried; check the Ar used
+row	250	206	sci_chem.c:1730	#Bond\x09Wavenumber / cm
+row	250	227	sci_chem.c:1730	N-H (amines)\x093300-3500
+row	250	242	sci_chem.c:1730	O-H (alcohols)\x093230-3550
+row	250	217	sci_chem.c:1731	O-H (acids)\x092500-3000
+row	250	220	sci_chem.c:1732	#Type of proton\x09\xe6C / ppm
+row	250	281	sci_chem.c:1733	R-CO-CH (next to C=O)\x092.1-2.6
+row	250	296	sci_chem.c:1733	R-O-CH (alcohol, ether)\x093.1-3.9
+row	250	206	sci_chem.c:1733	RCH\xe5\xd2Cl or Br\x093.1-4.2
+row	250	243	sci_chem.c:1733	R-COO-CH (ester)\x093.7-4.1
+row	250	230	sci_chem.c:1733	RCH=CH (alkene)\x094.5-6.0
+row	250	245	sci_chem.c:1734	RCHO (aldehyde)\x099.0-10.0
+row	250	228	sci_chem.c:1734	RCOOH (acid)\x0910.0-12.0
+row	250	221	sci_chem.c:1735	#Type of carbon\x09\xe6C / ppm
+row	250	247	sci_chem.c:1735	R-CO-C (next to C=O)\x0920-50
+row	250	300	sci_chem.c:1735	C-O (alcohol, ether, ester)\x0950-90
+row	250	203	sci_chem.c:1736	Benzene ring\x09110-160
+row	250	278	sci_chem.c:1736	R-CO- (ester or acid)\x09160-185
+row	250	312	sci_chem.c:1736	R-CO- (aldehyde, ketone)\x09190-220
+row	250	179	sci_chem.c:1745	Reacting Mass, Yield
+row	250	157	sci_chem.c:1747	Limiting Reactant
+row	250	83	sci_chem.c:1748	Titration
+row	250	92	sci_chem.c:1750	Mean Titre
+row	250	72	sci_chem.c:1751	Dilution
+row	250	145	sci_chem.c:1752	Ideal Gas pV=nRT
+row	250	164	sci_chem.c:1754	Gas Volume (24 dm)
+row	250	364	sci_chem.c:1754	gas volume molar 24 room temperature rtp
+row	250	516	sci_chem.c:1754	1 mol of any gas is 24 dm at 20 \x9cC and 1 atmosphere (GCSE).
+row	250	157	sci_chem.c:1755	Empirical Formula
+row	250	157	sci_chem.c:1757	Molecular Formula
+row	250	151	sci_chem.c:1758	Mr from a Formula
+row	250	117	sci_chem.c:1760	Atom Economy
+row	250	531	sci_chem.c:1760	atom economy percentage desired product waste sustainable
+row	250	173	sci_chem.c:1761	Balance an Equation
+row	250	183	sci_chem.c:1766	Relative Atomic Mass
+row	250	121	sci_chem.c:1768	Time of Flight
+row	250	505	sci_chem.c:1768	KE=mv/2 with m in kg, v=d/t.|Mass of one ion=Mr/1000/L.
+row	250	192	sci_chem.c:1769	Protons and Electrons
+row	250	161	sci_chem.c:1773	Calorimetry q=mcT
+row	250	182	sci_chem.c:1775	Hess: Formation Data
+row	250	440	sci_chem.c:1775	hess law enthalpy change formation cycle reaction
+row	250	194	sci_chem.c:1776	Hess: Combustion Data
+row	250	453	sci_chem.c:1776	hess law enthalpy change combustion cycle reaction
+row	250	140	sci_chem.c:1777	Bond Enthalpies
+row	250	150	sci_chem.c:1778	Born-Haber Cycle
+row	250	178	sci_chem.c:1780	Enthalpy of Solution
+row	250	435	sci_chem.c:1780	The - ion's hydration is for one ion: CaBr\xe5\xd2 has 2.
+row	250	133	sci_chem.c:1781	Entropy Change
+row	250	228	sci_chem.c:1781	entropy change absolute s
+row	250	401	sci_chem.c:1781	One substance in a row, OK on Side changes it.
+row	250	156	sci_chem.c:1782	Gibbs Free Energy
+row	250	328	sci_chem.c:1782	G=H-TS.|Feasible when G is 0 or less.
+row	250	160	sci_chem.c:1783	Gibbs from a Table
+row	250	149	sci_chem.c:1784	G Against T Graph
+row	250	121	sci_chem.c:1787	Rate Equation
+row	250	157	sci_chem.c:1788	Orders from Rates
+row	250	151	sci_chem.c:1789	Rate from a Graph
+row	250	494	sci_chem.c:1789	Two points far apart on the tangent or the straight line.
+row	250	168	sci_chem.c:1790	Arrhenius Equation
+row	250	433	sci_chem.c:1790	A has the unit of k: change it with LEFT and RIGHT.
+row	250	143	sci_chem.c:1791	Arrhenius: Two k
+row	250	173	sci_chem.c:1792	ln k Graph: Gradient
+row	250	507	sci_chem.c:1792	arrhenius ln k gradient graph activation energy intercept
+row	250	135	sci_chem.c:1793	ln k Graph: Data
+row	250	428	sci_chem.c:1793	arrhenius ln k table plot graph activation energy
+row	250	187	sci_chem.c:1800	K of Another Equation
+row	250	60	sci_chem.c:1803	pH and 
+row	250	455	sci_chem.c:1803	ph hydrogen ion concentration convert oh hydroxide
+row	250	163	sci_chem.c:1804	pH of a Strong Acid
+row	250	164	sci_chem.c:1805	pH of a Strong Base
+row	250	142	sci_chem.c:1806	Kw of Pure Water
+row	250	407	sci_chem.c:1806	kw ionic product water neutral ph temperature
+row	250	142	sci_chem.c:1806	In pure water =.
+row	250	147	sci_chem.c:1807	Weak Acid: Ka, pH
+row	250	360	sci_chem.c:1807	Half-equivalence of a titration: pH=pKa.
+row	250	57	sci_chem.c:1808	Buffer
+row	250	159	sci_chem.c:1810	Strong Acid + Base
+row	250	136	sci_chem.c:1811	Titration Curve
+row	250	70	sci_chem.c:1814	Cell EMF
+row	250	139	sci_chem.c:1815	Oxidation State
+row	250	410	sci_chem.c:1815	oxidation state number oxidation states redox
+row	250	417	sci_chem.c:1815	A charge: ^ then 2- (Cr\xe5\xd2O\xe5\xd7\xe5\xc2\xe5\xcc is Cr2O7^2-).
+row	250	106	sci_chem.c:1818	Colour: E=hf
+row	250	446	sci_chem.c:1819	rf chromatography tlc retention solvent front spot
+row	250	128	sci_chem.c:1820	Infrared Table
+row	250	146	sci_chem.c:1821	Proton NMR Table
+row	250	476	sci_chem.c:1821	nmr proton hydrogen chemical shift spectrum data ppm
+row	250	182	sci_chem.c:1822	Carbon-13 NMR Table
+row	250	431	sci_chem.c:1822	nmr carbon 13c chemical shift spectrum data ppm
+row	250	178	sci_chem.c:1825	Amount of Substance
+row	250	149	sci_chem.c:1825	Atomic Structure
+row	250	96	sci_chem.c:1825	Energetics
+row	250	75	sci_chem.c:1825	Kinetics
+row	250	92	sci_chem.c:1826	Equilibria
+row	250	138	sci_chem.c:1826	Acids and Bases
+row	250	134	sci_chem.c:1826	Redox and Cells
+row	250	88	sci_chem.c:1829	Chemistry
 row	250	68	sci_phys.c:4	Physics
 row	250	165	settings.c:57 settings.c:795	Unlimited Integers
 row	250	121	settings.c:58 settings.c:796	Error Reasons
@@ -3584,7 +5073,6 @@ row	250	48	stat.c:1519	a+bln
 row	250	71	stat.c:1626	CR: none
 row	250	121	stat.c:2462	Save %dn List
 row	250	73	stat.c:2502	Comment
-row	250	102	stat.c:2926 x_statnotes.c:991	Which Test?
 row	250	153	stat.c:2929 x_eqx.c:371 x_eqx.c:371	Linearise a Model
 row	250	49	stat.c:3004	Cross
 row	250	37	stat.c:3004	Plus
@@ -5440,6 +6928,173 @@ row	250	312	x_solve_stats.h:1039	Nothing under %s: ___ could be less
 row	250	196	x_solve_stats.h:1054	%s: %s to meet the aim
 row	250	141	x_solve_stats.h:1058	likely to meet it
 row	250	161	x_solve_stats.h:1058	unlikely to meet it
+row	250	121	x_solve.c:297 x_solve.c:383	Differentiate
+row	250	95	x_solve.c:327	Inflection 
+row	250	152	x_solve.c:538	 none in the range
+row	250	191	x_solve.c:589 x_solve.c:819	Terms: a whole number
+row	250	46	x_solve.c:854 x_solve.c:888	Valid
+row	250	231	x_solve.c:949	The expansion is valid for 
+row	250	75	x_solve.c:949	<%s only
+row	250	192	x_solve.c:950	x=%s is outside that: 
+row	250	90	x_solve.c:952	Not valid: 
+row	250	93	x_solve.c:964	Integral\xe6\xb1
+row	250	152	x_solve.c:969	An underestimate
+row	250	141	x_solve.c:969	An overestimate
+row	250	228	x_solve.c:983	Integrate by substitution
+row	250	163	x_solve.c:983	Integrate by parts
+row	250	213	x_solve.c:995	Show a root lies between
+row	250	190	x_solve.c:1001	Steps: a whole number
+row	250	150	x_solve.c:1042	AB and its length 
+row	250	150	x_solve.c:1046	AC and its length 
+row	250	150	x_solve.c:1049	BC and its length 
+row	250	182	x_solve.c:1072	So triangle ABC is %s
+row	250	126	x_solve.c:1074	(%s) ABC is %s
+row	250	252	x_solve.c:1084	So angle %s=90 (Pythagoras)
+row	250	110	x_solve.c:1085	Angle %s=90
+row	250	337	x_solve.c:1087	The angle in a semicircle is 90: %s is a
+row	250	259	x_solve.c:1089	%s is a diameter of circle ABC
+row	250	212	x_solve.c:1103	Angle BAC: cos\xe6G=AB.AC(
+row	250	91	x_solve.c:1103	Angle BAC=
+row	250	173	x_solve.c:1112	Area of triangle ABC
+row	250	241	x_solve.c:1130 x_solve.c:1132	Level: a percentage, e.g. 5
+row	250	152	x_solve.c:1142	words (e.g. %s):
+row	250	129	x_solve.c:1221	ritical region:
+row	250	196	x_solve.c:1256	 (half the level: H1 is )
+row	250	137	x_solve.c:1260	faulty chargers
+row	250	129	x_solve.c:1273 x_solve.c:1427	Mean: a number
+row	250	107	x_solve.c:1273 x_solve.c:1428	SD: a number
+row	250	150	x_solve.c:1274 x_solve.c:1276 x_solve.c:2650 +4	n: a whole number
+row	250	193	x_solve.c:1274	Sample mean: a number
+row	250	184	x_solve.c:1293	Under H0: ~N(%s, %s)
+row	250	379	x_solve.c:1300	Two-tailed: compare with half the level, %s
+row	250	231	x_solve.c:1301	Compare with the level, %s
+row	250	160	x_solve.c:1312	p-value=2\xa9%s=%s
+row	250	103	x_solve.c:1313	p-value=%s
+row	250	218	x_solve.c:1319	Critical value%s: %s\xa9%s
+row	250	122	x_solve.c:1333	working hours
+row	250	141	x_solve.c:1418	(d) Independent
+row	250	174	x_solve.c:1418	(d) Not independent
+row	250	97	x_solve.c:1435	x: a number
+row	250	283	x_solve.c:1443 x_solve.c:1505	Inverse normal: P(Z<z)=%s, z=%s
+row	250	111	x_solve.c:1559 x_solve.c:1587	Solution %d:
+row	250	43	x_solve.c:1576	Find 
+row	250	424	x_solve.c:1643	About to move up the slope: friction acts down it
+row	250	424	x_solve.c:1643	About to move down the slope: friction acts up it
+row	250	378	x_solve.c:1644	It moves up the slope: friction acts down it
+row	250	378	x_solve.c:1644	It moves down the slope: friction acts up it
+row	250	170	x_solve.c:1657	R = mg cos %s = %s N
+row	250	64	x_solve.c:1657	 - P sin 
+row	250	252	x_solve.c:1658	Friction can be up to R = %s N
+row	250	182	x_solve.c:1659	At rest: F = %s = %s N
+row	250	58	x_solve.c:1659	mg sin 
+row	250	124	x_solve.c:1659	P cos  - mg sin 
+row	250	86	x_solve.c:1659	P - mg sin 
+row	250	124	x_solve.c:1660	mg sin  - P cos 
+row	250	86	x_solve.c:1660	mg sin  - P
+row	250	134	x_solve.c:1662	(a) At rest: a=0
+row	250	121	x_solve.c:1682 x_solve.c:1683	g: more than 0
+row	250	319	x_solve.c:1691	Across: %s m/s all the way (no force)
+row	250	290	x_solve.c:1692	Up: u=%s, a=\x87%s, s=%s at landing
+row	250	253	x_solve.c:1697	t=%s s (the root more than 0)
+row	250	200	x_solve.c:1710	s=%s m above the start
+row	250	244	x_solve.c:1712	H=%s m above where it lands
+row	250	208	x_solve.c:1723	Speed=(%s+%s)=%s m/s
+row	250	81	x_solve.c:1872	When %s=
+row	250	121	x_solve.c:1877 x_solve.c:1878	Surface area=
+row	250	69	x_solve.c:1877 x_solve.c:1878 x_solve.c:1878 +1	Volume=
+row	250	124	x_solve.c:1878	Area of metal=
+row	250	116	x_solve.c:1878	Area of card=
+row	250	324	x_solve.c:2033 x_solve.c:2075	Can't find the stationary points here
+row	250	181	x_solve.c:2077 x_solve.c:2193	No stationary points
+row	250	169	x_solve.c:2188	dy/dt=0: no exact t
+row	250	206	x_solve.c:2261	%s is greatest (1) when
+row	250	239	x_solve.c:2263	x=%s; least (-1) when x=%s
+row	250	265	x_solve.c:2264	Expression: from %s\x87%s to %s
+row	250	232	x_solve.c:2269	Put %s for the expression:
+row	250	130	x_solve.c:2270	Max %s, min %s
+row	250	139	x_solve.c:2272	Max=%s at x=%s
+row	250	137	x_solve.c:2274	Min=%s at x=%s
+row	250	184	x_solve.c:2439	Divide: e^(-%sk)=%s
+row	250	310	x_solve.c:2467	Between y=%s and y=%s: %s-%s=%s
+row	250	149	x_solve.c:2468	From y=%s to %s:
+row	250	74	x_solve.c:2469	%s later
+row	250	126	x_solve.c:2473	What %s means
+row	250	349	x_solve.c:2474	y gets closer and closer to %s: its value
+row	250	263	x_solve.c:2492 x_solve.c:2493	%s y against x: a straight line
+row	250	292	x_solve.c:2494	%s y against %s x: a straight line
+row	250	402	x_solve.c:2509	Gradient=(%s y\xe5\xd2-%s y\xe5\xd1)(%sx\xe5\xd2-%sx\xe5\xd1)=%s
+row	250	342	x_solve.c:2512	Intercept=%s y\xe5\xd1-gradient\xa9%sx\xe5\xd1=%s
+row	250	132	x_solve.c:2521	k=gradient=%s
+row	250	132	x_solve.c:2531	n=gradient=%s
+row	250	216	x_solve.c:2569	(x in hours: %d h %d min)
+row	250	186	x_solve.c:2570	In hours: %d h %d min
+row	250	178	x_solve.c:2659	Mean=np=%s\xa9%s=%s
+row	250	77	x_solve.c:2661	Mean=%s
+row	250	112	x_solve.c:2662	Variance=%s
+row	250	129	x_solve.c:2669 x_solve.c:2670 x_solve.c:2701 +1	A whole number
+row	250	226	x_solve.c:2746	Critical value (given): %s
+row	250	288	x_solve.c:2759	Critical value, n=%s, %s%%s: %s
+row	250	100	x_solve.c:2759	 two-tailed
+row	250	99	x_solve.c:2759	 one-tailed
+row	250	308	x_solve.c:2761	Critical value (n=%s, %s%, %s): %s
+row	250	77	x_solve.c:2761	2-tailed
+row	250	77	x_solve.c:2761	1-tailed
+row	250	204	x_solve.c:2775	%s evidence to suggest
+row	250	207	x_solve.c:2776	%s correlation between
+row	250	91	x_solve.c:2776	a negative
+row	250	90	x_solve.c:2776	a positive
+row	250	138	x_solve.c:2778	height and mass
+row	250	150	x_solve.c:2928	tan=%s, =%s %s i
+row	250	125	x_solve.c:2945	m: a mass in kg
+row	250	109	x_solve.c:2962	t: a time in s
+row	250	62	x_solve.c:2972	Speed=
+row	250	91	x_solve.c:3006	Falling, m:
+row	250	85	x_solve.c:3006	Rising, m:
+row	250	134	x_solve.c:3006	On the table, m:
+row	250	97	x_solve.c:3006	Hanging, m:
+row	250	58	x_solve.c:3006	Car, m:
+row	250	92	x_solve.c:3006	Trailer, m:
+row	250	140	x_solve.c:3038	Friction F=R=mg
+row	250	104	x_solve.c:3085	At rest: a=0
+row	250	144	x_solve.c:3220	%s is a diameter
+row	250	303	x_solve.c:3224	So angle %s = 90, and the angle in a
+row	250	299	x_solve.c:3226	semicircle is 90: %s is a diameter
+row	250	62	x_solve.c:3253	Centre 
+row	250	82	x_solve.c:3280	Angle=%s
+row	250	106	x_solve.c:3291	Segment=%s
+row	250	256	x_solve.c:3307	The point is inside the circle
+row	250	267	x_solve.c:3307	The point is outside the circle
+row	250	219	x_solve.c:3307	The point is on the circle
+row	250	115	x_solve.c:3311	Inside circle
+row	250	127	x_solve.c:3311	Outside circle
+row	250	112	x_solve.c:3311	On the circle
+row	250	134	x_solve.c:3369	Gradient of AB=
+row	250	200	x_solve.c:3376	Gradient of curve at A=
+row	250	131	x_solve.c:3379	A is stationary
+row	250	152	x_solve.c:3400	Error=%s-%s=%s
+row	250	95	x_solve.c:3460	Arithmetic
+row	250	327	x_solve.c:3581	p=%s: no limit (not between -1 and 1)
+row	250	267	x_solve.c:3587	L=%s: the terms decrease to it
+row	250	264	x_solve.c:3587	L=%s: the terms increase to it
+row	250	71	x_solve.c:3590	Limit L=
+row	250	307	x_solve.c:3604	Its centre at O: width 2x, height 2y
+row	250	400	x_solve.c:3605	Width 2x, height y (its top corners on the arc)
+row	250	145	x_solve.c:3606	Width x, height y
+row	250	153	x_solve.c:3607 x_solve.c:3608	Radius r, height h
+row	250	213	x_solve.c:3609 x_solve.c:3610	Radius r, height h, no lid
+row	250	174	x_solve.c:3611 x_solve.c:3612	Base x by x, height h
+row	250	234	x_solve.c:3613 x_solve.c:3614	Base x by x, height h, no lid
+row	250	77	x_solve.c:3695	The rule:
+row	250	105	x_solve.c:3695	Pythagoras:
+row	250	118	x_solve.c:3695	Surface area:
+row	250	325	x_solve.c:3742	At a maximum or minimum d%s/d%s = 0
+row	250	150	x_solve.c:3796 x_solve.c:3799	x: a whole number
+row	250	310	x_solve.c:3815	Mean=np=%s, variance=np(1-p)=%s
+row	250	186	x_solve.c:3903	%s\xa9%s=%s\xa9%s2\xa9cos 
+row	250	36	x_solve.c:3904	 sin 
+row	250	114	x_solve.c:3906	+%s\xa9%s\xa9cos 
+row	250	226	x_solve.c:3915	R0: it lifts off the ground
+row	250	95	x_solve.c:3921	Resultant=
 row	250	151	x_statnotes.c:45	#In the question:
 row	250	245	x_statnotes.c:46	#Assume (say it in context):
 row	250	182	x_statnotes.c:47	#Why it may not hold:
@@ -5591,13 +7246,10 @@ row	250	128	x_statnotes.c:662	stays the same
 row	250	211	x_statnotes.c:671	Comment: Remove a Value
 row	250	156	x_statnotes.c:704	Comment: Compare
 row	250	100	x_statnotes.c:720	Little or no
-row	250	80	x_statnotes.c:721	 positive
-row	250	81	x_statnotes.c:721	 negative
 row	250	186	x_statnotes.c:730	Comment: Correlation
 row	250	78	x_statnotes.c:745	Describe
 row	250	127	x_statnotes.c:745	Remove a Value
 row	250	135	x_statnotes.c:751	Compare x and y
-row	250	102	x_statnotes.c:751	Correlation
 row	250	210	x_statnotes.c:765	N (how many on the list):
 row	250	138	x_statnotes.c:766	n (sample size):
 row	250	519	x_statnotes.c:831	free from bias; allows valid inference about the population
@@ -5769,6 +7421,89 @@ search words	-	122	sci_chem.c:1032	ln k at point 1
 search words	-	122	sci_chem.c:1034	ln k at point 2
 search words	-	108	sci_chem.c:1342	to the power
 search words	-	150	sci_chem.c:1344	with its numbers 
+search words	-	111	sci_bio.c:76	per 10 years
+search words	-	103	sci_bio.c:157	amino acids
+search words	-	126	sci_bio.c:158	pairs in a turn
+search words	-	135	sci_bio.c:159	length of a turn
+search words	-	134	sci_bio.c:182 sci_bio.c:319	dilution factor
+search words	-	116	sci_bio.c:237	or the change
+search words	-	108	sci_bio.c:242 sci_bio.c:471 sci_bio.c:710	mass or area
+search words	-	114	sci_bio.c:243 sci_bio.c:472	rate for each
+search words	-	91	sci_bio.c:273 sci_bio.c:285	image size
+search words	-	97	sci_bio.c:274 sci_bio.c:286 sci_bio.c:296	actual size
+search words	-	182	sci_bio.c:276	uncertainty of image
+search words	-	169	sci_bio.c:277	uncertainty of size
+search words	-	116	sci_bio.c:282	bar measured
+search words	-	128	sci_bio.c:291	stage division
+search words	-	138	sci_bio.c:292	stage divisions
+search words	-	168	sci_bio.c:293	eyepiece divisions
+search words	-	174	sci_bio.c:294	1 eyepiece division
+search words	-	212	sci_bio.c:295	eyepiece divisions of it
+search words	-	137	sci_bio.c:301	cells in mitosis
+search words	-	93	sci_bio.c:302	total cells
+search words	-	119	sci_bio.c:303	mitotic index
+search words	-	85	sci_bio.c:304	cell cycle
+search words	-	112	sci_bio.c:321	whole volume
+search words	-	100	sci_bio.c:386 sci_bio.c:387 sci_bio.c:388 +5	in this unit
+search words	-	81	sci_bio.c:412 sci_bio.c:426	or radius
+search words	-	92	sci_bio.c:430 sci_bio.c:1016	whole area
+search words	-	90	sci_bio.c:437	heart rate
+search words	-	121	sci_bio.c:438	stroke volume
+search words	-	131	sci_bio.c:439	cardiac output
+search words	-	129	sci_bio.c:445	breathing rate
+search words	-	108	sci_bio.c:446	tidal volume
+search words	-	143	sci_bio.c:447	ventilation rate
+search words	-	69	sci_bio.c:603	g m year
+search words	-	87	sci_bio.c:603	kg ha year
+search words	-	126	sci_bio.c:639	then divide by
+search words	-	107	sci_bio.c:683	mass burned
+search words	-	111	sci_bio.c:684	energy in 1 g
+search words	-	65	sci_bio.c:708	and per
+search words	-	158	sci_bio.c:725	refractory period
+search words	-	88	sci_bio.c:731	body mass
+search words	-	109	sci_bio.c:732	mass of drug
+search words	-	109	sci_bio.c:746	number of aa
+search words	-	146	sci_bio.c:747	number dominant
+search words	-	38	sci_bio.c:838	all a
+search words	-	39	sci_bio.c:838	all b
+search words	-	126	sci_bio.c:949 sci_bio.c:950 sci_bio.c:951	and of another
+search words	-	111	sci_bio.c:976	marked first
+search words	-	124	sci_bio.c:977	caught second
+search words	-	149	sci_bio.c:978	marked in second
+search words	-	54	sci_bio.c:996	per ha
+search words	-	106	sci_bio.c:1014	area of each
+search words	-	118	sci_bio.c:1023	division time
+search words	-	88	sci_bio.c:1385	this value
+search words	-	101	sci_bio.c:1487	x of point 1
+search words	-	101	sci_bio.c:1488	y of point 1
+search words	-	101	sci_bio.c:1489	x of point 2
+search words	-	101	sci_bio.c:1490	y of point 2
+search words	-	157	sci_bio.c:1493	x of another point
+search words	-	157	sci_bio.c:1494	y of another point
+search words	-	111	sci_chem.c:65	molar volume
+search words	-	148	sci_chem.c:83	theoretical mass
+search words	-	102	sci_chem.c:85	actual mass
+search words	-	116	sci_chem.c:147	1 in equation
+search words	-	116	sci_chem.c:149	2 in equation
+search words	-	116	sci_chem.c:151	3 in equation
+search words	-	107	sci_chem.c:224	or titre / cm
+search words	-	113	sci_chem.c:589	or its volume
+search words	-	183	sci_chem.c:599	or volume of solution
+search words	-	191	sci_chem.c:600	and its concentration
+search words	-	191	sci_chem.c:692	1st ionisation energy
+search words	-	193	sci_chem.c:693	2nd ionisation energy
+search words	-	192	sci_chem.c:694	3rd ionisation energy
+search words	-	90	sci_chem.c:695	metal ions
+search words	-	187	sci_chem.c:697	1st electron affinity
+search words	-	189	sci_chem.c:698	2nd electron affinity
+search words	-	145	sci_chem.c:710	+ ions in formula
+search words	-	145	sci_chem.c:712	- ions in formula
+search words	-	162	sci_chem.c:956	k at temperature 1
+search words	-	162	sci_chem.c:958	k at temperature 2
+search words	-	122	sci_chem.c:974	ln k at point 1
+search words	-	122	sci_chem.c:976	ln k at point 2
+search words	-	108	sci_chem.c:1282	to the power
+search words	-	150	sci_chem.c:1284	with its numbers 
 search words	-	583	settings.c:743	degree degrees radian radians gradian gradians deg rad unit units
 search words	-	533	settings.c:745	geometry angle angles degree degrees radian radians deg rad
 search words	-	351	settings.c:746	geometry angle unit units degree symbol
