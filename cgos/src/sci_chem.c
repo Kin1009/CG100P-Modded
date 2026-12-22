@@ -205,6 +205,12 @@ static sci_field_t const titr_f[] = {
 static char const *const titr_e[] = {
     "n=c*T", "X0:s=n*b/a", "X1:j=n*d/a", "X1:s=j*f/e", "s=C*V", "N=s*F/V", "?F:N=s", "N=Q*O", "m=N*M", "W=D*O*1000", "P=100*m/W", 0 };
 
+static bool titration(void)
+{
+    if(sci_has('O') && !sci_has('F')) return sci_fail("Not enough values", "Fill in Made up to: the volume after diluting");
+    return sci_solve_eqs();
+}
+
 static sci_field_t const dil_f[] = {
     { 'c', "Conc. before", "c\xe5\xd1", SU_CONC, SF_POS },
     { 'V', "Volume before", "V\xe5\xd1", SU_VOL, SF_POS },
@@ -298,9 +304,12 @@ static bool empirical(void)
     }
     char a[120] = "", b[120] = "";
     int mult = 0;
-    for(int t = 1; t <= 8 && !mult; t++) {
+    for(int t = 1; t <= 6 && !mult; t++) {
         bool ok = true;
-        for(int i = 0; i < k; i++) { double x = n[i] / low * t; if(fabs(x - round(x)) > (x > 12 ? 0.25 : 0.11)) ok = false; }
+        for(int i = 0; i < k; i++) {       /* 2 % of it, as the data allow */
+            double x = n[i] / low * t, tol = x > 12 ? 0.25 : fmin(0.15, fmax(0.05, 0.02 * x));
+            if(fabs(x - round(x)) > tol) ok = false;
+        }
         if(ok) mult = t;
     }
     for(int i = 0; i < k; i++) {
@@ -308,8 +317,8 @@ static bool empirical(void)
         snprintf(b + strlen(b), sizeof b - strlen(b), "%s%.0f", i ? " : " : "", n[i] / low * (mult ? mult : 1));
     }
     sci_line("Divide by the smallest, %s: %s", sci_n(low, 0), a);
-    if(!mult) return sci_fail("No whole-number ratio", "Check the values and the elements");
-    if(mult > 1) sci_line(S_X "%d: %s", mult, b); else sci_line("Ratio %s", b);
+    if(!mult && water < 0) return sci_fail("No whole-number ratio", "Check the values and the elements");
+    if(mult > 1) sci_line(S_X "%d: %s", mult, b); else if(mult) sci_line("Ratio %s", b);
     int c[7];
     bool plain = true;
     char f[64] = "";
@@ -320,6 +329,7 @@ static bool empirical(void)
         if(k != 2) return sci_fail("Water of crystallisation:", "Use two rows, the salt and H2O");
         double x = n[water] / n[s];
         sci_line("x=" SFRAC("moles of H\xe5\xd2O", "moles of salt") "=%s", sci_n(x, 0));
+        if(x < 0.4) return sci_fail("Check the values:", "There is almost no water");
         sci_ans("x in salt.xH\xe5\xd2O", x, "", 2);
         snprintf(f, sizeof f, "%s.%.0fH2O", el[s], round(x));
         sci_pretty(f, p, sizeof p);
@@ -1322,10 +1332,14 @@ static bool oxidation(void)
     sci_mol_t m;
     char const *s = sci_typed('F');
     if(!sci_has('F') || !sci_formula(s, &m) || !m.nel) return sci_fail("Type a formula", "eg H2SO4 or Cr2O7^2-");
+    if(strstr(s, "NH4") && m.nel > 2) for(int i = 0; i < m.nel; i++) if(m.z[i] == 7 && (m.n[i] > 2 || strstr(s, "NO"))) return sci_fail("N is in two different states", "Do NH4^+ and the other ion by themselves");
     int st[SCI_MAXEL], known[SCI_MAXEL], left = 0, u = -1;
     double sum = 0;
     bool metal = false, only_metal = true, hasO = false, hasF = false;
     char p[64], t[16];
+    bool boron = false, hyd = false;
+    for(int i = 0; i < m.nel; i++) { boron |= m.z[i] == 5; hyd |= m.z[i] == 1; hasO |= m.z[i] == 8; }
+    if(boron && hyd && !hasO) return sci_fail("The rules don't fix this", "H is -1 with boron");
     for(int i = 0; i < m.nel; i++) { int z = m.z[i]; metal |= ox_metal(z); hasO |= z == 8; hasF |= z == 9; if(z != 1 && !ox_metal(z)) only_metal = false; }
     for(int i = 0; i < m.nel; i++) {
         int z = m.z[i];
@@ -1382,6 +1396,14 @@ static sci_field_t const water_f[] = {
     { 'W', "Kw", "Kw", U_KW, SF_POS },
 };
 static char const *const water_e[] = { "H=10^(-P)", "W=H^2", 0 };
+
+/* under 10^-6 mol dm-3 the water's own ions count: these forms would say an acid of pH 8 */
+static bool strong_ph(void)
+{
+    if(!sci_solve_eqs()) return false;
+    if(sci_v(sci_arg ? 'O' : 'H') < 1e-6) return sci_fail("Too dilute for this", "The water's own H\xe5\xcb and OH\xe5\xcc count too");
+    return true;
+}
 
 static sci_field_t const strong_f[] = {
     { 'o', "Conc. before dilution", "c\xe5\xd1", SU_CONC, SF_POS, .ph = "(if diluted)" },
@@ -1446,6 +1468,7 @@ static bool weak(void)
     sci_line("Ka=" SFRAC(H_ "[A\xe5\xcc]", "[HA]") "=" SFRAC(H_ S2, "[HA]"));
     if(isnan(H)) {
         H = sqrt(K * c);
+        if(H < 1e-6) return sci_fail("Too weak or too dilute", "The water's own H\xe5\xcb counts too");
         sci_line(H_ "=\3Ka" S_X "[HA]\2=\3%s" S_X "%s\2=%s", sci_n(K, 0), sci_n(c, 0), sci_n(H, 0));
         if(H > 0.1 * c) {                       /* too much of it splits up for [HA] to stay the same */
             double x = (-K + sqrt(K * K + 4 * K * c)) / 2;
@@ -1504,6 +1527,7 @@ static bool buffer(void)
     /* half-given pairs would silently count as none added */
     if((sci_has('c') != sci_has('u')) || (sci_has('g') != sci_has('A'))) return sci_fail("Not enough values", "The alkali added: fill in both of its values");
     if((sci_has('b') != sci_has('w')) && !sci_has('m') && !sci_has('s') && !sci_has('P')) return sci_fail("Not enough values", "The salt: fill in its concentration and volume");
+    if((sci_has('m') && !sci_has('M')) || (sci_has('M') && !sci_has('m') && !sci_has('s') && !sci_has('P'))) return sci_fail("Not enough values", "The salt: fill in its mass and Mr");
     sci_line("Ka=" SFRAC(H_ "[A\xe5\xcc]", "[HA]") " (the volume cancels: moles will do)");
     return sci_solve_eqs();
 }
@@ -1533,6 +1557,7 @@ static bool mixture(void)
     else {
         bool acid = h > o;
         double e = fabs(h - o), c = e / V;
+        if(c < 1e-6) return sci_fail("Too near to neutral", "The water's own ions count too");
         sci_line("Excess %s=%s-%s=%s mol", acid ? "H\xe5\xcb" : "OH\xe5\xcc", sci_n(acid ? h : o, 0), sci_n(acid ? o : h, 0), sci_n(e, 0));
         sci_line("Total volume=%s+%s=%s dm" S3, sci_n(sci_v('v'), 0), sci_n(sci_v('w'), 0), sci_n(V, 0));
         sci_line("%s=" SFRAC("%s", "%s") "=%s mol dm" S_3, acid ? H_ : OH_, sci_n(e, 0), sci_n(V, 0), sci_n(c, 0));
@@ -1717,10 +1742,10 @@ static sci_field_t const no_f[1];
 static sci_form_t const amount[] = {
     SCI_FORM("Moles", "mole mol amount mass mr concentration mol dm solution volume avogadro particles atoms molecules number relative formula molecular g dm", moles_f, moles_e,
         .note = "Fill in what the question gives, leave the rest empty.|Change a unit with LEFT and RIGHT on its row.|Mr takes a formula: CuSO\xe5\xd4.5H\xe5\xd2O (ALPHA types letters)."),
-    SCI_FORM("Reacting Masses, Yield", "reacting mass masses percentage yield theoretical product reactant density equation ratio stoichiometry calculate produced formed needed", react_f, react_e,
+    SCI_FORM("Reacting Mass, Yield", "reacting mass masses percentage yield theoretical product reactant density equation ratio stoichiometry calculate produced formed needed", react_f, react_e,
         .note = "In equation: the numbers in front in the balanced equation.|A liquid: its volume and density.|Percentage yield empty: found from the product's mass, or 100."),
     SCI_FORM("Limiting Reactant", "limiting excess reagent reactant which runs out yield product", limit_f, NULL, .calc = limiting),
-    SCI_FORM("Titration", "titration titre burette pipette flask concentration dilute diluted volumetric acid alkali thiosulfate iodine manganate redox percentage purity neutralisation neutralise mass copper iron sample alloy bleach", titr_f, titr_e,
+    SCI_FORM("Titration", "titration titre burette pipette flask concentration dilute diluted volumetric acid alkali thiosulfate iodine manganate redox percentage purity neutralisation neutralise mass copper iron sample alloy bleach", titr_f, titr_e, .calc = titration,
         .note = "Burette: the solution of known concentration. Sample: what is in the conical flask.|Made up to: when the sample was taken out of a bigger flask (25.0 from 250 cm" S3 ").|Volume diluted: a solution put in that flask, eg 10.0 cm" S3 " of bleach.|Two equations: iodine made by the sample, then titrated."),
     SCI_FORM("Mean Titre", "mean titre concordant titration results average burette readings", no_f, NULL, .calc = mean_titre, .grid = &titre_g),
     SCI_FORM("Dilution", "dilution dilute diluted diluting water added concentration volume", dil_f, dil_e),
@@ -1735,7 +1760,7 @@ static sci_form_t const amount[] = {
     SCI_FORM("Atom Economy", "atom economy percentage desired product waste sustainable", atom_f, NULL, .calc = atom_economy),
     SCI_FORM("Balance an Equation", "balance balanced balancing equation ionic half redox chemical symbol", no_f, NULL, .calc = balance, .grid = &bal_g,
         .note = "One formula in a row. OK on Side changes it to Product.|A charge: ^ then 2- (SO\xe5\xd4\xe5\xc2\xe5\xcc is SO4^2-).|An electron: E by itself."),
-    SCI_FORM("Percentage Uncertainty", "percentage uncertainty error apparatus balance thermometer burette reading", unc_f, unc_e, .note = "Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading.|Both values in the same unit."),
+    SCI_FORM("% Uncertainty", "percentage uncertainty error apparatus balance thermometer burette reading", unc_f, unc_e, .note = "Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading.|Both values in the same unit."),
 };
 static sci_form_t const atomic[] = {
     SCI_FORM("Relative Atomic Mass", "relative atomic mass isotope isotopes isotopic abundance ar mass spectrum percentage", iso_f, NULL, .calc = isotopes, .grid = &iso_g,
@@ -1776,8 +1801,8 @@ static sci_form_t const equil[] = {
 };
 static sci_form_t const acids[] = {
     SCI_FORM("pH and " H_, "ph hydrogen ion concentration convert oh hydroxide", ph_f, ph_e),
-    SCI_FORM("pH of a Strong Acid", "ph strong acid hydrochloric sulfuric nitric diprotic concentration dilute", strong_f, strong_e),
-    SCI_FORM("pH of a Strong Base", "ph strong base alkali sodium hydroxide kw oh barium strontium", base_f, base_e, .note = "Kw is 1.00" S_X "10\xe5\xcc\xe5\xc1\xe5\xc4 at 25 \x9c" "C: type the question's own if it gives one."),
+    SCI_FORM("pH of a Strong Acid", "ph strong acid hydrochloric sulfuric nitric diprotic concentration dilute", strong_f, strong_e, .calc = strong_ph, .arg = 0),
+    SCI_FORM("pH of a Strong Base", "ph strong base alkali sodium hydroxide kw oh barium strontium", base_f, base_e, .calc = strong_ph, .arg = 1, .note = "Kw is 1.00" S_X "10\xe5\xcc\xe5\xc1\xe5\xc4 at 25 \x9c" "C: type the question's own if it gives one."),
     SCI_FORM("Kw of Pure Water", "kw ionic product water neutral ph temperature", water_f, water_e, .note = "In pure water " H_ "=" OH_ "."),
     SCI_FORM("Weak Acid: Ka, pH", "weak acid ka pka ph dissociation constant ethanoic propanoic concentration dilute", weak_f, weak_e, .calc = weak, .note = "Half-equivalence of a titration: pH=pKa."),
     SCI_FORM("Buffer", "buffer solution ph weak acid salt sodium ethanoate added potassium hydroxide acidic", buf_f, buf_e, .calc = buffer,

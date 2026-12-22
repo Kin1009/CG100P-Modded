@@ -43,6 +43,8 @@
    a result outside them. If something can't be worked out, sci_fail() in plain words. */
 #ifndef SCI_H
 #define SCI_H
+/* (a row of a form names only the fields it needs) */
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #include <stdbool.h>
 #include <stdint.h>
 
