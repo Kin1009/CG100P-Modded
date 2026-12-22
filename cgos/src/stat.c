@@ -1206,6 +1206,7 @@ static void draw_list_no(void)
     pop_bar(288, 168, 326, 169, OS_BLACK);
 }
 
+bool stat_list_stay;                    /* V110FIN: OK with nothing typed stays (measured in Financial) */
 static bool list_no(int *l, int first)
 {
     expr_t *e = m2_new(NULL, 0, false);
@@ -1222,7 +1223,7 @@ static bool list_no(int *l, int first)
             char ascii[160];
             double r;
             m2_to_ascii(e, ascii, sizeof ascii);
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) { if(stat_list_stay) continue; break; }
             if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_list_no); continue; }
             /* measured: 27 gives "Out of Domain" over the dimmed dialog */
             if(r != floor(r) || r < 1 || r > NLIST) {

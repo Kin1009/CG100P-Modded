@@ -21,6 +21,9 @@ extern fdate_t fin_d[FD_COUNT];
 /* Settings: Payment Point, Number of Days/Year, Interest Paid */
 extern bool fin_begin, fin_360, fin_semi;
 
+/* also refuse what only the OS's method can't do (without CG100+'s extras) */
+extern bool fin_strict;
+
 /* Cash Flow's amounts */
 extern double const *fin_cf;
 extern int fin_ncf;
@@ -35,6 +38,10 @@ void fin_payment(int k, double *in, double *pr);
 /* Depreciation: rows of the table (0: none), year j's charge and what remains (kind 0 SL, 1 FP, 2 SYD, 3 DB) */
 int fin_dep_rows(void);
 bool fin_dep(int kind, int j, double *charge, double *rdv);
+
+/* fin_work.c: TOOLS > Show Working: is there any for what was worked out just now; show it, what being the question */
+bool fin_can_work(int mode, int item);
+void fin_work(char const *title, char const *what, int mode, int item);
 
 /* dates */
 int32_t fin_day(fdate_t d);             /* days from 1 March 0000 */

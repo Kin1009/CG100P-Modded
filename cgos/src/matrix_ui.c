@@ -482,7 +482,7 @@ bool mat_ui_date(int *v, void (*behind)(void))
             if(k == K_OK || k == K_EXE || k == K_4) return true;
             if(k >= K_1 && k <= K_3) date_part(&f, k - K_1, &v[k - K_1], -1);
         }
-        else if(digit || k == K_OK || k == K_EXE) date_part(&f, row, &v[row], digit ? k : -1);
+        else if(digit || k == K_OK || k == K_EXE || k == K_RIGHT) date_part(&f, row, &v[row], digit ? k : -1);
     }
 }
 

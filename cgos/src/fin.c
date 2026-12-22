@@ -34,6 +34,7 @@ extern bopti_image_t const img_calc_status;
 
 bool eq_types_something(int k);         /* equation.c: a key that types */
 bool stat_list_no(int *l, char const *title, void (*behind)(void));     /* stat.c */
+extern bool stat_list_stay;
 
 //--- the nine calculations ------------------------------------------------------------------
 
@@ -87,6 +88,8 @@ static int typing = -1;
 static uint8_t cash_list;
 static uint8_t colour = 1;              /* Graph Color: Blue */
 static bool go_home;
+static bool door;                       /* opened at a calculation from HOME's search: BACK in Setup leaves */
+static int done = -1;                   /* the calculation whose answer is as its values are now: Show Working */
 
 static void put(int x, int y, osfont_t f, uint16_t c, char const *s) { os_text(FR_X + x, FR_Y + y, f, c, s); }
 static void box(int x0, int y0, int x1, int y1, uint16_t c) { drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, c); }
@@ -330,16 +333,27 @@ static void draw_setup(void)
     else tabs3("Financial", "Setup");
 }
 
+/* (measured: only these are checked as they are typed) */
+static char const *check(double v)
+{
+    int i = modes[mode].row[srow].v;
+    if(i != FV_PY && i != FV_CY && i != FV_D) return NULL;
+    return v < 1 || v > 9999 ? "Out of Domain" : v != floor(v) ? "Input value must be integer" : NULL;
+}
 static void edit_row(int first)
 {
     double *v = &fin_v[modes[mode].row[srow].v];
     typing = srow;
     conic_go_home = false;
     conic_dead = !os_extras;
+    conic_check = check;
     bool ok = conic_edit(v, first, draw_setup);
+    if(ok) done = -1;
     conic_dead = false;
+    conic_check = NULL;
     typing = -1;
     if(conic_go_home) go_home = true;
+    if(ok && v == &fin_v[FV_PY]) fin_v[FV_CY] = *v;      /* (measured, and in the manual) */
     if(ok && srow < modes[mode].nrow - 1) srow++;
 }
 static void edit_date(void)
@@ -348,6 +362,7 @@ static void edit_date(void)
     int v[3] = { d->m, d->d, d->y };
     while(mat_ui_date(v, draw_setup)) {
         if(!fin_date_ok(v[2], v[0], v[1])) { popup_message("Invalid Setting", NULL, draw_setup); continue; }
+        done = -1;
         *d = (fdate_t){ (int16_t)v[2], (uint8_t)v[0], (uint8_t)v[1] };
         srow++;
         return;
@@ -359,6 +374,7 @@ static void take_settings(void)
     fin_begin = !set_v[SI_PAYMENT];
     fin_360 = set_v[SI_DAYS];
     fin_semi = set_v[SI_INTEREST];
+    fin_strict = !os_extras;
     fin_ncf = vars_list_len(cash_list);
     fin_cf = fin_ncf ? vars_list_data(cash_list) : NULL;
 }
@@ -372,7 +388,9 @@ static bool said(int e, void (*behind)(void))
 static bool solve(void)
 {
     take_settings();
-    return said(fin_solve(mode, item[mode]), draw_setup);
+    bool ok = said(fin_solve(mode, item[mode]), draw_setup);
+    done = ok ? mode : -1;
+    return ok;
 }
 
 static bool scale(void);
@@ -397,7 +415,24 @@ static void tools_art(int i, int y, bool sel)
 }
 static void memo(void);
 static void behind_tools(void);
-static popitem_t tool[4];
+/* Show Working's first line: the values as Setup has them */
+static void show_work(void)
+{
+    char s[200] = "", t[40];
+    fmode_t const *m = &modes[mode];
+    int res = m->item[item[mode]].row;
+    for(int i = 0; i < m->nrow; i++) {
+        if(m->row[i].kind != R_NUM || i == res) continue;
+        int v = m->row[i].v;
+        if(mode == FM_CMPD && ((v == FV_PMT && !fin_v[v]) || (v >= FV_PY && fin_v[FV_PY] == 1 && fin_v[FV_CY] == 1))) continue;
+        if(mode == FM_DEPR && (v == FV_I || v == FV_J)) continue;
+        ev_num_text(fin_v[v], 10, (char)0x87, t, sizeof t);
+        int n = (int)strlen(s);
+        snprintf(s + n, sizeof s - n, "%s%s=%s", n ? ", " : "", m->row[i].label, t);
+    }
+    fin_work(m->title, s, mode, item[mode]);
+}
+static popitem_t tool[5];
 static int ntool;
 static void tools(void)
 {
@@ -412,6 +447,9 @@ static void tools(void)
         if(mode == FM_BOND) tool[ntool++] = (popitem_t){ "Display Memorandum", NULL, 0 };
         swatch_row = ntool;
         tool[ntool++] = (popitem_t){ "Graph Color", NULL, POP_CHEVRON };
+        /* CG100+: the method, when the answer shown is worked out from the values shown */
+        bool work = os_extras && done == mode && fin_can_work(mode, item[mode]);
+        if(work) tool[ntool++] = (popitem_t){ "Show Working", NULL, 0 };
         popup_art = tools_art;
         s = popup_list("Tools", tool, ntool, s, draw_setup);
         popup_art = NULL;
@@ -422,6 +460,7 @@ static void tools(void)
             for(int i = 0; i < m->nitem; i++) o[i] = (popitem_t){ m->item[i].name, NULL, POP_CHECK_ANY | (i == item[mode] ? POP_CHECK : 0) };
             int c = popup_list("Tools > Solve for", o, m->nitem, 0, draw_setup);
             if(c < 0) { go_home |= popup_exit_key == K_HOME; continue; }
+            if(item[mode] != c) done = -1;
             item[mode] = (uint8_t)c;
             srow = -1;
             return;
@@ -432,6 +471,7 @@ static void tools(void)
             if(c < 0) go_home |= popup_exit_key == K_HOME;
             else colour = (uint8_t)c;
         }
+        else if(work && s == ntool - 1) { show_work(); return; }
         else {
             fbond_t b;
             take_settings();
@@ -471,7 +511,8 @@ static void setup_tab(void)
             srow = srow < 0 ? srow + 1 : srow < end ? end : srow + ROWS;
             if(srow > last) srow = last;
         }
-        else if(k == K_BACK || k == K_PREVTAB) tab = 0;
+        else if(k == K_BACK && door && os_from_search) go_home = true;
+        else if(k == K_BACK || k == K_PREVTAB) { tab = 0; door = false; }
         else if(k == K_NEXTTAB) {
             if(has_graph(mode) && !(mode == FM_DEPR && item[mode] == 4) && solve() && scale()) { tab = mode == FM_DEPR ? 2 : 3; trow = tcol = ttop = 0; }
         }
@@ -480,6 +521,7 @@ static void setup_tab(void)
             int n;
             uint8_t const *it = settings_items(SA_FIN, &n);
             settings_run(it, n, draw_setup);
+            done = -1;
         }
         else if(srow == -2) {
             if(k == K_LEFT) mode_to((mode + FM_MODES - 1) % FM_MODES);
@@ -496,9 +538,9 @@ static void setup_tab(void)
         else if(kind == R_DATE && (ok || k == K_RIGHT)) edit_date();
         else if(kind == R_LIST && (ok || k == K_RIGHT)) {
             int l = cash_list;
-            m2_no_box = true;
+            m2_no_box = stat_list_stay = true;
             if(stat_list_no(&l, "Select List No.", draw_setup)) { cash_list = (uint8_t)l; srow++; }
-            m2_no_box = false;
+            m2_no_box = stat_list_stay = false;
         }
     }
 }
@@ -713,6 +755,11 @@ static int points(int i, fpoint_t *p)
 static bool scale(void)
 {
     gmax = 0;
+    double n0 = fin_v[FV_n];
+    if((mode == FM_SI && !n0) || (mode == FM_CMPD && n0 <= 0) || (mode == FM_AMT && (n0 < 1 || !fin_v[FV_PMT]))) {
+        popup_message("Range ERROR", NULL, draw_setup);
+        return false;
+    }
     if(mode > FM_CASH) return true;
     fpoint_t p;
     int n = points(0, NULL);
@@ -830,13 +877,16 @@ static void graph_tab(void)
             else if(k == K_RIGHT) trace = (trace + 1) % n;
             else if(k == K_BACK) { trace = -1; full = true; }
         }
+        /* (measured: every key with nothing to do here takes the tab bar away; PAGE UP brings it back) */
+        else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
+        else if(keypad_mod() == 1) { keypad_mod_clear(); full = true; }          /* (SHIFT and a key) */
         else if(k == K_BACK || k == K_PREVTAB) { tab = mode == FM_DEPR ? 2 : 1; full = false; }
-        else if(k == K_OK || k == K_EXE || k == K_PGDOWN) full = true;
         else if(k == K_PGUP) full = false;
         else if(k == K_TOOLS) {
             if(popup_list("Tools", it, 1, 0, draw_graph) == 0) trace = 0;
-            else go_home |= popup_exit_key == K_HOME;
+            else { go_home |= popup_exit_key == K_HOME; full = true; }
         }
+        else if(k != K_NEXTTAB) full = true;
     }
 }
 
@@ -874,12 +924,18 @@ static void fn_unpack(void)
     srow = -2;
 }
 
+static int preset = -1;
+void fin_preset(int m) { preset = m; }
 os_next_t fin_run(void)
 {
     static bool inited;
     key_wait_release();
     if(!inited) { inited = true; srow = -2; fn_unpack(); }
     vars_app_hook(fn_pack);
+    door = preset >= 0;
+    if(door) { tab = 1; mode = preset; srow = -2; stop_ = 0; }
+    preset = -1;
+    done = -1;
     go_home = false;
     if(!conic_open()) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
     bool whole = popup_whole_frame;

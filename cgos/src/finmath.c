@@ -6,7 +6,7 @@
 
 double fin_v[FV_COUNT] = { [FV_PY] = 12, [FV_CY] = 12, [FV_D] = 1, [FV_J] = 1, [FV_Y1] = 12 };
 fdate_t fin_d[FD_COUNT] = { {2024, 1, 1}, {2024, 1, 1}, {0, 0, 0}, {0, 0, 0}, {2024, 1, 1}, {2024, 1, 1} };
-bool fin_begin, fin_360, fin_semi;
+bool fin_begin, fin_360, fin_semi, fin_strict;
 double const *fin_cf;
 int fin_ncf;
 
@@ -79,7 +79,7 @@ static int compound(int item)
     if(item == 1) {
         double i;
         if(n <= 0 || !(pv * fv < 0 || pv * pmt < 0 || pmt * fv < 0)) return FE_SETTING;
-        if(!zero(worth, -0.999999, 1e6, &i)) return FE_ITER;
+        if(!zero(worth, -0.999999, 1e6, &i)) return FE_SETTING;
         V(I) = V(PY) == 1 && V(CY) == 1 ? i * 100 : expm1(V(PY) / V(CY) * log1p(i)) * V(CY) * 100;
         return FE_OK;
     }
@@ -123,7 +123,10 @@ static int cash(int item)
         bool up = false, down = false;
         for(int k = 0; k <= n; k++) { up |= fin_cf[k] > 0; down |= fin_cf[k] < 0; }
         if(!up || !down) return FE_SETTING;
-        double r;
+        double r, s = 0, d = 0;
+        /* (measured: the OS steps from 0 by Newton's method, and gives up when the first step is to -100% or less) */
+        for(int k = 0; k <= n; k++) { s += fin_cf[k]; d += k * fin_cf[k]; }
+        if(fin_strict && s / d <= -1) return FE_SETTING;
         if(!zero(irr_f, -0.99, 1e4, &r)) return FE_ITER;
         V(IRR) = r * 100;
     }
@@ -167,6 +170,7 @@ static int amort(int item)
     if(!whole(p1) || !whole(p2)) return FE_INTEGER;
     if(p1 < 1 || p2 < 1 || p1 > 9999 || p2 > 9999) return FE_DOMAIN;
     if(V(PY) <= 0 || V(CY) <= 0) return FE_SETTING;
+    if(item > 2 && p1 >= p2) return FE_ORDER;
     double in, pr;
     fin_payment((int)p1, &in, &pr);
     if(item == 0) V(BAL) = fin_balance((int)p2);
@@ -242,6 +246,7 @@ static int days(int item)
     if(item == 0) { V(DD) = between(fin_d[FD_D1], fin_d[FD_D2]); return FE_OK; }
     double n = V(D);
     if(!whole(n)) return FE_INTEGER;
+    if(fin_360) return FE_SETTING;          /* (measured: with Number of Days/Year 360 only d2-d1) */
     if(fabs(n) > 100000) return FE_DOMAIN;
     fdate_t r = fin_date(fin_day(fin_d[FD_D1]) + (item == 1 ? 1 : -1) * (int32_t)n);
     if(r.y < 1901 || r.y > 2099) return FE_DOMAIN;
@@ -350,17 +355,16 @@ static double yield_f(double y) { return bond_price(y * 100) - V(PRC); }
 
 static int bonds(int item)
 {
+    if(item == 1 && (!(V(RDV) >= 0) || !(V(CPN) >= 0) || !(V(PRC) < 0))) return FE_DOMAIN;
     int e = fin_bond(&bond);
     if(e) return e;
     double m = fin_semi ? 2 : 1, in = -(double)bond.a / bond.d * V(CPN) / m;
     if(item == 1) {
         double y;
-        if(!(V(RDV) >= 0) || !(V(CPN) >= 0) || !(V(PRC) < 0)) return FE_DOMAIN;
         if(!zero(yield_f, -0.99 * m, 1e4, &y)) return FE_ITER;
         V(YLD) = y * 100;
         return FE_OK;
     }
-    if(item == 2) { V(BINT) = in; return FE_OK; }
     if(V(YLD) <= -100 * m) return FE_DOMAIN;
     double p = bond_price(V(YLD));
     if(!isfinite(p)) return FE_MATHS;
@@ -370,7 +374,7 @@ static int bonds(int item)
     return FE_OK;
 }
 
-int fin_solve(int mode, int item)
+static int solve(int mode, int item)
 {
     double n = V(n);
     switch(mode) {
@@ -390,4 +394,13 @@ int fin_solve(int mode, int item)
     case FM_BOND: return bonds(item);
     }
     return FE_OK;
+}
+int fin_solve(int mode, int item)
+{
+    static double was[FV_COUNT];
+    memcpy(was, fin_v, sizeof was);
+    int e = solve(mode, item);
+    for(int i = 0; !e && i < FV_COUNT; i++) if(!(fabs(fin_v[i]) < 1e100)) e = FE_MATHS;
+    if(e) memcpy(fin_v, was, sizeof was);
+    return e;
 }

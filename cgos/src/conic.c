@@ -320,7 +320,23 @@ void conic_edit_draw(int x, int y)
 }
 /* A coefficient typed in its row (Dyna Graph's too): first the key that started it, or -1 to edit the value
    there; draw draws the tab; true: EXE stored *val */
+static void edit_value(cursor_t *c, double val)       /* a value to edit, the cursor before it (measured) */
+{
+    value_t v = { 0 };
+    v.d = val;
+    m2_clear(conic_edit_e);
+    *c = (cursor_t){ conic_edit_e, 0 };
+    if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, conic_edit_e);
+    else {                /* (measured: every digit it has) */
+        char t[32];
+        snprintf(t, sizeof t, "%.15g", v.d);
+        if(t[0] == '-') t[0] = (char)0x87;
+        m2_insert_string(c, t);
+    }
+    *c = (cursor_t){ conic_edit_e, 0 };
+}
 bool conic_dead;
+char const *(*conic_check)(double v);
 bool conic_edit(double *val, int first, void (*behind_typing)(void))
 {
     bool ok = false;
@@ -329,19 +345,7 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
     conic_edit_e = e; conic_edit_c = &c;
     if(field_popup_key(first)) field_type(&c, first, behind_typing);
     else if(first >= 0) keypad_type(&c, first);
-    else {
-        value_t v = { 0 };
-        v.d = *val;
-        if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, e);
-        else {                /* (measured: every digit it has) */
-            char t[32];
-            snprintf(t, sizeof t, "%.15g", v.d);
-            if(t[0] == '-') t[0] = (char)0x87;
-            m2_insert_string(&c, t);
-            c.e = e;
-        }
-        c.pos = 0;            /* (measured: the cursor before the value) */
-    }
+    else edit_value(&c, *val);
     while(1) {
         behind_typing();
         dupdate();
@@ -355,6 +359,8 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
                 popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, behind_typing);
                 continue;
             }
+            char const *no = conic_check ? conic_check(v) : NULL;
+            if(no) { popup_message(no, NULL, behind_typing); edit_value(&c, v); continue; }     /* (measured: worked out) */
             *val = v;
             ok = true;
             break;
