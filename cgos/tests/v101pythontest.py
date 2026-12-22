@@ -129,6 +129,9 @@ E3 = {'module.py': 'a=1\nb=2\nc=1/0\nd=4\n'}
 files('an error: BACK, and the cursor is on its line', 'NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'module.py': 'a=1\nb=2\n7c=1/0\nd=4\n'}, files=E3, **PLUS)
 E4 = {'module.py': 'def f(n):\n  return 1/n\n\nf(0)\n'}
 files("... in a function: on the function's line, not the call's", 'NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'module.py': 'def f(n):\n  7return 1/n\n\nf(0)\n'}, files=E4, **PLUS)
+E5 = {'module.py': 'import h\n\nh.f(0)\n', 'h.py': 'def f(n):\n  return 1/n\n'}
+files('... in another file: on the line of this one that called it', 'NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'module.py': 'import h\n\n7h.f(0)\n', 'h.py': E5['h.py']}, files=E5, **PLUS)
+files('... none: the cursor stays', 'RIGHT NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'module.py': 'a7=1\nb=2\n'}, files={'module.py': 'a=1\nb=2\n'}, **PLUS)
 files('... on the OS at the start', 'NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'module.py': '7a=1\nb=2\nc=1/0\nd=4\n'}, files=E3)
 
 #--- 5. builds -----------------------------------------------------------------------------------------

@@ -188,6 +188,7 @@ def asan_sim():
     exe = os.path.join(d, 'sim')
     r = subprocess.run(['gcc', '-fsanitize=address,undefined', '-Wl,--wrap=os_text', '-Wl,--wrap=m2_draw',
                         '-Wl,--wrap=m2_draw_color', '-o', exe] + [os.path.join(d, f) for f in os.listdir(d) if f.endswith('.o')]
+                       + ['../sim/build/objpy/' + f for f in sorted(os.listdir('../sim/build/objpy'))]       # (V110PYTHON: the interpreter)
                        + ['../sim/build/assets.o', '-lm'], capture_output=True, text=True)
     return exe if r.returncode == 0 else None
 CRASH = [
