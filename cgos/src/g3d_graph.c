@@ -571,11 +571,24 @@ static void next_pair(int d)
     solve_pair();
 }
 
+/* CG100+: a coordinate that is a fraction and no short decimal as one: 1/3, -22/7 (Casio: 0.3333) */
+static bool fraction_text(double v, char *t, int size)
+{
+    double w = fabs(v);
+    if(!os_extras || w > 9999 || fabs(w * 1e4 - rint(w * 1e4)) < 1e-7) return false;
+    for(int q = 3; q < 1000; q++) {
+        double p = rint(w * q);
+        if(fabs(w * q - p) > 1e-9 * q) continue;
+        snprintf(t, size, "%s%d/%d", v < 0 ? "\x87" : "", (int)p, q);
+        return true;
+    }
+    return false;
+}
 /* "X=-1+1T" (measured: 1T, not T; a coordinate that does not change without it) */
 static void line_text(int k, char *t, int size)
 {
     char p[24], d[24];
-    vars_element_text(r_p[k], p, sizeof p);
+    if(!fraction_text(r_p[k], p, sizeof p)) vars_element_text(r_p[k], p, sizeof p);
     double v = fabs(r_d[k]) < 1e-12 * len(r_d) ? 0 : r_d[k];
     vars_element_text(v, d, sizeof d);
     if(v == 0) snprintf(t, size, "%c=%s", "XYZ"[k], p);
@@ -594,6 +607,7 @@ static void pair_text(void)
     for(int k = 0; k < 3; k++) {
         char t[64];
         if(res == R_LINE) { line_text(k, t, sizeof t); readout(0, at_bottom(132 + 18 * k), g3_ink, t); }
+        else if(fraction_text(r_p[k], t + 2, sizeof t - 2)) { t[0] = "XYZ"[k]; t[1] = '='; readout(0, at_bottom(132 + 18 * k), g3_ink, t); }
         else value_line(132 + 18 * k, k == 0 ? "X" : k == 1 ? "Y" : "Z", r_p[k], true);
     }
 }

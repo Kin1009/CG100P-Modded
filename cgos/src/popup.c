@@ -233,7 +233,7 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 bool popup_whole_frame;
 int popup_fit;                  /* V101PROBSIM: see os.h */
 int popup_typed = -1;
-bool popup_right_picks = true;          /* v110g3d: off, RIGHT does nothing (3D Graph's "Type:", measured) */
+bool popup_right_picks = true;          /* v110g3d: off, RIGHT, LEFT and TOOLS do nothing (3D Graph's "Type:", measured) */
 bool popup_settings_key;                /* v110g3d: the SETTINGS key closes the list (Settings itself, measured) */
 int popup_from;
 int popup_ask_title_y = 45;
@@ -648,7 +648,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         }
         else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
-        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME || (k == K_SETTINGS && popup_settings_key)) { sel = -1; popup_exit_key = k; break; }
+        if(k == K_BACK || ((k == K_TOOLS || k == K_LEFT) && popup_right_picks) || k == K_AC || k == K_HOME || (k == K_SETTINGS && popup_settings_key)) { sel = -1; popup_exit_key = k; break; }
     }
 done:
     *at = top;

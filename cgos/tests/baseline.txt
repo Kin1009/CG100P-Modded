@@ -145,3 +145,4 @@ v110idletest 54 54
 v110ontest 25 25
 v110fixtest 81 81
 v1dynatest 422 429
+v1g3dtest 465 465

@@ -764,8 +764,8 @@ static struct { uint8_t item; char const *keys; } const conic_rows[] = {
     { SI_LABEL, "dyna graph label labels" }, { SI_SHOWEQ, "dyna graph show equation" }, { SI_PLOTCOL, "dyna graph plot line color colour" },
     { SI_DRAWTYPE, "dyna graph draw type" },
 #define G3D0 19        /* V110G3D: then 3D Graph's (3D BOX) */
-    { SI_VWIN, "3d graph show v-win view window settings" }, { SI_3DAXES, "3d graph axes axis" }, { SI_BOX, "3d graph box cube frame" },
-    { SI_3DLABEL, "3d graph label labels" }, { SI_PLOTCOL, "3d graph plot line color colour" } };
+    { SI_VWIN, "3d dimensional graph show v-win view window settings" }, { SI_3DAXES, "3d dimensional graph axes axis" }, { SI_BOX, "3d dimensional graph box cube frame" },
+    { SI_3DLABEL, "3d dimensional graph label labels" }, { SI_PLOTCOL, "3d dimensional graph plot line color colour" } };
 _Static_assert(sizeof conic_rows / sizeof *conic_rows == G3D0 + 5, "G3D0");
 #define NCONIC (int)(sizeof conic_rows / sizeof *conic_rows)
 /* V110GEOM: Geometry's rows no other app lists: after System's (no row before them moves) */
