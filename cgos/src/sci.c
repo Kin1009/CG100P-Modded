@@ -69,7 +69,7 @@ static sci_form_t const *F;
 static state_t *S;
 int sci_arg;
 
-static char const acc_opts[] = "As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.";
+static char const acc_opts[] = "As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|Standard form";
 
 static int nopts(char const *o) { int n = 1; for(; *o; o++) n += *o == '|'; return n; }
 static char const *opt_at(char const *o, int i)
@@ -252,11 +252,24 @@ bool sci_fail(char const *l1, char const *l2)
     failed = true;
     return false;
 }
+/* m x 10^e whatever its size, to sf figures */
+static void std_text(double v, int sf, char *t, int size)
+{
+    char f[8], b[40];
+    snprintf(f, sizeof f, "%%.%de", sf - 1);
+    snprintf(b, sizeof b, f, v * (1 + 1e-13));
+    char *x = strchr(b, 'e');
+    int e = atoi(x + 1);
+    *x = 0;
+    times_ten(t, size, b, e);
+}
 /* the answer's text: the row Accuracy, or sf (0: 3; -2: 2 d.p.) */
 static void ans_text(double v, int sf, char *t, int size)
 {
-    static int8_t const acc[] = { 0, 2, 3, 4, -1, -2 };
+    static int8_t const acc[] = { 0, 2, 3, 4, -1, -2, -9 };
     int a = acc[S->acc];
+    if(a == -9 && v != 0 && isfinite(v)) { std_text(v, sf > 0 ? sf : 3, t, size); return; }
+    if(a == -9) a = 0;
     if(!a) a = sf ? sf : 3;
     if(a < 0) dp_text(v, -a, t, size); else num_text(v, a, t, size);
 }
@@ -454,7 +467,7 @@ static void tree(int n, bool num, int prec)
         if(wrap) tx(")");
         return;
     }
-    if(p->op == '/') { tx("\1"); tree(p->a, num, 0); tx("\2"); tree(p->b, num, 0); tx("\2"); return; }
+    if(p->op == '/') { if(prec > 3) tx("("); tx("\1"); tree(p->a, num, 0); tx("\2"); tree(p->b, num, 0); tx("\2"); if(prec > 3) tx(")"); return; }
     if(p->op == '^') { tree(p->a, num, 4); tx("\4"); tree(p->b, num, 0); tx("\2"); return; }
     if(p->op == 'q' || p->op == 'l' || p->op == 'L' || p->op == 'e' || p->op == 'a') {
         if(p->op == 'e') { tx("e\4"); tree(p->a, num, 0); tx("\2"); return; }
@@ -525,7 +538,7 @@ static void load(void)
         val[i] = S->v[i];
         if(isnan(val[i])) continue;
         if(f->units) val[i] = val[i] * f->units[S->unit[i]].k + f->units[S->unit[i]].a;
-        if(!(f->flags & SF_EXACT)) { real |= 1u << i; gdep[i] = 1u << i; }
+        if(!(f->flags & SF_EXACT) || !(f->flags & SF_DEF)) { real |= 1u << i; gdep[i] = 1u << i; }     /* (a count typed is a value too) */
         if((f->flags & SF_MR) && val[i] == floor(val[i]) && !strchr(S->txt[i], '.')) {       /* Mr 28 is 28.0 */
             if(!S->sf[i]) { fig[i].mr = true; continue; }
             fsf[i] = S->sf[i] < 3 ? 3 : S->sf[i];
@@ -662,6 +675,16 @@ static double in_unit(int i)                            /* field i's value in th
     sci_unit_t const *u = F->f[i].units ? &F->f[i].units[S->unit[i]] : NULL;
     return u ? (val[i] - u->a) / u->k : val[i];
 }
+static int ans_sf(int u)                                /* the figures field u is answered to */
+{
+    double v = fabs(in_unit(u));
+    if(F->f[u].flags & SF_DP2) return -2;
+    if((F->f[u].flags & SF_CNT) && v >= 0.5 && v < 9999999) return lead(floor(v + 0.5));
+    bool any = false;                                   /* counts only, and it comes out whole: 16, not 16.0 */
+    for(int i = 0; i < F->nf; i++) any |= (gdep[u] >> i & 1) && fsf[i];
+    if(!any && v >= 1 && v < 1e5 && v == floor(v)) return lead(v);
+    return out_sf(u);
+}
 static void step_lines(int k, bool final)
 {
     int u = step[k].f;
@@ -698,7 +721,7 @@ static void step_lines(int k, bool final)
     char v[40], a[34];
     num_text(keep, final ? -7 : -5, v, sizeof v);
     bool conv = w && (w->k != 1 || w->a) && shown(u);
-    ans_text(in_unit(u), F->f[u].flags & SF_DP2 ? -2 : out_sf(u), a, sizeof a);
+    ans_text(in_unit(u), ans_sf(u), a, sizeof a);
     if(!final) sci_line("  =%s%s %s", tb, v, bn);
     else if(conv) sci_line("  =%s%s %s=%s %s", tb, v, bn, a, w->name);
     else if(!strcmp(a, v)) sci_line("  =%s%s %s", tb, v, bn);
@@ -849,7 +872,7 @@ bool sci_solve_eqs(void)
     conv_done = 0;
     for(int k = 0; k < nstep; k++) if(need >> k & 1) step_lines(k, want >> step[k].f & 1);
     for(int i = 0; i < F->nf; i++) if(want >> i & 1)
-        sci_ans(F->f[i].name, in_unit(i), F->f[i].units ? F->f[i].units[S->unit[i]].name : "", F->f[i].flags & SF_DP2 ? -2 : out_sf(i));
+        sci_ans(F->f[i].name, in_unit(i), F->f[i].units ? F->f[i].units[S->unit[i]].name : "", ans_sf(i));
     return true;
 }
 
@@ -880,6 +903,7 @@ static bool numbers(void)                       /* it has numbers to round (Bala
 static void items(void)
 {
     nit = 0;
+    if(F->sync) F->sync();
     if(F->grid) {
         it[nit].t = I_HEAD; it[nit++].i = 0;
         for(int r = 0; r < grid_rows(); r++) { it[nit].t = I_GRID; it[nit++].i = (uint8_t)r; }
@@ -1622,6 +1646,7 @@ static bool run_form(sci_form_t const *f)
         state_new();
     }
     S = kept[id];
+    if(f->sync) f->sync();
     line = off = 0;
     col = F->grid ? first_col() : 0;
     bool result = false, home = false;
