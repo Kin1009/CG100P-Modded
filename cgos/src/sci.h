@@ -54,7 +54,7 @@
 #include <stdint.h>
 
 #define SCI_NF 26           /* fields of a form */
-#define SCI_ROWS 9          /* rows and columns of a form's table */
+#define SCI_ROWS 15         /* rows and columns of a form's table */
 #define SCI_COLS 4
 #define SCI_TXT 28          /* a typed value, with its 0 */
 
@@ -83,7 +83,8 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_WHOLE = 512,     /* a whole number */
         SF_HIDE = 1024,     /* never on the form: a step of the working */
         SF_ASK = 16384,     /* a number from the question's equation: no answer until it is filled in, nothing is assumed */
-        SF_IN = 2048 };     /* only given, never an answer (the volume that a mass was worked out from) */
+        SF_IN = 2048,       /* only given, never an answer (the volume that a mass was worked out from) */
+        SF_CNT = 4096 };    /* a number of things: answered as a whole number (up to 7 figures) */
 
 typedef struct {
     char sym;
@@ -121,6 +122,7 @@ typedef struct sci_form {
     void (*graph)(void);            /* TOOLS > Graph, on the result: draws it */
     char const *const *page;        /* no form: a table to read ("a\tb"; "#heading"); ends with 0 */
     int8_t arg;                     /* the calc's own */
+    void (*sync)(void);             /* before the form is drawn or worked out: names its units after a choice (sci_bio.c) */
 } sci_form_t;
 /* (fld no_f, an array of one empty field: a form with a table only) */
 #define SCI_FORM(n, k, fld, e, ...) { .name = n, .keys = k, .f = fld, .nf = sizeof fld / sizeof *fld, .eq = e, __VA_ARGS__ }
@@ -134,6 +136,10 @@ typedef struct {
     uint32_t ink[16], blue[16];     /* its picture in Database's menu, 22 x 16: the black lines, the blue */
 } sci_subject_t;
 extern sci_subject_t const sci_chem, sci_bio, sci_phys;
+/* forms that more than one subject lists (they are in sci_chem.c) */
+extern sci_field_t const sci_rf_f[3], sci_unc_f[4];
+extern char const *const sci_rf_e[], *const sci_unc_e[];
+bool sci_rf(void);
 
 /* --- for a calc --------------------------------------------------------------------- */
 bool sci_has(char sym);                     /* given (typed, or a starting value) */
