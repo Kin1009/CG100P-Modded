@@ -88,9 +88,10 @@ Not tested: power-off and wake while the demo runs (the demo has no power-off of
 CG100+ with and without the change, built with the same build id: the ELF files are identical. The .g3a files differ only
 in the build minute in the header and the two checksum bytes that cover it.
 
-Final run, with main merged in (v110auditui, open2): every suite in `tests/run.sh` ALL AT BASELINE, calculator build
-0 errors. In the first full run v1pwrtest hit its own 900 s limit with the other lanes running (46 of 46 alone and in
-the later runs).
+Last full run (main merged up to open2): every suite in `tests/run.sh` ALL AT BASELINE, calculator build 0 errors, and
+the identical-ELF check above repeated there. In the first full run v1pwrtest hit its own 900 s limit with the other
+lanes running (46 of 46 alone and in the later runs). v110python landed on main during the last run: after merging it
+the calculator build and FINAL_SUITES were run again, not the whole of run.sh.
 
 ## 7. Branches and files
 
@@ -98,5 +99,8 @@ the later runs).
 - casio-cg50 (the emulator) `v110colour`, worktree ~/dev/cg100/casio-emu/casio-cg50-v110colour, from `v101photo`: the
   panel's pixel format, read-back and a log of who changes it. The suite needs this worktree (or `CG_COLOUR_EMU`).
 - The emulator states with Casio's bytes are in ~/dev/cg100/v110colour (private, mode 700).
-- Inbox: one note (22 Dec 12:45): the report and pictures are under docs/; nothing here was cut for the old 2 MiB limit.
+- **cg100-sdk has a copy of lib/** and needs the same three files (lib/opt/colour18.c, lib/cg.h, lib/cg100.cmake). Not done
+  here: better after the calculator check.
+- Inbox: two notes acted on. 12:45: the report and pictures are under docs/; nothing here was cut for the old 2 MiB limit.
+  13:36 (Criftal's areas): nothing of theirs touched, nothing seen to pass on.
 - Nothing was flashed, pushed or published.
