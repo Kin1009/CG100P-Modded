@@ -1520,6 +1520,7 @@ static void draw_point(int i, int style)
     gob_t const *o = &G->o[i];
     int x, y;
     spt(o, &x, &y);
+    if(style >= 2 && (y < 23 || (mbox && y >= at_bottom(190)))) return;     /* (cgemu) a selected point above the drawing or under the measurement box: no part of its box shows */
     if(style >= 2) {
         /* selected: a box inverting what is there, with a white hole (V101GEOM2, cgemu: under the pointer the hole
            is yellow and the box dithered) */
