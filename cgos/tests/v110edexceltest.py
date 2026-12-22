@@ -253,7 +253,8 @@ Qs = [  # (paper and question, keys, the answers the scheme wants, its method in
     ('Jun23 P31 Q4bc', form('normal hypothesis', '175.4', '6.8', 2, '5', '52', '177.2'), ['H1: μ≠175.4', '0.02814', 'p-value=0.05628', 'x̄≥177.25', 'Do not reject H0'], ['p-value=2×0.02814', '0.02814 ≥ 0.025']),
     ('Jun24 P31 Q1d', form('normal approximation', '600', 'frac{1}{6}', 3, '95', 0), ['Y~N(100, 83.3333)', 'P(Y>95.5)=0.689'], ['1÷6', '=-0.493']),
     ('Jun24 P31 Q2b', form('correlation', '-0.51', '10', 0, '5', None), ['Do not reject H0'], ['0.5494']),
-    ('Jun22 P32 Q1', form('variable acceleration', 1, '3t²', '-6', None) if 0 else form('forces as vectors', '4', '-1', '2', '3', None, None, '4', None, None, '4', 0), ['a=1.5i+0.5j'], []),
+    ('Jun22 P32 Q3', form('forces as vectors', '4', '-1', '2', '3', None, None, '4', None, None, '4', 0), ['a=1.5i+0.5j'], []),
+    ('Jun22 P32 Q1', form('variable acceleration', 1, '3x²', '-6x^{frac{1}{2}}', '4', None, None, '1', '-4', '1', 0), ['s=-62i+24j m'], ['c = -63', 'c = 28']),
     ('Jun22 P32 Q2', form('inclined', 'atan(frac{3}{4})', '5', None, '0.5', '0', None, None, None, None, 1, 0), ['a=-1.96', 'R=39.2'], ['mg cos θ']),
     ('Jun22 P32 Q4', form('ladder', 1, 2, 'frac{3}{5}', '2', None, '2', '1.5', None, 0), ['(6)÷(5)Mg', '(57)÷(25)Mg', '(8)÷(19)'], ['Moments about A']),
     ('Jun23 P32 Q1', form('suvat', None, '0', None, '3.2', '5', 0), ['v=16 m/s', 's=40 m'], ['v = u + at']),
@@ -300,7 +301,7 @@ SHOTS = [('list', FORM, DB), ('booklet', FORM + ' EXE', DB), ('integrals', FORM 
          ('binomial_full', TAB + ' EXE', dict(DB, SIM_FULL='1')), ('pmcc_theme', TAB + ' DOWN DOWN EXE', dict(DB, SIM_THEME='2')),
          ('setting', ' '.join(find + ['EXE']), {}), ('board_list', ' '.join(find + ['EXE', 'EXE']), {}), ('tour', ' '.join(Q), dict(SIM_ONBOARD='1', SIM_BOARD='0')), ('tour_full', ' '.join(Q), dict(SIM_ONBOARD='1', SIM_FULL='1', SIM_BOARD='0')),
          ('approx_form', ' '.join(PICK + word('normal approximation') + ['EXE']), {}), ('approx', ' '.join(Qs[1][1]), {}),
-         ('ladder_form', ' '.join(PICK + word('ladder') + ['EXE']), {}), ('ladder', ' '.join(Qs[12][1]), {}), ('ntest', ' '.join(Qs[7][1]), {}), ('btest', ' '.join(Qs[6][1]), {})]
+         ('ladder_form', ' '.join(PICK + word('ladder') + ['EXE']), {}), ('ladder', ' '.join(Qs[13][1]), {}), ('ntest', ' '.join(Qs[7][1]), {}), ('btest', ' '.join(Qs[6][1]), {})]
 def ppm(out):
     from PIL import Image
     h = out.split(b'\n', 3)
