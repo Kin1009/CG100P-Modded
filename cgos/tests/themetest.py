@@ -168,8 +168,8 @@ ORDER = ([n for n, p in PAL if not p.get('ex') and not is_dark(p)] + [n for n, p
 def cards(log, after='KEY OK'):
     return [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', log.split(after)[-1]) if int(y) >= 50]
 names = cards(log)
-check('the picker: rows in order, the first 7 themes (light ones first)', names == ORDER[:7], str(names))
-rc, ppm, log = run(ROUTE + ' OK' + ' DOWN' * 7)
+check('the picker: rows in order: New Theme (V110MYTHEME), then the first 6 themes (light ones first)', names == ['New Theme'] + ORDER[:6], str(names))
+rc, ppm, log = run(ROUTE + ' OK' + ' DOWN' * 7)          # (Light is lit when it opens, the second row)
 last = cards(log, 'KEY DOWN')
 check('the picker scrolls a row at a time (%s in, Light out)' % ORDER[7], ORDER[7] in last and 'Light' not in last, str(last))
 def px(ppm, x, y):

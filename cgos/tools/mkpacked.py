@@ -39,6 +39,8 @@ LAZY = {'geom_icons', 'geom_kinds'}
 # System's Backlight, Language and Country pages, Spreadsheet's status bar, Memory's tabs, Distribution's full bar
 ONE = {'bl_a', 'sys_lang_art', 'sheet_status', 'sys_country_art2', 'sys_country_art', 'mem_tabs_main',
        'mem_tabs_smem', 'dist_status_full'}
+# V110POLISH: the pictures of the rows added to Equation's and Distribution's lists (tools/mkxqicons.py)
+ONE |= {'xq_icons'}
 ZLIB |= ONE
 # V110CONIC: ... and with the start freed of the apps' pictures (REST), HOME's own strips and the small LZ ones too
 ZLIB |= {'home_u0', 'home_u1', 'home_u2', 'home_solve', 'stat_status', 'dist_status', 'eq_continue', 'gt_lin_pick1s',
@@ -64,7 +66,7 @@ NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
          'sheet_status', 'sheet_tabs',     # V101SHEET: the Spreadsheet's status bars and tab bars
          'home_solve',
          'ps_status', 'ps_tabs', 'ps_icons',
-         'geom_icons', 'geom_kinds']   # V110GEOM: Geometry's tool pictures, its measurement kinds   # V101PROBSIM: Prob Sim's status bar, tab bars, activity icons   # V101FIX: HOME's Solve a Question cell (unselected, selected)   # V1APPS2: the Memory app   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
+         'geom_icons', 'geom_kinds', 'xq_icons']   # V110GEOM: Geometry's tool pictures, its measurement kinds   # V101PROBSIM: Prob Sim's status bar, tab bars, activity icons   # V101FIX: HOME's Solve a Question cell (unselected, selected)   # V1APPS2: the Memory app   # KEYS1: SHIFT 0's status icon, SHIFT x10's box   # GT4: Linear Equation
 ROOT = os.path.dirname(HERE)
 
 def rgb565(p):
@@ -171,7 +173,8 @@ static int unpack_range(int k0, int k1)
 /* every image but the lazy ones (at start) */
 int assets_unpack(void) { return unpack_range(0, NPACKED - NLAZY - NONE - NREST); }
 /* V110CONIC: ... and the apps' zlib ones, once HOME is on the screen (or before an app that opens without it) */
-int assets_unpack_rest(void) { return unpack_range(NPACKED - NLAZY - NONE - NREST, NPACKED - NLAZY - NONE); }
+int cold_unpack(void);      /* coldstr.c (V110FIN) */
+int assets_unpack_rest(void) { return cold_unpack() & unpack_range(NPACKED - NLAZY - NONE - NREST, NPACKED - NLAZY - NONE); }
 /* V101GEOM2: one of the ONE ones, when it is first drawn (nothing for the others) */
 int assets_unpack_img(bopti_image_t const *img)
 {

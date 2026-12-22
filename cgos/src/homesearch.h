@@ -25,7 +25,8 @@ enum { HS_APP,          /* a: the app (apps.h, HOME order) */
        HS_G3D,          /* V110G3D: 3D Graph, at a template (a: Line, Plane, Sphere, Cylinder, Cone) */
        HS_CALCF,        /* Calculate's TOOLS form a, row b (xq_calc_form; an answer OK'd goes to Calculate) */
        HS_DB,           /* Database: a 0 the Periodic Table, 1 the Physical Constants, 2 My files */
-       HS_HELP };       /* Calculate's Help page */
+       HS_HELP,         /* Calculate's Help page */
+       HS_FIN };        /* Financial's calculation a (fin.h FM_*), its Setup */
 #define HSF_OVERRIDE 1  /* not listed itself: what catalog.c's topic row of the same label opens from HOME */
 #define HSF_AQA 2       /* (documentation only) */
 
@@ -72,6 +73,7 @@ extern bool os_from_search;     /* an app opened by HOME's search: BACK where it
 void dist_preset(int d);
 void stat_preset(int st, int which);
 void eq_preset(int t);
+void fin_preset(int m);                 /* fin.c: Financial opens at calculation m's Setup; BACK there leaves it */
 void db_preset(int what, int arg);      /* what as HS_DB's a (3: Formulae, V110MERGE2); arg: the element, constant or file, -1 none;
                                            Formulae: catalog.c's SC_LEARN a (0 its list, else learn_open(arg - 1)) */
 bool db_elem_open(int n);               /* dbtable.c: the element's page; true: HOME */

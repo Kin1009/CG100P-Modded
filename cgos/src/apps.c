@@ -2,6 +2,8 @@
 #include "apps.h"
 #include "osfont.h"
 
+extern bopti_image_t img_sys_status;
+
 bool os_extras = true;
 char const cg_app_name[] = "CG100+";
 
@@ -19,10 +21,12 @@ static os_next_t app_page(int app, char const *line, char const *line2)
 {
     key_wait_release();
     os_clear();
-    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
-    os_text(FR_X + 4, FR_Y + 3, OSF_MENU, OS_WHITE, app_names[app]);
-    os_text(FR_X + 8, FR_Y + 34, OSF_MENU, OS_BLACK, line);
-    if(line2) os_text(FR_X + 8, FR_Y + 56, OSF_MENU, OS_BLACK, line2);
+    /* V110POLISH: laid out as an OS app's first screen (My files' empty one): the status bar with the battery, the
+       name as the title, the lines at x 12 (it was a black strip with the name and no battery) */
+    os_status(&img_sys_status);
+    os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, app_names[app]);
+    os_text(FR_X + 12, FR_Y + 56, OSF_MENU, OS_BLACK, line);
+    if(line2) os_text(FR_X + 12, FR_Y + 74, OSF_MENU, OS_BLACK, line2);
     dupdate();
     while(1) {
         int k = key_wait();
@@ -51,7 +55,6 @@ STUB(basen_run, 13)
 STUB(memory_run, 17)
 STUB(exam_run, 19)
 LATER(python_run, 12)
-LATER(fin_run, 14)
 LATER(econ_run, 20)
 
 app_t const apps[APP_COUNT] = {

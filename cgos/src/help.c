@@ -107,6 +107,7 @@ static char const *const help_page[] = {
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",
     "In System > Display Settings:",
     "Large Text: bigger letters in menus, lists and questions. Colour-blind Safe: graph colours that stay apart for colour-blind eyes.",     /* V110FILES */
+    "Theme > New Theme: your own colours. TOOLS there edits or copies a theme, or says how to share one as a file.",     /* V110MYTHEME */
     "#Graph&Table",
     "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",
     "Trace stops on roots, turning points, intercepts, crossings and asymptotes as it passes them, and names them.",     /* v110trace */

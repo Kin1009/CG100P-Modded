@@ -83,9 +83,9 @@ HEART, CURSOR, G0, G1 = c8(0xFFC8E6), c8(0xD81B67), c8(0xC03A7C), c8(0x8456C0)
 
 ROUTE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'     # V110FIXES: System > Display Settings, its Theme row
 # V103THEME2: the picker is one list (light themes, dark themes, then the palettes with extras): Femboy and
-# Femboy Dark are its last two rows; UP from the first row goes round to the last, UP again to Femboy
+# Femboy Dark are its last two rows; UP from Light is New Theme (V110MYTHEME, the first row), UP goes round to the last, UP again to Femboy
 EX = [n for n, p in PAL if p.get('ex')]
-DOWNS = ' UP' * (len(EX) - EX.index('Femboy'))
+DOWNS = ' UP' + ' UP' * (len(EX) - EX.index('Femboy'))
 rc, ppm, log = run(ROUTE + ' OK' + DOWNS)
 last = re.split(r'KEY [A-Z0-9]+', log)[-1]       # (the last key's frame)
 rows = [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', last) if int(y) >= 50]

@@ -20,6 +20,7 @@
 #include "settings.h"
 #include "theme.h"
 #include "elog.h"
+#include "menuanim.h"
 
 
 #define ITEM0   72
@@ -38,6 +39,7 @@ __attribute__((noinline)) void os_clear(void)
        the second time 2 at a time by the CPU into uncached VRAM): on every full redraw */
     theme_sel_drop();           /* THEME1: a lit row drawn before is gone */
     theme_black_drop();         /* V103THEME: ... and a black page */
+    anim_clear();               /* V110MYTHEME */
     dclear(OS_WHITE);
     if(FR_Y > 0) {
         drect(0, 0, DWIDTH - 1, FR_Y - 1, OS_BLACK);
@@ -96,6 +98,7 @@ __attribute__((weak)) int assets_unpack_rest(void) { return 1; }
 void os_tabs(bopti_image_t const *img)
 {
     os_strip(at_bottom(193), img, OS_SPLIT);
+    anim_tabs(img);             /* V110MYTHEME */
 }
 
 //--- Popups ----------------------------------------------------------------------
@@ -122,15 +125,14 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
 void popup_dim(void)
 {
     m2_blink_drop();            /* INP2: nothing blinks behind a popup */
-    theme_sel_drop();           /* THEME1: nor is a row behind it lit */
-    theme_dim_untag();          /* V103THEME: ... not even one lit in an earlier frame (popup_keep_under) */
-    uint16_t dot = theme_dim_colour();
+    anim_popup();               /* V110MYTHEME */
+    if(theme_cur) { theme_popup_dim(); return; }    /* (what is lit behind it stays lit, dimmed: V110POLISH) */
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
     for(int y = 24; y < FR_H; y++) {
         uint16_t *row = gint_vram + DWIDTH * (FR_Y + y) + FR_X;
         for(int x = y & 1; x < FR_W; x += 2)
-            row[x] = dot;
+            row[x] = OS_BLACK;
     }
 }
 
@@ -640,8 +642,14 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
+        /* V110FIN (measured in Calculate and Financial): the page keys go to the page's end, then a page on; RIGHT
+           opens a row that has a list and does nothing on the others; LEFT leaves a list a row opened, not the first */
+        if(k == K_PGDOWN) { int end = top + POP_ROWS - 1; sel = sel < end ? end : sel + POP_ROWS; if(sel >= n) sel = n - 1; }
+        if(k == K_PGUP) { sel = sel > top ? top : sel - POP_ROWS; if(sel < 0) sel = 0; }
         popup_from = sel;
-        if(k == K_OK || k == K_EXE || (k == K_RIGHT && popup_right_picks)) break;
+        if(k == K_RIGHT && !(items[sel].flags & (POP_CHEVRON | POP_VALUE))) continue;
+        if(k == K_LEFT && !strstr(title, " > ") && (!os_extras || !strcmp(title, "Tools") || !strcmp(title, "Settings"))) continue;
+        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
         if(items[sel].flags & POP_VALUE) {
             /* on a value the number keys type it (its badges are greyed) */
             if(k == K_0 || (k >= K_1 && k <= K_9) || k == K_MINUS || k == K_DOT) { popup_typed = k; break; }

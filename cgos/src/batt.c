@@ -214,11 +214,7 @@ void batt_warning(void)
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     uint16_t *keep = malloc(n);
     if(keep) memcpy(keep, gint_vram, n);
-    uint16_t dot = theme_dim_colour();
-    for(int y = 24; y < FR_H; y++) {
-        uint16_t *row = gint_vram + DWIDTH * (FR_Y + y) + FR_X;
-        for(int x = y & 1; x < FR_W; x += 2) row[x] = dot;
-    }
+    popup_dim();                /* (V110POLISH: in a theme it keeps what is under the dots) */
     popup_frame(35, BATT_WARN_H);
     for(int r = 0; r < 19; r++)
         for(int k = -9; k <= 9; k++) {

@@ -76,7 +76,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_AUTOCALC]   = { "Auto Recalculation", NULL, T_TOG },
     [SI_EDITBOX]    = { "Edit Box Shows", "Formula\nValue", T_LIST },
     [SI_CURSOR]     = { "Cursor Moves", "Down\nRight", T_LIST },
-    [SI_PAYMENT]    = { "Payment Point", "Beginning\nEnd", T_LIST },
+    [SI_PAYMENT]    = { "Payment Point", "Beginning=Begin\nEnd", T_LIST },
     [SI_DAYS]       = { "Number of Days/Year", "365\n360", T_LIST },
     [SI_INTEREST]   = { "Interest Paid", "Annually=Annual\nSemi-annually=Semi", T_LIST },
     [SI_MAXSCALE]   = { "Maximum Scale", NULL, T_TOG },
@@ -111,6 +111,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_HOMEQ]      = { "Question on HOME", NULL, T_TOG },         /* V102 */
     [SI_GRAPHCOL]   = { "Colour-blind Safe", NULL, T_TOG },   /* V110FILES */
     [SI_LARGETEXT]  = { "Large Text", NULL, T_TOG },               /* V110FILES */
+    [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -382,7 +383,7 @@ void calc_load_settings(void)
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
     for(int i = 0; i < c->count; i++)
-        if(c->v[i] >= count_opts(i)) return;
+        if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, c->count);
     set_gridspace = c->gridspace;
     os_full_screen = c->full;
@@ -528,6 +529,7 @@ static void display_name(char *out)
 }
 
 /* Settings > Display: Fix, Sci, Norm (each a list of its own) and Engineer Symbol */
+static bool no_sci;                     /* V110FIN: Financial's list has Fix and Norm only (measured) */
 static void display_menu(void (*behind)(void))
 {
 #define E1 "\xa9" "10\xe5\xca"
@@ -555,8 +557,10 @@ static void display_menu(void (*behind)(void))
         o[kind].flags |= POP_CHECK;
         o[kind].value = name;
         art_items = NULL;
-        sel = list("Settings > Display", o, 4, sel, NULL, behind);
+        if(no_sci) o[1] = o[2];
+        sel = list("Settings > Display", o, no_sci ? 2 : 4, no_sci && sel ? 1 : sel, NULL, behind);
         if(sel < 0) return;
+        if(no_sci && sel) sel = 2;
         if(sel == 3) { set_v[SI_ENG] = !set_v[SI_ENG]; continue; }
         int n = sel == 2 ? 2 : 10, base = sel == 0 ? SD_FIX : sel == 1 ? SD_SCI : SD_NORM1;
         char const *const *labels = sel == 0 ? fix : sel == 1 ? sci : norm;
@@ -591,6 +595,7 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
     if(n > 24) n = 24;
     memcpy(shown, items, n);
     items = shown;
+    no_sci = items[0] == SI_PAYMENT;
     bool whole = popup_whole_frame;
     popup_whole_frame = true;     /* measured: every Settings popup has the whole frame */
     int sel = sel0 >= 0 && sel0 < n ? sel0 : 0, top = 0;   /* EZ1: the rows stay where they are while values change */
@@ -721,7 +726,7 @@ static srow_t const sys_rows[] = {
     { "User Name", "System", "name owner organization", W_SYS, SP_USER, 0 },
     { "Reset", "System", "factory default defaults clear restore", W_SYS, SP_RESET, 0 },
     /* CG100+'s own, on Casio's pages (sysapp.c) and in Calculate's Settings (l_calc) */
-    { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled", W_CG, SP_DISPLAY, SI_THEME },
+    { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled custom personalise", W_CG, SP_DISPLAY, SI_THEME },
     { "Full Screen", "Display Settings", "fullscreen border bigger frame", W_CG, SP_DISPLAY, CG_FULL },
     { "Power-off Effect", "Display Settings", "power off poweroff animation crt screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
     { "Power Mode", "Power Properties", "speed fast faster slow slower battery saver clock performance", W_CG, SP_POWER, 2 },
@@ -740,6 +745,7 @@ static srow_t const sys_rows[] = {
       "zoom magnify accessibility", W_CG, SP_DISPLAY, SI_LARGETEXT },
     { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
       "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
+    { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
@@ -763,7 +769,10 @@ static struct { uint8_t item; char const *keys; } const conic_rows[] = {
     { SI_VWIN, "dyna graph show v-win view window settings" }, { SI_GRID, "dyna graph grid" }, { SI_AXES, "dyna graph axes axis" },
     { SI_LABEL, "dyna graph label labels" }, { SI_SHOWEQ, "dyna graph show equation" }, { SI_PLOTCOL, "dyna graph plot line color colour" },
     { SI_DRAWTYPE, "dyna graph draw type" },
-#define G3D0 19        /* V110G3D: then 3D Graph's (3D BOX) */
+#define FIN0 19        /* V110FIN: then the three only Financial has: found by their own words too (catalog.c) */
+    { SI_PAYMENT, "financial payment point beginning begin end compound interest amortization" },
+    { SI_DAYS, "financial number of days year 365 360" }, { SI_INTEREST, "financial interest paid annual annually semi bond" },
+#define G3D0 22        /* V110G3D: then 3D Graph's (3D BOX) */
     { SI_VWIN, "3d dimensional graph show v-win view window settings" }, { SI_3DAXES, "3d dimensional graph axes axis" }, { SI_BOX, "3d dimensional graph box cube frame" },
     { SI_3DLABEL, "3d dimensional graph label labels" }, { SI_PLOTCOL, "3d dimensional graph plot line color colour" } };
 _Static_assert(sizeof conic_rows / sizeof *conic_rows == G3D0 + 5, "G3D0");
@@ -803,7 +812,7 @@ static void search_rows(void)
 static int geo0 = 0x7fff;
 static int geo_at(int i) { return i >= geo0 && i < geo0 + ngeo ? i - geo0 : -1; }
 static int con_at(int i) { return i >= geo0 + ngeo && i < geo0 + ngeo + NCONIC ? i - geo0 - ngeo : -1; }
-static int con_app(int c) { return c < DYNA0 ? SA_CONIC : c < G3D0 ? SA_DYNA : SA_3D; }
+static int con_app(int c) { return c < DYNA0 ? SA_CONIC : c < FIN0 ? SA_DYNA : c < G3D0 ? SA_FIN : SA_3D; }
 static int con_row(int c)
 {
     int a = con_app(c);
