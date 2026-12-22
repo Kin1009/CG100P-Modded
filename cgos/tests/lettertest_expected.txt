@@ -238,20 +238,20 @@ e39f2efd5444c93b | edx XS_LADDER q1
 1b6005fc37f718aa | aqa Calculate K+1
 26237fcfb4febc81 | aqa Calculate K+1 stored
 46090ce69d5d82ce | aqa Calculate AX stored
+2c1082a47f99f508 | aqa Binomial CD, x=K
+2c1082a47f99f508 | aqa Binomial CD, x=K stored
 a5a66b031f67c6af | aqa Calculate K+1, + off
 fef221bfc81ef9c6 | aqa Calculate K+1 stored, + off
 ac0c37063e066827 | aqa Calculate AX stored, + off
-52a5878e59805156 | aqa FMin, + off
-52a5878e59805156 | aqa home, + off
-aac16e764e006f92 | aqa Distribution, + off
-f40323a77aa5436e | aqa Equation, + off
+2d0c6a0261aeeea0 | aqa Binomial CD, x=K, + off
+2d0c6a0261aeeea0 | aqa Binomial CD, x=K stored, + off
 1b6005fc37f718aa | edx Calculate K+1
 26237fcfb4febc81 | edx Calculate K+1 stored
 46090ce69d5d82ce | edx Calculate AX stored
+2c1082a47f99f508 | edx Binomial CD, x=K
+2c1082a47f99f508 | edx Binomial CD, x=K stored
 a5a66b031f67c6af | edx Calculate K+1, + off
 fef221bfc81ef9c6 | edx Calculate K+1 stored, + off
 ac0c37063e066827 | edx Calculate AX stored, + off
-52a5878e59805156 | edx FMin, + off
-52a5878e59805156 | edx home, + off
-aac16e764e006f92 | edx Distribution, + off
-f40323a77aa5436e | edx Equation, + off
+2d0c6a0261aeeea0 | edx Binomial CD, x=K, + off
+2d0c6a0261aeeea0 | edx Binomial CD, x=K stored, + off
