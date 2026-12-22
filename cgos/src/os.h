@@ -112,6 +112,7 @@ void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicat
 struct expr;
 void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */
 struct expr const *clip_get(void);      /* what it holds (NULL: empty) */
+extern unsigned clip_gen;               /* goes up with each copy */
 /* V110DAILY: a result screen offers its lit answer each time it draws it: SHIFT 0 copies it (calc.c) */
 void clip_offer(struct expr const *e);
 void clip_offer_num(double d);
@@ -273,7 +274,7 @@ extern bool popup_title_left;
    (the CSV file lists' "Load \\DATA"); labels "\x04Name" and "\x05Name" draw a
    folder or a file icon first; a list of no items shows "No Data" */
 extern char const *popup_title_more;
-extern int popup_closing;       /* V110AUDITGRAPH: the key that closes every open list, 0 none (popup_list_top) */
+extern int popup_closing;       /* a menu being left whole, from any depth (popup.c) */
 extern int popup_exit_key;      /* the key that made popup_list return -1 (BACK, AC...) */
 /* V1APPS: the CSV dialogs: "Complete!" with its green tick; "CSV error / in row
    [r] / or column [c]"; the File Name entry (letters with the alpha lock on,
@@ -318,6 +319,7 @@ struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
 extern int popup_input_x;          /* V101SHEET2: with popup_input_right, the value from this x (0: right-aligned) */
 extern int popup_input_pos;             /* V110AUDITGRAPH: where popup_input left its cursor; first -3: opens there */
+extern int popup_input_n;          /* V110AUDITMATHS: with popup_input_right, the underline's least length in characters */
 extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */
 os_next_t calc_run(void);

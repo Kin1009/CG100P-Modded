@@ -33,7 +33,7 @@ with letters x typed fe795ed6379b0297
 with letters typing 165d9792eb32f74c
 with letters tools e32c2e765ec9c2ca
 determinant result 9a86951a6d748f2a
-determinant working 23f06fcdcd3e9bfb
+determinant working 3eabcfd5a6b6fbc8
 inverse result b77f4028721ed00e
 inverse FORMAT 086e86634a76ddf0
 inverse working 52ad6cc24def6250
@@ -61,7 +61,7 @@ root patterns popup 3e35487980a5b3e1
 roots k setup a48d565e20fb085b
 roots k descriptions 357b23c610ca7f1d
 roots 2 alpha f2577f5a937789c1
-roots 2 alpha working 48e3eab94d4f5ec1
+roots 2 alpha working 5fdff6ec45164bcc
 roots alpha+1 703494c0ef67f2d6
 roots alpha-3 4fc82bca49fe8d23
 roots 1 over alpha 899df1848a06cd6c

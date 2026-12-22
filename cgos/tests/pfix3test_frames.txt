@@ -1,6 +1,6 @@
 Q14 "area" search, Area: 4pi, the area 155729776bfac25e
 Q14 "area" search, Area, FORMAT: decimals 499bb1c384671da6
-Q14 "area" search, Area, Working: the area lines d9ab0a204443b0b9
+Q14 "area" search, Area, Working: the area lines c36355c35d8a8822
 Q14 integral template: no area line (not asked) c3d7b754301cb2e8
 Q14 integral template rad: no area line f99718a4c5d92da2
 Q14 integral template, FORMAT: decimals, no area 6aa8744c037e4dc9
@@ -21,8 +21,8 @@ Q15 Newton-Raphson, Start as picked: x0 f11a503e1729eb42
 Q15c Newton-Raphson from x0: x3 = 1.709452022 8198c16eee10597c
 Newton-Raphson from x1 (picked): x4 = 1.709452022 c00d798b97bed37c
 Q15b Newton-Raphson working: the formula as one fraction f829cb327f4086fd
-Q15b Newton-Raphson working: the numbers from x0 4ddc9ad7ee5f0580
+Q15b Newton-Raphson working: the numbers from x0 bd5bea3448b4e489
 Newton-Raphson descriptions fe18953723c6a967
-Fixed-Point from x0: rows and Working bb2567e9cc321f8c
+Fixed-Point from x0: rows and Working c1a2af6ee3dba525
 Fixed-Point from x1 (picked) df3db6f5b6e3580b
 Sign Change keeps its sentence 8e6415edecb405ef

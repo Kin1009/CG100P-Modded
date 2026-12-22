@@ -599,6 +599,17 @@ int eq_poly(value_t const *c, int deg, eqpoly_t *out)
 //--- Linear systems ------------------------------------------------------------------
 
 /* Gauss-Jordan on fractions; -1 if they overflow */
+/* V110AUDITMATHS: infinitely many solutions: where linear_* leave the general one (eq_general), or NULL.
+   Row i is variable i: its constant in [n], and in [j] how much of each free variable j it has */
+static value_t (*general)[EQ_MAXVAR + 1];
+
+static void general_start(int n, int const *pivot, int rank)
+{
+    for(int i = 0; i < n; i++)
+        for(int j = 0; j <= n; j++) general[i][j] = vrat((rat_t){ i == j, 1 });
+    for(int r = 0; r < rank; r++) general[pivot[r]][pivot[r]] = vrat((rat_t){ 0, 1 });
+}
+
 static int linear_exact(value_t const m[][EQ_MAXVAR + 1], int n, value_t *x)
 {
     rat_t a[EQ_MAXVAR][EQ_MAXVAR + 1];
@@ -606,7 +617,7 @@ static int linear_exact(value_t const m[][EQ_MAXVAR + 1], int n, value_t *x)
         for(int j = 0; j <= n; j++)
             if(!as_rat(m[i][j], &a[i][j])) return -1;
     bad = false;
-    int rank = 0;
+    int rank = 0, pivot[EQ_MAXVAR];
     for(int col = 0; col < n && rank < n; col++) {
         int piv = -1;
         for(int i = rank; i < n; i++)
@@ -620,12 +631,18 @@ static int linear_exact(value_t const m[][EQ_MAXVAR + 1], int n, value_t *x)
             rat_t f = a[i][col];
             for(int j = 0; j <= n; j++) a[i][j] = rsub(a[i][j], rmulr(f, a[rank][j]));
         }
-        rank++;
+        pivot[rank++] = col;
         if(bad) { bad = false; return -1; }
     }
     if(rank < n) {
         for(int i = rank; i < n; i++)
             if(a[i][n].p) return EQ_NONE;
+        if(general) {
+            general_start(n, pivot, rank);
+            for(int r = 0; r < rank; r++)
+                for(int j = pivot[r] + 1; j <= n; j++)
+                    general[pivot[r]][j] = vrat(j < n ? rneg(a[r][j]) : a[r][j]);
+        }
         return EQ_INFINITE;
     }
     for(int i = 0; i < n; i++) x[i] = vrat(a[i][n]);
@@ -645,7 +662,7 @@ static int linear_double(value_t const m[][EQ_MAXVAR + 1], int n, value_t *x)
         if(scale[i] == 0) scale[i] = 1;
         for(int j = 0; j <= n; j++) a[i][j] /= scale[i];
     }
-    int rank = 0;
+    int rank = 0, pivot[EQ_MAXVAR];
     for(int col = 0; col < n && rank < n; col++) {
         int piv = rank;
         for(int i = rank + 1; i < n; i++)
@@ -659,11 +676,19 @@ static int linear_double(value_t const m[][EQ_MAXVAR + 1], int n, value_t *x)
             double f = a[i][col];
             for(int j = 0; j <= n; j++) a[i][j] -= f * a[rank][j];
         }
-        rank++;
+        pivot[rank++] = col;
     }
     if(rank < n) {
         for(int i = rank; i < n; i++)
             if(fabs(a[i][n]) > 1e-10) return EQ_NONE;
+        if(general) {
+            general_start(n, pivot, rank);
+            for(int r = 0; r < rank; r++)
+                for(int j = pivot[r] + 1; j <= n; j++) {
+                    double v = j < n ? -a[r][j] : a[r][j];
+                    general[pivot[r]][j] = eq_number(fabs(v) < 1e-12 ? 0 : v);
+                }
+        }
         return EQ_INFINITE;
     }
     for(int i = 0; i < n; i++) {
@@ -678,4 +703,13 @@ int eq_linear(value_t const m[][EQ_MAXVAR + 1], int n, value_t *x)
     if(n < 1 || n > EQ_MAXVAR) return EQ_MATH;
     int r = linear_exact(m, n, x);
     return r >= 0 ? r : linear_double(m, n, x);
+}
+
+int eq_general(value_t const m[][EQ_MAXVAR + 1], int n, value_t out[][EQ_MAXVAR + 1])
+{
+    value_t x[EQ_MAXVAR];
+    general = out;
+    int r = eq_linear(m, n, x);
+    general = NULL;
+    return r;
 }

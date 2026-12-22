@@ -2,12 +2,12 @@ Q11 statpts typed: min and max (was No Stationary Points) 068e89ae9c7a8ff1
 Q11 statpts + off: search is + on only, typed the same 5ac3a485e39bc850
 Q11 statpts Working page 1: term by term 2c6a5e73485d6cfa
 Q11 statpts Working page 2: dy/dx = 0, y = 4/x e47272f0c45f54c1
-Q11 statpts Working page 3: into the curve, x^4 = 64, sqrt 8 da65d98a6204b263
+Q11 statpts Working page 3: into the curve, x^4 = 64, sqrt 8 cfd41b2efc9c931c
 Q11 statpts Working page 4: the nature 2e285bb27f35326c
 Q11a implicit Working: term by term 39d50199a23ec4ff
 Q11b Simultaneous (Curves) result: Other form sqrt 8 83dbd3619e3bdec9
-Q11b Simultaneous (Curves) Working 49e3e058310e4bc4
-Q13b Param dy/dx At T=0: the point and Tangent 3b95da9857582b18
+Q11b Simultaneous (Curves) Working 0ee281304ac7ae01
+Q13b Param dy/dx At T=0: the point and Tangent 283478ba215b138e
 Q13b Param dy/dx At T=0: Normal e2107dc44625d5da
 Q13b Sketch Tangent on the Param graph: on T, the equation f110e4020298bce6
 Q13b Sketch Normal on the Param graph e1fc1e71ad3affde
@@ -17,7 +17,7 @@ Sketch Tangent on y=x^2, X=1 typed: y=2x-1 dbc2534c2c11f874
 Sketch Tangent on y=x^2, + off: no equation 5ca6aee50d001bbb
 Q13c Cartesian setup: For T from, to rows d6b91398152c1107
 Q13c Cartesian with the range: positive root, why 6c808be649e892c4
-Q13c Cartesian with the range: the range line bc4f62f332373745
+Q13c Cartesian with the range: the range line 5cd015ca1876408a
 Cartesian with no range: says the range decides 3335aada30a6c66e
 Cartesian one end only: asks for both 8152ec3790f2794d
 Q2 Recursion Behaviour: convergent to 0, oscillating c59391b3d4f0b51d
@@ -29,7 +29,7 @@ Recursion TOOLS + off: no Behaviour b28fc7dee3c5ca98
 Q3 logcombine typed: log_3 2 d5516ee56977264b
 Q3 simplify typed: log_3 2 6ed03954c7c56298
 d/dx template at x=1: the tangent row 1e78a45cfc21d53f
-d/dx template: Working with tangent and normal 99e1ed22142ae34e
+d/dx template: Working with tangent and normal a3bf56b3d526c096
 d/dx template + off: Casio only 43f8a712fc3386ca
 search ARITH: Arithmetic Series first 859b84daec37fd07
 search ARITH EXE: the form opens d7065cae666bfc55

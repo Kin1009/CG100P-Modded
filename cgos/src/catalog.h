@@ -59,6 +59,11 @@ extern bool catalog_fields;         /* UX8: set while a setup field searches (no
    other key as Calculate's line (keypad_type: SHIFT/ALPHA, templates, Ans, cursor keys).
    behind: the screen under the popups. True: the key was used. CLIP/PASTE belong here. */
 bool field_type(cursor_t *c, int k, void (*behind)(void));
+/* V110AUDITMATHS: the same for a row one line high (behind NULL: keypad_type's keys only): 1⌟6, √(, 2^3 as characters.
+   Read it with sh_ascii, not m2_to_ascii: 6÷1⌟2 is 12 */
+bool flat_type(cursor_t *c, int k, void (*behind)(void));
+void sh_ascii(expr_t const *e, char *out, int size);
+void sh_err_cursor(cursor_t *c, expr_t *e);     /* after an error's popup: the cursor where the reading stopped */
 /* PERF2: the typed line of a field, between x0 and x1 with its top line at L, drawn only in
    rows y0..y1: it scrolls sideways to keep the cursor in view (24 px at a time, as Calculate's
    line) with Calculate's blue ◀ ▶ where there is more, and never draws outside the field */

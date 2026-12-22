@@ -5,12 +5,12 @@ first order tools 56b21f87ca4f03e7
 first order descriptions 2c8479ae98d02627
 first order typing 176f1b481b75ba8a
 first order filled 638037f52ee1a145
-first order separable, from (0, 2) 1f9b0ca0ba5350ed
+first order separable, from (0, 2) 519f1ebf22eb1b72
 first order separable, general 9ce27134002fd145
 first order linear, general 69856cb828e1e6bf
 first order linear, general, down a6bc8a36064f68ee
 first order result tools c9b64274d7024586
-first order working c0e7ae2d128cc956
+first order working 2e3f20e42bbc8411
 first order linear working 74da7a0bb0bbdeaf
 first order missing a0306ac704d606ac
 first order x without y 07e51e4116171d82
@@ -19,8 +19,8 @@ second order setup, down e131698185952ffc
 second order descriptions c8504e0a9cffc1bc
 second order general 93257eab314c6e60
 second order with conditions 90e025b5cea22646
-second order with conditions, FORMAT b92d0114359c9c52
-second order working 2b31d680659bf0ee
+second order with conditions, FORMAT 83a7ac6cce594cf2
+second order working c5011eb2602ffe9f
 second order complex roots 679faf9d9f28b65d
 second order repeated root, sin x 031d92c18d8047fa
 second order letter K 940eb5f2bb7e62ae
@@ -45,7 +45,7 @@ solve it: First Order filled in e7a9fb39a0632c69
 solve it: descriptions 6c3467b641805464
 solve it: general f4b0eecfb4103419
 solve it: from T=0, N=200 37a6222fc13da670
-solve it: working 7cfabfaff6227179
+solve it: working 97afd78655508ac2
 solve it: K kept 58c02f2d65ddcb22
 tank setup f9338781cd8a391b
 tank descriptions 2479ab281a0bbbf9
