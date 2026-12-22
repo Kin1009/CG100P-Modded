@@ -495,8 +495,9 @@ static void setup_tab(void)
     while(!go_home && tab == 1) {
         draw_setup();
         dupdate();
-        int k = key_wait(), last = last_row();
         fmode_t const *m = &modes[mode];
+        if(srow >= 0 && m->row[srow].kind == R_NUM) clip_offer_num(fin_v[m->row[srow].v]);      /* SHIFT 0: Copy, as in every app */
+        int k = key_wait(), last = last_row();
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         int kind = srow >= 0 ? m->row[srow].kind : -1;
         /* (measured: CATALOG and VARIABLE are dead in this app; CG100+ opens them) */
@@ -642,7 +643,10 @@ static void draw_table(void)
     if(!ttop) { box(36, 78, 42, 78, BLUE); box(291, 78, 297, 78, BLUE); }
     if(ttop + 4 >= n) { box(36, last, 42, last, BLUE); box(291, last, 297, last, BLUE); }
     if(err) put(at_right(378) - 18 * 5, at_bottom(168), OSF_MATH, OS_BLACK, "ERROR");
-    else amount_draw(big, at_right(378), at_bottom(168), OS_BLACK, true);
+    else {
+        amount_draw(big, at_right(378), at_bottom(168), OS_BLACK, true);
+        clip_offer_num(big);
+    }
     conic_tabs2(2, "Table", "Graph");
 }
 static void table_tab(void)

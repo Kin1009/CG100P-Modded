@@ -112,6 +112,7 @@ void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicat
 struct expr;
 void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */
 struct expr const *clip_get(void);      /* what it holds (NULL: empty) */
+extern unsigned clip_gen;               /* goes up with each copy */
 /* V110DAILY: a result screen offers its lit answer each time it draws it: SHIFT 0 copies it (calc.c) */
 void clip_offer(struct expr const *e);
 void clip_offer_num(double d);

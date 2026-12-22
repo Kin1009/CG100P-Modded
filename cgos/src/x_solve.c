@@ -1294,11 +1294,14 @@ static bool t_normal(A, uint8_t const *ch)
 //--- Mechanics: the Formula Solver's engine ---------------------------------------------------
 
 /* map[i]: the Formula Solver field that this form's field i is (-1: none) */
+static int mech_none = -1;              /* V110AUDITMATHS: a field left empty that is taken as 0 (t_slope's P) */
+static char const *mech_note;           /* ... and a line under the first heading */
 static bool t_mech(A, int form, signed char const *map, int nmap)
 {
     xf_form_t const *F = &xf_forms[form];
     double kn[XF_MAXF];
     for(int i = 0; i < F->nf; i++) kn[i] = F->f[i].def == XF_ZERO ? 0 : F->f[i].def == XF_NINE8 ? 9.8 : NAN;
+    if(mech_none >= 0) kn[mech_none] = 0;
     int given = 0;
     for(int i = 0; i < nmap; i++) {
         int j = map[i];
@@ -1329,6 +1332,7 @@ static bool t_mech(A, int form, signed char const *map, int nmap)
         /* numbers the exact engine can't write steps for (a speed typed as √(40²+25²), AQA 7357/2 Jun25 Q14):
            the Formula Solver's own numeric answers, and the Working says there are no steps */
         head("Find the unknowns");
+        if(mech_note) line(mech_note, false);
         line("No steps for these numbers: the", false);
         line("values are the Formula Solver's", false);
         for(int k = 0; k < n; k++) {
@@ -1357,6 +1361,7 @@ static bool t_mech(A, int form, signed char const *map, int nmap)
         first = false;
     }
     head(h);
+    if(mech_note) line(mech_note, false);
     take();
     for(int k = 0; k < n; k++) {
         if(n > 1) { char s[24]; snprintf(s, sizeof s, "Solution %d:", k + 1); answer_text(s); }
@@ -1382,6 +1387,64 @@ static bool t_mech(A, int form, signed char const *map, int nmap)
 
 static signed char const map_suvat[] = { 0, 1, 2, 3, 4 };                 /* s u v a t */
 static signed char const map_slope[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };     /* angle m g mu P a R F alpha (then Moving:) */
+/* V110AUDITMATHS: Forces on a Slope. Moving: From rest (the default): which way it goes is worked out, as
+   friction acts against it (it was taken as moving up, so a block sliding down a rough slope got a wrong a);
+   when friction can hold it, it stays at rest. P left empty and not findable: no pull. */
+static bool t_slope(A, uint8_t const *ch)
+{
+    enum { T, M, G, Q, P, AC, R, F, B };
+    double kn[XF_MAXF];
+    xf_form_t const *fm = &xf_forms[2];
+    for(int i = 0; i < fm->nf; i++) kn[i] = fm->f[i].def == XF_ZERO ? 0 : fm->f[i].def == XF_NINE8 ? 9.8 : NAN;
+    for(int i = 0; i < 9; i++) if(a[i][0] && !value_of(a[i], &kn[i], i, "A number")) return false;
+    double (*sol)[XF_MAXF] = malloc(XF_SOLS * sizeof *sol);
+    if(!sol) return fail("Memory ERROR", NULL, -1);
+    int n = 0, rc[2], form = ch[9] == 2 ? 3 : 2;
+    double v[2][XF_MAXF];
+    bool none = false;
+    for(int k = 0; k < 2; k++) {                /* k 0: it moves up the slope, 1: down it */
+        rc[k] = xf_solve_any(2 + k, kn, sol, &n);
+        if(rc[k] == XF_NOT_ENOUGH && isnan(kn[P])) { kn[P] = 0; none = true; k = -1; continue; }
+        for(int i = 0; i < fm->nf; i++) v[k][i] = isnan(kn[i]) && rc[k] == XF_OK ? sol[0][i] : kn[i];
+    }
+    free(sol);
+    bool up = rc[0] == XF_OK, down = rc[1] == XF_OK, rest = false;
+    if(ch[9] == 0) {
+        if(!isnan(kn[AC])) form = kn[AC] > 0 ? 2 : kn[AC] < 0 ? 3 : up ? 2 : 3;
+        else if(up && v[0][AC] > 1e-9) form = 2;
+        else if(down && v[1][AC] < -1e-9) form = 3;
+        else if((up || down) && !isnan(kn[Q])) rest = true;
+        if(!rest && !(form == 2 ? up : down) && (up || down)) form = up ? 2 : 3;
+    }
+    if(!rest) {
+        mech_none = none ? P : -1;
+        mech_note = !(form == 2 ? up : down) || kn[Q] == 0 ? NULL
+                    : !isnan(kn[AC]) && kn[AC] == 0
+                      ? (form == 2 ? "About to move up the slope: friction acts down it" : "About to move down the slope: friction acts up it")
+                      : form == 2 ? "It moves up the slope: friction acts down it" : "It moves down the slope: friction acts up it";
+        bool ok = t_mech(a, form, map_slope, 9);
+        mech_none = -1;
+        mech_note = NULL;
+        return ok;
+    }
+    double const *w = v[up ? 0 : 1];
+    double rad = M_PI / 180, net = w[P] * cos(w[B] * rad) - w[M] * w[G] * sin(w[T] * rad);
+    if(fabs(net) < 1e-9) net = 0;
+    char l[120], r[40], q[40], f[40];
+    fmt_acc(w[R], r, sizeof r); fmt_acc(w[Q] * w[R], q, sizeof q); fmt_acc(fabs(net), f, sizeof f);
+    bool pull = w[P] != 0, tilt = pull && w[B] != 0;
+    head("Does it move?");
+    snprintf(l, sizeof l, "R = mg cos " THETA "%s = %s N", tilt ? " - P sin " AL : "", r); line(l, false);
+    snprintf(l, sizeof l, "Friction can be up to " MU "R = %s N", q); line(l, false);
+    snprintf(l, sizeof l, "At rest: F = %s = %s N", !pull ? "mg sin " THETA : net > 0 ? (tilt ? "P cos " AL " - mg sin " THETA : "P - mg sin " THETA)
+             : tilt ? "mg sin " THETA " - P cos " AL : "mg sin " THETA " - P", f); line(l, false);
+    line("Friction can hold it: it stays at rest", false);
+    answer_text("(a) At rest: a=0");
+    snprintf(l, sizeof l, "R=%s N", r); answer_text(l);
+    snprintf(l, sizeof l, "F=%s N", f); answer_text(l);
+    carry_num("a=", 0);
+    return true;
+}
 static signed char const map_moments[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 static signed char const map_proj[] = { 0, 1, -1, -1, 2, 3, 4, 5, 6, 7 };   /* (Across, Up: t_proj) */
 
@@ -2654,6 +2717,19 @@ static bool t_connect(A, uint8_t const *ch)
         cas_work_text("", lt, (cx[]){ val[i] }, 1);
     }
     take();
+    /* V110AUDITMATHS: pulled along a rough table by too light a weight: a<0 is not "the other way", friction
+       (which never drives it) holds it: a=0, T=m2g */
+    if(set == 1 && a[5][0] && us[0] == S_K1 && us[1] == S_K2) {
+        double ad = cas_eval(val[0], NULL), Td = cas_eval(cas_simplify(c_mul(m2, G)), NULL);
+        if(isfinite(ad) && ad < 0) {
+            line("a<0: friction can hold it, so it stays at rest", false);
+            answer_text("At rest: a=0");
+            carry_num("a=", 0);
+            if(isfinite(Td)) { acc_line("T = m" S2 "g = ", Td, "N"); ans_num("T=", Td, "N"); }
+            else S->value(plab("T="), cas_simplify(c_mul(m2, G)));
+            return true;
+        }
+    }
     for(int i = 0; i < 2; i++) {
         int s = us[i];
         char const *u = s == S_K1 ? "m/s" SQ : s == S_K2 || s == S_K3 ? "N" : "kg";
@@ -2848,7 +2924,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_COND: ok = t_cond(a, ch); break;
     case XS_NORMAL: ok = t_normal(a, ch); break;
     case XS_SUVAT: ok = t_mech(a, 0, map_suvat, 5); break;
-    case XS_SLOPE: ok = t_mech(a, ch[9] ? 3 : 2, map_slope, 9); break;
+    case XS_SLOPE: ok = t_slope(a, ch); break;
     case XS_MOMENTS: ok = t_mech(a, 4, map_moments, 10); break;
     case XS_PROJ: ok = t_proj(a); break;
     /* V1SOLVE2 */

@@ -984,6 +984,30 @@ static bool variables(char *name)
 
 //--- the Editor's keys ----------------------------------------------------------------------------------
 
+/* V110AUDITMATHS (+ on): what SHIFT . puts in: Python's own copy, or a number or a plain expression copied
+   in another app since (1/3, 2*x**2); one Python can't read (a root, an integral) types nothing */
+static unsigned clip_at_gen;
+static char const *paste_text(void)
+{
+    static char out[200];
+    struct expr const *e = os_extras ? clip_get() : NULL;
+    if(!e || (clip_text && clip_at_gen == clip_gen)) return clip_text;
+    char t[160];
+    int n = 0;
+    m2_to_linear(e, t, sizeof t);
+    for(char const *p = t; *p && n < (int)sizeof out - 4; p++) {
+        unsigned char c = (unsigned char)*p;
+        if((c >= '0' && c <= '9') || c == '.' || c == '(' || c == ')' || c == '+' || c == '-') out[n++] = (char)c;
+        else if(c == 0x87 || c == 0x99) out[n++] = '-';
+        else if(c == 0x89) out[n++] = '+';
+        else if(c == 0xa9) out[n++] = '*';
+        else if(c == 0xb9) out[n++] = '/';
+        else if(c == 0x0f) out[n++] = 'e';
+        else return clip_text;
+    }
+    out[n] = 0;
+    return n ? out : clip_text;
+}
 static void clip_take(bool take_out)
 {
     int a = mark < cur ? mark : cur, b = mark < cur ? cur : mark;
@@ -993,6 +1017,7 @@ static void clip_take(bool take_out)
     t[b - a] = 0;
     free(clip_text);
     clip_text = t;
+    clip_at_gen = clip_gen;
     if(take_out && b > a) { put(a, b - a, "", 0); cur = a; }
 }
 
@@ -1070,7 +1095,7 @@ static void editor(void)
     }
     if(sh && !strip) {
         if(k == K_0) { clip = true; mark = cur; cand = -1; return; }
-        if(k == K_DOT) { if(clip_text) { cand = -1; int n = (int)strlen(clip_text); if(put(cur, 0, clip_text, n)) cur += n; } return; }
+        if(k == K_DOT) { char const *t = paste_text(); if(t) { cand = -1; int n = (int)strlen(t); if(put(cur, 0, t, n)) cur += n; } return; }
         if(k == K_DEL) { over = !over; return; }
     }
     if(is_move(k)) { cand = -1; move(k); return; }
@@ -1429,7 +1454,7 @@ static void shell(void)
         if(k == K_AC) return;                                       /* (measured: nothing) */
     }
     if(sh) {
-        if(k == K_DOT && clip_text) { sh_sel = -1; line_put(clip_text, (int)strcspn(clip_text, "\n")); return; }
+        if(k == K_DOT && paste_text()) { char const *t = paste_text(); sh_sel = -1; line_put(t, (int)strcspn(t, "\n")); return; }
         if(k == K_DEL) { sh_over = !sh_over; return; }
         char const *s = typed(k, true);
         if(s) { sh_sel = -1; line_type(s); }

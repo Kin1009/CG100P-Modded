@@ -1120,6 +1120,7 @@ static int calc_popup(char const *title, popitem_t const *items, int n) { return
    One clipboard for every app's input lines. */
 static void undo_note(cursor_t const *c, int run);     /* V110DAILY (below) */
 static expr_t *clipboard;
+unsigned clip_gen;                      /* V110AUDITMATHS: goes up with each copy (Python keeps its own copied text: the newer one is pasted) */
 static bool clip_on, clip_sent, clip_seen;
 static expr_t *clip_e;
 static int clip_at;
@@ -1153,6 +1154,7 @@ void clip_put(expr_t const *e)
 {
     if(clipboard) m2_free(clipboard);
     clipboard = e ? m2_copy(e, NULL, 0) : NULL;
+    clip_gen++;
 }
 
 static void clip_paste(cursor_t *c)
@@ -1246,6 +1248,7 @@ static void offer_rows_copy(void)
                 row(at[p], &dummy, e);
                 if(clipboard) m2_free(clipboard);
                 clipboard = e;
+                clip_gen++;
             }
         }
         if(clip_shot) { memcpy(gint_vram, clip_shot, bytes); free(clip_shot); clip_shot = NULL; }
@@ -1275,6 +1278,7 @@ void clip_offer_copy(void)
     if(popup_plain("Clipboard", items, 1, clip_shot_behind) == 0) {
         if(clipboard) m2_free(clipboard);
         clipboard = m2_copy(mine, NULL, 0);
+        clip_gen++;
         clip_took = true;
     }
     if(clip_shot) { memcpy(gint_vram, clip_shot, n); free(clip_shot); clip_shot = NULL; }
@@ -1329,6 +1333,7 @@ static void clip_key(cursor_t *c, int k, void (*behind)(void))
     if(p) {
         if(clipboard) m2_free(clipboard);
         clipboard = p;
+        clip_gen++;
     }
     if(r == 1) {
         undo_note(c, 3);                /* V110DAILY */
