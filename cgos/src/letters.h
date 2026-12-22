@@ -15,7 +15,8 @@
 #include <stdbool.h>
 
 #define LT_TITLE "Math ERROR"
-#define LT_WHY "Type a number here, not a letter"
+extern char const lt_why[];                 /* "Type a number here, not a letter" (in the .c: tools/langlist.py reads those) */
+#define LT_WHY lt_why
 
 enum { LT_OK, LT_BAD, LT_LETTER };
 
