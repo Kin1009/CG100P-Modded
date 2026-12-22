@@ -17,7 +17,9 @@ PRE = '1 EXE 2 EXE 3 EXE 4 EXE RIGHT UP UP'.split()
 # state the survey run began from: both lists filled, a 1-Sample t Interval
 # run once, the cursor back on List 1's first row
 FILL = (' EXE '.join('12345678') + ' EXE RIGHT ' + ' EXE '.join('24545789') + ' EXE LEFT'
-        + ' UP' * 8 + ' NEXTTAB PGUP PGUP OK 4 DOWN OK DOWN OK 1 NEXTTAB PREVTAB PREVTAB RESTART').split()
+        + ' UP' * 8 + ' NEXTTAB PGUP PGUP OK 4 DOWN OK DOWN OK 1 NEXTTAB PREVTAB PREVTAB'
+        # V110AUDITMATHS: the Catalog here is Calculate's now, and its History had been used by then (else "No Data")
+        + ' CATALOG DOWN RIGHT OK AC BACK RESTART').split()
 # the second survey began with the same lists, but with Draw Statistic Graph
 # on Graph1 = LogisticReg, as the last wf5 flows left it: a histogram drawn
 # before (which turns the grid off), then LogisticReg
