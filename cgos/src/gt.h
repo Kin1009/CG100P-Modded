@@ -57,6 +57,8 @@ extern double gt_tx[NTABLE];
 extern int gt_ntx, gt_trow, gt_tcol, gt_ttop, gt_tleft;
 extern bool gt_tdirty;             /* the range changed: fill the table again */
 void gt_cell_text(double v, char *out, int size);
+void gt_num_text(double v, char *out, int size);         /* the readouts': 6.27905195E-4 under 0.01 and from 10^10 */
+void gt_x10_text(double v, int max, bool two, char *out, int size);
 void gt_readout(int x, int y, uint16_t c, char const *t);
 void gt_draw_table(void);
 void gt_table_ready(void);
@@ -133,6 +135,8 @@ void gt_status_prompt(char const *text);
 void gt_curve_line(int x0, int y0, int x1, int y1, uint16_t c);
 double gt_fval(int i, double x, bool *ok);
 double gt_eval(expr_t const *e, int var, double v, bool *ok);
+double gt_fval_any(int i, double x, bool *ok);          /* ... however large the value (a curve stops at 10^9) */
+double gt_eval_any(expr_t const *e, int var, double v, bool *ok);
 /* GT4: a row's domain / family (gt_graph.c): the member gt_eval works out
    (0 outside a family's drawing and Trace), how many a row has, its colour */
 extern int gt_member;

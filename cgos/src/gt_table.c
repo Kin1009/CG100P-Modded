@@ -22,16 +22,72 @@ bool gt_tdirty = true;        /* the range changed: fill the table again */
    aligned to the column's edge, cut to 6 characters; the selected cell is a
    black bar (y-4 .. y+17); a bracket at x 36; the selected row's number in
    the maths font right-aligned to x 381 at y 168. */
-void gt_cell_text(double v, char *out, int size)
+/* V110CONIC, V110AUDITGRAPH: a value in the bottom readouts (measured in both apps, Norm1): under 0.01 or from 10^10 as 6.27905195E-4 (nine
+   digits, cut, a small E), else ten digits, cut to 12 characters (θ=0.062831853 for π/50) */
+void gt_num_text(double v, char *out, int size)
 {
     char t[32];
-    ev_num_text(v, 10, (char)0x87, t, sizeof t);
-    int len = (int)strlen(t);
-    if(len > 6 && strchr(t, '.') && !strchr(t, 'E')) {
-        int dot = (int)(strchr(t, '.') - t);
-        if(dot <= 5) { t[6] = 0; len = 6; if(t[5] == '.') t[5] = 0; }
+    if(v != 0 && isfinite(v) && (fabs(v) < 0.01 || fabs(v) >= 1e10)) {
+        int e = (int)floor(log10(fabs(v)) + 1e-12);
+        char m[24];
+        ev_num_text(v / pow(10, e), 10, (char)0x87, m, sizeof m);
+        int max = m[0] == (char)0x87 ? 11 : 10, n = (int)strlen(m);
+        if(n > max) { n = max; while(n > 0 && m[n - 1] == '0') n--; m[n] = 0; }
+        snprintf(t, sizeof t, "%s\x0f%s%d", m, e < 0 ? "\x87" : "", e < 0 ? -e : e);
+    }
+    else {
+        ev_num_text(v, 10, (char)0x87, t, sizeof t);
+        int max = t[0] == (char)0x87 ? 13 : 12, n = (int)strlen(t);
+        if(n > max && strchr(t, '.')) { n = max; while(n > 0 && t[n - 1] == '0') n--; t[n] = 0; }
     }
     snprintf(out, size, "%s", t);
+}
+/* v as m x 10^e: m's digits cut to max characters, no 0s at the end; e */
+static int sci_parts(double v, int max, char *m, int size)
+{
+    int e = (int)floor(log10(fabs(v)) + 1e-12);
+    ev_num_text(v / pow(10, e), 10, (char)0x87, m, size);
+    int n = (int)strlen(m);
+    if(max < 1) max = 1;
+    if(n > max) n = max;
+    if(memchr(m, '.', n)) while(n > 0 && m[n - 1] == '0') n--;
+    if(n > 1 && m[n - 1] == '.') n--;
+    m[n] = 0;
+    return e;
+}
+/* ... in a cell and beside a point: six characters, cut, the exponent among them (V110AUDITGRAPH, measured: 7.8E-3,
+   -1E-3, 1.23E6 and -1.2E5: a number too long ran over the next column) */
+void gt_cell_text(double v, char *out, int size)
+{
+    char t[32], m[24];
+    if(v == 0 || !isfinite(v)) { ev_num_text(v, 10, (char)0x87, out, size); return; }
+    if(fabs(v) >= 0.01 && fabs(v) < 1e10) {
+        ev_num_text(v, 10, (char)0x87, t, sizeof t);
+        int n = (int)strlen(t);
+        char const *dot = strchr(t, '.');
+        if(dot && dot - t <= 6 && n > 6) n = 6;
+        if(n <= 6) {
+            if(dot && dot - t < n) while(n > 0 && t[n - 1] == '0') n--;
+            if(n > 0 && t[n - 1] == '.') n--;
+            t[n] = 0;
+            snprintf(out, size, "%s", t);
+            return;
+        }
+    }
+    int e = sci_parts(v, 6, m, sizeof m);
+    int ex = snprintf(t, sizeof t, "%s%d", e < 0 ? "\x87" : "", e < 0 ? -e : e);
+    sci_parts(v, 5 - ex, m, sizeof m);
+    snprintf(out, size, "%s\x0f%s", m, t);
+}
+/* ... with a real x10 and the exponent raised, two digits of it or as many as it has: max characters in all */
+void gt_x10_text(double v, int max, bool two, char *out, int size)
+{
+    char m[24], x[8];
+    int e = sci_parts(v, 6, m, sizeof m), n = snprintf(x, sizeof x, two ? "%02d" : "%d", e < 0 ? -e : e);
+    sci_parts(v, max - 2 - n, m, sizeof m);
+    int o = snprintf(out, size, "%s\xe6\xfc\xe6%c", m, e < 0 ? 0xfe : 0xfd);
+    for(int i = 0; x[i] && o < size - 2; i++) { out[o++] = (char)0xe5; out[o++] = (char)(0xc0 + x[i] - '0'); }
+    out[o] = 0;
 }
 
 /* The y columns on show: up to 3 of the drawn functions from tleft. With
@@ -60,12 +116,12 @@ static int table_funcs(int *out)
 static double col_value(int c, double x, bool *ok)
 {
     func_t const *f = &gt_fn[COLROW(c)];                  /* GT4: theta / T for r= and Param */
-    if(f->type == GT_R) return gt_eval(f->e, 27, x, ok);
-    if(f->type == GT_PARAM) return (c & YT) ? (f->e2 ? gt_eval(f->e2, 19, x, ok) : (*ok = false, 0)) : gt_eval(f->e, 19, x, ok);
-    if(!(c & DERIV)) return gt_fval(c, x, ok);
+    if(f->type == GT_R) return gt_eval_any(f->e, 27, x, ok);
+    if(f->type == GT_PARAM) return (c & YT) ? (f->e2 ? gt_eval_any(f->e2, 19, x, ok) : (*ok = false, 0)) : gt_eval_any(f->e, 19, x, ok);
+    if(!(c & DERIV)) return gt_fval_any(c, x, ok);
     bool o1, o2;
     double h = 1e-6 * (fabs(x) > 1 ? fabs(x) : 1);
-    double d = (gt_fval(c - DERIV, x + h, &o1) - gt_fval(c - DERIV, x - h, &o2)) / (2 * h);
+    double d = (gt_fval_any(c - DERIV, x + h, &o1) - gt_fval_any(c - DERIV, x - h, &o2)) / (2 * h);
     *ok = o1 && o2;
     return round(d * 1e8) / 1e8 + 0.0;
 }
@@ -174,7 +230,8 @@ static void table_cells(bool split)
             if(s) {
                 drect(FR_X + x0, FR_Y + y - 3, FR_X + x1, FR_Y + y + 17, col);
                 col = OS_WHITE;
-                if(ok) ev_num_text(v, 10, (char)0x87, big, sizeof big);
+                if(ok && v != 0 && (fabs(v) < 0.01 || fabs(v) >= 1e10)) gt_x10_text(v, 20, true, big, sizeof big);     /* V110AUDITGRAPH (measured) */
+                else if(ok) ev_num_text(v, 10, (char)0x87, big, sizeof big);
                 else snprintf(big, sizeof big, "ERROR");
             }
             int w = os_text_width(OSF_MENU, t);
@@ -477,9 +534,9 @@ static void graph_link(void)
         gt_fn_label(COLROW(f[0]));
         char v[24], t[32];
         if(gt_trow < gt_ntx) {
-            ev_num_text(gt_tx[gt_trow], 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
+            gt_num_text(gt_tx[gt_trow], v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
             gt_readout(0, at_bottom(198), OS_BLACK, t);
-            if(ok) { ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v); gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t); }
+            if(ok) { gt_num_text(y, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v); gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t); }
         }
         dupdate();
         int k = key_wait();

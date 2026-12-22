@@ -152,10 +152,10 @@ static void readouts(char const *what, double x, double y)
     char t[48], a[24];
     if(!gt_split_live)          /* (V1APPS3, measured: not in the half window, the table is there) */
         os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
-    ev_num_text(x, 10, (char)0x87, a, sizeof a);
+    gt_num_text(x, a, sizeof a);
     snprintf(t, sizeof t, "X=%s", a);
     gt_readout(0, at_bottom(198), OS_BLACK, t);
-    ev_num_text(y, 10, (char)0x87, a, sizeof a);
+    gt_num_text(y, a, sizeof a);
     snprintf(t, sizeof t, "Y=%s", a);
     gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
 }
@@ -631,7 +631,7 @@ static void tangent_tools(void)
     if(!q) return;
     cursor_t c = { q, 0 };
     char t[40], a[24];
-    ev_num_text(ex.at, 10, (char)0x87, a, sizeof a);
+    gt_num_text(ex.at, a, sizeof a);
     if(ex.kind == 1) {
         m2_insert_string(&c, "x=");
         insert_shown(&c, gt_fn[ex.fi].e);
@@ -728,14 +728,14 @@ static void tangent_screen(void)
     if(!gt_split_live)          /* (V1APPS3, measured: not in the half window, the table is there) */
         os_text(FR_X + at_right(379) - os_text_width(OSF_MENU, what), FR_Y + at_bottom(150), OSF_MENU, OS_BLACK, what);
     if(tg.kind == 1) {
-        ev_num_text(tg.t, 10, (char)0x87, a, sizeof a);
+        gt_num_text(tg.t, a, sizeof a);
         snprintf(t, sizeof t, "T=%s", a);
         gt_readout(0, at_bottom(150), OS_BLACK, t);
     }
-    if(pt || tg.kind != 1) ev_num_text(x, 10, (char)0x87, a, sizeof a); else a[0] = 0;
+    if(pt || tg.kind != 1) gt_num_text(x, a, sizeof a); else a[0] = 0;
     snprintf(t, sizeof t, "X=%s", a);
     gt_readout(0, at_bottom(198), OS_BLACK, t);
-    if(pt) ev_num_text(y, 10, (char)0x87, a, sizeof a); else strcpy(a, tg.kind == 1 ? "" : "ERROR");
+    if(pt) gt_num_text(y, a, sizeof a); else strcpy(a, tg.kind == 1 ? "" : "ERROR");
     snprintf(t, sizeof t, "Y=%s", a);
     gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
     if(pt) {      /* over the readouts (measured) */
@@ -1231,7 +1231,7 @@ static void modify_screen(void)
         int y = at_bottom(199 - 15 * (mod_n - i));
         char t[40], a[24];
         double v = i < mod_n ? ev_vars[mod_var[i]].d : mod_step;
-        ev_num_text(v, 10, (char)0x87, a, sizeof a);
+        gt_num_text(v, a, sizeof a);
         uint16_t col = i == mod_sel ? 0xf81f : i == mod_n ? 0x001f : OS_BLACK;
         if(i < mod_n) {         /* (measured: the letter has 13 px) */
             snprintf(t, sizeof t, "%c", m2_shown_letter('A' + mod_var[i]));       /* V110SLIDER: a, as the formula draws it */

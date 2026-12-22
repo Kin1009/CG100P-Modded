@@ -322,6 +322,16 @@ double gt_eval(expr_t const *e, int var, double v, bool *ok)
 }
 
 double gt_fval(int i, double x, bool *ok) { return gt_eval(gt_fn[i].e, 26, x, ok); }
+/* V110AUDITGRAPH: the value to read (Trace, the Table), however large: from 10^9 on it was ERROR (e^x at 21) */
+double gt_eval_any(expr_t const *e, int var, double x, bool *ok)
+{
+    bool was = gt_eval_nocap;
+    gt_eval_nocap = true;
+    double y = gt_eval(e, var, x, ok);
+    gt_eval_nocap = was;
+    return y;
+}
+double gt_fval_any(int i, double x, bool *ok) { return gt_eval_any(gt_fn[i].e, 26, x, ok); }
 
 /* r=, Param and X= graphs: r(theta) and (Xt(T), Yt(T)) over the View
    Window's T range, X(Y) row by row; joined like y= graphs (not measured) */
@@ -1767,7 +1777,7 @@ static void trace_screen(void)
 {
     if(trace_tvar(tr.fi) || eq_row(tr.fi)) { trace_t_screen(); return; }      /* GT4; V110IMPLICIT */
     bool ok;
-    double y = gt_fval(tr.fi, tr.x, &ok);
+    double y = gt_fval_any(tr.fi, tr.x, &ok);
     kp_t const *kpp = tr_kp >= 0 && tr_kp < nkp ? &kp[tr_kp] : NULL;     /* V110TRACE: on a key point */
     if(kpp) { ok = !(kpp->kinds & KP_ASYM); y = kpp->y; }
     gt_no_tabs = true;
@@ -1781,9 +1791,9 @@ static void trace_screen(void)
     if(!gt_split_live) os_status(&img_gt_status_trace);      /* (V1APPS3, measured: the half window's Trace keeps the status bar) */
     gt_fn_label(tr.fi);
     char xs[24], ys[24] = "ERROR", t[64];      /* V1GRAPH: no value there: "Y=ERROR" (measured: sqrt(4-x^2) at x=2.1) */
-    ev_num_text(tr.x, 10, (char)0x87, xs, sizeof xs);
+    gt_num_text(tr.x, xs, sizeof xs);
     if(ok) {
-        ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
+        gt_num_text(y, ys, sizeof ys);
         int cx = gt_sx(tr.x), cy = gt_sy(y);
         draw_pointer(cx, cy);
         if(!gt_split_live) plot(cx, cy, 0xffff);           /* V1GRAPH: Trace's pointer is open in the middle (measured: x^2 at x=1; G-Solve's is not; V1APPS3: the half window's is not) */
@@ -1910,7 +1920,7 @@ void gt_trace(void)
         }
         if(k == K_OK && gt_nmark < NMARK) {
             bool ok;
-            double y = gt_fval(tr.fi, tr.x, &ok);
+            double y = gt_fval_any(tr.fi, tr.x, &ok);
             if(ok) { gt_mark_x[gt_nmark] = tr.x; gt_mark_y[gt_nmark] = y; gt_mark_left[gt_nmark] = !by_rows; gt_mark_dy[gt_nmark] = -11; gt_nmark++; }
         }
         int typed = popup_value_key(k);     /* V110AUDITGRAPH (measured): every key that types: SHIFT 7 is π, not 7 */
@@ -2067,6 +2077,7 @@ bool (*gt_value_hook)(double v, char *out, int size);     /* Recursion cuts inst
 void gt_value_text(double v, char *out, int size)
 {
     if(gt_value_hook && gt_value_hook(v, out, size)) return;
+    if(v != 0 && (fabs(v) < 0.01 || fabs(v) >= 1e10)) { gt_x10_text(v, 10, false, out, size); return; }     /* V110AUDITGRAPH (measured) */
     ev_num_text(v, 10, (char)0x87, out, size);     /* (V110CONIC, measured: rounded to ten digits, then cut) */
     char const *dot = strchr(out, '.');
     if(dot && !strchr(out, 'E') && !strchr(out, 0x0F) && dot - out < 10 && size > 10) {
@@ -2099,6 +2110,11 @@ bool gt_form_edit(char const *label, double *v)
         char old[24];
         /* (GT5, measured: the line shows 13 digits, -9.424777960769) */
         if(gt_value_hook) gt_value_text(*v, old, sizeof old);
+        else if(*v != 0 && (fabs(*v) < 0.01 || fabs(*v) >= 1e10)) {      /* V110AUDITGRAPH (measured): 2×10-03, 1×10+12 */
+            int e = (int)floor(log10(fabs(*v)) + 1e-12);
+            ev_num_text(*v / pow(10, e), 13, (char)0x87, old, 17);
+            snprintf(old + strlen(old), 7, "\x0f%c%02d", e < 0 ? 0x87 : '+', e < 0 ? -e : e);
+        }
         else ev_num_text(*v, *v < 0 ? 13 : 14, (char)0x87, old, sizeof old);     /* (V110G3D, measured: 3.1415926535898: 15 places) */
         m2_insert_string(&c, old);
         first = -2;
@@ -2288,9 +2304,9 @@ static bool pick_center(char const *what, double *px, double *py)
         }
         draw_pointer(col, row);
         char t[48], a[24];
-        ev_num_text(x, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
+        gt_num_text(x, a, sizeof a); snprintf(t, sizeof t, "X=%s", a);
         gt_readout(0, at_bottom(198), OS_BLACK, t);
-        ev_num_text(y, 10, (char)0x87, a, sizeof a); snprintf(t, sizeof t, "Y=%s", a);
+        gt_num_text(y, a, sizeof a); snprintf(t, sizeof t, "Y=%s", a);
         gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
         int w = os_text_width(OSF_MENU, what);
         gt_readout(at_right(379) - w, at_bottom(174), OS_BLACK, what);
@@ -2887,8 +2903,8 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
         draw_pointer(col, cy);      /* over the label's first column */
     }
     exact_row(what, gs_xs, gs_ys, at_bottom(180), at_bottom(174), at_bottom(156));
-    ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
-    ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
+    gt_num_text(x, xs, sizeof xs);
+    gt_num_text(y, ys, sizeof ys);
     snprintf(t, sizeof t, "X=%s", xs);
     gt_readout(0, at_bottom(198), OS_BLACK, t);
     snprintf(t, sizeof t, "Y=%s", ys);
@@ -3012,9 +3028,9 @@ static void integral_screen(void)
     if(ig.stage) {
         /* (measured: a is the smaller, whichever was picked first, and ∫dx goes from a to b) */
         double lo = ig.a < ig.x ? ig.a : ig.x, hi = ig.a < ig.x ? ig.x : ig.a;
-        ev_num_text(lo, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "a=%s", v);
+        gt_num_text(lo, v, sizeof v); snprintf(t, sizeof t, "a=%s", v);
         gt_readout(0, at_bottom(174), OS_BLACK, t);
-        ev_num_text(hi, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "b=%s", v);
+        gt_num_text(hi, v, sizeof v); snprintf(t, sizeof t, "b=%s", v);
         gt_readout(at_mid_x(192), at_bottom(174), OS_BLACK, t);
         bool oi = true, rad = false;
         /* V1GRAPH: not worked out under the entry box (it hides it; typing the upper bound was 6 ms over the OS) */
@@ -3023,10 +3039,10 @@ static void integral_screen(void)
         integral_text(0, at_bottom(198), t);
     }
     else {
-        ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
+        gt_num_text(ig.x, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
         gt_readout(0, at_bottom(198), OS_BLACK, t);
     }
-    if(ok) ev_num_text(y, 10, (char)0x87, v, sizeof v);
+    if(ok) gt_num_text(y, v, sizeof v);
     snprintf(t, sizeof t, "Y=%s", ok ? v : "ERROR");      /* V110AUDITGRAPH (measured: ln x at 0) */
     gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
     integral_text(at_right(379) - integral_width(INTDX), at_bottom(174), INTDX);
@@ -3134,7 +3150,7 @@ static void integral_of(int fi, int fb, double lo, double hi, double size)
             char v[24];
             int len = snprintf(t, sizeof t, "Crosses at x=");
             for(int j = 0; j < ncross; j++) {
-                ev_num_text(cx_[j], 10, (char)0x87, v, sizeof v);
+                gt_num_text(cx_[j], v, sizeof v);
                 int was = len;
                 len += snprintf(t + len, sizeof t - len, "%s%s", j ? ", " : "", v);
                 if(os_text_width(OSF_MENU, t) > 360 && j) { snprintf(t + was, sizeof t - was, ", ..."); break; }   /* what fits */
@@ -3261,9 +3277,9 @@ static void bound_screen(void)
     if(mask & 1) { fn_label_at(iv.fa, ly); ly += 19; }
     if(mask & 2) fn_label_at(iv.fb, ly);
     char t[48], v[24];
-    ev_num_text(x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
+    gt_num_text(x, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
     gt_readout(0, at_bottom(198), OS_BLACK, t);
-    ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
+    gt_num_text(y, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
     gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
     /* the bound's line goes over the readouts, under the pointer */
     for(int s = 0; s <= (iv.stage != 0); s++)       /* (V110AUDITGRAPH, measured: the lower bound's solid one, and the dashed one goes on) */
