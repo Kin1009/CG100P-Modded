@@ -586,7 +586,7 @@ static form_t const sforms[XS_N] = {
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" } } },
     [XS_MODEL] = { "Exponential Model", "Exponential Model", 13, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
-        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept" },
+        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Points on the log graph" },
         { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
         { "x" S1 "=", F_NUM, D_NONE, 1, "Two points (x, y) on the model", "(Two points)" },
         { "y" S1 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
@@ -846,7 +846,7 @@ static form_t const eforms[] = {
         { "From=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" } } },
     [XS_PROOF] = { "Proof", "Proof", 4, (field_t const[]){
-        { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|" ROOTS "2 is irrational|Infinitely many primes|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another" },
+        { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|" ROOTS "2 is irrational|Infinitely many primes|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another|Two curves meet at x=" },
         { "Bracket 1=", F_EXPR, D_NONE, 1, "(3x+2Y)(2x-5Y)=28: its brackets\nand its number", "(not for this one)" },
         { "Bracket 2=", F_EXPR, D_NONE, 1, NULL, "(not for this one)" },
         { "Number=", F_NUM, D_NONE, 1, NULL, "(not for this one)" } } },
@@ -993,6 +993,7 @@ static int choice_count(field_t const *f)
 {
     int n = 1;
     for(char const *s = f->tag; *s; s++) n += *s == '|';
+    if(f == &sforms[XS_MODEL].f[1] && !board()->edx) n--;      /* EDXALG: its last, points of the logs' graph: Edexcel */
     return n;
 }
 

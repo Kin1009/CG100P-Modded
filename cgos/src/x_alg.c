@@ -1021,7 +1021,8 @@ static bool t_recur(char const (*a)[200], uint8_t const *ch)
         char t[40];
         snprintf(t, sizeof t, "%s" R0 " = " R1, l);
         if(!g || i <= m) {
-            if(number(u[i - 1])) { snprintf(t, sizeof t, "%s" R0, l); W("", t, u[i]); }      /* (k6-5 reads as k6) */
+            if(K < 0) W("", t, cas_subst_raw(fn, U, u[i - 1]), u[i]);
+            else if(number(u[i - 1])) { snprintf(t, sizeof t, "%s" R0, l); W("", t, u[i]); }      /* (k6-5 reads as k6) */
             else W("", t, cas_subst_raw(fn, U, u[i - 1]), u[i]);
         }
         S = cas_expand(c_add(S, u[i]));
@@ -1171,7 +1172,7 @@ static bool t_logs(char const (*a)[200])
 
 //--- Proofs -------------------------------------------------------------------------------------------------------------
 
-enum { P_PQ, P_N2, P_ROOT2, P_PRIMES, P_AP, P_GP, P_PAIRS, P_INEQ };
+enum { P_PQ, P_N2, P_ROOT2, P_PRIMES, P_AP, P_GP, P_PAIRS, P_INEQ, P_MEET };
 static void sayl(char const *const *l) { for(; *l; l++) cas_work_text("", *l, NULL, 0); }
 static bool t_proof(char const (*a)[200], uint8_t const *ch)
 {
@@ -1207,6 +1208,26 @@ static bool t_proof(char const (*a)[200], uint8_t const *ch)
         int ok = cas_showthat(l, r, S_X, &w);
         if(ok < 1) return no("Can't get from one to the other", 2);
         O->say(ok == 3 ? cas_shown_if : "Shown");
+        return true;
+    }
+    if(k == P_MEET) {
+        /* both curves' y at that x, the same (9MA0/01 Jun22 Q11a) */
+        if(!a[1][0] || !a[2][0] || !a[3][0]) return no("Fill in both curves and x", !a[1][0] ? 1 : !a[2][0] ? 2 : 3);
+        cx f = rd(a[1], 1), g = f ? rd(a[2], 2) : 0, x = g ? rd(a[3], 3) : 0;
+        if(!f || !g || !x) return false;
+        if(is_eq(f)) f = c_arg(f, 1);
+        if(is_eq(g)) g = c_arg(g, 1);
+        int v = S_X;
+        if(!number(x)) return no("x: a number", 3);
+        if(only_letter(f, &v, 1) != -1 || only_letter(g, &v, 1) != -1) return no("Curves: y= in x only", only_letter(f, &v, 1) != -1 ? 1 : 2);
+        cx p = cas_simplify(cas_subst(f, v, x)), q = cas_simplify(cas_subst(g, v, x));
+        if(cas_error || !number(p) || !number(q)) return no("A curve has no value there", 3);
+        O->head("Put x into each curve");
+        W("Curve 1:", "y = " R0 " = " R1, cas_subst_raw(f, v, x), p);
+        W("Curve 2:", "y = " R0 " = " R1, cas_subst_raw(g, v, x), q);
+        if(fabs(val(p) - val(q)) > 1e-9 * (1 + fabs(val(p)))) { T("Different y values: they do not meet there"); O->say("They do not meet there"); return true; }
+        W("", "The same y at x = " R0 ", so the curves meet at (" R0 ", " R1 ")", x, p);
+        O->ans("They meet at ", c_list((cx[]){ x, p }, 2));
         return true;
     }
     /* (3x+2y)(2x-5y)=28 has no positive whole-number solutions (9MA0/01 Jun24 Q15ii): every pair of factors */
@@ -1260,6 +1281,7 @@ static bool t_proof(char const (*a)[200], uint8_t const *ch)
 char const *xa_field_name(int t, int i, uint8_t const *ch)
 {
     if(t == XA_PROOF && i >= 1 && i <= 3 && ch[0] == P_INEQ) return i == 1 ? "Given: " : i == 2 ? "Show: " : NULL;
+    if(t == XA_PROOF && i >= 1 && i <= 3 && ch[0] == P_MEET) return i == 1 ? "Curve 1 y=" : i == 2 ? "Curve 2 y=" : "x=";
     return NULL;
 }
 bool xa_solve(int t, char const (*a)[200], uint8_t const *ch, xa_out_t const *o, char const **w, int *field)

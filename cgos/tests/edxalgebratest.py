@@ -91,7 +91,7 @@ def every(ks, board=1):
     r = run(ks + ['DOWN'] * 16, board)
     a = ' | '.join(t for f in r['frames'][len(ks):] for t in f)
     return a, '\n'.join(run(ks + ['TOOLS', 'EXE'], board)['work'])
-IMG, FUN, FIT, CRO, TER, REC, LOG, PRO = 'image of a point', 'functions f and', 'find its constants', 'crossings', 'sequence terms', 'recurrence', 'logs in terms', 'proof'
+IMG, FUN, FIT, CRO, TER, REC, LOG, PRO = 'image of a point', 'functions f and', 'find its constants', 'crossings', 'sequence terms', 'next term', 'logs in terms', 'proof'
 Qs = [  # (question, keys, the answers the scheme wants, its method in the Working)
     ('Jun22 P1 Q1a', form(IMG, '(-2,-5)', 'F(x-2)'), ['(0,-5)'], []),
     ('Jun22 P1 Q1b', form(IMG, '(-2,-5)', 'abs{F(x)}'), ['(-2,5)'], []),
@@ -137,6 +137,12 @@ Qs = [  # (question, keys, the answers the scheme wants, its method in the Worki
     ('Jun22 P1 Q7ii', form(PRO, 7, '(x+Y)²<9x²+Y²', 'Y>4x', None), ['Shown if x<0'], []),
     ('pq even', form(PRO, 0, None, None, None), [], ['p=2m+1', 'a contradiction']),
     ('Jun23 P2 geometric sum', form(PRO, 5, None, None, None), [], ['S(1-r) = a(1-r']),
+    ('Jun22 P1 Q11a', form(PRO, 8, '2x^{3}+10', '42x-15x²-7', 'frac{1}{2}'), ['((1)÷(2),(41)÷(4))'], ['10+2×((1)÷(2))³=(41)÷(4)', 'the curves meet']),
+    ('y=x² and y=x+3 at x=2: no', form(PRO, 8, 'x²', 'x+3', '2'), ['do not meet'], []),
+    ('Jun23 P2 Q2a', form(REC, '35', 'U+7cos(frac{Npi}{2})-5*(-1)^{N}', 0, None, 0), ['40'], ['u₂=35+7cos']),
+    ('Jun23 P1 Q11b', form('exponential model', 1, 2, 1, '0', '3', '10', '2.79', None, None, '24', None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
+    ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 2, 0, '0', '2', '5', '4', None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
+    ('Jun23 P1 Q10a', form('centre radius', 'x²+Y²+6Kx-2KY+7=0', None, None, None, None, None, None, 0), ['(-3k,k)', '√(10k²-7)'], []),
     ]
 Qs = [q for q in Qs if ONLY.lower() in q[0].lower()]
 for (n, k, ans, wk), (a, w) in zip(Qs, par(lambda q: every(q[1]), Qs)):
