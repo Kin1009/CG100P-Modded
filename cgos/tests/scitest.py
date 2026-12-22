@@ -56,7 +56,7 @@ forms = sciplay.load()
 jobs = []
 for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sci_*_cases.py'))):
     m = importlib.import_module(os.path.basename(f)[:-3])
-    jobs += [(m.SUBJECT, c) for c in m.CASES if not c[3].get('skip')]
+    jobs += [(m.SUBJECT, c) for c in m.CASES]
 if only: jobs = [j for j in jobs if only[0] in j[1][0] or only[0] in j[1][3].get('paper', '')]
 with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
     for r in ex.map(one, jobs):
