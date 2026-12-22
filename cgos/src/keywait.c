@@ -357,6 +357,7 @@ int os_key_filter(int k)
 {
     key_del_repeats = key_accel = os_extras;        /* KEYS1: held DEL repeats with CG100+'s extras (lib/keys.c) */
     if(k < 0) return k;
+    popup_closing = 0;
     activity();
     keypad_mod_used(false);
     if(k == K_HOME && (os_cur_app >= 0 || home_nest)) home_due = 1;      /* V110DAILY */

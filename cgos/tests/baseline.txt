@@ -46,7 +46,7 @@ perf2test 48 48
 as2test 43 43
 wk1test 39 39
 inp1test 95 95
-bat1test 109 109
+bat1test 110 110
 rigtest 27 27
 inp2test 81 81
 ex1test 57 57
@@ -148,8 +148,9 @@ v1dynatest 422 429
 v110polishtest 1334 1334
 v110mythemetest 157 157
 v110edexceltest 149 149
-v1fintest 2155 2168
+v1fintest 2156 2168
 v110colourtest 35 35
 v110audituitest 59 59
 v110maths1test 118 118
 v101pythontest 1719 1719
+v110auditmathstest 61 61

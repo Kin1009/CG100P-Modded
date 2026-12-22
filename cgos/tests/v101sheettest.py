@@ -37,7 +37,8 @@ def sim_keys(x):
         # a cell's line first and drop it, so the History row has its chevron
         return ['FRAC', 'CATALOG', '3', '1', 'AC', 'BACK'] + k[1:]
     if wf == 'survey2':
-        return X3 + WF1 + ['HOME'] + x['keys']
+        # (an app in between: straight back in, the OS keeps the cell the last visit left; these frames open on A1)
+        return X3 + WF1 + ['HOME', '1', 'HOME'] + x['keys']
     return x['keys']
 
 def q(im):
