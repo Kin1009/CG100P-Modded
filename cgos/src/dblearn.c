@@ -377,10 +377,11 @@ static int row(int y, int n, char const *const *s, int const *x, uint16_t const 
     }
     /* a value too wide for the column after it (a decimal): that column goes under it */
     int under = 0;
-    if(n == 3 && !mid && l[1].e && l[2].e && x[1] + wv_line_w(&l[1]) + 6 > x[2]) under = l[2].up + l[2].down + 1;
+    if(n == 3 && !mid && l[1].e && l[2].e && x[1] + wv_line_w(&l[1]) + 12 > x[2]) under = l[2].up + l[2].down + 1;
     for(int i = 0; i < n; i++) {
         if(l[i].e) {
-            if(i == 2 && under) wv_draw_at(&l[i], x[1], y + U + D + 1, fg[i], 23, FR_H);
+            int xu = FR_W - 8 - wv_line_w(&l[i]);       /* (its place under the value, or further left to fit) */
+            if(i == 2 && under) wv_draw_at(&l[i], xu < x[1] ? xu : x[1], y + U + D + 1, fg[i], 23, FR_H);
             else wv_draw_at(&l[i], x[i] - (mid ? wv_line_w(&l[i]) / 2 : 0), y + U - l[i].up, fg[i], 23, FR_H);
         }
         m2_free(e[i]);
@@ -480,6 +481,7 @@ static bool circle_run(void)
         int k = key_wait();
         if(k == K_HOME) return true;
         if(k == K_BACK) return false;
+        if(k == K_SHIFT) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }     /* (SHIFT 7: pi) */
         if(k == K_RIGHT || k == K_LEFT) {       /* the next angle of 30 or 45 degrees round */
             int d = k == K_RIGHT ? 1 : -1, n = (int)(d > 0 ? floor(deg + 1e-9) : ceil(deg - 1e-9));
             do n += d; while(special(n) < 0);
@@ -497,6 +499,7 @@ static bool circle_run(void)
             }
             key_wait_release();
         }
+        keypad_mod_clear();
     }
 }
 

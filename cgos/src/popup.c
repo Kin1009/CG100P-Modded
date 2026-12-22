@@ -622,9 +622,9 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
 int popup_closing;                      /* the key of the menu being left whole; the next key ends it (os_key_filter) */
 static int menu_key(char const *title)
 {
-    static struct { char const *t; int k; } const m[4] = { { "Tools", K_TOOLS }, { "Settings", K_SETTINGS },
-        { "Catalog", K_CATALOG }, { "Variable", K_VARIABLE } };
-    for(int i = 0; i < 4; i++) if(!strncmp(title, m[i].t, strlen(m[i].t))) return m[i].k;
+    static struct { char const *t; int k; } const m[5] = { { "Tools", K_TOOLS }, { "Settings", K_SETTINGS },
+        { "Catalog", K_CATALOG }, { "Variable", K_VARIABLE }, { "Mode", K_TOOLS } };     /* (Financial's, from its title too) */
+    for(int i = 0; i < 5; i++) if(!strncmp(title, m[i].t, strlen(m[i].t))) return m[i].k;
     return 0;
 }
 

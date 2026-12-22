@@ -63,7 +63,7 @@ extern char working_title[48];
 #define GA "\xe6\x42"
 #define DE "\xe6\x43"
 
-enum { F_EQ, F_EXPR, F_NUM, F_ANGLE, F_WHOLE,
+enum { F_EQ, F_EXPR, F_TEXPR /* in t: the x,THETA,T key types T, as in Graph&Table's parametric rows */, F_NUM, F_ANGLE, F_WHOLE,
        F_HEAD,                  /* HOMES2: a heading over the rows after it (a point, a vector): not a field */
        F_GIVEN,                 /* HOMES2: what was typed elsewhere (the Polynomial editor's f(x)): shown, not edited */
        F_CHOICE };              /* HOMES3: one of the options in tag ('|' between them), picked from a list */
@@ -115,8 +115,8 @@ enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
 #define LIMITS { "Limits (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL }, \
     { "From=", F_NUM, D_NONE, 1, "From, To: the limits, in x\n(both empty: no limits, +c)", NULL }, \
     { "To=", F_NUM, D_NONE, 1, NULL, NULL }
-#define PXY { "x=", F_EXPR, D_NONE, 0, "x, y: in T, as on the\nFunction tab", NULL }, \
-    { "y=", F_EXPR, D_NONE, 0, NULL, NULL }
+#define PXY { "x=", F_TEXPR, D_NONE, 0, "x, y: in T, as on the\nFunction tab", NULL }, \
+    { "y=", F_TEXPR, D_NONE, 0, NULL, NULL }
 #define FX { "f(x)=", F_GIVEN, D_NONE, 0, "f(x): the polynomial typed in\nthe Polynomial editor", NULL }
 
 #pragma GCC diagnostic push   /* V110SLIDER: rows leave tag out (NULL), as they did in f[MAXF] */
@@ -541,14 +541,14 @@ static form_t const sforms[XS_N] = {
         { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" } } },
     [XS_PARAM] = { "Parametric Curve", "Parametric Curve", 4, (field_t const[]){
-        { "x=", F_EXPR, D_NONE, 0, "x, y: in terms of t (ALPHA T),\ne.g. x=t" SQ ", y=2t", NULL },
-        { "y=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "x=", F_TEXPR, D_NONE, 0, "x, y: in terms of t (x," THETA ",T key),\ne.g. x=t" SQ ", y=2t", NULL },
+        { "y=", F_TEXPR, D_NONE, 0, NULL, NULL },
         { "At t=", F_NUM, D_NONE, 1, "At t: the point's t, for its\ntangent and normal (empty: none)", "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dt=0", "Find them|Not asked" } } },
     [XS_RFORM] = { "R sin(x+" AL "), Max and Min", "R Form, Max, Min", 4, (field_t const[]){
         { "Expression=", F_EXPR, D_NONE, 0, "Expression: a sin x+b cos x,\ne.g. 2sin x+5cos x", NULL },
         { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question asks", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" },
-        { "Max, min of=", F_EXPR, D_NONE, 1, "Max, min of: made from it,\ne.g. 14.2-(2sin x+5cos x)\n(empty: the expression)", "(empty: the expression)" },
+        { "Max, min of=", F_EXPR, D_NONE, 1, "Max, min of: made from it,\ne.g. 14.2-(2sin x+5cos x)\n(empty: the expression)", "(empty: same)" },
         ACCROW } },
     [XS_TRIANGLE] = { "Triangle: Sine, Cosine Rule", "Triangle", 8, (field_t const[]){
         { "a=", F_NUM, D_NONE, 1, "Fill in the three given; the\nrest are found. a: the side\nopposite angle A", "" },
@@ -609,11 +609,11 @@ static form_t const sforms[XS_N] = {
         { "n=", F_WHOLE, D_NONE, 1, "n: the sample size (empty: the\ncritical value is given)", "(empty: none)" },
         { "H1: " RHO, F_CHOICE, D_NONE, 0, "H1: <0 negative, >0 positive,\n\x11" "0 any correlation", "<0|>0|\x11" "0" },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
-        { "Critical value=", F_NUM, D_NONE, 1, "Critical value: as the question\ngives it (empty: from n)", "(empty: from n)" } } },
+        { "Critical value=", F_NUM, D_NONE, 1, "Critical value: as the question\ngives it (empty: from n)", "(from n)" } } },
     [XS_VARACC] = { "Variable Acceleration", "Variable Acceleration", 10, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: what the question gives\nin terms of t", "s (displacement)|v (velocity)|a (acceleration)" },
-        { "s=", F_EXPR, D_NONE, 0, "In terms of t (ALPHA T); with\ni, j vectors, the i part", NULL },
-        { "j part=", F_EXPR, D_NONE, 1, "j part: with i, j vectors\n(empty: in a straight line)", "(empty: in a line)" },
+        { "s=", F_TEXPR, D_NONE, 0, "In terms of t (x," THETA ",T key); with\ni, j vectors, the i part", NULL },
+        { "j part=", F_TEXPR, D_NONE, 1, "j part: with i, j vectors\n(empty: in a straight line)", "(empty: in a line)" },
         { "Start t=", F_NUM, D_NONE, 1, "Start: the values given at a\ntime (empty: t=0)", "(empty: 0)" },
         { "Start v=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "Start v, j=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
@@ -1020,7 +1020,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) eq_bar(0, y - (rh - 24) / 2, list_end(row_y(nf + 1) > WINDOW), y - (rh - 24) / 2 + rh - 1, OS_BLACK);     /* V101FIX */
         int x = put_label(18, y, fname(f), fg);
-        if(f->kind == F_EQ || f->kind == F_EXPR) x += 6;
+        if(f->kind <= F_TEXPR) x += 6;
         if(edit && i == line) { edit_x = x; edit_y = y; edit_top = y - (rh - 24) / 2; edit_rh = rh; continue; }
         if(f->kind == F_CHOICE) {
             char t[40];
@@ -1160,6 +1160,12 @@ static expr_t const *typing_e;
 static cursor_t const *typing_c;
 static void draw_typing(void) { draw_setup_with(typing_e, typing_c); }
 
+static void type_in(field_t const *f, cursor_t *c, int k)
+{
+    if(f && f->kind == F_TEXPR && k == K_XTT && !keypad_mod()) m2_insert_string(c, "T");
+    else field_type(c, k, draw_typing);
+}
+
 /* Type on the lit line; first: the key pressed, or -1 to edit what is there (UX8: the value
    shown, a default too, with the cursor at the end). An empty line empties the field.
    Keys: field_type (catalog.h), the one field editor. True: HOME */
@@ -1178,7 +1184,7 @@ static bool enter(int first)
     typing_c = &c;
     field_printed = true;               /* NOV0FIX1: printed notation (printed.c) */
     if(first >= 0) {
-        field_type(&c, first, draw_typing);
+        type_in(f, &c, first);
         if(field_popup_key(first) && m2_empty(e)) { m2_free(e); field_printed = false; return false; }   /* nothing picked */
     }
     bool home = false;
@@ -1202,7 +1208,7 @@ static bool enter(int first)
         if(k == K_HOME) home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        field_type(&c, k, draw_typing);
+        type_in(f, &c, k);
     }
     field_printed = false;
     m2_free(e);

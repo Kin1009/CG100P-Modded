@@ -1750,6 +1750,16 @@ static cx tidy_exp(cx e)
     return cas_error ? e : r;
 }
 
+/* the stationary points could not be found: an error on their own, but the tangent at a point asked for too stays */
+static bool stat_cant(bool point, char const *why)
+{
+    cas_work_reset();
+    cas_error = 0;
+    if(!point) return fail("Math ERROR", why, -1);
+    answer_text(why);
+    return true;
+}
+
 /* Implicit curve: dy/dx by differentiating each term; the tangent and normal at a point; stationary points
    (dy/dx = 0: its top = 0, put into the curve) (AQA 7357/2 Jun18 Q6: (x+y-2)²=e^y-1, the point (2, 0)) */
 static bool t_implicit(A, uint8_t const *ch)
@@ -1795,7 +1805,7 @@ static bool t_implicit(A, uint8_t const *ch)
     if(ch[3] == 1) return true;                    /* Stationary points: Not asked */
     /* dy/dx = 0 where its top is 0 (and its bottom is not) */
     cx top = cas_top(D);
-    if(!top || cas_error) return fail("Math ERROR", "No stationary points found here", -1);
+    if(!top || cas_error) return stat_cant(a[1][0], "Can't find the stationary points here");
     head("Stationary points: dy/dx=0");
     cas_work_text("dy/dx = 0 where the top is 0:", "\x06" "0 = 0", (cx[]){ top }, 1);
     int vs[2] = { 24, S_X };
@@ -1833,7 +1843,15 @@ static bool t_implicit(A, uint8_t const *ch)
         }
     }
     if(cas_error) return fail("Math ERROR", NULL, -1);
-    if(!np) { cas_work_reset(); return fail("Math ERROR", "Can't find the stationary points here", -1); }
+    if(!np) {
+        /* the CAS's own way says whether there are none (x^2-3xy+y^2=1), or it can't tell */
+        cas_work_reset();
+        cx none = cas_statpts_implicit(E, S_X, 24);
+        if(cas_error || !none || c_type(none) != C_LIST || c_n(none)) return stat_cant(a[1][0], "Can't find the stationary points here");
+        take();
+        answer_text(plab("Stationary: none"));
+        return true;
+    }
     take();
     for(int i = 0; i < np; i++) S->value(i ? "" : lab("Point "), c_list((cx[]){ px[i], py[i] }, 2));
     for(int i = 0; i < np; i++) carry("point", c_list((cx[]){ px[i], py[i] }, 2));
@@ -1889,7 +1907,7 @@ static bool t_param(A, uint8_t const *ch)
     head("Stationary points: dy/dt=0");
     cas_work_text("", "dy/dt = \x06" "0 = 0", (cx[]){ dY }, 1);
     cx r = cas_solve(c_rel(R_EQ, dY, c_int(0)), v);
-    if(!r || cas_error) { cas_work_reset(); cas_error = 0; return fail("Math ERROR", c_free_of(dY, v) ? "dy/dt is never 0: no stationary points" : "Can't solve dy/dt=0 here", -1); }
+    if(!r || cas_error) return stat_cant(a[2][0], c_free_of(dY, v) ? "dy/dt is never 0: no stationary points" : "Can't solve dy/dt=0 here");
     int nr = c_type(r) == C_LIST ? c_n(r) : 1, np = 0;
     cx pts[8];
     for(int j = 0; j < nr && np < 8; j++) {
@@ -1910,12 +1928,12 @@ static bool t_param(A, uint8_t const *ch)
         double prev = NAN;
         for(int i = 0; i <= 400; i++) {
             double tv = -20 + 0.1 * i, d = ev_at(dY, v, tv, -1, 0);
-            if(isfinite(d) && (fabs(d) < 1e-12 || (isfinite(prev) && (d > 0) != (prev > 0)))) { cas_work_reset(); return fail("Math ERROR", "Can't solve dy/dt=0 here", -1); }
+            if(isfinite(d) && (fabs(d) < 1e-12 || (isfinite(prev) && (d > 0) != (prev > 0)))) return stat_cant(a[2][0], "Can't solve dy/dt=0 here");
             if(isfinite(d)) prev = d;
         }
         cas_work("dy/dt is never 0: no stationary points", 0);
         take();
-        answer_text(plab("No stationary points"));
+        answer_text(plab("Stationary: none"));
         return true;
     }
     take();
