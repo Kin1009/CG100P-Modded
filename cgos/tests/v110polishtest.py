@@ -223,6 +223,10 @@ for t, s, A, P in par(popjob, [(t, s) for t in THEMES for s in POPS]):
     cin, cfr = corner & wht & par2, corner & blk & ~par2 & (a[y0:y1 + 1, x0:x1 + 1] > 200).all(2)
     side = ((xx < 3) | (xx > w - 4)) & ~corner & (yy > 8) & (yy < h - 9)
     line = side & blk & (np.minimum(xx, w - 1 - xx) < 2)
+    # the panel's last 2 columns and rows are Casio's shadow: black (or the theme's near-black) on a dark page, else the frame's colour (theme_popup_shadow)
+    shadow = ((xx > w - 3) | (yy > h - 3)) & blk
+    sh = {tuple(c) for c in T[line & shadow].tolist()}
+    line, cfr = line & ~shadow, cfr & ~shadow
     inside = np.zeros((h, w), bool)
     inside[8:h - 8, 4:w - 4] = True
     cols = {tuple(c) for c in T[line].tolist()}
@@ -230,9 +234,9 @@ for t, s, A, P in par(popjob, [(t, s) for t in THEMES for s in POPS]):
     fr = np.array(sorted(cols)[0]) if cols else np.zeros(3, int)
     pg = np.array(sorted(page)[0]) if page else fr
     check('popup: %s / %s: the panel\'s frame is one colour, its inside the page, its corners only the two' % (t, s),
-          len(cols) == 1 and len(page) <= 1 and (np.abs(pg - rgb(p['bg'])).max() <= 8 or not page)
-          and np.abs(T[cin] - pg).max(initial=0) <= 10 and np.abs(T[cfr] - fr).max(initial=0) <= 10 and (cfr.sum() > 8 or s.startswith('Periodic')),
-          (sorted(cols)[:4], sorted(page)[:4], T[cin][np.abs(T[cin] - pg).max(1) > 10][:3].tolist(), T[cfr][np.abs(T[cfr] - fr).max(1) > 10][:3].tolist()))
+          len(cols) == 1 and (sh == cols or len(sh) == 1 and max(max(sh)) <= 40) and len(page) <= 1 and (np.abs(pg - rgb(p['bg'])).max() <= 8 or not page)
+          and np.abs(T[cin] - pg).max(initial=0) <= 10 and np.abs(T[cfr] - fr).max(initial=0) <= 10 and (cfr.sum() > 4 or s.startswith('Periodic')),
+          (sorted(cols)[:4], sorted(sh)[:4], int(cfr.sum()), sorted(page)[:4], T[cin][np.abs(T[cin] - pg).max(1) > 10][:3].tolist(), T[cfr][np.abs(T[cfr] - fr).max(1) > 10][:3].tolist()))
     # the lit row: Light's black rows inside the panel
     rows = [y for y in range(8, h - 8) if blk[y, 4:w - 14].mean() > .5]
     sel, ink = rgb(p['sel']), rgb(p['sel_ink'])
