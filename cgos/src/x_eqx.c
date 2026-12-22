@@ -411,6 +411,8 @@ static form_t const forms[X_COUNT] = {
 #define DIV "\xb9"
 #define S3 "\xe5\xd3"
 #define CUBE "\xe5\xc3"
+#define INVS "\xe5\xca"
+#define ROOTS "\x86"
 static form_t const sforms[XS_N] = {
     [XS_STAT] = { "Stationary Points", "Stationary Points", 1, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" "\xe5\xc3" "-3x" SQ "-9x+5", NULL } } },
@@ -794,6 +796,60 @@ static form_t const eforms[] = {
         PT("and through", "Q", NULL, "(empty: 0)"),
         PT("C", "C", "C: the other end of CD", "(empty: 0)"),
         PT("CD is parallel to", "v", "The vector CD is parallel to", "(empty: 0)") } },
+    /* EDXALG: x_alg.c */
+    [XS_IMAGE] = { "Image of a Point", "Image of a Point", 2, (field_t const[]){
+        { "Point=", F_EXPR, D_NONE, 0, "Point: on y=f(x), as (x,y)", NULL },
+        { "New curve y=", F_EXPR, D_NONE, 0, "New curve: with F for f, e.g.\n3F(x-2)+2 or Abs(F(x))", NULL } } },
+    [XS_FUNC] = { "Functions f and g", "Functions f and g", 6, (field_t const[]){
+        { "Find:", F_CHOICE, D_NONE, 0, "Find: what this part asks", "f(value)|fg(value)|fg(x)|Range of f|f" INVS "(x)|f" INVS "(value)|Range of f" INVS "|Range of fg|Range of fg" INVS },
+        { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "f's domain:", F_EXPR, D_NONE, 1, "Domain: as printed, e.g. x>2\nor 0<x<4", "(empty: all x)" },
+        { "g(x)=", F_EXPR, D_NONE, 1, "g: the function done first in fg", "(only with g)" },
+        { "g's domain:", F_EXPR, D_NONE, 1, NULL, "(empty: all x)" },
+        { "Value=", F_NUM, D_NONE, 1, "Value: put into f, fg or f" INVS, "(only for a value)" } } },
+    [XS_FIT] = { "Model: Find Its Constants", "Find the Constants", 10, (field_t const[]){
+        { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question gives it,\nor y=ax" SQ "+bx+c, y=ax" CUBE "+bx" SQ "+cx+d", "Its equation|Quadratic|Cubic" },
+        { "Equation:", F_EXPR, D_NONE, 1, "Equation: as printed, its letters\nin capitals, e.g. H" SQ "=AT+B", "(for Its equation)" },
+        { "Point 1=", F_EXPR, D_NONE, 1, "Points: (2,2.6) or T=2,H=2.6", "(empty: none)" },
+        { "Point 2=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "Point 3=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "Turns at=", F_EXPR, D_NONE, 1, "Turns at: a maximum or minimum,\n(6,0), or its x alone, x=9", "(empty: none)" },
+        { "and at=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "Then find at=", F_EXPR, D_NONE, 1, "Then find at: x (or T) to use the\nmodel for", "(empty: no)" },
+        { "Real value=", F_NUM, D_NONE, 1, "Real value: to judge the model", "(empty: none)" },
+        ACCROW } },
+    [XS_CROSS] = { "Range of k: Crossings", "Range of k", 5, (field_t const[]){
+        { "Equation 1:", F_EXPR, D_NONE, 0, "Equations: of the two curves (or\none equation to have roots),\nthe unknown letter as K", NULL },
+        { "Equation 2:", F_EXPR, D_NONE, 1, NULL, "(empty: roots of 1)" },
+        { "They meet:", F_CHOICE, D_NONE, 0, "They meet: two points or roots,\none (a tangent), none ...", "Twice|Once|Never|At least once" },
+        { "x from=", F_NUM, D_NONE, 1, "x from, to: the curve's ends", "(empty: no end)" },
+        { "x to=", F_NUM, D_NONE, 1, NULL, "(empty: no end)" } } },
+    [XS_TERMS] = { "Sequence: Terms in k", "Terms in k", 6, (field_t const[]){
+        { "Type:", F_CHOICE, D_NONE, 0, "Type: as the question says", "Geometric|Arithmetic" },
+        { "1st term=", F_EXPR, D_NONE, 0, "Three terms one after another,\nwith their letter (K, " THETA " or x)", NULL },
+        { "2nd term=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "3rd term=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Letter's value=", F_NUM, D_NONE, 1, "Letter's value: when the question\ngives or picks one", "(empty: every one)" },
+        { "Add n terms: n=", F_EXPR, D_NONE, 1, "n: for the sum of n terms", "(empty: no sum)" } } },
+    [XS_RECUR] = { "Recurrence: Find k", "Recurrence", 5, (field_t const[]){
+        { "u" S1 "=", F_EXPR, D_NONE, 0, "u1: the first term", NULL },
+        { "Next term=", F_EXPR, D_NONE, 0, "Next term: from the term U before\nit (U is ALPHA 1), e.g. KU-5", NULL },
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: the term, or the sum from\nu1, that the question tells", "u" S2 "|u" S3 "|u\xe5\xd4|Sum of 2 terms|Sum of 3 terms|Sum of 4 terms" },
+        { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: just the terms)" },
+        { "The letter is:", F_CHOICE, D_NONE, 0, "The letter is: if the question\nsays positive or negative", "Any number|Positive|Negative" } } },
+    [XS_LOGS] = { "Logs in Terms of a and b", "Logs in a and b", 7, (field_t const[]){
+        { "Base=", F_EXPR, D_NONE, 0, "Base: of the logs, 2, 3, 10 or e", NULL },
+        { "a=log of", F_EXPR, D_NONE, 0, "a=log of: what is inside the log\ncalled a (or the known integral's)", NULL },
+        { "b=log of", F_EXPR, D_NONE, 1, NULL, "(empty: no b)" },
+        { "Find log of", F_EXPR, D_NONE, 0, "Find log of: what is inside the\nlog to be written with a and b", NULL },
+        { "Integral of a=", F_EXPR, D_NONE, 1, "Integral of a: its given value,\nand its limits", "(empty: not asked)" },
+        { "From=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" },
+        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" } } },
+    [XS_PROOF] = { "Proof", "Proof", 4, (field_t const[]){
+        { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|" ROOTS "2 is irrational|Infinitely many primes|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another" },
+        { "Bracket 1=", F_EXPR, D_NONE, 1, "(3x+2Y)(2x-5Y)=28: its brackets\nand its number", "(not for this one)" },
+        { "Bracket 2=", F_EXPR, D_NONE, 1, NULL, "(not for this one)" },
+        { "Number=", F_NUM, D_NONE, 1, NULL, "(not for this one)" } } },
 };
 /* Edexcel: more rows under a type's own (their numbers stay: x_solve.c reads them by place), or a row that may be empty */
 static field_t const more_cond[] = {
