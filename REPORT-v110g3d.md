@@ -1,6 +1,6 @@
 # REPORT v110g3d: 3D Graph (HOME badge 9) for CG100+ 2.0.0
 
-Branch v110g3d (worktree ~/dev/cg100-addins-v110g3d), with main merged up to @MAIN@. No other repo was touched, so there are no v110g3d
+Branch v110g3d (worktree ~/dev/cg100-addins-v110g3d), with main merged up to bf74896e (v110edexcel). No other repo was touched, so there are no v110g3d
 branches elsewhere. Nothing was flashed, copied to a calculator, pushed or published; the emulator (cgemu) was only run.
 Inbox: one note (22 Dec 00:56, faster builds: commit and merge main). Done.
 
@@ -41,10 +41,10 @@ shots/v110g3d/vs_os.png has Casio's and ours side by side for the same keys.
 
 | | CG100+ | OS |
 |---|---|---|
-| sphere, draw | @SD@ ms | 4560 ms |
-| sphere, turn | @ST@ ms | 260 ms |
-| Z=X²-Y², draw | @AD@ ms | 2840 ms |
-| Z=X²-Y², turn | @AT@ ms | 340 ms |
+| sphere, draw | 3520 ms | 4560 ms |
+| sphere, turn | 220 ms | 260 ms |
+| Z=X²-Y², draw | 1720 ms | 2840 ms |
+| Z=X²-Y², turn | 300 ms | 340 ms |
 
 ## 3. With CG100+'s extras (nothing with SIM_VANILLA=1)
 
@@ -70,14 +70,17 @@ What was wrong: with this app and Financial in, CGOS.g3a was over 2 MiB.
 What changed:
 - **CMakeLists.txt**: one set of size flags and link-time optimisation for nearly every file. The flags must be the same in every file,
   or nothing is inlined between them. The files left out are listed there with the reason.
-- **Text**: Financial's COLD idea now covers every link-time optimised file: @TXT@. It is unpacked before main() (coldstr.c), so a new file
+- **Text**: Financial's COLD idea now covers every link-time optimised file: 169 KB is kept as 63 KB. It is unpacked before main() (coldstr.c), so a new file
   needs nothing special.
 - **gint's own start** compares strings before anything can be unpacked. An earlier try packed those too, and CG100+ refused to start in
   the emulator while the simulator was fine. lib/coldlink.py now leaves that unit's text alone and stops the build if it is ever packed.
+- **Start time**: unpacking all the text first made HOME appear 110 ms later than v103powertest allows. inflate.c has a quicker decoder now
+  (checked on the host against zlib: 6,000 streams right, 24,000 damaged ones without a bad read, under ASan). HOME after ON is at
+  825 ms; the limit is 840 ms.
 - **Static RAM**: the unpacked text takes 100 KB more, so two buffers (32 KB cable uploads, 16 KB battery log) and this app's arrays moved
   to the heap.
 
-Now: CGOS.g3a is @SIZE@ B, @FREE@ B free. Static RAM ends at @RAM@; it has to stay under 0x0817C000, where gint's stack begins.
+Now: CGOS.g3a is 2,077,120 B, 20,032 B free. Static RAM ends at 0x08170570; it has to stay under 0x0817C000, where gint's stack begins.
 v1fintest's section 7 checked the older scheme (unpacked after HOME); it now checks this one, with the same number of checks.
 
 ## 7. The power cut
@@ -88,7 +91,12 @@ files. git fsck was clean afterwards, and no other branch was touched.
 
 ## 8. Suites and builds
 
-@SUITES@
+All 151 suites of tests/run.sh at baseline or better, after merging main. In the last full run 150 were; v110mergetest failed one check, which
+quoted a line of the old inflate.c. Its text was updated and that suite rerun alone (36 of 36); no product file changed after the run.
+Checks reworded because the code they quote changed: batlogtest (ring now allocated), v110mergetest (10-bit table), v1fintest section 7,
+v110geomtest and v110conictest (3D Graph's settings rows come after theirs). v1hwtest's four HwBig frames were recorded again: they print
+RAM addresses, and the only change is 32 KB more free RAM. Baselines: v1g3dtest 465 added, v101apptest raised from 91 to 92, none lowered.
+
 Calculator builds with 0 errors: cgos, giac, the code-map test build, hwbig.
 
 ## Left

@@ -123,8 +123,8 @@ check('inflate: a flipped bit is never taken for the image (the Adler-32 or the 
 
 #--- 2. source ---------------------------------------------------------------------------------------------
 inf = read('cgos', 'src', 'inflate.c')
-check('source: inflate.c looks up codes of up to FASTB (9) bits in one step, longer ones bit by bit as before',
-      '#define FASTB 9' in inf and 'h->fast[s->bitbuf & ((1u << FASTB) - 1)]' in inf and 'for(int l = 1; l < 16; l++)' in inf)
+check('source: inflate.c looks up codes of up to FASTB (10) bits in one step, longer ones bit by bit as before',
+      '#define FASTB 10' in inf and 'lit[buf & ((1u << FASTB) - 1)]' in inf and 'h->fast[s->bitbuf & ((1u << FASTB) - 1)]' in inf and 'for(int l = 1; l < 16; l++)' in inf)
 check('source: packed_assets.c inflates with zinflate_packed, the Periodic Table\'s photos with zinflate (Adler-32 checked)',
       'zinflate_packed(d + at' in pa and 'zinflate(photo' in read('cgos', 'src', 'dbtable.c')
       and 'if(!check) return n;' in inf)
