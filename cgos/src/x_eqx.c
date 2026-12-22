@@ -1688,6 +1688,25 @@ static bool letter_why(char const *l1)
     return false;
 }
 
+/* the same for "no point at this t" and "undefined at this x" with a letter in the curve itself (x=Kt²): the letter's
+   own message, or NULL. T and Y are the questions' own variables */
+static char const *letter_in_curve(char const *w)
+{
+    static char why[40];
+    if(carries_letters() || !w || !(strstr(w, "ndefined") || strstr(w, "point at this") || strstr(w, "not on the curve"))) return NULL;
+    for(int i = 0; i < form->nf; i++) {
+        int k = form->f[i].kind;
+        if(k == F_NUM || k == F_ANGLE || k == F_WHOLE || k == F_CHOICE || !fv[i]) continue;
+        for(char const *p = a[i]; *p; p++) {
+            if(*p < 'A' || *p > 'Z' || *p == 'T' || *p == 'Y' || (p[1] >= 'a' && p[1] <= 'z') || (p > a[i] && p[-1] >= 'a' && p[-1] <= 'z')) continue;
+            snprintf(why, sizeof why, "Type a number, not the letter %c", *p);
+            line = i;
+            return why;
+        }
+    }
+    return NULL;
+}
+
 static bool solve_execute(void);
 static bool execute_(void);
 static bool execute(void)
@@ -2081,6 +2100,7 @@ static bool solve_execute(void)
         free_results();
         if(f >= 0 && f < form->nf) line = f;
         if(letter_why(title ? title : "")) { title = LT_TITLE; why = LT_WHY; }
+        else if((title = title ? title : "Math ERROR", letter_in_curve(why))) why = letter_in_curve(why);
         error(title ? title : "Math ERROR", why);
         return false;
     }
