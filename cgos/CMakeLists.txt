@@ -5,7 +5,7 @@ project(CGOS VERSION 0.1 LANGUAGES C ASM)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../lib/cg100.cmake)
 
 file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
-cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC
+cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   # V110FIN, V110G3D: the text of these files, and of every file that is link-time optimised (all but a few, below), is
   # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
@@ -16,7 +16,7 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
 # V101CRASH: a crash and abort() leave a record for CG100P.LOG, and the crash screen is CG100+'s own (src/elog.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=cu_panic_show -Wl,--wrap=abort)
-# CGOS.g3a must stay under 2 MiB. Measured (V101GEOM3, V110G3D) on all of CG100+ at -Os: the passes switched off here
+# A small build loads faster and leaves the heap more (the limit is 3 MiB). Measured (V101GEOM3, V110G3D) on all of CG100+ at -Os: the passes switched off here
 # cost code on the SH-4, renaming registers saves some, and link-time optimisation saves 30 KB more (-flto=auto: 9 s a
 # build) and has all the text deflated (105 KB more). The flags must be the same in every file, or nothing is inlined
 # from one to another. Left as they were: what draws or inflates against the clock (3D Graph's picture, My files'

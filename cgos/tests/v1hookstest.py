@@ -20,7 +20,7 @@ warning can be switched off).
            posts its key for every file with id 2 and nothing for the others; the power-off hook
            still runs the payload from the two-entry file and the stock off for id 2 alone
 5. src     the wiring: Start in CG100+'s switch syncs the hook file; batt.c asks the setting
-    python3 tests/v1hookstest.py [-v] [--previews]   --previews: PNGs in shots/v1hooks/"""
+    python3 tests/v1hookstest.py [-v] [--previews]   --previews: PNGs in docs/shots/v1hooks/"""
 import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util, zlib
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -383,7 +383,7 @@ check('src: oshook.c writes id 2 only when the image\'s table has it (bit 1 << 2
 # previews ------------------------------------------------------------------------------------
 if PREVIEWS:
     from PIL import Image
-    d = os.path.join(ROOT, 'shots', 'v1hooks')
+    d = os.path.join(ROOT, 'docs', 'shots', 'v1hooks')
     os.makedirs(d, exist_ok=True)
     for theme in ('light', 'dark'):
         out, _ = sim(PAGE_BW, 'os', {'SIM_THEME': theme})

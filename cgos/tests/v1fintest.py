@@ -250,7 +250,7 @@ for n in SCR:
     im = Image.open(io.BytesIO(out)) if out else None
     check('Full Screen: %s' % n, rc == 0 and im and im.size == (396, 224), im and im.size)
 #--- 7. cold -------------------------------------------------------------------------------------------
-cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read()).group(1).split()
+cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read(), re.S).group(1).split()
 own = re.search(r'if\(NOT n MATCHES "\^\(([\w|]*)\)\$"\)\n *set_property\(SOURCE "\$\{f\}" APPEND PROPERTY COMPILE_OPTIONS -flto', open('../CMakeLists.txt').read())
 body = open('../src/coldstr.c').read()
 check('cold: the text is unpacked before main(), by files that keep their own',
