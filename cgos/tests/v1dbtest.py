@@ -148,7 +148,7 @@ def content(d):
     return c
 
 
-MY = ['SQRT', 'DOWN', 'OK']             # HOME > Database > My files
+MY = ['UP', 'RIGHT', 'RIGHT', 'RIGHT', 'OK', 'OK']       # HOME > eActivity > Open My Files (no EACT.g3a in the store)
 
 OWN_CASES = {
     'my_list': MY,
@@ -172,8 +172,6 @@ OWN_CASES = {
     'my_tools': MY + ['TOOLS'],
     'my_delete_ask': MY + ['TOOLS', '2'],
     'my_deleted': MY + ['TOOLS', '2', 'OK'],
-    'my_menu_plus': ['SQRT'],
-    'my_menu_plus_lit': ['SQRT', 'DOWN'],
     'my_back': MY + ['BACK'],
 }
 
