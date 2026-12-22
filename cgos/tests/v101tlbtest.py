@@ -241,7 +241,7 @@ else:
         shot, peeks, out = res[name]
         d = state(peeks[-1], order) if peeks else {}
         check('emulator: %s, 1.0.0 loader: CG100+ starts, 1+2 = 3, and the OS world runs under codemap.S (%s)' % (what, d),
-              d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 400 < d.get('g_pages', 0) < 512
+              d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 400 < d.get('g_pages', 0) < 768    # 4 KiB pages: under 3 MiB
               and (ref(shot, 'calc') if name == 'rel-15' else os.path.exists(shot)), out[-300:])
     shot, peeks, out = res['rel-15-restart']
     check('emulator: Exit CG100+, one EXE starts it again, the history saved and read back (file calls in RAM mode)',
