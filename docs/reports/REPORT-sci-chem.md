@@ -44,7 +44,7 @@ are not in the 67 (see "What still loses marks").
 | Jun20 P1 1.5 | 3 | Enthalpy of Solution: DH of solution=-110, Lattice enthalpy=-2176, Hydration, + ion=-1650, - ions in=2 | 38 | Hydration, - ion -318 kJ mol-1 |
 | Jun20 P1 10.1 | 6 | Gibbs from a Table: Temperature=890, table R 1 -394 214 / R 3 0 131 / P 1 -201 238 / P 1 -242 189 | 69 | DG 111 kJ mol-1 |
 | Jun20 P1 2.2 | 4 | Relative Atomic Mass: Relative atomic mass=52.1, Abundances=Percent, table 50 - / 52 86.1 / 53 - | 33 | Abundance of 50 1.3 %, Abundance of 53 12.6 % |
-| Jun20 P1 2.5 | 5 | Time of Flight: Mr=53, Kinetic energy=1.102e-13, Length=1.25 | 29 | Time of flight 7.9x10-7 s |
+| Jun20 P1 2.5 | 5 | Time of Flight: Mr=53, Kinetic energy=1.102e-13, Length=1.25 | 29 | Time of flight 7.90x10-7 s |
 | Jun20 P1 4.3 | 4 | Weak Acid: Ka, pH: Ka=1.35e-5, Conc. before=0.500, Volume before=25.0, Total=100.0 | 44 | pH 2.89 |
 | Jun20 P1 4.4 | 6 | Buffer: Ka=1.35e-5, Conc. of weak=0.250, Volume of acid=500, Mr of salt=C2H5COONa, pH=4.50 | 68 | Mass of salt 5.12 g |
 | Jun20 P1 6.2 | 4 | Kp: Total pressure=1.04e4, table 1 0.230 0.120 / 2 0.460 - / 1 - - | 52 | Partial pressure of B 5310 kPa |
@@ -142,11 +142,13 @@ working says "Check the unit".
 
 - `src/sci.h` (how to add a form or a subject is at the top), `sci.c` the engine and screens, `sci_mr.c` formulae, `sci_chem.c` the data.
   `sci_bio.c` and `sci_phys.c` are ready and empty: their menu and search rows appear with their first group.
+- HOME pressed in a form and Database again: the form as it was, as Database's other pages do. In another language the words the OS has are translated
+  and the rest is in English; `tools/langlist.txt` has the new texts for the translation job.
 - `homesearch.c` was not changed: `catalog.c` adds the science rows after everything it found.
 - The Formula Solver's screens (setup and result tabs, editor) are followed, but not its solving: it has no units, significant figures or chains of equations.
-- `tests/scitest.py` plays every form from HOME (501 checks); `tests/sciplay.py` plays one from the command line; cases are in `tests/sci_chem_cases.py`.
+- `tests/scitest.py` plays every form from HOME (512 checks); `tests/sciplay.py` plays one from the command line; cases are in `tests/sci_chem_cases.py`.
 
-CGOS.g3a: 2,238,920 bytes on main, 2,335,388 here (96,468 more; the limit is 3 MiB).
+CGOS.g3a: 2,348,212 bytes on main (d418fde3), 2,444,236 here (96,024 more; the limit is 3 MiB).
 **Speed was not measured**: this PC can't count instructions. The searches of the forms' words run once a key in HOME's search.
 
 ## What still loses marks, most first
