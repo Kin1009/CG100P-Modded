@@ -104,6 +104,9 @@ enum {
     /* V110MYTHEME: System > Display Settings > Menu Animations (0 Off, the default; 1 On): menuanim.c. + on only,
        never in Battery Saver. Appended */
     SI_MENUANIM,
+    /* V110EDEXCEL: Calculate's SETTINGS > Exam Board (board.h: 0 AQA, the default; 1 Edexcel), asked in the welcome
+       tour: Database > Formulae, Solve a Question's answers. + on only. Appended: older files load as AQA */
+    SI_BOARD,
     SI_COUNT
 };
 

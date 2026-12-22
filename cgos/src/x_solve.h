@@ -16,7 +16,10 @@
 enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_SUBST, XS_ROOT, XS_VECT,
        XS_IMPLICIT, XS_PARAM, XS_RFORM, XS_TRIANGLE, XS_SECTOR, XS_DE, XS_RATES, XS_MODEL,
        XS_BTEST, XS_NTEST, XS_COND, XS_NORMAL, XS_BDIST, XS_CORR,
-       XS_SUVAT, XS_SLOPE, XS_MOMENTS, XS_PROJ, XS_VARACC, XS_FMA, XS_CONNECT, XS_N };
+       XS_SUVAT, XS_SLOPE, XS_MOMENTS, XS_PROJ, XS_VARACC, XS_FMA, XS_CONNECT,
+       /* V110EDEXCEL: only Edexcel's specification asks these: listed and found with that board only (xs_shown) */
+       XS_NAPPROX, XS_LADDER, XS_N };
+int xs_shown(void);     /* how many of them the exam board has */
 
 /* where a solution goes (x_eqx.c's Result tab) */
 typedef struct {
