@@ -141,6 +141,10 @@ check('statistics: Tools > Edit on an empty row: nothing', not s.has('0'), s.m)
 s = Scr('4 1 EXE 2 EXE TOOLS 5')
 check('statistics: View Window opens', s.has('View Window', 'Pre-set Windows'), s.t)
 
+a = Scr('4 1 EXE 2 EXE UP UP UP SHIFT LPAR 5 EXE SHIFT BACK')
+check('statistics: Undo after a SUB name takes back the name, not the value typed before it', a.has('1', '2') and not a.has('=5') and
+      a.px == Scr('4 1 EXE 2 EXE UP UP UP').px, a.all)
+
 #--- 7. Spreadsheet -----------------------------------------------------------------------------
 s = Scr('FRAC 1 EXE UP UP DEL')
 check("sheet: DEL on column A's letter: A1 is still 1", re.search(r'^CELL A1 1', s.log, re.M), s.log[-300:])

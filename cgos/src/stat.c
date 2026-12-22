@@ -597,6 +597,7 @@ static void enter_sub(int first)
             if(m2_empty(e) && !vars_list_sub(lcol)[0]) break;
             char t[2 * VARS_SUB_MAX + 2];
             m2_to_linear(e, t, sizeof t);
+            if(strcmp(t, vars_list_sub(lcol))) undo_grid_save(&lists_undo);     /* V110AUDITMATHS: Undo took the value before it too */
             if(t[0] && !vars_list_len(lcol)) vars_list_resize(lcol, 1);
             vars_set_list_sub(lcol, t);
             lrow = 1;
