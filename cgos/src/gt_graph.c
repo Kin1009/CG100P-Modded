@@ -851,6 +851,47 @@ static void graph_label(int x, int y, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
+/* V110AUDITGRAPH: where a point kept with OK (Trace, Graph Solve) has its coordinates: the place that covers the
+   fewest pixels of the graph, as Conic Graphs' label_place; on a graph going up the one right beside the point comes
+   first, elsewhere right and above (measured: 52 of 54 points of seven graphs as the emulator's) */
+enum { MARK_AUTO = 100 };               /* gt_mark_dy: to be placed (+ 1: the graph goes up there) */
+static void mark_place(int i, bool *left, int8_t *dy)
+{
+    static struct { int8_t left, dy; } const ord[7] = { {0,-5}, {0,-11}, {1,-11}, {0,2}, {1,2}, {0,-5}, {1,-5} };
+    int cx = gt_sx(gt_mark_x[i]), cy = gt_sy(gt_mark_y[i]), least = 1 << 30;
+    char t[40];
+    coord_text(gt_mark_x[i], gt_mark_y[i], t, sizeof t);
+    int w = os_text_width(OSF_SMALL, t);
+    *left = false;
+    *dy = -11;
+    for(int k = gt_mark_dy[i] > MARK_AUTO ? 0 : 1; k < 7; k++) {
+        bool l = ord[k].left;
+        int x = l ? cx - 8 - w : cx + 8, y = cy + ord[k].dy - 1, n = 0;
+        if(x < 0 || x + w > PX1 + 1 || y + 10 > at_bottom(213)) continue;
+        for(int r = y; r < y + 10; r++)
+            for(int c = l ? x : x + 2; c < x + w - (l ? 3 : 0); c++)
+                if(c >= PX0 && c <= PX1 && r >= PY0 && r <= at_bottom(190)) n += gint_vram[DWIDTH * (FR_Y + r) + FR_X + c] != OS_WHITE;
+        if(ord[k].dy == -5 && l == (cx > gt_sx(0))) n += w;      /* its own dotted line to the axis */
+        if(n < least) { least = n; *left = l; *dy = ord[k].dy; }
+    }
+}
+/* the point (x, y) of graph fi kept, its coordinates to be placed */
+static void mark_add(int fi, double x, double y)
+{
+    if(gt_nmark >= NMARK) return;
+    for(int i = 0; i < gt_nmark; i++) if(gt_mark_x[i] == x && gt_mark_y[i] == y) return;
+    double h = (gt_xmax - gt_xmin) / (GX1 - GX0);
+    bool o1 = false, o2 = false, up = false;
+    if(gt_yfn(fi)) {
+        double d = gt_fval_any(fi, x + h, &o1) - gt_fval_any(fi, x - h, &o2);
+        up = o1 && o2 && d / (2 * h) > 1e-6;
+    }
+    gt_mark_x[gt_nmark] = x;
+    gt_mark_y[gt_nmark] = y;
+    gt_mark_left[gt_nmark] = false;
+    gt_mark_dy[gt_nmark++] = (int8_t)(MARK_AUTO + up);
+}
+
 /* V110CONIC: Conic Graphs' labels and lines as Graph&Table draws its own */
 void gt_graph_label(int x, int y, char const *t) { graph_label(x, y, t); }
 int gt_beside(int cx, int gap, int w) { return beside(cx, gap, w); }
@@ -1493,8 +1534,16 @@ over:
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
     gt_sketch_draw();
+    int8_t at[NMARK];
+    bool left[NMARK];
+    for(int i = 0; i < gt_nmark; i++) {      /* (before any is drawn: they don't mind each other) */
+        at[i] = gt_mark_dy[i];
+        left[i] = gt_mark_left[i];
+        if(at[i] >= MARK_AUTO) mark_place(i, &left[i], &at[i]);
+    }
     for(int i = 0; i < gt_nmark; i++) {
         int cx = gt_sx(gt_mark_x[i]), cy = gt_sy(gt_mark_y[i]);
+        if(gt_mark_dy[i] >= MARK_AUTO && (gt_mark_y[i] < gt_ymin || gt_mark_y[i] > gt_ymax)) continue;     /* (measured) */
         if(cx >= PX0 && cx <= PX1 && cy >= PY0 && cy <= PY1) guides(gt_mark_x[i], gt_mark_y[i]);     /* (V110AUDITGRAPH, measured: none to a point outside) */
         static uint8_t const half[9] = { 2, 3, 4, 4, 4, 4, 4, 3, 2 };
         for(int r = 0; r < 9; r++)
@@ -1502,7 +1551,7 @@ over:
         char t[40];
         coord_text(gt_mark_x[i], gt_mark_y[i], t, sizeof t);
         int w = os_text_width(OSF_SMALL, t);
-        graph_label(gt_mark_left[i] ? fit_x(cx - 8 - w, w) : beside(cx, 8, w), cy + gt_mark_dy[i], t);
+        graph_label(left[i] ? fit_x(cx - 8 - w, w) : beside(cx, 8, w), cy + at[i], t);
     }
     if(gt_split_live) gt_split_rhs();       /* V1APPS3: the table at the right of the half window */
     if(!gt_no_tabs) {
@@ -1921,7 +1970,7 @@ void gt_trace(void)
         if(k == K_OK && gt_nmark < NMARK) {
             bool ok;
             double y = gt_fval_any(tr.fi, tr.x, &ok);
-            if(ok) { gt_mark_x[gt_nmark] = tr.x; gt_mark_y[gt_nmark] = y; gt_mark_left[gt_nmark] = !by_rows; gt_mark_dy[gt_nmark] = -11; gt_nmark++; }
+            if(ok) mark_add(tr.fi, tr.x, y);
         }
         int typed = popup_value_key(k);     /* V110AUDITGRAPH (measured): every key that types: SHIFT 7 is π, not 7 */
         if(typed < 0) continue;
@@ -2833,26 +2882,6 @@ static int find_turns(int a, double *out, int max)
     return n;
 }
 
-/* G-Solve's coordinates go right of the pointer: level with it for a rising
-   curve, above a falling one or a maximum, below a minimum; if that would
-   cross an axis (or leave the screen), left of the pointer and below
-   (fits the seven measured results) */
-static void place_coords(int fi, double x, int col, int cy, char const *t)
-{
-    bool o1, o2, o3;
-    double h = (gt_xmax - gt_xmin) / (GX1 - GX0), l = 0, m = 0, r = 0;
-    if(gt_fn[fi].type != GT_EQ) l = gt_fval(fi, x - h, &o1), m = gt_fval(fi, x, &o2), r = gt_fval(fi, x + h, &o3);      /* V110IMPLICIT */
-    double slope = (r - l) / (2 * h);
-    int dy = slope > 1e-6 ? -5 : slope < -1e-6 ? -11 : (l + r - 2 * m > 0 ? 2 : -11);
-    int w = os_text_width(OSF_SMALL, t), gt_tx = col + 8, ty = cy + dy;
-    /* V1GRAPH: crossing the y axis is no clash (measured: ROOT on x^2-2 at -1.414, OK: right of the pointer
-       and above, over the y axis); the x axis clashes up to 3 px above the text (measured: INTSECT at
-       (-0.887,-0.775) in -9..9 goes left) */
-    bool clash = gt_tx + w > PX1 + 1 || (gt_sy(0) >= ty - 3 && gt_sy(0) < ty + 10);
-    if(clash) { gt_tx = col - 8 - w; ty = cy + 2; }
-    graph_label(fit_x(gt_tx, w), ty, t);
-}
-
 /* CG100+: the exact coordinates of the result shown (gt_exact_point), "" where there are none */
 static char gs_xs[24], gs_ys[24];
 
@@ -2882,7 +2911,7 @@ static void exact_row(char const *what, char const *exs, char const *eys, int ey
 }
 static bool gs_no_update;       /* EZ2: drawn under a popup: no frame of its own */
 
-static void show_result(int fi, double x, double y, bool coords, char const *what)
+static void show_result(int fi, double x, double y, char const *what)
 {
     gt_no_tabs = true;
     gt_guide_on = true;
@@ -2897,11 +2926,6 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
     int col = gt_sx(x), cy = gt_sy(y);
     draw_pointer(col, cy);
     char xs[24], ys[24], t[64];
-    if(coords && gt_set.coord) {
-        coord_text(x, y, t, sizeof t);
-        place_coords(fi, x, col, cy, t);
-        draw_pointer(col, cy);      /* over the label's first column */
-    }
     exact_row(what, gs_xs, gs_ys, at_bottom(180), at_bottom(174), at_bottom(156));
     gt_num_text(x, xs, sizeof xs);
     gt_num_text(y, ys, sizeof ys);
@@ -2915,9 +2939,8 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
 /* PERF2: the result with its decimals only, while its exact values are worked out */
 static int ss_fi;
 static double ss_x, ss_y;
-static bool ss_coords;
 static char const *ss_what;
-static void show_decimals(void) { show_result(ss_fi, ss_x, ss_y, ss_coords, ss_what); }
+static void show_decimals(void) { show_result(ss_fi, ss_x, ss_y, ss_what); }
 static void behind_result(void) { gs_no_update = true; show_decimals(); gs_no_update = false; }
 
 /* Ask for a number in the entry dialog; false if cancelled or not a number */
@@ -3969,7 +3992,6 @@ found:
     }
     if(n == 0) { not_found(); return; }
     int cur = 0, exact_of = -1;
-    bool coords = false;
     /* CG100+: the exact values, each worked out the first time its result is shown (PERF2: the
        decimals are on the screen first; the CAS session and each equation's solutions are kept
        between results, gt_exact_one), and kept so that stepping back costs nothing more */
@@ -3983,7 +4005,7 @@ found:
             if(cur < GS_KEPT && kept[cur]) { memcpy(gs_xs, kept_x[cur], 24); memcpy(gs_ys, kept_y[cur], 24); }
             else {
                 gs_xs[0] = gs_ys[0] = 0;
-                ss_fi = fi; ss_x = xs[cur]; ss_y = ys[cur]; ss_coords = coords; ss_what = names[kind];
+                ss_fi = fi; ss_x = xs[cur]; ss_y = ys[cur]; ss_what = names[kind];
                 gt_exact_slow = show_decimals;      /* the OS's decimals first when a trig solve is to come */
                 gt_exact_one(kind, fi, fb, xs[cur], ys[cur], gs_xs, gs_ys, sizeof gs_xs);
                 gt_exact_slow = NULL;
@@ -3991,10 +4013,10 @@ found:
             }
             exact_of = cur;
         }
-        show_result(fi, xs[cur], ys[cur], coords, names[kind]);
+        show_result(fi, xs[cur], ys[cur], names[kind]);
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) break;
-        if(k == K_OK || k == K_EXE) coords = true;       /* (V110AUDITGRAPH, measured: EXE too) */
+        if(k == K_OK || k == K_EXE) mark_add(fi, xs[cur], ys[cur]);       /* (V110AUDITGRAPH, measured: EXE too; the point stays on the graph) */
         if(k == K_RIGHT && cur < n - 1) cur++;
         if(k == K_LEFT && cur > 0) cur--;
         /* EZ2 (+ on): TOOLS > Show Working on a Root, Maximum, Minimum, Intersection or
@@ -4002,7 +4024,7 @@ found:
            Explore's FORMAT gave) */
         if(k == K_TOOLS && os_extras && !eqs && kind != 4 && kind < 6) {
             static popitem_t const it[1] = { { "Show Working", NULL, 0 } };
-            ss_fi = fi; ss_x = xs[cur]; ss_y = ys[cur]; ss_coords = coords; ss_what = names[kind];
+            ss_fi = fi; ss_x = xs[cur]; ss_y = ys[cur]; ss_what = names[kind];
             if(popup_list("Tools", it, 1, 0, behind_result) == 0
                && !gt_point_working(kind, fi, fb, xs[cur], ys[cur]))
                 popup_message("No exact working", "for this point.", behind_result);

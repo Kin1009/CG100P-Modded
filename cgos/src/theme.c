@@ -1339,8 +1339,8 @@ static void fb_gradient(void)
     int32_t v0[3], st[3];
     for(int s = 0; s < 3; s++) {
         int a = (e->g0 >> (16 - 8 * s)) & 255, b = (e->g1 >> (16 - 8 * s)) & 255;
-        v0[s] = (a * 4) << 16;
-        st[s] = (((b - a) * 4) << 16) / d;
+        v0[s] = a * 4 * 65536;
+        st[s] = (b - a) * 4 * 65536 / d;        /* (times, not a shift: b - a can be negative) */
     }
     static uint8_t const bayer[4] = { 0, 2, 3, 1 };
     for(int x = 0; x < DWIDTH; x++) {
