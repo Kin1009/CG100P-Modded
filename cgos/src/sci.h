@@ -87,7 +87,8 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_HIDE = 1024,     /* never on the form: a step of the working */
         SF_ASK = 16384,     /* a number from the question's equation: no answer until it is filled in, nothing is assumed */
         SF_IN = 2048,       /* only given, never an answer (the volume that a mass was worked out from) */
-        SF_CNT = 4096 };    /* a number of things: answered as a whole number (up to 7 figures) */
+        SF_CNT = 4096,      /* a number of things: answered as a whole number (up to 7 figures) */
+        SF_3 = 8192 };      /* a constant of 3 figures: what comes from it has no more (6.63e-34) */
 
 typedef struct {
     char sym;
