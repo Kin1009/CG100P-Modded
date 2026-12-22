@@ -117,5 +117,8 @@ Everything here ran in the PC simulator with an OS 02.20 image. Each suite is in
 | `v1dbtest` | the Periodic Table and the constants against frames of the real OS |
 | `v103themetest`, `theme3test` | these screens in every theme |
 
+`v101settest` and `clk1test` ran only in part: some of their checks need Casio's stock OS images or tools that were not on
+the computer used. Every check they made in the simulator passed.
+
 **Not tested on a real calculator:** this merged version of all of it. That matters most for Link and sleep with a real
 cable, and for the password at power-on.
