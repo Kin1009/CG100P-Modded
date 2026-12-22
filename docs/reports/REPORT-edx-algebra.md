@@ -14,6 +14,7 @@ I marked my own work, on questions I had seen. oct20 and oct21 were not opened: 
 - **Show That** takes an inequality, and says "Shown if x<0" when it needs that.
 - **simult(**: no more a=3.55e-15 for 0; a one-letter equation is solved first; equal models work.
 - **Numbers put in for x** lost their fraction or sign: √(4-91) is now √(4-9×1/9).
+- **rootpat( with a cubic** read an equation that was never set: it crashed here, and could on main. Now set.
 
 ## New in Solve a Question (Edexcel only)
 
@@ -120,8 +121,10 @@ Not done from the list: a composite typed without brackets in Graph&Table. Lette
 ## Checks
 
 - edxalgebratest: 85 of 85. Answers from the mark schemes or by hand, plus other numbers of the same types.
-- All suites: SUITES
-- Add-in: 2,348,212 bytes on main, 2,410,920 now (+62,708). No new compiler warnings.
+- All 164 suites on main f22d3dd1: bin/suites says **VERDICT: FAIL**, for one suite only, v200snaptest (26 of 52, new on main). Its
+  26 failures are all the emulator part, "not run": this PC lacks go, casio-cg50-v200snap, flash-100.bin and CGOS-giac.g3a. The
+  other 26 pass. bin/here.txt has no entry for it yet. Another 30 suites are short of the baseline as main is on this PC.
+- Add-in: 2,359,776 bytes on main, 2,422,420 now (+62,644). No new compiler warnings.
 - cgos/tools/langlist.txt was made again: the new texts are not translated yet.
 - Not checked: a real calculator, and speed.
 
