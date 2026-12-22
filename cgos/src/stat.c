@@ -1435,7 +1435,7 @@ static char const *calculate(void)
 {
     char const *why = NULL;
     nrl = 0;
-    out_title = calc_names[ctype];
+    out_title = ctype == 0 ? LANG_ID(1289, "1-Variable") : ctype == 1 ? LANG_ID(1290, "2-Variable") : calc_names[ctype];
     if(ctype == C_1VAR) {
         int n = gather(c1x, -1, c1f, gx, NULL, gf, &why);
         if(!n) return why;

@@ -134,20 +134,21 @@ static uint32_t const mark_bits[6][12] = {
     { 0x0703c7f0, 0x0f87e7f0, 0x1dce6600, 0x18cc0600, 0x01cf87c0, 0x078fc7e0, 0x078ee670, 0x01cc6030, 0x18cc6630, 0x1dcee770, 0x0f87c3e0, 0x070381c0 },
     { 0x0381e0e0, 0x07c3f1f0, 0x0ee733b8, 0x0c660318, 0x00e7c318, 0x03c7e318, 0x03c77318, 0x00e63318, 0x0c663318, 0x0ee773b8, 0x07c3e1f0, 0x0381c0e0 },
 };
+/* V200LANG: the marks that are words, which the OS changes in French alone: End, Beginning, Semi-annual (measured) */
+static uint32_t const mark_fr[4][12] = {
+    { 0x003f9800, 0x003f9800, 0x04301800, 0x06300000, 0x073038dc, 0x7fbf38fe, 0x7fbf18e6, 0x073018c6, 0x063018c6, 0x043018c6, 0x00303cc6, 0x00303cc6 },
+    { 0x7c0cc000, 0x7e1cc000, 0x6718c010, 0x6300c018, 0x633cf01c, 0x637ef9fe, 0x6366ddfe, 0x637ecc1c, 0x637ecc18, 0x6760dc10, 0x7e7ef800, 0x7c3ef000 },
+    { 0 },
+    { 0x3e000000, 0x7f000000, 0x63000000, 0x60000000, 0x703cee3c, 0x3c7eff7e, 0x1e66db66, 0x077edb7e, 0x037edb7e, 0x6360db60, 0x7f7edb7e, 0x3e3edb3e },
+};
 static void mark(int x, int m)
 {
     box(x + 1, 2, x + 32, 19, OS_WHITE);
     box(x, 3, x + 33, 18, OS_WHITE);
     box(x + 1, 3, x + 32, 18, OS_BLACK);
-    if(m == MK_BGN) box(x + 10, 17, x + 14, 17, OS_WHITE);
-    bool fin = m == MK_END && lang_cur == LANG_FR;      /* V200LANG: the one mark that is a word, and only in French: "Fin" */
-    for(int r = 0; r < 12; r++) for(int i = 0; i < (fin ? 10 : 32); i++) if(mark_bits[m][r] >> (31 - i) & 1) px(x + 1 + i, 5 + r, OS_WHITE);
-    if(!fin) return;
-    static uint8_t const letter[10][4] = { { 10, 0, 16, 1 }, { 10, 2, 11, 11 }, { 12, 5, 15, 6 }, { 19, 0, 20, 2 }, { 18, 4, 20, 5 },
-        { 19, 6, 20, 11 }, { 18, 10, 21, 11 }, { 24, 4, 25, 11 }, { 27, 4, 29, 5 }, { 29, 5, 30, 11 } };
-    for(int i = 0; i < 10; i++) box(x + 1 + letter[i][0], 5 + letter[i][1], x + 1 + letter[i][2], 5 + letter[i][3], OS_WHITE);
-    px(x + 27, 10, OS_WHITE);
-    px(x + 27, 11, OS_WHITE);
+    uint32_t const *bits = lang_cur == LANG_FR && m <= MK_SEMI && m != MK_ANNU ? mark_fr[m] : mark_bits[m];
+    if(bits == mark_bits[MK_BGN]) box(x + 10, 17, x + 14, 17, OS_WHITE);
+    for(int r = 0; r < 12; r++) for(int i = 0; i < 32; i++) if(bits[r] >> (31 - i) & 1) px(x + 1 + i, 5 + r, OS_WHITE);
 }
 static void status(void)
 {

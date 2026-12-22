@@ -944,9 +944,7 @@ help	wraps	961	x_statnotes.c:225	Reject : Sufficient evidence at the __%svel to 
 help	wraps	1035	x_statnotes.c:226	Do not reject : Insufficient evidence at the __%svel to suggest a negative (positive) correlation between ___ and ___
 line, maths font	19 characters	123	dyna.c:125	Variable    :%s
 line, maths font	19 characters	71	gt_func.c:927	%d:Line
-line, maths font	19 characters	95	probsim.c:1406	%s:List%d
-line, maths font	19 characters	174	probsim.c:1492	Section Weight Prob
-line, maths font	19 characters	158	probsim.c:1492	Side    Weight Prob
+line, maths font	19 characters	95	probsim.c:1413	%s:List%d
 line, maths font	19 characters	61	solver.c:160	Lower=
 line, maths font	19 characters	61	solver.c:161	Upper=
 line, maths font	19 characters	118	stat.c:993 stat.c:1517 stat.c:2856 +4	Binomial Test
@@ -1239,7 +1237,7 @@ row	250	81	binomtest.c:74 cas_tools.c:914	negative
 row	250	80	binomtest.c:74 cas_tools.c:914	positive 
 row	250	200	binomtest.c:75	that the %s ___ has %s
 row	250	120	binomtest.c:75	proportion of
-row	250	78	board.c:8 database.c:119	Formulae
+row	250	78	board.c:8 database.c:121	Formulae
 row	250	68	board.c:11	Edexcel
 row	250	157	board.c:11	Formulae: Edexcel
 row	250	145	board.c:11	Edexcel: Booklet
@@ -1251,14 +1249,13 @@ row	250	66	boot.c:1283	off-crt
 row	250	83	boot.c:1314 theme.c:1790	ocbi @%0
 row	250	86	boot.c:1319 theme.c:1918	ocbp @%0
 row	250	132	calc.c:92 solver.c:396 solver.c:398 +2	TOOLS: Working
-row	250	55	calc.c:143	%sAns
 row	250	105	calc.c:614 fin_work.c:202 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:615	Working: solve
 row	250	69	calc.c:616 x_basen.c:250	Working
 row	250	105	calc.c:2041 calc.c:2048	Tangent: %s
 row	250	190	calc.c:2094 cas_cmd.c:869	\xe6O inside %s: radians
 row	250	310	calc.c:2210	A \xa910 exponent has at most 2 digits
-row	250	115	calc.c:2727 calc.c:2869 fin.c:471 +6	Show Working
+row	250	115	calc.c:2727 calc.c:2869 fin.c:473 +6	Show Working
 row	250	179	calc.c:2731 x_eqx.c:4122	Integration Methods
 row	250	99	calc.c:2731 x_eqx.c:4122	Expansions
 row	250	143	calc.c:2731 catalog.c:1206 onboard.c:187	Solve a Question
@@ -1880,7 +1877,7 @@ row	250	176	catalog.c:1418	sumseries( seriesx(
 row	250	91	catalog.c:1771	least most
 row	250	88	catalog.c:1885	Constants
 row	250	242	catalog.c:1887	%s (%s, %d)  Periodic Table
-row	250	70	catalog.c:1890 cudb.c:212 database.c:119	My files
+row	250	70	catalog.c:1890 cudb.c:212 database.c:121	My files
 row	250	60	catalog.c:1891	Add-in
 row	250	89	catalog.c:1914	Question: 
 row	250	127	catalog.c:1923	type its words
@@ -1957,11 +1954,11 @@ row	250	136	dbtable.c:321	[OK]:Jump to %s
 row	250	132	dist.c:372	(X<) fewer than
 row	250	123	dist.c:372	(X>) more than
 row	250	67	dist.c:1227 x_eqx.c:3666	List %d
-row	250	96	dist.c:1652 dist.c:1653 dist.c:1723	Conditions
-row	250	151	dist.c:1722 x_formula.c:494	Find x, P, \xe6K or \xe6Q
-row	250	123	dist.c:1722 x_formula.c:495	Find \xe6K and \xe6Q
-row	250	63	dist.c:1731 x_eqx.c:294 x_eqx.c:294	Least n
-row	250	112	dist.c:1732 x_eqx.c:297 x_eqx.c:297	r-th Success
+row	250	96	dist.c:1657 dist.c:1658 dist.c:1728	Conditions
+row	250	151	dist.c:1727 x_formula.c:494	Find x, P, \xe6K or \xe6Q
+row	250	123	dist.c:1727 x_formula.c:495	Find \xe6K and \xe6Q
+row	250	63	dist.c:1736 x_eqx.c:294 x_eqx.c:294	Least n
+row	250	112	dist.c:1737 x_eqx.c:297 x_eqx.c:297	r-th Success
 row	250	142	equation.c:721	(repeated, \xa9%d)
 row	250	87	equation.c:868 settings.c:541	Sci2: 1.2
 row	250	99	equation.c:868 settings.c:541	Sci3: 1.23
@@ -2004,7 +2001,7 @@ row	250	337	eval.c:1273	Input value must be a matrix\nor vector
 row	250	273	eval.c:1309 eval.c:1907	Something is in the wrong place
 row	250	124	eval.c:1464	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
-row	250	134	fin.c:403	Iteration Limit
+row	250	134	fin.c:404	Iteration Limit
 row	250	75	fin_work.c:153	Interest
 row	250	39	fin_work.c:173	Cost
 row	250	34	fin_work.c:174	Sell
@@ -2188,17 +2185,17 @@ row	250	86	onboard.c:252	Start [OK]
 row	250	99	onboard.c:252	Change [OK]
 row	250	123	probsim.c:911	[OK]: %s Again
 row	250	231	probsim.c:1276	Simulation data is cleared
-row	250	328	probsim.c:1283	Simulation data is cleared\nContinue?
-row	250	68	probsim.c:1328	Coin %d
-row	250	58	probsim.c:1333	Die %d
-row	250	88	probsim.c:1339 probsim.c:1498	Marble %s
-row	250	61	probsim.c:1340	Mrb %s
-row	250	86	probsim.c:1347	Result %d
-row	250	66	probsim.c:1348	Rslt %d
-row	250	81	probsim.c:1769	%d Heads
-row	250	62	probsim.c:1771	Sum %d
-row	250	88	probsim.c:1772	Sector %d
-row	250	70	probsim.c:1773	Type %s
+row	250	328	probsim.c:1290	Simulation data is cleared\nContinue?
+row	250	68	probsim.c:1335	Coin %d
+row	250	58	probsim.c:1340	Die %d
+row	250	88	probsim.c:1346 probsim.c:1510	Marble %s
+row	250	61	probsim.c:1347	Mrb %s
+row	250	86	probsim.c:1354	Result %d
+row	250	66	probsim.c:1355	Rslt %d
+row	250	81	probsim.c:1781	%d Heads
+row	250	62	probsim.c:1783	Sum %d
+row	250	88	probsim.c:1784	Sector %d
+row	250	70	probsim.c:1785	Type %s
 row	250	272	python.c:50	abcdefghijklmnopqrstuvwxyz "
 row	250	271	python.c:135	LMNOPQRSTUVWXYZabcdefghijkl
 row	250	149	python.c:933	Catalog > All > %s
