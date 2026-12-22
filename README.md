@@ -8,6 +8,8 @@ Hardware background: `~/dev/cgdoom-cg100/docs/PLATFORM.md` and `DEVELOPMENT.md`.
     lib/fonts/     four fonts as PNG grids, made by tools/mkfont.py
     hello/         the smallest add-in
     demo/          BaseTest: one screen per piece of the base
+    lib/opt/       optional parts, linked only into an add-in that calls them (18-bit colour)
+    colour18/      Colour18: 16-bit and 18-bit colour side by side
     tools/         mkfont.py (TTF -> font), mkassets.py (placeholder icons and sprites)
 
 ## Build (Threadripper)
@@ -59,6 +61,8 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
 - Images: put a PNG in the add-in's `assets/`, list it under `ASSETS` in `CMakeLists.txt`,
   declare `extern bopti_image_t img_<name>;`, draw with `dimage` / `dsubimage` (gint).
   `assets/fxconv-metadata.txt` in demo/ is the pattern to copy. 1-bit transparency.
+- 18-bit colour (optional, V110COLOUR): `cg_colour18_begin()`, draw 0xRRGGBB pixels into its buffer, `cg_colour18_update()`,
+  `cg_colour18_end()`. 262,144 colours instead of 65,536 for 1.5 times the bytes a frame (cg.h; `colour18/` is the example).
 - Emergency exit from any add-in: hold SHIFT + 7 + 3 + AC for 2 s.
 - Safe start: hold DEL while launching (the OS keeps its own exception table; no clock change, no USB link).
 
