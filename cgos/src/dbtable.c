@@ -466,7 +466,7 @@ static void draw_photo(int n)
         for(int x = 0; x < PHOTO_W; x++, s += 2) d[x] = (uint16_t)(s[0] << 8 | s[1]);
     }
     /* a theme leaves the photo in its own colours (mapped, its dark parts were taken for lit
-       rows); a popup's dimming drops this (theme_sel_drop), so a dimmed photo is mapped */
+       rows), dimmed behind a popup */
     theme_raw_rect(x0, y0, x0 + PHOTO_W - 1, y0 + PHOTO_H - 1);
 }
 

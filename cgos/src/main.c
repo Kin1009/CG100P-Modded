@@ -27,9 +27,9 @@ int main(void)
     int rc = 0;
     elog_start();             /* V101CRASH: a crash's record, left in RAM, into CG100P.LOG before anything else runs */
     calc_load_settings();
+    os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
     busy_quiet = true;        /* V110POLISH: (the start's own files) */
     busy_start();
-    os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
     settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */
     oshook_sync();            /* V1PWR: the OS hook's file agrees with Power-off Effect (oshook.c) */
     settings_power_apply();   /* CLK1: Power Mode (Normal: the OS's clock, never touched) */

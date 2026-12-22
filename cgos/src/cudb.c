@@ -936,6 +936,10 @@ static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
         else more[0] = 0;
         status_title(more);
         draw_page(&pg, s16, ox, oy, TOP, VIEW_H);
+        /* V110POLISH: a picture keeps its own colours in a theme (a yellow sun came out green in OLED); a document's
+           pages take the theme's, as text does */
+        if(!pdf) theme_raw_rect(pxx(ox < 0 ? -ox : 0), pxy(TOP + (oy < 0 ? -oy : 0)), pxx(ox < 0 ? pw - ox - 1 : VIEW_W - 1),
+                                pxy(TOP + (oy < 0 ? ph - oy : VIEW_H) - 1));
         if(ph > VIEW_H) scrollbar(ph, sy, VIEW_H, TOP + 2, VIEW_H - 4);
         dupdate();
         int key = view_key();

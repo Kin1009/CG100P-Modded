@@ -49,11 +49,13 @@ for name, p in P:
     for i, ic in enumerate(ics):
         h, s, v = colorsys.rgb_to_hsv(*[x / 255 for x in ch(ic)])
         top = min(.88, max(.5, s * 1.3))         # (a quiet theme's icons stay quiet)
+        apart = 2.1 if name == 'Midnight' and i == 1 else 1.8     # (the line from the fill it goes round)
         if dark:
             f = best(h, lambda c: 3.2 <= cr(c, bg), want=lambda c: max(0, cr(c, bg) - 6) * 14, smax=top)
-            l = best(h, lambda c: cr(c, bg) >= 6 and cr(c, f) >= 1.35, want=lambda c: max(0, cr(c, bg) - 9) * 6, smax=top)
+            l = best(h, lambda c: cr(c, bg) >= 6 and cr(c, f) >= apart, want=lambda c: max(0, cr(c, bg) - 9) * 6, smax=top)
+            if not l or cr(l, f) < apart: l = mix(l or f, ch(ink), .6)      # (the outline apart from the fill it goes round)
         else:
-            f = q(ch(ic)); l = mix(ch(ic), ch(ink), .5)
+            f = q(ch(ic)); l = mix(ch(ic), ch(ink), 0.62 if name == 'High Contrast' else .5)
         # (on the side of the row's text; a row too light for that: darker than it)
         up = lum(sink) > lum(sel)
         need = 5 if name == 'High Contrast' else 3.05

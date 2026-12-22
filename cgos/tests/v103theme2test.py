@@ -173,17 +173,26 @@ def dots(im):
 
 def dimjob(a):
     t, s = a
-    return t, s, run(POPS[s], {'SIM_THEME': str(t)})[0]
+    return t, s, run(POPS[s], {'SIM_THEME': str(t)})[0], run(POPS[s][:-1], {'SIM_THEME': str(t)})[0]
 
 
-for t, s, im in par(dimjob, [(t, s) for t in range(1, len(ORDER)) for s in POPS]):
+# V110POLISH: the screen behind is shown whole under the dots, every pixel dimmed (it was each dot in the colour of
+# the pixel beside it: a copy of every other pixel, fuzzy text). So the measure is the screen without the popup:
+# the pixels of one colour there are one colour here, under a dot and beside it.
+for t, s, im, un in par(dimjob, [(t, s) for t in range(1, len(ORDER)) for s in POPS]):
     d = dots(LIGHT[s])
     ys, xs = np.nonzero(d)
     n = len(ys)
     if n < 200:
         check('%s / %s: dots found in Light' % (ORDER[t], s), False, n)
         continue
-    same = np.all(im[ys, xs] == im[ys, xs + 1], axis=1).mean()
+    Y, X = np.concatenate([ys, ys]), np.concatenate([xs, xs + 1])
+    k = un[Y, X] @ np.array([65536, 256, 1]) * 2 + (Y >= 193)    # (the tab bar apart: its tab goes to the page's colour)
+    v = im[Y, X]
+    same = 0.
+    for c in np.unique(k):
+        q = v[k == c]
+        same += (np.abs(q - np.median(q, axis=0)).max(axis=1) <= 10).sum() / len(k)
     p = PAL[ORDER[t]]
     dimmed = (~np.all(im[ys, xs] == rgb(p['bg']), axis=1)).mean() if p['bg'] != p['dim'] else 1.0  # (OLED: black dims black)
     check('%s / %s: the dimmed screen is one tint, no checkerboard' % (ORDER[t], s), same >= 0.97 and dimmed >= 0.97,

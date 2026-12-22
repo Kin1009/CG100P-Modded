@@ -195,12 +195,21 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
     int f = H >= 300 || H < 32 ? 1 : H < 150 ? 2 : 0, d = H - href[f];
     if(d > 180) d -= 360;
     if(d < -180) d += 360;
-    d = d > 44 ? 30 : d < -44 ? -30 : d > 14 ? d - 14 : d < -14 ? d + 14 : 0;
+    d = d > 44 ? 30 : d < -44 ? -30 : d > 8 ? d - 8 : d < -8 ? d + 8 : 0;
     uint16_t const (*ic)[3] = icon_cols[theme_cur];
     if(lit) {
         rgb8(ic[2][f], C);
-        w = w > 155 ? (w - 155) * 255 / 100 : 0;
+        /* (a light blue fill is all icon blue; the soft edge of white in Casio's warm tint is mostly white) */
+        if(!f || mx >= 200) w = w > 155 ? (w - 155) * 255 / 100 : 0;
         k = k > 16 ? (k - 16) * 255 / 239 : 0;
+        /* (Casio's strong blue there is what a light blue outline is filled with: a shade nearer to the row,
+           or to its light text on an orange or yellow row, where blue mixed with the row goes grey) */
+        int rel = mn * 255 / mx;
+        if(!f && rel < 150) {
+            int near = (150 - rel) * 88 / 150;
+            if(K[0] > K[2] + 60 && K[1] > 60 && W[1] > 128) w += near * (255 - w - k > 0 ? 255 - w - k : 0) / 255;
+            else k += near * (255 - k) / 255;
+        }
         if(w + k > 255) k = 255 - w;
     }
     else {
@@ -208,6 +217,7 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
         rgb8(ic[0][f], A); rgb8(ic[1][f], N);
         for(int i = 0; i < 3; i++) C[i] = t <= 256 ? A[i] + (N[i] - A[i]) * t / 256 : N[i] + (K[i] - N[i]) * (t - 256) / 256;
         k = 0;
+        w = w > 96 ? w : w > 8 ? (w - 8) * 96 / 88 : 0;   /* (a dark line's edge: not back to the fill's own shade) */
     }
     if(d) {
         int h2, s2, v2;
@@ -411,7 +421,8 @@ uint16_t theme_map(uint16_t c, int bar)
     case 0x07ff: return graph_cb ? cbc[3] : p->cyan;
     case 0xffe0: return graph_cb ? cbc[4] : p->yellow;
     case 0x8410: case 0x7412: return p->muted;
-    case 0x967f: return p->hi;
+    /* (V110POLISH: 0x967f is no longer p->hi: only Casio's pictures have it, dithered into their light blue
+       0x969f, so Distribution's F was speckled and System's globe a dark hole) */
     }
     return recolour(c, p->bg, p->ink, false);
 }
@@ -981,7 +992,7 @@ void theme_popup_dim(void)
     frame_bars(&nsel);          /* the lit rows drawn and not shown yet, and the bars they are told from */
     find_lit(NULL, NULL);
     if(!dimmed) tab_kept = tab_x0 >= 0;     /* the active tab, before a popup covers it: no guess from its corners */
-    seln = rawn = popn = 0;
+    seln = popn = 0;                    /* (a photo behind keeps its own colours, dimmed: rawn stays) */
     no_tabs = false;
     bool keep = get_under();
     for(int y = 24; y < FR_H; y++) {
@@ -1342,8 +1353,6 @@ static void dim_row(uint16_t *dst)
         }
 }
 
-static inline bool pale_blue(uint16_t c) { return c == 0x969f || c == 0x9e9f; }
-
 /* One stretch of a row on one surface (bar: 0 the page, 1 a bar, TH_ON_TAB the
    active tab): each colour through the cache; two equal pixels in a row
    (most of a frame) are one 32-bit read and one write */
@@ -1389,10 +1398,7 @@ static void map_span(uint16_t *dst, uint16_t const *src, int i, int e, int bar, 
                 while(j < e && j - i <= 3 && !plain_px(src[j])) j++;
                 if(j < e && j - i <= 3 && sel_px(src[j])) m = TH_ON_EDGE;
             }
-            /* V110POLISH: a pixel of Casio's fill colour (0x967f, the highlight's) dithered into a picture's light blue
-               is the picture's blue (Distribution's F was speckled) */
-            if(c == 0x967f && ((i + 1 < e && pale_blue(src[i + 1])) || (i && pale_blue(src[i - 1])))) val = lookup(0x969f, m);
-            else val = lookup(c, m);
+            val = lookup(c, m);
             last2 = ((uint32_t)c << 16) | c;
             val2 = ((uint32_t)val << 16) | val;
         }
@@ -1472,8 +1478,15 @@ again:
                 if(c < pe) ns = seg_paint(s, ns, c, pe, 0);
             }
     for(int k = 0; k < rawn; k++)
-        if(y >= rawr[k][1] && y <= rawr[k][3])
-            ns = seg_paint(s, ns, rawr[k][0] - x0, rawr[k][2] + 1 - x0, -1);
+        if(y >= rawr[k][1] && y <= rawr[k][3]) {
+            int c = rawr[k][0] - x0, e = rawr[k][2] + 1 - x0;
+            if(!dim) { ns = seg_paint(s, ns, c, e, -1); continue; }
+            /* (V110POLISH: behind a popup, where the dimmed screen shows: the panel over it is the page) */
+            for(int j = 0; j < dspn; j++) {
+                int l = dsp[j][0] > c ? dsp[j][0] : c, r = dsp[j][1] < e ? dsp[j][1] : e;
+                if(l < r) ns = seg_paint(s, ns, l, r, -1);
+            }
+        }
     bool wide = !(((uintptr_t)src | (uintptr_t)dst) & 3);
     for(int k = 0; k < ns; k++) {
         int i = s[k].a < a ? a : s[k].a, e = s[k].b > b ? b : s[k].b;
