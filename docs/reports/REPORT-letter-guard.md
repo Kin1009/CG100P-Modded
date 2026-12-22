@@ -65,8 +65,9 @@ eval.c records which variables were read from memory; a function's own variable,
 - One form is not covered: One Term (X_BTERM), which I found no menu for.
 - One older frame was recorded again: opt1_screens.txt, nov0/q8a#1, key 24 (K typed in Binomial's Terms). It said "Range
   ERROR / Terms: a whole number 1 to 12" and now says "Type a number here, not a letter".
-- @SUITES@
-- CGOS.g3a: 2,348,212 B before, 2,351,388 B after (+3,176). No warning from a file changed here.
+- All 163 suites: NO SUITE WORSE THAN MAIN (30 are short of the baseline here exactly as main is: they need files or
+  counters this PC lacks).
+- CGOS.g3a: 2,348,212 B before, 2,351,388 B after (+3,176). No new warnings.
 - Speed was not measured (costtest reads 0 on this PC). The added work is one test per variable while an
   expression is parsed; the compiled path that graphs use is unchanged.
 
