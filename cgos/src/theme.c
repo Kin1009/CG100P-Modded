@@ -742,6 +742,8 @@ void theme_black_page(int x0, int y0, int x1, int y1)
    runs from the drawing into them, and its black part is a black page); forgotten with the lit rows */
 static bool no_tabs;
 void theme_no_tabbar(void) { if(theme_cur) no_tabs = true; }
+static bool canvas;             /* V101GEOM3 */
+void theme_canvas(void) { if(theme_cur) canvas = true; }
 
 bool theme_raw_at(int x, int y)
 {
@@ -756,6 +758,7 @@ void theme_sel_drop(void)
     rawn = 0;
     popn = 0;
     no_tabs = false;
+    canvas = false;
     for(int y = 0; y < DHEIGHT; y++) lit_x0[y] = LIT_NONE;
 }
 
@@ -797,7 +800,7 @@ static void find_lit(uint8_t const *dirty, uint8_t *tagged)
             if(e - x > bx1 - bx0 + 1) { bx0 = x; bx1 = e - 1; }
             x = e;
         }
-        if(bx1 - bx0 + 1 < 48) { y++; continue; }
+        if(bx1 - bx0 + 1 < 48 || (canvas && !(in_pop(bx0, y) && in_pop(bx1, y)))) { y++; continue; }
         int top = y, h = 1;
         while(dirty && top > y0 && y - top < 52 && box_row(top - 1, bx0, bx1)) top--;
         h += y - top;

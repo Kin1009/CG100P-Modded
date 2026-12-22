@@ -57,7 +57,8 @@ static inline int list_end(bool sb) { return sb ? FR_W - 5 : FR_W - 1; }
    scrolls and its thumb is at 349-351. A popup that scrolls sets popup_scrolls while
    its rows are drawn (popup_row reads it) and clears it after. */
 extern bool popup_scrolls;
-#define POP_BAR_END (popup_scrolls ? 347 : 351)
+#define POP_BAR_END (popup_bar_end ? popup_bar_end : popup_scrolls ? 347 : 351)
+extern int popup_bar_end;           /* V101GEOM3: 346: Geometry's lists that scroll and its OK / Cancel (cgemu) */
 
 /* Keys on the calculator: key_wait_release() does not wait (keywait.c).
    OS_KEYS_WAIT 1: lib's own, which stops until the key is let go. */
@@ -218,6 +219,7 @@ extern bool popup_art_whole;
 /* A message in the error panel, one or two lines (l2 may be NULL); any key closes it */
 void popup_message(char const *l1, char const *l2, void (*behind)(void));
 void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void));
+extern int popup_msg3_y;
 struct expr;
 /* The list popups' colour swatches: a label "\x03<n>Name" draws swatch n */
 #define POPUP_COLOURS 7
@@ -262,6 +264,7 @@ void popup_complete(char const *text, void (*behind)(void));
 void popup_progress(char const *name, int permille);
 void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
+extern bool popup_filename_empty;   /* V101GEOM3: EXE with nothing typed is taken */
 extern char const *popup_filename_title;
 void popup_filename_again(void);    /* V101SHEET2: the last dialog taken, dimmed (under a question after it) */   /* V101SHEET2: set, popup_filename has this title over the label (taller) */
 /* the popup as popup_list draws it, without showing it (to put a dialog over it) */

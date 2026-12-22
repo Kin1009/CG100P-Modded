@@ -590,6 +590,18 @@ static void heap_log(char const *what)
 
 static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
                     char const *const *subs, void (*behind)(void));
+/* V101GEOM3: any file by the same dialogs (Memory's Save As): these bytes, this ending */
+static char const *raw_ext;
+static void const *raw_data;
+bool raw_save(char const *name, char const *ext, void const *d, int n, void (*behind)(void))
+{
+    if(!lists_get()) return false;
+    raw_ext = ext; raw_data = d;
+    bool r = save_in(name, n, 0, NULL, NULL, behind);
+    raw_ext = NULL;
+    lists_put();
+    return r;
+}
 bool csv_save(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
               char const *const *subs, void (*behind)(void))
 {
@@ -633,8 +645,8 @@ static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, in
         snprintf(fname, sizeof fname, "%s", name);
         if(!popup_filename("File Name:", fname, CSV_NAME, list_behind)) continue;
         char path[FILE_NAME_MAX + 16], shown[24];
-        snprintf(path, sizeof path, "%s%s%s.csv", folder, folder[0] ? "\\" : "", fname);
-        snprintf(shown, sizeof shown, "%s.csv", fname);
+        snprintf(path, sizeof path, "%s%s%s%s", folder, folder[0] ? "\\" : "", fname, raw_ext ? raw_ext : ".csv");
+        snprintf(shown, sizeof shown, "%s%s", fname, raw_ext ? raw_ext : ".csv");
         static char q[64];
         prog_ask = NULL;
         if(file_size(path) >= 0) {
@@ -643,7 +655,7 @@ static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, in
             prog_ask = q;
         }
         show_progress(shown, 0);
-        int rc = write_csv(path, shown, rows, cols, cell, subs);
+        int rc = raw_ext ? file_write_exact(path, raw_data, rows) : write_csv(path, shown, rows, cols, cell, subs);
         heap_log("save");
         prog_permille = 1000;
         if(rc < 0) { popup_message("Memory ERROR", NULL, prog_behind); return false; }
