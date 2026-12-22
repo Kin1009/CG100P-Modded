@@ -2779,13 +2779,16 @@ os_next_t calc_run(void)
             }
             if(c == 1 || c == 2) {
                 bool ok = calc_ask(c == 1 ? "Delete Line?" : "Delete All?");
-                if(ok && c == 1 && nhist > 0) {     /* the selected entry, else the last */
+                /* V110AUDITMATHS (measured): the lit entry, the next one lit after it; on the input line only what is
+                   typed there goes (the last calculation went, unasked) */
+                if(ok && c == 1 && edit < 0 && (sel < 0 || sel >= 2 * nhist)) { undo_note(&cur, 2); reset_line(); sel = -1; }
+                else if(ok && c == 1 && nhist > 0) {
                     int i = menu_entry();
                     if(edit >= 0) leave_edit();
                     entry_free(&hist[i]);
                     memmove(hist + i, hist + i + 1, sizeof *hist * (nhist - i - 1));
                     nhist--;
-                    sel = -1;
+                    sel = i < nhist ? 2 * i : -1;
                 }
                 if(ok && c == 2) {
                     clear_history();
@@ -2922,6 +2925,27 @@ os_next_t calc_run(void)
             else if(!m2_up(&cur)) {
                 if(edit > 0) { sel = 2 * edit - 1; leave_edit(); }       /* out of an edited line: the result above */
                 else if(edit < 0 && nhist > 0) sel = 2 * nhist - 1;
+            }
+            continue;
+        }
+        /* V110AUDITMATHS (measured): the page keys: the line above the top one shown, at the bottom then; or the one
+           below the last, at the top */
+        if(k == K_PGUP && (nhist > 0 || edit >= 0)) {
+            if(edit >= 0) leave_edit();
+            int i = 0, t, h;
+            while(i < 2 * nhist && (line_span(i, &t, &h), t < scroll)) i++;
+            sel = i > 0 ? i - 1 : 0;
+            line_span(sel, &t, &h);
+            scroll = t + h > VIEW ? t + h - VIEW : 0;
+            continue;
+        }
+        if(k == K_PGDOWN && sel >= 0) {
+            int i = sel, t, h, last = m2_empty(line) ? 2 * nhist - 1 : 2 * nhist;
+            while(i < 2 * nhist && (line_span(i, &t, &h), t + h <= scroll + VIEW)) i++;
+            if(i > last) sel = last < 2 * nhist ? -1 : last;
+            else {
+                sel = i;
+                if(i < 2 * nhist) { line_span(i, &t, &h); scroll = t; }
             }
             continue;
         }

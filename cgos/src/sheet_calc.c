@@ -223,6 +223,27 @@ static int value_after(char const *t, int i)
     return i;
 }
 static void roots_ascii(char *out, int size);
+
+/* V110AUDITMATHS (measured in Spreadsheet, Statistics, Equation and Financial): after an error the cursor is where the
+   reading stopped, as in Calculate; a line that is a value, only not the kind asked for, has it at its end */
+void sh_err_cursor(cursor_t *c, expr_t *e)
+{
+    char a[400];
+    m2_to_ascii(e, a, sizeof a);
+    *c = (cursor_t){ e, 0 };
+    if(strstr(a, "`>")) return;             /* (a store is not done twice) */
+    expr_t *res = m2_new(NULL, 0, false);
+    value_t keep = ev_ans, v;
+    int rc = ev_line(a, res);
+    m2_free(res);
+    ev_ans = keep;
+    if(mat_take_result(&v)) mat_drop(&v);
+    bool inner = false;
+    int off = rc ? ev_error_at(a, &inner) : -1;
+    if(!rc) c->pos = e->n;
+    else if(off >= 0 && !m2_ascii_cursor(e, a, off, inner && rc != EV_SYNTAX, c)) *c = (cursor_t){ e, 0 };
+}
+
 void sh_ascii(expr_t const *e, char *out, int size)
 {
     m2_frac_mark = true;

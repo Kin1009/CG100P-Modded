@@ -61,6 +61,7 @@ bool field_type(cursor_t *c, int k, void (*behind)(void));
    Read it with sh_ascii, not m2_to_ascii: 6÷1⌟2 is 12 */
 bool flat_type(cursor_t *c, int k, void (*behind)(void));
 void sh_ascii(expr_t const *e, char *out, int size);
+void sh_err_cursor(cursor_t *c, expr_t *e);     /* after an error's popup: the cursor where the reading stopped */
 /* PERF2: the typed line of a field, between x0 and x1 with its top line at L, drawn only in
    rows y0..y1: it scrolls sideways to keep the cursor in view (24 px at a time, as Calculate's
    line) with Calculate's blue ◀ ▶ where there is more, and never draws outside the field */

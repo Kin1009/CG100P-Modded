@@ -612,9 +612,9 @@ static void edit_cell(int first)
                 value_t r;
                 int rc = evaluate(e, &r);
                 if(rc != EV_OK) {
-                    /* V110AUDITMATHS (measured): the line behind it, then the cursor at its start, in view */
+                    /* V110AUDITMATHS (measured): the line behind it, then the cursor where the reading stopped, in view */
                     eq_error(ev_message(rc), NULL, draw_typing);
-                    c.e = e; c.pos = 0;
+                    sh_err_cursor(&c, e);
                     continue;
                 }
                 eq_save();
@@ -1301,7 +1301,11 @@ static void key_editor(int k)
 static void key_result(int k)
 {
     int old = res_sel;
-    if(k == K_BACK || k == K_PREVTAB) { screen = SCR_EDITOR; return; }
+    if(k == K_BACK || k == K_PREVTAB) {
+        screen = SCR_EDITOR;
+        tab[type].row = tab[type].col = 0;      /* V110AUDITMATHS: back on the first coefficient (measured) */
+        return;
+    }
     if(res_kind == EQ_NONE) return;
     if(k == K_UP) res_sel = (res_sel + res_rows - 1) % res_rows;
     if(k == K_DOWN) res_sel = (res_sel + 1) % res_rows;

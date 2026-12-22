@@ -332,6 +332,7 @@ static bool number_panel(char const *title, int lo, int hi, int maxlen, int32_t 
             int k = key_wait();
             if(k == K_HOME) { go_home = true; goto done; }
             if(k == K_BACK) goto done;
+            if((k == K_EXE || k == K_OK) && m2_empty(e)) continue;          /* (V110AUDITMATHS, measured) */
             if(k == K_EXE || k == K_OK) break;
             if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
             if(k >= 0 && (k == K_0 || k == K_1 || k == K_2 || k == K_3 || k == K_4 || k == K_5 || k == K_6
@@ -1674,7 +1675,7 @@ static void setup_tools(void)
 
 static void delete_results(void)
 {
-    if(ask_clear(draw_result)) { clear_results(); tab = 1; row[act] = nfields(act) - 1; }
+    if(ask_clear(draw_result)) { clear_results(); tab = 1; }       /* (V110AUDITMATHS: the row it had: measured) */
 }
 
 static void more_trials(int first)

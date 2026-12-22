@@ -315,6 +315,7 @@ extern bopti_image_t const *popup_fn_icon;
 struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
 extern int popup_input_x;          /* V101SHEET2: with popup_input_right, the value from this x (0: right-aligned) */
+extern int popup_input_n;          /* V110AUDITMATHS: with popup_input_right, the underline's least length in characters */
 extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */
 os_next_t calc_run(void);

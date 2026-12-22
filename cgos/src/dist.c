@@ -490,7 +490,7 @@ static int edit_line(int kind, int first)
                 m2_cursor_off = true;
                 popup_message("Syntax ERROR", NULL, behind_line);
                 m2_cursor_off = false;
-                c.e = e; c.pos = 0;             /* (measured: the cursor at its start) */
+                sh_err_cursor(&c, e);
                 continue;
             }
             *v = r;
@@ -1461,13 +1461,22 @@ static void edit_result(int first)
     /* the inverse: not for X= (nor CG100+'s X<, X>), and for a range only Normal's central one */
     if(on_p && (s->tail == TAIL_EQ || s->tail >= TAIL_LT || (s->tail == TAIL_RANGE && dsel != D_NORMAL))) return;
     expr_t *e = m2_new(NULL, 0, false);
-    if(popup_value("Enter Value", e, behind_value, first) && !m2_empty(e)) {
-        char ascii[160];
-        sh_ascii(e, ascii, sizeof ascii);
+    /* V110AUDITMATHS: Edit/View Value shows the value, the cursor before it (measured) */
+    char ascii[160], was[160] = "";
+    if(first < 0) {
+        full = true;
+        field_text(on_p ? prob : vx(s->tail == TAIL_RANGE ? (focus ? s->hi : s->lo) : s->x), 12, ascii, sizeof ascii);
+        m2_insert_string(&(cursor_t){ e, 0 }, ascii);
+        sh_ascii(e, was, sizeof was);
+    }
+    bool ok = popup_value("Enter Value", e, behind_value, first) && !m2_empty(e);
+    full = true;
+    if(ok) sh_ascii(e, ascii, sizeof ascii);
+    if(ok && strcmp(ascii, was)) {          /* (left as it was: nothing to work out again) */
         double v;
-        static char const *const ok[1] = { "OK" };
+        static char const *const okb[1] = { "OK" };
         if(!ev_value(ascii, &v))
-            popup_ask("Syntax ERROR", ok, 1, draw_results);
+            popup_ask("Syntax ERROR", okb, 1, draw_results);
         else if(on_p) {
             dist_t D = params();
             double r;
@@ -1477,10 +1486,10 @@ static void edit_result(int first)
                     s->hi = rawx(D.a + r);
                     prob = v;
                 }
-                else popup_ask("Argument ERROR", ok, 1, draw_results);
+                else popup_ask("Argument ERROR", okb, 1, draw_results);
             }
             else if(dm_inverse(&D, s->tail, v, &r)) { s->x = rawx(r); prob = v; }
-            else popup_ask("Argument ERROR", ok, 1, draw_results);
+            else popup_ask("Argument ERROR", okb, 1, draw_results);
         }
         else {
             double *dst = s->tail == TAIL_RANGE ? (focus ? &s->hi : &s->lo) : &s->x;
@@ -1818,13 +1827,16 @@ static void key_results(int k)
     if(k == K_BACK || k == K_PREVTAB) { screen = 1; return; }
     if(st[dsel].list) { key_list_results(k); return; }
     /* (measured: moving the highlight also puts the tab bar away) */
-    if(k == K_LEFT && focus > 0) { focus--; full = true; }
-    if(k == K_RIGHT && focus < nfields() - 1) { focus++; full = true; }
-    if(k == K_OK) full = !full;
-    else if(k == K_NEXTTAB) full = true;
-    else if(k == K_TOOLS) results_tools();
-    else if(k == K_EXE) edit_result(-1);
+    /* V110AUDITMATHS (measured): any key does, and it stays away; LEFT and RIGHT go round. OK and EXE do nothing
+       more on the OS; CG100+ opens the value, as the bar at the top says ([OK]: Edit/View Value) */
+    if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); return; }
+    bool was_full = full;
+    if(k == K_LEFT) focus = (focus + nfields() - 1) % nfields();
+    if(k == K_RIGHT) focus = (focus + 1) % nfields();
+    if(k == K_TOOLS) results_tools();
+    else if(os_extras && (k == K_EXE || (k == K_OK && was_full))) edit_result(-1);
     else if(types_something(k)) edit_result(k);
+    full = true;
 }
 
 static void dist_pack(void), dist_unpack(void);     /* SAVE1: at the end of this file */

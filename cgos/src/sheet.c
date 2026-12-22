@@ -550,7 +550,7 @@ static void edit_cell(int first)
             if(go_home) break;
             /* a formula is kept (ERROR in its cell); a constant is typed again */
             if(e->n && e->it[0].kind == IT_CHAR && e->it[0].code == '=' && rc != EV_MEMORY) { after_entry(); break; }
-            c.e = e; c.pos = 0;                 /* V110AUDITMATHS (measured) */
+            sh_err_cursor(&c, e);
             continue;
         }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
@@ -676,8 +676,8 @@ static void paste(void)
     for(int i = 0; i < nclip; i++)
         if(!sh_copy_cell(&clip[i], SH_COL(clip[i].at) + dc, SH_ROW(clip[i].at) + dr)) { error(EV_MEMORY, draw_grid); break; }
     sh_recalc();
-    if(pasting == 2) { pasting = 0; return; }
-    /* on to the next cell (Cursor Moves) */
+    if(pasting == 2) pasting = 0;
+    /* on to the next cell (Cursor Moves; V110AUDITMATHS: after Cut & Paste too, measured) */
     after_entry();
 }
 
@@ -873,7 +873,7 @@ static bool form_type(int i, int first)
     expr_t *e = f_line[i].e;
     expr_t *keep = m2_copy(e, NULL, 0);
     if(first >= 0) m2_clear(e);
-    cursor_t c = { e, first >= 0 ? 0 : e->n };
+    cursor_t c = { e, 0 };          /* V110AUDITMATHS: before the old value (measured) */
     f_edit = i;
     f_cur = &c;
     if(first >= 0 && !open_popup(first, &c, draw_form)) keypad_type(&c, first);
@@ -897,6 +897,13 @@ static bool form_type(int i, int first)
     return ok;
 }
 
+/* V110AUDITMATHS: the keys that open a line: LEFT, DEL, TOOLS ... leave it as it is (measured) */
+static bool form_key(int k)
+{
+    if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); return false; }
+    return k == K_OK || k == K_EXE || k == K_RIGHT || k == K_VARIABLE || k == K_CATALOG || eq_types_something(k) || field_starts(k);
+}
+
 /* the form's keys; true: Execute */
 static bool form_run(char const *title, fline_t *l, int n)
 {
@@ -915,13 +922,25 @@ static bool form_run(char const *title, fline_t *l, int n)
         if(f_sel == n) { if(k == K_OK || k == K_EXE) return true; continue; }
         if(l[f_sel].ask) {
             /* the dialog; the cursor stays on the line (measured) */
-            if(k == K_RIGHT || k == K_OK || k == K_EXE) k = -1;
-            else if(k == K_LEFT) continue;
+            if(!form_key(k)) continue;
+            if(k == K_RIGHT || k == K_OK || k == K_EXE) k = -2;     /* V110AUDITMATHS: the cursor before the old value (measured) */
             expr_t *keep = m2_copy(l[f_sel].e, NULL, 0);
             if(k >= 0) m2_clear(l[f_sel].e);     /* a key types a new name */
-            popup_input_right = true;
-            bool ok = popup_input(l[f_sel].ask, l[f_sel].e, draw_form, k);
-            popup_input_right = false;
+            /* V110AUDITMATHS: what is no cell or range is typed again (measured) */
+            popup_input_n = keep ? keep->n : 0;
+            bool ok;
+            while(1) {
+                int a, b, c, d;
+                popup_input_right = true;
+                ok = popup_input(l[f_sel].ask, l[f_sel].e, draw_form, k);
+                popup_input_right = false;
+                /* (the OS wants A1:A1 for one cell; CG100+ takes A1) */
+                if(!ok || (sheet_parse_range(l[f_sel].e, &a, &b, &c, &d)
+                           && (os_extras || !strchr(l[f_sel].ask, 'R') || l[f_sel].e->n > 4))) break;
+                eq_error("Range ERROR", NULL, draw_form);
+                k = -1;
+            }
+            popup_input_n = 0;
             if(!ok && keep) {
                 m2_clear(l[f_sel].e);
                 cursor_t r = { l[f_sel].e, 0 };
@@ -933,7 +952,8 @@ static bool form_run(char const *title, fline_t *l, int n)
             if(ok && f_ask_next && f_sel < n - 1) { f_sel++; f_moved = true; }     /* (not onto Execute) */
             continue;
         }
-        bool typed = k == K_OK || k == K_EXE ? form_type(f_sel, -1) : form_type(f_sel, k);
+        if(!form_key(k)) continue;
+        bool typed = k == K_OK || k == K_EXE || k == K_RIGHT ? form_type(f_sel, -1) : form_type(f_sel, k);
         if(go_home) return false;
         if(typed && f_sel < n) { f_sel++; f_moved = true; }
     }
@@ -982,6 +1002,10 @@ static void fill(void)
     char t[24];
     ref_name(t, c0, r0); strcat(t, ":"); ref_name(t + strlen(t), c1, r1);
     set_line(range, t);
+    /* V110AUDITMATHS: the first cell's content is the formula to start with (measured) */
+    m2_clear(formula);
+    expr_t *had = sh_edit_expr(sh_find(c0, r0), false);
+    if(had) { m2_insert_expr(&(cursor_t){ formula, 0 }, had); m2_free(had); }
     fline_t l[2] = { { "Formula", formula, NULL }, { "Cell Range", range, "Cell Range:" } };
     bool lower = m2_lower;
     m2_lower = false;
@@ -1610,10 +1634,10 @@ static int select_type(void)
         dupdate();
         int k = key_wait();
         if(k == K_UP || k == K_DOWN) sel ^= 1;
-        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
+        if(k == K_OK || k == K_EXE) break;          /* (LEFT, RIGHT and TOOLS do nothing: measured) */
         if(k == K_1 || k == K_2) { sel = k == K_2; break; }
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }
     }
     key_wait_release();
     return sel;
@@ -1648,7 +1672,7 @@ static void key_grid(int k)
     if(pasting) {
         if(k == K_BACK) { pasting = 0; return; }
         if(k == K_OK || k == K_EXE) { paste(); return; }
-        if(k != K_LEFT && k != K_RIGHT && k != K_UP && k != K_DOWN && k != K_NEXTTAB) return;      /* V110AUDITMATHS (measured) */
+        if(k != K_LEFT && k != K_RIGHT && k != K_UP && k != K_DOWN) return;      /* V110AUDITMATHS (measured) */
     }
     /* V110AUDITMATHS (measured): with a whole row or column lit, DEL, AC and typing do nothing (Tools > Clear empties it) */
     if((cc < 0 || cr < 0) && (k == K_DEL || k == K_AC || k == K_VARIABLE || k == K_CATALOG || eq_types_something(k)

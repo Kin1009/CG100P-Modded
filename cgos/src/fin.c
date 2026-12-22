@@ -464,7 +464,7 @@ static void tools(void)
             if(c < 0) { go_home |= popup_exit_key == K_HOME; continue; }
             if(item[mode] != c) done = -1;
             item[mode] = (uint8_t)c;
-            srow = -1;
+            srow = -2;              /* (the title lit: measured) */
             return;
         }
         else if(s == swatch_row) {

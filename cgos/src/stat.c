@@ -341,15 +341,15 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         int k = key_wait();
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
-        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
-        if(k == K_TOOLS) continue;                      /* V101SHEET2, V110AUDITMATHS (measured) */
+        if(k == K_OK || k == K_EXE) break;
+        if(k == K_TOOLS || k == K_LEFT || k == K_RIGHT) continue;       /* V101SHEET2, V110AUDITMATHS (measured) */
         static int const direct[15] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0,
             K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE };
         bool hit = false;
         for(int i = 0; i < n && i < 15; i++) if(k == direct[i]) { sel = i; hit = true; }
         if(hit) break;
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }
     }
     key_wait_release();
     return sel;
@@ -541,11 +541,11 @@ static void enter_cell(int first)
             double v;
             sh_ascii(e, ascii, sizeof ascii);
             char const *why = lrow < 0 ? enter_list(ascii) : ev_value(ascii, &v) ? NULL : "Syntax ERROR";
-            if(why) {                           /* the line stays, a wrong one from its start (measured) */
+            if(why) {                           /* the line stays (measured) */
                 m2_cursor_off = true;
                 error_box(why, draw_list_edit);
                 m2_cursor_off = false;
-                if(why[0] != 'I') { c.e = e; c.pos = 0; }
+                sh_err_cursor(&c, e);
                 continue;
             }
             if(lrow < 0) { lrow = ltop = 1; break; }
@@ -869,7 +869,7 @@ static int list_tools_once(int at, bool *again)
         if(q == 2) lrow = 1;
         if(q == 3) lrow = vars_list_len(lcol) ? vars_list_len(lcol) : 1;
     }
-    if(r == 1) enter_cell(-1);
+    if(r == 1 && (lrow < 1 || lrow <= vars_list_len(lcol))) enter_cell(-1);      /* V110AUDITMATHS: no value there: nothing (measured) */
     if(r == 2) {
         static char const *const d[3] = { "One Value", "One List", "All Lists" };
         int q = labels_menu("Tools > Delete", d, 3, 0, draw_list);
@@ -1247,7 +1247,7 @@ static int edit_value(int f, int first)
             char ascii[160];
             double r;
             sh_ascii(e, ascii, sizeof ascii);
-            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_typing); c.e = e; c.pos = 0; continue; }
+            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_typing); sh_err_cursor(&c, e); continue; }
             *v = r;
             if(f >= ST_FIELD) st_value_set(f);
             move = step;
@@ -1342,10 +1342,10 @@ static void ask_range(int *l, int first)
     m2_lower = false;
     popup_input_right = true;
     popup_input_x = 162;
-    while(popup_input("Cell Range:", e, draw_form, first) && !m2_empty(e)) {
+    while(popup_input("Cell Range:", e, draw_form, first)) {
         int c0, r0, c1, r1;
         if(sheet_parse_range(e, &c0, &r0, &c1, &r1)) { *l = sr_id(c0, r0, c1, r1); break; }
-        popup_message("Syntax ERROR", NULL, draw_form);
+        popup_message("Range ERROR", NULL, draw_form);         /* (V110AUDITMATHS: its words, and for an empty one: measured) */
         first = -2;
     }
     popup_input_right = false;

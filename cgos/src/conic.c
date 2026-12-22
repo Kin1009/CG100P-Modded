@@ -357,6 +357,7 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
             sh_ascii(e, a, sizeof a);
             if(!ev_value(a, &v)) {
                 popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, behind_typing);
+                sh_err_cursor(&c, e);
                 continue;
             }
             char const *no = conic_check ? conic_check(v) : NULL;
