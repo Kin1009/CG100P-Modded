@@ -30,7 +30,7 @@
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
     [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1, [SI_LOWER] = 1, \
-    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1, [SI_COUNTRY] = 2,\
+    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1,\
     [SI_HOMEQ] = 1 }
 uint8_t set_v[SI_COUNT] = FACTORY;
 static uint8_t const factory[SI_COUNT] = FACTORY;
@@ -117,10 +117,11 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
     [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
     [SI_LANG]       = { "Language", NULL, T_VALUE },             /* V200LANG: not a row (lang.c) */
+    [SI_REGION]    = { "Country", NULL, T_VALUE },              /* V200COUNTRY: not a row (country.c) */
+    [SI_OSSAVE]     = { "Saved by the OS", NULL, T_VALUE },
     [SI_OFFTIME]    = { "Auto Power Off", NULL, T_VALUE },         /* V200BOOT: not rows (powertime.c) */
     [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
-    [SI_COUNTRY]    = { "Country", "International\nPortugal\nUnited Kingdom\nUnited States", T_LIST },
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -262,6 +263,15 @@ void settings_files_later(void)
     cfg_dirty = files_dirty = true;
 }
 
+/* V200COUNTRY: the OS writes its language and country (all of its Main Memory) to flash only while its off message
+   shows (02.20 0x803080A4, called by PowerOff(1)'s 0x8030753E alone). CG100+'s offs are PowerOff(0): a language or
+   country chosen here was lost with the RAM (a battery change). So the first off after a change is Casio's own */
+void os_save_due(void)
+{
+    set_v[SI_OSSAVE] = 1;
+    settings_files_later();
+}
+
 bool settings_unsaved(void)
 {
     return cfg_dirty || files_dirty;
@@ -396,7 +406,7 @@ void calc_load_settings(void)
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
     /* Country had Question on HOME's number in test builds before 1.1: 2 or 3 there is a country */
-    if(c->count == SI_HOMEQ + 1 && c->v[SI_HOMEQ] > 1) { set_v[SI_COUNTRY] = c->v[SI_HOMEQ] & 3; c->v[SI_HOMEQ] = 1; }
+    if(c->count == SI_HOMEQ + 1 && c->v[SI_HOMEQ] > 1) { set_v[SI_REGION] = 2 + (c->v[SI_HOMEQ] & 3); c->v[SI_HOMEQ] = 1; }
     for(int i = 0; i < c->count; i++)
         if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, c->count);
@@ -758,7 +768,7 @@ static srow_t const sys_rows[] = {
     { "Battery Warning", "System > Battery", "low battery batteries flat replace alert power", SP_BATTERY, SI_BATTWARN },   /* V1HOOKS */
     { "Battery Log", "System > Battery", "battery batteries history voltage", SP_BATTERY, CGI_LOG },
     { "Language", "System", "english", SP_MENU, CGI_LANG },
-    { "Country", "System", "uk region", SP_MENU, SI_COUNTRY },
+    { "Country", "System", "uk us usa portugal region", SP_MENU, CGI_COUNTRY },
     { "Capture Format", "System", "screenshot screen capture bitmap bmp", SP_MENU, SI_CAPTURE },
     { "Separator", "System > CSV Format", "csv comma semicolon", SP_CSV, 0 },
     { "Decimal Separator", "System > CSV Format", "csv comma period point", SP_CSV, 1 },

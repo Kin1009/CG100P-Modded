@@ -33,6 +33,7 @@
 #include "onboard.h"         /* V1ONB: the welcome tour */
 #include "database.h"        /* V110LEARN: Formulae */
 #include "homesearch.h"      /* V110SEARCH: HOME's own rows */
+#include "country.h"         /* V200COUNTRY: the lists' order */
 #include <string.h>
 
 void (*catalog_behind)(void);
@@ -324,12 +325,12 @@ static char const *item_name(int item)
     static bool made;
     if(!made) {
         for(int i = 0; i < CAT_ITEMS; i++) row[i] = -1;
-        for(int r = CAT_NAMED - 1; r >= 0; r--)
+        for(int r = CAT_NAMED_UK - 1; r >= 0; r--)
             if(cat_names[r] && cat_refs[r] < CAT_ITEMS) row[cat_refs[r]] = (int16_t)r;
         made = true;
     }
     if(item >= 0 && item < CAT_ITEMS) return row[item] >= 0 ? row_name(cat_names[row[item]]) : NULL;
-    for(int r = 0; r < CAT_NAMED; r++)
+    for(int r = 0; r < CAT_NAMED_UK; r++)
         if(cat_refs[r] == item && cat_names[r]) return row_name(cat_names[r]);
     return NULL;
 }
@@ -637,7 +638,7 @@ static void add(list_t *l, uint16_t name, uint16_t ref)
 static void add_menu_rows(list_t *l, int m)
 {
     cat_menu_t const *mn = &cat_menus[m];
-    int n = mn->n - (m == CM_NUMERIC && !os_extras ? CAT_NUM_OWN : 0);      /* CG100+'s Max(a,b) and Min(a,b) */
+    int n = mn->n - ((m == CM_NUMERIC || m == CM_NUMERIC_INT) && !os_extras ? CAT_NUM_OWN : 0);      /* CG100+'s Max(a,b) and Min(a,b) */
     for(int i = 0; i < n; i++)
         add(l, mn->first + i < CAT_NAMED ? cat_names[mn->first + i] : 0, cat_refs[mn->first + i]);
 }
@@ -648,6 +649,8 @@ static void add_menu_rows(list_t *l, int m)
 #define CAT_SYMBOL 0xfffd
 #define CAT_FORMULAE 0xfffc         /* the sheets of dblearn.c, after Sci Constants */
 static char const *row_name(uint16_t n);
+/* The International Catalog of OS 02.00 (screenshots of an fx-CG100): 02.20 has its categories in another order
+   (CM_ROOT_INT), and no Symbol row */
 static void international_root(list_t *l)
 {
     static char const *const order[] = { "Function Analysis", "Probability", "Numeric Calc", "Unit Conversions",
@@ -690,16 +693,17 @@ static void build(list_t *l, level_t const *v)
         }
     }
     else {
-        if(v->id == CM_ROOT && extra_menu >= 0)
+        if(v->id == root_menu && extra_menu >= 0)
             add(l, cat_menus[extra_menu].title, (uint16_t)(CAT_SUB | extra_menu));
         add_menu_rows(l, v->id);
-        if(v->id == CM_ROOT && set_v[SI_COUNTRY] == 0) international_root(l);
-        if(v->id == CM_ROOT && os_extras) {         /* CG100+'s own categories */
+        bool intl = root_menu == CM_ROOT_INT;       /* (International's, Portugal's) */
+        if(v->id == root_menu && intl && country_os200()) international_root(l);
+        if(v->id == root_menu && root_menu != CM_BASEN && os_extras) {         /* CG100+'s own categories */
             /* Algebra and Calculus just before All; Sci Constants on row A, on row 6 for
                International, the rows after it one on */
             static uint16_t const own[4] = { CM_ALGEBRA, CM_CALCULUS, CM_SCICONST, CAT_FORMULAE };
             for(int k = 0; k < 4; k++) {
-                int at = k >= 2 && l->n > 10 ? (set_v[SI_COUNTRY] == 0 ? 5 : 10) + k - 2 : l->n - 1;
+                int at = k >= 2 && l->n > 10 ? (intl ? 5 : 10) + k - 2 : l->n - 1;
                 add(l, l->name[l->n - 1], l->ref[l->n - 1]);
                 for(int j = l->n - 2; j > at; j--) { l->name[j] = l->name[j - 1]; l->ref[j] = l->ref[j - 1]; }
                 l->name[at] = k < 3 ? cat_menus[own[k]].title : 0;
@@ -2605,7 +2609,7 @@ bool catalog_run(cursor_t *c, int app)
     }
 #endif
     if(!((with >> app) & 1)) return false;
-    root_menu = app == 13 ? CM_BASEN : CM_ROOT;
+    root_menu = app == 13 ? CM_BASEN : country_cur == CTRY_UK ? CM_ROOT : country_cur == CTRY_US ? CM_ROOT_US : CM_ROOT_INT;     /* V200COUNTRY */
     extra_menu = app == 6 ? CM_RECURSION : app == 10 ? CM_SHEET : -1;
 
     hist_load();

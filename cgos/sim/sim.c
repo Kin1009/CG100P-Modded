@@ -67,6 +67,7 @@ void sim_lang_miss(char const *s)
 #include "cas.h"
 #include "vars.h"
 #include "settings.h"
+#include "country.h"
 #include "theme.h"
 #include "onboard.h"
 #include "bigint.h"
@@ -1562,6 +1563,13 @@ int main(int argc, char **argv)
     calc_load_settings();
     if(getenv("SIM_LANG")) set_v[SI_LANG] = 1;
     lang_start(settings_fresh);
+    /* V200COUNTRY: SIM_COUNTRY=int|pt|uk|us: the OS's country, CG100+'s too; SIM_OSCOUNTRY=: only the OS's. Without them
+       it is the United Kingdom, as every suite was recorded; SIM_OSCOUNTRY=none: an OS that is not known */
+    { extern int sim_os_country;
+      char const *sc = getenv("SIM_COUNTRY") ? getenv("SIM_COUNTRY") : getenv("SIM_OSCOUNTRY");
+      if(sc) sim_os_country = !strcmp(sc, "int") ? 0 : !strcmp(sc, "pt") ? 7 : !strcmp(sc, "us") ? 4 : !strcmp(sc, "uk") ? 2 : atoi(sc) ? atoi(sc) : -1;
+      if(getenv("SIM_COUNTRY")) set_v[SI_REGION] = 1;
+      country_start(settings_fresh); }
     { void rawpack_init(void); rawpack_init(); }
     textlog = getenv("SIM_TEXTLOG") != NULL;
     pauselog = getenv("SIM_PAUSELOG") != NULL;
@@ -1606,7 +1614,6 @@ int main(int argc, char **argv)
     if(getenv("SIM_DEG")) { ev_angle = ANGLE_DEG; set_v[SI_ANGLE] = 0; }
     if(getenv("SIM_BIGINT")) set_bigint = 1;        /* Unlimited Integers on */
     if(getenv("SIM_ADVANCED")) set_v[SI_LEVEL] = 1;
-    if(getenv("SIM_COUNTRY")) set_v[SI_COUNTRY] = (uint8_t)atoi(getenv("SIM_COUNTRY"));  /* 0 International .. 3 United States */
     if(getenv("SIM_INDEX")) set_v[SI_ANSFORM] = 1;      /* V101INDEX: Answer Form Index (v101indextest.py) */     /* GIAC1: the Advanced tube (giac1test.py) */
     if(getenv("SIM_GIACDIGITS")) set_v[SI_GIACDIGITS] = (uint8_t)atoi(getenv("SIM_GIACDIGITS"));  /* GIAC2: 0..4 */
     for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */

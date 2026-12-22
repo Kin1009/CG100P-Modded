@@ -157,7 +157,7 @@ void oshook_sync(void)
 {
     if(!oshook_present()) return;
     int ids = oshook_present();
-    int v = set_v[SI_OFFANIM];
+    int v = set_v[SI_OSSAVE] ? 2 : set_v[SI_OFFANIM];    /* V200COUNTRY: the OS's own off, which saves (os_save_due) */
     bool start = (ids & 4) && settings_start_on();      /* LOCK: with a password, the extras off too */
     bool restart = start && (ids & 2);       /* V101FIX: ON after any off outside CG100+ opens it */
     /* LOCK: Casio's own off then: with a password every off restarts the OS, and only that off keeps

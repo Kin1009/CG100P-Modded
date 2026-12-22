@@ -419,7 +419,7 @@ case('src: lib/power.c: cg_power_wake runs right after the OS\'s power-off retur
 case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
      'power_off_quiet = own || off_quiet;' in kw
      and 'bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();' in kw
-     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }' in kw
+     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }' in kw
      and 'if(own && !anim) show_black("off-black");' in kw
      and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw
      and 'cg_power_off_with(os_power_off_message())' in kw)

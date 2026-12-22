@@ -188,7 +188,7 @@ ok, t = shows('UP OK', 'HI', 'A', store=store)
 case('sys user: the name and organisation are kept (CG100P.USR)', ok, t)
 shutil.rmtree(store)
 
-# --- sys: Language, Country, Version: what CG100+ cannot do is said plainly -----------------------------
+# --- sys: Language, Country (V200COUNTRY: every one, v200countrytest.py), Version: what CG100+ cannot do is said plainly -----------------------------
 ok, t = shows('DOWN DOWN OK OK 2', 'Idioma')      # (V200LANG: every language, v200langtest.py; it said "in English only")
 case('sys language: Espanol picked: the page in Spanish at once', ok, t)
 _, err = sim('DOWN DOWN OK OK 1')

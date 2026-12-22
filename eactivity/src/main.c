@@ -34,6 +34,7 @@ int main(void)
     elog_start();
     calc_load_settings();
     lang_start(settings_fresh);
+    country_start(settings_fresh);  /* CATALOG in the country's order */
     settings_power_apply();
     assets_unpack();
     rawpack_init();

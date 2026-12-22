@@ -17,7 +17,8 @@ def check(name, good, why=''):
     if not good: print('FAIL', name, why)
 
 def rows(keys, country, vanilla):
-    env = dict(os.environ, SIM_APP='calc', SIM_TEXTLOG='1', SIM_COUNTRY=str(country))
+    env = dict(os.environ, SIM_APP='calc', SIM_TEXTLOG='1', SIM_COUNTRY='int' if country == 0 else 'uk')
+    if country == 0: env['SIM_OSVER'] = '02.00.0000'       # (02.20's order: v200countrytest.py)
     if vanilla: env['SIM_VANILLA'] = '1'
     else: env.pop('SIM_VANILLA', None)
     err = subprocess.run([SIM] + keys.split(), env=env, capture_output=True).stderr.decode('latin1')
@@ -52,7 +53,7 @@ check('United Kingdom, + on: Sci Constants still row A, Formulae B', ukp[10:12] 
 for c, k in ((0, '6'), (2, 'XTT')):
     check('country %d: key %s opens Sci Constants' % (c, k), rows('CATALOG ' + k, c, False)[:2] == ['Universal', 'Electromagnetic'], rows('CATALOG ' + k, c, False))
 def values(keys):
-    env = dict(os.environ, SIM_APP='calc', SIM_TEXTLOG='1', SIM_COUNTRY='2'); env.pop('SIM_VANILLA', None)
+    env = dict(os.environ, SIM_APP='calc', SIM_TEXTLOG='1', SIM_COUNTRY='uk'); env.pop('SIM_VANILLA', None)
     err = subprocess.run([SIM] + keys.split(), env=env, capture_output=True).stderr.decode('latin1').split('\nKEY ')[-1]
     return [(int(l.split()[2]), l.split('= ')[1]) for l in err.splitlines() if l.startswith('TEXT ') and ' = ' in l]
 v = values('CATALOG XTT 1')
