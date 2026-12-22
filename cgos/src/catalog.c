@@ -398,6 +398,9 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w)
         }
     }
     else if(more) snprintf(t, sizeof t, "%s", name ? name : "");
+    else if(arg == na && strstr(name = item_label(cat_help_item[h]), "CD(") && strncmp(name, "Inv", 3)
+            && (strstr(name, "Binomial") || strstr(name, "Poisson") || strstr(name, "Geo") || strstr(name, "geo")))
+        snprintf(t, sizeof t, "One more is right: lower, upper, then the rest");     /* (BinomialCD(3,8,20,0.4): P(3 to 8)) */
     else snprintf(t, sizeof t, "Too many values: it takes %d", na);
     /* NOV4FIX2: solve()'s equation once something is typed: where Casio keeps > < \x12 \x10 and |x| (AQA Jun20 Q4b, Q8b) */
     if(arg == 0 && cat_hint_typed && !strcmp(item_label(cat_help_item[h]), "solve()"))

@@ -2930,6 +2930,10 @@ static bool t_corr(A, uint8_t const *ch)
     ctx_hint("height and mass");
     snprintf(t, sizeof t, "(%c) %s", part, reject ? "Reject H0" : "Do not reject H0");
     answer_text(t);
+    if(board()->edx && r) {                         /* "describe the relationship" (9MA0/31 Jun22 Q6a) */
+        line("In words, from the sign of r:", false);
+        line(r < 0 ? "as ___ increases, ___ decreases" : "as ___ increases, ___ increases", false);
+    }
     return true;
 }
 
