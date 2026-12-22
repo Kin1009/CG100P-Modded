@@ -85,6 +85,17 @@ hs_row_t const hs_rows[] = {
     { "Identity Check  Show That", "identities", HS_CALCF, 0, 2, 1 },
     { "Help  Calculate", "command manual", HS_HELP, 0, 0, 0 },
 
+    /* V110FIN: Financial's calculations (GCSE's compound interest and depreciation too), after every other row */
+    { "Compound Interest  Financial", "savings investment invest invested loan mortgage repayment annuity growth decay", HS_FIN, 0, 1, 0 },
+    { "Simple Interest  Financial", "savings investment invest invested loan", HS_FIN, 0, 0, 0 },
+    { "Amortization  Financial", "amortisation loan mortgage repayment balance", HS_FIN, 0, 3, 0 },
+    { "Conversion  Financial", "apr aer effective rate interest", HS_FIN, 0, 4, 0 },
+    { "Cost/Sell/Margin  Financial", "cost price sell selling profit margin", HS_FIN, 0, 5, 0 },
+    { "Depreciation  Financial", "depreciate depreciates", HS_FIN, 0, 7, 0 },
+    { "Days Calculation  Financial", "days between dates date calendar", HS_FIN, 0, 6, 0 },
+    { "Cash Flow  Financial", "npv irr net present value payback investment", HS_FIN, 0, 2, 0 },
+    { "Bond Calculation  Financial", "bonds yield coupon", HS_FIN, 0, 8, 0 },
+
     /* catalog.c's topic rows that open their screen from HOME (they say where it is from Calculate) */
     { "Normal  Distribution", "", HS_DIST, HSF_OVERRIDE, D_NORMAL, 0 },
     { "Binomial  Distribution", "", HS_DIST, HSF_OVERRIDE, D_BINOMIAL, 0 },
@@ -231,6 +242,7 @@ static int hs_open1(int r, void (*behind)(void))
         return home_of(home);
     }
     case HS_DB: db_preset(h->a, -1); return home_open_app(11);
+    case HS_FIN: fin_preset(h->a); return home_open_app(14);
     case HS_HELP: help_run(); return home_of(os_key_last == K_HOME);
     }
     return HS_BACK;

@@ -50,7 +50,7 @@ cg_font(font_l    25x23 23)
 cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
-  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL" "SOURCES;ASSETS" ${ARGN})
+  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE" "SOURCES;ASSETS;COLD" ${ARGN})
   # V101TLB: lib/tlb (CGDoom's, GPL-2.0 only) is gone; lib/codemap.c and codemap.S do its job
   file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/*.S")
   if(A_ASSETS)
@@ -95,6 +95,28 @@ function(cg100_addin)
     string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom}M" ld "${ld}")
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/rom.ld" "${ld}")
     set_target_properties(Gint::Gint PROPERTIES INTERFACE_LINK_OPTIONS "-T;${CMAKE_CURRENT_BINARY_DIR}/rom.ld")
+  endif()
+  # V110FIN: COLD file ...: source files whose string literals the add-in holds deflated (coldlink.py), for the 2 MiB; the
+  # add-in says when they are unpacked (cgos/src/coldstr.c). DEFLATE: cgos/tools/deflate.py. Not in an add-in that runs
+  # from flash (giac): there is room there, and its static RAM is short.
+  if(A_COLD AND NOT (rom AND rom GREATER 2))
+    execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
+    file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
+    set(cold "")
+    foreach(f ${A_COLD})
+      string(APPEND cold "\t\t*/${f}.obj(.rodata.str1.4 .rodata.*.str1.4)\n")
+    endforeach()
+    # (first, so that .rodata's own pattern does not take them; ". > ram" puts .bss after it)
+    string(REPLACE "\t.rodata : SUBALIGN(4) {" "\t.gint_bss ORIGIN(ram) : ALIGN(16) {\n\t\t_cold_ram = . ;\n${cold}\t\t. = ALIGN(16);\n\t} > ram :NONE\n\n\t.rodata : SUBALIGN(4) {" ld2 "${ld}")
+    string(REPLACE "\t. = ORIGIN(ram);\n" "" ld2 "${ld2}")
+    if(ld2 STREQUAL ld)
+      message(FATAL_ERROR "COLD: fxcg50.ld has changed")
+    endif()
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/cold.ld" "${ld2}")
+    set_target_properties(Gint::Gint PROPERTIES INTERFACE_LINK_OPTIONS "-T;${CMAKE_CURRENT_BINARY_DIR}/cold.ld")
+    target_compile_definitions(${A_TARGET} PRIVATE CG_COLD=1)
+    set_target_properties(${A_TARGET} PROPERTIES RULE_LAUNCH_LINK "python3 ${CG_LIB_DIR}/coldlink.py ${CMAKE_CURRENT_SOURCE_DIR}/${A_DEFLATE}"
+      LINK_DEPENDS "${CG_LIB_DIR}/coldlink.py")
   endif()
   # V101TLB (tests only): CG_CODEMAP_TEST=1 (environment) drops the code's TLB entries before every OS
   # call (lib/codemap.c), so the OS world's misses are served by lib/codemap.S (tools/build-codemap-test.sh)

@@ -77,7 +77,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_AUTOCALC]   = { "Auto Recalculation", NULL, T_TOG },
     [SI_EDITBOX]    = { "Edit Box Shows", "Formula\nValue", T_LIST },
     [SI_CURSOR]     = { "Cursor Moves", "Down\nRight", T_LIST },
-    [SI_PAYMENT]    = { "Payment Point", "Beginning\nEnd", T_LIST },
+    [SI_PAYMENT]    = { "Payment Point", "Beginning=Begin\nEnd", T_LIST },
     [SI_DAYS]       = { "Number of Days/Year", "365\n360", T_LIST },
     [SI_INTEREST]   = { "Interest Paid", "Annually=Annual\nSemi-annually=Semi", T_LIST },
     [SI_MAXSCALE]   = { "Maximum Scale", NULL, T_TOG },
@@ -527,6 +527,7 @@ static void display_name(char *out)
 }
 
 /* Settings > Display: Fix, Sci, Norm (each a list of its own) and Engineer Symbol */
+static bool no_sci;                     /* V110FIN: Financial's list has Fix and Norm only (measured) */
 static void display_menu(void (*behind)(void))
 {
 #define E1 "\xa9" "10\xe5\xca"
@@ -554,8 +555,10 @@ static void display_menu(void (*behind)(void))
         o[kind].flags |= POP_CHECK;
         o[kind].value = name;
         art_items = NULL;
-        sel = list("Settings > Display", o, 4, sel, NULL, behind);
+        if(no_sci) o[1] = o[2];
+        sel = list("Settings > Display", o, no_sci ? 2 : 4, no_sci && sel ? 1 : sel, NULL, behind);
         if(sel < 0) return;
+        if(no_sci && sel) sel = 2;
         if(sel == 3) { set_v[SI_ENG] = !set_v[SI_ENG]; continue; }
         int n = sel == 2 ? 2 : 10, base = sel == 0 ? SD_FIX : sel == 1 ? SD_SCI : SD_NORM1;
         char const *const *labels = sel == 0 ? fix : sel == 1 ? sci : norm;
@@ -589,6 +592,7 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
     if(n > 24) n = 24;
     memcpy(shown, items, n);
     items = shown;
+    no_sci = items[0] == SI_PAYMENT;
     bool whole = popup_whole_frame;
     popup_whole_frame = true;     /* measured: every Settings popup has the whole frame */
     int sel = sel0 >= 0 && sel0 < n ? sel0 : 0, top = 0;   /* EZ1: the rows stay where they are while values change */
@@ -760,7 +764,10 @@ static struct { uint8_t item; char const *keys; } const conic_rows[] = {
     { SI_LOOP, "dyna graph looping loop repeat" }, { SI_LOCUS, "dyna graph locus trail" }, { SI_SPEED, "dyna graph processing speed" },
     { SI_VWIN, "dyna graph show v-win view window settings" }, { SI_GRID, "dyna graph grid" }, { SI_AXES, "dyna graph axes axis" },
     { SI_LABEL, "dyna graph label labels" }, { SI_SHOWEQ, "dyna graph show equation" }, { SI_PLOTCOL, "dyna graph plot line color colour" },
-    { SI_DRAWTYPE, "dyna graph draw type" } };
+    { SI_DRAWTYPE, "dyna graph draw type" },
+#define FIN0 19        /* V110FIN: then the three only Financial has: found by their own words too (catalog.c) */
+    { SI_PAYMENT, "financial payment point beginning begin end compound interest amortization" },
+    { SI_DAYS, "financial number of days year 365 360" }, { SI_INTEREST, "financial interest paid annual annually semi bond" } };
 #define NCONIC (int)(sizeof conic_rows / sizeof *conic_rows)
 /* V110GEOM: Geometry's rows no other app lists: after System's (no row before them moves) */
 #define NGEO_MAX 12
@@ -797,7 +804,7 @@ static void search_rows(void)
 static int geo0 = 0x7fff;
 static int geo_at(int i) { return i >= geo0 && i < geo0 + ngeo ? i - geo0 : -1; }
 static int con_at(int i) { return i >= geo0 + ngeo && i < geo0 + ngeo + NCONIC ? i - geo0 - ngeo : -1; }
-static int con_app(int c) { return c < DYNA0 ? SA_CONIC : SA_DYNA; }
+static int con_app(int c) { return c < DYNA0 ? SA_CONIC : c < FIN0 ? SA_DYNA : SA_FIN; }
 static int con_row(int c)
 {
     int a = con_app(c);

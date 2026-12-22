@@ -46,6 +46,8 @@ void conic_tabs(int lit);                                    /* the tab bar: 0 T
 void conic_store(int f, int i, double v);                    /* row i's letter, in every form */
 bool conic_valid(int f);                                     /* the values are good (else Invalid Setting) */
 extern bool conic_go_home;
+extern bool conic_dead;                                      /* conic_edit: CATALOG, VARIABLE, FORMAT and SETTINGS do nothing (Financial) */
+extern char const *(*conic_check)(double v);                 /* conic_edit: what is wrong with v (the message), or NULL: Financial */
 void conic_settings(void (*behind)(void));
 void conic_status(void);
 
