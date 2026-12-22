@@ -8,7 +8,6 @@
 void db_blit(int id, int x, int y, int sy, int h);
 void db_panel(int id, int x, int y);    /* V103THEME: a dialog's picture, a popup's panel in a theme */
 void db_blit_rect(int id, int x, int y, int sx, int sy, int w, int h);
-void db_extend_right(int id, int x, int y, int sy, int h);
 void db_status(char const *text);
 /* V110LEARN (dbconst.c): the title in blue under the status bar, a 24 px row's lit bar, the row's chevron */
 void db_title(char const *t);
