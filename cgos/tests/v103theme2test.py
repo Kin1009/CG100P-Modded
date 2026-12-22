@@ -289,8 +289,9 @@ im, _ = run(ROUTE + ['UP', 'UP'])
 check('the picker: UP from the first row (New Theme) wraps to the last (%s)' % PICK[-1], (page(im) == rgb(PAL[PICK[-1]]['bg'])).all())
 im, _ = run(ROUTE + ['DOWN'], {'SIM_THEME': str(IDX[PICK[-1]])})
 check('the picker: DOWN from the last row wraps to the first (New Theme: the theme in use)', (page(im) == rgb(PAL[PICK[-1]]['bg'])).all())
+# V110AUDITUI (cgemu, System Manager): PGDOWN goes to the last row shown, then a page further
 im, _ = run(ROUTE + ['PGDOWN'])
-check('the picker: PGDOWN moves 7 (%s)' % PICK[7], (page(im) == rgb(PAL[PICK[7]]['bg'])).all())
+check('the picker: PGDOWN goes to the last row shown (%s)' % PICK[5], (page(im) == rgb(PAL[PICK[5]]['bg'])).all())
 im, _ = run(ROUTE + ['PGDOWN', 'PGUP'])
 check('the picker: PGUP moves back 7 (Light)', (page(im) == rgb(0xffff)).all())
 

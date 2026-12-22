@@ -447,7 +447,7 @@ static void list_tab(void)
         dupdate();
         int k = key_wait();
         int n = tab == 0 ? 3 : nforms(ctype), *at = tab == 0 ? &ctype : &sel_form[ctype];
-        if(k == K_HOME) { conic_go_home = true; return; }
+        if(k == K_HOME || (k == K_BACK && os_from_search && tab == 0)) { conic_go_home = true; return; }     /* (V110AUDITUI: opened from HOME's search: BACK is the results again) */
         if(k == K_UP) *at = (*at + n - 1) % n;
         else if(k == K_DOWN) *at = (*at + 1) % n;
         else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) {

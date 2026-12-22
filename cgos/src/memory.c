@@ -396,6 +396,7 @@ static int main_tab(void)
         if(k == K_PREVTAB || k == K_NEXTTAB) return k;
         if(k == K_UP && mn) sel = (sel + mn - 1) % mn;
         if(k == K_DOWN && mn) sel = (sel + 1) % mn;
+        sel = list_page(k, sel, top, VIS, mn);
         if((k == K_OK || k == K_EXE) && in_group < 0 && mn && is_group(mi[sel].kind)) {
             group_row = sel;
             in_group = mi[sel].kind;
@@ -708,6 +709,7 @@ static int smem_tab(void)
         if(k == K_PREVTAB || k == K_NEXTTAB) { ret = k; break; }
         if(k == K_UP && sn) sel = (sel + sn - 1) % sn;
         if(k == K_DOWN && sn) sel = (sel + 1) % sn;
+        sel = list_page(k, sel, top, VIS, sn);
         if((k == K_OK || k == K_EXE) && sn && si[sel].folder && depth < DEPTH) {
             char p[48];
             child(p, sizeof p, si[sel].name);

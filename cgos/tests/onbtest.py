@@ -141,7 +141,7 @@ def fresh(keys, cfg=None, extra=None, app='os', binary=SIM):
         return out, err, file_of(st, 'CG100P.CFG'), file_of(st, 'CUSTART.BIN')
 
 
-TITLES = ['Welcome to CG100+', 'Keys that matter', 'Solve a Question', 'Also new in 1.0.0', "Casio's own screens",
+TITLES = ['Welcome to CG100+', 'Keys that matter', 'Solve a Question', 'Also new in 2.0.0', "Casio's own screens",
           'Which exam board?', 'Your first choices']         # V110EDEXCEL: the exam board, a page of its own (v110edexceltest.py)
 TO = [' '.join(['RIGHT'] * i) for i in range(7)]
 HOME_FRAME = sim('', extra={'SIM_HOMEQ': '0'})[0]                  # HOME at start, the tour counted as shown (as every suite)

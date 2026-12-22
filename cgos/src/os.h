@@ -102,6 +102,10 @@ bool keypad_clip(void);
 void keypad_mod_icon(int x, int y);
 int keypad_mod(void);
 void keypad_mod_clear(void);
+/* V110AUDITUI (cgemu: Distribution's and Conic Graphs' fields): SHIFT 0, and SHIFT . with nothing copied, type
+   nothing: on a lit value they leave it as it is (they started an empty line in its place) */
+bool keypad_types_none(int k);
+void keypad_mod_used(bool one);     /* keywait.c: a key goes to the app with SHIFT or ALPHA on */
 extern bool os_mod_own;                 /* keywait.c: the screen draws SHIFT/ALPHA itself (V1APPS) */
 void os_alpha_off(void);                /* keywait.c: no ALPHA indicator after this ALPHA (V110GEOM) */
 void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicator taken out of a saved frame */
@@ -209,6 +213,10 @@ typedef struct { char const *label; char const *value; uint8_t flags; } popitem_
 /* V110DAILY: a screen of values offered to SHIFT 0's Clipboard (calc.c) */
 void clip_offer_rows(int n, int sel, bool (*row)(int i, popitem_t *it, struct expr *out));
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
+/* V110AUDITUI: PGUP / PGDOWN in a list, as every list of the OS has them (measured in System, Memory and
+   Database): the first / last row on show, then a page at a time. top: the first row on show, vis: how many
+   fit, n: all of them. Any other key: sel as it was */
+int list_page(int k, int sel, int top, int vis, int n);
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
 int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
