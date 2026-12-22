@@ -5,30 +5,30 @@ first order tools 15459231a9dff4ac
 first order descriptions af8dd871ec653a11
 first order typing 176f1b481b75ba8a
 first order filled 638037f52ee1a145
-first order separable, from (0, 2) 7aedcb7e5cc89621
-first order separable, general 4729043adb823547
-first order linear, general fc0dd298b5956bc4
+first order separable, from (0, 2) 519f1ebf22eb1b72
+first order separable, general 9ce27134002fd145
+first order linear, general 69856cb828e1e6bf
 first order linear, general, down a6bc8a36064f68ee
-first order result tools b2c2a389911852ee
+first order result tools c9b64274d7024586
 first order working 2e3f20e42bbc8411
 first order linear working 74da7a0bb0bbdeaf
 first order missing a0306ac704d606ac
 first order x without y 07e51e4116171d82
 second order setup c331116066752db1
 second order setup, down e131698185952ffc
-second order descriptions be9840f7cddb344a
-second order general 39be2aa4cb354f8f
-second order with conditions c7528f7cb6e892bd
-second order with conditions, FORMAT fde7e1ef0cdc2a80
+second order descriptions c8504e0a9cffc1bc
+second order general 93257eab314c6e60
+second order with conditions 90e025b5cea22646
+second order with conditions, FORMAT 83a7ac6cce594cf2
 second order working c5011eb2602ffe9f
-second order complex roots c35060d51f21bc62
-second order repeated root, sin x 13fde85380e04618
+second order complex roots 679faf9d9f28b65d
+second order repeated root, sin x 031d92c18d8047fa
 second order letter K 940eb5f2bb7e62ae
 second order y without dy/dx c254827ee6540a53
 two equations setup 062983fe8a15cc4c
-two equations descriptions 2b0f2a385e166011
-two equations general 4d9e69f391f894a3
-two equations from (1, 0) 96a91c5e66ee671a
+two equations descriptions f51c6698f5b48778
+two equations general ebb5fd312e1aae01
+two equations from (1, 0) 34bb798e316fc726
 two equations working 8b1992684fa0ef50
 two equations not linear 07c52c2b9a917864
 form a DE popup 5392ed8aa1067986
@@ -42,11 +42,11 @@ proportional working a32fbbb446f8d9a5
 proportional K kept 6517666d61c92f2d
 proportional not a letter bb397e0c59866020
 solve it: First Order filled in e7a9fb39a0632c69
-solve it: descriptions 3643735a8fd8a387
-solve it: general 4e6bd2b65f1116f2
-solve it: from T=0, N=200 ed869230b7cd1f3e
+solve it: descriptions 6c3467b641805464
+solve it: general f4b0eecfb4103419
+solve it: from T=0, N=200 37a6222fc13da670
 solve it: working 97afd78655508ac2
-solve it: K kept 9e650f314f334797
+solve it: K kept 58c02f2d65ddcb22
 tank setup f9338781cd8a391b
 tank descriptions bcd160c241e66460
 tank result 4e2c230200db9e22

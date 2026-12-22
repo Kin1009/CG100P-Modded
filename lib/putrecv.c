@@ -36,7 +36,8 @@ static char g_name[13];
 static uint8_t *g_buf;
 static uint32_t g_size, g_got, g_total, g_at, g_stage;
 static bool g_parts;
-static uint8_t g_out[32768];
+#define OUT 32768                       /* one block unpacked: after g_buf, in the same allocation (V110G3D: was static RAM) */
+static uint8_t *g_out;
 
 /* The part saved by the run before this one (PUTLAST.TXT "part ...") */
 static struct { bool valid; char name[13]; uint32_t end, total, stage; int rc; } g_last;
@@ -137,8 +138,9 @@ void put_begin(uint32_t size)
         if(!ok) { reply("error %u", 6); return; }
     }
     if(g_size > PUT_CAP) { reply("error %u", 5); return; }
-    g_buf = malloc(g_size + 1);
+    g_buf = malloc(((g_size + 8) & ~7u) + OUT);
     if(!g_buf) { reply("error %u", 2); return; }
+    g_out = g_buf + ((g_size + 8) & ~7u);
     reply("ok %u", 0);
 }
 
@@ -197,7 +199,7 @@ static int unpack_to(char const *name, uint32_t base, uint32_t ftotal)
         uint8_t const *h = g_buf + in;
         uint32_t clen = be32(h), rlen = be32(h + 4);
         in += 8;
-        if(clen > g_size - in || rlen > sizeof g_out) return -201;
+        if(clen > g_size - in || rlen > OUT) return -201;
         if(cg_lz_unpack(g_buf + in, clen, g_out, rlen) != (int)rlen) return -202;
         rc = file_write_part(name, base + off, g_out, rlen, ftotal);
         in += clen;
@@ -214,7 +216,7 @@ static int32_t blocks_length(void)
     while(in + 8 <= g_size) {
         uint32_t clen = be32(g_buf + in), rlen = be32(g_buf + in + 4);
         in += 8;
-        if(clen > g_size - in || rlen > sizeof g_out) return -1;
+        if(clen > g_size - in || rlen > OUT) return -1;
         raw += rlen;
         in += clen;
     }
@@ -250,8 +252,8 @@ static int save_part(char *t, int max)
     }
     else {
         rc = g_stage > 0 ? room() : 0;
-        for(uint32_t off = 0; off < g_stage && rc >= 0; off += sizeof g_out) {
-            int n = g_stage - off < sizeof g_out ? (int)(g_stage - off) : (int)sizeof g_out;
+        for(uint32_t off = 0; off < g_stage && rc >= 0; off += OUT) {
+            int n = g_stage - off < OUT ? (int)(g_stage - off) : (int)OUT;
             rc = file_read_part(STAGE, off, g_out, n);
             if(rc >= 0 && rc != n) rc = -205;
             if(rc >= 0) rc = file_write_part(g_name, off, g_out, n, g_total);

@@ -488,7 +488,10 @@ static int list(char const *title, popitem_t const *items, int n, int sel, int *
     void (*saved)(int, int, bool) = popup_art;
     popup_art = art;
     int t0 = 0;
+    popup_settings_key = true;      /* v110g3d (measured, Graph and 3D Graph): SETTINGS closes them all */
     int r = popup_list_top(title, items, n, sel, top ? top : &t0, behind);
+    popup_settings_key = false;
+    if(r >= 0) popup_exit_key = 0;
     popup_art = saved;
     return r;
 }
@@ -577,6 +580,7 @@ static void display_menu(void (*behind)(void))
             f[i].flags = POP_CHECK_ANY | (d == base + i ? POP_CHECK : 0);
         }
         int c = list(titles[sel], f, n, 0, NULL, behind);
+        if(c < 0 && popup_exit_key == K_SETTINGS) return;
         if(c >= 0) set_v[SI_DISPLAY] = (uint8_t)(base + c);
     }
 }
@@ -647,8 +651,9 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
         int it = items[sel], t = defs[it].type;
         if(t == T_TOG) { set_v[it] = !set_v[it]; push(); continue; }    /* EZ3: push: the screen behind shows it at once */
         if(t == T_VALUE) continue;           /* Grid Space: typing it is not done yet */
-        if(t == T_DISP) { display_menu(behind); continue; }
+        if(t == T_DISP) { display_menu(behind); if(popup_exit_key == K_SETTINGS) break; continue; }
         int c = choose(it, behind);
+        if(c < 0 && popup_exit_key == K_SETTINGS) break;
         if(c >= 0) set_v[it] = (uint8_t)c;
         push();
     }
@@ -789,7 +794,11 @@ static struct { uint8_t item; char const *keys; } const conic_rows[] = {
     { SI_DRAWTYPE, "dyna graph draw type" },
 #define FIN0 19        /* V110FIN: then the three only Financial has: found by their own words too (catalog.c) */
     { SI_PAYMENT, "financial payment point beginning begin end compound interest amortization" },
-    { SI_DAYS, "financial number of days year 365 360" }, { SI_INTEREST, "financial interest paid annual annually semi bond" } };
+    { SI_DAYS, "financial number of days year 365 360" }, { SI_INTEREST, "financial interest paid annual annually semi bond" },
+#define G3D0 22        /* V110G3D: then 3D Graph's (3D BOX) */
+    { SI_VWIN, "3d dimensional graph show v-win view window settings" }, { SI_3DAXES, "3d dimensional graph axes axis" }, { SI_BOX, "3d dimensional graph box cube frame" },
+    { SI_3DLABEL, "3d dimensional graph label labels" }, { SI_PLOTCOL, "3d dimensional graph plot line color colour" } };
+_Static_assert(sizeof conic_rows / sizeof *conic_rows == G3D0 + 5, "G3D0");
 #define NCONIC (int)(sizeof conic_rows / sizeof *conic_rows)
 /* V110GEOM: Geometry's rows no other app lists: after System's (no row before them moves) */
 #define NGEO_MAX 12
@@ -829,7 +838,7 @@ static void search_rows(void)
 static int geo0 = 0x7fff;
 static int geo_at(int i) { return i >= geo0 && i < geo0 + ngeo ? i - geo0 : -1; }
 static int con_at(int i) { return i >= geo0 + ngeo && i < geo0 + ngeo + NCONIC ? i - geo0 - ngeo : -1; }
-static int con_app(int c) { return c < DYNA0 ? SA_CONIC : c < FIN0 ? SA_DYNA : SA_FIN; }
+static int con_app(int c) { return c < DYNA0 ? SA_CONIC : c < FIN0 ? SA_DYNA : c < G3D0 ? SA_FIN : SA_3D; }
 static int con_row(int c)
 {
     int a = con_app(c);

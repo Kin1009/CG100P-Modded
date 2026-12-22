@@ -16,6 +16,6 @@ show that Q10a result, end bbf10f9ae0aef4e3
 show that Q9b(i) result 032f640fc7f681ed
 show that Q9b(i) result, end 032f640fc7f681ed
 show that Q9b(i) FORMAT: no 1r 032f640fc7f681ed
-by substitution Q17a result c20b037d577b22de
+by substitution Q17a result eb6ad0cb2679b835
 by substitution Q17a working 598b877123b4bfa2
 + off: no Expansions in TOOLS 607f7b11c670ee38

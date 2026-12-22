@@ -12,8 +12,8 @@
 3. keeps   the app's record over an exit; one memory for each letter; P/Y sets C/Y
 4. extras  Show Working's lines (and none with the + off, or once a value changes); an IRR the OS gives up on
 5. search  each calculation by its words, BACK from it; the three settings
-7. cold    the files whose text is unpacked after HOME's first frame (CMakeLists.txt COLD) run nothing before it: a build
-           with their functions reporting, started fresh and with what other apps stored
+7. cold    the deflated text is unpacked (src/coldstr.c) before main() and anything else runs, by files with
+           their own text; and a build with the COLD files and popup.c reporting, started fresh and with what other apps stored
 6. themes  every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen"""
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -218,7 +218,7 @@ for w, row in (('payment point', 'Payment Point'), ('interest paid', 'Interest P
 
 rows = re.findall(r'^SETROW (\d+)\|([^|]*)\|([^|]*)\|(-?\d+)', run(SEARCH + 'COMMA', SIM_SETLIST='1')[2], re.M)
 mine = [int(i) for i, l, w, r in rows if w == 'Financial Settings']
-oth = [int(i) for i, l, w, r in rows if w != 'Financial Settings']
+oth = [int(i) for i, l, w, r in rows if w not in ('Financial Settings', '3D Graph Settings')]     # (V110G3D: after these)
 check('Settings search: its 3 rows after every other, in the 128 search holds', len(mine) == 3 and min(mine) > max(oth) and max(mine) < 128, (mine, max(oth)))
 #--- 6. themes and Full Screen -------------------------------------------------------------------------
 out = subprocess.run([SIM, '--palettes'], capture_output=True, text=True, env=dict(clean, SIM_APP='os')).stdout
@@ -251,9 +251,10 @@ for n in SCR:
     check('Full Screen: %s' % n, rc == 0 and im and im.size == (396, 224), im and im.size)
 #--- 7. cold -------------------------------------------------------------------------------------------
 cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read(), re.S).group(1).split()
-out_ = re.search(r'CGOS_LTO EXCLUDE REGEX "/\((.*?)\)', open('../CMakeLists.txt').read())
-check('cold: none of them link-time optimised (their text would be left as it is, and the add-in larger)',
-      out_ and sorted(out_.group(1).split('|')) == sorted(f[:-2] for f in cold), out_ and out_.group(1))
+own = re.search(r'if\(NOT n MATCHES "\^\(([\w|]*)\)\$"\)\n *set_property\(SOURCE "\$\{f\}" APPEND PROPERTY COMPILE_OPTIONS -flto', open('../CMakeLists.txt').read())
+body = open('../src/coldstr.c').read()
+check('cold: the text is unpacked before main(), by files that keep their own',
+      own and {'coldstr', 'inflate'} <= set(own.group(1).split('|')) and re.search(r'__attribute__\(\(constructor\)\)\n#endif\nint cold_unpack\(void\)', body), own and own.group(1))
 tmp = tempfile.mkdtemp()
 try:
     open(tmp + '/hook.c', 'w').write('''#define _GNU_SOURCE
@@ -265,7 +266,7 @@ static int on = 1;
 N void __cyg_profile_func_enter(void *f, void *c) {
     Dl_info i;
     if(!on || !dladdr(f, &i)) return;
-    if(i.dli_sname && !strcmp(i.dli_sname, "assets_unpack_rest")) { on = 0; fprintf(stderr, "COLD now\\n"); }
+    if(i.dli_sname && !strcmp(i.dli_sname, "cold_unpack")) { on = 0; fprintf(stderr, "COLD now\\n"); }
     else fprintf(stderr, "COLD %s %lx\\n", i.dli_sname ? i.dli_sname : "?", (long)((char *)f - (char *)i.dli_fbase));
 }
 N void __cyg_profile_func_exit(void *f, void *c) {}
@@ -273,10 +274,10 @@ N void __cyg_profile_func_exit(void *f, void *c) {}
     def cc(f):
         return subprocess.run('gcc -w -O1 -DM2_HOST -DSIM_COST_ON -finstrument-functions -I../sim -I../src -include fxprintf.h -DSIM_WRAP_TEXT'.split()
                               + ['-c', '../src/' + f, '-o', '%s/%s.o' % (tmp, f[:-2])]).returncode
-    with ThreadPoolExecutor(8) as ex: rcs = list(ex.map(cc, cold + ['popup.c']))
-    objs = [p for p in sorted(os.listdir('../sim/build/obj')) if p.endswith('.o') and p[:-2] + '.c' not in cold + ['popup.c']]
+    with ThreadPoolExecutor(8) as ex: rcs = list(ex.map(cc, cold + ['popup.c', 'coldstr.c']))
+    objs = [p for p in sorted(os.listdir('../sim/build/obj')) if p.endswith('.o') and p[:-2] + '.c' not in cold + ['popup.c', 'coldstr.c']]
     rc = subprocess.run(['gcc', '-w', '-rdynamic', '-Wl,--wrap=os_text', '-Wl,--wrap=m2_draw', '-Wl,--wrap=m2_draw_color', '-o', tmp + '/sim', tmp + '/hook.c']
-                        + [tmp + '/' + f[:-2] + '.o' for f in cold + ['popup.c']] + ['../sim/build/obj/' + o for o in objs]
+                        + [tmp + '/' + f[:-2] + '.o' for f in cold + ['popup.c', 'coldstr.c']] + ['../sim/build/obj/' + o for o in objs]
                         + ['../sim/build/objpy/' + o for o in sorted(os.listdir('../sim/build/objpy'))] + ['../sim/build/assets.o', '-lm', '-ldl']).returncode
     check('cold: %d files, the reporting build' % len(cold), len(cold) >= 6 and not any(rcs) and rc == 0, (rcs, rc))
     e = dict(clean, SIM_APP='os')
@@ -287,10 +288,9 @@ N void __cyg_profile_func_exit(void *f, void *c) {}
         err = subprocess.run([tmp + '/sim'], capture_output=True, env=dict(e, SIM_STORE=st)).stderr.decode('latin1')
         starts += 'COLD now' in err
         early |= set(re.findall(r'COLD (\S+) [0-9a-f]+', err.split('COLD now')[0]))
-    # (hs_files_forget: homesearch.c, V110AUDITUI: only frees a list, no text of its own)
-    check('cold: nothing in them runs before HOME is on the screen', starts == 15 and early <= {'hs_files_forget', 'os_clear', 'os_status', 'os_strip', 'os_strip_rows', 'os_tabs', 'columns', '?', 'assets_unpack_img'}, (starts, sorted(early)))
+    check('cold: nothing in them runs before their text is unpacked', starts == 15 and not early, (starts, sorted(early)))
     err = subprocess.run([tmp + '/sim', '1', 'CATALOG'], capture_output=True, env=e).stderr.decode('latin1')
-    check('cold: ... and the build does report (assets_unpack_rest seen)', 'COLD now' in err)
+    check('cold: ... and the build does report (cold_unpack seen)', 'COLD now' in err)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 print('v1fintest: passed %d of %d' % (passed, total))

@@ -365,8 +365,8 @@ for c in ANSWERS:
     check('%s: Calculate draws the same answers (sim --cas: Standard, Index)' % c, ta == ans['std'] and tb == ans['idx'], (ta, tb))
     frame('ans-%02d' % ANSWERS.index(c), im)
 check('answers: %d A-level answers, %d of them rewritten by Index (at least 60)' % (len(ANSWERS), changed), len(ANSWERS) >= 60 and changed >= 50, changed)
-check('answers: the tallest Standard answer (85 px, d/dx of 1/(1+e^-x)) is one line in Index (27 px)',
-      IDX['diff(1/(1+e^(-x)))'][0]['sh'] == 85 and IDX['diff(1/(1+e^(-x)))'][0]['ih'] == 27)
+check('answers: the tallest Standard answer (90 px, d/dx of 1/(1+e^-x)) is one line in Index (32 px)',
+      IDX['diff(1/(1+e^(-x)))'][0]['sh'] == 90 and IDX['diff(1/(1+e^(-x)))'][0]['ih'] == 32)
 for c, want in (('diff(1/x^(2))', '-2x^(-3)'), ('diff(1/sqrt(x))', '-(1)÷(2)x^(-(3)÷(2))'), ('diff((x+1)/(x-1))', '-2(x-1)^(-2)'),
                 ('diff(x^(2)/(x+1))', 'x(x+2)(x+1)^(-2)'), ('diff(ln(x)/x)', '(1-ln(x))x^(-2)'), ('integrate(1/x^(3))', '-(1)÷(2)x^(-2)+C'),
                 ('integrate(e^(-2x))', '-(1)÷(2)e^(-2x)+C'), ('partfrac((2x^(2)+x)/((x+1)(x+2)^(2)))', '(x+1)^(-1)+(x+2)^(-1)-6(x+2)^(-2)'),

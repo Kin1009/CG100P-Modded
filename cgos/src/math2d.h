@@ -131,6 +131,9 @@ extern int m2_sel_a, m2_sel_b;
 /* KEYS1: a new line holding copies of items a..b-1 of e; items a..b-1 taken out of e */
 expr_t *m2_copy_range(expr_t const *e, int a, int b);
 void m2_delete_range(expr_t *e, int a, int b);
+bool m2_opens(int code);                        /* "(", or a function's name with it: sin( */
+void m2_as_stored(expr_t *e);                   /* V110AUDITGRAPH: a formula as Graph&Table keeps it once entered (a/b for a÷b) */
+bool m2_in_exp10(cursor_t const *c);            /* the cursor is in a ×10 number's exponent box (digits only) */
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
 void m2_to_ascii(expr_t const *e, char *out, int size);
