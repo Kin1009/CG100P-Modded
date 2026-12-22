@@ -177,7 +177,7 @@ static void draw_board(void)
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, hl ? OS_WHITE : OS_BLACK, boards[i].name);
     }
     int y = CH_Y0 + 24 * NBOARDS + 8;
-    rich(8, y, "For its formulae booklet, in {Database}, and", true);
+    rich(8, y, "For its booklet, in {CATALOG} > Formulae, and", true);
     rich(8, y + PITCH, "answers the way its mark schemes want", true);
     rich(8, y + 2 * PITCH, "Not sure? Leave it as it is", true);
     rich(8, y + 3 * PITCH, "Change it in Calculate's {Settings}", true);
@@ -222,7 +222,7 @@ static void draw(void)
         }
         break;
     case 3:
-        row(0, "{Chemistry}: every element's data");
+        row(0, "{Periodic Table}: every element's data");
         row(1, "{eActivity}: your own notes and PDFs");
         row(2, "{Power Mode}: Battery Saver, Normal, Fast");
         row(3, "{System}: theme, power, battery and more;");
