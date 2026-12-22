@@ -13,6 +13,8 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')
 TABLES = [
     ('EQX', '#include "x_eqx_tab.h"\neqx_tab_t const tab_root = { forms, sforms };'),
     ('FORMULA', '#include "x_formula_tab.h"\nxf_tab_t const tab_root = { xf_forms, (void const *)taught, notes, descs, ap_f, gp_f };'),
+    ('CATALOG', '#include "catalog_tab.h"\nvoid const *const tab_root = screens;'),
+    ('NOTES', '#include "x_statnotes_tab.h"\nvoid const *const tab_root = tpl;'),
 ]
 LD = 'SECTIONS { .all %s : { KEEP(*(.rodata.tab_root)) KEEP(*(.data.rel.ro* .rodata* .data*)) } /DISCARD/ : { *(*) } }'
 

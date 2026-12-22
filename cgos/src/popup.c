@@ -462,7 +462,7 @@ list:;
                 uint16_t *p = gint_vram + DWIDTH * (OS_Y + r) + OS_X + 31;
                 for(int x = 31; x <= POP_BAR_END; x++) *p++ = OS_WHITE;
             }
-            if(k == 0 && popup_whole_frame && sel != top) title_rule();
+            if(k == 0 && popup_whole_frame && sel != top && !(it->flags & POP_PILL)) title_rule();      /* (measured: none over a button) */
         }
         bool s = (i == sel), lit = s;      /* lit: a pill row's button */
         uint16_t fg = s ? OS_WHITE : OS_BLACK;

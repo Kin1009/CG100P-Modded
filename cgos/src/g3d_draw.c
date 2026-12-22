@@ -21,7 +21,7 @@
 typedef struct { int32_t c[3]; } p3_t;
 typedef struct { int16_t x, y, w; uint16_t code; } s3_t;        /* a sixteenth of a pixel; depth: nearer is more */
 
-enum { P_FLAT = 1, P_WRAP = 2, P_CURVE = 4, P_THICK = 8 };
+enum { P_FLAT = 1, P_WRAP = 2, P_CURVE = 4, P_THICK = 8, P_TWICE = 32 };        /* TWICE: X from minus to plus turned about the y axis covers its surface twice */
 typedef struct {
     uint8_t flags, obj;
     int16_t nu, nv, su, sv;             /* points each way, and how many steps a cell of the mesh has */
@@ -342,6 +342,7 @@ int g3_sample(void (*progress)(int))
         }
         else patch(i, t == G3_PLANE ? P_FLAT : t >= G3_SPHERE || t == G3_XROT || t == G3_YROT ? P_WRAP : 0,
                    n[0], n[1], t == G3_PLANE || t >= G3_CYL, t == G3_PLANE);
+        if(t == G3_YROT && first < npa && r[0] < 0 && r[1] > 0) pa[first].flags |= P_TWICE;
         if(t == G3_CYL) for(int k = 0; k < 2; k++) {            /* its two ends: spokes (measured) */
             patch_t *q = patch(i, P_WRAP | P_FLAT, 1, n[1], true, false);
             if(q && first < npa) q->fill[0] = pa[first].fill[k ? n[0] - 1 : 0];
@@ -428,8 +429,9 @@ bool g3_project(double const p[3], int *x, int *y)
 
 //--- a band of rows: every pixel's pieces, the farthest first --------------------------------
 
-typedef struct { int16_t w; uint16_t c, next, a; } node_t;     /* a: how much it covers, in 32nds; 64: a line */
+typedef struct { int16_t w; uint16_t c, next, a; } node_t;     /* a: how much it covers, in 32nds; 64: a line; from 256: a surface drawn twice */
 #define LINE 64
+static int fill_a = 24;
 #define BOXLINE 33
 static node_t *node;
 static int nnode, capnode;
@@ -441,6 +443,8 @@ static bool full;
 static inline void put(int x, int y, int w, uint16_t c, int a)
 {
     uint16_t *at = &head[(y - by0) * bw + x - bx0];
+    if(a >= 256) for(int k = *at; k; k = node[k].next)          /* (one skin of the two: not a mix of both) */
+        if((node[k].a & ~63) == (a & ~63) && abs(node[k].w - w) < near_px / 3) return;
     while(*at) {
         node_t *n = &node[*at];
         if(a & LINE && n->a & LINE && n->c == c && w - n->w < 500 && n->w - w < 500) return;    /* the same line twice */
@@ -490,7 +494,7 @@ static void tri(s3_t const *a, s3_t const *b, s3_t const *c, uint16_t col)
         if(x1 > bx1 + 1) x1 = bx1 + 1;
         if(x0 >= x1) continue;
         int w = a->w + (int)(((int64_t)wx * (16 * x0 + 8 - a->x) + (int64_t)wy * (yc - a->y)) >> 4);
-        for(int x = x0; x < x1; x++, w += wx) put(x, y, w < lo ? lo : w > hi ? hi : w, col, 24);
+        for(int x = x0; x < x1; x++, w += wx) put(x, y, w < lo ? lo : w > hi ? hi : w, col, fill_a);
     }
 }
 
@@ -688,6 +692,7 @@ static void draw_patch(patch_t const *q)
     int nv = q->nv, wide = q->flags & P_THICK ? 1 : 0, k1 = fine + 1;
     bool curve = q->flags & P_CURVE;
     cut_line = q->line;
+    fill_a = q->flags & P_TWICE ? 24 | (q->obj + 1) << 8 : 24;
     int f = q->flags & P_FLAT && !(q->flags & P_WRAP) ? 1 : fine;
     int margin = 16 * (wide + 1) + (f > 1 ? 160 : 0);
     for(int i = 0; i < (curve ? 1 : q->nu - 1); i++) for(int j = 0; j < nv - 1; j++) {
@@ -759,6 +764,7 @@ static void draw_loose(loose_t const *l)
     }
     if(hi < 16 * by0 - 16 || lo > 16 * by1 + 32) return;
     cut_line = q->line;
+    fill_a = q->flags & P_TWICE ? 24 | (q->obj + 1) << 8 : 24;
     lattice(q, p, s, LU, LV, LV, q->fill[l->cell], NULL);
     if(l->mesh & 4) return;
     for(int k = 0; k < LU - 1; k++) line3(l->g[k][LV - 1], l->g[k + 1][LV - 1], q->line, LINE | 28, 0);

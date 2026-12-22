@@ -312,11 +312,12 @@ static void value_line(int y, char const *n, double v, bool ok)
 static void names(int i, int *y)
 {
     char t[210];
+    int in;
     for(int l = 0; l < 3; l++) {
         g3_row_name(i, t, sizeof t, l);
         if(!t[0]) break;
         uint16_t c = g3_fn[i].line ? popup_colours[g3_fn[i].line] : g3_ink;
-        int in = g3_fn[i].type == G3_PARAM ? os_text_width(OSF_MENU, "1: ") + 1 : 0;       /* (measured) */
+        in = g3_fn[i].type == G3_PARAM || g3_fn[i].type == G3_XROT || g3_fn[i].type == G3_YROT ? os_text_width(OSF_MENU, "1: ") + 1 : 0;       /* (measured) */
         if(in && !l) { readout(in, *y, c, t + 3); t[2] = 0; readout(0, *y, c, t); }
         else readout(in, *y, c, t);
         *y += 18;

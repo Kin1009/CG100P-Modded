@@ -48,7 +48,7 @@ texts = lambda seg: [t for x, y, t in seg]
 rows = lambda seg: [t for t in texts(seg) if not t.startswith(('Search', 'CATALOG', 'HOME', 'UK'))]
 
 #--- 1. source --------------------------------------------------------------------------------------------------
-cat = open(os.path.join(CG, 'src', 'catalog.c')).read()
+cat = open(os.path.join(CG, 'src', 'catalog.c')).read() + open(os.path.join(CG, 'src', 'catalog_tab.h')).read()     # V110G3D: the rows' own file
 labels = re.findall(r'^    \{ "([^"]+)", "[^"]*", SC_\w+', cat, re.M)
 tail = ['Formulae  Database', 'Must Know  Formulae', 'GCSE Formulae  Database', 'Unit Circle  Database',
         'Exact Values  Database', 'Save as CSV  My files', 'Open a CSV  My files']

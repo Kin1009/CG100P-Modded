@@ -660,7 +660,7 @@ static void draw_form(void)
     if(t == G3_PLANE && s == 0) put(18, 36, OSF_MENU, BLUE, "aX+bY+cZ+d=0");
     if(t == G3_PLANE && s == 1) text_art(GX_RSUTV, 0, 21, BLUE);
     if(t == G3_PLANE && s == 2) put(18, 36, OSF_MENU, BLUE, "Plane through 3 points");
-    if(t == G3_SPHERE && s == 0) { put(18, 24, OSF_MENU, BLUE, "(X-a)\xE5\xC2+(Y-b)\xE5\xC2"); put(18, 44, OSF_MENU, BLUE, "+(Z-c)\xE5\xC2=r\xE5\xC2"); }
+    if(t == G3_SPHERE && s == 0) put(18, 36, OSF_MENU, BLUE, "(X-a)\xE5\xC2+(Y-b)\xE5\xC2+(Z-c)\xE5\xC2=r\xE5\xC2");
     if(t == G3_SPHERE && s == 1) { put(18, 25, OSF_MENU, BLUE, "X\xE5\xC2+Y\xE5\xC2+Z\xE5\xC2"); put(18, 45, OSF_MENU, BLUE, "+aX+bY+cZ+d=0"); }
     icon(pic[t - G3_LINE][s], at_right(306), 26, false);
     /* the headings over their lines */
