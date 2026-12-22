@@ -28,6 +28,7 @@ bool g3_at(int i, double u, double v, double out[3]);
 
 //--- g3d_draw.c ---------------------------------------------------------------------------
 extern double g3_theta, g3_phi;         /* the picture's angles, degrees */
+extern double g3_ct, g3_st, g3_cp, g3_sp;                       /* their cosines and sines, once g3_render() has worked them out */
 extern int g3_zoom;                     /* 18: Zoom Original; the picture's scale is 1024 / g3_zoom (measured) */
 extern bool g3_axes, g3_box, g3_label;
 extern int g3_cross;                    /* 0-2: Draw Cross Section's X, Y, Z; -1: none */

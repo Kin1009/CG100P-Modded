@@ -59,8 +59,7 @@ static char const *const letter[3] = { "\x90", "\xE6\xF0", "\xE6\xF2" };
 static double v_hair = 4e-3;
 static void spot(double x, double y, double z, double s, int ox, int oy, int *px, int *py)
 {
-    double t = g3_theta * M_PI / 180, p = g3_phi * M_PI / 180;
-    double u = s * (y * cos(t) - x * sin(t)), v = s * ((x * cos(t) + y * sin(t)) * cos(p) - z * sin(p));
+    double u = s * (y * g3_ct - x * g3_st), v = s * ((x * g3_ct + y * g3_st) * g3_cp - z * g3_sp);
     *px = ox + (int)floor(u + 4e-3); *py = oy + (int)floor(v + v_hair);
 }
 static double lo_(int a) { return g3_vw[a == 2 ? VZ0 : a * 3]; }
@@ -105,7 +104,7 @@ static void labels(void)
     if(g3_axes) {               /* the small axes at the top right */
         int ox = at_right(339), oy = 59;
         for(int a = 0; a < 3; a++) {
-            { double t_ = g3_theta * M_PI / 180, p_ = g3_phi * M_PI / 180, u = a ? a == 1 ? cos(t_) : 0 : -sin(t_), v = a == 2 ? sin(p_) : -(a ? sin(t_) : cos(t_)) * cos(p_);
+            { double u = a ? a == 1 ? g3_ct : 0 : -g3_st, v = a == 2 ? g3_sp : -(a ? g3_st : g3_ct) * g3_cp;
               x = ox + (int)floor(23.5 * u + 1e-6); y = oy - (int)floor(23.5 * v + 1e-6); }     /* (measured) */
             int dx = x - ox, dy = y - oy, n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
             for(int i = 0; i <= n; i++) {
@@ -323,6 +322,13 @@ static void names(int i, int *y)
         *y += 18;
     }
 }
+/* a graph is traced from its middle, also when the next one is asked for (measured) */
+static void trace_start(void)
+{
+    tr_a[tr_i] = (g3_grid_steps(tr_i, false) + 1) / 2;
+    tr_b[tr_i] = (g3_grid_steps(tr_i, true) + 1) / 2;
+    trace_grid();
+}
 static void trace_text(void)
 {
     static char const *const nm[5] = { "X", "Y", "Z", "S", "T" };
@@ -372,8 +378,8 @@ static void trace(void)
     tool_status = NEXTBACK;
     tool_text = trace_text;
     tabs = false;
-    for(int i = G3_N - 1; i >= 0; i--) if(g3_drawn(i)) { tr_i = i; tr_a[i] = (g3_grid_steps(i, false) + 1) / 2; tr_b[i] = (g3_grid_steps(i, true) + 1) / 2; }
-    trace_grid();
+    for(int i = G3_N - 1; i >= 0; i--) if(g3_drawn(i)) tr_i = i;
+    trace_start();
     while(!g3_go_home) {
         tool_screen();
         dupdate();
@@ -382,7 +388,7 @@ static void trace(void)
         if(line && (k == K_LEFT || k == K_RIGHT)) continue;     /* a line's are \xe2\x96\xb2 and \xe2\x96\xbc alone (measured) */
         int n = g3_grid_steps(tr_i, second), *at = second ? &tr_b[tr_i] : &tr_a[tr_i];
         if(k == K_BACK || k == K_AC || k == K_HOME) { home_key(k); break; }
-        if(k == K_PGUP || k == K_PGDOWN) { do tr_i = (tr_i + (k == K_PGUP ? 1 : G3_N - 1)) % G3_N; while(!g3_drawn(tr_i)); trace_grid(); }
+        if(k == K_PGUP || k == K_PGDOWN) { do tr_i = (tr_i + (k == K_PGUP ? 1 : G3_N - 1)) % G3_N; while(!g3_drawn(tr_i)); trace_start(); }
         if((k == K_RIGHT || k == K_UP) && *at < n) { ++*at; trace_grid(); }
         if((k == K_LEFT || k == K_DOWN) && *at > 0) { --*at; trace_grid(); }
         if(digit(k) && (g3_fn[tr_i].type == G3_Z || g3_fn[tr_i].type == G3_PARAM)) trace_value(k);

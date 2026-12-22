@@ -127,7 +127,8 @@ bool g3_shape(g3fn_t const *f, double q[6])
     case G3_LINE:
         for(int k = 0; k < 6; k++) q[k] = v[k];
         if(f->sub == 2) for(int k = 0; k < 3; k++) q[3 + k] = v[3 + k] - v[k];
-        return !zero3(q + 3);
+        /* (measured: a 0 under any of the three fractions is refused; the other forms take it) */
+        return f->sub ? !zero3(q + 3) : v[3] && v[4] && v[5];
     case G3_PLANE:
         if(!f->sub) memcpy(q, v, 4 * sizeof *q);
         else {
