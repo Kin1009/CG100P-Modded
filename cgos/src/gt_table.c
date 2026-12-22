@@ -225,7 +225,7 @@ void gt_table_reload(void)
     if(gt_tab == 2 || gt_points_mode) gt_table_ready();
 }
 
-static int list_pick(char const *title, int sel)
+static int list_pick(char const *title, int sel, void (*under)(void))
 {
     static char names[NLISTS][8];
     static popitem_t it[NLISTS];
@@ -234,13 +234,16 @@ static int list_pick(char const *title, int sel)
         /* (measured: indented for a tick on the list in use) */
         it[i] = (popitem_t){ names[i], NULL, POP_CHECK_ANY | (tlist == i && strstr(title, "Setting") ? POP_CHECK : 0) };
     }
-    return popup_list(title, it, NLISTS, sel, gt_draw_table);
+    return popup_list(title, it, NLISTS, sel, under);
 }
 
-/* Table Setting > Range (measured): Start, End, Step and [Display Table].
+bool gt_table_no_data(void) { return tlist >= 0 && !vars_list_len(tlist); }
+
+/* Table Setting > Range (measured): Start, End, Step and, from the Table tab, [Display Table].
    True when the table is to be shown. */
-bool gt_table_range(void)
+static bool table_range(void (*under)(void))
 {
+    bool pill = under == gt_draw_table;
     double val[3] = { gt_tstart, gt_tend, gt_tstep };
     int sel = 0;
     while(1) {
@@ -253,43 +256,54 @@ bool gt_table_range(void)
         }
         it[3] = (popitem_t){ "", NULL, POP_PILL };
         gt_pill_set(3, false);
-        sel = gt_form_run("Table Setting > Range", it, 4, sel, gt_draw_table);
+        sel = gt_form_run("Table Setting > Range", it, 3 + pill, sel, under);
         bool done = sel == 3 || sel < 0;
         if(done) {
             if(sel == 3 || val[0] != gt_tstart || val[1] != gt_tend || val[2] != gt_tstep) {
                 gt_tstart = val[0]; gt_tend = val[1]; gt_tstep = val[2];
                 tlist = -1;
                 gt_tdirty = true;
-                gt_table_ready();
+                if(pill) gt_table_ready();
             }
             return sel == 3;
         }
-        gt_form.title = "Table Setting > Range"; gt_form.it = it; gt_form.n = 4; gt_form.sel = popup_from;
-        gt_form.under = gt_draw_table;
+        gt_form.title = "Table Setting > Range"; gt_form.it = it; gt_form.n = 3 + pill; gt_form.sel = popup_from;
+        gt_form.under = under;
         char label[8];
         snprintf(label, sizeof label, "%s:", names[sel]);
-        if(gt_form_edit(label, &val[sel])) sel++;
+        if(gt_form_edit(label, &val[sel]) && sel < 2 + pill) sel++;
     }
 }
 
-static void table_domain(void)
+/* V110AUDITGRAPH (measured): the same list from the header's Setup and from the Table tab. A list picked comes
+   back here with its name on the row; one with nothing in it is "No Data" when the Table tab is to show it, then
+   the Function tab */
+void gt_table_domain(void (*under)(void))
 {
-    popitem_t ts[2] = { { "Range", NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist < 0 ? POP_CHECK : 0) },
-                        { "List", NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist >= 0 ? POP_CHECK : 0) } };
     int sel = 0;
-    while((sel = popup_list("Table Setting", ts, 2, sel, gt_draw_table)) >= 0) {
-        if(sel == 0 && gt_table_range()) return;
+    while(1) {
+        char name[8] = "";
+        if(tlist >= 0) snprintf(name, sizeof name, "List%d", tlist + 1);
+        popitem_t const ts[2] = { { "Range", NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist < 0 ? POP_CHECK : 0) },
+                            { "List", tlist >= 0 ? name : NULL, POP_CHEVRON | POP_CHECK_ANY | (tlist >= 0 ? POP_CHECK : 0) } };
+        sel = popup_list("Table Setting", ts, 2, sel, under);
+        if(sel < 0) break;
+        if(sel == 0 && tlist >= 0) { tlist = -1; gt_tdirty = true; }
+        if(sel == 0 && table_range(under)) return;
         if(sel == 1) {
-            int l = list_pick("Table Setting > List", tlist < 0 ? 0 : tlist);
-            if(l >= 0) {
-                if(!vars_list_len(l)) { popup_message("The list is", "empty .", gt_draw_table); continue; }
-                tlist = l;
-                gt_tdirty = true;
-                gt_table_ready();
-                return;
-            }
+            int l = list_pick("Table Setting > List", tlist < 0 ? 0 : tlist, under);
+            if(l >= 0 && l != tlist) { tlist = l; gt_tdirty = true; }
         }
     }
+    if(under == gt_draw_table && gt_table_no_data()) {
+        popitem_t const ts[2] = { { "Range", NULL, POP_CHEVRON | POP_CHECK_ANY },
+                                  { "List", "List", POP_CHEVRON | POP_CHECK_ANY | POP_CHECK } };
+        gt_form.title = "Table Setting"; gt_form.it = ts; gt_form.n = 2; gt_form.sel = 1; gt_form.under = under;
+        popup_message("No Data", NULL, gt_behind_form);
+        gt_tab = 0;
+        return;
+    }
+    gt_table_ready();
 }
 
 /* Type a new x for the selected row (first: the key already typed, or -1) */
@@ -318,7 +332,7 @@ static void table_insert(int at)
 static void table_store(void)
 {
     if(!gt_ntx) return;
-    int l = list_pick("Tools > Store List", 0);
+    int l = list_pick("Tools > Store List", 0, gt_draw_table);
     if(l < 0) return;
     double *p = malloc(gt_ntx * sizeof *p);      /* l may be the x list itself */
     if(!p) return;
@@ -503,7 +517,7 @@ int gt_table_tools(void)
 again:      /* BACK in the Row or Delete list comes back to Tools (measured) */
     t = popup_list("Tools", tt, 8 + os_extras, t, gt_draw_table);
 picked:
-    if(t == 0) table_domain();
+    if(t == 0) { gt_table_domain(gt_draw_table); return gt_tab; }
     if(t == 1 || t == 2) {
         if(gt_view_window(draw_table_bare, true)) { gt_points_mode = t; return 1; }
     }

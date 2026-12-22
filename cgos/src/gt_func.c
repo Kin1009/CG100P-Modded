@@ -436,10 +436,10 @@ static void setup(void)
         if(sel < 0) return;
         if(sel == 1 && (gt_dyna || !os_extras)) { gt_view_window(gt_behind_func, false); return; }      /* (measured: no Draw here, in both apps) */
         if(sel == 1) { if(gt_view_window(gt_behind_func, true)) { gt_tab = 1; gt_points_mode = 0; } return; }
-        if(sel == 2) { gt_table_range(); return; }
+        if(sel == 2) { gt_table_domain(gt_behind_func); return; }      /* (V110AUDITGRAPH, measured) */
         popitem_t o[13];
         for(int i = 0; i < 13; i++) o[i] = (popitem_t){ types[i], NULL, POP_CHECK_ANY | (i == cur ? POP_CHECK : 0) };
-        int c = popup_list("Setup > Type", o, ntypes, cur, gt_behind_func);
+        int c = popup_list("Setup > Type", o, ntypes, 0, gt_behind_func);      /* (measured: on y=, whatever has the tick) */
         if(c < 0) continue;
         cur = c;
         new_type = c == 12 ? GT_EQ : c < 4 ? c : c < 8 ? GT_Y : GT_X;
@@ -980,8 +980,18 @@ static int lin_pick(void)
         int k = key_wait();
         if(k == K_UP || k == K_DOWN) sel ^= 1;
         if(k == K_OK || k == K_EXE) return sel + 1;
-        if(k == K_BACK || k == K_AC) return 0;
+        if(k == K_BACK || k == K_AC || k == K_HOME) return 0;
     }
+}
+
+/* the line in the template's picture is the row's colour (V110AUDITGRAPH, measured: red for y2) */
+static void lin_recolour(int x, int y, int w, int h, uint16_t col)
+{
+    for(int r = 0; r < h; r++)
+        for(int c = 0; c < w; c++) {
+            uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + c];
+            if(*p == 0x001f) *p = col;
+        }
 }
 
 /* the coefficients: rows 0-2, 3 = Execute; true: Execute */
@@ -1000,7 +1010,9 @@ static bool lin_entry(int tpl, double *v, int colour)
         dimage(FR_X + 4, FR_Y + 37, styles[kb]);
         bopti_image_t const *t = tpl == 1 ? &img_gt_lin_text1 : &img_gt_lin_text2;
         dimage(FR_X + 41, FR_Y + 40, t);
-        dimage(FR_X + 306, FR_Y + 26, tpl == 1 ? &img_gt_lin_icon1 : &img_gt_lin_icon2);
+        bopti_image_t const *ic = tpl == 1 ? &img_gt_lin_icon1 : &img_gt_lin_icon2;
+        dimage(FR_X + 306, FR_Y + 26, ic);
+        if(popup_colours[ci] != 0x001f) lin_recolour(306, 26, ic->width, ic->height, popup_colours[ci]);
         for(int j = 0; j < 3; j++) {
             int y = 72 + 24 * j;
             bool s = j == sel && ed < 0;
@@ -1017,7 +1029,7 @@ static bool lin_entry(int tpl, double *v, int colour)
                 dimage(FR_X + 18, FR_Y + y, n2[j]);
                 if(s) lin_swap(18, y, n2[j]->width, n2[j]->height);
             }
-            if(j == ed) m2_draw(e, x, y, &c);
+            if(j == ed) { m2_no_box = true; m2_draw(e, x, y, &c); m2_no_box = false; }
             else {
                 char num[24];
                 lin_num(v[j], num, sizeof num);
@@ -1038,8 +1050,9 @@ static bool lin_entry(int tpl, double *v, int colour)
                 char a[128];
                 double d;
                 m2_to_ascii(e, a, sizeof a);
-                if(!m2_empty(e) && !ev_value(a, &d)) { popup_message("Syntax ERROR", NULL, NULL); continue; }
-                if(!m2_empty(e)) v[ed] = d;
+                if(m2_empty(e)) continue;
+                if(!ev_value(a, &d)) { popup_message(ev_message(ev_value_err), NULL, NULL); continue; }
+                v[ed] = d;
                 m2_free(e); e = NULL; ed = -1;
                 sel++;
                 continue;
@@ -1057,8 +1070,18 @@ static bool lin_entry(int tpl, double *v, int colour)
         if(k == K_BACK || k == K_HOME) return false;
         if(sel == 3 && (k == K_OK || k == K_EXE)) return true;
         if(sel < 3) {
-            if(k == K_OK) { e = m2_new(NULL, 0, false); c = (cursor_t){ e, 0 }; ed = sel; continue; }
-            if(k == K_EXE) { sel++; continue; }
+            /* V110AUDITGRAPH (measured): EXE and OK open the value, the cursor before it; DEL does nothing */
+            if(k == K_OK || k == K_EXE) {
+                char old[24];
+                lin_num(v[sel], old, sizeof old);
+                e = m2_new(NULL, 0, false);
+                c = (cursor_t){ e, 0 };
+                m2_insert_string(&c, old);
+                c = (cursor_t){ e, 0 };
+                ed = sel;
+                continue;
+            }
+            if(k == K_DEL || k == K_AC) continue;
             expr_t *ne = m2_new(NULL, 0, false);
             cursor_t nc = { ne, 0 };
             if(keypad_type(&nc, k)) { e = ne; c = nc; ed = sel; }
@@ -1072,14 +1095,18 @@ static void linear_equation(int f)
 {
     double v[3] = { 0, 0, 0 };
     int tpl = gt_lin_kind(f, v);
-    if(!tpl) {
-        tpl = lin_pick();
-        if(!tpl) return;
-        v[0] = v[1] = v[2] = 0;
-    }
+    bool picked = !tpl;
     if(f < 0 || f >= NFUNC) return;
     int colour = f < gt_nfn ? gt_fn[f].colour : (uint8_t)GT_CYCLE[f % NCOL];
-    if(!lin_entry(tpl, v, colour)) return;
+    while(1) {
+        if(picked) {
+            tpl = lin_pick();
+            if(!tpl) return;
+            v[0] = v[1] = v[2] = 0;
+        }
+        if(lin_entry(tpl, v, colour)) break;
+        if(!picked) return;             /* (measured: from a new line, BACK goes back to the two templates) */
+    }
     char form[160], co[128], a[3][32];
     for(int j = 0; j < 3; j++) snprintf(a[j], sizeof a[j], "%.12g", v[j]);
     snprintf(co, sizeof co, "%d,%s,%s,%s", tpl, a[0], a[1], a[2]);
@@ -1114,6 +1141,16 @@ static bool dyna_ready(void)
     for(int i = 0; i < gt_nfn; i++) if(gt_fn[i].on && row_filled(i)) { on = true; if(gt_letter_set(i) & DYNA_LETTERS) let = true; }
     if(!let) popup_message(on ? "No Variable" : "No item is selected", NULL, gt_behind_func);
     return let;
+}
+/* V110AUDITGRAPH (measured, OS 02.20): the Graph and Table tabs with no row on: "No item is selected", and the
+   Function tab stays (it was an empty graph or a table of x alone); the Table tab with x from an empty list: "No Data" */
+static bool tab_refused(int tab)
+{
+    bool on = false;
+    for(int i = 0; i < gt_nfn; i++) if(gt_fn[i].on && row_filled(i)) on = true;
+    if(on && !(tab == 2 && gt_table_no_data())) return false;
+    popup_message(on ? "No Data" : "No item is selected", NULL, gt_behind_func);
+    return true;
 }
 static bool gt_shift;          /* GT5: SHIFT pressed where it types nothing */
 os_next_t gt_run(void)
@@ -1199,6 +1236,7 @@ os_next_t gt_run(void)
         if(k == K_NEXTTAB || k == K_PREVTAB || k == K_BACK) gt_paste_clear();     /* KEYS1: the tab is left */
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             int from_tab = gt_tab;
+            if(!gt_tab && tab_refused(k == K_NEXTTAB ? 1 : 2)) continue;
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
             if(gt_tab == 1 && fresh && fresh == gt_picture_key()) { fresh = 0; gt_graph_full = false; continue; }
             fresh = from_tab == 1 && !gt_tab && !gt_points_mode ? gt_picture_key() : 0;
@@ -1239,10 +1277,10 @@ os_next_t gt_run(void)
         if(gt_tab == 0 && (k == K_UNDO || k == K_REDO)) { undo_grid(&gt_undo, k); continue; }     /* V110DAILY */
         if(gt_tab == 0 && k != K_UP && k != K_DOWN && k != K_LEFT && k != K_RIGHT && k != K_SHIFT && k != K_ALPHA
            && k != K_SETTINGS && k != K_BACK) { undo_grid_save(&gt_undo); undo_due = true; }
-        if(gt_dyna && k == K_TOOLS && (fsel < 0 || fsel >= frows())) continue;      /* (measured) */
+        if((gt_dyna || !os_extras) && k == K_TOOLS && (fsel < 0 || fsel >= frows())) continue;      /* (measured in both apps) */
         if(gt_tab == 0 && k == K_TOOLS) {
             int r = gt_func_tools(fsel, gt_behind_func);
-            if(r == 1 && fsel >= 0 && fsel < gt_nfn) fn_delete(fsel);
+            if(r == 1 && fsel >= 0 && fsel < frows() && confirm("Delete Formula?") && fsel < gt_nfn) fn_delete(fsel);     /* (measured: asks here too) */
             if(r == 2) delete_all();
             if(r >= 10 && r < 17) built_in(fsel, r - 10);
             if(r == 20 && fsel >= 0 && fsel < frows()) linear_equation(fsel);      /* GT4 */
@@ -1308,6 +1346,7 @@ os_next_t gt_run(void)
                 fsel = fsel <= -1 ? rows + !gt_dyna : fsel - 1;
                 fpart = fsel >= 0 && fsel < rows && two_lines(fsel);
             }
+            if(fsel >= rows && (k == K_OK || k == K_EXE) && tab_refused(fsel - rows + 1)) continue;
             if(fsel == rows && (k == K_OK || k == K_EXE)) {
                 if(fresh && fresh == gt_picture_key()) { fresh = 0; gt_tab = 1; gt_graph_full = false; continue; }
                 fresh = 0;
@@ -1317,7 +1356,7 @@ os_next_t gt_run(void)
             }
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE) && gt_table_invalid()) { popup_message("Invalid Graph Type", gt_table_invalid_why(), gt_behind_func); continue; }   /* GT4 */
             if(fsel == rows + 1 && (k == K_OK || k == K_EXE)) { gt_tab = 2; gt_table_ready(); gt_trow = gt_ttop = gt_tcol = 0; continue; }
-            if(fsel == -1 && (k == K_OK || k == K_EXE)) { setup(); continue; }
+            if(fsel == -1 && (k == K_OK || k == K_EXE || k == K_RIGHT)) { setup(); continue; }
             if(fsel < 0 || fsel >= rows) continue;
             /* KEYS1 (measured): SHIFT or ALPHA on a row shows its indicator and the row stays
                selected; the next key starts the row with its shifted function */

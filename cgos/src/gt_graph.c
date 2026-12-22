@@ -1884,7 +1884,8 @@ void gt_trace(void)
             dupdate();
         }
         int k = key_wait();
-        if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
+        if(k == K_EXE) k = K_OK;        /* V110AUDITGRAPH (measured): it shows the coordinates too (it left Trace) */
+        if(k == K_BACK || k == K_AC || k == K_HOME) break;
         if(gt_split_live && k != K_UP && k != K_DOWN) {
             if(k == K_RIGHT && row + 1 < gt_ntx) row++;
             if(k == K_LEFT && row > 0) row--;
@@ -2121,7 +2122,7 @@ bool gt_form_edit(char const *label, double *v)
         char const *no = good ? gt_form_check ? gt_form_check(&val) : NULL : bad ? "Syntax ERROR" : ev_message(ev_value_err);
         if(!no) { *v = val; break; }
         popup_message(no, NULL, gt_behind_form);
-        first = gt_form_check ? -2 : -1;    /* back to what was typed (3D Graph, measured: the cursor before it) */
+        first = gt_form_check ? -2 : -3;    /* back to what was typed, the cursor where it was (3D Graph, measured: before it) */
     }
     m2_free(e);
     return ok;
@@ -3030,8 +3031,9 @@ static void integral_screen(void)
         ev_num_text(ig.x, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "X=%s", v);
         gt_readout(0, at_bottom(198), OS_BLACK, t);
     }
-    if(ok) { ev_num_text(y, 10, (char)0x87, v, sizeof v); snprintf(t, sizeof t, "Y=%s", v);
-             gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t); }
+    if(ok) ev_num_text(y, 10, (char)0x87, v, sizeof v);
+    snprintf(t, sizeof t, "Y=%s", ok ? v : "ERROR");      /* V110AUDITGRAPH (measured: ln x at 0) */
+    gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
     integral_text(at_right(379) - integral_width(INTDX), at_bottom(174), INTDX);
     /* V1GRAPH: the solid line at the lower bound goes under the readouts, the dashed one at the
        pointer over them, in both stages, and the pointer's middle is left open (measured: y=x^2,
@@ -3190,12 +3192,20 @@ static void integral(int fi)
             }
             /* V1GRAPH: an upper bound equal to the lower is refused: the pointer goes there and
                "Select upper bound" stays (measured: y=x^2, lower 0 then 0 EXE, lower 2 then 2 EXE EXE) */
-            if(k == K_EXE || k == K_OK) { if(s && ig.x == b[0]) continue; b[s] = ig.x; break; }
+            if(k == K_EXE || k == K_OK) {
+                bool ok;
+                gt_fval(fi, ig.x, &ok);
+                if(!ok || (s && ig.x == b[0])) continue;      /* V110AUDITGRAPH (measured): no bound where the graph has no value */
+                b[s] = ig.x;
+                break;
+            }
             if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT || (os_extras && k == K_SHIFT)) {     /* PFIX3: + on: SHIFT starts it too (pi) */
                 double v;
                 ig.typing = true;
                 if(gt_ask_x(s ? "Upper Bound:" : "Lower Bound:", &v, k, integral_screen)) {
-                    if(s && v == b[0]) { ig.x = v; ig.col = gt_sx(v); continue; }
+                    bool ok;
+                    gt_fval(fi, v, &ok);
+                    if(!ok || (s && v == b[0])) { ig.x = v; ig.col = gt_sx(v); continue; }
                     b[s] = v;
                     break;
                 }

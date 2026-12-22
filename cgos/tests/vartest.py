@@ -378,7 +378,7 @@ with Store() as s:
     check('gt: same table after a fresh start', n == 0, '%d pixels' % n)
     n = differ(sim(OPEN + sub['fn'], s.dir), sim(OPEN + sub['fn']), 'gt_to_calc', None)
     check('gt functions in Calculate\'s menu', n > 0)
-    sim('TOOLS UP OK OK HOME', s.dir, 'gt')       # Delete Formula: y1 goes, the rest move up
+    sim('TOOLS UP OK OK OK HOME', s.dir, 'gt')    # Delete Formula, asked: y1 goes, the rest move up
     r2 = saved(s)
     check('gt: Delete Formula saved',
           sorted(i for t, i in r2 if t == FN) == [0, 1] and r2[FN, 0] == r[FN, 1] and r2[FN, 1] == r[FN, 2],

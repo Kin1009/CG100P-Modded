@@ -320,19 +320,22 @@ void conic_edit_draw(int x, int y)
 }
 /* A coefficient typed in its row (Dyna Graph's too): first the key that started it, or -1 to edit the value
    there; draw draws the tab; true: EXE stored *val */
-static void edit_value(cursor_t *c, double val)       /* a value to edit, the cursor before it (measured) */
+void conic_value_expr(expr_t *e, double val)       /* val as it is written to be edited */
 {
     value_t v = { 0 };
     v.d = val;
-    m2_clear(conic_edit_e);
-    *c = (cursor_t){ conic_edit_e, 0 };
-    if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, conic_edit_e);
+    m2_clear(e);
+    if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, e);
     else {                /* (measured: every digit it has) */
         char t[32];
         snprintf(t, sizeof t, "%.15g", v.d);
         if(t[0] == '-') t[0] = (char)0x87;
-        m2_insert_string(c, t);
+        m2_insert_string(&(cursor_t){ e, 0 }, t);
     }
+}
+static void edit_value(cursor_t *c, double val)       /* a value to edit, the cursor before it (measured) */
+{
+    conic_value_expr(conic_edit_e, val);
     *c = (cursor_t){ conic_edit_e, 0 };
 }
 bool conic_dead;

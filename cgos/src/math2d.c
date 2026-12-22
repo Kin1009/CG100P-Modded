@@ -513,6 +513,19 @@ void m2_insert_grid(cursor_t *c, int rows, int cols)
     if(box->n) { c->e = box->it[0].a; c->pos = 0; }
 }
 
+/* V110AUDITGRAPH: an item moved out of (or into) an exponent: its slots' size, as m2_insert_template gives them */
+static void resize(item_t *it, bool sm)
+{
+    static uint8_t const always[] = { [IT_POW] = 1, [IT_NROOT] = 1, [IT_LOGB] = 1, [IT_POWB] = 2, [IT_INTEG] = 6, [IT_DERIV] = 2, [IT_SUM] = 14 };
+    expr_t *s[4] = { it->a, it->b, it->c, it->d };
+    if(it->kind == IT_CHAR) return;
+    for(int k = 0; k < 4; k++) {
+        if(!s[k]) continue;
+        s[k]->small = sm || (it->kind < (int)sizeof always && always[it->kind] >> k & 1);
+        for(int j = 0; j < s[k]->n; j++) resize(&s[k]->it[j], s[k]->small);
+    }
+}
+
 /* The container a slot belongs to, if it is a matrix entry */
 static expr_t *cell_box(expr_t const *e)
 {
@@ -629,9 +642,19 @@ void m2_insert_pow(cursor_t *c, char const *exp)
     }
 }
 
+/* V110AUDITGRAPH (measured): e^ and x10^ are one thing to the cursor and DEL: how many characters before the power
+   at i are its own (the cursor never stops between them) */
+static int pow_head(expr_t const *p, int i)
+{
+    if(i >= p->n || p->it[i].kind != IT_POW || i < 1 || p->it[i - 1].kind != IT_CHAR) return 0;
+    if(p->it[i - 1].code == 0x65) return 1;
+    return i >= 2 && p->it[i - 1].code == 0xE6F5 && p->it[i - 2].kind == IT_CHAR && p->it[i - 2].code == 0xE6F4 ? 2 : 0;
+}
+
 void m2_right(cursor_t *c)
 {
     expr_t *e = c->e;
+    for(int i = 1; i <= 2; i++) if(pow_head(e, c->pos + i) == i) { c->e = e->it[c->pos + i].a; c->pos = 0; return; }
     if(c->pos < e->n) {
         item_t *it = &e->it[c->pos];
         if(it->kind == IT_CHAR) c->pos++;
@@ -678,7 +701,7 @@ void m2_left(cursor_t *c)
     int n = slots(&e->parent->it[e->parent_item], s);
     for(int i = 1; i < n; i++)
         if(s[i] == e) { c->e = s[i - 1]; c->pos = c->e->n; return; }
-    c->pos = e->parent_item;
+    c->pos = e->parent_item - pow_head(e->parent, e->parent_item);
     c->e = e->parent;
 }
 
@@ -746,7 +769,9 @@ void m2_delete(cursor_t *c)
         return;
     }
     if(!e->parent) {
-        /* the start of a line: DEL takes the character at the cursor (measured: 1+2, cursor first, DEL: +2) */
+        /* the start of a line: DEL takes the character at the cursor (measured: 1+2, cursor first, DEL: +2; e^3: 3) */
+        for(int i = 1; i <= 2 && i < e->n; i++)
+            if(pow_head(e, i) == i) { c->e = e->it[i].a; c->pos = 0; m2_delete(c); return; }
         if(e->n > 0 && e->it[0].kind == IT_CHAR) {
             memmove(&e->it[0], &e->it[1], (e->n - 1) * sizeof *e->it);
             e->n--;
@@ -777,7 +802,9 @@ void m2_delete(cursor_t *c)
     int n = slots(t, s);
     bool empty = true;
     for(int k = 0; k < n; k++) if(s[k]->n) empty = false;
-    if(!empty && (t->kind == IT_FRAC || t->kind == IT_SQRT || t->kind == IT_NROOT)) {
+    if(!empty && t->kind == IT_FRAC && s[0] == e) { m2_left(c); return; }       /* V110AUDITGRAPH (measured): out of it, and it stays */
+    int head = pow_head(p, i);
+    if(!empty && (t->kind == IT_FRAC || t->kind == IT_SQRT || t->kind == IT_NROOT || t->kind == IT_POW)) {
         /* measured (OS 02.20): these dissolve, their slots' contents stay in line */
         p->n--;
         memmove(&p->it[i], &p->it[i + 1], (p->n - i) * sizeof *p->it);
@@ -792,6 +819,7 @@ void m2_delete(cursor_t *c)
                 ins.pos++;
                 expr_t *ch[4];
                 for(int q = slots(it, ch) - 1; q >= 0; q--) ch[q]->parent = p;
+                if(s[k]->small != p->small) resize(it, p->small);
             }
             s[k]->n = 0;
             m2_free(s[k]);
@@ -799,6 +827,7 @@ void m2_delete(cursor_t *c)
         renumber(p, i);
         c->e = p;
         c->pos = cpos;
+        while(head--) m2_delete(c);            /* (e^ and x10^ go whole) */
         return;
     }
     if(!empty) {
@@ -813,9 +842,8 @@ void m2_delete(cursor_t *c)
     renumber(p, i);
     c->e = p;
     c->pos = i;
-    /* an emptied ×10 exponent takes its ×10 with it (measured: 4×10□ DEL gives 4) */
-    if(i >= 2 && p->it[i - 1].kind == IT_CHAR && p->it[i - 1].code == 0xE6F5
-       && p->it[i - 2].kind == IT_CHAR && p->it[i - 2].code == 0xE6F4) { m2_delete(c); m2_delete(c); }
+    /* an emptied ×10 exponent takes its ×10 with it (measured: 4×10□ DEL gives 4), and e^ its e */
+    while(head--) m2_delete(c);
 }
 
 //--- Layout -------------------------------------------------------------------

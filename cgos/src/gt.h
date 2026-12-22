@@ -61,7 +61,8 @@ void gt_readout(int x, int y, uint16_t c, char const *t);
 void gt_draw_table(void);
 void gt_table_ready(void);
 void gt_table_reload(void);        /* entering the app: the lists may have changed */
-bool gt_table_range(void);
+void gt_table_domain(void (*under)(void));    /* Table Setting: Range or List */
+bool gt_table_no_data(void);                 /* x comes from a list with nothing in it */
 bool gt_table_invalid(void);       /* GT4: an X= row or a domain / family is on */
 char const *gt_table_invalid_why(void);     /* UX6: its Error Reasons line, or NULL */
 /* GT4: Settings > Table with Graph: the graph window in the left half of the

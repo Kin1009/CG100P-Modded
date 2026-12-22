@@ -375,7 +375,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     pop_dy = popup_drop;
     if(popup_whole_frame) {
         popup_frame(POP_Y, popup_fit > 0 && popup_fit < POP_ROWS ? POP_H - PITCH * (POP_ROWS - popup_fit) : POP_H);
-        if(sel != top) title_rule();   /* under the title */
+        if(sel != top && !(items[top].flags & POP_PILL)) title_rule();   /* under the title (measured: none over a button) */
     }
     else {
         PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
@@ -850,9 +850,10 @@ bool keypad_type(cursor_t *c, int k);
 int keypad_mod(void);
 bool popup_input_right;
 int popup_input_x;
+int popup_input_pos;            /* V110AUDITGRAPH: where the cursor was when it returned: first -3 opens there again */
 bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
 {
-    cursor_t c = { e, first == -2 ? 0 : e->n };   /* -2: cursor before the old value */
+    cursor_t c = { e, first == -2 ? 0 : first == -3 && popup_input_pos < e->n ? popup_input_pos : e->n };   /* -2: cursor before the old value */
     if(first >= 0) keypad_type(&c, first);
     bool once = true, was_tall = false;
     int mod = -1;
@@ -908,7 +909,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
             for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
         int k = key_wait();
-        if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
+        if(k == K_EXE || k == K_OK) { popup_input_pos = c.e == e ? c.pos : e->n; key_wait_release(); return true; }
         if(k == K_BACK || k == K_HOME) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
