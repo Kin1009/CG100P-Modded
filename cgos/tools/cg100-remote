@@ -28,7 +28,9 @@ file is get=Capt/Capt01.bmp. CG100+ keeps a link nobody uses closed for up to
 opens it at once.
 """
 import array
+import datetime
 import os
+import re
 import struct
 import sys
 import time
@@ -48,6 +50,12 @@ KEYS = {
 TAP_MS = 90       # long enough to span several keyboard readings
 GAP_MS = 120
 EP_OUT, EP_IN = 0x02, 0x81
+
+
+def dated(text):
+    """The calculator sends days since 1 January 2000: as a date"""
+    day = lambda m: str(datetime.date(2000, 1, 1) + datetime.timedelta(days=int(m[1])))
+    return re.sub(r"^(\d{1,6}) days(?= \d\d:)", day, text, flags=re.M)
 
 
 def fail(msg):
@@ -270,7 +278,7 @@ class Link:
             r = self.text_reply(3000)
         except SystemExit:
             return ""
-        return "" if r == "tlog none" else r.rstrip()
+        return "" if r == "tlog none" else dated(r.rstrip())
 
     def log(self):
         """The error log (CG100P.LOG), the timings and the battery log, as text"""

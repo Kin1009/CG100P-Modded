@@ -274,7 +274,9 @@ void os_power_on_black(void)
     int place;
     bool kept = keep_show(&place);    /* V200SNAP: after a long off, the screen as it was: the app is behind it in 0.2 s */
     if(!kept) show_black("cg-start");
+#ifndef M2_HOST                         /* (the tests' own harness has no HOME) */
     else home_place_set(place);
+#endif
     start_watch(kept);
 }
 
