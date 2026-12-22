@@ -1490,6 +1490,27 @@ void ev_show(value_t v, int mode, expr_t *out)
     eng(v.d, mode == 6, &c);
 }
 
+/* As ev_show's exact form, but a fraction whose two terms are both negative keeps the signs on top, (-1-√22)/3,
+   as the OS writes a root in Equation and an inequality's ends; ev_show takes the minus out in front, as Calculate */
+void ev_show_top(value_t v, expr_t *out)
+{
+    ev_show(v, 1, out);
+    if(v.n != 2 || v.t[0].p >= 0 || v.t[1].p >= 0) return;
+    if(out->n != 2 || out->it[0].kind != IT_CHAR || out->it[1].kind != IT_FRAC) return;
+    uint16_t minus = out->it[0].code;
+    value_t w = v;
+    w.d = -w.d;
+    w.t[0].p = -w.t[0].p;
+    w.t[1].p = -w.t[1].p;
+    ev_show(w, 1, out);
+    if(out->n != 1 || out->it[0].kind != IT_FRAC) return;
+    expr_t *top = out->it[0].a;
+    for(int i = 0; i < top->n; i++)
+        if(top->it[i].kind == IT_CHAR && top->it[i].code == '+') top->it[i].code = '-';
+    cursor_t c = { top, 0 };
+    m2_insert_char(&c, minus);
+}
+
 /* A plain numeric value of a line (graphs, tables): no display, Ans kept */
 
 /* OPT1: the line cache. A graph, a table or a numeric tool works the same text out for hundreds of

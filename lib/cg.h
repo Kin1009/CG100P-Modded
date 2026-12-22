@@ -88,6 +88,8 @@ void cg_remote_stop(void);
 bool cg_remote_connected(void);
 /* CLK1: the USB module is powered (link open, host or not): never a raised clock */
 bool cg_remote_open(void);
+/* ... or closed only while the OS runs (a file save), its cable still in: it opens again by itself */
+bool cg_remote_kept(void);
 /* V110FIXES: around everything that enters the OS (a world switch): the USB module is off in
    between, whatever a host is doing. They nest; the link opens again by linkplan.h's rules */
 void cg_remote_hold(void);

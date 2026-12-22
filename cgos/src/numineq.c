@@ -395,27 +395,12 @@ static void cell_text(double v, char *out, int size)
 
 /* One number as the bottom line shows it: exact if it can be and pi/root
    Result is on, else decimal. A fraction whose two terms are both negative
-   keeps the signs on top here, (-1-√22)/3, where ev_show takes the minus out
-   in front */
+   keeps the signs on top here (ev_show_top) */
 static void show_value(value_t v, bool decimal, expr_t *out)
 {
     int mode = (decimal || !v.exact || !set_pirt()) ? 2 : 1;
-    ev_show(v, mode, out);
-    if(mode != 1 || v.n != 2 || v.t[0].p >= 0 || v.t[1].p >= 0) return;
-    if(out->n != 2 || out->it[0].kind != IT_CHAR || out->it[1].kind != IT_FRAC) return;
-    uint16_t minus = out->it[0].code;
-    value_t w = v;
-    w.d = -w.d;
-    w.t[0].p = -w.t[0].p;
-    w.t[1].p = -w.t[1].p;
-    m2_clear(out);
-    ev_show(w, 1, out);
-    if(out->n != 1 || out->it[0].kind != IT_FRAC) return;
-    expr_t *top = out->it[0].a;
-    for(int i = 0; i < top->n; i++)
-        if(top->it[i].kind == IT_CHAR && top->it[i].code == '+') top->it[i].code = '-';
-    cursor_t c = { top, 0 };
-    m2_insert_char(&c, minus);
+    if(mode == 1) ev_show_top(v, out);
+    else ev_show(v, mode, out);
 }
 
 /* e at the bottom right: its bottom on row 188, ending before x = right */

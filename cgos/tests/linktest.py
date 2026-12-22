@@ -47,6 +47,7 @@ static int t_key = -1; static uint32_t t_key_to;
 uint32_t cg_ms(void) { return t_now; }
 void cg_sleep_ms(int ms) { t_now += ms; }
 bool usb_is_open(void);
+static int usb_open_now(void);
 static cg_kw_t t_kw;
 static void events(void)
 {
@@ -59,7 +60,7 @@ static void events(void)
         if(w == '0') t_port = 0;
         if(w == 'c' || w == 'h') { t_port = 2; t_host = w == 'h'; if(t_host) t_host_at = t_now + 400; }
         if(w == 'K') { t_key = strtol(p, &e, 10); p = e; t_key_to = t_now + 60; printf("%u key %d\n", t_now, t_key); }
-        if(w == 'E') { printf("END at=%u scans=%u opens=%d draws=%d dims=%d undims=%d offs=%d saves=%d\n", t_now, t_scans, t_opens, t_draws, t_dims, t_undims, t_offs, t_saves); exit(0); }
+        if(w == 'E') { printf("END at=%u open=%d scans=%u opens=%d draws=%d dims=%d undims=%d offs=%d saves=%d\n", t_now, usb_open_now(), t_scans, t_opens, t_draws, t_dims, t_undims, t_offs, t_saves); exit(0); }
         if(*p == ',') p++;
     }
 }
@@ -74,7 +75,6 @@ void cg_remote_poll(void)       /* a scan of the keys: 0.05 ms, so a wait that s
         keys_host_sc[row / 2] |= (uint16_t)(1 << col) << ((row & 1) ? 8 : 0);
     }
 }
-static bool g_openp(void);
 void cg_remote_idle(void);
 /* lib/sys.c's cg_idle_for */
 void cg_idle_for(int ms)
@@ -95,6 +95,8 @@ bool cg_remote_connected(void);
 ''' + rem + r'''
 bool usb_is_open(void) { static bool seen; if(!g_open) seen = false; else if(t_port && t_host && (int)(t_now - t_host_at) >= 0) seen = true; return seen; }
 bool cg_remote_connected(void) { return g_open && usb_is_open(); }
+bool cg_remote_kept(void) { return g_open || g_back; }
+static int usb_open_now(void) { return g_open; }
 /* what keywait.c and usblink.c use of the rest */
 #define M2_HOST_NO
 #define os_extras true
@@ -108,7 +110,7 @@ static int os_off_ms(void) { return 600000; }
 static int batt_next(void) { return -1; }
 static int batlog_next(void) { return -1; }
 static void batt_step(void) {} static void batlog_step(void) {}
-static void pause_save(void) { t_saves++; printf("%u save\n", t_now); }
+static void pause_save(void) { t_saves++; cg_remote_hold(); cg_remote_release();     /* (a file: lib/files.c) */ printf("%u save\n", t_now); }
 static void power_off(bool a) { (void)a; t_offs++; printf("%u OFF\n", t_now); key_at = t_now; dimmed = false; }
 static void os_hw_dim(bool d) { if(d) t_dims++; else t_undims++; printf("%u %s\n", t_now, d ? "DIM" : "UNDIM"); }
 enum { K_SWALLOWED = -3 };
@@ -118,7 +120,7 @@ static bool m2_blink_live(void) { return false; } static void m2_blink_key(void)
 static struct { bool off; } m2_blink;
 static void os_wait_begin(void) {}
 static int os_key_filter(int k) { if(k >= 0) { since = true; last = key_at = cg_ms(); if(dimmed) { dimmed = false; os_hw_dim(false); } } return k; }
-int usb_idle_next(void); void usb_idle_step(void);
+int usb_idle_next(void);
 ''' + idle + waits + r'''
 #define key_wait os_key_wait
 #define key_wait_timeout os_key_wait_timeout
@@ -157,6 +159,7 @@ int main(int argc, char **argv)
     lock_link = !strchr(argv[1], 'n');
     if(lock_link) cg_remote_start();    /* n: main.c's lock_link off: no USB at all */
     if(strchr(argv[1], 'h')) while(1) { int k = os_key_wait(); printf("%u got %d\n", t_now, k); }   /* another screen */
+    if(strchr(argv[1], 'r')) os_key_wait();     /* another screen, until a key */
     link_run();
     printf("%u left\n", t_now);
     while(1) os_key_wait();
@@ -209,8 +212,9 @@ ev, end = run('5000:c,90000:0,95000:h,99000:E')
 check('... then a computer', draws(ev)[-1][1] == 2 and draws(ev)[-1][0] < 96000, draws(ev))
 ev, end = run('0:h,60000:0,62000:E')
 check('opened with a cable in, pulled out', draws(ev)[-1] [1] == 0 and draws(ev)[-1][0] < 60400, draws(ev))
-ev, end = run('3000:%s,6000:h,9000:%s,12000:E' % (k('K_1'), k('K_BACK')))
-check('a cable put in under "No USB cable": right as it closes', any(w.startswith('message No USB') for _, w in ev) and draws(ev)[-1][1] == 2 and draws(ev)[-1][0] < 9300, ev)
+ev, end = run('3000:%s,6000:h,9000:%s,25000:E' % (k('K_1'), k('K_BACK')))
+check('a cable put in under "No USB cable": right as it closes', any(w.startswith('message No USB') for _, w in ev) and [t for t, x in draws(ev) if x][0] < 9300, ev)
+check('... Connected once the save there is over and the keys are quiet for 10 s', draws(ev)[-1][1] == 2 and draws(ev)[-1][0] < 20500, ev)
 ev, end = run('0:h,3000:%s,5000:0,8000:%s,12000:E' % (k('K_2'), k('K_BACK')))
 check('pulled out under "Start OS Update mode?": right as it closes', any('ask' in w for _, w in ev) and draws(ev)[-1][1] == 0 and draws(ev)[-1][0] < 8300, ev)
 for key, want in (('K_1', 'mode 1'), ('K_3', 'box')):
@@ -219,7 +223,31 @@ ev, end = run('5000:h,9000:%s,12000:E' % k('K_1'), 'ln')
 check('USB kept off (started with 7+3+AC): never opened, no way in', end['opens'] == 0 and all(s == 0 for _, s in draws(ev)) and any('No USB' in w for _, w in ev), ev)
 ev, end = run('5000:h,30000:E', 'l')
 check('no OS box over Link', not any(w == 'box' for _, w in ev), ev)
-ev, end = run('4500:%s,8000:h,12000:E' % k('K_DOWN'), 'h')
-check('another screen: a cable put in opens the OS box within 3.5 s', any(w == 'box' and t < 11500 for t, w in ev), ev)
-check('... and the wait there sleeps', end['scans'] < 12000, end)
+# --- the other screens (Kin, 22 Dec: "Fix it, but no pop-up"): nothing opens, and the wait sleeps
+def other(script, how='h', kw=1): return run(script, how, kw)
+none = {kw: other('60000:E', kw=kw)[1]['scans'] for kw in (1, 0, -1)}       # no cable at all: how often it wakes in a minute
+for kw in (1, 0, -1):
+    for name, script in (('in at 8 s', '8000:h'), ('a charger', '8000:c'), ('in, out, in', '8000:h,15000:0,22000:h')):
+        ev, end = other(script + ',60000:E', kw=kw)
+        check('another screen, %s: no box, no USB (key wake %d)' % (name, kw), end['opens'] == 0 and not any(w == 'box' for _, w in ev), (end, ev[:6]))
+        check('... it sleeps as with no cable', end['scans'] <= none[kw] + 10, (end['scans'], none[kw]))
+ev, end = other('700000:E')
+check('another screen: dimmed at 30 s, off at 10 min', [w for t, w in ev if w in ('DIM', 'OFF')][:2] == ['DIM', 'OFF'] and abs(ev[0][0] - 30000) < 600, ev[:4])
+ev, end = other('0:h,25000:E')
+check('started with the cable in: the link opened then stays, no box', end['opens'] == 1 and end['open'] == 1 and not any(w == 'box' for _, w in ev), (end, ev))
+check('... the wait there does not spin', end['scans'] < 3000, end)
+ev, end = other('0:h,3000:%s,60000:E' % k('K_DOWN'))
+check('... closed for a file save, open again after it', end['saves'] == 1 and end['opens'] == 2 and end['open'] == 1, end)
+ev, end = other('0:h,10000:0,20000:h,60000:E')
+check('... pulled out: closed, and not opened again by a cable on another screen', end['opens'] == 1 and end['open'] == 0, end)
+ev, end = other('0:h,3000:%s,9000:0,20000:h,60000:E' % k('K_DOWN'))
+check('... pulled out while it was closed for the save: the same', end['opens'] == 1 and end['open'] == 0, end)
+ev, end = other('0:c,60000:E')
+check('started on a charger: let go after 30 s, for good', end['opens'] == 1 and end['open'] == 0, end)
+ev, end = run('3000:%s,10000:h,40000:E' % k('K_BACK'), 'l')
+check('Link left, then a cable: nothing opens', end['opens'] == 0 and not any(w == 'box' for _, w in ev), (end, ev))
+ev, end = run('5000:h,8000:%s,45000:E' % k('K_BACK'), 'l')
+check('Link left with a computer connected: the link stays (closed for a save, then open again)', end['saves'] == 1 and end['opens'] == 2 and end['open'] == 1, (end, ev))
+ev, end = run('5000:h,10000:%s,14000:0,18000:h,22000:E' % k('K_DOWN'), 'r')
+check('Link opened after another screen, the cable already in: Connected, live as before', [x for _, x in draws(ev)] == [1, 2, 0, 1, 2], ev)
 print('linktest: passed %d of %d' % (passed, total))

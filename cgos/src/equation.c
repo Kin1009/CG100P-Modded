@@ -74,6 +74,12 @@ static bool res_complex;
 static int res_sel;
 static bool res_decimal;        /* FORMAT: show the decimal */
 static int res_top;             /* first row in view */
+/* V110AUDITMATHS: Simultaneous with no solution, or infinitely many: the OS says so on the Result tab, the
+   second with the general solution (X=3-2Y, Y=Y), a row for each variable */
+static int res_kind;            /* EQ_OK: the table; EQ_NONE; EQ_INFINITE */
+static bool res_dec;            /* (measured) a coefficient of Simultaneous was typed as a decimal: 6.6 first, 33/5 on FORMAT */
+static expr_t *res_line[EQ_MAXVAR];
+static int res_y;               /* the rows' scroll, in pixels */
 
 #define ROWS_SEEN 5             /* rows in view (6 unknowns: measured) */
 
@@ -95,10 +101,6 @@ int eq_put(int x, int y, osfont_t f, uint16_t c, char const *s)
     return os_text(FR_X + x, FR_Y + y, f, c, s) - FR_X;
 }
 
-static void image(int x, int y, bopti_image_t const *img)
-{
-    dimage(FR_X + x, FR_Y + y, img);
-}
 
 static void part(int x, int y, bopti_image_t const *img, int left, int top, int w, int h)
 {
@@ -244,7 +246,8 @@ static void append(expr_t *dst, expr_t const *src)
 /* One number as the bottom line shows it: exact if it can be, else decimal */
 static void show_real(value_t v, bool decimal, expr_t *out)
 {
-    ev_show(v, (decimal || !v.exact) ? 2 : 1, out);
+    if(decimal || !v.exact) ev_show(v, 2, out);
+    else ev_show_top(v, out);
 }
 
 static void show_root(value_t re, value_t im, bool decimal, expr_t *out)
@@ -446,7 +449,7 @@ static void draw_cell(int x0, int y, value_t const *v, bool show_plus, bool sel,
     uint16_t fg = sel ? OS_WHITE : OS_BLACK;
     if(sel) { eq_bar(x0, y - 3, x0 + 81, y + 17, OS_BLACK); eq_sel(x0, y - 3, x0 + 81, y + 17); }
     char s[24];
-    cell_text(fabs(v->d), 6, s, sizeof s);
+    cell_text(fabs(v->d), v->d < 0 ? 5 : 6, s, sizeof s);        /* (the sign is one of the six: measured) */
     if(v->d < 0) eq_put(x0, y, OSF_MENU, fg, "-");
     else if(show_plus) eq_put(x0, y, OSF_MENU, fg, "+");
     eq_put(x0 + 82 - os_text_width(OSF_MENU, s), y, OSF_MENU, fg, s);
@@ -462,6 +465,18 @@ static void bracket(int x, int y0, int y1, int dir, bool top, bool end)
 }
 
 /* typed / cur: the line being entered (NULL: none) */
+/* A coefficient at the bottom. The OS writes 1⌟3 and a root as a decimal; CG100+ the fraction and the root themselves */
+static void show_cell(value_t v, expr_t *e)
+{
+    bool frac = v.exact && v.n == 1 && v.t[0].s == 1 && !v.t[0].pi;
+    show_real(v, !root_pi || (!os_extras && v.n && !frac), e);
+    if(os_extras || plain(e)) return;
+    char t[64];
+    m2_to_label(e, t, sizeof t);
+    m2_clear(e);
+    m2_insert_string(&(cursor_t){ e, 0 }, t);
+}
+
 static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
 {
     table_t *t = &tab[type];
@@ -513,15 +528,13 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
         int w, up, down;
         m2_measure(typed, &w, &up, &down);
         eq_bar(0, at_bottom(189) - down - up - 1, FR_W - 1, at_bottom(192), OS_WHITE);
-        /* INP2 (measured): the OS shows no cursor in the value being typed for a cell */
-        m2_cursor_off = true;
+        /* (V110AUDITMATHS: with its cursor, as on the OS: it blinks, and the first look caught it off) */
         field_line(typed, cur, 0, at_right(377), at_bottom(189) - down, at_bottom(189) - down - up - 1, at_bottom(192));   /* PERF2: scrolls sideways */
-        m2_cursor_off = false;
     }
     else {
         value_t v = t->c[type == TYPE_SIMUL ? t->row : 0][t->col];
         expr_t *e = m2_new(NULL, 0, false);
-        show_real(v, !root_pi, e);
+        show_cell(v, e);
         draw_value(e, plain(e) ? 378 : 371);
         m2_free(e);
     }
@@ -543,7 +556,7 @@ static bool go_home;
 static int evaluate(expr_t const *e, value_t *out)
 {
     char ascii[200];
-    m2_to_ascii(e, ascii, sizeof ascii);
+    sh_ascii(e, ascii, sizeof ascii);
     value_t keep = ev_ans;
     expr_t *res = m2_new(NULL, 0, false);
     int rc = ev_line(ascii, res);
@@ -570,6 +583,11 @@ static void settings_menu(void (*behind)(void));
    editor and a pick starts the line with that name (measured) */
 static void eq_save(void);       /* V110DAILY: before a value is stored (below) */
 static bool tools_next;             /* APPFIX: TOOLS ended the typing (+ on): the screen's TOOLS next */
+/* V110AUDITMATHS: with + off a coefficient is typed on one line, as on the OS (1⌟3, √(2) */
+static bool cell_type(cursor_t *c, int k, void (*behind)(void))
+{
+    return !os_extras ? flat_type(c, k, behind) : behind ? field_type(c, k, behind) : keypad_type(c, k);
+}
 static void edit_cell(int first)
 {
     table_t *t = &tab[type];
@@ -586,11 +604,11 @@ static void edit_cell(int first)
         field_type(&c, first, draw_editor);
         if(m2_empty(e)) { m2_free(e); return; }
     }
-    else if(first >= 0) keypad_type(&c, first);
-    else if(v->d != 0) {
-        ev_show(*v, v->exact ? 1 : 2, e);
-        c.pos = e->n;
-        m2_to_ascii(e, before, sizeof before);
+    else if(first >= 0) cell_type(&c, first, NULL);
+    else {                                  /* (V110AUDITMATHS, measured: 0 too, the cursor before the value) */
+        show_cell(*v, e);
+        c.pos = 0;
+        sh_ascii(e, before, sizeof before);
     }
     while(1) {
         draw_editor_with(e, &c);
@@ -598,14 +616,19 @@ static void edit_cell(int first)
         int k = key_wait();
         tools_next = k == K_TOOLS && os_extras;     /* APPFIX: TOOLS while typing: as EXE, then the TOOLS menu */
         if(tools_next) k = K_EXE;
-        if(k == K_EXE || k == K_OK || ((k == K_UP || k == K_DOWN) && !keypad_type(&c, k))) {
+        if(k == K_EXE || k == K_OK || ((k == K_UP || k == K_DOWN) && !cell_type(&c, k, NULL))) {
             if(m2_empty(e)) break;
             char now[200];
-            m2_to_ascii(e, now, sizeof now);
+            sh_ascii(e, now, sizeof now);
             if(!before[0] || strcmp(now, before)) {
                 value_t r;
                 int rc = evaluate(e, &r);
-                if(rc != EV_OK) { eq_error(ev_message(rc), NULL, draw_editor); continue; }
+                if(rc != EV_OK) {
+                    /* V110AUDITMATHS (measured): the line behind it, then the cursor where the reading stopped, in view */
+                    eq_error(ev_message(rc), NULL, draw_typing);
+                    sh_err_cursor(&c, e);
+                    continue;
+                }
                 eq_save();
                 *v = r;
             }
@@ -620,28 +643,198 @@ static void edit_cell(int first)
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         /* APPFIX: with the + on, SETTINGS opens over the cell being typed (Casio's ignores it) */
         if(k == K_SETTINGS && os_extras) { settings_menu(draw_typing); continue; }
-        field_type(&c, k, draw_typing);         /* UX8: the one field editor (catalog.h) */
+        cell_type(&c, k, draw_typing);          /* UX8: the one field editor (catalog.h) */
     }
     m2_free(e);
 }
 
 //--- Solving ---------------------------------------------------------------------------
 
+/* V110AUDITMATHS: coefficients with a root or pi: the same elimination on exact values, so the answer is -√2/2 as on the OS
+   and not only -0.7071. g: where the general solution goes, or NULL. -1: they do not stay exact (eq_linear's decimals then) */
+static int linear_surd(value_t const m[][EQ_MAXVAR + 1], int n, value_t *x, value_t (*g)[EQ_MAXVAR + 1])
+{
+    bool root = false;
+    for(int i = 0; i < n; i++)
+        for(int j = 0; j <= n; j++) {
+            if(!m[i][j].exact) return -1;
+            for(int k = 0; k < m[i][j].n; k++) root |= m[i][j].t[k].s != 1 || m[i][j].t[k].pi;
+        }
+    if(!root) return -1;
+    value_t (*a)[EQ_MAXVAR + 1] = malloc(EQ_MAXVAR * sizeof *a);
+    if(!a) return -1;
+    memcpy(a, m, n * sizeof *a);
+    int rank = 0, pivot[EQ_MAXVAR], rc = EQ_OK;
+    for(int col = 0; col < n && rank < n; col++) {
+        int piv = rank;
+        while(piv < n && !a[piv][col].n) piv++;
+        if(piv == n) continue;
+        value_t lead = a[piv][col];
+        for(int j = 0; j <= n; j++) {
+            value_t t = a[piv][j];
+            a[piv][j] = a[rank][j];
+            a[rank][j] = ev_div(t, lead);
+            if(!a[rank][j].exact) { free(a); return -1; }
+        }
+        for(int i = 0; i < n; i++) {
+            if(i == rank || !a[i][col].n) continue;
+            value_t f = a[i][col];
+            for(int j = 0; j <= n; j++) {
+                a[i][j] = ev_sub(a[i][j], ev_mul(f, a[rank][j]));
+                if(!a[i][j].exact) { free(a); return -1; }
+                if(!a[i][j].n) a[i][j].d = 0;
+            }
+        }
+        pivot[rank++] = col;
+    }
+    for(int i = rank; i < n; i++) {
+        if(a[i][n].n) { free(a); return EQ_NONE; }
+        rc = EQ_INFINITE;
+    }
+    if(rc == EQ_OK) for(int i = 0; i < n; i++) x[i] = a[i][n];
+    else if(g) {
+        for(int i = 0; i < n; i++)
+            for(int j = 0; j <= n; j++) g[i][j] = eq_rational(i == j, 1);
+        for(int r = 0; r < rank; r++) {
+            g[pivot[r]][pivot[r]] = eq_rational(0, 1);
+            for(int j = pivot[r] + 1; j <= n; j++) g[pivot[r]][j] = j < n ? ev_sub(eq_rational(0, 1), a[r][j]) : a[r][j];
+        }
+    }
+    free(a);
+    return rc;
+}
+
+/* sqrt(D) exactly, where D is a fraction or a + b√s that is the square of such a sum: √(9-4√2) = 2√2-1 */
+static value_t exact_sqrt(value_t D)
+{
+    if(D.n < 2) return D.n && (D.t[0].s != 1 || D.t[0].pi) ? eq_number(sqrt(D.d)) : ev_sqrt(D);
+    int u = D.t[0].s == 1 ? 0 : 1;
+    if(D.n > 2 || D.t[u].s != 1 || D.t[0].pi || D.t[1].pi) return eq_number(sqrt(D.d));
+    value_t a = eq_rational(D.t[u].p, D.t[u].q), b = ev_sub(D, a), half = eq_rational(1, 2);
+    value_t N = ev_sub(ev_mul(a, a), ev_mul(b, b));
+    if(!N.exact || N.d < 0) return eq_number(sqrt(D.d));
+    value_t r = ev_sqrt(N), p = ev_mul(ev_add(a, r), half), q = ev_mul(ev_sub(a, r), half);
+    if(!r.exact || r.n != 1 || r.t[0].s != 1 || p.d < 0 || q.d < 0) return eq_number(sqrt(D.d));
+    p = ev_sqrt(p);
+    q = ev_sqrt(q);
+    return D.t[!u].p > 0 ? ev_add(p, q) : ev_sub(p, q);
+}
+
+/* V110AUDITMATHS: a quadratic with a root or pi in it, by the formula on exact values: x²-2√3x-1=0 is 2+√3 as on the OS (it was
+   3.7320 only, and a repeated root's discriminant 1E-15). false: it does not stay exact (eq_poly's decimals stand) */
+static bool quad_surd(value_t const *c, eqpoly_t *out)
+{
+    for(int i = 0; i < 3; i++) if(!c[i].exact) return false;
+    value_t D = ev_sub(ev_mul(c[1], c[1]), ev_mul(eq_rational(4, 1), ev_mul(c[0], c[2])));
+    if(!D.exact) return false;
+    if(!D.n) D.d = 0;
+    out->disc = D;
+    value_t two = ev_mul(eq_rational(2, 1), c[0]), mid = ev_div(ev_sub(eq_rational(0, 1), c[1]), two);
+    value_t A = D, z = eq_rational(0, 1);
+    if(D.d < 0) A = ev_sub(z, D);
+    value_t s = ev_div(exact_sqrt(A), two);
+    if(s.d < 0) s = ev_sub(z, s);
+    if(!mid.exact || !s.exact) return false;
+    eqroot_t *r = out->r;
+    if(!D.n) { out->n = 1; r[0] = (eqroot_t){ mid, z, 2 }; }
+    else {
+        out->n = 2;
+        for(int i = 0; i < 2; i++) {
+            value_t t = i ? ev_sub(z, s) : s;
+            r[i] = D.d < 0 ? (eqroot_t){ mid, t, 1 } : (eqroot_t){ ev_add(mid, t), z, 1 };
+            if(!r[i].re.exact) return false;
+            if(!r[i].re.n) r[i].re.d = 0;
+        }
+    }
+    return true;
+}
+
+/* V110AUDITMATHS: the general solution's lines, as the OS writes them: the constant, then the free
+   variables; exact, else as a table cell */
+static bool general_lines(table_t const *t, int n)
+{
+    value_t (*g)[EQ_MAXVAR + 1] = malloc(EQ_MAXVAR * sizeof *g);
+    if(!g) return false;
+    if(linear_surd((value_t const (*)[EQ_MAXVAR + 1])t->c, n, NULL, g) < 0)
+        eq_general((value_t const (*)[EQ_MAXVAR + 1])t->c, n, g);
+    for(int i = 0; i < n; i++) {
+        expr_t *e = res_line[i];
+        if(e) m2_clear(e);
+        else e = res_line[i] = m2_new(NULL, 0, false);
+        cursor_t c = { e, 0 };
+        m2_insert_string(&c, var_letter[i]);
+        m2_insert_string(&c, "=");
+        int start = e->n;
+        for(int k = 0; k <= n; k++) {
+            int j = k ? k - 1 : n;              /* the constant first */
+            value_t v = g[i][j];
+            if(v.d == 0) continue;
+            expr_t *s = m2_new(NULL, 0, false);
+            value_t p = v;
+            if(v.d < 0) {
+                p.d = -p.d;
+                for(int q = 0; q < p.n; q++) p.t[q].p = -p.t[q].p;
+            }
+            c.pos = e->n;
+            if(v.d < 0) m2_insert_string(&c, e->n > start ? "-" : NEG);
+            else if(e->n > start) m2_insert_string(&c, "+");
+            if(j == n || fabs(p.d - 1) > 1e-12) {
+                bool cell = !p.exact;               /* a decimal, or a long number, as a table cell has it (measured) */
+                if(p.exact) {
+                    show_real(p, false, s);
+                    cell = true;
+                    for(int q = 0; q < s->n; q++) if(s->it[q].kind != IT_CHAR) cell = false;
+                    if(s->n <= 6) cell = false;
+                }
+                if(cell) {
+                    char num[32];
+                    vars_element_text(p.d, num, sizeof num);
+                    cursor_t sc = { s, 0 };
+                    m2_clear(s);
+                    m2_insert_string(&sc, num);
+                }
+                append(e, s);
+            }
+            m2_free(s);
+            c.pos = e->n;
+            if(j < n) m2_insert_string(&c, var_letter[j]);
+        }
+        if(e->n == start) m2_insert_string(&c, "0");
+    }
+    free(g);
+    return true;
+}
+
 static void solve(void)
 {
     table_t const *t = &tab[type];
     int n = t->num, rc;
+    res_dec = false;
     if(type == TYPE_SIMUL) {
-        rc = eq_linear((value_t const (*)[EQ_MAXVAR + 1])t->c, n, sol);
-        if(rc == EQ_NONE) { eq_error("No Solution", NULL, draw_editor); return; }
-        if(rc == EQ_INFINITE) { eq_error("Infinitely Many", "Solutions", draw_editor); return; }
-        if(rc != EQ_OK) { eq_error("Math ERROR", NULL, draw_editor); return; }
-        res_roots = res_rows = n;
+        rc = linear_surd((value_t const (*)[EQ_MAXVAR + 1])t->c, n, sol, NULL);
+        if(rc < 0) rc = eq_linear((value_t const (*)[EQ_MAXVAR + 1])t->c, n, sol);
+        for(int i = 0; i < n; i++) for(int j = 0; j <= n; j++) res_dec |= !t->c[i][j].exact;
+        if(rc == EQ_INFINITE && !general_lines(t, n)) rc = EQ_MATH;
+        if(rc == EQ_MATH) { eq_error("Math ERROR", NULL, draw_editor); return; }
+        res_kind = rc;
+        res_roots = res_rows = rc == EQ_NONE ? 1 : n;
         res_complex = false;
     }
     else {
         rc = eq_poly(t->c[0], n, &poly);
         if(rc != EQ_OK) { eq_error("Math ERROR", NULL, draw_editor); return; }
+        bool root = false;
+        for(int i = 0; i <= n; i++)
+            for(int k = 0; t->c[0][i].exact && k < t->c[0][i].n; k++) root |= t->c[0][i].t[k].s != 1 || t->c[0][i].t[k].pi;
+        if(n == 2 && root) {
+            eqpoly_t *q = malloc(sizeof *q);
+            if(q) {
+                *q = poly;
+                if(quad_surd(t->c[0], q)) poly = *q;
+                free(q);
+            }
+        }
+        res_kind = EQ_OK;
         res_roots = 0;
         res_complex = false;
         for(int i = 0; i < poly.n; i++) {
@@ -656,8 +849,8 @@ static void solve(void)
         }
         res_rows = res_roots + (poly.has_disc ? 1 : 0);
     }
-    res_sel = res_top = 0;
-    res_decimal = false;
+    res_sel = res_top = res_y = 0;
+    res_decimal = res_dec;
     screen = SCR_RESULT;
 }
 
@@ -778,9 +971,62 @@ static void repeat_line(int top)
     m2_free(e);
 }
 
+/* V110AUDITMATHS: Simultaneous without one solution (measured): the words in the maths font; the general
+   solution's rows from 96 at x 18, a fraction's row as tall as it is, scrolling by pixels */
+#define LINES_Y 96
+static int line_height(int i)
+{
+    int w, up, down;
+    m2_measure(res_line[i], &w, &up, &down);
+    return up + down + 3 + !i;  /* the last row of it stays white; the first row starts one lower */
+}
+static void draw_lines(void)
+{
+    int room = at_bottom(192) - LINES_Y, all = 0, y0 = 0;
+    for(int i = 0; i < res_rows; i++) {
+        if(i == res_sel) y0 = all;
+        all += line_height(i);
+    }
+    int y1 = y0 + line_height(res_sel);
+    if(y1 > res_y + room) res_y = y1 - room;
+    if(y0 < res_y) res_y = y0;
+    int y = LINES_Y - res_y;
+    for(int i = 0; i < res_rows; i++) {
+        int w, up, down;
+        m2_measure(res_line[i], &w, &up, &down);
+        bool s = i == res_sel;
+        int h = line_height(i);
+        if(y + h > LINES_Y && y < LINES_Y + room) {
+            int a = y < LINES_Y ? LINES_Y : y, b = y + h - 2;
+            if(b > LINES_Y + room - 1) b = LINES_Y + room - 1;
+            if(s) { eq_bar(0, a, list_end(true), b, OS_BLACK); eq_sel(0, a, list_end(true), b); }
+            bool low = m2_lower;
+            m2_lower = false;               /* (X, Y, Z in capitals, as on the editor) */
+            m2_draw_color(res_line[i], 18, y + up, s ? OS_WHITE : OS_BLACK);
+            m2_lower = low;
+        }
+        y += h;
+    }
+    eq_bar(0, 24, FR_W - 1, LINES_Y - 1, OS_WHITE);
+    if(all >= room) {
+        int a = LINES_Y + room * res_y / all, b = a + room * room / all - 1;
+        eq_bar(LIST_SB_X, a, LIST_SB_X, b, OS_BLACK);
+        eq_bar(LIST_SB_X - 1, a + 1, LIST_SB_X + 1, b - 1, OS_BLACK);
+    }
+    eq_put(0, 48, OSF_MATH, OS_BLACK, "Infinitely");
+    eq_put(0, 72, OSF_MATH, OS_BLACK, "Many Solutions");
+}
+
 static void draw_result(void)
 {
     eq_blank();
+    if(res_kind != EQ_OK) {
+        if(res_kind == EQ_INFINITE) draw_lines();
+        else eq_put(0, 72, OSF_MATH, OS_BLACK, "No Solution");
+        header();
+        eq_tab_bar(TB_RESULT);
+        return;
+    }
     header();
     int x1 = res_complex ? 218 : 122;
     if(res_sel < res_top) res_top = res_sel;
@@ -807,8 +1053,8 @@ static void draw_result(void)
         if(mult > 1) {
             char m[8];
             snprintf(m, sizeof m, "%d", mult);
-            eq_put(x1 + 34, y, OSF_MENU, 0xf81f, "\xa9");
-            eq_put(x1 + 48, y, OSF_MENU, 0xf81f, m);
+            eq_put(x1 + 22, y, OSF_MENU, 0xf81f, "\xa9");        /* V110AUDITMATHS: measured now (cgemu) */
+            eq_put(x1 + 34, y, OSF_MENU, 0xf81f, m);
         }
     }
     int bottom = 54 + 24 * (seen - 1) + 12;
@@ -977,6 +1223,19 @@ void eq_settings(void (*behind)(void)) { settings_menu(behind); }
 /* ... and TOOLS there ends the line as EXE, then opens the Solver's TOOLS (eq_run) */
 void eq_tools_next(void) { tools_next = true; }
 
+static void delete_all(void)
+{
+    static char const *const yes[2] = { "OK", "Cancel" };
+    popup_ask_title_y = 49;                 /* (measured) */
+    int r = popup_ask("Delete All?", yes, 2, draw_editor);
+    popup_ask_title_y = 45;
+    if(r == 0) {
+        undo_grid_save(&eq_undo);           /* V110DAILY */
+        clear_table(&tab[type]);
+        tab[type].row = tab[type].col = tab[type].scroll = 0;
+    }
+}
+
 static void editor_tools(void)
 {
     /* HOMES2: Polynomial's extra tools (CG100+ extras only), on the coefficients typed */
@@ -988,19 +1247,12 @@ static void editor_tools(void)
         return;
     }
     if(r == 0) edit_cell(-1);
-    if(r == 1) {
-        static char const *const yes[2] = { "OK", "Cancel" };
-        if(popup_ask("Delete All?", yes, 2, draw_editor) == 0) {
-            undo_grid_save(&eq_undo);           /* V110DAILY */
-            clear_table(&tab[type]);
-            tab[type].row = tab[type].col = tab[type].scroll = 0;
-        }
-    }
+    if(r == 1) delete_all();
 }
 
 //--- Keys -------------------------------------------------------------------------------
 
-static bool forward(int k) { return k == K_OK || k == K_EXE || k == K_RIGHT || k == K_NEXTTAB; }
+static bool forward(int k) { return k == K_OK || k == K_EXE || k == K_NEXTTAB; }
 
 static void open_type(void)
 {
@@ -1029,7 +1281,7 @@ static void key_number(int k)
 {
     if(k == K_UP) nsel = (nsel + nnumbers() - 1) % nnumbers();
     if(k == K_DOWN) nsel = (nsel + 1) % nnumbers();
-    if(k == K_BACK || k == K_PREVTAB || k == K_LEFT) {
+    if(k == K_BACK || k == K_PREVTAB) {
         if(any_pick) { any_pick = false; nsel = ANY_ROW; }
         else screen = SCR_TYPE;
     }
@@ -1057,16 +1309,30 @@ static void key_editor(int k)
     if(type == TYPE_SIMUL) {
         if(k == K_UP) t->row = (t->row + t->num - 1) % t->num;
         if(k == K_DOWN) t->row = (t->row + 1) % t->num;
-        if(k == K_LEFT && t->col > 0) t->col--;
-        if(k == K_RIGHT && t->col < t->num) t->col++;
+        /* V110AUDITMATHS (measured): LEFT and RIGHT go on to the row before or after, and round the ends */
+        if(k == K_LEFT || k == K_RIGHT) {
+            int all = t->num * ncols(), at = t->row * ncols() + t->col;
+            at = (at + (k == K_LEFT ? all - 1 : 1)) % all;
+            t->row = at / ncols();
+            t->col = at % ncols();
+        }
     }
     else {
-        if(k == K_LEFT && t->col > 0) t->col--;
-        if(k == K_RIGHT && t->col < t->num) t->col++;
-        if(k == K_UP && t->col >= 3) t->col -= 3;
-        if(k == K_DOWN && t->col + 3 <= t->num) t->col += 3;
+        int all = ncols(), rows = (all + 2) / 3;
+        if(k == K_LEFT) t->col = (t->col + all - 1) % all;
+        if(k == K_RIGHT) t->col = (t->col + 1) % all;
+        if(k == K_UP || k == K_DOWN) {          /* the last row can be short: its last cell */
+            int r = (t->col / 3 + (k == K_UP ? rows - 1 : 1)) % rows;
+            t->col = 3 * r + t->col % 3;
+            if(t->col >= all) t->col = all - 1;
+        }
+    }
+    if(k == K_PGUP || k == K_PGDOWN) {          /* V110AUDITMATHS (measured): the first cell, the last */
+        t->row = k == K_PGDOWN && type == TYPE_SIMUL ? t->num - 1 : 0;
+        t->col = k == K_PGDOWN ? ncols() - 1 : 0;
     }
     if(k == K_TOOLS) editor_tools();
+    else if(k == K_AC) { if(keypad_mod()) keypad_mod_clear(); else delete_all(); }        /* V110AUDITMATHS (measured) */
     else if(field_popup_key(k)) edit_cell(k);           /* UX8: CATALOG too (the OS opens it) */
     else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
     else if(eq_types_something(k)) edit_cell(k);
@@ -1075,10 +1341,15 @@ static void key_editor(int k)
 static void key_result(int k)
 {
     int old = res_sel;
-    if(k == K_BACK || k == K_PREVTAB) { screen = SCR_EDITOR; return; }
+    if(k == K_BACK || k == K_PREVTAB) {
+        screen = SCR_EDITOR;
+        tab[type].row = tab[type].col = 0;      /* V110AUDITMATHS: back on the first coefficient (measured) */
+        return;
+    }
+    if(res_kind == EQ_NONE) return;
     if(k == K_UP) res_sel = (res_sel + res_rows - 1) % res_rows;
     if(k == K_DOWN) res_sel = (res_sel + 1) % res_rows;
-    if(res_sel != old) res_decimal = false;
+    if(res_sel != old) res_decimal = res_dec;
     if(k == K_FORMAT) res_decimal = !res_decimal;
 }
 
@@ -1089,9 +1360,13 @@ void eq_preset(int t) { preset = t; }
 /* V110DAILY: the lit root, or the lit coefficient, as shown, for SHIFT 0's Clipboard Copy */
 static void eq_offer(void)
 {
-    if(!os_extras) return;
+    if(!os_extras || (screen == SCR_RESULT && res_kind == EQ_NONE)) return;
     expr_t *e = m2_new(NULL, 0, false);
-    if(screen == SCR_RESULT) {
+    if(screen == SCR_RESULT && res_kind == EQ_INFINITE) {
+        append(e, res_line[res_sel]);
+        m2_delete_range(e, 0, 2);               /* without its "X=" */
+    }
+    else if(screen == SCR_RESULT) {
         value_t re, im;
         int mult;
         row_value(res_sel, &re, &im, &mult);

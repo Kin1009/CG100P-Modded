@@ -33,6 +33,10 @@ int eq_poly(value_t const *c, int deg, eqpoly_t *out);
    solution; EQ_INFINITE: infinitely many. */
 int eq_linear(value_t const m[][EQ_MAXVAR + 1], int n, value_t *x);
 
+/* EQ_INFINITE's general solution: variable i = out[i][n] + the sum of out[i][j] times
+   variable j (as the OS: the first variables in terms of the later ones). Same return */
+int eq_general(value_t const m[][EQ_MAXVAR + 1], int n, value_t out[][EQ_MAXVAR + 1]);
+
 /* helpers for the display and the tests */
 value_t eq_number(double d);                        /* inexact */
 value_t eq_rational(long long p, long long q);

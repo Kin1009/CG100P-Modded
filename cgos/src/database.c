@@ -118,6 +118,19 @@ static void draw_menu(void)
 static int preset_what = -1, preset_arg = -1;
 void db_preset(int what, int arg) { preset_what = what; preset_arg = arg; }
 
+/* V110AUDITMATHS (measured): after HOME, Database opens where it was left: the constant to copy, the element */
+bool db_resume;
+static bool left_in, left_at;           /* HOME was pressed inside the lit row's part; on the menu */
+static bool part_run(void)
+{
+    bool home = menu_sel == 0 ? db_table_run() : menu_sel == 1 ? db_const_run() : menu_sel == 2 ? cudb_run()
+              : learn_run();            /* V110LEARN */
+    db_resume = false;
+    left_in = home;
+    key_wait_release();
+    return home;
+}
+
 os_next_t db_run(void)
 {
     key_wait_release();
@@ -129,8 +142,6 @@ os_next_t db_run(void)
         os_key_last = home ? K_HOME : K_BACK;
         return GO_HOME;
     }
-    menu_sel = 0;
-    bool home = false;
     if(os_extras) {
         /* + on: HOME's Periodic Table: the constants are in Catalog > Sci Constants and
            My files is eActivity (home.c), so the table opens at once and BACK goes to HOME */
@@ -138,18 +149,23 @@ os_next_t db_run(void)
         db_img_free();
         return GO_HOME;
     }
+    db_resume = left_in && !os_from_search && menu_sel < 2;
+    if(os_last_app != os_cur_app) db_resume = left_at = false;
+    if(!db_resume && (!left_at || os_from_search || menu_sel >= 2)) menu_sel = 0;
+    left_in = left_at = false;
+    bool home = db_resume && part_run();
     while(!home) {
         int n = 2;
         draw_menu();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME || k == K_BACK) break;
+        left_at = k == K_HOME;
+        if(k == K_HOME || (k == K_BACK && os_from_search)) break;       /* V110AUDITMATHS: BACK does nothing here, as on the OS (but from HOME's search it is the results again) */
         if(k == K_UP) menu_sel = (menu_sel + n - 1) % n;
         if(k == K_DOWN) menu_sel = (menu_sel + 1) % n;
         menu_sel = list_page(k, menu_sel, 0, n, n);
         if(k == K_OK || k == K_RIGHT || k == K_EXE) {
-            if(menu_sel == 0) home = db_table_run();
-            else home = db_const_run();
+            home = part_run();
             key_wait_release();
         }
     }

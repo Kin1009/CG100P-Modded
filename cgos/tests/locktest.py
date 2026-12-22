@@ -128,8 +128,8 @@ def screens(base):
     case('make/back', r.has('Password & Username', 'None'), r.last())
     r = Run(s, PAGE + 'OK 4 ALPHA ALPHA 1 2 3 EXE', app='sys')
     case('make/custom-too-short', r.has('At least 4 letters or digits'), r.last())
-    r, code = make(s, names='DOWN LPAR ALPHA COS 8 DOWN SQRT DOWN ')
-    case('make/done', r.has('Password & Username', 'On', 'Kin', ' c\n') and len(code) == 23, r.last())
+    r, code = make(s, names='DOWN MUL ALPHA XTT 7 DOWN SQRT DOWN ')
+    case('make/done', r.has('Password & Username', 'On', 'Sam', ' c\n') and len(code) == 23, r.last())
     case('make/pages', 'I wrote it down' in r.err and 'Start in CG100+ is now on' in r.err, r.err)
     f = {n: open(os.path.join(s, n), 'rb').read() for n in ('CG100P.LCK', 'CG100P.LC2')}
     case('make/files', f['CG100P.LCK'] == f['CG100P.LC2'] and len(f['CG100P.LCK']) == 256 and b'123456' not in f['CG100P.LCK'])
@@ -143,7 +143,7 @@ def screens(base):
     def lock(keys, name=None, src=s, **env):
         return Run(fresh(name, src) if name else src, keys, **env)
     r = lock('', 'st0', SIM_POWERON='1')
-    case('start/asks', r.has('Locked', 'Kin', 'Enter password', 'ID: A1B2C3D4', 'TOOLS: Forgot?') and 'LINK open' not in r.err
+    case('start/asks', r.has('Locked', 'Sam', 'Enter password', 'ID: A1B2C3D4', 'TOOLS: Forgot?') and 'LINK open' not in r.err
          and 'CHORD 0' in r.err and 'CHORD 1' not in r.err, r.err)
     r = lock('', 'pass1', SIM_LOCKPASS='1')
     case('pass/from-eactivity', 'Locked' not in r.err and r.open() and 'LINK open' in r.err, r.err)
@@ -155,7 +155,7 @@ def screens(base):
     r = lock('PAUSE=5000 1', 'usb1', SIM_USBPLUG='1')
     case('start/no-usb-box', 'Locked' in r.err and 'USB BOX' not in r.err, r.err)
     r = lock('1 2 3 4 5 6 PAUSE=5000 DOWN', 'usb2', SIM_USBPLUG='1')
-    case('start/usb-box-once-open', 'USB BOX' in r.err, r.err)
+    case('start/no-usb-box-once-open', r.open() and 'USB BOX' not in r.err, r.err)
     r = lock('1 2 3 4 5 6', 'st1')
     case('start/opens', 'Checking...' in r.err and r.open() and 'LINK open' in r.err
          and 'CHORD 1' in r.err, r.last())
@@ -252,7 +252,7 @@ def screens(base):
     r = lock(PAGE + 'DOWN XTT BACK BACK', src=base + '/p0', app='sys')
     r = lock(PAGE + 'DOWN XTT ' + un + 'XTT BACK', src=base + '/p0', app='sys')
     r = lock('', src=base + '/p0')
-    case('page/name-changed', r.has('KinA') and 'changed outside' not in r.err, r.last())
+    case('page/name-changed', r.has('SamA') and 'changed outside' not in r.err, r.last())
     r = lock(PAGE + 'OK 1 ' + un + '1 4 3 2 1 4 3 2 1 OK', 'p1', app='sys')
     r = lock('4 3 2 1', src=base + '/p1')
     case('page/change', r.open(), r.last())
@@ -266,7 +266,7 @@ def screens(base):
     r = lock(PAGE + 'OK 3 ' + un + '2', 'p4', app='sys')
     case('page/delete-cancel', os.path.exists(base + '/p4/CG100P.LCK'))
     r = lock(PAGE + 'OK 3 ' + un + '1 OK', 'p5', app='sys')
-    case('page/delete', r.has('None', 'Kin') and not [f for f in os.listdir(base + '/p5') if f.startswith('CG100P.L')], r.last())
+    case('page/delete', r.has('None', 'Sam') and not [f for f in os.listdir(base + '/p5') if f.startswith('CG100P.L')], r.last())
     r = lock('', src=base + '/p5')
     case('page/deleted-does-not-ask', 'Locked' not in r.err and r.rc == 0, r.last())
     r = lock(PAGE + 'OK 1 SHIFT AC ON ' + un + un, 'p6', app='sys')
@@ -322,7 +322,7 @@ def screens(base):
     r = lock(CASIO + 'XTT', 'va1', app='sys', SIM_VANILLA='1')
     case('extras-off/names-ask', r.has('Enter password'), r.last())
     r = lock(CASIO, 'va2', app='sys', SIM_VANILLA='1')
-    case('extras-off/casios-page', r.has('User Name', 'Organization', 'Kin'), r.last())
+    case('extras-off/casios-page', r.has('User Name', 'Organization', 'Sam'), r.last())
     r = lock(un + '1 1 PLUS 2 SHIFT AC ON', 'va3', SIM_VANILLA='1')
     case('extras-off/on-asks', r.has('Locked'), r.last())
     r = lock('DOWN OK ' + 'DOWN ' * 3 + 'OK', 'cg0', app='sys')

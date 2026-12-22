@@ -103,10 +103,10 @@ for text, ans in got:
 CAPS = 'ALPHA SQUARE ALPHA PLUS ALPHA 4 ALPHA XTT ALPHA 8 ALPHA POW LPAR LPAR XTT PLUS 1 RPAR SQUARE RPAR EXE'
 frame('capitals-are-not-the-command', 'AC ' + CAPS)
 # 4. Graph&Table
-frame('gt-first-key', 'CATALOG EXP OK DOWN OK XTT', 'gt')
-frame('gt-in-a-row', '2 PLUS CATALOG EXP OK DOWN OK XTT', 'gt')
-same('gt: DEL takes the whole name', 'CATALOG EXP OK DOWN OK DEL', 'RPAR LEFT', True, 'gt')
-same('gt: LEFT crosses it in one step', '2 CATALOG EXP OK DOWN OK LEFT LEFT', '2 CATALOG EXP OK DOWN OK LEFT LEFT LEFT', True, 'gt')
-same('gt: LEFT moves', '2 CATALOG EXP OK DOWN OK LEFT', '2 CATALOG EXP OK DOWN OK LEFT LEFT', False, 'gt')
-same('gt: DEL after a digit', '2 CATALOG EXP OK DOWN OK DEL', '2 RPAR LEFT', True, 'gt')
+frame('gt-first-key', 'CATALOG COMMA OK DOWN OK XTT', 'gt')
+frame('gt-in-a-row', '2 PLUS CATALOG COMMA OK DOWN OK XTT', 'gt')
+same('gt: DEL takes the whole name', 'CATALOG COMMA OK DOWN OK DEL', 'RPAR LEFT', True, 'gt')
+same('gt: LEFT crosses it in one step', '2 CATALOG COMMA OK DOWN OK LEFT LEFT', '2 CATALOG COMMA OK DOWN OK LEFT LEFT LEFT', True, 'gt')
+same('gt: LEFT moves', '2 CATALOG COMMA OK DOWN OK LEFT', '2 CATALOG COMMA OK DOWN OK LEFT LEFT', False, 'gt')
+same('gt: DEL after a digit', '2 CATALOG COMMA OK DOWN OK DEL', '2 RPAR LEFT', True, 'gt')
 print('passed %d of %d' % (good, tot))

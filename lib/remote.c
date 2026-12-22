@@ -86,6 +86,7 @@ static bool g_heard;            /* a message came since the cable went in, the l
 static uint32_t g_heard_at;
 static int g_closes;            /* times it was closed with nobody talking, since then */
 static bool g_out;              /* no cable at the last look */
+static bool g_back;             /* closed for an OS call only: to open again (cg_remote_kept) */
 #define REMOTE_PROBE_MS  10000  /* the module would not open: try again after this long */
 #define REMOTE_LOOK_MS   1000   /* open: is the cable still in, has a host come */
 #define REMOTE_IO_MS     2000   /* a host that stops reading: give the message up */
@@ -97,7 +98,7 @@ static bool g_cable, g_cable_known, g_plug;
 static bool cable_seen(bool in)
 {
     if(in && !g_cable && g_cable_known) g_plug = true;     /* (not one already in at the start) */
-    if(!in) { g_plug = false; g_out = true; }
+    if(!in) { g_plug = false; g_out = true; g_back = false; }
     g_cable = in;
     g_cable_known = true;
     return in;
@@ -145,6 +146,7 @@ void cg_remote_hold(void)
 void cg_remote_release(void)
 {
     if(g_hold <= 0 || --g_hold || !g_was) return;
+    g_back = true;
     uint32_t now = cg_ms();
     if(cg_link_recent(g_heard, g_heard_at, now, CG_LINK_USED_MS)) { g_check = now; return; }    /* (at the next key wait) */
     g_check = now + cg_link_wait(g_closes++);
@@ -223,6 +225,7 @@ static bool link_open(void)
     /* Does not wait for a host: with no cable this returns at once */
     cg_mark(CG_MARK_LINK);
     g_open = (usb_open(interfaces, GINT_CALL_NULL) == 0);
+    if(g_open) g_back = false;
     cg_mark(0);
     g_since = cg_ms();
     return g_open;
@@ -230,7 +233,7 @@ static bool link_open(void)
 
 void cg_remote_stop(void)
 {
-    g_want = false;
+    g_want = g_back = false;
     link_close();
 }
 
@@ -238,6 +241,11 @@ void cg_remote_stop(void)
 bool cg_remote_open(void)
 {
     return g_open;
+}
+
+bool cg_remote_kept(void)
+{
+    return g_open || g_back;
 }
 
 bool cg_remote_connected(void)

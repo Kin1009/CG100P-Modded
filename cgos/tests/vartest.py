@@ -319,7 +319,7 @@ with Store() as s:
     check('stat list: the menu is not empty', n > 0)
 # edits through the Tools menu reach the store
 with Store([lst(0, [5, 3, 9, 1], b'KEEP'), lst(1, [7, 8])]) as s:
-    sim('TOOLS OK OK DOWN DEL TOOLS DOWN DOWN DOWN OK HOME', s.dir, 'stat')     # sort, delete 2nd, insert
+    sim('TOOLS OK OK 1 EXE 1 EXE DOWN DEL TOOLS DOWN DOWN DOWN OK HOME', s.dir, 'stat')     # sort, delete 2nd, insert
     got = list_in(saved(s), 0)
     check('stat: sort, delete, insert saved', got == ([1, 0, 5, 9], b'KEEP'), repr(got))
     sim('TOOLS DOWN DOWN OK DOWN OK OK HOME', s.dir, 'stat')                   # Delete > One List
@@ -646,7 +646,7 @@ for app in ('eq', 'dist', 'stat'):
 SYMANS = 10
 try:
     d = tempfile.mkdtemp(prefix='vartest')
-    typed = 'CATALOG EXP OK OK LPAR XTT PLUS 1 RPAR SQUARE EXE'
+    typed = 'CATALOG COMMA OK OK LPAR XTT PLUS 1 RPAR SQUARE EXE'
     before = run2(typed + ' HOME ALPHA FORMAT PLUS 1 EXE', d, 'calc', False)
     d2 = tempfile.mkdtemp(prefix='vartest')
     run2(typed + ' HOME', d2, 'calc', False)

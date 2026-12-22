@@ -331,9 +331,14 @@ static void value_panel(char const *name)
 
 /* Typing one of the form's values, in the error panel's frame over the form:
    "m:" and the field on the right. True on EXE. */
+static bool value_digits;           /* V110AUDITMATHS: a size (1 to 999): three digits, no other key (measured) */
+static bool digit_key(int k)
+{
+    return k == K_0 || (k >= K_1 && k <= K_3) || (k >= K_4 && k <= K_6) || (k >= K_7 && k <= K_9);
+}
 static bool form_value(char const *label, expr_t *e, int first)
 {
-    cursor_t c = { e, 0 };
+    cursor_t c = { e, 0 };                  /* (before the old value) */
     if(first >= 0) keypad_type(&c, first);
     char name[12];
     snprintf(name, sizeof name, "%s:", label);
@@ -363,9 +368,19 @@ static bool form_value(char const *label, expr_t *e, int first)
         drect(OS_X + 270, OS_Y + 144, OS_X + 326, OS_Y + 145, OS_BLACK);
         dupdate();
         int k = key_wait();
+        if((k == K_EXE || k == K_OK) && value_digits) {
+            value_t w;
+            if(m2_empty(e)) continue;
+            if(typed_value(e, &w) || w.d < 1 || w.d > VARS_MAT_MAX) {
+                popup_message("Out of Domain", NULL, form_draw);
+                once = true;
+                continue;
+            }
+        }
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
         if(k == K_BACK) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c = (cursor_t){ e, 0 }; continue; }
+        if(value_digits && !(k == K_LEFT || k == K_RIGHT || k == K_DEL || (e->n < 3 && digit_key(k)))) continue;
         keypad_type(&c, k);
     }
 }
@@ -403,11 +418,18 @@ static bool form(char const *title, char const *const *labels, int n, value_t *v
         }
         if(k == K_UP) f.sel = (f.sel + n) % (n + 1);
         else if(k == K_DOWN) f.sel = (f.sel + 1) % (n + 1);
-        else if(k == K_BACK || k == K_AC || k == K_TOOLS) break;
-        else if(f.sel < n && (digit || k == K_EXE || k == K_OK || k == K_SHIFT || k == K_MINUS || k == K_DOT)) {
+        else if(k == K_BACK || k == K_AC) break;
+        else if(k == K_SHIFT) keypad_type(&(cursor_t){ NULL, 0 }, k);
+        else if(f.sel < n && (digit || k == K_EXE || k == K_OK || k == K_RIGHT || k == K_MINUS || k == K_DOT)) {
             expr_t *e = m2_new(NULL, 0, false);
-            if(k == K_SHIFT) keypad_type(&(cursor_t){ e, 0 }, k);
-            if(form_value(labels[f.sel], e, k == K_EXE || k == K_OK || k == K_SHIFT ? -1 : k) && !m2_empty(e)) {
+            /* V110AUDITMATHS (measured): EXE, OK and RIGHT show the value, the cursor before it; a size takes digits only */
+            bool size = whole >> f.sel & 1;
+            if(k == K_EXE || k == K_OK || k == K_RIGHT) ev_show(v[f.sel], 1, e);
+            else if(size && !digit) { m2_free(e); keypad_mod_clear(); continue; }
+            value_digits = m2_no_box = size;
+            bool typed = form_value(labels[f.sel], e, k == K_EXE || k == K_OK || k == K_RIGHT ? -1 : k);
+            value_digits = m2_no_box = false;
+            if(typed && !m2_empty(e)) {
                 int rc = typed_value(e, &v[f.sel]);
                 formed = &f;
                 if(rc) popup_message(ev_message(rc), NULL, behind);

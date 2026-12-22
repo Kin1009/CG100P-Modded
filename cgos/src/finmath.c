@@ -339,7 +339,7 @@ fdate_t fin_coupon(int k)
 }
 int fin_bond(fbond_t *o)
 {
-    if(fin_day(fin_d[FD_B2]) <= fin_day(fin_d[FD_B1])) return FE_SETTING;
+    if(fin_day(fin_d[FD_B2]) <= fin_day(fin_d[FD_B1])) return FE_ORDER;      /* V110AUDITMATHS (measured) */
     int k = 0;
     while(fin_day(fin_coupon(k)) > fin_day(fin_d[FD_B1])) k++;
     o->n = k;

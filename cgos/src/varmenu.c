@@ -331,7 +331,7 @@ static int list_run(int kind, int sel, void (*behind)(void))
         else if(k == K_DOWN) sel = (sel + 1) % n;
         else if(k == K_OK || k == K_EXE || (k == K_RIGHT && kind == KIND_TOP)) picked = sel;
         else if(k == K_BACK || k == K_LEFT) picked = LIST_BACK;
-        else if(k == K_AC || k == K_TOOLS) picked = LIST_LEAVE;
+        else if(k == K_AC || k == K_VARIABLE) picked = LIST_LEAVE;      /* V110AUDITMATHS (measured): VARIABLE leaves it, TOOLS does nothing */
         else {
             static int const digit[10] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0 };
             int i = -1;

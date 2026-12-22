@@ -1,9 +1,7 @@
 /* CG100+ (USB1): the USB cable (usblink.h).
 
-   The cable is seen by lib's remote link (lib/remote.c: it reads VBUS, every PROBE_MS here with no cable).
-   A cable put in while CG100+ waits for a key opens the OS's own Select Connection Mode box over the
-   screen (cg_usb_popup: the OS's USBConnectPopup, the call Casio Unlocked's loader makes), so USB Flash
-   and the OS's other modes are the OS's. Not on the Link screen, which is that box as a screen.
+   The cable is seen by lib's remote link (lib/remote.c). A cable put in opens nothing on CG100+'s other
+   screens (Kin, 22 Dec: no box in the middle of your work): USB is opened from Link.
 
    Link: "USB: Connected" (a computer answered), "USB: Cable in" (power only so far) or "USB: Not
    connected", each with its picture, then the two ways in: USB Flash (the calculator's files as a drive on
@@ -18,7 +16,7 @@
 #include "lock.h"
 #include <string.h>
 
-#define PROBE_MS 3000           /* no cable: look this often (the USB module is on 10 ms of it) */
+#define PROBE_MS 3000           /* outside Link: a link that is open is looked at this often */
 #define LINK_PROBE_MS 250       /* ... while Link is open: the state is redrawn when it changes */
 
 extern bopti_image_t img_sys_status;
@@ -33,10 +31,16 @@ void usb_start(void)
 
 int usb_idle_next(void)
 {
+    /* outside Link nothing looks for a cable: a wait there sleeps as long as with no USB at all. A link that
+       is already open (CG100+ started with the cable in, or Link left it) stays lib's: it goes with the
+       cable, or after 30 s with no computer, and comes back after a file save */
+    if(!in_link && !cg_remote_kept()) {
+        if(cg_usb_next() >= 0) cg_remote_stop();
+        return -1;
+    }
     int n = cg_usb_next();
-    /* LINKLIVE: a look that is due needs a sleep to happen in (lib's cg_idle looks): with 0 here
-       the key wait came back without one, over and over: Link's state stood still, and on any other
-       screen the CPU never slept and a cable put in was not seen (tests/linktest.py) */
+    /* LINKLIVE: a look that is due needs a sleep to happen in (lib's cg_idle looks): with 0 here the key
+       wait came back without one, over and over, and the look never happened (tests/linktest.py) */
     return n == 0 ? 1 : n;
 }
 
@@ -60,12 +64,6 @@ static bool mode_go(int mode)
     home_addins_load();
     dupdate();
     return true;
-}
-
-void usb_idle_step(void)
-{
-    if(!cg_usb_plugged() || in_link || lock_showing()) return;     /* LOCK: no USB before the password */
-    os_box();
 }
 
 //--- Link ------------------------------------------------------------------------------
@@ -107,6 +105,7 @@ static void link_draw(void)
 void link_run(void)
 {
     in_link = true;
+    if(lock_link) cg_remote_start();    /* (usb_idle_next stopped it; not after a 7+3+AC start) */
     cg_usb_probe_ms(LINK_PROBE_MS);
     cg_usb_look_now();
     key_wait_release();
@@ -115,10 +114,11 @@ void link_run(void)
         int st = link_state();
         if(st != shown || lsel != shown_sel) {
             link_draw(); dupdate(); shown = st; shown_sel = lsel;
-            if(!st) cg_usb_look_now();  /* (pulled out: the link is let go now, and the next cable seen at once) */
+            /* pulled out: the link is let go now, and the next cable seen at once; closed for a file save:
+               open again as soon as the keys are quiet, not after linkplan.h's longer waits */
+            if(st < 2) cg_usb_look_now();
         }
         int k = key_wait_timeout(LINK_PROBE_MS);
-        cg_usb_plugged();               /* (shown here: no box) */
         if(k < 0) continue;
         shown = -1;
         if(k == K_HOME || k == K_BACK || k == K_AC) break;

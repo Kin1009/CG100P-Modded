@@ -66,10 +66,10 @@ int main(void)
     lock_pbkdf2("passwordPASSWORDpassword", 24, (uint8_t const *)"saltSALTsaltSALTsaltSALTsaltSALTsalt", 36, 4096, h);
     hex("pbkdf2-long", h);
 
-    char n1[2][LOCK_NAME + 1] = { "Kin", "Class 12A" }, n2[2][LOCK_NAME + 1] = { "Other", "" }, code[13], code2[13];
+    char n1[2][LOCK_NAME + 1] = { "Sam", "Maths" }, n2[2][LOCK_NAME + 1] = { "Other", "" }, code[13], code2[13];
     SAY("none", lock_exists());
     SAY("create", lock_create("123456", 6, n1, code));
-    SAY("exists", lock_exists() && lock_kind() == 6 && !strcmp(lock_name(0), "Kin") && !strcmp(lock_name(1), "Class 12A"));
+    SAY("exists", lock_exists() && lock_kind() == 6 && !strcmp(lock_name(0), "Sam") && !strcmp(lock_name(1), "Maths"));
     SAY("wrong", lock_try("123457", false, key) == LOCK_BAD && lock_fails() == 1 && !lock_wait_ms());
     SAY("right", lock_try("123456", false, key) == LOCK_OK && !lock_fails());
     SAY("code-same-key", lock_try(code, true, key2) == LOCK_OK && !memcmp(key, key2, 32));
