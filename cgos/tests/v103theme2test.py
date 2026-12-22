@@ -151,7 +151,7 @@ for n in ('Femboy', FD):
     check('%s: the bar is a gradient (its ends apart)' % n, len(ends) and np.abs(ends[0] - ends[-1]).max() >= 10,
           (ends[0].round().tolist(), ends[-1].round().tolist()) if len(ends) else '')
 fdh, _ = run(['wait=100'], {'SIM_THEME': str(IDX[FD])})
-heart = rgb(((0xFF >> 3) << 11) | ((0xB0 >> 2) << 5) | (0xD8 >> 3))
+heart = rgb(((0xFF >> 3) << 11) | ((0xC8 >> 2) << 5) | (0xE6 >> 3))      # (theme.c fbx: the lighter heart)
 check('Femboy Dark: HOME shows its hearts', (np.all(fdh == heart, axis=2)).sum() >= 10)
 check('Femboy Dark: HOME\'s page is its near-black', (np.all(fdh[60:200] == rgb(fd['bg']), axis=2)).mean() > 0.3)
 

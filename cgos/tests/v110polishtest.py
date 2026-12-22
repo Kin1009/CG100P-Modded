@@ -168,7 +168,7 @@ for q, n in (('0', 21), ('1', 22)):
 
 # --- 2 and 3. popups and what is behind them ---------------------------------------------------------------
 POPS = {'Exit CG100+': ('', 'TOOLS'), 'Calculate Tools': ('1', 'TOOLS'), 'Catalog': ('1', 'CATALOG'), 'Settings': ('1', 'SETTINGS'),
-        'Tail': ('RIGHT RIGHT OK OK DOWN', 'OK'), 'No data': ('4 NEXTTAB', 'NEXTTAB'), 'Periodic Table Tools': ('SQRT OK', 'TOOLS')}
+        'Tail': ('RIGHT RIGHT OK OK DOWN', 'OK'), 'No data': ('4 NEXTTAB', 'NEXTTAB'), 'Periodic Table Tools': ('SQRT', 'TOOLS')}
 Q0 = {'SIM_HOMEQ': '0'}
 
 
@@ -516,8 +516,8 @@ with tempfile.TemporaryDirectory() as st:
     check('photos: Light: the picture is shown', len(np.unique(ref[pic].reshape(-1, 3), axis=0)) >= 5)
     for t, im in zip(THEMES, par(lambda t: run(keys, SIM_STORE=st, SIM_THEME=t), THEMES)):
         check('photos: %s: a picture in My files keeps its own colours' % t, (im[pic] == ref[pic]).all(), int((im[pic] != ref[pic]).any(2).sum()))
-ref = run('SQRT OK OK', **Q0)[24:52, 200:380]
-for t, im in zip(THEMES, par(lambda t: run('SQRT OK OK TOOLS', SIM_THEME=t, **Q0), THEMES)):
+ref = run('SQRT OK', **Q0)[24:52, 200:380]
+for t, im in zip(THEMES, par(lambda t: run('SQRT OK TOOLS', SIM_THEME=t, **Q0), THEMES)):
     a = im[24:33, 200:380].reshape(-1, 3).astype(float)
     r = ref[:9].reshape(-1, 3).astype(float)
     # (dimmed: brighter pixels stay the brighter: the photo's light and dark, not turned over)
