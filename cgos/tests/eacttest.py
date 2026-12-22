@@ -236,6 +236,42 @@ def t_looks():
     shutil.rmtree(st)
 
 
+def t_files():
+    """pictures from the My files folder (PNG, JPEG, BMP as a computer saves them), big ones made to fit the screen;
+    a broken one is said and adds nothing"""
+    import numpy as np
+    from PIL import Image
+    y, x = np.mgrid[0:300, 0:800]
+    im = Image.fromarray(np.stack([x * 255 // 799, y * 255 // 299, (x // 50 + y // 50) % 2 * 255], 2).astype(np.uint8))
+    for name, size in (('a.png', '384 x 144'), ('b.jpg', '384 x 144'), ('c.bmp', '384 x 144'), ('small.png', '40 x 30')):
+        st = new()
+        os.mkdir(st + '/My files')
+        (im.resize((40, 30)) if name == 'small.png' else im).save(st + '/My files/' + name)
+        run(st, *PAGE, 'TOOLS DOWN EXE DOWN EXE EXE IDLE')
+        s = show(st, 'TEST')
+        w = int(s[1].split()[1]) if len(s) > 1 and s[1].startswith('[picture') else 0
+        check('file ' + name, w == (40 if name == 'small.png' else 396) or '[picture %s]' % size in s, s)
+        shutil.rmtree(st)
+    st = new()
+    os.mkdir(st + '/My files')
+    open(st + '/My files/bad.png', 'wb').write(b'\x89PNG\r\n\x1a\n' + b'\0' * 60)
+    t = run(st, *PAGE, 'TOOLS DOWN EXE DOWN EXE EXE IDLE').stderr.decode('latin-1')
+    check('bad file', "Can't use this picture" in t and not any('picture' in x for x in show(st, 'TEST')), t[-300:])
+    shutil.rmtree(st)
+
+
+def t_apart():
+    """HOME in a strip is the page's again, from inside a menu too; Undo in a strip does not reach another strip"""
+    st = new()
+    run(st, *PAGE, STRIP + 'DOWN DOWN DOWN EXE EXE 1 EXE 2 EXE TOOLS HOME DOWN', '~after', 'IDLE')
+    s = show(st, 'TEST')
+    check('home', s[1].startswith('[Statistics') and s[-1] == 'After', s)
+    run(st, 'EXE SHIFT DOWN EXE', STRIP + 'DOWN DOWN DOWN EXE EXE SHIFT BACK SHIFT BACK HOME IDLE')
+    s2 = show(st, 'TEST')
+    check('undo', s2[1] == s[1] and s2[-1].split(',')[1:] != s[1].split(',')[1:], s2)
+    shutil.rmtree(st)
+
+
 def t_addin():
     """EACT2: HOME's cell opens EACT.g3a (the sim runs the loader's part), HOME comes back with it lit; off in it
     comes back into it once; without the file CG100+ says so and My Files still opens"""
@@ -280,7 +316,7 @@ def t_fuzz():
     shutil.rmtree(st)
 
 
-tests = [t_text, t_calc, t_strips, t_lines, t_cut, t_damage, t_looks, t_addin, t_fuzz]
+tests = [t_text, t_calc, t_strips, t_lines, t_cut, t_damage, t_looks, t_files, t_apart, t_addin, t_fuzz]
 pick = [t for t in tests if not sys.argv[1:] or t.__name__[2:] in sys.argv[1:]]
 with ThreadPoolExecutor(4) as ex:
     for f in [ex.submit(t) for t in pick]:

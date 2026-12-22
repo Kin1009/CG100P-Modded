@@ -468,18 +468,11 @@ if THM:
 
 # --- 7. the pictures and the generated files -----------------------------------------------------------------------
 ROOT = os.path.join(HERE, '..')
-im = np.asarray(Image.open(ROOT + '/assets/xq_icons.png').convert('RGB')).reshape(-1, 3) if os.path.exists(ROOT + '/assets/xq_icons.png') else np.zeros((1, 3), int)
-u, cnt = np.unique(im, axis=0, return_counts=True)
-main4 = {tuple(c) for c in u[np.argsort(-cnt)[:4]].tolist()}
-blues = [c for c in main4 if max(c) - min(c) > 60]
-eq = np.unique(np.asarray(Image.open(ROOT + '/assets/dist_icons.png').convert('RGB')).reshape(-1, 3), axis=0).astype(int)
-check('art: the added pictures: 84 x 432, 16 colours, black, white and Casio\'s two blues', len(u) == 16 and im.shape[0] == 84 * 432
-      and (0, 0, 0) in main4 and (255, 255, 255) in main4 and len(blues) == 2
-      and all(np.abs(eq - np.array(c)).max(1).min() <= 8 for c in blues), (len(u), main4))
+# (the rows added to Equation's and Distribution's lists have CG100+'s own logos: assets/logos, src/logos.c)
 light = {k: run(v, **Q0) for k, v in {'db': 'SQRT DOWN DOWN DOWN', 'eq': 'RIGHT OK ' + 'DOWN ' * 5, 'dist': 'RIGHT RIGHT OK UP'}.items()}
 blue = {k: sorted({tuple(c) for c in v[48:192].reshape(-1, 3).tolist() if c[2] - c[0] > 200}) for k, v in light.items()}
 check('art: no icon in the titles\' pure blue (Database, Equation, Distribution)', all((0, 0, 248) not in v for v in blue.values()) and any(blue.values()), blue)
-for tool, outs in (('mkxqicons', ['assets/xq_icons.png', 'src/xq_lit.h']), ('iconpal', ['src/icon_cols.h'])):
+for tool, outs in (('mklogos', ['src/logos_data.h']), ('iconpal', ['src/icon_cols.h'])):
     if not os.path.exists(ROOT + '/tools/%s.py' % tool):
         check('art: %s.py' % tool, False, 'missing')
         continue
