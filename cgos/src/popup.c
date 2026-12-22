@@ -135,6 +135,7 @@ void popup_dim(void)
 
 /* THEME1: a list row's bar (popup coordinates: x 31-346, rows y-4 .. y+21,
    corners cut) takes the theme's selection colours */
+int popup_bar_end;
 bool popup_scrolls;             /* V101FIX: os.h POP_BAR_END (the bar to x 351, 347 by a scrollbar; was 346) */
 bool popup_bar_short;           /* V110GEOM: the bar to 347 with no scrollbar (Geometry's View Window, cgemu) */
 static void lit_row(int y)
@@ -899,6 +900,7 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
 }
 
 /* CG100+ (UX5): the same panel with three lines (the Formula Solver's reasons) */
+int popup_msg3_y = 78;          /* (V101GEOM3, cgemu: Geometry's is 8 lower) */
 void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void))
 {
     if(behind) behind();
@@ -912,9 +914,9 @@ void popup_message3(char const *l1, char const *l2, char const *l3, void (*behin
             static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
             if(v) px(ERR_X + c, ERR_Y + r, col[v]);
         }
-    os_text(OS_X + 72, OS_Y + 78, OSF_MENU, OS_BLACK, l1);
-    os_text(OS_X + 72, OS_Y + 96, OSF_MENU, OS_BLACK, l2);
-    os_text(OS_X + 72, OS_Y + 114, OSF_MENU, OS_BLACK, l3);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y, OSF_MENU, OS_BLACK, l1);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y + 18, OSF_MENU, OS_BLACK, l2);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y + 36, OSF_MENU, OS_BLACK, l3);
     dupdate();
     key_wait_release();
     key_wait();
@@ -1125,6 +1127,7 @@ static char const *fn_label, *fn_title;
 static char fn_name[24];
 static void (*fn_behind)(void);
 char const *popup_filename_foot;    /* V110GEOM: os.h */
+bool popup_filename_empty;          /* V101GEOM3: EXE with nothing typed is taken (Geometry's label: none) */
 static int fn_x = FN_X;
 static void fn_panel(char const *title, char const *label, char const *name, int dy)
 {
@@ -1161,7 +1164,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
        taller panel: the title over a dotted rule at 108, the label at 115, the name on row 144 */
     char const *title = popup_filename_title;
     int dy = popup_filename_foot ? -24 : title ? 24 : 0;
-    fn_x = popup_filename_foot ? 54 : FN_X;
+    fn_x = popup_filename_foot ? popup_filename_empty ? 72 : 54 : FN_X;     /* (cgemu: a label's line starts further in than a text's) */
     enum { M_NONE, M_ALPHA, M_LOCK };
     int mode = M_LOCK, pos = 0;
     bool shift = false, ok = false;
@@ -1185,7 +1188,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_HOME) break;
-        if((k == K_EXE || k == K_OK) && n) {
+        if((k == K_EXE || k == K_OK) && (n || popup_filename_empty)) {
             popup_fn_icon = mi; ok = true;
             fn_label = label; fn_title = title; fn_behind = behind;
             snprintf(fn_name, sizeof fn_name, "%s", name);

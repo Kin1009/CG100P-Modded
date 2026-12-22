@@ -38,7 +38,12 @@ int gint_cg100_get_CASIOWIN_API(void);
 /* the keyboard driver's "a key was pressed" word: set when it records a key
    (0x8029ADCE, its address in the pool at 0x8029AFB0), tested by the OS's key
    wait before it takes the key from 0x8C0788C0 (0x8029C07A, pool 0x8029C12C) */
-#define KEY_PENDING ((volatile uint32_t *)0x8C0788C4u)
+#define KEY_PENDING 0x8C0788C4u
+/* V101GEOM3: the driver's own "the key is up": no arguments, no stack, RAM only. It forgets the key and sets the state
+   (0x8C0788C8: 2 = held) to let go; the pending word alone left it at 2, and the next key pressed was lost */
+#define KEY_UP      0x8029B1A2u
+#define KEY_UP_LEN  0x40u
+#define KEY_UP_FNV  0xbbbc7bb6u
 #define KEY_POOL_SET  ((uint32_t const *)0x8029AFB0u)
 #define KEY_POOL_TEST ((uint32_t const *)0x8029C12Cu)
 
@@ -59,8 +64,9 @@ static bool check(void)
     char const *v = cg_os_version();
     return v && !memcmp(v, "02.20.0000", 10) && gint_cg100_get_CASIOWIN_API() == 3
         && *CABLE_POOL == 0xA4050162u
-        && *KEY_POOL_SET == 0x8C0788C4u && *KEY_POOL_TEST == 0x8C0788C4u
+        && *KEY_POOL_SET == KEY_PENDING && *KEY_POOL_TEST == KEY_PENDING
         && fnv1a(CABLE, CABLE_LEN) == CABLE_FNV
+        && fnv1a(KEY_UP, KEY_UP_LEN) == KEY_UP_FNV
         && fnv1a(DIALOG, DIALOG_LEN) == DIALOG_FNV;
 }
 
@@ -69,6 +75,13 @@ static bool known(void)
     static int8_t k;
     if(!k) k = check() ? 1 : -1;
     return k > 0;
+}
+
+/* V101GEOM3: a key that went down during a file call (its world switch lets the OS's keyboard driver run) stays "pressed"
+   for the OS: the loader's list took it as its first key after "Exit CG100+?" and started CG100+ again */
+void cg_os_keys_drop(void)
+{
+    if(known()) ((void (*)(void))KEY_UP)();
 }
 
 int cg_usb_cable(void)
@@ -92,7 +105,7 @@ bool cg_usb_flash(void)
     /* and a key held during an earlier file call (OK, opening My files: the
        OS's driver runs in every world switch and keeps it as pressed,
        REPORT-v1osapp.md) would close the popup the same way: drop it */
-    *KEY_PENDING = 0;
+    cg_os_keys_drop();
     cg_clock_os();          /* CLK1: the OS's own clock for its code (as lib/files.c) */
     cg_remote_hold();
     gint_world_switch(GINT_CALL((void *)DIALOG));
