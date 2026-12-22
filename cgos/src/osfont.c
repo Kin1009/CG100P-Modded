@@ -109,12 +109,12 @@ static int prop_char(int x, int y, propfont_t const *f, unsigned c, uint16_t col
     if(draw) {
         /* OPT1: the glyph's bytes found once (one block of the font: os_rom), each row walked only up
            to its last set bit (bits past the width are never drawn, as before) */
-        int bpr = (w <= 8) ? 1 : 2;
+        int bpr = (w <= 8) ? 1 : w <= 16 ? 2 : 3;      /* V110G3D: the ring with a chevron is 17 wide */
         uint8_t const *g = OS_AT(os_rom(f->data + off));
         unsigned top = 1u << (8 * bpr - 1), keep = (1u << (8 * bpr)) - 1;
         unsigned mask = w >= 8 * bpr ? keep : keep & ~((1u << (8 * bpr - w)) - 1);
         for(int r = 0; r < f->rows; r++, g += bpr) {
-            unsigned bits = bpr == 2 ? (g[0] << 8) | g[1] : g[0];
+            unsigned bits = bpr == 2 ? (g[0] << 8) | g[1] : bpr == 3 ? (g[0] << 16) | (g[1] << 8) | g[2] : g[0];
             bits &= mask;
             for(int i = 0; bits; i++, bits = (bits << 1) & keep)
                 if(bits & top)

@@ -1477,6 +1477,7 @@ int main(int argc, char **argv)
     static char const ln[] = "enfresptitnl";
     char const *sl = getenv("SIM_LANG") ? getenv("SIM_LANG") : getenv("SIM_OSLANG");
     for(int i = 0; sl && i < 6; i++) if(!strncmp(ln + 2 * i, sl, 2)) sim_os_lang = i;
+    { extern int cold_unpack(void) __attribute__((weak)); if(cold_unpack) cold_unpack(); }   /* V110G3D: as main.c, first */
     calc_load_settings();
     if(getenv("SIM_LANG")) set_v[SI_LANG] = 1;
     lang_start(settings_fresh);

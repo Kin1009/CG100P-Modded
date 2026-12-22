@@ -230,6 +230,7 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
    Database): the first / last row on show, then a page at a time. top: the first row on show, vis: how many
    fit, n: all of them. Any other key: sel as it was */
 int list_page(int k, int sel, int top, int vis, int n);
+int popup_value_key(int k);        /* 1: k starts a number, -1: SHIFT or ALPHA, kept, 0: neither */
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
 int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
@@ -271,6 +272,8 @@ extern bool popup_bar_short;       /* V110GEOM: popup_list's bar to 347 though i
 extern char const *popup_filename_foot;  /* V110GEOM: popup_filename in Geometry's Text panel, this help under it */
 /* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
 extern int popup_typed;
+extern int popup_drop;
+extern bool popup_right_picks, popup_settings_key;   /* v110g3d: see popup.c */
 /* the row that was lit when popup_list's last key picked one (a badge key
    picks another row without lighting it first) */
 extern int popup_from;
@@ -327,6 +330,7 @@ extern bopti_image_t const *popup_fn_icon;
 struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
 extern int popup_input_x;          /* V101SHEET2: with popup_input_right, the value from this x (0: right-aligned) */
+extern int popup_input_pos;             /* V110AUDITGRAPH: where popup_input left its cursor; first -3: opens there */
 extern int popup_input_n;          /* V110AUDITMATHS: with popup_input_right, the underline's least length in characters */
 extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */

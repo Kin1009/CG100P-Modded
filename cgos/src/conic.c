@@ -225,7 +225,7 @@ static void draw_list(void)
 //--- Setup ----------------------------------------------------------------------------------
 
 static int s_edit = -1;                /* the row being typed in, or -1 */
-static expr_t const *conic_edit_e;    /* the value being typed, for the draw function */
+static expr_t *conic_edit_e;    /* the value being typed, for the draw function */
 static cursor_t const *conic_edit_c;
 
 #define ROW_Y(i) (72 + 24 * (i))
@@ -333,24 +333,38 @@ void conic_edit_draw(int x, int y)
 }
 /* A coefficient typed in its row (Dyna Graph's too): first the key that started it, or -1 to edit the value
    there; draw draws the tab; true: EXE stored *val */
-static void edit_value(cursor_t *c, double val)       /* a value to edit, the cursor before it (measured) */
+void conic_value_expr(expr_t *e, double val)       /* val as it is written to be edited */
 {
     value_t v = { 0 };
     v.d = val;
-    m2_clear(conic_edit_e);
-    *c = (cursor_t){ conic_edit_e, 0 };
-    if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, conic_edit_e);
+    m2_clear(e);
+    if(v.d != 0 && (fabs(v.d) < 0.01 || fabs(v.d) >= 1e10)) ev_show(v, 2, e);
     else {                /* (measured: every digit it has) */
         char t[32];
         snprintf(t, sizeof t, "%.15g", v.d);
         if(t[0] == '-') t[0] = (char)0x87;
-        m2_insert_string(c, t);
+        m2_insert_string(&(cursor_t){ e, 0 }, t);
     }
+}
+static void edit_value(cursor_t *c, double val)       /* a value to edit, the cursor before it (measured) */
+{
+    conic_value_expr(conic_edit_e, val);
     *c = (cursor_t){ conic_edit_e, 0 };
 }
 bool conic_dead;
+extern bool keypad_flat, keypad_line;       /* calc.c */
 char const *(*conic_check)(double v);
+static bool value_line(double *val, int first, void (*behind_typing)(void));
 bool conic_edit(double *val, int first, void (*behind_typing)(void))
+{
+    bool flat = keypad_flat, one = keypad_line;
+    keypad_flat = keypad_line = true;       /* V110AUDITGRAPH (measured): √( and 1⌟2, all one line (a fraction lay over the next row) */
+    bool ok = value_line(val, first, behind_typing);
+    keypad_flat = flat;
+    keypad_line = one;
+    return ok;
+}
+static bool value_line(double *val, int first, void (*behind_typing)(void))
 {
     bool ok = false;
     expr_t *e = m2_new(NULL, 0, false);
@@ -383,6 +397,7 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
         if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         if(k == K_UP || k == K_DOWN) continue;
+        if(!os_extras && field_popup_key(k)) { keypad_mod_clear(); continue; }      /* V110AUDITGRAPH (measured) */
         if(conic_dead && (field_popup_key(k) || k == K_FORMAT || k == K_SETTINGS || k == K_TOOLS)) { keypad_mod_clear(); continue; }
         flat_type(&c, k, behind_typing);
     }
@@ -511,10 +526,11 @@ static void setup_tab(void)
         else if(k == K_BACK || k == K_PREVTAB) tab = 1;
         else if(k == K_NEXTTAB) go_graph();
         else if(k == K_OK || k == K_EXE) { if(*r == n) go_graph(); else edit_row(*r, -1); }
+        else if(k == K_RIGHT && *r < n) edit_row(*r, -1);      /* V110AUDITGRAPH (measured) */
         else if(k == K_TOOLS) setup_tools();
         else if(k == K_SETTINGS) conic_settings(draw_setup);
         else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
-        else if(*r < n && (field_popup_key(k) || eq_types_something(k))) edit_row(*r, k);
+        else if(*r < n && ((os_extras && field_popup_key(k)) || popup_value_key(k) > 0)) edit_row(*r, k);     /* (V110AUDITGRAPH, measured: VARIABLE and CATALOG do nothing) */
     }
 }
 

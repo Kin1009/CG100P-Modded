@@ -1,13 +1,13 @@
-simtest 268 273
+simtest 270 273
 disttest 547 547
 gttest2 543 552
 eqtest 239 239
 stattest 486 488
 evaltest 20068 20077
-calctest 1875 2015
+calctest 1934 2015
 fndisttest 1815 1815
 vartest 153 153
-catalogtest 655 657
+catalogtest 657 657
 settingstest 293 293
 mattest 3366 3366
 fntest 1870 1870
@@ -108,7 +108,7 @@ v1hwtest 69 69
 onbtest 184 184
 v1insttest 28 28
 noexamtest 7 7
-v101apptest 92 92
+v101apptest 93 93
 v101listtest 45 45
 v101boottest 15 15
 v101settest 96 96
@@ -138,7 +138,7 @@ v110merge2test 56 56
 v101geomtest 735 789
 v110geomtest 72 72
 v101geom3test 25 25
-v101conictest 1054 1182
+v101conictest 1058 1182
 v110conictest 109 109
 v110linktest 31 31
 v110idletest 54 54
@@ -151,7 +151,9 @@ v110edexceltest 149 149
 v1fintest 2156 2168
 v110colourtest 35 35
 v110audituitest 59 59
+v1g3dtest 465 465
 v110maths1test 118 118
 v101pythontest 1719 1719
+v110auditgraphtest 428 428
 v110auditmathstest 61 61
-v200langtest 9387 9387
+v200langtest 9797 9797

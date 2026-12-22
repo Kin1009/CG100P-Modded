@@ -14,6 +14,7 @@ os_next_t numineq_run(void);
 os_next_t recur_run(void);
 os_next_t conic_run(void);
 os_next_t g3d_run(void);
+void g3_preset(int t);          /* its next opening starts at a new row's template (0 Line - 4 Cone) */
 os_next_t dyna_run(void);
 os_next_t sheet_run(void);
 os_next_t db_run(void);
