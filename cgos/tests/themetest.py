@@ -123,7 +123,7 @@ check('tags are distinct', len(set(TAGS)) == len(TAGS))
 #--- 3. Light is Casio's colours ------------------------------------------------------------
 
 GKEYS = 'RIGHT RIGHT RIGHT RIGHT OK XTT SQUARE MINUS 2 EXE SIN XTT EXE NEXTTAB EXE'
-ROUTE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'     # V110FIXES: System > Display Settings, its Theme row
+ROUTE = 'TAN OK'     # System > Display, its first row Theme
 SCREENS = [         # (name, keys from HOME)
     ('HOME', ''),
     ('HOME page 2', 'PGDOWN PGDOWN'),
@@ -244,6 +244,8 @@ def one(args):
     rc2, shown, _ = run(keys, SIM_THEME=str(t))
     plain = run(keys)[1]
     light, plain = norm(light), norm(plain)
+    # (Casio's pictures dither their light blue 0x969f with 0x967f; the theme's colours are one for both: Conic Graphs)
+    light, plain = (b.replace(bytes((144, 204, 248)), bytes((144, 208, 248))) for b in (light, plain))
     return t, sname, rc == rc2 == 0, light == plain, shown != plain, bad, shown
 jobs = [(t, s) for t in range(1, NTHEMES) for s in SCREENS]
 with ThreadPoolExecutor(16) as ex:

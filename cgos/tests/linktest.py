@@ -223,7 +223,7 @@ ev, end = run('5000:h,9000:%s,12000:E' % k('K_1'), 'ln')
 check('USB kept off (started with 7+3+AC): never opened, no way in', end['opens'] == 0 and all(s == 0 for _, s in draws(ev)) and any('No USB' in w for _, w in ev), ev)
 ev, end = run('5000:h,30000:E', 'l')
 check('no OS box over Link', not any(w == 'box' for _, w in ev), ev)
-# --- the other screens (Kin, 22 Dec: "Fix it, but no pop-up"): nothing opens, and the wait sleeps
+# --- the other screens (22 Dec: "Fix it, but no pop-up"): nothing opens, and the wait sleeps
 def other(script, how='h', kw=1): return run(script, how, kw)
 none = {kw: other('60000:E', kw=kw)[1]['scans'] for kw in (1, 0, -1)}       # no cable at all: how often it wakes in a minute
 for kw in (1, 0, -1):

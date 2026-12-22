@@ -104,7 +104,8 @@ check('a CG100P.CFG is written (%d bytes, count %d = SI_COUNT %d)' % (len(FRESH 
 CG = 'TAN UP OK'
 MENU = ['Display', 'Power', 'Battery', 'Language', 'Country', 'Capture Format', 'CSV Format', 'Password & Username', 'Version', 'Reset']
 def at(menu, k=None): return 'TAN' + ' DOWN' * MENU.index(menu) + ('' if k is None else ' OK' + ' DOWN' * k)
-PAGES = {'Display': ['Theme', 'Full Screen', 'Backlight Level', 'Backlight Duration'],
+PAGES = {'Display': ['Theme', 'Full Screen', 'Backlight Level', 'Backlight Duration', 'Large Text', 'Colour-blind Safe',
+                     'Question on HOME', 'Menu Animations'],
          'Power': ['Auto Power Off', 'Power-off Effect', 'Power Mode', 'Start in CG100+'],
          'Battery': ['Battery Type', 'Battery Warning', 'Battery Log'],
          'CSV Format': ['Separator', 'Decimal Separator', 'Import Sub Name'],
@@ -113,7 +114,9 @@ PAGES = {'Display': ['Theme', 'Full Screen', 'Backlight Level', 'Backlight Durat
          'Reset': ['Settings', 'Main Memory', 'Storage Memory', 'Main&Storage', 'Initialize All']}
 ROWS = [('Theme', 'SI_THEME', 'theme', at('Display', 0)), ('Full Screen', None, 'full', at('Display', 1)),
         ('Power-off Effect', 'SI_OFFANIM', 'list', at('Power', 1)), ('Power Mode', 'SI_POWERMODE', 'list', at('Power', 2)),
-        ('Start in CG100+', 'SI_BOOTSTART', 'tog', at('Power', 3)), ('Battery Warning', 'SI_BATTWARN', 'tog', at('Battery', 1))]
+        ('Start in CG100+', 'SI_BOOTSTART', 'tog', at('Power', 3)), ('Battery Warning', 'SI_BATTWARN', 'tog', at('Battery', 1)),
+        ('Large Text', 'SI_LARGETEXT', 'tog', at('Display', 4)), ('Colour-blind Safe', 'SI_GRAPHCOL', 'tog', at('Display', 5)),
+        ('Question on HOME', 'SI_HOMEQ', 'tog', at('Display', 6)), ('Menu Animations', 'SI_MENUANIM', 'tog', at('Display', 7))]
 names = []
 for k in range(len(MENU)):
     c = [s for x, y, s in texts(run('TAN' + ' DOWN' * k)[2]) if x == 18]
@@ -122,10 +125,12 @@ check('tree: System is %s' % ', '.join(MENU), names == MENU, names)
 rc, out, err = run('TAN UP')
 check('tree: UP from the top lights Reset, the last row', lit(out, err, 'Reset'), texts(err)[-2:])
 for page, rows in PAGES.items():
-    rc, out, err = run(at(page, 0))
-    t = texts(err)
-    k = max(i for i, x in enumerate(t) if x == (0, t[0][1], page)) if (0, t[0][1], page) in t else 0
-    got = [s for x, y, s in t[k:] if x == 18 and not s.startswith(('(C)', 'ALPHA key'))]
+    got = []
+    for more in ('', ' UP') if len(rows) > 6 else ('',):       # (a page that scrolls: its top, then its end)
+        rc, out, err = run(at(page, 0) + more)
+        t = texts(err)
+        k = max(i for i, x in enumerate(t) if x == (0, t[0][1], page)) if (0, t[0][1], page) in t else 0
+        got += [s for x, y, s in t[k:] if x == 18 and s not in got and not s.startswith(('(C)', 'ALPHA key'))]
     check('tree: %s: %s' % (page, ', '.join(rows)), got == rows, got)
 for name, first in (('Language', 'English'), ('Country', 'International'), ('Capture Format', 'Memory')):
     rc, out, err = run(at(name))
@@ -154,7 +159,7 @@ for osv, want in (('02.20.0000', '02.20.0202'), ('02.00.0000', '02.00')):
     t = [s for x, y, s in texts(run(at('Version', 0), SIM_OSVER=osv)[2])]
     check('tree: Version on OS %s: %s, and CG100+\'s' % (osv[:5], want), want in t and any(re.match(r'\d+\.\d+\.\d+, ', s) for s in t), t[-8:])
 # (their places in the OS are known for 02.20 only: elsewhere a choice would change nothing)
-for page, rows in (('Display', ['Theme', 'Full Screen']), ('Power', ['Power-off Effect', 'Power Mode', 'Start in CG100+'])):
+for page, rows in (('Display', ['Theme', 'Full Screen', 'Large Text', 'Colour-blind Safe', 'Question on HOME', 'Menu Animations']), ('Power', ['Power-off Effect', 'Power Mode', 'Start in CG100+'])):
     got = [s for x, y, s in texts(run(at(page, 0), SIM_OSVER='02.00.0000')[2]) if x == 18 and s in sum(PAGES.values(), [])][-len(rows):]
     check('tree: OS 02.00: %s is %s' % (page, ', '.join(rows)), got == rows, got)
 sl = [l.split('|')[1] for l in run('CATALOG ' + word('a'), SIM_SETLIST=1, SIM_OSVER='02.00.0000')[2].splitlines() if l.startswith('SETROW ')]
@@ -167,15 +172,15 @@ hits = [int(x) for x in hits[-1].rsplit(':', 1)[1].split()]
 rc, out, err = run('CATALOG ' + word('power mode') + ' DOWN' * (hits.index(0xE000 + ids[0]) if 0xE000 + ids[0] in hits else 99) + ' EXE', SIM_OSVER='02.00.0000')
 check('tree: OS 02.00: search opens the right row', lit(out, err, 'Power Mode'), texts(err)[-6:])
 U = at('Password & Username', 1)
-for keys, want in ((' LPAR ALPHA 9 3 ALPHA 1 0 0 9', 'Kow1009'), (' ALPHA XTT DOT FRAC ALPHA 7 DOT 5', 'a b7.5'),
+for keys, want in ((' MUL ALPHA XTT 7 ALPHA 2 4 6 8', 'Sam2468'), (' ALPHA XTT DOT FRAC ALPHA 7 DOT 5', 'a b7.5'),
                    (' ALPHA ALPHA ALPHA XTT', 'A'), (' DOWN ALPHA FRAC ALPHA 2', 'b2')):
     t = [s for x, y, s in texts(run(U + keys)[2])]
     check('names: %s types %s' % (keys.strip(), want), want in t, t[-9:])
 st = tempfile.mkdtemp(prefix='set2n')
-run(U + ' LPAR ALPHA 9 3 ALPHA 1 DOWN ALPHA XTT BACK', store=st)
+run(U + ' MUL ALPHA XTT 7 ALPHA 1 DOWN ALPHA XTT BACK', store=st)
 t = [s for x, y, s in texts(run(U, store=st)[2])]
 shutil.rmtree(st)
-check('names: kept after leaving (Kow1 and A)', 'Kow1' in t and 'A' in t, t[-9:])
+check('names: kept after leaving (Sam1 and A)', 'Sam1' in t and 'A' in t, t[-9:])
 rc, out, err = run('TAN UP', SIM_ADVTEST=1)
 check('tree: the CG100+ item (Level) only when Advanced adds something', lit(out, err, 'CG100+'))
 def route_one(k):
@@ -189,7 +194,7 @@ def route_one(k):
     t2 = [s for x, y, s in texts(err2)]
     if kind == 'tog': did = after is not None and after[12 + si(item)] == (0 if FRESH[12 + si(item)] else 1)
     elif kind == 'full': did = after is not None and after[6] == 1
-    elif kind == 'theme': did = 'Theme' in t2 and 'Dark' in t2
+    elif kind == 'theme': did = 'New Theme' in t2 and 'Sunset' in t2
     else: did = (name + ':') in t2
     return name, keys, on_row, did, t2[-4:]
 with ThreadPoolExecutor(8) as ex:
@@ -215,11 +220,14 @@ for what, keys, gone in (('Power', at('Power', 3), ('Backlight', 'Boot Screen:')
 rc, out, err = run('CATALOG ' + word('a'), SIM_SETLIST=1)
 SETROWS = [l.split(' ', 1)[1].split('|') for l in err.splitlines() if l.startswith('SETROW ')]
 check('search: settings_search lists %d settings' % len(SETROWS), len(SETROWS) >= 45, len(SETROWS))
-SA = {'Calculate': 0, 'Equation': 1, 'Distribution': 2, 'Statistics': 3, 'Graph&Table': 4, 'Num Ineq': 5, 'Recursion': 6}
-APPKEY = {'Calculate': '1', 'Equation': '2', 'Distribution': '3', 'Statistics': '4', 'Graph&Table': '5', 'Num Ineq': '6', 'Recursion': '7'}
+# (settings.h's SA_ order)
+SA = {n: k for k, n in enumerate(('Calculate', 'Equation', 'Distribution', 'Statistics', 'Graph&Table', 'Num Ineq', 'Recursion', 'Conic Graphs',
+                                  '3D Graph', 'Dyna Graph', 'Spreadsheet', 'Financial', 'Geometry', 'Prob Sim'))}
 SYSROUTE = {m: at(m, None if m in ('Language', 'Country', 'Capture Format') else 0) for m in MENU}
 for m in ('Display', 'Power', 'Battery', 'CSV Format'): SYSROUTE.update({name: at(m, k) for k, name in enumerate(PAGES[m])})
 POS = {}
+# (upstream lists Geometry's, Conic Graphs', Dyna Graph's and Financial's rows only when little else is found, or by the app's name)
+LATER = [r for r in SETROWS if r[2].replace(' Settings', '') in ('Geometry', 'Conic Graphs', 'Dyna Graph', 'Financial')]
 def search_one(row):
     i, label, where, at = int(row[0]), row[1], row[2], int(row[3])
     q = word(label)
@@ -229,7 +237,7 @@ def search_one(row):
     if 0xE000 + i not in ids: return i, label, where, None, False, 'not listed for "%s"' % q
     p = ids.index(0xE000 + i)
     rc, out, err = run('CATALOG ' + q + ' DOWN' * p + ' EXE')
-    if where.endswith(' Settings') and where[:-len(' Settings')] in APPKEY:
+    if where.endswith(' Settings') and where[:-len(' Settings')] in SA:
         app = where[:-len(' Settings')]
         # the app's own SETTINGS key, DOWN to the row: the same list, scrolled the same, the same values
         # (settingstest's SIM_SETTINGS hook: that app's list from Calculate's SETTINGS key)
@@ -243,7 +251,7 @@ def search_one(row):
     rc2, out2, err2 = run(SYSROUTE[label])
     return i, label, where, p, rc == 0 and out == out2, 'not the page the route opens'
 with ThreadPoolExecutor(16) as ex:
-    res = list(ex.map(search_one, SETROWS))
+    res = list(ex.map(search_one, [r for r in SETROWS if r not in LATER]))
 for i, label, where, p, ok, why in res:
     POS[(label, where)] = p
     check('search: "%s" (%s) row %s, EXE opens it' % (label, where, p if p is None else p + 1), ok, why)
@@ -347,8 +355,9 @@ csrc = open('../src/advanced.c').read()
 check('level: cg_advanced() is the extras and Level Advanced', re.search(r'return os_extras && set_v\[SI_LEVEL\] == 1;', csrc) is not None)
 users = sorted(f for f in os.listdir('../src') if f.endswith(('.c', '.h')) and 'SI_LEVEL' in open('../src/' + f, encoding='latin1').read())
 check('level: only settings, System and advanced.c know SI_LEVEL (no Student screen reads it)', users == ['advanced.c', 'settings.c', 'settings.h', 'sysapp.c'], users)
-check('level: no part of CG100+ asks cg_advanced() yet (Advanced adds nothing: an empty hook)',
-      [f for f in os.listdir('../src') if f.endswith('.c') and f != 'advanced.c' and 'cg_advanced()' in open('../src/' + f, encoding='latin1').read()] == [])
+check('level: only giac() asks cg_advanced() (the command, and its row in CATALOG)',
+      sorted(f for f in os.listdir('../src') if f.endswith('.c') and f != 'advanced.c' and 'cg_advanced()' in open('../src/' + f, encoding='latin1').read())
+      == ['cas_cmd.c', 'catalog.c'])
 
 #--- 5. casio ---------------------------------------------------------------------------------------------------
 # SYS2: System has CG100+'s own look with the extras on (SYS3: and its own tree), but every value and row of Casio's is there
