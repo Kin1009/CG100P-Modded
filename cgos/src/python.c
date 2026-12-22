@@ -23,22 +23,11 @@
 #define APP_PYTHON 12
 
 #if !CG_PYTHON || defined(M2_HOST)
-/* The normal build has no room for the interpreter: it says where it is */
+/* The normal build has no room for the interpreter: it says where it is, on the page of an app not built yet */
+os_next_t app_page(int app, char const *line, char const *line2);      /* apps.c */
 static os_next_t no_python(void)
 {
-    key_wait_release();
-    os_clear();
-    drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
-    os_text(FR_X + 4, FR_Y + 3, OSF_MENU, OS_WHITE, app_names[APP_PYTHON]);
-    os_text(FR_X + 8, FR_Y + 34, OSF_MENU, OS_BLACK, "Python needs the 15 MB CG100+.");
-    os_text(FR_X + 8, FR_Y + 56, OSF_MENU, OS_BLACK, "This is the 2 MB one: it has no room.");
-    os_text(FR_X + 8, FR_Y + 90, OSF_MENU, OS_BLACK, "Python in Casio's own menu still works.");
-    os_text(FR_X + 8, FR_Y + 124, OSF_MENU, OS_BLACK, "BACK: HOME");
-    dupdate();
-    while(1) {
-        int k = key_wait();
-        if(k == K_HOME || k == K_BACK) return GO_HOME;
-    }
+    return app_page(APP_PYTHON, "Python needs the 15 MB CG100+.", "HOME or BACK returns.");
 }
 #endif
 
@@ -1318,20 +1307,20 @@ static bool run_script(bool import)
     }
     return true;
 }
-/* V110PYTHON (CG100+): a script that ended in an error: the Editor opens at the line it names. The last "line N" of
-   the file in the Editor (or none): the newest error only */
+/* V110PYTHON (CG100+): a script that ended in an error: the Editor opens at the line that failed. The innermost "line N"
+   of the file in the Editor (a function's, not the call's), or none: the newest error only */
 static int error_line(void)
 {
     char name[FILE_NAME_MAX + 16];
-    int l = 0;
     snprintf(name, sizeof name, "File \"%s\", line ", fname);
     int k = (int)strlen(name);
     for(int i = n_rows - 1; i >= 0 && rows[i]->kind != SK_IN; i--)
         if(rows[i]->kind == SK_ERROR && rows[i]->n > k && !memcmp(rows[i]->s, name, k)) {
-            l = 0;
+            int l = 0;
             for(int j = k; j < rows[i]->n && rows[i]->s[j] >= '0' && rows[i]->s[j] <= '9'; j++) l = 10 * l + rows[i]->s[j] - '0';
+            return l;
         }
-    return l;
+    return 0;
 }
 static void to_editor(void)
 {

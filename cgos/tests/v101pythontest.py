@@ -127,6 +127,8 @@ with ThreadPoolExecutor(8) as ex:
     for ok, why in ex.map(fuzz, range(40)): check('undo: 60 random keys %d' % why[0], ok, why)
 E3 = {'module.py': 'a=1\nb=2\nc=1/0\nd=4\n'}
 files('an error: BACK, and the cursor is on its line', 'NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'module.py': 'a=1\nb=2\n7c=1/0\nd=4\n'}, files=E3, **PLUS)
+E4 = {'module.py': 'def f(n):\n  return 1/n\n\nf(0)\n'}
+files("... in a function: on the function's line, not the call's", 'NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'module.py': 'def f(n):\n  7return 1/n\n\nf(0)\n'}, files=E4, **PLUS)
 files('... on the OS at the start', 'NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'module.py': '7a=1\nb=2\nc=1/0\nd=4\n'}, files=E3)
 
 #--- 5. builds -----------------------------------------------------------------------------------------

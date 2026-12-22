@@ -17,7 +17,7 @@ char const *const app_names[APP_COUNT] = {
 /* An app's page while it is not built: its name in the title bar and one line. V101FIX (Sayer,
    18 Dec): the apps being built for this release say "Not built yet", the others "Coming in a
    future update" (v1osapp's hand-off to Casio's own app is gone: CG100+ never leaves itself). */
-static os_next_t app_page(int app, char const *line, char const *line2)
+os_next_t app_page(int app, char const *line, char const *line2)
 {
     key_wait_release();
     os_clear();
