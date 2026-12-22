@@ -55,7 +55,7 @@ class Scr:
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 Y = 'ALPHA MINUS '
 def Q(n): return 'ALPHA 7 ' + ('DOWN ' * n if n >= 0 else 'UP ' * -n) + 'OK '        # the n-th Question
-CIRCLE = '1 CATALOG FRAC DOWN DOWN DOWN EXE '         # CATALOG > Formulae > Unit Circle
+CIRCLE = '1 CATALOG FRAC DOWN DOWN DOWN OK '      # Calculate's CATALOG > Formulae > Unit Circle
 MAT = '1 NEXTTAB NEXTTAB OK OK '
 
 #--- 1. the Question forms ----------------------------------------------------------------------
@@ -196,7 +196,8 @@ check('prob sim: RIGHT opens the number of trials', s.has('Number of Trials'), s
 
 s = Scr('SQRT OK 5 DOT DOT 2 EXE OK 1')
 check('periodic table: 5..2 is a Syntax ERROR, then the cursor where the reading stopped', '5.1.2' in MJ(s) + ''.join(s.t), s.all)
-BACKIN = [('SQRT DOWN RIGHT OK', 'SQRT', 'the element'), ('SQUARE 1 2 EXE', 'SQUARE', "Base-N's line")]
+# (with the + on HOME's SQRT is the Periodic Table alone; the constants and the formulae are in Catalog)
+BACKIN = [('SQRT DOWN RIGHT OK', 'SQRT', 'the element'), ('SQRT DOWN RIGHT', 'SQRT', 'the table'), ('SQRT DOWN PLUS RIGHT', 'SQRT', 'the table made bigger'), ('SQUARE 1 2 EXE', 'SQUARE', "Base-N's line")]
 for k, app, what in BACKIN:
     check('HOME, Calculate, HOME and back: %s is where it was' % what, Scr('%s HOME 1 HOME %s' % (k, app)).px == Scr(k).px)
 a = 'SQRT DOWN OK DOWN OK DOWN HOME '

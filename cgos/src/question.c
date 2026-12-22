@@ -12,20 +12,22 @@
 #include "x_eqx.h"
 #include "x_solve.h"
 #include "logos.h"
+#include <string.h>
 
-/* the types with no picture of their own yet (x_solve.h: V110MATHS1's five, Edexcel's two) have that of the type they are nearest to */
-#define NEW_TYPES (XS_SEQ - XS_OPT + 1)
-_Static_assert(XS_NAPPROX - NEW_TYPES == LOGO_E - LOGO_Q && XS_N == XS_NAPPROX + 2, "one picture for each type");
-static int logo_of(int k)
-{
-    static uint8_t const near[NEW_TYPES] = { XS_STAT, XS_SECTOR, XS_TANGENT, XS_ROOT, XS_BINOM };     /* OPT, CIRCLE, CHORD, PERR, SEQ */
-    if(k == XS_NAPPROX) k = XS_NORMAL;
-    else if(k == XS_LADDER) k = XS_MOMENTS;
-    else if(k >= XS_OPT && k <= XS_SEQ) k = near[k - XS_OPT];
-    return LOGO_Q + (k > XS_SEQ ? k - NEW_TYPES : k);
-}
+_Static_assert(XS_N == LOGO_E - LOGO_Q, "one picture for each type");
 
 static int qsel, qtop;
+
+/* the type's name; one that would run into its picture is cut at its colon ("Largest or Smallest: Area, Volume") */
+static char const *name_of(int k)
+{
+    static char t[48];
+    char const *s = xq_solve_name(k), *c = strchr(s, ':');
+    if(!c || c - s >= (int)sizeof t || 18 + os_text_width(OSF_MENU, s) <= at_right(293)) return s;
+    memcpy(t, s, c - s);
+    t[c - s] = 0;
+    return t;
+}
 
 /* the order on the screen: pure, then statistics, then mechanics (sforms' own order) */
 static int nq(void) { return xs_shown(); }
@@ -45,8 +47,8 @@ static void draw(void)
             eq_bar(0, y, list_end(true), y + 47, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 47);
         }
-        eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, xq_solve_name(k));
-        logo_draw(logo_of(k), FR_X + at_right(295), FR_Y + y, s);
+        eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, name_of(k));
+        logo_draw(LOGO_Q + k, FR_X + at_right(295), FR_Y + y, s);
     }
     int y0 = 48 + 144 * qtop / n, y1 = 48 + 144 * (qtop + 3) / n - 1;
     eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);

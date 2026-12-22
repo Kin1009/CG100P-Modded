@@ -63,14 +63,13 @@ Question lists the types of exam question. Each type has a picture.
 |---|---|
 | ![The list of types](../shots/csaio/question-list.png) | ![A search](../shots/csaio/question-search.png) |
 
-With Edexcel as the exam board there are two more types, Normal Approximation and Ladder. They have no picture of their
-own yet: they use those of Normal Distribution and Moments.
+The newest types have their own pictures too: Largest or Smallest, Circle, Gradient from First Principles, Percentage
+Error and Sequence. With Edexcel as the exam board there are two more, Normal Approximation and Ladder.
 
-## A wrong angle in Geometric Series, fixed
+![Largest or Smallest, Circle and First Principles](../shots/csaio/question-new.png)
 
-With the first term 1, the ratio cos θ and the sum to infinity 2-√2, the answer was θ=90°. It is θ=135°, because
-cos θ=-√2/2. The step that clears a root from the bottom of a fraction reported "nothing to do" as 0, and that 0 was then
-used as a number. The fix is in `cgos/src/x_formula.c`.
+The search also finds apps, settings and commands, below the types. EXE on one opens it as HOME's search does, and BACK
+then goes to HOME's search with your word still there.
 
 ## How it was tested
 
@@ -81,7 +80,9 @@ These tests ran in the PC simulator:
 | `anytest.py` | answers against SymPy or bisection, every message and screen of Any | 84 of 84 |
 | `bigtest.py` | random lines against Python's own whole numbers and fractions | 11213 of 11213 |
 | `ux8test.py` | TOOLS, SETTINGS and CATALOG while typing | 121 of 121 |
-| `v1solve2test.py` | the types, their search and their answers | 80 of 80 |
+| `v1solve2test.py` | the types, their search, what it opens, and their answers | 92 of 92 |
+| `v110maths1test.py` | AQA Paper 1 questions, typed key by key, with our menus | 118 of 118 |
+| `v110auditmathstest.py` | small fixes across the maths apps | 61 of 61 |
 | `v1solvetest.py` | the first types and their answers | 128 of 128 |
 | `v110edexceltest.py` | 22 real Edexcel exam questions, typed key by key | all 22 agree with the mark schemes |
 
