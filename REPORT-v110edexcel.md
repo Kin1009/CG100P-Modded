@@ -98,7 +98,8 @@ Edexcel and no "Edexcel" with AQA. The Exam Board row and the tour's question na
 - CGOS.g3a is 2,095,324 B: **1,828 B under the 2 MiB limit**. The next lane that adds much must free room first.
 - The formula text is packed (v110mytheme packed it too: one copy is kept, tools/sheets.c, then tools/mksheets.py). The text of x_solve.c
   and help.c is unpacked after HOME's first frame.
-- v110edexceltest also checks the new screens in the themes, in Full Screen, and with extras off. The calculator itself was not used:
+- v110edexceltest also checks frames in one dark theme, in Full Screen, and with extras off. Dark, OLED and both Femboy themes were looked
+  at (themes.png) before the last merge of main. The calculator itself was not used:
   four lines are in DEVICE-TODO.md.
 
 ## Screens (shots/v110edexcel/, all looked at)
