@@ -380,7 +380,7 @@ static void table_edit_x(int first)
     if(gt_trow >= gt_ntx) return;
     expr_t *e = m2_new(NULL, 0, false);
     bool flat = keypad_flat, one = keypad_line;
-    if(!os_extras) keypad_flat = keypad_line = true;
+    keypad_flat = keypad_line = true;       /* (one line, as the OS: a tall fraction went under the tab bar) */
     line_e = e;
     line_c = (cursor_t){ e, 0 };
     if(first < 0) { conic_value_expr(e, gt_tx[gt_trow]); line_c.pos = 0; }

@@ -724,7 +724,18 @@ static void form_key(cursor_t *c, int k)
     if(k == K_EXP10 && !keypad_mod()) m2_insert_char(c, 0x0F);
     else field_type(c, k, form_behind);
 }
+static bool cell_line(int first, double *out);
+extern bool keypad_flat, keypad_line;   /* calc.c */
 static bool type_cell(int first, double *out)
+{
+    bool flat = keypad_flat, one = keypad_line;
+    keypad_flat = keypad_line = true;       /* V110AUDITGRAPH (measured): 1⌟2, √(2: one line (a fraction went under the tab bar) */
+    bool ok = cell_line(first, out);
+    keypad_flat = flat;
+    keypad_line = one;
+    return ok;
+}
+static bool cell_line(int first, double *out)
 {
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };

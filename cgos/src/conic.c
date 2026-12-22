@@ -345,7 +345,7 @@ static bool value_line(double *val, int first, void (*behind_typing)(void));
 bool conic_edit(double *val, int first, void (*behind_typing)(void))
 {
     bool flat = keypad_flat, one = keypad_line;
-    if(!os_extras) keypad_flat = keypad_line = true;        /* V110AUDITGRAPH (measured): √( and 1⌟2, all one line */
+    keypad_flat = keypad_line = true;       /* V110AUDITGRAPH (measured): √( and 1⌟2, all one line (a fraction lay over the next row) */
     bool ok = value_line(val, first, behind_typing);
     keypad_flat = flat;
     keypad_line = one;
