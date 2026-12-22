@@ -15,7 +15,7 @@ import v101emu
 VERB = '-v' in sys.argv
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 H = os.path.expanduser('~')
-WORK = os.environ.get('CG_COLOUR_WORK', os.path.join(H, 'dev/cg100/v110colour'))
+WORK = os.environ.get('CG_COLOUR_WORK', os.path.join(H, 'dev/cg100/v110colour', os.path.basename(ROOT)))    # a folder a lane
 EMU = os.environ.get('CG_COLOUR_EMU', os.path.join(H, 'dev/cg100/casio-emu/casio-cg50-v110colour/emu_go'))
 NM = os.path.join(H, 'dev/cg100/toolchain-v1hw/bin/sh-elf-nm')
 OS = os.environ.get('CG100_OS', os.path.join(H, 'dev/cg100/os-images/os-2.20.bin'))
