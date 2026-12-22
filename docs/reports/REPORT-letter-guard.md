@@ -63,9 +63,10 @@ eval.c records which variables were read from memory; a function's own variable,
 - Its controls are lettertest_expected.txt, recorded with main's simulator: every question without a letter, Calculate
   and Binomial CD with and without a stored letter, and the same with the + off. All equal main's.
 - One form is not covered: One Term (X_BTERM), which I found no menu for.
-- No older frame was recorded again.
+- One older frame was recorded again: opt1_screens.txt, nov0/q8a#1, key 24 (K typed in Binomial's Terms). It said "Range
+  ERROR / Terms: a whole number 1 to 12" and now says "Type a number here, not a letter".
 - @SUITES@
-- CGOS.g3a: 2,348,212 B before, 2,351,356 B after (+3,144). No warning from a file changed here.
+- CGOS.g3a: 2,348,212 B before, 2,351,364 B after (+3,152). No warning from a file changed here.
 - Speed was not measured (costtest reads 0 on this PC). The added work is one test per variable while an
   expression is parsed; the compiled path that graphs use is unchanged.
 

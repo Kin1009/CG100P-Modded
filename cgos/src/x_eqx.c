@@ -1689,7 +1689,7 @@ static bool letter_why(char const *l1)
     return false;
 }
 
-/* the same for "no point at this t" and "undefined at this x" with a letter in the curve itself (x=Kt²): the letter's
+/* the same for "no point at this t" and "undefined at this x" with a letter in the curve itself (x=Kt^2): the letter's
    own message, or NULL. T and Y are the questions' own variables */
 static char const *letter_in_curve(char const *w)
 {
