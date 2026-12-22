@@ -323,10 +323,8 @@ static void status(void)
     db_status(t);
 }
 
-/* The table, its zoom and the series are Casio's pictures on black: in their own colours in every theme.
-   1: the theme's dark page and bar instead (theme.h theme_black_page) */
-#define DB_THEME_PAGE 0
-/* the last step of each page: Full Screen's layout, then its colours */
+/* V103THEME: the table's page is black (Casio's): in a theme it is the theme's dark page, nothing
+   on it a lit row (theme.h theme_black_page). The bottom strip (+, search, -) stays a bar. */
 static void black_page(void)
 {
     /* Full Screen: the pictures are the OS's 384 x 216; the frame's extra columns at the right and
@@ -346,9 +344,7 @@ static void black_page(void)
             drect(FR_X + OS_W, FR_Y + 24, FR_X + FR_W - 1, FR_Y + 191 + dy, OS_BLACK);
         }
     }
-    if(DB_THEME_PAGE) { theme_black_page(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 191 + dy); return; }
-    theme_sel_drop();
-    theme_raw_rect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + FR_H - 1);
+    theme_black_page(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + 191 + dy);
 }
 
 //--- The table -------------------------------------------------------------------------------
