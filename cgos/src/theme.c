@@ -895,6 +895,12 @@ static void frame_bars(int *nselp)
             if(l < FR_X) l = FR_X;
             if(r > FR_X + FR_W - 1) r = FR_X + FR_W - 1;
             uint16_t const *q = gint_vram + DWIDTH * y;
+            /* V110PYTHON: ... and no further than its edge: past it, 7 columns that are not white end it (Python's >|, whose
+               bar has no slanted edge, was taken for the Shell tab's) */
+            for(int x = tab_x1 + 1, black = 0; x <= r; x++) {
+                black = q[x] == 0xffff ? 0 : black + 1;
+                if(black > 6) { r = x; break; }
+            }
             if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } }
             else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
         }
@@ -906,6 +912,8 @@ static void frame_bars(int *nselp)
             for(int x = FR_X; x < FR_X + FR_W; x++)
                 if((x < tab_l[k - 1] || x > tab_r[k - 1]) && q[x] == 0xffff && !(popn && in_pop(x, t1))) q[x] = 0x0000;
             if(tab_l[k] < tab_l[k - 1]) tab_l[k] = tab_l[k - 1];     /* (its rounded corner starts further in) */
+            /* V110PYTHON: (a round corner's black on that row is not the tab's ink) */
+            if(!popn && !dimmed && tab_r[k] >= 0) for(int x = tab_r[k] + 1; x <= tab_r[k - 1]; x++) q[x] = 0xffff;
             tab_r[k] = tab_r[k - 1];
         }
     }

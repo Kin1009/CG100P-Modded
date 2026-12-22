@@ -270,6 +270,18 @@ void popup_draw(char const *title, popitem_t const *items, int n, int sel, void 
 void popup_draw_top(char const *title, popitem_t const *items, int n, int sel, int top, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */
 extern void (*popup_art)(int i, int y, bool sel);
+/* V110PYTHON: a popup_list whose rows have badges and keys of their own: no numbers are drawn (popup_art draws the
+   badges), and a key gives the row it goes to (with POP_PICK: it picks it), or -1 */
+#define POP_PICK 0x4000
+#define POP_TOP  0x2000         /* ... and the list scrolls to have it first */
+extern int (*popup_key)(int k);
+extern bool popup_ask_letters;  /* popup_ask: the number keys do nothing */
+extern int popup_exit_also;     /* another key that closes popup_list, as BACK (0: none) */
+/* ... and popup_filename with the app's own letters: its status bar's icon, the character a key types (0: none, -1:
+   SHIFT or ALPHA, taken), and where the name's line starts (0: as always) */
+extern void (*popup_filename_icon)(void);
+extern int (*popup_filename_type)(int k);
+extern int popup_filename_x;
 extern bool popup_art_rule;     /* V110FILES: popup_art only draws a rule (Large Text may use the whole row) */
 /* For popups with their own rows (Distribution's Tail list) */
 void popup_frame(int y, int h);

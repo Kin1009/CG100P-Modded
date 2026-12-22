@@ -20,7 +20,7 @@ export CG_TOOLCHAIN=${CG_TOOLCHAIN:-$HOME/dev/cg100/toolchain-v1hw}
 stage=$root/build-giac
 mkdir -p "$stage/cgos"
 rsync -a --delete --exclude build-cg/ --exclude '*.g3a' "$root/lib/" "$stage/lib/"
-for d in src assets tools; do rsync -a --delete "$root/cgos/$d/" "$stage/cgos/$d/"; done
+for d in src assets tools mpy; do rsync -a --delete "$root/cgos/$d/" "$stage/cgos/$d/"; done
 cp "$root/cgos/CMakeLists.txt" "$stage/cgos/"
 cp "$root/build.sh" "$stage/"
 # (build.sh's build id comes from git in build-giac/, i.e. this tree's branch and commit)

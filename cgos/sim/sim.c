@@ -1272,6 +1272,13 @@ long long sim_instructions(void)
     if(fd < 0 || read(fd, &v, sizeof v) != sizeof v) v = 0;
     return v;
 }
+/* V110PYTHON: the next key while a Python script runs (src/py_run.c): as the keyboard gives it, no filter; none
+   left: the picture */
+int sim_key_running(void)
+{
+    if(ki >= nkeys) dump();
+    return sim_key();
+}
 bool cg_power_on_start(void) { return getenv("SIM_POWERON") && atoi(getenv("SIM_POWERON")) == 1; }
 static int sim_key(void)
 {
