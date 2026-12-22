@@ -102,7 +102,7 @@ static void tabs3(char const *a, char const *b)
     int y = at_bottom(193);
     conic_tabs(3);
     box(0, y - 1, FR_W - 1, y - 1, OS_WHITE);
-    box(30, y + 2, 170, y + 19, OS_BLACK);
+    box(32, y + 2, 170, y + 19, OS_BLACK);
     box(212, y + 2, 340, y + 19, OS_WHITE);
     put(108 - os_text_width(OSF_MENU, a) / 2, y + 2, OSF_MENU, OS_WHITE, a);
     put(274 - os_text_width(OSF_MENU, b) / 2, y + 2, OSF_MENU, OS_BLACK, b);
@@ -177,7 +177,7 @@ static void draw_list(void)
     put(0, 24, OSF_MATH, BLUE, "Financial");
     for(int i = 0; i < 6; i++) {
         int k = ltop + i, y = 48 + 24 * i;
-        if(k == mode) lit(y, at_right(378));
+        if(k == mode) lit(y, at_right(377));
         put(18, y, OSF_MATH, k == mode ? OS_WHITE : OS_BLACK, modes[k].title);
     }
     thumb(48 + 144 * ltop / FM_MODES, 47 + 144 * (ltop + 6) / FM_MODES);
@@ -289,7 +289,7 @@ static void value(frow_t const *r, int x, int y, uint16_t fg, bool on)
     if(days0) { put(x, y, OSF_MATH, fg, "0"); return; }
     if(r->kind != R_DATE && r->kind != R_DRES) { amount_draw(fin_v[r->v], x, y, fg, false); return; }
     date_text(fin_d[r->v], t, sizeof t);
-    int most = (on ? at_right(366) - x : FR_W - x) / 18;          /* (measured: no part of a character) */
+    int most = (on && r->kind == R_DATE ? at_right(366) - x : FR_W - x) / 18;          /* (measured: no part of a character) */
     if((int)strlen(t) > most) t[most] = 0;
     put(x, y, OSF_MATH, fg, t);
 }
@@ -699,8 +699,8 @@ static double tick(int k) { int m = ticks(); return m == 1 ? 1 : (fin_v[FV_n] - 
 typedef struct { int x, y, n; char const *l[3]; double v[3]; } fpoint_t;
 static fbond_t gb;
 static double dep_max(void) { return fabs(fin_v[FV_PV]) > 0 ? fin_v[FV_PV] : 1; }
-/* (fitted to twenty graphs of the OS to within a tenth of a row) */
-static int dep_y(double v) { return (int)floor(PB - (0.3697 + v / dep_max()) * (PB - PT) / 1.37 + 0.5); }
+/* (fitted to 185 frames of the OS, all to the pixel: from -0.3696 of the largest amount up to it) */
+static int dep_y(double v) { return (int)floor(PB - (0.3696 + v / dep_max()) * (PB - PT) / 1.3696 + 0.5); }
 static int points(int i, fpoint_t *p)
 {
     double n = fin_v[FV_n];
@@ -730,7 +730,8 @@ static int points(int i, fpoint_t *p)
         double in, pr;
         fin_payment(i + 1, &in, &pr);
         double pmt = fin_v[FV_PMT];
-        q = (fpoint_t){ gx((i + 1) / n), PB - (int)floor((PB - PT) * (pmt ? fabs(in / pmt) : 0) + 0.5), 3, { "n", "INT", "PRN" }, { i + 1, in, pr } };
+        double up = pmt ? fabs(in / pmt) : 0;
+        q = (fpoint_t){ gx((double)(i + 1) / count), PB - (int)floor((PB - PT) * (up > 99 ? 99 : up) + 0.5), 3, { "n", "INT", "PRN" }, { i + 1, in, pr } };
     }
     if(mode == FM_DEPR) {
         static char const *const h[4] = { "SL", "FP", "SYD", "DB" };
@@ -782,7 +783,6 @@ static void plot(void)
         axis(mid);
         for(int i = 0; i < n; i++) {
             points(i, &p);
-            if(!p.v[0]) continue;
             vline(p.x, mid, p.y, ink);
             for(int k = 1, x = p.x; mode == FM_CMPD && i == 1 && k < ticks(); k++) {
                 int x1 = gx(tick(k));
@@ -795,7 +795,13 @@ static void plot(void)
         clip_box(PL, PT, PL + 1, PB, OS_BLACK);
         clip_box(PL, PT, PR, PT + 1, OS_BLACK);
         clip_box(PL, PB - 1, PR, PB, OS_BLACK);
-        for(int i = 0; i < n; i++) { points(i, &p); clip_box(p.x, p.y, p.x, p.y, ink); }
+        int y = -1;
+        for(int i = 0; i < n; i++) {
+            points(i, &p);
+            /* (measured: a point some 1000 rows up is drawn at the one before's height: with Beginning, at the foot) */
+            if(os_extras || p.y > PB - 900) y = p.y;
+            clip_box(p.x, y, p.x, y, ink);
+        }
     }
     else if(mode == FM_DEPR) {
         int y0 = dep_y(0);
@@ -803,7 +809,7 @@ static void plot(void)
         axis(y0);
         for(int i = 0; i < n; i++) {
             points(i, &p);
-            if(i < n - 1) vline(p.x, y0, dep_y(p.v[1]), ink);      /* (measured: also at 0) */
+            if(i < fin_v[FV_n]) vline(p.x, y0, dep_y(p.v[1]), ink);      /* (measured: also at 0; not the part year after year n) */
             square(p.x, p.y);
         }
     }
@@ -941,6 +947,7 @@ os_next_t fin_run(void)
     if(!conic_open()) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
     bool whole = popup_whole_frame;
     popup_whole_frame = true;
+    popup_bar_short = true;                 /* (measured: every list of the app) */
     while(!go_home) {
         if(tab == 0) list_tab();
         else if(tab == 1) setup_tab();
@@ -948,6 +955,7 @@ os_next_t fin_run(void)
         else graph_tab();
     }
     popup_whole_frame = whole;
+    popup_bar_short = false;
     conic_close();
     return GO_HOME;
 }

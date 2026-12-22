@@ -19,7 +19,7 @@ import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal as Dec, getcontext
 from PIL import Image
-from conform import cursor_mask, list_strip_mask
+from conform import list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = '../sim/build/sim'
 clean = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
@@ -57,10 +57,10 @@ def one(c):
     imb = Image.open(io.BytesIO(r.stdout)).convert('RGB')
     ima = Image.open(ref).convert('RGB').crop((0, 0, 384, 216))
     d = (q(ima) != q(imb)).any(axis=2)
-    d &= ~list_strip_mask(d)
-    if d[24:].any():
-        ka, kb = ((np.asarray(i) < 8).all(axis=2) for i in (ima, imb))
-        d[24:] &= ~(cursor_mask(ka) | cursor_mask(kb))[24:]
+    if keys[0] != 'EXP': d &= ~list_strip_mask(d)       # (Calculate's own frames, for the popup's keys: its right edge)
+    if d[24:].any():                    # the text cursor: the only thing different, 2 or 3 wide and 12 or more tall
+        ys, xs = np.nonzero(d[24:])
+        if xs.max() - xs.min() < 3 and ys.max() - ys.min() >= 11: d[24:] = False
     n = int(d.sum())
     if n == 1:                          # the pointer's middle
         (y,), (x,) = np.nonzero(d)
@@ -216,6 +216,10 @@ for w, row in (('payment point', 'Payment Point'), ('interest paid', 'Interest P
     t = last(run(SEARCH + typed(w if w != 'number of days' else 'financial days'))[2])
     check('search %s: the setting' % w.upper(), any(x.split('  ')[0] == row for x in t), t[:8])
 
+rows = re.findall(r'^SETROW (\d+)\|([^|]*)\|([^|]*)\|(-?\d+)', run(SEARCH + 'COMMA', SIM_SETLIST='1')[2], re.M)
+mine = [int(i) for i, l, w, r in rows if w == 'Financial Settings']
+oth = [int(i) for i, l, w, r in rows if w != 'Financial Settings']
+check('Settings search: its 3 rows after every other, in the 128 search holds', len(mine) == 3 and min(mine) > max(oth) and max(mine) < 128, (mine, max(oth)))
 #--- 6. themes and Full Screen -------------------------------------------------------------------------
 out = subprocess.run([SIM, '--palettes'], capture_output=True, text=True, env=dict(clean, SIM_APP='os')).stdout
 NT = int(re.search(r'THEMES (\d+)', out).group(1))

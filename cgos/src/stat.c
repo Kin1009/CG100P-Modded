@@ -3807,7 +3807,8 @@ static void sf_build(cursor_t *c, int t, double const *k)
 static void sf_save(int t, double const *k, void (*behind)(void))
 {
     /* each row "y1:" and the function on it, cut to the row with "..." (as VARIABLE > Function) */
-    static char rows[20][100];
+    char (*rows)[100] = malloc(20 * sizeof *rows);      /* (V110FIN: the heap: the giac build's static RAM is full) */
+    if(!rows) return;
     popitem_t it[20];
     for(int i = 0; i < 20; i++) {
         int n = snprintf(rows[i], sizeof rows[i], "\xe6\xf1%d: ", i + 1);
@@ -3829,6 +3830,7 @@ static void sf_save(int t, double const *k, void (*behind)(void))
         it[i] = (popitem_t){ rows[i], NULL, 0 };
     }
     int q = menu("Save Function", it, 20, 0, behind);
+    free(rows);
     if(q < 0) return;
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return;

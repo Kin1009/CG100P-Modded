@@ -57,7 +57,8 @@ static inline int list_end(bool sb) { return sb ? FR_W - 5 : FR_W - 1; }
    scrolls and its thumb is at 349-351. A popup that scrolls sets popup_scrolls while
    its rows are drawn (popup_row reads it) and clears it after. */
 extern bool popup_scrolls;
-#define POP_BAR_END (popup_scrolls ? 347 : 351)
+#define POP_BAR_END (popup_scrolls ? 347 - popup_bar_behind : 351)
+extern bool popup_bar_behind;     /* V110FIN: Date's lit row behind its entry: one less (cgemu) */
 
 /* Keys on the calculator: key_wait_release() does not wait (keywait.c).
    OS_KEYS_WAIT 1: lib's own, which stops until the key is let go. */

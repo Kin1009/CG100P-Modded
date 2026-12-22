@@ -18,9 +18,14 @@ static bool whole(double v) { return v == floor(v); }
 /* the rate of one payment period, from I%, P/Y and C/Y */
 static double rate(void)
 {
-    double r = V(I) / 100;
-    if(V(PY) == 1 && V(CY) == 1) return r;
-    return expm1(V(CY) / V(PY) * log1p(r / V(CY)));
+    /* (kept: Amortization's graph asks for it for every payment) */
+    static double r, i, py, cy;
+    if(V(I) != i || V(PY) != py || V(CY) != cy) {
+        i = V(I); py = V(PY); cy = V(CY);
+        r = i / 100;
+        if(py != 1 || cy != 1) r = expm1(cy / py * log1p(r / cy));
+    }
+    return r;
 }
 /* PV + a PMT + b FV = 0 */
 static void ab(double i, double n, double *a, double *b)
@@ -154,14 +159,17 @@ double fin_balance(int k)
     if(fin_begin) k--;
     double b = fin_begin ? V(PV) + pmt : V(PV);
     if(i == 0) return b + k * pmt;
-    double g = expm1(k * log1p(i));
+    static double li, l;                    /* log1p(i), kept */
+    if(i != li) l = log1p(li = i);
+    double g = expm1(k * l);
     return b + g * b + pmt * g / i;
 }
 void fin_payment(int k, double *in, double *pr)
 {
     double pmt = V(PMT);
-    *in = fin_begin && k == 1 ? 0 : fabs(fin_balance(k - 1) * rate()) * (pmt < 0 ? -1 : 1);
-    *pr = fin_begin && k == 1 ? pmt : pmt + fin_balance(k - 1) * rate();
+    double x = fin_begin && k == 1 ? 0 : fin_balance(k - 1) * rate();
+    *in = fabs(x) * (pmt < 0 ? -1 : 1);
+    *pr = pmt + x;
 }
 
 static int amort(int item)
@@ -397,7 +405,7 @@ static int solve(int mode, int item)
 }
 int fin_solve(int mode, int item)
 {
-    static double was[FV_COUNT];
+    double was[FV_COUNT];
     memcpy(was, fin_v, sizeof was);
     int e = solve(mode, item);
     for(int i = 0; !e && i < FV_COUNT; i++) if(!(fabs(fin_v[i]) < 1e100)) e = FE_MATHS;

@@ -292,6 +292,8 @@ static void form_draw(void)
     form_fresh = false;
     popup_frame(35, f->n == 3 ? 165 : 162);
     os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, f->title);
+    popup_scrolls = popup_bar_short;        /* V110FIN: Financial's Date: the lit row to x 347, 346 behind an entry */
+    popup_bar_behind = f->solid;
     for(int i = 0; i <= f->n; i++) {
         int y = y0 + 25 * i;
         bool s = i == f->sel;
@@ -308,6 +310,7 @@ static void form_draw(void)
         os_text(OS_X + 336 - vw, OS_Y + y, OSF_MENU, fg, t);
         if(f->underline) drect(OS_X + 337 - vw, OS_Y + y + 18, OS_X + 334, OS_Y + y + 18, fg);
     }
+    popup_scrolls = popup_bar_behind = false;
 }
 
 static void value_panel(char const *name)
