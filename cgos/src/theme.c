@@ -1753,6 +1753,7 @@ again:
                 }
                 uint16_t c = src[i];
                 if(c == 0x0000) dst[i] = g[x0 + i];
+                else if(c == 0x8410 || c == 0x7412) dst[i] = readable_gray(c, g[x0 + i], p->bar_ink);     /* (Femboy Dark's gradient is lighter than its bar) */
                 else if(c != 0xffff) dst[i] = grad_shift(dst[i], c, g[x0 + i], p->bar);
             }
         }

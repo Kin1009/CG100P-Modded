@@ -83,7 +83,7 @@ def joined(r): return ' | '.join(r['texts'])
 
 #--- 1. the setting ------------------------------------------------------------------------------------------------
 _enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
-SI = re.findall(r'\bSI_\w+', _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT')])
+SI = re.findall(r'\bSI_\w+', _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT\n')])
 BOARD = SI.index('SI_BOARD')
 check('SI_BOARD is the last value (older CG100P.CFG files load)', SI[-1] == 'SI_BOARD', SI[-1])
 def stored(keys, before=None, **env):

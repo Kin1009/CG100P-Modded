@@ -107,7 +107,7 @@ def word(s):
 
 
 _enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
-SI = re.findall(r'\bSI_\w+', _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT')])
+SI = re.findall(r'\bSI_\w+', _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT\n')])
 WEL, PM, BS, TH = SI.index('SI_WELCOME'), SI.index('SI_POWERMODE'), SI.index('SI_BOOTSTART'), SI.index('SI_THEME')
 HQ = SI.index('SI_HOMEQ')     # V102: Question on HOME, the 5th choice, On unless switched off
 VERSION = int(re.search(r'#define ONB_VERSION (\d+)', open('../src/onboard.h').read()).group(1))
