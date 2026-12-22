@@ -8,6 +8,9 @@ file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   SOURCES ${CGOS_SOURCES})
+# V110MYTHEME: 8 KB smaller (measured, 22 Dec): no registers saved round calls only to be loaded again
+target_compile_options(cgos PRIVATE -fno-caller-saves)
+target_link_options(cgos PRIVATE -fno-caller-saves)
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
 # V101CRASH: a crash and abort() leave a record for CG100P.LOG, and the crash screen is CG100+'s own (src/elog.c)

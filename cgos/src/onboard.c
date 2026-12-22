@@ -139,7 +139,7 @@ static void draw_choices(void)
             popup_toggle(at_right(344), y + 4, i == CH_FULL ? os_full_screen : set_v[i == CH_START ? SI_BOOTSTART : SI_HOMEQ] == 1, fg);
             continue;
         }
-        char const *v = i == CH_THEME ? palettes[theme_cur].name : sys_pm_names[set_v[SI_POWERMODE] % 3];
+        char const *v = i == CH_THEME ? theme_pal(theme_cur)->name : sys_pm_names[set_v[SI_POWERMODE] % 3];
         int vw = os_text_width(OSF_MENU, v);
         os_text(FR_X + at_right(356) - vw, FR_Y + y + 3, OSF_MENU, fg, v);
         /* a chevron, as the System pages' (7 rows each way) */

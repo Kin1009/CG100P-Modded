@@ -17,6 +17,7 @@
 #include "oshook.h"
 #include "owner.h"
 #include "website.h"
+#include "mytheme.h"
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
@@ -215,7 +216,7 @@ static void tp_rect(int x0, int y0, int x1, int y1, uint16_t c)
    text in its ink, a word in Casio's blue, and a lit row in its lit colour with text on it */
 static void theme_chip(int t, int x, int y)
 {
-    palette_t const *p = &palettes[t];
+    palette_t const *p = theme_pal(t);
     tp_rect(x, y, x + TP_CW - 1, y + TP_CH - 1, p->bg);
     for(int r = 0; r < 4; r++)
         for(int i = 0; i < TP_CW; i++) px(x + i, y + r, tp_c(theme_card_bar(t, i, TP_CW, r)));
@@ -228,73 +229,132 @@ static void theme_chip(int t, int x, int y)
     px(x, y, tp_c(0x8410)); px(x + TP_CW - 1, y, tp_c(0x8410));
 }
 
-/* the order of the list: light themes, dark themes, then those with extras (Femboy's) */
-/* (the list's three groups: light themes, dark ones, the Femboys) */
-static int theme_group(int t) { return palettes[t].extras ? 2 : theme_dark(t) ? 1 : 0; }
+/* the list's four groups (V110MYTHEME): one's own themes with "New Theme" on top, light themes, dark ones, then those
+   with extras (Femboy's two, at the very bottom) */
+#define TP_NEW 255
+static uint8_t tp_order[TP_MAX];
+static int tp_n, tp_k, tp_top, tp_cur;
+static int theme_group(int t) { return t >= TH_CUSTOM ? 0 : palettes[t].extras ? 3 : theme_dark(t) ? 2 : 1; }
 
-static int theme_order(int *order)
+/* the list's rows, theme t's lit */
+static void theme_rows(int t)
 {
     int n = 0;
-    for(int pass = 0; pass < 3; pass++)
+    tp_order[n++] = TP_NEW;
+    for(int i = 0; i < theme_customs(); i++) tp_order[n++] = (uint8_t)(TH_CUSTOM + i);
+    for(int pass = 1; pass < 4; pass++)
         for(int i = 0; i < theme_count && n < TP_MAX; i++)
-            if(theme_group(i) == pass) order[n++] = i;
-    return n;
+            if(theme_group(i) == pass) tp_order[n++] = (uint8_t)i;
+    tp_n = n;
+    tp_k = 0;
+    for(int i = 0; i < n; i++) if(tp_order[i] == t) tp_k = i;
+    tp_top = tp_k - TP_VIS / 2;
+    if(tp_top > n - TP_VIS) tp_top = n - TP_VIS;
+    if(tp_top < 0) tp_top = 0;
 }
 
-/* the picker: the list scrolled to top, the row k lit, the theme kept is cur */
-static void draw_themes(int const *order, int n, int k, int top, int cur)
+/* the picker: the list scrolled to tp_top, the row tp_k lit, the theme kept is tp_cur */
+static void draw_themes(void)
 {
     title("Theme");
-    bool sb = n > TP_VIS;
-    for(int i = top; i < top + TP_VIS && i < n; i++) {
-        int y = 48 + 24 * (i - top), t = order[i];
-        bool hl = i == k;
+    bool sb = tp_n > TP_VIS;
+    for(int i = tp_top; i < tp_top + TP_VIS && i < tp_n; i++) {
+        int y = 48 + 24 * (i - tp_top), t = tp_order[i];
+        bool hl = i == tp_k;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23);
         }
-        if(t == cur)
+        if(t == tp_cur)
             for(int r = 0; r < 7; r++)
                 for(int c = 0; c < 10; c++)
                     if((check_bits[r] >> (15 - c)) & 1) px(9 + c, y + 9 + r, hl ? OS_WHITE : 0x001f);
         /* the chip in a grey frame (a light chip on a light page still has an edge) */
-        int cy = y + (24 - TP_CH) / 2;
-        drect(FR_X + TP_CX - 1, FR_Y + cy - 1, FR_X + TP_CX + TP_CW, FR_Y + cy + TP_CH, hl ? OS_WHITE : 0x8410);
+        int cy = y + (24 - TP_CH) / 2, x0 = FR_X + TP_CX, y0 = FR_Y + cy;
+        if(t == TP_NEW) {               /* (an empty one with a plus in it) */
+            drect(x0 - 1, y0 - 1, x0 + TP_CW, y0 + TP_CH, fg);
+            drect(x0, y0, x0 + TP_CW - 1, y0 + TP_CH - 1, hl ? OS_BLACK : OS_WHITE);
+            drect(x0 + 17, y0 + 8, x0 + 26, y0 + 9, fg);
+            drect(x0 + 21, y0 + 4, x0 + 22, y0 + 13, fg);
+            os_text(FR_X + TP_NX, FR_Y + y + 2, OSF_MENU, fg, "New Theme");
+            continue;
+        }
+        drect(x0 - 1, y0 - 1, x0 + TP_CW, y0 + TP_CH, hl ? OS_WHITE : 0x8410);
         theme_chip(t, TP_CX, cy);
-        theme_raw_rect(FR_X + TP_CX, FR_Y + cy, FR_X + TP_CX + TP_CW - 1, FR_Y + cy + TP_CH - 1);
-        os_text(FR_X + TP_NX, FR_Y + y + 2, OSF_MENU, fg, palettes[t].name);
+        theme_raw_rect(x0, y0, x0 + TP_CW - 1, y0 + TP_CH - 1);
+        os_text(FR_X + TP_NX, FR_Y + y + 2, OSF_MENU, fg, theme_pal(t)->name);
     }
-    if(sb) scrollbar(n, TP_VIS, top);
+    if(sb) scrollbar(tp_n, TP_VIS, tp_top);
+}
+
+static void theme_keep(int t)
+{
+    if(t != set_v[SI_THEME]) {
+        set_v[SI_THEME] = (uint8_t)t;
+        calc_save_settings();
+    }
 }
 
 /* Returns 1: back to Display Settings, 0: HOME */
 static int theme_page(void)
 {
-    int order[TP_MAX], n = theme_order(order), k = 0, cur = theme_cur;
-    for(int i = 0; i < n; i++) if(order[i] == cur) k = i;
-    int top = k - TP_VIS / 2;
-    if(top > n - TP_VIS) top = n - TP_VIS;
-    if(top < 0) top = 0;
+    mytheme_load();
+    if(theme_cur >= TH_CUSTOM) theme_set(theme_cur);    /* (its file may have changed) */
+    tp_cur = theme_cur;
+    theme_rows(tp_cur);
     key_wait_release();
+    draw_themes();
+    mytheme_note(draw_themes);
     while(1) {
-        draw_themes(order, n, k, top, cur);
+        draw_themes();
         dupdate();
-        int key = key_wait();
+        int key = key_wait(), t = tp_order[tp_k], edit = -1;
         if(key == K_HOME || key == K_BACK) {
-            if(theme_cur != cur) theme_set(cur);
+            if(theme_cur != tp_cur) theme_set(tp_cur);
             return key == K_BACK;
         }
-        if(key == K_OK || key == K_EXE) {
-            int t = order[k];
-            if(t != set_v[SI_THEME]) {
-                set_v[SI_THEME] = t;
-                calc_save_settings();
+        bool copy = true;
+        if(key == K_OK || key == K_EXE || (key == K_TOOLS && t == TP_NEW)) {
+            if(t != TP_NEW) {
+                theme_keep(t);
+                if(t != theme_cur) theme_set(t);
+                return 1;
             }
-            if(t != theme_cur) theme_set(t);
-            return 1;
+            edit = tp_cur;
         }
-        int k0 = k;
+        else if(key == K_TOOLS) {
+            static char const *const items[3] = { "Edit", "Copy and Edit", "Delete" };
+            bool own = t >= TH_CUSTOM;
+            int p = popup_menu("Tools", own ? items : items + 1, own ? 3 : 1, draw_themes);
+            if(p < 0) continue;
+            if(!own) p = 1;
+            if(p == 2) {
+                static char const *const yn[2] = { "OK", "Cancel" };
+                if(popup_ask("Delete Theme?", yn, 2, draw_themes) || !mytheme_delete(t, draw_themes)) continue;
+                /* the ones after it move up: so does the one in use; the one in use deleted: Light */
+                if(tp_cur == t) tp_cur = 0;
+                else if(tp_cur > t) tp_cur--;
+                theme_keep(tp_cur);
+                theme_set(tp_cur);
+                theme_rows(tp_cur);
+                continue;
+            }
+            edit = t;
+            copy = p == 1;
+        }
+        if(edit >= 0) {
+            bool home;
+            int r = mytheme_edit(edit, copy, &home, draw_themes);
+            if(r >= 0) theme_keep(tp_cur = r);          /* (saved: in use) */
+            theme_set(tp_cur);
+            if(home) return 0;
+            theme_rows(r >= 0 ? r : t);
+            if(r < 0 && t != TP_NEW) theme_set(t);
+            key_wait_release();
+            continue;
+        }
+        int k = tp_k, n = tp_n;
         if(key == K_UP) k = k > 0 ? k - 1 : n - 1;
         if(key == K_DOWN) k = k < n - 1 ? k + 1 : 0;
         if(key == K_PGUP) k = k >= TP_VIS ? k - TP_VIS : 0;
@@ -302,15 +362,19 @@ static int theme_page(void)
         /* RIGHT: the next group's first theme (from Light: Dark); LEFT: this group's first, or from
            there the group before's (round from either end) */
         if(key == K_RIGHT || key == K_LEFT) {
-            int g = theme_group(order[k]);
-            int want = key == K_RIGHT ? (g + 1) % 3 : k > 0 && theme_group(order[k - 1]) == g ? g : (g + 2) % 3;
-            for(int i = 0; i < n; i++) if(theme_group(order[i]) == want) { k = i; break; }
+            int g = theme_group(t);
+            int want = key == K_RIGHT ? (g + 1) % 4 : k > 0 && theme_group(tp_order[k - 1]) == g ? g : (g + 3) % 4;
+            for(int i = 0; i < n; i++) if(theme_group(tp_order[i]) == want) { k = i; break; }
         }
-        if(k < top) top = k;
-        if(k >= top + TP_VIS) top = k - TP_VIS + 1;
-        if(k != k0) theme_set(order[k]);        /* the preview: the whole screen in that theme */
+        if(k < tp_top) tp_top = k;
+        if(k >= tp_top + TP_VIS) tp_top = k - TP_VIS + 1;
+        /* the preview: the whole screen in that theme (New Theme: the one in use, which it starts from) */
+        if(k != tp_k) theme_set(tp_order[k] == TP_NEW ? tp_cur : tp_order[k]);
+        tp_k = k;
     }
 }
+
+void sys_preview(void) { draw_manager(); }      /* (mytheme.c) */
 
 /* V1ONB: the Theme picker for the welcome tour's first choices (onboard.c); 0 when left with HOME */
 int sys_theme_page(void) { return theme_page(); }
@@ -949,7 +1013,7 @@ static bool cg_lit(int i) { return cg_rows[i]->kind != CK_LINE; }
 
 static char const *cg_value(cgrow_t const *r)
 {
-    if(r->kind == CK_THEME) return palettes[theme_cur].name;
+    if(r->kind == CK_THEME) return theme_pal(theme_cur)->name;
     if(r->item == SI_LEVEL) return level_names[set_v[SI_LEVEL] & 1];
     if(r->item == SI_OFFANIM) return pfx_names[pfx_pick()];
     return NULL;

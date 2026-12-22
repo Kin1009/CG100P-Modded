@@ -346,7 +346,7 @@ static void panel_frame(void)
             if(f) {
                 int fx = 0;
                 while(fx < DWIDTH && fresh[DWIDTH * first + fx] == sim_panel[DWIDTH * first + fx]) fx++;
-                fprintf(f, "%s rows=%d first=%d x=%d raw=%04x panel=%04x fresh=%04x key=%s |", palettes[theme_cur].name, bad, first, fx,
+                fprintf(f, "%s rows=%d first=%d x=%d raw=%04x panel=%04x fresh=%04x key=%s |", theme_pal(theme_cur)->name, bad, first, fx,
                         gint_vram[DWIDTH * first + fx], sim_panel[DWIDTH * first + fx], fresh[DWIDTH * first + fx], cost_key);
                 for(int i = 1; i < sim_argc; i++) fprintf(f, " %s", sim_argv[i]);
                 fprintf(f, "\n");
@@ -812,9 +812,9 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
     if(!bad || !log) return;
     FILE *f = fopen(log, "a");
     if(!f) return;
-    if(wt) fprintf(f, "%s pairs=%ld worst text %04x/%04x -> %04x/%04x contrast %.2f -> %.2f at %d,%d |", palettes[theme_cur].name,
+    if(wt) fprintf(f, "%s pairs=%ld worst text %04x/%04x -> %04x/%04x contrast %.2f -> %.2f at %d,%d |", theme_pal(theme_cur)->name,
                    bad, wa, wb, wA, wB, th_cr(wa, wb), th_cr(wA, wB), wx, wy);
-    else fprintf(f, "%s pairs=%ld worst edge %04x/%04x -> %04x/%04x dE %.1f -> %.1f at %d,%d |", palettes[theme_cur].name,
+    else fprintf(f, "%s pairs=%ld worst edge %04x/%04x -> %04x/%04x dE %.1f -> %.1f at %d,%d |", theme_pal(theme_cur)->name,
                  bad, wa, wb, wA, wB, th_de(wa, wb), th_de(wA, wB), wx, wy);
     fprintf(f, " %s", getenv("SIM_APP") ? getenv("SIM_APP") : "");
     for(int i = 1; i < sim_argc; i++) fprintf(f, " %s", sim_argv[i]);
@@ -855,7 +855,7 @@ static void dump(void)
             /* FEMBOY: the extras over the frame (hearts, the cursor's heart) are not the
                screen's colours and are checked by tests/femboytest.py (they cover only
                empty page or bar): the frame is checked without them */
-            if(palettes[theme_cur].extras && !theme_fb_plain) {
+            if(theme_pal(theme_cur)->extras && !theme_fb_plain) {
                 theme_fb_plain = true;
                 for(int y = 0; y < DHEIGHT; y++) theme_row(shown + DWIDTH * y, gint_vram + DWIDTH * y, 0, DWIDTH, y);
                 theme_fb_plain = false;
@@ -1441,6 +1441,27 @@ int main(int argc, char **argv)
         theme_set(1);
         for(int i = 1; i < theme_count; i++) { theme_set(i); printf("GRID %d %04x\n", i, theme_map(TH_T_GRID, false)); }
         theme_set(0);
+        return 0;
+    }
+    if(argc > 1 && !strcmp(argv[1], "--derive")) {
+        /* V110MYTHEME: each stdin line's five colours (hex) as a custom theme: what the engine makes of them
+           (tests/v110mythemetest.py) */
+        unsigned c[5];
+        theme_def(TH_CUSTOM);
+        theme_customs_set(0);
+        while(scanf("%x %x %x %x %x", c, c + 1, c + 2, c + 3, c + 4) == 5) {
+            for(int i = 0; i < 5; i++) theme_def(TH_CUSTOM)->c[i] = c[i];
+            theme_customs_set(1);
+            theme_set(TH_CUSTOM);
+            palette_t const *p = theme_pal(TH_CUSTOM);
+            printf("bg=%04x ink=%04x bar=%04x bar_ink=%04x bar2=%04x bar2_ink=%04x sel=%04x sel_ink=%04x accent=%04x muted=%04x "
+                   "dim=%04x bezel=%04x red=%04x green=%04x magenta=%04x cyan=%04x yellow=%04x grid=%04x tab=%04x tab_ink=%04x "
+                   "i0=%04x i1=%04x i2=%04x l0=%04x l1=%04x l2=%04x\n",
+                   p->bg, p->ink, p->bar, p->bar_ink, theme_bar2(TH_CUSTOM, false), theme_bar2(TH_CUSTOM, true), p->sel, p->sel_ink, p->accent,
+                   p->muted, p->dim, p->bezel, p->red, p->green, p->magenta, p->cyan, p->yellow, theme_map(TH_T_GRID, 0),
+                   theme_map(0xffff, TH_ON_TAB), theme_map(0x0000, TH_ON_TAB), theme_map(0x037d, 0), theme_map(0xf2a0, 0), theme_map(0xfd23, 0),
+                   theme_map(0x969f, TH_ON_SEL), theme_map(0xfba5, TH_ON_SEL), theme_map(0xfdc5, TH_ON_SEL));
+        }
         return 0;
     }
     if(argc > 1 && !strcmp(argv[1], "--width")) {

@@ -382,7 +382,7 @@ void calc_load_settings(void)
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
     for(int i = 0; i < c->count; i++)
-        if(c->v[i] >= count_opts(i)) return;
+        if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, c->count);
     set_gridspace = c->gridspace;
     os_full_screen = c->full;

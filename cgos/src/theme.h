@@ -40,6 +40,27 @@ typedef struct {
 } palette_t;
 
 extern palette_t const palettes[];
+/* V110MYTHEME: custom themes, numbers TH_CUSTOM up (the saved Theme setting; far past palettes[], so a new built-in
+   theme never takes one), from CG100P.THM (mytheme.c). A theme is five colours; theme_derive works the rest out
+   (text colours, greys, graph colours, icons). TH_EDIT is the one being edited. Any theme's palette: theme_pal(t) */
+#define TH_CUSTOMS 6
+#define TH_CUSTOM  200
+#define TH_EDIT    (TH_CUSTOM + TH_CUSTOMS)
+enum { TC_BG, TC_TEXT, TC_PRIMARY, TC_SECOND, TC_ACCENT, TC_COUNT };
+#define TH_NAME 16
+typedef struct { char name[TH_NAME]; uint32_t c[TC_COUNT]; } theme_def_t;     /* (0xRRGGBB) */
+palette_t const *theme_pal(int t);
+int theme_customs(void);
+theme_def_t *theme_def(int t);              /* NULL: no memory */
+void theme_customs_set(int n);              /* the first n are there: worked out */
+void theme_derive(int t);
+void theme_def_of(int t, theme_def_t *d);
+uint16_t theme_bar2(int t, bool ink);
+uint32_t theme_hsv(int h, int s, int v);    /* h 0-359, s and v 0-255 -> 0xRRGGBB */
+void theme_to_hsv(uint32_t c, int *h, int *s, int *v);
+int theme_contrast(uint16_t a, uint16_t b);     /* WCAG contrast x 10 */
+int mytheme_load(void) __attribute__((weak));   /* mytheme.c: the file read again; how many themes */
+#define TH_ON_BAR2 7            /* the tab bar's rows in a custom theme (its Secondary colour) */
 extern int const theme_count;
 /* the active theme: 0 = Light (Casio's own colours, nothing mapped) */
 extern int theme_cur;
