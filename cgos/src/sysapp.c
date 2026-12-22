@@ -18,6 +18,7 @@
 #include "owner.h"
 #include "website.h"
 #include "mytheme.h"
+#include "country.h"
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
@@ -126,6 +127,7 @@ static void draw_manager(void)
            Language's, 14: the rule below is 15 pixels off for it, measured) */
         if(icon_of[i] >= 8 && hl) icon_lit(icon_of[i] + 3, y);
         else if(icon_of[i] == 2 && hl) icon_lit(14, y);
+        else if(icon_of[i] == 3 && hl) icon_lit(15, y);     /* V200COUNTRY: Country's globe, as cut */
         else if(icon_of[i] >= 0) icon(icon_of[i], y, hl);
         os_text(FR_X + 36, FR_Y + y, OSF_MATH, fg, names[i]);
         chevron(y, fg);
@@ -626,8 +628,7 @@ static os_next_t battery_page(int row)
 
 //--- APPS1: Reset, Version, Language, Country, CSV Format, Capture Format, User Name -------------
 /* Each page as OS 02.20 draws it (emulator frames, tests/apps1_ref/sys_*.png). CG100+
-   runs in English for the United Kingdom only: picking another language or country,
-   or a Reset of storage, says so plainly instead of pretending. */
+   says so plainly where it cannot do what the OS does (a Reset of storage). */
 void calc_reset_memory(void);
 extern bopti_image_t img_sys_lang_art, img_sys_country_art, img_sys_country_art2, img_mod_alock;
 
@@ -746,7 +747,7 @@ static void draw_language(void)
 static void draw_country(void)
 {
     title("Country");
-    value_row(48, country_names[2], true);
+    value_row(48, country_names[country_cur], true);
     /* (in two halves: the globe has more colours than one picture holds) */
     assets_unpack_img(&img_sys_country_art); assets_unpack_img(&img_sys_country_art2);
     dimage(FR_X + at_mid_x(79), FR_Y + at_mid_y(104), &img_sys_country_art);
@@ -758,17 +759,14 @@ static int cur_language(void)
     while(l < 5 && lang_order[l] != lang_cur) l++;
     return l;
 }
-static int cur_uk(void) { return 2; }
+static int cur_country(void) { return country_cur; }
 static void pick_language(int p)
 {
     /* V200LANG: an OS whose texts are not where they are known to be (lang.c) */
     if(!lang_known()) { if(p != 0) popup_message("English only: the texts of", "this OS version are not known", draw_language); }
     else lang_choose(lang_order[p]);
 }
-static void pick_country(int p)
-{
-    if(p != 2) popup_message("CG100+ is set up for the UK only", NULL, draw_country);
-}
+static void pick_country(int p) { country_choose(p); }
 
 /* CSV Format: three rows of two lines (as Power Properties), saved with the settings */
 static int csel;
@@ -1200,7 +1198,7 @@ os_next_t sys_open(int page, int row)
     case SP_CSV:       csv_att = false; return csv_page(row);
     case SP_CAPTURE:   return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
     case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_language, pick_language);
-    case SP_COUNTRY:   return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
+    case SP_COUNTRY:   return one_value_page(draw_country, "Country:", country_names, CTRY_COUNT, cur_country, pick_country);
     case SP_USER:      return user_page();
     case SP_RESET:     return reset_page();
     case SP_CG:        return cg_page(PG_CG, row);
@@ -1215,7 +1213,7 @@ static os_next_t sys_page(bool again)
     case 0: return reset_page();
     case 1: return version_page();
     case 2: return one_value_page(draw_language, "Language:", lang_names, 6, cur_language, pick_language);
-    case 3: return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
+    case 3: return one_value_page(draw_country, "Country:", country_names, CTRY_COUNT, cur_country, pick_country);
     case 4: return cg_page(PG_DISPLAY, -1);
     case 5: return power_page(again ? wsel : 0);
     case 6: return battery_page(0);

@@ -96,9 +96,9 @@ def installed(name, flash, mpm, g3a, tour, *more):
     """a flash with CG100+ set up in it: that loader, that CGOS.g3a started from its list, the welcome tour; then out by
     an off (settings and Casio's own flash data saved), as a calculator is left. With the state after it"""
     st = '%s/%s.state' % (WORK, name)
-    key = E.sha(flash, mpm, g3a, WORK + '/drv', ' '.join(tour), ' '.join(more))
+    key = E.sha(flash, mpm, g3a, WORK + '/drv', ' '.join(tour), ' '.join(more), ' '.join(E.CASIO_UK))
     return cached(name, key, lambda fl: drv(
-        flash, 'boot', 'wait=1500', 'put=%s:mpm.bin' % mpm, 'wait=500', 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000',
+        flash, 'boot', 'wait=1500', *E.CASIO_UK, 'put=%s:mpm.bin' % mpm, 'wait=500', 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000',
         *tour, 'wait=7000', *more, 'save=' + st, 'SHIFT', 'press=AC', 'wait=4000', 'saveflash=' + fl)), st
 
 

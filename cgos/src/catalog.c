@@ -32,6 +32,7 @@
 #include "onboard.h"         /* V1ONB: the welcome tour */
 #include "database.h"        /* V110LEARN: Formulae */
 #include "homesearch.h"      /* V110SEARCH: HOME's own rows */
+#include "country.h"         /* V200COUNTRY: the lists' order */
 #include <string.h>
 
 void (*catalog_behind)(void);
@@ -298,12 +299,12 @@ static char const *item_name(int item)
     static bool made;
     if(!made) {
         for(int i = 0; i < CAT_ITEMS; i++) row[i] = -1;
-        for(int r = CAT_NAMED - 1; r >= 0; r--)
+        for(int r = CAT_NAMED_UK - 1; r >= 0; r--)
             if(cat_names[r] && cat_refs[r] < CAT_ITEMS) row[cat_refs[r]] = (int16_t)r;
         made = true;
     }
     if(item >= 0 && item < CAT_ITEMS) return row[item] >= 0 ? row_name(cat_names[row[item]]) : NULL;
-    for(int r = 0; r < CAT_NAMED; r++)
+    for(int r = 0; r < CAT_NAMED_UK; r++)
         if(cat_refs[r] == item && cat_names[r]) return row_name(cat_names[r]);
     return NULL;
 }
@@ -626,10 +627,10 @@ static void build(list_t *l, level_t const *v)
         }
     }
     else {
-        if(v->id == CM_ROOT && extra_menu >= 0)
+        if(v->id == root_menu && extra_menu >= 0)
             add(l, cat_menus[extra_menu].title, (uint16_t)(CAT_SUB | extra_menu));
         add_menu_rows(l, v->id);
-        if(v->id == CM_ROOT && os_extras) {         /* CG100+'s Algebra and Calculus, just before All */
+        if(v->id == root_menu && root_menu != CM_BASEN && os_extras) {         /* CG100+'s Algebra and Calculus, just before All */
             static uint16_t const own[2] = { CM_ALGEBRA, CM_CALCULUS };
             for(int k = 0; k < 2; k++) {
                 add(l, l->name[l->n - 1], l->ref[l->n - 1]);
@@ -2478,7 +2479,7 @@ bool catalog_run(cursor_t *c, int app)
     }
 #endif
     if(!((with >> app) & 1)) return false;
-    root_menu = app == 13 ? CM_BASEN : CM_ROOT;
+    root_menu = app == 13 ? CM_BASEN : country_cur == CTRY_UK ? CM_ROOT : country_cur == CTRY_US ? CM_ROOT_US : CM_ROOT_INT;     /* V200COUNTRY */
     extra_menu = app == 6 ? CM_RECURSION : app == 10 ? CM_SHEET : -1;
 
     hist_load();
