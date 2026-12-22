@@ -2306,7 +2306,7 @@ static bool solve_execute(void)
         cursor_t c = { work_q, 0 };
         int k = 0;                          /* (the first given that is filled in) */
         while(k < form->nf && !fv[k]) k++;
-        if(k < form->nf) { m2_insert_string(&c, form->f[k].name); m2_insert_expr(&c, fv[k]); }
+        if(k < form->nf) { m2_insert_string(&c, solve_t > XS_LADDER ? fname(&form->f[k]) : form->f[k].name); m2_insert_expr(&c, fv[k]); }
         else m2_insert_string(&c, form->title);
     }
     return true;

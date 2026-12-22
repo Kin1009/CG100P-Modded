@@ -168,6 +168,10 @@ Cs = [  # (command, in its answer or lines, never there); by hand or the mark sc
     ('inverse(3/(x-2),x>2)', ['x>0'], []),
     ('transf(F(x),2F(x+3))', ['3totheleft', 'factor2'], ['vector']),
     ('transf(F(x),F(2x))', ['x-axis'], ['Stretchparalleltothey-axis']),
+    ('showthat((X+Y)^(2)<9X^(2)+Y^(2),Y>4X)', ['ShownifX<0'], []),
+    ('showthat(2X<8,X<4)', ['Shown'], ['Shownif']),
+    ('showthat(2X<8,X<5)', ['MathERROR'], ['Shown']),             # x<4 does give x<5, but no step shows it: refused
+    ('showthat(X+1/X>=2,X>0)', ['Shown'], ['Shownif']),            # main's: the second is the condition
     ('circle(X^(2)+Y^(2)-10X+16Y=80)', ['13+√89'], []),
     ('linmodel(2,(0,3),(10,2.79))', ['a=1000', 'b=0.9528'], []),
     ]
