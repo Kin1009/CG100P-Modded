@@ -1756,13 +1756,10 @@ static cx circle_eq(cx cr)
 }
 
 /* x typed with the x key becomes X (the circle tools work in X and Y) */
-static void x_to_X(char *s)
+void x_to_X(char *s)
 {
-    for(char *p = s; *p; p++) {
-        bool before = p > s && ((p[-1] >= 'a' && p[-1] <= 'z') || (p[-1] >= 'A' && p[-1] <= 'Z'));
-        bool after = (p[1] >= 'a' && p[1] <= 'z') || (p[1] >= 'A' && p[1] <= 'Z');
-        if(*p == 'x' && !before && !after) *p = 'X';
-    }
+    /* EDXALG: 6kx too (it stayed another letter: a wrong centre); only exp( keeps its x */
+    for(char *p = s; *p; p++) if(*p == 'x' && !(p > s && p[-1] == 'e' && p[1] == 'p')) *p = 'X';
 }
 
 /* UX9: Transformation's answer as one sentence for the headline: "Stretch parallel to the y-axis, scale

@@ -2582,6 +2582,7 @@ static struct {
     ivl_t dom[RG_N]; int ndom;      /* the domain (within a..b) */
 } RG;
 static void rg_domain_line(char const *label);
+static int rg_open;                 /* the same, of the range just found (its lines) */
 int cas_range_open;                 /* EDXALG: the next range's ends left out: 1 a<x, 2 x<b */
 char const *cas_range_why;          /* why there is no range (the error line) */
 static cx rg_mask;                  /* also undefined where this is (a composite's inner function), or 0 */
@@ -2707,7 +2708,7 @@ static bool rg_run(cx f, int s, cx a, cx b)
 static bool rg_run2(cx f, int s, cx a, cx b)
 {
     memset(&RG, 0, sizeof RG);
-    int open = cas_range_open;
+    int open = rg_open = cas_range_open;
     cas_range_open = 0;                 /* (for this run only) */
     double av = a ? cas_eval(a, NULL) : -INFINITY, bv = b ? cas_eval(b, NULL) : INFINITY;
     if((a && !isfinite(av)) || (b && !isfinite(bv))) return rg_fail("From and To: numbers, or empty");
@@ -2917,7 +2918,7 @@ static void rg_summary(char const *fname, char const *sname, bool ends_given)
     }
     if(nu) {
         memset(&b, 0, sizeof b);
-        tb(&b, "f is undefined at x = "); tbv(&b, RG.x[ui[0]]);
+        tb(&b, (!(ui[0] == 0) || rg_open & 1) && (ui[nu - 1] == 0 || rg_open & 2) ? "Not in the domain: x = " : "f is undefined at x = "); tbv(&b, RG.x[ui[0]]);
         if(nu > 1) { tb(&b, " and x = "); tbv(&b, RG.x[ui[1]]); }
         tb_put("", &b);
         memset(&b, 0, sizeof b);
