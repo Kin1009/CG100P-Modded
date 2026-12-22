@@ -23,6 +23,7 @@ bool gt_graph_full;           /* after a tool: the tab bar stays away */
 void (*gt_extra_draw)(void);  /* V110CONIC: drawn over the curves (Conic Graphs' curve and kept lines) */
 void (*gt_tabs_draw)(void);   /* V110CONIC: the tab bar in place of Graph&Table's */
 void (*gt_under_draw)(void);    /* V110DYNA: under the grid */
+void (*gt_split_right)(void);   /* V110KEYS: Recursion's table in the half window */
 void (*gt_status_draw)(void);  /* V110CONIC: the status bar in place of Graph&Table's */
 #define NMARK 16
 double gt_mark_x[NMARK], gt_mark_y[NMARK];
@@ -1303,7 +1304,7 @@ static void draw_graph(void)
        after Zoom In and Zoom Box, not on the Standard or Auto windows) */
     double k0;
     int nt;
-    if(gt_set.grid != GT_GRID_OFF && gt_xscl > 0 && gt_yscl > 0 && gt_xscl * kx * GW / gt_gw >= 16 && gt_yscl * ky >= 16) {   /* (GT4: the half window keeps the whole one's grid: measured) */
+    if(gt_set.grid != GT_GRID_OFF && gt_xscl > 0 && gt_yscl > 0 && gt_xscl * kx * GW / gt_gw >= 16 && gt_yscl * ky >= 14.4) {   /* (GT4: the half window keeps the whole one's grid: measured) */
         bool dots = gt_set.grid == GT_GRID_DOTS;      /* On: a 3 px dot at each crossing */
         nt = ticks_in(vx0, vx1, gt_xscl, &k0);
         double l0;
@@ -1553,7 +1554,7 @@ over:
         int w = os_text_width(OSF_SMALL, t);
         graph_label(left[i] ? fit_x(cx - 8 - w, w) : beside(cx, 8, w), cy + at[i], t);
     }
-    if(gt_split_live) gt_split_rhs();       /* V1APPS3: the table at the right of the half window */
+    if(gt_split_live) (gt_split_right ? gt_split_right : gt_split_rhs)();       /* V1APPS3: the table at the right of the half window */
     if(!gt_no_tabs) {
         drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
         if(gt_tabs_draw) gt_tabs_draw();     /* V110CONIC */

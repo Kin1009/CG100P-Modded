@@ -35,8 +35,6 @@ int rc_kind(int i) { return type_kind[rc_type][i] - 1; }
 static bool pure_general(void) { return rc_type == RT_N || rc_type == RT_AB; }
 
 /* "u" and the subscripts, in the maths and menu fonts alike */
-#define SUB_N    "\xE5\xDE"
-#define SUB_PLUS "\xE5\xDB"
 static char const *const sub_digit[3] = { "\xE5\xCD", "\xE5\xCE", "\xE5\xCF" };
 
 /* the name of sequence i at offset off: "un", "un+1", "un+2" */
@@ -336,13 +334,31 @@ static int lin_put(char *out, int n, int size, char const *s)
 
 static int lin(expr_t const *e, char *out, int n, int size);
 
-/* a fraction's part: in brackets unless it is a plain number */
+/* a root, or one function with all the rest in its brackets: sin(un) */
+static bool lin_function(expr_t const *e)
+{
+    int depth = 0;
+    if(e->n == 1) return e->it[0].kind == IT_SQRT;
+    for(int i = 0; i < e->n; i++) {
+        char t[96] = ")";
+        expr_t one = { 1, 1, &e->it[i], NULL, 0, false };
+        if(e->it[i].kind != IT_CHAR) { if(!i) return false; continue; }
+        if(e->it[i].code != ')') m2_to_linear(&one, t, sizeof t);
+        int l = (int)strlen(t);
+        if(!i && l < 3) return false;
+        if(l && t[l - 1] == '(') depth++;
+        else if(e->it[i].code == ')') depth--;
+        if(!depth) return i == e->n - 1;
+    }
+    return false;
+}
+/* a fraction's part: in brackets unless it is a plain number or one function */
 static int lin_part(expr_t const *e, char *out, int n, int size)
 {
-    bool plain = true;
+    bool plain = true, fn = lin_function(e);
     for(int i = 0; i < e->n; i++)
         if(e->it[i].kind != IT_CHAR || !(e->it[i].code == '.' || (e->it[i].code >= '0' && e->it[i].code <= '9')))
-            plain = false;
+            plain = fn;
     if(!plain) n = lin_put(out, n, size, "(");
     n = lin(e, out, n, size);
     if(!plain) n = lin_put(out, n, size, ")");
@@ -354,9 +370,12 @@ static int lin(expr_t const *e, char *out, int n, int size)
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
         if(it->kind == IT_FRAC) {
+            /* (V110KEYS, measured: among other terms the whole fraction is in brackets: ((un)/2)+1) */
+            if(e->n > 1) n = lin_put(out, n, size, "(");
             n = lin_part(it->a, out, n, size);
             n = lin_put(out, n, size, "\xBB");
             n = lin_part(it->b, out, n, size);
+            if(e->n > 1) n = lin_put(out, n, size, ")");
         }
         else {
             /* one item at a time through math2d's own line form */
@@ -547,8 +566,21 @@ static void clear_all(void)
 
 /* a popup of underlined values: OK or a typed key edits, EXE after it goes on
    to the next row. names are the rows' labels */
-static bool value_form(char const *title, char const *const *names, double *v, int n,
-                       bool (*valid)(double const *v), void (*under)(void))
+static bool domain_valid(double const *v)
+{
+    return v[0] >= 0 && v[1] >= 0 && v[0] == floor(v[0]) && v[1] == floor(v[1]) && v[0] <= 1e6 && v[1] <= 1e6;
+}
+
+/* V110KEYS (measured): a table's Start past its End is not taken: "Invalid Setting", then what was typed */
+static double const *form_v;
+static int form_at;
+static char const *domain_check(double *nv)
+{
+    double v[2] = { form_v[0], form_v[1] };
+    v[form_at] = *nv = round(fabs(*nv));        /* (2.5 is 3, -1 is 1) */
+    return domain_valid(v) && v[0] <= v[1] ? NULL : "Invalid Setting";
+}
+static bool value_form(char const *title, char const *const *names, double *v, int n, bool domain, void (*under)(void))
 {
     int sel = 0;
     bool changed = false;
@@ -563,27 +595,23 @@ static bool value_form(char const *title, char const *const *names, double *v, i
         sel = gt_form_run(title, it, n, sel, under);
         if(sel < 0) return changed;
         gt_form.title = title; gt_form.it = it; gt_form.n = n; gt_form.sel = popup_from; gt_form.under = under;
-        double old = v[sel];
         char label[32];
         snprintf(label, sizeof label, "%s:", names[sel]);
+        form_v = v; form_at = sel;
+        gt_form_check = domain ? domain_check : NULL;
         if(gt_form_edit(label, &v[sel])) {
-            if(valid && !valid(v)) v[sel] = old;
-            else changed = true;
+            changed = true;
             if(sel < n - 1) sel++;
         }
+        gt_form_check = NULL;
     }
-}
-
-static bool domain_valid(double const *v)
-{
-    return v[0] >= 0 && v[1] >= 0 && v[0] == floor(v[0]) && v[1] == floor(v[1]) && v[0] <= 1e6 && v[1] <= 1e6;
 }
 
 static bool set_domain(void (*under)(void))
 {
     static char const *const names[2] = { "Start", "End" };
     double v[2] = { dom_start, dom_end };
-    if(!value_form("Table Setting", names, v, 2, domain_valid, under)) return false;
+    if(!value_form("Table Setting", names, v, 2, true, under)) return false;
     dom_start = (int)v[0]; dom_end = (int)v[1];
     if(dom_end - dom_start > 998) dom_end = dom_start + 998;
     have_table = false;
@@ -596,6 +624,12 @@ static int pick_list(char const *title, char const *const *labels, int n, int cu
     popitem_t o[RT_COUNT];
     for(int i = 0; i < n; i++) o[i] = (popitem_t){ labels[i], NULL, POP_CHECK_ANY | (i == cur ? POP_CHECK : 0) };
     return popup_list(title, o, n, 0, under);
+}
+
+void rc_web_start(void (*under)(void))
+{
+    static char const *const names[3] = { "u" SUB_N "Start", "v" SUB_N "Start", "w" SUB_N "Start" };
+    value_form("Web Graph Start", names, rg_webstart, 3, false, under);
 }
 
 static void setup_menu(void)
@@ -633,11 +667,7 @@ static void setup_menu(void)
         }
         case 2: rg_view_window(draw_sequences, false); break;
         case 3: set_domain(draw_sequences); return;
-        case 4: {
-            static char const *const names[3] = { "u" SUB_N "Start", "v" SUB_N "Start", "w" SUB_N "Start" };
-            value_form("Web Graph Start", names, rg_webstart, 3, NULL, draw_sequences);
-            return;
-        }
+        case 4: rc_web_start(draw_sequences); return;
         }
     }
 }
@@ -653,6 +683,22 @@ static void tools_art(int i, int y, bool sel)
 {
     if(i == 1) gt_stroke_box(296, y, art_style, sel);
     if(i == 2) popup_swatch(at_mid_x(296), at_mid_y(y), popup_colours[art_colour], sel ? OS_WHITE : OS_BLACK);
+}
+
+/* V110KEYS (measured): DEL on a sequence's rows and Tools > Delete Formula ask first; the first terms go with it */
+static void delete_formula(int seq)
+{
+    static char const *const ok[2] = { "OK", "Cancel" };
+    popup_ask_title_y = 49;
+    int a = popup_ask("Delete Formula?", ok, 2, draw_sequences);
+    popup_ask_title_y = 45;
+    if(a != 0) return;
+    m2_clear(rc_seq[seq].f); m2_clear(rc_seq[seq].init[0]); m2_clear(rc_seq[seq].init[1]);
+    have_table = false;
+    rg_reset();
+    row_t r[9];
+    int nr = list_rows(r);
+    for(int i = 0; i < nr; i++) if(r[i].seq == seq && !r[i].part) fsel = i;
 }
 
 /* seq: the formula the cursor is on, or -1 */
@@ -681,7 +727,7 @@ static void sequence_tools(int seq)
         if(t < 0) return;
         if(t > ndel) { xq_home = xq_recur(t - ndel - 1, draw_sequences); return; }
         if(seq < 0) t = 3;
-        if(t == 0) { rc_seq[seq].on = !rc_seq[seq].on; have_table = false; rg_reset(); return; }
+        if(t == 0) { rc_seq[seq].on = !rc_seq[seq].on; have_table = false; rg_reset(); continue; }      /* (V110KEYS, measured: the popup stays) */
         if(t == 1) {
             static uint8_t const st[5] = { 0, 1, 2, 4, 3 };
             static char const *const names[5] = { "Normal", "Thick", "Broken", "Thin", "Dot" };
@@ -690,18 +736,18 @@ static void sequence_tools(int seq)
             int c = gt_stroke_list("Tools > Line Style", st, names, cur, draw_sequences);
             if(c < 0) continue;
             rc_seq[seq].style = st[c];
-            return;
+            continue;
         }
         if(t == 2) {
             int c = pick_list("Tools > Line Color", colour_labels, 7, rc_seq[seq].colour, draw_sequences);
             if(c < 0) continue;
             rc_seq[seq].colour = c;
-            return;
+            continue;
         }
         static popitem_t const dl[2] = { { "Delete Formula", NULL, 0 }, { "Delete All", NULL, 0 } };
         int c = popup_list("Tools > Delete", dl, 2, 0, draw_sequences);
         if(c < 0) continue;
-        if(c == 0 && seq >= 0) { m2_clear(rc_seq[seq].f); have_table = false; rg_reset(); }
+        if(c == 0 && seq >= 0) delete_formula(seq);
         if(c == 1) { clear_all(); fsel = 0; }
         return;
     }
@@ -716,13 +762,13 @@ static void behind_edit(void) { draw_sequences(); }
    back as it was. */
 /* UX6: does a formula hold Casio's x (the x key types 0x90)? In Recursion x is
    not the sequence's term: a trap the real OS lets pass in silence */
-static bool has_x(expr_t const *e)
+static bool has_code(expr_t const *e, uint16_t code)
 {
     if(!e) return false;
     for(int i = 0; i < e->n; i++) {
         item_t const *t = &e->it[i];
-        if(t->kind == IT_CHAR && t->code == 0x90) return true;
-        if(has_x(t->a) || has_x(t->b) || has_x(t->c) || has_x(t->d)) return true;
+        if(t->kind == IT_CHAR && t->code == code) return true;
+        if(has_code(t->a, code) || has_code(t->b, code) || has_code(t->c, code) || has_code(t->d, code)) return true;
     }
     return false;
 }
@@ -749,6 +795,10 @@ static void edit_row(int i, int first, expr_t const *with)
     if(with) { m2_free(*pe); *pe = m2_copy(with, NULL, 0); }
     expr_t *e = *pe;
     cursor_t c = { e, first < 0 ? e->n : 0 };
+    if(r[i].part && first < 0 && m2_empty(e)) {         /* (V110KEYS, measured: the 0 it shows, the cursor before it) */
+        m2_insert_string(&c, "0");
+        c = (cursor_t){ e, 0 };
+    }
     editing = i;
     edit_cursor = &c;
     int k = first;
@@ -780,11 +830,13 @@ static void edit_row(int i, int first, expr_t const *with)
         return;
     }
     m2_free(keep);
+    gt_close_brackets(*pe);             /* (V110KEYS, measured: kept as Graph&Table keeps a row, ÷ as a fraction) */
+    m2_as_stored(*pe);
     if(os_extras && !r[i].part) letter_n(*pe);
     have_table = false;
     rg_reset();
     /* CG100+ (UX6): one line about x, as the formula is entered */
-    if(os_extras && !r[i].part && has_x(*pe)) {
+    if(os_extras && !r[i].part && has_code(*pe, 0x90)) {
         char t1[32], t2[48];
         if(pure_general()) {
             snprintf(t1, sizeof t1, "x is not n here:");
@@ -803,7 +855,7 @@ static void edit_row(int i, int first, expr_t const *with)
 //--- the Table tab -----------------------------------------------------------------
 
 static int trow, tcol, ttop, tleft;
-static bool split_graph;        /* Table with Graph: the graph window is active */
+bool rc_split_on;               /* Table with Graph: the graph window is active */
 
 static int value_cols(uint8_t *seq, bool *sum)
 {
@@ -828,20 +880,16 @@ static void full_text(rc_cell_t c, char *out, int size)
 
 static int period;              /* V110MATHS1: the first sequence shown repeats every this many terms (0: no) */
 
-/* split: Table with Graph, the table in the right half */
-static void table_screen(bool tabs)
+/* split: Table with Graph, the table in the right half; live: the graph's window is the active one, no cell is lit */
+static void table_body(bool split, bool live)
 {
-    os_clear();
-    bool split = set_v[SI_TABLEGRAPH];
-    if(split) rg_split();
-    os_status(&img_status_list);
     uint8_t seq[6];
     bool sum[6];
     int nv = value_cols(seq, sum), show = split ? 1 : 3;
     int shift = split ? 168 : 0;
     int ncols = 1 + (nv - tleft < show ? nv - tleft : show);
     int selc = tcol ? tcol - tleft : 0;
-    if(tcol) {
+    if(tcol && !live) {
         char t[200];
         rc_linear(seq[tcol - 1], t, sizeof t);
         gt_readout(0, 24, popup_colours[rc_seq[seq[tcol - 1]].colour], t);
@@ -867,7 +915,7 @@ static void table_screen(bool tabs)
         lastx = x1;
         for(int r = 0; r < 4 && ttop + r < rc_rows; r++) {
             int ri = ttop + r, y = 78 + 24 * r;
-            bool s = !split_graph && ri == trow && c == selc;
+            bool s = !live && ri == trow && c == selc;
             char t[32];
             rc_cell_t v = { 0, 0, 0, false };
             if(c) {
@@ -923,7 +971,21 @@ static void table_screen(bool tabs)
             os_text(FR_X + 6, FR_Y + at_bottom(168), OSF_MENU, 0x7bef, t);
         }
     }
+}
+static void table_screen(bool tabs)
+{
+    bool split = set_v[SI_TABLEGRAPH];
+    if(split && rc_split_on) { rg_draw(tabs); return; }
+    os_clear();
+    if(split) rg_split();
+    os_status(&img_status_list);
+    table_body(split, false);
     if(tabs) rc_tabs(1);
+}
+void rc_split_right(void)
+{
+    drect(FR_X + GX0 + GT_SPLIT_W + 1, FR_Y + 24, FR_X + FR_W - 1, FR_Y + (gt_no_tabs ? FR_H - 1 : TABS_ROW - 1), OS_WHITE);
+    table_body(true, true);
 }
 
 static void draw_table(void) { table_screen(true); }
@@ -983,7 +1045,7 @@ static bool open_table(void)
         rg_reset();
     }
     tab = 1;
-    split_graph = false;
+    rc_split_on = false;
     return true;
 }
 
@@ -1139,6 +1201,31 @@ static void behaviour(void)
     popup_message3(l1, l2, l3, draw_table);
 }
 
+/* V110KEYS (measured): a web needs its own term in each formula, no other sequence's and no n: un+1=n+2 says Invalid Graph Type */
+static bool web_terms(void)
+{
+    char a[200];
+    for(int i = 0; i < rc_ncol; i++) {
+        rc_linear(rc_cols[i], a, sizeof a);
+        char const *rhs = strchr(a, '=');
+        if(has_code(rc_seq[rc_cols[i]].f, 'n')) return false;
+        for(int s = 0; rhs && s < RC_NSEQ; s++) {
+            char t[8] = { "uvw"[s] };
+            strcat(t, SUB_N);
+            if((strstr(rhs, t) != NULL) != (s == rc_cols[i])) return false;
+        }
+    }
+    return true;
+}
+static void ask_delete_table(void)
+{
+    static char const *const ok[2] = { "OK", "Cancel" };
+    popup_ask_title_y = 49;
+    int a = popup_ask("Delete Table?", ok, 2, draw_table);
+    popup_ask_title_y = 45;
+    if(a == 0) { have_table = false; rg_reset(); tab = 0; }
+}
+
 static void table_tools(void)
 {
     popitem_t it[10];
@@ -1162,9 +1249,12 @@ again:
     sel = popup_list("Tools", it, n, sel, draw_table);
     if(sel < 0) return;
     switch(ids[sel]) {
-    case SWITCH: split_graph = true; break;
+    case SWITCH: rg_switch(); break;
     case DOMAIN:
-        if(set_domain(draw_table_bare)) {
+        popup_bar_end = 346;                /* (V110KEYS, measured: as wide as the scrolling Tools list it came from) */
+        bool changed = set_domain(draw_table);
+        popup_bar_end = 0;
+        if(changed) {
             char const *err = build_table();
             if(err) { tab = 0; sequence_error(err); }
             trow = ttop = 0;
@@ -1172,7 +1262,10 @@ again:
         break;
     case POINTS: rg_open(RG_POINTS, 0, 0, false, draw_table_bare); break;
     case JOINED: rg_open(RG_JOINED, 0, 0, false, draw_table_bare); break;
-    case WEB: rg_open(RG_WEB, 0, 0, false, draw_table_bare); break;
+    case WEB:
+        if(!web_terms()) { popup_message("Invalid Graph Type", NULL, set_v[SI_TABLEGRAPH] ? rg_bare : draw_table_bare); break; }
+        rg_open(RG_WEB, 0, 0, false, draw_table_bare);
+        break;
     case PHASE: {
         int a = rc_cols[0], b = rc_cols[1];
         bool sums = false;
@@ -1195,14 +1288,7 @@ again:
     case WINDOW: rg_view_window(draw_table, false); break;
     case STORE: store_list(); break;
     case BEHAV: behaviour(); break;
-    case DEL: {
-        static char const *const ok[2] = { "OK", "Cancel" };
-        popup_ask_title_y = 49;
-        int a = popup_ask("Delete Table?", ok, 2, draw_table);
-        popup_ask_title_y = 45;
-        if(a == 0) { have_table = false; rg_reset(); tab = 0; }
-        break;
-    }
+    case DEL: ask_delete_table(); break;
     }
     table_view();
 }
@@ -1317,20 +1403,30 @@ os_next_t recur_run(void)
         else if(graph) rg_draw(true);
         else draw_table();
         dupdate();
-        if(tab == 1 && !graph && !split_graph) rc_offer();
+        bool live = tab == 1 && rc_split_on && set_v[SI_TABLEGRAPH];
+        if(tab == 1 && !graph && !live) rc_offer();
         int k = key_wait();
         if(k == K_HOME || (k == K_BACK && os_from_search && tab == 0)) { popup_whole_frame = false; return GO_HOME; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
-        if(k == K_SETTINGS) { settings(tab == 0 ? draw_sequences : graph ? under_graph : draw_table); continue; }
+        if(k == K_SETTINGS && !rg_busy()) {
+            settings(tab == 0 ? draw_sequences : graph || live ? under_graph : draw_table);
+            if(graph || live) rg_full();
+            continue;
+        }
         if(tab == 1) {
             /* (measured: either tab key goes back) */
-            if(k == K_PREVTAB || k == K_NEXTTAB) { tab = 0; rg_mode = RG_NONE; continue; }
-            if(graph || split_graph) {
-                if(split_graph && k == K_TOOLS && rg_mode == RG_NONE) { split_graph = false; table_tools(); continue; }
-                if(!rg_key(k)) { rg_mode = RG_NONE; split_graph = false; }
+            if((k == K_PREVTAB || k == K_NEXTTAB) && !rg_busy()) { tab = 0; rg_mode = RG_NONE; rc_split_on = false; continue; }
+            if(graph || live) {
+                if(!rg_key(k)) { if(live) rc_split_on = false; else rg_mode = RG_NONE; }
+                if(rg_go_home) { rg_go_home = popup_whole_frame = false; return GO_HOME; }
                 continue;
             }
             if(k == K_TOOLS) table_tools();
-            else if(k == K_BACK) { if(rg_mode != RG_NONE) rg_reset(); }
+            else if(k == K_BACK) tab = 0;                   /* (V110KEYS, measured) */
+            else if(k == K_AC) ask_delete_table();
+            else if(k == K_OK || k == K_EXE) {              /* (V110KEYS, measured: Graph Points; the half window's) */
+                if(set_v[SI_TABLEGRAPH]) rg_switch();
+                else rg_open(RG_POINTS, 0, 0, false, draw_table);
+            }
             else table_key(k);
             continue;
         }
@@ -1348,6 +1444,7 @@ os_next_t recur_run(void)
             if(a == 0) { clear_all(); fsel = 0; }
             continue;
         }
+        if(k == K_PGUP || k == K_PGDOWN) { fsel = k == K_PGUP ? -1 : nr; continue; }      /* (V110KEYS, measured) */
         if(k == K_DOWN) { fsel = fsel >= nr ? -1 : fsel + 1; continue; }
         if(k == K_UP) { fsel = fsel <= -1 ? nr : fsel - 1; continue; }
         if(k == K_TOOLS) {
@@ -1359,9 +1456,7 @@ os_next_t recur_run(void)
         if(fsel == nr) { if(k == K_OK || k == K_EXE) open_table(); continue; }
         if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, -1, NULL);
         else if(k == K_DEL) {
-            m2_clear(row_expr(r[fsel]));
-            have_table = false;
-            rg_reset();
+            delete_formula(r[fsel].seq);
         }
         else if(k == K_CATALOG || k == K_VARIABLE) {
             /* the menu opens over the list; a pick starts the row with it */

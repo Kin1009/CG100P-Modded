@@ -185,6 +185,7 @@ bool gt_moves(int i);                  /* V110SLIDER: a y= graph on with a lette
 bool gt_memo(bool on);                 /* V110SLIDER: gt_eval keeps the formula's text (as a curve does); the old setting back */
 extern value_t gt_vars_spare[26];   /* V110SLIDER: scratch copy of ev_vars (gt_graph.c), for one call at a time */
 bool gt_has_letters(int i);
+void gt_close_brackets(expr_t *e);     /* gt_func.c: an entered row's open brackets closed at its end */
 void gt_fn_copy(int from, int to);     /* gt_func.c: into an unused function memory */
 extern gt_modify_t gt_modify;
 void gt_set_var(int v, double d);
@@ -204,6 +205,7 @@ extern int8_t gt_mark_dy[];
 extern void (*gt_extra_draw)(void);
 extern void (*gt_tabs_draw)(void);
 extern void (*gt_status_draw)(void);
+extern void (*gt_split_right)(void);   /* V110KEYS: Recursion's table at the right of the half window */
 void gt_t_set(double lo, double hi, double pitch);
 void gt_graph_label(int x, int y, char const *t);
 int gt_beside(int cx, int gap, int w);

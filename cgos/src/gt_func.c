@@ -625,16 +625,16 @@ static int new_row(void)
 
 /* V1APPS3 (measured, OS 02.20): an entered row has its open brackets closed at its end:
    sin(x+cos(x becomes sin(x+cos(x)), cos(T becomes cos(T) */
-static void close_brackets(expr_t *e)
+void gt_close_brackets(expr_t *e)
 {
     if(!e) return;
     int depth = 0;
     for(int k = 0; k < e->n; k++) {
         item_t const *it = &e->it[k];
-        if(it->a) close_brackets(it->a);
-        if(it->b) close_brackets(it->b);
-        if(it->c) close_brackets(it->c);
-        if(it->d) close_brackets(it->d);
+        if(it->a) gt_close_brackets(it->a);
+        if(it->b) gt_close_brackets(it->b);
+        if(it->c) gt_close_brackets(it->c);
+        if(it->d) gt_close_brackets(it->d);
         if(it->kind != IT_CHAR) continue;
         if(it->code == '(') depth++;
         else if(it->code == ')') { if(depth) depth--; }
@@ -761,7 +761,7 @@ static void edit_row_in(int i, int first)
             keypad_type(&c, k);
         }
         if(cancelled && saved) { m2_free(*ep); *ep = saved; saved = NULL; }
-        if(!cancelled && !gt_lin_kind(i, NULL)) { close_brackets(*ep); m2_as_stored(*ep); }
+        if(!cancelled && !gt_lin_kind(i, NULL)) { gt_close_brackets(*ep); m2_as_stored(*ep); }
         if(saved) m2_free(saved);
     }
     editing_new = false;
