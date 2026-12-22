@@ -357,11 +357,14 @@ static uint16_t scale_lin(uint16_t c, uint16_t dark, uint16_t light)
     }
     return pack8(v[0], v[1], v[2]);
 }
-/* A Casio dim icon may need a little more separation from its themed surface. */
+/* A Casio dim icon may need a little more separation from its themed surface: towards the ink a step at a
+   time, so that it still looks dimmed (the ink itself is a button that works). 4.8: lin_tab's straight pieces
+   read a dark bar up to 0.3 too high, and 4.5 is wanted */
 static uint16_t readable_gray(uint16_t c, uint16_t bg, uint16_t ink)
 {
-    uint16_t v = scale(c, bg, ink);
-    return contrast_at_least(v, bg, 45) ? v : ink;
+    uint16_t v = scale(c, bg, ink), w = v;
+    for(int k = 1; k <= 8 && !contrast_at_least(w, bg, 48); k++) w = mix(ink, v, k);
+    return w;
 }
 /* V110FILES: System > CG100+ > Colour-blind Safe: the graph colours (Plot and Line
    Color's Red, Magenta, Green, Cyan and Yellow) are the theme's own colour-blind-safe set (cb_cols.h,
@@ -398,11 +401,7 @@ uint16_t theme_map(uint16_t c, int bar)
     }
     /* V103THEME: on a black page every colour is put on the page's scale, dark to light
        (Casio's own were chosen for black: the tiles' kinds stay apart, their text readable) */
-    if(bar == TH_ON_BLACK) {
-        uint16_t v = scale_lin(c, blk_bg, blk_ink);
-        if((c == 0x8410 || c == 0x7412) && !contrast_at_least(v, blk_bg, 50)) return blk_ink;
-        return v;
-    }
+    if(bar == TH_ON_BLACK) return scale_lin(c, blk_bg, blk_ink);
     /* V103THEME: a grey of a lit box's blended edge (a HOME tile's rounded corner): between
        the lit colour (Casio's black) and the page (its white), as light as it is */
     if(bar == TH_ON_EDGE) {

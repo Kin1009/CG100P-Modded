@@ -504,6 +504,7 @@ static int sim_usb(void)
 }
 bool cg_remote_connected(void) { return sim_usb() == 2; }
 bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
+bool cg_remote_kept(void) { return false; }
 void cg_remote_hold(void) {}
 void cg_remote_release(void) {}
 
