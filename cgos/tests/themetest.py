@@ -140,6 +140,16 @@ SCREENS = [         # (name, keys from HOME)
     ('Statistics', 'RIGHT RIGHT RIGHT OK 1 EXE 2 EXE 3 EXE'),
     ('Theme', ROUTE + ' OK'),
 ]
+# Check the first screen of every remaining app too, including the explicit
+# "not built yet" pages. The theme layer is shared, but apps still draw through
+# many different paths.
+APP_NAMES = (
+    'Calculate', 'Equation', 'Distribution', 'Statistics', 'Graph&Table',
+    'Num Ineq', 'Recursion', 'Conic Graphs', '3D Graph', 'Dyna Graph',
+    'Spreadsheet', 'Database', 'Python', 'Base-N', 'Financial', 'Geometry',
+    'Prob Sim', 'Memory', 'System', 'Exam Mode', 'E-CON5',
+)
+SCREENS.extend((APP_NAMES[i], ' '.join(['RIGHT'] * i + ['OK'])) for i in range(5, len(APP_NAMES)))
 
 def light_same(name, keys, vanilla):
     a = run(keys, vanilla)

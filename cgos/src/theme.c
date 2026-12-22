@@ -357,6 +357,12 @@ static uint16_t scale_lin(uint16_t c, uint16_t dark, uint16_t light)
     }
     return pack8(v[0], v[1], v[2]);
 }
+/* A Casio dim icon may need a little more separation from its themed surface. */
+static uint16_t readable_gray(uint16_t c, uint16_t bg, uint16_t ink)
+{
+    uint16_t v = scale(c, bg, ink);
+    return contrast_at_least(v, bg, 45) ? v : ink;
+}
 /* V110FILES: System > CG100+ > Colour-blind Safe: the graph colours (Plot and Line
    Color's Red, Magenta, Green, Cyan and Yellow) are the theme's own colour-blind-safe set (cb_cols.h,
    tools/cbpalette.py: every pair still apart for red-blind, green-blind and blue-blind eyes, each
@@ -392,7 +398,11 @@ uint16_t theme_map(uint16_t c, int bar)
     }
     /* V103THEME: on a black page every colour is put on the page's scale, dark to light
        (Casio's own were chosen for black: the tiles' kinds stay apart, their text readable) */
-    if(bar == TH_ON_BLACK) return scale_lin(c, blk_bg, blk_ink);
+    if(bar == TH_ON_BLACK) {
+        uint16_t v = scale_lin(c, blk_bg, blk_ink);
+        if((c == 0x8410 || c == 0x7412) && !contrast_at_least(v, blk_bg, 50)) return blk_ink;
+        return v;
+    }
     /* V103THEME: a grey of a lit box's blended edge (a HOME tile's rounded corner): between
        the lit colour (Casio's black) and the page (its white), as light as it is */
     if(bar == TH_ON_EDGE) {
@@ -412,6 +422,7 @@ uint16_t theme_map(uint16_t c, int bar)
         case 0x001f: case 0xf800: case 0x07e0: case 0xf81f: case 0x07ff: case 0xffe0:
         case 0x8410: case 0x7412:           /* (its light-blue fill, 0x967f, is a lit icon's blue: V110POLISH) */
             if(graph_cb) c = cb_of(c);      /* V110FILES: a swatch on a lit row (Colour-blind Safe) */
+            if(c == 0x8410 || c == 0x7412) return readable_gray(c, p->sel, p->sel_ink);
             return s > k ? c : scale(c, p->sel, p->sel_ink);
         }
         return recolour(c, p->sel_ink, p->sel, true);
@@ -429,6 +440,7 @@ uint16_t theme_map(uint16_t c, int bar)
     if(bar == TH_ON_BAR2) {
         if(c == 0x0000) return bar2;
         if(c == 0xffff) return bar2_ink;
+        if(c == 0x8410 || c == 0x7412) return readable_gray(c, bar2, bar2_ink);
         return scale(c, bar2, bar2_ink);
     }
     if(bar) {
@@ -436,7 +448,10 @@ uint16_t theme_map(uint16_t c, int bar)
         if(c == 0xffff) return p->bar_ink;
         /* V103THEME: Casio's grey on a bar (a dimmed icon: the table's zoom-out at its least) is the
            theme's grey when that reads on the bar (4.5), as on the page */
-        if((c == 0x8410 || c == 0x7412) && contrast_at_least(p->muted, p->bar, 45)) return p->muted;
+        if(c == 0x8410 || c == 0x7412) {
+            if(contrast_at_least(p->muted, p->bar, 45)) return p->muted;
+            return readable_gray(c, p->bar, p->bar_ink);
+        }
         return scale(c, p->bar, p->bar_ink);
     }
     switch(c) {

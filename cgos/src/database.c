@@ -146,7 +146,7 @@ os_next_t db_run(void)
         if(k == K_HOME || k == K_BACK) break;
         if(k == K_UP) menu_sel = (menu_sel + n - 1) % n;
         if(k == K_DOWN) menu_sel = (menu_sel + 1) % n;
-        menu_sel = list_page(k, menu_sel, menu_top, (FR_H - 48) / 48, n);
+        menu_sel = list_page(k, menu_sel, 0, n, n);
         if(k == K_OK || k == K_RIGHT || k == K_EXE) {
             if(menu_sel == 0) home = db_table_run();
             else home = db_const_run();

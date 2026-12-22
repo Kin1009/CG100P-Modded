@@ -25,7 +25,7 @@ HOST=""
 if [ "$(uname)" = Darwin ]; then
     WRAP="-Wl,-alias,___wrap_os_text,_os_text -Wl,-alias,___wrap_m2_draw,_m2_draw -Wl,-alias,___wrap_m2_draw_color,_m2_draw_color"
     RENAME="-Dos_text=__real_os_text -Dm2_draw=__real_m2_draw -Dm2_draw_color=__real_m2_draw_color"
-    HOST="-include simhost.h"
+    HOST="-include simhost.h -D_XOPEN_SOURCE=700 -D_DARWIN_C_SOURCE"     # (the Python app: ucontext.h)
 fi
 export RENAME
 # compile DIR FLAGS...: sim.c and every source into DIR/*.o; a failure stops the build

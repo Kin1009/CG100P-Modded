@@ -1221,6 +1221,19 @@ static char fn_letter(int k)
     for(int i = 0; i < 26; i++) if(keys[i] == k) return (char)('A' + i);
     return 0;
 }
+static int fn_alpha_next(int mode)
+{
+    if(!os_extras) return mode ? 0 : 1;     /* (as the OS: capitals, off) */
+    /* ALPHA: upper -> lower -> off; from either lock, advance to the
+       next unlocked case (upper lock -> lower, lower lock -> off). */
+    switch(mode) {
+    case 0: return 1; /* off -> upper */
+    case 1: return 2; /* upper -> lower */
+    case 2: return 0; /* lower -> off */
+    case 3: return 2; /* locked upper -> lower */
+    default: return 0; /* locked lower -> off */
+    }
+}
 static char fn_digit(int k)
 {
     static int const keys[10] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 };
@@ -1293,8 +1306,8 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
     char const *title = popup_filename_title;
     int dy = popup_filename_foot ? -24 : title ? 24 : 0;
     fn_x = popup_filename_foot ? popup_filename_empty ? 72 : 54 : popup_filename_x ? popup_filename_x : FN_X;     /* (cgemu: a label's line starts further in than a text's) */
-    enum { M_NONE, M_ALPHA, M_LOCK };
-    int mode = M_LOCK, pos = 0;
+    enum { M_NONE, M_UP, M_LOW, M_LOCK_UP, M_LOCK_LOW };
+    int mode = M_LOCK_UP, pos = 0;
     bool shift = false, ok = false;
     fn_from = 0;
     key_wait_release();
@@ -1302,8 +1315,8 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
     while(1) {
         if(behind) behind();
         popup_dim();
-        bopti_image_t const *mi = shift ? &img_mod_shift : mode == M_LOCK ? &img_mod_alock
-            : mode == M_ALPHA ? &img_mod_alpha : NULL;
+        bopti_image_t const *mi = shift ? &img_mod_shift : mode == M_LOCK_UP || mode == M_LOCK_LOW ? &img_mod_alock
+            : mode == M_UP || mode == M_LOW ? &img_mod_alpha : NULL;
         if(popup_filename_icon) popup_filename_icon();
         else if(mi) dsubimage(FR_X + 16, FR_Y, mi, 0, 0, 23, 23, DIMAGE_NONE);
         int n = (int)strlen(name);
@@ -1327,10 +1340,16 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         int own = popup_filename_type && k != K_LEFT && k != K_RIGHT && k != K_AC && k != K_DEL ? popup_filename_type(k) : 0;
         if(own < 0) continue;
         if(popup_filename_type) ;
-        else if(k == K_SHIFT) { shift = !shift; continue; }
+        else if(k == K_SHIFT) {
+            if(!os_extras) shift = !shift;
+            else if(mode == M_UP) { mode = M_LOCK_UP; shift = false; }
+            else if(mode == M_LOW) { mode = M_LOCK_LOW; shift = false; }
+            else shift = !shift;
+            continue;
+        }
         else if(k == K_ALPHA) {
-            if(shift) { mode = M_LOCK; shift = false; }
-            else mode = mode == M_NONE ? M_ALPHA : M_NONE;
+            if(shift) { mode = mode == M_LOW || mode == M_LOCK_LOW ? M_LOCK_LOW : M_LOCK_UP; shift = false; }
+            else mode = fn_alpha_next(mode);
             continue;
         }
         shift = false;
@@ -1354,11 +1373,12 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         else if(k == K_DEL && n) memmove(name, name + 1, n);
         else {
             char c = popup_filename_type ? own : mode != M_NONE ? fn_letter(k) : fn_digit(k);
+            if(!popup_filename_type && (mode == M_LOW || mode == M_LOCK_LOW) && c >= 'A' && c <= 'Z') c += 'a' - 'A';
             if(c && n < max) {
                 memmove(name + pos + 1, name + pos, n - pos + 1);
                 name[pos++] = c;
             }
-            if(c && mode == M_ALPHA) mode = M_NONE;
+            if(c && (mode == M_UP || mode == M_LOW)) mode = M_NONE;
         }
     }
     os_mod_own = false;

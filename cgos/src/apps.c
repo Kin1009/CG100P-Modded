@@ -17,7 +17,7 @@ char const *const app_names[APP_COUNT] = {
 /* Apps whose built-in implementation is not present yet. Keep this list beside
    the app table so HOME and the launch path cannot disagree about availability. */
 static uint32_t const unimplemented =
-    (1u << 8) | (1u << 12) | (1u << 19) | (1u << 20);      /* 3D Graph, Python, Exam Mode, E-CON5 */
+    (1u << 8) | (1u << 19) | (1u << 20);       /* 3D Graph, Exam Mode, E-CON5 */
 
 bool app_unimplemented(int app)
 {

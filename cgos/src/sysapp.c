@@ -1119,6 +1119,7 @@ static os_next_t reset_page(void)
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;
         if(k == K_UP) rsel = (rsel + 4) % 5;
         if(k == K_DOWN) rsel = (rsel + 1) % 5;
+        rsel = list_page(k, rsel, 0, 5, 5);
         if(k != K_OK && k != K_EXE && !(os_extras && k == K_RIGHT)) continue;
         if(rsel >= 2) {
             popup_message("Storage is reset by", "the OS's own System app", draw_reset);
