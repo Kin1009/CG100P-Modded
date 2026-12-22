@@ -706,16 +706,18 @@ static form_t const sforms[XS_N] = {
 };
 /* Edexcel: more rows under a type's own (their numbers stay: x_solve.c reads them by place), or a row that may be empty */
 static field_t const more_cond[] = {
-    { "P(A given not B)=", F_NUM, D_NONE, 1, "not B: B', everything outside B", "(empty: found)" },
-    { "P(B given not A)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+    { "P(A given not B)=", F_NUM, D_NONE, 1, "Empty: found.\nnot B: B', everything outside B", "" },
+    { "P(B given not A)=", F_NUM, D_NONE, 1, NULL, "" },
     { "Only A=", F_NUM, D_NONE, 1, "Only A: in A and not in B", "(empty: found)" },
     { "Only B=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
     { "Neither=", F_NUM, D_NONE, 1, "Neither: outside both circles", "(empty: found)" } };
 static field_t const more_aim[] = {
     { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" } };
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
+static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
 static form_t const *sform(int t)
 {
+    more_at = -1;
     static field_t ef[MAXF];
     static form_t eform;
     if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return &sforms[t];
@@ -724,6 +726,7 @@ static form_t const *sform(int t)
     field_t const *m = t == XS_COND ? more_cond : more_aim;
     int n = t == XS_COND ? (int)(sizeof more_cond / sizeof *m) : t == XS_BTEST ? 0 : 1;
     memcpy(ef + eform.nf, m, n * sizeof *ef);
+    if(n) more_at = eform.nf;
     eform.nf += n;
     if(t == XS_BTEST) ef[4] = btest_x;
     eform.f = ef;
@@ -4029,7 +4032,7 @@ static bool run_form(int w)
         /* UX8: one EXE flow: EXE confirms what the lit field shows and moves down (the last
            field to Execute, where EXE runs); OK or RIGHT opens the field with its value */
         /* NOV1FIX2: Start as: EXE opens its list (as Casio's selection rows), a pick moves on to the value */
-        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED || which == X_AREA || which == X_SOLVE) && form->f[line].kind == F_CHOICE) { if(pick_choice(line)) do line++; while(!selectable(line)); }
+        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED || which == X_AREA || which == X_SOLVE) && form->f[line].kind == F_CHOICE) { if(pick_choice(line)) { do line++; while(!selectable(line)); if(which == X_SOLVE && line == more_at) line = form->nf; } }
         else if(k == K_EXE) { if(which == X_TRAP && line == 4) line = 5; do line++; while(!selectable(line)); }    /* NOV2FIX1: Ordinates, then Execute */
         else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(line); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; shared_put(line); }

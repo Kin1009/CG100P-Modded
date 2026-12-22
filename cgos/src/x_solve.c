@@ -1237,7 +1237,7 @@ static bool t_bregion(A, int h, double lv)
     if(lo && hi) { char u[40], w[40]; num(r.lo_sig, 4, u, sizeof u); num(r.hi_sig, 4, w, sizeof w); num(act, 4, v, sizeof v); snprintf(t, sizeof t, "%s+%s=%s", u, w, v); }
     else { num(act, 4, v, sizeof v); snprintf(t, sizeof t, "The tail's probability: %s", v); }
     line(t, false);
-    snprintf(t, sizeof t, "Actual level=%s", v); answer_text(plab(t));
+    snprintf(t, sizeof t, "Level=%s", v); answer_text(plab(t));
     line("x in the critical region: reject H0,", false);
     line("evidence that ___ (the claim)", false);
     line("x not in it: do not reject H0", false);
@@ -1411,7 +1411,7 @@ static bool aim_line(A, int f, double p);
 static int corner_range(double *lo, double *hi);
 static void two_lines(double const *P, double const *X, double const *v);
 static cx val_cx(double v);
-static void val_txt(double v, char *out, int size);
+static void prob_txt(double v, char *out, int size);
 static void val_answer(char const *name, double v);
 static bool t_cond(A, uint8_t const *ch)
 {
@@ -1485,19 +1485,19 @@ static bool t_cond(A, uint8_t const *ch)
             bool ab = k && hi[0] - lo[0] < 1e-9 && hi[1] - lo[1] < 1e-9;
             if(!ab || given_ind) return fail("Missing Value", given_ind ? "Independent: give one more probability" : "Give one more, or Independent: Yes", !P[0] ? 0 : !P[1] ? 1 : 2);
             char t[160], u[4][40];
-            val_txt(lo[0], u[0], 40); val_txt(lo[1], u[1], 40); val_txt(lo[2], u[2], 40); val_txt(hi[2], u[3], 40);
+            prob_txt(lo[0], u[0], 40); prob_txt(lo[1], u[1], 40); prob_txt(lo[2], u[2], 40); prob_txt(hi[2], u[3], 40);
             head("P(A" "\xe6\xc4" "B): greatest and least");
             line("The overlap is not fixed by what is given", false);
             snprintf(t, sizeof t, "Greatest: the smaller of P(A)=%s, P(B)=%s", u[0], u[1]); line(t, false);
             line("Least: P(A)+P(B)-1, or 0", false);
-            val_answer("Greatest P(A" "\xe6\xc4" "B)=", hi[2]);
-            val_answer("Least P(A" "\xe6\xc4" "B)=", lo[2]);
+            val_answer("Max P(A" "\xe6\xc4" "B)=", hi[2]);
+            val_answer("Min P(A" "\xe6\xc4" "B)=", lo[2]);
             next_part();
             head("P(A" "\xe6\xc3" "B)=P(A)+P(B)-P(A" "\xe6\xc4" "B)");
             snprintf(t, sizeof t, "Greatest: %s+%s-%s", u[0], u[1], u[2]); line(t, false);
             snprintf(t, sizeof t, "Least: %s+%s-%s", u[0], u[1], u[3]); line(t, false);
-            val_answer("Greatest P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - lo[2]);
-            val_answer("Least P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - hi[2]);
+            val_answer("Max P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - lo[2]);
+            val_answer("Min P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - hi[2]);
             line("Give one more probability for the rest", false);
             return true;
         }

@@ -83,7 +83,7 @@ static void val_answer(char const *name, double v)
     frac_answer(pre, ns, ds, post);
 }
 /* v as text: a decimal that ends, or p/q */
-static void val_txt(double v, char *out, int size)
+static void prob_txt(double v, char *out, int size)
 {
     int64_t p, q;
     if(fabs(v * 1e6 - round(v * 1e6)) < 1e-6 || !as_frac(v, &p, &q)) { num(v, 10, out, size); return; }
@@ -173,7 +173,7 @@ static void l_txt(lin_t const *x, char *out, int size)
         double k = i < vnu ? x->c[i] : x->c[VMAX];
         char t[40] = "";
         if(fabs(k) < VEPS) continue;
-        if(i == vnu || fabs(fabs(k) - 1) > VEPS) val_txt(fabs(k), t, sizeof t);
+        if(i == vnu || fabs(fabs(k) - 1) > VEPS) prob_txt(fabs(k), t, sizeof t);
         n += snprintf(out + n, size - n, "%s%s%s", k < 0 ? "-" : n ? "+" : "", t, i < vnu ? sym_name(vsym[i]) : "");
     }
     if(!out[0]) snprintf(out, size, "0");
@@ -273,7 +273,7 @@ static void at_txt(double const *u, char *out, int size)
         double v;
         char t[40];
         if(letter_is(i, &v)) continue;
-        val_txt(u[i], t, sizeof t);
+        prob_txt(u[i], t, sizeof t);
         n += snprintf(out + n, size - n, "%s%s=%s", n ? ", " : "", sym_name(vsym[i]), t);
     }
 }
@@ -285,7 +285,7 @@ static void say_found(bool *was)
         char t[80], n[40];
         if(was[i] || !letter_is(i, &v)) continue;
         was[i] = true;
-        val_txt(v, n, sizeof n);
+        prob_txt(v, n, sizeof n);
         snprintf(t, sizeof t, "so %s=%s", sym_name(vsym[i]), n);
         line(t, false);
     }
@@ -317,11 +317,11 @@ static bool t_venn(A, uint8_t const *ch)
     }
     if(!C && ((in > 1) || q == 3 || q == 5 || q > 9 || g[0] == 3 || g[0] == 5 || g[0] > 9 || g[1] == 3 || g[1] == 5 || g[1] > 9))
         return fail("Missing Value", "C has no regions: fill them in", 2);
-    val_txt(vT, Ts, sizeof Ts);
+    prob_txt(vT, Ts, sizeof Ts);
     lin_t all = ev_sum(0xff);
     if(!vnu && fabs(all.c[VMAX] - vT) > 1e-7 * vT) {
         static char why[80];
-        val_txt(all.c[VMAX], x1, sizeof x1);
+        prob_txt(all.c[VMAX], x1, sizeof x1);
         snprintf(why, sizeof why, "The regions add to %s, not %s: put a letter (p) in the one not known", x1, Ts);
         return fail("Math ERROR", why, 0);
     }
@@ -354,7 +354,7 @@ static bool t_venn(A, uint8_t const *ch)
             lin_t left = s;
             double kv = vT - left.c[VMAX];
             left.c[VMAX] = 0;
-            if(!l_const(&s)) { l_txt(&left, x1, sizeof x1); val_txt(kv, x2, sizeof x2); if(strlen(x1) > 1) { snprintf(t, sizeof t, "%s=%s", x1, x2); line(t, false); } }
+            if(!l_const(&s)) { l_txt(&left, x1, sizeof x1); prob_txt(kv, x2, sizeof x2); if(strlen(x1) > 1) { snprintf(t, sizeof t, "%s=%s", x1, x2); line(t, false); } }
             say_found(was);
             continue;
         }
@@ -363,7 +363,7 @@ static bool t_venn(A, uint8_t const *ch)
             if(!g[k]) continue;
             lin_t n = ev_sum(vq[g[k]].x & vq[g[k]].y), d = ev_sum(vq[g[k]].y), n1 = put_in(n, false), d1 = put_in(d, false), e;
             if(vq[g[k]].y == 0xff) { d = d1 = l_zero(); d.c[VMAX] = d1.c[VMAX] = vT; }
-            l_txt(&n1, x1, sizeof x1); l_txt(&d1, x2, sizeof x2); val_txt(gv[k], x3, sizeof x3);
+            l_txt(&n1, x1, sizeof x1); l_txt(&d1, x2, sizeof x2); prob_txt(gv[k], x3, sizeof x3);
             char pre[24], post[60];
             snprintf(pre, sizeof pre, "%s=", vq[g[k]].t); snprintf(post, sizeof post, "=%s", x3);
             if(vq[g[k]].y != 0xff) frac_line(pre, vq[g[k]].joint, vq[g[k]].given, "");
@@ -418,7 +418,7 @@ static bool t_venn(A, uint8_t const *ch)
             for(int i = 0; i < vnu; i++) {          /* every letter this root gives */
                 double w;
                 if(was[i] || !letter_is(i, &w)) continue;
-                val_txt(w, x1, sizeof x1);
+                prob_txt(w, x1, sizeof x1);
                 if(len < 40) len += snprintf(x2 + len, sizeof x2 - len, "%s%s=%s", len ? ", " : "", sym_name(vsym[i]), x1);
             }
             if(fits) { snprintf(both[nroot], sizeof both[0], "%s", x2); root[nroot++] = v; }
@@ -447,7 +447,7 @@ static bool t_venn(A, uint8_t const *ch)
             if(letter_is(i, &v)) val_answer(nm, v);
         }
         if(!l_const(&s)) {
-            val_txt(vT - s.c[VMAX], x2, sizeof x2);
+            prob_txt(vT - s.c[VMAX], x2, sizeof x2);
             s.c[VMAX] = 0;
             l_txt(&s, x1, sizeof x1);
             snprintf(t, sizeof t, "%s=%s", x1, x2);
@@ -469,13 +469,13 @@ static bool t_venn(A, uint8_t const *ch)
         l_txt(&n1, x1, sizeof x1); l_txt(&d1, x2, sizeof x2);
         if(!corners(ext_at, &x) || !x.k || x.zero) return fail("Math ERROR", "The part after 'given' can be 0", 14);
         if(!l_const(&d1) && l_const(&d2)) {
-            val_txt(d2.c[VMAX], x3, sizeof x3);
+            prob_txt(d2.c[VMAX], x3, sizeof x3);
             frac_line(pre, x1, x2, "");
             snprintf(t, sizeof t, "%s=%s", x2, x3); line(t, false);
             snprintf(x2, sizeof x2, "%s", x3);
         }
         if(x.hi - x.lo < 1e-10) {
-            val_txt(x.hi, x3, sizeof x3);
+            prob_txt(x.hi, x3, sizeof x3);
             snprintf(post, sizeof post, "=%s", x3);
             if(cond || vT != 1) frac_line(pre, x1, x2, post);
             else { snprintf(t, sizeof t, "%s%s", pre, x1); line(t, false); }
@@ -485,9 +485,9 @@ static bool t_venn(A, uint8_t const *ch)
             if(cond || vT != 1) frac_line(pre, x1, x2, "");
             for(int k = 0; k < 2; k++) {
                 at_txt(k ? x.ulo : x.uhi, x1, sizeof x1);
-                val_txt(k ? x.lo : x.hi, x2, sizeof x2);
+                prob_txt(k ? x.lo : x.hi, x2, sizeof x2);
                 snprintf(t, sizeof t, "%s when %s: %s", k ? "Least" : "Greatest", x1, x2); line(t, false);
-                snprintf(t, sizeof t, "%s %s", k ? "Least" : "Greatest", pre);
+                snprintf(t, sizeof t, "%s %s", k ? "Min" : "Max", pre);      /* (short: the answer fits the screen) */
                 val_answer(t, k ? x.lo : x.hi);
             }
         }
@@ -501,9 +501,9 @@ static bool t_venn(A, uint8_t const *ch)
             X = put_in(X, true); Y = put_in(Y, true); J = put_in(J, true);
             double p = X.c[VMAX] / vT * Y.c[VMAX] / vT, j = J.c[VMAX] / vT;
             bool is = fabs(p - j) < 1e-9;
-            val_txt(X.c[VMAX] / vT, x1, sizeof x1); val_txt(Y.c[VMAX] / vT, x2, sizeof x2); val_txt(p, x3, sizeof x3);
+            prob_txt(X.c[VMAX] / vT, x1, sizeof x1); prob_txt(Y.c[VMAX] / vT, x2, sizeof x2); prob_txt(p, x3, sizeof x3);
             snprintf(t, sizeof t, "%s" TIMES "%s=%s" TIMES "%s=%s", ind[k].x1, ind[k].y1, x1, x2, x3); line(t, false);
-            val_txt(j, x1, sizeof x1);
+            prob_txt(j, x1, sizeof x1);
             snprintf(t, sizeof t, "%s=%s: %s", ind[k].b, x1, is ? "equal, independent" : "not equal, not independent"); line(t, false);
             snprintf(t, sizeof t, "%s: %sindependent", ind[k].t, is ? "" : "not "); answer_text(plab(t));
         }
@@ -563,13 +563,13 @@ static void two_lines(double const *P, double const *X, double const *v)
     for(int k = 0; k < 11; k++) {
         double g = k < 6 ? P[k] : X[k - 6];
         if(isnan(g)) continue;
-        val_txt(g, n, sizeof n);
+        prob_txt(g, n, sizeof n);
         if(strchr(eq[k], '%')) snprintf(t, sizeof t, eq[k], n);
         else snprintf(t, sizeof t, "%s%s", eq[k], n);
         line(t, false);
     }
     line("a+b+c+d=1", false);
-    for(int i = 0; i < 3; i++) val_txt(v[i], m[i], sizeof m[i]);
+    for(int i = 0; i < 3; i++) prob_txt(v[i], m[i], sizeof m[i]);
     snprintf(t, sizeof t, "Solved: P(A)=%s, P(B)=%s, P(A" CAP "B)=%s", m[0], m[1], m[2]); line(t, false);
 }
 
@@ -641,6 +641,8 @@ static bool t_table(A, uint8_t const *ch)
         char full[320];
         snprintf(full, sizeof full, "%s: %s=%s", nm, t[0] ? t : "0", v);
         line(full, false);
+        if(k == 7) snprintf(nm, sizeof nm, "All three");
+        else if(inH + inF + inA == 2 && three) snprintf(nm, sizeof nm, "%s%s%s only", inH ? "H, " : "", inF ? R : "A", inF && inA ? ", A" : "");
         snprintf(full, sizeof full, "%s: %s", nm, v);
         answer_text(plab(full));
     }
@@ -674,7 +676,7 @@ static void rule_txt(double g, char const *K, char *out, int size)
     double d = round(1 / g);
     char n[40];
     if(d >= 1 && fabs(g * d - 1) < 1e-12) { num(d, 10, n, sizeof n); snprintf(out, size, d > 1 ? "%s/%s" : "%s", K, n); }
-    else { val_txt(g, n, sizeof n); snprintf(out, size, "%s" TIMES "%s", K, n); }
+    else { prob_txt(g, n, sizeof n); snprintf(out, size, "%s" TIMES "%s", K, n); }
 }
 
 static bool t_joint(A)
@@ -730,14 +732,14 @@ static bool t_joint(A)
     next_part();
     head("The probabilities add to 1");
     int len = 0;
-    for(int i = 0; i < n; i++) { val_txt(g[0] / g[i], u, sizeof u); len += snprintf(t + len, sizeof t - len, "%s%sa", i ? "+" : "", i ? u : ""); }
+    for(int i = 0; i < n; i++) { prob_txt(g[0] / g[i], u, sizeof u); len += snprintf(t + len, sizeof t - len, "%s%sa", i ? "+" : "", i ? u : ""); }
     strncat(t, "=1", sizeof t - strlen(t) - 1);
     line(t, false);
-    val_txt(g[0] * sum, u, sizeof u);
+    prob_txt(g[0] * sum, u, sizeof u);
     snprintf(t, sizeof t, "%s" TIMES "a=1", u); line(t, false);
     for(int i = 0; i < n; i++) {
         double p = 1 / g[i] / sum;
-        num(x[i], 10, v, sizeof v); val_txt(p, u, sizeof u);
+        num(x[i], 10, v, sizeof v); prob_txt(p, u, sizeof u);
         snprintf(pr, sizeof pr, "%c=P(X=%s)=", nm[i], v);
         snprintf(t, sizeof t, "%s%s", pr, u); line(t, false);
         val_answer(pr, p);
@@ -747,7 +749,7 @@ static bool t_joint(A)
     head("Does the model work for every x?");
     int m = 0;
     for(int i = 1; i < n; i++) if(g[i] > g[m]) m = i;
-    num(x[m], 10, v, sizeof v); val_txt(1 / g[m], u, sizeof u);
+    num(x[m], 10, v, sizeof v); prob_txt(1 / g[m], u, sizeof u);
     snprintf(t, sizeof t, "P(S|X=%s) is at most 1, so %s" LE "%s", v, K, u); line(t, false);
     if(!a[7][0]) { snprintf(t, sizeof t, "%s" LE "%s", K, u); answer_text(plab(t)); return true; }
     double gt = ev_at(r, S_X, tx, ks, 1);
@@ -833,13 +835,13 @@ static bool t_profit(A)
     snprintf(t, sizeof t, "Expected profit on one=%s", sum); line(t, false);
     num(ex, 5, n1, sizeof n1);
     snprintf(t, sizeof t, "=%s", n1); line(t, false);
-    ans_num("Expected profit on one=", ex, "");
+    ans_num("Each=", ex, "");
     if(many != 1) {
         next_part();
         num(many, 10, n2, sizeof n2); num(ex * many, 6, n3, sizeof n3);
         snprintf(t, sizeof t, "Expected profit on %s", n2); head(t);
         snprintf(t, sizeof t, "%s" TIMES "%s=%s", n2, n1, n3); line(t, false);
-        snprintf(t, sizeof t, "Expected profit on %s=", n2);
+        snprintf(t, sizeof t, "For %s=", n2);
         ans_num(t, ex * many, "");
     }
     return true;
@@ -880,7 +882,7 @@ static bool t_both(A)
     }
     head("Both: multiply");
     line("Assume the two are independent", false);
-    answer_text(plab("Assume X, Y are independent"));
+    answer_text(plab("X, Y independent"));
     num(p[0] * p[1], 5, t, 40);
     char u[160];
     snprintf(u, sizeof u, "P(both)=%s" TIMES "%s=%s", ps[0], ps[1], t); line(u, false);
@@ -1042,7 +1044,8 @@ static bool t_hcurve(A)
     }
     head("A limitation of the model");
     num(hi * unit, 10, u, sizeof u);
-    snprintf(t, sizeof t, "Nothing over %s: ___ could be more", u); line(t, false); answer_text(plab(t));
+    snprintf(t, sizeof t, "Nothing over %s: ___ could be more", u); line(t, false);
+    snprintf(t, sizeof t, "None over %s", u); answer_text(plab(t));
     if(lo * unit > 0) { num(lo * unit, 10, u, sizeof u); snprintf(t, sizeof t, "Nothing under %s: ___ could be less", u); line(t, false); }
     line("Write ___ in the question's words", false);
     return true;
@@ -1060,6 +1063,8 @@ static bool aim_line(A, int f, double p)
     bool ok = p >= g;
     snprintf(t, sizeof t, "%s%s%s: %s to meet the aim", u, p > g ? ">" : p < g ? "<" : "=", v, ok ? "likely" : "unlikely");
     line(t, false);
+    *strchr(t, ':') = 0;
     answer_text(plab(t));
+    answer_text(ok ? "likely to meet it" : "unlikely to meet it");
     return true;
 }
