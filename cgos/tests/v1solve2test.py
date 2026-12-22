@@ -113,7 +113,7 @@ Q = {"param":["HOME","ALPHA","7","ALPHA","4","XTT","6","XTT","7","SQUARE","DIV",
     "sector":["HOME","ALPHA","7","ALPHA","MUL","SQUARE","SQRT","DIV","9","6","EXE","4","EXE","0","DOT","8","EXE","EXE","EXE","EXE","EXE","EXE","EXE","EXE","EXE"],
     "de1":["HOME","ALPHA","7","ALPHA","POW","COS","EXP","EXP","SQUARE","6","SQUARE","8","DIV","COS","XTT","RPAR","EXE","EXE","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","EXE","FRAC","SHIFT","EXP","XTT","RPAR","DOWN","XTT","SQUARE","ALPHA","DIV","RIGHT","EXE","1","EXE","2","EXE","EXE"],
     "de2":["HOME","ALPHA","7","ALPHA","POW","COS","EXP","EXP","SQUARE","6","SQUARE","8","DIV","COS","XTT","RPAR","EXE","EXE","DOWN","DOWN","DOWN","EXE","MINUS","0","DOT","0","1","2","LPAR","ALPHA","SIN","MINUS","5","RPAR","EXE","0","EXE","1","3","0","EXE","EXE"],
-    "model":["HOME","ALPHA","7","ALPHA","SQUARE","PLUS","4","9","8","SQUARE","8","DIV","COS","XTT","RPAR","EXE","EXE","EXE","EXE","DOWN","EXE","EXE","EXE","EXE","EXE","EXE","EXE","MINUS","0","DOT","0","8","EXE","5","DOT","3","0","EXE","EXE","EXE","EXE","EXE","EXE"],
+    "model":["HOME","ALPHA","7","ALPHA","SQUARE","PLUS","4","9","8","SQUARE","8","DIV","COS","XTT","RPAR","EXE","EXE","EXE","EXE","DOWN","EXE","EXE","EXE","EXE","EXE","EXE","EXE","MINUS","0","DOT","0","8","EXE","5","DOT","3","0","EXE","DOWN","EXE","EXE","EXE","EXE","EXE"],
     "bdist":["HOME","ALPHA","7","ALPHA","FRAC","COS","8","9","7","COS","XTT","RPAR","DOT","POW","COS","MUL","DIV","6","COS","FRAC","1","DIV","COS","9","8","EXE","4","8","EXE","0","DOT","1","7","5","EXE","EXE","EXE","1","0","EXE","6","EXE","EXE","9","EXE","1","5","EXE","EXE","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","EXE","EXE"],
     "corr":["HOME","ALPHA","7","ALPHA","SQRT","9","6","6","SQUARE","RPAR","XTT","DIV","COS","9","8","EXE","MINUS","0","DOT","4","5","EXE","5","0","EXE","EXE","EXE","2","DOT","5","EXE","0","DOT","2","7","8","7","EXE","EXE"],
     "corr2":["HOME","ALPHA","7","ALPHA","SQRT","9","6","6","SQUARE","RPAR","XTT","DIV","COS","9","8","EXE","MINUS","0","DOT","4","5","EXE","5","0","EXE","EXE","EXE","2","DOT","5","EXE","EXE","EXE"],
@@ -139,6 +139,9 @@ for w in ('pulley', 'sector', 'projectile', 'tow bar', 'stationary', 'positive i
 job('home pulley open', HOME_S + word('pulley') + ['EXE'])
 job('home pulley back', HOME_S + word('pulley') + ['EXE', 'BACK'])
 job('homes pulley back', ['HOME', 'CATALOG'] + word('pulley') + ['EXE', 'BACK'])
+# a row of HOME's search picked from Question's own search (V110MATHS1): question_pick gives -3, xq_solve opens it
+for n, w, k in (('app', 'statistics', []), ('table', 'periodic', []), ('setting', 'brightness', []), ('command', 'sin', ['DOWN'] * 3)):
+    for t in ('', 'BACK', 'HOME'): job('pick %s %s' % (n, t), FIND + word(w) + k + ['EXE'] + t.split())
 job('home vanilla', ['HOME'], vanilla=True)
 
 with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
@@ -198,6 +201,11 @@ check('search: EXE opens the type', 'Connected Particles' in res['home pulley op
 check('search: BACK from it goes to the types', 'Question' in res['home pulley back']['texts'] and 'Connected Particles: Pulley' in res['home pulley back']['texts'], res['home pulley back']['texts'][:3])
 # V110SEARCH: HOME's own search opens the type alone: BACK goes back to HOME's list, as it was
 check('HOME search: BACK from it goes back to the search', 'Search: PULLEY' in res['homes pulley back']['texts'] and 'Connected Particles: Pulley' in res['homes pulley back']['texts'], res['homes pulley back']['texts'][:3])
+for n, there, q in (('app', 'List 3', 'STATISTICS'), ('table', '[OK]:Detail', 'PERIODIC'), ('setting', 'Backlight Level', 'BRIGHTNESS'), ('command', 'sin()', 'SIN')):
+    r, b, h = (res['pick %s %s' % (n, t)] for t in ('', 'BACK', 'HOME'))
+    check("Question's search: EXE on HOME's %s opens it" % n, r['rc'] == 0 and there in r['texts'] and not any('Question: ' in t for t in r['texts']), r['texts'][-6:])
+    check("Question's search: BACK from the %s is HOME's search, the word kept" % n, b['rc'] == 0 and 'Search: ' + q in b['texts'], b['texts'][-6:])
+    check("Question's search: HOME from the %s is HOME" % n, h['rc'] == 0 and any(w in ''.join(h['texts']) for w in ('Periodic Table', 'eActivity')) and not any('Search: ' in t for t in h['texts']), h['texts'][-6:])
 check('accuracy: 3 s.f. (b=20.6, not 20.62...)', 'b=20.6' in '\n'.join(res['tri']['texts']) and 'b=20.62' not in '\n'.join(res['tri']['texts']))
 check('result: a tall row that partly fits is drawn cut', any(t.startswith('(c)') for t in res['cond page']['texts']), res['cond page']['texts'])
 check('projectile: U and Across both: says so', any('Too Many' in t for t in res['proj both']['texts']), res['proj both']['texts'][:3])
