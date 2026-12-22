@@ -421,6 +421,19 @@ for t, full, n, ims, last in par(busy, [(t, f) for t in THEMES + ['Light'] for f
     box = max(int(np.abs(a[y, x] - bar).max()) for y in (yy.min(), yy.max()) for x in (xx.min(), xx.max())) if len(yy) else 999
     check(tag + ': the ring of dots on the bar\'s own colour, no box', ok.mean() > .995 and 25 < inkpx < 420 and box <= 40, (float(ok.mean()), int(inkpx), box))
 
+# (a graph that moves on its own, Dyna Graph's: its last frame has the ring; Prob Sim draws it with the same busy_draw())
+GO = 'XTT TOOLS 1 1 NEXTTAB TOOLS 1 1 EXE 3 EXE BACK 2 4 BACK UP OK OK PAUSE=900'
+for (t, full), im in zip([(t, f) for t in THEMES + ['Light'] for f in (0, 1)],
+                         par(lambda j: run(GO, SIM_THEME=j[0], **dict(Q0, **({'SIM_FULL': '1'} if j[1] else {}))), [(t, f) for t in THEMES + ['Light'] for f in (0, 1)])):
+    bar, ink = rgb(PAL[t]['bar']), rgb(PAL[t]['bar_ink'])
+    a = im[1:23, im.shape[1] - 30:]
+    n = int((np.abs(a - bar).max(2) > 60).sum())
+    edge = max(int(np.abs(a[y, x] - bar).max()) for y in (0, 21) for x in (0, 29))
+    check('busy: Dyna Graph: %s%s: the ring at the bar\'s end, on its own colour' % (t, ', Full Screen' if full else ''),
+          between(a, bar, ink, 40 if 'Femboy' in t else 12).mean() > .995 and 25 < n < 420 and edge <= 60, (n, edge))
+src = open(os.path.join(HERE, '..', 'src', 'dyna.c')).read() + open(os.path.join(HERE, '..', 'src', 'probsim.c')).read() + open(os.path.join(HERE, '..', 'src', 'cudb.c')).read()
+check('busy: one drawing of it (busy.c) for every app', 'psa_busy' not in src and src.count('busy_draw(') >= 3)
+
 # --- 7. the pictures and the generated files -----------------------------------------------------------------------
 ROOT = os.path.join(HERE, '..')
 im = np.asarray(Image.open(ROOT + '/assets/xq_icons.png').convert('RGB')).reshape(-1, 3) if os.path.exists(ROOT + '/assets/xq_icons.png') else np.zeros((1, 3), int)

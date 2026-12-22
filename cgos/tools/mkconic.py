@@ -3,7 +3,7 @@
 (the list pictures as 8-bit palette indices, then every mask in strips of 8 rows, a byte a column) that conic.c inflates while
 the app is open, and the tables that say which picture each form uses.
     python3 tools/mkconic.py"""
-import json, os, zlib
+import json, os, zlib, deflate
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +29,7 @@ for n in names:
     for s in range(0, h, 8):           # strips of 8 rows, a byte a column: the same letter packs the same anywhere
         blob += bytes(sum((ms.getpixel((c, at + r)) == 0) << (r - s) for r in range(s, min(h, s + 8))) for c in range(w))
     table.append((n, x, y, w, h, off))
-z = zlib.compress(bytes(blob), 9)
+z = deflate.pack(blob)
 assert zlib.decompress(z) == bytes(blob)
 idx = {n: i for i, n in enumerate(names)}
 

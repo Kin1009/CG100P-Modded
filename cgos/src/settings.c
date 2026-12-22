@@ -752,7 +752,12 @@ static struct { uint8_t item; char const *keys; } const conic_rows[] = {
     { SI_VWIN, "conic graphs show v-win view window settings" }, { SI_COORD, "conic graphs coord coordinates" },
     { SI_GRID, "conic graphs grid" }, { SI_AXES, "conic graphs axes axis" }, { SI_LABEL, "conic graphs label labels" },
     { SI_SHOWEQ, "conic graphs show equation" }, { SI_PLOTCOL, "conic graphs plot line color colour" },
-    { SI_SKETCH, "conic graphs sketch line" }, { SI_DRAWTYPE, "conic graphs draw type" } };
+    { SI_SKETCH, "conic graphs sketch line" }, { SI_DRAWTYPE, "conic graphs draw type" },
+#define DYNA0 9        /* V110DYNA: then Dyna Graph's (DYNA LOCUS) */
+    { SI_LOOP, "dyna graph looping loop repeat" }, { SI_LOCUS, "dyna graph locus trail" }, { SI_SPEED, "dyna graph processing speed" },
+    { SI_VWIN, "dyna graph show v-win view window settings" }, { SI_GRID, "dyna graph grid" }, { SI_AXES, "dyna graph axes axis" },
+    { SI_LABEL, "dyna graph label labels" }, { SI_SHOWEQ, "dyna graph show equation" }, { SI_PLOTCOL, "dyna graph plot line color colour" },
+    { SI_DRAWTYPE, "dyna graph draw type" } };
 #define NCONIC (int)(sizeof conic_rows / sizeof *conic_rows)
 /* V110GEOM: Geometry's rows no other app lists: after System's (no row before them moves) */
 #define NGEO_MAX 12
@@ -789,9 +794,11 @@ static void search_rows(void)
 static int geo0 = 0x7fff;
 static int geo_at(int i) { return i >= geo0 && i < geo0 + ngeo ? i - geo0 : -1; }
 static int con_at(int i) { return i >= geo0 + ngeo && i < geo0 + ngeo + NCONIC ? i - geo0 - ngeo : -1; }
+static int con_app(int c) { return c < DYNA0 ? SA_CONIC : SA_DYNA; }
 static int con_row(int c)
 {
-    for(int i = 0; i < lists[SA_CONIC].n; i++) if(lists[SA_CONIC].items[i] == conic_rows[c].item) return i;
+    int a = con_app(c);
+    for(int i = 0; i < lists[a].n; i++) if(lists[a].items[i] == conic_rows[c].item) return i;
     return 0;
 }
 bool settings_search_geo(int i) { return geo_at(i) >= 0 || con_at(i) >= 0; }
@@ -824,7 +831,7 @@ char const *settings_search_label(int i)
 char const *settings_search_where(int i)
 {
     search_rows();
-    if(con_at(i) >= 0) return app_where[SA_CONIC];
+    if(con_at(i) >= 0) return app_where[con_app(con_at(i))];
     return geo_at(i) >= 0 ? app_where[SA_GEOM] : i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where;
 }
 char const *settings_search_keys(int i)
@@ -842,7 +849,7 @@ bool settings_search_open(int i, void (*behind)(void))
 {
     search_rows();
     int g = geo_at(i), c = con_at(i);
-    if(c >= 0) { settings_run_at(lists[SA_CONIC].items, lists[SA_CONIC].n, con_row(c), behind); return false; }
+    if(c >= 0) { int a = con_app(c); settings_run_at(lists[a].items, lists[a].n, con_row(c), behind); return false; }
     if(g >= 0) {
         settings_run_at(lists[SA_GEOM].items, lists[SA_GEOM].n, geo_rows[g].row, behind);
         return false;

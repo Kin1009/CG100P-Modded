@@ -39,7 +39,7 @@ hs_row_t const hs_rows[] = {
     { "Recursion", "recurrence sequence nth term", HS_APP, 0, 6, 0 },
     { "Conic Graphs", "conic conics parabola hyperbola ellipse focus foci directrix eccentricity", HS_APP, 0, 7, 0 },
     { "3D Graph", "", HS_APP, 0, 8, 0 },
-    { "Dyna Graph", "dynamic", HS_APP, 0, 9, 0 },
+    { "Dyna Graph", "dynamic vary varying family coefficient", HS_APP, 0, 9, 0 },
     { "Spreadsheet", "cell sheet excel", HS_APP, 0, 10, 0 },
     { "Database", "periodic elements constants", HS_APP, 0, 11, 0 },
     { "Python", "", HS_APP, 0, 12, 0 },

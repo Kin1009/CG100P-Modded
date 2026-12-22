@@ -22,6 +22,7 @@ bool gt_bare_axes;            /* Recursion: no x, y letters, no x numbers that d
 bool gt_graph_full;           /* after a tool: the tab bar stays away */
 void (*gt_extra_draw)(void);  /* V110CONIC: drawn over the curves (Conic Graphs' curve and kept lines) */
 void (*gt_tabs_draw)(void);   /* V110CONIC: the tab bar in place of Graph&Table's */
+void (*gt_under_draw)(void);    /* V110DYNA: under the grid */
 void (*gt_status_draw)(void);  /* V110CONIC: the status bar in place of Graph&Table's */
 #define NMARK 16
 double gt_mark_x[NMARK], gt_mark_y[NMARK];
@@ -91,7 +92,7 @@ static void dot3(int x, int y, uint16_t c)
 {
     /* thick lines stay inside the plot, columns 3..381 and rows 27..213
        (measured: at the bottom a dot centred below it is not drawn at all) */
-    if(y > PY1) return;
+    if(y > PY1 + gt_dyna) return;           /* (measured: in Dyna Graph one a row below still shows its top) */
     int r = brush;
     /* OPT1: the square clipped once, not each of its pixels tested (one colour: the same pixels) */
     int x0 = x - r < PX0 ? PX0 : x - r, x1 = x + r > PX1 ? PX1 : x + r;
@@ -921,13 +922,14 @@ static uint32_t samp_wrote;
    them and keeps nothing */
 static samp_t *samp_old[NFUNC];
 static bool samp_ro;
+static bool samp_off;             /* V110DYNA: every value worked out, none kept */
 static void samp_free(void) { for(int i = 0; i < NFUNC; i++) { free(samp[i]); free(samp_old[i]); samp[i] = samp_old[i] = NULL; } }
 static double samp_ux(void) { return (gt_xmax - gt_xmin) / (GX1 - GX0); }
 static void samp_begin(int i)
 {
     sn.n = 0;
     sn.use = false;
-    if(gt_member || i < 0 || i >= NFUNC || OS_SLOW) return;
+    if(samp_off || gt_member || i < 0 || i >= NFUNC || OS_SLOW) return;
     double ux = samp_ux(), x0 = gt_col_x(CX0);
     if(gt_modify.on && gt_modify.fast) {        /* V110SLIDER: the values for the letters now, or the ones before */
         samp_t *o = samp_old[i];
@@ -960,7 +962,7 @@ static bool samp_row(int i, int x, double *row)
 }
 static void samp_end(int i)
 {
-    if(gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n || (gt_modify.on && !gt_modify.fast) || samp_ro) return;    /* (V1GRAPH: not Modify's letters) */
+    if(samp_off || gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n || (gt_modify.on && !gt_modify.fast) || samp_ro) return;    /* (V1GRAPH: not Modify's letters) */
     if(gt_modify.on && samp[i] && samp[i]->key != samp_key) { samp_t *t = samp_old[i]; samp_old[i] = samp[i]; samp[i] = t; }   /* V110SLIDER */
     if(!samp[i] && !(samp[i] = malloc(sizeof *samp[i]))) return;
     samp_t *s = samp[i];
@@ -1015,6 +1017,26 @@ static void y_curve(int i, uint16_t c, int style)
     samp_end(i);
     memo_on = false;
     brush = 1;
+}
+
+/* V110DYNA: Dyna Graph's curves (colour: an index of popup_colours, or -1 the row's own) */
+void gt_curve_now(int i, int colour, int style)
+{
+    uint8_t own = gt_fn[i].colour;
+    if(colour >= 0) gt_fn[i].colour = (uint8_t)colour;
+    samp_off = true;
+    if(gt_yfn(i)) {
+        int nm = gt_members(i), keep = gt_member;
+        for(gt_member = 0; gt_member < nm; gt_member++) y_curve(i, colour >= 0 ? gt_fcol(i) : gt_member_col(i, gt_member), style);
+        gt_member = keep;
+    }
+    else {
+        brush = style != GT_THIN;
+        other_curve(i);
+        brush = 1;
+    }
+    samp_off = false;
+    gt_fn[i].colour = own;
 }
 
 #ifndef LABEL_NEG
@@ -1212,6 +1234,7 @@ static void draw_graph(void)
     os_clear();
     if(gt_status_draw) gt_status_draw();         /* V110CONIC: Conic Graphs' has no list mark */
     else os_status(&img_status_list);
+    if(gt_under_draw) gt_under_draw();
     if(gt_shade_fn >= 0) shade_area();
     double kx = (GX1 - GX0) / (gt_xmax - gt_xmin), ky = (GY1 - GY0) / (gt_ymax - gt_ymin);
     /* the values at the plot's edges (the window's own, or Full Screen's) */
@@ -2011,7 +2034,7 @@ void gt_pill_set(int row, bool draw)
 
 /* The popup on show, so a dialog can be put over it */
 gt_form_t gt_form;
-static void behind_form(void)
+void gt_behind_form(void)
 {
     popup_art = pill_art;
     popup_draw(gt_form.title, gt_form.it, gt_form.n, gt_form.sel, gt_form.under);
@@ -2070,7 +2093,8 @@ bool gt_form_edit(char const *label, double *v)
         first = -2;
     }
     bool ok;
-    while((ok = popup_input(label, e, behind_form, first))) {
+    while((ok = popup_input(label, e, gt_behind_form, first))) {
+        if(m2_empty(e)) { first = -1; continue; }       /* V110DYNA (measured): EXE on nothing does nothing */
         char ascii[128];
         double val;
         m2_to_ascii(e, ascii, sizeof ascii);
@@ -2079,7 +2103,7 @@ bool gt_form_edit(char const *label, double *v)
         for(char const *p = ascii; *p; p++)
             if(*p == '~' && p > ascii && ((p[-1] >= '0' && p[-1] <= '9') || p[-1] == '.')) bad = true;
         if(!bad && ev_value(ascii, &val)) { *v = val; break; }
-        popup_message("Syntax ERROR", NULL, behind_form);
+        popup_message("Syntax ERROR", NULL, gt_behind_form);
         first = -1;          /* back to what was typed */
     }
     m2_free(e);
