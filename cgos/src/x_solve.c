@@ -9,6 +9,7 @@
 #include "x_formula.h"
 #include "board.h"
 #include "eval.h"
+#include "letters.h"
 #include "distmath.h"
 #include "binomtest.h"
 
@@ -260,8 +261,23 @@ static cx parse(char const *s, int f, bool *ok)
 }
 static bool value_of(char const *s, double *v, int f, char const *what)
 {
-    if(!ev_value(s, v) || !isfinite(*v)) return fail("Syntax ERROR", what, f);
+    int r = lt_value(s, v);             /* (a letter: refused, or its stored value, which the form shows: letters.h) */
+    if(r == LT_LETTER) return fail(LT_TITLE, LT_WHY, f);
+    if(r != LT_OK || !isfinite(*v)) return fail("Syntax ERROR", what, f);
     return true;
+}
+
+/* a field worked with as a number by a part that uses the CAS: exact as typed, or a letter as value_of() takes it */
+static cx parse_num(char const *s, int f, bool *ok)
+{
+    if(!*ok) return 0;
+    cx e = parse(s, f, ok);
+    double v;
+    if(!*ok || !cas_has_letter(e)) return e;
+    if(!value_of(s, &v, f, "A number")) { *ok = false; return 0; }
+    char t[40];
+    ev_num_text(v, 15, '-', t, sizeof t);           /* (as if it had been typed) */
+    return parse(t, f, ok);
 }
 
 //--- Pure ----------------------------------------------------------------------------------
@@ -372,7 +388,7 @@ static bool t_tangent(A)
     part++;
     if(!cas_ready()) return false;
     bool ok = true;
-    cx F = parse(a[0], 0, &ok), D = parse(d, 0, &ok), X0 = parse(a[1], 1, &ok);
+    cx F = parse(a[0], 0, &ok), D = parse(d, 0, &ok), X0 = parse_num(a[1], 1, &ok);
     if(!ok) return false;
     cx m = cas_simplify(cas_subst(D, S_X, X0)), y = cas_simplify(cas_subst(F, S_X, X0));
     double mv = cas_eval(m, NULL), yv = cas_eval(y, NULL);
@@ -903,7 +919,7 @@ static bool t_binom(A)
     if(a[2][0]) {
         if(!cas_ready()) return false;
         bool ok = true;
-        cx E = parse(ex, 0, &ok), X0 = parse(a[2], 2, &ok), B = parse(a[0], 0, &ok);
+        cx E = parse(ex, 0, &ok), X0 = parse_num(a[2], 2, &ok), B = parse(a[0], 0, &ok);
         if(!ok) return false;
         double xv = cas_eval(X0, NULL);
         if(!isnan(lim) && !(fabs(xv) <= lim)) return fail("Math ERROR", "Not valid at this x: no estimate", 2);
@@ -920,7 +936,7 @@ static bool t_binom(A)
     if(!a[3][0]) return true;
     if(!cas_ready()) return false;
     bool ok = true;
-    cx Lo = parse(a[3], 3, &ok), Hi = parse(a[4], 4, &ok);
+    cx Lo = parse_num(a[3], 3, &ok), Hi = parse_num(a[4], 4, &ok);
     if(!ok) return false;
     double lo = cas_eval(Lo, NULL), hi = cas_eval(Hi, NULL);
     if(!isfinite(lo) || !isfinite(hi)) return fail("Syntax ERROR", "A number", isfinite(lo) ? 4 : 3);
@@ -1033,6 +1049,7 @@ static bool t_vect(A)
     bool okb = part_cmd("BC and its length |BC|", c, "|BC|=", NULL, 0, 9);
     vmag_names = NULL;
     if(!okb) return false;
+    for(int i = 1; i < 12; i++) if(ev_letters(a[i])) return true;     /* (letters.h: the lengths carry a letter, the triangle's kind can't) */
     double v[3][3] = { { 0 } };
     for(int k = 0; k < 3; k++)
         for(int i = 0; i < (three ? 3 : 2); i++)
@@ -2301,7 +2318,7 @@ static bool t_de(A, uint8_t const *ch)
     next_part();
     cx Cc = c_sym(S_C);
     if(a[2][0]) {
-        cx X0 = parse(a[2], 2, &ok), Y0 = parse(a[3], 3, &ok);
+        cx X0 = parse_num(a[2], 2, &ok), Y0 = parse_num(a[3], 3, &ok);
         if(!ok) { map_dep = NULL; return false; }
         cx h0 = cas_simplify(cas_subst(H, 24, Y0)), g0 = cas_simplify(cas_subst(G, S_X, X0));
         Cc = cas_simplify(c_sub(h0, g0));
@@ -2829,7 +2846,7 @@ static bool t_varacc(A, uint8_t const *ch)
         if(!have) break;                            /* (no start s either: s needs v's c) */
     }
     if(a[8][0]) {
-        cx T1 = parse(a[8], 8, &ok);
+        cx T1 = parse_num(a[8], 8, &ok);
         if(!ok) return false;
         double tv = cas_eval(T1, NULL);
         head("At the time given");
@@ -3463,9 +3480,9 @@ static bool t_seq(A, uint8_t const *ch)
     enum { PS = 15, QS = 16 };
     bool ok = true;
     if(!cas_ready()) return false;
-    cx pg = a[1][0] ? parse(a[1], 1, &ok) : 0, qg = a[2][0] ? parse(a[2], 2, &ok) : 0, u[5] = { 0 };
+    cx pg = a[1][0] ? parse_num(a[1], 1, &ok) : 0, qg = a[2][0] ? parse_num(a[2], 2, &ok) : 0, u[5] = { 0 };
     int first = 0, last = 0, nk = 0;
-    for(int k = 1; k <= 4; k++) if(a[2 + k][0]) { u[k] = parse(a[2 + k], 2 + k, &ok); if(!first) first = k; last = k; nk++; }
+    for(int k = 1; k <= 4; k++) if(a[2 + k][0]) { u[k] = parse_num(a[2 + k], 2 + k, &ok); if(!first) first = k; last = k; nk++; }
     if(!ok) return false;
     int nu = !pg + !qg;
     if(!first) return fail("Missing Value", "Fill in u" S1 "=", 3);

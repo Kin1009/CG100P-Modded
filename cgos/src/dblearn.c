@@ -10,6 +10,7 @@
    - The exact values table (0, 30, 45, 60, 90).
    The look is Database's own (dbconst.c): the title in blue, 24 px rows with chevrons. */
 #include "os.h"
+#include "letters.h"
 #include "osfont.h"
 #include "theme.h"
 #include "math2d.h"
@@ -499,7 +500,10 @@ static bool circle_run(void)
         if(k == K_TOOLS && tools(false, circle_draw) == 2 && table_run()) return true;
         if(k == K_0 || k == K_DOT || k == K_MINUS || (k >= K_1 && k <= K_3) || (k >= K_4 && k <= K_6) || (k >= K_7 && k <= K_9)) {
             double v;
-            if(gt_ask_number(in_rad ? TH " (rad):" : TH " (" DEG "):", &v, k, circle_draw)) {
+            lt_ask = true;                  /* (letters.h) */
+            bool got = gt_ask_number(in_rad ? TH " (rad):" : TH " (" DEG "):", &v, k, circle_draw);
+            lt_ask = false;
+            if(got) {
                 if(in_rad) v = v * 180 / M_PI;
                 if(fabs(v - round(v)) < 1e-9) v = round(v);
                 deg = fmod(fmod(v, 360) + 360, 360);
