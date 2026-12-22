@@ -114,6 +114,12 @@ enum {
        0 Casio's own (an older file: what the calculator has now); and Casio's two values as CG100+ left them.
        Not rows. Appended */
     SI_OFFTIME, SI_DIMTIME, SI_CASIOTIMES,
+    /* V200COUNTRY: System > Country: 0 United Kingdom (an older file: nothing moves for its owner), 1 as the OS,
+       2 + n: country n, on an OS whose own cannot be read (country.c). Not a row. Appended */
+    SI_REGION,
+    /* V200COUNTRY: 1: Language or Country was changed here and the OS has not saved it yet: the next off is its own,
+       with its message (os_save_due). Not a row. Appended */
+    SI_OSSAVE,
     SI_COUNT
 };
 
@@ -177,6 +183,7 @@ uint8_t const *settings_items(int app, int *n);
    os_status calls it */
 void settings_status_art(bopti_image_t const *img);
 
+void os_save_due(void);             /* V200COUNTRY: settings.c */
 void calc_save_settings(void);     /* V101FIX: marks the change; settings_flush() writes it */
 void settings_files_later(void);   /* V101FIX: and CUSTART.BIN / CUHOOKS.BIN (Start in CG100+, Power-off Effect) */
 void settings_files_check(void);

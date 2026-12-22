@@ -117,6 +117,8 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
     [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
     [SI_LANG]       = { "Language", NULL, T_VALUE },             /* V200LANG: not a row (lang.c) */
+    [SI_REGION]    = { "Country", NULL, T_VALUE },              /* V200COUNTRY: not a row (country.c) */
+    [SI_OSSAVE]     = { "Saved by the OS", NULL, T_VALUE },
     [SI_OFFTIME]    = { "Auto Power Off", NULL, T_VALUE },         /* V200BOOT: not rows (powertime.c) */
     [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
@@ -265,6 +267,15 @@ void settings_files_later(void)
 
 /* V200SNAP: only the files, only if they differ: at the start */
 void settings_files_check(void) { files_dirty = true; }
+
+/* V200COUNTRY: the OS writes its language and country (all of its Main Memory) to flash only while its off message
+   shows (02.20 0x803080A4, called by PowerOff(1)'s 0x8030753E alone). CG100+'s offs are PowerOff(0): a language or
+   country chosen here was lost with the RAM (a battery change). So the first off after a change is Casio's own */
+void os_save_due(void)
+{
+    set_v[SI_OSSAVE] = 1;
+    settings_files_later();
+}
 
 bool settings_unsaved(void)
 {
@@ -769,7 +780,7 @@ static srow_t const sys_rows[] = {
     { "Import Sub Name", "CSV Format", "csv", W_SYS, SP_CSV, 2 },
     { "Capture Format", "System", "screenshot screen capture bitmap bmp", W_SYS, SP_CAPTURE, 0 },
     { "Language", "System", "english", W_SYS, SP_LANGUAGE, 0 },
-    { "Country", "System", "uk region", W_SYS, SP_COUNTRY, 0 },
+    { "Country", "System", "uk us usa portugal region", W_SYS, SP_COUNTRY, 0 },
     { "User Name", "System", "name owner organization", W_SYS, SP_USER, 0 },
     { "Reset", "System", "factory default defaults clear restore", W_SYS, SP_RESET, 0 },
     /* CG100+'s own, on Casio's pages (sysapp.c) and in Calculate's Settings (l_calc) */

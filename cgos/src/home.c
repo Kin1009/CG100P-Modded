@@ -31,6 +31,7 @@
 #include "elog.h"
 #include "memory.h"
 #include "homesearch.h"   /* V110SEARCH */
+#include "country.h"      /* V200COUNTRY */
 #include <stdlib.h>
 #include <string.h>
 
@@ -56,12 +57,30 @@ static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected */
 #define SOLVE_AT 1
 #define SOLVE_CELL (-1)
 static int solve_n(void) { return os_extras && set_v[SI_HOMEQ] == 1 ? 1 : 0; }   /* V102: only when chosen (Off by default) */
+/* V200COUNTRY: the app at each place (apps.c's numbers, the United Kingdom's order), as OS 02.20 orders HOME in
+   each country; Portugal's is International's. A place keeps its key and its badge, whatever app is there */
+static uint8_t const orders[2][APP_COUNT] = {
+    { 0, 3, 2, 10, 4, 9, 7, 8, 6, 1, 5, 12, 13, 14, 15, 11, 16, 20, 17, 18, 19 },     /* International, Portugal */
+    { 0, 4, 3, 1, 6, 9, 2, 5, 13, 7, 10, 15, 14, 8, 16, 12, 11, 18, 17, 19, 20 },     /* United States */
+};
+static int place_app(int p) { return country_cur == CTRY_UK ? p : orders[country_cur == CTRY_US][p]; }
+static int app_place(int a)
+{
+    int p = 0;
+    while(p < APP_COUNT - 1 && place_app(p) != a) p++;
+    return p;
+}
 static int cell_item(int c)
 {
     if(solve_n() && c == SOLVE_AT) return SOLVE_CELL;
-    return solve_n() && c > SOLVE_AT ? c - 1 : c;   /* (>= APP_COUNT: an add-in) */
+    if(solve_n() && c > SOLVE_AT) c--;
+    return c < APP_COUNT ? place_app(c) : c;        /* (>= APP_COUNT: an add-in) */
 }
-static int app_cell(int a) { return solve_n() && a >= SOLVE_AT ? a + 1 : a; }
+static int app_cell(int a)
+{
+    int p = app_place(a);
+    return solve_n() && p >= SOLVE_AT ? p + 1 : p;
+}
 #define CELLS (APP_COUNT + nadd + solve_n())
 #define TOTAL_ROWS ((CELLS + COLS - 1) / COLS)
 #define MAX_SCROLL (TOTAL_ROWS - ROWS)
@@ -102,10 +121,7 @@ static void draw_addin(int k, int x, int y, bool selected)
     os_text_raw(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, selected ? OS_WHITE : OS_BLACK, t);
 }
 
-/* HOME order with Country = United Kingdom (System > Country), the setting
-   Sayer chose. Other countries order the apps differently (International,
-   United States): the order comes from this setting, not the hardware. */
-/* Badge keys: 1-9 then A-L (the letters printed above these keys). */
+/* Badge keys: 1-9 then A-L (the letters printed above these keys), by place. */
 static int const badge_keys[APP_COUNT] = {
     K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9,
     K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE, K_EXP,
@@ -145,17 +161,52 @@ static void keep_visible(void)
 
 /* The app icons in 8-bit palette images (an image holds at most 256
    colours): unselected cells 0-7, 8-15 and 16-21, and the selected row. */
-static void draw_cell(int i, int x, int y, bool selected)
+static void cell_part(int i, int x, int y, bool selected, int dx, int dy, int w, int h)
 {
-    if(selected) {
-        dsubimage(x, y, &img_home_sel, CELL_W * i, 0, CELL_W, CELL_H, DIMAGE_NONE);
-        lit_tile(x, y);
-        return;
-    }
+    if(selected) { dsubimage(x + dx, y + dy, &img_home_sel, CELL_W * i + dx, dy, w, h, DIMAGE_NONE); return; }
     bopti_image_t const *img = i < 8 ? &img_home_u0 : i < 16 ? &img_home_u1 : &img_home_u2;
     if(i >= 16) assets_unpack_rest();        /* V110CONIC: the last cells on HOME's first frame */
     int first = i < 8 ? 0 : i < 16 ? 8 : 16;
-    dsubimage(x, y, img, CELL_W * (i - first), 0, CELL_W, CELL_H, DIMAGE_NONE);
+    dsubimage(x + dx, y + dy, img, CELL_W * (i - first) + dx, dy, w, h, DIMAGE_NONE);
+}
+static void draw_cell(int i, int x, int y, bool selected)
+{
+    cell_part(i, x, y, selected, 0, 0, CELL_W, CELL_H);
+    /* V200COUNTRY: the pictures have the United Kingdom's badges: the character of the app's place here (measured:
+       nothing else of a cell differs), from the cell that has it */
+    int p = app_place(i);
+    if(p != i) cell_part(p, x, y, selected, 74, 9, 7, 9);
+    if(selected) lit_tile(x, y);
+}
+
+/* V200COUNTRY: the country's badge in the status bar: "UK" is in its picture; the others' letters in the same box,
+   none for International */
+static void draw_country_badge(void)
+{
+    if(country_cur == CTRY_UK) return;
+    if(country_cur == CTRY_INT) drect(FR_X + 39, FR_Y + 2, FR_X + 73, FR_Y + 19, OS_BLACK);
+    else {
+        /* (letters of its own, in none of the fonts) */
+        static uint32_t const letters[2][12] = {
+            { 0xfc1fe, 0xfe1fe, 0xc7030, 0xc3030, 0xc7030, 0xfe030, 0xfc030, 0xc0030, 0xc0030, 0xc0030, 0xc0030, 0xc0030 },   /* PT */
+            { 0xc30fc, 0xc31fe, 0xc3186, 0xc3180, 0xc31c0, 0xc30f8, 0xc307c, 0xc300e, 0xc3006, 0xc3186, 0xff1fe, 0x3c0fc },   /* US */
+        };
+        drect(FR_X + 41, FR_Y + 4, FR_X + 71, FR_Y + 17, OS_BLACK);
+        for(int r = 0; r < 12; r++)
+            for(int i = 0; i < 20; i++)
+                if(letters[country_cur == CTRY_US][r] >> (19 - i) & 1) dpixel(FR_X + 47 + i, FR_Y + 5 + r, OS_WHITE);
+    }
+}
+
+/* V200COUNTRY: another country since HOME was last on the screen: Calculate is lit again, as on the OS */
+static void country_check(void)
+{
+    static uint8_t shown = 0xff;
+    if(shown != 0xff && shown != country_cur) {
+        sel = scroll = 0;
+        os_last_app = -1;       /* (and System opens at its first row again: measured) */
+    }
+    shown = country_cur;
 }
 
 static void draw_screen(void)
@@ -163,6 +214,7 @@ static void draw_screen(void)
     os_clear();
     /* the title stays in the middle; the battery and "UK" stay left */
     os_status(&img_statusbar_home);
+    draw_country_badge();
     if(os_full_screen)
         dsubimage(FR_X + at_mid_x(130), FR_Y, &img_statusbar_home, 130, 0, 124, 23, DIMAGE_NONE);
 
@@ -254,6 +306,7 @@ static int home_pick(void)
        a whole 92 x 64 picture), not the screen */
     int was = -1, was_scroll = -1;
     key_wait_release();
+    country_check();
     keep_visible();
     hs_files_forget();          /* V110SEARCH: after an app, the search reads My files again */
     while(1) {
@@ -321,21 +374,23 @@ static int home_pick(void)
             if(catalog_home_exit >= HOME_ADDIN_PICK && catalog_home_exit - HOME_ADDIN_PICK < nadd)
                 return HOME_ADDIN + add_index[catalog_home_exit - HOME_ADDIN_PICK];
             if(search_lit >= 0) { sel = app_cell(search_lit); keep_visible(); search_lit = -1; }     /* (as after the app) */
+            country_check();
             was = -1;
             continue;
         }
         bool asked = false;
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
+                int a = place_app(i);
                 /* V110PYTHON: (measured) the question comes over HOME as it was, Python still lit */
-                if(i != PYTHON_APP && !python_leave(draw_screen)) { asked = true; break; }
+                if(a != PYTHON_APP && !python_leave(draw_screen)) { asked = true; break; }
                 int s0 = scroll;
                 was = sel;
-                sel = app_cell(i);
+                sel = app_cell(a);
                 keep_visible();
                 if(scroll == s0 && !OS_SLOW) cells(was);     /* PERF2: the two cells, as a move */
                 else draw();
-                return i;
+                return a;
             }
         if(asked) { was = -1; continue; }
 

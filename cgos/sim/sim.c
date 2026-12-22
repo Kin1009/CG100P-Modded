@@ -66,6 +66,7 @@ void sim_lang_miss(char const *s)
 #include "cas.h"
 #include "vars.h"
 #include "settings.h"
+#include "country.h"
 #include "theme.h"
 #include "onboard.h"
 
@@ -1535,6 +1536,13 @@ int main(int argc, char **argv)
     calc_load_settings();
     if(getenv("SIM_LANG")) set_v[SI_LANG] = 1;
     lang_start(settings_fresh);
+    /* V200COUNTRY: SIM_COUNTRY=int|pt|uk|us: the OS's country, CG100+'s too; SIM_OSCOUNTRY=: only the OS's. Without them
+       it is the United Kingdom, as every suite was recorded; SIM_OSCOUNTRY=none: an OS that is not known */
+    { extern int sim_os_country;
+      char const *sc = getenv("SIM_COUNTRY") ? getenv("SIM_COUNTRY") : getenv("SIM_OSCOUNTRY");
+      if(sc) sim_os_country = !strcmp(sc, "int") ? 0 : !strcmp(sc, "pt") ? 7 : !strcmp(sc, "us") ? 4 : !strcmp(sc, "uk") ? 2 : atoi(sc) ? atoi(sc) : -1;
+      if(getenv("SIM_COUNTRY")) set_v[SI_REGION] = 1;
+      country_start(settings_fresh); }
     { void rawpack_init(void); rawpack_init(); }
     textlog = getenv("SIM_TEXTLOG") != NULL;
     pauselog = getenv("SIM_PAUSELOG") != NULL;

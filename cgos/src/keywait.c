@@ -300,7 +300,7 @@ bool os_power_off_message(void) { return !power_off_quiet; }
 /* BOOT3: System > Display Settings > Power-off Effect (with the extras): 1 CG100+, 0 Off,
    2 Casio (V1PWR) */
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] == 1; }
-static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }
+static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }   /* V200COUNTRY */
 
 /* V200SNAP: when the keys that asked for an off went down, and what ran then (tlog.h) */
 static uint32_t shift_took, ac_at;
@@ -404,6 +404,10 @@ static void power_off(bool autooff)
     undim_count();              /* (the off is not dimmed time) */
     vars_resume = os_cur_app;
     pt_settled();               /* V200BOOT: the OS keeps its two times in flash as it powers off */
+    if(set_v[SI_OSSAVE] && !own && !off_quiet) {    /* V200COUNTRY: the OS saves its own in this off (os_save_due) */
+        set_v[SI_OSSAVE] = 0;
+        settings_files_later();
+    }
     save_start(true);           /* the open app's state, the files that changed, the settings, the error log */
     while(save_piece())
         if(own && on_pressed()) { save_let_go(); stay_on(true); batlog_on(); return; }

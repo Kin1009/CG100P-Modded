@@ -523,7 +523,7 @@ check('src: sysapp.c: a new Power-off Effect is kept, CG100P.CFG and CUHOOKS.BIN
     r'set_v\[SI_OFFANIM\] = pfx_values\[p\];\s*settings_files_later\(\);', sysc) is not None
     and re.search(r'bool settings_flush_step\(void\)\s*\{.*?cfg_write\(\).*?oshook_begin\(\);', open('../src/settings.c').read(), re.S) is not None)
 check('src: keywait.c: Casio (or the extras off) is the OS\'s off with its message',
-      'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }' in kw
+      'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }' in kw
       and 'power_off_quiet = own || off_quiet;' in kw)
 check('src: oshook.c: the file only when the image\'s table says so (CUHK, layout 1, this OS version, a power-off slot)',
       '(uint8_t const *)0x80B01000' in oh and '"CUHK"' in oh and 't[17 + 16 * i] == 1' in oh and 'if(!oshook_present()) return;' in oh)
