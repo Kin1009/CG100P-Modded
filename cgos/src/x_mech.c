@@ -939,7 +939,6 @@ static bool pj_all(A, bool found)
         next_part();
     }
     bool level = c_is(pj_h, 0);
-    if(!nums && !level) return true;
     if(nums && uy * uy + 2 * g * h < 0) return fail("Math ERROR", "It never comes down that far", 5);
     /* time in the air, range */
     head("Lands: how long, how far");
@@ -952,7 +951,8 @@ static bool pj_all(A, bool found)
         lb0(&b, "t = \x01" "2"); b.last = 'd'; pj_up(&b); ls(&b, "\x02"); lcx(&b, shown(pj_g)); ls(&b, "\x03"); le(&b);
     }
     else {
-        T = c_flt((uy + sqrt(uy * uy + 2 * g * h)) / g);
+        T = nums ? c_flt((uy + sqrt(uy * uy + 2 * g * h)) / g)
+                 : simp(c_div(c_add(pj_uy(), c_pow(simp(c_add(c_mul(pj_uy(), pj_uy()), c_mul(two, c_mul(pj_g, pj_h)))), c_rat(1, 2))), pj_g));
         line("(the root more than 0)", false);
     }
     out("t=", T, "s");
@@ -1828,6 +1828,7 @@ static int st_unknown(cx e, int *u)     /* how many unknowns (blanks and letters
     for(int s = 0; s < S_COUNT; s++) if((s <= S_X || s >= S_F0) && !c_free_of(e, s)) { if(n < 6) u[n] = s; n++; }
     return n;
 }
+static bool st_found(cx v) { for(int i = 0; i < 9; i++) if(!c_free_of(v, S_F0 + i)) return false; return true; }
 static void st_put(cx *eq, int ne, int s, cx v)
 {
     for(int i = 0; i < ne; i++) if(eq[i]) eq[i] = simp(cas_subst(eq[i], s, v));
@@ -1925,13 +1926,17 @@ bool em_stages(A)
         }
         /* write one unknown in terms of the rest: one the equation is straight in */
         bool did = false;
-        for(int i = 0; i < n && i < 6 && !did; i++) {
+        for(int i = (n < 6 ? n : 6) - 1; i >= 0 && !did; i--) {         /* (the blanks before the question's letters) */
             cx r = linear_root(eq[at], u[i]);
             if(cas_error) { cas_error = 0; continue; }
             if(!r || nl >= 6) continue;
             int left = 0;
             for(int j = 0; j < ne; j++) if(eq[j] && j != at) left++;
-            if(!left) break;
+            if(!left) {                                 /* the last one: a blank in terms of the question's letters */
+                bool blank = u[i] >= S_F0;
+                for(int j = 0; j < n && j < 6; j++) if(j != i && u[j] >= S_F0) blank = false;
+                if(!blank) break;
+            }
             eq[at] = 0;
             for(int j = 0; j < nl; j++) later[j].v = simp(cas_subst(later[j].v, u[i], r));
             later[nl].s = u[i];
@@ -1947,7 +1952,8 @@ bool em_stages(A)
     }
     cas_error = 0;
     next_part();
-    /* the answers: each stage, then the totals */
+    /* the answers: each stage, then the totals (in the question's letters if it must be) */
+
     cx cum = c_int(0), tcum = c_int(0);
     bool all = true;
     for(int k = 0; k < ns; k++) {
@@ -1956,19 +1962,19 @@ bool em_stages(A)
         snprintf(h, sizeof h, "Stage %d", k + 1);
         head(h);
         np_used = false;
-        if(isnum(t)) out("Time=", t, "s"); else all = false;
-        if(isnum(v1)) out("End speed=", v1, "m/s"); else all = false;
+        if(st_found(t)) out("Time=", t, "s"); else all = false;
+        if(st_found(v1)) out("End speed=", v1, "m/s"); else all = false;
         if(isnum(v0) && isnum(v1) && isnum(t) && val(t) > 0) {
             ac = simp(c_div(c_sub(v1, v0), t));
             if(!c_is(ac, 0)) W("a = \x01\x06" "0" MINUS "\x06" "1\x02\x06" "2\x03", dec(v1), dec(v0), dec(t));
         }
-        if(isnum(ac)) { out("a=", ac, MS2); if(val(ac) < 0) { char n[40], s[80]; fmt_acc(-val(ac), n, sizeof n); snprintf(s, sizeof s, "(a deceleration of %s " MS2 ")", n); line(s, false); answer_text(s); } }
+        if(st_found(ac)) { out("a=", ac, MS2); if(isnum(ac) && val(ac) < 0) { char n[40], s[80]; fmt_acc(-val(ac), n, sizeof n); snprintf(s, sizeof s, "(a deceleration of %s " MS2 ")", n); line(s, false); answer_text(s); } }
         cx d = simp(c_mul(half, c_mul(c_add(v0, v1), t)));
-        if(isnum(d)) {
+        if(st_found(d)) {
             out("Distance=", d, "m");
             cum = simp(c_add(cum, d));
             tcum = simp(c_add(tcum, t));
-            if(k && all) {
+            if(k && all && isnum(tcum)) {
                 char s[60], n[40];
                 num(val(tcum), 6, n, sizeof n);
                 snprintf(s, sizeof s, "Distance in the first %s s=", n);
@@ -1979,6 +1985,7 @@ bool em_stages(A)
         next_part();
     }
     if(!all) {
+        for(int i = 0; i < ne; i++) if(eq[i]) { lb0(&b, ""); lcx(&b, shown(eq[i])); ls(&b, "=0"); le(&b); lanswer(&b, ""); }
         line("(not enough given to find the rest)", false);
         if(part == 'b' + ns && !ne) return fail("Missing Value", "Not enough given to find it", -1);
         answer_text("(not enough given to find the rest)");

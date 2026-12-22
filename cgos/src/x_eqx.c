@@ -692,16 +692,6 @@ static form_t const sforms[XS_N] = {
         { "Find:", F_CHOICE, D_NONE, 0, "Find: \x10 at most, < fewer than,\n\x12 at least, > more than", "P(X\x10x)|P(X<x)|P(X\x12x)|P(X>x)" },
         { "x=", F_WHOLE, D_NONE, 0, "x: the whole number asked (the\ncorrection of 0.5 is done here)", NULL },
         ACCROW } },
-    [XS_LADDER] = { "Ladder: Rod on Rough Ground", "Ladder", 9, (field_t const[]){
-        { "Held by:", F_CHOICE, D_NONE, 0, "Held by: what stops it falling;\nA is its foot, on the ground", "Smooth wall|String or peg at 90" DEG },
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle with the\nground, as the question has it", THETA " in degrees|sin " THETA "|cos " THETA "|tan " THETA },
-        { "Its value=", F_NUM, D_NONE, 0, NULL, NULL },
-        { "Rod length=", F_NUM, D_NONE, 0, "Rod length: 2 for 2a (every\nlength in the same unit)", NULL },
-        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: where the string or\npeg is (empty: at the top)", "(empty: at the top)" },
-        { "Load=", F_NUM, D_NONE, 1, "Load on the rod: 2 for 2M (in N\nif the rod's weight is)", "(empty: none)" },
-        { "Load from A=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight, in N (empty:\nanswers in Mg)", "(empty: Mg)" },
-        ACCROW } },
 #include "x_eqx_stats.h"
 };
 /* Edexcel's mechanics and vectors (x_mech.c): its papers leave letters in, ask for reasons and use other set-ups than
@@ -822,7 +812,7 @@ static int more_rows(int t, field_t const **m)      /* how many rows type t gets
     if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return -1;
     return t == XS_COND ? (int)(sizeof more_cond / sizeof *more_cond) : t == XS_BTEST ? 0 : 1;
 }
-static form_t const *sform(int t)      /* type t's form, with the exam board */
+static form_t const *sform(int t)      /* type t's form, with the exam board (the ladder and the types after it: Edexcel's only) */
 {
     static field_t ef[4][MAXF];         /* (one for each type: a form in use stays while another is asked about) */
     static form_t eform[4];
@@ -1807,6 +1797,9 @@ static void stored_note(void)
 /* the forms that work with a letter in a number field: their own reason stands when they can't */
 static bool carries_letters(void)
 {
+    /* (Edexcel's mechanics, x_mech.c: m, mu, U, 2a stay letters) */
+    if(which == X_SOLVE && board()->edx && (solve_t == XS_SLOPE || solve_t == XS_PROJ || solve_t == XS_FMA || solve_t == XS_LADDER
+        || solve_t == XS_STAGES || solve_t == XS_VLINE)) return true;
     if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || solve_t == XS_VECT
         || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE;
     return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP
@@ -4318,7 +4311,7 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
-char const *xq_solve_name(int t) { return t >= 0 && t < XS_N ? sform(t)->menu : ""; }
+char const *xq_solve_name(int t) { return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;
