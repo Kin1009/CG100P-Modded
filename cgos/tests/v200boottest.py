@@ -165,7 +165,7 @@ def ends(out):
 def main():
     miss = [p for p in E.missing() + [IMG, IMG1, MPM, MPM1, OLDG, G3A] if not os.path.exists(p)]
     if miss:
-        print('v200boottest: skipped, no ' + ', '.join(miss)); print('v200boottest: 0/0 passed'); return 0
+        print('v200boottest: skipped, no ' + ', '.join(miss)); print('v200boottest: passed 0 of 0'); return 0
     build()
     new = to_image(E.FLASH, IMG, IMG1, WORK + '/new.flash')
     old5 = ['OK', 'wait=300'] * 5 + ['wait=500']                # 1.0.3's tour: a page shorter, no Full Screen row
@@ -296,7 +296,7 @@ def main():
             # (1.0.3 itself puts its HOME up with the SHIFT badge, then without: the same frame as on the old image)
             own = [x[2] for x in segs(P['old', b, c][i]) if x[1] and x[0] >= 30] if c == 'old' and way == 'short' else []
             if a == 'new': check(n + ': no white, no Casio screen first', f and (f[1] == e[1] or f[1] in own), seen(segs(o)))
-    print('v200boottest: %d/%d passed' % (passed, total))
+    print('v200boottest: passed %d of %d' % (passed, total))
     return passed != total
 
 

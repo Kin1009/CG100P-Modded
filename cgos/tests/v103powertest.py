@@ -418,7 +418,10 @@ check('emu: cold start, Start On: Casio\'s HOME on the panel at most 10 ms (%s),
 ab = after_black([f for f in c if f[0] >= (tb or 0)])
 check('emu: ... then CG100+\'s HOME, nothing between (%s)' % [kind(f[3]) for f in (ab or [])],
       ab is not None and len(ab) == 1 and ab[0][2] == h)
-check('emu: ... CG100+\'s HOME at %s ms (main before V103POWER: 2545)' % t, t is not None and t <= 2420)
+# V200BOOT: CG100+'s own part, from the loader's black, is what is limited (271 ms; 280 with the 5 ms steps). Before it
+# the OS opens the storage, 2139-2154 ms by CGOS.g3a's length alone (main's own file with 1388 bytes added: 15 ms later)
+check('emu: ... CG100+\'s HOME at %s ms, %s after the black (main before V103POWER: 2545)' % (t, t and tb and t - tb),
+      t is not None and tb is not None and t - tb <= 280 and t <= 2440)
 t, _ = settle(segs(R['cold-off'])[0] if segs(R['cold-off']) else [])
 TIMES['cold-off'] = t
 check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2140)

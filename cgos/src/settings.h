@@ -107,6 +107,9 @@ enum {
     /* V110EDEXCEL: Calculate's SETTINGS > Exam Board (board.h: 0 AQA, the default; 1 Edexcel), asked in the welcome
        tour: Database > Formulae, Solve a Question's answers. + on only. Appended: older files load as AQA */
     SI_BOARD,
+    /* V200LANG: System > Language: 0 English (an older file: nothing changes for its owner), 1 as the OS, 2 + n:
+       language n, on an OS whose own cannot be read (lang.c). Not a row. Appended */
+    SI_LANG,
     /* V200BOOT: System > Power Properties > Auto Power Off, Backlight with the extras (powertime.c): the choice + 1,
        0 Casio's own (an older file: what the calculator has now); and Casio's two values as CG100+ left them.
        Not rows. Appended */
@@ -120,6 +123,7 @@ enum {
 #define SD_NORM1 20
 #define SD_NORM2 21
 
+extern bool settings_fresh;     /* V200LANG: no CG100P.CFG: a new CG100+ */
 /* Every value, indexed by SI_*. Grid Space is set_gridspace (hundredths). */
 extern uint8_t set_v[SI_COUNT];
 extern int32_t set_gridspace;

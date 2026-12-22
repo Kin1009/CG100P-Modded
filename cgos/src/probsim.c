@@ -877,8 +877,8 @@ static void draw_table(void)
         char h[8];
         if(wide || (each && c < ncol - 1)) { snprintf(h, sizeof h, "%d", c + 1); cells(xm - 6, 33, 1, OS_BLACK, h); }
         else if(run_act == A_COIN) bits(xm - 5, 36, g_circ, 10, 10, OS_BLACK);
-        else put(x0 + 7, 33, OSF_MENU, OS_BLACK, run_act == A_DICE ? "Sum" : run_act == A_SPIN ? "Sect" :
-                 run_act == A_MARBLE ? "Type" : "Card");
+        else put(x0 + 7, 33, OSF_MENU, OS_BLACK, run_act == A_DICE ? LANG_ID(3728, "Sum") : run_act == A_SPIN ? "Sect" :
+                 run_act == A_MARBLE ? LANG_ID(3732, "Type") : "Card");
         for(int x = x0; x <= x1; x++) px(x, 51, OS_BLACK);
     }
     /* (none yet, while a run draws: the brackets of one row, measured) */
@@ -1293,9 +1293,16 @@ static bool ask_clear(void (*behind)(void))
     while(1) {
         popup_under(behind, &first);
         popup_ask_framed = true;           /* (measured: the whole frame) */
-        popup_ask_draw("Simulation data is cleared\nContinue?", it, 2, sel);
+        char const *t = lang_after("Simulation data is cleared.", 0);
+        if(t) {                 /* V200LANG: the OS's three lines, a full stop in them */
+            char const *t2 = lang_after("Simulation data is cleared.", 1), *t3 = lang_after("Simulation data is cleared.", 2);
+            char all[160];
+            snprintf(all, sizeof all, LANG_RAW("") "%s\n" LANG_RAW("") "%s\n" LANG_RAW("") "%s", t, t2, t3);
+            popup_ask_draw(all, it, 2, sel);
+        }
+        else popup_ask_draw("Simulation data is cleared\nContinue?", it, 2, sel);
         popup_ask_framed = false;
-        os_text(OS_X + 43 + os_text_width(OSF_MENU, l1) + CLEAR_DOT_DX, OS_Y + popup_ask_title_y + 4, OSF_MENU,
+        if(!t) os_text(OS_X + 43 + os_text_width(OSF_MENU, l1) + CLEAR_DOT_DX, OS_Y + popup_ask_title_y + 4, OSF_MENU,
                 OS_BLACK, ".");
         dupdate();
         int k = key_wait();
@@ -1502,7 +1509,12 @@ static void draw_bias(void)
     if(bi_row > bi_top + 4) bi_top = bi_row - 4;
     blank();
     status(NULL);
-    put(0, 24, OSF_MATH, BLUE, act == A_MARBLE ? "Marbles" : act == A_SPIN ? "Section Weight Prob" : "Side    Weight Prob");
+    if(act != A_MARBLE) {       /* V200LANG: a column each */
+        put(0, 24, OSF_MATH, BLUE, act == A_SPIN ? "Section" : "Side");
+        put(144, 24, OSF_MATH, BLUE, LANG_ID(3663, "Weight"));
+        put(270, 24, OSF_MATH, BLUE, LANG_ID(3664, "Prob"));
+    }
+    else put(0, 24, OSF_MATH, BLUE, "Marbles");
     uint32_t tot = bias_total();
     char t[24], v[24];
     for(int slot = 0; slot < 5 && bi_top + slot < n; slot++) {

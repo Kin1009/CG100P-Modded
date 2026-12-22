@@ -107,6 +107,16 @@ void conic_mask_shadow(int m, int dx, int dy)
     }
 }
 
+/* V200LANG: the words of a two-tab bar over the picture's */
+static void tab_words(int lit, char const *a, char const *b)
+{
+    int y = at_bottom(193);
+    bar(32, y + 2, 170, y + 19, lit ? OS_BLACK : OS_WHITE);
+    bar(212, y + 2, 340, y + 19, lit ? OS_WHITE : OS_BLACK);
+    os_text(FR_X + 108 - os_text_width(OSF_MENU, a) / 2, FR_Y + y + 2, OSF_MENU, lit ? OS_WHITE : OS_BLACK, a);
+    os_text(FR_X + 274 - os_text_width(OSF_MENU, b) / 2, FR_Y + y + 2, OSF_MENU, lit ? OS_BLACK : OS_WHITE, b);
+}
+
 static void cell(int n, int x, int y)
 {
     if(!art || n >= CA_NCELLS) return;
@@ -133,24 +143,26 @@ void conic_tabs(int lit)
         for(int x = OS_SPLIT; x < OS_SPLIT + FR_W - 384; x++) r[x] = r[OS_SPLIT - 1];
         if(y == FR_H - 1) for(int x = 0; x < FR_W; x++) if(r[x] == OS_WHITE && r[x - DWIDTH] == OS_BLACK) r[x] = OS_BLACK;     /* (the last row, as os_strip) */
     }
+    static char const *const name[4][2] = { { "Type", "Equation" }, { "Equation", "Setup" }, { "Setup", "Graph" }, { "Setup", "Graph" } };
+    if(lang_cur) tab_words(lit == 3, name[lit & 3][0], name[lit & 3][1]);
 }
 
 /* V110DYNA: a two-tab bar in the same shapes (0: the first tab, no arrow at its left), other names on it */
 void conic_tabs2(int lit, char const *a, char const *b)
 {
-    int y = at_bottom(193);
     conic_tabs(lit);
-    if(!a) return;
-    bar(32, y + 2, 170, y + 19, OS_WHITE);
-    bar(212, y + 2, 340, y + 19, OS_BLACK);
-    os_text(FR_X + 108 - os_text_width(OSF_MENU, a) / 2, FR_Y + y + 2, OSF_MENU, OS_BLACK, a);
-    os_text(FR_X + 274 - os_text_width(OSF_MENU, b) / 2, FR_Y + y + 2, OSF_MENU, OS_WHITE, b);
+    if(a) tab_words(0, a, b);
 }
 
 /* a button of the OS's (measured: Execute, Confirm): w wide, 23 rows, lit black */
 void conic_pill(int x, int y, int w, char const *t, bool lit)
 {
     static uint8_t const in[12] = { 8, 6, 4, 3, 2, 2, 1, 1, 0, 0, 0, 0 };
+    if(lang_cur) {          /* V200LANG: as wide as its word; a button at the right ends where it did */
+        int more = os_text_width(OSF_MENU, t) + 20 - w;
+        if(x > 100) x -= more;
+        w += more;
+    }
     for(int r = 0; r < 23; r++) {
         int k = r < 12 ? r : 22 - r, a = x + in[k], z = x + w - 1 - in[k], n = k > 0 && k < 5 ? 2 : 1;
         for(int i = a; i <= z; i++) px(i, y + r, lit || !k || i < a + n || i > z - n ? OS_BLACK : OS_WHITE);
@@ -287,7 +299,8 @@ static void draw_setup(void)
         if(hm != 255 && i != s_edit) conic_mask(hm, at_right(241) - 241, y, fg);
         if(lit) conic_mask(CM_PENCIL, at_right(362) - 362, y - 72, OS_WHITE);
     }
-    conic_mask(r == n && s_edit < 0 ? CM_EXE1 : CM_EXE0, at_right(290) - 290, ROW_Y(n) - conic_masks[CM_EXE0].y, OS_BLACK);
+    if(lang_cur) conic_pill(at_right(290), ROW_Y(n), 89, "Execute", r == n && s_edit < 0);
+    else conic_mask(r == n && s_edit < 0 ? CM_EXE1 : CM_EXE0, at_right(290) - 290, ROW_Y(n) - conic_masks[CM_EXE0].y, OS_BLACK);
     conic_tabs(2);
 }
 
@@ -419,7 +432,7 @@ static char const *const colour_labels[7] = { "\x03" "0Black", "\x03" "1Blue", "
 
 static void setup_tools_loop(void)
 {
-    static popitem_t const it[2] = { { "View Window", NULL, 0 }, { "Line Color", NULL, POP_CHEVRON } };
+    static popitem_t const it[2] = { { LANG_ID(1592, "View Window"), NULL, 0 }, { "Line Color", NULL, POP_CHEVRON } };
     int sel = 0;
     while(!conic_go_home) {
         tools_colour_row = 1;

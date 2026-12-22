@@ -171,6 +171,17 @@ void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge 
 /* V101GEOM2: unpack a packed picture kept until it is first drawn (tools/mkpacked.py ONE); the sim's are there */
 int assets_unpack_img(bopti_image_t const *img);
 int assets_unpack_rest(void);       /* V110CONIC: the apps' pictures, after HOME's first frame */
+/* V200LANG: a picture with words in it is drawn, then its words in the language chosen (lang.c) */
+#include "lang.h"
+static inline void os_picture(int x, int y, bopti_image_t const *img, int left, int top, int w, int h, int flags)
+{
+    dsubimage(x, y, img, left, top, w, h, flags);
+    if(lang_cur) lang_picture(x, y, img, left, top, w, h);
+}
+#undef dsubimage
+#undef dimage
+#define dsubimage os_picture
+#define dimage(x, y, img) os_picture(x, y, img, 0, 0, (img)->width, (img)->height, DIMAGE_NONE)
 #define OS_SPLIT 360        /* tab bars: the ->| arrow moves right */
 
 #include "cost.h"
@@ -224,7 +235,8 @@ int popup_menu(char const *title, char const *const *items, int n, void (*behind
    scrolls past 5 items. sel = item selected at first. */
 enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP_TOGGLE_OFF = 16,
        POP_VALUE = 32,         /* an editable value: underlined; badges grey on it */
-       POP_PILL = 64 };        /* a button row: popup_art draws it, no bar */
+       POP_PILL = 64,          /* a button row: popup_art draws it, no bar */
+       POP_RAW = 128 };        /* V200LANG: the user's own name or text: never translated */
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
 /* V110DAILY: a screen of values offered to SHIFT 0's Clipboard (calc.c) */
 void clip_offer_rows(int n, int sel, bool (*row)(int i, popitem_t *it, struct expr *out));
