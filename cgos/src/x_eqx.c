@@ -26,6 +26,7 @@
 #include "equation.h"
 #include "eqapp.h"
 #include "settings.h"
+#include "board.h"
 #include "x_eqx.h"
 #include "x_solve.h"
 #include "vars.h"
@@ -647,6 +648,23 @@ static form_t const sforms[XS_N] = {
         { "Resistance m" S1 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Resistance m" S2 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
+        ACCROW } },
+    /* V110EDEXCEL: Edexcel's own (xs_shown) */
+    [XS_NAPPROX] = { "Normal Approximation", "Normal Approximation", 5, (field_t const[]){
+        { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p), taken as Normal", NULL },
+        { "p=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Find:", F_CHOICE, D_NONE, 0, "Find: \x10 at most, < fewer than,\n\x12 at least, > more than", "P(X\x10x)|P(X<x)|P(X\x12x)|P(X>x)" },
+        { "x=", F_WHOLE, D_NONE, 0, "x: the whole number asked (the\ncorrection of 0.5 is done here)", NULL },
+        ACCROW } },
+    [XS_LADDER] = { "Ladder: Rod on Rough Ground", "Ladder", 9, (field_t const[]){
+        { "Held by:", F_CHOICE, D_NONE, 0, "Held by: what stops it falling;\nA is its foot, on the ground", "Smooth wall|String or peg at 90" DEG },
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle with the\nground, as the question has it", THETA " in degrees|sin " THETA "|cos " THETA "|tan " THETA },
+        { "Its value=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Rod length=", F_NUM, D_NONE, 0, "Rod length: 2 for 2a (every\nlength in the same unit)", NULL },
+        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: where the string or\npeg is (empty: at the top)", "(empty: at the top)" },
+        { "Load=", F_NUM, D_NONE, 1, "Load on the rod: 2 for 2M (in N\nif the rod's weight is)", "(empty: none)" },
+        { "Load from A=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight, in N (empty:\nanswers in Mg)", "(empty: Mg)" },
         ACCROW } },
 };
 static int solve_t;                     /* V1SOLVE: the question type on X_SOLVE */
@@ -4085,6 +4103,9 @@ bool xq_solve_form(int t)
         memset(ch[X_SOLVE], 0, sizeof ch[X_SOLVE]);
         memset(carried, 0, sizeof carried);
         solve_t = t;
+        /* V110EDEXCEL: that board's papers want inexact Statistics and Mechanics answers to 3 s.f. */
+        for(int k = 0; board()->edx && t >= XS_BTEST && k < sforms[t].nf; k++)
+            if(!strcmp(sforms[t].f[k].name, "Accuracy:")) ch[X_SOLVE][k] = 1;
         /* V1SOLVE2: a part that is another type: what the last solution gave, in the fields that are the same
            thing (shown in blue until changed) */
         for(int k = 0; carry_live && k < sforms[t].nf; k++) {

@@ -11,6 +11,7 @@
 #include "catalog.h"
 #include "help.h"
 #include "onboard.h"
+#include "board.h"
 #include "eval.h"
 #include <stdlib.h>
 #include <string.h>
@@ -119,7 +120,7 @@ static char const *const help_page[] = {
     "Type a letter in a field to get a formula instead of a number.",
     "Mechanics > Free Body: forces on a slope or a pulley, with the diagram and the Working.",
     "#Database",       /* V110LEARN */
-    "Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet, a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out.",
+    "@BD",              /* V110EDEXCEL: the exam board's line (board.c) */
     "#Statistics and Distribution",
     "A test's result ends with H0, H1 and the conclusion in words.",
     "Distribution > Normal > TOOLS: find x, P, mu or sigma.",
@@ -162,6 +163,7 @@ static void build(void)
                 body("Function tab, header, Setup > Type > Equation: type any equation in x and Y, like x^2+Y^2=9 or cos(x)=sin(x), and it is drawn. TOOLS > Solve gives its exact solutions.");
             continue;
         }
+        if(!strcmp(s, "@BD")) s = board()->help;
         if(!strcmp(s, "@CMD")) {
             char sig[80], line[160];
             char const *name;

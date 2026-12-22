@@ -7,6 +7,7 @@
 #include "os.h"
 #include "eval.h"
 #include "settings.h"
+#include "board.h"
 #include "numfmt.h"
 #include "osfont.h"
 #include "badges.h"
@@ -111,6 +112,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_HOMEQ]      = { "Question on HOME", NULL, T_TOG },         /* V102 */
     [SI_GRAPHCOL]   = { "Colour-blind Safe", NULL, T_TOG },   /* V110FILES */
     [SI_LARGETEXT]  = { "Large Text", NULL, T_TOG },               /* V110FILES */
+    [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -119,7 +121,7 @@ static sdef_t const defs[SI_COUNT] = {
    answers are written and what is typed; giac Digits last, only in the Advanced tube of a giac build */
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
     SI_X10, SI_OPTNUM, SI_FMTKEY,
-    SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_GIACDIGITS };
+    SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_BOARD, SI_GIACDIGITS };
 #define CALC_CASIO 9
 static int calc_n(void) { return os_extras ? (int)sizeof l_calc - !adv_digits_shown() : CALC_CASIO; }
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
@@ -735,6 +737,7 @@ static srow_t const sys_rows[] = {
       "zoom magnify accessibility", W_CG, SP_DISPLAY, SI_LARGETEXT },
     { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
       "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
+    { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
