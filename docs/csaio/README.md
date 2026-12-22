@@ -67,3 +67,11 @@ Start in CG100+ and Question on HOME. When a password is set, choosing Start in 
   (`lib/power.c`). The cause: the OS notes the cable for its own key loop, which an add-in never runs.
 - After an off inside one of Casio's apps, `ON` comes back to CG100+ when Start in CG100+ is on (`cgos/hook/offhook.c`).
 - In Exam Mode the hook does not restart the OS, because a restart would lose what was typed.
+
+## Checked
+
+- **In the PC simulator only.** This merged version has not run on a real calculator.
+- With the + off, 459 key sequences were compared with `main`. 447 end on the same screen. The other 12 are the message on
+  the Exam Mode page.
+- The numbers for each suite, the sizes and what is not known yet are in
+  [REPORT-csaio.md](../reports/REPORT-csaio.md).

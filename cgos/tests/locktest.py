@@ -368,7 +368,7 @@ def main():
         with tempfile.TemporaryDirectory() as base:
             screens(base)
     core()
-    print('locktest: %d of %d passed' % (passed, total))
+    print('locktest: passed %d of %d' % (passed, total))
     sys.exit(passed != total)
 
 

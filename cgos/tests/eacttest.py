@@ -358,5 +358,5 @@ pick = [t for t in tests if not sys.argv[1:] or t.__name__[2:] in sys.argv[1:]]
 with ThreadPoolExecutor(4) as ex:
     for f in [ex.submit(t) for t in pick]:
         f.result()
-print('eacttest: %d ok, %d failed' % (ok, bad))
+print('eacttest: passed %d of %d' % (ok, ok + bad))
 sys.exit(bad > 0)

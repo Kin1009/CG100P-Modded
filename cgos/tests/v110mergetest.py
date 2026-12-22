@@ -153,9 +153,9 @@ def last(log):
     t = [re.sub(r'^(TEXT|MATH) -?\d+ -?\d+ ?', '', l) for l in log[i:].split('\n') if l.startswith(('TEXT', 'MATH'))]
     return [x for x in t if x]
 def has(lines, s): return any(s in l for l in lines)
-# (HOME's two rows named by CG100+, 3D Graph and Periodic Table, are the only text drawn with it)
+# (HOME's cell named by CG100+, Periodic Table, is the only text drawn with it)
 HOMET = last(run('EXE HOME'))
-check('HOME: 3D Graph and Periodic Table are its text', ''.join(HOMET) == '3D GraphPeriodic Table', HOMET)
+check('HOME: Periodic Table is its text', ''.join(HOMET) == 'Periodic Table', HOMET)
 S = 'CATALOG ' + word('nor')
 t = last(run(S + ' HOME'))
 check('HOME in HOME\'s search list goes HOME (it did nothing on v110search; v110daily\'s forced HOME redrew the list 40 times)',

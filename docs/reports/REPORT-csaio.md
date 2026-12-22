@@ -8,7 +8,7 @@
 - **System** drawn again: a list with pictures, and each row's value beside it.
 - **Simultaneous > Any** (2 to 6 letters, any kind of equation) and **whole numbers up to 2700 digits**.
 - **Femboy Dark**, a picture for every Question type, and `TOOLS` and `SETTINGS` while typing.
-- **Everything on `main` up to @BASE@ is kept**: 3D Graph, the six languages, Python, Recent, undo, the power times. A few
+- **Everything on `main` up to 4110368c is kept**: 3D Graph, the six languages, Python, Recent, undo, the power times. A few
   screens look different or sit somewhere else. The table below lists each one.
 - **This merged version has not run on a real calculator.** Everything here was checked in the PC simulator.
 
@@ -60,18 +60,40 @@ Both built on the same Mac with the same toolchain.
 | | bytes |
 |---|---|
 | `CGOS.g3a`, `main` at 78667e84 | 2,344,940 |
-| `CGOS.g3a`, here | @CGOS@ |
-| `EACT.g3a`, new | @EACT@ |
+| `CGOS.g3a`, here | 2,435,028 |
+| `EACT.g3a`, new | 1,885,504 |
 | the limit | 3,145,728 |
 
 `CGOS.g3a` builds with no warning that `main` doesn't have, and with four fewer.
 
 ## What was tested
 
-**With the + off**: 459 key sequences through every app and System, here and on `main` at 46271d65. 447 end on the same
+**With the + off**: 459 key sequences through every app and System, here and on `main`. 447 end on the same
 screen, pixel for pixel. The other 12 are the same page: opening Exam Mode, where the message has other words.
 
-@SUITES@
+**The suites**, run on a Mac with an OS 02.20 image, all 166 of them:
+
+| | suites |
+|---|---|
+| passed in full | 108 |
+| passed in part | 33 |
+| could not start | 25 |
+
+- **Passed in part**: the checks that fail also fail on `main`, on the same Mac. They need the emulator, Casio's stock
+  images, giac or Linux, which this Mac doesn't have. `cqtest` is 396 of 398 on both.
+- **Could not start**: almost all need the private frames of the real OS (`ref/scrape`): simtest, stattest, gttest2,
+  eqtest, calctest, disttest, settingstest, catalogtest, numineqtest, recurtest, mattest, ez1test and others. **Please run
+  these.** They are the best check that Casio's own screens didn't change.
+- `v200langtest` ran 27 of its 9797 checks: the others need private frames too.
+
+New suites: `eacttest` 331, `anytest` 84 (answers checked with SymPy or bisection), `bigtest` 11213, `linktest` 52,
+`locktest` 147, `cntrytest` 12, `theme3test` 144. All pass.
+
+**`baseline.txt` goes down for nine suites**, against its rule. Each passes in full; it has fewer checks because the screen
+it looked at is gone or drawn differently: v110polishtest 1334 to 1325, v103themetest 123 to 118, v101indextest 549 to 545,
+v110filestest 42 to 39, v1dbtest 269 to 267, v110merge2test 56 to 54, and femboytest, opt1test and v110learntest by one.
+It goes up for six. Many suites were changed to go through our menus, and frames of changed screens were recorded again after
+looking at them next to the old ones.
 
 ## Not tested, or known gaps
 
