@@ -369,10 +369,22 @@ static void header(void)
     os_text(FR_X + 117 - os_text_width(OSF_SMALL, t) / 2, FR_Y + 69, OSF_SMALL, OS_WHITE, t);
 }
 
+/* the table, its zoom and the series are pictures with a black background: in their own colours in
+   every theme (mapped, the cells' small text on greys and oranges was hard to read) */
+static void own_colours(void)
+{
+    theme_sel_drop();
+    theme_raw_rect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + FR_H - 1);
+    /* Full Screen: the pictures are 216 rows; the rows under them take their black (they were the page's white) */
+    if(FR_H > OS_H) drect(FR_X, FR_Y + OS_H, FR_X + FR_W - 1, FR_Y + FR_H - 1, OS_BLACK);
+}
+
 static void draw_table(void)
 {
     status();
+    own_colours();
     db_blit(DBI_PTBASE, 0, 23, 0, -1);
+    db_extend_right(DBI_PTBASE, 0, 23, 0, 193);
     if(series >= 0) db_blit(DBI_SER0 + series, ser_x[series], ser_y[series], 0, -1);
     header();
     int r, c;
@@ -386,8 +398,9 @@ static void draw_table(void)
 static void draw_zoom(void)
 {
     status();
-    drect(FR_X, FR_Y + 23, FR_X + 383, FR_Y + 23, OS_WHITE);
-    drect(FR_X, FR_Y + 24, FR_X + 383, FR_Y + 191, OS_BLACK);
+    own_colours();
+    drect(FR_X, FR_Y + 23, FR_X + at_right(383), FR_Y + 23, OS_WHITE);
+    drect(FR_X, FR_Y + 24, FR_X + at_right(383), FR_Y + at_bottom(191), OS_BLACK);
     db_blit_rect(DBI_ZOOM, 0, 24, 0, 0, 48, 24);
     for(int c = 0; c < 7; c++) db_blit_rect(DBI_ZOOM, 48 + 48 * c, 24, 48 + 48 * (zleft - 1 + c), 0, 48, 24);
     for(int r = 0; r < 6; r++) {
@@ -396,6 +409,7 @@ static void draw_zoom(void)
             db_blit_rect(DBI_ZOOM, 48 + 48 * c, 48 + 24 * r, 48 + 48 * (zleft - 1 + c), 24 + 24 * (ztop - 1 + r), 48, 24);
     }
     db_blit(DBI_ZBAR, 0, 192, 0, -1);
+    db_extend_right(DBI_ZBAR, 0, 192, 0, 24);
     int r, c;
     pos_of(cur, &r, &c);
     ring(48 + 48 * (c - zleft), 48 + 24 * (r - ztop), 48, 24);
@@ -421,8 +435,11 @@ static int lanscr;                  /* 1: Lanthanoids, 2: Actinoids */
 static void draw_lan(void)
 {
     status();
+    own_colours();
     db_blit(lanscr == 2 ? DBI_ACT : DBI_LAN, 0, 23, 0, -1);
     db_blit(DBI_ZBAR, 0, 192, 0, -1);
+    db_extend_right(lanscr == 2 ? DBI_ACT : DBI_LAN, 0, 23, 0, 169);
+    db_extend_right(DBI_ZBAR, 0, 192, 0, 24);
     int i = cur - (lanscr == 2 ? 89 : 57);
     ring(72 + 48 * (i % 5), 85 + 24 * (i / 5), 48, 24);
     black_page();

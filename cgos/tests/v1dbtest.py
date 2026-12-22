@@ -148,7 +148,7 @@ def content(d):
     return c
 
 
-MY = ['SQRT', 'DOWN', 'DOWN', 'OK']             # HOME > Database > My files
+MY = ['SQRT', 'DOWN', 'OK']             # HOME > Database > My files
 
 OWN_CASES = {
     'my_list': MY,
@@ -173,7 +173,7 @@ OWN_CASES = {
     'my_delete_ask': MY + ['TOOLS', '2'],
     'my_deleted': MY + ['TOOLS', '2', 'OK'],
     'my_menu_plus': ['SQRT'],
-    'my_menu_plus_lit': ['SQRT', 'DOWN', 'DOWN'],
+    'my_menu_plus_lit': ['SQRT', 'DOWN'],
     'my_back': MY + ['BACK'],
 }
 

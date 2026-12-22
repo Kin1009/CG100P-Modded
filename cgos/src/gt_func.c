@@ -346,6 +346,9 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         bopti_image_t const *bi = (editing < 0 && fsel == rows) ? &img_gt_buttons_draw
             : (editing < 0 && fsel == rows + 1) ? &img_gt_buttons_table : &img_gt_buttons;
         dimage(FR_X + at_right(240), FR_Y + by, bi);
+        int lit = editing < 0 && fsel >= rows ? fsel - rows : -1;      /* 0 Draw Graph, 1 Display Table */
+        if(lit >= 0) theme_sel_pill(FR_X + at_right(240), FR_Y + by + 24 * lit, FR_X + FR_W - 1,
+                                    FR_Y + (by + 24 * lit + 23 < bot ? by + 24 * lit + 23 : bot));
     }
     if(fbar) {
         int h = bot - 49, at = (scroll + 23) / 24, y0 = 48 + at * h / all, y1 = 47 + (at + view) * h / all;
@@ -355,7 +358,9 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     if(gt_dyna) dyna_status();
     else os_status(&img_status_list);
     keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP (measured) */
-    os_strip(23, (editing < 0 && fsel == -1) ? &img_gt_header_sel : &img_gt_header, OS_SPLIT);
+    bool hs = editing < 0 && fsel == -1;
+    os_strip(23, hs ? &img_gt_header_sel : &img_gt_header, OS_SPLIT);
+    if(hs) theme_sel_pill(FR_X, FR_Y + 24, FR_X + FR_W - 1, FR_Y + 47);     /* (its black ends short of the edge) */
     if(type_index()) {
         /* V1APPS3: the header names the type new rows get (measured: menu font at x 61, row 27;
            the picture is "Type: y="): its colours are read from the picture */
@@ -650,6 +655,7 @@ static void close_brackets(expr_t *e)
 /* first: the key that starts the row afresh, or -1. K_VARIABLE: the menu
    opens over the list, and a pick starts the row with that name (measured);
    nothing picked, nothing happens. */
+static bool tools_next;             /* APPFIX: TOOLS ended the typing (+ on): the screen's TOOLS next */
 static void edit_row(int i, int first)
 {
     char picked[48] = "";
@@ -706,6 +712,8 @@ static void edit_row(int i, int first)
             gt_draw_functions(&c, i);
             dupdate();
             int k = key_wait();
+            tools_next = k == K_TOOLS && os_extras;     /* APPFIX: TOOLS while typing: as EXE, then TOOLS */
+            if(tools_next) k = K_EXE;
             if(k == K_EXE || k == K_OK) break;
             if(k == K_AC) { m2_clear(*ep); c.e = *ep; c.pos = 0; continue; }
             if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
@@ -716,6 +724,13 @@ static void edit_row(int i, int first)
                 row_editing = i;
                 if(k == K_CATALOG) catalog(&c, behind_row);
                 else variables(&c, behind_row);
+                continue;
+            }
+            /* APPFIX: with the + on, SETTINGS opens over the row being typed (Casio's ignores it) */
+            if(k == K_SETTINGS && os_extras) {
+                row_cursor = &c;
+                row_editing = i;
+                gt_setup_menu(behind_row);
                 continue;
             }
             keypad_type(&c, k);
@@ -1006,7 +1021,10 @@ static bool lin_entry(int tpl, double *v, int colour)
                 for(int b = 0; b < 15; b++)
                     if((lin_pencil[r] >> (31 - b)) & 1) gint_vram[DWIDTH * (FR_Y + y + 4 + r) + FR_X + at_right(362) + b] = OS_WHITE;
         }
-        if(sel == 3 && ed < 0) dsubimage(FR_X + at_right(289), FR_Y + 144, &img_dist_execute, 0, 24, 92, 24, DIMAGE_NONE);
+        if(sel == 3 && ed < 0) {
+            dsubimage(FR_X + at_right(289), FR_Y + 144, &img_dist_execute, 0, 24, 92, 24, DIMAGE_NONE);
+            theme_sel_pill(FR_X + at_right(289), FR_Y + 144, FR_X + at_right(289) + 91, FR_Y + 167);
+        }
         else dsubimage(FR_X + at_right(289), FR_Y + 144, &img_eq_execute, 0, 0, 90, 24, DIMAGE_NONE);
         lin_status();
         os_tabs(&img_gt_tabs_func);
@@ -1146,10 +1164,16 @@ os_next_t gt_run(void)
             gt_pan_quick = false;
             if(k < 0) continue;
         }
+<<<<<<< HEAD
         else k = key_wait();
         if(k == K_HOME || (k == K_BACK && os_from_search && gt_tab == 0 && !keypad_mod())) {     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
             gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME;
         }
+=======
+        else k = tools_next ? K_TOOLS : key_wait();
+        tools_next = false;
+        if(k == K_HOME) { gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }
+>>>>>>> trial-ours
         /* GT5 (CG100+): SHIFT SETTINGS swaps Degree and Radian on every tab: the
            status bar at once, the graph redrawn (a Trig window becomes the new
            unit's), the table worked out again. (SHIFT on a row starts typing

@@ -61,15 +61,16 @@ extern uint8_t const *m2_os;      /* simulator: the OS image, file offset = addr
 
 /* OS 02.00 (model 875; Critor's Graph Math+, 6 Dec: big text was garbage).
    Checked byte for byte against os-2.00-cu-875.bin: the font block
-   0x8049b184-0x804be000 (math cells, math2d's small cells, the proportional
-   fonts) is 472056 bytes lower, the string block 0x801a1e00-0x801a6000
-   (catalog.c, dist.c) 366584 lower. Any other version: as 02.20. */
+   0x8049b184-0x804be27c (math cells, math2d's small cells, the proportional
+   fonts; the narrow one's index ends there, its a-z past 0x804be000)
+   is 472056 bytes lower, the string block 0x801a1e00-0x801a6000 (catalog.c,
+   dist.c) 366584 lower. Any other version: as 02.20. */
 static int rom_ver = -1;          /* 0: 02.20 addresses, 1: 02.00 */
 uint32_t os_rom(uint32_t a)
 {
     if(rom_ver < 0) rom_ver = !memcmp(OS_AT(0x80020020u), "02.00.0000", 10);
     if(!rom_ver) return a;
-    if(a >= 0x8049b184u && a < 0x804be000u) return a - 472056u;
+    if(a >= 0x8049b184u && a < 0x804be27cu) return a - 472056u;
     if(a >= 0x801a1e00u && a < 0x801a6000u) return a - 366584u;
     return a;
 }

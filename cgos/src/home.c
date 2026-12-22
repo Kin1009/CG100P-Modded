@@ -13,16 +13,19 @@
    - the view scrolls by the least needed to keep the selection visible;
    - page up selects the first visible app, or if already there the page
      before; page down the same with the last visible app;
-   - an app's badge key (1-9, A-L) opens it directly (+ on: 0 opens Solve a Question, V101FIX).
-   CG100+ adds Calculate's search on CATALOG (+ on; calc_search, calc.c).
-   CG100+ adds the other add-ins in storage as cells after E-CON5, the way
+   - an app's badge key (1-9, A-L) opens it directly (+ on: M opens Solve a Question, V101FIX).
+   CATALOG does nothing here, as on the OS (its search was taken off HOME: Kin, 22 Dec; Catalog > All has it).
+   CG100+ adds the other add-ins in storage as cells after Question, the way
    Casio's HOME shows add-ins on models that have them: the add-in's own
-   icon (its top 44 rows), its name below in the narrow font. Opening one
-   hands it to the loader (exit code 0x40 + its place in the loader's list), which starts
-   it and comes back to CG100+ when it ends. */
+   icon (its top 44 rows), its name below in the narrow font; the first 13
+   also open with ALPHA and a letter, N-Z. Opening one hands it to the loader
+   (exit code 0x40 + its place in the loader's list), which starts it and
+   comes back to CG100+ when it ends. */
 #include "os.h"
 #include "theme.h"
+#include "logos.h"
 #include "osfont.h"
+#include "settings.h"
 #include "website.h"
 #include "settings.h"     /* V102: SI_HOMEQ */
 #include "apps.h"
@@ -34,36 +37,95 @@
 #include <string.h>
 
 extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_statusbar_home, img_home_solve;
+int keypad_mod(void);   /* SHIFT/ALPHA status: K_7 + ALPHA types M */
+enum { MOD_NONE, MOD_SHIFT, MOD_ALPHA, MOD_ALOCK, MOD_ALOCK_SHIFT };
 #include "x_eqx.h"
+#include "usblink.h"
+#include "gt.h"         /* keypad_type */
+void keypad_mod_clear(void);
 
 
 #define COLS 4
 #define ROWS 3
 #define CELL_W 92
 #define CELL_H 64
-#define MAX_ADDINS 8
-#define ICON_PX (92 * 64)
+#define MAX_ADDINS 24
+#define ICON_ROWS 44                      /* of the icon's 64: the name is drawn below */
 static int nadd;                          /* add-in cells after the apps */
 static int add_index[MAX_ADDINS];         /* place in the loader's add-in list */
+static file_entry_t add_file[MAX_ADDINS];
 static char add_name[MAX_ADDINS][17];
-static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected */
+static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected; NULL: none (a plain tile) */
 
 
-/* V101FIX (Sayer, 18 Dec 16:35: "Solve a Question is too hidden"): + on, its own cell right after
-   Calculate, where a student with a question starts (badge 0, the one key no app has; every app keeps
-   its badge). With + off HOME is Casio's, cell for cell. A cell is an app, SOLVE_CELL, or an add-in. */
-#define SOLVE_AT 1
+/* V101FIX (Sayer, 18 Dec 16:35: "Solve a Question is too hidden"): + on, its own cell after the last app,
+   where a student with a question starts (badge M = K_7 + ALPHA; every app keeps its badge). With + off
+   HOME is Casio's, cell for cell. A cell is an app, SOLVE_CELL, or an add-in. */
+#define SOLVE_AT APP_COUNT   /* last app cell, before any add-ins */
 #define SOLVE_CELL (-1)
+<<<<<<< HEAD
 static int solve_n(void) { return os_extras && set_v[SI_HOMEQ] == 1 ? 1 : 0; }   /* V102: only when chosen (Off by default) */
+=======
+static int solve_n(void) { return os_extras ? 1 : 0; }
+/* USB1: + on, the Link cell after Question (badge N = K_8 + ALPHA): link.c, USB as a screen */
+#define LINK_AT (APP_COUNT + 1)
+#define LINK_CELL (-2)
+static int link_n(void) { return os_extras ? 1 : 0; }
+/* + on: eActivity after Link (badge O = K_9 + ALPHA). EACT2: it is an add-in of its own (EACT.g3a, built
+   from ../eactivity), opened as the other add-ins are but from this cell: 35 KB less in CG100+ */
+#define EACT_AT (APP_COUNT + 2)
+#define EACT_CELL (-3)
+static int eact_n(void) { return os_extras ? 1 : 0; }
+bool cudb_run(void);     /* My Files, a row of eActivity's list: opened from here without EACT.g3a */
+static int eact_index = -1;               /* EACT.g3a's place in the loader's list, -1: not in storage */
+/* HOME has no input line, so it passes SHIFT and ALPHA on itself (+ on); home_alpha: the key just
+   read came after ALPHA (or in A-LOCK) */
+static bool home_alpha;
+/* K_7 + ALPHA (or A-LOCK) types M: the Question badge */
+static bool solve_key(int k) { return k == K_7 && solve_n() && home_alpha; }
+static void mod_off(void)
+{
+    keypad_mod_clear();
+    cursor_t c = { 0 };
+    if(keypad_mod() != MOD_NONE) keypad_type(&c, K_ALPHA);      /* A-LOCK: ALPHA ends it */
+}
+static int home_app_at(int pos);
+static int home_pos_of(int app);
+>>>>>>> trial-ours
 static int cell_item(int c)
 {
     if(solve_n() && c == SOLVE_AT) return SOLVE_CELL;
-    return solve_n() && c > SOLVE_AT ? c - 1 : c;   /* (>= APP_COUNT: an add-in) */
+    if(link_n() && c == LINK_AT) return LINK_CELL;
+    if(eact_n() && c == EACT_AT) return EACT_CELL;
+    int a = solve_n() && c > SOLVE_AT ? c - solve_n() - link_n() - eact_n() : c;
+    return a < APP_COUNT ? home_app_at(a) : a;   /* (>= APP_COUNT: an add-in) */
 }
-static int app_cell(int a) { return solve_n() && a >= SOLVE_AT ? a + 1 : a; }
-#define CELLS (APP_COUNT + nadd + solve_n())
+static int app_cell(int a)
+{
+    int p = home_pos_of(a);
+    return solve_n() && p >= SOLVE_AT ? p + 1 : p;
+}
+static int add_n(void) { return os_extras ? nadd : 0; }
+#define CELLS (APP_COUNT + add_n() + solve_n() + link_n() + eact_n())
+#define ADD_AT (APP_COUNT + solve_n() + link_n() + eact_n())     /* the first add-in's cell */
 #define TOTAL_ROWS ((CELLS + COLS - 1) / COLS)
 #define MAX_SCROLL (TOTAL_ROWS - ROWS)
+
+/* International HOME arrangement from the supplied Capt 2 sequence. */
+static int const intl_order[APP_COUNT] = {
+    0, 3, 2, 10, 4, 12, 1, 5, 6, 18, 19, 13, 17, 16, 11, 14, 8, 15, 7, 9, 20
+};
+static int home_app_at(int pos)
+{
+    if(set_v[SI_COUNTRY] != 0 || pos < 0 || pos >= APP_COUNT) return pos;
+    return intl_order[pos];
+}
+static int home_pos_of(int app)
+{
+    if(set_v[SI_COUNTRY] != 0) return app;
+    for(int i = 0; i < APP_COUNT; i++) if(intl_order[i] == app) return i;
+    return app;
+}
 
 /* THEME1: the lit tile (rows 5-42 of the cell, x 6-85, its corners rounded
    over 3 rows: measured) takes the theme's selection colours; its name under
@@ -78,26 +140,202 @@ static void lit_tile(int x, int y)
 }
 
 /* V101FIX: the Solve a Question cell, a picture as Casio's cells are (assets/home_solve.png, unselected
-   over selected: the icon and its badge 0 in the apps' colours, the lit tile, the name "Question" in the
+   over selected: the icon in the apps' colours, the lit tile, the name "Question" in the
    narrow font, black on the page; "Solve a Question" is 112 px in it, a cell has 90) */
+/* A cell's shortcut badge as Casio draws it: a 13 x 13 disc at (71, 7), the letter cut out of it. Drawn
+   before lit_tile(), which gives the lit tile its theme colours. */
+static void draw_badge(int x, int y, char c, bool selected)
+{
+    uint16_t disc = selected ? OS_WHITE : OS_BLACK, tile = selected ? OS_BLACK : OS_WHITE;
+    drect(x + 71, y + 7, x + 83, y + 19, tile);
+    for(int r = 0; r < 13; r++) {
+        int e = r < 6 ? r : 12 - r, in = e < 3 ? 3 - e : 0;
+        drect(x + 71 + in, y + 7 + r, x + 83 - in, y + 7 + r, disc);
+    }
+    char b[2] = { c, 0 };
+    os_text(x + 77 - os_text_width(OSF_BOLD, b) / 2, y + 4, OSF_BOLD, tile, b);
+}
+
 static void draw_solve(int x, int y, bool selected)
 {
     dsubimage(x, y, &img_home_solve, 0, selected ? CELL_H : 0, CELL_W, CELL_H, DIMAGE_NONE);
+    draw_badge(x, y, 'M', selected);      /* (the picture itself has another one) */
     if(selected) lit_tile(x, y);
+}
+
+/* The add-ins in storage. The place in the list is what the loader goes by, so the list is read
+   once, at the start, with the loader's own filter and order (file_list), before anything here can
+   delete a file; the files MPM's menu hides are skipped but counted. Name and icons are read where
+   MPM reads them in the g3a header: the name at 0x40 (16 bytes, no NUL needed), the icons, 92 x 64
+   RGB565 big-endian, at 0x1000 (unselected) and 0x4000 (selected). One OS call per add-in. */
+#define G3A_NAME 0x40
+#define G3A_UNS  0x1000
+#define G3A_SEL  0x4000
+#define ICON_PX  (92 * ICON_ROWS)
+#define G3A_READ (G3A_SEL + ICON_PX * 2)
+#define LOADER_MAX 256                    /* the loader's list holds no more */
+
+static bool same_name(char const *a, char const *b)
+{
+    for(; *a && *b; a++, b++) {
+        char x = *a >= 'A' && *a <= 'Z' ? *a + 32 : *a, y = *b >= 'A' && *b <= 'Z' ? *b + 32 : *b;
+        if(x != y) return false;
+    }
+    return *a == *b;
+}
+
+/* one icon, or NULL: no memory, or a picture of one colour (the toolchain's default) */
+static uint16_t *icon_get(uint8_t const *p)
+{
+    bool blank = true;
+    for(int i = 2; i < ICON_PX * 2 && blank; i += 2) blank = p[i] == p[0] && p[i + 1] == p[1];
+    uint16_t *ic = blank ? NULL : malloc(ICON_PX * 2);
+    if(ic) for(int i = 0; i < ICON_PX; i++) ic[i] = (uint16_t)(p[2 * i] << 8 | p[2 * i + 1]);
+    return ic;
+}
+
+void home_addins_load(void)
+{
+    static char const *const hidden[] = { "CGOS.g3a", "system.g3a", "KSharp.g3a" };
+    nadd = 0;
+    eact_index = -1;
+    if(!os_extras) return;
+    file_entry_t *f = malloc(LOADER_MAX * sizeof *f);
+    uint8_t *buf = malloc(G3A_READ);
+    int n = f && buf ? file_list("*.g3a", f, LOADER_MAX) : 0;
+    for(int i = 0; i < n && nadd < MAX_ADDINS; i++) {
+        bool skip = false;
+        for(int h = 0; h < 3; h++) skip |= same_name(f[i].name, hidden[h]);
+        if(same_name(f[i].name, EACT_FILE)) { eact_index = i; continue; }     /* its cell is eActivity's */
+        if(skip || file_read_part(f[i].name, 0, buf, G3A_READ) != G3A_READ) continue;
+        int k = nadd++;
+        add_index[k] = i;
+        add_file[k] = f[i];
+        int len = 0;
+        for(; len < 16 && buf[G3A_NAME + len]; len++) {
+            char c = (char)buf[G3A_NAME + len];
+            add_name[k][len] = c >= 0x20 && c < 0x7f ? c : '?';
+        }
+        add_name[k][len] = 0;
+        if(!len) {                        /* no name inside: the file's, without ".g3a" */
+            strcpy(add_name[k], f[i].name);
+            char *dot = strrchr(add_name[k], '.');
+            if(dot && dot != add_name[k]) *dot = 0;
+        }
+        add_icon[k][0] = icon_get(buf + G3A_UNS);
+        add_icon[k][1] = add_icon[k][0] ? icon_get(buf + G3A_SEL) : NULL;
+    }
+    free(buf);
+    free(f);
+}
+
+/* Its file is as it was at the start. If not (deleted in Memory), the cell goes: the loader would
+   only say that it can't read it. The others keep their place in the loader's list. */
+static bool addin_there(int k)
+{
+    if(file_size(add_file[k].name) == (int)add_file[k].size) return true;
+    free(add_icon[k][0]);
+    free(add_icon[k][1]);
+    nadd--;
+    for(; k < nadd; k++) {
+        add_index[k] = add_index[k + 1];
+        add_file[k] = add_file[k + 1];
+        memcpy(add_name[k], add_name[k + 1], sizeof *add_name);
+        memcpy(add_icon[k], add_icon[k + 1], sizeof *add_icon);
+    }
+    return false;
+}
+
+/* ALPHA + these type P-Z: the badges after Question's M, Link's N and eActivity's O */
+#define ADD_KEYS 11
+static int const add_keys[ADD_KEYS] = {
+    K_4, K_5, K_6, K_MUL, K_DIV, K_1, K_2, K_3, K_PLUS, K_MINUS, K_0,
+};
+static bool link_key(int k) { return k == K_8 && link_n() && home_alpha; }
+static bool eact_key(int k) { return k == K_9 && eact_n() && home_alpha; }
+
+/* USB1: the Link cell, drawn: a plug and its cable in the apps' colours, its name in the narrow font */
+static void draw_link(int x, int y, bool selected)
+{
+    drect(x, y, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);
+    if(selected) {
+        drect(x + 6, y + 8, x + 85, y + 39, OS_BLACK);
+        for(int i = 0; i < 3; i++) {
+            drect(x + 9 - i, y + 5 + i, x + 82 + i, y + 5 + i, OS_BLACK);
+            drect(x + 9 - i, y + 42 - i, x + 82 + i, y + 42 - i, OS_BLACK);
+        }
+    }
+    uint16_t ink = selected ? OS_WHITE : OS_BLACK, col = selected ? 0x7E1F : 0x041F;
+    /* the plug: a body, the metal end with its two windows, the cable curling away */
+    drect(x + 22, y + 17, x + 41, y + 30, col);
+    drect(x + 42, y + 19, x + 57, y + 28, ink);
+    drect(x + 45, y + 21, x + 48, y + 22, selected ? OS_BLACK : OS_WHITE);
+    drect(x + 51, y + 21, x + 54, y + 22, selected ? OS_BLACK : OS_WHITE);
+    drect(x + 12, y + 22, x + 21, y + 25, col);
+    drect(x + 9, y + 12, x + 12, y + 25, col);
+    /* the calculator's end: a socket with an arrow into it */
+    drect(x + 64, y + 14, x + 79, y + 33, ink);
+    drect(x + 66, y + 16, x + 77, y + 31, selected ? OS_BLACK : OS_WHITE);
+    drect(x + 69, y + 19, x + 74, y + 28, col);
+    draw_badge(x, y, 'N', selected);
+    if(selected) lit_tile(x, y);
+    int w = os_text_width(OSF_NARROW, "Link");
+    os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, OS_BLACK, "Link");
+}
+
+/* eActivity's cell (Kin's pick): a page with thick lines of text (logos.h); the name in the narrow font */
+static void draw_eact(int x, int y, bool selected)
+{
+    drect(x, y, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);
+    if(selected) {
+        drect(x + 6, y + 8, x + 85, y + 39, OS_BLACK);
+        for(int i = 0; i < 3; i++) {
+            drect(x + 9 - i, y + 5 + i, x + 82 + i, y + 5 + i, OS_BLACK);
+            drect(x + 9 - i, y + 42 - i, x + 82 + i, y + 42 - i, OS_BLACK);
+        }
+    }
+    logo_draw(LOGO_EACT, x + 34, y + 8, selected);
+    draw_badge(x, y, 'O', selected);
+    if(selected) lit_tile(x, y);
+    int w = os_text_width(OSF_NARROW, "eActivity");
+    os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, OS_BLACK, "eActivity");
 }
 
 static void draw_addin(int k, int x, int y, bool selected)
 {
-    uint16_t const *src = add_icon[k][selected];
-    for(int r = 0; r < 44; r++)
-        memcpy(gint_vram + DWIDTH * (y + r) + x, src + 92 * r, 92 * 2);
-    drect(x, y + 44, x + CELL_W - 1, y + CELL_H - 1, selected ? OS_BLACK : OS_WHITE);
+    uint16_t const *src = add_icon[k][selected] ? add_icon[k][selected] : add_icon[k][0];
+    uint16_t page = selected ? OS_BLACK : OS_WHITE, mark = selected ? OS_WHITE : OS_BLACK;
+    drect(x, y, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);
+    if(src)
+        for(int r = 0; r < ICON_ROWS; r++)
+            memcpy(gint_vram + DWIDTH * (y + r) + x, src + 92 * r, 92 * 2);
+    else {
+        /* no picture: a plain tile with the name's first letter */
+        if(selected) {
+            drect(x + 6, y + 8, x + 85, y + 39, OS_BLACK);
+            for(int i = 0; i < 3; i++) {
+                drect(x + 9 - i, y + 5 + i, x + 82 + i, y + 5 + i, OS_BLACK);
+                drect(x + 9 - i, y + 42 - i, x + 82 + i, y + 42 - i, OS_BLACK);
+            }
+        }
+        char c[2] = { add_name[k][0], 0 };
+        if(c[0] >= 'a' && c[0] <= 'z') c[0] -= 32;
+        drect(x + 31, y + 9, x + 60, y + 38, mark);
+        drect(x + 33, y + 11, x + 58, y + 36, page);
+        os_text(x + 46 - os_text_width(OSF_BOLD, c) / 2, y + 15, OSF_BOLD, mark, c);
+    }
+    if(k < ADD_KEYS) draw_badge(x, y, 'P' + k, selected);
     if(selected) lit_tile(x, y);
     int len = (int)strlen(add_name[k]);
     char t[17];
     memcpy(t, add_name[k], len + 1);
     while(len > 1 && os_text_width(OSF_NARROW, t) > CELL_W - 2) t[--len] = 0;
     int w = os_text_width(OSF_NARROW, t);
+    /* many add-ins have the same picture twice: the lit name shows which one is selected */
+    if(selected) {
+        drect(x, y + ICON_ROWS, x + CELL_W - 1, y + CELL_H - 2, OS_BLACK);
+        theme_sel_rect(x, y + ICON_ROWS, x + CELL_W - 1, y + CELL_H - 2);
+    }
     os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, selected ? OS_WHITE : OS_BLACK, t);
 }
 
@@ -144,17 +382,70 @@ static void keep_visible(void)
 
 /* The app icons in 8-bit palette images (an image holds at most 256
    colours): unselected cells 0-7, 8-15 and 16-21, and the selected row. */
+/* The badge follows the cell's place, not the app (International: 1-9 then A-L in its own order):
+   the pictures carry the United Kingdom badge, so another order draws its own over it. */
+static char badge_of(int pos) { return pos < 9 ? '1' + pos : 'A' + pos - 9; }
+/* + on: Database is the Periodic Table alone (My files went to eActivity), so its cell says so */
+#define APP_DB 11
+static void cell_name(int i, int x, int y)
+{
+    if(i != APP_DB || !os_extras) return;
+    drect(x, y + 44, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);
+    /* at the font's own spacing it is the cell's whole width and runs into its neighbours' names:
+       a pixel less between letters (not at the space) leaves a gap as Casio's names have */
+    static char const name[] = "Chemistry";
+    int adv[sizeof name], w = 0;
+    for(int k = 0; name[k]; k++) {
+        char one[2] = { name[k], 0 };
+        adv[k] = os_text_width(OSF_NARROW, one) - (name[k] == ' ' ? 0 : 1);
+        w += adv[k];
+    }
+    int px = x + (CELL_W - w) / 2;
+    for(int k = 0; name[k]; k++) {
+        char one[2] = { name[k], 0 };
+        os_text(px, y + 45, OSF_NARROW, OS_BLACK, one);
+        px += adv[k];
+    }
+}
+
+static uint16_t grey_pixel(uint16_t p)
+{
+    if(p == OS_BLACK || p == OS_WHITE) return p;
+    int r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31;
+    int y = (r * 30 + g * 59 + b * 11) / 100;
+    return (uint16_t)((y * 31 / 63) << 11 | (y << 5) | (y * 31 / 63));
+}
+
+static void grey_cell(int x, int y)
+{
+    for(int r = 0; r < CELL_H; r++)
+        for(int c = 0; c < CELL_W; c++)
+            gint_vram[DWIDTH * (y + r) + x + c] =
+                grey_pixel(gint_vram[DWIDTH * (y + r) + x + c]);
+}
+
 static void draw_cell(int i, int x, int y, bool selected)
 {
+    int pos = home_pos_of(i);
     if(selected) {
         dsubimage(x, y, &img_home_sel, CELL_W * i, 0, CELL_W, CELL_H, DIMAGE_NONE);
+        if(pos != i) draw_badge(x, y, badge_of(pos), true);
         lit_tile(x, y);
+        cell_name(i, x, y);
+        if(app_unimplemented(i)) grey_cell(x, y);
         return;
     }
     bopti_image_t const *img = i < 8 ? &img_home_u0 : i < 16 ? &img_home_u1 : &img_home_u2;
     if(i >= 16) assets_unpack_rest();        /* V110CONIC: the last cells on HOME's first frame */
     int first = i < 8 ? 0 : i < 16 ? 8 : 16;
     dsubimage(x, y, img, CELL_W * (i - first), 0, CELL_W, CELL_H, DIMAGE_NONE);
+    if(pos != i) draw_badge(x, y, badge_of(pos), false);
+    cell_name(i, x, y);
+    if(app_unimplemented(i)) {
+        grey_cell(x, y);
+        int w = os_text_width(OSF_NARROW, app_names[i]);
+        os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, 0x8410, app_names[i]);
+    }
 }
 
 static void draw_screen(void)
@@ -162,6 +453,10 @@ static void draw_screen(void)
     os_clear();
     /* the title stays in the middle; the battery and "UK" stay left */
     os_status(&img_statusbar_home);
+    /* The stock HOME status image contains the UK region rectangle at x 39..73.
+       International has no country rectangle at all. */
+    if(set_v[SI_COUNTRY] != 2)
+        drect(FR_X + 30, FR_Y, FR_X + 80, FR_Y + 22, OS_BLACK);
     if(os_full_screen)
         dsubimage(FR_X + at_mid_x(130), FR_Y, &img_statusbar_home, 130, 0, 124, 23, DIMAGE_NONE);
 
@@ -173,6 +468,8 @@ static void draw_screen(void)
         int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
         int it = cell_item(i);
         if(it == SOLVE_CELL) { draw_solve(x, y, i == sel); continue; }
+        if(it == LINK_CELL) { draw_link(x, y, i == sel); continue; }
+        if(it == EACT_CELL) { draw_eact(x, y, i == sel); continue; }
         if(it >= APP_COUNT) { draw_addin(it - APP_COUNT, x, y, i == sel); continue; }
         draw_cell(it, x, y, i == sel);
     }
@@ -204,6 +501,8 @@ static void cells(int was)
         int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
         int it = cell_item(i);
         if(it == SOLVE_CELL) draw_solve(x, y, i == sel);
+        else if(it == LINK_CELL) draw_link(x, y, i == sel);
+        else if(it == EACT_CELL) draw_eact(x, y, i == sel);
         else if(it >= APP_COUNT) draw_addin(it - APP_COUNT, x, y, i == sel);
         else draw_cell(it, x, y, i == sel);
     }
@@ -239,9 +538,23 @@ int home_open_app(int a)
 }
 
 /* INP1: the app opened without HOME (a resume after SHIFT+AC): lit when HOME comes back */
-void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app_cell(app); }
+void home_select(int app)
+{
+    if(app >= 0 && app < APP_COUNT) sel = app_cell(app);
+    if((app == OS_AT_EACT || app == OS_IN_EACT) && eact_n()) sel = EACT_AT;
+}
 
-int home_run(void)
+/* EACT2: eActivity: its add-in, for the loader. Not in storage: say so; My Files needs no add-in */
+int home_eact(void)
+{
+    if(eact_index >= 0 && file_size(EACT_FILE) > 0) return HOME_ADDIN + eact_index;
+    static char const *const items[] = { "Open My Files", "Cancel" };
+    if(eact_n() && popup_ask(EACT_FILE " is not in storage", items, 2, draw_screen) == 0) cudb_run();
+    return -1;
+}
+bool home_is_eact(int app) { return eact_index >= 0 && app == HOME_ADDIN + eact_index; }
+
+static int home_loop(void)
 {
     /* speed: while the view does not scroll, a move draws two cells (each is
        a whole 92 x 64 picture), not the screen */
@@ -256,9 +569,66 @@ int home_run(void)
         assets_unpack_rest();       /* V110CONIC: the apps' pictures, while HOME is on the screen (once) */
         int k = key_wait();
 
-        if((k == K_OK || k == K_EXE || (k == K_0 && solve_n())) && cell_item(k == K_0 ? SOLVE_AT : sel) == SOLVE_CELL) {
-            /* V101FIX: Solve a Question opens over HOME, as from HOME's search; BACK comes back here */
-            if(k == K_0) {
+        home_alpha = false;
+        if(os_extras) {
+            if(k == K_SHIFT || k == K_ALPHA) {
+                cursor_t c = { 0 };
+                keypad_type(&c, k);
+                continue;
+            }
+            int m = keypad_mod();
+            home_alpha = m == MOD_ALPHA || m == MOD_ALOCK;
+            keypad_mod_clear();
+        }
+        /* ALPHA and a letter N-Z: an add-in; with none there the key does nothing (not its number's app) */
+        int add = -1;
+        if(home_alpha && k != K_7 && k != K_8 && k != K_9) {
+            for(int i = 0; i < ADD_KEYS; i++) if(k == add_keys[i]) add = i;
+            if(add >= add_n()) continue;
+        }
+        if(add >= 0) {
+            int s0 = scroll;
+            was = sel;
+            sel = ADD_AT + add;
+            keep_visible();
+            if(scroll == s0 && !OS_SLOW) cells(was);
+            else draw();
+            was = sel; was_scroll = scroll;
+            k = K_EXE;
+        }
+
+        if((k == K_OK || k == K_EXE || link_key(k)) && cell_item(link_key(k) ? LINK_AT : sel) == LINK_CELL) {
+            /* USB1: Link opens as an app would; HOME or BACK comes back here */
+            if(link_key(k)) {
+                int s0 = scroll;
+                was = sel;
+                sel = LINK_AT;
+                keep_visible();
+                if(scroll == s0 && !OS_SLOW) cells(was);
+                else draw();
+            }
+            link_run();
+            was = -1;
+            continue;
+        }
+        if((k == K_OK || k == K_EXE || eact_key(k)) && cell_item(eact_key(k) ? EACT_AT : sel) == EACT_CELL) {
+            /* eActivity opens as an app would; HOME or BACK comes back here */
+            if(eact_key(k)) {
+                int s0 = scroll;
+                was = sel;
+                sel = EACT_AT;
+                keep_visible();
+                if(scroll == s0 && !OS_SLOW) cells(was);
+                else draw();
+            }
+            int e = home_eact();
+            if(e >= 0) return e;
+            was = -1;
+            continue;
+        }
+        if((k == K_OK || k == K_EXE || solve_key(k)) && cell_item(solve_key(k) ? SOLVE_AT : sel) == SOLVE_CELL) {
+            /* V101FIX: Solve a Question opens over HOME; BACK comes back here */
+            if(solve_key(k)) {
                 int s0 = scroll;
                 was = sel;
                 sel = SOLVE_AT;
@@ -274,7 +644,20 @@ int home_run(void)
         }
         if(k == K_OK || k == K_EXE) {
             int it = cell_item(sel);
-            return it < APP_COUNT ? it : HOME_ADDIN + add_index[it - APP_COUNT];
+            if(it < APP_COUNT) {
+                if(app_unimplemented(it)) {
+                    popup_message("Coming in a future update.", app_names[it], draw_screen);
+                    was = -1;
+                    continue;
+                }
+                return it;
+            }
+            if(addin_there(it - APP_COUNT)) return HOME_ADDIN + add_index[it - APP_COUNT];
+            if(sel >= CELLS) sel = CELLS - 1;
+            if(scroll > MAX_SCROLL) scroll = MAX_SCROLL;
+            keep_visible();
+            was = -1;
+            continue;
         }
         if(k == K_HOME && os_extras) {
             /* V110DAILY: Recent (above) */
@@ -297,6 +680,7 @@ int home_run(void)
             was = -1;
             continue;
         }
+<<<<<<< HEAD
         if(k == K_CATALOG && os_extras) {
             /* G3 (CG100+): every question starts here, so the search does too. CATALOG and SHIFT
                (SHIFT CATALOG, as in Calculate) do nothing on the OS's HOME. A command picked is
@@ -314,15 +698,22 @@ int home_run(void)
             was = -1;
             continue;
         }
+=======
+>>>>>>> trial-ours
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
-                int s0 = scroll;
+                int s0 = scroll, a = home_app_at(i);    /* the badge's place: its app in this order */
                 was = sel;
-                sel = app_cell(i);
+                sel = app_cell(a);
                 keep_visible();
                 if(scroll == s0 && !OS_SLOW) cells(was);     /* PERF2: the two cells, as a move */
                 else draw();
-                return i;
+                if(app_unimplemented(a)) {
+                    popup_message("Coming in a future update.", app_names[a], draw_screen);
+                    was = -1;
+                    continue;
+                }
+                return a;
             }
 
         int row = sel / COLS, col = sel % COLS;
@@ -358,4 +749,13 @@ int home_run(void)
         }
         keep_visible();
     }
+}
+
+int home_run(void)
+{
+    mod_off();
+    theme_splash();             /* show the Femboy welcome line on every HOME entry */
+    int r = home_loop();
+    mod_off();          /* ALPHA does not go on into the app */
+    return r;
 }

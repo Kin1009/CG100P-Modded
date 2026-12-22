@@ -27,6 +27,7 @@
 #include "x_formula.h"       /* PFIX4: search by topic opens forms */
 #include "x_eqx.h"
 #include "x_solve.h"
+#include "database.h"     /* V1CONST: Catalog > Sci Constants */
 #include "apps.h"          /* NOV0FIX2: recur_run */
 #include "popup_panel.h"
 #include "onboard.h"         /* V1ONB: the welcome tour */
@@ -98,6 +99,30 @@ static int tok_item(uint16_t code)
     return code >= CAT_TOK_FN ? code - CAT_TOK_FN : code - CAT_TOK_VALUE;
 }
 
+static int const_of_item(int i)
+{
+    return i >= CAT_SCICONST_FIRST && i < CAT_SCICONST_FIRST + CAT_SCICONST_N ? i - CAT_SCICONST_FIRST : -1;
+}
+
+/* EACT1: a token by name, for files that outlive the order of the list (g4e.c): its label and whether
+   it is a value (NULL: not one of ours); and the token with that label (0: none) */
+char const *cat_token_name(uint16_t code, bool *value)
+{
+    *value = code < CAT_TOK_FN;
+    int i = tok_item(code);
+    return i >= 0 && i < CAT_ITEMS ? item_label(i) : NULL;
+}
+uint16_t cat_token_find(char const *name, bool value)
+{
+    for(int i = 0; i < CAT_ITEMS; i++) if(!strcmp(item_label(i), name)) return (uint16_t)((value ? CAT_TOK_VALUE : CAT_TOK_FN) + i);
+    return 0;
+}
+
+int cat_token_const(uint16_t code)
+{
+    return code >= CAT_TOK_VALUE && code < CAT_TOK_VALUE + CAT_ITEMS ? const_of_item(code - CAT_TOK_VALUE) : -1;
+}
+
 void cat_token_text(uint16_t code, char *out, int size)
 {
     int i = tok_item(code), open, n = 0;
@@ -115,6 +140,7 @@ void cat_token_text(uint16_t code, char *out, int size)
 
 void cat_token_ascii(uint16_t code, char *out, int size)
 {
+    if(cat_token_const(code) >= 0) { db_const_ascii(cat_token_const(code), out, size); return; }   /* SCSYM: its value */
     char name[32];
     cat_token_text(code, name, sizeof name);
     char const *own = dist_token_ascii(name);   /* P( Q( R( p xInv ...: fn_dist.c */
@@ -442,6 +468,10 @@ static void put_chars(cursor_t *c, char const *s, int n)
 
 static void insert_item(cursor_t *c, int i)
 {
+    if(const_of_item(i) >= 0) {             /* SCSYM: its symbol, one token; the evaluator reads its value */
+        m2_insert_char(c, (uint16_t)(CAT_TOK_VALUE + i));
+        return;
+    }
     static uint8_t const templ[] = {        /* A_ABS .. A_NROOT */
         IT_ABS, IT_DERIV, IT_DERIV, IT_INTEG, IT_SUM, IT_LOGB, IT_POW, IT_POW, IT_NROOT, IT_SQRT, IT_NROOT };
     char const *s = item_label(i);
@@ -567,7 +597,7 @@ static void hist_toggle(int item)
 
 /* A list on the screen: a menu of the tables, History, All's letters, or one
    letter's items */
-enum { L_MENU, L_HIST, L_ALL, L_LETTER };
+enum { L_MENU, L_HIST, L_ALL, L_LETTER, L_SYMBOL };   /* L_SYMBOL: International's root row Symbol (All's last list) */   /* (a letter list: more letters open the Search, SRCH2) */
 typedef struct { uint8_t kind; uint16_t id; uint8_t sel, top; } level_t;
 #define DEPTH 6
 #define ROWS_MAX 64
@@ -583,6 +613,8 @@ typedef struct {
 static int root_menu, extra_menu;   /* of the app */
 static uint16_t view[HIST_MAX];     /* History as shown: set when the Catalog opens */
 static int nview;
+static char az_q[40];               /* typed letters in Catalog > All */
+static void search_line(char const *q, bool cursor);   /* SRCH2 */
 
 /* GIAC1: giac() is the Advanced tube's (advanced.c), and only in a CG100+ built with giac: else it is in no
    list, search or History */
@@ -601,8 +633,39 @@ static void add(list_t *l, uint16_t name, uint16_t ref)
 static void add_menu_rows(list_t *l, int m)
 {
     cat_menu_t const *mn = &cat_menus[m];
-    for(int i = 0; i < mn->n; i++)
+    int n = mn->n - (m == CM_NUMERIC && !os_extras ? CAT_NUM_OWN : 0);      /* CG100+'s Max(a,b) and Min(a,b) */
+    for(int i = 0; i < n; i++)
         add(l, mn->first + i < CAT_NAMED ? cat_names[mn->first + i] : 0, cat_refs[mn->first + i]);
+}
+
+/* CNTRY1: Country = International (System > Country): the OS's root in its own order, with Symbol
+   (All's last list) as a row of its own (measured, Capt 2: 1 History ... 0 Statistics, A Angle/Coord/Sexa,
+   B Distribution, C Hyperbolic Calc, D Engineer Symbol, E Symbol, F All) */
+#define CAT_SYMBOL 0xfffd
+static char const *row_name(uint16_t n);
+static void international_root(list_t *l)
+{
+    static char const *const order[] = { "Function Analysis", "Probability", "Numeric Calc", "Unit Conversions",
+        "Variable Data", "Vector", "Matrix", "Complex Number", "Statistics", "Angle/Coord/Sexa", "Distribution",
+        "Hyperbolic Calc", "Engineer Symbol" };
+    list_t t = *l;
+    int n = 0;
+    bool used[ROWS_MAX] = { false };
+    for(int k = -1; k < (int)(sizeof order / sizeof *order); k++)     /* (k = -1: History) */
+        for(int i = 0; i < t.n; i++)
+            if(!used[i] && (k < 0 ? t.ref[i] == CAT_HISTORY : t.name[i] && t.ref[i] != CAT_ALL && !strcmp(row_name(t.name[i]), order[k]))) {
+                used[i] = true; l->name[n] = t.name[i]; l->ref[n++] = t.ref[i];
+            }
+    int front = 0;                          /* an app's own row (Recursion, Spreadsheet) stays first, as on the UK's */
+    for(int i = 0; i < t.n; i++)
+        if(!used[i] && t.ref[i] != CAT_ALL) {
+            memmove(l->name + front + 1, l->name + front, (n - front) * sizeof *l->name);
+            memmove(l->ref + front + 1, l->ref + front, (n - front) * sizeof *l->ref);
+            l->name[front] = t.name[i]; l->ref[front++] = t.ref[i]; n++;
+        }
+    l->name[n] = 0; l->ref[n++] = CAT_SYMBOL;
+    for(int i = 0; i < t.n; i++) if(t.ref[i] == CAT_ALL) { l->name[n] = t.name[i]; l->ref[n++] = t.ref[i]; }
+    l->n = n;
 }
 
 static void build(list_t *l, level_t const *v)
@@ -612,7 +675,7 @@ static void build(list_t *l, level_t const *v)
         for(int i = 0; i < nview; i++) add(l, 0, view[i]);
     else if(v->kind == L_ALL)
         for(int i = 0; i < ALL_ROWS; i++) add(l, 0, (uint16_t)i);
-    else if(v->kind == L_LETTER) {
+    else if(v->kind == L_LETTER || v->kind == L_SYMBOL) {
         for(int i = cat_letter[v->id]; i <= cat_letter[v->id + 1]; i++) {
             if(os_extras)                   /* CG100+'s items, in their places */
                 for(unsigned k = 0; k < sizeof cat_alg_at / sizeof *cat_alg_at; k++)
@@ -625,12 +688,17 @@ static void build(list_t *l, level_t const *v)
         if(v->id == CM_ROOT && extra_menu >= 0)
             add(l, cat_menus[extra_menu].title, (uint16_t)(CAT_SUB | extra_menu));
         add_menu_rows(l, v->id);
-        if(v->id == CM_ROOT && os_extras) {         /* CG100+'s Algebra and Calculus, just before All */
-            static uint16_t const own[2] = { CM_ALGEBRA, CM_CALCULUS };
-            for(int k = 0; k < 2; k++) {
+        if(v->id == CM_ROOT && set_v[SI_COUNTRY] == 0) international_root(l);
+        if(v->id == CM_ROOT && os_extras) {         /* CG100+'s own categories */
+            /* Algebra and Calculus just before All; Sci Constants on row A (Kin, 21 Dec), on row 6 for
+               International (Kin, 22 Dec), the rows after it one on */
+            static uint16_t const own[3] = { CM_ALGEBRA, CM_CALCULUS, CM_SCICONST };
+            for(int k = 0; k < 3; k++) {
+                int at = own[k] == CM_SCICONST && l->n > 10 ? (set_v[SI_COUNTRY] == 0 ? 5 : 10) : l->n - 1;
                 add(l, l->name[l->n - 1], l->ref[l->n - 1]);
-                l->name[l->n - 2] = cat_menus[own[k]].title;
-                l->ref[l->n - 2] = CAT_SUB | own[k];
+                for(int j = l->n - 2; j > at; j--) { l->name[j] = l->name[j - 1]; l->ref[j] = l->ref[j - 1]; }
+                l->name[at] = cat_menus[own[k]].title;
+                l->ref[at] = CAT_SUB | own[k];
             }
         }
     }
@@ -710,6 +778,19 @@ static int put_text(int x, int y, uint16_t color, char const *s)
     return os_text(OS_X + x, OS_Y + y, OSF_MENU, color, s) - OS_X;
 }
 
+/* SCSYM: a constant's row: the OS's symbol picture (Database's own, csym.png) and "= value" */
+static void const_label(int x, int y, uint16_t color, int k)
+{
+    uint64_t const *m;
+    int w = db_const_mask(k, &m);
+    for(int r = 0; r < 24 && w; r++)
+        for(int c = 0; c < 64; c++)
+            if((m[r] >> (63 - c)) & 1) px(x - 2 + c, y - 5 + r, color);
+    char t[48] = "= ";
+    db_value_text(db_const_value(k), t + 2, sizeof t - 2);
+    put_text(x + (w ? w : 18) + 2, y, color, t);
+}
+
 /* A label, cut with "\u00b7\u00b7\u00b7" if it would pass x = limit */
 static void label(int x, int y, uint16_t color, char const *s, int limit)
 {
@@ -752,7 +833,16 @@ static void row_text(list_t const *l, level_t const *v, int i, char *out, char c
         if(i == 26) *s = os_str(OS_SYMBOL);
         else { out[0] = (char)('A' + i); out[1] = 0; *s = out; }
     }
+    else if(l->ref[i] == CAT_SYMBOL) *s = os_str(OS_SYMBOL);
     else *s = l->name[i] ? row_name(l->name[i]) : item_label(l->ref[i]);
+}
+
+/* The constants' own lists: four rows, 6 px taller, as their symbols are taller than a row of 25 (Kin, 22 Dec) */
+#define CONST_ROWS 4
+#define CONST_MORE 6
+static int list_rows(list_t const *l, level_t const *v)
+{
+    return v->kind == L_MENU && l->n && !(l->ref[0] & CAT_SUB) && const_of_item(l->ref[0]) >= 0 ? CONST_ROWS : POP_ROWS;
 }
 
 static bool cat_under = true;
@@ -769,7 +859,11 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
     popup_dim();
     }
     cat_under = false;
+<<<<<<< HEAD
     PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
+=======
+    popup_surface(POP_X, POP_Y, POP_W, POP_H);
+>>>>>>> trial-ours
     for(int r = 0; r < POP_H; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
@@ -787,16 +881,21 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
             for(int x = edge[r][1]; x <= edge[r][2]; x++)
                 gint_vram[DWIDTH * (OS_Y + edge[r][0]) + OS_X + x] = OS_BLACK;
     }
-    title(part, nparts);
-    popup_scrolls = l->n > POP_ROWS;    /* V101FIX: the bar stops by the scrollbar */
-    for(int k = 0; k < POP_ROWS && v->top + k < l->n; k++) {
-        int i = v->top + k, y = ITEM0 + PITCH * k;
+    if(os_extras && (v->kind == L_ALL || v->kind == L_LETTER)) search_line(v->kind == L_LETTER ? az_q : "", false);   /* SRCH2: Search is in All */
+    else title(part, nparts);
+    int rows = list_rows(l, v), more = rows == CONST_ROWS ? CONST_MORE : 0;
+    popup_scrolls = l->n > rows;        /* V101FIX: the bar stops by the scrollbar */
+    for(int k = 0; k < rows && v->top + k < l->n; k++) {
+        int i = v->top + k, y = ITEM0 + (PITCH + more) * k;
+        popup_row_more = more;
         bool lit = i == v->sel;
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) popup_row(y, true, false, false);
-        else if(i + 1 != v->sel && k < POP_ROWS - 1) popup_row(y, false, true, false);
+        else if(i + 1 != v->sel && k < rows - 1) popup_row(y, false, true, false);
+        popup_row_more = 0;
         if(k == 0 && !lit)                          /* and one above the first row */
             popup_row(y - PITCH, false, true, false);
+        y += more / 2;                              /* the text in the middle of a taller row */
         /* badges: 1-9, 0, A-Z; All's rows carry their own letters */
         int b = v->kind == L_ALL ? (i < 26 ? 10 + i : -1) : (i < 36 ? i : -1);
         if(b >= 0) badge(y - 2, b, lit);
@@ -806,7 +905,8 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
         if(v->kind == L_HIST) {
             int h = hist_find(l->ref[i]);
             if(h >= 0 && (hist[h] & PIN)) put_text(TEXT_X, y + 1, fg, "\xe6\xea");
-            label(TEXT_X + 18, y, fg, s, 320);
+            if(const_of_item(l->ref[i]) >= 0) const_label(TEXT_X + 18, y, fg, const_of_item(l->ref[i]));
+            else label(TEXT_X + 18, y, fg, s, 320);
             if(lit)
                 for(int r = 0; r < 17; r++)
                     for(int j = 0; j < 17; j++)
@@ -818,13 +918,14 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
             put_text(322 - os_text_width(OSF_MENU, os_str(0x801a2077u)), y, fg, os_str(0x801a2077u));     /* "No Data" */
             chev = false;
         }
-        label(TEXT_X, y, fg, s, chev ? 328 : 336);
+        if(!(l->ref[i] & CAT_SUB) && const_of_item(l->ref[i]) >= 0) const_label(TEXT_X, y, fg, const_of_item(l->ref[i]));
+        else label(TEXT_X, y, fg, s, chev ? 328 : 336);
         if(chev) bits16(333, y + 4, chevron, 10, fg);
     }
     popup_scrolls = false;
-    if(l->n > POP_ROWS) {
+    if(l->n > rows) {
         /* both ends cut from 126 rows (fits 6 to 47 rows) */
-        int y0 = 68 + 126 * v->top / l->n, y1 = 68 + 126 * (v->top + POP_ROWS) / l->n - 1;
+        int y0 = 68 + 126 * v->top / l->n, y1 = 68 + 126 * (v->top + rows) / l->n - 1;
         for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
@@ -860,7 +961,11 @@ static int badge_of(int key, bool alpha)
 
 static void panel(void)
 {
+<<<<<<< HEAD
     PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
+=======
+    popup_surface(POP_X, POP_Y, POP_W, POP_H);
+>>>>>>> trial-ours
     for(int r = 0; r < POP_H; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
@@ -1798,6 +1903,26 @@ static int search_fill(char const *q, uint16_t *found)
     return n;
 }
 
+<<<<<<< HEAD
+=======
+/* SRCH2 (Kin, 21 Dec): "Search:" and a line to type on; the letters sit just above it, not touching it
+   (capitals and digits end 13 rows down, Q 14: the line is at 16) */
+#define SLINE_X1 338
+static void search_line(char const *q, bool cursor)
+{
+    char t[80];
+    int x0 = 44 + os_text_width(OSF_MENU, "Search:") + 4;
+    snprintf(t, sizeof t, "Search: %s", q);         /* one text: the query starts on the line */
+    /* NOV0FIX2: a long query scrolls: its end stays in view, the front replaced by dots */
+    for(char const *s = q; *s && os_text_width(OSF_MENU, t) > SLINE_X1 - 44 - 6; ) snprintf(t, sizeof t, "Search: " DOTS "%s", ++s);
+    for(char *p = t + 8; *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;     /* as the keys print the letters */
+    int x = put_text(44, 45, OS_BLACK, t);
+    for(int i = x0; i <= SLINE_X1; i++) px(i, 45 + 16, OS_BLACK);
+    if(cursor) for(int r = 0; r < 14; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
+}
+
+#define SOLVE0 0xD000                       /* V1SOLVE: found[] holds SOLVE0 + t for Solve a Question's type t */
+>>>>>>> trial-ours
 static bool solve_pick;                     /* V1SOLVE: catalog_solve_pick's list is drawn */
 /* V110SEARCH: a row of HOME's own: "Name  Where", its name alone when that is too wide for room */
 static void home_label(int item, char *t, int size, int room)
@@ -1830,9 +1955,17 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
         dsubimage(FR_X + 16, FR_Y, home_mod == 1 ? &img_mod_shift : &img_mod_alpha, 0, 0, 23, 23, DIMAGE_NONE);
     }
     panel();
+<<<<<<< HEAD
     char t[96];
     char const *pre = solve_pick ? "Question: " : "Search: ";    /* V1SOLVE */
     snprintf(t, sizeof t, "%s%s", pre, *q ? q : solve_pick ? "type its words" : "type a name or a word");
+=======
+    char t[80];
+    if(!solve_pick) search_line(q, true);
+    else {
+    char const *pre = "Question: ";    /* V1SOLVE */
+    snprintf(t, sizeof t, "%s%s", pre, *q ? q : "type its words");
+>>>>>>> trial-ours
     /* NOV0FIX2: a long query scrolls: its end stays in view, the front replaced by dots */
     for(char const *s = q; *s && os_text_width(OSF_MENU, t) > 290; ) snprintf(t, sizeof t, "%s" DOTS "%s", pre, ++s);
     bool maths = false;                     /* V110SEARCH: ALPHA's keys typed maths (x²+y²): its letters as typed */
@@ -1840,6 +1973,7 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
     if(*q && !maths) for(char *p = t + strlen(pre); *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;      /* as the keys print the letters */
     int x = put_text(191 - os_text_width(OSF_MENU, t) / 2, 45, OS_BLACK, t);
     if(*q) for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
+    }
     if(!n) put_text(TEXT_X, ITEM0, OS_BLACK, "No Match");
     popup_scrolls = n > POP_ROWS;       /* V101FIX */
     for(int k = 0; k < POP_ROWS && top + k < n; k++) {
@@ -1885,6 +2019,7 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
 }
 
 static int solve_exact1(int t, char const *q);
+<<<<<<< HEAD
 /* V110SEARCH: HOME's search, ALPHA's keys (the OS's text fields): the letters first (A-LOCK); ALPHA, then
    the keys type what is printed on them (digits, x, the operators: an element's number, x²+y²); ALPHA there
    types one letter; SHIFT ALPHA the letters again */
@@ -1967,6 +2102,16 @@ bool catalog_search(cursor_t *c)
     static uint16_t found[CAT_ITEMS + SCREENS_ALL + NSETROWS + HOME_FOUND];
     char q[72] = "", qs[160];
     int nq = 0, n = 0, sel = 0, top = 0, picked = -1;
+=======
+static char search_seed[8];             /* SRCH2: the letters typed in Catalog > All before the search opened */
+bool catalog_search(cursor_t *c)
+{
+    static uint16_t found[CAT_ITEMS + NSCREENS + NSETROWS];
+    char q[72] = "", qs[72];
+    snprintf(q, sizeof q, "%s", search_seed);
+    search_seed[0] = 0;
+    int nq = (int)strlen(q), n = 0, sel = 0, top = 0, picked = -1;
+>>>>>>> trial-ours
     bool fresh = true, capped = false;      /* NOV4FIX1: 64 letters; a word cut by the cap is not searched */
     int amode = 0;                          /* V110SEARCH (HOME): 0 letters, 1 the keys' own, 2 one letter */
     int keep = -1, keep_top = 0;            /* V110SEARCH: the row lit when the list is filled again after BACK */
@@ -2148,7 +2293,7 @@ static int solve_exact1(int t, char const *q)
         }
     return 255;
 }
-int catalog_solve_pick(void (*behind)(void), int last)
+int catalog_solve_pick(void (*behind)(void), int last, int first)
 {
     uint16_t found[XS_N];
     char q[72] = "";
@@ -2171,8 +2316,14 @@ int catalog_solve_pick(void (*behind)(void), int last)
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
         draw_search(q, found, n, sel, top);
+<<<<<<< HEAD
         int k = key_wait(), l = letter_of(k);
         if(k == K_AC || k == K_BACK || k == K_CATALOG || k == K_HOME) break;     /* V110MERGE: HOME too (V110DAILY: HOME from any screen) */
+=======
+        int k = first >= 0 ? first : key_wait(), l = letter_of(k);
+        first = -1;
+        if(k == K_AC || k == K_BACK || k == K_CATALOG) break;
+>>>>>>> trial-ours
         if(k == K_DEL) { if(nq) { q[--nq] = 0; fresh = true; } }
         else if(k == K_UP) { if(n) sel = (sel + n - 1) % n; }
         else if(k == K_DOWN) { if(n) sel = (sel + 1) % n; }
@@ -2237,11 +2388,12 @@ bool catalog_run(cursor_t *c, int app)
         build(&l, v);
         if(v->sel >= l.n) v->sel = 0;
         if(v->sel < v->top) v->top = v->sel;
-        if(v->sel >= v->top + POP_ROWS) v->top = (uint8_t)(v->sel - POP_ROWS + 1);
+        int rows = list_rows(&l, v);
+        if(v->sel >= v->top + rows) v->top = (uint8_t)(v->sel - rows + 1);
         draw_list(&l, v, part, depth + 1);
 
         int k = key_wait(), n = l.n, sel = v->sel;
-        bool enter = false;
+        bool enter = false, az_next = false;
         if(k == K_ALPHA) { alpha = !alpha; continue; }
         if(k == K_AC || k == K_CATALOG) break;
         if(k == K_BACK || k == K_LEFT) {
@@ -2251,12 +2403,12 @@ bool catalog_run(cursor_t *c, int app)
         else if(k == K_UP) sel = (sel + n - 1) % n;
         else if(k == K_DOWN) sel = (sel + 1) % n;
         else if(k == K_PGDOWN) {
-            if(sel != v->top + POP_ROWS - 1) sel = v->top + POP_ROWS - 1;
-            else sel += POP_ROWS;
+            if(sel != v->top + rows - 1) sel = v->top + rows - 1;
+            else sel += rows;
             if(sel >= n) sel = n - 1;
         }
         else if(k == K_PGUP) {
-            sel = sel != v->top ? v->top : sel - POP_ROWS;
+            sel = sel != v->top ? v->top : sel - rows;
             if(sel < 0) sel = 0;
         }
         else if(k == K_TOOLS && v->kind == L_HIST) hist_toggle(l.ref[sel]);
@@ -2264,7 +2416,19 @@ bool catalog_run(cursor_t *c, int app)
         else if(k == K_RIGHT) enter = v->kind == L_ALL || (l.ref[sel] & CAT_SUB);
         else if(v->kind == L_ALL) {                /* a letter goes to its list */
             int b = letter_of(k);
-            if(b >= 0) { sel = b; enter = true; }
+            if(b >= 0 && b < 26) { sel = b; enter = true; }
+        }
+        else if(v->kind == L_LETTER && os_extras) { /* another letter: CG50-style search (+ off: the OS's badges) */
+            int b = letter_of(k);
+            if(b >= 0 && strlen(az_q) < sizeof az_q - 1) {
+                size_t nq = strlen(az_q);
+                az_q[nq] = (char)('a' + b); az_q[nq + 1] = 0;
+                az_next = enter = true;
+            }
+            else {
+                int badge = badge_of(k, alpha);
+                if(badge >= 0 && badge < n && badge < 36) { sel = badge; enter = true; }
+            }
         }
         else {
             int b = badge_of(k, alpha);
@@ -2275,16 +2439,31 @@ bool catalog_run(cursor_t *c, int app)
         v->sel = (uint8_t)sel;
         if(!enter) continue;
         if(v->sel < v->top) v->top = v->sel;
-        if(v->sel >= v->top + POP_ROWS) v->top = (uint8_t)(v->sel - POP_ROWS + 1);
+        if(v->sel >= v->top + rows) v->top = (uint8_t)(v->sel - rows + 1);
 
         uint16_t ref = l.ref[sel];
         level_t next = { L_MENU, 0, 0, 0 };
-        if(v->kind == L_ALL) { next.kind = L_LETTER; next.id = (uint16_t)sel; }
+        if(az_next) {                       /* SRCH2: the Search itself, with the letters typed so far; BACK: this list */
+            void (*behind)(void) = catalog_behind;
+            snprintf(search_seed, sizeof search_seed, "%s", az_q);
+            az_q[strlen(az_q) - 1] = 0;
+            if(catalog_search(c)) return true;
+            catalog_behind = behind;
+            cat_under = true;
+            if(catalog_go_home) return false;
+            continue;
+        }
+        else if(v->kind == L_ALL) {
+            next.kind = L_LETTER; next.id = (uint16_t)sel;
+            if(sel < 26) { az_q[0] = (char)('a' + sel); az_q[1] = 0; }
+            else az_q[0] = 0;
+        }
         else if(v->kind == L_MENU && ref == CAT_HISTORY) {
             if(!nview) continue;
             next.kind = L_HIST;
         }
         else if(v->kind == L_MENU && ref == CAT_ALL) next.kind = L_ALL;
+        else if(v->kind == L_MENU && ref == CAT_SYMBOL) { next.kind = L_SYMBOL; next.id = 26; }
         else if(v->kind == L_MENU && (ref & CAT_SUB)) next.id = (uint16_t)(ref & ~CAT_SUB);
         else { picked = ref; continue; }
         if(depth < DEPTH - 1) stack[++depth] = next;

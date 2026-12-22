@@ -38,6 +38,7 @@
 #include "settings.h"
 #include "owner.h"
 #include "inflate.h"
+#include "lock.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -157,9 +158,13 @@ void oshook_sync(void)
     if(!oshook_present()) return;
     int ids = oshook_present();
     int v = set_v[SI_OFFANIM];
-    bool start = (ids & 4) && os_extras && set_v[SI_BOOTSTART] == 1;
+    bool start = (ids & 4) && settings_start_on();      /* LOCK: with a password, the extras off too */
     bool restart = start && (ids & 2);       /* V101FIX: ON after any off outside CG100+ opens it */
-    int mode = (ids & 2) && os_extras && (v != 2 || restart) ? (v == 2 ? 2 : v == 1) : -1;
+    /* LOCK: Casio's own off then: with a password every off restarts the OS, and only that off keeps
+       Casio's lists and variables through it (the emulator, 02.00: Statistics' List 1 was empty after
+       the other). The extras off: likewise */
+    if(!os_extras || lock_exists()) v = 2;
+    int mode = (ids & 2) && (v != 2 || restart) ? (v == 2 ? 2 : v == 1) : -1;
     if(restart) mode |= 0x100;
     bool want = mode >= 0 || start;
     boot_owner_t *own = mode >= 0 && (mode & 0xff) == 1 ? owner_picture(true) : NULL;

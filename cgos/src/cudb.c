@@ -190,6 +190,16 @@ static void icon(int type, int x, int y, bool lit)
     }
 }
 
+/* EACT1: the list icons for eActivity's own list: a type's, or 5: a folder */
+void cudb_icon(int type, int x, int y, bool lit)
+{
+    if(type < 5) { icon(type, x, y, lit); return; }
+    uint16_t c = lit ? OS_WHITE : OS_BLACK;
+    fill(x + 1, y + 3, x + 6, y + 4, c);
+    fill(x + 1, y + 5, x + 15, y + 14, c);
+    fill(x + 2, y + 7, x + 14, y + 13, lit ? 0x7d7f : 0xffe0);
+}
+
 static void scrollbar(int n, int first, int vis, int y0, int h)
 {
     if(n <= vis) return;
@@ -208,8 +218,8 @@ static void draw_list(void)
     os_clear();
     os_status(&img_sys_status);
     char t[48];
-    if(word[0]) snprintf(t, sizeof t, "My files: %s", word);
-    else snprintf(t, sizeof t, "My files");
+    if(word[0]) snprintf(t, sizeof t, "My Files: %s", word);     /* (a row of eActivity's list, eact.c) */
+    else snprintf(t, sizeof t, "My Files");
     os_text(pxx(0), pxy(24), OSF_MATH, BLUE, t);
     if(!nent && version_state == CUDB_NEWER) {
         os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "These files need a newer CG100+.");
@@ -874,7 +884,47 @@ static void draw_page(cudb_page_t const *pg, int s16, int sx, int sy, int y0, in
     }
 }
 
+<<<<<<< HEAD
 static void pic_loop(pic_t *p, bool pdf, cimg_t const *raw);
+=======
+/* EACT1: the pictures of My Files for an eActivity page: their titles and files, at most max */
+int cudb_pictures(char (*title)[2 * CUDB_TITLE + 1], char (*path)[24], int max)
+{
+    int n = 0;
+    ent = malloc(CUDB_MAX * sizeof *ent);
+    if(!ent) return 0;
+    read_index();
+    for(int i = 0; i < nent && n < max; i++) if(ent[i].type == CT_IMAGE) {
+        snprintf(title[n], sizeof *title, "%s", ent[i].title);
+        snprintf(path[n++], sizeof *path, "CUDB\\%s", ent[i].file);
+    }
+    free(ent);
+    ent = NULL;
+    return n;
+}
+/* ... one's first page as it is in the file (8-byte head, row table, rows; malloc'd), NULL: not one */
+uint8_t *cudb_picture(char const *path, uint32_t *len)
+{
+    uint8_t h[12];
+    char err[64];
+    int size = file_size(path);
+    if(size < 12 || file_read_part(path, 0, h, 12) != 12 || cudb_cui_pages(h, 8, (uint32_t)size, err, sizeof err) < 1) return NULL;
+    uint32_t off = (uint32_t)h[8] << 24 | h[9] << 16 | h[10] << 8 | h[11];
+    pic_t p = { .size = (uint32_t)size, .pages = 1, .off = &off };
+    snprintf(p.path, sizeof p.path, "%s", path);
+    cudb_page_t pg;
+    if(!page_load(&p, 0, &pg, err, sizeof err)) return NULL;
+    *len = 8 + 4 * (uint32_t)pg.h + pg.len;
+    uint8_t *b = *len <= 400000 ? malloc(*len) : NULL;
+    if(b) {
+        file_read_part(path, (int)off, b, 8);
+        memcpy(b + 8, pg.data, *len - 8);
+    }
+    free(pg.data);
+    return b;
+}
+
+>>>>>>> trial-ours
 static void view_pic(cudb_entry_t const *e)
 {
     pic_t p;

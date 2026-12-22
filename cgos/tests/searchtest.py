@@ -561,92 +561,92 @@ with ThreadPoolExecutor(16) as ex:
     # Jun22 Q11: STANDARD lists 1-Variable first; the student goes down to the Normal row by its text; and the keys as
     # played (critique-jun22-B): one DOWN, from HOME, for STANDARD and DEVIATION (the question's words)
     STD = ' '.join(LETTER[c] for c in 'STANDARD')
-    home_rows = rows(run('HOME CATALOG ' + STD))
+    home_rows = rows(run('HOME OK SHIFT CATALOG ' + STD))
     down = lambda r: ' DOWN' * (r.index(NORMAL) if NORMAL in r else 0)
     std = said(run(SEARCH('STANDARD') + down(lists['STANDARD']) + ' EXE'))
-    std_home = said(run('HOME CATALOG ' + STD + down(home_rows) + ' EXE'))
+    std_home = said(run('HOME OK SHIFT CATALOG ' + STD + down(home_rows) + ' EXE'))
     off4 = said(run(SEARCH('STANDARD') + ' DOWN EXE', True))
-    std_down = said(run('HOME CATALOG ' + STD + ' DOWN EXE'))
-    dev_down = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'DEVIATION') + ' DOWN EXE'))
+    std_down = said(run('HOME OK SHIFT CATALOG ' + STD + ' DOWN EXE'))
+    dev_down = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'DEVIATION') + ' DOWN EXE'))
     # Jun22 Q12: the novice's keys, HOME CATALOG SKEWED (the row is the only one), EXE
-    skew_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SKEWED') + ' EXE'))
+    skew_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'SKEWED') + ' EXE'))
     off5 = said(run(SEARCH('SKEWED') + ' EXE', True))
     # Jun22 Q15(a): the novice's keys, HOME CATALOG POPULATION, EXE
-    pop_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'POPULATION') + ' EXE'))
+    pop_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'POPULATION') + ' EXE'))
     off6 = said(run(SEARCH('POPULATION') + ' EXE', True))
     # Jun22 Q16: the novice's keys, HOME CATALOG PROBABILIT (from "Find the probability"), EXE
-    prob_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'PROBABILIT') + ' EXE'))
+    prob_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'PROBABILIT') + ' EXE'))
     off7 = said(run(SEARCH('PROBABILIT') + ' EXE', True))
     # Jun23 Q13: the novice's keys, HOME CATALOG ATLEAST / SAME, EXE; LEAST lists leastn() first, so DOWN to the row by its text
-    alo_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'ATLEAST') + ' EXE'))
-    same_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SAME') + ' EXE'))
+    alo_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'ATLEAST') + ' EXE'))
+    same_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'SAME') + ' EXE'))
     least = said(run(SEARCH('LEAST') + ' DOWN' * (lists['LEAST'].index(ALO) if ALO in lists['LEAST'] else 0) + ' EXE'))
     off8 = said(run(SEARCH('ATLEAST') + ' EXE', True))
     # Jun24: the novice's keys, HOME CATALOG VENN (Q13's "Venn diagrams") EXE, and PROBABILIT / EVENT (Q18's "table of
     # probabilities", "Event G") then DOWN to the row by its text; Paper 1/2's words and the area words, for "not listed"
     to_row = lambda r: ' DOWN' * (r.index(VSYM) if VSYM in r else 0)
-    venn_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'VENN') + ' EXE'))
+    venn_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'VENN') + ' EXE'))
     PRB, EVT = (' '.join(LETTER[c] for c in w) for w in ('PROBABILIT', 'EVENT'))
-    prob_rows, event_rows = rows(run('HOME CATALOG ' + PRB)), rows(run('HOME CATALOG ' + EVT))
-    vprob_home = said(run('HOME CATALOG ' + PRB + to_row(prob_rows) + ' EXE'))
-    vevent_home = said(run('HOME CATALOG ' + EVT + to_row(event_rows) + ' EXE'))
+    prob_rows, event_rows = rows(run('HOME OK SHIFT CATALOG ' + PRB)), rows(run('HOME OK SHIFT CATALOG ' + EVT))
+    vprob_home = said(run('HOME OK SHIFT CATALOG ' + PRB + to_row(prob_rows) + ' EXE'))
+    vevent_home = said(run('HOME OK SHIFT CATALOG ' + EVT + to_row(event_rows) + ' EXE'))
     vprob = said(run(SEARCH('PROBABILIT') + to_row(lists['PROBABILIT']) + ' EXE'))
     pure = {w: rows(run(SEARCH(w))) for w in ('INTERSECTI', 'INTERSECT', 'NOT', 'NOTATION', 'SET', 'SETS', 'REGION', 'SHADED', 'DIAGRAM', 'ONE')}
     off9 = said(run(SEARCH('VENN') + ' EXE', True))
     # Jun24 Q14: the novice's keys, HOME CATALOG MEAN ("Calculate the mean"), DOWN to the sums row by its text, EXE
     MN = ' '.join(LETTER[c] for c in 'MEAN')
-    mean_rows = rows(run('HOME CATALOG ' + MN))
-    sums_home = said(run('HOME CATALOG ' + MN + ' DOWN' * (mean_rows.index(SUMS) if SUMS in mean_rows else 0) + ' EXE'))
-    mean_down = said(run('HOME CATALOG ' + MN + ' DOWN EXE'))     # the keys as replayed (replay-m1-b: MEAN DOWN EXE)
+    mean_rows = rows(run('HOME OK SHIFT CATALOG ' + MN))
+    sums_home = said(run('HOME OK SHIFT CATALOG ' + MN + ' DOWN' * (mean_rows.index(SUMS) if SUMS in mean_rows else 0) + ' EXE'))
+    mean_down = said(run('HOME OK SHIFT CATALOG ' + MN + ' DOWN EXE'))     # the keys as replayed (replay-m1-b: MEAN DOWN EXE)
     # Jun24 Q12: the novice's keys, HOME CATALOG INTERQUART (the question's word), DOWN to the frequency row by its text, EXE
     IQ = ' '.join(LETTER[c] for c in 'INTERQUART')
-    iq_rows = rows(run('HOME CATALOG ' + IQ))
-    freq_home = said(run('HOME CATALOG ' + IQ + ' DOWN' * (iq_rows.index(FREQT) if FREQT in iq_rows else 0) + ' EXE'))
+    iq_rows = rows(run('HOME OK SHIFT CATALOG ' + IQ))
+    freq_home = said(run('HOME OK SHIFT CATALOG ' + IQ + ' DOWN' * (iq_rows.index(FREQT) if FREQT in iq_rows else 0) + ' EXE'))
     off10 = said(run(SEARCH('FREQUENCY') + ' EXE', True))
     # Jun24 Q18: the novice's keys, HOME CATALOG PROBABILIT ("table of probabilities"), DOWN to the row by its text, EXE;
     # TABLE from Calculate the same; PROBABILIT PGDOWN for leastn()
     to_tot = lambda r: ' DOWN' * (r.index(TOT1) if TOT1 in r else 0)
-    tot_home = said(run('HOME CATALOG ' + PRB + to_tot(prob_rows) + ' EXE'))
+    tot_home = said(run('HOME OK SHIFT CATALOG ' + PRB + to_tot(prob_rows) + ' EXE'))
     tot_table = said(run(SEARCH('TABLE') + to_tot(lists['TABLE']) + ' EXE'))
     prob_pg2 = rows(run(SEARCH('PROBABILIT') + ' PGDOWN'))
     off11 = said(run(SEARCH('PROBABILIT') + ' DOWN DOWN EXE', True))
     # Jun25 Q16: the novice's keys, HOME CATALOG HISTOGRAM (the question's word), EXE; DOWN to the second row by its text, EXE
     HG = ' '.join(LETTER[c] for c in 'HISTOGRAM')
-    hist_rows = rows(run('HOME CATALOG ' + HG))
-    hist1_home = said(run('HOME CATALOG ' + HG + ' EXE'))
-    hist2_home = said(run('HOME CATALOG ' + HG + ' DOWN' * (hist_rows.index(HIST2) if HIST2 in hist_rows else 0) + ' EXE'))
+    hist_rows = rows(run('HOME OK SHIFT CATALOG ' + HG))
+    hist1_home = said(run('HOME OK SHIFT CATALOG ' + HG + ' EXE'))
+    hist2_home = said(run('HOME OK SHIFT CATALOG ' + HG + ' DOWN' * (hist_rows.index(HIST2) if HIST2 in hist_rows else 0) + ' EXE'))
     hist2 = said(run(SEARCH('HISTOGRAM') + ' DOWN EXE'))
     off12 = said(run(SEARCH('HISTOGRAM') + ' EXE', True))
     off13 = said(run(SEARCH('HISTOGRAM') + ' DOWN EXE', True))
     # Jun25 Q17(b): the novice's keys, HOME CATALOG VARIANCE (the question's word), EXE; then what the lines say, from HOME:
     # Statistics (HOME 4), the eight values typed into List 1, the Results tab, TOOLS > Comment (> Describe)
     VR = ' '.join(LETTER[c] for c in 'VARIANCE')
-    var_rows = rows(run('HOME CATALOG ' + VR))
-    var_home = said(run('HOME CATALOG ' + VR + ' EXE'))
+    var_rows = rows(run('HOME OK SHIFT CATALOG ' + VR))
+    var_home = said(run('HOME OK SHIFT CATALOG ' + VR + ' EXE'))
     off14 = said(run(SEARCH('VARIANCE') + ' EXE', True))
     Q17 = [2, 4, 3, 1, 4, 5, 2, 3]
     Q17K = 'HOME 4 ' + ' '.join(' '.join(str(x)) + ' EXE' for x in Q17) + ' NEXTTAB NEXTTAB'
     q17_res = run(Q17K)
     q17_com = said(run(Q17K + ' TOOLS OK OK'))
     # Jun25 Q13: the novice's keys, HOME CATALOG SCATTER (the question's "scatter diagrams") and CORRELATIO EXE
-    sc_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'SCATTER') + ' EXE'))
-    co_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'CORRELATIO') + ' EXE'))
+    sc_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'SCATTER') + ' EXE'))
+    co_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'CORRELATIO') + ' EXE'))
     off15 = said(run(SEARCH('SCATTER') + ' EXE', True))
     # Jun25 Q18(a): the novice's keys, HOME CATALOG INTERQUART (the question's "interquartile range"; the 1-Variable row is
     # first) EXE; then the quartiles from Normal's Find form (HOME 3 > Normal, TOOLS > Find x, P, mu or sigma), from HOME
-    iqr_home = said(run('HOME CATALOG ' + IQ + ' EXE'))
+    iqr_home = said(run('HOME OK SHIFT CATALOG ' + IQ + ' EXE'))
     off16 = said(run(SEARCH('INTERQUARTILE') + ' EXE', True))
     Q18K = 'HOME 3 DOWN OK TOOLS DOWN OK DOWN 0 DOT %s EXE DOWN 5 DOT 7 EXE 1 DOT 2 EXE NEXTTAB'
     q18lo, q18hi = run(Q18K % '2 5'), run(Q18K % '7 5')
     # Jun25 Q19: the novice's keys, HOME CATALOG MUTUALLY ("mutually exclusive"), GIVEN (Y' | Z': the Venn row's "|"),
     # INDEPENDE ("not independent") EXE; PROBABILIT EXE and DOWN to "1 = P(A) + P(A')" EXE are prob_home and tot_home
-    mutex_home, given_home, indep_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE'))
+    mutex_home, given_home, indep_home = (said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE'))
                                           for w in ('MUTUALLY', 'GIVEN', 'INDEPENDE'))
     # Jun19 Q17(c): the novice's keys, HOME CATALOG NOMORETHAN ("no more than 3") and BATCH ("batches of 13") EXE; BINOMIAL
     # DOWN EXE (the row second). Then from HOME what the lines say: (b)(ii)'s p from Normal (HOME 3 > Normal), (X<=) 35, with
     # (a)'s mu and sigma typed as that form shows them (10 figures); Distribution > Binomial (HOME 3, the first row) with
     # line 1's x out of n and that p; its result; line 1's TOOLS > Conditions
-    nmt_home, batch_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE')) for w in ('NOMORETHAN', 'BATCH'))
+    nmt_home, batch_home = (said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE')) for w in ('NOMORETHAN', 'BATCH'))
     binom_down = said(run(SEARCH('BINOMIAL') + ' DOWN EXE'))
     off17 = said(run(SEARCH('NOMORETHAN') + ' EXE', True))
     bw_z = statistics.NormalDist()
@@ -667,7 +667,7 @@ with ThreadPoolExecutor(16) as ex:
     # Jun19 Q13(c)(i): the novice's keys, HOME CATALOG EACH ("on each of the 5 days") EXE. Then from HOME: (b)(ii)'s P(X>=5),
     # Distribution > Binomial (HOME 3, the first row), Tail (X>=) by its text ("at least 5"), x 5, Numtrial 30, p 0.2; line
     # 1's product typed in Calculate (HOME OK), one factor a day
-    each_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'EACH') + ' EXE'))
+    each_home = said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'EACH') + ' EXE'))
     off18 = said(run(SEARCH('EACH') + ' EXE', True))
     # Jun19 Q14: the novice's keys, HOME CATALOG PROBABILIT ("Find the probability"), GIVEN ("given that"), MUTUALLY ("mutually
     # exclusive") EXE are prob_home, given_home and mutex_home
@@ -690,7 +690,7 @@ with ThreadPoolExecutor(16) as ex:
     # Test with (b)'s numbers (Data: Variable, mu not= mu0) and the question's 10% as Level, on the Level row found by its text
     # (after n it is one row down on this build, none with #4's order); the Results tab, its TOOLS, the place line 2 names
     # by its text, PGDOWN to the significance level
-    lv_home, sig_home = (said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE')) for w in ('LEVEL', 'SIGNIFICAN'))
+    lv_home, sig_home = (said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in w) + ' EXE')) for w in ('LEVEL', 'SIGNIFICAN'))
     off20 = said(run(SEARCH('LEVEL') + ' EXE', True))
     lv_l2 = next((l for l in lv_home if '; level: ' in l), '')
     lv_test, lv_place = lv_l2.split('; level: ') if lv_l2 else ('', '')
@@ -719,8 +719,8 @@ with ThreadPoolExecutor(16) as ex:
     # Jun19 Q10: the novice's keys, HOME CATALOG CORRELATIO (the question's "correlation") and EXE (co_home above); the
     # options' words STRONG and MODERATE. Then a cross-check from HOME: the crosses typed in Statistics (List 1 x, List 2 y),
     # Setup tab's calculation 2-Variable, Results tab, TOOLS > Comment > Correlation
-    q10_rows = rows(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'CORRELATIO')))
-    q10_opt = {w: said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in w))) for w in ('STRONG', 'MODERATE')}
+    q10_rows = rows(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in 'CORRELATIO')))
+    q10_opt = {w: said(run('HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in w))) for w in ('STRONG', 'MODERATE')}
     off21 = said(run(SEARCH('CORRELATION') + ' EXE', True))
     Q10X = [(284, 421), (387, 465), (448, 476), (500, 506), (552, 540), (595, 547), (622, 556)]   # page 12, axes x=197, y=681
     q10_pts = [(x - 197, 681 - y) for x, y in Q10X]
@@ -731,11 +731,11 @@ with ThreadPoolExecutor(16) as ex:
     # rule's row by their text, EXE; UNION (the Venn row's key) the same; INDEPENDE ((c)'s "independent events") and GIVEN
     # ((b)'s "|", "given" in the Venn row) EXE are indep_home and given_home. The Equation menu (HOME 2) read for its Solver row
     EVS, UNS = (' '.join(LETTER[c] for c in w) for w in ('EVENTS', 'UNION'))
-    q14_ev, q14_un = rows(run('HOME CATALOG ' + EVS)), rows(run('HOME CATALOG ' + UNS))
+    q14_ev, q14_un = rows(run('HOME OK SHIFT CATALOG ' + EVS)), rows(run('HOME OK SHIFT CATALOG ' + UNS))
     to_orr = lambda r: ' DOWN' * (r.index(ORR) if ORR in r else 0)
-    q14_venn = said(run('HOME CATALOG ' + EVS + to_row(q14_ev) + ' EXE'))
-    q14_home = said(run('HOME CATALOG ' + EVS + to_orr(q14_ev) + ' EXE'))
-    q14_union = said(run('HOME CATALOG ' + UNS + to_orr(q14_un) + ' EXE'))
+    q14_venn = said(run('HOME OK SHIFT CATALOG ' + EVS + to_row(q14_ev) + ' EXE'))
+    q14_home = said(run('HOME OK SHIFT CATALOG ' + EVS + to_orr(q14_ev) + ' EXE'))
+    q14_union = said(run('HOME OK SHIFT CATALOG ' + UNS + to_orr(q14_un) + ' EXE'))
     off22 = said(run(SEARCH('NEITHER') + ' EXE', True))
     q14_eqmenu = [t for x, y, t in sorted(run('HOME 2'), key=lambda r: r[1]) if x == 18 and y >= 60]
     # Nov21 Q11: the novice's keys (critique-nov21-B: B, then MEAN), HOME CATALOG B (the question's B(n, p)) and MEAN (one of
@@ -743,8 +743,8 @@ with ThreadPoolExecutor(16) as ex:
     # Binomial (its first row), TOOLS, Conditions by its text, OK, PGDOWN to the numbers; with the form's defaults (n and p
     # are what the question asks for), and with n = 625, p = 0.36 typed (the answer checked on the screen)
     to_bin = lambda r: ' DOWN' * (r.index(BINOM) if BINOM in r else 0)
-    q11_mr, q11_br = rows(run('HOME CATALOG ' + MN)), rows(run('HOME CATALOG ' + LETTER['B']))
-    q11_mean, q11_b = said(run('HOME CATALOG ' + MN + to_bin(q11_mr) + ' EXE')), said(run('HOME CATALOG ' + LETTER['B'] + to_bin(q11_br) + ' EXE'))
+    q11_mr, q11_br = rows(run('HOME OK SHIFT CATALOG ' + MN)), rows(run('HOME OK SHIFT CATALOG ' + LETTER['B']))
+    q11_mean, q11_b = said(run('HOME OK SHIFT CATALOG ' + MN + to_bin(q11_mr) + ' EXE')), said(run('HOME OK SHIFT CATALOG ' + LETTER['B'] + to_bin(q11_br) + ' EXE'))
     off23 = said(run(SEARCH('MEAN') + ' DOWN DOWN EXE', True))
     q11_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
     q11_tools = [t for x, y, t in sorted(run('HOME 3 OK TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
@@ -760,9 +760,9 @@ with ThreadPoolExecutor(16) as ex:
     # ALPHA: C on SQRT, K on LPAR); Nov21: Find left as P(From<=X<=To), From 3 and To empty for P(X>=3) (the empty end is no
     # end), NEXTTAB; Jun23: Find's shape picked by its text (P(From<=X<To) for P(1<=N<5)), From 1, To 5, NEXTTAB, FORMAT
     DSC, DSB = (' '.join(LETTER[c] for c in w) for w in ('DISCRETE', 'DISTRIBUTI'))
-    q16_rows, q15_rows = rows(run('HOME CATALOG ' + DSC)), rows(run('HOME CATALOG ' + DSB))
-    q16_home = said(run('HOME CATALOG ' + DSC + ' EXE'))
-    q15_home = said(run('HOME CATALOG ' + DSB + ' DOWN' * (q15_rows.index(DTD) if DTD in q15_rows else 0) + ' EXE'))
+    q16_rows, q15_rows = rows(run('HOME OK SHIFT CATALOG ' + DSC)), rows(run('HOME OK SHIFT CATALOG ' + DSB))
+    q16_home = said(run('HOME OK SHIFT CATALOG ' + DSC + ' EXE'))
+    q15_home = said(run('HOME OK SHIFT CATALOG ' + DSB + ' DOWN' * (q15_rows.index(DTD) if DTD in q15_rows else 0) + ' EXE'))
     off24 = said(run(SEARCH('DISCRETE') + ' EXE', True))
     dt_m = next((m for m in (re.fullmatch(r'Its (\d+)th row, (.+):', l) for l in q16_home) if m), None)
     dt_row, dt_name = (int(dt_m.group(1)), dt_m.group(2)) if dt_m else (1, '')
@@ -789,13 +789,13 @@ with ThreadPoolExecutor(16) as ex:
     # 3.5 (PGDOWN to its last line); Find mu and sigma with Jun19 Q17(a)'s two values (the second P's "greater than" picked
     # by its text) and with Nov21 Q18(b)(ii)'s; Find x, P, mu or sigma with Nov21 Q18(b)(i)'s
     NRM, NEQ = (' '.join(LETTER[c] for c in w) for w in ('NORMAL', 'NOTEQUAL'))
-    ntl_rows = rows(run('HOME CATALOG ' + NRM))
-    ntl_home = said(run('HOME CATALOG ' + NRM + ' DOWN' * (ntl_rows.index(NTL) if NTL in ntl_rows else 0) + ' EXE'))
-    neq_home = said(run('HOME CATALOG ' + NEQ + ' EXE'))
+    ntl_rows = rows(run('HOME OK SHIFT CATALOG ' + NRM))
+    ntl_home = said(run('HOME OK SHIFT CATALOG ' + NRM + ' DOWN' * (ntl_rows.index(NTL) if NTL in ntl_rows else 0) + ' EXE'))
+    neq_home = said(run('HOME OK SHIFT CATALOG ' + NEQ + ' EXE'))
     # Nov20 Q17(a)(i): the novice's keys, HOME CATALOG NORMALLY (the stem's "is normally distributed") DOWN EXE
     NLY = ' '.join(LETTER[c] for c in 'NORMALLY')
-    nly_rows = rows(run('HOME CATALOG ' + NLY))
-    nly_home = said(run('HOME CATALOG ' + NLY + ' DOWN EXE'))
+    nly_rows = rows(run('HOME OK SHIFT CATALOG ' + NLY))
+    nly_home = said(run('HOME OK SHIFT CATALOG ' + NLY + ' DOWN EXE'))
     off25 = said(run(SEARCH('NOTEQUAL') + ' EXE', True))
     nt_app = NTL.split(': ', 1)[1].split()[0] if ': ' in NTL else ''
     nt_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]

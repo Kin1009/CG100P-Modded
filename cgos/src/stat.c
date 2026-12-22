@@ -464,6 +464,7 @@ static void draw_list(void) { draw_list_at(NULL, NULL); }
 static expr_t const *edit_e;
 static cursor_t const *edit_c;
 static void draw_list_edit(void) { draw_list_at(edit_e, edit_c); }
+static void settings_menu(void (*behind)(void));
 
 static void error_box(char const *title, void (*behind)(void))
 {
@@ -494,8 +495,10 @@ static undo_grid_t const lists_undo = { lists_snap, lists_put, 3 * sizeof(int) }
 /* Types into the cell under the cursor. first: a key, -1 the cell's value,
    -2 nothing, FIRST_VARIABLE the Variable menu's pick (measured: the popup is
    over the list, and picking starts the entry with the name) */
+static bool list_tools_next;       /* APPFIX: TOOLS ended the typing (+ on): list_tools() next */
 static void enter_cell(int first)
 {
+    list_tools_next = false;
     if(lrow < 1) return;
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
@@ -513,6 +516,10 @@ static void enter_cell(int first)
         draw_list_at(e, &c);
         dupdate();
         int k = key_wait();
+        /* APPFIX: with the + on, TOOLS stores the value as EXE does, but stays on the cell: Delete, Insert,
+           Color and Edit act on the one just typed */
+        list_tools_next = k == K_TOOLS && os_extras;
+        if(list_tools_next) k = K_EXE;
         if(k == K_EXE || k == K_OK) {
             if(m2_empty(e)) break;
             char ascii[160];
@@ -521,7 +528,7 @@ static void enter_cell(int first)
             if(!ev_value(ascii, &v)) { error_box("Syntax ERROR", draw_list); continue; }
             undo_grid_save(&lists_undo);       /* V110DAILY */
             if(!vars_list_set(lcol, lrow - 1, v)) { error_box("Memory ERROR", draw_list); continue; }
-            if(lrow < LROWS) lrow++;
+            if(lrow < LROWS && !list_tools_next) lrow++;
             break;
         }
         if(k == K_HOME) go_home = true;
@@ -531,6 +538,14 @@ static void enter_cell(int first)
             edit_e = e;
             edit_c = &c;
             variables(&c, draw_list_edit);
+            continue;
+        }
+        /* APPFIX: with the + on, CATALOG and SETTINGS work while a cell is typed (Casio's ignores them) */
+        if(os_extras && (k == K_CATALOG || k == K_SETTINGS)) {
+            edit_e = e;
+            edit_c = &c;
+            if(k == K_CATALOG) field_type(&c, k, draw_list_edit);
+            else settings_menu(draw_list_edit);
             continue;
         }
         keypad_type(&c, k);
@@ -569,13 +584,15 @@ static void enter_sub(int first)
         draw_list_at(e, &c);
         dupdate();
         k = key_wait();
+        list_tools_next = k == K_TOOLS && os_extras;       /* APPFIX: the name kept, then Tools */
+        if(list_tools_next) k = K_EXE;
         if(k == K_EXE || k == K_OK) {
             if(m2_empty(e) && !vars_list_sub(lcol)[0]) break;
             char t[2 * VARS_SUB_MAX + 2];
             m2_to_linear(e, t, sizeof t);
             if(t[0] && !vars_list_len(lcol)) vars_list_resize(lcol, 1);
             vars_set_list_sub(lcol, t);
-            lrow = 1;
+            if(!list_tools_next) lrow = 1;
             break;
         }
         if(k == K_HOME) go_home = true;
@@ -1120,9 +1137,11 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     form_sb = n - first > vis;      /* V101FIX: as scrollbar() below */
     for(int s = 0; s < vis && first + rtop + s < n; s++) {
         int i = first + rtop + s, y = y0 + 24 * s;
-        if(k[i] == F_EXEC)
+        if(k[i] == F_EXEC) {
             dsubimage(FR_X + at_right(288), FR_Y + y, &img_dist_execute, 0, row == i + 1 ? 24 : 0, 92, 24,
                       DIMAGE_NONE);
+            if(row == i + 1) theme_sel_pill(FR_X + at_right(288), FR_Y + y, FR_X + at_right(288) + 92 - 1, FR_Y + y + 24 - 1);
+        }
         else form_line(k[i], y, row == i + 1, edit, e);
     }
     scrollbar(y0, n - first, vis, rtop);
@@ -1141,6 +1160,7 @@ static bool cg_form(void) { return stype == ST_TEST && st_test == SK_BINOM; }
 static expr_t *typing_e;
 static cursor_t *typing_c;
 static void draw_typing(void) { draw_form_at(typing_c, typing_e); }
+static bool tools_next;
 static int edit_value(int f, int first)
 {
     double *v = form_value(f);
@@ -1148,7 +1168,7 @@ static int edit_value(int f, int first)
     cursor_t c = { e, 0 };
     typing_e = e;
     typing_c = &c;
-    if(cg_form() && field_popup_key(first)) {
+    if((cg_form() || os_extras) && field_popup_key(first)) {     /* APPFIX: every form with the + on */
         field_type(&c, first, draw_typing);
         if(m2_empty(e)) { m2_free(e); return 0; }
     }
@@ -1163,6 +1183,8 @@ static int edit_value(int f, int first)
         draw_form_at(&c, e);
         dupdate();
         int k = key_wait();
+        tools_next = k == K_TOOLS && os_extras;     /* APPFIX: as EXE, then the TOOLS menu */
+        if(tools_next) k = K_EXE;
         if(k == K_EXE || k == K_OK || k == K_DOWN || k == K_UP) {
             if(k != K_EXE && k != K_OK && keypad_type(&c, k)) continue;
             int step = k == K_UP ? -1 : 1;
@@ -1179,7 +1201,8 @@ static int edit_value(int f, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(cg_form()) field_type(&c, k, draw_typing);
+        if(k == K_SETTINGS && os_extras) { settings_menu(draw_typing); continue; }     /* APPFIX */
+        if(cg_form() || os_extras) field_type(&c, k, draw_typing);
         else keypad_type(&c, k);
     }
     m2_free(e);
@@ -2225,9 +2248,11 @@ static bool hist_setting(void)
                 pop_text(336 - w, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, t);
                 pop_bar(337 - w, y + 18, 334, y + 18, s ? OS_WHITE : OS_BLACK);
             }
-            else
+            else {
                 dsubimage(OS_X + 257, OS_Y + 136, &img_dist_execute, 0, sel == 2 ? 24 : 0, 92,
                           23, DIMAGE_NONE);
+                if(sel == 2) theme_sel_pill(OS_X + 257, OS_Y + 136, OS_X + 257 + 92 - 1, OS_Y + 136 + 23 - 1);
+            }
         }
         dupdate();
         int k = key_wait();
@@ -2831,6 +2856,7 @@ static void key_list(int k)
         if(lrow == 0) enter_sub(k);
         else enter_cell(k);
     }
+    while(list_tools_next && !go_home) { list_tools_next = false; list_tools(); }      /* (Tools > Edit types too) */
 }
 
 static void key_form(int k)
@@ -2877,10 +2903,11 @@ static void key_form(int k)
     }
     int f = kind[row - 1];
     if(form_value(f)) {
-        if(go || types_something(k) || (cg_form() && field_starts(k))) {
+        if(go || types_something(k) || ((cg_form() || os_extras) && field_starts(k))) {
             int move = edit_value(f, go ? -1 : k);
             if(move > 0 && row < n - 1) row++;
             if(move < 0 && row > 0) row--;
+            if(tools_next) { tools_next = false; if(!go_home) key_form(K_TOOLS); }
         }
         return;
     }
@@ -3023,6 +3050,7 @@ static void stat_offer(void)
 
 os_next_t stat_run(void)
 {
+<<<<<<< HEAD
     if(!stat_inited) { stat_inited = true; lrow = 1; ltop = 1; stat_unpack(); }
     if(preset_st >= 0) {
         stype = preset_st;
@@ -3034,6 +3062,14 @@ os_next_t stat_run(void)
             row = st_test == SK_BINOM ? 2 : 1;      /* (the binomial test's H1 line, as Distribution's Tools open it) */
         }
         preset_st = -1;
+=======
+    if(!stat_inited || vars_app_stale(VA_APP_STAT)) {       /* EACT1 */
+        stat_inited = true;
+        screen = SC_LIST;
+        lcol = lleft = 0;
+        lrow = ltop = 1;
+        stat_unpack();
+>>>>>>> trial-ours
     }
     vars_app_hook(stat_pack);
     work_arrays();      /* before any gather(gx, ...) */

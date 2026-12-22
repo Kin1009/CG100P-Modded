@@ -22,6 +22,7 @@
 #include "giac_fb.h"
 #include "oshook.h"
 #include "onboard.h"
+#include "lock.h"
 #include <string.h>
 
 extern bopti_image_t img_sys_status;
@@ -110,6 +111,7 @@ static void logo(int cx, int y)
     drect(ox - 2, oy - 8, ox + 2, oy + 8, 0xFD20);
 }
 
+<<<<<<< HEAD
 /* the first choices' rows, as System's Display Settings draws them, from the same y (48) */
 /* V102 (Sayer, 19 Dec): Question on HOME is a choice here, Off by default, not a cell forced onto HOME */
 /* V110FIXES (Sayer, 21 Dec): Full Screen, On for a new setup (settings.c, settings_default_full) */
@@ -117,11 +119,19 @@ enum { CH_THEME, CH_FULL, CH_POWER, CH_START, CH_HOMEQ, NCH };
 #define CH_Y0 48
 static char const *const choice_names[NCH] = { "Theme", "Full Screen", "Power Mode", "Start in CG100+", "Question on HOME" };
 static char const *const choice_hint[NCH + 1] = {
+=======
+/* the first choices' rows, as System's pages draw them */
+static char const *const choice_names[3] = { "Theme", "Power Mode", "Start in CG100+" };
+static char const *const choice_hint[4] = {
+>>>>>>> trial-ours
     "Colours of every screen: Light is Casio's",
     "On: the whole panel; Off: Casio's border",
     "Fast: quicker answers, more battery use",
     "On: the calculator switches on in CG100+",
+<<<<<<< HEAD
     "On: Solve a Question on HOME, key [0]",
+=======
+>>>>>>> trial-ours
     "Change these any time in System",
 };
 void popup_toggle(int x, int y, bool on, uint16_t c);
@@ -183,8 +193,13 @@ static void draw_board(void)
 }
 
 static char const *const titles[NPAGES] = {
+<<<<<<< HEAD
     "Welcome to CG100+", "Keys that matter", "Solve a Question", "Also new in 1.0.0",
     "Casio's own screens", "Which exam board?", "Your first choices",
+=======
+    "Welcome to CG100+", "Keys that matter", "Solve a Question", "Also in CG100+",
+    "Casio's own screens", "Your first choices",
+>>>>>>> trial-ours
 };
 
 static void draw(void)
@@ -202,7 +217,7 @@ static void draw(void)
         break;
     case 1:
         row(0, "[HOME]\tEvery app");
-        row(1, "[CATALOG]\tOn HOME: search, like {tangent}");
+        row(1, "[CATALOG]\tIn Calculate: All, then type");
         row(2, "[SHIFT] [ALPHA]\tThe words above the keys");
         row(3, "[TOOLS]\tOn an answer: Show Working");
         row(4, "[FORMAT]\tExact answer or decimal");
@@ -210,7 +225,11 @@ static void draw(void)
         break;
     case 2:
         row(0, "Whole exam questions, part by part");
+<<<<<<< HEAD
         row(1, "In Calculate: [TOOLS], Solve a Question");    /* V102: the HOME cell is a choice (last page), Off by default */
+=======
+        row(1, "On HOME: {Question}, near the end: [ALPHA] [7]");   /* its HOME cell, badge M */
+>>>>>>> trial-ours
         row(2, "Pick the type, fill in what it gives:");
         row(3, "every answer, with the Working to write");
         if(giac_on()) {
@@ -219,11 +238,16 @@ static void draw(void)
         }
         break;
     case 3:
-        row(0, "{Database}: Periodic Table, Constants,");
-        row(1, "and My files: your own notes and PDFs");
+        row(0, "{Chemistry}: every element's data");
+        row(1, "{eActivity}: your own notes and PDFs");
         row(2, "{Power Mode}: Battery Saver, Normal, Fast");
+<<<<<<< HEAD
         row(3, "CG100+'s settings are with Casio's own:");
         row(4, "in {System} and Calculate's {Settings}");
+=======
+        row(3, "{System}: theme, power, battery and more;");
+        row(4, "the maths ones are in Calculate's Settings");
+>>>>>>> trial-ours
         row(5, "Search finds any setting by its name");
         break;
     case 4:
@@ -306,11 +330,17 @@ bool onb_run(void)
                 settings_power_apply();
             }
         }
+<<<<<<< HEAD
         else if(choice == CH_START) {
             if(set_v[SI_BOOTSTART] != 1 && sys_start_no(draw_behind)) {     /* V103POWER: it stays Off */
                 key_wait_release();
                 continue;
             }
+=======
+        else if(lock_exists() && set_v[SI_BOOTSTART] == 1)      /* LOCK */
+            popup_message("The password needs this.", "Delete it first.", draw_behind);
+        else {
+>>>>>>> trial-ours
             set_v[SI_BOOTSTART] = set_v[SI_BOOTSTART] != 1;
             settings_files_later();     /* V101FIX: written later (settings.c) */
         }

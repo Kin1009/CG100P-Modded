@@ -22,7 +22,7 @@ Q15c Newton-Raphson from x0: x3 = 1.709452022 8198c16eee10597c
 Newton-Raphson from x1 (picked): x4 = 1.709452022 c00d798b97bed37c
 Q15b Newton-Raphson working: the formula as one fraction 16be2d89dabef3de
 Q15b Newton-Raphson working: the numbers from x0 bd5bea3448b4e489
-Newton-Raphson descriptions fe18953723c6a967
+Newton-Raphson descriptions 6402137a2cccff2f
 Fixed-Point from x0: rows and Working c1a2af6ee3dba525
 Fixed-Point from x1 (picked) df3db6f5b6e3580b
 Sign Change keeps its sentence 8e6415edecb405ef

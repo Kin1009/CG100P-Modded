@@ -674,8 +674,10 @@ void vars_init(void)
 /* BATLOG1: the battery log rides with every write, last, and is left out of
    the sums that say whether anything changed: it never causes a write of its
    own (force: it does, when it has entries the file has not: vars_save_log) */
+static bool strip_on;           /* EACT1: a strip's app is open: the variables are the strip's, nothing is written */
 static void save(bool force)
 {
+    if(strip_on) return;
     if(!loaded) { vars_init(); if(!force) return; }
     buf_t b = { 0 };
     uint8_t h[HEAD] = { 'C', 'G', 'V', 'R' };
@@ -901,11 +903,109 @@ void vars_app_leave(void)
     if(app_pack) app_pack();
     app_pack = NULL;
 }
+static void (*strip_idle)(void);
 void vars_idle(void)
 {
     if(!loaded) return;
     if(app_pack) app_pack();
+    if(strip_on) { if(strip_idle) strip_idle(); return; }
     vars_save_if_dirty();
+}
+
+//--- EACT1: an eActivity strip's own variables -----------------------------------------
+/* While a strip's app is open, the variables that app works on (vars.h, VS_...) are the strip's: the
+   person's own are held as one image and put back when it closes. CG100P.VAR is not written meanwhile,
+   so a reset inside a strip leaves the person's own variables as they were. */
+static buf_t strip_hold;
+static uint32_t strip_what, app_stale;
+
+static bool strip_has(uint32_t what, int tag, int idx)
+{
+    switch(tag) {
+    case T_LIST: case T_META: return what & VS_LISTS;
+    case T_VCT: case T_MAT: return what & VS_MATS;
+    case T_EXACT: return what & (idx < VARS_FILES * 27 ? VS_LISTS : VS_MATS);
+    case T_FN: return what & VS_FUNCS;
+    case T_HIST: return what & VS_HIST;
+    case T_APP: return idx < VA_APPS && (what >> idx & 1);
+    }
+    return false;
+}
+
+/* the variables of strip_what emptied, then those of the records in p */
+static void strip_put(uint8_t const *p, uint32_t n)
+{
+    int resume = vars_resume;
+    if(strip_what & VS_LISTS) {
+        for(int f = 0; f < VARS_FILES; f++)
+            for(int l = 0; l <= VARS_LISTS; l++) { free(lists[f][l]); lists[f][l] = NULL; }
+        for(int x = 0; x < VARS_FILES * 27; x++) { free(xv[x]); xv[x] = NULL; xn[x] = 0; }
+        vars_list_file = 0;
+    }
+    if(strip_what & VS_MATS) {
+        for(int m = 0; m <= VARS_ANS; m++) { free(mats[m]); mats[m] = NULL; free(vcts[m]); vcts[m] = NULL; }
+        for(int x = VARS_FILES * 27; x < XSLOTS; x++) { free(xv[x]); xv[x] = NULL; xn[x] = 0; }
+    }
+    if(strip_what & VS_FUNCS) for(int f = 0; f < VARS_FUNCS; f++) vars_clear_fn(f);
+    if(strip_what & VS_HIST) vars_set_hist(NULL, 0);
+    for(int a = 0; a < VA_APPS; a++) if(strip_what >> a & 1) vars_set_app(a, NULL, 0);
+    rd_le = true;
+    for(uint32_t at = 0; at + 6 <= n; ) {
+        uint32_t len = le32(p + at + 2);
+        if(len > n - at - 6) break;
+        if(strip_has(strip_what, p[at], p[at + 1])) take(p[at], p[at + 1], p + at + 6, len);
+        at += 6 + len;
+    }
+    vars_resume = resume;
+    app_stale |= strip_what & ((1u << VA_APPS) - 1);       /* each app reads its record again when it opens */
+}
+
+bool vars_strip_begin(uint32_t what, uint8_t const *p, uint32_t n, void (*idle)(void))
+{
+    vars_init();
+    if(strip_on) return false;
+    vars_save_if_dirty();
+    memset(&strip_hold, 0, sizeof strip_hold);
+    image(&strip_hold);
+    if(strip_hold.fail) { free(strip_hold.p); return false; }
+    strip_what = what;
+    strip_on = true;
+    strip_idle = idle;
+    strip_put(p, n);
+    return true;
+}
+
+uint8_t *vars_strip_take(uint32_t *n)
+{
+    buf_t b = { 0 };
+    *n = 0;
+    image(&b);
+    if(b.fail) { free(b.p); return NULL; }
+    uint32_t o = 0;
+    for(uint32_t at = 0; at + 6 <= b.n; ) {
+        uint32_t len = 6 + le32(b.p + at + 2);
+        if(strip_has(strip_what, b.p[at], b.p[at + 1])) { memmove(b.p + o, b.p + at, len); o += len; }
+        at += len;
+    }
+    *n = o;
+    return b.p;
+}
+
+void vars_strip_end(void)
+{
+    if(!strip_on) return;
+    strip_put(strip_hold.p, strip_hold.n);
+    free(strip_hold.p);
+    memset(&strip_hold, 0, sizeof strip_hold);
+    strip_on = false;
+    strip_idle = NULL;
+}
+
+bool vars_app_stale(int app)
+{
+    bool s = app_stale >> app & 1;
+    app_stale &= ~(1u << app);
+    return s;
 }
 
 //--- Packing an app's state (little-endian) ---

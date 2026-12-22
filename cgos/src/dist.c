@@ -33,6 +33,7 @@
 #include "x_formula.h"
 #include "x_statnotes.h"
 #include "x_eqx.h"
+#include "catalog.h"
 #include "art.h"          /* OPT1: the shared pictures (art.c) */
 #include "homesearch.h"   /* V110SEARCH */
 bool stat_binom_from(double x, double n, double p, int tail);     /* stat.c (UX6) */
@@ -389,6 +390,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         bool sel = (i == row), editing = sel && edit;
         if(k == R_EXEC) {
             part(at_right(288), y, &img_dist_execute, 0, sel ? 24 : 0, 92, 24);
+            if(sel) theme_sel_pill(FR_X + at_right(288), FR_Y + y, FR_X + at_right(288) + 92 - 1, FR_Y + y + 24 - 1);
             continue;
         }
         bool inv = sel && !editing;
@@ -455,12 +457,26 @@ static void view_window(void);
 /* Type on a value line; first: the key already pressed, or -1 to edit the
    present value. Returns how far the selection moves: 1 after EXE, OK or
    DOWN, -1 after UP, 0 when the entry was dropped. */
+static void settings_menu(void (*behind)(void));
+static bool tools_next;            /* APPFIX: TOOLS ended the typing (+ on): the screen's TOOLS next */
+static cursor_t const *el_c;
+static expr_t const *el_e;
+static void behind_line(void) { draw_setup(el_c, el_e); }
+/* CG100+ (APPFIX): with the + on, CATALOG and VARIABLE work in a value line (field_type, the one field
+   editor) and SETTINGS opens over it; with the + off, Casio's keys (they do nothing while typing) */
+static bool line_type(cursor_t *c, int k, void (*behind)(void))
+{
+    return os_extras ? field_type(c, k, behind) : keypad_type(c, k);
+}
+
 static int edit_line(int kind, int first)
 {
     double *v = value_of(kind);
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    if(first >= 0) keypad_type(&c, first);
+    el_c = &c;
+    el_e = e;
+    if(first >= 0) line_type(&c, first, behind_line);
     else {
         char t[32];
         num(*v, t, sizeof t);
@@ -471,6 +487,8 @@ static int edit_line(int kind, int first)
         draw_setup(&c, e);
         dupdate();
         int k = key_wait();
+        tools_next = k == K_TOOLS && os_extras;     /* APPFIX: as EXE, then the TOOLS menu */
+        if(tools_next) k = K_EXE;
         if(k == K_EXE || k == K_OK || k == K_DOWN || k == K_UP) {
             if(k != K_EXE && k != K_OK && keypad_type(&c, k)) continue;
             char ascii[160];
@@ -486,7 +504,8 @@ static int edit_line(int kind, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        if(k == K_SETTINGS && os_extras) { settings_menu(behind_line); continue; }
+        line_type(&c, k, behind_line);
     }
     m2_free(e);
     return move;
@@ -1262,7 +1281,7 @@ static void editor_enter(int first)
         varmenu_whole_frame = false;
         if(m2_empty(e)) { m2_free(e); return; }
     }
-    else if(first >= 0) keypad_type(&c, first);
+    else if(first >= 0) line_type(&c, first, draw_editor);
     else if(erow < n) {
         char t[32];
         num(v[erow], t, sizeof t);
@@ -1294,7 +1313,8 @@ static void editor_enter(int first)
             varmenu_whole_frame = false;
             continue;
         }
-        keypad_type(&c, k);
+        if(k == K_SETTINGS && os_extras) { settings_menu(draw_editor); continue; }
+        line_type(&c, k, draw_editor);          /* APPFIX: CATALOG with the + on */
     }
     ed_e = NULL;
     m2_free(e);
@@ -1326,7 +1346,7 @@ static void list_editor(int l)
             vars_list_resize(ecol, n - 1);
         }
         else if(k == K_OK || k == K_EXE) editor_enter(-1);
-        else if(k == K_VARIABLE || types_something(k)) editor_enter(k);
+        else if(k == K_VARIABLE || types_something(k) || (os_extras && k == K_CATALOG)) editor_enter(k);
     }
 }
 
@@ -1769,10 +1789,11 @@ static void key_setup(int k)
     else if(list_of(kd) && go) list_field(kd);
     else if(kd == R_COLOUR && go) colour_popup();
     else if(kd == R_EXEC && (k == K_OK || k == K_EXE)) execute();
-    else if(value_of(kd) && (go || types_something(k))) {
+    else if(value_of(kd) && (go || types_something(k) || (os_extras && field_popup_key(k)))) {
         int move = edit_line(kd, go ? -1 : k);
         if(move > 0 && row < n - 1) row++;
         if(move < 0 && row > 0) row--;
+        if(tools_next) { tools_next = false; if(!go_home) key_setup(K_TOOLS); }
     }
 }
 
@@ -1827,6 +1848,7 @@ static void dist_offer(void)
 
 os_next_t dist_run(void)
 {
+    if(vars_app_stale(VA_APP_DIST)) { inited = false; screen = 0; }       /* EACT1 */
     if(!inited) { init_all(); dist_unpack(); }
     vars_app_hook(dist_pack);
     if(preset >= 0 && preset < D_COUNT) { dsel = preset; xsel = -1; enter_setup(); }

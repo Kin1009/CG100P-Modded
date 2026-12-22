@@ -16,6 +16,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "catalog.h"
+#include "database.h"     /* SCSYM: the Sci Constants' symbols */
 #include "fn_prep.h"
 #include "fn_fnmem.h"
 
@@ -182,6 +183,17 @@ static int glyph(int x, int y, uint16_t code, bool small)
         glyph1(x + adv, y, 0xB5, small);
         return 2 * adv;
     }
+    if(cat_token_const(code) >= 0) {       /* SCSYM: a Sci Constant: the OS's picture of its symbol */
+        uint64_t const *m;
+        int w = db_const_mask(cat_token_const(code), &m);
+        for(int r = 0; r < 24 && w; r++)
+            for(int i = 0; i < 64; i++)
+                if((m[r] >> (63 - i)) & 1) {
+                    if(small) px(x + 2 * i / 3, y + 2 * r / 3 + 1);     /* (an exponent: two thirds, as its cells) */
+                    else px(x + i, y + r);
+                }
+        if(w) return small ? 2 * w / 3 : w;
+    }
     if(is_token(code)) {
         unsigned char const *t = (unsigned char const *)tok_text(code);
         int x0 = x, len;
@@ -201,6 +213,11 @@ static int code_width(uint16_t code, bool small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV;
     if(code == 0x0F) return 2 * adv;    /* EZ1: drawn as ×10 */
+    if(cat_token_const(code) >= 0) {       /* SCSYM */
+        uint64_t const *m;
+        int w = db_const_mask(cat_token_const(code), &m);
+        if(w) return small ? 2 * w / 3 : w;
+    }
     if(!is_token(code))
         return adv;
     int n = 0, len;
@@ -1044,16 +1061,21 @@ void m2_blink_mark(int x0, int y0, int x1, int y1)
 }
 void m2_blink_drawn(void) { blink_drawn(); }
 
+uint16_t theme_untag(uint16_t c) __attribute__((weak));       /* (harnesses build without theme.c) */
 bool m2_blink_live(void)
 {
     m2_blink_t *b = &m2_blink;
     if(!b->w || b->gen != key_gen) return false;
     uint16_t const *want = b->off ? b->under : b->bar;
-    for(int y = 0; y < b->h; y++)
-        if(memcmp(gint_vram + (b->y0 + y) * DWIDTH + b->x0, want + y * b->w, b->w * sizeof(uint16_t))) {
-            b->w = 0;           /* drawn over (a popup, another frame): not ours to blink */
-            return false;
-        }
+    for(int y = 0; y < b->h; y++) {
+        uint16_t const *now = gint_vram + (b->y0 + y) * DWIDTH + b->x0;
+        for(int x = 0; x < b->w; x++)
+            /* (on a lit row the theme has tagged the pixels since: the same colours) */
+            if(now[x] != want[y * b->w + x] && (!theme_untag || theme_untag(now[x]) != theme_untag(want[y * b->w + x]))) {
+                b->w = 0;       /* drawn over (a popup, another frame): not ours to blink */
+                return false;
+            }
+    }
     return true;
 }
 

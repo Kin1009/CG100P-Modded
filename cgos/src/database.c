@@ -1,5 +1,5 @@
-/* CG100+ (V1DB): the Database app (HOME's G), as OS 02.20 draws it, and its
-   "My files" (CG100+'s own, with + on: people's files, cudb.c).
+/* CG100+ (V1DB): the Database app (HOME's G), as OS 02.20 draws it. With + on it is the Periodic Table
+   alone (HOME names it so): the constants are in Catalog, people's files in eActivity (cudb.c, home.c).
 
    Measured on the fx-CG100 emulator with Casio's own OS 02.20 (tests/v1db_ref):
    - The menu: the empty status bar; "Database" in blue (y 23-47); rows of 48 px
@@ -19,7 +19,6 @@
 #include <string.h>
 
 extern bopti_image_t img_sys_status;
-bool cudb_run(void);
 
 /* a picture (or rows sy .. sy + h - 1 of it) at frame (x, y) */
 void db_blit(int id, int x, int y, int sy, int h)
@@ -65,6 +64,22 @@ void db_blit_rect(int id, int x, int y, int sx, int sy, int w, int h)
     }
 }
 
+/* Full Screen adds 12 columns.  Database's stock pictures keep their left
+   geometry, but their right edge must continue to the frame edge instead of
+   leaving an unpainted strip. */
+void db_extend_right(int id, int x, int y, int sy, int h)
+{
+    int w, ih;
+    uint16_t const *p = db_img(id, &w, &ih);
+    if(!p || w != OS_W || sy < 0 || sy + h > ih || FR_W <= OS_W) return;
+    for(int r = 0; r < h; r++) {
+        int yy = FR_Y + y + r;
+        if(yy < 0 || yy >= DHEIGHT) continue;
+        uint16_t c = p[(sy + r) * w + w - 1];
+        for(int x2 = OS_W; x2 < FR_W; x2++) gint_vram[DWIDTH * yy + FR_X + x + x2] = c;
+    }
+}
+
 /* the status bar (System's), with text in white after the battery */
 void db_status(char const *text)
 {
@@ -91,6 +106,7 @@ void db_status(char const *text)
 
 static int menu_sel;
 
+<<<<<<< HEAD
 /* My files' row: as the OS's rows (icon at x 4, the label at x 36, the chevron). V110LEARN: Formulae's
    too (formulae), its icon a pi; sb: the menu has its scrollbar */
 static void my_files_row(int y, bool lit, bool formulae, bool sb)
@@ -130,6 +146,8 @@ static void my_files_row(int y, bool lit, bool formulae, bool sb)
 /* V110LEARN: + on, four rows (Formulae the fourth), more than the screen holds: the menu scrolls, with
    the lists' scrollbar */
 static int menu_top;
+=======
+>>>>>>> trial-ours
 static void draw_menu(void)
 {
     int n = os_extras ? 4 : 2, vis = (FR_H - 48) / 48;
@@ -139,6 +157,7 @@ static void draw_menu(void)
     os_clear();
     os_status(&img_sys_status);
     db_blit(DBI_TITLE, 0, 23, 0, -1);
+<<<<<<< HEAD
     for(int i = menu_top; i < n && i < menu_top + vis; i++) {
         int y = 48 + 48 * (i - menu_top);
         if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb); continue; }
@@ -151,16 +170,37 @@ static void draw_menu(void)
             db_blit_rect(DBI_ROWS, at_right(352), y, 352, sy, OS_W - 352, 48);
         }
         else db_blit(DBI_ROWS, 0, y, sy, 48);
+=======
+    for(int i = 0; i < 2; i++) {
+        db_blit(DBI_ROWS, 0, 48 + 48 * i, 96 * i + 48 * (menu_sel == i), 48);
+        db_extend_right(DBI_ROWS, 0, 48 + 48 * i, 96 * i + 48 * (menu_sel == i), 48);
+        if(os_full_screen) {
+            int y = 48 + 48 * i;
+            int w, h;
+            uint16_t const *p = db_img(DBI_ROWS, &w, &h);
+            /* Move the picture's right-hand chevron with the frame edge. */
+            if(p) {
+                int src = 96 * i + 48 * (menu_sel == i);
+                drect(FR_X + 352, FR_Y + y, FR_X + 363, FR_Y + y + 47,
+                      menu_sel == i ? OS_BLACK : OS_WHITE);
+                for(int r = 0; r < 48; r++) for(int c = 352; c < 378; c++)
+                    gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + at_right(c)] = p[(src + r) * w + c];
+            }
+        }
+>>>>>>> trial-ours
         if(menu_sel == i) {             /* V101FIX: the lit bar to the right edge (Casio's picture stops at x 377) */
             drect(FR_X + at_right(378), FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47);
         }
     }
+<<<<<<< HEAD
     if(sb) {
         int track = FR_H - 48, t = 48 + track * menu_top / n, b = 48 + track * (menu_top + vis) / n - 1, x = FR_X + LIST_SB_X;
         drect(x, FR_Y + t, x, FR_Y + b, OS_BLACK);
         drect(x - 1, FR_Y + t + 1, x + 1, FR_Y + b - 1, OS_BLACK);
     }
+=======
+>>>>>>> trial-ours
 }
 
 /* V110SEARCH: what HOME's search opens here: the Periodic Table (an element's page), the Physical
@@ -187,8 +227,19 @@ os_next_t db_run(void)
     }
     menu_sel = menu_top = 0;
     bool home = false;
+    if(os_extras) {
+        /* + on: HOME's Periodic Table (Kin, 21 Dec 2026): the constants are in Catalog > Sci Constants and
+           My files is eActivity (home.c), so the table opens at once and BACK goes to HOME */
+        db_table_run();
+        db_img_free();
+        return GO_HOME;
+    }
     while(!home) {
+<<<<<<< HEAD
         int n = os_extras ? 4 : 2;
+=======
+        int n = 2;
+>>>>>>> trial-ours
         draw_menu();
         dupdate();
         int k = key_wait();
@@ -197,9 +248,13 @@ os_next_t db_run(void)
         if(k == K_DOWN) menu_sel = (menu_sel + 1) % n;
         if(k == K_OK || k == K_RIGHT || k == K_EXE) {
             if(menu_sel == 0) home = db_table_run();
+<<<<<<< HEAD
             else if(menu_sel == 1) home = db_const_run();
             else if(menu_sel == 2) home = cudb_run();
             else home = learn_run();        /* V110LEARN */
+=======
+            else home = db_const_run();
+>>>>>>> trial-ours
             key_wait_release();
         }
     }
