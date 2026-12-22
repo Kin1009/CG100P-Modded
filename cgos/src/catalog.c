@@ -1383,7 +1383,8 @@ static bool searchable(int i)
 
 /* EX1: a question's word whose tool would otherwise come below a command that only has the word inside its
    name ("area under the curve": parea() matched "area" first): the item to list first */
-static struct { char const *word, *item; } const topic_first[] = { { "integral", "integrate()" } };    /* NOV3FIX3: "area": the Area screen */
+static struct { char const *word, *item; } const topic_first[] = { { "integral", "integrate()" },    /* NOV3FIX3: "area": the Area screen */
+    { "prime", "factor()" } };      /* V110AUDITMATHS: factor(360)=2^3×3^2×5; it listed cexample() alone */
 /* NOV3FIX2: every word given: "gradient of the curve" (an equation in x and y, AQA 7357/1 Jun21 Q12a) lists implicit()
    first; "gradient of C" (a parametric C) does not */
 static struct { char const *words, *item; } const topic_all[] = { { "gradient curve", "implicit()" } };
@@ -1656,13 +1657,23 @@ static __attribute__((noinline)) void home_scores(char const *q)
     home_add(const_score1, CONST0, 0, HS_NCONST, HS_NCONST, q);
     home_add(file_score1, FILE0, 0, hs_files(), NHOMEFILES, q);
 }
-static __attribute__((noinline)) int home_tail(uint16_t *found, int n, bool whole)
+static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *found, int n, bool whole)
 {
     /* V110SEARCH: what HOME finds by a key word and Solve a Question's types: after every row
        Calculate lists for the same words, settings too (HISTOGRAM: its two notes, then Statistics; SCATTER: Correlation) */
     for(int m = 0; m < MISSES * MISS && !(whole && m); m += MISS)
         for(int s = m; s < m + 5; s++)
             for(int j = 0; j < hn; j++) if(hsc[j] == s && (hid(j) >= SOLVE0 || s - m >= KEY4)) found[n++] = (uint16_t)hid(j);
+    /* V110AUDITMATHS: a question's whole name typed (MOMENTS), only constants above it (magnetic moments): it first */
+    int ql = (int)strlen(home_q);
+    for(int j = 0; n && found[0] >= CONST0 && found[0] < FILE0 && j < n; j++) {
+        uint16_t it = found[j];
+        char const *l = it >= SOLVE0 && it < SOLVE0 + XS_N ? xq_solve_name(it - SOLVE0) : "";
+        if((int)strlen(l) < ql || !same(l, home_q, ql) || (l[ql] && strcmp(l + ql, "s"))) continue;
+        memmove(found + 1, found, (size_t)j * sizeof *found);
+        found[0] = it;
+        break;
+    }
     /* then inside a word */
     for(int j = 0; j < hn; j++) if(hsc[j] != 255 && hsc[j] % MISS == 5 && (!whole || hsc[j] < MISS)) found[n++] = (uint16_t)hid(j);
     return n;
@@ -1795,7 +1806,7 @@ static int search_fill(char const *q, uint16_t *found)
             found[0] = it;
             break;
         }
-    if(home) n = home_tail(found, n, whole);
+    if(home) n = home_tail(q, found, n, whole);
     return n;
 }
 

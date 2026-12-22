@@ -11,6 +11,7 @@ Financial, Python, Base-N, Database and the Question forms found. "(OS)": as mea
 5. equation    AC asks "Delete All?" (OS); infinitely many solutions are written out (OS); LEFT on the first cell goes back
 6. statistics  the Catalog, View Window, Edit on an empty row (OS)
 7. sheet       DEL on a column's letter leaves its cells (OS), its own Tools (OS); Fill starts with the cell (OS); Range ERROR
+   search      MOMENTS lists the question above the magnetic moments; PRIME lists factor()
 8. the rest    menus close on the key that opened them (OS); Dimension shows the size it has (OS); Weight typed straight in
                (OS); Prob Sim's RIGHT (OS); small probabilities with a one-digit exponent (OS)
     python3 tests/v110auditmathstest.py [-v]          (SIM=... another build)"""
@@ -149,6 +150,14 @@ s = Scr('FRAC 7 EXE UP TOOLS OK OK')
 check('sheet: Fill starts with what the cell holds', s.has('7'), s.m)
 s = Scr('FRAC TOOLS OK OK DOWN OK 5 EXE')
 check('sheet: 5A1:A1 is a Range ERROR', s.has('Range ERROR'), s.t)
+
+#--- 7b. HOME's search ---------------------------------------------------------------------------
+def first(w):
+    t = Scr('CATALOG ' + ' '.join('DOT' if c == ' ' else LET[c] for c in w)).t
+    return t[t.index('Search: ' + w) + 1]
+check('search: MOMENTS, MOMENT: the question above four magnetic moments', [first(w)[:7] for w in ('MOMENTS', 'MOMENT')] == ['Moments'] * 2,
+      [first(w) for w in ('MOMENTS', 'MOMENT')])
+check('search: PRIME: factor() first', first('PRIME').startswith('factor()'), first('PRIME'))
 
 #--- 8. the rest --------------------------------------------------------------------------------
 app = Scr('1')
