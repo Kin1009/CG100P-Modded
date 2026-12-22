@@ -134,6 +134,7 @@ typedef struct {
     sci_group_t const *groups;
     uint8_t ngroups;                /* 0: not listed yet */
     uint32_t ink[16], blue[16];     /* its picture in Database's menu, 22 x 16: the black lines, the blue */
+    bool whole3;                    /* a whole number typed (64 beats, 4700 cm3) counts as at least 3 figures */
 } sci_subject_t;
 extern sci_subject_t const sci_chem, sci_bio, sci_phys;
 /* forms that more than one subject lists (they are in sci_chem.c) */

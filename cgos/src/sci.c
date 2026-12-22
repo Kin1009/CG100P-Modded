@@ -69,7 +69,7 @@ static sci_form_t const *F;
 static state_t *S;
 int sci_arg;
 
-static char const acc_opts[] = "As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|Standard form";
+static char const acc_opts[] = "As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|Standard form|Whole number";
 
 static int nopts(char const *o) { int n = 1; for(; *o; o++) n += *o == '|'; return n; }
 static char const *opt_at(char const *o, int i)
@@ -266,10 +266,11 @@ static void std_text(double v, int sf, char *t, int size)
 /* the answer's text: the row Accuracy, or sf (0: 3; -2: 2 d.p.) */
 static void ans_text(double v, int sf, char *t, int size)
 {
-    static int8_t const acc[] = { 0, 2, 3, 4, -1, -2, -9 };
+    static int8_t const acc[] = { 0, 2, 3, 4, -1, -2, -9, -10 };
     int a = acc[S->acc];
     if(a == -9 && v != 0 && isfinite(v)) { std_text(v, sf > 0 ? sf : 3, t, size); return; }
-    if(a == -9) a = 0;
+    if(a == -10 && fabs(v) < 1e9) { dp_text(v, 0, t, size); return; }
+    if(a < -2) a = 0;
     if(!a) a = sf ? sf : 3;
     if(a < 0) dp_text(v, -a, t, size); else num_text(v, a, t, size);
 }
@@ -281,12 +282,22 @@ void sci_ans_text(char const *name, char const *text)
     ans[nans].unit[0] = ans[nans].raw[0] = 0;
     nans++;
 }
+/* the figures of a value as typed; a whole number has 3 at least where the subject says so (73.4 from 4700/64, not 73) */
+static int typed_sf(int n, double v, char const *txt)
+{
+    if(!n || n >= 3 || v != floor(v) || strpbrk(txt, ".E")) return n;
+    sci_subject_t const *s;
+    for(int k = 0; (s = sci_subject(k)); k++) if(s->whole3)
+        for(int g = 0; g < s->ngroups; g++) if(F >= s->groups[g].forms && F < s->groups[g].forms + s->groups[g].n) return 3;
+    return n;
+}
+static int min_i(int a, int b) { return a < b ? a : b; }
 static int least_sf(void)
 {
     int n = 99;
-    for(int i = 0; i < F->nf; i++) if(shown(i) && !(F->f[i].flags & SF_EXACT) && !isnan(S->v[i]) && S->sf[i] && S->sf[i] < n) n = S->sf[i];
+    for(int i = 0; i < F->nf; i++) if(shown(i) && !(F->f[i].flags & SF_EXACT) && !isnan(S->v[i]) && S->sf[i]) n = min_i(n, typed_sf(S->sf[i], S->v[i], S->txt[i]));
     for(int r = 0; F->grid && r < SCI_ROWS; r++) for(int c = 0; c < F->grid->cols; c++)
-        if(F->grid->kind[c] == 'n' && !isnan(S->cv[r][c]) && S->csf[r][c] && S->csf[r][c] < n) n = S->csf[r][c];
+        if(F->grid->kind[c] == 'n' && !isnan(S->cv[r][c]) && S->csf[r][c]) n = min_i(n, typed_sf(S->csf[r][c], S->cv[r][c], S->cell[r][c]));
     return n == 99 ? 3 : n < 2 ? 2 : n > 5 ? 5 : n;
 }
 void sci_ans(char const *name, double v, char const *unit, int sf)
@@ -550,7 +561,7 @@ static void load(void)
                 int e = lead(S->v[i]) - S->sf[i];
                 fsf[i] = (uint8_t)(lead(val[i]) - e);
             }
-            else fsf[i] = S->sf[i];
+            else fsf[i] = (uint8_t)typed_sf(S->sf[i], S->v[i], S->txt[i]);
             int e = lead(val[i]) - fsf[i];
             if(e > 0 && !strchr(S->txt[i], 'E') && (!f->units || f->units[S->unit[i]].k == 1)) e = 0;
             fig[i] = (fig_t){ .sum = true, .sf = fsf[i], .e = e };

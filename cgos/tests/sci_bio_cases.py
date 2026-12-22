@@ -14,15 +14,15 @@ CASES = [
  *[('Serial Dilution', 'Concentrations=%s; Conc. at=8.0; Dilution each=2; Conc. after=0.50' % o, {'Number of dilutions': '4'}, dict(work=['After 4: 0.5' + u])) for o, u in     # 8, 4, 2, 1, .5
    (('mol', ' mol dm-3'), ('g dm', ' g dm-3'), ('%', ' %'), ('cells', ' per cm3'), ('units', ''))],
  ('Rate', 'Amount in=cm; or the change=6.2e-4; Time=48 h; Rate per=h; Also=g; Mass or=40', {'Rate for each': '3.2x10-7 cm3 g-1 h-1'}, dict(paper='Jun22 P2 04.5', marks=1)),
- ('Rate', 'Amount in=(units); or the change=-24.5; Time=90 years; Rate per=10 years', {'Rate': '-2.7 per 10 years'}, dict(paper='Jun20 P1 09.3', marks=2)),
+ ('Rate', 'Amount in=(units); or the change=-24.5; Time=90 years; Rate per=10 years', {'Rate': '-2.72 per 10 years'}, dict(paper='Jun20 P1 09.3', marks=2)),
  ('Rate', 'Amount at start=2.0; Amount at end=8.0; Time=3.0', {'or the change': '6.0 cm3', 'Rate': '2.0 cm3 min-1'},
   dict(unit='Amount at start=2.0; Amount at end=8.0; Time=180 s', zero='Time', miss='Amount at start=2.0; Time=3.0', bad='Amount at start=2.0; Amount at end=8.0; Time=-3')),
  *[('Rate', 'or the change=12; Time=2.0 h; Rate per=%s' % o, {'Rate': v}, {}) for o, v in     # 12 in 7200 s; 6 an hour
    (('min', '0.10 cm3 min-1'), ('s', '0.0017 cm3 s-1'), ('h', '6.0 cm3 h-1'), ('day', '140 cm3 day-1'), ('year', '53000 cm3 year-1'))],
  *[('Rate', 'Amount in=%s; or the change=12; Time=2.0 h; Rate per=h; Also=%s; Mass or=3.0' % (a, x), {'Rate for each': v}, {}) for a, x, v in     # 6/3
    (('mm3', 'kg', '2.0 mm3 kg-1 h-1'), ('g', 'cm', '2.0 g cm-2 h-1'), ('mg', 'm', '2.0 mg m-2 h-1'), ('mm', 'g', '2.0 mm g-1 h-1'), ('\xb5mol', 'm', '2.0 \xb5mol m-2 h-1'), ('%', 'kg', '2.0 % kg-1 h-1'))],
- ('Rate=1/Time', 'Time=45', {'Rate': '0.022 s-1'}, dict(unit='Time=0.75 min', zero='Time', miss='', bad='Time=-45')),       # .02222
- ('Rate=1/Time', 'Time=45; Divide=1000', {'Rate': '22 s-1'}, {}),
+ ('Rate=1/Time', 'Time=45', {'Rate': '0.0222 s-1'}, dict(unit='Time=0.750 min', zero='Time', miss='', bad='Time=-45')),       # .02222
+ ('Rate=1/Time', 'Time=45; Divide=1000', {'Rate': '22.2 s-1'}, {}),
  ('Temperature, Q10', 'Rate at the lower=2.0; Lower=20; Rate at the higher=5.0; Higher=30', {'Q10': '2.5'},
   dict(zero='Rate at the lower', miss='Rate at the lower=2.0; Lower=20', bad='Rate at the lower=2.0; Lower=30; Rate at the higher=5.0; Higher=20')),
  ('Temperature, Q10', 'Rate at the lower=2.0; Lower=20; Rate at the higher=8.0; Higher=40', {'Q10': '2.0'}, {}),            # 4^(10/20)
@@ -64,9 +64,9 @@ CASES = [
  ('Circle: Area', 'Diameter=3e3 \xb5m; Area of the whole=1.094e3', {'% of the whole': '0.65 %'}, dict(paper='Jun20 P2 01.3', marks=2, zero='Diameter', miss='', bad='Diameter=-3')),
  ('Circle: Area', 'Diameter=4.0-2.2 nm; pi=3.14; Area=? nm2', {'Area': '2.5 nm2'}, dict(paper='Jun22 P1 03.4', marks=2)),
  ('Circle: Area', 'or radius=5.0', {'Area': '79 mm2', 'Circumference': '31 mm', 'Diameter': '10 mm'}, dict(unit='or radius=0.50 cm')),
- ('Cardiac Output', 'Heart rate=64; Cardiac=4700', {'Stroke volume': '73 cm3'}, dict(paper='Jun19 P3 03.5', marks=1, work=['73.4375'])),
+ ('Cardiac Output', 'Heart rate=64; Cardiac=4700', {'Stroke volume': '73.4 cm3'}, dict(paper='Jun19 P3 03.5', marks=1, work=['73.4375'])),
  ('Cardiac Output', 'Time of=0.36', {'Heart rate': '167 min-1'}, dict(paper='Jun20 P1 03.4', marks=1)),
- ('Cardiac Output', 'Heart rate=70; Stroke=75', {'Cardiac output': '5300 cm3 min-1'}, dict(work=['5250'], unit='Heart rate=70; Stroke=0.075 dm3', zero='Stroke', miss='Stroke=75', bad='Heart rate=-70; Stroke=75')),
+ ('Cardiac Output', 'Heart rate=70; Stroke=75', {'Cardiac output': '5250 cm3 min-1'}, dict(work=['5250'], unit='Heart rate=70; Stroke=0.0750 dm3', zero='Stroke', miss='Stroke=75', bad='Heart rate=-70; Stroke=75')),
  ('Pulmonary Ventilation', 'Time of=4; Tidal=0.50', {'Breathing rate': '15 min-1', 'Pulmonary ventilation': '7.5 dm3 min-1'}, dict(unit='Time of=4; Tidal=500 cm3', zero='Tidal', miss='Tidal=0.5', bad='Time of=-4; Tidal=0.5')),
  *[('Potometer, Bubble', 'Diameter=0.80; Distance=35; Time=10; Rate per=%s; Also=%s%s' % (w, x, '; Mass or=2.0' if m else ''), {'Volume': '18 mm3', ('Rate for each' if m else 'Rate'): v}, {}) for w, x, m, v in     # pi*.16*35 = 17.593
    (('min', 'nothing', 0, '1.8 mm3 min-1'), ('s', 'g', 1, '0.015 mm3 g-1 s-1'), ('h', 'kg', 1, '53 mm3 kg-1 h-1'), ('day', 'cm', 1, '1300 mm3 cm-2 day-1'), ('year', 'm', 1, '460000 mm3 m-2 year-1'), ('10 years', 'nothing', 0, '9.2x106 mm3 per 10 years'))],
@@ -97,7 +97,7 @@ CASES = [
  ('% of a % of a %', 'Starting=1292337; First=4.73; then divide=7.18; The answer=a number', {'Answer': '8514'}, dict(paper='Jun20 P3 04.3', marks=2)),
  ('% of a % of a %', 'Starting=525048; First=30.4; then this % of that=5; then divide=12; The answer=a number', {'Answer': '665'}, dict(paper='Jun20 P3 05.1', marks=2)),
  ('% of a % of a %', 'First=45; then this % of that=48; The answer=a meas', {'Answer': '21.6 %'}, dict(paper='Jun22 P2 02.2', marks=1)),
- ('Respiratory Quotient', 'CO2=18; O2=26', {'RQ': '0.69'}, dict(work=['lipid about 0.7'], zero='O2', miss='CO2=18', bad='CO2=-1; O2=2')),
+ ('Respiratory Quotient', 'CO2=18; O2=26', {'RQ': '0.692'}, dict(work=['lipid about 0.7'], zero='O2', miss='CO2=18', bad='CO2=-1; O2=2')),
  ('Calorimeter: Energy', 'Volume=100; Temperature rise=15.7; Mass burned=2', {'Energy in 1 g': '3.28 kJ g-1'}, dict(paper='Jun20 P2 03.2', marks=2, unit='Volume=0.100 dm3; Temperature rise=15.7; Mass burned=2000 mg', zero='Mass burned', miss='Volume=100', bad='Volume=100; Temperature at start=30; Temperature at end=20')),
  ('Calorimeter: Energy', 'Volume=50; Temperature at start=20.0; Temperature at end=30.0', {'Heat released': '2.09 kJ'}, {}),          # 50*4.18*10
  ('Total=RatexAreaxTime', 'Rate=8.8; Mass or=12000; Time=95 min', {'Total': '6.0x108 \xb5mol'}, dict(paper='Jun22 P3 05.1', marks=3, work=['6.0192x108'], unit='Rate=8.8; Mass or=12000; Time=5700 s', zero='Time', miss='Rate=8.8', bad='Rate=-1; Mass or=2; Time=3')),
@@ -105,10 +105,10 @@ CASES = [
    (('mmol', 'g', 'min', '3600 mmol'), ('mg', 'kg', 's', '220000 mg'), ('g', 'cm', 'h', '60 g'), ('kJ', 'm', 'day', '2.5 kJ'), ('cm3', 'm', 'year', '0.0068 cm3'), ('(units)', 'm', '10 years', '0.00068'))],
  ('Light, Inverse Square', 'Intensity, first=1.0; Distance, first=10; Distance, second=20', {'Intensity, second': '0.25'}, dict(unit='Intensity, first=1.0; Distance, first=100 mm; Distance, second=0.20 m', zero='Distance, second', miss='Distance, first=10', bad='Intensity, first=-1; Distance, first=1; Distance, second=2')),
  # --- Nerves and Responses
- ('Speed (Impulse)', 'Distance=48; Time=? h; Speed=259 mm min-1', {'Time': '3.1 h'}, dict(paper='Jun19 P3 05.4', marks=2)),
+ ('Speed (Impulse)', 'Distance=48; Time=? h; Speed=259 mm min-1', {'Time': '3 h'}, dict(paper='Jun19 P3 05.4', marks=2, acc=7)),
  ('Speed (Impulse)', 'Distance=1.75; Time=136 ms', {'Speed': '12.9 m s-1'}, dict(paper='Jun22 P3 02.4', marks=2, unit='Distance=175 cm; Time=0.136 s', zero='Time', miss='Distance=1.75', bad='Distance=-1; Time=2')),
  ('Refractory Period', 'Refractory=2.0', {'Maximum frequency': '500 impulses s-1'}, dict(unit='Refractory=0.0020 s', zero='Refractory', miss='', bad='Refractory=-2')),
- ('Dose for Body Mass', 'Dose=35; Body mass=230.45', {'Mass of drug': '0.0081 g'}, dict(paper='Jun22 P2 08.1', marks=2, acc=6, unit='Dose=35; Body mass=0.23045 kg', zero='Body mass', miss='Dose=35', bad='Dose=-35; Body mass=2')),
+ ('Dose for Body Mass', 'Dose=35; Body mass=230.45', {'Mass of drug': '8.07x10-3 g'}, dict(paper='Jun22 P2 08.1', marks=2, acc=6, unit='Dose=35; Body mass=0.23045 kg', zero='Body mass', miss='Dose=35', bad='Dose=-35; Body mass=2')),
  # --- Genetics, Populations
  ('Hardy-Weinberg', 'Dominant=64', {'Aa, carriers: 2pq': '48 %', 'Allele a (recessive), q': '0.60'}, dict(paper='Jun19 P2 06.5', marks=2, unit='Dominant=0.64 (0 to 1)', miss='', bad='Dominant=164', zero='Number in population=0')),
  ('Hardy-Weinberg', 'aa, recessive=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
