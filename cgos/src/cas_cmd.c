@@ -1421,6 +1421,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_CIRCLE:
             r = cas_circle(a);
+            if(r && !cas_error && cas_edx && cas_edx() && !unknowns(r)) {
+                /* EDXALG: "the furthest point of C from O" (9MA0/01 Jun22 Q3b) */
+                cx ce = c_arg(r, 0), d = cas_simplify(c_sqrt(c_add(c_powi(c_arg(ce, 0), 2), c_powi(c_arg(ce, 1), 2)))), ra = c_arg(r, 1);
+                cx far_ = cas_simplify(c_add(d, ra)), near_ = cas_simplify(cas_eval(d, NULL) < cas_eval(ra, NULL) ? c_sub(ra, d) : c_sub(d, ra));
+                if(!cas_error && !c_is(d, 0)) {
+                    cas_work_text("From O(0, 0):", "to the centre \x06" "0; furthest \x06" "0 + \x06" "1 = \x06" "2, nearest \x06" "3", (cx[]){ d, ra, far_, near_ }, 4);
+                    answer_note("Furthest point from O: \x06" "0", &far_, 1);
+                }
+                cas_error = 0;
+            }
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not a circle in X and Y"; return true; }
             break;
         case OP_CIRCLE3: {

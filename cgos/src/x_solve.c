@@ -2622,6 +2622,7 @@ static bool t_model(A, uint8_t const *ch)
     bool plus = ch[0] == 3;         /* V110MATHS1: y=c+Ae^(-kx) */
     if(plus) return t_modelc(a, ch);
     bool line_given = ch[1] == 1, ten = ch[2] == 1;
+    bool logy = ch[1] == 2;         /* EDXALG: the points are read off the graph of the logs (9MA0/01 Jun23 Q11) */
     double grad, icpt, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
     char const *L = ten ? "log" : "ln";
     double (*lg)(double) = ten ? log10 : log;
@@ -2638,6 +2639,17 @@ static bool t_model(A, uint8_t const *ch)
     else {
         for(int i = 3; i <= 6; i++) if(!a[i][0]) return fail("Missing Value", "Fill in both points", i);
         if(!value_of(a[3], &x1, 3, "A number") || !value_of(a[4], &y1, 4, "A number") || !value_of(a[5], &x2, 5, "A number") || !value_of(a[6], &y2, 6, "A number")) return false;
+        if(logy) {
+            if(x1 == x2) return fail("Math ERROR", "The two points need different x", 5);
+            grad = (y2 - y1) / (x2 - x1);
+            icpt = y1 - grad * x1;
+            char p[4][40];
+            num(x1, 10, p[0], 40); num(y1, 10, p[1], 40); num(x2, 10, p[2], 40); num(y2, 10, p[3], 40); num(grad, 10, g1, sizeof g1); num(icpt, 10, i1, sizeof i1);
+            snprintf(t, sizeof t, "On the line: (%s, %s) and (%s, %s)", p[0], p[1], p[2], p[3]); line(t, false);
+            snprintf(t, sizeof t, "Gradient=(%s-%s%s%s)" DIV "(%s-%s%s%s)=%s", p[3], y1 < 0 ? "(" : "", p[1], y1 < 0 ? ")" : "", p[2], x1 < 0 ? "(" : "", p[0], x1 < 0 ? ")" : "", g1); line(t, false);
+            snprintf(t, sizeof t, "Intercept=%s", i1); line(t, false);
+            goto have_line;
+        }
         if(!(y1 > 0 && y2 > 0) || (m == 2 && !(x1 > 0 && x2 > 0))) return fail("Math ERROR", "Logs need values above 0", 4);
         double X1 = m == 2 ? lg(x1) : x1, X2 = m == 2 ? lg(x2) : x2;
         if(X1 == X2) return fail("Math ERROR", "The two points need different x", 5);
@@ -2650,6 +2662,7 @@ static bool t_model(A, uint8_t const *ch)
         snprintf(t, sizeof t, "Intercept=%s y" "\xe5\xd1" "-gradient" "\xa9" "%sx" "\xe5\xd1" "=%s", L, m == 2 ? L : "", i1);
         line(t, false);
     }
+have_line:
     num(grad, 10, g1, sizeof g1);
     num(icpt, 10, i1, sizeof i1);
     double Av = ten ? pow(10, icpt) : exp(icpt), Bv = m == 1 ? (ten ? pow(10, grad) : exp(grad)) : grad;
@@ -2707,6 +2720,20 @@ static bool t_model(A, uint8_t const *ch)
             snprintf(t, sizeof t, "(x in hours: %ld h %ld min)", mn / 60, mn % 60); line(t, false);
             if(m == 0) { snprintf(t, sizeof t, "In hours: %ld h %ld min", mn / 60, mn % 60); answer_text(t); }
         }
+    }
+    if(board()->edx && m < 2) {     /* EDXALG: what a and b mean, how far to trust it (9MA0/02 Jun24 Q13b, d) */
+        double b = m == 1 ? Bv : exp(grad), pc = fabs(b - 1) * 100;
+        char ps[40];
+        num(pc, 3, ps, sizeof ps);
+        line("What the constants mean", true);
+        snprintf(t, sizeof t, "%s=%s: the value of y at the start (x=0)", m ? "a" : "A", A1); line(t, false);
+        snprintf(t, sizeof t, m ? "b=%s: each time x goes up by 1," : "e^(k)=e^(%s): each time x goes up by 1,", m ? B1 : g1); line(t, false);
+        num(b, 3, i1, sizeof i1);
+        snprintf(t, sizeof t, "y is multiplied by %s (%s%% %s)", i1, ps, b > 1 ? "more" : "less"); line(t, false);
+        line("Is an estimate reliable?", true);
+        line("Inside the x values of the data: yes.", false);
+        line("Far outside them (extrapolation): no, the", false);
+        line("trend may not go on", false);
     }
     model_limits();
     return true;
@@ -3316,6 +3343,15 @@ static bool t_circle(A, uint8_t const *ch)
         put_rows(0, cmd_n);
         cx ce = c_arg(cas_last, 0), r = c_arg(cas_last, 1);
         C[0] = c_arg(ce, 0); C[1] = c_arg(ce, 1);
+        if(cas_has_letter(cas_last)) {          /* EDXALG: x\xe5\xc2+y\xe5\xc2+6kx-2ky+7=0 (9MA0/01 Jun23 Q10a): the centre and radius in k, no more */
+            bool par = cas_show_paren;
+            cas_show_paren = true;
+            S->value(lab("Centre= "), ce);
+            S->value("Radius= ", r);
+            cas_show_paren = par;
+            cmd_free();
+            return true;
+        }
         r2 = cas_simplify(c_mul(r, r));
     }
     else {
