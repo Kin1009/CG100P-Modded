@@ -2525,6 +2525,7 @@ static bool run_cmd(char const *cmd)
             why = which >= X_MDET && !calcx() ? "Check each entry" : which == X_BTERM ? "f(x): a bracket to a power" : which == X_BINOM ? "Bracket: a bracket to a power" : "Check each field";
         if(ok && code == EV_MATH && which == X_MINV) why = "det=0: no inverse";
         if(letter_why("")) { error(LT_TITLE, LT_WHY); return false; }
+        if(why && !strncmp(why, "Type a number, not", 18)) line = which == X_TRAP && a[1][0] ? 1 : 0;     /* (cas_cmd.c: a letter in f(x), y values) */
         error((which == X_LINES || which == X_AREA) && why && !strncmp(why, "Fill in", 7) ? "Missing Value" : ev_message(ok ? code : EV_SYNTAX), why);
         return false;
     }

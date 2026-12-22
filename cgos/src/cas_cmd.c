@@ -837,6 +837,21 @@ static cx giac_definite(cx a, int v, cx lo, cx hi)
     return val;
 }
 
+/* letters.h: a numerical method (an iteration, a sign change, a sine's size) can't take a letter other than its own
+   variable v (-1: none). True: it has one, and the reason is set */
+static bool letter_stops(cx a, int v, int *code)
+{
+    static char why[40];
+    for(int q = 0; q < 26; q++) {
+        if(q == v || c_free_of(a, q)) continue;
+        snprintf(why, sizeof why, "Type a number, not the letter %c", 'A' + q);
+        *code = EV_MATH;
+        ev_reason = why;
+        return true;
+    }
+    return false;
+}
+
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     work_posfirst = !strncmp(ascii, "showthat(", 9);
@@ -1296,6 +1311,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int64_t k = 6;
             if(ne < 1 || (ne == 2 && (!c_integer(e[1], &k) || k < 1 || k > 30))) { *code = EV_MATH; ev_reason = "fixedpt(g, start[, steps up to 30])"; return true; }
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
+            if(letter_stops(a, v, code) || letter_stops(e[0], -1, code)) return true;
             r = cas_fixedpt(a, v, e[0], (int)k, cas_iter_first);       /* PFIX3: x0 or x1 */
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "fixedpt(g, start[, steps up to 30])"; return true; }
             break; }
@@ -1557,7 +1573,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             double fa, fb;
             bool jump;
             int k = cas_signchange_in(a, v, &e[0], &e[1], &fa, &fb, &jump);
-            if(k < 0) { *code = EV_MATH; ev_reason = "f has no value at a or b"; return true; }
+            if(k < 0) {
+                if(letter_stops(a, v, code) || letter_stops(e[0], -1, code) || letter_stops(e[1], -1, code)) return true;
+                *code = EV_MATH; ev_reason = "f has no value at a or b"; return true;
+            }
             char t[72], na[24], nb[24], xa[24], xb[24];
             ev_num_text(cas_eval(e[0], NULL), 6, '-', xa, sizeof xa);
             ev_num_text(cas_eval(e[1], NULL), 6, '-', xb, sizeof xb);
@@ -1587,6 +1606,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int64_t k = 0;
             char const *usage = NULL;
+            if(op == OP_NEWTON && (letter_stops(a, v, code) || (ne && letter_stops(e[0], -1, code)))) return true;
+            if(op == OP_TRAP && (letter_stops(a, c_type(a) == C_LIST ? -1 : v, code) || (ne > 1 && (letter_stops(e[0], -1, code) || letter_stops(e[1], -1, code))))) return true;
             if(op == OP_POLYDIV) { if(ne == 1) r = cas_polydiv(a, e[0], v); usage = "polydiv(polynomial, divisor)"; }
             if(op == OP_PARAMDIFF) {
                 if(ne == 1 || ne == 2) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
@@ -1722,6 +1743,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             r = cas_trigsolve(a, v, lo, hi, half);
             if(r && !cas_error && c_n(r) == 0) {
+                if(letter_stops(a, v, code)) return true;       /* (sin x = K has roots, for some K) */
                 cursor_t c = { out, 0 };
                 m2_insert_string(&c, "No Solution");
                 *code = EV_OK;
@@ -2270,6 +2292,15 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
     }
     cas_solve_note = NULL;
     bool r = cas_line_(ascii, out, code);
+    if(r && *code == EV_MATH && ev_reason && !strcmp(ev_reason, "The function is undefined between the limits")) {
+        /* letters.h: Kx from 0 to 2 is not undefined: a letter has no value to look at */
+        int e0 = cas_error;
+        char const *p = strchr(ascii, '(') + 1, *w = ev_reason;
+        cas_reset();
+        cx f = cas_parse_arg(&p);
+        if(!f || !letter_stops(f, cas_main_symbol(f), code)) ev_reason = w;
+        cas_error = e0;
+    }
     if(r && *code == EV_OK && cas_solve_note && !cas_note[0]) snprintf(cas_note, sizeof cas_note, "%s", cas_solve_note);    /* WA1 */
     if(r && *code == EV_OK) area_note();      /* PFIX3: the integral is not the area (a line of its own) */
     extern bool os_extras;
