@@ -318,7 +318,7 @@ for i in range(21):
     ICONS['HOME %d' % i] = ('RIGHT ' * i, None)
 for i in range(10):
     ICONS['Equation %d' % i] = ('RIGHT OK ' + 'DOWN ' * i, (296, 378))
-for i in (0, 3, 6, 7, 8):
+for i in (0, 3, 6, 7, 8, 9):
     ICONS['Distribution %d' % i] = ('RIGHT RIGHT OK ' + 'DOWN ' * i, (296, 378))
 for i in range(6):
     ICONS['Prob Sim %d' % i] = ('RIGHT ' * 16 + 'OK ' + 'DOWN ' * i, (296, 372))
@@ -328,7 +328,11 @@ for i in range(8):
     ICONS['System %d' % i] = (SYS + 'DOWN ' * i, (4, 34))
 for i in range(4):
     ICONS['Database %d' % i] = ('SQRT ' + 'DOWN ' * i, (4, 32))
-LI = dict(zip(ICONS, par(lambda n: run(ICONS[n][0], **Q0), list(ICONS))))
+ICONS['Question'] = ('RIGHT', None)             # (HOME's own cell, there unless it is turned off)
+def hq(n): return {'SIM_HOMEQ': '1'} if n == 'Question' else Q0
+
+
+LI = dict(zip(ICONS, par(lambda n: run(ICONS[n][0], **hq(n)), list(ICONS))))
 
 
 def icon_colours(im, cols, box):
@@ -364,11 +368,12 @@ def icon_colours(im, cols, box):
 
 
 HB = boxes('0', 21)
-IC = {n: icon_colours(LI[n], ICONS[n][1], HB[int(n.split()[1])] if n.startswith('HOME') else None) for n in ICONS}
+HBQ = boxes('1', 2)[1]
+IC = {n: icon_colours(LI[n], ICONS[n][1], HB[int(n.split()[1])] if n.startswith('HOME') else HBQ if n == 'Question' else None) for n in ICONS}
 check('icons: colours found in every icon list, page and lit', sum(len(v) for v in IC.values()) > 120
       and {l for v in IC.values() for _, _, l in v} == {False, True}, sum(len(v) for v in IC.values()))
 worst = {}
-for t, n, P in par(lambda j: j + (run(ICONS[j[1]][0], SIM_THEME=j[0], **Q0, **PLAIN),), [(t, n) for t in THEMES for n in ICONS]):
+for t, n, P in par(lambda j: j + (run(ICONS[j[1]][0], SIM_THEME=j[0], **hq(j[1]), **PLAIN),), [(t, n) for t in THEMES for n in ICONS]):
     p = PAL[t]
     for c, q, l in IC[n]:
         on = rgb(p['sel'] if l else p['bg'])
