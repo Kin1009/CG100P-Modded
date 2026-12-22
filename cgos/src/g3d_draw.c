@@ -956,6 +956,7 @@ HOT static void show_band(void)
 {
     for(int y = by0; y <= by1; y++) {
         int x0 = row0[y - by0], x1 = row1[y - by0];
+        if(x0 > x1) continue;               /* nothing in this row */
         uint16_t const *h = &head[(y - by0) * bw + x0 - bx0];
         uint16_t *v = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x0];
         for(int x = x0; x <= x1; x++, v++) {

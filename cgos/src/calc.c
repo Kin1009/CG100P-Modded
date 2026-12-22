@@ -1549,7 +1549,8 @@ static void do_action(action_t const *a)
     if((a->kind == A_POW2 || a->kind == IT_POW) && cur.pos > 0 && cur.e->it[cur.pos - 1].kind == IT_POW) {
         /* A power straight after a power. Casio's OS ignores the key (3 x² x²
            stays 3²). CG100+ raises the whole power, written with the brackets
-           Casio itself needs for it: (3²)², then the new exponent. */
+           Casio itself needs for it: (3²)², then the new exponent. (V110AUDITGRAPH: an extra: + off, ignored) */
+        if(!os_extras) return;
         int s0 = m2_operand_start(cur.e, cur.pos);
         cursor_t c = { cur.e, cur.pos };
         m2_insert_char(&c, ')');

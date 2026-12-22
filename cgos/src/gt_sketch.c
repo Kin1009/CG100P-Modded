@@ -25,7 +25,7 @@ typedef struct {
 static sketch_t sk[NSK];
 static int nsk;
 
-void gt_sketch_clear(void) { nsk = 0; }
+void gt_sketch_clear(void) { nsk = 0; gt_shade_fn = gt_shade_fn2 = -1; }
 
 static bool add(int kind, double x, double y, double a, double b)
 {
@@ -799,9 +799,9 @@ static void tangent(bool normal)
             tg.xset = false;
             tg.col += k == K_RIGHT ? 3 : -3;
         }
-        if(os_extras && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) {     /* PFIX4: the X (T) to go to */
+        if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {     /* PFIX4: the X (T) to go to (V110AUDITGRAPH: the OS's own, measured) */
             double v;
-            if(gt_ask_number(tg.kind == 1 ? "T:" : "X:", &v, k, tangent_screen)) {
+            if(tg.kind == 1 ? gt_ask_number("T:", &v, k, tangent_screen) : gt_ask_x("X:", &v, k, tangent_screen)) {
                 if(tg.kind == 1) tg.t = v;
                 else { tg.xv = v; tg.xset = true; }
             }
@@ -831,7 +831,7 @@ static void tangent(bool normal)
 
 void gt_sketch(int s)
 {
-    if(s == 0) nsk = 0;
+    if(s == 0) gt_sketch_clear();
     if(s == 1 || s == 2) tangent(s == 2);
     if(s == 3) {
         int fi = gt_first_graph();

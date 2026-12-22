@@ -334,6 +334,7 @@ void os_wait_begin(void)
         capt_due = false;
         os_capture();
     }
+    popup_closing = 0;      /* V110AUDITGRAPH */
     mod_indicator();
 }
 

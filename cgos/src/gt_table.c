@@ -179,7 +179,7 @@ static void table_cells(bool split)
         int shown = gt_ntx - gt_ttop < 4 ? gt_ntx - gt_ttop : 4;
         int last = 78 + 24 * (shown - 1) + 12;
         drect(FR_X + sh + 36, FR_Y + 78, FR_X + sh + 36, FR_Y + last, 0x001f);
-        int rb = FR_X + at_right(381);         /* the right bracket */
+        int rb = FR_X + sh + 48 + 84 * (nc - 1) + FR_DR * (nc - 1) / 3 + 81;     /* the right bracket: 10 after the last column (V110AUDITGRAPH, measured with 1 and 2 functions) */
         /* (measured: none while more columns wait to the right) */
         bool right = gt_tleft + nc - 1 >= nf;
         if(right) drect(rb, FR_Y + 78, rb, FR_Y + last, 0x001f);

@@ -489,7 +489,7 @@ static bool confirm(char const *question)
 
 static void delete_all(void)
 {
-    if(!gt_nfn || !confirm("Delete All?")) return;
+    if(!confirm("Delete All?")) return;         /* (measured: it asks with nothing to delete too) */
     while(gt_nfn) fn_delete(gt_nfn - 1);
     fsel = ftop = 0;
 }
@@ -650,6 +650,10 @@ static void close_brackets(expr_t *e)
 /* V110AUDIT: the functions go to their memories on a pause and at a power off too, as the other apps' records do
    (they went only when the app was left: a RESTART after the off lost them). Not the row being typed: edit_row
    saved the list before it. */
+/* V110AUDITGRAPH (measured): the Function tab, then the Graph tab again with nothing entered or changed in between:
+   the graph as it was left, its sketches, points and shading too, without the View Window first. After the Table tab,
+   or a row entered again as it was, it asks. 0: ask */
+static uint32_t fresh;
 static bool row_typing;
 void gt_fn_pack(void) { if(!row_typing && fnmem_rows) fn_save(); }     /* (fnmem_rows: the app is open; it is called once more as the app is left) */
 
@@ -719,10 +723,12 @@ static void edit_row_in(int i, int first)
             gt_draw_functions(&c, i);
             dupdate();
             int k = key_wait();
-            if(k == K_EXE || k == K_OK) break;
+            /* V110AUDITGRAPH (measured): EXE on nothing does nothing; the row is deleted with DEL, left with BACK */
+            if(k == K_EXE || k == K_OK) { if(m2_empty(*ep)) continue; break; }
             if(k == K_AC) { m2_clear(*ep); c.e = *ep; c.pos = 0; continue; }
             if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
             /* the variable key types the row type's variable: x, theta, T or Y */
+            if(k == K_XTT && !keypad_mod() && m2_in_exp10(&c)) continue;
             if(k == K_XTT && !keypad_mod()) { m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y", "\x90" }[gt_fn[i].type]); continue; }
             if(k == K_VARIABLE || k == K_CATALOG) {
                 row_cursor = &c;
@@ -731,15 +737,17 @@ static void edit_row_in(int i, int first)
                 else variables(&c, behind_row);
                 continue;
             }
+            /* (measured) LEFT at the start goes to the end, RIGHT at the end to the start */
+            if(!keypad_mod() && c.e == *ep && ((k == K_LEFT && !c.pos) || (k == K_RIGHT && c.pos == c.e->n))) { c.pos = c.pos ? 0 : c.e->n; continue; }
             keypad_type(&c, k);
         }
         if(cancelled && saved) { m2_free(*ep); *ep = saved; saved = NULL; }
-        if(!cancelled && !gt_lin_kind(i, NULL)) close_brackets(*ep);
+        if(!cancelled && !gt_lin_kind(i, NULL)) { close_brackets(*ep); m2_as_stored(*ep); }
         if(saved) m2_free(saved);
     }
     editing_new = false;
     edit_part = 0;
-    if(!cancelled) { row_relation(i); stored(i); }
+    if(!cancelled) { row_relation(i); stored(i); fresh = 0; }
     if(!row_filled(i) && i == gt_nfn - 1) fn_delete(i);
     else if(!cancelled && two && p0 == 0) { fsel = i; fpart = 1; }      /* V1APPS3: Xt entered: on to Yt */
     else if(!cancelled && fsel < NFUNC - 1) { fsel = i + 1; fpart = 0; }
@@ -1116,6 +1124,7 @@ os_next_t gt_run(void)
     fnmem_rows = gt_rows;                   /* GT4 */
     gt_table_reload();
     if(fsel > frows() + !gt_dyna) fsel = 0;
+    fresh = 0;
     if(!gt_dyna) { gt_dyna_tab = 0; vars_app_hook(gt_fn_pack); }
     bool undo_due = false;
     while(1) {
@@ -1191,6 +1200,9 @@ os_next_t gt_run(void)
         if(k == K_NEXTTAB || k == K_PREVTAB) {
             int from_tab = gt_tab;
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
+            if(gt_tab == 1 && fresh && fresh == gt_picture_key()) { fresh = 0; gt_graph_full = false; continue; }
+            fresh = from_tab == 1 && !gt_tab && !gt_points_mode ? gt_picture_key() : 0;
+            if(fresh) { gt_graph_full = false; continue; }
             gt_points_mode = 0;
             bool was_full = gt_graph_full;      /* GT4: the graph behind Invalid Graph Type */
             gt_graph_full = false;
@@ -1258,7 +1270,7 @@ os_next_t gt_run(void)
                || fsel < 0 || fsel >= frows()))
             keypad_mod_clear();             /* KEYS1: a key that types nothing takes SHIFT/ALPHA off */
         if(gt_tab == 0 && k == K_DEL) {
-            if(fsel >= 0 && fsel < gt_nfn && confirm("Delete Formula?")) fn_delete(fsel);
+            if(fsel >= 0 && fsel < frows() && confirm("Delete Formula?") && fsel < gt_nfn) fn_delete(fsel);
             continue;
         }
         if(gt_tab == 0 && k == K_AC) { delete_all(); continue; }
@@ -1297,6 +1309,8 @@ os_next_t gt_run(void)
                 fpart = fsel >= 0 && fsel < rows && two_lines(fsel);
             }
             if(fsel == rows && (k == K_OK || k == K_EXE)) {
+                if(fresh && fresh == gt_picture_key()) { fresh = 0; gt_tab = 1; gt_graph_full = false; continue; }
+                fresh = 0;
                 /* V1APPS3 (measured, OS 02.20): Draw Graph shows the View Window first, as the Graph tab does */
                 if(gt_show_vwin && !gt_view_window(gt_behind_func, true)) continue;
                 gt_tab = 1; gt_points_mode = 0; gt_graph_full = false; gt_nmark = 0; gt_sketch_clear(); if(!gt_show_vwin) gt_range_check(); continue;
@@ -1315,7 +1329,7 @@ os_next_t gt_run(void)
                     && k != K_PGUP && k != K_PGDOWN)
                 edit_row(fsel, k);
         }
-        else if(k == K_BACK) { gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
+        else if(k == K_BACK) { if(!gt_points_mode) fresh = gt_picture_key(); gt_tab = gt_points_mode ? 2 : 0; gt_points_mode = 0; }
         else if(k == K_TOOLS) {
             graph_tools();
             gt_graph_full = true;

@@ -243,6 +243,8 @@ bool popup_ask_stretched;       /* V101SHEET2: the stretched panel with another 
 bool popup_ask_framed;          /* V1DB: popup_frame's panel with the title at 45 (Database's Init All Atomic) */
 bool popup_title_left;          /* APPS1: popup_choose's long lists: the title at the left */
 char const *popup_title_more;
+int popup_closing;
+static int popup_closing_n;
 int popup_exit_key;             /* V1APPS: the key that closed popup_list (-1 returned) */   /* V1APPS: with popup_title_left, the title in blue and this after it in black ("Load" " \\DATA") */
 static bool drawing_only;
 void (*popup_art)(int i, int y, bool sel);
@@ -630,6 +632,13 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
     if(top < 0 || top > n - POP_ROWS) top = n > POP_ROWS ? n - POP_ROWS : 0;
     if(top < 0) top = 0;
     popup_typed = -1;
+    /* V110AUDITGRAPH (measured in every app): AC in a list a list opened closes them all, SETTINGS so in Settings,
+       TOOLS so in Tools (and does nothing in any other list). The lists under this one come back here with no key
+       waited for in between (os_wait_begin ends it): they go too. (Five at most: a caller that asks again until it
+       has an answer still gets to ask) */
+    if(popup_closing && popup_closing_n++ < 5) { popup_exit_key = popup_closing; return -1; }
+    popup_closing = popup_closing_n = 0;
+    bool tools = !strncmp(title, "Tools", 5);
     key_wait_release();
     while(1) {
         if(sel < top) top = sel;
@@ -637,7 +646,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         if(n == 0) {        /* V1APPS: "No Data": only leaving does anything */
             draw_rows(title, items, n, 0, 0, behind, ROWS_ALL);
             int k = key_wait();
-            if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
+            if(k == K_BACK || (k == K_TOOLS && tools) || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
             continue;
         }
         if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
@@ -662,9 +671,10 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         }
         else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
-        if(k == K_BACK || ((k == K_TOOLS || k == K_LEFT) && popup_right_picks) || k == K_AC || k == K_HOME || (k == K_SETTINGS && popup_settings_key)) { sel = -1; popup_exit_key = k; break; }
+        if(k == K_BACK || (k == K_TOOLS && tools) || (k == K_LEFT && popup_right_picks) || k == K_AC || k == K_HOME || (k == K_SETTINGS && popup_settings_key)) { sel = -1; popup_exit_key = k; break; }
     }
 done:
+    if(sel < 0 && (popup_exit_key == K_AC || popup_exit_key == K_TOOLS || popup_exit_key == K_SETTINGS)) popup_closing = popup_exit_key;
     *at = top;
     key_wait_release();
     return sel;
