@@ -735,6 +735,8 @@ Working	wraps	212	x_solve.c:3893	Up: R+T cos =the weights
 Working	wraps	254	x_solve.c:3895	Across: F=S, towards the wall
 Working	wraps	136	x_solve.c:3895	Across: F=T sin 
 Working	wraps	268	x_solve.c:3901	(not limiting:  is at least this)
+Working	wraps	79	letters.c:50	 (stored)
+Working	wraps	150	letters.c:56	 (nothing stored)
 help	wraps	1327	board.c:6	, a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out. Exam Board in Calculate's SETTINGS changes the board.
 help	wraps	681	board.c:9	Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet
 help	wraps	949	board.c:13	Formulae: Edexcel's formulae booklet and its statistical tables, what you must learn by heart, the GCSE sheet
@@ -4183,6 +4185,8 @@ row	250	58	x_statnotes.c:948	Design
 row	250	227	x_statnotes.c:966	Proportion or probability
 row	250	120	x_statnotes.c:966	Mean (Normal)
 row	250	165	x_statnotes.c:967 x_statnotes.c:969	Correlation (pmcc)
+row	250	280	cas_cmd.c:847	Type a number, not the letter %s
+row	250	275	letters.c:9	Type a number here, not a letter
 search words	-	1806	catalog.c:998	midpoint mid point points coordinates closest nearest y x axis axes intercept intercepts intersect intersects intersection meet meets perpendicular bisector distance line lines parallel gradient straight
 search words	-	432	catalog.c:1002	area areas shaded region enclosed bounded under
 search words	-	1276	catalog.c:1004	arith arithmetic series sequence progression ap nth term terms sum common difference second third fourth fifth sixth seventh eighth ninth tenth

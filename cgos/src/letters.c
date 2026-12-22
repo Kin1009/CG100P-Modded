@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+char const lt_why[] = "Type a number here, not a letter";
 bool lt_ask;
 static uint32_t used;
 
