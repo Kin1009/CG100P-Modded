@@ -127,9 +127,24 @@ int os_key_handed(void);
    and Auto Power Off (ms) */
 int os_dim_ms(void);
 int os_off_ms(void);
-/* ... and set (System > Power Properties): the OS's own RAM on the calculator */
-void os_set_dim_ms(int ms);
-void os_set_off_ms(int ms);
+/* V200BOOT: Casio's own two values, in the OS's RAM on the calculator (keywait.c; the simulator: sim.c). Only
+   Casio's choices are written: 600000 / 3600000, 30000 / 60000 / 180000 */
+int os_casio_dim_ms(void);
+int os_casio_off_ms(void);
+void os_casio_set_dim_ms(int ms);
+void os_casio_set_off_ms(int ms);
+bool os_casio_known(void);
+/* powertime.c: CG100+'s own choices for the two, with the extras: the one in use, one picked (true: the
+   Backlight was longer than Auto Power Off and is now the same) */
+#define PT_OFFS 9
+#define PT_DIMS 8
+extern char const *const pt_off_names[PT_OFFS], *const pt_dim_names[PT_DIMS];
+int pt_off(void);
+int pt_dim(void);
+bool pt_set_off(int i);
+bool pt_set_dim(int i);
+void pt_start(void);            /* the settings loaded */
+void pt_settled(void);          /* an off, or CG100+ left: before settings_flush() */
 /* ms until the next idle step (the pause save, the dim, the off) is due; does it */
 int os_idle_next(void);
 void os_idle_step(void);
@@ -222,6 +237,8 @@ int popup_value_key(int k);        /* 1: k starts a number, -1: SHIFT or ALPHA, 
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
 int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
+/* V200BOOT: a long one opened on the choice in use */
+int popup_choose_at(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
 /* KEYS1: the same, title centred, no check column (SHIFT 0's Clipboard popup) */
 int popup_plain(char const *title, char const *const *items, int n, void (*behind)(void));
 void popup_dim(void);

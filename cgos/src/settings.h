@@ -107,6 +107,10 @@ enum {
     /* V110EDEXCEL: Calculate's SETTINGS > Exam Board (board.h: 0 AQA, the default; 1 Edexcel), asked in the welcome
        tour: Database > Formulae, Solve a Question's answers. + on only. Appended: older files load as AQA */
     SI_BOARD,
+    /* V200BOOT: System > Power Properties > Auto Power Off, Backlight with the extras (powertime.c): the choice + 1,
+       0 Casio's own (an older file: what the calculator has now); and Casio's two values as CG100+ left them.
+       Not rows. Appended */
+    SI_OFFTIME, SI_DIMTIME, SI_CASIOTIMES,
     SI_COUNT
 };
 

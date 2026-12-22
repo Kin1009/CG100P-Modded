@@ -449,10 +449,13 @@ void cg_clock_trace(char const *what, uint32_t frqcr)
     if(clocklog_on()) fprintf(stderr, "CLOCK %s %08x at %u\n", what, frqcr, sim_now);
 }
 static int sim_dim = -1, sim_off = -1;      /* set in System > Power Properties */
-int os_dim_ms(void) { return sim_dim >= 0 ? sim_dim : (getenv("SIM_DIM_S") ? atoi(getenv("SIM_DIM_S")) : 30) * 1000; }
-int os_off_ms(void) { return sim_off >= 0 ? sim_off : (getenv("SIM_OFF_S") ? atoi(getenv("SIM_OFF_S")) : 600) * 1000; }
-void os_set_dim_ms(int ms) { sim_dim = ms; }
-void os_set_off_ms(int ms) { sim_off = ms; }
+/* Casio's own two values (SIM_NOCASIO=1: an OS whose RAM CG100+ does not know, 02.00); powertime.c has CG100+'s */
+bool os_casio_known(void) { return !getenv("SIM_NOCASIO"); }
+int os_casio_dim_ms(void) { if(!os_casio_known()) return 30000; return sim_dim >= 0 ? sim_dim : (getenv("SIM_DIM_S") ? atoi(getenv("SIM_DIM_S")) : 30) * 1000; }
+int os_casio_off_ms(void) { if(!os_casio_known()) return 600000; return sim_off >= 0 ? sim_off : (getenv("SIM_OFF_S") ? atoi(getenv("SIM_OFF_S")) : 600) * 1000; }
+/* SIM_CASIOLOG=1: each write, "CASIO off|dim <ms>" */
+void os_casio_set_dim_ms(int ms) { if(getenv("SIM_CASIOLOG")) fprintf(stderr, "CASIO dim %d\n", ms); if(os_casio_known()) sim_dim = ms; }
+void os_casio_set_off_ms(int ms) { if(getenv("SIM_CASIOLOG")) fprintf(stderr, "CASIO off %d\n", ms); if(os_casio_known()) sim_off = ms; }
 void os_hw_dim(bool dim) { if(pauselog) fprintf(stderr, "%s at %u\n", dim ? "DIM" : "UNDIM", sim_now); }
 /* V103POWER: the backlight dark (keywait.c, before the save and the OS's off): logged only
    (SIM_FRAMELOG "BACKLIGHT dark", SIM_PAUSELOG "DARK at"); v103powertest checks the order */
@@ -466,6 +469,8 @@ int os_backlight;
 void os_present(void) { dupdate(); }
 void key_wait_release(void) {}
 bool cg_remote_connected(void) { return false; }
+/* V200BOOT: SIM_LINKBUSY=<ms>: a computer talks over the cable until then */
+bool cg_remote_busy(void) { char const *b = getenv("SIM_LINKBUSY"); return b && (int)sim_now < atoi(b); }
 bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
 bool cg_remote_start(void) { return true; }
 void cg_remote_stop(void) {}
