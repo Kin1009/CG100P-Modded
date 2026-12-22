@@ -74,7 +74,8 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_MR = 128,        /* takes a chemical formula too (its Mr) */
         SF_DP2 = 256,       /* answered to 2 decimal places (pH) */
         SF_WHOLE = 512,     /* a whole number */
-        SF_HIDE = 1024 };   /* never on the form: a step of the working */
+        SF_HIDE = 1024,     /* never on the form: a step of the working */
+        SF_IN = 2048 };     /* only given, never an answer (the volume that a mass was worked out from) */
 
 typedef struct {
     char sym;

@@ -466,7 +466,7 @@ static bool balance(void)
     bool any = false;
     for(int i = 0; i < n; i++) { any |= m[i].charge != 0; if(!side[i]) q += x[i] * m[i].charge; }
     if(any) sci_line("Charge: %s%d on each side", q > 0 ? "+" : "", q);
-    for(int i = 0; i < n; i++) { char p[64], c[12]; sci_pretty(s[i], p, sizeof p); snprintf(c, sizeof c, "%d", x[i]); sci_ans_text(p, c); }
+    for(int i = 0; i < n; i++) { char p[64], c[12]; sci_pretty(s[i][0] == 'e' && !s[i][1] ? "e^-" : s[i], p, sizeof p); snprintf(c, sizeof c, "%d", x[i]); sci_ans_text(p, c); }
     return true;
 }
 
@@ -576,12 +576,12 @@ static bool particles(void)
 static sci_field_t const cal_f[] = {
     { 'X', "What is heated", NULL, NULL, 0, .opts = "Water or a solution|A calorimeter" },
     { 'm', "Mass heated", "m", SU_MASS, SF_POS, .when = 'X', .on = 1 },
-    { 'V', "or its volume", "V", SU_VOLCM, SF_POS, .when = 'X', .on = 1 },
+    { 'V', "or its volume", "V", SU_VOLCM, SF_POS | SF_IN, .when = 'X', .on = 1 },
     { 'D', "Its density", "density", SU_DENS, SF_DEF | SF_EXACT | SF_POS, .def = 1, .when = 'X', .on = 1 },
     { 'c', "Specific heat capacity", "c", U_C, SF_DEF | SF_EXACT | SF_POS, .def = 4.18, .when = 'X', .on = 1 },
     { 'C', "Heat capacity", "C", U_CAL, SF_POS, .when = 'X', .on = 2 },
-    { 'S', "Temperature at start", "start", U_DEG, 0 },
-    { 'E', "Temperature at end", "end", U_DEG, 0 },
+    { 'S', "Temperature at start", "start", U_DEG, SF_IN },
+    { 'E', "Temperature at end", "end", U_DEG, SF_IN },
     { 'T', "Change (a fall is -)", S_DELTA "T", U_DT, 0 },
     { 'q', "Heat gained", "q", SU_KJ, 0 },
     { 'g', "Mass that reacted", "m", SU_MASS, SF_POS },
@@ -621,6 +621,18 @@ static bool table_sum(int c, double *sum, char (*txt)[200], int *blank, char con
     for(int s = 0; s < 2; s++) if(!txt[s][0]) strcpy(txt[s], "0");
     return rows ? true : sci_fail("Not enough values", "Fill in the table");
 }
+/* the figures of a sum of column c: as many decimals as its values have at least, and never under 2 figures (3 from 100) */
+static int sum_sf(double v, int c)
+{
+    int dp = 9, lead = v ? (int)floor(log10(fabs(v)) + 1e-9) + 1 : 1;
+    for(int r = 0; r < 9; r++) if(sci_cell(r, c)[0] && sci_num(r, c) != 0) {
+        char const *p = strchr(sci_cell(r, c), '.');
+        int k = p ? (int)strlen(p + 1) : 0;
+        if(k < dp) dp = k;
+    }
+    lead += dp == 9 ? 0 : dp;
+    return lead < 2 ? 2 : lead > 7 ? 7 : lead;
+}
 static bool cycle(void)
 {
     static char const *const rule[] = { S_DELTA "H=sum " S_DELTA "fH products-sum " S_DELTA "fH reactants",
@@ -642,7 +654,7 @@ static bool cycle(void)
     if(b < 0) {
         sci_line("%s=%s-(%s)=%s %s", D, sci_n(s[plus], -7), sci_n(s[!plus], -7), sci_n(d, -7), u);
         /* additions: to the units place the data have (AQA gives whole numbers) */
-        sci_ans(k == 3 ? S_DELTA "S of the reaction" : S_DELTA "H of the reaction", d, u, fabs(d) >= 1000 ? 4 : fabs(d) >= 1 ? 3 : 2);
+        sci_ans(k == 3 ? S_DELTA "S of the reaction" : S_DELTA "H of the reaction", d, u, sum_sf(d, 2));
         return true;
     }
     double n = sci_num(b, 1);
@@ -652,7 +664,7 @@ static bool cycle(void)
     sci_line("%s=%s-(%s)%s%s" S_X "x", sci_n(H, -7), sci_n(s[plus], -7), sci_n(s[!plus], -7), sg > 0 ? "+" : "-", sci_n(n, 0));
     sci_line("x=%s %s", sci_n(x, -7), u);
     if(k >= 2 && x <= 0) return sci_fail("Check the values:", "It would be negative");
-    sci_ans(k == 2 ? "Bond enthalpy" : k == 3 ? "Entropy S" : k ? S_DELTA "cH" : S_DELTA "fH", x, u, fabs(x) >= 1000 ? 4 : 3);
+    sci_ans(k == 2 ? "Bond enthalpy" : k == 3 ? "Entropy S" : k ? S_DELTA "cH" : S_DELTA "fH", x, u, sum_sf(x, 2));
     return true;
 }
 
@@ -730,10 +742,10 @@ static bool gibbs_table(void)
         double T = sci_v('T'), G = H - T * D / 1000;
         sci_line(S_DELTA "G=" S_DELTA "H-T" S_DELTA "S=%s-%s" S_X SFRAC("%s", "1000") "=%s kJ mol" S_1, sci_n(H, -7), sci_n(T, -7), sci_n(D, -7), sci_n(G, -7));
         sci_line(G <= 0 ? S_DELTA "G is not more than 0: feasible at this T" : S_DELTA "G is more than 0: not feasible at this T");
-        sci_ans(S_DELTA "G", G, "kJ mol" S_1, 3);
+        sci_ans(S_DELTA "G", G, "kJ mol" S_1, sum_sf(G, 2));
     }
-    sci_ans(S_DELTA "H", H, "kJ mol" S_1, fabs(H) >= 1000 ? 4 : 3);
-    sci_ans(S_DELTA "S", D, "J K" S_1 " mol" S_1, 3);
+    sci_ans(S_DELTA "H", H, "kJ mol" S_1, sum_sf(H, 2));
+    sci_ans(S_DELTA "S", D, "J K" S_1 " mol" S_1, sum_sf(D, 3));
     return true;
 }
 

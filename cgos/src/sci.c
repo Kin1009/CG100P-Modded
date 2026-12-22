@@ -343,6 +343,37 @@ static double value(int n)
     default: return fabs(a);
     }
 }
+/* the figures a sum keeps: -641-150-736-1450-242+728 is -2491 though every value has 3; a product keeps the least */
+typedef struct { bool ex, sum; int sf, e; } fig_t;       /* ex: exact; sum: only added (or times a count); sf 0: not known; e: the
+                                                           last figure's place (1450 g: units, though it may have 3 figures) */
+static fig_t fig[SCI_NF];
+static uint8_t fsf[SCI_NF];             /* a typed value's figures in the equations' unit */
+static int lead(double v) { return v ? (int)floor(log10(fabs(v)) + 1e-9) + 1 : 0; }
+static fig_t figures(int n)
+{
+    nd_t const *p = &nd[n];
+    if(p->op == 'n') return (fig_t){ .ex = true };
+    if(p->op == 's') { int i = field_of(p->s); return i < 0 ? (fig_t){ .ex = true } : fig[i]; }
+    fig_t a = figures(p->a), b = kids(p->op) > 1 ? figures(p->b) : (fig_t){ .ex = true };
+    if(a.ex && b.ex) return a;
+    if(p->op == '~') return a;
+    if(p->op == '+' || p->op == '-') {
+        double x = value(p->a), y = value(p->b);
+        int e = -99, f = -99;
+        if(!a.ex) { if(!a.sf) return (fig_t){ 0 }; e = a.sum ? a.e : lead(x) - a.sf; }
+        if(!b.ex) { if(!b.sf) return (fig_t){ 0 }; f = b.sum ? b.e : lead(y) - b.sf; }
+        if(f > e) e = f;
+        f = lead(value(n)) - e;
+        return (fig_t){ .sum = (a.ex || a.sum) && (b.ex || b.sum), .sf = f < 1 ? 1 : f, .e = e };
+    }
+    if(p->op == '*' || p->op == '/') {
+        if(a.ex) { if(p->op == '/') b.sum = false; a = b; }
+        else if(!b.ex) a = (fig_t){ .sf = !a.sf || !b.sf ? 0 : a.sf < b.sf ? a.sf : b.sf };
+        if(a.sum) { int f = lead(value(n)) - a.e; a.sf = f < 1 ? 1 : f; }
+        return a;
+    }
+    return (fig_t){ 0 };
+}
 /* cur = from, for s (once in cur): the tree that s is */
 static int turn(int from, int cur, char s)
 {
@@ -463,12 +494,24 @@ static void load(void)
     for(int i = 0; i < F->nf; i++) {
         sci_field_t const *f = &F->f[i];
         gdep[i] = sdep[i] = 0;
+        fig[i] = (fig_t){ .ex = true };
+        fsf[i] = 0;
         if(f->opts) { val[i] = S->v[i]; continue; }
         if(!shown(i)) { val[i] = f->flags & SF_DEF ? f->def * (f->units ? f->units[f->unit].k : 1) : NAN; continue; }
         val[i] = S->v[i];
         if(isnan(val[i])) continue;
         if(f->units) val[i] = val[i] * f->units[S->unit[i]].k + f->units[S->unit[i]].a;
         if(!(f->flags & SF_EXACT)) { real |= 1u << i; gdep[i] = 1u << i; }
+        if(!(f->flags & SF_EXACT) && S->sf[i]) {
+            if(f->units && f->units[S->unit[i]].a) {        /* 25 C is 298 K: as many decimals, not figures */
+                int e = lead(S->v[i]) - S->sf[i];
+                fsf[i] = (uint8_t)(lead(val[i]) - e);
+            }
+            else fsf[i] = S->sf[i];
+            int e = lead(val[i]) - fsf[i];
+            if(e > 0 && !strchr(S->txt[i], 'E') && (!f->units || f->units[S->unit[i]].k == 1)) e = 0;
+            fig[i] = (fig_t){ .sum = true, .sf = fsf[i], .e = e };
+        }
     }
 }
 bool sci_has(char sym) { int i = field_of(sym); return i >= 0 && !isnan(val[i]); }
@@ -535,6 +578,7 @@ static bool do_eq(int e, char const *body, uint32_t all)
         return true;
     }
     val[u] = v;
+    fig[u] = figures(t);
     real |= 1u << u;
     for(int i = 0; i < F->nf; i++) if((all >> i & 1) && i != u) { gdep[u] |= gdep[i]; sdep[u] |= sdep[i]; }
     sdep[u] |= 1u << nstep;
@@ -572,10 +616,12 @@ static void convert_line(int i)                         /* a typed value in the 
     else sci_line("%s=%s %s=%s %s", sh, t, u->name, sci_n(val[i], -7), b->name ? b->name : "");
 }
 
-static int dep_sf(uint32_t d)
+static int out_sf(int u)
 {
     int n = 99;
-    for(int i = 0; i < F->nf; i++) if((d >> i & 1) && S->sf[i] && S->sf[i] < n) n = S->sf[i];
+    if(fig[u].sum && fig[u].sf) return fig[u].sf > 7 ? 7 : fig[u].sf;
+    for(int i = 0; i < F->nf; i++) if((gdep[u] >> i & 1) && fsf[i] && fsf[i] < n) n = fsf[i];
+    if(n != 99 && fig[u].sf > n) n = fig[u].sf;
     return n == 99 ? 3 : n < 2 ? 2 : n > 5 ? 5 : n;
 }
 static double in_unit(int i)                            /* field i's value in the unit picked */
@@ -615,7 +661,7 @@ static void step_lines(int k, bool final)
     char v[40], a[34];
     num_text(keep, final ? -7 : -5, v, sizeof v);
     bool conv = w && (w->k != 1 || w->a) && shown(u);
-    ans_text(in_unit(u), F->f[u].flags & SF_DP2 ? -2 : dep_sf(gdep[u]), a, sizeof a);
+    ans_text(in_unit(u), F->f[u].flags & SF_DP2 ? -2 : out_sf(u), a, sizeof a);
     if(!final) sci_line("  =%s%s %s", tb, v, bn);
     else if(conv) sci_line("  =%s%s %s=%s %s", tb, v, bn, a, w->name);
     else if(!strcmp(a, v)) sci_line("  =%s%s %s", tb, v, bn);
@@ -697,7 +743,7 @@ bool sci_solve_eqs(void)
     uint32_t want = 0, need = 0;
     for(int pass = 0; pass < 2 && !want; pass++)
         for(int i = 0; i < F->nf; i++)
-            if(!(start >> i & 1) && !(soft_used >> i & 1) && !isnan(val[i]) && !(F->f[i].flags & SF_HIDE)
+            if(!(start >> i & 1) && !(soft_used >> i & 1) && !isnan(val[i]) && !(F->f[i].flags & (SF_HIDE | SF_IN))
                && (pass || !(F->f[i].flags & SF_STEP)) && shown(i) && gdep[i]) want |= 1u << i;
     if(!want) {
         bool empty = false;
@@ -711,7 +757,7 @@ bool sci_solve_eqs(void)
     conv_done = 0;
     for(int k = 0; k < nstep; k++) if(need >> k & 1) step_lines(k, want >> step[k].f & 1);
     for(int i = 0; i < F->nf; i++) if(want >> i & 1)
-        sci_ans(F->f[i].name, in_unit(i), F->f[i].units ? F->f[i].units[S->unit[i]].name : "", F->f[i].flags & SF_DP2 ? -2 : dep_sf(gdep[i]));
+        sci_ans(F->f[i].name, in_unit(i), F->f[i].units ? F->f[i].units[S->unit[i]].name : "", F->f[i].flags & SF_DP2 ? -2 : out_sf(i));
     return true;
 }
 
@@ -1178,7 +1224,14 @@ static int sig_of(char const *s)                /* a literal's significant figur
 {
     int n = 0;
     bool on = false;
-    for(; *s && *s != 'E'; s++) if(isdigit((unsigned char)*s)) { on |= *s != '0'; n += on; }
+    bool dot = false;
+    int zeros = 0;
+    for(; *s && *s != 'E'; s++) {
+        dot |= *s == '.';
+        if(isdigit((unsigned char)*s)) { on |= *s != '0'; n += on; zeros = *s == '0' ? zeros + on : 0; }
+    }
+    /* 12000 or 100000: the noughts at the end may only hold the place: 3 at least */
+    if(!dot && zeros && n > 3) n = n - zeros > 3 ? n - zeros : 3;
     return n;
 }
 static int sig_expr(char const *s)              /* an expression's: the least of its decimals */
