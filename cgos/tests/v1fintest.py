@@ -251,6 +251,9 @@ for n in SCR:
     check('Full Screen: %s' % n, rc == 0 and im and im.size == (396, 224), im and im.size)
 #--- 7. cold -------------------------------------------------------------------------------------------
 cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read()).group(1).split()
+out_ = re.search(r'CGOS_LTO EXCLUDE REGEX "/\((.*?)\)', open('../CMakeLists.txt').read())
+check('cold: none of them link-time optimised (their text would be left as it is, and the add-in over its 2 MiB)',
+      out_ and sorted(out_.group(1).split('|')) == sorted(f[:-2] for f in cold), out_ and out_.group(1))
 tmp = tempfile.mkdtemp()
 try:
     open(tmp + '/hook.c', 'w').write('''#define _GNU_SOURCE

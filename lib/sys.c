@@ -1,5 +1,6 @@
 /* cg: start-up, clock, memory. */
 #include "cg.h"
+#include "usbflash.h"
 #include "codemap.h"
 #include "clock.h"
 
@@ -395,6 +396,7 @@ void cg_quit(void)
 {
     cg_clock_os();          /* CLK1: the OS's exact clock before anything else */
     key_wait_release();
+    cg_os_keys_drop();      /* V101GEOM3: a key pressed during a save is not the loader's list's first key */
     cg_remote_stop();
     g_abort_armed = false;
     if(g_timer >= 0) {

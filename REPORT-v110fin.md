@@ -1,6 +1,6 @@
 # REPORT v110fin: Financial (HOME badge F) for CG100+ 2.0.0
 
-Branch v110fin (worktree ~/dev/cg100-addins-v110fin), with main merged up to c713a68d (Fast builds). No other repo was touched, so there
+Branch v110fin (worktree ~/dev/cg100-addins-v110fin), with main merged up to 055dc6fc (v101geom3). No other repo was touched, so there
 are no v110fin branches elsewhere. Nothing was flashed, copied to a calculator, pushed or published; the emulator (cgemu) was only run.
 Inbox: one note (22 Dec, faster builds: commit and merge main). Done.
 
@@ -27,7 +27,7 @@ With CG100+'s extras only (none of it with SIM_VANILLA=1):
 - CATALOG, VARIABLE and the others work while a value is typed.
 
 How it was checked:
-- **v1fintest** (new, in run.sh): 2154 of 2167. The scrape's 87 frames are all at 0 px. The rest are frames recorded from OS 02.20 in cgemu:
+- **v1fintest** (new, in run.sh): 2155 of 2168. The scrape's 87 frames are all at 0 px. The rest are frames recorded from OS 02.20 in cgemu:
   every Solve for, errors, typing, dates, tables, graphs, Trace, and 178 random questions. The text cursor and the blinking middle of
   Trace's pointer are masked.
 - Compound interest also against the formula worked out to 50 digits; storage, search, all themes with the colour check, Full Screen.
@@ -62,8 +62,11 @@ other row, so no A-level search result moves. No tour line: the cell is on HOME.
 What was wrong: the app did not fit in the 2 MiB.
 
 What changed: the text of six files not needed for HOME's first frame (Formulas, Solve a Question, CATALOG ...) is kept deflated in the add-in and
-unpacked after that frame (lib/coldlink.py, src/coldstr.c; 84 KB as 29 KB). **CGOS.g3a: 2,073,708 B** (23,444 B under 2 MiB).
+unpacked after that frame (lib/coldlink.py, src/coldstr.c; 84 KB as 29 KB). **CGOS.g3a: 2,078,900 B** (18,252 B under 2 MiB).
 The giac build does not use this.
+
+**In the merge with v101geom3**: main now link-time-optimises cas*.c and x*.c, which hid five of the six files' text from this and put the merged build
+22,616 B over 2 MiB, with no build error. Those files are left out of it (cgos/CMakeLists.txt); v1fintest checks the two lists agree.
 
 How it was checked: v1fintest builds a simulator that reports every function of those files and starts it 15 ways: none runs too early.
 In cgemu CATALOG, search and Show Working open normally. **Anyone adding to those files: nothing in them may run before HOME is drawn.**
@@ -76,11 +79,11 @@ home.png, main1.png, main2.png (every kind of screen), working.png, search.png, 
 
 - v101apptest: Financial is built now, not a stub (90 -> 91 checks).
 - v110geomtest, v110conictest, v1dynatest: "their settings rows come last" now allows Financial's after them.
-- baseline.txt: v1fintest 2154 2167 (new), v101apptest 91 91; none lowered.
+- baseline.txt: v1fintest 2155 2168 (new), v101apptest 91 91; none lowered.
 
 ## Suites and builds
 
-`cd cgos && tests/run.sh`: @@RUN@@
+`cd cgos && tests/run.sh`: **ALL AT BASELINE**, run on the merged code with all builds present.
 Calculator builds, 0 errors: CGOS.g3a, CGOS-giac.g3a, the codemap test build.
 
 **Shared folder**: v103powertest writes to one folder (~/dev/cg100/v103power/emu/t) whichever lane runs it. Another lane was running it during
@@ -89,7 +92,8 @@ this work, and it failed 2 checks here twice. With a folder of its own (CG_V103_
 ## Left (13 of v1fintest's frames)
 
 - 2 (one question, IRR): the OS shows -9.9999999 where the answer is exactly -10. CG100+ shows -10.
-- 1 (Bond, YLD): the tenth digit, 9.75537709 here and 9.75537707 on the OS. Which is closer was not worked out.
+- 1 (Bond, YLD): the tenth digit, 9.75537709 here and 9.75537707 on the OS. Worked out to 40 digits it is
+  9.7553770934, so CG100+ is right.
 - 9 (Bond's graph): in 2, one square is a pixel out; in 7, 1 to 11 pixels where squares overlap.
 - 1 (typing 1÷0, then BACK and 4 after the error): the OS puts the 4 before the 0, CG100+ after it.
 - The Catalog commands FEATURES.md lists for Calculate (Cmpd_FV( and the like) were not added: they are in the OS image, but Days_Prd( is not in

@@ -110,7 +110,7 @@ v1insttest 28 28
 noexamtest 7 7
 v101apptest 91 91
 v101listtest 45 45
-v101boottest 14 14
+v101boottest 15 15
 v101settest 96 96
 v101darktest 18 18
 v101worktest 543 543
@@ -135,8 +135,9 @@ v110dailytest 81 81
 v110mergetest 36 36
 v110filestest 42 42
 v110merge2test 56 56
-v101geomtest 287 438
-v110geomtest 43 43
+v101geomtest 735 789
+v110geomtest 72 72
+v101geom3test 25 25
 v101conictest 1054 1182
 v110conictest 109 109
 v110linktest 31 31
@@ -144,4 +145,4 @@ v110idletest 54 54
 v110ontest 25 25
 v110fixtest 81 81
 v1dynatest 422 429
-v1fintest 2154 2167
+v1fintest 2155 2168
