@@ -15,10 +15,20 @@
    Offsets found in the OS image and checked pixel for pixel against the
    emulator: see ~/dev/cg100/CG100-KNOWLEDGE.md (laptop). */
 #include "osfont.h"
+#include "lang.h"
 #include "cost.h"
 #include <gint/display.h>
 #include <stddef.h>
 #include <string.h>
+
+/* V200LANG: here, with nothing in the other language, for the test programs that link the fonts and not lang.c */
+uint8_t lang_cur = LANG_EN, lang_page = LANG_APP;
+bool lang_last;
+__attribute__((weak)) char const *lang_find(char const *s) { return s; }
+__attribute__((weak)) void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int w, int h)
+{
+    (void)x; (void)y; (void)img; (void)left; (void)top; (void)w; (void)h;
+}
 
 typedef struct { uint32_t data, index; uint8_t rows; } propfont_t;
 
@@ -36,6 +46,12 @@ static propfont_t const pages[] = {
     { 0x804b8a06, 0x804ba6c8, 18 },   /* E6 */
     { 0x804baac8, 0x804bb2f0, 18 },   /* E7 */
     { 0x804b6440, 0x804b6506, 18 },   /* 7F */
+};
+
+/* V200LANG: the condensed font's accented letters: capitals, small letters (the OS's own choice, 0x801e69a2) */
+static propfont_t const narrow_pages[] = {
+    { 0x804be27c, 0x804be56c, 16 },   /* E5 */
+    { 0x804be96c, 0x804bebec, 16 },   /* E6 */
 };
 
 static propfont_t const *page_of(unsigned char lead)
@@ -69,7 +85,7 @@ uint32_t os_rom(uint32_t a)
 {
     if(rom_ver < 0) rom_ver = !memcmp(OS_AT(0x80020020u), "02.00.0000", 10);
     if(!rom_ver) return a;
-    if(a >= 0x8049b184u && a < 0x804be000u) return a - 472056u;
+    if(a >= 0x8049b184u && a < 0x804bf000u) return a - 472056u;
     if(a >= 0x801a1e00u && a < 0x801a6000u) return a - 366584u;
     return a;
 }
@@ -152,6 +168,25 @@ static int cell_ink(int cell, int *lo)
     return b - a + 1;
 }
 
+/* V200LANG: the small, bold and serif fonts have no accented letters (the OS writes its languages in none of them):
+   the plain letter, with its accent over it where the letter leaves room, else in the row above */
+static int accented(int x, int y, propfont_t const *f, bool capital, int code, uint16_t color, int draw)
+{
+    static char const base[] = " AAAAAAACEEEEIIIIINOOOOOOUUUU";       /* 01 to 1C; the accent by its place in the five */
+    /*                          grave acute circumflex tilde dieresis ring cedilla */
+    static uint8_t const mark[] = " 0123456" "6" "0124" "0124" "\0" "3" "012345" "0124";
+    static uint8_t const bits[7][2] = { { 4, 2 }, { 1, 2 }, { 2, 5 }, { 5, 10 }, { 0, 5 }, { 2, 2 }, { 2, 4 } };
+    int c = code == 0x1F ? 's' : code == 0x20 ? 'Y' : code == 0x25 ? 'O' : code <= 0x1C ? base[code] : ' ';
+    if(!capital && c >= 'A' && c <= 'Z') c += 32;
+    int w = prop_char(x, y, f, (unsigned)c, color, draw), m = code <= 0x1C ? mark[code] - '0' : -1;
+    if(!draw || m < 0 || m > 6 || w < 3) return w;
+    int top = f->rows == 11 ? (capital ? -2 : 1) : (capital ? 1 : 3), at = x + (w - 4) / 2;
+    if(m == 6) top = f->rows - (f->rows == 11 ? 1 : 3);
+    for(int r = 0; r < 2; r++) for(int i = 0; i < 4; i++)
+        if(bits[m][r] >> (m == 3 ? 3 - i : 2 - i < 0 ? 31 : 2 - i) & 1) plot(at + i, y + top + r, color);
+    return w;
+}
+
 static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int draw)
 {
     if(font == OSF_LARGE) {
@@ -177,6 +212,10 @@ static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int d
     propfont_t const *f = &fonts[font];
     for(; *s; s++) {
         propfont_t const *pg = (font == OSF_MENU) ? page_of((unsigned char)*s) : NULL;
+        if(font != OSF_MENU && ((unsigned char)*s == 0xE5 || (unsigned char)*s == 0xE6) && s[1] >= 1 && s[1] <= 0x25) {
+            if(font == OSF_NARROW) pg = &narrow_pages[(unsigned char)*s - 0xE5];
+            else { x += accented(x, y, f, (unsigned char)*s == 0xE5, *++s, color, draw); continue; }
+        }
         if(pg == &pages[3] && (unsigned char)s[1] == 0x53) {
             /* PFIX2: infinity (7F 53): the menu font's 7F page stops before it; drawn here */
             static uint16_t const inf[6] = { 0x306, 0x489, 0x451, 0x451, 0x489, 0x306 };
@@ -192,12 +231,29 @@ static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int d
     return x;
 }
 
+#ifdef M2_HOST
+__attribute__((weak)) void sim_lang_log(int x, int y, int font, char const *en, char const *t);     /* sim.c: SIM_LANGLOG */
+#endif
 int os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
+{
+    char const *t = TR(str);
+#ifdef M2_HOST
+    if(sim_lang_log) sim_lang_log(x, y, font, str, t);
+#endif
+    return run(x, y, font, color, t, 1);
+}
+
+int os_text_width(osfont_t font, char const *str)
+{
+    return run(0, 0, font, 0, TR(str), 0);
+}
+
+int os_text_raw(int x, int y, osfont_t font, uint16_t color, char const *str)
 {
     return run(x, y, font, color, str, 1);
 }
 
-int os_text_width(osfont_t font, char const *str)
+int os_text_raw_width(osfont_t font, char const *str)
 {
     return run(0, 0, font, 0, str, 0);
 }

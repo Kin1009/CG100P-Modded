@@ -268,7 +268,7 @@ static void list_name(int l, char *out, int size)
         sr_corners(l, &c0, &r0, &c1, &r1);
         snprintf(out, size, "%c%d:%c%d", 'A' + c0, r0 + 1, 'A' + c1, r1 + 1);
     }
-    else snprintf(out, size, "List%d", l + 1);
+    else snprintf(out, size, "%s%d", TR(LANG_ID(1248, "List")), l + 1);
 }
 
 /* Badges F-K (the Graph list's items 16-21), cut from the OS */
@@ -415,8 +415,8 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         char t[24];
         bool on = (l == lcol);
         if(on && lrow == -1) bar(x, 24, x + cw - 2, 45, OS_BLACK);
-        snprintf(t, sizeof t, l < 9 ? "List %d" : "List%d", l + 1);     /* "List10" on (measured) */
-        put_text(x + (cw - 2) / 2 - os_text_width(OSF_MENU, t) / 2, 28, OSF_MENU,
+        snprintf(t, sizeof t, "%s%d", TR(l < 9 ? LANG_ID(992, "List ") : LANG_ID(993, "List")), l + 1);     /* "List10" on (measured) */
+        os_text_raw(FR_X + x + (cw - 2) / 2 - os_text_raw_width(OSF_MENU, t) / 2, FR_Y + 28, OSF_MENU,
                  on && lrow == -1 ? OS_WHITE : OS_BLACK, t);
         if(on && lrow == 0) bar(x, 47, x + cw - 2, 69, OS_BLACK);
         /* the sub name: the letters that fit in the cell (measured: an 8-letter
@@ -425,7 +425,7 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         strncpy(sb, vars_list_sub(l), sizeof sb - 1);
         sb[sizeof sb - 1] = 0;
         for(int n = strlen(sb); n > 0 && os_text_width(OSF_MENU, sb) > cw - 8; ) sb[--n] = 0;
-        put_text(x + 6, 51, OSF_MENU, on && lrow == 0 ? OS_WHITE : OS_BLACK, sb);
+        os_text_raw(FR_X + x + 6, FR_Y + 51, OSF_MENU, on && lrow == 0 ? OS_WHITE : OS_BLACK, sb);
         for(int r = 0; r < 4; r++) {
             int i = ltop + r, y = 71 + rh * r;
             bool s = on && lrow == i;

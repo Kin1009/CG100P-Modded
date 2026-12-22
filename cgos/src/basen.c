@@ -91,8 +91,11 @@ static void px(int x, int y, uint16_t c)
 /* text in the small maths font, 10 px a character (frame coordinates: the cells' top left) */
 void bn_small_text(int x, int y, char const *s, uint16_t c)
 {
-    for(; *s; s++, x += 10)
-        if(*s != ' ') m2_small_char(x, y, (unsigned char)*s, c);
+    for(; *s; s++, x += 10) {
+        uint16_t code = (unsigned char)*s;
+        if((code == 0xE5 || code == 0xE6) && s[1]) code = (uint16_t)(code << 8 | (unsigned char)*++s);     /* V200LANG: an accented letter */
+        if(code != ' ') m2_small_char(x, y, code, c);
+    }
 }
 
 /* a value: its hex letters are the bold A-F (1A-1F), its minus the negative sign (87) */
@@ -185,7 +188,7 @@ static void draw(void)
     for(int c = 12; c <= 368; c += 2) px(c, RULE_Y, OS_BLACK);
     static char const *const lab[4] = { "Hex", "Dec", "Oct", "Bin" };
     for(int i = 0; i < 4; i++)
-        bn_small_text(LAB_X, ROW0 + i * ROW_H, lab[i], BLUE);
+        bn_small_text(LAB_X, ROW0 + i * ROW_H, TR(lab[i]), BLUE);
     if(shown) draw_values(answer);
 }
 

@@ -1468,7 +1468,7 @@ static void memory_recall(int k)
 static void tools(void)
 {
     static popitem_t const it[14] = {
-        { "Fill", NULL, 0 }, { "Sequence", NULL, 0 }, { "Copy & Paste", NULL, 0 }, { "Cut & Paste", NULL, 0 },
+        { LANG_ID(2332, "Fill"), NULL, 0 }, { "Sequence", NULL, 0 }, { "Copy & Paste", NULL, 0 }, { "Cut & Paste", NULL, 0 },
         { "Edit", NULL, POP_CHEVRON }, { "Delete", NULL, POP_CHEVRON }, { "Insert", NULL, POP_CHEVRON },
         { "Clear", NULL, POP_CHEVRON }, { "File", NULL, POP_CHEVRON }, { "CSV", NULL, POP_CHEVRON },
         { "View Window", NULL, 0 }, { "Color", NULL, 0 }, { "Memory", NULL, POP_CHEVRON },

@@ -35,7 +35,8 @@ static bool cg_there;       /* the CG100+ row: only with something on its page (
 #define ROWS (cg_there ? 11 : 10)
 #define VIS  7
 static char const *const names[ROWS_ALL] = { "Reset", "Version", "Language", "Country",
-    "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "Capture Format", "User Name", "CG100+" };
+    LANG_ID(1999, "Display Settings"), LANG_ID(2000, "Power Properties"), LANG_ID(2001, "Battery Settings"), "CSV Format",
+    "Capture Format", "User Name", "CG100+" };
 /* which icon each row uses (sys_icons: 0-6 the OS's first seven, 7 CG100+'s, 8-10 cut in APPS1) */
 static int const icon_of[ROWS_ALL] = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 7 };
 static int sel, top;
@@ -708,13 +709,16 @@ static os_next_t version_page(void)
 }
 
 /* Language and Country: the value, and Casio's picture under it */
-static char const *const lang_names[6] = { "English", "Espa\xe6\x12ol", "Fran\xe6\x08" "ais", "Italiano",
-    "Portugu\xe6\x0b" "s", "Nederlands" };
+static char const *const lang_names[6] = { LANG_RAW("English"), LANG_RAW("Espa\xe6\x12ol"), LANG_RAW("Fran\xe6\x08" "ais"),
+    LANG_RAW("Italiano"), LANG_RAW("Portugu\xe6\x0b" "s"), LANG_RAW("Nederlands") };
 static char const *const country_names[4] = { "International", "Portugal", "United Kingdom", "United States" };
+static uint8_t const lang_order[6] = { LANG_EN, LANG_ES, LANG_FR, LANG_IT, LANG_PT, LANG_NL };
 static void draw_language(void)
 {
     title("Language");
-    value_row(48, lang_names[0], true);
+    int l = 0;
+    while(l < 5 && lang_order[l] != lang_cur) l++;
+    value_row(48, lang_names[l], true);
     assets_unpack_img(&img_sys_lang_art);
     dimage(FR_X + at_mid_x(83), FR_Y + at_mid_y(107), &img_sys_lang_art);
 }
@@ -727,11 +731,18 @@ static void draw_country(void)
     dimage(FR_X + at_mid_x(79), FR_Y + at_mid_y(104), &img_sys_country_art);
     dimage(FR_X + at_mid_x(178), FR_Y + at_mid_y(104), &img_sys_country_art2);
 }
-static int cur_english(void) { return 0; }
+static int cur_language(void)
+{
+    int l = 0;
+    while(l < 5 && lang_order[l] != lang_cur) l++;
+    return l;
+}
 static int cur_uk(void) { return 2; }
 static void pick_language(int p)
 {
-    if(p != 0) popup_message("CG100+ is in English only", NULL, draw_language);
+    /* V200LANG: an OS whose texts are not where they are known to be (lang.c) */
+    if(!lang_known()) { if(p != 0) popup_message("English only: the texts of", "this OS version are not known", draw_language); }
+    else lang_choose(lang_order[p]);
 }
 static void pick_country(int p)
 {
@@ -875,7 +886,7 @@ static void draw_user(void)
                 for(int c = 0; c < 16; c++)
                     if((pencil[r] >> (15 - c)) & 1) px(at_right(362) + c, y + 4 + r, fg);
         }
-        os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, uname[i]);
+        os_text_raw(FR_X + 18, FR_Y + y, OSF_MATH, fg, uname[i]);
         drect(FR_X + 18, FR_Y + y + 26, FR_X + at_right(359), FR_Y + y + 26, OS_BLACK);
     }
     os_text(FR_X, FR_Y + 96, OSF_MATH, 0x001f, "Organization");
@@ -1167,7 +1178,7 @@ os_next_t sys_open(int page, int row)
     case SP_DISPLAY:   return cg_page(PG_DISPLAY, row);
     case SP_CSV:       csv_att = false; return csv_page(row);
     case SP_CAPTURE:   return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
-    case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
+    case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_language, pick_language);
     case SP_COUNTRY:   return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
     case SP_USER:      return user_page();
     case SP_RESET:     return reset_page();
@@ -1182,7 +1193,7 @@ static os_next_t sys_page(bool again)
     switch(sel) {
     case 0: return reset_page();
     case 1: return version_page();
-    case 2: return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
+    case 2: return one_value_page(draw_language, "Language:", lang_names, 6, cur_language, pick_language);
     case 3: return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
     case 4: return cg_page(PG_DISPLAY, -1);
     case 5: return power_page(again ? wsel : 0);

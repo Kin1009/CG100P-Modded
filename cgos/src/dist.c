@@ -67,7 +67,7 @@ static info_t const info[D_COUNT] = {
     [D_HYPER]     = { "Hypergeometric", 4, 3, { "n", "M", "N" }, { 1, 0, 1 } },
     [D_STUDENT]   = { "Student-t", 3, 1, { "df" }, { 1 } },
     [D_CHI2]      = { "\xE6\x56\xE5\xC2", 3, 1, { "df" }, { 1 } },
-    [D_F]         = { "F", 3, 2, { "n:df", "d:df" }, { 1, 1 } },
+    [D_F]         = { LANG_ID(1469, "F"), 3, 2, { "n:df", "d:df" }, { 1, 1 } },
 };
 
 typedef struct {
@@ -403,7 +403,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         else if(k == R_DATA) put_text(180, y, OSF_MATH, fg, st[dsel].list ? "List" : "Variable");
         else if(k >= R_LIST) {
             char t[12];
-            snprintf(t, sizeof t, "List%d", *list_of(k) + 1);
+            snprintf(t, sizeof t, "%s%d", TR(LANG_ID(1248, "List")), *list_of(k) + 1);
             put_text(180, y, OSF_MATH, fg, t);
         }
         else if(k == R_DZ) put_text(180, y, OSF_MATH, fg, st[dsel].dz ? "On" : "Off");

@@ -27,6 +27,7 @@ int main(void)
     int rc = 0;
     elog_start();             /* V101CRASH: a crash's record, left in RAM, into CG100P.LOG before anything else runs */
     calc_load_settings();
+    lang_start(settings_fresh);     /* V200LANG: System > Language, before the first text */
     os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
     busy_quiet = true;        /* V110POLISH: (the start's own files) */
     busy_start();

@@ -2667,7 +2667,7 @@ static void free_results(void)
 /* the sentences word-wrapped to the screen, shown in the Working viewer */
 static void show_notes(void)
 {
-    char const *s = notes[form - xf_forms];
+    char const *s = TR(notes[form - xf_forms]);
     expr_t *rows[40], *q = m2_new(NULL, 0, false);
     cursor_t qc = { q, 0 };
     m2_insert_string(&qc, form->title);
@@ -2782,7 +2782,7 @@ static int desc_add(int n, char const *name, char const *d, int len)
 /* Distribution's panel (Binomial > TOOLS > Input Descriptions): five lines over an OK row */
 static void input_descriptions(void)
 {
-    char const *d = descs[form - xf_forms];
+    char const *d = descs[form - xf_forms] ? TR(descs[form - xf_forms]) : NULL;
     int n = 0, top = 0;
     if(form->f == ap_f) ap_ctr_name();          /* NOV4FIX3 */
     for(int i = 0; i < form->nf && d && n < DESC_ROWS - 4; i++) {

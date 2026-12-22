@@ -1290,7 +1290,7 @@ static void add_row(char const *lab, cx a)
 {
     if(nrows >= MAXR) return;
     row_t *r = &rows[nrows++];
-    snprintf(r->lab, sizeof r->lab, "%s", lab);
+    snprintf(r->lab, sizeof r->lab, "%s", TR(lab));
     r->x = show(a);
     r->d = NULL;
     r->blue = false;
@@ -1319,7 +1319,7 @@ static void add_text(char const *t, bool blue)
 {
     if(nrows >= MAXR) return;
     row_t *r = &rows[nrows++];
-    snprintf(r->lab, sizeof r->lab, "%s", t);
+    snprintf(r->lab, sizeof r->lab, "%s", TR(t));
     r->x = r->d = NULL;
     r->blue = blue;
     r->unit = "";
@@ -1335,7 +1335,7 @@ static void work_line_text(int i, char *out, int size)
         expr_t *e = show(cas_work_expr(i));
         if(e) { m2_to_linear(e, t, sizeof t); m2_free(e); }
     }
-    snprintf(out, size, "%s%s%s", l ? l : "", l && l[0] && t[0] ? " " : "", t);
+    snprintf(out, size, "%s%s%s", l ? TR(l) : "", l && l[0] && t[0] ? " " : "", t);
 }
 
 /* "(a, b)" or "(a, b, c)" */
@@ -1895,6 +1895,7 @@ static void add_value(char const *lab, cx v)
 /* HOMES4: a line of text, wrapped once at a space when it is wider than the screen */
 static void add_wrapped(char const *t, bool blue)
 {
+    t = TR(t);
     size_t n = strlen(t);
     if(n <= 40) { add_text(t, blue); return; }
     int cut = 40;

@@ -129,7 +129,7 @@ static void bar3(int y0, int y1)
 static void draw_list_tab(void)
 {
     char const *title = tab == 1 ? "Vector" : "Matrix";
-    char const *pre = tab == 1 ? " Vct " : " Mat ";
+    char const *pre = TR(tab == 1 ? LANG_ID(932, "Vct ") : LANG_ID(933, "Mat "));
     os_status(&img_status_list);
     os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, title);
     int sel = list_sel[tab], top = list_top[tab];
@@ -142,10 +142,11 @@ static void draw_list_tab(void)
         char name[12];
         if(i == VARS_ANS) snprintf(name, sizeof name, "%sAns", pre);
         else snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
-        os_text(FR_X, FR_Y + y, OSF_MATH, fg, name);
+        os_text_raw(FR_X + 18, FR_Y + y, OSF_MATH, fg, name);
         /* the shared vectors and matrices (measured: ":  1x 11") */
         vars_mat_t const *v = tab == 1 ? vars_vct(i) : vars_mat(i);
-        char dim[16] = ":None";
+        char dim[24];
+        snprintf(dim, sizeof dim, ":%s", TR(LANG_ID(935, "None")));
         if(v) snprintf(dim, sizeof dim, ":%3d" CH_MUL "%3d", v->rows, v->cols);
         os_text(FR_X + 216, FR_Y + y, OSF_MATH, fg, dim);
         if(s) {

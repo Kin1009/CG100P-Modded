@@ -114,6 +114,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_LARGETEXT]  = { "Large Text", NULL, T_TOG },               /* V110FILES */
     [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
     [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
+    [SI_LANG]       = { "Language", NULL, T_VALUE },             /* V200LANG: not a row (lang.c) */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -349,6 +350,7 @@ uint8_t settings_default_lower = 1;    /* EZ3: Lowercase Letters On for a fresh 
 /* V101INDEX: Answer Form Index, only with CG100+'s extras on (cas_show.c asks at each answer) */
 static bool index_form_on(void) { return os_extras && set_v[SI_ANSFORM] == 1; }
 
+bool settings_fresh;
 void calc_load_settings(void)
 {
     cas_index_on = index_form_on;
@@ -359,6 +361,7 @@ void calc_load_settings(void)
     push();
     union { cfg0_t old; cfg_t c; } u;
     int got = file_read("CG100P.CFG", &u, sizeof u);
+    settings_fresh = got < 0;
     if(got < 0) os_full_screen = settings_default_full;
     if(got == (int)sizeof(cfg0_t) && u.old.magic == CFG0_MAGIC) {
         cfg0_t c = u.old;

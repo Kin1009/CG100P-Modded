@@ -1702,7 +1702,7 @@ static void draw_screen(void)
     trace_draw();
     rubber();
     if(G->n == 0 && !mbox && !msg3) {
-        put(at_right(236), at_bottom(189), OSF_MENU, OS_BLACK, "Press [TOOLS]");
+        put(at_right(355) - os_text_width(OSF_MENU, "Press [TOOLS]"), at_bottom(189), OSF_MENU, OS_BLACK, "Press [TOOLS]");
         tools_key(at_right(359), at_bottom(189));
     }
     if(grasp && tool != T_PAN) tool_tab(35);
@@ -2529,6 +2529,7 @@ static void layer(int s)
 static void pill(int x, int y, int w, bool sel, char const *t)
 {
     static uint8_t const in[12] = { 8, 6, 4, 3, 2, 2, 1, 1, 0, 0, 0, 0 };
+    if(lang_cur) { int more = os_text_width(OSF_MENU, t) + 20 - w; x -= more; w += more; }      /* V200LANG: (conic_pill) */
     for(int r = 0; r < 23; r++) {
         int q = r < 12 ? r : 22 - r, a = in[q], e = q == 0 ? w : q < 5 ? 2 : 1;
         for(int i = a; i < w - a; i++) px(x + i, y + r, sel || i < a + e || i >= w - a - e ? OS_BLACK : OS_WHITE);
