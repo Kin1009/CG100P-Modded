@@ -24,7 +24,8 @@ def alike(a, b, near=0):                        # the same figure however it is 
     if a == b: return True
     x, _, u = a.partition(' '); y, _, w = b.partition(' ')
     f = lambda s: float(re.sub(r'x10(-?\d+)$', r'e\1', s))
-    try: return u == w and abs(f(x) - f(y)) <= abs(f(y)) * (near or 1e-9)
+    half = lambda s: .51 * 10 ** (int((re.search(r'(?:x10|e)([-+]?\d+)$', s) or [0, 0])[1]) - len((re.match(r'-?\d*\.?(\d*)', s))[1]))
+    try: return u == w and abs(f(x) - f(y)) <= (max(abs(f(y)) * near, half(y)) if near else abs(f(y)) * 1e-9)
     except ValueError: return False
 def run(subj, form, vals, table, acc=0):
     try: return play(form, values(vals), table, acc, subject=subj)

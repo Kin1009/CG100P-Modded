@@ -556,15 +556,17 @@ static uint32_t seen;                                   /* the fields an answer 
 static uint32_t real, gdep[SCI_NF], sdep[SCI_NF];        /* bit i: a typed value (or worked out from one); what each came from: values, steps */
 static struct { uint8_t eq, f; double v; } step[30];
 static int nstep;
+static uint32_t three;                                  /* known to 3 figures at most: SF_3, and what came from one */
 static uint32_t conv_done;                              /* the values whose conversion is a line already */
 
 static void load(void)
 {
-    real = seen = conv_done = 0;
+    real = seen = conv_done = three = 0;
     nstep = 0;
     for(int i = 0; i < F->nf; i++) {
         sci_field_t const *f = &F->f[i];
         gdep[i] = sdep[i] = 0;
+        if(f->flags & SF_3) three |= 1u << i;
         fig[i] = (fig_t){ .ex = true };
         fsf[i] = 0;
         if(f->opts) { val[i] = S->v[i]; continue; }
@@ -661,10 +663,17 @@ static bool do_eq(int e, char const *body, uint32_t all)
     real |= 1u << u;
     for(int i = 0; i < F->nf; i++) if((all >> i & 1) && i != u) { gdep[u] |= gdep[i]; sdep[u] |= sdep[i]; }
     sdep[u] |= 1u << nstep;
+    if(all & three) three |= 1u << u;
     step[nstep].eq = (uint8_t)e;
     step[nstep].f = (uint8_t)u;
     step[nstep++].v = v;
     return true;
+}
+
+static double widest(int n)                             /* the largest of the terms that a sum adds */
+{
+    if(nd[n].op != '+' && nd[n].op != '-') return fabs(value(n));
+    return fmax(widest(nd[n].a), widest(nd[n].b));
 }
 
 static void convert_line(int i)                         /* a typed value in the equations' unit */
@@ -701,7 +710,8 @@ static int out_sf(int u)
     if(fig[u].sum && fig[u].sf) return fig[u].sf > 7 ? 7 : fig[u].sf;
     for(int i = 0; i < F->nf; i++) if((gdep[u] >> i & 1) && fsf[i] && fsf[i] < n) n = fsf[i];
     if(n != 99 && fig[u].sf > n) n = fig[u].sf;
-    return n == 99 ? 3 : n < 2 ? 2 : n > 5 ? 5 : n;
+    int most = three >> u & 1 ? 3 : 5;
+    return n == 99 ? 3 : n < 2 ? 2 : n > most ? most : n;
 }
 static double in_unit(int i)                            /* field i's value in the unit picked */
 {
@@ -868,8 +878,9 @@ bool sci_solve_eqs(void)
         ps = body;
         int l = p_sum();
         ps++;
-        double a = value(l), b = value(p_sum());
-        if(fabs(a - b) > 0.02 * (fabs(a) > fabs(b) ? fabs(a) : fabs(b))) {
+        int r = p_sum();
+        double a = value(l), b = value(r), rounding = 1e-9 * fmax(widest(l), widest(r));     /* 0=31-5.7*5.5 */
+        if(fabs(a - b) > rounding && fabs(a - b) > 0.02 * (fabs(a) > fabs(b) ? fabs(a) : fabs(b))) {
             char t[80];
             for(int i = 0; i < F->nf; i++) if(F->f[i].sym == body[0]) { snprintf(t, sizeof t, "%s: %s or %s?", F->f[i].name, sci_n(a, 3), sci_n(b, 3)); }
             return sci_fail("The values don't agree", t);
