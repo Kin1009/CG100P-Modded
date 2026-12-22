@@ -11,9 +11,9 @@ integral template, no crossing: no area line 931930b1bee9a40f
 Q14 By Parts with limits: no area line d12dde79a611d462
 Q14 By Parts working: no area lines 603d473f4c74f883
 By Substitution with limits: no area line a1ac83ef427de387
-Q14 Graph Solve integral dx: both parts, the area 8fa747da85d71ca1
-Q14 Graph Solve integral dx deg 140bc17e71e746dc
-Graph Solve integral dx x^2-1, 0 to 3 782d87eaba50b894
+Q14 Graph Solve integral dx: both parts, the area 7634aece6464ec8c
+Q14 Graph Solve integral dx deg 5053653b10d2967b
+Graph Solve integral dx x^2-1, 0 to 3 02fdaf4c5a72f839
 Graph Solve integral dx + off: Casio only bb5b2cbbaa4c04fa
 Graph Solve integral dx, no crossing b2f9ce325895bd93
 Q15 Newton-Raphson setup: Start as row 97d8c2d4c025228d

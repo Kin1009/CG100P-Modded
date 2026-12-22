@@ -3,6 +3,11 @@
 #include "vars.h"
 #include "settings.h"
 #include "csvio.h"
+#include "conic.h"
+#include "catalog.h"
+
+extern bool keypad_flat, keypad_line;   /* calc.c */
+bool gt_home_next;              /* HOME pressed while an x was typed: gt_func.c's loop takes it */
 
 double gt_tstart = 1, gt_tend = 5, gt_tstep = 1;
 double gt_tx[NTABLE];
@@ -107,6 +112,8 @@ void gt_readout(int x, int y, uint16_t c, char const *t)
 
 static bool linking;               /* GT4: Graph-Link: no tab bar, no value below */
 static void table_cells(bool split);
+static expr_t *line_e;                  /* V110AUDITGRAPH: the x being typed on the bottom line */
+static cursor_t line_c;
 static void table_screen(bool tabs)
 {
     bool split = gt_set.with_table;          /* GT4: Table with Graph */
@@ -178,14 +185,15 @@ static void table_cells(bool split)
         /* the matrix bracket: a serif only where the table begins or ends */
         int shown = gt_ntx - gt_ttop < 4 ? gt_ntx - gt_ttop : 4;
         int last = 78 + 24 * (shown - 1) + 12;
-        drect(FR_X + sh + 36, FR_Y + 78, FR_X + sh + 36, FR_Y + last, 0x001f);
+        int first = shown == 1 ? 75 : 78;       /* (measured: a table of one row) */
+        drect(FR_X + sh + 36, FR_Y + first, FR_X + sh + 36, FR_Y + last, 0x001f);
         int rb = FR_X + sh + 48 + 84 * (nc - 1) + FR_DR * (nc - 1) / 3 + 81;     /* the right bracket: 10 after the last column (V110AUDITGRAPH, measured with 1 and 2 functions) */
         /* (measured: none while more columns wait to the right) */
         bool right = gt_tleft + nc - 1 >= nf;
-        if(right) drect(rb, FR_Y + 78, rb, FR_Y + last, 0x001f);
+        if(right) drect(rb, FR_Y + first, rb, FR_Y + last, 0x001f);
         if(gt_ttop == 0) {
-            drect(FR_X + sh + 36, FR_Y + 78, FR_X + sh + 42, FR_Y + 78, 0x001f);
-            if(right) drect(rb - 6, FR_Y + 78, rb, FR_Y + 78, 0x001f);
+            drect(FR_X + sh + 36, FR_Y + first, FR_X + sh + 42, FR_Y + first, 0x001f);
+            if(right) drect(rb - 6, FR_Y + first, rb, FR_Y + first, 0x001f);
         }
         if(gt_ttop + 4 >= gt_ntx) {
             drect(FR_X + sh + 36, FR_Y + last, FR_X + sh + 42, FR_Y + last, 0x001f);
@@ -194,8 +202,10 @@ static void table_cells(bool split)
         /* the selected value in full, in the maths font */
         int cells = 0, len = 1;
         for(unsigned char const *q = (unsigned char const *)big; *q; q += len) { math_cell(q, &len); cells++; }
-        if(!linking) os_text(FR_X + at_right(381) - 18 * cells, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
+        if(!linking && !line_e) os_text(FR_X + at_right(381) - 18 * cells, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
     }
+    if(line_e && m2_empty(line_e)) drect(FR_X, FR_Y + at_bottom(169), FR_X + 2, FR_Y + at_bottom(190), OS_BLACK);
+    else if(line_e) field_line(line_e, &line_c, 0, FR_W, at_bottom(168), at_bottom(144), at_bottom(192));
 }
 
 void gt_draw_table(void) { table_screen(true); }
@@ -306,18 +316,68 @@ void gt_table_domain(void (*under)(void))
     gt_table_ready();
 }
 
-/* Type a new x for the selected row (first: the key already typed, or -1) */
+/* Type a new x for the selected row (first: the key already typed, or -1: Tools > Edit). V110AUDITGRAPH (measured):
+   on the bottom line, not in a box: AC empties it and it stays, BACK leaves, an error leaves what was typed */
 static void table_edit_x(int first)
 {
     if(gt_trow >= gt_ntx) return;
     expr_t *e = m2_new(NULL, 0, false);
-    if(popup_input("\x90:", e, gt_draw_table, first)) {
-        char ascii[128];
-        double v;
-        m2_to_ascii(e, ascii, sizeof ascii);
-        if(ev_value(ascii, &v)) gt_tx[gt_trow] = v;
+    bool flat = keypad_flat, one = keypad_line;
+    if(!os_extras) keypad_flat = keypad_line = true;
+    line_e = e;
+    line_c = (cursor_t){ e, 0 };
+    if(first < 0) { conic_value_expr(e, gt_tx[gt_trow]); line_c.pos = 0; }
+    else keypad_type(&line_c, first);
+    while(1) {
+        table_view();
+        gt_draw_table();
+        dupdate();
+        int k = key_wait();
+        if(k == K_EXE || k == K_OK) {
+            if(m2_empty(e)) continue;
+            char ascii[128];
+            double v;
+            m2_to_ascii(e, ascii, sizeof ascii);
+            ev_value_err = 0;
+            if(ev_value(ascii, &v)) { gt_tx[gt_trow] = v; break; }
+            int err = ev_value_err ? ev_value_err : EV_SYNTAX;      /* (the table behind works its values out: it is lost) */
+            popup_message(ev_message(err), NULL, gt_draw_table);
+            /* (measured: 1/0 has the cursor before the 0) */
+            if(err != EV_SYNTAX)
+                while(line_c.pos > 0 && line_c.e == e && e->it[line_c.pos - 1].kind == IT_CHAR && e->it[line_c.pos - 1].code >= '0' && e->it[line_c.pos - 1].code <= '9') line_c.pos--;
+            continue;
+        }
+        if(k == K_BACK) break;
+        if(k == K_HOME) { gt_home_next = true; break; }
+        if(k == K_AC) { m2_clear(e); line_c = (cursor_t){ e, 0 }; continue; }
+        if(k == K_TOOLS || k == K_NEXTTAB || k == K_PREVTAB || (k == K_SETTINGS && !keypad_mod())) continue;
+        if(os_extras) field_type(&line_c, k, gt_draw_table);
+        else keypad_type(&line_c, k);
     }
+    keypad_mod_clear();
+    line_e = NULL;
+    keypad_flat = flat;
+    keypad_line = one;
     m2_free(e);
+}
+
+static void table_row_delete(void)
+{
+    if(gt_trow >= gt_ntx) return;
+    memmove(gt_tx + gt_trow, gt_tx + gt_trow + 1, (gt_ntx - gt_trow - 1) * sizeof *gt_tx);
+    gt_ntx--;
+    if(gt_trow >= gt_ntx && gt_ntx) gt_trow = gt_ntx - 1;
+}
+
+/* AC, and Tools > Delete > Table (V110AUDITGRAPH, measured: it asks, then the Function tab) */
+static bool table_delete(void)
+{
+    static char const *const yn[2] = { "OK", "Cancel" };
+    popup_ask_title_y = 49;
+    bool ok = popup_ask("Delete Table?", yn, 2, gt_draw_table) == 0;
+    popup_ask_title_y = 45;
+    if(ok) { gt_ntx = 0; gt_tdirty = true; }
+    return ok;
 }
 
 static void table_insert(int at)
@@ -535,8 +595,8 @@ picked:
         static popitem_t const dl[2] = { { "Row", NULL, 0 }, { "Table", NULL, 0 } };
         int r = popup_list("Tools > Delete", dl, 2, 0, gt_draw_table);
         if(r < 0) goto again;
-        if(r == 0 && gt_trow < gt_ntx) { memmove(gt_tx + gt_trow, gt_tx + gt_trow + 1, (gt_ntx - gt_trow - 1) * sizeof *gt_tx); gt_ntx--; }
-        if(r == 1) gt_ntx = 0;
+        if(r == 0 && gt_ntx > 1) { table_row_delete(); return 2; }
+        if(r == 1) return gt_ntx && !table_delete() ? 2 : 0;
     }
     if(t == 8 && !table_csv_menu()) {
         if(gt_set.with_table) return 2;
@@ -564,7 +624,22 @@ void gt_table_key(int k)
         else { gt_trow -= 4; gt_ttop -= 4; }
         if(gt_trow < 0) gt_trow = 0;
     }
-    if(gt_tcol == 0 && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) table_edit_x(k);
+    /* V110AUDITGRAPH (measured): EXE and OK open the View Window with [Draw] (the points), AC asks to delete the
+       table, DEL deletes the row; on an x every key that types starts a new one */
+    if(!linking && (k == K_EXE || k == K_OK)) {
+        keypad_mod_clear();
+        if(gt_set.with_table) { gt_split_pts = 1; gt_split_graph_on = true; }       /* (at once there: no View Window) */
+        else if(gt_view_window(gt_draw_table, true)) { gt_points_mode = 1; gt_tab = 1; }
+        return;
+    }
+    if(k == K_AC && gt_ntx) { keypad_mod_clear(); if(table_delete()) gt_tab = 0; return; }
+    if(k == K_DEL && !keypad_mod()) { if(gt_ntx > 1) table_row_delete(); return; }
+    if(gt_tcol == 0) {
+        int t = popup_value_key(k);
+        if(t < 0) return;
+        if(t && (k != K_XTT || keypad_mod())) table_edit_x(k);
+    }
+    keypad_mod_clear();
     table_view();
 }
 

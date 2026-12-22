@@ -117,7 +117,7 @@ rest = pa[:pa.index('#define NPACKED')].count('{ &img_') and [m for m in re.find
 cut = len(rest) - sum(int(re.search(r'#define %s (\d+)' % n, pa).group(1)) for n in ('NLAZY', 'NONE', 'NREST'))
 check('start: only LZ pictures and HOME\'s first screen are unpacked before HOME (home_u0, u1, sel, solve zlib)',
       {'home_u0', 'home_u1', 'home_sel', 'home_solve'} <= set(rest[:cut]) and 'home_u2' in rest[cut:] and 'stat_tabs' in rest[cut:], rest[:cut])
-loop = hm[hm.index('int home_run(void)'):]
+loop = hm[hm.index('static int home_pick(void)'):]        # (V110PYTHON: home_run calls it)
 check('start: ... the rest once HOME is drawn, before its first key; before a resumed app; before the tour; before cells 17-22',
       loop.index('else draw();') < loop.index('assets_unpack_rest();') < loop.index('key_wait();') and 'if(i >= 16) assets_unpack_rest();' in hm
       and mn.index('if(resume >= 0) assets_unpack_rest();') < mn.index('home_run()') and ob.rindex('assets_unpack_rest();') < ob.rindex('onb_run();'))

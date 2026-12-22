@@ -4,6 +4,9 @@
 #include "gt.h"
 #include "vars.h"
 #include "cas.h"
+#include "conic.h"
+bool eq_types_something(int k);         /* equation.c: a key that types */
+bool keypad_type(cursor_t *c, int k);
 
 /* Settings > Plot/Line Color (green to begin with) and Sketch Line */
 #define SKETCH_COL popup_colours[gt_set.plot]
@@ -776,20 +779,21 @@ static void tangent(bool normal)
     tan_start();
     /* V1APPS3 (measured): in the half window the pointer goes along the table's x values */
     int row = 0;
-    if(gt_split_live && !gt_ntx) return;
+    bool by_rows = gt_split_live || gt_points_mode;     /* (V110AUDITGRAPH, measured: over Graph Points too) */
+    if(by_rows && !gt_ntx) return;
     key_wait_release();
     while(1) {
-        if(gt_split_live) { tg.xv = gt_tx[row]; tg.xset = true; }
+        if(by_rows) { tg.xv = gt_tx[row]; tg.xset = true; }
         tangent_screen();
         dupdate();
         int k = key_wait();
         if(leaves(k)) break;
-        if(gt_split_live && (k == K_RIGHT || k == K_LEFT)) {
+        if(by_rows && (k == K_RIGHT || k == K_LEFT)) {
             if(k == K_RIGHT && row + 1 < gt_ntx) row++;
             if(k == K_LEFT && row > 0) row--;
             continue;
         }
-        if(gt_split_live && ((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT)) continue;
+        if(by_rows && popup_value_key(k)) continue;
         if(tg.kind == 1 && (k == K_RIGHT || k == K_LEFT)) {
             double lo, hi, p;
             gt_t_range(&lo, &hi, &p);
@@ -803,7 +807,9 @@ static void tangent(bool normal)
             tg.xset = false;
             tg.col += k == K_RIGHT ? 3 : -3;
         }
-        if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {     /* PFIX4: the X (T) to go to (V110AUDITGRAPH: the OS's own, measured) */
+        int typed = popup_value_key(k);
+        if(typed < 0) continue;
+        if(typed) {     /* PFIX4: the X (T) to go to (V110AUDITGRAPH: the OS's own, measured) */
             double v;
             if(tg.kind == 1 ? gt_ask_number("T:", &v, k, tangent_screen) : gt_ask_x("X:", &v, k, tangent_screen)) {
                 if(tg.kind == 1) tg.t = v;
@@ -1333,11 +1339,44 @@ static void copy_behind(void)
 }
 static void copy_list(void) { popup_draw("Copy", copy_it, NFUNC, copy_sel, copy_behind); }
 
+/* V110AUDITGRAPH (measured): a copy has the numbers in it, not the letters (it kept A and B, so it moved with the
+   first), and is not drawn: Ax²+B is 2x²+3; in brackets below 0 or after what it multiplies: x(3), (-2)² */
+static void put_values(expr_t *e)
+{
+    for(int i = 0; i < e->n; i++) {
+        item_t *it = &e->it[i];
+        expr_t *sub[4] = { it->a, it->b, it->c, it->d };
+        for(int q = 0; q < 4; q++) if(sub[q]) put_values(sub[q]);
+        if(it->kind != IT_CHAR || it->code < 'A' || it->code > 'Z') continue;
+        bool ours = false;
+        for(int q = 0; q < mod_n; q++) ours |= mod_var[q] == it->code - 'A';
+        if(!ours) continue;
+        double v = ev_vars[it->code - 'A'].d;
+        bool e10 = v != 0 && (fabs(v) < 0.01 || fabs(v) >= 1e10);
+        int before = !i ? '(' : it[-1].kind == IT_CHAR ? it[-1].code : 0;
+        bool br = v < 0 || e10 || !(before == '(' || before == '+' || before == '-' || before == 0x87 || before == 0x89 || before == 0x99
+            || before == 0xA9 || before == 0xB9 || before == ',' || m2_opens(before));
+        cursor_t c = { e, i };
+        m2_delete_range(e, i, i + 1);
+        if(br) m2_insert_char(&c, '(');
+        expr_t *n = m2_new(NULL, 0, false);
+        if(e10) conic_value_expr(n, v);
+        else {
+            char t[24];
+            cursor_t nc = { n, 0 };
+            ev_num_text(v, 10, (char)0x87, t, sizeof t);
+            m2_insert_string(&nc, t);
+        }
+        m2_insert_expr(&c, n);
+        m2_free(n);
+        if(br) m2_insert_char(&c, ')');
+        i = c.pos - 1;
+    }
+}
+
 static void modify_copy(int fi)
 {
-    int ny = 0;
-    for(int i = 0; i < gt_nfn; i++) ny += gt_yfn(i);
-    copy_one = ny == 1;
+    copy_one = gt_modify.fi >= 0;       /* (V110AUDITGRAPH, measured: asked only with letters in several) */
     if(!copy_one) fi = gt_pick_plain(fi, "Copy", 174);
     if(fi < 0) return;
     static char text[NFUNC][40];
@@ -1349,8 +1388,10 @@ static void modify_copy(int fi)
     }
     copy_sel = 0;
     while(fi >= 0 && (copy_sel = popup_list("Copy", copy_it, NFUNC, copy_sel, copy_behind)) >= 0) {
-        if(copy_sel >= gt_nfn || m2_empty(gt_fn[copy_sel].e)) {
+        if(copy_sel >= gt_nfn || m2_empty(gt_fn[copy_sel].e) || !gt_fn[copy_sel].on) {      /* (measured: over one that is not drawn too) */
             gt_fn_copy(fi, copy_sel);
+            put_values(gt_fn[copy_sel].e);
+            gt_fn[copy_sel].on = false;
             break;
         }
         popup_message("Expression in use", NULL, copy_list);
@@ -1392,7 +1433,8 @@ bool gt_modify_run(void)
         modify_screen();
         dupdate();
         int k = key_wait();
-        if(leaves(k) || k == K_EXE) break;
+        bool enter = k == K_EXE || k == K_OK;       /* V110AUDITGRAPH (measured): the lit value's empty box */
+        if(leaves(k) && !enter) break;
         if(k == K_TOOLS) gt_modify_tools(first, mod_var[mod_sel < mod_n ? mod_sel : mod_n - 1], modify_screen);
         if(k == K_UP) mod_sel = mod_sel ? mod_sel - 1 : mod_n;
         if(k == K_DOWN) mod_sel = mod_sel < mod_n ? mod_sel + 1 : 0;
@@ -1408,12 +1450,14 @@ bool gt_modify_run(void)
             }
             change(u, v);
         }
-        if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
+        /* (V110AUDITGRAPH, measured: every key that types, but + and -: with the extras on - starts a number) */
+        if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
+        if(enter || (popup_value_key(k) && (keypad_mod() || (k != K_PLUS && (os_extras || k != K_MINUS))))) {
             char label[8];
             if(mod_sel < mod_n) snprintf(label, sizeof label, "%c:", m2_shown_letter('A' + mod_var[mod_sel]));
             else snprintf(label, sizeof label, "Step:");
             double v;
-            if(gt_ask_number(label, &v, k, modify_screen)) {
+            if(gt_ask_number(label, &v, enter ? -1 : k, modify_screen)) {
                 if(mod_sel < mod_n) {
                     int u = mod_var[mod_sel];
                     double l = sl_lo[u] < sl_hi[u] ? sl_lo[u] : -5, h = sl_lo[u] < sl_hi[u] ? sl_hi[u] : 5;

@@ -752,8 +752,7 @@ static void coord_text(double x, double y, char *out, int size)
     snprintf(out, size, "(%s,%s)", a, b);
 }
 
-/* Tools > Graph Points (Joined): the table's rows on the graph (not yet
-   measured against the OS) */
+/* Tools > Graph Points (Joined): the table's rows on the graph (V110AUDITGRAPH, measured: 3 x 3 dots here too) */
 static void draw_points(void)
 {
     for(int i = 0; i < gt_nfn; i++) {
@@ -769,15 +768,8 @@ static void draw_points(void)
             if(y < -400) y = -400;
             if(y > 600) y = 600;
             if(have && gt_points_mode == 2) seg3(px, py, x, y, c);
-            if(split_draw || gt_split_live) {        /* GT4: 3 x 3 dots in the half window (measured) */
-                for(int dy = -1; dy <= 1; dy++)         /* (V1APPS3, measured: not past the window's top or bottom row) */
-                    for(int dx = -1; dx <= 1; dx++) if(y + dy >= PY0 && y + dy <= PY1) plot(x + dx, y + dy, c);
-                px = x; py = y; have = true;
-                continue;
-            }
-            for(int dy = -2; dy <= 2; dy++)
-                for(int dx = -2; dx <= 2; dx++)
-                    if(dx * dx + dy * dy <= 5) plot(x + dx, y + dy, c);
+            for(int dy = -1; dy <= 1; dy++)         /* (V1APPS3, measured: not past the window's top or bottom row) */
+                for(int dx = -1; dx <= 1; dx++) if(y + dy >= PY0 && y + dy <= PY1) plot(x + dx, y + dy, c);
             px = x; py = y; have = true;
         }
     }
@@ -1506,7 +1498,7 @@ over:
     if(!gt_no_tabs) {
         drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
         if(gt_tabs_draw) gt_tabs_draw();     /* V110CONIC */
-        else os_tabs(gt_split_live ? &img_gt_tabs_table : &img_gt_tabs_graph);
+        else os_tabs(gt_split_live || gt_points_mode ? &img_gt_tabs_table : &img_gt_tabs_graph);
     }
 }
 
@@ -1845,14 +1837,15 @@ void gt_trace(void)
     /* V1APPS3 (measured): the half window's Trace goes along the table's x values, from the first
        row whichever row is lit; LEFT / RIGHT stop at the ends, OK and the number keys do nothing */
     int row = 0;
-    if(gt_split_live) {
+    bool by_rows = gt_split_live || gt_points_mode;     /* (V110AUDITGRAPH, measured: Graph Points' Trace too; OK shows the coordinates there) */
+    if(by_rows) {
         if(!gt_ntx) return;
         tr.x = gt_tx[0];
         tr.col = gt_sx(tr.x);
     }
     /* V110TRACE (+ on): LEFT / RIGHT stop on the key points they pass (not in the half window, whose
        Trace goes by the table's rows) */
-    bool smart = os_extras && !gt_split_live;
+    bool smart = os_extras && !by_rows;
     tr_kp = -1;
     et.fi = -1;
     kp_release();
@@ -1886,7 +1879,7 @@ void gt_trace(void)
         int k = key_wait();
         if(k == K_EXE) k = K_OK;        /* V110AUDITGRAPH (measured): it shows the coordinates too (it left Trace) */
         if(k == K_BACK || k == K_AC || k == K_HOME) break;
-        if(gt_split_live && k != K_UP && k != K_DOWN) {
+        if(by_rows && k != K_UP && k != K_DOWN && (gt_split_live || k != K_OK)) {
             if(k == K_RIGHT && row + 1 < gt_ntx) row++;
             if(k == K_LEFT && row > 0) row--;
             tr.x = gt_tx[row];
@@ -1918,9 +1911,11 @@ void gt_trace(void)
         if(k == K_OK && gt_nmark < NMARK) {
             bool ok;
             double y = gt_fval(tr.fi, tr.x, &ok);
-            if(ok) { gt_mark_x[gt_nmark] = tr.x; gt_mark_y[gt_nmark] = y; gt_mark_left[gt_nmark] = true; gt_mark_dy[gt_nmark] = -11; gt_nmark++; }
+            if(ok) { gt_mark_x[gt_nmark] = tr.x; gt_mark_y[gt_nmark] = y; gt_mark_left[gt_nmark] = !by_rows; gt_mark_dy[gt_nmark] = -11; gt_nmark++; }
         }
-        if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
+        int typed = popup_value_key(k);     /* V110AUDITGRAPH (measured): every key that types: SHIFT 7 is π, not 7 */
+        if(typed < 0) continue;
+        if(typed) {
             double v;
             if(eq_row(tr.fi)) {             /* V110IMPLICIT: the point of the curve at that x nearest the one shown */
                 double y = et.y;
@@ -2420,7 +2415,7 @@ void gt_zoom(int z)
         double lo = 1e300, hi = -1e300;
         for(int i = 0; i < gt_nfn; i++) {
             if(!gt_yfn(i)) continue;
-            if(gt_split_live) {             /* V1APPS3 (measured): the half window's: the table's points */
+            if(gt_split_live || gt_points_mode) {             /* V1APPS3 (measured): the half window's: the table's points */
                 for(int r = 0; r < gt_ntx; r++) {
                     bool ok;
                     double v = gt_fval(i, gt_tx[r], &ok);
@@ -3146,17 +3141,20 @@ static void integral_of(int fi, int fb, double lo, double hi, double size)
             }
             drect(FR_X, FR_Y + 24, FR_X + os_text_width(OSF_MENU, t) + 1, FR_Y + 45, OS_WHITE);
             gt_readout(0, 24, OS_BLACK, t);
+            /* V110AUDITGRAPH: the total ran off the edge: then the parts to 6 digits, then the total alone */
             double tot = 0;
-            len = snprintf(t, sizeof t, "Area=");
-            for(int j = 0; j <= ncross; j++) {
-                tot += fabs(part[j]);
-                if(ncross > 2) continue;
-                area_text(fabs(part[j]), true, v, sizeof v);
-                len += snprintf(t + len, sizeof t - len, "%s%s", j ? "+" : "", v);
+            for(int j = 0; j <= ncross; j++) tot += fabs(part[j]);
+            for(int fit = ncross > 2 ? 2 : 0; fit < 3; fit++) {
+                len = snprintf(t, sizeof t, "Area=");
+                for(int j = 0; j <= ncross && fit < 2; j++) {
+                    if(fit && fabs(part[j]) >= 0.01) ev_num_text(fabs(part[j]), 6, (char)0x87, v, sizeof v);
+                    else area_text(fabs(part[j]), true, v, sizeof v);
+                    len += snprintf(t + len, sizeof t - len, "%s%s", j ? "+" : "", v);
+                }
+                area_text(tot, true, v, sizeof v);
+                snprintf(t + len, sizeof t - len, "%s%s", fit > 1 ? "" : "=", v);
+                if(os_text_width(OSF_MENU, t) <= FR_W - 4) break;
             }
-            area_text(tot, true, v, sizeof v);
-            snprintf(t + len, sizeof t - len, "%s%s", ncross > 2 ? "" : "=", v);
-            if(os_text_width(OSF_MENU, t) > FR_W - 4) snprintf(t, sizeof t, "Area=%s", v);      /* V110AUDITGRAPH: the total ran off the edge */
             drect(FR_X, FR_Y + 46, FR_X + os_text_width(OSF_MENU, t) + 1, FR_Y + 67, OS_WHITE);
             gt_readout(0, 46, OS_BLACK, t);
         }
@@ -3200,7 +3198,9 @@ static void integral(int fi)
                 b[s] = ig.x;
                 break;
             }
-            if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT || (os_extras && k == K_SHIFT)) {     /* PFIX3: + on: SHIFT starts it too (pi) */
+            int typed = popup_value_key(k);     /* V110AUDITGRAPH (measured): every key that types */
+            if(typed < 0) continue;
+            if(typed) {
                 double v;
                 ig.typing = true;
                 if(gt_ask_x(s ? "Upper Bound:" : "Lower Bound:", &v, k, integral_screen)) {

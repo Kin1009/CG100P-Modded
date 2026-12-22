@@ -1286,6 +1286,8 @@ static int bracket_of(item_t const *it)
     return 0;
 }
 
+bool m2_opens(int code) { return bracket_of(&(item_t){ .kind = IT_CHAR, .code = code }) > 0; }
+
 /* Where the operand that ends just before item i begins: a bracket back to
    its match (with the function name that opened it), a number, a number
    with its x10 exponent, a power with its base, or one item. */

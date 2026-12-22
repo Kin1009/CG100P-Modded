@@ -3015,6 +3015,7 @@ os_next_t calc_run(void)
    templates, cursor keys, DEL). Returns true if the key was used. The
    status-bar indicator state is shared (keypad_mod). */
 bool keypad_flat;
+bool keypad_line;               /* V110AUDITGRAPH (measured): a number's box on the OS is all one line: 1⌟2, √(2, e^(1, 2×10 3 too (+ off) */
 bool keypad_type(cursor_t *c, int k)
 {
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
@@ -3041,6 +3042,11 @@ bool keypad_type(cursor_t *c, int k)
         /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured) */
         mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
         m2_insert_char(c, k == K_SQUARE ? 0xE5C2 : '^');
+        return true;
+    }
+    if(keypad_line && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_FRAC || k == K_SQRT || k == K_EXP || k == K_EXP10)) {
+        mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
+        m2_insert_string(c, k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : k == K_EXP ? "e^(" : "\x0f");
         return true;
     }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);

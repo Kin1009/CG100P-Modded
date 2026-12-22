@@ -12,8 +12,8 @@ settingstest 293 293
 mattest 3366 3366
 fntest 1870 1870
 stattest2 125 150
-numineqtest 192 193
-recurtest 2650 2669
+numineqtest 193 193
+recurtest 2668 2669
 cleartest 28 28
 titletest 40 40
 toktest 547 547
@@ -149,5 +149,8 @@ v110polishtest 1334 1334
 v110mythemetest 157 157
 v110edexceltest 149 149
 v1fintest 2155 2168
+v110colourtest 35 35
 v110audituitest 59 59
 v1g3dtest 465 465
+v101pythontest 1719 1719
+v110auditgraphtest 382 382

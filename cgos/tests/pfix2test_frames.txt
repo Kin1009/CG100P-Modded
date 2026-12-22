@@ -10,7 +10,7 @@ q09 minimum value + on: past the asymptote fac00ead9d272a66
 q09 minimum value + off: Casio 35327c6aab98dee2
 q09 maximum value + on: none in the window ea5cb29b16e42973
 1/x minimum + on: none in the window dc465c9d61313690
-x^2-2 minimum + on: unchanged 512ca537fa67d8d1
+x^2-2 minimum + on: unchanged afc9848706c558db
 function tools on y=: Inverse, Composite 3b9732cc69edee71
 q12b inverse setup b55a5bf317fbdb61
 q12b inverse descriptions 2146eaef54e29fff

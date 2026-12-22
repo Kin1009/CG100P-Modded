@@ -419,7 +419,7 @@ static void setup_tab(void)
         int k = key_wait(), n = nlet + 2;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         bool value = sel > 0 && sel <= nlet;
-        if(value && (field_popup_key(k) || eq_types_something(k))) { edit_value(k); continue; }
+        if(value && ((os_extras && field_popup_key(k)) || popup_value_key(k) > 0)) { edit_value(k); continue; }
         keypad_mod_clear();
         if(k == K_HOME) conic_go_home = true;
         else if(k == K_UP) sel = (sel + n - 1) % n;

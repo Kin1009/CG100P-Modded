@@ -42,7 +42,7 @@ hs_row_t const hs_rows[] = {
     { "Dyna Graph", "dynamic vary varying family coefficient", HS_APP, 0, 9, 0 },
     { "Spreadsheet", "cell sheet excel", HS_APP, 0, 10, 0 },
     { "Database", "periodic elements constants", HS_APP, 0, 11, 0 },
-    { "Python", "", HS_APP, 0, 12, 0 },
+    { "Python", "program programs programming code coding script", HS_APP, 0, 12, 0 },
     { "Base-N", "base binary hexadecimal hex octal denary bits twos complement", HS_APP, 0, 13, 0 },
     { "Financial", "finance", HS_APP, 0, 14, 0 },
     { "Geometry", "construct construction constructions compass ruler bisector perpendicular midpoint locus polygon "

@@ -801,8 +801,13 @@ static void graph_tools(void)
         { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
         { "Pen", NULL, 0 }, { "Text", NULL, 0 } };
-    int t = 0;
-    while((t = popup_list("Tools", tools, 7, t, gt_behind_graph)) >= 0) {
+    /* V110AUDITGRAPH (measured): Graph Points' Tools has no Graph Solve and no Modify */
+    static popitem_t const pts[5] = { { "View Window", NULL, 0 }, { "Trace", NULL, 0 }, { "Zoom", NULL, POP_CHEVRON },
+        { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
+    static uint8_t const pt[5] = { 0, 2, 4, 5, 6 };
+    int t = 0, row = 0;
+    while((row = popup_list("Tools", gt_points_mode ? pts : tools, gt_points_mode ? 5 : 7, row, gt_behind_graph)) >= 0) {
+        t = gt_points_mode ? pt[row] : row;
         gt_hold_graph();
         if(t == 0) {
             gt_vw_preset = false;
@@ -1182,6 +1187,7 @@ static bool tab_refused(int tab)
     popup_message(on ? "No Data" : "No item is selected", NULL, gt_behind_func);
     return true;
 }
+extern bool gt_home_next;      /* gt_table.c */
 static bool gt_shift;          /* GT5: SHIFT pressed where it types nothing */
 os_next_t gt_run(void)
 {
@@ -1241,6 +1247,7 @@ os_next_t gt_run(void)
             gt_pan_quick = false;
             if(k < 0) continue;
         }
+        else if(gt_home_next) { k = K_HOME; gt_home_next = false; }
         else k = key_wait();
         if(k == K_HOME || (k == K_BACK && os_from_search && gt_tab == 0 && !keypad_mod())) {     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
             gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME;
@@ -1271,6 +1278,10 @@ os_next_t gt_run(void)
         }
         if(k == K_NEXTTAB || k == K_PREVTAB || k == K_BACK) gt_paste_clear();     /* KEYS1: the tab is left */
         if(k == K_NEXTTAB || k == K_PREVTAB) {
+            /* V110AUDITGRAPH (measured): Graph Points is the Table tab: on is Function, back is the Graph tab, whose
+               View Window is over the points; BACK there, the points again */
+            int pts = gt_tab == 1 ? gt_points_mode : 0;
+            if(pts) gt_tab = 2;
             int from_tab = gt_tab;
             if(!gt_tab && tab_refused(k == K_NEXTTAB ? 1 : 2)) continue;
             gt_tab = (gt_tab + (k == K_NEXTTAB ? 1 : 2)) % 3;
@@ -1285,7 +1296,10 @@ os_next_t gt_run(void)
             /* INP2 (measured): BACK on the View Window goes back to the tab it came from */
             if(gt_tab == 1 && gt_show_vwin) {
                 /* (measured: over the tab it came from) */
-                if(!gt_view_window(from_tab == 2 ? gt_draw_table : gt_behind_func, true)) { gt_tab = from_tab; continue; }
+                gt_points_mode = pts;
+                bool draw = gt_view_window(pts ? gt_behind_graph : from_tab == 2 ? gt_draw_table : gt_behind_func, true);
+                if(!draw) { gt_tab = pts ? 1 : from_tab; gt_graph_full = pts; continue; }
+                gt_points_mode = 0;
             }
             else if(gt_tab == 1 && k == K_NEXTTAB) gt_range_check();
             if(gt_tab == 2 && gt_table_invalid()) {       /* GT4 (measured: over the tab it came from, then the Function tab) */
@@ -1313,7 +1327,7 @@ os_next_t gt_run(void)
         if(gt_tab == 0 && (k == K_UNDO || k == K_REDO)) { undo_grid(&gt_undo, k); continue; }     /* V110DAILY */
         if(gt_tab == 0 && k != K_UP && k != K_DOWN && k != K_LEFT && k != K_RIGHT && k != K_SHIFT && k != K_ALPHA
            && k != K_SETTINGS && k != K_BACK) { undo_grid_save(&gt_undo); undo_due = true; }
-        if((gt_dyna || !os_extras) && k == K_TOOLS && (fsel < 0 || fsel >= frows())) continue;      /* (measured in both apps) */
+        if(gt_tab == 0 && (gt_dyna || !os_extras) && k == K_TOOLS && (fsel < 0 || fsel >= frows())) continue;      /* (measured in both apps) */
         if(gt_tab == 0 && k == K_TOOLS) {
             int r = gt_func_tools(fsel, gt_behind_func);
             if(r == 1 && fsel >= 0 && fsel < frows() && confirm("Delete Formula?") && fsel < gt_nfn) fn_delete(fsel);     /* (measured: asks here too) */
