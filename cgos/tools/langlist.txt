@@ -1579,6 +1579,16 @@ message	wraps	93	x_eqx.c:3769 x_formula.c:3333	No Working
 message	wraps	124	x_eqx.c:3941	No List Stored
 message	wraps	201	x_eqx.c:3941	Store one in Statistics
 message	wraps	286	x_eqx.c:3947	The Lists are not the same length
+message	wraps	167	sysapp.c:1001	Storage is reset by
+message	wraps	207	sysapp.c:1001	the OS's own System app
+message	wraps	208	sysapp.c:1165	Menu Animations are off
+message	wraps	295	sysapp.c:1165	while Power Mode is Battery Saver
+message	wraps	145	x_eqx.c:1129	No Vector Stored
+message	wraps	233	x_eqx.c:1129	Store one in the Vector tab
+message	wraps	93	x_eqx.c:3641 x_formula.c:3333	No Working
+message	wraps	124	x_eqx.c:3813	No List Stored
+message	wraps	201	x_eqx.c:3813	Store one in Statistics
+message	wraps	286	x_eqx.c:3819	The Lists are not the same length
 message	wraps	141	x_formula.c:3368 x_formula.c:3377	Nothing to solve
 message	wraps	281	x_formula.c:3368	[DEL] on a field: make it unknown
 message	wraps	246	x_formula.c:3378	No values fit every equation
@@ -1604,6 +1614,7 @@ message	wraps	122	x_statnotes.c:652	Not in the list
 message	wraps	126	x_statnotes.c:654	Too few values
 message	wraps	198	x_statnotes.c:876	Type the stratum sizes
 message	wraps	146	x_statnotes.c:876	in this list first
+page title	19 characters	101	batlog.c:323 sysapp.c:530	Battery Log
 page title	19 characters	68	sysapp.c:696 sysapp.c:723	Licence
 popup title	300	105	cudb.c:699 cudb.c:810	Send to List
 popup title	300	202	g3d_graph.c:744	\xe6\x9e > Draw Cross Section
@@ -1981,21 +1992,21 @@ row	250	86	boot.c:1268 boot.c:1283 keywait.c:211	off-black
 row	250	66	boot.c:1283	off-crt
 row	250	83	boot.c:1314 theme.c:1789	ocbi @%0
 row	250	86	boot.c:1319 theme.c:1917	ocbp @%0
-row	250	132	calc.c:92 solver.c:424 solver.c:426 +2	TOOLS: Working
-row	250	105	calc.c:618 fin_work.c:202 gt_exact.c:262 +2	Working: %s
-row	250	127	calc.c:619	Working: solve
-row	250	69	calc.c:620 sci.c:1077 sci.c:1077 +1	Working
-row	250	105	calc.c:2086 calc.c:2093	Tangent: %s
-row	250	190	calc.c:2139 cas_cmd.c:869	\xe6O inside %s: radians
-row	250	310	calc.c:2256	A \xa910 exponent has at most 2 digits
-row	250	115	calc.c:2773 calc.c:2918 fin.c:474 +6	Show Working
-row	250	179	calc.c:2777 x_eqx.c:4182	Integration Methods
-row	250	99	calc.c:2777 x_eqx.c:4182	Expansions
-row	250	143	calc.c:2777 catalog.c:1212 onboard.c:187	Solve a Question
-row	250	55	calc.c:2778 x_eqx.c:345 x_eqx.c:345	R Form
-row	250	85	calc.c:2778 catalog.c:1756 x_eqx.c:350 +3	Show That
-row	250	131	calc.c:2778 x_eqx.c:356 x_eqx.c:4205	Complex Series
-row	250	108	calc.c:2778	CG100+ Help
+row	250	132	calc.c:93 solver.c:424 solver.c:426 +2	TOOLS: Working
+row	250	105	calc.c:619 fin_work.c:202 gt_exact.c:262 +2	Working: %s
+row	250	127	calc.c:620	Working: solve
+row	250	69	calc.c:621 sci.c:1077 sci.c:1077 +1	Working
+row	250	105	calc.c:2087 calc.c:2094	Tangent: %s
+row	250	190	calc.c:2147 cas_cmd.c:884	\xe6O inside %s: radians
+row	250	310	calc.c:2264	A \xa910 exponent has at most 2 digits
+row	250	115	calc.c:2781 calc.c:2926 fin.c:474 +6	Show Working
+row	250	179	calc.c:2785 x_eqx.c:4266	Integration Methods
+row	250	99	calc.c:2785 x_eqx.c:4266	Expansions
+row	250	143	calc.c:2785 catalog.c:1212 onboard.c:187	Solve a Question
+row	250	55	calc.c:2786 x_eqx.c:346 x_eqx.c:346	R Form
+row	250	85	calc.c:2786 catalog.c:1756 x_eqx.c:351 +3	Show That
+row	250	131	calc.c:2786 x_eqx.c:357 x_eqx.c:4289	Complex Series
+row	250	108	calc.c:2786	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
@@ -3044,7 +3055,7 @@ row	250	154	catalog.c:1758 catalog.c:1759	sequence defined
 row	250	172	catalog.c:1759	Sequence Behaviour
 row	250	129	catalog.c:1760	limit sequence
 row	250	123	catalog.c:1761	limiting value
-row	250	130	catalog.c:1762 x_eqx.c:177 x_eqx.c:177 +1	Trapezium Rule
+row	250	130	catalog.c:1762 x_eqx.c:178 x_eqx.c:178 +1	Trapezium Rule
 row	250	41	catalog.c:1763	r sin
 row	250	43	catalog.c:1764	r cos
 row	250	145	catalog.c:1765	area normal axes
@@ -3053,7 +3064,7 @@ row	250	140	catalog.c:1767	enclosed normal
 row	250	120	catalog.c:1769	centre radius
 row	250	133	catalog.c:1770	first principle
 row	250	116	catalog.c:1771	gradient line
-row	250	144	catalog.c:1771 x_eqx.c:127 x_eqx.c:127 +1	Lines and Points
+row	250	144	catalog.c:1771 x_eqx.c:128 x_eqx.c:128 +1	Lines and Points
 row	250	81	catalog.c:1773	sum first
 row	250	156	catalog.c:1773 x_formula.c:499 x_formula.c:499	Arithmetic Series
 row	250	120	catalog.c:1774	decimal place
@@ -3176,11 +3187,22 @@ row	250	159	equation.c:1122 settings.c:599	Sci8: 1.2345678
 row	250	171	equation.c:1122 settings.c:599	Sci9: 1.23456789
 row	250	195	equation.c:1122 settings.c:599	Sci10: 1.234567890
 row	250	57	equation.c:1230 x_eqx.c:4241	Divide
+row	250	87	equation.c:1120 settings.c:561	Sci2: 1.2
+row	250	99	equation.c:1120 settings.c:561	Sci3: 1.23
+row	250	111	equation.c:1121 settings.c:562	Sci4: 1.234
+row	250	123	equation.c:1121 settings.c:562	Sci5: 1.2345
+row	250	135	equation.c:1121 settings.c:562	Sci6: 1.23456
+row	250	147	equation.c:1121 settings.c:562	Sci7: 1.234567
+row	250	159	equation.c:1122 settings.c:563	Sci8: 1.2345678
+row	250	171	equation.c:1122 settings.c:563	Sci9: 1.23456789
+row	250	195	equation.c:1122 settings.c:563	Sci10: 1.234567890
+row	250	57	equation.c:1230 x_eqx.c:4111	Divide
 row	250	133	equation.c:1230 x_eqx.c:233 x_eqx.c:233	Factor Theorem
 row	250	120	equation.c:1230	Root Patterns
 row	250	170	eval.c:262 fn_num.c:18 matrix.c:137	You divided by zero
 row	250	286	eval.c:310	Square root of a negative number
 row	250	259	eval.c:346 eval.c:1332 fn_cplx.c:119 +1	The answer is 10^100 or more
+row	250	259	eval.c:346 eval.c:1326 fn_cplx.c:119 +1	The answer is 10^100 or more
 row	250	213	eval.c:347 fn_cplx.c:114	Zero to a negative power
 row	250	266	eval.c:371	Even root of a negative number
 row	250	315	eval.c:435 eval.c:440	tan is undefined here (90\x9c + 180\x9cn)
@@ -3206,6 +3228,9 @@ row	250	432	eval.c:1063	A number can't follow a value:\nput \xa9 between them
 row	250	337	eval.c:1289	Input value must be a matrix\nor vector
 row	250	273	eval.c:1325 eval.c:1959	Something is in the wrong place
 row	250	124	eval.c:1480	%sd\x9c%sd'%sd
+row	250	337	eval.c:1283	Input value must be a matrix\nor vector
+row	250	273	eval.c:1319 eval.c:1953	Something is in the wrong place
+row	250	124	eval.c:1474	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
 row	250	134	fin.c:405	Iteration Limit
 row	250	75	fin_work.c:153	Interest
@@ -3314,6 +3339,8 @@ row	250	185	homesearch.c:110	3D Cylinder  3D Graph
 row	250	150	homesearch.c:111	3D Cone  3D Graph
 row	250	77	keywait.c:276	cg-start
 row	250	72	keywait.c:289	cg-wake
+row	250	77	keywait.c:161	cg-start
+row	250	72	keywait.c:170	cg-wake
 row	250	275	letters.c:9	Type a number here, not a letter
 row	250	282	matrix.c:99	+ and - need two of the same size
 row	250	385	matrix.c:312	Powers and the inverse need a square matrix
@@ -3600,7 +3627,7 @@ row	250	395	sci_chem.c:131	There is %s mol of B: B is in excess, A runs out
 row	250	82	sci_chem.c:132	In excess
 row	250	181	sci_chem.c:134	Moles of product=%s
 row	250	233	sci_chem.c:137	Theoretical mass=%s=%s g
-row	250	52	sci_chem.c:138 x_eqx.c:276	Mass=
+row	250	52	sci_chem.c:138 x_eqx.c:277	Mass=
 row	250	151	sci_chem.c:144	Mr of the product
 row	250	141	sci_chem.c:146	Mr of reactant 1
 row	250	141	sci_chem.c:148	Mr of reactant 2
@@ -3762,7 +3789,7 @@ row	250	108	sci_chem.c:608	Broken|Made
 row	250	146	sci_chem.c:609 sci_chem.c:675	H of the reaction
 row	250	146	sci_chem.c:610 sci_chem.c:675	S of the reaction
 row	250	250	sci_chem.c:622	A number must be more than 0
-row	250	138	sci_chem.c:632 x_eqx.c:1779	Fill in the table
+row	250	138	sci_chem.c:632 x_eqx.c:1856	Fill in the table
 row	250	315	sci_chem.c:648 sci_chem.c:756	H=sum fH products-sum fH reactants
 row	250	317	sci_chem.c:649	H=sum cH reactants-sum cH products
 row	250	317	sci_chem.c:649	H=sum bonds broken-sum bonds made
@@ -3860,7 +3887,7 @@ row	250	314	sci_chem.c:971	ln k against 1/T|Use two points of it
 row	250	149	sci_chem.c:972	Gradient (- sign)
 row	250	122	sci_chem.c:973	1/T at point 1
 row	250	122	sci_chem.c:975	1/T at point 2
-row	250	77	sci_chem.c:977 sci_chem.c:1016 x_solve.c:409	Gradient
+row	250	77	sci_chem.c:977 sci_chem.c:1016 x_solve.c:425	Gradient
 row	250	137	sci_chem.c:979	Intercept (ln A)
 row	250	146	sci_chem.c:987	Second column is
 row	250	233	sci_chem.c:999	T and k must be more than 0
@@ -7268,9 +7295,9 @@ search words	-	204	catalog.c:1789	vector vectors complex
 search words	-	917	catalog.c:1790	trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians
 search words	-	300	catalog.c:1794	gradient derivative dy stationary
 search words	-	154	catalog.c:2245	dy/dx  derivative
-search words	-	32	dblearn.c:521 x_eqx.c:696	sin 
-search words	-	34	dblearn.c:521 x_eqx.c:696	cos 
-search words	-	33	dblearn.c:521 x_eqx.c:696	tan 
+search words	-	32	dblearn.c:525 x_eqx.c:697	sin 
+search words	-	34	dblearn.c:525 x_eqx.c:697	cos 
+search words	-	33	dblearn.c:525 x_eqx.c:697	tan 
 search words	-	745	homesearch.c:32	calculator arithmetic compute fraction percentage index indices surd standard form
 search words	-	569	homesearch.c:33	simultaneous polynomial quadratic cubic quartic roots unknowns
 search words	-	246	homesearch.c:34	probability binomial normal
