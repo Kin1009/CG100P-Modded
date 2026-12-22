@@ -230,8 +230,8 @@ static void draw_list(void)
         os_text(pxx(12), pxy(56), OSF_MENU, OS_BLACK, version_state == CUDB_NOT_INDEX
                 ? "CUDB\\INDEX.TXT is damaged." : "No files yet.");
         os_text(pxx(12), pxy(84), OSF_MENU, OS_BLACK, "Put notes, tables and pictures in");
-        os_text(pxx(12), pxy(102), OSF_MENU, OS_BLACK, "the \"My files\" folder: connect the");
-        os_text(pxx(12), pxy(120), OSF_MENU, OS_BLACK, "cable, choose USB Flash, drag them in.");
+        os_text(pxx(12), pxy(102), OSF_MENU, OS_BLACK, "the \"My files\" folder: open Link, plug in");
+        os_text(pxx(12), pxy(120), OSF_MENU, OS_BLACK, "a cable, choose USB Flash, drag them in.");
         os_text(pxx(12), pxy(138), OSF_MENU, OS_BLACK, "Tables saved in an app come here too.");   /* V110FILES */
         os_text(pxx(12), pxy(168), OSF_MENU, OS_BLACK, "[OK]: Add files");     /* (V110FILES: was 156) */
         return;
@@ -1155,7 +1155,7 @@ static void view_raw_pic(cudb_entry_t const *e)
    in". The cable going in opens the OS's own Select Connection Mode
    (lib/usbflash.c): USB Flash there and the calculator is a USB drive until it
    is ejected or unplugged; then straight back to the list, read again. On an
-   OS whose bytes are not known (cg_usb_cable() -1) the steps from HOME. */
+   OS whose bytes are not known (cg_usb_cable() -1) the steps from Casio's own HOME. */
 static void add_files_draw(int cable)
 {
     os_clear();
@@ -1169,8 +1169,8 @@ static void add_files_draw(int cable)
         "    the \"My files\" folder, then eject.",
     };
     static char const *const home[] = {
-        "1. Press HOME, then plug the USB",
-        "    cable into a computer.",
+        "1. Exit CG100+ (TOOLS on HOME), then",
+        "    plug the USB cable into a computer.",
         "2. Choose USB Flash.",
         "3. Drag files into the \"My files\"",
         "    folder, then eject. Open My files.",
