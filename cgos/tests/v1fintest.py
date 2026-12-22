@@ -227,8 +227,8 @@ AMT = ask(3, 0, [1, 12, 60, 7, 20000, -400, 0, 12, 12])
 DEP = ask(7, 0, [5, 20, 12000, 2000, 1, 7])
 BOND = 'EXP ' + 'DOWN ' * 8 + 'OK DOWN DOWN OK 6 EXE 1 EXE 2 0 2 4 EXE EXE OK 1 2 EXE 1 5 EXE 2 0 2 8 EXE EXE 1 0 0 EXE 3 EXE DOWN 4 EXE PGUP OK'
 CASH = '4 MINUS 1 0 0 0 EXE 3 0 0 EXE 4 0 0 EXE 5 0 0 EXE HOME ' + ask(2, 0, [5])
-SCR = {'list': 'EXP', 'name': 'EXP OK', 'solve for': 'EXP OK DOWN', 'answer': GCSE, 'typing': 'EXP OK DOWN DOWN 1 2', 'dates': 'EXP UP UP OK',
-       'date': 'EXP UP UP OK DOWN DOWN OK', 'date typed': 'EXP UP UP UP OK DOWN DOWN OK 1', 'list no': 'EXP DOWN DOWN OK DOWN DOWN DOWN OK',
+SCR = {'list': 'EXP', 'name': 'EXP OK', 'solve for': 'EXP OK DOWN', 'answer': GCSE, 'typing': 'EXP OK DOWN DOWN 1 2', 'dates': 'EXP UP UP UP OK',
+       'date': 'EXP UP UP UP OK DOWN DOWN OK', 'date typed': 'EXP UP UP UP OK DOWN DOWN OK 1', 'list no': 'EXP DOWN DOWN OK DOWN DOWN DOWN OK',
        'tools': GCSE + ' TOOLS', 'mode': 'EXP OK OK', 'colour': GCSE + ' TOOLS 3', 'settings': GCSE + ' SETTINGS', 'working': GCSE + ' TOOLS UP OK',
        'error': 'EXP DOWN OK DOWN OK', 'compound graph': GCSE + ' NEXTTAB', 'compound trace': GCSE + ' NEXTTAB TOOLS OK RIGHT', 'cash graph': CASH + ' NEXTTAB RIGHT',
        'amortization graph': AMT + ' NEXTTAB TOOLS OK RIGHT', 'table': DEP + ' NEXTTAB RIGHT DOWN', 'depreciation graph': DEP + ' NEXTTAB NEXTTAB TOOLS OK RIGHT',
