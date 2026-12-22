@@ -190,6 +190,16 @@ static void icon(int type, int x, int y, bool lit)
     }
 }
 
+/* EACT1: the list icons for eActivity's own list: a type's, or 5: a folder */
+void cudb_icon(int type, int x, int y, bool lit)
+{
+    if(type < 5) { icon(type, x, y, lit); return; }
+    uint16_t c = lit ? OS_WHITE : OS_BLACK;
+    fill(x + 1, y + 3, x + 6, y + 4, c);
+    fill(x + 1, y + 5, x + 15, y + 14, c);
+    fill(x + 2, y + 7, x + 14, y + 13, lit ? 0x7d7f : 0xffe0);
+}
+
 static void scrollbar(int n, int first, int vis, int y0, int h)
 {
     if(n <= vis) return;
@@ -208,8 +218,8 @@ static void draw_list(void)
     os_clear();
     os_status(&img_sys_status);
     char t[48];
-    if(word[0]) snprintf(t, sizeof t, "My files: %s", word);
-    else snprintf(t, sizeof t, "My files");
+    if(word[0]) snprintf(t, sizeof t, "My Files: %s", word);     /* (a row of eActivity's list, eact.c) */
+    else snprintf(t, sizeof t, "My Files");
     os_text(pxx(0), pxy(24), OSF_MATH, BLUE, t);
     if(!nent && version_state == CUDB_NEWER) {
         os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "These files need a newer CG100+.");
@@ -220,8 +230,8 @@ static void draw_list(void)
         os_text(pxx(12), pxy(56), OSF_MENU, OS_BLACK, version_state == CUDB_NOT_INDEX
                 ? "CUDB\\INDEX.TXT is damaged." : "No files yet.");
         os_text(pxx(12), pxy(84), OSF_MENU, OS_BLACK, "Put notes, tables and pictures in");
-        os_text(pxx(12), pxy(102), OSF_MENU, OS_BLACK, "the \"My files\" folder: connect the");
-        os_text(pxx(12), pxy(120), OSF_MENU, OS_BLACK, "cable, choose USB Flash, drag them in.");
+        os_text(pxx(12), pxy(102), OSF_MENU, OS_BLACK, "the \"My files\" folder: open Link, plug in");
+        os_text(pxx(12), pxy(120), OSF_MENU, OS_BLACK, "a cable, choose USB Flash, drag them in.");
         os_text(pxx(12), pxy(138), OSF_MENU, OS_BLACK, "Tables saved in an app come here too.");   /* V110FILES */
         os_text(pxx(12), pxy(168), OSF_MENU, OS_BLACK, "[OK]: Add files");     /* (V110FILES: was 156) */
         return;
@@ -1014,6 +1024,94 @@ static bool pic_tick(void *ctx)
     return false;
 }
 
+/* EACT1: the pictures of My Files for an eActivity page: their titles and files, at most max */
+int cudb_pictures(char (*title)[2 * CUDB_TITLE + 1], char (*path)[CUDB_PATH], int max)
+{
+    int n = 0;
+    ent = malloc(CUDB_LIST * sizeof *ent);
+    if(!ent) return 0;
+    read_index();
+    for(int i = 0; i < nent && n < max; i++) if(ent[i].type == CT_IMAGE && (ent[i].raw == RAW_NONE || ent[i].raw == RAW_PIC)) {
+        snprintf(title[n], sizeof *title, "%s", ent[i].title);
+        path_of(ent[i].where, ent[i].file, path[n++], sizeof *path);
+    }
+    free(ent);
+    ent = NULL;
+    nent = 0;
+    return n;
+}
+
+/* w x h pixels as a .CUI page: rows of runs (docs/cudb.md) */
+static uint8_t *page_of(uint16_t const *px, int w, int h, uint32_t *len)
+{
+    uint32_t cap = 8 + 4 * h + 2, n = 8 + 4 * h;
+    uint8_t *out = malloc(cap);
+    for(int y = 0; y < h && out; y++, px += w) {
+        if(n + w * 2 + w / 64 + 8 > cap) {
+            cap = cap * 2 + 2 * w + 1024;
+            uint8_t *q = realloc(out, cap);
+            if(!q) { free(out); return NULL; }
+            out = q;
+        }
+        uint32_t o = n - 8 - 4 * h;
+        uint8_t *t = out + 8 + 4 * y;
+        t[0] = o >> 24; t[1] = o >> 16; t[2] = o >> 8; t[3] = o;
+        for(int x = 0; x < w; ) {
+            int run = 1, k = 1;
+            while(x + run < w && run < 128 && px[x + run] == px[x]) run++;
+            if(run > 1) { out[n++] = (uint8_t)(0x80 + run - 1); out[n++] = px[x] >> 8; out[n++] = (uint8_t)px[x]; x += run; continue; }
+            while(x + k < w && k < 128 && !(x + k + 1 < w && px[x + k] == px[x + k + 1])) k++;
+            out[n++] = (uint8_t)(k - 1);
+            for(; k > 0; k--, x++) { out[n++] = px[x] >> 8; out[n++] = (uint8_t)px[x]; }
+        }
+    }
+    if(!out) return NULL;
+    uint32_t L = n - 8 - 4 * h;
+    uint8_t const head[8] = { w >> 8, w, h >> 8, h, L >> 24, L >> 16, L >> 8, L };
+    memcpy(out, head, 8);
+    *len = n;
+    return out;
+}
+
+/* ... one as an eActivity page keeps it (8-byte head, row table, rows; malloc'd): a .CUI's first page as it is, a
+   picture file (a screen capture too) decoded to at most the screen's size. NULL: not one, why says why (empty:
+   stopped with AC) */
+uint8_t *cudb_picture(char const *path, uint32_t *len, char *why, int wsize)
+{
+    uint8_t h[16];
+    int size = file_size(path);
+    snprintf(why, wsize, "File damaged");
+    if(size < 16 || file_read_part(path, 0, h, 16) != 16) return NULL;
+    if(cimg_sniff(h, 16) != CK_CUI) {
+        pic_src_t s = { path, cg_ms(), 0 };
+        cimg_src_t src = { pic_read, pic_tick, &s, (uint32_t)size };
+        cimg_t img;
+        int rc = cimg_decode(&src, DWIDTH, DHEIGHT, &img, why, wsize);
+        if(rc == CI_STOPPED) why[0] = 0;
+        if(rc == CI_MEMORY) snprintf(why, wsize, "Not enough memory");
+        if(rc != CI_OK) return NULL;
+        uint8_t *b = page_of(img.px, img.w, img.h, len);
+        free(img.px);
+        if(!b) snprintf(why, wsize, "Not enough memory");
+        return b;
+    }
+    if(cudb_cui_pages(h, 8, (uint32_t)size, why, wsize) < 1) return NULL;
+    uint32_t off = (uint32_t)h[8] << 24 | h[9] << 16 | h[10] << 8 | h[11];
+    pic_t p = { .size = (uint32_t)size, .pages = 1, .off = &off };
+    snprintf(p.path, sizeof p.path, "%s", path);
+    cudb_page_t pg;
+    if(!page_load(&p, 0, &pg, why, wsize)) return NULL;
+    *len = 8 + 4 * (uint32_t)pg.h + pg.len;
+    uint8_t *b = *len <= 400000 ? malloc(*len) : NULL;
+    if(!b) snprintf(why, wsize, "Picture too big");
+    else {
+        file_read_part(path, (int)off, b, 8);
+        memcpy(b + 8, pg.data, *len - 8);
+    }
+    free(pg.data);
+    return b;
+}
+
 static void view_raw_pic(cudb_entry_t const *e)
 {
     char path[64];
@@ -1058,7 +1156,7 @@ static void view_raw_pic(cudb_entry_t const *e)
    in". The cable going in opens the OS's own Select Connection Mode
    (lib/usbflash.c): USB Flash there and the calculator is a USB drive until it
    is ejected or unplugged; then straight back to the list, read again. On an
-   OS whose bytes are not known (cg_usb_cable() -1) the steps from HOME. */
+   OS whose bytes are not known (cg_usb_cable() -1) the steps from Casio's own HOME. */
 static void add_files_draw(int cable)
 {
     os_clear();
@@ -1072,8 +1170,8 @@ static void add_files_draw(int cable)
         "    the \"My files\" folder, then eject.",
     };
     static char const *const home[] = {
-        "1. Press HOME, then plug the USB",
-        "    cable into a computer.",
+        "1. Exit CG100+ (TOOLS on HOME), then",
+        "    plug the USB cable into a computer.",
         "2. Choose USB Flash.",
         "3. Drag files into the \"My files\"",
         "    folder, then eject. Open My files.",

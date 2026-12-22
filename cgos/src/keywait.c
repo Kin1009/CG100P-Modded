@@ -12,6 +12,7 @@
    key_wait() drops the held key's auto-repeat. Nothing waits.
 
    OS_KEYS_WAIT 1 in os.h brings lib's waiting back. */
+#include "usblink.h"
 #include "os.h"
 #include "vars.h"
 #include "apps.h"
@@ -23,6 +24,7 @@
 #include "settings.h"
 #include "batlog.h"
 #include "elog.h"
+#include "lock.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -161,6 +163,9 @@ void os_power_on_black(void)
     if(os_extras && cg_power_on_start()) show_black("cg-start");
 }
 
+/* LOCK: the app to open again when the lock screen itself is turned off (main.c) */
+int os_resume_keep = -1;
+
 static uint16_t const *wake_keep;
 static bool wake_shown;
 static void os_wake_screen(void)
@@ -186,6 +191,8 @@ static void power_off(bool autooff)
 {
     shift_on = false;
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
+    theme_marks_t marks;
+    theme_marks(&marks, false);
     uint16_t *keep = malloc(n);
     if(keep) {
         memcpy(keep, gint_vram, n);
@@ -208,8 +215,11 @@ static void power_off(bool autooff)
     }
     batlog_off();               /* BATLOG1: the reading just before the off (in the file if it is written now) */
     undim_count();              /* (the off is not dimmed time) */
+    bool locked = lock_before_off();    /* LOCK: the cable's link is closed; ON shows the lock screen first */
+    if(locked && keep) os_mod_unpatch(keep);    /* (SHIFT's arrow: the lock screen's keys forget it is drawn) */
     if(own && !anim) show_black("off-black");   /* the animation off: black at once */
     else if(own || (off_quiet && os_extras)) memset(gint_vram, 0, n);
+    else if(locked) dclear(OS_BLACK);   /* LOCK: (the OS puts this screen back at ON, before ours) */
     /* V103POWER: the panel is black now: the backlight goes dark here, before the save, not
        when the OS gets to it. The save's file writes put the OS's busy circle on the panel
        (top right), and PowerOff itself paints its work area white (02.20 0x80307040:
@@ -217,8 +227,9 @@ static void power_off(bool autooff)
        (0x8030746A): cgemu showed both over the black, a white blink at the end of every off.
        The OS's wake sets the backlight again (its LCD init, then the user's level). */
     if(own) os_hw_dark();
-    vars_resume = os_cur_app;
     busy_quiet = true;
+    if(locked) clip_offer_drop();       /* LOCK: SHIFT 0 on the lock screen offers nothing of the app's */
+    vars_resume = os_cur_app >= 0 ? os_cur_app : os_resume_keep;
     vars_idle();                /* the open app's state, then the file if it changed */
     pt_settled();               /* V200BOOT: the OS keeps its two times in flash as it powers off */
     settings_flush();           /* V101FIX: a setting changed since the last pause */
@@ -228,13 +239,15 @@ static void power_off(bool autooff)
     power_off_quiet = own || off_quiet;    /* (V1PWR: Casio's is the OS's message) */
     wake_keep = keep;
     wake_shown = false;
-    os_hw_wake = os_extras ? os_wake_screen : NULL;
+    os_hw_wake = locked ? lock_draw_wake : os_extras ? os_wake_screen : NULL;
     os_hw_off();                /* PWR1: off until ON (the screen while off is its business) */
     os_hw_wake = NULL;
     wake_keep = NULL;
     power_off_quiet = false;
     batt_after_on();            /* BAT2: the level again at the next key wait */
+    if(locked) { key_wait_release(); lock_after_on(); os_home_clear(); }     /* LOCK: back only once it is open (HOME pressed there is not the app's) */
     if(keep) { memcpy(gint_vram, keep, n); free(keep); }
+    if(locked) theme_marks(&marks, true);
     theme_dirty(0, DHEIGHT - 1);    /* V101FIX: after an off the theme's whole frame is mapped again */
     if(!wake_shown) dupdate();
     vars_resume = -1;           /* written with the next save: a normal start opens HOME */
@@ -429,6 +442,8 @@ int os_idle_next(void)
     if(b >= 0 && b < left) left = b;
     b = batlog_next();          /* BATLOG1: the log's next entry */
     if(b >= 0 && b < left) left = b;
+    b = usb_idle_next();        /* USB1: the next look at the cable (usblink.c) */
+    if(b >= 0 && b < left) left = b;
     return left > 0 ? left : 0;
 }
 
@@ -479,7 +494,7 @@ int os_resume_app(void)
     vars_init();
     int a = vars_resume;
     vars_resume = -1;
-    return a >= 0 && a < APP_COUNT ? a : -1;
+    return (a >= 0 && a < APP_COUNT) || a == OS_AT_EACT || a == OS_IN_EACT ? a : -1;
 }
 
 #ifndef M2_HOST

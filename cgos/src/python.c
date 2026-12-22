@@ -38,7 +38,8 @@ static enum { T_EDIT, T_SHELL } tab;
 
 //--- SHIFT, ALPHA and what a key types ---------------------------------------------------------
 
-/* (measured) ALPHA: a, A, off; with the lock (on when a file opens, SHIFT ALPHA): a, A, off, each locked */
+/* (measured) ALPHA: a, A, off; with the lock (on when a file opens, SHIFT ALPHA): a, A, off, each locked.
+   + on: ALPHA: A, a, off, as in the other apps' text; SHIFT after it locks the case; from a lock, the next one unlocked */
 enum { AL_OFF, AL_LOW, AL_UP, AL_LOCK_LOW, AL_LOCK_UP };
 static int alpha;
 static bool shift, clip;                /* clip: SHIFT 0, a stretch of the text is being marked */
@@ -68,10 +69,15 @@ static char const *typed(int k, bool sh)
 /* SHIFT and ALPHA: true, the key was one of them */
 static bool modifier(int k)
 {
-    if(k == K_SHIFT) { shift = !shift; if(shift) alpha = AL_OFF; return true; }
+    if(k == K_SHIFT) {
+        if(os_extras && (alpha == AL_UP || alpha == AL_LOW)) { alpha = alpha == AL_UP ? AL_LOCK_UP : AL_LOCK_LOW; return true; }
+        shift = !shift;
+        if(shift) alpha = AL_OFF;
+        return true;
+    }
     if(k != K_ALPHA) return false;
-    static uint8_t const next[] = { AL_LOW, AL_UP, AL_OFF, AL_LOCK_UP, AL_OFF };
-    alpha = shift ? AL_LOCK_LOW : next[alpha];
+    static uint8_t const next[2][5] = { { AL_LOW, AL_UP, AL_OFF, AL_LOCK_UP, AL_OFF }, { AL_UP, AL_OFF, AL_LOW, AL_OFF, AL_LOW } };
+    alpha = shift ? os_extras ? AL_LOCK_UP : AL_LOCK_LOW : next[os_extras][alpha];
     shift = false;
     return true;
 }
