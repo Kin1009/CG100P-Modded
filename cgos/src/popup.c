@@ -615,8 +615,24 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
    screen) and leaves the scroll there: the real OS's Settings list stays put
    when a toggle is switched or a sub-list closes (measured: Calculate, rows
    5-9 with π√ Result lit stay 5-9 after OK) */
+/* V110AUDITMATHS (measured in Calculate, Statistics, Spreadsheet and Financial): the key that opened a menu, and
+   AC, close all of it from any depth ("Tools > Mode": back to the app, not to Tools); another menu's key does
+   nothing in it. The menu is known by its title. */
+int popup_closing;                      /* the key of the menu being left whole; the next key ends it (os_key_filter) */
+static int menu_key(char const *title)
+{
+    static struct { char const *t; int k; } const m[4] = { { "Tools", K_TOOLS }, { "Settings", K_SETTINGS },
+        { "Catalog", K_CATALOG }, { "Variable", K_VARIABLE } };
+    for(int i = 0; i < 4; i++) if(!strncmp(title, m[i].t, strlen(m[i].t))) return m[i].k;
+    return 0;
+}
+
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *at, void (*behind)(void))
 {
+    static int closed;
+    int menu = menu_key(title);
+    if(popup_closing && menu == popup_closing && closed++ < 8) { popup_exit_key = K_AC; return -1; }
+    closed = 0;
     int top = *at, was = ROWS_ALL, was_top = 0;
     if(sel < 0 || sel >= n) sel = 0;
     if(n == 0) sel = -1;
@@ -664,6 +680,8 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
         if(popup_exit_also && k == popup_exit_also) { sel = -1; popup_exit_key = k; break; }
+        if(menu && (k == menu || k == K_AC)) { popup_closing = menu; sel = -1; popup_exit_key = k; break; }
+        if(k == K_TOOLS && menu) continue;
         if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
     }
 done:

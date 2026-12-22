@@ -271,6 +271,7 @@ extern bool popup_title_left;
    (the CSV file lists' "Load \\DATA"); labels "\x04Name" and "\x05Name" draw a
    folder or a file icon first; a list of no items shows "No Data" */
 extern char const *popup_title_more;
+extern int popup_closing;       /* a menu being left whole, from any depth (popup.c) */
 extern int popup_exit_key;      /* the key that made popup_list return -1 (BACK, AC...) */
 /* V1APPS: the CSV dialogs: "Complete!" with its green tick; "CSV error / in row
    [r] / or column [c]"; the File Name entry (letters with the alpha lock on,

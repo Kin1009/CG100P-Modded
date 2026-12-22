@@ -342,7 +342,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
-        if(k == K_TOOLS && sheet_mode) continue;        /* V101SHEET2 (measured) */
+        if(k == K_TOOLS) continue;                      /* V101SHEET2, V110AUDITMATHS (measured) */
         static int const direct[15] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0,
             K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE };
         bool hit = false;

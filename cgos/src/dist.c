@@ -537,7 +537,7 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
         if(k == K_5 && n >= 5) { sel = 4; break; }
         if(k == K_6 && n >= 6) { sel = 5; break; }
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
+        if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; break; }       /* (TOOLS: nothing, measured) */
     }
     key_wait_release();
     return sel;

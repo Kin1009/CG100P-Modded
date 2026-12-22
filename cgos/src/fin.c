@@ -83,6 +83,7 @@ static fmode_t const modes[FM_MODES] = { MODE("Simple Interest", si), MODE("Comp
 
 static int tab;                         /* 0 Financial, 1 Setup, 2 Table (Depreciation), 3 Graph */
 static int mode, ltop;
+static int lmode;                      /* the list's own row (measured: < > and Mode in Setup leave it, and Setup opens at it again) */
 static uint8_t item[FM_MODES];          /* each one's Solve for */
 static int srow, stop_;                 /* Setup's lit row: -2 the name, -1 Solve for, 0.. a value; the first in view */
 static int typing = -1;
@@ -170,15 +171,15 @@ static void thumb(int y0, int y1)
 
 static void draw_list(void)
 {
-    if(mode < ltop) ltop = mode;
-    if(mode > ltop + 5) ltop = mode - 5;
+    if(lmode < ltop) ltop = lmode;
+    if(lmode > ltop + 5) ltop = lmode - 5;
     os_clear();
     status();
     put(0, 24, OSF_MATH, BLUE, "Financial");
     for(int i = 0; i < 6; i++) {
         int k = ltop + i, y = 48 + 24 * i;
-        if(k == mode) lit(y, at_right(377));
-        put(18, y, OSF_MATH, k == mode ? OS_WHITE : OS_BLACK, modes[k].title);
+        if(k == lmode) lit(y, at_right(377));
+        put(18, y, OSF_MATH, k == lmode ? OS_WHITE : OS_BLACK, modes[k].title);
     }
     thumb(48 + 144 * ltop / FM_MODES, 47 + 144 * (ltop + 6) / FM_MODES);
     conic_tabs2(0, "Financial", "Setup");
@@ -191,11 +192,11 @@ static void list_tab(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME || (k == K_BACK && os_from_search)) go_home = true;
-        else if(k == K_UP) mode = (mode + FM_MODES - 1) % FM_MODES;
-        else if(k == K_DOWN) mode = (mode + 1) % FM_MODES;
-        else if(k == K_PGUP) { mode = mode > 5 ? mode - 5 : 0; }
-        else if(k == K_PGDOWN) { mode = mode < FM_MODES - 6 ? mode + 5 : FM_MODES - 1; }
-        else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) { tab = 1; srow = -2; stop_ = 0; }
+        else if(k == K_UP) lmode = (lmode + FM_MODES - 1) % FM_MODES;
+        else if(k == K_DOWN) lmode = (lmode + 1) % FM_MODES;
+        else if(k == K_PGUP) { lmode = lmode > 5 ? lmode - 5 : 0; }
+        else if(k == K_PGDOWN) { lmode = lmode < FM_MODES - 6 ? lmode + 5 : FM_MODES - 1; }
+        else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) { mode = lmode; tab = 1; srow = -2; stop_ = 0; }
         else if(k == K_SETTINGS) {
             int n;
             uint8_t const *it = settings_items(SA_FIN, &n);
@@ -928,7 +929,7 @@ static void fn_unpack(void)
     for(int i = 0; ok && i < FV_COUNT; i++) ok = isfinite(v[i]);
     for(int i = 0; ok && i < FD_COUNT; i++) ok = !d[i].y || fin_date_ok(d[i].y, d[i].m, d[i].d);
     if(!ok) return;
-    tab = t; mode = m; colour = (uint8_t)c; cash_list = (uint8_t)l;
+    tab = t; mode = lmode = m; colour = (uint8_t)c; cash_list = (uint8_t)l;
     memcpy(item, it, sizeof item);
     memcpy(fin_v, v, sizeof fin_v);
     memcpy(fin_d, d, sizeof fin_d);
@@ -944,7 +945,7 @@ os_next_t fin_run(void)
     if(!inited) { inited = true; srow = -2; fn_unpack(); }
     vars_app_hook(fn_pack);
     door = preset >= 0;
-    if(door) { tab = 1; mode = preset; srow = -2; stop_ = 0; }
+    if(door) { tab = 1; mode = lmode = preset; srow = -2; stop_ = 0; }
     preset = -1;
     done = -1;
     go_home = false;

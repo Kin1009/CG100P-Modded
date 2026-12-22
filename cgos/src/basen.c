@@ -20,9 +20,9 @@
      FORMAT (also SHIFT FORMAT): the next number system, Decimal ->
      Hexadecimal -> Binary -> Octal; with an answer on show it also clears the
      line, otherwise the line stays.
-     EXE: the answer (EXE on an empty line: nothing). With an answer on show,
-     a typing key starts a new line (an operator too: no Ans), RIGHT edits the
-     line from its start, AC clears; LEFT, DEL, UP, DOWN do nothing.
+     EXE, OK: the answer (on an empty line: nothing). With an answer on show,
+     a typing key starts a new line (an operator too: no Ans), RIGHT, EXE and OK
+     edit the line from its start, AC clears; LEFT, DEL, UP, DOWN do nothing.
      AC on a line: clears it. BACK, UP, DOWN, TOOLS, SETTINGS, VARIABLE: nothing
      (CG100+: TOOLS opens the Computer Science tools, x_basen.c).
    Maths: 32-bit two's complement. Precedence: Neg( Not( and brackets, then
@@ -515,14 +515,15 @@ static void key(int k)
     }
     switch(k) {
     case K_EXE:
-        if(!shown) execute();
-        break;
-    case K_AC:
-        clear_line();
-        break;
+    case K_OK:              /* (measured, V110AUDITMATHS: OK is EXE; on an answer either edits the line from its start) */
+        if(!shown) { execute(); break; }
+        /* fall through */
     case K_RIGHT:
         if(shown) { shown = false; cur = (cursor_t){ line, 0 }; scroll = 0; }
         else m2_right(&cur);
+        break;
+    case K_AC:
+        clear_line();
         break;
     case K_LEFT:
         if(!shown) m2_left(&cur);
