@@ -3467,6 +3467,37 @@ static void mmenu_pick(int *s, int ns, int m, int i)
     else lock_shut_at(s, ns, m);
 }
 
+/* V101GEOM3 (+ only): the exact form of a length, a radius, a circumference or a circle's area, as an exam wants it
+   ("3\x86" "5/5", "12 pi/5"): from the square of the length, a fraction; nothing when the decimal is the exact one */
+static bool root_form(double v2, bool pi, int times, char *out)
+{
+    int64_t q = 1, p = 0;
+    if(!(v2 > 0) || v2 > 1e6) return false;
+    for(; q <= 2500; q++) { p = (int64_t)(v2 * q + .5); if(p && fabs(v2 * q - p) < 1e-10 * (p + 1)) break; }
+    if(q > 2500) return false;
+    int64_t in = p * q, a = times, c = q;               /* root(p/q) = root(pq)/q */
+    for(int64_t k = 2; k * k <= in; k++) while(in % (k * k) == 0) { in /= k * k; a *= k; }
+    for(int64_t k = 2; k <= c; k++) while(a % k == 0 && c % k == 0) { a /= k; c /= k; }
+    if((in == 1 && !pi) || in > 999 || a > 999 || c > 100) return false;
+    out[0] = 0;
+    if(a > 1 || (in == 1 && !pi)) sprintf(out, "%d", (int)a);
+    if(in > 1) sprintf(out + strlen(out), "\x86%d", (int)in);
+    if(pi) strcat(out, "\xE6\x4F");
+    if(c > 1) sprintf(out + strlen(out), "/%d", (int)c);
+    return true;
+}
+static bool m_exact(int const *s, int ns, int m, char *out)
+{
+    gob_t const *o = &G->o[s[0]], *p = ns > 1 ? &G->o[s[1]] : NULL;
+#define SQ(x, y) ((x) * (x) + (y) * (y))
+    if(m == M_LEN && ns == 1 && seg_like(o->k)) return root_form(SQ(o->x2 - o->x, o->y2 - o->y), false, 1, out);
+    if(m == M_LEN && ns == 2 && pt_kind(o->k) && pt_kind(p->k)) return root_form(SQ(p->x - o->x, p->y - o->y), false, 1, out);
+    if(ns != 1 || o->k != GK_CIRC) return false;
+    double r2 = o->r * o->r;
+    return m == M_RAD ? root_form(r2, false, 1, out) : m == M_CIRC ? root_form(r2, true, 2, out) : m == M_AREA && root_form(r2 * r2, true, 1, out);
+#undef SQ
+}
+
 static void mbox_draw(void)
 {
     int mf = in_popup ? 0 : mfocus;
@@ -3520,7 +3551,11 @@ static void mbox_draw(void)
         if(m && m_text(s, ns, m, t)) {
             neg_sign(t, m);
             while(os_text_width(OSF_MATH, t) > R - 49 - 72) t[strlen(t) - 1] = 0;
-            put(72, y0 + 4, OSF_MATH, mf == 2 ? YELLOW : BLUE, t);
+            int xe = put(72, y0 + 4, OSF_MATH, mf == 2 ? YELLOW : BLUE, t);
+            if(os_extras && m_exact(s, ns, m, t)) {         /* + : its exact form at the right, when there is room */
+                int w = os_text_width(OSF_MENU, t);
+                if(xe + 8 <= R - 55 - w) put(R - 55 - w, y0 + 7, OSF_MENU, mf == 2 ? OS_WHITE : OS_BLACK, t);
+            }
         }
     }
     /* in a theme: the box is on the drawing's page (no tab bar), its black part a black page */
