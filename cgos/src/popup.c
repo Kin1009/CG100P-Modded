@@ -691,7 +691,7 @@ int popup_menu(char const *title, char const *const *labels, int n, void (*behin
    drawn where it always was */
 #define WRAP_MAX 16
 #define WRAP_LINE 96
-#define TEXT_END 350            /* the last column inside the panels */
+#define TEXT_END 354            /* the last column inside the frame: a line written to end there stays one line */
 #define WRAP_END 342            /* where wrapped text ends */
 typedef struct { char const *s; int n; } wline_t;
 static bool wide(int x, char const *s) { return x + os_text_width(OSF_MENU, s) > TEXT_END; }
