@@ -113,9 +113,9 @@ ROWS = [   # name, page's title, keys from HOME
     ('Colour-blind Safe', 'Display Settings', SYS(4) + ' DOWN' * 5), ('Question on HOME', 'Display Settings', SYS(4) + ' DOWN' * 6),
     ('Power Mode', 'Power Properties', SYS(5) + ' DOWN' * 2), ('Start in CG100+', 'Power Properties', SYS(5) + ' DOWN' * 3),
     ('Battery Warning', 'Battery Settings', SYS(6) + ' DOWN' * 2),
-    ('Answer Form', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 9), ('Unlimited Integers', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 10),
-    ('Exact ln and e', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 11), ('Error Reasons', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 12),
-    ('Lowercase Letters', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 13)]
+    ('Answer Form', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 10), ('Unlimited Integers', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 11),
+    ('Exact ln and e', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 12), ('Error Reasons', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 13),
+    ('Lowercase Letters', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 14)]
 
 
 def row(r):

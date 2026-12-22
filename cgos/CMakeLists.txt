@@ -8,9 +8,9 @@ file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   # V110FIN, V110G3D: the text of these files, and of every file that is link-time optimised (all but a few, below), is
-  # kept deflated and unpacked by the first line of main() (src/coldstr.c): nothing of theirs may run before that
+  # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
   # (tests/v1fintest.py 7. checks it)
-  COLD x_formula.c x_eqx.c x_statnotes.c x_basen.c cas_cmd.c catalog.c DEFLATE tools/deflate.py
+  COLD x_formula.c x_eqx.c x_statnotes.c x_basen.c cas_cmd.c catalog.c x_solve.c help.c DEFLATE tools/deflate.py
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)

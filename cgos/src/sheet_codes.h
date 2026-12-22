@@ -1,4 +1,4 @@
-/* The Formulae pages' templates and Casio codes (dblearn.c, tools/sheets.h) */
+/* The Formulae pages' templates and Casio codes (dblearn.c, tools/sheets.c) */
 #pragma once
 /* in the rows: a template, then each box's contents ended by N (the next box, or out of it) */
 #define F   "\x01"          /* fraction: top N bottom N */
@@ -38,6 +38,7 @@
 #define S0  "\xe5\xd0"
 #define S1  "\xe5\xd1"
 #define S2  "\xe5\xd2"
+#define S3  "\xe5\xd3"
 #define SN  "\xe5\xde"
 #define SPL "\xe5\xdb"
 #define SMI "\xe5\xdc"

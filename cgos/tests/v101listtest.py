@@ -45,7 +45,7 @@ CASES = [
     ("calc-catalog", {"SIM_APP":"calc"}, "CATALOG"),
     ("calc-tools", {"SIM_APP":"calc"}, "TOOLS"),
     ("calc-variable", {"SIM_APP":"calc"}, "VARIABLE"),
-    ("tour-choices", {"SIM_APP":"os","SIM_ONBOARD":"1"}, "EXE EXE EXE EXE EXE UP"),
+    ("tour-choices", {"SIM_APP":"os","SIM_ONBOARD":"1"}, "EXE EXE EXE EXE EXE EXE UP"),
 ]
 FULL = {'home', 'home-scrolled', 'sys-cg100', 'db-const', 'db-myfiles-lit', 'calc-catalog'}
 

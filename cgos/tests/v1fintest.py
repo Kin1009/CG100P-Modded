@@ -12,7 +12,7 @@
 3. keeps   the app's record over an exit; one memory for each letter; P/Y sets C/Y
 4. extras  Show Working's lines (and none with the + off, or once a value changes); an IRR the OS gives up on
 5. search  each calculation by its words, BACK from it; the three settings
-7. cold    main() unpacks the deflated text (src/coldstr.c) before anything else runs: what it calls first is in files with
+7. cold    the deflated text is unpacked (src/coldstr.c) before main() and anything else runs, by files with
            their own text; and a build with the COLD files and popup.c reporting, started fresh and with what other apps stored
 6. themes  every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen"""
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
@@ -252,9 +252,9 @@ for n in SCR:
 #--- 7. cold -------------------------------------------------------------------------------------------
 cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read()).group(1).split()
 own = re.search(r'if\(NOT n MATCHES "\^\(([\w|]*)\)\$"\)\n *set_property\(SOURCE "\$\{f\}" APPEND PROPERTY COMPILE_OPTIONS -flto', open('../CMakeLists.txt').read())
-body = open('../src/main.c').read().split('int main(void)')[1]
-check('cold: main() unpacks the text first, and what runs until then keeps its own',
-      own and {'main', 'coldstr', 'inflate'} <= set(own.group(1).split('|')) and re.match(r'\s*\{\s*if\(!cg_init\(\)\)\s*return 1;\s*cold_unpack\(\);', body), own and own.group(1))
+body = open('../src/coldstr.c').read()
+check('cold: the text is unpacked before main(), by files that keep their own',
+      own and {'coldstr', 'inflate'} <= set(own.group(1).split('|')) and re.search(r'__attribute__\(\(constructor\)\)\n#endif\nint cold_unpack\(void\)', body), own and own.group(1))
 tmp = tempfile.mkdtemp()
 try:
     open(tmp + '/hook.c', 'w').write('''#define _GNU_SOURCE

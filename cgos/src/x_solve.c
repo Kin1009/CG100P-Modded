@@ -7,6 +7,7 @@
    worse than none. */
 #include "x_solve.h"
 #include "x_formula.h"
+#include "board.h"
 #include "eval.h"
 #include "distmath.h"
 #include "binomtest.h"
@@ -297,6 +298,7 @@ static bool t_stat(A)
 /* y = kx + c as ax + by = c, a, b, c whole numbers (a > 0); 0 if k or c is not a fraction */
 static cx whole_form(cx l)
 {
+    bool zero = board()->edx;       /* V110EDEXCEL: "in the form ax+by+c=0", as Pearson's papers ask */
     if(!l || c_type(l) != C_REL || c_n(l) != 2) return 0;
     cx r = c_arg(l, 1), X = c_sym(S_X), Y = c_sym(24);
     cx k = cas_simplify(cas_diff(r, S_X)), c0 = cas_simplify(cas_subst(r, S_X, c_int(0)));
@@ -308,8 +310,15 @@ static cx whole_form(cx l)
     int64_t A0 = kp * (L / kq), B0 = -L, C0 = -cp * (L / cq);
     if(A0 < 0 || (A0 == 0 && B0 < 0)) { A0 = -A0; B0 = -B0; C0 = -C0; }
     if(A0 == 0) return 0;
-    cx lhs = c_raw(C_ADD, (cx[]){ c_mul(c_int(A0), X), c_mul(c_int(B0), Y) }, 2);
-    return cas_error ? 0 : c_rel(R_EQ, lhs, c_int(C0));
+    cx lhs = c_raw(C_ADD, (cx[]){ c_mul(c_int(A0), X), c_mul(c_int(B0), Y), c_int(-C0) }, zero && C0 ? 3 : 2);
+    return cas_error ? 0 : c_rel(R_EQ, lhs, c_int(zero ? 0 : C0));
+}
+/* V110EDEXCEL: a tangent or normal in y = mx + c also as ax + by + c = 0, for the boards that ask for it */
+static void value0(char const *l, cx ln)
+{
+    S->value(l, ln);
+    cx w = board()->edx ? whole_form(ln) : 0;
+    if(w) S->value("", w);
 }
 
 /* Tangent and normal at x = a: dy/dx; its value and y there; y - y1 = m(x - x1); the normal's -1/m */
@@ -348,7 +357,7 @@ static bool t_tangent(A)
     cx tw = c_is(m, 0) ? 0 : whole_form(ln[1]);
     if(tw) cas_work("", tw);
     take();
-    S->value(lab("Tangent: "), c_is(m, 0) ? ln[0] : ln[1]);
+    value0(lab("Tangent: "), c_is(m, 0) ? ln[0] : ln[1]);
     { cx tl = c_is(m, 0) ? ln[0] : ln[1]; if(c_type(tl) == C_REL) carry("line", c_arg(tl, 1)); }    /* V1SOLVE2: Area Between's line */
     part++;
     head("Normal: gradient -1" DIV "m");
@@ -915,6 +924,43 @@ static void ctx_hint(char const *eg)
     line("the mark needs them", false);
 }
 
+/* V110EDEXCEL: p typed as a fraction (1/7) stays one in the rows, as the question and the mark scheme write it
+   (Pearson 9MA0/31 Jun22 Q4b), not 0.142857: H0's decimal, wherever a row has it */
+static void keep_fraction(char const *p)
+{
+    char b[40], t[200];
+    int n = 0, top, bot;
+    for(; *p && n < 39; p++) if(*p != '(' && *p != ')') b[n++] = *p;
+    b[n] = 0;
+    if(sscanf(b, "%d/%d%n", &top, &bot, &n) != 2 || b[n]) return;
+    int h = row_with("H0:", 0);
+    if(h >= cmd_n) return;
+    row_text(cmd_rows[h], t, sizeof t);
+    char *v = strchr(t, '=');
+    if(!v) return;
+    n = (int)strlen(++v);
+    for(int i = 0; i < cmd_n; i++) for(int j = 0; cmd_rows[i] && j + n <= cmd_rows[i]->n; j++) {
+        expr_t *e = cmd_rows[i];
+        int k = 0;
+        while(k < n && e->it[j + k].kind == IT_CHAR && e->it[j + k].code == (uint8_t)v[k]) k++;
+        if(k < n || (j + n < e->n && e->it[j + n].kind == IT_CHAR && e->it[j + n].code >= '0' && e->it[j + n].code <= '9')) continue;
+        expr_t *r = m2_copy_range(e, 0, j), *z = m2_copy_range(e, j + n, e->n);
+        if(r && z) {
+            cursor_t c = { r, r->n };
+            m2_insert_template(&c, IT_FRAC);
+            snprintf(b, sizeof b, "%d", top); m2_insert_string(&c, b); m2_right(&c);
+            snprintf(b, sizeof b, "%d", bot); m2_insert_string(&c, b); m2_right(&c);
+            m2_insert_expr(&c, z);
+            m2_free(e);
+            cmd_rows[i] = r;
+            r = NULL;
+        }
+        m2_free(r);
+        m2_free(z);
+        j++;                                        /* (past the fraction) */
+    }
+}
+
 /* Binomial hypothesis test (binomtest: hypotheses, the probability or critical region, the conclusion) */
 static bool t_btest(A, uint8_t const *ch)
 {
@@ -925,6 +971,7 @@ static bool t_btest(A, uint8_t const *ch)
     snprintf(l, sizeof l, "%.10g", lv);
     snprintf(c, sizeof c, "binomtest(%s,%s,%s,%s,%d)", a[4], a[0], a[1], l, h1[ch[2] < 3 ? ch[2] : 0]);
     if(!cmd(c, -1)) return false;
+    if(board()->edx) keep_fraction(a[1]);
     /* its rows in three parts: the hypotheses, the test, the conclusion */
     char t[200];
     int h0 = row_with("H0", 0), concl = cmd_n;
@@ -1036,6 +1083,26 @@ static bool t_ntest(A, uint8_t const *ch)
     snprintf(t, sizeof t, "%s %s %s", pv, reject ? "<" : GE, cv); line(t, false);
     snprintf(t, sizeof t, "(%c) P(" XBAR "%s%s)=%s", part, upper ? GE : LE, x, pv);
     answer_text(t);
+    if(board()->edx) {                              /* V110EDEXCEL: the p-value and the critical region, which Pearson asks for
+                                                       (9MA0/31 Jun23 Q4c; the scheme's other method for Q4b) */
+        double zc;
+        dist_t Z = { D_NORMAL, 0, 1, 0 };
+        if(h == 2) {
+            num(2 * strtod(pv, NULL), 4, z, sizeof z); num(lv, 10, lvs, sizeof lvs);
+            snprintf(t, sizeof t, "p-value=2" "\xa9" "%s=%s", pv, z); line(t, false);
+            snprintf(t, sizeof t, "p-value=%s", z); answer_text(t);
+        }
+        if(dm_inverse(&Z, TAIL_LE, cmp, &zc)) {     /* (below 0) */
+            char lo_[32], hi_[32];
+            num(mu + zc * se, 5, lo_, sizeof lo_); num(mu - zc * se, 5, hi_, sizeof hi_);
+            num(-zc, 5, z, sizeof z);
+            snprintf(t, sizeof t, "Critical value%s: %s%s%s" "\xa9" "%s" DIV ROOT "%s", h == 2 ? "s" : "", m, h == 0 ? "-" : h == 1 ? "+" : "\xe5\xbe", z, s, ns); line(t, false);
+            if(h == 2) snprintf(t, sizeof t, "CR: " XBAR LE "%s or " XBAR GE "%s", lo_, hi_);
+            else snprintf(t, sizeof t, "CR: " XBAR "%s%s", h ? GE : LE, h ? hi_ : lo_);
+            line(t, false);
+            answer_text(t);
+        }
+    }
     part++;
     head("Conclusion");
     line(reject ? "Reject H0." : "Do not reject H0.", false);
@@ -1383,9 +1450,17 @@ static bool t_proj(A)
 /* the answers to the accuracy asked (xs_acc: the form's Accuracy: row) */
 int xs_acc;
 static char const *const acc_name[] = { "", "3 s.f.", "4 s.f.", "5 s.f.", "1 d.p.", "2 d.p.", "3 d.p.", "4 d.p.", "5 d.p." };
+/* V110EDEXCEL: 3 s.f. is that board's own setting ("Inexact answers should be given to three significant figures"):
+   an answer that is exact as it is (a whole number, 2.5) is not rounded or given zeros */
+static bool acc_exact(double v)
+{
+    if(!board()->edx || xs_acc != 1) return false;
+    double k = v * (fabs(v) < 1 ? 1000 : fabs(v) < 10 ? 100 : fabs(v) < 100 ? 10 : 1);
+    return fabs(k - round(k)) < 1e-9 * (1 + fabs(k));
+}
 static void fmt_acc(double v, char *out, int size)
 {
-    if(xs_acc <= 0 || xs_acc > 8 || !isfinite(v)) { num(v, 10, out, size); return; }
+    if(xs_acc <= 0 || xs_acc > 8 || !isfinite(v) || acc_exact(v)) { num(v, 10, out, size); return; }
     int d;
     if(xs_acc <= 3) {
         int sig = xs_acc + 2;
@@ -1431,7 +1506,7 @@ static void ans_num(char const *name, double v, char const *unit)
 }
 static void acc_line(char const *name, double v, char const *unit)
 {
-    if(xs_acc <= 0 || xs_acc > 8) return;
+    if(xs_acc <= 0 || xs_acc > 8 || acc_exact(v)) return;
     char t[120], n[40];
     fmt_acc(v, n, sizeof n);
     snprintf(t, sizeof t, "%s%s%s%s (%s)", name, n, unit && *unit ? " " : "", unit ? unit : "", acc_name[xs_acc]);
@@ -1650,8 +1725,8 @@ static bool t_implicit(A, uint8_t const *ch)
         else if(n > 2) cas_work("Normal:", ln[2]);
         take();
         S->value(lab("Gradient="), m);
-        S->value("Tangent: ", c_is(m, 0) ? ln[0] : ln[1]);
-        if(n > 2) S->value("Normal: ", n > 3 ? ln[3] : ln[2]);
+        value0("Tangent: ", c_is(m, 0) ? ln[0] : ln[1]);
+        if(n > 2) value0("Normal: ", n > 3 ? ln[3] : ln[2]);
         next_part();
     }
     if(ch[3] == 1) return true;                    /* Stationary points: Not asked */
@@ -1743,8 +1818,8 @@ static bool t_param(A, uint8_t const *ch)
         take();
         S->value(lab("Point "), c_list((cx[]){ x0, y0 }, 2));
         S->value("Gradient=", m);
-        S->value("Tangent: ", c_is(m, 0) ? ln[0] : ln[1]);
-        if(n > 2) S->value("Normal: ", n > 3 ? ln[3] : ln[2]);
+        value0("Tangent: ", c_is(m, 0) ? ln[0] : ln[1]);
+        if(n > 2) value0("Normal: ", n > 3 ? ln[3] : ln[2]);
         next_part();
     }
     if(ch[3] == 1) return true;
@@ -2606,6 +2681,145 @@ static signed char const map_arc[] = { 0, 1, 2, 3, 4, 5, 6 };       /* r theta a
 
 //--- The types -------------------------------------------------------------------------------
 
+//--- V110EDEXCEL: types only Edexcel's specification has ---------------------------------------------
+
+int xs_shown(void) { return board()->edx ? XS_N : XS_NAPPROX; }
+
+/* The Normal approximation to a binomial with a continuity correction (9MA0 specification, Statistics 4.2: "The
+   application of a continuity correction is expected"; 9MA0/31 Jun22 Q1b, Jun24 Q1d) */
+static bool t_napprox(A, uint8_t const *ch)
+{
+    double n, p, x;
+    if(!value_of(a[0], &n, 0, "n: a whole number") || !value_of(a[1], &p, 1, "p: 0 to 1") || !value_of(a[3], &x, 3, "x: a whole number")) return false;
+    if(!(n >= 1 && n == floor(n))) return fail("Range ERROR", "n: a whole number", 0);
+    if(!(p > 0 && p < 1)) return fail("Range ERROR", "p: between 0 and 1", 1);
+    if(x != floor(x)) return fail("Range ERROR", "x: a whole number", 3);
+    static char const *const rel[4] = { LE, "<", GE, ">" };
+    int k = ch[2] & 3;
+    bool up = k >= 2;
+    double mu = n * p, var = mu * (1 - p), cc = x + (k == 0 || k == 3 ? 0.5 : -0.5), z = (cc - mu) / sqrt(var), lo, hi;
+    dm_norm_pq(z, &lo, &hi);
+    char t[160], ns[32], ps[32], ms[32], vs[32], xs[32], cs[32], zs[32], r[32], P[48];
+    num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps); num(mu, 6, ms, sizeof ms);
+    if(strchr(a[1], '/') && strlen(a[1]) < sizeof ps) {     /* (1/6 as typed) */
+        int j = 0;
+        for(char const *s = a[1]; *s; s++) if(*s != '(' && *s != ')') ps[j++] = *s == '/' ? DIV[0] : *s;
+        ps[j] = 0;
+    } num(var, 6, vs, sizeof vs);
+    num(x, 10, xs, sizeof xs); num(cc, 10, cs, sizeof cs); num(z, 4, zs, sizeof zs); num(up ? hi : lo, 4, r, sizeof r);
+    head("Normal approximation");
+    snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
+    snprintf(t, sizeof t, "Mean=np=%s, variance=np(1-p)=%s", ms, vs); line(t, false);
+    if(mu < 5 || n - mu < 5) line("(np or n(1-p) is under 5: a poor fit)", false);
+    else line("(valid: n is large, np and n(1-p) over 5)", false);
+    snprintf(t, sizeof t, "Y~N(%s, %s)", ms, vs); line(t, false);
+    char q[180];
+    snprintf(q, sizeof q, "(%c) %s", part, t); answer_text(q);
+    part++;
+    head("Continuity correction");
+    snprintf(t, sizeof t, "P(X%s%s)" "\xe6\xb1" "P(Y%s%s)", rel[k], xs, up ? ">" : "<", cs); line(t, false);
+    answer_text(lab(t));
+    snprintf(t, sizeof t, "z=(%s-%s)" DIV ROOT "%s=%s", cs, ms, vs, zs); line(t, false);
+    snprintf(P, sizeof P, "P(Y%s%s)=", up ? ">" : "<", cs);
+    snprintf(t, sizeof t, "%s%s", P, r); line(t, false);
+    part++;
+    dec_answer(lab(P), P, up ? hi : lo);
+    return true;
+}
+
+/* A rod or ladder at rest on rough ground: against a smooth wall, or held by a string or peg at right angles to it
+   (9MA0 specification, Mechanics 9.1 "ladder problems"; 9MA0/32 Jun22 Q4, Jun23 Q6, Jun24 Q6). Exact, in terms of
+   the rod's weight Mg unless the weight is given in newtons */
+static bool lad_mg, lad_dec;            /* (lad_dec: the angle in degrees: decimals, to the accuracy asked) */
+static void lad_put(char const *l, cx v, bool force)
+{
+    if(lad_dec || (force && !lad_mg)) {
+        char t[120], n[40];
+        char const *u = !force ? "" : lad_mg ? "Mg" : "N";
+        double d = cas_eval(v, NULL);
+        num(d, 6, n, sizeof n);
+        snprintf(t, sizeof t, "%s%s %s", l, n, u); line(t, false);
+        ans_num(l, d, u);
+    }
+    else {
+        expr_t *e = m2_new(NULL, 0, false), *w = text_row(l);
+        if(e && w) {
+            if(!force || !c_is(v, 1)) cas_show(v, e);        /* (Mg, not 1Mg) */
+            cursor_t c = { w, w->n };
+            m2_insert_expr(&c, e);
+            if(force) m2_insert_string(&c, "Mg");
+            S->line(w, false);
+            w = NULL;
+            if(!force) S->value(plab(l), v);
+            else {
+                cursor_t d = { e, e->n };
+                m2_insert_string(&d, "Mg");
+                S->shown(plab(l), e);
+                e = NULL;
+            }
+        }
+        m2_free(e);
+        m2_free(w);
+    }
+}
+static bool t_ladder(A, uint8_t const *ch)
+{
+    bool ok = true, wall = !ch[0];
+    cx one = c_int(1), half = c_div(one, c_int(2));
+    cx g = parse(a[2], 2, &ok), L = parse(a[3], 3, &ok), c = a[4][0] && !wall ? parse(a[4], 4, &ok) : L;
+    cx w = a[5][0] ? parse(a[5], 5, &ok) : c_int(0), d = a[6][0] ? parse(a[6], 6, &ok) : L;
+    cx W = a[7][0] ? parse(a[7], 7, &ok) : one;
+    if(!ok) return false;
+    if(a[5][0] && !a[6][0]) return fail("Missing Value", "Load from A: where the load is", 6);
+    lad_mg = !a[7][0];
+    lad_dec = !ch[1];
+    double gv = cas_eval(g, NULL), Lv = cas_eval(L, NULL), cv = cas_eval(c, NULL), dv = cas_eval(d, NULL);
+    double th = ch[1] == 0 ? gv * DM_PI / 180 : ch[1] == 1 ? asin(gv) : ch[1] == 2 ? acos(gv) : atan(gv);
+    if(!(th > 1e-9 && th < DM_PI / 2 - 1e-9)) return fail("Range ERROR", THETA ": between 0" DEG " and 90" DEG, 2);
+    if(!(Lv > 0)) return fail("Range ERROR", "Length: more than 0", 3);
+    if(!(cv > 0 && cv <= Lv)) return fail("Range ERROR", "From A: on the rod", 4);
+    if(!(dv >= 0 && dv <= Lv)) return fail("Range ERROR", "From A: on the rod", 6);
+    /* sin and cos exactly from the one given */
+    #define SQ1(e) cas_simplify(c_pow(e, half))
+    cx s, k, g2 = c_mul(g, g);
+    if(ch[1] == 0) { s = c_flt(sin(th)); k = c_flt(cos(th)); }
+    else if(ch[1] == 1) { s = g; k = SQ1(c_sub(one, g2)); }
+    else if(ch[1] == 2) { k = g; s = SQ1(c_sub(one, g2)); }
+    else { k = cas_simplify(c_div(one, SQ1(c_add(one, g2)))); s = cas_simplify(c_mul(g, k)); }
+    /* moments about A: the weight at the middle, the load */
+    cx m = cas_simplify(c_mul(c_add(c_mul(W, c_mul(L, half)), c_mul(w, d)), k));
+    cx T = cas_simplify(c_div(m, wall ? c_mul(L, s) : c));
+    cx R = cas_simplify(c_sub(c_add(W, w), wall ? c_int(0) : c_mul(T, k))), F = wall ? T : cas_simplify(c_mul(T, s));
+    double Rv = cas_eval(R, NULL);
+    if(cas_error || !isfinite(Rv)) return fail("Math ERROR", NULL, -1);
+    char const *t1 = wall ? "S=" : "T=";
+    char t[160];
+    head("Moments about A (the foot)");
+    if(ch[1]) { cas_work_text("", "sin " THETA " = \x06" "0, cos " THETA " = \x06" "1", (cx[]){ s, k }, 2); take(); }
+    line(wall ? "S: the wall's push" : "T: the string's or peg's force", false);
+    snprintf(t, sizeof t, "%s" "\xa9" "%s%s=%s" "\xa9" "%s" DIV "2" "\xa9" "cos " THETA, wall ? "S" : "T",
+             wall || !a[4][0] ? a[3] : a[4], wall ? " sin " THETA : "", lad_mg ? "Mg" : a[7], a[3]);
+    line(t, false);
+    if(a[5][0]) { snprintf(t, sizeof t, "+%s%s" "\xa9" "%s" "\xa9" "cos " THETA, a[5], lad_mg ? "Mg" : "", a[6]); line(t, false); }
+    lad_put(t1, T, true);
+    next_part();
+    head("Resolve: vertical R, friction F");
+    line(wall ? "Up: R=the weights" : "Up: R+T cos " THETA "=the weights", false);
+    lad_put("R=", R, true);
+    line(wall ? "Across: F=S, towards the wall" : "Across: F=T sin " THETA, false);
+    lad_put("F=", F, true);
+    next_part();
+    if(Rv <= 1e-12) { answer_text(plab("R" LE "0: it lifts off the ground")); return true; }
+    head("Limiting equilibrium: F=" MU "R");
+    lad_put(MU "=", cas_simplify(c_div(F, R)), false);
+    line("(not limiting: " MU " is at least this)", false);
+    next_part();
+    head("Resultant force at A: " ROOT "(R" SQ "+F" SQ ")");
+    lad_put("Resultant=", SQ1(c_add(c_mul(R, R), c_mul(F, F))), true);
+    if(cas_error) return fail("Math ERROR", NULL, -1);
+    return true;
+}
+
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field)
 {
@@ -2651,6 +2865,8 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_VARACC: ok = t_varacc(a, ch); break;
     case XS_FMA: ok = t_fma(a); break;
     case XS_CONNECT: ok = t_connect(a, ch); break;
+    case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
+    case XS_LADDER: ok = t_ladder(a, ch); break;
     }
     map_dep = NULL;
     if(!ok) xs_carry_clear();

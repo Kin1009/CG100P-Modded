@@ -183,9 +183,9 @@ ROW = 'TAN DOWN DOWN DOWN DOWN DOWN OK UP'      # V110FIXES: System, Power Prope
 jobs = {
     'row': (ROW, {}), 'ok': (ROW + ' OK 1', {}), 'ns1': (ROW + ' OK 1', {'SIM_NOSTART': '1'}),
     'ns2': (ROW + ' OK 1', {'SIM_NOSTART': '2'}), 'ns1b': (ROW + ' OK 1 EXE', {'SIM_NOSTART': '1'}),
-    'tour': ('OK OK OK OK OK UP UP OK', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
-    'tourb': ('OK OK OK OK OK UP UP OK EXE', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
-    'tour0': ('OK OK OK OK OK UP UP', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
+    'tour': ('OK OK OK OK OK OK UP UP OK', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
+    'tourb': ('OK OK OK OK OK OK UP UP OK EXE', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
+    'tour0': ('OK OK OK OK OK OK UP UP', {'SIM_ONBOARD': '1', 'SIM_NOSTART': '1'}),
     'off': ('SHIFT AC', {}), 'offcalc': ('1 2 SHIFT AC', {}),
 }
 with ThreadPoolExecutor(8) as ex:

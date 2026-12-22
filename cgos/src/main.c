@@ -18,13 +18,11 @@ int os_backlight;
 
 int assets_unpack(void);
 void rawpack_init(void);
-int cold_unpack(void);
 
 int main(void)
 {
     if(!cg_init())
         return 1;
-    cold_unpack();            /* V110G3D: the text of nearly every file: before anything of theirs runs (coldstr.c) */
     cg_tick_ms(OS_TICK_MS);   /* BAT1: 62.5 wake-ups a second instead of 250 (os.h) */
     int rc = 0;
     elog_start();             /* V101CRASH: a crash's record, left in RAM, into CG100P.LOG before anything else runs */

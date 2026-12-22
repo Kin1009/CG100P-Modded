@@ -1,9 +1,12 @@
 /* CG100+ (V110FIN, V110G3D): the text of nearly every file (those CMakeLists.txt lists as COLD and all that are link-time
    optimised), 170 KB, is in the add-in deflated, for its 2 MiB, and inflated once to where the code expects it
-   (lib/coldlink.py): the first thing main() does. Nothing before that may use a literal of theirs, so this file, main.c
-   and inflate.c are not among them. (In the simulator and the giac build the text is as is.) */
+   (lib/coldlink.py): before main(), as a constructor, for main() starts with gint's and lib/'s own files and those are
+   optimised so too. Nothing before that reads a literal of theirs; this file and inflate.c are not among them. (In the simulator and the giac build the text is as is.) */
 #include "inflate.h"
 
+#ifdef CG_COLD
+__attribute__((constructor))
+#endif
 int cold_unpack(void)
 {
 #ifdef CG_COLD
