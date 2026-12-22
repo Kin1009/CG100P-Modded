@@ -101,6 +101,9 @@ enum {
     /* V110FILES: System > CG100+ > Large Text (0 Off, the default; 1 On): menus and lists in the maths font's
        letters (the larger ones Calculate types in, set close: OSF_LARGE), where every row of the list fits (popup.c). + on only. Appended */
     SI_LARGETEXT,
+    /* V110MYTHEME: System > Display Settings > Menu Animations (0 Off, the default; 1 On): menuanim.c. + on only,
+       never in Battery Saver. Appended */
+    SI_MENUANIM,
     SI_COUNT
 };
 

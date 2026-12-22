@@ -111,6 +111,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_HOMEQ]      = { "Question on HOME", NULL, T_TOG },         /* V102 */
     [SI_GRAPHCOL]   = { "Colour-blind Safe", NULL, T_TOG },   /* V110FILES */
     [SI_LARGETEXT]  = { "Large Text", NULL, T_TOG },               /* V110FILES */
+    [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -382,7 +383,7 @@ void calc_load_settings(void)
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
     for(int i = 0; i < c->count; i++)
-        if(c->v[i] >= count_opts(i)) return;
+        if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, c->count);
     set_gridspace = c->gridspace;
     os_full_screen = c->full;
@@ -720,7 +721,7 @@ static srow_t const sys_rows[] = {
     { "User Name", "System", "name owner organization", W_SYS, SP_USER, 0 },
     { "Reset", "System", "factory default defaults clear restore", W_SYS, SP_RESET, 0 },
     /* CG100+'s own, on Casio's pages (sysapp.c) and in Calculate's Settings (l_calc) */
-    { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled", W_CG, SP_DISPLAY, SI_THEME },
+    { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled custom personalise", W_CG, SP_DISPLAY, SI_THEME },
     { "Full Screen", "Display Settings", "fullscreen border bigger frame", W_CG, SP_DISPLAY, CG_FULL },
     { "Power-off Effect", "Display Settings", "power off poweroff animation crt screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
     { "Power Mode", "Power Properties", "speed fast faster slow slower battery saver clock performance", W_CG, SP_POWER, 2 },
@@ -739,6 +740,7 @@ static srow_t const sys_rows[] = {
       "zoom magnify accessibility", W_CG, SP_DISPLAY, SI_LARGETEXT },
     { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
       "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
+    { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },

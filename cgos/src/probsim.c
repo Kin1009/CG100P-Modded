@@ -903,11 +903,7 @@ static void draw_table(void)
 }
 
 /* the status bar's busy icon while a run draws (measured: four turns) */
-static void busy_icon(void)
-{
-    drect(FR_X + 354, FR_Y + 1, FR_X + 383, FR_Y + 22, OS_BLACK);
-    bits(354, 1, psa_busy[busy_phase & 3], 22, 30, OS_WHITE);
-}
+static void busy_icon(void) { busy_draw(busy_phase); }
 
 static void status_result(void)
 {

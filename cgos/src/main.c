@@ -28,6 +28,8 @@ int main(void)
     elog_start();             /* V101CRASH: a crash's record, left in RAM, into CG100P.LOG before anything else runs */
     calc_load_settings();
     os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
+    busy_quiet = true;        /* V110POLISH: (the start's own files) */
+    busy_start();
     settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */
     oshook_sync();            /* V1PWR: the OS hook's file agrees with Power-off Effect (oshook.c) */
     settings_power_apply();   /* CLK1: Power Mode (Normal: the OS's clock, never touched) */
@@ -39,6 +41,7 @@ int main(void)
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
     onb_first_start();              /* V1ONB: the welcome tour, the first time this CG100+ starts (onboard.c) */
     if(resume < 0) theme_splash();  /* FEMBOY: its line on HOME's status bar until a key (theme.c) */
+    busy_quiet = false;
     if(resume >= 0) assets_unpack_rest();   /* V110CONIC: the app opens without HOME */
     while(1) {
         /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by
@@ -69,6 +72,7 @@ int main(void)
        add-in list, which started CG100+ again (cgemu: the exit right after the welcome tour; os.h's
        key_wait_release() only marks the key, lib's waits) */
     (key_wait_release)();
+    busy_quiet = true;
     settings_flush();         /* V101FIX: a setting changed since the last pause (settings.c) */
     vars_save_log();          /* SAVE1: System's GO_QUIT and the exit popup leave here; BATLOG1: and the
                                  battery log, if the file does not have all of it (RAM is lost now) */

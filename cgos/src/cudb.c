@@ -156,46 +156,37 @@ static void filter(void)
     if(sel < 0) sel = 0;
 }
 
-/* the type icons: 16 x 16, drawn (no OS art for them); "." white, "#" black, "b" blue, "o" orange */
-static char const *const icon_art[6][16] = {
-    { "  ##########    ", "  #.......#.#   ", "  #.......#..#  ", "  #.......####  ", "  #.bbbbb....#  ",
-      "  #.........#   ", "  #.bbbbbbb.#   ", "  #.........#   ", "  #.bbbbbb..#   ", "  #.........#   ",
-      "  #.bbbbbbb.#   ", "  #.........#   ", "  #.bbbbb...#   ", "  #.........#   ", "  ###########   ", "                " },
-    { "  ##########    ", "  #.......#.#   ", "  #.......#..#  ", "  #.......####  ", "  #.bb.......#  ",
-      "  #b..b.......# ", "  #.bb..b.b...# ", "  #.....bb....# ", "  #.....bb....# ", "  #....b..b...# ",
-      "  #.bbbbbbbb..# ", "  #..........# ", "  #.....b....# ", "  #...bbbbb..# ", "  ############  ", "                " },
-    { "################", "#bbbbbbbbbbbbbb#", "#bbbbbbbbbbbbbb#", "################", "#....#....#....#",
-      "#....#....#....#", "################", "#....#....#....#", "#....#....#....#", "################",
-      "#....#....#....#", "#....#....#....#", "################", "                ", "                ", "                " },
-    { "################", "#..............#", "#..oo..........#", "#..oo......b...#", "#.........bbb..#",
-      "#........bbbbb.#", "#...b...bbbbbb.#", "#..bbb.bbbbbbb.#", "#.bbbbbbbbbbbb.#", "#bbbbbbbbbbbbbb#",
-      "################", "                ", "                ", "                ", "                ", "                " },
-    { "  ##########    ", "  #.......#.#   ", "  #.......#..#  ", "  #.......####  ", "  #..........#  ",
-      "  #.bbbbbbbb.#  ", "  #..........#  ", "  #.bbbbbb...#  ", "  #..........#  ", "  #ooooooooo.#  ",
-      "  #ooooooooo.#  ", "  #ooooooooo.#  ", "  #..........#  ", "  #..........#  ", "  ############  ", "                " },
+/* the type icons: 16 x 16, drawn (no OS art for them), a row a word: its high half black, its low half blue
+   (Casio's icons' blue: V110POLISH), both orange */
+static uint32_t const icon_art[6][16] = {
+    /* a note */
+    { 0x3ff00000, 0x20280000, 0x20240000, 0x203c0000, 0x20040000, 0x20040fc0, 0x20040000, 0x20040ff0,
+      0x20040000, 0x20040fe0, 0x20040000, 0x20040ff0, 0x20040000, 0x20040000, 0x3ffc0000, 0x00000000 },
+    /* a sheet (maths) */
+    { 0x3ff00000, 0x20280000, 0x20240000, 0x203c0000, 0x20040000, 0x20040060, 0x20040910, 0x20040920,
+      0x20040670, 0x20040600, 0x20040900, 0x20040900, 0x20040000, 0x20040000, 0x3ffc0000, 0x00000000 },
+    /* a table */
+    { 0xffff0000, 0x80017ffe, 0x80017ffe, 0xffff0000, 0x84210000, 0x84210000, 0xffff0000, 0x84210000,
+      0x84210000, 0xffff0000, 0x84210000, 0x84210000, 0xffff0000, 0x00000000, 0x00000000, 0x00000000 },
+    /* a picture */
+    { 0xffff0000, 0x80010000, 0x98011800, 0x98011810, 0x80010038, 0x8001007c, 0x800108fc, 0x80011dfc,
+      0x80013ffc, 0x80017ffe, 0xffff0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000 },
+    /* a PDF */
+    { 0x3ff00000, 0x20280000, 0x20240000, 0x203c0000, 0x20040000, 0x20040ff0, 0x20040000, 0x20040fc0,
+      0x20040000, 0x3ff41ff0, 0x3ff41ff0, 0x3ff41ff0, 0x20040000, 0x20040000, 0x3ffc0000, 0x00000000 },
     /* V101FILES: a file of another kind: a plain page */
-    { "  ##########    ", "  #.......#.#   ", "  #.......#..#  ", "  #.......####  ", "  #..........#  ",
-      "  #..........#  ", "  #..........#  ", "  #..........#  ", "  #..........#  ", "  #..........#  ",
-      "  #..........#  ", "  #..........#  ", "  #..........#  ", "  #..........#  ", "  ############  ", "                " },
+    { 0x3ff00000, 0x20280000, 0x20240000, 0x203c0000, 0x20040000, 0x20040000, 0x20040000, 0x20040000,
+      0x20040000, 0x20040000, 0x20040000, 0x20040000, 0x20040000, 0x20040000, 0x3ffc0000, 0x00000000 },
 };
 
 static void icon(int type, int x, int y, bool lit)
 {
     if(type == CT_FILE) type = 5;
     else if(type > CT_PDF) type = CT_NOTE;
-    for(int r = 0; r < 16; r++) {
-        char const *s = icon_art[type][r];
-        for(int c = 0; c < 16 && s[c]; c++) {
-            uint16_t col;
-            switch(s[c]) {
-            case '#': col = lit ? OS_WHITE : OS_BLACK; break;
-            case '.': col = lit ? OS_BLACK : OS_WHITE; break;
-            case 'b': col = lit ? 0x7d7f : BLUE; break;
-            case 'o': col = 0xfb20; break;
-            default: continue;
-            }
-            dpixel(pxx(x + c), pxy(y + r), col);
-        }
+    for(int r = 0; r < 16; r++) for(int c = 0; c < 16; c++) {
+        uint32_t v = icon_art[type][r] >> (15 - c);
+        int k = (v >> 16 & 1) | (v & 1) << 1;
+        if(k) dpixel(pxx(x + c), pxy(y + r), k == 3 ? 0xfb20 : k == 2 ? ICON_BLUE(lit) : lit ? OS_WHITE : OS_BLACK);
     }
 }
 
@@ -945,6 +936,10 @@ static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
         else more[0] = 0;
         status_title(more);
         draw_page(&pg, s16, ox, oy, TOP, VIEW_H);
+        /* V110POLISH: a picture keeps its own colours in a theme (a yellow sun came out green in OLED); a document's
+           pages take the theme's, as text does */
+        if(!pdf) theme_raw_rect(pxx(ox < 0 ? -ox : 0), pxy(TOP + (oy < 0 ? -oy : 0)), pxx(ox < 0 ? pw - ox - 1 : VIEW_W - 1),
+                                pxy(TOP + (oy < 0 ? ph - oy : VIEW_H) - 1));
         if(ph > VIEW_H) scrollbar(ph, sy, VIEW_H, TOP + 2, VIEW_H - 4);
         dupdate();
         int key = view_key();
@@ -1004,14 +999,7 @@ static int pic_read(void *ctx, uint32_t at, uint8_t *buf, int n)
 {
     return file_read_part(((pic_src_t *)ctx)->path, (int)at, buf, n);
 }
-extern uint32_t const psa_busy[4][22];      /* probsim_anim_data.c: the status bar's busy icon */
-static void busy_turn(pic_src_t *s)
-{
-    drect(FR_X + 354, FR_Y + 1, FR_X + 383, FR_Y + 22, OS_BLACK);
-    for(int j = 0; j < 22; j++) for(int i = 0; i < 30; i++)
-        if((psa_busy[s->phase & 3][j] >> (31 - i)) & 1) dpixel(FR_X + 354 + i, FR_Y + 1 + j, OS_WHITE);
-    dupdate();
-}
+static void busy_turn(pic_src_t *s) { busy_draw(s->phase); dupdate(); }
 static bool pic_tick(void *ctx)
 {
     pic_src_t *s = ctx;

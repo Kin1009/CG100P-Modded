@@ -677,62 +677,23 @@ static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (C
 
 char const *xq_type_name(int k) { return type_name[k]; }
 
-/* Pictures in the style of Casio's (black, the constants blue), drawn as text */
-void xq_type_icon(int k, int x, int y, bool lit)
+/* V110POLISH: their pictures, drawn as Casio's next to them (tools/mkxqicons.py: its letters, its blues, its
+   2 px axes and filled shapes): 84 x 48, Equation's seven, then Distribution's two (72 wide). A lit row's are the
+   same shapes with the colours changed (xq_lit) */
+extern bopti_image_t img_xq_icons;
+#include "xq_lit.h"
+static void xq_icon(int row, int x, int y, int w, bool lit)
 {
-    uint16_t fg = lit ? OS_WHITE : OS_BLACK, bl = lit ? 0x7bff : EQ_BLUE;
-    if(k == 0) {
-        int e = eq_put(x + 8, y + 15, OSF_MENU, fg, "sin x=");
-        eq_put(e, y + 15, OSF_MENU, bl, "a");
-    }
-    else if(k == 1) {
-        int e = eq_put(x + 10, y + 6, OSF_MENU, fg, "y=");
-        e = eq_put(e, y + 6, OSF_MENU, bl, "a");
-        eq_put(e, y + 6, OSF_MENU, fg, "x");
-        e = eq_put(x + 10, y + 25, OSF_MENU, fg, "xy=");
-        eq_put(e, y + 25, OSF_MENU, bl, "b");
-    }
-    else if(k == 2) {
-        /* a circle of radius 15 and its centre */
-        int cx = x + 42, cy = y + 24, r = 15;
-        for(int i = -r; i <= r; i++) {
-            int j = (int)lround(sqrt((double)(r * r - i * i)));
-            eq_bar(cx + i, cy - j, cx + i, cy - j, fg);
-            eq_bar(cx + i, cy + j, cx + i, cy + j, fg);
-            eq_bar(cx - j, cy + i, cx - j, cy + i, fg);
-            eq_bar(cx + j, cy + i, cx + j, cy + i, fg);
-        }
-        eq_bar(cx - 1, cy - 1, cx + 1, cy + 1, bl);
-    }
-    else if(k == 6) {
-        /* dy over dx, then =f(x) */
-        eq_put(x + 8, y + 4, OSF_MENU, fg, "dy");
-        eq_bar(x + 6, y + 23, x + 30, y + 23, fg);
-        eq_put(x + 8, y + 26, OSF_MENU, fg, "dx");
-        int e = eq_put(x + 34, y + 15, OSF_MENU, fg, "=");
-        eq_put(e, y + 15, OSF_MENU, bl, "f");
-    }
-    else if(k == 5) {
-        /* NOV3FIX3: a curve over a line, the region between them shaded */
-        for(int i = 0; i <= 44; i++) {
-            int yc = y + 12 + (i - 22) * (i - 22) / 22;
-            if(i >= 8 && i <= 36) eq_bar(x + 20 + i, yc + 1, x + 20 + i, y + 34, bl);
-            eq_bar(x + 20 + i, yc, x + 20 + i, yc, fg);
-        }
-        eq_bar(x + 18, y + 35, x + 66, y + 35, fg);
-    }
-    else if(k == 4) {
-        /* NOV2FIX3: a line through two points */
-        for(int i = 0; i <= 40; i++) eq_bar(x + 22 + i, y + 36 - i * 3 / 5, x + 22 + i, y + 36 - i * 3 / 5, fg);
-        eq_bar(x + 29, y + 30, x + 32, y + 33, bl);
-        eq_bar(x + 51, y + 17, x + 54, y + 20, bl);
-    }
-    else {
-        int e = eq_put(x + 4, y + 15, OSF_MENU, fg, "x=g(");
-        e = eq_put(e, y + 15, OSF_MENU, fg, "x");
-        eq_put(e, y + 15, OSF_MENU, fg, ")");
+    if(!assets_unpack_img(&img_xq_icons)) return;
+    dsubimage(FR_X + x, FR_Y + y, &img_xq_icons, 0, 48 * row, w, 48, DIMAGE_NONE);
+    for(int r = 0; lit && r < 48; r++) for(int c = 0; c < w; c++) {
+        uint16_t *p = gint_vram + DWIDTH * (FR_Y + y + r) + FR_X + x + c;
+        int k = 0;
+        while(k < 15 && xq_lit[k][0] != *p) k++;
+        *p = xq_lit[k][1];
     }
 }
+void xq_type_icon(int k, int x, int y, bool lit) { xq_icon(k, x, y, 84, lit); }
 
 //--- State ------------------------------------------------------------------------------
 
@@ -3922,26 +3883,7 @@ bool xq_run(int k, void (*behind)(void))
 
 char const *xq_dist_name(int k) { return k ? "Continuous pdf" : "Discrete (Table)"; }
 
-void xq_dist_icon(int k, int x, int y, bool lit)
-{
-    uint16_t fg = lit ? OS_WHITE : OS_BLACK, bl = lit ? 0x7bff : EQ_BLUE;
-    if(k == 0) {
-        /* a little table: x over P */
-        eq_put(x + 6, y + 4, OSF_MENU, fg, "x");
-        eq_put(x + 26, y + 4, OSF_MENU, bl, "1 2 3");
-        eq_bar(x + 4, y + 23, x + 66, y + 23, fg);
-        eq_put(x + 6, y + 26, OSF_MENU, fg, "P");
-        eq_put(x + 26, y + 26, OSF_MENU, bl, ". . .");
-    }
-    else {
-        /* a hump over an axis */
-        for(int i = 0; i <= 50; i++) {
-            int h = (int)lround(26 * sin(3.14159265 * i / 50));
-            eq_bar(x + 10 + i, y + 38 - h, x + 10 + i, y + 39 - h, bl);
-        }
-        eq_bar(x + 6, y + 40, x + 66, y + 40, fg);
-    }
-}
+void xq_dist_icon(int k, int x, int y, bool lit) { xq_icon(XQ_NTYPES + k, x, y, 72, lit); }
 
 bool xq_dist(int k, void (*behind)(void))
 {
