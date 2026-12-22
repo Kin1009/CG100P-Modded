@@ -187,6 +187,8 @@ static void draw_screen(void)
     drect(bx - 1, top + 1, bx + 1, top + thumb - 2, OS_BLACK);
 }
 
+void home_preview(void) { draw_screen(); }      /* (mytheme.c) */
+
 static void draw(void)
 {
     draw_screen();

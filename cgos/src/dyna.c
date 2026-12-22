@@ -26,7 +26,6 @@
 #include "vars.h"
 #include "catalog.h"
 #include "fn_fnmem.h"
-#include "probsim_anim.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -291,13 +290,8 @@ static void frame(int k)
     }
     if(!speed) gt_status_prompt("Use [\xe6\x90]/[\xe6\x91]keys.");
 }
-static void busy(void)
-{
-    drect(FR_X + 354, FR_Y + 1, FR_X + 383, FR_Y + 22, OS_BLACK);
-    for(int r = 0; r < 22; r++)
-        for(int i = 0; i < 30; i++) if(psa_busy[turn & 3][r] >> (31 - i) & 1) dpixel(FR_X + 354 + i, FR_Y + 1 + r, OS_WHITE);
-    turn++;
-}
+static void busy(void) { busy_draw(turn++); }
+
 
 static bool stop_key(int k) { return k == K_AC || (os_extras && (k == K_BACK || k == K_HOME)); }
 /* until t (cg_ms), the busy icon turning; true: a key that stops the graph */

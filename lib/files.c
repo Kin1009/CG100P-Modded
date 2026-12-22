@@ -44,6 +44,14 @@ static job_t *g_job;      /* P1 */
 /* V101CRASH: told of every call that failed (op: the numbers above, -1: no P1 memory), cg.h */
 void (*cg_file_error)(int op, int rc, int size, char const *name);
 static int g_os_calls;
+/* V110POLISH: the app's own busy icon (cg.h) */
+bool (*cg_file_busy)(int what);
+/* The OS's "hourglass on" (OS 02.20: the word its setters at 0x8005AECC and 0x8005AED4 clear and set, read at
+   0x8005AEE2 before it draws the icon on the panel), NULL on another OS: there the icon stays the OS's */
+static uint32_t volatile *os_hourglass(void)
+{
+    return memcmp((void const *)0x80020020, "02.20.0000", 10) ? NULL : (uint32_t volatile *)0xFD801B24;
+}
 
 static bool is_p1(void const *p)
 {
@@ -325,7 +333,13 @@ static void os_call(job_t *job)
 #ifdef CG_CODEMAP_TEST
     cg_codemap_test();      /* tests only: the OS call runs with none of the code mapped */
 #endif
+    bool writes = job->op == OP_WRITE || job->op == OP_WRITE_PART || job->op == OP_DELETE || job->op == OP_MKDIR || job->op == OP_RENAME;
+    uint32_t volatile *hg = cg_file_busy && cg_file_busy(writes) ? os_hourglass() : NULL;
+    uint32_t hg_was = 0;
+    if(hg) { hg_was = *hg; *hg = 0; }
     gint_world_switch(GINT_CALL(os_job, (void *)job));
+    if(hg) *hg = hg_was;
+    if(cg_file_busy) cg_file_busy(-1);
     g_os_calls++;
 #if defined(GINT_CU) && GINT_CU >= 1
     cu_log("file op %d: %d, %u us", job->op, job->result, (unsigned)(cu_clock_us() - t0));

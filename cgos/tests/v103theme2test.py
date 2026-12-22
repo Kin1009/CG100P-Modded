@@ -173,17 +173,26 @@ def dots(im):
 
 def dimjob(a):
     t, s = a
-    return t, s, run(POPS[s], {'SIM_THEME': str(t)})[0]
+    return t, s, run(POPS[s], {'SIM_THEME': str(t)})[0], run(POPS[s][:-1], {'SIM_THEME': str(t)})[0]
 
 
-for t, s, im in par(dimjob, [(t, s) for t in range(1, len(ORDER)) for s in POPS]):
+# V110POLISH: the screen behind is shown whole under the dots, every pixel dimmed (it was each dot in the colour of
+# the pixel beside it: a copy of every other pixel, fuzzy text). So the measure is the screen without the popup:
+# the pixels of one colour there are one colour here, under a dot and beside it.
+for t, s, im, un in par(dimjob, [(t, s) for t in range(1, len(ORDER)) for s in POPS]):
     d = dots(LIGHT[s])
     ys, xs = np.nonzero(d)
     n = len(ys)
     if n < 200:
         check('%s / %s: dots found in Light' % (ORDER[t], s), False, n)
         continue
-    same = np.all(im[ys, xs] == im[ys, xs + 1], axis=1).mean()
+    Y, X = np.concatenate([ys, ys]), np.concatenate([xs, xs + 1])
+    k = un[Y, X] @ np.array([65536, 256, 1]) * 2 + (Y >= 193)    # (the tab bar apart: its tab goes to the page's colour)
+    v = im[Y, X]
+    same = 0.
+    for c in np.unique(k):
+        q = v[k == c]
+        same += (np.abs(q - np.median(q, axis=0)).max(axis=1) <= 10).sum() / len(k)
     p = PAL[ORDER[t]]
     dimmed = (~np.all(im[ys, xs] == rgb(p['bg']), axis=1)).mean() if p['bg'] != p['dim'] else 1.0  # (OLED: black dims black)
     check('%s / %s: the dimmed screen is one tint, no checkerboard' % (ORDER[t], s), same >= 0.97 and dimmed >= 0.97,
@@ -245,12 +254,12 @@ def page(im):
 
 im, log = run(ROUTE, {'SIM_TEXTLOG': '1'})
 rows = names(log)
-check('the picker: one list, light themes, dark ones, then the two Femboys (first 7 rows)',
-      [s for y, s in rows] == PICK[:7], rows)
+check('the picker: one list, New Theme (V110MYTHEME), light themes, dark ones, then the two Femboys (first 7 rows)',
+      [s for y, s in rows] == ['New Theme'] + PICK[:6], rows)
 check('the picker: its rows %d px apart' % PITCH, [y for y, s in rows] == [ROW0 + 2 + PITCH * i for i in range(7)], rows)
 for i, (y, s) in enumerate(rows):
     chip = im[ROW0 + PITCH * i + 8: ROW0 + PITCH * i + 11, 56:68]      # (right of its ink and accent stubs)
-    ok = (dominant(chip) == rgb(PAL[s]['bg'])).all()
+    ok = (dominant(chip) == rgb(PAL['Light' if s == 'New Theme' else s]['bg'])).all()     # (New Theme's: an empty one)
     check('the picker: %s\'s chip shows its page' % s, ok, dominant(chip))
 
 
@@ -276,10 +285,10 @@ for n in ('Light', 'Dark', 'Femboy', 'Retro', 'High Contrast Dark', 'Femboy Dark
     if n not in IDX:
         continue
     check('the picker opens on the theme in use, lit: %s' % n, litname(IDX[n], []) == n)
-im, _ = run(ROUTE + ['UP'])
-check('the picker: UP from the first row wraps to the last (%s)' % PICK[-1], (page(im) == rgb(PAL[PICK[-1]]['bg'])).all())
+im, _ = run(ROUTE + ['UP', 'UP'])
+check('the picker: UP from the first row (New Theme) wraps to the last (%s)' % PICK[-1], (page(im) == rgb(PAL[PICK[-1]]['bg'])).all())
 im, _ = run(ROUTE + ['DOWN'], {'SIM_THEME': str(IDX[PICK[-1]])})
-check('the picker: DOWN from the last row wraps to the first (Light)', (page(im) == rgb(0xffff)).all())
+check('the picker: DOWN from the last row wraps to the first (New Theme: the theme in use)', (page(im) == rgb(PAL[PICK[-1]]['bg'])).all())
 im, _ = run(ROUTE + ['PGDOWN'])
 check('the picker: PGDOWN moves 7 (%s)' % PICK[7], (page(im) == rgb(PAL[PICK[7]]['bg'])).all())
 im, _ = run(ROUTE + ['PGDOWN', 'PGUP'])
@@ -287,7 +296,7 @@ check('the picker: PGUP moves back 7 (Light)', (page(im) == rgb(0xffff)).all())
 
 B = 'Blueprint' if 'Blueprint' in PICK else 'Dark'
 FIRST = [PICK[0], next(n for n in PICK if not PAL[n]['ex'] and dark(n)), next(n for n in PICK if PAL[n]['ex'])]
-for keys, want in ((['RIGHT'], FIRST[1]), (['RIGHT', 'RIGHT'], FIRST[2]), (['RIGHT'] * 3, FIRST[0]), (['LEFT'], FIRST[2]),
+for keys, want in ((['RIGHT'], FIRST[1]), (['RIGHT', 'RIGHT'], FIRST[2]), (['RIGHT'] * 3, FIRST[0]), (['RIGHT'] * 4, FIRST[0]), (['LEFT', 'LEFT'], FIRST[2]),
                    (['RIGHT', 'LEFT'], FIRST[0]), (['RIGHT', 'DOWN', 'DOWN', 'LEFT'], FIRST[1])):
     im, _ = run(ROUTE + keys)
     check('the picker: %s goes to %s (the groups\' first rows)' % (' '.join(keys), want),

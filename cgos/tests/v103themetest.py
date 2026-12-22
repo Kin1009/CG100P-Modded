@@ -198,7 +198,7 @@ S.update({
     'question_typed': (['0', 'SIN', 'TAN'], {}, None, 'pop'),
     'tour1': (['wait=100'], {'SIM_ONBOARD': '1'}, '', ''),
     'tour3': (['RIGHT', 'RIGHT'], {'SIM_ONBOARD': '1'}, '', ''),
-    'tour6': (['RIGHT'] * 5, {'SIM_ONBOARD': '1'}, '', ''),
+    'tour6': (['RIGHT'] * 6, {'SIM_ONBOARD': '1'}, '', ''),
     'crash': (['OK', '1', 'PLUS', '2', 'EXE', 'CRASH'], {}, '', ''),
     'crash_after': (['OK', '1', 'PLUS', '2', 'EXE', 'CRASH', 'RESTART'], {}, '', ''),
     'system': (['TAN'], {}, None, ''),
@@ -334,6 +334,7 @@ for n, (keys, extra, store, kinds) in S.items():
         edge = neighbours(is_sel) & neighbours(is_bg) & ~is_sel & ~is_bg & ~same
         lim = max(float(lum(sel)), float(lum(bg))) + 0.03
         stray = edge & (lum(im) > lim) & ~near(im, p['sel_ink'], 2) & ~near(im, p['ink'], 2)
+        stray &= L.max(axis=-1) - L.min(axis=-1) <= 60      # (V110POLISH: a lit icon's own colour in Casio's picture is no fringe)
         if stray.sum():
             ys, xs = np.nonzero(stray)
             bad['edge'].append('%s: %d px, e.g. %d,%d %s' % (tag, stray.sum(), xs[0], ys[0], im[ys[0], xs[0]].tolist()))

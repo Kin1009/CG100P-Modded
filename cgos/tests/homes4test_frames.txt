@@ -53,7 +53,7 @@ known results root(1+x) at 0.02 476d4e61cdfc1ce4
 known results estimate, FORMAT 7b46312790c8763b
 r form setup d3acd0858ef1f78e
 r form descriptions d121fa84aa642fc9
-r form choice 57340a5ecf097b9d
+r form choice 4e627e8d4cf4574b
 r form R sin(x+a) 82bb5da4dfd2cac3
 r form R sin(x+a), FORMAT ad97aa67a21f19ed
 r form R sin(x+a), FORMAT, down 28ebb41030654042
@@ -92,7 +92,7 @@ induction step fails fcc7a3030325b5ba
 stat calc tools eb379ce40198d782
 linearise setup 2898e4dc7c4263bf
 linearise descriptions 47f4eb1e4159d86f
-linearise model choice 61bb98f54d30eb4a
+linearise model choice 8cfb0424b1bb110d
 linearise power 7c935b7bb78757e0
 linearise power working 3040913c61d108b6
 linearise exponential a6115b09ceeb5c5f

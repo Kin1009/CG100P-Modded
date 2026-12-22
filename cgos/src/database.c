@@ -100,27 +100,23 @@ static void my_files_row(int y, bool lit, bool formulae, bool sb)
         drect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47, OS_BLACK);          /* V101FIX */
         theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47);
     }
-    if(formulae) {
-        static uint32_t const pi[16] = { 0x0, 0x3fffc, 0x3fffc, 0x60c0, 0x60c0, 0x60c0, 0x60c0, 0x60c0, 0x60c0, 0x60c0,
-                                         0x60c0, 0x60c0, 0xc0c0, 0xc0c6, 0x1807c, 0x0 };
-        for(int r = 0; r < 16; r++) for(int c = 0; c < 20; c++)
-            if((pi[r] >> (19 - c)) & 1) dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, lit ? 0x7d7f : 0x001f);
-        os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, "Formulae");
+    /* V110POLISH: 22 x 16 at x 8, as Casio's two above them (2 px lines in black, the icons' blue; were 1 px and
+       the titles' blue): a folder, and the formula everyone knows, pi r squared */
+    static uint32_t const ink[2][16] = {
+        { 0x1f8000, 0x3fc000, 0x30fffe, 0x30ffff, 0x300003, 0x300003, 0x300003, 0x300003, 
+          0x300003, 0x300003, 0x300003, 0x300003, 0x300003, 0x300003, 0x3fffff, 0x1ffffe },
+        { 0x0, 0x0, 0x0, 0x0, 0x0, 0x3ff000, 0x3ff000, 0xcc000, 
+          0xcc000, 0xcc000, 0xcc000, 0xcc000, 0xcc000, 0x18c000, 0x18e000, 0x0 } };
+    static uint32_t const blue[2][16] = {
+        { 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xffffc, 0xffffc, 
+          0xffffc, 0xffffc, 0xffffc, 0xffffc, 0xffffc, 0xffffc, 0x0, 0x0 },
+        { 0x1e, 0x3, 0xe, 0x18, 0x1f, 0x6c0, 0x7c0, 0x700, 
+          0x600, 0x600, 0x600, 0x600, 0x600, 0x600, 0x600, 0x0 } };
+    for(int r = 0; r < 16; r++) for(int c = 0; c < 22; c++) {
+        uint32_t b = 1u << (21 - c);
+        if((ink[formulae][r] | blue[formulae][r]) & b) dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, ink[formulae][r] & b ? fg : ICON_BLUE(lit));
     }
-    else {
-    /* a folder, 20 x 16, in the icons' blue */
-    static char const *const art[16] = {
-        " #######            ", "#.......#           ", "#........##########.", "#bbbbbbbbbbbbbbbbbb#",
-        "#b................b#", "#b................b#", "#b................b#", "#b................b#",
-        "#b................b#", "#b................b#", "#b................b#", "#b................b#",
-        "#b................b#", "#bbbbbbbbbbbbbbbbbb#", "####################", "                    " };
-    for(int r = 0; r < 16; r++) for(int c = 0; c < 20 && art[r][c]; c++) {
-        char k = art[r][c];
-        uint16_t col = k == '#' ? fg : k == 'b' ? (lit ? 0x7d7f : 0x001f) : k == '.' ? (lit ? OS_BLACK : OS_WHITE) : 0;
-        if(k != ' ') dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, col);
-    }
-    os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, "My files");
-    }
+    os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, formulae ? "Formulae" : "My files");
     /* the chevron: the OS's, from row 1 of the picture (the same place in every row) */
     int w, h;
     uint16_t const *p = db_img(DBI_ROWS, &w, &h);
