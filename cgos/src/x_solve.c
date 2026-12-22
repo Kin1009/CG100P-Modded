@@ -6,6 +6,7 @@
    test's. A part that can't be done stops the solution with the tool's own reason: a wrong answer is
    worse than none. */
 #include "x_solve_in.h"
+#include "x_alg.h"
 #include "x_formula.h"
 #include "board.h"
 #include "eval.h"
@@ -2014,6 +2015,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
             "Area of metal=", "Volume=", "Surface area=", "Volume=", "Area of card=", "Volume=", "Given=" };
         return nm[ch[0] < 12 ? ch[0] : 11];
     }
+    if(t >= XS_IMAGE && t <= XS_PROOF) return xa_field_name(t - XS_IMAGE, i, ch);
     if(t == XS_VARACC && i == 1) return ch[0] == 0 ? "s=" : ch[0] == 1 ? "v=" : "a=";
     return NULL;
 }
@@ -3974,6 +3976,52 @@ static bool t_napprox(A, uint8_t const *ch)
 
 #include "x_solve_stats.h"
 
+/* EDXALG: x_alg.c's parts as this file's */
+static bool xa_first, xa_more;
+static void xa_head(char const *t)
+{
+    if(xa_first) cas_work_reset();
+    else { take(); next_part(); }
+    xa_first = xa_more = false;
+    head(t);
+}
+static cx xa_round(cx v)                /* its decimals to the Accuracy: asked */
+{
+    int t = c_type(v), n = c_n(v);
+    if(t == C_FLT) {
+        char b[40], *p = b;
+        double d = c_float(v);
+        fmt_acc(d, b, sizeof b);
+        for(char *q = b; *q; q++) if((unsigned char)*q == 0x87) *q = '-';
+        d = strtod(b, &p);
+        return *b && !*p ? c_flt(d) : v;
+    }
+    if(!n || n > 8 || (t != C_REL && t != C_LIST && t != C_ADD && t != C_MUL)) return v;
+    cx a[8];
+    for(int i = 0; i < n; i++) a[i] = xa_round(c_arg(v, i));
+    return t == C_REL ? c_rel(c_kind(v), a[0], a[1]) : t == C_LIST ? c_list(a, n) : t == C_ADD ? c_sum(a, n) : c_prod(a, n);
+}
+static void xa_ans(char const *l, cx v)
+{
+    bool more = xa_more;                /* (the part's letter once) */
+    xa_more = true;
+    bool low = cas_show_lower;
+    cas_show_lower = true;
+    S->value(more ? l ? l : "" : lab(l), c_has_float(v) ? xa_round(v) : v);
+    cas_show_lower = low;
+}
+static void xa_say(char const *t) { answer_text(t); }
+static bool t_alg(A, uint8_t const *ch, int t)
+{
+    static xa_out_t const out = { xa_head, xa_ans, xa_say };
+    char const *why = NULL;
+    int f = -1;
+    xa_first = true;
+    if(!xa_solve(t, a, ch, &out, &why, &f)) return fail(why && !strncmp(why, "Fill in", 7) ? "Missing Value" : "Math ERROR", why, f);
+    take();
+    return true;
+}
+
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field)
 {
@@ -4035,6 +4083,8 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_JOINT: ok = t_joint(a); break;
     case XS_HIST: ok = t_hist(a, ch); break;
     case XS_HCURVE: ok = t_hcurve(a); break;
+    case XS_IMAGE: case XS_FUNC: case XS_FIT: case XS_CROSS: case XS_TERMS: case XS_RECUR: case XS_LOGS: case XS_PROOF:     /* EDXALG */
+        ok = t_alg(a, ch, t - XS_IMAGE); break;
     }
     map_dep = NULL;
     if(!ok) xs_carry_clear();

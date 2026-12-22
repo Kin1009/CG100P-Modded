@@ -136,6 +136,46 @@ static cx assign(int const *v, cx const *val, int nv)
     return c_list(e, nv);
 }
 
+/* EDXALG: equation k has only the unknown v[u] (a(4a\xe5\xc2+5a-6)=0): its roots, then each in the other equation */
+static cx simult_first(cx const *eqs, cx const *f, int const *v, int k, int u)
+{
+    int e0 = cas_error, nw = cas_work_n(), a = v[u], b = v[1 - u];
+    cx ra = cas_solve(f[k], a);
+    cas_work_trim(nw);
+    if(cas_error || !ra || c_type(ra) != C_LIST || c_has_float(ra)) { cas_error = e0; return 0; }
+    cx sols[16];
+    int ns = 0;
+    cas_work(k ? "Equation 2 has one letter:" : "Equation 1 has one letter:", eqs[k]);
+    cx fa = cas_factor(f[k]);
+    if(fa && !cas_error && c_type(fa) != C_ADD) cas_work("", c_rel(R_EQ, fa, c_int(0)));
+    cas_error = e0;
+    roots_lines(ra, a);
+    for(int i = 0; i < c_n(ra); i++) {
+        cx va = c_arg(ra, i);
+        if(!c_free_of(va, S_I)) continue;
+        cx p = cas_subst(f[1 - k], a, va);
+        cx top = cas_top(p);
+        cas_work_text("Put it in:", "\x06" "0 = \x06" "1", (cx[]){ c_sym(a), va }, 2);
+        if(!cas_error) cas_work("", cas_poly_line(top, b));
+        int w = cas_work_n();
+        cx rb = cas_solve(p, b), fb = cas_factor(top);
+        cas_work_trim(w);
+        if(cas_error || !rb || c_type(rb) != C_LIST) { cas_error = e0; cas_work_trim(nw); return 0; }
+        if(fb && !cas_error && c_type(fb) == C_MUL) cas_work("Factorise:", c_rel(R_EQ, fb, c_int(0)));
+        cas_error = e0;
+        roots_lines(rb, b);
+        for(int j = 0; j < c_n(rb) && ns < 16; j++) {
+            if(!c_free_of(c_arg(rb, j), S_I)) continue;
+            cx val[2];
+            val[u] = va;
+            val[1 - u] = c_arg(rb, j);
+            sols[ns++] = assign(v, val, 2);
+        }
+    }
+    if(!ns) { cas_work_trim(nw); return 0; }
+    return ns == 1 ? sols[0] : c_list(sols, ns);
+}
+
 cx cas_simult(cx const *eqs, int n, int *status)
 {
     cx f[MAXV];
@@ -190,7 +230,43 @@ cx cas_simult(cx const *eqs, int n, int *status)
             cx other = cas_subst(f[1 - i], v[j], expr);
             int e0 = cas_error;
             cx roots = cas_solve(other, o);
-            if(cas_error || !roots) { cas_error = e0; return 0; }
+            int single = -1;                /* EDXALG: an equation in one unknown only: solved first (below) when this way gives decimals */
+            for(int k = 0; k < 2; k++) for(int u = 0; u < 2; u++) if(c_free_of(f[k], v[u]) && !c_free_of(f[k], v[1 - u])) single = 2 * k + 1 - u;
+            if(single >= 0 && !cas_error && roots && c_has_float(roots) && !c_has_float(f[0]) && !c_has_float(f[1])) {
+                cx r = simult_first(eqs, f, v, single / 2, single % 2);
+                if(r) return r;
+            }
+            if(cas_error || !roots || (c_type(roots) == C_LIST && !c_n(roots))) {
+                /* EDXALG: two models set equal (45+220e^(0.05t) = 10+800e^(-0.05t)): solved as the mark scheme does */
+                cas_error = e0;
+                cx l = c_type(eqs[1 - i]) == C_REL ? c_arg(eqs[1 - i], 0) : 0, h = l ? c_arg(eqs[1 - i], 1) : 0;
+                int nw = cas_work_n();
+                cx r2 = 0;
+                if(l) {
+                    cas_work(i ? "From equation 2:" : "From equation 1:", c_rel(R_EQ, c_sym(v[j]), expr));
+                    cx both = c_rel(R_EQ, cas_subst(l, v[j], expr), cas_subst(h, v[j], expr));
+                    cas_work("They are equal:", both);
+                    r2 = cas_eqwork(both, o, NULL);
+                }
+                if(cas_error || !r2 || c_type(r2) != C_LIST || !c_n(r2)) {
+                    cas_work_trim(nw);
+                    cas_error = e0;
+                    if(!roots) return 0;
+                }
+                else {
+                    cx sols[8];
+                    int ns = 0;
+                    for(int k = 0; k < c_n(r2) && ns < 8; k++) {
+                        cx val[2], ro = c_arg(r2, k);
+                        if(!c_free_of(ro, S_I)) continue;
+                        val[1 - j] = ro;
+                        val[j] = cas_simplify(cas_subst(expr, o, ro));
+                        if(cas_error) { cas_error = e0; val[j] = c_flt(cas_eval(cas_subst(expr, o, ro), NULL)); }
+                        sols[ns++] = assign(v, val, 2);
+                    }
+                    if(ns) return ns == 1 ? sols[0] : c_list(sols, ns);
+                }
+            }
             cas_work(i ? "From equation 2:" : "From equation 1:", c_rel(R_EQ, c_sym(v[j]), expr));
             {   /* PFIX4: the other equation with it put in, as written; then as a polynomial (x^4 = 64); the real roots */
                 cx e = eqs[1 - i];
