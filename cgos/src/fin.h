@@ -25,7 +25,7 @@ extern bool fin_begin, fin_360, fin_semi;
 extern double const *fin_cf;
 extern int fin_ncf;
 
-enum { FE_OK, FE_SETTING, FE_DOMAIN, FE_INTEGER, FE_NODATA, FE_MATHS, FE_ITER };
+enum { FE_OK, FE_SETTING, FE_DOMAIN, FE_INTEGER, FE_NODATA, FE_MATHS, FE_ITER, FE_ORDER };
 int fin_solve(int mode, int item);      /* works out Solve for's item of mode; FE_ */
 
 /* Amortization: after payment k, and payment k's two parts */

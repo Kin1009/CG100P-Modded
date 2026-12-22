@@ -5,7 +5,7 @@
 #include <string.h>
 
 double fin_v[FV_COUNT] = { [FV_PY] = 12, [FV_CY] = 12, [FV_D] = 1, [FV_J] = 1, [FV_Y1] = 12 };
-fdate_t fin_d[FD_COUNT] = { {2024, 1, 1}, {2024, 1, 1}, {2024, 1, 1}, {2024, 1, 1}, {2024, 1, 1}, {2024, 1, 1} };
+fdate_t fin_d[FD_COUNT] = { {2024, 1, 1}, {2024, 1, 1}, {0, 0, 0}, {0, 0, 0}, {2024, 1, 1}, {2024, 1, 1} };
 bool fin_begin, fin_360, fin_semi;
 double const *fin_cf;
 int fin_ncf;
@@ -260,7 +260,7 @@ int fin_dep_rows(void)
 bool fin_dep(int kind, int j, double *charge, double *rdv)
 {
     double n = V(n), pv = V(PV), fv = V(FV), y = V(Y1) / 12, r = V(I) / 100, base = pv - fv, c, left;
-    int last = (int)n + 1;
+    int last = (int)n + 1, rows = fin_dep_rows();
     if(kind == 3) r /= n;
     double z = n * (n + 1) / 2, n1 = n - y, w = floor(n1), z1 = (w + 1) * (w + 2 * (n1 - w)) / 2, first = n / z * y * base;
     if(kind == 0) {
@@ -270,17 +270,20 @@ bool fin_dep(int kind, int j, double *charge, double *rdv)
     else if(kind == 2) {
         c = first; left = base - first;
         for(int k = 2; k <= j; k++) {
-            c = (n1 - k + 2) / z1 * (base - first) * (k == last ? 1 - y : 1);
+            c = k == rows ? left : (n1 - k + 2) / z1 * (base - first);
             left -= c;
         }
     }
     else {
-        c = pv * r * y; left = base - c;
-        for(int k = 2; k <= j; k++) {
-            if(k == last) { c = left; left = 0; }
-            else { c = (left + fv) * r; left -= c; }
+        /* (measured: never more than what is left, and the last year takes all of it) */
+        c = 0; left = base;
+        for(int k = 1; k <= j; k++) {
+            c = (left + fv) * r * (k == 1 ? y : 1);
+            if(c > left || k == rows) c = left;
+            left -= c;
         }
     }
+    if(fabs(left) < 1e-11 * pv) left = 0;
     *charge = c; *rdv = left;
     return isfinite(c) && isfinite(left);
 }
@@ -290,17 +293,17 @@ static int depreciation(int item)
     double c, r, j = V(J), n = V(n);
     if(!whole(n) || !whole(j) || !whole(V(Y1))) return FE_INTEGER;
     if(n < 1 || n > 255 || V(Y1) < 1 || V(Y1) > 12) return FE_DOMAIN;
+    if(j < 1 || j > fin_dep_rows() || V(PV) < 0 || V(FV) < 0 || ((item == 1 || item == 3) && V(I) < 0)) return FE_DOMAIN;
+    if(V(PV) < V(FV)) return FE_ORDER;
     if(item == 4) {
-        if(!(V(PV) > 0) || V(FV) < 0) return FE_SETTING;
+        if(!V(PV)) return FE_MATHS;
         V(I) = (1 - pow(V(FV) / V(PV), 1 / n)) * 100;
         return FE_OK;
     }
-    if(j < 1 || j > fin_dep_rows()) return FE_DOMAIN;
     if(item == 0) {
         fin_dep(0, 1, &V(SL1), &r);
-        fin_dep(0, 2, &V(SLJ), &r);
-        V(SLJ) = (V(PV) - V(FV)) / n;
-        V(SLK) = V(Y1) == 12 ? 0 : V(SLJ) * (12 - V(Y1)) / 12;
+        fin_dep(0, (int)j, &V(SLJ), &r);
+        V(SLK) = V(Y1) == 12 ? 0 : (V(PV) - V(FV)) / n * (12 - V(Y1)) / 12;
         return FE_OK;
     }
     if(!fin_dep(item, (int)j, &c, &r)) return FE_MATHS;

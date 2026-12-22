@@ -320,6 +320,7 @@ void conic_edit_draw(int x, int y)
 }
 /* A coefficient typed in its row (Dyna Graph's too): first the key that started it, or -1 to edit the value
    there; draw draws the tab; true: EXE stored *val */
+bool conic_dead;
 bool conic_edit(double *val, int first, void (*behind_typing)(void))
 {
     bool ok = false;
@@ -362,6 +363,7 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
         if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         if(k == K_UP || k == K_DOWN) continue;
+        if(conic_dead && (field_popup_key(k) || k == K_FORMAT || k == K_SETTINGS || k == K_TOOLS)) { keypad_mod_clear(); continue; }
         field_type(&c, k, behind_typing);
     }
     m2_free(e);

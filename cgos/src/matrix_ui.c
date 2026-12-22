@@ -273,7 +273,7 @@ typedef struct {
     int n, sel;
     value_t *v;
     bool underline;                 /* the row operations' values have a line */
-    bool solid;                     /* V110FIN: every badge solid (behind the Date dialog's entry) */
+    bool solid;                     /* V110FIN: Confirm's badge stays solid (behind the Date dialog's entry) */
     void (*behind)(void);
 } form_t;
 static form_t const *formed;
@@ -297,7 +297,7 @@ static void form_draw(void)
         bool s = i == f->sel;
         popup_row(y, s && i < f->n, i < f->n && !s && (i + 1 != f->sel || f->sel == f->n), false);
         if(i == 0 && !s) popup_row(y - 25, false, true, false);
-        if(f->sel < f->n && !f->solid) grey_badge(y, i, s && i < f->n);
+        if(f->sel < f->n && !(f->solid && i == f->n)) grey_badge(y, i, s && i < f->n);
         else popup_badge(40, y - 2, i, false);
         if(i == f->n) { button(y, s); break; }
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
@@ -432,7 +432,7 @@ static bool date_part(form_t *f, int i, int *v, int first)
     else { snprintf(t, sizeof t, "%d", *v); m2_insert_string(&c, t); c = (cursor_t){ e, e->n }; }
     snprintf(t, sizeof t, "%s:", f->labels[i]);
     bool ok = false, once = true;
-    f->solid = true;
+    f->solid = m2_no_box = true;            /* (measured: an empty line has no box) */
     while(1) {
         if(once || OS_SLOW) { formed = f; form_fresh = true; form_draw(); popup_dim(); form_fresh = true; }
         once = false;
@@ -458,7 +458,7 @@ static bool date_part(form_t *f, int i, int *v, int first)
         else if((digit && e->n < max) || k == K_LEFT || k == K_RIGHT || k == K_DEL) keypad_type(&c, k);
     }
     m2_free(e);
-    f->solid = false;
+    f->solid = m2_no_box = false;
     if(ok) f->sel = i + 1;
     return ok;
 }

@@ -97,6 +97,7 @@ static void tabs3(char const *a, char const *b)
 {
     int y = at_bottom(193);
     conic_tabs(3);
+    box(0, y - 1, FR_W - 1, y - 1, OS_WHITE);
     box(30, y + 2, 170, y + 19, OS_BLACK);
     box(212, y + 2, 340, y + 19, OS_WHITE);
     put(108 - os_text_width(OSF_MENU, a) / 2, y + 2, OSF_MENU, OS_WHITE, a);
@@ -134,6 +135,7 @@ static void mark(int x, int m)
     box(x + 1, 2, x + 32, 19, OS_WHITE);
     box(x, 3, x + 33, 18, OS_WHITE);
     box(x + 1, 3, x + 32, 18, OS_BLACK);
+    if(m == MK_BGN) box(x + 10, 17, x + 14, 17, OS_WHITE);
     for(int r = 0; r < 12; r++) for(int i = 0; i < 32; i++) if(mark_bits[m][r] >> (31 - i) & 1) px(x + 1 + i, 5 + r, OS_WHITE);
 }
 static void status(void)
@@ -207,6 +209,55 @@ static void date_text(fdate_t d, char *t, int size)
     snprintf(t, size, "%02dM%02dD%dY(%s)", d.m, d.d, d.y, wd[fin_day(d) % 7]);
 }
 
+/* An amount as text (measured, whatever Display is). Plain from 0.01 up to six characters before the
+   point: ten characters, the rest cut off; else 1.2345x10^06, six characters and the power. small
+   (tables, Trace): rounded to ten digits, then six characters with the power among them, 1.23E6. */
+static bool amount(double v, bool small, char *t)
+{
+    int sig = small ? 10 : 14, e = 0;
+    if(!v) { strcpy(t, "0"); return false; }
+    ev_num_text(v, sig, (char)0x87, t, 40);
+    char *dot = strchr(t, '.');
+    if(small && !strchr(t, 'E')) v = strtod(t[0] == (char)0x87 ? t + 1 : t, NULL) * (v < 0 ? -1 : 1);
+    double a = fabs(v) * (1 + 1e-14);
+    bool pow_ = a < 0.01 || a >= (v < 0 ? 1e5 : 1e6);
+    int most = small ? 6 : 10;
+    char x[12] = "";
+    if(pow_) {
+        e = (int)floor(log10(a));
+        ev_num_text(v / pow(10, e), sig, (char)0x87, t, 40);
+        if(small) snprintf(x, sizeof x, "\x0f%s%d", e < 0 ? "\x87" : "", abs(e));
+        else {
+            int d = abs(e);
+            char const b[] = { (char)0xe6, (char)0xfc, (char)0xe6, (char)(e < 0 ? 0xfe : 0xfd), (char)0xe5, (char)(0xc0 + d / 10), (char)0xe5, (char)(0xc0 + d % 10), 0 };
+            strcpy(x, b);
+        }
+        most = small ? 6 - (int)strlen(x) : 6;
+        dot = strchr(t, '.');
+    }
+    if(dot) {
+        int n = (int)strlen(t);
+        if(n > most) n = most > dot - t ? most : (int)(dot - t);
+        while(n > dot - t && t[n - 1] == '0') n--;
+        if(t[n - 1] == '.') n--;
+        t[n] = 0;
+    }
+    strcat(t, x);
+    return pow_;
+}
+static void amount_draw(double v, int x, int y, uint16_t c, bool right)
+{
+    char t[48];
+    if(!amount(v, false, t)) { put(right ? x - 18 * (int)strlen(t) : x, y, OSF_MATH, c, t); return; }
+    expr_t *e = m2_new(NULL, 0, false);
+    cursor_t cur = { e, 0 };
+    m2_insert_string(&cur, t);
+    int w = 0, up, down;
+    if(right) m2_measure(e, &w, &up, &down);
+    m2_draw_color(e, x - w, y, c);
+    m2_free(e);
+}
+
 /* < and > round a row: three pixels wide, 18 rows */
 static void arrow(int x, int y, bool right, uint16_t c)
 {
@@ -232,7 +283,7 @@ static void value(frow_t const *r, int x, int y, uint16_t fg, bool on)
     if(r->kind == R_LIST) { snprintf(t, sizeof t, "List%d", cash_list + 1); put(x, y, OSF_MATH, fg, t); return; }
     bool days0 = r->kind == R_DRES && !fin_d[r->v].y;
     if(days0) { put(x, y, OSF_MATH, fg, "0"); return; }
-    if(r->kind != R_DATE && r->kind != R_DRES) { conic_value_draw(fin_v[r->v], x, y, fg); return; }
+    if(r->kind != R_DATE && r->kind != R_DRES) { amount_draw(fin_v[r->v], x, y, fg, false); return; }
     date_text(fin_d[r->v], t, sizeof t);
     int most = (on ? at_right(366) - x : FR_W - x) / 18;          /* (measured: no part of a character) */
     if((int)strlen(t) > most) t[most] = 0;
@@ -284,7 +335,9 @@ static void edit_row(int first)
     double *v = &fin_v[modes[mode].row[srow].v];
     typing = srow;
     conic_go_home = false;
+    conic_dead = !os_extras;
     bool ok = conic_edit(v, first, draw_setup);
+    conic_dead = false;
     typing = -1;
     if(conic_go_home) go_home = true;
     if(ok && srow < modes[mode].nrow - 1) srow++;
@@ -312,8 +365,8 @@ static void take_settings(void)
 static bool said(int e, void (*behind)(void))
 {
     static char const *const t[] = { "", "Invalid Setting", "Out of Domain", "Input value must be integer", "No Data", "Math ERROR",
-        "Iteration Limit" };
-    if(e) popup_message(t[e], NULL, behind);
+        "Iteration Limit", "Wrong argument size" };
+    if(e) popup_message(t[e], e == FE_ORDER ? "relationship." : NULL, behind);
     return !e;
 }
 static bool solve(void)
@@ -323,6 +376,7 @@ static bool solve(void)
 }
 
 static bool scale(void);
+static int trow, tcol, ttop;            /* the Table tab's lit cell, the first year in view */
 static void mode_to(int m) { mode = m; stop_ = 0; }
 
 static int pick_mode(char const *title)
@@ -404,15 +458,22 @@ static void setup_tab(void)
         fmode_t const *m = &modes[mode];
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         int kind = srow >= 0 ? m->row[srow].kind : -1;
-        if(kind == R_NUM && (field_popup_key(k) || eq_types_something(k))) { edit_row(k); continue; }
+        /* (measured: CATALOG and VARIABLE are dead in this app; CG100+ opens them) */
+        if(kind == R_NUM && ((field_popup_key(k) && os_extras) || eq_types_something(k))) { edit_row(k); continue; }
         keypad_mod_clear();
         bool ok = k == K_OK || k == K_EXE;
         if(k == K_HOME) go_home = true;
         else if(k == K_UP) srow = srow == -2 ? last : srow - 1;
         else if(k == K_DOWN) srow = srow == last ? -2 : srow + 1;
+        else if(k == K_PGUP) srow = srow >= 0 ? -1 : -2;
+        else if(k == K_PGDOWN) {        /* the page's last row, then five more */
+            int end = stop_ + ROWS - 1;
+            srow = srow < 0 ? srow + 1 : srow < end ? end : srow + ROWS;
+            if(srow > last) srow = last;
+        }
         else if(k == K_BACK || k == K_PREVTAB) tab = 0;
         else if(k == K_NEXTTAB) {
-            if(has_graph(mode) && !(mode == FM_DEPR && item[mode] == 4) && solve() && scale()) tab = mode == FM_DEPR ? 2 : 3;
+            if(has_graph(mode) && !(mode == FM_DEPR && item[mode] == 4) && solve() && scale()) { tab = mode == FM_DEPR ? 2 : 3; trow = tcol = ttop = 0; }
         }
         else if(k == K_TOOLS) tools();
         else if(k == K_SETTINGS) {
@@ -431,11 +492,13 @@ static void setup_tab(void)
             else if(k == K_RIGHT) *i = (uint8_t)((*i + 1) % m->nitem);
             else if(ok && solve()) srow = m->item[*i].row;
         }
-        else if(kind == R_NUM && ok) edit_row(-1);
+        else if(kind == R_NUM && (ok || k == K_RIGHT)) edit_row(-1);
         else if(kind == R_DATE && (ok || k == K_RIGHT)) edit_date();
         else if(kind == R_LIST && (ok || k == K_RIGHT)) {
             int l = cash_list;
+            m2_no_box = true;
             if(stat_list_no(&l, "Select List No.", draw_setup)) { cash_list = (uint8_t)l; srow++; }
+            m2_no_box = false;
         }
     }
 }
@@ -495,7 +558,6 @@ static void memo(void)
 
 //--- the Depreciation table -----------------------------------------------------------------
 
-static int trow, tcol, ttop;
 static int dep_kind(void) { return item[FM_DEPR]; }
 static void draw_table(void)
 {
@@ -506,13 +568,15 @@ static void draw_table(void)
     os_clear();
     status();
     header(false);
-    char big[40] = "", t[40];
+    char t[48];
+    double big = 0;
+    bool err = false;
     uint16_t const col[3] = { OS_BLACK, RED, BLUE };
     for(int c = 0; c < 3; c++) {
         char const *s = c == 0 ? "j" : c == 1 ? h[k] : "RDV";
         int x0 = 48 + 84 * c;
-        put(x0 + (c ? 34 : 35) - os_text_width(OSF_MENU, s) / 2, 48, OSF_MENU, col[c], s);
-        box(x0, 66, x0 + 71, 66, BLUE);
+        put(x0 + 36 - os_text_width(OSF_MENU, s) / 2, 48, OSF_MENU, col[c], s);
+        box(x0, 66, x0 + 69, 66, BLUE);
     }
     int shown = n - ttop < 4 ? n - ttop : 4;
     for(int r = 0; r < shown; r++) {
@@ -521,25 +585,25 @@ static void draw_table(void)
         for(int c = 0; c < 3; c++) {
             int x0 = 48 + 84 * c, y = 78 + 24 * r;
             bool on = ttop + r == trow && c == tcol;
-            if(ok || !c) gt_cell_text(v[c], t, sizeof t); else strcpy(t, "ERROR");
+            if(ok || !c) amount(v[c], true, t); else strcpy(t, "ERROR");
             if(on) {
                 box(x0, y - 3, x0 + 71, y + 17, col[c]);
-                if(ok || !c) ev_num_text(v[c], 10, (char)0x87, big, sizeof big); else strcpy(big, t);
+                big = v[c]; err = !ok && c;
             }
             put(x0 + 72 - os_text_width(OSF_MENU, t), y, OSF_MENU, on ? OS_WHITE : col[c], t);
         }
     }
-    int last = 78 + 24 * (shown - 1) + 12;
+    int last = 78 + 24 * (shown - 1) + (ttop + 4 < n ? 11 : 12);
     box(36, 78, 36, last, BLUE);
     box(297, 78, 297, last, BLUE);
     if(!ttop) { box(36, 78, 42, 78, BLUE); box(291, 78, 297, 78, BLUE); }
     if(ttop + 4 >= n) { box(36, last, 42, last, BLUE); box(291, last, 297, last, BLUE); }
-    put(at_right(381) - 18 * cells(big), at_bottom(168), OSF_MATH, OS_BLACK, big);
+    if(err) put(at_right(378) - 18 * 5, at_bottom(168), OSF_MATH, OS_BLACK, "ERROR");
+    else amount_draw(big, at_right(378), at_bottom(168), OS_BLACK, true);
     conic_tabs2(2, "Table", "Graph");
 }
 static void table_tab(void)
 {
-    trow = tcol = ttop = 0;
     while(!go_home && tab == 2) {
         take_settings();
         draw_table();
@@ -567,11 +631,8 @@ static uint16_t ink;
 
 static int gx(double u) { return (int)floor(PL + (PR - PL) * u + 0.5); }
 static double gmax;                     /* the largest amount: up to the plot's edge */
-static int gy(double v)
-{
-    double h = (PB - PT) / 2.0, a = gmax ? h * v / gmax : 0;
-    return (int)floor((PT + PB) / 2.0 - a + 0.5);
-}
+static int from(int y0, double h) { return y0 - (h < 0 ? -1 : 1) * (int)floor(fabs(h) + 0.5); }     /* h rows above row y0 */
+static int gy(double v) { return from((PT + PB) / 2, gmax ? (PB - PT) / 2.0 * v / gmax : 0); }
 static void clip_box(int x0, int y0, int x1, int y1, uint16_t c)
 {
     if(x0 < PL) x0 = PL;
@@ -590,9 +651,13 @@ static void square(int x, int y)
 }
 
 /* point i of Trace: where, and its lines (the letter, the amount): 1 or 3; the count of points */
+static int ticks(void) { double n = floor(fin_v[FV_n]); return n < 1 ? 1 : n > 5000 ? 5000 : (int)n; }
+static double tick(int k) { int m = ticks(); return m == 1 ? 1 : (fin_v[FV_n] - (m - 1 - k + fin_begin)) / fin_v[FV_n]; }
 typedef struct { int x, y, n; char const *l[3]; double v[3]; } fpoint_t;
 static fbond_t gb;
 static double dep_max(void) { return fabs(fin_v[FV_PV]) > 0 ? fin_v[FV_PV] : 1; }
+/* (fitted to twenty graphs of the OS to within a tenth of a row) */
+static int dep_y(double v) { return (int)floor(PB - (0.3697 + v / dep_max()) * (PB - PT) / 1.37 + 0.5); }
 static int points(int i, fpoint_t *p)
 {
     double n = fin_v[FV_n];
@@ -607,11 +672,11 @@ static int points(int i, fpoint_t *p)
         if(i == 2) ONE("FV", fv, gx(1), gy(fv));
     }
     if(mode == FM_CMPD) {
-        int m = (int)floor(n);
-        count = m > 0 ? m + 2 : 2;
+        /* (measured: whole payments back from the end; Trace has the first one only) */
+        count = 3;
         if(i == 0) ONE("PV", fin_v[FV_PV], gx(0), gy(fin_v[FV_PV]));
-        else if(i == count - 1) ONE("FV", fin_v[FV_FV], gx(1), gy(fin_v[FV_FV]));
-        else ONE("PMT", fin_v[FV_PMT], gx((i - fin_begin) / n), gy(fin_v[FV_PMT]));
+        if(i == 1) ONE("PMT", fin_v[FV_PMT], gx(tick(0)), gy(fin_v[FV_PMT]));
+        if(i == 2) ONE("FV", fin_v[FV_FV], gx(1), gy(fin_v[FV_FV]));
     }
     if(mode == FM_CASH) {
         count = fin_ncf;
@@ -629,16 +694,16 @@ static int points(int i, fpoint_t *p)
         double c, r;
         count = fin_dep_rows();
         fin_dep(dep_kind(), i + 1, &c, &r);
-        double s = (PB - PT) / 1.37 / dep_max();
-        q = (fpoint_t){ gx((i + 1) / (1.1 * count)), (int)floor(PB - (0.37 * dep_max() + r) * s + 0.5), 3, { "n", "RD", h[dep_kind()] }, { i + 1, r, c } };
+        q = (fpoint_t){ gx((i + 1) / (1.1 * count)), dep_y(c), 3, { "n", "RD", h[dep_kind()] }, { i + 1, r, c } };
     }
     if(mode == FM_BOND) {
-        double rdv = fin_v[FV_RDV], prc = fabs(fin_v[FV_PRC]), s = (PB - PT) / (1.1 * rdv + 1.285 * prc), top = PT + 1.1 * rdv * s;
+        double rdv = fin_v[FV_RDV], prc = fabs(fin_v[FV_PRC]), s = (PB - PT) / (1.1 * rdv + 1.286 * prc), top = PT + 1.1 * rdv * s;
         double w = 375.0 / 378;
+        #define AT(h) (int)floor(top - (h) * s + 0.5)
         count = 3;
-        if(i == 0) ONE("PRC", fin_v[FV_PRC], gx(gb.a ? w / 2 / gb.n : 0), (int)floor(top + prc * s + 0.5));
-        else if(i == 1) ONE("CPN", fin_v[FV_CPN], gx(w / gb.n), (int)floor(top - rdv * s / (gb.n + 2) + 0.5));
-        else ONE("RDV", rdv, gx(w), (int)floor(top - rdv * s + 0.5));
+        if(i == 0) ONE("PRC", fin_v[FV_PRC], gx(gb.a ? w / 2 / gb.n : 0), AT(-prc));
+        else if(i == 1) ONE("CPN", fin_v[FV_CPN], gx(w * 1 / gb.n), AT(rdv / (gb.n + 2)));
+        else ONE("RDV", rdv, gx(w), AT(rdv));
     }
     if(p) *p = q;
     return count;
@@ -652,7 +717,6 @@ static bool scale(void)
     fpoint_t p;
     int n = points(0, NULL);
     for(int i = 0; i < n; i++) {
-        if(mode == FM_CMPD && i > 1 && i < n - 1) i = n - 1;       /* (every PMT is the same) */
         points(i, &p);
         double v = fabs(p.v[0]);
         if(v > gmax) gmax = v;
@@ -664,15 +728,19 @@ static bool scale(void)
 
 static void plot(void)
 {
-    int n = points(0, NULL), mid = (PT + PB) / 2, xp = -100;
+    int n = points(0, NULL), mid = (PT + PB) / 2;
     fpoint_t p;
     if(mode <= FM_CASH) {
         axis(mid);
         for(int i = 0; i < n; i++) {
             points(i, &p);
-            if(p.x == xp && mode == FM_CMPD && i < n - 1) continue;
-            xp = p.x;
-            if(p.v[0]) vline(p.x, mid, p.y, ink);
+            if(!p.v[0]) continue;
+            vline(p.x, mid, p.y, ink);
+            for(int k = 1, x = p.x; mode == FM_CMPD && i == 1 && k < ticks(); k++) {
+                int x1 = gx(tick(k));
+                if(x1 != x) vline(x1, mid, p.y, ink);
+                x = x1;
+            }
         }
     }
     else if(mode == FM_AMT) {
@@ -682,34 +750,34 @@ static void plot(void)
         for(int i = 0; i < n; i++) { points(i, &p); clip_box(p.x, p.y, p.x, p.y, ink); }
     }
     else if(mode == FM_DEPR) {
-        int y0 = (int)floor(PB - 0.37 * (PB - PT) / 1.37 + 0.5);
+        int y0 = dep_y(0);
         clip_box(PL, PT, PL + 1, PB, OS_BLACK);
         axis(y0);
         for(int i = 0; i < n; i++) {
             points(i, &p);
-            if(p.v[1]) vline(p.x, y0, p.y, ink);
-            square(p.x, (int)floor(y0 - p.v[2] * (PB - PT) / 1.37 / dep_max() + 0.5));
+            if(i < n - 1) vline(p.x, y0, dep_y(p.v[1]), ink);      /* (measured: also at 0) */
+            square(p.x, p.y);
         }
     }
     else {
-        double rdv = fin_v[FV_RDV], s = (PB - PT) / (1.1 * rdv + 1.285 * fabs(fin_v[FV_PRC]));
+        double rdv = fin_v[FV_RDV], s = (PB - PT) / (1.1 * rdv + 1.286 * fabs(fin_v[FV_PRC]));
         int y0 = (int)floor(PT + 1.1 * rdv * s + 0.5);
         axis(y0);
         points(1, &p);
         int yc = p.y;
+        points(0, &p); vline(p.x, y0, p.y, ink);
         for(int k = 1; k <= gb.n; k++) {
-            int x = gx(375.0 / 378 * k / gb.n);
+            int x = PL + (int)floor((PR - PL - 3.0) * k / gb.n + 0.5);
             if(k < gb.n) { vline(x, y0, yc, ink); square(x, yc); }
         }
-        points(0, &p); vline(p.x, y0, p.y, ink);
         points(2, &p); vline(p.x, y0, p.y, ink); square(p.x, yc);
     }
 }
 
 static void readout(int eq, int y, char const *l, double v)
 {
-    char t[40], n[24];
-    gt_cell_text(v, n, sizeof n);
+    char t[56], n[48];
+    amount(v, true, n);
     snprintf(t, sizeof t, "%s=%s", l, n);
     int w = os_text_width(OSF_MENU, l);
     gt_readout(eq - w, y, OS_BLACK, t);
@@ -730,8 +798,17 @@ static void draw_graph(void)
         points(trace, &p);
         int y = at_bottom(198);
         if(p.n == 1) readout(48, y, p.l[0], p.v[0]);
-        else { readout(48, y - 20, p.l[0], p.v[0]); readout(48, y, p.l[1], p.v[1]); readout(238, y, p.l[2], p.v[2]); }
+        else {
+            bool d = mode == FM_DEPR;
+            readout(48, d ? y : y - 21, p.l[0], p.v[0]);
+            readout(d ? 240 : 48, d ? y - 21 : y, p.l[1], p.v[1]);
+            readout(240, y, p.l[2], p.v[2]);
+        }
         gt_pointer(p.x, p.y, 0xf81f);
+        box(0, 23, PL - 1, FR_H - 1, OS_WHITE);         /* (measured: no pointer outside the plot) */
+        if(PR + 1 < FR_W) box(PR + 1, 23, FR_W - 1, FR_H - 1, OS_WHITE);
+        box(0, 23, FR_W - 1, PT - 1, OS_WHITE);
+        box(0, PB + 1, FR_W - 1, FR_H - 1, OS_WHITE);
     }
     else if(full) gt_full_marks();
     else tabs3(mode == FM_DEPR ? "Table" : "Setup", "Graph");
