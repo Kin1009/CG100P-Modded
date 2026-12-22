@@ -58,6 +58,7 @@ static area_t *area(void)
 }
 /* text in the program itself: never something typed or read */
 static bool is_fixed(char const *s) { return (uintptr_t)s - 0x00300000u < 0x00800000u; }
+bool elog_ram(void) { return area() != NULL; }
 #define LOG_LINE cu_log
 static int log_tail(char *out, int size, int lines) { return cu_log_tail(out, size, lines); }
 #else

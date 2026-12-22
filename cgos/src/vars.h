@@ -184,6 +184,7 @@ bool vr_bytes(vread_t *r, void *out, uint32_t n);
 void vars_app_hook(void (*pack)(void));
 void vars_app_leave(void);
 bool vars_idle_begin(bool force);       /* V200SNAP: a piece at a time (vars.c) */
+extern bool vars_off;                   /* an app is packed for an off: with what is half typed (calc.c) */
 bool vars_idle_step(void);
 bool vars_idle_busy(void);              /* one is half done */
 /* INP1: the app that was open when SHIFT+AC turned CG100+ off (-1: none), kept

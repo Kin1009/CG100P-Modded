@@ -955,11 +955,14 @@ void vars_app_leave(void)
 /* V200SNAP: what the pause save has to write: true while there is a piece (vars_idle_step). A save a key cut short
    is finished first, as it was begun: it is a whole state too, and a student who types on after every pause still
    gets one written. force: for the off, what there is now, the app to open again with it */
+bool vars_off;
 bool vars_idle_begin(bool force)
 {
     if(!loaded) return false;
     if(!force && save_busy(&vfile)) return true;
+    vars_off = force;
     if(app_pack) app_pack();
+    vars_off = false;
     return begin(false, !force);
 }
 bool vars_idle_step(void) { return step(); }

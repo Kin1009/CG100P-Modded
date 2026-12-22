@@ -657,7 +657,11 @@ static void still_rows_to(uint16_t *out, int from, int to)
 void boot_still(void)
 {
     still_begin();
+#ifdef BOOT_HOOK
+    still_rows_to(NULL, 0, H);          /* (each row goes to the panel as it is drawn) */
+#else
     still_rows_to(gint_vram, 0, H);
+#endif
 }
 
 /* ==== BOOT3: the power-off (Sayer, 9 Dec: "our power off screen js be the

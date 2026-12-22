@@ -263,6 +263,9 @@ void settings_files_later(void)
     cfg_dirty = files_dirty = true;
 }
 
+/* V200SNAP: only the files, only if they differ: at the start */
+void settings_files_check(void) { files_dirty = true; }
+
 bool settings_unsaved(void)
 {
     return cfg_dirty || files_dirty || hook_due || save_busy(&cfg_file) || oshook_busy();

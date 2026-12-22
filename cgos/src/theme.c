@@ -1960,6 +1960,7 @@ bool theme_make_ready(void)
     return true;
 }
 void theme_show_ready(void) { send_frame(); }
+uint16_t const *theme_ready_frame(void) { return theme_cur ? fbuf : gint_vram; }
 
 /* the frame sent last, again; from an interrupt too (it waits for nothing but a transfer under way) */
 void theme_show_last(void)

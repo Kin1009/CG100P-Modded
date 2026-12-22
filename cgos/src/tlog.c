@@ -113,7 +113,9 @@ int tlog_text(char *out, int size)
                 }
                 else {
                     p = ms(p, "screen", e->v[0]); p = ms(p, "first key", e->v[1]); p = ms(p, "answered", e->v[2]);
-                    p = ms(p, "idle", e->v[3]); p += sprintf(p, ", off for %d min", e->v[4]);
+                    p = ms(p, "idle", e->v[3]);
+                    if(e->a) p += sprintf(p, ", started again (%s)", e->b ? "last screen kept" : "black first");
+                    else p += sprintf(p, ", off for %d min", e->v[4]);
                 }
                 *p++ = '\n';
             }

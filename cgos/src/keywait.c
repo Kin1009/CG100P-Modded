@@ -25,6 +25,7 @@
 #include "tlog.h"
 #include "offfx.h"
 #include "elog.h"
+#include "keepscr.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -84,6 +85,11 @@ void os_hw_dark(void);          /* V103POWER: the backlight dark before the OS's
    "random lag". 5 s is a real stop (reading the paper, writing). Leaving
    CG100+, SHIFT+AC and a load still save at once. */
 #define IDLE_MS 5000
+/* V200SNAP: on a calculator whose storage is slow (a piece of the save took longer than SLOW_MS) the save waits for a
+   longer rest: a key tapped wholly inside a piece is lost, whatever comes after it */
+#define SLOW_MS 60
+#define IDLE_SLOW_MS 15000
+static int idle_ms = IDLE_MS;
 static bool since;              /* keys since the last save check */
 static uint32_t last;           /* when the last key came */
 static uint32_t key_at;         /* BAT1: the idle time counts from here */
@@ -117,8 +123,14 @@ static void undim_count(void)
    log; 0 nothing. The cable's link is closed once for all the pieces */
 static uint8_t save_at;
 static bool save_old, save_held, save_drew;     /* finishing an earlier pause's; the link held; the OS was at the panel */
-static uint32_t save_ms, save_t0;
+static uint32_t save_ms, save_t0, save_next;     /* save_next: cg_ms() before which the next piece does not start */
 static tlog_t save_log;
+static uint8_t slow_pieces;     /* one now and then is the OS clearing a block: three in a row are slow storage */
+static int save_gap(void)
+{
+    int g = (int)(save_next - cg_ms());
+    return g > 0 && g <= 200 ? g : 0;
+}
 
 static int os_calls(void)
 {
@@ -173,7 +185,12 @@ static bool save_piece(void)
         save_log.v[0] = tlog_ms(save_ms);
         save_log.v[2]++;
         if(took > save_log.v[1]) save_log.v[1] = tlog_ms(took);
+        if(took > 200) took = 200;      /* (as long a gap after it for the keys) */
+        if(took > SLOW_MS) { if(slow_pieces < 3) slow_pieces++; }
+        else if(slow_pieces) slow_pieces--;
+        idle_ms = slow_pieces >= 3 ? IDLE_SLOW_MS : IDLE_MS;
     }
+    save_next = cg_ms() + took;
     if(!save_at) {
         if(save_log.v[2]) tlog_add(TL_SAVE, &save_log);
         save_let_go();
@@ -250,9 +267,13 @@ static void show_black(char const *what)
 /* BOOT3: started by the loader at power-on ("Start in CG100+"): the OS's wake
    has just painted its area white (as at ON): black at once, before the
    settings' files, the pictures and the rest of the start (main.c) */
+static void start_watch(bool kept);
 void os_power_on_black(void)
 {
-    if(os_extras && cg_power_on_start()) show_black("cg-start");
+    if(!os_extras || !cg_power_on_start()) return;
+    bool kept = keep_show();    /* V200SNAP: after a long off, the screen as it was: the app is behind it in 0.2 s */
+    if(!kept) show_black("cg-start");
+    start_watch(kept);
 }
 
 /* V200SNAP: the screen is still in gint_vram, and mapped to the theme's colours before the off: one transfer */
@@ -397,7 +418,8 @@ static void power_off(bool autooff)
 #else
     wake_ready = theme_make_ready();
     cg_power_black = black;
-    if(own && on_pressed()) { stay_on(true); batlog_on(); return; }
+    if(wake_ready && os_extras) keep_screen(theme_ready_frame());      /* (a long off starts CG100+ again) */
+    if(own && on_pressed()) { keep_forget(); stay_on(true); batlog_on(); return; }
 #endif
     e.v[2] = tlog_ms((int32_t)(cg_ms() - t0));
     tlog_add(TL_OFF, &e);
@@ -413,6 +435,7 @@ static void power_off(bool autooff)
     batt_after_on();            /* BAT2: the level again once the keys are quiet */
     off_done();
     if(!wake_shown) dupdate();
+    keep_forget();
     memset(&on_log, 0xff, sizeof on_log);
     on_log.a = on_log.b = 0;
     on_log.v[0] = tlog_ms((int32_t)(cg_ms() - on_at));
@@ -443,6 +466,7 @@ static uint32_t step_t0, step_end;      /* the last idle step, and what it was *
 static uint8_t step_by;
 #ifdef M2_HOST
 static void watch_from(uint8_t const rows[12]) { (void)rows; }
+static void start_watch(bool kept) { (void)kept; }
 bool os_off_asked(void) { return false; }
 #else
 static volatile bool tap_shift;
@@ -498,6 +522,24 @@ static void watch(void)
 
 /* a key wait begins: what was tapped while nobody looked (a key still down, the wait finds itself). True: an off, and
    the app had taken the SHIFT before it (it gets a second one, as in os_key_filter) */
+/* V200SNAP: started by the loader at ON: a key pressed while CG100+ starts is a key too, and ON's times are logged */
+static bool starting;           /* until the first key wait of a start at ON */
+static void start_watch(bool kept)
+{
+    starting = true;
+    uint8_t on[12] = { 0 };
+    on[K_ON >> 4] = 1 << (7 - (K_ON & 15));
+    watch_from(on);
+    memset(&on_log, 0xff, sizeof on_log);
+    on_at = 0;
+    on_log.v[0] = tlog_ms((int32_t)cg_ms());
+    on_log.a = 1;
+    on_log.b = kept;
+    on_wait = 7;
+    key_last_at = cg_ms();
+    cg_tick_hook = watch;
+}
+
 static bool watch_take(void)
 {
     if(!cg_tick_hook) cg_tick_hook = watch;
@@ -515,6 +557,11 @@ static bool watch_take(void)
     bool old = (int)(cg_ms() - tap_at) > TAP_MS;
     if(tap_shift && !old && !key_in(now, K_SHIFT) && handed < 0) handed = K_SHIFT;
     if(tap_key >= 0 && !old && !key_in(now, tap_key) && boot_key < 0) boot_key = tap_key;
+    if(starting && tap_key >= 0 && !old && key_in(now, tap_key)) {     /* still down: a new press for the scan */
+        now[tap_key >> 4] &= ~(1 << (7 - (tap_key & 15)));
+        keys_known(now);
+    }
+    starting = false;
     tap_shift = false;
     tap_key = -1;
     return false;
@@ -705,7 +752,7 @@ int os_idle_next(void)
     if(!dimmed && dim > 0 && dim < off) left = dim - idle;
     else left = off - idle;
     if(since) {
-        int s = IDLE_MS - (int)(now - last);
+        int s = idle_ms - (int)(now - last);
         if(s < calm) s = calm;
         if(s < left) left = s;
     }
@@ -715,7 +762,11 @@ int os_idle_next(void)
     b = batlog_next();          /* BATLOG1: the log's next entry */
     if(b >= 0 && b < calm) b = calm;
     if(b >= 0 && b < left) left = b;
-    if(save_at && calm < left) left = calm;     /* V200SNAP: the save's next piece */
+    if(save_at) {               /* V200SNAP: the save's next piece */
+        int s = save_gap();
+        if(s < calm) s = calm;
+        if(s < left) left = s;
+    }
 #ifndef M2_HOST
     if(on_note && calm < left) left = calm;
     /* the power-off's picture: before SHIFT AC comes, so after SHIFT at once */
@@ -744,7 +795,7 @@ void os_idle_step(void)
     step_by = TR_BATT;
     if(!calm_left()) {
         on_note_now();
-        if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; save_start(false); }
+        if(since && (int)(cg_ms() - last) >= idle_ms) { since = false; save_start(false); }
         if(batt_next() == 0) batt_step();       /* BAT2: (it may turn the calculator off: dead batteries) */
         batlog_step();          /* BATLOG1: every 5 minutes */
         if(save_at) {
@@ -752,7 +803,7 @@ void os_idle_step(void)
             while(save_piece()) {}
 #else
             step_by = TR_SAVE;
-            save_piece();
+            if(!save_gap()) save_piece();
 #endif
         }
     }

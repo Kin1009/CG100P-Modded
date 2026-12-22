@@ -31,8 +31,8 @@ int main(void)
     lang_start(settings_fresh);     /* V200LANG: System > Language, before the first text */
     busy_quiet = true;        /* V110POLISH: (the start's own files) */
     busy_start();
-    settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */
-    oshook_sync();            /* V1PWR: the OS hook's file agrees with Power-off Effect (oshook.c) */
+    settings_files_check();   /* BOOT1, V1PWR: the loader's start flag and the OS hook's file agree with the settings: looked
+                                 at in the first quiet second (V200SNAP) */
     settings_power_apply();   /* CLK1: Power Mode (Normal: the OS's clock, never touched) */
     assets_unpack();          /* big images, LZ-packed in packed_assets.c */
     rawpack_init();           /* popup panels and System icons (rawpack.c) */

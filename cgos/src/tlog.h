@@ -18,7 +18,8 @@ typedef struct {
         TL_OFF   from AC down to the first changed frame, to dark, to the OS's PowerOff; how long SHIFT and AC waited
         TL_SAVE  all its pieces, the longest, how many, how often it gave way to a key
         TL_ON    from the OS's return to the screen, to the first key down, that key's answer, to nothing left to do;
-                 minutes off. 0xFFFF: did not come */
+                 minutes off; a 1: the OS started again (from the start of CG100+), b 1: with the last screen kept.
+                 0xFFFF: did not come */
     uint8_t a, b;       /* TL_OFF: what ran when SHIFT and AC came (TR_*); TL_SAVE: a 1 before an off */
 } tlog_t;
 
