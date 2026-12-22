@@ -91,7 +91,7 @@ files. git fsck was clean afterwards, and no other branch was touched.
 
 ## 8. Suites and builds
 
-All 151 suites of tests/run.sh at baseline or better, after merging main. In the last full run 150 were; v110mergetest failed one check, which
+All 152 suites of tests/run.sh at baseline or better, after merging main. In the last full run 151 were; v110mergetest failed one check, which
 quoted a line of the old inflate.c. Its text was updated and that suite rerun alone (36 of 36); no product file changed after the run.
 Checks reworded because the code they quote changed: batlogtest (ring now allocated), v110mergetest (10-bit table), v1fintest section 7,
 v110geomtest and v110conictest (3D Graph's settings rows come after theirs). v1hwtest's four HwBig frames were recorded again: they print
