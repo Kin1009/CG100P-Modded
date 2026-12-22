@@ -494,7 +494,7 @@ static bool isotopes(void)
     if(bm >= 0 && nb) return sci_fail("Not enough values", "Only a mass or abundances can be unknown");
     for(int i = 0; i < n; i++) { if(!isnan(a[i])) sa += a[i]; if(!isnan(a[i]) && !isnan(m[i])) sm += a[i] * m[i]; }
     if(pc && sa > 100.01) return sci_fail("Check the table:", "The percentages are over 100");
-    if(bm < 0 && pc && nb == 1 ) { a[ba[0]] = 100 - sa; sci_line("Abundance of %s=100-%s=%s %%", sci_n(m[ba[0]], -7), sci_n(sa, -7), sci_n(a[ba[0]], -7)); sci_ans("Abundance", a[ba[0]], "%", 0); sm += a[ba[0]] * m[ba[0]]; sa = 100; nb = 0; if(!isnan(A)) return true; }
+    if(bm < 0 && pc && nb == 1 ) { a[ba[0]] = 100 - sa; sci_line("Abundance of %s=100-%s=%s %%", sci_n(m[ba[0]], -7), sci_n(sa, -7), sci_n(a[ba[0]], -7)); sci_ans("Abundance", a[ba[0]], "%", -1); sm += a[ba[0]] * m[ba[0]]; sa = 100; nb = 0; if(!isnan(A)) return true; }
     char t[200] = "";
     for(int i = 0; i < n; i++) if(!isnan(a[i]) && !isnan(m[i])) snprintf(t + strlen(t), sizeof t - strlen(t), "%s%s" S_X "%s", t[0] ? "+" : "", sci_n(m[i], -7), sci_n(a[i], -7));
     if(bm >= 0) {
@@ -502,7 +502,7 @@ static bool isotopes(void)
         if(a[bm] <= 0) return sci_fail("Check the table:", "The abundances must be more than 0");
         double x = (A * sa - sm) / a[bm];
         sci_line("Ar=" SFRAC("sum of mass" S_X "abundance", "total abundance"));
-        sci_line("%s=" SFRAC("%s%s%s" S_X "m", "%s"), sci_n(A, -7), t, t[0] ? "+" : "", sci_n(a[bm], -7), sci_n(sa, -7));
+        sci_line("%s=" SFRAC("%s%s%sm", "%s"), sci_n(A, -7), t, t[0] ? "+" : "", sci_n(a[bm], -7), sci_n(sa, -7));
         sci_line("m=" SFRAC("%s" S_X "%s-%s", "%s") "=%s", sci_n(A, -7), sci_n(sa, -7), sci_n(sm, -7), sci_n(a[bm], -7), sci_n(x, -7));
         if(x <= 0) return sci_fail("Check the values:", "The mass would be negative");
         char w[24];
@@ -523,14 +523,14 @@ static bool isotopes(void)
     double rest = 100 - sa, x = (100 * A - sm - rest * m[q]) / (m[p] - m[q]);
     if(m[p] == m[q]) return sci_fail("Check the table:", "Two rows have the same mass");
     sci_line("Let the abundance of %s be x %%: %s is 100-%s-x=%s-x", sci_n(m[p], -7), sci_n(m[q], -7), sci_n(sa, -7), sci_n(rest, -7));
-    sci_line("%s=" SFRAC("%s%s%s" S_X "x+%s" S_X "(%s-x)", "100"), sci_n(A, -7), t, t[0] ? "+" : "", sci_n(m[p], -7), sci_n(m[q], -7), sci_n(rest, -7));
+    sci_line("%s=" SFRAC("%s%s%sx+%s(%s-x)", "100"), sci_n(A, -7), t, t[0] ? "+" : "", sci_n(m[p], -7), sci_n(m[q], -7), sci_n(rest, -7));
     sci_line("x=%s %%, %s-x=%s %%", sci_n(x, -7), sci_n(rest, -7), sci_n(rest - x, -7));
     if(x < -1e-9 || rest - x < -1e-9) return sci_fail("Check the values:", "An abundance would be negative");
     char w[40];
     snprintf(w, sizeof w, "Abundance of %s", sci_n(m[p], -7));
-    sci_ans(w, x, "%", 0);
+    sci_ans(w, x, "%", -1);
     snprintf(w, sizeof w, "Abundance of %s", sci_n(m[q], -7));
-    sci_ans(w, rest - x, "%", 0);
+    sci_ans(w, rest - x, "%", -1);
     return true;
 }
 
@@ -616,7 +616,7 @@ static bool table_sum(int c, double *sum, char (*txt)[200], int *blank, char con
         if(isnan(v)) { if(*blank >= 0) return sci_fail("Not enough values", what); *blank = r; strcpy(vt, "x"); }
         else { sum[s] += n * v; snprintf(vt, sizeof vt, v < 0 ? "(%s)" : "%s", sci_n(v, -7)); }
         if(n == 1) snprintf(t + strlen(t), 200 - strlen(t), "%s%s", t[0] ? "+" : "", vt);
-        else snprintf(t + strlen(t), 200 - strlen(t), "%s%s" S_X "%s", t[0] ? "+" : "", sci_n(n, 0), vt);
+        else snprintf(t + strlen(t), 200 - strlen(t), isnan(v) ? "%s%s%s" : "%s%s" S_X "%s", t[0] ? "+" : "", sci_n(n, 0), vt);
     }
     for(int s = 0; s < 2; s++) if(!txt[s][0]) strcpy(txt[s], "0");
     return rows ? true : sci_fail("Not enough values", "Fill in the table");
@@ -648,8 +648,16 @@ static bool cycle(void)
     if(b >= 0 && isnan(H)) return sci_fail("Not enough values", k == 3 ? "Fill in " S_DELTA "S, or every value" : "Fill in " S_DELTA "H, or every value");
     sci_line("%s", rule[k]);
     static char const *const side[2][2] = { { "Reactants", "Products" }, { "Broken", "Made" } };
-    for(int i = 0; i < 2; i++) { int q = plus ? 1 - i : i; sci_line("%s: %s%s%s", side[k == 2][q], t[q], strpbrk(t[q], "+\xa9") ? "=" : "", !strpbrk(t[q], "+\xa9") ? "" : b >= 0 && (sci_cell(b, 0)[0] == '1') == q ? sci_n(s[q], -7) : sci_n(s[q], -7));
-        if(b >= 0 && (sci_cell(b, 0)[0] == '1') == q && strpbrk(t[q], "+\xa9")) { double n = sci_num(b, 1); sci_line("  (and %s" S_X "x)", sci_n(isnan(n) ? 1 : n, 0)); } }
+    for(int i = 0; i < 2; i++) {
+        int q = plus ? 1 - i : i;
+        char tail[60] = "";
+        if(strpbrk(t[q], "+\xa9")) snprintf(tail, sizeof tail, "=%s", sci_n(s[q], -7));
+        if(b >= 0 && (sci_cell(b, 0)[0] == '1') == q && tail[0]) {
+            double n = sci_num(b, 1);
+            snprintf(tail + strlen(tail), sizeof tail - strlen(tail), n == 1 || isnan(n) ? "+x" : "+%sx", sci_n(n, 0));
+        }
+        sci_line("%s: %s%s", side[k == 2][q], t[q], tail);
+    }
     double d = s[plus] - s[!plus];
     if(b < 0) {
         sci_line("%s=%s-(%s)=%s %s", D, sci_n(s[plus], -7), sci_n(s[!plus], -7), sci_n(d, -7), u);
@@ -661,7 +669,7 @@ static bool cycle(void)
     if(isnan(n)) n = 1;
     int sg = (sci_cell(b, 0)[0] == '1') == plus ? 1 : -1;
     double x = (H - d) * sg / n;
-    sci_line("%s=%s-(%s)%s%s" S_X "x", sci_n(H, -7), sci_n(s[plus], -7), sci_n(s[!plus], -7), sg > 0 ? "+" : "-", sci_n(n, 0));
+    sci_line("%s=%s-(%s)%s%sx", sci_n(H, -7), sci_n(s[plus], -7), sci_n(s[!plus], -7), sg > 0 ? "+" : "-", n == 1 ? "" : sci_n(n, 0));
     sci_line("x=%s %s", sci_n(x, -7), u);
     if(k >= 2 && x <= 0) return sci_fail("Check the values:", "It would be negative");
     sci_ans(k == 2 ? "Bond enthalpy" : k == 3 ? "Entropy S" : k ? S_DELTA "cH" : S_DELTA "fH", x, u, sum_sf(x, 2));
@@ -689,9 +697,9 @@ static sci_field_t const soln_f[] = {
     { 'T', "Lattice enthalpy of", NULL, NULL, 0, .opts = "formation (-)|dissociation (+)" },
     { 'L', "Lattice enthalpy", S_DELTA "latH", SU_KJMOL, 0 },
     { 'C', "Hydration, + ion", S_DELTA "hydH(+)", SU_KJMOL, 0 },
-    { 'a', "+ ions in formula", "+ ions", NULL, RATIO, .def = 1 },
+    { 'a', "+ ions in formula", "n(+)", NULL, RATIO, .def = 1 },
     { 'A', "Hydration, - ion", S_DELTA "hydH(-)", SU_KJMOL, 0 },
-    { 'b', "- ions in formula", "- ions", NULL, RATIO, .def = 1 },
+    { 'b', "- ions in formula", "n(-)", NULL, RATIO, .def = 1 },
 };
 static char const *const soln_e[] = { "T0:S=a*C+b*A-L", "T1:S=L+a*C+b*A", 0 };
 
@@ -720,18 +728,25 @@ static bool gibbs(void)
 }
 
 static sci_grid_t const gt_g = { 9, 4, { "Side", "Number", S_DELTA "fH kJ", "S  J K" S_1 }, "sxnn", .sides = "Reactant|Product" };
-static sci_field_t const gt_f[] = { { 'T', "Temperature", "T", SU_TEMP, SF_POS, .ph = "(empty: only \xe5\x43H, \xe5\x43S)" } };
+static sci_field_t const gt_f[] = { { 'H', "or " S_DELTA "H of reaction", S_DELTA "H", SU_KJMOL, 0, .ph = "(if there is no \xe5\x43""fH)" },
+    { 'T', "Temperature", "T", SU_TEMP, SF_POS, .ph = "(empty: only \xe5\x43H, \xe5\x43S)" } };
 static bool gibbs_table(void)
 {
     double h[2], s[2];
     char t[2][200];
     int b;
+    double H = sci_v('H');
+    bool none = true;
+    for(int r = 0; r < 9; r++) none &= isnan(sci_num(r, 2));
+    if(!none || !sci_has('H')) {
+    if(!none && sci_has('H')) return sci_fail("Fill in only one:", "the " S_DELTA "fH column, or " S_DELTA "H of reaction");
     if(!table_sum(2, h, t, &b, "Fill in every " S_DELTA "fH (0 for an element)")) return false;
     if(b >= 0) return sci_fail("Not enough values", "Fill in every " S_DELTA "fH (0 for an element)");
-    double H = h[1] - h[0];
+    H = h[1] - h[0];
     sci_line(S_DELTA "H=sum " S_DELTA "fH products-sum " S_DELTA "fH reactants");
     sci_line("  =(%s)-(%s)", t[1], t[0]);
     sci_line("  =%s-(%s)=%s kJ mol" S_1, sci_n(h[1], -7), sci_n(h[0], -7), sci_n(H, -7));
+    }
     if(!table_sum(3, s, t, &b, "Fill in every S")) return false;
     if(b >= 0) return sci_fail("Not enough values", "Fill in every S");
     double D = s[1] - s[0];
@@ -744,7 +759,7 @@ static bool gibbs_table(void)
         sci_line(G <= 0 ? S_DELTA "G is not more than 0: feasible at this T" : S_DELTA "G is more than 0: not feasible at this T");
         sci_ans(S_DELTA "G", G, "kJ mol" S_1, sum_sf(G, 2));
     }
-    sci_ans(S_DELTA "H", H, "kJ mol" S_1, sum_sf(H, 2));
+    if(!none) sci_ans(S_DELTA "H", H, "kJ mol" S_1, sum_sf(H, 2));
     sci_ans(S_DELTA "S", D, "J K" S_1 " mol" S_1, sum_sf(D, 3));
     return true;
 }
@@ -1184,7 +1199,7 @@ static bool equilibrium(void)
     char nm[48];
     if(startgiven) for(int i = 0; i < 5; i++) if(nu[i] && !was[i]) {
         snprintf(nm, sizeof nm, amounts ? "%c at equilibrium" : "%c at equil.", L[i]);
-        sci_ans(nm, e[i], u, 0);
+        sci_ans(nm, e[i], u, 3);
     }
     for(int i = 0; i < 5; i++) if(nu[i] && e[i] <= 0) return sci_fail("Check the table:", "Every amount at equilibrium must be more than 0");
     double mf[5] = { 0 }, Kq;
@@ -1462,8 +1477,8 @@ static bool weak(void)
 }
 
 static sci_field_t const buf_f[] = {
-    { 'K', "Ka", "Ka", SU_CONC, SF_POS },
-    { 'k', "pKa", "pKa", NULL, SF_DP2 },
+    { 'K', "Ka", "Ka", SU_CONC, SF_POS | SF_STEP },
+    { 'k', "pKa", "pKa", NULL, SF_DP2 | SF_STEP },
     { 'a', "Conc. of weak acid", "c", SU_CONC, SF_POS },
     { 'v', "Volume of acid", "V", SU_VOL, SF_POS },
     { 'n', "Moles of weak acid", "n(HA)", SU_MOL, SF_POS | SF_STEP },
