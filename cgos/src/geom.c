@@ -4286,6 +4286,7 @@ os_next_t geom_run(void)
         hv_off = false;
         if(!mbox) mdeg = false;
         if(mbox && mfocus) { msg[0] = 0; mbox_key(k); continue; }
+        if(k == K_BACK && os_from_search && !mbox && !tool && !npick && !grasp) break;     /* V110AUDITUI: opened from HOME's search: BACK is the results again */
         if(mbox && k == K_BACK && !tool && !npick) { mbox = mraise = mdeg = false; qlev = 2; continue; }
         canvas_key(k);
     }

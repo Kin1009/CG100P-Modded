@@ -2,7 +2,9 @@
 
 THE BAR: someone sits in an exam room with a maths paper, ZERO maths knowledge, never used a calculator, and only this calculator. What they need for a question must be obvious from what is on screen and the words in the question. If they can't find it, read it, or copy the method from it, it isn't done.
 
-THE GOAL: that student gets an A on a real AQA A-level Maths paper (7357 Papers 1, 2, 3; AS 7356 is the same content) with only this calculator. AQA ONLY for now: don't add, extend or test anything for other boards or Further Maths.
+THE GOAL: that student gets an A on a real AQA A-level Maths paper (7357 Papers 1, 2, 3; AS 7356 is the same content) with only this calculator. AQA comes first and is the default.
+
+Since 21 Dec 2026: Edexcel is a second choice of board; Chemistry, Biology and Physics tools go into Database; Further Maths gets its own passes. None of it may get in the way of an A-level Maths student: grouped apart, and below A-level matches in search. The next release is 2.0.0.
 
 Order of importance when choosing what to fix:
 1. A wrong answer (worse than no answer; if a tool can't do something, it says so plainly).

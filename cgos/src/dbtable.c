@@ -763,6 +763,7 @@ static int search_list(int by)
         int k = key_wait();
         if(k == K_UP) sel = (sel + 117) % 118;
         else if(k == K_DOWN) sel = (sel + 1) % 118;
+        else if(k == K_PGUP || k == K_PGDOWN) sel = list_page(k, sel, top, 5, 118);
         else if(k == K_OK || k == K_EXE || k == K_RIGHT) { picked = sorted[sel]; break; }
         else if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS) break;
         else {
@@ -869,6 +870,7 @@ static void move_main(int k)
 {
     int r, c;
     pos_of(cur, &r, &c);
+    if(k == K_PGUP || k == K_PGDOWN) cur = k == K_PGUP ? 1 : 118;       /* V110AUDITUI: the first, the last (as the OS) */
     if(k == K_RIGHT) {
         if(r <= 7) cur = order_at((order_ix(cur) + 1) % 90);
         else cur = c < 18 ? code_at(r, c + 1) : r == 8 ? 72 : 104;
@@ -893,6 +895,7 @@ static void move_zoom(int k)
     int ix = order_ix(cur);
     if(k == K_RIGHT && ix < 89) cur = order_at(ix + 1);
     if(k == K_LEFT && ix > 0) cur = order_at(ix - 1);
+    if(k == K_PGUP || k == K_PGDOWN) cur = k == K_PGUP ? 1 : 118;
     if(k == K_UP || k == K_DOWN) {
         int d = k == K_DOWN ? 1 : -1;
         for(int rr = r + d; rr >= 1 && rr <= 7; rr += d)
@@ -963,6 +966,7 @@ bool db_table_run(void)
             else if(k == K_LEFT && i > 0) cur--;
             else if(k == K_DOWN && i + 5 <= 14) cur += 5;
             else if(k == K_UP && i >= 5) cur -= 5;
+            else if(k == K_PGUP || k == K_PGDOWN) cur = k == K_PGUP ? b : b + 14;
         }
     }
     free(sorted);

@@ -183,7 +183,7 @@ static void draw_board(void)
 }
 
 static char const *const titles[NPAGES] = {
-    "Welcome to CG100+", "Keys that matter", "Solve a Question", "Also new in 1.0.0",
+    "Welcome to CG100+", "Keys that matter", "Solve a Question", "Also new in 2.0.0",
     "Casio's own screens", "Which exam board?", "Your first choices",
 };
 

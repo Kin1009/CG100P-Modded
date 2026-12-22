@@ -350,6 +350,7 @@ bool cudb_run(void)
         }
         if(k == K_UP && nshown) sel = (sel + nshown - 1) % nshown;
         if(k == K_DOWN && nshown) sel = (sel + 1) % nshown;
+        sel = list_page(k, sel, top, ROWS, nshown);
         if((k == K_OK || k == K_EXE || k == K_RIGHT) && nshown) {
             view(&ent[shown[sel]]);
             if(go_home) break;

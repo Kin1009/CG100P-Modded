@@ -524,6 +524,7 @@ static bool list_run(void)
         if(!nrows) continue;
         if(k == K_UP) sel = (sel + nrows - 1) % nrows;
         if(k == K_DOWN) sel = (sel + 1) % nrows;
+        sel = list_page(k, sel, top, 7, nrows);
         if(k == K_OK || k == K_EXE) describe(rows_of[sel]);
         if(k == K_TOOLS) tools();
         if(cat != 5 && k == K_RIGHT) edit(rows_of[sel], 0);
@@ -560,6 +561,7 @@ bool db_const_run(void)
         if(k == K_BACK) return false;
         if(k == K_UP) cat = (cat + 5) % 6;
         if(k == K_DOWN) cat = (cat + 1) % 6;
+        cat = list_page(k, cat, 0, 6, 6);
         if(k == K_OK || k == K_RIGHT || k == K_EXE) {
             if(list_run()) return true;
             key_wait_release();

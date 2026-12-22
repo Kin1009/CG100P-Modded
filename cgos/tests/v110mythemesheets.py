@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""V110MYTHEME: the contact sheets in shots/v110mytheme/ (REPORT-v110mytheme.md).  python3 tests/v110mythemesheets.py"""
+"""V110MYTHEME: the contact sheets in docs/shots/v110mytheme/ (REPORT-v110mytheme.md).  python3 tests/v110mythemesheets.py"""
 import glob, io, os, shutil, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
-SIM, OUT = HERE + '/../sim/build/sim', HERE + '/../../shots/v110mytheme'
+SIM, OUT = HERE + '/../sim/build/sim', HERE + '/../../docs/shots/v110mytheme'
 K = ['background', 'text', 'primary', 'secondary', 'accent']
 def thm(n, c): return 'name=%s\n' % n + ''.join('%s=#%s\n' % kv for kv in zip(K, c.split()))
 MINE = thm('Ocean', '081828 e0f0ff 103050 0a2038 40c0f0') + thm('Bubblegum', 'fff0f6 3c143c d6336c 7048e8 f06595') + thm('Reactor', '101418 d8ffe0 0b3d2e 053c5a 00ff00')

@@ -230,6 +230,20 @@ static bool page_run(int sheet, char const *title)
         int n = -1;
         if(k == K_DOWN) { n = step(sel, 1); if(n < 0) { n = step(0, 1); top = 0; } }
         if(k == K_UP) { n = step(sel, -1); if(n < 0) for(int i = step(0, 1); i >= 0; i = step(i, 1)) n = i; }
+        if(k == K_PGDOWN && step(sel, 1) >= 0) {        /* V110AUDITUI: the last row on show, then a page on */
+            for(int pass = 0; pass < 2 && n < 0; pass++) {
+                for(int i = step(sel, 1); i >= 0 && row_end(i) <= fits_to(top); i = step(i, 1)) n = i;
+                if(n < 0) top = sel;
+            }
+            if(n < 0) n = step(sel, 1);
+        }
+        if(k == K_PGUP) {
+            n = step(top ? top - 1 : 0, 1);
+            if(n >= sel) {
+                while(top > 0 && fits_to(top - 1) >= row_end(sel)) top--;
+                n = step(top ? top - 1 : 0, 1);
+            }
+        }
         if(k == K_RIGHT || k == K_LEFT) {       /* the next part / this part's start, or the one before */
             int h = sel;
             if(k == K_RIGHT) { while(h < nln && ln[h].kind != '#') h++; }
@@ -656,6 +670,7 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
         if(k == K_BACK) return false;
         if(k == K_UP) at = (at + n - 1) % n;
         if(k == K_DOWN) at = (at + 1) % n;
+        at = list_page(k, at, 0, n, n);
         if((k == K_OK || k == K_RIGHT || k == K_EXE) && open(at)) return true;
     }
 }

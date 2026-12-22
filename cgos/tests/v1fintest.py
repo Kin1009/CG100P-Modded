@@ -250,9 +250,9 @@ for n in SCR:
     im = Image.open(io.BytesIO(out)) if out else None
     check('Full Screen: %s' % n, rc == 0 and im and im.size == (396, 224), im and im.size)
 #--- 7. cold -------------------------------------------------------------------------------------------
-cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read()).group(1).split()
+cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read(), re.S).group(1).split()
 out_ = re.search(r'CGOS_LTO EXCLUDE REGEX "/\((.*?)\)', open('../CMakeLists.txt').read())
-check('cold: none of them link-time optimised (their text would be left as it is, and the add-in over its 2 MiB)',
+check('cold: none of them link-time optimised (their text would be left as it is, and the add-in larger)',
       out_ and sorted(out_.group(1).split('|')) == sorted(f[:-2] for f in cold), out_ and out_.group(1))
 tmp = tempfile.mkdtemp()
 try:
@@ -286,7 +286,8 @@ N void __cyg_profile_func_exit(void *f, void *c) {}
         err = subprocess.run([tmp + '/sim'], capture_output=True, env=dict(e, SIM_STORE=st)).stderr.decode('latin1')
         starts += 'COLD now' in err
         early |= set(re.findall(r'COLD (\S+) [0-9a-f]+', err.split('COLD now')[0]))
-    check('cold: nothing in them runs before HOME is on the screen', starts == 15 and early <= {'os_clear', 'os_status', 'os_strip', 'os_strip_rows', 'os_tabs', 'columns', '?', 'assets_unpack_img'}, (starts, sorted(early)))
+    # (hs_files_forget: homesearch.c, V110AUDITUI: only frees a list, no text of its own)
+    check('cold: nothing in them runs before HOME is on the screen', starts == 15 and early <= {'hs_files_forget', 'os_clear', 'os_status', 'os_strip', 'os_strip_rows', 'os_tabs', 'columns', '?', 'assets_unpack_img'}, (starts, sorted(early)))
     err = subprocess.run([tmp + '/sim', '1', 'CATALOG'], capture_output=True, env=e).stderr.decode('latin1')
     check('cold: ... and the build does report (assets_unpack_rest seen)', 'COLD now' in err)
 finally:

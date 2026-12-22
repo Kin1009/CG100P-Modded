@@ -253,7 +253,15 @@ def run(keys, vanilla=False, maths=False):
     return out
 
 rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x == 44 and y >= 72]   # the search list
-said = lambda d: [t for x, y, t in d]
+def said(d):
+    """the texts; a message's line too long for its panel goes on in the next (V110AUDITUI): put together again
+    where that makes a line this suite knows"""
+    known = {v for v in globals().values() if isinstance(v, str)} | {l for _, want in globals().get('POP', []) for l in want}
+    out = []
+    for x, y, t in d:
+        if out and out[-1] not in known and out[-1] + ' ' + t in known: out[-1] += ' ' + t
+        else: out.append(t)
+    return out
 def unwrap(d):
     """imp1: the rows of a popup top to bottom (a row's pieces joined), a row drawn at x 20 (the indent a long line wraps
     to) joined back onto the row above: a line's words whatever font measures the wrap (Criftal's stand-in font fits lines

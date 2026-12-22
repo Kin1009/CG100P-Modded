@@ -3,7 +3,7 @@
 # the start of the loader's free RAM (and gives the old 512 KiB back as a heap area). HwBigF is the same
 # with 3.6 MiB of constant data, too big for RAM: the loader runs it from flash (4 KiB pages mapped on
 # demand), so the move is tried there too. cgos/tests/v1hwtest.py runs both in cgemu under two loaders.
-# Build: CG_TOOLCHAIN=~/dev/cg100/toolchain-v1hw ./build.sh hwbig
+# Build: ./build.sh hwbig
 cmake_minimum_required(VERSION 3.15)
 project(HwBig VERSION 1.0 LANGUAGES C ASM)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../lib/cg100.cmake)

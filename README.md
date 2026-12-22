@@ -6,100 +6,108 @@
 
 <img src="docs/img/home.png" width="600" alt="HOME screen">
 
-[Install with Casio Unlocked](https://casio-unlocked.pages.dev) · [Notice](NOTICE.md) · [Developing](docs/DEVELOPING.md) · [Plan](docs/PLAN.md) · [Contributing](AGENTS.md)
+[Install](https://casio-unlocked.pages.dev) · [Build](#build) · [Developing](docs/DEVELOPING.md) · [Contributing](AGENTS.md) · [Discord](https://discord.gg/RHapgDBtj7)
 
 </div>
 
-CG100+ redraws CASIO's OS 02.20 pixel for pixel, so the apps, menus and keys work the way they already do.
-On top of that it adds exact answers, step-by-step Working, and A-level setups in the apps you already use.
-Turn the + off in SETTINGS and it behaves like the stock calculator.
+CG100+ redraws CASIO's OS 02.20 for the fx-CG100 / Graph Math+, so the apps, menus and keys work the way they already do.
+On top of that it adds exact answers, written Working and A-level tools, inside the apps you already use. Turn the + off
+in Settings and it behaves like the stock calculator. For revision and homework.
 
-For revision and homework.
+**`main` is 2.0.0, in progress.** The released version is the one [Casio Unlocked](https://casio-unlocked.pages.dev) installs.
 
-**`main` is 2.0.0 in progress.** For the released version, use [Casio Unlocked](https://casio-unlocked.pages.dev).
-The full development history is here from the first commit, with private emails and local paths cleaned out and one
-report on CASIO's Exam Mode internals left out.
+## Install
+
+You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
+
+1. Get [Casio Unlocked](https://casio-unlocked.pages.dev). It jailbreaks the calculator and puts CG100+ on it.
+2. On the calculator: HOME, TOOLS, CG100+, EXE.
+3. To update later, plug the calculator in and use the same app.
 
 ## Screens
 
 <table>
 <tr>
 <td width="50%"><img src="docs/img/integrate.png" alt="Integration"><br>Integrals with an exact answer.</td>
-<td width="50%"><img src="docs/img/binomial.png" alt="Binomial expansion"><br>Binomial expansion with its range of validity.</td>
-</tr>
-<tr>
-<td><img src="docs/img/trig-working.png" alt="Trig solve working"><br>Trig equations, every root in the interval, with Working.</td>
-<td><img src="docs/img/graph.png" alt="Graph maximum"><br>Graph solve gives exact coordinates.</td>
+<td width="50%"><img src="docs/img/trig-working.png" alt="Trig solve working"><br>Trig equations: every root in the interval, with Working.</td>
 </tr>
 <tr>
 <td><img src="docs/img/ztest.png" alt="Z test"><br>Hypothesis tests end with a written conclusion.</td>
-<td><img src="docs/img/normal.png" alt="Normal mean and sd"><br>Find μ and σ from two Normal values.</td>
+<td><img src="docs/img/binomial.png" alt="Binomial expansion"><br>Binomial expansion with its range of validity.</td>
 </tr>
 <tr>
-<td><img src="docs/img/search.png" alt="Search"><br>Search every command from one key.</td>
-<td></td>
+<td><img src="docs/img/implicit.png" alt="Graph of a circle"><br>Graphs of any relation in x and y.</td>
+<td><img src="docs/img/unit-circle.png" alt="Unit circle"><br>The unit circle, the formula booklet and exact values.</td>
+</tr>
+<tr>
+<td><img src="docs/img/interest-working.png" alt="Compound interest working"><br>Financial, with Working.</td>
+<td><img src="docs/img/geometry.png" alt="Geometry"><br>Geometry, drawn and measured as on the OS.</td>
 </tr>
 </table>
 
-## What's added
+## What it adds
 
-- Exact answers: fractions, surds, π
-- Show Working on results
-- Equation: trig solve beside Solver, Polynomial and Simultaneous
-- Graph&Table: exact roots, max/min, intersections
-- Statistics and Distribution: tests with conclusions, inverse Normal setups
-- Recursion: A-level sequences and series
-- Calculus: differentiate, integrate, binomial and Maclaurin series
-- CAS commands: simplify, expand, factorise
-- Degree by default, Radian on a toggle
+- **Exact answers** (fractions, surds, π) and **Show Working** on results.
+- **Calculus and algebra**: differentiate, integrate, simplify, expand, factorise, binomial and Maclaurin series.
+- **Equation**: trig solve beside Solver, Polynomial and Simultaneous.
+- **Graphs**: exact roots, turning points and intersections.
+- **Statistics and Distribution**: tests with a written conclusion, inverse Normal setups.
+- **Database**: Periodic Table, Constants, and My files for your own notes, tables, pictures and PDFs.
+- **Themes**, light and dark, and Full Screen.
+- **giac**: on calculators with the 15 MB storage unlock, Bernard Parisse's giac does the maths CG100+'s own engine can't.
 
-## Install
+New in 2.0.0 so far:
 
-Needs an fx-CG100 / Graph Math+ jailbroken with Casio Unlocked (its own add-in loader, not MPM).
+- Dyna Graph, Conic Graphs, Geometry and Financial. 3D Graph and Python are being built.
+- Search from HOME (CATALOG) for every app, tool, formula and setting.
+- Edexcel beside AQA: its formula booklet, tables and wording.
+- Implicit graphs and inequalities, sliders for letters in graphs, and a Trace that stops at the points that matter.
+- The unit circle, formula booklet and exact values in Database.
+- Undo and redo, use any answer in another app, and carry on where you left off.
+- Your own themes, made on the calculator or [as a file](docs/THEMES.md).
 
-1. Get the [Casio Unlocked](https://casio-unlocked.pages.dev) app. It jailbreaks the calculator and installs CG100+.
-2. Plug the calculator in. The app keeps CG100+ up to date.
-3. On the calculator: HOME, TOOLS, CG100+, EXE.
+## Build
 
-## Build from source
+Linux x86_64, with curl, git, cmake, make, gcc, python3 with Pillow, and libpng:
 
-Toolchain, simulator and screen tests: [docs/DEVELOPING.md](docs/DEVELOPING.md).
+    git clone https://github.com/PointOfPressure/cg100-plus && cd cg100-plus
+    tools/get-toolchain.sh          # the compiler and fxSDK, prebuilt, and gint-cu, built from source
+    ./build.sh cgos                 # cgos/CGOS.g3a
 
-    cgos/tests/run.sh        # build the simulator, compare every screen suite
-    ./build.sh cgos          # cgos/CGOS.g3a
+Copy `CGOS.g3a` to the calculator in USB Flash mode. The simulator, the screen tests and building the toolchain yourself
+are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
-CG100+ with giac (the build a calculator with 15 MB storage gets) needs three more pieces:
+With giac, put a [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100) checkout next to this one, build its core
+(its README), then:
 
-1. A toolchain from [cgdoom-cg100](https://github.com/cheparukhin/cgdoom-cg100)'s `tools/build-toolchain.sh`.
-2. [gint-cu](https://github.com/PointOfPressure/gint-cu/tree/v1giac), branch `v1giac`, installed into that toolchain
-   from a gint-cu checkout: `./cu-build.sh <toolchain prefix>`.
-3. giac's core from [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100/tree/v1giac), branch `v1giac`:
-   with the toolchain at `./toolchain` (a symlink is fine), `make VARIANT=light core`.
+    tools/build-giac.sh             # cgos/CGOS-giac.g3a
 
-Then:
+| Repository | What it is |
+|---|---|
+| [casio-unlocked](https://github.com/PointOfPressure/casio-unlocked) | the installer app |
+| [cu-loader](https://github.com/PointOfPressure/cu-loader) | the add-in loader and OS hooks on the calculator |
+| [gint-cu](https://github.com/PointOfPressure/gint-cu) | the gint kernel CG100+ is linked with |
+| [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100) | giac's core as built into CG100+ |
+| [cg100-sdk](https://github.com/PointOfPressure/cg100-sdk) | the same add-in base, for writing your own add-ins |
+| [toolchain](https://github.com/PointOfPressure/cg100-sdk/releases/tag/toolchain-1) | the prebuilt compiler and fxSDK |
 
-    CG_GIAC=<khicas-cg100>/build/light/giaccore CG_TOOLCHAIN=<toolchain prefix> tools/build-giac.sh   # cgos/CGOS-giac.g3a
+## Follow along or help
 
-To run a CGOS.g3a you built, copy it to the calculator as `CGOS.g3a` in USB Flash mode.
+Every finished job lands on `main` with its own commits, back to the first one on 27 November 2026.
+[docs/reports](docs/reports) says what each one did and [docs/shots](docs/shots) shows it, often before and after.
 
-## Contribute with an AI agent
-
-Paste this into Claude Code, Codex or any coding agent with `gh` signed in:
+To contribute, read [AGENTS.md](AGENTS.md). With a coding agent (Claude Code, Codex, ...) and `gh` signed in, paste:
 
     Clone https://github.com/PointOfPressure/cg100-plus, read AGENTS.md and follow
     "Working through the queue": take one open agent-ready issue, do it, check it, and open a pull request.
 
-It picks an unclaimed task, builds and checks it in the simulator, and opens a PR saying what it did and didn't test.
-Doing it by hand works the same way: read [AGENTS.md](AGENTS.md).
+## Credits and licence
 
-## Contributors
+- [PointOfPressure](https://github.com/PointOfPressure), maintainer. [Criftal](https://github.com/Criftal), main contributor:
+  AQA Paper 3 statistics, checked against real papers and mark schemes. bash-zip, contributor.
+- [gint](https://git.planet-casio.com/Lephenixnoir/gint) and the [fxSDK](https://git.planet-casio.com/Lephenixnoir/fxsdk) by
+  Lephenixnoir, with the fx-CG100 port from [cgdoom-cg100](https://github.com/cheparukhin/cgdoom-cg100) by Sasha Cheparukhin.
+- [giac and KhiCAS](https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac.html) by Bernard Parisse.
 
-- [PointOfPressure](https://github.com/PointOfPressure): maintainer.
-- [Criftal](https://github.com/Criftal): main contributor. AQA Paper 3 statistics, each fix checked against real papers and mark schemes.
-
-## Licence
-
-CG100+ (`cgos/`) is GPL-3.0-or-later from 1.0.0 (`cgos/COPYING`). The add-in base (`lib/`) is LGPL-3.0-or-later.
-CG100+ with giac includes giac by Bernard Parisse (GPL-3.0-or-later). Exceptions (lib/tlb is GPL-2.0, CASIO screen
-assets, fonts and the OS image not included) are in [NOTICE.md](NOTICE.md).
-Not affiliated with or endorsed by CASIO.
+CG100+ (`cgos/`) is GPL-3.0-or-later. The add-in base (`lib/`) and the rest are LGPL-3.0-or-later. CASIO's screen artwork
+isn't covered, and its fonts and OS aren't included: [NOTICE.md](NOTICE.md). Not affiliated with or endorsed by CASIO.
