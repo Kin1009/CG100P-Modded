@@ -159,7 +159,10 @@ int mytheme_load(void)
     theme_def_t *d = theme_def(TH_CUSTOM);
     if(!d) return 0;
     int len, at[TH_CUSTOMS][2], n = 0;
+    bool was = busy_quiet;
+    busy_quiet = true;                  /* (a read nobody asked for: no busy icon, not even the OS's) */
     char *s = slurp(&len);
+    busy_quiet = was;
     bad_n = 0;
     too_many = false;
     if(s) n = parse(s, len, d, at);
@@ -517,7 +520,7 @@ static void preview(void)
     memset(it, 0, sizeof it);
     for(int i = 0; i < 4; i++) it[i].label = items[i];
     for(int n = 0; n < 3; n++) {
-        if(n == 0) home_preview();
+        if(n == 0 && home_preview) home_preview();
         else if(n == 1) popup_draw("Tools", it, 4, 1, home_preview);
         else sys_preview();
         dupdate();

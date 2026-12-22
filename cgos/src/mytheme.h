@@ -10,5 +10,5 @@ int mytheme_edit(int from, bool copy, bool *home, void (*behind)(void));
 void mytheme_files(void);       /* the page that says what the file is */
 bool mytheme_delete(int t, void (*behind)(void));
 /* real screens for its Preview (home.c, sysapp.c) */
-void home_preview(void);
+void home_preview(void) __attribute__((weak));       /* (tests/recurvalues.py links without home.c) */
 void sys_preview(void);

@@ -1685,7 +1685,8 @@ again:
     for(int k = 0; k < ns; k++) {
         int i = s[k].a < a ? a : s[k].a, e = s[k].b > b ? b : s[k].b;
         if(i >= e) continue;
-        if(s[k].m < 0) { for(; i < e; i++) dst[i] = theme_untag(src[i]); continue; }
+        /* (a swatch in a lit row has its tags; a photo keeps every colour: one of them may be a tag's number) */
+        if(s[k].m < 0) { for(; i < e; i++) dst[i] = lit_on[y] ? theme_untag(src[i]) : src[i]; continue; }
         map_span(dst, src, i, e, s[k].m, wide, lit_on[y]);
         if(row_dim) goto again;
         /* FEMBOY: the bars are a gradient (where they are black: their own colour). V103THEME2:
@@ -1938,7 +1939,8 @@ __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
     batt_frame();               /* BAT2: the battery icon of the level last read */
-    if(!theme_cur) { anim_frame(gint_vram); __real_dupdate(); return; }     /* V110MYTHEME: menuanim.c */
+    if(!theme_cur) anim_frame(gint_vram);       /* V110MYTHEME: menuanim.c */
+    if(!theme_cur) { __real_dupdate(); return; }
     if(get_fbuf()) {
         theme_present(fbuf);
         anim_frame(fbuf);

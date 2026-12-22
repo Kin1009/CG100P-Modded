@@ -254,12 +254,12 @@ def page(im):
 
 im, log = run(ROUTE, {'SIM_TEXTLOG': '1'})
 rows = names(log)
-check('the picker: one list, light themes, dark ones, then the two Femboys (first 7 rows)',
-      [s for y, s in rows] == PICK[:7], rows)
+check('the picker: one list, New Theme (V110MYTHEME), light themes, dark ones, then the two Femboys (first 7 rows)',
+      [s for y, s in rows] == ['New Theme'] + PICK[:6], rows)
 check('the picker: its rows %d px apart' % PITCH, [y for y, s in rows] == [ROW0 + 2 + PITCH * i for i in range(7)], rows)
 for i, (y, s) in enumerate(rows):
     chip = im[ROW0 + PITCH * i + 8: ROW0 + PITCH * i + 11, 56:68]      # (right of its ink and accent stubs)
-    ok = (dominant(chip) == rgb(PAL[s]['bg'])).all()
+    ok = (dominant(chip) == rgb(PAL['Light' if s == 'New Theme' else s]['bg'])).all()     # (New Theme's: an empty one)
     check('the picker: %s\'s chip shows its page' % s, ok, dominant(chip))
 
 
@@ -285,10 +285,10 @@ for n in ('Light', 'Dark', 'Femboy', 'Retro', 'High Contrast Dark', 'Femboy Dark
     if n not in IDX:
         continue
     check('the picker opens on the theme in use, lit: %s' % n, litname(IDX[n], []) == n)
-im, _ = run(ROUTE + ['UP'])
-check('the picker: UP from the first row wraps to the last (%s)' % PICK[-1], (page(im) == rgb(PAL[PICK[-1]]['bg'])).all())
+im, _ = run(ROUTE + ['UP', 'UP'])
+check('the picker: UP from the first row (New Theme) wraps to the last (%s)' % PICK[-1], (page(im) == rgb(PAL[PICK[-1]]['bg'])).all())
 im, _ = run(ROUTE + ['DOWN'], {'SIM_THEME': str(IDX[PICK[-1]])})
-check('the picker: DOWN from the last row wraps to the first (Light)', (page(im) == rgb(0xffff)).all())
+check('the picker: DOWN from the last row wraps to the first (New Theme: the theme in use)', (page(im) == rgb(PAL[PICK[-1]]['bg'])).all())
 im, _ = run(ROUTE + ['PGDOWN'])
 check('the picker: PGDOWN moves 7 (%s)' % PICK[7], (page(im) == rgb(PAL[PICK[7]]['bg'])).all())
 im, _ = run(ROUTE + ['PGDOWN', 'PGUP'])
@@ -296,7 +296,7 @@ check('the picker: PGUP moves back 7 (Light)', (page(im) == rgb(0xffff)).all())
 
 B = 'Blueprint' if 'Blueprint' in PICK else 'Dark'
 FIRST = [PICK[0], next(n for n in PICK if not PAL[n]['ex'] and dark(n)), next(n for n in PICK if PAL[n]['ex'])]
-for keys, want in ((['RIGHT'], FIRST[1]), (['RIGHT', 'RIGHT'], FIRST[2]), (['RIGHT'] * 3, FIRST[0]), (['LEFT'], FIRST[2]),
+for keys, want in ((['RIGHT'], FIRST[1]), (['RIGHT', 'RIGHT'], FIRST[2]), (['RIGHT'] * 3, FIRST[0]), (['RIGHT'] * 4, FIRST[0]), (['LEFT', 'LEFT'], FIRST[2]),
                    (['RIGHT', 'LEFT'], FIRST[0]), (['RIGHT', 'DOWN', 'DOWN', 'LEFT'], FIRST[1])):
     im, _ = run(ROUTE + keys)
     check('the picker: %s goes to %s (the groups\' first rows)' % (' '.join(keys), want),

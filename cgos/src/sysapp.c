@@ -304,7 +304,6 @@ static int theme_page(void)
     tp_cur = theme_cur;
     theme_rows(tp_cur);
     key_wait_release();
-    draw_themes();
     mytheme_note(draw_themes);
     while(1) {
         draw_themes();

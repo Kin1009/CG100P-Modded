@@ -193,7 +193,7 @@ def saved(keys):
     with tempfile.TemporaryDirectory() as st:
         rc, ppm, log = run(ROUTE + ' OK ' + keys, SIM_STORE=st)
         return cfgtheme(st)
-check('UP on the first row goes round to the last', saved('UP OK') == ORDER[-1])
+check('UP on the first row (New Theme, V110MYTHEME, over Light) goes round to the last', saved('UP UP OK') == ORDER[-1])
 check('DOWN moves a row (Light to the second)', saved('DOWN OK') == ORDER[1])
 check('UP moves back a row', saved('DOWN DOWN UP OK') == ORDER[1])
 check('EXE chooses as OK does', saved('DOWN EXE') == ORDER[1])
@@ -201,7 +201,7 @@ rc, ppm, log = run(ROUTE + ' OK DOWN DOWN HOME')
 check('HOME leaves the picker for HOME in the theme there was (System lit, as it was)', rc == 0 and ppm == run('DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT')[1])   # V101FIX: + on, System is a cell further (HOME's Question cell)
 rc, ppm, log = run(ROUTE + ' OK DOWN')
 w, h, s = frame(ppm)
-tick = sum(1 for y in range(48, 72) for x in range(0, 24) if s[w * y + x] == PAL[ORDER[1]][1]['accent'])
+tick = sum(1 for y in range(72, 96) for x in range(0, 24) if s[w * y + x] == PAL[ORDER[1]][1]['accent'])
 check('the theme in use is ticked (Light, while the next row is lit and previewed: Casio\'s blue in its colour)', tick >= 8, '%d px' % tick)
 def chip(s, w, row):
     y0 = 48 + 24 * row + 3

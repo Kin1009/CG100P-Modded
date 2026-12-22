@@ -48,12 +48,8 @@ void anim_frame(uint16_t const *f)
     int r = kind();
     if(!r || !anim_on() || key_held_ms() || key_fresh_down()) return;
     int x0 = FR_X, y0 = FR_Y, x1 = FR_X + FR_W - 1, y1 = FR_Y + FR_H - 1, dist = 48;
-    /* what is not moving first: the bars, or the screen round the panel */
+    /* a popup rises over the screen as it is (dimmed round it with the last frame); else the bars first: they stay */
     if(r == AN_POPUP) {
-        anim_send(f, x0, y0, x1, pan[1] - 1, 0, 0);
-        anim_send(f, x0, pan[3] + 1, x1, y1, 0, 0);
-        anim_send(f, x0, pan[1], pan[0] - 1, pan[3], 0, 0);
-        anim_send(f, pan[2] + 1, pan[1], x1, pan[3], 0, 0);
         x0 = pan[0]; y0 = pan[1]; x1 = pan[2]; y1 = pan[3];
         dist = 28;
     }
