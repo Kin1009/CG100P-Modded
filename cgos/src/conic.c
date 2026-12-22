@@ -500,6 +500,7 @@ static void setup_tab(void)
         else if(k == K_BACK || k == K_PREVTAB) tab = 1;
         else if(k == K_NEXTTAB) go_graph();
         else if(k == K_OK || k == K_EXE) { if(*r == n) go_graph(); else edit_row(*r, -1); }
+        else if(k == K_RIGHT && *r < n) edit_row(*r, -1);      /* V110AUDITGRAPH (measured) */
         else if(k == K_TOOLS) setup_tools();
         else if(k == K_SETTINGS) conic_settings(draw_setup);
         else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);

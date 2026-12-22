@@ -660,6 +660,17 @@ void gt_fn_pack(void) { if(!row_typing && fnmem_rows) fn_save(); }     /* (fnmem
 /* first: the key that starts the row afresh, or -1. K_VARIABLE: the menu
    opens over the list, and a pick starts the row with that name (measured);
    nothing picked, nothing happens. */
+/* V110AUDITGRAPH (measured): HOME in the middle of a row, then the app again: the row is still being typed (it was
+   lost). What was typed waits here; the row in the list is what it was */
+#define FIRST_DRAFT -3
+static struct { expr_t *e; int row, part, pos; uint8_t type; bool dyna; } draft;
+static void draft_keep(int i, int part, expr_t const *e, cursor_t const *c)
+{
+    m2_free(draft.e);
+    draft.e = m2_empty(e) ? NULL : m2_copy(e, NULL, 0);
+    draft.row = i; draft.part = part; draft.pos = c->e == e ? c->pos : e->n;
+    draft.type = gt_fn[i].type; draft.dyna = gt_dyna;
+}
 static void edit_row_in(int i, int first);
 static void edit_row(int i, int first)
 {
@@ -701,12 +712,19 @@ static void edit_row_in(int i, int first)
     /* V1APPS3: a Param row's line is typed alone (measured) */
     bool two = gt_fn[i].type == GT_PARAM && gt_fn[i].e2;
     int p0 = two ? fpart : 0, p1 = two ? fpart + 1 : 2;
+    if(first == FIRST_DRAFT && !two) p0 = draft.part;
     for(int part = p0; part < p1 && !cancelled; part++) {
         expr_t **ep = part ? &gt_fn[i].e2 : &gt_fn[i].e;
         if(!*ep) break;
         edit_part = part;
         cursor_t c = { *ep, first == -2 && part == p0 ? 0 : (*ep)->n };     /* INP2: -2 (RIGHT, OK, EXE): at the start (measured) */
         expr_t *saved = m2_copy(*ep, NULL, 0);
+        if(first == FIRST_DRAFT && part == p0) {
+            m2_free(*ep);
+            *ep = draft.e;
+            draft.e = NULL;
+            c = (cursor_t){ *ep, draft.pos };
+        }
         if(first >= 0 && part == p0) {
             /* typing on a row starts it afresh with that key */
             m2_clear(*ep);
@@ -726,6 +744,7 @@ static void edit_row_in(int i, int first)
             /* V110AUDITGRAPH (measured): EXE on nothing does nothing; the row is deleted with DEL, left with BACK */
             if(k == K_EXE || k == K_OK) { if(m2_empty(*ep)) continue; break; }
             if(k == K_AC) { m2_clear(*ep); c.e = *ep; c.pos = 0; continue; }
+            if(k == K_HOME) draft_keep(i, part, *ep, &c);
             if(k == K_BACK || k == K_HOME) { cancelled = true; break; }
             /* the variable key types the row type's variable: x, theta, T or Y */
             if(k == K_XTT && !keypad_mod() && m2_in_exp10(&c)) continue;
@@ -754,6 +773,15 @@ static void edit_row_in(int i, int first)
 }
 
 
+
+/* V110AUDITGRAPH (+ on): with no y= graph drawn (only an equation, r=...) ∫dx, Key Points and Inverse did nothing */
+static bool no_y_graph(bool needed)
+{
+    if(!needed || !os_extras || gt_first_graph() >= 0) return false;
+    popup_message("No Graph", "Type a y= function first", gt_behind_graph);
+    gt_graph_full = true;
+    return true;
+}
 
 /* The Graph tab's Tools. BACK in a submenu goes back to the Tools list
    with its row still lit (measured). */
@@ -785,6 +813,7 @@ static void graph_tools(void)
         if(t == 1) {
             int s = popup_list("Tools > Graph Solve", gs, os_extras ? 10 : 8, 0, gt_behind_graph);
             if(s < 0) continue;
+            if(no_y_graph(s == 4 || s == 9)) return;
             if(s == 9) { gt_keypoints(); gt_graph_full = true; return; }
             if(s == 8) { xq_home = xq_gt(1, gt_first_graph(), gt_behind_graph); gt_graph_full = true; return; }
             gt_gsolve(s);
@@ -805,6 +834,7 @@ static void graph_tools(void)
         if(t == 5) {
             int s = popup_list("Tools > Sketch", sl, 11, 0, gt_behind_graph);
             if(s < 0) continue;
+            if(no_y_graph(s == 3)) return;
             gt_sketch(s);
             gt_graph_full = true;
             if(s == 0) gt_nmark = 0;
@@ -1163,6 +1193,12 @@ os_next_t gt_run(void)
     if(fsel > frows() + !gt_dyna) fsel = 0;
     fresh = 0;
     if(!gt_dyna) { gt_dyna_tab = 0; vars_app_hook(gt_fn_pack); }
+    if(draft.e && draft.dyna == gt_dyna) {
+        int i = draft.row;
+        bool there = i < gt_nfn ? gt_fn[i].type == draft.type && (!draft.part || gt_fn[i].e2) : i == gt_nfn && i < NFUNC && new_type == draft.type && !draft.part;
+        if(there && !gt_tab) { fsel = i; fpart = draft.part; edit_row(i, FIRST_DRAFT); }
+        else { m2_free(draft.e); draft.e = NULL; }
+    }
     bool undo_due = false;
     while(1) {
         if(undo_due) { undo_due = false; undo_grid_done(&gt_undo); }      /* V110DAILY */

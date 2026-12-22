@@ -1492,8 +1492,8 @@ over:
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
     gt_sketch_draw();
     for(int i = 0; i < gt_nmark; i++) {
-        guides(gt_mark_x[i], gt_mark_y[i]);
         int cx = gt_sx(gt_mark_x[i]), cy = gt_sy(gt_mark_y[i]);
+        if(cx >= PX0 && cx <= PX1 && cy >= PY0 && cy <= PY1) guides(gt_mark_x[i], gt_mark_y[i]);     /* (V110AUDITGRAPH, measured: none to a point outside) */
         static uint8_t const half[9] = { 2, 3, 4, 4, 4, 4, 4, 3, 2 };
         for(int r = 0; r < 9; r++)
             for(int d = -half[r]; d <= half[r]; d++) plot(cx + d, cy - 4 + r, 0xf800);
@@ -3156,6 +3156,7 @@ static void integral_of(int fi, int fb, double lo, double hi, double size)
             }
             area_text(tot, true, v, sizeof v);
             snprintf(t + len, sizeof t - len, "%s%s", ncross > 2 ? "" : "=", v);
+            if(os_text_width(OSF_MENU, t) > FR_W - 4) snprintf(t, sizeof t, "Area=%s", v);      /* V110AUDITGRAPH: the total ran off the edge */
             drect(FR_X, FR_Y + 46, FR_X + os_text_width(OSF_MENU, t) + 1, FR_Y + 67, OS_WHITE);
             gt_readout(0, 46, OS_BLACK, t);
         }

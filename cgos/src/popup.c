@@ -856,7 +856,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
     cursor_t c = { e, first == -2 ? 0 : first == -3 && popup_input_pos < e->n ? popup_input_pos : e->n };   /* -2: cursor before the old value */
     if(first >= 0) keypad_type(&c, first);
     bool once = true, was_tall = false;
-    int mod = -1;
+    int mod = -1, hi = 0, lo = 0;
     key_wait_release();
     while(1) {
         /* (the screen behind shows SHIFT and ALPHA in its status bar) */
@@ -866,8 +866,15 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
           m2_measure(e, &w_, &up_, &down_);
           bool tall = up_ + down_ > 21 || w_ > 260;
           if(tall || was_tall) once = true;
-          was_tall = tall; }
+          was_tall = tall;
+          /* V110AUDITGRAPH: a fraction or a tall root went through the line and out of the panel: it grows to hold it */
+          hi = lo = 0;
+          if(!popup_input_right && !m2_empty(e)) { hi = up_ > 8 ? up_ - 6 : 0; lo = down_ > 28 ? down_ - 22 : 0; }
+          if(lo > 56) lo = 56;
+          if(hi + lo > 56) hi = 56 - lo; }
         popup_under(behind, &once);
+        if(hi || lo) popup_frame(ERR_Y, ERR_H + hi + lo);
+        else {
         PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
         for(int r = 0; r < ERR_H; r++)
             for(int cc = 0; cc < ERR_W; cc++) {
@@ -877,6 +884,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
                 if(v == 3 || (v == 2 && r > 20 && r < ERR_H - 14 && cc > 10 && cc < ERR_W - 15)) v = 1;
                 if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
+        }
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
         if(popup_whole_frame && m2_empty(e))   /* measured: just the cursor */
             for(int y = 120; y < 142; y++) { px(54, y, OS_BLACK); px(55, y, OS_BLACK); px(56, y, OS_BLACK); }
@@ -902,11 +910,11 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
             if(os_extras && c.e == e && c.pos == e->n) { int w_, u_, d_; m2_measure(e, &w_, &u_, &d_); over = w_ > 270 ? w_ - 270 : 0; }
             m2_clip_get(&y0_, &y1_, &x0_, &x1_);
             m2_clip_x(at_mid_x(54), at_mid_x(326));
-            m2_draw(e, at_mid_x(54 - over), at_mid_y(120), &c);
+            m2_draw(e, at_mid_x(54 - over), at_mid_y(120) + hi, &c);
             m2_clip_x(x0_, x1_);
         }
         if(!popup_input_right || (popup_whole_frame && m2_empty(e)))
-            for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+            for(int x = 54; x <= 326; x++) { px(x, 144 + hi + lo, OS_BLACK); px(x, 145 + hi + lo, OS_BLACK); }
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) { popup_input_pos = c.e == e ? c.pos : e->n; key_wait_release(); return true; }

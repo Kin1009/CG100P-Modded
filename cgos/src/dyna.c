@@ -426,6 +426,8 @@ static void setup_tab(void)
         else if(k == K_DOWN) sel = (sel + 1) % n;
         else if(k == K_BACK || k == K_PREVTAB) gt_dyna_tab = 0;
         else if(k == K_NEXTTAB) execute();
+        else if(k == K_RIGHT && !sel) pick_letter();       /* V110AUDITGRAPH (measured) */
+        else if(k == K_RIGHT && value) edit_value(-1);
         else if(k == K_OK || k == K_EXE) {
             if(!sel) pick_letter();
             else if(value) edit_value(-1);

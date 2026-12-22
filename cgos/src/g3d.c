@@ -528,6 +528,8 @@ static void type_line(int first)
             if(k == K_XTT && !keypad_mod()) m2_insert_string(&c, var);
             else if(k == K_VARIABLE) row_variable(&c);
             else if(k == K_CATALOG && !keypad_mod()) row_catalog(&c);
+            /* (V110AUDITGRAPH, measured) LEFT at the start goes to the end, RIGHT at the end to the start */
+            else if(!keypad_mod() && c.e == e && ((k == K_LEFT && !c.pos) || (k == K_RIGHT && c.pos == e->n))) c.pos = c.pos ? 0 : e->n;
             else keypad_type(&c, k);
         }
         draw_function();
@@ -756,6 +758,7 @@ static bool type_cell(int first, double *out)
         if(k == K_UP || k == K_DOWN) continue;
         form_key(&c, k);
     }
+    if(m2_empty(e)) f_blank = true;     /* (V110AUDITGRAPH, measured: DEL to nothing, as AC) */
     f_typing = false;
     typed_e = NULL;
     m2_free(e);
@@ -878,7 +881,7 @@ static bool rows_form(void)
         dupdate();
         int k = key_wait(), d = 0;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
-        bool types = eq_types_something(k) || (os_extras && field_popup_key(k)), enter = k == K_OK || k == K_EXE;
+        bool types = eq_types_something(k) || (os_extras && field_popup_key(k)), enter = k == K_OK || k == K_EXE || (k == K_RIGHT && f_sel < 6);
         if(f_sel < 6 && (types || enter)) {
             f_typing = true;
             conic_go_home = false;
