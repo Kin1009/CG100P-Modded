@@ -243,6 +243,9 @@ int home_open_app(int a)
 }
 
 /* INP1: the app opened without HOME (a resume after SHIFT+AC): lit when HOME comes back */
+/* V200SNAP: which tile is lit and how far the page has scrolled, kept over a long off (keepscr.c) */
+int home_place(void) { return scroll << 8 | sel; }
+void home_place_set(int p) { if((p & 255) < APP_COUNT && p >> 8 < APP_COUNT) { sel = p & 255; scroll = p >> 8; } }
 void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app_cell(app); }
 
 static int home_pick(void)

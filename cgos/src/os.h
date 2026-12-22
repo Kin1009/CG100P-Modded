@@ -158,6 +158,8 @@ void os_power_on_black(void);
    Properties > Power-off Animation, now System > CG100+ > Power-off Effect) */
 bool os_off_anim(void);
 void home_select(int app);
+int home_place(void);
+void home_place_set(int p);
 void home_opened(int app);      /* V110DAILY: HOME's Recent list (home.c) */
 
 /* A new screen: black panel, white frame. Every screen starts with it. */

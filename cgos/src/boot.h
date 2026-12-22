@@ -24,9 +24,10 @@ extern boot_owner_t const *boot_owner;
    rest, it is held, then it squashes to a line, the line shrinks to a dot,
    the dot fades, black. */
 #define OFF_FRAME_MS  16        /* a frame a tick (OS_TICK_MS): 62.5 a second */
-#define OFF_HOLD_MS   160       /* the still (V200SNAP: was 300, which felt like waiting) */
+#define OFF_HOLD_MS   176       /* the still (V200SNAP: was 300, which felt like waiting; the first moving frames are
+                                   drawn meanwhile: they take twice as long to draw as they are shown) */
 #define OFF_SQUASH_MS 140       /* the picture to a line */
-#define OFF_BEAT_MS   16        /* the line (V200SNAP: was 48: a stop between two movements) */
+#define OFF_BEAT_MS   0         /* the line (V200SNAP: was 48: a stop between two movements) */
 #define OFF_SHRINK_MS 144       /* the line to a dot */
 #define OFF_DOT_MS    320       /* the dot lingers and fades */
 #define OFF_MS (OFF_HOLD_MS + OFF_SQUASH_MS + OFF_BEAT_MS + OFF_SHRINK_MS + OFF_DOT_MS)

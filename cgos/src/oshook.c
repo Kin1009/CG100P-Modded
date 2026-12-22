@@ -177,9 +177,17 @@ void oshook_begin(void)
     int n = file_read(HOOK_FILE, got, want ? cmp : (int)sizeof got);
     if(want) head(is, mode, start, own);
     if(want && mode >= 0 && n == cmp) memcpy(is + 36, got + 36, 4);
-    if(want ? n != cmp || memcmp(got, is, cmp) : n >= 0) {
-        int size = oshook_size(mode, start);
-        uint8_t *buf = want ? malloc(SAVE_CAP(size)) : NULL;
+    int size = oshook_size(mode, start);
+    bool redo = want ? n != cmp || memcmp(got, is, cmp) : n >= 0;
+    uint8_t *buf = want ? malloc(SAVE_CAP(size)) : NULL;
+    if(!redo && mode >= 0 && buf) {         /* the power went in its last write: the sum in the header tells (the hook looks too) */
+        uint32_t h = 0x811C9DC5;
+        int all = file_read(HOOK_FILE, buf, size);
+        for(int i = size - (int)offhook_len; i < all; i++) h = (h ^ buf[i]) * 0x01000193;
+        put32(is + 36, h);
+        redo = all != size || memcmp(got, is, cmp);
+    }
+    if(redo) {
         if(!want || (buf && oshook_build(buf, mode, start, own))) {
             cg_remote_hold();
             if(n >= 0) file_delete(HOOK_FILE);
@@ -187,8 +195,8 @@ void oshook_begin(void)
             save_forget(&hook_file);
             if(want) { save_begin(&hook_file, buf, size); buf = NULL; }
         }
-        free(buf);
     }
+    free(buf);
     free(own);
 }
 

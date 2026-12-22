@@ -177,8 +177,8 @@ void cg_remote_idle(void)
     if(cable == 0) { g_out = true; g_check = now + REMOTE_LOOK_MS; return; }
     if(cable == 1 && g_out) { g_out = false; g_heard = false; g_closes = 0; }
     else if(g_closes && (int32_t)(now - key_last_at) < CG_LINK_KEYS_MS) { g_check = now + REMOTE_LOOK_MS; return; }
-    /* V200SNAP: opening it takes a while: not in the second after a key (or after ON) */
-    if(key_last_at && (int32_t)(now - key_last_at) < 1000) return;
+    /* V200SNAP: opening it takes a while: not in the second after a key (or after ON), unless it is in use */
+    if(key_last_at && !cg_link_recent(g_heard, g_heard_at, now, CG_LINK_USED_MS) && (int32_t)(now - key_last_at) < 1000) return;
     if(!link_open()) {
         g_check = now + REMOTE_PROBE_MS;
         return;

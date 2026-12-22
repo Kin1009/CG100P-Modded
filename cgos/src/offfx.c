@@ -194,15 +194,18 @@ int off_play(bool any)
 }
 #else
 /* The frames drawn ahead: buffer i % bufs is frame i. The tick's interrupt sends frame out, the loop draws frame in.
-   The buffer sent last may still be on its way, so it is not drawn into */
-#define BUFS 6
+   The buffer sent last may still be on its way, so it is not drawn into. The first frames take longer to draw than
+   they are shown (33 ms, measured in cgemu): the hold is there to get ahead, so there is room for as many */
+#define BUFS 12
 static struct { uint16_t *px; void *block; int r0, r1; } buf[BUFS];
 static int bufs;
 static volatile int in, out;
 
-static void send_next(void)             /* cg_tick_hook, in the interrupt */
+static int hold;
+
+static void send_next(void)             /* cg_tick_hook, in the interrupt: from the end of the hold, a frame a tick */
 {
-    if(out >= in) return;
+    if(out >= in || (int)(cg_ms() - shown_at) < hold) return;
     int i = out % bufs, r0 = buf[i].r0, r1 = buf[i].r1;
     if(r1 > r0) {
         if(dma_busy()) return;          /* (a whole frame takes less than a tick) */
@@ -231,16 +234,18 @@ int off_play(bool any)
     if(!e) { dma_transfer_wait(0); return -1; }         /* black: that was it */
 
     for(bufs = 0; bufs < BUFS && (buf[bufs].px = frame_get(&buf[bufs].block)); bufs++) {}
-    int ret = -1, n = 0;                /* frame n is the moment hold + (n + 1) ticks */
+    int ret = -1, n = 0;                /* frame n is the moment hold + n ticks */
     in = out = 0;
     void (*was)(void) = cg_tick_hook;
-    bool room = bufs >= 3 && e->begin(first), going = false, all = !room;
+    bool room = bufs >= 3 && e->begin(first), all = !room;
+    hold = e->hold;
+    if(room) cg_tick_hook = send_next;
     while(1) {
         keys_update();
         int key = key_any_pressed();
         if(key == K_ON || (any && key >= 0)) { ret = key == K_ON ? -2 : key; break; }
         if(!all && in - out < bufs - 1) {
-            int t = e->hold + (n + 1) * OFF_FRAME_MS, r[2], i = in % bufs;
+            int t = e->hold + n * OFF_FRAME_MS, r[2], i = in % bufs;
             if(t > e->ms) t = e->ms;
             /* drawn through the cache (a write past it costs about 14 cycles), then written back */
             uint16_t *px = p1(buf[i].px);
@@ -253,10 +258,8 @@ int off_play(bool any)
             all = t >= e->ms;
             if(!all && in - out < bufs - 1) continue;
         }
-        /* it moves once the hold is over and enough is drawn that no frame can be late */
-        if(!going && (int)(cg_ms() - shown_at) >= e->hold) { going = true; if(room) cg_tick_hook = send_next; }
-        if(going && all && out >= in) break;
-        if(going || (int)(cg_ms() - shown_at) < e->hold) sleep();
+        if(all && out >= in && (int)(cg_ms() - shown_at) >= hold) break;
+        sleep();
     }
     cg_tick_hook = was;
     dma_transfer_wait(0);

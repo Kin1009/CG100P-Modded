@@ -371,6 +371,13 @@ func main() {
 				h, _ := strconv.ParseUint(x, 16, 32)
 				stills[uint32(h)] = true
 			}
+		case "untilstill":
+			// on, up to MS ms, until the panel shows one of still='s frames (an off's first picture)
+			n, _ := strconv.Atoi(v)
+			for i := 0; i < n/5 && !blackish(e); i++ {
+				run(e, 5*time.Millisecond)
+			}
+			fmt.Println("untilstill", blackish(e))
 		case "sweep":
 			// FROM:TO:STEP[:KEY]: from this moment, over and over: that many ms go by, SHIFT (a 50 ms tap, let go 30 ms
 			// before AC), AC down for 60 ms. "SW <offset> <ms from AC down to a mostly black panel, -1 none> flash

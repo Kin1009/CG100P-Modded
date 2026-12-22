@@ -47,7 +47,9 @@ def check(name, ok, why=''):
 
 
 TMP = tempfile.mkdtemp(prefix='v1pwr-')
-ALL_T = list(range(0, 952, 16)) + [952]          # the still (0), a frame every 16 ms, the end (OFF_MS)
+BH = dict(re.findall(r'#define (OFF_\w+)\s+(\d+)', open('../src/boot.h').read()))
+END = sum(int(BH['OFF_%s_MS' % k]) for k in ('HOLD', 'SQUASH', 'BEAT', 'SHRINK', 'DOT'))
+ALL_T = list(range(0, END, 16)) + [END]          # the still (0), a frame every 16 ms, the end (OFF_MS)
 
 
 def fnv1a(b):
@@ -87,7 +89,7 @@ if r1.returncode == 0 and REF:
     (ret, crt, wins, rows), fr = run_hook(1, 100, 0)
     ts = [t for t, _ in fr]
     check('hook: CG100+ (mode 1): returns 0, so the OS\'s PowerOff(0): the same off without its message', ret == 0, ret)
-    check('hook: on time: a frame every 16 ms from the cut, 0 (the still) .. 944, then 952 (61)', ts == ALL_T, ts[:4] + ts[-3:])
+    check('hook: on time: a frame every 16 ms from the cut, 0 (the still) to the end, %d ms (%d)' % (END, len(ALL_T)), ts == ALL_T, ts[:4] + ts[-3:])
     check('hook: on time: the still is CG100+\'s (boot_still), every pixel', fr and fr[0][1] == REF[0])
     bad = [t for t, f in fr if REF.get(t) != f]
     check('hook: on time: each of the %d panels is CG100+\'s frame at that moment, every pixel' % len(fr), fr and not bad, bad[:8])
@@ -98,8 +100,8 @@ if r1.returncode == 0 and REF:
     (ret, crt2, wins, rows), fr = run_hook(1, 100, 120)
     ts = [t for t, _ in fr]
     bad = [t for t, f in fr if REF.get(t) != f]
-    check('hook: slow panel (120 us a row): late frames skipped (%d of 61 drawn), moments rising, the end at 952' % len(fr),
-          ret == 0 and 30 < len(fr) < 61 and ts == sorted(set(ts)) and ts[0] == 0 and ts[-1] == 952, ts)
+    check('hook: slow panel (120 us a row): late frames skipped (%d of %d drawn), moments rising, the end at %d' % (len(fr), len(ALL_T), END),
+          ret == 0 and len(ALL_T) // 2 < len(fr) < len(ALL_T) and ts == sorted(set(ts)) and ts[0] == 0 and ts[-1] == END, ts)
     check('hook: slow panel: each panel is CG100+\'s frame at its moment, the last black', fr and not bad and fr[-1][1] == BLACK, bad[:8])
     (ret, _, wins, rows), fr = run_hook(0, 100, 0)
     check('hook: Off (mode 0): the panel black at once (one window, every pixel 0), then PowerOff(0)',
@@ -427,7 +429,7 @@ if SH4 and REF:
               % (name, r.get('steps', 0)), not r.get('err') and r.get('off') == 0 and r.get('calls') ==
               ['exam', 'open', 'read', 'spuinit', 'spualloc', 'read', 'close'], r)
         check('os: %s: every panel between frames is one of CG100+\'s frames (%d), the still first, rising in time, black last'
-              % (name, len(shots)), shots and None not in ts and ts[0] == 0 and ts == sorted(ts) and ts[-1] == 952, ts)
+              % (name, len(shots)), shots and None not in ts and ts[0] == 0 and ts == sorted(ts) and ts[-1] == END, ts)
         check('os: %s: the OS\'s VRAM, its window registers and SR as they were; the file closed' % name,
               r.get('vram') and r.get('win') and r.get('closed') and r.get('sr') == 0x40000000, r)
         check('os: %s: every instruction run was the hook\'s (0xA0B01000) or the payload\'s: no other code (the OS\'s routines are stand-ins)' % name,
@@ -513,11 +515,13 @@ sysc = open('../src/sysapp.c').read()
 kw = open('../src/keywait.c').read()
 oh = open('../src/oshook.c').read()
 bc = open('../src/boot.c').read()
-check('src: main.c: oshook_sync() at start, after the loader\'s start flag', 0 < mainc.find('settings_start_sync();') < mainc.find('oshook_sync();'))
+check('src: main.c: the loader\'s start flag and the hook file are looked at after the start (V200SNAP: settings_files_check), the flag first',
+      'settings_files_check();' in mainc and 'oshook_sync();' not in mainc
+      and re.search(r'files_dirty = false; hook_due = true; settings_start_sync\(\);.*?hook_due = false; oshook_begin\(\);', open('../src/settings.c').read(), re.S) is not None)
 # V101FIX: the files are written later (settings_flush: the idle pause, power-off, leaving), never at the key
 check('src: sysapp.c: a new Power-off Effect is kept, CG100P.CFG and CUHOOKS.BIN written later (V101FIX)', re.search(
     r'set_v\[SI_OFFANIM\] = pfx_values\[p\];\s*settings_files_later\(\);', sysc) is not None
-    and re.search(r'void settings_flush\(void\)\s*\{.*?cfg_write\(\).*?oshook_sync\(\);', open('../src/settings.c').read(), re.S) is not None)
+    and re.search(r'bool settings_flush_step\(void\)\s*\{.*?cfg_write\(\).*?oshook_begin\(\);', open('../src/settings.c').read(), re.S) is not None)
 check('src: keywait.c: Casio (or the extras off) is the OS\'s off with its message',
       'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }' in kw
       and 'power_off_quiet = own || off_quiet;' in kw)

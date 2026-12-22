@@ -80,17 +80,17 @@ bool keep_unpack(uint16_t const *in, int n, uint16_t *px, int w, int h)
 }
 
 #ifdef M2_HOST
-void keep_screen(uint16_t const *frame) { (void)frame; }
+void keep_screen(uint16_t const *frame, int place) { (void)frame; (void)place; }
 void keep_forget(void) {}
-bool keep_show(void) { return false; }
+bool keep_show(int *place) { (void)place; return false; }
 #else
 #include <gint/display.h>
 extern uint32_t *gint_load_info;        /* gint: the loader's tag/value list */
 void __real_dupdate(void);
 
 typedef struct {
-    uint32_t magic, words, sum;
-    uint16_t d[(KEEP_SIZE - 12) / 2];
+    uint32_t magic, words, sum, place;
+    uint16_t d[(KEEP_SIZE - 16) / 2];
 } keep_t;
 
 static keep_t *room(void) { return elog_ram() ? (keep_t *)(KEEP_ADDR | 0x20000000u) : NULL; }
@@ -101,7 +101,7 @@ void keep_forget(void)
     if(k) k->magic = 0;
 }
 
-void keep_screen(uint16_t const *frame)
+void keep_screen(uint16_t const *frame, int place)
 {
     keep_t *k = room();
     if(!k) return;
@@ -110,11 +110,12 @@ void keep_screen(uint16_t const *frame)
     int n = keep_pack(frame, DWIDTH, DHEIGHT, k->d, (int)(sizeof k->d / 2), &sum);
     if(!n) return;
     k->words = n;
-    k->sum = sum;
+    k->sum = sum + (uint32_t)place;
+    k->place = (uint32_t)place;
     k->magic = MAGIC;
 }
 
-bool keep_show(void)
+bool keep_show(int *place)
 {
     keep_t *k = room();
     if(!k || k->magic != MAGIC) return false;
@@ -122,7 +123,8 @@ bool keep_show(void)
     uint32_t n = k->words, s = 0;
     if(!n || n > sizeof k->d / 2) return false;
     for(uint32_t i = 0; i < n; i++) s = (s << 1 | s >> 31) ^ k->d[i];
-    if(s != k->sum || !keep_unpack(k->d, (int)n, gint_vram, DWIDTH, DHEIGHT)) return false;
+    if(s + k->place != k->sum || !keep_unpack(k->d, (int)n, gint_vram, DWIDTH, DHEIGHT)) return false;
+    *place = (int)k->place;
     __real_dupdate();                   /* (in the theme's colours already) */
     return true;
 }

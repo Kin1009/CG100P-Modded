@@ -271,8 +271,10 @@ static void start_watch(bool kept);
 void os_power_on_black(void)
 {
     if(!os_extras || !cg_power_on_start()) return;
-    bool kept = keep_show();    /* V200SNAP: after a long off, the screen as it was: the app is behind it in 0.2 s */
+    int place;
+    bool kept = keep_show(&place);    /* V200SNAP: after a long off, the screen as it was: the app is behind it in 0.2 s */
     if(!kept) show_black("cg-start");
+    else home_place_set(place);
     start_watch(kept);
 }
 
@@ -378,7 +380,7 @@ static void power_off(bool autooff)
     bool own = !os_off_casio() && !off_quiet;
     tlog_t e = { 0, { 0xFFFF, 0xFFFF, 0xFFFF, tlog_ms((int32_t)shift_took), tlog_ms((int32_t)(cg_ms() - t0)) }, shift_by, ac_by };
     if(own) {
-        int k = off_play(autooff);
+        int k = off_dark ? -1 : off_play(autooff);      /* (dark already: a long calculation is over) */
         e.v[0] = tlog_ms((int32_t)(off_shown_at() - t0));
         if(k != -1) {           /* a key stopped it: Auto Power Off any, SHIFT AC ON */
             stay_on(off_dark);
@@ -418,7 +420,7 @@ static void power_off(bool autooff)
 #else
     wake_ready = theme_make_ready();
     cg_power_black = black;
-    if(wake_ready && os_extras) keep_screen(theme_ready_frame());      /* (a long off starts CG100+ again) */
+    if(wake_ready && os_extras) keep_screen(theme_ready_frame(), home_place());      /* (a long off starts CG100+ again) */
     if(own && on_pressed()) { keep_forget(); stay_on(true); batlog_on(); return; }
 #endif
     e.v[2] = tlog_ms((int32_t)(cg_ms() - t0));

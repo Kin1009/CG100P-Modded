@@ -24,9 +24,11 @@ enum { EV_OK, EV_SYNTAX, EV_MATH, EV_NONREAL, EV_DIM, EV_ARG, EV_MEMORY,
        EV_TYPE, EV_NODATA, EV_NEEDMAT, EV_NEEDMATVEC,
        EV_NEEDLIST,                                       /* LST1: a number where a list must be */
        EV_POLAR,
-       EV_STACK };                                        /* GT4: "Stack ERROR" (function memories nested too deep: fn_fnmem.c) */                                        /* CX1: "Invalid Polar Form" (fn_cplx.c) */   /* a matrix where it cannot go, or none where one must */
+       EV_STACK,
+       EV_STOP };                                         /* V200SNAP: SHIFT AC came (ev_can_stop): no message, the calculator goes off */                                        /* GT4: "Stack ERROR" (function memories nested too deep: fn_fnmem.c) */                                        /* CX1: "Invalid Polar Form" (fn_cplx.c) */   /* a matrix where it cannot go, or none where one must */
 enum { ANGLE_RAD, ANGLE_DEG, ANGLE_GRA };
 
+extern bool ev_can_stop;        /* a line the student waits for: SHIFT AC ends it (not a graph's points: they would be holes) */
 extern int ev_angle;
 extern int ev_complex;           /* Complex Mode: 0 Real, 1 a+bi, 2 r∠θ */
 extern value_t ev_vars[29];        /* A-Z, x, theta, r */

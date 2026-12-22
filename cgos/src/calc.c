@@ -2221,7 +2221,12 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         m2_clear(res);
         symbolic = cas_line(eq, res, &e);
     }
-    if(!long_exp && !symbolic) e = ev_line(ascii, res);
+    if(!long_exp && !symbolic) {
+        ev_can_stop = true;
+        e = ev_line(ascii, res);
+        ev_can_stop = false;
+        if(e == EV_STOP) { m2_free(res); return e; }        /* V200SNAP: the line is there at ON, to run again */
+    }
     {   /* NOV4FIX2: FMin(f,0,350,,) says why (+ on) */
         extern char const fn_commas_why[];
         if(!symbolic && e == EV_SYNTAX && ev_reason == fn_commas_why) cas_reason_show = true;

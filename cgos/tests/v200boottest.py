@@ -195,7 +195,7 @@ def main():
         check(n + ': lit at the end, at the user\'s level', e[0] and e[2] == (120 if k == 'oled' else 210), e)
         if k != 'off':
             lim = limit['cold' if 'cold' in n else 'cg0' if n.endswith('-cg-0') else 'long']
-            check(n + ': dark or black, then CG100+\'s HOME', f and cg[k] and (f[1] == cg[k][1] != casio or n == 'oled-cg-0' and f[1] == ends(o)[1] != casio), seen(segs(o)))
+            check(n + ': dark or black, then CG100+\'s HOME', f and cg[k] and (f[1] == cg[k][1] != casio or n in ('oled-cg-0', 'oled-cg-3700') and f[1] == ends(o)[1] != casio), seen(segs(o)))
             check(n + ': in time', f and f[0] <= lim, '%s ms, limit %d' % (f and f[0], lim))
         elif 'cold' in n or n in ('off-cg-3700', 'off-home-3700'):
             check(n + ': dark or black, then Casio\'s HOME', f and f[1] == casio, seen(segs(o)))

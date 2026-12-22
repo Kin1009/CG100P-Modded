@@ -15,7 +15,7 @@ typedef struct {
     bool (*prep)(uint16_t *first, int step);
     /* it starts now (prep is done). False: it can't (no memory): the first picture, then black */
     bool (*begin)(uint16_t const *first);
-    /* the moment ms (hold < ms <= its end, rising): into out only the rows that change from the frame before,
+    /* the moment ms (hold <= ms <= its end, rising): into out only the rows that change from the frame before,
        rows[0] to rows[1] - 1 (both multiples of 4). 0: nothing changes */
     int (*frame)(int ms, uint16_t *out, int rows[2]);
     void (*end)(void);  /* prep's memory given back */

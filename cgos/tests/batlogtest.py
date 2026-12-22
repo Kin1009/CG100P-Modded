@@ -460,15 +460,15 @@ case('file: dead batteries (18): the off for them writes the log even with nothi
      'POWER OFF (batteries)' in err and writes(err) == 1 and lg and lg[0][-1]['kind'] == 3, (writes(err), lg))
 vc = src('cgos', 'src', 'vars.c')
 case('file: vars.c: the log is left out of the sums that decide a write, and written last',
-     'saved_sum = state_sum; saved_size = state_size;' in vc and 'record(&b, T_BATLOG, 0, lg, n, NULL, 0);' in vc
-     and vc.index('uint32_t state_sum = sum') < vc.index('record(&b, T_BATLOG'))
+     'saved_sum = job_sum; saved_size = job_size;' in vc and 'record(&b, T_BATLOG, 0, lg, n, NULL, 0);' in vc
+     and vc.index('job_sum = sum; job_size = size;') < vc.index('record(&b, T_BATLOG'))
 mn = src('cgos', 'src', 'main.c')
 case('file: main.c: leaving CG100+ writes the log if the file does not have all of it (vars_save_log)',
      'vars_save_log();' in mn and 'vars_save_if_dirty();     /* SAVE1: System' not in mn)
 kw = src('cgos', 'src', 'keywait.c')
 case('file: keywait.c: the off entry before the save, the dead off writes the log, the ON entry after the off',
-     kw.index('batlog_off();') < kw.index('vars_idle();                /* the open app') and
-     'if(off_quiet) vars_save_log();' in kw and kw.index('batlog_on();') > kw.index('os_hw_off();'))
+     kw.index('batlog_off();') < kw.index('save_start(true);') < kw.index('os_hw_off();') < kw.index('    on_note = true;') and
+     'if(off_quiet) vars_save_log();' in kw)
 
 
 # --- page ---------------------------------------------------------------------------------------------

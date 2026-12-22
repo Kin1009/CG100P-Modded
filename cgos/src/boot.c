@@ -676,10 +676,9 @@ void boot_still(void)
      so it gets brighter as it narrows, and redder (green and blue fall away,
      red that overflows turns white-hot). Black stays black. In its last rows
      the beam itself comes in: a hot line the width of the panel;
-   - a beat on the line;
    - the line shrinks to the middle, faster and faster, its core thickening
      into a dot at the very end;
-   - the dot lingers, then fades with its glow, and the panel is black, every
+   - the dot fades with its glow, and the panel is black, every
      pixel.
    The beam is a capsule: a segment (half length hl) about the panel's middle,
    with a hot core (radius rc, red-white), a red rim, and a red glow (two
@@ -703,7 +702,6 @@ void boot_still(void)
 #define T_BEAT   (T_SQUASH + OFF_SQUASH_MS)
 #define T_SHRINK (T_BEAT + OFF_BEAT_MS)
 #define T_DOT    (T_SHRINK + OFF_SHRINK_MS)
-#define DOT_HOLD 16             /* the dot at full, before it fades (V200SNAP: was 60) */
 
 /* the look */
 #define LINE_HH  256            /* the squash ends at this half height, Q8 px (2 rows) */
@@ -906,7 +904,7 @@ static void look_at(int ms, look_t *k)
     memset(k, 0, sizeof *k);
     if(ms >= OFF_MS) return;
     if(ms < T_BEAT) {
-        int u = prog16(ms, T_SQUASH, OFF_SQUASH_MS);
+        int u = prog16(ms + OFF_FRAME_MS, T_SQUASH, OFF_SQUASH_MS);     /* (V200SNAP: each part moves from its first frame) */
         int hh = (int)(((int64_t)(H / 2 * 256) * (65536 - sq16(u))) >> 16);  /* faster and faster */
         if(hh < LINE_HH) hh = LINE_HH;
         k->hh = hh;
@@ -924,6 +922,7 @@ static void look_at(int ms, look_t *k)
         k->hl = HL0;
         k->rc = LINE_R;
         k->g1 = (G1_LINE * k->ci) >> 8;
+        if(u >= 65536) k->hh = 0;       /* (V200SNAP: closed: the beam covers it, and adding it up took 70 ms) */
         return;
     }
     k->ci = 256;
@@ -933,9 +932,9 @@ static void look_at(int ms, look_t *k)
         return;
     }
     if(ms < T_DOT) {
-        int u = prog16(ms, T_SHRINK, OFF_SHRINK_MS);
-        int left = 65536 - sq16(u);                         /* faster and faster */
-        k->hl = (int)(((int64_t)HL0 * left) >> 16);
+        int u = prog16(ms + OFF_FRAME_MS, T_SHRINK, OFF_SHRINK_MS);
+        int left = 65536 - (u + 3 * sq16(u)) / 4;           /* faster and faster */
+        k->hl = (int)(((int64_t)(W * 8) * left) >> 16);     /* (from the panel's edge: past it nothing would be seen to move) */
         int c = 65536 - left;                               /* how far it has closed */
         int c2 = sq16(c), c4 = sq16(c2), c6 = (int)(((int64_t)c4 * c2) >> 16);
         k->rc = LINE_R + (((DOT_R - LINE_R) * c6) >> 16);   /* thicker only at the very end */
@@ -943,8 +942,8 @@ static void look_at(int ms, look_t *k)
         k->g2 = (G2_DOT * (int)(((int64_t)c2 * c) >> 16)) >> 16;      /* the halo as it closes */
         return;
     }
-    /* the dot: held, then out (the core first; the glow lingers) */
-    int v = prog16(ms, T_DOT + DOT_HOLD, OFF_DOT_MS - DOT_HOLD);
+    /* the dot: out (the core first; the glow lingers) */
+    int v = prog16(ms + OFF_FRAME_MS, T_DOT, OFF_DOT_MS + OFF_FRAME_MS);
     int a = 65536 - v, a2 = sq16(a);
     k->hl = 0;
     k->rc = DOT_R - (((DOT_R - END_R) * v) >> 16);
