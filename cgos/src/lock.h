@@ -1,4 +1,4 @@
-/* LOCK: the power-on password (Kin, 22 Dec). lock.c keeps it (CG100P.LCK and
+/* LOCK: the power-on password. lock.c keeps it (CG100P.LCK and
    its copy CG100P.LC2), lockui.c shows it; exam.h: not asked in Exam Mode. */
 #pragma once
 #include <stdint.h>

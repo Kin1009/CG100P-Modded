@@ -132,7 +132,7 @@ os_next_t db_run(void)
     menu_sel = 0;
     bool home = false;
     if(os_extras) {
-        /* + on: HOME's Periodic Table (Kin, 21 Dec 2026): the constants are in Catalog > Sci Constants and
+        /* + on: HOME's Periodic Table: the constants are in Catalog > Sci Constants and
            My files is eActivity (home.c), so the table opens at once and BACK goes to HOME */
         db_table_run();
         db_img_free();

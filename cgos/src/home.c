@@ -14,7 +14,7 @@
    - page up selects the first visible app, or if already there the page
      before; page down the same with the last visible app;
    - an app's badge key (1-9, A-L) opens it directly (+ on: M opens Solve a Question, V101FIX).
-   CATALOG does nothing here, as on the OS (its search was taken off HOME: Kin, 22 Dec; Catalog > All has it).
+   + on: CATALOG searches everything (homesearch.h); with it off the key does nothing here, as on the OS.
    CG100+ adds the other add-ins in storage as cells after Question, the way
    Casio's HOME shows add-ins on models that have them: the add-in's own
    icon (its top 44 rows), its name below in the narrow font; the first 13
@@ -278,7 +278,7 @@ static void draw_link(int x, int y, bool selected)
     os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, OS_BLACK, "Link");
 }
 
-/* eActivity's cell (Kin's pick): a page with thick lines of text (logos.h); the name in the narrow font */
+/* eActivity's cell: a page with thick lines of text (logos.h); the name in the narrow font */
 static void draw_eact(int x, int y, bool selected)
 {
     drect(x, y, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);
@@ -427,7 +427,7 @@ static void draw_cell(int i, int x, int y, bool selected)
         if(pos != i) draw_badge(x, y, badge_of(pos), true);
         lit_tile(x, y);
         cell_name(i, x, y);
-        if(app_unimplemented(i)) grey_cell(x, y);
+        if(os_extras && app_unimplemented(i)) grey_cell(x, y);
         return;
     }
     bopti_image_t const *img = i < 8 ? &img_home_u0 : i < 16 ? &img_home_u1 : &img_home_u2;
@@ -436,7 +436,7 @@ static void draw_cell(int i, int x, int y, bool selected)
     dsubimage(x, y, img, CELL_W * (i - first), 0, CELL_W, CELL_H, DIMAGE_NONE);
     if(pos != i) draw_badge(x, y, badge_of(pos), false);
     cell_name(i, x, y);
-    if(app_unimplemented(i)) {
+    if(os_extras && app_unimplemented(i)) {
         grey_cell(x, y);
         int w = os_text_width(OSF_NARROW, app_names[i]);
         os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, 0x8410, app_names[i]);
@@ -643,7 +643,7 @@ static int home_pick(void)
         if(k == K_OK || k == K_EXE) {
             int it = cell_item(sel);
             if(it < APP_COUNT) {
-                if(app_unimplemented(it)) {
+                if(os_extras && app_unimplemented(it)) {
                     popup_message("Coming in a future update.", app_names[it], draw_screen);
                     was = -1;
                     continue;
@@ -707,7 +707,7 @@ static int home_pick(void)
                 keep_visible();
                 if(scroll == s0 && !OS_SLOW) cells(was);     /* PERF2: the two cells, as a move */
                 else draw();
-                if(app_unimplemented(a)) {
+                if(os_extras && app_unimplemented(a)) {
                     popup_message("Coming in a future update.", app_names[a], draw_screen);
                     was = -1;
                     continue;

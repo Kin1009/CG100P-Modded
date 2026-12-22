@@ -978,7 +978,7 @@ static void user_save(void)
 }
 
 /* Password & Username (lockui.c): its rows, then where ALPHA is (abc: 0 ABC, 1 abc, 2 123; -1: not said).
-   SYS3 (Kin): small letters and digits too, and the page says which */
+   SYS3: small letters and digits too, and the page says which */
 void sys_names_draw(char const name[2][UN_MAX + 1], int cur, bool open, int abc)
 {
     char no[12];
@@ -1162,7 +1162,7 @@ static cgrow_t const cg_all[] = {
     { NULL, CK_LINE, 0, SP_CG },        /* what Advanced adds (advanced.c): only when it adds something */
     { "giac Digits", CK_LIST, SI_GIACDIGITS, SP_CG },   /* GIAC2: only in the Advanced tube of a giac build */
     /* Lowercase Letters, Answer Form, Unlimited Integers, Error Reasons, Exact ln and e: in Calculate's
-       Settings (settings.c l_calc_plus; Kin, 21 Dec 2026) */
+       Settings (settings.c l_calc_plus) */
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
 static char const *const level_names[2] = { "Student", "Advanced" };

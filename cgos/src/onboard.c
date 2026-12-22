@@ -203,7 +203,7 @@ static void draw(void)
         break;
     case 1:
         row(0, "[HOME]\tEvery app");
-        row(1, "[CATALOG]\tIn Calculate: All, then type");
+        row(1, "[CATALOG]\tOn HOME: search, like {tangent}");
         row(2, "[SHIFT] [ALPHA]\tThe words above the keys");
         row(3, "[TOOLS]\tOn an answer: Show Working");
         row(4, "[FORMAT]\tExact answer or decimal");

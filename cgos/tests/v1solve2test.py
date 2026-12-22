@@ -90,7 +90,7 @@ def check(name, ok, info=''):
     passed += bool(ok)
     if not ok or VERB: print('%-4s %s %s' % ('ok' if ok else 'FAIL', name, info))
 
-PICK = ['HOME', 'ALPHA', '7']                     # Question's Type list (Kin, 21 Dec 2026)
+PICK = ['HOME', 'ALPHA', '7']                     # Question's Type list
 FIND = PICK + ['ALPHA']                      # ... ALPHA and a letter there search by the question's words
 rows = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: s[2]) if k == 'TEXT' and x == 44 and y >= 72]
 jobs = {}
@@ -134,7 +134,7 @@ for n, ks in Q.items():
 job('cond page', FIND + word('conditional') + ['EXE'] + keys('0.25 EXE 0.6 EXE EXE EXE EXE EXE EXE DOWN EXE EXE'))
 job('proj both', FIND + word('projectile') + ['EXE'] + keys('40 EXE EXE 40 EXE 25 EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE'))
 job('tools vanilla', ['HOME', 'OK', 'TOOLS'], vanilla=True)
-HOME_S = ['HOME', 'OK', 'SHIFT', 'CATALOG']      # Calculate's search (HOME has none: Kin, 22 Dec 2026)
+HOME_S = ['HOME', 'OK', 'SHIFT', 'CATALOG']      # Calculate's search (HOME has none)
 for w in ('pulley', 'sector', 'projectile', 'tow bar', 'stationary', 'positive integer', 'qqq'): job('home ' + w, HOME_S + word(w))
 job('home pulley open', HOME_S + word('pulley') + ['EXE'])
 job('home pulley back', HOME_S + word('pulley') + ['EXE', 'BACK'])

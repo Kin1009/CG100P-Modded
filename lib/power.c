@@ -197,7 +197,7 @@ static void off_in_os(void (*power_off)(int), int message, uint8_t volatile *eve
     uint8_t old = events ? *events & WAKE_EVENTS : 0;
     /* TBO2: the cable's interrupt is off while an add-in runs, so one plugged
        in then is noted only once PowerOff turns it on: the first off after it
-       came straight back (Kin's fx-CG100, 22 Dec). It is a level, not an edge
+       came straight back (seen on an fx-CG100). It is a level, not an edge
        (3 = high, a cable in; 2 = low, it is out again), and the OS's handler
        turns it around as it notes the cable: done here instead, before it. */
     if(events && (*CABLE_IN & 2) && (*CABLE_SENSE & 0x3000) == 0x3000) {

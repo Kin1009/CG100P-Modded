@@ -90,8 +90,8 @@ def check(name, ok, info=''):
     passed += bool(ok)
     if not ok or VERB: print('%-4s %s %s' % ('ok' if ok else 'FAIL', name, info))
 
-HOME_Q = ['HOME', 'OK', 'SHIFT', 'CATALOG'] + word('question')      # Calculate's search (HOME has none: Kin, 22 Dec 2026)
-PICK = ['HOME', 'ALPHA', '7']                     # Question's Type list (Kin, 21 Dec 2026)
+HOME_Q = ['HOME', 'OK', 'SHIFT', 'CATALOG'] + word('question')      # Calculate's search (HOME has none)
+PICK = ['HOME', 'ALPHA', '7']                     # Question's Type list
 FIND = PICK + ['ALPHA']                      # ... ALPHA and a letter there search by the question's words
 def solve(type_words, *givens):
     return FIND + word(type_words) + ['EXE'] + keys(*givens)

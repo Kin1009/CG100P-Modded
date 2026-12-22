@@ -88,7 +88,7 @@ typedef struct {
     bool area_alt;      /* FORMAT was pressed an odd number of times: area_dec is shown */
 } entry_t;
 #define NOTE_H 19                               /* UX3: the note's row */
-/* (an answer with Working says nothing under it: Kin, 22 Dec. TOOLS opens on Show Working; EXE on the empty
+/* (an answer with Working says nothing under it. TOOLS opens on Show Working; EXE on the empty
    line stays Casio's repeat, INP2 measured) */
 #define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0))
 
@@ -3365,7 +3365,8 @@ bool keypad_type(cursor_t *c, int k)
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
     if(k == K_UNDO || k == K_REDO) { undo_key(c, k); return true; }       /* V110DAILY */
     if(k == K_SHIFT) {
-        mod = mod == MOD_SHIFT ? MOD_NONE : mod == MOD_ALOCK ? MOD_ALOCK_SHIFT : mod == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_SHIFT;
+        mod = mod == MOD_SHIFT ? MOD_NONE : mod == MOD_ALOCK ? MOD_ALOCK_SHIFT
+            : mod == MOD_ALOCK_SHIFT && os_extras ? MOD_ALOCK : MOD_SHIFT;
         return true;
     }
     if(k == K_ALPHA) {
