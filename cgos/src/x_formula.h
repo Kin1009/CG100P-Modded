@@ -39,7 +39,19 @@ typedef struct {
     char const *const *eq;
 } xf_form_t;
 
+#include "tables.h"
+/* V110G3D: what x_formula.c and x_solve.c read in the deflated copy (x_formula_tab.h) */
+typedef struct {
+    xf_form_t const *forms;
+    struct { char const *const *t; int n; } const *taught;
+    char const *const *notes, *const *descs;
+    xf_field_t const *ap_f, *gp_f;
+} xf_tab_t;
+#ifdef TABLES_PACKED
+#define xf_forms (((xf_tab_t const *)tables_get(TAB_FORMULA))->forms)
+#else
 extern xf_form_t const xf_forms[XF_NFORMS];
+#endif
 
 enum { XF_OK, XF_NOT_ENOUGH, XF_NO_SOLUTION, XF_RANGE, XF_NOTHING, XF_MEMORY };
 
