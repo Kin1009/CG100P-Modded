@@ -87,21 +87,13 @@ static void answer_text(char const *t) { S->shown(t, NULL); }
 
 /* the CAS's logged lines (cas_work, cas_work_text) as Working rows */
 static bool map_big;            /* V110MATHS1: cas_pcart's X as the question's x */
-static void big_x(expr_t *e)
-{
-    for(int i = 0; e && i < e->n; i++) {
-        item_t *it = &e->it[i];
-        if(it->kind == IT_CHAR) { if(it->code == 'X') it->code = 0x90; continue; }
-        big_x(it->a); big_x(it->b); big_x(it->c); big_x(it->d);
-    }
-}
 static void take(void)
 {
     bool low = cas_show_lower;
     cas_show_lower = true;                          /* y, not the letter Y (as the Formula Solver's) */
     cas_render_work();
     cas_show_lower = low;
-    for(int i = 0; i < cas_work_nrows; i++) { if(map_big) big_x(cas_work_rows[i]); S->line(cas_work_rows[i], false); }
+    for(int i = 0; i < cas_work_nrows; i++) { if(map_big) cas_big_x(cas_work_rows[i]); S->line(cas_work_rows[i], false); }
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -304,6 +296,16 @@ static bool t_stat(A)
     }
     else { part--; put_answer(lab(""), NULL, 0); part++; }
     cmd_free();
+    /* (d) convex, concave, the points of inflection, where d2y/dx2 = 0 is solved (v110maths1) */
+    bool ok = true;
+    if(!cas_ready()) return true;
+    cx f = parse(a[0], 0, &ok), pts = ok && c_type(f) != C_REL ? cas_inflect(f, S_X) : 0;
+    if(!pts || cas_error) { cas_error = 0; e_title = NULL; cas_work_reset(); return true; }
+    if(part < 2) part = 2;
+    part++;
+    head("Convex, concave: d" SQ "y/dx" SQ);
+    take();
+    for(int i = 0; i < c_n(pts); i++) S->value(i ? "" : lab("Inflection "), c_arg(pts, i));
     return true;
 }
 
@@ -920,7 +922,7 @@ static bool t_binom(A)
     int s = isnan(N) ? 0 : rest_sign(F0, N, K, m, (int)n, lo, hi);
     if(s && hi > lo) {
         line(s > 0 ? "Every term left out is positive," : "Every term left out is negative,", false);
-        line(s > 0 ? "so this is less than the true value" : "so this is more than the true value", false);
+        line(s > 0 ? "so this is an underestimate" : "so this is an overestimate", false);
         answer_text(s > 0 ? "An underestimate" : "An overestimate");
     }
     return true;
@@ -1982,7 +1984,7 @@ static bool param_cart(cx X, cx Y, int v)
         expr_t *e = m2_new(NULL, 0, false), *l = text_row(plab(""));
         bool low = cas_show_lower;
         cas_show_lower = true;
-        if(e && l) { cas_show(r, e); big_x(e); cursor_t c = { l, l->n }; m2_insert_expr(&c, e); S->shown(NULL, l); l = NULL; }
+        if(e && l) { cas_show(r, e); cas_big_x(e); cursor_t c = { l, l->n }; m2_insert_expr(&c, e); S->shown(NULL, l); l = NULL; }
         cas_show_lower = low;
         m2_free(e);
         m2_free(l);
@@ -3052,7 +3054,7 @@ static bool t_circle(A)
     snprintf(t, sizeof t, "So %c%s", 't', says + 1);
     cas_work(t, 0);
     take();
-    answer_text(plab(says + 10));       /* "is outside the circle" */
+    answer_text(plab(side < 0 ? "Inside circle" : side ? "Outside circle" : "On the circle"));
     if(side) return true;
     next_part();
     head("Tangent there: at 90" DEG " to the radius");
@@ -3120,7 +3122,7 @@ static bool t_chord(A)
         S->value(lab("Gradient of curve at A="), m);
         if(c_is(m, 0)) {
             line("The curve's gradient at A is 0, so A is a stationary point", false);
-            answer_text("A is a stationary point");
+            answer_text("A is stationary");
         }
     }
     else S->value(lab("dy/dx="), m);

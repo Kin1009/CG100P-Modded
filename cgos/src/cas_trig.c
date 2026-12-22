@@ -516,6 +516,36 @@ static void work_values(char const *label, cx lhs, cx const *v, int n)
     }
     cas_work_text(label, t, ref, nr);
 }
+/* V110MATHS1: "given that x is obtuse, find the exact value of tan x" (AQA 7357/1 Jun19 Q12b): each root of
+   sin, cos or tan A = v (v exact, the angle not a special one): acute, obtuse or reflex, and its other two
+   ratios, exact, their signs the quadrant's. H: half a turn */
+static void other_ratios(int fk, cx A, cx v, cx const *x, int n, double H)
+{
+    int e0 = cas_error;
+    if(c_has_float(v)) return;
+    cx one = c_int(1), v2 = cas_simplify(c_powi(v, 2));
+    cx q = cas_simplify(fk == F_TAN ? c_add(one, v2) : c_sub(one, v2));
+    if(cas_error || !(cas_eval(q, NULL) > 1e-9)) { cas_error = e0; return; }
+    if(fk == F_TAN) cas_work_text("", "sec\xe5\xc2(\x06" "0) = 1 + tan\xe5\xc2(\x06" "0) = \x06" "1", (cx[]){ A, q }, 2);
+    else cas_work_text("", fk == F_SIN ? "cos\xe5\xc2(\x06" "0) = 1 - sin\xe5\xc2(\x06" "0) = \x06" "1" : "sin\xe5\xc2(\x06" "0) = 1 - cos\xe5\xc2(\x06" "0) = \x06" "1", (cx[]){ A, q }, 2);
+    cx r = cas_simplify(c_sqrt(q));
+    for(int i = 0; i < n && !cas_error; i++) {
+        double d = cas_eval(x[i], NULL) * 180 / H, rad = d * M_PI / 180;
+        if(!(d > 0 && d < 360)) continue;
+        cx si, co, ta;
+        if(fk == F_SIN) { si = v; co = cos(rad) < 0 ? c_neg(r) : r; ta = c_div(si, co); }
+        else if(fk == F_COS) { co = v; si = sin(rad) < 0 ? c_neg(r) : r; ta = c_div(si, co); }
+        else { ta = v; co = c_div(one, r); if(cos(rad) < 0) co = c_neg(co); si = c_mul(ta, co); }
+        cx a = cas_simplify(fk == F_SIN ? co : si), b = cas_simplify(fk == F_TAN ? co : ta);
+        if(cas_error) break;
+        char t[90];
+        snprintf(t, sizeof t, H > 4 ? "\x06" "1 = \x06" "0\x9c, %s: %s(\x06" "1) = \x06" "2, %s(\x06" "1) = \x06" "3" : "\x06" "1 = \x06" "0, %s: %s(\x06" "1) = \x06" "2, %s(\x06" "1) = \x06" "3", d < 90 ? "acute" : d < 180 ? "obtuse" : "reflex",
+                 fk == F_SIN ? "cos" : "sin", fk == F_TAN ? "cos" : "tan");
+        cas_work_text("", t, (cx[]){ c_flt(round(cas_eval(x[i], NULL) * 100) / 100), A, a, b }, 4);
+    }
+    cas_error = e0;
+}
+
 
 /* UX4: why f has no value at x (0: it has one); *why the part that fails */
 static int why_undefined(cx f, int s, cx x, cx k, cx *why)
@@ -763,6 +793,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
             for(int p = 1; p < ni; p++) for(int j = p; j > 0 && cas_eval(inr[j - 1], NULL) > cas_eval(inr[j], NULL); j--) { cx t = inr[j]; inr[j] = inr[j - 1]; inr[j - 1] = t; }
             for(int p = 1; p < nj; p++) for(int j = p; j > 0 && cas_eval(rj[j - 1], NULL) > cas_eval(rj[j], NULL); j--) { cx t = rj[j]; rj[j] = rj[j - 1]; rj[j - 1] = t; }
             if(ni) work_values("In the range:", c_sym(s), inr, ni);
+            if(c_type(A) == C_SYM && c_type(bu) != C_NUM && !(radians && !c_has_float(bu) && c_free_of(bu, S_PI) == false)) other_ratios(fk, A, pval[i], inr, ni, H);
             if(!ni && !nj) cas_work("None in the range", 0);
             if(nj) {
                 work_values("Rejected:", c_sym(s), rj, nj);

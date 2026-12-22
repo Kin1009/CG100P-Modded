@@ -1039,7 +1039,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 r = cas_diff(cas_simplify(r), v);
                 if(r && !cas_error) { r = cas_simplify(r); cas_work(i == 1 ? "Differentiate again: d\xe5\xc2y/dx\xe5\xc2=" : "Differentiate again:", r); }
             }
-            if(r && !cas_error && c_type(a) != C_ADD) r = cas_top_common(cas_one_fraction(r), v);     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
+            if(r && !cas_error && c_type(a) != C_ADD) r = cas_exp_collect(cas_top_common(cas_one_fraction(r), v));     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
             break; }
         case OP_SMALLANGLE: {
             /* PFIX1: smallangle(f[, x]): sin, cos, tan of kx replaced, the mark scheme's lines in the Working */
@@ -2171,6 +2171,16 @@ bool cas_expr_decimal(expr_t const *in, expr_t *out)
 bool cas_keep_ans;
 cx cas_last;
 
+/* V110MATHS1: cas_pcart's X shown as the question's x */
+void cas_big_x(expr_t *e)
+{
+    for(int i = 0; e && i < e->n; i++) {
+        item_t *it = &e->it[i];
+        if(it->kind == IT_CHAR) { if(it->code == 'X') it->code = 0x90; else if(it->code == 'Y') it->code = 'y'; continue; }
+        cas_big_x(it->a); cas_big_x(it->b); cas_big_x(it->c); cas_big_x(it->d);
+    }
+}
+
 /* WK1: vectors and points as (1, 2), not braces, in the answer and the Working */
 static bool cas_line_main(char const *ascii, expr_t *out, int *code);
 /* V1TRIG: the answer and its Working in sec, cosec, cot (the printed forms: d/dx tan x = sec²x, ∫tan x = ln|sec x|)
@@ -2208,6 +2218,17 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
         cas_area_note[0] = cas_area_note_dec[0] = 0;
         cas_last = 0;
         return giac_command(ascii + 5, out, code);
+    }
+    /* V110MATHS1: more than one sum on the line (the sum to N less the sum to N-1): simplified, or solved */
+    static char sums[420];
+    if(!strncmp(ascii, "sumseries(", 10)) {
+        int d = 0;
+        char const *e = ascii + 9;
+        for(; *e; e++) { if(*e == '(') d++; else if(*e == ')' && !--d) break; }
+        if(*e && e[1] && strlen(ascii) < sizeof sums - 12) {
+            snprintf(sums, sizeof sums, "%s%s)", strchr(e, '=') ? "solve(" : "simplify(", ascii);
+            ascii = sums;
+        }
     }
     typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
     cas_show_logb = false;
@@ -2256,6 +2277,10 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
     if(r && *code && ev_reason) cas_reason_show = true;     /* a command's own reason is always shown */
     cas_show_ascending = work_ascending;
     if(r && *code == EV_OK) cas_render_work();
+    if(r && *code == EV_OK && !strncmp(ascii, "pcart(", 6)) {
+        cas_big_x(out);
+        for(int i = 0; i < cas_work_nrows; i++) cas_big_x(cas_work_rows[i]);
+    }
     cas_show_ascending = false;
     return r;
 }

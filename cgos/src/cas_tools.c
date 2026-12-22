@@ -1546,6 +1546,30 @@ static cx zero_part(cx d1, int s)
 /* f's stationary points as a list of {x, y}; the Working names each one's
    nature (second derivative, or the sign of dy/dx either side when it is 0)
    and where f increases and decreases */
+/* where g > 0 and where g < 0, a Working row each (one row alone where the sign never changes) */
+static void sign_rows(cx g, int s, char const *up_all, char const *down_all, char const *up_l, char const *down_l)
+{
+    bool all = false;
+    int e0 = cas_error;
+    for(int up = 1; up >= 0; up--) {
+        int before = cas_work_n();                  /* (the inequality's own lines are not wanted here) */
+        cx r = cas_solve_ineq(c_rel(up ? R_GT : R_LT, g, ZERO), s, &all);
+        cas_work_trim(before);
+        if(!r || cas_error) { cas_error = e0; continue; }
+        if(all) { cas_work(up ? up_all : down_all, 0); continue; }
+        char t[100];
+        cx ref[CAS_WORK_REFS];
+        int k = 0, nr = 0;
+        int m = c_type(r) == C_LIST ? c_n(r) : 1;
+        for(int i = 0; i < m && nr < CAS_WORK_REFS && k < 80; i++) {
+            if(i) k += snprintf(t + k, sizeof t - k, " or ");
+            t[k++] = 6; t[k++] = (char)('0' + nr); t[k] = 0;
+            ref[nr++] = c_type(r) == C_LIST ? c_arg(r, i) : r;
+        }
+        if(nr) cas_work_text(up ? up_l : down_l, t, ref, nr);
+    }
+    cas_error = e0;
+}
 char cas_statpts_kind[8];           /* UX4: each point's kind: 'M' maximum, 'm' minimum, 'i' inflection, '?' */
 #define MAXSOL_ST 12
 static cx statpts_(cx f, int s);
@@ -1611,12 +1635,9 @@ static bool only_in_trig(cx a, int s)
     return true;
 }
 
-static cx statpts_(cx f, int s)
+/* the roots of d1 = 0 (dy/dx, d²y/dx²), a list, in order; 0 not solved exactly */
+static cx zero_roots(cx d1, int s)
 {
-    /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
-    cx d1 = cas_simplify(cas_diff(f, s));
-    if(cas_error) return 0;
-    cas_work("dy/dx =", d1);
     cx g = zero_part(d1, s);
     cx sol = 0;
     if(c_type(g) == C_MUL) {
@@ -1641,6 +1662,15 @@ static cx statpts_(cx f, int s)
         }
     }
     if(!sol && !cas_error) sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn (WA1: Degree too, see cas_statpts) */
+    return sol;
+}
+static cx statpts_(cx f, int s)
+{
+    /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
+    cx d1 = cas_simplify(cas_diff(f, s));
+    if(cas_error) return 0;
+    cas_work("dy/dx =", d1);
+    cx sol = zero_roots(d1, s);
     if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
     cx d2 = cas_simplify(cas_diff(d1, s));
     d2 = cas_quot_tidy(d2, s);                      /* V1SOLVE2: e^(3x-5)(9x²-12x+6)/x⁴, not over x^11 */
@@ -1688,26 +1718,41 @@ static cx statpts_(cx f, int s)
         pts[n++] = c_list((cx[]){ a, y }, 2);
     }
     if(!n) cas_work("dy/dx = 0 has no real roots: no stationary points", 0);
-    bool all = false;
-    int e0 = cas_error;
-    for(int up = 1; up >= 0; up--) {
-        int before = cas_work_n();                  /* (the inequality's own lines are not wanted here) */
-        cx r = cas_solve_ineq(c_rel(up ? R_GT : R_LT, d1, ZERO), s, &all);
-        cas_work_trim(before);
-        if(!r || cas_error) { cas_error = e0; continue; }
-        if(all) { cas_work(up ? "Increasing for every x" : "Decreasing for every x", 0); continue; }
-        char t[100];
-        cx ref[CAS_WORK_REFS];
-        int k = 0, nr = 0;
-        int m = c_type(r) == C_LIST ? c_n(r) : 1;
-        for(int i = 0; i < m && nr < CAS_WORK_REFS && k < 80; i++) {
-            if(i) k += snprintf(t + k, sizeof t - k, " or ");
-            t[k++] = 6; t[k++] = (char)('0' + nr); t[k] = 0;
-            ref[nr++] = c_type(r) == C_LIST ? c_arg(r, i) : r;
-        }
-        if(nr) cas_work_text(up ? "Increasing (dy/dx > 0):" : "Decreasing (dy/dx < 0):", t, ref, nr);
+    sign_rows(d1, s, "Increasing for every x", "Decreasing for every x", "Increasing (dy/dx > 0):", "Decreasing (dy/dx < 0):");
+    return c_list(pts, n);
+}
+
+/* The points of inflection of y = f, {x, y} each, and where the curve is convex and concave (AQA 7357: "show that
+   the curve has a point of inflection", "for which x is the curve convex"): d²y/dx² = 0, its sign either side.
+   0: nothing to say (d²y/dx² a constant, a sin or cos, or not solved exactly) */
+cx cas_inflect(cx f, int s)
+{
+    if(cas_has_trig(f, s)) return 0;
+    cx d2 = cas_quot_tidy(cas_simplify(cas_diff(cas_simplify(cas_diff(f, s)), s)), s);
+    if(cas_error || c_free_of(d2, s)) return 0;
+    int before = cas_work_n();
+    cx sol = zero_roots(d2, s);
+    cas_work_trim(before);
+    if(cas_error || !sol || c_type(sol) != C_LIST) return 0;
+    cas_work("d\xe5\xc2y/dx\xe5\xc2 =", d2);
+    cx pts[4];
+    int n = 0;
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    for(int i = 0; i < c_n(sol) && n < 4; i++) {
+        cx a = c_arg(sol, i);
+        if(!c_free_of(a, S_I) || cas_undefined_at(f, s, a)) continue;
+        cx y = cas_simplify(cas_subst(f, s, a));
+        double av = cas_eval(a, NULL), h = 1e-3 * (1 + fabs(av));
+        sv[s] = av - h; double lo = cas_eval(d2, sv);
+        sv[s] = av + h; double hi = cas_eval(d2, sv);
+        if(cas_error || !isfinite(av) || !isfinite(cas_eval(y, NULL))) return 0;
+        bool turns = (lo < 0 && hi > 0) || (lo > 0 && hi < 0);
+        cas_work_text("d\xe5\xc2y/dx\xe5\xc2 = 0:", "x = \x06" "0, y = \x06" "1", (cx[]){ a, y }, 2);
+        cas_work(turns ? "It changes sign: point of inflection" : "It keeps its sign: no inflection", 0);
+        if(turns) pts[n++] = c_list((cx[]){ a, y }, 2);
     }
-    cas_error = e0;
+    sign_rows(d2, s, "Convex for every x (d\xe5\xc2y/dx\xe5\xc2 > 0)", "Concave for every x (d\xe5\xc2y/dx\xe5\xc2 < 0)", "Convex (d\xe5\xc2y/dx\xe5\xc2 > 0):", "Concave (d\xe5\xc2y/dx\xe5\xc2 < 0):");
     return c_list(pts, n);
 }
 

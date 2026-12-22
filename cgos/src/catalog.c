@@ -1405,6 +1405,7 @@ static struct { char const *words, *items, *keep; } const hide[] = {
     { "minimum maximum min max", "Min( Max(", "list lists" },
     /* NOV4FIX3: the Arithmetic Series form takes a Σ ("the sum of this series", AQA 7357/1 Jun20 Q10b): not
        sumseries() (the sum alone) or seriesx() under "series"; an expansion word keeps seriesx() */
+    { "tide tides tidal", "simplify( Lower tLow Normal", "" },     /* (by their first letters: a tide is an equation to solve) */
     { "series", "sumseries( seriesx(", "expansion expansions expand binomial maclaurin" },
 };
 /* a word of q (filler words aside) is one of words */
@@ -1616,8 +1617,12 @@ static void home_query(char const *q, char *out, int size)
     }
     if(typo_n) typo_scan();
     out[0] = 0;
+    static char const filler[] = "possible satisfies satisfy determine deduce obtain suitable stay stays remain remains";     /* V110MATHS1: a question's, beside what it is about */
+    int named = 0;
+    for(char const *p = t; next_word(&p, w); ) named += !stop_word(w) && find_in(filler, sizeof filler - 1, w, true) < 3 - 1;
     for(char const *p = t; next_word(&p, w); ) {
         char const *say = w;
+        if(named && strlen(w) > 3 && find_in(filler, sizeof filler - 1, w, true) >= 2) continue;
         for(int i = 0; i < typo_n; i++) if(!tw[i].hit && tw[i].best <= 2 && !strcmp(tw[i].w, w)) say = tw[i].to;
         add_word(out, size, say);
     }
@@ -1664,6 +1669,68 @@ static __attribute__((noinline)) int home_tail(uint16_t *found, int n, bool whol
             for(int j = 0; j < hn; j++) if(hsc[j] == s && (hid(j) >= SOLVE0 || s - m >= KEY4)) found[n++] = (uint16_t)hid(j);
     /* then inside a word */
     for(int j = 0; j < hn; j++) if(hsc[j] != 255 && hsc[j] % MISS == 5 && (!whole || hsc[j] < MISS)) found[n++] = (uint16_t)hid(j);
+    return n;
+}
+
+/* V110MATHS1: HOME's search and Solve a Question's: what a question's own words mean, where another row has the same
+   words (every word of words in the search, none of not): that row first. at: a type of Solve a Question, or
+   a row by its label (a screen here, HOME's, a setting) */
+static struct { char const *words, *not, *label; int8_t type; } const means[] = {
+    { "circle", "unit sector arc segment theorem quadrant", 0, XS_CIRCLE },
+    { "centre radius", "sector arc", 0, XS_CIRCLE },
+    { "first principles", "", 0, XS_CHORD },
+    { "gradient line", "tangent normal", "Lines and Points", 0 },
+    { "iterative", "", 0, XS_ROOT },
+    { "sum first", "", "Arithmetic Series", 0 },
+    { "decimal places", "", "Display", 0 },
+    { "real solutions", "", "Polynomial", 0 },
+    { "real roots", "", "Polynomial", 0 },
+    { "equal roots", "", "Polynomial", 0 },
+    { "repeated root", "", "Polynomial", 0 },
+    { "discriminant", "", "Polynomial", 0 },
+    { "limitation", "", 0, XS_MODEL },
+    { "half life", "", 0, XS_MODEL },
+    { "ascending powers", "", 0, XS_BINOM },
+    { "inflection", "", 0, XS_STAT },
+    { "convex", "", 0, XS_STAT },
+    { "concave", "", 0, XS_STAT },
+    { "increasing function", "", 0, XS_STAT },
+    { "decreasing function", "", 0, XS_STAT },
+    { "area under", "", 0, XS_AREA },
+    { "modulus equation", "vector vectors complex", "solve()", 0 },
+    { "solve equation", "trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians", "solve()", 0 },
+    { "be equal", "", "solve()", 0 },
+    { "largest", "integer", 0, XS_OPT },
+    { "large", "", 0, XS_OPT },
+    { "zero", "gradient derivative dy stationary", "solve()", 0 },
+    { "tide", "", "solve()", 0 },
+    { "tidal", "", "solve()", 0 },
+};
+static bool q_word(char const *q, char const *w) { return find_in(q, (int)strlen(q), w, true) >= 2; }
+static int row_by_label(char const *l)
+{
+    int k = (int)strlen(l), h = l[k - 1] == ')' ? cat_help_by_name(l) : -1;
+    if(h >= 0) return cat_help_item[h];
+    for(int i = 0; i < NSCREENS; i++) if(!strncmp(screens[i].label, l, k)) return SCREEN0 + i;
+    for(int i = 0; i < hs_nrows; i++) if(!strncmp(hs_rows[i].label, l, k) && !(hs_rows[i].flags & HSF_OVERRIDE)) return HROW0 + i;
+    for(int i = 0; i < settings_search_count() && i < NSETROWS; i++) if(!strcmp(settings_search_label(i), l)) return SETROW0 + i;
+    return -1;
+}
+static int means_first(char const *q, uint16_t *found, int n, bool home)
+{
+    for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
+        bool all = true;
+        char w[72];
+        for(char const *p = means[m].words; all && next_word(&p, w); ) all = q_word(q, w);
+        for(char const *p = means[m].not; all && next_word(&p, w); ) all = !q_word(q, w);
+        int it = !all ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + means[m].type;
+        if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
+        int j = 0;
+        while(j < n && found[j] != it) j++;
+        if(j == n) n++;
+        memmove(found + 1, found, (size_t)j * sizeof *found);
+        found[0] = (uint16_t)it;
+    }
     return n;
 }
 
@@ -1795,6 +1862,7 @@ static int search_fill(char const *q, uint16_t *found)
             break;
         }
     if(home) n = home_tail(found, n, whole);
+    if(*q && !catalog_fields) n = means_first(q, found, n, home);
     return n;
 }
 
@@ -1817,6 +1885,8 @@ static void home_label(int item, char *t, int size, int room)
 }
 static int home_mod;                        /* V110SEARCH: the indicator in HOME's status bar: 0 none, 1 SHIFT, 2 ALPHA */
 static bool draw_home;                      /* V110SEARCH: the list drawn is HOME's */
+static bool symbol_list;
+static char const *symbol_text[];
 static void draw_search(char const *q, uint16_t const *found, int n, int sel, int top)
 {
     if(cat_under || OS_SLOW) {
@@ -1848,8 +1918,9 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
         if(lit) popup_row(y, true, false, false);
         else if(i + 1 != sel && k < POP_ROWS - 1) popup_row(y, false, true, false);
         if(k == 0 && !lit) popup_row(y - PITCH, false, true, false);
-        if(item >= SCREEN0) snprintf(t, sizeof t, "%s", screens[item - SCREEN0].label);     /* PFIX4 */
-        else if(solve_pick) snprintf(t, sizeof t, "%s", xq_solve_name(item - SOLVE0));    /* V1SOLVE */
+        if(symbol_list && !solve_pick) snprintf(t, sizeof t, "%s", symbol_text[i]);
+        else if(item >= SCREEN0) snprintf(t, sizeof t, "%s", screens[item - SCREEN0].label);     /* PFIX4 */
+        else if(solve_pick && item >= SOLVE0 && item < SOLVE0 + XS_N) snprintf(t, sizeof t, "%s", xq_solve_name(item - SOLVE0));    /* V1SOLVE */
         else if(item >= SOLVE0 && item < SOLVE0 + XS_N) {
             /* V1SOLVE2: a type of Solve a Question, where nothing else matched */
             snprintf(t, sizeof t, "%s  Solve a Question", xq_solve_name(item - SOLVE0));
@@ -1962,9 +2033,36 @@ static int home_pick(int picked, cursor_t *c)
     return home ? HS_HOME : typed ? HOME_TYPED : HS_BACK;
 }
 
+static uint16_t found[CAT_ITEMS + SCREENS_ALL + NSETROWS + HOME_FOUND + XS_N];     /* (HOME's search and Solve a Question's list share it) */
+/* V110MATHS1: nothing typed: the symbols questions print, each as printed with its name (a sum sign, |x|, > say
+   nothing a search could be typed for); picked, the row's item is put in as from the Catalog */
+static struct { char const *item, *text; } const symbols[] = {
+    { "\xe5\x51(,", "\xe5\x51  sum" }, { "Abs(", "|\x90|  modulus" }, { ">", ">  greater than" }, { "<", "<  less than" },
+    { "\x12", "\x12  greater than or equal" }, { "\x10", "\x10  less than or equal" },
+    { "inverse(", "f\xe5\xca(\x90)  inverse function" }, { "\xe6\xbb(", "\xe6\xbb  integral" }, { "diff(", "dy/dx  derivative" },
+};
+static bool symbol_list;                    /* the list drawn is symbols[] (found[] in its order) */
+static char const *symbol_text[sizeof symbols / sizeof *symbols];
+static int symbols_fill(void)
+{
+    int n = 0;
+    for(unsigned s = 0; s < sizeof symbols / sizeof *symbols; s++) {
+        size_t k = strlen(symbols[s].item);
+        for(int i = 0; i < CAT_ITEMS; i++) {
+            char const *l = item_label(i);
+            if(!searchable(i) || strncmp(l, symbols[s].item, k) || (k == 1 && l[1])) continue;
+            symbol_text[n] = symbols[s].text;
+            found[n++] = (uint16_t)i;
+            break;
+        }
+    }
+    return n;
+}
+bool catalog_solve_home;                    /* V110MATHS1: Solve a Question is open over HOME: its search lists HOME's rows too */
+static char pre_q[72];                      /* one of them picked there: HOME's search opens it, its words typed */
+static int pre_item = -1;
 bool catalog_search(cursor_t *c)
 {
-    static uint16_t found[CAT_ITEMS + SCREENS_ALL + NSETROWS + HOME_FOUND];
     char q[72] = "", qs[160];
     int nq = 0, n = 0, sel = 0, top = 0, picked = -1;
     bool fresh = true, capped = false;      /* NOV4FIX1: 64 letters; a word cut by the cap is not searched */
@@ -1980,13 +2078,21 @@ bool catalog_search(cursor_t *c)
 again:
     draw_home = home;
     picked = -1;
+    if(home && pre_item >= 0) {
+        strcpy(q, pre_q);
+        nq = (int)strlen(q);
+        picked = pre_item;
+        pre_item = -1;
+    }
     while(picked < 0) {
         if(fresh) {
             snprintf(qs, sizeof qs, "%s", q);
             if(capped && strchr(qs, ' ')) *strrchr(qs, ' ') = 0;
             if(home && *qs) { char raw[72]; snprintf(raw, sizeof raw, "%s", qs); home_query(raw, qs, sizeof qs); }   /* V110SEARCH */
             catalog_home = home;
-            n = search_fill(qs, found); sel = top = 0; fresh = false;
+            symbol_list = os_extras && !*qs;
+            n = symbol_list ? symbols_fill() : search_fill(qs, found);
+            sel = top = 0; fresh = false;
             catalog_home = false;
 #ifdef M2_HOST
             {   /* OPT1: SIM_SEARCHLOG=1: the whole list found, on stderr (tests/opt1test.py compares it with main's) */
@@ -2153,9 +2259,42 @@ static int solve_exact1(int t, char const *q)
         }
     return 255;
 }
+/* the types that have every word of q; over HOME, then what HOME's search lists for it (V110MATHS1: a question's words
+   that name no type, "arithmetic sequence", "show that", said No Match here); then the types that miss a word */
+static int solve_fill(char const *q)
+{
+    uint16_t t1[2 * XS_N];
+    int n = 0, whole = 0, nt = 0;
+    if(!*q) { for(int t = 0; t < xs_shown(); t++) found[n++] = (uint16_t)(SOLVE0 + t); return n; }
+    char hq[160];
+    if(catalog_solve_home) { home_query(q, hq, sizeof hq); q = hq; }     /* (filler words out, misspelt ones read) */
+    for(int s = 0; s < MISSES * MISS; s++) {
+        if(s == MISS) whole = nt;
+        for(int t = 0; t < xs_shown(); t++) if(words_score(solve_score1, t, q) == s) t1[nt++] = (uint16_t)(SOLVE0 + t);
+    }
+    if(!catalog_solve_home) { memcpy(found, t1, (size_t)nt * sizeof *t1); return means_first(q, found, nt, true); }
+    catalog_home = true;
+    int nh = search_fill(hq, found), k = 0;
+    catalog_home = false;
+    for(int j = 0; j < nh; j++) {           /* HOME's rows, less the types put before them and the way here */
+        int it = found[j];
+        bool dup = it >= SCREEN0 && screens[it - SCREEN0].kind == SC_SOLVE;
+        for(int i = 0; i < whole; i++) dup |= t1[i] == it;
+        if(!dup) found[k++] = (uint16_t)it;
+    }
+    nh = k;
+    memmove(found + whole, found, (size_t)nh * sizeof *found);
+    memcpy(found, t1, (size_t)whole * sizeof *t1);
+    n = whole + nh;
+    for(int i = whole; i < nt; i++) {
+        bool dup = false;
+        for(int j = whole; j < whole + nh; j++) dup |= found[j] == t1[i];
+        if(!dup) found[n++] = t1[i];
+    }
+    return means_first(hq, found, n, true);
+}
 int catalog_solve_pick(void (*behind)(void), int last)
 {
-    uint16_t found[XS_N];
     char q[72] = "";
     int nq = 0, n = 0, sel = 0, top = 0, picked = -1;
     bool fresh = true;
@@ -2165,12 +2304,9 @@ int catalog_solve_pick(void (*behind)(void), int last)
     key_wait_release();
     while(picked < 0) {
         if(fresh) {
-            n = 0;
             sel = top = 0;
-            if(!*q) { for(int t = 0; t < xs_shown(); t++) found[n++] = (uint16_t)(SOLVE0 + t); sel = last >= 0 && last < xs_shown() ? last : 0; }
-            else
-                for(int s = 0; s < MISSES * MISS; s++)
-                    for(int t = 0; t < xs_shown(); t++) if(words_score(solve_score1, t, q) == s) found[n++] = (uint16_t)(SOLVE0 + t);
+            n = solve_fill(q);
+            if(!*q) sel = last >= 0 && last < xs_shown() ? last : 0;
             fresh = false;
         }
         if(sel < top) top = sel;
@@ -2183,13 +2319,17 @@ int catalog_solve_pick(void (*behind)(void), int last)
         else if(k == K_DOWN) { if(n) sel = (sel + 1) % n; }
         else if(k == K_PGDOWN) { sel += POP_ROWS; if(sel >= n) sel = n ? n - 1 : 0; }
         else if(k == K_PGUP) { sel -= POP_ROWS; if(sel < 0) sel = 0; }
-        else if(k == K_OK || k == K_EXE) { if(n) picked = found[sel] - SOLVE0; }
+        else if(k == K_OK || k == K_EXE) { if(n) {
+            int it = found[sel];
+            if(it >= SOLVE0 && it < SOLVE0 + XS_N) picked = it - SOLVE0;
+            else { strcpy(pre_q, q); pre_item = it; break; }
+        } }
         else if(l >= 0 && nq < 64) { q[nq++] = (char)('a' + l); q[nq] = 0; fresh = true; }
         else if(k == K_DOT && nq && nq < 64 && q[nq - 1] != ' ') { q[nq++] = ' '; q[nq] = 0; fresh = true; }
     }
     key_wait_release();
     solve_pick = false;
-    return picked;
+    return pre_item >= 0 ? -2 : picked;            /* -2: a row of HOME's search (xq_solve opens it there) */
 }
 
 bool catalog_run(cursor_t *c, int app)

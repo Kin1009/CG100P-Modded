@@ -44,6 +44,7 @@ bool keypad_type(cursor_t *c, int k);
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
 #include "working.h"
 #include "homesearch.h"
+#include "numfmt.h"
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -1280,6 +1281,14 @@ static void descriptions(void)
 //--- Execute -------------------------------------------------------------------------------
 
 static int show_taught = -1;                     /* NOV0FIX3: show() draws Working row show_taught's taught line */
+/* V110MATHS1: Settings > Display > Fix or Sci in a form's answers, as in Casio's own; false: not set, or a x10 form */
+static bool fix_text(double v, char *out, int size)
+{
+    if(!os_extras || set_v[SI_DISPLAY] >= SD_SCI) return false;
+    nf_text(v, out, size);
+    for(char const *p = out; *p; p++) if((*p < '0' || *p > '9') && *p != '.') return false;
+    return true;
+}
 static expr_t *show(cx a)
 {
     expr_t *e = m2_new(NULL, 0, false);
@@ -1298,7 +1307,7 @@ static expr_t *show(cx a)
     extern bool cas_show_tidy;
     cas_show_tidy = true;                          /* UX9 */
     if(show_taught >= 0) cas_work_row_expr(show_taught, e);
-    else cas_show(a, e);
+    else { cas_float_text = fix_text; cas_show(a, e); cas_float_text = NULL; }
     cas_show_posfirst = cas_show_work = cas_show_tidy = false;
     cas_show_asis = was_asis;
     cas_show_paren = was_paren;
@@ -4095,6 +4104,7 @@ bool xq_solve(void (*behind)(void))
     bool home = false;
     while(1) {
         int t = catalog_solve_pick(behind, solve_t);
+        if(t == -2) { calc_search(behind); home = true; break; }     /* V110MATHS1: what HOME's search opens */
         if(t < 0) break;
         if(xq_solve_form(t)) { home = true; break; }
     }

@@ -184,9 +184,11 @@ static bool neg_exponent(cx e)
     return false;
 }
 
+bool (*cas_float_text)(double v, char *out, int size);     /* V110MATHS1: a form's answers in Casio's Fix or Sci; NULL: 10 digits */
 static void put_float(double v)
 {
     char b[40], *e;
+    if(cas_float_text && cas_float_text(v < 0 ? -v : v, b, sizeof b)) { if(v < 0) str("\x87"); str(b); return; }
     ev_num_text(v < 0 ? -v : v, 10, '-', b, sizeof b);
     if(v < 0) str("\x87");
     if((e = strchr(b, 'E'))) {

@@ -340,7 +340,26 @@ static bool point_of(cx v, cx *o)
 {
     if(!v || c_type(v) != C_LIST || c_n(v) != 2) return false;
     o[0] = S(c_arg(v, 0)); o[1] = S(c_arg(v, 1));
-    return !cas_error && !cas_has_letter(o[0]) && !cas_has_letter(o[1]);
+    return !cas_error;
+}
+static bool lettered(cx const *o) { return cas_has_letter(o[0]) || cas_has_letter(o[1]); }
+
+/* two points with a letter in them, (4,3k) and (1,k): what the letter is found from, in terms of it */
+static void letter_points(cx const *A, cx const *B)
+{
+    cx dx = S(c_sub(B[0], A[0])), dy = S(c_sub(B[1], A[1]));
+    cx mx = S(c_div(c_add(A[0], B[0]), c_int(2))), my = S(c_div(c_add(A[1], B[1]), c_int(2)));
+    t0(); ts("("); ts("\x01"); tv(A[0]); tplus(B[0]); ts("\x02" "2\x03, \x01"); tv(A[1]); tplus(B[1]); ts("\x02" "2\x03) = "); tpoint(mx, my); tw("Midpoint of AB:");
+    put("Midpoint=", pt(mx, my), -1);
+    if(!is0(dx)) {
+        cx m = S(c_div(dy, dx));
+        t0(); ts("m = \x01"); tv(B[1]); ts(" - ("); tv(A[1]); ts(")\x02"); tv(B[0]); ts(" - ("); tv(A[0]); ts(")\x03 = "); tv(m); tw("Gradient of AB:");
+        put("Gradient AB=", m, -1);
+        t0(); ts("y - ("); tv(A[1]); ts(") = "); tv(m); ts("(x - ("); tv(A[0]); ts("))"); tw("Line AB (through A):");
+    }
+    cx q = cas_expand(c_add(c_powi(dx, 2), c_powi(dy, 2)));
+    t0(); ts("("); tv(dx); ts(")\xe5\xc2 + ("); tv(dy); ts(")\xe5\xc2 = "); tv(q); tw("Length\xe5\xc2 =");
+    put("Length AB\xe5\xc2=", q, -1);
 }
 
 int cas_lines(cx const *p, cx const *l, cas_ans_t *out, int max, int *bad)
@@ -360,6 +379,9 @@ int cas_lines(cx const *p, cx const *l, cas_ans_t *out, int max, int *bad)
     if(!np && !nl) { *bad = 0; cas_lines_why = "Fill in a point or a line"; return -1; }
     if(np == 1 && !nl) { *bad = hp[0] ? 1 : 0; cas_lines_why = "Fill in a second point or a line"; return -1; }
     if(np == 2 && !is0(S(c_sub(P[0][0], P[1][0]))) + !is0(S(c_sub(P[0][1], P[1][1]))) == 0) { *bad = 1; cas_lines_why = "A and B are the same point"; return -1; }
+    for(int i = 0; i < 2; i++)
+        if(hp[i] && lettered(P[i]) && (nl || np < 2)) { *bad = i; cas_lines_why = "With a line: numbers in the point"; return -1; }
+    if(np == 2 && (lettered(P[0]) || lettered(P[1]))) { letter_points(P[0], P[1]); return cas_error ? -1 : nans; }
     if(np == 2) two_points(P[0], P[1]);
     if(nl == 2) two_lines(&L[0], &L[1]);         /* first: what the question asks of two lines */
     if(!np) for(int i = 0; i < 2; i++) if(hl[i]) one_line(&L[i], i ? "Line 2" : "Line 1", nl == 2);
