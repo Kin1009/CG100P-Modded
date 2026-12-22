@@ -35,6 +35,7 @@ CASES = [
  ('DNA to Amino Acids', 'DNA, base=9.531 kilobases', {'Length of the DNA': '3.241 \xb5m'}, dict(paper='Jun19 P2 05.2', marks=2)),
  ('DNA to Amino Acids', 'DNA, base=1200; Bases in introns=300; Stop=yes', {'Bases in mRNA': '900 bases', 'Amino acids': '299', 'Length of the DNA': '0.408 \xb5m'},     # 900/3-1; 120*3.4
   dict(unit='DNA, base=1.200 kilobases; Bases in introns=0.300 kilobases; Stop=yes', zero='DNA, base', miss='', bad='DNA, base=1201')),
+ ('DNA to Amino Acids', 'Length of the=0.340', {'DNA, base pairs': '1000 bases', 'Amino acids': '333'}, {}),
  # --- Cells
  ('Magnification', 'Size of image=4.5; Magnification=500; Uncertainty, ruler=1', {'Actual size': '9.0 \xb5m', 'Uncertainty, size \xb1': '2.0 \xb5m'},
   dict(paper='Jun19 P1 01.3', marks=2, unit='Size of image=0.45 cm; Magnification=500; Uncertainty, ruler=1', zero='Magnification', miss='Size of image=4.5', bad='Size of image=-4.5; Magnification=500')),
@@ -70,6 +71,8 @@ CASES = [
  *[('Potometer, Bubble', 'Diameter=0.80; Distance=35; Time=10; Rate per=%s; Also=%s%s' % (w, x, '; Mass or=2.0' if m else ''), {'Volume': '18 mm3', ('Rate for each' if m else 'Rate'): v}, {}) for w, x, m, v in     # pi*.16*35 = 17.593
    (('min', 'nothing', 0, '1.8 mm3 min-1'), ('s', 'g', 1, '0.015 mm3 g-1 s-1'), ('h', 'kg', 1, '53 mm3 kg-1 h-1'), ('day', 'cm', 1, '1300 mm3 cm-2 day-1'), ('year', 'm', 1, '460000 mm3 m-2 year-1'), ('10 years', 'nothing', 0, '9.2x106 mm3 per 10 years'))],
  ('Potometer, Bubble', 'Diameter=0.80; Distance=35', {'Volume': '18 mm3'}, dict(unit='Diameter=0.080 cm; Distance=3.5 cm', zero='Diameter', miss='Distance=35', bad='Diameter=-1; Distance=35')),
+ ('Surface Area: Volume', 'Shape=Cube; Surface area:=0.50', {'Length of a side': '12 \xb5m', 'Volume': '1700 \xb5m3'}, {}),      # 6/.5
+ ('Surface Area: Volume', 'Shape=Sphere; Surface area:=0.50', {'or radius': '6.0 \xb5m', 'Volume': '900 \xb5m3'}, {}),      # 3/.5; 288pi
  # --- Variation, Biodiversity
  ('Index of Diversity', 'Formula=d=1', {'Index of diversity': '0.707'}, dict(paper='Jun22 P1 01.4', marks=2, table=[['2'], ['4'], ['5'], ['7'], ['15'], ['36'], ['51']])),
  ('Index of Diversity', 'Formula=d=N', {'Index of diversity': '3.22'}, dict(table=[['10'], ['5'], ['3'], ['2']], work=['118'], zero=[['0'], ['0']], miss=[['5']], bad=[['-5'], ['3']])),     # 20*19/(90+20+6+2)
@@ -86,7 +89,9 @@ CASES = [
    for i, (u, w) in enumerate((('kJ m', ' kJ m-2 year-1'), ('kJ ha', ' kJ ha-1 year-1'), ('g m', ' g m-2 year-1'), ('kg', ' kg ha-1 year-1'), ('\xb5mol', ' \xb5mol m-2 s-1'), ('(other)', '')))],
  ('Production: NPP=GPP-R', 'Gross=20000; Respiration=12000', {'NPP as % of GPP': '40 %'}, {}),
  ('Consumers: N=I-(F+R)', 'Ingested=2500; Faeces=1500; Respiration=800', {'Efficiency, N of I': '8 %'}, {}),
- ('Efficiency of Transfer', 'Energy available=8000; Energy transferred=900', {'Efficiency': '11.3 %', 'Energy lost': '7100 kJ'}, dict(unit='Energy available=8.000 MJ; Energy transferred=900', zero='Energy available', miss='Energy available=8000', bad='Energy available=800; Energy transferred=900')),
+ ('Production: NPP=GPP-R', 'Respiration=12000; NPP as=40', {'Gross production, GPP': '20000 kJ m-2 year-1', 'Net production, NPP': '8000 kJ m-2 year-1'}, {}),
+ ('Consumers: N=I-(F+R)', 'Faeces=1500; Respiration=800; Efficiency=8.0', {'Ingested food, I': '2500 kJ m-2 year-1'}, {}),
+ ('Transfer Efficiency', 'Energy available=8000; Energy transferred=900', {'Efficiency': '11.3 %', 'Energy lost': '7100 kJ'}, dict(unit='Energy available=8.000 MJ; Energy transferred=900', zero='Energy available', miss='Energy available=8000', bad='Energy available=800; Energy transferred=900')),
  ('% of a % of a %', 'First=2.1; then this % of that=12.7*58.2/100', {'Answer': '0.155 %'}, dict(paper='Jun19 P2 01.2', marks=1)),
  ('% of a % of a %', 'Starting=24525; First=12.7; then this % of that=5.7', {'Answer': '178'}, dict(paper='Jun19 P2 01.3', marks=2, work=['177.5'], zero='Starting', miss='Starting=24525', bad='Starting=24525; First=-3')),
  ('% of a % of a %', 'Starting=1292337; First=4.73; then divide=7.18; The answer=a number', {'Answer': '8514'}, dict(paper='Jun20 P3 04.3', marks=2)),
@@ -127,8 +132,8 @@ CASES = [
  ('Blood Group Cross', 'Rhesus=yes; Parent 1, Rh=RR; Parent 2, Rh=RR', {'Group O positive': '1/4=0.25'}, {}),
  ('Blood Group Cross', 'Rhesus=yes; Parent 1, Rh=rr; Parent 2, Rh=Rr', {'Group O negative': '1/8=0.125'}, {}),
  ('Probability: Multiply', 'Probability=1/2; and of another=1/4; Number=80', {'Probability': '0.125', 'as a percentage': '12.5 %', 'which is 1 in': '8', 'Number expected': '10'}, dict(miss='Probability=1/2', bad='Probability=2; and of another=1/2')),
- ('Mark-Release-Recapture', 'Marked, first=30; Caught=25; Population=250', {'Marked in the second': '3'}, dict(paper='Jun22 P2 05.4', marks=1)),
- ('Mark-Release-Recapture', 'Marked, first=40; Caught=50; Marked in=8', {'Population size': '250'}, dict(zero='Marked in', miss='Marked, first=40', bad='Marked, first=40; Caught=50; Marked in=45')),
+ ('Mark and Recapture', 'Marked, first=30; Caught=25; Population=250', {'Marked in the second': '3'}, dict(paper='Jun22 P2 05.4', marks=1)),
+ ('Mark and Recapture', 'Marked, first=40; Caught=50; Marked in=8', {'Population size': '250'}, dict(zero='Marked in', miss='Marked, first=40', bad='Marked, first=40; Caught=50; Marked in=45')),
  ('Quadrats, Density', 'Total=32; Quadrats=3; Density wanted=per mm; Side=250 \xb5m', {'Density': '171 per mm2'}, dict(paper='Jun20 P1 09.1', marks=2)),
  ('Quadrats, Density', 'Total=60; Quadrats=20; Side=0.50; Area of the habitat=200', {'Mean in each': '3', 'Density': '12 per m2', 'Number in all of it': '2400'}, dict(unit='Total=60; Quadrats=20; Side=50 cm; Area of the habitat=0.0200 ha', zero='Side', miss='', bad='Total=-3; Side=1')),
  ('Quadrats, Density', 'Mean=12; Density wanted=per cm; Each=a circle; Diameter=0.40 mm', {'Density': '9500 per cm2'}, dict(work=['=9549'])),       # 12/(pi*.02^2)

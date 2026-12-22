@@ -18,7 +18,7 @@
 #define SUM "\xe5\x51"
 #define CHI2 "\xe6\x56" S2
 #define XBAR "\xc2"
-#define PM "\xb1"
+#define PM "\xe5\xbe"
 #define DEG "\x9c" "C"
 #define PIFIELD(...) { 'p', PI_, PI_, NULL, SF_DEF | SF_EXACT | SF_POS, .def = 3.14159, __VA_ARGS__ }
 
@@ -162,9 +162,10 @@ static sci_field_t const gene_f[] = {
 static char const *const gene_e[] = { "M=B-I", "S0:N=M/3", "S1:N=M/3-1", "L=B/K*Z", 0 };
 static bool gene(void)
 {
+    bool given = sci_has('B') || sci_has('M');          /* (from a measured length it is only about) */
     if(!sci_solve_eqs()) return false;
     double n = sci_v('N');
-    if(!isnan(n) && fabs(n - floor(n + 0.5)) > 1e-6) return sci_fail("Not whole codons", "3 bases code for each amino acid");
+    if(given && !isnan(n) && fabs(n - floor(n + 0.5)) > 1e-6) return sci_fail("Not whole codons", "3 bases code for each amino acid");
     return true;
 }
 
@@ -206,7 +207,7 @@ static bool series(void)
     if(sci_has('n') && sci_v('n') != floor(sci_v('n'))) return sci_fail("Number of dilutions", "must be a whole number");
     if(!sci_solve_eqs()) return false;
     double c = sci_v('C'), f = sci_v('f'), n = sci_v('n');
-    if(!isnan(n) && fabs(n - floor(n + 0.5)) > 1e-6) return sci_fail("Check the values:", "It is not a whole number of dilutions");
+    if(!isnan(n) && fabs(n - floor(n + 0.5)) > 0.02) return sci_fail("Check the values:", "It is not a whole number of dilutions");
     if(!isnan(c) && !isnan(f)) for(int i = 1; i <= (isnan(n) ? 5 : (int)(n + 0.5)) && i <= 10; i++)
         sci_line("After %d: %s %s", i, sci_n(c / pow(f, i), 0), un[0]);
     return true;
@@ -418,7 +419,7 @@ static sci_field_t const sav_f[] = {
 };
 static char const *const sav_e[] = { "X2:r=d/2", "X3:r=d/2", "X0:A=6*l^2", "X0:V=l^3", "X1:A=2*l*w+2*l*h+2*w*h", "X1:V=l*w*h",
     "X1:l=(A/2-w*h)/(w+h)", "X1:w=(A/2-l*h)/(l+h)", "X1:h=(A/2-l*w)/(l+w)", "X2:A=4*p*r^2", "X2:V=4/3*p*r^3",
-    "X3:E0:A=2*p*r*h+2*p*r^2", "X3:E1:A=2*p*r*h+p*r^2", "X3:E2:A=2*p*r*h", "X3:V=p*r^2*h", "R=A/V", 0 };
+    "X3:E0:A=2*p*r*h+2*p*r^2", "X3:E1:A=2*p*r*h+p*r^2", "X3:E2:A=2*p*r*h", "X3:V=p*r^2*h", "R=A/V", "X0:l=6/R", "X2:r=3/R", 0 };
 
 static sci_field_t const circ_f[] = {
     { 'd', "Diameter", "d", U_MM, SF_POS },
@@ -521,7 +522,7 @@ static bool chromosomes(void)
 {
     if(!sci_solve_eqs()) return false;
     double n = sci_v('n');
-    return fabs(n - floor(n + 0.5)) < 1e-9 ? true : sci_fail("Check the values:", "It is not a whole number of pairs");
+    return fabs(n - floor(n + 0.5)) < 0.01 ? true : sci_fail("Check the values:", "It is not a whole number of pairs");
 }
 
 static sci_grid_t const mean_g = { 15, 2, { "Value", "Frequency" }, "nx" };
@@ -610,7 +611,7 @@ static sci_field_t const npp_f[] = {
     { 'N', "Net production, NPP", "NPP", uA },
     { 'P', "NPP as % of GPP", "%", SU_PC },
 };
-static char const *const npp_e[] = { "N=G-R", "P=100*N/G", 0 };
+static char const *const npp_e[] = { "N=G-R", "P=100*N/G", "G=R/(1-P/100)", 0 };
 static sci_field_t const cons_f[] = {
     { 'U', "All in", NULL, NULL, 0, .opts = PROD },
     { 'I', "Ingested food, I", "I", uA, SF_POS },
@@ -619,7 +620,7 @@ static sci_field_t const cons_f[] = {
     { 'N', "Net production, N", "N", uA },
     { 'P', "Efficiency, N of I", "%", SU_PC },
 };
-static char const *const cons_e[] = { "N=I-(F+R)", "P=100*N/I", 0 };
+static char const *const cons_e[] = { "N=I-(F+R)", "P=100*N/I", "I=(F+R)/(1-P/100)", 0 };
 
 static sci_field_t const eff_f[] = {
     { 'a', "Energy available", "available", U_EN, SF_POS, .ph = "(level below)" },
@@ -673,7 +674,7 @@ static bool rq(void)
 }
 
 static sci_field_t const cal_f[] = {
-    { 'V', "Volume of water", "V", U_VOLC, SF_POS | SF_EXACT, .ph = "(1 cm" S3 " is 1 g)" },
+    { 'V', "Volume of water", "V", U_VOLC, SF_POS | SF_EXACT, .ph = "(=its mass, g)" },
     { 'S', "Temperature at start", "T(start)", U_DEG },
     { 'E', "Temperature at end", "T(end)", U_DEG },
     { 'D', "Temperature rise", "rise", U_DEG, SF_POS },
@@ -1556,7 +1557,7 @@ static sci_form_t const vari[] = {
 static sci_form_t const enrg[] = {
     SCI_FORM("Production: NPP=GPP-R", "net gross primary production productivity npp gpp respiration respiratory losses plant biomass", npp_f, npp_e, .sync = prod_sync),
     SCI_FORM("Consumers: N=I-(F+R)", "net production consumer consumers ingested food faeces urine respiration secondary productivity energy animal", cons_f, cons_e, .sync = prod_sync),
-    SCI_FORM("Efficiency of Transfer", "efficiency energy transfer trophic level percentage biomass food chain transferred lost", eff_f, eff_e, .note = "Any unit, the same for all: kJ stands for kJ m" S_2 " year" S_1 " too."),
+    SCI_FORM("Transfer Efficiency", "efficiency energy transfer trophic level percentage biomass food chain transferred lost", eff_f, eff_e, .note = "Any unit, the same for all: kJ stands for kJ m" S_2 " year" S_1 " too."),
     SCI_FORM("% of a % of a %", "percentage of percentage energy sunlight transferred faeces tissue chain population deaths times fewer flow", chain_f, NULL, .calc = chain,
         .note = "Follow the arrows of the diagram: each % in turn.|Times fewer: divide by it. A month's share of a year: divide by 12."),
     SCI_FORM("Respiratory Quotient", "respiratory quotient rq carbon dioxide oxygen respiration substrate", rq_f, rq_e, .calc = rq),
@@ -1580,7 +1581,7 @@ static sci_form_t const gene_l[] = {
         .note = "X(A) is an X chromosome with the dominant allele, X(a) with the recessive.|Of all children: sons and daughters together."),
     SCI_FORM("Blood Group Cross", "blood group abo rhesus cross probability child son daughter ia ib io codominant", blood_f, NULL, .calc = blood),
     SCI_FORM("Probability: Multiply", "probability chance independent and son daughter genetic multiply both events", prob_f, NULL, .calc = probability),
-    SCI_FORM("Mark-Release-Recapture", "mark release recapture population size estimate marked sample second caught lincoln", mrr_f, mrr_e, .calc = recapture),
+    SCI_FORM("Mark and Recapture", "mark release recapture population size estimate marked sample second caught lincoln", mrr_f, mrr_e, .calc = recapture),
     SCI_FORM("Quadrats, Density", "quadrat quadrats density population estimate area field view stomata stomatal per mm2 m2 mean number random sampling transect", dens_f, dens_e, .sync = dens_sync,
         .note = "Total counted in all the quadrats, or the mean in each.|Choose the unit of the density first: areas are changed into it."),
     SCI_FORM("Population Growth", "population growth bacteria divide division doubling generation time cells culture number exponential binary fission", grow_f, grow_e,
@@ -1619,7 +1620,7 @@ static sci_form_t const maths[] = {
     SCI_FORM("% Uncertainty", "percentage uncertainty error measurement ruler balance reading apparatus", sci_unc_f, sci_unc_e, .note = UNC_NOTE),
 };
 static sci_group_t const groups[] = {
-    SCI_GROUP("Biological Molecules", mols), SCI_GROUP("Cells", cells), SCI_GROUP("Exchange and Transport", exch), SCI_GROUP("Variation, Biodiversity", vari),
+    SCI_GROUP("Biological Molecules", mols), SCI_GROUP("Cells", cells), SCI_GROUP("Exchange, Transport", exch), SCI_GROUP("Variation, Diversity", vari),
     SCI_GROUP("Energy Transfers", enrg), SCI_GROUP("Nerves and Responses", resp), SCI_GROUP("Genetics, Populations", gene_l), SCI_GROUP("Statistical Tests", stats),
     SCI_GROUP("Percentages, Graphs", maths),
 };
