@@ -39,13 +39,18 @@ Types that were there:
 
 **Database > Formulae > Statistics Help**: "Large Data Set" and "Statistics in Words".
 
+Typing a command:
+
+- BinomialCD(, PoissonCD(, GeoCD( and HypergeoCD( take one more value for lower and upper; the hint no longer calls that "Too many values".
+- In a template that already has a comma, the comma key steps over it when nothing is typed after it. It used to add a second: Syntax ERROR.
+- Discrete (Table) with three or more letters says "At most 2 letters" and where to go.
+
 ## What an AQA user sees differently
 
-1. In the hint under BinomialCD(, PoissonCD(, GeoCD( and HypergeoCD(, the correct extra value (lower, upper) no longer says "Too many values".
-2. In a template that already has a comma, the comma key steps over it when nothing is typed after it. It used to add a second one: Syntax ERROR.
-
-Nothing else: the types, the forms and the eight searches I compared are the same as before. AQA still reads an unset letter in a statistics
-field as 0. The `letter-guard` branch deals with that for both boards; `no_letters` in `value_of` (x_solve.c) is the copy to replace.
+Nothing: every change asks for Edexcel first. The types' list, the forms, eight searches and AQA's suites are the same as before. The hint and
+comma changes would help AQA too, but `ux6test`, `nov4fix2test` and `opt1test` pin what AQA shows now, so I left it: a decision for the lead.
+AQA still reads an unset letter in a statistics field as 0. The `letter-guard` branch deals with that for both boards; `no_letters` in
+`value_of` (x_solve.c) is the copy to replace, with `has_letter` in x_solve_stats.h.
 
 ## Each lost part again
 
@@ -96,13 +101,19 @@ New types must have a row in `solve_keys[]` (catalog.c), so I added those seven 
 
 ## Tests
 
-- New: `edxstatstest` (73): 38 worked cases (the three papers, and others by hand or SciPy), 12 refusals, the comma and hint for both boards,
+- New: `edxstatstest` (71): 39 worked cases (the three papers, and others by hand or SciPy), 12 refusals, the comma and hint,
   the pages, AQA's lists and forms.
 - `v110edexceltest`: the Formulae list has one more row, so its list check, the keys to the tables (UP UP) and the frame `list.png` changed.
+- `tools/langlist.py` now also reads the two new `_stats.h` files; `langlist.txt` was written again. The new texts are in English only.
 - Speed was not measured (this PC has no instruction counter).
 
-SUITES
-SIZE
+All suites (`bin/suites`, on main d418fde3): "VERDICT: NO SUITE WORSE THAN MAIN", 163 suites. 30 of them are short of their baseline on this PC,
+as main is here, because it lacks private files and an instruction counter:
+fndisttest mattest nov3fix1test ez2test theme2test v1giactest v1pwrtest v1mergetest v1hookstest v1graphtest v1hwtest onbtest v1insttest
+v101boottest v101settest v101darktest v101tlbtest v101insttest v101crashtest v110slidertest v103powertest v110searchtest v110filestest
+v110idletest v110colourtest v1g3dtest v101pythontest v200langtest v200boottest v200countrytest.
+
+CGOS.g3a: 2,348,212 bytes on main (d418fde3), 2,396,780 with this branch (+48,568). No new compiler warnings.
 
 ## Still open, by marks
 
