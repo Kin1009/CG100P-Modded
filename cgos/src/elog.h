@@ -24,6 +24,8 @@ typedef struct { uint32_t code, pc, pr, tea, sr, sp; } elog_crash_t;
 
 /* first thing in main(): a record the last run left in RAM (a crash, RESTART) goes in the file */
 void elog_start(void) ELOG_FN;
+/* CG100+ runs where the end of the loader's 64 KiB is free (keepscr.c) */
+bool elog_ram(void) ELOG_FN;
 /* where the student is, for the records: the app (NULL: HOME), the screen (os_clear), a popup's title */
 void elog_app(char const *name) ELOG_FN;
 void elog_screen(void const *from) ELOG_FN;

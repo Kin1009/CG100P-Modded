@@ -5,6 +5,7 @@
 #include "boot.h"
 
 #define OWNER_MAX 20
+void owner_changed(void);
 void owner_read(char name[OWNER_MAX], char org[OWNER_MAX]);
 void owner_write(char const *name, char const *org);
 /* the two lines as boot.c draws them (malloc'd; NULL: no name set). keep: the frame is left as it was */
