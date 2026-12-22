@@ -568,11 +568,8 @@ static void settings_menu(void (*behind)(void));
 /* Type into the selected cell. first: the key already pressed, or -1 to
    edit the present value (Tools > Edit). K_VARIABLE: the menu opens over the
    editor and a pick starts the line with that name (measured) */
-<<<<<<< HEAD
 static void eq_save(void);       /* V110DAILY: before a value is stored (below) */
-=======
 static bool tools_next;             /* APPFIX: TOOLS ended the typing (+ on): the screen's TOOLS next */
->>>>>>> trial-ours
 static void edit_cell(int first)
 {
     table_t *t = &tab[type];
@@ -964,7 +961,6 @@ static void settings_menu(void (*behind)(void))
     }
 }
 
-<<<<<<< HEAD
 /* V110DAILY: Undo / Redo on the coefficients (undo.c): the table of the type open, with its cursor */
 #include "undo.h"
 static void *equ_snap(int *size)
@@ -976,12 +972,10 @@ static void *equ_snap(int *size)
 static void equ_put(void const *d, int size) { (void)size; tab[type] = *(table_t const *)d; }
 static undo_grid_t const eq_undo = { equ_snap, equ_put, 0 };
 static void eq_save(void) { undo_grid_save(&eq_undo); }
-=======
 /* APPFIX: the Solver's line being typed opens these too (solver.c) */
 void eq_settings(void (*behind)(void)) { settings_menu(behind); }
 /* ... and TOOLS there ends the line as EXE, then opens the Solver's TOOLS (eq_run) */
 void eq_tools_next(void) { tools_next = true; }
->>>>>>> trial-ours
 
 static void editor_tools(void)
 {
@@ -1136,13 +1130,9 @@ os_next_t eq_run(void)
         else if(solver_on_result()) solver_draw_result();
         else solver_draw_setup();
         dupdate();
-<<<<<<< HEAD
-        if(screen == SCR_RESULT || screen == SCR_EDITOR) eq_offer();
-        int k = key_wait();
-=======
+        if(!tools_next && (screen == SCR_RESULT || screen == SCR_EDITOR)) eq_offer();
         int k = tools_next ? K_TOOLS : key_wait();
         tools_next = false;
->>>>>>> trial-ours
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK && os_from_search && (screen == SCR_TYPE || screen == SCR_NUMBER || (screen == SCR_SOLVER && !solver_on_result())))
             return GO_HOME;     /* V110SEARCH: back to HOME's search */

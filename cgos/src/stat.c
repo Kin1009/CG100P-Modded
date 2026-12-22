@@ -3050,8 +3050,13 @@ static void stat_offer(void)
 
 os_next_t stat_run(void)
 {
-<<<<<<< HEAD
-    if(!stat_inited) { stat_inited = true; lrow = 1; ltop = 1; stat_unpack(); }
+    if(!stat_inited || vars_app_stale(VA_APP_STAT)) {       /* EACT1 */
+        stat_inited = true;
+        screen = SC_LIST;
+        lcol = lleft = 0;
+        lrow = ltop = 1;
+        stat_unpack();
+    }
     if(preset_st >= 0) {
         stype = preset_st;
         row = rtop = 0;
@@ -3062,14 +3067,6 @@ os_next_t stat_run(void)
             row = st_test == SK_BINOM ? 2 : 1;      /* (the binomial test's H1 line, as Distribution's Tools open it) */
         }
         preset_st = -1;
-=======
-    if(!stat_inited || vars_app_stale(VA_APP_STAT)) {       /* EACT1 */
-        stat_inited = true;
-        screen = SC_LIST;
-        lcol = lleft = 0;
-        lrow = ltop = 1;
-        stat_unpack();
->>>>>>> trial-ours
     }
     vars_app_hook(stat_pack);
     work_arrays();      /* before any gather(gx, ...) */
