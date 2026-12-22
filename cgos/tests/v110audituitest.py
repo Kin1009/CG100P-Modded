@@ -159,7 +159,7 @@ for n, base in (('Equation', '2 EXE EXE 3 EXE LEFT'), ('Distribution', '3 EXE DO
 #--- 8. My files --------------------------------------------------------------------------------
 d = os.path.join(tmp, 'files')
 os.makedirs(os.path.join(d, 'My files'))
-open(os.path.join(d, 'My files', 'Roots.txt'), 'w', encoding='utf-8').write('\u221a3 \u222b \u03a3 \u0394 \u221e \u2192\n\u03b1 \u03b2 \u03bb \u03bc \u03c3\n')
+open(os.path.join(d, 'My files', 'Roots.txt'), 'w', encoding='utf-8').write('\u221a3 \u2248 \u222b \u03a3 \u0394 \u221e \u2192\n\u03b1 \u03b2 \u03bb \u03bc \u03c3\n')
 r = sim('SQRT DOWN DOWN EXE EXE', SIM_STORE=d)
 tx = ' '.join(texts(r[2]))
 check('files: a page with roots, sums and Greek letters: none is ?', '3' in tx and '?' not in tx, texts(r[2])[-6:])
