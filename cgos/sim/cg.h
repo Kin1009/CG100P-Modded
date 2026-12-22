@@ -55,6 +55,7 @@ void cg_remote_release(void);
    puts that file in My files as a drag would, and TEXTLOG says it ran) */
 int cg_usb_cable(void);
 bool cg_usb_flash(void);
+bool cg_usb_in(void);
 bool cg_usb_plugged(void);
 void cg_usb_probe_ms(int ms);
 int cg_usb_next(void);

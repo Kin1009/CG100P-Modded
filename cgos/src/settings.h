@@ -190,8 +190,7 @@ void settings_run_at(uint8_t const *items, int n, int sel, void (*draw_behind)(v
    ("Graph&Table Settings"), words a student may type for it; open goes straight to it (the
    app's Settings list with the row lit, or the System page with its row lit) and returns true
    when it was left with HOME */
-enum { SP_MENU, SP_DISPLAY, SP_POWER, SP_BATTERY, SP_CSV, SP_USER, SP_VERSION, SP_RESET, SP_CG,
-       SP_CALC };    /* SYS3: System's pages (SP_MENU: its list). SP_CALC: no page of System's: Calculate's Settings, on a row of CG100+'s */
+enum { SP_MENU, SP_DISPLAY, SP_POWER, SP_BATTERY, SP_CSV, SP_USER, SP_VERSION, SP_RESET, SP_CG };    /* SYS3: System's pages (SP_MENU: its list) */
 /* System's rows that are not in set_v: the OS's own values, and Full Screen (os_full_screen) */
 bool sys_item_shown(int item);      /* sysapp.c: whether a row does something on this OS */
 enum { CGI_LEVEL = 247, CGI_DIM, CGI_OFF, CGI_BATT, CGI_LOG, CGI_LANG, CG_FULL };

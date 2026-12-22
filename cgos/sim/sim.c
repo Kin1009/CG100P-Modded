@@ -535,6 +535,7 @@ bool cg_usb_flash(void)
     return true;
 }
 /* USB1 (lib/remote.c): SIM_USB=1 a cable in, 2 a computer answered; no OS box in the simulator */
+bool cg_usb_in(void) { return sim_usb() != 0; }
 bool cg_usb_plugged(void) { return getenv("SIM_USBPLUG") != NULL; }     /* LOCK: a cable put in, at every wait */
 void cg_usb_probe_ms(int ms) { (void)ms; }
 int cg_usb_next(void) { return getenv("SIM_USBPLUG") ? 3000 : -1; }
@@ -915,8 +916,6 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
                 if(ca != cb || ca >= 3) continue;
                 if(theme_raw_at(x, y) || theme_raw_at(X, Y)) continue;     /* THEME2: a preview card: another theme's colours */
                 if(th_edge(raw, x, y) || th_edge(raw, X, Y)) continue;     /* V103THEME: a lit box's blended edge */
-                if(theme_page_at(x, y) != theme_page_at(X, Y)) continue;   /* POLISH: a popup's edge (two surfaces) */
-                if(theme_edge_at(x, y) || theme_edge_at(X, Y)) continue;   /* POLISH: a shadow, the tab bar's edge */
                 uint16_t A = shown[DWIDTH * y + x], B = shown[DWIDTH * Y + X];
                 bool sa = th_surface(a, ca), sb = th_surface(b, cb);
                 if(sa && sb) continue;

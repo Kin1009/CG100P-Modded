@@ -63,17 +63,14 @@ static uint16_t *add_icon[MAX_ADDINS][2]; /* unselected, selected; NULL: none (a
    HOME is Casio's, cell for cell. A cell is an app, SOLVE_CELL, or an add-in. */
 #define SOLVE_AT APP_COUNT   /* last app cell, before any add-ins */
 #define SOLVE_CELL (-1)
-<<<<<<< HEAD
-static int solve_n(void) { return os_extras && set_v[SI_HOMEQ] == 1 ? 1 : 0; }   /* V102: only when chosen (Off by default) */
-=======
-static int solve_n(void) { return os_extras ? 1 : 0; }
+static int solve_n(void) { return os_extras && set_v[SI_HOMEQ] == 1 ? 1 : 0; }    /* V102: Question on HOME */
 /* USB1: + on, the Link cell after Question (badge N = K_8 + ALPHA): link.c, USB as a screen */
-#define LINK_AT (APP_COUNT + 1)
+#define LINK_AT (APP_COUNT + solve_n())
 #define LINK_CELL (-2)
 static int link_n(void) { return os_extras ? 1 : 0; }
 /* + on: eActivity after Link (badge O = K_9 + ALPHA). EACT2: it is an add-in of its own (EACT.g3a, built
    from ../eactivity), opened as the other add-ins are but from this cell: 35 KB less in CG100+ */
-#define EACT_AT (APP_COUNT + 2)
+#define EACT_AT (LINK_AT + 1)
 #define EACT_CELL (-3)
 static int eact_n(void) { return os_extras ? 1 : 0; }
 bool cudb_run(void);     /* My Files, a row of eActivity's list: opened from here without EACT.g3a */
@@ -91,19 +88,17 @@ static void mod_off(void)
 }
 static int home_app_at(int pos);
 static int home_pos_of(int app);
->>>>>>> trial-ours
 static int cell_item(int c)
 {
     if(solve_n() && c == SOLVE_AT) return SOLVE_CELL;
     if(link_n() && c == LINK_AT) return LINK_CELL;
     if(eact_n() && c == EACT_AT) return EACT_CELL;
-    int a = solve_n() && c > SOLVE_AT ? c - solve_n() - link_n() - eact_n() : c;
+    int a = c >= APP_COUNT ? c - solve_n() - link_n() - eact_n() : c;
     return a < APP_COUNT ? home_app_at(a) : a;   /* (>= APP_COUNT: an add-in) */
 }
 static int app_cell(int a)
 {
-    int p = home_pos_of(a);
-    return solve_n() && p >= SOLVE_AT ? p + 1 : p;
+    return home_pos_of(a);
 }
 static int add_n(void) { return os_extras ? nadd : 0; }
 #define CELLS (APP_COUNT + add_n() + solve_n() + link_n() + eact_n())
@@ -680,7 +675,6 @@ static int home_loop(void)
             was = -1;
             continue;
         }
-<<<<<<< HEAD
         if(k == K_CATALOG && os_extras) {
             /* G3 (CG100+): every question starts here, so the search does too. CATALOG and SHIFT
                (SHIFT CATALOG, as in Calculate) do nothing on the OS's HOME. A command picked is
@@ -698,8 +692,6 @@ static int home_loop(void)
             was = -1;
             continue;
         }
-=======
->>>>>>> trial-ours
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
                 int s0 = scroll, a = home_app_at(i);    /* the badge's place: its app in this order */

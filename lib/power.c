@@ -49,7 +49,6 @@ static os_power_t const *find(char const *version, int api, uint8_t const *rom)
     return 0;
 }
 
-<<<<<<< HEAD
 /* V110FIXES (Sayer, 21 Dec: "there's still a mini flashbang when I power my calc on"). The end of the
    OS's PowerOff, at ON: 0x80307420 sets the panel up, paints the OS's area white (0x80073FB0(1)), lights
    the backlight at the user's level (0x80074A7E), and only some 30 ms later does PowerOff return and
@@ -141,7 +140,8 @@ int cg_power_dark_build(uint8_t *dst, uint32_t at, uint8_t const *rom)
 #undef LIT
 #undef OP
     return p <= lits ? ptramp + 12 * TO_OS : 0;
-=======
+}
+
 uint32_t cg_power_off_addr(char const *version, int api, uint8_t const *rom)
 {
     os_power_t const *k = find(version, api, rom);
@@ -166,7 +166,6 @@ uint32_t cg_power_events_addr(char const *version, int api, uint8_t const *rom)
     uint8_t const *l = rom + (((k->event + 4) & ~3u) + 0x7a * 4 - 0x80000000u);
     uint32_t lit = (uint32_t)l[0] << 24 | l[1] << 16 | l[2] << 8 | l[3];
     return lit == k->events ? lit : 0;
->>>>>>> trial-ours
 }
 
 #ifndef CG_POWER_HOST
@@ -243,7 +242,6 @@ bool cg_power_off_with(int message)
     }
 
     cg_clock_os();          /* CLK1: the OS's exact clock before its power-off */
-<<<<<<< HEAD
     cg_remote_hold();
     /* V110FIXES: dark until the add-in's screen is up. Only with a screen to put up, and only from
        physical RAM (the loader's) with the caches written back: anything else is the OS's own way */
@@ -257,12 +255,7 @@ bool cg_power_off_with(int message)
             ram = NULL;
         }
     }
-    gint_world_switch(GINT_CALL(ram ? (void *)ram : (void *)a, message ? 1 : 0));
-=======
-    bool usb = usb_is_open();
-    if(usb) cg_remote_stop();
-    gint_world_switch(GINT_CALL(off_in_os, (void *)a, message ? 1 : 0, (void *)ev));
->>>>>>> trial-ours
+    gint_world_switch(GINT_CALL(off_in_os, ram ? (void *)ram : (void *)a, message ? 1 : 0, (void *)ev));
     if(cg_power_wake) cg_power_wake();  /* BOOT2: before anything else */
     if(ram) {
         gint_world_switch(GINT_CALL((void *)SET_LEVEL, (int)*OS_LEVEL_USER));

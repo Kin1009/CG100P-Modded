@@ -120,14 +120,8 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
 void popup_dim(void)
 {
     m2_blink_drop();            /* INP2: nothing blinks behind a popup */
-<<<<<<< HEAD
     anim_popup();               /* V110MYTHEME */
     if(theme_cur) { theme_popup_dim(); return; }    /* (what is lit behind it stays lit, dimmed: V110POLISH) */
-=======
-    theme_dim_bars();           /* POLISH: (before the lit rows are forgotten) */
-    theme_sel_dim();            /* THEME1: nor is a row behind it lit */
-    uint16_t dot = theme_dim_colour();
->>>>>>> trial-ours
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
     for(int y = 24; y < FR_H; y++) {
@@ -137,15 +131,11 @@ void popup_dim(void)
     }
 }
 
-/* a popup's panel is drawn over the screen: the page's colours, whatever is behind it */
+/* a popup's panel, about to be drawn over the screen (os.h) */
 void popup_surface(int x, int y, int w, int h)
 {
-    /* POLISH: the panel's last 2 columns and rows are its shadow */
-    /* the lit rows the panel covers are gone: a dotted line where one's edge was took the lit row's colour */
-    theme_box(OS_X + x, OS_Y + y, OS_X + x + w - 1, OS_Y + y + h - 1, OS_WHITE);
-    theme_page_rect(OS_X + x, OS_Y + y, OS_X + x + w - 3, OS_Y + y + h - 3);
-    theme_shadow_rect(OS_X + x + w - 2, OS_Y + y + 2, OS_X + x + w - 1, OS_Y + y + h - 1);
-    theme_shadow_rect(OS_X + x + 2, OS_Y + y + h - 2, OS_X + x + w - 1, OS_Y + y + h - 1);
+    PANEL_BOX(x, y, w, h);
+    theme_popup_shadow();       /* POLISH: its last 2 columns and rows are its shadow */
 }
 
 #define POP_ROWS 5
@@ -154,13 +144,10 @@ void popup_surface(int x, int y, int w, int h)
    corners cut) takes the theme's selection colours */
 int popup_bar_end;
 bool popup_scrolls;             /* V101FIX: os.h POP_BAR_END (the bar to x 351, 347 by a scrollbar; was 346) */
-<<<<<<< HEAD
 bool popup_bar_short;           /* V110GEOM: the bar to 347 with no scrollbar (Geometry's View Window, cgemu) */
-=======
 /* the end of the bar's top and bottom rows: the OS cuts the corner, CG100+ squares it */
 #define POP_EDGE_END (os_extras ? POP_BAR_END : POP_BAR_END - 1)
 int popup_row_more;             /* rows this much taller than 25 (catalog.c: the constants) */
->>>>>>> trial-ours
 static void lit_row(int y)
 {
     int y1 = y + 21 + popup_row_more;
@@ -391,11 +378,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         if(sel != top) title_rule();   /* under the title */
     }
     else {
-<<<<<<< HEAD
-        PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
-=======
         popup_surface(POP_X, POP_Y, POP_W, POP_H);
->>>>>>> trial-ours
         for(int r = 0; r < POP_H; r++)
             for(int c = 0; c < POP_W; c++) {
                 int i = r * POP_W + c;
@@ -747,11 +730,7 @@ static void wrap_bar(int y0, int y1, int top, int shown, int n)
 
 static void stretched_panel(int y0, int h, int from)
 {
-<<<<<<< HEAD
-    PANEL_BOX(ERR_X, y0, ERR_W, h);     /* V103THEME */
-=======
     popup_surface(ERR_X, y0, ERR_W, h);
->>>>>>> trial-ours
     for(int r = from; r < h; r++) {
         int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
@@ -783,25 +762,16 @@ void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
     int nl = ask_lines(title, l), more = nl > 3 ? (nl < ASK_TEXT ? nl : ASK_TEXT) - 3 : 0;
     int y0 = ASK_Y - 5 * more, item0 = ASK_ITEM0 + 13 * more;
     /* (Graph&Table's, measured with its title row, has the whole frame) */
-<<<<<<< HEAD
-    if((popup_ask_title_y != 45 && !popup_ask_stretched) || popup_ask_framed) popup_frame(ASK_Y, ASK_H);
-    else stretched_panel(ASK_Y, ASK_H, 0);
-=======
-    if(popup_ask_title_y != 45 || popup_ask_framed) popup_frame(y0, ASK_H + 18 * more);
+    if((popup_ask_title_y != 45 && !popup_ask_stretched) || popup_ask_framed) popup_frame(y0, ASK_H + 18 * more);
     else stretched_panel(y0, ASK_H + 18 * more, 0);
->>>>>>> trial-ours
     /* V1APPS: a title of several lines ("[Mat_A.csv]\nAlready Exists\nOverwrite OK?"),
        18 apart, from 4 px lower (measured) */
     int ty = popup_ask_title_y - 5 * more + (nl > 1 ? 4 : 0);
     for(int i = 0; i < 3 + more && ask_top + i < nl; i++) put_line(43, ty + 18 * i, OS_BLACK, &l[ask_top + i]);
     if(nl > 3 + more) wrap_bar(ty, ty + 18 * (3 + more) - 2, ask_top, 3 + more, nl);
     /* V1APPS: the dotted rule over the first choice once it is not lit (measured) */
-<<<<<<< HEAD
-    if(sel != 0) for(int x = 32; x <= 344; x += 2) px(x, ASK_ITEM0 - 4, OS_BLACK);
     bool big = large_items(items, n, TEXT_X);       /* V110FILES: Large Text */
-=======
     if(sel != 0) for(int x = 32; x <= 344; x += 2) px(x, item0 - 4, OS_BLACK);
->>>>>>> trial-ours
     for(int k = 0; k < n; k++) {
         int y = item0 + PITCH * k;
         bool s = (k == sel);
@@ -834,13 +804,9 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
         if(k == K_OK || k == K_EXE) break;
         if(k == K_1 && n >= 1) { sel = 0; break; }
         if(k == K_2 && n >= 2) { sel = 1; break; }
-<<<<<<< HEAD
         if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }     /* V110DAILY: HOME too (os_home_forced) */
-=======
-        if(k == K_BACK || k == K_AC) { sel = -1; break; }
         if(k == K_PGDOWN && ask_top < last) ask_top++;
         if(k == K_PGUP && ask_top > 0) ask_top--;
->>>>>>> trial-ours
     }
     ask_top = 0;
     key_wait_release();
@@ -943,11 +909,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
           if(tall || was_tall) once = true;
           was_tall = tall; }
         popup_under(behind, &once);
-<<<<<<< HEAD
-        PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
-=======
         popup_surface(ERR_X, ERR_Y, ERR_W, ERR_H);
->>>>>>> trial-ours
         for(int r = 0; r < ERR_H; r++)
             for(int cc = 0; cc < ERR_W; cc++) {
                 int i = r * ERR_W + cc;
@@ -992,27 +954,12 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
    three at 78, 96, 114 (UX5). More (POPWRAP): the panel grows about its middle up to MSG_TEXT lines,
    then UP and DOWN scroll */
 #define MSG_TEXT 7
+int popup_msg3_y = 78;          /* (V101GEOM3, cgemu: Geometry's is 8 lower) */
 static void err_panel_sign(void);
 static void plain_err_panel(void);
 static void done_sign(void);
 static void message_draw(wline_t const *l, int n, int top, bool done)
 {
-<<<<<<< HEAD
-    ELOG(elog_message, l1, l2);     /* V101CRASH: "File damaged", no memory: a record in CG100P.LOG */
-    if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
-    popup_dim();
-    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
-    for(int r = 0; r < ERR_H; r++)
-        for(int c = 0; c < ERR_W; c++) {
-            int i = r * ERR_W + c;
-            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, ERR_Y + r)
-            int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
-            static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
-            if(v) px(ERR_X + c, ERR_Y + r, col[v]);
-        }
-    os_text(OS_X + 72, OS_Y + (l2 ? 86 : 104), OSF_MENU, OS_BLACK, l1);
-    if(l2) os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, l2);
-=======
     int shown = n < MSG_TEXT ? n : MSG_TEXT, y0 = ERR_Y, h = ERR_H;
     if(shown <= 3) { if(done) plain_err_panel(); else err_panel_sign(); }
     else {
@@ -1026,18 +973,18 @@ static void message_draw(wline_t const *l, int n, int top, bool done)
             }
     }
     if(done) done_sign();
-    int ty = shown == 1 ? 104 : shown == 2 ? 86 : y0 + 6;
+    int ty = shown == 1 ? 104 : shown == 2 ? 86 : shown == 3 ? popup_msg3_y : y0 + 6;
     for(int i = 0; i < shown; i++) put_line(72, ty + 18 * i, OS_BLACK, &l[top + i]);
     if(n > shown) wrap_bar(ty, ty + 18 * shown - 2, top, shown, n);
 }
 static void message(char const *l1, char const *l2, char const *l3, bool done, void (*behind)(void))
 {
+    if(!done) ELOG(elog_message, l1, l2);       /* V101CRASH: "File damaged", no memory: a record in CG100P.LOG */
     wline_t l[WRAP_MAX];
     int n = wrap_text(l3, 72, l, wrap_text(l2, 72, l, wrap_text(l1, 72, l, 0))), top = 0;
     if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
     message_draw(l, n, 0, done);
->>>>>>> trial-ours
     dupdate();
     key_wait_release();
     while(1) {
@@ -1052,29 +999,6 @@ static void message(char const *l1, char const *l2, char const *l3, bool done, v
 }
 void popup_message(char const *l1, char const *l2, void (*behind)(void)) { message(l1, l2, NULL, false, behind); }
 /* CG100+ (UX5): the same panel with three lines (the Formula Solver's reasons) */
-<<<<<<< HEAD
-int popup_msg3_y = 78;          /* (V101GEOM3, cgemu: Geometry's is 8 lower) */
-void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void))
-{
-    if(behind) behind();
-    popup_dim();
-    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
-    for(int r = 0; r < ERR_H; r++)
-        for(int c = 0; c < ERR_W; c++) {
-            int i = r * ERR_W + c;
-            PANEL_WHITE4(err_panel, i, c, ERR_W, ERR_X + c, ERR_Y + r)
-            int v = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
-            static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
-            if(v) px(ERR_X + c, ERR_Y + r, col[v]);
-        }
-    os_text(OS_X + 72, OS_Y + popup_msg3_y, OSF_MENU, OS_BLACK, l1);
-    os_text(OS_X + 72, OS_Y + popup_msg3_y + 18, OSF_MENU, OS_BLACK, l2);
-    os_text(OS_X + 72, OS_Y + popup_msg3_y + 36, OSF_MENU, OS_BLACK, l3);
-    dupdate();
-    key_wait_release();
-    key_wait();
-    key_wait_release();
-=======
 void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void)) { message(l1, l2, l3, false, behind); }
 
 /* Calculate's own error box puts a one-line reason under the sign (x 46) and a longer one on two rows beside
@@ -1089,7 +1013,6 @@ bool popup_reason(char const *msg, char const *why, void (*behind)(void))
     }
     message(msg, why, NULL, false, behind);
     return true;
->>>>>>> trial-ours
 }
 
 /* For popups with their own rows (Distribution's Tail list): the question
@@ -1099,7 +1022,7 @@ void popup_frame(int y, int h)
     /* measured: the list popup's top corners over the question dialog's
        sides and bottom */
     stretched_panel(y, h, 16);
-    PANEL_BOX(POP_X, y, POP_W, h);      /* V103THEME */
+    popup_surface(POP_X, y, POP_W, h);
     for(int r = 0; r < 16; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
@@ -1176,11 +1099,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
 /* The error panel without its warning sign (popup_input's) */
 static void plain_err_panel(void)
 {
-<<<<<<< HEAD
-    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
-=======
     popup_surface(ERR_X, ERR_Y, ERR_W, ERR_H);
->>>>>>> trial-ours
     for(int r = 0; r < ERR_H; r++)
         for(int cc = 0; cc < ERR_W; cc++) {
             int i = r * ERR_W + cc;
@@ -1193,11 +1112,7 @@ static void plain_err_panel(void)
 
 static void err_panel_sign(void)
 {
-<<<<<<< HEAD
-    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
-=======
     popup_surface(ERR_X, ERR_Y, ERR_W, ERR_H);
->>>>>>> trial-ours
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
