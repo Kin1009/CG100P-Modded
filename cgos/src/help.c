@@ -46,6 +46,7 @@ static void push(char const *t, int style)
 /* a line of words, cut where the screen ends; the rest goes on indented rows */
 static void add(char const *s, int style)
 {
+    s = TR(s);
     char buf[64] = "";
     int n = 0, first = 1;
     while(*s) {
@@ -58,7 +59,7 @@ static void add(char const *s, int style)
         memcpy(try_ + n + (n ? 1 : 0), s, w);
         try_[n + (n ? 1 : 0) + w] = 0;
         int room = MAXW - (style == H_HEAD ? 0 : INDENT) - (first ? 0 : INDENT);
-        if(n && os_text_width(OSF_MENU, try_) > room) {
+        if(n && os_text_raw_width(OSF_MENU, try_) > room) {
             push(buf, first ? style : H_MORE);
             first = 0;
             n = 0;
@@ -189,11 +190,11 @@ static void draw(int top, int shown)
         hline_t const *r = &rows[top + k];
         int y = TOP + PITCH * k;
         if(r->style == H_HEAD) {
-            os_text(FR_X + LEFT_X, FR_Y + y, OSF_MENU, 0x001f, r->t);
+            os_text_raw(FR_X + LEFT_X, FR_Y + y, OSF_MENU, 0x001f, r->t);
             if(k > 0)                           /* a dotted rule over a heading */
                 for(int x = LEFT_X; x < FR_W - 8; x += 2) gint_vram[DWIDTH * (FR_Y + y - 2) + FR_X + x] = OS_BLACK;
         }
-        else os_text(FR_X + LEFT_X + INDENT + (r->style == H_MORE ? INDENT : 0), FR_Y + y, OSF_MENU, OS_BLACK, r->t);
+        else os_text_raw(FR_X + LEFT_X + INDENT + (r->style == H_MORE ? INDENT : 0), FR_Y + y, OSF_MENU, OS_BLACK, r->t);
     }
     /* the scrollbar, as Calculate's */
     int y0 = 24, y1 = FR_H - 3, track = y1 - y0 + 1;

@@ -37,6 +37,13 @@
   Equation, Formula Solver, Statistics, Distribution and Recursion, read from what is drawn (`SIM_TEXTLOG=1`: every os_text
   string on stderr), and no starred printf format in src/ or lib/.
 
+- v200langtest.py (V200LANG): the languages. Every case in the private references `ref/v200lang/cases.txt` ("fr|keys")
+  is replayed with `SIM_LANG=fr` and compared with the real OS's frame in that language; then the user's own text (never
+  translated), sentences with numbers, search with and without accents, and `tools/langlist.py --new`: a text that is
+  new in the sources and not in `tools/langlist.txt` FAILS it (run `python3 tools/langlist.py` to list it).
+  `SIM_LANG=en|fr|es|it|pt|nl`: CG100+ in that language; `SIM_OSLANG=..`: the language the OS is in;
+  `SIM_LANGMISS=file`: every text drawn with no translation is added to the file.
+
 ## Speed (P1)
 
 The calculator is slow and the simulator is not, so speed is measured as cost, not felt.

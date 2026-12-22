@@ -125,7 +125,7 @@ static void code_boxes(int y)
         drect(X, Y, X + 23, Y + 29, i == L.n ? BLUE : OS_BLACK);
         drect(X + t, Y + t, X + 23 - t, Y + 29 - t, OS_WHITE);
         char c[2] = { i < L.n ? L.s[i] : 0, 0 };
-        os_text(X + 3, Y + 3, OSF_MATH, OS_BLACK, c);
+        os_text_raw(X + 3, Y + 3, OSF_MATH, OS_BLACK, c);
     }
 }
 /* a custom password's line: stars, or the letters while it is being made */
@@ -133,8 +133,8 @@ static void line(int y, bool stars)
 {
     char t[LOCK_PW + 1];
     for(int i = 0; i <= L.n; i++) t[i] = i == L.n ? 0 : stars ? '*' : L.s[i];
-    int x = at_mid_x(44), w = os_text_width(OSF_MATH, t);
-    os_text(FR_X + x, FR_Y + y, OSF_MATH, OS_BLACK, t);
+    int x = at_mid_x(44), w = os_text_raw_width(OSF_MATH, t);
+    os_text_raw(FR_X + x, FR_Y + y, OSF_MATH, OS_BLACK, t);
     drect(FR_X + x + w + 1, FR_Y + y, FR_X + x + w + 3, FR_Y + y + 23, OS_BLACK);
     drect(FR_X + at_mid_x(40), FR_Y + y + 27, FR_X + at_mid_x(343), FR_Y + y + 28, OS_BLACK);
 }
@@ -170,8 +170,8 @@ static void draw_lock(void)
     m2_blink_drop();                /* (the app's cursor must not blink over this) */
     picture(24, 32, LOCK_BIG, 42, 52);
     os_text(FR_X + 84, FR_Y + 30, OSF_MATH, OS_BLACK, "Locked");
-    os_text(FR_X + 84, FR_Y + 56, OSF_MENU, OS_BLACK, lock_name(0));
-    os_text(FR_X + 84, FR_Y + 75, OSF_MENU, OS_BLACK, lock_name(1));
+    os_text_raw(FR_X + 84, FR_Y + 56, OSF_MENU, OS_BLACK, lock_name(0));
+    os_text_raw(FR_X + 84, FR_Y + 75, OSF_MENU, OS_BLACK, lock_name(1));
     drect(FR_X + 16, FR_Y + 100, FR_X + at_right(367), FR_Y + 100, OS_BLACK);
     if(asking(110, "Enter password")) draw_typed(136, true);
     if(L.kind) id_line();

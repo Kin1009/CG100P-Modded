@@ -325,14 +325,14 @@ static void draw_addin(int k, int x, int y, bool selected)
     int len = (int)strlen(add_name[k]);
     char t[17];
     memcpy(t, add_name[k], len + 1);
-    while(len > 1 && os_text_width(OSF_NARROW, t) > CELL_W - 2) t[--len] = 0;
-    int w = os_text_width(OSF_NARROW, t);
+    while(len > 1 && os_text_raw_width(OSF_NARROW, t) > CELL_W - 2) t[--len] = 0;
+    int w = os_text_raw_width(OSF_NARROW, t);
     /* many add-ins have the same picture twice: the lit name shows which one is selected */
     if(selected) {
         drect(x, y + ICON_ROWS, x + CELL_W - 1, y + CELL_H - 2, OS_BLACK);
         theme_sel_rect(x, y + ICON_ROWS, x + CELL_W - 1, y + CELL_H - 2);
     }
-    os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, selected ? OS_WHITE : OS_BLACK, t);
+    os_text_raw(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, selected ? OS_WHITE : OS_BLACK, t);
 }
 
 /* HOME order with Country = United Kingdom (System > Country), the setting
@@ -389,7 +389,16 @@ static void cell_name(int i, int x, int y)
     drect(x, y + 44, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);
     /* at the font's own spacing it is the cell's whole width and runs into its neighbours' names:
        a pixel less between letters (not at the space) leaves a gap as Casio's names have */
-    static char const name[] = "Periodic Table";
+    char name[32];
+    snprintf(name, sizeof name, "%s", TR("Periodic Table"));
+    if(lang_cur) {                          /* V200LANG: in one word's room where it is longer: its first letters and a dot */
+        int n = (int)strlen(name), w = os_text_raw_width(OSF_NARROW, name);
+        bool cut = w > CELL_W - 2;
+        while(n > 1 && w > CELL_W - 2) { name[--n] = '.'; name[n + 1] = 0; w = os_text_raw_width(OSF_NARROW, name); }
+        if(cut && n > 1 && name[n - 1] == ' ') { name[n - 1] = '.'; name[n] = 0; w = os_text_raw_width(OSF_NARROW, name); }
+        os_text_raw(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, OS_BLACK, name);
+        return;
+    }
     int adv[sizeof name], w = 0;
     for(int k = 0; name[k]; k++) {
         char one[2] = { name[k], 0 };

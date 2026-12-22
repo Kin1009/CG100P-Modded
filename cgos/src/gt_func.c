@@ -366,7 +366,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
            the picture is "Type: y="): its colours are read from the picture */
         uint16_t bg = gint_vram[DWIDTH * (FR_Y + 35) + FR_X + 100], fg = gint_vram[DWIDTH * (FR_Y + 30) + FR_X + 50];
         drect(FR_X + 61, FR_Y + 26, FR_X + 188, FR_Y + 45, bg);
-        os_text(FR_X + 61, FR_Y + 27, OSF_MENU, fg, type_names[type_index()]);
+        os_text(FR_X + 61 + os_text_width(OSF_MENU, "Type") - os_text_raw_width(OSF_MENU, "Type"), FR_Y + 27, OSF_MENU, fg, type_names[type_index()]);
     }
     /* the list is clipped at row 191: row 192 stays white above the tabs */
     drect(FR_X, FR_Y + bot, FR_X + FR_W - 1, FR_Y + bot, OS_WHITE);

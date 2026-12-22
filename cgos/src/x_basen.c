@@ -9,6 +9,7 @@
 #include "basen.h"
 #include "theme.h"
 #include "osfont.h"
+#include "lang.h"
 #include "eqapp.h"
 #include "catalog.h"
 #include <stdio.h>
@@ -187,6 +188,7 @@ static void put_line(int kind, char const *s)
 /* a line, wrapped at spaces (the rest indented 2) */
 static void say_kind(int kind, char const *s)
 {
+    s = TR(s);
     int n = (int)strlen(s), lw = kind == 2 ? 36 : LW;
     bool first = true;
     while(n > 0) {

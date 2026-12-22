@@ -55,6 +55,8 @@ static void lit(int x0, int y0, int x1, int y1)
     if(y0 <= y1) theme_sel_rect(pxx(x0), pxy(y0), pxx(x1), pxy(y1));
 }
 static void put(int x, int y, uint16_t c, char const *s) { if(y > 0 && y < FR_H) os_text(pxx(x), pxy(y), OSF_MENU, c, s); }
+/* V200LANG: what the user typed or named: never translated */
+static void put_raw(int x, int y, uint16_t c, char const *s) { if(y > 0 && y < FR_H) os_text_raw(pxx(x), pxy(y), OSF_MENU, c, s); }
 static void scrollbar(int n, int first, int vis, int y0, int h)
 {
     if(n <= vis) return;
@@ -89,7 +91,7 @@ static int item_w(expr_t const *e, int i, int style, int *up, int *down)
         char s[3];
         code_text(e->it[i].code, s);
         *up = *down = 0;
-        return os_text_width(OSF_MENU, s) + (style == G4S_HEADING && s[0] != ' ');
+        return os_text_raw_width(OSF_MENU, s) + (style == G4S_HEADING && s[0] != ' ');
     }
     expr_t p = one_item(e, i);
     int w;
@@ -184,8 +186,8 @@ static void text_draw(expr_t const *e, int style, uint16_t col, int x0, int y, i
                 if(i >= sa && i < sb && ty >= y0) { drect(pxx(x), pxy(ty - 1), pxx(x + w - 1), pxy(ty + 17), OS_BLACK); fg = OS_WHITE; }
                 /* (a row cut by the status bar is drawn whole: the bar goes over it) */
                 if(ty > 0 && ty <= y1) {
-                    os_text(pxx(x), pxy(ty), OSF_MENU, fg, s);
-                    if(style == G4S_HEADING) os_text(pxx(x + 1), pxy(ty), OSF_MENU, fg, s);
+                    os_text_raw(pxx(x), pxy(ty), OSF_MENU, fg, s);
+                    if(style == G4S_HEADING) os_text_raw(pxx(x + 1), pxy(ty), OSF_MENU, fg, s);
                 }
             }
             else {
@@ -275,12 +277,12 @@ static int more_char(void (*behind)(void))
         for(int i = 0; i < MORE_N; i++) {
             char s[3];
             code_text(more_chars[i], s);
-            int x = OS_X + x0 + i % MORE_W * cw, y = OS_Y + y0 + i / MORE_W * ch, w = os_text_width(OSF_MENU, s);
+            int x = OS_X + x0 + i % MORE_W * cw, y = OS_Y + y0 + i / MORE_W * ch, w = os_text_raw_width(OSF_MENU, s);
             if(i == sel) {
                 drect(x, y - 1, x + cw - 1, y + ch - 2, OS_BLACK);
                 theme_sel_rect(x, y - 1, x + cw - 1, y + ch - 2);
             }
-            os_text(x + (cw - w) / 2, y, OSF_MENU, i == sel ? OS_WHITE : OS_BLACK, s);
+            os_text_raw(x + (cw - w) / 2, y, OSF_MENU, i == sel ? OS_WHITE : OS_BLACK, s);
         }
         dupdate();
         int k = key_wait();
@@ -528,8 +530,7 @@ static void strip_draw(g4line_t const *l, int y, bool on)
     char const *under = s ? s->name : "Needs a newer CG100+";
     bool one = !strcmp(under, l->title);    /* (not renamed: the name once) */
     int ty = one ? y + 11 : y + 3;
-    put(66, ty, c, l->title);
-    if(!on) put(67, ty, c, l->title);
+    for(int b = 0; b < (on ? 1 : 2); b++) if(one) put(66 + b, ty, c, under); else put_raw(66 + b, ty, c, l->title);
     if(!one) put(66, y + 20, on ? OS_WHITE : GREY, under);
     if(!on) { fill(4, y + STRIP_H - 3, x1 - 4, y + STRIP_H - 3, LIGHT); }
     put(x1 - 14, y + 11, c, "\xE6\x9E");
@@ -677,7 +678,9 @@ static void draw_page(void)
             : l->kind == G4_PICTURE ? "EXE: Full screen   \xE6\x90\xE6\x91: Size"
             : l->kind == G4_STOP ? "Calculations above stop here" : "Kept as it is");
     }
-    db_status(pg->title);
+    char bar[sizeof pg->title + 4];
+    snprintf(bar, sizeof bar, LANG_RAW("%s"), pg->title);      /* V200LANG */
+    db_status(bar);
     bar_box(at_right(330), 0, FR_W - 1, 22, OS_BLACK);      /* (a long title stops before it) */
     if(l->kind == G4_TEXT) case_icon();
     letters_icon();
@@ -957,7 +960,7 @@ static void add_picture(void)
             snprintf(path[n++], sizeof *path, "Capt\\%s", f[i].name);
         }
         n += cudb_pictures(name + n, path + n, MAX - n);
-        for(int i = 0; i < n; i++) it[i].label = name[i];
+        for(int i = 0; i < n; i++) it[i] = (popitem_t){ name[i], NULL, POP_RAW };
     }
     g4line_t *l = NULL;
     if(!n) popup_message3("No pictures yet.", "SHIFT \xA9" "10 saves one of", "any screen.", draw_page);
@@ -1024,7 +1027,7 @@ static void memo_menu(void)
         popitem_t *m = calloc(any, sizeof *m);
         int *at = malloc(any * sizeof *at), n = 0, sel = 0;
         if(m && at) {
-            for(int i = 0; i < pg->n; i++) if(pg->ln[i]->memo) { if(i <= pg->cur) sel = n; at[n] = i; m[n++].label = pg->ln[i]->memo; }
+            for(int i = 0; i < pg->n; i++) if(pg->ln[i]->memo) { if(i <= pg->cur) sel = n; at[n] = i; m[n++] = (popitem_t){ pg->ln[i]->memo, NULL, POP_RAW }; }
             r = popup_list("Memo List", m, n, sel, draw_page);
             if(r >= 0) go(at[r], false);
         }
@@ -1429,10 +1432,10 @@ static void draw_list(void)
             char title[sizeof pe[i].title];
             snprintf(title, sizeof title, "%s", i == -2 ? "My Files" : pe[i].title);
             int right = i >= 0 && pe[i].bad ? at_right(360) - os_text_width(OSF_MENU, "Damaged") - 8 : at_right(378);
-            if(os_text_width(OSF_MENU, title) > right - 28) {
+            if(os_text_raw_width(OSF_MENU, title) > right - 28) {
                 int room = right - 28 - os_text_width(OSF_MENU, "...");
                 int at = (int)strlen(title);
-                while(at > 0 && os_text_width(OSF_MENU, title) > room) {
+                while(at > 0 && os_text_raw_width(OSF_MENU, title) > room) {
                     int k = 0, last = 0;
                     while(k < at) {
                         last = k;
@@ -1442,7 +1445,7 @@ static void draw_list(void)
                 }
                 strcat(title, "...");
             }
-            put(28, y + 3, c, title);
+            put_raw(28, y + 3, c, title);
             if(i >= 0 && pe[i].bad) put(at_right(360) - os_text_width(OSF_MENU, "Damaged"), y + 3, c, "Damaged");
         }
     }

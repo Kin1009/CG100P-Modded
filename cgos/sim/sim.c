@@ -25,10 +25,40 @@
 #include <setjmp.h>
 #include <math.h>
 static jmp_buf restart;
+extern int sim_os_lang;
+extern int os_cur_app;
+#include "osfont.h"
+/* V200LANG: SIM_LANGLOG=1: each text drawn, "LANG app x y font width-in-English width|English|as drawn" */
+void sim_lang_log(int x, int y, int font, char const *en, char const *t)
+{
+    static int on = -1;
+    if(on < 0) on = getenv("SIM_LANGLOG") != NULL;
+    if(!on) return;
+    fprintf(stderr, "LANG %d %d %d %d %d %d|", os_cur_app, x - 6, y - 4, font, os_text_raw_width(font, en), os_text_raw_width(font, t));
+    for(int k = 0; k < 2; k++) {
+        for(unsigned char const *p = (unsigned char const *)(k ? t : en); *p; p++) fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' && *p != '|' ? "%c" : "\\x%02x", *p);
+        fputc(k ? '\n' : '|', stderr);
+    }
+}
+/* V200LANG: SIM_LANGMISS=<file>: each text drawn or measured that has no translation, once */
+void sim_lang_miss(char const *s)
+{
+    static FILE *f; static int on = -1;
+    static char *seen[8192]; static int n;
+    if(on < 0) { char const *p = getenv("SIM_LANGMISS"); on = p != NULL; if(p) f = fopen(p, "a"); }
+    if(!on || !f) return;
+    for(int i = 0; i < n; i++) if(!strcmp(seen[i], s)) return;
+    if(n < 8192) seen[n++] = strdup(s);
+    fprintf(f, "%d\t", os_cur_app);
+    for(unsigned char const *p = (unsigned char const *)s; *p; p++) fprintf(f, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
+    fputc('\n', f); fflush(f);
+}
 #define OS_PRESENT_IMPL
 #include "cg.h"
 #include "os.h"
 #include "apps.h"
+#undef dimage           /* (V200LANG: os.h's, which draw the words of a picture again; here the real ones) */
+#undef dsubimage
 #include "math2d.h"
 #include "osfont.h"
 #include "eval.h"
@@ -89,19 +119,24 @@ int sim_sprintf(char *out, char const *fmt, ...)
    \xNN), and "KEY name" when a key is taken: tests/titletest.py reads what a
    popup's title row says. (os_text is wrapped by the linker: build.sh.) */
 static int textlog;
+/* (V200LANG: without LANG_ID's mark; text drawn as it is, os_text_raw, is logged here too) */
+void sim_raw_log(int x, int y, int font, char const *str)
+{
+    if(!textlog) return;
+    if(*str == LANG_MARK && strchr(str + 1, LANG_MARK)) str = strchr(str + 1, LANG_MARK) + 1;
+    fprintf(stderr, "TEXT %d %d ", x - OS_X, y - OS_Y);
+    for(unsigned char const *p = (unsigned char const *)str; *p; p++)
+        fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
+    fputc('\n', stderr);
+    static int tw = -1;          /* NOV1FIX2: SIM_TEXTW=1: and where it ends, "TEXTW x y right" */
+    if(tw < 0) tw = getenv("SIM_TEXTW") != NULL;
+    if(tw) fprintf(stderr, "TEXTW %d %d %d\n", x - OS_X, y - OS_Y, x - OS_X + os_text_raw_width(font, str));
+}
 #ifdef SIM_WRAP_TEXT      /* (build.sh; the harnesses that compile sim.c themselves leave it out) */
 int __real_os_text(int x, int y, osfont_t font, uint16_t color, char const *str);
 int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
 {
-    if(textlog) {
-        fprintf(stderr, "TEXT %d %d ", x - OS_X, y - OS_Y);
-        for(unsigned char const *p = (unsigned char const *)str; *p; p++)
-            fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
-        fputc('\n', stderr);
-        static int tw = -1;          /* NOV1FIX2: SIM_TEXTW=1: and where it ends, "TEXTW x y right" */
-        if(tw < 0) tw = getenv("SIM_TEXTW") != NULL;
-        if(tw) fprintf(stderr, "TEXTW %d %d %d\n", x - OS_X, y - OS_Y, x - OS_X + os_text_width(font, str));
-    }
+    sim_raw_log(x, y, font, lang_cur ? lang_find(str) : str);
     return __real_os_text(x, y, font, color, str);
 }
 /* V101SHEET: the Spreadsheet's cells in view (small maths font, drawn a glyph at a
@@ -434,7 +469,7 @@ static void sim_anim(void)
     memcpy(anim_pan, f, sizeof anim_pan);
     anim_shot();
 }
-void dupdate(void) { if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
+void dupdate(void) { if(getenv("SIM_LANGLOG")) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
 /* V110POLISH: SIM_BUSYSHOT=<folder>: storage calls are told to busy.c as lib/files.c does, and each piece of the
    panel sent for its icon is a picture there (0.ppm on: the panel as it is then; odd ones with the icon) */
 static void busy_shot(int x0, int y0, int x1, int y1)
@@ -1513,8 +1548,15 @@ int main(int argc, char **argv)
        tests/run.sh sets SIM_LOWER=0 (only the default: saved settings still win) */
     { char const *lw = getenv("SIM_LOWER"); if(lw) settings_default_lower = lw[0] != '0'; }
     settings_default_full = getenv("SIM_FULLDEF") != NULL;      /* V110FIXES: Full Screen On for a new setup; the suites: only when asked */
+    /* V200LANG: SIM_LANG=fr: the OS's language (en fr es pt it nl), CG100+'s too; SIM_OSLANG=fr: only the OS's
+       (a CG100+ that keeps its own: SIM_STORE) */
+    static char const ln[] = "enfresptitnl";
+    char const *sl = getenv("SIM_LANG") ? getenv("SIM_LANG") : getenv("SIM_OSLANG");
+    for(int i = 0; sl && i < 6; i++) if(!strncmp(ln + 2 * i, sl, 2)) sim_os_lang = i;
     { extern int cold_unpack(void) __attribute__((weak)); if(cold_unpack) cold_unpack(); }   /* V110G3D: as main.c, first */
     calc_load_settings();
+    if(getenv("SIM_LANG")) set_v[SI_LANG] = 1;
+    lang_start(settings_fresh);
     { void rawpack_init(void); rawpack_init(); }
     textlog = getenv("SIM_TEXTLOG") != NULL;
     pauselog = getenv("SIM_PAUSELOG") != NULL;

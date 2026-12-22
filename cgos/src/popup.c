@@ -67,6 +67,7 @@ void os_strip_rows(int y, bopti_image_t const *img, int top, int h, int split)
     columns(0, y, img, 0, top, split, h);
     for(int i = 0; i < FR_DR; i++) columns(split + i, y, img, gap, top, 1, h);
     if(split < OS_W) columns(at_right(split), y, img, split, top, OS_W - split, h);
+    if(lang_cur) lang_strip(y, img, top, h);    /* V200LANG: the bar's words */
     /* V110FIXES: Casio's tab bar ends one row early (its last row is the page's white from the active tab on):
        in Full Screen that is a white line along the panel's edge, so the bar goes on to the last row
        (theme.c does the same for a theme in Casio's frame) */
@@ -376,6 +377,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
 {
     int rule_end = FILE_LIST ? 342 : 344;
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
+    int page = !strncmp(title, "Settings", 8) ? LANG_SETTINGS : !strncmp(title, "Catalog", 7) ? LANG_CATALOG : LANG_APP;
     if(rows != ROWS_ALL) goto list;
     if(!popup_keep_under || OS_SLOW) {
         pop_dy = 0;
@@ -398,16 +400,27 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
             }
     }
 
+    lang_page = page;      /* (after behind(): the app's own page) */
     char const *gt = popup_whole_frame ? strstr(title, " > ") : NULL;
     char const *gt2 = gt ? strstr(gt + 3, " > ") : NULL;
+    if(gt2 && lang_cur) {       /* V200LANG: "... > Formato numero > Fijar decimales" is too long as well: the first two go */
+        char mid[32];
+        head(mid, sizeof mid, gt + 3, (int)(gt2 - gt - 3));
+        if(os_text_width(OSF_MENU, "\xe5\x94") + os_text_width(OSF_MENU, mid) + os_text_width(OSF_MENU, gt2 + 3) + 40 > 275) title = gt2, gt = gt2, gt2 = NULL;
+    }
     if(gt2) {
         /* "Tools > Graph Solve > ∫dx": a chevron between each pair */
         char part[3][32];
         head(part[0], 32, title, (int)(gt - title));
         head(part[1], 32, gt + 3, (int)(gt2 - gt - 3));
         snprintf(part[2], 32, "%s", gt2 + 3);
+        if(lang_cur && !strcmp(part[0], "\xe6\x9e")) strcpy(part[0], "\xe5\x94");      /* V200LANG: not gt_graph.c's title_dots: the title is elsewhere */
         int w = 40;
         for(int i = 0; i < 3; i++) w += os_text_width(OSF_MENU, part[i]);
+        if(lang_cur && w > 275) {       /* V200LANG: as below */
+            w += os_text_width(OSF_MENU, "\xe5\x94") - os_text_width(OSF_MENU, part[0]);
+            strcpy(part[0], "\xe5\x94");
+        }
         int x = 191 - w / 2;
         for(int i = 0; i < 3; i++) {
             os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, part[i]);
@@ -424,6 +437,8 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
            7 px after the first, the second 20 px after it (measured) */
         char first[32];
         head(first, sizeof first, title, (int)(gt - title));
+        /* V200LANG: too long for the title (278 is, 275 is not: measured in five languages): "..." for the first */
+        if(lang_cur && (gt == title || !strcmp(first, "\xe6\x9e") || os_text_width(OSF_MENU, first) + 20 + os_text_width(OSF_MENU, gt + 3) > 275)) strcpy(first, "\xe5\x94");
         int w1 = os_text_width(OSF_MENU, first);
         int x = 191 - (w1 + 20 + os_text_width(OSF_MENU, gt + 3)) / 2;
         os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, first);
@@ -449,6 +464,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
 
 list:;
+    lang_page = page;
     pop_dy = popup_drop;
     popup_scrolls = n > POP_ROWS || popup_bar_short;       /* V101FIX */
     bool checks = false;
@@ -513,6 +529,8 @@ list:;
             for(int r = 0; r < 7; r++)
                 for(int b = 0; b < 10; b++)
                     if((check_bits[r] >> (15 - b)) & 1) px(44 + b, y + 5 + r, s ? OS_WHITE : 0x001f);
+        uint8_t lang = lang_cur;
+        if(it->flags & POP_RAW) lang_cur = LANG_EN;     /* V200LANG */
         if(it->label[0] == '\x02') {           /* a label cut from the OS (icons) */
             uint8_t const *b = it->label[1] == '0' ? fmt_label0 : fmt_label1;
             int w = it->label[1] == '0' ? FMT_LABEL0_W : FMT_LABEL1_W, nb = (w + 7) / 8;
@@ -528,7 +546,7 @@ list:;
             for(int r = 0; r < 13; r++)
                 for(int b = 0; b < 12; b++)
                     if(((folder ? folder_bits : doc_bits)[r] >> (15 - b)) & 1) px(ix + b, y + 2 + r, fg);
-            os_text(OS_X + TEXT_X + bx + (it->label[0] == '\x06' ? 16 : 20), OS_Y + y + ly, LF, fg, it->label + 1);
+            os_text_raw(OS_X + TEXT_X + bx + (it->label[0] == '\x06' ? 16 : 20), OS_Y + y + ly, LF, fg, it->label + 1);
         }
         else if(it->label[0] == '\x03') {      /* a colour swatch and its name */
             uint16_t fill = it->label[1] == '7' ? OS_WHITE : popup_colours[(it->label[1] - '0') % POPUP_COLOURS];   /* V101SHEET2: 7 White */
@@ -537,6 +555,7 @@ list:;
         }
         else os_text(OS_X + TEXT_X + bx, OS_Y + y + ly, LF, fg, it->label);
         if(popup_art) popup_art(i, y, (it->flags & POP_PILL) ? lit : s);
+        lang_last = it->value != NULL;
         if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
             bits1(304, y + 1, frac_icon_bits, 16, 17, fg);
         else if(it->value && (it->flags & POP_VALUE)) {
@@ -548,6 +567,8 @@ list:;
             int vw = os_text_width(LF, it->value);
             os_text(OS_X + 322 - vw, OS_Y + y + ly, LF, fg, it->value);
         }
+        lang_last = false;
+        lang_cur = lang;
         if(popup_whole_frame && s && (it->flags & POP_TOGGLE_ON))
             bits1(296, y, toggle_sel_bits, 17, 28, OS_WHITE);
         else if(popup_whole_frame && !s && (it->flags & POP_TOGGLE_OFF))
@@ -581,6 +602,7 @@ list:;
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
     popup_scrolls = false;
+    lang_page = LANG_APP;
     pop_dy = 0;
     if(!drawing_only) dupdate();
 }
@@ -677,7 +699,8 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         if(n == 0) {        /* V1APPS: "No Data": only leaving does anything */
             draw_rows(title, items, n, 0, 0, behind, ROWS_ALL);
             int k = key_wait();
-            if(k == K_BACK || (menu && k == menu) || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
+            if(k == K_BACK || (menu && k == menu) || (!strcmp(title, "Variable") ? k == K_OK || k == K_EXE : k == K_LEFT)      /* (Python's empty Variable, measured) */
+               || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
             continue;
         }
         if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
@@ -744,17 +767,20 @@ int popup_menu(char const *title, char const *const *labels, int n, void (*behin
 #define TEXT_END 354            /* the last column inside the frame: a line written to end there stays one line */
 #define WRAP_END 342            /* where wrapped text ends */
 typedef struct { char const *s; int n; } wline_t;
-static bool wide(int x, char const *s) { return x + os_text_width(OSF_MENU, s) > TEXT_END; }
+static bool wide(int x, char const *s) { return x + os_text_raw_width(OSF_MENU, s) > TEXT_END; }
 static void put_line(int x, int y, uint16_t c, wline_t const *l)
 {
     char t[WRAP_LINE];
     head(t, sizeof t, l->s, l->n);
-    os_text(OS_X + x, OS_Y + y, OSF_MENU, c, t);
+    os_text_raw(OS_X + x, OS_Y + y, OSF_MENU, c, t);
 }
+/* (V200LANG: s is in the language on show already) */
 static int wrap_text(char const *s, int x, wline_t *out, int n)
 {
     while(s && *s && n < WRAP_MAX) {
-        int len = 0, fit = 0, word = 0, comma = 0, room = (int)strcspn(s, "\n");
+        int len = 0, fit = 0, word = 0, comma = 0, room;
+        char const *nl = lang_break(s);
+        room = nl ? (int)(nl - s) : (int)strlen(s);
         char t[WRAP_LINE];
         head(t, sizeof t, s, room);
         if(room < WRAP_LINE && !wide(x, t)) fit = room;
@@ -763,7 +789,7 @@ static int wrap_text(char const *s, int x, wline_t *out, int n)
             int k = len + ((c == 0x7f || (c >= 0xe5 && c <= 0xe7)) && len + 1 < room ? 2 : 1);  /* one character */
             if(k >= WRAP_LINE) break;
             head(t, sizeof t, s, k);
-            if(x + os_text_width(OSF_MENU, t) > WRAP_END && s[len] != ' ') break;
+            if(x + os_text_raw_width(OSF_MENU, t) > WRAP_END && s[len] != ' ') break;
             if(s[len] == ' ') word = len;
             if(s[len] == ',') comma = k;
             len = fit = k;
@@ -818,7 +844,21 @@ static void stretched_panel(int y0, int h, int from)
    PGUP and PGDOWN scroll them */
 #define ASK_TEXT 5
 static int ask_top;
-static int ask_lines(char const *title, wline_t *l) { return wrap_text(title, 43, l, 0); }
+static int ask_lines(char const *title, wline_t *l)
+{
+    if(!lang_cur) return wrap_text(TR(title), 43, l, 0);
+    char const *whole = lang_own(title, lang_cur);          /* V200LANG: ours of several lines; the OS's go line by line */
+    if(whole) return wrap_text(whole, 43, l, 0);
+    static char buf[192];
+    snprintf(buf, sizeof buf, "%s", title);
+    int n = 0;
+    for(char *s = buf, *nl; s; s = nl) {
+        nl = (char *)lang_break(s);
+        if(nl) *nl++ = 0;
+        n = wrap_text(TR(s), 43, l, n);
+    }
+    return n;
+}
 /* popup_ask's panel, drawn alone (V1APPS: also the dialog left dimmed under the next one) */
 void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
 {
@@ -1054,10 +1094,38 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
    then UP and DOWN scroll */
 #define MSG_TEXT 7
 int popup_msg3_y = 78;          /* (V101GEOM3, cgemu: Geometry's is 8 lower) */
+/* V200LANG: a message's lines in the language on show: its own sentence, looked up whole ("one\ntwo"), or each
+   line as the OS has it, with the line more the OS's own message can need. Then wrapped. at: where the first
+   line goes when that is the OS's place for it, else 0 */
+static int message_lines(char const *l1, char const *l2, char const *l3, wline_t *out, int *at)
+{
+    char const *l[3] = { l1, l2 && *l2 ? l2 : NULL, l3 };
+    *at = 0;
+    if(lang_cur && l[1]) {
+        char all[192];
+        snprintf(all, sizeof all, "%s\n%s%s%s", l1, l[1], l3 ? "\n" : "", l3 ? l3 : "");
+        char const *t = lang_own(all, lang_cur);
+        if(t) return wrap_text(t, 72, out, 0);
+    }
+    if(lang_cur && !l3) {
+        char const *up = l[1] ? NULL : lang_beside(l1, -1), *down = lang_beside(l[1] ? l[1] : l1, 1);
+        if(up || down) {
+            int n = up ? wrap_text(up, 72, out, 0) : 0, want = 1 + (up != NULL) + (l[1] != NULL) + (down != NULL);
+            n = wrap_text(TR(l1), 72, out, n);
+            if(l[1]) n = wrap_text(TR(l[1]), 72, out, n);
+            n = wrap_text(down, 72, out, n);
+            if(n == want) *at = up || l[1] ? 86 : 104;
+            return n;
+        }
+    }
+    int n = 0;
+    for(int i = 0; i < 3; i++) if(l[i]) n = wrap_text(TR(l[i]), 72, out, n);
+    return n;
+}
 static void err_panel_sign(void);
 static void plain_err_panel(void);
 static void done_sign(void);
-static void message_draw(wline_t const *l, int n, int top, bool done)
+static void message_draw(wline_t const *l, int n, int top, int at, bool done)
 {
     int shown = n < MSG_TEXT ? n : MSG_TEXT, y0 = ERR_Y, h = ERR_H;
     if(shown <= 3) { if(done) plain_err_panel(); else err_panel_sign(); }
@@ -1072,7 +1140,7 @@ static void message_draw(wline_t const *l, int n, int top, bool done)
             }
     }
     if(done) done_sign();
-    int ty = shown == 1 ? 104 : shown == 2 ? 86 : shown == 3 ? popup_msg3_y : y0 + 6;
+    int ty = at ? at : shown == 1 ? 104 : shown == 2 ? 86 : shown == 3 ? popup_msg3_y : y0 + 6;
     for(int i = 0; i < shown; i++) put_line(72, ty + 18 * i, OS_BLACK, &l[top + i]);
     if(n > shown) wrap_bar(ty, ty + 18 * shown - 2, top, shown, n);
 }
@@ -1080,10 +1148,10 @@ static void message(char const *l1, char const *l2, char const *l3, bool done, v
 {
     if(!done) ELOG(elog_message, l1, l2);       /* V101CRASH: "File damaged", no memory: a record in CG100P.LOG */
     wline_t l[WRAP_MAX];
-    int n = wrap_text(l3, 72, l, wrap_text(l2, 72, l, wrap_text(l1, 72, l, 0))), top = 0;
     if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
-    message_draw(l, n, 0, done);
+    int at, n = message_lines(l1, l2, l3, l, &at), top = 0;      /* (after behind(): it looks texts up too) */
+    message_draw(l, n, 0, at, done);
     dupdate();
     key_wait_release();
     while(1) {
@@ -1092,7 +1160,7 @@ static void message(char const *l1, char const *l2, char const *l3, bool done, v
         if(n <= MSG_TEXT || (k != K_UP && k != K_DOWN)) break;
         if(k == K_UP && top > 0) top--;
         if(k == K_DOWN && top < n - MSG_TEXT) top++;
-        message_draw(l, n, top, done);
+        message_draw(l, n, top, at, done);
         dupdate();
     }
     key_wait_release();
@@ -1106,10 +1174,11 @@ void popup_message3(char const *l1, char const *l2, char const *l3, void (*behin
 bool popup_reason(char const *msg, char const *why, void (*behind)(void))
 {
     wline_t l[WRAP_MAX];
-    if(!why) { if(wrap_text(msg, 72, l, 0) <= 2) return false; }
+    char const *m = TR(msg), *w = why ? TR(why) : NULL;
+    if(!why) { if(wrap_text(m, 72, l, 0) <= 2) return false; }
     else {
-        int n = strchr(why, '\n') || strlen(why) > 63 || wide(46, why) ? wrap_text(why, 72, l, 0) : 1;
-        if(n <= 2 && !strchr(msg, '\n')) return false;
+        int n = lang_break(w) || strlen(w) > 63 || wide(46, w) ? wrap_text(w, 72, l, 0) : 1;
+        if(n <= 2 && !lang_break(m)) return false;
     }
     message(msg, why, NULL, false, behind);
     return true;
@@ -1343,7 +1412,7 @@ static int fn_width(char const *s, int n)
     if(n > 31) n = 31;
     memcpy(t, s, n);
     t[n] = 0;
-    return os_text_width(OSF_MATH, t);
+    return os_text_raw_width(OSF_MATH, t);
 }
 static void fn_panel(char const *title, char const *label, char const *name, int dy)
 {
@@ -1371,7 +1440,7 @@ static void fn_panel(char const *title, char const *label, char const *name, int
         plain_err_panel();
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
     }
-    os_text(OS_X + fn_x, OS_Y + FN_Y + dy, OSF_MATH, OS_BLACK, part);
+    os_text_raw(OS_X + fn_x, OS_Y + FN_Y + dy, OSF_MATH, OS_BLACK, part);
     for(int x = fn_x; x <= 326; x++) { px(x, 144 + dy, OS_BLACK); px(x, 145 + dy, OS_BLACK); }
 }
 void popup_filename_again(void)

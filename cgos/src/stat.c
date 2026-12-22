@@ -268,7 +268,7 @@ static void list_name(int l, char *out, int size)
         sr_corners(l, &c0, &r0, &c1, &r1);
         snprintf(out, size, "%c%d:%c%d", 'A' + c0, r0 + 1, 'A' + c1, r1 + 1);
     }
-    else snprintf(out, size, "List%d", l + 1);
+    else snprintf(out, size, "%s%d", TR(LANG_ID(1248, "List")), l + 1);
 }
 
 /* Badges F-K (the Graph list's items 16-21), cut from the OS */
@@ -409,8 +409,8 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         char t[24];
         bool on = (l == lcol);
         if(on && lrow == -1) bar(x, 24, x + cw - 2, 45, OS_BLACK);
-        snprintf(t, sizeof t, l < 9 ? "List %d" : "List%d", l + 1);     /* "List10" on (measured) */
-        put_text(x + (cw - 2) / 2 - os_text_width(OSF_MENU, t) / 2, 28, OSF_MENU,
+        snprintf(t, sizeof t, "%s%d", TR(l < 9 ? LANG_ID(992, "List ") : LANG_ID(993, "List")), l + 1);     /* "List10" on (measured) */
+        os_text_raw(FR_X + x + (cw - 2) / 2 - os_text_raw_width(OSF_MENU, t) / 2, FR_Y + 28, OSF_MENU,
                  on && lrow == -1 ? OS_WHITE : OS_BLACK, t);
         if(on && lrow == 0) bar(x, 47, x + cw - 2, 69, OS_BLACK);
         /* the sub name: the letters that fit in the cell (measured: an 8-letter
@@ -419,7 +419,7 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         strncpy(sb, vars_list_sub(l), sizeof sb - 1);
         sb[sizeof sb - 1] = 0;
         for(int n = strlen(sb); n > 0 && os_text_width(OSF_MENU, sb) > cw - 8; ) sb[--n] = 0;
-        put_text(x + 6, 51, OSF_MENU, on && lrow == 0 ? OS_WHITE : OS_BLACK, sb);
+        os_text_raw(FR_X + x + 6, FR_Y + 51, OSF_MENU, on && lrow == 0 ? OS_WHITE : OS_BLACK, sb);
         for(int r = 0; r < 4; r++) {
             int i = ltop + r, y = 71 + rh * r;
             bool s = on && lrow == i;
@@ -705,7 +705,7 @@ static bool sort_ask(bool down)
     lno_max = 0;
     lno_check = sort_check;
     for(nsort_of = 0; nsort_of <= many; nsort_of++) {
-        lno_title = many ? nth[nsort_of] : "Select List";
+        lno_title = many ? nth[nsort_of] : LANG_ID(970, "Select List");
         int l;
         if(!list_no(&l, -1)) return false;
         sort_of[nsort_of] = l;
@@ -1104,7 +1104,7 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_GY: lx = 0; cx = 216; label = "YList"; list_name(g->y, val, sizeof val); break;
     case F_GF: lx = 0; cx = 216; label = "Frequency"; list_name(g->f, val, sizeof val); break;
     case F_MARK: lx = 0; cx = 216; label = "Mark Type"; break;
-    case F_GCOL: lx = 0; cx = 216; label = "Color"; break;
+    case F_GCOL: lx = 0; cx = 216; label = sheet_mode ? LANG_ID(1101, "Color") : LANG_ID(1100, "Color"); break;
     case F_MU: {                /* the binomial test's tail; UX6: "H1  :p>0.7", the p put in */
         char pv[24];
         fit_text(bin_p, 10, pv, sizeof pv);
@@ -1304,7 +1304,9 @@ static void draw_list_no(void)
     else draw_form();
     popup_dim();
     popup_frame(53, 132);
-    pop_text(48, 67, OSF_MENU, OS_BLACK, lno_title ? lno_title : "Select List No.");
+    char const *title = lno_title ? lno_title : "Select List No.", *more = lang_beside(title, 1);
+    pop_text(48, 67, OSF_MENU, OS_BLACK, title);
+    if(more) pop_text(48, 85, OSF_MENU, OS_BLACK, more);        /* V200LANG */
     for(int x = 32; x <= 344; x += 2) pop_px(x, 108, OS_BLACK);
     pop_text(48, 115, OSF_MENU, OS_BLACK, lno_label ? lno_label : "List[1~26]:");
     m2_no_box = true;                       /* V110AUDITMATHS (measured): empty, the cursor and no box */
@@ -1420,7 +1422,7 @@ static void colour_popup(int *colour)
 static void select_type(void)
 {
     static char const *const t[4] = { "Calculate Summary Statistics", "Draw Statistics Graph",
-        "Hypothesis Test", "Confidence Interval" };
+        LANG_ID(1004, "Hypothesis Test"), LANG_ID(1005, "Confidence Interval") };
     if(sheet_mode) pick_style = 3;      /* V101SHEET2: the Spreadsheet's two (sheet.c's frame) */
     int r = pick("Select Type:", t, sheet_mode ? 2 : 4, stype, 0, 0, draw_form);
     /* (measured: the form starts again, with 1-Variable) */
@@ -1552,7 +1554,7 @@ static char const *calculate(void)
 {
     char const *why = NULL;
     nrl = 0;
-    out_title = calc_names[ctype];
+    out_title = ctype == 0 ? LANG_ID(1289, "1-Variable") : ctype == 1 ? LANG_ID(1290, "2-Variable") : calc_names[ctype];
     if(ctype == C_1VAR) {
         int n = gather(c1x, -1, c1f, gx, NULL, gf, &why);
         if(!n) return why;
@@ -2582,7 +2584,7 @@ static void format_rows(int i, int y, bool sel)
     pop_text(104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> */
     pop_text(115, y, OSF_MENU, fg, "\x86");
     pop_text(130, y, OSF_MENU, fg, "\xe6\x94");
-    pop_text(150, y, OSF_MENU, fg, "Decimal");
+    pop_text(150, y, OSF_MENU, fg, lang_decimal());
 }
 
 /* A Settings submenu: n choices, a check on cur. Returns the one picked. */

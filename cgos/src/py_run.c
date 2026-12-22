@@ -264,7 +264,7 @@ void mpy_draw_text(int x, int y, char const *s, uint16_t c, int size)
     char one[2] = { 0, 0 };
     for(; *s && x < DRAW_W; s++) {
         one[0] = *s >= ' ' && *s <= '~' ? *s : ' ';     /* (measured: a space for any other) */
-        x = os_text(x, 0, f, c, one);
+        x = os_text_raw(x, 0, f, c, one);
     }
     for(int r = y; r < y1; r++) memcpy(canvas + DRAW_W * r, at + DWIDTH * (r - y), DRAW_W * 2);
     memcpy(at, keep, n);

@@ -247,7 +247,7 @@ static void draw_list(void)
             theme_sel_rect(pxx(0), pxy(y), pxx(list_end(nshown > ROWS)), pxy(y + 23));
         }
         icon(ent[i].type, 4, y + 4, lit);
-        os_text(pxx(28), pxy(y + 3), OSF_MENU, lit ? OS_WHITE : OS_BLACK, ent[i].title);
+        os_text_raw(pxx(28), pxy(y + 3), OSF_MENU, lit ? OS_WHITE : OS_BLACK, ent[i].title);
     }
     scrollbar(nshown, top, ROWS, 48, 168 + FR_DB);
 }
@@ -408,8 +408,9 @@ static char const *vtitle;
 static void status_title(char const *more)
 {
     char t[96];
-    if(more && more[0]) snprintf(t, sizeof t, "%s  %s", vtitle, more);
-    else snprintf(t, sizeof t, "%s", vtitle);
+    int n = lang_cur ? snprintf(t, sizeof t, LANG_RAW("")) : 0;     /* V200LANG: (a file's own title) */
+    if(more && more[0]) snprintf(t + n, sizeof t - n, "%s  %s", vtitle, more);
+    else snprintf(t + n, sizeof t - n, "%s", vtitle);
     db_status(t);
 }
 
@@ -449,12 +450,12 @@ static bool grow(void **p, int *cap, int n, int size)
 /* bold: the menu font drawn twice, a pixel apart (OSF_BOLD has no space or brackets) */
 static int text_w(char const *casio, int font)
 {
-    return os_text_width(OSF_MENU, casio) + (font == F_BOLD);
+    return os_text_raw_width(OSF_MENU, casio) + (font == F_BOLD);
 }
 static void text_bold(int x, int y, uint16_t col, char const *s)
 {
-    os_text(x, y, OSF_MENU, col, s);
-    os_text(x + 1, y, OSF_MENU, col, s);
+    os_text_raw(x, y, OSF_MENU, col, s);
+    os_text_raw(x + 1, y, OSF_MENU, col, s);
 }
 
 /* the Casio text of bytes [at, at+len) of the note */
@@ -635,7 +636,7 @@ static void draw_note(int scroll, bool cut)
             /* a word wider than the screen: cut where it must */
             int yy = pxy(ty + (up_max > 0 ? 3 : 0));
             if(a->font == F_BOLD) text_bold(pxx(x), yy, col, t);
-            else os_text(pxx(x), yy, OSF_MENU, col, t);
+            else os_text_raw(pxx(x), yy, OSF_MENU, col, t);
             x += a->w;
         }
     }
@@ -759,7 +760,7 @@ static void view_table(cudb_entry_t const *e)
             int len = (int)strlen(s);
             if(len + 2 < longest) continue;
             if(len > longest) longest = len;
-            int k = os_text_width(OSF_MENU, s) + 10 + (r < f);
+            int k = os_text_raw_width(OSF_MENU, s) + 10 + (r < f);
             if(k > w[c]) w[c] = k;
         }
         if(w[c] > CELL_W) w[c] = CELL_W;
@@ -794,11 +795,11 @@ static void view_table(cudb_entry_t const *e)
                 bool lit = r == cr && c == cc;
                 if(lit) fill(x, y, x + w[c] - 1, y + 19, OS_BLACK);
                 cell_text(b, n, &t, r, c, s, sizeof s);
-                for(int m = (int)strlen(s); m > 0 && os_text_width(OSF_MENU, s) > w[c] - 8; ) s[--m] = 0;   /* (never over the next column) */
+                for(int m = (int)strlen(s); m > 0 && os_text_raw_width(OSF_MENU, s) > w[c] - 8; ) s[--m] = 0;   /* (never over the next column) */
                 double v;
                 int tx = x + 4;
-                if(cudb_cell_number(&t, s, &v)) tx = x + w[c] - 6 - os_text_width(OSF_MENU, s);
-                os_text(pxx(tx), pxy(y + 1), OSF_MENU, lit ? OS_WHITE : OS_BLACK, s);
+                if(cudb_cell_number(&t, s, &v)) tx = x + w[c] - 6 - os_text_raw_width(OSF_MENU, s);
+                os_text_raw(pxx(tx), pxy(y + 1), OSF_MENU, lit ? OS_WHITE : OS_BLACK, s);
             }
             x += w[c];
             fill(x - 1, TOP, x - 1, FR_H - 1, LIGHT);

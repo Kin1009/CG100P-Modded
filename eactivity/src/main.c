@@ -33,6 +33,7 @@ int main(void)
     cg_tick_ms(OS_TICK_MS);
     elog_start();
     calc_load_settings();
+    lang_start(settings_fresh);
     settings_power_apply();
     assets_unpack();
     rawpack_init();

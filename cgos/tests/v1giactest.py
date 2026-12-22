@@ -154,6 +154,11 @@ else:
         if RECORD and os.path.exists(shot):
             open(ref, 'wb').write(open(shot, 'rb').read())
         ok_frame = os.path.exists(shot) and os.path.exists(ref) and same_png(shot, ref)
+        if not ok_frame and keys.endswith('wait=30000'):
+            # V200LANG: after so long a wait which half of its blink the cursor is in turns on the build's speed: half a
+            # second later the rest is the same and the cursor the other way
+            shot2 = emu(keys[:-5] + '30500', name + '-blink')[0]
+            ok_frame = os.path.exists(shot2) and os.path.exists(ref) and same_png(shot2, ref)
         calls = mem[1] if mem else -1
         check('emulator: %s: %s' % (name, what), ok_frame, 'frame differs from v1giac_ref (out/v1giac/%s.png)' % name)
         check('emulator: %s: giac %s' % (name, 'asked' if asked else 'not asked'), (calls > 0) == asked,

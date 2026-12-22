@@ -136,6 +136,13 @@ static void chevron_at(int y)
             if((rows[j] >> (7 - i)) & 1) eq_bar(at_right(366 + i), y + 7 + j, at_right(366 + i), y + 7 + j, OS_WHITE);
 }
 
+/* V200LANG: the "=" stay under each other whatever the word's length (measured); the equation starts after "Eq:" */
+static int put_to(int end, int y, uint16_t fg, char const *s)
+{
+    return eq_put(end - os_text_width(OSF_MATH, s), y, OSF_MATH, fg, s);
+}
+static int eq_x(void) { return lang_cur ? os_text_width(OSF_MATH, "Eq:") : 54; }
+
 static bool setup_sb;       /* V101FIX: the setup list has its scrollbar (draw_setup_with) */
 /* The lines other than the equation, at screen row y */
 static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t const *cur)
@@ -161,8 +168,8 @@ static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t cons
         return;
     }
     if(k == L_VALUE) { x = eq_put(90, y, OSF_MATH, fg, name); x = eq_put(x, y, OSF_MATH, fg, "="); }
-    if(k == L_LOWER) x = eq_put(18, y, OSF_MATH, fg, "Lower=");
-    if(k == L_UPPER) x = eq_put(18, y, OSF_MATH, fg, "Upper=");
+    if(k == L_LOWER) x = put_to(126, y, fg, " Lower=");
+    if(k == L_UPPER) x = put_to(126, y, fg, " Upper=");
     if(edit) field_line(edit, cur, x, at_right(377), y, -1000, 1000);     /* PERF2: scrolls sideways */
     else {
         number_text(k == L_VALUE ? ev_vars[line_var(i)].d : k == L_LOWER ? lower : upper, num, sizeof num);
@@ -182,8 +189,8 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         int up = shown ? eq_up(shown) : 0;
         if(lit) eq_bar(0, 48, list_end(false), 48 + 23, OS_BLACK);     /* V101FIX */
         eq_put(0, 48 + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
-        if(shown && cur) field_line(shown, cur, 54, at_right(377), 48 + up, 48, at_bottom(191));    /* PERF2: scrolls sideways */
-        else if(shown) m2_draw(shown, 54, 48 + up, cur);
+        if(shown && cur) field_line(shown, cur, eq_x(), at_right(377), 48 + up, 48, at_bottom(191));    /* PERF2: scrolls sideways */
+        else if(shown) m2_draw(shown, eq_x(), 48 + up, cur);
     }
     else {
         int h = eq_height(eqn), up = eq_up(eqn);
@@ -211,8 +218,8 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
             if(lit) eq_bar(0, ey, list_end(max), ey + h - 1, OS_BLACK);     /* V101FIX */
             eq_put(0, ey + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
             m2_clip(48, at_bottom(191));
-            if(lit) m2_draw_color(eqn, 54, ey + up, OS_WHITE);
-            else m2_draw(eqn, 54, ey + up, NULL);
+            if(lit) m2_draw_color(eqn, eq_x(), ey + up, OS_WHITE);
+            else m2_draw(eqn, eq_x(), ey + up, NULL);
             m2_clip(-1000, 1000);
         }
         if(max) {
@@ -426,7 +433,7 @@ void solver_draw_result(void)
     int h = eq_height(eqn), up = eq_up(eqn);
     int y = 48 + up;
     eq_put(0, y, OSF_MATH, EQ_BLUE, "Eq:");
-    m2_draw_color(eqn, 54, y, EQ_BLUE);
+    m2_draw_color(eqn, eq_x(), y, EQ_BLUE);
     y = 48 + h;
     char name[4], num[64];
     var_name(vars[target], name);
@@ -454,10 +461,10 @@ void solver_draw_result(void)
     number_text(res_x, num, sizeof num);
     eq_put(x, y, OSF_MATH, OS_BLACK, num);
     number_text(res_lft, num, sizeof num);
-    x = eq_put(0, y + 24, OSF_MATH, OS_BLACK, "Lft=");
+    x = put_to(72, y + 24, OS_BLACK, "Lft=");
     eq_put(x, y + 24, OSF_MATH, OS_BLACK, num);
     number_text(res_rgt, num, sizeof num);
-    x = eq_put(0, y + 48, OSF_MATH, OS_BLACK, "Rgt=");
+    x = put_to(72, y + 48, OS_BLACK, "Rgt=");
     eq_put(x, y + 48, OSF_MATH, OS_BLACK, num);
     draw_extras(y + 72);                        /* NOV0FIX3 */
     /* not converged: the Continue button (the manual's picture of it; its
@@ -786,7 +793,7 @@ static void recall_menu(void)
 
 static void tools(void)
 {
-    static popitem_t const it[2] = { { "Recall", NULL, 0 }, { "Delete", NULL, 0 } };
+    static popitem_t const it[2] = { { "Recall", NULL, 0 }, { LANG_ID(903, "Delete"), NULL, 0 } };
     popup_whole_frame = true;
     int r = popup_list("Tools", it, 2, 0, solver_draw_setup);
     popup_whole_frame = false;

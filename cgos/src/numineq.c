@@ -277,6 +277,7 @@ static void blank(void)
 static void tab_name(int x, int w, uint16_t bg, char const *s)
 {
     uint16_t fg = bg == OS_WHITE ? OS_BLACK : OS_WHITE;
+    if(lang_cur) { x -= 24; w += 48; }      /* V200LANG: the picture's word may be longer */
     eq_bar(x, at_bottom(195), x + w - 1, at_bottom(212), bg);
     eq_put(x + (w - os_text_width(OSF_MENU, s) + 1) / 2, at_bottom(195), OSF_MENU, fg, s);
 }
@@ -479,6 +480,10 @@ static void draw_result(void)
     eq_tab_bar(TB_RESULT);
     if(res.kind != NI_LIST) {
         eq_put(0, 72, OSF_MATH, OS_BLACK, res.kind == NI_NONE ? "No Solution" : "All Real Values of X");
+        if(res.kind != NI_NONE && lang_cur) {       /* V200LANG: "Tous les nombres / reels" */
+            char const *more = lang_beside("All Real Values of X", 1);
+            if(more) os_text_raw(OS_X, OS_Y + 96, OSF_MATH, OS_BLACK, more);
+        }
         return;
     }
     eq_put(14, 48, OSF_MENU, OS_BLACK, res.text);

@@ -292,8 +292,9 @@ static char const *const type_names[3] = { "Simultaneous", "Polynomial", "Solver
 /* The second tab's name, written over the one in the picture */
 static void tab_name(char const *name)
 {
-    int w0 = os_text_width(OSF_MENU, "Unknowns"), w = os_text_width(OSF_MENU, name);
-    eq_bar(233, at_bottom(195), 233 + w0 - 1, at_bottom(212), OS_BLACK);
+    int w0 = os_text_raw_width(OSF_MENU, "Unknowns"), w = os_text_width(OSF_MENU, name);
+    int wide = lang_cur ? os_text_width(OSF_MENU, "Unknowns") + 1 : w0, x = 233 + (w0 - wide) / 2;      /* V200LANG */
+    eq_bar(x, at_bottom(195), x + wide - 1, at_bottom(212), OS_BLACK);
     eq_put(233 + (w0 - w) / 2, at_bottom(195), OSF_MENU, OS_WHITE, name);
 }
 
@@ -973,7 +974,8 @@ static void repeat_line(int top)
 
 /* V110AUDITMATHS: Simultaneous without one solution (measured): the words in the maths font; the general
    solution's rows from 96 at x 18, a fraction's row as tall as it is, scrolling by pixels */
-#define LINES_Y 96
+#define LINES_Y lines_y
+static int lines_y = 96;             /* V200LANG: 72 where the words are one line (French) */
 static int line_height(int i)
 {
     int w, up, down;
@@ -982,6 +984,7 @@ static int line_height(int i)
 }
 static void draw_lines(void)
 {
+    lines_y = *TR("Many Solutions") ? 96 : 72;
     int room = at_bottom(192) - LINES_Y, all = 0, y0 = 0;
     for(int i = 0; i < res_rows; i++) {
         if(i == res_sel) y0 = all;
@@ -1104,7 +1107,7 @@ static void format_rows(int i, int y, bool sel)
     eq_put(at_mid_x(104), at_mid_y(y), OSF_MENU, fg, "\xe6\x4f");
     eq_put(at_mid_x(115), at_mid_y(y), OSF_MENU, fg, "\x86");
     eq_put(at_mid_x(130), at_mid_y(y), OSF_MENU, fg, "\xe6\x94");
-    eq_put(at_mid_x(150), at_mid_y(y), OSF_MENU, fg, "Decimal");
+    eq_put(at_mid_x(150), at_mid_y(y), OSF_MENU, fg, lang_decimal());
 }
 
 /* A Settings submenu: n choices, a check on cur */

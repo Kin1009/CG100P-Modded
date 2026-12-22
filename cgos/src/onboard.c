@@ -45,7 +45,7 @@ static int page, choice;                /* the page shown; the lit row of the la
    capital; returns the x after it */
 static int keycap(int x, int y, char const *name, bool draw)
 {
-    int w = os_text_width(OSF_SMALL, name) + 9;
+    int w = os_text_raw_width(OSF_SMALL, name) + 9;     /* (raw: the key says OK in every language) */
     if(!draw) return x + w;
     int x0 = FR_X + x, y0 = FR_Y + y + 1, x1 = x0 + w - 1, y1 = y0 + 15;
     drect(x0 + 2, y0, x1 - 2, y0, OS_BLACK);
@@ -56,7 +56,7 @@ static int keycap(int x, int y, char const *name, bool draw)
     gint_vram[DWIDTH * (y0 + 1) + x1 - 1] = OS_BLACK;
     gint_vram[DWIDTH * (y1 - 1) + x0 + 1] = OS_BLACK;
     gint_vram[DWIDTH * (y1 - 1) + x1 - 1] = OS_BLACK;
-    os_text(x0 + 5, y0 + 3, OSF_SMALL, OS_BLACK, name);
+    os_text_raw(x0 + 5, y0 + 3, OSF_SMALL, OS_BLACK, name);
     return x + w;
 }
 
@@ -64,6 +64,7 @@ static int keycap(int x, int y, char const *name, bool draw)
    black. draw false: only the width. Returns the x after it */
 static int rich(int x, int y, char const *s, bool draw)
 {
+    s = TR(s);              /* V200LANG: the whole row, its keys and headings marked in it */
     char buf[64];
     while(*s) {
         if(*s == '\t') { if(x < TAB_X) x = TAB_X; s++; continue; }
@@ -76,8 +77,8 @@ static int rich(int x, int y, char const *s, bool draw)
             buf[n] = 0;
             if(*s == '[') x = keycap(x, y, buf, draw) + 4;
             else {
-                if(draw) os_text(FR_X + x, FR_Y + y, OSF_MENU, BLUE, buf);
-                x += os_text_width(OSF_MENU, buf);
+                if(draw) os_text_raw(FR_X + x, FR_Y + y, OSF_MENU, BLUE, buf);
+                x += os_text_raw_width(OSF_MENU, buf);
             }
             s = e + 1;
             continue;
@@ -87,8 +88,8 @@ static int rich(int x, int y, char const *s, bool draw)
         if(n > (int)sizeof buf - 1) n = sizeof buf - 1;
         memcpy(buf, s, n);
         buf[n] = 0;
-        if(draw) os_text(FR_X + x, FR_Y + y, OSF_MENU, OS_BLACK, buf);
-        x += os_text_width(OSF_MENU, buf);
+        if(draw) os_text_raw(FR_X + x, FR_Y + y, OSF_MENU, OS_BLACK, buf);
+        x += os_text_raw_width(OSF_MENU, buf);
         s += n;
     }
     return x;
