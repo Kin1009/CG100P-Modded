@@ -70,7 +70,7 @@ main1.png, main2.png (every kind of screen), vs_os.png (OS beside CG100+), theme
 
 ## Suites
 
-@@SUITES@@
+`cd cgos && tests/run.sh`: **ALL AT BASELINE**, one run on the merged code with all builds present (normal, giac, codemap test, hwbig).
 
 ## Left
 
