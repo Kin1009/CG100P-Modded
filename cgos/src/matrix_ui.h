@@ -11,3 +11,5 @@ bool mat_ui_list_key(bool vct, int i, int key, void (*behind)(void));
 void mat_ui_template(cursor_t *c, void (*behind)(void));
 /* The Ans window of an answer too big for the history; BACK or OK leaves */
 void mat_ui_window(value_t const *v);
+/* V110FIN: Financial's Date dialog: v is the month, the day and the year; false: left without Confirm */
+bool mat_ui_date(int *v, void (*behind)(void));

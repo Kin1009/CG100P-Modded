@@ -525,6 +525,7 @@ static void display_name(char *out)
 }
 
 /* Settings > Display: Fix, Sci, Norm (each a list of its own) and Engineer Symbol */
+static bool no_sci;                     /* V110FIN: Financial's list has Fix and Norm only (measured) */
 static void display_menu(void (*behind)(void))
 {
 #define E1 "\xa9" "10\xe5\xca"
@@ -552,8 +553,10 @@ static void display_menu(void (*behind)(void))
         o[kind].flags |= POP_CHECK;
         o[kind].value = name;
         art_items = NULL;
-        sel = list("Settings > Display", o, 4, sel, NULL, behind);
+        if(no_sci) o[1] = o[2];
+        sel = list("Settings > Display", o, no_sci ? 2 : 4, no_sci && sel ? 1 : sel, NULL, behind);
         if(sel < 0) return;
+        if(no_sci && sel) sel = 2;
         if(sel == 3) { set_v[SI_ENG] = !set_v[SI_ENG]; continue; }
         int n = sel == 2 ? 2 : 10, base = sel == 0 ? SD_FIX : sel == 1 ? SD_SCI : SD_NORM1;
         char const *const *labels = sel == 0 ? fix : sel == 1 ? sci : norm;
@@ -587,6 +590,7 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
     if(n > 24) n = 24;
     memcpy(shown, items, n);
     items = shown;
+    no_sci = items[0] == SI_PAYMENT;
     bool whole = popup_whole_frame;
     popup_whole_frame = true;     /* measured: every Settings popup has the whole frame */
     int sel = sel0 >= 0 && sel0 < n ? sel0 : 0, top = 0;   /* EZ1: the rows stay where they are while values change */

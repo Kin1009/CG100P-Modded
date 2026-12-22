@@ -141,7 +141,7 @@ void conic_tabs2(int lit, char const *a, char const *b)
     int y = at_bottom(193);
     conic_tabs(lit);
     if(!a) return;
-    bar(30, y + 2, 170, y + 19, OS_WHITE);
+    bar(32, y + 2, 170, y + 19, OS_WHITE);
     bar(212, y + 2, 340, y + 19, OS_BLACK);
     os_text(FR_X + 108 - os_text_width(OSF_MENU, a) / 2, FR_Y + y + 2, OSF_MENU, OS_BLACK, a);
     os_text(FR_X + 274 - os_text_width(OSF_MENU, b) / 2, FR_Y + y + 2, OSF_MENU, OS_WHITE, b);
