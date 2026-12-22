@@ -66,7 +66,6 @@ CASES = [
  ('Gibbs from a Table', 'Temperature=298', {'DG': '130 kJ mol-1', 'DH': '178 kJ mol-1', 'DS': '161 J K-1 mol-1'}, dict(table=[[R, '1', '-1207', '93'], [P, '1', '-635', '40'], [P, '1', '-394', '214']], miss=[[R, '1', '-1207', '93'], [P, '1', '-635', '']])),
  ('DG Against T Graph', 'T at point 1=300; DG at point 1=130; T at point 2=700; DG at point 2=66', {'DH (the intercept)': '178 kJ mol-1', 'DS (minus gradient)': '160 J K-1 mol-1'}, dict(miss='T at point 1=300; DG at point 1=130', bad='T at point 1=300; DG at point 1=130; T at point 2=300; DG at point 2=66')),
  # --- Kinetics
- ('Rate Equation', 'Rate=3.60e-3; Concentration of A=0.200; Concentration of B=0.300 mol dm-3', {}, dict(skip=1)),
  ('Rate Equation', 'Rate=3.60e-3; Concentration of A=0.200; Order for B=2; Concentration of B=0.300', {'Rate constant k': '0.200 mol-2 dm6 s-1'}, dict(unit='Rate=3.60e-3; Concentration of A=200 mmol dm-3; Order for B=2; Concentration of B=0.300', zero='Rate', miss='Rate=3.60e-3')),
  ('Rate Equation', 'Rate=3.60e-3; Rate constant=0.200; Concentration of A=0.200; Order for B=2', {'Concentration of B': '0.300 mol dm-3'}, {}),
  ('Orders from Rates', '', {'Order for A': '1', 'Order for B': '2', 'Rate constant k': '0.20 mol-2 dm6 s-1', 'Rate in experiment 4': '1.6x10-3 mol dm-3 s-1'},
@@ -78,7 +77,6 @@ CASES = [
  ('ln k Graph: Data', '', {'Activation energy Ea': '55.3 kJ mol-1'}, dict(table=[['300', '1.00e-3'], ['320', '4.00e-3']], miss=[['300', '1.00e-3']], zero=[['300', '0'], ['320', '4e-3']], bad=[['300', '4e-3'], ['320', '1e-3']])),
  # --- Equilibria
  ('Kc', 'Volume=2.00', {'Kc': '0.429'}, dict(table=[['1', '2.00', ''], ['1', '3.00', ''], ['2', '', '1.20']], unit='Volume=2000 cm3', miss=[['1', '2.00', ''], ['1', '3.00', '']], bad=[['1', '0.50', ''], ['1', '3.00', ''], ['2', '', '1.20']])),    # .6^2/(.7*1.2)
- ('Kc', 'Volume=10.0; Kc=0.0400', {}, dict(skip=1)),
  ('Kc', 'Volume=2.00; Kc=4.00', {'Moles of D': '3.00 mol'}, dict(table=[['1', '', '1.00'], ['1', '', '1.50'], ['1', '', '2.00'], ['1', '', '']])),       # 4*1*1.5/2
  ('Kc', 'Volume=1.00; Kc=4.00', {'Concentration of C': '0.667 mol dm-3'}, dict(table=[['1', '1.00', ''], ['1', '1.00', ''], ['1', '', ''], ['1', '', '']])),       # x/(1-x)=2
  ('Kp', 'Total pressure=150', {'Partial pressure of A': '50.0 kPa', 'Kp': '200 kPa'}, dict(table=[['1', '', '0.500'], ['', '', ''], ['2', '', '1.00']], miss=[['1', '', '0.500']])),        # 100^2/50
@@ -86,7 +84,6 @@ CASES = [
  ('K of Another Equation', 'K given=4.00e4; Its unit=Pa; The new=rev; with its numbers=0.5', {'New K': '5.00x10-3 Pa-1/2'}, dict(zero='K given', miss='')),
  # --- Acids and Bases
  ('pH and [H+]', 'pH=2.00', {'[H+]': '0.0100 mol dm-3', '[OH-]': '1.00x10-12 mol dm-3'}, dict(miss='')),
- ('pH and [H+]', '[H+]=0', {}, dict(skip=1)),
  ('pH of a Strong Acid', 'Concentration of acid=0.0500; H+ per acid=2', {'pH': '1.00'}, dict(unit='Concentration of acid=50.0 mmol dm-3; H+ per acid=2', zero='Concentration of acid', miss='')),
  ('pH of a Strong Acid', 'Conc. before=2.00; Volume before=10.0; Total=250', {'Concentration of acid': '0.0800 mol dm-3', 'pH': '1.10'}, {}),
  ('pH of a Strong Base', 'Concentration of base=0.0500', {'pH': '12.70'}, dict(zero='Concentration of base', miss='')),       # 1e-14/0.05=2e-13
@@ -137,9 +134,10 @@ CASES = [
  ('Reacting Mass, Yield', 'Mass of reactant=? kg; Mr of reactant=110.0; Mr of product=151.0; Mass of product=250 kg', {'Mass of reactant': '182 kg'}, dict(paper='Jun19 P2 8.7', marks=3)),
  ('Titration', 'Conc. in burette=0.109; Titre=21.60; Burette in equation=2; Volume of sample=25.0; Made up to=250; Mr=118', {'Mass of the substance': '1.39 g'}, dict(paper='Jun19 P2 10.2', marks=4)),
  ('Weak Acid: Ka, pH', 'Mass of acid=605 mg; Mr of acid=NaHSO4; Volume of solution=100; pH=1.72', {'Ka': '1.16x10-2 mol dm-3'}, dict(paper='Jun19 P3 2.4', marks=6)),
+ ('Rate Equation', 'Rate=0.800; Rate constant k=8.00; Concentration of A=0.600; Order for B=2', {'Concentration of B': '0.408 mol dm-3'}, dict(paper='Jun19 P3 10', marks=1)),        # k = 0.400/(0.200*0.500^2)
  ('Mean Titre', '', {'Mean titre': '22.65 cm3'}, dict(paper='Jun19 P3 5.2', marks=1, table=[['22.90', '0.00', ''], ['45.60', '22.90', ''], ['22.60', '0.00', '']])),
  ('% Uncertainty', 'Uncertainty each time=0.005; Value measured=0.680', {'Percentage uncertainty': '1.5 %'}, dict(paper='Jun19 P3 5.6', marks=1)),
- ('Orders from Rates', '', {}, dict(skip=1)),
+ ('Titration', 'Conc. in burette=0.100; Titre=33.50; Equations=Two; Burette in equation=2; Volume of sample=25.0; Made up to=100; Volume diluted=10.0; Mr of the substance=NaClO; Density of original=1.20', {'Percentage by mass': '4.16 %'}, dict(paper='Jun20 P1 8.1', marks=7)),
  ('Born-Haber Cycle', 'DH of formation=-828; Atomisation of metal=164; 1st ion=548; 2nd ion=1060; Atomisation non=121; Non-metal ions=2; Lattice enthalpy=-2112', {'1st electron affinity': '-365 kJ mol-1'}, dict(paper='Jun20 P1 1.1', marks=3)),
  ('Enthalpy of Solution', 'DH of solution=-110; Lattice enthalpy=-2176; Hydration, + ion=-1650; - ions in=2', {'Hydration, - ion': '-318 kJ mol-1'}, dict(paper='Jun20 P1 1.5', marks=3)),
  ('Relative Atomic Mass', 'Relative atomic mass=52.1; Abundances=Percent', {'Abundance of 50': '1.3 %', 'Abundance of 53': '12.6 %'}, dict(paper='Jun20 P1 2.2', marks=4, table=[['50', ''], ['52', '86.1'], ['53', '']])),
