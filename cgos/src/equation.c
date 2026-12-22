@@ -77,6 +77,7 @@ static int res_top;             /* first row in view */
 /* V110AUDITMATHS: Simultaneous with no solution, or infinitely many: the OS says so on the Result tab, the
    second with the general solution (X=3-2Y, Y=Y), a row for each variable */
 static int res_kind;            /* EQ_OK: the table; EQ_NONE; EQ_INFINITE */
+static bool res_dec;            /* (measured) a coefficient of Simultaneous was typed as a decimal: 6.6 first, 33/5 on FORMAT */
 static expr_t *res_line[EQ_MAXVAR];
 static int res_y;               /* the rows' scroll, in pixels */
 
@@ -249,7 +250,8 @@ static void append(expr_t *dst, expr_t const *src)
 /* One number as the bottom line shows it: exact if it can be, else decimal */
 static void show_real(value_t v, bool decimal, expr_t *out)
 {
-    ev_show(v, (decimal || !v.exact) ? 2 : 1, out);
+    if(decimal || !v.exact) ev_show(v, 2, out);
+    else ev_show_top(v, out);
 }
 
 static void show_root(value_t re, value_t im, bool decimal, expr_t *out)
@@ -795,9 +797,11 @@ static void solve(void)
 {
     table_t const *t = &tab[type];
     int n = t->num, rc;
+    res_dec = false;
     if(type == TYPE_SIMUL) {
         rc = linear_surd((value_t const (*)[EQ_MAXVAR + 1])t->c, n, sol, NULL);
         if(rc < 0) rc = eq_linear((value_t const (*)[EQ_MAXVAR + 1])t->c, n, sol);
+        for(int i = 0; i < n; i++) for(int j = 0; j <= n; j++) res_dec |= !t->c[i][j].exact;
         if(rc == EQ_INFINITE && !general_lines(t, n)) rc = EQ_MATH;
         if(rc == EQ_MATH) { eq_error("Math ERROR", NULL, draw_editor); return; }
         res_kind = rc;
@@ -834,7 +838,7 @@ static void solve(void)
         res_rows = res_roots + (poly.has_disc ? 1 : 0);
     }
     res_sel = res_top = res_y = 0;
-    res_decimal = false;
+    res_decimal = res_dec;
     screen = SCR_RESULT;
 }
 
@@ -984,7 +988,10 @@ static void draw_lines(void)
             int a = y < LINES_Y ? LINES_Y : y, b = y + h - 2;
             if(b > LINES_Y + room - 1) b = LINES_Y + room - 1;
             if(s) { eq_bar(0, a, list_end(true), b, OS_BLACK); eq_sel(0, a, list_end(true), b); }
+            bool low = m2_lower;
+            m2_lower = false;               /* (X, Y, Z in capitals, as on the editor) */
             m2_draw_color(res_line[i], 18, y + up, s ? OS_WHITE : OS_BLACK);
+            m2_lower = low;
         }
         y += h;
     }
@@ -1298,6 +1305,10 @@ static void key_editor(int k)
             if(t->col >= all) t->col = all - 1;
         }
     }
+    if(k == K_PGUP || k == K_PGDOWN) {          /* V110AUDITMATHS (measured): the first cell, the last */
+        t->row = k == K_PGDOWN && type == TYPE_SIMUL ? t->num - 1 : 0;
+        t->col = k == K_PGDOWN ? ncols() - 1 : 0;
+    }
     if(k == K_TOOLS) editor_tools();
     else if(k == K_AC) { if(keypad_mod()) keypad_mod_clear(); else delete_all(); }        /* V110AUDITMATHS (measured) */
     else if(field_popup_key(k)) edit_cell(k);           /* UX8: CATALOG too (the OS opens it) */
@@ -1316,7 +1327,7 @@ static void key_result(int k)
     if(res_kind == EQ_NONE) return;
     if(k == K_UP) res_sel = (res_sel + res_rows - 1) % res_rows;
     if(k == K_DOWN) res_sel = (res_sel + 1) % res_rows;
-    if(res_sel != old) res_decimal = false;
+    if(res_sel != old) res_decimal = res_dec;
     if(k == K_FORMAT) res_decimal = !res_decimal;
 }
 

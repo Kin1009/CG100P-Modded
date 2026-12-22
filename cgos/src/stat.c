@@ -340,6 +340,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         dupdate();
         int k = key_wait();
         if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
         if(k == K_DOWN) sel = (sel + 1) % n;
         if(k == K_OK || k == K_EXE) break;
         if(k == K_TOOLS || k == K_LEFT || k == K_RIGHT) continue;       /* V101SHEET2, V110AUDITMATHS (measured) */
@@ -1319,6 +1320,11 @@ static bool list_no(int *l, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); lno.e = e; lno.pos = 0; continue; }
+        /* V110AUDITMATHS (measured): how many lists takes digits only */
+        if(lno_max && k != K_SHIFT && k != K_ALPHA && k != K_DEL && k != K_LEFT && k != K_RIGHT) {
+            if(keypad_mod()) { keypad_mod_clear(); continue; }
+            if(!(k == K_0 || k == K_1 || k == K_2 || k == K_3 || k == K_4 || k == K_5 || k == K_6 || k == K_7 || k == K_8 || k == K_9)) continue;
+        }
         keypad_type(&lno, k);
     }
     key_wait_release();

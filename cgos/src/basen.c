@@ -544,8 +544,9 @@ os_next_t basen_run(void)
     if(bn_tool_harness()) return GO_QUIT;
 #endif
     if(!line) line = m2_new(NULL, 0, false);
-    clear_line();
-    bn_ans = 0;
+    /* V110AUDITMATHS (measured): HOME and Base-N again: the line and Ans are still there; after another app the OS
+       starts afresh, CG100+ keeps them there too, as every app's place */
+    if(!cur.e || os_from_search || (!os_extras && os_last_app != os_cur_app)) { clear_line(); bn_ans = 0; }
     key_wait_release();
     while(1) {
         draw();

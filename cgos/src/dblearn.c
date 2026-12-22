@@ -208,13 +208,18 @@ static int step(int i, int d)
     return i < 0 || i >= nln ? -1 : row_start(i);
 }
 
+static int left_sheet = -1;             /* V110AUDITMATHS: the page HOME left, its row and place (db_resume) */
 static bool page_run(int sheet, char const *title)
 {
+    int s1 = sel, t1 = top;
     page_build(sheet_get(sheet));
     bool home = false;
     top = 0;
     sel = nln ? step(0, 1) : 0;
     if(sel < 0) sel = 0;
+    if(db_resume && sheet == left_sheet && s1 < nln) { sel = s1; top = t1; }
+    db_resume = false;
+    left_sheet = -1;
     key_wait_release();
     while(nln) {
         /* the lit row in view, with its heading when it is the first under it */
@@ -225,7 +230,7 @@ static bool page_run(int sheet, char const *title)
         page_draw();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) { home = true; break; }
+        if(k == K_HOME) { home = true; break; }        /* (the lit row and the place are kept: left_sheet) */
         if(k == K_BACK) break;
         int n = -1;
         if(k == K_DOWN) { n = step(sel, 1); if(n < 0) { n = step(0, 1); top = 0; } }
@@ -261,6 +266,7 @@ static bool page_run(int sheet, char const *title)
     }
     page_free();
     sheet_free();
+    if(home) left_sheet = sheet;
     return home;
 }
 
@@ -653,9 +659,12 @@ static char const *const items[6] = { "A-level: Booklet", "A-level: Must Know", 
                                       "Statistical Tables" };
 
 /* a list of pages: Formulae's own, the tables' */
+static int list_at, left_item = -1;     /* V110AUDITMATHS: the row lit first; the item HOME left (db_resume) */
 static bool list_run(char const *title, char const *const *names, int n, bool (*open)(int))
 {
-    int at = 0;
+    int at = list_at;
+    list_at = 0;
+    db_resume = false;
     key_wait_release();
     while(1) {
         os_clear();
@@ -669,7 +678,7 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
         }
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) return true;
+        if(k == K_HOME) { list_at = at; return true; }
         if(k == K_BACK) return false;
         if(k == K_UP) at = (at + n - 1) % n;
         if(k == K_DOWN) at = (at + 1) % n;
@@ -683,8 +692,19 @@ bool learn_open(int i)
 {
     in_rad = ev_angle == ANGLE_RAD;         /* as Calculate's angle setting, till TOOLS changes it */
     board_t const *b = board();
-    if(i < 3) return page_run(b->sheet[i], b->title[i] ? b->title[i] : items[i]);
-    return i == 3 ? circle_run() : i == 4 ? table_run() : list_run(items[5], stat_names, 4, stat_open);
+    bool home = i < 3 ? page_run(b->sheet[i], b->title[i] ? b->title[i] : items[i])
+              : i == 3 ? circle_run() : i == 4 ? table_run() : list_run(items[5], stat_names, 4, stat_open);
+    left_item = home ? i : -1;
+    return home;
 }
 
-bool learn_run(void) { return list_run(board()->formulae, items, board()->tables ? 6 : 5, learn_open); }
+bool learn_run(void)
+{
+    int i = db_resume ? left_item : -1;
+    if(!db_resume) list_at = 0;
+    if(i >= 0) {
+        if(learn_open(i)) return true;
+        list_at = i;
+    }
+    return list_run(board()->formulae, items, board()->tables ? 6 : 5, learn_open);
+}

@@ -63,6 +63,7 @@ void ev_num_text(double v, int sig, char neg, char *out, int size);
    (exact) form, 2 the decimal (the FORMAT key toggles 1 and 2), 3 a mixed
    fraction, 4 sexagesimal, 5 ENG, 6 reverse ENG (the Format menu) */
 void ev_show(value_t v, int mode, expr_t *out);
+void ev_show_top(value_t v, expr_t *out);        /* exact, (-1-√22)/3 with its signs on top */
 
 
 /* ---- Extensions: other files add functions and operators without editing

@@ -128,8 +128,20 @@ a, b = Scr('2 OK OK 5 EXE AC BACK'), Scr('2 OK OK 5 EXE')
 check('equation: ... BACK: the 5 is still there', a.px == b.px)
 s = Scr('2 OK OK 1 EXE 1 EXE 2 EXE 2 EXE 2 EXE 4 EXE NEXTTAB')
 check('equation: x+y=2, 2x+2y=4: Infinitely Many Solutions, X=2-Y, Y=Y', s.has('Infinitely', 'Many Solutions', 'X=2-Y', 'Y=Y'), s.all)
+check('equation: ... in capitals with Lowercase Letters on too, as on the editor',
+      s.px == Scr('2 OK OK 1 EXE 1 EXE 2 EXE 2 EXE 2 EXE 4 EXE NEXTTAB', SIM_LOWER='0').px)
 s = Scr('2 OK OK 1 EXE 2 EXE 3 EXE 2 EXE 4 EXE 5 EXE NEXTTAB')
 check('equation: none: No Solution on the Result tab', s.has('No Solution') and s.at['No Solution'][0] == 0, s.at)
+
+MJ = lambda s: ''.join(s.m).replace('\\x87', '-').replace('\x87', '-').replace('−', '-')
+s = Scr('2 DOWN OK OK 1 EXE 3 EXE 1 EXE NEXTTAB DOWN')
+check('equation: x²+3x+1: the second root is (-3-√5)/2, its signs on top, as the OS', MJ(s).find('-3-') >= 0 and '3+' not in MJ(s), s.m)
+DEC = '2 OK OK 1 DOT 5 EXE 2 EXE 7 EXE 1 EXE 3 EXE 2 DOT 2 5 EXE NEXTTAB'
+a, b = Scr(DEC), Scr(DEC + ' FORMAT')
+check('equation: 1.5x+2y=7, x+3y=2.25: 6.6 first', '6.6' in MJ(a) and '33' not in MJ(a), a.m)
+check('equation: ... FORMAT: 33/5', '33' in MJ(b), b.m)
+check('equation: PGDOWN: the last coefficient, PGUP the first', Scr('2 OK OK PGDOWN').px == Scr('2 OK OK DOWN RIGHT RIGHT').px and
+      Scr('2 OK OK PGDOWN PGUP').px == Scr('2 OK OK').px)
 
 #--- 6. Statistics ------------------------------------------------------------------------------
 s = Scr('4 5 CATALOG 3 1')
@@ -145,6 +157,9 @@ a = Scr('4 1 EXE 2 EXE UP UP UP SHIFT LPAR 5 EXE SHIFT BACK')
 check('statistics: Undo after a SUB name takes back the name, not the value typed before it', a.has('1', '2') and not a.has('=5') and
       a.px == Scr('4 1 EXE 2 EXE UP UP UP').px, a.all)
 
+check('statistics: How Many Lists? takes digits only', Scr('4 TOOLS 1 1 SHIFT 7').px == Scr('4 TOOLS 1 1').px)
+check("distribution: Tail: PGDOWN is the last row", Scr('3 OK OK PGDOWN').px == Scr('3 OK OK UP').px)
+
 #--- 7. Spreadsheet -----------------------------------------------------------------------------
 s = Scr('FRAC 1 EXE UP UP DEL')
 check("sheet: DEL on column A's letter: A1 is still 1", re.search(r'^CELL A1 1', s.log, re.M), s.log[-300:])
@@ -154,6 +169,8 @@ s = Scr('FRAC 7 EXE UP TOOLS OK OK')
 check('sheet: Fill starts with what the cell holds', s.has('7'), s.m)
 s = Scr('FRAC TOOLS OK OK DOWN OK 5 EXE')
 check('sheet: 5A1:A1 is a Range ERROR', s.has('Range ERROR'), s.t)
+
+check('sheet: BACK on a whole row: still the row', Scr('FRAC DOWN LEFT BACK').px == Scr('FRAC DOWN LEFT').px)
 
 #--- 7b. HOME's search ---------------------------------------------------------------------------
 def first(w):
@@ -176,6 +193,17 @@ s = Scr('SQRT OK OK 5')
 check('periodic table: Weight: a digit types it', s.has('Weight :', '5') and not s.has('1.008'), s.t)
 s = Scr('SIN OK RIGHT')
 check('prob sim: RIGHT opens the number of trials', s.has('Number of Trials'), s.t)
+
+s = Scr('SQRT OK OK 5 DOT DOT 2 EXE OK 1')
+check('periodic table: 5..2 is a Syntax ERROR, then the cursor where the reading stopped', '5.1.2' in MJ(s) + ''.join(s.t), s.all)
+BACKIN = [('SQRT DOWN OK DOWN OK DOWN', 'SQRT', 'the constant'), ('SQRT OK DOWN RIGHT OK', 'SQRT', 'the element'),
+          ('SQRT DOWN DOWN DOWN OK DOWN OK DOWN DOWN DOWN', 'SQRT', 'the formula'), ('SQUARE 1 2 EXE', 'SQUARE', "Base-N's line")]
+for k, app, what in BACKIN:
+    check('HOME, Calculate, HOME and back: %s is where it was' % what, Scr('%s HOME 1 HOME %s' % (k, app)).px == Scr(k).px)
+a = 'SQRT DOWN OK DOWN OK DOWN HOME '
+check('... + off: after HOME alone, as the OS; after another app from the start', Scr(a + 'SQRT', **OFF).px == Scr(a[:-6], **OFF).px and
+      Scr(a + '1 HOME SQRT', **OFF).px == Scr('SQRT', **OFF).px)
+check('... the periodic table opened again is on H', Scr('SQRT OK DOWN RIGHT BACK OK').px == Scr('SQRT OK').px)
 
 print('v110auditmathstest: passed %d of %d' % (passed, total))
 sys.exit(passed != total)

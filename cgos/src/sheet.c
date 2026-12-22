@@ -1634,6 +1634,7 @@ static int select_type(void)
         dupdate();
         int k = key_wait();
         if(k == K_UP || k == K_DOWN) sel ^= 1;
+        if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGDOWN;
         if(k == K_OK || k == K_EXE) break;          /* (LEFT, RIGHT and TOOLS do nothing: measured) */
         if(k == K_1 || k == K_2) { sel = k == K_2; break; }
         if(k == K_HOME) go_home = true;
@@ -1696,8 +1697,7 @@ static void key_grid(int k)
         if(cr >= 0) cr = cr > top ? top : cr > VROWS ? cr - VROWS : 0;
         return;
     case K_BACK:
-        if(ranging) { ranging = false; return; }
-        if(cc < 0 || cr < 0) { if(cc < 0) cc = left; if(cr < 0) cr = top; }
+        ranging = false;                        /* (V110AUDITMATHS, measured: a whole row or column stays lit) */
         return;
     case K_EXE: case K_OK: case K_NEXTTAB:
         ranging = false;
@@ -1850,9 +1850,9 @@ os_next_t sheet_run(void)
     sheet_ready();
     sh_auto = set_get(SI_AUTOCALC);
     vars_app_hook(sheet_pack);
-    /* opened from HOME: the Spreadsheet tab, the cursor on A1 (measured). V110DAILY: with CG100+'s extras the
+    /* opened after another app: the Spreadsheet tab, the cursor on A1 (measured). V110DAILY: with CG100+'s extras the
        sheet opens where it was left (the tab, the cursor, the view), as every app does */
-    if(!os_extras) { tab = 0; cc = cr = 0; left = top = 0; }
+    if(!os_extras && os_last_app != os_cur_app) { tab = 0; cc = cr = 0; left = top = 0; }
     ranging = false; pasting = 0;
     key_wait_release();
     while(1) {

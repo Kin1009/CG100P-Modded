@@ -837,6 +837,7 @@ static int choose(char const *title, char const *const *items, int n, int checke
         int k = key_wait();
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
         if(!plain && (k == K_LEFT || k == K_RIGHT)) continue;          /* V110AUDITMATHS (measured) */
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
         if(k == K_1 && n >= 1) { sel = 0; break; }

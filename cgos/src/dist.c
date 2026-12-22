@@ -542,6 +542,7 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
         dupdate();
         int k = key_wait();
         if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
         if(k == K_DOWN) sel = (sel + 1) % n;
         if(k == K_OK || k == K_EXE) break;             /* V110AUDITMATHS: LEFT and RIGHT do nothing (measured) */
         if(k == K_1) { sel = 0; break; }

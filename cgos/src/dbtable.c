@@ -550,6 +550,7 @@ static void detail_edit(int first)
                 nocursor = true;
                 popup_message("Syntax ERROR", NULL, draw_detail);
                 nocursor = false;
+                if(editlen) editpos = (int)(e - t);       /* V110AUDITMATHS (measured): the cursor where the reading stopped */
                 continue;
             }
             wed_t *d = weds();
@@ -586,9 +587,10 @@ static int menu(char const *t, char const *const *items, int n, unsigned chev, v
 
 /* the details screen: false back to the table, true HOME */
 static bool detail_keys(void);
+static bool in_detail;                  /* V110AUDITMATHS: HOME left it here (db_resume) */
 static bool detail(void)
 {
-    bool home = detail_keys();
+    bool home = in_detail = detail_keys();
     free(photo);
     photo = NULL;
     photo_n = 0;
@@ -945,11 +947,16 @@ bool db_table_run(void)
     open_n = 0;
     db_load();
     find_data();
-    view = draw_table;
+    bool home = false, resume = db_resume && !n;
+    db_resume = false;
+    if(!resume) {
+        view = draw_table;
+        cur = 1;                /* V110AUDITMATHS (measured): it opens on H each time, but after HOME where it was */
+    }
     key_wait_release();
-    bool home = false;
+    if(resume && in_detail) home = detail();
     if(n >= 1 && n <= 118 && strs && recs) { cur = n; home = detail(); }     /* V110SEARCH */
-    while(!n) {
+    while(!n && !home) {
         view();
         dupdate();
         int k = key_wait();
