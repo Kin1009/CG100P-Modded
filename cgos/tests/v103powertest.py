@@ -258,8 +258,8 @@ def cached(name, key, make):
 
 
 def base():
-    return cached('base', E.sha(E.FLASH, LOADER, os.path.join(WORK, 'drv')),
-                  lambda st: drv('boot', 'wait=1500', 'put=%s:mpm.bin' % LOADER, 'wait=500', 'save=' + st))
+    return cached('base', E.sha(E.FLASH, LOADER, os.path.join(WORK, 'drv'), ' '.join(E.CASIO_UK)),
+                  lambda st: drv('boot', 'wait=1500', *E.CASIO_UK, 'put=%s:mpm.bin' % LOADER, 'wait=500', 'save=' + st))
 
 
 def installed(name, tour, flash=None):

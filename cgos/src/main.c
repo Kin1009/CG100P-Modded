@@ -7,6 +7,7 @@
 #include "backlight.h"
 #include "theme.h"
 #include "settings.h"
+#include "country.h"
 #include "batt.h"
 #include "oshook.h"
 #include "memory.h"
@@ -29,6 +30,7 @@ int main(void)
     calc_load_settings();
     os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
     lang_start(settings_fresh);     /* V200LANG: System > Language, before the first text */
+    country_start(settings_fresh);  /* V200COUNTRY: System > Country, before HOME */
     busy_quiet = true;        /* V110POLISH: (the start's own files) */
     busy_start();
     settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */

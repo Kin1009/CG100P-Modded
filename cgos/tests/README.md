@@ -42,6 +42,14 @@
   `SIM_LANG=en|fr|es|it|pt|nl`: CG100+ in that language; `SIM_OSLANG=..`: the language the OS is in;
   `SIM_LANGMISS=file`: every text drawn with no translation is added to the file.
 
+- v200countrytest.py (V200COUNTRY): System > Country. Every case in the private references `ref/v200country/cases.txt`
+  ("us|keys": HOME, the Catalog and its lists, the Country page and switching) is compared with the real OS's frame in
+  that country (skipped without them); then the setting (an older CG100P.CFG stays on United Kingdom, a new one takes the
+  OS's country), CG100+'s own cells, Recent and search in each, and, with v101emu.py's private files, a new install and a
+  restart in the emulator. `SIM_COUNTRY=int|pt|uk|us`: CG100+ and the OS in that country; `SIM_OSCOUNTRY=..`: the OS only
+  (`none`: an OS that is not known). Without them the simulator is on United Kingdom, as every other suite was recorded.
+  The emulator suites set Casio's own Country to United Kingdom first (`v101emu.CASIO_UK`): their flash is International.
+
 ## Speed (P1)
 
 The calculator is slow and the simulator is not, so speed is measured as cost, not felt.

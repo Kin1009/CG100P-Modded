@@ -439,7 +439,8 @@ if ready:
     check('emulator: the calculator build\'s first start: the tour, as the simulator\'s page 1', ok, why)
     ok, why = same_as_sim(got['last'], sim(TO[6], extra=FS)[0])
     check('emulator: the last page, as the simulator\'s', ok, why)
-    ok, why = same_as_sim(got['again'], FHOME)
+    # (V200COUNTRY: a new CG100+ takes the OS's country: International in this flash)
+    ok, why = same_as_sim(got['again'], sim('', extra={'SIM_HOMEQ': '0', 'SIM_FULL': '1', 'SIM_COUNTRY': 'int'})[0])
     check('emulator: BACK, Exit CG100+, started again: HOME (the flag read back from storage)', ok, why)
     if os.path.exists(GIACB) and os.path.exists(SIMG):
         ok, why = same_as_sim(got['giac-page3'], sim(TO[2], extra=FS, binary=SIMG)[0])

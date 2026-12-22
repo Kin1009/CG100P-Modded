@@ -75,10 +75,16 @@ def cached(name, key, make):
     return st
 
 
+# V200COUNTRY: a new CG100+ starts in the OS's country, International in this flash: the suites' keys are the United
+# Kingdom's, so Casio's own System > Country is set to it first, and an off has the OS save it (SHIFT AC, ON)
+CASIO_UK = (['LPAR', 'wait=1500'] + ['DOWN', 'wait=300'] * 3 + ['OK', 'wait=800', 'OK', 'wait=800', '3', 'wait=800', 'HOME', 'wait=1500',
+             'SHIFT', 'press=AC', 'wait=8000', 'press=ON', 'wait=4000'])
+
+
 def base():
-    """Casio's HOME after a cold start, the 1.0.0 loader in the storage"""
-    return cached('base', sha(FLASH, MPM, os.path.join(WORK, 'drv')),
-                  lambda st: drv('boot', 'wait=1500', 'put=%s:mpm.bin' % MPM, 'wait=500', 'save=' + st))
+    """Casio's HOME after a cold start, set to the United Kingdom, the 1.0.0 loader in the storage"""
+    return cached('base', sha(FLASH, MPM, os.path.join(WORK, 'drv'), ' '.join(CASIO_UK)),
+                  lambda st: drv('boot', 'wait=1500', *CASIO_UK, 'put=%s:mpm.bin' % MPM, 'wait=500', 'save=' + st))
 
 
 def installed(g3a, name, tour):
