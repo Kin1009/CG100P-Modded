@@ -12,6 +12,7 @@
 #include "distmath.h"
 #include "binomtest.h"
 
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -171,6 +172,7 @@ static void rename_points(expr_t *e)
 /* the command's Working rows from..to-1 into the solution (taken) */
 static void put_rows(int from, int to)
 {
+    for(int i = from; map_big && i < to && i < cmd_n; i++) cas_big_x(cmd_rows[i]);
     for(int i = from; i < to && i < cmd_n; i++) {
         if(!cmd_rows[i]) continue;
         if(vmag_names) rename_points(cmd_rows[i]);
@@ -337,6 +339,26 @@ static void value0(char const *l, cx ln)
 }
 
 /* Tangent and normal at x = a: dy/dx; its value and y there; y - y1 = m(x - x1); the normal's -1/m */
+/* V110MATHS1: the triangle a tangent or a normal makes with the axes (AQA practice set 2 Paper 1 Q13b(ii): "the exact area
+   enclosed by the normal and the coordinate axes"); false: none (through O, flat or upright) */
+static bool axes_triangle(char const *name, cx m, cx x0, cx y0)
+{
+    int e0 = cas_error, nw = cas_work_n();
+    cx yi = cas_simplify(c_sub(y0, c_mul(m, x0))), xi = c_is(m, 0) || !yi ? 0 : cas_simplify(c_neg(c_div(yi, m)));
+    double yv = yi ? cas_eval(yi, NULL) : NAN, xv = xi ? cas_eval(xi, NULL) : NAN;
+    if(!cas_error && isfinite(xv) && isfinite(yv) && xv != 0 && yv != 0) {
+        cx ay = yv < 0 ? cas_simplify(c_neg(yi)) : yi, ax = xv < 0 ? cas_simplify(c_neg(xi)) : xi, ar = cas_simplify(c_div(c_mul(ax, ay), c_int(2)));
+        char t[80];
+        snprintf(t, sizeof t, "%s: x=0, y=\x06" "0; y=0, x=\x06" "1", name);
+        cas_work_text("", t, (cx[]){ yi, xi }, 2);
+        cas_work_text("", "Area = \x01" "1\x02" "2\x03 \xa9 \x06" "0 \xa9 \x06" "1 = \x06" "2", (cx[]){ ax, ay, ar }, 3);
+        if(!cas_error) return true;
+    }
+    cas_error = e0;
+    cas_work_trim(nw);
+    return false;
+}
+
 static bool t_tangent(A)
 {
     char c[300], d[300];
@@ -392,6 +414,10 @@ static bool t_tangent(A)
     take();
     S->value(lab("Normal: "), ln[3]);
     if(nw) S->value("", nw);
+    int w0 = cas_work_n();
+    if(axes_triangle("Tangent", m, X0, y) | axes_triangle("Normal", k, X0, y)) {
+        if(cas_work_n() > w0) { part++; head("Triangle with the axes"); take(); }
+    }
     return true;
 }
 
@@ -945,6 +971,7 @@ static bool t_int(A, bool sub)
 static bool t_root(A, uint8_t const *ch)
 {
     char c[600];
+    if(!a[0][0] && (a[1][0] || ch[3] != 1)) return fail("Missing Value", "Fill in f(x)", 0);     /* V110MATHS1: an iteration needs only g(x) */
     if(!a[1][0] != !a[2][0]) return fail("Missing Value", "Fill in both From and To, or neither", a[1][0] ? 2 : 1);
     if(!a[1][0] && !a[6][0]) return fail("Missing Value", "Fill in From and To, or Start", 1);
     if(a[1][0]) {
@@ -2277,9 +2304,87 @@ static bool t_rates(A, uint8_t const *ch)
 
 /* Exponential models: y = Ae^(kx), y = ab^x or y = ax^n from two points or from the straight line of their
    logs (AQA 7356/1 Jun25 Q13c: ln P against t, gradient -0.08, intercept 5.30: k = -0.08, A = e^5.30) */
+static void model_limits(void)
+{
+    line("Limits of the model", true);
+    line("Its constants are averages: a real case", false);
+    line("differs, and other causes are left out", false);
+}
+/* V110MATHS1: y = c + Ae^(-kx) (AQA practice set 2 Paper 1 Q9: the temperature 21+Ae^(-kt), 100 at first, 45 after 15
+   minutes; how long it stays between 45 and 60; what 21 is) */
+static bool t_modelc(A, uint8_t const *ch)
+{
+    double c, x1, y1, x2, y2;
+    char t[160], cs[40], As[40], ks[40], n[6][40];
+    if(!a[11][0]) return fail("Missing Value", "Fill in c=", 11);
+    if(!value_of(a[11], &c, 11, "A number")) return false;
+    if(ch[1] == 1) return fail("Missing Value", "From: Two points, for this model", 1);
+    for(int i = 3; i <= 6; i++) if(!a[i][0]) return fail("Missing Value", "Fill in both points", i);
+    if(!value_of(a[3], &x1, 3, "A number") || !value_of(a[4], &y1, 4, "A number") || !value_of(a[5], &x2, 5, "A number") || !value_of(a[6], &y2, 6, "A number")) return false;
+    double q = (y2 - c) / (y1 - c);
+    if(x1 == x2) return fail("Math ERROR", "The two points need different x", 5);
+    if(y1 == c || !(q > 0)) return fail("Math ERROR", "y must stay on one side of c", 4);
+    double k = -log(q) / (x2 - x1), Av = (y1 - c) * exp(k * x1);
+    num(c, 10, cs, sizeof cs); fmt_acc(Av, As, sizeof As); fmt_acc(k, ks, sizeof ks);
+    num(x1, 10, n[0], 40); num(y1, 10, n[1], 40); num(x2, 10, n[2], 40); num(y2, 10, n[3], 40); num(y2 - c, 10, n[4], 40); num(y1 - c, 10, n[5], 40);
+    head("Put the points in y=c+Ae^(-kx)");
+    if(x1 == 0) {
+        snprintf(t, sizeof t, "x=0: %s=%s+A, so A=%s", n[1], cs, As); line(t, false);
+        snprintf(t, sizeof t, "x=%s: %s=%s+%se^(-%sk)", n[2], n[3], cs, As, n[2]); line(t, false);
+        snprintf(t, sizeof t, "e^(-%sk)=%s" DIV "%s", n[2], n[4], n[5]); line(t, false);
+        snprintf(t, sizeof t, "k=-ln(%s" DIV "%s)" DIV "%s=%s", n[4], n[5], n[2], ks); line(t, false);
+    }
+    else {
+        char d[40];
+        num(x2 - x1, 10, d, sizeof d);
+        snprintf(t, sizeof t, "%s=Ae^(-%sk), %s=Ae^(-%sk)", n[5], n[0], n[4], n[2]); line(t, false);
+        snprintf(t, sizeof t, "Divide: e^(-%sk)=%s" DIV "%s", d, n[4], n[5]); line(t, false);
+        snprintf(t, sizeof t, "k=-ln(%s" DIV "%s)" DIV "%s=%s", n[4], n[5], d, ks); line(t, false);
+        snprintf(t, sizeof t, "A=%s" "\xa9" "e^(%s" "\xa9" "%s)=%s", n[5], ks, n[0], As); line(t, false);
+    }
+    ans_num("A=", Av, ""); ans_num("k=", k, "");
+    if(a[9][0]) {
+        double xv;
+        if(!value_of(a[9], &xv, 9, "A number")) return false;
+        double yv = c + Av * exp(-k * xv);
+        next_part();
+        head("Use the model");
+        num(xv, 10, n[0], 40); fmt_acc(yv, n[1], 40);
+        snprintf(t, sizeof t, "y=%s+%se^(-%s" "\xa9" "%s)=%s", cs, As, ks, n[0], n[1]); line(t, false);
+        ans_num("y=", yv, "");
+    }
+    if(a[10][0]) {
+        double yv;
+        if(!value_of(a[10], &yv, 10, "A number")) return false;
+        double w = (yv - c) / Av, xv = -log(w) / k;
+        if(!(w > 0) || !isfinite(xv)) return fail("Math ERROR", "The model never reaches this y", 10);
+        next_part();
+        head("Solve the model for x");
+        num(yv, 10, n[0], 40); fmt_acc(xv, n[1], 40); num(yv - c, 10, n[3], 40);
+        snprintf(t, sizeof t, "%s=%s+%se^(-%sx)", n[0], cs, As, ks); line(t, false);
+        snprintf(t, sizeof t, "x=-ln(%s" DIV "%s)" DIV "%s=%s", n[3], As, ks, n[1]); line(t, false);
+        ans_num("x=", xv, "");
+        if(xv != x2) {
+            num(x2, 10, n[2], 40); fmt_acc(fabs(x2 - xv), n[4], 40); num(y2, 10, n[5], 40);
+            snprintf(t, sizeof t, "Between y=%s and y=%s: %s-%s=%s", n[0], n[5], x2 > xv ? n[2] : n[1], x2 > xv ? n[1] : n[2], n[4]); line(t, false);
+            snprintf(t, sizeof t, "From y=%s to %s:", x2 > xv ? n[0] : n[5], x2 > xv ? n[5] : n[0]); answer_text(t);
+            snprintf(t, sizeof t, "%s later", n[4]); answer_text(t);
+        }
+    }
+    if(k > 0) {
+        snprintf(t, sizeof t, "What %s means", cs); line(t, true);
+        snprintf(t, sizeof t, "y gets closer and closer to %s: its value", cs); line(t, false);
+        line("after a long time (a hot drink: the room's", false);
+        line("temperature)", false);
+    }
+    model_limits();
+    return true;
+}
 static bool t_model(A, uint8_t const *ch)
 {
     int m = ch[0] < 3 ? ch[0] : 0;
+    bool plus = ch[0] == 3;         /* V110MATHS1: y=c+Ae^(-kx) */
+    if(plus) return t_modelc(a, ch);
     bool line_given = ch[1] == 1, ten = ch[2] == 1;
     double grad, icpt, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
     char const *L = ten ? "log" : "ln";
@@ -2367,9 +2472,7 @@ static bool t_model(A, uint8_t const *ch)
             if(m == 0) { snprintf(t, sizeof t, "In hours: %ld h %ld min", mn / 60, mn % 60); answer_text(t); }
         }
     }
-    line("Limits of the model", true);
-    line("Its constants are averages: a real case", false);
-    line("differs, and other causes are left out", false);
+    model_limits();
     return true;
 }
 
@@ -2943,7 +3046,7 @@ static bool pt_of(char const *s, cx *o, int f)
 /* Circle: from its equation, its centre and radius, three points on it or the ends of a diameter; then a point:
    inside, on (the tangent there) or outside (AQA 7357/1 Jun18 Q7b: "Determine whether the point D (-8, -2) lies
    inside the circle, on the circle or outside the circle") */
-static bool t_circle(A)
+static bool t_circle(A, uint8_t const *ch)
 {
     cx X = c_sym(S_X), Y = c_sym(24), C[2], P[3][2], r2 = 0;
     bool g[3];
@@ -2951,6 +3054,7 @@ static bool t_circle(A)
     if(a[0][0]) {
         char c[260];
         snprintf(c, sizeof c, "circle(%s)", a[0]);
+        for(char *p = c + 7; *p; p++) if(*p == 'x' && !isalpha((unsigned char)p[-1]) && !isalpha((unsigned char)p[1])) *p = 'X';
         if(!cmd(c, 0)) return false;
         if(!cas_last || c_type(cas_last) != C_LIST || c_n(cas_last) != 2) return fail("Math ERROR", "Not a circle's equation", 0);
         head("Centre and radius from the equation");
@@ -3038,6 +3142,43 @@ static bool t_circle(A)
     S->value(lab("Centre "), c_list(C, 2));
     S->value("Radius=", r);
     if(!a[0][0]) S->value("", eq);
+    if(ch[7]) {
+        /* V110MATHS1: "C cuts the x-axis at A and B: the length of the chord AB, the angle at the centre, the area of the
+           segment" (AQA practice set 2 Paper 1 Q11b) */
+        int o = ch[7] == 1 ? 1 : 0;             /* the coordinate that is 0 */
+        next_part();
+        cx k2 = cas_simplify(c_powi(C[o], 2)), h2 = cas_simplify(c_sub(r2, k2));
+        head(o ? "Where it cuts the x-axis: y=0" : "Where it cuts the y-axis: x=0");
+        if(cas_error || !(cas_eval(h2, NULL) > 0)) return fail("No Solution", o ? "It does not cut the x-axis" : "It does not cut the y-axis", 7);
+        cx hc = cas_simplify(c_sqrt(h2)), W = o ? X : Y, lo = cas_simplify(c_sub(C[1 - o], hc)), hi = cas_simplify(c_add(C[1 - o], hc)), len = cas_simplify(c_mul(c_int(2), hc));
+        cas_work_text("", "(\x06" "0)\x04" "2\x03 + \x06" "1 = \x06" "2", (cx[]){ c_sub(W, C[1 - o]), k2, r2 }, 3);
+        cas_work_text("", "(\x06" "0)\x04" "2\x03 = \x06" "1", (cx[]){ c_sub(W, C[1 - o]), h2 }, 2);
+        cas_work_text("", o ? "x = \x06" "0 or x = \x06" "1" : "y = \x06" "0 or y = \x06" "1", (cx[]){ lo, hi }, 2);
+        cas_work_text("", "Chord = \x06" "0", &len, 1);
+        take();
+        S->value(lab(o ? "x=" : "y="), c_list((cx[]){ lo, hi }, 2));
+        S->value("Chord=", len);
+        next_part();
+        double rv = cas_eval(r, NULL), hv = cas_eval(hc, NULL), th = 2 * asin(hv / rv);
+        char tt[100], n0[32], n1[32], n2[32];
+        head("Angle at the centre (radians)");
+        cas_work_text("", "sin \x01" THETA "\x02" "2\x03 = \x01" "half the chord\x02" "radius\x03 = \x01\x06" "0\x02\x06" "1\x03", (cx[]){ hc, r }, 2);
+        num(th, 6, n0, sizeof n0);
+        snprintf(tt, sizeof tt, THETA "=2sin\xe5\xca(%.6g)=%s", hv / rv, n0); cas_work(tt, 0);
+        take();
+        snprintf(tt, sizeof tt, "Angle=%s", n0); answer_text(plab(tt));
+        next_part();
+        head("Segment = sector - triangle");
+        double sec = rv * rv * th / 2, tri = rv * rv * sin(th) / 2;
+        num(sec, 6, n1, sizeof n1); num(tri, 6, n2, sizeof n2);
+        cas_work_text("", "Sector = \x01" "1\x02" "2\x03r" SQ THETA, NULL, 0);
+        snprintf(tt, sizeof tt, "= %s", n1); cas_work(tt, 0);
+        cas_work_text("", "Triangle = \x01" "1\x02" "2\x03r" SQ "sin " THETA, NULL, 0);
+        snprintf(tt, sizeof tt, "= %s", n2); cas_work(tt, 0);
+        take();
+        num(sec - tri, 6, n0, sizeof n0);
+        snprintf(tt, sizeof tt, "Segment=%s", n0); answer_text(plab(tt));
+    }
     if(!a[6][0]) return true;
     next_part();
     cx Q[2];
@@ -3155,6 +3296,188 @@ static bool t_perr(A)
     line(b, false);
     line(pv > tv ? "The approximation is too big" : pv < tv ? "The approximation is too small" : "They are the same", false);
     ans_num("Percentage error=", e, "%");
+    return true;
+}
+
+/* Sequences (AQA practice set 2 Paper 1 Q4: "u(n+1) = p u(n) + q, u1 = 600, u2 = 500, u4 = 356. Find the two possible
+   values of u3", then its limit; Q10: "The sum of the first n terms is n^2+2n. Prove that the sequence is arithmetic") */
+#define SUBN "\xe5\xde"
+static void u_name(char L, int k, char *o, int size) { snprintf(o, size, k == 1 ? "%c" S1 : "%c\xe7%d", L, k); }
+/* a value on a text row: 0.8, -9/5 as -1.8, 2/3 as 2/3 */
+static void val_txt(cx v, char *o, int size)
+{
+    int64_t p, q;
+    if(c_rational(v, &p, &q) && q > 1) {
+        int64_t r = q;
+        while(r % 2 == 0) r /= 2;
+        while(r % 5 == 0) r /= 5;
+        if(r > 1) { snprintf(o, size, "%ld" DIV "%ld", (long)p, (long)q); return; }
+    }
+    num(cas_eval(v, NULL), 10, o, size);
+}
+static bool t_seqsum(A)
+{
+    if(!a[7][0]) return fail("Missing Value", "Fill in S" SUBN "=", 7);
+    bool ok = true;
+    cx F = parse(a[7], 7, &ok);
+    if(!ok) return false;
+    int n = !c_free_of(F, 13) ? 13 : !c_free_of(F, S_N) ? S_N : -1;
+    if(n < 0) return fail("Syntax ERROR", "S" SUBN ": in terms of n (ALPHA 8)", 7);
+    cx N = c_sym(n), one = c_int(1), prev = cas_subst_raw(F, n, c_sub(N, one));
+    cx U = cas_simplify(cas_expand(c_sub(F, cas_subst(F, n, c_sub(N, one))))), u1 = cas_simplify(cas_subst(F, n, one));
+    if(cas_error || !isfinite(cas_eval(u1, NULL))) return fail("Math ERROR", NULL, 7);
+    head("nth term: the sum less the sum before");
+    cas_work_text("", "u" SUBN " = S" SUBN " - S\xe5\xde\xe5\xdc" S1 " = \x06" "0 - (\x06" "1)", (cx[]){ F, prev }, 2);
+    cas_work_text("", "u" SUBN " = \x06" "0", &U, 1);
+    cas_work_text("", "u" S1 " = S" S1 " = \x06" "0", &u1, 1);
+    bool from1 = c_is(cas_simplify(c_sub(cas_subst(U, n, one), u1)), 0);
+    if(!from1) cas_work("(the formula is true from n=2)", 0);
+    cas_work("A sum less the sum before is one term,", 0);
+    cas_work("not the difference between two terms", 0);
+    take();
+    S->value(lab("u" SUBN "="), U);
+    S->value("u" S1 "=", u1);
+    next_part();
+    cx U1 = cas_subst(U, n, c_add(N, one)), D = cas_simplify(cas_expand(c_sub(U1, U))), R = cas_simplify(c_div(U1, U));
+    if(cas_error || !from1) { cas_error = 0; head("Not arithmetic: the 1st term does not fit"); take(); return true; }
+    head("Next term less this term");
+    cas_work_text("", "\x06" "0 - (\x06" "1) = \x06" "2", (cx[]){ cas_subst_raw(U, n, c_add(N, one)), U, D }, 3);
+    if(c_free_of(D, n)) {
+        cas_work("The same for every n: arithmetic", 0);
+        take();
+        answer_text(plab("Arithmetic"));
+        S->value("d=", D);
+        return true;
+    }
+    cas_work("This changes with n: not arithmetic", 0);
+    if(c_free_of(R, n) && !c_is(R, 0)) {
+        cas_work_text("", "Next term \xb9 this term = \x06" "0", &R, 1);
+        cas_work("The same for every n: geometric", 0);
+        take();
+        answer_text(plab("Geometric"));
+        S->value("r=", R);
+        return true;
+    }
+    take();
+    answer_text(plab("Not arithmetic"));
+    return true;
+}
+static bool t_seq(A, uint8_t const *ch)
+{
+    if(ch[0] == 1) return t_seqsum(a);
+    enum { PS = 15, QS = 16 };
+    bool ok = true;
+    if(!cas_ready()) return false;
+    cx pg = a[1][0] ? parse(a[1], 1, &ok) : 0, qg = a[2][0] ? parse(a[2], 2, &ok) : 0, u[5] = { 0 };
+    int first = 0, last = 0, nk = 0;
+    for(int k = 1; k <= 4; k++) if(a[2 + k][0]) { u[k] = parse(a[2 + k], 2 + k, &ok); if(!first) first = k; last = k; nk++; }
+    if(!ok) return false;
+    int nu = !pg + !qg;
+    if(!first) return fail("Missing Value", "Fill in u" S1 "=", 3);
+    if(nk <= nu) return fail("Not enough values", nu == 2 ? "Fill in three terms" : "Fill in two terms", first == 1 ? 4 : 3);
+    cx P = pg ? pg : c_sym(PS), Q = qg ? qg : c_sym(QS), eq[4];
+    char t[120], n0[12], n1[12];
+    int ne = 0, adj = -1;
+    head(nu ? "Put the terms in u" SUBN "\xe5\xdb" S1 "=pu" SUBN "+q" : "Each term from the one before");
+    for(int k = first + 1, pr = first; k <= last; k++) {
+        if(!u[k]) continue;
+        cx e = u[pr];
+        for(int j = pr; j < k; j++) e = c_add(c_mul(P, e), Q);
+        if(nu) {
+            u_name('u', k, n0, sizeof n0);
+            u_name('u', k - 1, n1, sizeof n1);
+            snprintf(t, sizeof t, "%s=p%s+q: \x06" "0 = \x06" "1", n0, n1);
+            cas_work_text("", t, (cx[]){ e, u[k] }, 2);
+        }
+        if(k == pr + 1 && adj < 0) adj = ne;
+        eq[ne++] = cas_expand(c_sub(e, u[k]));
+        pr = k;
+    }
+    cx sol = 0, qe = 0;
+    int s = pg ? QS : PS;
+    if(nu == 2) {
+        if(adj < 0) return fail("Not enough values", "Two of the terms next to\neach other are needed", 4);
+        cx q0 = cas_expand(c_neg(c_sub(eq[adj], Q)));
+        qe = q0;
+        cas_work_text("", "q = \x06" "0", &qe, 1);
+        int o = -1;
+        cx Z = 0;
+        for(int i = 0; i < ne && o < 0; i++) if(i != adj) { Z = cas_expand(cas_subst(eq[i], QS, qe)); if(!c_free_of(Z, PS)) o = i; }
+        if(o < 0) return fail("Not enough values", "The terms give the same equation", -1);
+        cx pc[13];
+        int dg = cas_poly(Z, PS, pc, 12);
+        if(dg > 0 && cas_eval(pc[dg], NULL) < 0) Z = cas_expand(c_neg(Z));
+        cas_work_text("Put it in the other:", "\x06" "0 = 0", &Z, 1);
+        sol = cas_solve(c_rel(R_EQ, Z, c_int(0)), PS);
+    }
+    else if(nu == 1) sol = cas_solve(c_rel(R_EQ, eq[0], c_int(0)), s);
+    if(nu && (cas_error || !sol)) return fail("Math ERROR", "No p and q fit these terms", -1);
+    int ns = nu ? c_type(sol) == C_LIST ? c_n(sol) : 1 : 1, shown = 0;
+    cx pv[4], qv[4], uu[4][6];
+    int const mid = !u[2] ? 2 : !u[3] ? 3 : last < 4 ? last + 1 : 0;      /* the term asked: the gap, else the next */
+    for(int i = 0; i < ns && shown < 4; i++) {
+        cx r = nu ? c_type(sol) == C_LIST ? c_arg(sol, i) : sol : 0;
+        if(r && c_type(r) == C_REL) r = c_arg(r, 1);
+        if(r && !isfinite(cas_eval(r, NULL))) continue;
+        cx p1 = pg ? pg : r, q1 = qg ? qg : nu == 2 ? cas_simplify(cas_subst(qe, PS, r)) : r;
+        bool fits = true;
+        for(int j = 0; j < ne; j++) fits = fits && fabs(cas_eval(cas_subst(cas_subst(eq[j], PS, p1), QS, q1), NULL)) < 1e-6 * (1 + fabs(cas_eval(u[last], NULL)));
+        if(cas_error || !fits) { cas_error = 0; continue; }
+        pv[shown] = p1; qv[shown] = q1;
+        for(int k = 1; k <= 5; k++) uu[shown][k] = 0;
+        uu[shown][first] = u[first];
+        for(int k = first + 1; k <= 5; k++) uu[shown][k] = cas_simplify(c_add(c_mul(p1, uu[shown][k - 1]), q1));
+        shown++;
+    }
+    if(!shown || cas_error) return fail("No Solution", "No p and q fit these terms", -1);
+    for(int i = 0; i < shown; i++) {
+        char pt[32], qt[32], ut[32], un[32];
+        val_txt(pv[i], pt, sizeof pt); val_txt(qv[i], qt, sizeof qt);
+        if(nu) { snprintf(t, sizeof t, "p=%s: q=%s", pt, qt); cas_work(t, 0); }
+        int m = mid > first ? mid : last < 5 ? last + 1 : 0;
+        if(m) {
+            val_txt(uu[i][m], ut, sizeof ut); val_txt(uu[i][m - 1], un, sizeof un);
+            u_name('u', m, n0, sizeof n0);
+            snprintf(t, sizeof t, "%s=%s" "\xa9" "%s+%s=%s", n0, pt, un, qt, ut); cas_work(t, 0);
+        }
+    }
+    take();
+    if(nu && shown > 1 && mid > first) {       /* "the two possible values of u3" first */
+        cx v[4];
+        for(int i = 0; i < shown; i++) v[i] = uu[i][mid];
+        u_name('u', mid, n0, sizeof n0);
+        snprintf(t, sizeof t, "%s=", n0);
+        S->value(lab(t), c_list(v, shown));
+    }
+    for(int i = 0; i < shown; i++) {
+        char pt[32], qt[32], ut[32];
+        val_txt(pv[i], pt, sizeof pt); val_txt(qv[i], qt, sizeof qt);
+        int m = mid > first ? mid : last < 5 ? last + 1 : 0, len = 0;
+        if(m) { val_txt(uu[i][m], ut, sizeof ut); u_name('u', m, n0, sizeof n0); }
+        if(nu) len = snprintf(t, sizeof t, "p=%s, q=%s", pt, qt);
+        bool said = nu && shown > 1 && mid > first;
+        if(m && !said) snprintf(t + len, sizeof t - len, "%s%s=%s", len ? ", " : "", n0, ut);
+        if(!nu && !m) continue;
+        answer_text(i || said ? t : plab(t));
+    }
+    next_part();
+    head("Limit L: u" SUBN "\xe5\xdb" S1 " and u" SUBN " are both L");
+    for(int i = 0; i < shown; i++) {
+        double p = cas_eval(pv[i], NULL);
+        char pt[32], lt[32];
+        val_txt(pv[i], pt, sizeof pt);
+        if(!(fabs(p) < 1)) { snprintf(t, sizeof t, "p=%s: no limit (not between -1 and 1)", pt); cas_work(t, 0); continue; }
+        cx L = cas_simplify(c_div(qv[i], c_sub(c_int(1), pv[i])));
+        cas_work_text("", "L = \x06" "0L + \x06" "1", (cx[]){ pv[i], qv[i] }, 2);
+        cas_work_text("", "\x06" "0L = \x06" "1", (cx[]){ cas_simplify(c_sub(c_int(1), pv[i])), qv[i] }, 2);
+        double lv = cas_eval(L, NULL), u0 = cas_eval(u[first], NULL);
+        val_txt(L, lt, sizeof lt);
+        snprintf(t, sizeof t, p > 0 && u0 > lv ? "L=%s: the terms decrease to it" : p > 0 && u0 < lv ? "L=%s: the terms increase to it" : "L=%s", lt);
+        cas_work(t, 0);
+        take();
+        S->value(lab("Limit L="), L);
+    }
+    take();
     return true;
 }
 
@@ -3497,9 +3820,10 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_RATES: ok = t_rates(a, ch); break;
     case XS_MODEL: ok = t_model(a, ch); break;
     case XS_OPT: ok = t_opt(a, ch); break;              /* V110MATHS1 */
-    case XS_CIRCLE: ok = t_circle(a); break;
+    case XS_CIRCLE: map_big = true; ok = t_circle(a, ch); map_big = false; break;
     case XS_CHORD: ok = t_chord(a); break;
     case XS_PERR: ok = t_perr(a); break;
+    case XS_SEQ: ok = t_seq(a, ch); break;
     case XS_BDIST: ok = t_bdist(a); break;
     case XS_CORR: ok = t_corr(a, ch); break;
     case XS_VARACC: ok = t_varacc(a, ch); break;

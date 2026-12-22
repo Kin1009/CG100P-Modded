@@ -1465,6 +1465,16 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_SHOWTHAT: {
             /* showthat(start, printed result): named steps that end on it */
+            if(c_type(a) == C_REL && c_kind(a) != R_EQ && c_kind(a) != R_NE) {      /* V110MATHS1: an inequality, for its condition */
+                cx b = 0;
+                if(*s == ',') { s++; b = cas_parse_arg(&s); if(!b || cas_error) break; }
+                char const *why;
+                if(!cas_prove_ineq(a, b, &why)) { cas_error = 0; *code = EV_MATH; ev_reason = why; return true; }
+                cursor_t c = { out, 0 };
+                m2_insert_string(&c, "Shown");
+                *code = EV_OK;
+                return true;
+            }
             if(*s != ',') { *code = EV_MATH; ev_reason = "showthat(start, the result to reach)"; return true; }
             s++;
             cx b = cas_parse_arg(&s);
@@ -1546,7 +1556,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             double fa, fb;
             bool jump;
-            int k = cas_signchange(a, v, e[0], e[1], &fa, &fb, &jump);
+            int k = cas_signchange_in(a, v, &e[0], &e[1], &fa, &fb, &jump);
             if(k < 0) { *code = EV_MATH; ev_reason = "f has no value at a or b"; return true; }
             char t[72], na[24], nb[24], xa[24], xb[24];
             ev_num_text(cas_eval(e[0], NULL), 6, '-', xa, sizeof xa);

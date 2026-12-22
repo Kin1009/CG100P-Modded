@@ -258,7 +258,8 @@ static char ap_from[8] = "r from", ap_to[8] = "r to";
 static char const *const ap_l[] = { "\xe5\x51 term", ap_from, ap_to, "First term a", "Difference d", "nth term: n", "nth term", "Sum S\xe5\xde", "Sum S\xe5\xde: n", "2nd series a", "2nd series d" };
 /* NOV2FIX1: Geometric's first two rows take a printed sum as it is (AQA 7357/1 Jun22 Q12b: the sum of (cos θ)ⁿ from
    n=0): they fill a and r */
-static char const *const gp_l[] = { "\xe5\x51 term", "n from", "First term a", "Ratio r", "Terms n", "Last term", "Sum", "Sum to infinity" };
+static char const *const gp_l[] = { "\xe5\x51 term", "n from", "First term a", "Ratio r", "nth term: n", "nth term", "Sum S\xe5\xde", "Sum to infinity",
+    "Another term: n", "Another term" };     /* V110MATHS1: named as Arithmetic's; two terms given (gp_two) */
 #define GP_TERM 0
 #define GP_FROM 1
 #define GP_A 2
@@ -272,6 +273,8 @@ static xf_field_t const gp_f[] = {
     { 'U', XF_ANY, XF_EMPTY, "Term n", "" },
     { 'S', XF_ANY, XF_EMPTY, "Sum n", "" },
     { 'T', XF_ANY, XF_EMPTY, "S\x7f\x53", "" },
+    { 'M', XF_IN, XF_EMPTY, "m", "" },
+    { 'V', XF_IN, XF_EMPTY, "Term m", "" },
 };
 static char const *const gp_e[] = { "U-A*R^(N-1)", "S-S*R-A+A*R^N", "T-T*R-A" };
 /* Triangle: sides a, b, c opposite angles A, B, C (degrees), area */
@@ -1999,9 +2002,12 @@ static cx best_form(cx v)
 {
     cx s = cas_simplify(v);
     if(!s || cas_error) { cas_error = 0; return v; }
+    int64_t p, q;
+    if(c_rational(s, &p, &q)) return s;             /* V110MATHS1: a number has no other form */
     cx c[5] = { s, cas_tidy_surd(s), 0, 0, 0 };
     if(cas_error) { cas_error = 0; c[1] = 0; }
-    c[2] = cas_simplify(cas_rationalise(s));
+    c[2] = cas_rationalise(s);
+    if(c[2]) c[2] = cas_simplify(c[2]);
     if(cas_error) { cas_error = 0; c[2] = 0; }
     if(c[2]) { c[3] = cas_tidy_surd(c[2]); if(cas_error) { cas_error = 0; c[3] = 0; } }
     c[4] = cas_simplify(cas_expand(c[2] ? c[2] : s));
@@ -2743,7 +2749,7 @@ static char const *const descs[XF_NFORMS] = {
     /* normal 1 */ "a value of X|probability that X is less than x ([OK]: greater than, exceeds)|standardised value of x, (x-\xe6\x4b)/\xe6\x51|mean|standard deviation",
     /* normal 2 */ "first value of X|probability that X is less than x\xe5\xd1 ([OK]: greater than, exceeds)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2 ([OK]: greater than, exceeds)|standardised value of x\xe5\xd2|mean|standard deviation",
     /* ap */ "the term after the \xe5\x51, as printed (ALPHA 6 types r); its other letters are unknown constants|the number under the \xe5\x51 (empty: 1)|the number on top of the \xe5\x51|first term|common difference|the term's number (40 for the 40th term; two terms: 7,12)|a number, or like 4u2 (4 \xa9 the 2nd term); two terms: 14,23|sum of the first n terms, or of the \xe5\x51; or like S6\xe5\xc2|how many terms the sum has|first term of a second series (S\xe5\xde = T\xe5\xde)|common difference of the second series",
-    /* gp */ "the sum's term in n, as printed after \xe5\x51 (ALPHA 8 types n); fills a and r|where n starts (empty: 1)|first term|common ratio|number of terms|the nth term|sum of the first n terms|sum to infinity; only when r is between -1 and 1",
+    /* gp */ "the sum's term in n, as printed after \xe5\x51 (ALPHA 8 types n); fills a and r|where n starts (empty: 1), here or for a sum of the terms given|first term|common ratio|number of terms, or the term's number (2 for the 2nd term)|the nth term|sum of the first n terms|sum to infinity; only when r is between -1 and 1|with two terms given: the other one's number|its value; a, r and the sum to infinity are found",
     /* triangle */ "side opposite angle A|side opposite angle B|side opposite angle C|angle A, in degrees|angle B, in degrees|angle C, in degrees|area of the triangle",
     /* arc */ "radius|angle at the centre, in radians|arc length|area of the sector|area of the segment, between the chord and the arc|length of the chord|perimeter of the sector",
     /* oblique */ "mass of A|mass of B|coefficient of restitution, 0 to 1|speed of A before|angle of A's path to the line of centres (A to B)|speed of B before|angle of B's path to the line of centres|velocity of A along the line of centres after|velocity of B along the line of centres after|speed of A after|angle of A's path after, to the line of centres|speed of B after|angle of B's path after, to the line of centres|impulse on B, along the line of centres|kinetic energy lost",
@@ -3846,6 +3852,130 @@ done:
     return 1;
 }
 
+/* V110MATHS1: Geometric Series from two of its terms (AQA practice set 2 Paper 1 Q6: "all positive ... the second term is
+   16 and the fourth term 8 ... show that the sum to infinity is k(\xe2\x88\x9a2 + 1)", then the sum from n = 5): the two terms as a and
+   r, one divided by the other, r (both when the gap is even), a, the sum to infinity; "n from": the sum from that term
+   on. The lines are the result, as ap_two's */
+static cx gp_best(cx v) { int n = cas_work_n(); cx r = best_form(v); cas_work_trim(n); return r; }     /* (its own lines left out) */
+static bool gp_whole_coefs(cx e)
+{
+    for(int i = 0; i < c_n(e); i++) {
+        cx t = c_arg(e, i), k = c_type(t) == C_MUL ? c_arg(t, 0) : t;
+        int64_t p, q;
+        if(c_rational(k, &p, &q) && q != 1) return false;
+    }
+    return true;
+}
+/* 32+32\xe2\x88\x9a2 also as 32(1+\xe2\x88\x9a2) */
+static cx gp_factor(cx v, int64_t *g)
+{
+    int64_t p, q;
+    if(c_type(v) != C_ADD) return 0;
+    for(int i = 0; i < c_n(v); i++) if(c_rational(c_arg(v, i), &p, &q) && q == 1) {
+        if(p < 0) p = -p;
+        for(int64_t k = p < 10000 ? p : 0; k > 1; k--) {
+            if(p % k) continue;
+            cx e = cas_expand(c_div(v, c_int(k)));
+            if(c_type(e) == C_ADD && gp_whole_coefs(e)) { *g = k; return e; }
+        }
+    }
+    return 0;
+}
+static void gp_sum_line(cx top, cx r)
+{
+    cx v = gp_best(c_div(top, c_sub(c_int(1), r)));
+    if(!v || cas_error) { cas_error = 0; return; }
+    bool br = cas_eval(r, NULL) < 0;
+    cas_work_text("", br ? "\x01\x06" "0\x02" "1-(\x06" "1)\x03=\x06" "2" : "\x01\x06" "0\x02" "1-\x06" "1\x03=\x06" "2", (cx[]){ top, r, v }, 3);
+}
+static int gp_two(void)
+{
+    enum { A = GP_A, R, N, U, S, T, M, V };
+    bool gM = ap_given(M), gV = ap_given(V);
+    if(!gM && !gV) return 0;
+    for(int i = N; i <= V; i++) {
+        if(i == S || i == T || ap_given(i)) continue;
+        ap_err("Missing Value", gp_l[i], i);
+        return -1;
+    }
+    if(!ap_whole(N) || !ap_whole(M) || cv[N] == cv[M]) { ap_err("Range ERROR", "n: two different whole numbers", M); return -1; }
+    cas_reset();
+    cas_work_reset();
+    letter_ans = -1;
+    long p = (long)cv[N], q = (long)cv[M];
+    cx u = field_cx(U), v = field_cx(V);
+    if(!u || !v) { ap_err("Syntax ERROR", "Check each field", -1); return -1; }
+    if(p > q) { long k = p; p = q; q = k; cx w = u; u = v; v = w; }
+    long g = q - p;
+    char t[100];
+    for(int i = 0; i < 2; i++) {
+        long k = i ? q : p;
+        int len = snprintf(t, sizeof t, "u");
+        len += sub_num(t + len, sizeof t - len, (int)k);
+        if(k == 1) snprintf(t + len, sizeof t - len, "=a=\x06" "0");
+        else if(k == 2) snprintf(t + len, sizeof t - len, "=ar=\x06" "0");
+        else snprintf(t + len, sizeof t - len, "=ar\x04%ld\x03=\x06" "0", k - 1);
+        cas_work_text("", t, i ? &v : &u, 1);
+    }
+    cx w = gp_best(c_div(v, u));
+    double wv = w ? cas_eval(w, NULL) : NAN;
+    if(cas_error || !isfinite(wv) || wv == 0) { cas_error = 0; ap_err("Math ERROR", "Check the two terms", -1); return -1; }
+    if(g % 2 == 0 && wv < 0) { ap_err("No Solution", "r to an even power\nis never negative", -1); return -1; }
+    if(g == 1) cas_work_text("", "Divide: r=\x06" "0", &w, 1);
+    else { snprintf(t, sizeof t, "Divide: r\x04%ld\x03=\x06" "0", g); cas_work_text("", t, &w, 1); }
+    cx aw = wv < 0 ? cas_simplify(c_neg(w)) : w, r = g == 1 ? w : gp_best(c_pow(aw, c_rat(1, g)));
+    if(r && g > 1 && wv < 0) r = cas_simplify(c_neg(r));
+    if(!r || cas_error) { cas_error = 0; ap_err("Math ERROR", "Check the two terms", -1); return -1; }
+    bool two = g % 2 == 0;
+    if(two) cas_work_text("", "r=\x06" "0 or r=\x06" "1", (cx[]){ r, cas_simplify(c_neg(r)) }, 2);
+    long from = ap_given(GP_FROM) && !cs[GP_FROM] && cv[GP_FROM] >= 1 && cv[GP_FROM] == floor(cv[GP_FROM]) ? (long)cv[GP_FROM] : 0;
+    int ans = cas_work_n();
+    cx a[2], rr[2] = { r, two ? cas_simplify(c_neg(r)) : 0 };
+    for(int i = 0; i < 1 + two; i++) {
+        a[i] = gp_best(c_div(u, c_pow(rr[i], c_int(p - 1))));
+        if(!a[i] || cas_error) { cas_error = 0; ap_err("Math ERROR", "Check the two terms", -1); return -1; }
+    }
+    letter_mid = ans;
+    double rv = cas_eval(r, NULL);
+    bool all = false;
+    for(int i = 0; i < 1 + two; i++) {
+        if(two) {
+            bool pos = cas_eval(a[i], NULL) > 0 && cas_eval(rr[i], NULL) > 0;
+            cas_work(pos ? "All terms positive:" : i ? "If r is negative:" : "If r is positive:", 0);
+            all |= pos;
+        }
+        cas_work_text("", "Ratio r=\x06" "0", &rr[i], 1);
+        cas_work_text("", "First term a=\x06" "0", &a[i], 1);
+        if(!(fabs(rv) < 1)) continue;
+        cas_work("Sum to infinity:", 0);
+        gp_sum_line(a[i], rr[i]);
+        cx sv = gp_best(c_div(a[i], c_sub(c_int(1), rr[i])));
+        int64_t k;
+        cx f = sv && !cas_error ? gp_factor(sv, &k) : 0;
+        if(f) cas_work_text("", "=\x06" "0(\x06" "1)", (cx[]){ c_int(k), f }, 2);
+        cas_error = 0;
+        if(from > 1 && !(i && all)) {
+            cx uf = gp_best(c_mul(a[i], c_pow(rr[i], c_int(from - 1))));
+            if(!uf || cas_error) { cas_error = 0; continue; }
+            snprintf(t, sizeof t, "Sum from n=%ld:", from); cas_work(t, 0);
+            int len = snprintf(t, sizeof t, "u");
+            len += sub_num(t + len, sizeof t - len, (int)from);
+            snprintf(t + len, sizeof t - len, "=ar\x04%ld\x03=\x06" "0", from - 1);
+            cas_work_text("", t, &uf, 1);
+            gp_sum_line(uf, rr[i]);
+        }
+    }
+    if(!(fabs(rv) < 1)) { cas_work("No sum to infinity:", 0); cas_work("it needs -1<r<1", 0); }
+    letter_ans = ans;
+    take_work();
+    letter_res = sym_result = true;
+    for(int i = 0; i < form->nf; i++) asked[i] = 0;
+    res_first = 0;
+    nsols = 1;
+    sol_at = 0;
+    return 1;
+}
+
 /* NOV4FIX3: Arithmetic Series with a Σ and letters (AQA 7357/1 Jun20 Q10b: the sum from r=10 to 100 of (br+c) is
    7735; "the 40th term is 4 times the 2nd term"): the Σ term's other letters are unknown constants. a, d and n from
    the Σ ("a=10b+c, d=b", "n=100-10+1=91"), the sum ("S=91/2(2(10b+c)+90b)=7735", "91(55b+c)=7735", "55b+c=85"),
@@ -4430,6 +4560,11 @@ static bool execute(void)
     }
     if(form->f == gp_f) {               /* NOV2FIX1: the Σ term, then a letter inside a or r */
         if(!cas_init(0, 0, 0)) { eq_error("Memory ERROR", NULL, draw_form); return false; }
+        cas_reset();
+        cas_work_reset();
+        int g2 = gp_two();               /* V110MATHS1: two of its terms */
+        if(g2 < 0) return false;
+        if(g2 > 0) return true;
         cas_reset();
         cas_work_reset();
         if(gp_sigma() < 0) return false;
