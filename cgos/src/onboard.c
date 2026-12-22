@@ -17,6 +17,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "settings.h"
+#include "board.h"
 #include "theme.h"
 #include "giac_fb.h"
 #include "oshook.h"
@@ -34,7 +35,8 @@ bool sys_start_no(void (*behind)(void));       /* V103POWER (sysapp.c) */
 #define PITCH  22
 #define TAB_X  118                      /* the second column of a key row ('\t') */
 #define FOOT_Y (at_bottom(194))
-#define NPAGES 6
+#define NPAGES 7
+enum { PG_BOARD = NPAGES - 2, PG_CHOICES };     /* V110EDEXCEL: the exam board, then the first choices */
 
 static int page, choice;                /* the page shown; the lit row of the last page (NCH: Start) */
 
@@ -161,9 +163,28 @@ static void draw_choices(void)
     os_text(x0 + (w - tw) / 2, y0, OSF_MATH, hl ? OS_WHITE : OS_BLACK, "Start");
 }
 
+/* V110EDEXCEL: one question on a page of its own (the choices' page is full): the lit row is the answer */
+static void draw_board(void)
+{
+    for(int i = 0; i < NBOARDS; i++) {
+        int y = CH_Y0 + 24 * i;
+        bool hl = set_v[SI_BOARD] == i;
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
+        }
+        os_text(FR_X + 8, FR_Y + y, OSF_MATH, hl ? OS_WHITE : OS_BLACK, boards[i].name);
+    }
+    int y = CH_Y0 + 24 * NBOARDS + 8;
+    rich(8, y, "For its formulae booklet, in {Database}, and", true);
+    rich(8, y + PITCH, "answers the way its mark schemes want", true);
+    rich(8, y + 2 * PITCH, "Not sure? Leave it as it is", true);
+    rich(8, y + 3 * PITCH, "Change it in Calculate's {Settings}", true);
+}
+
 static char const *const titles[NPAGES] = {
     "Welcome to CG100+", "Keys that matter", "Solve a Question", "Also new in 2.0.0",
-    "Casio's own screens", "Your first choices",
+    "Casio's own screens", "Which exam board?", "Your first choices",
 };
 
 static void draw(void)
@@ -212,7 +233,10 @@ static void draw(void)
         row(3, "Leave CG100+, start it on Casio's HOME");
         row(4, "Practise on Casio's own apps");
         break;
-    case 5:
+    case PG_BOARD:
+        draw_board();
+        break;
+    case PG_CHOICES:
         draw_choices();
         break;
     }
@@ -255,6 +279,10 @@ bool onb_run(void)
         if(k == K_LEFT) { if(page) page--; continue; }
         if(page < NPAGES - 1) {
             if(k == K_RIGHT || k == K_OK || k == K_EXE) page++;
+            if(page == PG_BOARD && (k == K_UP || k == K_DOWN)) {
+                set_v[SI_BOARD] = (set_v[SI_BOARD] + (k == K_UP ? NBOARDS - 1 : 1)) % NBOARDS;
+                calc_save_settings();
+            }
             continue;
         }
         if(k == K_UP) choice = (choice + NCH) % (NCH + 1);

@@ -17,6 +17,7 @@
 #include "advanced.h"
 #include "giac_fb.h"
 #include "settings.h"
+#include "board.h"
 #include "fn_dist.h"
 #include "fn_stat.h"     /* ST3 */
 #include "eval.h"        /* UX6: ev_angle for the trig hints */
@@ -1221,8 +1222,13 @@ static cat_screen_t const screens[] = {
       "Lists, matrices, sheets, tables:", "TOOLS > CSV > Save As > My files" },
     { "Open a CSV  My files", "csv open load import file files computer", SC_SAY, 0, 0,
       "Database > My files opens it;", "TOOLS > CSV > Load reads it in" },
+    /* V110EDEXCEL: the booklet's tables: last, only with a board that prints them (NSCREENS) */
+    { "Statistical Tables  Formulae", "tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution",
+      SC_LEARN, 6, 0, 0, 0 },
 };
-#define NSCREENS (int)(sizeof screens / sizeof *screens)
+#define SCREENS_ALL (int)(sizeof screens / sizeof *screens)
+#define NSCREENS (SCREENS_ALL - !screens_tables)
+static bool screens_tables;                 /* (board()->tables, set where a search starts: read for every row) */
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
 #define SETROW0 0xE000                      /* SET2: ... and SETROW0 + i for a setting (settings_search_*) */
 #define NSETROWS 128
@@ -1344,6 +1350,8 @@ static int set_score1(int i, char const *q)
     }
     char const *l = settings_search_label(i), *k = settings_search_keys(i);
     if(i >= set_geo0) return find_in(k, (int)strlen(k), q, true) >= 2 ? 2 : 255;     /* V110GEOM: Geometry's: by its words */
+    /* V110EDEXCEL: Exam Board by a whole word of its own or most of one: not under every B, EX or AR */
+    if(strlen(q) < 4 && strcmp(q, "aqa") && !strcmp(l, "Exam Board")) return 255;
     int w = find_in(l, (int)strlen(l), q, false);
     if(w >= 2) return 3 - w;
     if(*k && find_in(k, (int)strlen(k), q, true) >= 2) return 2;
@@ -1545,9 +1553,10 @@ static void typo_text(char const *s)
 }
 static void typo_scan(void)
 {
+    screens_tables = board()->tables;
     for(int s = 0; s < NSCREENS; s++) { typo_text(screens[s].label); typo_text(screens[s].keys); }
     for(int r = 0; r < hs_nrows; r++) { typo_text(hs_rows[r].label); typo_text(hs_rows[r].keys); }
-    for(int t = 0; t < XS_N; t++) { typo_text(solve_keys[t]); typo_text(xq_solve_name(t)); }
+    for(int t = 0; t < xs_shown(); t++) { typo_text(solve_keys[t]); typo_text(xq_solve_name(t)); }
     int ns = settings_search_count();
     if(ns > settings_search_geo0()) ns = settings_search_geo0();     /* V110GEOM: (not Geometry's: found by GEOMETRY only) */
     for(int i = 0; i < ns; i++) { typo_text(settings_search_label(i)); typo_text(settings_search_keys(i)); }
@@ -1640,7 +1649,7 @@ static __attribute__((noinline)) void home_scores(char const *q)
     q_alone = wq.n == 1;
     hn = nk = 0;
     home_add(hrow_score1, HROW0, 0, hs_nrows, 256, q);
-    home_add(solve_score1, SOLVE0, 0, XS_N, XS_N, q);
+    home_add(solve_score1, SOLVE0, 0, xs_shown(), XS_N, q);
     home_add(addin_score1, ADDIN0, 0, home_addins ? home_addins() : 0, 16, q);
     home_add(elem_score1, ELEM0, 1, hs_elements() + 1, 119, q);
     home_add(const_score1, CONST0, 0, HS_NCONST, HS_NCONST, q);
@@ -1662,8 +1671,9 @@ static __attribute__((noinline)) int home_tail(uint16_t *found, int n, bool whol
 static int search_fill(char const *q, uint16_t *found)
 {
     static uint8_t score[CAT_ITEMS];
-    static int ss[NSCREENS];                /* OPT1: each screen's score, worked out once (it was asked up to 90 times a screen) */
+    static int ss[SCREENS_ALL];                /* OPT1: each screen's score, worked out once (it was asked up to 90 times a screen) */
     int n = 0;
+    screens_tables = board()->tables;       /* V110EDEXCEL */
     for(int k = 0; *q && k < NSCREENS; k++) ss[k] = screen_score(k, q);
     /* V110SEARCH: HOME's own rows, Solve a Question's types, add-ins, elements, constants, My files */
     bool home = catalog_home && *q && !catalog_fields;
@@ -1954,7 +1964,7 @@ static int home_pick(int picked, cursor_t *c)
 
 bool catalog_search(cursor_t *c)
 {
-    static uint16_t found[CAT_ITEMS + NSCREENS + NSETROWS + HOME_FOUND];
+    static uint16_t found[CAT_ITEMS + SCREENS_ALL + NSETROWS + HOME_FOUND];
     char q[72] = "", qs[160];
     int nq = 0, n = 0, sel = 0, top = 0, picked = -1;
     bool fresh = true, capped = false;      /* NOV4FIX1: 64 letters; a word cut by the cap is not searched */
@@ -1993,7 +2003,7 @@ again:
                finds anything else is as before */
             if(!n && strlen(qs) >= 3)
                 for(int s = 0; s < MISS; s++)
-                    for(int t = 0; t < XS_N; t++) if(words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
+                    for(int t = 0; t < xs_shown(); t++) if(words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */
         }
         if(sel < top) top = sel;
@@ -2112,6 +2122,9 @@ static char const *const solve_keys[XS_N] = {
     [XS_VARACC] = "variable acceleration velocity displacement time differentiate integrate particle",
     [XS_FMA] = "force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass",
     [XS_CONNECT] = "connected particles pulley string tow bar trailer tension car towing inextensible peg",
+    /* V110EDEXCEL */
+    [XS_NAPPROX] = "normal approximation approximate binomial continuity correction",
+    [XS_LADDER] = "ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning",
 };
 static int solve_score1(int t, char const *q)
 {
@@ -2149,10 +2162,10 @@ int catalog_solve_pick(void (*behind)(void), int last)
         if(fresh) {
             n = 0;
             sel = top = 0;
-            if(!*q) { for(int t = 0; t < XS_N; t++) found[n++] = (uint16_t)(SOLVE0 + t); sel = last >= 0 && last < XS_N ? last : 0; }
+            if(!*q) { for(int t = 0; t < xs_shown(); t++) found[n++] = (uint16_t)(SOLVE0 + t); sel = last >= 0 && last < xs_shown() ? last : 0; }
             else
                 for(int s = 0; s < MISSES * MISS; s++)
-                    for(int t = 0; t < XS_N; t++) if(words_score(solve_score1, t, q) == s) found[n++] = (uint16_t)(SOLVE0 + t);
+                    for(int t = 0; t < xs_shown(); t++) if(words_score(solve_score1, t, q) == s) found[n++] = (uint16_t)(SOLVE0 + t);
             fresh = false;
         }
         if(sel < top) top = sel;

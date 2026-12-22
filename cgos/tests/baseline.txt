@@ -105,7 +105,7 @@ v1dbtest 269 269
 v1solvetest 127 127
 v1solve2test 79 79
 v1hwtest 69 69
-onbtest 174 174
+onbtest 184 184
 v1insttest 28 28
 noexamtest 7 7
 v101apptest 91 91
@@ -147,5 +147,6 @@ v110fixtest 81 81
 v1dynatest 422 429
 v110polishtest 1334 1334
 v110mythemetest 157 157
+v110edexceltest 149 149
 v1fintest 2155 2168
 v110audituitest 59 59
