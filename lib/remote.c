@@ -79,7 +79,6 @@ static bool g_open;             /* the USB module is powered: the link open, wit
 static bool g_want;
 static uint32_t g_check;        /* cg_ms() of the next look (cg_remote_idle) */
 static uint32_t g_since;        /* when it was opened */
-<<<<<<< HEAD
 /* V110FIXES (linkplan.h) */
 static int g_hold;              /* cg_remote_hold calls not released: the link stays closed */
 static bool g_was;              /* ... and it was open before the first */
@@ -87,29 +86,25 @@ static bool g_heard;            /* a message came since the cable went in, the l
 static uint32_t g_heard_at;
 static int g_closes;            /* times it was closed with nobody talking, since then */
 static bool g_out;              /* no cable at the last look */
-#define REMOTE_PROBE_MS  10000  /* no cable: look again after this long */
+#define REMOTE_PROBE_MS  10000  /* the module would not open: try again after this long */
 #define REMOTE_LOOK_MS   1000   /* open: is the cable still in, has a host come */
 #define REMOTE_IO_MS     2000   /* a host that stops reading: give the message up */
-=======
-#define REMOTE_PROBE_MS  10000  /* no cable: look again after this long (cg_usb_probe_ms) */
-static int g_probe_ms = REMOTE_PROBE_MS;
-/* USB1: what the last look at VBUS found, and a cable that came since cg_usb_plugged() */
+/* USB1: no cable: look again after this long (cg_usb_probe_ms), and never less often than that while open */
+static int g_probe_ms = REMOTE_LOOK_MS;
+static int look_ms(void) { return g_probe_ms < REMOTE_LOOK_MS ? g_probe_ms : REMOTE_LOOK_MS; }
+/* USB1: what the last look at the cable found, and a cable that came since cg_usb_plugged() */
 static bool g_cable, g_cable_known, g_plug;
-static void cable_seen(bool in)
+static bool cable_seen(bool in)
 {
     if(in && !g_cable && g_cable_known) g_plug = true;     /* (not one already in at the start) */
-    if(!in) g_plug = false;
+    if(!in) { g_plug = false; g_out = true; }
     g_cable = in;
     g_cable_known = true;
+    return in;
 }
-#define REMOTE_HOST_MS   30000  /* a cable but no host: let it go after this long... */
-#define REMOTE_NOHOST_MS 60000  /* ... and look again after this long */
->>>>>>> trial-ours
 static char g_putlast[64] = "putstat none";
 static bool g_putlast_read;
 uint8_t cg_remote_rows[12];   /* same layout as the matrix rows in keys.c */
-
-static bool link_open(void);
 
 static bool link_open(void);
 static bool vbus(void);
@@ -117,18 +112,9 @@ static bool vbus(void);
 bool cg_remote_start(void)
 {
     g_want = true;
-<<<<<<< HEAD
-    g_check = cg_ms() + REMOTE_LOOK_MS;
+    g_check = cg_ms() + look_ms();
     /* no cable by the port the OS reads: nothing to open (it was opened every 10 s to look) */
-    if(cg_usb_cable() == 0) { g_out = true; return false; }
-=======
-    g_check = cg_ms() + (g_probe_ms < 1000 ? g_probe_ms : 1000);
-    if(!vbus()) {
-        cable_seen(false);
-        return false;
-    }
-    cable_seen(true);
->>>>>>> trial-ours
+    if(!cable_seen(vbus())) return false;
     return link_open();
 }
 
@@ -147,7 +133,6 @@ static void link_close(void)
     memset(cg_remote_rows, 0, sizeof cg_remote_rows);
 }
 
-<<<<<<< HEAD
 /* The OS is about to run (a file, the battery, PowerOff): the USB module must be off, whether a host
    has configured it yet or not. Every cg_remote_hold is followed by one cg_remote_release; they nest */
 void cg_remote_hold(void)
@@ -165,16 +150,14 @@ void cg_remote_release(void)
     g_check = now + cg_link_wait(g_closes++);
 }
 
-/* VBUS, read from the USB module (valid while it is powered: the link open) */
-=======
-/* The cable (VBUS), from port 0xA4050162 bit 1: external power, the pin the OS's
-   BatteryCheck reads (cgos/src/batt.c) and cu-loader's hooks use as "a cable in" (USB
-   or a charger). The USB module's own INTSTS0.VBSTS does not show it on the CG100.
-   The port reads with the USB module off. */
->>>>>>> trial-ours
+/* The cable: the port the OS itself reads for it (usbflash.c), 0xA4050162 bit 1: external power, the pin its
+   BatteryCheck reads too (cgos/src/batt.c). It reads with the USB module off, on an OS whose code is not
+   known as well: it is the calculator's, not the OS's. (The module's own INTSTS0.VBSTS does not show the
+   cable on the CG100.) */
 static bool vbus(void)
 {
-    return (*(volatile uint8_t const *)0xA4050162u & 2u) != 0;
+    int c = cg_usb_cable();
+    return c < 0 ? (*(volatile uint8_t const *)0xA4050162u & 2u) != 0 : c;
 }
 
 /* BAT1: from cg_idle(), so only while the add-in waits for keys */
@@ -186,53 +169,31 @@ void cg_remote_idle(void)
     if((int32_t)(now - g_check) < 0) {
         /* waiting to open an unused link again: a cable pulled out and put back starts afresh */
         static uint32_t look;
-        if(g_open || (int32_t)(now - look) < REMOTE_LOOK_MS) return;
+        if(g_open || (int32_t)(now - look) < look_ms()) return;
         look = now;
-        int c = cg_usb_cable();
-        if(c == 0) g_out = true;
-        if(c != 1 || !g_out) return;
+        if(!cable_seen(vbus()) || !g_out) return;
     }
-    int cable = cg_usb_cable();         /* 1, 0, or -1: not known on this OS */
+    bool cable = cable_seen(vbus());
     if(g_open) {
-        g_check = now + REMOTE_LOOK_MS;
-        if(!vbus()) {                       /* no cable (or it was pulled out) */
-            cable_seen(false);
+        g_check = now + look_ms();
+        if(!cable) {                        /* no cable (or it was pulled out) */
             link_close();
-<<<<<<< HEAD
-            g_out = true;
-            g_check = now + REMOTE_PROBE_MS;
-        }
-        else if(!usb_is_open() && (int32_t)(now - g_since) >= CG_LINK_HOST_MS) {
-=======
             g_check = now + g_probe_ms;
         }
-        else if(usb_is_open()) {            /* a host: keep it */
-            cable_seen(true);
-            g_check = now + (g_probe_ms < 1000 ? g_probe_ms : 1000);
-        }
-        else if((int32_t)(now - g_since) >= REMOTE_HOST_MS) {
->>>>>>> trial-ours
+        else if(!usb_is_open() && (int32_t)(now - g_since) >= CG_LINK_HOST_MS) {
             link_close();                   /* a charger, or a host that never came */
             g_check = now + cg_link_wait(g_closes++);
         }
-<<<<<<< HEAD
         return;
     }
-    if(cable == 0) { g_out = true; g_check = now + REMOTE_LOOK_MS; return; }
-    if(cable == 1 && g_out) { g_out = false; g_heard = false; g_closes = 0; }
+    if(!cable) { g_check = now + g_probe_ms; return; }
+    if(g_out) { g_out = false; g_heard = false; g_closes = 0; }
     else if(g_closes && (int32_t)(now - key_last_at) < CG_LINK_KEYS_MS) { g_check = now + REMOTE_LOOK_MS; return; }
     if(!link_open()) {
         g_check = now + REMOTE_PROBE_MS;
         return;
     }
-    g_check = cg_ms() + REMOTE_LOOK_MS;
-    if(cable == 1) return;
-    /* the port is not known: open for a moment to read VBUS */
-    sleep_us(10000);
-    if(!vbus()) {
-        link_close();
-        g_check = cg_ms() + REMOTE_PROBE_MS;
-    }
+    g_check = cg_ms() + look_ms();
 }
 
 /* sys.c: the key wait looks at the link every tick (else it sleeps as with no cable: a message's
@@ -242,24 +203,6 @@ bool cg_remote_busy(void)
     uint32_t now = cg_ms();
     return g_open && (cg_link_recent(g_heard, g_heard_at, now, CG_LINK_BUSY_MS)
         || (int32_t)(now - g_since) < CG_LINK_ENUM_MS || cg_files_sandbox);
-=======
-        else
-            g_check = now + (g_probe_ms < 1000 ? g_probe_ms : 1000);
-        return;
-    }
-    /* closed: the cable pin first (the module stays off with no cable) */
-    if(!vbus()) {
-        cable_seen(false);
-        g_check = now + g_probe_ms;
-        return;
-    }
-    cable_seen(true);
-    if(!link_open()) {
-        g_check = now + g_probe_ms;
-        return;
-    }
-    g_check = cg_ms() + (g_probe_ms < 1000 ? g_probe_ms : 1000);
->>>>>>> trial-ours
 }
 
 static bool link_open(void)
@@ -302,7 +245,6 @@ bool cg_remote_connected(void)
     return g_open && usb_is_open();
 }
 
-<<<<<<< HEAD
 /* A message to the host, in one or more pieces, given up when the host stops reading (gint's own
    senders wait for ever: a cable pulled out in the middle of a screenshot hung the calculator) */
 static bool g_bad;
@@ -359,12 +301,11 @@ static void screenshot(void)
         out(row, sizeof row);
     }
     out_end();
-=======
 //--- USB1: the cable, and the OS's Select Connection Mode ----------------------
 
 void cg_usb_probe_ms(int ms)
 {
-    g_probe_ms = ms > 0 ? ms : REMOTE_PROBE_MS;
+    g_probe_ms = ms > 0 ? ms : REMOTE_LOOK_MS;
     if(g_want && !g_open && (int32_t)(g_check - (cg_ms() + g_probe_ms)) > 0)
         g_check = cg_ms() + g_probe_ms;
 }
@@ -373,12 +314,14 @@ int cg_usb_next(void)
 {
     if(!g_want) return -1;
     int32_t d = (int32_t)(g_check - cg_ms());
+    /* (an unused link waiting to open again: the cable is still looked at) */
+    if(!g_open && d > g_probe_ms) d = g_probe_ms;
     return d > 0 ? d : 0;
 }
 
-bool cg_usb_cable(void)
+bool cg_usb_in(void)
 {
-    return g_want && vbus();
+    return vbus();
 }
 
 bool cg_usb_plugged(void)
@@ -430,12 +373,11 @@ bool cg_usb_popup(void)
     for(int y = 0; y < 216; y++)
         memcpy((uint16_t *)0xAC000000 + 384 * y, src + DWIDTH * y, 384 * 2);
     cg_clock_os();
-    bool want = g_want;
-    cg_remote_stop();                   /* the OS takes the USB module */
+    cg_os_keys_drop();                  /* (a key of an earlier OS call would close the box: usbflash.c) */
+    cg_remote_hold();                   /* the OS takes the USB module */
     gint_world_switch(GINT_CALL((void *)a));
-    if(want) cg_remote_start();
+    cg_remote_release();
     return true;
->>>>>>> trial-ours
 }
 
 /* The OS's own screen buffer (384 x 216 at 0xAC000000 on OS 02.00 and 02.20).
@@ -753,9 +695,9 @@ bool cg_usb_mode(int mode)
     for(int y = 0; y < 216; y++)
         memcpy((uint16_t *)0xAC000000 + 384 * y, src + DWIDTH * y, 384 * 2);
     cg_clock_os();
-    bool want = g_want;
-    cg_remote_stop();
+    cg_os_keys_drop();
+    cg_remote_hold();
     gint_world_switch(GINT_CALL(usb_mode_run, mode));
-    if(want) cg_remote_start();
+    cg_remote_release();
     return true;
 }

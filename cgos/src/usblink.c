@@ -74,21 +74,21 @@ enum { ROW_FLASH, ROW_UPDATE, ROW_BOX, NROWS };
 static char const *const row_name[NROWS] = { "USB Flash", "OS Update", "Select Connection Mode" };
 static int link_state(void)
 {
-    if(!cg_usb_cable()) return 0;
-    return cg_remote_connected() ? 2 : 1;   /* 2: a computer answered */
+    if(!cg_usb_cable()) return 0;       /* (-1, an OS whose port is not known: only a computer's answer tells) */
+    return cg_remote_connected() ? 2 : cg_usb_cable() > 0 ? 1 : 3;   /* 2: a computer answered */
 }
 
 /* as Equation's Type list: the title, then rows of 48 with a picture at the right (logos.h); the state
    of the cable has the line between them */
 static void link_draw(void)
 {
-    static char const *const state_name[3] = { "USB: Not connected", "USB: Cable in", "USB: Connected" };
+    static char const *const state_name[4] = { "USB: Not connected", "USB: Cable in", "USB: Connected", "USB: No computer yet" };
     int st = link_state();
     os_clear();
     os_status(&img_sys_status);
     os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Link");
     os_text(FR_X + 18, FR_Y + 51, OSF_MENU, OS_BLACK, state_name[st]);
-    logo_draw(LOGO_USB + st, FR_X + at_right(306), FR_Y + 48, false);
+    logo_draw(LOGO_USB + st % 3, FR_X + at_right(306), FR_Y + 48, false);
     for(int r = 0; r < NROWS; r++) {
         int y = FR_Y + 72 + 48 * r;
         bool s = r == lsel;

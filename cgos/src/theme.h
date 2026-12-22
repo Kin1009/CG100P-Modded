@@ -20,6 +20,7 @@
    saved setting is its index: never reorder). tests/themetest.py checks
    every palette's text pairs (WCAG >= 4.5) and every screen it draws. */
 #pragma once
+#include "cg.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -75,7 +76,6 @@ bool theme_dark(int t);
    status/tab bar row (1) or on a lit row (TH_ON_SEL: colours of an icon) */
 #define TH_ON_SEL 2
 #define TH_ON_TAB 3            /* THEME2: the active tab of a tab bar */
-#define TH_SHADOW 4            /* POLISH: a popup's shadow (theme_shadow_rect) */
 uint16_t theme_map(uint16_t c, int bar);
 /* n pixels of VRAM row y from column x0, mapped into dst (the display's copy) */
 void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y);
@@ -91,26 +91,20 @@ bool theme_tab_at(int x, int y);
 int theme_present(uint16_t *fb);
 /* ... rows y0..y1 mapped again at the next theme_present (sent another way) */
 void theme_dirty(int y0, int y1);
-bool theme_rect(int *x0, int *y0, int *x1, int *y1);
 
 /* Drawing (all do nothing in Light):
    - the dots of popup_dim();
    - a lit row's box (VRAM coordinates, ends included): when the frame is
-     shown, the black and white in it become sel and sel_ink, so whatever is
-     drawn on the bar after it (text, badges, checks) follows. drect (os.h) does this
-     by itself for a black box of a row's or a cell's size (theme_box); a lit row drawn
-     another way (a picture, pixel rows) must call theme_sel_rect. Nothing is guessed from
-     the pixels: a black picture or graph is never taken for a lit row;
-   - os_clear() and popup_dim() forget the boxes (what is under a popup is not lit);
+     shown (theme_frame), the black and white in it become sel and sel_ink,
+     so whatever is drawn on the bar after it (text, badges, checks) follows.
+     os_clear() and popup_dim() forget boxes not shown yet (what is under a
+     popup is not lit);
    - black that stays the ink inside a lit row (the Black swatch) */
 uint16_t theme_dim_colour(void);
 void theme_sel_rect(int x0, int y0, int x1, int y1);
-/* ... a lit button with round ends: each row of it from its first black pixel to its last */
-void theme_sel_pill(int x0, int y0, int x1, int y1);
-void theme_box(int x0, int y0, int x1, int y1, uint16_t c);
-/* THEME2: a box drawn in its own colours, never mapped (a picture with a black background,
-   the Theme picker's preview cards); forgotten with the lit rows by os_clear (theme_sel_drop),
-   kept behind a popup (theme_sel_dim), whose panel is the page again (theme_page_rect) */
+#define theme_sel_pill theme_sel_rect   /* ... a button with round ends (its rows go from their first black pixel to their last) */
+/* THEME2: a box drawn in its own colours, never mapped (the Theme picker's
+   preview cards); forgotten with the lit rows (theme_sel_drop: os_clear) */
 void theme_raw_rect(int x0, int y0, int x1, int y1);
 /* V110GEOM: this frame's last rows are no tab bar (Geometry's measurement box); forgotten with the lit rows */
 void theme_no_tabbar(void);
@@ -139,28 +133,23 @@ void theme_blue_untag(void);
    bottom), and never taken for the active tab. Forgotten with the lit rows
    (os_clear, popup_dim) and once the screen is no longer dimmed. */
 void theme_popup_rect(int x0, int y0, int x1, int y1);
+void theme_popup_shadow(void);         /* ... the last one told has Casio's shadow (popup_surface) */
 bool theme_popup_at(int x, int y);     /* (tests) */
-void theme_page_rect(int x0, int y0, int x1, int y1);
-void theme_shadow_rect(int x0, int y0, int x1, int y1);  /* ... and its shadow */
-bool theme_raw_at(int x, int y);
-bool theme_edge_at(int x, int y);       /* a popup's shadow or the tab bar's last row */
-bool theme_page_at(int x, int y);       /* in a popup's panel (theme_page_rect) */
 /* ... palette t's status bar colour at column i of w (Femboy: its gradient) */
 uint16_t theme_card_bar(int t, int i, int w, int y);    /* (y: the dither's row, V103THEME2) */
 void theme_sel_drop(void);
-void theme_sel_dim(void);
-void theme_dim_bars(void);           /* popup_dim: keep the bars found before the dim */
-/* LOCK: the lit rows and previews of a screen kept and put back after another was shown */
-#define SEL_MAX 32
-#define RAW_MAX 16
+/* LOCK: what is known of a screen's rows (lit, bars, a popup's panel), kept while another screen is shown and
+   put back with it */
+#define SEL_MAX 16
+#define RAW_MAX 8
+#define POP_MAX 4
 #define TAB_ROWS 32
 typedef struct {
-    int16_t sel[SEL_MAX][5], raw[RAW_MAX][5], tab[2][TAB_ROWS];
-    int seln, rawn, bars[8];
-    bool held;                      /* (a popup is up: the bars of the screen under it) */
+    int16_t sel[SEL_MAX][4], raw[RAW_MAX][4], pop[POP_MAX][5], tab[2][TAB_ROWS], blk[4];
+    int v[8];
+    bool b[5], lit[DHEIGHT];
 } theme_marks_t;
-void theme_marks_get(theme_marks_t *m);
-void theme_marks_put(theme_marks_t const *m);
+void theme_marks(theme_marks_t *m, bool put);
 uint16_t theme_ink_colour(void);
 /* the graph grid (Casio's cyan lines and dots): in a theme, a quiet mix of
    the palette's cyan and page, so a Cyan graph still stands out from it */

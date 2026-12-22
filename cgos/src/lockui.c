@@ -10,6 +10,8 @@
 #include "website.h"
 #include "exam.h"
 #include "vars.h"
+#include "owner.h"
+#include "oshook.h"
 #include "lock_assets.h"
 
 #include <stdio.h>
@@ -22,6 +24,7 @@ extern bopti_image_t img_sys_status;
 
 char sys_alpha_char(int k);         /* sysapp.c: the letter and the digit of a key */
 char sys_digit_char(int k);
+bool sys_start_no(void (*behind)(void));    /* sysapp.c: CG100+ cannot start by itself here (it said why) */
 void sys_names_reload(void);        /* sysapp.c: System's own User Name page reads them again */
 void sys_names_draw(char const name[2][LOCK_NAME + 1], int cur, bool open, int abc);
 
@@ -362,6 +365,8 @@ static void not_saved(void) { popup_message("It could not be saved.", "Nothing w
 static int new_password(char const *t, uint8_t const *key)
 {
     char pw[LOCK_PW + 1], code[13];
+    /* a calculator that starts in Casio's HOME would never ask for it */
+    if(!key && sys_start_no(behind)) return 0;
     int kind = choose(t, pw);
     if(kind < 0) return kind;
     bool ok = key ? lock_set_password(key, pw, kind) : lock_create(pw, kind, (char const (*)[LOCK_NAME + 1])name, code);
@@ -397,6 +402,7 @@ static lock_start_t lock_screen(bool start)
     if(showing) return LOCK_IN;     /* turned off and on at the lock screen: it is still there */
     bool own = os_mod_own;
     typeof(L) was = L;
+    clip_offer_drop();              /* (SHIFT 0 would list what the app had, over this screen) */
     showing = os_mod_own = true;
     cg_kill_chord(false);
     if(lock_wait_ms()) wait_start();        /* RESTART or OFF does not shorten it */
@@ -447,6 +453,7 @@ static lock_start_t lock_screen(bool start)
     L = was;
     os_mod_own = own;
     showing = false;
+    os_home_clear();                /* (a HOME pressed here is not the app's) */
     cg_kill_chord(true);
     key_wait_release();
     return r;
@@ -509,24 +516,18 @@ bool lock_ask(uint8_t key[LOCK_KEY])
 
 static void names_read(void)
 {
-    char b[2 * (LOCK_NAME + 1)];
     memset(name, 0, sizeof name);
-    if(!lock_exists() && file_read("CG100P.USR", b, sizeof b) != (int)sizeof b) return;
-    for(int i = 0; i < 2; i++) strncpy(name[i], lock_exists() ? lock_name(i) : b + i * (LOCK_NAME + 1), LOCK_NAME);
+    if(!lock_exists()) owner_read(name[0], name[1]);
+    else for(int i = 0; i < 2; i++) strncpy(name[i], lock_name(i), LOCK_NAME);
 }
-/* the names where they belong: sealed in the lock, or User Name's own file */
+/* the names where they belong: the OS's own record (owner.c), and sealed in the lock too when there is one */
 static bool names_write(uint8_t const *key)
 {
-    bool ok;
-    if(lock_exists()) ok = !memcmp(name[0], lock_name(0), LOCK_NAME + 1) && !memcmp(name[1], lock_name(1), LOCK_NAME + 1)
-        ? true : key && lock_set_names(key, (char const (*)[LOCK_NAME + 1])name);
-    else {
-        bool usb = cg_remote_connected();
-        if(usb) cg_remote_stop();
-        file_write("CG100P.USR", name, sizeof name);
-        if(usb) cg_remote_start();
-        ok = true;
-    }
+    bool ok = true;
+    if(lock_exists() && (strcmp(name[0], lock_name(0)) || strcmp(name[1], lock_name(1))))
+        ok = key && lock_set_names(key, (char const (*)[LOCK_NAME + 1])name);
+    if(ok) ok = owner_write(name[0], name[1]);
+    oshook_sync();                  /* (the power-off picture has the name) */
     sys_names_reload();
     return ok;
 }

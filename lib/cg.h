@@ -103,9 +103,10 @@ void cg_mark(int id);
 /* USB1: the cable (VBUS), from the remote link's looks (only while cg_remote_start() is on).
    cg_usb_cable: one is in now (read from the port). cg_usb_plugged: true once for a cable put in since
    the last call (not one already in at the first look). cg_usb_probe_ms: look this often
-   with no cable (default 10 s; 0: default). cg_usb_next: ms to the next look (-1: none).
+   with no cable (default 1 s; 0: default). cg_usb_next: ms to the next look (-1: none).
    cg_usb_look_now: the next idle looks at once. */
 int cg_usb_cable(void);         /* 1, 0, or -1: not known on this OS (usbflash.h) */
+bool cg_usb_in(void);           /* ... the port read on any OS */
 bool cg_usb_plugged(void);
 void cg_usb_probe_ms(int ms);
 int cg_usb_next(void);
