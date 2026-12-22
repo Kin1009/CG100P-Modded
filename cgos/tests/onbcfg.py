@@ -24,7 +24,7 @@ def seen_cfg():
         s = (s * 31 + x) & 0xffffffff
     data = head + struct.pack('>I', s)
     enum = re.sub(r'/\*.*?\*/', '', open(os.path.join(HERE, '..', 'src', 'settings.h')).read(), flags=re.S)
-    si = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT')])
+    si = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT\n')])
     assert count == len(si) and data[12 + si.index('SI_WELCOME')] >= 1, 'onbcfg: the flag is not set'
     if not os.path.exists(path) or open(path, 'rb').read() != data:
         open(path, 'wb').write(data)
