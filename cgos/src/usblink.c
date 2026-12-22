@@ -35,8 +35,9 @@ int usb_idle_next(void)
 {
     int n = cg_usb_next();
     /* LINKLIVE: a look that is due needs a sleep to happen in (lib's cg_idle looks): with 0 here
-       the key wait came back without one, and the state stood still (tests/linktest.py) */
-    return in_link && n == 0 ? 1 : n;
+       the key wait came back without one, over and over: Link's state stood still, and on any other
+       screen the CPU never slept and a cable put in was not seen (tests/linktest.py) */
+    return n == 0 ? 1 : n;
 }
 
 /* the OS's box over this screen; the screen comes back after it */
@@ -72,9 +73,11 @@ void usb_idle_step(void)
 static int lsel;
 enum { ROW_FLASH, ROW_UPDATE, ROW_BOX, NROWS };
 static char const *const row_name[NROWS] = { "USB Flash", "OS Update", "Select Connection Mode" };
+/* (started with 7+3+AC, main.c: USB is left alone, and the OS's modes with it) */
+static bool cable_in(void) { return lock_link && cg_usb_in(); }
 static int link_state(void)
 {
-    if(!cg_usb_in()) return 0;
+    if(!cable_in()) return 0;
     return cg_remote_connected() ? 2 : 1;   /* 2: a computer answered */
 }
 
@@ -123,7 +126,7 @@ void link_run(void)
         else if(k == K_DOWN) lsel = (lsel + 1) % NROWS;
         else if(k == K_1 || k == K_2 || k == K_3) lsel = k == K_1 ? ROW_FLASH : k == K_2 ? ROW_UPDATE : ROW_BOX;
         if(k == K_OK || k == K_EXE || k == K_1 || k == K_2 || k == K_3) {
-            if(!cg_usb_in()) {
+            if(!cable_in()) {
                 popup_message("No USB cable", "Connect a cable to a computer", link_draw);
                 continue;
             }

@@ -18,8 +18,10 @@ def cut(s, a, b):
     return s[i:s.index(b, i)]
 
 remote = src('lib/remote.c')
-rem = cut(remote, 'static bool g_open;', '/* The OS\'s USBConnectPopup')
-rem = rem.replace('*(volatile uint8_t const *)0xA4050162u', 't_port')
+# (the bytes themselves, between link_open and the cable's part, are v110linktest.py's)
+usb1 = '//--- USB1: the cable'
+stop = remote.index('}\n', remote.index('void cg_remote_stop(void)')) + 2
+rem = remote[remote.index('static bool g_open;'):stop] + cut(remote, usb1, '/* The OS\'s USBConnectPopup')
 i = rem.index('static bool link_open(void)\n{'); j = rem.index('\n}\n', i) + 3
 rem = rem[:i] + 'static bool link_open(void) { if(!g_open) { t_opens++; g_open = true; g_since = cg_ms(); t_host_at = cg_ms() + 400; } return true; }\n' + rem[j:]
 kw = src('cgos/src/keywait.c')
@@ -34,6 +36,7 @@ C = r'''
 #include <stdint.h>
 #include "cg.h"
 #include "idle.h"
+#include "linkplan.h"
 uint16_t keys_host_sc[6];
 static uint32_t t_now, t_spin, t_scans, t_host_at;
 static uint8_t t_port;
@@ -83,9 +86,15 @@ void cg_idle_for(int ms)
 }
 void cg_idle(void) { cg_idle_for(16); }
 #define usb_close() ((void)0)
+bool cg_files_sandbox;
+void cg_mark(int id) { (void)id; }
+void usb_pipe_init_transfers(void) {}
+int cg_usb_cable(void) { return t_port ? 1 : 0; }
+bool cg_remote_connected(void);
 #define file_read(a, b, c) 0
 ''' + rem + r'''
 bool usb_is_open(void) { static bool seen; if(!g_open) seen = false; else if(t_port && t_host && (int)(t_now - t_host_at) >= 0) seen = true; return seen; }
+bool cg_remote_connected(void) { return g_open && usb_is_open(); }
 /* what keywait.c and usblink.c use of the rest */
 #define M2_HOST_NO
 #define os_extras true
@@ -102,6 +111,9 @@ static void batt_step(void) {} static void batlog_step(void) {}
 static void pause_save(void) { t_saves++; printf("%u save\n", t_now); }
 static void power_off(bool a) { (void)a; t_offs++; printf("%u OFF\n", t_now); key_at = t_now; dimmed = false; }
 static void os_hw_dim(bool d) { if(d) t_dims++; else t_undims++; printf("%u %s\n", t_now, d ? "DIM" : "UNDIM"); }
+enum { K_SWALLOWED = -3 };
+static int handed = -1; static int os_key_handed(void) { int k = handed; handed = -1; return k; }
+static int os_home_forced(void) { return -1; }
 static bool m2_blink_live(void) { return false; } static void m2_blink_key(void) {} static void m2_blink_set(bool b) { (void)b; }
 static struct { bool off; } m2_blink;
 static void os_wait_begin(void) {}
@@ -120,7 +132,7 @@ typedef int osfont_t; enum { OSF_MATH, OSF_MENU, OSF_SMALL };
 #define OS_BLACK 0
 #define at_right(x) (x)
 #define list_end(x) 383
-static bool lock_showing(void) { return t_locked; }
+static bool lock_link; static bool lock_showing(void) { return t_locked; }
 static void os_clear(void) {} static void os_status(bopti_image_t const *i) { (void)i; }
 static int t_shown = -1;
 static int os_text(int x, int y, osfont_t f, uint16_t c, char const *s) { (void)x; (void)y; (void)f; (void)c; if(!strncmp(s, "USB: ", 5)) t_shown = s[5] == 'N' ? 0 : s[7] == 'b' ? 1 : 2; return 0; }
@@ -142,7 +154,8 @@ int main(int argc, char **argv)
     t_kw.kw = atoi(argv[3]);    /* the key wake: 1 works, 0 not seen yet, -1 off */
     t_now = 1000; events();
     usb_start();
-    if(!strchr(argv[1], 'n')) cg_remote_start();    /* n: main.c's lock_link off: no USB at all */
+    lock_link = !strchr(argv[1], 'n');
+    if(lock_link) cg_remote_start();    /* n: main.c's lock_link off: no USB at all */
     if(strchr(argv[1], 'h')) while(1) { int k = os_key_wait(); printf("%u got %d\n", t_now, k); }   /* another screen */
     link_run();
     printf("%u left\n", t_now);
@@ -191,7 +204,7 @@ ev, end = run('3000:%s,700000:E' % k('K_DOWN'))
 check('the save 5 s after a key, once; the dim 30 s after it', end['saves'] == 1 and abs([t for t, w in ev if w == 'save'][0] - 8000) < 600 and abs([t for t, w in ev if w == 'DIM'][0] - 33000) < 600, ev[:6])
 ev, end = run('5000:c,90000:0,95000:E')
 check('a charger pulled out after 85 s (the link let go at 30 s)', [x for _, x in draws(ev)] == [0, 1, 0] and draws(ev)[-1][0] < 90400, draws(ev))
-check('... and the USB is not opened over and over for it', end['opens'] == 1, end)
+check('... and the USB is not opened over and over for it (30 s, then again after 20)', end['opens'] <= 2, end)
 ev, end = run('5000:c,90000:0,95000:h,99000:E')
 check('... then a computer', draws(ev)[-1][1] == 2 and draws(ev)[-1][0] < 96000, draws(ev))
 ev, end = run('0:h,60000:0,62000:E')
@@ -207,5 +220,6 @@ check('USB kept off (started with 7+3+AC): never opened, no way in', end['opens'
 ev, end = run('5000:h,30000:E', 'l')
 check('no OS box over Link', not any(w == 'box' for _, w in ev), ev)
 ev, end = run('4500:%s,8000:h,12000:E' % k('K_DOWN'), 'h')
-print('note: another screen, a cable at 7 s after the start: box %s, key scans in 11 s: %d' % ('opens' if any(w == 'box' for _, w in ev) else 'DOES NOT open', end['scans']))
+check('another screen: a cable put in opens the OS box within 3.5 s', any(w == 'box' and t < 11500 for t, w in ev), ev)
+check('... and the wait there sleeps', end['scans'] < 12000, end)
 print('linktest: passed %d of %d' % (passed, total))
