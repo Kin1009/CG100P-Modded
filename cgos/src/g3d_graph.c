@@ -622,7 +622,7 @@ static void need_two(char const *what)
         os_text(OS_X + 43, OS_Y + 94, OSF_MENU, OS_BLACK, "two or more objects.");
         popup_row(138, true, false, false);
         popup_badge(40, 136, 0, true);
-        os_text(OS_X + 67, OS_Y + 138, OSF_MENU, OS_WHITE, "OK");
+        os_text(OS_X + 67 + popup_num_dx(), OS_Y + 138, OSF_MENU, OS_WHITE, "OK");
         dupdate();
         int k = key_wait();
         home_key(k);

@@ -565,6 +565,8 @@ static void fn_load(void)
     gt_nfn = n;
 }
 
+void gt_fn_reload(void) { fn_load(); }
+
 static void fn_save(void)
 {
     for(int i = 0; i < gt_nfn; i++) {
@@ -1197,8 +1199,9 @@ os_next_t gt_run(void)
     fnmem_rows = gt_rows;                   /* GT4 */
     gt_table_reload();
     if(fsel > frows() + !gt_dyna) fsel = 0;
+    if(!os_extras && !gt_dyna && os_last_app != os_cur_app) fsel = fpart = ftop = gt_tab = 0;       /* V110KEYS (measured): its first row again after another app */
     fresh = 0;
-    if(!gt_dyna) { gt_dyna_tab = 0; vars_app_hook(gt_fn_pack); }
+    if(!gt_dyna) { gt_dyna_tab = 0; vars_app_hook(gt_fn_pack); gt_setup_load(); }
     if(draft.e && draft.dyna == gt_dyna) {
         int i = draft.row;
         bool there = i < gt_nfn ? gt_fn[i].type == draft.type && (!draft.part || gt_fn[i].e2) : i == gt_nfn && i < NFUNC && new_type == draft.type && !draft.part;

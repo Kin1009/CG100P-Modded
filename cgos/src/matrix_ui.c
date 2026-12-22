@@ -306,7 +306,7 @@ static void form_draw(void)
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
         char t[24];
         vars_value_text(f->v[i].d, t, sizeof t);
-        os_text(OS_X + 67, OS_Y + y, OSF_MENU, fg, f->labels[i]);
+        os_text(OS_X + 67 + popup_num_dx(), OS_Y + y, OSF_MENU, fg, f->labels[i]);
         int vw = os_text_width(OSF_MENU, t);
         os_text(OS_X + 336 - vw, OS_Y + y, OSF_MENU, fg, t);
         if(f->underline) drect(OS_X + 337 - vw, OS_Y + y + 18, OS_X + 334, OS_Y + y + 18, fg);

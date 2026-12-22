@@ -2824,7 +2824,7 @@ static void input_descriptions(void)
         }
         popup_row(160, true, false, false);
         popup_badge(40, 158, 0, true);
-        eq_put(at_mid_x(67), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
+        eq_put(at_mid_x(67 + popup_num_dx()), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
         dupdate();
         int k = key_wait();
         if(k == K_UP && top > 0) top--;

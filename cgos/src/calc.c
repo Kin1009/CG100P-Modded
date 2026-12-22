@@ -845,12 +845,14 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
            at x 360 or right of it, the blue ▶'s left (measured: 20 digits scroll 24 px, 25 digits typed scroll 96 px and leave the
            cursor at x 354; the scrape's long-scroll frames fit x 360-365) */
         /* V110KEYS (measured): the character after the cursor stays in sight too; DEL starts over from the line's start */
-        int nx = cur.pos < cur.e->n && cur.e == e ? 18 : 0;
+        int nx = cur.pos < cur.e->n && cur.e == e ? part_w(e, cur.pos, cur.pos + 1) : cur.e != e && !cur.e->n ? (cur.e->small ? 8 : 18) :
+                 cur.e->parent == e && (e->it[cur.e->parent_item].kind == IT_SQRT || e->it[cur.e->parent_item].kind == IT_NROOT) ? 6 : 0;
+        if(nx > 18 && cur.e == e && e->it[cur.pos].kind != IT_CHAR) nx = 18;
         if(line_del) { cx += hscroll; hscroll = 0; }
         while(cx + nx >= at_right(360)) { hscroll += 24; cx -= 24; }
         /* moving left, the line scrolls right 24 px at a time whenever the
            cursor would be left of x 318 (measured: it stays at x 318-336) */
-        while(cx < at_right(318) && hscroll > 0) { hscroll -= 24; cx += 24; }
+        while(cx < at_right(318) && cx + nx + 24 < at_right(360) && hscroll > 0) { hscroll -= 24; cx += 24; }
         if(hscroll < 0) hscroll = 0;
         m2_clip(23, BOTTOM);
     }
@@ -1454,7 +1456,7 @@ static bool calc_ask(char const *title)
             popup_row(y, s, false, false);
             if(!k && !s) rule_above(0, y, false);
             popup_badge(40, y - 2, k, s);
-            os_text(OS_X + 67, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, k ? "Cancel" : "OK");
+            os_text(OS_X + 67 + popup_num_dx(), OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, k ? "Cancel" : "OK");
         }
         dupdate();
         int k = key_wait();

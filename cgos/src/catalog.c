@@ -646,7 +646,7 @@ static void build(list_t *l, level_t const *v)
 #define POP_ROWS 5
 #define ITEM0 72
 #define PITCH 25
-#define TEXT_X 67
+#define TEXT_X (67 + popup_num_dx())
 #define TITLE_MAX 275               /* wider: "\u00b7\u00b7\u00b7 > ..." */
 #define DOTS "\xe5\x94"             /* the OS's "\u00b7\u00b7\u00b7" */
 
@@ -697,6 +697,7 @@ static void badge(int y, int k, bool sel)
     /* the disc: its left edge on each row */
     static uint8_t const edge[22] = { 12, 12, 10, 8, 6, 5, 5, 4, 4, 3, 3, 3, 3, 4, 4, 5, 5, 6, 8, 10, 12, 12 };
     if(k < 15) { popup_badge(40, y, k, sel); return; }
+    if(popup_num_dx()) return;
     for(int r = 0; r < 22; r++)
         for(int i = 0; i < 24; i++) {
             bool on = i >= edge[r] && i <= 23 - edge[r];

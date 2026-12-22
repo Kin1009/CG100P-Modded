@@ -337,6 +337,7 @@ extern bool popup_art_rule;     /* V110FILES: popup_art only draws a rule (Large
 void popup_frame(int y, int h);
 void popup_row(int y, bool sel, bool dotted, bool checked);
 void popup_badge(int x, int y, int k, bool sel);
+int popup_num_dx(void);         /* V110KEYS (measured): 0; -24 with Show Option Numbers off: the text after a badge moves left */
 /* "Enter Value": popup_input with the title at the top of a taller panel */
 bool popup_value(char const *title, struct expr *e, void (*behind)(void), int first);
 /* A question ("Delete All?" OK / Cancel) in the smaller dialog */

@@ -24,6 +24,11 @@ void (*gt_extra_draw)(void);  /* V110CONIC: drawn over the curves (Conic Graphs'
 void (*gt_tabs_draw)(void);   /* V110CONIC: the tab bar in place of Graph&Table's */
 void (*gt_under_draw)(void);    /* V110DYNA: under the grid */
 void (*gt_split_right)(void);   /* V110KEYS: Recursion's table in the half window */
+void (*gt_data_under)(void);   /* V110KEYS: ... and what goes under the grid */
+void (*gt_data_draw)(void);    /* V110KEYS: Statistics' graphs, drawn as the curves are (in the kept picture) */
+uint32_t gt_data_key;          /* ... their part of its number: another one when they change */
+bool gt_plain_axes;            /* ... no grid, x ticks, numbers or letters (a bar graph) */
+bool gt_no_y;                  /* ... no "y" at the y axis (measured: a graph of one variable) */
 void (*gt_status_draw)(void);  /* V110CONIC: the status bar in place of Graph&Table's */
 #define NMARK 16
 double gt_mark_x[NMARK], gt_mark_y[NMARK];
@@ -1177,6 +1182,7 @@ static uint32_t content_key_tabs(bool any_tabs)
             h = key_add(h, a, strlen(a) + 1);
         }
     }
+    if(gt_data_draw) h = key_add(key_add(h, &gt_data_key, sizeof gt_data_key), &gt_no_y, sizeof gt_no_y) + gt_plain_axes;
     if(paste_e) {                       /* KEYS1 */
         m2_to_ascii(paste_e, a, sizeof a);
         h = key_add(h, "P", 1);
@@ -1293,6 +1299,7 @@ static void draw_graph(void)
     else os_status(&img_status_list);
     if(gt_under_draw) gt_under_draw();
     if(gt_shade_fn >= 0 && gt_shade_fn < gt_nfn && gt_shade_fn2 < gt_nfn) shade_area();
+    if(gt_data_under) gt_data_under();
     double kx = (GX1 - GX0) / (gt_xmax - gt_xmin), ky = (GY1 - GY0) / (gt_ymax - gt_ymin);
     /* the values at the plot's edges (the window's own, or Full Screen's) */
     bool fs = os_full_screen;
@@ -1304,7 +1311,7 @@ static void draw_graph(void)
        after Zoom In and Zoom Box, not on the Standard or Auto windows) */
     double k0;
     int nt;
-    if(gt_set.grid != GT_GRID_OFF && gt_xscl > 0 && gt_yscl > 0 && gt_xscl * kx * GW / gt_gw >= 16 && gt_yscl * ky >= 14.4) {   /* (GT4: the half window keeps the whole one's grid: measured) */
+    if(gt_set.grid != GT_GRID_OFF && !gt_plain_axes && gt_xscl > 0 && gt_yscl > 0 && gt_xscl * kx * GW / gt_gw >= 16 && gt_yscl * ky >= 14.4) {   /* (GT4: the half window keeps the whole one's grid: measured) */
         bool dots = gt_set.grid == GT_GRID_DOTS;      /* On: a 3 px dot at each crossing */
         nt = ticks_in(vx0, vx1, gt_xscl, &k0);
         double l0;
@@ -1319,19 +1326,24 @@ static void draw_graph(void)
     }
     /* axes and ticks */
     int ax = gt_sy(0), ay = gt_sx(0);
-    bool axes = gt_set.axes != GT_AXES_OFF, numbers = gt_set.axes == GT_AXES_SCALE;
+    bool axes = gt_set.axes != GT_AXES_OFF, numbers = gt_set.axes == GT_AXES_SCALE && !gt_plain_axes;
     bool xon = axes && ax >= PY0 && ax <= PY1, yon = axes && ay >= PX0 && ay <= PX1;
-    if(xon) for(int x = PX0; x <= PX1; x++) plot(x, ax, OS_BLACK);
+    if(xon) for(int x = gt_plain_axes && yon ? ay : PX0; x <= PX1; x++) plot(x, ax, OS_BLACK);     /* (measured: a bar graph's starts at the y axis) */
     if(yon) for(int y = PY0; y <= PY1; y++) plot(ay, y, OS_BLACK);
-    if(axes && gt_xscl > 0 && gt_xscl * kx >= 1.5 && (xon || vy0 > 0)) {
+    /* (V110KEYS, measured: ticks less than a dot apart are a solid band) */
+    bool solid_x = gt_xscl * kx < 1, solid_y = gt_yscl * ky < 1;
+    bool above = vy1 < 0 && !fs;        /* V110KEYS (measured): the axis above the window: its ticks along the top, no letters */
+    if(axes && !gt_plain_axes && gt_xscl > 0 && (xon || vy0 > 0 || above)) {
         /* (with the axis below the screen the ticks sit on the bottom edge) */
-        int base = xon ? ax - 1 : PY1;
-        nt = ticks_in(vx0, vx1, gt_xscl, &k0);
+        int base = xon ? ax - 1 : above ? PY0 + 2 : PY1;
+        for(int x = PX0; solid_x && x <= PX1; x++) for(int d = 0; d < 3; d++) plot(x, base - d, OS_BLACK);
+        nt = solid_x ? 0 : ticks_in(vx0, vx1, gt_xscl, &k0);
         for(int i = 0; i < nt; i++)
             for(int d = 0; d < 3; d++) plot(gt_sx((k0 + i) * gt_xscl), base - d, OS_BLACK);
     }
-    if(gt_yscl > 0 && (yon || (gt_bare_axes && vx0 > 0)) && gt_yscl * ky >= 1.5) {
-        nt = ticks_in(vy0, vy1, gt_yscl, &k0);
+    if(gt_yscl > 0 && (yon || vx0 > 0)) {
+        for(int y = PY0; solid_y && y <= PY1; y++) for(int d = 1; d <= 3; d++) plot((yon ? ay : PX0 - 1) + d, y, OS_BLACK);
+        nt = solid_y ? 0 : ticks_in(vy0, vy1, gt_yscl, &k0);
         for(int i = 0; i < nt; i++)
             for(int d = 1; d <= 3; d++) plot((yon ? ay : PX0 - 1) + d, gt_sy((k0 + i) * gt_yscl), OS_BLACK);
     }
@@ -1344,13 +1356,19 @@ static void draw_graph(void)
                                     0x6700,0x7e00,0x3c00};
     char t[24];
     /* (measured: none where they would run off the bottom of the plot) */
-    if(numbers && gt_xscl > 0 && xon && (fs || ax + 11 <= PY1)) {
-        bool dense = gt_xscl * kx < 24;
-        if(!dense) {
-            /* GT5 (measured): wide numbers close together count as close too:
-               the Trig window's -450 (28 px) 31.5 px apart has only its end
-               ones, -10 (20 px) 30 px apart has them all */
-            double a = ceil((vx0 + 1 / kx) / gt_xscl - 1e-6), b = floor((vx1 - 1 / kx) / gt_xscl + 1e-6);
+    if(numbers && gt_xscl > 0 && xon && solid_x && (fs || ax + 11 <= PY1)) {      /* V110KEYS (measured): the window's ends */
+        for(int e = 0; e < 2; e++) {
+            axis_text(e ? vx1 : vx0, t, sizeof t);
+            if(!e && yon && PX0 + 3 + os_text_width(OSF_SMALL, t) > ay - 12) continue;     /* (measured: not into the O) */
+            graph_label(e ? PX1 - 2 - os_text_width(OSF_SMALL, t) : PX0 + 3, ax + 3, t);
+        }
+    }
+    else if(numbers && gt_xscl > 0 && xon && (fs || ax + 11 <= PY1)) {
+        bool dense;
+        {
+            /* V110KEYS (measured, 40 windows): the numbers are close when the ticks are less than the widest one and
+               5 px apart, the outermost two ticks not counted: -9 (14 px) needs 19 px, 19 (16) 21, -20 (22) 27 */
+            double a = ceil(vx0 / gt_xscl - 1e-6) + 1, b = floor(vx1 / gt_xscl + 1e-6) - 1;
             int widest = 0;
             for(double k = a; k <= b && k - a < 200; k++) {
                 if(fabs(k) < 0.5) continue;
@@ -1358,7 +1376,7 @@ static void draw_graph(void)
                 int w = os_text_width(OSF_SMALL, t);
                 if(w > widest) widest = w;
             }
-            if(gt_xscl * kx < widest + 7) dense = true;
+            dense = gt_xscl * kx < widest + 5;
         }
         double k0 = ceil((vx0 + 1 / kx) / gt_xscl - 1e-6), k1 = floor((vx1 - 1 / kx) / gt_xscl + 1e-6);
         bool half = split_draw || gt_split_live;
@@ -1392,7 +1410,7 @@ static void draw_graph(void)
             int at = gt_sx(k * gt_xscl) - w / 2, lx = fit_x(at, w);
             if(gt_bare_axes && lx < 0) continue;
             /* (measured: a number the plot's left edge would cut is left out) */
-            if(!fs && (at < GX0 || at + w > FR_W)) continue;    /* (V110CONIC, measured: or the right edge) */
+            if(!fs && (at < GX0 || at + w > GX1 + 1)) continue;    /* (V110CONIC, measured: or the right edge) */
             if(half && at + w > GX1) continue;
             if(fs && lx != at && lx < last + 2) continue;
             if(fs && ly < ax && lx + w >= at_right(373) - 1) continue;
@@ -1400,7 +1418,14 @@ static void draw_graph(void)
             last = lx + w;
         }
     }
-    if(numbers && gt_yscl > 0 && yon) {
+    if(numbers && gt_yscl > 0 && yon && solid_y) {
+        for(int e = 0; e < 2; e++) {
+            axis_text(e ? vy1 : vy0, t, sizeof t);
+            int lx = ay - 1 - os_text_width(OSF_SMALL, t);
+            if(lx > PX0) graph_label(lx, e ? PY0 + 4 : PY1 - 11, t);
+        }
+    }
+    else if(numbers && gt_yscl > 0 && yon) {
         bool dense = gt_yscl * ky < 12;
         /* (GT5, measured: Initialize's 3 at 2.7 px under the top is left out,
            the Trig window's 1.5 at 5.25 px is there) */
@@ -1440,7 +1465,7 @@ static void draw_graph(void)
             /* (measured: none where the axis leaves no room left of it) */
             /* (speed: a number wholly under the tab bar is drawn all the same,
                the bar goes over it; so one kept picture serves both) */
-            if(fs || (lx >= GX0 && py >= 23 && py < OS_H)) {
+            if(fs || (lx > GX0 && py >= 23 && py < OS_H)) {
                 graph_label(lx, py, t);
                 lasty = py;
             }
@@ -1448,7 +1473,7 @@ static void draw_graph(void)
     }
     /* the letters stay on the screen when their axis is off it; at the
        edges they keep the OS's distance from the frame's */
-    if(gt_set.label && !gt_bare_axes) {
+    if(gt_set.label && !gt_bare_axes && !gt_plain_axes && !above) {
         int lx = ax;
         clamp(&lx, 40, at_bottom(214));
         if(vy0 > 0) lx = at_bottom(gt_no_tabs ? 214 : 192);
@@ -1457,18 +1482,19 @@ static void draw_graph(void)
         for(int r = 0; r < 9; r++)
             for(int b = 0; b < 16; b++)
                 if((xl[r] >> (15 - b)) & 1) plot(at_right(373) - (GW - gt_gw) + b + !pass, lx - 13 + r + !pass, pass ? OS_BLACK : OS_WHITE);
-        int ly = ay;
-        clamp(&ly, 3, at_right(367));
-        for(int pass = 0; pass < 2; pass++)
+        int ly = ay < PX0 && !fs ? PX0 - 1 : ay;     /* (V110KEYS, measured: one more to the left once the axis is off the left edge) */
+        clamp(&ly, fs ? 3 : 0, at_right(367));
+        for(int pass = gt_no_y ? 2 : 0; pass < 2; pass++)
         for(int r = 0; r < 12; r++)
             for(int b = 0; b < 16; b++)
                 if((yl[r] >> (15 - b)) & 1) plot(ly + 4 + b + !pass, 27 + r + !pass, pass ? OS_BLACK : OS_WHITE);
     }
     /* the origin: the menu font's O below left of it (measured, Standard
        window); Full Screen: above the axis where there is no room below */
-    if(gt_set.label && xon && yon) {
+    if(gt_set.label && xon && yon && !gt_plain_axes) {
         int ox = fit_x(ay - 14, 14);
         gt_readout(ox, fs && ax + 22 > FR_H ? ax - 18 : ax + 4, OS_BLACK, "O");
+        if(!fs && ox < GX0) drect(FR_X, FR_Y + ax + 1, FR_X + GX0 - 1, FR_Y + ax + 22, OS_WHITE);     /* (V110KEYS: or its left) */
         if(!fs && ax + 4 + 15 > PY1)        /* (V1APPS3, measured: cut at the window's bottom) */
             drect(FR_X + (ox > 0 ? ox : 0), FR_Y + PY1 + 1, FR_X + ox + 16, FR_Y + (PY1 + 16 < FR_H - 1 ? PY1 + 16 : FR_H - 1), OS_WHITE);
     }
@@ -1501,6 +1527,7 @@ static void draw_graph(void)
         }
         gt_member = keep_m;
     }
+    if(gt_data_draw) gt_data_draw();         /* V110KEYS */
     if(paste_e && gt_nfn < NFUNC && !gt_points_mode && !split_draw && !gt_split_live) {      /* KEYS1: the pasted graph */
         int i = gt_nfn++;
         gt_fn[i] = (func_t){ .e = paste_e, .e2 = NULL, .on = true, .type = GT_Y, .rel = 0, .colour = GT_CYCLE[0] };
@@ -1848,7 +1875,7 @@ static void trace_screen(void)
         int cx = gt_sx(tr.x), cy = gt_sy(y);
         if(!tr_behind) draw_pointer(cx, cy);
         if(!gt_split_live && !tr_behind) plot(cx, cy, 0xffff);           /* V1GRAPH: Trace's pointer is open in the middle (measured: x^2 at x=1; G-Solve's is not; V1APPS3: the half window's is not) */
-        if(tr.coords && gt_set.coord && !gt_split_live) {
+        if(tr.coords && gt_set.coord && !gt_split_live && cy >= PY0 && cy <= PY1) {     /* (V110KEYS, measured: none for a point outside) */
             coord_text(tr.x, y, t, sizeof t);
             graph_label(beside(cx, 9, os_text_width(OSF_SMALL, t)), cy + 2, t);
         }
@@ -2157,6 +2184,7 @@ void gt_value_text(double v, char *out, int size)
 /* Edit a value in the entry dialog over the form: OK on the row shows the
    old value with the cursor before it; a typed key (popup_typed) starts
    afresh. True if *v was given a new number. */
+char const *gt_form_why;                    /* CG100+'s Error Reasons line for it, or NULL */
 char const *(*gt_form_check)(double *v);    /* V110G3D: a value that can't be: its message, then back to what was typed; may round it */
 bool gt_form_edit(char const *label, double *v)
 {
@@ -2189,7 +2217,8 @@ bool gt_form_edit(char const *label, double *v)
         bool good = !bad && ev_value(ascii, &val);
         char const *no = good ? gt_form_check ? gt_form_check(&val) : NULL : bad ? "Syntax ERROR" : ev_message(ev_value_err);
         if(!no) { *v = val; break; }
-        popup_message(no, NULL, gt_behind_form);
+        popup_message(no, os_extras && set_reasons ? gt_form_why : NULL, gt_behind_form);
+        gt_form_why = NULL;
         first = gt_form_check ? -2 : -3;    /* back to what was typed, the cursor where it was (3D Graph, measured: before it) */
     }
     m2_free(e);
@@ -2245,7 +2274,9 @@ static bool preset_menu(void (*under)(void))
     static popitem_t const base[2] = { { "Y Base", NULL, 0 }, { "X Base", NULL, 0 } };
     int p = 0, b = 0;
     while(1) {
+        popup_bar_short = gt_data_draw != NULL;     /* V110KEYS (measured): Statistics' lit row is the shorter one */
         p = popup_list("View Window > Pre-set Windows", pre, 4, p, under);
+        popup_bar_short = false;
         if(p < 0) return false;
         if(p < 3) break;
         popup_art = title_dots;
@@ -2356,8 +2387,9 @@ static bool pick_center(char const *what, double *px, double *py)
         if(box_on) {
             int x0 = box_col < col ? box_col : col, x1 = box_col < col ? col : box_col;
             int y0 = box_row < row ? box_row : row, y1 = box_row < row ? row : box_row;
-            for(int x = x0 - 1; x <= x1 + 1; x++) for(int d = -1; d <= 0; d++) { plot(x, y0 + d, 0xf81f); plot(x, y1 - d, 0xf81f); }
-            for(int y = y0 - 1; y <= y1 + 1; y++) for(int d = -1; d <= 0; d++) { plot(x0 + d, y, 0xf81f); plot(x1 - d, y, 0xf81f); }
+            int in = gt_data_draw != NULL;      /* V110KEYS (measured): a dot thicker over Statistics' graphs */
+            for(int x = x0 - 1; x <= x1 + 1; x++) for(int d = -1; d <= in; d++) { plot(x, y0 + d, 0xf81f); plot(x, y1 - d, 0xf81f); }
+            for(int y = y0 - 1; y <= y1 + 1; y++) for(int d = -1; d <= in; d++) { plot(x0 + d, y, 0xf81f); plot(x1 - d, y, 0xf81f); }
         }
         draw_pointer(col, row);
         char t[48], a[24];
@@ -4249,7 +4281,7 @@ int gt_range_warning(char const *const *labels, int n, void (*under)(void))
             int y = 116 + 25 * i;
             popup_row(y, i == sel, i < n - 1 && i != sel && i + 1 != sel, false);
             popup_badge(40, y - 2, i, i == sel);
-            os_text(OS_X + 67, OS_Y + y, OSF_MENU, i == sel ? OS_WHITE : OS_BLACK, labels[i]);
+            os_text(OS_X + 67 + popup_num_dx(), OS_Y + y, OSF_MENU, i == sel ? OS_WHITE : OS_BLACK, labels[i]);
         }
         dupdate();
         int k = key_wait();

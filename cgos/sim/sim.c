@@ -1440,7 +1440,8 @@ static int sim_key(void)
             if(ki >= nkeys) dump();
             continue;
         }
-        if(!strcmp(k, "RESTART")) { popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
+        if(!strcmp(k, "RESTART")) { if(&os_last_app && &os_cur_app && os_cur_app >= 0) os_last_app = os_cur_app;   /* (left to HOME, then the same app again) */
+            popup_whole_frame = false; popup_art = NULL; longjmp(restart, 1); }
         char const *colon = strchr(k, ':');
         int nlen = colon ? (int)(colon - k) : (int)strlen(k);
         for(unsigned i = 0; i < sizeof names / sizeof *names; i++)

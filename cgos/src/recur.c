@@ -578,7 +578,9 @@ static char const *domain_check(double *nv)
 {
     double v[2] = { form_v[0], form_v[1] };
     v[form_at] = *nv = round(fabs(*nv));        /* (2.5 is 3, -1 is 1) */
-    return domain_valid(v) && v[0] <= v[1] ? NULL : "Invalid Setting";
+    if(domain_valid(v) && v[0] <= v[1]) return NULL;
+    if(v[0] > v[1]) gt_form_why = "Table End must be > Start";
+    return "Invalid Setting";
 }
 static bool value_form(char const *title, char const *const *names, double *v, int n, bool domain, void (*under)(void))
 {

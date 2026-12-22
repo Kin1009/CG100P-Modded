@@ -244,6 +244,7 @@ static void status(int k)
 {
     assets_unpack_img(&img_sheet_status);
     os_strip_rows(0, &img_sheet_status, 23 * (k == 0 ? 1 : k), 23, OS_W);
+    if(k != 2) settings_status_art(&img_status_list);       /* V110KEYS (measured): Fix3, a+bi ... */
     if(k == 0) status_name(file_name);
     if(k < 2 && ev_angle != ANGLE_RAD)
         dsubimage(FR_X + 77, FR_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg : &img_calc_status_gra,
@@ -1629,7 +1630,7 @@ static int select_type(void)
             bool s = i == sel;
             popup_row(y, s, i + 1 != sel, false);
             popup_badge(58, y - 2, i, s);
-            put(at_mid_x(85), at_mid_y(y), OSF_MENU, s ? OS_WHITE : OS_BLACK, t[i]);
+            put(at_mid_x(85 + popup_num_dx()), at_mid_y(y), OSF_MENU, s ? OS_WHITE : OS_BLACK, t[i]);
         }
         dupdate();
         int k = key_wait();

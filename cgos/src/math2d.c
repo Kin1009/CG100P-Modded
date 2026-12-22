@@ -211,6 +211,14 @@ static int small_cell(uint16_t code, int *dx)       /* its advance, and where it
     return SMALL_ADV;
 }
 
+/* V110KEYS (measured): a bracket scrolled out of view still counts for the colours of the others */
+static void bracket_skip(uint16_t code)
+{
+    if(!blue_brackets) return;
+    if(code == '(') bracket_depth++;
+    if(code == ')' && bracket_depth > 0) bracket_depth--;
+}
+
 /* A character or token; brackets turn blue in the input line */
 static int glyph(int x, int y, uint16_t code, int small)
 {
@@ -232,7 +240,9 @@ static int glyph(int x, int y, uint16_t code, int small)
             math_cell(t, &len);
             uint16_t ch = len == 2 ? (t[0] << 8 | t[1]) : t[0];
             if(small == 2) adv = small_cell(ch, &dx);
-            glyph1(x + dx, y, ch, small);
+            /* V110KEYS (measured): of a name partly out of view the letters in view are drawn */
+            if(!m2_whole_chars || (x >= clipx0 && x + adv - 1 <= clipx1 && x <= m2_last_start)) glyph1(x + dx, y, ch, small);
+            else bracket_skip(ch);
             x += adv;
             t += len;
         }
@@ -1505,8 +1515,9 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
                     break;
                 }
             }
-            if((!m2_whole_chars || (x >= clipx0 && x + w - 1 <= clipx1 && x <= m2_last_start)) && !(ins_here && !is_token(it->code)))
+            if((!m2_whole_chars || is_token(it->code) || (x >= clipx0 && x + w - 1 <= clipx1 && x <= m2_last_start)) && !(ins_here && !is_token(it->code)))
                 glyph(x, L, m2_shown_code(e, i), char_small(e));     /* EZ3 */
+            else bracket_skip(it->code);
             stretch_top = -1000;
             break; }
         case IT_FRAC:

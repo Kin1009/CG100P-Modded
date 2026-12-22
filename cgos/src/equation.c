@@ -28,6 +28,7 @@
 #include "eqapp.h"
 #include "x_eqx.h"
 #include "art.h"          /* OPT1: the shared pictures (art.c) */
+#include "settings.h"
 #include "homesearch.h"   /* V110SEARCH */
 
 #include <math.h>
@@ -61,8 +62,9 @@ static int type;                /* the kind picked */
 static int tsel;                /* Type: the item lit */
 static int nsel, ntop;          /* Unknowns/Degree: item lit, first in view */
 
-static int complex_mode;        /* CPLX_* (Settings; kept in Equation) */
-static bool root_pi = true;     /* Settings: sqrt pi Result */
+/* V110KEYS (measured): the settings every app shares */
+#define complex_mode set_v[SI_COMPLEX]  /* CPLX_* */
+#define root_pi set_v[SI_PIRT]          /* sqrt pi Result */
 
 /* The result */
 static eqpoly_t poly;
@@ -101,11 +103,6 @@ int eq_put(int x, int y, osfont_t f, uint16_t c, char const *s)
     return os_text(FR_X + x, FR_Y + y, f, c, s) - FR_X;
 }
 
-static void image(int x, int y, bopti_image_t const *img)
-{
-    dimage(FR_X + x, FR_Y + y, img);
-}
-
 static void part(int x, int y, bopti_image_t const *img, int left, int top, int w, int h)
 {
     dsubimage(FR_X + x, FR_Y + y, img, left, top, w, h, DIMAGE_NONE);
@@ -114,15 +111,10 @@ static void part(int x, int y, bopti_image_t const *img, int left, int top, int 
 void eq_blank(void)
 {
     os_clear();
-    os_status(complex_mode == CPLX_RECT ? &img_eq_status_abi : &img_calc_status);
+    os_status(&img_calc_status);
     if(ev_angle != ANGLE_RAD)
         part(77, 0, ev_angle == ANGLE_DEG ? &img_calc_status_deg : &img_calc_status_gra,
              77, 0, 25, 23);
-    if(complex_mode == CPLX_POLAR) {
-        /* no capture of this one: "Real" is painted over in the menu font */
-        eq_bar(196, 3, 232, 20, OS_BLACK);
-        eq_put(198, 3, OSF_MENU, OS_WHITE, "r\x7f\x54\xe6\x47");
-    }
     keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP */
 }
 
@@ -968,7 +960,9 @@ static int line_height(int i)
 {
     int w, up, down;
     m2_measure(res_line[i], &w, &up, &down);
-    return up + down + 3 + !i;  /* the last row of it stays white; the first row starts one lower */
+    expr_t const *e = res_line[i];
+    bool zero = e->n == 3 && e->it[2].kind == IT_CHAR && e->it[2].code == '0';      /* V110KEYS (measured): "X=0" is a row taller */
+    return up + down + 3 + ((!i && up + down > 21) || zero);  /* the last row of it stays white; the first row starts one lower (V110KEYS: only where it has a fraction) */
 }
 static void draw_lines(void)
 {
@@ -1069,133 +1063,6 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
     int r = popup_list(title, items, n, sel, behind);
     popup_whole_frame = false;
     return r;
-}
-
-/* The fraction pictures of the Fraction Result and FORMAT Key lists */
-
-/* x, y: popup coordinates (the middle of the panel) */
-static void bits(int x, int y, uint32_t const *r, int h, int w, uint16_t c)
-{
-    for(int j = 0; j < h; j++)
-        for(int i = 0; i < w; i++)
-            if((r[j] >> (31 - i)) & 1)
-                gint_vram[DWIDTH * (OS_Y + y + j) + OS_X + x + i] = c;
-}
-
-static void fraction_rows(int i, int y, bool sel)
-{
-    bits(86, y + 1, i ? mixed_art : frac_art, 16, i ? 27 : 17, sel ? OS_WHITE : OS_BLACK);
-}
-
-static void format_rows(int i, int y, bool sel)
-{
-    if(i) return;
-    uint16_t fg = sel ? OS_WHITE : OS_BLACK;
-    bits(86, y + 1, frac_art, 16, 17, fg);
-    eq_put(at_mid_x(104), at_mid_y(y), OSF_MENU, fg, "\xe6\x4f");
-    eq_put(at_mid_x(115), at_mid_y(y), OSF_MENU, fg, "\x86");
-    eq_put(at_mid_x(130), at_mid_y(y), OSF_MENU, fg, "\xe6\x94");
-    eq_put(at_mid_x(150), at_mid_y(y), OSF_MENU, fg, lang_decimal());
-}
-
-/* A Settings submenu: n choices, a check on cur */
-static int choose(char const *title, char const *const *labels, int n, int cur, void (*behind)(void))
-{
-    popitem_t o[10];
-    for(int i = 0; i < n; i++) {
-        o[i].label = labels[i]; o[i].value = NULL;
-        o[i].flags = POP_CHECK_ANY | (i == cur ? POP_CHECK : 0);
-    }
-    return menu(title, o, n, 0, behind);
-}
-
-/* The Display lists. Number formats are shown but not applied yet (they
-   belong to the shared settings, package P3). */
-static void display_menu(void (*behind)(void))
-{
-    static char const *const fix[10] = { "Fix0: 0.", "Fix1: 0.1", "Fix2: 0.12", "Fix3: 0.123",
-        "Fix4: 0.1234", "Fix5: 0.12345", "Fix6: 0.123456", "Fix7: 0.1234567",
-        "Fix8: 0.12345678", "Fix9: 0.123456789" };
-#define E1 "\xa9" "10\xe5\xca"
-    static char const *const sci[10] = { "Sci1: 1" E1, "Sci2: 1.2" E1, "Sci3: 1.23" E1,
-        "Sci4: 1.234" E1, "Sci5: 1.2345" E1, "Sci6: 1.23456" E1, "Sci7: 1.234567" E1,
-        "Sci8: 1.2345678" E1, "Sci9: 1.23456789" E1, "Sci10: 1.234567890" E1 };
-#undef E1
-    static char const *const norm[2] = { "Norm1: 1.23\xa9" "10\xe5\xcc\xe5\xc3", "Norm2: 0.00123" };
-    int sel = 0;
-    while(1) {
-        popitem_t const o[4] = {
-            { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
-            { "Sci", NULL, POP_CHEVRON | POP_CHECK_ANY },
-            { "Norm", "Norm1", POP_CHEVRON | POP_CHECK_ANY | POP_CHECK },
-            { "Engineer Symbol", NULL, POP_TOGGLE_OFF },
-        };
-        sel = menu("Settings > Display", o, 4, sel, behind);
-        if(sel < 0) return;
-        if(sel == 0) {
-            popitem_t f[10];
-            for(int i = 0; i < 10; i++) { f[i].label = fix[i]; f[i].value = NULL; f[i].flags = POP_CHECK_ANY; }
-            menu("Settings > Display > Fix", f, 10, 0, behind);
-        }
-        if(sel == 1) {
-            popitem_t f[10];
-            for(int i = 0; i < 10; i++) { f[i].label = sci[i]; f[i].value = NULL; f[i].flags = POP_CHECK_ANY; }
-            menu("Settings > Display > Sci", f, 10, 0, behind);
-        }
-        if(sel == 2) choose("Settings > Display > Norm", norm, 2, 0, behind);
-    }
-}
-
-static char const *const complex_names[3] = { "Real", "a+b\x7f\x50", "r\x7f\x54\xe6\x47" };
-
-/* Angle, Complex Mode and sqrt pi Result work; the rest show their lists */
-static void settings_menu(void (*behind)(void))
-{
-    static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
-    int sel = 0;
-    while(1) {
-        int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-        popitem_t const items[8] = {
-            { "Angle", angles[ai], POP_CHEVRON },
-            { "Complex Mode", complex_names[complex_mode], POP_CHEVRON },
-            { "Display", "Norm1", POP_CHEVRON },
-            { "Fraction Result", "\x01", POP_CHEVRON },
-            { "\x86 \xe6\x4f Result", NULL, root_pi ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-            { "\xa9" "10\xe6\xe9 Key", "\xe6\xf4\xe6\xf5\xe6\xe8", POP_CHEVRON },
-            { "Show Option Numbers", NULL, POP_TOGGLE_ON },
-            { "FORMAT Key", "Toggle", POP_CHEVRON },
-        };
-        sel = menu("Settings", items, 8, sel, behind);
-        if(sel < 0) return;
-        if(sel == 0) {
-            static int const code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
-            int c = choose("Settings > Angle", angles, 3, ai, behind);
-            if(c >= 0) ev_angle = code[c];
-        }
-        if(sel == 1) {
-            int c = choose("Settings > Complex Mode", complex_names, 3, complex_mode, behind);
-            if(c >= 0) complex_mode = c;
-        }
-        if(sel == 2) display_menu(behind);
-        if(sel == 3) {
-            static char const *const none[2] = { "", "" };
-            popup_art = fraction_rows;
-            choose("Settings > Fraction Result", none, 2, 0, behind);
-            popup_art = NULL;
-        }
-        if(sel == 4) root_pi = !root_pi;
-        if(sel == 5) {
-            static char const *const o[3] = { "\xa9" "10\xe6\xe8 (Power)",
-                "\xe6\xfb\xb5 (Sci Notation)", "\xe6\xf4\xe6\xf5\xe6\xe8 (Sci Notation)" };
-            choose("Settings > \xa9" "10\xe6\xe9 Key", o, 3, 2, behind);
-        }
-        if(sel == 7) {
-            static char const *const o[2] = { "", "Format Menu" };
-            popup_art = format_rows;
-            choose("Settings > FORMAT Key", o, 2, 0, behind);
-            popup_art = NULL;
-        }
-    }
 }
 
 /* V110DAILY: Undo / Redo on the coefficients (undo.c): the table of the type open, with its cursor */
@@ -1391,7 +1258,7 @@ os_next_t eq_run(void)
         if(k == K_SETTINGS) {
             /* the OS ignores SETTINGS on a result */
             if(screen == SCR_RESULT || (screen == SCR_SOLVER && solver_on_result())) continue;
-            settings_menu(screen == SCR_TYPE ? draw_type : screen == SCR_NUMBER ? draw_number
+            settings_app(SA_EQUATION, screen == SCR_TYPE ? draw_type : screen == SCR_NUMBER ? draw_number
                         : screen == SCR_EDITOR ? draw_editor : solver_draw_setup);
         }
         else if(screen == SCR_TYPE) key_type(k);

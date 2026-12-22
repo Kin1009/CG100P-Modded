@@ -35,6 +35,7 @@
 #include "x_statnotes.h"
 #include "x_eqx.h"
 #include "art.h"          /* OPT1: the shared pictures (art.c) */
+#include "settings.h"
 #include "homesearch.h"   /* V110SEARCH */
 bool stat_binom_from(double x, double n, double p, int tail);     /* stat.c (UX6) */
 
@@ -85,10 +86,11 @@ static int dsel;                /* the distribution picked */
 static int screen;              /* 0 Select, 1 Setup, 2 Results */
 static int ltop;                /* Select: first item in view */
 static int row, rtop;           /* Setup: selected line, first line in view */
-static bool axis_names = true;  /* Settings > Label */
 static bool go_home;            /* HOME pressed inside an entry or the Tail list */
-static int grid_mode = 2;       /* Settings > Grid: On (dots), Off, Line */
-static int axes_mode = 2;       /* Settings > Axes: On, Off, Scale */
+/* V110KEYS (measured): the settings every app shares */
+#define axis_names set_v[SI_LABEL]
+#define grid_mode set_v[SI_GRID]       /* On (dots), Off, Line */
+#define axes_mode set_v[SI_AXES]       /* On, Off, Scale */
 
 static void init_all(void)
 {
@@ -471,6 +473,7 @@ static int edit_line(int kind, int first)
         char t[32];
         num(*v, t, sizeof t);
         m2_insert_string(&c, t);
+        if(!os_extras) c = (cursor_t){ e, 0 };      /* V110KEYS (measured): the cursor before the value */
     }
     int move = 0;
     while(1) {
@@ -509,8 +512,8 @@ static int edit_line(int kind, int first)
 /* A Tail row's picture and text (popup coordinates: centred) */
 static void tail_rows(int i, int y, bool sel)
 {
-    part(at_mid_x(83), at_mid_y(y - 2), &img_dist_poptail, sel ? 40 : 0, 22 * tail_pic(i), 40, 22);
-    put_text(at_mid_x(127), at_mid_y(y), OSF_MENU, sel ? OS_WHITE : OS_BLACK, tail_text[i]);
+    part(at_mid_x(83 + popup_num_dx()), at_mid_y(y - 2), &img_dist_poptail, sel ? 40 : 0, 22 * tail_pic(i), 40, 22);
+    put_text(at_mid_x(127 + popup_num_dx()), at_mid_y(y), OSF_MENU, sel ? OS_WHITE : OS_BLACK, tail_text[i]);
 }
 
 /* The OS's small dialog with its title at the left: the Tail list's pictures,
@@ -536,7 +539,7 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
             popup_row(y, s, i + 1 != sel && i < n - 1, i == checked);
             popup_badge(checked < 0 ? 40 : 58, y - 2, i, s);
             if(!labels) tail_rows(i, y, s);
-            else put_text(at_mid_x(checked < 0 ? 67 : 85), at_mid_y(y), OSF_MENU,
+            else put_text(at_mid_x((checked < 0 ? 67 : 85) + popup_num_dx()), at_mid_y(y), OSF_MENU,
                           s ? OS_WHITE : OS_BLACK, labels[i]);
         }
         dupdate();
@@ -1425,7 +1428,7 @@ static void descriptions(void)
         }
         popup_row(160, true, false, false);
         popup_badge(40, 158, 0, true);
-        put_text(at_mid_x(67), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
+        put_text(at_mid_x(67 + popup_num_dx()), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
         dupdate();
         int k = key_wait();
         if(k == K_UP && top > 0) top--;
@@ -1563,112 +1566,6 @@ static void view_window(void)
 }
 
 //--- Menus -----------------------------------------------------------------------------
-
-/* The two fraction pictures of the Fraction Result and FORMAT Key lists */
-
-/* (popup_art gets popup coordinates: at_mid_x/y make them the frame's) */
-static void fraction_rows(int i, int y, bool sel)
-{
-    bits(at_mid_x(86), at_mid_y(y + 1), i ? mixed_art : frac_art, 16, i ? 27 : 17, sel ? OS_WHITE : OS_BLACK);
-}
-
-static void format_rows(int i, int y, bool sel)
-{
-    if(i) return;
-    uint16_t fg = sel ? OS_WHITE : OS_BLACK;
-    int x = at_mid_x(0);
-    y = at_mid_y(y);
-    bits(x + 86, y + 1, frac_art, 16, 17, fg);
-    put_text(x + 104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> (placed as measured) */
-    put_text(x + 115, y, OSF_MENU, fg, "\x86");
-    put_text(x + 130, y, OSF_MENU, fg, "\xe6\x94");
-    put_text(x + 150, y, OSF_MENU, fg, lang_decimal());
-}
-
-/* A Settings submenu: n choices, a check on cur. Returns the one picked. */
-static int choose(char const *title, char const *const *labels, int n, int cur, void (*behind)(void))
-{
-    popitem_t o[3];
-    for(int i = 0; i < n; i++) {
-        o[i].label = labels[i]; o[i].value = NULL;
-        o[i].flags = POP_CHECK_ANY | (i == cur ? POP_CHECK : 0);
-    }
-    return menu(title, o, n, 0, behind);
-}
-
-/* SETTINGS (measured: the same ten rows on all three screens, and their
-   lists). Angle, Grid, Axes and Label work. The number formats, background
-   and key options show their lists but stay as they are. */
-static void settings_menu(void (*behind)(void))
-{
-    static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
-    static char const *const grids[3] = { "On", "Off", "Line" };
-    static char const *const axes[3] = { "On", "Off", "Scale" };
-    int sel = 0;
-    while(1) {
-        int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-        popitem_t const items[10] = {
-            { "Angle", angles[ai], POP_CHEVRON },
-            { "Grid", grids[grid_mode], POP_CHEVRON },
-            { "Axes", axes[axes_mode], POP_CHEVRON },
-            { "Label", NULL, axis_names ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-            { "Display", "Norm1", POP_CHEVRON },
-            { "Fraction Result", "\x01", POP_CHEVRON },
-            { "Background", "None", POP_CHEVRON },
-            { "\xa9" "10\xe6\xe9 Key", "\xe6\xf4\xe6\xf5\xe6\xe8", POP_CHEVRON },
-            { "Show Option Numbers", NULL, POP_TOGGLE_ON },
-            { "FORMAT Key", "Toggle", POP_CHEVRON },
-        };
-        sel = menu("Settings", items, 10, sel, behind);
-        if(sel < 0) return;
-        if(sel == 0) {
-            static int const code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
-            int c = choose("Settings > Angle", angles, 3, ai, behind);
-            if(c >= 0) ev_angle = code[c];
-        }
-        if(sel == 1) {
-            int c = choose("Settings > Grid", grids, 3, grid_mode, behind);
-            if(c >= 0) grid_mode = c;
-        }
-        if(sel == 2) {
-            int c = choose("Settings > Axes", axes, 3, axes_mode, behind);
-            if(c >= 0) axes_mode = c;
-        }
-        if(sel == 3) axis_names = !axis_names;
-        if(sel == 4) {
-            static popitem_t const o[4] = {
-                { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
-                { "Sci", NULL, POP_CHEVRON | POP_CHECK_ANY },
-                { "Norm", "Norm1", POP_CHEVRON | POP_CHECK_ANY | POP_CHECK },
-                { "Engineer Symbol", NULL, POP_TOGGLE_OFF },
-            };
-            menu("Settings > Display", o, 4, 0, behind);
-        }
-        if(sel == 5) {
-            static char const *const none[2] = { "", "" };
-            popup_art = fraction_rows;
-            popitem_t o[2] = { { none[0], NULL, POP_CHECK_ANY | POP_CHECK },
-                               { none[1], NULL, POP_CHECK_ANY } };
-            menu("Settings > Fraction Result", o, 2, 0, behind);
-            popup_art = NULL;
-        }
-        if(sel == 6) {
-            static char const *const o[2] = { "None", "Open" };
-            choose("Settings > Background", o, 2, 0, behind);
-        }
-        if(sel == 7) {
-            static char const *const o[3] = { "\xa9" "10\xe6\xe8 (Power)",
-                "\xe6\xfb\xb5 (Sci Notation)", "\xe6\xf4\xe6\xf5\xe6\xe8 (Sci Notation)" };
-            choose("Settings > \xa9" "10\xe6\xe9 Key", o, 3, 2, behind);
-        }
-        if(sel == 9) {
-            static char const *const o[2] = { "", "Format Menu" };
-            popup_art = format_rows;
-            choose("Settings > FORMAT Key", o, 2, 0, behind);
-            popup_art = NULL;
-        }
-    }
-}
 
 /* TOOLS on the results (measured menus): they lie over the graph with the
    plain status bar. With a list: Tail and Save Probabilities in List. */
@@ -1838,6 +1735,7 @@ static void key_results(int k)
     /* V110AUDITMATHS (measured): any key does, and it stays away; LEFT and RIGHT go round. OK and EXE do nothing
        more on the OS; CG100+ opens the value, as the bar at the top says ([OK]: Edit/View Value) */
     if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); return; }
+    if(k == K_NEXTTAB) return;              /* V110KEYS (measured): the last tab: nothing */
     bool was_full = full;
     if(k == K_LEFT) focus = (focus + nfields() - 1) % nfields();
     if(k == K_RIGHT) focus = (focus + 1) % nfields();
@@ -1881,7 +1779,7 @@ os_next_t dist_run(void)
         if(k == K_SETTINGS && screen == 2 && !st[dsel].list)
             full = true;                                    /* measured: the tab bar goes */
         if(k == K_SETTINGS)
-            settings_menu(screen == 0 ? draw_select : screen == 1 ? behind_setup : behind_value);
+            settings_app(SA_DIST, screen == 0 ? draw_select : screen == 1 ? behind_setup : behind_value);
         else if(screen == 0) key_select(k);
         else if(screen == 1) key_setup(k);
         else key_results(k);
@@ -1934,7 +1832,7 @@ static void dist_unpack(void)
         return;
     memcpy(st, s2, sizeof st);
     dsel = ds; ltop = lt; row = rw; rtop = rt;
-    axis_names = an != 0; grid_mode = gm; axes_mode = am;
+    (void)an;               /* (its own Label, Grid and Axes before V110KEYS) */
     screen = sc < 2 ? sc : 1;
     if(sc == 2 && !(st[dsel].list ? compute_list() : check())) {
         if(!st[dsel].list) compute();
