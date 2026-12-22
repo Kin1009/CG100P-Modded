@@ -90,6 +90,14 @@ function(cg100_addin)
   if(NOT rom)
     set(rom "${A_ROM}")
   endif()
+  # V110COLOUR: lib/opt: optional parts of the base, in an archive: the linker takes a file out of it only when the
+  # add-in calls something in it, so an add-in that does not is the same file as without lib/opt (cgos is one)
+  file(GLOB CG_OPT_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/opt/*.c")
+  add_library(${A_TARGET}_opt STATIC ${CG_OPT_SOURCES})
+  target_include_directories(${A_TARGET}_opt PRIVATE "${CG_LIB_DIR}")
+  target_compile_options(${A_TARGET}_opt PRIVATE -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections)
+  target_link_libraries(${A_TARGET}_opt PRIVATE Gint::Gint)
+  target_link_libraries(${A_TARGET} ${A_TARGET}_opt)
   target_link_libraries(${A_TARGET} Gint::Gint)
   # FLASH1: CG_ROM_MIB (environment), else ROM, else 2: the add-in's rom region in MiB. gint's fxcg50.ld
   # gives 2 MiB; a copy with more is used instead. Over 3.4 MiB of image the Casio Unlocked loader
