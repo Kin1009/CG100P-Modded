@@ -16,6 +16,7 @@
 
 #define ONE 65536                       /* the box is -ONE..ONE on each axis */
 #define BAD 64
+#define RULE_HAIR 5e-4                  /* (measured, and the scale a hair under 1024 / n: which side of a pixel's edge a corner falls) */
 #define SHOWN (GX1 - GX0)
 typedef struct { int32_t c[3]; } p3_t;
 typedef struct { int16_t x, y, w; uint16_t code; } s3_t;        /* a sixteenth of a pixel; depth: nearer is more */
@@ -47,6 +48,7 @@ int g3_cross = -1;
 double g3_cross_at;
 uint16_t g3_page = OS_WHITE, g3_ink = OS_BLACK;
 double const *g3_mark_line;
+bool g3_frame_only;                     /* behind a popup only the box, the axes and the letters stay (measured) */
 
 //--- the objects on their grids -----------------------------------------------------------
 
@@ -511,7 +513,12 @@ static void line2(s3_t const *a, s3_t const *b, uint16_t c, int cover, int wide)
     if(to > t1) to = t1;
     for(int m = from; m < to; m++) {
         int d = 16 * m + 8 - m0, o = (o0 * 16384 + sl * d) >> 18, w = on_top ? 32000 : a->w + ((sw * d) >> 10) + near_px;
-        for(int k = -wide; k <= wide; k++) if(flat) dot(m, o + k, w, c, cover); else dot(o + k, m, w, c, cover);
+        int k0 = -wide, k1 = wide;
+        if(wide) {                      /* (measured: a square three pixels wide goes along it) */
+            int p = (o0 * 16384 + sl * (d - 16)) >> 18, q = (o0 * 16384 + sl * (d + 16)) >> 18;
+            k0 += (p < q ? p : q) - o; k1 += (p > q ? p : q) - o;
+        }
+        for(int k = k0; k <= k1; k++) if(flat) dot(m, o + k, w, c, cover); else dot(o + k, m, w, c, cover);
     }
 }
 
@@ -761,22 +768,40 @@ static void draw_loose(loose_t const *l)
     }
 }
 
-/* Casio's own lines (the box, the axes): in four pieces, each from pixel to pixel (measured) */
-static void ruled(p3_t a, p3_t b, uint16_t c, int cover)
+/* Casio's own lines (the box, the axes, a cross section's grid): in pieces, each from pixel to pixel (measured: an
+   edge in four, an axis in 24). Their places are worked out once a frame, to the exact pixel */
+typedef struct { uint8_t pieces, cover; uint16_t c; int16_t p[25][3]; } rule_t;
+#define MAXRULE 65
+static rule_t *rules;
+static int nrule;
+static void rule(p3_t a, p3_t b, uint16_t c, int cover, int pieces)
 {
-    s3_t s[5];
-    for(int k = 0; k < 5; k++) {
-        p3_t p;
-        for(int m = 0; m < 3; m++) p.c[m] = a.c[m] + (b.c[m] - a.c[m]) / 4 * k;
-        place(&p, &s[k]);
-        if(cover == (LINE | 32) && !(s[k].y & 15)) s[k].y--;       /* (an axis just on a pixel's edge: the one above, measured) */
+    if(nrule == MAXRULE) return;
+    rule_t *r = &rules[nrule++];
+    double t = g3_theta * M_PI / 180, f = g3_phi * M_PI / 180, k = 1024.0 / g3_zoom * (1 - 3e-5) / ONE, ct = cos(t), st = sin(t), cp = cos(f), sp = sin(f);
+    double e[2][3];
+    for(int i = 0; i < 2; i++) {
+        int32_t const *q = i ? b.c : a.c;
+        e[i][0] = k * (q[1] * ct - q[0] * st); e[i][1] = k * ((q[0] * ct + q[1] * st) * cp - q[2] * sp);
+        e[i][2] = ((q[0] * ct + q[1] * st) * sp + q[2] * cp) / 4;
     }
-    for(int k = 0; k < 4; k++) {
-        int x = s[k].x >> 4, y = s[k].y >> 4, dx = (s[k + 1].x >> 4) - x, dy = (s[k + 1].y >> 4) - y, n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+    double hair = pieces == 24 ? -1e-6 : RULE_HAIR;     /* (measured: an axis just on a pixel's edge is above it) */
+    r->pieces = pieces; r->cover = cover; r->c = c;
+    for(int i = 0; i <= pieces; i++) {
+        double x = e[0][0] + (e[1][0] - e[0][0]) * i / pieces, y = e[0][1] + (e[1][1] - e[0][1]) * i / pieces;
+        r->p[i][0] = clamp16(at_mid_x(192) + (int)floor(x + RULE_HAIR)); r->p[i][1] = clamp16(at_mid_y(121) + (int)floor(y + hair));
+        r->p[i][2] = (int)(e[0][2] + (e[1][2] - e[0][2]) * i / pieces) - (cover == (LINE | 32) ? 60 : 0);      /* (an axis in a face: under it) */
+    }
+}
+static void ruled(rule_t const *r)
+{
+    for(int k = 0; k < r->pieces; k++) {
+        int16_t const *a = r->p[k], *b = r->p[k + 1];
+        int x = a[0], y = a[1], dx = b[0] - x, dy = b[1] - y, n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
         if((y > by1 && y + dy > by1) || (y < by0 && y + dy < by0)) continue;
         for(int i = 0; i <= n; i++) {
             int px = n ? (2 * i * abs(dx) + n) / (2 * n) : 0, py = n ? (2 * i * abs(dy) + n) / (2 * n) : 0;
-            dot(dx < 0 ? x - px : x + px, dy < 0 ? y - py : y + py, s[k].w + (n ? (s[k + 1].w - s[k].w) * i / n : 0) - (cover == (LINE | 32) ? 60 : 0), c, cover);     /* (an axis in a face: under it) */
+            dot(dx < 0 ? x - px : x + px, dy < 0 ? y - py : y + py, a[2] + (n ? (b[2] - a[2]) * i / n : 0), r->c, k == 23 && i == n ? BOXLINE : r->cover);
         }
     }
 }
@@ -791,9 +816,28 @@ static bool axis_ends(int ax, p3_t *a, p3_t *b)
     return true;
 }
 
-static p3_t axis_a[3], axis_b[3], grid_a[100], grid_b[100];
-static int axes_n, ngrid;
-static uint8_t axis_is[3];
+/* them all, for the frame */
+static void rule_all(void)
+{
+    p3_t p, q;
+    nrule = 0;
+    if(g3_cross >= 0 && !g3_frame_only) {
+        cross_n = norm(g3_cross, g3_cross_at);
+        int o[2] = { g3_cross ? 0 : 1, g3_cross == 2 ? 1 : 2 };
+        for(int d = 0; d < 2; d++) for(int k = 0; k <= 24; k++) {
+            p.c[g3_cross] = q.c[g3_cross] = cross_n;
+            p.c[o[d]] = -ONE; q.c[o[d]] = ONE;
+            p.c[o[!d]] = q.c[o[!d]] = -ONE + ONE / 12 * k;
+            rule(p, q, 0x07e0, LINE | 32, 4);
+        }
+    }
+    if(g3_axes) for(int a = 0; a < 3; a++) if(axis_ends(a, &p, &q)) rule(p, q, g3_ink, LINE | 32, 24);
+    if(g3_box) for(int a = 0; a < 8; a++) for(int b = 1; b < 8; b *= 2) {
+        if(a & b) continue;
+        for(int m = 0; m < 3; m++) { p.c[m] = a >> m & 1 ? ONE : -ONE; q.c[m] = (a | b) >> m & 1 ? ONE : -ONE; }
+        rule(p, q, g3_ink, BOXLINE, 4);
+    }
+}
 
 static void draw_band(void)
 {
@@ -807,14 +851,7 @@ static void draw_band(void)
         for(int k = 0; k < 3; k++) { a.c[k] = norm(k, g3_mark_line[k]); b.c[k] = norm(k, g3_mark_line[3 + k]); }
         line3(a, b, 0xffe0, 32, 1);
     }
-    for(int k = 0; k < ngrid; k++) ruled(grid_a[k], grid_b[k], 0x07e0, LINE | 32);
-    for(int k = 0; k < axes_n; k++) ruled(axis_a[k], axis_b[k], g3_ink, LINE | 32);
-    if(g3_box) for(int a = 0; a < 8; a++) for(int b = 1; b < 8; b *= 2) {
-        if(a & b) continue;
-        p3_t p, q;
-        for(int m = 0; m < 3; m++) { p.c[m] = a >> m & 1 ? ONE : -ONE; q.c[m] = (a | b) >> m & 1 ? ONE : -ONE; }
-        ruled(p, q, g3_ink, BOXLINE);
-    }
+    for(int k = 0; k < nrule; k++) ruled(&rules[k]);
 }
 
 static void show_band(void)
@@ -861,7 +898,6 @@ bool g3_anything(void)
     return false;
 }
 
-bool g3_frame_only;                     /* behind a popup only the box, the axes and the letters stay (measured) */
 void g3_render(void)
 {
     int all = npa;
@@ -877,23 +913,13 @@ void g3_render(void)
         basis[k][1] = 16384 - basis[k][0] - basis[k][2] - basis[k][3];
     }
     for(int k = 0; k < npa; k++) prepare(&pa[k]);
-    axes_n = ngrid = 0;
-    if(g3_axes) for(int a = 0; a < 3; a++) if(axis_ends(a, &axis_a[axes_n], &axis_b[axes_n])) axis_is[axes_n++] = a;
-    if(g3_cross >= 0 && !g3_frame_only) {
-        cross_n = norm(g3_cross, g3_cross_at);
-        int o[2] = { g3_cross ? 0 : 1, g3_cross == 2 ? 1 : 2 };
-        for(int d = 0; d < 2; d++) for(int k = 0; k <= 24; k++) {
-            p3_t a, b;
-            a.c[g3_cross] = b.c[g3_cross] = cross_n;
-            a.c[o[d]] = -ONE; b.c[o[d]] = ONE;
-            a.c[o[!d]] = b.c[o[!d]] = -ONE + ONE / 12 * k;
-            grid_a[ngrid] = a; grid_b[ngrid++] = b;
-        }
-    }
+    rules = malloc(MAXRULE * sizeof *rules);
+    nrule = 0;
+    if(rules) rule_all();
     head = malloc(BAND * bw * sizeof *head);
     for(capnode = 32000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
     if(head && node) for(int y = PY0; y <= PY1; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
-    free(head); free(node);
+    free(head); free(node); free(rules);
     head = NULL; node = NULL;
     npa = all;
 }
