@@ -8,6 +8,7 @@ boards, the keys replayed from HOME. FORMS gives each form a sensible question; 
   K        stored, the question's own value: "K=... (stored)" over the screen that the number itself gives, or carried
 and the question itself, without letters, is the control: its screens are lettertest_expected.txt, recorded with
 origin/main's simulator (--update --sim MAIN/cgos/sim/build/sim), so they are what they were before.
+Edexcel's own forms (eforms, NAME/edx below: src/x_mech.c) were recorded with the build that brought them.
 Prints 'passed N of M'."""
 import hashlib, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -153,7 +154,6 @@ FORMS = {
  'XS_FMA': ('S', [['4', '-1', '2', '3', '1', '5', '2', '1', '2', '3', '']]),
  'XS_CONNECT': ('S', [['#1', '3', '5', '', '', '0.2'], ['#2', '3', '5', '', '', '', '40', '2', '3'], ['', '3', 'M', '2'], ['', '3', 'M', '', '20']]),
  'XS_NAPPROX': ('S', [['100', '0.4', '', '45', '']]),
- 'XS_LADDER': ('S', [['', '', '60', '4', '', '20', '3', '100', ''], ['#1', '', '60', '4', '3', '20', '3', '100', '']]),
  # Edexcel's statistics (x_eqx_stats.h)
  'XS_VENN': ('S', [['12', '8', '', '5', '', '', '', '15', '40', '', '', '', '', '', '#8'], ['p', '0.3', '', '0.1', '', '', '', 'q', '', '', '#7', '0.25', '#1', '0.4', '']]),
  'XS_TABLE': ('S', [['30', '20', '50', '10', '40', '20', '5', '15', '40', '20', '10', '30', '']]),
@@ -162,6 +162,15 @@ FORMS = {
  'XS_JOINT': ('S', [['1', '2', '3', '4', '5', '6', 'k/x', '3', '0.1']]),
  'XS_HIST': ('S', [['1', '2', '5', '3', '10', '1', '20', '2', '25', '1', '30', '2', '35', '80', '', '3', '12']]),
  'XS_HCURVE': ('S', [['k*x(6-x)', '1', '5', '60', '10', '20', '40', '']]),
+ # Edexcel's own forms (eforms[], src/x_mech.c)
+ 'XS_VECT/edx': ('S', [['1', '2', '1', '3', '1', '2', '1', '4', '5', '6', '2', '3']]),
+ 'XS_SLOPE/edx': ('S', [['', '30', '2', '#3', '#1', '5', '', '0.2'], ['', '20', '3', '#4', '#4', '30', '15', '', '4'], ['', '30', '', '#3', '', '', '', '0.2', '', '17'], ['', '30', '2', '#3', '', '', '', '', '', '', '3']]),
+ 'XS_PROJ/edx': ('S', [['20', '', '30', '', '', '5', '9.8', '', '', '', '1'], ['', '', '', '6', '8', '2'], ['28', '', '', '', '', '', '', '40', '20'], ['', '', '', '', '', '', '', '', '', '4', '', '80'], ['', '', '30', '', '', '', '', '', '', '', '', '', '10'], ['', '', '30', '', '', '10', '', '', '', '', '', '', '', '25']]),
+ 'XS_VARACC/edx': ('S', [['#2', 'x^{2}', 'x', '1', '2', '3', '4', '5', '2'], ['#1', 'x^{2}-3x+7', '2x^{2}-3', '', '', '', '', '', '', '#2', '#2', '1', '1']]),
+ 'XS_FMA/edx': ('S', [['4', '-1', '2', '3', '1', '5', '', '', '', '2', '1', '2', '3'], ['1', '27', '', '', '', '', '#1', '1', '27']]),
+ 'XS_LADDER/edx': ('S', [['', '', '60', '4', '', '200', '2', '100', '3'], ['#1', '', '60', '4', '3', '200'], ['', '', '60', '6', '', '200', '', '800', '', '0.3']]),
+ 'XS_STAGES/edx': ('S', [['2', '4', '10', '', '14', '', '', '6', '', '', '', '200'], ['2', '4', '', '2', '5', '', '0', '3', '', '-1'], ['0', '4', '10', '', '14', '12', '', '6', '3', '', '24']]),
+ 'XS_VLINE/edx': ('S', [['1', '2', '1', '3', '8', '1', '7', '1', '1', '-1', '2', '0']]),
 }
 # Edexcel's own rows under a form both boards have (x_eqx.c's more_cond, more_aim): asked with Edexcel only
 EDX = {
@@ -183,19 +192,19 @@ def forms(src):
         st = st.replace(body[0], '')
         st = re.sub(r'\b%s\(("\d"), [^)]*?\)(?=,)' % name, lambda m: body[1].replace('\\\n', '').replace('" n "', m[1].strip('"')), st)
     s = s.replace('\n#include "x_eqx_stats.h"\n', '\n' + st)
-    macro = {m[1]: m[3] for m in re.finditer(r'#define (VECO?|FX|PXY|LIMITS|ACCROW)(\([^)]*\))? ((?:.*\\\n)*.*)\n', s)}
+    macro = {m[1]: m[3] for m in re.finditer(r'#define (VECO?|FX|PXY|LIMITS|ACCROW|PT|STAGE)(\([^)]*\))? ((?:.*\\\n)*.*)\n', s)}
     one = r'\{ ((?:"(?:[^"\\]|\\.)*"|[A-Z0-9]+| )+), (F_\w+), D_\w+'
     out = {}
-    for tab in ('forms', 'sforms'):
+    for tab in ('forms', 'sforms', 'eforms'):
         i = s.index('static form_t const %s[' % tab)
         part = re.split(r'\n    \[(XS?_\w+)\] = \{ ', re.sub(r'/\*.*?\*/', '', s[i:s.index('\n};', i)], flags=re.S))
         for n, b in zip(part[1::2], part[2::2]):
             f = []
-            for m in re.finditer(r'\b(VECO?)\(|\b(FX|PXY|LIMITS|ACCROW)\b|' + one, b[b.index('field_t const[]){') + 17:]):
+            for m in re.finditer(r'\b(VECO?)\(|\b(FX|PXY|LIMITS|ACCROW|PT|STAGE)\b|' + one, b[b.index('field_t const[]){') + 17:]):
                 if m[1]: f += [('x=', 'F_NUM'), ('y=', 'F_NUM'), ('z=', 'F_NUM')]
                 elif m[2]: f += re.findall(one, macro[m[2]])
                 else: f.append((m[3], m[4]))
-            out[n] = [(l.replace('" "', '').strip('" '), k) for l, k in f if k not in ('F_HEAD', 'F_GIVEN')]
+            out[n + '/edx' * (tab == 'eforms')] = [(l.replace('" "', '').strip('" '), k) for l, k in f if k not in ('F_HEAD', 'F_GIVEN')]
     for n, t in (('XS_COND', 'more_cond'), ('XS_NORMAL', 'more_aim'), ('XS_BDIST', 'more_aim')):
         i = s.index('static field_t const %s[]' % t)
         out[n] += [(l.replace('" "', '').strip('" '), k) for l, k in re.findall(one, s[i:s.index('};', i)])]
@@ -246,14 +255,14 @@ def carried(s, L): return any(re.search(r'(?<![A-Za-z])%s(?![A-Za-z])' % L, t, r
 LETTER = {'X_CIS': 'M', 'X_CISBIN': 'M', 'X_VPAR': 'M', 'X_FPROP': 'M'}
 def way(n):
     w = FORMS[n][0]
-    return ['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['DOWN'] * TYPES.index(n) + ['EXE'] if w == 'S' else w
+    return ['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['DOWN'] * TYPES.index(n.split('/')[0]) + ['EXE'] if w == 'S' else w
 jobs = []       # (name, form, question, field, keys, board, store)
 for n, (w, qs) in FORMS.items():
     if ONLY and n not in ONLY or not qs: continue
     done = set()
     for q, vals in enumerate(qs + EDX.get(n, [])):
         nm = SRC[n]
-        for b in ((1,) if n in EDX_ONLY or q >= len(qs) else (0, 1)):
+        for b in ((1,) if n in EDX_ONLY or '/edx' in n or q >= len(qs) else (0,) if n + '/edx' in SRC else (0, 1)):
             jobs.append((n, q, -1, 'ask', way(n) + fill(vals) + ['NEXTTAB'], b, ''))
             for i, v in enumerate(vals):
                 if not v or nm[i][1] not in NUMBER or (q and i in done and not LIST): continue

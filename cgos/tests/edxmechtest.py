@@ -179,6 +179,10 @@ HAND = [
     ('stages with a letter', form(ST, '0', 't', '12', N, '2t', N, '0', 't', '0', N, N, '288'), ['t=8', 'Distance in the first 24 s=240 m'], ['Total distance']),
     # t3=40-10root6
     ('stages: V from time and distance', form(ST, '0', N, 'v', '0.5', N, N, '0', N, '0', '-1', '120', '1500'), ['End speed=15.5 m/s', 'Time=73.5 s'], []),
+    # 20+140+3(10+v)=k
+    ('stages, the total a letter', form(ST, '0', '4', '10', N, '14', N, '0', '6', N, N, N, 'k'), ['(k)÷(3)-(190)÷(3)'], ['v₃ = (k)÷(3)-(190)÷(3)']),
+    # H=k+(20 sin30)²/19.6=k+250/49
+    ('thrown from a height k', form(PJ, '20', 0, '30', N, N, 'k'), ['(250)÷(49)'], ['H=k+(250)÷(49)', '-k=20×sin 30°×t']),
     ('p for a straight line', form(VP, '1', '2', '3', '3', '5', '7', '7', 'p', '15'), ['p=11', 'type its value'], ['k=3']),
     ('never a straight line', form(VP, '0', N, N, '1', '1', N, '2', 'p', '1'), ['Never in a straight line'], []),
     ('in a straight line', form(VP, '1', '1', '1', '2', '2', '2', '3', '3', '3'), ['A, B, C are in a straight line'], []),
