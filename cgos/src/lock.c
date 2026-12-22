@@ -202,18 +202,14 @@ static bool good(uint8_t const *r)
         && !r[NAMES + LOCK_NAME] && !r[NAMES + 20 + LOCK_NAME] && sum_of(r) == ((uint32_t)r[SUM] << 8 | r[SUM + 1]);
 }
 
-static bool link_was;
-static void link_hold(void) { link_was = cg_remote_connected(); if(link_was) cg_remote_stop(); }
-static void link_back(void) { if(link_was) cg_remote_start(); }
-
 static void load(void)
 {
     if(loaded) return;
     loaded = true;
     uint8_t a[SIZE + 1], b[SIZE + 1];
-    link_hold();
+    cg_remote_hold();
     int na = file_read(LOCK_FILE, a, sizeof a), nb = file_read(LOCK_FILE2, b, sizeof b);
-    link_back();
+    cg_remote_release();
     bool ga = na == SIZE && good(a), gb = nb == SIZE && good(b);
     if(ga && gb && rd32(b + SEQ) > rd32(a + SEQ)) ga = false;
     if(ga || gb) { memcpy(rec, ga ? a : b, SIZE); have = true; }
@@ -227,11 +223,11 @@ static bool save(void)
     uint32_t s = sum_of(rec);
     rec[SUM] = s >> 8;
     rec[SUM + 1] = s;
-    link_hold();
+    cg_remote_hold();
     file_write(LOCK_FILE, rec, SIZE);
     bool ok = file_read(LOCK_FILE, back, SIZE) == SIZE && !memcmp(back, rec, SIZE);
     if(ok) file_write(LOCK_FILE2, rec, SIZE);
-    link_back();
+    cg_remote_release();
     return ok;
 }
 /* the new record on storage, or the old one kept */
@@ -239,10 +235,10 @@ static bool commit(uint8_t const old[SIZE])
 {
     if(save()) return true;
     memcpy(rec, old, SIZE);
-    link_hold();
+    cg_remote_hold();
     if(have) file_write(LOCK_FILE, rec, SIZE);
     else file_delete(LOCK_FILE);
-    link_back();
+    cg_remote_release();
     return false;
 }
 
@@ -402,11 +398,11 @@ bool lock_set_names(uint8_t const key[LOCK_KEY], char const name[2][LOCK_NAME + 
 bool lock_remove(void)
 {
     uint8_t b[4];
-    link_hold();
+    cg_remote_hold();
     file_delete(LOCK_FILE);
     file_delete(LOCK_FILE2);
     bool gone = file_read(LOCK_FILE, b, 4) < 0 && file_read(LOCK_FILE2, b, 4) < 0;
-    link_back();
+    cg_remote_release();
     if(gone) { have = false; lock_wipe(rec, SIZE); }
     return gone;
 }
