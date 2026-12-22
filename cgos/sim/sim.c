@@ -1852,7 +1852,7 @@ int main(int argc, char **argv)
     int app = -1;
     extern int home_run(void) __attribute__((weak));    /* (the harnesses build without home.c) */
     { extern void home_addins_load(void) __attribute__((weak)); if(home_addins_load) home_addins_load(); }   /* as main.c */
-    if(!strcmp(want, "eact")) { bool ea_run(void); vars_save_if_dirty(); ea_run(); dump(); return 0; }       /* EACT1: eActivity, a cell of HOME */
+    if(!strcmp(want, "eact")) { bool ea_run(void); vars_save_if_dirty(); os_cur_app = OS_IN_EACT; ea_run(); dump(); return 0; }       /* EACT1: eActivity, a cell of HOME */
     if(!strcmp(want, "home") && home_run) {     /* the HOME screen itself (an app picked: HOME again) */
         cost_start();
         setjmp(restart);
