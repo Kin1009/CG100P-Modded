@@ -100,16 +100,11 @@ static char const *const help_page[] = {
     "Inside a command's brackets a bar above the tabs says what to type next.",
     "After an answer with a method, TOOLS opens on Show Working. FORMAT turns it exact or decimal.",
     "A wrong argument gives Argument ERROR with what was expected.",
-<<<<<<< HEAD
     "#Settings: Calculate's and System's",
     "In Calculate, SETTINGS:",
-    "Unlimited Integers: whole numbers of any length (2^200).",
-=======
-    "#Calculate: SETTINGS",
     "Unlimited Integers: whole numbers of up to 2700 digits (1000!). Ans and A to Z keep every digit.",
     "It also covers division, GCD, LCM, MOD, Rmdr, nPr, nCr and roots.",
     "FORMAT shows a long answer as ten digits. SHIFT FORMAT has Prime Factorization.",
->>>>>>> trial-ours
     "Exact ln and e: answers like ln(2) and e^2 stay exact.",
     "Error Reasons: a line under Math ERROR that says why.",
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",

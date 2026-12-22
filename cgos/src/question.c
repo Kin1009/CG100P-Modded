@@ -13,18 +13,21 @@
 #include "x_solve.h"
 #include "logos.h"
 
-_Static_assert(XS_N == LOGO_E - LOGO_Q, "one picture for each type");
+_Static_assert(XS_NAPPROX == LOGO_E - LOGO_Q && XS_N == XS_NAPPROX + 2, "one picture for each type");
+/* Edexcel's two (x_solve.h) have the picture of the type they are nearest to */
+static int logo_of(int k) { return LOGO_Q + (k == XS_NAPPROX ? XS_NORMAL : k == XS_LADDER ? XS_MOMENTS : k); }
 
 static int qsel, qtop;
 
 /* the order on the screen: pure, then statistics, then mechanics (sforms' own order) */
-static int nq(void) { return XS_N; }
+static int nq(void) { return xs_shown(); }
 
 static void draw(void)
 {
     eq_blank();
     eq_put(0, 24, OSF_MATH, EQ_BLUE, "Question");
     int n = nq();
+    if(qsel >= n) qsel = qtop = 0;          /* (the exam board was changed) */
     if(qsel < qtop) qtop = qsel;
     if(qsel > qtop + 2) qtop = qsel - 2;
     for(int r = 0; r < 3 && qtop + r < n; r++) {
@@ -35,7 +38,7 @@ static void draw(void)
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 47);
         }
         eq_put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, xq_solve_name(k));
-        logo_draw(LOGO_Q + k, FR_X + at_right(295), FR_Y + y, s);
+        logo_draw(logo_of(k), FR_X + at_right(295), FR_Y + y, s);
     }
     int y0 = 48 + 144 * qtop / n, y1 = 48 + 144 * (qtop + 3) / n - 1;
     eq_bar(LIST_SB_X, y0, LIST_SB_X, y1, OS_BLACK);

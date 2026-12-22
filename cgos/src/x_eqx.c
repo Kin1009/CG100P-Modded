@@ -146,17 +146,13 @@ static form_t const forms[X_COUNT] = {
         { "Eq1:", F_EQ, D_NONE, 0, "Eq1: an equation in x and Y,\ne.g. Y=2x+1" },
         { "Eq2:", F_EQ, D_NONE, 0, "Eq2: the other one,\ne.g. x" SQ "+Y" SQ "=25" },
         { "Eq3:", F_EQ, D_NONE, 1, "Eq3: only for three letters;\nelse leave it empty" } } },
-<<<<<<< HEAD
-    [X_CIRCLE3] = { "Through 3 Points", "Circle: 3 Points", 6, (field_t const[]){
-=======
     /* as many rows as letters picked (anyform) */
-    [X_ANY] = { "Any", "Simultaneous: Any", ANY_MAX, {
+    [X_ANY] = { "Any", "Simultaneous: Any", ANY_MAX, (field_t const[]){
         { "Eq1:", F_EQ, D_NONE, 0, "Eq1: any equation in the letters\npicked, e.g. x" SQ "+Y" SQ "=25" },
         { "Eq2:", F_EQ, D_NONE, 0, "Eq2: any other one, e.g. xY=12\n(Y, Z, T, U, V: ALPHA)" },
         { "Eq3:", F_EQ, D_NONE, 0, NULL }, { "Eq4:", F_EQ, D_NONE, 0, NULL },
         { "Eq5:", F_EQ, D_NONE, 0, NULL }, { "Eq6:", F_EQ, D_NONE, 0, NULL } } },
-    [X_CIRCLE3] = { "Through 3 Points", "Circle: 3 Points", 6, {
->>>>>>> trial-ours
+    [X_CIRCLE3] = { "Through 3 Points", "Circle: 3 Points", 6, (field_t const[]){
         { "x" S1 "=", F_NUM, D_NONE, 0, "x" S1 ", y" S1 ": the first point" },
         { "y" S1 "=", F_NUM, D_NONE, 0, NULL },
         { "x" S2 "=", F_NUM, D_NONE, 0, "x" S2 ", y" S2 ": the second point" },
@@ -709,28 +705,8 @@ static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (C
 
 char const *xq_type_name(int k) { return type_name[k]; }
 
-<<<<<<< HEAD
-/* V110POLISH: their pictures, drawn as Casio's next to them (tools/mkxqicons.py: its letters, its blues, its
-   2 px axes and filled shapes): 84 x 48, Equation's seven, then Distribution's two (72 wide). A lit row's are the
-   same shapes with the colours changed (xq_lit) */
-extern bopti_image_t img_xq_icons;
-#include "xq_lit.h"
-static void xq_icon(int row, int x, int y, int w, bool lit)
-{
-    if(!assets_unpack_img(&img_xq_icons)) return;
-    dsubimage(FR_X + x, FR_Y + y, &img_xq_icons, 0, 48 * row, w, 48, DIMAGE_NONE);
-    for(int r = 0; lit && r < 48; r++) for(int c = 0; c < w; c++) {
-        uint16_t *p = gint_vram + DWIDTH * (FR_Y + y + r) + FR_X + x + c;
-        int k = 0;
-        while(k < 15 && xq_lit[k][0] != *p) k++;
-        *p = xq_lit[k][1];
-    }
-}
-void xq_type_icon(int k, int x, int y, bool lit) { xq_icon(k, x, y, 84, lit); }
-=======
 /* CG100+'s own pictures, in the style of Casio's (logos.h) */
 void xq_type_icon(int k, int x, int y, bool lit) { logo_draw(LOGO_E + k, FR_X + x, FR_Y + y, lit); }
->>>>>>> trial-ours
 
 //--- State ------------------------------------------------------------------------------
 
@@ -2395,11 +2371,7 @@ static void trig_row(char const *lab, cx x)
     if(dec && !(c_type(x) == C_FLT || c_has_float(x))) {
         char t[24];
         size_t len = strlen(trig_digits);
-<<<<<<< HEAD
-        ev_num_text(v, 10, '\x87', t, sizeof t);
-=======
         ev_num_text(v, 10, (char)0x87, t, sizeof t);
->>>>>>> trial-ours
         if(len + strlen(t) + 3 < sizeof trig_digits) snprintf(trig_digits + len, sizeof trig_digits - len, "%s%s", len ? ", " : "", t);
     }
     char *u = trig_unit[nrows];
@@ -3993,11 +3965,7 @@ bool xq_run(int k, void (*behind)(void))
 
 char const *xq_dist_name(int k) { return k ? "Continuous pdf" : "Discrete (Table)"; }
 
-<<<<<<< HEAD
-void xq_dist_icon(int k, int x, int y, bool lit) { xq_icon(XQ_NTYPES + k, x, y, 72, lit); }
-=======
 void xq_dist_icon(int k, int x, int y, bool lit) { logo_draw(LOGO_D + k, FR_X + x, FR_Y + y, lit); }
->>>>>>> trial-ours
 
 bool xq_dist(int k, void (*behind)(void))
 {
