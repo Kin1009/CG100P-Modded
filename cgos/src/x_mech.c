@@ -840,7 +840,6 @@ static void pj_equations(void)
     lb0(&b, "Across (no force): x="); pj_across(&b); ls(&b, TIMES "t"); le(&b);
     lb0(&b, "Up: y="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
 }
-static cx recip2(void) { return c_div(c_int(1), c_mul(pj_th.k, pj_th.k)); }
 /* 1/cos^2 = 1 + tan^2: y = x tan - g x^2 (1 + tan^2) / (2U^2) */
 static void pj_path(void)
 {
@@ -857,7 +856,7 @@ static void pj_path(void)
         if(cas_error) { cas_error = 0; return; }
         lb0(&b, "y = ");
         bool flat = c_is(k1, 0);
-        if(!flat) { if(!c_is(k1, 1)) lcx(&b, shown(k1)); ls(&b, "x"); }
+        if(!flat) { int64_t p, q; if(!c_is(k1, 1)) lcx(&b, c_rational(k1, &p, &q) && q <= 99 ? k1 : shown(k1)); ls(&b, "x"); }
         ls(&b, MINUS);
         int64_t p, q;
         if(c_rational(k2, &p, &q) && q <= 99999 && p <= 999) {
@@ -1318,7 +1317,9 @@ static bool ld_mg;
 static void ld_force(lb *b, cx v)                       /* 2Mg, 6/5 Mg, 40 */
 {
     if(!ld_mg) { lv(b, v); return; }
-    if(!c_is(v, 1)) lv(b, v);
+    int64_t p, q;                                       /* 57/25 Mg, as the papers print it, not 2.28Mg */
+    if(c_rational(v, &p, &q) && q != 1 && q <= 999 && llabs(p) < 100000) { if(b->last) ls(b, TIMES); lcx(b, v); }
+    else if(!c_is(v, 1)) lv(b, v);
     else if(b->last) ls(b, TIMES);
     ls(b, "Mg");
     b->last = 'l';
@@ -1342,12 +1343,12 @@ static void ld_out(char const *name, cx v)
     if(!ld_mg) { out(name, v, "N"); return; }
     lb b;
     lb0(&b, name);
-    ld_force(&b, shown(v));
+    ld_force(&b, v);
     le(&b);
     lb0(&b, "");
     double d = val(v);
     if(isfinite(d) && c_has_float(v)) { char n[40]; fmt_acc(d, n, sizeof n); ls(&b, n); ls(&b, "Mg"); }
-    else ld_force(&b, shown(v));
+    else ld_force(&b, v);
     lanswer(&b, name);
 }
 bool em_ladder(A, uint8_t const *ch)
@@ -1435,7 +1436,7 @@ bool em_ladder(A, uint8_t const *ch)
     le(&b);
     if(th.known || wall) {
         R = simp(c_sub(tot, wall ? c_int(0) : c_mul(T, th.k)));
-        if(!wall) { lb0(&b, "R="); ld_force(&b, tot); ls(&b, MINUS); b.last = 0; ld_force(&b, shown(T)); ls(&b, TIMES); b.last = 0; lcos(&b, &th, true); le(&b); }
+        if(!wall) { lb0(&b, "R="); ld_force(&b, tot); ls(&b, MINUS); b.last = 0; ld_force(&b, T); ls(&b, TIMES); b.last = 0; lcos(&b, &th, true); le(&b); }
         ld_out("R=", R);
     }
     else { lb0(&b, "R="); ld_force(&b, tot); ls(&b, MINUS); b.last = 0; ld_force(&b, cf); ls(&b, " cos" SQ THETA); le(&b); lanswer(&b, ""); }
@@ -1445,7 +1446,7 @@ bool em_ladder(A, uint8_t const *ch)
     lb0(&b, wall ? "Across: F=S" : "Across: F=T sin " THETA); le(&b);
     if(th.known) {
         F = wall ? T : simp(c_mul(T, th.s));
-        if(!wall) { lb0(&b, "F="); ld_force(&b, shown(T)); ls(&b, TIMES); b.last = 0; lsin(&b, &th, true); le(&b); }
+        if(!wall) { lb0(&b, "F="); ld_force(&b, T); ls(&b, TIMES); b.last = 0; lsin(&b, &th, true); le(&b); }
         ld_out("F=", F);
     }
     else { lb0(&b, "F="); ld_force(&b, cf); ls(&b, wall ? " cot " THETA : " cos " THETA " sin " THETA); le(&b); lanswer(&b, ""); }
@@ -1465,7 +1466,7 @@ bool em_ladder(A, uint8_t const *ch)
     next_part();
     if(th.known) {
         head("Limiting equilibrium: F=" MU "R");
-        lb0(&b, ""); ld_force(&b, shown(F)); ls(&b, "=" MU TIMES); b.last = 0; ld_force(&b, shown(R)); le(&b);
+        lb0(&b, ""); ld_force(&b, F); ls(&b, "=" MU TIMES); b.last = 0; ld_force(&b, R); le(&b);
         cx m = simp(c_div(F, R));
         out_(MU "=", m, "", true);
         line("(only at rest, not limiting: " MU GE " this)", false);
@@ -1477,7 +1478,7 @@ bool em_ladder(A, uint8_t const *ch)
         next_part();
         head("Resultant force at A");
         lb0(&b, ROOT "(R" SQ "+F" SQ ")"); le(&b);
-        lb0(&b, "="); ls(&b, ROOT "(("); ld_force(&b, shown(R)); ls(&b, ")" SQ "+("); b.last = 0; ld_force(&b, shown(F)); ls(&b, ")" SQ ")"); le(&b);
+        lb0(&b, "="); ls(&b, ROOT "(("); ld_force(&b, R); ls(&b, ")" SQ "+("); b.last = 0; ld_force(&b, F); ls(&b, ")" SQ ")"); le(&b);
         ld_out("Resultant=", simp(c_pow(c_add(c_mul(R, R), c_mul(F, F)), c_rat(1, 2))));
         next_part();
     }
@@ -2054,7 +2055,6 @@ bool em_vect(A)
     if(!have[2]) return !cas_error || fail("Math ERROR", NULL, -1);
     vc_side("AC", P[0], P[2], AC, three);
     vc_side("BC", P[1], P[2], BC, three);
-    lb b;
     int l = -1, nl = 0;
     for(int c = 0; c < 3; c++) {
         int f, n = letters(AB[c], -1, &f);
