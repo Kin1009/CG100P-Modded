@@ -17,6 +17,7 @@
 #include "catalog.h"
 #include "calcpage.h"
 #include "cudb.h"
+#include "undo.h"
 #include "g4e.h"
 #include "gt.h"
 #include "logos.h"
@@ -302,12 +303,13 @@ static bool text_key(cursor_t *c, int k, bool only, void (*behind)(void))
     if(k == K_VARIABLE && mod != MOD_SHIFT) { letter_case = (letter_case + 1) % 3; return true; }
     if(k == K_CATALOG) {
         int code = more_char(behind);
-        if(code) m2_insert_char(c, (uint16_t)code);
+        if(code) { calc_undo_note(c, 3); m2_insert_char(c, (uint16_t)code); }
         return true;
     }
     char l = mod == MOD_ALOCK || mod == MOD_ALPHA ? key_letter(k) : 0;
     if(l) {
         if(letter_case == CASE_LOWER || (letter_case == CASE_AUTO && !sentence_start(c->e, c->pos))) l += 32;
+        calc_undo_note(c, 1);
         m2_insert_char(c, (uint16_t)l);
         return true;
     }
@@ -322,6 +324,8 @@ static bool text_key(cursor_t *c, int k, bool only, void (*behind)(void))
     int s = c->pos;
     bool stop = k == K_FRAC || ((k == K_SQRT || k == K_POW) && (mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT));
     if(stop) {
+        calc_undo_note(c, 3);
+        calc_undo_off(true);                /* (the bracket is not a step) */
         while(s > 0 && e->it[s - 1].kind == IT_CHAR && (e->it[s - 1].code == '.' || (e->it[s - 1].code >= '0' && e->it[s - 1].code <= '9'))) s--;
         if(s == c->pos && s > 0 && e->it[s - 1].kind == IT_CHAR && (e->it[s - 1].code | 32) >= 'a' && (e->it[s - 1].code | 32) <= 'z'
            && (s == 1 || e->it[s - 2].kind != IT_CHAR || e->it[s - 2].code == ' ')) s--;
@@ -330,6 +334,7 @@ static bool text_key(cursor_t *c, int k, bool only, void (*behind)(void))
         c->pos++;
     }
     bool r = keypad_type(c, k);
+    calc_undo_off(false);
     if(stop && s < e->n && e->it[s].kind == IT_CHAR && e->it[s].code == '(') {
         m2_delete_range(e, s, s + 1);
         if(c->e == e && c->pos > s) c->pos--;
@@ -425,10 +430,9 @@ static bool typed_kind(int k) { return k == G4_TEXT || k == G4_CALC; }
 
 typedef struct { char const *name; int8_t app; uint32_t what; os_next_t (*run)(void); } strip_t;
 #define A(x) (1u << VA_APP_##x)
-#define VA_EACT 12                          /* the app record a Graph strip's window travels in */
 static strip_t const strips[] = {           /* (the number is in the files: new ones at the end) */
     { "Calculate", 0, VS_HIST | VS_MATS, calc_run },
-    { "Graph&Table", 4, VS_FUNCS | 1u << VA_EACT, gt_run },
+    { "Graph&Table", 4, VS_FUNCS | A(EACT), gt_run },
     { "Equation", 1, A(EQ) | A(SOLVER), eq_run },
     { "Statistics", 3, VS_LISTS | A(STAT) | A(STATT) | A(STATV), stat_run },
     { "Distribution", 2, VS_LISTS | A(DIST), dist_run },
@@ -802,7 +806,7 @@ static void window_pack(void)
     vp_begin(&w, 1);
     for(int i = 0; i < 9; i++) vp_d(&w, v[i]);
     vp_u8(&w, gt_tab);
-    vp_end(&w, VA_EACT);
+    vp_end(&w, VA_APP_EACT);
 }
 static void window_set(double const *v, int tab)
 {
@@ -849,6 +853,7 @@ static void notes_strip(g4line_t *l)
     nested_dirty = false;
     edit_page();
     leave_home = false;                     /* (HOME in a strip comes back to the page) */
+    os_home_clear();
     nest = 0;
     if(nested_dirty || in.dirty) {
         uint32_t n;
@@ -909,13 +914,16 @@ static void strip_open(g4line_t *l)
         static double const start[9] = { -6.3, 6.3, 1, -3.1, 3.1, 1, 1, 5, 1 };
         double v[9];
         vread_t r;
-        bool ok = vr_begin(&r, VA_EACT, 1);
+        bool ok = vr_begin(&r, VA_APP_EACT, 1);
         for(int i = 0; i < 9 && ok; i++) v[i] = vr_d(&r);
         int tab = ok ? vr_u8(&r) : 0;
         ok = ok && vr_done(&r) && tab < 3 && v[0] < v[1] && v[3] < v[4];
         window_set(ok ? v : start, ok ? tab : 0);
     }
+    undo_grid_reset();                      /* (Undo inside a strip is the strip's own) */
     s->run();
+    undo_grid_reset();
+    os_home_clear();                        /* HOME in a strip comes back to the page, no further (keywait.c) */
     if(calc) vars_idle();                   /* (its history, as on a pause) */
     vars_app_leave();
     strip_keep();
@@ -932,59 +940,11 @@ static void strip_open(g4line_t *l)
 
 //--- Pictures -----------------------------------------------------------------------------
 
-/* a screen capture (Capt\CaptNN.bmp: 16 bits, bottom row first) -> a .CUI page: rows of runs (docs/cudb.md) */
-static uint8_t *bmp_page(char const *path, uint32_t *len)
-{
-    uint8_t h[66];
-    if(file_read_part(path, 0, h, 66) != 66 || h[0] != 'B' || h[1] != 'M' || h[28] != 16) return NULL;
-    int w = h[18] | h[19] << 8, hh = h[22] | h[23] << 8, at = h[10] | h[11] << 8, line = (w * 2 + 3) & ~3;
-    if(w < 1 || w > 396 || hh < 1 || hh > 224) return NULL;
-    uint32_t cap = 8 + 4 * hh + 2, n = 8 + 4 * hh;
-    int const many = 32768 / line;
-    uint8_t *in = malloc(line * many), *out = malloc(cap);
-    int from = -1;
-    bool ok = in && out;
-    for(int y = 0; y < hh && ok; y++) {
-        int src = hh - 1 - y;               /* its row in the file */
-        if(from < 0 || src < from) {
-            from = src + 1 > many ? src + 1 - many : 0;
-            int size = (src + 1 - from) * line;
-            if(file_read_part(path, at + from * line, in, size) != size) { ok = false; break; }
-        }
-        uint8_t const *p = in + (src - from) * line;
-        if(n + w * 2 + w / 64 + 8 > cap) {
-            cap = cap * 2 + 1024;
-            uint8_t *q = realloc(out, cap);
-            if(!q) { ok = false; break; }
-            out = q;
-        }
-        uint32_t o = n - 8 - 4 * hh;
-        uint8_t *t = out + 8 + 4 * y;
-        t[0] = o >> 24; t[1] = o >> 16; t[2] = o >> 8; t[3] = o;
-        for(int x = 0; x < w; ) {
-            int run = 1;
-            while(x + run < w && run < 128 && p[2 * (x + run)] == p[2 * x] && p[2 * (x + run) + 1] == p[2 * x + 1]) run++;
-            if(run > 1) { out[n++] = (uint8_t)(0x80 + run - 1); out[n++] = p[2 * x + 1]; out[n++] = p[2 * x]; x += run; continue; }
-            int k = 1;
-            while(x + k < w && k < 128 && !(x + k + 1 < w && p[2 * (x + k)] == p[2 * (x + k + 1)] && p[2 * (x + k) + 1] == p[2 * (x + k + 1) + 1])) k++;
-            out[n++] = (uint8_t)(k - 1);
-            for(; k > 0; k--, x++) { out[n++] = p[2 * x + 1]; out[n++] = p[2 * x]; }
-        }
-    }
-    free(in);
-    if(!ok) { free(out); return NULL; }
-    uint32_t L = n - 8 - 4 * hh;
-    uint8_t head[8] = { w >> 8, w, hh >> 8, hh, L >> 24, L >> 16, L >> 8, L };
-    memcpy(out, head, 8);
-    *len = n;
-    return out;
-}
-
 static void add_picture(void)
 {
     /* the captures, then My Files' pictures */
     enum { MAX = 60 };
-    char (*name)[2 * CUDB_TITLE + 1] = malloc(MAX * sizeof *name), (*path)[24] = malloc(MAX * sizeof *path);
+    char (*name)[2 * CUDB_TITLE + 1] = malloc(MAX * sizeof *name), (*path)[CUDB_PATH] = malloc(MAX * sizeof *path);
     popitem_t *it = calloc(MAX, sizeof *it);
     file_find_t *f = malloc(24 * sizeof *f);
     int n = 0;
@@ -1005,8 +965,10 @@ static void add_picture(void)
         int r = popup_list("Picture", it, n, 0, draw_page);
         l = r >= 0 ? g4_line(G4_PICTURE) : NULL;
         if(l) {
-            l->data = path[r][1] == 'a' ? bmp_page(path[r], &l->len) : cudb_picture(path[r], &l->len);
-            if(!l->data) { g4_line_free(l); l = NULL; popup_message("Can't use this picture", NULL, draw_page); }
+            char why[48];
+            l->data = cudb_picture(path[r], &l->len, why, sizeof why);
+            key_wait_release();             /* (AC stops a big one: nothing is added) */
+            if(!l->data) { g4_line_free(l); l = NULL; if(why[0]) popup_message("Can't use this picture", why, draw_page); }
         }
     }
     free(name); free(path); free(it); free(f);

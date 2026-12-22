@@ -1164,16 +1164,11 @@ os_next_t gt_run(void)
             gt_pan_quick = false;
             if(k < 0) continue;
         }
-<<<<<<< HEAD
-        else k = key_wait();
+        else k = tools_next ? K_TOOLS : key_wait();
+        tools_next = false;
         if(k == K_HOME || (k == K_BACK && os_from_search && gt_tab == 0 && !keypad_mod())) {     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
             gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME;
         }
-=======
-        else k = tools_next ? K_TOOLS : key_wait();
-        tools_next = false;
-        if(k == K_HOME) { gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }
->>>>>>> trial-ours
         /* GT5 (CG100+): SHIFT SETTINGS swaps Degree and Radian on every tab: the
            status bar at once, the graph redrawn (a Trig window becomes the new
            unit's), the table worked out again. (SHIFT on a row starts typing

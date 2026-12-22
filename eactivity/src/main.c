@@ -7,16 +7,23 @@
 #include "settings.h"
 #include "batt.h"
 #include "usblink.h"
+#include "elog.h"
+#include "homesearch.h"
+#include "mytheme.h"
 
 bool os_full_screen;
 int os_backlight;
 
 int assets_unpack(void);
+int assets_unpack_rest(void);
 void rawpack_init(void);
 bool ea_run(void);              /* eact.c */
 
 /* HOME's (home.c is not in this add-in): usblink.c reads the add-ins again after USB Flash */
 void home_addins_load(void) { }
+/* ... and HOME's search and New Theme's preview, which only HOME and System open */
+int home_open_app(int a) { (void)a; return 0; }
+void home_preview(void) { }
 
 int main(void)
 {
@@ -24,23 +31,28 @@ int main(void)
     if(!cg_init())
         return 1;
     cg_tick_ms(OS_TICK_MS);
+    elog_start();
     calc_load_settings();
     settings_power_apply();
     assets_unpack();
     rawpack_init();
+    assets_unpack_rest();       /* the apps' pictures and the COLD files' text (CMakeLists.txt): no HOME to wait for */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     batt_start();
     usb_start();
     os_resume_app();            /* (reads the variables; what it says is for CG100+) */
     os_cur_app = OS_IN_EACT;    /* turned off here and started again: CG100+ comes back here */
     /* EACT is a separate add-in: CGOS owns its password lock, not this app. */
+    elog_app("eActivity");
     ea_run();
+    elog_app(NULL);
     os_cur_app = -1;
     vars_app_leave();
     vars_resume = OS_AT_EACT;   /* HOME comes back with eActivity's cell lit */
     (key_wait_release)();
     settings_flush();
     vars_save_log();
+    elog_flush();
     backlight_restore();
     cg_quit();
     return 0;

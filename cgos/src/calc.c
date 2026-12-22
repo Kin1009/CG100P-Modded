@@ -1025,11 +1025,7 @@ static void error_popup(char const *msg)
     if(popup_reason(msg, NULL, draw_screen)) return;
     draw_screen();
     popup_dim();
-<<<<<<< HEAD
-    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
-=======
     popup_surface(ERR_X, ERR_Y, ERR_W, ERR_H);
->>>>>>> trial-ours
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
@@ -2806,7 +2802,6 @@ static int wait_key(void)
     return k;
 }
 
-<<<<<<< HEAD
 /* G3 (CG100+): HOME's CATALOG key. The same catalog_search as SHIFT CATALOG below, into this line,
    so a command lands with its cursor inside the brackets as it does here */
 /* V110SEARCH: a command picked in HOME's search is typed in the line and Calculate opens over the search
@@ -2825,7 +2820,23 @@ static int search_open_calc(void)
 }
 
 bool calc_search(void (*behind)(void))
-=======
+{
+    if(!line) {
+        line = m2_new(NULL, 0, false);
+        cur.e = line;
+        cur.pos = 0;
+        hist_load();
+    }
+    search_was_fresh = ans_fresh && m2_empty(line);
+    catalog_behind = behind;
+    catalog_home = true;                /* V110SEARCH: HOME's search lists everything (homesearch.h) */
+    catalog_home_calc = search_open_calc;
+    bool lit = catalog_search(&cur);
+    catalog_home_calc = NULL;
+    catalog_home = false;
+    return lit;
+}
+
 //--- EACT1: a calculation line of an eActivity page (calcpage.h) -----------------------
 #include "calcpage.h"
 
@@ -2902,11 +2913,13 @@ void calc_page_draw(expr_t *e, int y, int y0, int y1)
 /* The letters' lock put on (a text line) or every mode off (a calculation) */
 void keypad_mod_lock(bool on) { mod = on ? MOD_ALOCK : MOD_NONE; }
 
+void calc_undo_note(cursor_t const *c, int run) { undo_note(c, run); }
+void calc_undo_off(bool off) { u_busy = off; }
+
 /* A Calculate strip: the person's own history is set aside while the strip's is on the screen */
 static entry_t *strip_hist;
 static int strip_nhist;
 bool calc_strip_begin(void)
->>>>>>> trial-ours
 {
     if(!line) {
         line = m2_new(NULL, 0, false);
@@ -2914,16 +2927,6 @@ bool calc_strip_begin(void)
         cur.pos = 0;
         hist_load();
     }
-<<<<<<< HEAD
-    search_was_fresh = ans_fresh && m2_empty(line);
-    catalog_behind = behind;
-    catalog_home = true;                /* V110SEARCH: HOME's search lists everything (homesearch.h) */
-    catalog_home_calc = search_open_calc;
-    bool lit = catalog_search(&cur);
-    catalog_home_calc = NULL;
-    catalog_home = false;
-    return lit;
-=======
     strip_hist = malloc(sizeof hist);
     if(!strip_hist) return false;
     if(edit >= 0) leave_edit();
@@ -2933,8 +2936,8 @@ bool calc_strip_begin(void)
     sel = -1;
     tab = 0;
     reset_line();
+    u_line_is(NULL);            /* (no Undo from one into the other) */
     return true;
->>>>>>> trial-ours
 }
 /* (after vars_strip_begin: the strip's own lines) */
 void calc_strip_load(void) { hist_load(); }
@@ -2942,6 +2945,7 @@ void calc_strip_end(void)
 {
     clear_history();
     reset_line();
+    u_line_is(NULL);
     memcpy(hist, strip_hist, sizeof hist);
     nhist = strip_nhist;
     free(strip_hist);

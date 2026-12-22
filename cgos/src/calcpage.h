@@ -19,6 +19,10 @@ int calc_page_height(expr_t const *res);
 void calc_page_draw(expr_t *res, int y, int y0, int y1);
 
 void keypad_mod_lock(bool on);                  /* A-LOCK on, or no mode */
+/* a line's Undo (SHIFT BACK) before an edit made without keypad_type: run 1 typing (one step while it goes on), 3 a step
+   of its own; off: keypad_type makes no steps until it is on again */
+void calc_undo_note(cursor_t const *c, int run);
+void calc_undo_off(bool off);
 /* a Calculate strip: begin, then vars_strip_begin, then load ... end after vars_strip_end */
 bool calc_strip_begin(void);
 void calc_strip_load(void);

@@ -388,7 +388,7 @@ static void cell_name(int i, int x, int y)
     drect(x, y + 44, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);
     /* at the font's own spacing it is the cell's whole width and runs into its neighbours' names:
        a pixel less between letters (not at the space) leaves a gap as Casio's names have */
-    static char const name[] = "Chemistry";
+    static char const name[] = "Periodic Table";
     int adv[sizeof name], w = 0;
     for(int k = 0; name[k]; k++) {
         char one[2] = { name[k], 0 };
@@ -686,6 +686,7 @@ static int home_loop(void)
             os_home_nest(false);
             /* System's exit picked there, or an add-in */
             if(catalog_home_exit == HOME_EXIT) return HOME_EXIT;
+            if(catalog_home_exit >= HOME_ADDIN && catalog_home_exit < HOME_ADDIN_PICK) return catalog_home_exit;     /* (eActivity) */
             if(catalog_home_exit >= HOME_ADDIN_PICK && catalog_home_exit - HOME_ADDIN_PICK < nadd)
                 return HOME_ADDIN + add_index[catalog_home_exit - HOME_ADDIN_PICK];
             if(search_lit >= 0) { sel = app_cell(search_lit); keep_visible(); search_lit = -1; }     /* (as after the app) */

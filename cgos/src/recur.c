@@ -1260,15 +1260,10 @@ os_next_t recur_run(void)
         else if(graph) rg_draw(true);
         else draw_table();
         dupdate();
-<<<<<<< HEAD
-        if(tab == 1 && !graph && !split_graph) rc_offer();
-        int k = key_wait();
-        if(k == K_HOME || (k == K_BACK && os_from_search && tab == 0)) { popup_whole_frame = false; return GO_HOME; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
-=======
+        if(!tools_next && tab == 1 && !graph && !split_graph) rc_offer();
         int k = tools_next ? K_TOOLS : key_wait();
         tools_next = false;
-        if(k == K_HOME) { popup_whole_frame = false; return GO_HOME; }
->>>>>>> trial-ours
+        if(k == K_HOME || (k == K_BACK && os_from_search && tab == 0)) { popup_whole_frame = false; return GO_HOME; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_SETTINGS) { settings(tab == 0 ? draw_sequences : graph ? under_graph : draw_table); continue; }
         if(tab == 1) {
             /* (measured: either tab key goes back) */

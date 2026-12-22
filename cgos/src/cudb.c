@@ -884,47 +884,7 @@ static void draw_page(cudb_page_t const *pg, int s16, int sx, int sy, int y0, in
     }
 }
 
-<<<<<<< HEAD
 static void pic_loop(pic_t *p, bool pdf, cimg_t const *raw);
-=======
-/* EACT1: the pictures of My Files for an eActivity page: their titles and files, at most max */
-int cudb_pictures(char (*title)[2 * CUDB_TITLE + 1], char (*path)[24], int max)
-{
-    int n = 0;
-    ent = malloc(CUDB_MAX * sizeof *ent);
-    if(!ent) return 0;
-    read_index();
-    for(int i = 0; i < nent && n < max; i++) if(ent[i].type == CT_IMAGE) {
-        snprintf(title[n], sizeof *title, "%s", ent[i].title);
-        snprintf(path[n++], sizeof *path, "CUDB\\%s", ent[i].file);
-    }
-    free(ent);
-    ent = NULL;
-    return n;
-}
-/* ... one's first page as it is in the file (8-byte head, row table, rows; malloc'd), NULL: not one */
-uint8_t *cudb_picture(char const *path, uint32_t *len)
-{
-    uint8_t h[12];
-    char err[64];
-    int size = file_size(path);
-    if(size < 12 || file_read_part(path, 0, h, 12) != 12 || cudb_cui_pages(h, 8, (uint32_t)size, err, sizeof err) < 1) return NULL;
-    uint32_t off = (uint32_t)h[8] << 24 | h[9] << 16 | h[10] << 8 | h[11];
-    pic_t p = { .size = (uint32_t)size, .pages = 1, .off = &off };
-    snprintf(p.path, sizeof p.path, "%s", path);
-    cudb_page_t pg;
-    if(!page_load(&p, 0, &pg, err, sizeof err)) return NULL;
-    *len = 8 + 4 * (uint32_t)pg.h + pg.len;
-    uint8_t *b = *len <= 400000 ? malloc(*len) : NULL;
-    if(b) {
-        file_read_part(path, (int)off, b, 8);
-        memcpy(b + 8, pg.data, *len - 8);
-    }
-    free(pg.data);
-    return b;
-}
-
->>>>>>> trial-ours
 static void view_pic(cudb_entry_t const *e)
 {
     pic_t p;
@@ -1060,6 +1020,94 @@ static bool pic_tick(void *ctx)
     if(key_down(K_AC)) return true;        /* AC stops a long one */
 #endif
     return false;
+}
+
+/* EACT1: the pictures of My Files for an eActivity page: their titles and files, at most max */
+int cudb_pictures(char (*title)[2 * CUDB_TITLE + 1], char (*path)[CUDB_PATH], int max)
+{
+    int n = 0;
+    ent = malloc(CUDB_LIST * sizeof *ent);
+    if(!ent) return 0;
+    read_index();
+    for(int i = 0; i < nent && n < max; i++) if(ent[i].type == CT_IMAGE && (ent[i].raw == RAW_NONE || ent[i].raw == RAW_PIC)) {
+        snprintf(title[n], sizeof *title, "%s", ent[i].title);
+        path_of(ent[i].where, ent[i].file, path[n++], sizeof *path);
+    }
+    free(ent);
+    ent = NULL;
+    nent = 0;
+    return n;
+}
+
+/* w x h pixels as a .CUI page: rows of runs (docs/cudb.md) */
+static uint8_t *page_of(uint16_t const *px, int w, int h, uint32_t *len)
+{
+    uint32_t cap = 8 + 4 * h + 2, n = 8 + 4 * h;
+    uint8_t *out = malloc(cap);
+    for(int y = 0; y < h && out; y++, px += w) {
+        if(n + w * 2 + w / 64 + 8 > cap) {
+            cap = cap * 2 + 2 * w + 1024;
+            uint8_t *q = realloc(out, cap);
+            if(!q) { free(out); return NULL; }
+            out = q;
+        }
+        uint32_t o = n - 8 - 4 * h;
+        uint8_t *t = out + 8 + 4 * y;
+        t[0] = o >> 24; t[1] = o >> 16; t[2] = o >> 8; t[3] = o;
+        for(int x = 0; x < w; ) {
+            int run = 1, k = 1;
+            while(x + run < w && run < 128 && px[x + run] == px[x]) run++;
+            if(run > 1) { out[n++] = (uint8_t)(0x80 + run - 1); out[n++] = px[x] >> 8; out[n++] = (uint8_t)px[x]; x += run; continue; }
+            while(x + k < w && k < 128 && !(x + k + 1 < w && px[x + k] == px[x + k + 1])) k++;
+            out[n++] = (uint8_t)(k - 1);
+            for(; k > 0; k--, x++) { out[n++] = px[x] >> 8; out[n++] = (uint8_t)px[x]; }
+        }
+    }
+    if(!out) return NULL;
+    uint32_t L = n - 8 - 4 * h;
+    uint8_t const head[8] = { w >> 8, w, h >> 8, h, L >> 24, L >> 16, L >> 8, L };
+    memcpy(out, head, 8);
+    *len = n;
+    return out;
+}
+
+/* ... one as an eActivity page keeps it (8-byte head, row table, rows; malloc'd): a .CUI's first page as it is, a
+   picture file (a screen capture too) decoded to at most the screen's size. NULL: not one, why says why (empty:
+   stopped with AC) */
+uint8_t *cudb_picture(char const *path, uint32_t *len, char *why, int wsize)
+{
+    uint8_t h[16];
+    int size = file_size(path);
+    snprintf(why, wsize, "File damaged");
+    if(size < 16 || file_read_part(path, 0, h, 16) != 16) return NULL;
+    if(cimg_sniff(h, 16) != CK_CUI) {
+        pic_src_t s = { path, cg_ms(), 0 };
+        cimg_src_t src = { pic_read, pic_tick, &s, (uint32_t)size };
+        cimg_t img;
+        int rc = cimg_decode(&src, DWIDTH, DHEIGHT, &img, why, wsize);
+        if(rc == CI_STOPPED) why[0] = 0;
+        if(rc == CI_MEMORY) snprintf(why, wsize, "Not enough memory");
+        if(rc != CI_OK) return NULL;
+        uint8_t *b = page_of(img.px, img.w, img.h, len);
+        free(img.px);
+        if(!b) snprintf(why, wsize, "Not enough memory");
+        return b;
+    }
+    if(cudb_cui_pages(h, 8, (uint32_t)size, why, wsize) < 1) return NULL;
+    uint32_t off = (uint32_t)h[8] << 24 | h[9] << 16 | h[10] << 8 | h[11];
+    pic_t p = { .size = (uint32_t)size, .pages = 1, .off = &off };
+    snprintf(p.path, sizeof p.path, "%s", path);
+    cudb_page_t pg;
+    if(!page_load(&p, 0, &pg, why, wsize)) return NULL;
+    *len = 8 + 4 * (uint32_t)pg.h + pg.len;
+    uint8_t *b = *len <= 400000 ? malloc(*len) : NULL;
+    if(!b) snprintf(why, wsize, "Picture too big");
+    else {
+        file_read_part(path, (int)off, b, 8);
+        memcpy(b + 8, pg.data, *len - 8);
+    }
+    free(pg.data);
+    return b;
 }
 
 static void view_raw_pic(cudb_entry_t const *e)
