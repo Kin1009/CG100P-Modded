@@ -166,4 +166,9 @@ CGOS.g3a: 2,348,212 bytes on main (d418fde3), 2,444,236 here (96,024 more; the l
 - 11 of our own pictures recorded again (`v110polish_ref/database*`, `v1db_ref/own/my_back`, `my_menu_plus`, `my_menu_plus_lit`): only the
   scrollbar differs (columns 381 to 383), for the menu is a row longer. None is Casio's.
 
-@SUITES@
+## Suites
+
+All 163 suites on main d418fde3: **NO SUITE WORSE THAN MAIN**. Short of their baseline here, as main is on this PC (files or counters it lacks): fndisttest
+mattest nov3fix1test ez2test theme2test v1giactest v1pwrtest v1mergetest v1hookstest v1graphtest v1hwtest onbtest v1insttest v101boottest v101settest
+v101darktest v101tlbtest v101insttest v101crashtest v110slidertest v103powertest v110searchtest v110filestest v110idletest v110colourtest v1g3dtest
+v101pythontest v200langtest v200boottest v200countrytest.
