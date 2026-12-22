@@ -14,7 +14,8 @@ r"""Drive an add-in running on the fx-CG100 over USB (add-ins built on
     cg100-remote ls                    list the calculator's files; ls=Capt for a folder
     cg100-remote get=CG100P.VAR[:to]   copy a file from the calculator (here, or to a path)
     cg100-remote rm=OLD.TXT            remove a file from the calculator
-    cg100-remote log                   print CG100+'s error log and its battery log
+    cg100-remote log                   print CG100+'s error log, how long switching off,
+                                       on and saving took, and its battery log
     cg100-remote restart               restart the running add-in from storage (MPM 1.1-cg
                                        relaunches it), e.g. after put of its own .g3a
     cg100-remote bl=5                  backlight 0 (off) .. 34 (OS max); bl=os = the OS setting
@@ -262,11 +263,23 @@ class Link:
             if app == "fxlink" and mtype == "text":
                 return None
 
+    def tlog(self):
+        """How long switching off, on and saving took, as text ("" from a CG100+ without it)"""
+        self.send("tlog")
+        try:
+            r = self.text_reply(3000)
+        except SystemExit:
+            return ""
+        return "" if r == "tlog none" else r.rstrip()
+
     def log(self):
-        """The error log (CG100P.LOG) and the battery log, as text"""
+        """The error log (CG100P.LOG), the timings and the battery log, as text"""
         r = self.get("CG100P.LOG")
         out = ["CG100P.LOG:", "(none: no error was caught)" if isinstance(r, int) else r.decode("latin1").rstrip()]
         b = self.batlog()
+        t = self.tlog()
+        if t:
+            out += ["", "Timings (the last 50 of each):", t]
         out += ["", "Battery log:"]
         if not b:
             return "\n".join(out + ["(none)"])

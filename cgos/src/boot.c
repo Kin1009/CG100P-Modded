@@ -536,7 +536,10 @@ static int mark_box[2][4];      /* the C's and the wordmark's boxes, x0 y0 x1 y1
 #define STRIPE_AMP 200          /* the scanlines: 2 rows in 6 darker by this (Q8) ... */
 #define STRIPE_Y   (MARK_CY + 60)   /* ... above this row */
 
-void boot_still(void)
+/* V200SNAP: in two steps, so that it can be drawn ahead a few rows at a time (offfx.c): the shapes, then the rows in
+   order, from 0 */
+static int still_y0, still_y1;
+static void still_begin(void)
 {
     for(int x = 0; x < W; x++) {
         /* one value for 4 pixels (background() draws them together) */
@@ -593,13 +596,19 @@ void boot_still(void)
         for(int d = 0; d < 16; d++) bglut[i][d] = out565(r * 16, g * 16, b * 16, d);
     }
 
-    int y0 = H, y1 = 0;
+    still_y0 = H; still_y1 = 0;
     for(int i = 0; i < np; i++) {
-        if(P[i].py0 < y0) y0 = P[i].py0;
-        if(P[i].py1 > y1) y1 = P[i].py1;
+        if(P[i].py0 < still_y0) still_y0 = P[i].py0;
+        if(P[i].py1 > still_y1) still_y1 = P[i].py1;
     }
-    for(int y = 0; y < H; y++) {
-        uint16_t *row = BOOT_ROW(gint_vram, y);
+}
+
+static void still_rows_to(uint16_t *out, int from, int to)
+{
+    (void)out;                  /* (the OS hook's rows go straight to the panel) */
+    int y0 = still_y0, y1 = still_y1;
+    for(int y = from; y < to; y++) {
+        uint16_t *row = BOOT_ROW(out, y);
         uint8_t const *br = bayer[y & 3];
         int gyv = gy[y];
         /* the polygons on this row and their extent */
@@ -645,6 +654,12 @@ void boot_still(void)
     }
 }
 
+void boot_still(void)
+{
+    still_begin();
+    still_rows_to(gint_vram, 0, H);
+}
+
 /* ==== BOOT3: the power-off (Sayer, 9 Dec: "our power off screen js be the
    still image, and then a crt close, like the power off on old tvs, but red";
    "people are gonna be seeing this every day")
@@ -684,7 +699,7 @@ void boot_still(void)
 #define T_BEAT   (T_SQUASH + OFF_SQUASH_MS)
 #define T_SHRINK (T_BEAT + OFF_BEAT_MS)
 #define T_DOT    (T_SHRINK + OFF_SHRINK_MS)
-#define DOT_HOLD 60             /* the dot at full, before it fades */
+#define DOT_HOLD 16             /* the dot at full, before it fades (V200SNAP: was 60) */
 
 /* the look */
 #define LINE_HH  256            /* the squash ends at this half height, Q8 px (2 rows) */
@@ -798,6 +813,13 @@ static void *crt_alloc(void)
 static void crt_free(void *p) { kfree(p); }
 #endif
 
+static void off_rewind(uint16_t const *still)
+{
+    off_src = still;
+    off_shown = false;
+    lit0 = 0; lit1 = H;
+}
+
 void off_end(void)
 {
     if(crt) crt_free(crt);
@@ -858,9 +880,7 @@ bool off_begin(uint16_t const *still)
 {
     if(!crt) crt = crt_alloc();
     if(!crt) return false;
-    off_src = still;
-    off_shown = false;
-    lit0 = 0; lit1 = H;
+    off_rewind(still);
     /* the boxes' pixels (boot_still drew the still: its boxes and glow are
        this picture's) */
     off_boxes();
@@ -1244,135 +1264,31 @@ int off_frame(int ms, uint16_t *out, int rows[2])
     return 1;
 }
 
-/* ---- playing it (BOOT_NO_PLAY: the renderer alone, for the test harnesses) */
-#if defined(BOOT_NO_PLAY)
-#elif defined(M2_HOST)
-/* the simulator (sim.c): no clock to wait on, the keys are a script. A frame
-   every OFF_FRAME_MS of its own time (sim time does not move: what comes
-   after is timed as before). cancel: a key written "!KEY" next in the script
-   (one pressed while it plays) ends it and stays there for the screen after;
-   a key without "!" comes after it (and after the off). Every frame goes to
-   SIM_FRAMELOG / SIM_FRAMEDIR; SIM_PANELCOST=1: a line per frame,
-   "OFFCOST <ms> <instructions> <rows sent>" (this PC's instructions in off_frame). */
-bool sim_off_key_next(void);
-void sim_frame(char const *what, uint16_t const *fb);
-long long sim_instructions(void);
-int boot_off_play(bool cancel)
+/* ---- V200SNAP: as an effect (offfx.h): drawn ahead, a few ms a step */
+#if !defined(BOOT_NO_PLAY) && !defined(BOOT_HOOK)
+#include "offfx.h"
+#define STEP_ROWS 4
+static bool crt_prep(uint16_t *first, int step)
 {
-    bool log = getenv("SIM_BOOTLOG") != NULL, cost = getenv("SIM_PANELCOST") != NULL;
-    static uint16_t panel[W * H];
-    boot_still();
-    if(!off_begin(gint_vram)) {        /* (no room: the still, then black) */
-        sim_frame("off-still", gint_vram);
-        memset(panel, 0, sizeof panel);
-        sim_frame("off-black", panel);
-        return -1;
+    int const rows = H / STEP_ROWS;
+    if(step == 0) { still_begin(); return true; }
+    if(step <= rows) { still_rows_to(first, (step - 1) * STEP_ROWS, step * STEP_ROWS); return true; }
+    step -= rows + 1;
+    if(step == 0) { if(!crt) crt = crt_alloc(); if(crt) off_boxes(); return crt != NULL; }
+    if(step <= rows) {
+        for(int r = (step - 1) * STEP_ROWS; r < step * STEP_ROWS; r++) off_still_row(r, first + r * W);
+        return true;
     }
-    for(int t = 0; ; t += OFF_FRAME_MS) {
-        if(t > OFF_MS) t = OFF_MS;
-        if(cancel && sim_off_key_next()) {
-            if(log) fprintf(stderr, "OFF cancelled at %d ms\n", t);
-            off_end();
-            return -2;
-        }
-        int r[2];
-        long long i0 = cost ? sim_instructions() : 0;
-        int f = off_frame(t, panel, r);
-        long long i1 = cost ? sim_instructions() : 0;
-        if(cost) fprintf(stderr, "OFFCOST %d %lld %d\n", t, i1 - i0, f ? r[1] - r[0] : 0);
-        sim_frame(t < OFF_HOLD_MS ? "off-still" : t >= OFF_MS ? "off-black" : "off-crt", panel);
-        if(t >= OFF_MS) break;
-    }
-    off_end();
-    if(log) fprintf(stderr, "OFF played\n");
-    return -1;
+    off_tables();
+    return false;
 }
-#else
-#include <gint/drivers/r61524.h>
-#include <gint/dma.h>
-void __real_dupdate(void);
-uint16_t *theme_dma_frame(void);
-void theme_dma_frame_done(void);
-
-/* Two buffers, both the DMA's (physical RAM): gint_vram and theme.c's frame
-   buffer. A frame is drawn into one while the other goes to the panel: drawn
-   ahead, then sent on its tick (a frame a tick, 62.5 a second; one late is
-   sent at once, and the next is the one after the time it is then). A frame
-   is drawn through the cache (P1: the buffers are used uncached, and a write
-   there costs about 14 cycles), then its rows are written back and dropped
-   from the cache (ocbp) and go to the panel in one DMA, past the theme. The
-   still is read from gint_vram the same way, each line dropped from the
-   cache first (ocbi: the read is the memory's, as theme.c's row_p1); its
-   boxes are copied out (off_begin) before gint_vram is drawn over. */
-static inline void *p1(void const *p)
+static bool crt_begin(uint16_t const *first)
 {
-    return (void *)(((uint32_t)p & 0x1fffffff) | 0x80000000);
+    if(!crt) return false;
+    off_rewind(first);
+    int r[2];
+    off_frame(0, (uint16_t *)first, r);         /* (the first picture is on the panel already) */
+    return true;
 }
-static void cache_drop(void const *a, uint32_t n)
-{
-    for(uint32_t l = (uint32_t)a & ~31u; l < (uint32_t)a + n; l += 32)
-        __asm__ volatile("ocbi @%0" :: "r"(l) : "memory");
-}
-static void cache_flush(void const *a, uint32_t n)
-{
-    for(uint32_t l = (uint32_t)a & ~31u; l < (uint32_t)a + n; l += 32)
-        __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
-}
-
-int boot_off_play(bool cancel)
-{
-    boot_still();                       /* (about 21 ms: the screen still shows) */
-    /* the cut: the still to the panel at once (its tables are made while it
-       is held) */
-    r61524_display(gint_vram, 0, H, R61524_DMA);
-    uint32_t t0 = cg_ms();
-    uint16_t *fb = theme_dma_frame();
-    uint16_t *buf[2] = { gint_vram, fb };
-    uint16_t const *src = p1(gint_vram);
-    (void)*(uint16_t volatile *)gint_vram;      /* the still is in memory before it is read */
-    cache_drop(src, W * H * 2);
-    if(fb && !off_begin(src)) {         /* (no room for its tables: the still, then black) */
-        theme_dma_frame_done();
-        fb = NULL;
-    }
-    keys_update();                      /* what is held now (AC) is not a key */
-    int k = 0, t = 0, nb = 1, ret = -1, r[2];
-    if(fb) off_frame(0, p1(buf[0]), r);         /* (the cut: sent) */
-    bool pending = false;
-    while(1) {
-        /* wait for this frame's moment (keys: Auto Power Off's) */
-        while(1) {
-            if(cancel) {
-                keys_update();
-                int key = key_any_pressed();
-                if(key >= 0) { ret = key == K_ON ? -2 : key; goto out; }
-            }
-            if((int)(cg_ms() - t0) >= t) break;
-            cg_idle();
-        }
-        if(pending) {
-            if(fb) {
-                cache_flush(p1(buf[nb]) + r[0] * W, (r[1] - r[0]) * W * 2);
-                r61524_display(buf[nb], r[0], r[1] - r[0], R61524_DMA);    /* (it waits for the one before) */
-                nb ^= 1;
-            }
-            else {                      /* no second buffer: the still, then black */
-                if(t >= OFF_MS) memset(gint_vram, 0, W * H * 2);
-                __real_dupdate();
-            }
-        }
-        if(t >= OFF_MS) break;
-        /* the next frame, drawn now, while this one goes out */
-        int now = (int)(cg_ms() - t0);
-        k = now >= (k + 1) * OFF_FRAME_MS ? now / OFF_FRAME_MS + 1 : k + 1;
-        t = k * OFF_FRAME_MS < OFF_MS ? k * OFF_FRAME_MS : OFF_MS;
-        pending = fb ? off_frame(t, p1(buf[nb]), r) : t >= OFF_MS;
-    }
-out:
-    dma_transfer_wait(0);
-    cache_drop(src, W * H * 2);
-    off_end();
-    if(fb) theme_dma_frame_done();
-    return ret;
-}
+off_effect_t const off_crt = { "CG100+", OFF_HOLD_MS, OFF_MS, crt_prep, crt_begin, off_frame, off_end };
 #endif

@@ -38,6 +38,7 @@
 #include "settings.h"
 #include "owner.h"
 #include "inflate.h"
+#include "save.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -152,7 +153,14 @@ int oshook_start_no(void)
 #endif
 }
 
-void oshook_sync(void)
+/* V200SNAP: written a piece at a time (save.c): 20 KB in one call held the keys for half a second. The old file goes
+   first, and the header is written last: one cut short has none, so the hook leaves it alone and the next start
+   makes it again. Under way from oshook_begin() until oshook_step() says false */
+static savefile_t hook_file = { .name = HOOK_FILE, .exact = true };
+bool oshook_busy(void) { return save_busy(&hook_file); }
+bool oshook_step(void) { return save_step(&hook_file) > 0; }
+
+void oshook_begin(void)
 {
     if(!oshook_present()) return;
     int ids = oshook_present();
@@ -171,12 +179,23 @@ void oshook_sync(void)
     if(want && mode >= 0 && n == cmp) memcpy(is + 36, got + 36, 4);
     if(want ? n != cmp || memcmp(got, is, cmp) : n >= 0) {
         int size = oshook_size(mode, start);
-        uint8_t *buf = want ? malloc(size) : NULL;
-        cg_remote_hold();
-        if(!want) file_delete(HOOK_FILE);
-        else if(buf && oshook_build(buf, mode, start, own)) file_write(HOOK_FILE, buf, size);
-        cg_remote_release();
+        uint8_t *buf = want ? malloc(SAVE_CAP(size)) : NULL;
+        if(!want || (buf && oshook_build(buf, mode, start, own))) {
+            cg_remote_hold();
+            if(n >= 0) file_delete(HOOK_FILE);
+            cg_remote_release();
+            save_forget(&hook_file);
+            if(want) { save_begin(&hook_file, buf, size); buf = NULL; }
+        }
         free(buf);
     }
     free(own);
+}
+
+void oshook_sync(void)
+{
+    cg_remote_hold();
+    oshook_begin();
+    while(oshook_step()) {}
+    cg_remote_release();
 }

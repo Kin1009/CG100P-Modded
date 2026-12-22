@@ -148,6 +148,8 @@ void pt_settled(void);          /* an off, or CG100+ left: before settings_flush
 /* ms until the next idle step (the pause save, the dim, the off) is due; does it */
 int os_idle_next(void);
 void os_idle_step(void);
+bool os_off_asked(void);        /* V200SNAP: SHIFT AC while the program works: what AC stops, stops (keywait.c) */
+void os_save_now(void);         /* V200SNAP: the pause save, all of it at once (the simulator's IDLE) */
 void os_power_off(void);
 int os_resume_app(void);
 /* BOOT3: started by the loader at power-on: the panel black at once (keywait.c) */

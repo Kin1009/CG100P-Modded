@@ -18,6 +18,9 @@
      type "cfg": text payload, passed to the add-in's cg_remote_cfg() (CG100+:
                   rigcfg.c, the settings a replayed test needs); answers its text
      BATLOG1:
+     type "tlog":   answers with a text: how long switching off, on and
+                  saving took (cg_remote_tlog(); CG100+: cgos/src/tlog.c),
+                  or "tlog none"
      type "batlog": answers with a message of application "cg", type "batlog":
                   the add-in's battery log (cg_remote_batlog(); CG100+:
                   cgos/src/batlog.c has the layout), or the text "batlog none"
@@ -64,6 +67,8 @@ __attribute__((weak)) int cg_remote_cfg(char const *in, char *out, int max)
     return snprintf(out, max, "cfg none");
 }
 /* BATLOG1: the battery log's bytes for "batlog" (CG100+: batlog.c); 0: none */
+/* and its timing record as text for "tlog" (CG100+: tlog.c); 0: none */
+__attribute__((weak)) int cg_remote_tlog(char const **text) { *text = NULL; return 0; }
 __attribute__((weak)) int cg_remote_batlog(uint8_t const **data)
 {
     *data = NULL;
@@ -172,6 +177,8 @@ void cg_remote_idle(void)
     if(cable == 0) { g_out = true; g_check = now + REMOTE_LOOK_MS; return; }
     if(cable == 1 && g_out) { g_out = false; g_heard = false; g_closes = 0; }
     else if(g_closes && (int32_t)(now - key_last_at) < CG_LINK_KEYS_MS) { g_check = now + REMOTE_LOOK_MS; return; }
+    /* V200SNAP: opening it takes a while: not in the second after a key (or after ON) */
+    if(key_last_at && (int32_t)(now - key_last_at) < 1000) return;
     if(!link_open()) {
         g_check = now + REMOTE_PROBE_MS;
         return;
@@ -479,6 +486,12 @@ void cg_remote_poll(void)
                 out(d, n);
                 out_end();
             }
+        }
+        else if(ours && !strncmp(h.type, "tlog", 16)) {
+            if(h.size > 0)
+                usb_fxlink_drop_transaction();
+            char const *t;
+            say(cg_remote_tlog(&t) > 0 && t ? t : "tlog none");
         }
         else if(ours && !strncmp(h.type, "fs", 16)) {
             char in[128];

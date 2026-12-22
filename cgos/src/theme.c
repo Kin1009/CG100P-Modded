@@ -1857,6 +1857,7 @@ uint16_t theme_grid_colour(void)
 #include <gint/kmalloc.h>
 #include <string.h>
 
+#include "offfx.h"
 void __real_dupdate(void);
 void __real_cg_update_rect(int x0, int y0, int x1, int y1);
 
@@ -1928,7 +1929,7 @@ static bool get_fbuf(void)
 __attribute__((optimize("O2")))
 void anim_send(uint16_t const *f, int x0, int y0, int x1, int y1, int dx, int dy)
 {
-    if(x1 < x0 || y1 < y0) return;
+    if(x1 < x0 || y1 < y0 || !off_panel_take()) return;
     dma_transfer_wait(0);
     (void)*(uint16_t volatile *)f;
     r61524_start_frame(x0, x1, y0, y1);
@@ -1937,21 +1938,48 @@ void anim_send(uint16_t const *f, int x0, int y0, int x1, int y1, int dx, int dy
         uint16_t const *s = ptr_p1(f + DWIDTH * (y - dy)) + x0 - dx, *e = s + x1 - x0;
         while(s <= e) *lcd = *s++;
     }
+    off_panel_give();
 }
 void anim_step(int dx, int dy) { (void)dx; (void)dy; }
+
+static void send_frame(void)
+{
+    if(!off_panel_take()) return;
+    if(theme_cur) r61524_display(fbuf, 0, DHEIGHT, R61524_DMA_WAIT);
+    else __real_dupdate();
+    off_panel_give();
+}
+
+/* V200SNAP: before an off, the frame mapped (true: theme_show_ready() sends it with one transfer, at ON) */
+bool theme_make_ready(void)
+{
+    batt_frame();
+    if(!theme_cur) return true;
+    if(!get_fbuf()) return false;
+    theme_present(fbuf);
+    return true;
+}
+void theme_show_ready(void) { send_frame(); }
+
+/* the frame sent last, again; from an interrupt too (it waits for nothing but a transfer under way) */
+void theme_show_last(void)
+{
+    r61524_display(theme_cur && fbufs > 0 ? fbuf : gint_vram, 0, DHEIGHT, R61524_DMA);
+}
 
 __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
     batt_frame();               /* BAT2: the battery icon of the level last read */
     if(!theme_cur) anim_frame(gint_vram);       /* V110MYTHEME: menuanim.c */
-    if(!theme_cur) { __real_dupdate(); return; }
+    if(!theme_cur) { send_frame(); return; }
     if(get_fbuf()) {
         theme_present(fbuf);
         anim_frame(fbuf);
-        r61524_display(fbuf, 0, DHEIGHT, R61524_DMA_WAIT);
+        send_frame();
         return;
     }
+    if(!off_panel_take()) return;
     theme_frame();
     if(get_strips()) {
         for(int y = 0, k = 0; y < DHEIGHT; y += STRIP, k ^= 1) {
@@ -1963,6 +1991,7 @@ void __wrap_dupdate(void)
             r61524_display(s - DWIDTH * y, y, STRIP, R61524_DMA);
         }
         dma_transfer_wait(0);
+        off_panel_give();
         return;
     }
     dma_transfer_wait(0);
@@ -1972,6 +2001,7 @@ void __wrap_dupdate(void)
         theme_row(rowbuf, gint_vram + DWIDTH * y, 0, DWIDTH, y);
         for(int x = 0; x < DWIDTH; x++) *lcd = rowbuf[x];
     }
+    off_panel_give();
 }
 
 /* V110FIXES: a row of the panel as it is, for cg100-remote's screenshot (lib/remote.c): it sent VRAM, so
@@ -1982,32 +2012,16 @@ void cg_remote_row(uint16_t *dst, int y)
     else memcpy(dst, gint_vram + DWIDTH * y, DWIDTH * 2);
 }
 
-/* BOOT3: the frame buffer, for boot.c's power-off: it draws its frames there
-   (past the palette) and sends them itself. NULL if there is none. Every row
-   is mapped again at the next frame; done: freed again with no theme on (Light
-   never needs it; the loader's RAM is the files' too). */
-uint16_t *theme_dma_frame(void)
-{
-    if(!get_fbuf()) return NULL;
-    theme_dirty(0, DHEIGHT - 1);
-    return fbuf;
-}
-
-void theme_dma_frame_done(void)
-{
-    theme_dirty(0, DHEIGHT - 1);
-    if(theme_cur || fbufs <= 0) return;
-    kfree(fbuf_block);
-    fbuf = NULL;
-    fbuf_block = NULL;
-    fbufs = 0;
-}
-
 __attribute__((optimize("O2")))
 void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
 {
     batt_frame();               /* BAT2: as dupdate (a status bar sent on its own) */
-    if(!theme_cur) { __real_cg_update_rect(x0, y0, x1, y1); return; }
+    if(!theme_cur) {
+        if(!off_panel_take()) return;
+        __real_cg_update_rect(x0, y0, x1, y1);
+        off_panel_give();
+        return;
+    }
     if(x0 < 0) x0 = 0;
     if(y0 < 0) y0 = 0;
     if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
@@ -2024,6 +2038,7 @@ void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
     /* THEME2: these rows on the panel are no longer the mapped frame's: mapped again next frame */
     theme_dirty(y0, y1);
     /* (the bars found by the last dupdate stay) */
+    if(!off_panel_take()) return;
     dma_transfer_wait(0);
     r61524_start_frame(x0, x1, y0, y1);
     volatile uint16_t *lcd = (void *)0xb4000000;
@@ -2031,5 +2046,6 @@ void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
         theme_row(rowbuf, gint_vram + DWIDTH * y + x0, x0, x1 - x0 + 1, y);
         for(int x = 0; x <= x1 - x0; x++) *lcd = rowbuf[x];
     }
+    off_panel_give();
 }
 #endif

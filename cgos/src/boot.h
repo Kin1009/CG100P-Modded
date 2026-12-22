@@ -24,9 +24,9 @@ extern boot_owner_t const *boot_owner;
    rest, it is held, then it squashes to a line, the line shrinks to a dot,
    the dot fades, black. */
 #define OFF_FRAME_MS  16        /* a frame a tick (OS_TICK_MS): 62.5 a second */
-#define OFF_HOLD_MS   300       /* the still */
+#define OFF_HOLD_MS   160       /* the still (V200SNAP: was 300, which felt like waiting) */
 #define OFF_SQUASH_MS 140       /* the picture to a line */
-#define OFF_BEAT_MS   48        /* the line */
+#define OFF_BEAT_MS   16        /* the line (V200SNAP: was 48: a stop between two movements) */
 #define OFF_SHRINK_MS 144       /* the line to a dot */
 #define OFF_DOT_MS    320       /* the dot lingers and fades */
 #define OFF_MS (OFF_HOLD_MS + OFF_SQUASH_MS + OFF_BEAT_MS + OFF_SHRINK_MS + OFF_DOT_MS)
@@ -43,10 +43,4 @@ bool off_begin(uint16_t const *still);
 void off_end(void);
 int off_frame(int ms, uint16_t *out, int rows[2]);
 
-/* Plays it on the panel (past the theme). Returns -1 when it ran to the end
-   (the panel black). cancel (Auto Power Off): a key ends it at once and is
-   returned (the caller hands it on; -2 for ON, or in the simulator, where the
-   key stays in the script); the panel is then partway, and the caller puts
-   its screen back. Without cancel (SHIFT AC) keys are not looked at: off
-   means off. */
-int boot_off_play(bool cancel);
+/* Played by offfx.c (off_play), from its table of effects. */
