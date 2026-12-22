@@ -3,6 +3,10 @@ build-cg/
 __pycache__/
 cgos/sim/build/
 cgos/tests/out/
+cgos/tests/out-*/
 cgos/tests/conform/
 cgos/tests/ref
 cgos/tests/sim
+build-giac/
+build-cmtest/
+cgos/hook/build/

@@ -40,10 +40,36 @@ typedef struct {
 } palette_t;
 
 extern palette_t const palettes[];
+/* V110MYTHEME: custom themes, numbers TH_CUSTOM up (the saved Theme setting; far past palettes[], so a new built-in
+   theme never takes one), from CG100P.THM (mytheme.c). A theme is five colours; theme_derive works the rest out
+   (text colours, greys, graph colours, icons). TH_EDIT is the one being edited. Any theme's palette: theme_pal(t) */
+#define TH_CUSTOMS 6
+#define TH_CUSTOM  200
+#define TH_EDIT    (TH_CUSTOM + TH_CUSTOMS)
+enum { TC_BG, TC_TEXT, TC_PRIMARY, TC_SECOND, TC_ACCENT, TC_COUNT };
+#define TH_NAME 16
+typedef struct { char name[TH_NAME]; uint32_t c[TC_COUNT]; } theme_def_t;     /* (0xRRGGBB) */
+palette_t const *theme_pal(int t);
+int theme_customs(void);
+theme_def_t *theme_def(int t);              /* NULL: no memory */
+void theme_customs_set(int n);              /* the first n are there: worked out */
+void theme_derive(int t);
+void theme_def_of(int t, theme_def_t *d);
+uint16_t theme_bar2(int t, bool ink);
+uint32_t theme_hsv(int h, int s, int v);    /* h 0-359, s and v 0-255 -> 0xRRGGBB */
+void theme_to_hsv(uint32_t c, int *h, int *s, int *v);
+int theme_contrast(uint16_t a, uint16_t b);     /* WCAG contrast x 10 */
+int mytheme_load(void) __attribute__((weak));   /* mytheme.c: the file read again; how many themes */
+#define TH_ON_BAR2 7            /* the tab bar's rows in a custom theme (its Secondary colour) */
 extern int const theme_count;
 /* the active theme: 0 = Light (Casio's own colours, nothing mapped) */
 extern int theme_cur;
 void theme_set(int t);
+/* V110FILES: Graph Colours (Standard / Colour-blind Safe) as set: after the setting or the theme changes */
+void theme_graph_colours(void);
+bool theme_graph_cb(void);          /* Colour-blind Safe is on */
+/* V103THEME2: palette t's page is darker than its text (the Theme picker lists light themes first) */
+bool theme_dark(int t);
 
 /* What a Casio colour becomes in the active theme, on the page (0), in a
    status/tab bar row (1) or on a lit row (TH_ON_SEL: colours of an icon) */
@@ -78,9 +104,36 @@ void theme_sel_rect(int x0, int y0, int x1, int y1);
 /* THEME2: a box drawn in its own colours, never mapped (the Theme picker's
    preview cards); forgotten with the lit rows (theme_sel_drop: os_clear) */
 void theme_raw_rect(int x0, int y0, int x1, int y1);
+/* V110GEOM: this frame's last rows are no tab bar (Geometry's measurement box); forgotten with the lit rows */
+void theme_no_tabbar(void);
+/* V101GEOM3: this frame is a drawing (Geometry): a black box on it is a figure's own (a selected measurement), no lit
+   row, except in a popup's panel (theme_popup_rect); forgotten with the lit rows */
+void theme_canvas(void);
 bool theme_raw_at(int x, int y);
+/* V103THEME: a page Casio draws black (the Periodic Table): call it once the
+   page and everything on it is drawn, before any popup. Its black is tagged as
+   the page and its white as the page's text, so nothing in it is taken for a
+   lit row, and it is shown as the theme's dark page (a dark theme's own page,
+   a light theme's ink colour), with every other colour on that page's scale
+   from dark to light (Casio's colours were made for black: the tiles keep
+   their kinds apart). Tags live in VRAM, so a frame shown again keeps them and
+   a redraw without the mark drops them. */
+void theme_black_page(int x0, int y0, int x1, int y1);
+void theme_black_drop(void);
+/* V103THEME2: a lit row Casio draws in its blue with white text (Statistics' selected title): call it once
+   the row is drawn; shown as the theme's lit row */
+void theme_blue_sel(int x0, int y0, int x1, int y1);    /* (os_clear: the page is no longer black) */
+/* (theme_blue_sel's bar, its tags Casio's blue and white again, before the other tags are undone:
+   the simulator's SIM_THEMECHECK) */
+void theme_blue_untag(void);
+/* V103THEME: a popup's panel (screen coordinates, ends included) over a dimmed
+   screen: the page's colours even over a bar's rows (a tab bar under its
+   bottom), and never taken for the active tab. Forgotten with the lit rows
+   (os_clear, popup_dim) and once the screen is no longer dimmed. */
+void theme_popup_rect(int x0, int y0, int x1, int y1);
+bool theme_popup_at(int x, int y);     /* (tests) */
 /* ... palette t's status bar colour at column i of w (Femboy: its gradient) */
-uint16_t theme_card_bar(int t, int i, int w);
+uint16_t theme_card_bar(int t, int i, int w, int y);    /* (y: the dither's row, V103THEME2) */
 void theme_sel_drop(void);
 uint16_t theme_ink_colour(void);
 /* the graph grid (Casio's cyan lines and dots): in a theme, a quiet mix of
@@ -110,6 +163,8 @@ void theme_key(void);
    finds them as the difference */
 extern char const theme_splash_text[];
 extern bool theme_fb_plain;
+extern bool theme_busy;             /* the busy icon is on the bar: no heart there (busy.c) */
+bool theme_status_bar(void);        /* V110POLISH: the frame has the status bar (its top rows are black) */
 
 /* The tags: colours no Casio screen or picture uses (themetest checks) */
 #define TH_T_DIM     0x0040
@@ -117,3 +172,11 @@ extern bool theme_fb_plain;
 #define TH_T_SEL_INK 0xff9f
 #define TH_T_INK     0x0080
 #define TH_T_GRID    0x00a0
+#define TH_T_BLK     0x00c0     /* V103THEME: a black page's black (theme_black_page) */
+#define TH_T_BLK_INK 0xfebf     /* ... and its white */
+/* the surfaces theme_map knows besides the page (0) and a bar (1) */
+#define TH_ON_BLACK  4          /* V103THEME: a black page */
+#define TH_ON_EDGE   5          /* V103THEME: a grey blending a lit box's edge into the page */
+#define TH_ON_TABDIM 6          /* V103THEME: the active tab under a popup's dots (the page's colours, never lit) */
+/* V110POLISH: popup_dim in a theme: the dots, with what is under them kept (theme_row shows it, dimmed whole) */
+void theme_popup_dim(void);

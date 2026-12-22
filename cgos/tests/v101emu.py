@@ -16,11 +16,21 @@ MPM = os.environ.get('CU_MPM', os.path.join(HOMED, 'dev/cu-loader-v1release/buil
 GO = shutil.which('go') or os.path.join(HOMED, '.local/go/bin/go')
 NORMAL = os.path.join(HERE, '..', 'CGOS.g3a')
 GIAC = os.path.join(HERE, '..', 'CGOS-giac.g3a')
-# the welcome tour: pages 1-5 (OK), then on its choices the focus is on Start: OK keeps the choices (Start in
+# the welcome tour: pages 1-6 (OK), then on its choices the focus is on Start: OK keeps the choices (Start in
 # CG100+ Off), UP OK DOWN OK turns Start in CG100+ On first
-TOUR = ['OK', 'wait=300'] * 5 + ['wait=500']
+# V110FIXES: Full Screen is On for a new setup: the suites' frames are Casio's frame, so it goes Off first (4 UP
+# from Start, OK, back down to Start); TOUR_PAGE leaves it as a new user has it
+TOUR_PAGE = ['OK', 'wait=300'] * 6 + ['wait=500']
+TOUR = TOUR_PAGE + ['UP', 'wait=300'] * 4 + ['OK', 'wait=500'] + ['DOWN', 'wait=300'] * 4
 TOUR_START_OFF = TOUR + ['OK', 'wait=3000']
-TOUR_START_ON = TOUR + ['UP', 'wait=300', 'OK', 'wait=500', 'DOWN', 'wait=300', 'OK', 'wait=3000']
+TOUR_START_ON = TOUR + ['UP', 'wait=300', 'UP', 'wait=300', 'OK', 'wait=500', 'DOWN', 'wait=300', 'DOWN', 'wait=300', 'OK', 'wait=3000']   # V102: Question on HOME is the row above Start
+
+
+# V110FIXES: from HOME, CG100+'s settings on Casio's pages: Display Settings with Theme lit; Power Properties with
+# Start in CG100+ lit (OK: its list, 1 On, 2 Off)
+def sysrow(n): return ['TAN', 'wait=1500'] + ['DOWN', 'wait=300'] * n + ['EXE', 'wait=1500']
+SYS_THEME = sysrow(4) + ['DOWN', 'wait=300']
+SYS_START = sysrow(5) + ['UP', 'wait=300']
 
 
 def missing():

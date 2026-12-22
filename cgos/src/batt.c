@@ -26,7 +26,7 @@
    CG100+'s extras on, it also shows it once when the batteries first read low
    (17 or 18) since start or ON, so a student knows before the calculator goes
    off; with them off (SIM_VANILLA) there is none, as on the OS. V1HOOKS:
-   System > CG100+ > Battery Warning Off: none either (the dead-battery off
+   System > Battery Settings > Battery Warning Off: none either (the dead-battery off
    and batt_check's refusals stay). */
 #include "os.h"
 #include "batt.h"
@@ -214,11 +214,7 @@ void batt_warning(void)
     size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
     uint16_t *keep = malloc(n);
     if(keep) memcpy(keep, gint_vram, n);
-    uint16_t dot = theme_dim_colour();
-    for(int y = 24; y < FR_H; y++) {
-        uint16_t *row = gint_vram + DWIDTH * (FR_Y + y) + FR_X;
-        for(int x = y & 1; x < FR_W; x += 2) row[x] = dot;
-    }
+    popup_dim();                /* (V110POLISH: in a theme it keeps what is under the dots) */
     popup_frame(35, BATT_WARN_H);
     for(int r = 0; r < 19; r++)
         for(int k = -9; k <= 9; k++) {

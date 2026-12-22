@@ -13,7 +13,8 @@
      +0  'CUHF', u16 layout 1, u16 entries (1), u32 0, u32 0
      +16 the entry: u16 id 1 (power-off), u16 flags 0, u32 offset 48, u32 size,
          u32 link 0x8C000000, u32 entry (link + offhook_entry), u32 FNV-1a 32
-         of the payload, 8 bytes 0
+         of the payload, u32 what it was made of (V110FIXES: oshook.c's own, the hook does
+         not read it), u32 0
      +48 the payload (offhook_bin, its mode word at +8 set: 1 the picture, 0
          black)
 
@@ -35,6 +36,8 @@
 #include "oshook.h"
 #include "os.h"
 #include "settings.h"
+#include "owner.h"
+#include "inflate.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -59,7 +62,17 @@ int oshook_size(int mode, bool start)
     return n ? 16 + 32 * n + (mode >= 0 ? (int)offhook_len : 0) : 0;
 }
 
-void oshook_build(uint8_t *buf, int mode, bool start)
+/* V110FIXES: the payload, its mode and the name in one word, so that a start need not make the
+   whole file to see that it is the same (it inflated and summed 21 KB) */
+static uint32_t made_of(int mode, boot_owner_t const *own)
+{
+    uint32_t h = (offhook_sum ^ (uint32_t)mode) * 0x01000193 ^ offhook_len;
+    if(own) for(unsigned i = 0; i < sizeof *own; i++) h = (h ^ ((uint8_t const *)own)[i]) * 0x01000193;
+    return h;
+}
+
+/* the header and entries, without the payload's sum */
+static void head(uint8_t *buf, int mode, bool start, boot_owner_t const *own)
 {
     int n = entries(mode, start), pay = 16 + 32 * n;
     memset(buf, 0, pay);
@@ -74,14 +87,24 @@ void oshook_build(uint8_t *buf, int mode, bool start)
         put32(e + 8, offhook_len);
         put32(e + 12, 0x8C000000);
         put32(e + 16, 0x8C000000 + offhook_entry);
-        memcpy(buf + pay, offhook_bin, offhook_len);
-        put32(buf + pay + 8, mode);
-        uint32_t h = 0x811C9DC5;
-        for(uint32_t i = 0; i < offhook_len; i++) h = (h ^ buf[pay + i]) * 0x01000193;
-        put32(e + 20, h);
+        put32(e + 24, made_of(mode, own));
         e += 32;
     }
     if(start) put16(e, 2);
+}
+
+bool oshook_build(uint8_t *buf, int mode, bool start, boot_owner_t const *own)
+{
+    head(buf, mode, start, own);
+    if(mode < 0) return true;
+    uint8_t *p = buf + 16 + 32 * entries(mode, start);
+    if(zinflate_packed(p, (int)offhook_len, offhook_z, (int)offhook_zlen) != (int)offhook_len) return false;
+    put32(p + 8, mode);
+    if(own) memcpy(p + offhook_owner, own, sizeof *own);
+    uint32_t h = 0x811C9DC5;
+    for(uint32_t i = 0; i < offhook_len; i++) h = (h ^ p[i]) * 0x01000193;
+    put32(buf + 16 + 20, h);
+    return true;
 }
 
 #ifdef M2_HOST
@@ -111,6 +134,24 @@ int oshook_present(void)
 }
 #endif
 
+/* V103POWER: why Start in CG100+ can't work here, 0 when it can. 1: the OS image
+   has no start hook (id 2): an OS from before Casio Unlocked 1.0 (Add apps and
+   Update CG100+ never flash the OS). 2: the loader (mpm.bin) is from before the
+   start hook: its menu would come up at power-on instead of CG100+. It is told by
+   the hand-over tag (0x21, V1OSAPP, 18 Dec), which every loader since the start hook
+   (V1HOOKS, 17 Dec) passes on 02.20 and 02.00. Either way the setting did nothing,
+   silently. The simulator: SIM_NOSTART=1 or 2, else 0. */
+int oshook_start_no(void)
+{
+#ifdef M2_HOST
+    char const *s = getenv("SIM_NOSTART");
+    return s ? (atoi(s) == 2 ? 2 : 1) : 0;
+#else
+    if(!(oshook_present() & 4)) return 1;
+    return cg_load_tag(0x21) ? 0 : 2;
+#endif
+}
+
 void oshook_sync(void)
 {
     if(!oshook_present()) return;
@@ -121,21 +162,21 @@ void oshook_sync(void)
     int mode = (ids & 2) && os_extras && (v != 2 || restart) ? (v == 2 ? 2 : v == 1) : -1;
     if(restart) mode |= 0x100;
     bool want = mode >= 0 || start;
-    int size = oshook_size(mode, start);
-    /* the same: the header and entries (the size and sum) and the payload's first words (its mode) */
-    int cmp = want ? 16 + 32 * entries(mode, start) + (mode >= 0 ? 12 : 0) : 0;
-    uint8_t got[16 + 64 + 12];
+    boot_owner_t *own = mode >= 0 && (mode & 0xff) == 1 ? owner_picture(true) : NULL;
+    /* the same: the header and entries, but the sum (what the payload is made of is in them) */
+    int cmp = want ? 16 + 32 * entries(mode, start) : 0;
+    uint8_t got[16 + 64], is[16 + 64];
     int n = file_read(HOOK_FILE, got, want ? cmp : (int)sizeof got);
-    uint8_t *buf = want ? malloc(size) : NULL;
-    if(want && !buf) return;
-    if(want) oshook_build(buf, mode, start);
-    bool same = want ? n == cmp && !memcmp(got, buf, cmp) : n < 0;
-    if(!same) {
-        bool usb = cg_remote_connected();
-        if(usb) cg_remote_stop();
-        if(want) file_write(HOOK_FILE, buf, size);
-        else file_delete(HOOK_FILE);
-        if(usb) cg_remote_start();
+    if(want) head(is, mode, start, own);
+    if(want && mode >= 0 && n == cmp) memcpy(is + 36, got + 36, 4);
+    if(want ? n != cmp || memcmp(got, is, cmp) : n >= 0) {
+        int size = oshook_size(mode, start);
+        uint8_t *buf = want ? malloc(size) : NULL;
+        cg_remote_hold();
+        if(!want) file_delete(HOOK_FILE);
+        else if(buf && oshook_build(buf, mode, start, own)) file_write(HOOK_FILE, buf, size);
+        cg_remote_release();
+        free(buf);
     }
-    free(buf);
+    free(own);
 }

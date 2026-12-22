@@ -154,7 +154,12 @@ void put_chunk(uint32_t size)
 
 /* One block of the LZ format the laptop packs with: a token (literal count
    << 4 | match length - 4, 15 = more bytes follow), the literals, then a
-   2-byte offset back into the output; the block ends after literals. */
+   2-byte offset back into the output; the block ends after literals.
+   V103POWER: a match is copied a period at a time (memcpy; memset for a run of
+   one byte), not a byte at a time: the same bytes, and CG100+'s images (unpacked
+   at every start, assets_unpack) came out in a fraction of the time (cgemu: the
+   start's biggest step, 165 ms). */
+__attribute__((optimize("O2")))
 int cg_lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax)
 {
     uint8_t const *se = s + slen;
@@ -171,7 +176,13 @@ int cg_lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax)
         s += 2;
         if((tok & 15) == 15) do { if(s >= se) return -1; b = *s++; ml += b; } while(b == 255);
         if(off == 0 || off > d - dst || ml > de - d) return -1;
-        for(int i = 0; i < ml; i++, d++) *d = d[-off];
+        if(off == 1) { memset(d, d[-1], ml); d += ml; continue; }
+        /* each piece is at most one period, so its source ends before d: no overlap */
+        while(ml > 0) {
+            int n = ml < off ? ml : off;
+            memcpy(d, d - off, n);
+            d += n; ml -= n;
+        }
     }
     return d - dst;
 }

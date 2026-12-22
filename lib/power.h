@@ -24,6 +24,12 @@ bool cg_power_off(void);
    (the OS's off when the batteries are dead, BAT2) */
 bool cg_power_off_with(int message);
 
+/* V110FIXES: the OS's PowerOff(0) (02.20) for RAM at address at (4-aligned), its wake leaving the
+   backlight dark; returns its size, or 0 when rom's bytes are not the stock ones. dst: CG_POWER_DARK
+   bytes, or NULL to ask. Pure: cgos/tests/v110ontest.py */
+#define CG_POWER_DARK 3800
+int cg_power_dark_build(uint8_t *dst, uint32_t at, uint8_t const *rom);
+
 /* BOOT2: called the moment PowerOff returns (ON), before the link or anything
    else: on ON the OS's own wake (LCD init, 02.20 0x80073FB0 with 1) paints its
    384 x 216 area white and lights the backlight before the add-in has control;

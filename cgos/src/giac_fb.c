@@ -1,6 +1,7 @@
 /* GIAC1: giac behind CG100+'s own CAS (giac_fb.h). */
 #include "giac_fb.h"
 #include "advanced.h"
+#include "elog.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,6 +59,15 @@ static int geval(char const *in, char *out, int size, unsigned flags)
 }
 #elif HAVE_GIAC
 #define geval giac_cg_eval
+#endif
+#if HAVE_GIAC
+/* V101CRASH: giac out of memory is the one of its errors that is not the student's maths (the error log, elog.h) */
+static int gask(char const *in, char *out, int size, unsigned flags)
+{
+    int r = geval(in, out, size, flags);
+    if(r == GIAC_CG_MEMORY) ELOG(elog_error, "giac: out of memory");
+    return r;
+}
 #endif
 
 /*--- CG100+'s tree as giac's text -----------------------------------------------------------*/
@@ -515,7 +525,7 @@ static cx ask(char const *cmd, cx a, int v, cx lo, cx hi)
     n = put(g_in, n, sizeof g_in, ")");
     if(n < 0) return 0;
     giac_cg_limit_ms(GIAC_STUDENT_MS);
-    int r = geval(g_in, g_out, sizeof g_out, 0);
+    int r = gask(g_in, g_out, sizeof g_out, 0);
     giac_cg_limit_ms(0);
     if(r != GIAC_CG_OK) { giac_why = GIAC_WHY_GIAC + r; return 0; }
     cx ans = giac_parse(g_out);
@@ -865,7 +875,7 @@ int giac_line(char const *s, char *out, int size)
     if(giac_line_text(s, in, sizeof in) < 0 || !in[0]) return GIAC_LINE_SYNTAX;
     giac_cg_limit_ms(0);                     /* Advanced: as long as it takes; AC stops it */
     giac_cg_digits(adv_digits());            /* GIAC2: System > CG100+ > giac Digits */
-    int r = geval(in, out, size, 0);
+    int r = gask(in, out, size, 0);
     if(r == GIAC_CG_OK) return GIAC_LINE_OK;
     if(r == GIAC_CG_SYNTAX) return GIAC_LINE_SYNTAX;
     if(r == GIAC_CG_BREAK) return GIAC_LINE_BREAK;

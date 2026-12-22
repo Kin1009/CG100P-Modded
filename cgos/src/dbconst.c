@@ -31,6 +31,7 @@
 #include "eval.h"
 #include "db_assets.h"
 #include "database.h"
+#include "homesearch.h"   /* V110SEARCH */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -182,7 +183,8 @@ static void sym(int i, int y, bool lit)
     }
 }
 
-static void title(char const *t)
+/* V110LEARN: shared with dblearn.c (database.h) */
+void db_title(char const *t)
 {
     os_status(&img_sys_status);
     os_text(FR_X + 0, FR_Y + 24, OSF_MATH, BLUE, t);
@@ -192,6 +194,21 @@ static void lit_bar(int y)
 {
     drect(FR_X, FR_Y + y, FR_X + list_end(nrows > 7), FR_Y + y + 23, OS_BLACK);       /* V101FIX */
     theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(nrows > 7), FR_Y + y + 23);
+}
+void db_lit_bar(int y)          /* V110LEARN: a row of a list without a scrollbar */
+{
+    drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
+    theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
+}
+
+/* the chevron (measured: 10 rows from 7 down, 3 px strokes at x 366) */
+void db_chevron(int y, uint16_t fg)
+{
+    static uint8_t const cs[10] = { 0, 0, 1, 2, 3, 3, 2, 1, 0, 0 }, cl[10] = { 2, 3, 3, 3, 3, 3, 3, 3, 3, 2 };
+    for(int k = 0; k < 10; k++) {
+        int x = FR_X + at_right(366) + cs[k];
+        drect(x, FR_Y + y + 7 + k, x + cl[k] - 1, FR_Y + y + 7 + k, fg);
+    }
 }
 
 void db_badge_at(int x, int y)
@@ -235,7 +252,7 @@ static void scrollbar(int n, int first)
 static void draw_list(void)
 {
     os_clear();
-    title(cat_names[cat]);
+    db_title(cat_names[cat]);
     if(!nrows) {
         os_text(FR_X + at_mid_x(192) - os_text_width(OSF_MATH, "No Data") / 2 - 3, FR_Y + 96, OSF_MATH, OS_BLACK, "No Data");
         return;
@@ -268,19 +285,13 @@ static void draw_list(void)
 static void draw_cats(void)
 {
     os_clear();
-    title("Physical Constants");
+    db_title("Physical Constants");
     for(int r = 0; r < 6; r++) {
         int y = 48 + 24 * r;
         bool lit = r == cat;
         if(lit) lit_bar(y);
         os_text(FR_X + 18, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, cat_names[r]);
-        /* the chevron (measured: 10 rows from 7 down, 3 px strokes at x 366) */
-        uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-        static uint8_t const cs[10] = { 0, 0, 1, 2, 3, 3, 2, 1, 0, 0 }, cl[10] = { 2, 3, 3, 3, 3, 3, 3, 3, 3, 2 };
-        for(int k = 0; k < 10; k++) {
-            int x = FR_X + at_right(366) + cs[k];
-            drect(x, FR_Y + y + 7 + k, x + cl[k] - 1, FR_Y + y + 7 + k, fg);
-        }
+        db_chevron(y, lit ? OS_WHITE : OS_BLACK);
     }
 }
 
@@ -290,7 +301,7 @@ static void describe(int i)
 {
     draw_list();
     popup_dim();
-    db_blit(DBI_CDLG, 26, 46, 0, -1);
+    db_panel(DBI_CDLG, 26, 46);
     db_blit(DBI_CD00 + i, 29, 49, 0, -1);
     dupdate();
     key_wait_release();
@@ -320,7 +331,7 @@ char db_ask_letter(void (*behind)(void))
         behind();
         popup_dim();
         dsubimage(FR_X + 16, FR_Y, &img_mod_alock, 0, 0, 23, 23, DIMAGE_NONE);
-        db_blit(DBI_CSTORE, 26, 46, 0, -1);
+        db_panel(DBI_CSTORE, 26, 46);
         if(c) {
             char t[2] = { c, 0 };
             os_text(OS_X + 306, OS_Y + 144, OSF_MATH, OS_BLACK, t);
@@ -497,9 +508,12 @@ static void tools(void)
 }
 
 /* a category's list: true for HOME */
+static int open_at = -1;        /* V110SEARCH: the row lit first (db_const_open) */
 static bool list_run(void)
 {
-    sel = top = 0;
+    sel = open_at >= 0 ? open_at : 0;
+    top = sel >= 7 ? sel - 6 : 0;
+    open_at = -1;
     while(1) {
         build_rows();
         draw_list();
@@ -520,13 +534,24 @@ static bool list_run(void)
     }
 }
 
+/* V110SEARCH: HOME's search: constant i lit in its category's list; BACK leaves (true: HOME) */
+static int open_one = -1;
+bool db_const_open(int i) { open_one = i; return db_const_run(); }
+
 bool db_const_run(void)
 {
+    int one = open_one;
+    open_one = -1;
     load();
     if(!value) return false;
     vars_app_hook(pack);
     cat = 0;
     key_wait_release();
+    if(one >= 0 && one < NCONST) {          /* V110SEARCH */
+        while(cat < 4 && one >= cat_first[cat + 1]) cat++;
+        open_at = one - cat_first[cat];
+        return list_run();
+    }
     while(1) {
         draw_cats();
         dupdate();

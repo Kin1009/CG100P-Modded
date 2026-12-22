@@ -7,6 +7,7 @@
 #include "os.h"
 #include "eval.h"
 #include "settings.h"
+#include "board.h"
 #include "numfmt.h"
 #include "osfont.h"
 #include "badges.h"
@@ -14,6 +15,7 @@
 #include "advanced.h"
 #include "oshook.h"
 #include "cas.h"
+#include "elog.h"
 #include <stddef.h>
 #include <string.h>
 #ifdef M2_HOST
@@ -75,7 +77,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_AUTOCALC]   = { "Auto Recalculation", NULL, T_TOG },
     [SI_EDITBOX]    = { "Edit Box Shows", "Formula\nValue", T_LIST },
     [SI_CURSOR]     = { "Cursor Moves", "Down\nRight", T_LIST },
-    [SI_PAYMENT]    = { "Payment Point", "Beginning\nEnd", T_LIST },
+    [SI_PAYMENT]    = { "Payment Point", "Beginning=Begin\nEnd", T_LIST },
     [SI_DAYS]       = { "Number of Days/Year", "365\n360", T_LIST },
     [SI_INTEREST]   = { "Interest Paid", "Annually=Annual\nSemi-annually=Semi", T_LIST },
     [SI_MAXSCALE]   = { "Maximum Scale", NULL, T_TOG },
@@ -107,14 +109,22 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_BATTWARN]   = { "Battery Warning", NULL, T_TOG },        /* V1HOOKS */
     [SI_WELCOME]    = { "Welcome", NULL, T_VALUE },              /* V1ONB: not a row (onboard.c) */
     [SI_ANSFORM]    = { "Answer Form", "Standard\nIndex", T_LIST },  /* V101INDEX */
+    [SI_HOMEQ]      = { "Question on HOME", NULL, T_TOG },         /* V102 */
+    [SI_GRAPHCOL]   = { "Colour-blind Safe", NULL, T_TOG },   /* V110FILES */
+    [SI_LARGETEXT]  = { "Large Text", NULL, T_TOG },               /* V110FILES */
+    [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
+    [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
 #define G_TAIL SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY
-/* SET2: Calculate's list is Casio's own; CG100+'s rows that followed it (Lowercase Letters, Unlimited
-   Integers, Error Reasons, Exact ln and e) are in System > CG100+ with the rest of CG100+'s settings */
+/* V110FIXES: Calculate's list is Casio's nine rows, then (with the extras: calc_n) CG100+'s own about how
+   answers are written and what is typed; giac Digits last, only in the Advanced tube of a giac build */
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
-    SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_X10, SI_OPTNUM, SI_FMTKEY,
+    SI_BOARD, SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_GIACDIGITS };
+#define CALC_CASIO 9
+static int calc_n(void) { return os_extras ? (int)sizeof l_calc - !adv_digits_shown() : CALC_CASIO; }
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_dist[] = { SI_ANGLE, SI_GRID, SI_AXES, SI_LABEL, SI_DISPLAY, SI_FRAC, SI_BACKGROUND,
     SI_X10, SI_OPTNUM, SI_FMTKEY };
@@ -141,14 +151,14 @@ static uint8_t const l_probsim[] = { SI_MAXSCALE, SI_ANIM, SI_OPTNUM, SI_FMTKEY 
 
 static struct { uint8_t const *items; uint8_t n; } const lists[SA_APPS] = {
 #define L(a) { a, sizeof a }
-    L(l_calc), L(l_eq), L(l_dist), L(l_stat), L(l_gt), L(l_numineq), L(l_recur), L(l_conic),
+    { l_calc, CALC_CASIO }, L(l_eq), L(l_dist), L(l_stat), L(l_gt), L(l_numineq), L(l_recur), L(l_conic),
     L(l_3d), L(l_dyna), L(l_sheet), L(l_fin), L(l_geom), L(l_probsim),
 #undef L
 };
 
 uint8_t const *settings_items(int app, int *n)
 {
-    *n = lists[app].n;
+    *n = app == SA_CALC ? calc_n() : lists[app].n;
     return lists[app].items;
 }
 
@@ -263,11 +273,10 @@ static void cfg_write(void)
     c.gridspace = set_gridspace;
     memcpy(c.v, set_v, SI_COUNT);
     c.sum = checksum(&c);
-    /* the OS call drops a USB link that is open; open it again after */
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    /* the OS call needs the USB link closed (lib/linkplan.h) */
+    cg_remote_hold();
     file_write("CG100P.CFG", &c, sizeof c);
-    if(usb) cg_remote_start();
+    cg_remote_release();
 }
 
 void settings_flush(void)
@@ -289,11 +298,10 @@ void settings_start_sync(void)
     char got[33];
     int n = file_read(START_FILE, got, sizeof got);
     if(on == (n == 32 && !memcmp(got, flag, 32))) return;
-    bool usb = cg_remote_connected();
-    if(usb) cg_remote_stop();
+    cg_remote_hold();
     if(on) file_write(START_FILE, flag, sizeof flag);
     else file_delete(START_FILE);
-    if(usb) cg_remote_start();
+    cg_remote_release();
 }
 
 /* CLK1: Power Mode (System > Battery Settings) sets lib's clock (clock.h). With
@@ -335,6 +343,7 @@ void settings_reset_setup(void)
 }
 
 uint8_t settings_default_angle = 0;    /* GT5: Degree for a fresh CG100+ (the simulator's SIM_RAD: Radian) */
+uint8_t settings_default_full = 1;     /* V110FIXES: Full Screen On for a new setup, no CG100P.CFG (the simulator: only SIM_FULLDEF=1) */
 uint8_t settings_default_lower = 1;    /* EZ3: Lowercase Letters On for a fresh CG100+ (the simulator's SIM_LOWER=0: Off) */
 
 /* V101INDEX: Answer Form Index, only with CG100+'s extras on (cas_show.c asks at each answer) */
@@ -350,6 +359,7 @@ void calc_load_settings(void)
     push();
     union { cfg0_t old; cfg_t c; } u;
     int got = file_read("CG100P.CFG", &u, sizeof u);
+    if(got < 0) os_full_screen = settings_default_full;
     if(got == (int)sizeof(cfg0_t) && u.old.magic == CFG0_MAGIC) {
         cfg0_t c = u.old;
         ev_angle = c.angle <= ANGLE_GRA ? c.angle : ANGLE_RAD;
@@ -366,12 +376,16 @@ void calc_load_settings(void)
     }
     cfg_t *c = &u.c;
     theme_set(0);                   /* THEME1: Light until a file says otherwise */
+    if(got == (int)sizeof(cfg_t) && (c->magic != CFG_MAGIC || (c->version == CFG_VERSION && c->sum != checksum(c)))) {
+        ELOG(elog_error, "CG100P.CFG damaged: factory settings");   /* V101CRASH */
+        cfg_dirty = true;               /* (written again at the next pause: one record, not one a start) */
+    }
     if(got != (int)sizeof(cfg_t) || c->magic != CFG_MAGIC || c->version != CFG_VERSION
        || c->count > SI_COUNT || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
     for(int i = 0; i < c->count; i++)
-        if(c->v[i] >= count_opts(i)) return;
+        if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, c->count);
     set_gridspace = c->gridspace;
     os_full_screen = c->full;
@@ -514,6 +528,7 @@ static void display_name(char *out)
 }
 
 /* Settings > Display: Fix, Sci, Norm (each a list of its own) and Engineer Symbol */
+static bool no_sci;                     /* V110FIN: Financial's list has Fix and Norm only (measured) */
 static void display_menu(void (*behind)(void))
 {
 #define E1 "\xa9" "10\xe5\xca"
@@ -541,8 +556,10 @@ static void display_menu(void (*behind)(void))
         o[kind].flags |= POP_CHECK;
         o[kind].value = name;
         art_items = NULL;
-        sel = list("Settings > Display", o, 4, sel, NULL, behind);
+        if(no_sci) o[1] = o[2];
+        sel = list("Settings > Display", o, no_sci ? 2 : 4, no_sci && sel ? 1 : sel, NULL, behind);
         if(sel < 0) return;
+        if(no_sci && sel) sel = 2;
         if(sel == 3) { set_v[SI_ENG] = !set_v[SI_ENG]; continue; }
         int n = sel == 2 ? 2 : 10, base = sel == 0 ? SD_FIX : sel == 1 ? SD_SCI : SD_NORM1;
         char const *const *labels = sel == 0 ? fix : sel == 1 ? sci : norm;
@@ -573,14 +590,20 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
     char vals[24][12];
     popitem_t row[24];
     uint8_t shown[24];
-    /* (SET2: no app's list has CG100+'s rows now: they are in System > CG100+) */
     if(n > 24) n = 24;
     memcpy(shown, items, n);
     items = shown;
+    no_sci = items[0] == SI_PAYMENT;
     bool whole = popup_whole_frame;
     popup_whole_frame = true;     /* measured: every Settings popup has the whole frame */
     int sel = sel0 >= 0 && sel0 < n ? sel0 : 0, top = 0;   /* EZ1: the rows stay where they are while values change */
     while(1) {
+        /* V110FIXES: marked at each change, not when the list closes: a power-off or a pause with it open keeps it */
+        if(memcmp(before, set_v, SI_COUNT) || gs != set_gridspace) {
+            memcpy(before, set_v, SI_COUNT);
+            gs = set_gridspace;
+            calc_save_settings();
+        }
         for(int i = 0; i < n; i++) {
             int it = items[i], v = set_v[it];
             row[i].label = defs[it].label;
@@ -639,7 +662,7 @@ void settings_menu(void (*draw_behind)(void))
         return;
     }
 #endif
-    settings_run(l_calc, sizeof l_calc, draw_behind);
+    settings_run(l_calc, calc_n(), draw_behind);
 }
 
 //--- SET2: every setting by name, for the search ------------------------------------
@@ -657,7 +680,13 @@ static char const *const app_where[SA_APPS] = { "Calculate Settings", "Equation 
 /* the words a student may type for a setting besides its name */
 static struct { uint8_t item; char const *keys; } const app_keys[] = {
     { SI_ANGLE, "degree degrees radian radians gradian gradians deg rad unit units" },
-    { SI_GEO_ANGLE, "degree degrees radian radians deg rad" },
+    /* V110GEOM: Geometry's own rows are found by these words alone, and only with GEOMETRY typed (settings_search_geo) */
+    { SI_GEO_ANGLE, "geometry angle angles degree degrees radian radians deg rad" },
+    { SI_ANGLEUNIT, "geometry angle unit units degree symbol" },
+    { SI_LENUNIT, "geometry length unit units cm mm metre metres inch inches" },
+    { SI_GEO_GRID, "geometry grid gridlines dots squared" },
+    { SI_GRIDSPACE, "geometry grid spacing gap" },
+    { SI_GEO_AXES, "geometry axes axis scale" },
     { SI_COMPLEX, "complex imaginary polar" },
     { SI_DISPLAY, "fix sci norm decimal places significant figures sf dp digits rounding round" },
     { SI_FRAC, "mixed improper fraction fractions" },
@@ -693,31 +722,59 @@ static srow_t const sys_rows[] = {
     { "Country", "System", "uk region", W_SYS, SP_COUNTRY, 0 },
     { "User Name", "System", "name owner organization", W_SYS, SP_USER, 0 },
     { "Reset", "System", "factory default defaults clear restore", W_SYS, SP_RESET, 0 },
-    /* CG100+'s own: System > CG100+ (sysapp.c) */
-    { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
-    { "Theme", "System > CG100+", "themes colour colours color colors dark light look appearance", W_CG, SP_CG, SI_THEME },
-    { "Full Screen", "System > CG100+", "fullscreen border bigger frame", W_CG, SP_CG, CG_FULL },
-    { "Power-off Effect", "System > CG100+", "power off poweroff animation crt screen shutdown boot", W_CG, SP_CG, SI_OFFANIM },
-    { "Power Mode", "System > CG100+", "speed fast faster slow slower battery saver clock performance", W_CG, SP_CG, SI_POWERMODE },
-    { "Start in CG100+", "System > CG100+", "startup autostart launch boot", W_CG, SP_CG, SI_BOOTSTART },
-    { "Battery Warning", "System > CG100+", "low battery batteries flat replace alert power", W_CG, SP_CG, SI_BATTWARN },   /* V1HOOKS */
-    { "Lowercase Letters", "System > CG100+", "small capital capitals uppercase case alpha", W_CG, SP_CG, SI_LOWER },
-    { "Exact ln and e", "System > CG100+", "log logs logarithm logarithms", W_CG, SP_CG, SI_EXACTLOG },
-    { "Unlimited Integers", "System > CG100+", "big large integer digits long whole numbers", W_CG, SP_CG, SI_BIGINT },
-    { "Error Reasons", "System > CG100+", "error errors reason why math", W_CG, SP_CG, SI_REASONS },
+    /* CG100+'s own, on Casio's pages (sysapp.c) and in Calculate's Settings (l_calc) */
+    { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled custom personalise", W_CG, SP_DISPLAY, SI_THEME },
+    { "Full Screen", "Display Settings", "fullscreen border bigger frame", W_CG, SP_DISPLAY, CG_FULL },
+    { "Power-off Effect", "Display Settings", "power off poweroff animation crt screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
+    { "Power Mode", "Power Properties", "speed fast faster slow slower battery saver clock performance", W_CG, SP_POWER, 2 },
+    { "Start in CG100+", "Power Properties", "startup autostart launch boot", W_CG, SP_POWER, 3 },
+    { "Battery Warning", "Battery Settings", "low battery batteries flat replace alert power", W_CG, SP_BATTERY, 2 },   /* V1HOOKS */
+    { "Lowercase Letters", "Calculate Settings", "small capital capitals uppercase case alpha", W_CG, SP_CALC, SI_LOWER },
+    { "Exact ln and e", "Calculate Settings", "log logs logarithm logarithms", W_CG, SP_CALC, SI_EXACTLOG },
+    { "Unlimited Integers", "Calculate Settings", "big large integer digits long whole numbers", W_CG, SP_CALC, SI_BIGINT },
+    { "Error Reasons", "Calculate Settings", "error errors reason why math", W_CG, SP_CALC, SI_REASONS },
     /* V101INDEX: found by the words a student has for it (no fraction towers, negative indices) */
-    { "Answer Form", "System > CG100+", "index indices negative fraction fractions tower towers",
-      W_CG, SP_CG, SI_ANSFORM },
-    /* Level stays last: it is left out of search while the Advanced tube adds nothing (adv_count) */
+    { "Answer Form", "Calculate Settings", "index indices negative fraction fractions tower towers",
+      W_CG, SP_CALC, SI_ANSFORM },
+    { "Question on HOME", "Display Settings", "home icon cell", W_CG, SP_DISPLAY, SI_HOMEQ },   /* V102 */
+    /* V110FILES: found by what a student has: their eyes, the colours, the size */
+    { "Large Text", "Display Settings", "big bigger larger font size text letters read reading see eyesight vision "
+      "zoom magnify accessibility", W_CG, SP_DISPLAY, SI_LARGETEXT },
+    { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
+      "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
+    { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
+    { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
+    /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
+    { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
     /* GIAC2: giac Digits last: listed only in the Advanced tube of a giac build (adv_digits_shown) */
-    { "giac Digits", "System > CG100+", "giac digits decimal places precision accuracy", W_CG, SP_CG, SI_GIACDIGITS },
+    { "giac Digits", "Calculate Settings", "giac digits decimal places precision accuracy", W_CG, SP_CALC, SI_GIACDIGITS },
 };
 #define NSYS (int)(sizeof sys_rows / sizeof *sys_rows)
-#define NSYS_SHOWN (NSYS - (adv_count() ? 0 : 1) - (adv_digits_shown() ? 0 : 1))
+#define NSYS_SHOWN (NSYS - (adv_count() ? 0 : 2) - (adv_digits_shown() ? 0 : 1))
 #define NAPP_MAX 72
 static struct { uint8_t item, app, row; } app_rows[NAPP_MAX];
 static int napp = -1;
+/* V110CONIC: Conic Graphs' graph settings, after Geometry's: the same settings Graph&Table's rows name, so
+   they too are found only with their app's name typed (CONIC GRID) */
+static struct { uint8_t item; char const *keys; } const conic_rows[] = {
+    { SI_VWIN, "conic graphs show v-win view window settings" }, { SI_COORD, "conic graphs coord coordinates" },
+    { SI_GRID, "conic graphs grid" }, { SI_AXES, "conic graphs axes axis" }, { SI_LABEL, "conic graphs label labels" },
+    { SI_SHOWEQ, "conic graphs show equation" }, { SI_PLOTCOL, "conic graphs plot line color colour" },
+    { SI_SKETCH, "conic graphs sketch line" }, { SI_DRAWTYPE, "conic graphs draw type" },
+#define DYNA0 9        /* V110DYNA: then Dyna Graph's (DYNA LOCUS) */
+    { SI_LOOP, "dyna graph looping loop repeat" }, { SI_LOCUS, "dyna graph locus trail" }, { SI_SPEED, "dyna graph processing speed" },
+    { SI_VWIN, "dyna graph show v-win view window settings" }, { SI_GRID, "dyna graph grid" }, { SI_AXES, "dyna graph axes axis" },
+    { SI_LABEL, "dyna graph label labels" }, { SI_SHOWEQ, "dyna graph show equation" }, { SI_PLOTCOL, "dyna graph plot line color colour" },
+    { SI_DRAWTYPE, "dyna graph draw type" },
+#define FIN0 19        /* V110FIN: then the three only Financial has: found by their own words too (catalog.c) */
+    { SI_PAYMENT, "financial payment point beginning begin end compound interest amortization" },
+    { SI_DAYS, "financial number of days year 365 360" }, { SI_INTEREST, "financial interest paid annual annually semi bond" } };
+#define NCONIC (int)(sizeof conic_rows / sizeof *conic_rows)
+/* V110GEOM: Geometry's rows no other app lists: after System's (no row before them moves) */
+#define NGEO_MAX 12
+static struct { uint8_t item, row; } geo_rows[NGEO_MAX];
+static int ngeo;
 
 static void search_rows(void)
 {
@@ -736,51 +793,89 @@ static void search_rows(void)
             napp++;
         }
     }
+    for(int i = 0; i < lists[SA_GEOM].n && ngeo < NGEO_MAX; i++) {
+        int it = lists[SA_GEOM].items[i];
+        if(seen[it]) continue;
+        seen[it] = true;
+        geo_rows[ngeo].item = (uint8_t)it;
+        geo_rows[ngeo++].row = (uint8_t)i;
+    }
 }
+/* the first Geometry row (napp + NSYS_SHOWN, worked out by settings_search_count: adv_count is slow for
+   each row's name), and the Geometry row index i is (-1: an app's or System's) */
+static int geo0 = 0x7fff;
+static int geo_at(int i) { return i >= geo0 && i < geo0 + ngeo ? i - geo0 : -1; }
+static int con_at(int i) { return i >= geo0 + ngeo && i < geo0 + ngeo + NCONIC ? i - geo0 - ngeo : -1; }
+static int con_app(int c) { return c < DYNA0 ? SA_CONIC : c < FIN0 ? SA_DYNA : SA_FIN; }
+static int con_row(int c)
+{
+    int a = con_app(c);
+    for(int i = 0; i < lists[a].n; i++) if(lists[a].items[i] == conic_rows[c].item) return i;
+    return 0;
+}
+bool settings_search_geo(int i) { return geo_at(i) >= 0 || con_at(i) >= 0; }
+int settings_search_geo0(void) { return geo0; }
 
 int settings_search_count(void)
 {
     search_rows();
+    geo0 = napp + NSYS_SHOWN;
 #ifdef M2_HOST
     {   /* tests/set2test.py: SIM_SETLIST=1: every setting search can list, once (its index, name, where) */
         static bool listed;
         if(getenv("SIM_SETLIST") && !listed) {
             listed = true;
-            for(int i = 0; i < napp + NSYS_SHOWN; i++)
-                fprintf(stderr, "SETROW %d|%s|%s|%d\n", i, i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label,
-                    i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where, i < napp ? app_rows[i].row : -1);
+            for(int i = 0; i < napp + NSYS_SHOWN + ngeo + NCONIC; i++)
+                fprintf(stderr, "SETROW %d|%s|%s|%d\n", i, settings_search_label(i), settings_search_where(i),
+                    i < napp ? app_rows[i].row : geo_at(i) >= 0 ? geo_rows[geo_at(i)].row : con_at(i) >= 0 ? con_row(con_at(i)) : -1);
         }
     }
 #endif
-    return os_extras ? napp + NSYS_SHOWN : 0;     /* (the plain OS has no search) */
+    return os_extras ? napp + NSYS_SHOWN + ngeo + NCONIC : 0;     /* (the plain OS has no search) */
 }
 char const *settings_search_label(int i)
 {
     search_rows();
-    return i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label;
+    int g = geo_at(i), c = con_at(i);
+    if(c >= 0) return defs[conic_rows[c].item].label;
+    return g >= 0 ? defs[geo_rows[g].item].label : i < napp ? defs[app_rows[i].item].label : sys_rows[i - napp].label;
 }
 char const *settings_search_where(int i)
 {
     search_rows();
-    return i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where;
+    if(con_at(i) >= 0) return app_where[con_app(con_at(i))];
+    return geo_at(i) >= 0 ? app_where[SA_GEOM] : i < napp ? app_where[app_rows[i].app] : sys_rows[i - napp].where;
 }
 char const *settings_search_keys(int i)
 {
     search_rows();
-    if(i >= napp) return sys_rows[i - napp].keys;
+    int g = geo_at(i), c = con_at(i);
+    if(c >= 0) return conic_rows[c].keys;
+    if(g < 0 && i >= napp) return sys_rows[i - napp].keys;
+    int it = g >= 0 ? geo_rows[g].item : app_rows[i].item;
     for(unsigned k = 0; k < sizeof app_keys / sizeof *app_keys; k++)
-        if(app_keys[k].item == app_rows[i].item) return app_keys[k].keys;
+        if(app_keys[k].item == it) return app_keys[k].keys;
     return "";
 }
 bool settings_search_open(int i, void (*behind)(void))
 {
     search_rows();
+    int g = geo_at(i), c = con_at(i);
+    if(c >= 0) { int a = con_app(c); settings_run_at(lists[a].items, lists[a].n, con_row(c), behind); return false; }
+    if(g >= 0) {
+        settings_run_at(lists[SA_GEOM].items, lists[SA_GEOM].n, geo_rows[g].row, behind);
+        return false;
+    }
     if(i < napp) {
         int a = app_rows[i].app;
         settings_run_at(lists[a].items, lists[a].n, app_rows[i].row, behind);
         return false;
     }
     srow_t const *r = &sys_rows[i - napp];
+    if(r->a == SP_CALC) {
+        settings_run_at(l_calc, calc_n(), (int)((uint8_t const *)memchr(l_calc, r->b, sizeof l_calc) - l_calc), behind);
+        return false;
+    }
     return sys_open(r->a, r->b) == GO_HOME;
 }
 

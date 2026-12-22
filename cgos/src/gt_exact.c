@@ -372,3 +372,67 @@ void gt_exact_one(int kind, int fi, int fb, double x, double y, char *xs, char *
     ex_keep = false;
     npc = -1;
 }
+
+//--- V110TRACE: asymptotes, exactly (CG100+) -----------------------------------------------
+
+/* a letter other than x (A-Z: stored values): no limit is looked for */
+static bool other_letter(cx a)
+{
+    if(c_type(a) == C_SYM && c_kind(a) < S_X) return true;
+    for(int i = 0; i < c_n(a); i++) if(other_letter(c_arg(a, i))) return true;
+    return false;
+}
+
+/* graph fi's formula in a fresh CAS session, in radians where its trig is in Degree or Gradian
+   (as value_at turns it), with ex_trig set; 0 where it cannot be read */
+static cx asym_f(int fi)
+{
+    char txt[256];
+    m2_to_ascii(gt_fn[fi].e, txt, sizeof txt);
+    txt[255] = 0;
+    ex_trig = has_trig(txt);
+    if(!cas_init(0, 0, 0)) return 0;
+    cas_reset();
+    cx f = cas_parse(txt);
+    if(!f || cas_error) return 0;
+    if(ex_trig && ev_angle != ANGLE_RAD) {
+        int was = cas_angle_unit;
+        cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : 2;
+        f = cas_trig_radians(f);
+        cas_angle_unit = was;
+    }
+    return f && !cas_error ? f : 0;
+}
+
+/* V110TRACE: the horizontal asymptotes y = L of graph fi (L the limit as x goes to + or - infinity, found by
+   the CAS and checked by value far out), at most 2: their y and their text (exact, or the OS's decimals) */
+int gt_exact_hasym(int fi, double *ys, char txt[][24], int max)
+{
+    bool was = ex_trig;
+    int n = 0;
+    cas_work_reset();
+    cx f = asym_f(fi);
+    if(f && !c_free_of(f, S_X) && !other_letter(f))
+        for(int sign = 1; sign >= -1 && n < max; sign -= 2) {
+            int status = 2;
+            cx L = cas_limit_inf(f, S_X, sign, &status);
+            if(cas_error || status != 0 || !L || !c_free_of(L, S_X)) { cas_error = 0; continue; }
+            double v = cas_eval(L, letters());
+            bool ok1, ok2;
+            double far1 = gt_fval(fi, sign * 1e6, &ok1), far2 = gt_fval(fi, sign * 1e7, &ok2);
+            if(!isfinite(v) || !ok1 || !ok2 || fabs(far1 - v) > 1e-3 * (1 + fabs(v)) || fabs(far2 - v) > fabs(far1 - v) + 1e-12)
+                continue;
+            if(fabs(v) < 1e-12) v = 0;
+            bool dup = false;
+            for(int i = 0; i < n; i++) dup |= fabs(ys[i] - v) <= 1e-9 * (1 + fabs(v));
+            if(dup) continue;
+            ys[n] = v;
+            if(!exact_text(L, v, txt[n], 24)) num_text(v, 10, txt[n], 24);
+            cas_error = 0;
+            n++;
+        }
+    cas_error = 0;
+    cas_work_reset();
+    ex_trig = was;
+    return n;
+}

@@ -18,6 +18,7 @@
    a contrast of 4.5 or Casio's own; strokes stay told apart, dE >= 10, and an icon's shades dE >= 3).
 --sheets DIR: also writes a screenshot sheet per theme (DIR/<theme>.png) and one of all (DIR/all.png).
 Prints 'passed N of M'."""
+from tabline import norm
 import io, itertools, math, os, re, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
@@ -85,7 +86,7 @@ TABLE = []
 for i, (name, p) in enumerate(PAL):
     if i == 0:
         continue                # Light is Casio's own (its grey and red text are below 4.5: the OS's)
-    need = 7 if name == 'High Contrast' else 4.5
+    need = 7 if name.startswith('High Contrast') else 4.5      # (V103THEME2: High Contrast Dark too)
     row = [name]
     for a, b in TEXT:
         v = cr(p[a], p[b])
@@ -122,7 +123,7 @@ check('tags are distinct', len(set(TAGS)) == len(TAGS))
 #--- 3. Light is Casio's colours ------------------------------------------------------------
 
 GKEYS = 'RIGHT RIGHT RIGHT RIGHT OK XTT SQUARE MINUS 2 EXE SIN XTT EXE NEXTTAB EXE'
-ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
+ROUTE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'     # V110FIXES: System > Display Settings, its Theme row
 SCREENS = [         # (name, keys from HOME)
     ('HOME', ''),
     ('HOME page 2', 'PGDOWN PGDOWN'),
@@ -159,15 +160,18 @@ rc, ppm, log = run('DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK', 
 check('vanilla Display Settings: Casio\'s one row (no Theme, no Full Screen: SET2, they are in System > CG100+)',
       rc == 0 and 'Theme' not in log and 'Full Screen' not in log and 'Backlight Level' in log)
 rc, ppm, log = run(ROUTE + ' OK')
-# THEME2: a full-screen picker, three cards a row, two rows: the names under them (Femboy's extras last)
-ORDER = [n for n, p in PAL if not p.get('ex')] + [n for n, p in PAL if p.get('ex')]
+# V103THEME2: one list, as System's (7 rows in view): the light themes, then the dark ones, then Femboy's two
+def is_dark(p):
+    return lum(p['bg']) < lum(p['ink'])
+ORDER = ([n for n, p in PAL if not p.get('ex') and not is_dark(p)] + [n for n, p in PAL if not p.get('ex') and is_dark(p) and n != 'Light']
+         + [n for n, p in PAL if p.get('ex')])
 def cards(log, after='KEY OK'):
-    return [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', log.split(after)[-1]) if int(y) > 100]
+    return [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', log.split(after)[-1]) if int(y) >= 50]
 names = cards(log)
-check('the picker: cards in order, the first 6 themes', names == ORDER[:6], str(names))
-rc, ppm, log = run(ROUTE + ' OK DOWN DOWN')
+check('the picker: rows in order: New Theme (V110MYTHEME), then the first 6 themes (light ones first)', names == ['New Theme'] + ORDER[:6], str(names))
+rc, ppm, log = run(ROUTE + ' OK' + ' DOWN' * 7)          # (Light is lit when it opens, the second row)
 last = cards(log, 'KEY DOWN')
-check('the picker scrolls a row at a time (Forest in, Light out)', 'Forest' in last and 'Light' not in last, str(last))
+check('the picker scrolls a row at a time (%s in, Light out)' % ORDER[7], ORDER[7] in last and 'Light' not in last, str(last))
 def px(ppm, x, y):
     im = Image.open(io.BytesIO(ppm)).convert('RGB')
     r, g, b = im.getpixel((x, y))
@@ -177,22 +181,23 @@ def page_bg(ppm):
     im = Image.open(io.BytesIO(ppm)).convert('RGB')
     r, g, b = max(set(im.getdata()), key=list(im.getdata()).count)
     return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+KD = ORDER.index('Dark')
 with tempfile.TemporaryDirectory() as st:
-    rc, ppm, log = run(ROUTE + ' OK RIGHT OK', SIM_STORE=st)
+    rc, ppm, log = run(ROUTE + ' OK' + ' DOWN' * KD + ' OK', SIM_STORE=st)
     dark = PAL[1][1]
     check('OK on Dark: the page is Dark at once', rc == 0 and page_bg(ppm) == dark['bg'], '%04x' % page_bg(ppm))
     check('...and the row says Dark', re.search(r'TEXT \d+ \d+ Dark\n', log.split('KEY OK')[-1]) is not None)
-    cfg = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
-    check('saved in CG100P.CFG', len(cfg) > 12 + SI_THEME and cfg[12 + SI_THEME] == 1, 'value %d' % cfg[12 + SI_THEME])
+    cfg = open(os.path.join(st, 'CG100P.CFG'), 'rb').read() if os.path.exists(os.path.join(st, 'CG100P.CFG')) else b''
+    check('saved in CG100P.CFG', len(cfg) > 12 + SI_THEME and cfg[12 + SI_THEME] == 1, 'value %d' % (cfg[12 + SI_THEME] if len(cfg) > 12 + SI_THEME else -1))
     rc, ppm, log = run('', SIM_STORE=st)
     check('a restart starts in Dark (HOME)', rc == 0 and px(ppm, 200, 120) == dark['bg'], '%04x' % px(ppm, 200, 120))
     rc, ppm, log = run(ROUTE + ' OK', SIM_STORE=st)
-    check('the picker opens on Dark, its name lit', re.search(r'TEXT \d+ \d+ Dark', log.split('KEY OK')[-1]) is not None
-          and px(ppm, 200, 112) == dark['sel'], 'bar %04x' % px(ppm, 200, 112))
-    rc, ppm, log = run(ROUTE + ' OK LEFT OK', SIM_STORE=st)
+    check('the picker opens on Dark, its row lit', re.search(r'TEXT \d+ \d+ Dark', log.split('KEY OK')[-1]) is not None
+          and px(ppm, 300, 130) == dark['sel'], 'bar %04x' % px(ppm, 300, 130))
+    rc, ppm, log = run(ROUTE + ' OK' + ' UP' * KD + ' OK', SIM_STORE=st)
     rc, ppm, log = run('', SIM_STORE=st)
     check('back to Light: Casio\'s HOME again', rc == 0 and ppm == run('')[1])
-    rc, ppm, log = run(ROUTE + ' OK RIGHT BACK', SIM_STORE=st)
+    rc, ppm, log = run(ROUTE + ' OK DOWN BACK', SIM_STORE=st)
     check('BACK leaves the theme as it was', page_bg(ppm) == 0xffff, '%04x' % page_bg(ppm))
 
 #--- 5. Old settings files ----------------------------------------------------------------------
@@ -228,6 +233,7 @@ def one(args):
         bad = open(lg.name).read().strip()
     rc2, shown, _ = run(keys, SIM_THEME=str(t))
     plain = run(keys)[1]
+    light, plain = norm(light), norm(plain)
     return t, sname, rc == rc2 == 0, light == plain, shown != plain, bad, shown
 jobs = [(t, s) for t in range(1, NTHEMES) for s in SCREENS]
 with ThreadPoolExecutor(16) as ex:

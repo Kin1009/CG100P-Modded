@@ -110,11 +110,11 @@ if not words or any(w in 'both-poly both-power-off both-vanilla' for w in words)
           'Equation > Polynomial x^2-4x+4: "x=2 (repeated, x2)" (v1small) [%s %s]' % (m[-1:] , t[-1:]))
     rc, s = sim('HOME 2 DOWN OK OK 1 EXE MINUS 4 EXE 4 EXE EXE', SIM_VANILLA=1)
     check('both-vanilla', rc == 0 and '(repeated' not in s, "the same with the extras off: Casio's screen, no line")
-    rc, s = sim('TAN UP OK DOWN DOWN')
+    rc, s = sim('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN')
     tx = texts(s)
     row = [y for x, y, w in tx if w == 'Power-off Effect']
     val = [(x, w) for x, y, w in tx if row and row[-1] <= y < row[-1] + 24 and x > 300]     # (the value's font sits lower)
-    rc2, s2 = sim('TAN UP OK DOWN DOWN OK')
+    rc2, s2 = sim('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN OK')
     names = [w for x, y, w in texts(s2)]
     i = names.index('Power-off Effect:') if 'Power-off Effect:' in names else -1
     check('both-power-off', rc == 0 and val and val[-1][1] == 'CG100+' and i >= 0 and names[i + 1:i + 4] == ['CG100+', 'Casio', 'Off'],
@@ -160,8 +160,8 @@ if '--previews' in sys.argv:
         ims, last = frames('SHIFT AC ON', **env)
         sheet([ims[k] for k in sorted({0, 18, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 59, 60}) if k < len(ims)] + [last], 5, name)
     big(shot('HOME 2 DOWN OK OK 1 EXE MINUS 4 EXE 4 EXE EXE')).save(os.path.join(dst, 'poly-repeated-root.png'))
-    big(shot('TAN UP OK DOWN DOWN')).save(os.path.join(dst, 'power-off-effect-row.png'))
-    big(shot('TAN UP OK DOWN DOWN OK')).save(os.path.join(dst, 'power-off-effect-list.png'))
+    big(shot('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN')).save(os.path.join(dst, 'power-off-effect-row.png'))
+    big(shot('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN OK')).save(os.path.join(dst, 'power-off-effect-list.png'))
     print('v1mergetest: previews in shots/v1merge/')
 
 print('v1mergetest passed %d of %d' % (passed, total))

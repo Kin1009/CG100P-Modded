@@ -133,6 +133,12 @@ stat_status.png:
 stat_tabs.png:
   custom-type: skip
 
+sheet_*.png:
+  custom-type: skip
+
+ps_*.png:
+  custom-type: skip
+
 gt_lin_*.png:
   custom-type: skip
 

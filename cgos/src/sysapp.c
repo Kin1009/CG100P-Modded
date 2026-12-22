@@ -15,7 +15,9 @@
 #include "advanced.h"
 #include "giac_fb.h"
 #include "oshook.h"
+#include "owner.h"
 #include "website.h"
+#include "mytheme.h"
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
@@ -29,7 +31,8 @@ void calc_save_settings(void);
 /* SET2: with CG100+'s extras an eleventh row, CG100+ (its own settings, grouped: cg_page), after
    Casio's ten, so theirs keep their places */
 #define ROWS_ALL 11
-#define ROWS (os_extras ? 11 : 10)
+static bool cg_there;       /* the CG100+ row: only with something on its page (Level; sys_run asks once, adv_count is slow) */
+#define ROWS (cg_there ? 11 : 10)
 #define VIS  7
 static char const *const names[ROWS_ALL] = { "Reset", "Version", "Language", "Country",
     "Display Settings", "Power Properties", "Battery Settings", "CSV Format", "Capture Format", "User Name", "CG100+" };
@@ -129,12 +132,6 @@ static void draw_manager(void)
     mgr_scrollbar(ROWS, VIS, top);
 }
 
-/* System Manager > Display Settings: the OS has one item, Backlight Level. SET2: CG100+'s
-   Full Screen and Theme, which followed it, are in System > CG100+ (cg_page): the page is Casio's */
-#define PROWS 1
-static int psel;
-static char const *const pnames[PROWS] = { "Backlight Level" };
-
 void popup_toggle(int x, int y, bool on, uint16_t c);
 
 #ifndef M2_HOST
@@ -159,6 +156,7 @@ static void draw_backlight(int level)
     /* the page is frame-anchored: status bar and body grow with Full Screen */
     os_clear();
     drect(FR_X, FR_Y, FR_X + FR_W - 1, FR_Y + 22, OS_BLACK);
+    assets_unpack_img(&img_bl_a);
     dimage(FR_X, FR_Y, &img_bl_a);
     int left = 66 + (level - 1) * 240 / (BACKLIGHT_MAX - 1);   /* dot's left column: 66 .. 306 */
     if(left - 3 > 0) dsubimage(FR_X, FR_Y + 96, &img_bl_z, 0, 0, left - 3, 24, DIMAGE_NONE);
@@ -186,208 +184,200 @@ static os_next_t backlight_page(void)
     return next;
 }
 
-static void draw_display(void)
-{
-    title("Display Settings");
-    for(int i = 0; i < PROWS; i++) {
-        int y = 48 + 24 * i;
-        bool hl = i == psel;
-        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        if(hl) {
-            drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
-            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
-        }
-        os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, pnames[i]);
-        chevron(y, fg);
-    }
-}
-
-/* THEME2: Display Settings > Theme: a full-screen picker (Sayer 8 Dec: "a proper
-   selector rather than the drop down"). Each theme is a card, a small HOME in
-   that theme's own colours (status bar, a lit tile, icons in its icon colours,
-   labels in its ink), with its name under it; three cards a row, two rows in
-   view, scrolling (a scrollbar as System's lists). The arrows move, OK or EXE
-   applies the theme (at once, saved), BACK leaves it as it was; the theme in
-   use has Casio's check before its name, the card in focus a frame and its
-   name on a lit bar. The cards are never mapped by the theme in use
-   (theme_raw_rect). A palette with extras (Femboy) is listed after every
-   other (Sayer: "at the very bottom of the themes"), so a theme added later
-   (its index after Femboy's: the saved value never changes) goes above it. */
-#define TP_COLS 3
-#define TP_VIS  2
-#define TP_CW   128             /* a cell: the card and its name */
-#define TP_CH   84
-#define TP_W    112             /* a card */
-#define TP_H    60
+/* V103THEME2: Display Settings > Theme: one list, as System's own (Sayer
+   20 Dec: "a better theme selector that's more simplistic"). A row per theme: a small chip of its
+   colours (its page, bar, lit row, text and Casio's blue: never mapped by the theme in use,
+   theme_raw_rect) and its name; Casio's check before the theme in use. Moving previews the theme at
+   once: the whole screen is shown in the theme of the lit row. OK or EXE keeps it (saved); BACK
+   (or HOME) goes back to the theme there was. UP / DOWN a row (round from the last to the first),
+   PGUP / PGDOWN a page. The light themes come first, then the dark ones, then Femboy's two
+   (Sayer: "at the very bottom of the themes"); the saved value is the palette's index, so a theme
+   added later keeps every saved one. THEME2's cards (a small HOME per theme, six to a page) were a
+   wall of pictures that showed the look only in miniature. */
+#define TP_VIS  7               /* rows in view (as System Manager's) */
 #define TP_MAX  48
+#define TP_CX   26              /* the chip: x, width, height (in a 24 px row) */
+#define TP_CW   44
+#define TP_CH   18
+#define TP_NX   80              /* the name */
 
-/* a card's colour: never one of the theme layer's tags (theme.h) */
+/* a chip's colour: never one of the theme layer's tags (theme.h) */
 static uint16_t tp_c(uint16_t c)
 {
-    return c == TH_T_DIM || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_INK || c == TH_T_GRID ? c ^ 0x0020 : c;
+    return c == TH_T_DIM || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_INK || c == TH_T_GRID
+        || c == TH_T_BLK || c == TH_T_BLK_INK ? c ^ 0x0020 : c;
 }
 static void tp_rect(int x0, int y0, int x1, int y1, uint16_t c)
 {
     drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, tp_c(c));
 }
-static void tp_px(int x, int y, uint16_t c) { px(x, y, tp_c(c)); }
 
-/* A small HOME in theme t's colours, its top-left corner at x, y (frame) */
-static void theme_card(int t, int x, int y)
+/* theme t's chip, its top-left corner at x, y (frame): the page with its status bar on top, a line of
+   text in its ink, a word in Casio's blue, and a lit row in its lit colour with text on it */
+static void theme_chip(int t, int x, int y)
 {
-    palette_t const *p = &palettes[t];
-    tp_rect(x, y, x + TP_W - 1, y + TP_H - 1, p->bg);
-    /* the status bar: a battery, the UK badge, the title */
-    for(int i = 0; i < TP_W; i++) tp_rect(x + i, y, x + i, y + 8, theme_card_bar(t, i, TP_W));
-    tp_rect(x + 3, y + 2, x + 6, y + 6, p->bar_ink);
-    tp_rect(x + 4, y + 1, x + 5, y + 1, p->bar_ink);
-    tp_rect(x + 10, y + 2, x + 19, y + 6, p->bar_ink);
-    tp_rect(x + 12, y + 3, x + 17, y + 5, theme_card_bar(t, 14, TP_W));
-    tp_rect(x + 46, y + 3, x + 65, y + 5, p->bar_ink);
-    /* six tiles, the first lit; each an icon over its label */
-    for(int k = 0; k < 6; k++) {
-        int tx = x + 3 + 36 * (k % 3), ty = y + 11 + 24 * (k / 3);
-        bool lit = k == 0;
-        uint16_t lab = lit ? p->sel_ink : p->ink;
-        if(lit) {
-            tp_rect(tx, ty, tx + 33, ty + 22, p->sel);
-            tp_px(tx, ty, p->bg); tp_px(tx + 33, ty, p->bg);
-            tp_px(tx, ty + 22, p->bg); tp_px(tx + 33, ty + 22, p->bg);
-        }
-        int ix = tx + 11, iy = ty + 3;      /* the icon: 12 x 12 */
-        switch(k) {
-        case 0:         /* Calculate: x and + in the row's text colour, - in the orange's */
-            for(int d = 0; d < 4; d++) { tp_px(ix + d, iy + d, lab); tp_px(ix + 3 - d, iy + d, lab); }
-            tp_rect(ix + 7, iy + 1, ix + 10, iy + 2, lab);
-            tp_rect(ix + 1, iy + 8, ix + 1, iy + 11, lab);
-            tp_rect(ix, iy + 9, ix + 3, iy + 10, lab);
-            tp_rect(ix + 7, iy + 9, ix + 10, iy + 10, p->ic2);
-            break;
-        case 1:         /* Equation: a curve over a filled part */
-            for(int c = 0; c < 12; c++) {
-                int h = c < 6 ? c * 2 : (11 - c) * 2;
-                tp_px(ix + c, iy + 11 - h, p->ic1);
-                if(c >= 6 && c < 9) tp_rect(ix + c, iy + 12 - h, ix + c, iy + 11, p->ic2);
-            }
-            break;
-        case 2:         /* Statistics: bars */
-            tp_rect(ix, iy + 7, ix + 2, iy + 11, p->ic1);
-            tp_rect(ix + 4, iy + 3, ix + 6, iy + 11, p->ic2);
-            tp_rect(ix + 8, iy, ix + 10, iy + 11, p->ic1);
-            break;
-        case 3:         /* Graph: axes and a curve */
-            tp_rect(ix, iy + 6, ix + 11, iy + 6, p->ink);
-            tp_rect(ix + 5, iy, ix + 5, iy + 11, p->ink);
-            for(int c = 0; c < 12; c++) tp_px(ix + c, iy + 1 + (c - 6) * (c - 6) / 4, p->ic1);
-            break;
-        case 4:         /* Num Ineq: a < x < b */
-            tp_rect(ix, iy + 4, ix + 2, iy + 7, p->ic2);
-            tp_rect(ix + 4, iy + 4, ix + 6, iy + 7, p->ic1);
-            tp_rect(ix + 8, iy + 2, ix + 10, iy + 7, p->ic3);
-            break;
-        default:        /* Spreadsheet: cells, one lit in the yellow's colour */
-            for(int r = 0; r < 3; r++)
-                for(int c = 0; c < 3; c++)
-                    tp_rect(ix + 4 * c, iy + 1 + 4 * r, ix + 4 * c + 2, iy + 3 + 4 * r, r == 1 && c == 1 ? p->ic3 : p->ic1);
-            break;
-        }
-        tp_rect(tx + 9, ty + 18, tx + 24, ty + 19, lab);
-    }
+    palette_t const *p = theme_pal(t);
+    tp_rect(x, y, x + TP_CW - 1, y + TP_CH - 1, p->bg);
+    for(int r = 0; r < 4; r++)
+        for(int i = 0; i < TP_CW; i++) px(x + i, y + r, tp_c(theme_card_bar(t, i, TP_CW, r)));
+    tp_rect(x + 3, y + 1, x + 8, y + 2, p->bar_ink);
+    tp_rect(x + 3, y + 6, x + 16, y + 7, p->ink);
+    tp_rect(x + 19, y + 6, x + 26, y + 7, p->accent);
+    tp_rect(x + 2, y + 10, x + TP_CW - 3, y + 15, p->sel);
+    tp_rect(x + 5, y + 12, x + 18, y + 13, p->sel_ink);
+    /* (rounded: the page's colour at the bar's corners, the frame's grey round it) */
+    px(x, y, tp_c(0x8410)); px(x + TP_CW - 1, y, tp_c(0x8410));
 }
 
-/* the picker: draws the page (the focus k, the list scrolled to row top) */
-static void draw_themes(int const *order, int n, int k, int top)
+/* the list's four groups (V110MYTHEME): one's own themes with "New Theme" on top, light themes, dark ones, then those
+   with extras (Femboy's two, at the very bottom) */
+#define TP_NEW 255
+static uint8_t tp_order[TP_MAX];
+static int tp_n, tp_k, tp_top, tp_cur;
+static int theme_group(int t) { return t >= TH_CUSTOM ? 0 : palettes[t].extras ? 3 : theme_dark(t) ? 2 : 1; }
+
+/* the list's rows, theme t's lit */
+static void theme_rows(int t)
+{
+    int n = 0;
+    tp_order[n++] = TP_NEW;
+    for(int i = 0; i < theme_customs(); i++) tp_order[n++] = (uint8_t)(TH_CUSTOM + i);
+    for(int pass = 1; pass < 4; pass++)
+        for(int i = 0; i < theme_count && n < TP_MAX; i++)
+            if(theme_group(i) == pass) tp_order[n++] = (uint8_t)i;
+    tp_n = n;
+    tp_k = 0;
+    for(int i = 0; i < n; i++) if(tp_order[i] == t) tp_k = i;
+    tp_top = tp_k - TP_VIS / 2;
+    if(tp_top > n - TP_VIS) tp_top = n - TP_VIS;
+    if(tp_top < 0) tp_top = 0;
+}
+
+/* the picker: the list scrolled to tp_top, the row tp_k lit, the theme kept is tp_cur */
+static void draw_themes(void)
 {
     title("Theme");
-    for(int s = 0; s < TP_COLS * TP_VIS; s++) {
-        int i = top * TP_COLS + s;
-        if(i >= n) break;
-        int t = order[i];
-        int cx = (s % TP_COLS) * TP_CW, cy = 48 + (s / TP_COLS) * TP_CH;
-        int x = cx + 8, y = cy + 2;
-        bool f = i == k;
-        /* the frame round the card: 2 px in the ink for the focus, else a grey rule */
-        uint16_t fc = f ? OS_BLACK : 0x8410;
-        int b = f ? 2 : 1;
-        drect(FR_X + x - b, FR_Y + y - b, FR_X + x + TP_W - 1 + b, FR_Y + y + TP_H - 1 + b, fc);
-        theme_card(t, x, y);
-        theme_raw_rect(FR_X + x, FR_Y + y, FR_X + x + TP_W - 1, FR_Y + y + TP_H - 1);
-        /* the name, on a lit bar for the focus; the theme in use checked */
-        char const *nm = palettes[t].name;
-        int ck = t == theme_cur ? 14 : 0;
-        /* (a long name in the condensed font, so it stays under its card) */
-        osfont_t nf = OSF_MENU;
-        if(os_text_width(nf, nm) + ck > TP_W + 4) nf = OSF_NARROW;
-        if(os_text_width(nf, nm) + ck > TP_W + 4) nf = OSF_SMALL;
-        int ny = y + TP_H + 3, w = os_text_width(nf, nm);
-        uint16_t fg = f ? OS_WHITE : OS_BLACK;
-        if(f) {
-            drect(FR_X + x - 2, FR_Y + ny - 1, FR_X + x + TP_W + 1, FR_Y + ny + 18, OS_BLACK);
-            theme_sel_rect(FR_X + x - 2, FR_Y + ny - 1, FR_X + x + TP_W + 1, FR_Y + ny + 18);
+    bool sb = tp_n > TP_VIS;
+    for(int i = tp_top; i < tp_top + TP_VIS && i < tp_n; i++) {
+        int y = 48 + 24 * (i - tp_top), t = tp_order[i];
+        bool hl = i == tp_k;
+        uint16_t fg = hl ? OS_WHITE : OS_BLACK;
+        if(hl) {
+            drect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23, OS_BLACK);
+            theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23);
         }
-        int tx = x + (TP_W - w - ck) / 2;
-        if(ck)
+        if(t == tp_cur)
             for(int r = 0; r < 7; r++)
                 for(int c = 0; c < 10; c++)
-                    if((check_bits[r] >> (15 - c)) & 1) px(tx + c, ny + 5 + r, f ? OS_WHITE : 0x001f);
-        os_text(FR_X + tx + ck, FR_Y + ny + (nf == OSF_MENU ? 0 : nf == OSF_NARROW ? 1 : 4), nf, fg, nm);
+                    if((check_bits[r] >> (15 - c)) & 1) px(9 + c, y + 9 + r, hl ? OS_WHITE : 0x001f);
+        /* the chip in a grey frame (a light chip on a light page still has an edge) */
+        int cy = y + (24 - TP_CH) / 2, x0 = FR_X + TP_CX, y0 = FR_Y + cy;
+        if(t == TP_NEW) {               /* (an empty one with a plus in it) */
+            drect(x0 - 1, y0 - 1, x0 + TP_CW, y0 + TP_CH, fg);
+            drect(x0, y0, x0 + TP_CW - 1, y0 + TP_CH - 1, hl ? OS_BLACK : OS_WHITE);
+            drect(x0 + 17, y0 + 8, x0 + 26, y0 + 9, fg);
+            drect(x0 + 21, y0 + 4, x0 + 22, y0 + 13, fg);
+            os_text(FR_X + TP_NX, FR_Y + y + 2, OSF_MENU, fg, "New Theme");
+            continue;
+        }
+        drect(x0 - 1, y0 - 1, x0 + TP_CW, y0 + TP_CH, hl ? OS_WHITE : 0x8410);
+        theme_chip(t, TP_CX, cy);
+        theme_raw_rect(x0, y0, x0 + TP_CW - 1, y0 + TP_CH - 1);
+        os_text(FR_X + TP_NX, FR_Y + y + 2, OSF_MENU, fg, theme_pal(t)->name);
     }
-    int rows = (n + TP_COLS - 1) / TP_COLS;
-    scrollbar(rows, TP_VIS, top);
+    if(sb) scrollbar(tp_n, TP_VIS, tp_top);
+}
+
+static void theme_keep(int t)
+{
+    if(t != set_v[SI_THEME]) {
+        set_v[SI_THEME] = (uint8_t)t;
+        calc_save_settings();
+    }
 }
 
 /* Returns 1: back to Display Settings, 0: HOME */
 static int theme_page(void)
 {
-    int order[TP_MAX], n = 0, k = 0;
-    for(int pass = 0; pass < 2; pass++)
-        for(int i = 0; i < theme_count && n < TP_MAX; i++)
-            if(!palettes[i].extras == !pass) order[n++] = i;
-    for(int i = 0; i < n; i++) if(order[i] == theme_cur) k = i;
-    int rows = (n + TP_COLS - 1) / TP_COLS, top = k / TP_COLS - (k / TP_COLS >= TP_VIS ? TP_VIS - 1 : 0);
-    if(top > rows - TP_VIS) top = rows - TP_VIS;
-    if(top < 0) top = 0;
+    mytheme_load();
+    if(theme_cur >= TH_CUSTOM) theme_set(theme_cur);    /* (its file may have changed) */
+    tp_cur = theme_cur;
+    theme_rows(tp_cur);
     key_wait_release();
+    mytheme_note(draw_themes);
     while(1) {
-        draw_themes(order, n, k, top);
+        draw_themes();
         dupdate();
-        int key = key_wait();
-        if(key == K_HOME) return 0;
-        if(key == K_BACK) return 1;
-        if(key == K_OK || key == K_EXE) {
-            int t = order[k];
-            if(t != theme_cur) {
-                set_v[SI_THEME] = t;
-                theme_set(t);
-                calc_save_settings();
-            }
-            return 1;
+        int key = key_wait(), t = tp_order[tp_k], edit = -1;
+        if(key == K_HOME || key == K_BACK) {
+            if(theme_cur != tp_cur) theme_set(tp_cur);
+            return key == K_BACK;
         }
-        if(key == K_LEFT && k > 0) k--;
-        if(key == K_RIGHT && k < n - 1) k++;
-        if(key == K_UP && k >= TP_COLS) k -= TP_COLS;
-        if(key == K_DOWN && k / TP_COLS < rows - 1) k = k + TP_COLS < n ? k + TP_COLS : n - 1;
-        if(k / TP_COLS < top) top = k / TP_COLS;
-        if(k / TP_COLS >= top + TP_VIS) top = k / TP_COLS - TP_VIS + 1;
+        bool copy = true;
+        if(key == K_OK || key == K_EXE) {
+            if(t != TP_NEW) {
+                theme_keep(t);
+                if(t != theme_cur) theme_set(t);
+                return 1;
+            }
+            edit = tp_cur;
+        }
+        else if(key == K_TOOLS) {
+            static char const *const own[4] = { "Edit", "Copy and Edit", "Delete", "Theme Files" };
+            static char const *const others[2] = { "Copy and Edit", "Theme Files" };
+            int p = t >= TH_CUSTOM ? popup_menu("Tools", own, 4, draw_themes) : popup_menu("Tools", others + (t == TP_NEW), 2 - (t == TP_NEW), draw_themes);
+            if(p < 0) continue;
+            if(t < TH_CUSTOM || t == TP_NEW) p = p || t == TP_NEW ? 3 : 1;
+            if(p == 3) { mytheme_files(); continue; }
+            if(p == 2) {
+                static char const *const yn[2] = { "OK", "Cancel" };
+                if(popup_ask("Delete Theme?", yn, 2, draw_themes) || !mytheme_delete(t, draw_themes)) continue;
+                /* the ones after it move up: so does the one in use; the one in use deleted: Light */
+                if(tp_cur == t) tp_cur = 0;
+                else if(tp_cur > t) tp_cur--;
+                theme_keep(tp_cur);
+                theme_set(tp_cur);
+                theme_rows(tp_cur);
+                continue;
+            }
+            edit = t;
+            copy = p == 1;
+        }
+        if(edit >= 0) {
+            bool home;
+            int r = mytheme_edit(edit, copy, &home, draw_themes);
+            if(r >= 0) theme_keep(tp_cur = r);          /* (saved: in use) */
+            theme_set(tp_cur);
+            if(home) return 0;
+            theme_rows(r >= 0 ? r : t);
+            if(r < 0 && t != TP_NEW) theme_set(t);
+            key_wait_release();
+            continue;
+        }
+        int k = tp_k, n = tp_n;
+        if(key == K_UP) k = k > 0 ? k - 1 : n - 1;
+        if(key == K_DOWN) k = k < n - 1 ? k + 1 : 0;
+        if(key == K_PGUP) k = k >= TP_VIS ? k - TP_VIS : 0;
+        if(key == K_PGDOWN) k = k + TP_VIS < n ? k + TP_VIS : n - 1;
+        /* RIGHT: the next group's first theme (from Light: Dark); LEFT: this group's first, or from
+           there the group before's (round from either end) */
+        if(key == K_RIGHT || key == K_LEFT) {
+            int g = theme_group(t);
+            int want = key == K_RIGHT ? (g + 1) % 4 : k > 0 && theme_group(tp_order[k - 1]) == g ? g : (g + 3) % 4;
+            for(int i = 0; i < n; i++) if(theme_group(tp_order[i]) == want) { k = i; break; }
+        }
+        if(k < tp_top) tp_top = k;
+        if(k >= tp_top + TP_VIS) tp_top = k - TP_VIS + 1;
+        /* the preview: the whole screen in that theme (New Theme: the one in use, which it starts from) */
+        if(k != tp_k) theme_set(tp_order[k] == TP_NEW ? tp_cur : tp_order[k]);
+        tp_k = k;
     }
 }
+
+void sys_preview(void) { draw_manager(); }      /* (mytheme.c) */
 
 /* V1ONB: the Theme picker for the welcome tour's first choices (onboard.c); 0 when left with HOME */
 int sys_theme_page(void) { return theme_page(); }
-
-static os_next_t display_page(void)
-{
-    psel = 0;
-    while(1) {
-        draw_display();
-        dupdate();
-        int k = key_wait();
-        if(k == K_HOME) return GO_HOME;
-        if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
-        if(k == K_OK || k == K_EXE || k == K_RIGHT)
-            if(backlight_page() == GO_HOME) return GO_HOME;
-    }
-}
 
 /* BAT1: System Manager > Power Properties, as OS 02.20's (tests/bat1_ref/):
    two rows of two lines, the name and under it the value, right-aligned; the
@@ -395,17 +385,28 @@ static os_next_t display_page(void)
    choices in Casio's list popup (the current one checked, the bar on the first).
    The settings are the OS's own (keywait.c reads and writes them), so they
    are the same in and out of CG100+.
-   BOOT1: a third row, CG100+'s own (only with its extras, as Display
-   Settings' Full Screen and Theme): Start in CG100+, Off or On (settings.c,
-   settings_start_sync: the loader's start flag).
-   BOOT2: a fourth, Boot Screen, Off or On (On for a fresh CG100+): CG100+'s
-   boot and power-off pictures (keywait.c). Four rows of 48 px do not fit, so
-   with the extras the page shows three and scrolls a row at a time, with the
-   scrollbar of the System Manager's list. */
+   V110FIXES: two more, CG100+'s own (only with its extras): Power Mode, the CPU clock
+   (settings.c, lib/clock.h), and Start in CG100+ (the loader's start flag). Four rows of
+   48 px do not fit, so with the extras the page shows three and scrolls a row at a time,
+   with the scrollbar of the System Manager's list. */
+/* V103POWER: Start in CG100+ can't work on this calculator: says why and what to do
+   (true), over behind; false when it can */
+bool sys_start_no(void (*behind)(void))
+{
+    int why = oshook_start_no();
+    if(why == 1) popup_message("This OS can't start CG100+:", "flash it with Casio Unlocked", behind);
+    else if(why == 2) popup_message("This loader can't start CG100+:", "Add apps with Casio Unlocked", behind);
+    return why != 0;
+}
+
 #define WVIS 3
 static int wsel, wtop;
-static char const *const wnames[2] = { "Auto Power Off:", "Backlight:" };
-static int wrows(void) { return 2; }       /* SET2: Start in CG100+ and Boot Screen are in System > CG100+ */
+static char const *const wnames[4] = { "Auto Power Off:", "Backlight:", "Power Mode:", "Start in CG100+:" };
+static int wrows(void) { return os_extras ? 4 : 2; }
+/* Battery Saver: a slower CPU; Normal (the default): the OS's own clock, never touched; Fast: a faster
+   CPU while CG100+ works, the OS's clock while it waits (CLK1) */
+char const *const sys_pm_names[3] = { "Battery Saver", "Normal", "Fast" };   /* V1ONB: the tour's last page too */
+static char const *const on_names[2] = { "On", "Off" };
 static char const *const off_names[2] = { "10 Min.", "60 Min." };
 static int const off_ms[2] = { 600000, 3600000 };
 static char const *const dim_names[3] = { "30 Sec.", "1 Min.", "3 Min." };
@@ -417,6 +418,15 @@ static int choice(int ms, int const *table, int n)
     return 0;
 }
 
+/* row i's choices, and the one it has */
+static char const *const *power_opts(int i, int *n, int *cur)
+{
+    *n = i == 0 || i == 3 ? 2 : 3;
+    *cur = i == 0 ? choice(os_off_ms(), off_ms, 2) : i == 1 ? choice(os_dim_ms(), dim_ms, 3)
+         : i == 2 ? set_v[SI_POWERMODE] % 3 : set_v[SI_BOOTSTART] != 1;
+    return i == 0 ? off_names : i == 1 ? dim_names : i == 2 ? sys_pm_names : on_names;
+}
+
 static void draw_power(void)
 {
     title("Power Properties");
@@ -424,7 +434,9 @@ static void draw_power(void)
         int y = 48 + 48 * (i - wtop);
         bool hl = i == wsel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        char const *v = i == 0 ? off_names[choice(os_off_ms(), off_ms, 2)] : dim_names[choice(os_dim_ms(), dim_ms, 3)];
+        int n, cur;
+        char const *const *o = power_opts(i, &n, &cur);
+        char const *v = o[cur];
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + list_end(wrows() > WVIS), FR_Y + y + 47, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(wrows() > WVIS), FR_Y + y + 47);
@@ -438,7 +450,7 @@ static void draw_power(void)
 
 static os_next_t power_page(int row)
 {
-    wsel = row; wtop = 0;
+    wsel = row; wtop = row >= WVIS ? row - WVIS + 1 : 0;
     while(1) {
         draw_power();
         dupdate();
@@ -450,10 +462,17 @@ static os_next_t power_page(int row)
         if(wsel < wtop) wtop = wsel;
         if(wsel >= wtop + WVIS) wtop = wsel - WVIS + 1;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) {
-            int n = wsel == 0 ? 2 : 3, cur = wsel == 0 ? choice(os_off_ms(), off_ms, 2) : choice(os_dim_ms(), dim_ms, 3);
-            int p = popup_choose(wnames[wsel], wsel == 0 ? off_names : dim_names, n, cur, draw_power);
+            int n, cur;
+            char const *const *o = power_opts(wsel, &n, &cur);
+            int p = popup_choose(wnames[wsel], o, n, cur, draw_power);
             if(p >= 0 && wsel == 0) os_set_off_ms(off_ms[p]);
             if(p >= 0 && wsel == 1) os_set_dim_ms(dim_ms[p]);
+            if(p < 0 || p == cur || wsel < 2) continue;
+            if(wsel == 2) { set_v[SI_POWERMODE] = (uint8_t)p; calc_save_settings(); settings_power_apply(); }
+            else if(p == 1 || !sys_start_no(draw_power)) {      /* V103POWER: Off when it can't work, saying why */
+                set_v[SI_BOOTSTART] = p == 0;
+                settings_files_later();     /* V1HOOKS: CG100P.CFG and the start hook's entry, written later */
+            }
         }
     }
 }
@@ -467,14 +486,10 @@ static os_next_t power_page(int row)
    type is the OS's own: the same in and out of CG100+, and the thresholds of
    the battery icon follow it. */
 static char const *const batt_names[2] = { "Alkaline batteries", "Ni-MH" };
-/* CLK1: a second row, CG100+'s own (only with its extras, as Power Properties'
-   Start in CG100+): Power Mode, the CPU clock (settings.c, lib/clock.h).
-   Battery Saver: a slower CPU; Normal (the default): the OS's own clock, never
-   touched; Fast: a faster CPU while CG100+ works, the OS's clock while it waits. */
-char const *const sys_pm_names[3] = { "Battery Saver", "Normal", "Fast" };   /* V1ONB: the tour's last page too */
-#define pm_names sys_pm_names
+/* BATLOG1, V110FIXES: with the extras two more rows: Battery Log, and Battery Warning (V1HOOKS: CG100+'s
+   own low-battery warning, batt.c), a switch */
 static int bsel;
-static int brows(void) { return os_extras ? 2 : 1; }   /* SET2: Power Mode is in System > CG100+; BATLOG1: Battery Log with the extras */
+static int brows(void) { return os_extras ? 3 : 1; }
 
 static void draw_battery(void)
 {
@@ -483,13 +498,13 @@ static void draw_battery(void)
         int y = 48 + 24 * i;
         bool hl = i == bsel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        char const *pm = "Battery Log";       /* BATLOG1: row 1 with the extras */
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
-        os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, i == 0 ? batt_names[os_batt_type() == 2] : pm);
-        if(hl) chevron(y, fg);
+        os_text(FR_X + 18, FR_Y + y, OSF_MATH, fg, i == 0 ? batt_names[os_batt_type() == 2] : i == 1 ? "Battery Log" : "Battery Warning");
+        if(i == 2) popup_toggle(at_right(344), y + 4, set_v[SI_BATTWARN] == 1, fg);
+        else if(hl) chevron(y, fg);
     }
 }
 
@@ -560,9 +575,9 @@ static bool battery_ask(void)
         labels, 2, draw_battery, false) == 0;
 }
 
-static os_next_t battery_page(void)
+static os_next_t battery_page(int row)
 {
-    bsel = 0;
+    bsel = row;
     while(1) {
         draw_battery();
         dupdate();
@@ -571,6 +586,10 @@ static os_next_t battery_page(void)
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
         if(k == K_UP) bsel = (bsel + brows() - 1) % brows();
         if(k == K_DOWN) bsel = (bsel + 1) % brows();
+        if(bsel == 2) {
+            if(k == K_OK || k == K_EXE) { set_v[SI_BATTWARN] = set_v[SI_BATTWARN] != 1; calc_save_settings(); }
+            continue;
+        }
         if((k == K_OK || k == K_EXE || k == K_RIGHT) && bsel == 1) {
             if(batlog_page(title)) return GO_HOME;
         }
@@ -694,6 +713,7 @@ static void draw_language(void)
 {
     title("Language");
     value_row(48, lang_names[0], true);
+    assets_unpack_img(&img_sys_lang_art);
     dimage(FR_X + at_mid_x(83), FR_Y + at_mid_y(107), &img_sys_lang_art);
 }
 static void draw_country(void)
@@ -701,6 +721,7 @@ static void draw_country(void)
     title("Country");
     value_row(48, country_names[2], true);
     /* (in two halves: the globe has more colours than one picture holds) */
+    assets_unpack_img(&img_sys_country_art); assets_unpack_img(&img_sys_country_art2);
     dimage(FR_X + at_mid_x(79), FR_Y + at_mid_y(104), &img_sys_country_art);
     dimage(FR_X + at_mid_x(178), FR_Y + at_mid_y(104), &img_sys_country_art2);
 }
@@ -820,9 +841,7 @@ static void pick_capture(int p)
    off for digits. The lit line has Casio's pencil at its end. "ID" is the
    calculator's number, read where the OS reads it (website.c) */
 #define UN_MAX 19
-#define USER_FILE "CG100P.USR"
 static char uname[2][UN_MAX + 1];
-static bool uloaded;
 static int usel;
 static bool ualock;
 static uint16_t const pencil[15] = { 0x0018,0x003c,0x001e,0x00ce,0x01e4,0x03f0,0x07f0,0x0fe0,0x1fc0,0x3f80,
@@ -830,21 +849,12 @@ static uint16_t const pencil[15] = { 0x0018,0x003c,0x001e,0x00ce,0x01e4,0x03f0,0
 
 static void user_load(void)
 {
-    if(uloaded) return;
-    uloaded = true;
-    char b[2 * (UN_MAX + 1)];
-    if(file_read(USER_FILE, b, sizeof b) != (int)sizeof b) return;
-    for(int i = 0; i < 2; i++) {
-        memcpy(uname[i], b + i * (UN_MAX + 1), UN_MAX);
-        uname[i][UN_MAX] = 0;
-    }
+    owner_read(uname[0], uname[1]);     /* V110FIXES: the OS's own name, the one its off screen shows */
 }
 static void user_save(void)
 {
-    char b[2 * (UN_MAX + 1)];
-    memset(b, 0, sizeof b);
-    for(int i = 0; i < 2; i++) memcpy(b + i * (UN_MAX + 1), uname[i], strlen(uname[i]));
-    file_write(USER_FILE, b, sizeof b);
+    owner_write(uname[0], uname[1]);
+    oshook_sync();                      /* (the power-off picture outside CG100+ carries it) */
 }
 
 static void draw_user(void)
@@ -964,81 +974,67 @@ static os_next_t reset_page(void)
     }
 }
 
-/* SET2: System Manager > CG100+: CG100+'s own settings in one list, grouped plainly under
-   blue headings (as Casio's User Name page heads "Organization"): Level first (the tube:
-   advanced.h), then Look, Power, Input and Maths. Rows of 24 px as the System Manager's,
-   seven in view, the list scrolling with its scrollbar; a heading is never lit (UP and DOWN
-   step over it, and it scrolls into view with the row under it). A switch is Casio's toggle
-   (OK flips it, as Full Screen's was in Display Settings); a choice shows its value before the
-   chevron and OK opens Casio's list popup (Theme: the picker). These were in Display Settings
-   (Full Screen, Theme), Power Properties (Start in CG100+, Power-off Effect), Battery Settings
-   (Power Mode) and Calculate's Settings (Lowercase Letters, Unlimited Integers, Error Reasons,
-   Exact ln and e): the same values (set_v, os_full_screen), so a CG100P.CFG keeps them. */
-enum { CK_HEAD, CK_LINE, CK_TOG, CK_LIST, CK_THEME, CK_FULL };
-typedef struct { char const *name; uint8_t kind, item; } cgrow_t;
+/* V110FIXES: CG100+'s own settings are on Casio's pages, after Casio's rows and only with the extras
+   (Sayer, 21 Dec): the look in Display Settings (display_page), Power Mode and Start in CG100+ in Power
+   Properties, Battery Warning in Battery Settings, how answers are written and read in Calculate's
+   Settings (settings.c, l_calc). System Manager > CG100+ keeps the one Casio has no page for, Level (the
+   tube: advanced.h), and is there only when Level does something (a giac build). The same values (set_v, os_full_screen), so a CG100P.CFG keeps
+   them. Display Settings and CG100+ are drawn here: rows of 24 px as the System Manager's. A switch is
+   Casio's toggle (OK flips it); a choice shows its value before the chevron and OK opens Casio's list
+   popup (Theme: the picker). */
+enum { CK_PAGE, CK_LINE, CK_TOG, CK_LIST, CK_THEME, CK_FULL };
+enum { PG_DISPLAY, PG_CG };
+typedef struct { char const *name; uint8_t page, kind, item; } cgrow_t;
 static cgrow_t const cg_all[] = {
-    { "Level", CK_LIST, SI_LEVEL },
-    { NULL, CK_LINE, 0 },               /* what Advanced adds (advanced.c): only when it adds something */
-    { "giac Digits", CK_LIST, SI_GIACDIGITS },  /* GIAC2: only in the Advanced tube of a giac build */
-    { "Look", CK_HEAD, 0 },
-    { "Theme", CK_THEME, SI_THEME },
-    { "Full Screen", CK_FULL, CG_FULL },
-    /* V1IMP: "Power-off Animation" (19 letters of 18 px from x 8, to x 350) ran into the toggle at x 344;
-       "Power-off Effect" ends at x 296. A toggle row fits 18 letters (to x 332, as Unlimited Integers);
-       v1imptest checks every row of the page */
-    { "Power-off Effect", CK_LIST, SI_OFFANIM },     /* V1PWR: CG100+, Casio, Off */
-    { "Power", CK_HEAD, 0 },
-    { "Power Mode", CK_LIST, SI_POWERMODE },
-    { "Start in CG100+", CK_TOG, SI_BOOTSTART },
-    { "Battery Warning", CK_TOG, SI_BATTWARN },     /* V1HOOKS: CG100+'s low-battery warning (batt.c) */
-    { "Input", CK_HEAD, 0 },
-    { "Lowercase Letters", CK_TOG, SI_LOWER },
-    { "Maths", CK_HEAD, 0 },
-    /* V101INDEX: Standard / Index (cas_show.c). First under Maths: how answers are written is what a student comes
-       here for; the rows below keep their places from the end (UP counts in ux6test, ez1test) */
-    { "Answer Form", CK_LIST, SI_ANSFORM },
-    { "Unlimited Integers", CK_TOG, SI_BIGINT },
-    { "Error Reasons", CK_TOG, SI_REASONS },
-    { "Exact ln and e", CK_TOG, SI_EXACTLOG },
+    { "Backlight Level", PG_DISPLAY, CK_PAGE, 0 },      /* Casio's one row: first, its place */
+    { "Theme", PG_DISPLAY, CK_THEME, SI_THEME },
+    { "Full Screen", PG_DISPLAY, CK_FULL, CG_FULL },
+    /* V1IMP: a toggle row fits 18 letters (to x 332); v1imptest checks every row */
+    { "Power-off Effect", PG_DISPLAY, CK_LIST, SI_OFFANIM },     /* V1PWR: CG100+, Casio, Off */
+    /* V110FILES: bigger letters in lists and menus (popup.c), graph colours apart for colour-blind eyes (theme.c) */
+    { "Large Text", PG_DISPLAY, CK_TOG, SI_LARGETEXT },
+    { "Colour-blind Safe", PG_DISPLAY, CK_TOG, SI_GRAPHCOL },
+    { "Question on HOME", PG_DISPLAY, CK_TOG, SI_HOMEQ },       /* V102 */
+    { "Menu Animations", PG_DISPLAY, CK_TOG, SI_MENUANIM },     /* V110MYTHEME (menuanim.c) */
+    { "Level", PG_CG, CK_LIST, SI_LEVEL },
+    { NULL, PG_CG, CK_LINE, 0 },        /* what Advanced adds (advanced.c): only when it adds something */
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
+static char const *const cg_titles[2] = { "Display Settings", "CG100+" };
+static int cg_pg;
 static char const *const level_names[2] = { "Student", "Advanced" };
 /* V1PWR: Power-off Effect's choices as the list shows them, and their values (SI_OFFANIM) */
 static char const *const pfx_names[3] = { "CG100+", "Casio", "Off" };
 static uint8_t const pfx_values[3] = { 1, 2, 0 };
 static int pfx_pick(void) { int v = set_v[SI_OFFANIM]; return v == 2 ? 1 : v == 0 ? 2 : 0; }
-static char const *const ansform_names[2] = { "Standard", "Index" };    /* V101INDEX */
 static cgrow_t const *cg_rows[CG_ALL];
 static int cg_n, cg_sel, cg_top;
 
-static bool cg_lit(int i) { return cg_rows[i]->kind != CK_HEAD && cg_rows[i]->kind != CK_LINE; }
+static bool cg_lit(int i) { return cg_rows[i]->kind != CK_LINE; }
 
 static char const *cg_value(cgrow_t const *r)
 {
-    if(r->kind == CK_THEME) return palettes[theme_cur].name;
+    if(r->kind == CK_THEME) return theme_pal(theme_cur)->name;
     if(r->item == SI_LEVEL) return level_names[set_v[SI_LEVEL] & 1];
-    if(r->item == SI_GIACDIGITS) return adv_digits_names[set_v[SI_GIACDIGITS] % 5];
-    if(r->item == SI_POWERMODE) return pm_names[set_v[SI_POWERMODE] % 3];
     if(r->item == SI_OFFANIM) return pfx_names[pfx_pick()];
-    if(r->item == SI_ANSFORM) return ansform_names[set_v[SI_ANSFORM] & 1];
     return NULL;
 }
 
 static void draw_cg(void)
 {
-    title("CG100+");
+    title(cg_titles[cg_pg]);
     for(int i = cg_top; i < cg_top + VIS && i < cg_n; i++) {
         cgrow_t const *r = cg_rows[i];
         int y = 48 + 24 * (i - cg_top);
         bool hl = i == cg_sel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
-        if(r->kind == CK_HEAD) { os_text(FR_X, FR_Y + y, OSF_MATH, 0x001f, r->name); continue; }
         if(r->kind == CK_LINE) { os_text(FR_X + 8, FR_Y + y + 3, OSF_MENU, OS_BLACK, adv_summary()); continue; }
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + list_end(cg_n > VIS), FR_Y + y + 23, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(cg_n > VIS), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, fg, r->name);     /* (x 8: Display Settings' rows) */
+        if(r->kind == CK_PAGE) { chevron(y, fg); continue; }
         if(r->kind == CK_TOG || r->kind == CK_FULL) {
             popup_toggle(at_right(344), y + 4, r->kind == CK_FULL ? os_full_screen : set_v[r->item] == 1, fg);
             continue;
@@ -1065,7 +1061,7 @@ static void draw_cg(void)
     mgr_scrollbar(cg_n, VIS, cg_top);
 }
 
-/* the lit row in view, with the headings (and Level's line) just above it */
+/* the lit row in view, with Level's line just above it */
 static void cg_scroll(void)
 {
     int want = cg_sel;
@@ -1077,27 +1073,28 @@ static void cg_scroll(void)
     if(cg_sel < cg_top) cg_top = cg_sel;
 }
 
-/* the page's rows, the given setting lit (SI_*, CG_FULL; anything else: the first) */
+/* page cg_pg's rows, the given setting lit (SI_*, CG_FULL; anything else: the first) */
 static void cg_rows_build(int item)
 {
     cg_n = 0;
     for(int i = 0; i < CG_ALL; i++)
+    {
+        cgrow_t const *r = &cg_all[i];
+        if(r->page != cg_pg || (r->kind != CK_PAGE && !os_extras)) continue;
         /* Level and its line only once the Advanced tube adds something (advanced.c): a
            switch that changes nothing would only confuse */
-        {
-            bool level = cg_all[i].kind == CK_LIST && cg_all[i].item == SI_LEVEL;
-            if(level && !adv_count()) continue;
-            if(cg_all[i].kind == CK_LIST && cg_all[i].item == SI_GIACDIGITS && !adv_digits_shown()) continue;
-            if(cg_all[i].kind != CK_LINE || adv_summary()) cg_rows[cg_n++] = &cg_all[i];
-        }
+        if(r->item == SI_LEVEL && r->kind == CK_LIST && !adv_count()) continue;
+        if(r->kind != CK_LINE || adv_summary()) cg_rows[cg_n++] = r;
+    }
     cg_sel = 0;
     while(cg_sel < cg_n - 1 && !cg_lit(cg_sel)) cg_sel++;
     for(int i = 0; i < cg_n; i++) if(cg_lit(i) && cg_rows[i]->item == item) cg_sel = i;
 }
 
-/* item: the setting to light first (SI_*, CG_FULL; anything else: Level) */
-static os_next_t cg_page(int item)
+/* item: the setting to light first (SI_*, CG_FULL; anything else: the first row) */
+static os_next_t cg_page(int page, int item)
 {
+    cg_pg = page;
     cg_rows_build(item);
     cg_top = 0;
     cg_scroll();
@@ -1115,14 +1112,16 @@ static os_next_t cg_page(int item)
         }
         if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
         cgrow_t const *r = cg_rows[cg_sel];
+        if(r->kind == CK_PAGE) { if(backlight_page() == GO_HOME) return GO_HOME; continue; }
         if(r->kind == CK_THEME) { if(!theme_page()) return GO_HOME; continue; }
         if(r->kind == CK_FULL || r->kind == CK_TOG) {
             if(k == K_RIGHT) continue;                       /* (a switch: OK, as Full Screen's was) */
             if(r->kind == CK_FULL) os_full_screen = !os_full_screen;
             else set_v[r->item] = set_v[r->item] != 1;
             calc_save_settings();
-            if(r->item == SI_BOOTSTART) settings_files_later();   /* V1HOOKS: and the start hook's entry (V101FIX: written later) */
-            if(r->item == SI_LOWER) settings_apply();
+            if(r->item == SI_GRAPHCOL) theme_graph_colours();     /* V110FILES */
+            if(r->item == SI_MENUANIM && set_v[SI_MENUANIM] == 1 && !set_v[SI_POWERMODE])
+                popup_message("Menu Animations are off", "while Power Mode is Battery Saver", draw_cg);
             continue;
         }
         if(r->item == SI_OFFANIM) {         /* V1PWR */
@@ -1134,21 +1133,13 @@ static os_next_t cg_page(int item)
             }
             continue;
         }
-        if(r->item == SI_ANSFORM) {         /* V101INDEX */
-            int cur = set_v[SI_ANSFORM] & 1;
-            int p = popup_choose("Answer Form:", ansform_names, 2, cur, draw_cg);
-            if(p >= 0 && p != cur) { set_v[SI_ANSFORM] = (uint8_t)p; calc_save_settings(); }
-            continue;
-        }
-        bool level = r->item == SI_LEVEL, digits = r->item == SI_GIACDIGITS;
-        int cur = level ? set_v[SI_LEVEL] & 1 : digits ? set_v[SI_GIACDIGITS] % 5 : set_v[SI_POWERMODE] % 3;
-        int p = popup_choose(level ? "Level:" : digits ? "giac Digits:" : "Power Mode:",
-                             level ? level_names : digits ? adv_digits_names : pm_names, level ? 2 : digits ? 5 : 3, cur, draw_cg);
+        int cur = set_v[SI_LEVEL] & 1;
+        int p = popup_choose("Level:", level_names, 2, cur, draw_cg);
         if(p >= 0 && p != cur) {
-            set_v[r->item] = (uint8_t)p;
+            set_v[SI_LEVEL] = (uint8_t)p;
             calc_save_settings();
-            if(!level && !digits) settings_power_apply();
-            if(level) { cg_rows_build(SI_LEVEL); cg_scroll(); }    /* GIAC2: giac Digits comes and goes with Advanced */
+            cg_rows_build(SI_LEVEL);
+            cg_scroll();
         }
     }
 }
@@ -1161,14 +1152,15 @@ os_next_t sys_open(int page, int row)
     switch(page) {
     case SP_BACKLIGHT: return backlight_page();
     case SP_POWER:     return power_page(row);
-    case SP_BATTERY:   return battery_page();
+    case SP_BATTERY:   return battery_page(row);
+    case SP_DISPLAY:   return cg_page(PG_DISPLAY, row);
     case SP_CSV:       csv_att = false; return csv_page(row);
     case SP_CAPTURE:   return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
     case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
     case SP_COUNTRY:   return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
     case SP_USER:      return user_page();
     case SP_RESET:     return reset_page();
-    case SP_CG:        return cg_page(row);
+    case SP_CG:        return cg_page(PG_CG, row);
     }
     return GO_QUIT;
 }
@@ -1181,14 +1173,14 @@ static os_next_t sys_page(bool again)
     case 1: return version_page();
     case 2: return one_value_page(draw_language, "Language:", lang_names, 6, cur_english, pick_language);
     case 3: return one_value_page(draw_country, "Country:", country_names, 4, cur_uk, pick_country);
-    case 4: return display_page();
+    case 4: return cg_page(PG_DISPLAY, -1);
     case 5: return power_page(again ? wsel : 0);
-    case 6: return battery_page();
+    case 6: return battery_page(0);
     case 7: if(!again) csv_att = false;
             return csv_page(again ? csel : 0);
     case 8: return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
     case 9: return user_page();
-    case 10: return cg_page(-1);
+    case 10: return cg_page(PG_CG, -1);
     }
     return GO_QUIT;
 }
@@ -1197,6 +1189,7 @@ os_next_t sys_run(void)
 {
     static bool in_page;        /* HOME was pressed on a page */
     key_wait_release();
+    cg_there = os_extras && adv_count();
     /* APPS1: the list keeps its place (sel, top) from the last time. V1APPS: as the OS,
        only when no other app was opened since (HOME 1 HOME, then System: at Reset), and
        a page left with HOME opens again as it was (measured: CSV Format, its row kept) */

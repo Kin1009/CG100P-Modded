@@ -12,6 +12,15 @@
 #include <stdint.h>
 
 #define CUDB_INDEX      "CUDB\\INDEX.TXT"
+/* V101FILES: the folder people fill themselves (USB Flash, drag and drop); every file
+   in it is listed, no index needed. \CUDB\ (Casio Unlocked 1.0.0) is still read. */
+#define CUDB_DIR        "CUDB"
+#define MYF_DIR         "My files"
+#define CUDB_NAME       41              /* a file name and its NUL (lib FILE_NAME_MAX + 1) */
+#define CUDB_LIST       400             /* entries listed: the indexes' and the folders' */
+#define CUDB_FIND       250             /* entries read from one folder */
+#define CUDB_PIC_W      768             /* a picture file is decoded to at most this */
+#define CUDB_PIC_H      432
 #define CUDB_VERSION    1
 #define CUDB_MAX        200             /* entries read */
 #define CUDB_INDEX_MAX  32768           /* bytes of INDEX.TXT */
@@ -28,14 +37,33 @@
 #define CUDB_PAGE_MAX   (1 << 20)       /* bytes of row data of a page */
 #define CUDB_FILE_MAX   (16 << 20)
 
-enum { CT_NOTE, CT_SHEET, CT_TABLE, CT_IMAGE, CT_PDF, CT_UNKNOWN };
+enum { CT_NOTE, CT_SHEET, CT_TABLE, CT_IMAGE, CT_PDF, CT_UNKNOWN, CT_FILE };
+/* V101FILES: how a file from a folder (not an index) opens */
+enum { RAW_NONE,                        /* as its type: a note, sheet, table, .CUI */
+       RAW_PIC,                         /* a picture file: cudb_img.c */
+       RAW_PDF,                         /* a PDF: says it needs converting on a PC */
+       RAW_OTHER,                       /* a file of another kind: says which kinds open */
+       RAW_LONG,                        /* its name is too long to open (file_find_all cut 1) */
+       RAW_WIDE };                      /* its name has a letter the calculator lacks (cut 2) */
 
 typedef struct {
     uint8_t type;
-    char file[13];                      /* "TRIG.MD" */
+    uint8_t where;                      /* V101FILES: 0 \CUDB\, 1 \My files\ */
+    uint8_t raw;                        /* V101FILES: RAW_ */
+    char file[CUDB_NAME];               /* "TRIG.MD", "Photo 3.jpg" */
     char title[2 * CUDB_TITLE + 1];     /* in Casio's characters (cudb_text) */
-    int line;                           /* its line of INDEX.TXT, from 0 */
+    int line;                           /* its line of INDEX.TXT, from 0; -1: none */
 } cudb_entry_t;
+
+/* V101FILES: a file found in a folder: its type and RAW_ (myfiles: any file is
+   listed; else only the kinds an index can name), or -1 when it is not listed
+   (hidden files: ".x", "._x" a Mac leaves, Thumbs.db, desktop.ini) */
+int cudb_kind_of(char const *name, bool myfiles, int *raw);
+/* its title: the name (Latin-1, as file_find_all gives it) without the extension,
+   in Casio's characters, at most CUDB_TITLE characters */
+void cudb_title_of(char const *name, char *out, int size);
+/* titles in the order people expect: case ignored, numbers by value ("2" before "10") */
+int cudb_natcmp(char const *a, char const *b);
 
 /* INDEX.TXT: the entries (at most max), or CUDB_NOT_INDEX / CUDB_NEWER */
 #define CUDB_NOT_INDEX  -1
@@ -78,6 +106,11 @@ typedef struct {
     int rows, cols;                     /* rows: with the headings */
     bool cut;                           /* more rows or columns than shown */
     char sep;
+    bool head;                          /* V110FILES: row 0 is the headings (false: a file Casio's CSV
+                                           Save As wrote, numbers from its first line: the viewer heads
+                                           its columns A, B, C ...) */
+    bool dcomma;                        /* V110FILES: ';' between cells, so "2,5" is 2.5 (Casio's CSV
+                                           Format: Semi-Colon, Decimal Separator Comma) */
     int32_t *row;                       /* offset of each row's first byte */
 } cudb_csv_t;
 /* scan b (n bytes): rows and columns; t->row malloc'd (cudb_csv_free) */
@@ -87,6 +120,8 @@ void cudb_csv_free(cudb_csv_t *t);
 int cudb_csv_cell(char const *b, int n, cudb_csv_t const *t, int r, int c, char *out, int size);
 /* a cell is a number as Statistics takes it */
 bool cudb_number(char const *s, double *v);
+/* V110FILES: ... in table t (a decimal comma read as the point when t's cells are split by ';') */
+bool cudb_cell_number(cudb_csv_t const *t, char const *s, double *v);
 
 //--- pictures (.CUI) --------------------------------------------------------------
 
@@ -97,6 +132,7 @@ typedef struct {
     int w, h;
     uint32_t len;                       /* bytes of row data */
     uint8_t *data;                      /* row offsets (4h) then the row data, malloc'd */
+    uint16_t const *raw;                /* V101FILES: instead, w x h RGB565 pixels (a picture file) */
 } cudb_page_t;
 /* the 8 bytes of a page's head: false (and err) if out of the limits */
 bool cudb_page_head(uint8_t const *b, uint32_t room, cudb_page_t *p, char *err, int esize);

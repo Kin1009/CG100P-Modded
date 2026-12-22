@@ -1,5 +1,6 @@
 /* cg: start-up, clock, memory. */
 #include "cg.h"
+#include "usbflash.h"
 #include "codemap.h"
 #include "clock.h"
 
@@ -30,6 +31,7 @@ static volatile int g_tick = TICK_MS;   /* BAT1: ms per tick now (cg_tick_ms) */
 static volatile bool g_chord_on = true;
 static volatile int g_chord_ms;
 static volatile bool g_abort_armed;
+volatile bool cg_abort_meant;           /* V101CRASH (cg.h) */
 
 /* Set to true before cg_init() to show each start-up step on screen. If the
    add-in dies while starting, the last line shown names the step. */
@@ -98,6 +100,7 @@ static void chord_step(int ms)
     g_chord_ms = chord ? g_chord_ms + ms : 0;
     if(g_chord_ms >= 2000 && g_abort_armed) {
         g_abort_armed = false;
+        cg_abort_meant = true;
         abort();   /* gint runs the destructors, then returns to MPM */
     }
 }
@@ -115,6 +118,12 @@ static bool g_cu;               /* cu_clock running: cg_ms() is real time */
 static uint32_t g_cu0;          /* cu_clock_ms() at cg_init */
 static cg_kw_t g_kw;            /* the key wake's state (idle.h) */
 #endif
+
+volatile uint32_t *cg_mark_at;
+void cg_mark(int id)
+{
+    if(cg_mark_at) *cg_mark_at = id ? 0x4D4B0000u | (uint32_t)id : 0;
+}
 
 void cg_kill_chord(bool enabled)
 {
@@ -210,7 +219,9 @@ void cg_idle_for(int ms)
     cg_clock_wait();
     cg_remote_idle();
     bool down = any_down(), kw_ok = cu_keywake_available(), armed;
-    ms = cg_idle_plan(&g_kw, ms, down, kw_ok, usb_is_open(),
+    /* V110FIXES: every tick only while a host talks; a link nobody uses sleeps as with no cable (a
+       message's interrupt ends the sleep) */
+    ms = cg_idle_plan(&g_kw, ms, down, kw_ok, cg_remote_busy(),
         cg_clock_level() == CG_CLOCK_HIGH, g_tick, CG_CLOCK_DROP_MS, &armed);
     if(ms <= 0)
         return;
@@ -293,6 +304,12 @@ bool cg_power_on_start(void)
 {
     return load_info_tag(0x20) == 1;
 }
+/* V103POWER: any tag's value (0: not in the list), e.g. 0x21, the loader's
+   hand-over request (V1OSAPP): a loader new enough for the start hook */
+uint32_t cg_load_tag(uint32_t tag)
+{
+    return load_info_tag(tag);
+}
 
 
 /* fxlibc leaves %f/%e/%g out of printf unless asked (it saves space) */
@@ -365,7 +382,11 @@ bool cg_init(void)
         cg_remote_start();
     }
     trace(5, "waiting for keys to be released");
-    key_wait_release();
+    /* V103POWER: only when a key is down. Its three clean scans 10 ms apart were 30 ms
+       of every start (cgemu, the start in CG100+ at power-on: 2213 to 2243 ms) with
+       nothing held; a key still down (ON, EXE from the menu) is waited for as before. */
+    if(key_any_down())
+        key_wait_release();
     keys_update();
     trace(6, "started");
     return true;
@@ -375,6 +396,7 @@ void cg_quit(void)
 {
     cg_clock_os();          /* CLK1: the OS's exact clock before anything else */
     key_wait_release();
+    cg_os_keys_drop();      /* V101GEOM3: a key pressed during a save is not the loader's list's first key */
     cg_remote_stop();
     g_abort_armed = false;
     if(g_timer >= 0) {

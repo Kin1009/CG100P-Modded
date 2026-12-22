@@ -38,6 +38,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include "csvio.h"
+#include "sheet.h"
+#include "homesearch.h"   /* V110SEARCH */
 
 extern bopti_image_t img_stat_status, img_stat_tabs, img_dist_execute;
 extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
@@ -52,7 +54,8 @@ int keypad_mod(void);
 #define LROWS VARS_LIST_MAX
 
 enum { TB_LIST, TB_CALC_SETUP, TB_RESULTS, TB_GRAPH_SETUP, TB_TEST_SETUP,
-       TB_GRAPH_MORE, TB_GRAPH, TB_PIE, TB_TEST_RESULTS };
+       TB_GRAPH_MORE, TB_GRAPH, TB_PIE, TB_TEST_RESULTS,
+       TB_GRAPH_RESULTS };      /* V101SHEET2: "Graph | Results", Results lit (the Spreadsheet's box plot) */
 #define TB_GRESULT TB_TEST_RESULTS     /* "Results | Graph" */
 
 enum { SC_LIST, SC_SETUP, SC_SUB, SC_OUT };
@@ -92,7 +95,8 @@ int tdata_tail;                         /* 0 not equal, 1 less, 2 greater */
 
 static int out_kind;                    /* what SC_OUT shows */
 enum { O_CALC, O_GRAPH, O_TEST, O_INTERVAL, O_GRESULT, O_TGRAPH,     /* TGRAPH: a test's graph */
-       O_RGRAPH };      /* ST3: the Results' "Regression Graph" tab */
+       O_RGRAPH,        /* ST3: the Results' "Regression Graph" tab */
+       O_G1RESULT };    /* V101SHEET2: the Spreadsheet's 1-Variable results beside a box plot, histogram... */
 static int otop;
 
 //--- Drawing helpers -----------------------------------------------------------
@@ -218,9 +222,52 @@ static void fit_text(double v, int n, char *out, int size)
     snprintf(out, size, "%s", t);
 }
 
+/* V101SHEET2: the Spreadsheet's Setup tab (stat_sheet_run) is this app's Setup, Results and
+   Graph tabs with ranges of cells for lists: a "list" number SR_BASE and up is a range, the cells
+   (c0, r0) to (c1, r1), one column or one row */
+#define SR_BASE 100
+static bool sheet_mode;
+static int sr_id(int c0, int r0, int c1, int r1) { return SR_BASE + SH_AT(c0, r0) * 26000 + SH_AT(c1, r1); }
+static void sr_corners(int id, int *c0, int *r0, int *c1, int *r1)
+{
+    int a = (id - SR_BASE) / 26000, b = (id - SR_BASE) % 26000;
+    *c0 = SH_COL(a); *r0 = SH_ROW(a); *c1 = SH_COL(b); *r1 = SH_ROW(b);
+}
+/* the cells in a range, -1 when it is not one column or one row */
+static int sr_len(int id)
+{
+    int c0, r0, c1, r1;
+    sr_corners(id, &c0, &r0, &c1, &r1);
+    if(c0 != c1 && r0 != r1) return -1;
+    return c1 - c0 + r1 - r0 + 1;
+}
+static void sr_cell(int id, int i, int *c, int *r)
+{
+    int c0, r0, c1, r1;
+    sr_corners(id, &c0, &r0, &c1, &r1);
+    *c = c0 == c1 ? c0 : c0 + i;
+    *r = c0 == c1 ? r0 + i : r0;
+}
+/* a cell's number: 0, 1 empty, 2 text or an ERROR (measured: "No Data", "Syntax ERROR") */
+static int sr_get(int id, int i, double *v)
+{
+    int c, r;
+    sr_cell(id, i, &c, &r);
+    sh_cell_t const *x = sh_find(c, r);
+    if(!x) return 1;
+    if(x->kind == CK_TEXT || x->err) return 2;
+    *v = x->v;
+    return 0;
+}
+
 static void list_name(int l, char *out, int size)
 {
     if(l < 0) snprintf(out, size, "1");
+    else if(l >= SR_BASE) {
+        int c0, r0, c1, r1;
+        sr_corners(l, &c0, &r0, &c1, &r1);
+        snprintf(out, size, "%c%d:%c%d", 'A' + c0, r0 + 1, 'A' + c1, r1 + 1);
+    }
     else snprintf(out, size, "List%d", l + 1);
 }
 
@@ -259,6 +306,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
     int style = pick_style, dy = 0;
     pick_style = 0;
     if(style == 1) ph = 168;
+    if(style == 3) ph = 143;
     if(style == 2) { ph = 43 + 25 * n; dy = 26; }
     if(sel < 0 || sel >= n) sel = 0;
     bool under1 = true;
@@ -294,6 +342,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
+        if(k == K_TOOLS && sheet_mode) continue;        /* V101SHEET2 (measured) */
         static int const direct[15] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0,
             K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE };
         bool hit = false;
@@ -437,6 +486,11 @@ static bool types_something(int k)
 
 #define FIRST_VARIABLE (-3)     /* enter_cell: the VARIABLE key on a cell */
 
+#include "undo.h"               /* V110DAILY: the List Editor's Undo / Redo (lists_snap, below) */
+static void *lists_snap(int *size);
+static void lists_put(void const *d, int size);
+static undo_grid_t const lists_undo = { lists_snap, lists_put, 3 * sizeof(int) };
+
 /* Types into the cell under the cursor. first: a key, -1 the cell's value,
    -2 nothing, FIRST_VARIABLE the Variable menu's pick (measured: the popup is
    over the list, and picking starts the entry with the name) */
@@ -465,6 +519,7 @@ static void enter_cell(int first)
             double v;
             m2_to_ascii(e, ascii, sizeof ascii);
             if(!ev_value(ascii, &v)) { error_box("Syntax ERROR", draw_list); continue; }
+            undo_grid_save(&lists_undo);       /* V110DAILY */
             if(!vars_list_set(lcol, lrow - 1, v)) { error_box("Memory ERROR", draw_list); continue; }
             if(lrow < LROWS) lrow++;
             break;
@@ -530,10 +585,49 @@ static void enter_sub(int first)
     m2_free(e);
 }
 
+/* V110DAILY: Undo / Redo on the List Editor: every list of the file in use, with their SUB names, and the
+   cursor (undo.c). A block: lcol, lrow, ltop, then per list its length (u16), SUB name and values */
+static void *lists_snap(int *size)
+{
+    int sz = 3 * sizeof(int);
+    for(int l = 0; l < NLIST; l++) sz += 2 + VARS_SUB_MAX * 2 + 1 + vars_list_len(l) * (int)sizeof(double);
+    uint8_t *d = malloc(sz), *p = d;
+    if(!d) return NULL;
+    int cur[3] = { lcol, lrow, ltop };
+    memcpy(p, cur, sizeof cur); p += sizeof cur;
+    for(int l = 0; l < NLIST; l++) {
+        uint16_t n = (uint16_t)vars_list_len(l);
+        memcpy(p, &n, 2); p += 2;
+        strncpy((char *)p, vars_list_sub(l), VARS_SUB_MAX * 2); p[VARS_SUB_MAX * 2] = 0; p += VARS_SUB_MAX * 2 + 1;
+        if(n) memcpy(p, vars_list_data(l), n * sizeof(double));
+        p += n * sizeof(double);
+    }
+    *size = sz;
+    return d;
+}
+static void lists_put(void const *d, int size)
+{
+    uint8_t const *p = d;
+    int cur[3];
+    memcpy(cur, p, sizeof cur); p += sizeof cur;
+    for(int l = 0; l < NLIST; l++) {
+        uint16_t n;
+        memcpy(&n, p, 2); p += 2;
+        vars_set_list_sub(l, (char const *)p); p += VARS_SUB_MAX * 2 + 1;
+        double v[64], *a = n <= 64 ? v : malloc(n * sizeof(double));
+        if(a) { memcpy(a, p, n * sizeof(double)); if(n) vars_list_store(l, a, n); else vars_list_resize(l, 0); }
+        if(a && a != v) free(a);
+        p += n * sizeof(double);
+    }
+    lcol = cur[0]; lrow = cur[1]; ltop = cur[2];
+    (void)size;
+}
+
 static void list_delete_value(void)
 {
     int n = vars_list_len(lcol);
     if(lrow < 1 || lrow > n) return;
+    undo_grid_save(&lists_undo);
     double *v = vars_list_data(lcol);
     memmove(v + lrow - 1, v + lrow, (n - lrow) * sizeof *v);
     vars_list_resize(lcol, n - 1);
@@ -543,6 +637,7 @@ static void list_delete_value(void)
 static void sort_list(bool down)
 {
     int n = vars_list_len(lcol);
+    undo_grid_save(&lists_undo);
     double *v = vars_list_data(lcol);
     for(int i = 1; i < n; i++) {
         double t = v[i];
@@ -610,6 +705,7 @@ static bool ask_delete(char const *title)
 static void delete_all_lists(void)
 {
     if(!ask_delete("Delete All Lists?")) return;
+    undo_grid_save(&lists_undo);        /* V110DAILY */
     for(int l = 0; l < NLIST; l++) delete_list(l);
     lrow = 1;
     ltop = 1;
@@ -624,6 +720,7 @@ static void lists_from_csv(bool file)
     csv_data_t d;
     bool subs = csv_import_subs();
     if(!csv_load(&d, NLIST, subs, draw_list)) return;
+    undo_grid_save(&lists_undo);        /* V110DAILY */
     int c0 = file ? 0 : lcol;
     if(file) {      /* measured: the cursor then goes to List 1, row 1 */
         for(int l = 0; l < NLIST; l++) delete_list(l);
@@ -709,12 +806,14 @@ static int list_tools_once(int at, bool *again)
         if(q < 0) *again = true;
         if(q == 0) list_delete_value();
         if(q == 1 && ask_delete("Delete One List?")) {
+            undo_grid_save(&lists_undo);    /* V110DAILY */
             delete_list(lcol);
             if(lrow > 1) lrow = ltop = 1;
         }
         if(q == 2) delete_all_lists();
     }
     int n = vars_list_len(lcol);
+    if(r == 3 && lrow >= 1 && lrow <= n) undo_grid_save(&lists_undo);     /* V110DAILY */
     if(r == 3 && lrow >= 1 && lrow <= n && vars_list_resize(lcol, n + 1)) {
         double *v = vars_list_data(lcol);
         memmove(v + lrow, v + lrow - 1, (n + 1 - lrow) * sizeof *v);
@@ -793,7 +892,9 @@ static char const *const graph_long[G_COUNT] = { "None", "Scatter Plot", "xy Lin
 enum { F_CTYPE, F_XL1, F_FR1, F_XL2, F_YL2, F_FR2, F_G1, F_G2, F_G3, F_GX, F_GY, F_GF,
        F_MARK, F_GCOL, F_TTYPE, F_MU, F_BX, F_BN, F_BP, F_LEVEL,
        F_OUTLIERS, F_BOXC, F_WHISK, F_OUTC, F_MEDC, F_PDATA, F_PDISP, F_PAREA, F_PBORDER,
-       F_D1, F_D2, F_D3, F_STICK, F_A1, F_B1, F_A2, F_B2, F_A3, F_B3, F_AREA, F_BORDER, F_EXEC };
+       F_D1, F_D2, F_D3, F_STICK, F_A1, F_B1, F_A2, F_B2, F_A3, F_B3, F_AREA, F_BORDER,
+       F_PDATA2,        /* V101SHEET2: a Spreadsheet pie's Data (its Category is F_PDATA) */
+       F_EXEC };
 
 static bool graph_two(int t) { return t == G_SCATTER || t == G_XYLINE || t >= G_LINEAR; }
 
@@ -808,7 +909,10 @@ static int form_lines(int *k)
         }
         else if(t == G_PIE) {
             static int const l[4] = { F_PDATA, F_PDISP, F_PAREA, F_PBORDER };
-            for(int i = 0; i < 4; i++) k[n++] = l[i];
+            for(int i = 0; i < 4; i++) {
+                k[n++] = l[i];
+                if(i == 0 && sheet_mode) k[n++] = F_PDATA2;      /* V101SHEET2 (measured) */
+            }
         }
         else if(t == G_BAR) {
             static int const l[10] = { F_D1, F_D2, F_D3, F_STICK, F_A1, F_B1, F_A2, F_B2,
@@ -917,8 +1021,11 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_BOXC: lx = 0; cx = 216; label = "Box"; sw = 0; break;
     case F_WHISK: lx = 0; cx = 216; label = "Whisker"; sw = 0; break;
     case F_OUTC: lx = 0; cx = 216; label = "OutlierColor"; sw = 2; break;
-    case F_MEDC: lx = 0; cx = 216; label = "MedianColor"; sw = 0; break;
+    case F_MEDC: lx = 0; cx = 216; label = "MedianColor"; sw = 0;
+        if(sheet_mode) { label = "Box Inside"; sw = 10 + g->colour; }     /* V101SHEET2 (measured) */
+        break;
     case F_PDATA: lx = 0; cx = 216; label = "Data"; list_name(g->x, val, sizeof val); break;
+    case F_PDATA2: lx = 0; cx = 216; label = "Data"; list_name(g->y, val, sizeof val); break;
     case F_PDISP: lx = 0; cx = 216; label = "Display"; snprintf(val, sizeof val, "%%"); break;
     case F_PAREA: lx = 0; cx = 216; label = "Pie Area"; sw = 100; break;
     case F_PBORDER: lx = 0; cx = 216; label = "Pie Border"; sw = 0; break;
@@ -934,6 +1041,14 @@ static void form_line(int f, int y, bool sel, cursor_t const *edit, expr_t const
     case F_B3: lx = 0; cx = 216; label = "D3 Border"; sw = 0; break;
     case F_AREA: lx = 0; cx = 216; label = "Area"; sw = 10 + g->colour; break;
     case F_BORDER: lx = 0; cx = 216; label = "Border"; sw = 0; break;
+    }
+    if(sheet_mode && *label) {      /* V101SHEET2 (measured): cells for lists, the colon at 180 */
+        static struct { uint8_t f; char const *l; } const cells[] = { { F_XL1, "1VarXCell" },
+            { F_FR1, "1VarFreq" }, { F_XL2, "2VarXCell" }, { F_YL2, "2VarYCell" }, { F_FR2, "2VarFreq" },
+            { F_GX, "XCellRange" }, { F_GY, "YCellRange" }, { F_OUTC, "Outl Color" },
+            { F_PDATA, "Category" } };
+        for(unsigned i = 0; i < sizeof cells / sizeof *cells; i++) if(cells[i].f == f) label = cells[i].l;
+        if(cx == 216) cx = 180;
     }
     if(f == ST_FIELD + '=') put_text(0, y, OSF_MATH, fg, st_name(stype == ST_INTERVAL));
     else if(f >= ST_FIELD) st_field(f, stype == ST_INTERVAL, &label, val, sizeof val, &sw);
@@ -988,6 +1103,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     }
     else put_text(0, 24, OSF_MATH, tc, type_names[stype]);
     bits(at_right(366), 31, chevron, 10, 6, tc);
+    if(tsel) theme_blue_sel(FR_X, FR_Y + 24, FR_X + list_end(false), FR_Y + 47);     /* V103THEME2 */
     /* The tests keep their name line and scroll the five under it; the other
        forms scroll everything under the title */
     bool fixed = screen != SC_SUB && (stype == ST_TEST || stype == ST_INTERVAL);
@@ -1090,6 +1206,7 @@ static void draw_list_no(void)
     pop_bar(288, 168, 326, 169, OS_BLACK);
 }
 
+bool stat_list_stay;                    /* V110FIN: OK with nothing typed stays (measured in Financial) */
 static bool list_no(int *l, int first)
 {
     expr_t *e = m2_new(NULL, 0, false);
@@ -1106,7 +1223,7 @@ static bool list_no(int *l, int first)
             char ascii[160];
             double r;
             m2_to_ascii(e, ascii, sizeof ascii);
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) { if(stat_list_stay) continue; break; }
             if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_list_no); continue; }
             /* measured: 27 gives "Out of Domain" over the dimmed dialog */
             if(r != floor(r) || r < 1 || r > NLIST) {
@@ -1128,8 +1245,46 @@ static bool list_no(int *l, int first)
 }
 
 /* A list for a field: "1" first when none is allowed */
+/* V101SHEET2: "Cell Range:" (measured: OK puts the cursor before the range; a key types a new one) */
+static void ask_range(int *l, int first)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    if(!e) return;
+    if(first == -1 && *l >= SR_BASE) {
+        char t[24];
+        list_name(*l, t, sizeof t);
+        cursor_t c = { e, 0 };
+        m2_insert_string(&c, t);
+        first = -2;
+    }
+    bool lower = m2_lower;
+    m2_lower = false;
+    popup_input_right = true;
+    popup_input_x = 162;
+    while(popup_input("Cell Range:", e, draw_form, first) && !m2_empty(e)) {
+        int c0, r0, c1, r1;
+        if(sheet_parse_range(e, &c0, &r0, &c1, &r1)) { *l = sr_id(c0, r0, c1, r1); break; }
+        popup_message("Syntax ERROR", NULL, draw_form);
+        first = -2;
+    }
+    popup_input_right = false;
+    popup_input_x = 0;
+    m2_lower = lower;
+    m2_free(e);
+}
+
 static void pick_list(char const *title, int *l, bool one)
 {
+    if(sheet_mode) {
+        static char const *const items[2] = { "1", "Cell Range" };
+        if(!one) { ask_range(l, -1); return; }
+        int cur = *l >= 0;
+        pick_style = 2;             /* (measured: the short panel) */
+        int r = pick(title, items, 2, cur, 0, cur, draw_form);
+        if(r == 0) *l = -1;
+        if(r == 1) ask_range(l, -1);
+        return;
+    }
     if(!one) { list_no(l, -1); return; }
     static char const *const items[2] = { "1", "List" };
     int cur = *l >= 0;
@@ -1156,7 +1311,8 @@ static void select_type(void)
 {
     static char const *const t[4] = { "Calculate Summary Statistics", "Draw Statistics Graph",
         "Hypothesis Test", "Confidence Interval" };
-    int r = pick("Select Type:", t, 4, stype, 0, 0, draw_form);
+    if(sheet_mode) pick_style = 3;      /* V101SHEET2: the Spreadsheet's two (sheet.c's frame) */
+    int r = pick("Select Type:", t, sheet_mode ? 2 : 4, stype, 0, 0, draw_form);
     /* (measured: the form starts again, with 1-Variable) */
     if(r >= 0) { stype = r; row = 0; rtop = 0; ctype = C_1VAR; }
 }
@@ -1217,6 +1373,27 @@ static bool work_arrays(void)
 /* x, y and frequency from the lists; the rows, or 0 with *why set */
 static int gather(int xl, int yl, int fl, double *x, double *y, double *f, char const **why)
 {
+    if(xl >= SR_BASE) {         /* V101SHEET2: cells */
+        int n = sr_len(xl);
+        if(n < 0 || (yl >= SR_BASE && sr_len(yl) < 0) || (fl >= SR_BASE && sr_len(fl) < 0)) {
+            *why = "Range ERROR";
+            return 0;
+        }
+        if((yl >= SR_BASE && sr_len(yl) != n) || (fl >= SR_BASE && sr_len(fl) != n)) {
+            *why = "Dimension ERROR";
+            return 0;
+        }
+        if(n > SM_MAX || !x) { *why = "Memory ERROR"; return 0; }
+        for(int i = 0; i < n; i++) {
+            int rc = sr_get(xl, i, &x[i]);
+            if(!rc && y) { y[i] = 0; if(yl >= SR_BASE) rc = sr_get(yl, i, &y[i]); }
+            f[i] = 1;
+            if(!rc && fl >= SR_BASE) rc = sr_get(fl, i, &f[i]);
+            if(rc) { *why = rc == 1 ? "No Data" : "Syntax ERROR"; return 0; }
+            if(f[i] < 0) { *why = "Math ERROR"; return 0; }
+        }
+        return n;
+    }
     int n = vars_list_len(xl);
     if(!n) { *why = "No data"; return 0; }
     if((yl >= 0 && vars_list_len(yl) != n) || (fl >= 0 && vars_list_len(fl) != n)) {
@@ -1231,6 +1408,13 @@ static int gather(int xl, int yl, int fl, double *x, double *y, double *f, char 
         if(f[i] < 0) { *why = "Math ERROR"; return 0; }
     }
     return n;
+}
+
+/* a graph's rows (V101SHEET2: a Spreadsheet pie's numbers are its Data cells, y) */
+static int gather_g(graph_t const *g, char const **why)
+{
+    if(sheet_mode && g->type == G_PIE) return gather(g->y, -1, -1, gx, gy, gf, why);
+    return gather(g->x, graph_two(g->type) ? g->y : -1, g->f, gx, gy, gf, why);
 }
 
 static sm_one_t one, two;
@@ -1407,7 +1591,7 @@ static void draw_text_results(void)
         put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(195), OSF_MENU,
                  OS_WHITE, "Regression Graph");
     }
-    else tabs(out_kind == O_TEST && st_has_graph() ? TB_TEST_RESULTS : TB_RESULTS);
+    else tabs(out_kind == O_G1RESULT ? TB_GRAPH_RESULTS : out_kind == O_TEST && st_has_graph() ? TB_TEST_RESULTS : TB_RESULTS);
 }
 
 //--- Graphs ------------------------------------------------------------------------------
@@ -1675,6 +1859,19 @@ static void y_window(double lo, double hi)
     win.ys = 111.6 / d;
 }
 
+/* V101SHEET2: a Spreadsheet pie's slices are named by its Category cells (measured) */
+static int pie_cat = -1;
+static void pie_name(int i, char *t, int size)
+{
+    if(pie_cat < SR_BASE) { snprintf(t, size, "%c", 'A' + i); return; }
+    int c, r;
+    bool left;
+    sr_cell(pie_cat, i, &c, &r);
+    sh_cell_t const *x = sh_find(c, r);
+    if(x) sh_cell_text(x, t, size, &left);
+    else t[0] = 0;
+}
+
 static void pie(int n)
 {
     static uint16_t const col[6] = { BLUE, 0xf800, 0x07e0, 0xf81f, CYAN, 0xffe0 };
@@ -1712,7 +1909,8 @@ static void pie(int n)
            few pixels of the OS's places (its exact rule is not known). A
            white shadow one down and right. */
         double a0 = 2 * DM_PI * edge[i], a1 = 2 * DM_PI * edge[i + 1], am = (a0 + a1) / 2;
-        char t[2] = { (char)('A' + i), 0 };
+        char t[16];
+        pie_name(i, t, sizeof t);
         if(edge[i + 1] - edge[i] >= 15.0 / 360) {
             double lx = cx + 78 * (sin(a0) + sin(am) + sin(a1)) / 4;
             double ly = cy - 78 * (cos(a0) + cos(am) + cos(a1)) / 4;
@@ -1731,9 +1929,10 @@ static void pie(int n)
             fit_text(100 * gx[i] / total, 6, v, sizeof v);
             int l = (int)strlen(v);
             snprintf(v + l, sizeof v - l, "%%");
+            int x0 = pie_cat >= SR_BASE ? 193 - 12 * (int)strlen(v) : 61;   /* V101SHEET2: to the right (measured) */
             for(int j = 0; v[j]; j++) {
                 char one_char[2] = { v[j], 0 };
-                put_text(61 + 12 * j + 6 - os_text_width(OSF_MENU, one_char) / 2
+                put_text(x0 + 12 * j + 6 - os_text_width(OSF_MENU, one_char) / 2
                          + (v[j] == '%' ? 1 : 0), y - 2, OSF_MENU,
                          OS_BLACK, one_char);
             }
@@ -1746,7 +1945,7 @@ static void plot_graph(graph_t const *g, bool first)
     int t = g->type;
     uint16_t c = popup_colours[g->colour];
     char const *why = NULL;
-    int n = gather(g->x, graph_two(t) ? g->y : -1, g->f, gx, gy, gf, &why);
+    int n = gather_g(g, &why);
     if(!n) return;
     double xlo = gx[0], xhi = gx[0], ylo = gy[0], yhi = gy[0];
     for(int i = 1; i < n; i++) {
@@ -1790,10 +1989,18 @@ static void plot_graph(graph_t const *g, bool first)
         }
         return;
     }
-    if(t == G_PIE) { pie(n); return; }
+    if(t == G_PIE) { pie_cat = sheet_mode ? g->x : -1; pie(n); return; }
     if(!sm_one(gx, gf, n, &one)) return;
     if(t == G_BOX) {
-        if(first) {
+        if(first && sheet_mode) {
+            /* V101SHEET2 (measured): the Spreadsheet's box sits over the x axis on row 120, its
+               numbers under it, a grid line every 30 rows */
+            win.y0 = 0;
+            win.row0 = 120;
+            win.ys = 30;
+            frame(!grid_off, 1, true, false);
+        }
+        else if(first) {
             y_window(1, 8);
             win.ys = 16;
             win.row0 = 192.49;      /* ST3: y = 0 on row 208 (seen in Trace); the grid is the same */
@@ -1891,7 +2098,8 @@ static void plot_graph(graph_t const *g, bool first)
         win.y0 = 0;
         win.row0 = 176.49;
         win.ys = 112 / hi;
-        frame(false, 0, false, false);
+        /* V101SHEET2 (measured): the Spreadsheet's keeps its grid, the y ticks and the numbers */
+        frame(sheet_mode, sheet_mode ? 1 : 0, sheet_mode, false);
     }
     if(t == G_HIST) {
         for(int i = 0; i < nc; i++)
@@ -2027,7 +2235,7 @@ static bool hist_setting(void)
         if(k == K_DOWN) sel = (sel + 1) % 3;
         if(k == K_BACK) return false;
         if(k == K_HOME) { go_home = true; return false; }
-        if(k == K_NEXTTAB || ((k == K_OK || k == K_EXE) && sel == 2)) break;
+        if((k == K_NEXTTAB && !sheet_mode) || ((k == K_OK || k == K_EXE) && sel == 2)) break;   /* V101SHEET2: not NEXTTAB there (measured) */
         if(k == K_1) sel = 0;
         if(k == K_2) sel = 1;
         if(k == K_3) break;
@@ -2063,14 +2271,14 @@ static void execute(void)
         for(int i = 0; i < 3; i++) {
             graph_t const *g = &graphs[i];
             if(g->type == G_NONE) continue;
-            if(!gather(g->x, graph_two(g->type) ? g->y : -1, g->f, gx, gy, gf, &why)) {
+            if(!gather_g(g, &why)) {
                 popup_message(why, NULL, draw_form);
                 return;
             }
         }
         if(hist) {
             if(!hist_setting()) return;
-            grid_off = true;
+            grid_off = !sheet_mode;
         }
         out_kind = O_GRAPH;
     }
@@ -2578,6 +2786,7 @@ static bool modifier(int k)
 
 static void key_list(int k)
 {
+    if(k == K_UNDO || k == K_REDO) { undo_grid(&lists_undo, k); return; }      /* V110DAILY */
     if(modifier(k)) return;
     int n = vars_list_len(lcol);
     if(k == K_UP) {
@@ -2640,7 +2849,7 @@ static void key_form(int k)
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
-        if(screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;
+        if(sheet_mode || screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;
         /* CG100+ (STW1): Which Test?; (UX6) Binomial Test: CG100+'s own test, here so it is not
            only row 6 of Casio's list, under ANOVA (Casio's rows keep their numbers) */
         static char const *const t[3] = { "Input Descriptions", "Which Test?", "Binomial Test" };
@@ -2675,7 +2884,14 @@ static void key_form(int k)
         }
         return;
     }
-    if(!go) return;
+    if(!go) {
+        /* V101SHEET2 (measured): a key on a range's line types a new range */
+        graph_t *g = &graphs[gsel];
+        int *rf = f == F_XL1 ? &c1x : f == F_XL2 ? &c2x : f == F_YL2 ? &c2y : f == F_GX || f == F_PDATA ? &g->x
+                : f == F_GY || f == F_PDATA2 ? &g->y : NULL;
+        if(sheet_mode && rf && types_something(k)) ask_range(rf, k);
+        return;
+    }
     if(f >= ST_FIELD) {
         if(f == ST_FIELD + '=') st_choose(stype == ST_INTERVAL);
         else st_open(f, stype == ST_INTERVAL);
@@ -2721,6 +2937,7 @@ static void key_form(int k)
     }
     case F_GCOL: case F_AREA: case F_A1: colour_popup(&g->colour); break;
     case F_PDATA: case F_D1: pick_list(f == F_D1 ? "Data1:" : "Data:", &g->x, false); break;
+    case F_PDATA2: pick_list("Data:", &g->y, false); break;
     case F_EXEC: if(k != K_RIGHT) execute(); break;
     }
 }
@@ -2749,6 +2966,22 @@ static void key_out(int k)
         return;
     }
     if(out_kind == O_GRESULT && k == K_BACK) return;
+    /* V101SHEET2 (measured): the Spreadsheet's box plot, histogram and broken line have a
+       Results tab, their data's 1-Variable */
+    if(out_kind == O_G1RESULT && (k == K_PREVTAB || k == K_BACK)) { out_kind = O_GRAPH; return; }
+    if(out_kind == O_G1RESULT && (k == K_TOOLS || k == K_NEXTTAB)) return;
+    if(sheet_mode && out_kind == O_GRAPH && (k == K_NEXTTAB || k == K_EXE) && graph_tabs() == TB_GRAPH) {
+        int x = c1x, f = c1f, old = ctype;
+        c1x = graphs[drawn].x;
+        c1f = graphs[drawn].f;
+        ctype = C_1VAR;
+        char const *why = calculate();
+        c1x = x; c1f = f;
+        if(why) { ctype = old; popup_message(why, NULL, draw_graph); return; }
+        otop = 0;
+        out_kind = O_G1RESULT;
+        return;
+    }
     if(out_kind == O_GRAPH && k == K_NEXTTAB && graph_tabs() == TB_GRAPH_MORE) {
         graph_results(graph_calc_type());
         st3_pick_calc();        /* ST3: "Select Type of Statistics" over it (measured) */
@@ -2767,9 +3000,41 @@ static void stat_pack(void), stat_unpack(void);     /* SAVE1: at the end of this
 
 static bool stat_inited;
 
+/* V110SEARCH: where HOME's search opens Statistics: a calculation (its list editor, the calculation set for
+   Setup) or a test's form (which -1: the test it had) */
+static int preset_st = -1, preset_which;
+void stat_preset(int st, int which) { preset_st = st; preset_which = which; }
+/* V110DAILY: the results' values for SHIFT 0's Clipboard list (calc.c clip_offer_rows) */
+static bool stat_clip_row(int i, popitem_t *it, expr_t *out)
+{
+    if(i < 0 || i >= nrl || !rl[i].sign || !rl[i].isnum) return false;
+    it->label = rl[i].name;
+    it->value = rl[i].val;
+    it->flags = 0;
+    if(out) ev_show(ev_real(rl[i].num), 2, out);
+    return true;
+}
+static void stat_offer(void)
+{
+    if(screen != SC_OUT || out_kind == O_GRAPH || out_kind == O_RGRAPH || out_kind == O_TGRAPH
+       || ((out_kind == O_TEST || out_kind == O_INTERVAL) && st_view == SV_TABLE)) return;
+    clip_offer_rows(nrl, otop, stat_clip_row);
+}
+
 os_next_t stat_run(void)
 {
     if(!stat_inited) { stat_inited = true; lrow = 1; ltop = 1; stat_unpack(); }
+    if(preset_st >= 0) {
+        stype = preset_st;
+        row = rtop = 0;
+        if(stype == ST_CALC) { ctype = preset_which; screen = SC_LIST; }
+        else {
+            if(preset_which >= 0) st_test = preset_which;
+            screen = SC_SETUP;
+            row = st_test == SK_BINOM ? 2 : 1;      /* (the binomial test's H1 line, as Distribution's Tools open it) */
+        }
+        preset_st = -1;
+    }
     vars_app_hook(stat_pack);
     work_arrays();      /* before any gather(gx, ...) */
     /* another app may have shortened the list under the cursor */
@@ -2783,8 +3048,11 @@ os_next_t stat_run(void)
         else if(screen == SC_OUT) draw_out();
         else draw_form();
         dupdate();
-        int k = key_wait();
+        stat_offer();
+        int k = hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */
+        if(k < 0) continue;
         if(k == K_HOME) return GO_HOME;
+        if(k == K_BACK && os_from_search && (screen == SC_LIST || screen == SC_SETUP)) return GO_HOME;     /* V110SEARCH */
         if(k == K_SETTINGS)
             settings_menu(screen == SC_LIST ? draw_list : screen == SC_OUT ? draw_out : draw_form);
         else if(screen == SC_LIST) key_list(k);
@@ -3078,7 +3346,7 @@ static bool st3_load(int g)
     char const *why = NULL;
     int t = p->type;
     st3t.g = g;
-    st3t.n = gather(p->x, graph_two(t) ? p->y : -1, p->f, gx, gy, gf, &why);
+    st3t.n = gather_g(p, &why);
     if(!st3t.n) return false;
     if(t >= G_LINEAR) {
         static int const kind[] = { REG_AXB, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
@@ -3539,7 +3807,8 @@ static void sf_build(cursor_t *c, int t, double const *k)
 static void sf_save(int t, double const *k, void (*behind)(void))
 {
     /* each row "y1:" and the function on it, cut to the row with "..." (as VARIABLE > Function) */
-    static char rows[20][100];
+    char (*rows)[100] = malloc(20 * sizeof *rows);      /* (V110FIN: the heap: the giac build's static RAM is full) */
+    if(!rows) return;
     popitem_t it[20];
     for(int i = 0; i < 20; i++) {
         int n = snprintf(rows[i], sizeof rows[i], "\xe6\xf1%d: ", i + 1);
@@ -3561,6 +3830,7 @@ static void sf_save(int t, double const *k, void (*behind)(void))
         it[i] = (popitem_t){ rows[i], NULL, 0 };
     }
     int q = menu("Save Function", it, 20, 0, behind);
+    free(rows);
     if(q < 0) return;
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return;
@@ -3584,3 +3854,105 @@ void stat_save_line(double a, double b, void (*behind)(void))
     double k[5] = { b, a, 0, 0, 0 };
     sf_save(REG_AXB, k, behind);
 }
+
+//--- V101SHEET2: the Spreadsheet's Setup tab ---------------------------------------------------
+/* Measured (OS 02.20, cgemu): the Spreadsheet's Setup tab is this app's Calculate Statistics and
+   Draw Statistic Graph forms, Results and Graph tabs, with ranges of cells for the lists: "1VarXCell
+   :A1:A5" (the colon at 180), a list field opens "Cell Range:", a Freq field "1 / Cell Range"; TOOLS
+   does nothing on the forms; an empty cell is "No Data", text "Syntax ERROR", a range over rows
+   and columns "Range ERROR"; a pie has Category and Data. BACK on a form goes back to the grid, and
+   NEXTTAB brings the form back with its title lit. The Spreadsheet keeps its own forms (sv) and
+   Statistics' are put back when it leaves. */
+typedef struct {
+    int screen, stype, row, rtop, gsel, ctype, c1x, c1f, c2x, c2y, c2f, drawn, out_kind, otop;
+    graph_t graphs[3];
+    bool grid_off;
+    double hist_start, hist_width;
+} sview_t;
+#define A1A5 (SR_BASE + 4)                      /* sr_id(0, 0, 0, 4) */
+#define B1B5 (SR_BASE + 1000 * 26000 + 1004)    /* sr_id(1, 0, 1, 4) */
+static sview_t const sv_new = { SC_SETUP, -1, 0, 0, 0, C_1VAR, A1A5, -1, A1A5, B1B5, -1, 0, O_CALC, 0,
+    { { G_SCATTER, A1A5, B1B5, -1, 0, 1 }, { G_NONE, A1A5, B1B5, -1, 0, 2 }, { G_NONE, A1A5, B1B5, -1, 0, 4 } },
+    false, 1, 1 };
+static sview_t sv = sv_new, sv_read;
+
+#define SV_SWAP(a, b) do { __typeof__(a) t_ = (a); (a) = (b); (b) = t_; } while(0)
+static void sv_swap(void)
+{
+    SV_SWAP(screen, sv.screen); SV_SWAP(stype, sv.stype); SV_SWAP(row, sv.row); SV_SWAP(rtop, sv.rtop);
+    SV_SWAP(gsel, sv.gsel); SV_SWAP(ctype, sv.ctype); SV_SWAP(c1x, sv.c1x); SV_SWAP(c1f, sv.c1f);
+    SV_SWAP(c2x, sv.c2x); SV_SWAP(c2y, sv.c2y); SV_SWAP(c2f, sv.c2f); SV_SWAP(drawn, sv.drawn);
+    SV_SWAP(out_kind, sv.out_kind); SV_SWAP(otop, sv.otop); SV_SWAP(grid_off, sv.grid_off);
+    SV_SWAP(hist_start, sv.hist_start); SV_SWAP(hist_width, sv.hist_width);
+    for(int i = 0; i < 3; i++) SV_SWAP(graphs[i], sv.graphs[i]);
+}
+
+int stat_sheet_type(void) { return sv.stype; }
+
+bool stat_sheet_run(int type, void (*settings)(void (*behind)(void)))
+{
+    sv_swap();
+    sheet_mode = true;
+    work_arrays();
+    if(type >= 0 && type != stype) { stype = type; ctype = C_1VAR; }
+    screen = SC_SETUP;
+    row = rtop = 0;
+    gsel = 0;
+    bool home = false;
+    key_wait_release();
+    while(1) {
+        if(screen == SC_OUT) draw_out();
+        else draw_form();
+        dupdate();
+        int k = key_wait();
+        if(k == K_HOME) { home = true; break; }
+        if(k == K_SETTINGS && settings) settings(screen == SC_OUT ? draw_out : draw_form);
+        else if(screen == SC_OUT) key_out(k);
+        else key_form(k);
+        if(go_home) { go_home = false; home = true; break; }
+        if(screen == SC_LIST) break;
+    }
+    sheet_mode = false;
+    sv_swap();
+    return home;
+}
+
+/* the forms in the Spreadsheet's record of CG100P.VAR */
+void stat_sheet_pack(vpack_t *w)
+{
+    vp_u8(w, sv.stype + 1); vp_u8(w, sv.ctype);
+    vp_i32(w, sv.c1x); vp_i32(w, sv.c1f); vp_i32(w, sv.c2x); vp_i32(w, sv.c2y); vp_i32(w, sv.c2f);
+    for(int i = 0; i < 3; i++) {
+        graph_t const *g = &sv.graphs[i];
+        vp_u8(w, g->type); vp_i32(w, g->x); vp_i32(w, g->y); vp_i32(w, g->f); vp_u8(w, g->mark); vp_u8(w, g->colour);
+    }
+}
+
+static bool sv_ok(int id, bool one)
+{
+    if(id == -1) return one;
+    if(id < SR_BASE || id >= SR_BASE + 26000 * 26000) return false;
+    int c0, r0, c1, r1;
+    sr_corners(id, &c0, &r0, &c1, &r1);
+    return c0 < SH_COLS && c1 < SH_COLS && r0 < SH_ROWS && r1 < SH_ROWS;
+}
+
+bool stat_sheet_unpack(vread_t *r)
+{
+    sview_t *s = &sv_read;
+    *s = sv_new;
+    s->stype = vr_u8(r) - 1; s->ctype = vr_u8(r);
+    s->c1x = vr_i32(r); s->c1f = vr_i32(r); s->c2x = vr_i32(r); s->c2y = vr_i32(r); s->c2f = vr_i32(r);
+    bool ok = s->stype >= -1 && s->stype <= ST_GRAPH && s->ctype < C_COUNT && sv_ok(s->c1x, false)
+        && sv_ok(s->c1f, true) && sv_ok(s->c2x, false) && sv_ok(s->c2y, false) && sv_ok(s->c2f, true);
+    for(int i = 0; i < 3; i++) {
+        graph_t *g = &s->graphs[i];
+        g->type = vr_u8(r); g->x = vr_i32(r); g->y = vr_i32(r); g->f = vr_i32(r); g->mark = vr_u8(r); g->colour = vr_u8(r);
+        ok = ok && g->type < G_COUNT && sv_ok(g->x, false) && sv_ok(g->y, false) && sv_ok(g->f, true)
+             && g->mark < 3 && g->colour < POPUP_COLOURS;
+    }
+    return ok;
+}
+
+void stat_sheet_take(void) { sv = sv_read; }
+void stat_sheet_reset(void) { sv = sv_new; }

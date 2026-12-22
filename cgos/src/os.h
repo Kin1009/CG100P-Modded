@@ -57,7 +57,8 @@ static inline int list_end(bool sb) { return sb ? FR_W - 5 : FR_W - 1; }
    scrolls and its thumb is at 349-351. A popup that scrolls sets popup_scrolls while
    its rows are drawn (popup_row reads it) and clears it after. */
 extern bool popup_scrolls;
-#define POP_BAR_END (popup_scrolls ? 347 : 351)
+#define POP_BAR_END (popup_bar_end ? popup_bar_end : popup_scrolls ? 347 : 351)
+extern int popup_bar_end;           /* V101GEOM3: 346: Geometry's lists that scroll and its OK / Cancel; Financial's Date behind its entry (cgemu) */
 
 /* Keys on the calculator: key_wait_release() does not wait (keywait.c).
    OS_KEYS_WAIT 1: lib's own, which stops until the key is let go. */
@@ -74,6 +75,8 @@ int os_key_wait_timeout(int ms);
 /* INP1 (keywait.c): SHIFT then AC = OFF from any screen. os_key_filter() takes
    every key (the simulator's too); os_cur_app is set by main.c's loop */
 extern int os_cur_app;
+extern int os_key_last;         /* V110SEARCH (keywait.c): the last key an app was given (HOME: it was left with HOME) */
+extern bool os_from_search;     /* V110SEARCH (keywait.c; home.c sets it): an app opened by HOME's search: BACK where it opened leaves it */
 extern int os_last_app;
 int os_key_filter(int k);
 /* KEYS1 (capture.c): SHIFT x10, Casio's screen capture (os_key_filter calls it) */
@@ -83,6 +86,16 @@ void os_capture(void);
    editor that checks OK, AC or BACK itself hands it on to keypad_type / field_type,
    which take it; an editor that does not hand it on ends CLIP at the next key */
 #define K_CLIPKEY 0x400
+/* V110DAILY: Undo and Redo, one key pair for every editor: SHIFT BACK and SHIFT OK (nothing on the OS: measured
+   in Calculate, OS 02.20). os_key_filter hands them on as these codes (CG100+'s extras only); an input line takes
+   them in keypad_type (calc.c), a grid of cells (lists, matrices, the Spreadsheet...) in its own loop (undo_grid) */
+#define K_UNDO 0x300
+#define K_REDO 0x301
+/* V110DAILY: HOME goes HOME from anywhere in an app, as on the OS (measured: from a popup, an error box, an edit
+   line): after HOME, every key wait in the app gives HOME again until the app has returned (main.c clears it) */
+int os_home_forced(void);
+void os_home_clear(void);
+void os_home_nest(bool on);
 int keypad_clip_filter(int k);
 bool keypad_clip(void);
 /* the status bar's SHIFT / ALPHA / alpha-lock / CLIP icon at x, y (screen coordinates) */
@@ -90,10 +103,18 @@ void keypad_mod_icon(int x, int y);
 int keypad_mod(void);
 void keypad_mod_clear(void);
 extern bool os_mod_own;                 /* keywait.c: the screen draws SHIFT/ALPHA itself (V1APPS) */
+void os_alpha_off(void);                /* keywait.c: no ALPHA indicator after this ALPHA (V110GEOM) */
 void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicator taken out of a saved frame */
 struct expr;
 void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */
 struct expr const *clip_get(void);      /* what it holds (NULL: empty) */
+/* V110DAILY: a result screen offers its lit answer each time it draws it: SHIFT 0 copies it (calc.c) */
+void clip_offer(struct expr const *e);
+void clip_offer_num(double d);
+bool clip_offered(void);
+void clip_offer_drop(void);
+void clip_offer_copy(void);
+int os_key_handed(void);
 /* BAT1 (keywait.c): the clock's tick in CG100+ (lib: cg_tick_ms), and while off */
 #define OS_TICK_MS  16
 #define OFF_TICK_MS 64
@@ -115,6 +136,7 @@ void os_power_on_black(void);
    Properties > Power-off Animation, now System > CG100+ > Power-off Effect) */
 bool os_off_anim(void);
 void home_select(int app);
+void home_opened(int app);      /* V110DAILY: HOME's Recent list (home.c) */
 
 /* A new screen: black panel, white frame. Every screen starts with it. */
 void os_clear(void);
@@ -126,11 +148,15 @@ void os_strip(int y, bopti_image_t const *img, int split);
 void os_strip_rows(int y, bopti_image_t const *img, int top, int h, int split);
 void os_status(bopti_image_t const *img);    /* the status bar, nothing moves right */
 void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge */
+/* V101GEOM2: unpack a packed picture kept until it is first drawn (tools/mkpacked.py ONE); the sim's are there */
+int assets_unpack_img(bopti_image_t const *img);
+int assets_unpack_rest(void);       /* V110CONIC: the apps' pictures, after HOME's first frame */
 #define OS_SPLIT 360        /* tab bars: the ->| arrow moves right */
 
 #include "cost.h"
 
 #define OS_WHITE 0xffff
+#define ICON_BLUE(lit) ((lit) ? 0x9e9f : 0x037d)      /* V110POLISH: the blue of Casio's icons (measured), on the page and on a lit row */
 #define OS_BLACK 0x0000
 
 /* Speed, in a loop that unpacks a 2-bit panel (popup_panel.h, err_assets.h):
@@ -141,6 +167,18 @@ void os_tabs(bopti_image_t const *img);      /* the tab bar, on the bottom edge 
     if(!((i) & 3) && (c) + 3 < (w) && (bits)[(i) >> 2] == 0x55) { \
         uint16_t *p4_ = gint_vram + DWIDTH * (OS_Y + (y)) + OS_X + (x); \
         p4_[0] = p4_[1] = p4_[2] = p4_[3] = OS_WHITE; c += 3; continue; }
+
+/* V103THEME: a popup's panel (popup coordinates: x, y, w, h) is on the page in a theme (theme.h
+   theme_popup_rect), even over a tab bar's rows */
+void theme_popup_rect(int x0, int y0, int x1, int y1);
+#define PANEL_BOX(x, y, w, h) theme_popup_rect(OS_X + (x), OS_Y + (y), OS_X + (x) + (w) - 1, OS_Y + (y) + (h) - 1)
+
+/* V110POLISH: the status bar's busy icon (busy.c): turn phase of it, drawn in VRAM; a storage call says when it
+   writes; busy_quiet: a save nobody asked for shows none */
+void busy_draw(int phase);
+bool busy_file(int what);
+void busy_start(void);
+extern bool busy_quiet;
 
 /* The 21 apps of the HOME screen, in the OS's order. */
 #define APP_COUNT 21
@@ -168,6 +206,8 @@ enum { POP_CHEVRON = 1, POP_CHECK = 2, POP_CHECK_ANY = 4, POP_TOGGLE_ON = 8, POP
        POP_VALUE = 32,         /* an editable value: underlined; badges grey on it */
        POP_PILL = 64 };        /* a button row: popup_art draws it, no bar */
 typedef struct { char const *label; char const *value; uint8_t flags; } popitem_t;
+/* V110DAILY: a screen of values offered to SHIFT 0's Clipboard (calc.c) */
+void clip_offer_rows(int n, int sel, bool (*row)(int i, popitem_t *it, struct expr *out));
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
@@ -187,20 +227,27 @@ extern bool popup_art_whole;
 /* A message in the error panel, one or two lines (l2 may be NULL); any key closes it */
 void popup_message(char const *l1, char const *l2, void (*behind)(void));
 void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void));
+extern int popup_msg3_y;
 struct expr;
 /* The list popups' colour swatches: a label "\x03<n>Name" draws swatch n */
 #define POPUP_COLOURS 7
-extern uint16_t const popup_colours[POPUP_COLOURS];
+extern uint16_t popup_colours[POPUP_COLOURS];  /* (V110FILES: Graph Colours sets them, theme_graph_colours) */
 /* The swatch and the settings switch are also used on app screens: x, y are
    frame coordinates. Everything else here that takes x, y (popup_frame,
    popup_row, popup_badge, popup_art) works in the popup's own, centred ones. */
-void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);   /* 28 x 17 */
+void popup_swatch(int x, int y, uint16_t fill, uint16_t edge);
+void popup_style_icon(int x, int y, bool lighter, uint16_t ink, uint16_t bg);  /* V101SHEET2: Paint Style's pictures */   /* 28 x 17 */
 void popup_toggle(int x, int y, bool on, uint16_t c);            /* 26 x 15 */
 /* popup_list with the whole frame (its cut panel's bottom edge breaks over a
    white graph) and the rule under the title; set by Distribution, measured
    there. Off for the other apps, which draw as before. */
 extern bool popup_whole_frame;
+/* V101PROBSIM: with popup_whole_frame, a panel that fits this many rows (1-4; 0: the usual five)
+   (measured: Prob Sim's four-choice lists, "Marble Types:", "Refresh Frequency:") */
+extern int popup_fit;
 extern bool popup_scrolls;         /* V101FIX: see list_end() */
+extern bool popup_bar_short;       /* V110GEOM: popup_list's bar to 347 though it does not scroll */
+extern char const *popup_filename_foot;  /* V110GEOM: popup_filename in Geometry's Text panel, this help under it */
 /* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
 extern int popup_typed;
 /* the row that was lit when popup_list's last key picked one (a badge key
@@ -209,6 +256,7 @@ extern int popup_from;
 /* popup_ask's title row: 45; Graph&Table's "Delete All?" was measured at 49 */
 extern int popup_ask_title_y;
 extern bool popup_ask_framed;
+extern bool popup_ask_stretched;    /* V101SHEET2: popup_ask_title_y moved, the panel still stretched */
 extern bool popup_title_left;
 /* V1APPS: with popup_title_left, the title in blue and this after it in black
    (the CSV file lists' "Load \\DATA"); labels "\x04Name" and "\x05Name" draw a
@@ -222,11 +270,15 @@ void popup_complete(char const *text, void (*behind)(void));
 void popup_progress(char const *name, int permille);
 void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
+extern bool popup_filename_empty;   /* V101GEOM3: EXE with nothing typed is taken */
+extern char const *popup_filename_title;
+void popup_filename_again(void);    /* V101SHEET2: the last dialog taken, dimmed (under a question after it) */   /* V101SHEET2: set, popup_filename has this title over the label (taller) */
 /* the popup as popup_list draws it, without showing it (to put a dialog over it) */
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
 void popup_draw_top(char const *title, popitem_t const *items, int n, int sel, int top, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */
 extern void (*popup_art)(int i, int y, bool sel);
+extern bool popup_art_rule;     /* V110FILES: popup_art only draws a rule (Large Text may use the whole row) */
 /* For popups with their own rows (Distribution's Tail list) */
 void popup_frame(int y, int h);
 void popup_row(int y, bool sel, bool dotted, bool checked);
@@ -240,6 +292,8 @@ extern bopti_image_t const *popup_fn_icon;
 /* Number entry dialog; e is edited in place (first: a key already typed, or -1); true on EXE */
 struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
+extern int popup_input_x;          /* V101SHEET2: with popup_input_right, the value from this x (0: right-aligned) */
+extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */
 os_next_t calc_run(void);
 /* CG100+: Calculate's search (SHIFT CATALOG) over the screen behind() draws, from HOME. True: the pick

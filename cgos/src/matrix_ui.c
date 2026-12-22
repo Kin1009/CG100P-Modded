@@ -273,6 +273,7 @@ typedef struct {
     int n, sel;
     value_t *v;
     bool underline;                 /* the row operations' values have a line */
+    bool solid;                     /* V110FIN: Confirm's badge stays solid (behind the Date dialog's entry) */
     void (*behind)(void);
 } form_t;
 static form_t const *formed;
@@ -291,12 +292,14 @@ static void form_draw(void)
     form_fresh = false;
     popup_frame(35, f->n == 3 ? 165 : 162);
     os_text(OS_X + 43, OS_Y + 45, OSF_MENU, OS_BLACK, f->title);
+    popup_scrolls = popup_bar_short;        /* V110FIN: Financial's Date: the lit row to x 347, 346 behind an entry */
+    popup_bar_end = f->solid ? 346 : 0;
     for(int i = 0; i <= f->n; i++) {
         int y = y0 + 25 * i;
         bool s = i == f->sel;
         popup_row(y, s && i < f->n, i < f->n && !s && (i + 1 != f->sel || f->sel == f->n), false);
         if(i == 0 && !s) popup_row(y - 25, false, true, false);
-        if(f->sel < f->n) grey_badge(y, i, s && i < f->n);
+        if(f->sel < f->n && !(f->solid && i == f->n)) grey_badge(y, i, s && i < f->n);
         else popup_badge(40, y - 2, i, false);
         if(i == f->n) { button(y, s); break; }
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
@@ -307,6 +310,22 @@ static void form_draw(void)
         os_text(OS_X + 336 - vw, OS_Y + y, OSF_MENU, fg, t);
         if(f->underline) drect(OS_X + 337 - vw, OS_Y + y + 18, OS_X + 334, OS_Y + y + 18, fg);
     }
+    popup_scrolls = false;
+    popup_bar_end = 0;
+}
+
+static void value_panel(char const *name)
+{
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
+    for(int r = 0; r < ERR_H; r++)
+        for(int x = 0; x < ERR_W; x++) {
+            int i = r * ERR_W + x;
+            PANEL_WHITE4(err_panel, i, x, ERR_W, ERR_X + x, ERR_Y + r)
+            int p = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            if(p == 3 || (p == 2 && r > 20 && r < ERR_H - 14 && x > 10 && x < ERR_W - 15)) p = 1;
+            if(p) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + x] = p == 1 ? OS_WHITE : OS_BLACK;
+        }
+    os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, name);
 }
 
 /* Typing one of the form's values, in the error panel's frame over the form:
@@ -336,15 +355,7 @@ static bool form_value(char const *label, expr_t *e, int first)
         form_fresh = true;      /* (and the form draws it all again after this dialog) */
         }
         once = false;
-        for(int r = 0; r < ERR_H; r++)
-            for(int x = 0; x < ERR_W; x++) {
-                int i = r * ERR_W + x;
-                PANEL_WHITE4(err_panel, i, x, ERR_W, ERR_X + x, ERR_Y + r)
-                int p = (err_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
-                if(p == 3 || (p == 2 && r > 20 && r < ERR_H - 14 && x > 10 && x < ERR_W - 15)) p = 1;
-                if(p) gint_vram[DWIDTH * (OS_Y + ERR_Y + r) + OS_X + ERR_X + x] = p == 1 ? OS_WHITE : OS_BLACK;
-            }
-        os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label[0] ? name : "");
+        value_panel(label[0] ? name : "");
         int w, up, down;
         m2_measure(e, &w, &up, &down);
         m2_draw(e, at_mid_x(w > 54 ? 324 - w : 270), at_mid_y(120), &c);
@@ -364,7 +375,7 @@ static bool form_value(char const *label, expr_t *e, int first)
 static bool form(char const *title, char const *const *labels, int n, value_t *v, unsigned whole,
                  bool underline, bool vector, void (*behind)(void))
 {
-    form_t f = { title, labels, n, 0, v, underline, behind };
+    form_t f = { title, labels, n, 0, v, underline, false, behind };
     form_fresh = true;
     key_wait_release();
     while(1) {
@@ -412,6 +423,73 @@ static bool form(char const *title, char const *const *labels, int n, value_t *v
     return false;
 }
 
+/* V110FIN: Financial's Date dialog, the same form: Month, Day, Year and Confirm. A row takes digits only, two
+   (the year four), from the left of its line; EXE checks it. v: month, day, year; false: left without Confirm */
+static bool date_part(form_t *f, int i, int *v, int first)
+{
+    static uint16_t const lo[3] = { 1, 1, 1901 }, hi[3] = { 12, 31, 2099 };
+    int max = i == 2 ? 4 : 2, x = 288 - 18 * (max - 2);
+    char t[12];
+    expr_t *e = m2_new(NULL, 0, false);
+    cursor_t c = { e, 0 };
+    if(first >= 0) keypad_type(&c, first);
+    else { snprintf(t, sizeof t, "%d", *v); m2_insert_string(&c, t); c = (cursor_t){ e, e->n }; }
+    snprintf(t, sizeof t, "%s:", f->labels[i]);
+    bool ok = false, once = true;
+    f->solid = m2_no_box = true;            /* (measured: an empty line has no box) */
+    while(1) {
+        if(once || OS_SLOW) { formed = f; form_fresh = true; form_draw(); popup_dim(); form_fresh = true; }
+        once = false;
+        value_panel(t);
+        m2_draw(e, OS_X - FR_X + x, OS_Y - FR_Y + 120, &c);
+        drect(OS_X + x, OS_Y + 144, OS_X + 326, OS_Y + 145, OS_BLACK);
+        dupdate();
+        int k = key_wait();
+        bool digit = k == K_0 || (k >= K_1 && k <= K_3) || (k >= K_4 && k <= K_6) || (k >= K_7 && k <= K_9);
+        if(k == K_BACK || k == K_HOME) break;
+        if(k == K_AC) { m2_clear(e); c = (cursor_t){ e, 0 }; }
+        else if((k == K_EXE || k == K_OK) && !m2_empty(e)) {
+            value_t w;
+            if(typed_value(e, &w) || w.d < lo[i] || w.d > hi[i]) {
+                popup_message("Out of Domain", NULL, form_draw);
+                once = true;
+                continue;
+            }
+            *v = (int)w.d;
+            ok = true;
+            break;
+        }
+        else if((digit && e->n < max) || k == K_LEFT || k == K_RIGHT || k == K_DEL) keypad_type(&c, k);
+    }
+    m2_free(e);
+    f->solid = m2_no_box = false;
+    if(ok) f->sel = i + 1;
+    return ok;
+}
+bool mat_ui_date(int *v, void (*behind)(void))
+{
+    static char const *const labels[3] = { "Month", "Day", "Year" };
+    value_t w[3];
+    form_t f = { "Date", labels, 3, 0, w, false, false, behind };
+    while(1) {
+        for(int i = 0; i < 3; i++) w[i] = ev_frac(v[i], 1);
+        formed = &f;
+        form_fresh = true;
+        form_draw();
+        dupdate();
+        int k = key_wait(), row = f.sel;
+        bool digit = k == K_0 || (k >= K_1 && k <= K_3) || (k >= K_4 && k <= K_6) || (k >= K_7 && k <= K_9);
+        if(k == K_UP) f.sel = (f.sel + 3) % 4;
+        else if(k == K_DOWN) f.sel = (f.sel + 1) % 4;
+        else if(k == K_BACK || k == K_AC || k == K_HOME) return false;
+        else if(row == 3) {
+            if(k == K_OK || k == K_EXE || k == K_4) return true;
+            if(k >= K_1 && k <= K_3) date_part(&f, k - K_1, &v[k - K_1], -1);
+        }
+        else if(digit || k == K_OK || k == K_EXE || k == K_RIGHT) date_part(&f, row, &v[row], digit ? k : -1);
+    }
+}
+
 /* "Dimension m×n": false if cancelled */
 static bool ask_dim(int *rows, int *cols, int max, bool vector, void (*behind)(void))
 {
@@ -437,6 +515,39 @@ static bool set_dimension(int slot, void (*behind)(void))
     return true;
 }
 
+//--- V110DAILY: Undo / Redo in the window (undo.c): the variable's entries, exact where known, and the cursor
+
+#include "undo.h"
+typedef struct { int slot, r, c, rows, cols; } mat_snap_t;
+static void *mat_snap(int *size)
+{
+    mat_snap_t h = { shown->slot, shown->r, shown->c, 0, 0 };
+    if(!mat_var_dim(h.slot, &h.rows, &h.cols)) h.rows = h.cols = 0;
+    int n = h.rows * h.cols;
+    uint8_t *d = malloc(sizeof h + n * sizeof(value_t));
+    if(!d) return NULL;
+    memcpy(d, &h, sizeof h);
+    value_t *v = (value_t *)(d + sizeof h);
+    for(int i = 0; i < n; i++) v[i] = mat_var_get(h.slot, i / h.cols, i % h.cols);
+    *size = sizeof h + n * sizeof(value_t);
+    return d;
+}
+static void mat_put(void const *d, int size)
+{
+    mat_snap_t h;
+    memcpy(&h, d, sizeof h);
+    (void)size;
+    mat_begin();
+    ev_mat_t *m = h.rows ? mat_new(h.rows, h.cols) : NULL;
+    if(m) {
+        memcpy(m->v, (uint8_t const *)d + sizeof h, h.rows * h.cols * sizeof(value_t));
+        mat_var_store(h.slot, m);
+    }
+    mat_begin();
+    if(shown && shown->slot == h.slot) { shown->r = h.r; shown->c = h.c; }
+}
+static undo_grid_t const mat_undo = { mat_snap, mat_put, 0 };
+
 //--- Row and column operations ----------------------------------------------------
 
 /* The variable with row (or column) at inserted (add true) or deleted */
@@ -447,6 +558,7 @@ static void change_lines(win_t *w, bool row, int at, bool add)
     if(!add && (row ? rows : cols) == 1) return;
     int nr = rows + (row ? (add ? 1 : -1) : 0), nc = cols + (row ? 0 : (add ? 1 : -1));
     if(w->slot >= 27 && nr != 1 && nc != 1) { popup_message("Dimension ERROR", NULL, window_behind); return; }
+    undo_grid_save(&mat_undo);          /* V110DAILY */
     mat_begin();
     ev_mat_t *m = mat_new(nr, nc);
     if(!m) { popup_message("Memory ERROR", NULL, window_behind); return; }
@@ -482,6 +594,7 @@ static void row_operation(win_t *w, int op)
     else { k = v[0]; m = (int)v[1].d; n = (int)v[2].d; }
     if(m > rows || n > rows) { popup_message("Argument ERROR", NULL, window_behind); return; }
     m--; n--;
+    undo_grid_save(&mat_undo);          /* V110DAILY */
     for(int j = 0; j < cols; j++) {
         value_t a = mat_var_get(w->slot, m, j), b = mat_var_get(w->slot, n, j);
         if(op == 0) { mat_var_put(w->slot, m, j, b); mat_var_put(w->slot, n, j, a); }
@@ -524,6 +637,7 @@ static void commit(win_t *w)
         int rc = typed_value(w->entry, &v);
         if(!rc && v.im) rc = EV_NONREAL;
         if(rc) { popup_message(ev_message(rc), NULL, window_behind); return; }
+        undo_grid_save(&mat_undo);      /* V110DAILY */
         mat_var_put(w->slot, w->r, w->c, v);
     }
     end_entry(w);
@@ -708,6 +822,7 @@ static bool window_run(int slot, value_t const *ans)
         }
         else if(slot < 0) continue;
         else if(k == K_TOOLS) { if(tools(&w)) { home = true; break; } }
+        else if(k == K_UNDO || k == K_REDO) undo_grid(&mat_undo, k);        /* V110DAILY */
         else if(k != K_EXE && k != K_AC && k != K_DEL && k != K_FORMAT && k != K_SETTINGS
                 && k != K_VARIABLE && k != K_CATALOG) {
             start_entry(&w, false);

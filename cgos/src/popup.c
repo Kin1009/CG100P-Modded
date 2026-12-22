@@ -19,6 +19,8 @@
 #include "err_assets.h"
 #include "settings.h"
 #include "theme.h"
+#include "elog.h"
+#include "menuanim.h"
 
 
 #define ITEM0   72
@@ -28,13 +30,16 @@
 
 //--- The frame and its bars (declared in os.h) -----------------------------------
 
-void os_clear(void)
+__attribute__((noinline)) void os_clear(void)
 {
+    ELOG(elog_screen, __builtin_return_address(0));     /* V101CRASH: where the error log says the student was */
     /* EZ2: each pixel written once: the panel white by gint's dclear (a DMA fill), then the
        black border round the frame (4 rows above and below it, 6 columns each side; none in
        Full Screen). It was the panel black, then the frame white over it (most pixels twice,
        the second time 2 at a time by the CPU into uncached VRAM): on every full redraw */
     theme_sel_drop();           /* THEME1: a lit row drawn before is gone */
+    theme_black_drop();         /* V103THEME: ... and a black page */
+    anim_clear();               /* V110MYTHEME */
     dclear(OS_WHITE);
     if(FR_Y > 0) {
         drect(0, 0, DWIDTH - 1, FR_Y - 1, OS_BLACK);
@@ -58,6 +63,13 @@ void os_strip_rows(int y, bopti_image_t const *img, int top, int h, int split)
     columns(0, y, img, 0, top, split, h);
     for(int i = 0; i < FR_DR; i++) columns(split + i, y, img, gap, top, 1, h);
     if(split < OS_W) columns(at_right(split), y, img, split, top, OS_W - split, h);
+    /* V110FIXES: Casio's tab bar ends one row early (its last row is the page's white from the active tab on):
+       in Full Screen that is a white line along the panel's edge, so the bar goes on to the last row
+       (theme.c does the same for a theme in Casio's frame) */
+    if(os_full_screen && y + h == FR_H) {
+        uint16_t *q = gint_vram + DWIDTH * (DHEIGHT - 1);
+        for(int x = 0; x < DWIDTH; x++) if(q[x] == 0xffff && q[x - DWIDTH] == 0) q[x] = 0;
+    }
 }
 
 void os_strip(int y, bopti_image_t const *img, int split)
@@ -79,9 +91,14 @@ void os_status(bopti_image_t const *img)
     settings_status_art(img);           /* Settings: the mode words */
 }
 
+/* V101GEOM2: the sim links no packed_assets.c (its pictures come unpacked) */
+__attribute__((weak)) int assets_unpack_img(bopti_image_t const *img) { (void)img; return 1; }
+__attribute__((weak)) int assets_unpack_rest(void) { return 1; }
+
 void os_tabs(bopti_image_t const *img)
 {
     os_strip(at_bottom(193), img, OS_SPLIT);
+    anim_tabs(img);             /* V110MYTHEME */
 }
 
 //--- Popups ----------------------------------------------------------------------
@@ -103,14 +120,14 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
 void popup_dim(void)
 {
     m2_blink_drop();            /* INP2: nothing blinks behind a popup */
-    theme_sel_drop();           /* THEME1: nor is a row behind it lit */
-    uint16_t dot = theme_dim_colour();
+    anim_popup();               /* V110MYTHEME */
+    if(theme_cur) { theme_popup_dim(); return; }    /* (what is lit behind it stays lit, dimmed: V110POLISH) */
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */
     for(int y = 24; y < FR_H; y++) {
         uint16_t *row = gint_vram + DWIDTH * (FR_Y + y) + FR_X;
         for(int x = y & 1; x < FR_W; x += 2)
-            row[x] = dot;
+            row[x] = OS_BLACK;
     }
 }
 
@@ -118,7 +135,9 @@ void popup_dim(void)
 
 /* THEME1: a list row's bar (popup coordinates: x 31-346, rows y-4 .. y+21,
    corners cut) takes the theme's selection colours */
+int popup_bar_end;
 bool popup_scrolls;             /* V101FIX: os.h POP_BAR_END (the bar to x 351, 347 by a scrollbar; was 346) */
+bool popup_bar_short;           /* V110GEOM: the bar to 347 with no scrollbar (Geometry's View Window, cgemu) */
 static void lit_row(int y)
 {
     theme_sel_rect(OS_X + 31, OS_Y + y - 3, OS_X + POP_BAR_END, OS_Y + y + 20);
@@ -175,7 +194,7 @@ static void badge(int x, int y, int k, bool sel)
         }
 }
 
-uint16_t const popup_colours[POPUP_COLOURS] = { 0x0000, 0x001f, 0xf800, 0xf81f, 0x07e0, 0x07ff, 0xffe0 };
+uint16_t popup_colours[POPUP_COLOURS] = { 0x0000, 0x001f, 0xf800, 0xf81f, 0x07e0, 0x07ff, 0xffe0 };
 
 /* A 28 x 17 colour swatch with rounded corners, outlined in edge */
 static void swatch(int x, int y, uint16_t fill, uint16_t edge)
@@ -189,21 +208,38 @@ static void swatch(int x, int y, uint16_t fill, uint16_t edge)
         }
 }
 
+/* V101SHEET2: Spreadsheet's Paint Style pictures (measured): the swatch's outline, a ring of the
+   row's own colour, then solid (Normal) or every other pixel (Lighter), the corners left out */
+void popup_style_icon(int x, int y, bool lighter, uint16_t ink, uint16_t bg)
+{
+    x -= FR_DR / 2;
+    y -= FR_DB / 2;
+    swatch(x, y, bg, ink);
+    for(int r = 2; r <= 14; r++)
+        for(int c = 2; c <= 25; c++) {
+            if((r == 2 || r == 14) && (c == 2 || c == 25)) continue;
+            if(!lighter || ((x + c + y + r) & 1)) px(x + c, y + r, ink);
+        }
+}
+
 void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 {
     swatch(x - FR_DR / 2, y - FR_DB / 2, fill, edge);
 }
 
 bool popup_whole_frame;
+int popup_fit;                  /* V101PROBSIM: see os.h */
 int popup_typed = -1;
 int popup_from;
 int popup_ask_title_y = 45;
+bool popup_ask_stretched;       /* V101SHEET2: the stretched panel with another title row (Delete Sheet?) */
 bool popup_ask_framed;          /* V1DB: popup_frame's panel with the title at 45 (Database's Init All Atomic) */
 bool popup_title_left;          /* APPS1: popup_choose's long lists: the title at the left */
 char const *popup_title_more;
 int popup_exit_key;             /* V1APPS: the key that closed popup_list (-1 returned) */   /* V1APPS: with popup_title_left, the title in blue and this after it in black ("Load" " \\DATA") */
 static bool drawing_only;
 void (*popup_art)(int i, int y, bool sel);
+bool popup_art_rule;            /* V110FILES: popup_art draws only a rule (Large Text: os.h) */
 
 static uint32_t const toggle_off_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0, 0x63e00060,
     0x47f00020, 0xcff80030, 0x9ffc0010, 0x9ffc0010, 0x9ffc0010, 0x9ffc0010, 0x9ffc0010,
@@ -282,6 +318,40 @@ static void title_rule(void)
     for(int x = 32; x <= 346; x += 2) px(x, ITEM0 - PITCH + 21, OS_BLACK);
 }
 
+
+/* V110FILES: System > CG100+ > Large Text: a list's or a question's choices in the maths font's letters
+   (24 rows, as Calculate's lines and the System Manager's own rows; set close: OSF_LARGE), 3 px higher on the row, when every
+   choice still fits its row; a list where one would not keeps the menu font for all (no mixed rows).
+   Titles, pictures and icons stay as they are */
+static bool large_on(void) { return os_extras && set_v[SI_LARGETEXT] == 1; }
+static bool large_fits(int x, char const *s, int end) { return x + os_text_width(OSF_LARGE, s) <= end; }
+static bool large_rows(popitem_t const *items, int n, int dx)
+{
+    if(!large_on()) return false;
+    for(int i = 0; i < n; i++) {
+        popitem_t const *it = &items[i];
+        char const *l = it->label;
+        int x = TEXT_X + dx, end = 344;
+        if(it->flags & POP_PILL) return false;     /* (a button: popup_art draws it) */
+        if(l[0] == '\x02') continue;
+        if(l[0] == '\x04' || l[0] == '\x05' || l[0] == '\x06') { x += 20; l++; }
+        else if(l[0] == '\x03') { x += 34; l += 2; }
+        if(it->value && it->value[0] == '\x01') end = 300;
+        else if(it->value) end = ((it->flags & POP_VALUE) ? 336 : 322) - os_text_width(OSF_LARGE, it->value) - 10;
+        if(it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) end = 290;
+        if(it->flags & POP_CHEVRON) end = 326;
+        if(popup_art && !popup_art_rule) end = 290;     /* (a picture at the row's end) */
+        if(!large_fits(x, l, end)) return false;
+    }
+    return true;
+}
+static bool large_items(char const *const *items, int n, int x)
+{
+    if(!large_on()) return false;
+    for(int i = 0; i < n; i++) if(!large_fits(x, items[i], 344)) return false;
+    return true;
+}
+
 static void draw_rows(char const *title, popitem_t const *items, int n, int sel, int top,
                  void (*behind)(void), int rows)
 {
@@ -293,10 +363,11 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         popup_dim();
     }
     if(popup_whole_frame) {
-        popup_frame(POP_Y, POP_H);
+        popup_frame(POP_Y, popup_fit > 0 && popup_fit < POP_ROWS ? POP_H - PITCH * (POP_ROWS - popup_fit) : POP_H);
         if(sel != top) title_rule();   /* under the title */
     }
-    else
+    else {
+        PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
         for(int r = 0; r < POP_H; r++)
             for(int c = 0; c < POP_W; c++) {
                 int i = r * POP_W + c;
@@ -304,6 +375,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
                 int v = (pop_panel[i >> 2] >> (6 - 2 * (i & 3))) & 3;
                 if(v) px(POP_X + c, POP_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
+    }
 
     char const *gt = popup_whole_frame ? strstr(title, " > ") : NULL;
     char const *gt2 = gt ? strstr(gt + 3, " > ") : NULL;
@@ -355,12 +427,14 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
 
 list:;
-    popup_scrolls = n > POP_ROWS;       /* V101FIX */
+    popup_scrolls = n > POP_ROWS || popup_bar_short;       /* V101FIX */
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
     int dx = checks ? 18 : 0;
     int num = set_v[SI_OPTNUM] ? 0 : -24;       /* no badges: the text moves left */
     dx += num;
+    bool big = large_rows(items, n, dx);         /* V110FILES: Large Text */
+    osfont_t LF = big ? OSF_LARGE : OSF_MENU, ly = big ? -3 : 0;
 
     for(int k = 0; k < POP_ROWS && top + k < n; k++) {
         int i = top + k, y = ITEM0 + PITCH * k;
@@ -370,7 +444,7 @@ list:;
             if(i + 1 != sel && i + 1 != rows) continue;
             for(int x = 31; x <= POP_BAR_END; x++) px(x, y + 21, OS_WHITE);
             if((it->flags & POP_PILL) ? i < n - 1
-               : (i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1)
+               : (i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1 && !(popup_fit && i == n - 1))
                 for(int x = 32; x <= rule_end; x += 2) px(x, y + 21, OS_BLACK);
             continue;
         }
@@ -400,7 +474,7 @@ list:;
             }
             lit_row(y);
         }
-        else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1) {
+        else if((i + 1 != sel || (items[sel].flags & POP_PILL)) && k < POP_ROWS - 1 && !(popup_fit && i == n - 1)) {
             for(int x = 32; x <= rule_end; x += 2)
                 px(x, y + 21, OS_BLACK);
         }
@@ -423,32 +497,33 @@ list:;
                 for(int i = 0; i < w; i++)
                     if((b[r * nb + i / 8] >> (7 - i % 8)) & 1) px(TEXT_X + dx + i, y + r, fg);
         }
-        else if(it->label[0] == '\x04' || it->label[0] == '\x05') {
-            /* V1APPS: a folder or a file in the CSV lists: its icon, the name 21 px on */
+        else if(it->label[0] == '\x04' || it->label[0] == '\x05' || it->label[0] == '\x06') {
+            /* V1APPS: a folder or a file in the CSV lists: its icon, the name 21 px on
+               (V101SHEET2: \x06, a spreadsheet in Tools > File's lists: 14 on, measured) */
             bool folder = it->label[0] == '\x04';
             int ix = TEXT_X + bx + (folder ? 0 : 1);
             for(int r = 0; r < 13; r++)
                 for(int b = 0; b < 12; b++)
                     if(((folder ? folder_bits : doc_bits)[r] >> (15 - b)) & 1) px(ix + b, y + 2 + r, fg);
-            os_text(OS_X + TEXT_X + bx + 20, OS_Y + y, OSF_MENU, fg, it->label + 1);
+            os_text(OS_X + TEXT_X + bx + (it->label[0] == '\x06' ? 16 : 20), OS_Y + y + ly, LF, fg, it->label + 1);
         }
         else if(it->label[0] == '\x03') {      /* a colour swatch and its name */
-            uint16_t fill = popup_colours[(it->label[1] - '0') % POPUP_COLOURS];
-            swatch(TEXT_X + dx, y, s && fill == OS_BLACK ? theme_ink_colour() : fill, fg);
-            os_text(OS_X + TEXT_X + dx + 34, OS_Y + y, OSF_MENU, fg, it->label + 2);
+            uint16_t fill = it->label[1] == '7' ? OS_WHITE : popup_colours[(it->label[1] - '0') % POPUP_COLOURS];   /* V101SHEET2: 7 White */
+            swatch(TEXT_X + dx, y, s && fill == OS_BLACK ? theme_ink_colour() : fill, s && fill == OS_WHITE ? OS_BLACK : fg);   /* V101SHEET2: White lit, its edge black (measured) */
+            os_text(OS_X + TEXT_X + dx + 34, OS_Y + y + ly, LF, fg, it->label + 2);
         }
-        else os_text(OS_X + TEXT_X + bx, OS_Y + y, OSF_MENU, fg, it->label);
+        else os_text(OS_X + TEXT_X + bx, OS_Y + y + ly, LF, fg, it->label);
         if(popup_art) popup_art(i, y, (it->flags & POP_PILL) ? lit : s);
         if(it->value && it->value[0] == '\x01')          /* icon: Fraction Result */
             bits1(304, y + 1, frac_icon_bits, 16, 17, fg);
         else if(it->value && (it->flags & POP_VALUE)) {
-            int vw = os_text_width(OSF_MENU, it->value);
-            os_text(OS_X + 336 - vw, OS_Y + y, OSF_MENU, fg, it->value);
+            int vw = os_text_width(LF, it->value);
+            os_text(OS_X + 336 - vw, OS_Y + y + ly, LF, fg, it->value);
             for(int x = 337 - vw; x < 335; x++) px(x, y + 18, fg);
         }
         else if(it->value) {
-            int vw = os_text_width(OSF_MENU, it->value);
-            os_text(OS_X + 322 - vw, OS_Y + y, OSF_MENU, fg, it->value);
+            int vw = os_text_width(LF, it->value);
+            os_text(OS_X + 322 - vw, OS_Y + y + ly, LF, fg, it->value);
         }
         if(popup_whole_frame && s && (it->flags & POP_TOGGLE_ON))
             bits1(296, y, toggle_sel_bits, 17, 28, OS_WHITE);
@@ -490,6 +565,7 @@ static void draw(char const *title, popitem_t const *items, int n, int sel, int 
                  void (*behind)(void))
 {
     draw_rows(title, items, n, sel, top, behind, ROWS_ALL);
+    ELOG(elog_popup, title);    /* V101CRASH: (after behind(): its os_clear forgets the last one) */
 }
 
 void popup_draw(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
@@ -543,7 +619,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         if(n == 0) {        /* V1APPS: "No Data": only leaving does anything */
             draw_rows(title, items, n, 0, 0, behind, ROWS_ALL);
             int k = key_wait();
-            if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; popup_exit_key = k; break; }
+            if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
             continue;
         }
         if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
@@ -555,7 +631,13 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
+        /* V110FIN (measured in Calculate and Financial): the page keys go to the page's end, then a page on; RIGHT
+           opens a row that has a list and does nothing on the others; LEFT leaves a list a row opened, not the first */
+        if(k == K_PGDOWN) { int end = top + POP_ROWS - 1; sel = sel < end ? end : sel + POP_ROWS; if(sel >= n) sel = n - 1; }
+        if(k == K_PGUP) { sel = sel > top ? top : sel - POP_ROWS; if(sel < 0) sel = 0; }
         popup_from = sel;
+        if(k == K_RIGHT && !(items[sel].flags & (POP_CHEVRON | POP_VALUE))) continue;
+        if(k == K_LEFT && !strstr(title, " > ") && (!os_extras || !strcmp(title, "Tools") || !strcmp(title, "Settings"))) continue;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
         if(items[sel].flags & POP_VALUE) {
             /* on a value the number keys type it (its badges are greyed) */
@@ -563,7 +645,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         }
         else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
-        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC) { sel = -1; popup_exit_key = k; break; }
+        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
     }
 done:
     *at = top;
@@ -589,6 +671,7 @@ int popup_menu(char const *title, char const *const *labels, int n, void (*behin
 
 static void stretched_panel(int y0, int h, int from)
 {
+    PANEL_BOX(ERR_X, y0, ERR_W, h);     /* V103THEME */
     for(int r = from; r < h; r++) {
         int sr = r < 14 ? r : r >= h - 14 ? ERR_H - (h - r) : 14;
         for(int c = 0; c < ERR_W; c++) {
@@ -612,7 +695,7 @@ static void stretched_panel(int y0, int h, int from)
 void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
 {
     /* (Graph&Table's, measured with its title row, has the whole frame) */
-    if(popup_ask_title_y != 45 || popup_ask_framed) popup_frame(ASK_Y, ASK_H);
+    if((popup_ask_title_y != 45 && !popup_ask_stretched) || popup_ask_framed) popup_frame(ASK_Y, ASK_H);
     else stretched_panel(ASK_Y, ASK_H, 0);
     /* V1APPS: a title of several lines ("[Mat_A.csv]\nAlready Exists\nOverwrite OK?"),
        18 apart, from 4 px lower (measured) */
@@ -626,6 +709,7 @@ void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
     }
     /* V1APPS: the dotted rule over the first choice once it is not lit (measured) */
     if(sel != 0) for(int x = 32; x <= 344; x += 2) px(x, ASK_ITEM0 - 4, OS_BLACK);
+    bool big = large_items(items, n, TEXT_X);       /* V110FILES: Large Text */
     for(int k = 0; k < n; k++) {
         int y = ASK_ITEM0 + PITCH * k;
         bool s = (k == sel);
@@ -635,7 +719,7 @@ void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
                 for(int x = edge ? 32 : 31; x <= (edge ? POP_BAR_END - 1 : POP_BAR_END); x++) px(x, r, OS_BLACK);
             }
         badge(BADGE_X, y - 2, k, s);
-        os_text(OS_X + TEXT_X, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
+        os_text(OS_X + TEXT_X, OS_Y + y - (big ? 3 : 0), big ? OSF_LARGE : OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
     }
 }
 
@@ -654,7 +738,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
         if(k == K_OK || k == K_EXE) break;
         if(k == K_1 && n >= 1) { sel = 0; break; }
         if(k == K_2 && n >= 2) { sel = 1; break; }
-        if(k == K_BACK || k == K_AC) { sel = -1; break; }
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }     /* V110DAILY: HOME too (os_home_forced) */
     }
     key_wait_release();
     return sel;
@@ -690,7 +774,7 @@ static int choose(char const *title, char const *const *items, int n, int checke
         return r;
     }
     int sel = 0, dx = plain ? CH_PLAIN_DX : CH_DX;
-    bool first = true;
+    bool first = true, big = large_items(items, n, TEXT_X + dx);  /* V110FILES: Large Text */
     key_wait_release();
     while(1) {
         popup_under(behind, &first);
@@ -704,7 +788,7 @@ static int choose(char const *title, char const *const *items, int n, int checke
             int y = CH_Y + CH_ITEM0 + PITCH * k;
             popup_row(y, k == sel, k < n - 1, k == checked);
             badge(BADGE_X + dx, y - 2, k, k == sel);
-            os_text(OS_X + TEXT_X + dx, OS_Y + y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
+            os_text(OS_X + TEXT_X + dx, OS_Y + y - (big ? 3 : 0), big ? OSF_LARGE : OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
         }
         dupdate();
         int k = key_wait();
@@ -714,7 +798,8 @@ static int choose(char const *title, char const *const *items, int n, int checke
         if(k == K_1 && n >= 1) { sel = 0; break; }
         if(k == K_2 && n >= 2) { sel = 1; break; }
         if(k == K_3 && n >= 3) { sel = 2; break; }
-        if(k == K_BACK || k == K_AC || k == K_LEFT) { sel = -1; break; }
+        if(k == K_4 && n >= 4) { sel = 3; break; }      /* V110DAILY: the fourth row too (HOME's Recent) */
+        if(k == K_BACK || k == K_AC || k == K_LEFT || k == K_HOME) { sel = -1; break; }
     }
     key_wait_release();
     return sel;
@@ -736,6 +821,8 @@ int popup_plain(char const *title, char const *const *items, int n, void (*behin
    (measured: Graph&Table x-Cal "Y:"). Returns true on EXE. */
 bool keypad_type(cursor_t *c, int k);
 int keypad_mod(void);
+bool popup_input_right;
+int popup_input_x;
 bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, first == -2 ? 0 : e->n };   /* -2: cursor before the old value */
@@ -753,6 +840,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
           if(tall || was_tall) once = true;
           was_tall = tall; }
         popup_under(behind, &once);
+        PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
         for(int r = 0; r < ERR_H; r++)
             for(int cc = 0; cc < ERR_W; cc++) {
                 int i = r * ERR_W + cc;
@@ -764,12 +852,29 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
         if(popup_whole_frame && m2_empty(e))   /* measured: just the cursor */
             for(int y = 120; y < 142; y++) { px(54, y, OS_BLACK); px(55, y, OS_BLACK); px(56, y, OS_BLACK); }
+        else if(popup_input_right && popup_input_x) {
+            /* V101SHEET2: Spreadsheet's Statistics "Cell Range:" (measured): from 162, under it to 326;
+               empty, just the cursor */
+            if(m2_empty(e))
+                for(int y = 120; y < 142; y++) for(int x = 0; x < 3; x++) px(popup_input_x + x, y, OS_BLACK);
+            else m2_draw(e, at_mid_x(popup_input_x), at_mid_y(120), &c);
+            for(int x = popup_input_x; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+        }
+        else if(popup_input_right) {
+            /* V101SHEET: Spreadsheet's cell names (measured: "1st Cell:" A1, "Cell Range:"
+               B1:B3): the underline from 312 - 30 per character to 326, the name on it */
+            int x0 = 312 - 30 * e->n;
+            if(x0 < 54) x0 = 54;
+            m2_draw(e, at_mid_x(x0), at_mid_y(120), &c);
+            for(int x = x0; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+        }
         else m2_draw(e, at_mid_x(54), at_mid_y(120), &c);
-        for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+        if(!popup_input_right || (popup_whole_frame && m2_empty(e)))
+            for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
-        if(k == K_BACK) { key_wait_release(); return false; }
+        if(k == K_BACK || k == K_HOME) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
     }
@@ -780,8 +885,10 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
    parameter ." lines at y 86 and 104; one line sits at 104 (Calculate). */
 void popup_message(char const *l1, char const *l2, void (*behind)(void))
 {
+    ELOG(elog_message, l1, l2);     /* V101CRASH: "File damaged", no memory: a record in CG100P.LOG */
     if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
@@ -799,10 +906,12 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
 }
 
 /* CG100+ (UX5): the same panel with three lines (the Formula Solver's reasons) */
+int popup_msg3_y = 78;          /* (V101GEOM3, cgemu: Geometry's is 8 lower) */
 void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void))
 {
     if(behind) behind();
     popup_dim();
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
@@ -811,9 +920,9 @@ void popup_message3(char const *l1, char const *l2, char const *l3, void (*behin
             static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
             if(v) px(ERR_X + c, ERR_Y + r, col[v]);
         }
-    os_text(OS_X + 72, OS_Y + 78, OSF_MENU, OS_BLACK, l1);
-    os_text(OS_X + 72, OS_Y + 96, OSF_MENU, OS_BLACK, l2);
-    os_text(OS_X + 72, OS_Y + 114, OSF_MENU, OS_BLACK, l3);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y, OSF_MENU, OS_BLACK, l1);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y + 18, OSF_MENU, OS_BLACK, l2);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y + 36, OSF_MENU, OS_BLACK, l3);
     dupdate();
     key_wait_release();
     key_wait();
@@ -827,6 +936,7 @@ void popup_frame(int y, int h)
     /* measured: the list popup's top corners over the question dialog's
        sides and bottom */
     stretched_panel(y, h, 16);
+    PANEL_BOX(POP_X, y, POP_W, h);      /* V103THEME */
     for(int r = 0; r < 16; r++)
         for(int c = 0; c < POP_W; c++) {
             int i = r * POP_W + c;
@@ -890,7 +1000,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
-        if(k == K_BACK) { key_wait_release(); return false; }
+        if(k == K_BACK || k == K_HOME) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
     }
@@ -902,6 +1012,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
 /* The error panel without its warning sign (popup_input's) */
 static void plain_err_panel(void)
 {
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int cc = 0; cc < ERR_W; cc++) {
             int i = r * ERR_W + cc;
@@ -914,6 +1025,7 @@ static void plain_err_panel(void)
 
 static void err_panel_sign(void)
 {
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
@@ -1014,8 +1126,51 @@ static char fn_digit(int k)
     return 0;
 }
 bopti_image_t const *popup_fn_icon;        /* the status icon as File Name closed (the OS keeps it there) */
+char const *popup_filename_title;
+/* the dialog's panel, its words and the name (V101SHEET2: also drawn again, dimmed, under the
+   question that follows it: popup_filename_again) */
+static char const *fn_label, *fn_title;
+static char fn_name[24];
+static void (*fn_behind)(void);
+char const *popup_filename_foot;    /* V110GEOM: os.h */
+bool popup_filename_empty;          /* V101GEOM3: EXE with nothing typed is taken (Geometry's label: none) */
+static int fn_x = FN_X;
+static void fn_panel(char const *title, char const *label, char const *name, int dy)
+{
+    if(popup_filename_foot) {
+        /* (cgemu, Geometry's Option > Text) a tall panel: the label at the top, the line under it
+           from the left, a dotted rule at 145 and the help under it */
+        popup_frame(35, 168);
+        os_text(OS_X + 48, OS_Y + 63, OSF_MENU, OS_BLACK, label);
+        for(int x = 32; x <= 344; x += 2) px(x, 145, OS_BLACK);
+        os_text(OS_X + 48, OS_Y + 151, OSF_MENU, OS_BLACK, popup_filename_foot);
+    }
+    else if(title) {
+        popup_frame(53, 132);
+        os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, title);
+        for(int x = 32; x <= 344; x += 2) px(x, 108, OS_BLACK);
+        os_text(OS_X + 48, OS_Y + 115, OSF_MENU, OS_BLACK, label);
+    }
+    else {
+        plain_err_panel();
+        os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
+    }
+    os_text(OS_X + fn_x, OS_Y + FN_Y + dy, OSF_MATH, OS_BLACK, name);
+    for(int x = fn_x; x <= 326; x++) { px(x, 144 + dy, OS_BLACK); px(x, 145 + dy, OS_BLACK); }
+}
+void popup_filename_again(void)
+{
+    if(fn_behind) fn_behind();
+    popup_dim();
+    if(fn_label) fn_panel(fn_title, fn_label, fn_name, popup_filename_foot ? -24 : fn_title ? 24 : 0);
+}
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void))
 {
+    /* V101SHEET2 (measured, Spreadsheet's File New / Save As): with a title, Select List No.'s
+       taller panel: the title over a dotted rule at 108, the label at 115, the name on row 144 */
+    char const *title = popup_filename_title;
+    int dy = popup_filename_foot ? -24 : title ? 24 : 0;
+    fn_x = popup_filename_foot ? popup_filename_empty ? 72 : 54 : FN_X;     /* (cgemu: a label's line starts further in than a text's) */
     enum { M_NONE, M_ALPHA, M_LOCK };
     int mode = M_LOCK, pos = 0;
     bool shift = false, ok = false;
@@ -1027,22 +1182,24 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         bopti_image_t const *mi = shift ? &img_mod_shift : mode == M_LOCK ? &img_mod_alock
             : mode == M_ALPHA ? &img_mod_alpha : NULL;
         if(mi) dsubimage(FR_X + 16, FR_Y, mi, 0, 0, 23, 23, DIMAGE_NONE);
-        plain_err_panel();
-        os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
-        os_text(OS_X + FN_X, OS_Y + FN_Y, OSF_MATH, OS_BLACK, name);
+        fn_panel(title, label, name, dy);
         char head_[16];
         int n = (int)strlen(name);
         memcpy(head_, name, pos);
         head_[pos] = 0;
-        int cx = FN_X + os_text_width(OSF_MATH, head_);
-        m2_blink_mark(OS_X - FR_X + cx, OS_Y - FR_Y + 120, OS_X - FR_X + cx + 2, OS_Y - FR_Y + 141);   /* it blinks (measured) */
-        for(int y = 120; y < 142; y++) for(int x = cx; x < cx + 3; x++) px(x, y, OS_BLACK);
+        int cx = fn_x + os_text_width(OSF_MATH, head_);
+        m2_blink_mark(OS_X - FR_X + cx, OS_Y - FR_Y + 120 + dy, OS_X - FR_X + cx + 2, OS_Y - FR_Y + 141 + dy);   /* it blinks (measured) */
+        for(int y = 120 + dy; y < 142 + dy; y++) for(int x = cx; x < cx + 3; x++) px(x, y, OS_BLACK);
         m2_blink_drawn();
-        for(int x = FN_X; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
         int k = key_wait();
-        if(k == K_BACK) break;
-        if((k == K_EXE || k == K_OK) && n) { popup_fn_icon = mi; ok = true; break; }
+        if(k == K_BACK || k == K_HOME) break;
+        if((k == K_EXE || k == K_OK) && (n || popup_filename_empty)) {
+            popup_fn_icon = mi; ok = true;
+            fn_label = label; fn_title = title; fn_behind = behind;
+            snprintf(fn_name, sizeof fn_name, "%s", name);
+            break;
+        }
         if(k == K_SHIFT) { shift = !shift; continue; }
         if(k == K_ALPHA) {
             if(shift) { mode = M_LOCK; shift = false; }

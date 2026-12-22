@@ -26,6 +26,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
+#include "homesearch.h"     /* V110SEARCH: home_open_app */
 #include "err_assets.h"
 #include "eval.h"
 #include "bigint.h"
@@ -630,6 +631,43 @@ static void wv_log(expr_t const *e, char const *what)     /* SIM_TEXTLOG: each r
 #define wv_log(e, what) ((void)0)
 #endif
 
+/* V110DAILY: the Working's rows with an "=" for SHIFT 0's Clipboard list, each named by its text; the
+   value copied is what comes after its last "=" */
+static expr_t *const *wv_work;
+static char (*wv_names)[30];
+static int wv_eq(expr_t const *e)               /* where the value starts (0: no "=") */
+{
+    int from = 0;
+    for(int i = 0; e && i < e->n; i++) if(e->it[i].kind == IT_CHAR && e->it[i].code == '=') from = i + 1;
+    while(e && from < e->n && e->it[from].kind == IT_CHAR && e->it[from].code == ' ') from++;
+    if(!e || from >= e->n) return 0;
+    /* a value: no ":" "," "<" ">" after it, no word ("12 > 0: minimum" is not one) */
+    int run = 0;
+    for(int i = from; i < e->n; i++) {
+        int c = e->it[i].kind == IT_CHAR ? e->it[i].code : -1;
+        if(c == ':' || c == ',' || c == '<' || c == '>' || c == '\x10' || c == '\x12') return 0;
+        run = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ? run + 1 : 0;
+        if(run >= 3) return 0;
+    }
+    return from;
+}
+static bool wv_clip_row(int i, popitem_t *it, expr_t *out)
+{
+    expr_t const *e = wv_work[i];
+    int from = wv_eq(e);
+    if(!from) return false;
+    char t[120];
+    m2_to_linear(e, t, sizeof t);
+    size_t m = sizeof wv_names[i] - 1;
+    if(strlen(t) > m) { memcpy(wv_names[i], t, m - 3); strcpy(wv_names[i] + m - 3, "..."); }
+    else strcpy(wv_names[i], t);
+    it->label = wv_names[i];
+    it->value = NULL;
+    it->flags = 0;
+    if(out) { expr_t *v = m2_copy_range(e, from, e->n); if(v) { cursor_t c = { out, 0 }; m2_insert_expr(&c, v); m2_free(v); } }
+    return true;
+}
+
 void working_view(expr_t const *q, expr_t *const *work, int nwork)
 {
     char title[64];
@@ -659,6 +697,7 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork)
     int hsum = 0;
     while(last > 0 && hsum + wv_h(&L[last - 1]) <= view) hsum += wv_h(&L[--last]);
     int top = 0, hx = 0, maxx = W > WV_WIDTH ? W - WV_WIDTH : 0;
+    wv_names = os_extras && nwork > 0 ? malloc(nwork * sizeof *wv_names) : NULL;      /* V110DAILY */
     key_wait_release();
     while(1) {
         if(top > last) top = last;
@@ -686,6 +725,7 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork)
             drect(x + 1, FR_Y + t0 + 1, x + 1, FR_Y + t0 + len - 2, OS_BLACK);
         }
         dupdate();
+        if(os_extras && wv_names) { wv_work = work; clip_offer_rows(nwork, nwork - 1, wv_clip_row); }
         int k = key_wait();             /* BAT1: was a 500 ms timer that only waited again */
         if(k == K_UP) top--;
         else if(k == K_DOWN) top++;
@@ -703,6 +743,9 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork)
     for(int i = 0; i <= nwork; i++) if(sm[i]) m2_free(sm[i]);
     free(sm);
     free(L);
+    clip_offer_drop();          /* V110DAILY: (its rows are going) */
+    free(wv_names);
+    wv_names = NULL;
 }
 static void show_working(entry_t const *h) { working_view(h->expr, h->work, h->nwork); }
 
@@ -988,6 +1031,7 @@ static void error_popup(char const *msg)
 {
     draw_screen();
     popup_dim();
+    PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
             int i = r * ERR_W + c;
@@ -1052,8 +1096,10 @@ static void rule_above(int i, int y, bool s)
 static int calc_popup_at(char const *title, popitem_t const *items, int n, int sel)
 {
     popup_art = rule_above;
+    popup_art_rule = true;          /* V110FILES: (only a rule: Large Text has the whole row) */
     int r = popup_list(title, items, n, sel, draw_behind);
     popup_art = NULL;
+    popup_art_rule = false;
     return r;
 }
 static int calc_popup(char const *title, popitem_t const *items, int n) { return calc_popup_at(title, items, n, 0); }
@@ -1072,6 +1118,7 @@ static int calc_popup(char const *title, popitem_t const *items, int n) { return
    - SHIFT . puts a copy of the clipboard in at the cursor (nothing when it is empty);
    - OK on a result in Calculate's history puts it in the line and in the clipboard.
    One clipboard for every app's input lines. */
+static void undo_note(cursor_t const *c, int run);     /* V110DAILY (below) */
 static expr_t *clipboard;
 static bool clip_on, clip_sent, clip_seen;
 static expr_t *clip_e;
@@ -1143,6 +1190,97 @@ void keypad_mod_icon(int x, int y)
     }
 }
 
+/* V110DAILY: any answer into the clipboard. A result screen offers the answer it has lit each time it draws
+   it (clip_offer, clip_offer_num); SHIFT 0 there (CLIP, which has nothing to mark on a result) opens the
+   Clipboard popup with Copy, as SHIFT 0 then OK does on a typed line, and SHIFT . puts it into any input line
+   of any app. The offer lasts until the next key (os_key_filter: clip_offer_key). */
+static expr_t *offer;
+void clip_offer(expr_t const *e)
+{
+    if(!os_extras) return;
+    if(offer) m2_free(offer);
+    offer = e && e->n ? m2_copy(e, NULL, 0) : NULL;
+}
+void clip_offer_num(double d)
+{
+    expr_t *e = os_extras ? m2_new(NULL, 0, false) : NULL;
+    if(!e) return;
+    ev_show(ev_real(d), 2, e);
+    clip_offer(e);
+    m2_free(e);
+}
+/* or a screen of several values (Statistics' results): row(i, item, out) gives row i's name and value
+   as shown (false: not a value), and its value into out when out is not NULL */
+static bool (*offer_row)(int i, popitem_t *it, expr_t *out);
+static int offer_n, offer_sel;
+void clip_offer_rows(int n, int sel, bool (*row)(int, popitem_t *, expr_t *))
+{
+    if(!os_extras) return;
+    clip_offer_drop();
+    offer_row = row; offer_n = n; offer_sel = sel;
+}
+bool clip_offered(void) { return offer != NULL || offer_row != NULL; }
+void clip_offer_drop(void) { if(offer) m2_free(offer); offer = NULL; offer_row = NULL; }
+/* SHIFT 0 on a screen of values: Clipboard lists them (name, value), the one picked is copied */
+static void offer_rows_copy(void)
+{
+    bool (*row)(int, popitem_t *, expr_t *) = offer_row;
+    int n = offer_n, sel = offer_sel;
+    offer_row = NULL;
+    popitem_t *it = malloc((n > 0 ? n : 1) * sizeof *it);
+    int *at = malloc((n > 0 ? n : 1) * sizeof *at), m = 0, first = 0;
+    if(it && at)
+        for(int i = 0; i < n; i++)
+            if(row(i, &it[m], NULL)) { if(i <= sel) first = m; at[m++] = i; }
+    if(m) {
+        size_t bytes = (size_t)DWIDTH * DHEIGHT * sizeof *clip_shot;
+        clip_shot = malloc(bytes);
+        if(clip_shot) { memcpy(clip_shot, gint_vram, bytes); os_mod_unpatch(clip_shot); }
+        int p = popup_list("Clipboard", it, m, first, clip_shot_behind);
+        if(p >= 0) {
+            expr_t *e = m2_new(NULL, 0, false);
+            if(e) {
+                popitem_t dummy;
+                row(at[p], &dummy, e);
+                if(clipboard) m2_free(clipboard);
+                clipboard = e;
+            }
+        }
+        if(clip_shot) { memcpy(gint_vram, clip_shot, bytes); free(clip_shot); clip_shot = NULL; }
+        dupdate();
+    }
+    free(it);
+    free(at);
+    clip_offer_drop();
+    offer_row = row; offer_n = n; offer_sel = sel;
+}
+
+/* SHIFT 0 on the offer: the Clipboard popup over the screen as it is; Copy puts the value in
+   the clipboard (SHIFT . pastes it into any input). The screen is put back as it was. */
+static bool clip_took;             /* Copy was picked in the popup below */
+
+void clip_offer_copy(void)
+{
+    clip_took = false;
+    if(offer_row) { offer_rows_copy(); return; }
+    expr_t *mine = offer;
+    if(!mine) return;
+    offer = NULL;               /* (the popup's keys would drop it) */
+    size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *clip_shot;
+    clip_shot = malloc(n);
+    if(clip_shot) { memcpy(clip_shot, gint_vram, n); os_mod_unpatch(clip_shot); }
+    static char const *const items[1] = { "Copy" };
+    if(popup_plain("Clipboard", items, 1, clip_shot_behind) == 0) {
+        if(clipboard) m2_free(clipboard);
+        clipboard = m2_copy(mine, NULL, 0);
+        clip_took = true;
+    }
+    if(clip_shot) { memcpy(gint_vram, clip_shot, n); free(clip_shot); clip_shot = NULL; }
+    dupdate();
+    clip_offer_drop();
+    offer = mine;               /* the screen is as it was: still on offer */
+}
+
 /* A key while CLIP is on (k without K_CLIPKEY) */
 static void clip_key(cursor_t *c, int k, void (*behind)(void))
 {
@@ -1162,6 +1300,7 @@ static void clip_key(cursor_t *c, int k, void (*behind)(void))
     clip_on = false;                    /* (the run stays lit behind the popup: measured) */
     if(k != K_OK && k != K_EXE) m2_sel_e = NULL;
     if(k == K_DEL) {
+        undo_note(c, 3);                /* V110DAILY */
         m2_delete_range(c->e, a, b);
         c->pos = a;
         return;
@@ -1190,9 +1329,79 @@ static void clip_key(cursor_t *c, int k, void (*behind)(void))
         clipboard = p;
     }
     if(r == 1) {
+        undo_note(c, 3);                /* V110DAILY */
         m2_delete_range(c->e, a, b);
         c->pos = a;
     }
+}
+
+//--- V110DAILY: Undo and Redo in every input line (SHIFT BACK, SHIFT OK: os.h K_UNDO, K_REDO) ---------
+/* The steps belong to one line (the outermost expression of the cursor's): another line starts afresh, and
+   so does a line freed (math2d.c m2_watch). A run of typing is one step, a run of DEL another; a paste, a cut
+   and AC are a step each; a cursor move ends a run. UNDO_N steps back, and as many forward again. */
+#define UNDO_N 8
+static expr_t *u_line;
+static expr_t *u_was[2][UNDO_N];        /* [0] undo, [1] redo: copies of the whole line */
+static int16_t u_pos[2][UNDO_N];        /* the cursor in it (-1: inside a template: the end) */
+static uint8_t u_n[2], u_run;           /* u_run: 1 typing, 2 DEL (0: none going on) */
+static bool u_busy;
+
+static expr_t *u_root(expr_t *e) { while(e->parent) e = e->parent; return e; }
+static void u_drop(int s) { while(u_n[s]) m2_free(u_was[s][--u_n[s]]); }
+static void u_push(int s, expr_t const *line, int pos)
+{
+    expr_t *c = m2_copy(line, NULL, 0);
+    if(!c) return;
+    if(u_n[s] == UNDO_N) {
+        m2_free(u_was[s][0]);
+        memmove(u_was[s], u_was[s] + 1, sizeof *u_was[s] * (UNDO_N - 1));
+        memmove(u_pos[s], u_pos[s] + 1, sizeof *u_pos[s] * (UNDO_N - 1));
+        u_n[s]--;
+    }
+    u_was[s][u_n[s]] = c;
+    u_pos[s][u_n[s]++] = (int16_t)pos;
+}
+static void undo_cleared(expr_t *e);
+static void u_line_is(expr_t *line)
+{
+    if(line == u_line && m2_watch == line) return;
+    u_drop(0); u_drop(1);
+    u_line = m2_watch = line;
+    m2_watch_clear = undo_cleared;
+    u_run = 0;
+}
+/* before an edit: run 1 typing, 2 DEL, 3 a step of its own */
+static void undo_note(cursor_t const *c, int run)
+{
+    if(!os_extras || u_busy) return;
+    expr_t *line = u_root(c->e);
+    u_line_is(line);
+    if(run == u_run && run != 3) return;
+    u_run = run == 3 ? 0 : run;
+    u_drop(1);
+    u_push(0, line, c->e == line ? c->pos : -1);
+}
+static void undo_cleared(expr_t *e) { cursor_t c = { e, e->n }; undo_note(&c, 3); }     /* AC (math2d.c) */
+/* SHIFT BACK / SHIFT OK on the line c is in; true when it changed */
+static bool undo_key(cursor_t *c, int k)
+{
+    expr_t *line = u_root(c->e);
+    u_line_is(line);
+    int s = k == K_REDO;
+    u_run = 0;
+    if(!u_n[s]) return false;
+    u_push(!s, line, c->e == line ? c->pos : -1);
+    expr_t *was = u_was[s][--u_n[s]];
+    int pos = u_pos[s][u_n[s]];
+    u_busy = true;
+    m2_clear(line);
+    cursor_t t = { line, 0 };
+    m2_insert_expr(&t, was);
+    u_busy = false;
+    m2_free(was);
+    c->e = line;
+    c->pos = pos >= 0 && pos <= line->n ? pos : line->n;
+    return true;
 }
 
 /* "Delete Line?" / "Delete All?": popup_ask's dialog (title at y 49), which
@@ -1219,7 +1428,7 @@ static bool calc_ask(char const *title)
         if(k == K_UP || k == K_DOWN) sel ^= 1;
         if(k == K_1 || k == K_2) { sel = k != K_1; break; }
         if(k == K_OK || k == K_EXE) break;
-        if(k == K_BACK || k == K_AC) { sel = 1; break; }
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = 1; break; }     /* V110DAILY: HOME too */
     }
     key_wait_release();
     return sel == 0;
@@ -2382,6 +2591,21 @@ static int wait_key(void)
 
 /* G3 (CG100+): HOME's CATALOG key. The same catalog_search as SHIFT CATALOG below, into this line,
    so a command lands with its cursor inside the brackets as it does here */
+/* V110SEARCH: a command picked in HOME's search is typed in the line and Calculate opens over the search
+   (home_open_app): BACK before any EXE empties the line and is the results again; HOME is HOME */
+static bool search_was_fresh, search_fresh;
+static int search_open_calc(void)
+{
+    sel = -1;
+    tab = 0;                    /* the line, where the pick is */
+    hist_postfix_ans(search_was_fresh);
+    search_fresh = true;
+    int r = home_open_app(0);
+    search_fresh = false;
+    search_was_fresh = ans_fresh && m2_empty(line);
+    return r;
+}
+
 bool calc_search(void (*behind)(void))
 {
     if(!line) {
@@ -2390,16 +2614,14 @@ bool calc_search(void (*behind)(void))
         cur.pos = 0;
         hist_load();
     }
-    expr_t *e0 = cur.e;
-    int p0 = cur.pos, n0 = cur.e->n;
-    bool was_fresh = ans_fresh && m2_empty(line);
+    search_was_fresh = ans_fresh && m2_empty(line);
     catalog_behind = behind;
-    catalog_search(&cur);
-    if(catalog_go_home || (cur.e == e0 && cur.pos == p0 && cur.e->n == n0)) return false;
-    sel = -1;
-    tab = 0;                    /* the line, where the pick is */
-    hist_postfix_ans(was_fresh);
-    return true;
+    catalog_home = true;                /* V110SEARCH: HOME's search lists everything (homesearch.h) */
+    catalog_home_calc = search_open_calc;
+    bool lit = catalog_search(&cur);
+    catalog_home_calc = NULL;
+    catalog_home = false;
+    return lit;
 }
 
 os_next_t calc_run(void)
@@ -2570,12 +2792,28 @@ os_next_t calc_run(void)
             if(sel >= 0) {
                 /* a highlighted line (measured): a result takes no typing; a calculation line is
                    emptied and typed in afresh */
+                if(a->kind == A_CLIP && os_extras && sel < 2 * nhist) {
+                    /* V110FIXES: SHIFT 0 on a lit line, calculation or result: the Clipboard popup with Copy (the
+                       OS does nothing there: cgemu). Copied: the light goes out, so SHIFT . pastes in the input line */
+                    draw_screen();
+                    clip_offer(sel & 1 ? hist[sel / 2].res : hist[sel / 2].expr);
+                    clip_offer_copy();
+                    clip_offer_drop();
+                    if(clip_took) sel = -1;
+                    continue;
+                }
                 if((sel & 1) || a->kind == A_INS || a->kind == A_CLIP) continue;
                 start_edit(sel, 2);
             }
+            if(a->kind != A_CLIP && a->kind != A_INS) undo_note(&cur, a->kind == A_PASTE ? 3 : 1);     /* V110DAILY */
             do_action(a);
             continue;
         }
+        if(k == K_UNDO || k == K_REDO) {        /* V110DAILY: SHIFT BACK, SHIFT OK in the line being typed */
+            if(sel < 0) undo_key(&cur, k);
+            continue;
+        }
+        if(k != K_DEL) u_run = 0;
         if((m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) && k == K_EXE && sel < 0 && edit < 0 && (!m2_empty(line) || (nhist > 0 && hist[nhist - 1].expr))) {
             /* SHIFT EXE (the "\xe2\x89\x88" above EXE): the answer as a decimal. NB1 (measured, OS 02.20): on an
                empty line after an answer it repeats the last calculation, as EXE does, and shows it as a decimal */
@@ -2711,7 +2949,14 @@ os_next_t calc_run(void)
             /* a calculation line: LEFT / RIGHT put the cursor in it (at its end / start), AC empties it */
             if(k == K_LEFT || k == K_RIGHT) start_edit(sel, k == K_LEFT ? 1 : 0);
             else if(k == K_AC) start_edit(sel, 2);
-            else if(k == K_OK) sel = -1;
+            else if(k == K_OK) {
+                /* the OS only puts the highlight out (cgemu, OS 02.20). V110FIXES (Sayer, 21 Dec: "you cant click
+                   onto your input to copy it"): with the extras it goes into the input line and the clipboard,
+                   as OK on a result does */
+                int i = sel / 2;
+                sel = -1;
+                if(os_extras && i < nhist) { m2_insert_expr(&cur, hist[i].expr); clip_put(hist[i].expr); }
+            }
             else if(k == K_EXE) {
                 if(sel == 2 * nhist) { sel = -1; execute(); }
                 else {
@@ -2722,7 +2967,7 @@ os_next_t calc_run(void)
             }
             continue;
         }
-        if(k == K_DEL)   m2_delete(&cur);
+        if(k == K_DEL) { undo_note(&cur, 2); m2_delete(&cur); }
         /* NB1 (measured, OS 02.20): at the outer ends of the line the cursor wraps round: LEFT at the
            start goes to the end, RIGHT at the end to the start (12 RIGHT 3 is 312) */
         bool outer = !cur.e->parent && cur.e->n > 0;
@@ -2739,6 +2984,13 @@ os_next_t calc_run(void)
             /* an empty line: AC asks to clear the history (measured: the Tools > Delete All dialog) */
             if(!m2_empty(line)) reset_line();
             else if(nhist > 0 && calc_ask("Delete All?")) { clear_history(); reset_line(); }
+        }
+        if(k == K_EXE || k == K_OK) search_fresh = false;
+        if(k == K_BACK && os_from_search && sel < 0 && (search_fresh || m2_empty(line))) {     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
+            if(search_fresh) reset_line();
+            mod = MOD_NONE;
+            hist_save();
+            return GO_HOME;
         }
         if(k == K_BACK && !m2_empty(line)) reset_line();        /* HIST1 (measured): BACK empties the input line too */
         if((k == K_EXE || k == K_OK) && !m2_empty(line))
@@ -2759,9 +3011,11 @@ os_next_t calc_run(void)
 /* Typing in another app's input line with Calculate's keys (SHIFT/ALPHA,
    templates, cursor keys, DEL). Returns true if the key was used. The
    status-bar indicator state is shared (keypad_mod). */
+bool keypad_flat;
 bool keypad_type(cursor_t *c, int k)
 {
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
+    if(k == K_UNDO || k == K_REDO) { undo_key(c, k); return true; }       /* V110DAILY */
     if(k == K_SHIFT) {
         mod = (mod == MOD_SHIFT) ? MOD_NONE : (mod == MOD_ALOCK ? MOD_ALOCK_SHIFT : MOD_SHIFT);
         return true;
@@ -2780,6 +3034,12 @@ bool keypad_type(cursor_t *c, int k)
         settings_angle_toggle();
         return true;
     }
+    if(keypad_flat && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_SQUARE || k == K_POW)) {
+        /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured) */
+        mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
+        m2_insert_char(c, k == K_SQUARE ? 0xE5C2 : '^');
+        return true;
+    }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);
     else if(m == MOD_ALPHA || m == MOD_ALOCK) a = lookup(alpha, sizeof alpha / sizeof *alpha, k);
     else a = lookup(plain, sizeof plain / sizeof *plain, k);
@@ -2787,9 +3047,11 @@ bool keypad_type(cursor_t *c, int k)
     cursor_t save = cur;
     cur = *c;
     bool used = false;
+    if(a && a->kind != A_CLIP && a->kind != A_INS) undo_note(&cur, a->kind == A_PASTE ? 3 : 1);     /* V110DAILY */
+    else if(k != K_DEL) u_run = 0;
     if(a) { no_auto_ans = true; do_action(a); no_auto_ans = false; used = true; }
     else if(m == MOD_NONE || m == MOD_ALOCK) {
-        if(k == K_DEL)   { m2_delete(&cur); used = true; }
+        if(k == K_DEL)   { undo_note(&cur, 2); m2_delete(&cur); used = true; }
         if(k == K_LEFT)  { m2_left(&cur); used = true; }
         if(k == K_RIGHT) { m2_right(&cur); used = true; }
         if(k == K_UP)    used = m2_up(&cur);

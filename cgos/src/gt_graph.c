@@ -20,6 +20,10 @@ double gt_guide_x, gt_guide_y;
 bool gt_no_tabs;
 bool gt_bare_axes;            /* Recursion: no x, y letters, no x numbers that do not fit */
 bool gt_graph_full;           /* after a tool: the tab bar stays away */
+void (*gt_extra_draw)(void);  /* V110CONIC: drawn over the curves (Conic Graphs' curve and kept lines) */
+void (*gt_tabs_draw)(void);   /* V110CONIC: the tab bar in place of Graph&Table's */
+void (*gt_under_draw)(void);    /* V110DYNA: under the grid */
+void (*gt_status_draw)(void);  /* V110CONIC: the status bar in place of Graph&Table's */
 #define NMARK 16
 double gt_mark_x[NMARK], gt_mark_y[NMARK];
 bool gt_mark_left[NMARK];     /* which side of the point its label is */
@@ -88,7 +92,7 @@ static void dot3(int x, int y, uint16_t c)
 {
     /* thick lines stay inside the plot, columns 3..381 and rows 27..213
        (measured: at the bottom a dot centred below it is not drawn at all) */
-    if(y > PY1) return;
+    if(y > PY1 + gt_dyna) return;           /* (measured: in Dyna Graph one a row below still shows its top) */
     int r = brush;
     /* OPT1: the square clipped once, not each of its pixels tested (one colour: the same pixels) */
     int x0 = x - r < PX0 ? PX0 : x - r, x1 = x + r > PX1 ? PX1 : x + r;
@@ -263,6 +267,16 @@ static bool has_top_eq(char const *a)
     return false;
 }
 /* e's value with variable var (ev_vars: x 26, theta 27, T 19, Y 24) set to v */
+/* V110TRACE: values past 1e9 count (locating an asymptote: its x from where the values really end) */
+static bool gt_eval_nocap;
+/* V110SLIDER: the formula's text made once for many values outside a curve (Modify's words); returns what it was */
+bool gt_memo(bool on)
+{
+    bool was = memo_on;
+    memo_on = on;
+    memo_e = NULL;
+    return was;
+}
 double gt_eval(expr_t const *e, int var, double v, bool *ok)
 {
     char ascii[256];
@@ -300,7 +314,7 @@ double gt_eval(expr_t const *e, int var, double v, bool *ok)
     }
     double r;
     depth++;
-    *ok = ev_value(a, &r) && !isnan(r) && fabs(r) < 1e9;
+    *ok = ev_value(a, &r) && !isnan(r) && (gt_eval_nocap || fabs(r) < 1e9);
     if(ev_value_err == EV_SYNTAX) gt_syntax_hit = true;
     depth--;
     if(f.var >= 0) ev_vars[f.var] = keep;
@@ -340,79 +354,298 @@ double gt_eq_f(char const *l, char const *r, double x, double y, bool *ok)
     return a - b;
 }
 
-/* The curve where the two sides are equal. With no Y in it (cos(x)=sin(x)) the
-   equation holds on upright lines at its solutions: a sign change between
-   columns, refined by bisection. Otherwise the plane is sampled every EQ_CELL
-   pixels and the curve is joined through each cell's edges where the sign
-   changes (marching squares, the crossing placed by the two values). */
-#define eq_f gt_eq_f
-#define EQ_CELL 6
-static void eq_curve(int i)
+/* V110IMPLICIT (CG100+): an Equation row, any relation in x and Y (x^2+y^2=9, xy=4, y^2=x^3-x, sin x=cos y,
+   x^2/4+y^2/9<=1). The row is read as one text, lhs - rhs, whose values ev_box gives over a whole box of the
+   plane at once (interval arithmetic, as HP's Advanced Graphing): a box where lhs - rhs can't be 0 holds no
+   curve and is left at once, and the window is split in quarters only where it may be, down to boxes of 3
+   dots, where the curve is joined through the box's edges at the sign changes (marching squares; a saddle's
+   middle value says which corners join). A box that may only touch 0 (a double root, (x-y)^2=0, the lone
+   point of x^2+y^2=0) or that reaches the edge of where the row has values is looked at dot by dot. A text
+   the boxes can't read (a long one, nCr, a list) is worked out point by point (ev_value) in boxes of 6. */
+static char eq_txt[200];
+static int eq_rel;                  /* gt_rel_text's index: 0 =, 1 >, 2 <, 3 >=, 4 <= */
+static double frac_row_y(double row) { return gt_clean(gt_ymin + (GY1 - row) * (gt_ymax - gt_ymin) / (GY1 - GY0), gt_ymax - gt_ymin); }
+/* row i as eq_txt and eq_rel; false: not an Equation row with one relation */
+static bool eq_prep(int i)
 {
-    char *l = malloc(512), *r = l ? l + 256 : NULL;
-    uint16_t col = gt_fcol(i);
-    if(!l) return;
-    if(!eq_sides(gt_fn[i].e, l, r, 256)) { free(l); return; }
-    if(!strchr(l, 'Y') && !strchr(r, 'Y')) {
-        bool okp = false;
-        double fp = 0;
-        for(int c = PX0; c <= PX1 + 2; c += 3) {
-            bool ok;
-            double f = eq_f(l, r, gt_col_x(c), 0, &ok);
-            if(ok && okp && (fp == 0 || (fp < 0) != (f < 0)) && fabs(fp) + fabs(f) < 1e6) {
-                double lo = gt_col_x(c - 3), hi = gt_col_x(c), flo = fp;
-                for(int it = 0; it < 40 && fp != 0; it++) {
-                    double m = (lo + hi) / 2;
-                    bool om;
-                    double fm = eq_f(l, r, m, 0, &om);
-                    if(!om) break;
-                    if((fm < 0) == (flo < 0) && fm != 0) { lo = m; flo = fm; } else hi = m;
-                }
-                int cx = gt_sx(fp == 0 ? gt_col_x(c - 3) : (lo + hi) / 2);
-                gt_curve_line(cx, PY0, cx, PY1, col);
-            }
-            fp = f; okp = ok;
+    char a[200];
+    if(gt_fn[i].type != GT_EQ || m2_empty(gt_fn[i].e)) return false;
+    m2_to_ascii(gt_fn[i].e, a, sizeof a);
+    int depth = 0;
+    for(char *p = a; *p; p++) {
+        if(*p == '(' || *p == '{' || *p == '[') depth++;
+        else if(*p == ')' || *p == '}' || *p == ']') depth--;
+        else if(!depth && (*p == '=' || *p == '<' || *p == '>')) {
+            int k = *p == '=' ? 0 : *p == '>' ? 1 : 2, w = 1;
+            if(p[1] == '=') k += 2, w = 2;
+            else if(p[1] == '>') return false;          /* not equal */
+            *p = 0;
+            if(!a[0] || !p[w] || strpbrk(p + w, "=<>")) return false;
+            snprintf(eq_txt, sizeof eq_txt, "(%s)-(%s)", a, p + w);
+            eq_rel = k;
+            return true;
         }
-        free(l);
+    }
+    return false;
+}
+static void eq_set(double x, double y)
+{
+    eval_wrote |= (1u << 26) | (1u << 24);
+    ev_vars[26].d = x; ev_vars[26].exact = false; ev_vars[26].n = 0; ev_vars[26].im = 0;
+    ev_vars[24].d = y; ev_vars[24].exact = false; ev_vars[24].n = 0; ev_vars[24].im = 0;
+}
+/* lhs - rhs at a point of the plane (eq_ptx: of the text t) */
+static bool eq_ptx(char const *t, double x, double y, double *f)
+{
+    double hi;
+    int r = ev_box(t, x, x, y, y, f, &hi);
+    if(r < 0) {
+        eq_set(x, y);
+        r = ev_value(t, f);
+        if(!r && ev_value_err == EV_SYNTAX) gt_syntax_hit = true;
+    }
+    return r > 0 && fabs(*f) < 1e12;
+}
+static bool eq_pt(double x, double y, double *f) { return eq_ptx(eq_txt, x, y, f); }
+/* ... at a point given in dots (columns and rows, fractions too), and over a box of dots */
+static bool eq_dot(double u, double v, double *f) { return eq_pt(frac_col_x(u), frac_row_y(v), f); }
+static int eq_box(double u0, double u1, double v0, double v1, double *lo, double *hi)
+{
+    return ev_box(eq_txt, frac_col_x(u0), frac_col_x(u1), frac_row_y(v1), frac_row_y(v0), lo, hi);
+}
+static void (*eq_out)(double u0, double v0, double u1, double v1);     /* a piece of the curve, in dots */
+/* the boxes' corners worked out once (a box shares each with three others), while a curve is walked */
+static struct eq_c { int key; bool ok; double f; } *eq_cache;
+static bool eq_corner(int u, int v, double *f)
+{
+    int key = (u - PX0 + 3) / 3 * 128 + (v - PY0 + 3) / 3;
+    struct eq_c *c = eq_cache ? &eq_cache[key & 1023] : NULL;
+    if(c && c->key == key) { *f = c->f; return c->ok; }
+    bool ok = eq_dot(u, v, f);
+    if(c) *c = (struct eq_c){ key, ok, *f };
+    return ok;
+}
+static uint8_t *eq_bits;            /* an inequality's dots (eq_fill) */
+/* a sign change between dots (u0,v0) and (u1,v1) where a pole may be (1/x, tan x): the half with the change is
+   kept while the boxes (every fourth halving) say a pole is in it; false: the values grow (near 0 they shrink),
+   or still one in the last 3/4096 of a dot: a pole, not 0 */
+static bool eq_edge(double u0, double v0, double u1, double v1, double f0, double f1, double *U, double *V)
+{
+    double m0 = fmax(fabs(f0), fabs(f1));
+    for(int n = 0; ; n++) {
+        double lo, hi, um = (u0 + u1) / 2, vm = (v0 + v1) / 2, fm;
+        int r = n & 3 ? EV_BOX_JUMP : eq_box(fmin(u0, u1), fmax(u0, u1), fmin(v0, v1), fmax(v0, v1), &lo, &hi);
+        if(r > 0 && !(r & EV_BOX_JUMP)) break;
+        if(!r || n == 12 || fmin(fabs(f0), fabs(f1)) > m0 || !eq_dot(um, vm, &fm)) return false;
+        if((fm < 0) == (f0 < 0)) u0 = um, v0 = vm, f0 = fm;
+        else u1 = um, v1 = vm, f1 = fm;
+    }
+    double t = f0 / (f0 - f1);
+    *U = u0 + t * (u1 - u0); *V = v0 + t * (v1 - v0);
+    return true;
+}
+static void eq_leaf(int u, int v, int s, int r, double lo, double hi)
+{
+    static int8_t const cu[4] = { 0, 1, 1, 0 }, cv[4] = { 0, 0, 1, 1 };
+    double f[4], pu[4], pv[4], m;
+    bool ok[4];
+    int n = 0;
+    for(int k = 0; k < 4; k++) ok[k] = eq_corner(u + cu[k] * s, v + cv[k] * s, &f[k]);
+    for(int k = 0; k < 4; k++) {
+        int j = (k + 1) & 3;
+        if(!ok[k] || !ok[j] || (f[k] < 0) == (f[j] < 0)) continue;
+        double t = f[k] / (f[k] - f[j]), U = u + s * (cu[k] + t * (cu[j] - cu[k])), V = v + s * (cv[k] + t * (cv[j] - cv[k]));
+        /* a jump (a pole) changes sign too: in a box, halved down to it; point by point, the value between is not small */
+        if(r > 0 && (r & EV_BOX_JUMP) && !eq_edge(u + s * cu[k], v + s * cv[k], u + s * cu[j], v + s * cv[j], f[k], f[j], &U, &V)) continue;
+        if(r < 0 && (!eq_dot(U, V, &m) || fabs(m) > 0.75 * fmax(fabs(f[k]), fabs(f[j])))) continue;
+        pu[n] = U; pv[n] = V; n++;
+    }
+    if(n == 4 && eq_dot(u + s / 2.0, v + s / 2.0, &m) && (m < 0) != (f[0] < 0)) {
+        eq_out(pu[3], pv[3], pu[0], pv[0]);
+        eq_out(pu[1], pv[1], pu[2], pv[2]);
+    }
+    else if(n >= 2) {
+        eq_out(pu[0], pv[0], pu[1], pv[1]);
+        if(n == 4) eq_out(pu[2], pv[2], pu[3], pv[3]);
+    }
+    else if(r > 0 && (lo == 0 || hi == 0 || (r & (EV_BOX_PART | EV_BOX_JUMP)) == EV_BOX_PART))
+        for(int k = 0; k < s * s; k++) {
+            int a = u + k % s, b = v + k / s, r2 = eq_box(a - .45, a + .45, b - .45, b + .45, &lo, &hi);
+            if(r2 > 0 && lo <= 0 && hi >= 0 && (lo == 0 || hi == 0 || (r2 & (EV_BOX_PART | EV_BOX_JUMP)) == EV_BOX_PART)) eq_out(a, b, a, b);
+        }
+}
+static void eq_cell(int u, int v, int s)
+{
+    double lo = 0, hi = 0;
+    int r = eq_box(u, u + s, v, v + s, &lo, &hi);
+    if(!r || (r > 0 && (lo > 0 || hi < 0))) return;
+    bool leaf = s <= 6;         /* boxes of 6 (in quarters of 3: their corners are cheaper than their own boxes) */
+    if(r >= 0 || !leaf) s /= 2;
+    for(int k = 0; k < (r < 0 && leaf ? 1 : 4); k++)
+        if(leaf) eq_leaf(u + (k & 1) * s, v + (k >> 1) * s, s, r, lo, hi);
+        else eq_cell(u + (k & 1) * s, v + (k >> 1) * s, s);
+}
+/* an inequality: the dots u..u+s-1, v..v+s-1 where it holds, set in eq_bits */
+static bool holds(int rel, double a, double b);
+static void eq_fill(int u, int v, int s)
+{
+    double lo, hi, f;
+    int r = eq_box(u - .5, u + s - .5, v - .5, v + s - .5, &lo, &hi), w = PX1 - PX0 + 1;
+    if(!r) return;
+    bool all = r == EV_BOX_OK && holds(eq_rel, lo, 0) && holds(eq_rel, hi, 0);
+    if(r == EV_BOX_OK && !all && !holds(eq_rel, lo, 0) && !holds(eq_rel, hi, 0)) return;
+    if(!all && s > (r < 0 ? 4 : 1)) {
+        s /= 2;
+        for(int k = 0; k < 4; k++) eq_fill(u + (k & 1) * s, v + (k >> 1) * s, s);
         return;
     }
-    int nx = (PX1 - PX0) / EQ_CELL + 2, ny = (PY1 - PY0) / EQ_CELL + 2;
-    double *v = malloc(2 * nx * sizeof *v);
-    bool *okv = malloc(2 * nx * sizeof *okv);
-    if(v && okv)
-        for(int j = 0; j < ny; j++) {
-            double *cur = v + (j & 1) * nx, *prev = v + ((j + 1) & 1) * nx;
-            bool *ocur = okv + (j & 1) * nx, *oprev = okv + ((j + 1) & 1) * nx;
-            int py = PY0 + j * EQ_CELL;
-            for(int k = 0; k < nx; k++) cur[k] = eq_f(l, r, gt_col_x(PX0 + k * EQ_CELL), gt_row_y(py), &ocur[k]);
-            if(!j) continue;
-            for(int k = 0; k + 1 < nx; k++) {
-                if(!(ocur[k] && ocur[k + 1] && oprev[k] && oprev[k + 1])) continue;
-                /* corners: a top left, b top right, c bottom right, d bottom left */
-                double a = prev[k], b = prev[k + 1], c = cur[k + 1], d = cur[k];
-                int x0 = PX0 + k * EQ_CELL, y0 = py - EQ_CELL, n = 0, px[4], pq[4];
-#define EQ_CROSS(u, w, xa, ya, xb, yb) \
-                if((u < 0) != (w < 0)) { \
-                    double t = u / (u - w); \
-                    bool om; \
-                    px[n] = (int)floor((xa) + t * ((xb) - (xa)) + 0.5); pq[n] = (int)floor((ya) + t * ((yb) - (ya)) + 0.5); \
-                    /* a jump (tan's poles) changes sign too: there the value between is not small */ \
-                    double fm = eq_f(l, r, gt_col_x(px[n]), gt_row_y(pq[n]), &om); \
-                    if(om && fabs(fm) <= 0.75 * (fabs(u) > fabs(w) ? fabs(u) : fabs(w))) n++; \
-                }
-                EQ_CROSS(a, b, x0, y0, x0 + EQ_CELL, y0)
-                EQ_CROSS(b, c, x0 + EQ_CELL, y0, x0 + EQ_CELL, y0 + EQ_CELL)
-                EQ_CROSS(c, d, x0 + EQ_CELL, y0 + EQ_CELL, x0, y0 + EQ_CELL)
-                EQ_CROSS(d, a, x0, y0 + EQ_CELL, x0, y0)
-#undef EQ_CROSS
-                if(n >= 2) gt_curve_line(px[0], pq[0], px[1], pq[1], col);
-                if(n == 4) gt_curve_line(px[2], pq[2], px[3], pq[3], col);
-            }
+    if(!all && !(eq_dot(u + (s - 1) / 2.0, v + (s - 1) / 2.0, &f) && holds(eq_rel, f, 0))) return;
+    for(int b = v; b < v + s && b <= PY1; b++)
+        for(int a = u; a < u + s && a <= PX1; a++) {
+            int k = (b - PY0) * w + a - PX0;
+            eq_bits[k >> 3] |= 1 << (k & 7);
         }
-    free(v);
-    free(okv);
-    free(l);
 }
+/* every piece of row i's curve to eq_out (false: not an Equation row) */
+static bool eq_walk(int i)
+{
+    if(!eq_prep(i)) return false;
+    if((eq_cache = malloc(1024 * sizeof *eq_cache))) memset(eq_cache, 0xff, 1024 * sizeof *eq_cache);
+    for(int v = PY0; v <= PY1; v += 48)
+        for(int u = PX0; u <= PX1; u += 48) eq_cell(u, v, 48);
+    free(eq_cache);
+    eq_cache = NULL;
+    return true;
+}
+static uint16_t eq_col;
+static int eq_style, eq_n;
+static void eq_draw(double u0, double v0, double u1, double v1)
+{
+    gt_step(eq_n++, (int)floor(u0 + .5), (int)floor(v0 + .5), (int)floor(u1 + .5), (int)floor(v1 + .5), eq_col, eq_style);
+}
+static void eq_curve(int i)
+{
+    eq_col = gt_fcol(i);
+    eq_style = gt_fn[i].style;
+    eq_n = 1;
+    eq_out = eq_draw;
+    if(!eq_walk(i)) gt_syntax_hit = true;       /* no relation, or two (as a y= row with two: Syntax ERROR) */
+}
+
+//--- V110IMPLICIT (CG100+): Trace along an Equation row's curve ---------------------------------------------
+/* Each LEFT / RIGHT is 3 dots along the curve (the point put back on it by Newton's steps across it): round a
+   closed curve, through its upright places; RIGHT goes on the way the last RIGHT went. It stops where the curve
+   crosses an axis (ROOT, Y-ICEPT) and where its slope is 0 (MAX, MIN of y: the "stationary points" an implicit
+   differentiation question asks for). Settings > Derivative gives dy/dx there, -(d/dx)/(d/dy) of lhs - rhs. */
+static struct { double x, y, dx, dy; bool ok; int fi; char what[16]; } et = { .fi = -1 };
+static double et_kx(void) { return (GX1 - GX0) / (gt_xmax - gt_xmin); }       /* dots a unit */
+static double et_ky(void) { return (GY1 - GY0) / (gt_ymax - gt_ymin); }
+/* the slope of lhs - rhs at (x, y), a dot to the right and up */
+static bool et_grad(double x, double y, double *gx, double *gy)
+{
+    double hx = .25 / et_kx(), hy = .25 / et_ky(), a, b, c, d;
+    if(!eq_pt(x + hx, y, &a) || !eq_pt(x - hx, y, &b) || !eq_pt(x, y + hy, &c) || !eq_pt(x, y - hy, &d)) return false;
+    *gx = (a - b) * 2;
+    *gy = (c - d) * 2;
+    return *gx || *gy;
+}
+/* (x, y) put on the curve, across it (fix 1: y kept, 2: x kept); false: no curve there */
+static bool et_snap(double *x, double *y, int fix)
+{
+    for(int k = 0; k < 40; k++) {
+        double f, gx, gy;
+        if(!eq_pt(*x, *y, &f) || !et_grad(*x, *y, &gx, &gy)) return false;
+        if(fix == 1) gy = 0;
+        if(fix == 2) gx = 0;
+        double n = gx * gx + gy * gy, s = f / n;
+        if(!(n > 0) || fabs(s) * sqrt(n) > 8) return false;
+        *x -= s * gx / et_kx();
+        *y -= s * gy / et_ky();
+        if(fabs(s) * sqrt(n) < 1e-9) return true;
+    }
+    return false;
+}
+/* y at x on the curve, from y (fix 2), checked to be a point of it */
+static bool et_at(double x, double *y) { return et_snap(&x, y, 2); }
+static void et_start(int fi)
+{
+    et.fi = fi;
+    et.ok = false;
+    et.what[0] = 0;
+    eq_prep(fi);
+    /* from the window's middle row out, the first point on the curve */
+    double x = gt_col_x((GX0 + GX1) / 2);
+    for(int k = 0; k < 2 * GH && !et.ok; k++) {
+        double y = frac_row_y((GY0 + GY1) / 2 + (k & 1 ? -(k + 1) / 2 : k / 2)), xx = x;
+        et.ok = et_snap(&xx, &y, 0) && fabs(gt_sx(xx) - gt_sx(x)) < GW / 2;
+        if(et.ok) et.x = xx, et.y = y;
+    }
+    et.dx = 1;
+    et.dy = 0;
+}
+/* the point where e (0 y, 1 x, 2 the slope of lhs - rhs along x, 3 another row's lhs - rhs: et_txt2) changes
+   sign between two points of the curve (at an end that is 0: that end) */
+static char const *et_txt2;
+static double et_e(int e, double x, double y)
+{
+    double g = 0, a, h = 1e-7 * (gt_xmax - gt_xmin);
+    if(e == 2 && (!eq_pt(x + h, y, &g) || !eq_pt(x - h, y, &a) || !((g -= a) == g))) g = 0;    /* (a fine step: 0.25 dot's is off by h^2 f''') */
+    if(e == 3 && !eq_ptx(et_txt2, x, y, &g)) g = NAN;
+    return e < 2 ? (e ? x : y) : g;
+}
+static bool et_find(int e, double x0, double y0, double x1, double y1, double *x, double *y)
+{
+    double a = 0, b = 1, g0 = et_e(e, x0, y0), g1 = et_e(e, x1, y1), g;
+    if(!(g0 * g1 <= 0) || (!g0 && !g1)) return false;
+    *x = g0 ? x1 : x0;
+    *y = g0 ? y1 : y0;
+    if(g0 && g1) for(int k = 0; k < 44; k++) {
+        double t = (a + b) / 2;
+        *x = x0 + t * (x1 - x0);
+        *y = y0 + t * (y1 - y0);
+        if(!et_snap(x, y, 0)) return false;
+        if((et_e(e, *x, *y) < 0) == (g0 < 0)) a = t; else b = t;
+    }
+    else if(!et_snap(x, y, 0)) return false;
+    if(e == 0) { *y = 0; return et_snap(x, y, 1); }      /* exactly on the axis */
+    if(e == 1) { *x = 0; return et_snap(x, y, 2); }
+    if(e == 3) return fabs(g = et_e(3, *x, *y)) <= 1e-6 * (fabs(g0) + fabs(g1));      /* a crossing, not a jump */
+    /* MAX or MIN: higher (lower) than the curve 2 dots either side */
+    double l = *y, r = *y, d = 2 / et_kx();
+    if(!et_at(*x - d, &l) || !et_at(*x + d, &r) || (*y > l) != (*y > r) || *y == l || *y == r) return false;
+    strcpy(et.what, *y > l ? "MAX" : "MIN");
+    return true;
+}
+static void et_step(int dir)
+{
+    double gx, gy, x = et.x, y = et.y;
+    if(!et.ok || !et_grad(x, y, &gx, &gy)) return;
+    double n = hypot(gx, gy), tx = -gy / n, ty = gx / n;
+    if(tx * et.dx + ty * et.dy < 0) tx = -tx, ty = -ty;
+    double nx = x + 3 * dir * tx / et_kx(), ny = y + 3 * dir * ty / et_ky();
+    if(!et_snap(&nx, &ny, 0) || hypot((nx - x) * et_kx(), (ny - y) * et_ky()) > 6) return;     /* the curve ends */
+    et.dx = dir * (nx - x) * et_kx();
+    et.dy = dir * (ny - y) * et_ky();
+    /* the nearest key point on the way stops it */
+    static char const *const names[3] = { "ROOT", "Y-ICEPT", "" };
+    double best = 2, px = nx, py = ny;
+    char w[16] = "";
+    for(int e = 0; e < 3; e++) {
+        double ex, ey;
+        if(!et_find(e, x, y, nx, ny, &ex, &ey)) continue;
+        double d = hypot((ex - x) * et_kx(), (ey - y) * et_ky()) / 3;
+        if(d < 1e-6) continue;                      /* the point it stopped on */
+        if(d < best - 1e-6) { best = d; px = ex; py = ey; w[0] = 0; }
+        else if(d > best + 1e-6) continue;
+        if(w[0]) strcat(w, ", ");
+        strcat(w, e < 2 ? names[e] : et.what);
+    }
+    if(best < 2) nx = px, ny = py;
+    strcpy(et.what, w);
+    et.x = fabs(nx) < 1e-12 * (gt_xmax - gt_xmin) ? 0 : nx;
+    et.y = fabs(ny) < 1e-12 * (gt_ymax - gt_ymin) ? 0 : ny;
+}
+static void exact_row(char const *what, char const *exs, char const *eys, int ey, int name_y, int name_y2);
 
 static void other_curve(int i)
 {
@@ -459,36 +692,46 @@ static void shade_inequalities(void)
 {
     int ineq[NFUNC], m = 0;
     for(int i = 0; i < gt_nfn; i++)
-        if(gt_fn[i].on && gt_fn[i].rel && (gt_fn[i].type == GT_Y || gt_fn[i].type == GT_X)
-           && !m2_empty(gt_fn[i].e)) ineq[m++] = i;
+        if(gt_fn[i].on && !m2_empty(gt_fn[i].e) && ((gt_fn[i].rel && (gt_fn[i].type == GT_Y || gt_fn[i].type == GT_X))
+           || (os_extras && eq_prep(i) && eq_rel))) ineq[m++] = i;
     if(!m) return;
-    int w = PX1 - PX0 + 1, h = PY1 - PY0 + 1;
-    double *fx = malloc(sizeof(double) * (w + h) * m);
-    bool *okv = malloc((w + h) * m);
-    if(!fx || !okv) { free(fx); free(okv); return; }
-    for(int j = 0; j < m; j++) {
-        int i = ineq[j];
-        if(gt_fn[i].type == GT_Y)
-            for(int c = 0; c < w; c++) fx[j * (w + h) + c] = gt_fval(i, gt_col_x(PX0 + c), &okv[j * (w + h) + c]);
-        else
-            for(int r = 0; r < h; r++) fx[j * (w + h) + w + r] = gt_eval(gt_fn[i].e, 24, gt_row_y(PY0 + r),
-                                                                         &okv[j * (w + h) + w + r]);
-    }
-    for(int r = 0; r < h; r++)
-        for(int c = (r + PY0 + PX0) & 1; c < w; c += 2) {
-            double x = gt_col_x(PX0 + c), y = gt_row_y(PY0 + r);
-            int all = 1, last = -1;
-            for(int j = 0; j < m; j++) {
-                int i = ineq[j];
-                bool y_t = gt_fn[i].type == GT_Y;
-                int at = j * (w + h) + (y_t ? c : w + r);
-                bool in = okv[at] && holds(gt_fn[i].rel, y_t ? y : x, fx[at]);
-                if(in) last = i; else all = 0;
-                if(in && !gt_set.intersect) plot(PX0 + c, PY0 + r, gt_fcol(i));
+    /* V110IMPLICIT: each row's dots in a bitmap of its own (an Equation row's from its boxes, eq_fill), then
+       Union draws each in its colour, later rows over earlier ones, and Intersection draws where all hold */
+    int w = PX1 - PX0 + 1, h = PY1 - PY0 + 1, nb = (w * h + 7) / 8;
+    double *fx = malloc(sizeof(double) * (w + h));
+    bool *okv = malloc(w + h);
+    uint8_t *all = malloc(2 * nb), *bits = all + nb;
+    if(!fx || !okv || !all) { free(fx); free(okv); free(all); return; }
+    memset(all, 0xff, nb);
+    for(int j = 0; j <= m; j++) {
+        int i = ineq[j < m ? j : m - 1];
+        bool y_t = gt_fn[i].type == GT_Y;
+        if(j < m) {
+            memset(bits, 0, nb);
+            if(eq_prep(i)) {
+                eq_bits = bits;
+                for(int v = PY0; v <= PY1; v += 64)
+                    for(int u = PX0; u <= PX1; u += 64) eq_fill(u, v, 64);
             }
-            if(gt_set.intersect && all && last >= 0) plot(PX0 + c, PY0 + r, gt_fcol(last));
+            else {
+                for(int c = 0; c < (y_t ? w : h); c++)
+                    fx[c] = y_t ? gt_fval(i, gt_col_x(PX0 + c), &okv[c]) : gt_eval(gt_fn[i].e, 24, gt_row_y(PY0 + c), &okv[c]);
+                for(int r = 0; r < h; r++)
+                    for(int c = (r + PY0 + PX0) & 1; c < w; c += 2) {
+                        int at = y_t ? c : r, k = r * w + c;
+                        if(okv[at] && holds(gt_fn[i].rel, y_t ? gt_row_y(PY0 + r) : gt_col_x(PX0 + c), fx[at])) bits[k >> 3] |= 1 << (k & 7);
+                    }
+            }
         }
-    free(fx); free(okv);
+        else if(!gt_set.intersect) break;
+        for(int r = 0; r < h; r++)
+            for(int c = (r + PY0 + PX0) & 1; c < w; c += 2) {
+                int k = r * w + c, in = (j < m ? bits : all)[k >> 3] >> (k & 7) & 1;
+                if(j < m && !in) all[k >> 3] &= ~(1 << (k & 7));
+                if(in && (j == m || !gt_set.intersect)) plot(PX0 + c, PY0 + r, gt_fcol(i));
+            }
+    }
+    free(fx); free(okv); free(all);
 }
 
 /* "(x,y)" beside a pointer: each number cut to 6 characters (measured) */
@@ -605,6 +848,13 @@ static void graph_label(int x, int y, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
+/* V110CONIC: Conic Graphs' labels and lines as Graph&Table draws its own */
+void gt_graph_label(int x, int y, char const *t) { graph_label(x, y, t); }
+int gt_beside(int cx, int gap, int w) { return beside(cx, gap, w); }
+int gt_fit_x(int x, int w) { return fit_x(x, w); }
+void gt_guides(double x, double y) { guides(x, y); }
+void gt_coord_text(double x, double y, char *out, int size) { coord_text(x, y, out, size); }
+
 /* One step (the s-th) of a line made of steps, in a Line Style: Broken draws
    one in three, Dot a dot at every other step's end */
 void gt_step(int s, int x0, int y0, int x1, int y1, uint16_t c, int style)
@@ -667,15 +917,28 @@ static uint32_t samp_key;           /* gt_content_key() of this frame (draw_grap
 static bool samp_reused;
 static value_t samp_var[4];
 static uint32_t samp_wrote;
-static void samp_free(void) { for(int i = 0; i < NFUNC; i++) { free(samp[i]); samp[i] = NULL; } }
+/* V110SLIDER: Modify with CG100+'s extras on (gt_modify.fast): a moving graph's values for the letters before
+   are kept too (samp_old), for the thin curve and for a key that changes no letter; samp_ro: the thin curve reads
+   them and keeps nothing */
+static samp_t *samp_old[NFUNC];
+static bool samp_ro;
+static bool samp_off;             /* V110DYNA: every value worked out, none kept */
+static void samp_free(void) { for(int i = 0; i < NFUNC; i++) { free(samp[i]); free(samp_old[i]); samp[i] = samp_old[i] = NULL; } }
 static double samp_ux(void) { return (gt_xmax - gt_xmin) / (GX1 - GX0); }
 static void samp_begin(int i)
 {
     sn.n = 0;
     sn.use = false;
-    if(gt_member || i < 0 || i >= NFUNC || OS_SLOW) return;
-    samp_t const *s = samp[i];
+    if(samp_off || gt_member || i < 0 || i >= NFUNC || OS_SLOW) return;
     double ux = samp_ux(), x0 = gt_col_x(CX0);
+    if(gt_modify.on && gt_modify.fast) {        /* V110SLIDER: the values for the letters now, or the ones before */
+        samp_t *o = samp_old[i];
+        if(o && o->key == samp_key && (!samp[i] || samp[i]->key != samp_key)) { samp_old[i] = samp[i]; samp[i] = o; }
+        samp_t const *s = samp[i];
+        if(s && !s->quick && s->key == samp_key && s->ux == ux && s->x0 == x0) { sn.shift = 0; sn.use = samp_reused = true; }
+        return;
+    }
+    samp_t const *s = samp[i];
     if(!gt_pan_quick && !gt_modify.on && s && !s->quick && s->key == samp_key && s->ux == ux && s->x0 == x0) { sn.shift = 0; sn.use = samp_reused = true; return; }   /* (Modify's thin curve is drawn with the letters it had) */
     if(!gt_pan_quick || !s || s->key != samp_key || !(fabs(s->ux - ux) <= 1e-12 * fabs(ux))) return;
     double k = (x0 - s->x0) / (3 * ux);
@@ -699,7 +962,8 @@ static bool samp_row(int i, int x, double *row)
 }
 static void samp_end(int i)
 {
-    if(gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n || gt_modify.on) return;    /* (V1GRAPH: not Modify's letters) */
+    if(samp_off || gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n || (gt_modify.on && !gt_modify.fast) || samp_ro) return;    /* (V1GRAPH: not Modify's letters) */
+    if(gt_modify.on && samp[i] && samp[i]->key != samp_key) { samp_t *t = samp_old[i]; samp_old[i] = samp[i]; samp[i] = t; }   /* V110SLIDER */
     if(!samp[i] && !(samp[i] = malloc(sizeof *samp[i]))) return;
     samp_t *s = samp[i];
     s->key = samp_key;
@@ -753,6 +1017,26 @@ static void y_curve(int i, uint16_t c, int style)
     samp_end(i);
     memo_on = false;
     brush = 1;
+}
+
+/* V110DYNA: Dyna Graph's curves (colour: an index of popup_colours, or -1 the row's own) */
+void gt_curve_now(int i, int colour, int style)
+{
+    uint8_t own = gt_fn[i].colour;
+    if(colour >= 0) gt_fn[i].colour = (uint8_t)colour;
+    samp_off = true;
+    if(gt_yfn(i)) {
+        int nm = gt_members(i), keep = gt_member;
+        for(gt_member = 0; gt_member < nm; gt_member++) y_curve(i, colour >= 0 ? gt_fcol(i) : gt_member_col(i, gt_member), style);
+        gt_member = keep;
+    }
+    else {
+        brush = style != GT_THIN;
+        other_curve(i);
+        brush = 1;
+    }
+    samp_off = false;
+    gt_fn[i].colour = own;
 }
 
 #ifndef LABEL_NEG
@@ -817,6 +1101,7 @@ bool gt_paste_graph(expr_t const *clip)
 }
 
 /* EZ2: all the picture is drawn from but the x and y range (the sample cache's key) */
+static bool key_no_letters;        /* V110SLIDER: without A-Z (Modify's kept picture) */
 static uint32_t content_key_tabs(bool any_tabs);
 static uint32_t content_key(void) { return content_key_tabs(false); }
 static uint32_t content_key_tabs(bool any_tabs)
@@ -834,7 +1119,7 @@ static uint32_t content_key_tabs(bool any_tabs)
     h = key_add(h, &gt_set, sizeof gt_set);
     h = key_add(h, set_v, sizeof set_v);
     /* the letters' values, but not the ones a plot runs through (T Y x theta) */
-    for(int v = 0; v < 29; v++)
+    for(int v = key_no_letters ? 26 : 0; v < 29; v++)
         if(v != 19 && v != 24 && v != 26 && v != 27) h = key_add(h, &ev_vars[v], sizeof ev_vars[v]);
     for(int i = 0; i < gt_nfn; i++) {
         uint8_t f[5] = { gt_fn[i].on, gt_fn[i].rel, gt_fn[i].style, gt_fn[i].colour, gt_fn[i].type };
@@ -887,14 +1172,69 @@ static void graph_save(void)
     for(int i = 0; i < 4; i++) kept_var[i] = ev_vars[plot_var[i]];
 }
 
+/* V110SLIDER: Modify with CG100+'s extras on (gt_modify.fast, set by gt_modify_run): the graphs that move with
+   the letters (gt_moves) are drawn last, over a picture of all the rest that is kept while only the letters change
+   (in kept, under a key without A-Z), each moving graph from its kept values when its letters are ones it was
+   drawn with (samp_old). So a key draws only what changed. Drawn with nothing kept (OS_SLOW) the frame is the
+   same, in the same order. Only y= rows, with no domain, family, inequality or shading. */
+bool gt_moves(int i)
+{
+    if(!gt_yfn(i)) return false;
+    char a[256];
+    m2_to_ascii(gt_fn[i].e, a, sizeof a);
+    return gt_has_letters(i) || strstr(a, "`y");          /* (a letter, or another graph in it) */
+}
+static bool mod_fast(void)
+{
+    if(!gt_modify.on || !gt_modify.fast || gt_points_mode || gt_split_live || split_draw || gt_shade_fn >= 0 || paste_e) return false;
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_fn[i].on && !m2_empty(gt_fn[i].e) && (gt_fn[i].type != GT_Y || gt_fn[i].rel || gt_has_form(i))) return false;
+    return true;
+}
+static uint32_t mod_key(void)
+{
+    key_no_letters = true;
+    uint32_t h = graph_key() ^ 0x5a17u;
+    key_no_letters = false;
+    return h;
+}
+value_t gt_vars_spare[26];      /* V110SLIDER: one copy of the letters for Modify's thin curves and sl_starts (3 KB each) */
+
+static void mod_curves(void)
+{
+    if(gt_modify.prev) {            /* the curves as they were, thin (their kept values) */
+        value_t *now = gt_vars_spare;
+        memcpy(now, ev_vars, sizeof gt_vars_spare);
+        for(int v = 0; v < 26; v++) gt_set_var(v, gt_modify.old[v]);
+        uint32_t k = samp_key;
+        samp_key = content_key_tabs(true);
+        samp_ro = true;
+        for(int i = 0; i < gt_nfn; i++)
+            if(gt_moves(i) && gt_has_letters(i)) y_curve(i, popup_colours[gt_set.plot], GT_THIN);
+        samp_ro = false;
+        samp_key = k;
+        memcpy(ev_vars, now, sizeof gt_vars_spare);
+    }
+    for(int i = 0; i < gt_nfn; i++)
+        if(gt_moves(i)) y_curve(i, gt_fcol(i), gt_fn[i].style);
+}
+
 static void draw_graph(void)
 {
-    if(graph_kept()) goto over;
+    bool mf = mod_fast();
+    if(!mf && graph_kept()) goto over;
     eval_wrote = 0;
     samp_key = content_key_tabs(true);     /* V1GRAPH: the values do not depend on the tab bar */
     samp_reused = false;
+    if(mf && keep_on && !OS_SLOW && kept && kept_key == mod_key()) {     /* V110SLIDER */
+        memcpy(gint_vram, kept, sizeof(uint16_t) * DWIDTH * DHEIGHT);
+        COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+        goto moving;
+    }
     os_clear();
-    os_status(&img_status_list);
+    if(gt_status_draw) gt_status_draw();         /* V110CONIC: Conic Graphs' has no list mark */
+    else os_status(&img_status_list);
+    if(gt_under_draw) gt_under_draw();
     if(gt_shade_fn >= 0) shade_area();
     double kx = (GX1 - GX0) / (gt_xmax - gt_xmin), ky = (GY1 - GY0) / (gt_ymax - gt_ymin);
     /* the values at the plot's edges (the window's own, or Full Screen's) */
@@ -996,7 +1336,7 @@ static void draw_graph(void)
             int at = gt_sx(k * gt_xscl) - w / 2, lx = fit_x(at, w);
             if(gt_bare_axes && lx < 0) continue;
             /* (measured: a number the plot's left edge would cut is left out) */
-            if(!fs && at < GX0) continue;
+            if(!fs && (at < GX0 || at + w > FR_W)) continue;    /* (V110CONIC, measured: or the right edge) */
             if(half && at + w > GX1) continue;
             if(fs && lx != at && lx < last + 2) continue;
             if(fs && ly < ax && lx + w >= at_right(373) - 1) continue;
@@ -1008,7 +1348,8 @@ static void draw_graph(void)
         bool dense = gt_yscl * ky < 12;
         /* (GT5, measured: Initialize's 3 at 2.7 px under the top is left out,
            the Trig window's 1.5 at 5.25 px is there) */
-        int m = dense ? 5 : fs ? 1 : 5;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out) */
+        double m = dense ? 5 : fs ? 1 : 4.45;     /* (Full Screen moves edge ones in: see below; V1APPS3, measured: 0.3 at 4.4 px under the top is left out;
+                                               V110CONIC: 50 at 4.5 px is there) */
         double k0 = ceil((vy0 + m / ky) / gt_yscl - 1e-6), k1 = floor((vy1 - m / ky) / gt_yscl + 1e-6);
         int lasty = -1000;
         int n = k1 - k0 >= 0 && k1 - k0 < 200 ? (int)(k1 - k0) + 1 : 0;
@@ -1077,13 +1418,13 @@ static void draw_graph(void)
     }
     /* curves */
     if(!gt_points_mode) shade_inequalities();
-    if(gt_modify.on && gt_modify.prev) {      /* Modify: the curves as they were, thin */
-        static value_t now[26];       /* whole values: exact ones stay exact */
-        memcpy(now, ev_vars, sizeof now);
+    if(gt_modify.on && gt_modify.prev && !mf) {      /* Modify: the curves as they were, thin */
+        value_t *now = gt_vars_spare;       /* whole values: exact ones stay exact */
+        memcpy(now, ev_vars, sizeof gt_vars_spare);
         for(int v = 0; v < 26; v++) gt_set_var(v, gt_modify.old[v]);
         for(int i = 0; i < gt_nfn; i++)
             if(gt_yfn(i) && gt_has_letters(i)) y_curve(i, popup_colours[gt_set.plot], GT_THIN);
-        memcpy(ev_vars, now, sizeof now);
+        memcpy(ev_vars, now, sizeof gt_vars_spare);
     }
     if((split_draw || gt_split_live) && !gt_points_mode) ;          /* GT4: Table with Graph, nothing drawn yet */
     else if(gt_points_mode) draw_points();
@@ -1091,7 +1432,7 @@ static void draw_graph(void)
     for(int pass = 0; pass < 2; pass++)       /* the highlighted graphs go on top */
     for(int i = 0; i < gt_nfn; i++) {
         if(pass == 0 && gt_fn[i].on && gt_fn[i].type && !m2_empty(gt_fn[i].e)) other_curve(i);
-        if(!gt_yfn(i)) continue;
+        if(!gt_yfn(i) || (mf && gt_moves(i))) continue;
         /* (speed: the picked graphs are drawn again over the kept picture,
            below; here every graph goes in its own colour, in one pass) */
         if(pass) continue;
@@ -1111,6 +1452,15 @@ static void draw_graph(void)
         gt_fn[i] = (func_t){ 0 };
         gt_nfn--;
     }
+    if(mf) {
+        if(keep_on && !OS_SLOW && (kept || (kept = malloc(sizeof(uint16_t) * DWIDTH * DHEIGHT)))) {
+            memcpy(kept, gint_vram, sizeof(uint16_t) * DWIDTH * DHEIGHT);
+            COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+            kept_key = mod_key();
+        }
+moving:
+        mod_curves();
+    }
     if(samp_reused) {
         for(int i = 0; i < 4; i++) if((samp_wrote >> plot_var[i]) & 1) ev_vars[plot_var[i]] = samp_var[i];
         eval_wrote |= samp_wrote;
@@ -1125,6 +1475,7 @@ over:
        being chosen (measured: blue gives yellow, red cyan, green magenta) */
     for(int i = 0; i < gt_nfn && !gt_points_mode; i++)
         if((i == gt_hilite || i == gt_hilite2) && gt_yfn(i)) y_curve(i, (uint16_t)~gt_fcol(gt_hilite), gt_fn[i].style);
+    if(gt_extra_draw) gt_extra_draw();       /* V110CONIC */
     /* Trace and G-Solve: dotted lines from the point to both axes */
     if(gt_guide_on) guides(gt_guide_x, gt_guide_y);
     gt_sketch_draw();
@@ -1142,7 +1493,8 @@ over:
     if(gt_split_live) gt_split_rhs();       /* V1APPS3: the table at the right of the half window */
     if(!gt_no_tabs) {
         drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
-        os_tabs(gt_split_live ? &img_gt_tabs_table : &img_gt_tabs_graph);
+        if(gt_tabs_draw) gt_tabs_draw();     /* V110CONIC */
+        else os_tabs(gt_split_live ? &img_gt_tabs_table : &img_gt_tabs_graph);
     }
 }
 
@@ -1265,6 +1617,35 @@ static void fn_label_at(int i, int y)
 
 static struct { int fi, col; double x; bool coords; int m; } tr;     /* m: GT4, the member of a family */
 
+/* V110TRACE (CG100+ extras): a graph's key points (further on, after Graph Solve's searches) */
+enum { KP_MAX = 1, KP_MIN = 2, KP_ROOT = 4, KP_ISECT = 8, KP_YICEPT = 16, KP_ASYM = 32 };
+#define KP_N 40
+typedef struct { double x, y; uint8_t kinds; int8_t fb; bool exact; char xs[24], ys[24]; } kp_t;
+typedef struct { int x0, y0, x1, y1; } kp_box_t;
+static kp_t *kp;                /* (on the heap while Trace or Key Points is open: static RAM is tight) */
+static int nkp, kp_fi = -1, kp_m = -1;
+/* the horizontal asymptotes (Key Points) */
+static double kp_hy[2];
+static char kp_ht[2][24];
+static int kp_nh;
+static int tr_kp = -1;            /* the key point Trace is on, or -1 */
+static void kp_compute(int fi);
+/* the key points' memory back (leaving Trace or Key Points) */
+static kp_box_t *kp_box_heap(bool on);
+static void kp_release(void)
+{
+    free(kp);
+    kp = NULL;
+    nkp = 0;
+    kp_fi = -1;
+    kp_box_heap(false);
+}
+static int kp_on(double x);
+static void kp_exact(int i);
+static void kp_trace_rows(void);
+static void kp_step(bool right);
+static void kp_dashes(int x0, int y0, bool down, uint16_t c);
+
 /* GT4: member m of row i's family: the row's colour, then the cycle on from it */
 uint16_t gt_member_col(int i, int m)
 {
@@ -1280,12 +1661,14 @@ uint16_t gt_member_col(int i, int m)
    Yt=sin(T): the point's coordinates cut to 6 characters, trailing zeros
    off; readouts r= and theta= on the bottom row; T= above X= and Y=) */
 static bool trace_tvar(int i) { return gt_fn[i].on && (gt_fn[i].type == GT_R || gt_fn[i].type == GT_PARAM) && !m2_empty(gt_fn[i].e); }
-static bool trace_row(int i) { return gt_yfn(i) || trace_tvar(i); }
+static bool eq_row(int i) { return os_extras && gt_fn[i].on && gt_fn[i].type == GT_EQ && !m2_empty(gt_fn[i].e); }     /* V110IMPLICIT */
+static bool trace_row(int i) { return gt_yfn(i) || trace_tvar(i) || eq_row(i); }
 static double tr_t;
 static bool t_point(int i, double t, double *x, double *y, double *a)
 {
     bool ok = true, ok2 = true;
     func_t const *f = &gt_fn[i];
+    if(f->type == GT_EQ) { *x = *a = et.x; *y = et.y; return et.ok; }      /* V110IMPLICIT */
     if(f->type == GT_R) {
         double r = gt_eval(f->e, 27, t, &ok);
         double an = ev_angle == ANGLE_RAD ? t : ev_angle == ANGLE_DEG ? t * M_PI / 180 : t * M_PI / 200;
@@ -1297,6 +1680,7 @@ static bool t_point(int i, double t, double *x, double *y, double *a)
 /* PFIX4: a Param graph's point at T and the T range (Sketch > Tangent / Normal on a Param graph) */
 bool gt_t_point(int i, double t, double *x, double *y) { double a; return gt_fn[i].type == GT_PARAM && t_point(i, t, x, y, &a); }
 void gt_t_range(double *lo, double *hi, double *pitch) { *lo = tmin; *hi = tmax; *pitch = tpitch; }
+void gt_t_set(double lo, double hi, double pitch) { tmin = lo; tmax = hi; tpitch = pitch; }     /* V110CONIC */
 static void trim_text(double v, char *out, int size)
 {
     gt_cell_text(v, out, size);
@@ -1351,8 +1735,20 @@ static void trace_t_screen(void)
         gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
     }
     else {
+        if(gt_fn[tr.fi].type == GT_EQ) {          /* V110IMPLICIT: a key point's name; Settings > Derivative's dy/dx */
+            double gx, gy;
+            exact_row(et.what, "", "", at_bottom(180), at_bottom(174), at_bottom(156));
+            if(gt_derivative && ok && et_grad(x, y, &gx, &gy) && gy) {
+                double d = -gx * et_ky() / (gy * et_kx());
+                gt_cell_text(fabs(d) < 1e-8 ? 0 : round(d * 1e8) / 1e8, ts, sizeof ts);
+                snprintf(t, sizeof t, "d\xe6\xf0/d\x90=%s", ts);
+                gt_readout(at_mid_x(192), at_bottom(174), OS_BLACK, t);
+            }
+        }
+        else {
         snprintf(t, sizeof t, "T=%s", ts);
         gt_readout(0, at_bottom(174), OS_BLACK, t);
+        }
         snprintf(t, sizeof t, "X=%s", as);
         gt_readout(0, at_bottom(198), OS_BLACK, t);
         snprintf(t, sizeof t, "Y=%s", bs);
@@ -1364,9 +1760,11 @@ static int calc_rad_fn(int fi);              /* UX7 */
 static void calc_rad_text(int x, int y);
 static void trace_screen(void)
 {
-    if(trace_tvar(tr.fi)) { trace_t_screen(); return; }      /* GT4 */
+    if(trace_tvar(tr.fi) || eq_row(tr.fi)) { trace_t_screen(); return; }      /* GT4; V110IMPLICIT */
     bool ok;
     double y = gt_fval(tr.fi, tr.x, &ok);
+    kp_t const *kpp = tr_kp >= 0 && tr_kp < nkp ? &kp[tr_kp] : NULL;     /* V110TRACE: on a key point */
+    if(kpp) { ok = !(kpp->kinds & KP_ASYM); y = kpp->y; }
     gt_no_tabs = true;
     gt_guide_on = ok;
     gt_guide_x = tr.x;
@@ -1374,6 +1772,7 @@ static void trace_screen(void)
     draw_graph();
     gt_guide_on = false;
     gt_no_tabs = false;
+    if(kpp && !ok) kp_dashes(gt_sx(tr.x), 0, true, OS_BLACK);      /* V110TRACE: an asymptote's line */
     if(!gt_split_live) os_status(&img_gt_status_trace);      /* (V1APPS3, measured: the half window's Trace keeps the status bar) */
     gt_fn_label(tr.fi);
     char xs[24], ys[24] = "ERROR", t[64];      /* V1GRAPH: no value there: "Y=ERROR" (measured: sqrt(4-x^2) at x=2.1) */
@@ -1408,12 +1807,15 @@ static void trace_screen(void)
             gt_readout(at_mid_x(192), at_bottom(174), OS_BLACK, t);
         }
     }
+    kp_trace_rows();               /* V110TRACE: a key point's names and exact values */
     if(!gt_set.coord) return;      /* Settings > Coord */
     snprintf(t, sizeof t, "X=%s", xs);
     gt_readout(0, at_bottom(198), OS_BLACK, t);
     snprintf(t, sizeof t, "Y=%s", ys);
     gt_readout(at_mid_x(192), at_bottom(198), OS_BLACK, t);
 }
+
+static void trace_frame(void) { trace_screen(); dupdate(); }
 
 /* Trace: LEFT/RIGHT move 3 columns, UP/DOWN change graph, a number goes to
    that x, OK keeps the point with its coordinates, BACK leaves */
@@ -1435,12 +1837,39 @@ void gt_trace(void)
         tr.x = gt_tx[0];
         tr.col = gt_sx(tr.x);
     }
+    /* V110TRACE (+ on): LEFT / RIGHT stop on the key points they pass (not in the half window, whose
+       Trace goes by the table's rows) */
+    bool smart = os_extras && !gt_split_live;
+    tr_kp = -1;
+    et.fi = -1;
+    kp_release();
     key_wait_release();
     while(1) {
         if(fabs(tr.x) < 1e-12 * (gt_xmax - gt_xmin)) tr.x = 0;
         gt_member = tr.m;
-        trace_screen();
-        dupdate();
+        if(eq_row(tr.fi) && et.fi != tr.fi) et_start(tr.fi);     /* V110IMPLICIT */
+        if(eq_row(tr.fi)) eq_prep(tr.fi);
+        bool shown = false;
+        if(!smart || !gt_yfn(tr.fi)) tr_kp = -1;
+        else if(kp_fi != tr.fi || kp_m != tr.m) {
+            /* the frame first, then the graph's key points (a few hundred values) */
+            tr_kp = -1;
+            trace_screen();
+            dupdate();
+            kp_compute(tr.fi);
+            gt_exact_begin();
+            tr_kp = kp_on(tr.x);
+            shown = tr_kp < 0;
+        }
+        if(tr_kp >= 0 && !kp[tr_kp].exact) {
+            gt_exact_slow = trace_frame;      /* the decimals first when a trig solve is to come */
+            kp_exact(tr_kp);
+            gt_exact_slow = NULL;
+        }
+        if(!shown) {
+            trace_screen();
+            dupdate();
+        }
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
         if(gt_split_live && k != K_UP && k != K_DOWN) {
@@ -1450,6 +1879,7 @@ void gt_trace(void)
             tr.col = gt_sx(tr.x);
             continue;
         }
+        if((k == K_RIGHT || k == K_LEFT) && eq_row(tr.fi)) { et_step(k == K_RIGHT ? 1 : -1); continue; }    /* V110IMPLICIT */
         if((k == K_RIGHT || k == K_LEFT) && trace_tvar(tr.fi)) {     /* GT4: T / theta by the pitch */
             tr_t += k == K_RIGHT ? tpitch : -tpitch;
             if(tr_t > tmax) tr_t = tmax;
@@ -1457,12 +1887,16 @@ void gt_trace(void)
             if(fabs(tr_t) < 1e-12) tr_t = 0;
             continue;
         }
+        if((k == K_RIGHT || k == K_LEFT) && smart && gt_yfn(tr.fi) && kp_fi == tr.fi) {
+            kp_step(k == K_RIGHT);          /* V110TRACE */
+            continue;
+        }
         if(k == K_RIGHT || k == K_LEFT) {
             tr.col += k == K_RIGHT ? 3 : -3;
             clamp(&tr.col, TX0, TX1);
             tr.x = gt_col_x(tr.col);
         }
-        if(k == K_OK && gt_nmark < NMARK && trace_tvar(tr.fi)) {      /* GT4 */
+        if(k == K_OK && gt_nmark < NMARK && (trace_tvar(tr.fi) || eq_row(tr.fi))) {      /* GT4 */
             double x, y, a;
             if(t_point(tr.fi, tr_t, &x, &y, &a)) { gt_mark_x[gt_nmark] = x; gt_mark_y[gt_nmark] = y; gt_mark_left[gt_nmark] = true; gt_mark_dy[gt_nmark] = -11; gt_nmark++; }
             continue;
@@ -1474,12 +1908,17 @@ void gt_trace(void)
         }
         if((k >= K_1 && k <= K_9) || k == K_0 || k == K_MINUS || k == K_DOT) {
             double v;
-            if(trace_tvar(tr.fi)) {          /* GT4: the T (theta) to go to (not measured) */
+            if(eq_row(tr.fi)) {             /* V110IMPLICIT: the point of the curve at that x nearest the one shown */
+                double y = et.y;
+                if(gt_ask_number("X:", &v, k, trace_screen) && (eq_prep(tr.fi), et_at(v, &y))) { et.x = v; et.y = y; et.ok = true; et.what[0] = 0; }
+            }
+            else if(trace_tvar(tr.fi)) {          /* GT4: the T (theta) to go to (not measured) */
                 if(gt_ask_number(gt_fn[tr.fi].type == GT_R ? "\xE6\x47:" : "T:", &v, k, trace_screen)) tr_t = v;
             }
             else if(gt_ask_number("X:", &v, k, trace_screen)) {
                 tr.x = v;
                 tr.col = gt_sx(v);
+                tr_kp = smart && kp_fi == tr.fi ? kp_on(v) : -1;     /* V110TRACE */
             }
         }
         if(k == K_DOWN || k == K_UP) {
@@ -1498,6 +1937,8 @@ void gt_trace(void)
     }
     gt_member = 0;
     gt_graph_full = true;
+    tr_kp = -1;
+    kp_release();
 }
 void gt_behind_func(void) { gt_draw_functions(NULL, -1); }
 
@@ -1593,7 +2034,7 @@ void gt_pill_set(int row, bool draw)
 
 /* The popup on show, so a dialog can be put over it */
 gt_form_t gt_form;
-static void behind_form(void)
+void gt_behind_form(void)
 {
     popup_art = pill_art;
     popup_draw(gt_form.title, gt_form.it, gt_form.n, gt_form.sel, gt_form.under);
@@ -1616,7 +2057,7 @@ bool (*gt_value_hook)(double v, char *out, int size);     /* Recursion cuts inst
 void gt_value_text(double v, char *out, int size)
 {
     if(gt_value_hook && gt_value_hook(v, out, size)) return;
-    ev_num_text(v, 15, (char)0x87, out, size);
+    ev_num_text(v, 10, (char)0x87, out, size);     /* (V110CONIC, measured: rounded to ten digits, then cut) */
     char const *dot = strchr(out, '.');
     if(dot && !strchr(out, 'E') && !strchr(out, 0x0F) && dot - out < 10 && size > 10) {
         int n = (int)strlen(out);
@@ -1652,7 +2093,8 @@ bool gt_form_edit(char const *label, double *v)
         first = -2;
     }
     bool ok;
-    while((ok = popup_input(label, e, behind_form, first))) {
+    while((ok = popup_input(label, e, gt_behind_form, first))) {
+        if(m2_empty(e)) { first = -1; continue; }       /* V110DYNA (measured): EXE on nothing does nothing */
         char ascii[128];
         double val;
         m2_to_ascii(e, ascii, sizeof ascii);
@@ -1661,7 +2103,7 @@ bool gt_form_edit(char const *label, double *v)
         for(char const *p = ascii; *p; p++)
             if(*p == '~' && p > ascii && ((p[-1] >= '0' && p[-1] <= '9') || p[-1] == '.')) bad = true;
         if(!bad && ev_value(ascii, &val)) { *v = val; break; }
-        popup_message("Syntax ERROR", NULL, behind_form);
+        popup_message("Syntax ERROR", NULL, gt_behind_form);
         first = -1;          /* back to what was typed */
     }
     m2_free(e);
@@ -1927,13 +2369,15 @@ static void open_scales(void)
 
 /* Zoom (items as listed): 0 Auto, 1 Box, 2 In, 3 Out, 4 Square, 5 Integer,
    6 Round, 7 Original, 8 In/Out Factors, 9 Previous */
+bool (*gt_auto_range)(double *lim);      /* V110CONIC: Zoom Auto's xmin, xmax, ymin, ymax from an app's own curve */
 void gt_zoom(int z)
 {
     double cx = (gt_xmin + gt_xmax) / 2, cy = (gt_ymin + gt_ymax) / 2;
     double hx = (gt_xmax - gt_xmin) / 2, hy = (gt_ymax - gt_ymin) / 2;
     if(z == 9) { if(nzoom_hist) set_window(zoom_hist[--nzoom_hist]); return; }
     if(z == 7) { if(zoomed) { push_window(); set_window(orig); zoomed = false; } return; }
-    if(z != 8) window_changed();
+    /* (V110CONIC, measured: Conic Graphs' points stay while the centre or box is picked; draw_extra takes them off) */
+    if(z != 8 && !(gt_extra_draw && (z == 1 || z == 2 || z == 3 || z == 5))) window_changed();
     if(!zoomed && z <= 6) {
         double w[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
         memcpy(orig, w, sizeof w);
@@ -1944,6 +2388,16 @@ void gt_zoom(int z)
         double px, py;
         if(!pick_center(z == 2 ? "IN" : z == 3 ? "OUT" : "INTEGER", &px, &py)) return;
         cx = px; cy = py;
+    }
+    if(z == 0 && gt_auto_range) {
+        double w[4] = { gt_xmin, gt_xmax, gt_ymin, gt_ymax };
+        if(!gt_auto_range(w)) return;
+        zoomed = true;
+        push_window();
+        gt_xmin = w[0]; gt_xmax = w[1]; gt_ymin = w[2]; gt_ymax = w[3];
+        gt_xscl = auto_scale(gt_xmin, gt_xmax);
+        gt_yscl = auto_scale(gt_ymin, gt_ymax);
+        return;
     }
     if(z == 0) {
         /* the x range stays; y runs exactly from the lowest value to the highest */
@@ -2021,10 +2475,13 @@ void gt_graph_key(int k)
        is held, the further each step goes: 36 dots (Casio's) for the first second, 72 in
        the next, then 144: across the screen in about half a second, then twice and four
        times that, so any part of a graph is a couple of seconds away. A tap is still
-       Casio's 36. (Steps stay whole multiples of 36: the sample columns line up.) */
+       Casio's 36. (Steps stay whole multiples of 36: the sample columns line up.) V110DAILY: 108 between
+       72 and 144 (past 1.5 s), and the repeats themselves speed up evenly after 1.5 s (lib/cg.h's
+       key_repeat_gap), so the pan gathers speed without a jump. */
     int held = key_held_ms(), step = 36;
     bool arrow = k == K_RIGHT || k == K_LEFT || k == K_UP || k == K_DOWN;
-    if(arrow && os_extras) step = held >= GT_PAN_FAST_MS ? 144 : held >= GT_PAN_MID_MS ? 72 : 36;
+    if(arrow && os_extras)
+        step = held >= GT_PAN_FAST_MS ? 144 : held > GT_PAN_MID2_MS ? 108 : held >= GT_PAN_MID_MS ? 72 : 36;
     gt_pan_quick = arrow && held > 0;
     int dx = k == K_RIGHT ? step : k == K_LEFT ? -step : 0, dy = k == K_UP ? step : k == K_DOWN ? -step : 0;
     /* (V1APPS3, measured: the half window moves as far as the whole one would, 36 of its 378 dots) */
@@ -2162,6 +2619,8 @@ static void behind_pick(void)
 static void integral_text(int x, int y, char const *t);
 static int integral_width(char const *t);
 
+static bool gs_eq;              /* V110IMPLICIT: Graph Solve takes Equation rows too (not its integrals) */
+static bool pickable(int i) { return gt_yfn(i) || (gs_eq && eq_row(i)); }
 static bool pick_hilite = true;
 static int pick_what_y = 174;
 static int pick_graph(int start, char const *what, char const *prompt, int other)
@@ -2189,7 +2648,7 @@ static int pick_graph(int start, char const *what, char const *prompt, int other
             int d = k == K_DOWN ? 1 : gt_nfn - 1;
             for(int s = 0; s < gt_nfn; s++) {
                 fi = (fi + d) % gt_nfn;
-                if(gt_yfn(fi)) break;
+                if(pickable(fi)) break;
             }
         }
     }
@@ -2209,7 +2668,7 @@ static int next_graph(int fi)
 {
     for(int s = 0; s < gt_nfn; s++) {
         fi = (fi + 1) % gt_nfn;
-        if(gt_yfn(fi)) break;
+        if(pickable(fi)) break;
     }
     return fi;
 }
@@ -2224,10 +2683,19 @@ static int pick_second(int first, char const *what)
 }
 
 /* g(x) for the solver: f_a(x) - f_b(x) (b < 0: just f_a), or f_a'(x) */
+/* V110IMPLICIT: Graph Solve on an Equation row a: lhs - rhs along the line y = gs_c (gs_line 1), x = gs_c
+   (2: x is the y here) or along graph b (3), whose zeros find_zeros finds as for a y= graph */
+static int gs_line;
+static double gs_c;
 static double gfun(int a, int b, int deriv, double x, bool *ok)
 {
     bool o1 = true, o2 = true;
     double v;
+    if(gs_line) {
+        double y = gs_line == 1 ? gs_c : gs_line == 2 ? x : gt_fval(b, x, &o1);
+        *ok = o1 && eq_pt(gs_line == 2 ? gs_c : x, y, &v);
+        return v;
+    }
     if(deriv) {
         double h = (gt_xmax - gt_xmin) * 1e-6;
         v = (gt_fval(a, x + h, &o1) - gt_fval(a, x - h, &o2)) / (2 * h);
@@ -2344,8 +2812,8 @@ static int find_turns(int a, double *out, int max)
 static void place_coords(int fi, double x, int col, int cy, char const *t)
 {
     bool o1, o2, o3;
-    double h = (gt_xmax - gt_xmin) / (GX1 - GX0);
-    double l = gt_fval(fi, x - h, &o1), m = gt_fval(fi, x, &o2), r = gt_fval(fi, x + h, &o3);
+    double h = (gt_xmax - gt_xmin) / (GX1 - GX0), l = 0, m = 0, r = 0;
+    if(gt_fn[fi].type != GT_EQ) l = gt_fval(fi, x - h, &o1), m = gt_fval(fi, x, &o2), r = gt_fval(fi, x + h, &o3);      /* V110IMPLICIT */
     double slope = (r - l) / (2 * h);
     int dy = slope > 1e-6 ? -5 : slope < -1e-6 ? -11 : (l + r - 2 * m > 0 ? 2 : -11);
     int w = os_text_width(OSF_SMALL, t), gt_tx = col + 8, ty = cy + dy;
@@ -2359,6 +2827,31 @@ static void place_coords(int fi, double x, int col, int cy, char const *t)
 
 /* CG100+: the exact coordinates of the result shown (gt_exact_point), "" where there are none */
 static char gs_xs[24], gs_ys[24];
+
+/* CG100+: a result's name at the right (row name_y), its exact values (blue) on row ey; the name moves up
+   to row name_y2 where they reach it (Graph Solve; V110TRACE: Trace on a key point, Key Points) */
+static void exact_row(char const *what, char const *exs, char const *eys, int ey, int name_y, int name_y2)
+{
+    char t[64];
+    int w = os_text_width(OSF_MENU, what);
+    if(exs[0] || eys[0]) {
+        /* CG100+: the exact values on a row of their own, the OS's decimals under them */
+        int ex = 0;
+        if(exs[0]) {
+            snprintf(t, sizeof t, "X=%s", exs);
+            gt_readout(0, ey, 0x001f, t);
+            ex = os_text_width(OSF_MENU, t);
+        }
+        if(eys[0]) {
+            snprintf(t, sizeof t, "Y=%s", eys);
+            int yx = at_mid_x(192) > ex + 8 ? at_mid_x(192) : ex + 8;
+            gt_readout(yx, ey, 0x001f, t);
+            ex = yx + os_text_width(OSF_MENU, t);
+        }
+        if(ex + 6 > at_right(379) - w) name_y = name_y2;       /* the name moves up out of their way */
+    }
+    if(what[0]) gt_readout(at_right(379) - w, name_y, OS_BLACK, what);
+}
 static bool gs_no_update;       /* EZ2: drawn under a popup: no frame of its own */
 
 static void show_result(int fi, double x, double y, bool coords, char const *what)
@@ -2381,25 +2874,7 @@ static void show_result(int fi, double x, double y, bool coords, char const *wha
         place_coords(fi, x, col, cy, t);
         draw_pointer(col, cy);      /* over the label's first column */
     }
-    int w = os_text_width(OSF_MENU, what);
-    int name_y = at_bottom(174);
-    if(gs_xs[0] || gs_ys[0]) {
-        /* CG100+: the exact values on a row of their own, the OS's decimals under them */
-        int ey = at_bottom(180), ex = 0;
-        if(gs_xs[0]) {
-            snprintf(t, sizeof t, "X=%s", gs_xs);
-            gt_readout(0, ey, 0x001f, t);
-            ex = os_text_width(OSF_MENU, t);
-        }
-        if(gs_ys[0]) {
-            snprintf(t, sizeof t, "Y=%s", gs_ys);
-            int yx = at_mid_x(192) > ex + 8 ? at_mid_x(192) : ex + 8;
-            gt_readout(yx, ey, 0x001f, t);
-            ex = yx + os_text_width(OSF_MENU, t);
-        }
-        if(ex + 6 > at_right(379) - w) name_y = at_bottom(156);       /* the name moves up out of their way */
-    }
-    gt_readout(at_right(379) - w, name_y, OS_BLACK, what);
+    exact_row(what, gs_xs, gs_ys, at_bottom(180), at_bottom(174), at_bottom(156));
     ev_num_text(x, 10, (char)0x87, xs, sizeof xs);
     ev_num_text(y, 10, (char)0x87, ys, sizeof ys);
     snprintf(t, sizeof t, "X=%s", xs);
@@ -2879,7 +3354,38 @@ static bool window_asymptote(int fi, double *ax)
     return false;
 }
 
+static bool near_asymptote_raw(int fi, double c, double h, double *ax);
 static bool near_asymptote(int fi, double c, double h, double *ax)
+{
+    if(!near_asymptote_raw(fi, c, h, ax)) return false;
+    double x = *ax, tol = 1e-3 * h;
+    for(int d = 0; d <= 6; d++) {       /* the roundest x that close: 1, not 0.999999 */
+        double p = pow(10, d), r = round(x * p) / p;
+        if(fabs(r - x) < tol) { x = r; break; }
+    }
+    if(fabs(x) < tol) x = 0;
+    *ax = x;
+    return true;
+}
+/* V110TRACE: near_asymptote's x as found (not rounded) */
+/* golden section: the x in [lo, hi] where g is least, g = |1/f| (mode 0: a pole; no value counts as one), -f
+   (mode 1: a maximum) or f (mode -1: a minimum; no value: never there) */
+static double gs_least(int fi, double lo, double hi, int its, int mode)
+{
+    double gr = 0.6180339887498949;
+    for(int it = 0; it < its; it++) {
+        double m[2] = { hi - gr * (hi - lo), lo + gr * (hi - lo) }, a[2];
+        for(int j = 0; j < 2; j++) {
+            bool ok;
+            double v = gt_fval(fi, m[j], &ok);
+            ok = ok && isfinite(v);
+            a[j] = mode ? (ok ? -mode * v : INFINITY) : (ok ? fabs(1 / v) : 0);
+        }
+        if(a[0] < a[1]) hi = m[1]; else lo = m[0];
+    }
+    return (lo + hi) / 2;
+}
+static bool near_asymptote_raw(int fi, double c, double h, double *ax)
 {
     bool ok;
     double ref = gt_ymax - gt_ymin, big = 0;
@@ -2893,23 +3399,294 @@ static bool near_asymptote(int fi, double c, double h, double *ax)
         else if(fabs(v) > big) big = fabs(v);
     }
     if(!(big > 1000 * ref)) return false;
-    double lo = c - h, hi = c + h, gr = 0.6180339887498949;
-    for(int it = 0; it < 80; it++) {
-        double m1 = hi - gr * (hi - lo), m2 = lo + gr * (hi - lo);
-        double v1 = gt_fval(fi, m1, &ok), v2;
-        double a1 = ok && isfinite(v1) ? fabs(1 / v1) : 0;
-        v2 = gt_fval(fi, m2, &ok);
-        double a2 = ok && isfinite(v2) ? fabs(1 / v2) : 0;
-        if(a1 < a2) hi = m2; else lo = m1;
-    }
-    double x = (lo + hi) / 2, tol = 1e-3 * h;
-    for(int d = 0; d <= 6; d++) {       /* the roundest x that close: 1, not 0.999999 */
-        double p = pow(10, d), r = round(x * p) / p;
-        if(fabs(r - x) < tol) { x = r; break; }
-    }
-    if(fabs(x) < tol) x = 0;
-    *ax = x;
+    *ax = gs_least(fi, c - h, c + h, 80, 0);
     return true;
+}
+
+
+//--- V110TRACE (CG100+ extras): the key points of a y= graph in the window ---------------------
+/* Roots, maxima, minima, the y-intercept, crossings with the other y= graphs that are on, and vertical
+   asymptotes, left to right. They are found by Graph Solve's own searches (find_turns, find_zeros,
+   near_asymptote), so Trace stops on the very points Graph Solve gives, and their exact values are
+   Graph Solve's (gt_exact_one, checked against the decimals). Points at the same x are one point with
+   every name. Trace (+ on) stops on each as it passes; Graph Solve > Key Points labels them all. */
+
+static double kp_h(void) { return (gt_xmax - gt_xmin) / (GX1 - GX0); }
+static double kp_tol(void) { return 1e-4 * kp_h(); }
+
+static void kp_add(double x, int kind, int fb)
+{
+    double tol = kp_tol();
+    for(int i = 0; i < nkp; i++)
+        if(fabs(kp[i].x - x) <= tol) {
+            kp[i].kinds |= kind;
+            if(kind == KP_ISECT && kp[i].fb < 0) kp[i].fb = fb;
+            return;
+        }
+    if(nkp >= KP_N) return;
+    int at = nkp;
+    while(at > 0 && kp[at - 1].x > x) { kp[at] = kp[at - 1]; at--; }
+    kp[at] = (kp_t){ .x = x, .kinds = kind, .fb = kind == KP_ISECT ? fb : -1 };
+    nkp++;
+}
+
+/* the asymptote at an edge of the domain where f runs off without limit (ln x at 0): f's size still
+   grows by more than 1 over the last thousandth of the distance; e: the edge, side: +1 the values right */
+static bool edge_asymptote(int fi, double e, int side, double h)
+{
+    double prev = 0, a30 = 0;
+    for(int k = 0; k <= 40; k++) {
+        bool ok;
+        double v = gt_fval(fi, e + side * h * ldexp(1, -k), &ok);
+        v = fabs(v);
+        if(!ok || !isfinite(v) || v < prev) return false;
+        prev = v;
+        if(k == 30) a30 = v;
+    }
+    return prev - a30 > 1;
+}
+
+/* the edge between x0 (no value) and x0 + side h (a value), by halving: the last x with no value, or NAN
+   when x0 + side h has none either */
+static double kp_edge(int fi, double x0, int side, double h)
+{
+    bool ok;
+    double v = gt_fval(fi, x0 + side * h, &ok);
+    if(!ok || !isfinite(v)) return NAN;
+    double bad = x0, good = x0 + side * h;
+    for(int it = 0; it < 200; it++) {
+        double m = (bad + good) / 2;
+        if(m == bad || m == good) break;
+        v = gt_fval(fi, m, &ok);
+        if(ok && isfinite(v)) good = m; else bad = m;
+    }
+    return bad;
+}
+
+/* where |1/f| is least in lo..hi (values past 1e9 counted; no value counts as 0): the pole inside */
+static double kp_pole(int fi, double lo, double hi)
+{
+    gt_eval_nocap = true;
+    double p = gs_least(fi, lo, hi, 120, 0);
+    gt_eval_nocap = false;
+    return p;
+}
+
+/* An asymptote by x0 (values past 1e9 counted): where the values run off on both sides of a point with no
+   value (1/x at 0) or with a huge one (tan x at pi/2, found by near_asymptote_raw), or on one side of the
+   edge of a stretch with no values (ln x at 0). *ax: its x. False when the values do not run off */
+static bool kp_asym_at(int fi, double x0, double h, double *ax)
+{
+    bool ok;
+    gt_eval_nocap = true;
+    double v = gt_fval(fi, x0, &ok);
+    bool found = false;
+    if(ok && isfinite(v)) { *ax = x0; found = true; }        /* (near_asymptote_raw checked it runs off) */
+    else {
+        double L = kp_edge(fi, x0, -1, h), R = kp_edge(fi, x0, 1, h);
+        bool upL = !isnan(L) && edge_asymptote(fi, L, -1, h), upR = !isnan(R) && edge_asymptote(fi, R, 1, h);
+        if(!isnan(L) && !isnan(R)) {
+            /* a point (or a hair) with no value between values: both sides run off, or it is that narrow */
+            if((upL && upR) || ((upL || upR) && R - L <= 1e-9 * h)) { *ax = (L + R) / 2; found = true; }
+        }
+        else if(upL) { *ax = L; found = true; }
+        else if(upR) { *ax = R; found = true; }
+    }
+    gt_eval_nocap = false;
+    return found;
+}
+
+/* the vertical asymptotes of graph fi in the window, left to right: where its values change sign through
+   infinity, peak past the window's height (1/x^2), or stop at an edge they run off from (ln x) */
+static int kp_asymptotes(int fi, double *out, int max)
+{
+    int cols = GX1 - GX0, n = 0;
+    double h = kp_h(), tall = gt_ymax - gt_ymin;
+    double *v_ = malloc((GW + 1) * (sizeof(double) + 1));
+    if(!v_) return 0;
+    bool *ok_ = (bool *)(v_ + GW + 1);
+    for(int i = 0; i <= cols; i++) {
+        v_[i] = gt_fval(fi, gt_col_x(GX0 + i), &ok_[i]);
+        ok_[i] = ok_[i] && isfinite(v_[i]);
+    }
+    for(int i = 0; i < cols && n < max; i++) {
+        double xi = gt_col_x(GX0 + i), ax = 0;
+        bool found = false;
+        double x0 = NAN, p = NAN;
+        /* a change of sign through infinity between two columns, or a peak past the window: the pole by
+           golden section, then checked to run off there (near_asymptote_raw) */
+        if(ok_[i] && ok_[i + 1] && fabs(v_[i]) > tall && fabs(v_[i + 1]) > tall && (v_[i] < 0) != (v_[i + 1] < 0))
+            p = kp_pole(fi, xi, xi + h);
+        else if(i > 0 && ok_[i - 1] && ok_[i] && ok_[i + 1] && fabs(v_[i]) > tall
+                && fabs(v_[i]) >= fabs(v_[i - 1]) && fabs(v_[i]) > fabs(v_[i + 1]))
+            p = kp_pole(fi, xi - h, xi + h);
+        else if(!ok_[i] && (ok_[i + 1] || (i > 0 && ok_[i - 1]))) x0 = xi;
+        if(!isnan(p)) {
+            gt_eval_nocap = true;
+            if(near_asymptote_raw(fi, p, h, &ax)) x0 = ax;
+            gt_eval_nocap = false;
+        }
+        if(!isnan(x0)) found = kp_asym_at(fi, x0, h, &ax);
+        if(!found) continue;
+        if(fabs(ax) < 1e-9 * h) ax = 0;
+        if(ax < gt_xmin || ax > gt_xmax) continue;
+        if(n && fabs(ax - out[n - 1]) <= h) continue;
+        out[n++] = ax;
+    }
+    free(v_);
+    return n;
+}
+
+/* graph fi's key points (the member gt_member of a family) */
+static void kp_compute(int fi)
+{
+    bool memo_was = memo_on;
+    memo_on = true;             /* (the formula's text made once, not for every value) */
+    memo_e = NULL;
+    nkp = 0;
+    kp_fi = fi;
+    kp_m = gt_member;
+    if(!kp && !(kp = malloc(KP_N * sizeof *kp))) { memo_on = memo_was; return; }
+    double h = kp_h(), c[64], as[16];
+    int na = kp_asymptotes(fi, as, 16);
+    int m = find_turns(fi, c, 64);
+    for(int i = 0; i < m; i++) {
+        bool ok, okl, okr, by = false;
+        double x = c[i], ax;
+        for(int k = 0; k < na; k++) by |= fabs(as[k] - x) <= 2 * h;
+        double y0 = gt_fval(fi, x, &ok), yl = gt_fval(fi, x - h, &okl), yr = gt_fval(fi, x + h, &okr);
+        if(by || !ok || !okl || !okr || near_asymptote(fi, x, h, &ax)) continue;
+        bool isMax = y0 >= yl && y0 >= yr, isMin = y0 <= yl && y0 <= yr;
+        if(isMax == isMin) continue;
+        /* the slope rises to it and falls after it (a maximum), or the other way: not a jump (tan x) */
+        bool od1, od2;
+        double dl = gfun(fi, -1, 1, x - h / 2, &od1), dr = gfun(fi, -1, 1, x + h / 2, &od2);
+        if(!od1 || !od2 || (isMax ? !(dl >= 0 && dr <= 0) : !(dl <= 0 && dr >= 0)) || (dl == 0 && dr == 0)) continue;
+        /* a corner between two columns (|x-a|): the slope does not go through 0 there; the
+           highest (lowest) point of the two columns either side, by golden section */
+        double s = fabs(gfun(fi, -1, 1, x, &ok)), unit = (gt_ymax - gt_ymin) / (gt_xmax - gt_xmin);
+        if(ok && s > 1e-3 * unit && s < 1e3 * unit) {
+            x = gs_least(fi, x - h, x + h, 100, isMax ? 1 : -1);
+            if(fabs(x) < 1e-10) x = 0;
+        }
+        kp_add(x, isMax ? KP_MAX : KP_MIN, -1);
+    }
+    m = find_zeros(fi, -1, 0, c, 64);
+    for(int i = 0; i < m; i++) kp_add(c[i], KP_ROOT, -1);
+    if(gt_members(fi) <= 1)
+        for(int j = 0; j < gt_nfn; j++) {
+            if(j == fi || !gt_yfn(j) || gt_members(j) > 1) continue;
+            m = find_zeros(fi, j, 0, c, 64);
+            for(int i = 0; i < m; i++) kp_add(c[i], KP_ISECT, j);
+        }
+    if(gt_xmin <= 0 && gt_xmax >= 0) {
+        bool ok;
+        double y = gt_fval(fi, 0, &ok);
+        if(ok && isfinite(y)) kp_add(0, KP_YICEPT, -1);
+    }
+    for(int i = 0; i < na; i++) {
+        /* (not where a point with a value already is) */
+        bool clash = false;
+        for(int k = 0; k < nkp; k++) clash |= fabs(kp[k].x - as[i]) <= kp_tol();
+        if(!clash) kp_add(as[i], KP_ASYM, -1);
+    }
+    int n = 0;
+    for(int i = 0; i < nkp; i++) {
+        kp_t p = kp[i];
+        bool ok = true;
+        p.y = p.kinds & (KP_ROOT | KP_ASYM) ? 0 : gt_fval(fi, p.x, &ok);
+        if(fabs(p.y) < 1e-10) p.y = 0;
+        /* a maximum and a minimum at one x: neither */
+        if((p.kinds & (KP_MAX | KP_MIN)) == (KP_MAX | KP_MIN)) p.kinds &= ~(KP_MAX | KP_MIN);
+        if(ok && isfinite(p.y) && p.kinds) kp[n++] = p;      /* (no value after all, or no name left: not a point) */
+    }
+    nkp = n;
+    memo_on = memo_was;
+}
+
+/* the point at x (within a hair), or -1 */
+static int kp_on(double x)
+{
+    double tol = kp_tol();
+    for(int i = 0; i < nkp; i++) if(fabs(kp[i].x - x) <= tol) return i;
+    return -1;
+}
+
+/* Graph Solve's kind (gt_gsolve) for a point's first name */
+static int kp_gkind(kp_t const *p)
+{
+    return p->kinds & KP_MAX ? 1 : p->kinds & KP_MIN ? 2 : p->kinds & KP_ROOT ? 0 : p->kinds & KP_ISECT ? 3 :
+           p->kinds & KP_YICEPT ? 5 : -1;
+}
+
+/* its names as Graph Solve's ("MIN, Y-ICEPT") */
+static void kp_names(kp_t const *p, char *out, int size)
+{
+    static char const *const nm[6] = { "MAX", "MIN", "ROOT", "INTSECT", "Y-ICEPT", "ASYMPTOTE" };
+    out[0] = 0;          /* (size: room for all six) */
+    (void)size;
+    for(int b = 0; b < 6; b++)
+        if(p->kinds & (1 << b)) {
+            if(out[0]) strcat(out, ", ");
+            strcat(out, nm[b]);
+        }
+}
+
+/* a point's exact values, worked out once (gt_exact_one, in Graph Solve's CAS session) */
+static void kp_exact(int i)
+{
+    kp_t *p = &kp[i];
+    if(p->exact) return;
+    p->xs[0] = p->ys[0] = 0;
+    int kind = kp_gkind(p);         /* (an asymptote's x: decimals only, to keep the add-in under 2 MiB) */
+    if(kind >= 0) gt_exact_one(kind, kp_fi, kind == 3 ? p->fb : -1, p->x, p->y, p->xs, p->ys, sizeof p->xs);
+    p->exact = true;
+}
+
+/* Trace on a key point (+ on): its names and exact values over the readouts, as Graph Solve shows them;
+   on an asymptote, its line */
+static void kp_trace_rows(void)
+{
+    if(tr_kp < 0 || tr_kp >= nkp) return;
+    kp_t const *p = &kp[tr_kp];
+    char names[48];
+    kp_names(p, names, sizeof names);
+    int up = gt_derivative ? 24 : 0;     /* (over dy/dx's row) */
+    exact_row(names, p->exact ? p->xs : "", p->exact ? p->ys : "", at_bottom(180 - up), at_bottom(174 - up), at_bottom(156 - up));
+}
+
+/* a broken line across the plot: dashes of 4 dots, gaps of 3 */
+static void kp_dashes(int x0, int y0, bool down, uint16_t c)
+{
+    int lo = down ? PY0 : PX0, hi = down ? PY1 : PX1;
+    for(int v = lo; v <= hi; v++)
+        if((v - lo) % 7 < 4) plot(down ? x0 : v, down ? v : y0, c);
+}
+
+/* LEFT / RIGHT in Trace (+ on): three columns on, as the OS, but stopping on a key point passed on the
+   way; from a key point on to the next column (tr.col is the column at or left of the point) */
+static void kp_step(bool right)
+{
+    double tol = kp_tol();
+    int target = right ? tr.col + 3 : (tr.x > gt_col_x(tr.col) + tol ? tr.col : tr.col - 3);
+    clamp(&target, TX0, TX1);
+    double xt = gt_col_x(target);
+    if(right ? xt <= tr.x + tol : xt >= tr.x - tol) return;        /* at the end of the window */
+    int best = -1;
+    for(int i = 0; i < nkp; i++) {
+        double x = kp[i].x;
+        if(right ? (x > tr.x + tol && x < xt - tol) : (x < tr.x - tol && x > xt + tol))
+            if(best < 0 || (right ? x < kp[best].x : x > kp[best].x)) best = i;
+    }
+    if(best >= 0) {
+        tr.x = kp[best].x;
+        tr_kp = best;
+        if(!right) tr.col = target;
+        return;
+    }
+    tr.col = target;
+    tr.x = xt;
+    tr_kp = kp_on(xt);
 }
 
 /* PERF2: exactly two y= graphs to pick from: the first and the second (as the OS: its graph
@@ -2919,7 +3696,7 @@ static bool near_asymptote(int fi, double c, double h, double *ax)
 static int y_graphs(void)
 {
     int n = 0;
-    for(int i = 0; i < gt_nfn; i++) n += gt_yfn(i);
+    for(int i = 0; i < gt_nfn; i++) n += pickable(i);
     return n;
 }
 bool gt_gsolve_none;            /* V1GRAPH: Not Found was shown: the Function tab comes next (measured) */
@@ -2941,16 +3718,73 @@ static bool two_graphs(int *a, int *b)
 {
     int n = 0;
     for(int i = 0; i < gt_nfn; i++)
-        if(gt_yfn(i)) { if(n == 0) *a = i; else if(n == 1) *b = i; n++; }
+        if(pickable(i)) { if(n == 0) *a = i; else if(n == 1) *b = i; n++; }
     return n == 2;
 }
 
+/* V110IMPLICIT: points of an Equation row's curve where g changes sign: another Equation row's lhs - rhs
+   (gs_txt2: Intersection) or the curve's slope along x (Maximum, Minimum of y). The curve's pieces (eq_walk)
+   are looked at in turn; a change between a piece's ends is narrowed down along it, each point put on the
+   curve. */
+static double *gq_xs, *gq_ys;
+static int gs_n, gs_kind;
+static void gs_piece(double u0, double v0, double u1, double v1)
+{
+    double x, y;
+    if(gs_n >= 64 || !et_find(gs_kind == 3 ? 3 : 2, frac_col_x(u0), frac_row_y(v0), frac_col_x(u1), frac_row_y(v1), &x, &y)
+       || (gs_kind < 3 && et.what[1] != (gs_kind == 1 ? 'A' : 'I'))) return;
+    for(int k = 0; k < gs_n; k++)
+        if(fabs(gq_xs[k] - x) * et_kx() + fabs(gq_ys[k] - y) * et_ky() < 1e-6) return;
+    int k = gs_n++;
+    while(k > 0 && (gq_xs[k - 1] > x || (gq_xs[k - 1] == x && gq_ys[k - 1] > y))) { gq_xs[k] = gq_xs[k - 1]; gq_ys[k] = gq_ys[k - 1]; k--; }
+    gq_xs[k] = fabs(x) < 1e-12 * (gt_xmax - gt_xmin) ? 0 : x;
+    gq_ys[k] = fabs(y) < 1e-12 * (gt_ymax - gt_ymin) ? 0 : y;
+}
+/* Root, Max, Min, Intersection, y-Intercept, x-Cal, y-Cal with an Equation row: -1 BACK */
+static int eq_gsolve(int kind, int fi, int fb, double *xs, double *ys)
+{
+    char t2[200];
+    if(!eq_row(fi)) { int s = fi; fi = fb; fb = s; }
+    gs_line = 0;
+    gs_c = 0;
+    if(kind == 6 && !gt_ask_number("Y:", &gs_c, -1, behind_pick)) return -1;
+    if(kind == 7 && !gt_ask_number("X:", &gs_c, -1, behind_pick)) return -1;
+    if(fb >= 0 && eq_prep(fb)) strcpy(t2, eq_txt);
+    eq_prep(fi);
+    if(kind == 0 || kind >= 5 || (kind == 3 && !eq_row(fb))) {
+        gs_line = kind == 3 ? 3 : kind == 0 || kind == 6 ? 1 : 2;
+        double x0 = gt_xmin, x1 = gt_xmax;
+        if(gs_line == 2) gt_xmin = gt_ymin, gt_xmax = gt_ymax;      /* the y range is looked along */
+        int n = find_zeros(fi, fb, 0, xs, 64);
+        gt_xmin = x0; gt_xmax = x1;
+        for(int k = 0; k < n; k++) {
+            bool ok;
+            ys[k] = gs_line == 1 ? gs_c : gs_line == 3 ? gt_fval(fb, xs[k], &ok) : xs[k];
+            if(gs_line == 2) xs[k] = gs_c;
+        }
+        gs_line = 0;
+        return n;
+    }
+    et_txt2 = t2;
+    gq_xs = xs; gq_ys = ys; gs_n = 0; gs_kind = kind;
+    eq_out = gs_piece;
+    eq_walk(fi);
+    return gs_n;
+}
+
+static void gsolve(int kind);
 void gt_gsolve(int kind)
+{
+    gs_eq = os_extras && kind != 4;
+    gsolve(kind);
+    gs_eq = false;
+}
+static void gsolve(int kind)
 {
     static char const *const names[8] = { "ROOT", "MAX", "MIN", "INTSECT", INTDX,
                                            "Y-ICEPT", "X-CAL", "Y-CAL" };
     int first = 0;
-    while(first < gt_nfn && (!gt_yfn(first))) first++;
+    while(first < gt_nfn && (!pickable(first))) first++;
     if(first >= gt_nfn && (kind == 6 || kind == 7)) {     /* GT4: an r= graph's x-Cal and y-Cal */
         for(int i = 0; i < gt_nfn; i++)
             if(gt_fn[i].on && gt_fn[i].type == GT_R && !m2_empty(gt_fn[i].e)) { gsolve_r(kind, i); return; }
@@ -2990,9 +3824,11 @@ void gt_gsolve(int kind)
     }
     double xs[64], ys[64];
     int n = 0;
-    if(kind == 0 || kind == 3) n = find_zeros(fi, fb, 0, xs, 64);
-    bool asym = false;
+    bool eqs = eq_row(fi) || (fb >= 0 && eq_row(fb)), asym = false;        /* V110IMPLICIT */
     double asym_x = 0;
+    if(eqs && (n = eq_gsolve(kind, fi, fb, xs, ys)) < 0) return;
+    if(eqs) goto found;
+    if(kind == 0 || kind == 3) n = find_zeros(fi, fb, 0, xs, 64);
     if(kind == 1 || kind == 2) {
         double c[64];
         int m = find_turns(fi, c, 64);
@@ -3045,6 +3881,7 @@ void gt_gsolve(int kind)
         ys[i] = gt_fval(fi, xs[i], &ok);
         if(fabs(ys[i]) < 1e-10) ys[i] = 0;
     }
+found:
     if(n == 0 && asym) {
         /* PFIX2: say why there is none */
         char t[40];
@@ -3065,7 +3902,7 @@ void gt_gsolve(int kind)
     gt_exact_begin();
     gt_label2 = fb;                   /* an intersection names both graphs */
     while(1) {
-        if(os_extras && exact_of != cur) {
+        if(os_extras && !eqs && exact_of != cur) {
             if(cur < GS_KEPT && kept[cur]) { memcpy(gs_xs, kept_x[cur], 24); memcpy(gs_ys, kept_y[cur], 24); }
             else {
                 gs_xs[0] = gs_ys[0] = 0;
@@ -3087,7 +3924,7 @@ void gt_gsolve(int kind)
         /* EZ2 (+ on): TOOLS > Show Working on a Root, Maximum, Minimum, Intersection or
            y-Intercept, as the Tangent Line's and Calculate's TOOLS have it (the method lines
            Explore's FORMAT gave) */
-        if(k == K_TOOLS && os_extras && kind != 4 && kind < 6) {
+        if(k == K_TOOLS && os_extras && !eqs && kind != 4 && kind < 6) {
             static popitem_t const it[1] = { { "Show Working", NULL, 0 } };
             ss_fi = fi; ss_x = xs[cur]; ss_y = ys[cur]; ss_coords = coords; ss_what = names[kind];
             if(popup_list("Tools", it, 1, 0, behind_result) == 0
@@ -3099,6 +3936,154 @@ void gt_gsolve(int kind)
     gs_xs[0] = gs_ys[0] = 0;
     gt_label2 = -1;
 }
+
+
+//--- V110TRACE (CG100+ extras): Graph Solve > Key Points ------------------------------------------
+/* Every key point of a graph at once, labelled with its coordinates (exact where Graph Solve finds them),
+   the asymptotes drawn broken with their equations: the sketch a "sketch the curve" question asks for.
+   BACK leaves. (A point's names, exact values and working are Trace's and Graph Solve's: a browser of the
+   points here was taken out for the add-in's 2 MiB.) */
+#define KP_BOXES (KP_N * 2 + 8)
+static kp_box_t *kp_box;
+static int kp_nbox;
+static kp_box_t *kp_box_heap(bool on)
+{
+    free(kp_box);
+    kp_box = on ? malloc(KP_BOXES * sizeof *kp_box) : NULL;
+    kp_nbox = 0;
+    return kp_box;
+}
+static bool kp_free(int x0, int y0, int x1, int y1)
+{
+    if(x0 < PX0 || x1 > PX1 || y0 < PY0 + 19 || y1 > PY1) return false;      /* (the graph's name on the top row) */
+    for(int i = 0; i < kp_nbox; i++)
+        if(x0 <= kp_box[i].x1 && x1 >= kp_box[i].x0 && y0 <= kp_box[i].y1 && y1 >= kp_box[i].y0) return false;
+    return true;
+}
+static void kp_take(int x0, int y0, int x1, int y1)
+{
+    if(kp_box && kp_nbox < KP_BOXES) kp_box[kp_nbox++] = (kp_box_t){ x0, y0, x1, y1 };
+}
+/* a number for a label: exact if there is one, else 6 characters as the OS's coordinates */
+static void kp_num(char const *exact, double v, char *out, int size)
+{
+    bool small_ok = exact[0];
+    for(char const *s = exact; *s; s++)        /* (the small font has no two-byte characters: no pi) */
+        if((unsigned char)*s >= 0x80 && (unsigned char)*s != 0x86 && (unsigned char)*s != 0x87) small_ok = false;
+    if(small_ok) { snprintf(out, size, "%s", exact); return; }
+    /* 5 figures, rounded (a label to copy: 3.1416, not the cut 3.1415 of the OS's Trace label) */
+    ev_num_text(fabs(v) < 1e-12 ? 0 : v, 5, (char)0x87, out, size);
+}
+/* a label at (x, y), w wide, if that room is free (and then kept) */
+static bool kp_put(int x, int y, int w, char const *t)
+{
+    if(!kp_free(x, y, x + w, y + 11)) return false;
+    kp_take(x, y, x + w, y + 11);
+    graph_label(x, y, t);
+    return true;
+}
+static void kp_label(int px, int py, char const *t, int pref)
+{
+    int w = os_text_width(OSF_SMALL, t);
+    /* right and above, right and below, left and above, left and below, over, under */
+    /* (clear of the pointer's arms, 9 dots each way): beside it above and below, over and under it, then
+       further out */
+    int cand[12][2] = { { px + 10, py - 12 }, { px + 10, py + 3 }, { px - 10 - w, py - 12 }, { px - 10 - w, py + 3 },
+                        { px - w / 2, py - 22 }, { px - w / 2, py + 11 },
+                        { px + 10, py - 24 }, { px + 10, py + 15 }, { px - 10 - w, py - 24 }, { px - 10 - w, py + 15 },
+                        { px - w / 2, py - 34 }, { px - w / 2, py + 23 } };
+    static int8_t const order[3][12] = { { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, { 4, 0, 2, 5, 1, 3, 10, 6, 8, 11, 7, 9 },
+                                         { 5, 1, 3, 4, 0, 2, 11, 7, 9, 10, 6, 8 } };
+    for(int k = 0; k < 12; k++) {
+        int *c = cand[order[pref][k]];
+        if(kp_put(c[0], c[1], w, t)) return;
+    }
+}
+static void kps_screen(void)
+{
+    gt_no_tabs = true;
+    draw_graph();
+    gt_no_tabs = false;
+    gt_fn_label(kp_fi);
+    kp_nbox = 0;
+    kp_take(gt_sx(0) - 13, gt_sy(0) + 1, gt_sx(0) - 1, gt_sy(0) + 15);      /* (the axes' O) */
+    char t[64], a[24], b[24];
+    /* the asymptotes, broken, with their equations */
+    for(int i = 0; i < kp_nh; i++) {
+        int r = gt_sy(kp_hy[i]);
+        if(r < PY0 || r > PY1) continue;
+        kp_dashes(0, r, false, OS_BLACK);
+        snprintf(t, sizeof t, "y=%s", kp_ht[i]);
+        int w = os_text_width(OSF_SMALL, t);
+        /* over its line at the right (clear of the axis' letter), else under it, else at the left */
+        int at[4][2] = { { PX1 - 14 - w, r - 13 }, { PX1 - 14 - w, r + 3 }, { PX0 + 4, r - 13 }, { PX0 + 4, r + 3 } };
+        for(int k = 0; k < 4 && !kp_put(at[k][0], at[k][1], w, t); k++) {}
+    }
+    for(int i = 0; i < nkp; i++) {
+        if(!(kp[i].kinds & KP_ASYM)) continue;
+        int c = gt_sx(kp[i].x);
+        kp_dashes(c, 0, true, OS_BLACK);
+        kp_num(kp[i].exact ? kp[i].xs : "", kp[i].x, a, sizeof a);
+        snprintf(t, sizeof t, "x=%s", a);
+        int w = os_text_width(OSF_SMALL, t);
+        /* right of its line at the top, else left, else a row lower */
+        for(int k = 0; k < 8 && !kp_put(k & 1 ? c - 3 - w : c + 3, PY0 + 19 + 12 * (k / 2), w, t); k++) {}
+    }
+    /* the points: a dot each, room kept round every one before any label goes down */
+    for(int i = 0; i < nkp; i++) {
+        if(kp[i].kinds & KP_ASYM) continue;
+        int c = gt_sx(kp[i].x), r = gt_sy(kp[i].y);
+        if(c < PX0 || c > PX1 || r < PY0 || r > PY1) continue;
+        int keep = brush;
+        brush = 2;
+        dot3(c, r, OS_BLACK);
+        brush = keep;
+        kp_take(c - 2, r - 2, c + 2, r + 2);
+    }
+    for(int i = 0; i < nkp; i++) {
+        if(kp[i].kinds & KP_ASYM) continue;
+        int c = gt_sx(kp[i].x), r = gt_sy(kp[i].y);
+        if(c < PX0 || c > PX1 || r < PY0 || r > PY1) continue;
+        kp_num(kp[i].exact ? kp[i].xs : "", kp[i].x, a, sizeof a);
+        kp_num(kp[i].exact ? kp[i].ys : "", kp[i].y, b, sizeof b);
+        snprintf(t, sizeof t, "(%s,%s)", a, b);
+        kp_label(c, r, t, kp[i].kinds & KP_MAX ? 1 : kp[i].kinds & KP_MIN ? 2 : 0);
+    }
+}
+static void kps_frame(void) { kps_screen(); dupdate(); }
+
+void gt_keypoints(void)
+{
+    int first = gt_first_graph();
+    if(first < 0) return;
+    gt_gsolve_none = false;
+    int fi = y_graphs() > 1 ? pick_graph(first, "KEY POINTS", NULL, -1) : first;
+    if(fi < 0) return;
+    gt_member = 0;
+    kp_compute(fi);
+    kp_box_heap(true);
+    kp_nh = 0;
+    if(nkp) kps_frame();                  /* the decimals first, then the exact values */
+    kp_nh = gt_exact_hasym(fi, kp_hy, kp_ht, 2);
+    if(!nkp && !kp_nh) { popup_message("Not Found", NULL, gt_behind_graph); kp_release(); return; }
+    gt_exact_begin();
+    for(int i = 0; i < nkp; i++) kp_exact(i);
+#ifdef M2_HOST
+    if(getenv("SIM_KPLOG")) {       /* tests (v110tracetest): every point, as worked out */
+        for(int i = 0; i < nkp; i++) {
+            char nm[48];
+            kp_names(&kp[i], nm, sizeof nm);
+            fprintf(stderr, "KP %s|%.15g|%.15g|%s|%s\n", nm, kp[i].x, kp[i].y, kp[i].xs, kp[i].ys);
+        }
+        for(int i = 0; i < kp_nh; i++) fprintf(stderr, "KPH %.15g|%s\n", kp_hy[i], kp_ht[i]);
+    }
+#endif
+    key_wait_release();
+    kps_frame();
+    for(int k = 0; k != K_BACK && k != K_AC && k != K_HOME; k = key_wait()) {}
+    kp_release();
+}
+
 
 //--- Out of Drawing Range -----------------------------------------------------
 

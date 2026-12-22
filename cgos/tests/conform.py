@@ -20,7 +20,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'conform')
 TMP = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'cg100-conform')
-TR = 'sayer@192.168.1.206'
+TR = 'user@threadripper'
 RESET = ['HOME', '1', 'wait=600', 'AC', 'TOOLS', 'wait=400', '3', 'wait=400', '1', 'wait=500', 'AC']
 
 

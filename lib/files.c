@@ -41,7 +41,17 @@ typedef struct {
 } job_t;
 
 static job_t *g_job;      /* P1 */
+/* V101CRASH: told of every call that failed (op: the numbers above, -1: no P1 memory), cg.h */
+void (*cg_file_error)(int op, int rc, int size, char const *name);
 static int g_os_calls;
+/* V110POLISH: the app's own busy icon (cg.h) */
+bool (*cg_file_busy)(int what);
+/* The OS's "hourglass on" (OS 02.20: the word its setters at 0x8005AECC and 0x8005AED4 clear and set, read at
+   0x8005AEE2 before it draws the icon on the panel), NULL on another OS: there the icon stays the OS's */
+static uint32_t volatile *os_hourglass(void)
+{
+    return memcmp((void const *)0x80020020, "02.20.0000", 10) ? NULL : (uint32_t volatile *)0xFD801B24;
+}
 
 static bool is_p1(void const *p)
 {
@@ -54,8 +64,9 @@ static void *p1_alloc(size_t size)
     void *p = kmalloc(size, "_ld1");
     if(p && !is_p1(p)) {
         kfree(p);
-        return NULL;
+        p = NULL;
     }
+    if(!p && cg_file_error) cg_file_error(-1, ERR_MEMORY, (int)size, NULL);
     return p;
 }
 
@@ -91,9 +102,11 @@ static bool valid_83(char const *name, bool folder)
 static bool valid_long(char const *name)
 {
     int n = 0;
-    for(char const *c = name; *c; c++, n++)
-        if(*c < 0x20 || *c > 0x7e || strchr("\\/:*?\"<>|", *c))
+    for(char const *c = name; *c; c++, n++) {
+        uint8_t u = (uint8_t)*c;        /* V101FILES: Latin-1 letters too (file_find_all's names) */
+        if(u < 0x20 || (u > 0x7e && u < 0xa0) || strchr("\\/:*?\"<>|", *c))
             return false;
+    }
     return n > 0 && n <= FILE_NAME_MAX && name[0] != ' ' && name[0] != '.';
 }
 
@@ -107,17 +120,18 @@ static bool valid_path(char const *name, bool folder)
     char const *p = name, *sep;
     int depth = 0;
     while((sep = strchr(p, '\\'))) {
-        char part[9];
+        char part[FILE_NAME_MAX + 1];
         int n = (int)(sep - p);
-        if(n < 1 || n > 8 || ++depth > (folder ? FOLDER_DEPTH - 1 : FOLDER_DEPTH))
+        if(n < 1 || n > FILE_NAME_MAX || ++depth > (folder ? FOLDER_DEPTH - 1 : FOLDER_DEPTH))
             return false;
         memcpy(part, p, n);
         part[n] = 0;
-        if(!valid_83(part, true))
+        /* V101FILES: a folder made on a computer may have a long name ("My files") */
+        if(!valid_83(part, true) && !valid_long(part))
             return false;
         p = sep + 1;
     }
-    return folder ? valid_83(p, true) : valid_83(p, false) || valid_long(p);
+    return folder ? valid_83(p, true) || valid_long(p) : valid_83(p, false) || valid_long(p);
 }
 static bool valid_name(char const *name) { return valid_path(name, false); }
 static bool valid_folder(char const *name) { return valid_path(name, true); }
@@ -265,14 +279,17 @@ static int os_job(void *arg)
         int h = -1, n = 0;
         rc = BFile_FindFirst(j->path, &h, j->found, &j->info);
         while(rc == 0 && n < j->size) {
-            int k = 0;
-            while(k <= FILE_NAME_MAX && j->found[k]) k++;
-            if(k <= FILE_NAME_MAX) {            /* (a longer name could not be opened here) */
+            int k = 0, wide = 0;
+            while(k < 0x10a && j->found[k]) { if(j->found[k] > 0xff) wide = 1; k++; }
+            /* (a longer name could not be opened here: V101FILES file_find_all lists it, cut) */
+            if(k <= FILE_NAME_MAX || j->offset) {
                 file_find_t *e = (file_find_t *)j->buf + n;
-                for(int i = 0; i < k; i++) e->name[i] = (char)j->found[i];
-                e->name[k] = 0;
+                int m = k <= FILE_NAME_MAX ? k : FILE_NAME_MAX;
+                for(int i = 0; i < m; i++) e->name[i] = j->found[i] > 0xff ? '?' : (char)j->found[i];
+                e->name[m] = 0;
                 e->folder = j->info.type == 0x00;
                 e->size = j->info.file_size;
+                e->cut = k > FILE_NAME_MAX ? 1 : wide ? 2 : 0;
                 n++;
             }
             rc = BFile_FindNext(h, j->found, &j->info);
@@ -308,20 +325,27 @@ static int os_job(void *arg)
 static void os_call(job_t *job)
 {
     cg_clock_os();          /* CLK1: no flash access at a raised clock: the OS's first */
-    bool usb = usb_is_open();
-    if(usb) cg_remote_stop();
+    cg_remote_hold();       /* V110FIXES: also while a host is still asking who this is (linkplan.h) */
+    cg_mark(CG_MARK_FILE);
 #if defined(GINT_CU) && GINT_CU >= 1
     uint64_t t0 = cu_clock_us();    /* GINT1: each OS call goes in the crash log */
 #endif
 #ifdef CG_CODEMAP_TEST
     cg_codemap_test();      /* tests only: the OS call runs with none of the code mapped */
 #endif
+    bool writes = job->op == OP_WRITE || job->op == OP_WRITE_PART || job->op == OP_DELETE || job->op == OP_MKDIR || job->op == OP_RENAME;
+    uint32_t volatile *hg = cg_file_busy && cg_file_busy(writes) ? os_hourglass() : NULL;
+    uint32_t hg_was = 0;
+    if(hg) { hg_was = *hg; *hg = 0; }
     gint_world_switch(GINT_CALL(os_job, (void *)job));
+    if(hg) *hg = hg_was;
+    if(cg_file_busy) cg_file_busy(-1);
     g_os_calls++;
 #if defined(GINT_CU) && GINT_CU >= 1
     cu_log("file op %d: %d, %u us", job->op, job->result, (unsigned)(cu_clock_us() - t0));
 #endif
-    if(usb) cg_remote_start();
+    cg_mark(0);
+    cg_remote_release();
 }
 
 /* RIG1: while the TR's rig replays keys (remote.c "sandbox"), nothing is
@@ -353,7 +377,9 @@ static int run(int op, char const *name, uint8_t *p1buf, int size)
     g_job->result = -1;
 
     os_call(g_job);
-    return g_job->result;
+    int rc = g_job->result;
+    if(rc < 0 && cg_file_error) cg_file_error(op, rc, size, name);
+    return rc;
 }
 
 int file_size(char const *name)
@@ -602,7 +628,11 @@ int file_list(char const *pattern, file_entry_t *out, int max)
 
 /* V1APPS: every entry matching a pattern ("*", "DATA\\*"), folders included,
    whatever its size, in the OS's order */
-int file_find(char const *pattern, file_find_t *out, int max)
+static int find_all(char const *pattern, file_find_t *out, int max, bool cut);
+int file_find(char const *pattern, file_find_t *out, int max) { return find_all(pattern, out, max, false); }
+/* V101FILES: the same with the names file_find leaves out, cut (file_find_t.cut) */
+int file_find_all(char const *pattern, file_find_t *out, int max) { return find_all(pattern, out, max, true); }
+static int find_all(char const *pattern, file_find_t *out, int max, bool cut)
 {
     if(max <= 0)
         return 0;
@@ -617,6 +647,7 @@ int file_find(char const *pattern, file_find_t *out, int max)
     for(int i = 0; pattern[i] && n < PATH_MAX_U16 - 1; i++) g_job->path[n++] = (uint8_t)pattern[i];
     g_job->path[n] = 0;
     g_job->op = OP_FINDALL;
+    g_job->offset = cut;
     g_job->buf = buf;
     g_job->size = max;
     g_job->result = -1;

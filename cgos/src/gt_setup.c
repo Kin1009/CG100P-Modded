@@ -73,7 +73,7 @@ static uint8_t const *art_strokes;      /* a stroke picture per row (Line Style,
 static char const *const *art_names;
 static int art_kind;                    /* 0 none, 1 Settings, 2 strokes, 3 fractions, 4 FORMAT, 5 Tools */
 static int tools_fn;
-static bool tools_sym = true;           /* V1APPS3: the Tools list has Change Symbol (a y= or X= row) */
+static uint8_t tools_map[10];           /* the Tools list's rows as numbers of the whole list (V1APPS3: Change Symbol only on a y= or X= row; V110DYNA: Dyna Graph's fewer) */
 
 static void rows_art(int i, int y, bool sel)
 {
@@ -103,7 +103,7 @@ static void rows_art(int i, int y, bool sel)
         pop_text(89, y, fg, art_syms[i]);
         break;
     case 5:
-        if(!tools_sym && i >= 1) i++;
+        i = tools_map[i];
         if(i == 1) {      /* (measured: 4 px left of the other values' edge) */
             char const *t = gt_rel_text[gt_fn[tools_fn].rel];
             pop_text(318 - os_text_width(OSF_MENU, t), y, fg, t);
@@ -294,10 +294,11 @@ static int func_tools(int f, void (*under)(void));
    flips the switch, the row's box changes when the popup closes) */
 int gt_select_held = -1;
 bool gt_select_was;
+uint8_t gt_colour_was;
 int gt_func_tools(int f, void (*under)(void))
 {
     gt_select_held = f >= 0 && f < gt_nfn ? f : -1;
-    if(gt_select_held >= 0) gt_select_was = gt_fn[f].on;
+    if(gt_select_held >= 0) { gt_select_was = gt_fn[f].on; gt_colour_was = gt_fn[f].colour; }
     int r = func_tools(f, under);
     gt_select_held = -1;
     return r;
@@ -312,6 +313,7 @@ static int func_tools(int f, void (*under)(void))
         int t;
         if(on_fn) {
             func_t *g = &gt_fn[f];
+            int c0 = 0;
             tools_fn = f;
             popitem_t tl[10] = { { "Select", NULL, g->on ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
                 { "Change Symbol", NULL, POP_CHEVRON }, { "Line Style", NULL, POP_CHEVRON },
@@ -322,30 +324,38 @@ static int func_tools(int f, void (*under)(void))
             int n = os_extras && g->type == GT_EQ ? 8 : 7;
             /* V1APPS3 (measured, OS 02.20): Change Symbol is on y= and X= rows only, not on a
                Line, r= or Param row */
-            bool sym = tools_sym = (g->type == GT_Y || g->type == GT_X) && !gt_lin_kind(f, NULL);
-            if(!sym) { memmove(tl + 1, tl + 2, sizeof *tl * (n - 2)); n--; }
-            if(os_extras && g->type == GT_Y) {
+            bool sym = ((g->type == GT_Y || g->type == GT_X) && !gt_lin_kind(f, NULL))
+                || (os_extras && g->type == GT_EQ && gt_eq_rel(g->e, &c0) >= 0);     /* V110IMPLICIT: x^2+y^2=9 to <=9 */
+            if(g->type == GT_EQ) g->rel = sym ? c0 : 0;
+            if(gt_dyna) n = 7;
+            if(os_extras && g->type == GT_Y && !gt_dyna) {
                 tl[n++] = (popitem_t){ "Transformation", NULL, 0 };
                 tl[n++] = (popitem_t){ "Inverse", NULL, 0 };         /* PFIX2 */
                 tl[n++] = (popitem_t){ "Composite", NULL, 0 };
             }
-            if(os_extras && g->type == GT_PARAM) {
+            if(os_extras && g->type == GT_PARAM && !gt_dyna) {
                 tl[n++] = (popitem_t){ "Cartesian", NULL, 0 };
                 tl[n++] = (popitem_t){ "Area", NULL, 0 };
                 tl[n++] = (popitem_t){ "dy/dx", NULL, 0 };
             }
-            t = sel = menu(5, "Tools", tl, n, sel, under);
-            tools_sym = true;
-            if(t >= 1 && !sym) t++;
+            /* V110DYNA (measured): Dyna Graph has Select, Line Color, Built-In Function and Delete, and on a
+               row it can't draw (an inequality, X=) no Select or Line Color but Change Symbol */
+            int hide = sym ? 0 : 2;
+            if(gt_dyna) hide = gt_dyna_can(f) ? 0x26 : g->rel ? 0x2d : 0x2f;
+            int m = 0;
+            for(int i = 0; i < n; i++) if(!(hide >> i & 1)) { tl[m] = tl[i]; tools_map[m++] = i; }
+            t = sel = menu(5, "Tools", tl, m, sel, under);
+            if(t >= 0) t = tools_map[t];
             if(t == 7 && g->type == GT_EQ) { gt_eq_solve(f, under); return 0; }
             if(t >= 7 && g->type == GT_Y) { xq_home = xq_gt(t == 7 ? 0 : t == 8 ? 5 : 6, f, under); return 0; }
             if(t >= 7 && g->type == GT_PARAM) { xq_home = xq_gt(2 + t - 7, f, under); return 0; }
         }
         else {
             static popitem_t const tl[3] = { { "Built-In Function", NULL, POP_CHEVRON },
-                { "Linear Equation (templates)", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } };
-            t = sel = menu(0, "Tools", tl, 3, sel, under);
-            if(t >= 0) t += 4;
+                { "Linear Equation (templates)", NULL, 0 }, { "Delete", NULL, POP_CHEVRON } },
+                dtl[2] = { { "Built-In Function", NULL, POP_CHEVRON }, { "Delete", NULL, POP_CHEVRON } };
+            t = sel = menu(0, "Tools", gt_dyna ? dtl : tl, gt_dyna ? 2 : 3, sel, under);
+            if(t >= 0) t += t && gt_dyna ? 5 : 4;
         }
         if(t < 0) return 0;
         func_t *g = &gt_fn[on_fn ? f : 0];
@@ -361,6 +371,7 @@ static int func_tools(int f, void (*under)(void))
             }
             if(c < 0) continue;
             g->rel = c;
+            if(g->type == GT_EQ) gt_eq_symbol(g->e, c);
             continue;
         case 2: {
             static uint8_t const st[5] = { 0, 1, 2, 4, 3 };

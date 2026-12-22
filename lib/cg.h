@@ -25,6 +25,7 @@
 bool cg_init(void);
 /* BOOT1: the loader started this add-in at power-on (its info list, tag 0x20) */
 bool cg_power_on_start(void);
+uint32_t cg_load_tag(uint32_t tag);     /* V103POWER: a loader info tag's value, 0 if absent */
 /* Set true before cg_init() to list each start-up step on screen: if the
    add-in dies while starting, the last line names the step. */
 extern bool cg_trace;
@@ -68,6 +69,8 @@ uint32_t cg_image_size(void);
 /* Emergency exit: hold SHIFT + 7 + 3 + AC for 2 s and the add-in quits, even
    from an endless loop. On by default. */
 void cg_kill_chord(bool enabled);
+/* V101CRASH: the chord's abort() is meant (cgos/src/elog.c tells it from a crash's) */
+extern volatile bool cg_abort_meant;
 
 //--- Remote link --------------------------------------------------------------
 
@@ -75,10 +78,8 @@ void cg_kill_chord(bool enabled);
    and presses keys in the running add-in. cg_init() opens the link unless
    cg_remote is set to false first; cg_quit() closes it. Key presses arrive
    through keys_update() / key_wait() like real ones.
-   BAT1: the USB module draws current while open, so the link only stays open
-   while a cable is in (VBUS). With none, cg_idle() closes it and looks for a
-   cable again every 10 s (it opens it for 10 ms to read VBUS); a cable with
-   no host on it is let go after 30 s and looked at again a minute later. */
+   BAT1: the USB module draws current while open, so the link is only open
+   while a cable is in. V110FIXES: lib/linkplan.h has when. */
 extern bool cg_remote;
 bool cg_remote_start(void);
 /* One block of cg100-remote's LZ format; returns the unpacked size or -1 */
@@ -87,6 +88,18 @@ void cg_remote_stop(void);
 bool cg_remote_connected(void);
 /* CLK1: the USB module is powered (link open, host or not): never a raised clock */
 bool cg_remote_open(void);
+/* V110FIXES: around everything that enters the OS (a world switch): the USB module is off in
+   between, whatever a host is doing. They nest; the link opens again by linkplan.h's rules */
+void cg_remote_hold(void);
+void cg_remote_release(void);
+bool cg_remote_busy(void);      /* a host is talking: look every tick */
+void cg_remote_row(uint16_t *dst, int y);   /* weak: a row of the panel as shown, for screenshots */
+
+/* V110FIXES: what is running now, kept in RAM that survives a RESTART (elog.c gives the place): a hang
+   writes nothing, so the next start says where it was. 0: nothing. No storage is written for it */
+enum { CG_MARK_LINK = 1, CG_MARK_FILE, CG_MARK_BATTERY, CG_MARK_IDLE };
+extern volatile uint32_t *cg_mark_at;
+void cg_mark(int id);
 
 //--- Keys ---------------------------------------------------------------------
 
@@ -131,6 +144,21 @@ bool key_released(int code);   /* went up since the last keys_update() */
 #define KEY_REPEAT_FIRST_MS 500
 #define KEY_REPEAT_NEXT_MS  50
 #define KEY_STALL_MS        100
+/* V110DAILY: CG100+'s extras (key_accel, set by cgos's keywait.c): an arrow held on speeds up evenly,
+   every 50 ms until it has been held KEY_ACCEL_FROM_MS, then each gap a little shorter, down to
+   KEY_REPEAT_FAST_MS at KEY_ACCEL_TO_MS (20 a second to 33, no jumps). DEL keeps 50 ms. With the
+   extras off, OS 02.20's own 500 / 50 ms. */
+#define KEY_REPEAT_FAST_MS  30
+#define KEY_ACCEL_FROM_MS   1500
+#define KEY_ACCEL_TO_MS     2500
+extern bool key_accel;
+static inline int key_repeat_gap(int held_ms, bool accel)
+{
+    if(!accel || held_ms <= KEY_ACCEL_FROM_MS) return KEY_REPEAT_NEXT_MS;
+    if(held_ms >= KEY_ACCEL_TO_MS) return KEY_REPEAT_FAST_MS;
+    return KEY_REPEAT_NEXT_MS - (KEY_REPEAT_NEXT_MS - KEY_REPEAT_FAST_MS) * (held_ms - KEY_ACCEL_FROM_MS)
+        / (KEY_ACCEL_TO_MS - KEY_ACCEL_FROM_MS);
+}
 bool key_repeats(int code);
 /* KEYS1: set by the program: DEL repeats too (keys.c) */
 extern bool key_del_repeats;
@@ -141,9 +169,11 @@ bool key_repeat(int code);
    how long (ms) that key has been held since it went down; 0 for a fresh
    press. Graph&Table pans further the longer an arrow is held. */
 int key_held_ms(void);
+extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: none) */
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);
 bool key_any_down(void);
+bool key_fresh_down(void);       /* V110MYTHEME: a key went down since the last key wait; it stays the next key */
 /* Wait for the next key press (with repeat) and return its code. */
 int key_wait(void);
 /* The same, but gives up after ms milliseconds and returns -1 (for blinking). */
@@ -214,8 +244,12 @@ int file_list(char const *pattern, file_entry_t *out, int max);
    any size, in the OS's order; names up to FILE_NAME_MAX characters (longer ones
    are left out). Returns how many were written to out, or an error. */
 #define FILE_NAME_MAX 40
-typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; } file_find_t;
+typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; uint8_t cut; } file_find_t;
 int file_find(char const *pattern, file_find_t *out, int max);
+/* V101FILES: the same, with the names file_find leaves out: a name over FILE_NAME_MAX
+   characters comes cut (cut 1), one with a character over U+00FF has '?' for it
+   (cut 2); neither can be opened. Other names come as Latin-1 (U+0000-U+00FF). */
+int file_find_all(char const *pattern, file_find_t *out, int max);
 /* V1APPS: file_write with exactly size bytes (no pad byte for an odd size), for
    files read by other programs (CSV) */
 int file_write_exact(char const *name, void const *data, int size);
@@ -236,6 +270,12 @@ int file_delete(char const *name);
 int file_mkdir(char const *name);
 /* V1APPS2: a folder or file renamed ("DATA" to "OLD", "A\\B" to "A\\C"); 0 or an error */
 int file_rename(char const *from, char const *to);
+/* V101CRASH: called (when set) after every storage call that failed, with the call's number (files.c's OP_*, or -1:
+   no memory for the transfer), its error, the size and the name: CG100+'s error log (cgos/src/elog.c) */
+extern void (*cg_file_error)(int op, int rc, int size, char const *name);
+/* V110POLISH: called (when set) about each OS storage call: 1 it will write, 0 it only reads or looks, -1 it is over.
+   True: the app shows its own busy icon, the OS's hourglass (drawn by the OS on the panel itself) stays off */
+extern bool (*cg_file_busy)(int what);
 /* RIG1: true while the rig replays keys over the cable: writes and deletes do
    nothing and return 0 (lib/remote.c "sandbox"; a restart ends it) */
 extern bool cg_files_sandbox;

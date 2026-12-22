@@ -32,7 +32,7 @@
 
 typedef char fb_mu_is_slot_0[FB_MU == S_F0 ? 1 : -1];
 
-fb_model_t fb = { .g98 = true };
+fb_model_t fb;
 fb_row_t *fb_row;
 int fb_nwork, fb_nrow;
 
@@ -789,7 +789,7 @@ static bool start(void)
     for(int i = 0; i < S_COUNT; i++) smp[i] = i < 26 ? 1.5 - 0.02 * i : 0.9 - 0.03 * (i - 26);
     smp[S_THETA] = 0.55;
     smp[FB_MU] = 0.4;
-    if(fb.g98) smp[6] = 9.8;
+    if(!fb.g_kept) smp[6] = 9.8;
     bad = false;
     angmask = 1ull << S_THETA;
     build_points();
@@ -1108,7 +1108,7 @@ static cx numer(cx e)
 static bool has_letters(cx v)
 {
     for(int s = 0; s < S_COUNT; s++) {
-        if(s == S_PI || s == S_E || s == S_I || s == S_INF || (s == 6 && fb.g98)) continue;
+        if(s == S_PI || s == S_E || s == S_I || s == S_INF || (s == 6 && !fb.g_kept)) continue;
         if(!c_free_of(v, s)) return true;
     }
     return false;
@@ -1229,8 +1229,8 @@ static void range_row(char const *lab, cx e)
     }
     int s = -1, count = 0;
     for(int i = 0; i < S_COUNT; i++)
-        if(i != S_PI && i != S_E && !(i == 6 && fb.g98) && !c_free_of(e, i)) { s = i; count++; }
-    if(fb.g98) e = cas_subst(e, 6, c_rat(49, 5));
+        if(i != S_PI && i != S_E && !(i == 6 && !fb.g_kept) && !c_free_of(e, i)) { s = i; count++; }
+    if(!fb.g_kept) e = cas_subst(e, 6, c_rat(49, 5));
     cx rel = c_rel(R_GE, e, c_int(0));
     if(count == 1 && (angmask >> s & 1)) {
         /* an acute angle: where the sign changes between 0 and 90, and the
@@ -1377,9 +1377,9 @@ static void answers(void)
             /* or the printed equation is one of the chosen lines rearranged: the
                two sides differ by a constant factor wherever the letters are */
             cx whole = c_sub(c_arg(r, 0), c_arg(r, 1));
-            if(fb.g98) whole = cas_subst(whole, 6, c_rat(49, 5));
+            if(!fb.g_kept) whole = cas_subst(whole, 6, c_rat(49, 5));
             for(int j = 0; j < shown_n && !same; j++) {
-                cx e = fb.g98 ? cas_subst(shown_eq[j], 6, c_rat(49, 5)) : shown_eq[j];
+                cx e = !fb.g_kept ? cas_subst(shown_eq[j], 6, c_rat(49, 5)) : shown_eq[j];
                 double base[S_COUNT], ratio = 0;
                 bool ok = true;
                 memcpy(base, smp, sizeof base);
@@ -2393,14 +2393,14 @@ static void draw_diagram(void)
 
 static void tools_menu(void)
 {
-    popitem_t it[5] = { { "Diagram", NULL, 0 }, { "Solve For", NULL, POP_CHEVRON }, { "g=9.8", NULL, fb.g98 ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
+    popitem_t it[5] = { { "Diagram", NULL, 0 }, { "Solve For", NULL, POP_CHEVRON }, { "g=9.8", NULL, !fb.g_kept ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
         { "Two Bodies", NULL, two ? POP_TOGGLE_ON : POP_TOGGLE_OFF }, { "New Problem", NULL, 0 } };
     int r = popup_list("Tools", it, 5, 0, draw_list);
     if(r == 0) { draw_diagram(); eq_tab_bar(TB_SETUP); dupdate(); key_wait_release(); key_wait(); }
     if(r == 1) solve_for();
-    if(r == 2) fb.g98 = !fb.g98;
+    if(r == 2) fb.g_kept = !fb.g_kept;
     if(r == 3) two = !two;
-    if(r == 4) { memset(&fb, 0, sizeof fb); fb.g98 = true; two = false; lit = top = 0; }
+    if(r == 4) { memset(&fb, 0, sizeof fb); two = false; lit = top = 0; }
 }
 
 bool x_freebody(void)

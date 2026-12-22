@@ -24,13 +24,36 @@ int key_wait_timeout(int ms);
    script's "RIGHT:1500" is RIGHT held 1.5 s, sim.c */
 #define KEY_REPEAT_FIRST_MS 500
 #define KEY_REPEAT_NEXT_MS  50
+/* V110DAILY: CG100+'s extras (key_accel, set by cgos's keywait.c): an arrow held on speeds up evenly,
+   every 50 ms until it has been held KEY_ACCEL_FROM_MS, then each gap a little shorter, down to
+   KEY_REPEAT_FAST_MS at KEY_ACCEL_TO_MS (20 a second to 33, no jumps). DEL keeps 50 ms. With the
+   extras off, OS 02.20's own 500 / 50 ms. */
+#define KEY_REPEAT_FAST_MS  30
+#define KEY_ACCEL_FROM_MS   1500
+#define KEY_ACCEL_TO_MS     2500
+extern bool key_accel;
+static inline int key_repeat_gap(int held_ms, bool accel)
+{
+    if(!accel || held_ms <= KEY_ACCEL_FROM_MS) return KEY_REPEAT_NEXT_MS;
+    if(held_ms >= KEY_ACCEL_TO_MS) return KEY_REPEAT_FAST_MS;
+    return KEY_REPEAT_NEXT_MS - (KEY_REPEAT_NEXT_MS - KEY_REPEAT_FAST_MS) * (held_ms - KEY_ACCEL_FROM_MS)
+        / (KEY_ACCEL_TO_MS - KEY_ACCEL_FROM_MS);
+}
 extern bool key_del_repeats;     /* KEYS1 (lib/keys.c): DEL repeats too */
 int key_held_ms(void);
+extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: none) */
 void key_wait_release(void);
 bool cg_remote_connected(void);
 bool cg_remote_open(void);
 bool cg_remote_start(void);
 void cg_remote_stop(void);
+void cg_remote_hold(void);      /* V110FIXES (lib/linkplan.h) */
+void cg_remote_release(void);
+/* V101FILES (lib/usbflash.h): the cable (SIM_USB: 0 by default, 1 in, -1 an
+   OS not known) and the OS's USB Flash (the simulator: SIM_USB_FILE=host:name
+   puts that file in My files as a drag would, and TEXTLOG says it ran) */
+int cg_usb_cable(void);
+bool cg_usb_flash(void);
 uint32_t cg_ms(void);
 void cg_sleep_ms(int ms);
 void cg_tick_ms(int ms);
@@ -42,10 +65,12 @@ int file_write(char const *name, void const *data, int size);
 int file_write_part(char const *name, int offset, void const *data, int size, int total);
 int file_write_part_exact(char const *name, int offset, void const *data, int size, int total);/* V1APPS: as lib/cg.h's */
 #define FILE_NAME_MAX 40
-typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; } file_find_t;
+typedef struct { char name[FILE_NAME_MAX + 1]; bool folder; uint32_t size; uint8_t cut; } file_find_t;
 int file_find(char const *pattern, file_find_t *out, int max);
+int file_find_all(char const *pattern, file_find_t *out, int max);     /* V101FILES (lib/cg.h) */
 int file_write_exact(char const *name, void const *data, int size);
 int file_size(char const *name);
 int file_delete(char const *name);
 int file_rename(char const *from, char const *to);      /* V1APPS2: as lib/cg.h's */
+extern bool (*cg_file_busy)(int what);     /* V110POLISH: lib/cg.h */
 #endif

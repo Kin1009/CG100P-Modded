@@ -16,6 +16,7 @@
 #include "catalog.h"
 #include "fn_fnmem.h"
 #include "art.h"          /* OPT1: the shared pictures (art.c) */
+#include "conic.h"
 
 func_t gt_fn[NFUNC];
 int gt_nfn;                 /* rows in use (defined functions) */
@@ -24,6 +25,12 @@ int gt_tab;                 /* 0 Function, 1 Graph, 2 Table */
 int gt_points_mode;           /* Graph tab showing the table: 1 points, 2 joined */
 bool gt_show_vwin = true;     /* Settings > Show V-Win Settings */
 bool gt_derivative;           /* Settings > Derivative */
+/* V110DYNA: Dyna Graph's Function tab is this one (gt_dyna; dyna.c): its header, its Confirm button in place of the
+   two here, the rows' Select kept apart (measured: a row stored in one app is on there and off in the other) */
+bool gt_dyna;
+uint32_t gt_sel[2];
+int gt_dyna_tab;
+static bool dyna_next;            /* gt_run was left by Confirm */
 static bopti_image_t const *const styles[3] = { &img_gt_style_blue, &img_gt_style_red, &img_gt_style_green };
 
 
@@ -39,6 +46,7 @@ static char const *const type_names[13] = { "\xE6\xF1=", "\xE5\xB2=", "Param", "
     "\xE6\xF1\x12", "\xE6\xF1\x10", "\xE5\xB3>", "\xE5\xB3<", "\xE5\xB3\x12", "\xE5\xB3\x10", "Equation" };
 static int type_index(void)
 {
+    if(gt_dyna && (new_type > GT_PARAM || new_rel)) return 0;       /* (measured: y= there) */
     return new_type == GT_EQ ? 12 : new_rel ? (new_type == GT_X ? 7 : 3) + new_rel : new_type;
 }
 
@@ -124,12 +132,13 @@ static void row_field(expr_t *e, cursor_t const *c, int x, int L, int bot)
 /* V1APPS3: pieces of a row, shared by the one-line rows and a Param row's two */
 static void row_box(int i, int L, int bot, bool s)
 {
+    int ci = i == gt_select_held ? gt_colour_was : gt_fn[i].colour;
     if(!(i == gt_select_held ? gt_select_was : gt_fn[i].on)) {
         /* APPS1: a function not selected (Tools > Select, Statistics' Save Function): the
            same box with its outline and stroke in the colour, white inside, and on the
            black bar black around it (measured, OS 02.20) */
         dimage(FR_X + 4, FR_Y + L + 1, styles[0]);
-        uint16_t col = gt_fcol(i);
+        uint16_t col = popup_colours[ci];
         for(int r = L + 1; r < L + 22 && r <= bot; r++) {
             if(r < 48) continue;
             uint16_t *row = &gint_vram[DWIDTH * (FR_Y + r) + FR_X];
@@ -144,13 +153,9 @@ static void row_box(int i, int L, int bot, bool s)
     else {
         /* blue, red and green boxes are cut from the OS; another colour
            is the blue one recoloured (measured on magenta) */
-        int ci = gt_fn[i].colour, k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
+        int k = ci == 2 ? 1 : ci == 4 ? 2 : 0;
+        if(theme_graph_cb()) k = 0;     /* V110FILES: Colour-blind Safe: every box the blue one recoloured */
         dimage(FR_X + 4, FR_Y + L + 1, styles[k]);
-        if(k == 0 && ci != 1)
-            for(int r = L + 1; r < L + 23 && r < FR_H; r++)
-                for(int x = 4; x < 36; x++)
-                    if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == 0x001f)
-                        gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = gt_fcol(i);
         if(s)      /* on the black bar the outline is white (measured) */
             for(int r = L + 1; r < L + 22 && r <= bot; r++) {
                 if(r < 48) continue;
@@ -162,8 +167,14 @@ static void row_box(int i, int L, int bot, bool s)
                     if(x < a || x > z) row[x] = OS_BLACK;
                     else if(row[x] == OS_BLACK) row[x] = OS_WHITE;
             }
+        /* (V110DYNA: after the outline: a black box, the fifth row's colour, went all white on the bar) */
+        if(k == 0 && ci != 1)
+            for(int r = L + 1; r < L + 23 && r < FR_H; r++)
+                for(int x = 4; x < 36; x++)
+                    if(r >= 48 && gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] == 0x001f)
+                        gint_vram[DWIDTH * (FR_Y + r) + FR_X + x] = popup_colours[ci];
     }
-    if(gt_fn[i].style) style_mark(gt_fn[i].style, L, bot, gt_fcol(i));
+    if(gt_fn[i].style) style_mark(gt_fn[i].style, L, bot, popup_colours[ci]);
 }
 
 /* a line's label and, when draw_e, its expression (s: on the black bar) */
@@ -195,12 +206,13 @@ static void row_text(int i, int part, int y, expr_t *e, bool s, bool filled, boo
     }
 }
 
+static bool fbar;                  /* V110DYNA: the list is longer than the screen: a scroll bar */
 static void sel_bar(int y0, int y1, int bot)
 {
     if(y0 < 48) y0 = 48;
     if(y1 > bot) y1 = bot;
-    drect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1, OS_BLACK);     /* V101FIX: no scrollbar */
-    theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1);
+    drect(FR_X, FR_Y + y0, FR_X + list_end(fbar), FR_Y + y1, OS_BLACK);     /* V101FIX: no scrollbar */
+    theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(fbar), FR_Y + y1);
 }
 
 static void more_disc(int L)
@@ -245,6 +257,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     /* lay out: rows stack like Calculate's lines from top 48, then the buttons */
     int tops[NFUNC + 1], Ls[NFUNC], downs[NFUNC], L2[NFUNC], down1[NFUNC], tops2[NFUNC], down2[NFUNC];
     int top = 48, w, up, down;
+    int const blk = gt_dyna ? 24 : 48;      /* the buttons */
     if(!(fsel >= 0 && fsel < rows && two_lines(fsel))) fpart = 0;
     for(int i = 0; i < rows; i++) {
         bool two = two_lines(i);
@@ -276,12 +289,18 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     else if(editing >= 0) { fy0 = tops[editing]; fy1 = Ls[editing] + downs[editing] + 2; }
     else if(fsel >= 0 && fsel < rows) { fy0 = tops[fsel]; fy1 = Ls[fsel] + downs[fsel] + 2; }
     else if(fsel == rows) { fy0 = tops[rows]; fy1 = tops[rows] + 23; }
-    else if(fsel == rows + 1) { fy0 = tops[rows] + 24; fy1 = tops[rows] + 48; }   /* measured: block bottom at 190 */
+    else if(fsel == rows + 1) { fy0 = tops[rows] + 24; fy1 = tops[rows] + 47; }   /* measured: block bottom at 190 */
     static int scroll;
     if(fsel == -1 && editing < 0) scroll = 0;
-    if(fy1 - scroll > bot) scroll = fy1 - bot;
+    if(fy1 - scroll > bot - 1) scroll = fy1 - bot + 1;      /* (V110DYNA, measured: the lit row ends at 191) */
     if(fy0 - scroll < 48) scroll = fy0 - 48;
     if(scroll < 0) scroll = 0;
+    /* V110DYNA (measured, both apps): the thumb at the right, in lines of 24: shown when the rows and the
+       buttons are more than the screen's six lines, however tall the rows are */
+    int all = (tops[rows] - 48 + blk + 23) / 24, view = (bot - 47) / 24;
+    int lines = rows + blk / 24;
+    for(int i = 0; i < rows; i++) lines += two_lines(i);
+    fbar = lines > view;
 
     m2_clip(48, bot);
     for(int i = 0; i < rows; i++) {
@@ -294,8 +313,8 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         bool s = (editing < 0 && i == fsel), filled = i < gt_nfn && (!m2_empty(gt_fn[i].e) || i == editing);
         if(s) {
             int y0 = t0 < 48 ? 48 : t0, y1 = L + downs[i] + 2 > bot ? bot : L + downs[i] + 2;
-            drect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1, OS_BLACK);     /* V101FIX */
-            theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(false), FR_Y + y1);
+            drect(FR_X, FR_Y + y0, FR_X + list_end(fbar), FR_Y + y1, OS_BLACK);     /* V101FIX */
+            theme_sel_rect(FR_X, FR_Y + y0, FR_X + list_end(fbar), FR_Y + y1);
         }
         int l2 = L2[i] < 0 ? -1 : L2[i] - scroll;
         if(i == editing) {
@@ -322,12 +341,19 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     }
     m2_clip(0, FR_H - 1);
     int by = tops[rows] - scroll;
-    if(by <= bot) {
+    if(by <= bot && gt_dyna) conic_pill(at_right(291), by, 88, "Confirm", editing < 0 && fsel == rows);
+    else if(by <= bot) {
         bopti_image_t const *bi = (editing < 0 && fsel == rows) ? &img_gt_buttons_draw
             : (editing < 0 && fsel == rows + 1) ? &img_gt_buttons_table : &img_gt_buttons;
         dimage(FR_X + at_right(240), FR_Y + by, bi);
     }
-    os_status(&img_status_list);
+    if(fbar) {
+        int h = bot - 49, at = (scroll + 23) / 24, y0 = 48 + at * h / all, y1 = 47 + (at + view) * h / all;
+        drect(FR_X + LIST_SB_X, FR_Y + y0, FR_X + LIST_SB_X, FR_Y + y1, OS_BLACK);
+        drect(FR_X + LIST_SB_X - 1, FR_Y + y0 + 1, FR_X + LIST_SB_X + 1, FR_Y + y1 - 1, OS_BLACK);
+    }
+    if(gt_dyna) dyna_status();
+    else os_status(&img_status_list);
     keypad_mod_icon(FR_X + 16, FR_Y);      /* KEYS1: SHIFT, ALPHA, alpha lock or CLIP (measured) */
     os_strip(23, (editing < 0 && fsel == -1) ? &img_gt_header_sel : &img_gt_header, OS_SPLIT);
     if(type_index()) {
@@ -339,26 +365,49 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     }
     /* the list is clipped at row 191: row 192 stays white above the tabs */
     drect(FR_X, FR_Y + bot, FR_X + FR_W - 1, FR_Y + bot, OS_WHITE);
-    os_tabs(&img_gt_tabs_func);
+    if(gt_dyna) conic_tabs2(0, "Function", "Setup");
+    else os_tabs(&img_gt_tabs_func);
+}
+
+/* V110IMPLICIT: where an Equation row's relation (=, >, <, >=, <=: SHIFT ( and the Catalog's Symbol list) is,
+   at the top level; -1: none, or two. *rel: gt_rel_text's index */
+static uint16_t const rel_codes[5] = { '=', '>', '<', 0x12, 0x10 };
+int gt_eq_rel(expr_t const *e, int *rel)
+{
+    int at = -1, depth = 0;
+    for(int k = 0; e && k < e->n; k++) {
+        item_t const *it = &e->it[k];
+        if(it->kind != IT_CHAR) continue;
+        if(it->code == '(') depth++;
+        else if(it->code == ')') depth--;
+        else if(depth <= 0)
+            for(int r = 0; r < 5; r++)
+                if(it->code == rel_codes[r]) {
+                    if(at >= 0) return -1;      /* two: leave it (Syntax ERROR) */
+                    at = k;
+                    if(rel) *rel = r;
+                }
+    }
+    return at;
+}
+void gt_eq_symbol(expr_t *e, int rel)
+{
+    int at = gt_eq_rel(e, NULL);
+    if(at >= 0) e->it[at].code = rel_codes[rel];
 }
 
 /* V1GRAPH (+): a y= row typed with an "=", as a question prints its curve. y=2x+1 (or 2x+1=y) keeps the side
    that isn't y; anything else (x^2+y^2=4, (x-2)^2+(y+3)^2=13) becomes an Equation row, which draws it, where
-   Casio's OS says Syntax ERROR. With + off the row stays as typed (Syntax ERROR when drawn, as the OS) */
+   Casio's OS says Syntax ERROR. V110IMPLICIT: the same with <, >, <=, >=: y<2x+1 (or 2x+1>y) is a y< row,
+   x^2+y^2<=9 an Equation row shaded as an inequality. With + off the row stays as typed (Syntax ERROR when
+   drawn, as the OS) */
 static void row_relation(int i)
 {
     func_t *g = &gt_fn[i];
     if(!os_extras || g->type != GT_Y || g->rel || !g->e) return;
     expr_t *e = g->e;
-    int eq = -1, depth = 0;
-    for(int k = 0; k < e->n; k++) {
-        item_t const *it = &e->it[k];
-        if(it->kind != IT_CHAR) continue;
-        if(it->code == '(') depth++;
-        else if(it->code == ')') depth--;
-        else if(it->code == '=' && depth <= 0) { if(eq >= 0) return; eq = k; }    /* two: leave it (Syntax ERROR) */
-    }
-    if(eq <= 0 || eq >= e->n - 1) return;
+    int rel = 0, eq = gt_eq_rel(e, &rel);
+    if(eq <= 0 || eq >= e->n - 1 || (gt_dyna && rel)) return;
     char l[160], r[160];
     expr_t *L = m2_copy_range(e, 0, eq), *R = m2_copy_range(e, eq + 1, e->n);
     if(!L || !R) { m2_free(L); m2_free(R); return; }
@@ -366,8 +415,9 @@ static void row_relation(int i)
     m2_to_ascii(R, r, sizeof r);
     m2_free(L); m2_free(R);
     if(!strcmp(l, "Y") && !strchr(r, 'Y')) m2_delete_range(e, 0, eq + 1);
-    else if(!strcmp(r, "Y") && !strchr(l, 'Y')) m2_delete_range(e, eq, e->n);
+    else if(!strcmp(r, "Y") && !strchr(l, 'Y')) { m2_delete_range(e, eq, e->n); if(rel) rel = ((rel - 1) ^ 1) + 1; }
     else g->type = GT_EQ;
+    g->rel = rel;
 }
 
 /* The header's Setup menu (emulator, OS 02.20): Type (the type for new
@@ -378,11 +428,13 @@ static void setup(void)
     char const *const *types = type_names;
     int ntypes = os_extras ? 13 : 12;
     int cur = type_index(), sel = 0;
+    if(gt_dyna) ntypes = 3;            /* (measured: y=, r=, Param) */
     while(1) {
         popitem_t const it[3] = { { "Type", types[cur], POP_CHEVRON }, { "View Window", NULL, 0 },
                                   { "Set Table Domain", NULL, 0 } };
-        sel = popup_list("Setup", it, 3, sel, gt_behind_func);
+        sel = popup_list("Setup", it, gt_dyna ? 2 : 3, sel, gt_behind_func);
         if(sel < 0) return;
+        if(sel == 1 && (gt_dyna || !os_extras)) { gt_view_window(gt_behind_func, false); return; }      /* (measured: no Draw here, in both apps) */
         if(sel == 1) { if(gt_view_window(gt_behind_func, true)) { gt_tab = 1; gt_points_mode = 0; } return; }
         if(sel == 2) { gt_table_range(); return; }
         popitem_t o[13];
@@ -401,8 +453,29 @@ static void fn_delete(int i)
 {
     m2_free(gt_fn[i].e);
     if(gt_fn[i].e2) m2_free(gt_fn[i].e2);
+    if(gt_dyna && i < gt_nfn - 1) {      /* V110DYNA (measured): the rows under it keep their numbers there */
+        gt_fn[i] = (func_t){ .e = m2_new(NULL, 0, false), .colour = GT_CYCLE[i % NCOL] };
+        return;
+    }
+    for(int a = 0; a < 2; a++) {
+        uint32_t low = (1u << i) - 1;
+        gt_sel[a] = (gt_sel[a] & low) | (gt_sel[a] >> 1 & ~low);
+    }
     memmove(gt_fn + i, gt_fn + i + 1, sizeof *gt_fn * (gt_nfn - i - 1));
     gt_nfn--;
+    while(gt_dyna && gt_nfn && !row_filled(gt_nfn - 1)) fn_delete(gt_nfn - 1);
+}
+
+/* V110DYNA: row i was stored: on in this app, off in the other */
+bool gt_dyna_can(int i)
+{
+    func_t const *f = &gt_fn[i];
+    return !f->rel && (f->type <= GT_PARAM || (os_extras && f->type == GT_EQ));
+}
+static void stored(int i)
+{
+    if(gt_dyna) gt_fn[i].on = gt_dyna_can(i);
+    gt_sel[!gt_dyna] &= ~(1u << i);
 }
 
 static bool confirm(char const *question)
@@ -421,10 +494,52 @@ static void delete_all(void)
     fsel = ftop = 0;
 }
 
+//--- V110DAILY: Undo / Redo on the Function tab (undo.c): the lit row, then every row (type, relation, style,
+//    colour, on, its expressions), packed as the app records pack them (vars.h vp_expr)
+#include "undo.h"
+static void *gtu_snap(int *size)
+{
+    vpack_t w;
+    memset(&w, 0, sizeof w);
+    vp_u8(&w, fsel + 1); vp_u8(&w, fpart); vp_u8(&w, gt_nfn);
+    for(int i = 0; i < gt_nfn; i++) {
+        func_t const *f = &gt_fn[i];
+        uint8_t a[5] = { f->on << gt_dyna | (gt_sel[!gt_dyna] >> i & 1) << !gt_dyna, f->rel, f->style, f->colour, f->type };
+        vp_bytes(&w, a, 5);
+        vp_expr(&w, f->e);
+        vp_expr(&w, f->e2);
+    }
+    if(w.fail) { free(w.p); return NULL; }
+    *size = w.n;
+    return w.p;
+}
+static void fn_save(void);
+static void gtu_put(void const *d, int size)
+{
+    vread_t r = { d, size, 0, false };
+    int s = vr_u8(&r) - 1, p = vr_u8(&r), n = vr_u8(&r);
+    while(gt_nfn) fn_delete(gt_nfn - 1);
+    for(int i = 0; i < n && i < NFUNC && !r.bad; i++) {
+        uint8_t a[5] = { 0 };
+        vr_bytes(&r, a, 5);
+        gt_sel[!gt_dyna] = (gt_sel[!gt_dyna] & ~(1u << i)) | (uint32_t)(a[0] >> !gt_dyna & 1) << i;
+        gt_fn[i] = (func_t){ .on = a[0] >> gt_dyna & 1, .rel = a[1], .style = a[2], .colour = a[3], .type = a[4] };
+        gt_fn[i].e = vr_expr(&r);
+        gt_fn[i].e2 = vr_expr(&r);
+        if(!gt_fn[i].e) gt_fn[i].e = m2_new(NULL, 0, false);
+        gt_nfn = i + 1;
+    }
+    fsel = s; fpart = p;
+    fn_save();
+    gt_table_reload();
+}
+static undo_grid_t const gt_undo = { gtu_snap, gtu_put, 2 };
+
 //--- the function memories (vars.h): gt_fn is the copy the app works on --------
 
 static void fn_load(void)
 {
+    dyna_load();                /* V110DYNA: Dyna Graph's switches */
     while(gt_nfn) {
         func_t *f = &gt_fn[--gt_nfn];
         m2_free(f->e);
@@ -434,13 +549,14 @@ static void fn_load(void)
     while(n && vars_fn_empty(n - 1)) n--;
     for(int i = 0; i < n; i++) {
         vars_fnattr_t a = vars_fn_attr(i);
-        if(vars_fn_empty(i)) a = (vars_fnattr_t){ GT_Y, 0, 0, GT_CYCLE[i % NCOL], 1 };
+        if(vars_fn_empty(i)) { a = (vars_fnattr_t){ GT_Y, 0, 0, GT_CYCLE[i % NCOL], 1 }; gt_sel[1] &= ~(1u << i); }
+        gt_sel[0] = (gt_sel[0] & ~(1u << i)) | (uint32_t)!!a.on << i;
         func_t *f = &gt_fn[i];
         f->type = a.type;
         f->rel = a.rel < 5 ? a.rel : 0;
         f->style = a.style < 5 ? a.style : 0;
         f->colour = a.colour % POPUP_COLOURS;
-        f->on = a.on;
+        f->on = gt_sel[gt_dyna] >> i & 1;
         f->e = vars_fn_expr(i, 0);
         if(!f->e) f->e = m2_new(NULL, 0, false);
         f->e2 = vars_fn_expr(i, 1);
@@ -451,10 +567,15 @@ static void fn_load(void)
 
 static void fn_save(void)
 {
+    for(int i = 0; i < gt_nfn; i++) {
+        uint32_t *s = &gt_sel[gt_dyna];
+        *s = (*s & ~(1u << i)) | (uint32_t)gt_fn[i].on << i;
+    }
+    if(!gt_dyna) dyna_touch();
     for(int i = 0; i < NFUNC; i++) {
         func_t const *f = &gt_fn[i];
         if(i < gt_nfn)
-            vars_set_fn(i, (vars_fnattr_t){ f->type, f->rel, f->style, f->colour, f->on }, f->e,
+            vars_set_fn(i, (vars_fnattr_t){ f->type, f->rel, f->style, f->colour, gt_sel[0] >> i & 1 }, f->e,
                         f->e2);
         else vars_clear_fn(i);
     }
@@ -498,6 +619,7 @@ static int new_row(void)
     gt_fn[gt_nfn] = (func_t){ .e = m2_new(NULL, 0, false),
         .e2 = new_type == GT_PARAM ? m2_new(NULL, 0, false) : NULL,
         .on = true, .type = new_type, .rel = new_rel, .colour = GT_CYCLE[gt_nfn % NCOL] };
+    gt_sel[!gt_dyna] &= ~(1u << gt_nfn);
     return gt_nfn++;
 }
 
@@ -604,7 +726,7 @@ static void edit_row(int i, int first)
     }
     editing_new = false;
     edit_part = 0;
-    if(!cancelled) row_relation(i);
+    if(!cancelled) { row_relation(i); stored(i); }
     if(!row_filled(i) && i == gt_nfn - 1) fn_delete(i);
     else if(!cancelled && two && p0 == 0) { fsel = i; fpart = 1; }      /* V1APPS3: Xt entered: on to Yt */
     else if(!cancelled && fsel < NFUNC - 1) { fsel = i + 1; fpart = 0; }
@@ -621,10 +743,11 @@ static void graph_tools(void)
     static popitem_t const tools[7] = { { "View Window", NULL, 0 },
         { "Graph Solve", NULL, POP_CHEVRON }, { "Trace", NULL, 0 }, { "Modify", NULL, 0 },
         { "Zoom", NULL, POP_CHEVRON }, { "Sketch", NULL, POP_CHEVRON }, { "Pan", NULL, 0 } };
-    static popitem_t const gs[9] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
+    static popitem_t const gs[10] = { { "Root", NULL, 0 }, { "Maximum Value", NULL, 0 },
         { "Minimum Value", NULL, 0 }, { "Intersection", NULL, 0 }, { "\xe6\xbb" "d\x90", NULL, POP_CHEVRON },
         { "y-Intercept", NULL, 0 }, { "x-Cal", NULL, 0 }, { "y-Cal", NULL, 0 },
-        { "Range", NULL, 0 } };         /* HOMES4 (CG100+ extras): x_eqx.c */
+        { "Range", NULL, 0 },           /* HOMES4 (CG100+ extras): x_eqx.c */
+        { "Key Points", NULL, 0 } };    /* V110TRACE (CG100+ extras): every point labelled, gt_keypoints */
     static popitem_t const sl[11] = { { "Clear Screen", NULL, 0 }, { "Tangent Line", NULL, 0 },
         { "Normal Line", NULL, 0 }, { "Inverse", NULL, 0 }, { "Plot", NULL, 0 }, { "Line", NULL, 0 },
         { "Circle", NULL, 0 }, { "Vertical Line", NULL, 0 }, { "Horizontal Line", NULL, 0 },
@@ -639,8 +762,9 @@ static void graph_tools(void)
             if(gt_vw_preset) gt_tab = 0;     /* a preset drops the graph (measured) */
         }
         if(t == 1) {
-            int s = popup_list("Tools > Graph Solve", gs, os_extras ? 9 : 8, 0, gt_behind_graph);
+            int s = popup_list("Tools > Graph Solve", gs, os_extras ? 10 : 8, 0, gt_behind_graph);
             if(s < 0) continue;
+            if(s == 9) { gt_keypoints(); gt_graph_full = true; return; }
             if(s == 8) { xq_home = xq_gt(1, gt_first_graph(), gt_behind_graph); gt_graph_full = true; return; }
             gt_gsolve(s);
             gt_graph_full = true;
@@ -706,6 +830,7 @@ static void built_in(int i, int n)
         if(typed[n][k] == K_XTT && !keypad_mod()) m2_insert_string(&c, "\x90");
         else keypad_type(&c, typed[n][k]);
     }
+    stored(i);
     if(i < NFUNC - 1) fsel = i + 1;
 }
 
@@ -961,6 +1086,14 @@ static void linear_equation(int f)
     fn_save();
 }
 
+/* V110DYNA: Confirm, and the next tab the same (measured): a row on, with a letter to vary */
+static bool dyna_ready(void)
+{
+    bool on = false, let = false;
+    for(int i = 0; i < gt_nfn; i++) if(gt_fn[i].on && row_filled(i)) { on = true; if(gt_letter_set(i) & DYNA_LETTERS) let = true; }
+    if(!let) popup_message(on ? "No Variable" : "No item is selected", NULL, gt_behind_func);
+    return let;
+}
 static bool gt_shift;          /* GT5: SHIFT pressed where it types nothing */
 os_next_t gt_run(void)
 {
@@ -969,8 +1102,11 @@ os_next_t gt_run(void)
     fn_load();
     fnmem_rows = gt_rows;                   /* GT4 */
     gt_table_reload();
-    if(fsel > frows() + 1) fsel = 0;
+    if(fsel > frows() + !gt_dyna) fsel = 0;
+    if(!gt_dyna) gt_dyna_tab = 0;
+    bool undo_due = false;
     while(1) {
+        if(undo_due) { undo_due = false; undo_grid_done(&gt_undo); }      /* V110DAILY */
         fnmem_forget();                     /* GT4: a row may have changed */
         fnmem_stack_hit = false;
         gt_dim_hit = false;
@@ -1011,7 +1147,9 @@ os_next_t gt_run(void)
             if(k < 0) continue;
         }
         else k = key_wait();
-        if(k == K_HOME) { gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME; }
+        if(k == K_HOME || (k == K_BACK && os_from_search && gt_tab == 0 && !keypad_mod())) {     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
+            gt_paste_clear(); gt_graph_keep(false); fn_save(); fnmem_rows = NULL; return GO_HOME;
+        }
         /* GT5 (CG100+): SHIFT SETTINGS swaps Degree and Radian on every tab: the
            status bar at once, the graph redrawn (a Trig window becomes the new
            unit's), the table worked out again. (SHIFT on a row starts typing
@@ -1027,6 +1165,14 @@ os_next_t gt_run(void)
                 if(gt_tab == 2) gt_table_ready();
                 continue;
             }
+        }
+        if(gt_dyna && k == K_PREVTAB) continue;
+        if(gt_dyna && (k == K_NEXTTAB || (fsel == frows() && (k == K_OK || k == K_EXE)))) {
+            keypad_mod_clear();
+            if(!dyna_ready()) continue;
+            fn_save();
+            dyna_next = true;
+            return GO_HOME;
         }
         if(k == K_NEXTTAB || k == K_PREVTAB || k == K_BACK) gt_paste_clear();     /* KEYS1: the tab is left */
         if(k == K_NEXTTAB || k == K_PREVTAB) {
@@ -1065,6 +1211,10 @@ os_next_t gt_run(void)
             else gt_table_key(k);
             continue;
         }
+        if(gt_tab == 0 && (k == K_UNDO || k == K_REDO)) { undo_grid(&gt_undo, k); continue; }     /* V110DAILY */
+        if(gt_tab == 0 && k != K_UP && k != K_DOWN && k != K_LEFT && k != K_RIGHT && k != K_SHIFT && k != K_ALPHA
+           && k != K_SETTINGS && k != K_BACK) { undo_grid_save(&gt_undo); undo_due = true; }
+        if(gt_dyna && k == K_TOOLS && (fsel < 0 || fsel >= frows())) continue;      /* (measured) */
         if(gt_tab == 0 && k == K_TOOLS) {
             int r = gt_func_tools(fsel, gt_behind_func);
             if(r == 1 && fsel >= 0 && fsel < gt_nfn) fn_delete(fsel);
@@ -1120,6 +1270,7 @@ os_next_t gt_run(void)
             }
             continue;
         }
+        if(gt_dyna && k == K_SETTINGS) { dyna_settings(gt_behind_func); continue; }
         if(gt_tab == 0 && k == K_SETTINGS) { gt_setup_menu(gt_behind_func); continue; }
         if(gt_tab == 0) {
             int rows = frows();
@@ -1127,9 +1278,9 @@ os_next_t gt_run(void)
             bool two = fsel >= 0 && fsel < rows && two_lines(fsel);
             if(k == K_DOWN && two && fpart == 0) { fpart = 1; continue; }
             if(k == K_UP && two && fpart == 1) { fpart = 0; continue; }
-            if(k == K_DOWN) { fsel = fsel >= rows + 1 ? -1 : fsel + 1; fpart = 0; }
+            if(k == K_DOWN) { fsel = fsel >= rows + !gt_dyna ? -1 : fsel + 1; fpart = 0; }
             if(k == K_UP) {
-                fsel = fsel <= -1 ? rows + 1 : fsel - 1;
+                fsel = fsel <= -1 ? rows + !gt_dyna : fsel - 1;
                 fpart = fsel >= 0 && fsel < rows && two_lines(fsel);
             }
             if(fsel == rows && (k == K_OK || k == K_EXE)) {
@@ -1176,6 +1327,36 @@ os_next_t gt_run(void)
 }
 
 
+
+//--- V110DYNA: Dyna Graph's way in and out ----------------------------------------------
+static struct { uint8_t type, rel; } gt_was;
+void gt_dyna_load(void)
+{
+    if(!gt_dyna) {
+        fsel = ftop = fpart = gt_tab = 0;     /* (measured: each app opens on row 1 after the other) */
+        gt_dyna = true;
+    }
+    fn_load();
+    fnmem_rows = gt_rows;
+    fnmem_forget();
+}
+bool gt_dyna_func(void)
+{
+    dyna_next = false;
+    gt_was.type = new_type; gt_was.rel = new_rel;
+    if(new_type > GT_PARAM || new_rel) new_type = new_rel = 0;
+    uint8_t t = new_type;
+    gt_run();
+    if(new_type == t) { new_type = gt_was.type; new_rel = gt_was.rel; }      /* no other type picked: Graph&Table's stays */
+    return dyna_next;
+}
+void gt_dyna_leave(void)
+{
+    fn_save();
+    gt_dyna = false;
+    fsel = ftop = fpart = 0;
+    fnmem_rows = NULL;
+}
 
 //--- UX2 (CG100+): an Equation row's exact solutions ------------------------------------
 

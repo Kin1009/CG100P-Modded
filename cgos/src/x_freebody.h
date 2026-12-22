@@ -53,7 +53,7 @@ typedef struct { uint8_t kind, ref, body; char txt[72]; } fb_eq_t;
 
 typedef struct {
     uint8_t np, nf, ne, nunk;
-    bool g98;                   /* g = 9.8 in the answers (the lines keep G) */
+    bool g_kept;                /* g stays g in the answers; else 9.8 (the lines keep G). All 0 at start: no bytes in the add-in */
     uint8_t unk[FB_MAXU];       /* CAS symbols to solve for; nunk 0: the forces' own letters */
     fb_point_t p[FB_MAXP];
     fb_force_t f[FB_MAXF];

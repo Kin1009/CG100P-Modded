@@ -277,8 +277,13 @@ static void free_item(item_t *it)
     it->a = it->b = it->c = it->d = NULL;
 }
 
+/* V110DAILY: the input line the undo steps belong to (calc.c): told before AC empties it, forgotten when freed */
+expr_t *m2_watch;
+void (*m2_watch_clear)(expr_t *e);
+
 void m2_clear(expr_t *e)
 {
+    if(e == m2_watch && e->n && m2_watch_clear) m2_watch_clear(e);
     for(int i = 0; i < e->n; i++)
         free_item(&e->it[i]);
     e->n = 0;
@@ -287,6 +292,7 @@ void m2_clear(expr_t *e)
 void m2_free(expr_t *e)
 {
     if(!e) return;
+    if(e == m2_watch) m2_watch = NULL;
     m2_clear(e);
     free(e->it);
     free(e);
@@ -1715,6 +1721,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
    in linear form */
 static bool lin_shown;          /* EZ3: m2_to_shown: the letters as they are drawn */
 static bool lin_label;          /* V1GRAPH: m2_to_label: and a fraction as the graph label writes it */
+static bool lin_os;             /* V110DYNA: m2_to_os: as Dyna Graph writes a formula: x^(3), and a fraction among others in brackets */
 static int lin(expr_t const *e, char *out, int n, int size)
 {
     for(int i = 0; i < e->n && n < size - 8; i++) {
@@ -1726,7 +1733,7 @@ static int lin(expr_t const *e, char *out, int n, int size)
             continue;
         }
         if(it->kind == IT_POW && it->a->n == 1 && it->a->it[0].kind == IT_CHAR
-           && it->a->it[0].code >= '0' && it->a->it[0].code <= '9') {
+           && (lin_os ? it->a->it[0].code == '2' : it->a->it[0].code >= '0' && it->a->it[0].code <= '9')) {
             out[n++] = (char)0xE5; out[n++] = (char)(0xC0 + it->a->it[0].code - '0'); out[n] = 0;
             continue;
         }
@@ -1747,6 +1754,8 @@ static int lin(expr_t const *e, char *out, int n, int size)
             /* V1GRAPH: a fraction as the OS's graph label writes it: the parts either side of its own sign,
                a part in brackets unless it is one number or one letter (measured: 1/x "1⌟x", 60/(x-x^2)
                "60⌟(x-x²)", (x+1)/(x-1) "(x+1)⌟(x-1)", x/2 "x⌟2", 2/(3x) "2⌟(3x)") */
+            bool wrap = lin_os && e->n > 1;
+            if(wrap) n = put(out, n, size, "(");
             for(int j = 0; j < 2; j++) {
                 bool num = s[j]->n > 0, bare;
                 for(int q = 0; q < s[j]->n; q++) {
@@ -1759,6 +1768,7 @@ static int lin(expr_t const *e, char *out, int n, int size)
                 n = lin(s[j], out, n, size);
                 if(!bare) n = put(out, n, size, ")");
             }
+            if(wrap) n = put(out, n, size, ")");
             continue;
         }
         if(it->kind == IT_SQRT) n = put(out, n, size, "\x86(");
@@ -1784,6 +1794,13 @@ void m2_to_shown(expr_t const *e, char *out, int size)
     lin_shown = true;
     m2_to_linear(e, out, size);
     lin_shown = false;
+}
+
+void m2_to_os(expr_t const *e, char *out, int size)
+{
+    lin_label = lin_os = true;
+    m2_to_linear(e, out, size);
+    lin_label = lin_os = false;
 }
 
 void m2_to_label(expr_t const *e, char *out, int size)
@@ -1869,6 +1886,24 @@ void m2_set_small(expr_t *e) { set_small(e); }
 char const *m2_token_text(uint16_t code) { return tok_text(code); }
 
 /* BASEN1: one character of the small maths font, its cell's top left at x, y (frame), in colour c */
+/* V101SHEET: the columns a small-font glyph inks: its first in *x0, the count returned (0: none) */
+int m2_small_ink(uint16_t code, int *x0)
+{
+    if(code == 0x7F50) code = 'i';
+    if(code >> 8 == 0xE5) code = 217 + (code & 0xFF);
+    else if(code >> 8 == 0xE6) code = 471 + (code & 0xFF);
+    else if(code > 0xD8) return 0;
+    uint8_t const *g = rom_at(0x804ae804u + 36 * code);
+    unsigned all = 0;
+    for(int r = 0; r < 18; r++, g += 2) all |= (g[0] << 8) | g[1];
+    if(!all) return 0;
+    int a = 0, b = 15;
+    while(!(all & (0x8000 >> a))) a++;
+    while(!(all & (0x8000 >> b))) b--;
+    *x0 = a;
+    return b - a + 1;
+}
+
 void m2_small_char(int x, int y, uint16_t code, uint16_t c)
 {
     uint16_t saved = ink;

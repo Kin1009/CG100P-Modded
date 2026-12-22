@@ -37,6 +37,7 @@
 #include "settings.h"
 #include "theme.h"
 #include "memory.h"
+#include "csvio.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -172,9 +173,9 @@ void memory_app_opened(int app)
 
 //--- Main Memory -------------------------------------------------------------------
 
-enum { MK_ALPHA, MK_SETUP, MK_LISTS, MK_LIST, MK_LFILE, MK_MATS, MK_MAT, MK_VCT, MK_SYSTEM, MK_APP };
+enum { MK_ALPHA, MK_SETUP, MK_LISTS, MK_LIST, MK_LFILE, MK_MATS, MK_MAT, MK_VCT, MK_SYSTEM, MK_APP, MK_GEOM, MK_GFILE };
 typedef struct { char name[12]; uint8_t kind, a, b; int size; } mitem_t;
-#define MITEMS (1 + VARS_FILES * (VARS_LISTS + 1) + 2 * 26 + 12)
+#define MITEMS (1 + VARS_FILES * (VARS_LISTS + 1) + 2 * 26 + 12 + 22)
 static mitem_t *mi;                 /* (heap while the app is open: the giac build's static RAM) */
 static int mn;
 static int in_group = -1;           /* the group open (its kind), else -1 */
@@ -221,6 +222,12 @@ static void build_main(void)
             if(vars_vct(m)) { snprintf(s, sizeof s, "VCT %c", 'A' + m); madd(s, MK_VCT, m, 0, mat_bytes(vars_vct(m))); }
         return;
     }
+    int ng = geom_files(), gs = 0;           /* V101GEOM3: Geometry's files, and the drawing */
+    for(int i = 0; i < ng; i++) {
+        gs += geom_file_size(i);
+        if(in_group == MK_GEOM) madd(geom_file_name(i), MK_GFILE, i, 0, geom_file_size(i));
+    }
+    if(in_group == MK_GEOM) return;
     int ls = 0, ms = 0;
     for(int f = 0; f < VARS_FILES; f++) ls += file_bytes(f);
     for(int m = 0; m < 26; m++) ms += mat_bytes(vars_mat(m)) + mat_bytes(vars_vct(m));
@@ -235,6 +242,7 @@ static void build_main(void)
     if(u & MEM_SYSTEM) madd("SYSTEM", MK_SYSTEM, 0, 0, calc_mem_size());
     if(u & MEM_TABLE) madd("TABLE", MK_APP, MEM_TABLE, 0, 56);
     if(u & (MEM_YDATA | MEM_YSTAT)) madd("Y=DATA", MK_APP, MEM_YDATA | MEM_YSTAT, 0, (u & MEM_YSTAT) ? 152 : 40);
+    if(ng) madd("GEOM", MK_GEOM, 0, 0, gs);
 }
 
 static int main_free(void)
@@ -251,7 +259,7 @@ static int main_free(void)
     return MAIN_BYTES - used;
 }
 
-static bool is_group(int kind) { return kind == MK_LISTS || kind == MK_MATS; }
+static bool is_group(int kind) { return kind == MK_LISTS || kind == MK_MATS || kind == MK_GEOM; }
 
 static void draw_main(void)
 {
@@ -265,6 +273,7 @@ static void draw_main(void)
         row(48 + 24 * (i - top), is_group(mi[i].kind) ? IC_FOLDER : IC_G4M, mi[i].name, mi[i].size,
             is_group(mi[i].kind), i == sel);
     scrollbar(mn, top);
+    assets_unpack_img(&img_mem_tabs_main);
     os_tabs(&img_mem_tabs_main);
 }
 
@@ -299,6 +308,8 @@ static void delete_main(mitem_t const *m)
         used_ram &= ~MEM_SYSTEM;
         hidden |= MEM_SYSTEM;
         break;
+    case MK_GEOM: for(int i = geom_files() - 1; i >= 0; i--) geom_file_delete(i); break;
+    case MK_GFILE: geom_file_delete(m->a); break;
     case MK_APP:
         used_ram &= ~(unsigned)m->a;
         hidden |= m->a;
@@ -344,7 +355,16 @@ static void main_tools(void)
             if(menu("Tools > Backup", b, 2, 0, draw_main) < 0) continue;
             not_here(draw_main);
         }
-        if(r == 1) not_here(draw_main);
+        if(r == 1 && mn && mi[sel].kind == MK_GFILE) {
+            /* V101GEOM3: a drawing as one of Casio's own files (the OS's Memory app loads it, and Geometry there opens it) */
+            uint32_t n = 0;
+            uint8_t *f = geom_file_g4m(mi[sel].a, &n);
+            char const *nm = mi[sel].name;
+            if(f) raw_save(nm + (nm[0] == '@'), ".g4m", f, (int)n, draw_main);
+            else popup_message("Memory ERROR", NULL, draw_main);
+            free(f);
+        }
+        else if(r == 1) not_here(draw_main);
         if(r == 2 && mn && ask_delete(draw_main)) {
             delete_main(&mi[sel]);
             build_main();
@@ -523,6 +543,7 @@ static void draw_smem(void)
         row(48 + 24 * (i - top), kind_of(&si[i]), si[i].shown, si[i].folder ? -1 : (int)si[i].size,
             si[i].folder, i == sel);
     scrollbar(sn, top);
+    assets_unpack_img(&img_mem_tabs_smem);
     os_tabs(&img_mem_tabs_smem);
 }
 
@@ -578,6 +599,29 @@ static void detail(void)
     }
 }
 
+/* V101GEOM3: Load: a drawing of Geometry's (ours or the OS's); Casio's other files stay the OS's own app's */
+static void load_g4m(void)
+{
+    char p[64];
+    child(p, sizeof p, si[sel].name);
+    int n = si[sel].size, r = 0;
+    uint8_t *f = n > 0x4c && n < 262144 ? malloc(n) : NULL;
+    if(f && file_read(p, f, n) == n) {
+        char q[48], nm[9] = "";
+        memcpy(nm, f + 0x3c, 8);
+        r = geom_file_load(f, 0);
+        if(r == 2) {
+            snprintf(q, sizeof q, "%s\nAlready Exists\nOverwrite OK?", nm);
+            if(popup_ask(q, ask_ok, 2, draw_smem) != 0) { free(f); return; }
+        }
+        r = geom_file_load(f, n);
+    }
+    free(f);
+    if(r > 0) popup_complete("Complete!", draw_smem);
+    else if(r < 0) popup_message("Memory ERROR", NULL, draw_smem);
+    else not_here(draw_smem);
+}
+
 static void smem_tools(void)
 {
     static char const *const t[4] = { "Load", "Folder", "Detail", "Delete" };
@@ -587,7 +631,7 @@ static void smem_tools(void)
         if(r < 0) return;
         if(r == 0) {
             if(si[sel].folder || !ext_is(si[sel].name, "g4m")) popup_message("Invalid Type", NULL, draw_smem);
-            else not_here(draw_smem);
+            else load_g4m();
             return;
         }
         if(r == 1) {

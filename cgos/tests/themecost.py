@@ -19,6 +19,11 @@ SEQ = {
     'switch': 'OK HOME 2 HOME 3 HOME 4 HOME 5 HOME '
               'DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN OK HOME PGDOWN PGUP',
     'typing': 'OK 1 PLUS 2 MUL 3 MINUS 4 DIV 5 EXE 6 7 8 9 DEL DEL LEFT RIGHT',
+    # V103THEME: the Periodic Table (a black page), its zoom and popups over its tab bar
+    'table': 'SQRT OK RIGHT RIGHT DOWN PLUS RIGHT DOWN MINUS TOOLS 5 1 DOWN BACK BACK BACK OK TOOLS BACK BACK',
+    # V103THEME2: popups over a dimmed screen (smooth dimming), and the Theme picker (each move a preview)
+    'popup': 'OK TOOLS DOWN DOWN BACK SETTINGS DOWN BACK CATALOG BACK',
+    'picker': 'TAN UP EXE OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN',
 }
 pal = subprocess.run([SIM, '--palettes'], capture_output=True, text=True, env=dict(os.environ, SIM_APP='os')).stdout
 NAMES = [l[4:].split('|')[1] for l in pal.splitlines() if l.startswith('PAL ')]
@@ -34,15 +39,16 @@ def table(name):
     keys = SEQ[name]
     with ThreadPoolExecutor(16) as ex:
         res = dict(ex.map(lambda t: run(t, keys), range(1, len(NAMES))))
+    if not any(res.values()): print('%s: no frames (this simulator)' % name); return {}
     print('%s: %s' % (name, keys))
-    print('%-16s %6s %12s %12s %10s' % ('theme', 'frames', 'ins/frame', 'worst', 'rows/frame'))
+    print('%-18s %6s %12s %12s %10s' % ('theme', 'frames', 'ins/frame', 'worst', 'rows/frame'))
     out = {}
     for t in range(1, len(NAMES)):
         r = res[t]
-        if not r: print('%-16s  (no frames)' % NAMES[t]); continue
+        if not r: print('%-18s  (no frames)' % NAMES[t]); continue
         ins = [a for a, _ in r]; rows = [b for _, b in r]
         out[NAMES[t]] = (len(r), sum(ins) / len(r), max(ins), sum(rows) / len(r))
-        print('%-16s %6d %12.0f %12d %10.1f' % ((NAMES[t],) + out[NAMES[t]]))
+        print('%-18s %6d %12.0f %12d %10.1f' % ((NAMES[t],) + out[NAMES[t]]))
     return out
 
 if __name__ == '__main__':

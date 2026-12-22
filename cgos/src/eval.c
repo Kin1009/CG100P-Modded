@@ -1685,6 +1685,152 @@ static bool ec_run(ec_line_t const *l, value_t *out)
     return true;
 }
 
+/* V110IMPLICIT: a line's values over a box of x and Y (Graph&Table's Equation rows): interval arithmetic on
+   the line cache's steps above. Every value the line takes in the box is in lo..hi (the range may be wider than
+   the true one, never narrower). Returns -1: the line is not one the cache takes (use ev_value); 0: no value
+   anywhere in the box; else EV_BOX_OK with EV_BOX_PART (part of the box has no value) and EV_BOX_JUMP (the line
+   may jump there: a pole, tan). A box of one point (x0 == x1, y0 == y1) is the plain value, in doubles only. */
+typedef struct { double a, b; } iv_t;
+static int iv_fl;
+#define IV_INF HUGE_VAL
+static iv_t iv(double a, double b) { return a <= b ? (iv_t){ a, b } : (iv_t){ b, a }; }
+static iv_t iv_none(void) { iv_fl |= 8; return (iv_t){ 0, 0 }; }
+/* v cut to lo..hi (outside: no value) */
+static iv_t iv_dom(iv_t v, double lo, double hi)
+{
+    if(v.b < lo || v.a > hi) return iv_none();
+    if(v.a < lo) { v.a = lo; iv_fl |= EV_BOX_PART; }
+    if(v.b > hi) { v.b = hi; iv_fl |= EV_BOX_PART; }
+    return v;
+}
+static iv_t iv_mul(iv_t p, iv_t q)
+{
+    double c[4] = { p.a * q.a, p.a * q.b, p.b * q.a, p.b * q.b }, lo = IV_INF, hi = -IV_INF;
+    for(int k = 0; k < 4; k++) {
+        double v = isnan(c[k]) ? 0 : c[k];          /* 0 x infinity */
+        if(v < lo) lo = v;
+        if(v > hi) hi = v;
+    }
+    return (iv_t){ lo, hi };
+}
+static iv_t iv_inv(iv_t q)
+{
+    if(q.a > 0 || q.b < 0) return iv(1 / q.a, 1 / q.b);
+    if(q.a == q.b) return iv_none();
+    iv_fl |= EV_BOX_JUMP | EV_BOX_PART;
+    return q.a == 0 ? (iv_t){ 1 / q.b, IV_INF } : q.b == 0 ? (iv_t){ -IV_INF, 1 / q.a } : (iv_t){ -IV_INF, IV_INF };
+}
+/* a function rising (or falling) over all of v */
+static iv_t iv_mono(iv_t v, double (*f)(double)) { double a = f(v.a); return v.a == v.b ? (iv_t){ a, a } : iv(a, f(v.b)); }
+/* sin over v (radians) */
+static iv_t iv_sin(iv_t v)
+{
+    if(!(v.b - v.a < 2 * M_PI)) return (iv_t){ -1, 1 };
+    iv_t r = iv_mono(v, sin);
+    if(v.a == v.b) return r;
+    if(M_PI / 2 + 2 * M_PI * ceil((v.a - M_PI / 2) / (2 * M_PI)) <= v.b) r.b = 1;
+    if(-M_PI / 2 + 2 * M_PI * ceil((v.a + M_PI / 2) / (2 * M_PI)) <= v.b) r.a = -1;
+    return r;
+}
+/* t^e for a number e: e = k/d with d odd is a real root (as Calculate: (-8)^(1/3) = -2), else t >= 0 */
+static iv_t iv_pow(iv_t p, iv_t q)
+{
+    if(q.a == q.b) {
+        double e = q.a;
+        for(int d = 1; d < 10; d += 2) {
+            double k = e * d;
+            if(fabs(k - round(k)) > 1e-9 || fabs(k) > 1e6) continue;
+            bool odd = fmod(fabs(round(k)), 2) == 1;
+            double fa = pow(fabs(p.a), e), fb = p.a == p.b ? fa : pow(fabs(p.b), e);
+            if(odd && p.a < 0) fa = -fa;
+            if(odd && p.b < 0) fb = -fb;
+            if(e == 0) return (iv_t){ 1, 1 };
+            if(p.a < 0 && p.b > 0) {
+                if(e < 0) { iv_fl |= EV_BOX_JUMP | EV_BOX_PART; return odd ? (iv_t){ -IV_INF, IV_INF } : (iv_t){ fa < fb ? fa : fb, IV_INF }; }
+                return odd ? (iv_t){ fa, fb } : (iv_t){ 0, fa > fb ? fa : fb };
+            }
+            if(e < 0 && (p.a == 0 || p.b == 0)) { if(p.a == p.b) return iv_none(); iv_fl |= EV_BOX_JUMP | EV_BOX_PART; }
+            return iv(fa, fb);
+        }
+    }
+    p = iv_dom(p, 0, IV_INF);
+    if(iv_fl & 8) return p;
+    return iv_mono(iv_mul(q, iv_mono(p, log)), exp);
+}
+int ev_box(char const *ascii, double x0, double x1, double y0, double y1, double *lo, double *hi)
+{
+    if(!ext_ready) { ext_ready = true; ev_init(); }
+    ec_line_t const *l = ec_find(ascii);
+    if(!l) return -1;
+    iv_t st[EC_DEPTH];
+    int sp = 0;
+    double ang = ev_angle == ANGLE_RAD ? 1 : ev_angle == ANGLE_DEG ? M_PI / 180 : M_PI / 200;
+    iv_fl = 0;
+    for(int i = 0; i < l->n; i++) {
+        int a = l->s[i].a;
+        iv_t *t = st + (sp ? sp - 1 : 0), u;
+        switch(l->s[i].k) {
+        case EC_CONST:
+            if(l->c[a].im || l->c[a].kind) return -1;
+            st[sp++] = (iv_t){ l->c[a].d, l->c[a].d };
+            break;
+        case EC_VAR:
+            if(a == 26) st[sp++] = iv(x0, x1);
+            else if(a == 24) st[sp++] = iv(y0, y1);
+            else { if(ev_vars[a].kind || ev_vars[a].im) return -1; st[sp++] = (iv_t){ ev_vars[a].d, ev_vars[a].d }; }
+            break;
+        case EC_NEG: *t = (iv_t){ -t->b, -t->a }; break;
+        case EC_ADD: sp--; t[-1] = (iv_t){ t[-1].a + t->a, t[-1].b + t->b }; break;
+        case EC_SUB: sp--; t[-1] = (iv_t){ t[-1].a - t->b, t[-1].b - t->a }; break;
+        case EC_MUL: sp--; t[-1] = iv_mul(t[-1], *t); break;
+        case EC_DIV: sp--; t[-1] = iv_mul(t[-1], iv_inv(*t)); break;
+        case EC_POW: sp--; t[-1] = iv_pow(t[-1], *t); break;
+        case EC_FN:
+            sp -= l->s[i].b;
+            t = &st[sp];
+            u = *t;
+            switch(a) {
+            case 1: case 2:             /* asin, acos (in the angle unit) */
+                u = iv_mono(iv_dom(u, -1, 1), a == 1 ? asin : acos);
+                u = (iv_t){ u.a / ang, u.b / ang };
+                break;
+            case 3: u = iv_mono(u, atan); u = (iv_t){ u.a / ang, u.b / ang }; break;
+            case 4: case 5: case 6: case 27: case 28: case 29:
+                u = (iv_t){ u.a * ang, u.b * ang };
+                if(a == 6) {                    /* tan: a pole between */
+                    if(!(u.b - u.a < M_PI) || M_PI / 2 + M_PI * ceil((u.a - M_PI / 2) / M_PI) <= u.b) {
+                        if(u.a == u.b) return 0;
+                        iv_fl |= EV_BOX_JUMP | EV_BOX_PART;
+                        u = (iv_t){ -IV_INF, IV_INF };
+                    }
+                    else u = iv_mono(u, tan);
+                    break;
+                }
+                {
+                    iv_t s = iv_sin(u), c = iv_sin((iv_t){ u.a + M_PI / 2, u.b + M_PI / 2 });
+                    u = a == 4 ? s : a == 5 ? c : a == 27 ? iv_inv(s) : a == 28 ? iv_inv(c) : iv_mul(c, iv_inv(s));
+                }
+                break;
+            case 7: u = iv_mono(iv_dom(u, 0, IV_INF), sqrt); break;
+            case 8: case 9:
+                u = iv_mono(iv_dom(u, 0, IV_INF), log);
+                if(a == 9) u = (iv_t){ u.a / 2.302585092994046, u.b / 2.302585092994046 };
+                break;
+            case 13: u = u.a >= 0 ? u : u.b <= 0 ? (iv_t){ -u.b, -u.a } : (iv_t){ 0, -u.a > u.b ? -u.a : u.b }; break;
+            default: return -1;             /* (logb, root, the hyperbolic functions ...: point by point) */
+            }
+            *t = u;
+            sp++;
+            break;
+        }
+        if(iv_fl & 8) return 0;
+        if(isnan(st[sp - 1].a) || isnan(st[sp - 1].b)) return 0;
+    }
+    *lo = st[0].a;
+    *hi = st[0].b;
+    return EV_BOX_OK | (iv_fl & (EV_BOX_PART | EV_BOX_JUMP));
+}
+
 int ev_value_err;
 bool ev_value(char const *ascii, double *out)
 {

@@ -80,7 +80,8 @@ for line in out.splitlines():
 N = len(PAL)
 NAMES = [n for n, _ in PAL]
 NEW = ['Arctic', 'Grape', 'Coffee', 'Paper', 'Neon', 'Lavender', 'Amber', 'Sky', 'Slate']
-check('nine new themes, after Femboy\'s number (12)', NAMES[13:] == NEW and NAMES[12] == 'Femboy', str(NAMES))
+# (V103THEME: later themes come after these: OLED is 22)
+check('nine new themes, after Femboy\'s number (12)', NAMES[13:13 + len(NEW)] == NEW and NAMES[12] == 'Femboy', str(NAMES))
 check('Light\'s icon colours are Casio\'s', (PAL[0][1]['ic1'], PAL[0][1]['ic2'], PAL[0][1]['ic3']) == (0x037d, 0xf2a0, 0xfd23),
       '%04x %04x %04x' % (PAL[0][1]['ic1'], PAL[0][1]['ic2'], PAL[0][1]['ic3']))
 for name, p in PAL[1:]:
@@ -153,9 +154,13 @@ check('Dark / Num Ineq: its lit row is Dark\'s lit colour', n > 1000, '%d px' % 
 
 #--- 5. System > CG100+ (SET2; it was Display Settings): a long name ---------------------------------------
 
-ROUTE = 'TAN UP OK'     # SET2: System > CG100+ (the last row: UP), Theme lit first (Level hidden)
+ROUTE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'     # V110FIXES: System > Display Settings, its Theme row
+# V103THEME2: the picker's list: light themes, dark ones, then those with extras (Casio Unlocked: the second dark row)
+LIST = ([i for i, (n, p) in enumerate(PAL) if not p.get('ex') and not lum(p['bg']) < lum(p['ink'])]
+        + [i for i, (n, p) in enumerate(PAL) if not p.get('ex') and lum(p['bg']) < lum(p['ink'])]
+        + [i for i, (n, p) in enumerate(PAL) if p.get('ex')])
 with tempfile.TemporaryDirectory() as st:
-    run(ROUTE + ' OK RIGHT RIGHT OK', SIM_STORE=st)
+    run(ROUTE + ' OK' + ' DOWN' * LIST.index(2) + ' OK', SIM_STORE=st)
     rc, ppm, log = run(ROUTE, SIM_STORE=st)
     m = re.search(r'TEXT (\d+) (\d+) Casio Unlocked\n', log)
     lab_ = re.search(r'TEXT (\d+) (\d+) Theme\n', log)
@@ -163,50 +168,59 @@ with tempfile.TemporaryDirectory() as st:
           and int(m.group(1)) + 150 <= 384, m and m.group(0).strip())
 
 #--- 6. The picker ----------------------------------------------------------------------------------
+# V103THEME2: one list (light themes, then dark ones, then those with extras), a row a key, previewed at once
 
-ORDER = [i for i, (n, p) in enumerate(PAL) if not p.get('ex')] + [i for i, (n, p) in enumerate(PAL) if p.get('ex')]
+def is_dark(p):
+    return lum(p['bg']) < lum(p['ink'])
+ORDER = ([i for i, (n, p) in enumerate(PAL) if not p.get('ex') and not is_dark(p)]
+         + [i for i, (n, p) in enumerate(PAL) if not p.get('ex') and is_dark(p)]
+         + [i for i, (n, p) in enumerate(PAL) if p.get('ex')])
 def cfgtheme(st):
     f = os.path.join(st, 'CG100P.CFG')
     return open(f, 'rb').read()[12 + SI_THEME] if os.path.exists(f) else 0     # (nothing saved: factory, Light)
 def choose(k):
     with tempfile.TemporaryDirectory() as st:
-        rc, ppm, log = run(ROUTE + ' OK' + ' RIGHT' * k + ' OK', SIM_STORE=st)
+        rc, ppm, log = run(ROUTE + ' OK' + ' DOWN' * k + ' OK', SIM_STORE=st)
         v = cfgtheme(st)
     return k, rc, v, log
 with ThreadPoolExecutor(16) as ex:
     res = list(ex.map(choose, range(N)))
 for k, rc, v, log in res:
-    check('the picker: card %d chosen with RIGHT x%d, OK: %s saved' % (k + 1, k, NAMES[ORDER[k]]),
+    check('the picker: row %d chosen with DOWN x%d, OK: %s saved' % (k + 1, k, NAMES[ORDER[k]]),
           rc == 0 and v == ORDER[k] and re.search(r'TEXT \d+ \d+ %s\n' % NAMES[ORDER[k]], log.split('KEY OK')[-1]),
           'saved %d' % v)
 def saved(keys):
     with tempfile.TemporaryDirectory() as st:
         rc, ppm, log = run(ROUTE + ' OK ' + keys, SIM_STORE=st)
         return cfgtheme(st)
-check('LEFT on the first card stays on it', saved('LEFT OK') == 0)
-check('DOWN moves a row (Light to the fourth card)', saved('DOWN OK') == ORDER[3])
-check('UP moves back a row', saved('RIGHT DOWN UP OK') == ORDER[1])
-check('EXE chooses as OK does', saved('RIGHT EXE') == ORDER[1])
-rc, ppm, log = run(ROUTE + ' OK HOME')
-check('HOME leaves the picker for HOME (System lit, as it was)', rc == 0 and ppm == run('DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT')[1])   # V101FIX: + on, System is a cell further (HOME's Question cell)
-rc, ppm, log = run(ROUTE + ' OK RIGHT')
+check('UP on the first row (New Theme, V110MYTHEME, over Light) goes round to the last', saved('UP UP OK') == ORDER[-1])
+check('DOWN moves a row (Light to the second)', saved('DOWN OK') == ORDER[1])
+check('UP moves back a row', saved('DOWN DOWN UP OK') == ORDER[1])
+check('EXE chooses as OK does', saved('DOWN EXE') == ORDER[1])
+rc, ppm, log = run(ROUTE + ' OK DOWN DOWN HOME')
+check('HOME leaves the picker for HOME in the theme there was (System lit, as it was)', rc == 0 and ppm == run('DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT')[1])   # V101FIX: + on, System is a cell further (HOME's Question cell)
+rc, ppm, log = run(ROUTE + ' OK DOWN')
 w, h, s = frame(ppm)
-tick = sum(1 for y in range(100, 135) for x in range(0, 128) if s[w * y + x] == 0x001f)
-check('the current theme\'s card is ticked (Light, while Dark is lit)', tick >= 8, '%d px' % tick)
-rc, ppm, log = run(ROUTE + ' OK', SIM_THEME='dark')
+tick = sum(1 for y in range(72, 96) for x in range(0, 24) if s[w * y + x] == PAL[ORDER[1]][1]['accent'])
+check('the theme in use is ticked (Light, while the next row is lit and previewed: Casio\'s blue in its colour)', tick >= 8, '%d px' % tick)
+def chip(s, w, row):
+    y0 = 48 + 24 * row + 3
+    return [s[w * y + x] for y in range(y0, y0 + 18) for x in range(26, 70)]
+KD = ORDER.index(1)
+rc, ppm, log = run(ROUTE + ' OK', SIM_THEME='dark')       # (opens on Dark, three rows from the top)
 w, h, s = frame(ppm)
-white = sum(1 for y in range(30, 100) for x in range(0, 128) if s[w * y + x] == 0xffff)
-dbg = sum(1 for y in range(30, 100) for x in range(128, 256) if s[w * y + x] == PAL[1][1]['bg'])
-check('in Dark, Light\'s card is Light\'s white', white > 2000, '%d px' % white)
-rc, ppm, log = run(ROUTE + ' OK')
+lt = ORDER[KD - 2]
+n = chip(s, w, 1).count(PAL[lt][1]['bg'])
+check('in Dark, %s\'s chip is %s\'s own page' % (NAMES[lt], NAMES[lt]), n > 200, '%d px' % n)
+rc, ppm, log = run(ROUTE + ' OK', SIM_THEME=str(ORDER[KD - 1]))
 w, h, s = frame(ppm)
-dbg = sum(1 for y in range(30, 100) for x in range(128, 256) if s[w * y + x] == PAL[1][1]['bg'])
-check('in Light, Dark\'s card is Dark\'s page', dbg > 2000, '%d px' % dbg)
-for t in ('dark', 'femboy', 'paper'):
+n = chip(s, w, 4).count(PAL[1][1]['bg'])
+check('in %s, Dark\'s chip is Dark\'s page' % NAMES[ORDER[KD - 1]], n > 200, '%d px' % n)
+for t in ('dark', 'femboy', 'paper', 'femboy dark', 'blueprint', 'high contrast dark'):
     with tempfile.NamedTemporaryFile('r', suffix='.log') as lg:
-        rc, ppm, log = run(ROUTE + ' OK DOWN DOWN', SIM_THEME=t, SIM_THEMECHECK='1', SIM_THEMELOG=lg.name)
+        rc, ppm, log = run(ROUTE + ' OK', SIM_THEME=t, SIM_THEMECHECK='1', SIM_THEMELOG=lg.name)
         bad = open(lg.name).read().strip()
-    check('in %s, the picker is readable (its frames, the names)' % t, rc == 0 and not bad, bad[:200])
+    check('in %s, the picker is readable (its rows, the names)' % t, rc == 0 and not bad, bad[:200])
 
 #--- 7. The panel ---------------------------------------------------------------------------------------
 

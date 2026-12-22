@@ -2035,7 +2035,9 @@ check('Nov21 Q16 the novice\'s keys: HOME CATALOG DISCRETE lists the row first, 
       '-> %r %r' % (q16_rows, q16_home))
 check('Jun23 Q15(b) the novice\'s keys: HOME CATALOG DISTRIBUTI lists Normal, Binomial, the row (row %d), above dtable() (page 2 on'
       ' the real OS, after Casio\'s ChiCD(), FCD()); DOWN to it, EXE: the same lines' % (q15_rows.index(DTD) + 1 if DTD in q15_rows else 0),
-      q15_rows[:3] == [NORMAL, BINOM, DTD] and all(l in q15_home for l in (DTD, DTD2, DTD3)), '-> %r %r' % (q15_rows, q15_home))
+      # V110SEARCH: HOME lists the Distribution app among them (its name: after the rows as good), the row still 4th
+      [r for r in q15_rows if r != 'Distribution'][:3] == [NORMAL, BINOM, DTD] and q15_rows.index(DTD) <= 3
+      and all(l in q15_home for l in (DTD, DTD2, DTD3)), '-> %r %r' % (q15_rows, q15_home))
 check('+ off: DISCRETE EXE draws no row or line', not any(n in t for t in off24 for n in (DTD, DTD2, DTD3, 'Search')), '-> %r' % off24)
 # line 1's route: the label's app (HOME 3), the row by its number, the screen it names; line 2's words are the columns'
 # headings, and its letters are the questions' own (Jun23: one, k; Nov21: two, c and k)

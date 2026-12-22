@@ -202,6 +202,7 @@ case('os: its off message (0x8030753E) clears its screen (Bdisp_AllClr_VRAM 0x80
 CALC = 'OK 1 PLUS 2 EXE'
 before, _ = sim(CALC, extra={'SIM_PANEL': '1'})
 shifted, _ = sim(CALC + ' SHIFT', extra={'SIM_PANEL': '1'})     # the screen at AC: SHIFT's indicator on
+# V103POWER: at ON the screen comes back without SHIFT's indicator (the screen before SHIFT: before)
 with tempfile.TemporaryDirectory() as st:
     fr, after, err = framedir(CALC + ' SHIFT AC ON', {'SIM_STORE': st, 'SIM_CLOCKLOG': '1', 'SIM_PANEL': '1',
                                                       'SIM_PANELCOST': '1'})
@@ -258,17 +259,18 @@ case('off: the OS\'s own wake paint (modelled: white 6..389 x 0..215, black arou
      wk and wk[3] == 384 * 216 and wk[2] == 396 * 224 - 384 * 216, wk)
 case('off: the screen the OS puts up as it wakes is black', i_off >= 0 and fl[i_off + 2][2] == 396 * 224, fl[i_off + 2:i_off + 3])
 cw = [b for n, (w, b) in fr.items() if w == 'cg-wake']
-case('off: CG100+\'s first picture, the moment PowerOff returns: the screen as it was', cw and cw[0] == shifted)
+case('off: CG100+\'s first picture, the moment PowerOff returns: the screen as it was (without SHIFT\'s indicator)',
+     cw and cw[0] == before)
 whites = [f for f in fl[:i_off + 1] if f[3] and f[1] not in ('off-still', 'off-crt')]
 case('off: no white frame from SHIFT AC to the off (the still\'s wordmark and the line\'s core aside)', i_off >= 0 and not whites, whites)
 case('off: after ON, the screen as before', after == before)
-home, _ = sim('SHIFT', extra={'SIM_PANEL': '1'})
+home, _ = sim('', extra={'SIM_PANEL': '1'})
 fr2, _, err2 = framedir('SHIFT AC ON', {'SIM_PANEL': '1'})
 f2 = frames(err2)
 case('off: from HOME too: the still, black at the end, PowerOff(0) over black, HOME at ON',
      fr2.get(0, ('', b''))[0] == 'off-still' and [f for f in f2 if f[1] == 'off-black'][-1][2] == 396 * 224
      and 'OS PowerOff(0): its screen 0 of' in err2 and [b for n, (w, b) in fr2.items() if w == 'cg-wake'] == [home])
-themed, _ = sim(CALC + ' SHIFT', extra={'SIM_PANEL': '1', 'SIM_THEME': '1'})
+themed, _ = sim(CALC, extra={'SIM_PANEL': '1', 'SIM_THEME': '1'})
 fr3, _, _ = framedir(CALC + ' SHIFT AC ON', {'SIM_THEME': '1', 'SIM_PANEL': '1'})
 case('off: in a theme (Dark): the same picture (the brand\'s colours), and the screen at ON as the theme shows it',
      fr3.get(0, ('', b''))[1] == s and [b for n, (w, b) in fr3.items() if w == 'cg-wake'] == [themed])
@@ -301,14 +303,14 @@ case('keys: dead batteries: no picture, the OS\'s quiet off over a black screen'
 # COMBO9: SET2 moved Power-off Animation from Power Properties to System > CG100+, where it is a toggle (OK flips it,
 # the setting is saved at once; no On/Off text): its state is read from CG100P.CFG and from what SHIFT AC does.
 # V1PWR: a list now (CG100+, Casio, Off): OK opens it, 1 / 2 / 3 picks (v1pwrtest.py checks Casio)
-PP = 'TAN UP OK'                    # System (TAN), CG100+ (the System Manager's last row: UP), OK
-ROW = ' DOWN DOWN'                  # Theme (lit first: Level is hidden while Advanced adds nothing), Full Screen, then Power-off Animation
+PP = 'TAN DOWN DOWN DOWN DOWN OK DOWN'       # V110FIXES: System (TAN), Display Settings (4 DOWN, OK), Theme lit
+ROW = ' DOWN DOWN'                  # Theme, Full Screen, then Power-off Effect
 enum = open(os.path.join(HERE, '..', 'src', 'settings.h')).read()
 enum = re.sub(r'/\*.*?\*/', '', enum, flags=re.S)
 enum = enum[enum.index('SI_ANGLE,', re.search(r'enum\s*\{', enum).end()):enum.index('SI_COUNT')]
 slot = [n.strip() for n in enum.split(',') if n.strip()].index('SI_OFFANIM')
 _, err = sim(PP + ROW, extra={'SIM_TEXTLOG': '1'})
-case('setting: from HOME: TAN (System), UP, OK (System > CG100+), 2 DOWN: the Power-off Effect row (V1IMP: was Power-off Animation)',
+case('setting: from HOME: TAN (System), Display Settings, 3 DOWN: the Power-off Effect row (V1IMP: was Power-off Animation)',
      'Power-off Effect' in err, err[-300:])
 _, err0 = sim(CALC + ' SHIFT AC ON')
 case('setting: On for a fresh CG100+ (SHIFT AC plays the picture)', 'OFF played' in err0)
@@ -318,7 +320,8 @@ down3, _ = sim(PP + ROW)
 case('setting: 2 DOWN lights the Power-off Effect row (not the top one)', down3 != top)
 w, h, d = ppm(top)
 sb = [y for y in range(0, h) if at(d, w, 381, y) == (0, 0, 0)]
-case('setting: the page has a scrollbar (more rows than shown)', len(sb) > 60, len(sb))
+# V110MYTHEME: an eighth row, Menu Animations, last: the other seven are where they were
+case('setting: the page scrolls by one row (V110MYTHEME: Display Settings has eight, seven show)', 140 < len(sb) < 168, len(sb))
 _, errv = sim(PP + ROW, vanilla=True, extra={'SIM_TEXTLOG': '1'})
 case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off Effect' not in errv and 'Power-off Animation' not in errv)
 
@@ -342,7 +345,7 @@ case('setting: Off: SHIFT AC is instant: black at once (every pixel), no picture
      and 'OS PowerOff(0): its screen 0 of' in err4, [f[1] for f in f4][:4])
 case('setting: Off: no white before the off (no OS message, no picture)', not any(f[3] for f in f4[:2]), f4[:2])
 cw = [n for n, (wh, b) in fr4.items() if wh == 'cg-wake']
-case('setting: Off: the moment PowerOff returns, the screen is put back', cw and fr4[cw[0]][1] == shifted
+case('setting: Off: the moment PowerOff returns, the screen is put back', cw and fr4[cw[0]][1] == before
      and 'BOOT' not in err4 and after4 == before)
 _, err5 = with_cfg(cfg_off, lambda st: sim(CALC + ' PAUSE=600000 PAUSE=1000 ON', extra={'SIM_STORE': st, 'SIM_PAUSELOG': '1'}))
 case('setting: Off: Auto Power Off the same: black, no picture, the quiet off', 'POWER OFF' in err5 and 'OFF played' not in err5
@@ -411,7 +414,7 @@ case('src: lib/power.c: for PowerOff(0) on 02.20 the applied level is made the u
      g > 0 and 'if(u >= 1 && u <= 5) *OS_LEVEL_APPLIED = u;' in pw[g:g + 200] and g < pw.index('gint_world_switch(GINT_CALL'))
 # V101TLB: no TLB repair any more (lib/codemap.c keeps the pages mapped): cg_power_wake comes straight after the call
 case('src: lib/power.c: cg_power_wake runs right after the OS\'s power-off returns, before the link is opened again',
-     re.search(r'gint_world_switch\(GINT_CALL\(\(void \*\)a, message \? 1 : 0\)\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n\s*if\(usb\) cg_remote_start\(\);', pw)
+     re.search(r'gint_world_switch\(GINT_CALL\(ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0\)\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n(?s:.){0,400}?cg_remote_release\(\);', pw)
      is not None and 'gtlb' not in pw)
 case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
      'power_off_quiet = own || off_quiet;' in kw

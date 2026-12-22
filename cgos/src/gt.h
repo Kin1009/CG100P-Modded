@@ -166,7 +166,10 @@ double gt_clean(double v, double span);    /* V1GRAPH: v to 12 digits of span (a
 void gt_sketch_draw(void);          /* what has been sketched, over the graph */
 void gt_sketch_clear(void);
 bool gt_modify_run(void);           /* false: no formula on has a letter */
-typedef struct { bool on, prev; int fi; double old[26]; } gt_modify_t;     /* fi: the one graph, or -1 */
+typedef struct { bool on, prev, fast; int fi; double old[26]; } gt_modify_t;     /* fi: the one graph, or -1; fast: V110SLIDER (gt_graph.c) */
+bool gt_moves(int i);                  /* V110SLIDER: a y= graph on with a letter or another graph in it */
+bool gt_memo(bool on);                 /* V110SLIDER: gt_eval keeps the formula's text (as a curve does); the old setting back */
+extern value_t gt_vars_spare[26];   /* V110SLIDER: scratch copy of ev_vars (gt_graph.c), for one call at a time */
 bool gt_has_letters(int i);
 void gt_fn_copy(int from, int to);     /* gt_func.c: into an unused function memory */
 extern gt_modify_t gt_modify;
@@ -178,6 +181,21 @@ void gt_pointer(int cx, int cy, uint16_t c);
 void gt_draw_bare(void);            /* the graph with no tab bar */
 int gt_first_graph(void);           /* the first y= graph that is on, or -1 */
 bool gt_t_point(int i, double t, double *x, double *y);     /* PFIX4: a Param row's point at T */
+extern bool (*gt_auto_range)(double *lim);
+extern double gt_mark_x[], gt_mark_y[];
+extern bool gt_mark_left[];            /* V110CONIC: a kept point's label: its side, its row */
+extern int8_t gt_mark_dy[];
+/* V110CONIC: what Conic Graphs draws with (gt_graph.c): a hook over the curves, its own tab bar,
+   the T,θ range set, and the labels, guides and coordinates as this app's */
+extern void (*gt_extra_draw)(void);
+extern void (*gt_tabs_draw)(void);
+extern void (*gt_status_draw)(void);
+void gt_t_set(double lo, double hi, double pitch);
+void gt_graph_label(int x, int y, char const *t);
+int gt_beside(int cx, int gap, int w);
+int gt_fit_x(int x, int w);
+void gt_guides(double x, double y);
+void gt_coord_text(double x, double y, char *out, int size);
 void gt_t_range(double *lo, double *hi, double *pitch);     /* PFIX4: Tmin, Tmax, pitch */
 int gt_step_graph(int fi, bool down);
 int gt_pick_plain(int fi, char const *what, int y);     /* "Select graph", the name at row y */
@@ -194,20 +212,29 @@ void gt_value_text(double v, char *out, int size);
 extern bool (*gt_value_hook)(double v, char *out, int size);
 bool gt_form_edit(char const *label, double *v);
 bool gt_view_window(void (*under)(void), bool with_draw);
-void gt_eq_solve(int f, void (*under)(void));   /* gt_func.c (CG100+): an Equation row's exact solutions, with the Working */
+void gt_eq_solve(int f, void (*under)(void));
+/* V110IMPLICIT (gt_func.c): an Equation row's relation item (-1: none), gt_rel_text's index in *rel; set it */
+int gt_eq_rel(expr_t const *e, int *rel);
+void gt_eq_symbol(expr_t *e, int rel);   /* gt_func.c (CG100+): an Equation row's exact solutions, with the Working */
 /* gt_exact.c (CG100+): a Graph Solve point's exact coordinates as text ("" where there is none) */
 void gt_exact_point(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
 extern void (*gt_exact_slow)(void);   /* PERF2: called (once) just before gt_exact_one starts a slow solve */
 void gt_exact_begin(void);     /* PERF2: gt_exact_one for each result of one Graph Solve: the CAS session is kept between them */
 void gt_exact_one(int kind, int fi, int fb, double x, double y, char *xs, char *ys, int size);
 /* EZ2 (gt_graph.c): a held arrow's quick frame is shown (the exact one follows when it is let
-   go: gt_run waits GT_QUIET_MS for the next repeat); held this long, a pan step is 72, then 144 dots */
+   go: gt_run waits GT_QUIET_MS for the next repeat); held this long, a pan step is 72, then (past
+   GT_PAN_MID2_MS, V110DAILY: no doubling at once) 108, then 144 dots */
 extern bool gt_pan_quick;
 #define GT_QUIET_MS 120
 #define GT_PAN_MID_MS 1000
+#define GT_PAN_MID2_MS 1500
 #define GT_PAN_FAST_MS 2000
 /* EZ2 (gt_exact.c, CG100+): Graph Solve's TOOLS > Show Working on a result; false: no exact working */
 bool gt_point_working(int kind, int fi, int fb, double x, double y);
+/* V110TRACE (gt_exact.c, CG100+): a vertical asymptote's exact x (false: none); the horizontal asymptotes' y and text */
+int gt_exact_hasym(int fi, double *ys, char txt[][24], int max);
+/* V110TRACE (gt_graph.c, CG100+): Graph Solve > Key Points */
+void gt_keypoints(void);
 extern bool gt_vw_preset;          /* a Pre-set Window was picked in it */
 
 
@@ -227,7 +254,29 @@ void gt_zoom_factors(void (*under)(void));     /* APPS1: Tools > Zoom > Zoom In/
 extern double gt_zfx, gt_zfy;
 extern bool gt_dim_hit;        /* APPS1: set while drawing a row with lists of different lengths */
 extern int gt_select_held;      /* APPS1: the row whose Select the open Tools popup may flip, */
+extern uint8_t gt_colour_was;   /* V110DYNA: its colour too (measured) */
 extern bool gt_select_was;      /* and how the list behind shows it */
+
+/* V110DYNA: Dyna Graph (dyna.c) uses the Function tab as its own (gt_dyna: its header, one Confirm button, its
+   Select switches: gt_sel[1], kept apart from Graph&Table's gt_sel[0], a bit a row) */
+extern bool gt_dyna;
+#define DYNA_LETTERS (~(1u << 19 | 1u << 23 | 1u << 24) & 0x3ffffff)       /* every letter but T, X and Y (measured) */
+extern uint32_t gt_sel[2];
+extern int gt_dyna_tab;             /* 0 Function, 1 Setup: where the app opens (Graph&Table puts it back to 0: measured) */
+bool gt_dyna_can(int i);            /* a row the app can draw: y=, r=, Param (and with the extras an equation) */
+void gt_dyna_load(void);            /* gt_fn and its switches, for the Setup tab */
+bool gt_dyna_func(void);            /* the Function tab's keys; true: on to Setup, false: HOME */
+void gt_dyna_leave(void);
+void dyna_load(void);               /* dyna.c: the app's record, read once */
+void dyna_touch(void);              /* Graph&Table changed its switches */
+void dyna_settings(void (*behind)(void));
+/* gt_graph.c: row i's curve with the letters as they are now, over what is drawn; a View Window list as it was left */
+void gt_curve_now(int i, int colour, int style);
+void gt_behind_form(void);
+extern void (*gt_under_draw)(void); /* drawn under the grid and the axes */
+void dyna_status(void);
+uint32_t gt_letter_set(int i);      /* gt_sketch.c: the letters A-Z in row i */
+void gt_letter_swap(expr_t *e, int from, int to);
 
 /* KEYS1 (gt_graph.c): SHIFT . on the Graph tab draws the clipboard's f(x) or y=f(x) over the
    graphs (false: not one); gt_paste_clear when the tab is left */

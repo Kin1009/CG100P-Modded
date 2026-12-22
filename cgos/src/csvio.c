@@ -23,6 +23,7 @@
 #include "osfont.h"
 #include "settings.h"
 #include "csvio.h"
+#include "cudb.h"           /* V110FILES: MYF_DIR */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -299,7 +300,7 @@ static int parse_file(char const *path, int maxcols, bool subs, csv_data_t *d, i
 
 typedef struct {
     char name[FILE_NAME_MAX + 1];
-    char label[24];         /* "\x04NAME" / "\x05NAME.csv", as the OS shows it */
+    char label[FILE_NAME_MAX + 2];  /* "\x04NAME" / "\x05NAME.csv", as the OS shows it */
     bool folder;
 } entry_t;
 
@@ -319,11 +320,15 @@ static bool is_csv(char const *s)
 }
 
 /* A long name as the OS lists it: its short form ("verylongname.csv" is
-   "verylo~1.csv", measured) */
+   "verylo~1.csv", measured). V110FILES: with CG100+'s extras on, the name as it
+   is when the row has room for it (a file copied into My files from a computer,
+   "Revision results.csv", is found by its own name) */
+#define SHOWN_FULL 26
 static void shown_name(char const *name, char *out)
 {
     char const *dot = strrchr(name, '.');
     int base = dot ? (int)(dot - name) : (int)strlen(name);
+    if(os_extras && (int)strlen(name) <= SHOWN_FULL) { strcpy(out, name); return; }
     if(base <= 8) { strncpy(out, name, 20); out[20] = 0; return; }
     memcpy(out, name, 6);
     strcpy(out + 6, "~1");
@@ -469,10 +474,15 @@ static bool load_in(csv_data_t *d, int maxcols, bool subs, void (*behind)(void))
     char folder[FILE_NAME_MAX + 1] = "";
     char more[FILE_NAME_MAX + 3];
     int root_sel = 0, sel = 0;
+    bool mine = os_extras;          /* V110FILES: My files lit first (what a computer put there) */
     memset(d, 0, sizeof *d);
     while(1) {
         n_entries = list_entries(folder[0] ? folder : NULL, true, entries, CSV_LIST);
         fill_items();
+        if(mine) {
+            mine = false;
+            for(int i = 0; i < n_entries; i++) if(entries[i].folder && !ci_cmp(entries[i].name, MYF_DIR)) sel = i;
+        }
         if(folder[0]) snprintf(more, sizeof more, " \\%s", folder);
         int r = run_list("Load", folder[0] ? more : NULL, sel, behind);
         if(r < 0) {
@@ -580,6 +590,18 @@ static void heap_log(char const *what)
 
 static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
                     char const *const *subs, void (*behind)(void));
+/* V101GEOM3: any file by the same dialogs (Memory's Save As): these bytes, this ending */
+static char const *raw_ext;
+static void const *raw_data;
+bool raw_save(char const *name, char const *ext, void const *d, int n, void (*behind)(void))
+{
+    if(!lists_get()) return false;
+    raw_ext = ext; raw_data = d;
+    bool r = save_in(name, n, 0, NULL, NULL, behind);
+    raw_ext = NULL;
+    lists_put();
+    return r;
+}
 bool csv_save(char const *name, int rows, int cols, bool (*cell)(int r, int c, double *v),
               char const *const *subs, void (*behind)(void))
 {
@@ -594,12 +616,21 @@ static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, in
     char fname[CSV_NAME + 1];
     char more[16];
     int sel = 0;
+    /* V110FILES: with CG100+'s extras on, My files is there and lit first: what is saved there is
+       found in Database > My files, and on a computer in the "My files" folder (Casio Unlocked copies
+       new and changed tables back). The plain OS lights ROOT */
+    bool mine = os_extras;
+    if(mine) file_mkdir(MYF_DIR);
     while(1) {
         /* The folders: ROOT, then each (its own list: the one folder) */
         n_entries = list_entries(NULL, false, entries + 1, CSV_LIST - 1) + 1;
         entries[0] = (entry_t){ "", "ROOT", true };
         fill_items();
         list_items[0].flags = 0;
+        if(mine) {
+            mine = false;
+            for(int i = 1; i < n_entries; i++) if(!ci_cmp(entries[i].name, MYF_DIR)) sel = i;
+        }
         int r = run_list("Save", NULL, sel, behind);
         if(r < 0) return false;
         sel = r;
@@ -614,8 +645,8 @@ static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, in
         snprintf(fname, sizeof fname, "%s", name);
         if(!popup_filename("File Name:", fname, CSV_NAME, list_behind)) continue;
         char path[FILE_NAME_MAX + 16], shown[24];
-        snprintf(path, sizeof path, "%s%s%s.csv", folder, folder[0] ? "\\" : "", fname);
-        snprintf(shown, sizeof shown, "%s.csv", fname);
+        snprintf(path, sizeof path, "%s%s%s%s", folder, folder[0] ? "\\" : "", fname, raw_ext ? raw_ext : ".csv");
+        snprintf(shown, sizeof shown, "%s%s", fname, raw_ext ? raw_ext : ".csv");
         static char q[64];
         prog_ask = NULL;
         if(file_size(path) >= 0) {
@@ -624,7 +655,7 @@ static bool save_in(char const *name, int rows, int cols, bool (*cell)(int r, in
             prog_ask = q;
         }
         show_progress(shown, 0);
-        int rc = write_csv(path, shown, rows, cols, cell, subs);
+        int rc = raw_ext ? file_write_exact(path, raw_data, rows) : write_csv(path, shown, rows, cols, cell, subs);
         heap_log("save");
         prog_permille = 1000;
         if(rc < 0) { popup_message("Memory ERROR", NULL, prog_behind); return false; }

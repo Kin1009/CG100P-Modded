@@ -11,12 +11,13 @@ CG100+ HOME (as the tour left it) or Casio's HOME (before the off):
   - Start On (the tour's choice): off from Casio's HOME, ON: CG100+'s HOME; a long off (30 s) the same; off in
     CG100+, ON: CG100+ again
   - Start Off: off from Casio's HOME, ON: Casio's HOME
-  - Start turned On in System > CG100+ (saved only when CG100+ is left: V101FIX item 4), then off from Casio's
+  - Start turned On in Power Properties (saved only when CG100+ is left: V101FIX item 4), then off from Casio's
     HOME: CG100+; turned On and the calculator switched off straight away in Settings (the power-off's save)
   - Power-off Effect Casio with Start On: CG100+ after ON too
+  - V101GEOM3: Exit CG100+ drops a key the OS kept from a save (the loader's list started CG100+ again with it)
   - the giac build (cgos/CGOS-giac.g3a, if built): Start On, off from Casio's HOME: its HOME
     python3 tests/v101boottest.py [-v]"""
-import os, sys
+import os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -34,7 +35,7 @@ def check(name, ok, why=''):
         print('%s %s %s' % ('ok  ' if ok else 'FAIL', name, why))
 
 
-N = 14
+N = 15
 miss = E.missing() + [p for p in (E.NORMAL,) if not os.path.exists(p)]
 if miss:
     for i in range(N):
@@ -47,7 +48,6 @@ S = lambda n: 'shot=' + E.shot('boot-' + n)
 P = lambda n: E.shot('boot-' + n)
 EXIT = ['TOOLS', 'wait=500', 'EXE', 'wait=3000', 'HOME', 'wait=1500']     # CG100+ left, then Casio's HOME
 OFFON = ['SHIFT', 'AC', 'wait=4000', 'ON', 'wait=6000']
-SYS_CG = ['TAN', 'wait=1500', 'UP', 'wait=300', 'EXE', 'wait=1500']        # HOME: System, its CG100+ page
 on = E.installed(E.NORMAL, 'n-start-on', E.TOUR_START_ON)
 off = E.installed(E.NORMAL, 'n-start-off', E.TOUR_START_OFF)
 jobs = {
@@ -55,13 +55,17 @@ jobs = {
     'long': ['load=' + on, *EXIT, 'SHIFT', 'AC', 'wait=1000', 'long=30', 'ON', 'wait=6000', S('long-after')],
     'cg': ['load=' + on, *OFFON, S('cg-after')],
     'off': ['load=' + off, S('off-cg'), *EXIT, S('off-casio'), *OFFON, S('off-after')],
-    'sys': ['load=' + off, *SYS_CG] + ['DOWN', 'wait=300'] * 4 + ['OK', 'wait=500', S('sys-row'), 'HOME', 'wait=1500',
+    'sys': ['load=' + off, *E.SYS_START] + ['OK', 'wait=500', '1', 'wait=500', S('sys-row'), 'HOME', 'wait=1500',
             *EXIT, *OFFON, S('sys-after')],
-    'sysoff': ['load=' + off, *SYS_CG] + ['DOWN', 'wait=300'] * 4 + ['OK', 'wait=300', 'SHIFT', 'AC', 'wait=4000', 'ON',
+    'sysoff': ['load=' + off, *E.SYS_START] + ['OK', 'wait=500', '1', 'wait=300', 'SHIFT', 'AC', 'wait=4000', 'ON',
                'wait=4000', S('sysoff-resumed'), 'HOME', 'wait=1500', *EXIT, *OFFON, S('sysoff-after')],
-    'casiofx': ['load=' + on, *SYS_CG] + ['DOWN', 'wait=300'] * 2 + ['OK', 'wait=800', '3', 'wait=800', S('casiofx-row'),
+    'casiofx': ['load=' + on, *E.SYS_THEME] + ['DOWN', 'wait=300'] * 2 + ['OK', 'wait=800', '3', 'wait=800', S('casiofx-row'),
                 'HOME', 'wait=1500', *EXIT, 'SHIFT', 'AC', 'wait=6000', 'ON', 'wait=6000', S('casiofx-after')],
 }
+# V101GEOM3: a key pressed during one of CG100+'s saves stays "pressed" for the OS (its keyboard driver's word 02.20
+# 0x8C0788C4): the loader's list took it and started CG100+ again. The moment is under 1 ms wide in cgemu, so the test
+# is that CG100+ itself has the driver let go (its routine at 0x8029B1A2) on its way out.
+jobs['held'] = ['load=' + on, 'TOOLS', 'wait=500', 'watch=8C0788C4:4', *EXIT[2:], S('held-casio')]
 gready = os.path.exists(E.GIAC)
 if gready:
     gon = E.installed(E.GIAC, 'g-start-on', E.TOUR_START_ON)
@@ -71,13 +75,15 @@ with ThreadPoolExecutor(4) as ex:
 cg_home, casio_home = P('on-cg'), P('off-casio')
 check('emu: the tour left CG100+\'s HOME (Start On and Off alike)', E.same(P('on-cg'), P('off-cg')), E.diff(P('on-cg'), P('off-cg')))
 check('emu: CG100+ left: Casio\'s HOME (Start On and Off alike)', E.same(P('on-casio'), P('off-casio')), E.diff(P('on-casio'), casio_home))
+check('emu: CG100+ left: a key the OS kept from a save is dropped (CG100+ is not started again)',
+      re.search(r'at 8c0788c4 = 0x0 by 8029b1de\) pr=00[3-7]', out['held']) and E.same(P('held-casio'), P('off-casio')), out['held'][-300:])
 check('emu: Casio\'s HOME is not CG100+\'s', E.diff(cg_home, casio_home) > 5000, E.diff(cg_home, casio_home))
 check('emu: Start On: off from Casio\'s HOME, ON: CG100+\'s HOME', E.same(P('on-after'), cg_home), E.diff(P('on-after'), cg_home))
 check('emu: Start On: a long off (30 s) from Casio\'s HOME: CG100+\'s HOME', E.same(P('long-after'), cg_home), E.diff(P('long-after'), cg_home))
 check('emu: Start On: off in CG100+, ON: CG100+\'s HOME again', E.same(P('cg-after'), cg_home), E.diff(P('cg-after'), cg_home))
 check('emu: Start Off: off from Casio\'s HOME, ON: Casio\'s HOME', E.same(P('off-after'), casio_home), E.diff(P('off-after'), casio_home))
-check('emu: System > CG100+: Start in CG100+ turned On (its row redrawn at once)', E.diff(P('sys-row'), P('off-cg')) > 0)
-check('emu: Start turned On in System > CG100+, CG100+ left: off from Casio\'s HOME, ON: CG100+',
+check('emu: Power Properties: Start in CG100+ turned On (its row redrawn at once)', E.diff(P('sys-row'), P('off-cg')) > 0)
+check('emu: Start turned On in Power Properties, CG100+ left: off from Casio\'s HOME, ON: CG100+',
       E.same(P('sys-after'), cg_home), E.diff(P('sys-after'), cg_home))
 check('emu: turned On and switched off at once in Settings: ON resumes Settings', E.diff(P('sysoff-resumed'), cg_home) > 0)
 check('emu: ... the power-off saved it: off from Casio\'s HOME later, ON: CG100+', E.same(P('sysoff-after'), cg_home),

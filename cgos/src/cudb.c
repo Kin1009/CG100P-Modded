@@ -21,6 +21,11 @@
 #include "vars.h"
 #include "theme.h"
 #include "cudb.h"
+#include "cudb_img.h"
+#include "elog.h"
+#ifndef M2_HOST
+#include "usbflash.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,10 +49,14 @@ static void say(char const *l1, char const *l2) { popup_message(l1, l2, NULL); }
 
 //--- Files ---------------------------------------------------------------------------
 
-static char *load(char const *name, int max, int *n, int *whole)
+/* V101FILES: a file's path: "CUDB\\TRIG.MD", "My files\\Photo 3.jpg" */
+static void path_of(int where, char const *name, char *out, int size)
 {
-    char path[32];
-    snprintf(path, sizeof path, "CUDB\\%s", name);
+    snprintf(out, size, "%s\\%s", where ? MYF_DIR : CUDB_DIR, name);
+}
+
+static char *load(char const *path, int max, int *n, int *whole)
+{
     int size = file_size(path);
     if(whole) *whole = size;
     if(size < 0) return NULL;
@@ -64,23 +73,79 @@ static char *load(char const *name, int max, int *n, int *whole)
 //--- The list ------------------------------------------------------------------------
 
 static cudb_entry_t *ent;
-static int nent, version_state;            /* version_state: count, or CUDB_NOT_INDEX / CUDB_NEWER */
+static int nent, version_state;            /* version_state: \CUDB\'s index: count, or CUDB_NOT_INDEX / CUDB_NEWER */
 static int *shown, nshown;
 static char word[16];                       /* the search, Casio text ("" none) */
 static int sel, top;
 static bool go_home;
 #define ROWS 7
 
+/* a folder's INDEX.TXT: its entries go on the list; the count, or CUDB_NOT_INDEX / CUDB_NEWER / 0 */
+static int add_index(int where)
+{
+    char path[48];
+    path_of(where, "INDEX.TXT", path, sizeof path);
+    int n = 0;
+    char *b = load(path, CUDB_INDEX_MAX, &n, NULL);
+    if(!b) return 0;
+    int room = CUDB_LIST - nent < CUDB_MAX ? CUDB_LIST - nent : CUDB_MAX;
+    int r = cudb_index_parse(b, n, ent + nent, room);
+    free(b);
+    if(r == CUDB_NOT_INDEX) ELOG(elog_error, "Database index damaged");
+    for(int i = 0; i < r; i++) { ent[nent + i].where = (uint8_t)where; ent[nent + i].raw = RAW_NONE; }
+    if(r > 0) nent += r;
+    return r;
+}
+
+static int by_title(void const *a, void const *b)
+{
+    cudb_entry_t const *x = a, *y = b;
+    /* a name only in letters the calculator lacks ("??") goes last, not first */
+    bool qx = x->raw == RAW_WIDE, qy = y->raw == RAW_WIDE;
+    if(qx != qy) return qx ? 1 : -1;
+    int c = cudb_natcmp(x->title, y->title);
+    return c ? c : cudb_natcmp(x->file, y->file);
+}
+
+/* V101FILES: every file of a folder that no index names, A to Z after the indexed ones */
+static void add_files(int where, bool indexed)
+{
+    char pat[24];
+    path_of(where, "*", pat, sizeof pat);
+    file_find_t *f = malloc(CUDB_FIND * sizeof *f);
+    if(!f) return;
+    int n = file_find_all(pat, f, CUDB_FIND), first = nent;
+    for(int i = 0; i < n && nent < CUDB_LIST; i++) {
+        if(f[i].folder) continue;
+        int raw, type = cudb_kind_of(f[i].name, where == 1, &raw);
+        if(type < 0) continue;
+        if(indexed && cudb_natcmp(f[i].name, "INDEX.TXT") == 0) continue;
+        bool named = false;
+        for(int k = 0; k < first && !named; k++)
+            if(ent[k].where == where && ent[k].line >= 0 && !cudb_natcmp(ent[k].file, f[i].name)) named = true;
+        if(named) continue;
+        cudb_entry_t *e = &ent[nent++];
+        memset(e, 0, sizeof *e);
+        e->type = (uint8_t)type;
+        e->where = (uint8_t)where;
+        e->raw = (uint8_t)(f[i].cut == 1 ? RAW_LONG : f[i].cut ? RAW_WIDE : raw);
+        e->line = -1;
+        snprintf(e->file, sizeof e->file, "%s", f[i].name);
+        cudb_title_of(f[i].name, e->title, sizeof e->title);
+        if(!e->title[0]) snprintf(e->title, sizeof e->title, "%s", f[i].name);
+    }
+    free(f);
+}
+
 static void read_index(void)
 {
     nent = 0;
-    int n = 0;
-    char *b = load("INDEX.TXT", CUDB_INDEX_MAX, &n, NULL);
-    if(!b) { version_state = 0; return; }
-    int r = cudb_index_parse(b, n, ent, CUDB_MAX);
-    free(b);
-    version_state = r;
-    nent = r > 0 ? r : 0;
+    version_state = add_index(0);
+    int mine = add_index(1);
+    int first = nent;
+    add_files(0, version_state != 0);
+    add_files(1, mine > 0 || mine == CUDB_NEWER);
+    qsort(ent + first, nent - first, sizeof *ent, by_title);
 }
 
 static void filter(void)
@@ -91,41 +156,37 @@ static void filter(void)
     if(sel < 0) sel = 0;
 }
 
-/* the type icons: 16 x 16, drawn (no OS art for them); "." white, "#" black, "b" blue, "o" orange */
-static char const *const icon_art[5][16] = {
-    { "  ##########    ", "  #.......#.#   ", "  #.......#..#  ", "  #.......####  ", "  #.bbbbb....#  ",
-      "  #.........#   ", "  #.bbbbbbb.#   ", "  #.........#   ", "  #.bbbbbb..#   ", "  #.........#   ",
-      "  #.bbbbbbb.#   ", "  #.........#   ", "  #.bbbbb...#   ", "  #.........#   ", "  ###########   ", "                " },
-    { "  ##########    ", "  #.......#.#   ", "  #.......#..#  ", "  #.......####  ", "  #.bb.......#  ",
-      "  #b..b.......# ", "  #.bb..b.b...# ", "  #.....bb....# ", "  #.....bb....# ", "  #....b..b...# ",
-      "  #.bbbbbbbb..# ", "  #..........# ", "  #.....b....# ", "  #...bbbbb..# ", "  ############  ", "                " },
-    { "################", "#bbbbbbbbbbbbbb#", "#bbbbbbbbbbbbbb#", "################", "#....#....#....#",
-      "#....#....#....#", "################", "#....#....#....#", "#....#....#....#", "################",
-      "#....#....#....#", "#....#....#....#", "################", "                ", "                ", "                " },
-    { "################", "#..............#", "#..oo..........#", "#..oo......b...#", "#.........bbb..#",
-      "#........bbbbb.#", "#...b...bbbbbb.#", "#..bbb.bbbbbbb.#", "#.bbbbbbbbbbbb.#", "#bbbbbbbbbbbbbb#",
-      "################", "                ", "                ", "                ", "                ", "                " },
-    { "  ##########    ", "  #.......#.#   ", "  #.......#..#  ", "  #.......####  ", "  #..........#  ",
-      "  #.bbbbbbbb.#  ", "  #..........#  ", "  #.bbbbbb...#  ", "  #..........#  ", "  #ooooooooo.#  ",
-      "  #ooooooooo.#  ", "  #ooooooooo.#  ", "  #..........#  ", "  #..........#  ", "  ############  ", "                " },
+/* the type icons: 16 x 16, drawn (no OS art for them), a row a word: its high half black, its low half blue
+   (Casio's icons' blue: V110POLISH), both orange */
+static uint32_t const icon_art[6][16] = {
+    /* a note */
+    { 0x3ff00000, 0x20280000, 0x20240000, 0x203c0000, 0x20040000, 0x20040fc0, 0x20040000, 0x20040ff0,
+      0x20040000, 0x20040fe0, 0x20040000, 0x20040ff0, 0x20040000, 0x20040000, 0x3ffc0000, 0x00000000 },
+    /* a sheet (maths) */
+    { 0x3ff00000, 0x20280000, 0x20240000, 0x203c0000, 0x20040000, 0x20040060, 0x20040910, 0x20040920,
+      0x20040670, 0x20040600, 0x20040900, 0x20040900, 0x20040000, 0x20040000, 0x3ffc0000, 0x00000000 },
+    /* a table */
+    { 0xffff0000, 0x80017ffe, 0x80017ffe, 0xffff0000, 0x84210000, 0x84210000, 0xffff0000, 0x84210000,
+      0x84210000, 0xffff0000, 0x84210000, 0x84210000, 0xffff0000, 0x00000000, 0x00000000, 0x00000000 },
+    /* a picture */
+    { 0xffff0000, 0x80010000, 0x98011800, 0x98011810, 0x80010038, 0x8001007c, 0x800108fc, 0x80011dfc,
+      0x80013ffc, 0x80017ffe, 0xffff0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000 },
+    /* a PDF */
+    { 0x3ff00000, 0x20280000, 0x20240000, 0x203c0000, 0x20040000, 0x20040ff0, 0x20040000, 0x20040fc0,
+      0x20040000, 0x3ff41ff0, 0x3ff41ff0, 0x3ff41ff0, 0x20040000, 0x20040000, 0x3ffc0000, 0x00000000 },
+    /* V101FILES: a file of another kind: a plain page */
+    { 0x3ff00000, 0x20280000, 0x20240000, 0x203c0000, 0x20040000, 0x20040000, 0x20040000, 0x20040000,
+      0x20040000, 0x20040000, 0x20040000, 0x20040000, 0x20040000, 0x20040000, 0x3ffc0000, 0x00000000 },
 };
 
 static void icon(int type, int x, int y, bool lit)
 {
-    if(type > CT_PDF) type = CT_NOTE;
-    for(int r = 0; r < 16; r++) {
-        char const *s = icon_art[type][r];
-        for(int c = 0; c < 16 && s[c]; c++) {
-            uint16_t col;
-            switch(s[c]) {
-            case '#': col = lit ? OS_WHITE : OS_BLACK; break;
-            case '.': col = lit ? OS_BLACK : OS_WHITE; break;
-            case 'b': col = lit ? 0x7d7f : BLUE; break;
-            case 'o': col = 0xfb20; break;
-            default: continue;
-            }
-            dpixel(pxx(x + c), pxy(y + r), col);
-        }
+    if(type == CT_FILE) type = 5;
+    else if(type > CT_PDF) type = CT_NOTE;
+    for(int r = 0; r < 16; r++) for(int c = 0; c < 16; c++) {
+        uint32_t v = icon_art[type][r] >> (15 - c);
+        int k = (v >> 16 & 1) | (v & 1) << 1;
+        if(k) dpixel(pxx(x + c), pxy(y + r), k == 3 ? 0xfb20 : k == 2 ? ICON_BLUE(lit) : lit ? OS_WHITE : OS_BLACK);
     }
 }
 
@@ -140,6 +201,8 @@ static void scrollbar(int n, int first, int vis, int y0, int h)
     fill(x + 1, t + 1, x + 1, b - 1, OS_BLACK);
 }
 
+static void add_files_screen(void);
+
 static void draw_list(void)
 {
     os_clear();
@@ -148,15 +211,19 @@ static void draw_list(void)
     if(word[0]) snprintf(t, sizeof t, "My files: %s", word);
     else snprintf(t, sizeof t, "My files");
     os_text(pxx(0), pxy(24), OSF_MATH, BLUE, t);
-    if(version_state == CUDB_NEWER) {
+    if(!nent && version_state == CUDB_NEWER) {
         os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "These files need a newer CG100+.");
         return;
     }
     if(!nent) {
-        os_text(pxx(12), pxy(64), OSF_MENU, OS_BLACK, version_state == CUDB_NOT_INDEX
+        /* V101FILES: the folder, and how files get there */
+        os_text(pxx(12), pxy(56), OSF_MENU, OS_BLACK, version_state == CUDB_NOT_INDEX
                 ? "CUDB\\INDEX.TXT is damaged." : "No files yet.");
-        os_text(pxx(12), pxy(88), OSF_MENU, OS_BLACK, "Add notes, sheets, tables, pictures");
-        os_text(pxx(12), pxy(106), OSF_MENU, OS_BLACK, "and PDFs with Casio Unlocked on a PC.");
+        os_text(pxx(12), pxy(84), OSF_MENU, OS_BLACK, "Put notes, tables and pictures in");
+        os_text(pxx(12), pxy(102), OSF_MENU, OS_BLACK, "the \"My files\" folder: connect the");
+        os_text(pxx(12), pxy(120), OSF_MENU, OS_BLACK, "cable, choose USB Flash, drag them in.");
+        os_text(pxx(12), pxy(138), OSF_MENU, OS_BLACK, "Tables saved in an app come here too.");   /* V110FILES */
+        os_text(pxx(12), pxy(168), OSF_MENU, OS_BLACK, "[OK]: Add files");     /* (V110FILES: was 156) */
         return;
     }
     if(!nshown) { os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "No title has this."); return; }
@@ -198,30 +265,39 @@ static void search(char first)
 
 static bool delete_entry(cudb_entry_t const *e)
 {
-    int n = 0;
-    char *b = load("INDEX.TXT", CUDB_INDEX_MAX, &n, NULL);
-    if(!b) return false;
-    char *out = malloc(n + 1);
-    if(!out) { free(b); return false; }
-    int m = cudb_index_drop(b, n, e->line, out);
-    file_write_exact("CUDB\\INDEX.TXT", out, m);
-    free(out);
-    free(b);
-    char path[32];
-    snprintf(path, sizeof path, "CUDB\\%s", e->file);
+    char path[64];
+    if(e->line >= 0) {
+        /* named by its folder's INDEX.TXT: the line goes too */
+        path_of(e->where, "INDEX.TXT", path, sizeof path);
+        int n = 0;
+        char *b = load(path, CUDB_INDEX_MAX, &n, NULL);
+        if(!b) return false;
+        char *out = malloc(n + 1);
+        if(!out) { free(b); return false; }
+        int m = cudb_index_drop(b, n, e->line, out);
+        file_write_exact(path, out, m);
+        free(out);
+        free(b);
+    }
+    path_of(e->where, e->file, path, sizeof path);
     /* the file goes unless another entry names it too */
     int uses = 0;
-    for(int i = 0; i < nent; i++) if(!strcmp(ent[i].file, e->file)) uses++;
+    for(int i = 0; i < nent; i++) if(ent[i].where == e->where && !cudb_natcmp(ent[i].file, e->file)) uses++;
     if(uses <= 1) file_delete(path);
     return true;
 }
 
 static void tools(void)
 {
-    static char const *const t[2] = { "Search", "Delete" };
-    popitem_t it[2] = { { t[0], NULL, 0 }, { t[1], NULL, 0 } };
-    int r = popup_list("Tools", it, nshown ? 2 : 1, 0, redraw_list);
-    if(r == 0) search(0);
+    static char const *const t[3] = { "Search", "Delete", "Add files" };
+    popitem_t it[3] = { { t[0], NULL, 0 }, { t[1], NULL, 0 }, { t[2], NULL, 0 } };
+    /* V103THEME: the whole frame, as the Periodic Table's and Physical Constants' Tools (the list
+       popup's picture was measured over a tab bar, and a piece of the tab showed at its foot here) */
+    bool whole = popup_whole_frame;
+    popup_whole_frame = true;
+    int r = popup_list("Tools", it, 3, 0, redraw_list);
+    popup_whole_frame = whole;
+    if(r == 0 && nent) search(0);
     if(r == 1 && nshown) {
         static char const *const ok[2] = { "OK", "Cancel" };
         if(popup_ask("Delete?", ok, 2, redraw_list) == 0) {
@@ -230,23 +306,40 @@ static void tools(void)
             filter();
         }
     }
+    if(r == 2) add_files_screen();
 }
 
 static void view(cudb_entry_t const *e);
+static void pic_cache_free(void);
+
+/* V101INST: what this CG100+ reads, for the Casio Unlocked installer (src/myfiles.rs reads_folder):
+   "CU-MYFILES 1" means the "My files" folder, files as they are. A CG100+ without it (1.0.0 to 1.0.2)
+   reads only \CUDB\, so the installer converts files for that one instead. Keep it in every build. */
+static char const cudb_caps[] = "CU-MYFILES 1";
 
 /* true: HOME was pressed (go to HOME) */
+/* V110SEARCH: the file of that title opened in its viewer, as from My files' list (BACK leaves); true: HOME */
+static char const *open_title;
+
 bool cudb_run(void)
 {
+    /* the marker stays in the binary (LTO and --gc-sections would drop an unused one) */
+    __asm__ volatile("" : : "r"(cudb_caps));
+    char const *t = open_title;
+    open_title = NULL;
     key_wait_release();
     go_home = false;
-    ent = malloc(CUDB_MAX * sizeof *ent);
-    shown = malloc(CUDB_MAX * sizeof *shown);
+    ent = malloc(CUDB_LIST * sizeof *ent);
+    shown = malloc(CUDB_LIST * sizeof *shown);
     if(!ent || !shown) { free(ent); free(shown); ent = NULL; shown = NULL; return false; }
+    /* V101FILES: the folder is there to be found on a computer */
+    file_mkdir(MYF_DIR);
     word[0] = 0;
     sel = top = 0;
     read_index();
     filter();
-    while(1) {
+    for(int i = 0; t && i < nent; i++) if(!strcmp(ent[i].title, t)) { view(&ent[i]); break; }    /* V110SEARCH */
+    while(!t) {
         draw_list();
         dupdate();
         int k = key_wait();
@@ -261,15 +354,41 @@ bool cudb_run(void)
             view(&ent[shown[sel]]);
             if(go_home) break;
         }
-        if(k == K_TOOLS && nent) tools();
+        else if((k == K_OK || k == K_EXE) && !nent) add_files_screen();
+        if(go_home) break;
+        if(k == K_TOOLS) tools();
+        if(go_home) break;
         char c = key_letter(k);
         if(c && nent) search(c);
     }
+    pic_cache_free();
     free(ent);
     free(shown);
     ent = NULL;
     shown = NULL;
     return go_home;
+}
+bool cudb_open_title(char const *title) { open_title = title; return cudb_run(); }
+
+/* V110SEARCH: HOME's search: every title on My files' list (Casio text), in one malloc'd block (the pointers,
+   then the titles); the count */
+int cudb_search_titles(char ***out)
+{
+    *out = NULL;
+    if(ent) return 0;                       /* (My files is open: not from HOME) */
+    ent = malloc(CUDB_LIST * sizeof *ent);
+    if(!ent) return 0;
+    read_index();
+    size_t size = nent * sizeof(char *);
+    for(int i = 0; i < nent; i++) size += strlen(ent[i].title) + 1;
+    char **t = malloc(size + 1);
+    int n = t ? nent : 0;
+    for(int i = 0; i < n; i++) { t[i] = i ? t[i - 1] + strlen(t[i - 1]) + 1 : (char *)(t + n); strcpy(t[i], ent[i].title); }
+    free(ent);
+    ent = NULL;
+    nent = 0;
+    *out = t;
+    return n;
 }
 
 //--- Viewers: shared -----------------------------------------------------------------
@@ -521,7 +640,9 @@ static void draw_note(int scroll, bool cut)
 static void view_note(cudb_entry_t const *e)
 {
     int whole;
-    nb = load(e->file, CUDB_NOTE_MAX, &nn, &whole);
+    char path[64];
+    path_of(e->where, e->file, path, sizeof path);
+    nb = load(path, CUDB_NOTE_MAX, &nn, &whole);
     if(!nb) { say("File missing", NULL); return; }
     bool cut = whole > CUDB_NOTE_MAX;
     if(!note_layout(e->type == CT_SHEET, cut)) { note_free(); say("Not enough memory", NULL); return; }
@@ -560,6 +681,14 @@ static void cell_text(char const *b, int n, cudb_csv_t const *t, int r, int c, c
     out[i] = 0;
 }
 
+/* V110FILES: a column's heading when the file has none: A, B ... Z, AA ... (as Spreadsheet) */
+static void head_letters(int c, char *s)
+{
+    if(c >= 26) { *s++ = (char)('A' + c / 26 - 1); c %= 26; }
+    *s++ = (char)('A' + c);
+    *s = 0;
+}
+
 static bool send_column(char const *b, int n, cudb_csv_t const *t, int c)
 {
     static char const *const lists[6] = { "List 1", "List 2", "List 3", "List 4", "List 5", "List 6" };
@@ -567,16 +696,17 @@ static bool send_column(char const *b, int n, cudb_csv_t const *t, int c)
     for(int i = 0; i < 6; i++) it[i] = (popitem_t){ lists[i], NULL, 0 };
     int l = popup_list("Send to List", it, 6, 0, NULL);
     if(l < 0) return false;
-    int rows = t->rows - 1;
+    int f = t->head ? 1 : 0;           /* V110FILES: headings or not */
+    int rows = t->rows - f;
     double *v = malloc(sizeof *v * (rows > 0 ? rows : 1));
     if(!v) return false;
     int m = 0;
-    for(int r = 1; r < t->rows; r++) {
+    for(int r = f; r < t->rows; r++) {
         char raw[64];
         cudb_csv_cell(b, n, t, r, c, raw, sizeof raw);
         double x;
         if(!raw[0] && r == t->rows - 1) break;
-        if(!cudb_number(raw, &x)) {
+        if(!cudb_cell_number(t, raw, &x)) {
             char l2[32];
             snprintf(l2, sizeof l2, "in row %d", r + 1);
             say("Not a number", l2);
@@ -598,11 +728,14 @@ static bool send_column(char const *b, int n, cudb_csv_t const *t, int c)
 static void view_table(cudb_entry_t const *e)
 {
     int n, whole;
-    char *b = load(e->file, CUDB_CSV_MAX, &n, &whole);
+    char path[64];
+    path_of(e->where, e->file, path, sizeof path);
+    char *b = load(path, CUDB_CSV_MAX, &n, &whole);
     if(!b) { say("File missing", NULL); return; }
     cudb_csv_t t;
     if(!cudb_csv_scan(b, n, &t)) { free(b); say("File damaged", "no rows"); return; }
     if(whole > CUDB_CSV_MAX) t.cut = true;
+    int f = t.head ? 1 : 0;             /* V110FILES: the first data row (0: no headings in the file) */
     /* column widths from the cells (at most CUDB_CELL characters) */
     int w[CUDB_COLS];
     for(int c = 0; c < t.cols; c++) {
@@ -615,17 +748,17 @@ static void view_table(cudb_entry_t const *e)
             int len = (int)strlen(s);
             if(len + 2 < longest) continue;
             if(len > longest) longest = len;
-            int k = os_text_width(OSF_MENU, s) + 10 + !r;
+            int k = os_text_width(OSF_MENU, s) + 10 + (r < f);
             if(k > w[c]) w[c] = k;
         }
         if(w[c] > CELL_W) w[c] = CELL_W;
     }
-    int cr = 1 < t.rows ? 1 : 0, cc = 0, r0 = 1, c0 = 0;
+    int cr = f < t.rows ? f : 0, cc = 0, r0 = f, c0 = 0;
     int vis = (VIEW_H - 22) / 20;
     while(1) {
         if(cr < r0) r0 = cr;
         if(cr >= r0 + vis) r0 = cr - vis + 1;
-        if(r0 < 1) r0 = 1;
+        if(r0 < f) r0 = f;
         if(cc < c0) c0 = cc;
         while(1) {             /* the lit column on the screen */
             int x = 0;
@@ -642,7 +775,8 @@ static void view_table(cudb_entry_t const *e)
             char s[CUDB_CELL * 2 + 8];
             /* the headings */
             fill(x, TOP, x + w[c] - 1, TOP + 21, LIGHT);
-            cell_text(b, n, &t, 0, c, s, sizeof s);
+            if(f) cell_text(b, n, &t, 0, c, s, sizeof s);
+            else head_letters(c, s);
             text_bold(pxx(x + 4), pxy(TOP + 2), OS_BLACK, s);
             for(int k = 0; k < vis && r0 + k < t.rows; k++) {
                 int r = r0 + k, y = TOP + 22 + 20 * k;
@@ -652,25 +786,25 @@ static void view_table(cudb_entry_t const *e)
                 for(int m = (int)strlen(s); m > 0 && os_text_width(OSF_MENU, s) > w[c] - 8; ) s[--m] = 0;   /* (never over the next column) */
                 double v;
                 int tx = x + 4;
-                if(cudb_number(s, &v)) tx = x + w[c] - 6 - os_text_width(OSF_MENU, s);
+                if(cudb_cell_number(&t, s, &v)) tx = x + w[c] - 6 - os_text_width(OSF_MENU, s);
                 os_text(pxx(tx), pxy(y + 1), OSF_MENU, lit ? OS_WHITE : OS_BLACK, s);
             }
             x += w[c];
             fill(x - 1, TOP, x - 1, FR_H - 1, LIGHT);
         }
         fill(0, TOP + 21, VIEW_W - 1, TOP + 21, GREY);
-        if(t.rows - 1 > vis) scrollbar(t.rows - 1, r0 - 1, vis, TOP + 24, VIEW_H - 26);
+        if(t.rows - f > vis) scrollbar(t.rows - f, r0 - f, vis, TOP + 24, VIEW_H - 26);
         dupdate();
         int k = view_key();
         if(k == K_HOME || k == K_BACK || k == K_AC) break;
         if(k == K_DOWN && cr < t.rows - 1) cr++;
-        if(k == K_UP && cr > 1) cr--;
+        if(k == K_UP && cr > f) cr--;
         if(k == K_RIGHT && cc < t.cols - 1) cc++;
         if(k == K_LEFT && cc > 0) cc--;
         if(k == K_PGDOWN) { cr += vis; if(cr > t.rows - 1) cr = t.rows - 1; }
-        if(k == K_PGUP) { cr -= vis; if(cr < 1) cr = 1; }
-        if(cr < 1 && t.rows > 1) cr = 1;
-        if(k == K_TOOLS && t.rows > 1) {
+        if(k == K_PGUP) { cr -= vis; if(cr < f) cr = f; }
+        if(cr < f && t.rows > f) cr = f;
+        if(k == K_TOOLS && t.rows > f) {
             popitem_t it[1] = { { "Send to List", NULL, 0 } };
             if(popup_list("Tools", it, 1, 0, NULL) == 0) send_column(b, n, &t, cc);
         }
@@ -682,7 +816,7 @@ static void view_table(cudb_entry_t const *e)
 //--- pictures ------------------------------------------------------------------------
 
 typedef struct {
-    char path[32];
+    char path[64];
     uint32_t size;
     int pages;
     uint32_t *off;
@@ -740,11 +874,12 @@ static void draw_page(cudb_page_t const *pg, int s16, int sx, int sy, int y0, in
     }
 }
 
+static void pic_loop(pic_t *p, bool pdf, cimg_t const *raw);
 static void view_pic(cudb_entry_t const *e)
 {
     pic_t p;
     memset(&p, 0, sizeof p);
-    snprintf(p.path, sizeof p.path, "CUDB\\%s", e->file);
+    path_of(e->where, e->file, p.path, sizeof p.path);
     int size = file_size(p.path);
     if(size < 0) { say("File missing", NULL); return; }
     p.size = (uint32_t)size;
@@ -760,15 +895,25 @@ static void view_pic(cudb_entry_t const *e)
     }
     for(int i = 0; i < p.pages; i++) p.off[i] = (uint32_t)tb[4 * i] << 24 | tb[4 * i + 1] << 16 | tb[4 * i + 2] << 8 | tb[4 * i + 3];
     free(tb);
-    bool pdf = e->type == CT_PDF;
+    /* (V101FILES: a .CUI found in a folder is a document when it has more than one page) */
+    pic_loop(&p, e->type == CT_PDF || (e->line < 0 && p.pages > 1), NULL);
+}
+
+/* the picture viewer: a .CUI's pages, or (raw) one decoded picture file */
+static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
+{
+    pic_t p = *pp;
+    char err[64] = "";
     int k = 0, zoom = 0, sx = 0, sy = 0;   /* zoom 0: fitted; 1-4: 1:1 .. 4x */
     cudb_page_t pg = { 0 };
     bool loaded = false;
+    if(raw) p.pages = 1;
     while(1) {
         if(!loaded) {
             free(pg.data);
             pg.data = NULL;
-            if(!page_load(&p, k, &pg, err, sizeof err)) { say("File damaged", err); break; }
+            if(raw) { pg.w = raw->w; pg.h = raw->h; pg.raw = raw->px; }
+            else if(!page_load(&p, k, &pg, err, sizeof err)) { say("File damaged", err); break; }
             loaded = true;
         }
         /* the scale, in 16ths */
@@ -791,6 +936,10 @@ static void view_pic(cudb_entry_t const *e)
         else more[0] = 0;
         status_title(more);
         draw_page(&pg, s16, ox, oy, TOP, VIEW_H);
+        /* V110POLISH: a picture keeps its own colours in a theme (a yellow sun came out green in OLED); a document's
+           pages take the theme's, as text does */
+        if(!pdf) theme_raw_rect(pxx(ox < 0 ? -ox : 0), pxy(TOP + (oy < 0 ? -oy : 0)), pxx(ox < 0 ? pw - ox - 1 : VIEW_W - 1),
+                                pxy(TOP + (oy < 0 ? ph - oy : VIEW_H) - 1));
         if(ph > VIEW_H) scrollbar(ph, sy, VIEW_H, TOP + 2, VIEW_H - 4);
         dupdate();
         int key = view_key();
@@ -833,9 +982,146 @@ static void view_pic(cudb_entry_t const *e)
     page_row = NULL;
 }
 
+//--- V101FILES: picture files (PNG, JPEG, BMP) -----------------------------------------
+
+/* the last picture decoded, kept while My files is open: BACK and OK again is instant */
+typedef struct { char path[64]; uint32_t size; cimg_t img; } pic_cache_t;
+static pic_cache_t *pcache;
+static void pic_cache_free(void)
+{
+    if(pcache) free(pcache->img.px);
+    free(pcache);
+    pcache = NULL;
+}
+
+typedef struct { char const *path; uint32_t last; int phase; } pic_src_t;
+static int pic_read(void *ctx, uint32_t at, uint8_t *buf, int n)
+{
+    return file_read_part(((pic_src_t *)ctx)->path, (int)at, buf, n);
+}
+static void busy_turn(pic_src_t *s) { busy_draw(s->phase); dupdate(); }
+static bool pic_tick(void *ctx)
+{
+    pic_src_t *s = ctx;
+    uint32_t now = cg_ms();
+    if(now - s->last >= 200) { s->last = now; s->phase++; busy_turn(s); }
+#ifndef M2_HOST
+    keys_update();
+    if(key_down(K_AC)) return true;        /* AC stops a long one */
+#endif
+    return false;
+}
+
+static void view_raw_pic(cudb_entry_t const *e)
+{
+    char path[64];
+    path_of(e->where, e->file, path, sizeof path);
+    int size = file_size(path);
+    if(size < 0) { say("File missing", NULL); return; }
+    if(!pcache || strcmp(pcache->path, path) || pcache->size != (uint32_t)size) {
+        pic_cache_free();
+        pic_src_t s = { path, cg_ms(), 0 };
+        cimg_src_t src = { pic_read, pic_tick, &s, (uint32_t)size };
+        os_clear();
+        status_title(NULL);
+        busy_turn(&s);
+        cimg_t img;
+        char why[48];
+        int rc = cimg_decode(&src, CUDB_PIC_W, CUDB_PIC_H, &img, why, sizeof why);
+        if(rc == CI_MEMORY) rc = cimg_decode(&src, OS_W, OS_H - 23, &img, why, sizeof why);
+        key_wait_release();
+        if(rc == CI_UNSUPPORTED) {
+            char l3[56];
+            snprintf(l3, sizeof l3, "(%s)", why);
+            popup_message3("Can't open this picture:", "convert it with Casio Unlocked", l3, redraw_list);
+            return;
+        }
+        /* over the list, not the busy screen */
+        if(rc == CI_DAMAGED) { popup_message("File damaged", why, redraw_list); return; }
+        if(rc == CI_MEMORY) { popup_message("Not enough memory", NULL, redraw_list); return; }
+        if(rc != CI_OK) return;                 /* stopped with AC */
+        pcache = malloc(sizeof *pcache);
+        if(!pcache) { free(img.px); say("Not enough memory", NULL); return; }
+        snprintf(pcache->path, sizeof pcache->path, "%s", path);
+        pcache->size = (uint32_t)size;
+        pcache->img = img;
+    }
+    pic_t p;
+    memset(&p, 0, sizeof p);
+    pic_loop(&p, false, &pcache->img);
+}
+
+/* V101FILES: Add files (TOOLS, and [OK] on the empty list). Sayer, 18 Dec: "or
+   you can go to the My files app inside the calc and it prompts you to plug
+   in". The cable going in opens the OS's own Select Connection Mode
+   (lib/usbflash.c): USB Flash there and the calculator is a USB drive until it
+   is ejected or unplugged; then straight back to the list, read again. On an
+   OS whose bytes are not known (cg_usb_cable() -1) the steps from HOME. */
+static void add_files_draw(int cable)
+{
+    os_clear();
+    os_status(&img_sys_status);
+    os_text(pxx(0), pxy(24), OSF_MATH, BLUE, "Add files");
+    static char const *const now[] = {
+        "1. Plug the USB cable into this",
+        "    calculator and a computer.",
+        "2. Choose USB Flash.",
+        "3. On the computer, drag files into",
+        "    the \"My files\" folder, then eject.",
+    };
+    static char const *const home[] = {
+        "1. Press HOME, then plug the USB",
+        "    cable into a computer.",
+        "2. Choose USB Flash.",
+        "3. Drag files into the \"My files\"",
+        "    folder, then eject. Open My files.",
+    };
+    char const *const *t = cable < 0 ? home : now;
+    for(int i = 0; i < 5; i++)
+        os_text(pxx(12), pxy(54 + 22 * i), OSF_MENU, OS_BLACK, t[i]);
+    if(cable == 0) os_text(pxx(12), pxy(176), OSF_MENU, BLUE, "Waiting for the cable...");
+    if(cable == 1) os_text(pxx(12), pxy(176), OSF_MENU, BLUE, "Connecting...");
+}
+
+static void add_files_screen(void)
+{
+    key_wait_release();
+    ELOG(elog_flush);           /* V101CRASH: the error log is in storage before the computer reads it */
+    int cable = cg_usb_cable();
+    while(1) {
+        add_files_draw(cable);
+        dupdate();
+        /* the cable in (now, or already when this opened), or EXE: the OS's
+           own popup; EXE also in case the cable check misses a cable */
+        if(cable == 1) { cg_usb_flash(); break; }
+        int k = key_wait_timeout(200);
+        if(k == K_HOME) { go_home = true; break; }
+        if(k == K_BACK || k == K_AC) break;
+        if((k == K_EXE || k == K_OK) && cable == 0) { cg_usb_flash(); break; }
+        if(cable >= 0) cable = cg_usb_cable();
+    }
+    /* the popup closes on a key's press: lib's own wait, all keys up, or
+       that key (still held) comes back here as a fresh press and EXIT
+       would leave My files too (cgemu) */
+    (key_wait_release)();
+    key_wait_release();
+    /* the files that came in */
+    read_index();
+    filter();
+    sel = top = 0;
+}
+
 static void view(cudb_entry_t const *e)
 {
     vtitle = e->title;
+    /* V101FILES: files from a folder that open another way */
+    switch(e->raw) {
+    case RAW_PIC: view_raw_pic(e); key_wait_release(); return;
+    case RAW_PDF: popup_message3("PDFs need converting:", "add them with Casio Unlocked", "on a PC.", redraw_list); key_wait_release(); return;
+    case RAW_OTHER: popup_message3("Can't open this kind of file.", "These open: .txt .md .csv", ".png .jpg .bmp", redraw_list); key_wait_release(); return;
+    case RAW_LONG: popup_message3("Can't open: its name is too", "long. Rename it on a computer", "(40 characters at most).", redraw_list); key_wait_release(); return;
+    case RAW_WIDE: popup_message3("Can't open: its name has", "letters the calculator lacks.", "Rename it on a computer.", redraw_list); key_wait_release(); return;
+    }
     switch(e->type) {
     case CT_NOTE:
     case CT_SHEET: view_note(e); break;
@@ -1193,7 +1479,7 @@ int cudb_fuzz(uint32_t seed, int count)
             }
             /* the viewer itself: layout and three screens */
             file_write_exact("CUDB\\F.MD", b, n);
-            nb = load("F.MD", CUDB_NOTE_MAX, &nn, NULL);
+            nb = load("CUDB\\F.MD", CUDB_NOTE_MAX, &nn, NULL);
             vtitle = "fuzz";
             if(nb && note_layout(true, false)) {
                 int total = nvrows ? vrows[nvrows - 1].y + vrows[nvrows - 1].h : 0;
@@ -1248,5 +1534,124 @@ int cudb_fuzz(uint32_t seed, int count)
            seed, count, ran[0], ran[1], ran[2], ran[3], ran[4], ran[5]);
     free(b); free(e); free(out); free(row);
     return 0;
+}
+
+/* V101FILES: the picture decoders (cudb_img.c) and the folder's names on
+   broken files: sim --cudb-fuzz SEED N FILE... with PNG, JPEG and BMP files to
+   start from. Each try decodes at the viewer's two sizes and a small one; a
+   file that does not open must say why (the message the viewer shows), and
+   every one must end in one of the four answers. Returns the failures. */
+typedef struct { uint8_t const *b; int n; } fuzz_src_t;
+static int fuzz_read(void *ctx, uint32_t at, uint8_t *buf, int n)
+{
+    fuzz_src_t const *s = ctx;
+    if(at >= (uint32_t)s->n) return 0;
+    if(n > s->n - (int)at) n = s->n - (int)at;
+    memcpy(buf, s->b + at, n);
+    return n;
+}
+/* V101FILES: sim --cimg FILE W H: one picture file decoded as the viewer does
+   (at most W x H), the result as a PPM on stdout, "cimg answer (why) WxH file
+   WxH seconds" on stderr; the exit code is the answer (tests/v101filestest.py) */
+#include <time.h>
+int cudb_cimg_file(char const *path, int w, int h)
+{
+    FILE *f = fopen(path, "rb");
+    if(!f) { fprintf(stderr, "cimg: no %s\n", path); return 9; }
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    uint8_t *b = malloc(size > 0 ? size : 1);
+    if(!b || (long)fread(b, 1, size, f) != size) { fclose(f); return 9; }
+    fclose(f);
+    fuzz_src_t fs = { b, (int)size };
+    cimg_src_t src = { fuzz_read, NULL, &fs, (uint32_t)size };
+    cimg_t img;
+    char why[48];
+    clock_t t0 = clock();
+    int rc = cimg_decode(&src, w, h, &img, why, sizeof why);
+    double secs = (double)(clock() - t0) / CLOCKS_PER_SEC;
+    fprintf(stderr, "cimg %d (%s) %dx%d file %dx%d %.3fs\n", rc, why, img.w, img.h, img.fw, img.fh, secs);
+    if(rc == CI_OK) {
+        printf("P6\n%d %d\n255\n", img.w, img.h);
+        for(int i = 0; i < img.w * img.h; i++) {
+            uint16_t p = img.px[i];
+            int r = p >> 11, g = (p >> 5) & 63, bl = p & 31;
+            putchar(r << 3 | r >> 2);
+            putchar(g << 2 | g >> 4);
+            putchar(bl << 3 | bl >> 2);
+        }
+        free(img.px);
+    }
+    free(b);
+    return rc;
+}
+
+int cudb_fuzz_img(uint32_t seed, int count, char **files, int nfiles)
+{
+    enum { ICAP = 1 << 20 };
+    uint8_t *seedb[32], *b = malloc(ICAP);
+    int seedn[32], ns = 0, bad = 0, rc_count[6] = { 0 };
+    for(int i = 0; i < nfiles && ns < 32; i++) {
+        FILE *f = fopen(files[i], "rb");
+        if(!f) continue;
+        seedb[ns] = malloc(ICAP);
+        seedn[ns] = (int)fread(seedb[ns], 1, ICAP, f);
+        fclose(f);
+        ns++;
+    }
+    if(!b || !ns) { printf("cudb-fuzz-img: no files\n"); return 1; }
+    rs = seed ? seed : 1;
+    static int const sizes[3][2] = { { CUDB_PIC_W, CUDB_PIC_H }, { OS_W, OS_H - 23 }, { 37, 21 } };
+    for(int it = 0; it < count; it++) {
+        int k = it % ns, n = seedn[k];
+        memcpy(b, seedb[k], n);
+        if(it >= ns) {
+            n = mutate(b, n, ICAP);
+            /* the headers, where a decoder's sizes and tables come from */
+            int m = (int)(rnd() % 6);
+            while(m-- > 0 && n > 0) {
+                int lim = n < 1024 ? n : 1024, i = (int)(rnd() % lim);
+                b[i] = rnd() % 3 ? (uint8_t)rnd() : (uint8_t)(b[i] ^ (1 << (rnd() % 8)));
+            }
+        }
+        fuzz_src_t fs = { b, n };
+        cimg_src_t src = { fuzz_read, NULL, &fs, (uint32_t)n };
+        int sz = (int)(rnd() % 3);
+        cimg_t img;
+        char why[48];
+        int rc = cimg_decode(&src, sizes[sz][0], sizes[sz][1], &img, why, sizeof why);
+        if(rc < 0 || rc > 4) { printf("try %d: answer %d\n", it, rc); bad++; continue; }
+        rc_count[rc]++;
+        if(rc == CI_OK) {
+            if(!img.px || img.w < 1 || img.h < 1 || img.w > sizes[sz][0] || img.h > sizes[sz][1]) { printf("try %d: picture %dx%d\n", it, img.w, img.h); bad++; }
+            /* every pixel read once, as the viewer's drawing does */
+            uint32_t sum = 0;
+            for(int i = 0; img.px && i < img.w * img.h; i++) sum += img.px[i];
+            (void)sum;
+            free(img.px);
+        }
+        else if(rc != CI_STOPPED && !why[0]) { printf("try %d: answer %d without a reason\n", it, rc); bad++; }
+        else if(img.px) { printf("try %d: pixels left with answer %d\n", it, rc); bad++; }
+    }
+    /* the folder's names: kinds, titles and their order */
+    for(int it = 0; it < count; it++) {
+        char name[CUDB_NAME + 8], title[81];
+        int n = (int)(rnd() % (CUDB_NAME + 4));
+        for(int i = 0; i < n; i++) {
+            uint8_t c = (uint8_t)rnd();
+            name[i] = (char)(rnd() % 4 ? "abc.Z9 _-.txtmdcsvpngjpegbmppdf"[rnd() % 31] : (c ? c : 'x'));
+        }
+        name[n] = 0;
+        int raw;
+        cudb_kind_of(name, it & 1, &raw);
+        cudb_title_of(name, title, sizeof title);
+        cudb_natcmp(name, title);
+    }
+    printf("cudb-fuzz-img %u %d: opened %d, can't open %d, damaged %d, no memory %d; failures %d\n",
+           seed, count, rc_count[CI_OK], rc_count[CI_UNSUPPORTED], rc_count[CI_DAMAGED], rc_count[CI_MEMORY], bad);
+    for(int i = 0; i < ns; i++) free(seedb[i]);
+    free(b);
+    return bad;
 }
 #endif

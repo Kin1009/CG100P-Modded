@@ -91,6 +91,22 @@ enum {
        under a fraction bar written with negative and fractional indices instead (cas_show.c). + on only.
        Appended: older CG100P.CFG files load as Standard */
     SI_ANSFORM,
+    /* V102 (Sayer, 19 Dec: not plastered on HOME, a toggle in onboarding): System > CG100+ > Question on HOME,
+       Off by default. On: HOME's Solve a Question cell after Calculate (badge 0). Appended: older files load as Off */
+    SI_HOMEQ,
+    /* V110FILES: System > CG100+ > Colour-blind Safe (0 Off, the default; 1 On): the graph colours
+       Red, Green, Magenta, Cyan and Yellow told apart with protanopia, deuteranopia and tritanopia too, in every
+       theme (theme.c cb_cols, tools/cbpalette.py; theme_graph_colours). + on only. Appended: older files load */
+    SI_GRAPHCOL,
+    /* V110FILES: System > CG100+ > Large Text (0 Off, the default; 1 On): menus and lists in the maths font's
+       letters (the larger ones Calculate types in, set close: OSF_LARGE), where every row of the list fits (popup.c). + on only. Appended */
+    SI_LARGETEXT,
+    /* V110MYTHEME: System > Display Settings > Menu Animations (0 Off, the default; 1 On): menuanim.c. + on only,
+       never in Battery Saver. Appended */
+    SI_MENUANIM,
+    /* V110EDEXCEL: Calculate's SETTINGS > Exam Board (board.h: 0 AQA, the default; 1 Edexcel), asked in the welcome
+       tour: Database > Formulae, Solve a Question's answers. + on only. Appended: older files load as AQA */
+    SI_BOARD,
     SI_COUNT
 };
 
@@ -170,12 +186,16 @@ void settings_run_at(uint8_t const *items, int n, int sel, void (*draw_behind)(v
    ("Graph&Table Settings"), words a student may type for it; open goes straight to it (the
    app's Settings list with the row lit, or the System page with its row lit) and returns true
    when it was left with HOME */
-enum { SP_BACKLIGHT, SP_POWER, SP_BATTERY, SP_CSV, SP_CAPTURE, SP_LANGUAGE, SP_COUNTRY, SP_USER, SP_RESET, SP_CG };
-#define CG_FULL 254          /* System > CG100+'s Full Screen row (not in set_v: os_full_screen) */
+enum { SP_BACKLIGHT, SP_POWER, SP_BATTERY, SP_CSV, SP_CAPTURE, SP_LANGUAGE, SP_COUNTRY, SP_USER, SP_RESET, SP_CG, SP_DISPLAY,
+       SP_CALC };    /* SP_CALC: no page of System's: Calculate's Settings, on a row of CG100+'s */
+#define CG_FULL 254          /* Display Settings' Full Screen row (not in set_v: os_full_screen) */
 int settings_search_count(void);
 char const *settings_search_label(int i);
 char const *settings_search_where(int i);
 char const *settings_search_keys(int i);
+bool settings_search_geo(int i);
+int settings_search_geo0(void);             /* the first Geometry row */            /* V110GEOM: a Geometry row (found by its words, GEOMETRY typed) */
 bool settings_search_open(int i, void (*draw_behind)(void));
 extern uint8_t settings_default_angle;     /* GT5: the angle with no saved settings: 0 Degree */
+extern uint8_t settings_default_full;      /* V110FIXES: Full Screen with no CG100P.CFG: 1 On (the simulator: only SIM_FULLDEF=1) */
 extern uint8_t settings_default_lower;     /* EZ3: Lowercase Letters with no saved value: 1 On (the suites' SIM_LOWER=0: Off) */

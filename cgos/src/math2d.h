@@ -53,6 +53,8 @@ typedef struct { expr_t *e; int pos; } cursor_t;
 expr_t *m2_new(expr_t *parent, int parent_item, bool small);
 void m2_free(expr_t *e);
 void m2_clear(expr_t *e);
+extern expr_t *m2_watch;                        /* V110DAILY: the undo's line (calc.c) */
+extern void (*m2_watch_clear)(expr_t *e);       /* ... told before m2_clear empties it */
 bool m2_empty(expr_t const *e);
 expr_t *m2_copy(expr_t const *e, expr_t *parent, int parent_item);
 
@@ -141,12 +143,14 @@ extern bool m2_lower;
 uint16_t m2_shown_code(expr_t const *e, int i);
 void m2_to_shown(expr_t const *e, char *out, int size);
 void m2_to_label(expr_t const *e, char *out, int size);     /* V1GRAPH: m2_to_shown with a fraction as a graph label writes it (1⌟x) */
+void m2_to_os(expr_t const *e, char *out, int size);       /* V110DYNA: as Dyna Graph writes it */
 int m2_shown_letter(int c);
 void m2_set_small(expr_t *e);                   /* UX4: all of it in the small size */
 /* NOV0FIX1: set while a CG+ setup field drawn wholly small is measured or drawn: its own
    fractions sit with the bar at the middle of the line (not an exponent's, as Casio) */
 extern bool m2_small_mid;
 char const *m2_token_text(uint16_t code);
+int m2_small_ink(uint16_t code, int *x0);                         /* V101SHEET: a glyph's inked columns */
 void m2_small_char(int x, int y, uint16_t code, uint16_t c);     /* BASEN1: the small maths font, cell top left at x, y (frame) */        /* a token's letters (sin( ...) */
 /* HIST1: the cursor for offset off of m2_to_ascii's text (where the evaluator stopped at an
    error), placed as OS 02.20 places it. False when the text is not e's own (rewritten by fn_prep). */

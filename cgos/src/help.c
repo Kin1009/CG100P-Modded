@@ -11,11 +11,13 @@
 #include "catalog.h"
 #include "help.h"
 #include "onboard.h"
+#include "board.h"
+#include "eval.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
-extern bopti_image_t img_calc_status;
+extern bopti_image_t img_calc_status, img_calc_status_deg, img_calc_status_gra;
 
 enum { H_BODY, H_HEAD, H_MORE };            /* H_MORE: the rest of a wrapped line (indented) */
 typedef struct { char t[64]; uint8_t style; } hline_t;
@@ -89,7 +91,8 @@ static char const *const help_page[] = {
     "UP highlights an old line. LEFT or RIGHT puts the cursor in it.",
     "Change it, press EXE: that line and every line under it are worked out again.",
     "BACK undoes the change.",
-    "UP to an answer, then OK: the answer is copied into the new line.",
+    "UP to a line, a calculation or an answer, then OK: it is copied into the new line.",
+    "SHIFT 0 on it: Copy. SHIFT . pastes it in any app.",
     "AC on an empty line asks before it clears the history.",
     "#Calculate: commands",
     "CATALOG > Algebra and CATALOG > Calculus hold CG100+'s commands.",
@@ -97,20 +100,38 @@ static char const *const help_page[] = {
     "Inside a command's brackets a bar above the tabs says what to type next.",
     "Under an answer with a method, a grey row says TOOLS: Working. FORMAT turns it exact or decimal.",
     "A wrong argument gives Argument ERROR with what was expected.",
-    "#Settings: System > CG100+",
+    "#Settings: Calculate's and System's",
+    "In Calculate, SETTINGS:",
     "Unlimited Integers: whole numbers of any length (2^200).",
     "Exact ln and e: answers like ln(2) and e^2 stay exact.",
     "Error Reasons: a line under Math ERROR that says why.",
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",
+    "In System > Display Settings:",
+    "Large Text: bigger letters in menus, lists and questions. Colour-blind Safe: graph colours that stay apart for colour-blind eyes.",     /* V110FILES */
+    "Theme > New Theme: your own colours. TOOLS there edits or copies a theme, or says how to share one as a file.",     /* V110MYTHEME */
     "#Graph&Table",
-    "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",    "@EQ",
+    "Graph tab, TOOLS > Graph Solve: Root, Maximum, Minimum, Intersection, x-Cal and y-Cal show the exact value in blue above Casio's decimals. TOOLS on a result: Show Working.",
+    "Trace stops on roots, turning points, intercepts, crossings and asymptotes as it passes them, and names them.",     /* v110trace */
+    "Graph Solve > Key Points labels them all at once, for a sketch.",
+    "TOOLS > Modify: a slider for each letter in y= (a, b, c). LEFT/RIGHT move it; the words at the top name the transformation.",     /* v110slider */
+    "Any relation in x and y can be typed in a row: x\xe5\xc2+y\xe5\xc2=9, xy=4, y\xe5\xc2=x\xe5\xc3-x. The = is SHIFT (. With < or > from CATALOG (or TOOLS > Change Symbol) its region is shaded. Trace and Graph Solve go along the curve.",     /* v110implicit */
+    "@EQ",
     "#Equation",
     "TOOLS > Formula Solver: Mechanics, Normal Distribution and Pure forms. Fill in what you know, Execute finds the rest.",
     "Type a letter in a field to get a formula instead of a number.",
     "Mechanics > Free Body: forces on a slope or a pulley, with the diagram and the Working.",
+    "#Database",       /* V110LEARN */
+    "@BD",              /* V110EDEXCEL: the exam board's line (board.c) */
     "#Statistics and Distribution",
     "A test's result ends with H0, H1 and the conclusion in words.",
     "Distribution > Normal > TOOLS: find x, P, mu or sigma.",
+    /* V110FILES: tables to a computer (in this part: a new part would move every part after it for RIGHT) */
+    "Lists, Matrix, Spreadsheet and the Table: TOOLS > CSV > Save As puts the table in My files. The computer's installer copies it to Documents.",
+    "Database > My files opens a CSV; TOOLS > CSV > Load reads one into the app.",
+    "#Every app",                                                   /* V110DAILY */
+    "SHIFT BACK undoes the last change in an editor. SHIFT OK redoes it.",
+    "On a result, SHIFT 0 then Copy. Then (SHIFT .) pastes it into any app.",
+    "On HOME, HOME again lists the apps used last.",
     "#The commands",
     "Each is typed as shown. What comes after \"if you like\" can be left out.",
     "@CMD",
@@ -143,6 +164,7 @@ static void build(void)
                 body("Function tab, header, Setup > Type > Equation: type any equation in x and Y, like x^2+Y^2=9 or cos(x)=sin(x), and it is drawn. TOOLS > Solve gives its exact solutions.");
             continue;
         }
+        if(!strcmp(s, "@BD")) s = board()->help;
         if(!strcmp(s, "@CMD")) {
             char sig[80], line[160];
             char const *name;
@@ -160,7 +182,7 @@ static void build(void)
 static void draw(int top, int shown)
 {
     os_clear();
-    os_status(&img_calc_status);
+    os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);     /* V110FIXES: it said Rad in Degree */
     for(int k = 0; k < shown && top + k < nrows; k++) {
         hline_t const *r = &rows[top + k];
         int y = TOP + PITCH * k;

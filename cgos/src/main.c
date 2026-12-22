@@ -11,6 +11,7 @@
 #include "oshook.h"
 #include "memory.h"
 #include "onboard.h"
+#include "elog.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -24,8 +25,11 @@ int main(void)
         return 1;
     cg_tick_ms(OS_TICK_MS);   /* BAT1: 62.5 wake-ups a second instead of 250 (os.h) */
     int rc = 0;
+    elog_start();             /* V101CRASH: a crash's record, left in RAM, into CG100P.LOG before anything else runs */
     calc_load_settings();
     os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
+    busy_quiet = true;        /* V110POLISH: (the start's own files) */
+    busy_start();
     settings_start_sync();    /* BOOT1: the loader's start flag agrees with the setting */
     oshook_sync();            /* V1PWR: the OS hook's file agrees with Power-off Effect (oshook.c) */
     settings_power_apply();   /* CLK1: Power Mode (Normal: the OS's clock, never touched) */
@@ -37,6 +41,8 @@ int main(void)
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
     onb_first_start();              /* V1ONB: the welcome tour, the first time this CG100+ starts (onboard.c) */
     if(resume < 0) theme_splash();  /* FEMBOY: its line on HOME's status bar until a key (theme.c) */
+    busy_quiet = false;
+    if(resume >= 0) assets_unpack_rest();   /* V110CONIC: the app opens without HOME */
     while(1) {
         /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by
            the pause save (keywait.c: 1.5 s with no key, on HOME or in the next app), or below
@@ -50,9 +56,13 @@ int main(void)
             break;
         }
         os_cur_app = app;
+        home_opened(app);               /* V110DAILY: HOME's Recent */
+        elog_app(app_names[app]);       /* V101CRASH: for the error log's records */
         memory_app_opened(app);         /* V1APPS2: Main Memory's groups for the app */
         os_next_t next = apps[app].run();
         os_cur_app = -1;
+        os_home_clear();        /* V110DAILY: HOME has come back to HOME */
+        elog_app(NULL);
         os_last_app = app;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)
@@ -62,9 +72,11 @@ int main(void)
        add-in list, which started CG100+ again (cgemu: the exit right after the welcome tour; os.h's
        key_wait_release() only marks the key, lib's waits) */
     (key_wait_release)();
+    busy_quiet = true;
     settings_flush();         /* V101FIX: a setting changed since the last pause (settings.c) */
     vars_save_log();          /* SAVE1: System's GO_QUIT and the exit popup leave here; BATLOG1: and the
                                  battery log, if the file does not have all of it (RAM is lost now) */
+    elog_flush();             /* V101CRASH: errors since the last pause */
     backlight_restore();      /* the OS's own level again */
     cg_quit();
     return rc;

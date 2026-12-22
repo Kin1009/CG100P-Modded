@@ -329,11 +329,17 @@ bool cudb_csv_scan(char const *b, int n, cudb_csv_t *t)
     if(n > CUDB_CSV_MAX) { n = CUDB_CSV_MAX; t->cut = true; }
     int at = 0;
     if(n >= 3 && !memcmp(b, "\xef\xbb\xbf", 3)) at = 3;
-    /* the separator: ',' unless the first line has ';' and no ',' */
+    /* the separator: ',' unless the first line has ';' and no ',' (V110FILES: or only commas
+       between digits, a decimal comma: Casio's CSV Format Semi-Colon with Decimal Separator Comma
+       writes "1;2,5") */
     int s, e;
     line_at(b, n, at, &s, &e);
-    bool comma = memchr(b + s, ',', e - s) != NULL, semi = memchr(b + s, ';', e - s) != NULL;
+    bool comma = false, semi = memchr(b + s, ';', e - s) != NULL;
+    for(int i = s; i < e; i++)
+        if(b[i] == ',' && !(i > s && i + 1 < e && b[i - 1] >= '0' && b[i - 1] <= '9' && b[i + 1] >= '0' && b[i + 1] <= '9'))
+            comma = true;
     t->sep = !comma && semi ? ';' : ',';
+    t->dcomma = t->sep == ';';
     t->row = malloc(sizeof *t->row * (CUDB_ROWS + 1));
     if(!t->row) return false;
     while(at < n) {
@@ -356,6 +362,21 @@ bool cudb_csv_scan(char const *b, int n, cudb_csv_t *t)
         at = next;
     }
     if(!t->rows) { cudb_csv_free(t); return false; }
+    /* V110FILES: headings unless every cell of the first row is a number (a file Casio's Save As
+       wrote has none: its first row is data) */
+    t->head = true;
+    if(t->rows > 1 || t->cols) {
+        bool nums = false;
+        for(int c = 0; c < t->cols; c++) {
+            char cell[48];
+            double v;
+            cudb_csv_cell(b, n, t, 0, c, cell, sizeof cell);
+            if(!cell[0]) continue;
+            if(!cudb_cell_number(t, cell, &v)) { nums = false; break; }
+            nums = true;
+        }
+        if(nums) t->head = false;
+    }
     return true;
 }
 
@@ -426,6 +447,16 @@ bool cudb_number(char const *s, double *v)
     return true;
 }
 
+bool cudb_cell_number(cudb_csv_t const *t, char const *s, double *v)
+{
+    if(!t->dcomma || !strchr(s, ',')) return cudb_number(s, v);
+    char tmp[64];
+    int i = 0;
+    for(; s[i] && i < 63; i++) tmp[i] = s[i] == ',' ? '.' : s[i];
+    tmp[i] = 0;
+    return cudb_number(tmp, v);
+}
+
 //--- pictures ----------------------------------------------------------------------
 
 static uint32_t be32(uint8_t const *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
@@ -484,6 +515,11 @@ void cudb_row(cudb_page_t const *p, int y, int x0, int w, uint16_t *out)
 {
     int i;
     for(i = 0; i < w; i++) out[i] = 0xffff;
+    if(p->raw) {                        /* V101FILES: a decoded picture file */
+        if(y < 0 || y >= p->h || x0 < 0) return;
+        for(i = 0; i < w && x0 + i < p->w; i++) out[i] = p->raw[(uint32_t)y * p->w + x0 + i];
+        return;
+    }
     if(y < 0 || y >= p->h || !p->len) return;
     uint8_t const *d = p->data + 4 * (uint32_t)p->h;
     uint32_t at = be32(p->data + 4 * y), n = p->len;
@@ -508,4 +544,94 @@ void cudb_row(cudb_page_t const *p, int y, int x0, int w, uint16_t *out)
             for(int j = 0; j < k && x < xe; j++, x++) if(x >= x0) out[x - x0] = c;
         }
     }
+}
+
+//--- V101FILES: files found in a folder --------------------------------------------
+
+static int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
+
+/* the extension (after the last dot, not the first character), lower case, in e */
+static void ext_of(char const *name, char *e, int size)
+{
+    char const *dot = NULL;
+    for(char const *s = name + 1; *s; s++) if(*s == '.') dot = s;
+    int k = 0;
+    if(dot) for(char const *s = dot + 1; *s && k < size - 1; s++) e[k++] = (char)lower((uint8_t)*s);
+    e[k] = 0;
+}
+
+static bool same(char const *a, char const *b)
+{
+    while(*a && *b && lower((uint8_t)*a) == lower((uint8_t)*b)) a++, b++;
+    return !*a && !*b;
+}
+
+int cudb_kind_of(char const *name, bool myfiles, int *raw)
+{
+    *raw = RAW_NONE;
+    if(!name[0] || name[0] == '.' || same(name, "Thumbs.db") || same(name, "desktop.ini")) return -1;
+    static struct { char const *ext; uint8_t type, raw; } const kinds[] = {
+        { "txt", CT_NOTE, RAW_NONE }, { "md", CT_SHEET, RAW_NONE }, { "csv", CT_TABLE, RAW_NONE },
+        { "cui", CT_IMAGE, RAW_NONE }, { "png", CT_IMAGE, RAW_PIC }, { "jpg", CT_IMAGE, RAW_PIC },
+        { "jpeg", CT_IMAGE, RAW_PIC }, { "jpe", CT_IMAGE, RAW_PIC }, { "bmp", CT_IMAGE, RAW_PIC },
+        { "pdf", CT_PDF, RAW_PDF },
+        /* pictures it cannot read: listed, and opening says to convert them */
+        { "heic", CT_IMAGE, RAW_PIC }, { "heif", CT_IMAGE, RAW_PIC }, { "webp", CT_IMAGE, RAW_PIC },
+        { "gif", CT_IMAGE, RAW_PIC }, { "tif", CT_IMAGE, RAW_PIC }, { "tiff", CT_IMAGE, RAW_PIC },
+    };
+    char e[8];
+    ext_of(name, e, sizeof e);
+    for(unsigned i = 0; i < sizeof kinds / sizeof *kinds; i++)
+        if(!strcmp(e, kinds[i].ext)) { *raw = kinds[i].raw; return kinds[i].type; }
+    if(!myfiles) return -1;
+    *raw = RAW_OTHER;
+    return CT_FILE;
+}
+
+void cudb_title_of(char const *name, char *out, int size)
+{
+    /* Latin-1 -> UTF-8, without the extension, then as cudb_text draws UTF-8 */
+    char u[2 * CUDB_NAME + 2];
+    int n = (int)strlen(name), k = 0;
+    char const *dot = NULL;
+    for(char const *s = name + 1; *s; s++) if(*s == '.') dot = s;
+    if(dot) n = (int)(dot - name);
+    for(int i = 0; i < n && k < (int)sizeof u - 3; i++) {
+        uint8_t c = (uint8_t)name[i];
+        if(c < 0x80) u[k++] = (char)c;
+        else { u[k++] = (char)(0xc0 | c >> 6); u[k++] = (char)(0x80 | (c & 0x3f)); }
+    }
+    u[k] = 0;
+    char t[2 * CUDB_NAME + 2];
+    cudb_text(u, k, t, sizeof t);
+    /* at most CUDB_TITLE characters */
+    int i = 0, chars = 0;
+    while(t[i] && chars < CUDB_TITLE && i + cudb_char_len(t + i) < size) { i += cudb_char_len(t + i); chars++; }
+    memcpy(out, t, i);
+    out[i] = 0;
+}
+
+int cudb_natcmp(char const *a, char const *b)
+{
+    while(*a && *b) {
+        uint8_t ca = (uint8_t)*a, cb = (uint8_t)*b;
+        if(ca >= '0' && ca <= '9' && cb >= '0' && cb <= '9') {
+            while(*a == '0') a++;
+            while(*b == '0') b++;
+            int la = 0, lb = 0;
+            while(a[la] >= '0' && a[la] <= '9') la++;
+            while(b[lb] >= '0' && b[lb] <= '9') lb++;
+            if(la != lb) return la - lb;
+            int c = strncmp(a, b, la);
+            if(c) return c;
+            a += la;
+            b += lb;
+            continue;
+        }
+        int d = lower(ca) - lower(cb);
+        if(d) return d;
+        a++;
+        b++;
+    }
+    return (uint8_t)*a - (uint8_t)*b;
 }
