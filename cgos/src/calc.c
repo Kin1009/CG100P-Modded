@@ -3041,10 +3041,11 @@ bool keypad_type(cursor_t *c, int k)
         settings_angle_toggle();
         return true;
     }
-    if(keypad_flat && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_SQUARE || k == K_POW)) {
-        /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured) */
-        mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
-        m2_insert_char(c, k == K_SQUARE ? 0xE5C2 : '^');
+    if(keypad_flat && m == MOD_NONE && (k == K_SQUARE || k == K_POW || k == K_FRAC || k == K_SQRT || k == K_EXP)) {
+        /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured);
+           V110AUDITMATHS: its cells too, and the fraction mark, √( and e^( */
+        undo_note(c, 1);
+        m2_insert_string(c, k == K_SQUARE ? "\xe5\xc2" : k == K_POW ? "^" : k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : "e^(");
         return true;
     }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);

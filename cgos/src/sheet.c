@@ -524,6 +524,7 @@ static void edit_cell(int first)
     ranging = false;
     bool lower = m2_lower;
     m2_lower = false;                           /* references are capitals */
+    keypad_flat = true;                         /* V110AUDITMATHS: linear, as on the OS: 1⌟2, √(, 2^3 (measured) */
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
     typing_e = e;
@@ -557,6 +558,7 @@ static void edit_cell(int first)
         field_type(&c, k, draw_typing);
     }
 done:
+    keypad_flat = false;
     m2_free(e);
     m2_lower = lower;
 }
@@ -1018,16 +1020,16 @@ static void sequence(void)
         char a[400], v[16];
         int c0, r0, c1, r1, rc = EV_OK;
         value_t s, e, d;
-        m2_to_ascii(f[1], v, sizeof v);
+        sh_ascii(f[1], v, sizeof v);
         int vi = v[0] >= 'A' && v[0] <= 'Z' && !v[1] ? v[0] - 'A' : v[0] == 'x' && !v[1] ? 26 : -1;
         if(vi < 0 || !sheet_parse_range(f[5], &c0, &r0, &c1, &r1) || c0 != c1 || r0 != r1) rc = EV_SYNTAX;
-        if(!rc) { m2_to_ascii(f[2], a, sizeof a); rc = sh_eval(a, &s); }
-        if(!rc) { m2_to_ascii(f[3], a, sizeof a); rc = sh_eval(a, &e); }
-        if(!rc) { m2_to_ascii(f[4], a, sizeof a); rc = sh_eval(a, &d); }
+        if(!rc) { sh_ascii(f[2], a, sizeof a); rc = sh_eval(a, &s); }
+        if(!rc) { sh_ascii(f[3], a, sizeof a); rc = sh_eval(a, &e); }
+        if(!rc) { sh_ascii(f[4], a, sizeof a); rc = sh_eval(a, &d); }
         if(!rc && (d.d == 0 || (e.d - s.d) / d.d < 0)) rc = EV_ARG;
         if(!rc && (e.d - s.d) / d.d + r0 >= SH_ROWS) rc = EV_DIM;
         if(rc) { error(rc, draw_form); continue; }
-        m2_to_ascii(f[0], a, sizeof a);
+        sh_ascii(f[0], a, sizeof a);
         value_t was = ev_vars[vi], k = s;
         for(int r = r0; !rc; r++) {
             if(d.d > 0 ? k.d > e.d + 1e-12 * (e.d < 0 ? -e.d : e.d) : k.d < e.d - 1e-12 * (e.d < 0 ? -e.d : e.d)) break;
@@ -1465,6 +1467,22 @@ static void memory_recall(int k)
     m2_lower = lower;
 }
 
+/* V110AUDITMATHS (measured): a whole row or column (its header lit) has its own Tools, and every cell only Color:
+   the number of the full list's row, below */
+static int header_tools(int at)
+{
+    static popitem_t const it[9] = {
+        { "Copy & Paste", NULL, 0 }, { "Cut & Paste", NULL, 0 }, { "Edit", NULL, POP_CHEVRON }, { "Delete", NULL, 0 },
+        { "Insert", NULL, 0 }, { "Clear", NULL, POP_CHEVRON }, { "View Window", NULL, 0 }, { "Color", NULL, 0 },
+        { "Recalculate", NULL, 0 } };
+    static int8_t const is[9] = { 2, 3, 4, 5, 6, 7, 10, 11, 13 };
+    if(cc < 0 && cr < 0) return menu("Tools", it + 7, 1, draw_grid) < 0 ? -1 : 11;
+    int sel = 0;
+    for(int i = 0; i < 9; i++) if(is[i] == at) sel = i;
+    int r = menu_sel("Tools", it, 9, sel, draw_grid);
+    return r < 0 ? -1 : is[r];
+}
+
 static void tools(void)
 {
     static popitem_t const it[14] = {
@@ -1476,7 +1494,9 @@ static void tools(void)
     int c0, r0, c1, r1;
     selection(&c0, &r0, &c1, &r1);
     for(int at = 0; ; ) {
-    int r = menu_sel("Tools", it, 14, at, draw_grid);
+    bool head = cc < 0 || cr < 0;
+    int line = cc < 0 ? 1 : 2;                  /* Delete's and Insert's row of its submenu for a whole row, column */
+    int r = head ? header_tools(at) : menu_sel("Tools", it, 14, at, draw_grid);
     at = r;
     switch(r) {
     case 2: start_paste(1); break;
@@ -1484,8 +1504,9 @@ static void tools(void)
     case 4: {
         static popitem_t const e[4] = { { "Cell", NULL, 0 }, { "Jump", NULL, POP_CHEVRON },
             { "Sort Ascending", NULL, 0 }, { "Sort Descending", NULL, 0 } };
-        int k = menu("Tools > Edit", e, 4, draw_grid);
+        int k = head ? menu("Tools > Edit", e + 2, 2, draw_grid) : menu("Tools > Edit", e, 4, draw_grid);
         if(back(k)) continue;
+        if(head && k >= 0) k += 2;
         if(k == 0) edit_cell(-1);
         if(k == 1) jump_menu();
         if(k == 2) sort_range(1);
@@ -1494,7 +1515,7 @@ static void tools(void)
     }
     case 5: {
         static popitem_t const e[3] = { { "All", NULL, 0 }, { "Row", NULL, 0 }, { "Column", NULL, 0 } };
-        int k = menu("Tools > Delete", e, 3, draw_grid);
+        int k = head ? line : menu("Tools > Delete", e, 3, draw_grid);
         if(back(k)) continue;
         if(k == 0 && ask_delete_all()) { sh_erase_all(); nfmt = 0; ranging = false; }
         if(k == 1) { sh_shift_rows(r0, -(r1 - r0 + 1), 0); fmt_shift(true, r0, -(r1 - r0 + 1)); ranging = false; }
@@ -1503,7 +1524,7 @@ static void tools(void)
     }
     case 6: {
         static popitem_t const e[2] = { { "Row", NULL, 0 }, { "Column", NULL, 0 } };
-        int k = menu("Tools > Insert", e, 2, draw_grid);
+        int k = head ? line - 1 : menu("Tools > Insert", e, 2, draw_grid);
         if(back(k)) continue;
         bool ok = true;
         for(int i = 0; k == 0 && ok && i <= r1 - r0; i++) if((ok = sh_shift_rows(r0, 1, 0))) fmt_shift(true, r0, 1);
@@ -1626,7 +1647,11 @@ static void key_grid(int k)
     if(pasting) {
         if(k == K_BACK) { pasting = 0; return; }
         if(k == K_OK || k == K_EXE) { paste(); return; }
+        if(k != K_LEFT && k != K_RIGHT && k != K_UP && k != K_DOWN && k != K_NEXTTAB) return;      /* V110AUDITMATHS (measured) */
     }
+    /* V110AUDITMATHS (measured): with a whole row or column lit, DEL, AC and typing do nothing (Tools > Clear empties it) */
+    if((cc < 0 || cr < 0) && (k == K_DEL || k == K_AC || k == K_VARIABLE || k == K_CATALOG || eq_types_something(k)
+                              || field_starts(k)) && k != K_SHIFT && k != K_ALPHA) { keypad_mod_clear(); return; }
     switch(k) {
     case K_SHIFT: case K_ALPHA:
         keypad_type(&(cursor_t){ NULL, 0 }, k);

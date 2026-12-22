@@ -133,6 +133,7 @@ void m2_delete_range(expr_t *e, int a, int b);
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
 void m2_to_ascii(expr_t const *e, char *out, int size);
+extern bool m2_frac_mark;
 /* One-line Casio text (labels): x² as a superscript digit, templates linear */
 void m2_to_linear(expr_t const *e, char *out, int size);
 /* EZ3: Settings > Lowercase Letters. m2_lower: on (settings.c keeps it); with CG100+'s extras

@@ -20,6 +20,7 @@
 #include "vars.h"
 #include "settings.h"
 
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -193,11 +194,69 @@ static void gather(int c0, int r0, int c1, int r1)
     ndeps++;
 }
 
+/* V110AUDITMATHS: a cell's line, typed linear as on the OS: a fraction mark takes the value on each side of it before
+   ÷ and × do (6÷1⌟2 is 12), a power on its left first (2^1⌟2 is 1), and 1⌟2⌟3 is 1 2/3 (all measured) */
+static int value_before(char const *t, int i)
+{
+    int start = i;
+    while(1) {
+        int j = i;
+        if(j > 0 && t[j - 1] == ')') {
+            int depth = 0;
+            while(j > 0) { j--; if(t[j] == ')') depth++; if(t[j] == '(' && !--depth) break; }
+        }
+        while(j > 0 && (isalnum((unsigned char)t[j - 1]) || t[j - 1] == '.')) j--;
+        if(j == i) return start;
+        start = i = j;
+        if(j < 2 || t[j - 1] != '^') return start;
+        i = j - 1;
+    }
+}
+static int value_after(char const *t, int i)
+{
+    if(t[i] == '~') i++;
+    while(isalnum((unsigned char)t[i]) || t[i] == '.') i++;
+    if(t[i] == '(') {
+        int depth = 0;
+        for(; t[i]; i++) { if(t[i] == '(') depth++; if(t[i] == ')' && !--depth) return i + 1; }
+    }
+    return i;
+}
+void sh_ascii(expr_t const *e, char *out, int size)
+{
+    m2_frac_mark = true;
+    m2_to_ascii(e, out, size);
+    m2_frac_mark = false;
+    char *m;
+    while((m = strstr(out, "^-"))) m[1] = '~';      /* 2^-3 */
+    while((m = strstr(out, "`/"))) {
+        int at = m - out, a = value_before(out, at), b = value_after(out, at + 2), c = b;
+        if(a == at || b == at + 2) { m[0] = ' '; continue; }       /* a side missing: Syntax ERROR */
+        bool mixed = out[b] == '`' && out[b + 1] == '/' && (c = value_after(out, b + 2)) > b + 2;
+        char t[400];
+        snprintf(t, sizeof t, "%s", out + at + 2);
+        int n1 = b - at - 2, len = strlen(out);
+        if(len + 10 >= size || len >= (int)sizeof t) { m[0] = ' '; continue; }
+        /* (( a )/( b )), or (( a )+( b )/( c )) */
+        memmove(out + a + 2, out + a, at - a);
+        out[a] = out[a + 1] = '(';
+        int n = at + 2;
+        out[n++] = ')'; out[n++] = mixed ? '+' : '/'; out[n++] = '(';
+        memcpy(out + n, t, n1); n += n1;
+        if(mixed) {
+            out[n++] = ')'; out[n++] = '/'; out[n++] = '(';
+            memcpy(out + n, t + (b - at), c - b - 2); n += c - b - 2;
+        }
+        out[n++] = ')'; out[n++] = ')';
+        strcpy(out + n, t + (c - at - 2));
+    }
+}
+
 static bool source_ascii(sh_cell_t const *x, char *out, int size)
 {
     expr_t *e = vars_unpack_expr(x->src, x->n);
     if(!e) return false;
-    m2_to_ascii(e, out, size);
+    sh_ascii(e, out, size);
     m2_free(e);
     return true;
 }
@@ -421,7 +480,7 @@ int sh_enter(int c, int r, expr_t const *e)
         return x->err;
     }
     char a[400], t[800];
-    m2_to_ascii(e, a, sizeof a);
+    sh_ascii(e, a, sizeof a);
     if(!rewrite(a, t, sizeof t, NULL)) return EV_MEMORY;
     value_t keep = ev_ans, v;
     int rc = evaluate(t, &v);

@@ -1551,6 +1551,8 @@ static bool e10_box(expr_t const *e, int i)
         && e->it[i + 1].code == 0xE6F5 && e->it[i + 2].kind == IT_POW;
 }
 
+bool m2_frac_mark;               /* V110AUDITMATHS: the linear fraction mark comes out as "`/" (sheet_calc.c sh_ascii) */
+
 static int ascii_expr(expr_t const *e, char *out, int n, int size)
 {
     static struct { uint16_t code; char const *ascii; } const map[] = {
@@ -1617,6 +1619,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             else if(is_token(it->code)) { cat_token_ascii(it->code, cat, sizeof cat); s = cat; }
             for(unsigned k = 0; !s && k < sizeof map / sizeof *map; k++)
                 if(map[k].code == it->code) s = map[k].ascii;
+            if(it->code == 0xBB && m2_frac_mark) s = "`/";
             if(s) n = put(out, n, size, s);
             else if(it->code < 0x80) { char t[2] = { (char)it->code, 0 }; n = put(out, n, size, t); }
             else n = put(out, n, size, "?");
