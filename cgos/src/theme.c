@@ -203,11 +203,12 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
         if(!f || mx >= 200) w = w > 155 ? (w - 155) * 255 / 100 : 0;
         k = k > 16 ? (k - 16) * 255 / 239 : 0;
         /* (Casio's strong blue there is what a light blue outline is filled with: a shade nearer to the row,
-           or to its light text on an orange or yellow row, where blue mixed with the row goes grey) */
+           or, on an orange or yellow row, to its text when the icon's colour lies on that side: blue mixed with
+           such a row goes grey) */
         int rel = mn * 255 / mx;
         if(!f && rel < 150) {
             int near = (150 - rel) * 88 / 150;
-            if(K[0] > K[2] + 60 && K[1] > 60 && W[1] > 128) w += near * (255 - w - k > 0 ? 255 - w - k : 0) / 255;
+            if(K[0] > K[2] + 60 && K[1] > 60 && (C[1] > K[1]) == (W[1] > K[1])) w += near * (255 - w - k > 0 ? 255 - w - k : 0) / 255;
             else k += near * (255 - k) / 255;
         }
         if(w + k > 255) k = 255 - w;

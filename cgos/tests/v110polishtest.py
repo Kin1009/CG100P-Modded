@@ -312,7 +312,7 @@ for t, s, P in par(lambda j: j + (run(' '.join(BTN[j[1]]), SIM_THEME=j[0], **Q0,
           len(lab) > 40 and (np.abs(lab - ink).max(1) <= 8).mean() > .95 and contrast(ink, sel) >= 3, (len(lab), contrast(ink, sel)))
 
 # --- 5. icons ------------------------------------------------------------------------------------------------
-SYS = 'UP UP RIGHT RIGHT RIGHT OK '
+SYS = 'RIGHT ' * 18 + 'OK '
 ICONS = {}                                      # name: keys, the columns of the icons
 for i in range(21):
     ICONS['HOME %d' % i] = ('RIGHT ' * i, None)
@@ -321,7 +321,7 @@ for i in range(10):
 for i in (0, 3, 6, 7, 8):
     ICONS['Distribution %d' % i] = ('RIGHT RIGHT OK ' + 'DOWN ' * i, (296, 378))
 for i in range(6):
-    ICONS['Prob Sim %d' % i] = ('UP UP RIGHT OK ' + 'DOWN ' * i, (296, 372))
+    ICONS['Prob Sim %d' % i] = ('RIGHT ' * 16 + 'OK ' + 'DOWN ' * i, (296, 372))
 for i in range(4):
     ICONS['Conic %d' % i] = ('RIGHT ' * 7 + 'OK ' + 'DOWN ' * i, (296, 378))
 for i in range(8):
