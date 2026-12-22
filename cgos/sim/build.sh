@@ -12,12 +12,27 @@ if [ ! -f build/assets.o ] || [ -n "$(find ../assets -name '*.png' -newer build/
 fi
 # every source file except the calculator-only ones
 FILES=$(ls $SRC/*.c | grep -v -e '/main\.c$' -e '/packed_assets\.c$')
+# One object per file, compiled side by side through ccache (22 Dec: the one-command build took 45 s idle and over
+# 2 min with four lanes running; an edit now recompiles only what it touches, and every worktree shares the cache).
+CC="gcc"; CXX="g++"
+if command -v ccache >/dev/null 2>&1; then CC="ccache gcc"; CXX="ccache g++"; export CCACHE_NOHASHDIR=1; fi
+J=${SIM_JOBS:-12}
+WRAP="-Wl,--wrap=os_text -Wl,--wrap=m2_draw -Wl,--wrap=m2_draw_color"
+# compile DIR FLAGS...: sim.c and every source into DIR/*.o; a failure stops the build
+compile() {
+    dir=$1; shift
+    rm -rf "$dir"; mkdir -p "$dir"
+    for f in sim.c $FILES; do echo "$f"; done | xargs -P "$J" -I{} sh -c '
+        f=$1; d=$2; shift 2; exec "$@" -c "$f" -o "$d/$(basename "$f" .c).o"' sh {} "$dir" $CC "$@"
+}
 # fxprintf.h: printf without '*', as on the calculator; os_text wrapped for SIM_TEXTLOG (sim.c)
-gcc -w -O1 -g -DM2_HOST -DSIM_COST_ON "$@" -I. -I$SRC -include fxprintf.h -DSIM_WRAP_TEXT -Wl,--wrap=os_text -Wl,--wrap=m2_draw -Wl,--wrap=m2_draw_color -o build/sim sim.c build/assets.o $FILES -lm
+compile build/obj -w -O1 -g -DM2_HOST -DSIM_COST_ON "$@" -I. -I$SRC -include fxprintf.h -DSIM_WRAP_TEXT
+gcc -g "$@" $WRAP -o build/sim build/obj/*.o build/assets.o -lm
 # GIAC1: with SIM_GIAC=<khicas-cg100's build/<variant>/giaccore> (its giac_cg.h) and the host's giac
 # (libgiac-dev), also build/sim-giac: CG100+ with giac behind its CAS (CG_GIAC), giac being the host's
 # through giac_host.cc. build/sim stays without giac. tests/giac1test.py runs sim-giac.
 if [ -n "$SIM_GIAC" ]; then
-    g++ -O1 -g -c giac_host.cc -I"$SIM_GIAC" -o build/giac_host.o
-    gcc -w -O1 -g -DM2_HOST -DSIM_COST_ON -DCG_GIAC=1 "$@" -I. -I$SRC -I"$SIM_GIAC" -include fxprintf.h -DSIM_WRAP_TEXT -Wl,--wrap=os_text -Wl,--wrap=m2_draw -Wl,--wrap=m2_draw_color -o build/sim-giac sim.c build/assets.o $FILES build/giac_host.o -lgiac -lgmp -lstdc++ -lm
+    $CXX -O1 -g -c giac_host.cc -I"$SIM_GIAC" -o build/giac_host.o
+    compile build/objg -w -O1 -g -DM2_HOST -DSIM_COST_ON -DCG_GIAC=1 "$@" -I. -I$SRC -I"$SIM_GIAC" -include fxprintf.h -DSIM_WRAP_TEXT
+    gcc -g "$@" $WRAP -o build/sim-giac build/objg/*.o build/assets.o build/giac_host.o -lgiac -lgmp -lstdc++ -lm
 fi
