@@ -2,8 +2,12 @@
 """The padlock of the password's pages, drawn here (no picture of anyone's), smoothed over
 16 points a pixel: 42 x 52 on the lock screen, 16 x 20 on System's page (and lit).
 
-    tools/mklock.py > src/lock_assets.h
+    python3 tools/mklock.py && python3 tools/mkraw.py
+
+assets/raw/lock_pics.bin, which mkraw.py packs: 256 colours (big-endian RGB565), then one byte a pixel, the
+three pictures one after the other (lockui.c's LOCK_BIG, LOCK_ROW, LOCK_ROW_LIT say where).
 """
+import os
 from math import hypot
 
 EDGE, FILL, FILL_LIT = 0xFD23, 0xFF13, 0xFD23
@@ -45,11 +49,9 @@ def draw(s, lit):
 pics = [('lock_big', draw(2.6, False)), ('lock_row', draw(1, False)), ('lock_row_lit', draw(1, True))]
 pal = sorted({v for _, p in pics for v in p})
 assert len(pal) <= 256
-print('/* made by tools/mklock.py: the padlock, an index into lock_pal for each pixel */')
-print('#pragma once\n#include <stdint.h>')
-print('static uint16_t const lock_pal[%d] = {%s};' % (len(pal), ','.join('0x%04x' % v for v in pal)))
+data = b''.join(v.to_bytes(2, 'big') for v in (pal + [0] * 256)[:256]) + bytes(pal.index(v) for _, p in pics for v in p)
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'raw', 'lock_pics.bin'), 'wb').write(data)
+at = 512
 for name, p in pics:
-    print('static uint8_t const %s[%d] = {' % (name, len(p)))
-    for i in range(0, len(p), 42):
-        print(','.join(str(pal.index(v)) for v in p[i:i + 42]) + ',')
-    print('};')
+    print('%-12s at %d' % (name, at))
+    at += len(p)

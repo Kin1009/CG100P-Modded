@@ -12,7 +12,6 @@
 #include "vars.h"
 #include "owner.h"
 #include "oshook.h"
-#include "lock_assets.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,10 +73,18 @@ static void bar(int y)
     drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
     theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
 }
-static void picture(int x, int y, uint8_t const *p, int w, int h)
+/* the padlock (tools/mklock.py): where each picture starts, after the 256 colours */
+extern uint8_t const *lock_pics;        /* rawpack.c */
+enum { LOCK_BIG = 512, LOCK_ROW = LOCK_BIG + 42 * 52, LOCK_ROW_LIT = LOCK_ROW + 16 * 20 };
+static void picture(int x, int y, int at, int w, int h)
 {
+    if(!lock_pics) return;
+    uint8_t const *p = lock_pics + at;
     for(int r = 0; r < h; r++)
-        for(int c = 0; c < w; c++) gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + c] = lock_pal[*p++];
+        for(int c = 0; c < w; c++) {
+            int k = *p++;
+            gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + c] = (uint16_t)(lock_pics[2 * k] << 8 | lock_pics[2 * k + 1]);
+        }
 }
 static void page_top(char const *t)
 {
@@ -161,7 +168,7 @@ static void draw_lock(void)
 {
     page_top(NULL);
     m2_blink_drop();                /* (the app's cursor must not blink over this) */
-    picture(24, 32, lock_big, 42, 52);
+    picture(24, 32, LOCK_BIG, 42, 52);
     os_text(FR_X + 84, FR_Y + 30, OSF_MATH, OS_BLACK, "Locked");
     os_text(FR_X + 84, FR_Y + 56, OSF_MENU, OS_BLACK, lock_name(0));
     os_text(FR_X + 84, FR_Y + 75, OSF_MENU, OS_BLACK, lock_name(1));
@@ -180,7 +187,7 @@ static int names_abc;               /* 0 ABC, 1 abc, 2 123: as the page shows th
 static void draw_names(void)
 {
     sys_names_draw((char const (*)[LOCK_NAME + 1])name, row, open_names, open_names && row ? names_abc : -1);
-    for(int i = 1; i < 3 && !open_names; i++) picture(at_right(360), 52 + 28 * i, i == row ? lock_row_lit : lock_row, 16, 20);
+    for(int i = 1; i < 3 && !open_names; i++) picture(at_right(360), 52 + 28 * i, i == row ? LOCK_ROW_LIT : LOCK_ROW, 16, 20);
 }
 
 static void draw(void)
