@@ -225,12 +225,12 @@ static int backlight_get(void) { return sim_bl; }
 static void backlight_set(int l) { sim_bl = l; }
 static int backlight_from_os_level(int l) { int t[6] = {0, 20, 24, 29, 31, 34}; return t[l]; }
 #endif
-/* Backlight Level, Backlight Duration and Auto Power Off are the OS's own values, whose places are known for OS
-   02.20 only (lib/backlight.c, keywait.c): on another OS (02.00) a choice there would change nothing, so System
-   and search leave them out */
+/* Backlight Level is the OS's own value, whose place is known for OS 02.20 only (lib/backlight.c): on another OS (02.00)
+   a choice there would change nothing, so System and search leave it out. Backlight Duration and Auto Power Off are
+   CG100+'s own (powertime.c) and work on any OS */
 bool sys_item_shown(int item)
 {
-    return (item != CGI_LEVEL && item != CGI_DIM && item != CGI_OFF) || !memcmp(cg_os_version(), "02.20.0000", 10);
+    return item != CGI_LEVEL || !memcmp(cg_os_version(), "02.20.0000", 10);
 }
 
 /* Backlight Level: Casio's own page (cut from the real OS through Screen

@@ -11,7 +11,7 @@ HOME > System. `UP` and `DOWN` choose a row, `OK` opens it, `BACK` goes back. On
 | Row | What is in it |
 |---|---|
 | Display | Theme, Full Screen, Backlight Level, Backlight Duration, Large Text, Colour-blind Safe, Question on HOME, Menu Animations |
-| Power | Auto Power Off, Power-off Effect, Power Mode, Start in CG100+ |
+| Power | Auto Power Off (1 minute to 3 hours), Power-off Effect, Power Mode, Start in CG100+ |
 | Battery | Battery Type, Battery Warning, Battery Log |
 | Language, Country, Capture Format | a list opens over the menu, and the row shows the value |
 | CSV Format | Separator, Decimal Separator, Import Sub Name |
@@ -24,7 +24,9 @@ HOME > System. `UP` and `DOWN` choose a row, `OK` opens it, `BACK` goes back. On
 - The maths settings (Answer Form, Unlimited Integers, Exam Board and so on) are in Calculate: press `SETTINGS`.
 - `CATALOG` on HOME finds any of these rows by name. `EXE` opens the page with that row lit.
 - Start in CG100+ is saved as soon as you flip it, so the next start already follows it.
-- On OS 02.00 the two Backlight rows and Auto Power Off are left out.
+- Backlight Duration goes from 10 seconds to 10 minutes. It is never longer than Auto Power Off: when you pick a shorter
+  Auto Power Off, a box says that the Backlight changed with it.
+- On OS 02.00 Backlight Level is left out: where that OS keeps it is not known.
 
 ## Password & Username
 

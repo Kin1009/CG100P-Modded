@@ -146,7 +146,7 @@ for name, keys in (('Country', 'DOWN DOWN DOWN OK'), ('Capture Format', '2')):
     rc, out, err = run(at(name), store=st)
     shutil.rmtree(st)
     check('tree: %s picked in the menu: kept' % name, ('United States' if name == 'Country' else 'Bitmap') in [s for x, y, s in texts(err)], texts(err)[-3:])
-for name, keys, want in (('Backlight Duration', at('Display', 3) + ' OK 2', '1 Min.'), ('Auto Power Off', at('Power', 0) + ' OK 2', '60 Min.')):
+for name, keys, want in (('Backlight Duration', at('Display', 3) + ' OK 2', '20 Sec.'), ('Auto Power Off', at('Power', 0) + ' OK 2', '2 Min.')):
     rc, out, err = run(keys)
     check('tree: %s: 2 picks %s' % (name, want), lit(out, err, name) and want in [s for x, y, s in texts(err)][-9:], texts(err)[-9:])
 rc, out, err = run(at('Battery', 0) + ' OK 2 1')
@@ -158,13 +158,14 @@ check('tree: a page left with HOME opens again as it was', a == b)
 for osv, want in (('02.20.0000', '02.20.0202'), ('02.00.0000', '02.00')):
     t = [s for x, y, s in texts(run(at('Version', 0), SIM_OSVER=osv)[2])]
     check('tree: Version on OS %s: %s, and CG100+\'s' % (osv[:5], want), want in t and any(re.match(r'\d+\.\d+\.\d+, ', s) for s in t), t[-8:])
-# (their places in the OS are known for 02.20 only: elsewhere a choice would change nothing)
-for page, rows in (('Display', ['Theme', 'Full Screen', 'Large Text', 'Colour-blind Safe', 'Question on HOME', 'Menu Animations']), ('Power', ['Power-off Effect', 'Power Mode', 'Start in CG100+'])):
+# (Backlight Level's place in the OS is known for 02.20 only: elsewhere a choice would change nothing. The two times are
+# CG100+'s own, powertime.c)
+for page, rows in (('Display', ['Theme', 'Full Screen', 'Backlight Duration', 'Large Text', 'Colour-blind Safe', 'Question on HOME']), ('Power', ['Auto Power Off', 'Power-off Effect', 'Power Mode', 'Start in CG100+'])):
     got = [s for x, y, s in texts(run(at(page, 0), SIM_OSVER='02.00.0000')[2]) if x == 18 and s in sum(PAGES.values(), [])][-len(rows):]
     check('tree: OS 02.00: %s is %s' % (page, ', '.join(rows)), got == rows, got)
 sl = [l.split('|')[1] for l in run('CATALOG ' + word('a'), SIM_SETLIST=1, SIM_OSVER='02.00.0000')[2].splitlines() if l.startswith('SETROW ')]
-check('tree: OS 02.00: search leaves the three out, and only them', not {'Backlight Level', 'Backlight Duration', 'Auto Power Off'} & set(sl)
-      and {'Theme', 'Power Mode', 'Battery Type', 'Decimal Separator', 'Reset'} <= set(sl), sl)
+check('tree: OS 02.00: search leaves Backlight Level out, and only it', 'Backlight Level' not in sl
+      and {'Backlight Duration', 'Auto Power Off', 'Theme', 'Power Mode', 'Battery Type', 'Decimal Separator', 'Reset'} <= set(sl), sl)
 ids = [int(l.split(' ', 1)[1].split('|')[0]) for l in run('CATALOG ' + word('a'), SIM_SETLIST=1, SIM_OSVER='02.00.0000')[2].splitlines()
        if l.startswith('SETROW ') and l.split('|')[1] == 'Power Mode']
 hits = [l for l in run('CATALOG ' + word('power mode'), SIM_SEARCHLOG=1, SIM_OSVER='02.00.0000')[2].splitlines() if l.startswith('SEARCH ')]

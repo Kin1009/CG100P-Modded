@@ -67,7 +67,7 @@ Everything here was tested in the PC simulator, with `cgos/tests/eacttest.py`: t
 full storage, damaged files, and every theme with and without Full Screen. One test stops the power at each step of a save
 and checks that the page is the old one or the new one.
 
-`EACT.g3a` also builds for the calculator (1,871,916 bytes). **This version has not run on a real calculator.** How fast it
+`EACT.g3a` also builds for the calculator (1,885,504 bytes). **This version has not run on a real calculator.** How fast it
 is, and how saving behaves on real storage, are not known.
 
 ## Limits

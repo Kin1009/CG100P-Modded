@@ -61,7 +61,7 @@ New in 2.0.0 so far:
 - **eActivity**: pages that mix text, calculations, pictures and the work of other apps. It is a second add-in, `EACT.g3a` ([how to use it](docs/csaio/eactivity.md)).
 - A password for CG100+, a Link app for USB, and a new System screen ([guide](docs/csaio/README.md)).
 - Simultaneous > Any, for equations of any kind in up to 6 letters, and whole-number answers with every digit.
-- Dyna Graph, Conic Graphs, Geometry, Financial and Python. 3D Graph is being built.
+- Dyna Graph, 3D Graph, Conic Graphs, Geometry, Financial and Python.
 - Search from HOME (CATALOG) for every app, tool, formula and setting.
 - Edexcel beside AQA: its formula booklet, tables and wording.
 - Implicit graphs and inequalities, sliders for letters in graphs, and a Trace that stops at the points that matter.
