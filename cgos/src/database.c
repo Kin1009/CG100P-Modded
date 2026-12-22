@@ -145,7 +145,9 @@ os_next_t db_run(void)
     if(os_extras) {
         /* + on: HOME's Periodic Table: the constants are in Catalog > Sci Constants and
            My files is eActivity (home.c), so the table opens at once and BACK goes to HOME */
-        db_table_run();
+        db_resume = left_in && !os_from_search;     /* V110AUDITMATHS: left by HOME: on the same element again */
+        menu_sel = 0;
+        part_run();
         db_img_free();
         return GO_HOME;
     }

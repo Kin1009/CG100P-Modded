@@ -1,13 +1,13 @@
 Q14 "area" search, Area: 4pi, the area 155729776bfac25e
 Q14 "area" search, Area, FORMAT: decimals 499bb1c384671da6
 Q14 "area" search, Area, Working: the area lines c36355c35d8a8822
-Q14 integral template: no area line (not asked) f80f0fe48ddc7cd1
-Q14 integral template rad: no area line a41504db994a7fce
-Q14 integral template, FORMAT: decimals, no area e3752ea41d96fc74
-Q14 integral template, FORMAT twice: no area f80f0fe48ddc7cd1
+Q14 integral template: no area line (not asked) 4620efb5dc598eaa
+Q14 integral template rad: no area line 94676da36db80ceb
+Q14 integral template, FORMAT: decimals, no area 4914fe1a0dab487c
+Q14 integral template, FORMAT twice: no area 4620efb5dc598eaa
 Q14 integral template, Working: the limits, no area 2fccad87784f6056
 integral template + off: Casio only 5e091a69f6bae821
-integral template, no crossing: no area line 931930b1bee9a40f
+integral template, no crossing: no area line e701e7e53632883d
 Q14 By Parts with limits: no area line d12dde79a611d462
 Q14 By Parts working: no area lines 603d473f4c74f883
 By Substitution with limits: no area line a1ac83ef427de387

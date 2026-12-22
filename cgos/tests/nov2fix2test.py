@@ -86,7 +86,7 @@ CASES = [
  ('UP from the top row wraps to Execute', AP + ' UP EXE', False, ['Arithmetic Series'], []),
  ('Geometric Series result: TOOLS EXE opens Show Working too', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(6) + W, False,
   ['Working: Geometric Series'], ['Assumptions']),
- ('Geometric Series result: the grey TOOLS: Working row', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(4), False,
+ ('Geometric Series result: the sum at its end', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(6), False,
   ['242'], []),
  ('Q14b answer: Area, 32 ln 2 - 33/2 exact, the method under it', Q14, False, ['Area=', '32ln(2)-', 'By parts: u=ln(x)', 'dv/dx=2x-8'],
   ['Calculus: x in radians', '(33-64ln(2))/(2)']),
