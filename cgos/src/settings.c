@@ -121,7 +121,7 @@ static sdef_t const defs[SI_COUNT] = {
    answers are written and what is typed; giac Digits last, only in the Advanced tube of a giac build */
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
     SI_X10, SI_OPTNUM, SI_FMTKEY,
-    SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_BOARD, SI_GIACDIGITS };
+    SI_BOARD, SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_GIACDIGITS };
 #define CALC_CASIO 9
 static int calc_n(void) { return os_extras ? (int)sizeof l_calc - !adv_digits_shown() : CALC_CASIO; }
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };

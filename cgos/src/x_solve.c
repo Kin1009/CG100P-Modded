@@ -1088,7 +1088,7 @@ static bool t_ntest(A, uint8_t const *ch)
         double zc;
         dist_t Z = { D_NORMAL, 0, 1, 0 };
         if(h == 2) {
-            num(2 * p, 4, z, sizeof z); num(lv, 10, lvs, sizeof lvs);
+            num(2 * strtod(pv, NULL), 4, z, sizeof z); num(lv, 10, lvs, sizeof lvs);
             snprintf(t, sizeof t, "p-value=2" "\xa9" "%s=%s", pv, z); line(t, false);
             snprintf(t, sizeof t, "p-value=%s", z); answer_text(t);
         }

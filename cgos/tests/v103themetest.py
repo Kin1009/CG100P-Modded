@@ -198,7 +198,7 @@ S.update({
     'question_typed': (['0', 'SIN', 'TAN'], {}, None, 'pop'),
     'tour1': (['wait=100'], {'SIM_ONBOARD': '1'}, '', ''),
     'tour3': (['RIGHT', 'RIGHT'], {'SIM_ONBOARD': '1'}, '', ''),
-    'tour6': (['RIGHT'] * 5, {'SIM_ONBOARD': '1'}, '', ''),
+    'tour6': (['RIGHT'] * 6, {'SIM_ONBOARD': '1'}, '', ''),
     'crash': (['OK', '1', 'PLUS', '2', 'EXE', 'CRASH'], {}, '', ''),
     'crash_after': (['OK', '1', 'PLUS', '2', 'EXE', 'CRASH', 'RESTART'], {}, '', ''),
     'system': (['TAN'], {}, None, ''),
