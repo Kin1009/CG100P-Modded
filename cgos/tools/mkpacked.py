@@ -171,7 +171,8 @@ static int unpack_range(int k0, int k1)
 /* every image but the lazy ones (at start) */
 int assets_unpack(void) { return unpack_range(0, NPACKED - NLAZY - NONE - NREST); }
 /* V110CONIC: ... and the apps' zlib ones, once HOME is on the screen (or before an app that opens without it) */
-int assets_unpack_rest(void) { return unpack_range(NPACKED - NLAZY - NONE - NREST, NPACKED - NLAZY - NONE); }
+int cold_unpack(void);      /* coldstr.c (V110FIN) */
+int assets_unpack_rest(void) { return cold_unpack() & unpack_range(NPACKED - NLAZY - NONE - NREST, NPACKED - NLAZY - NONE); }
 /* V101GEOM2: one of the ONE ones, when it is first drawn (nothing for the others) */
 int assets_unpack_img(bopti_image_t const *img)
 {

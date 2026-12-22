@@ -12,6 +12,8 @@
 3. keeps   the app's record over an exit; one memory for each letter; P/Y sets C/Y
 4. extras  Show Working's lines (and none with the + off, or once a value changes); an IRR the OS gives up on
 5. search  each calculation by its words, BACK from it; the three settings
+7. cold    the files whose text is unpacked after HOME's first frame (CMakeLists.txt COLD) run nothing before it: a build
+           with their functions reporting, started fresh and with what other apps stored
 6. themes  every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen"""
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -243,4 +245,43 @@ for n in SCR:
     rc, out, err = run(SCR[n], SIM_FULL='1')
     im = Image.open(io.BytesIO(out)) if out else None
     check('Full Screen: %s' % n, rc == 0 and im and im.size == (396, 224), im and im.size)
+#--- 7. cold -------------------------------------------------------------------------------------------
+cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read()).group(1).split()
+tmp = tempfile.mkdtemp()
+try:
+    open(tmp + '/hook.c', 'w').write('''#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdio.h>
+#include <string.h>
+#define N __attribute__((no_instrument_function))
+static int on = 1;
+N void __cyg_profile_func_enter(void *f, void *c) {
+    Dl_info i;
+    if(!on || !dladdr(f, &i)) return;
+    if(i.dli_sname && !strcmp(i.dli_sname, "assets_unpack_rest")) { on = 0; fprintf(stderr, "COLD now\\n"); }
+    else fprintf(stderr, "COLD %s %lx\\n", i.dli_sname ? i.dli_sname : "?", (long)((char *)f - (char *)i.dli_fbase));
+}
+N void __cyg_profile_func_exit(void *f, void *c) {}
+''')
+    def cc(f):
+        return subprocess.run('gcc -w -O1 -DM2_HOST -DSIM_COST_ON -finstrument-functions -I../sim -I../src -include fxprintf.h -DSIM_WRAP_TEXT'.split()
+                              + ['-c', '../src/' + f, '-o', '%s/%s.o' % (tmp, f[:-2])]).returncode
+    with ThreadPoolExecutor(8) as ex: rcs = list(ex.map(cc, cold + ['popup.c']))
+    objs = [p for p in sorted(os.listdir('../sim/build/obj')) if p.endswith('.o') and p[:-2] + '.c' not in cold + ['popup.c']]
+    rc = subprocess.run(['gcc', '-w', '-rdynamic', '-Wl,--wrap=os_text', '-Wl,--wrap=m2_draw', '-Wl,--wrap=m2_draw_color', '-o', tmp + '/sim', tmp + '/hook.c']
+                        + [tmp + '/' + f[:-2] + '.o' for f in cold + ['popup.c']] + ['../sim/build/obj/' + o for o in objs] + ['../sim/build/assets.o', '-lm', '-ldl']).returncode
+    check('cold: %d files, the reporting build' % len(cold), len(cold) >= 6 and not any(rcs) and rc == 0, (rcs, rc))
+    e = dict(clean, SIM_APP='os')
+    early, starts = set(), 0
+    for ks in ('', '1 1 PLUS 2 EXE', 'EXP OK DOWN DOWN 5 EXE', '4 OK 1 EXE', '9 OK DOWN', '7', '8 OK', 'SQRT OK 1', 'POW', '3', '2 1 EXE', '5', '6', 'XTT', 'FRAC'):
+        st = tempfile.mkdtemp(dir=tmp)
+        subprocess.run([SIM] + (ks + ' HOME PAUSE=6000').split(), capture_output=True, env=dict(e, SIM_STORE=st))
+        err = subprocess.run([tmp + '/sim'], capture_output=True, env=dict(e, SIM_STORE=st)).stderr.decode('latin1')
+        starts += 'COLD now' in err
+        early |= set(re.findall(r'COLD (\S+) [0-9a-f]+', err.split('COLD now')[0]))
+    check('cold: nothing in them runs before HOME is on the screen', starts == 15 and early <= {'os_clear', 'os_status', 'os_strip', 'os_strip_rows', 'os_tabs', 'columns', '?', 'assets_unpack_img'}, (starts, sorted(early)))
+    err = subprocess.run([tmp + '/sim', '1', 'CATALOG'], capture_output=True, env=e).stderr.decode('latin1')
+    check('cold: ... and the build does report (assets_unpack_rest seen)', 'COLD now' in err)
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
 print('v1fintest: passed %d of %d' % (passed, total))

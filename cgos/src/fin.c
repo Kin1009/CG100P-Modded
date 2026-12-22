@@ -9,6 +9,7 @@
    Cost/Sell/Margin and Days have none. The graph's only tool is Trace; BACK from it leaves the graph without its tab
    bar, BACK again goes to the tab before. */
 #include "apps.h"
+#include "catalog.h"
 #include "conic.h"
 #include "gt.h"
 #include "settings.h"
