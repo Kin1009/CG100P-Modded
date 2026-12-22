@@ -136,6 +136,7 @@ static void num_text(double v, int sf, char *t, int size)
     if(v == 0) { snprintf(t, size, "0"); return; }
     char b[40], e[8];
     snprintf(e, sizeof e, "%%.%de", sf - 1);
+    v *= 1 + 1e-13;                         /* (halves go up: 0.235 is a little less in binary) */
     snprintf(b, sizeof b, e, v);            /* rounded once, here: 9.996 to 3 is 10.0 */
     char *x = strchr(b, 'e');
     int ex = atoi(x + 1);
@@ -159,7 +160,7 @@ static void dp_text(double v, int dp, char *t, int size)
 {
     char f[8];
     snprintf(f, sizeof f, "%%.%df", dp);
-    snprintf(t, size, f, v);
+    snprintf(t, size, f, v * (1 + 1e-13));
     if(strtod(t, NULL) == 0 && t[0] == '-') memmove(t, t + 1, strlen(t));
 }
 
@@ -367,8 +368,11 @@ static fig_t figures(int n)
         return (fig_t){ .sum = (a.ex || a.sum) && (b.ex || b.sum), .sf = f < 1 ? 1 : f, .e = e };
     }
     if(p->op == '*' || p->op == '/') {
-        if(a.ex) { if(p->op == '/') b.sum = false; a = b; }
-        else if(!b.ex) a = (fig_t){ .sf = !a.sf || !b.sf ? 0 : a.sf < b.sf ? a.sf : b.sf };
+        bool ca = a.ex, cb = b.ex;
+        double c = a.ex ? value(p->a) : b.ex ? value(p->b) : 0;
+        if(a.ex) a = b;
+        if(c != floor(c) || c > 99 || (p->op == '/' && !b.ex)) a.sum = false;           /* a constant, not a count */
+        if(!ca && !cb) a = (fig_t){ .sf = !a.sf || !b.sf ? 0 : a.sf < b.sf ? a.sf : b.sf };
         if(a.sum) { int f = lead(value(n)) - a.e; a.sf = f < 1 ? 1 : f; }
         return a;
     }
@@ -552,6 +556,7 @@ static bool check_given(int *at)
     return true;
 }
 
+static uint32_t soft_used;                      /* the empty fields taken as their usual value */
 static uint32_t absent;                         /* what a "?F:" equation says is not there: a flask when not diluted */
 static bool do_eq(int e, char const *body, uint32_t all)
 {
@@ -650,10 +655,14 @@ static void step_lines(int k, bool final)
     sci_unit_t const *b = F->f[u].units, *w = b ? &b[S->unit[u]] : NULL;
     while(b && b->name && (b->k != 1 || b->a)) b++;
     char const *bn = b && b->name ? b->name : "";
-    if(nd[t].op == 's' && !final) return;               /* only a copy */
+    if(all & soft_used)                                 /* a 100 % or a 0 nobody typed changes nothing: only a copy */
+        for(int i = 0; i < F->nf; i++) if((all >> i & 1) && !(soft_used >> i & 1) && i != u && val[i] == keep) { t = mk('s', 0, 0); nd[t].s = F->f[i].sym; break; }
+    if(nd[t].op == 's' && !final) return;
     tn = 0;
     tree(t, false, 0);
-    if(!strcmp(sh, F->f[u].name)) sci_line("%s=%s", sh, tb);
+    bool once = strlen(sh) == strlen(F->f[u].name);     /* ("Theoretical mass: theoretical mass=": once) */
+    for(char const *a = sh, *b1 = F->f[u].name; once && *a; a++, b1++) once = tolower((unsigned char)*a) == tolower((unsigned char)*b1);
+    if(once) sci_line("%s=%s", sh, tb);
     else sci_line("%s: %s=%s", F->f[u].name, sh, tb);
     tn = 0;
     tb[0] = 0;
@@ -695,7 +704,7 @@ bool sci_solve_eqs(void)
     if(!F->eq) return true;
     uint32_t start = 0;
     for(int i = 0; i < F->nf; i++) if(!isnan(val[i])) start |= 1u << i;
-    uint32_t soft_used = 0;
+    soft_used = 0;
     absent = 0;
     while(!failed) {
         bool did = false;
