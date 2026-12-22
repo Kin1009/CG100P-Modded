@@ -20,6 +20,7 @@
    saved setting is its index: never reorder). tests/themetest.py checks
    every palette's text pairs (WCAG >= 4.5) and every screen it draws. */
 #pragma once
+#include "cg.h"
 #include <stdbool.h>
 #include <stdint.h>
 

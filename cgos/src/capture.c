@@ -122,7 +122,6 @@ void os_capture(void)
     if(keep) {
         memcpy(gint_vram, keep, n * sizeof *keep);
         free(keep);
-        theme_box(bx, by, bx + img_capt_box.width - 1, by + img_capt_box.height - 1, 0xffff);   /* (not lit any more) */
         dupdate();
     }
 }
