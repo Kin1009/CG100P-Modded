@@ -47,7 +47,9 @@ void db_panel(int id, int x, int y)
     int w, ih;
     if(!db_img(id, &w, &ih)) return;
     theme_popup_rect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + ih - 1);
-    db_blit(id, x, y, 0, -1);
+    /* V200LANG: the pictures have the English screen behind them round their edges */
+    if(lang_cur && (id == DBI_CSTORE || id == DBI_CDLG)) db_blit_rect(id, x, y + 1, 0, 1, w, id == DBI_CDLG ? 145 : 143);
+    else db_blit(id, x, y, 0, -1);
 }
 
 /* the part (sx, sy) w x h of a picture at frame (x, y) */

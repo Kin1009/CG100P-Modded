@@ -385,6 +385,11 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     lang_page = page;      /* (after behind(): the app's own page) */
     char const *gt = popup_whole_frame ? strstr(title, " > ") : NULL;
     char const *gt2 = gt ? strstr(gt + 3, " > ") : NULL;
+    if(gt2 && lang_cur) {       /* V200LANG: "... > Formato numero > Fijar decimales" is too long as well: the first two go */
+        char mid[32];
+        head(mid, sizeof mid, gt + 3, (int)(gt2 - gt - 3));
+        if(os_text_width(OSF_MENU, "\xe5\x94") + os_text_width(OSF_MENU, mid) + os_text_width(OSF_MENU, gt2 + 3) + 40 > 275) title = gt2, gt = gt2, gt2 = NULL;
+    }
     if(gt2) {
         /* "Tools > Graph Solve > ∫dx": a chevron between each pair */
         char part[3][32];
@@ -393,6 +398,10 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         snprintf(part[2], 32, "%s", gt2 + 3);
         int w = 40;
         for(int i = 0; i < 3; i++) w += os_text_width(OSF_MENU, part[i]);
+        if(lang_cur && w > 275) {       /* V200LANG: as below */
+            w += os_text_width(OSF_MENU, "\xe5\x94") - os_text_width(OSF_MENU, part[0]);
+            strcpy(part[0], "\xe5\x94");
+        }
         int x = 191 - w / 2;
         for(int i = 0; i < 3; i++) {
             os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, part[i]);
@@ -410,7 +419,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
         char first[32];
         head(first, sizeof first, title, (int)(gt - title));
         /* V200LANG: too long for the title (278 is, 275 is not: measured in five languages): "..." for the first */
-        if(lang_cur && os_text_width(OSF_MENU, first) + 20 + os_text_width(OSF_MENU, gt + 3) > 275) strcpy(first, "\xe5\x94");
+        if(lang_cur && (gt == title || os_text_width(OSF_MENU, first) + 20 + os_text_width(OSF_MENU, gt + 3) > 275)) strcpy(first, "\xe5\x94");
         int w1 = os_text_width(OSF_MENU, first);
         int x = 191 - (w1 + 20 + os_text_width(OSF_MENU, gt + 3)) / 2;
         os_text(OS_X + x, OS_Y + 45, OSF_MENU, OS_BLACK, first);

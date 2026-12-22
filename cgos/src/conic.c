@@ -416,7 +416,7 @@ static char const *const colour_labels[7] = { "\x03" "0Black", "\x03" "1Blue", "
 
 static void setup_tools_loop(void)
 {
-    static popitem_t const it[2] = { { "View Window", NULL, 0 }, { "Line Color", NULL, POP_CHEVRON } };
+    static popitem_t const it[2] = { { LANG_ID(1592, "View Window"), NULL, 0 }, { "Line Color", NULL, POP_CHEVRON } };
     int sel = 0;
     while(!conic_go_home) {
         tools_colour_row = 1;

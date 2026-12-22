@@ -139,8 +139,8 @@ static void draw_list_tab(void)
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
         if(s) { drect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 23, OS_BLACK);       /* V101FIX: 27 rows, always a scrollbar */
                 theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 23); }
-        char name[12];
-        if(i == VARS_ANS) snprintf(name, sizeof name, "%sAns", pre);
+        char name[24];
+        if(i == VARS_ANS) snprintf(name, sizeof name, "%s%s", pre, TR(LANG_ID(934, "Ans")));
         else snprintf(name, sizeof name, "%s%c", pre, 'A' + i);
         os_text_raw(FR_X + 18, FR_Y + y, OSF_MATH, fg, name);
         /* the shared vectors and matrices (measured: ":  1x 11") */

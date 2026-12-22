@@ -481,23 +481,34 @@ static void draw_detail(void)
     memcpy(sy, sym(cur), 4);
     sy[4] = 0;
     snprintf(t, sizeof t, "%d %s", cur, sy);
-    os_text(FR_X + 0, FR_Y + y, OSF_MENU, OS_BLACK, t);
-    snprintf(t, sizeof t, bracketed(cur) ? "%s*" : "%s", ename(cur));
-    os_text(FR_X + 0, FR_Y + y + 19, OSF_MENU, OS_BLACK, t);
+    os_text_raw(FR_X + 0, FR_Y + y, OSF_MENU, OS_BLACK, t);         /* ("102 No" is nobelium) */
+    snprintf(t, sizeof t, bracketed(cur) ? "%s*" : "%s", TR(ename(cur)));
+    os_text_raw(FR_X + 0, FR_Y + y + 19, OSF_MENU, OS_BLACK, t);
     char const *kind = (f >> 8) & 0x01 ? "Non-Metal" : (f & 0x02) ? "Metal/Trans Ele" : "Metal";
     os_text(FR_X + 12, FR_Y + y + 38, OSF_MENU, OS_BLACK, kind);
     static uint8_t const sbit[5] = { 0x10, 0x20, 0x04, 0x40, 0x80 };
-    static char const *const sname[5] = { "Alkali Metal", "Alkaline Earth", "Halogen", "Noble Gas", "Rare Earth" };
+    static char const *const sname[5] = { "Alkali Metal", "Alkaline Earth", "Halogen", "Noble Gas", LANG_ID(3092, "Rare Earth") };
     for(int i = 0; i < 5; i++) if(f & sbit[i]) { os_text(FR_X + 12, FR_Y + y + 57, OSF_MENU, OS_BLACK, sname[i]); break; }
     ctext(0, y + 76, config(cur), 30);
-    os_text(FR_X + 0, FR_Y + y + 96, OSF_MENU, OS_BLACK, caption(cur, 0));      /* (a pixel lower: measured) */
-    char const *more = *caption(cur, 1) ? NULL : lang_beside(caption(cur, 0), 1);       /* V200LANG: a line more than in English */
-    os_text(FR_X + 0, FR_Y + y + 115, OSF_MENU, OS_BLACK, more ? more : caption(cur, 1));
+    /* V200LANG: the OS has two lines to an element, in their order */
+    char const *line[2];
+    for(int i = 0; i < 2; i++) line[i] = lang_cur ? lang_after(caption(1, 0), 2 * (cur - 1) + i) : NULL;
+    if(line[0]) os_text_raw(FR_X + 0, FR_Y + y + 96, OSF_MENU, OS_BLACK, line[0]);
+    else os_text(FR_X + 0, FR_Y + y + 96, OSF_MENU, OS_BLACK, caption(cur, 0));      /* (a pixel lower: measured) */
+    if(line[1]) os_text_raw(FR_X + 0, FR_Y + y + 115, OSF_MENU, OS_BLACK, line[1]);
+    else os_text(FR_X + 0, FR_Y + y + 115, OSF_MENU, OS_BLACK, caption(cur, 1));
     /* the weight's bar */
     int by = 168;
+    char lab[24];                       /* V200LANG: the colon in its column, as in English */
+    int n = snprintf(lab, sizeof lab, "%s", lang_cur ? TR(LANG_ID(3101, "Weight")) : "Weight ");
+    if(n > 16) n = 16;
+    while(n && lab[n - 1] == ' ') n--;
+    do lab[n++] = ' '; while(n < 7);
+    lab[lang_cur && n > 7 && lab[6] != ' ' ? 7 : n] = 0;
     if(editing) {
-        os_text(FR_X + 0, FR_Y + by, OSF_MATH, OS_BLACK, "Weight :");
-        int x = FR_X + os_text_width(OSF_MATH, "Weight :");
+        snprintf(t, sizeof t, "%s:", lab);
+        os_text_raw(FR_X + 0, FR_Y + by, OSF_MATH, OS_BLACK, t);
+        int x = FR_X + os_text_raw_width(OSF_MATH, t);
         memcpy(t, editbuf, editlen);
         t[editlen] = 0;
         os_text(x, FR_Y + by, OSF_MATH, OS_BLACK, t);
@@ -509,12 +520,6 @@ static void draw_detail(void)
     drect(FR_X, FR_Y + by, FR_X + at_right(377), FR_Y + by + 23, OS_BLACK);
     char w[24];
     weight_shown(cur, w, sizeof w);
-    char lab[24];                       /* V200LANG: the colon in its column, as in English */
-    int n = snprintf(lab, sizeof lab, "%s", lang_cur ? TR(LANG_ID(3101, "Weight")) : "Weight ");
-    if(n > 16) n = 16;
-    while(n && lab[n - 1] == ' ') n--;
-    do lab[n++] = ' '; while(n < 7);
-    lab[lang_cur && n > 7 && lab[6] != ' ' ? 7 : n] = 0;
     snprintf(t, sizeof t, "%s:%s", lab, w);
     os_text_raw(FR_X + 0, FR_Y + by, OSF_MATH, OS_WHITE, t);
     db_badge_at(at_right(360), by + 3);
@@ -618,6 +623,19 @@ static bool detail_keys(void)
 
 //--- Dialogs ---------------------------------------------------------------------------------
 
+/* V200LANG: the dialogs' pictures have English words: the language's over them */
+static void dialog_words(int kind)
+{
+    static char const *const title[3] = { LANG_ID(3076, "Search"), LANG_ID(3076, "Search"), LANG_ID(3073, "Store in Spreadsheet") };
+    static char const *const row[3] = { LANG_ID(3079, "Atomic No."), LANG_ID(3080, "Weight"), LANG_ID(2396, "Spreadsheet Name") };
+    if(!lang_cur) return;
+    lang_word(FR_X + 48, FR_Y + 67, -1, OSF_MENU, title[kind], OS_WHITE, OS_BLACK);
+    char t[48];
+    snprintf(t, sizeof t, "%s:", TR(row[kind]));
+    drect(FR_X + 48, FR_Y + 115, FR_X + 215, FR_Y + 133, OS_WHITE);
+    os_text_raw(FR_X + 48, FR_Y + 115, OSF_MENU, OS_BLACK, t);
+}
+
 /* Search's Atomic No. (0) and Weight (1), Store's name (2): the OS's dialog (its
    picture), the text in the maths font with the cursor after it */
 static bool dlg_input(int kind, char *buf, int max)
@@ -633,6 +651,7 @@ static bool dlg_input(int kind, char *buf, int max)
         popup_dim();
         if(alpha) dsubimage(FR_X + 16, FR_Y, &img_mod_alock, 0, 0, 23, 23, DIMAGE_NONE);
         db_panel(img[kind], 26, 52);
+        dialog_words(kind);
         int w = os_text_width(OSF_MATH, buf);
         int x = kind == 0 ? 270 : kind == 1 ? 108 : 180;
         os_text(OS_X + x, OS_Y + 144, OSF_MATH, OS_BLACK, buf);
@@ -665,8 +684,13 @@ static void not_found(int kind)
     view();
     popup_dim();
     db_panel(kind ? DBI_DSW : DBI_DSNO, 26, 52);
+    dialog_words(kind);
     popup_dim();
     db_panel(DBI_DNF, 26, 60);
+    if(lang_cur) {
+        lang_word(FR_X + 43, FR_Y + 75, -1, OSF_MENU, LANG_ID(3081, "Not Found"), OS_WHITE, OS_BLACK);
+        lang_word(FR_X + 67, FR_Y + 137, -1, OSF_MENU, "OK", OS_BLACK, OS_WHITE);
+    }
     dupdate();
     key_wait_release();
     while(1) {
@@ -693,7 +717,7 @@ static uint16_t const badge_letter[26][LB_H] = {
     { 0x007c, 0x00fe, 0x01c6, 0x0180, 0x0180, 0x019e, 0x019e, 0x0186, 0x0186, 0x01c6, 0x00fe, 0x007c }, /* G */
     { 0x0186, 0x0186, 0x0186, 0x0186, 0x0186, 0x01fe, 0x01fe, 0x0186, 0x0186, 0x0186, 0x0186, 0x0186 }, /* H */
     { 0x00fc, 0x00fc, 0x0030, 0x0030, 0x0030, 0x0030, 0x0030, 0x0030, 0x0030, 0x0030, 0x00fc, 0x00fc }, /* I */
-    { 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 }, /* J */
+    { 0x000c, 0x000c, 0x000c, 0x000c, 0x000c, 0x000c, 0x000c, 0x000c, 0x000c, 0x019c, 0x01f8, 0x00f0 }, /* J (V200LANG: "Jodium") */
     { 0x0186, 0x018e, 0x018c, 0x019c, 0x01b8, 0x01f0, 0x01f8, 0x01dc, 0x018c, 0x018e, 0x0186, 0x0186 }, /* K */
     { 0x0180, 0x0180, 0x0180, 0x0180, 0x0180, 0x0180, 0x0180, 0x0180, 0x0180, 0x0180, 0x01fe, 0x01fe }, /* L */
     { 0x0303, 0x0303, 0x0387, 0x0387, 0x03cf, 0x03ff, 0x037b, 0x037b, 0x0333, 0x0333, 0x0333, 0x0303 }, /* M */
@@ -717,16 +741,20 @@ static uint32_t badge_row(int l, int r)
 }
 
 static uint8_t *sorted;         /* 118 elements in A-Z order of name (0) or symbol (1) */
-
-static char const *list_key(int n, int by) { return by ? sym(n) : ename(n); }
+static char (*keys)[20];        /* V200LANG: element n's name (n - 1) in the language, small letters without accents, or its symbol */
 
 static void sort_list(int by)
 {
     if(!sorted) sorted = malloc(118);
-    if(!sorted) return;
-    for(int i = 0; i < 118; i++) sorted[i] = (uint8_t)(i + 1);
+    if(!keys) keys = malloc(118 * sizeof *keys);
+    if(!sorted || !keys) return;
+    for(int i = 0; i < 118; i++) {
+        sorted[i] = (uint8_t)(i + 1);
+        lang_fold(keys[i], sizeof *keys, by ? sym(i + 1) : TR(ename(i + 1)));
+        if(by) for(int k = 0; k < 5; k++) if(k == 4 || keys[i][k] == ' ') keys[i][k] = 0;
+    }
     for(int i = 1; i < 118; i++)        /* insertion sort: 118 items */
-        for(int j = i; j > 0 && strcmp(list_key(sorted[j - 1], by), list_key(sorted[j], by)) > 0; j--) {
+        for(int j = i; j > 0 && strcmp(keys[sorted[j - 1] - 1], keys[sorted[j] - 1]) > 0; j--) {
             uint8_t t = sorted[j]; sorted[j] = sorted[j - 1]; sorted[j - 1] = t;
         }
 }
@@ -734,16 +762,18 @@ static void sort_list(int by)
 static int search_list(int by)
 {
     sort_list(by);
-    if(!sorted || !recs || !strs) return 0;
+    if(!sorted || !keys || !recs || !strs) return 0;
     /* (on the heap: the giac build's static RAM is full) */
     char (*labels)[16] = malloc(118 * sizeof *labels);
     popitem_t *it = malloc(118 * sizeof *it);
     if(!it || !labels) { free(it); free(labels); return 0; }
     for(int i = 0; i < 118; i++) {
-        char const *s = list_key(sorted[i], by);
-        int n = 0;
-        while(n < 15 && s[n] && (by == 0 || n < 4)) { labels[i][n] = s[n]; n++; }
-        labels[i][n] = 0;
+        if(by) {
+            char sy[5] = { 0 };
+            memcpy(sy, sym(sorted[i]), 4);
+            snprintf(labels[i], sizeof *labels, LANG_RAW("") "%s", sy);
+        }
+        else snprintf(labels[i], sizeof *labels, "%s", ename(sorted[i]));
         it[i] = (popitem_t){ labels[i], NULL, 0 };
     }
     char const *title = by ? "Tools > Search > Symbol" : "Tools > Search > Name";
@@ -760,8 +790,8 @@ static int search_list(int by)
             int i = top + k, y = 72 + 25 * k;
             bool lit = i == sel;
             drect(OS_X + 40, OS_Y + y - 2, OS_X + 63, OS_Y + y + 19, lit ? OS_BLACK : OS_WHITE);
-            char l = labels[i][0];
-            if(l < 'A' || l > 'Z' || (i > 0 && labels[i - 1][0] == l)) continue;
+            char l = keys[sorted[i] - 1][0] - 32;
+            if(l < 'A' || l > 'Z' || (i > 0 && keys[sorted[i - 1] - 1][0] - 32 == l)) continue;
             for(int r = 0; r < 22; r++) for(int b = 0; b < 24; b++)
                 if(badge_row(l - 'A', r) >> (23 - b) & 1)
                     gint_vram[DWIDTH * (OS_Y + y - 2 + r) + OS_X + 40 + b] = lit ? OS_WHITE : OS_BLACK;
@@ -775,7 +805,7 @@ static int search_list(int by)
         else if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS) break;
         else {
             char l = db_letter_of(k);
-            for(int i = 0; l && i < 118; i++) if(labels[i][0] == l) {
+            for(int i = 0; l && i < 118; i++) if(keys[sorted[i] - 1][0] - 32 == l) {
                 sel = i;
                 top = i > 113 ? 113 : i;
                 break;
@@ -977,6 +1007,8 @@ bool db_table_run(void)
         }
     }
     free(sorted);
+    free(keys);
     sorted = NULL;
+    keys = NULL;
     return home;
 }

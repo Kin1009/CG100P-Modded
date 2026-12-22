@@ -17,6 +17,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <gint/display.h>
+#include "osfont.h"
 
 enum { LANG_EN, LANG_FR, LANG_ES, LANG_PT, LANG_IT, LANG_NL, LANG_COUNT };      /* the OS's own numbers */
 
@@ -52,12 +53,16 @@ char const *lang_own(char const *en, int lang);
 /* A translated text of several lines: the OS's line before (-1) or after (1) en's own that English leaves empty, or NULL;
    and where a text's first line ends ('\n'), or NULL: strchr would stop inside an e acute */
 char const *lang_beside(char const *en, int step);
+char const *lang_after(char const *en, int step);      /* the text step after en's in the OS's table, in the language */
+char const *lang_english(void);                         /* the English of the text lang_after gave */
 char const *lang_break(char const *s);
 char const *lang_decimal(void);         /* "Decimal" on FORMAT's row */
 
 /* Pictures with words in them (tab bars, the status bar, buttons, HOME): the words again, in the language */
 void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int w, int h);
 void lang_button(int x, int y, int w, int h, char const *en);
+/* the word en, black on white or white on black, at (x, y) in a picture just drawn, on its left edge or centred on cx */
+void lang_word(int x, int y, int cx, osfont_t f, char const *en, uint16_t bg, uint16_t fg);
 void lang_strip(int y, bopti_image_t const *img, int top, int h);
 
 /* Letters typed without accents find words with them: s in plain small letters, into out */

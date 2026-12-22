@@ -282,6 +282,17 @@ char const *lang_beside(char const *en, int step)
     return e && !*e && t && *t ? t : NULL;
 }
 
+char const *lang_after(char const *en, int step)
+{
+    last = -1;
+    if(!lang_cur) return NULL;
+    lang_find(en);
+    int i = last + step;
+    return last < 0 || i < 1 || i >= en_pack.n ? NULL : shown(i);
+}
+
+char const *lang_english(void) { return last < 0 ? "" : text_of(&en_pack, last); }
+
 /* FORMAT's first row has its signs and its word in one text of the OS's; drawn as pictures, it needs the word */
 char const *lang_decimal(void)
 {
@@ -387,7 +398,7 @@ static char const *plain(char const *en)        /* without LANG_ID's mark */
 }
 
 /* The word en at x0 (its text line at y) in a picture just drawn: replaced, centred on cx (cx < 0: from x0 on) */
-static void word(int x0, int y, int cx, osfont_t f, char const *en, uint16_t bg, uint16_t fg)
+void lang_word(int x0, int y, int cx, osfont_t f, char const *en, uint16_t bg, uint16_t fg)
 {
     char const *t = lang_find(en), *e = plain(en);
     if(!strcmp(t, e)) return;
@@ -402,7 +413,7 @@ static void tab_word(int x, int y, char const *en)
     int x0 = x - raw_width(OSF_MENU, plain(en)) / 2;
     if(y < 0 || y + 22 > DHEIGHT) return;
     uint16_t bg = gint_vram[DWIDTH * (y + 11) + x0 - 4];
-    word(x0, y + TAB_Y, x, OSF_MENU, en, bg, bg == OS_BLACK ? OS_WHITE : OS_BLACK);
+    lang_word(x0, y + TAB_Y, x, OSF_MENU, en, bg, bg == OS_BLACK ? OS_WHITE : OS_BLACK);
 }
 
 void lang_strip(int y, bopti_image_t const *img, int top, int h)
@@ -458,7 +469,7 @@ void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int
     }
     if(img == &img_sys_lang_art) {
         int cx = x + 109;
-        word(cx - raw_width(OSF_MENU, "Hello") / 2, y + 17, cx, OSF_MENU, "Hello", gint_vram[DWIDTH * (y + 25) + cx - 30], OS_BLACK);
+        lang_word(cx - raw_width(OSF_MENU, "Hello") / 2, y + 17, cx, OSF_MENU, "Hello", gint_vram[DWIDTH * (y + 25) + cx - 30], OS_BLACK);
         return;
     }
     if(h == 64 && (img == &img_home_sel || img == &img_home_u0 || img == &img_home_u1 || img == &img_home_u2)) {
@@ -470,7 +481,7 @@ void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int
         return;
     }
     if(img == &img_statusbar_home) {        /* (Full Screen draws the title's part, 130 on, again in the middle) */
-        if(left == (os_full_screen ? 130 : 0)) word(x + 170 - left, y + BAR_Y + 3, x + 192 - left, OSF_MENU, "HOME", OS_BLACK, OS_WHITE);
+        if(left == (os_full_screen ? 130 : 0)) lang_word(x + 170 - left, y + BAR_Y + 3, x + 192 - left, OSF_MENU, "HOME", OS_BLACK, OS_WHITE);
         return;
     }
     /* what follows has its words by the left edge of the whole picture's first columns */
@@ -480,20 +491,20 @@ void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int
         uint16_t bg = img == &img_gt_header ? OS_WHITE : OS_BLACK, fg = bg ^ 0xffff;
         /* "Type", then its colon and the letter after it, as far from the word as they were */
         int we = raw_width(OSF_MENU, "Type"), less = we - raw_width(OSF_MENU, lang_find("Type"));
-        word(x + 6, y + HEAD_Y, -1, OSF_MENU, "Type", bg, fg);
+        lang_word(x + 6, y + HEAD_Y, -1, OSF_MENU, "Type", bg, fg);
         for(int j = 1; less > 0 && j < h - 1; j++) {
             uint16_t *p = gint_vram + DWIDTH * (y + j) + x + 6 + we;
             memmove(p - less, p, 60 * sizeof *p);
         }
-        word(x + 199, y + HEAD_Y, -1, OSF_MENU, "Viewing Setup", bg, fg);
+        lang_word(x + 199, y + HEAD_Y, -1, OSF_MENU, "Viewing Setup", bg, fg);
         return;
     }
     if(img == &img_dist_status_full || img == &img_dist_status_res)
-        word(x + 40, y + BAR_Y, -1, OSF_MENU, "[TOOLS][OK]: Edit/View Value", OS_BLACK, OS_WHITE);
-    else if(img == &img_gt_status_trace) word(x + 40, y + BAR_Y, -1, OSF_MENU, "[OK]: Show coordinates", OS_BLACK, OS_WHITE);
+        lang_word(x + 39, y + BAR_Y + 1, -1, OSF_MENU, "[TOOLS][OK]: Edit/View Value", OS_BLACK, OS_WHITE);
+    else if(img == &img_gt_status_trace) lang_word(x + 40, y + BAR_Y, -1, OSF_MENU, "[OK]: Show coordinates", OS_BLACK, OS_WHITE);
     else if(img == &img_gt_status_select)
-        word(x + 40, y + BAR_Y, -1, OSF_MENU, "[\xe6\x92]/[\xe6\x93]: Select graph", OS_BLACK, OS_WHITE);
-    else if(img == &img_sheet_status && top == 46) word(x + 39, y + BAR_Y + 1, -1, OSF_MENU, "[OK]: Paste", OS_BLACK, OS_WHITE);
+        lang_word(x + 40, y + BAR_Y, -1, OSF_MENU, "[\xe6\x92]/[\xe6\x93]: Select graph", OS_BLACK, OS_WHITE);
+    else if(img == &img_sheet_status && top == 46) lang_word(x + 39, y + BAR_Y + 1, -1, OSF_MENU, "[OK]: Paste", OS_BLACK, OS_WHITE);
     else if(lang_cur == LANG_FR && (img == &img_calc_status || img == &img_calc_status_deg || img == &img_calc_status_gra
             || img == &img_status_list || img == &img_stat_status || img == &img_sheet_status)) {
         /* the bar's "Real": the one mode word the OS changes, and only in French */

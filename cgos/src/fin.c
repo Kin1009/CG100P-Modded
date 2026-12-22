@@ -419,7 +419,8 @@ static void mode_to(int m) { mode = m; stop_ = 0; }
 static int pick_mode(char const *title)
 {
     popitem_t o[FM_MODES];
-    for(int i = 0; i < FM_MODES; i++) o[i] = (popitem_t){ i == 1 ? LANG_ID(2489, "Compound Interest") : modes[i].title, NULL, POP_CHECK_ANY | (i == mode ? POP_CHECK : 0) };
+    for(int i = 0; i < FM_MODES; i++) o[i] = (popitem_t){ i == 1 ? LANG_ID(2489, "Compound Interest") : i == FM_COST ? LANG_ID(2493, "Cost/Sell/Margin")
+            : i == FM_BOND ? LANG_ID(2496, "Bond Calculation") : modes[i].title, NULL, POP_CHECK_ANY | (i == mode ? POP_CHECK : 0) };
     int c = popup_list(title, o, FM_MODES, 0, draw_setup);
     if(c < 0) { go_home |= popup_exit_key == K_HOME; return -1; }
     mode_to(c);
