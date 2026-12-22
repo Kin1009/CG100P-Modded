@@ -3056,8 +3056,6 @@ static bool run_cmd(char const *cmd)
         if(h) add_row("h=", h);
         for(int i = 0; i + 1 < cas_work_n(); i++)
             if(!strncmp(cas_work_label(i), "h/2 (", 5) && !cas_work_expr(i + 1) && cas_work_label(i + 1)[0] != 'C') add_wrapped(cas_work_label(i + 1), false);
-        for(int i = 0; i < cas_work_n(); i++)       /* V110MATHS1: the same strips as rectangles */
-            if(!strncmp(cas_work_label(i), "Rectangles", 10) || !strncmp(cas_work_label(i), "More strips", 11)) add_wrapped(cas_work_label(i), false);
         break; }
     case X_VANGLE: {
         cx c = work_find("cos");

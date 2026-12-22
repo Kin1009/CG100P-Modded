@@ -1687,8 +1687,8 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "limit sequence", "", 0, XS_SEQ },
     { "limiting value", "", 0, XS_SEQ },
     { "rectangles", "", "Trapezium Rule", 0 },
-    { "r sin", "", 0, XS_RFORM },
-    { "r cos", "", 0, XS_RFORM },
+    { "r sin", "sine rule", 0, XS_RFORM },            /* (not "sine rule") */
+    { "r cos", "cosine rule", 0, XS_RFORM },
     { "area normal axes", "", 0, XS_TANGENT },
     { "area tangent axes", "", 0, XS_TANGENT },
     { "enclosed normal", "", 0, XS_TANGENT },
@@ -1907,7 +1907,7 @@ static void home_label(int item, char *t, int size, int room)
 }
 static int home_mod;                        /* V110SEARCH: the indicator in HOME's status bar: 0 none, 1 SHIFT, 2 ALPHA */
 static bool draw_home;                      /* V110SEARCH: the list drawn is HOME's */
-static bool symbol_list;
+static int symbol_list;
 static char const *symbol_text[];
 static void draw_search(char const *q, uint16_t const *found, int n, int sel, int top)
 {
@@ -1940,7 +1940,7 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
         if(lit) popup_row(y, true, false, false);
         else if(i + 1 != sel && k < POP_ROWS - 1) popup_row(y, false, true, false);
         if(k == 0 && !lit) popup_row(y - PITCH, false, true, false);
-        if(symbol_list && !solve_pick) snprintf(t, sizeof t, "%s", symbol_text[i]);
+        if(i < symbol_list && !solve_pick) snprintf(t, sizeof t, "%s", symbol_text[i]);
         else if(item >= SCREEN0) snprintf(t, sizeof t, "%s", screens[item - SCREEN0].label);     /* PFIX4 */
         else if(solve_pick && item >= SOLVE0 && item < SOLVE0 + XS_N) snprintf(t, sizeof t, "%s", xq_solve_name(item - SOLVE0));    /* V1SOLVE */
         else if(item >= SOLVE0 && item < SOLVE0 + XS_N) {
@@ -2063,11 +2063,13 @@ static struct { char const *item, *text; } const symbols[] = {
     { "\x12", "\x12  greater than or equal" }, { "\x10", "\x10  less than or equal" },
     { "inverse(", "f\xe5\xca(\x90)  inverse function" }, { "\xe6\xbb(", "\xe6\xbb  integral" }, { "diff(", "dy/dx  derivative" },
 };
-static bool symbol_list;                    /* the list drawn is symbols[] (found[] in its order) */
+static int symbol_list;                     /* how many of them lead the list drawn (found[] in their order) */
 static char const *symbol_text[sizeof symbols / sizeof *symbols];
-static int symbols_fill(void)
+static int symbols_fill(int all)              /* before the all rows that were there: every command, to look through */
 {
     int n = 0;
+    int const max = sizeof symbols / sizeof *symbols;
+    memmove(found + max, found, (size_t)all * sizeof *found);
     for(unsigned s = 0; s < sizeof symbols / sizeof *symbols; s++) {
         size_t k = strlen(symbols[s].item);
         for(int i = 0; i < CAT_ITEMS; i++) {
@@ -2078,7 +2080,9 @@ static int symbols_fill(void)
             break;
         }
     }
-    return n;
+    memmove(found + n, found + max, (size_t)all * sizeof *found);
+    symbol_list = n;
+    return n + all;
 }
 bool catalog_solve_home;                    /* V110MATHS1: Solve a Question is open over HOME: its search lists HOME's rows too */
 static char pre_q[72];                      /* one of them picked there: HOME's search opens it, its words typed */
@@ -2112,8 +2116,9 @@ again:
             if(capped && strchr(qs, ' ')) *strrchr(qs, ' ') = 0;
             if(home && *qs) { char raw[72]; snprintf(raw, sizeof raw, "%s", qs); home_query(raw, qs, sizeof qs); }   /* V110SEARCH */
             catalog_home = home;
-            symbol_list = os_extras && !*qs;
-            n = symbol_list ? symbols_fill() : search_fill(qs, found);
+            symbol_list = 0;
+            n = search_fill(qs, found);
+            if(os_extras && !*qs) n = symbols_fill(n);
             sel = top = 0; fresh = false;
             catalog_home = false;
 #ifdef M2_HOST

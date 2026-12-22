@@ -516,6 +516,14 @@ static void work_values(char const *label, cx lhs, cx const *v, int n)
     }
     cas_work_text(label, t, ref, nr);
 }
+/* a sin, cos or tan of something else than x alone (sin 2x) in e: a question about its roots, not its ratios */
+static bool other_angle(cx e, int s)
+{
+    if(c_type(e) == C_FN && c_kind(e) <= F_TAN && c_type(c_arg(e, 0)) != C_SYM && !c_free_of(e, s)) return true;
+    if(c_type(e) == C_NUM || c_type(e) == C_FLT || c_type(e) == C_SYM) return false;
+    for(int i = 0; i < c_n(e); i++) if(other_angle(c_arg(e, i), s)) return true;
+    return false;
+}
 /* V110MATHS1: "given that x is obtuse, find the exact value of tan x" (AQA 7357/1 Jun19 Q12b): each root of
    sin, cos or tan A = v (v exact, the angle not a special one): acute, obtuse or reflex, and its other two
    ratios, exact, their signs the quadrant's. H: half a turn */
@@ -793,7 +801,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
             for(int p = 1; p < ni; p++) for(int j = p; j > 0 && cas_eval(inr[j - 1], NULL) > cas_eval(inr[j], NULL); j--) { cx t = inr[j]; inr[j] = inr[j - 1]; inr[j - 1] = t; }
             for(int p = 1; p < nj; p++) for(int j = p; j > 0 && cas_eval(rj[j - 1], NULL) > cas_eval(rj[j], NULL); j--) { cx t = rj[j]; rj[j] = rj[j - 1]; rj[j - 1] = t; }
             if(ni) work_values("In the range:", c_sym(s), inr, ni);
-            if(c_type(A) == C_SYM && c_type(bu) != C_NUM && !(radians && !c_has_float(bu) && c_free_of(bu, S_PI) == false)) other_ratios(fk, A, pval[i], inr, ni, H);
+            if(c_type(A) == C_SYM && c_type(bu) != C_NUM && !other_angle(eq, s) && !(radians && !c_has_float(bu) && c_free_of(bu, S_PI) == false)) other_ratios(fk, A, pval[i], inr, ni, H);
             if(!ni && !nj) cas_work("None in the range", 0);
             if(nj) {
                 work_values("Rejected:", c_sym(s), rj, nj);

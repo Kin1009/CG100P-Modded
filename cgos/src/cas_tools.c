@@ -3,7 +3,6 @@
    trap (NUM01), implicit and parametric dy/dx (CLC03, CLC04), verify (ALG10).
    Each logs its Working lines. */
 #include "cas.h"
-#include "eval.h"
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
@@ -248,10 +247,10 @@ static void trap_line(double h, double const *y, int n, bool dec4)
    on each strip's left height, and on its right */
 static void trap_rects(double h, double sum, double y0, double yn)
 {
-    char t[72], v[24];
+    char t[72];
     for(int i = 0; i < 2; i++) {
-        ev_num_text(h * ((sum + (i ? yn - y0 : y0 - yn)) / 2), 6, '-', v, sizeof v);
-        snprintf(t, sizeof t, "Rectangles, %s heights: %s", i ? "right" : "left", v);
+        snprintf(t, sizeof t, "Rectangles, %s heights: %.6g", i ? "right" : "left", h * ((sum + (i ? yn - y0 : y0 - yn)) / 2));
+        for(char *p = t + 12; *p; p++) if(*p == '-') *p = '\x87';       /* the calculator's minus */
         cas_work(t, 0);
     }
     cas_work("More strips: smaller gaps, a closer area", 0);
