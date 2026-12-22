@@ -277,7 +277,7 @@ static void exact_root(void)
 #include "working.h"
 extern char working_title[48];
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
-#define SV_WMAX 6
+#define SV_WMAX 12
 static expr_t *sv_work[SV_WMAX], *sv_other;
 static int sv_nwork;
 static expr_t *row_text(char const *s)
@@ -340,6 +340,26 @@ static void work_extras(void)
     number_text(res_rgt, r, sizeof r);
     snprintf(t, sizeof t, "Check: Lft=%s, Rgt=%s%s", l, r, !strcmp(l, r) ? ", so Lft=Rgt" : "");
     if((sv_work[sv_nwork] = row_text(t))) sv_nwork++;
+    /* V110MATHS1: the whole numbers either side, for "during which year", "show that it lies between" (AQA 7357/1 Jun18
+       Q11b: t=49 and t=50, the two models the other way round) */
+    if(a && fabs(res_x - round(res_x)) > 1e-6 && fabs(res_x) < 1e6 && (ev_angle == ANGLE_RAD || !cas_has_trig(a, v))) {
+        double sv[S_COUNT], x0 = floor(res_x), L[2], R[2];
+        for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+        for(int j = 0; j < 2; j++) { sv[v] = x0 + j; L[j] = cas_eval(c_arg(a, 0), sv); R[j] = cas_eval(c_arg(a, 1), sv); }
+        if(isfinite(L[0]) && isfinite(L[1]) && isfinite(R[0]) && isfinite(R[1]) && (L[0] - R[0]) * (L[1] - R[1]) < 0) {
+            for(int j = 0; j < 2; j++) {
+                char ls[32], rs[32], xs[32];
+                ev_num_text(L[j], 4, '\x87', ls, sizeof ls);
+                ev_num_text(R[j], 4, '\x87', rs, sizeof rs);
+                ev_num_text(x0 + j, 8, '\x87', xs, sizeof xs);
+                snprintf(t, sizeof t, "%s=%s: Lft=%s, Rgt=%s, Lft%sRgt", name, xs, ls, rs, L[j] > R[j] ? ">" : "<");
+                if((sv_work[sv_nwork] = row_text(t))) sv_nwork++;
+            }
+            snprintf(t, sizeof t, "So Lft=Rgt between %s=%g and %s=%g", name, x0, name, x0 + 1);
+            for(char *c = t; *c; c++) if(*c == '-') *c = '\x87';
+            if((sv_work[sv_nwork] = row_text(t))) sv_nwork++;
+        }
+    }
     /* every other real root, exact */
     if(a && (ev_angle == ANGLE_RAD || !cas_has_trig(a, v))) {
         cx sol = cas_solve(a, v);

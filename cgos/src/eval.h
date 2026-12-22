@@ -58,6 +58,7 @@ enum { EV_BOX_OK = 1, EV_BOX_PART = 2, EV_BOX_JUMP = 4 };
 int ev_box(char const *ascii, double x0, double x1, double y0, double y1, double *lo, double *hi);
 extern int ev_value_err;     /* V1GRAPH: why the last ev_value was false (EV_SYNTAX: it can't be read, as Graph's Syntax ERROR) */
 /* v as text with sig significant digits (hand-made: no float printf here) */
+bool fn_pi_trig(char const *s);         /* fn_solve.c: \xe6\x4f inside a sin, cos or tan of s */
 void ev_num_text(double v, int sig, char neg, char *out, int size);
 /* Write v as Calculate shows it: mode 0 as after EXE, 1 the standard
    (exact) form, 2 the decimal (the FORMAT key toggles 1 and 2), 3 a mixed

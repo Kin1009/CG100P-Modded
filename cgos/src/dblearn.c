@@ -52,20 +52,20 @@ static char const *sheet_get(int n)
 static void sheet_free(void) { free(text_all); text_all = NULL; }
 
 /* what a row opens: 1 Solve a Question's type, 2 a Formula Solver form, 3 Equation's numerical form, 4 Lines */
-#define SQT(t) (0x20 | (t))
-#define FSF(n) (0x40 | (n))
-static uint8_t const to[] = {
-    SQT(XS_BINOM), FSF(XF_PURE), FSF(XF_PURE + 1), 0, SQT(XS_PARTS), 0x60 | 1, 0x60 | 3, SQT(XS_SUVAT),     /* a-h */
-    SQT(XS_COND), SQT(XS_BDIST), SQT(XS_NTEST), 0x80, SQT(XS_TRIANGLE), FSF(XF_PURE + 3), SQT(XS_AREA),      /* i-o */
+#define SQT(t) (0x100 | (t))        /* (a byte for the number: there are more than 32 types) */
+#define FSF(n) (0x200 | (n))
+static uint16_t const to[] = {
+    SQT(XS_BINOM), FSF(XF_PURE), FSF(XF_PURE + 1), 0, SQT(XS_PARTS), 0x300 | 1, 0x300 | 3, SQT(XS_SUVAT),     /* a-h */
+    SQT(XS_COND), SQT(XS_BDIST), SQT(XS_NTEST), 0x400, SQT(XS_TRIANGLE), FSF(XF_PURE + 3), SQT(XS_AREA),      /* i-o */
     SQT(XS_VECT), SQT(XS_SLOPE), SQT(XS_FMA), SQT(XS_VARACC), SQT(XS_NORMAL), SQT(XS_TRIG),                  /* p-u */
-    0xa0, 0xa1, 0xa2, 0xa3,                                                                                   /* v-y: Edexcel's tables */
+    0x500, 0x501, 0x502, 0x503,                                                                               /* v-y: Edexcel's tables */
 };
 
 static bool stat_open(int t);
 static bool go(int t)
 {
-    int i = t & 31;
-    switch(t >> 5) {
+    int i = t & 255;
+    switch(t >> 8) {
     case 1: return xq_solve_only(i);
     case 2: return x_formula_form(i);
     case 3: return xq_num_form(i);
