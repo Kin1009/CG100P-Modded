@@ -345,7 +345,9 @@ static double value(int n)
     }
 }
 /* the figures a sum keeps: -641-150-736-1450-242+728 is -2491 though every value has 3; a product keeps the least */
-typedef struct { bool ex, sum; int sf, e; } fig_t;       /* ex: exact; sum: only added (or times a count); sf 0: not known; e: the
+typedef struct { bool ex, sum; int sf, e;
+    bool mr;                                /* exact, but a constant (a whole Mr), not a count */
+} fig_t;       /* ex: exact; sum: only added (or times a count); sf 0: not known; e: the
                                                            last figure's place (1450 g: units, though it may have 3 figures) */
 static fig_t fig[SCI_NF];
 static uint8_t fsf[SCI_NF];             /* a typed value's figures in the equations' unit */
@@ -370,10 +372,12 @@ static fig_t figures(int n)
     if(p->op == '*' || p->op == '/') {
         bool ca = a.ex, cb = b.ex;
         double c = a.ex ? value(p->a) : b.ex ? value(p->b) : 0;
-        if(a.ex) a = b;
-        if(c != floor(c) || c > 99 || (p->op == '/' && !b.ex)) a.sum = false;           /* a constant, not a count */
+        fig_t k = ca ? a : b;
+        if(ca) a = b;
+        if(c != floor(c) || c > 99 || (p->op == '/' && !cb) || ((ca || cb) && k.mr)) a.sum = false;       /* a constant, not a count */
         if(!ca && !cb) a = (fig_t){ .sf = !a.sf || !b.sf ? 0 : a.sf < b.sf ? a.sf : b.sf };
-        if(a.sum) { int f = lead(value(n)) - a.e; a.sf = f < 1 ? 1 : f; }
+        if(a.sum && p->op == '/') a.e = lead(value(n)) - a.sf;           /* halved, it keeps its figures: 0.012/2 = 0.0060 */
+        else if(a.sum) { int f = lead(value(n)) - a.e; a.sf = f < 1 ? 1 : f; }
         return a;
     }
     return (fig_t){ 0 };
@@ -506,6 +510,12 @@ static void load(void)
         if(isnan(val[i])) continue;
         if(f->units) val[i] = val[i] * f->units[S->unit[i]].k + f->units[S->unit[i]].a;
         if(!(f->flags & SF_EXACT)) { real |= 1u << i; gdep[i] = 1u << i; }
+        if((f->flags & SF_MR) && val[i] == floor(val[i]) && !strchr(S->txt[i], '.')) {       /* Mr 28 is 28.0 */
+            if(!S->sf[i]) { fig[i].mr = true; continue; }
+            fsf[i] = S->sf[i] < 3 ? 3 : S->sf[i];
+            fig[i] = (fig_t){ .sf = fsf[i] };
+            continue;
+        }
         if(!(f->flags & SF_EXACT) && S->sf[i]) {
             if(f->units && f->units[S->unit[i]].a) {        /* 25 C is 298 K: as many decimals, not figures */
                 int e = lead(S->v[i]) - S->sf[i];
@@ -1502,12 +1512,15 @@ static void next_cell(void)
     line++;
 }
 
+static int left_line, left_col;            /* where HOME left a form, and that it showed its result (database.h, db_resume) */
+static bool left_result, back_in;
 static bool run_form(sci_form_t const *f)
 {
     static state_t *kept[256];
     int id = -1;
     for(int i = 0, n = sci_count(); i < n && i < 256; i++) if(sci_form(i, NULL) == f) id = i;
     F = f;
+    if(f->page) back_in = false;
     if(f->page) return read_page(f->name, f->page, NULL);
     if(id < 0) return false;
     if(!kept[id]) {
@@ -1520,6 +1533,13 @@ static bool run_form(sci_form_t const *f)
     line = off = 0;
     col = F->grid ? first_col() : 0;
     bool result = false, home = false;
+    if(back_in) {
+        items();
+        line = left_line < nit ? left_line : 0;
+        col = left_col;
+        result = left_result && execute();
+    }
+    back_in = false;
     key_wait_release();
     while(1) {
         if(result) draw_result(); else draw_form();
@@ -1593,6 +1613,7 @@ static bool run_form(sci_form_t const *f)
     rows_free();
     out_clear();
     key_wait_release();
+    left_line = line; left_col = col; left_result = result;
     return home;
 }
 
@@ -1618,8 +1639,9 @@ sci_form_t const *sci_form(int k, sci_subject_t const **s)
 }
 
 /* rows of 24 px with chevrons, as Physical Constants' lists; the row picked, -1 BACK, -2 HOME */
-static int list(char const *title, char const *(*name)(int), int n, int at, int *top)
+static int list(char const *title, char const *(*name)(int), int n, int *lit_at, int *top)      /* the row, lit_at too; -1 BACK, -2 HOME */
 {
+    int at = *lit_at;
     int vis = (FR_H - VALUE_Y) / 24;
     osfont_t f = OSF_MATH;
     for(int i = 0; i < n; i++) if(18 + os_text_width(OSF_MATH, name(i)) > at_right(360)) f = OSF_MENU;
@@ -1644,12 +1666,13 @@ static int list(char const *title, char const *(*name)(int), int n, int at, int 
         }
         dupdate();
         int k = key_wait();
+        *lit_at = at;
         if(k == K_HOME) return -2;
         if(k == K_BACK) return -1;
         if(k == K_UP) at = (at + n - 1) % n;
         if(k == K_DOWN) at = (at + 1) % n;
         at = list_page(k, at, *top, vis, n);
-        if(k == K_OK || k == K_RIGHT || k == K_EXE) return at;
+        if(k == K_OK || k == K_RIGHT || k == K_EXE) return *lit_at = at;
     }
 }
 static sci_subject_t const *ls;
@@ -1683,21 +1706,35 @@ bool sci_run(int i)
 #ifdef M2_HOST
     if(getenv("SIM_SCIDUMP")) dump();
 #endif
-    int g = 0, gt = 0;
+    static int g, gt, at, top, deep;       /* HOME left it: 0 in the topics, 1 in a topic's forms, 2 in a form */
+    static int was_i = -1;
+    int in = db_resume && was_i == i ? deep : 0;
+    if(!db_resume || was_i != i) g = gt = at = top = 0;
+    db_resume = false;
+    was_i = i;
     while(1) {
         ls = sci_subject(i);
         if(!ls) return false;
-        g = list(ls->name, group_name, ls->ngroups, g, &gt);
-        if(g < 0) return g == -2;
-        int at = 0, top = 0, was = g;
+        if(!in) {
+            int p = list(ls->name, group_name, ls->ngroups, &g, &gt);
+            deep = 0;
+            if(p < 0) return p == -2;
+            at = top = 0;
+        }
         while(1) {
             lg = &sci_subject(i)->groups[g];
-            at = list(lg->name, form_name, lg->n, at, &top);
-            if(at == -2) return true;
-            if(at < 0) break;
+            if(in < 2) {
+                int p = list(lg->name, form_name, lg->n, &at, &top);
+                deep = 1;
+                if(p == -2) return true;
+                if(p < 0) break;
+            }
+            back_in = in == 2;
+            in = 0;
+            deep = 2;
             if(run_form(&lg->forms[at])) return true;
         }
-        g = was;
+        in = 0;
     }
 }
 bool sci_open(int i)

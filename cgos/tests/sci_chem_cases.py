@@ -105,6 +105,11 @@ CASES = [
  # --- Analysis
  ('Colour: DE=hf', 'Wavelength=500', {'Energy change DE': '3.98x10-19 J', 'Frequency': '6.00x1014 s-1'}, dict(unit='Wavelength=5.00e-7 m', zero='Wavelength', miss='')),
  ('Rf Value', 'Distance of the spot=3.2; Distance of solvent=8.0', {'Rf': '0.40'}, dict(unit='Distance of the spot=32 mm; Distance of solvent=8.0', zero='Distance of solvent', miss='Distance of the spot=3.2', bad='Distance of the spot=9.0; Distance of solvent=8.0')),
+ # --- a whole Mr is 28.0, not a count or two figures; halving keeps the figures
+ ('Moles', 'Mass=5.3; Mr=CO', {'Moles': '0.19 mol'}, dict(unit='Mass=5.3; Mr=28')),               # 0.18929
+ ('Moles', 'Mass=5.30; Mr=CO', {'Moles': '0.189 mol'}, dict(unit='Mass=5.30; Mr=28')),
+ ('Moles', 'Mass=2.60; Mr=N2', {'Moles': '0.0929 mol'}, {}),                                        # 0.092857
+ ('Titration', 'Conc. in burette=0.10; Titre=12.0; Burette in equation=2; Volume of sample=25.0', {'Conc. of sample': '0.024 mol dm-3'}, dict(work=['6x10-4 mol'])),
  # --- what the forms must not answer: values half given, water's own ions, states the rules don't fix
  ('Titration', 'Conc. in burette=0.100; Titre=20.0; Volume of sample=25.0; Made up to=250; Volume diluted=10.0', {'Conc. before dilution': '2.00 mol dm-3'}, dict(miss='Conc. in burette=0.100; Titre=20.0; Volume of sample=25.0; Volume diluted=10.0')),
  ('Buffer', 'Ka=1.74e-5; Moles of weak acid=0.100; Mass of salt=8.20; Mr of salt=82.0', {'pH': '4.76'}, dict(miss='Ka=1.74e-5; Moles of weak acid=0.100; Mass of salt=8.20', bad='Ka=1.74e-5; Moles of weak acid=0.100; Conc. of alkali=0.1')),

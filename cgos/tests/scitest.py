@@ -9,7 +9,7 @@ import glob, importlib, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sciplay
-from sciplay import play, plain, sim, LET
+from sciplay import path, play, plain, sim, LET
 VERB = '-v' in sys.argv
 only = [a for a in sys.argv[1:] if a != '-v']
 passed = total = 0
@@ -81,6 +81,9 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             at = [i for i, r in enumerate(rows) if r in tail or any(q.split('  ')[0] == r for q in tail)]
             check('search %r: the sciences last' % w, at == list(range(len(rows) - len(at), len(rows))), '-> %s' % rows)
         a, b = (sim(['SQRT'] + ['DOWN'] * n, SIM_VANILLA='1')[0].stdout for n in (0, 2))
+        f = forms[('Chemistry', 'Kc')]
+        for k in (path(f)[:5], path(f)[:-1], path(f), path(f) + ['DOWN', '2', 'EXE']):
+            check('HOME and Database again: where it was (%d keys)' % len(k), sim(k)[0].stdout == sim(k + ['HOME', 'SQRT'])[0].stdout)
         check('+ off: Database has its two rows only', a == b and len(a) > 1000)
         # the tables, and every form's picture in Light and OLED has nothing past the screen's edge (sim's own clip test is v103themetest's)
         for (s, n), f in forms.items():
