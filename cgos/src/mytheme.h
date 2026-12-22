@@ -7,6 +7,7 @@ void mytheme_note(void (*behind)(void));
 /* theme from edited (copy: a new one that starts as it). The theme saved, or -1; *home: left with HOME.
    The theme in use is the edited one after it: the caller sets the one wanted */
 int mytheme_edit(int from, bool copy, bool *home, void (*behind)(void));
+void mytheme_files(void);       /* the page that says what the file is */
 bool mytheme_delete(int t, void (*behind)(void));
 /* real screens for its Preview (home.c, sysapp.c) */
 void home_preview(void);

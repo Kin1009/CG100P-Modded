@@ -18,6 +18,7 @@ r"""V110POLISH (REPORT-v110polish.md): what CG100+ added looks as if Casio drew 
  7. art      the added pictures use Casio's blues; the panels have no holes; generated files are up to date.
  8. photos   a picture in My files keeps its own colours in every theme; an element's photo too, dimmed behind a popup.
  9. frames   the new screens, Light and themed (tests/v110polish_ref/; --update).
+POLISH_THM=<a CG100P.THM> (V110MYTHEME, from v110mythemetest.py): 1 to 6 on that file's own themes instead of the built-in ones.
 Prints 'passed N of M'."""
 import colorsys, glob, io, os, re, subprocess, sys, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -46,9 +47,18 @@ def env_for(extra):
     return e
 
 
+THM = os.environ.get('POLISH_THM')
+
+
 def run(keys, **extra):
     k = keys.split() if isinstance(keys, str) else keys
+    if THM:
+        own = 'SIM_STORE' not in extra
+        extra = dict(extra, SIM_STORE=extra.get('SIM_STORE') or tempfile.mkdtemp())
+        shutil.copy(THM, extra['SIM_STORE'] + '/CG100P.THM')
     p = subprocess.run([SIM] + (k or ['wait=1']), capture_output=True, timeout=300, env=env_for(extra))
+    if THM and own:
+        shutil.rmtree(extra['SIM_STORE'], True)
     try:
         return np.asarray(Image.open(io.BytesIO(p.stdout)).convert('RGB'), dtype=np.int32)
     except Exception:
@@ -75,11 +85,19 @@ def contrast(a, b):
 
 
 PAL = {}
-for l in subprocess.run([SIM, '--palettes'], capture_output=True, text=True, env=env_for({})).stdout.splitlines():
+with tempfile.TemporaryDirectory() as _d:
+    if THM:
+        shutil.copy(THM, _d + '/CG100P.THM')
+    _out = subprocess.run([SIM, '--palettes'], capture_output=True, text=True, env=env_for({'SIM_STORE': _d} if THM else {})).stdout
+for l in _out.splitlines():
     if l.startswith('PAL '):
         n, name, rest = l[4:].split('|')
         PAL[name] = {k: int(v, 16) for k, v in (x.split('=') for x in rest.split())}
 THEMES = [t for t in PAL if t != 'Light']
+if THM:
+    OWN = [l[5:].strip() for l in open(THM) if l.startswith('name=')]
+    check('own themes: the file\'s are there', all(t in PAL for t in OWN), [t for t in OWN if t not in PAL])
+    THEMES = [t for t in OWN if t in PAL]
 PLAIN = {'SIM_FBPLAIN': '1'}                    # (without Femboy's hearts: they are drawn over the page on purpose)
 
 
@@ -385,6 +403,11 @@ for t, n, P in par(lambda j: j + (run(ICONS[j[1]][0], SIM_THEME=j[0], **hq(j[1])
         if l and c[2] > 200 and c[0] < 40:
             need = 1.7                          # (the strong blue inside a light blue outline)
         dull = (v.max() - v.min()) < 28 and strong
+        if THM:
+            # (any five colours: on a strong mid-bright page no shade of an icon's own colour can stand off both the page
+            # and its fill: its outline is then the theme's text)
+            need = min(need, 2.2)
+            dull = dull and not (k >= 3 and np.abs(v - rgb(p['ink'])).max() <= 40)
         w = worst.setdefault((t, l), [])
         if k < need or dull:
             w.append((round(k, 2), n, c.tolist(), v.astype(int).tolist()))
@@ -438,6 +461,10 @@ for (t, full), im in zip([(t, f) for t in THEMES + ['Light'] for f in (0, 1)],
           between(a, bar, ink, 40 if 'Femboy' in t else 12).mean() > .995 and 25 < n < 420 and edge <= 60, (n, edge))
 src = open(os.path.join(HERE, '..', 'src', 'dyna.c')).read() + open(os.path.join(HERE, '..', 'src', 'probsim.c')).read() + open(os.path.join(HERE, '..', 'src', 'cudb.c')).read()
 check('busy: one drawing of it (busy.c) for every app', 'psa_busy' not in src and src.count('busy_draw(') >= 3)
+
+if THM:
+    print('v110polishtest: passed %d of %d' % (passed, total))
+    sys.exit(0 if passed == total else 1)
 
 # --- 7. the pictures and the generated files -----------------------------------------------------------------------
 ROOT = os.path.join(HERE, '..')

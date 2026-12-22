@@ -7,6 +7,7 @@
 #include "math2d.h"
 #include "osfont.h"
 #include "settings.h"
+#include "menuanim.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -595,6 +596,21 @@ void theme_derive(int t)
     p->extras = 0;
 }
 
+/* an icon's outline: its fill's colour toward the theme's text, else toward black or white: the first step that stands
+   off the page and the fill and is still a colour */
+static uint16_t icon_line(uint16_t fill, palette_t const *p)
+{
+    uint16_t const to[3] = { p->ink, 0x0000, 0xffff };
+    for(int d = 0; d < 3; d++)
+        for(int k = 6; k > 1; k--) {
+            uint16_t c = mix(fill, to[d], k);
+            int v[3], h, s, x;
+            rgb8(c, v);
+            to_hsv(v, &h, &s, &x);
+            if(s * x >= 40 * 255 && FITS(c, p->bg, 28) && FITS(c, fill, 14)) return c;
+        }
+    return p->ink;
+}
 /* ... its icon colours: fill, line, on the lit row (icon_cols.h's order) */
 static void icons_of(int k)
 {
@@ -602,8 +618,7 @@ static void icons_of(int k)
     uint16_t const ic[3] = { p->ic1, p->ic2, p->ic3 };
     for(int i = 0; i < 3; i++) {
         cu->ic[0][i] = fit(ic[i], p->bg, 33);
-        uint16_t line = mix(cu->ic[0][i], p->ink, 4);
-        cu->ic[1][i] = FITS(line, cu->ic[0][i], 14) ? line : p->ink;
+        cu->ic[1][i] = icon_line(cu->ic[0][i], p);
         cu->ic[2][i] = fit(ic[i], p->sel, 32);
     }
 }
@@ -687,8 +702,8 @@ void theme_set(int t)
         /* V110MYTHEME: any bar may be close to the page: the rule tells them apart; the active tab is the page's or
            the lit row's colour, whichever stands off the tab bar more */
         bar2 = cu->bar2[own]; bar2_ink = cu->bar2_ink[own];
-        bar_rule = theme_contrast(p->bar, p->bg) < 13 ? mix(p->bar_ink, p->bar, 3) : 0;
-        bar2_rule = theme_contrast(bar2, p->bg) < 13 ? mix(bar2_ink, bar2, 3) : 0;
+        bar_rule = theme_contrast(p->bar, p->bg) < 13 ? mix(mix(p->bar_ink, p->bar, 3), p->bar, 4) : 0;
+        bar2_rule = theme_contrast(bar2, p->bg) < 13 ? mix(mix(bar2_ink, bar2, 3), bar2, 4) : 0;
         bool lit = theme_contrast(p->sel, bar2) > theme_contrast(p->bg, bar2);
         tab_bg = lit ? p->sel : p->bg;
         tab_ink = lit ? p->sel_ink : p->ink;
@@ -820,6 +835,7 @@ void theme_raw_rect(int x0, int y0, int x1, int y1)
 
 void theme_popup_rect(int x0, int y0, int x1, int y1)
 {
+    anim_panel(x0, y0, x1, y1);         /* V110MYTHEME */
     if(!theme_cur) return;
     if(x0 < 0) x0 = 0;
     if(y0 < 0) y0 = 0;
@@ -1757,9 +1773,8 @@ static uint32_t sum_row(uint16_t const *row)
    from the cache first (ocbi), so the read is always the memory's */
 /* (on the calculator: a VRAM row read through the cache, P1, each line dropped
    from it first, so the read is the memory's; VRAM is drawn through P2) */
-static uint16_t const *row_p1(int y)
+static uint16_t const *ptr_p1(uint16_t const *row)
 {
-    uint16_t const *row = gint_vram + DWIDTH * y;
 #ifndef M2_HOST
     uint32_t ad = (uint32_t)row;
     if((ad >> 29) == 5) {
@@ -1771,6 +1786,8 @@ static uint16_t const *row_p1(int y)
 #endif
     return row;
 }
+
+static uint16_t const *row_p1(int y) { return ptr_p1(gint_vram + DWIDTH * y); }
 
 __attribute__((optimize("O2")))
 int theme_present(uint16_t *fb)
@@ -1900,13 +1917,31 @@ static bool get_fbuf(void)
     return true;
 }
 
+/* V110MYTHEME: menuanim.c: a box of the frame f to the panel, by the CPU, moved by dx, dy (rows read through the
+   cache, as theme_present's) */
+__attribute__((optimize("O2")))
+void anim_send(uint16_t const *f, int x0, int y0, int x1, int y1, int dx, int dy)
+{
+    if(x1 < x0 || y1 < y0) return;
+    dma_transfer_wait(0);
+    (void)*(uint16_t volatile *)f;
+    r61524_start_frame(x0, x1, y0, y1);
+    volatile uint16_t *lcd = (void *)0xb4000000;
+    for(int y = y0; y <= y1; y++) {
+        uint16_t const *s = ptr_p1(f + DWIDTH * (y - dy)) + x0 - dx, *e = s + x1 - x0;
+        while(s <= e) *lcd = *s++;
+    }
+}
+void anim_step(int dx, int dy) { (void)dx; (void)dy; }
+
 __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
     batt_frame();               /* BAT2: the battery icon of the level last read */
-    if(!theme_cur) { __real_dupdate(); return; }
+    if(!theme_cur) { anim_frame(gint_vram); __real_dupdate(); return; }     /* V110MYTHEME: menuanim.c */
     if(get_fbuf()) {
         theme_present(fbuf);
+        anim_frame(fbuf);
         r61524_display(fbuf, 0, DHEIGHT, R61524_DMA_WAIT);
         return;
     }

@@ -285,8 +285,8 @@ static void sample(int x, int y)
 /* what a line under the colours says: a warning first (the colour is kept; what is shown is moved: theme_derive) */
 static char const *foot(int i)
 {
-    if(theme_contrast(c565(E->c[TC_TEXT]), c565(E->c[TC_BG])) < 45) return "Text is hard to read on Background: shown clearer";
-    if(i == TC_ACCENT && theme_contrast(c565(E->c[TC_ACCENT]), c565(E->c[TC_BG])) < 14) return "Accent is like Background: shown clearer";
+    if(theme_contrast(c565(E->c[TC_TEXT]), c565(E->c[TC_BG])) < 45) return "Hard to read on this Background: adjusted";
+    if(i == TC_ACCENT && theme_contrast(c565(E->c[TC_ACCENT]), c565(E->c[TC_BG])) < 14) return "Too close to Background: adjusted";
     return roles[i];
 }
 
@@ -295,6 +295,24 @@ static void page(char const *title)
     os_clear();
     os_status(&img_sys_status);
     txt(0, 24, OSF_MATH, 0x001f, title);
+}
+
+void mytheme_files(void)
+{
+    static char const *const l[9] = {
+        "Your themes are text in CG100P.THM",
+        "To share one, copy its lines. A theme:",
+        "name=Ocean", "background=#081828", "text=#e0f0ff", "primary=#103050", "secondary=#0a2038", "accent=64,192,240",
+        "Colours: #rrggbb or r,g,b. 6 at most",
+    };
+    page("Theme Files");
+    for(int i = 0; i < 9; i++) {
+        bool in = i > 1 && i < 8;
+        txt(in ? 24 : 8, 48 + 18 * i, OSF_MENU, in ? 0x001f : OS_BLACK, l[i]);
+    }
+    dupdate();
+    key_wait_release();
+    key_wait();
 }
 
 static void draw_edit(void)
@@ -330,11 +348,23 @@ static void draw_edit(void)
 static uint16_t *wheel;                 /* its pixels at full brightness; 1: outside it */
 static struct { int i, x, y, v, n; char hex[7]; } P;
 
+static int root(int n)
+{
+    int r = 0;
+    for(int b = 1 << 14; b; b >>= 1) if((r + b) * (r + b) <= n) r += b;
+    return r;
+}
 static uint32_t at_wheel(int x, int y, int v)
 {
-    int r = (int)(sqrtf((float)(x * x + y * y)) * 255 / WR + .5f);
-    int h = (int)(atan2f((float)-y, (float)x) * 57.29578f + 360.5f) % 360;
-    return theme_hsv(h, r > 255 ? 255 : r, v);
+    /* (whole numbers: 12,769 of them each time the wheel is made; the angle within 0.1 degree) */
+    int r = root(65025 * (x * x + y * y)) / WR;
+    int a = x < 0 ? -x : x, b = y < 0 ? -y : y;
+    int q = (a > b ? b : a) * 1024 / (a > b ? a : b ? b : 1);
+    int h = (45 * q + (q * (1024 - q) >> 10) * (14364 + (3890 * q >> 10)) / 1024 + 512) >> 10;
+    if(b > a) h = 90 - h;
+    if(x < 0) h = 180 - h;
+    if(y > 0 && h) h = 360 - h;
+    return theme_hsv(h % 360, r > 255 ? 255 : r, v);
 }
 static void wheel_make(void)
 {
@@ -349,8 +379,8 @@ static void to_wheel(uint32_t c)
 {
     int h, s;
     theme_to_hsv(c, &h, &s, &P.v);
-    P.x = (int)lroundf(cosf(h / 57.29578f) * s * WR / 255);
-    P.y = (int)-lroundf(sinf(h / 57.29578f) * s * WR / 255);
+    P.x = (int)floor(cos(h * .017453292519943) * s * WR / 255 + .5);
+    P.y = (int)-floor(sin(h * .017453292519943) * s * WR / 255 + .5);
 }
 
 static void draw_pick(void)
@@ -385,7 +415,7 @@ static void draw_pick(void)
         }
     }
     /* brightness: this colour from bright (top) to black */
-    int bx = 144, by = WY + 14, bh = WD - 28;
+    int bx = 138, by = WY + 14, bh = WD - 28;
     drect(FR_X + bx - 1, FR_Y + by - 1, FR_X + bx + 14, FR_Y + by + bh, OS_BLACK);
     int h, s, v;
     theme_to_hsv(at_wheel(P.x, P.y, 255), &h, &s, &v);
@@ -396,11 +426,11 @@ static void draw_pick(void)
     txt(bx + 2, WY - 6, OSF_MENU, OS_BLACK, "+");
     txt(bx + 2, WY + WD - 13, OSF_MENU, OS_BLACK, "-");
     /* the colour as it is, its hex number */
-    swatch(184, WY + 10, E->c[P.i], OS_BLACK);
+    swatch(185, WY + 10, E->c[P.i], OS_BLACK);
     char t[8];
     if(P.n) snprintf(t, sizeof t, "%s_", P.hex);
     else snprintf(t, sizeof t, "%06lX", (unsigned long)E->c[P.i]);
-    txt(174, WY + 34, OSF_MENU, OS_BLACK, t);
+    txt(199 - os_text_width(OSF_MENU, t) / 2, WY + 34, OSF_MENU, OS_BLACK, t);
     sample(SX, SY);
     txt(8, at_bottom(177), OSF_MENU, 0x001f, "Arrows and + -, or type its number: 0-9 A-F");
     txt(8, at_bottom(195), OSF_MENU, OS_BLACK, foot(P.i));
@@ -466,8 +496,8 @@ static bool pick(int i)
         if(P.x != x || P.y != y) {
             if(P.x > -2 && P.x < 2) P.x = 0;        /* (the middle, white and greys, can be met from anywhere) */
             if(P.y > -2 && P.y < 2) P.y = 0;
-            float r = sqrtf((float)(P.x * P.x + P.y * P.y));
-            if(r > WR) { P.x = (int)lroundf(P.x * WR / r); P.y = (int)lroundf(P.y * WR / r); }
+            int r = root(P.x * P.x + P.y * P.y);
+            if(r > WR) { P.x = P.x * WR / r; P.y = P.y * WR / r; }
             if(P.v < 48) P.v = 128;                 /* (black is black all over the wheel: a colour to be seen) */
         }
         if(P.x == x && P.y == y && P.v == v) continue;

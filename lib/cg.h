@@ -173,6 +173,7 @@ extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: non
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);
 bool key_any_down(void);
+bool key_fresh_down(void);       /* V110MYTHEME: a key went down since the last key wait; it stays the next key */
 /* Wait for the next key press (with repeat) and return its code. */
 int key_wait(void);
 /* The same, but gives up after ms milliseconds and returns -1 (for blinking). */

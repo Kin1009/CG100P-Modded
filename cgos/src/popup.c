@@ -20,6 +20,7 @@
 #include "settings.h"
 #include "theme.h"
 #include "elog.h"
+#include "menuanim.h"
 
 
 #define ITEM0   72
@@ -38,6 +39,7 @@ __attribute__((noinline)) void os_clear(void)
        the second time 2 at a time by the CPU into uncached VRAM): on every full redraw */
     theme_sel_drop();           /* THEME1: a lit row drawn before is gone */
     theme_black_drop();         /* V103THEME: ... and a black page */
+    anim_clear();               /* V110MYTHEME */
     dclear(OS_WHITE);
     if(FR_Y > 0) {
         drect(0, 0, DWIDTH - 1, FR_Y - 1, OS_BLACK);
@@ -96,6 +98,7 @@ __attribute__((weak)) int assets_unpack_rest(void) { return 1; }
 void os_tabs(bopti_image_t const *img)
 {
     os_strip(at_bottom(193), img, OS_SPLIT);
+    anim_tabs(img);             /* V110MYTHEME */
 }
 
 //--- Popups ----------------------------------------------------------------------
@@ -117,6 +120,7 @@ static void blit(int x, int y, uint16_t const *src, int w, int h)
 void popup_dim(void)
 {
     m2_blink_drop();            /* INP2: nothing blinks behind a popup */
+    anim_popup();               /* V110MYTHEME */
     if(theme_cur) { theme_popup_dim(); return; }    /* (what is lit behind it stays lit, dimmed: V110POLISH) */
     /* Content rows only: the status bar stays as it is. One checkerboard
        over the whole frame */

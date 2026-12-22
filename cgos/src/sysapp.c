@@ -315,7 +315,7 @@ static int theme_page(void)
             return key == K_BACK;
         }
         bool copy = true;
-        if(key == K_OK || key == K_EXE || (key == K_TOOLS && t == TP_NEW)) {
+        if(key == K_OK || key == K_EXE) {
             if(t != TP_NEW) {
                 theme_keep(t);
                 if(t != theme_cur) theme_set(t);
@@ -324,11 +324,12 @@ static int theme_page(void)
             edit = tp_cur;
         }
         else if(key == K_TOOLS) {
-            static char const *const items[3] = { "Edit", "Copy and Edit", "Delete" };
-            bool own = t >= TH_CUSTOM;
-            int p = popup_menu("Tools", own ? items : items + 1, own ? 3 : 1, draw_themes);
+            static char const *const own[4] = { "Edit", "Copy and Edit", "Delete", "Theme Files" };
+            static char const *const others[2] = { "Copy and Edit", "Theme Files" };
+            int p = t >= TH_CUSTOM ? popup_menu("Tools", own, 4, draw_themes) : popup_menu("Tools", others + (t == TP_NEW), 2 - (t == TP_NEW), draw_themes);
             if(p < 0) continue;
-            if(!own) p = 1;
+            if(t < TH_CUSTOM || t == TP_NEW) p = p || t == TP_NEW ? 3 : 1;
+            if(p == 3) { mytheme_files(); continue; }
             if(p == 2) {
                 static char const *const yn[2] = { "OK", "Cancel" };
                 if(popup_ask("Delete Theme?", yn, 2, draw_themes) || !mytheme_delete(t, draw_themes)) continue;
@@ -995,6 +996,7 @@ static cgrow_t const cg_all[] = {
     { "Large Text", PG_DISPLAY, CK_TOG, SI_LARGETEXT },
     { "Colour-blind Safe", PG_DISPLAY, CK_TOG, SI_GRAPHCOL },
     { "Question on HOME", PG_DISPLAY, CK_TOG, SI_HOMEQ },       /* V102 */
+    { "Menu Animations", PG_DISPLAY, CK_TOG, SI_MENUANIM },     /* V110MYTHEME (menuanim.c) */
     { "Level", PG_CG, CK_LIST, SI_LEVEL },
     { NULL, PG_CG, CK_LINE, 0 },        /* what Advanced adds (advanced.c): only when it adds something */
 };
@@ -1119,6 +1121,8 @@ static os_next_t cg_page(int page, int item)
             else set_v[r->item] = set_v[r->item] != 1;
             calc_save_settings();
             if(r->item == SI_GRAPHCOL) theme_graph_colours();     /* V110FILES */
+            if(r->item == SI_MENUANIM && set_v[SI_MENUANIM] == 1 && !set_v[SI_POWERMODE])
+                popup_message("Menu Animations are off", "while Power Mode is Battery Saver", draw_cg);
             continue;
         }
         if(r->item == SI_OFFANIM) {         /* V1PWR */
