@@ -7,7 +7,6 @@
 #include "osfont.h"
 #include <stdlib.h>
 #include <string.h>
-#if CG_PYTHON
 #include "../mpy/mpy.h"
 #ifdef M2_HOST
 #include <ucontext.h>
@@ -303,4 +302,3 @@ int mpy_draw_key(void)
     return 0;
 #endif
 }
-#endif

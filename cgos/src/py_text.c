@@ -5,7 +5,6 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
-#if CG_PYTHON
 
 #ifdef M2_HOST
 extern uint8_t const *m2_os;
@@ -258,4 +257,3 @@ int py_names(char const *s, int n, char (*out)[40], int max)
     }
     return k;
 }
-#endif

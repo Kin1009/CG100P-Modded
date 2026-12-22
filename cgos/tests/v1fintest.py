@@ -252,7 +252,7 @@ for n in SCR:
 #--- 7. cold -------------------------------------------------------------------------------------------
 cold = re.search(r'\n  COLD (.*?) DEFLATE', open('../CMakeLists.txt').read(), re.S).group(1).split()
 out_ = re.search(r'CGOS_LTO EXCLUDE REGEX "/\((.*?)\)', open('../CMakeLists.txt').read())
-check('cold: none of them link-time optimised (their text would be left as it is, and the add-in over its 2 MiB)',
+check('cold: none of them link-time optimised (their text would be left as it is, and the add-in larger)',
       out_ and sorted(out_.group(1).split('|')) == sorted(f[:-2] for f in cold), out_ and out_.group(1))
 tmp = tempfile.mkdtemp()
 try:

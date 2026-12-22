@@ -1,87 +1,113 @@
-# fx-CG100 add-ins
+<div align="center">
 
-For Sayer's fx-CG100: OS 02.20, MPM 1.1 (`mpm.bin` built from `~/dev/mpm-0220`).
-Hardware background: `~/dev/cgdoom-cg100/docs/PLATFORM.md` and `DEVELOPMENT.md`.
+# CG100+
 
-    lib/           the shared base every add-in is built on (lib/cg.h is the manual)
-    lib/codemap.*  keeps an add-in's code pages mapped while the OS runs (V101TLB)
-    lib/fonts/     four fonts as PNG grids, made by tools/mkfont.py
-    hello/         the smallest add-in
-    demo/          BaseTest: one screen per piece of the base
-    tools/         mkfont.py (TTF -> font), mkassets.py (placeholder icons and sprites)
+**The fx-CG100 OS, rebuilt as an add-in, with A-level maths added inside the apps.**
 
-## Build (Threadripper)
+<img src="docs/img/home.png" width="600" alt="HOME screen">
 
-    ./build.sh demo                 # -> demo/BaseTest.g3a
-    ./new-addin.sh chess Chess      # new add-in from hello/
+[Install](https://casio-unlocked.pages.dev) · [Build](#build) · [Developing](docs/DEVELOPING.md) · [Contributing](AGENTS.md) · [Discord](https://discord.gg/RHapgDBtj7)
 
-Toolchain: `~/dev/cg100/toolchain-v1hw` (the default since V101TLB; `CG_TOOLCHAIN` picks another): cgdoom-cg100's
-toolchain (sh-elf-gcc 16.2, fxSDK) with gint-cu (branch v1giac or later) installed by its `cu-build.sh`. lib needs
-gint-cu's `GINT_CU_FLASH` and refuses another gint.
+</div>
 
-## Put it on the calculator (HP laptop)
+CG100+ redraws CASIO's OS 02.20 for the fx-CG100 / Graph Math+, so the apps, menus and keys work the way they already do.
+On top of that it adds exact answers, written Working and A-level tools, inside the apps you already use. Turn the + off
+in Settings and it behaves like the stock calculator. For revision and homework.
 
-    cg100-push desktop:dev/cg100-addins/demo/BaseTest.g3a
-    cg100-rm Old.g3a
+**`main` is 2.0.0, in progress.** The released version is the one [Casio Unlocked](https://casio-unlocked.pages.dev) installs.
 
-Calculator plugged in, USB flash drive mode. Both copy/delete, sync and eject.
-Then HOME, TOOLS, pick the add-in, EXE.
+## Install
 
-## Drive a running add-in from the laptop
+You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
 
-    cg100-remote shot                    # screenshot of the calculator -> PNG path
-    cg100-remote DOWN DOWN OK shot=x.png # press keys in turn, then a screenshot
-    cg100-remote hold=RIGHT:800 wait=500 # hold a key, pause
-    cg100-remote keys                    # the key names
+1. Get [Casio Unlocked](https://casio-unlocked.pages.dev). It jailbreaks the calculator and puts CG100+ on it.
+2. On the calculator: HOME, TOOLS, CG100+, EXE.
+3. To update later, plug the calculator in and use the same app.
 
-Works in every add-in built on the base while it runs with the cable in (cg_init() opens
-the link; DEL at launch or `cg_remote = false` skips it). The link stays open only while a
-cable is in: with none it is closed (the USB module draws current) and looked for again every
-10 s, so a cable plugged in later connects within about 10 s (BAT1). It cannot start an add-in or copy
-a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still done by hand.
+## Screens
 
-## What the base gives an add-in (lib/cg.h)
+<table>
+<tr>
+<td width="50%"><img src="docs/img/integrate.png" alt="Integration"><br>Integrals with an exact answer.</td>
+<td width="50%"><img src="docs/img/trig-working.png" alt="Trig solve working"><br>Trig equations: every root in the interval, with Working.</td>
+</tr>
+<tr>
+<td><img src="docs/img/ztest.png" alt="Z test"><br>Hypothesis tests end with a written conclusion.</td>
+<td><img src="docs/img/binomial.png" alt="Binomial expansion"><br>Binomial expansion with its range of validity.</td>
+</tr>
+<tr>
+<td><img src="docs/img/implicit.png" alt="Graph of a circle"><br>Graphs of any relation in x and y.</td>
+<td><img src="docs/img/unit-circle.png" alt="Unit circle"><br>The unit circle, the formula booklet and exact values.</td>
+</tr>
+<tr>
+<td><img src="docs/img/interest-working.png" alt="Compound interest working"><br>Financial, with Working.</td>
+<td><img src="docs/img/geometry.png" alt="Geometry"><br>Geometry, drawn and measured as on the OS.</td>
+</tr>
+</table>
 
-- `cg_init()` / `cg_quit()`: calculator check, code-page protection, a millisecond clock.
-- Keys: `keys_update()` once a frame, then `key_down`, `key_pressed`, `key_released`,
-  `key_repeat`; `key_wait()` for menus. As on Casio's OS only the cursor keys and DEL
-  auto-repeat (500 ms, then every 125 ms), and a key held through a slow step waits its
-  delay again instead of firing at once (cg.h: KEY_REPEAT_*, KEY_STALL_MS).
-- Battery (BAT1): `key_wait()` sleeps until the clock's next tick between key scans
-  (`cg_idle()`); the clock ticks every 4 ms unless `cg_tick_ms()` slows it (CG100+: 16 ms);
-  gint's own key timer (for getkey, unused here) is stopped; `cg_update_rect()` sends one
-  box of the VRAM to the display (a blinking cursor) instead of a whole frame.
-- Text: `font_s`, `font_m`, `font_l`, `font_mono` with Greek and maths symbols;
-  `text`, `text_center`, `text_right`, `text_wrap`.
-- Screens: `ui_frame`, `ui_hint`, `ui_menu`, `ui_message`, `ui_confirm`.
-- Files: `file_read`, `file_write`, `file_size`, `file_delete`; `save_read` / `save_write`
-  with a checksum.
-- Images: put a PNG in the add-in's `assets/`, list it under `ASSETS` in `CMakeLists.txt`,
-  declare `extern bopti_image_t img_<name>;`, draw with `dimage` / `dsubimage` (gint).
-  `assets/fxconv-metadata.txt` in demo/ is the pattern to copy. 1-bit transparency.
-- Emergency exit from any add-in: hold SHIFT + 7 + 3 + AC for 2 s.
-- Safe start: hold DEL while launching (the OS keeps its own exception table; no clock change, no USB link).
+## What it adds
 
-## Rules that differ from fx-CG50 guides
+- **Exact answers** (fractions, surds, π) and **Show Working** on results.
+- **Calculus and algebra**: differentiate, integrate, simplify, expand, factorise, binomial and Maclaurin series.
+- **Equation**: trig solve beside Solver, Polynomial and Simultaneous.
+- **Graphs**: exact roots, turning points and intersections.
+- **Statistics and Distribution**: tests with a written conclusion, inverse Normal setups.
+- **Database**: Periodic Table, Constants, and My files for your own notes, tables, pictures and PDFs.
+- **Themes**, light and dark, and Full Screen.
+- **giac**: on calculators with the 15 MB storage unlock, Bernard Parisse's giac does the maths CG100+'s own engine can't.
 
-- Old fx-CG50 `.g3a` files do not run. Only add-ins built with this gint fork do.
-- Quit by returning from `main()`. Never `gint_osmenu()`, `gint_poweroff()`,
-  `gint_set_quit_handler()`, and never gint's `getkey()` / `keydown()`.
-- Screen 396 x 224, colours RGB565: `C_RGB(r, g, b)`, each 0-31.
-- Keep big arrays out of globals: static data shares 512 KiB with gint. `malloc` them
-  (about 6 MiB free).
-- File calls hand control to the OS: never per frame. Redraw the whole screen afterwards.
-- 16/32-bit reads from odd addresses crash (address error).
-- Binary limit 2 MiB. File names 8.3.
+New in 2.0.0 so far:
 
-## Licence note
+- Dyna Graph, Conic Graphs, Geometry, Financial and Python. 3D Graph is being built.
+- Search from HOME (CATALOG) for every app, tool, formula and setting.
+- Edexcel beside AQA: its formula booklet, tables and wording.
+- Implicit graphs and inequalities, sliders for letters in graphs, and a Trace that stops at the points that matter.
+- The unit circle, formula booklet and exact values in Database.
+- Undo and redo, use any answer in another app, and carry on where you left off.
+- Your own themes, made on the calculator or [as a file](docs/THEMES.md).
 
-`lib/` is LGPL-3.0-or-later. Since 1.0.1 (v101tlb) it has no code from CGDoom: `lib/tlb/` (GPL-2.0 only)
-is gone, and `lib/codemap.c`/`codemap.S` (ours) keep an add-in's code pages mapped instead, with gint-cu's
-page-table miss handler. So an add-in that links this base can be under any licence the LGPL allows.
+## Build
 
-CG100+ (`cgos/`) is GPL-3.0-or-later from 1.0.0 (`cgos/COPYING`), both builds: `./build.sh cgos` and the
-build with giac (Bernard Parisse, GPL-3.0-or-later), `tools/build-giac.sh`. Whoever is given either file
-must be able to get the source of all of it: this repository (cg100-plus), khicas-cg100 and gint-cu on
-branch `v1giac` (REPORT-v1giac.md, REPORT-v101tlb.md). System > Version > TOOLS > Licence says so on the
-calculator.
+Linux x86_64, with curl, git, cmake, make, gcc, python3 with Pillow, and libpng:
+
+    git clone https://github.com/PointOfPressure/cg100-plus && cd cg100-plus
+    tools/get-toolchain.sh          # the compiler and fxSDK, prebuilt, and gint-cu, built from source
+    ./build.sh cgos                 # cgos/CGOS.g3a
+
+Copy `CGOS.g3a` to the calculator in USB Flash mode. The simulator, the screen tests and building the toolchain yourself
+are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+With giac, put a [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100) checkout next to this one, build its core
+(its README), then:
+
+    tools/build-giac.sh             # cgos/CGOS-giac.g3a
+
+| Repository | What it is |
+|---|---|
+| [casio-unlocked](https://github.com/PointOfPressure/casio-unlocked) | the installer app |
+| [cu-loader](https://github.com/PointOfPressure/cu-loader) | the add-in loader and OS hooks on the calculator |
+| [gint-cu](https://github.com/PointOfPressure/gint-cu) | the gint kernel CG100+ is linked with |
+| [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100) | giac's core as built into CG100+ |
+| [cg100-sdk](https://github.com/PointOfPressure/cg100-sdk) | the same add-in base, for writing your own add-ins |
+| [toolchain](https://github.com/PointOfPressure/cg100-sdk/releases/tag/toolchain-1) | the prebuilt compiler and fxSDK |
+
+## Follow along or help
+
+Every finished job lands on `main` with its own commits, back to the first one on 27 November 2026.
+[docs/reports](docs/reports) says what each one did and [docs/shots](docs/shots) shows it, often before and after.
+
+To contribute, read [AGENTS.md](AGENTS.md). With a coding agent (Claude Code, Codex, ...) and `gh` signed in, paste:
+
+    Clone https://github.com/PointOfPressure/cg100-plus, read AGENTS.md and follow
+    "Working through the queue": take one open agent-ready issue, do it, check it, and open a pull request.
+
+## Credits and licence
+
+- [PointOfPressure](https://github.com/PointOfPressure), maintainer. [Criftal](https://github.com/Criftal), main contributor:
+  AQA Paper 3 statistics, checked against real papers and mark schemes. bash-zip, contributor.
+- [gint](https://git.planet-casio.com/Lephenixnoir/gint) and the [fxSDK](https://git.planet-casio.com/Lephenixnoir/fxsdk) by
+  Lephenixnoir, with the fx-CG100 port from [cgdoom-cg100](https://github.com/cheparukhin/cgdoom-cg100) by Sasha Cheparukhin.
+- [giac and KhiCAS](https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac.html) by Bernard Parisse.
+
+CG100+ (`cgos/`) is GPL-3.0-or-later. The add-in base (`lib/`) and the rest are LGPL-3.0-or-later. CASIO's screen artwork
+isn't covered, and its fonts and OS aren't included: [NOTICE.md](NOTICE.md). Not affiliated with or endorsed by CASIO.

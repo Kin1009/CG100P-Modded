@@ -8,7 +8,7 @@
 2. language  what the OS's Shell answers to language.json's expressions, from the interpreter alone (pyharness.c)
 3. files     what is really written: Save, Save As, New, Delete, the questions' answers
 4. extras    CG100+'s own: Undo and Redo, the Editor at an error's line, deeper recursion; and none of them on the OS's
-5. builds    Python only where it fits (the giac build), the normal build's page, no word of Casio's in the source
+5. builds    the interpreter in every build, no word of Casio's in the source, its licence
 6. search    HOME's search: the app by its words
 7. themes    every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen
 Not compared: a file dialog left by HOME is closed here (the OS has it open when Python comes back)"""
@@ -133,15 +133,12 @@ files('... on the OS at the start', 'NEXTTAB BACK ' + Y + '7 TOOLS 2 3', {'modul
 
 #--- 5. builds -----------------------------------------------------------------------------------------
 cm = open('../CMakeLists.txt').read()
-check('builds: CMakeLists has the interpreter only with CG_GIAC (or CG_PYTHON)', re.search(r'CG_GIAC.*CG_PYTHON', cm) and 'CG_PYTHON=1' in cm)
-check('builds: build-giac.sh copies cgos/mpy', re.search(r'for d in .*mpy', open('../../tools/build-giac.sh').read()))
-im, _, r = P.play(F, ['POW'], SIM_PYTHON='0', SIM_TEXTLOG='1')
-check('builds: the normal build says where Python is', b'15 MB' in r.stderr, r.stderr[-200:])
-im, _, r = P.play(F, ['POW', 'BACK', '1'], SIM_PYTHON='0', SIM_TEXTLOG='1')
-check('builds: ... and BACK goes HOME', r.returncode == 0 and im is not None)
+check('builds: CMakeLists has the interpreter in every build', 'mpy/py/*.c' in cm and 'CG_PYTHON' not in cm)
+check('builds: build-giac.sh copies cgos/mpy', re.search(r'for d in .*mpy', open('../../tools/build-giac.sh').read())
+      and re.search(r'for d in .*mpy', open('../../tools/build-codemap-test.sh').read()))
 if os.path.exists('../CGOS.g3a'):
     b = open('../CGOS.g3a', 'rb').read()
-    check('builds: CGOS.g3a under 2 MiB, without the interpreter', len(b) < 2 << 20 and b'pystack exhausted' not in b, len(b))
+    check('builds: CGOS.g3a under 3 MiB, with the interpreter', len(b) < 3 << 20 and b'pystack exhausted' in b, len(b))
 if os.path.exists('../CGOS-giac.g3a'):
     check('builds: CGOS-giac.g3a has it', b'pystack exhausted' in open('../CGOS-giac.g3a', 'rb').read())
 src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/py*.c') + glob.glob('../mpy/*.c'))

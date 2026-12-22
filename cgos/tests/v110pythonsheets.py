@@ -1,9 +1,9 @@
-"""V110PYTHON: the contact sheets in shots/v110python/ (python3 v110pythonsheets.py [sheet ...])"""
+"""V110PYTHON: the contact sheets in docs/shots/v110python/ (python3 v110pythonsheets.py [sheet ...])"""
 import sys
 import pyreplay as p, os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
-HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'../../shots/v110python'); os.makedirs(OUT,exist_ok=True)
+HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'../../docs/shots/v110python'); os.makedirs(OUT,exist_ok=True)
 DEMO='from math import *\n# Newton: x^3-2x-5=0\nx=2\nfor i in range(5):\n  x=x-(x**3-2*x-5)/(3*x*x-2)\n  print(i+1,x)\nprint("root",x)\n'
 ERR='def f(n):\n  return 10/n\n\nfor i in range(3,-1,-1):\n  print(f(i))\n'
 PLOT='from casioplot import *\nclear_screen()\nfor x in range(384):\n  y=int(96-(x-192)**2/300+40)\n  if 0<=y<192:\n    set_pixel(x,y,(0,0,255))\n    set_pixel(x,y+1,(0,0,255))\ndraw_string(10,10,"y=-x*x","red" and (255,0,0),"large")\ndraw_string(10,40,"medium",(0,128,0),"medium")\nshow_screen()\n'
@@ -47,4 +47,3 @@ if not sys.argv[1:] or 'vs_os' in sys.argv[1:]:      # OS 02.20 (left) and CG100
 if not sys.argv[1:] or 'themes' in sys.argv[1:]:
     for t in (1,3,6): run('theme%d'%t,TH,{'SIM_THEME':str(t)})
     run('fullscreen',TH,{'SIM_FULL':'1'})
-    run('normal_build',[('the 2 MB CG100+',D,'POW')],{'SIM_PYTHON':'0'},1)

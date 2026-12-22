@@ -7,9 +7,7 @@
    - Shell: Run saves (or not), starts a fresh interpreter and types "from module import *"; the last 200 lines stay;
      UP goes up through them (OK or EXE copies a line to the prompt); AC stops a script.
    - turtle and matplotlib.pyplot are Casio's own files, read from the OS in flash (py_text.c).
-   CG100+'s extras: Undo and Redo (SHIFT BACK, SHIFT OK).
-   Only in a build with CG_PYTHON (the interpreter is 125 KB: over the 2 MiB of the normal build): without it the app
-   is a page that says so. */
+   CG100+'s extras: Undo and Redo (SHIFT BACK, SHIFT OK); BACK after an error opens the line that failed. */
 #include "apps.h"
 #include "python.h"
 #include "osfont.h"
@@ -22,16 +20,6 @@
 
 #define APP_PYTHON 12
 
-#if !CG_PYTHON || defined(M2_HOST)
-/* The normal build has no room for the interpreter: it says where it is, on the page of an app not built yet */
-os_next_t app_page(int app, char const *line, char const *line2);      /* apps.c */
-static os_next_t no_python(void)
-{
-    return app_page(APP_PYTHON, "Python needs the 15 MB CG100+.", "HOME or BACK returns.");
-}
-#endif
-
-#if CG_PYTHON
 extern bopti_image_t img_mod_shift, img_mod_alpha, img_mod_alock, img_mod_clip;
 extern bopti_image_t const img_status_list;
 void catalog_badge(int y, int k, bool sel);     /* catalog.c: the badges A-Z (10-35) */
@@ -1558,9 +1546,6 @@ static bool open_app(void)
 
 os_next_t python_run(void)
 {
-#ifdef M2_HOST
-    if(getenv("SIM_PYTHON") && !atoi(getenv("SIM_PYTHON"))) return no_python();    /* (the normal build's page) */
-#endif
     home = false;
     if(!is_open && !open_app()) { popup_message("Memory ERROR", NULL, os_clear); return GO_HOME; }
     popup_bar_end = 346;                /* (measured: every list and question of this app) */
@@ -1573,8 +1558,3 @@ os_next_t python_run(void)
     popup_bar_end = 0;
     return GO_HOME;
 }
-
-#else
-bool python_leave(void (*behind)(void)) { (void)behind; return true; }
-os_next_t python_run(void) { return no_python(); }
-#endif

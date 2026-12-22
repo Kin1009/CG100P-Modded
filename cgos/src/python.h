@@ -1,14 +1,9 @@
 /* CG100+ (V110PYTHON): the Python app (HOME badge D). python.c: the Editor, the Shell's screen, the menus and the
    files; py_text.c: the coloured text, Casio's Catalog table and what the Variable list takes from a file; py_run.c:
-   the interpreter (cgos/mpy, MicroPython 1.9.4) on a stack of its own, and the drawing screen. All of it is in the
-   build only with CG_PYTHON (the giac build, run from flash, and the simulator): python.c says so otherwise. */
+   the interpreter (cgos/mpy, MicroPython 1.9.4) on a stack of its own, and the drawing screen. */
 #ifndef PYTHON_H
 #define PYTHON_H
 #include "os.h"
-
-#ifndef CG_PYTHON
-#define CG_PYTHON 0
-#endif
 
 #define PY_COL    10                    /* a character's width */
 #define PY_ROW    18

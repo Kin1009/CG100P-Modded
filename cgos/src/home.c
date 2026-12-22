@@ -215,12 +215,12 @@ static void cells(int was)
 int home_addins(void) { return nadd; }
 char const *home_addin_name(int i) { return i >= 0 && i < nadd ? add_name[i] : ""; }
 #define PYTHON_APP 12
-bool python_leave(void (*behind)(void)) __attribute__((weak));
+bool python_leave(void (*behind)(void));   /* python.c */
 static int search_lit = -1;                /* the app HOME left by HOME from the search (lit), or -1 */
 int home_open_app(int a)
 {
     if(a < 0 || a >= APP_COUNT) return HS_BACK;
-    if(a != PYTHON_APP && python_leave && !python_leave(draw_screen)) return HS_BACK;      /* V110PYTHON */
+    if(a != PYTHON_APP && !python_leave(draw_screen)) return HS_BACK;      /* V110PYTHON */
     bool was = os_from_search;
     os_from_search = true;
     os_cur_app = a;
@@ -321,7 +321,7 @@ static int home_pick(void)
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
                 /* V110PYTHON: (measured) the question comes over HOME as it was, Python still lit */
-                if(i != PYTHON_APP && python_leave && !python_leave(draw_screen)) { asked = true; break; }
+                if(i != PYTHON_APP && !python_leave(draw_screen)) { asked = true; break; }
                 int s0 = scroll;
                 was = sel;
                 sel = app_cell(i);
@@ -373,6 +373,6 @@ int home_run(void)
 {
     while(1) {
         int a = home_pick();
-        if(a == PYTHON_APP || !python_leave || python_leave(draw_screen)) return a;
+        if(a == PYTHON_APP || python_leave(draw_screen)) return a;
     }
 }

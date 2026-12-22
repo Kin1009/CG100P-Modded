@@ -26,7 +26,7 @@ compile() {
         f=$1; d=$2; shift 2; exec "$@" -c "$f" -o "$d/$(basename "$f" .c).o"' sh {} "$dir" $CC "$@"
 }
 # fxprintf.h: printf without '*', as on the calculator; os_text wrapped for SIM_TEXTLOG (sim.c)
-compile build/obj -w -O1 -g -DM2_HOST -DSIM_COST_ON -DCG_PYTHON=1 "$@" -I. -I$SRC -include fxprintf.h -DSIM_WRAP_TEXT
+compile build/obj -w -O1 -g -DM2_HOST -DSIM_COST_ON "$@" -I. -I$SRC -include fxprintf.h -DSIM_WRAP_TEXT
 # V110PYTHON: the Python app's interpreter (cgos/mpy), its own objects and flags
 rm -rf build/objpy; mkdir -p build/objpy
 for f in ../mpy/port.c ../mpy/mod*.c ../mpy/py/*.c; do echo "$f"; done | xargs -P "$J" -I{} sh -c '
@@ -37,6 +37,6 @@ gcc -g "$@" $WRAP -o build/sim build/obj/*.o build/objpy/*.o build/assets.o -lm
 # through giac_host.cc. build/sim stays without giac. tests/giac1test.py runs sim-giac.
 if [ -n "$SIM_GIAC" ]; then
     $CXX -O1 -g -c giac_host.cc -I"$SIM_GIAC" -o build/giac_host.o
-    compile build/objg -w -O1 -g -DM2_HOST -DSIM_COST_ON -DCG_GIAC=1 -DCG_PYTHON=1 "$@" -I. -I$SRC -I"$SIM_GIAC" -include fxprintf.h -DSIM_WRAP_TEXT
+    compile build/objg -w -O1 -g -DM2_HOST -DSIM_COST_ON -DCG_GIAC=1 "$@" -I. -I$SRC -I"$SIM_GIAC" -include fxprintf.h -DSIM_WRAP_TEXT
     gcc -g "$@" $WRAP -o build/sim-giac build/objg/*.o build/objpy/*.o build/assets.o build/giac_host.o -lgiac -lgmp -lstdc++ -lm
 fi
