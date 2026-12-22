@@ -117,6 +117,9 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
     [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
     [SI_LANG]       = { "Language", NULL, T_VALUE },             /* V200LANG: not a row (lang.c) */
+    [SI_OFFTIME]    = { "Auto Power Off", NULL, T_VALUE },         /* V200BOOT: not rows (powertime.c) */
+    [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
+    [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
     [SI_COUNTRY]    = { "Country", "International\nPortugal\nUnited Kingdom\nUnited States", T_LIST },
 };
 
@@ -402,6 +405,9 @@ void calc_load_settings(void)
     os_backlight = c->backlight;
     push();
     theme_set(set_v[SI_THEME]);     /* THEME1: a file from before themes has no value: Light */
+    if(set_v[SI_OFFTIME] > PT_OFFS) set_v[SI_OFFTIME] = 0;
+    if(set_v[SI_DIMTIME] > PT_DIMS) set_v[SI_DIMTIME] = 0;
+    pt_start();                     /* V200BOOT */
 }
 
 //--- Drawing ----------------------------------------------------------------------

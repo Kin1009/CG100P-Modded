@@ -47,6 +47,7 @@ bool cg_remote_connected(void);
 void cg_kill_chord(bool enabled);
 bool cg_remote_open(void);
 bool cg_remote_kept(void);
+bool cg_remote_busy(void);
 bool cg_remote_start(void);
 void cg_remote_stop(void);
 void cg_remote_hold(void);      /* V110FIXES (lib/linkplan.h) */
