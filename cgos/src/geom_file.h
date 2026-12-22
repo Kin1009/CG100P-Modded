@@ -15,7 +15,7 @@
 
 typedef struct {
     uint8_t k, h, look;         /* kind; a small number (a transformation: 1 point reflection; a side's tick marks); look: 1 hidden, 2 selected,
-                                   4 green (a copy a transformation made), 8 a helper line */
+                                   4 green (a copy a transformation made), 8 a helper line, 16 locked */
     int16_t g, ln, id;          /* the object of ours it is (-1: a helper); a list's length; its number in the file */
     int16_t p[6];
     double v[5];
@@ -33,8 +33,8 @@ static char const *gf_spec(int k)
     static char const *const s[0x3b] = { [1] = "tnnnppppppz", [5] = "tnnnpppp", [6] = "tnnn", [7] = "tnnn", [8] = "C",
         [0x0a] = "tnnnppppH", [0x0b] = "tnnnppppz", [0x0d] = "tnnnppppz", [0x0f] = "tnnnsqHE", [0x11] = "s", [0x12] = "zzzzp",
         [0x15] = "M", [0x16] = "Mnn", [0x17] = "Mnnn", [0x18] = "MnnnU", [0x19] = "MnnnU", [0x1b] = "pp", [0x1c] = "pp", [0x1d] = "ppn",
-        [0x1f] = "tnnnppppp", [0x20] = "tnnnpppppp", [0x21] = "ppnbU", [0x25] = "pp", [0x28] = "pppzH", [0x29] = "pp",
-        [0x2a] = "pppppp", [0x2b] = "ppppppb", [0x2c] = "pppppp", [0x2e] = "pp", [0x35] = "ppnnnn", [0x36] = "ppH", [0x37] = "pp",
+        [0x1f] = "tnnnppppp", [0x20] = "tnnnpppppp", [0x21] = "ppnbU", [0x22] = "pznn", [0x25] = "pp", [0x28] = "pppzH", [0x29] = "pp",
+        [0x2a] = "pppppp", [0x2b] = "ppppppb", [0x2c] = "pppppp", [0x2e] = "pp", [0x30] = "ppnn", [0x35] = "ppnnnn", [0x36] = "ppH", [0x37] = "pp",
         [0x38] = "ppH", [0x39] = "tnnnsqmPA", [0x3a] = "tnnnsq" };
     return k > 0 && k < 0x3b ? s[k] : NULL;
 }
@@ -170,7 +170,13 @@ static void gf_out(int i)
     if(k == 0x0b || k == 0x0d) at[1] = 0xc8;
     if(k == 0x39) at[5] = 0x64;
     if(o.look & 4) { at[4] = 0x49; at[5] = 0x54; }
-    if(o.look & 1) at[3] = 0x04;
+    if(k == 0x22) at[0] = 0xc4;
+    if(o.look & 16) {       /* locked */
+        if(k == 7) at[3] |= 1;
+        else if(k == 5) at[1] |= 0x40;
+        else at[1] |= 2;
+    }
+    if(o.look & 1) at[3] &= ~2;
     if(o.look & 2) at[3] |= 0x40;
     char s[80] = "";
     if(k == 0x39 || k == 0x0f) sprintf(s, "%d", o.h);           /* its @ number */
@@ -187,7 +193,7 @@ static void gf_out(int i)
     case 'z': b16(0); break;
     case 'H': b16(o.h); break;
     case 'U': b32(o.h); break;
-    case 'b': vp_u8(gw, k == 0x21 ? (o.h == 1 ? 0x40 : 0) : 0); break;
+    case 'b': vp_u8(gw, k == 0x21 ? (o.look & 16 ? 0x80 : o.h == 1 ? 0x40 : 0) : 0); break;
     case 'm': b32(o.sk); b32(o.mk); break;
     case 'C': b16(o.ln); for(int j = 0; j < o.ln; j++) gf_ptr(o.p[j]); b16(o.h); if(o.h) gf_ptr(o.p[5]); break;
     case 'q': {
@@ -263,6 +269,19 @@ static bool g4m_data(vpack_t *w)
         static uint8_t const kk[GK_NK] = { 7, 7, 7, 7, 7, 0x0a, 6, 0x0b, 0x0d, 6, 6, 6, 6, 6, 5, 1, 1, 0, 0, 0x3a, 0x11, 0x39, 0x0f, 0x39 };
         int k = kk[o->k];
         if(o->k == GK_POLY || (o->fl & F_BAD)) continue;            /* (a polygon is its sides) */
+        if(o->k == GK_LOCK) {
+            gob_t const *p = &G->o[o->a];
+            if(o->mk == M_RAD && p->k == GK_CIRC) { gn[a].look |= 16; continue; }       /* (a bit of the circle's own) */
+            int l = o->mk == M_ANGLE ? gf_link(0x21, a, b) : o->mk == M_SLOPE ? gf_link(0x22, a, -1) : pt_kind(p->k) ? gf_link(0x1d, a, b) :
+                    gf_link(o->mk == M_VEC ? 0x30 : 0x1d, gf_of(p->a), gf_of(p->b));
+            if(l < 0) { ok = false; break; }
+            gnode_t *q = &gn[l];
+            q->look = 16;
+            q->v[0] = o->t; q->v[1] = o->u;
+            if(o->mk == M_ANGLE) { while(q->v[0] <= -M_PI) q->v[0] += 2 * M_PI; while(q->v[0] > M_PI) q->v[0] -= 2 * M_PI; }
+            if(o->mk == M_SLOPE) { q->v[0] = cos(o->t); q->v[1] = sin(o->t); }
+            continue;
+        }
         if(o->k == GK_XF) k = o->n == XF_REFL ? 0x17 : o->n == XF_TRV ? 0x16 : o->n == XF_TRS ? 0x15 : o->n == XF_DIL ? 0x19 : 0x18;
         if(o->k == GK_FUNC) { uint8_t t[80]; int n; if(!func_out(G->s[o->c], t, &n)) continue; }
         if(o->k == GK_MEAS && a < 0 && (G->o[o->a].k != GK_POLY || G->o[o->a].n > 5)) continue;
@@ -394,8 +413,7 @@ static bool g4m_data(vpack_t *w)
         case GK_EXPR: N.h = o->id; N.v[0] = o->t; N.v[1] = o->u; break;
         case GK_TEXT: N.v[0] = o->t; N.v[1] = o->u; break;
         }
-        if((o->fl & F_LOCK) && (l = o->mk == M_LEN && o->k <= GK_VEC ? gf_link(0x1d, N.p[0], N.p[1]) : o->k == GK_CIRC ? gf_link(0x1d, N.p[0], N.p[1]) : -1) >= 0)
-            gn[l].v[0] = o->k == GK_CIRC ? o->r : o->t;
+        if(o->k == GK_PT && (o->fl & F_LOCK)) N.look |= 16;
 #undef N
     }
     int an[AMAX], tr[TRMAX], ntr = 0, nd = gnn;
@@ -483,7 +501,8 @@ static int gf_in(void)
     rdeep++;
     gn[j].id = id;
     uint8_t const *at = rtake(6);
-    gn[j].look = (at[3] & 2 ? 0 : 1) | (at[3] & 0x40 ? 2 : 0) | (at[4] == 0x49 && at[5] == 0x54 ? 4 : 0) | (at[5] == 0x30 ? 8 : 0);
+    gn[j].look = (at[3] & 2 ? 0 : 1) | (at[3] & 0x40 ? 2 : 0) | (at[4] == 0x49 && at[5] == 0x54 ? 4 : 0) | (at[5] == 0x30 ? 8 : 0) |
+                 ((k == 7 && (at[3] & 1)) || (k == 5 && (at[1] & 0x40)) ? 16 : 0);
     gn[j].nm = rtext(&n); gn[j].nn = n > 255 ? 255 : n;
     int nn = 0, np = 0;
     for(char const *c = sp; *c && !gbad; c++) switch(*c) {
@@ -493,7 +512,7 @@ static int gf_in(void)
     case 'P': { int q; while((q = gf_in()) >= 0) if(np < 5) gn[j].p[np++] = q; break; }
     case 'H': gn[j].h = r16(); break;
     case 'U': gn[j].h = r32(); break;
-    case 'b': rtake(1); break;
+    case 'b': gn[j].sk = rtake(1)[0]; break;
     case 'm': gn[j].sk = r32(); gn[j].mk = r32(); break;
     case 'C':
         for(int t = 0; t < 2; t++) {
@@ -761,15 +780,24 @@ static bool g4m_read(uint8_t const *d, int n, double *cx, double *cy, double *s)
         r16();
         for(int i = 0; i < gnn; i++) if(gn[i].id == id && gn[i].k == 7 && gn[i].g >= 0 && G->A.ntr < TRMAX) G->A.tr[G->A.ntr++] = gn[i].g;
     }
-    /* a locked length or radius */
-    for(int i = 0; i < gnn && !gbad; i++) if(gn[i].k == 0x1d && gn[i].v[0] > 0) {
-        int a = gn[i].p[0] < 0 ? -1 : gn[gn[i].p[0]].g, b = gn[i].p[1] < 0 ? -1 : gn[gn[i].p[1]].g;
+    /* the locks. (A rectangle's right angles are angles kept too: more than one are left out, its corners go free.) */
+    int right = 0;
+#define RIGHT(q) ((q).k == 0x21 && fabs(remainder((q).v[0], M_PI / 2)) < 1e-9)
+    for(int i = 0; i < gnn && !gbad; i++) if(RIGHT(gn[i]) && (gn[i].sk & 0x80)) right++;
+    for(int i = 0; i < gnn && !gbad; i++) {
+        gnode_t const q = gn[i];
+        int s[2] = { q.p[0] < 0 ? -1 : gn[q.p[0]].g, q.p[1] < 0 ? -1 : gn[q.p[1]].g }, on = -1;
+        if((q.k == 7 || q.k == 5) && (q.look & 16) && q.g >= 0) { s[0] = q.g; lock_shut_at(s, 1, q.k == 7 ? M_XY : M_RAD); }
+        if(q.k == 0x22 && s[0] >= 0) lock_shut_at(s, 1, M_SLOPE);
+        if(s[0] < 0 || s[1] < 0) continue;
+        if(q.k == 0x21 && (q.sk & 0x80) && !(right > 1 && RIGHT(q))) lock_shut_at(s, 2, M_ANGLE);
+        if(q.k != 0x30 && !(q.k == 0x1d && q.v[0] > 0)) continue;
         for(int j = 0; j < G->n; j++) {
-            gob_t *o = &G->o[j];
-            if(a < 0 || b < 0 || !((o->a == a && o->b == b) || (o->a == b && o->b == a))) continue;
-            if(o->k != GK_SEG && o->k != GK_VEC && o->k != GK_CIRC) continue;
-            o->fl |= F_LOCK; o->mk = o->k == GK_CIRC ? M_RAD : M_LEN; o->t = gn[i].v[0];
+            gob_t const *o = &G->o[j];
+            if((seg_like(o->k) || o->k == GK_CIRC) && ((o->a == s[0] && o->b == s[1]) || (o->a == s[1] && o->b == s[0]))) on = j;
         }
+        if(on >= 0) lock_shut_at(&on, 1, q.k == 0x30 ? M_VEC : G->o[on].k == GK_CIRC ? M_RAD : M_LEN);
+        else if(q.k == 0x1d) lock_shut_at(s, 2, M_LEN);
     }
     /* closed runs of sides are polygons (their area) */
     for(int i = 0; i < G->n && !gbad; i++) {

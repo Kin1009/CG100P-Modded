@@ -898,6 +898,7 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
 }
 
 /* CG100+ (UX5): the same panel with three lines (the Formula Solver's reasons) */
+int popup_msg3_y = 78;          /* (V101GEOM3, cgemu: Geometry's is 8 lower) */
 void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void))
 {
     if(behind) behind();
@@ -911,9 +912,9 @@ void popup_message3(char const *l1, char const *l2, char const *l3, void (*behin
             static uint16_t const col[4] = { 0, OS_WHITE, OS_BLACK, 0xf800 };
             if(v) px(ERR_X + c, ERR_Y + r, col[v]);
         }
-    os_text(OS_X + 72, OS_Y + 78, OSF_MENU, OS_BLACK, l1);
-    os_text(OS_X + 72, OS_Y + 96, OSF_MENU, OS_BLACK, l2);
-    os_text(OS_X + 72, OS_Y + 114, OSF_MENU, OS_BLACK, l3);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y, OSF_MENU, OS_BLACK, l1);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y + 18, OSF_MENU, OS_BLACK, l2);
+    os_text(OS_X + 72, OS_Y + popup_msg3_y + 36, OSF_MENU, OS_BLACK, l3);
     dupdate();
     key_wait_release();
     key_wait();
