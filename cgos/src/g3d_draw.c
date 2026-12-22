@@ -405,8 +405,8 @@ static void place(p3_t const *p, s3_t *s)
     int64_t x = 0, y = 0, w = 0;
     for(int a = 0; a < 3; a++) { x += (int64_t)M[0][a] * p->c[a]; y += (int64_t)M[1][a] * p->c[a]; w += (int64_t)M[2][a] * p->c[a]; }
     /* (measured: a point's pixel is the whole part of its place) */
-    s->x = clamp16((int)((x + (1 << 10)) >> 24) + cx_);
-    s->y = clamp16((int)((y + (1 << 10)) >> 24) + cy_);
+    s->x = clamp16((int)((x + (1 << 20)) >> 24) + cx_);
+    s->y = clamp16((int)((y + (1 << 20)) >> 24) + cy_);
     s->w = clamp16((int)(w >> 16));
 }
 bool g3_project(double const p[3], int *x, int *y)
@@ -428,6 +428,7 @@ bool g3_project(double const p[3], int *x, int *y)
 
 typedef struct { int16_t w; uint16_t c, next, a; } node_t;     /* a: how much it covers, in 32nds; 64: a line */
 #define LINE 64
+#define BOXLINE 33
 static node_t *node;
 static int nnode, capnode;
 static uint16_t *head;
@@ -758,20 +759,21 @@ static void draw_loose(loose_t const *l)
 }
 
 /* Casio's own lines (the box, the axes): in four pieces, each from pixel to pixel (measured) */
-static void ruled(p3_t a, p3_t b, uint16_t c)
+static void ruled(p3_t a, p3_t b, uint16_t c, int cover)
 {
     s3_t s[5];
     for(int k = 0; k < 5; k++) {
         p3_t p;
         for(int m = 0; m < 3; m++) p.c[m] = a.c[m] + (b.c[m] - a.c[m]) / 4 * k;
         place(&p, &s[k]);
+        if(cover == (LINE | 32) && !(s[k].y & 15)) s[k].y--;       /* (an axis just on a pixel's edge: the one above, measured) */
     }
     for(int k = 0; k < 4; k++) {
         int x = s[k].x >> 4, y = s[k].y >> 4, dx = (s[k + 1].x >> 4) - x, dy = (s[k + 1].y >> 4) - y, n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
         if((y > by1 && y + dy > by1) || (y < by0 && y + dy < by0)) continue;
         for(int i = 0; i <= n; i++) {
             int px = n ? (2 * i * abs(dx) + n) / (2 * n) : 0, py = n ? (2 * i * abs(dy) + n) / (2 * n) : 0;
-            dot(dx < 0 ? x - px : x + px, dy < 0 ? y - py : y + py, s[k].w + (n ? (s[k + 1].w - s[k].w) * i / n : 0), c, LINE | 32);
+            dot(dx < 0 ? x - px : x + px, dy < 0 ? y - py : y + py, s[k].w + (n ? (s[k + 1].w - s[k].w) * i / n : 0), c, cover);
         }
     }
 }
@@ -802,13 +804,13 @@ static void draw_band(void)
         for(int k = 0; k < 3; k++) { a.c[k] = norm(k, g3_mark_line[k]); b.c[k] = norm(k, g3_mark_line[3 + k]); }
         line3(a, b, 0xffe0, 32, 1);
     }
-    for(int k = 0; k < ngrid; k++) ruled(grid_a[k], grid_b[k], 0x07e0);
-    for(int k = 0; k < axes_n; k++) ruled(axis_a[k], axis_b[k], g3_ink);
+    for(int k = 0; k < ngrid; k++) ruled(grid_a[k], grid_b[k], 0x07e0, LINE | 32);
+    for(int k = 0; k < axes_n; k++) ruled(axis_a[k], axis_b[k], g3_ink, LINE | 32);
     if(g3_box) for(int a = 0; a < 8; a++) for(int b = 1; b < 8; b *= 2) {
         if(a & b) continue;
         p3_t p, q;
         for(int m = 0; m < 3; m++) { p.c[m] = a >> m & 1 ? ONE : -ONE; q.c[m] = (a | b) >> m & 1 ? ONE : -ONE; }
-        ruled(p, q, g3_ink);
+        ruled(p, q, g3_ink, BOXLINE);
     }
 }
 
@@ -823,6 +825,12 @@ static void show_band(void)
                 node_t const *n = &node[k];
                 int a = n->a & 63;
                 if(a == 32) { c = n->c; continue; }
+                if(a == BOXLINE) {          /* the box's lines let a trace of what is behind through (measured) */
+                    int r_ = n->c >> 11, g_ = n->c >> 5 & 63, b_ = n->c & 31;
+                    r_ += (((int)(c >> 11) - r_) * 3 + 32) >> 6; g_ += (((int)(c >> 5 & 63) - g_) * 3 + 32) >> 6; b_ += (((int)(c & 31) - b_) * 3 + 32) >> 6;
+                    c = r_ << 11 | g_ << 5 | b_;
+                    continue;
+                }
                 unsigned rb = c & 0xf81f, g = c & 0x07e0;
                 rb += ((n->c & 0xf81f) - rb) * a >> 5;
                 g += ((n->c & 0x07e0) - g) * a >> 5;

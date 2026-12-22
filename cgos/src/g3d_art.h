@@ -2,7 +2,7 @@
 #ifndef G3D_ART_H
 #define G3D_ART_H
 #include <stdint.h>
-typedef struct { int16_t x, y, w, h, off; } g3_text_t;       /* its place from the row, its bytes */
+typedef struct { int16_t x, y, w, h; uint16_t off; } g3_text_t;       /* its place from the row, its bytes */
 extern uint8_t const g3_z[];
 extern int const g3_zlen, g3_rawlen;
 extern g3_text_t const g3_texts[];

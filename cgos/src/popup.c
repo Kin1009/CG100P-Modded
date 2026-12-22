@@ -253,12 +253,12 @@ static uint32_t const toggle_sel_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0
    on the selected row the same picture inverted */
 static void badge_grey(int x, int y, int k, bool sel)
 {
-    if(k >= BADGES || !set_v[SI_OPTNUM]) return;
+    if(k >= BADGES + 6 || !set_v[SI_OPTNUM]) return;
     uint32_t on[24] = { 0 }, disc[24] = { 0 };
     for(int r = 0; r < 22; r++) {
         int first = -1, last = -1;
         for(int i = 0; i < 24; i++)
-            if((badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1) {
+            if(k < BADGES ? (badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1 : (badge_fk[k - BADGES][r] >> (23 - i)) & 1) {
                 on[r] |= 1u << i;
                 if(first < 0) first = i;
                 last = i;

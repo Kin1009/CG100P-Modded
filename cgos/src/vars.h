@@ -119,6 +119,7 @@ void varmenu_run(cursor_t *c, void (*draw_behind)(void));
 /* Statistics sets this: its OS frames dim the whole frame (popup_whole_frame)
    behind this popup too (2 pixels by the tab bar) */
 extern bool varmenu_whole_frame;
+extern bool varmenu_letters;            /* V110G3D: Alpha is its only kind (3D Graph's rows) */
 /* A value as the Variable menu shows it in the Alpha list: at most 10
    characters, "x10" and the exponent as the OS's small glyphs (Casio-coded) */
 void vars_value_text(double v, char *out, int size);
@@ -146,7 +147,7 @@ enum { VA_APP_EQ, VA_APP_SOLVER, VA_APP_RECUR, VA_APP_DIST, VA_APP_NUMINEQ, VA_A
        VA_APP_SLIDER = 13 /* V110SLIDER: Modify's Slider Ranges and Step (gt_sketch.c) */,
        VA_APP_PROBSIM = 15 /* V101PROBSIM: probsim.c */,
        VA_APP_GEOM = 18 /* V110GEOM: geom.c (18: clear of the other 1.1.0 apps' next numbers) */,
-       VA_APP_CONIC = 19 /* V110CONIC: conic.c */, VA_APP_DYNA = 20 /* V110DYNA: dyna.c */, VA_APPS = 21 };
+       VA_APP_CONIC = 19 /* V110CONIC: conic.c */, VA_APP_DYNA = 20 /* V110DYNA: dyna.c */, VA_APP_G3D = 21 /* V110G3D: g3d.c */, VA_APPS = 22 };
 void vars_set_app(int app, uint8_t const *d, uint32_t len);     /* NULL or 0: none */
 uint8_t const *vars_app(int app, uint32_t *len);
 void vars_clear_apps(void);

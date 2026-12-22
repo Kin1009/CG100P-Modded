@@ -49,7 +49,12 @@ void g3_grid_at(int i, int a, int b, double *u, double *v);
 void g3_graph_tab(void);                /* until it is left */
 bool g3_view_window(void (*under)(void), bool with_draw, bool angles_now);
 void g3_status(void);
+void g3_tabs(int lit);
 extern bool g3_go_home;
 void g3_settings(void (*under)(void));
+void g3_new_graph(void);                /* Zoom Original, no section, no sketch, the tab bar shown */
+bool g3_make(void (*under)(void));      /* the rows worked out in this window, "One Moment Please" over under; false: an error was shown */
+bool g3_is_live(void);                  /* the picture is of the rows, the window and the settings as they are */
+bool g3_drawn(int i);                   /* row i is on and has something in it */
 void g3_row_name(int i, char *out, int size, int line);         /* "1:Z=X^2", Trace's name, up to three lines */
 #endif

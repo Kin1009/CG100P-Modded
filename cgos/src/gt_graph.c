@@ -2032,18 +2032,19 @@ void gt_pill_set(int row, bool draw)
     pill_w = draw ? PILL_DRAW_ON_W : PILL_TABLE_ON_W;
 }
 
+void (*gt_form_art)(int i, int y, bool sel);
 /* The popup on show, so a dialog can be put over it */
 gt_form_t gt_form;
 void gt_behind_form(void)
 {
-    popup_art = pill_art;
+    popup_art = gt_form_art ? gt_form_art : pill_art;
     popup_draw(gt_form.title, gt_form.it, gt_form.n, gt_form.sel, gt_form.under);
     popup_art = NULL;
 }
 
 int gt_form_run(char const *title, popitem_t const *it, int n, int sel, void (*under)(void))
 {
-    popup_art = pill_art;
+    popup_art = gt_form_art ? gt_form_art : pill_art;
     sel = popup_list(title, it, n, sel, under);
     popup_art = NULL;
     return sel;
@@ -2116,19 +2117,21 @@ bool gt_form_edit(char const *label, double *v)
 bool gt_vw_preset;
 /* the title's first part is an ellipsis: three 2 px dots drawn over the
    cell its stand-in glyph takes */
+static int dots_x = 64;
 static void title_dots(int i, int y, bool sel)
 {
     (void)y; (void)sel;
     if(i) return;
     for(int r = 45; r < 63; r++) {         /* and the rest sits a dot further right */
         uint16_t *p = &gint_vram[DWIDTH * (FR_Y + at_mid_y(r)) + FR_X + at_mid_x(0)];
-        for(int x = 340; x > 76; x--) p[x] = p[x - 1];
+        for(int x = 340; x > dots_x + 12; x--) p[x] = p[x - 1];
     }
-    for(int x = 60; x < 76; x++)
+    for(int x = dots_x - 4; x < dots_x + 12; x++)
         for(int r = 45; r < 63; r++)
-            gt_plot(at_mid_x(x), at_mid_y(r), (x - 64) % 4 < 2 && x >= 64 && x < 74 && (r == 53 || r == 54)
+            gt_plot(at_mid_x(x), at_mid_y(r), (x - dots_x) % 4 < 2 && x >= dots_x && x < dots_x + 10 && (r == 53 || r == 54)
                                                   ? OS_BLACK : OS_WHITE);
 }
+void gt_dots_title(int x) { popup_art = x ? title_dots : NULL; popup_art_whole = x != 0; dots_x = x ? x : 64; }
 /* Trigonometric: three half turns each side in the angle unit, scale a
    quarter turn; y -1.6 to 1.6, scale 0.5 (measured, Radian and Degree) */
 static void trig_window(int angle, double w[6])
@@ -4113,16 +4116,14 @@ static int8_t const warn_sign[19][3] = {
 /* The OS's warning when a graph is drawn from the Function tab with Show
    V-Win Settings off and nothing falls inside the window (measured): View
    Window, Auto Zoom or Cancel (which shows the empty graph) */
-void gt_range_check(void)
+int gt_range_warning(char const *const *labels, int n, void (*under)(void))
 {
-    static char const *const labels[3] = { "View Window", "Auto Zoom", "Cancel" };
-    if(!nothing_to_draw()) return;
     int sel = 0;
     bool under1 = true;
     key_wait_release();
     while(1) {
-        popup_under(gt_draw_bare, &under1);
-        popup_frame(35, 162);
+        popup_under(under, &under1);
+        popup_frame(35, 87 + 25 * n);
         for(int r = 0; r < 19; r++)
             for(int k = -9; k <= 9; k++) {
                 int d = k < 0 ? -k : k;
@@ -4133,20 +4134,26 @@ void gt_range_check(void)
         os_text(OS_X + 157, OS_Y + 45, OSF_MENU, OS_BLACK, "Warning");
         for(int x = 32; x <= 344; x += 2) plot(at_mid_x(x), at_mid_y(71), OS_BLACK);
         os_text(OS_X + 43, OS_Y + 76, OSF_MENU, OS_BLACK, "Out of Drawing Range");
-        for(int i = 0; i < 3; i++) {
+        for(int i = 0; i < n; i++) {
             int y = 116 + 25 * i;
-            popup_row(y, i == sel, i < 2 && i != sel && i + 1 != sel, false);
+            popup_row(y, i == sel, i < n - 1 && i != sel && i + 1 != sel, false);
             popup_badge(40, y - 2, i, i == sel);
             os_text(OS_X + 67, OS_Y + y, OSF_MENU, i == sel ? OS_WHITE : OS_BLACK, labels[i]);
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + 2) % 3;
-        if(k == K_DOWN) sel = (sel + 1) % 3;
-        if(k == K_1 || k == K_2 || k == K_3) { sel = k == K_1 ? 0 : k == K_2 ? 1 : 2; break; }
-        if(k == K_OK || k == K_EXE) break;
-        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = 2; break; }
+        if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_1 || k == K_2 || (k == K_3 && n > 2)) return k == K_1 ? 0 : k == K_2 ? 1 : 2;
+        if(k == K_OK || k == K_EXE) return sel;
+        if(k == K_BACK || k == K_AC || k == K_HOME) return n - 1;
     }
+}
+void gt_range_check(void)
+{
+    static char const *const labels[3] = { "View Window", "Auto Zoom", "Cancel" };
+    if(!nothing_to_draw()) return;
+    int sel = gt_range_warning(labels, 3, gt_draw_bare);
     if(sel == 0) gt_view_window(gt_behind_graph, false);
     if(sel == 1) gt_zoom(0);
 }

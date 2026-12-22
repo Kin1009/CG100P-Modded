@@ -480,6 +480,11 @@ static void insert_item(cursor_t *c, int i)
     }
 }
 
+void catalog_insert_name(cursor_t *c, char const *label)
+{
+    for(int i = 0; i < CAT_ITEMS; i++) if(!strncmp(item_label(i), label, strlen(label))) { insert_item(c, i); return; }
+}
+
 //--- History -----------------------------------------------------------------
 
 /* The last 10 items picked. A pin moves its item to the front; an unpin
