@@ -86,7 +86,7 @@ The worst percentages are on the cheapest keys (moving a graph: about 107,000 in
 increase on one key is 620,000 instructions (Portuguese). Choosing a language costs less than opening the list it is in.
 These are the PC's instructions; how it feels is for a calculator to say.
 
-`CGOS.g3a` is 2,344,924 bytes, under the 3 MiB limit.
+`CGOS.g3a` is 2,344,932 bytes, under the 3 MiB limit.
 
 ## 3. Which source settled what
 
