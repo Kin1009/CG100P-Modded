@@ -792,6 +792,7 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
             for(int x = edge[r][1]; x <= edge[r][2]; x++)
                 gint_vram[DWIDTH * (OS_Y + edge[r][0]) + OS_X + x] = OS_BLACK;
     }
+    lang_page = nparts > 1 && !strcmp(part[1], "Variable Data") ? LANG_CATALOG_DATA : LANG_CATALOG;      /* V200LANG */
     title(part, nparts);
     popup_scrolls = l->n > POP_ROWS;    /* V101FIX: the bar stops by the scrollbar */
     for(int k = 0; k < POP_ROWS && v->top + k < l->n; k++) {
@@ -826,6 +827,7 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
         label(TEXT_X, y, fg, s, chev ? 328 : 336);
         if(chev) bits16(333, y + 4, chevron, 10, fg);
     }
+    lang_page = LANG_APP;
     popup_scrolls = false;
     if(l->n > POP_ROWS) {
         /* both ends cut from 126 rows (fits 6 to 47 rows) */
@@ -929,6 +931,11 @@ static bool stop_word(char const *w)
         "is", "that", "which", "value", "values", "exact", "exactly", "show", "fully", "justify", "smallest", "positive",
         "only", "first", "three", "given", "your", "answer", "hence" };
     for(unsigned i = 0; i < sizeof stop / sizeof *stop; i++) if(!strcmp(w, stop[i])) return true;
+    if(lang_cur) {                  /* V200LANG: the little words of the language's own names */
+        static char const *const little[] = { "le", "la", "les", "de", "du", "des", "un", "une", "et", "ou", "el", "los", "las", "del",
+            "al", "os", "as", "do", "da", "dos", "das", "em", "il", "lo", "gli", "di", "della", "het", "een", "van", "en" };
+        for(unsigned i = 0; i < sizeof little / sizeof *little; i++) if(!strcmp(w, little[i])) return true;
+    }
     return w[0] && !w[1];           /* NOV3FIX3: a single letter beside other words ("gradient of C") names nothing */
 }
 
@@ -962,6 +969,7 @@ static void words_split(char const *q)
         if(!named || !stop[j]) memcpy(wq.w[wq.n++], w[j], 32);
     snprintf(wq.q, sizeof wq.q, "%s", q);
 }
+static __attribute__((noinline)) int lang_score(int (*one)(int, char const *), int i, char const *q);
 static int words_score(int (*one)(int, char const *), int i, char const *q)
 {
     int worst = -1, all = 0, hit = 0;
@@ -969,6 +977,7 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
     for(int j = 0; j < wq.n; j++) {
         all++;
         int s = one(i, wq.w[j]);
+        if(lang_cur && s) { int v = lang_score(one, i, wq.w[j]); if(v < s) s = v; }      /* V200LANG */
         if(s == 255) continue;
         hit++;
         if(s > worst) worst = s;
@@ -1513,6 +1522,41 @@ static int addin_score1(int i, char const *q)
 static int solve_score1(int t, char const *q);
 static char const *const solve_keys[XS_N];
 
+/* V200LANG: a name s ("Name  Where": the name) in the language on show, its letters plain and small, so it is found
+   typed without its accents, beside the English name and words. "": it has no other */
+static char const *lang_name(char const *s, int page)
+{
+    static char f[96];
+    char t[96];
+    char const *cut = s ? strstr(s, "  ") : NULL, *r;
+    size_t n = !s ? 0 : cut ? (size_t)(cut - s) : strlen(s);
+    if(!lang_cur || !n || n >= sizeof t) return "";
+    memcpy(t, s, n); t[n] = 0;
+    lang_page = (uint8_t)page;
+    r = lang_find(t);
+    lang_page = LANG_APP;
+    if(r == t) return "";
+    lang_fold(f, sizeof f, r);
+    return f;
+}
+/* how well row i's name in the language answers q (one, a scorer, says what kind of row it is): the scorer's own steps */
+static int solve_exact1(int t, char const *q);
+static int lang_score(int (*one)(int, char const *), int i, char const *q)
+{
+    char const *l;
+    int page = LANG_APP, later = 1, inside = 5;
+    if(one == search_score1) { l = item_name(i); page = LANG_CATALOG; later = 3; }
+    else if(one == set_score1) { if(i >= set_geo0) return 255; l = settings_search_label(i); page = LANG_SETTINGS; inside = 4; }
+    else if(one == screen_score1) l = screens[i].kind == SC_LEARN ? NULL : screens[i].label;
+    else if(one == hrow_score1) l = hs_rows[i].flags & HSF_OVERRIDE ? NULL : hs_rows[i].label;
+    else if(one == elem_score1) { if(strlen(q) < 3) return 255; l = hs_elem_name(i); }
+    else if(one == const_score1) { if(!q[1]) return 255; l = hs_const_name(i); }
+    else if(one == solve_score1 || one == solve_exact1) l = xq_solve_name(i);
+    else return 255;                        /* (files and add-ins have the names they were given) */
+    l = lang_name(l, page);
+    int v = *l ? find_in(l, (int)strlen(l), q, false) : 0;
+    return v == 3 ? (later == 3 ? 3 : 0) : v == 2 ? later : v ? inside : 255;
+}
 /* V110SEARCH: typo tolerance (HOME only). A word of 4 letters or more that starts no word anywhere in the
    index (and is not a stem of one) is read as the nearest word that does, one letter off (two from 7
    letters), its first letter kept: CHIAN is CHAIN, STASTICS STATISTICS, HYPOTHISIS HYPOTHESIS, IORN IRON.
@@ -1573,6 +1617,15 @@ static void typo_scan(void)
     for(unsigned l = 0; l < sizeof leads / sizeof *leads; l++) typo_text(leads[l].words);
     for(int n = 1, ne = hs_elements(); n <= ne; n++) typo_text(hs_elem_name(n));
     for(int i = 0; i < HS_NCONST; i++) typo_text(hs_const_name(i));
+    if(lang_cur) {                          /* V200LANG: the names in the language: a word of theirs is no slip */
+        for(int s = 0; s < NSCREENS; s++) typo_text(lang_name(screens[s].label, LANG_APP));
+        for(int r = 0; r < hs_nrows; r++) typo_text(lang_name(hs_rows[r].label, LANG_APP));
+        for(int t = 0; t < xs_shown(); t++) typo_text(lang_name(xq_solve_name(t), LANG_APP));
+        for(int i = 0; i < ns; i++) typo_text(lang_name(settings_search_label(i), LANG_SETTINGS));
+        for(int i = 0; i < CAT_ITEMS; i++) if(searchable(i)) typo_text(lang_name(item_name(i), LANG_CATALOG));
+        for(int n = 1, ne = hs_elements(); n <= ne; n++) typo_text(lang_name(hs_elem_name(n), LANG_APP));
+        for(int i = 0; i < HS_NCONST; i++) typo_text(lang_name(hs_const_name(i), LANG_APP));
+    }
 }
 
 /* the next word of *p (spaces skipped), its first 70 bytes in w; its length, 0 at the end */
@@ -1904,6 +1957,32 @@ static int search_fill(char const *q, uint16_t *found)
 }
 
 static bool solve_pick;                     /* V1SOLVE: catalog_solve_pick's list is drawn */
+/* V200LANG: a row of a search ("Name  Where") in the language on show: each a whole text; what the user named, and a
+   command's own name, as they are */
+static char const *lang_row(int item, char const *t)
+{
+    static char o[160];
+    if(!lang_cur) return t;
+    char a[96];
+    char const *gap = strstr(t, "  "), *r;
+    while(gap && gap[2] == ' ') gap++;      /* ("Mat " and its name) */
+    size_t n = gap ? (size_t)(gap - t) : strlen(t), k = n;
+    bool cmd = item < HROW0, own = item >= FILE0 && item < ADDIN0 + 16;
+    if(n >= sizeof a) return t;
+    if(item >= ELEM0 && item < ELEM0 + 119) { char const *b = strstr(t, " ("); if(b && b < t + n) k = (size_t)(b - t); }
+    memcpy(a, t, k); a[k] = 0;
+    lang_page = cmd ? LANG_CATALOG : item >= SETROW0 && item < SCREEN0 ? LANG_SETTINGS : LANG_APP;
+    r = own || (cmd && gap) ? a : lang_find(a);
+    int at = snprintf(o, sizeof o, LANG_RAW("%s"), r);
+    if(at + (n - k) > 150) { lang_page = LANG_APP; return t; }
+    memcpy(o + at, t + k, n - k);
+    o[at += (int)(n - k)] = 0;
+    if(!cmd) lang_page = LANG_APP;
+    if(gap) snprintf(o + at, sizeof o - at, "  %s", lang_find(gap + 2));
+    lang_page = LANG_APP;
+    return o;
+}
+static int row_width(int item, char const *t) { return os_text_width(OSF_MENU, lang_row(item, t)); }
 /* V110SEARCH: a row of HOME's own: "Name  Where", its name alone when that is too wide for room */
 static void home_label(int item, char *t, int size, int room)
 {
@@ -1918,7 +1997,7 @@ static void home_label(int item, char *t, int size, int room)
         snprintf(t, size, where ? "%s  %s" : "%s", s, where);
     }
     char *cut = strstr(t, "  ");
-    if(cut && 44 + os_text_width(OSF_MENU, t) > room) *cut = 0;
+    if(cut && 44 + row_width(item, t) > room) *cut = 0;
 }
 static int home_mod;                        /* V110SEARCH: the indicator in HOME's status bar: 0 none, 1 SHIFT, 2 ALPHA */
 static bool draw_home;                      /* V110SEARCH: the list drawn is HOME's */
@@ -1939,13 +2018,21 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
     panel();
     char t[96];
     char const *pre = solve_pick ? "Question: " : "Search: ";    /* V1SOLVE */
-    snprintf(t, sizeof t, "%s%s", pre, *q ? q : solve_pick ? "type its words" : "type a name or a word");
+    char lp[40];
+    if(lang_cur) {                          /* V200LANG: (the OS pads some of its own with spaces) */
+        int k = snprintf(lp, sizeof lp - 1, "%s", TR(pre));
+        if(k > (int)sizeof lp - 2) k = sizeof lp - 2;
+        while(k && lp[k - 1] == ' ') k--;
+        strcpy(lp + k, " ");
+        pre = lp;
+    }
+    snprintf(t, sizeof t, "%s%s", pre, *q ? q : solve_pick ? TR("type its words") : TR("type a name or a word"));
     /* NOV0FIX2: a long query scrolls: its end stays in view, the front replaced by dots */
-    for(char const *s = q; *s && os_text_width(OSF_MENU, t) > 290; ) snprintf(t, sizeof t, "%s" DOTS "%s", pre, ++s);
+    for(char const *s = q; *s && os_text_raw_width(OSF_MENU, t) > 290; ) snprintf(t, sizeof t, "%s" DOTS "%s", pre, ++s);
     bool maths = false;                     /* V110SEARCH: ALPHA's keys typed maths (x²+y²): its letters as typed */
     for(char const *p = q; *p; p++) if((unsigned char)*p >= 0x80 || (*p >= '0' && *p <= '9') || strchr("+-^().,", *p)) maths = true;
     if(*q && !maths) for(char *p = t + strlen(pre); *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;      /* as the keys print the letters */
-    int x = put_text(191 - os_text_width(OSF_MENU, t) / 2, 45, OS_BLACK, t);
+    int x = os_text_raw(OS_X + 191 - os_text_raw_width(OSF_MENU, t) / 2, OS_Y + 45, OSF_MENU, OS_BLACK, t) - OS_X;
     if(*q) for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
     if(!n) put_text(TEXT_X, ITEM0, OS_BLACK, "No Match");
     popup_scrolls = n > POP_ROWS;       /* V101FIX */
@@ -1962,14 +2049,14 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
             /* V1SOLVE2: a type of Solve a Question, where nothing else matched */
             snprintf(t, sizeof t, "%s  Solve a Question", xq_solve_name(item - SOLVE0));
             /* V110SEARCH: too wide, in HOME's list: "Question", as its HOME cell is named, so it never reads as another row */
-            if(draw_home && 44 + os_text_width(OSF_MENU, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s  Question", xq_solve_name(item - SOLVE0));
-            if(44 + os_text_width(OSF_MENU, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", xq_solve_name(item - SOLVE0));
+            if(draw_home && 44 + row_width(item, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s  Question", xq_solve_name(item - SOLVE0));
+            if(44 + row_width(item, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", xq_solve_name(item - SOLVE0));
         }
         else if(item >= HROW0 && item < SOLVE0) home_label(item, t, sizeof t, n > POP_ROWS ? 340 : 344);    /* V110SEARCH */
         else if(item >= SETROW0) {
             /* SET2: a setting and where it is ("Theme  System > CG100+"); its name alone when that is too wide */
             snprintf(t, sizeof t, "%s  %s", settings_search_label(item - SETROW0), settings_search_where(item - SETROW0));
-            if(44 + os_text_width(OSF_MENU, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", settings_search_label(item - SETROW0));
+            if(44 + row_width(item, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", settings_search_label(item - SETROW0));
         }
         else {
         int len = typed_len(item, &open);
@@ -1978,9 +2065,9 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
         memcpy(t, item_label(item), len);
         snprintf(t + len, sizeof t - len, "%s%s", name ? "  " : "", name ? name : "");
         /* NOV0FIX2: a row too wide to show in full shows its name alone (Casio's own row name) */
-        if(name && 44 + os_text_width(OSF_MENU, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", name);
+        if(name && 44 + row_width(item, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", name);
         }
-        label(44, y, lit ? OS_WHITE : OS_BLACK, t, n > POP_ROWS ? 340 : 344);
+        label(44, y, lit ? OS_WHITE : OS_BLACK, lang_row(item, t), n > POP_ROWS ? 340 : 344);
     }
     popup_scrolls = false;
     if(n > POP_ROWS) {

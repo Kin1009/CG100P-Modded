@@ -96,7 +96,7 @@ static void row(int y, int kind, char const *name, int size, bool folder, bool l
     icon(kind, y, lit);
     if(lit) cell(CELL_BADGE, at_right(356), y, 24);       /* (the size's last column over it: measured) */
     else if(folder) cell(CELL_CHEVRON, at_right(356), y, 24);
-    os_text(FR_X + 36, FR_Y + y, OSF_MATH, fg, name);
+    os_text_raw(FR_X + 36, FR_Y + y, OSF_MATH, fg, name);
     if(size >= 0) {
         char s[16];
         size_text((uint32_t)size, s);
@@ -535,7 +535,7 @@ static void draw_smem(void)
     if(path[0]) {
         char p[52];
         snprintf(p, sizeof p, "\\%s", path);
-        os_text(FR_X + 84, FR_Y + 30, OSF_MENU, OS_BLACK, p);
+        os_text_raw(FR_X + 84, FR_Y + 30, OSF_MENU, OS_BLACK, p);
     }
     if(!sn)
         os_text(FR_X + (at_right(384) - os_text_width(OSF_MATH, "No Data")) / 2 - 3, FR_Y + at_mid_y(96), OSF_MATH, 0x8c51, "No Data");
@@ -581,7 +581,7 @@ static void detail(void)
         os_clear();
         char t[32];
         smem_status();
-        os_text(FR_X + 18, FR_Y + 24, OSF_MATH, OS_BLACK, s->shown);
+        os_text_raw(FR_X + 18, FR_Y + 24, OSF_MATH, OS_BLACK, s->shown);
         os_text(FR_X + 18, FR_Y + 48, OSF_MATH, OS_BLACK, type_name(s));
         cell(CELL_LEFT, 0, 96, 18);
         snprintf(t, sizeof t, "Size(Byte):%u", (unsigned)s->size);

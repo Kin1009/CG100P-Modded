@@ -68,7 +68,7 @@ static info_t const info[D_COUNT] = {
     [D_HYPER]     = { "Hypergeometric", 4, 3, { "n", "M", "N" }, { 1, 0, 1 } },
     [D_STUDENT]   = { "Student-t", 3, 1, { "df" }, { 1 } },
     [D_CHI2]      = { "\xE6\x56\xE5\xC2", 3, 1, { "df" }, { 1 } },
-    [D_F]         = { "F", 3, 2, { "n:df", "d:df" }, { 1, 1 } },
+    [D_F]         = { LANG_ID(1469, "F"), 3, 2, { "n:df", "d:df" }, { 1, 1 } },
 };
 
 typedef struct {
@@ -404,7 +404,7 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         else if(k == R_DATA) put_text(180, y, OSF_MATH, fg, st[dsel].list ? "List" : "Variable");
         else if(k >= R_LIST) {
             char t[12];
-            snprintf(t, sizeof t, "List%d", *list_of(k) + 1);
+            snprintf(t, sizeof t, "%s%d", TR(LANG_ID(1548, "List")), *list_of(k) + 1);
             put_text(180, y, OSF_MATH, fg, t);
         }
         else if(k == R_DZ) put_text(180, y, OSF_MATH, fg, st[dsel].dz ? "On" : "Off");
@@ -1384,7 +1384,7 @@ static uint16_t const desc_param[D_COUNT][3][2] = {
 static void descriptions(void)
 {
     int kind[12], nk = lines(kind), n = 0, top = 0;
-    uint16_t text[24];
+    char const *text[36];
     for(int i = 0; i < nk; i++) {
         int k = kind[i];
         uint16_t const *d = k == R_DZ ? desc_data[0]
@@ -1392,9 +1392,14 @@ static void descriptions(void)
             : k >= R_LIST ? desc_data[4 + k - R_LIST]
             : k >= R_P0 && k <= R_P2 ? desc_param[dsel][k - R_P0] : NULL;
         if(!d) continue;
-        if(n) text[n++] = 0;
-        text[n++] = d[0];
-        if(d[1]) text[n++] = d[1];
+        if(n) text[n++] = NULL;
+        text[n++] = OSD(d[0]);
+        if(d[1]) text[n++] = OSD(d[1]);
+        for(int j = 1; j < 3; j++) {            /* V200LANG: the lines a language needs more */
+            char const *more = lang_beside(OSD(d[d[1] ? 1 : 0]), j);
+            if(!more || n >= 34) break;
+            text[n++] = more;
+        }
     }
     key_wait_release();
     while(1) {
@@ -1409,7 +1414,7 @@ static void descriptions(void)
         bar(at_mid_x(353), at_mid_y(182), at_mid_x(354), at_mid_y(183), OS_WHITE);
         for(int r = 0; r < 5 && top + r < n; r++)
             if(text[top + r])
-                put_text(at_mid_x(43), at_mid_y(61 + 18 * r), OSF_MENU, OS_BLACK, OSD(text[top + r]));
+                put_text(at_mid_x(43), at_mid_y(61 + 18 * r), OSF_MENU, OS_BLACK, text[top + r]);
         if(n > 5) {
             int y0 = 61 + 89 * top / n, y1 = 61 + 89 * (top + 5) / n - 1, x = at_mid_x(351);
             for(int y = y0; y <= y1; y++) px(x, at_mid_y(y), OS_BLACK);
@@ -1577,7 +1582,7 @@ static void format_rows(int i, int y, bool sel)
     put_text(x + 104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> (placed as measured) */
     put_text(x + 115, y, OSF_MENU, fg, "\x86");
     put_text(x + 130, y, OSF_MENU, fg, "\xe6\x94");
-    put_text(x + 150, y, OSF_MENU, fg, "Decimal");
+    put_text(x + 150, y, OSF_MENU, fg, lang_decimal());
 }
 
 /* A Settings submenu: n choices, a check on cur. Returns the one picked. */

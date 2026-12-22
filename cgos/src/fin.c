@@ -115,12 +115,12 @@ static void tabs3(char const *a, char const *b)
     px(27, y + 17, OS_WHITE);
     for(int r = 0; r < 4; r++) box(bend[r][0], y + 18 + r, bend[r][1], y + 18 + r, OS_WHITE);
 }
-/* the text's characters (Casio's are one byte or two) */
+/* the text's characters (Casio's are one byte or two), in the language on show, with no spaces after it */
 static int cells(char const *s)
 {
-    int n = 0, l = 1;
-    for(unsigned char const *q = (unsigned char const *)s; *q; q += l) { math_cell(q, &l); n++; }
-    return n;
+    int n = 0, l = 1, m = 0;
+    for(unsigned char const *q = (unsigned char const *)TR(s); *q; q += l) { math_cell(q, &l); n++; if(*q != ' ') m = n; }
+    return m;
 }
 
 //--- the status bar -------------------------------------------------------------------------
@@ -135,13 +135,21 @@ static uint32_t const mark_bits[6][12] = {
     { 0x0703c7f0, 0x0f87e7f0, 0x1dce6600, 0x18cc0600, 0x01cf87c0, 0x078fc7e0, 0x078ee670, 0x01cc6030, 0x18cc6630, 0x1dcee770, 0x0f87c3e0, 0x070381c0 },
     { 0x0381e0e0, 0x07c3f1f0, 0x0ee733b8, 0x0c660318, 0x00e7c318, 0x03c7e318, 0x03c77318, 0x00e63318, 0x0c663318, 0x0ee773b8, 0x07c3e1f0, 0x0381c0e0 },
 };
+/* V200LANG: the marks that are words, which the OS changes in French alone: End, Beginning, Semi-annual (measured) */
+static uint32_t const mark_fr[4][12] = {
+    { 0x003f9800, 0x003f9800, 0x04301800, 0x06300000, 0x073038dc, 0x7fbf38fe, 0x7fbf18e6, 0x073018c6, 0x063018c6, 0x043018c6, 0x00303cc6, 0x00303cc6 },
+    { 0x7c0cc000, 0x7e1cc000, 0x6718c010, 0x6300c018, 0x633cf01c, 0x637ef9fe, 0x6366ddfe, 0x637ecc1c, 0x637ecc18, 0x6760dc10, 0x7e7ef800, 0x7c3ef000 },
+    { 0 },
+    { 0x3e000000, 0x7f000000, 0x63000000, 0x60000000, 0x703cee3c, 0x3c7eff7e, 0x1e66db66, 0x077edb7e, 0x037edb7e, 0x6360db60, 0x7f7edb7e, 0x3e3edb3e },
+};
 static void mark(int x, int m)
 {
     box(x + 1, 2, x + 32, 19, OS_WHITE);
     box(x, 3, x + 33, 18, OS_WHITE);
     box(x + 1, 3, x + 32, 18, OS_BLACK);
-    if(m == MK_BGN) box(x + 10, 17, x + 14, 17, OS_WHITE);
-    for(int r = 0; r < 12; r++) for(int i = 0; i < 32; i++) if(mark_bits[m][r] >> (31 - i) & 1) px(x + 1 + i, 5 + r, OS_WHITE);
+    uint32_t const *bits = lang_cur == LANG_FR && m <= MK_SEMI && m != MK_ANNU ? mark_fr[m] : mark_bits[m];
+    if(bits == mark_bits[MK_BGN]) box(x + 10, 17, x + 14, 17, OS_WHITE);
+    for(int r = 0; r < 12; r++) for(int i = 0; i < 32; i++) if(bits[r] >> (31 - i) & 1) px(x + 1 + i, 5 + r, OS_WHITE);
 }
 static void status(void)
 {
@@ -210,8 +218,16 @@ static void list_tab(void)
 
 static void date_text(fdate_t d, char *t, int size)
 {
-    static char const wd[7][4] = { "WED", "THU", "FRI", "SAT", "SUN", "MON", "TUE" };
-    snprintf(t, size, "%02dM%02dD%dY(%s)", d.m, d.d, d.y, wd[fin_day(d) % 7]);
+    static char const wd[7][6] = { "(WED)", "(THU)", "(FRI)", "(SAT)", "(SUN)", "(MON)", "(TUE)" };
+    snprintf(t, size, "%02d%s%02d%s%d%s%s", d.m, TR(LANG_ID(2623, "M")), d.d, TR(LANG_ID(2622, "D")), d.y, TR(LANG_ID(2625, "Y")),
+             TR(wd[fin_day(d) % 7]));
+}
+/* t cut to n characters */
+static void cut(char *t, int n)
+{
+    int l;
+    while(*t && n-- > 0) { math_cell((unsigned char const *)t, &l); t += l; }
+    *t = 0;
 }
 
 /* An amount as text (measured, whatever Display is). Plain from 0.01 up to six characters before the
@@ -285,13 +301,13 @@ static void header(bool on)
 static void value(frow_t const *r, int x, int y, uint16_t fg, bool on)
 {
     char t[24];
-    if(r->kind == R_LIST) { snprintf(t, sizeof t, "List%d", cash_list + 1); put(x, y, OSF_MATH, fg, t); return; }
+    if(r->kind == R_LIST) { snprintf(t, sizeof t, "%s%d", TR(LANG_ID(2590, "List")), cash_list + 1); os_text_raw(FR_X + x, FR_Y + y, OSF_MATH, fg, t); return; }
     bool days0 = r->kind == R_DRES && !fin_d[r->v].y;
     if(days0) { put(x, y, OSF_MATH, fg, "0"); return; }
     if(r->kind != R_DATE && r->kind != R_DRES) { amount_draw(fin_v[r->v], x, y, fg, false); return; }
     date_text(fin_d[r->v], t, sizeof t);
     int most = (on && r->kind == R_DATE ? at_right(366) - x : FR_W - x) / 18;          /* (measured: no part of a character) */
-    if((int)strlen(t) > most) t[most] = 0;
+    cut(t, most);
     put(x, y, OSF_MATH, fg, t);
 }
 
@@ -309,10 +325,11 @@ static void draw_setup(void)
     keypad_mod_icon(FR_X + 16, FR_Y);
     header(srow == -2 && typing < 0);
     conic_pill(18, 48, 99, "Solve for", srow == -1 && typing < 0);
-    put(126, 48, OSF_MATH, OS_BLACK, ":");
+    int colon = (os_text_width(OSF_MENU, "Solve for") + 55) / 18 * 18;      /* V200LANG: the first cell clear of the button: 126 */
+    put(colon, 48, OSF_MATH, OS_BLACK, ":");
     char const *t = m->item[item[mode]].text;
-    arrow(148, 50, false, OS_BLACK);
-    put(at_mid_x(252) - cells(t) / 2 * 18, 48, OSF_MATH, OS_BLACK, t);      /* (measured: on the grid of 18) */
+    arrow(colon + 22, 50, false, OS_BLACK);
+    put(at_mid_x(252) - 252 + (252 + (colon - 126) / 2 - 9 * cells(t) + 17) / 18 * 18, 48, OSF_MATH, OS_BLACK, t);      /* (measured: on the grid of 18) */
     arrow(at_right(364), 50, true, OS_BLACK);
     int eq = mode == FM_DAYS ? 108 : 90;
     for(int k = 0; k < ROWS && stop_ + k < n; k++) {
@@ -322,7 +339,9 @@ static void draw_setup(void)
         bool on = i == srow && typing < 0;
         uint16_t fg = on ? OS_WHITE : OS_BLACK;
         if(on) lit(y, at_right(377));
-        put(18, y, OSF_MATH, fg, r->label);
+        lang_last = true;
+        put(18, y, OSF_MATH, fg, r->label[1] ? r->label : r->label[0] == 'D' ? LANG_ID(2622, "D") : r->label);
+        lang_last = false;
         put(eq, y, OSF_MATH, fg, "=");
         if(i == typing) conic_edit_draw(eq + 18, y);
         else value(r, eq + 18, y, fg, on);
@@ -402,7 +421,8 @@ static void mode_to(int m) { mode = m; stop_ = 0; }
 static int pick_mode(char const *title)
 {
     popitem_t o[FM_MODES];
-    for(int i = 0; i < FM_MODES; i++) o[i] = (popitem_t){ modes[i].title, NULL, POP_CHECK_ANY | (i == mode ? POP_CHECK : 0) };
+    for(int i = 0; i < FM_MODES; i++) o[i] = (popitem_t){ i == 1 ? LANG_ID(2489, "Compound Interest") : i == FM_COST ? LANG_ID(2493, "Cost/Sell/Margin")
+            : i == FM_BOND ? LANG_ID(2496, "Bond Calculation") : modes[i].title, NULL, POP_CHECK_ANY | (i == mode ? POP_CHECK : 0) };
     int c = popup_list(title, o, FM_MODES, 0, draw_setup);
     if(c < 0) { go_home |= popup_exit_key == K_HOME; return -1; }
     mode_to(c);

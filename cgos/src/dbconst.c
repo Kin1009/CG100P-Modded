@@ -252,9 +252,12 @@ static void scrollbar(int n, int first)
 static void draw_list(void)
 {
     os_clear();
-    db_title(cat_names[cat]);
+    static char const *const title[6] = { LANG_ID(3464, "Universal"), LANG_ID(3465, "Electromagnetic"), LANG_ID(3466, "Atomic & Nuclear"),
+        LANG_ID(3467, "Physico-Chemical"), LANG_ID(3468, "Adopted Values"), LANG_ID(3469, "My Drawer") };
+    db_title(title[cat]);
     if(!nrows) {
-        os_text(FR_X + at_mid_x(192) - os_text_width(OSF_MATH, "No Data") / 2 - 3, FR_Y + 96, OSF_MATH, OS_BLACK, "No Data");
+        /* (on the maths font's columns: measured in six languages) */
+        os_text(FR_X + at_mid_x(18 * ((22 - os_text_width(OSF_MATH, "No Data") / 18) / 2)), FR_Y + 96, OSF_MATH, OS_BLACK, "No Data");
         return;
     }
     for(int r = 0; r < 7 && top + r < nrows; r++) {
@@ -297,12 +300,43 @@ static void draw_cats(void)
 
 //--- Dialogs --------------------------------------------------------------------------
 
+/* V200LANG: a constant's picture (DBI_CD00 + i, at 29, 49) has its name on one or two lines, its formula, "Symbol:" and
+   "Unit:", 18 rows each: the name in the language, the formula on the line it then has, the signs after their word. The
+   OS has three texts to a constant, one after the other; an empty one takes no line */
+static void description_words(int i)
+{
+    enum { X = 43, Y = 60, SX = 14, SY = 11, H = 18 };
+    int w, h, n = 0, src = 0;
+    uint16_t const *p = db_img(DBI_CD00 + i, &w, &h);
+    char const *const first = "speed of light in vacuum";
+    if(!p || !lang_after(first, 3 * i)) return;
+    drect(FR_X + X, FR_Y + Y, FR_X + X + w - SX - 4, FR_Y + Y + 5 * H - 1, OS_WHITE);
+    for(int k = 0; k < 3; k++) {
+        char const *t = lang_after(first, 3 * i + k), *en = lang_english();
+        bool drawn = en && !strcmp(en, " ") && t && !*t;        /* (a formula drawn after a space, or after none) */
+        if(drawn) db_blit_rect(DBI_CD00 + i, X, Y + H * n, SX + 4, SY + H * src, w - SX - 7, H);
+        else if(t && *t && strcmp(t, en)) os_text_raw(FR_X + X, FR_Y + Y + 1 + H * n, OSF_MENU, OS_BLACK, t);
+        else if(t && *t) db_blit_rect(DBI_CD00 + i, X, Y + H * n, SX, SY + H * src, w - SX - 3, H);
+        if(drawn || (t && *t)) n++;
+        if(en && *en) src++;
+    }
+    if(src < 3 && n == src) db_blit_rect(DBI_CD00 + i, X, Y + H * n, SX, SY + H * src, w - SX - 3, H * (3 - n));     /* (drawn: a root) */
+    static char const *const word[2] = { "Symbol:", "Unit:" };
+    for(int k = 0; k < 2; k++) {
+        int y = Y + H * (3 + k), we = os_text_raw_width(OSF_MENU, word[k]);
+        os_text(FR_X + X, FR_Y + y + 1, OSF_MENU, OS_BLACK, word[k]);
+        db_blit_rect(DBI_CD00 + i, X + os_text_width(OSF_MENU, word[k]), y, SX + we, SY + H * (3 + k), w - SX - we - 40, H);
+    }
+    lang_word(FR_X + 67, FR_Y + 160, -1, OSF_MENU, "OK", OS_BLACK, OS_WHITE);
+}
+
 static void describe(int i)
 {
     draw_list();
     popup_dim();
     db_panel(DBI_CDLG, 26, 46);
     db_blit(DBI_CD00 + i, 29, 49, 0, -1);
+    if(lang_cur) description_words(i);
     dupdate();
     key_wait_release();
     while(1) {
@@ -332,6 +366,7 @@ char db_ask_letter(void (*behind)(void))
         popup_dim();
         dsubimage(FR_X + 16, FR_Y, &img_mod_alock, 0, 0, 23, 23, DIMAGE_NONE);
         db_panel(DBI_CSTORE, 26, 46);
+        if(lang_cur) lang_word(FR_X + 48, FR_Y + 67, -1, OSF_MENU, LANG_ID(3099, "Store Alpha Mem."), OS_WHITE, OS_BLACK);
         if(c) {
             char t[2] = { c, 0 };
             os_text(OS_X + 306, OS_Y + 144, OSF_MATH, OS_BLACK, t);
@@ -473,7 +508,7 @@ static void tools(void)
         if(r == 0) { char c = db_ask_letter(draw_list); if(c) vars_set_alpha_d(c - 'A', value[i]); }
         if(r == 1) describe(i);
         if(r == 2) {
-            static char const *const d[2] = { "Selected Constant", "All" };
+            static char const *const d[2] = { LANG_ID(3479, "Selected Constant"), "All" };
             int s = menu("Tools > Delete", d, 2, 0);
             if(s == 0) {
                 memmove(drawer + sel, drawer + sel + 1, ndrawer - sel - 1);
@@ -496,7 +531,7 @@ static void tools(void)
         popup_complete("Complete!", draw_list);
     }
     if(r == 4) {
-        static char const *const t2[2] = { "Selected Constant", "All" };
+        static char const *const t2[2] = { LANG_ID(3475, "Selected Constant"), "All" };
         int s = menu("Tools > Initialize", t2, 2, 0);
         if(s == 0) { value[i] = def_value(i); edited[i / 8] &= ~(1 << (i % 8)); changed(); }
         if(s == 1 && ask("Initialize All?")) {
