@@ -13,7 +13,8 @@ What was wrong: CG100+ knew AQA only.
 What changed:
 - **The tour** has one more page, 6 of 7: "Which exam board?", AQA lit, UP/DOWN and OK. BACK (Skip) leaves AQA.
 - **Calculate > Settings > Exam Board** (AQA / Edexcel), the first of CG100+'s own rows. HOME search finds it with EXAM BOARD, AQA, EDEXCEL,
-  PEARSON. It is there, not in System > CG100+, because that page is hidden in the normal build. Reset > Settings puts AQA back.
+  PEARSON, not with short starts like EX or B, so those lists are as before. It is there, not in System > CG100+, because that page is hidden in the normal build. Reset > Settings puts AQA back. The rows under it have
+  their shortcut key moved on by one (Answer Form: 0 before, A now).
 - **board.c** is the table: one row for each board (name, titles, sheets, whether it has tables, its Help line, which answer rules).
   OCR's pages are one more row and its text. New question types or answer rules for OCR would still need code.
 - With extras off (SIM_VANILLA=1) the board is always AQA and the row is not there.
@@ -79,7 +80,7 @@ With Edexcel, statistics and mechanics answers also start at 3 s.f. (Accuracy st
 
 ## 4. The words
 
-Help and the pages name the chosen board. The suite reads Formulae, Help, the question types and search with each board: no "AQA" with
+Help and the pages name the chosen board, and Help's Formulae line says where to change it. The suite reads Formulae, Help, the question types and search with each board: no "AQA" with
 Edexcel and no "Edexcel" with AQA. The Exam Board row and the tour's question name both, as they must. Base-N's AQA notes stay.
 
 ## 5. AQA is unchanged
@@ -87,7 +88,8 @@ Edexcel and no "Edexcel" with AQA. The Exam Board row and the tour's question na
 - 83 screens and workings with AQA (each question above but the ladders, every Formulae page, 15 searches) were compared byte for byte
   with main's simulator. Two differ, the searches EDEXCEL and AQA: they now list the Exam Board row.
 - Older suites changed only for the extra tour page and the extra Settings row: onbtest, v101listtest, v103powertest, v103themetest,
-  v110fixtest (one more key each) and three v101indextest frames recorded again. No baseline went down.
+  v110fixtest and v101emu.py, the emulator suites' tour (one more key each), and three v101indextest frames and one of v101settest's recorded again.
+  opt1test's recorded searches and screens did not change. No baseline went down.
 
 ## 6. Size and suites
 

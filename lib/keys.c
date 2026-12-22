@@ -145,6 +145,22 @@ bool key_any_down(void)
     return false;
 }
 
+/* V110MYTHEME: a key went down since the last key wait (an animation ends at it). It stays the next
+   key: only a release is noted (the same key pressed again is then a new press), and the scan's time, so that a
+   repeat's delay does not start again (KEY_STALL_MS) */
+bool key_fresh_down(void)
+{
+    uint8_t rows[12];
+    bool fresh = false;
+    scan(rows);
+    for(int i = 0; i < 12; i++) {
+        if(rows[i] & ~g_now[i]) fresh = true;
+        g_now[i] &= rows[i];
+    }
+    if(!fresh) g_last_scan = cg_ms();
+    return fresh;
+}
+
 uint32_t key_last_at;
 int key_held_ms(void)
 {

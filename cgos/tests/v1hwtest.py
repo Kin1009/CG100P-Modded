@@ -180,7 +180,9 @@ except OSError:
 check('CG100+: the giac build links cu_cache_flush (gint-cu v1hw)', ' _cu_cache_flush' in syms, 'no ELF' if not syms else '')
 m = re.search(r'^([0-9a-f]+) B _euram$', syms, re.M)
 eur = int(m.group(1), 16) if m else 0
-check('CG100+: the giac build\'s static RAM (0x%x) fits the loader\'s 512 KiB (no move)' % eur, 0 < eur <= 0x08180000)
+# (V110POLISH: with room for what gint puts after it at the start, its heap's root and the loader's areas: with 32 bytes left
+#  the giac build did not start at all)
+check('CG100+: the giac build\'s static RAM (0x%x) fits the loader\'s 512 KiB (no move), 512 B to spare' % eur, 0 < eur <= 0x08180000 - 512)
 try:
     bsyms = subprocess.run([NM, '-S', BIG_ELF], capture_output=True, text=True).stdout
 except OSError:
