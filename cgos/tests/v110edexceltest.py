@@ -130,7 +130,7 @@ z = bytes(int(x) for x in packed[packed.index('= {') + 3:packed.index('};')].spl
 raw = mksheets.raw()
 check('sheets_packed.c is tools/sheets.c (python3 tools/mksheets.py)', zlib.decompress(z) == raw)
 DB = dict(SIM_APP='db')
-FORM = 'UP EXE'
+FORM = 'DOWN DOWN DOWN EXE'          # (the sciences are below it)
 r = run(FORM, 1, **DB)
 check('Formulae with Edexcel', r['texts'][-8:] == ['Formulae: Edexcel', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values', 'Statistical Tables', 'Statistics Help'], r['texts'])
 r = run(FORM, 0, **DB)

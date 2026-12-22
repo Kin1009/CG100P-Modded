@@ -159,4 +159,11 @@ CGOS.g3a: 2,348,212 bytes on main (d418fde3), 2,444,236 here (96,024 more; the l
 4. Searching "pH" lists maths rows with "ph" in them (Graph, Physical Constants) above Chemistry, because maths always comes first.
 5. Oxidation State won't do ions in two states such as NH4NO3; do each ion by itself.
 
+## Older tests that changed
+
+- Formulae is no longer the last row of Database, so `v110learntest`, `v110edexceltest` and `v110audituitest` go to it, or to the last row, by other keys.
+- `v110searchtest`, `searchtest`: STRONG now finds Chemistry's strong acids (it found nothing). Nothing of maths moved.
+- 11 of our own pictures recorded again (`v110polish_ref/database*`, `v1db_ref/own/my_back`, `my_menu_plus`, `my_menu_plus_lit`): only the
+  scrollbar differs (columns 381 to 383), for the menu is a row longer. None is Casio's.
+
 @SUITES@
