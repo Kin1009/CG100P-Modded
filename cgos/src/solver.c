@@ -657,7 +657,12 @@ static bool enter(int k_line, int first)
                 collect(eqn);
                 target = 0;
                 for(int i = 0; i < nvars; i++) if(vars[i] == old) target = i;
-                if(!nvars) { eqn = NULL; keep = false; eq_error("Variable ERROR", NULL, solver_draw_setup); break; }
+                if(!nvars) {            /* V110AUDITMATHS: the OS's words, and the line stays to be put right */
+                    eqn = NULL; keep = false;
+                    eq_error("No Variable", NULL, draw_typing);
+                    c.e = e; c.pos = 0;
+                    continue;
+                }
                 line = 1;                       /* Solve for */
                 fresh = true;
                 return true;
@@ -756,7 +761,8 @@ int solver_key(int k)
     if(!eqn) {
         line = 0;
         if(k == K_TOOLS) tools();
-        else if(k == K_OK || k == K_EXE) enter(L_EQ, -1);
+        else if(k == K_NEXTTAB) eq_error("No Variable", NULL, solver_draw_setup);      /* V110AUDITMATHS */
+        else if(k == K_OK || k == K_EXE || k == K_RIGHT) enter(L_EQ, -1);
         else if(eq_types_something(k) || field_popup_key(k)) enter(L_EQ, k);
         return SV_STAY;
     }

@@ -364,6 +364,18 @@ static int digit_of(int k)
     return -1;
 }
 
+/* V110AUDITMATHS (measured): a digit, EXE or OK after SHIFT or ALPHA does nothing on these screens (it is handed
+   on as another SHIFT, which every loop passes over) */
+static int tab_key(void)
+{
+    int k = key_wait();
+    if(k != K_SHIFT && k != K_ALPHA) return k;
+    int was = k;
+    k = key_wait();
+    if(k == was || digit_of(k) >= 0 || k == K_EXE || k == K_OK) return K_SHIFT;
+    return k;
+}
+
 /* A choice: Casio's list, the title on the left, a tick on the value, the first row lit */
 static int choice(char const *title, char const *const *labels, int n, int cur)
 {
@@ -1665,6 +1677,13 @@ static void delete_results(void)
     if(ask_clear(draw_result)) { clear_results(); tab = 1; row[act] = nfields(act) - 1; }
 }
 
+static void more_trials(int first)
+{
+    int32_t v = 1;
+    panel_behind = draw_result;
+    if(number_panel("Number of Trials", 1, 999, 3, &v, first)) simulate((int)v, true);
+}
+
 static void result_tools(void)
 {
     /* (measured: Graph + Table: Increase trials, then Results Display where there is a chart; Table and
@@ -1682,12 +1701,7 @@ static void result_tools(void)
     int r = menu("Tools", it, n, chev, draw_result);
     if(r < 0) return;
     switch(id[r]) {
-    case T_MORE: {
-        int32_t v = 1;
-        panel_behind = draw_result;
-        if(number_panel("Number of Trials", 1, 999, 3, &v, -1)) simulate((int)v, true);
-        break;
-    }
+    case T_MORE: more_trials(-1); break;
     case T_DISPLAY: {
         /* the other two of Graph + Table, Table, Graph */
         static char const *const names[3] = { "Graph + Table", "Table", "Graph" };
@@ -1718,11 +1732,11 @@ static void list_tab(void)
     while(!go_home && tab == 0) {
         draw_list();
         dupdate();
-        int k = key_wait();
+        int k = tab_key();
         if(k == K_HOME || (k == K_BACK && os_from_search)) { go_home = true; return; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_UP) act = (act + A_N - 1) % A_N;
         else if(k == K_DOWN) act = (act + 1) % A_N;
-        else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) tab = 1;
+        else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) { tab = 1; row[act] = rtop[act] = 0; }
         else if(k == K_SETTINGS) settings(draw_list);
     }
 }
@@ -1739,7 +1753,7 @@ static void setup_tab(void)
     while(!go_home && tab == 1) {
         draw_setup();
         dupdate();
-        int k = key_wait();
+        int k = tab_key();
         int n = nfields(act), f = act_fields[act][row[act]];
         if(k == K_HOME) { go_home = true; return; }
         if(k == K_UP) row[act] = (row[act] + n - 1) % n;
@@ -1747,6 +1761,7 @@ static void setup_tab(void)
         else if(k == K_BACK || k == K_PREVTAB) tab = 0;
         else if(k == K_NEXTTAB) { if(!results_there()) execute(); else tab = 2; }
         else if(k == K_OK || k == K_EXE) { if(f == F_EXEC) execute(); else edit_field(f, -1); }
+        else if(k == K_RIGHT && f != F_EXEC) edit_field(f, -1);         /* V110AUDITMATHS (measured) */
         else if(digit_of(k) >= 0 && f != F_EXEC) edit_field(f, digit_of(k));
         else if(k == K_TOOLS) setup_tools();
         else if(k == K_SETTINGS) settings(draw_setup);
@@ -1794,7 +1809,7 @@ static void result_tab(void)
         draw_result();
         dupdate();
         if(os_extras) ps_offer();      /* V110DAILY */
-        int k = key_wait();
+        int k = tab_key();
         if(k == K_HOME) { go_home = true; return; }
         if(!results_there()) {
             if(k == K_BACK || k == K_PREVTAB) tab = 1;
@@ -1809,6 +1824,7 @@ static void result_tab(void)
             continue;
         }
         if((k == K_OK || k == K_EXE) && view == 0) simulate(run_su.trials, true);
+        else if(view == 0 && digit_of(k) >= 0) more_trials(digit_of(k));        /* V110AUDITMATHS: that many more (measured) */
         else if(k == K_UP && view != 2) { if(ttop > 0) ttop--; }
         else if(k == K_DOWN && view != 2) { if(ttop + 5 < ntrial) ttop++; }
         else if(k == K_LEFT && view != 1) { if(cleft > 0) cleft--; }

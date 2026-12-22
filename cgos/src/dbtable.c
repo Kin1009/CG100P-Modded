@@ -513,7 +513,15 @@ static void draw_detail(void)
     db_badge_at(at_right(360), by + 3);
 }
 
-static void detail_edit(void)
+static int digit_of(int k)
+{
+    static int const dk[11] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_DOT };
+    for(int i = 0; i < 11; i++) if(k == dk[i]) return i < 10 ? '0' + i : '.';
+    return 0;
+}
+
+/* first: the key that began it, typed in place of the weight; -1: the weight as it is, from its start */
+static void detail_edit(int first)
 {
     char const *w = weight_plain(cur);
     editlen = (int)strlen(w);
@@ -521,11 +529,16 @@ static void detail_edit(void)
     memcpy(editbuf, w, editlen);
     editpos = 0;
     editing = true;
+    if(first >= 0) editlen = 0;
     key_wait_release();
     while(1) {
-        draw_detail();
-        dupdate();
-        int k = key_wait();
+        int k = first;
+        if(k < 0) {
+            draw_detail();
+            dupdate();
+            k = key_wait();
+        }
+        first = -1;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_OK || k == K_EXE) {
             char t[16];
@@ -548,10 +561,10 @@ static void detail_edit(void)
         else if(k == K_DEL && editpos > 0) { memmove(editbuf + editpos - 1, editbuf + editpos, editlen - editpos); editlen--; editpos--; }
         else if(k == K_AC) editlen = editpos = 0;
         else {
-            static int const dk[11] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_DOT };
-            for(int i = 0; i < 11; i++) if(k == dk[i] && editlen < 12) {
+            int d = digit_of(k);
+            if(d && editlen < 12) {
                 memmove(editbuf + editpos + 1, editbuf + editpos, editlen - editpos);
-                editbuf[editpos++] = i < 10 ? (char)('0' + i) : '.';
+                editbuf[editpos++] = (char)d;
                 editlen++;
             }
         }
@@ -590,12 +603,15 @@ static bool detail_keys(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return true;
-        if(k == K_BACK) return false;
+        /* V110AUDITMATHS (measured): OK and EXE go back too; a digit is typed straight onto the weight, RIGHT edits it */
+        if(k == K_BACK || k == K_OK || k == K_EXE) return false;
+        if(digit_of(k)) detail_edit(k);
+        else if(k == K_RIGHT) detail_edit(-1);
         if(k == K_TOOLS) {
             static char const *const t[4] = { "Edit", "Store", "Initialize", "1\xe6\x94[1]" };
             int r = menu("Tools", t, 4, 0, draw_detail);
             wed_t *d = weds();
-            if(r == 0) detail_edit();
+            if(r == 0) detail_edit(-1);
             if(r == 1) {
                 char c = db_ask_letter(draw_detail);
                 char w[16];
