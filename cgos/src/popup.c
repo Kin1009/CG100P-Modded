@@ -795,6 +795,11 @@ void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
     for(int k = 0; k < n; k++) {
         int y = item0 + PITCH * k;
         bool s = (k == sel);
+        if(s)
+            for(int r = y - 4; r <= y + 21; r++) {
+                bool edge = (r == y - 4 || r == y + 21);
+                for(int x = edge ? 32 : 31; x <= (edge ? POP_EDGE_END : POP_BAR_END); x++) px(x, r, OS_BLACK);
+            }
         if(s) lit_row(y);
         else if(n > 2 && k + 1 < n && k + 1 != sel) for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
         badge(BADGE_X, y - 2, k, s);

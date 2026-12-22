@@ -2365,7 +2365,7 @@ bool catalog_run(cursor_t *c, int app)
         int k = key_wait(), n = l.n, sel = v->sel;
         bool enter = false, az_next = false;
         if(k == K_ALPHA) { alpha = !alpha; continue; }
-        if(k == K_AC || k == K_CATALOG || k == K_HOME) break;
+        if(k == K_AC || k == K_CATALOG || (k == K_HOME && os_extras)) break;     /* (the OS takes no notice of HOME here) */
         if(k == K_BACK || k == K_LEFT) {
             if(!depth) break;
             depth--;

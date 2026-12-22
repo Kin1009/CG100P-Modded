@@ -25,9 +25,7 @@ set_source_files_properties(${CGOS_MPY} PROPERTIES COMPILE_OPTIONS "-I${CMAKE_CU
 # already so): boot, the OS hooks, the display and the crash screen (the --wrap'd calls above) stay as they were.
 target_compile_options(cgos PRIVATE -fno-move-loop-invariants -fno-tree-loop-im -fno-tree-dominator-opts -fno-caller-saves)
 set(CGOS_LTO "")
-# (CSAIO: and the other files of the maths and the apps, for the lock, Link, the pictures and the rest that came with them)
-foreach(p cas* x* geom conic* eq* dist* stat* sheet* recur* gt* bigint calc cudb* db* database dyna* eval expr fin fn_* g4e
-    home homesearch lockui logos math2d matrix* memory numineq onboard prob* question settings solver sysapp usblink varmenu vars basen)
+foreach(p cas* x* geom conic* eq* dist* stat* sheet* recur* gt*)
   file(GLOB f CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/${p}.c")
   list(APPEND CGOS_LTO ${f})
 endforeach()
