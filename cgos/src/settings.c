@@ -121,7 +121,7 @@ static sdef_t const defs[SI_COUNT] = {
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
 #define G_TAIL SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY
-/* Calculate's list is Casio's own. With the + on, CG100+'s maths rows follow it (Kin, 21 Dec 2026: they
+/* Calculate's list is Casio's own. With the + on, CG100+'s maths rows follow it (they
    were in System > CG100+); with the + off the list is Casio's, row for row. */
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
     SI_X10, SI_OPTNUM, SI_FMTKEY };

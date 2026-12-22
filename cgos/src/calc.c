@@ -88,7 +88,7 @@ typedef struct {
     bool area_alt;      /* FORMAT was pressed an odd number of times: area_dec is shown */
 } entry_t;
 #define NOTE_H 19                               /* UX3: the note's row */
-/* (an answer with Working says nothing under it: Kin, 22 Dec. TOOLS opens on Show Working; EXE on the empty
+/* (an answer with Working says nothing under it. TOOLS opens on Show Working; EXE on the empty
    line stays Casio's repeat, INP2 measured) */
 #define note_h(h) (((h)->note[0] ? NOTE_H : 0) + ((h)->area[0] ? NOTE_H : 0))
 

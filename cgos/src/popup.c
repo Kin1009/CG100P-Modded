@@ -692,7 +692,7 @@ int popup_menu(char const *title, char const *const *labels, int n, void (*behin
 }
 
 
-/* POPWRAP (Kin, 22 Dec): a popup's text wraps by itself. Its lines, cut at '\n', then between words
+/* POPWRAP: a popup's text wraps by itself. Its lines, cut at '\n', then between words
    (a word wider than the line is cut between letters); returns how many. Text that fits is one line,
    drawn where it always was */
 #define WRAP_MAX 16
@@ -710,7 +710,7 @@ static void put_line(int x, int y, uint16_t c, wline_t const *l)
 static int wrap_text(char const *s, int x, wline_t *out, int n)
 {
     while(s && *s && n < WRAP_MAX) {
-        int len = 0, fit = 0, word = 0, room = (int)strcspn(s, "\n");
+        int len = 0, fit = 0, word = 0, comma = 0, room = (int)strcspn(s, "\n");
         char t[WRAP_LINE];
         head(t, sizeof t, s, room);
         if(room < WRAP_LINE && !wide(x, t)) fit = room;
@@ -721,9 +721,10 @@ static int wrap_text(char const *s, int x, wline_t *out, int n)
             head(t, sizeof t, s, k);
             if(x + os_text_width(OSF_MENU, t) > WRAP_END && s[len] != ' ') break;
             if(s[len] == ' ') word = len;
+            if(s[len] == ',') comma = k;
             len = fit = k;
         }
-        if(fit < room && word) fit = word;
+        if(fit < room && (word || comma)) fit = word ? word : comma;      /* (a function's arguments: no space in them) */
         if(!fit && room) fit = 1;
         out[n].s = s;
         out[n++].n = fit;

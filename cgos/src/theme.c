@@ -257,7 +257,7 @@ typedef struct { uint32_t g0, g1, heart, cursor; } fbx_t;
 static fbx_t const fbx[] = {
     { 0, 0, 0, 0 },
     { 0xC03A7C, 0x8456C0, 0xFFC8E6, 0xD81B67 },     /* Femboy: rose to lavender, pastel pink, hot pink */
-    { 0xC03A7C, 0x8456C0, 0xFFC8E6, 0xFF6FA8 },     /* Femboy Dark: the same bars on the dark page (Kin, 21 Dec: "keep the gradient"), a lighter cursor */
+    { 0xC03A7C, 0x8456C0, 0xFFC8E6, 0xFF6FA8 },     /* Femboy Dark: the same bars on the dark page ("keep the gradient"), a lighter cursor */
 };
 static uint16_t fb_heart_c, fb_cursor_c;
 

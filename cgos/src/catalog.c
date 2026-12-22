@@ -691,8 +691,8 @@ static void build(list_t *l, level_t const *v)
         add_menu_rows(l, v->id);
         if(v->id == CM_ROOT && set_v[SI_COUNTRY] == 0) international_root(l);
         if(v->id == CM_ROOT && os_extras) {         /* CG100+'s own categories */
-            /* Algebra and Calculus just before All; Sci Constants on row A (Kin, 21 Dec), on row 6 for
-               International (Kin, 22 Dec), the rows after it one on */
+            /* Algebra and Calculus just before All; Sci Constants on row A, on row 6 for
+               International, the rows after it one on */
             static uint16_t const own[4] = { CM_ALGEBRA, CM_CALCULUS, CM_SCICONST, CAT_FORMULAE };
             for(int k = 0; k < 4; k++) {
                 int at = k >= 2 && l->n > 10 ? (set_v[SI_COUNTRY] == 0 ? 5 : 10) + k - 2 : l->n - 1;
@@ -840,7 +840,7 @@ static void row_text(list_t const *l, level_t const *v, int i, char *out, char c
     else *s = l->name[i] ? row_name(l->name[i]) : item_label(l->ref[i]);
 }
 
-/* The constants' own lists: four rows, 6 px taller, as their symbols are taller than a row of 25 (Kin, 22 Dec) */
+/* The constants' own lists: four rows, 6 px taller, as their symbols are taller than a row of 25 */
 #define CONST_ROWS 4
 #define CONST_MORE 6
 static int list_rows(list_t const *l, level_t const *v)
@@ -1898,7 +1898,7 @@ static int search_fill(char const *q, uint16_t *found)
     return n;
 }
 
-/* SRCH2 (Kin, 21 Dec): "Search:" and a line to type on; the letters sit just above it, not touching it
+/* SRCH2: "Search:" and a line to type on; the letters sit just above it, not touching it
    (capitals and digits end 13 rows down, Q 14: the line is at 16) */
 #define SLINE_X1 338
 static void search_line(char const *q, bool cursor)

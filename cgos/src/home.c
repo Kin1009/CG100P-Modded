@@ -278,7 +278,7 @@ static void draw_link(int x, int y, bool selected)
     os_text(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, OS_BLACK, "Link");
 }
 
-/* eActivity's cell (Kin's pick): a page with thick lines of text (logos.h); the name in the narrow font */
+/* eActivity's cell: a page with thick lines of text (logos.h); the name in the narrow font */
 static void draw_eact(int x, int y, bool selected)
 {
     drect(x, y, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);

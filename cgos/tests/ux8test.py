@@ -100,7 +100,7 @@ for van in (True, False):
     w = words('DOWN EXE EXE 5 VARIABLE', vanilla=van)
     check(tag + ' Polynomial typing: VARIABLE opens Variable', 'Variable' in w and 'Alpha' in w, w[-200:])
     check(tag + ' Simultaneous cell: CATALOG opens the Catalog', 'Catalog' in words('EXE EXE CATALOG', vanilla=van))
-    # Distribution's number fields (Casio's): the OS takes neither key (tests/ux8_ref/dist-*); APPFIX (Kin, 21 Dec):
+    # Distribution's number fields (Casio's): the OS takes neither key (tests/ux8_ref/dist-*); APPFIX:
     # with the + on they open the Catalog as every other field does
     if van:
         check(tag + ' Distribution x field: CATALOG does nothing', same('EXE DOWN DOWN CATALOG', 'EXE DOWN DOWN', 'dist', van))

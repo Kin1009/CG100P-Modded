@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CNTRY1: the Catalog's root in Casio's order for each Country (System > Country).
 
-International (Kin's Capt 2 screenshots, OS 02.00): 1 History .. 0 Statistics, A Angle/Coord/Sexa,
+International (screenshots from an fx-CG100, OS 02.00): 1 History .. 0 Statistics, A Angle/Coord/Sexa,
 B Distribution, C Hyperbolic Calc, D Engineer Symbol, E Symbol, F All; Symbol is All's last list.
 United Kingdom: the order it had. With the + on, Sci Constants is on row 6 (International) or A, Formulae is after it,
 and Algebra, Calculus just before All.  Reads the drawn rows (SIM_TEXTLOG), no frames needed.
