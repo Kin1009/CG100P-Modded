@@ -1,6 +1,6 @@
 # v110auditgraph: the graph apps before 2.0.0 (Graph&Table, Geometry, Conic Graphs, Dyna Graph, 3D Graph)
 
-Branch `v110auditgraph`, from main, main merged back in (with v110python, v110colour and v110maths1). **It also carries v110g3d**: main
+Branch `v110auditgraph`, from main, main merged back in (with v110python, v110colour, v110maths1 and v110auditmaths). **It also carries v110g3d**: main
 has no 3D Graph yet, so merging this branch brings that app with it (its report is `REPORT-v110g3d.md`). No other repo was
 changed. Nothing was flashed, copied to a calculator, published or pushed.
 
@@ -67,12 +67,22 @@ the real OS 02.20 (the emulator) that CG100+ did not match before (55 of them in
 * Awkward cases: empty, huge, tiny and wrong input; leaving half way and back; power off half way; + off; Full Screen; Light,
   OLED, Femboy Dark and a custom theme.
 * Where features meet: search into each app and BACK, HOME and back, Undo and Redo, power off in the middle, themes in Modify.
-* 6,500 random key runs on the merged code in a simulator that checks memory: no crash, no hang. Its one note, a harmless
-  shift of a negative number in `theme.c`, is gone.
+* 10,500 random key runs in a simulator that checks memory, the last 4,000 on the finished code: no crash, no hang. Its notes, harmless
+  shifts of negative numbers in `theme.c` and `g3d_draw.c`, are gone.
 
 ## 3. Checks
 
-@@CHECKS@@
+* `tests/run.sh`: **all 158 suites at baseline**, on this branch with today's main in it (v110maths1 and v110auditmaths too), with the
+  calculator, giac, HwBig and code map builds made here. After that run only two shifts in `g3d_draw.c` changed: the add-in was built
+  again, and v1g3dtest, v110auditgraphtest, v103powertest and v1fintest run again. Raised: simtest 270, calctest 1934, catalogtest 657, v101apptest 93,
+  v101conictest 1058; new: v110auditgraphtest 428.
+* `./build.sh cgos`: 0 errors, no new warnings, **2,330,220 bytes** (limit 3 MiB). The giac build also builds.
+* **Start:** main's and this branch's text together put CG100+'s HOME at 2,425 ms after a cold start; the limit is 2,420.
+  `x_formula.c`'s text now stays unpacked in the add-in (23 KB more): 2,415 ms in the emulator.
+* costtest: 172 of 579 keys over its old baseline, **main has 145**; all keys together cost 1.4% more. The only ones clearly slower
+  (over 10%) are four in Graph Solve, which now draw the points kept on the graph.
+* Recorded pictures: where both branches had changed one, main's was taken first and only what still differed was recorded again.
+  Those are powers and ∫ limits (item 22) and the coordinates of items 24 and 25. The pictures like neither side were looked at.
 
 ## 4. Left, and why
 
@@ -88,6 +98,8 @@ the real OS 02.20 (the emulator) that CG100+ did not match before (55 of them in
 * HOME during Trace, then back: the OS is still in Trace, CG100+ shows the graph (main the same).
 * Modify > Copy with 2A in the row writes 2(3)x; the OS puts brackets round it. The same value.
 * Conic Graphs has no Undo (nothing happens); that would be a new feature.
+* v110auditmaths and this job both made AC and a menu's own key close every open list. One way is kept, v110auditmaths', with the graph
+  apps' cases added.
 * The r= and parametric Graph Points were not compared with the OS.
 
 **For Criftal:** nothing seen in those parts.
