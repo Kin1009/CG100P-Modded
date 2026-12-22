@@ -192,8 +192,20 @@ static int nkeys, ki;
    tests/costtest.py replays a fixed list of key sequences with this. */
 #include <unistd.h>
 #include <sys/ioctl.h>
+#if defined(__linux__)
 #include <sys/syscall.h>
 #include <linux/perf_event.h>
+#else
+/* macOS has no perf_event: the instruction counts are 0, every other count is as on Linux */
+struct perf_event_attr { uint32_t type, size, config, exclude_kernel, exclude_hv; };
+#define PERF_TYPE_HARDWARE 0
+#define PERF_COUNT_HW_INSTRUCTIONS 0
+#define SYS_perf_event_open 0
+#define PERF_EVENT_IOC_RESET 0
+#define PERF_EVENT_IOC_DISABLE 0
+#define PERF_EVENT_IOC_ENABLE 0
+#define syscall(...) (-1)
+#endif
 long sim_cost[COST_N];
 _Bool sim_slow;
 static int sim_argc;            /* (the keys, for the logs) */
