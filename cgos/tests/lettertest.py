@@ -5,7 +5,7 @@ Every setup form of x_eqx.c with number fields (read out of its source: a form o
 boards, the keys replayed from HOME. FORMS gives each form a sensible question; then each number field in turn gets
   0        a number: the screen the old silent reading gave (only to compare with)
   K        never stored: refused with the reason, or carried (k is on the screen); never the screen of 0
-  K        stored (2 more than any use of 0 ...): "K=... (stored)" over the screen that the number itself gives, or carried
+  K        stored, the question's own value: "K=... (stored)" over the screen that the number itself gives, or carried
 and the question itself, without letters, is the control: its screens are lettertest_expected.txt, recorded with
 origin/main's simulator (--update --sim MAIN/cgos/sim/build/sim), so they are what they were before.
 Prints 'passed N of M'."""
@@ -220,7 +220,7 @@ WHY = 'Type a number here, not a letter'
 def refused(s): return any(re.search(r'ERROR|Missing Value|Too Many|Can.t|No Solution|Not enough|No solution', t) for t in s)
 def carried(s, L): return any(re.search(r'(?<![A-Za-z])%s(?![A-Za-z])' % L, t, re.I) for t in s[1:])
 
-LETTER = {'X_CIS': 'M', 'X_CISBIN': 'M', 'X_VPAR': 'M'}
+LETTER = {'X_CIS': 'M', 'X_CISBIN': 'M', 'X_VPAR': 'M', 'X_FPROP': 'M'}
 def way(n):
     w = FORMS[n][0]
     return ['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['DOWN'] * TYPES.index(n) + ['EXE'] if w == 'S' else w
@@ -263,4 +263,40 @@ for n, q, i, kind, keys, b, st in jobs:
     else: r = 'WRONG?'
     if LIST: print('%-60s %s' % (lab, r + (' ' + ' | '.join(s)[:200] if '?' in r or 'OTHER' in r else '')))
     check(lab, not r.isupper() and 'WRONG' not in r and 'OTHER' not in r, r + ': ' + ' | '.join(s)[:200])
+# Not a setup form's field: typed commands, FMin, the curve's own letter, popups. (name, keys, stored, on the screen, not on it)
+NO = 'not the letter K'
+EXTRA = [
+ ('integrate(Kx,0,2)', search('integrate') + tok('k*x,0,2') + ['EXE'], '', r'K', r'undefined'),
+ ('integrate(1/x,0,2)', search('integrate') + tok('1') + ['FRAC'] + tok('x') + ['RIGHT'] + tok(',0,2') + ['EXE'], '', r'', r'letter'),
+ ('Newton of x^2-K', way('X_NEWTON') + tok('x^{2}-k') + K('EXE DOWN 1 EXE 3 EXE NEXTTAB'), '', NO, r'x.*=\s*1$'),
+ ('Iteration of x/2+K', way('X_FIXED') + tok('x*0.5+k') + K('EXE DOWN 1 EXE 3 EXE NEXTTAB'), '', NO, r'no value'),
+ ('Sign change of x^2-K', way('X_SIGN') + tok('x^{2}-k') + K('EXE 1 EXE 3 EXE NEXTTAB'), '', NO, r'no value'),
+ ('2sin(x)=K', way('X_TRIG') + tok('2sin(x)=k') + K('EXE 0 EXE 3 6 0 EXE NEXTTAB'), '', NO, r'No Solution'),
+ ('x=Kt^2 at a t', way('XS_PARAM') + fill(['k*t^{2}'] + FORMS['XS_PARAM'][1][0][1:]) + ['NEXTTAB'], '', NO, r'No point'),
+ ('FMin with a letter', search('minimum') + tok('k+140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), '', r'K=0 \(nothing stored\)', None),
+ ('FMin with a stored letter', search('minimum') + tok('k+140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), 'K=510', r'K=510 \(stored\)', None),
+ ('FMin without one', search('minimum') + tok('140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), '', r'500', r'stored\)'),
+]
+if not ONLY:
+    for nm, keys, st, want, never in EXTRA:
+        for b in (0, 1):
+            s = play(keys, b, st)[0]
+            check('%s %s' % ('edx' if b else 'aqa', nm), any(re.search(want, t) for t in s) and not (never and any(re.search(never, t) for t in s)), s)
+# What must be as it was: the questions without letters, and CASIO's own screens (Calculate, FMin, Table's f(x), Solver) with
+# stored and unstored letters, the + off (SIM_VANILLA) and Calculate with it on
+KEEP = [('%s %s q%d' % ('edx' if j[5] else 'aqa', j[0], j[1]), got[j[0], j[1], j[2], j[3], j[5]][1]) for j in jobs if j[3] == 'ask']
+if not ONLY:
+    own = [('Calculate K+1', CALC + tok('k+1') + ['EXE'], ''), ('Calculate K+1 stored', CALC + tok('k+1') + ['EXE'], 'K=5'), ('Calculate AX stored', CALC + tok('a*x+2') + ['EXE'], 'A=3,X=4')]
+    casio = own + [('FMin', K('HOME CATALOG'), ''), ('home', ['HOME'], ''), ('Distribution', K('HOME DOWN EXE'), 'K=5'), ('Equation', K('HOME RIGHT RIGHT EXE EXE EXE ALPHA LPAR EXE 1 EXE 2 EXE EXE'), 'K=5')]
+    for b in (0, 1):
+        for van, l in ((False, own), (True, casio)):
+            for nm, keys, st in l: KEEP.append(('%s %s%s' % ('edx' if b else 'aqa', nm, ', + off' if van else ''), play(keys, b, st, van)[1]))
+EXP = 'lettertest_expected.txt'
+if UPDATE:
+    with open(EXP, 'w', newline='\n') as f:
+        f.write("# lettertest.py's controls: each question without a letter and CASIO's own screens, the md5 of the frames\n# (recorded with origin/main's simulator, --update --sim MAIN/cgos/sim/build/sim)\n")
+        for k, h in KEEP: f.write('%s | %s\n' % (h, k))
+else:
+    exp = dict(reversed(l.rstrip('\n').split(' | ')) for l in open(EXP) if l[0] != '#')
+    for k, h in KEEP: check(k + ': as it was', exp.get(k) == h, 'the screens differ from the recorded ones')
 print('passed %d of %d' % (passed, total))
