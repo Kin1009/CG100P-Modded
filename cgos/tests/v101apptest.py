@@ -7,6 +7,7 @@ E-CON5 and 3D Graph say "Coming in a future update".
 V101SHEET: Spreadsheet is built now (sheet.c): its checks look for the app itself, and BACK stays on its grid.
 V110CONIC: Conic Graphs too (conic.c): BACK stays on its Type tab.
 V110DYNA: Dyna Graph too (dyna.c): BACK stays on its Function tab.
+V110G3D: 3D Graph too (g3d.c): the same.
 V110PYTHON: Python too (python.c, mpy/): BACK stays on its file list.
 V101PROBSIM: Prob Sim is built now (probsim.c): the same, BACK stays on its list (OS 02.20, cgemu 20 Dec).
 This replaces tests/v1osapptest.py (61 cases) and checks the new route, with more cases than it had:
@@ -66,7 +67,7 @@ APPS = {
     'econ':    (20, 'RPAR',  'E-CON5',       COMING),
     'fin':     (14, 'EXP',   'Financial',    None),         # V110FIN: built (fin.c)
     'dyna':    (9,  'XTT',   'Dyna Graph',   None),         # V110DYNA: built (dyna.c)
-    'g3d':     (8,  '9',     '3D Graph',     COMING),
+    'g3d':     (8,  '9',     '3D Graph',     None),         # V110G3D: built (g3d.c)
 }
 MODES = {'': {}, '/vanilla': {'SIM_VANILLA': '1'}}
 
@@ -133,10 +134,11 @@ check('src: Spreadsheet is built (V101SHEET: sheet.c, no stub)', 'sheet_run' not
 check('src: Geometry is built (V110GEOM: geom.c, no stub)', 'geom_run' not in stubs and 'geom_run' not in later and 'os_next_t geom_run(void)' in src('cgos/src/geom.c'), later)
 check('src: Conic Graphs is built (V110CONIC: conic.c, no stub)', 'conic_run' not in stubs and 'conic_run' not in later and 'os_next_t conic_run(void)' in src('cgos/src/conic.c'), later)
 check('src: Dyna Graph is built (V110DYNA: dyna.c, no stub)', 'dyna_run' not in stubs and 'dyna_run' not in later and 'os_next_t dyna_run(void)' in src('cgos/src/dyna.c'), later)
+check('src: 3D Graph is built (V110G3D: g3d.c, no stub)', 'g3d_run' not in stubs and 'g3d_run' not in later and 'os_next_t g3d_run(void)' in src('cgos/src/g3d.c'), later)
 check('src: Financial is built (V110FIN: fin.c, no stub)', 'fin_run' not in stubs and 'fin_run' not in later and 'os_next_t fin_run(void)' in src('cgos/src/fin.c'), later)
 check('src: Python is built (V110PYTHON: python.c, no stub)', 'python_run' not in stubs and 'python_run' not in later and 'os_next_t python_run(void)' in src('cgos/src/python.c'), later)
-check('src apps.c: the other two are app_coming ("Coming in a future update")',
-      later == {'econ_run', 'g3d_run'}, later)
+check('src apps.c: the last one is app_coming ("Coming in a future update")',
+      later == {'econ_run'}, later)
 check('src apps.c: both pages\' lines', NOT_BUILT in appsc and COMING in appsc and '"HOME or BACK returns."' in appsc)
 said = []
 for d in ('cgos/src', 'lib'):

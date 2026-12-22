@@ -4,11 +4,11 @@ integration methods popup d9e4ca15187b2a49
 by substitution setup 5399d3f388de9766
 by substitution descriptions 728e2661a39c0895
 by substitution typing cfc78d89d0841e35
-by substitution indefinite f0d2776738162b00
+by substitution indefinite d2a1ea8e3d319fd1
 by substitution definite 79a550a4bb564467
 by substitution definite, FORMAT 971178c99a7c2ab0
 by substitution working 3b5695a7a261de86
-by substitution one limit ebee6b9bc739b68c
+by substitution one limit e15d548fa14e50ec
 by substitution missing a548bf1a39082e70
 by parts setup 625908c224650d59
 by parts descriptions 9c9eaaa616383462
@@ -31,8 +31,8 @@ binomial setup 9b095b04769410e0
 binomial descriptions 932f697403511106
 binomial (2+3x) to the 5 454e66338f9a5526
 binomial 6 terms 7375545fd1c0641f
-binomial n=-1/2 de3b6159f6c8a20c
-binomial n=-1/2, FORMAT 0ab1015e30bace30
+binomial n=-1/2 b237cec37d2273c0
+binomial n=-1/2, FORMAT 2284a7f49dc2a38c
 binomial n=-1/2, down 2b2b0421cf49e159
 binomial working 375615923511ddd3
 binomial terms 0 37d840937d295135
@@ -76,7 +76,7 @@ complex series setup e1bce36d1700ee1d
 complex series descriptions 4e9bbc8b7b70af5c
 complex series geometric 890b245df8083744
 complex series working b95f3283895cc506
-complex series nCr 0ec8c7f80db43b83
+complex series nCr dc4c1f2e8623d765
 recursion tools a94ab776fa3cac69
 series sum setup e3e0fc2c080b04d7
 series sum descriptions 0d47f080e19c9c82
@@ -95,7 +95,7 @@ linearise descriptions 47f4eb1e4159d86f
 linearise model choice 8cfb0424b1bb110d
 linearise power 7c935b7bb78757e0
 linearise power working 3040913c61d108b6
-linearise exponential a6115b09ceeb5c5f
+linearise exponential bbb97c0f0c0bfcad
 linearise exponential working db001fa7db446234
 function tools on y= bcdd6ee3de4c3ee9
 transformation setup a10ce7fa4ae5d477

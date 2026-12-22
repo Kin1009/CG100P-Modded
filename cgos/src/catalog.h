@@ -11,6 +11,7 @@ extern void (*catalog_behind)(void);
    and inserts the item picked at the cursor. False if nothing was inserted,
    which includes the apps whose CATALOG key does nothing. */
 bool catalog_run(cursor_t *c, int app);
+void catalog_insert_name(cursor_t *c, char const *label);      /* V110G3D: the item with this text, as picked from it */
 
 /* For math2d: a catalog item typed as one token (code >= CAT_TOK_FN, or in
    the CAT_TOK_VALUE block): its Casio text and its ASCII form */

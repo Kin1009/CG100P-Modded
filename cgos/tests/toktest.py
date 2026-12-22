@@ -109,7 +109,7 @@ frame('capitals-are-not-the-command', 'AC ' + CAPS)
 frame('gt-first-key', 'CATALOG SQUARE DOWN OK XTT', 'gt')
 frame('gt-in-a-row', '2 PLUS CATALOG SQUARE DOWN OK XTT', 'gt')
 same('gt: DEL takes the whole name', 'CATALOG SQUARE DOWN OK DEL', 'RPAR LEFT', True, 'gt')
-same('gt: LEFT crosses it in one step', '2 CATALOG SQUARE DOWN OK LEFT LEFT', '2 CATALOG SQUARE DOWN OK LEFT LEFT LEFT', True, 'gt')
+same('gt: LEFT crosses it in one step', '2 CATALOG SQUARE DOWN OK LEFT LEFT', '2 CATALOG SQUARE DOWN OK LEFT LEFT LEFT RIGHT', True, 'gt')     # V110AUDITGRAPH: the start; one more LEFT wraps to the end and RIGHT there to the start, as the OS
 same('gt: LEFT moves', '2 CATALOG SQUARE DOWN OK LEFT', '2 CATALOG SQUARE DOWN OK LEFT LEFT', False, 'gt')
 same('gt: DEL after a digit', '2 CATALOG SQUARE DOWN OK DEL', '2 RPAR LEFT', True, 'gt')
 print('passed %d of %d' % (good, tot))

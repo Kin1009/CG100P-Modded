@@ -250,6 +250,7 @@ static void row_badge(int y, int i, bool sel)
 }
 
 enum { KIND_TOP = -1 };     /* the five kinds themselves */
+bool varmenu_letters;
 static char const *const kind_names[5] = { "Alpha", "Function", "Vector", "Matrix", "List" };
 
 /* popup_list's chevron: 6 x 10 at a row's right end and in the title */
@@ -263,7 +264,7 @@ static void chevron(int x, int y, uint16_t c)
 
 static void list_draw(int kind, int sel, int top, void (*behind)(void))
 {
-    int n = kind == KIND_TOP ? 5 : kind_rows[kind];
+    int n = kind == KIND_TOP ? varmenu_letters ? 1 : 5 : kind_rows[kind];
     /* the screen behind, dimmed, and the panel */
     popup_draw(kind == KIND_TOP ? "Variable" : "", NULL, 0, 0, behind);
     if(kind != KIND_TOP) {
@@ -274,7 +275,7 @@ static void list_draw(int kind, int sel, int top, void (*behind)(void))
         os_text(OS_X + x + w1 + 20, OS_Y + 45, OSF_MENU, OS_BLACK, kind_names[kind]);
     }
     popup_scrolls = n > 5;              /* V101FIX */
-    for(int k = 0; k < 5; k++) {
+    for(int k = 0; k < 5 && k < n; k++) {
         int i = top + k, y = 72 + 25 * k;
         bool s = i == sel;
         popup_row(y, s, i + 1 != sel && k < 4, false);
@@ -314,7 +315,7 @@ enum { LIST_BACK = -1, LIST_LEAVE = -2 };
 /* One level of the menu with row sel lit: the row picked, or LIST_* */
 static int list_run(int kind, int sel, void (*behind)(void))
 {
-    int n = kind == KIND_TOP ? 5 : kind_rows[kind], top = 0, picked = -3;
+    int n = kind == KIND_TOP ? varmenu_letters ? 1 : 5 : kind_rows[kind], top = 0, picked = -3;
     bool alpha = false, again = false;
     key_wait_release();
     while(picked == -3) {
