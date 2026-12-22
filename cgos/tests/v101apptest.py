@@ -63,7 +63,7 @@ APPS = {
     'conic':   (7,  '8',     'Conic Graphs', None),         # V110CONIC: built (conic.c, conic_graph.c)
     'python':  (12, 'POW',   'Python',       COMING),
     'econ':    (20, 'RPAR',  'E-CON5',       COMING),
-    'fin':     (14, 'EXP',   'Financial',    COMING),
+    'fin':     (14, 'EXP',   'Financial',    None),         # V110FIN: built (fin.c)
     'dyna':    (9,  'XTT',   'Dyna Graph',   None),         # V110DYNA: built (dyna.c)
     'g3d':     (8,  '9',     '3D Graph',     COMING),
 }
@@ -132,8 +132,9 @@ check('src: Spreadsheet is built (V101SHEET: sheet.c, no stub)', 'sheet_run' not
 check('src: Geometry is built (V110GEOM: geom.c, no stub)', 'geom_run' not in stubs and 'geom_run' not in later and 'os_next_t geom_run(void)' in src('cgos/src/geom.c'), later)
 check('src: Conic Graphs is built (V110CONIC: conic.c, no stub)', 'conic_run' not in stubs and 'conic_run' not in later and 'os_next_t conic_run(void)' in src('cgos/src/conic.c'), later)
 check('src: Dyna Graph is built (V110DYNA: dyna.c, no stub)', 'dyna_run' not in stubs and 'dyna_run' not in later and 'os_next_t dyna_run(void)' in src('cgos/src/dyna.c'), later)
-check('src apps.c: the other four are app_coming ("Coming in a future update")',
-      later == {'python_run', 'econ_run', 'fin_run', 'g3d_run'}, later)
+check('src: Financial is built (V110FIN: fin.c, no stub)', 'fin_run' not in stubs and 'fin_run' not in later and 'os_next_t fin_run(void)' in src('cgos/src/fin.c'), later)
+check('src apps.c: the other three are app_coming ("Coming in a future update")',
+      later == {'python_run', 'econ_run', 'g3d_run'}, later)
 check('src apps.c: both pages\' lines', NOT_BUILT in appsc and COMING in appsc and '"HOME or BACK returns."' in appsc)
 said = []
 for d in ('cgos/src', 'lib'):

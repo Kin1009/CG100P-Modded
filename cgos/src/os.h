@@ -58,7 +58,7 @@ static inline int list_end(bool sb) { return sb ? FR_W - 5 : FR_W - 1; }
    its rows are drawn (popup_row reads it) and clears it after. */
 extern bool popup_scrolls;
 #define POP_BAR_END (popup_bar_end ? popup_bar_end : popup_scrolls ? 347 : 351)
-extern int popup_bar_end;           /* V101GEOM3: 346: Geometry's lists that scroll and its OK / Cancel (cgemu) */
+extern int popup_bar_end;           /* V101GEOM3: 346: Geometry's lists that scroll and its OK / Cancel; Financial's Date behind its entry (cgemu) */
 
 /* Keys on the calculator: key_wait_release() does not wait (keywait.c).
    OS_KEYS_WAIT 1: lib's own, which stops until the key is let go. */

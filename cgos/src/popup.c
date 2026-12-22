@@ -631,7 +631,13 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         int k = key_wait();
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
+        /* V110FIN (measured in Calculate and Financial): the page keys go to the page's end, then a page on; RIGHT
+           opens a row that has a list and does nothing on the others; LEFT leaves a list a row opened, not the first */
+        if(k == K_PGDOWN) { int end = top + POP_ROWS - 1; sel = sel < end ? end : sel + POP_ROWS; if(sel >= n) sel = n - 1; }
+        if(k == K_PGUP) { sel = sel > top ? top : sel - POP_ROWS; if(sel < 0) sel = 0; }
         popup_from = sel;
+        if(k == K_RIGHT && !(items[sel].flags & (POP_CHEVRON | POP_VALUE))) continue;
+        if(k == K_LEFT && !strstr(title, " > ") && (!os_extras || !strcmp(title, "Tools") || !strcmp(title, "Settings"))) continue;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
         if(items[sel].flags & POP_VALUE) {
             /* on a value the number keys type it (its badges are greyed) */

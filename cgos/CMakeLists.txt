@@ -7,6 +7,9 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../lib/cg100.cmake)
 file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
+  # V110FIN: the text of these files is kept deflated and unpacked after HOME's first frame (src/coldstr.c): nothing in
+  # them may run before that (tests/v1fintest.py 7. checks it in the simulator)
+  COLD x_formula.c x_eqx.c x_statnotes.c x_basen.c cas_cmd.c catalog.c DEFLATE tools/deflate.py
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
@@ -15,14 +18,12 @@ target_link_options(cgos PRIVATE -Wl,--wrap=cu_panic_show -Wl,--wrap=abort)
 # V101GEOM3: the build under 2 MiB (measured on all of CG100+: 2,120 KB with -Os alone, 2,088 KB so). The four passes
 # off cost code on the SH-4 at -Os; link-time optimisation only for the maths and the apps' own files (gint's is
 # already so): boot, the OS hooks, the display and the crash screen (the --wrap'd calls above) stay as they were.
-# V110MYTHEME: the rest of the app files too (12 KB less, measured 22 Dec); main, boot, theme, menuanim, popup, keywait,
-# oshook, elog, batt, capture and the like still not
 target_compile_options(cgos PRIVATE -fno-move-loop-invariants -fno-tree-loop-im -fno-tree-dominator-opts -fno-caller-saves)
 set(CGOS_LTO "")
-foreach(p cas* x* geom conic* eq* dist* stat* sheet* recur* gt*
-        mytheme sysapp settings help home* db* memory probsim* batlog* basen csvio cudb* calc catalog eval solver numineq
-        matrix* vars varmenu fn_* dyna onboard website advanced undo math2d numfmt bigint printed binomtest)
+foreach(p cas* x* geom conic* eq* dist* stat* sheet* recur* gt*)
   file(GLOB f CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/${p}.c")
   list(APPEND CGOS_LTO ${f})
 endforeach()
+# V110FIN: not the COLD files: their text is found by the file's own object, which link-time optimisation does away with
+list(FILTER CGOS_LTO EXCLUDE REGEX "/(x_formula|x_eqx|x_statnotes|x_basen|cas_cmd|catalog)\\.c$")
 set_source_files_properties(${CGOS_LTO} PROPERTIES COMPILE_OPTIONS "-flto")

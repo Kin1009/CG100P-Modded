@@ -52,9 +52,18 @@ sheet('editor.png', [('Theme list, none of your own', L, {'thm': ''}), ('New The
 sheet('list-and-file.png', [('themes from CG100P.THM', L, {}), ('Tools on your own', L + ' UP TOOLS', {}), ('Tools on a built-in one', L + ' TOOLS', {}), ('Theme Files', L + ' TOOLS 2', {}),
     ('Delete', L + ' UP TOOLS 3', {}), ('a bad line in the file', L, {'thm': MINE + 'colour=red\n'}), ('8 in the file', L, {'thm': MINE * 3}), ('a seventh', L + ' UP UP UP UP UP UP UP OK', {'thm': MINE * 2}),
     ('Menu Animations', 'TAN DOWN DOWN DOWN DOWN OK UP', {})])
-SCR = [('HOME', ''), ('popup', '1 TOOLS'), ('list', 'TAN DOWN DOWN DOWN'), ('Calculate', '1 1 FRAC 2 RIGHT PLUS SQRT 3 EXE'), ('graph', 'RIGHT RIGHT RIGHT RIGHT OK XTT SQUARE MINUS 2 EXE DOWN OK'), ('Statistics', '4')]
+SCR = [('HOME', ''), ('popup', '1 TOOLS'), ('list', 'TAN DOWN DOWN DOWN'), ('Calculate', '1 1 FRAC 2 RIGHT PLUS SQRT 3 EXE'), ('graph', 'RIGHT RIGHT RIGHT RIGHT OK XTT SQUARE MINUS 2 EXE DOWN OK OK'), ('Statistics', '4')]
 for out, f, names in (('screens-nice.png', MINE, ('Ocean', 'Bubblegum', 'Reactor')), ('screens-wild.png', WILD, ('AllGrey', 'Red', 'BlueYellow', 'MidBlue', 'AllWhite', 'Yellow'))):
     sheet(out, [('%s: %s' % (n, s), k, {'thm': f, 'SIM_THEME': n}) for n in names for s, k in SCR], 6)
+import sys
+sys.argv = ['x']
+_src = open(HERE + '/v110finsheets.py').read().split("def shot(")[0]        # its key sequences (SCR); it changes to tests/
+OUT = os.path.abspath(OUT); SIM = os.path.abspath(SIM)
+_ns = {'__file__': HERE + '/v110finsheets.py'}
+exec(_src, _ns)
+F = _ns['SCR']
+NEW = [('Financial', F['list']), ('answer', F['answer']), ('graph', F['compound graph']), ('table', F['table']), ('Geometry', 'COMMA TOOLS 1 2 OK RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DOWN DOWN DOWN DOWN DOWN OK BACK LEFT LEFT LEFT LEFT LEFT UP UP UP OK VARIABLE RIGHT OK LEFT LEFT OK RIGHT OK RIGHT RIGHT OK'), ('its menu', 'COMMA TOOLS')]
+sheet('screens-new-apps.png', [('%s: %s' % (n, s), k, {'thm': f, 'SIM_THEME': n}) for n, f in (('Bubblegum', MINE), ('Reactor', MINE), ('MidBlue', WILD), ('Yellow', WILD)) for s, k in NEW], 6)
 sheet('preview.png', [('Preview: ' + n, N + ' TOOLS 1' + ' OK' * i, {'thm': ''}) for i, n in enumerate(('HOME', 'a popup', 'a list'))] + [('Full Screen: Edit Theme', N, {'SIM_FULL': '1', 'thm': ''}), ('Full Screen: colour', N + ' OK', {'SIM_FULL': '1', 'thm': ''}), ('Full Screen: Theme Files', L + ' TOOLS 2', {'SIM_FULL': '1'})])
 fr = []
 for t, k in (('Light', '1 TOOLS'), ('Ocean', '4 HOME')):
