@@ -33,11 +33,14 @@
    working (sci_line) and the answers (sci_ans) in mark-scheme order, or says in words why not (sci_fail), and may call
    sci_solve_eqs() for its equations. A form can have a table on top (grid); its cells: sci_cell, sci_num. See
    sci_chem.c: Kc, empirical formula.
+   A row that takes an Mr or a formula has SF_MR: a whole Mr counts as at least 3 figures.
    In lines and names text is Casio codes; \1 a \2 b \2 draws a fraction, a \4 b \2 a power (SFRAC, SPOW).
 
    HOW TO ADD A SUBJECT
    Fill the subject's own file (sci_bio.c, sci_phys.c have an empty one ready): groups of forms in a sci_subject_t.
-   Its Database row, its lists and its search rows appear as soon as it has a group; no other file changes.
+   Its Database row, its lists and its search rows appear as soon as it has a group; no other source file changes.
+   Then: tools/langlist.py (the new texts, for the translation job), scitest's line in tests/baseline.txt, and the pictures of
+   Database's menu with + on, whose scrollbar is shorter (v1dbtest.py --update my_, v110polishtest.py --update; look at the diff).
 
    A WRONG ANSWER IS THE WORST OUTCOME: give every field its limits (SF_POS, SF_GE0, SF_PCT); the engine refuses a value or
    a result outside them. If something can't be worked out, sci_fail() in plain words. */
