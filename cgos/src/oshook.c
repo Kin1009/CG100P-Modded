@@ -156,7 +156,7 @@ void oshook_sync(void)
 {
     if(!oshook_present()) return;
     int ids = oshook_present();
-    int v = set_v[SI_OFFANIM];
+    int v = set_v[SI_OSSAVE] ? 2 : set_v[SI_OFFANIM];    /* V200COUNTRY: the OS's own off, which saves (os_save_due) */
     bool start = (ids & 4) && os_extras && set_v[SI_BOOTSTART] == 1;
     bool restart = start && (ids & 2);       /* V101FIX: ON after any off outside CG100+ opens it */
     int mode = (ids & 2) && os_extras && (v != 2 || restart) ? (v == 2 ? 2 : v == 1) : -1;

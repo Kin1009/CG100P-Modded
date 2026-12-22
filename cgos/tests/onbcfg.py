@@ -18,13 +18,15 @@ def seen_cfg():
         subprocess.run([os.path.join(HERE, '..', 'sim', 'build', 'sim'), 'BACK'], env=env, capture_output=True, timeout=120)
         le = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
     magic, version, count, full, backlight, grid = struct.unpack('<IBBBBi', le[:12])
-    head = struct.pack('>IBBBBi', magic, version, count, full, backlight, grid) + le[12:92]
+    enum = re.sub(r'/\*.*?\*/', '', open(os.path.join(HERE, '..', 'src', 'settings.h')).read(), flags=re.S)
+    si = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT')])
+    v = bytearray(le[12:92])
+    v[si.index('SI_REGION')] = 0            # V200COUNTRY: the United Kingdom, whatever the emulator's OS has
+    head = struct.pack('>IBBBBi', magic, version, count, full, backlight, grid) + v
     s = 0x5a
     for x in head:
         s = (s * 31 + x) & 0xffffffff
     data = head + struct.pack('>I', s)
-    enum = re.sub(r'/\*.*?\*/', '', open(os.path.join(HERE, '..', 'src', 'settings.h')).read(), flags=re.S)
-    si = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT')])
     assert count == len(si) and data[12 + si.index('SI_WELCOME')] >= 1, 'onbcfg: the flag is not set'
     if not os.path.exists(path) or open(path, 'rb').read() != data:
         open(path, 'wb').write(data)
