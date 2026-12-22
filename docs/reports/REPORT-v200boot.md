@@ -124,11 +124,14 @@ can show it: a week at each setting.
 
 - New `cgos/tests/v200boottest.py`, 137 checks: Casio's real OS with the new image in the emulator, every change of the screen and
   the backlight in 5 ms steps. It fails if anything but dark or black is seen before CG100+'s first screen. It covers every way in,
-  in Light and OLED, plus sections 3's cases and the eight mixes.
+  in Light and OLED, plus section 3's cases and the eight mixes.
 - New `cgos/tests/v200timetest.py`, 90 checks, for the power times.
 - `cu-loader` `tests/run-all.sh`: all 8 PASS.
-- SUITES_LINE
-- Calculator build: 0 errors, CGOS.g3a 2,346,308 bytes (limit 3 MiB).
+- `tests/run.sh`, all 161 suites, with main (v200lang) merged in: ALL AT BASELINE.
+- `v103powertest`'s cold start limit was 2420 ms in all. It is now 280 ms for CG100+'s own part (it takes 271, as on main) and 2440 in
+  all. Casio's OS opens the storage up to 15 ms sooner or later by the length of CGOS.g3a alone: main's own file with 1388
+  bytes added is 15 ms later too.
+- Calculator build: 0 errors, CGOS.g3a 2,346,300 bytes (limit 3 MiB).
 
 ## 7. Branches and notes
 
