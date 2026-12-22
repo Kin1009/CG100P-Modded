@@ -510,6 +510,7 @@ static void tree(int n, bool num, int prec)
     if(p->op == 'q' || p->op == 'l' || p->op == 'L' || p->op == 'e' || p->op == 'a' || strchr("SCTic123jk", p->op)) {
         if(p->op == 'e') { tx("e\4"); tree(p->a, num, 0); tx("\2"); return; }
         if(p->op == 'q') { tx("\3"); tree(p->a, num, 0); tx("\2"); return; }
+        if(p->op == 'a') { tx("|"); tree(p->a, num, 0); tx("|"); return; }
         tx(p->op == 'l' ? "log(" : p->op == 'L' ? "ln(" : strchr("Si", p->op) ? "sin(" : strchr("Cc", p->op) ? "cos(" : p->op == 'T' ? "tan("
            : strchr("1j", p->op) ? "sin" S_1 "(" : strchr("2k", p->op) ? "cos" S_1 "(" : p->op == '3' ? "tan" S_1 "(" : "(");
         tree(p->a, num, 0);

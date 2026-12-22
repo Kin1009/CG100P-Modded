@@ -393,7 +393,7 @@ static sci_field_t const dbr_f[] = {
 };
 static char const *const dbr_e[] = { "K=q*V", "K=m*v^2/2", "p=m*v", "L=h/p", 0 };
 static sci_field_t const pair_f[] = {
-    { 'X', "It is", NULL, NULL, 0, .opts = "Annihilation (2 photons)|Pair production" },
+    { 'X', "It is", NULL, NULL, 0, .opts = "Annihilation|Pair production" },
     { 'r', "Rest energy of each", "E" s0_, U_MEV, SF_DEF | SF_POS, .def = 0.510999 },
     { 'K', "KE of each particle", "Ek", U_MEV, SF_SOFT | SF_GE0, .def = 0, .ph = "(empty: 0)" },
     { 'E', "Energy of a photon", "E", U_MEV, SF_POS }, { 'f', "Its frequency", "f", U_F_, SF_POS }, { 'L', "Its wavelength", la_, SU_LEN, SF_POS },
@@ -443,7 +443,7 @@ static sci_field_t const path_f[] = {
 static char const *const path_e[] = { "P=sqrt(D^2+(x+s/2)^2)-sqrt(D^2+(x-s/2)^2)", "P=n*L", "v=f*L", 0 };
 
 static sci_field_t const grat_f[] = {
-    { 'X', "Find", NULL, NULL, 0, .opts = "angle, wavelength, spacing|how many orders" },
+    { 'X', "Find", NULL, NULL, 0, .opts = "angle, " la_ " or d|how many orders" },
     { 'N', "Lines", "N", U_LI, SF_POS, 1 }, { 'd', "Slit spacing d", "d", SU_LEN, SF_POS }, { 'L', "Wavelength", la_, SU_LEN, SF_POS, 4 },
     { 'n', "Order n", "n", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(empty: 1)", .when = 'X', .on = 1 }, { 'A', "Angle from the middle", th_, U_DEG, SF_POS, .when = 'X', .on = 1 },
     { 'B', "Between the two at n", "2" th_, U_DEG, SF_POS, .when = 'X', .on = 1 },
@@ -573,7 +573,7 @@ static bool resultant(void)
     return true;
 }
 
-static sci_grid_t const mom_g = { 8, 4, { "Turns", "Force/N", "Distance", "Angle/" DG }, "snnn", .sides = "Clockwise|Anticlock." };
+static sci_grid_t const mom_g = { 8, 4, { "Turns", "Force/N", "Distance", "Angle/" DG }, "snnn", .sides = "Clockwise|Anticlock" };
 static sci_field_t const mom_f[] = { { 'X', "Distances are in", NULL, NULL, 0, .opts = "m|cm|mm" } };
 static bool moments(void)
 {
@@ -693,7 +693,7 @@ static bool suvat(void)
 }
 
 static sci_field_t const proj_f[] = {
-    { 'X', "Launched", NULL, NULL, 0, .opts = "horizontally|at an angle, upwards" },
+    { 'X', "Launched", NULL, NULL, 0, .opts = "horizontally|at an angle (up)" },
     { 'U', "Launch speed", "u", U_V, SF_POS }, { 'A', "Angle above horizontal", th_, U_DEG, SF_POS, .when = 'X', .on = 2 },
     { 'h', "Height it falls", "h", SU_LEN, SF_POS, .when = 'X', .on = 1 }, { 'k', "Launch above landing", "h", SU_LEN, SF_SOFT, .def = 0, .ph = "(empty: 0, level)", .when = 'X', .on = 2 },
     { 't', "Time in the air", "t", U_T, SF_POS }, { 'R', "Range (horizontal)", "R", SU_LEN, SF_POS },
@@ -728,7 +728,7 @@ static bool projectile(void)
 }
 
 static sci_field_t const newt_f[] = {
-    { 'X', "It moves", NULL, NULL, 0, .opts = "level, or say the resultant|up (a up)|down (a down)|up a slope|down a slope" },
+    { 'X', "It moves", NULL, NULL, 0, .opts = "on the level|up (a up)|down (a down)|up a slope|down a slope" },
     { 'T', "Pull, thrust or lift", "T", U_F, 0 }, { 'R', "Friction and drag", "R", U_F, SF_SOFT | SF_GE0, .def = 0, .ph = "(empty: 0)" },
     { 'm', "Mass", "m", SU_KG, SF_POS }, { 'a', "Acceleration", "a", U_a, 0, .ph = "(steady speed: 0)" }, { 'A', "Slope's angle", th_, U_DEG, SF_GE0, .when = 'X', .on = 24 }, C_g,
 };
@@ -755,7 +755,7 @@ static bool collision(void)
 }
 
 static sci_field_t const imp_f[] = {
-    { 'X', "Speeds", NULL, NULL, 0, .opts = "as given|from heights: drop, bounce" },
+    { 'X', "Speeds", NULL, NULL, 0, .opts = "as given|from the heights" },
     { 'm', "Mass", "m", SU_KG, SF_POS }, { 'H', "Dropped from", "h" s1_, SU_LEN, SF_GE0, .when = 'X', .on = 2 }, { 'I', "Bounces to", "h" s2_, SU_LEN, SF_GE0, .when = 'X', .on = 2 },
     { 'u', "Velocity before", "u", U_V }, { 'v', "Velocity after", "v", U_V, 0, .ph = "(bounces back: -)" },
     { 'p', "Change of momentum", D_ "p", U_NS }, { 't', "Time of contact", D_ "t", U_T, SF_POS }, { 'F', "Average force", "F", U_F }, C_g,
@@ -945,7 +945,7 @@ static sci_field_t const circ_f[] = {
 static char const *const circ_e[] = { "f=1/T", "w=2*pi*f", "w=q/t", "v=w*r", "F=m*a", "a=v^2/r", "a=w^2*r", 0 };
 
 static sci_field_t const bank_f[] = {
-    { 'X', "It is", NULL, NULL, 0, .opts = "a banked road, no friction|a mass swung on a string|top of a vertical circle|bottom of one, or a dip|over a hill" },
+    { 'X', "It is", NULL, NULL, 0, .opts = "a banked road|a mass swung on a string|top of a vertical circle|bottom of one, or a dip|over a hill" },
     { 'v', "Speed", "v", U_V, SF_GE0 }, { 'r', "Radius of the circle", "r", SU_LEN, SF_POS }, { 'A', "Angle of the road", th_, U_DEG, SF_POS, .when = 'X', .on = 1 }, { 'B', "Angle to the vertical", th_, U_DEG, SF_POS, .when = 'X', .on = 2 },
     { 'm', "Mass", "m", SU_KG, SF_POS }, { 'N', "Tension or reaction", "N", U_F, SF_GE0 }, C_g,
 };
@@ -1094,13 +1094,14 @@ static sci_field_t const grav_f[] = {
 static char const *const grav_e[] = { "r=R+h", "g=G*M/r^2", "V=-(G*M/r)", "F=m*g", "F=G*M*m/r^2", "E=m*V", "v=sqrt(-(2*V))", 0 };
 
 static sci_field_t const move_f[] = {
-    { 'X', "The field is", NULL, NULL, 0, .opts = "gravity, round a mass|gravity, potentials given|electric, round a charge|electric, potentials given" },
+    { 'X', "The field is", NULL, NULL, 0, .opts = "gravity, a mass|gravity, V known|electric, a charge|electric, V known" },
     { 'M', "Mass in the middle", "M", U_MS, SF_POS, .when = 'X', .on = 1 }, { 'Q', "Charge in the middle", "Q", U_Q, .when = 'X', .on = 4 },
     { 'r', "Distance at start", "r" s1_, U_AS, SF_POS, .when = 'X', .on = 5 }, { 's', "Distance at end", "r" s2_, U_AS, SF_POS, .when = 'X', .on = 5 },
-    { 'V', "Potential at start", "V" s1_, NULL }, { 'U', "Potential at end", "V" s2_, NULL }, { 'D', "Change of potential", D_ "V", NULL },
+    { 'V', "Potential at start", "V" s1_, U_VG, .when = 'X', .on = 3 }, { 'U', "Potential at end", "V" s2_, U_VG, .when = 'X', .on = 3 }, { 'D', "Change of potential", D_ "V", U_VG, .when = 'X', .on = 3 },
+    { 'v', "Potential at start", "V" s1_, U_VT, .when = 'X', .on = 12 }, { 'u', "Potential at end", "V" s2_, U_VT, .when = 'X', .on = 12 }, { 'd', "Change of potential", D_ "V", U_VT, .when = 'X', .on = 12 },
     { 'm', "Mass moved", "m", U_MS, SF_POS, .when = 'X', .on = 3 }, { 'q', "Charge moved", "q", U_Q, .when = 'X', .on = 12 }, { 'W', "Work done on it", "W", U_J }, C_G, C_Z,
 };
-static char const *const move_e[] = { "X0:V=-(G*M/r)", "X0:U=-(G*M/s)", "X2:V=Q/(4*pi*z*r)", "X2:U=Q/(4*pi*z*s)", "D=U-V", "X0:W=m*D", "X1:W=m*D", "X2:W=q*D", "X3:W=q*D", 0 };
+static char const *const move_e[] = { "X0:V=-(G*M/r)", "X0:U=-(G*M/s)", "X2:v=Q/(4*pi*z*r)", "X2:u=Q/(4*pi*z*s)", "X0:D=U-V", "X1:D=U-V", "X2:d=u-v", "X3:d=u-v", "X0:W=m*D", "X1:W=m*D", "X2:W=q*d", "X3:W=q*d", 0 };
 
 static sci_field_t const orb_f[] = {
     BODY, { 'r', "Radius of the orbit", "r", U_AS, SF_POS }, { 'T', "Period", "T", U_T, SF_POS, 5 }, { 'v', "Speed", "v", U_V, SF_POS }, { 'w', "Angular speed", om_, U_OM, SF_POS },
@@ -1518,7 +1519,7 @@ static bool lens(void)
     return true;
 }
 static sci_field_t const eye_f[] = {
-    { 'X', "The eye has", NULL, NULL, 0, .opts = "myopia (short sight)|hypermetropia (long sight)" }, { 'F', "Its far point", "far point", SU_LEN, SF_POS, .when = 'X', .on = 1 }, { 'o', "Object to see", "u", SU_LEN, SF_POS, .ph = "(empty: far away)", .when = 'X', .on = 1 },
+    { 'X', "The eye has", NULL, NULL, 0, .opts = "myopia (short)|hypermetropia (long)" }, { 'F', "Its far point", "far point", SU_LEN, SF_POS, .when = 'X', .on = 1 }, { 'o', "Object to see", "u", SU_LEN, SF_POS, .ph = "(empty: far away)", .when = 'X', .on = 1 },
     { 'N', "Its near point", "near point", SU_LEN, SF_POS, .when = 'X', .on = 2 }, { 'n', "Wanted near point", "u", SU_LEN, SF_DEF | SF_EXACT | SF_POS, .def = 0.25, .when = 'X', .on = 2 }, { 'P', "Power of the lens", "P", U_DI }, { 'f', "Its focal length", "f", SU_LEN },
 };
 static char const *const eye_e[] = { "P=1/f", "X0:P=1/o-1/F", "X0:?o:P=-(1/F)", "X1:P=1/n-1/N", 0 };
@@ -1648,7 +1649,7 @@ static bool efficiency(void)
 //--- Option: turning points in physics (3.12) -------------------------------------------------------------------------
 
 static sci_field_t const em_f[] = {
-    { 'X', "Method", NULL, NULL, 0, .opts = "gun voltage and a circle|gun voltage, crossed fields|speed and a circle" }, { 'V', "Gun voltage", "V", U_VT, SF_POS, .when = 'X', .on = 3 }, { 'B', "Flux density", "B", U_B, SF_POS, 1 }, { 'r', "Radius of the path", "r", SU_LEN, SF_POS, .when = 'X', .on = 5 },
+    { 'X', "Method", NULL, NULL, 0, .opts = "gun V, circle|gun V, crossed fields|speed, circle" }, { 'V', "Gun voltage", "V", U_VT, SF_POS, .when = 'X', .on = 3 }, { 'B', "Flux density", "B", U_B, SF_POS, 1 }, { 'r', "Radius of the path", "r", SU_LEN, SF_POS, .when = 'X', .on = 5 },
     { 'U', "Voltage across plates", "Vp", U_VT, SF_POS, .when = 'X', .on = 2 }, { 'd', "Plates apart", "d", SU_LEN, SF_POS, .when = 'X', .on = 2 }, { 'E', "Field for straight path", "E", U_EF, SF_POS, .when = 'X', .on = 2 }, { 'v', "Speed", "v", U_V, SF_POS }, { 's', "Specific charge e/m", "e/m", U_SC, SF_POS },
 };
 static char const *const em_e[] = { "X1:E=U/d", "X1:v=E/B", "X0:s=2*V/(B^2*r^2)", "X0:v=s*B*r", "X2:v=s*B*r", "X1:s=v^2/(2*V)", 0 };
@@ -1784,7 +1785,7 @@ static bool bandwidth(void)
 static sci_form_t const measure[] = {
     SCI_FORM("% Uncertainty", "percentage uncertainty absolute error measurement difference accepted accurate", unc_f, unc_e, .calc = uncertainty, .note = "One reading: the uncertainty is half the smallest division, or the resolution of a digital one.|A length has two readings, one at each end."),
     SCI_FORM("Mean of Readings", "mean uncertainty readings repeat repeated half range anomalous percentage average", mean_f, NULL, .calc = mean, .grid = &mean_g, .note = "Uncertainty: half the range of the readings.|Leave out an anomalous one."),
-    SCI_FORM("Combining Uncertainties", "combine combining combined uncertainties uncertainty percentage absolute volume area power result", comb_f, NULL, .calc = combine, .grid = &comb_g, .note = "One quantity in a row, with \xe5\xbe or %.|Power: 2 for d\xe5\xc2, -1 when it is divided by; empty is 1.|Number in front: " pi_ "/4 for a wire's area."),
+    SCI_FORM("Combine Uncertainties", "combine combining combined uncertainties uncertainty percentage absolute volume area power result", comb_f, NULL, .calc = combine, .grid = &comb_g, .note = "One quantity in a row, with \xe5\xbe or %.|Power: 2 for d\xe5\xc2, -1 when it is divided by; empty is 1.|Number in front: " pi_ "/4 for a wire's area."),
     SCI_FORM("Gradient of a Graph", "gradient graph line best fit worst intercept uncertainty slope points", grad_f, grad_e, .note = "Two points far apart on the line, not data points."),
 };
 static sci_form_t const quantum[] = {
@@ -1816,7 +1817,7 @@ static sci_form_t const mechan[] = {
     SCI_FORM("Impulse and Force", "impulse force change momentum time contact ball bounce rebound bounces", imp_f, imp_e, .note = "Force=change of momentum/time: the area under a force-time graph is the impulse."),
     SCI_FORM("Kinetic Energy", "kinetic energy momentum speed mass vehicle", ke_f, ke_e),
     SCI_FORM("Energy Conservation", "conservation energy potential kinetic height falls slides roller speed bottom gravitational friction", cons_f, cons_e, .calc = conserve),
-    SCI_FORM("Work, Power, Efficiency", "work done power efficiency force distance motor lifts useful energy", work_f, work_e, .note = "W=Fs cos " th_ ", P=Fv."),
+    SCI_FORM("Work and Efficiency", "work done power efficiency force distance motor lifts useful energy", work_f, work_e, .note = "W=Fs cos " th_ ", P=Fv."),
 };
 static sci_form_t const mater[] = {
     SCI_FORM("Density", "density mass volume cylinder wire sphere cuboid weight length", dens_f, dens_e),
@@ -1835,9 +1836,9 @@ static sci_form_t const elect[] = {
 };
 static sci_form_t const circular[] = {
     SCI_FORM("Circular Motion", "circular motion centripetal force acceleration angular speed revolution turntable radius", circ_f, circ_e, .note = "a=v\xe5\xc2/r=" om_ "\xe5\xc2r, towards the centre."),
-    SCI_FORM("Banked, Vertical", "banked road bend vertical circle loop conical pendulum bridge hill reaction tension top bottom", bank_f, bank_e, .calc = banked),
+    SCI_FORM("Banked, Vertical", "banked road bend vertical circle loop conical pendulum bridge hill reaction tension top bottom", bank_f, bank_e, .calc = banked, .note = "A banked road: the speed that needs no friction."),
     SCI_FORM("SHM", "shm simple harmonic motion oscillation amplitude maximum speed acceleration displacement period energy", shm_f, shm_e, .calc = shm, .note = "x=A cos " om_ "t, a=-" om_ "\xe5\xc2x.|Speed is greatest in the middle, acceleration at the ends."),
-    SCI_FORM("Pendulum, Spring Period", "pendulum mass spring period time oscillations frequency length stiffness", pend_f, pend_e, .note = "Small swings only."),
+    SCI_FORM("Pendulum and Spring", "pendulum mass spring period time oscillations frequency length stiffness", pend_f, pend_e, .note = "Small swings only."),
 };
 static sci_form_t const thermal[] = {
     SCI_FORM("Heating, Melting", "specific heat capacity latent heat fusion vaporisation temperature energy melting boiling heater power steam ice water", heat_f, heat_e, .calc = heating, .note = "Mass each second: for a continuous flow."),
@@ -1854,12 +1855,12 @@ static sci_form_t const fields[] = {
     SCI_FORM("Zero Field Point", "zero neutral null point between masses charges field potential", null_f, NULL, .calc = null_point),
     SCI_FORM("Point Charges", "coulomb law force charges electric field strength potential point sphere energy repulsion", coul_f, coul_e, .calc = coulomb, .note = "A charged sphere: from outside, all its charge is at its centre."),
     SCI_FORM("Closest Approach", "closest approach alpha particle nucleus rutherford scattering distance", near_f, near_e, .calc = closest),
-    SCI_FORM("Uniform Electric Field", "uniform electric field parallel plates voltage force electron accelerated speed electronvolt", unif_f, unif_e, .calc = slow_eqs, .note = "E=V/d, W=QV."),
+    SCI_FORM("Uniform Field", "uniform electric field parallel plates voltage force electron accelerated speed electronvolt", unif_f, unif_e, .calc = slow_eqs, .note = "E=V/d, W=QV."),
     SCI_FORM("Deflected by Plates", "deflection deflected electron beam parallel plates path parabola electric field sideways", defl_f, defl_e, .calc = deflect),
 };
 static sci_form_t const capac[] = {
-    SCI_FORM("Capacitor: Q, V, Energy", "capacitor capacitance charge voltage energy stored constant current", cap_f, cap_e),
-    SCI_FORM("Parallel-Plate Capacitor", "parallel plate capacitor dielectric relative permittivity area separation", plate_f, plate_e),
+    SCI_FORM("Capacitor: Q, V, E", "capacitor capacitance charge voltage energy stored constant current", cap_f, cap_e),
+    SCI_FORM("Plate Capacitor", "parallel plate capacitor dielectric relative permittivity area separation", plate_f, plate_e),
     SCI_FORM("Capacitor Discharge", "capacitor discharge charging time constant resistor exponential rc decay half", rc_f, rc_e, .calc = rc_curve, .note = "After one time constant 37 % is left, or it is 63 % charged."),
 };
 static sci_form_t const magnet[] = {
@@ -1884,8 +1885,8 @@ static sci_form_t const nuclear[] = {
 };
 static sci_form_t const astro[] = {
     SCI_FORM("Telescope", "telescope refracting astronomical magnification angular focal length objective eyepiece normal adjustment", tele_f, tele_e),
-    SCI_FORM("Resolution, Collecting", "rayleigh criterion resolution resolve angular minimum collecting power aperture diameter telescope", reso_f, reso_e, .note = "Collecting power goes as diameter\xe5\xc2."),
-    SCI_FORM("Magnitude and Distance", "apparent absolute magnitude distance parsec star light year", magn_f, NULL, .calc = magnitude, .note = "Brighter stars have lower magnitudes."),
+    SCI_FORM("Telescope Resolution", "rayleigh criterion resolution resolve angular minimum collecting power aperture diameter telescope", reso_f, reso_e, .note = "Collecting power goes as diameter\xe5\xc2."),
+    SCI_FORM("Magnitude, Distance", "apparent absolute magnitude distance parsec star light year", magn_f, NULL, .calc = magnitude, .note = "Brighter stars have lower magnitudes."),
     SCI_FORM("Brightness of Stars", "brightness magnitude ratio brighter dimmer star intensity", brig_f, brig_e),
     SCI_FORM("Star: Wien and Stefan", "wien stefan law star black body temperature power output luminosity radius peak wavelength", star_f, star_e),
     SCI_FORM("Two Stars Compared", "stefan compare stars ratio power radius temperature sun", star2_f, star2_e),
@@ -1932,7 +1933,7 @@ static sci_group_t const groups[] = {
     SCI_GROUP("Circular Motion, SHM", circular), SCI_GROUP("Thermal Physics", thermal), SCI_GROUP("Gravity, Electric Fields", fields), SCI_GROUP("Capacitors", capac), SCI_GROUP("Magnetic Fields, AC", magnet), SCI_GROUP("Nuclear Physics", nuclear),
     SCI_GROUP("Option: Astrophysics", astro), SCI_GROUP("Option: Medical", medic), SCI_GROUP("Option: Engineering", engin), SCI_GROUP("Option: Turning Points", turning), SCI_GROUP("Option: Electronics", electro),
 };
-/* an atom: two orbits and the nucleus */
+/* a horseshoe magnet (the constants' row has the atom) */
 sci_subject_t const sci_phys = { "Physics", groups, N_(groups),
-    { 0x003f00, 0x00c0c0, 0x030030, 0x3c000f, 0x660019, 0x430031, 0x21c0e1, 0x187f06, 0x187f06, 0x21c0e1, 0x430031, 0x660019, 0x3c000f, 0x030030, 0x00c0c0, 0x003f00 },
-    { 0, 0, 0, 0, 0, 0, 0x001e00, 0x003f00, 0x003f00, 0x001e00, 0, 0, 0, 0, 0, 0 } };
+    { 0, 0, 0, 0, 0, 0x3e1f0, 0x3e1f0, 0x3e1f0, 0x3e1f0, 0x3e1f0, 0x3f3f0, 0x1ffe0, 0x1ffe0, 0x0ffc0, 0x03f00, 0 },
+    { 0x3e1f0, 0x3e1f0, 0x3e1f0, 0x3e1f0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } };
