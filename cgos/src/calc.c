@@ -74,6 +74,7 @@ typedef struct {
     value_t val;            /* the value (for FORMAT) */
     bool decimal;           /* shown as a decimal now */
     bool mixed;             /* shown as a mixed fraction now */
+    bool eng;               /* V110KEYS: shown by ENG or Reverse ENG now */
     bool symbolic;      /* a symbolic result (cas_line): FORMAT leaves it alone */
     expr_t **work;      /* + mode: the method lines (FORMAT / Tools > Show Working) */
     expr_t *exact;      /* Exact ln and e: the exact form FORMAT returns to */
@@ -103,6 +104,7 @@ static int edit = -1;       /* the history entry whose calculation line the curs
 #define ACTIVE (edit >= 0 ? hist[edit].expr : line)     /* the line being typed in */
 static int scroll;          /* rows of the history above the view */
 static int hscroll;         /* px of the input line scrolled off to the left */
+static bool line_del;       /* V110KEYS: the last key was DEL in it */
 static bool no_cursor;      /* behind a popup, or the blink's off phase: the cursor is hidden */
 static bool ins_was;        /* ARR1: INS was armed when the key being handled came */
 static int tab;             /* 0 Calculation, 1 Vector, 2 Matrix (NEXTTAB goes right, wraps) */
@@ -330,7 +332,7 @@ static int line_h_(expr_t const *e, bool result)
         }
         return h;
     }
-    return stack_up(e, result) + d + (result ? m2_ink_extra(e) : 0) + GAP;
+    return stack_up(e, result) + d + GAP;
 }
 #define line_h(e, r) line_h_((e), (r))
 
@@ -374,8 +376,10 @@ static void keep_visible(void)
     hint_update();
     int H = total_height();
     int k = sel >= 0 ? sel : edit >= 0 ? 2 * edit : -1;
-    /* HIST1 (measured): an empty input line at the bottom is scrolled 2 rows further */
-    if(k < 0 || k >= 2 * nhist) { scroll = H > VIEW ? H - VIEW + (m2_empty(line) && edit < 0 ? 2 : 0) : 0; return; }
+    /* HIST1 (measured): the input line at the bottom is scrolled 2 rows further. V110KEYS: typed in as well as empty,
+       and the lines above lit from there stay where they are */
+    int most = H > VIEW ? H - VIEW + 2 : 0;
+    if(k < 0 || k >= 2 * nhist) { scroll = most; return; }
     int t, h;
     line_span(k, &t, &h);
     if(os_extras && h > VIEW) {
@@ -388,7 +392,7 @@ static void keep_visible(void)
         if(t < scroll) scroll = t;
         if(t + h > scroll + VIEW) scroll = t + h - VIEW;
     }
-    if(scroll > (H > VIEW ? H - VIEW : 0)) scroll = H > VIEW ? H - VIEW : 0;
+    if(scroll > most) scroll = most;
     if(scroll < 0) scroll = 0;
 }
 
@@ -838,14 +842,16 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
         m2_draw(e, -hscroll, L, &cur);
         int cx = m2_cursor_x;
         /* ARR1: moving right, the line scrolls left 24 px at a time while the cursor would be
-           right of x 360, the blue ▶'s left (measured: 25 digits typed scroll 96 px and leave the
+           at x 360 or right of it, the blue ▶'s left (measured: 20 digits scroll 24 px, 25 digits typed scroll 96 px and leave the
            cursor at x 354; the scrape's long-scroll frames fit x 360-365) */
-        while(cx > at_right(360)) { hscroll += 24; cx -= 24; }
+        /* V110KEYS (measured): the character after the cursor stays in sight too; DEL starts over from the line's start */
+        int nx = cur.pos < cur.e->n && cur.e == e ? 18 : 0;
+        if(line_del) { cx += hscroll; hscroll = 0; }
+        while(cx + nx >= at_right(360)) { hscroll += 24; cx -= 24; }
         /* moving left, the line scrolls right 24 px at a time whenever the
            cursor would be left of x 318 (measured: it stays at x 318-336) */
         while(cx < at_right(318) && hscroll > 0) { hscroll -= 24; cx += 24; }
         if(hscroll < 0) hscroll = 0;
-        if(hscroll > w - CUR_MAX) hscroll = w > CUR_MAX ? w - CUR_MAX : 0;
         m2_clip(23, BOTTOM);
     }
     else if(sel >= 0) hscroll = 0;
@@ -854,9 +860,10 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
     m2_whole_chars = true;
     /* ARR1: with the blue ▶ shown, a character that starts right of x 359 is left out (OS 02.20:
        "...890▶" without the next digit); one that starts before is drawn and the ▶ goes over it */
-    bool rmark = w - hs > at_right(378);
+    bool rmark = w - hs >= at_right(378);
     if(rmark) m2_last_start = at_right(359);
-    m2_draw(e, -hs, L, (active && !no_cursor) ? &cur : NULL);
+    cursor_t const none = { NULL, 0 };      /* V110KEYS (measured): no cursor behind a popup, the brackets still in colour */
+    m2_draw(e, -hs, L, active ? (no_cursor ? &none : &cur) : NULL);
     m2_last_start = 9999;
     m2_whole_chars = false;
     m2_clip_x(0, FR_W - 1);
@@ -969,7 +976,7 @@ static void draw_screen(void)
             if(j && hist[i].val.kind == EVK_LIST && hist[i].val.n) x += 4;      /* LST1 (measured): "No Solution" ends at the screen's edge */
             if(j && w > RIGHT && (list_line(e) || wide_row(e))) {    /* LST1; EZ3: any answer too wide to break */
                 list_row(&hist[i], y, up, down, w, sel == 2 * i + j);
-                y += up + down + m2_ink_extra(e) + GAP;
+                y += up + down + GAP;
                 continue;
             }
             if(!j && i == edit) {                   /* edited in place: drawn as the input line is */
@@ -994,7 +1001,7 @@ static void draw_screen(void)
                 m2_clip_x(0, FR_W - 1);
                 if(!j && w > TEXT_END + 1) marker(at_right(361), y + up, mark_right_line, false);
             }
-            y += up + down + (j ? m2_ink_extra(e) : 0) + GAP;
+            y += up + down + GAP;
         }
         if(hist[i].area[0]) {                   /* PFIX3: the area's row, above the note */
             char const *nt = hist[i].area_alt && hist[i].area_dec[0] ? hist[i].area_dec : hist[i].area;
@@ -1524,7 +1531,7 @@ static void auto_ans(action_t const *a)
 {
     if(no_auto_ans || nhist == 0 || edit >= 0 || !m2_empty(line) || cur.e != line || !ans_fresh) return;
     bool op = (a->kind == A_TEXT && (!strcmp(a->text, "+") || !strcmp(a->text, "-")
-            || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV) || !strcmp(a->text, "\x7F\x54")))     /* WA1: the polar mark (cx1) */
+            || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV) || !strcmp(a->text, "\xE6\x91") || !strcmp(a->text, "\x7F\x54")))     /* WA1: the polar mark (cx1) */
             || a->kind == A_POW2 || a->kind == IT_POW
             || (a->kind == A_EXP10 && set_x10() == 0);      /* EZ1: ×10^ (Power) types ×: Ans×10^ (measured) */
     if(!op) return;
@@ -2298,7 +2305,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
             dec = false;
         }
         h->decimal = dec;
-        h->mixed = false;
+        h->mixed = h->eng = false;
         h->symbolic = symbolic;
         h->note[0] = 0;
         if(symbolic && os_extras) strcpy(h->note, cas_note);   /* UX3 (cas_note fits: 48 bytes both) */
@@ -2490,12 +2497,12 @@ static void hist_prime_factor(void)
     key_wait_release();
 }
 
-/* x! picked from the Catalog first on a new line gets Ans in front, as an operator does
-   (measured: nPr, nCr, the inverse, the degree and radian marks and the engineering symbols do not) */
+/* x!, nPr and nCr picked from the Catalog first on a new line get Ans in front, as an operator does
+   (measured; the inverse, the degree and radian marks and the engineering symbols do not) */
 static void hist_postfix_ans(bool was_fresh)
 {
     if(!was_fresh || nhist == 0 || edit >= 0 || cur.e != line || line->n != 1) return;
-    if(line->it[0].kind != IT_CHAR || line->it[0].code != '!') return;
+    if(line->it[0].kind != IT_CHAR || (line->it[0].code != '!' && line->it[0].code != 0xE5B1 && line->it[0].code != 0x1C)) return;
     cursor_t c = { line, 0 };
     value_t const *last = &hist[nhist - 1].val;
     if(last->kind == EVK_MAT || last->kind == EVK_VCT) mat_insert_ans(&c);
@@ -2695,6 +2702,7 @@ os_next_t calc_run(void)
             clip_key(&cur, k & ~K_CLIPKEY, draw_behind);
             continue;
         }
+        line_del = false;
         ins_was = m2_ins;                       /* ARR1: INS lasts one key (SHIFT and ALPHA keep it) */
         if(k != K_SHIFT && k != K_ALPHA) m2_ins = false;
 
@@ -2948,10 +2956,13 @@ os_next_t calc_run(void)
                 int f = calc_popup("Format", fm, 5);
                 if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); h->area_alt = !h->area_alt; }
                 if(f == 1) { h->mixed = !h->mixed; ev_show(h->val, h->mixed ? 3 : 1, h->res); }
+                if(f >= 2 && !h->eng) m2_clear(h->res);         /* V110KEYS: ENG and Reverse ENG go on from the last one */
+                if(f >= 0) h->eng = f >= 3;
                 if(f >= 2) ev_show(h->val, f + 2, h->res);
                 continue;
             }
             h->decimal = !h->decimal;
+            h->eng = false;
             h->area_alt = !h->area_alt;             /* PFIX3: the area's row follows */
             ev_show(h->val, h->decimal ? 2 : 1, h->res);
             continue;
@@ -3013,8 +3024,8 @@ os_next_t calc_run(void)
                     entry_t *h = &hist[sel / 2];
                     if(lst_big(&h->val)) lst_window(&h->val);       /* LST1 */
                     else
-                    if((h->val.kind == EVK_MAT || h->val.kind == EVK_VCT) && h->res->n && h->res->it[0].kind != IT_GRID)
-                        mat_ui_window(&h->val);
+                    if((h->val.kind == EVK_MAT || h->val.kind == EVK_VCT) && h->val.obj)
+                        mat_ui_window(&h->val);     /* V110KEYS (measured): a small one too */
                     else {
                         sel = -1;
                         m2_insert_expr(&cur, h->res);
@@ -3044,7 +3055,7 @@ os_next_t calc_run(void)
             }
             continue;
         }
-        if(k == K_DEL) { undo_note(&cur, 2); m2_delete(&cur); }
+        if(k == K_DEL) { undo_note(&cur, 2); m2_delete(&cur); line_del = true; }
         /* NB1 (measured, OS 02.20): at the outer ends of the line the cursor wraps round: LEFT at the
            start goes to the end, RIGHT at the end to the start (12 RIGHT 3 is 312) */
         bool outer = !cur.e->parent && cur.e->n > 0;

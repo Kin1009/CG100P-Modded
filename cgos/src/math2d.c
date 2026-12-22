@@ -1131,19 +1131,6 @@ int m2_ink_up(expr_t const *e)
     return U;
 }
 
-int m2_ink_extra(expr_t const *e)
-{
-    int w, up, down, l0;
-    bool flat;
-    for(int i = 0; i < e->n; i++)
-        if(e->it[i].kind == IT_GRID) {
-            grid_size(&e->it[i], &w, &up, &down, &flat, &l0);
-            m2_measure(e, &w, &up, &l0);
-            return flat && l0 == down;
-        }
-    return 0;
-}
-
 /* The cursor is as tall as the item to its left (or, at the start, the item
    to its right): a plain character gives L..L+21, a fraction its whole
    height, a root or power its raised top. Measured on the emulator. */

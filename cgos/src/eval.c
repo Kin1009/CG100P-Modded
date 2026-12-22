@@ -1412,16 +1412,33 @@ static void show(value_t v, int mode, expr_t *out)
     }
 }
 
-/* ENG: mantissa and an exponent that is a multiple of 3 (rev: one step up,
-   mantissa cut to 10 digits); written with the superscript exponent */
-static void eng(double v, bool rev, cursor_t *c)
+/* ENG: mantissa and an exponent that is a multiple of 3 (rev: the one above,
+   mantissa cut to 10 digits); written with the superscript exponent.
+   V110KEYS (measured): on a value already shown this way (was: its exponent)
+   each moves it three places on, as far as the ten digits go */
+#define ENG_NONE 1000
+static int eng_shown(expr_t const *e)
+{
+    for(int i = 0; i + 3 < e->n; i++)
+        if(e->it[i].kind == IT_CHAR && e->it[i].code == 0xE6FC) {
+            int x = (e->it[i + 2].code - 0xE5C0) * 10 + e->it[i + 3].code - 0xE5C0;
+            return e->it[i + 1].code == 0xE6FE ? -x : x;
+        }
+    return ENG_NONE;
+}
+static void eng(double v, bool rev, int was, cursor_t *c)
 {
     char buf[64];
     int n = 0;
     if(v < 0) { buf[n++] = (char)0x87; v = -v; }
     int e = v == 0 ? 0 : (int)floor(log10(v));
     int e3 = (e >= 0 ? e / 3 : -((-e + 2) / 3)) * 3;
-    if(rev) e3 += 3;
+    if(rev && e3 != e) e3 += 3;
+    if(was != ENG_NONE && v != 0) {
+        e3 = was + (rev ? 3 : -3);
+        double t = v / pow(10, e3) * (1 + 1e-12);
+        if(e3 > 99 || e3 < -99 || t >= 1e10 || t < 1e-9) e3 = was;
+    }
     double m = v / pow(10, e3);
     /* 10 significant digits (ENG rounds, reverse ENG cuts) */
     int ip = (int)floor(m), id = ip ? (int)floor(log10(ip)) + 1 : 1;
@@ -1479,6 +1496,7 @@ void ev_show(value_t v, int mode, expr_t *out)
         frac_flip = false;
         return;
     }
+    int was = eng_shown(out);
     m2_clear(out);
     cursor_t c = { out, 0 };
     if(mode == 4) {
@@ -1487,7 +1505,7 @@ void ev_show(value_t v, int mode, expr_t *out)
         sexa(v.d, &c);
         return;
     }
-    eng(v.d, mode == 6, &c);
+    eng(v.d, mode == 6, was, &c);
 }
 
 /* As ev_show's exact form, but a fraction whose two terms are both negative keeps the signs on top, (-1-√22)/3,
