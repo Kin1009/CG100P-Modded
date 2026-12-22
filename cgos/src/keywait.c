@@ -388,6 +388,12 @@ int os_key_filter(int k)
         os_power_off();
         return K_SHIFT;
     }
+    /* V110AUDITGRAPH: SHIFT and a key it has no use for does nothing on the OS (measured in every app of the graph
+       group, and HOME): the app gets a second SHIFT, as after OFF. CG100+ has them open what they open */
+    if(shift_on && !os_extras && (k == K_SETTINGS || k == K_TOOLS || k == K_NEXTTAB || k == K_PREVTAB || k == K_OK)) {
+        shift_on = false;
+        return K_SHIFT;
+    }
     if(k == K_EXP10 && shift_on) {
         /* KEYS1: SHIFT x10 (the camera printed over the key): the screen capture, from
            any screen, as on the OS (capture.c). The app gets a second SHIFT, as after OFF,

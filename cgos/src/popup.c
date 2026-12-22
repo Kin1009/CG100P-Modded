@@ -633,12 +633,12 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
     if(top < 0) top = 0;
     popup_typed = -1;
     /* V110AUDITGRAPH (measured in every app): AC in a list a list opened closes them all, SETTINGS so in Settings,
-       TOOLS so in Tools (and does nothing in any other list). The lists under this one come back here with no key
+       TOOLS so in Tools and Financial's Mode (and does nothing in the other lists). The lists under this one come back here with no key
        waited for in between (os_wait_begin ends it): they go too. (Five at most: a caller that asks again until it
        has an answer still gets to ask) */
     if(popup_closing && popup_closing_n++ < 5) { popup_exit_key = popup_closing; return -1; }
     popup_closing = popup_closing_n = 0;
-    bool tools = !strncmp(title, "Tools", 5);
+    bool tools = !strncmp(title, "Tools", 5) || !strcmp(title, "Mode");      /* (Financial's Mode too) */
     key_wait_release();
     while(1) {
         if(sel < top) top = sel;

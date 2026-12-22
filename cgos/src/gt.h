@@ -170,6 +170,7 @@ double gt_clean(double v, double span);    /* V1GRAPH: v to 12 digits of span (a
 /* gt_sketch.c: Sketch and Modify */
 void gt_sketch_draw(void);          /* what has been sketched, over the graph */
 void gt_sketch_clear(void);
+void gt_pointer_move(int k, int *col, int *row);     /* the arrows, and the number keys' nine places */
 bool gt_ask_x(char const *label, double *v, int first, void (*under)(void));
 uint32_t gt_picture_key(void);      /* V110AUDITGRAPH: what the graph is drawn from (not a ∫dx's shading) */
 bool gt_modify_run(void);           /* false: no formula on has a letter */

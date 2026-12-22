@@ -2118,7 +2118,7 @@ bool gt_form_edit(char const *label, double *v)
         for(char const *p = ascii; *p; p++)
             if(*p == '~' && p > ascii && ((p[-1] >= '0' && p[-1] <= '9') || p[-1] == '.')) bad = true;
         bool good = !bad && ev_value(ascii, &val);
-        char const *no = good ? gt_form_check ? gt_form_check(&val) : NULL : "Syntax ERROR";
+        char const *no = good ? gt_form_check ? gt_form_check(&val) : NULL : bad ? "Syntax ERROR" : ev_message(ev_value_err);
         if(!no) { *v = val; break; }
         popup_message(no, NULL, gt_behind_form);
         first = gt_form_check ? -2 : -1;    /* back to what was typed (3D Graph, measured: the cursor before it) */
@@ -2246,6 +2246,7 @@ bool gt_view_window(void (*under)(void), bool with_draw)
             zoomed = false;
             if(q == 3) { double cx = (gt_xmin + gt_xmax) / 2; if(val > 0) { gt_xmin = cx - val * (GX1 - GX0) / 2; gt_xmax = cx + val * (GX1 - GX0) / 2; } }
             else *dst[q] = val;
+            if(!os_extras) gt_vw_preset = true;      /* V110AUDITGRAPH (measured): any change drops the graph; CG100+ draws it in the new window */
             /* (the ends may cross while both are being typed) */
             if(gt_xmax == gt_xmin || gt_ymax == gt_ymin) set_window(w);
             if(sel < n - 1) sel++;
@@ -2301,12 +2302,7 @@ static bool pick_center(char const *what, double *px, double *py)
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) return false;
         if(k == K_OK || k == K_EXE) { *px = x; *py = y; pick_col = col; pick_row = row; return true; }
-        if(k == K_RIGHT) col += 3;
-        if(k == K_LEFT) col -= 3;
-        if(k == K_UP) row -= 3;
-        if(k == K_DOWN) row += 3;
-        clamp(&col, TX0, TX1);
-        clamp(&row, PY0, PY1);
+        gt_pointer_move(k, &col, &row);         /* (V110AUDITGRAPH, measured: the number keys jump here too) */
     }
 }
 
@@ -2706,6 +2702,7 @@ static int pick_second(int first, char const *what)
    (2: x is the y here) or along graph b (3), whose zeros find_zeros finds as for a y= graph */
 static int gs_line;
 static double gs_c;
+static double gs_y;             /* x-Cal: the y looked for */
 static double gfun(int a, int b, int deriv, double x, bool *ok)
 {
     bool o1 = true, o2 = true;
@@ -2720,7 +2717,7 @@ static double gfun(int a, int b, int deriv, double x, bool *ok)
         v = (gt_fval(a, x + h, &o1) - gt_fval(a, x - h, &o2)) / (2 * h);
     }
     else {
-        v = gt_fval(a, x, &o1);
+        v = gt_fval(a, x, &o1) - gs_y;
         if(b >= 0) v -= gt_fval(b, x, &o2);
     }
     *ok = o1 && o2 && !isnan(v);
@@ -2920,7 +2917,7 @@ static bool ask_number(char const *label, double *v, int first, void (*under)(vo
         if(m2_empty(e)) { first = -1; continue; }       /* V110AUDITGRAPH (measured): EXE on nothing does nothing */
         char ascii[128];
         m2_to_ascii(e, ascii, sizeof ascii);
-        char const *no = !ev_value(ascii, v) ? "Syntax ERROR" : inside && (*v < gt_xmin || *v > gt_xmax) ? "Out of Domain" : NULL;
+        char const *no = !ev_value(ascii, v) ? ev_message(ev_value_err) : inside && (*v < gt_xmin || *v > gt_xmax) ? "Out of Domain" : NULL;
         if(!no) break;
         popup_message(no, NULL, under);
         first = -2;                         /* (measured) back to what was typed, the cursor before it */
@@ -3879,6 +3876,7 @@ static void gsolve(int kind)
         }
     }
     int fi, fb = -1;
+    void (*under)(void) = nf_picked ? behind_pick : gt_behind_graph;     /* V110AUDITGRAPH (measured): with one graph nothing was picked */
     if(kind == 3 && two_graphs(&fi, &fb)) picked = fi;
     else if(kind != 3 && !nf_picked) picked = fi = first;
     else {
@@ -3916,31 +3914,16 @@ static void gsolve(int kind)
     if(kind == 5) { xs[0] = 0; n = 1; }
     if(kind == 6) {            /* x-Cal: the x values where y = Y */
         double yv;
-        if(!gt_ask_number("Y:", &yv, -1, behind_pick)) return;
-        expr_t *save = NULL; (void)save;
-        /* zeros of f(x) - Y */
-        bool okp;
-        double xp = gt_xmin, gp = gt_fval(fi, xp, &okp) - yv;
-        for(int i = 1; i <= GX1 - GX0 && n < 64; i++) {
-            double x = gt_col_x(GX0 + i);
-            bool ok;
-            double gx = gt_fval(fi, x, &ok) - yv;
-            if(ok && okp && (gp == 0 || (gp < 0) != (gx < 0))) {
-                double lo = xp, hi = x, glo = gp;
-                for(int it = 0; it < 80; it++) {
-                    double m = (lo + hi) / 2;
-                    bool om;
-                    double gm = gt_fval(fi, m, &om) - yv;
-                    if((gm < 0) == (glo < 0) && gm != 0) { lo = m; glo = gm; } else hi = m;
-                }
-                xs[n++] = (lo + hi) / 2;
-            }
-            xp = x; gp = gx; okp = ok;
-        }
+        if(!gt_ask_number("Y:", &yv, -1, under)) return;
+        /* V110AUDITGRAPH: the zeros of f(x) - Y as Root finds them: a value met exactly on a dot gave a wrong
+           second answer (x^3-x with Y=0: x=-0.9666), a touching one none (x^2 with Y=0), 1/x with Y=2 one at 0 */
+        gs_y = yv;
+        n = find_zeros(fi, -1, 0, xs, 64);
+        gs_y = 0;
     }
     if(kind == 7) {            /* y-Cal: y at a given x */
         double xv;
-        if(!gt_ask_x("X:", &xv, -1, behind_pick)) return;
+        if(!gt_ask_x("X:", &xv, -1, under)) return;
         xs[0] = xv; n = 1;
     }
     for(int i = 0; i < n; i++) {
@@ -3983,9 +3966,8 @@ found:
         }
         show_result(fi, xs[cur], ys[cur], coords, names[kind]);
         int k = key_wait();
-        /* V1GRAPH: EXE does nothing here (measured: MIN on 60/(x-x^2) stays after EXE) */
         if(k == K_BACK || k == K_AC || k == K_HOME) break;
-        if(k == K_OK) coords = true;
+        if(k == K_OK || k == K_EXE) coords = true;       /* (V110AUDITGRAPH, measured: EXE too) */
         if(k == K_RIGHT && cur < n - 1) cur++;
         if(k == K_LEFT && cur > 0) cur--;
         /* EZ2 (+ on): TOOLS > Show Working on a Root, Maximum, Minimum, Intersection or

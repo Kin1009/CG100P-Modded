@@ -11,8 +11,8 @@ trig result sin2x=cos x dd6cf68c0439ac5b
 trig result rejected 0 and 360 38961dd000b0f643
 trig result rejected, FORMAT 38961dd000b0f643
 trig result Radian exact 01d8e970cbc93512
-trig result Radian decimal 1733587f547acd41
-trig result theta, -180 to 180 1976ea9acbec68b7
+trig result Radian decimal feebd7ce45f4403c
+trig result theta, -180 to 180 5731fe8eb7138686
 trig no solution a6657ad725bee611
 trig result tools b7f19dab2e76a105
 trig working fda7cb808c01eebb
@@ -39,7 +39,7 @@ sign change none 25e4bf12dc793d5b
 newton setup 38cc6450651e6e27
 newton descriptions 00d388aeffaaa8c7
 newton result c686a4070789c949
-newton working a5d1ef7cdb28f0e8
+newton working c332a683e3bc6052
 newton steps out of range b691037a2ce24ba6
 fixed point result f6cce5984ee780c6
 fixed point descriptions 0289b24c2132964c

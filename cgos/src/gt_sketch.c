@@ -118,7 +118,7 @@ void gt_sketch_draw(void)
 
 /* The arrows move it 3 dots; the number keys jump to nine places, as they
    lie on the keypad, 120 columns and 60 rows apart (measured: 3 and 4) */
-static void move(int k, int *col, int *row)
+void gt_pointer_move(int k, int *col, int *row)
 {
     static uint8_t const num[9] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 };
     if(k == K_RIGHT) *col += 3;
@@ -206,7 +206,11 @@ static void draw_tool(int kind)
             continue;
         }
         int c0 = col, r0 = row;
-        move(k, &col, &row);
+        gt_pointer_move(k, &col, &row);
+        if(k != K_LEFT && k != K_RIGHT && k != K_UP && k != K_DOWN) {          /* (V110AUDITGRAPH, measured: a number key moves a line only its own way) */
+            if(kind == 7) row = r0;
+            if(kind == 8) col = c0;
+        }
         if(kind == 9 && second && (col != c0 || row != r0)) {
             /* the pen draws as it goes; a straight run stays one stroke */
             double nx, ny;
@@ -249,7 +253,7 @@ static void text_tool(void)
             m2_clear(e);
             c.e = e;            /* (the cursor may have been inside a fraction that is gone now) */
             c.pos = 0;
-            move(k, &col, &row);
+            gt_pointer_move(k, &col, &row);
             continue;
         }
         if(!keypad_type(&c, k)) continue;
@@ -838,7 +842,7 @@ void gt_sketch(int s)
         if(fi < 0) return;
         int ny = 0;
         for(int i = 0; i < gt_nfn; i++) ny += gt_yfn(i);
-        if(!gt_split_live || ny > 1)        /* (V1APPS3, measured: the half window draws a single graph's at once) */
+        if(ny > 1)                          /* (measured: a single graph's is drawn at once) */
             fi = gt_pick_plain(fi, "Inverse", 150);
         if(fi >= 0 && add(SK_INVERSE, 0, 0, 0, 0)) sk[nsk - 1].fn = fi;
     }
@@ -1214,7 +1218,7 @@ static void modify_screen(void)
 {
     static uint8_t const mark[7] = { 2, 4, 6, 7, 6, 4, 2 };
     gt_draw_bare();
-    gt_status_prompt("Use [\xe6\x90]/[\xe6\x91]keys, or input.");
+    gt_status_prompt(mod_sel == mod_n ? "Direct input only" : "Use [\xe6\x90]/[\xe6\x91]keys, or input.");
     if(gt_modify.fi >= 0) gt_fn_label(gt_modify.fi);      /* only one graph: named */
     int bx = 0;
     for(int i = 0; i <= mod_n; i++) {
@@ -1319,9 +1323,11 @@ static void change(int v, double d)
 static popitem_t copy_it[NFUNC];
 static int copy_sel;
 
-/* behind the list: the graph with the picking prompt still up */
+/* behind the list: the graph with the picking prompt still up, or Modify as it was (one graph: measured) */
+static bool copy_one;
 static void copy_behind(void)
 {
+    if(copy_one) { modify_screen(); return; }
     gt_draw_bare();
     os_status(&img_gt_status_select);
 }
@@ -1329,7 +1335,10 @@ static void copy_list(void) { popup_draw("Copy", copy_it, NFUNC, copy_sel, copy_
 
 static void modify_copy(int fi)
 {
-    fi = gt_pick_plain(fi, "Copy", 174);
+    int ny = 0;
+    for(int i = 0; i < gt_nfn; i++) ny += gt_yfn(i);
+    copy_one = ny == 1;
+    if(!copy_one) fi = gt_pick_plain(fi, "Copy", 174);
     if(fi < 0) return;
     static char text[NFUNC][40];
     for(int i = 0; i < NFUNC; i++) {
