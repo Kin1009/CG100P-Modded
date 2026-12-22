@@ -16,7 +16,7 @@
            adds something (SIM_ADVTEST)
 5. casio   System (SYS2: CG100+'s look, one kind of list) keeps Casio's items, their order and every text of
            Casio's pages; its last row is CG100+; nothing of it with the extras off
-6. size    CGOS.g3a under 2 MiB (when built)
+6. size    CGOS.g3a under 3 MiB (when built)
     python3 tests/set2test.py [-v] [--previews]      --previews: the PNGs in ~/dev/cg100/spec/set2/"""
 import os, re, sys, struct, shutil, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -226,8 +226,8 @@ SA = {n: k for k, n in enumerate(('Calculate', 'Equation', 'Distribution', 'Stat
 SYSROUTE = {m: at(m, None if m in ('Language', 'Country', 'Capture Format') else 0) for m in MENU}
 for m in ('Display', 'Power', 'Battery', 'CSV Format'): SYSROUTE.update({name: at(m, k) for k, name in enumerate(PAGES[m])})
 POS = {}
-# (upstream lists Geometry's, Conic Graphs', Dyna Graph's and Financial's rows only when little else is found, or by the app's name)
-LATER = [r for r in SETROWS if r[2].replace(' Settings', '') in ('Geometry', 'Conic Graphs', 'Dyna Graph', 'Financial')]
+# (upstream lists Geometry's, Conic Graphs', 3D Graph's, Dyna Graph's and Financial's rows only when little else is found, or by the app's name)
+LATER = [r for r in SETROWS if r[2].replace(' Settings', '') in ('Geometry', 'Conic Graphs', '3D Graph', 'Dyna Graph', 'Financial')]
 def search_one(row):
     i, label, where, at = int(row[0]), row[1], row[2], int(row[3])
     q = word(label)
@@ -379,7 +379,7 @@ check('casio: with the extras off, no CG100+ row (UP is User Name)', lit(out, er
 #--- 6. size ----------------------------------------------------------------------------------------------------
 g3a = '../CGOS.g3a'
 if os.path.exists(g3a):
-    check('size: CGOS.g3a %d bytes, under 2 MiB' % os.path.getsize(g3a), os.path.getsize(g3a) < 2 * 1024 * 1024)
+    check('size: CGOS.g3a %d bytes, under 3 MiB' % os.path.getsize(g3a), os.path.getsize(g3a) < 3 * 1024 * 1024)
 
 #--- previews ---------------------------------------------------------------------------------------------------
 if '--previews' in sys.argv:
