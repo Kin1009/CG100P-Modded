@@ -32,6 +32,7 @@
 
 extern bopti_image_t img_sys_status;
 bool gt_ask_number(char const *label, double *v, int first, void (*under)(void));     /* gt_graph.c */
+bool keypad_type(cursor_t *c, int k);           /* gt_func.c */
 
 #include "sheet_codes.h"         /* the rows' templates and codes */
 #include "board.h"

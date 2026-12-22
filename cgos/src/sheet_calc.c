@@ -19,6 +19,7 @@
 #include "sheet.h"
 #include "vars.h"
 #include "settings.h"
+#include "matrix.h"
 
 #include <ctype.h>
 #include <math.h>
