@@ -301,6 +301,8 @@ static void screenshot(void)
         out(row, sizeof row);
     }
     out_end();
+}
+
 //--- USB1: the cable, and the OS's Select Connection Mode ----------------------
 
 void cg_usb_probe_ms(int ms)
