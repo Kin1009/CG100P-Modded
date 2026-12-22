@@ -79,7 +79,13 @@ PICK = ['HOME', 'CATALOG'] + word('question') + ['EXE']
 def form(t, *f):
     """a type by its words, its fields: None empty, a number: that many DOWN in a choice, else typed"""
     ks = PICK + word(t) + ['EXE']
+    own = {'conditional': 7, 'binomial distribution': 10, 'normally distributed': 10}.get(t, 99)      # Edexcel's extra rows: UP from Execute
+    if len(f) > own: f, more = f[:own], f[own:]
+    else: more = ()
     for v in f: ks += ['EXE'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
+    if any(v is not None for v in more):
+        ks += ['UP'] * len(more)
+        for v in more: ks += (tok(v) if v else []) + ['EXE']
     return ks + ['EXE']
 def every(ks, board=1):
     """the answers (all of them: the Result tab scrolled) and the Working"""
@@ -94,7 +100,7 @@ CASES = [
     ('Jun23 Q1 Venn: P(A), p, q, P(A|B\')', form('venn diagram', '0.13', '0.05', 'p', '0.25', N, '0.3', N, 'q', N, 3, 0, N, 0, N, 8),
      ['P(A)=0.38', 'p=0.2', 'q=0.07', "P(A|B')=0.325"], ['(0.6)×(p+0.3)=0.3', '(0.13)÷(0.4)']),
     ('Jun24 Q6bc Venn: p, greatest P(A|B\')', form('venn diagram', 'q', 'p', '0.08+0.25', '0.05', N, '0.27', N, 'r', N, 3, 0, N, 0, N, 8),
-     ['p=0.13', 'q+r=0.22', "Greatest P(A|B')=0.4"], ['(p+0.32)×(0.6)=0.27', 'q=0.22, r=0']),
+     ['p=0.13', 'q+r=0.22', "Max P(A|B')=0.4"], ['(p+0.32)×(0.6)=0.27', 'q=0.22, r=0']),
     ('Jun24 Q6d Venn: P(B|A\')=0.5 gives q, r', form('venn diagram', 'q', 'p', '0.33', '0.05', N, '0.27', N, 'r', N, 3, 9, '0.5', 0, N, 0),
      ['q=0.15', 'p=0.13', 'r=0.07'], ['(0.4)÷(r+0.73)=0.5']),
     # by hand: 12, 8, 5 and 15 of 40: 12/27 and 8/23
@@ -105,14 +111,14 @@ CASES = [
     # by hand: p+q=0.5, (p+0.3)(p+0.2)=p: p=0.2 or 0.3
     ('Venn, two answers', form('venn diagram', '0.3', '0.2', N, 'p', N, N, N, 'q', N, 1, 0, N, 0, N, 0), ['p=0.3, q=0.2', 'p=0.2, q=0.3'], []),
     # by hand: 0.1/(p+0.1), p from 0 to 0.6: 1 down to 1/7
-    ('Venn, least P(B|A)=1/7', form('venn diagram', 'p', '0.3', N, '0.1', N, N, N, 'q', N, 0, 0, N, 0, N, 7), ['Greatest P(B|A)=1', 'Least P(B|A)=(1)÷(7)=0.1429'], []),
+    ('Venn, least P(B|A)=1/7', form('venn diagram', 'p', '0.3', N, '0.1', N, N, N, 'q', N, 0, 0, N, 0, N, 7), ['Max P(B|A)=1', 'Min P(B|A)=(1)÷(7)=0.1429'], []),
     #--- Two-Way Table
     ('Jun22 Q5cef table', form('two way table', '740', '380', '65', '275', '90', '40', '260', '80', '5', N, N, N, 0),
-     ['H, Row 1 and A: 481', 'H and A only: 123', 'H and Row 1 only: 247', 'Only H: 40', 'Row 1 and A only: 259', 'Only A: 412', 'Only Row 1: 133', 'Outside: 130',
+     ['All three: 481', 'H, A only: 123', 'H, Row 1 only: 247', 'Only H: 40', 'Row 1, A only: 259', 'Only A: 412', 'Only Row 1: 133', 'Outside: 130',
       '(263)÷(1825)=0.1441', '(728)÷(891)=0.8171'], ['740×0.65=481', '275×0.4+260×0.05=123']),
     # by hand: 15, 10, 2, 8 with H of 100
     ('table, 2 rows', form('two way table', '30', '20', '50', '10', '40', '20', N, N, N, N, N, N, 0),
-     ['H, Row 1 and A: 15', 'H and A only: 2', 'H and Row 1 only: 10', 'Only H: 8', 'Outside: 32', 'P(H)=(35)÷(100)', '(25)÷(35)=0.7143'], []),
+     ['All three: 15', 'H, A only: 2', 'H, Row 1 only: 10', 'Only H: 8', 'Outside: 32', 'P(H)=(35)÷(100)', '(25)÷(35)=0.7143'], []),
     ('table, no percentages', form('two way table', '12', '18', N, '20', '10', N, N, N, N, N, N, N, 0), ['P(Row 1|A)=(12)÷(32)=0.375', 'P(A|Row 1)=(12)÷(30)=0.4'], []),
     #--- Two Normals, Both (the others: SciPy)
     ('Jun24 Q5bc both', form('two normals', '1.4', '0.15', '1.6', N, '330', '26', N, '300', 1), ['P(both)=0.0113'], ['P(both)=0.09121×0.1243', 'Assume the two are independent']),
@@ -120,9 +126,9 @@ CASES = [
     ('both, 4.5 and 70', form('two normals', '5', '0.4', N, '4.5', '60', '5', '70', N, 1), ['P(X<4.5)=0.1056', 'P(Y>70)=0.02275', 'P(both)=0.002404'], []),
     #--- Expected Profit
     ('Jun22 Q2c profit: 122.3 pounds', form('expected profit', '8', '0.05', '7.94', '8.09', N, N, '5', '50', '50', N, N, '10', '20', '500', 1),
-     ['P(X<7.94)=0.1151', 'P(X>8.09)=0.03593', 'on 500=12230'], ['-15×0.1151+30×0.849+20×0.03593', '=12231']),
-    ('profit, SciPy: 45.2658 each', form('expected profit', '50', '2', '46', '53', N, N, '0', '120', '90', N, N, N, '70', '1000', 1), ['on one=45.27', 'on 1000=45270'], ['=45265.8']),
-    ('profit from probabilities: 1.7 each', form('expected profit', N, N, N, N, '0.1', N, '2', '5', N, N, N, N, '3', '200', 1), ['on one=1.7', 'on 200=340'], []),
+     ['P(X<7.94)=0.1151', 'P(X>8.09)=0.03593', 'For 500=12230'], ['-15×0.1151+30×0.849+20×0.03593', '=12231']),
+    ('profit, SciPy: 45.2658 each', form('expected profit', '50', '2', '46', '53', N, N, '0', '120', '90', N, N, N, '70', '1000', 1), ['Each=45.27', 'For 1000=45270'], ['=45265.8']),
+    ('profit from probabilities: 1.7 each', form('expected profit', N, N, N, N, '0.1', N, '2', '5', N, N, N, N, '3', '200', 1), ['Each=1.7', 'For 200=340'], []),
     #--- Same P(S and X=x)
     ('Jun23 Q5 same product', form('spinner', '20', '50', '80', '100', N, N, 'k/x', '100', '0.3'),
      ['c=(8)÷(5)b', 'a=P(X=20)=0.08', 'b=P(X=50)=0.2', 'c=P(X=80)=0.32', 'd=P(X=100)=0.4', 'gives k=30', 'not suitable'], ['=1.5>1, not possible']),
@@ -137,11 +143,11 @@ CASES = [
     ('curve kx^2 e^-x', form('curve on a histogram', 'kx²e^{-x}', '0', '5', '200', N, '1', '2', 1), ['k=114.2', 'How many=55.52'], ['=0.2776']),
     ('curve kx(6-x): k=5/3', form('curve on a histogram', 'kx(6-x)', '0', '6', '60', N, '2', '4', 1), ['k=1.66667', 'How many=28.889'], ['=0.4815']),
     #--- Binomial Test with no x: the critical region
-    ('Jun22 Q4 critical region', form('binomial hypothesis', '50', '0.1', 2, '5', N), ['H1: p≠0.1', 'P(X≤0)=0.005154', 'P(X≥10)=0.02454', 'X=0 or X≥10', 'Actual level=0.02969'], ['P(X≤1)=0.03379, too big', 'P(X≥9)=0.05787, too big']),
+    ('Jun22 Q4 critical region', form('binomial hypothesis', '50', '0.1', 2, '5', N), ['H1: p≠0.1', 'P(X≤0)=0.005154', 'P(X≥10)=0.02454', 'X=0 or X≥10', 'Level=0.02969'], ['P(X≤1)=0.03379, too big', 'P(X≥9)=0.05787, too big']),
     ('region, upper', form('binomial hypothesis', '30', '0.25', 1, '5', N), ['CR: X≥13', 'P(X≥13)=0.02159'], ['P(X≥12)=0.05066, too big']),
     ('region, lower', form('binomial hypothesis', '40', '0.3', 0, '5', N), ['CR: X≤6', 'P(X≤6)=0.02376'], ['P(X≤7)=0.05528, too big']),
     #--- an aim
-    ('Jun22 Q2d aim 95%', form('binomial distribution', '200', '0.015', N, N, '6', N, N, N, N, 1, '95'), ['P(X<6)=0.9176', '0.9176<0.95: unlikely to meet the aim'], []),
+    ('Jun22 Q2d aim 95%', form('binomial distribution', '200', '0.015', N, N, '6', N, N, N, N, 1, '95'), ['P(X<6)=0.9176', 'unlikely to meet it', '0.9176<0.95: unlikely to meet the aim'], []),
     ('aim, met', form('binomial distribution', '40', '0.1', N, '3', N, N, N, N, N, 1, '40'), ['P(X≤3)=0.4231', '0.4231>0.4', 'likely'], []),
     ('aim, Normal', form('normally distributed', '3', '0.05', '3.1', N, 0, N, N, 0, N, 1, '5'), ['=0.02275', '<0.05: unlikely'], []),
     #--- Two Events
@@ -150,8 +156,8 @@ CASES = [
     ('events from given nots', form('conditional', '0.6', N, N, N, N, N, 0, '0.5', '0.25', N, N, N), ['Solved: P(A)=0.6, P(B)=0.4, P(A∩B)=0.3'], []),
     ('events from regions', form('conditional', N, N, '0.2', N, N, N, 0, N, N, '0.3', '0.1', N), ['Solved: P(A)=0.5, P(B)=0.3, P(A∩B)=0.2', "P(A|B')=", '(3)÷(7)'], []),
     ('events, independent and a union', form('conditional', '0.6', N, N, '0.8', N, N, 1, N, N, N, N, N), ['P(B)=0.5, P(A∩B)=0.3'], []),
-    ('events, greatest and least', form('conditional', '0.6', '0.7', N, N, N, N, 0, N, N, N, N, N), ['Greatest P(A∩B)=0.6', 'Least P(A∩B)=0.3', 'Greatest P(A∪B)=1', 'Least P(A∪B)=0.7'], []),
-    ('events, greatest and least, small', form('conditional', '0.2', '0.35', N, N, N, N, 0, N, N, N, N, N), ['Greatest P(A∩B)=0.2', 'Least P(A∩B)=0', 'Greatest P(A∪B)=0.55', 'Least P(A∪B)=0.35'], []),
+    ('events, greatest and least', form('conditional', '0.6', '0.7', N, N, N, N, 0, N, N, N, N, N), ['Max P(A∩B)=0.6', 'Min P(A∩B)=0.3', 'Max P(A∪B)=1', 'Min P(A∪B)=0.7'], []),
+    ('events, greatest and least, small', form('conditional', '0.2', '0.35', N, N, N, N, 0, N, N, N, N, N), ['Max P(A∩B)=0.2', 'Min P(A∩B)=0', 'Max P(A∪B)=0.55', 'Min P(A∪B)=0.35'], []),
     ('Jun22 Q6a correlation in words', form('correlation', '-0.9', '10', 0, '5', N), ['as ___ increases, ___ decreases'], []),
 ]
 for (n, k, ans, wk), (a, w) in zip(CASES, par(lambda c: every(c[1]), CASES)):

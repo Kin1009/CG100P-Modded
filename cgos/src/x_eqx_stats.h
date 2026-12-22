@@ -1,7 +1,7 @@
 /* the setup forms of x_solve_stats.h's types (inside x_eqx.c's sforms[]) */
 #define VQ "None|P(A)|P(B)|P(C)|P(A or B)|P(A or B or C)|P(A given B)|P(B given A)|P(A given not B)|P(B given not A)" \
     "|P(A given C)|P(C given A)|P(A given not C)|P(C given not A)|P(B given C)|P(C given B)|P(B given not C)|P(C given not B)"
-#define NOREG "(empty: no region)"
+#define NOREG "(no region)"
     [XS_VENN] = { "Venn Diagram", "Venn Diagram", 15, (field_t const[]){
         { "Only A=", F_EXPR, D_NONE, 1, "Each region as printed: a\nnumber, or its letter (p). Two\ncircles: leave C empty", NOREG },
         { "Only B=", F_EXPR, D_NONE, 1, "Two numbers in a region:\ntype their sum, 0.08+0.25", NOREG },
@@ -18,7 +18,7 @@
         { "Also given:", F_CHOICE, D_NONE, 0, NULL, VQ },
         { "Value=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Find:", F_CHOICE, D_NONE, 0, "Find: with a letter left, its\ngreatest and least values", VQ } } },
-#define TROW(n, o, d) { "Row " n ", A=", F_NUM, D_NONE, o, d, o ? "(empty: no row)" : NULL }, { "Row " n ", B=", F_NUM, D_NONE, o, NULL, o ? "(empty: no row)" : NULL }, \
+#define TROW(n, o, d) { "Row " n ", A=", F_NUM, D_NONE, o, d, o ? "(no row)" : NULL }, { "Row " n ", B=", F_NUM, D_NONE, o, NULL, o ? "(no row)" : NULL }, \
     { "Row " n " %=", F_NUM, D_NONE, 1, "%: how many in 100 of that row\nalso have H, e.g. work from\nhome (empty: no H)", "(empty: none)" }
     [XS_TABLE] = { "Two-Way Table, Venn", "Two-Way Table, Venn", 13, (field_t const[]){
         TROW("1", 0, "The table's numbers: A and B\nare its two columns"), TROW("2", 0, NULL), TROW("3", 1, NULL), TROW("4", 1, NULL),
@@ -59,7 +59,7 @@
         { "P(S given X=x)=", F_EXPR, D_NONE, 0, "P(S given X=x): the model,\nwith its letter, e.g. k/x", NULL },
         { "Tried at x=", F_NUM, D_NONE, 1, "Tried at x: an experiment's x\nand the probability it found", "(empty: none)" },
         { "gave P=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
-#define BAR(n, o) { "Bar " n " height=", F_NUM, D_NONE, o, NULL, o ? "(empty: no bar)" : NULL }, { "Bar " n " ends at=", F_NUM, D_NONE, o, NULL, o ? "(empty: no bar)" : NULL }
+#define BAR(n, o) { "Bar " n " height=", F_NUM, D_NONE, o, NULL, o ? "(no bar)" : NULL }, { "Bar " n " ends at=", F_NUM, D_NONE, o, NULL, o ? "(no bar)" : NULL }
     [XS_HIST] = { "Histogram", "Histogram", 17, (field_t const[]){
         { "Starts at=", F_NUM, D_NONE, 0, "Starts at: the first bar's left\nedge, then each bar's height\nand right edge", NULL },
         BAR("1", 0), BAR("2", 1), BAR("3", 1), BAR("4", 1), BAR("5", 1), BAR("6", 1),

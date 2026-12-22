@@ -185,7 +185,7 @@ def rows(f, y0):
     for x, y, t in f:
         if y - (23 if 0 else 0) >= y0: d.setdefault(y, []).append((x, t))
     return [[t for x, t in sorted(v)] for y, v in sorted(d.items())]
-TAB = FORM + ' UP EXE'
+TAB = FORM + ' UP UP EXE'
 base = min(y for x, y, t in run(TAB + ' EXE', 1, **DB)['last'] if t == '0')      # the first row's y
 NS = [5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50]
 def bino(j):
