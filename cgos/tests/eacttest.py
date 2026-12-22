@@ -328,7 +328,32 @@ def t_fuzz():
     shutil.rmtree(st)
 
 
-tests = [t_text, t_calc, t_strips, t_lines, t_cut, t_damage, t_looks, t_files, t_undo, t_apart, t_addin, t_fuzz]
+def t_lang():
+    """System > Language: CG100+'s words in French, what the person typed never (a title, a line, a memo or a strip called as
+    one of CASIO's own words: Tools is Outils, Line is Ligne)"""
+    st = new()
+    def texts(*a, **env):
+        t = run(st, *a, SIM_LANG='fr', **env).stderr.decode('latin-1').split('\nKEY ')[-1]
+        return [l.split(' ', 3)[3] for l in t.split('\n') if l.startswith('TEXT ')]
+    run(st, 'EXE', '~Tools', 'EXE', '~Line', 'EXE', STRIP + 'EXE EXE HOME', 'TOOLS DOWN EXE' + ' DEL' * 9, '~Line', 'EXE IDLE', SIM_LANG='fr')
+    check('lang: saved', show(st, 'TOOLS')[:2] == ['title: Tools', 'Line'], show(st, 'TOOLS'))
+    check('lang: the strip is saved', '[Calculate: Line' in '\n'.join(show(st, 'TOOLS')), show(st, 'TOOLS'))
+    t = texts('')
+    check('lang: a title in the list', 'Tools' in t and 'Outils' not in t, t)
+    t = texts('EXE SHIFT UP')
+    check('lang: title, line and strip on the page', 'Tools' in t and 'Outils' not in t and t.count('Line') >= 2 and 'Ligne' not in t and 'Texte' in t, t)
+    t = texts('EXE SHIFT UP TOOLS')
+    check('lang: the menu over it is in French', 'Outils' in t and 'Ligne' in t and 'Tools' in t, t)
+    t = texts('TOOLS DOWN DOWN EXE')
+    check('lang: the title being changed', 'Tools' in t and 'Outils' not in t, t)
+    run(st, 'EXE SHIFT UP TOOLS UP UP EXE EXE', '~Line', 'EXE IDLE', SIM_LANG='fr')
+    check('lang: the memo is saved', any(l.startswith('  > Line') or l == '> Line' or l.strip() == '> Line' for l in show(st, 'TOOLS')), show(st, 'TOOLS'))
+    a, b = texts('EXE SHIFT UP TOOLS UP UP EXE'), texts('EXE SHIFT UP TOOLS UP UP EXE DOWN EXE')
+    check('lang: the list of memos', b.count('Line') > a.count('Line') and 'Ligne' not in b, b)
+    shutil.rmtree(st)
+
+
+tests = [t_lang, t_text, t_calc, t_strips, t_lines, t_cut, t_damage, t_looks, t_files, t_undo, t_apart, t_addin, t_fuzz]
 pick = [t for t in tests if not sys.argv[1:] or t.__name__[2:] in sys.argv[1:]]
 with ThreadPoolExecutor(4) as ex:
     for f in [ex.submit(t) for t in pick]:
