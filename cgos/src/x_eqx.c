@@ -836,6 +836,7 @@ static expr_t *work_q;
 
 static void free_results(void)
 {
+    letter_said = 0;
     for(int i = 0; i < nrows; i++) { m2_free(rows[i].x); m2_free(rows[i].d); rows[i].wrap = false; }
     nrows = 0;
     res_head = -1;
