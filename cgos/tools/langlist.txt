@@ -1117,15 +1117,16 @@ message	wraps	240	sysapp.c:403	This OS can't start CG100+:
 message	wraps	244	sysapp.c:403	flash it with Casio Unlocked
 message	wraps	276	sysapp.c:404	This loader can't start CG100+:
 message	wraps	255	sysapp.c:404	Add apps with Casio Unlocked
-message	wraps	214	sysapp.c:709	OS Update: leave CG100+
-message	wraps	240	sysapp.c:709	and use the OS's System app
-message	wraps	221	sysapp.c:749	English only: the texts of
-message	wraps	255	sysapp.c:749	this OS version are not known
-message	wraps	276	sysapp.c:754	CG100+ is set up for the UK only
-message	wraps	167	sysapp.c:987	Storage is reset by
-message	wraps	207	sysapp.c:987	the OS's own System app
-message	wraps	208	sysapp.c:1151	Menu Animations are off
-message	wraps	295	sysapp.c:1151	while Power Mode is Battery Saver
+message	wraps	230	sysapp.c:486	the same as Auto Power Off
+message	wraps	214	sysapp.c:725	OS Update: leave CG100+
+message	wraps	240	sysapp.c:725	and use the OS's System app
+message	wraps	221	sysapp.c:765	English only: the texts of
+message	wraps	255	sysapp.c:765	this OS version are not known
+message	wraps	276	sysapp.c:770	CG100+ is set up for the UK only
+message	wraps	167	sysapp.c:1003	Storage is reset by
+message	wraps	207	sysapp.c:1003	the OS's own System app
+message	wraps	208	sysapp.c:1167	Menu Animations are off
+message	wraps	295	sysapp.c:1167	while Power Mode is Battery Saver
 message	wraps	145	x_eqx.c:1126	No Vector Stored
 message	wraps	233	x_eqx.c:1126	Store one in the Vector tab
 message	wraps	93	x_eqx.c:3557 x_formula.c:3333	No Working
@@ -1158,13 +1159,13 @@ message	wraps	122	x_statnotes.c:642	Not in the list
 message	wraps	126	x_statnotes.c:644	Too few values
 message	wraps	198	x_statnotes.c:866	Type the stratum sizes
 message	wraps	146	x_statnotes.c:866	in this list first
-page title	19 characters	101	batlog.c:323 sysapp.c:512	Battery Log
-page title	19 characters	68	sysapp.c:679 sysapp.c:706	Licence
+page title	19 characters	101	batlog.c:323 sysapp.c:528	Battery Log
+page title	19 characters	68	sysapp.c:695 sysapp.c:722	Licence
 popup title	300	105	cudb.c:699 cudb.c:810	Send to List
 popup title	300	202	g3d_graph.c:744	\xe6\x9e > Draw Cross Section
 popup title	300	259	gt_graph.c:2250	\xe6\x9e > Pre-set Windows > Square
 popup title	300	105	onboard.c:303 sysapp.c:410	Power Mode:
-popup title	300	157	sysapp.c:1156	Power-off Effect:
+popup title	300	157	sysapp.c:1172	Power-off Effect:
 popup title	300	153	x_basen.c:1684	Computer Science
 popup title	300	71	x_eqx.c:3730	x values
 popup title	300	121	x_eqx.c:3732	Probabilities
@@ -1398,7 +1399,7 @@ row	250	145	board.c:11	Edexcel: Booklet
 row	250	166	board.c:11	Edexcel: Must Know
 row	250	119	board.c:11	Edexcel: GCSE
 row	250	79	boot.c:1266 boot.c:1283	off-still
-row	250	86	boot.c:1268 boot.c:1283 keywait.c:212	off-black
+row	250	86	boot.c:1268 boot.c:1283 keywait.c:211	off-black
 row	250	66	boot.c:1283	off-crt
 row	250	83	boot.c:1314 theme.c:1789	ocbi @%0
 row	250	86	boot.c:1319 theme.c:1917	ocbp @%0
@@ -2177,15 +2178,15 @@ row	250	123	dist.c:1753 x_formula.c:498	Find \xe6K and \xe6Q
 row	250	63	dist.c:1762 x_eqx.c:295 x_eqx.c:295	Least n
 row	250	112	dist.c:1763 x_eqx.c:298 x_eqx.c:298	r-th Success
 row	250	142	equation.c:918	(repeated, \xa9%d)
-row	250	87	equation.c:1120 settings.c:544	Sci2: 1.2
-row	250	99	equation.c:1120 settings.c:544	Sci3: 1.23
-row	250	111	equation.c:1121 settings.c:545	Sci4: 1.234
-row	250	123	equation.c:1121 settings.c:545	Sci5: 1.2345
-row	250	135	equation.c:1121 settings.c:545	Sci6: 1.23456
-row	250	147	equation.c:1121 settings.c:545	Sci7: 1.234567
-row	250	159	equation.c:1122 settings.c:546	Sci8: 1.2345678
-row	250	171	equation.c:1122 settings.c:546	Sci9: 1.23456789
-row	250	195	equation.c:1122 settings.c:546	Sci10: 1.234567890
+row	250	87	equation.c:1120 settings.c:550	Sci2: 1.2
+row	250	99	equation.c:1120 settings.c:550	Sci3: 1.23
+row	250	111	equation.c:1121 settings.c:551	Sci4: 1.234
+row	250	123	equation.c:1121 settings.c:551	Sci5: 1.2345
+row	250	135	equation.c:1121 settings.c:551	Sci6: 1.23456
+row	250	147	equation.c:1121 settings.c:551	Sci7: 1.234567
+row	250	159	equation.c:1122 settings.c:552	Sci8: 1.2345678
+row	250	171	equation.c:1122 settings.c:552	Sci9: 1.23456789
+row	250	195	equation.c:1122 settings.c:552	Sci10: 1.234567890
 row	250	57	equation.c:1230 x_eqx.c:4027	Divide
 row	250	133	equation.c:1230 x_eqx.c:232 x_eqx.c:232	Factor Theorem
 row	250	120	equation.c:1230	Root Patterns
@@ -2323,8 +2324,8 @@ row	250	157	homesearch.c:108	3D Plane  3D Graph
 row	250	170	homesearch.c:109	3D Sphere  3D Graph
 row	250	185	homesearch.c:110	3D Cylinder  3D Graph
 row	250	150	homesearch.c:111	3D Cone  3D Graph
-row	250	77	keywait.c:162	cg-start
-row	250	72	keywait.c:171	cg-wake
+row	250	77	keywait.c:161	cg-start
+row	250	72	keywait.c:170	cg-wake
 row	250	282	matrix.c:99	+ and - need two of the same size
 row	250	385	matrix.c:312	Powers and the inverse need a square matrix
 row	250	233	matrix.c:343	This needs a square matrix
@@ -2380,11 +2381,11 @@ row	250	39	numineq.c:233 numineq.c:238 x_formula.c:4223	 and
 row	250	227	numineq.c:548	A coefficient must be real
 row	250	224	numineq.c:683 x_eqx.c:4006	The first coefficient is 0
 row	250	222	numineq.c:683	The numbers are too large
-row	250	52	onboard.c:119 settings.c:98 settings.c:734 +2	Theme
-row	250	97	onboard.c:119 settings.c:735 sysapp.c:1012	Full Screen
-row	250	98	onboard.c:119 settings.c:100 settings.c:737	Power Mode
-row	250	139	onboard.c:119 settings.c:99 settings.c:738	Start in CG100+
-row	250	149	onboard.c:119 settings.c:112 settings.c:747 +1	Question on HOME
+row	250	52	onboard.c:119 settings.c:98 settings.c:740 +2	Theme
+row	250	97	onboard.c:119 settings.c:741 sysapp.c:1028	Full Screen
+row	250	98	onboard.c:119 settings.c:100 settings.c:743	Power Mode
+row	250	139	onboard.c:119 settings.c:99 settings.c:744	Start in CG100+
+row	250	149	onboard.c:119 settings.c:112 settings.c:753 +1	Question on HOME
 row	250	353	onboard.c:121	Colours of every screen: Light is Casio's
 row	250	345	onboard.c:122	On: the whole panel; Off: Casio's border
 row	250	350	onboard.c:123	Fast: quicker answers, more battery use
@@ -2409,6 +2410,15 @@ row	250	97	onboard.c:247	[BACK] Skip
 row	250	78	onboard.c:248 onboard.c:249	Next [OK]
 row	250	86	onboard.c:252	Start [OK]
 row	250	99	onboard.c:252	Change [OK]
+row	250	58	powertime.c:14 powertime.c:16	2 Min.
+row	250	58	powertime.c:14 powertime.c:17	5 Min.
+row	250	70	powertime.c:14	15 Min.
+row	250	70	powertime.c:14	30 Min.
+row	250	55	powertime.c:15	1 Hour
+row	250	65	powertime.c:15	2 Hours
+row	250	65	powertime.c:15	3 Hours
+row	250	70	powertime.c:16	10 Sec.
+row	250	70	powertime.c:16	20 Sec.
 row	250	123	probsim.c:924	[OK]: %s Again
 row	250	231	probsim.c:1289	Simulation data is cleared
 row	250	328	probsim.c:1303	Simulation data is cleared\nContinue?
@@ -2465,44 +2475,45 @@ row	250	263	recur.c:1104	Oscillating (either side of it)
 row	250	146	recur.c:1122	Behaviour of %s:
 row	250	96	recur.c:1123	Cannot tell
 row	250	87	recur.c:1144	Behaviour
-row	250	165	settings.c:55 settings.c:742	Unlimited Integers
-row	250	121	settings.c:56 settings.c:743	Error Reasons
-row	250	119	settings.c:57 settings.c:741	Exact ln and e
+row	250	165	settings.c:55 settings.c:748	Unlimited Integers
+row	250	121	settings.c:56 settings.c:749	Error Reasons
+row	250	119	settings.c:57 settings.c:747	Exact ln and e
 row	250	144	settings.c:80	Beginning=Begin
 row	250	141	settings.c:82	Annually=Annual
 row	250	174	settings.c:82	Semi-annually=Semi
 row	250	120	settings.c:100 sysapp.c:414	Battery Saver
-row	250	162	settings.c:101 settings.c:740	Lowercase Letters
-row	250	150	settings.c:102 settings.c:736 sysapp.c:1014	Power-off Effect
-row	250	48	settings.c:102 sysapp.c:1028	Casio
-row	250	69	settings.c:107 sysapp.c:1026	Student
-row	250	82	settings.c:107 sysapp.c:1026	Advanced
-row	250	97	settings.c:108 settings.c:759	giac Digits
-row	250	140	settings.c:109 settings.c:739 sysapp.c:512	Battery Warning
+row	250	162	settings.c:101 settings.c:746	Lowercase Letters
+row	250	150	settings.c:102 settings.c:742 sysapp.c:1030	Power-off Effect
+row	250	48	settings.c:102 sysapp.c:1044	Casio
+row	250	69	settings.c:107 sysapp.c:1042	Student
+row	250	82	settings.c:107 sysapp.c:1042	Advanced
+row	250	97	settings.c:108 settings.c:765	giac Digits
+row	250	140	settings.c:109 settings.c:745 sysapp.c:528	Battery Warning
 row	250	71	settings.c:110	Welcome
-row	250	106	settings.c:111 settings.c:745	Answer Form
+row	250	106	settings.c:111 settings.c:751	Answer Form
 row	250	49	settings.c:111	Index
-row	250	156	settings.c:113 settings.c:751 sysapp.c:1017	Colour-blind Safe
-row	250	92	settings.c:114 settings.c:749 sysapp.c:1016	Large Text
-row	250	143	settings.c:115 settings.c:753 sysapp.c:1019	Menu Animations
-row	250	96	settings.c:116 settings.c:754	Exam Board
-row	250	93	settings.c:520	Settings > 
-row	250	163	settings.c:684 settings.c:740 settings.c:741 +5	Calculate Settings
-row	250	158	settings.c:684	Equation Settings
-row	250	192	settings.c:684	Distribution Settings
-row	250	173	settings.c:685	Statistics Settings
-row	250	190	settings.c:685	Graph&Table Settings
-row	250	155	settings.c:685	Num Ineq Settings
-row	250	167	settings.c:685	Recursion Settings
-row	250	192	settings.c:685	Conic Graphs Settings
-row	250	156	settings.c:686	3D Graph Settings
-row	250	174	settings.c:686	Dyna Graph Settings
-row	250	190	settings.c:686	Spreadsheet Settings
-row	250	163	settings.c:686	Financial Settings
-row	250	160	settings.c:686	Geometry Settings
-row	250	154	settings.c:687	Prob Sim Settings
-row	250	144	settings.c:757	System > CG100+
-row	250	295	settings.c:913	0123456789NormFixSc/Ea+bI<Tt
+row	250	156	settings.c:113 settings.c:757 sysapp.c:1033	Colour-blind Safe
+row	250	92	settings.c:114 settings.c:755 sysapp.c:1032	Large Text
+row	250	143	settings.c:115 settings.c:759 sysapp.c:1035	Menu Animations
+row	250	96	settings.c:116 settings.c:760	Exam Board
+row	250	117	settings.c:120	Casio's times
+row	250	93	settings.c:526	Settings > 
+row	250	163	settings.c:690 settings.c:746 settings.c:747 +5	Calculate Settings
+row	250	158	settings.c:690	Equation Settings
+row	250	192	settings.c:690	Distribution Settings
+row	250	173	settings.c:691	Statistics Settings
+row	250	190	settings.c:691	Graph&Table Settings
+row	250	155	settings.c:691	Num Ineq Settings
+row	250	167	settings.c:691	Recursion Settings
+row	250	192	settings.c:691	Conic Graphs Settings
+row	250	156	settings.c:692	3D Graph Settings
+row	250	174	settings.c:692	Dyna Graph Settings
+row	250	190	settings.c:692	Spreadsheet Settings
+row	250	163	settings.c:692	Financial Settings
+row	250	160	settings.c:692	Geometry Settings
+row	250	154	settings.c:693	Prob Sim Settings
+row	250	144	settings.c:763	System > CG100+
+row	250	295	settings.c:919	0123456789NormFixSc/Ea+bI<Tt
 row	250	82	sheet_calc.c:586	%sd\xbb%sd
 row	250	100	solver.c:325	Lft-Rgt=0: 
 row	250	164	solver.c:344	Root found: %s=%s
@@ -2605,19 +2616,20 @@ row	250	88	sysapp.c:286	New Theme
 row	250	118	sysapp.c:332 sysapp.c:333	Copy and Edit
 row	250	121	sysapp.c:341	Delete Theme?
 row	250	146	sysapp.c:410	Start in CG100+:
-row	250	378	sysapp.c:668	CG100+ is free software: GPL-3.0 or later,
-row	250	185	sysapp.c:669	no warranty. Source:
-row	250	369	sysapp.c:670	github.com/PointOfPressure/cg100-plus
-row	250	220	sysapp.c:671	(lib/: LGPL-3.0 or later)
-row	250	376	sysapp.c:672	giac (C) Bernard Parisse, GPL-3.0 or later,
-row	250	311	sysapp.c:673	and gint-cu, both on branch v1giac:
-row	250	389	sysapp.c:674	github.com/PointOfPressure/khicas-cg100
-row	250	332	sysapp.c:675	github.com/PointOfPressure/gint-cu
-row	250	89	sysapp.c:717	Fran\xe6\x08ais
-row	250	72	sysapp.c:718	Italiano
-row	250	99	sysapp.c:718	Portugu\xe6\x0bs
-row	250	98	sysapp.c:718	Nederlands
-row	250	229	sysapp.c:798	are allowed for sub name .
+row	250	146	sysapp.c:484	Backlight is now 
+row	250	378	sysapp.c:684	CG100+ is free software: GPL-3.0 or later,
+row	250	185	sysapp.c:685	no warranty. Source:
+row	250	369	sysapp.c:686	github.com/PointOfPressure/cg100-plus
+row	250	220	sysapp.c:687	(lib/: LGPL-3.0 or later)
+row	250	376	sysapp.c:688	giac (C) Bernard Parisse, GPL-3.0 or later,
+row	250	311	sysapp.c:689	and gint-cu, both on branch v1giac:
+row	250	389	sysapp.c:690	github.com/PointOfPressure/khicas-cg100
+row	250	332	sysapp.c:691	github.com/PointOfPressure/gint-cu
+row	250	89	sysapp.c:733	Fran\xe6\x08ais
+row	250	72	sysapp.c:734	Italiano
+row	250	99	sysapp.c:734	Portugu\xe6\x0bs
+row	250	98	sysapp.c:734	Nederlands
+row	250	229	sysapp.c:814	are allowed for sub name .
 row	250	47	theme.c:41	Light
 row	250	39	theme.c:42	Dark
 row	250	130	theme.c:43	Casio Unlocked
@@ -4289,83 +4301,83 @@ search words	-	396	homesearch.c:95	npv irr net present value payback investment
 search words	-	167	homesearch.c:96	bonds yield coupon
 search words	-	170	homesearch.c:190 homesearch.c:190 homesearch.c:190	standard deviation
 search words	-	118	homesearch.c:191	turning point
-search words	-	583	settings.c:690	degree degrees radian radians gradian gradians deg rad unit units
-search words	-	533	settings.c:692	geometry angle angles degree degrees radian radians deg rad
-search words	-	351	settings.c:693	geometry angle unit units degree symbol
-search words	-	508	settings.c:694	geometry length unit units cm mm metre metres inch inches
-search words	-	328	settings.c:695	geometry grid gridlines dots squared
-search words	-	230	settings.c:696	geometry grid spacing gap
-search words	-	217	settings.c:697	geometry axes axis scale
-search words	-	212	settings.c:698	complex imaginary polar
-search words	-	659	settings.c:699	fix sci norm decimal places significant figures sf dp digits rounding round
-search words	-	303	settings.c:700	mixed improper fraction fractions
-search words	-	225	settings.c:701	cancel fraction fractions
-search words	-	211	settings.c:702	pi root roots surd surds
-search words	-	294	settings.c:703	ten times exponent standard form
-search words	-	200	settings.c:704	option numbers badges
-search words	-	123	settings.c:707	gradient dydx
-search words	-	236	settings.c:709	colour color colours colors
-search words	-	218	settings.c:710	line thickness thick thin
-search words	-	107	settings.c:711	view window
-search words	-	154	settings.c:712	connect plot dots
-search words	-	86	settings.c:713	sigma sum
-search words	-	107	settings.c:714	units length
-search words	-	402	settings.c:721	brightness bright brighter dim dimmer screen
-search words	-	330	settings.c:722	sleep turn switch off minutes timeout
-search words	-	298	settings.c:723	dims dim dimming timeout seconds
-search words	-	442	settings.c:724	battery batteries alkaline nimh rechargeable type
-search words	-	179	settings.c:725	csv comma semicolon
-search words	-	203	settings.c:726	csv comma period point
-search words	-	337	settings.c:728	screenshot screen capture bitmap bmp
-search words	-	81	settings.c:730	uk region
-search words	-	214	settings.c:731	name owner organization
-search words	-	338	settings.c:732	factory default defaults clear restore
-search words	-	922	settings.c:734	themes colour colours color colors dark light look appearance oled black night amoled custom personalise
-search words	-	272	settings.c:735	fullscreen border bigger frame
-search words	-	484	settings.c:736	power off poweroff animation crt screen shutdown boot
-search words	-	550	settings.c:737	speed fast faster slow slower battery saver clock performance
-search words	-	263	settings.c:738	startup autostart launch boot
-search words	-	406	settings.c:739	low battery batteries flat replace alert power
-search words	-	385	settings.c:740	small capital capitals uppercase case alpha
-search words	-	256	settings.c:741	log logs logarithm logarithms
-search words	-	379	settings.c:742	big large integer digits long whole numbers
-search words	-	252	settings.c:743	error errors reason why math
-search words	-	487	settings.c:745	index indices negative fraction fractions tower towers
-search words	-	122	settings.c:747	home icon cell
-search words	-	877	settings.c:749	big bigger larger font size text letters read reading see eyesight vision zoom magnify accessibility
-search words	-	1374	settings.c:751	colour color colours colors blind colourblind colorblind blindness graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility
-search words	-	548	settings.c:753	animation animate slide transition transitions motion effects
-search words	-	405	settings.c:754	exam board aqa edexcel pearson specification
-search words	-	62	settings.c:756	cg plus
-search words	-	379	settings.c:757	student advanced university research tube
-search words	-	405	settings.c:759	giac digits decimal places precision accuracy
-search words	-	403	settings.c:769	conic graphs show v-win view window settings
-search words	-	277	settings.c:769	conic graphs coord coordinates
-search words	-	154	settings.c:770	conic graphs grid
-search words	-	198	settings.c:770	conic graphs axes axis
-search words	-	220	settings.c:770	conic graphs label labels
-search words	-	240	settings.c:771	conic graphs show equation
-search words	-	302	settings.c:771	conic graphs plot line color colour
-search words	-	214	settings.c:772	conic graphs sketch line
-search words	-	202	settings.c:772	conic graphs draw type
-search words	-	270	settings.c:774	dyna graph looping loop repeat
-search words	-	193	settings.c:774	dyna graph locus trail
-search words	-	253	settings.c:774	dyna graph processing speed
-search words	-	386	settings.c:775	dyna graph show v-win view window settings
-search words	-	137	settings.c:775	dyna graph grid
-search words	-	181	settings.c:775	dyna graph axes axis
-search words	-	203	settings.c:776	dyna graph label labels
-search words	-	223	settings.c:776	dyna graph show equation
-search words	-	285	settings.c:776	dyna graph plot line color colour
-search words	-	185	settings.c:777	dyna graph draw type
-search words	-	674	settings.c:779	financial payment point beginning begin end compound interest amortization
-search words	-	339	settings.c:780	financial number of days year 365 360
-search words	-	434	settings.c:780	financial interest paid annual annually semi bond
-search words	-	478	settings.c:782	3d dimensional graph show v-win view window settings
-search words	-	273	settings.c:782	3d dimensional graph axes axis
-search words	-	321	settings.c:782	3d dimensional graph box cube frame
-search words	-	295	settings.c:783	3d dimensional graph label labels
-search words	-	377	settings.c:783	3d dimensional graph plot line color colour
+search words	-	583	settings.c:696	degree degrees radian radians gradian gradians deg rad unit units
+search words	-	533	settings.c:698	geometry angle angles degree degrees radian radians deg rad
+search words	-	351	settings.c:699	geometry angle unit units degree symbol
+search words	-	508	settings.c:700	geometry length unit units cm mm metre metres inch inches
+search words	-	328	settings.c:701	geometry grid gridlines dots squared
+search words	-	230	settings.c:702	geometry grid spacing gap
+search words	-	217	settings.c:703	geometry axes axis scale
+search words	-	212	settings.c:704	complex imaginary polar
+search words	-	659	settings.c:705	fix sci norm decimal places significant figures sf dp digits rounding round
+search words	-	303	settings.c:706	mixed improper fraction fractions
+search words	-	225	settings.c:707	cancel fraction fractions
+search words	-	211	settings.c:708	pi root roots surd surds
+search words	-	294	settings.c:709	ten times exponent standard form
+search words	-	200	settings.c:710	option numbers badges
+search words	-	123	settings.c:713	gradient dydx
+search words	-	236	settings.c:715	colour color colours colors
+search words	-	218	settings.c:716	line thickness thick thin
+search words	-	107	settings.c:717	view window
+search words	-	154	settings.c:718	connect plot dots
+search words	-	86	settings.c:719	sigma sum
+search words	-	107	settings.c:720	units length
+search words	-	402	settings.c:727	brightness bright brighter dim dimmer screen
+search words	-	330	settings.c:728	sleep turn switch off minutes timeout
+search words	-	298	settings.c:729	dims dim dimming timeout seconds
+search words	-	442	settings.c:730	battery batteries alkaline nimh rechargeable type
+search words	-	179	settings.c:731	csv comma semicolon
+search words	-	203	settings.c:732	csv comma period point
+search words	-	337	settings.c:734	screenshot screen capture bitmap bmp
+search words	-	81	settings.c:736	uk region
+search words	-	214	settings.c:737	name owner organization
+search words	-	338	settings.c:738	factory default defaults clear restore
+search words	-	922	settings.c:740	themes colour colours color colors dark light look appearance oled black night amoled custom personalise
+search words	-	272	settings.c:741	fullscreen border bigger frame
+search words	-	484	settings.c:742	power off poweroff animation crt screen shutdown boot
+search words	-	550	settings.c:743	speed fast faster slow slower battery saver clock performance
+search words	-	263	settings.c:744	startup autostart launch boot
+search words	-	406	settings.c:745	low battery batteries flat replace alert power
+search words	-	385	settings.c:746	small capital capitals uppercase case alpha
+search words	-	256	settings.c:747	log logs logarithm logarithms
+search words	-	379	settings.c:748	big large integer digits long whole numbers
+search words	-	252	settings.c:749	error errors reason why math
+search words	-	487	settings.c:751	index indices negative fraction fractions tower towers
+search words	-	122	settings.c:753	home icon cell
+search words	-	877	settings.c:755	big bigger larger font size text letters read reading see eyesight vision zoom magnify accessibility
+search words	-	1374	settings.c:757	colour color colours colors blind colourblind colorblind blindness graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility
+search words	-	548	settings.c:759	animation animate slide transition transitions motion effects
+search words	-	405	settings.c:760	exam board aqa edexcel pearson specification
+search words	-	62	settings.c:762	cg plus
+search words	-	379	settings.c:763	student advanced university research tube
+search words	-	405	settings.c:765	giac digits decimal places precision accuracy
+search words	-	403	settings.c:775	conic graphs show v-win view window settings
+search words	-	277	settings.c:775	conic graphs coord coordinates
+search words	-	154	settings.c:776	conic graphs grid
+search words	-	198	settings.c:776	conic graphs axes axis
+search words	-	220	settings.c:776	conic graphs label labels
+search words	-	240	settings.c:777	conic graphs show equation
+search words	-	302	settings.c:777	conic graphs plot line color colour
+search words	-	214	settings.c:778	conic graphs sketch line
+search words	-	202	settings.c:778	conic graphs draw type
+search words	-	270	settings.c:780	dyna graph looping loop repeat
+search words	-	193	settings.c:780	dyna graph locus trail
+search words	-	253	settings.c:780	dyna graph processing speed
+search words	-	386	settings.c:781	dyna graph show v-win view window settings
+search words	-	137	settings.c:781	dyna graph grid
+search words	-	181	settings.c:781	dyna graph axes axis
+search words	-	203	settings.c:782	dyna graph label labels
+search words	-	223	settings.c:782	dyna graph show equation
+search words	-	285	settings.c:782	dyna graph plot line color colour
+search words	-	185	settings.c:783	dyna graph draw type
+search words	-	674	settings.c:785	financial payment point beginning begin end compound interest amortization
+search words	-	339	settings.c:786	financial number of days year 365 360
+search words	-	434	settings.c:786	financial interest paid annual annually semi bond
+search words	-	478	settings.c:788	3d dimensional graph show v-win view window settings
+search words	-	273	settings.c:788	3d dimensional graph axes axis
+search words	-	321	settings.c:788	3d dimensional graph box cube frame
+search words	-	295	settings.c:789	3d dimensional graph label labels
+search words	-	377	settings.c:789	3d dimensional graph plot line color colour
 search words	-	167	x_basen.c:504	sign and magnitude
 search words	-	184	x_eqx.c:266	decreasing with time
 search words	-	130	x_eqx.c:427	question gives

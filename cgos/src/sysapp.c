@@ -427,6 +427,11 @@ static int choice(int ms, int const *table, int n)
 /* row i's choices, and the one it has */
 static char const *const *power_opts(int i, int *n, int *cur)
 {
+    if(os_extras && i < 2) {        /* V200BOOT: more of them (powertime.c) */
+        *n = i ? PT_DIMS : PT_OFFS;
+        *cur = i ? pt_dim() : pt_off();
+        return i ? pt_dim_names : pt_off_names;
+    }
     *n = i == 0 || i == 3 ? 2 : 3;
     *cur = i == 0 ? choice(os_off_ms(), off_ms, 2) : i == 1 ? choice(os_dim_ms(), dim_ms, 3)
          : i == 2 ? set_v[SI_POWERMODE] % 3 : set_v[SI_BOOTSTART] != 1;
@@ -471,9 +476,20 @@ static os_next_t power_page(int row)
         if(k == K_OK || k == K_EXE || k == K_RIGHT) {
             int n, cur;
             char const *const *o = power_opts(wsel, &n, &cur);
+            if(os_extras && wsel < 2) {
+                /* V200BOOT: the Backlight is never longer than Auto Power Off (Casio's rule too): when that changes
+                   it, the page shows it and a box says why */
+                int p = popup_choose_at(wnames[wsel], o, n, cur, draw_power);
+                if(p >= 0 && (wsel ? pt_set_dim(p) : pt_set_off(p))) {
+                    char l[40] = "Backlight is now ";
+                    strcat(strcat(l, pt_dim_names[pt_dim()]), ",");
+                    popup_message(l, "the same as Auto Power Off", draw_power);
+                }
+                continue;
+            }
             int p = popup_choose(wnames[wsel], o, n, cur, draw_power);
-            if(p >= 0 && wsel == 0) os_set_off_ms(off_ms[p]);
-            if(p >= 0 && wsel == 1) os_set_dim_ms(dim_ms[p]);
+            if(p >= 0 && wsel == 0) os_casio_set_off_ms(off_ms[p]);
+            if(p >= 0 && wsel == 1) os_casio_set_dim_ms(dim_ms[p]);
             if(p < 0 || p == cur || wsel < 2) continue;
             if(wsel == 2) { set_v[SI_POWERMODE] = (uint8_t)p; calc_save_settings(); settings_power_apply(); }
             else if(p == 1 || !sys_start_no(draw_power)) {      /* V103POWER: Off when it can't work, saying why */

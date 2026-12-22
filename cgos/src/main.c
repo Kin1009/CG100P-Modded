@@ -74,6 +74,7 @@ int main(void)
        key_wait_release() only marks the key, lib's waits) */
     (key_wait_release)();
     busy_quiet = true;
+    pt_settled();             /* V200BOOT: from here Casio's own screen may change its times */
     settings_flush();         /* V101FIX: a setting changed since the last pause (settings.c) */
     vars_save_log();          /* SAVE1: System's GO_QUIT and the exit popup leave here; BATLOG1: and the
                                  battery log, if the file does not have all of it (RAM is lost now) */
