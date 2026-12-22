@@ -96,11 +96,20 @@ static bool art_open(void)
     return false;
 }
 
+static bool behind;                     /* drawn for a popup to dim: in Casio's colours */
 static void icon(int n, int x, int y, bool lit)
 {
     static uint16_t const pal[4] = { OS_WHITE, OS_BLACK, BLUE, 0x07ff };
     uint8_t const *p = art + 2800 * n;
-    for(int r = 0; r < 40; r++) for(int i = 0; i < 70; i++) gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + i] = pal[p[70 * r + i] ^ lit];
+    uint16_t c[4];
+    if(theme_cur && !behind) {  /* on the theme's page in Casio's two blues (its own would make the mesh one blob); the light one's lines on a dark page */
+        uint16_t pg = theme_map(OS_WHITE, 0);
+        lit = (pg >> 11) + (pg >> 6 & 31) + (pg & 31) < 46;
+        c[0] = c[1] = pg; c[lit ^ 1] = theme_map(OS_BLACK, 0); c[2] = pal[2]; c[3] = pal[3];
+        theme_raw_rect(FR_X + x, FR_Y + y, FR_X + x + 69, FR_Y + y + 39);
+    }
+    else memcpy(c, pal, sizeof c);
+    for(int r = 0; r < 40; r++) for(int i = 0; i < 70; i++) gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + i] = c[p[70 * r + i] ^ lit];
 }
 
 /* a formula the fonts do not have (a fraction, arrows), at the row's y */
@@ -700,13 +709,15 @@ static void draw_form(void)
     g3_tabs(0);
 }
 
+static void form_behind(void) { behind = true; draw_form(); behind = false; }
+
 /* a value typed in a cell; false: left */
 static bool eq_digit(uint16_t c) { return (c >= '0' && c <= '9') || c == '.'; }
 /* the Ã10 key types the small Ã10 on the line, whatever its setting (measured) */
 static void form_key(cursor_t *c, int k)
 {
     if(k == K_EXP10 && !keypad_mod()) m2_insert_char(c, 0x0F);
-    else field_type(c, k, draw_form);
+    else field_type(c, k, form_behind);
 }
 static bool type_cell(int first, double *out)
 {
@@ -725,7 +736,7 @@ static bool type_cell(int first, double *out)
             m2_to_ascii(e, a, sizeof a);
             ev_value_err = 0;
             if(e->it[0].code != 0x0F && ev_value(a, out)) { ok = true; break; }
-            popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, draw_form);
+            popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, form_behind);
             /* the cursor (measured): 1Ã·0 before the 0, Ã·3 at the start */
             if(ev_value_err && ev_value_err != EV_SYNTAX)
                 while(c.pos > 0 && e->it[c.pos - 1].kind == IT_CHAR && (eq_digit(e->it[c.pos - 1].code))) c.pos--;
@@ -764,7 +775,7 @@ static bool cells_form(void)
         keypad_mod_clear();
         if(k == K_HOME) g3_go_home = true;
         else if(k == K_BACK) return false;
-        else if(k == K_SETTINGS) g3_settings(draw_form);
+        else if(k == K_SETTINGS) g3_settings(form_behind);
         else if(k == K_RIGHT || k == K_LEFT) {
             int o = (d * g->across + c + (k == K_RIGHT ? 1 : n - 1)) % n;
             c = o % g->across; d = o / g->across;
@@ -773,7 +784,7 @@ static bool cells_form(void)
         else if(k == K_OK || k == K_EXE) {
             double q[6];
             if(g3_shape(&form, q)) return true;
-            popup_message("Invalid Setting", NULL, draw_form);
+            popup_message("Invalid Setting", NULL, form_behind);
         }
         f_sel = g->columns ? 3 * c + d : g->across * d + c;
     }
@@ -812,6 +823,7 @@ static void draw_rows(void)
     g3_status();
     g3_tabs(0);
 }
+static void rows_behind(void) { behind = true; draw_rows(); behind = false; }
 static bool rows_form(void)
 {
     static uint8_t const val[6] = { 0, 1, 2, 0, 3, 4 };
@@ -826,7 +838,7 @@ static bool rows_form(void)
         if(f_sel < 6 && (types || enter)) {
             f_typing = true;
             conic_go_home = false;
-            if(conic_edit(&form.v[val[f_sel]], enter ? -1 : k, draw_rows)) d = 1;
+            if(conic_edit(&form.v[val[f_sel]], enter ? -1 : k, rows_behind)) d = 1;
             f_typing = false;
             g3_go_home = conic_go_home;
         }
@@ -834,11 +846,11 @@ static bool rows_form(void)
         if(enter && f_sel == 6) {
             double q[6];
             if(g3_shape(&form, q)) return true;
-            popup_message("Invalid Setting", NULL, draw_rows);
+            popup_message("Invalid Setting", NULL, rows_behind);
         }
         if(k == K_HOME) g3_go_home = true;
         if(k == K_BACK) return false;
-        if(k == K_SETTINGS) g3_settings(draw_rows);
+        if(k == K_SETTINGS) g3_settings(rows_behind);
         if(k == K_UP) d = -1;
         if(k == K_DOWN) d = 1;
         if(d) do f_sel = (f_sel + 7 + d) % 7; while(f_sel == 3);
@@ -866,10 +878,11 @@ static void store_form(void)
 }
 
 /* Type > Templates: the lists, one in the other; BACK goes up one (measured) */
-static void templates(void)
+static void templates(int direct)
 {
-    int sel = 0, top = 0;
-    while(!g3_go_home && pick_template(0, &sel, &top) >= 0) {
+    int sel = direct < 0 ? 0 : direct, top = 0;
+    while(!g3_go_home && (direct >= 0 || pick_template(0, &sel, &top) >= 0)) {
+        direct = -1;
         int s2 = 0, t2 = 0;
         while(1) {
             int sub = sel < 3 ? pick_template(sel + 1, &s2, &t2) : 0;
@@ -894,7 +907,7 @@ static void pick_type(void)
     popup_title_left = false;
     popup_right_picks = true;
     if(r < 0) { if(popup_exit_key == K_HOME) g3_go_home = true; return; }
-    if(!r) { templates(); return; }
+    if(!r) { templates(-1); return; }
     if(f->type != r) {
         uint8_t l = f->line, a = f->area;
         clear_row(fsel);
@@ -1221,6 +1234,23 @@ static void function_tab(void)
     }
 }
 
+/* from HOME's search: a template straight on the first empty row (all three used: the rows as they are) */
+static int preset = -1;
+void g3_preset(int t) { preset = t; }
+static void run_preset(void)
+{
+    int t = preset, i = 0;
+    preset = -1;
+    while(i < G3_N && g3_fn[i].type) i++;
+    if(t < 0) return;
+    tab = 0;
+    if(i == G3_N) return;
+    fsel = i; fpart = 0;
+    undo_grid_save(&g3_undo);
+    templates(t);
+    undo_grid_done(&g3_undo);
+}
+
 os_next_t g3d_run(void)
 {
     key_wait_release();
@@ -1230,6 +1260,7 @@ os_next_t g3d_run(void)
     if(!conic_open() || !art_open()) { conic_close(); popup_message("Memory ERROR", NULL, NULL); popup_whole_frame = whole; return GO_HOME; }
     g3_load();
     vars_app_hook(g3_pack);
+    run_preset();
     if(tab && live) {           /* the graph as it was left (measured): its points are worked out again */
         double t = g3_theta, p = g3_phi;
         if(!g3_make(draw_function)) tab = 0;

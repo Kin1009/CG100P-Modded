@@ -892,8 +892,9 @@ static void frame_bars(int *nselp)
             if(l < FR_X) l = FR_X;
             if(r > FR_X + FR_W - 1) r = FR_X + FR_W - 1;
             uint16_t const *q = gint_vram + DWIDTH * y;
-            if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } }
-            else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
+            /* V110G3D: past the tab only what is white without a break (the bar's last arrow stands next to a lit last tab) */
+            if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } else if(x > tab_x1) break; }
+            else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } else if(!dimmed && x > tab_x1) break;
         }
         /* V110FIXES (Sayer, 21 Dec: "a white line under the Vector tab"): Casio's bar ends one row early, its
            last row the page's white from the active tab on. In a theme that row is the bar's too, outside the tab */
@@ -1380,7 +1381,7 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
     for(int k = 0; k < ns; k++) {
         int i = s[k].a < a ? a : s[k].a, e = s[k].b > b ? b : s[k].b;
         if(i >= e) continue;
-        if(s[k].m < 0) { for(; i < e; i++) dst[i] = src[i]; dnd = 1 << 30; continue; }
+        if(s[k].m < 0) { for(; i < e; i++) dst[i] = src[i] == TH_T_SEL ? 0x0000 : src[i] == TH_T_SEL_INK ? 0xffff : src[i]; dnd = 1 << 30; continue; }  /* (V110G3D: a black picture's rows are not lit rows) */
         map_span(dst, src, i, e, s[k].m, wide, lit_x0[y] == LIT_NONE ? -100 : lit_x0[y] - x0);
         /* FEMBOY: the bars are a gradient (where they are black: their own colour). V103THEME2:
            dithered (fb_grad's two rows), and what else is on the bar (an icon's shades, a dimmed dot)

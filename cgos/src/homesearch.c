@@ -38,7 +38,7 @@ hs_row_t const hs_rows[] = {
     { "Num Ineq", "inequality inequalities", HS_APP, 0, 5, 0 },
     { "Recursion", "recurrence sequence nth term", HS_APP, 0, 6, 0 },
     { "Conic Graphs", "conic conics parabola hyperbola ellipse focus foci directrix eccentricity", HS_APP, 0, 7, 0 },
-    { "3D Graph", "", HS_APP, 0, 8, 0 },
+    { "3D Graph", "3d three dimensional dimensions surface", HS_APP, 0, 8, 0 },
     { "Dyna Graph", "dynamic vary varying family coefficient", HS_APP, 0, 9, 0 },
     { "Spreadsheet", "cell sheet excel", HS_APP, 0, 10, 0 },
     { "Database", "periodic elements constants", HS_APP, 0, 11, 0 },
@@ -92,6 +92,13 @@ hs_row_t const hs_rows[] = {
     { "Hypothesis Test", "", HS_STAT, HSF_OVERRIDE, ST_TEST, -1 },
     { "Mean, SD, quartiles  1-Variable", "", HS_STAT, HSF_OVERRIDE, ST_CALC, C_1VAR },
     { "1-Variable: frequencies in List 2", "", HS_STAT, HSF_OVERRIDE, ST_CALC, C_1VAR },
+
+    /* V110G3D: 3D Graph's templates (last: a topic's own rows come before them) */
+    { "3D Line  3D Graph", "vector", HS_G3D, 0, 0, 0 },
+    { "3D Plane  3D Graph", "vector", HS_G3D, 0, 1, 0 },
+    { "3D Sphere  3D Graph", "", HS_G3D, 0, 2, 0 },
+    { "3D Cylinder  3D Graph", "", HS_G3D, 0, 3, 0 },
+    { "3D Cone  3D Graph", "", HS_G3D, 0, 4, 0 },
 };
 int const hs_nrows = (int)(sizeof hs_rows / sizeof *hs_rows);
 
@@ -231,6 +238,7 @@ static int hs_open1(int r, void (*behind)(void))
         return home_of(home);
     }
     case HS_DB: db_preset(h->a, -1); return home_open_app(11);
+    case HS_G3D: g3_preset(h->a); return home_open_app(8);
     case HS_HELP: help_run(); return home_of(os_key_last == K_HOME);
     }
     return HS_BACK;

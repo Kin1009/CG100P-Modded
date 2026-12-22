@@ -762,7 +762,11 @@ static struct { uint8_t item; char const *keys; } const conic_rows[] = {
     { SI_LOOP, "dyna graph looping loop repeat" }, { SI_LOCUS, "dyna graph locus trail" }, { SI_SPEED, "dyna graph processing speed" },
     { SI_VWIN, "dyna graph show v-win view window settings" }, { SI_GRID, "dyna graph grid" }, { SI_AXES, "dyna graph axes axis" },
     { SI_LABEL, "dyna graph label labels" }, { SI_SHOWEQ, "dyna graph show equation" }, { SI_PLOTCOL, "dyna graph plot line color colour" },
-    { SI_DRAWTYPE, "dyna graph draw type" } };
+    { SI_DRAWTYPE, "dyna graph draw type" },
+#define G3D0 19        /* V110G3D: then 3D Graph's (3D BOX) */
+    { SI_VWIN, "3d graph show v-win view window settings" }, { SI_3DAXES, "3d graph axes axis" }, { SI_BOX, "3d graph box cube frame" },
+    { SI_3DLABEL, "3d graph label labels" }, { SI_PLOTCOL, "3d graph plot line color colour" } };
+_Static_assert(sizeof conic_rows / sizeof *conic_rows == G3D0 + 5, "G3D0");
 #define NCONIC (int)(sizeof conic_rows / sizeof *conic_rows)
 /* V110GEOM: Geometry's rows no other app lists: after System's (no row before them moves) */
 #define NGEO_MAX 12
@@ -799,7 +803,7 @@ static void search_rows(void)
 static int geo0 = 0x7fff;
 static int geo_at(int i) { return i >= geo0 && i < geo0 + ngeo ? i - geo0 : -1; }
 static int con_at(int i) { return i >= geo0 + ngeo && i < geo0 + ngeo + NCONIC ? i - geo0 - ngeo : -1; }
-static int con_app(int c) { return c < DYNA0 ? SA_CONIC : SA_DYNA; }
+static int con_app(int c) { return c < DYNA0 ? SA_CONIC : c < G3D0 ? SA_DYNA : SA_3D; }
 static int con_row(int c)
 {
     int a = con_app(c);
