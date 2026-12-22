@@ -9,14 +9,14 @@ first order separable, from (0, 2) 519f1ebf22eb1b72
 first order separable, general 9ce27134002fd145
 first order linear, general 69856cb828e1e6bf
 first order linear, general, down a6bc8a36064f68ee
-first order result tools c9b64274d7024586
+first order result tools 0c07f8098e2d7d0d
 first order working 2e3f20e42bbc8411
 first order linear working 74da7a0bb0bbdeaf
 first order missing a0306ac704d606ac
 first order x without y 07e51e4116171d82
 second order setup c331116066752db1
 second order setup, down e131698185952ffc
-second order descriptions c8504e0a9cffc1bc
+second order descriptions be9840f7cddb344a
 second order general 93257eab314c6e60
 second order with conditions 90e025b5cea22646
 second order with conditions, FORMAT 83a7ac6cce594cf2
@@ -26,7 +26,7 @@ second order repeated root, sin x 031d92c18d8047fa
 second order letter K 940eb5f2bb7e62ae
 second order y without dy/dx c254827ee6540a53
 two equations setup 062983fe8a15cc4c
-two equations descriptions f51c6698f5b48778
+two equations descriptions 2b0f2a385e166011
 two equations general ebb5fd312e1aae01
 two equations from (1, 0) 34bb798e316fc726
 two equations working 8b1992684fa0ef50
@@ -42,7 +42,7 @@ proportional working a32fbbb446f8d9a5
 proportional K kept 6517666d61c92f2d
 proportional not a letter bb397e0c59866020
 solve it: First Order filled in e7a9fb39a0632c69
-solve it: descriptions 6c3467b641805464
+solve it: descriptions 3643735a8fd8a387
 solve it: general f4b0eecfb4103419
 solve it: from T=0, N=200 37a6222fc13da670
 solve it: working 97afd78655508ac2

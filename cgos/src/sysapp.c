@@ -540,6 +540,16 @@ static int choice(int ms, int const *table, int n)
     return 0;
 }
 
+/* V200BOOT: a time was changed (powertime.c): the Backlight is never longer than Auto Power Off (Casio's rule too): when
+   that changes it, the page shows it and a box says why */
+static void power_cut(bool cut, void (*behind)(void))
+{
+    if(!cut) return;
+    char l[40] = "Backlight is now ";
+    strcat(strcat(l, pt_dim_names[pt_dim()]), ",");
+    popup_message(l, "the same as Auto Power Off", behind);
+}
+
 static void draw_power(void)
 {
     title("Power Properties");
@@ -576,8 +586,8 @@ static os_next_t power_page(int row)
         if(k == K_OK || k == K_EXE || k == K_RIGHT) {
             int n = wsel == 0 ? 2 : 3, cur = wsel == 0 ? choice(os_off_ms(), off_ms, 2) : choice(os_dim_ms(), dim_ms, 3);
             int p = popup_choose(wnames[wsel], wsel == 0 ? off_names : dim_names, n, cur, draw_power);
-            if(p >= 0 && wsel == 0) os_set_off_ms(off_ms[p]);
-            if(p >= 0 && wsel == 1) os_set_dim_ms(dim_ms[p]);
+            if(p >= 0 && wsel == 0) os_casio_set_off_ms(off_ms[p]);
+            if(p >= 0 && wsel == 1) os_casio_set_dim_ms(dim_ms[p]);
         }
     }
 }
@@ -1211,8 +1221,8 @@ static char const *cg_value(cgrow_t const *r)
         sprintf(b, "%d of %d", l < 1 ? backlight_from_os_level(3) : l, BACKLIGHT_MAX);
         return b;
     }
-    if(r->item == CGI_DIM) return dim_names[choice(os_dim_ms(), dim_ms, 3)];
-    if(r->item == CGI_OFF) return off_names[choice(os_off_ms(), off_ms, 2)];
+    if(r->item == CGI_DIM) return pt_dim_names[pt_dim()];
+    if(r->item == CGI_OFF) return pt_off_names[pt_off()];
     if(r->item == CGI_BATT) return batt_names[os_batt_type() == 2];
     if(r->item == CGI_LANG) return lang_names[cur_language()];
     if(r->item == SI_COUNTRY) return country_names[cur_country()];
@@ -1273,7 +1283,7 @@ static void batlog_title(char const *t) { sr_title(6, t); }
 static bool cg_change(cgrow_t const *r, void (*behind)(void))
 {
     static struct { uint8_t item, n; char const *ask; char const *const *names; } const lists[] = {
-        { CGI_DIM, 3, "Backlight Duration:", dim_names }, { CGI_OFF, 2, "Auto Power Off:", off_names },
+        { CGI_DIM, PT_DIMS, "Backlight Duration:", pt_dim_names }, { CGI_OFF, PT_OFFS, "Auto Power Off:", pt_off_names },
         { SI_OFFANIM, 3, "Power-off Effect:", pfx_names }, { SI_POWERMODE, 3, "Power Mode:", pm_names },
         { CGI_LANG, 6, "Language:", lang_names }, { SI_COUNTRY, 4, "Country:", country_names },
         { SI_CAPTURE, 2, "Capture Format:", capture_names }, { SI_LEVEL, 2, "Level:", level_names },
@@ -1307,13 +1317,13 @@ static bool cg_change(cgrow_t const *r, void (*behind)(void))
     unsigned l = 0;
     while(l < sizeof lists / sizeof *lists && lists[l].item != r->item) l++;
     if(l == sizeof lists / sizeof *lists) return false;
-    int it = r->item, cur = it == CGI_DIM ? choice(os_dim_ms(), dim_ms, 3) : it == CGI_OFF ? choice(os_off_ms(), off_ms, 2)
+    int it = r->item, cur = it == CGI_DIM ? pt_dim() : it == CGI_OFF ? pt_off()
         : it == SI_OFFANIM ? pfx_pick() : it == CGI_LANG ? cur_language() : it == SI_COUNTRY ? cur_country() : set_v[it] % lists[l].n;
-    int p = popup_choose(lists[l].ask, lists[l].names, lists[l].n, cur, behind);
+    int p = (it == CGI_DIM || it == CGI_OFF ? popup_choose_at : popup_choose)(lists[l].ask, lists[l].names, lists[l].n, cur, behind);
     if(p < 0) return false;
     if(it == CGI_LANG) pick_language(p);
-    else if(it == CGI_DIM) os_set_dim_ms(dim_ms[p]);
-    else if(it == CGI_OFF) os_set_off_ms(off_ms[p]);
+    else if(it == CGI_DIM) power_cut(pt_set_dim(p), behind);
+    else if(it == CGI_OFF) power_cut(pt_set_off(p), behind);
     else if(p == cur) ;
     else if(it == SI_OFFANIM) {         /* V1PWR */
         set_v[SI_OFFANIM] = pfx_values[p];

@@ -934,7 +934,7 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
 #define CH_PLAIN_DX 0
 /* KEYS1: plain: the title centred and no check column (the Clipboard popup of SHIFT 0,
    measured on OS 02.20: the same panel, rows and badges) */
-static int choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void), bool plain)
+static int choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void), bool plain, int at)
 {
     /* APPS1: more than five choices (System > Language, measured): the list popup's
        panel from y 35, five rows that scroll with its scrollbar, the title at the left.
@@ -946,7 +946,7 @@ static int choose(char const *title, char const *const *items, int n, int checke
         for(int k = 0; k < n; k++) it[k] = (popitem_t){ items[k], NULL, POP_CHECK_ANY | (k == checked ? POP_CHECK : 0) };
         bool wf = popup_whole_frame;
         popup_title_left = popup_whole_frame = true;
-        int r = popup_list(title, it, n, 0, behind);
+        int r = popup_list(title, it, n, at, behind);
         popup_title_left = false;
         popup_whole_frame = wf;
         return r;
@@ -987,12 +987,17 @@ static int choose(char const *title, char const *const *items, int n, int checke
 
 int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void))
 {
-    return choose(title, items, n, checked, behind, false);
+    return choose(title, items, n, checked, behind, false, 0);
+}
+
+int popup_choose_at(char const *title, char const *const *items, int n, int checked, void (*behind)(void))
+{
+    return choose(title, items, n, checked, behind, false, checked);
 }
 
 int popup_plain(char const *title, char const *const *items, int n, void (*behind)(void))
 {
-    return choose(title, items, n, -1, behind, true);
+    return choose(title, items, n, -1, behind, true, 0);
 }
 
 /* Number entry (X:, Y:, x Minimum:...): the error popup's panel without the

@@ -110,6 +110,10 @@ enum {
     /* V200LANG: System > Language: 0 English (an older file: nothing changes for its owner), 1 as the OS, 2 + n:
        language n, on an OS whose own cannot be read (lang.c). Not a row. Appended */
     SI_LANG,
+    /* V200BOOT: System > Power Properties > Auto Power Off, Backlight with the extras (powertime.c): the choice + 1,
+       0 Casio's own (an older file: what the calculator has now); and Casio's two values as CG100+ left them.
+       Not rows. Appended */
+    SI_OFFTIME, SI_DIMTIME, SI_CASIOTIMES,
     /* HOME/System country: 0 International, 2 United Kingdom.  Appended so
        older CG100P.CFG files keep their values. */
     SI_COUNTRY,

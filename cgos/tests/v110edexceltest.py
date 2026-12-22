@@ -85,7 +85,7 @@ def joined(r): return ' | '.join(r['texts'])
 _enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
 SI = re.findall(r'\bSI_\w+', _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT\n')])
 BOARD = SI.index('SI_BOARD')
-check('SI_BOARD, then only values added later (older CG100P.CFG files load)', SI[BOARD:] == ['SI_BOARD', 'SI_LANG', 'SI_COUNTRY'], SI[BOARD:])
+check('SI_BOARD, then only values added later (older CG100P.CFG files load)', SI[BOARD:] == ['SI_BOARD', 'SI_LANG', 'SI_OFFTIME', 'SI_DIMTIME', 'SI_CASIOTIMES', 'SI_COUNTRY'], SI[BOARD:])
 def stored(keys, before=None, **env):
     with tempfile.TemporaryDirectory() as st:
         f = os.path.join(st, 'CG100P.CFG')

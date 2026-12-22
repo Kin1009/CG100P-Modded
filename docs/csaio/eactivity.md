@@ -72,6 +72,8 @@ is, and how saving behaves on real storage, are not known.
 
 ## Limits
 
+- With System > Language set to another language, the words eActivity shares with CASIO's apps are translated. Its own
+  words, such as New eActivity, stay in English. What you type is never translated.
 - 500 lines on a page, 600 characters in a line, 1 MiB in a file.
 - Casio's `.g3e` pages from other models don't open, and `.g4e` pages don't open on those models.
 - A Notes strip can't hold another Notes strip.
