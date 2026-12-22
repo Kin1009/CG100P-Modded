@@ -21,6 +21,7 @@
    hands it to the loader (exit code 0x40 + its place in the loader's list), which starts
    it and comes back to CG100+ when it ends. */
 #include "os.h"
+#include "catalog.h"
 #include "theme.h"
 #include "osfont.h"
 #include "website.h"
@@ -214,10 +215,13 @@ static void cells(int was)
    comes back. BACK where the search opened it leaves it (os_from_search), back to the search's list */
 int home_addins(void) { return nadd; }
 char const *home_addin_name(int i) { return i >= 0 && i < nadd ? add_name[i] : ""; }
+#define PYTHON_APP 12
+bool python_leave(void (*behind)(void));   /* python.c */
 static int search_lit = -1;                /* the app HOME left by HOME from the search (lit), or -1 */
 int home_open_app(int a)
 {
     if(a < 0 || a >= APP_COUNT) return HS_BACK;
+    if(a != PYTHON_APP && !python_leave(draw_screen)) return HS_BACK;      /* V110PYTHON */
     bool was = os_from_search;
     os_from_search = true;
     os_cur_app = a;
@@ -241,7 +245,7 @@ int home_open_app(int a)
 /* INP1: the app opened without HOME (a resume after SHIFT+AC): lit when HOME comes back */
 void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app_cell(app); }
 
-int home_run(void)
+static int home_pick(void)
 {
     /* speed: while the view does not scroll, a move draws two cells (each is
        a whole 92 x 64 picture), not the screen */
@@ -267,10 +271,12 @@ int home_run(void)
                 else draw();
             }
             os_home_nest(true);         /* V110DAILY: HOME from any of its screens */
+            catalog_solve_home = true;  /* V110MATHS1: its search lists what HOME's does, opened as from there */
+            catalog_home_exit = search_lit = -1;
             xq_solve(draw_screen);
+            catalog_solve_home = false;
             os_home_nest(false);
-            was = -1;
-            continue;
+            goto searched;
         }
         if(k == K_OK || k == K_EXE) {
             int it = cell_item(sel);
@@ -306,6 +312,7 @@ int home_run(void)
             os_home_nest(true);         /* V110DAILY: HOME from any of its screens (V110MERGE: and from what it opened) */
             calc_search(draw_screen);
             os_home_nest(false);
+        searched:
             /* System's exit picked there, or an add-in */
             if(catalog_home_exit == HOME_EXIT) return HOME_EXIT;
             if(catalog_home_exit >= HOME_ADDIN_PICK && catalog_home_exit - HOME_ADDIN_PICK < nadd)
@@ -314,8 +321,11 @@ int home_run(void)
             was = -1;
             continue;
         }
+        bool asked = false;
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
+                /* V110PYTHON: (measured) the question comes over HOME as it was, Python still lit */
+                if(i != PYTHON_APP && !python_leave(draw_screen)) { asked = true; break; }
                 int s0 = scroll;
                 was = sel;
                 sel = app_cell(i);
@@ -324,6 +334,7 @@ int home_run(void)
                 else draw();
                 return i;
             }
+        if(asked) { was = -1; continue; }
 
         int row = sel / COLS, col = sel % COLS;
         if(k == K_RIGHT) sel = (sel + 1) % CELLS;
@@ -357,5 +368,15 @@ int home_run(void)
             sel = last;
         }
         keep_visible();
+    }
+}
+
+/* V110PYTHON: what is opened next. Python stays as HOME left it until another app opens; its file's changes are asked
+   about first, over HOME (measured: "Save this file?"); BACK there, and HOME stays */
+int home_run(void)
+{
+    while(1) {
+        int a = home_pick();
+        if(a == PYTHON_APP || python_leave(draw_screen)) return a;
     }
 }

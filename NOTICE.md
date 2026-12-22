@@ -1,0 +1,20 @@
+# Licences
+
+CG100+ (`cgos/`) is free software under the **GNU General Public License v3.0 or later** from 1.0.0
+(`cgos/COPYING`). The add-in base (`lib/`) and everything else here unless a file or folder says otherwise is
+under the **GNU Lesser General Public License v3.0 or later** (LICENSE, which builds on COPYING, the GPL v3).
+
+CG100+ is linked with gint by Lephenixnoir, as changed in [gint-cu](https://github.com/PointOfPressure/gint-cu)
+(`tools/get-toolchain.sh` names the commit). CG100+ with giac includes giac by Bernard Parisse (GPL-3.0-or-later); its
+source as built: [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100).
+
+Exceptions:
+- `cgos/mpy/` is MicroPython 1.9.4 (MIT, `cgos/mpy/LICENSE`) with changes (`cgos/mpy/CHANGES`), the interpreter of the Python app.
+- `cgos/assets/` holds reproductions of CASIO's OS artwork (HOME icons, tabs, status bar pieces), and many files under
+  `cgos/tests/` and `docs/shots/` are screenshots of CASIO's OS taken for pixel comparison. They are © CASIO COMPUTER CO., LTD. and are
+  **not** covered by the licences above. They're here so CG100+ can match the real calculator.
+- The OS fonts are not included: CG100+ reads them from the calculator's own flash at run time. The simulator needs
+  your own OS image (`CG100_OS=path/to/os-2.20.bin`), which is not included either.
+
+CASIO, fx-CG100, ClassWiz and Graph Math+ are trademarks of CASIO COMPUTER CO., LTD. This project is not affiliated
+with or endorsed by CASIO.

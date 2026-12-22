@@ -6,21 +6,23 @@
 # A CG100+ built this way is GPL-3.0-or-later as a whole, because giac is (REPORT-v1giac.md).
 # Needs (environment, with defaults):
 #   CG_GIAC       khicas-cg100's giac core: `make VARIANT=light core` there -> build/light/giaccore
-#                 (default ~/dev/khicas-cg100-v1giac/build/light/giaccore)
-#   CG_TOOLCHAIN  a toolchain whose gint is gint-cu with GINT_CU_FLASH (gint-cu flash3):
-#                 `~/dev/gint-cu-v1hw/cu-build.sh PREFIX` (default ~/dev/cg100/toolchain-v1hw: gint-cu v1hw,
-#                 the cache flush after storage writes, cached VRAM, up to 1 MiB of static RAM, REPORT-v1hw.md)
+#                 (default: a khicas-cg100 checkout next to this one)
+#   CG_TOOLCHAIN  as for build.sh: tools/get-toolchain.sh's by default
 # On the calculator the file goes in as CGOS.g3a (the name the loader's "Start in CG100+" and the
 # rig look for), with cu-loader flash3's mpm.bin (or later) and the 15 MB storage unlock.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-export CG_GIAC=${CG_GIAC:-$HOME/dev/khicas-cg100-v1giac/build/light/giaccore}
-export CG_TOOLCHAIN=${CG_TOOLCHAIN:-$HOME/dev/cg100/toolchain-v1hw}
+if [ -z "${CG_GIAC:-}" ]; then
+    for d in khicas-cg100-v1giac khicas-cg100; do   # (the first: a worktree on that branch)
+        CG_GIAC=$root/../$d/build/light/giaccore; [ -f "$CG_GIAC/libgiaccore.a" ] && break
+    done
+fi
+export CG_GIAC
 [ -f "$CG_GIAC/libgiaccore.a" ] || { echo "build-giac: no $CG_GIAC/libgiaccore.a (make VARIANT=light core in khicas-cg100)"; exit 1; }
 stage=$root/build-giac
 mkdir -p "$stage/cgos"
 rsync -a --delete --exclude build-cg/ --exclude '*.g3a' "$root/lib/" "$stage/lib/"
-for d in src assets tools; do rsync -a --delete "$root/cgos/$d/" "$stage/cgos/$d/"; done
+for d in src assets tools mpy; do rsync -a --delete "$root/cgos/$d/" "$stage/cgos/$d/"; done
 cp "$root/cgos/CMakeLists.txt" "$stage/cgos/"
 cp "$root/build.sh" "$stage/"
 # (build.sh's build id comes from git in build-giac/, i.e. this tree's branch and commit)

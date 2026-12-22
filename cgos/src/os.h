@@ -102,12 +102,17 @@ bool keypad_clip(void);
 void keypad_mod_icon(int x, int y);
 int keypad_mod(void);
 void keypad_mod_clear(void);
+/* V110AUDITUI (cgemu: Distribution's and Conic Graphs' fields): SHIFT 0, and SHIFT . with nothing copied, type
+   nothing: on a lit value they leave it as it is (they started an empty line in its place) */
+bool keypad_types_none(int k);
+void keypad_mod_used(bool one);     /* keywait.c: a key goes to the app with SHIFT or ALPHA on */
 extern bool os_mod_own;                 /* keywait.c: the screen draws SHIFT/ALPHA itself (V1APPS) */
 void os_alpha_off(void);                /* keywait.c: no ALPHA indicator after this ALPHA (V110GEOM) */
 void os_mod_unpatch(uint16_t *frame);       /* keywait.c: the status-bar indicator taken out of a saved frame */
 struct expr;
 void clip_put(struct expr const *e);    /* a copy goes into the clipboard (NULL: empty it) */
 struct expr const *clip_get(void);      /* what it holds (NULL: empty) */
+extern unsigned clip_gen;               /* goes up with each copy */
 /* V110DAILY: a result screen offers its lit answer each time it draws it: SHIFT 0 copies it (calc.c) */
 void clip_offer(struct expr const *e);
 void clip_offer_num(double d);
@@ -209,6 +214,10 @@ typedef struct { char const *label; char const *value; uint8_t flags; } popitem_
 /* V110DAILY: a screen of values offered to SHIFT 0's Clipboard (calc.c) */
 void clip_offer_rows(int n, int sel, bool (*row)(int i, popitem_t *it, struct expr *out));
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void));
+/* V110AUDITUI: PGUP / PGDOWN in a list, as every list of the OS has them (measured in System, Memory and
+   Database): the first / last row on show, then a page at a time. top: the first row on show, vis: how many
+   fit, n: all of them. Any other key: sel as it was */
+int list_page(int k, int sel, int top, int vis, int n);
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
 int popup_choose(char const *title, char const *const *items, int n, int checked, void (*behind)(void));
@@ -251,7 +260,7 @@ extern char const *popup_filename_foot;  /* V110GEOM: popup_filename in Geometry
 /* popup_list ended because a key was typed on a POP_VALUE row: the key, else -1 */
 extern int popup_typed;
 extern int popup_drop;
-extern bool popup_right_picks, popup_settings_key;   /* v110g3d: see popup.c */
+extern bool popup_right_picks;   /* v110g3d: see popup.c */
 /* the row that was lit when popup_list's last key picked one (a badge key
    picks another row without lighting it first) */
 extern int popup_from;
@@ -264,6 +273,7 @@ extern bool popup_title_left;
    (the CSV file lists' "Load \\DATA"); labels "\x04Name" and "\x05Name" draw a
    folder or a file icon first; a list of no items shows "No Data" */
 extern char const *popup_title_more;
+extern int popup_closing;       /* a menu being left whole, from any depth (popup.c) */
 extern int popup_exit_key;      /* the key that made popup_list return -1 (BACK, AC...) */
 /* V1APPS: the CSV dialogs: "Complete!" with its green tick; "CSV error / in row
    [r] / or column [c]"; the File Name entry (letters with the alpha lock on,
@@ -280,6 +290,18 @@ void popup_draw(char const *title, popitem_t const *items, int n, int sel, void 
 void popup_draw_top(char const *title, popitem_t const *items, int n, int sel, int top, void (*behind)(void));
 /* When set, popup_list calls it after each row: pictures a label cannot hold */
 extern void (*popup_art)(int i, int y, bool sel);
+/* V110PYTHON: a popup_list whose rows have badges and keys of their own: no numbers are drawn (popup_art draws the
+   badges), and a key gives the row it goes to (with POP_PICK: it picks it), or -1 */
+#define POP_PICK 0x4000
+#define POP_TOP  0x2000         /* ... and the list scrolls to have it first */
+extern int (*popup_key)(int k);
+extern bool popup_ask_letters;  /* popup_ask: the number keys do nothing */
+extern int popup_exit_also;     /* another key that closes popup_list, as BACK (0: none) */
+/* ... and popup_filename with the app's own letters: its status bar's icon, the character a key types (0: none, -1:
+   SHIFT or ALPHA, taken), and where the name's line starts (0: as always) */
+extern void (*popup_filename_icon)(void);
+extern int (*popup_filename_type)(int k);
+extern int popup_filename_x;
 extern bool popup_art_rule;     /* V110FILES: popup_art only draws a rule (Large Text may use the whole row) */
 /* For popups with their own rows (Distribution's Tail list) */
 void popup_frame(int y, int h);
@@ -295,6 +317,7 @@ extern bopti_image_t const *popup_fn_icon;
 struct expr;
 bool popup_input(char const *label, struct expr *e, void (*behind)(void), int first);
 extern int popup_input_x;          /* V101SHEET2: with popup_input_right, the value from this x (0: right-aligned) */
+extern int popup_input_n;          /* V110AUDITMATHS: with popup_input_right, the underline's least length in characters */
 extern bool popup_input_right;      /* V101SHEET: popup_input's value right-aligned on a short underline */
 /* Calculate */
 os_next_t calc_run(void);

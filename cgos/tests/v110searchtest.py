@@ -56,7 +56,7 @@ Q = [
     ('normal', None, 'Normal  Distribution', ['Normal', 'Tail', 'Normal  Distribution']),     # its facts over the form
     ('dark theme', None, 'Theme  Display Settings', ['Theme', 'Light']),
     ('iron', None, 'Iron (Fe, 26)  Periodic Table', ['26 Fe', 'Iron']),
-    ('x2+y2', 'ALPHA XTT SQUARE PLUS ALPHA MINUS SQUARE', 'Circle  Equation', ['Through 3 Points', 'From its Equation']),    # (maths: "circle")
+    ('x2+y2', 'ALPHA XTT SQUARE PLUS ALPHA MINUS SQUARE', 'Circle: Centre, Radius, Points', ['Equation:', 'Centre=']),    # (maths: "circle")
     ('my notes', None, 'My files  Database', ['My files']),
     # apps
     ('calculate', None, 'Calculate', []),

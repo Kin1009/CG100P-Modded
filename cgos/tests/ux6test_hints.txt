@@ -50,9 +50,9 @@ rationalise 0	rationalise(expression) | expression: like 2/(3-\x865)
 rationalise 1	rationalise(expression) | Too many values: it takes 1
 logcombine 0	logcombine(expression) | expression: like 2ln x-ln(x+1)
 logcombine 1	logcombine(expression) | Too many values: it takes 1
-showthat 0	showthat(start, target) | start: the side you start from
-showthat 1	showthat(start, target) | target: the printed result
-showthat 2	showthat(start, target) | Too many values: it takes 2
+showthat 0	showthat(start, then, if you like: target) | start: the side you start from
+showthat 1	showthat(start, then, if you like: target) | target: the printed result (can leave out)
+showthat 2	showthat(start, then, if you like: target) | Too many values: it takes 2
 factorthm 0	factorthm(polynomial, a) | polynomial: like x\xe5\xc3-7x+6
 factorthm 1	factorthm(polynomial, a) | a: tests the factor (x-a): like 1
 factorthm 2	factorthm(polynomial, a) | Too many values: it takes 2

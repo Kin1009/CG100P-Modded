@@ -1137,9 +1137,10 @@ static void frame_bars(int *nselp)
             if(l < FR_X) l = FR_X;
             if(r > FR_X + FR_W - 1) r = FR_X + FR_W - 1;
             uint16_t const *q = gint_vram + DWIDTH * y;
-            /* V110G3D: past the tab only what is white without a break (the bar's last arrow stands next to a lit last tab) */
-            if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } else if(x > tab_x1) break; }
-            else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } else if(!dimmed && x > tab_x1) break;
+            /* (V110AUDIT: not past two black pixels, or the bar's right arrow counted as the last tab's) */
+            for(int x = tab_x1 + 1; x < r; x++) if(!q[x] && !q[x + 1]) { r = x; break; }
+            if(!popn) { for(int x = l; x <= r; x++) if(q[x] == 0xffff) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; } }
+            else for(int x = l; x <= r; x++) if(q[x] == 0xffff && !in_pop(x, y)) { if(tab_l[k] < 0) tab_l[k] = x; tab_r[k] = x; }
         }
         /* V110FIXES (Sayer, 21 Dec: "a white line under the Vector tab"): Casio's bar ends one row early, its
            last row the page's white from the active tab on. In a theme that row is the bar's too, outside the tab */
@@ -1149,7 +1150,7 @@ static void frame_bars(int *nselp)
             for(int x = FR_X; x < FR_X + FR_W; x++)
                 if((x < tab_l[k - 1] || x > tab_r[k - 1]) && q[x] == 0xffff && !(popn && in_pop(x, t1))) q[x] = 0x0000;
             if(tab_l[k] < tab_l[k - 1]) tab_l[k] = tab_l[k - 1];     /* (its rounded corner starts further in) */
-            tab_r[k] = tab_r[k - 1];
+            if(tab_r[k] > tab_r[k - 1]) tab_r[k] = tab_r[k - 1];    /* (V110AUDIT: and ends sooner) */
         }
 tabs_done: ;
     }
@@ -1507,6 +1508,7 @@ static bool edge_dimmed(uint16_t c, int x, int y, bool l)
     if(!u && !d) return false;
     if(u && d) return true;
     if(c != 0x0000) return true;
+    if(y == 0 || y == DHEIGHT - 1) return true;     /* (V110AUDIT: the panel's first and last rows have none past them) */
     return !((l ? v[1] : v[-1]) == 0x0000 || (u ? v[DWIDTH] : v[-DWIDTH]) == 0x0000);
 }
 __attribute__((optimize("O2")))

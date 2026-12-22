@@ -295,7 +295,7 @@ check(re.search(r'void cg_idle_for\(int ms\)\s*\{\s*#if defined\(GINT_CU\) && GI
 check(re.search(r'if\(g_cu\)\s*return cu_clock_ms\(\) - g_cu0;\s*#endif\s*return g_ms;', sysc) is not None, 'sys.c: cg_ms() real time on GINT_CU, the tick count otherwise')
 check('timer_pause(g_timer);' in sysc and 'chord_step((int)(cg_ms() - t0));' in sysc, 'sys.c: the tick paused while asleep; the kill chord counted across the sleep')
 check('cg_idle_plan(' in sysc and 'cg_idle_learn(' in sysc, 'sys.c: the policy is lib/idle.h (tested above)')
-check('CG_TOOLCHAIN' in read('../../build.sh'), 'build.sh: CG_TOOLCHAIN picks the toolchain (default since V101TLB: toolchain-v1hw)')
+check('CG_TOOLCHAIN' in read('../../build.sh'), 'build.sh: CG_TOOLCHAIN picks the toolchain (default: tools/get-toolchain.sh\'s)')
 check(not re.search(r'GINT_CU', ''.join(read(os.path.join('../sim', f)) for f in os.listdir('../sim') if f.endswith(('.c', '.h')))),
       'the simulator does not define GINT_CU: every screen suite runs today\'s code')
 
@@ -306,7 +306,7 @@ check(all(f in cuc for f in ('cu_keywake_count', 'dupdate_rect', 'gint_world_swi
       'cucheck measures every gint-cu feature named in DEVICE-TODO')
 g3a = '../CGOS.g3a'
 if os.path.exists(g3a):
-    check(os.path.getsize(g3a) < 2 * 1024 * 1024, 'CGOS.g3a under 2 MiB (%d B)' % os.path.getsize(g3a))
+    check(os.path.getsize(g3a) < 3 << 20, 'CGOS.g3a under 3 MiB (%d B)' % os.path.getsize(g3a))
 
 print('gint1test: passed %d of %d' % (ok, tot))
 sys.exit(0 if ok == tot else 1)

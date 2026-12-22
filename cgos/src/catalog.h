@@ -46,7 +46,8 @@ extern bool catalog_home;
 extern int (*catalog_home_calc)(void);     /* V110SEARCH: HOME's search opens Calculate (an HS_ result) */           /* V110SEARCH: set for one search, HOME's (calc_search): it lists everything (homesearch.h) */
 /* V1SOLVE: Solve a Question's types (x_solve.h) in the search's look, found by the question's words
    (all of them, in order, before a letter is typed); last: the row lit first. The type, or -1 (AC, BACK) */
-int catalog_solve_pick(void (*behind)(void), int last);
+int catalog_solve_pick(void (*behind)(void), int last);    /* a type; -1 none; -2 a row of HOME's search picked: calc_search opens it */
+extern bool catalog_solve_home;    /* V110MATHS1: set while Solve a Question is open over HOME */
 extern bool catalog_solid_edge;     /* BASEN1: set by Base-N round catalog_run: the panel's bottom right edge drawn solid */
 extern bool catalog_area_pick;      /* NOV1FIX3: the last pick came from an "area" search */
 extern bool catalog_fields;         /* UX8: set while a setup field searches (no screens are offered) */
@@ -58,6 +59,11 @@ extern bool catalog_fields;         /* UX8: set while a setup field searches (no
    other key as Calculate's line (keypad_type: SHIFT/ALPHA, templates, Ans, cursor keys).
    behind: the screen under the popups. True: the key was used. CLIP/PASTE belong here. */
 bool field_type(cursor_t *c, int k, void (*behind)(void));
+/* V110AUDITMATHS: the same for a row one line high (behind NULL: keypad_type's keys only): 1⌟6, √(, 2^3 as characters.
+   Read it with sh_ascii, not m2_to_ascii: 6÷1⌟2 is 12 */
+bool flat_type(cursor_t *c, int k, void (*behind)(void));
+void sh_ascii(expr_t const *e, char *out, int size);
+void sh_err_cursor(cursor_t *c, expr_t *e);     /* after an error's popup: the cursor where the reading stopped */
 /* PERF2: the typed line of a field, between x0 and x1 with its top line at L, drawn only in
    rows y0..y1: it scrolls sideways to keep the cursor in view (24 px at a time, as Calculate's
    line) with Calculate's blue ◀ ▶ where there is more, and never draws outside the field */

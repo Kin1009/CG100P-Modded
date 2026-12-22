@@ -8,7 +8,7 @@
     headings; a ; file with decimal commas splits on ; and reads 2,5 as 2.5 (Send to List); a heading row stays;
   * the installer's fromcalc (copies new and changed tables from the calculator, src/fromcalc.rs) on the sim's own
     storage: what it copies, once (skipped when no installer binary is built: $CU_INSTALLER, else
-    ~/dev/cg100-installer-v110files/target/{release,debug}/casio-unlocked);
+    ~/dev/cg100/bin/casio-unlocked-files, ~/dev/cg100-installer-v110files/target/{release,debug}/casio-unlocked);
   * System > CG100+ > Colour-blind Safe: every theme's set (cb_cols.h) keeps each pair of graph colours (and the
     ink and accent) at least 12 apart (CIEDE2000) for normal, protan, deutan and tritan eyes, each 2.5:1 on its
     page; the standard sets are checked to be worse (why the option exists); a graph drawn with it uses those
@@ -114,6 +114,7 @@ check('viewer: Send to List takes the ; file (Complete!)', 'Complete!' in texts(
 # the installer's side: tables saved on the calculator copied to the computer
 def installer():
     for p in (os.environ.get('CU_INSTALLER', ''),
+              os.path.expanduser('~/dev/cg100/bin/casio-unlocked-files'),     # a kept copy: build folders get cleared
               os.path.expanduser('~/dev/cg100-installer-v110files/target/release/casio-unlocked'),
               os.path.expanduser('~/dev/cg100-installer-v110files/target/debug/casio-unlocked')):
         if p and os.path.exists(p): return p

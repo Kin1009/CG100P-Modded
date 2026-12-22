@@ -481,9 +481,7 @@ static int list(char const *title, popitem_t const *items, int n, int sel, int *
     void (*saved)(int, int, bool) = popup_art;
     popup_art = art;
     int t0 = 0;
-    popup_settings_key = true;      /* v110g3d (measured, Graph and 3D Graph): SETTINGS closes them all */
     int r = popup_list_top(title, items, n, sel, top ? top : &t0, behind);
-    popup_settings_key = false;
     if(r >= 0) popup_exit_key = 0;
     popup_art = saved;
     return r;

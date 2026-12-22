@@ -32,6 +32,7 @@
 
 extern bopti_image_t img_sys_status;
 bool gt_ask_number(char const *label, double *v, int first, void (*under)(void));     /* gt_graph.c */
+bool keypad_type(cursor_t *c, int k);           /* gt_func.c */
 
 #include "sheet_codes.h"         /* the rows' templates and codes */
 #include "board.h"
@@ -52,20 +53,20 @@ static char const *sheet_get(int n)
 static void sheet_free(void) { free(text_all); text_all = NULL; }
 
 /* what a row opens: 1 Solve a Question's type, 2 a Formula Solver form, 3 Equation's numerical form, 4 Lines */
-#define SQT(t) (0x20 | (t))
-#define FSF(n) (0x40 | (n))
-static uint8_t const to[] = {
-    SQT(XS_BINOM), FSF(XF_PURE), FSF(XF_PURE + 1), 0, SQT(XS_PARTS), 0x60 | 1, 0x60 | 3, SQT(XS_SUVAT),     /* a-h */
-    SQT(XS_COND), SQT(XS_BDIST), SQT(XS_NTEST), 0x80, SQT(XS_TRIANGLE), FSF(XF_PURE + 3), SQT(XS_AREA),      /* i-o */
+#define SQT(t) (0x100 | (t))        /* (a byte for the number: there are more than 32 types) */
+#define FSF(n) (0x200 | (n))
+static uint16_t const to[] = {
+    SQT(XS_BINOM), FSF(XF_PURE), FSF(XF_PURE + 1), 0, SQT(XS_PARTS), 0x300 | 1, 0x300 | 3, SQT(XS_SUVAT),     /* a-h */
+    SQT(XS_COND), SQT(XS_BDIST), SQT(XS_NTEST), 0x400, SQT(XS_TRIANGLE), FSF(XF_PURE + 3), SQT(XS_AREA),      /* i-o */
     SQT(XS_VECT), SQT(XS_SLOPE), SQT(XS_FMA), SQT(XS_VARACC), SQT(XS_NORMAL), SQT(XS_TRIG),                  /* p-u */
-    0xa0, 0xa1, 0xa2, 0xa3,                                                                                   /* v-y: Edexcel's tables */
+    0x500, 0x501, 0x502, 0x503,                                                                               /* v-y: Edexcel's tables */
 };
 
 static bool stat_open(int t);
 static bool go(int t)
 {
-    int i = t & 31;
-    switch(t >> 5) {
+    int i = t & 255;
+    switch(t >> 8) {
     case 1: return xq_solve_only(i);
     case 2: return x_formula_form(i);
     case 3: return xq_num_form(i);
@@ -208,13 +209,18 @@ static int step(int i, int d)
     return i < 0 || i >= nln ? -1 : row_start(i);
 }
 
+static int left_sheet = -1;             /* V110AUDITMATHS: the page HOME left, its row and place (db_resume) */
 static bool page_run(int sheet, char const *title)
 {
+    int s1 = sel, t1 = top;
     page_build(sheet_get(sheet));
     bool home = false;
     top = 0;
     sel = nln ? step(0, 1) : 0;
     if(sel < 0) sel = 0;
+    if(db_resume && sheet == left_sheet && s1 < nln) { sel = s1; top = t1; }
+    db_resume = false;
+    left_sheet = -1;
     key_wait_release();
     while(nln) {
         /* the lit row in view, with its heading when it is the first under it */
@@ -225,11 +231,25 @@ static bool page_run(int sheet, char const *title)
         page_draw();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) { home = true; break; }
+        if(k == K_HOME) { home = true; break; }        /* (the lit row and the place are kept: left_sheet) */
         if(k == K_BACK) break;
         int n = -1;
         if(k == K_DOWN) { n = step(sel, 1); if(n < 0) { n = step(0, 1); top = 0; } }
         if(k == K_UP) { n = step(sel, -1); if(n < 0) for(int i = step(0, 1); i >= 0; i = step(i, 1)) n = i; }
+        if(k == K_PGDOWN && step(sel, 1) >= 0) {        /* V110AUDITUI: the last row on show, then a page on */
+            for(int pass = 0; pass < 2 && n < 0; pass++) {
+                for(int i = step(sel, 1); i >= 0 && row_end(i) <= fits_to(top); i = step(i, 1)) n = i;
+                if(n < 0) top = sel;
+            }
+            if(n < 0) n = step(sel, 1);
+        }
+        if(k == K_PGUP) {
+            n = step(top ? top - 1 : 0, 1);
+            if(n >= sel) {
+                while(top > 0 && fits_to(top - 1) >= row_end(sel)) top--;
+                n = step(top ? top - 1 : 0, 1);
+            }
+        }
         if(k == K_RIGHT || k == K_LEFT) {       /* the next part / this part's start, or the one before */
             int h = sel;
             if(k == K_RIGHT) { while(h < nln && ln[h].kind != '#') h++; }
@@ -247,6 +267,7 @@ static bool page_run(int sheet, char const *title)
     }
     page_free();
     sheet_free();
+    if(home) left_sheet = sheet;
     return home;
 }
 
@@ -363,10 +384,11 @@ static int row(int y, int n, char const *const *s, int const *x, uint16_t const 
     }
     /* a value too wide for the column after it (a decimal): that column goes under it */
     int under = 0;
-    if(n == 3 && !mid && l[1].e && l[2].e && x[1] + wv_line_w(&l[1]) + 6 > x[2]) under = l[2].up + l[2].down + 1;
+    if(n == 3 && !mid && l[1].e && l[2].e && x[1] + wv_line_w(&l[1]) + 12 > x[2]) under = l[2].up + l[2].down + 1;
     for(int i = 0; i < n; i++) {
         if(l[i].e) {
-            if(i == 2 && under) wv_draw_at(&l[i], x[1], y + U + D + 1, fg[i], 23, FR_H);
+            int xu = FR_W - 8 - wv_line_w(&l[i]);       /* (its place under the value, or further left to fit) */
+            if(i == 2 && under) wv_draw_at(&l[i], xu < x[1] ? xu : x[1], y + U + D + 1, fg[i], 23, FR_H);
             else wv_draw_at(&l[i], x[i] - (mid ? wv_line_w(&l[i]) / 2 : 0), y + U - l[i].up, fg[i], 23, FR_H);
         }
         m2_free(e[i]);
@@ -466,6 +488,7 @@ static bool circle_run(void)
         int k = key_wait();
         if(k == K_HOME) return true;
         if(k == K_BACK) return false;
+        if(k == K_SHIFT) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }     /* (SHIFT 7: pi) */
         if(k == K_RIGHT || k == K_LEFT) {       /* the next angle of 30 or 45 degrees round */
             int d = k == K_RIGHT ? 1 : -1, n = (int)(d > 0 ? floor(deg + 1e-9) : ceil(deg - 1e-9));
             do n += d; while(special(n) < 0);
@@ -483,6 +506,7 @@ static bool circle_run(void)
             }
             key_wait_release();
         }
+        keypad_mod_clear();
     }
 }
 
@@ -636,9 +660,12 @@ static char const *const items[6] = { "A-level: Booklet", "A-level: Must Know", 
                                       "Statistical Tables" };
 
 /* a list of pages: Formulae's own, the tables' */
+static int list_at, left_item = -1;     /* V110AUDITMATHS: the row lit first; the item HOME left (db_resume) */
 static bool list_run(char const *title, char const *const *names, int n, bool (*open)(int))
 {
-    int at = 0;
+    int at = list_at;
+    list_at = 0;
+    db_resume = false;
     key_wait_release();
     while(1) {
         os_clear();
@@ -652,10 +679,11 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
         }
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) return true;
+        if(k == K_HOME) { list_at = at; return true; }
         if(k == K_BACK) return false;
         if(k == K_UP) at = (at + n - 1) % n;
         if(k == K_DOWN) at = (at + 1) % n;
+        at = list_page(k, at, 0, n, n);
         if((k == K_OK || k == K_RIGHT || k == K_EXE) && open(at)) return true;
     }
 }
@@ -665,8 +693,19 @@ bool learn_open(int i)
 {
     in_rad = ev_angle == ANGLE_RAD;         /* as Calculate's angle setting, till TOOLS changes it */
     board_t const *b = board();
-    if(i < 3) return page_run(b->sheet[i], b->title[i] ? b->title[i] : items[i]);
-    return i == 3 ? circle_run() : i == 4 ? table_run() : list_run(items[5], stat_names, 4, stat_open);
+    bool home = i < 3 ? page_run(b->sheet[i], b->title[i] ? b->title[i] : items[i])
+              : i == 3 ? circle_run() : i == 4 ? table_run() : list_run(items[5], stat_names, 4, stat_open);
+    left_item = home ? i : -1;
+    return home;
 }
 
-bool learn_run(void) { return list_run(board()->formulae, items, board()->tables ? 6 : 5, learn_open); }
+bool learn_run(void)
+{
+    int i = db_resume ? left_item : -1;
+    if(!db_resume) list_at = 0;
+    if(i >= 0) {
+        if(learn_open(i)) return true;
+        list_at = i;
+    }
+    return list_run(board()->formulae, items, board()->tables ? 6 : 5, learn_open);
+}

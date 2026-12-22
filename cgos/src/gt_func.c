@@ -647,15 +647,28 @@ static void close_brackets(expr_t *e)
     while(depth-- > 0) m2_insert_char(&c, ')');
 }
 
+/* V110AUDIT: the functions go to their memories on a pause and at a power off too, as the other apps' records do
+   (they went only when the app was left: a RESTART after the off lost them). Not the row being typed: edit_row
+   saved the list before it. */
+static bool row_typing;
+void gt_fn_pack(void) { if(!row_typing && fnmem_rows) fn_save(); }     /* (fnmem_rows: the app is open; it is called once more as the app is left) */
+
 /* first: the key that starts the row afresh, or -1. K_VARIABLE: the menu
    opens over the list, and a pick starts the row with that name (measured);
    nothing picked, nothing happens. */
+static void edit_row_in(int i, int first);
 static void edit_row(int i, int first)
+{
+    fn_save();
+    row_typing = true;
+    edit_row_in(i, first);
+    row_typing = false;
+}
+static void edit_row_in(int i, int first)
 {
     char picked[48] = "";
     uint16_t pick_code[48];                 /* a pick made of characters and tokens only: kept as it is */
     int pick_n = -1, pick_at = 0;
-    fn_save();
     if(first == K_VARIABLE || first == K_CATALOG) {
         expr_t *e = m2_new(NULL, 0, false);
         cursor_t c = { e, 0 };
@@ -1103,7 +1116,7 @@ os_next_t gt_run(void)
     fnmem_rows = gt_rows;                   /* GT4 */
     gt_table_reload();
     if(fsel > frows() + !gt_dyna) fsel = 0;
-    if(!gt_dyna) gt_dyna_tab = 0;
+    if(!gt_dyna) { gt_dyna_tab = 0; vars_app_hook(gt_fn_pack); }
     bool undo_due = false;
     while(1) {
         if(undo_due) { undo_due = false; undo_grid_done(&gt_undo); }      /* V110DAILY */

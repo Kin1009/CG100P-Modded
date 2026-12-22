@@ -9,7 +9,7 @@ toggle). The label is "Power-off Effect" now (REPORT-v1imp.md).
 2. name    the row is "Power-off Effect" from HOME (TAN UP OK, 2 DOWN, lit); no "Power-off Animation" left on a
            screen (src strings); search from HOME finds it by its name and by the words people use for it
            (POWER OFF, POWER OFF ANIMATION, ANIMATION), on the first page, and EXE on it opens the page
-    python3 tests/v1imptest.py [-v] [--previews]     --previews: PNGs in shots/v1imp/ (REPORT-v1imp.md)"""
+    python3 tests/v1imptest.py [-v] [--previews]     --previews: PNGs in docs/shots/v1imp/ (REPORT-v1imp.md)"""
 import os, re, sys, subprocess
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -151,7 +151,7 @@ else:
 
 if '--previews' in sys.argv:
     from PIL import Image
-    dst = os.path.join(HERE, '..', '..', 'shots', 'v1imp')
+    dst = os.path.join(HERE, '..', '..', 'docs', 'shots', 'v1imp')
     os.makedirs(dst, exist_ok=True)
     for name, keys, sim, kw in [('cg100plus-page-after', CG + ' DOWN DOWN', SIM, {}),
                                 ('cg100plus-page-after-dark', CG + ' DOWN DOWN', SIM, {'SIM_THEME': 'Dark'}),

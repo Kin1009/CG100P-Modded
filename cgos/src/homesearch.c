@@ -42,7 +42,7 @@ hs_row_t const hs_rows[] = {
     { "Dyna Graph", "dynamic vary varying family coefficient", HS_APP, 0, 9, 0 },
     { "Spreadsheet", "cell sheet excel", HS_APP, 0, 10, 0 },
     { "Database", "periodic elements constants", HS_APP, 0, 11, 0 },
-    { "Python", "", HS_APP, 0, 12, 0 },
+    { "Python", "program programs programming code coding script", HS_APP, 0, 12, 0 },
     { "Base-N", "base binary hexadecimal hex octal denary bits twos complement", HS_APP, 0, 13, 0 },
     { "Financial", "finance", HS_APP, 0, 14, 0 },
     { "Geometry", "construct construction constructions compass ruler bisector perpendicular midpoint locus polygon "
@@ -63,7 +63,6 @@ hs_row_t const hs_rows[] = {
     { "Polynomial  Equation", "quadratic cubic quartic roots", HS_EQN, 0, 1, 0 },
     { "Solver  Equation", "rearrange subject", HS_EQN, 0, 2, 0 },
     { "Simultaneous (Curves)  Equation", "intersection curve meet", HS_XEQ, 0, 1, 0 },
-    { "Circle  Equation", "centre center radius", HS_XEQ, 0, 2, 0 },
     { "Differential Equation  Equation", "separable separate variables", HS_XEQ, 0, 6, 0 },
 
     /* Statistics: the tests AQA asks for, and the regression line y = a + bx */

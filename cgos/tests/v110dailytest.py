@@ -73,6 +73,8 @@ for v in (False, True):     # the Solver's half-typed line comes back with Equat
     job('solver-typed', '2 DOWN DOWN OK XTT PLUS 1 2 EXE', vanilla=v)
 job('sheet-back', 'FRAC DOWN DOWN DOWN HOME FRAC')
 job('sheet-back', 'FRAC DOWN DOWN DOWN HOME FRAC', vanilla=True)
+job('sheet-back-calc', 'FRAC DOWN DOWN DOWN HOME 1 HOME FRAC', vanilla=True)
+job('sheet-a1', 'FRAC', vanilla=True)
 job('sheet-a1', 'FRAC')
 job('recent', 'FRAC HOME 4 HOME 2 HOME HOME')
 job('recent', 'FRAC HOME 4 HOME 2 HOME HOME', vanilla=True)
@@ -110,7 +112,7 @@ COPY = [('copy-dist', DS + ' RIGHT SHIFT 0', DS + ' RIGHT SHIFT 0 OK' + PASTE, '
         ('copy-stat', ST + ' SHIFT 0', ST + ' SHIFT 0 DOWN OK' + PASTE, '14'),
         ('copy-recur', RC + ' DOWN RIGHT SHIFT 0', RC + ' DOWN RIGHT SHIFT 0 OK' + PASTE, None),
         ('copy-question', QK + ' SHIFT 0', QK + ' SHIFT 0 OK' + PASTE, None),
-        ('copy-working', QK + ' TOOLS EXE SHIFT 0', QK + ' TOOLS EXE SHIFT 0 OK' + PASTE, None),     # (the list opens on the last row: d2y/dx2 = 6x-6)
+        ('copy-working', QK + ' TOOLS EXE SHIFT 0', QK + ' TOOLS EXE SHIFT 0 UP OK' + PASTE, None),     # (the list opens on the last row, the inflection's; d2y/dx2 = 6x-6 is above it)
         ('copy-probsim', PS + ' SHIFT 0', PS + ' SHIFT 0 DOWN OK' + PASTE, None)]
 for n, a, b, v in COPY:
     job(n + '-pop', a)
@@ -142,7 +144,8 @@ for v in (False, True):
     check('resume-solver' + ('-off' if v else ''), R('solver-home', v)[0] == R('solver-typed', v)[0],
           '%s: Solver, x+1 typed, HOME 2: the line is still being typed (2 EXE gives Eq:x+12)' % ('+ off' if v else '+ on'))
 check('resume-sheet', R('sheet-back')[0] == R('sheet-a4')[0], '+ on: the Spreadsheet reopens on A4')
-check('resume-sheet-off', R('sheet-back', True)[0] != R('sheet-a4')[0], "+ off: on A1, as the OS (measured)")
+check('resume-sheet-off', R('sheet-back-calc', True)[0] == R('sheet-a1', True)[0] != R('sheet-back', True)[0],
+      "+ off: on A1 after another app, where it was straight after HOME, as the OS (measured)")
 t = last(R('recent')[1])
 order = [x for x in t if x in ('Equation', 'Statistics', 'Spreadsheet')]
 check('recent', has(t, 'Recent') and order[:3] == ['Equation', 'Statistics', 'Spreadsheet'],

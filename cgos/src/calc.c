@@ -477,7 +477,9 @@ static int wv_item(expr_t const *e, int i, int *up, int *down)
     expr_t one = *e;
     one.it = (item_t *)it; one.n = 1; one.cap = 1;
     int w;
+    m2_small_line = true;
     m2_measure(&one, &w, up, down);
+    m2_small_line = false;
     *up -= wv_drop(it); *down += wv_drop(it);    return w;
 }
 
@@ -559,9 +561,11 @@ static void wv_draw_line(wvline_t const *l, int y, int hx)
         expr_t one = *l->e;
         one.it = (item_t *)it; one.n = 1; one.cap = 1;
         int w, u, d;
+        m2_small_line = true;
         m2_measure(&one, &w, &u, &d);
         if(wv_fg != OS_BLACK) m2_draw_color(&one, x, L + wv_drop(it), wv_fg);
         else m2_draw(&one, x, L + wv_drop(it), NULL);
+        m2_small_line = false;
         x += w;
     }
     if(l->rule) {                                   /* a dotted rule under the question */
@@ -1120,6 +1124,7 @@ static int calc_popup(char const *title, popitem_t const *items, int n) { return
    One clipboard for every app's input lines. */
 static void undo_note(cursor_t const *c, int run);     /* V110DAILY (below) */
 static expr_t *clipboard;
+unsigned clip_gen;                      /* V110AUDITMATHS: goes up with each copy (Python keeps its own copied text: the newer one is pasted) */
 static bool clip_on, clip_sent, clip_seen;
 static expr_t *clip_e;
 static int clip_at;
@@ -1153,11 +1158,22 @@ void clip_put(expr_t const *e)
 {
     if(clipboard) m2_free(clipboard);
     clipboard = e ? m2_copy(e, NULL, 0) : NULL;
+    clip_gen++;
 }
 
+bool keypad_flat;
 static void clip_paste(cursor_t *c)
 {
-    if(clipboard && clipboard->n) m2_insert_expr(c, clipboard);
+    if(!clipboard || !clipboard->n) return;
+    /* V110AUDITMATHS: a copied fraction goes into a one-line field as 1â6: the template is taller than the row */
+    bool tall = false;
+    for(int i = 0; i < clipboard->n; i++) if(clipboard->it[i].kind != IT_CHAR) tall = true;
+    if(keypad_flat && tall) {
+        char t[300];
+        m2_to_label(clipboard, t, sizeof t);
+        m2_insert_string(c, t);
+    }
+    else m2_insert_expr(c, clipboard);
 }
 
 int keypad_clip_filter(int k)
@@ -1177,6 +1193,8 @@ static void clip_shot_behind(void)
 
 void keypad_mod_icon(int x, int y)
 {
+    keypad_mod_used(false);
+
     /* KEYS1 (measured): the icon is 23 columns; the 24th of the pictures is the status
        bar's own (Graph&Table's is black there, HOME's and Calculate's are not) */
     bopti_image_t const *img = mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT ? &img_mod_shift
@@ -1244,6 +1262,7 @@ static void offer_rows_copy(void)
                 row(at[p], &dummy, e);
                 if(clipboard) m2_free(clipboard);
                 clipboard = e;
+                clip_gen++;
             }
         }
         if(clip_shot) { memcpy(gint_vram, clip_shot, bytes); free(clip_shot); clip_shot = NULL; }
@@ -1273,6 +1292,7 @@ void clip_offer_copy(void)
     if(popup_plain("Clipboard", items, 1, clip_shot_behind) == 0) {
         if(clipboard) m2_free(clipboard);
         clipboard = m2_copy(mine, NULL, 0);
+        clip_gen++;
         clip_took = true;
     }
     if(clip_shot) { memcpy(gint_vram, clip_shot, n); free(clip_shot); clip_shot = NULL; }
@@ -1327,6 +1347,7 @@ static void clip_key(cursor_t *c, int k, void (*behind)(void))
     if(p) {
         if(clipboard) m2_free(clipboard);
         clipboard = p;
+        clip_gen++;
     }
     if(r == 1) {
         undo_note(c, 3);                /* V110DAILY */
@@ -1649,6 +1670,31 @@ static void bracket_exp10(expr_t *e)
         m2_insert_char(&c, ')');
         c.pos = s;
         m2_insert_char(&c, '(');
+        i += 2;
+    }
+}
+
+/* V110AUDITMATHS (measured): and a fraction right after a value: 2 put before 3/4 is 2(3/4), x(3/4), √2(3/4) */
+static void bracket_fracs(expr_t *e)
+{
+    for(int i = 0; i < e->n; i++) {
+        item_t *it = &e->it[i];
+        if(it->a) bracket_fracs(it->a);
+        if(it->b) bracket_fracs(it->b);
+        if(it->c) bracket_fracs(it->c);
+        if(it->d) bracket_fracs(it->d);
+    }
+    for(int i = 1; i < e->n; i++) {
+        item_t const *b = &e->it[i - 1];
+        if(e->it[i].kind != IT_FRAC) continue;
+        int c = b->kind == IT_CHAR ? b->code : 0;
+        bool value = b->kind == IT_SQRT || b->kind == IT_POW || b->kind == IT_NROOT || b->kind == IT_ABS || (c >= '0' && c <= '9')
+            || (c >= 'A' && c <= 'Z') || c == '.' || c == ')' || c == 0x90 || c == 0xE64F || c == 0xE647 || c == 0xE5C2 || c == 0xE5CA;
+        if(!value) continue;
+        cursor_t at = { e, i + 1 };
+        m2_insert_char(&at, ')');
+        at.pos = i;
+        m2_insert_char(&at, '(');
         i += 2;
     }
 }
@@ -2143,6 +2189,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     bool long_exp = exp10_too_long(e_line);
     int n0 = e_line->n;
     bracket_exp10(e_line);
+    bracket_fracs(e_line);
     if(e_line->n != n0 && active) { cur.e = e_line; cur.pos = e_line->n; }
     m2_to_ascii(e_line, ascii, sizeof ascii);
     cas_area_wanted = os_extras && catalog_area_pick;       /* NOV1FIX3: the area lines only when the "area" search led here */
@@ -2762,13 +2809,16 @@ os_next_t calc_run(void)
             }
             if(c == 1 || c == 2) {
                 bool ok = calc_ask(c == 1 ? "Delete Line?" : "Delete All?");
-                if(ok && c == 1 && nhist > 0) {     /* the selected entry, else the last */
+                /* V110AUDITMATHS (measured): the lit entry, the next one lit after it; on the input line only what is
+                   typed there goes (the last calculation went, unasked) */
+                if(ok && c == 1 && edit < 0 && (sel < 0 || sel >= 2 * nhist)) { undo_note(&cur, 2); reset_line(); sel = -1; }
+                else if(ok && c == 1 && nhist > 0) {
                     int i = menu_entry();
                     if(edit >= 0) leave_edit();
                     entry_free(&hist[i]);
                     memmove(hist + i, hist + i + 1, sizeof *hist * (nhist - i - 1));
                     nhist--;
-                    sel = -1;
+                    sel = i < nhist ? 2 * i : -1;
                 }
                 if(ok && c == 2) {
                     clear_history();
@@ -2908,6 +2958,27 @@ os_next_t calc_run(void)
             }
             continue;
         }
+        /* V110AUDITMATHS (measured): the page keys: the line above the top one shown, at the bottom then; or the one
+           below the last, at the top */
+        if(k == K_PGUP && (nhist > 0 || edit >= 0)) {
+            if(edit >= 0) leave_edit();
+            int i = 0, t, h;
+            while(i < 2 * nhist && (line_span(i, &t, &h), t < scroll)) i++;
+            sel = i > 0 ? i - 1 : 0;
+            line_span(sel, &t, &h);
+            scroll = t + h > VIEW ? t + h - VIEW : 0;
+            continue;
+        }
+        if(k == K_PGDOWN && sel >= 0) {
+            int i = sel, t, h, last = m2_empty(line) ? 2 * nhist - 1 : 2 * nhist;
+            while(i < 2 * nhist && (line_span(i, &t, &h), t + h <= scroll + VIEW)) i++;
+            if(i > last) sel = last < 2 * nhist ? -1 : last;
+            else {
+                sel = i;
+                if(i < 2 * nhist) { line_span(i, &t, &h); scroll = t; }
+            }
+            continue;
+        }
         if(k == K_DOWN) {
             if(sel >= 0) {
                 if(tall_step(1)) continue;          /* EZ3 */
@@ -3011,7 +3082,6 @@ os_next_t calc_run(void)
 /* Typing in another app's input line with Calculate's keys (SHIFT/ALPHA,
    templates, cursor keys, DEL). Returns true if the key was used. The
    status-bar indicator state is shared (keypad_mod). */
-bool keypad_flat;
 bool keypad_type(cursor_t *c, int k)
 {
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
@@ -3034,10 +3104,21 @@ bool keypad_type(cursor_t *c, int k)
         settings_angle_toggle();
         return true;
     }
-    if(keypad_flat && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_SQUARE || k == K_POW)) {
-        /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured) */
-        mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
-        m2_insert_char(c, k == K_SQUARE ? 0xE5C2 : '^');
+    if(keypad_flat && m == MOD_NONE && (k == K_SQUARE || k == K_POW || k == K_FRAC || k == K_SQRT || k == K_EXP)) {
+        /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured);
+           V110AUDITMATHS: its cells too, and the fraction mark, √( and e^( */
+        undo_note(c, 1);
+        if(k == K_SQRT || k == K_EXP) m2_insert_char(c, k == K_SQRT ? TOK_FSQRT : TOK_FEXP);
+        else m2_insert_string(c, k == K_SQUARE ? "\xe5\xc2" : k == K_POW ? "^" : "\xbb");
+        return true;
+    }
+    if(keypad_flat && (m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) && (k == K_POW || k == K_SQRT || k == K_FRAC)) {
+        /* logab( and the x-th root sign; the mixed number does nothing (measured) */
+        mod = m == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_NONE;
+        if(k == K_FRAC) return true;
+        undo_note(c, 1);
+        if(k == K_POW) m2_insert_char(c, TOK_FLOGB);
+        else m2_insert_string(c, "\xb8");
         return true;
     }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);
@@ -3062,9 +3143,28 @@ bool keypad_type(cursor_t *c, int k)
     return used;
 }
 
+/* V110AUDITMATHS: a value typed on a row of a form is one line, as on the OS (1⌟6, √(2, 2^3): a template there was
+   drawn over the rows above and below. sh_ascii (sheet_calc.c) reads it */
+bool flat_type(cursor_t *c, int k, void (*behind)(void))
+{
+    bool was = keypad_flat;
+    keypad_flat = true;
+    bool used = behind ? field_type(c, k, behind) : keypad_type(c, k);
+    keypad_flat = was;
+    return used;
+}
+
 int keypad_mod(void) { return mod; }
 
 /* KEYS1: SHIFT or ALPHA dropped by a key that is not typed (A-LOCK stays) */
+/* V110AUDITUI (cgemu, every form): SHIFT or ALPHA is for one key only. A key that typed nothing with it (an arrow,
+   BACK...) still used it up: it goes when the screen is next drawn, or at the next key (keywait.c) */
+static bool mod_used;
+void keypad_mod_used(bool one) { if(mod_used) keypad_mod_clear(); mod_used = one && (mod == MOD_SHIFT || mod == MOD_ALPHA || mod == MOD_ALOCK_SHIFT); }
+bool keypad_types_none(int k)
+{
+    return (mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) && (k == K_0 || (k == K_DOT && !(clipboard && clipboard->n)));
+}
 void keypad_mod_clear(void)
 {
     if(mod == MOD_SHIFT || mod == MOD_ALPHA) mod = MOD_NONE;
