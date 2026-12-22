@@ -2378,6 +2378,8 @@ static char const *const solve_keys[XS_N] = {
     [XS_JOINT] = "discrete distribution spinner same constant model show",
     [XS_HIST] = "histogram frequency density bar bars area estimate",
     [XS_HCURVE] = "histogram curve model area limitation frequency polygon constant",
+    [XS_STAGES] = "speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey",
+    [XS_VLINE] = "vector vectors point line parallel extended produced segment lies",
 };
 static int solve_score1(int t, char const *q)
 {
