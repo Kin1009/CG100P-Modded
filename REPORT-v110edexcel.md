@@ -85,7 +85,7 @@ Edexcel and no "Edexcel" with AQA. The Exam Board row and the tour's question na
 
 ## 5. AQA is unchanged
 
-- 83 screens and workings with AQA (each question above but the ladders, every Formulae page, 15 searches) were compared byte for byte
+- 86 screens and workings with AQA (each question above but the ladders, every Formulae page, 15 searches) were compared byte for byte
   with main's simulator. Two differ, the searches EDEXCEL and AQA: they now list the Exam Board row.
 - Older suites changed only for the extra tour page and the extra Settings row: onbtest, v101listtest, v103powertest, v103themetest,
   v110fixtest and v101emu.py, the emulator suites' tour (one more key each), and three v101indextest frames and one of v101settest's recorded again.
@@ -93,7 +93,13 @@ Edexcel and no "Edexcel" with AQA. The Exam Board row and the tour's question na
 
 ## 6. Size and suites
 
-@@SIZE@@
+- With main merged up to 3adaf88e (v110fin, v110polish, v110mytheme): the normal, memory test, HwBig and giac builds have 0 errors, and
+  the whole tests/run.sh is ALL AT BASELINE. New: v110edexceltest, 149 of 149. onbtest went up from 182 to 184.
+- CGOS.g3a is 2,095,324 B: **1,828 B under the 2 MiB limit**. The next lane that adds much must free room first.
+- The formula text is packed (v110mytheme packed it too: one copy is kept, tools/sheets.c, then tools/mksheets.py). The text of x_solve.c
+  and help.c is unpacked after HOME's first frame.
+- v110edexceltest also checks the new screens in the themes, in Full Screen, and with extras off. The calculator itself was not used:
+  four lines are in DEVICE-TODO.md.
 
 ## Screens (shots/v110edexcel/, all looked at)
 
