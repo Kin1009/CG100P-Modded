@@ -509,9 +509,11 @@ static bool check_given(int *at)
     return true;
 }
 
+static uint32_t absent;                         /* what a "?F:" equation says is not there: a flask when not diluted */
 static bool do_eq(int e, char const *body, uint32_t all)
 {
     int u = -1;
+    if(all & absent) return false;
     for(int i = 0; i < F->nf; i++) if((all >> i & 1) && isnan(val[i])) u = i;
     if(u < 0 || nstep == 30) return false;
     if(!(all & real)) return false;                     /* constants alone say nothing */
@@ -602,11 +604,13 @@ static void step_lines(int k, bool final)
     sci_unit_t const *b = F->f[u].units, *w = b ? &b[S->unit[u]] : NULL;
     while(b && b->name && (b->k != 1 || b->a)) b++;
     char const *bn = b && b->name ? b->name : "";
+    if(nd[t].op == 's' && !final) return;               /* only a copy */
     tn = 0;
     tree(t, false, 0);
     if(!strcmp(sh, F->f[u].name)) sci_line("%s=%s", sh, tb);
     else sci_line("%s: %s=%s", F->f[u].name, sh, tb);
     tn = 0;
+    tb[0] = 0;
     if(nd[t].op != 's') { tree(t, true, 0); tx("="); }
     char v[40], a[34];
     num_text(keep, final ? -7 : -5, v, sizeof v);
@@ -646,6 +650,7 @@ bool sci_solve_eqs(void)
     uint32_t start = 0;
     for(int i = 0; i < F->nf; i++) if(!isnan(val[i])) start |= 1u << i;
     uint32_t soft_used = 0;
+    absent = 0;
     while(!failed) {
         bool did = false;
         for(int pass = 0; pass < 2 && !did; pass++)
@@ -657,6 +662,7 @@ bool sci_solve_eqs(void)
                 if(!on || (soft != 0) != (pass == 1)) continue;
                 if(soft && !isnan(val[field_of(soft)])) continue;
                 if(symbols(body, &all) == 1) did = do_eq(e, body, all);
+                if(did && soft) absent |= 1u << field_of(soft);
             }
         if(did) continue;
         int open = -1;
@@ -1557,8 +1563,33 @@ static sci_subject_t const *ls;
 static sci_group_t const *lg;
 static char const *group_name(int i) { return ls->groups[i].name; }
 static char const *form_name(int i) { return lg->forms[i].name; }
+#ifdef M2_HOST
+/* for tests/scitest.py: every form's fields, options and units, as the table has them */
+static void dump(void)
+{
+    sci_subject_t const *s;
+    for(int k = 0; k < 3; k++) for(int g = 0; g < subj[k]->ngroups; g++) for(int j = 0; j < subj[k]->groups[g].n; j++) {
+        sci_form_t const *f = &subj[k]->groups[g].forms[j];
+        s = subj[k];
+        fprintf(stderr, "SCI\t%s\t%d\t%d\t%s\t%s\t%d\n", s->name, g, j, f->name, f->keys, f->page != NULL);
+        if(f->grid) fprintf(stderr, "SCIG\t%d\t%s\t%d\t%s\n", f->grid->rows, f->grid->kind, f->grid->names != NULL, f->grid->sides ? f->grid->sides : "");
+        for(int i = 0; i < f->nf; i++) {
+            sci_field_t const *q = &f->f[i];
+            if(!q->sym) continue;
+            int w = -1;
+            for(int n = 0; q->when && n < f->nf; n++) if(f->f[n].sym == q->when) w = n;
+            fprintf(stderr, "SCIF\t%s\t%u\t%d\t%d\t%g\t%d\t%s\t", q->name, (unsigned)q->flags, w, q->on, q->def, q->unit, q->opts ? q->opts : "");
+            for(int u = 0; q->units && q->units[u].name; u++) fprintf(stderr, "%s%s", u ? "|" : "", q->units[u].name);
+            fputc('\n', stderr);
+        }
+    }
+}
+#endif
 bool sci_run(int i)
 {
+#ifdef M2_HOST
+    if(getenv("SIM_SCIDUMP")) dump();
+#endif
     int g = 0, gt = 0;
     while(1) {
         ls = sci_subject(i);
