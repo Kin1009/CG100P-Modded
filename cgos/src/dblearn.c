@@ -660,8 +660,9 @@ static bool stat_open(int t)
 
 //--- Formulae --------------------------------------------------------------------------------
 
-static char const *const items[6] = { "A-level: Booklet", "A-level: Must Know", "GCSE: Formulae", "Unit Circle", "Exact Values",
-                                      "Statistical Tables" };
+static char const *const items[7] = { "A-level: Booklet", "A-level: Must Know", "GCSE: Formulae", "Unit Circle", "Exact Values",
+                                      "Statistical Tables", "Statistics Help" };
+static char const *const word_names[2] = { "Large Data Set", "Statistics in Words" };
 
 /* a list of pages: Formulae's own, the tables' */
 static int list_at, left_item = -1;     /* V110AUDITMATHS: the row lit first; the item HOME left (db_resume) */
@@ -692,12 +693,15 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
     }
 }
 
-/* item i's page (true: HOME was pressed) */
+static bool words_open(int i) { return page_run(i ? SH_WORDS : SH_LDS, word_names[i]); }
+
+/* item i's page (true: HOME was pressed); 7, 8: Edexcel's data set and words, straight there */
 bool learn_open(int i)
 {
     in_rad = ev_angle == ANGLE_RAD;         /* as Calculate's angle setting, till TOOLS changes it */
     board_t const *b = board();
     bool home = i < 3 ? page_run(b->sheet[i], b->title[i] ? b->title[i] : items[i])
+              : i > 6 ? words_open(i - 7) : i == 6 ? list_run(items[6], word_names, 2, words_open)
               : i == 3 ? circle_run() : i == 4 ? table_run() : list_run(items[5], stat_names, 4, stat_open);
     left_item = home ? i : -1;
     return home;
@@ -709,7 +713,7 @@ bool learn_run(void)
     if(!db_resume) list_at = 0;
     if(i >= 0) {
         if(learn_open(i)) return true;
-        list_at = i;
+        list_at = i > 6 ? 6 : i;
     }
-    return list_run(board()->formulae, items, board()->tables ? 6 : 5, learn_open);
+    return list_run(board()->formulae, items, board()->tables ? 7 : 5, learn_open);
 }
