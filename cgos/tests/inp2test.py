@@ -168,8 +168,6 @@ STILL = [
     ('calc-history-lit', '1 1 EXE UP'),
     ('eq-type-list', '2'),
     ('eq-poly-cell-lit', '2 DOWN OK OK'),
-    ('eq-poly-cell-typing', '2 DOWN OK OK 1'),
-    ('eq-simul-cell-typing', '2 OK OK 7'),
     ('eq-result', '2 DOWN OK OK 1 EXE MINUS 3 EXE 2 EXE EXE'),
     ('gt-list', '5'),
     ('gt-view-window', '5 XTT EXE NEXTTAB'),
@@ -177,6 +175,9 @@ STILL = [
     ('stat-list', '4'),
     ('dist-list', '3'),
 ]
+# V110AUDITMATHS: a coefficient being typed has its cursor (cgemu, two frames 450 ms apart: INP2 caught it off)
+for name, keys in (('eq-poly-cell-typing', '2 DOWN OK OK 1'), ('eq-simul-cell-typing', '2 OK OK 7')):
+    check(blinks(keys)[1], '%s: the cursor blinks (%s)' % (name, keys))
 for name, keys in STILL:
     check(still(keys), '%s: nothing blinks (%s)' % (name, keys))
 

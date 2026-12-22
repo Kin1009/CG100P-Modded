@@ -2321,7 +2321,7 @@ static void trig_row(char const *lab, cx x)
     if(dec && !(c_type(x) == C_FLT || c_has_float(x))) {
         char t[24];
         size_t len = strlen(trig_digits);
-        ev_num_text(v, 10, '', t, sizeof t);
+        ev_num_text(v, 10, '\x87', t, sizeof t);
         if(len + strlen(t) + 3 < sizeof trig_digits) snprintf(trig_digits + len, sizeof trig_digits - len, "%s%s", len ? ", " : "", t);
     }
     char *u = trig_unit[nrows];

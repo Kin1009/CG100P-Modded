@@ -1428,7 +1428,7 @@ static bool t_slope(A, uint8_t const *ch)
         return ok;
     }
     double const *w = v[up ? 0 : 1];
-    double rad = M_PI / 180, net = w[P] * cos(w[B] * rad) - w[M] * w[G] * sin(w[T] * rad);
+    double rad = 3.14159265358979323846 / 180, net = w[P] * cos(w[B] * rad) - w[M] * w[G] * sin(w[T] * rad);
     if(fabs(net) < 1e-9) net = 0;
     char l[120], r[40], q[40], f[40];
     fmt_acc(w[R], r, sizeof r); fmt_acc(w[Q] * w[R], q, sizeof q); fmt_acc(fabs(net), f, sizeof f);

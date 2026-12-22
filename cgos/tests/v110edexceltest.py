@@ -255,7 +255,7 @@ Qs = [  # (paper and question, keys, the answers the scheme wants, its method in
     ('Jun24 P31 Q2b', form('correlation', '-0.51', '10', 0, '5', None), ['Do not reject H0'], ['0.5494']),
     ('Jun22 P32 Q3', form('forces as vectors', '4', '-1', '2', '3', None, None, '4', None, None, '4', 0), ['a=1.5i+0.5j'], []),
     ('Jun22 P32 Q1', form('variable acceleration', 1, '3x²', '-6x^{frac{1}{2}}', '4', None, None, '1', '-4', '1', 0), ['s=-62i+24j m'], ['c = -63', 'c = 28']),
-    ('Jun22 P32 Q2', form('inclined', 'atan(frac{3}{4})', '5', None, '0.5', '0', None, None, None, None, 1, 0), ['a=-1.96', 'R=39.2'], ['mg cos θ']),
+    ('Jun22 P32 Q2', form('inclined', 'atan(frac{3}{4})', '5', None, '0.5', '0', None, None, None, None, 2, 0), ['a=-1.96', 'R=39.2'], ['mg cos θ']),
     ('Jun22 P32 Q4', form('ladder', 1, 2, 'frac{3}{5}', '2', None, '2', '1.5', None, 0), ['(6)÷(5)Mg', '(57)÷(25)Mg', '(8)÷(19)'], ['Moments about A']),
     ('Jun23 P32 Q1', form('suvat', None, '0', None, '3.2', '5', 0), ['v=16 m/s', 's=40 m'], ['v = u + at']),
     ('Jun23 P32 Q4a', form('forces as vectors', '2.4', '1', None, None, None, None, '1', '-16', '-3', '5', 0), ['v=-4i+2j'], []),

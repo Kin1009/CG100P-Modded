@@ -962,7 +962,7 @@ static int line_height(int i)
 {
     int w, up, down;
     m2_measure(res_line[i], &w, &up, &down);
-    return up + down + 4;       /* the last row of it stays white */
+    return up + down + 3 + !i;  /* the last row of it stays white; the first row starts one lower */
 }
 static void draw_lines(void)
 {

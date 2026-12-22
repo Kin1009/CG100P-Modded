@@ -192,7 +192,7 @@ os_next_t db_run(void)
         draw_menu();
         dupdate();
         int k = key_wait();
-        if(k == K_HOME) break;                  /* V110AUDITMATHS: BACK does nothing here, as on the OS */
+        if(k == K_HOME || (k == K_BACK && os_from_search)) break;       /* V110AUDITMATHS: BACK does nothing here, as on the OS (but from HOME's search it is the results again) */
         if(k == K_UP) menu_sel = (menu_sel + n - 1) % n;
         if(k == K_DOWN) menu_sel = (menu_sel + 1) % n;
         menu_sel = list_page(k, menu_sel, menu_top, (FR_H - 48) / 48, n);

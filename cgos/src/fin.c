@@ -477,7 +477,8 @@ static void tools(void)
         else {
             fbond_t b;
             take_settings();
-            if(said(fin_bond(&b), behind_tools)) { memo(); return; }
+            int no = fin_bond(&b);          /* (the memorandum says it in its own words: measured) */
+            if(said(no == FE_ORDER ? FE_SETTING : no, behind_tools)) { memo(); return; }
         }
     }
 }

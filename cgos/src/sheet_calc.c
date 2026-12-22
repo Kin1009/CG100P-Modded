@@ -453,7 +453,7 @@ static bool has_frac(expr_t const *e)
 {
     for(int i = 0; i < e->n; i++) {
         item_t const *it = &e->it[i];
-        if(it->kind == IT_FRAC || it->kind == IT_MIXED) return true;
+        if(it->kind == IT_FRAC || it->kind == IT_MIXED || (it->kind == IT_CHAR && it->code == 0xBB)) return true;
         expr_t const *s[4] = { it->a, it->b, it->c, it->d };
         for(int k = 0; k < 4; k++) if(s[k] && has_frac(s[k])) return true;
     }
