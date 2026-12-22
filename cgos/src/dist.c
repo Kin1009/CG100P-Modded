@@ -225,7 +225,7 @@ static void field_text(double v, int len, char *out, int size)
         if(fabs(m) >= 9.9999999995) { e++; ev_num_text(v < 0 ? -1.0 : 1.0, 10, NEG, t, sizeof t); }
         char ex[12];
         /* (\x0f: the OS's small capital E, measured on lists' results) */
-        snprintf(ex, sizeof ex, "\x0f%s%02d", e < 0 ? "\x87" : "+", e < 0 ? -e : e);
+        snprintf(ex, sizeof ex, "\x0f%s%d", e < 0 ? "\x87" : "+", e < 0 ? -e : e);       /* (V110AUDITMATHS: 9.11881965E-4, no 0: measured) */
         /* (the long field holds one more: the E is narrow; measured
            1.7764821E-33, and 8.3997960|64 shown without its 0) */
         int room = len - (int)strlen(ex) + (len == 12);
@@ -708,16 +708,17 @@ static win_t window(void)
             mean = D.a * D.b / D.c;
             sd = sqrt(mean * (1 - D.b / D.c));
         }
-        /* measured: lambda 3.5 gives 13.745, p 0.2 gives 25.473 */
-        if(dsel == D_POISSON) { N = D.a + 5.476 * sqrt(D.a); mean = D.a; sd = sqrt(D.a); }
+        /* V110AUDITMATHS (measured, lambda 0.5 to 100: 11.5 up to 2, 13, 16, 23.5, 38.5 ... 158.5) */
+        if(dsel == D_POISSON) { N = 1.5 * (D.a > 2 ? D.a : 2) + 8.5; mean = D.a; sd = sqrt(D.a); }
         if(dsel == D_GEOMETRIC) {
             mean = 1 / D.a; sd = sqrt(1 - D.a) / D.a;
-            /* the first x with P(X<=x) >= 0.99, and one deviation (measured:
-               p 0.2 gives 25.472135.., the View Window's -3.1840169) */
-            N = D.a < 1 ? ceil(log(0.01) / dm_log1p(-D.a)) + sd : 1;
+            /* four means and 1, and one deviation (measured: p 0.2 gives 25.472135.., the View Window's -3.1840169;
+               p 0.05, 0.5, 0.9 and 1 too) */
+            N = 4 * mean + 1 + sd;
         }
-        if(N > 60 && dsel != D_GEOMETRIC) {
-            /* many trials: the window follows the bulk of the distribution */
+        bool bulk = os_extras && N > 60 && dsel != D_GEOMETRIC;
+        if(bulk) {
+            /* CG100+, many trials: the window follows the bulk of the distribution (the OS shows 0 to n) */
             double a = floor(mean - 5 * sd) - 1, b = ceil(mean + 5 * sd) + 1;
             if(a > 0) lo = a;
             if(b < N) N = b;
@@ -740,8 +741,8 @@ static win_t window(void)
         w.scale = 104.633 / peak;
         w.peak = peak;
         w.xstep = floor((w.xmax - w.xmin) / 10);
-        if(w.xstep < 1) w.xstep = 1;
-        if(w.xstep > 5) w.xstep = ladder(w.xstep);
+        if(w.xstep < 1) w.xstep = dsel == D_GEOMETRIC ? floor(w.xmax - w.xmin) / 10 : 1;
+        if(bulk) w.xstep = ladder(w.xstep);
     }
     else if(dsel == D_NORMAL) {
         w.xmin = D.a - 4.4 * D.b;
@@ -785,7 +786,7 @@ static win_t window(void)
     }
     /* y gridlines: 0.1 apart when the top of the window is 0.2 to 0.5 */
     double top = (190 - 72) / w.scale;
-    w.ystep = (top >= 0.2 && top <= 0.5) ? 0.1 : ladder(top / 4.4);
+    w.ystep = (top >= 0.2 && top <= 0.5) || dm_discrete(dsel) ? 0.1 : ladder(top / 4.4);
     w.cmin = w.xmin; w.cmax = w.xmax; w.cscale = w.scale;
     if(dsel == D_CHI2 && D.a == 1) {
         /* measured: the curve's scale is a little above the grid's */
@@ -922,16 +923,17 @@ static void draw_graph(void)
                 if((c + y) & 1) gpx(&w, c, y, colour);
     }
 
-    /* gridlines */
+    /* gridlines (V110AUDITMATHS, measured: none, dots neither, when the y steps are close, and closer still no labels) */
+    double pitch = disc ? w.ystep * w.scale : 100;
     double first = ceil(gx0 / w.xstep);
-    for(int i = 0; i < 200 && grid_mode == 2; i++) {
+    for(int i = 0; i < 200 && grid_mode == 2 && pitch > 15; i++) {
         double g = (first + i) * w.xstep;
         if(g > gx1 + w.xstep) break;
         int c = gcol(&w, g);
         if(c < cl || c > cr) continue;
         for(int y = 72; y <= w.bottom; y++) gpx(&w, c, y, theme_grid_colour());
     }
-    for(int i = 1; i < 60 && grid_mode != 1; i++) {
+    for(int i = 1; i < 60 && grid_mode != 1 && pitch > 15; i++) {
         int r = grow(&w, i * w.ystep);
         if(r < 72) break;
         if(grid_mode == 2)
@@ -962,7 +964,7 @@ static void draw_graph(void)
     if(yaxis && axes_mode != 1) {
         for(int y = 72; y <= w.bottom; y++) gpx(&w, axis, y, OS_BLACK);
         /* y labels: they end 1 px left of the axis; rows above 72 are cut */
-        for(int i = 1; i < 60 && axes_mode == 2; i++) {
+        for(int i = 1; i < 60 && axes_mode == 2 && pitch > 12.5; i++) {
             int r = grow(&w, i * w.ystep);
             if(r < 72) break;
             char t[24];

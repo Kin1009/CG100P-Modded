@@ -1670,6 +1670,31 @@ static void bracket_exp10(expr_t *e)
     }
 }
 
+/* V110AUDITMATHS (measured): and a fraction right after a value: 2 put before 3/4 is 2(3/4), x(3/4), √2(3/4) */
+static void bracket_fracs(expr_t *e)
+{
+    for(int i = 0; i < e->n; i++) {
+        item_t *it = &e->it[i];
+        if(it->a) bracket_fracs(it->a);
+        if(it->b) bracket_fracs(it->b);
+        if(it->c) bracket_fracs(it->c);
+        if(it->d) bracket_fracs(it->d);
+    }
+    for(int i = 1; i < e->n; i++) {
+        item_t const *b = &e->it[i - 1];
+        if(e->it[i].kind != IT_FRAC) continue;
+        int c = b->kind == IT_CHAR ? b->code : 0;
+        bool value = b->kind == IT_SQRT || b->kind == IT_POW || b->kind == IT_NROOT || b->kind == IT_ABS || (c >= '0' && c <= '9')
+            || (c >= 'A' && c <= 'Z') || c == '.' || c == ')' || c == 0x90 || c == 0xE64F || c == 0xE647 || c == 0xE5C2 || c == 0xE5CA;
+        if(!value) continue;
+        cursor_t at = { e, i + 1 };
+        m2_insert_char(&at, ')');
+        at.pos = i;
+        m2_insert_char(&at, '(');
+        i += 2;
+    }
+}
+
 /* A ×10 exponent with more than two digits is a Syntax ERROR */
 static bool exp10_too_long(expr_t const *e)
 {
@@ -2160,6 +2185,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     bool long_exp = exp10_too_long(e_line);
     int n0 = e_line->n;
     bracket_exp10(e_line);
+    bracket_fracs(e_line);
     if(e_line->n != n0 && active) { cur.e = e_line; cur.pos = e_line->n; }
     m2_to_ascii(e_line, ascii, sizeof ascii);
     cas_area_wanted = os_extras && catalog_area_pick;       /* NOV1FIX3: the area lines only when the "area" search led here */

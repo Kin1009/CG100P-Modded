@@ -1200,6 +1200,19 @@ static void equ_put(void const *d, int size) { (void)size; tab[type] = *(table_t
 static undo_grid_t const eq_undo = { equ_snap, equ_put, 0 };
 static void eq_save(void) { undo_grid_save(&eq_undo); }
 
+static void delete_all(void)
+{
+    static char const *const yes[2] = { "OK", "Cancel" };
+    popup_ask_title_y = 49;                 /* (measured) */
+    int r = popup_ask("Delete All?", yes, 2, draw_editor);
+    popup_ask_title_y = 45;
+    if(r == 0) {
+        undo_grid_save(&eq_undo);           /* V110DAILY */
+        clear_table(&tab[type]);
+        tab[type].row = tab[type].col = tab[type].scroll = 0;
+    }
+}
+
 static void editor_tools(void)
 {
     /* HOMES2: Polynomial's extra tools (CG100+ extras only), on the coefficients typed */
@@ -1211,14 +1224,7 @@ static void editor_tools(void)
         return;
     }
     if(r == 0) edit_cell(-1);
-    if(r == 1) {
-        static char const *const yes[2] = { "OK", "Cancel" };
-        if(popup_ask("Delete All?", yes, 2, draw_editor) == 0) {
-            undo_grid_save(&eq_undo);           /* V110DAILY */
-            clear_table(&tab[type]);
-            tab[type].row = tab[type].col = tab[type].scroll = 0;
-        }
-    }
+    if(r == 1) delete_all();
 }
 
 //--- Keys -------------------------------------------------------------------------------
@@ -1293,6 +1299,7 @@ static void key_editor(int k)
         }
     }
     if(k == K_TOOLS) editor_tools();
+    else if(k == K_AC) { if(keypad_mod()) keypad_mod_clear(); else delete_all(); }        /* V110AUDITMATHS (measured) */
     else if(field_popup_key(k)) edit_cell(k);           /* UX8: CATALOG too (the OS opens it) */
     else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
     else if(eq_types_something(k)) edit_cell(k);

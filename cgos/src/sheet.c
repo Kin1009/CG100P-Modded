@@ -1672,7 +1672,8 @@ static void key_grid(int k)
     if(pasting) {
         if(k == K_BACK) { pasting = 0; return; }
         if(k == K_OK || k == K_EXE) { paste(); return; }
-        if(k != K_LEFT && k != K_RIGHT && k != K_UP && k != K_DOWN) return;      /* V110AUDITMATHS (measured) */
+        if(k != K_LEFT && k != K_RIGHT && k != K_UP && k != K_DOWN) return;
+        if((k == K_LEFT && cc == 0) || (k == K_UP && cr == 0)) return;      /* (not onto the names) */      /* V110AUDITMATHS (measured) */
     }
     /* V110AUDITMATHS (measured): with a whole row or column lit, DEL, AC and typing do nothing (Tools > Clear empties it) */
     if((cc < 0 || cr < 0) && (k == K_DEL || k == K_AC || k == K_VARIABLE || k == K_CATALOG || eq_types_something(k)

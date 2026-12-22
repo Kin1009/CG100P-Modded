@@ -413,7 +413,10 @@ static bool take_suggestion(void)
     py_word_t t;
     int n = suggestion(cand, &t);
     if(cand < 0 || cand >= n) return false;
-    char const *pre = *t.pre == '.' ? t.pre + 1 : t.pre;
+    char pre[40];
+    snprintf(pre, sizeof pre, "%s", *t.pre == '.' ? t.pre + 1 : t.pre);
+    int l = strlen(pre);
+    if(l && pre[l - 1] == ' ') pre[l - 1] = 0;          /* V110AUDITMATHS (measured): while, not "while " */
     cand = -1;
     type_word(pre + (cur - word_start()), t.post);
     return true;
