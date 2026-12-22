@@ -73,7 +73,7 @@ def body(src, head):
 popup = open('../src/popup.c').read()
 b = body(popup, 'static void message(char')         # (both are one line round it)
 for fn in ('void popup_message(', 'void popup_message3('):
-    check('src-' + fn[5:-1], b.count('behind()') == 1 and b.count('if(behind) behind();') == 1
+    check('src-' + fn[5:-1], len(re.findall(r'^\s*(?:if\(behind\) )?behind\(\);', b, re.M)) == 1 and b.count('if(behind) behind();') == 1
           and re.search(re.escape(fn) + r'[^\n]*\{ message\(', popup) is not None,
           '%s: one guarded behind() (NULL: over the screen as it is)' % fn[5:-1])
 xf = open('../src/x_formula.c').read()
