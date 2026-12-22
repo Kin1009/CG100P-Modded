@@ -1,6 +1,6 @@
 # REPORT edx-algebra: Edexcel A-level algebra, functions, sequences, lines and circles, models, proof
 
-Branch edx-algebra, on main d418fde3. Nothing pushed or put on a calculator. Papers: Edexcel Jun22, Jun23, Jun24, Pure 1 and 2.
+Branch edx-algebra, on main f22d3dd1. Nothing pushed or put on a calculator. Papers: Edexcel Jun22, Jun23, Jun24, Pure 1 and 2.
 These parts lost 144 marks when the papers were sat. Marked again by the same schemes they lose 12: **132 marks won**.
 I marked my own work, on questions I had seen. oct20 and oct21 were not opened: they are the fair test.
 
