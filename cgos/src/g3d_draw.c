@@ -760,9 +760,10 @@ static void cell_rows(patch_t *q)
     }
 }
 
-static p3_t fp[(KMAX + 1) * (KMAX + 1)];
-static s3_t fs[(KMAX + 1) * (KMAX + 1)];
-static int32_t fj[(KMAX + 1) * (KMAX + 1)];
+#define FINE2 ((KMAX + 1) * (KMAX + 1))
+static p3_t *fp;                        /* a cell cut finely: FINE2 each, one block, while a frame is drawn */
+static s3_t *fs;
+static int32_t *fj;
 
 static void draw_patch(patch_t const *q)
 {
@@ -1013,7 +1014,8 @@ void g3_render(void)
         basis[k][1] = 16384 - basis[k][0] - basis[k][2] - basis[k][3];
     }
     for(int k = 0; k < npa; k++) prepare(&pa[k]);
-    rules = malloc(MAXRULE * sizeof *rules);
+    rules = malloc(MAXRULE * sizeof *rules + FINE2 * (sizeof *fp + sizeof *fs + sizeof *fj));
+    fp = (p3_t *)(rules + MAXRULE); fj = (int32_t *)(fp + FINE2); fs = (s3_t *)(fj + FINE2);
     nrule = 0;
     if(rules) rule_all();
     head = calloc(BAND * bw, sizeof *head);

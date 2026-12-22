@@ -33,6 +33,9 @@ bool g3_go_home;
 static int tab;                         /* 0 Function, 1 Graph */
 static int fsel, fpart;                 /* -1 View Window, 0.. the rows, rows() Execute; a Parametric row's line */
 static bool live;                       /* the graph kept is of these rows, window and settings */
+/* the work of a tab bar and of the View Window's list: with the pictures, on the heap (the giac build's static RAM is full) */
+typedef struct { uint16_t left[23][192], arrow[2][23][21]; popitem_t it[G3_VWN + 2]; char v[G3_VWN][24]; } work_t;
+static work_t *tabs_work;
 static uint8_t *art;                    /* the pictures and the formulas cut from the OS, while the app is open */
 
 bool eq_types_something(int k);         /* equation.c: a key that types */
@@ -45,8 +48,7 @@ static bool is_template(int t) { return t >= G3_LINE; }
 void g3_tabs(int lit)
 {
     int y0 = at_bottom(193), n = 192 * 2;
-    static uint16_t left[23][192];
-    static uint16_t arrow[2][23][21];       /* both ends' arrows show whichever tab is lit (measured) */
+    uint16_t (*left)[192] = tabs_work->left, (*arrow)[23][21] = tabs_work->arrow;       /* both ends' arrows show whichever tab is lit (measured) */
     conic_tabs(2);
     for(int r = 0; r < 23; r++) memcpy(arrow[0][r], &gint_vram[DWIDTH * (FR_Y + y0 + r) + FR_X], sizeof arrow[0][r]);
     conic_tabs(0);
@@ -89,10 +91,10 @@ void g3_status(void) { os_status(&img_status_list); keypad_mod_icon(FR_X + 16, F
 
 static bool art_open(void)
 {
-    art = malloc(g3_rawlen);
-    if(art && zinflate(art, g3_rawlen, g3_z, g3_zlen) == g3_rawlen) return true;
-    free(art);
-    art = NULL;
+    tabs_work = malloc(sizeof *tabs_work + g3_rawlen);
+    art = (uint8_t *)(tabs_work + 1);
+    if(tabs_work && zinflate(art, g3_rawlen, g3_z, g3_zlen) == g3_rawlen) return true;
+    free(tabs_work);
     return false;
 }
 
@@ -713,7 +715,7 @@ static void form_behind(void) { behind = true; draw_form(); behind = false; }
 
 /* a value typed in a cell; false: left */
 static bool eq_digit(uint16_t c) { return (c >= '0' && c <= '9') || c == '.'; }
-/* the Ã10 key types the small Ã10 on the line, whatever its setting (measured) */
+/* the x10 key types the small x10 on the line, whatever its setting (measured) */
 static void form_key(cursor_t *c, int k)
 {
     if(k == K_EXP10 && !keypad_mod()) m2_insert_char(c, 0x0F);
@@ -737,7 +739,7 @@ static bool type_cell(int first, double *out)
             ev_value_err = 0;
             if(e->it[0].code != 0x0F && ev_value(a, out)) { ok = true; break; }
             popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, form_behind);
-            /* the cursor (measured): 1Ã·0 before the 0, Ã·3 at the start */
+            /* the cursor (measured): 1/0 before the 0, /3 at the start */
             if(ev_value_err && ev_value_err != EV_SYNTAX)
                 while(c.pos > 0 && e->it[c.pos - 1].kind == IT_CHAR && (eq_digit(e->it[c.pos - 1].code))) c.pos--;
             else if(!eq_digit(e->it[0].code)) c = (cursor_t){ e, 0 };
@@ -1029,8 +1031,8 @@ bool g3_view_window(void (*under)(void), bool with_draw, bool angles_now)
 {
     static char const *const nm[G3_VWN] = { "\x90 Minimum", "\x90 Maximum", "\x90 Grid", "\xE6\xF0 Minimum", "\xE6\xF0 Maximum", "\xE6\xF0 Grid",
         "\xE6\xF2 Minimum", "\xE6\xF2 Maximum", "S Minimum", "S Maximum", "S Grid", "T Minimum", "T Maximum", "T Grid", "Angle \xE6\x47", "Angle \xE5\x55" };
-    static char v[G3_VWN][24];
-    static popitem_t it[G3_VWN + 2];
+    char (*v)[24] = tabs_work->v;
+    popitem_t *it = tabs_work->it;
     int sel = 0, d = with_draw;
     if(angles_now) { g3_vw[VTH] = g3_theta; g3_vw[VPH] = g3_phi; }
     while(1) {
@@ -1271,8 +1273,7 @@ os_next_t g3d_run(void)
         else { g3_graph_tab(); if(!g3_go_home) tab = 0; }
     }
     g3_free();
-    free(art);
-    art = NULL;
+    free(tabs_work);
     conic_close();
     popup_whole_frame = whole;
     return GO_HOME;
