@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""V110FIN: the contact sheets of Financial, shots/v110fin/ (python3 v110finsheets.py)"""
+"""V110FIN: the contact sheets of Financial, docs/shots/v110fin/ (python3 v110finsheets.py)"""
 import io, json, os, re, subprocess
 from PIL import Image, ImageDraw
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-SIM, OUT = '../sim/build/sim', '../../shots/v110fin'
+SIM, OUT = '../sim/build/sim', '../../docs/shots/v110fin'
 os.makedirs(OUT, exist_ok=True)
 clean = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
 src = open('v1fintest.py').read()

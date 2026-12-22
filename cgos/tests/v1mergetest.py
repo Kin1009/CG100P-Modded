@@ -14,7 +14,7 @@
          three-choice list (v1pwr).
 
     tests/v1mergetest.py [word ...]       only the checks whose name has a word
-    tests/v1mergetest.py --previews        also PNGs of the daily screens and both sides' screens in shots/v1merge/
+    tests/v1mergetest.py --previews        also PNGs of the daily screens and both sides' screens in docs/shots/v1merge/
 """
 import os, re, subprocess, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -120,11 +120,11 @@ if not words or any(w in 'both-poly both-power-off both-vanilla' for w in words)
     check('both-power-off', rc == 0 and val and val[-1][1] == 'CG100+' and i >= 0 and names[i + 1:i + 4] == ['CG100+', 'Casio', 'Off'],
           'System > CG100+ > Power-off Effect = CG100+, OK lists CG100+ / Casio / Off (v1pwr) [%s %s]' % (val[-1:], names[i + 1:i + 4] if i >= 0 else None))
 
-# --- previews: python3 tests/v1mergetest.py --previews -> shots/v1merge/ ---------------------------
+# --- previews: python3 tests/v1mergetest.py --previews -> docs/shots/v1merge/ ---------------------------
 if '--previews' in sys.argv:
     import tempfile, shutil
     from PIL import Image
-    dst = os.path.join('..', '..', 'shots', 'v1merge')
+    dst = os.path.join('..', '..', 'docs', 'shots', 'v1merge')
     os.makedirs(dst, exist_ok=True)
     def ppm(b):
         parts = b.split(b'\n', 3)
@@ -162,7 +162,7 @@ if '--previews' in sys.argv:
     big(shot('HOME 2 DOWN OK OK 1 EXE MINUS 4 EXE 4 EXE EXE')).save(os.path.join(dst, 'poly-repeated-root.png'))
     big(shot('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN')).save(os.path.join(dst, 'power-off-effect-row.png'))
     big(shot('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN OK')).save(os.path.join(dst, 'power-off-effect-list.png'))
-    print('v1mergetest: previews in shots/v1merge/')
+    print('v1mergetest: previews in docs/shots/v1merge/')
 
 print('v1mergetest passed %d of %d' % (passed, total))
 sys.exit(0 if passed == total else 1)

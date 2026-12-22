@@ -508,10 +508,13 @@ static void cells(int was)
    comes back. BACK where the search opened it leaves it (os_from_search), back to the search's list */
 int home_addins(void) { return nadd; }
 char const *home_addin_name(int i) { return i >= 0 && i < nadd ? add_name[i] : ""; }
+#define PYTHON_APP 12
+bool python_leave(void (*behind)(void));   /* python.c */
 static int search_lit = -1;                /* the app HOME left by HOME from the search (lit), or -1 */
 int home_open_app(int a)
 {
     if(a < 0 || a >= APP_COUNT) return HS_BACK;
+    if(a != PYTHON_APP && !python_leave(draw_screen)) return HS_BACK;      /* V110PYTHON */
     bool was = os_from_search;
     os_from_search = true;
     os_cur_app = a;
@@ -549,7 +552,7 @@ int home_eact(void)
 }
 bool home_is_eact(int app) { return eact_index >= 0 && app == HOME_ADDIN + eact_index; }
 
-static int home_loop(void)
+static int home_pick(void)
 {
     /* speed: while the view does not scroll, a move draws two cells (each is
        a whole 92 x 64 picture), not the screen */
@@ -693,8 +696,11 @@ static int home_loop(void)
             was = -1;
             continue;
         }
+        bool asked = false;
         for(int i = 0; i < APP_COUNT; i++)
             if(k == badge_keys[i]) {
+                /* V110PYTHON: (measured) the question comes over HOME as it was, Python still lit */
+                if(home_app_at(i) != PYTHON_APP && !python_leave(draw_screen)) { asked = true; break; }
                 int s0 = scroll, a = home_app_at(i);    /* the badge's place: its app in this order */
                 was = sel;
                 sel = app_cell(a);
@@ -708,6 +714,7 @@ static int home_loop(void)
                 }
                 return a;
             }
+        if(asked) { was = -1; continue; }
 
         int row = sel / COLS, col = sel % COLS;
         if(k == K_RIGHT) sel = (sel + 1) % CELLS;
@@ -744,11 +751,15 @@ static int home_loop(void)
     }
 }
 
+/* V110PYTHON: what is opened next. Python stays as HOME left it until another app opens; its file's changes are asked
+   about first, over HOME (measured: "Save this file?"); BACK there, and HOME stays */
 int home_run(void)
 {
     mod_off();
     theme_splash();             /* show the Femboy welcome line on every HOME entry */
-    int r = home_loop();
-    mod_off();          /* ALPHA does not go on into the app */
-    return r;
+    while(1) {
+        int a = home_pick();
+        mod_off();          /* ALPHA does not go on into the app */
+        if(a == PYTHON_APP || python_leave(draw_screen)) return a;
+    }
 }

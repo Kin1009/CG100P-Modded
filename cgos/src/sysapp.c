@@ -418,7 +418,8 @@ static int theme_page(void)
         else if(key == K_TOOLS) {
             static char const *const own[4] = { "Edit", "Copy and Edit", "Delete", "Theme Files" };
             static char const *const others[2] = { "Copy and Edit", "Theme Files" };
-            int p = t >= TH_CUSTOM ? popup_menu("Tools", own, 4, draw_themes) : popup_menu("Tools", others + (t == TP_NEW), 2 - (t == TP_NEW), draw_themes);
+            int p = t >= TH_CUSTOM && t != TP_NEW ? popup_menu("Tools", own, 4, draw_themes)     /* (TP_NEW is above TH_CUSTOM) */
+                                              : popup_menu("Tools", others + (t == TP_NEW), 2 - (t == TP_NEW), draw_themes);
             if(p < 0) continue;
             if(t < TH_CUSTOM || t == TP_NEW) p = p || t == TP_NEW ? 3 : 1;
             if(p == 3) { mytheme_files(); continue; }
@@ -450,8 +451,7 @@ static int theme_page(void)
         int k = tp_k, n = tp_n;
         if(key == K_UP) k = k > 0 ? k - 1 : n - 1;
         if(key == K_DOWN) k = k < n - 1 ? k + 1 : 0;
-        if(key == K_PGUP) k = k >= TP_VIS ? k - TP_VIS : 0;
-        if(key == K_PGDOWN) k = k + TP_VIS < n ? k + TP_VIS : n - 1;
+        k = list_page(key, k, tp_top, TP_VIS, n);
         /* RIGHT: the next group's first theme (from Light: Dark); LEFT: this group's first, or from
            there the group before's (round from either end) */
         if(key == K_RIGHT || key == K_LEFT) {
@@ -564,6 +564,7 @@ static os_next_t power_page(int row)
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
         if(k == K_UP) wsel = (wsel + wrows() - 1) % wrows();
         if(k == K_DOWN) wsel = (wsel + 1) % wrows();
+        wsel = list_page(k, wsel, wtop, os_extras ? WVIS : 2, wrows());
         if(wsel < wtop) wtop = wsel;
         if(wsel >= wtop + WVIS) wtop = wsel - WVIS + 1;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) {
@@ -903,6 +904,7 @@ static os_next_t csv_page(int row)
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;
         if(k == K_UP) csel = (csel + 2) % 3;
         if(k == K_DOWN) csel = (csel + 1) % 3;
+        csel = list_page(k, csel, 0, 3, 3);
         if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
         char t[24];
         strcpy(t, csv_labels[csel]);
@@ -1051,6 +1053,7 @@ static os_next_t user_page(void)
         if(k == K_HOME) { next = GO_HOME; break; }
         if(k == K_BACK) break;
         if(k == K_UP || k == K_DOWN) { usel ^= 1; continue; }
+        if(k == K_PGUP || k == K_PGDOWN) { usel = k == K_PGDOWN; continue; }
         if(k == K_ALPHA) { ualock = !ualock; continue; }
         if(!have_key && (k == K_TOOLS || k == K_DEL || k == K_AC || (ualock ? sys_alpha_char(k) : sys_digit_char(k)))) {
             have_key = lock_ask(key);
@@ -1327,6 +1330,12 @@ static os_next_t cg_page(int page, int item)
             cg_scroll();
             continue;
         }
+        if(k == K_PGUP || k == K_PGDOWN) {
+            cg_sel = list_page(k, cg_sel, cg_top, VIS, cg_n);
+            while(!cg_lit(cg_sel)) cg_sel = (cg_sel + 1) % cg_n;
+            cg_scroll();
+            continue;
+        }
         if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
         cgrow_t const *r = cg_rows[cg_sel];
         if(k == K_RIGHT && (r->kind == CK_FULL || r->kind == CK_TOG)) continue;     /* (a switch: OK) */
@@ -1419,6 +1428,7 @@ static os_next_t menu_run(bool *in_page)
         if(k == K_BACK) return GO_QUIT;
         if(k == K_UP) sel = (sel + ROWS - 1) % ROWS;
         if(k == K_DOWN) sel = (sel + 1) % ROWS;
+        sel = list_page(k, sel, top, MVIS, ROWS);
         if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
         if(sys_page(false) == GO_HOME) { if(in_page) *in_page = true; return GO_HOME; }
     }

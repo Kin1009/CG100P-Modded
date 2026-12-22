@@ -4,7 +4,7 @@ Read this before changing anything here. It is for coding agents and for people;
 
 ## The plan
 
-Read docs/PLAN.md first: the goal (an A on a real AQA A-level paper by someone with zero maths knowledge, using only this calculator), the rules every change follows, and the lanes. AQA only for now.
+Read docs/PLAN.md first: the goal (an A on a real AQA A-level paper by someone with zero maths knowledge, using only this calculator), the rules every change follows, and the lanes. AQA first; Edexcel is the second board.
 
 ## What this is
 
@@ -14,17 +14,20 @@ CG100+: CASIO's fx-CG100 OS 02.20 redrawn as an add-in, pixel for pixel, with A-
 cgos/tests/README.md.
 
 Development happens in the open: every job that passes all the suites lands on `main` with its own commits, and the
-history goes back to the first one (27 Nov 2026). `main` is work in progress; releases are what Casio Unlocked installs.
+history goes back to the first one (27 Nov 2026): never squashed, never force-pushed. `main` is work in progress; releases are what Casio Unlocked installs.
 Merged pull requests are picked into the maintainer's working copy and tested there too, so keep each one small and about
-one thing. `REPORT-*.md` say what each job did, `shots/` show it.
+one thing. `docs/reports/` says what each job did, `docs/shots/` shows it.
+
+Keep the root clean: a report goes to `docs/reports/REPORT-NAME.md`, its pictures to `docs/shots/NAME/`, other notes to
+`docs/`.
 
 ## Set up and build
 
-    tools/get-toolchain.sh          # prebuilt toolchain, Linux x86_64, ~55 MB, SHA-256 checked
+    tools/get-toolchain.sh          # compiler + fxSDK (prebuilt, Linux x86_64, checked) and gint-cu (from source)
     ./build.sh cgos                 # -> cgos/CGOS.g3a
     cgos/sim/build.sh               # PC simulator -> cgos/sim/build/sim (plain gcc)
 
-Host packages: cmake, make, gcc, python3 with Pillow, libpng. CI (`.github/workflows/build.yml`) builds both on
+Host packages: curl, xz, git, cmake, make, gcc, python3 with Pillow, libpng. CI (`.github/workflows/build.yml`) builds both on
 every push and PR.
 
 The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS and need your own OS 02.20 image
@@ -32,7 +35,7 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 
 ## Done means
 
-1. `./build.sh cgos` and `cgos/sim/build.sh` build, with no new warnings. CGOS.g3a stays under 2 MiB.
+1. `./build.sh cgos` and `cgos/sim/build.sh` build, with no new warnings. CGOS.g3a stays under 3 MiB.
 2. With the OS image and frames: `cgos/tests/run.sh` passes. `tests/baseline.txt` only ever goes up; a suite below
    its baseline is not mergeable. `costtest.py` must not get worse (cost only goes down).
 3. Maths: answers checked against an independent source (SymPy for the CAS, reviewed expected files for the rest),
@@ -49,7 +52,7 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 
 ## Rules of the platform (break one and the calculator freezes or resets)
 
-- Only the CG100 gint fork (in the toolchain) runs on this calculator; old fx-CG50 add-ins don't.
+- Only the CG100 gint fork ([gint-cu](https://github.com/PointOfPressure/gint-cu), in the toolchain) runs on this calculator; old fx-CG50 add-ins don't.
 - Quit by returning from `main()`, after `cg_quit()`. Never `gint_osmenu()`, `gint_poweroff()`,
   `gint_set_quit_handler()`, gint's `getkey()` / `keydown()` or gint's key names: use the base's keys (cg.h).
 - Static data shares 512 KiB with gint: big arrays go on the heap (`malloc`, about 6 MiB).
@@ -58,7 +61,8 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 - printf on the calculator (fxlibc) has no `*` width or precision: `"%.*s"` reads garbage. Cut strings with memcpy.
   The simulator refuses it too, and CI greps for it.
 - The calculator is far slower than the PC: measure with costtest.py, don't judge speed in the simulator.
-- Screen 396 x 224, RGB565. File names 8.3. Binary at most 2 MiB.
+- Screen 396 x 224, RGB565. File names 8.3. CGOS.g3a under 3 MiB (`ROM 3` in `cgos/CMakeLists.txt`): the
+  loader copies at most 3.4 MiB to RAM, and what the add-in takes, its heap loses. Other add-ins: 2 MiB unless they say `ROM`.
 - Hardware and OS details: cgdoom-cg100's
   [PLATFORM.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/PLATFORM.md) and
   [DEVELOPMENT.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/DEVELOPMENT.md).
@@ -67,9 +71,9 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 
 - Never flash, write to or send anything to a connected calculator (fxlink, cg100-push, USB copy, OS update) unless
   the person you work for says so for that step.
-- Never commit build output, CASIO OS images, OS fonts, or new CASIO screenshots outside `cgos/tests/`.
+- Never commit build output, CASIO OS images, OS fonts, or new CASIO screenshots outside `cgos/tests/` and `docs/shots/`.
 - `lib/` changes that the SDK needs are made in both repos, or flagged in the PR.
-- `lib/tlb/` is GPL-2.0 (from CGDoom). Don't copy code from it into LGPL files, or the other way.
+- `lib/` is LGPL-3.0-or-later: no GPL-only code in it.
 - Keep to the code's style: C, gnu11, 4 spaces, `if(` with no space, short comments that say why. No new
   dependencies without a reason in the PR.
 - Unsure whether something is safe on a calculator? Ask in the PR rather than guess.

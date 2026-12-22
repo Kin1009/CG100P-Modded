@@ -371,6 +371,7 @@ int os_key_filter(int k)
     key_del_repeats = key_accel = os_extras;        /* KEYS1: held DEL repeats with CG100+'s extras (lib/keys.c) */
     if(k < 0) return k;
     activity();
+    keypad_mod_used(false);
     if(k == K_HOME && (os_cur_app >= 0 || home_nest)) home_due = 1;      /* V110DAILY */
     /* V110DAILY: SHIFT 0 on an answer an app offers (calc.c clip_offer): SHIFT is held back from the app
        (its indicator shown) until the next key; 0 then opens Clipboard > Copy, anything else (SHIFT again too)
@@ -415,6 +416,7 @@ int os_key_filter(int k)
     shift_on = k == K_SHIFT ? !shift_on : false;
     cg_clock_work();            /* CLK1: a key starts work: Fast raises the clock (lib/clock.c) */
     os_key_last = k;            /* V110SEARCH */
+    keypad_mod_used(k != K_SHIFT && k != K_ALPHA);     /* V110AUDITUI */
     return k;
 }
 

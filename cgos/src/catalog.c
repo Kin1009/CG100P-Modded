@@ -773,6 +773,7 @@ static void badge(int y, int k, bool sel)
             else if(sel) px(40 + i, y + r, OS_WHITE);
         }
 }
+void catalog_badge(int y, int k, bool sel) { badge(y, k, sel); }   /* V110PYTHON: Python's Catalog > All */
 
 static int put_text(int x, int y, uint16_t color, char const *s)
 {

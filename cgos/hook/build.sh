@@ -6,7 +6,7 @@
 #   hook/build.sh [out.c]      (default ../src/offhook_bin.c)
 set -e
 cd "$(dirname "$0")"
-TC=${TC:-$HOME/dev/cgdoom-cg100/toolchain/bin/sh-elf-}
+TC=${TC:-${CG100_TOOLCHAIN:-$HOME/.local/share/cg100-toolchain}/bin/sh-elf-}
 OUT=${1:-../src/offhook_bin.c}
 B=${HOOK_BUILD:-build}
 mkdir -p "$B"

@@ -245,6 +245,50 @@ void ui_message(char const *title, char const *text);
 /* A question; OK or EXE = true, BACK = false. */
 bool ui_confirm(char const *title, char const *text);
 
+//--- 18-bit colour (optional) -------------------------------------------------
+
+/* V110COLOUR: 262,144 colours instead of 65,536: red and blue get 64 steps as green has, so gradients, photos and
+   greys band half as much. Only for add-ins that call these; the code is not even linked into the others.
+
+     if(!cg_colour18_begin()) return 1;               a second frame buffer (260 KiB); false: no memory
+     cg_colour18_pixel(x, y, 0xFF8040);               draw into it, colours are 0xRRGGBB
+     cg_colour18_update();                            show it
+     cg_colour18_end();                               free the buffer
+
+   Text and gint's drawing: draw into gint's own screen as always, then copy it over with cg_colour18_from_vram().
+   dupdate() shows gint's screen as before and can be mixed with cg_colour18_update() freely: each frame on the panel
+   is whichever was sent last. The same for ui_message(), ui_menu(), files, SHIFT AC and leaving: the panel is in the
+   OS's 16-bit format at every moment except inside the update itself, so there is nothing to switch back.
+
+   Cost: a frame is 266,112 bytes against dupdate()'s 177,408, so 1.5 times its time to send, and the CPU waits for it
+   (dupdate() returns while the DMA works). Interrupts wait up to a seventh of that. Redraw little and send only the
+   rows that changed. Each part's low 2 bits are not shown (the panel has 6 bits a part).
+   cg100-remote's shot shows gint's screen, not this one. */
+extern uint8_t *cg_colour18_vram;       /* DWIDTH x DHEIGHT pixels of 3 bytes, R, G, B; NULL before begin */
+bool cg_colour18_begin(void);
+void cg_colour18_end(void);
+void cg_colour18_update(void);
+/* Rows y0 to y1 only, rounded out to whole blocks of 8 rows */
+void cg_colour18_update_rows(int y0, int y1);
+static inline void cg_colour18_pixel(int x, int y, uint32_t rgb)   /* (x, y) must be on the screen */
+{
+    uint8_t *p = cg_colour18_vram + (DWIDTH * y + x) * 3;
+    p[0] = (uint8_t)(rgb >> 16);
+    p[1] = (uint8_t)(rgb >> 8);
+    p[2] = (uint8_t)rgb;
+}
+void cg_colour18_rect(int x0, int y0, int x1, int y1, uint32_t rgb);
+/* A box of gint's screen into the buffer; pixels of the colour skip are left out (-1: none) */
+void cg_colour18_from_vram(int x0, int y0, int x1, int y1, int skip);
+/* What the panel answered at begin. ok false: a panel without this format (none is known in an fx-CG100): the same
+   calls work and show 16-bit colour. */
+typedef struct {
+    bool ok;
+    uint8_t panel;                      /* its ID: 50 or 82 */
+    uint8_t before, set18, set16;       /* its format read back: as found, set to 18 bits (6), set back (5) */
+} cg_colour18_info_t;
+cg_colour18_info_t cg_colour18_info(void);
+
 //--- Files --------------------------------------------------------------------
 
 /* Files live in the root of the calculator's storage. Names are 8.3 ("SCORES.DAT").

@@ -4,16 +4,15 @@ CG100+ (`cgos/`) is free software under the **GNU General Public License v3.0 or
 (`cgos/COPYING`). The add-in base (`lib/`) and everything else here unless a file or folder says otherwise is
 under the **GNU Lesser General Public License v3.0 or later** (LICENSE, which builds on COPYING, the GPL v3).
 
-CG100+ with giac includes giac by Bernard Parisse (GPL-3.0-or-later). Its source as built:
-[khicas-cg100](https://github.com/PointOfPressure/khicas-cg100/tree/v1giac) and
-[gint-cu](https://github.com/PointOfPressure/gint-cu/tree/v1giac), both on branch `v1giac`.
+CG100+ is linked with gint by Lephenixnoir, as changed in [gint-cu](https://github.com/PointOfPressure/gint-cu)
+(`tools/get-toolchain.sh` names the commit). CG100+ with giac includes giac by Bernard Parisse (GPL-3.0-or-later); its
+source as built: [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100).
 
 Exceptions:
-- `lib/tlb/` is copied from CGDoom's CG100 port (Sasha Cheparukhin) and stays under its own licence, **GPL-2.0**
-  (see the file headers).
+- `cgos/mpy/` is MicroPython 1.9.4 (MIT, `cgos/mpy/LICENSE`) with changes (`cgos/mpy/CHANGES`), the interpreter of the Python app.
 - `cgos/assets/` holds reproductions of CASIO's OS artwork (HOME icons, tabs, status bar pieces), and many files under
-  `cgos/tests/` are screenshots of CASIO's OS taken for pixel comparison. They are © CASIO COMPUTER CO., LTD. and are
-  **not** covered by the LGPL. They're here so CG100+ can match the real calculator.
+  `cgos/tests/` and `docs/shots/` are screenshots of CASIO's OS taken for pixel comparison. They are © CASIO COMPUTER CO., LTD. and are
+  **not** covered by the licences above. They're here so CG100+ can match the real calculator.
 - The OS fonts are not included: CG100+ reads them from the calculator's own flash at run time. The simulator needs
   your own OS image (`CG100_OS=path/to/os-2.20.bin`), which is not included either.
 

@@ -28,7 +28,7 @@ int main(void) { static uint8_t os[12 << 20]; char const *p = getenv("CG100_OS")
 ''')
     exe = out + '/recurharness'
     subprocess.run(flags + ['-o', exe, main, os.path.join(HERE, 'recurharness.c'), out + '/recur_sim.o',
-                            sim + '/build/assets.o'] + files + ['-lm'], check=True)
+                            sim + '/build/assets.o'] + files + glob.glob(sim + '/build/objpy/*.o') + ['-lm'], check=True)
     return exe
 
 def case(typ, first, start, end, f, init, terms, error=None):

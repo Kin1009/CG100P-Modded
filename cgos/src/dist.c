@@ -1151,10 +1151,10 @@ static bool types_something(int k)
     case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: case K_OK: case K_EXE: case K_BACK:
     case K_HOME: case K_ON: case K_TOOLS: case K_SETTINGS: case K_CATALOG: case K_VARIABLE:
     case K_FORMAT: case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
-    case K_DEL:
+    case K_DEL: case K_UNDO: case K_REDO:
         return false;
     default:
-        return true;
+        return !keypad_types_none(k);
     }
 }
 
@@ -1789,6 +1789,8 @@ static void key_setup(int k)
     else if(list_of(kd) && go) list_field(kd);
     else if(kd == R_COLOUR && go) colour_popup();
     else if(kd == R_EXEC && (k == K_OK || k == K_EXE)) execute();
+    /* V110AUDITUI (cgemu): SHIFT or ALPHA shows its indicator, the value stays until the next key */
+    else if(value_of(kd) && (k == K_SHIFT || k == K_ALPHA)) { keypad_type(&(cursor_t){ NULL, 0 }, k); return; }
     else if(value_of(kd) && (go || types_something(k) || (os_extras && field_popup_key(k)))) {
         int move = edit_line(kd, go ? -1 : k);
         if(move > 0 && row < n - 1) row++;

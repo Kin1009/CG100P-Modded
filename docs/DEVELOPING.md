@@ -1,20 +1,40 @@
 # Developing
 
-For the fx-CG100: OS 02.20, MPM 1.1 (`mpm.bin` built from the MPM source).
-Hardware background: the cgdoom-cg100 docs (PLATFORM.md, DEVELOPMENT.md).
-
-    cgos/          CG100+ (src, assets, simulator, screen tests)
+    cgos/          CG100+ (src, assets, sim = the PC simulator, tests = the screen suites, hook = the OS power-off hook)
     lib/           the shared base every add-in is built on (lib/cg.h is the manual)
-    lib/tlb/       code-page protection, copied from CGDoom by lib/tlb/port.py (GPL-2.0)
+    lib/codemap.*  keeps an add-in's code pages mapped while the OS runs
     lib/fonts/     four fonts as PNG grids, made by tools/mkfont.py
-    tools/         mkfont.py (TTF -> font), get-toolchain.sh, get-os-image.py (the simulator's OS image)
+    hello/ demo/   the smallest add-in, and one screen per piece of the base (./new-addin.sh copies hello/)
+    lib/opt/       optional parts, linked only into an add-in that calls them (18-bit colour)
+    colour18/      Colour18: 16-bit and 18-bit colour side by side (lib/opt's example)
+    cucheck/ hwbig/ voxel/ badapple/    test and demo add-ins
+    tools/         get-toolchain.sh, get-os-image.py, build-giac.sh, mkfont.py, ...
+    docs/          PLAN.md, THEMES.md, cudb.md (My files' format), reports/ and shots/ (one per finished job)
+
+Rules and checks for changes: ../AGENTS.md. Hardware background: cgdoom-cg100's
+[PLATFORM.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/PLATFORM.md).
 
 ## Build
 
+    tools/get-toolchain.sh          # once, and again after a pull (it does only what changed)
     ./build.sh cgos                 # -> cgos/CGOS.g3a
 
-Toolchain: the cgdoom-cg100 toolchain (sh-elf-gcc 16.2, fxSDK, the CG100 gint fork). On Linux x86_64,
-`tools/get-toolchain.sh` downloads it prebuilt. Rules and checks for changes: ../AGENTS.md.
+`build.sh` uses `$CG_TOOLCHAIN`, else `$CG100_TOOLCHAIN`, else `~/.local/share/cg100-toolchain`. ccache is used if it is
+installed: a rebuild after an edit then takes seconds.
+
+**The toolchain by hand** (another system, or to change it): build
+[cgdoom-cg100](https://github.com/cheparukhin/cgdoom-cg100)'s with its `tools/build-toolchain.sh`, then in a
+[gint-cu](https://github.com/PointOfPressure/gint-cu) checkout, at the commit `tools/get-toolchain.sh` names,
+`./cu-build.sh <toolchain prefix>`. Point `CG_TOOLCHAIN` at the prefix. The base refuses any other gint.
+
+**With giac** (what a calculator with 15 MB storage gets): in a
+[khicas-cg100](https://github.com/PointOfPressure/khicas-cg100) checkout next to this one, with the toolchain at
+`./toolchain` (a symlink is fine), `make VARIANT=light core`. Then `tools/build-giac.sh` here gives `cgos/CGOS-giac.g3a`.
+`CG_GIAC` points at another `giaccore`.
+
+**Size.** CGOS.g3a may be up to 3 MiB (`ROM 3` in `cgos/CMakeLists.txt`). The Casio Unlocked loader copies an add-in of
+up to 0x370000 bytes (3.4 MiB) to RAM and runs a larger one from flash, as it does the giac build. Other add-ins get
+2 MiB unless they say `ROM`.
 
 ## The simulator's OS image
 
@@ -32,10 +52,7 @@ from CASIO's site). The script checks the image's SHA-256 (1413bb39...) and says
 
 ## Put it on the calculator
 
-    cg100-push cgos/CGOS.g3a
-    cg100-rm Old.g3a
-
-Calculator plugged in, USB flash drive mode. Both copy/delete, sync and eject.
+Plug the calculator in, choose USB flash drive mode, copy `cgos/CGOS.g3a` to the top folder and eject.
 Then HOME, TOOLS, pick the add-in, EXE.
 
 ## Drive a running add-in from the laptop
@@ -46,14 +63,22 @@ Then HOME, TOOLS, pick the add-in, EXE.
     cg100-remote keys                    # the key names
 
 Works in every add-in built on the base while it runs with the cable in (cg_init() opens
-the link; DEL at launch or `cg_remote = false` skips it). It cannot start an add-in or copy
+the link; DEL at launch or `cg_remote = false` skips it). The link stays open only while a
+cable is in: with none it is closed (the USB module draws current) and looked for again every
+10 s, so a cable plugged in later connects within about 10 s (BAT1). It cannot start an add-in or copy
 a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still done by hand.
 
 ## What the base gives an add-in (lib/cg.h)
 
 - `cg_init()` / `cg_quit()`: calculator check, code-page protection, a millisecond clock.
 - Keys: `keys_update()` once a frame, then `key_down`, `key_pressed`, `key_released`,
-  `key_repeat`; `key_wait()` for menus.
+  `key_repeat`; `key_wait()` for menus. As on Casio's OS only the cursor keys and DEL
+  auto-repeat (500 ms, then every 125 ms), and a key held through a slow step waits its
+  delay again instead of firing at once (cg.h: KEY_REPEAT_*, KEY_STALL_MS).
+- Battery (BAT1): `key_wait()` sleeps until the clock's next tick between key scans
+  (`cg_idle()`); the clock ticks every 4 ms unless `cg_tick_ms()` slows it (CG100+: 16 ms);
+  gint's own key timer (for getkey, unused here) is stopped; `cg_update_rect()` sends one
+  box of the VRAM to the display (a blinking cursor) instead of a whole frame.
 - Text: `font_s`, `font_m`, `font_l`, `font_mono` with Greek and maths symbols;
   `text`, `text_center`, `text_right`, `text_wrap`.
 - Screens: `ui_frame`, `ui_hint`, `ui_menu`, `ui_message`, `ui_confirm`.
@@ -61,9 +86,12 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
   with a checksum.
 - Images: put a PNG in the add-in's `assets/`, list it under `ASSETS` in `CMakeLists.txt`,
   declare `extern bopti_image_t img_<name>;`, draw with `dimage` / `dsubimage` (gint).
-  1-bit transparency.
+  `assets/fxconv-metadata.txt` in demo/ is the pattern to copy. 1-bit transparency.
+- 18-bit colour (optional): `cg_colour18_begin()`, 0xRRGGBB pixels into its buffer, `cg_colour18_update()`,
+  `cg_colour18_end()`: 262,144 colours for 1.5 times the bytes a frame (cg.h; `colour18/` is the example). Not yet
+  seen on a real calculator.
 - Emergency exit from any add-in: hold SHIFT + 7 + 3 + AC for 2 s.
-- Safe start: hold DEL while launching (no page pinning).
+- Safe start: hold DEL while launching (the OS keeps its own exception table; no clock change, no USB link).
 
 ## Rules that differ from fx-CG50 guides
 
@@ -75,5 +103,4 @@ a new build: launching (HOME, TOOLS, EXE) and USB flash drive mode are still don
   (about 6 MiB free).
 - File calls hand control to the OS: never per frame. Redraw the whole screen afterwards.
 - 16/32-bit reads from odd addresses crash (address error).
-- Binary limit 2 MiB. File names 8.3.
-
+- Binary limit: see Size above. File names 8.3.
