@@ -365,14 +365,6 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
 
 static int menu_at;     /* the row a Tools menu opens on */
 
-/* The VARIABLE key: the shared menu, with this app's way of dimming */
-static void variables(cursor_t *c, void (*behind)(void))
-{
-    varmenu_whole_frame = true;
-    varmenu_run(c, behind);
-    varmenu_whole_frame = false;
-}
-
 static int labels_menu(char const *title, char const *const *l, int n, unsigned sub,
                        void (*behind)(void))
 {
@@ -467,8 +459,7 @@ static void draw_list_edit(void) { draw_list_at(edit_e, edit_c); }
 
 static void error_box(char const *title, void (*behind)(void))
 {
-    static char const *const ok[1] = { "OK" };
-    popup_ask(title, ok, 1, behind);
+    popup_message(title, NULL, behind);         /* V110AUDITMATHS: the OS's box (measured) */
 }
 
 static bool types_something(int k)
@@ -485,30 +476,60 @@ static bool types_something(int k)
 }
 
 #define FIRST_VARIABLE (-3)     /* enter_cell: the VARIABLE key on a cell */
+#define FIRST_CATALOG (-4)      /* ... and CATALOG */
 
+#include "matrix.h"
+bool gt_view_window(void (*under)(void), bool with_draw);      /* (gt.h) */
 #include "undo.h"               /* V110DAILY: the List Editor's Undo / Redo (lists_snap, below) */
 static void *lists_snap(int *size);
 static void lists_put(void const *d, int size);
 static undo_grid_t const lists_undo = { lists_snap, lists_put, 3 * sizeof(int) };
+
+/* V110AUDITMATHS: a line typed with a list's name lit gives the whole list (measured): List1×2, {1,2,3}, Seq(..).
+   NULL, or the error */
+static char const *enter_list(char const *ascii)
+{
+    value_t keep = ev_ans;
+    expr_t *out = m2_new(NULL, 0, false);
+    int rc = ev_line(ascii, out);
+    m2_free(out);
+    ev_ans = keep;
+    value_t v = { 0 };
+    bool got = mat_take_result(&v) && v.kind == EVK_LIST && !v.n;       /* (n: "No Solution") */
+    int n = got ? mat_of(v)->rows * mat_of(v)->cols : 0;
+    double *d = malloc((n + 1) * sizeof *d);
+    for(int i = 0; d && i < n; i++) d[i] = mat_of(v)->v[i].d;
+    mat_drop(&v);
+    if(rc != EV_OK || !got || !d) {
+        free(d);
+        return rc != EV_OK ? ev_message(rc) : got ? "Memory ERROR" : "Input value must be a list";
+    }
+    undo_grid_save(&lists_undo);
+    bool ok = vars_list_store(lcol, d, n);
+    free(d);
+    return ok ? NULL : "Memory ERROR";
+}
 
 /* Types into the cell under the cursor. first: a key, -1 the cell's value,
    -2 nothing, FIRST_VARIABLE the Variable menu's pick (measured: the popup is
    over the list, and picking starts the entry with the name) */
 static void enter_cell(int first)
 {
-    if(lrow < 1) return;
+    if(!lrow) return;
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    if(first >= 0) keypad_type(&c, first);
-    else if(first == FIRST_VARIABLE) {
-        variables(&c, draw_list);
+    if(first == FIRST_VARIABLE || first == FIRST_CATALOG) {
+        field_type(&c, first == FIRST_VARIABLE ? K_VARIABLE : K_CATALOG, draw_list);
         if(m2_empty(e)) { m2_free(e); return; }
     }
+    else if(first >= 0) keypad_type(&c, first);
     else if(first == -1) {
         char t[32];
         fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);
         m2_insert_string(&c, t);
     }
+    edit_e = e;
+    edit_c = &c;
     while(1) {
         draw_list_at(e, &c);
         dupdate();
@@ -518,7 +539,15 @@ static void enter_cell(int first)
             char ascii[160];
             double v;
             m2_to_ascii(e, ascii, sizeof ascii);
-            if(!ev_value(ascii, &v)) { error_box("Syntax ERROR", draw_list); continue; }
+            char const *why = lrow < 0 ? enter_list(ascii) : ev_value(ascii, &v) ? NULL : "Syntax ERROR";
+            if(why) {                           /* the line stays, a wrong one from its start (measured) */
+                m2_cursor_off = true;
+                error_box(why, draw_list_edit);
+                m2_cursor_off = false;
+                if(why[0] != 'I') { c.e = e; c.pos = 0; }
+                continue;
+            }
+            if(lrow < 0) { lrow = ltop = 1; break; }
             undo_grid_save(&lists_undo);       /* V110DAILY */
             if(!vars_list_set(lcol, lrow - 1, v)) { error_box("Memory ERROR", draw_list); continue; }
             if(lrow < LROWS) lrow++;
@@ -527,13 +556,7 @@ static void enter_cell(int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k == K_VARIABLE) {
-            edit_e = e;
-            edit_c = &c;
-            variables(&c, draw_list_edit);
-            continue;
-        }
-        keypad_type(&c, k);
+        field_type(&c, k, draw_list_edit);      /* V110AUDITMATHS: CATALOG and VARIABLE too, as on the OS */
     }
     m2_free(e);
 }
@@ -549,10 +572,10 @@ static void enter_sub(int first)
         if(k >= 0) {
             char before[2 * VARS_SUB_MAX + 2], after[96];
             m2_to_linear(e, before, sizeof before);
-            if(k == K_VARIABLE) {
+            if(field_popup_key(k)) {
                 edit_e = e;
                 edit_c = &c;
-                variables(&c, draw_list_edit);
+                field_type(&c, k, draw_list_edit);
             }
             else keypad_type(&c, k);
             /* characters only, and no more than fit: else as it was */
@@ -813,12 +836,19 @@ static int list_tools_once(int at, bool *again)
         if(q == 2) delete_all_lists();
     }
     int n = vars_list_len(lcol);
-    if(r == 3 && lrow >= 1 && lrow <= n) undo_grid_save(&lists_undo);     /* V110DAILY */
-    if(r == 3 && lrow >= 1 && lrow <= n && vars_list_resize(lcol, n + 1)) {
+    /* (V110AUDITMATHS, measured: on the empty row after the last value too: a 0 there) */
+    if(r == 3 && lrow >= 1 && lrow <= n + 1) undo_grid_save(&lists_undo);     /* V110DAILY */
+    if(r == 3 && lrow >= 1 && lrow <= n + 1 && vars_list_resize(lcol, n + 1)) {
         double *v = vars_list_data(lcol);
         memmove(v + lrow, v + lrow - 1, (n + 1 - lrow) * sizeof *v);
         v[lrow - 1] = 0;
         vars_touch();
+    }
+    if(r == 4) {                    /* V110AUDITMATHS: the shared View Window, as the Spreadsheet's */
+        bool whole = popup_whole_frame;
+        popup_whole_frame = true;
+        gt_view_window(draw_list, false);
+        popup_whole_frame = whole;
     }
     if(r == 5) {
         popitem_t o[7];
@@ -1170,7 +1200,7 @@ static int edit_value(int f, int first)
             char ascii[160];
             double r;
             m2_to_ascii(e, ascii, sizeof ascii);
-            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_form); continue; }
+            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_typing); c.e = e; c.pos = 0; continue; }
             *v = r;
             if(f >= ST_FIELD) st_value_set(f);
             move = step;
@@ -2619,27 +2649,6 @@ static void settings_menu(void (*behind)(void))
     }
 }
 
-/* CATALOG: the OS's first menu; its sub-lists are not opened from here */
-static void arrow_list(char const *title, char const *const *l, int n)
-{
-    popitem_t it[16];
-    for(int i = 0; i < n && i < 16; i++) {
-        it[i].label = l[i];
-        it[i].value = NULL;
-        it[i].flags = POP_CHEVRON;
-    }
-    menu(title, it, n, 0, draw_list);
-}
-
-static void catalog_menu(void)
-{
-    static char const *const l[15] = { "History (Pin \xe6\xea)", "Function Analysis",
-        "Probability", "Numeric Calc", "Vector", "Matrix", "Complex Number", "Hyperbolic Calc",
-        "Variable Data", "Unit Conversions", "Angle/Coord/Sexa", "Distribution", "Statistics",
-        "Engineer Symbol", "All" };
-    arrow_list("Catalog", l, 15);
-}
-
 //--- What stattests.c uses --------------------------------------------------------
 
 int stat_pick(char const *title, char const *const *items, int n, int cur, unsigned sub, int sel,
@@ -2810,16 +2819,10 @@ static void key_list(int k)
     if(k == K_NEXTTAB) to_setup();
     if(k == K_TOOLS) list_tools();
     if(k == K_VARIABLE) {
-        if(lrow >= 1) enter_cell(FIRST_VARIABLE);
-        else if(lrow == 0) enter_sub(k);
-        else {              /* on a list's name there is nowhere to put it */
-            expr_t *e = m2_new(NULL, 0, false);
-            cursor_t c = { e, 0 };
-            variables(&c, draw_list);
-            m2_free(e);
-        }
+        if(lrow) enter_cell(FIRST_VARIABLE);
+        else enter_sub(k);
     }
-    if(k == K_CATALOG) catalog_menu();
+    if(k == K_CATALOG) { if(lrow) enter_cell(FIRST_CATALOG); else enter_sub(k); }
     if(k == K_DEL) list_delete_value();
     if(k == K_AC) delete_all_lists();
     /* V1APPS2 (measured, OS 02.20 in cgemu): OK or EXE on a cell, the SUB row or a

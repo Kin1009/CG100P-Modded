@@ -550,6 +550,7 @@ static void edit_cell(int first)
             if(go_home) break;
             /* a formula is kept (ERROR in its cell); a constant is typed again */
             if(e->n && e->it[0].kind == IT_CHAR && e->it[0].code == '=' && rc != EV_MEMORY) { after_entry(); break; }
+            c.e = e; c.pos = 0;                 /* V110AUDITMATHS (measured) */
             continue;
         }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }

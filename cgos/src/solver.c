@@ -675,7 +675,7 @@ static bool enter(int k_line, int first)
                 m2_free(e);
                 return true;
             }
-            if(!ev_value(ascii, &r)) { eq_error("Syntax ERROR", NULL, solver_draw_setup); continue; }
+            if(!ev_value(ascii, &r)) { eq_error("Syntax ERROR", NULL, draw_typing); c.e = e; c.pos = 0; continue; }
             if(kind_of(k_line) == L_VALUE) ev_vars[line_var(k_line)] = eq_number(r);
             if(kind_of(k_line) == L_LOWER) lower = r;
             if(kind_of(k_line) == L_UPPER) upper = r;
@@ -714,9 +714,12 @@ static void solve_for_menu(void)
         it[i].value = NULL;
         it[i].flags = POP_CHECK_ANY | (i == target ? POP_CHECK : 0);
     }
-    popup_whole_frame = true;
-    int r = popup_list("Solve for", it, nvars, target, solver_draw_setup);
-    popup_whole_frame = false;
+    /* V110AUDITMATHS (measured): the compact panel, "Solve for:"; the long list from four variables, as the OS's others */
+    popup_whole_frame = popup_title_left = true;
+    char const *lab[3] = { names[0], names[1], names[2] };
+    int r = nvars <= 3 ? popup_choose("Solve for:", lab, nvars, target, solver_draw_setup)
+                       : popup_list("Solve for:", it, nvars, target, solver_draw_setup);
+    popup_whole_frame = popup_title_left = false;
     /* INP1: a pick moves on to the next line, as on the OS (EXE EXE from Solve for reaches the value) */
     if(r >= 0) { target = r; if(line < line_count() - 1) line++; }
 }

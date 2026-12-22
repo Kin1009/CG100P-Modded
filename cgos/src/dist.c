@@ -446,6 +446,11 @@ static void error_box(char const *title)
     popup_message(title, NULL, behind_setup);
 }
 
+/* V110AUDITMATHS: the line being typed, behind an error's box (measured) */
+static expr_t const *line_e;
+static cursor_t const *line_c;
+static void behind_line(void) { draw_setup(line_c, line_e); }
+
 static void draw_results(void);
 static void list_field(int kind);
 static void descriptions(void);
@@ -478,7 +483,15 @@ static int edit_line(int kind, int first)
             double r;
             int step = k == K_UP ? -1 : 1;
             if(m2_empty(e)) { if(k == K_UP || k == K_DOWN) move = step; break; }
-            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR"); continue; }
+            if(!ev_value(ascii, &r)) {
+                line_e = e;
+                line_c = &c;
+                m2_cursor_off = true;
+                popup_message("Syntax ERROR", NULL, behind_line);
+                m2_cursor_off = false;
+                c.e = e; c.pos = 0;             /* (measured: the cursor at its start) */
+                continue;
+            }
             *v = r;
             move = step;
             break;
@@ -1280,7 +1293,7 @@ static void editor_enter(int first)
             double r;
             m2_to_ascii(e, ascii, sizeof ascii);
             ed_e = NULL;
-            if(!ev_value(ascii, &r)) { popup_message("Syntax ERROR", NULL, draw_editor); continue; }
+            if(!ev_value(ascii, &r)) { popup_message("Syntax ERROR", NULL, draw_editor); c.e = e; c.pos = 0; continue; }
             if(!vars_list_set(ecol, erow, r)) popup_message("Memory ERROR", NULL, draw_editor);
             else if(erow < VARS_LIST_MAX - 1) erow++;
             break;

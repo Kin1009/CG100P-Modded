@@ -457,6 +457,7 @@ static void bracket(int x, int y0, int y1, int dir, bool top, bool end)
 }
 
 /* typed / cur: the line being entered (NULL: none) */
+static bool typing_cursor;      /* V110AUDITMATHS: its cursor is drawn: after an error */
 static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
 {
     table_t *t = &tab[type];
@@ -509,7 +510,7 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
         m2_measure(typed, &w, &up, &down);
         eq_bar(0, at_bottom(189) - down - up - 1, FR_W - 1, at_bottom(192), OS_WHITE);
         /* INP2 (measured): the OS shows no cursor in the value being typed for a cell */
-        m2_cursor_off = true;
+        m2_cursor_off = !typing_cursor;
         field_line(typed, cur, 0, at_right(377), at_bottom(189) - down, at_bottom(189) - down - up - 1, at_bottom(192));   /* PERF2: scrolls sideways */
         m2_cursor_off = false;
     }
@@ -572,6 +573,7 @@ static void edit_cell(int first)
     /* the line as it was filled in: left unchanged, the cell keeps its value
        to full precision (a fraction stays a fraction) */
     char before[200] = "";
+    typing_cursor = false;
     typing_e = e;
     typing_c = &c;
     if(field_popup_key(first)) {
@@ -596,7 +598,13 @@ static void edit_cell(int first)
             if(!before[0] || strcmp(now, before)) {
                 value_t r;
                 int rc = evaluate(e, &r);
-                if(rc != EV_OK) { eq_error(ev_message(rc), NULL, draw_editor); continue; }
+                if(rc != EV_OK) {
+                    /* V110AUDITMATHS (measured): the line behind it, then the cursor at its start, in view */
+                    eq_error(ev_message(rc), NULL, draw_typing);
+                    c.e = e; c.pos = 0;
+                    typing_cursor = true;
+                    continue;
+                }
                 eq_save();
                 *v = r;
             }
