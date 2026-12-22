@@ -77,7 +77,7 @@ complex series descriptions 1bc7c09e898115fe
 complex series geometric 890b245df8083744
 complex series working b95f3283895cc506
 complex series nCr dc4c1f2e8623d765
-recursion tools a94ab776fa3cac69
+recursion tools d487d433d786c01a
 series sum setup e3e0fc2c080b04d7
 series sum descriptions f66779fbd2f29e90
 series sum to n 182206d0645c9dff
