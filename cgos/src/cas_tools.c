@@ -3,6 +3,7 @@
    trap (NUM01), implicit and parametric dy/dx (CLC03, CLC04), verify (ALG10).
    Each logs its Working lines. */
 #include "cas.h"
+#include "eval.h"
 #include <math.h>
 #include <stddef.h>
 #include <string.h>

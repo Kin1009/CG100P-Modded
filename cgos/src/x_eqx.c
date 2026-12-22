@@ -597,7 +597,7 @@ static form_t const sforms[XS_N] = {
         ACCROW } },
     /* V110MATHS1 */
     [XS_OPT] = { "Largest or Smallest: Area, Volume", "Largest or Smallest", 4, (field_t const[]){
-        { "Shape:", F_CHOICE, D_NONE, 0, "Shape: the one in the question\n(Other: its formulas in x and y)", "Rectangle in a circle|Rectangle in a semicircle|Rectangle, perimeter known|Cylinder, surface area known|Cylinder, volume known|Open cylinder, area known|Open cylinder, volume known|Square-base box, area known|Square-base box, volume known|Open box, area known|Open box, volume known|Other: x and y" },
+        { "Shape:", F_CHOICE, D_NONE, 0, "Shape: the one in the question\n(Other: its formulas in x and y)", "Rectangle in a circle|Rectangle in a semicircle|Rectangle, perimeter known|Cylinder, surface area known|Cylinder, volume known|Open cylinder, area known|Open cylinder, volume known|Square box, area known|Square box, volume known|Open box, area known|Open box, volume known|Other: x and y" },
         { "Given=", F_NUM, D_NONE, 1, "What the question gives: a\nnumber, or a letter", "(a value)" },
         { "Quantity=", F_EXPR, D_NONE, 1, "Quantity: to make largest or\nsmallest, in x and y, e.g. xy", "(for Shape: Other)" },
         { "Rule:", F_EQ, D_NONE, 1, "Rule: what joins x and y,\ne.g. 2x+y=100", "(for Shape: Other)" } } },

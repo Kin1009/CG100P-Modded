@@ -1794,7 +1794,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
         return b;
     }
     if(t == XS_OPT && i == 1) {
-        static char const *const nm[] = { "Radius of circle=", "Radius of circle=", "Perimeter=", "Surface area=", "Volume=",
+        static char const *const nm[] = { "Radius=", "Radius=", "Perimeter=", "Surface area=", "Volume=",
             "Area of metal=", "Volume=", "Surface area=", "Volume=", "Area of card=", "Volume=", "Given=" };
         return nm[ch[0] < 12 ? ch[0] : 11];
     }
@@ -3295,7 +3295,8 @@ static bool t_perr(A)
     snprintf(b, sizeof b, "%s" DIV "%s" "\xa9" "100=%s%%", n[2], n[1], n[3]);
     line(b, false);
     line(pv > tv ? "The approximation is too big" : pv < tv ? "The approximation is too small" : "They are the same", false);
-    ans_num("Percentage error=", e, "%");
+    snprintf(b, sizeof b, "%s%%", n[3]);       /* its name is the title: with it, the number ran off the row */
+    answer_text(plab(b));
     return true;
 }
 
@@ -3515,6 +3516,28 @@ static void shape_txt(char const *s, char *o, int size)
     }
     o[n] = 0;
 }
+/* the positive root of a*v^n+b over a power of v (4 pi r-240/r^2: the cube root of 60/pi), when solve gives a decimal
+   only, and its power (*pw = v^*deg); 0 when f is not of that form */
+static cx power_root(cx f, int v, cx *pw, int *deg)
+{
+    cx r = 0;
+    for(int m = 0; m <= 3 && !r; m++) {
+        cx p = cas_simplify(cas_expand(m ? c_mul(f, c_powi(c_sym(v), m)) : f)), b = cas_subst(p, v, c_int(0));
+        double bv = cas_error ? NAN : cas_eval(b, NULL);
+        cas_error = 0;
+        if(!isfinite(bv) || fabs(bv) < 1e-12) continue;
+        for(int n = 1; n <= 4 && !r; n++) {
+            cx a = cas_simplify(cas_expand(c_mul(c_sub(p, b), c_powi(c_sym(v), -n))));
+            if(cas_error) { cas_error = 0; continue; }
+            if(!c_free_of(a, v)) continue;
+            *pw = cas_simplify(c_neg(c_div(b, a)));
+            *deg = n;
+            r = c_pow(*pw, c_rat(1, n));
+            if(cas_error || !(cas_eval(r, NULL) > 0)) { cas_error = 0; r = 0; }
+        }
+    }
+    return r;
+}
 static bool t_opt(A, uint8_t const *ch)
 {
     int k = ch[0];
@@ -3589,6 +3612,9 @@ static bool t_opt(A, uint8_t const *ch)
     cas_work_reset();
     cx best = 0;
     double bv = 0;
+    cx pw = 0;
+    int deg = 0;
+    bool root = false;                              /* a root with pi in it: the Working has it, the answers are decimals */
     for(int i = 0; z && !cas_error && i < (c_type(z) == C_LIST ? c_n(z) : 1); i++) {
         cx e = c_type(z) == C_LIST ? c_arg(z, i) : z;
         if(c_type(e) == C_REL) e = c_arg(e, 1);
@@ -3597,6 +3623,7 @@ static bool t_opt(A, uint8_t const *ch)
         if(best && fabs(x - bv) > 1e-9) return fail("Math ERROR", "More than one turning point: use Stationary Points", 2);
         best = e; bv = x;
     }
+    if(!best) { cas_error = 0; best = power_root(d1, v, &pw, &deg); bv = best ? cas_eval(best, NULL) : 0; root = best != 0; }     /* 4pi r-240/r^2: the cube root of 60/pi  */
     if(!best) { cas_error = 0; return fail("Math ERROR", "No turning point with positive lengths", own ? 2 : 1); }
     head("Turning point: the derivative is 0");
     snprintf(t, sizeof t, "d%s/d%s = \x06" "0", s->qname, s->n0);
@@ -3604,25 +3631,31 @@ static bool t_opt(A, uint8_t const *ch)
     snprintf(t, sizeof t, "At a maximum or minimum d%s/d%s = 0", s->qname, s->n0);
     cas_work(t, 0);
     snprintf(t, sizeof t, "%s = \x06" "0", s->n0);
-    cas_work_text("So", t, &best, 1);
+    if(root) {
+        char p3[40];
+        snprintf(p3, sizeof p3, "%s\x04" "%d\x03 = \x06" "0", s->n0, deg);
+        cas_work_text("So", p3, &pw, 1);
+        cas_work_text("", t, (cx[]){ c_flt(bv) }, 1);
+    }
+    else cas_work_text("So", t, &best, 1);
     cx d2 = cas_simplify(cas_diff(d1, v));
     double dv = ev_at(d2, v, bv, -1, 0);
     if(cas_error || !isfinite(dv) || fabs(dv) < 1e-12) return fail("Math ERROR", "Can't tell a maximum from a minimum here", -1);
-    cx dz = cas_simplify(cas_subst(d2, v, best));
+    cx dz = root ? c_flt(dv) : cas_simplify(cas_subst(d2, v, best));
     if(cas_error || !isfinite(cas_eval(dz, NULL))) { cas_error = 0; dz = c_flt(dv); }
     snprintf(t, sizeof t, "d" SQ "%s/d%s" SQ " = \x06" "0 %s 0", s->qname, s->n0, dv < 0 ? "<" : ">");
     cas_work_text("", t, &dz, 1);
     cas_work(dv < 0 ? "Negative, so this is a maximum" : "Positive, so this is a minimum", 0);
-    cx wb = cas_simplify(cas_subst(wv, v, best));
+    cx wb = root ? c_flt(ev_at(wv, v, bv, -1, 0)) : cas_simplify(cas_subst(wv, v, best));
     snprintf(t, sizeof t, "%s = \x06" "0", s->n1);
     cas_work_text("", t, &wb, 1);
     take();
     snprintf(t, sizeof t, "%s=", s->n0);
-    S->value(lab(t), best);
+    S->value(lab(t), root ? c_flt(bv) : best);
     snprintf(t, sizeof t, "%s=", s->n1);
     S->value(t, wb);
     next_part();
-    cx M = cas_simplify(cas_subst(F, v, best));
+    cx M = root ? c_flt(ev_at(F, v, bv, -1, 0)) : cas_simplify(cas_subst(F, v, best));
     if(cas_error) return fail("Math ERROR", NULL, -1);
     head(dv < 0 ? "The largest value" : "The smallest value");
     snprintf(t, sizeof t, "%s = \x06" "0", s->qname);
