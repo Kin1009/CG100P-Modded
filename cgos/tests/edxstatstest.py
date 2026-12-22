@@ -172,7 +172,7 @@ BAD = [
     ('profit, a letter price', form('expected profit', '8', '0.05', '7.94', N, N, N, 'k', '50', N, N, N, N, '20', '500', 1), 'letter'),
     ('table, a letter', form('two way table', 'k', '18', N, '20', '10', N, N, N, N, N, N, N, 0), 'letter'),
     ('histogram, a letter', form('histogram', '0', 'k', '5', N, N, N, N, N, N, N, N, N, N, N, 0, N, N), 'letter'),
-    ('Two Events, a letter', form('conditional', '0.6', 'p', N, N, N, N, 1, N, N, N, N, N), 'Venn Diagram'),
+    ('Two Events, a letter', form('conditional', '0.6', 'p', N, N, N, N, 1, N, N, N, N, N), 'not a letter'),
     ('Two Events, independent, one value', form('conditional', '0.6', N, N, N, N, N, 1, N, N, N, N, N), 'give one more'),
     ('Two Events, impossible', form('conditional', '0.6', '0.7', '0.1', N, N, N, 0, N, N, N, N, N), 'fit together'),
     ('Venn, over 1', form('venn diagram', '0.6', '0.5', N, '0.1', N, N, N, 'q', N, 0, 0, N, 0, N, 0), 'ERROR'),
@@ -180,6 +180,15 @@ BAD = [
 ]
 for (n, k, why), r in zip(BAD, par(lambda c: run(c[1], 1), BAD)):
     check('refused: ' + n, why in ' '.join(r['texts']), joined(r))
+
+#--- a letter with a value stored: used, and said so (letters.h; every number field: lettertest)
+for n, k, v, ans in (
+    ('Normal, SD k', form('normally distributed', '3', 'k', '3.1', N, 0, N, N, 0, N, 0, N), 'K=0.05', '0.0227'),
+    ('Two Events, P(A)=k', form('conditional', 'k', '0.6', '0.25', N, N, N, 0, N, N, N, N, N), 'K=0.38', '(13)÷(40)'),
+    ('Two Normals, mean k', form('two normals', 'k', '0.15', '1.6', N, '330', '26', N, '300', 1), 'K=1.4', '0.0113')):
+    r = run(k + ['DOWN'] * 24, 1, SIM_VARS=v)
+    t = ' | '.join(x for f in r['frames'][len(k):] for _, _, x in f)
+    check('stored letter: ' + n, ans in t and v + ' (stored)' in t, t[:300])
 
 #--- the bracket's comma and hint (Edexcel), pages, AQA
 P = ['HOME', 'CATALOG'] + word('binomial probability') + ['EXE']

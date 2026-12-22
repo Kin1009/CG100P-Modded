@@ -165,3 +165,5 @@ lettertest 1812 1812
 scitest 512 512
 edxstatstest 73 73
 edxstatstest 71 71
+lettertest 1988 1988
+edxstatstest 74 74

@@ -260,8 +260,6 @@ static cx parse(char const *s, int f, bool *ok)
     if(!e || cas_error) { *ok = fail("Syntax ERROR", "Check each field", f); return 0; }
     return e;
 }
-static bool no_letters;             /* Edexcel's statistics: a letter is refused, not read as 0 or as what is stored in it */
-static bool has_letter(char const *s);
 static bool value_of(char const *s, double *v, int f, char const *what)
 {
     int r = lt_value(s, v);             /* (a letter: refused, or its stored value, which the form shows: letters.h) */
@@ -1422,10 +1420,9 @@ static bool t_cond(A, uint8_t const *ch)
     cx P[6] = { 0 };                                /* A, B, A" "\xe6\xc4" "B, A" "\xe6\xc3" "B, A given B, B given A */
     bool ok = true;
     for(int i = 0; i < 6; i++) if(a[i][0]) {
-        P[i] = parse(a[i], i, &ok);
+        P[i] = edx ? parse_num(a[i], i, &ok) : parse(a[i], i, &ok);
         if(!ok) return false;
         double v = cas_eval(P[i], NULL);
-        if(isnan(v) && edx) return fail("Can't Solve", "Numbers here. With letters: Venn Diagram", i);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", i);
     }
     double gP[6], gX[5];                            /* (as given: two_solve) */
@@ -1434,10 +1431,9 @@ static bool t_cond(A, uint8_t const *ch)
     for(int i = 0; i < 5; i++) {
         gX[i] = NAN;
         if(!edx || !a[7 + i][0]) continue;
-        X[i] = parse(a[7 + i], 7 + i, &ok);
+        X[i] = parse_num(a[7 + i], 7 + i, &ok);
         if(!ok) return false;
         gX[i] = cas_eval(X[i], NULL);
-        if(isnan(gX[i])) return fail("Can't Solve", "Numbers here. With letters: Venn Diagram", 7 + i);
         if(!(gX[i] >= 0 && gX[i] <= 1)) return fail("Range ERROR", "A probability: 0 to 1", 7 + i);
         more = true;
     }
@@ -4093,7 +4089,6 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     e_field = -1;
     bool ok = false;
     if(!cas_ready()) { *title = e_title; *why = e_why; *field = e_field; return false; }   /* (c_flt and the rest need the CAS's store) */
-    no_letters = board()->edx && (t == XS_BTEST || t == XS_NTEST || t == XS_NORMAL || t == XS_BDIST || t == XS_CORR || t == XS_NAPPROX);
     switch(t) {
     case XS_STAT: ok = t_stat(a); break;
     case XS_TANGENT: ok = t_tangent(a); break;

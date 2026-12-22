@@ -1702,7 +1702,7 @@ static void stored_note(void)
 static bool carries_letters(void)
 {
     if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || solve_t == XS_VECT
-        || solve_t == XS_VARACC || solve_t == XS_CONNECT;
+        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE;
     return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP
         || which == X_CPDF || which == X_DTABLE || which == X_CIS || which == X_CISBIN || which == X_SUMS;
 }

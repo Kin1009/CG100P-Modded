@@ -7,20 +7,10 @@
 #define TIMES "\xa9"
 #define VMAX 8              /* letters */
 
-/* a number field: a letter is refused, never read as 0 or as what is stored in it */
-static bool has_letter(char const *s)
-{
-    cas_reset();
-    cx e = cas_parse(s);
-    bool any = false;
-    for(int i = 0; e && !cas_error && i < S_F0; i++) if(i != S_PI && i != S_E && !c_free_of(e, i)) any = true;
-    cas_reset();
-    return any;
-}
+/* a number field: a letter as value_of() takes it (letters.h) */
 static bool snum(A, int f, double *v)
 {
     if(!a[f][0]) return fail("Missing Value", "Fill in the lit row", f);
-    if(has_letter(a[f])) return fail("Can't Solve", "A number here, not a letter", f);
     return value_of(a[f], v, f, "A number");
 }
 static bool sprob(A, int f, double *v)

@@ -154,6 +154,20 @@ FORMS = {
  'XS_CONNECT': ('S', [['#1', '3', '5', '', '', '0.2'], ['#2', '3', '5', '', '', '', '40', '2', '3'], ['', '3', 'M', '2'], ['', '3', 'M', '', '20']]),
  'XS_NAPPROX': ('S', [['100', '0.4', '', '45', '']]),
  'XS_LADDER': ('S', [['', '', '60', '4', '', '20', '3', '100', ''], ['#1', '', '60', '4', '3', '20', '3', '100', '']]),
+ # Edexcel's statistics (x_eqx_stats.h)
+ 'XS_VENN': ('S', [['12', '8', '', '5', '', '', '', '15', '40', '', '', '', '', '', '#8'], ['p', '0.3', '', '0.1', '', '', '', 'q', '', '', '#7', '0.25', '#1', '0.4', '']]),
+ 'XS_TABLE': ('S', [['30', '20', '50', '10', '40', '20', '5', '15', '40', '20', '10', '30', '']]),
+ 'XS_BOTH': ('S', [['20', '3', '18', '25', '100', '8', '90', '110', '']]),
+ 'XS_PROFIT': ('S', [['50', '2', '46', '53', '', '', '1', '120', '90', '3', '4', '5', '70', '1000', ''], ['', '', '', '', '0.1', '0.2', '2', '5', '4', '', '', '', '3', '', '']]),
+ 'XS_JOINT': ('S', [['1', '2', '3', '4', '5', '6', 'k/x', '3', '0.1']]),
+ 'XS_HIST': ('S', [['1', '2', '5', '3', '10', '1', '20', '2', '25', '1', '30', '2', '35', '80', '', '3', '12']]),
+ 'XS_HCURVE': ('S', [['k*x(6-x)', '1', '5', '60', '10', '20', '40', '']]),
+}
+# Edexcel's own rows under a form both boards have (x_eqx.c's more_cond, more_aim): asked with Edexcel only
+EDX = {
+ 'XS_COND': [['0.6', '', '', '', '', '', '', '0.5', '0.25'], ['', '', '0.2', '', '', '', '', '', '', '0.3', '0.1'], ['', '', '0.2', '', '', '', '', '', '', '0.3', '', '0.4']],
+ 'XS_NORMAL': [['50', '4', '45', '52', '', '0.9', '', '', '', '', '95']],
+ 'XS_BDIST': [['20', '0.3', '', '6', '', '', '', '', '', '', '95']],
 }
 # number fields that no question here fills, and why
 NOT = {
@@ -163,6 +177,12 @@ NOT = {
 def forms(src):
     """x_eqx.c's forms: name, its fields (label, kind) without headings and given rows"""
     s = open(src, encoding='latin-1').read()
+    st = open(os.path.join(os.path.dirname(src), 'x_eqx_stats.h'), encoding='latin-1').read()
+    for name in ('TROW', 'BAR'):                # its two macros with arguments, written out: name("1", 0, ...)
+        body = re.search(r'#define %s\(n[^)]*\) ((?:.*\\\n)*.*)\n' % name, st)
+        st = st.replace(body[0], '')
+        st = re.sub(r'\b%s\(("\d"), [^)]*?\)(?=,)' % name, lambda m: body[1].replace('\\\n', '').replace('" n "', m[1].strip('"')), st)
+    s = s.replace('\n#include "x_eqx_stats.h"\n', '\n' + st)
     macro = {m[1]: m[3] for m in re.finditer(r'#define (VECO?|FX|PXY|LIMITS|ACCROW)(\([^)]*\))? ((?:.*\\\n)*.*)\n', s)}
     one = r'\{ ((?:"(?:[^"\\]|\\.)*"|[A-Z0-9]+| )+), (F_\w+), D_\w+'
     out = {}
@@ -176,6 +196,9 @@ def forms(src):
                 elif m[2]: f += re.findall(one, macro[m[2]])
                 else: f.append((m[3], m[4]))
             out[n] = [(l.replace('" "', '').strip('" '), k) for l, k in f if k not in ('F_HEAD', 'F_GIVEN')]
+    for n, t in (('XS_COND', 'more_cond'), ('XS_NORMAL', 'more_aim'), ('XS_BDIST', 'more_aim')):
+        i = s.index('static field_t const %s[]' % t)
+        out[n] += [(l.replace('" "', '').strip('" '), k) for l, k in re.findall(one, s[i:s.index('};', i)])]
     return out
 SRC = forms('../src/x_eqx.c')
 TYPES = re.findall(r'XS_\w+', re.sub(r'/\*.*?\*/', '', re.search(r'enum \{ XS_STAT.*?\};', open('../src/x_solve.h').read(), re.S)[0], flags=re.S))[:-1]
@@ -228,9 +251,9 @@ jobs = []       # (name, form, question, field, keys, board, store)
 for n, (w, qs) in FORMS.items():
     if ONLY and n not in ONLY or not qs: continue
     done = set()
-    for q, vals in enumerate(qs):
+    for q, vals in enumerate(qs + EDX.get(n, [])):
         nm = SRC[n]
-        for b in ((1,) if n in EDX_ONLY else (0, 1)):
+        for b in ((1,) if n in EDX_ONLY or q >= len(qs) else (0, 1)):
             jobs.append((n, q, -1, 'ask', way(n) + fill(vals) + ['NEXTTAB'], b, ''))
             for i, v in enumerate(vals):
                 if not v or nm[i][1] not in NUMBER or (q and i in done and not LIST): continue
