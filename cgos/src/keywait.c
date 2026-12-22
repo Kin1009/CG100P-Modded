@@ -434,7 +434,7 @@ int os_idle_next(void)
     if(b >= 0 && b < left) left = b;
     b = batlog_next();          /* BATLOG1: the log's next entry */
     if(b >= 0 && b < left) left = b;
-    b = usb_idle_next();        /* USB1: the next look for a cable (usblink.c) */
+    b = usb_idle_next();        /* USB1: the next look at the cable (usblink.c) */
     if(b >= 0 && b < left) left = b;
     return left > 0 ? left : 0;
 }
@@ -466,7 +466,6 @@ void os_idle_step(void)
     cg_mark(CG_MARK_IDLE);      /* V110FIXES: a hang from here on is named at the next start (elog.c) */
 #endif
     batlog_step();              /* BATLOG1: every 5 minutes */
-    usb_idle_step();            /* USB1: a cable put in: the OS's Select Connection Mode */
     if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; pause_save(); }
 #ifndef M2_HOST
     cg_mark(0);

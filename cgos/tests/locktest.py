@@ -155,7 +155,7 @@ def screens(base):
     r = lock('PAUSE=5000 1', 'usb1', SIM_USBPLUG='1')
     case('start/no-usb-box', 'Locked' in r.err and 'USB BOX' not in r.err, r.err)
     r = lock('1 2 3 4 5 6 PAUSE=5000 DOWN', 'usb2', SIM_USBPLUG='1')
-    case('start/usb-box-once-open', 'USB BOX' in r.err, r.err)
+    case('start/no-usb-box-once-open', r.open() and 'USB BOX' not in r.err, r.err)
     r = lock('1 2 3 4 5 6', 'st1')
     case('start/opens', 'Checking...' in r.err and r.open() and 'LINK open' in r.err
          and 'CHORD 1' in r.err, r.last())

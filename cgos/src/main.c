@@ -46,7 +46,7 @@ int main(void)
     rawpack_init();           /* popup panels and System icons (rawpack.c) */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     batt_start();             /* BAT2: the battery level, before the first screen (batt.c) */
-    usb_start();              /* USB1: a cable put in opens Select Connection Mode (usblink.c) */
+    usb_start();              /* USB1: how often the cable is looked at (usblink.c) */
     home_addins_load();         /* HOME's add-in cells, in the loader's order (home.c) */
     vars_save_if_dirty();       /* shared variables: loaded here at start */
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
