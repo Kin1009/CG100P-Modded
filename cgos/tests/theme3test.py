@@ -4,7 +4,7 @@
 1. A highlight is one colour: where Light's page has a black box (48 x 12 or more), a theme has its
    lit colour in all of it (a row with a picture in it, the graph headers, the round buttons).
 2. The tab bar never takes the lit colour on the side of the tab that is not open.
-3. The Periodic Table keeps its own colours, as in Light.
+3. Behind a popup the lit row still shows. (The Periodic Table's page: v103themetest.py.)
 4. The cursor blinks as it does in Light (PAUSE=, cg_update_rect).
 5. Behind a popup: the tab bar keeps its colours, a lit row stays lit (dimmed).
 6. The panel is the whole frame mapped afresh, also when a row is lit and unlit (SIM_PANELCHECK).
@@ -66,7 +66,6 @@ def boxes(im):
 with ThreadPoolExecutor(4) as x:
     LIGHT = list(x.map(lambda s: shot('light', *s), SCR))
 BOX = [boxes(i) for i in LIGHT]
-TABLE = ('db', '')                                      # the Periodic Table (+ on: at once, no menu)
 CUR = ('os', '1 2')                                     # an input line
 
 def rects(theme):
@@ -95,12 +94,11 @@ def one(theme):
     n = sum(1 for x in list(range(0, 26)) + list(range(360, 384)) for y in range(197, 216)
             if LD.getpixel((x, y)) == (0, 0, 0) and luma(B.getpixel((x, y))) < 128 and luma(D.getpixel((x, y))) >= 128)
     res.append((f'{theme}: tab bar behind a popup', n == 0, f'{n} px light'))
+    # (V110POLISH: what is lit behind a popup stays lit, dimmed: its own colour, not the page's)
     D = shot(theme, 'sys', 'DOWN OK OK')
-    n = sum(D.getpixel((x, y)) == L for x in range(2, 24) for y in range(50, 68))
-    res.append((f'{theme}: a lit row behind a popup', n >= 150, f'{n} px of 396 lit'))
-    a, b = shot('light', *TABLE), shot(theme, *TABLE)
-    n = sum(a.getpixel((x, y)) != b.getpixel((x, y)) for x in range(2, 380) for y in range(30, 170))
-    res.append((f'{theme}: the Periodic Table', n < 200, f'{n} px are not its own'))
+    most = lambda y: max(D.crop((2, y, 24, y + 18)).getcolors(999))[1]
+    d = sum(abs(a - b) for a, b in zip(most(50), most(140)))
+    res.append((f'{theme}: a lit row behind a popup', d >= 60, f'{most(50)} on {most(140)}'))
     res.append((f'{theme}: the cursor blinks', rects(theme) == rects('light') > 0, f"{rects(theme)}, Light {rects('light')}"))
     f = f'{TMP}/{theme}'
     for app, keys in (('dist', 'DOWN OK OK DOWN DOWN DOWN'), ('gt', 'UP UP'), ('os', 'HOME DOWN RIGHT DOWN'),

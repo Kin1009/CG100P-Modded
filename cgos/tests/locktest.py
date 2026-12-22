@@ -162,7 +162,7 @@ def screens(base):
     r = lock('1 2 3 4 5 7', 'st2')
     case('start/wrong', r.has('Locked', 'Wrong password. 4 tries left.'), r.last())
     for keys in ('HOME', 'BACK', 'OK', 'EXE', 'SETTINGS', 'CATALOG', 'SHIFT 0', 'SHIFT HOME', 'VARIABLE', 'SHIFT EXP10', 'ALPHA',
-                 'AC', 'DEL', '1 2 3 HOME', 'SHIFT 0 1', 'TOOLS BACK', 'TOOLS 1 BACK', 'TOOLS 1 HOME', 'ON', 'UP DOWN LEFT RIGHT'):
+                 'AC', 'DEL', '1 2 3 HOME', 'SHIFT 0 1', 'TOOLS BACK', 'TOOLS BACK', 'TOOLS HOME', 'ON', 'UP DOWN LEFT RIGHT'):
         r = lock(keys, 'way ' + keys)
         case('start/no-way-round/' + keys.replace(' ', '-'), r.has('Locked') and 'LINK open' not in r.err, r.last())
     r = lock('1 2 DEL 2 3 4 5 AC 1 2 3 4 5 6', 'st3')
@@ -225,7 +225,7 @@ def screens(base):
     case('wait/counts-down', r.has('Wait 0:20'), r.last())
     r = lock('PAUSE=31000 ' + bad, 'w6', src=base + '/w5')
     case('wait/then-a-minute', r.has('Wait 1:00'), r.last())
-    r = lock('TOOLS 1 1 2 3', 'w7', src=base + '/w5')
+    r = lock('TOOLS 1 2 3', 'w7', src=base + '/w5')
     case('wait/code-waits-too', r.has('Recovery Code', 'Too many wrong passwords'), r.last())
     r = lock('PAUSE=31000 ' + un, src=base + '/w5')
     case('wait/right-after-it', r.open(), r.last())
@@ -233,15 +233,15 @@ def screens(base):
     case('wait/count-back-to-0', r.has('Wrong password. 1 try left.'), r.last())
 
     # --- the recovery code
-    r = lock('TOOLS 1', 'c0')
+    r = lock('TOOLS', 'c0')
     case('code/page', r.has('Recovery Code', 'Type the 12 digits from your paper', 'Then you choose a new password.'), r.last())
-    r = lock('TOOLS 1 ' + ' '.join('000000000000'), 'c1')
+    r = lock('TOOLS ' + ' '.join('000000000000'), 'c1')
     case('code/wrong', r.has('Wrong code. 4 tries left.'), r.last())
-    r = lock('TOOLS 1 ' + code + ' 1 9 8 7 6 9 8 7 6 OK', 'c2')
+    r = lock('TOOLS ' + code + ' 1 9 8 7 6 9 8 7 6 OK', 'c2')
     case('code/new-password', r.rc == 0 and 'Password changed' in r.err and 'Locked' not in r.last(), r.err)
     r = lock('9 8 7 6', src=base + '/c2')
     case('code/new-one-opens', r.open(), r.last())
-    r = lock('TOOLS 1 ' + code + ' BACK', 'c3')
+    r = lock('TOOLS ' + code + ' BACK', 'c3')
     case('code/back-keeps-the-old', r.open(), r.last())
     r = lock(un, src=base + '/c3')
     case('code/old-one-opens', r.open(), r.last())
@@ -258,8 +258,8 @@ def screens(base):
     case('page/change', r.open(), r.last())
     r = lock(PAGE + 'OK 2 ' + un, 'p2', app='sys')
     m = re.search(CODE, r.err)
-    r = lock('TOOLS 1 ' + code, 'p2b', src=base + '/p2')
-    q = lock('TOOLS 1 ' + (' '.join(''.join(m.groups())) if m else '') + ' BACK', src=base + '/p2')
+    r = lock('TOOLS ' + code, 'p2b', src=base + '/p2')
+    q = lock('TOOLS ' + (' '.join(''.join(m.groups())) if m else '') + ' BACK', src=base + '/p2')
     case('page/new-code', m and 'Wrong code' in r.last() and q.open(), r.last())
     r = lock(PAGE + 'OK 3 ' + un, 'p3', app='sys')
     case('page/delete-asks', r.has('Delete the password?', 'Delete', 'Cancel') or 'Delete' in r.last(), r.last())
@@ -310,7 +310,7 @@ def screens(base):
     r = Run(d, un)
     case('file/edited-name-is-said', r.has('The username was changed', 'outside CG100+.'), r.last())
 
-    # --- Exam Mode, the extras off, the start setting, a test build's way out
+    # --- Exam Mode, the extras off, the start setting
     r = lock('', 'ex0', SIM_INEXAM='1', SIM_POWERON='1')
     case('exam/steps-aside', 'LEAVE exam mode' in r.err and 'Locked' not in r.err, r.err)
     r = lock('SHIFT AC ON', 'ex1', SIM_INEXAM='1')
@@ -341,10 +341,11 @@ def screens(base):
     for f, stays in (('CG100P.LCK', True), ('CG100P.LC2', True), ('CUSTART.BIN', True), ('CG100P.CFG', False)):
         r = lock('NEXTTAB ' + 'DOWN ' * names.index(f) + 'TOOLS 4 1', 'mem ' + f, app='memory')
         case('memory/' + f, r.rc == 0 and os.path.exists(os.path.join(base, 'mem ' + f, f)) == stays, r.last())
+    # --- a test build's way out (LOCK_TEST_BUILD) is not in this one
     r = lock('TOOLS 2', 'tb0')
-    case('test-build/casio-home', 'LEAVE picked' in r.err, r.err)
+    case('no-way-out/at-a-start', 'LEAVE picked' not in r.err and 'Casio HOME' not in r.err and r.has('Recovery Code'), r.err)
     r = lock(un + 'SHIFT AC ON TOOLS', 'tb1')
-    case('test-build/not-after-on', r.has('Use Recovery Code') and 'Casio HOME' not in r.last(), r.last())
+    case('no-way-out/after-on', r.has('Recovery Code') and 'Casio HOME' not in r.err, r.last())
 
 
 def main():

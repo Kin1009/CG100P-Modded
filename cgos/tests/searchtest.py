@@ -253,7 +253,23 @@ def run(keys, vanilla=False, maths=False):
     return out
 
 rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x == 44 and y >= 72]   # the search list
-said = lambda d: [t for x, y, t in d]
+def literals():
+    """catalog.c's strings, as the simulator's log has them: a message's line is one of these"""
+    src = open('../src/catalog.c', encoding='latin-1').read()
+    out = set()
+    for m in re.finditer(r'"(?:[^"\\\n]|\\.)*"(?:\s*"(?:[^"\\\n]|\\.)*")*', src):
+        t = ''.join(re.findall(r'"((?:[^"\\\n]|\\.)*)"', m.group(0)))
+        out.add(re.sub(r'\\x([0-9a-fA-F]{2})|\\(.)', lambda g: chr(int(g.group(1), 16)) if g.group(1) else g.group(2), t))
+    return out
+LITERALS = literals()
+def whole(lines):
+    """a message's lines as written: what the box wrapped onto a second row is joined back"""
+    out, i = [], 0
+    while i < len(lines):
+        n = next((n for n in (3, 2) if i + n <= len(lines) and ' '.join(lines[i:i + n]) in LITERALS), 1)
+        out.append(' '.join(lines[i:i + n])); i += n
+    return out
+said = lambda d: whole([t for x, y, t in d])
 def unwrap(d):
     """imp1: the rows of a popup top to bottom (a row's pieces joined), a row drawn at x 20 (the indent a long line wraps
     to) joined back onto the row above: a line's words whatever font measures the wrap (Criftal's stand-in font fits lines

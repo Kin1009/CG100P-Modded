@@ -12,6 +12,8 @@ uint32_t os_rtc_s(void) { return 850118400; }
 void website_id(char id[9]) { strcpy(id, "ABCD1234"); }
 bool cg_remote_connected(void) { return false; }
 void cg_remote_stop(void) {}
+void cg_remote_hold(void) {}
+void cg_remote_release(void) {}
 bool cg_remote_start(void) { return true; }
 
 static struct { char name[16]; uint8_t d[300]; int n; } files[4];

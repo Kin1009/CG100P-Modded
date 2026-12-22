@@ -3,8 +3,8 @@
 
 International (Kin's Capt 2 screenshots, OS 02.00): 1 History .. 0 Statistics, A Angle/Coord/Sexa,
 B Distribution, C Hyperbolic Calc, D Engineer Symbol, E Symbol, F All; Symbol is All's last list.
-United Kingdom: the order it had. With the + on, Sci Constants is on row 6 (International) or A and Algebra, Calculus
-just before All.  Reads the drawn rows (SIM_TEXTLOG), no frames needed.
+United Kingdom: the order it had. With the + on, Sci Constants is on row 6 (International) or A, Formulae is after it,
+and Algebra, Calculus just before All.  Reads the drawn rows (SIM_TEXTLOG), no frames needed.
     tests/cntrytest.py
 """
 import os, subprocess, sys
@@ -38,8 +38,8 @@ CASIO = ['Function Analysis', 'Probability', 'Numeric Calc', 'Unit Conversions',
 intl = root(0, True)
 check('International, + off: Casio\'s order, Symbol row E', intl == [HIST] + CASIO + ['Symbol', 'All'], intl)
 plus = root(0, False)
-want = [HIST] + CASIO[:4] + ['Sci Constants'] + CASIO[4:] + ['Symbol', 'Algebra', 'Calculus', 'All']
-check('International, + on: Sci Constants row 6, Algebra and Calculus before All', plus == want, plus)
+want = [HIST] + CASIO[:4] + ['Sci Constants', 'Formulae'] + CASIO[4:] + ['Symbol', 'Algebra', 'Calculus', 'All']
+check('International, + on: Sci Constants row 6, Formulae after it, Algebra and Calculus before All', plus == want, plus)
 sym = rows('CATALOG UP UP EXE', 0, True)
 check('International: Symbol opens All\'s Symbol list', sym[:2] == ['\\xe5\\xdf\\x86()', '\\xb5^()'], sym)
 all_last = rows('CATALOG UP EXE UP', 0, True)
@@ -48,7 +48,7 @@ uk = root(2, True)
 check('United Kingdom, + off: unchanged, no Symbol row', 'Symbol' not in uk and uk[-1] == 'All' and uk[0] == HIST, uk)
 check('United Kingdom differs from International', uk != intl, uk)
 ukp = root(2, False)
-check('United Kingdom, + on: Sci Constants still row A', ukp[10:11] == ['Sci Constants'], ukp)
+check('United Kingdom, + on: Sci Constants still row A, Formulae B', ukp[10:12] == ['Sci Constants', 'Formulae'], ukp)
 for c, k in ((0, '6'), (2, 'XTT')):
     check('country %d: key %s opens Sci Constants' % (c, k), rows('CATALOG ' + k, c, False)[:2] == ['Universal', 'Electromagnetic'], rows('CATALOG ' + k, c, False))
 def values(keys):
