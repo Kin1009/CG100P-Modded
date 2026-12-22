@@ -1350,6 +1350,8 @@ static int set_score1(int i, char const *q)
     }
     char const *l = settings_search_label(i), *k = settings_search_keys(i);
     if(i >= set_geo0) return find_in(k, (int)strlen(k), q, true) >= 2 ? 2 : 255;     /* V110GEOM: Geometry's: by its words */
+    /* V110EDEXCEL: Exam Board by a whole word of its own or most of one: not under every B, EX or AR */
+    if(strlen(q) < 4 && strcmp(q, "aqa") && !strcmp(l, "Exam Board")) return 255;
     int w = find_in(l, (int)strlen(l), q, false);
     if(w >= 2) return 3 - w;
     if(*k && find_in(k, (int)strlen(k), q, true) >= 2) return 2;

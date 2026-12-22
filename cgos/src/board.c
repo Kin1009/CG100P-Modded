@@ -3,7 +3,7 @@
 #include "os.h"
 #include "settings.h"
 
-#define OPENS ", a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out."
+#define OPENS ", a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out. Exam Board in Calculate's SETTINGS changes the board."
 board_t const boards[NBOARDS] = {
     [BOARD_AQA] = { "AQA", "Formulae", { 0 }, { SH_AQA_BOOK, SH_KNOW, SH_GCSE }, false, false,
         "Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet" OPENS },

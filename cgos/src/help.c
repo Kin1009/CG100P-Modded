@@ -102,7 +102,6 @@ static char const *const help_page[] = {
     "A wrong argument gives Argument ERROR with what was expected.",
     "#Settings: Calculate's and System's",
     "In Calculate, SETTINGS:",
-    "Exam Board: the formulae you see and how answers are written follow yours.",     /* V110EDEXCEL */
     "Unlimited Integers: whole numbers of any length (2^200).",
     "Exact ln and e: answers like ln(2) and e^2 stay exact.",
     "Error Reasons: a line under Math ERROR that says why.",
