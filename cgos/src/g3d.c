@@ -241,7 +241,10 @@ static void vector_r(int x, int L, uint16_t c)
 {
     /* r with its arrow and "=": the first of the cut formula r = r0 + tv */
     g3_text_t const *t = &g3_texts[GX_RTV];
-    for(int r = 0; r < t->h; r++) for(int i = 0; i < 18 && i < t->w; i++) if(art[t->off + r * t->w + i]) dpixel(FR_X + x + i, FR_Y + L + r, c);
+    for(int r = 0; r < t->h; r++) for(int i = 0; i < 14 && i < t->w; i++) if(art[t->off + r * t->w + i]) {
+        if(i == 13) box(x + 11, L + r, x + 18, L + r, c);
+        else dpixel(FR_X + x + i, FR_Y + L + r, c);
+    }
 }
 
 /* a template's equation under its name, the values on their lines (measured) */
@@ -637,7 +640,7 @@ static void big_value(double v)
     value_t w = { 0 };
     int W, up, dn;
     w.d = v;
-    ev_show(w, 10, e);
+    ev_show(w, 2, e);
     m2_measure(e, &W, &up, &dn);
     m2_draw_color(e, at_right(378) - W, at_bottom(168), OS_BLACK);
     m2_free(e);
@@ -719,7 +722,8 @@ static bool type_cell(int first, double *out)
         if(k == K_EXE || k == K_OK) {
             char a[160];
             m2_to_ascii(e, a, sizeof a);
-            if(ev_value(a, out)) { ok = true; break; }
+            ev_value_err = 0;
+            if(e->it[0].code != 0x0F && ev_value(a, out)) { ok = true; break; }
             popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, draw_form);
             /* the cursor (measured): 1Ã·0 before the 0, Ã·3 at the start */
             if(ev_value_err && ev_value_err != EV_SYNTAX)

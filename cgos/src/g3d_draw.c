@@ -60,7 +60,7 @@ static int32_t norm(int a, double v)
 
 static double shape[G3_N][6];
 static int err_hit;
-static char *text[G3_N][3];             /* the formulas as the evaluator reads them, while the app is open */
+static char *rowtext[G3_N][3];             /* the formulas as the evaluator reads them, while the app is open */
 
 static void set_letter(int v, double d)
 {
@@ -82,14 +82,14 @@ bool g3_at(int i, double u, double v, double o[3])
     switch(f->type) {
     case G3_Z:
         set_letter(23, o[0] = u); set_letter(24, o[1] = v);
-        return value(text[i][0], &o[2]);
+        return value(rowtext[i][0], &o[2]);
     case G3_PARAM:
         set_letter(18, u); set_letter(19, v);
-        for(int k = 0; k < 3; k++) if(!value(text[i][k], &o[k])) return false;
+        for(int k = 0; k < 3; k++) if(!value(rowtext[i][k], &o[k])) return false;
         return true;
     case G3_XROT: case G3_YROT:
         set_letter(23, u);
-        if(!value(text[i][0], &r)) return false;
+        if(!value(rowtext[i][0], &r)) return false;
         if(f->type == G3_XROT) { o[0] = u; o[1] = r * cos(v); o[2] = r * sin(v); }
         else { o[0] = u * cos(v); o[1] = r; o[2] = u * sin(v); }
         return true;
@@ -297,7 +297,7 @@ static void edges(int pi, double const *U, double const *V)
 
 static bool uses(int i, char const *letters)
 {
-    for(int k = 0; k < 3; k++) if(text[i][k] && strpbrk(text[i][k], letters)) return true;
+    for(int k = 0; k < 3; k++) if(rowtext[i][k] && strpbrk(rowtext[i][k], letters)) return true;
     return false;
 }
 
@@ -305,7 +305,7 @@ void g3_free(void)
 {
     for(int k = 0; k < npa; k++) free(pa[k].p);
     free(loose);
-    for(int i = 0; i < G3_N; i++) for(int k = 0; k < 3; k++) { free(text[i][k]); text[i][k] = NULL; }
+    for(int i = 0; i < G3_N; i++) for(int k = 0; k < 3; k++) { free(rowtext[i][k]); rowtext[i][k] = NULL; }
     npa = nloose = caploose = 0;
     loose = NULL;
 }
@@ -325,7 +325,7 @@ int g3_sample(void (*progress)(int))
         for(int k = 0; k < g3_part_count(f->type); k++) {
             char a[256];
             m2_to_ascii(f->e[k], a, sizeof a);
-            text[i][k] = strdup(a);
+            rowtext[i][k] = strdup(a);
         }
         int t = f->type, n[2];
         double r[4];
@@ -861,8 +861,11 @@ bool g3_anything(void)
     return false;
 }
 
+bool g3_frame_only;                     /* behind a popup only the box, the axes and the letters stay (measured) */
 void g3_render(void)
 {
+    int all = npa;
+    if(g3_frame_only) npa = 0;
     aim();
     bx0 = PX0; bx1 = PX1; bw = bx1 - bx0 + 1;
     fine = 48 / g3_zoom / 5 + 1;        /* (a step of the grid is about 4 pixels at Zoom Original / 2) */
@@ -876,7 +879,7 @@ void g3_render(void)
     for(int k = 0; k < npa; k++) prepare(&pa[k]);
     axes_n = ngrid = 0;
     if(g3_axes) for(int a = 0; a < 3; a++) if(axis_ends(a, &axis_a[axes_n], &axis_b[axes_n])) axis_is[axes_n++] = a;
-    if(g3_cross >= 0) {
+    if(g3_cross >= 0 && !g3_frame_only) {
         cross_n = norm(g3_cross, g3_cross_at);
         int o[2] = { g3_cross ? 0 : 1, g3_cross == 2 ? 1 : 2 };
         for(int d = 0; d < 2; d++) for(int k = 0; k <= 24; k++) {
@@ -892,4 +895,5 @@ void g3_render(void)
     if(head && node) for(int y = PY0; y <= PY1; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
     free(head); free(node);
     head = NULL; node = NULL;
+    npa = all;
 }

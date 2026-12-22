@@ -2108,7 +2108,7 @@ bool gt_form_edit(char const *label, double *v)
         char const *no = good ? gt_form_check ? gt_form_check(&val) : NULL : "Syntax ERROR";
         if(!no) { *v = val; break; }
         popup_message(no, NULL, gt_behind_form);
-        first = -1;          /* back to what was typed */
+        first = gt_form_check ? -2 : -1;    /* back to what was typed (3D Graph, measured: the cursor before it) */
     }
     m2_free(e);
     return ok;

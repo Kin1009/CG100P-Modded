@@ -134,17 +134,19 @@ static void picture(void)
     g3_page = theme_cur ? theme_map(OS_WHITE, 0) : OS_WHITE;
     g3_ink = theme_cur ? theme_map(OS_BLACK, 0) : OS_BLACK;
     os_clear();
-    if(!kept_ok || !kept) {
+    if(!kept_ok || !kept || !raw) {
         g3_axes = set_v[SI_3DAXES]; g3_box = set_v[SI_BOX]; g3_label = set_v[SI_3DLABEL];
         drect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + FR_H - 1, g3_page);
+        g3_frame_only = !raw;
         g3_render();
+        g3_frame_only = false;
         labels();
         uint16_t c = popup_colours[set_v[SI_PLOTCOL] % POPUP_COLOURS];
         for(int i = 0; i < nsk; i++) {
             if(sk[i].t[0]) os_text(FR_X + sk[i].x, FR_Y + sk[i].y, OSF_MENU, c, sk[i].t);
             else gt_dot3(sk[i].x, sk[i].y, c);
         }
-        if(kept) { memcpy(kept, gint_vram, PAGE); kept_ok = true; }
+        if(kept && raw) { memcpy(kept, gint_vram, PAGE); kept_ok = true; }
     }
     else memcpy(gint_vram, kept, PAGE);
     if(!theme_cur) return;
@@ -313,7 +315,10 @@ static void names(int i, int *y)
     for(int l = 0; l < 3; l++) {
         g3_row_name(i, t, sizeof t, l);
         if(!t[0]) break;
-        readout(l ? os_text_width(OSF_MENU, "1: ") : 0, *y, g3_fn[i].line ? popup_colours[g3_fn[i].line] : g3_ink, t);
+        uint16_t c = g3_fn[i].line ? popup_colours[g3_fn[i].line] : g3_ink;
+        int in = g3_fn[i].type == G3_PARAM ? os_text_width(OSF_MENU, "1: ") + 1 : 0;       /* (measured) */
+        if(in && !l) { readout(in, *y, c, t + 3); t[2] = 0; readout(0, *y, c, t); }
+        else readout(in, *y, c, t);
         *y += 18;
     }
 }
@@ -326,17 +331,18 @@ static void trace_text(void)
     at_right_end(150, "TRACE");
     for(int k = 0; k < rows; k++) value_line(rows == 5 ? 96 + 18 * k : 132 + 18 * k, nm[k], k < 3 ? tr_p[k] : k == 3 ? tr_u : tr_v, tr_ok || k > 2);
 }
-static void confirm_art(int i, int y, bool sel) { if(i == 2) conic_pill(at_mid_x(261), at_mid_y(y) - 3, 88, "Confirm", sel); }
+static void confirm_art(int i, int y, bool sel) { if(i == 2) conic_pill(at_mid_x(259), at_mid_y(y) + popup_drop - 3, 88, "Confirm", sel); }
 /* a value typed: "X:", then the form with both (measured) */
 static void trace_value(int first)
 {
     static char const *const nm[4] = { "X:", "Y:", "S:", "T:" };
     int o = g3_fn[tr_i].type == G3_PARAM ? 2 : 0, sel = 0;
-    double v[2] = { tr_u, tr_v };
+    double v[2] = { 0, 0 };         /* (measured: not the pointer's) */
     char t[2][24];
     popitem_t it[3];
     bool typed = first >= 0;
     popup_fit = 3;
+    popup_drop = 26;
     gt_form_art = confirm_art;
     while(1) {
         for(int k = 0; k < 2; k++) { gt_value_text(v[k], t[k], 24); it[k] = (popitem_t){ nm[o + k], t[k], POP_VALUE }; }
@@ -355,7 +361,7 @@ static void trace_value(int first)
         else if(typed) break;
         typed = false;
     }
-    popup_fit = 0;
+    popup_fit = popup_drop = 0;
     gt_form_art = NULL;
 }
 static bool digit(int k) { return k == K_0 || k == K_1 || k == K_2 || k == K_3 || k == K_4 || k == K_5 || k == K_6 || k == K_7 || k == K_8 || k == K_9 || k == K_DOT; }

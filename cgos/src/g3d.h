@@ -37,6 +37,7 @@ extern uint16_t g3_page, g3_ink;        /* the page's colour and black's: the th
 int g3_sample(void (*progress)(int permille));
 void g3_free(void);
 bool g3_anything(void);                 /* some of it is inside the window */
+extern bool g3_frame_only;
 void g3_render(void);                   /* the plot into gint_vram */
 /* a point of the space on the frame (false: outside the box) */
 bool g3_project(double const p[3], int *x, int *y);

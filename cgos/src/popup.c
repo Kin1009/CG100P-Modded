@@ -101,6 +101,11 @@ void os_tabs(bopti_image_t const *img)
 //--- Popups ----------------------------------------------------------------------
 
 /* Popup coordinates: the OS's own, in the middle of the panel */
+/* v110g3d: a list drawn lower (3D Graph's "Enter Value" sits 26 down, measured) */
+int popup_drop;
+static int pop_dy;
+#undef OS_Y
+#define OS_Y ((DHEIGHT - OS_H) / 2 + pop_dy)
 static void px(int x, int y, uint16_t c)
 {
     if((unsigned)(OS_X + x) < DWIDTH && (unsigned)(OS_Y + y) < DHEIGHT)
@@ -358,9 +363,11 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
     if(rows != ROWS_ALL) goto list;
     if(!popup_keep_under || OS_SLOW) {
+        pop_dy = 0;
         if(behind) behind();
         popup_dim();
     }
+    pop_dy = popup_drop;
     if(popup_whole_frame) {
         popup_frame(POP_Y, popup_fit > 0 && popup_fit < POP_ROWS ? POP_H - PITCH * (POP_ROWS - popup_fit) : POP_H);
         if(sel != top) title_rule();   /* under the title */
@@ -426,6 +433,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
 
 list:;
+    pop_dy = popup_drop;
     popup_scrolls = n > POP_ROWS || popup_bar_short;       /* V101FIX */
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
@@ -557,6 +565,7 @@ list:;
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
     popup_scrolls = false;
+    pop_dy = 0;
     if(!drawing_only) dupdate();
 }
 
