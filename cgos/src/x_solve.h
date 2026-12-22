@@ -19,7 +19,9 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_S
        XS_BTEST, XS_NTEST, XS_COND, XS_NORMAL, XS_BDIST, XS_CORR,
        XS_SUVAT, XS_SLOPE, XS_MOMENTS, XS_PROJ, XS_VARACC, XS_FMA, XS_CONNECT,
        /* V110EDEXCEL: only Edexcel's specification asks these: listed and found with that board only (xs_shown) */
-       XS_NAPPROX, XS_LADDER, XS_N };
+       XS_NAPPROX, XS_LADDER,
+       /* its statistics (x_solve_stats.h, x_eqx_stats.h) */
+       XS_VENN, XS_TABLE, XS_BOTH, XS_PROFIT, XS_JOINT, XS_HIST, XS_HCURVE, XS_N };
 int xs_shown(void);     /* how many of them the exam board has */
 
 /* where a solution goes (x_eqx.c's Result tab) */

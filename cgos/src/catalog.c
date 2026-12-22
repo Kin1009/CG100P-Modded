@@ -2367,6 +2367,14 @@ static char const *const solve_keys[XS_N] = {
     /* V110EDEXCEL */
     [XS_NAPPROX] = "normal approximation approximate binomial continuity correction",
     [XS_LADDER] = "ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning",
+    /* (the words these types are known by; a new type has to have a row) */
+    [XS_VENN] = "venn diagram circles region regions letters events independent conditional probability greatest least",
+    [XS_TABLE] = "two way table venn diagram complete percentage percent events classification",
+    [XS_BOTH] = "two normals both normal independent assumption proportion multiply",
+    [XS_PROFIT] = "expected profit income cost sold price",
+    [XS_JOINT] = "discrete distribution spinner same constant model show",
+    [XS_HIST] = "histogram frequency density bar bars area estimate",
+    [XS_HCURVE] = "histogram curve model area limitation frequency polygon constant",
 };
 static int solve_score1(int t, char const *q)
 {
