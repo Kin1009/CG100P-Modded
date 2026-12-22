@@ -869,7 +869,7 @@ static void mark_place(int i, bool *left, int8_t *dy)
         int x = l ? cx - 8 - w : cx + 8, y = cy + ord[k].dy - 1, n = 0;
         if(x < 0 || x + w > PX1 + 1 || y + 10 > at_bottom(213)) continue;
         for(int r = y; r < y + 10; r++)
-            for(int c = l ? x : x + 2; c < x + w - (l ? 3 : 0); c++)
+            for(int c = l ? x : x + 2; c < x + w + (l ? -3 : 1); c++)
                 if(c >= PX0 && c <= PX1 && r >= PY0 && r <= at_bottom(190)) n += gint_vram[DWIDTH * (FR_Y + r) + FR_X + c] != OS_WHITE;
         if(ord[k].dy == -5 && l == (cx > gt_sx(0))) n += w;      /* its own dotted line to the axis */
         if(n < least) { least = n; *left = l; *dy = ord[k].dy; }

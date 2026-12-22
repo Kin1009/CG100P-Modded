@@ -13,7 +13,7 @@ Pictures, all looked at, in `docs/shots/v110auditgraph/`:
 [themes.png](../shots/v110auditgraph/themes.png) (**the everyday screens** in Light, OLED, Femboy Dark, a custom theme and Full
 Screen).
 
-New suite: `cgos/tests/v110auditgraphtest.py`, **413 of 413; main scores under 10 on it**. 395 of its checks are frames of
+New suite: `cgos/tests/v110auditgraphtest.py`, **428 of 428; main scores under 10 on it**. 410 of its checks are frames of
 the real OS 02.20 (the emulator) that CG100+ did not match before (55 of them in 3D Graph, which main does not have).
 
 ## 1. What was wrong and is fixed, worst first
@@ -56,6 +56,10 @@ the real OS 02.20 (the emulator) that CG100+ did not match before (55 of them in
     recorded again for this (powers moved by 1 pixel).
 23. Geometry: functions up to 95 characters, on one line; errors over the box; New asks only when something is drawn.
 
+24. **OK on a Graph Solve answer now leaves its red point and coordinates on the graph after BACK**, as the OS. They vanished.
+25. Those coordinates, and Trace's, go where the OS puts them, clear of the curves and axes: 62 of 64 points measured on 11
+    sets of graphs. A point below or above the window is not drawn.
+
 ## 2. What was tried
 
 * Every screen, tab, list and tool of the five apps by keys from HOME, beside the real OS in the emulator: **1,611 steps in
@@ -74,6 +78,8 @@ the real OS 02.20 (the emulator) that CG100+ did not match before (55 of them in
 
 * 153 of the 1,611 steps still differ: HOME's app order (UK and US), single dots of steep curves, frames caught while the
   emulator was busy, and the small things below.
+* The coordinates of a kept point can still be on another side than the OS's: 2 of the 64 points, on a steep falling curve,
+  and one Intersection of three crowded graphs.
 * The ×10 typed on a value line is a slightly different drawing from the OS's.
 * A value line too long for the screen shows CG100+'s blue arrow; the OS shows none.
 * No grid line across when no x mark is in the window: the OS leaves the horizontal ones out too, CG100+ draws them.
