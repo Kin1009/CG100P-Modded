@@ -14,9 +14,10 @@ CG100+ HOME (as the tour left it) or Casio's HOME (before the off):
   - Start turned On in Power Properties (saved only when CG100+ is left: V101FIX item 4), then off from Casio's
     HOME: CG100+; turned On and the calculator switched off straight away in Settings (the power-off's save)
   - Power-off Effect Casio with Start On: CG100+ after ON too
+  - V101GEOM3: Exit CG100+ drops a key the OS kept from a save (the loader's list started CG100+ again with it)
   - the giac build (cgos/CGOS-giac.g3a, if built): Start On, off from Casio's HOME: its HOME
     python3 tests/v101boottest.py [-v]"""
-import os, sys
+import os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -34,7 +35,7 @@ def check(name, ok, why=''):
         print('%s %s %s' % ('ok  ' if ok else 'FAIL', name, why))
 
 
-N = 14
+N = 15
 miss = E.missing() + [p for p in (E.NORMAL,) if not os.path.exists(p)]
 if miss:
     for i in range(N):
@@ -61,6 +62,10 @@ jobs = {
     'casiofx': ['load=' + on, *E.SYS_THEME] + ['DOWN', 'wait=300'] * 2 + ['OK', 'wait=800', '3', 'wait=800', S('casiofx-row'),
                 'HOME', 'wait=1500', *EXIT, 'SHIFT', 'AC', 'wait=6000', 'ON', 'wait=6000', S('casiofx-after')],
 }
+# V101GEOM3: a key pressed during one of CG100+'s saves stays "pressed" for the OS (its keyboard driver's word 02.20
+# 0x8C0788C4): the loader's list took it and started CG100+ again. The moment is under 1 ms wide in cgemu, so the test
+# is that CG100+ itself has the driver let go (its routine at 0x8029B1A2) on its way out.
+jobs['held'] = ['load=' + on, 'TOOLS', 'wait=500', 'watch=8C0788C4:4', *EXIT[2:], S('held-casio')]
 gready = os.path.exists(E.GIAC)
 if gready:
     gon = E.installed(E.GIAC, 'g-start-on', E.TOUR_START_ON)
@@ -70,6 +75,8 @@ with ThreadPoolExecutor(4) as ex:
 cg_home, casio_home = P('on-cg'), P('off-casio')
 check('emu: the tour left CG100+\'s HOME (Start On and Off alike)', E.same(P('on-cg'), P('off-cg')), E.diff(P('on-cg'), P('off-cg')))
 check('emu: CG100+ left: Casio\'s HOME (Start On and Off alike)', E.same(P('on-casio'), P('off-casio')), E.diff(P('on-casio'), casio_home))
+check('emu: CG100+ left: a key the OS kept from a save is dropped (CG100+ is not started again)',
+      re.search(r'at 8c0788c4 = 0x0 by 8029b1de\) pr=00[3-7]', out['held']) and E.same(P('held-casio'), P('off-casio')), out['held'][-300:])
 check('emu: Casio\'s HOME is not CG100+\'s', E.diff(cg_home, casio_home) > 5000, E.diff(cg_home, casio_home))
 check('emu: Start On: off from Casio\'s HOME, ON: CG100+\'s HOME', E.same(P('on-after'), cg_home), E.diff(P('on-after'), cg_home))
 check('emu: Start On: a long off (30 s) from Casio\'s HOME: CG100+\'s HOME', E.same(P('long-after'), cg_home), E.diff(P('long-after'), cg_home))

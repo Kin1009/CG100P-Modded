@@ -939,6 +939,33 @@ static double two_angle_at(gob_t const *o)
 
 static bool m_text(int *s, int ns, int m, char *out);
 /* an expression's value: 1 worked out, 0 a syntax error, -1 an @ with nothing (or itself) behind it */
+/* p at a number with its x10 exponent ("3E4", "1.5E-3"): its length, *e the mark's place; 0: none */
+static int exp_num(char const *p, int *e)
+{
+    int n = 0;
+    while((p[n] >= '0' && p[n] <= '9') || p[n] == '.') n++;
+    if(!n || p[n] != '\x0F') return 0;
+    *e = n++;
+    if(p[n] == '-' || p[n] == '+') n++;
+    int d = n;
+    while(p[n] >= '0' && p[n] <= '9') n++;
+    return n > d ? n : 0;
+}
+/* (cgemu) after EXE a number with an exponent stands in brackets, "6/(3E4)", unless it already does */
+static void exp_brackets(char *t, int size)
+{
+    for(int i = 0, e; t[i]; i++) {
+        int l = (i && ((t[i - 1] >= '0' && t[i - 1] <= '9') || t[i - 1] == '.')) ? 0 : exp_num(t + i, &e), n = strlen(t);
+        if(!l) continue;
+        if(!(i && t[i - 1] == '(' && t[i + l] == ')') && n + 2 < size) {
+            memmove(t + i + l + 2, t + i + l, n - i - l + 1);
+            memmove(t + i + 1, t + i, l);
+            t[i] = '('; t[i + l + 1] = ')';
+            l += 2;
+        }
+        i += l - 1;
+    }
+}
 static int expr_ascii(gob_t const *o, char const *p, char *a, int size, int deep)
 {
     static struct { char const *k, *v; } const w[] = { { "\xA9", "*" }, { "\xB9", "/" }, { "\x86", "sqrt" }, { "\xE6\x4F", "pi" },
@@ -973,6 +1000,15 @@ static int expr_ascii(gob_t const *o, char const *p, char *a, int size, int deep
             int e10 = q ? atoi(q + 1) : 0;
             if(q) *q = 0;
             n += sprintf(a + n, e10 ? "(%s*10^(%d))" : "(%s)", t, e10);
+            continue;
+        }
+        int e, l = n && ((a[n - 1] >= '0' && a[n - 1] <= '9') || a[n - 1] == '.') ? 0 : exp_num(p, &e);
+        if(l) {                         /* (cgemu) one number: 6/3E4 is 6/30000, 3E2 squared 90000 */
+            a[n++] = '('; memcpy(a + n, p, e); n += e;
+            memcpy(a + n, "*10^(", 5); n += 5;
+            memcpy(a + n, p + e + 1, l - e - 1); n += l - e - 1;
+            a[n++] = ')'; a[n++] = ')';
+            p += l;
             continue;
         }
         int j = 0;
@@ -1604,6 +1640,7 @@ static void draw_screen(void)
 {
     yoff = mbox && mraise ? 14 : 0;
     os_clear();
+    theme_canvas();
     bar(0, TOP, FR_W - 1, FR_H - 1, OS_WHITE);
     grid_axes();
     bool late = !err_up;            /* (cgemu) a curve under the pointer is drawn over the texts, the points and the letters */
@@ -3314,6 +3351,23 @@ static int tok_len(char const *p)
     return !c ? 0 : (c == 0xE5 || c == 0xE6 || c == 0x7F || c == 0xE7) && p[1] ? 2 : 1;
 }
 
+/* (cgemu) the box draws the exponent mark as a small x and a small 10, two cells: p's text for it, s the room */
+static char const *box_text(char const *p, char *s, int size)
+{
+    int n = 0;
+    for(; *p && n < size - 4; p++) {
+        if(*p == '\x0F') { memcpy(s + n, "\xE6\xF4\xE6\xF5", 4); n += 4; }
+        else s[n++] = *p;
+    }
+    s[n] = 0;
+    return s;
+}
+static int box_w(char const *p)
+{
+    char s[132];
+    return os_text_width(OSF_MATH, box_text(p, s, sizeof s));
+}
+
 /* a kind's picture (44 x 40); lit: black and white swapped, blue cyan (cgemu) */
 static void kind_icon(int x, int y, int icon, bool lit)
 {
@@ -3433,6 +3487,7 @@ static void mmenu_draw(void)
     static char const *const it[4] = { "Add Table", "Paste", "Unlock", "Lock" };
     int n = mmenu_n(), b = at_bottom(0), R = at_right(0), T = b + 183 - 25 * n - 16;
     round_frame(R + 194, T, R + 379, b + 183);
+    theme_popup_rect(FR_X + R + 194, FR_Y + T, FR_X + R + 379, FR_Y + b + 183);     /* (its lit row) */
     for(int i = 0; i < n; i++) {
         int y = T + 7 + 25 * i;
         if(i) for(int x = R + 200; x <= R + 372; x += 2) px(x, y, OS_BLACK);
@@ -3535,13 +3590,13 @@ static void mbox_draw(void)
         char pre[32];
         memcpy(pre, mtx, mcur); pre[mcur] = 0;
         int from = 0;               /* what fits, the cursor in it */
-        while(os_text_width(OSF_MATH, pre + from) > R - 49 - 72 - 4) from += tok_len(pre + from);
-        int x = 72 + (mcur > from ? os_text_width(OSF_MATH, pre + from) : 0), X = 72;
+        while(box_w(pre + from) > R - 49 - 72 - 4) from += tok_len(pre + from);
+        int x = 72 + (mcur > from ? box_w(pre + from) : 0), X = 72;
         for(int i = from; mtx[i] && X < R - 49 - 16; ) {        /* (cgemu) an expression's brackets blue while it is typed */
-            char tk[4] = "";
+            char tk[4] = "", ts[8];
             int l = tok_len(mtx + i);
             memcpy(tk, mtx + i, l); tk[l] = 0;
-            X = put(X, y0 + 4, OSF_MATH, m == M_EXPR && (tk[0] == '(' || tk[0] == ')') ? BLUE : OS_BLACK, tk);
+            X = put(X, y0 + 4, OSF_MATH, m == M_EXPR && (tk[0] == '(' || tk[0] == ')') ? BLUE : OS_BLACK, box_text(tk, ts, sizeof ts));
             i += l;
         }
         if(!in_popup) bar(x, y0 + 4, x + 2, y0 + 25, OS_BLACK);
@@ -3550,6 +3605,7 @@ static void mbox_draw(void)
         char t[96];
         if(m && m_text(s, ns, m, t)) {
             neg_sign(t, m);
+            if(m == M_EXPR) { char raw[32]; snprintf(raw, sizeof raw, "%s", t); box_text(raw, t, sizeof t); }
             while(os_text_width(OSF_MATH, t) > R - 49 - 72) t[strlen(t) - 1] = 0;
             int xe = put(72, y0 + 4, OSF_MATH, mf == 2 ? YELLOW : BLUE, t);
             if(os_extras && m_exact(s, ns, m, t)) {         /* + : its exact form at the right, when there is room */
@@ -3780,6 +3836,7 @@ static void expr_key(gob_t *o, int k)
             return;
         }
         remember();
+        exp_brackets(mtx, sizeof mtx);
         strcpy(G->s[o->c], mtx);
         medit = false;
     }
