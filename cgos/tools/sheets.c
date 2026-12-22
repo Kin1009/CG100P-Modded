@@ -328,7 +328,7 @@ char const sheet_lds[] =        /* Edexcel's large data set: Pearson's Year 1 St
     "=Leuchars, Leeming, Heathrow, Hurn, Camborne\0"
     "#Overseas stations\0"
     "=Beijing and Jacksonville: northern hemisphere\0"
-    "=Perth: southern hemisphere, so July is winter and October is spring\0"
+    "=Perth: southern hemisphere, so July is winter. October, the last month, is its warmest here\0"
     "=Only daily mean temperature, total rainfall, mean pressure and mean windspeed\0"
     "#Daily variables and units\0"
     "=Mean temperature\t" DEG "C\0"
@@ -343,7 +343,7 @@ char const sheet_lds[] =        /* Edexcel's large data set: Pearson's Year 1 St
     "=Mean pressure\thectopascals (hPa)\0"
     "#Rainfall: tr\0"
     "=tr (trace): less than 0.05 mm\0"
-    "=Before any sum, replace tr with 0 (or a number up to 0.05)\0"
+    "=Before any sum, replace tr with a number from 0 to 0.05, e.g. 0 or 0.025\0"
     "#n/a\0"
     "=No reading. Leave it out: it is not 0\0"
     "#Beaufort scale\0"
@@ -354,7 +354,9 @@ char const sheet_lds[] =        /* Edexcel's large data set: Pearson's Year 1 St
     "=1 kn=1.15 mph\0"
     "#A sample from it\0"
     "=One station or part of a year is not the whole UK or the whole year\0"
-    "=Winter is missing: a yearly rainfall worked out from it may be too low\0";
+    "=Winter, with more rain, is missing: a yearly rainfall worked out from it may be too low\0"
+    "#Which variable is it?\0"
+    "=A standard deviation much bigger than the mean: rainfall (many 0s, a few very wet days)\0";
 
 char const sheet_words[] =      /* sentences the mark schemes of 9MA0/31 want: put the question's own words in ___ */
     "#Correlation\0"
