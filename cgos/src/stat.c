@@ -520,7 +520,7 @@ static bool list_tools_next;       /* APPFIX: TOOLS ended the typing (+ on): lis
 static void enter_cell(int first)
 {
     list_tools_next = false;
-    if(lrow < 1) return;
+    if(!lrow) return;
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
     if(first == FIRST_VARIABLE || first == FIRST_CATALOG) {
