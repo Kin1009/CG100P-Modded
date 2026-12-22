@@ -58,6 +58,9 @@ You need an fx-CG100 / Graph Math+ and a Windows or Linux computer.
 
 New in 2.0.0 so far:
 
+- **eActivity**: pages that mix text, calculations, pictures and the work of other apps. It is a second add-in, `EACT.g3a` ([how to use it](docs/csaio/eactivity.md)).
+- A password for CG100+, a Link app for USB, and a new System screen ([guide](docs/csaio/README.md)).
+- Simultaneous > Any, for equations of any kind in up to 6 letters, and whole-number answers with every digit.
 - Dyna Graph, Conic Graphs, Geometry, Financial and Python. 3D Graph is being built.
 - Search from HOME (CATALOG) for every app, tool, formula and setting.
 - Edexcel beside AQA: its formula booklet, tables and wording.
@@ -73,6 +76,7 @@ Linux x86_64, with curl, git, cmake, make, gcc, python3 with Pillow, and libpng:
     git clone https://github.com/PointOfPressure/cg100-plus && cd cg100-plus
     tools/get-toolchain.sh          # the compiler and fxSDK, prebuilt, and gint-cu, built from source
     ./build.sh cgos                 # cgos/CGOS.g3a
+    ./build.sh eactivity            # eactivity/EACT.g3a
 
 Copy `CGOS.g3a` to the calculator in USB Flash mode. The simulator, the screen tests and building the toolchain yourself
 are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
