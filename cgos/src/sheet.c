@@ -1511,7 +1511,7 @@ static int header_tools(int at)
 static void tools(void)
 {
     static popitem_t const it[14] = {
-        { "Fill", NULL, 0 }, { "Sequence", NULL, 0 }, { "Copy & Paste", NULL, 0 }, { "Cut & Paste", NULL, 0 },
+        { LANG_ID(2332, "Fill"), NULL, 0 }, { "Sequence", NULL, 0 }, { "Copy & Paste", NULL, 0 }, { "Cut & Paste", NULL, 0 },
         { "Edit", NULL, POP_CHEVRON }, { "Delete", NULL, POP_CHEVRON }, { "Insert", NULL, POP_CHEVRON },
         { "Clear", NULL, POP_CHEVRON }, { "File", NULL, POP_CHEVRON }, { "CSV", NULL, POP_CHEVRON },
         { "View Window", NULL, 0 }, { "Color", NULL, 0 }, { "Memory", NULL, POP_CHEVRON },
@@ -1568,7 +1568,7 @@ static void tools(void)
     case 9: if(!csv_menu()) continue; break;
     case 13: sh_recalc(); break;
     case 8: {
-        static popitem_t const e[4] = { { "New", NULL, 0 }, { "Open", NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
+        static popitem_t const e[4] = { { "New", NULL, 0 }, { LANG_ID(2267, "Open"), NULL, 0 }, { "Save As", NULL, 0 }, { "Delete", NULL, 0 } };
         int k = menu("Tools > File", e, 4, draw_grid);
         if(back(k)) continue;
         if(k == 0) file_new();

@@ -94,7 +94,7 @@ static struct { char c; char const *label; double *v; } const numbers[] = {
 
 /* a list number: its label (the popup's title too) and "1" allowed (Freq) */
 static struct { char c; char const *label; int *l; bool one; } const lists[] = {
-    { 'L', "List", &list1, false }, { 'f', "Freq", &freq1, true },
+    { 'L', LANG_ID(1272, "List"), &list1, false }, { 'f', "Freq", &freq1, true },
     { 'l', "List(1)", &list1, false }, { 'd', "List(2)", &list2, false },
     { 'F', "Freq(1)", &freq1, true }, { 'G', "Freq(2)", &freq2, true },
     { 'i', "XList", &xlist, false }, { 'j', "YList", &ylist, false },
@@ -169,13 +169,13 @@ void st_field(int f, bool interval, char const **label, char *val, int size, int
         }
     char const *rhs;
     switch(c) {
-    case 'D': *label = "Data"; snprintf(val, size, by_values ? "Variable" : "List"); break;
+    case 'D': *label = "Data"; snprintf(val, size, by_values ? "Variable" : LANG_ID(1272, "List")); break;
     case 'A':
         alt_texts(kind_of(interval), label, &rhs);
         snprintf(val, size, "%c%s", rel_char(), rhs);
         break;
     case 'P': *label = "Pooled"; snprintf(val, size, pooled ? "On" : "Off"); break;
-    case 'C': *label = "Color"; *sw = colour; break;
+    case 'C': *label = LANG_ID(1270, "Color"); *sw = colour; break;
     case 'O': case 'W':
         *label = c == 'O' ? "Observed" : "Expected";
         snprintf(val, size, "Mat %c", 'A' + (c == 'O' ? mat_obs : mat_exp));
@@ -312,8 +312,8 @@ void st_choose(bool interval)
         { "Z Test", 4, { SK_Z1, SK_Z2, SK_P1, SK_P2 } },
         { "t Test", 3, { SK_T1, SK_T2, SK_LR } },
         { CHI2 " Test", 2, { SK_GOF, SK_TW, SK_MODEL } },  /* the third: CG100+ */
-        { "2-Sample F Test", 1, { SK_F } },
-        { "ANOVA", 1, { SK_ANOVA } },
+        { LANG_ID(1209, "2-Sample F Test"), 1, { SK_F } },
+        { LANG_ID(1210, "ANOVA"), 1, { SK_ANOVA } },
         { "Binomial Test", 1, { SK_BINOM } },             /* CG100+ */
     };
     static group_t const intervals[2] = {
@@ -321,14 +321,14 @@ void st_choose(bool interval)
         { "t Confidence Interval", 2, { SK_IT1, SK_IT2 } },
     };
     static char const *const sub_names[] = {
-        [SK_Z1] = "1-Sample Z Test", [SK_Z2] = "2-Sample Z Test",
-        [SK_P1] = "1-Proportion Z Test", [SK_P2] = "2-Proportion Z Test",
-        [SK_T1] = "1-Sample t Test", [SK_T2] = "2-Sample t Test",
-        [SK_LR] = "Linear Regression t Test", [SK_GOF] = CHI2 " Goodness-of-Fit Test",
-        [SK_TW] = CHI2 " Two-Way Test", [SK_MODEL] = CHI2 " GOF: Expected Model",
-        [SK_IZ1] = "1-Sample Z Interval", [SK_IZ2] = "2-Sample Z Interval",
-        [SK_IP1] = "1-Proportion Z Interval", [SK_IP2] = "2-Proportion Z Interval",
-        [SK_IT1] = "1-Sample t Interval", [SK_IT2] = "2-Sample t Interval",
+        [SK_Z1] = LANG_ID(1200, "1-Sample Z Test"), [SK_Z2] = LANG_ID(1201, "2-Sample Z Test"),
+        [SK_P1] = LANG_ID(1202, "1-Proportion Z Test"), [SK_P2] = LANG_ID(1203, "2-Proportion Z Test"),
+        [SK_T1] = LANG_ID(1204, "1-Sample t Test"), [SK_T2] = LANG_ID(1205, "2-Sample t Test"),
+        [SK_LR] = LANG_ID(1206, "Linear Regression t Test"), [SK_GOF] = LANG_ID(1207, CHI2 " Goodness-of-Fit Test"),
+        [SK_TW] = LANG_ID(1208, CHI2 " Two-Way Test"), [SK_MODEL] = CHI2 " GOF: Expected Model",
+        [SK_IZ1] = LANG_ID(1220, "1-Sample Z Interval"), [SK_IZ2] = LANG_ID(1221, "2-Sample Z Interval"),
+        [SK_IP1] = LANG_ID(1222, "1-Proportion Z Interval"), [SK_IP2] = LANG_ID(1223, "2-Proportion Z Interval"),
+        [SK_IT1] = LANG_ID(1224, "1-Sample t Interval"), [SK_IT2] = LANG_ID(1225, "2-Sample t Interval"),
     };
     group_t const *g = interval ? intervals : tests;
     int ng = interval ? 2 : os_extras ? 6 : 5;

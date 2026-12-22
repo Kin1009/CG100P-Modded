@@ -47,7 +47,9 @@ void db_panel(int id, int x, int y)
     int w, ih;
     if(!db_img(id, &w, &ih)) return;
     theme_popup_rect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + ih - 1);
-    db_blit(id, x, y, 0, -1);
+    /* V200LANG: the pictures have the English screen behind them round their edges */
+    if(lang_cur && (id == DBI_CSTORE || id == DBI_CDLG)) db_blit_rect(id, x, y + 1, 0, 1, w, id == DBI_CDLG ? 145 : 143);
+    else db_blit(id, x, y, 0, -1);
 }
 
 /* the part (sx, sy) w x h of a picture at frame (x, y) */
@@ -72,7 +74,7 @@ void db_status(char const *text)
     if(text && text[0]) {
         /* cut to the bar */
         char t[80];
-        int n = 0, w = 0;
+        int n = text[0] == LANG_MARK && text[1] == LANG_MARK ? 2 : 0, w = 0;     /* V200LANG: LANG_RAW: a file's own title */
         while(text[n] && n < (int)sizeof t - 1) {
             int k = cudb_char_len(text + n);
             char one[3] = { text[n], k > 1 ? text[n + 1] : 0, 0 };
@@ -130,6 +132,17 @@ static void my_files_row(int y, bool lit, bool formulae, bool sb)
 /* V110LEARN: + on, four rows (Formulae the fourth), more than the screen holds: the menu scrolls, with
    the lists' scrollbar */
 static int menu_top;
+
+/* V200LANG: the pictures' words in the language on show: its lines from the OS's (the Constants' two, or one) */
+static void row_words(int i, int y, bool lit)
+{
+    drect(FR_X + 36, FR_Y + y, FR_X + 351, FR_Y + y + 47, lit ? OS_BLACK : OS_WHITE);
+    char const *a = TR(i ? "Fundamental" : "Periodic Table"), *b = i ? TR(LANG_ID(3058, "Physical Constants")) : "";
+    uint16_t fg = lit ? OS_WHITE : OS_BLACK;
+    os_text_raw(FR_X + 36, FR_Y + y + (*b ? 7 : 16), OSF_MENU, fg, a);
+    os_text_raw(FR_X + 36, FR_Y + y + 26, OSF_MENU, fg, b);
+}
+
 static void draw_menu(void)
 {
     int n = os_extras ? 4 : 2, vis = (FR_H - 48) / 48;
@@ -138,7 +151,8 @@ static void draw_menu(void)
     if(menu_sel >= menu_top + vis) menu_top = menu_sel - vis + 1;
     os_clear();
     os_status(&img_sys_status);
-    db_blit(DBI_TITLE, 0, 23, 0, -1);
+    if(lang_cur) os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Database");
+    else db_blit(DBI_TITLE, 0, 23, 0, -1);
     for(int i = menu_top; i < n && i < menu_top + vis; i++) {
         int y = 48 + 48 * (i - menu_top);
         if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb); continue; }
@@ -151,6 +165,7 @@ static void draw_menu(void)
             db_blit_rect(DBI_ROWS, at_right(352), y, 352, sy, OS_W - 352, 48);
         }
         else db_blit(DBI_ROWS, 0, y, sy, 48);
+        if(lang_cur) row_words(i, y, menu_sel == i);
         if(menu_sel == i) {             /* V101FIX: the lit bar to the right edge (Casio's picture stops at x 377) */
             drect(FR_X + at_right(378), FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47);

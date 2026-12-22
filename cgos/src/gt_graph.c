@@ -2074,7 +2074,7 @@ static int pill_row;           /* the item popup_art draws, and which picture */
 static uint8_t const *pill_off, *pill_on;
 static int pill_x, pill_w;
 
-static void pill_art(int i, int y, bool sel)
+static void pill_picture(int i, int y, bool sel)
 {
     if(i != pill_row) return;
     uint8_t const *b = sel ? pill_on : pill_off;
@@ -2091,6 +2091,11 @@ static void pill_art(int i, int y, bool sel)
         }
 }
 
+static void pill_art(int i, int y, bool sel)
+{
+    pill_picture(i, y, sel);
+    if(lang_cur && i == pill_row) lang_button(OS_X + pill_x, OS_Y + y - 3, pill_w, 24, pill_x == 286 ? LANG_ID(560, "Draw") : "Display Table");
+}
 void gt_pill_set(int row, bool draw)
 {
     pill_row = row;
@@ -2198,7 +2203,7 @@ static int dots_x = 64;
 static void title_dots(int i, int y, bool sel)
 {
     (void)y; (void)sel;
-    if(i) return;
+    if(i || lang_cur) return;               /* (V200LANG: popup.c draws them, where that title is) */
     for(int r = 45; r < 63; r++) {         /* and the rest sits a dot further right */
         uint16_t *p = &gint_vram[DWIDTH * (FR_Y + at_mid_y(r)) + FR_X + at_mid_x(0)];
         for(int x = 340; x > dots_x + 12; x--) p[x] = p[x - 1];
@@ -2233,7 +2238,7 @@ void gt_angle_toggle(void)
 static bool preset_menu(void (*under)(void))
 {
     static popitem_t const pre[4] = { { "Initialize", NULL, 0 }, { "Trigonometric", NULL, 0 },
-                                      { "Standard", NULL, 0 }, { "Square", NULL, POP_CHEVRON } };
+                                      { LANG_ID(556, "Standard"), NULL, 0 }, { "Square", NULL, POP_CHEVRON } };
     static popitem_t const base[2] = { { "Y Base", NULL, 0 }, { "X Base", NULL, 0 } };
     int p = 0, b = 0;
     while(1) {

@@ -257,12 +257,13 @@ static void button(int y, bool lit)
 {
     static uint8_t const edge[23][2] = { {8,43}, {6,7}, {4,5}, {3,4}, {2,3}, {2,2}, {1,1}, {1,1}, {0,0}, {0,0},
         {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {1,1}, {1,1}, {2,2}, {2,3}, {3,4}, {4,5}, {6,7}, {8,43} };
+    int left = 327 - os_text_width(OSF_MENU, "Confirm");       /* V200LANG: 259, as wide as the word */
     for(int r = 0; r < 23; r++) {
         int a = edge[r][0], z = lit ? 43 : edge[r][1];
-        drect(OS_X + 259 + a, OS_Y + y - 3 + r, OS_X + 259 + z, OS_Y + y - 3 + r, OS_BLACK);
-        drect(OS_X + 346 - z, OS_Y + y - 3 + r, OS_X + 346 - a, OS_Y + y - 3 + r, OS_BLACK);
+        drect(OS_X + left + a, OS_Y + y - 3 + r, OS_X + left + (z == 43 ? (346 - left) / 2 : z), OS_Y + y - 3 + r, OS_BLACK);
+        drect(OS_X + 346 - (z == 43 ? (346 - left) / 2 : z), OS_Y + y - 3 + r, OS_X + 346 - a, OS_Y + y - 3 + r, OS_BLACK);
     }
-    os_text(OS_X + 269, OS_Y + y + 1, OSF_MENU, lit ? OS_WHITE : OS_BLACK, "Confirm");
+    os_text(OS_X + left + 10, OS_Y + y + 1, OSF_MENU, lit ? OS_WHITE : OS_BLACK, "Confirm");
 }
 
 /* The OS's number form: a title at the top left, rows of values and Confirm,
