@@ -391,11 +391,16 @@ static void panel_frame(void)
     }
     if(cost_fd >= 0 && (getenv("SIM_PANELCHECK") || getenv("SIM_LITLOG"))) ioctl(cost_fd, PERF_EVENT_IOC_ENABLE, 0);
 }
-/* V110MYTHEME: menu animations (menuanim.c). SIM_MENUANIM=1 turns them on; SIM_ANIMLOG=1: a line on stderr for each step
-   and frame ("ANIM dx dy ms", "FRAME ms"); SIM_ANIMDIR=<folder>: the panel after each as NNN.ppm; SIM_ANIMMS=n: a
-   step takes n ms (15); SIM_ANIMKEY=n: a key goes down during the nth step (as a next key written !KEY does at once) */
+/* V110MYTHEME, V200ANIM: menu animations (menuanim.c). SIM_MENUANIM=n: style n (1 Slide ...), SIM_ANIMSPEED=n; else Off
+   (a new CG100+ has Slide: SIM_ANIMDEF=1 keeps that). SIM_ANIMLOG=1: a line on stderr for each step and frame
+   ("ANIM <what> dx dy ms <pixels sent since the last>", "FRAME ms <pixels sent>"; "FRAME ms cut": a key ended the
+   selector's glide, nothing more is sent); SIM_ANIMDIR=<folder>: the panel after each as NNN.ppm; SIM_ANIMMS=n: a step
+   takes n ms (15); SIM_ANIMKEY=n: a key goes down during the nth step (as a next key written !KEY does at once) */
 #include "menuanim.h"
-extern void anim_frame(uint16_t const *f) __attribute__((weak));
+extern bool anim_frame(uint16_t const *f) __attribute__((weak));
+extern void anim_keep(uint16_t const *f) __attribute__((weak));
+extern void anim_keep_box(int x0, int y0, int x1, int y1, uint16_t const *px, int stride) __attribute__((weak));
+extern bool anim_on(void) __attribute__((weak));
 static uint16_t anim_pan[DWIDTH * DHEIGHT];
 static int anim_n, anim_steps;
 static void anim_shot(void)
@@ -413,18 +418,33 @@ static void anim_shot(void)
     }
     fclose(f);
 }
-void anim_send(uint16_t const *f, int x0, int y0, int x1, int y1, int dx, int dy)
+static int anim_win[4], anim_x, anim_y, anim_sent;
+void anim_begin(int x0, int y0, int x1, int y1)
 {
-    for(int y = y0; y <= y1; y++)
-        for(int x = x0; x <= x1; x++) {
-            if(x < 0 || x >= DWIDTH || y < 0 || y >= DHEIGHT || x - dx < 0 || x - dx >= DWIDTH || y - dy < 0 || y - dy >= DHEIGHT) abort();
-            anim_pan[DWIDTH * y + x] = f[DWIDTH * (y - dy) + x - dx];
-        }
+    if(x0 < 0 || y0 < 0 || x1 >= DWIDTH || y1 >= DHEIGHT || x1 < x0 || y1 < y0 || anim_win[3]) abort();
+    anim_win[0] = anim_x = x0; anim_win[1] = anim_y = y0; anim_win[2] = x1; anim_win[3] = y1 + 1;
 }
-void anim_step(int dx, int dy)
+void anim_put(uint16_t const *px, int n)
+{
+    if(n < 0) abort();
+    anim_sent += n;
+    while(n-- > 0) {
+        if(anim_y >= anim_win[3]) abort();
+        anim_pan[DWIDTH * anim_y + anim_x] = *px++;
+        if(++anim_x > anim_win[2]) { anim_x = anim_win[0]; anim_y++; }
+    }
+}
+void anim_end(void)
+{
+    if(anim_y != anim_win[3] || anim_x != anim_win[0]) abort();     /* (the box is filled, no more and no less) */
+    anim_win[3] = 0;
+}
+uint16_t const *anim_row(uint16_t const *f, int y) { if(y < 0 || y >= DHEIGHT) abort(); return f + DWIDTH * y; }
+void anim_step(char const *what, int dx, int dy)
 {
     anim_steps++;
-    if(getenv("SIM_ANIMLOG")) fprintf(stderr, "ANIM %d %d %u\n", dx, dy, cg_ms());
+    if(getenv("SIM_ANIMLOG")) fprintf(stderr, "ANIM %s %d %d %u %d\n", what, dx, dy, cg_ms(), anim_sent);
+    anim_sent = 0;
     anim_shot();
     sim_now += getenv("SIM_ANIMMS") ? atoi(getenv("SIM_ANIMMS")) : 15;
 }
@@ -438,11 +458,13 @@ static void sim_anim(void)
 {
     uint16_t const *f = theme_cur ? sim_panel : gint_vram;
     anim_steps = 0;
-    anim_frame(f);
-    if(getenv("SIM_ANIMLOG")) fprintf(stderr, "FRAME %u\n", cg_ms());
-    if(!getenv("SIM_ANIMDIR")) return;
+    bool cut = anim_frame(f);
+    if(anim_keep) anim_keep(f);
+    if(getenv("SIM_ANIMLOG")) fprintf(stderr, cut ? "FRAME %u cut\n" : "FRAME %u\n", cg_ms());
+    anim_sent = 0;
+    if(cut || !(anim_on && anim_on()) && !getenv("SIM_ANIMDIR")) return;
     memcpy(anim_pan, f, sizeof anim_pan);
-    anim_shot();
+    if(getenv("SIM_ANIMDIR")) anim_shot();
 }
 void dupdate(void) { if(getenv("SIM_LANGLOG")) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
 /* V110POLISH: SIM_BUSYSHOT=<folder>: storage calls are told to busy.c as lib/files.c does, and each piece of the
@@ -467,9 +489,26 @@ static void busy_shot(int x0, int y0, int x1, int y1)
     for(int i = 0; i < DWIDTH * DHEIGHT; i++) { uint16_t c = pan[i]; fputc((c >> 11) << 3, f); fputc(((c >> 5) & 63) << 2, f); fputc((c & 31) << 3, f); }
     fclose(f);
 }
+/* V200ANIM: a box sent on its own is on the panel, and in the frame the next one comes from */
+static void sim_anim_box(int x0, int y0, int x1, int y1)
+{
+    static uint16_t px[DWIDTH * DHEIGHT];
+    if(x0 < 0) x0 = 0;
+    if(y0 < 0) y0 = 0;
+    if(x1 >= DWIDTH) x1 = DWIDTH - 1;
+    if(y1 >= DHEIGHT) y1 = DHEIGHT - 1;
+    if(x1 < x0 || y1 < y0) return;
+    for(int y = y0; y <= y1; y++) {
+        uint16_t *d = px + DWIDTH * y + x0;
+        if(theme_cur) theme_row(d, gint_vram + DWIDTH * y + x0, x0, x1 - x0 + 1, y);
+        else memcpy(d, gint_vram + DWIDTH * y + x0, (x1 - x0 + 1) * 2);
+        memcpy(anim_pan + DWIDTH * y + x0, d, (x1 - x0 + 1) * 2);
+    }
+    if(anim_keep_box) anim_keep_box(x0, y0, x1, y1, px + DWIDTH * y0 + x0, DWIDTH);
+}
 bool (*cg_file_busy)(int what);
 #define FILE_BUSY(w) do { if(cg_file_busy) cg_file_busy(w); } while(0)
-void cg_update_rect(int x0, int y0, int x1, int y1) { if(cg_file_busy && !busy_quiet) busy_shot(x0, y0, x1, y1); if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); if(theme_cur) theme_dirty(y0, y1); }
+void cg_update_rect(int x0, int y0, int x1, int y1) { if(cg_file_busy && !busy_quiet) busy_shot(x0, y0, x1, y1); if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); if(theme_cur) theme_dirty(y0, y1); if(anim_on && anim_on()) sim_anim_box(x0, y0, x1, y1); }
 void cg_tick_ms(int ms) { (void)ms; }
 /* CLK1: the real lib/clock.c, with its own register file instead of the CPG (here, so
    that every harness that builds sim.c has it too) */
@@ -1526,6 +1565,7 @@ int main(int argc, char **argv)
     /* EZ3: Lowercase Letters is On for a fresh CG100+; the suites' frames have capitals, so
        tests/run.sh sets SIM_LOWER=0 (only the default: saved settings still win) */
     { char const *lw = getenv("SIM_LOWER"); if(lw) settings_default_lower = lw[0] != '0'; }
+    settings_default_anim = getenv("SIM_ANIMDEF") != NULL;     /* V200ANIM: Slide for a new setup; the suites: only when asked */
     settings_default_full = getenv("SIM_FULLDEF") != NULL;      /* V110FIXES: Full Screen On for a new setup; the suites: only when asked */
     /* V200LANG: SIM_LANG=fr: the OS's language (en fr es pt it nl), CG100+'s too; SIM_OSLANG=fr: only the OS's
        (a CG100+ that keeps its own: SIM_STORE) */
@@ -1579,7 +1619,8 @@ int main(int argc, char **argv)
     /* V110FILES: SIM_GRAPHCOL=1 Colour-blind Safe, SIM_LARGE=1 Large Text (v110a11ytest.py) */
     if(getenv("SIM_GRAPHCOL")) set_v[SI_GRAPHCOL] = 1;
     if(getenv("SIM_LARGE")) set_v[SI_LARGETEXT] = 1;
-    if(getenv("SIM_MENUANIM")) set_v[SI_MENUANIM] = 1;
+    if(getenv("SIM_MENUANIM")) set_v[SI_MENUANIM] = atoi(getenv("SIM_MENUANIM"));
+    if(getenv("SIM_ANIMSPEED")) set_v[SI_ANIMSPEED] = atoi(getenv("SIM_ANIMSPEED"));
     if(getenv("SIM_BOARD")) set_v[SI_BOARD] = (uint8_t)atoi(getenv("SIM_BOARD"));     /* V110EDEXCEL: 1 Edexcel */
     theme_graph_colours();
     if(getenv("SIM_FBPLAIN")) theme_fb_plain = true;    /* FEMBOY: the extras over the frame left out (tests) */

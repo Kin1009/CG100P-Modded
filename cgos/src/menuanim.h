@@ -1,17 +1,41 @@
-/* V110MYTHEME: menu animations (menuanim.c) */
+/* V110MYTHEME, V200ANIM: menu animations (menuanim.c) */
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
+/* System > Display Settings > Menu Animations (SI_MENUANIM) and Animation Speed (SI_ANIMSPEED) */
+enum { ANIM_OFF, ANIM_SLIDE, ANIM_FADE, ANIM_ZOOM, ANIM_PUSH, ANIM_CRT, ANIM_STYLES };
+enum { ANIM_FAST, ANIM_NORMAL, ANIM_RELAXED };
+
 /* what the frame being drawn is: told by the screens' own calls */
 void anim_clear(void);                              /* os_clear: a new screen */
 void anim_popup(void);                              /* popup_dim: the screen behind a popup */
 void anim_panel(int x0, int y0, int x1, int y1);    /* theme_popup_rect: the popup's panel */
 void anim_tabs(void const *img);                    /* os_tabs: the tab bar's picture */
-/* before the frame f (as the panel shows it) goes out whole: the short slide to it, if this frame opens
-   something; every other frame returns at once */
-void anim_frame(uint16_t const *f);
+void anim_lit(int x0, int y0, int x1, int y1);      /* theme_sel_rect: what is lit */
+void anim_home(int x0, int y0, int x1, int y1);     /* HOME's lit tile: an app grows out of it */
+void anim_toggle(int x0, int y0, int x1, int y1, bool on);  /* a switch drawn there */
+void anim_ring(int x0, int y0, int x1, int y1, int px);     /* the lit cell's frame, px thick (tables) */
+void anim_shake(void);                              /* the popup being drawn is an error */
+void anim_settle(int y0, int y1);                   /* rows y0-y1 have something new (an answer, search results) */
+void anim_tick(void);                   /* what this frame adds is a tick: drawn from left to right */
+void anim_none(void);                               /* the next frame goes out as it is */
+
+/* before the frame f (as the panel shows it) goes out whole: the short way to it. True: a key ended a glide of
+   the selector on its way: the panel keeps it there and f is not sent (the next frame carries on from there) */
+bool anim_frame(uint16_t const *f);
+/* f is (being) sent: kept, as the frame the next one comes from. x0..y1: only this box of it changed */
+void anim_keep(uint16_t const *f);
+void anim_keep_box(int x0, int y0, int x1, int y1, uint16_t const *px, int stride);
+/* a key wait begins: a glide a key cut short, and no frame came after it: finished */
+void anim_wait(void);
 bool anim_on(void);
-/* the display's (theme.c; the simulator's in sim.c): screen x0..x1, y0..y1 from f, moved by dx, dy */
-void anim_send(uint16_t const *f, int x0, int y0, int x1, int y1, int dx, int dy);
-void anim_step(int dx, int dy);                     /* (simulator: a step is on the panel) */
+void anim_forget(void);                             /* what the panel shows is not the last frame any more */
+void anim_free(void);                               /* the kept frame's memory given back (an off, a big calculation) */
+
+/* the display's (theme.c; the simulator's in sim.c). A box of the panel, its rows' pixels in order */
+void anim_begin(int x0, int y0, int x1, int y1);
+void anim_put(uint16_t const *px, int n);
+void anim_end(void);
+uint16_t const *anim_row(uint16_t const *f, int y); /* row y of the frame f, to be read */
+void anim_step(char const *what, int dx, int dy);   /* a step is on the panel; small ones: until the next is due */
 bool key_fresh_down(void);                          /* lib/keys.c: a key went down since the last key wait */

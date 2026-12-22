@@ -23,6 +23,7 @@
 #include "os.h"
 #include "catalog.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "osfont.h"
 #include "website.h"
 #include "settings.h"     /* V102: SI_HOMEQ */
@@ -91,6 +92,7 @@ static int app_cell(int a)
 static void lit_tile(int x, int y)
 {
     theme_sel_rect(x + 6, y + 8, x + 85, y + 39);
+    anim_home(x + 6, y + 5, x + 85, y + 42);
     for(int i = 0; i < 3; i++) {
         theme_sel_rect(x + 9 - i, y + 5 + i, x + 82 + i, y + 5 + i);
         theme_sel_rect(x + 9 - i, y + 42 - i, x + 82 + i, y + 42 - i);

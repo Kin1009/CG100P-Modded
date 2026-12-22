@@ -170,6 +170,7 @@ static uint16_t const doc_bits[13] = { 0xfe00, 0xff00, 0xc380, 0xc3c0, 0xc3e0, 0
 /* The settings switch (26 x 15), on or off */
 static void toggle(int x, int y, bool on, uint16_t c)
 {
+    anim_toggle(OS_X + x, OS_Y + y, OS_X + x + 25, OS_Y + y + 14, on);
     if(on) { bits1(x, y, toggle_on_bits, 15, 26, c); return; }
     uint32_t off[15];
     for(int r = 0; r < 15; r++) {
@@ -1095,11 +1096,19 @@ static void message_wait(void)
     key_wait_release();
 }
 
+/* V200ANIM: what was typed is wrong, or something failed: the panel shakes once. A plain note does not */
+static void shake_if_wrong(char const *l1)
+{
+    static char const *const w[] = { "ERROR", "rror", "damaged", "Invalid", "Out of Domain", "does not", "Too " };
+    for(unsigned i = 0; i < sizeof w / sizeof *w; i++) if(l1 && strstr(l1, w[i])) { anim_shake(); return; }
+}
+
 void popup_message(char const *l1, char const *l2, void (*behind)(void))
 {
     ELOG(elog_message, l1, l2);     /* V101CRASH: "File damaged", no memory: a record in CG100P.LOG */
     if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
+    shake_if_wrong(l1);
     char const *const *l = message_lines((char const *const[3]) { l1, l2 });
     /* V200LANG: the OS's own message, in a language that needs a line more */
     char const *up = !l2 || !*l2 ? lang_beside(l1, -1) : NULL, *down = lang_beside(l2 && *l2 ? l2 : l1, 1);
@@ -1123,6 +1132,7 @@ void popup_message3(char const *l1, char const *l2, char const *l3, void (*behin
 {
     if(behind) behind();
     popup_dim();
+    shake_if_wrong(l1);
     char const *const *l = message_lines((char const *const[3]) { l1, l2, l3 });
     if(!message_long(l)) {
         err_draw();
@@ -1286,6 +1296,19 @@ void popup_complete(char const *text, void (*behind)(void))
     bits1(41, 103, done_ink, 19, 19, OS_BLACK);
     bits1(41, 103, done_fill, 19, 19, 0x07e0);
     os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, text);
+    if(anim_on()) {                 /* V200ANIM: the green disc first, then its tick is drawn */
+        uint32_t disc[19];
+        for(int r = 0; r < 19; r++) { uint32_t v = done_fill[r]; disc[r] = v ? (0xffffffffu >> __builtin_clz(v)) & ~((1u << __builtin_ctz(v)) - 1) : 0; }
+        bits1(41, 103, disc, 19, 19, 0x07e0);
+        dupdate();
+        if(behind) behind();
+        popup_dim();
+        plain_err_panel();
+        bits1(41, 103, done_ink, 19, 19, OS_BLACK);
+        bits1(41, 103, done_fill, 19, 19, 0x07e0);
+        os_text(OS_X + 72, OS_Y + 104, OSF_MENU, OS_BLACK, text);
+        anim_tick();
+    }
     wait_any_key();
 }
 
@@ -1295,6 +1318,7 @@ void popup_csv_error(int row, int col, void (*behind)(void))
 {
     if(behind) behind();
     popup_dim();
+    anim_shake();
     err_panel_sign();
     char b[16];
     os_text(OS_X + 72, OS_Y + 86, OSF_MENU, OS_BLACK, "CSV error");

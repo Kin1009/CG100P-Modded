@@ -21,6 +21,7 @@
 #include "theme.h"
 #include "batt.h"
 #include "settings.h"
+#include "menuanim.h"
 #include "batlog.h"
 #include "tlog.h"
 #include "offfx.h"
@@ -666,6 +667,7 @@ void os_wait_begin(void)
     }
     popup_closing = 0;      /* V110AUDITGRAPH */
     mod_indicator();
+    anim_wait();            /* V200ANIM */
 }
 
 /* V110DAILY: HOME pressed in an app: the waits below give it again (popups and edit lines close, the app

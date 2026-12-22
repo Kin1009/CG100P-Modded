@@ -42,6 +42,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "vars.h"
 #include "db_assets.h"
 #include "database.h"
@@ -309,6 +310,7 @@ static int editlen, editpos;
 
 static void ring(int x, int y, int w, int h)
 {
+    anim_ring(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + h - 1, 2);      /* V200ANIM: it glides */
     drect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + 1, OS_WHITE);
     drect(FR_X + x, FR_Y + y + h - 2, FR_X + x + w - 1, FR_Y + y + h - 1, OS_WHITE);
     drect(FR_X + x, FR_Y + y, FR_X + x + 1, FR_Y + y + h - 1, OS_WHITE);

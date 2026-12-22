@@ -814,6 +814,7 @@ static int rawn;
 
 void theme_sel_rect(int x0, int y0, int x1, int y1)
 {
+    anim_lit(x0, y0, x1, y1);
     if(!theme_cur || seln >= SEL_MAX) return;
     selr[seln][0] = x0 < 0 ? 0 : x0;
     selr[seln][1] = y0 < 0 ? 0 : y0;
@@ -1924,23 +1925,49 @@ static bool get_fbuf(void)
     return true;
 }
 
-/* V110MYTHEME: menuanim.c: a box of the frame f to the panel, by the CPU, moved by dx, dy (rows read through the
-   cache, as theme_present's) */
-__attribute__((optimize("O2")))
-void anim_send(uint16_t const *f, int x0, int y0, int x1, int y1, int dx, int dy)
+/* V200ANIM: menuanim.c: a box of the panel, its pixels in order, by the CPU. Nothing of ours reaches the panel between
+   anim_begin and anim_end but this; false from off_panel_take (the power-off has the panel): the pixels are dropped */
+static bool anim_mine;
+void anim_begin(int x0, int y0, int x1, int y1)
 {
-    if(x1 < x0 || y1 < y0 || !off_panel_take()) return;
+    anim_mine = off_panel_take();
+    if(!anim_mine) return;
     dma_transfer_wait(0);
-    (void)*(uint16_t volatile *)f;
     r61524_start_frame(x0, x1, y0, y1);
+}
+__attribute__((optimize("O2")))
+void anim_put(uint16_t const *s, int n)
+{
     volatile uint16_t *lcd = (void *)0xb4000000;
-    for(int y = y0; y <= y1; y++) {
-        uint16_t const *s = ptr_p1(f + DWIDTH * (y - dy)) + x0 - dx, *e = s + x1 - x0;
-        while(s <= e) *lcd = *s++;
-    }
+    if(!anim_mine) return;
+    for(; n >= 4; n -= 4, s += 4) { *lcd = s[0]; *lcd = s[1]; *lcd = s[2]; *lcd = s[3]; }
+    while(n-- > 0) *lcd = *s++;
+}
+void anim_end(void)
+{
+    if(anim_mine) off_panel_give();
+    anim_mine = false;
+}
+/* (rows read through the cache, as theme_present's) */
+uint16_t const *anim_row(uint16_t const *f, int y) { return ptr_p1(f + DWIDTH * y); }
+/* Small steps are done long before the next one shows: one every 8 ms, the keys looked at meanwhile */
+void anim_step(char const *what, int dx, int dy)
+{
+    static uint32_t last;
+    (void)what; (void)dx; (void)dy;
+    while(cg_ms() - last < 8 && !key_fresh_down()) {}
+    last = cg_ms();
+}
+
+/* ... and the frame kept for the next one's animation while it is on its way to the panel */
+static void send_keep(uint16_t const *f)
+{
+    if(!anim_on() || !off_panel_take()) return;
+    r61524_display((uint16_t *)f, 0, DHEIGHT, R61524_DMA);
+    anim_keep(f);
+    dma_transfer_wait(0);
     off_panel_give();
 }
-void anim_step(int dx, int dy) { (void)dx; (void)dy; }
 
 static void send_frame(void)
 {
@@ -1972,12 +1999,13 @@ __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
     batt_frame();               /* BAT2: the battery icon of the level last read */
-    if(!theme_cur) anim_frame(gint_vram);       /* V110MYTHEME: menuanim.c */
-    if(!theme_cur) { send_frame(); return; }
-    if(get_fbuf()) {
-        theme_present(fbuf);
-        anim_frame(fbuf);
-        send_frame();
+    if(!theme_cur || get_fbuf()) {
+        uint16_t const *f = theme_cur ? fbuf : gint_vram;
+        if(theme_cur) theme_present(fbuf);
+        /* V110MYTHEME, V200ANIM: menuanim.c. A key cut the selector's glide short: the panel keeps it there */
+        if(anim_frame(f)) anim_keep(f);
+        else if(anim_on()) send_keep(f);
+        else { anim_keep(f); send_frame(); }
         return;
     }
     if(!off_panel_take()) return;
@@ -2021,6 +2049,13 @@ void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
         if(!off_panel_take()) return;
         __real_cg_update_rect(x0, y0, x1, y1);
         off_panel_give();
+        if(anim_on()) {
+            if(x0 < 0) x0 = 0;
+            if(y0 < 0) y0 = 0;
+            if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
+            if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
+            if(x1 >= x0) for(int y = y0; y <= y1; y++) anim_keep_box(x0, y, x1, y, gint_vram + DWIDTH * y + x0, 0);
+        }
         return;
     }
     if(x0 < 0) x0 = 0;
@@ -2046,6 +2081,7 @@ void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
     for(int y = y0; y <= y1; y++) {
         theme_row(rowbuf, gint_vram + DWIDTH * y + x0, x0, x1 - x0 + 1, y);
         for(int x = 0; x <= x1 - x0; x++) *lcd = rowbuf[x];
+        anim_keep_box(x0, y, x1, y, rowbuf, 0);         /* V200ANIM */
     }
     off_panel_give();
 }
