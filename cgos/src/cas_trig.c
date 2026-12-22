@@ -389,6 +389,13 @@ static bool recip_rewrite(cx g, int s, cx *out, char *lab, int size)
     return false;
 }
 
+static bool has_tan(cx a)
+{
+    if(c_type(a) == C_FN && c_kind(a) == F_TAN) return true;
+    for(int i = 0; i < c_n(a); i++) if(has_tan(c_arg(a, i))) return true;
+    return false;
+}
+
 static bool one_function(cx f, int s, cx *top, cx *fac, cx *tops, cx *Ks, int *nfac, char const **id)
 {
     int err = cas_error, w = cas_work_n();
@@ -423,7 +430,30 @@ static bool one_function(cx f, int s, cx *top, cx *fac, cx *tops, cx *Ks, int *n
             cas_error = err;
         }
     }
+    bool tan_id = false;
     if(!single(g, s, &K)) {
+        /* V110MATHS1: tan u with sin u or cos u (2tan x = 3cos x, tan x = 2sin x): tan u = sin u/cos u, then times cos u */
+        cx ks[8];
+        int nk = kernels(g, s, ks, 0, 8), t = -1;
+        bool same = nk > 1;
+        for(int i = 0; i < nk; i++) {
+            if(c_kind(ks[i]) == F_TAN) t = i;
+            if(c_cmp(c_arg(ks[i], 0), c_arg(ks[0], 0))) same = false;
+        }
+        if(same && t >= 0) {
+            cx u = c_arg(ks[t], 0), Co = c_fn(F_COS, u), h = replace(g, ks[t], c_mul(c_fn(F_SIN, u), c_powi(Co, -1)));
+            for(int i = 0; i < 2 && !tan_id && !cas_error; i++) {
+                h = cas_expand(c_mul(h, Co));
+                cx c[9];
+                /* no tan and no cos below a line left */
+                if(!cas_error && h && kernels(h, s, ks, 0, 8) <= 2 && cas_poly(replace(h, Co, c_sym(TMP)), TMP, c, 8) >= 0
+                   && !has_tan(h)) { g = h; tan_id = true; *id = "Use tan=sin/cos"; }
+            }
+        }
+        cas_error = err;
+        cas_work_trim(w);
+    }
+    if(!single(g, s, &K) && !tan_id) {
         cx e = cas_trigexpand(g);
         cas_work_trim(w);
         if(cas_error || !e) { cas_error = err; return false; }
@@ -442,7 +472,8 @@ static bool one_function(cx f, int s, cx *top, cx *fac, cx *tops, cx *Ks, int *n
             cx K2;
             if(single(h, s, &K2) && !c_cmp(K2, other)) {
                 g = h;
-                *id = c_kind(ks[i]) == F_SIN ? (*id ? "Double angles, then sin\xe5\xc2=1-cos\xe5\xc2" : "Use sin\xe5\xc2=1-cos\xe5\xc2")
+                if(tan_id) *id = c_kind(ks[i]) == F_SIN ? "Use tan=sin/cos, then sin\xe5\xc2=1-cos\xe5\xc2" : "Use tan=sin/cos, then cos\xe5\xc2=1-sin\xe5\xc2";
+                else *id = c_kind(ks[i]) == F_SIN ? (*id ? "Double angles, then sin\xe5\xc2=1-cos\xe5\xc2" : "Use sin\xe5\xc2=1-cos\xe5\xc2")
                                              : (*id ? "Double angles, then cos\xe5\xc2=1-sin\xe5\xc2" : "Use cos\xe5\xc2=1-sin\xe5\xc2");
                 break;
             }
@@ -501,21 +532,100 @@ static bool one_function(cx f, int s, cx *top, cx *fac, cx *tops, cx *Ks, int *n
     return true;
 }
 
-/* UX4: "x = a, b, c" (values as refs) */
+/* UX4: "x = a, b, c" (values as refs); more than a line holds: "and d, e" on the next */
 static void work_values(char const *label, cx lhs, cx const *v, int n)
 {
     char t[100];
     cx ref[CAS_WORK_REFS];
-    int k = 0, nr = 0;
-    ref[nr++] = lhs;
-    k += snprintf(t + k, sizeof t - k, "\x06" "0 = ");
-    for(int i = 0; i < n && nr < CAS_WORK_REFS && k < (int)sizeof t - 8; i++) {
-        if(i) k += snprintf(t + k, sizeof t - k, ", ");
-        t[k++] = 6; t[k++] = (char)('0' + nr); t[k] = 0;
-        ref[nr++] = v[i];
+    for(int i = 0; i < n || !i; ) {
+        int k = 0, nr = 0, i0 = i;
+        if(!i) { ref[nr++] = lhs; k += snprintf(t, sizeof t, "\x06" "0 = "); }
+        else k += snprintf(t, sizeof t, "and ");
+        for(; i < n && nr < CAS_WORK_REFS && k < (int)sizeof t - 8; i++) {
+            if(i > i0) k += snprintf(t + k, sizeof t - k, ", ");
+            t[k++] = 6; t[k++] = (char)('0' + nr); t[k] = 0;
+            ref[nr++] = v[i];
+        }
+        cas_work_text(i0 ? "" : label, t, ref, nr);
+        if(!n) break;
     }
-    cas_work_text(label, t, ref, nr);
 }
+/* V110MATHS1: fn(a s + b) = v as it is written out: the range of a s + b, its values there, then what is done to
+   each to get s ("Subtract 30, then \xb9 2"). x: the values of s in order; keep: those that are roots (the rest are
+   rejected on the next line). Just s in the bracket: the values alone */
+static void angle_steps(cx A, int s, cx a, cx b, cx lo, cx hi, cx const *x, int n, cx const *keep, int nkeep)
+{
+    int e0 = cas_error;
+    bool one = c_is(a, 1), zero = c_is(b, 0);
+    int64_t p = 0, q = 1;
+    cx u[2 * MAXR];
+    if((one && zero) || !n) goto plain;
+    cx L = cas_simplify(c_add(c_mul(a, lo), b)), H = cas_simplify(c_add(c_mul(a, hi), b));
+    for(int i = 0; i < n; i++) u[i] = cas_simplify(c_add(c_mul(a, x[i]), b));
+    if(cas_error || !L || !H) goto plain;
+    if(cas_eval(L, NULL) > cas_eval(H, NULL)) { cx t = L; L = H; H = t; }
+    cas_work("New range:", c_rel(R_LE, c_rel(R_LE, L, A), H));
+    work_values("In the new range:", A, u, n);
+    if(!nkeep) return;
+    char t[72];
+    cx ref[2];
+    int k = 0, nr = 0;
+    if(!zero) {
+        bool neg = cas_eval(b, NULL) < 0;
+        k += snprintf(t, sizeof t, neg ? "Add \x06" "0" : "Subtract \x06" "0");
+        ref[nr++] = neg ? c_neg(b) : b;
+        if(!one) k += snprintf(t + k, sizeof t - k, ", then ");
+    }
+    if(!one) {
+        bool times = c_rational(a, &p, &q) && p == 1 && q > 1;      /* x/2: times 2 */
+        k += snprintf(t + k, sizeof t - k, times ? "\xa9 \x06%d" : "\xb9 \x06%d", nr);
+        ref[nr++] = times ? c_int(q) : a;
+    }
+    cas_work_text("", t, ref, nr);
+    work_values("", c_sym(s), keep, nkeep);
+    return;
+plain:
+    cas_error = e0;
+    if(nkeep) work_values("In the range:", c_sym(s), keep, nkeep);
+}
+/* a sin, cos or tan of something else than x alone (sin 2x) in e: a question about its roots, not its ratios */
+static bool other_angle(cx e, int s)
+{
+    if(c_type(e) == C_FN && c_kind(e) <= F_TAN && c_type(c_arg(e, 0)) != C_SYM && !c_free_of(e, s)) return true;
+    if(c_type(e) == C_NUM || c_type(e) == C_FLT || c_type(e) == C_SYM) return false;
+    for(int i = 0; i < c_n(e); i++) if(other_angle(c_arg(e, i), s)) return true;
+    return false;
+}
+/* V110MATHS1: "given that x is obtuse, find the exact value of tan x" (AQA 7357/1 Jun19 Q12b): each root of
+   sin, cos or tan A = v (v exact, the angle not a special one): acute, obtuse or reflex, and its other two
+   ratios, exact, their signs the quadrant's. H: half a turn */
+static void other_ratios(int fk, cx A, cx v, cx const *x, int n, double H)
+{
+    int e0 = cas_error;
+    if(c_has_float(v) || c_type(v) == C_ADD) return;      /* (\x86 10-1)/3: its other ratios are roots inside roots */
+    cx one = c_int(1), v2 = cas_simplify(c_powi(v, 2));
+    cx q = cas_simplify(fk == F_TAN ? c_add(one, v2) : c_sub(one, v2));
+    if(cas_error || !(cas_eval(q, NULL) > 1e-9)) { cas_error = e0; return; }
+    if(fk == F_TAN) cas_work_text("", "sec\xe5\xc2(\x06" "0) = 1 + tan\xe5\xc2(\x06" "0) = \x06" "1", (cx[]){ A, q }, 2);
+    else cas_work_text("", fk == F_SIN ? "cos\xe5\xc2(\x06" "0) = 1 - sin\xe5\xc2(\x06" "0) = \x06" "1" : "sin\xe5\xc2(\x06" "0) = 1 - cos\xe5\xc2(\x06" "0) = \x06" "1", (cx[]){ A, q }, 2);
+    cx r = cas_simplify(c_sqrt(q));
+    for(int i = 0; i < n && !cas_error; i++) {
+        double d = cas_eval(x[i], NULL) * 180 / H, rad = d * M_PI / 180;
+        if(!(d > 0 && d < 360)) continue;
+        cx si, co, ta;
+        if(fk == F_SIN) { si = v; co = cos(rad) < 0 ? c_neg(r) : r; ta = c_div(si, co); }
+        else if(fk == F_COS) { co = v; si = sin(rad) < 0 ? c_neg(r) : r; ta = c_div(si, co); }
+        else { ta = v; co = c_div(one, r); if(cos(rad) < 0) co = c_neg(co); si = c_mul(ta, co); }
+        cx a = cas_simplify(fk == F_SIN ? co : si), b = cas_simplify(fk == F_TAN ? co : ta);
+        if(cas_error) break;
+        char t[90];
+        snprintf(t, sizeof t, H > 4 ? "\x06" "1 = \x06" "0\x9c, %s: %s(\x06" "1) = \x06" "2, %s(\x06" "1) = \x06" "3" : "\x06" "1 = \x06" "0, %s: %s(\x06" "1) = \x06" "2, %s(\x06" "1) = \x06" "3", d < 90 ? "acute" : d < 180 ? "obtuse" : "reflex",
+                 fk == F_SIN ? "cos" : "sin", fk == F_TAN ? "cos" : "tan");
+        cas_work_text("", t, (cx[]){ c_flt(round(cas_eval(x[i], NULL) * 100) / 100), A, a, b }, 4);
+    }
+    cas_error = e0;
+}
+
 
 /* UX4: why f has no value at x (0: it has one); *why the part that fails */
 static int why_undefined(cx f, int s, cx x, cx k, cx *why)
@@ -762,7 +872,14 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
             /* in order */
             for(int p = 1; p < ni; p++) for(int j = p; j > 0 && cas_eval(inr[j - 1], NULL) > cas_eval(inr[j], NULL); j--) { cx t = inr[j]; inr[j] = inr[j - 1]; inr[j - 1] = t; }
             for(int p = 1; p < nj; p++) for(int j = p; j > 0 && cas_eval(rj[j - 1], NULL) > cas_eval(rj[j], NULL); j--) { cx t = rj[j]; rj[j] = rj[j - 1]; rj[j - 1] = t; }
-            if(ni) work_values("In the range:", c_sym(s), inr, ni);
+            {
+                cx all[2 * MAXR];
+                int na = 0;
+                for(int p = 0, j = 0; p < ni || j < nj; )
+                    all[na++] = j == nj || (p < ni && cas_eval(inr[p], NULL) < cas_eval(rj[j], NULL)) ? inr[p++] : rj[j++];
+                angle_steps(A, s, a, b, lo, hi, all, na, inr, ni);
+            }
+            if(c_type(A) == C_SYM && c_type(bu) != C_NUM && !other_angle(eq, s) && !(radians && !c_has_float(bu) && c_free_of(bu, S_PI) == false)) other_ratios(fk, A, pval[i], inr, ni, H);
             if(!ni && !nj) cas_work("None in the range", 0);
             if(nj) {
                 work_values("Rejected:", c_sym(s), rj, nj);
@@ -781,7 +898,9 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
         cx in[MAXR];
         int ni = 0;
         for(int i = 0; i < no; i++) if(from[i] == j) in[ni++] = out[i];
-        if(ni) work_values("In the range:", c_sym(s), in, ni);
+        cx a, b;
+        if(ni && linear(A, s, &a, &b)) angle_steps(A, s, a, b, lo, hi, in, ni, in, ni);
+        else if(ni) work_values("In the range:", c_sym(s), in, ni);
     }
     for(int i = 0; i < nrej; i++) undefined_at(f0, s, rej[i], k0);     /* the rejected, each with its reason */
     return c_list(out, no);

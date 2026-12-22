@@ -15,6 +15,7 @@
 #include "theme.h"
 #include "catalog.h"
 #include "eqapp.h"
+#include "gt.h"
 #include "cas.h"
 
 #include <math.h>
@@ -280,7 +281,7 @@ static void exact_root(void)
 #include "working.h"
 extern char working_title[48];
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
-#define SV_WMAX 6
+#define SV_WMAX 12
 static expr_t *sv_work[SV_WMAX], *sv_other;
 static int sv_nwork;
 static expr_t *row_text(char const *s)
@@ -343,6 +344,26 @@ static void work_extras(void)
     number_text(res_rgt, r, sizeof r);
     snprintf(t, sizeof t, "Check: Lft=%s, Rgt=%s%s", l, r, !strcmp(l, r) ? ", so Lft=Rgt" : "");
     if((sv_work[sv_nwork] = row_text(t))) sv_nwork++;
+    /* V110MATHS1: the whole numbers either side, for "during which year", "show that it lies between" (AQA 7357/1 Jun18
+       Q11b: t=49 and t=50, the two models the other way round) */
+    if(a && fabs(res_x - round(res_x)) > 1e-6 && fabs(res_x) < 1e6 && (ev_angle == ANGLE_RAD || !cas_has_trig(a, v))) {
+        double sv[S_COUNT], x0 = floor(res_x), L[2], R[2];
+        for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+        for(int j = 0; j < 2; j++) { sv[v] = x0 + j; L[j] = cas_eval(c_arg(a, 0), sv); R[j] = cas_eval(c_arg(a, 1), sv); }
+        if(isfinite(L[0]) && isfinite(L[1]) && isfinite(R[0]) && isfinite(R[1]) && (L[0] - R[0]) * (L[1] - R[1]) < 0) {
+            for(int j = 0; j < 2; j++) {
+                char ls[32], rs[32], xs[32];
+                ev_num_text(L[j], 4, '\x87', ls, sizeof ls);
+                ev_num_text(R[j], 4, '\x87', rs, sizeof rs);
+                ev_num_text(x0 + j, 8, '\x87', xs, sizeof xs);
+                snprintf(t, sizeof t, "%s=%s: Lft=%s, Rgt=%s, Lft%sRgt", name, xs, ls, rs, L[j] > R[j] ? ">" : "<");
+                if((sv_work[sv_nwork] = row_text(t))) sv_nwork++;
+            }
+            snprintf(t, sizeof t, "So Lft=Rgt between %s=%g and %s=%g", name, x0, name, x0 + 1);
+            for(char *c = t; *c; c++) if(*c == '-') *c = '\x87';
+            if((sv_work[sv_nwork] = row_text(t))) sv_nwork++;
+        }
+    }
     /* every other real root, exact */
     if(a && (ev_angle == ANGLE_RAD || !cas_has_trig(a, v))) {
         cx sol = cas_solve(a, v);
@@ -620,11 +641,13 @@ static int held_line;
 
 /* Type on a line; first: the key pressed, -1 to edit what is there, -2 to go on with the held line.
    True when EXE or OK accepted it */
+static expr_t *recalled;        /* V110AUDITMATHS: Tools > Recall's pick */
 static bool enter(int k_line, int first)
 {
-    expr_t *e = first == -2 ? held : (first < 0 && k_line == L_EQ && eqn) ? m2_copy(eqn, NULL, 0) : m2_new(NULL, 0, false);
+    expr_t *e = first == -2 ? held : first == -3 ? recalled : (first < 0 && k_line == L_EQ && eqn) ? m2_copy(eqn, NULL, 0) : m2_new(NULL, 0, false);
     cursor_t c = { e, e->n };
     if(first == -2) { c = held_c; held = NULL; }
+    if(first == -3) c.pos = 0;              /* (measured: the cursor before it) */
     typing_line = k_line;
     typing_e = e;
     typing_c = &c;
@@ -633,6 +656,7 @@ static bool enter(int k_line, int first)
         field_type(&c, first, solver_draw_setup);
         if(m2_empty(e)) { m2_free(e); return false; }
     }
+    else if(first >= 0 && k_line != L_EQ) flat_type(&c, first, NULL);       /* V110AUDITMATHS: a value is one line */
     else if(first >= 0) keypad_type(&c, first);
     else if(first == -1 && k_line != L_EQ) {
         int kd = kind_of(k_line);
@@ -642,7 +666,7 @@ static bool enter(int k_line, int first)
         if(!strchr(t, 'E')) m2_insert_string(&c, t);
     }
     char before[160] = "";
-    if(first == -1 && k_line != L_EQ) m2_to_ascii(e, before, sizeof before);
+    if(first == -1 && k_line != L_EQ) sh_ascii(e, before, sizeof before);
     bool done = false, keep = false;
     while(!done) {
         draw_setup_with(k_line, e, &c);
@@ -651,7 +675,11 @@ static bool enter(int k_line, int first)
         bool tl = k == K_TOOLS && os_extras;       /* APPFIX: TOOLS while typing: as EXE, then TOOLS */
         if(tl) k = K_EXE;
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) {
+                if(k_line != L_EQ) break;
+                eq_error("No Variable", NULL, draw_typing);     /* V110AUDITMATHS (measured) */
+                continue;
+            }
             if(k_line == L_EQ) {
                 if(eqn) m2_free(eqn);
                 eqn = e;
@@ -661,14 +689,19 @@ static bool enter(int k_line, int first)
                 collect(eqn);
                 target = 0;
                 for(int i = 0; i < nvars; i++) if(vars[i] == old) target = i;
-                if(!nvars) { eqn = NULL; keep = false; eq_error("Variable ERROR", NULL, solver_draw_setup); break; }
+                if(!nvars) {            /* V110AUDITMATHS: the OS's words, and the line stays to be put right */
+                    eqn = NULL; keep = false;
+                    eq_error("No Variable", NULL, draw_typing);
+                    c.e = e; c.pos = 0;
+                    continue;
+                }
                 line = 1;                       /* Solve for */
                 fresh = true;
                 if(tl) eq_tools_next();
                 return true;
             }
             char ascii[160];
-            m2_to_ascii(e, ascii, sizeof ascii);
+            sh_ascii(e, ascii, sizeof ascii);
             double r;
             if(before[0] && !strcmp(ascii, before)) {   /* unchanged: kept exactly */
                 if(line < line_count() - 1) line++;
@@ -676,7 +709,7 @@ static bool enter(int k_line, int first)
                 if(tl) eq_tools_next();
                 return true;
             }
-            if(!ev_value(ascii, &r)) { eq_error("Syntax ERROR", NULL, solver_draw_setup); continue; }
+            if(!ev_value(ascii, &r)) { eq_error("Syntax ERROR", NULL, draw_typing); c.e = e; c.pos = 0; continue; }
             if(kind_of(k_line) == L_VALUE) ev_vars[line_var(k_line)] = eq_number(r);
             if(kind_of(k_line) == L_LOWER) lower = r;
             if(kind_of(k_line) == L_UPPER) upper = r;
@@ -694,9 +727,8 @@ static bool enter(int k_line, int first)
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         /* APPFIX: with the + on, SETTINGS opens over the line being typed (Casio's ignores it) */
         if(k == K_SETTINGS && os_extras) { eq_settings(draw_typing); continue; }
-        /* ... and the value lines take CATALOG and VARIABLE too */
-        if(k_line == L_EQ || os_extras) field_type(&c, k, draw_typing);      /* UX8: the one field editor */
-        else keypad_type(&c, k);
+        if(k_line == L_EQ) field_type(&c, k, draw_typing);      /* UX8: the one field editor */
+        else flat_type(&c, k, os_extras ? draw_typing : NULL);  /* ... and the value lines take CATALOG and VARIABLE too */
     }
     if(!keep) m2_free(e);
     return false;
@@ -719,21 +751,46 @@ static void solve_for_menu(void)
         it[i].value = NULL;
         it[i].flags = POP_CHECK_ANY | (i == target ? POP_CHECK : 0);
     }
-    popup_whole_frame = true;
-    int r = popup_list("Solve for", it, nvars, target, solver_draw_setup);
-    popup_whole_frame = false;
+    /* V110AUDITMATHS (measured): the compact panel, "Solve for:"; the long list from four variables, as the OS's others */
+    popup_whole_frame = popup_title_left = true;
+    char const *lab[3] = { names[0], names[1], names[2] };
+    int r = nvars <= 3 ? popup_choose("Solve for:", lab, nvars, target, solver_draw_setup)
+                       : popup_list("Solve for:", it, nvars, target, solver_draw_setup);
+    popup_whole_frame = popup_title_left = false;
     /* INP1: a pick moves on to the next line, as on the OS (EXE EXE from Solve for reaches the value) */
     if(r >= 0) { target = r; if(line < line_count() - 1) line++; }
 }
 
-/* Tools: Recall, Delete (as captured, on an empty line). Recall needs the
-   shared function memory (P2): it only closes. */
+/* V110AUDITMATHS: Tools > Recall: Graph&Table's functions, the one picked on the Eq line with the cursor before it (measured;
+   it did nothing) */
+static void recall_menu(void)
+{
+    struct { popitem_t it[NFUNC]; char name[NFUNC][64]; } *m = malloc(sizeof *m);
+    if(!m) return;
+    static char const *const letter[] = { "\xE6\xF1", "r", "Xt", "X", "Eq" };
+    for(int i = 0; i < NFUNC; i++) {
+        expr_t *f = gt_fn[i].e;
+        int n = snprintf(m->name[i], sizeof m->name[i], "%s%d: ", letter[gt_fn[i].type], i + 1);
+        if(f && !m2_empty(f)) m2_to_label(f, m->name[i] + n, sizeof m->name[i] - n);
+        m->it[i] = (popitem_t){ m->name[i], NULL, 0 };
+    }
+    popup_whole_frame = true;
+    int r = popup_list("Recall", m->it, NFUNC, 0, solver_draw_setup);
+    popup_whole_frame = false;
+    free(m);
+    if(r < 0) return;
+    recalled = gt_fn[r].e ? m2_copy(gt_fn[r].e, NULL, 0) : m2_new(NULL, 0, false);
+    line = 0;
+    enter(L_EQ, -3);
+}
+
 static void tools(void)
 {
     static popitem_t const it[2] = { { "Recall", NULL, 0 }, { "Delete", NULL, 0 } };
     popup_whole_frame = true;
     int r = popup_list("Tools", it, 2, 0, solver_draw_setup);
     popup_whole_frame = false;
+    if(r == 0) recall_menu();
     if(r == 1) delete_equation();
 }
 
@@ -766,7 +823,8 @@ int solver_key(int k)
     if(!eqn) {
         line = 0;
         if(k == K_TOOLS) tools();
-        else if(k == K_OK || k == K_EXE) enter(L_EQ, -1);
+        else if(k == K_NEXTTAB) eq_error("No Variable", NULL, solver_draw_setup);      /* V110AUDITMATHS */
+        else if(k == K_OK || k == K_EXE || k == K_RIGHT) enter(L_EQ, -1);
         else if(eq_types_something(k) || field_popup_key(k)) enter(L_EQ, k);
         return SV_STAY;
     }

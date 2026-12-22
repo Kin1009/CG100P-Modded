@@ -49,10 +49,12 @@ static char const *const tokens[TOK_COUNT_ - TOK_BASE] = {
     [TOK_LOG - TOK_BASE]  = "log(",          [TOK_LN - TOK_BASE]   = "ln(",
     [TOK_ANS - TOK_BASE]  = "Ans",
     [TOK_LIST - TOK_BASE] = "List ",
+    [TOK_FSQRT - TOK_BASE] = "\x86(",       [TOK_FEXP - TOK_BASE] = "e^(",
+    [TOK_FLOGB - TOK_BASE] = "logab(",
 };
 static char const *const tok_ascii[TOK_COUNT_ - TOK_BASE] = {
     "sin(", "cos(", "tan(", "asin(", "acos(", "atan(", "log(", "ln(", "Ans",
-    "List",
+    "List", "sqrt(", "e^(", "logb(",
 };
 
 /* Is it one item typed as several characters (a key's token or the
@@ -218,6 +220,7 @@ static int code_width(uint16_t code, bool small)
         int w = db_const_mask(cat_token_const(code), &m);
         if(w) return small ? 2 * w / 3 : w;
     }
+    if(code == 0xB8 && !small) return 2 * adv;
     if(!is_token(code))
         return adv;
     int n = 0, len;
@@ -789,6 +792,16 @@ static int inner_up(int up) { return up > 0 ? up - 1 : up; }
 
 typedef struct { int barw, t_num, t_bar, t_den, down, aw, bw, up, bx; } fracgeom_t;
 bool m2_small_mid;
+bool m2_small_line;             /* V110MATHS1: a Working line (calc.c): a fraction inside another is level with its own row's text */
+static bool inside_power(expr_t const *e)
+{
+    for(expr_t const *p = e; p && p->parent; p = p->parent)
+        for(int i = 0; i < p->parent->n; i++) {
+            item_t const *it = &p->parent->it[i];
+            if(it->kind == IT_POW && (it->a == p || it->b == p)) return true;
+        }
+    return false;
+}
 
 /* A fraction in the small font (an exponent), measured with 8^(2/3): the
    numerator line at the top T, a 2-row bar at T+17, the denominator line
@@ -810,7 +823,9 @@ static fracgeom_t frac_geom(expr_t const *num, expr_t const *den)
         g.t_den = g.t_bar + 5 + inner_up(bu);
         /* NOV0FIX1: a CG+ setup field drawn wholly small: the bar at the middle of the line's text
            (3-3/2 ln(x) no longer reads as 3/(3-2 ln(x))); an exponent's fraction as measured */
-        g.up = m2_small_mid && num->parent && !num->parent->parent && num->parent->small ? g.t_bar - 8 : AXIS_SMALL;
+        g.up = m2_small_mid && num->parent && !num->parent->parent && num->parent->small ? g.t_bar - 8
+             : !m2_small_line || !num->parent || inside_power(num->parent) ? AXIS_SMALL
+             : num->parent->parent ? g.t_bar - 8 : g.t_bar + 5;         /* (calc.c draws a line's own fractions 13 rows lower) */
         g.bx = 0;
     }
     else {
@@ -1573,6 +1588,8 @@ static bool e10_box(expr_t const *e, int i)
         && e->it[i + 1].code == 0xE6F5 && e->it[i + 2].kind == IT_POW;
 }
 
+bool m2_frac_mark;               /* V110AUDITMATHS: the linear fraction mark comes out as "`/" (sheet_calc.c sh_ascii) */
+
 static int ascii_expr(expr_t const *e, char *out, int n, int size)
 {
     static struct { uint16_t code; char const *ascii; } const map[] = {
@@ -1639,6 +1656,10 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             else if(is_token(it->code)) { cat_token_ascii(it->code, cat, sizeof cat); s = cat; }
             for(unsigned k = 0; !s && k < sizeof map / sizeof *map; k++)
                 if(map[k].code == it->code) s = map[k].ascii;
+            if(it->code == 0xBB && m2_frac_mark) s = "`/";
+            if(it->code == 0xB8 && m2_frac_mark) s = "`v";     /* V110AUDITMATHS: the x-th root sign of a one-line field */
+            /* V110AUDITMATHS: 3² with 5 after it is no 3^25 (a Syntax ERROR, as on the OS) */
+            if(it->code == 0xE5C2 && i + 1 < e->n && e->it[i + 1].kind == IT_CHAR && ((e->it[i + 1].code >= '0' && e->it[i + 1].code <= '9') || e->it[i + 1].code == '.')) s = "^(2)";
             if(s) n = put(out, n, size, s);
             else if(it->code < 0x80) { char t[2] = { (char)it->code, 0 }; n = put(out, n, size, t); }
             else n = put(out, n, size, "?");

@@ -340,16 +340,17 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         dupdate();
         int k = key_wait();
         if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
         if(k == K_DOWN) sel = (sel + 1) % n;
-        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
-        if(k == K_TOOLS && sheet_mode) continue;        /* V101SHEET2 (measured) */
+        if(k == K_OK || k == K_EXE) break;
+        if(k == K_TOOLS || k == K_LEFT || k == K_RIGHT) continue;       /* V101SHEET2, V110AUDITMATHS (measured) */
         static int const direct[15] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0,
             K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE };
         bool hit = false;
         for(int i = 0; i < n && i < 15; i++) if(k == direct[i]) { sel = i; hit = true; }
         if(hit) break;
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }
     }
     key_wait_release();
     return sel;
@@ -364,14 +365,6 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
 }
 
 static int menu_at;     /* the row a Tools menu opens on */
-
-/* The VARIABLE key: the shared menu, with this app's way of dimming */
-static void variables(cursor_t *c, void (*behind)(void))
-{
-    varmenu_whole_frame = true;
-    varmenu_run(c, behind);
-    varmenu_whole_frame = false;
-}
 
 static int labels_menu(char const *title, char const *const *l, int n, unsigned sub,
                        void (*behind)(void))
@@ -389,7 +382,8 @@ static int labels_menu(char const *title, char const *const *l, int n, unsigned 
 
 //--- List Editor ---------------------------------------------------------------
 
-static void cell_text(double v, char *out, int size) { fit_text(v, 8, out, size); }
+/* V110AUDITMATHS: as every table cell of the OS (vars.c): 1.0905, 1.23E6. Eight characters ran out of the column */
+static void cell_text(double v, char *out, int size) { vars_element_text(v, out, size); }
 
 static void draw_list_at(expr_t const *e, cursor_t const *c)
 {
@@ -468,8 +462,7 @@ static void settings_menu(void (*behind)(void));
 
 static void error_box(char const *title, void (*behind)(void))
 {
-    static char const *const ok[1] = { "OK" };
-    popup_ask(title, ok, 1, behind);
+    popup_message(title, NULL, behind);         /* V110AUDITMATHS: the OS's box (measured) */
 }
 
 static bool types_something(int k)
@@ -486,11 +479,39 @@ static bool types_something(int k)
 }
 
 #define FIRST_VARIABLE (-3)     /* enter_cell: the VARIABLE key on a cell */
+#define FIRST_CATALOG (-4)      /* ... and CATALOG */
 
+#include "matrix.h"
+bool gt_view_window(void (*under)(void), bool with_draw);      /* (gt.h) */
 #include "undo.h"               /* V110DAILY: the List Editor's Undo / Redo (lists_snap, below) */
 static void *lists_snap(int *size);
 static void lists_put(void const *d, int size);
 static undo_grid_t const lists_undo = { lists_snap, lists_put, 3 * sizeof(int) };
+
+/* V110AUDITMATHS: a line typed with a list's name lit gives the whole list (measured): List1×2, {1,2,3}, Seq(..).
+   NULL, or the error */
+static char const *enter_list(char const *ascii)
+{
+    value_t keep = ev_ans;
+    expr_t *out = m2_new(NULL, 0, false);
+    int rc = ev_line(ascii, out);
+    m2_free(out);
+    ev_ans = keep;
+    value_t v = { 0 };
+    bool got = mat_take_result(&v) && v.kind == EVK_LIST && !v.n;       /* (n: "No Solution") */
+    int n = got ? mat_of(v)->rows * mat_of(v)->cols : 0;
+    double *d = malloc((n + 1) * sizeof *d);
+    for(int i = 0; d && i < n; i++) d[i] = mat_of(v)->v[i].d;
+    mat_drop(&v);
+    if(rc != EV_OK || !got || !d) {
+        free(d);
+        return rc != EV_OK ? ev_message(rc) : got ? "Memory ERROR" : "Input value must be a list";
+    }
+    undo_grid_save(&lists_undo);
+    bool ok = vars_list_store(lcol, d, n);
+    free(d);
+    return ok ? NULL : "Memory ERROR";
+}
 
 /* Types into the cell under the cursor. first: a key, -1 the cell's value,
    -2 nothing, FIRST_VARIABLE the Variable menu's pick (measured: the popup is
@@ -502,16 +523,18 @@ static void enter_cell(int first)
     if(lrow < 1) return;
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    if(first >= 0) keypad_type(&c, first);
-    else if(first == FIRST_VARIABLE) {
-        variables(&c, draw_list);
+    if(first == FIRST_VARIABLE || first == FIRST_CATALOG) {
+        field_type(&c, first == FIRST_VARIABLE ? K_VARIABLE : K_CATALOG, draw_list);
         if(m2_empty(e)) { m2_free(e); return; }
     }
+    else if(first >= 0) flat_type(&c, first, NULL);
     else if(first == -1) {
         char t[32];
         fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);
         m2_insert_string(&c, t);
     }
+    edit_e = e;
+    edit_c = &c;
     while(1) {
         draw_list_at(e, &c);
         dupdate();
@@ -524,8 +547,16 @@ static void enter_cell(int first)
             if(m2_empty(e)) break;
             char ascii[160];
             double v;
-            m2_to_ascii(e, ascii, sizeof ascii);
-            if(!ev_value(ascii, &v)) { error_box("Syntax ERROR", draw_list); continue; }
+            sh_ascii(e, ascii, sizeof ascii);
+            char const *why = lrow < 0 ? enter_list(ascii) : ev_value(ascii, &v) ? NULL : "Syntax ERROR";
+            if(why) {                           /* the line stays (measured) */
+                m2_cursor_off = true;
+                error_box(why, draw_list_edit);
+                m2_cursor_off = false;
+                sh_err_cursor(&c, e);
+                continue;
+            }
+            if(lrow < 0) { lrow = ltop = 1; break; }
             undo_grid_save(&lists_undo);       /* V110DAILY */
             if(!vars_list_set(lcol, lrow - 1, v)) { error_box("Memory ERROR", draw_list); continue; }
             if(lrow < LROWS && !list_tools_next) lrow++;
@@ -534,21 +565,14 @@ static void enter_cell(int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k == K_VARIABLE) {
+        /* APPFIX: with the + on, SETTINGS works while a cell is typed (Casio's ignores it) */
+        if(os_extras && k == K_SETTINGS) {
             edit_e = e;
             edit_c = &c;
-            variables(&c, draw_list_edit);
+            settings_menu(draw_list_edit);
             continue;
         }
-        /* APPFIX: with the + on, CATALOG and SETTINGS work while a cell is typed (Casio's ignores them) */
-        if(os_extras && (k == K_CATALOG || k == K_SETTINGS)) {
-            edit_e = e;
-            edit_c = &c;
-            if(k == K_CATALOG) field_type(&c, k, draw_list_edit);
-            else settings_menu(draw_list_edit);
-            continue;
-        }
-        keypad_type(&c, k);
+        flat_type(&c, k, draw_list_edit);       /* V110AUDITMATHS: one line; CATALOG and VARIABLE too, as on the OS */
     }
     m2_free(e);
 }
@@ -564,10 +588,10 @@ static void enter_sub(int first)
         if(k >= 0) {
             char before[2 * VARS_SUB_MAX + 2], after[96];
             m2_to_linear(e, before, sizeof before);
-            if(k == K_VARIABLE) {
+            if(field_popup_key(k)) {
                 edit_e = e;
                 edit_c = &c;
-                variables(&c, draw_list_edit);
+                field_type(&c, k, draw_list_edit);
             }
             else keypad_type(&c, k);
             /* characters only, and no more than fit: else as it was */
@@ -590,6 +614,7 @@ static void enter_sub(int first)
             if(m2_empty(e) && !vars_list_sub(lcol)[0]) break;
             char t[2 * VARS_SUB_MAX + 2];
             m2_to_linear(e, t, sizeof t);
+            if(strcmp(t, vars_list_sub(lcol))) undo_grid_save(&lists_undo);     /* V110AUDITMATHS: Undo took the value before it too */
             if(t[0] && !vars_list_len(lcol)) vars_list_resize(lcol, 1);
             vars_set_list_sub(lcol, t);
             if(!list_tools_next) lrow = 1;
@@ -651,19 +676,65 @@ static void list_delete_value(void)
     if(lrow == n && lrow > 1) lrow--;       /* INP2 (measured): the last value gone, the new last one is lit */
 }
 
+/* V110AUDITMATHS: "How Many Lists?" then each list, all sorted by the first, so a row's x and y stay together (measured, OS
+   02.20: one list "Select List", more "Select Base List", "Select Second List"...). Only the list the cursor was in used
+   to be sorted, without a word */
+static char const *lno_title, *lno_label;
+static void (*lno_behind)(void);
+static int lno_max;
+static char const *(*lno_check)(int l);
+static bool list_no(int *l, int first);
+static int sort_of[6], nsort_of;
+static char const *sort_check(int l)
+{
+    if(!vars_list_len(l)) return "No Data";
+    for(int i = 0; i < nsort_of; i++) if(sort_of[i] == l) return "Data is in use";
+    return nsort_of && vars_list_len(l) != vars_list_len(sort_of[0]) ? "Dimension ERROR" : NULL;
+}
+
+static bool sort_ask(bool down)
+{
+    static char const *const nth[6] = { "Select Base List", "Select Second List", "Select Third List", "Select Fourth List",
+        "Select Fifth List", "Select Sixth List" };
+    int many;
+    lno_title = down ? "Sort Lists Into Descending Order" : "Sort Lists Into Ascending Order";
+    lno_label = "How Many Lists?:";
+    lno_max = 6;
+    if(!list_no(&many, -1)) return false;
+    lno_label = "List No:";
+    lno_max = 0;
+    lno_check = sort_check;
+    for(nsort_of = 0; nsort_of <= many; nsort_of++) {
+        lno_title = many ? nth[nsort_of] : "Select List";
+        int l;
+        if(!list_no(&l, -1)) return false;
+        sort_of[nsort_of] = l;
+    }
+    return true;
+}
+
 static void sort_list(bool down)
 {
-    int n = vars_list_len(lcol);
+    lno_behind = draw_list;
+    bool go = sort_ask(down);
+    lno_behind = NULL;
+    lno_title = lno_label = NULL;
+    lno_max = 0;
+    lno_check = NULL;
+    if(!go) return;
+    int n = vars_list_len(sort_of[0]);
     undo_grid_save(&lists_undo);
-    double *v = vars_list_data(lcol);
+    double *v = vars_list_data(sort_of[0]), t[6];
     for(int i = 1; i < n; i++) {
-        double t = v[i];
         int j = i;
-        while(j > 0 && (down ? v[j - 1] < t : v[j - 1] > t)) {
-            v[j] = v[j - 1];
-            j--;
+        while(j > 0 && (down ? v[j - 1] < v[i] : v[j - 1] > v[i])) j--;
+        if(j == i) continue;
+        for(int k = 0; k < nsort_of; k++) {
+            double *w = vars_list_data(sort_of[k]);
+            t[k] = w[i];
+            memmove(w + j + 1, w + j, (i - j) * sizeof *w);
+            w[j] = t[k];
         }
-        v[j] = t;
     }
     vars_touch();
 }
@@ -816,7 +887,7 @@ static int list_tools_once(int at, bool *again)
         if(q == 2) lrow = 1;
         if(q == 3) lrow = vars_list_len(lcol) ? vars_list_len(lcol) : 1;
     }
-    if(r == 1) enter_cell(-1);
+    if(r == 1 && (lrow < 1 || lrow <= vars_list_len(lcol))) enter_cell(-1);      /* V110AUDITMATHS: no value there: nothing (measured) */
     if(r == 2) {
         static char const *const d[3] = { "One Value", "One List", "All Lists" };
         int q = labels_menu("Tools > Delete", d, 3, 0, draw_list);
@@ -830,12 +901,19 @@ static int list_tools_once(int at, bool *again)
         if(q == 2) delete_all_lists();
     }
     int n = vars_list_len(lcol);
-    if(r == 3 && lrow >= 1 && lrow <= n) undo_grid_save(&lists_undo);     /* V110DAILY */
-    if(r == 3 && lrow >= 1 && lrow <= n && vars_list_resize(lcol, n + 1)) {
+    /* (V110AUDITMATHS, measured: on the empty row after the last value too: a 0 there) */
+    if(r == 3 && lrow >= 1 && lrow <= n + 1) undo_grid_save(&lists_undo);     /* V110DAILY */
+    if(r == 3 && lrow >= 1 && lrow <= n + 1 && vars_list_resize(lcol, n + 1)) {
         double *v = vars_list_data(lcol);
         memmove(v + lrow, v + lrow - 1, (n + 1 - lrow) * sizeof *v);
         v[lrow - 1] = 0;
         vars_touch();
+    }
+    if(r == 4) {                    /* V110AUDITMATHS: the shared View Window, as the Spreadsheet's */
+        bool whole = popup_whole_frame;
+        popup_whole_frame = true;
+        gt_view_window(draw_list, false);
+        popup_whole_frame = whole;
     }
     if(r == 5) {
         popitem_t o[7];
@@ -1172,7 +1250,7 @@ static int edit_value(int f, int first)
         field_type(&c, first, draw_typing);
         if(m2_empty(e)) { m2_free(e); return 0; }
     }
-    else if(first >= 0) keypad_type(&c, first);
+    else if(first >= 0) flat_type(&c, first, NULL);
     else {
         char t[32];
         fit_text(*v, 10, t, sizeof t);
@@ -1186,13 +1264,13 @@ static int edit_value(int f, int first)
         tools_next = k == K_TOOLS && os_extras;     /* APPFIX: as EXE, then the TOOLS menu */
         if(tools_next) k = K_EXE;
         if(k == K_EXE || k == K_OK || k == K_DOWN || k == K_UP) {
-            if(k != K_EXE && k != K_OK && keypad_type(&c, k)) continue;
+            if(k != K_EXE && k != K_OK && flat_type(&c, k, NULL)) continue;
             int step = k == K_UP ? -1 : 1;
             if(m2_empty(e)) { if(k == K_UP || k == K_DOWN) move = step; break; }
             char ascii[160];
             double r;
-            m2_to_ascii(e, ascii, sizeof ascii);
-            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_form); continue; }
+            sh_ascii(e, ascii, sizeof ascii);
+            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_typing); sh_err_cursor(&c, e); continue; }
             *v = r;
             if(f >= ST_FIELD) st_value_set(f);
             move = step;
@@ -1202,8 +1280,7 @@ static int edit_value(int f, int first)
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         if(k == K_SETTINGS && os_extras) { settings_menu(draw_typing); continue; }     /* APPFIX */
-        if(cg_form() || os_extras) field_type(&c, k, draw_typing);
-        else keypad_type(&c, k);
+        flat_type(&c, k, cg_form() || os_extras ? draw_typing : NULL);
     }
     m2_free(e);
     return move;
@@ -1216,6 +1293,11 @@ static int edit_value(int f, int first)
 static cursor_t lno;
 static char const *lno_title;           /* NULL: "Select List No." over the form */
 static void (*lno_behind)(void);
+/* V110AUDITMATHS: Tools > Sort's dialogs: another label, the largest number taken (0: a list's), and what is wrong with a
+   list named (NULL: nothing) */
+static char const *lno_label;
+static int lno_max;
+static char const *(*lno_check)(int l);
 static void draw_list_no(void)
 {
     if(lno_behind) lno_behind();
@@ -1224,8 +1306,10 @@ static void draw_list_no(void)
     popup_frame(53, 132);
     pop_text(48, 67, OSF_MENU, OS_BLACK, lno_title ? lno_title : "Select List No.");
     for(int x = 32; x <= 344; x += 2) pop_px(x, 108, OS_BLACK);
-    pop_text(48, 115, OSF_MENU, OS_BLACK, "List[1~26]:");
+    pop_text(48, 115, OSF_MENU, OS_BLACK, lno_label ? lno_label : "List[1~26]:");
+    m2_no_box = true;                       /* V110AUDITMATHS (measured): empty, the cursor and no box */
     m2_draw(lno.e, at_mid_x(288), at_mid_y(144), &lno);
+    m2_no_box = false;
     pop_bar(288, 168, 326, 169, OS_BLACK);
 }
 
@@ -1246,13 +1330,11 @@ static bool list_no(int *l, int first)
             char ascii[160];
             double r;
             m2_to_ascii(e, ascii, sizeof ascii);
-            if(m2_empty(e)) { if(stat_list_stay) continue; break; }
+            if(m2_empty(e)) { if(stat_list_stay || lno_label) continue; break; }
             if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_list_no); continue; }
             /* measured: 27 gives "Out of Domain" over the dimmed dialog */
-            if(r != floor(r) || r < 1 || r > NLIST) {
-                popup_message("Out of Domain", NULL, draw_list_no);
-                continue;
-            }
+            char const *no = r != floor(r) || r < 1 || r > (lno_max ? lno_max : NLIST) ? "Out of Domain" : lno_check ? lno_check((int)r - 1) : NULL;
+            if(no) { m2_cursor_off = true; popup_message(no, NULL, draw_list_no); m2_cursor_off = false; continue; }
             *l = (int)r - 1;
             ok = true;
             break;
@@ -1260,6 +1342,11 @@ static bool list_no(int *l, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); lno.e = e; lno.pos = 0; continue; }
+        /* V110AUDITMATHS (measured): how many lists takes digits only */
+        if(lno_max && k != K_SHIFT && k != K_ALPHA && k != K_DEL && k != K_LEFT && k != K_RIGHT) {
+            if(keypad_mod()) { keypad_mod_clear(); continue; }
+            if(!(k == K_0 || k == K_1 || k == K_2 || k == K_3 || k == K_4 || k == K_5 || k == K_6 || k == K_7 || k == K_8 || k == K_9)) continue;
+        }
         keypad_type(&lno, k);
     }
     key_wait_release();
@@ -1284,10 +1371,10 @@ static void ask_range(int *l, int first)
     m2_lower = false;
     popup_input_right = true;
     popup_input_x = 162;
-    while(popup_input("Cell Range:", e, draw_form, first) && !m2_empty(e)) {
+    while(popup_input("Cell Range:", e, draw_form, first)) {
         int c0, r0, c1, r1;
         if(sheet_parse_range(e, &c0, &r0, &c1, &r1)) { *l = sr_id(c0, r0, c1, r1); break; }
-        popup_message("Syntax ERROR", NULL, draw_form);
+        popup_message("Range ERROR", NULL, draw_form);         /* (V110AUDITMATHS: its words, and for an empty one: measured) */
         first = -2;
     }
     popup_input_right = false;
@@ -1418,7 +1505,7 @@ static int gather(int xl, int yl, int fl, double *x, double *y, double *f, char 
         return n;
     }
     int n = vars_list_len(xl);
-    if(!n) { *why = "No data"; return 0; }
+    if(!n) { *why = "No Data"; return 0; }
     if((yl >= 0 && vars_list_len(yl) != n) || (fl >= 0 && vars_list_len(fl) != n)) {
         *why = "Dimension ERROR";
         return 0;
@@ -1454,6 +1541,13 @@ static char const *const formulas[REG_COUNT] = {
     Y_EQ "c\xb9(1+a" MID "e^(\x87" "b" VX "))",
 };
 
+/* sx or sy: nothing after = for one value (n-1 is 0), as on the OS (measured) */
+static void add_ssd(char const *name, sm_one_t const *o)
+{
+    add(name, o->ssd);
+    if(o->count <= 1 && nrl) { rl[nrl - 1].val[0] = 0; rl[nrl - 1].isnum = false; }
+}
+
 static char const *calculate(void)
 {
     char const *why = NULL;
@@ -1470,7 +1564,7 @@ static char const *calculate(void)
         add("\xe5\x51x", one.sum);
         add("\xe5\x51x\xe5\xc2", one.sum2);
         add("\xe6\x51x", one.sd);
-        add("sx", one.ssd);
+        add_ssd("sx", &one);
         add("n", one.count);
         add("minX", one.min);
         add("Q1", one.q1);
@@ -1494,13 +1588,13 @@ static char const *calculate(void)
         add("\xe5\x51x", one.sum);
         add("\xe5\x51x\xe5\xc2", one.sum2);
         add("\xe6\x51x", one.sd);
-        add("sx", one.ssd);
+        add_ssd("sx", &one);
         add("n", one.count);
         add("\xc3", two.mean);
         add("\xe5\x51y", two.sum);
         add("\xe5\x51y\xe5\xc2", two.sum2);
         add("\xe6\x51y", two.sd);
-        add("sy", two.ssd);
+        add_ssd("sy", &two);
         add("\xe5\x51xy", sxy);
         add("minX", one.min);
         add("maxX", one.max);
@@ -2644,27 +2738,6 @@ static void settings_menu(void (*behind)(void))
     }
 }
 
-/* CATALOG: the OS's first menu; its sub-lists are not opened from here */
-static void arrow_list(char const *title, char const *const *l, int n)
-{
-    popitem_t it[16];
-    for(int i = 0; i < n && i < 16; i++) {
-        it[i].label = l[i];
-        it[i].value = NULL;
-        it[i].flags = POP_CHEVRON;
-    }
-    menu(title, it, n, 0, draw_list);
-}
-
-static void catalog_menu(void)
-{
-    static char const *const l[15] = { "History (Pin \xe6\xea)", "Function Analysis",
-        "Probability", "Numeric Calc", "Vector", "Matrix", "Complex Number", "Hyperbolic Calc",
-        "Variable Data", "Unit Conversions", "Angle/Coord/Sexa", "Distribution", "Statistics",
-        "Engineer Symbol", "All" };
-    arrow_list("Catalog", l, 15);
-}
-
 //--- What stattests.c uses --------------------------------------------------------
 
 int stat_pick(char const *title, char const *const *items, int n, int cur, unsigned sub, int sel,
@@ -2835,16 +2908,10 @@ static void key_list(int k)
     if(k == K_NEXTTAB) to_setup();
     if(k == K_TOOLS) list_tools();
     if(k == K_VARIABLE) {
-        if(lrow >= 1) enter_cell(FIRST_VARIABLE);
-        else if(lrow == 0) enter_sub(k);
-        else {              /* on a list's name there is nowhere to put it */
-            expr_t *e = m2_new(NULL, 0, false);
-            cursor_t c = { e, 0 };
-            variables(&c, draw_list);
-            m2_free(e);
-        }
+        if(lrow) enter_cell(FIRST_VARIABLE);
+        else enter_sub(k);
     }
-    if(k == K_CATALOG) catalog_menu();
+    if(k == K_CATALOG) { if(lrow) enter_cell(FIRST_CATALOG); else enter_sub(k); }
     if(k == K_DEL) list_delete_value();
     if(k == K_AC) delete_all_lists();
     /* V1APPS2 (measured, OS 02.20 in cgemu): OK or EXE on a cell, the SUB row or a

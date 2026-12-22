@@ -1241,6 +1241,36 @@ cx cas_quot_tidy(cx r, int s)
     return out;
 }
 
+/* V110MATHS1: a product rule's two terms with the same e^u in each, when what is left cancels: e^-x (cos x - sin x)
+   - e^-x (sin x + cos x) is -2 e^-x sin x ("simplify your answer", AQA 7357/1 Jun19 Q16a); r itself when nothing does */
+cx cas_exp_collect(cx r)
+{
+    if(!r || cas_error || c_type(r) != C_ADD) return r;
+    cx eu = 0, rest = c_int(0);
+    int before = 0, n = c_n(r);
+    for(int i = 0; i < n; i++) {
+        cx t = c_arg(r, i), e = 0, kv[16];
+        int m = c_type(t) == C_MUL ? c_n(t) : 1, nk = 0;
+        if(m > 16) return r;
+        for(int j = 0; j < m; j++) {
+            cx g = c_type(t) == C_MUL ? c_arg(t, j) : t;
+            if(!e && c_type(g) == C_POW && c_type(c_arg(g, 0)) == C_SYM && c_kind(c_arg(g, 0)) == S_E) e = g;
+            else { kv[nk++] = g; before += c_type(g) == C_ADD ? c_n(g) - 1 : 0; }
+        }
+        if(!e || (eu && c_cmp(eu, e))) return r;
+        eu = e;
+        before++;
+        rest = c_add(rest, c_prod(kv, nk));
+    }
+    cx left = cas_expand(rest);
+    if(cas_error || !left) { cas_error = 0; return r; }
+    int after = c_type(left) == C_ADD ? c_n(left) : 1;
+    if(after >= before) return r;
+    cx out = c_mul(left, eu);
+    cas_work("Simplify:", out);
+    return out;
+}
+
 cx cas_top_common(cx r, int s)
 {
     if(c_type(r) != C_MUL) return r;

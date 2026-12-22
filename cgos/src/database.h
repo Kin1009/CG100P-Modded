@@ -16,6 +16,7 @@ void db_chevron(int y, uint16_t fg);
 /* V110LEARN (dblearn.c): Formulae (true if HOME was pressed); learn_open(i) one of its rows: 0 the A-level
    booklet, 1 what must be known, 2 the GCSE sheet, 3 the unit circle, 4 the exact values */
 bool learn_run(void);
+extern bool db_resume;          /* V110AUDITMATHS: the part left by HOME opens where it was (measured) */
 bool learn_open(int i);
 /* the Periodic Table and Physical Constants: true if HOME was pressed */
 bool db_table_run(void);

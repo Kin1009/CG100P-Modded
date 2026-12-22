@@ -13,9 +13,17 @@
 #include "x_solve.h"
 #include "logos.h"
 
-_Static_assert(XS_NAPPROX == LOGO_E - LOGO_Q && XS_N == XS_NAPPROX + 2, "one picture for each type");
-/* Edexcel's two (x_solve.h) have the picture of the type they are nearest to */
-static int logo_of(int k) { return LOGO_Q + (k == XS_NAPPROX ? XS_NORMAL : k == XS_LADDER ? XS_MOMENTS : k); }
+/* the types with no picture of their own yet (x_solve.h: V110MATHS1's five, Edexcel's two) have that of the type they are nearest to */
+#define NEW_TYPES (XS_SEQ - XS_OPT + 1)
+_Static_assert(XS_NAPPROX - NEW_TYPES == LOGO_E - LOGO_Q && XS_N == XS_NAPPROX + 2, "one picture for each type");
+static int logo_of(int k)
+{
+    static uint8_t const near[NEW_TYPES] = { XS_STAT, XS_SECTOR, XS_TANGENT, XS_ROOT, XS_BINOM };     /* OPT, CIRCLE, CHORD, PERR, SEQ */
+    if(k == XS_NAPPROX) k = XS_NORMAL;
+    else if(k == XS_LADDER) k = XS_MOMENTS;
+    else if(k >= XS_OPT && k <= XS_SEQ) k = near[k - XS_OPT];
+    return LOGO_Q + (k > XS_SEQ ? k - NEW_TYPES : k);
+}
 
 static int qsel, qtop;
 
@@ -80,6 +88,7 @@ int question_pick(int last)
             /* the search by words, over this screen */
             int t = catalog_solve_pick(draw, qsel, k);
             if(t >= 0) { qsel = t; key_wait_release(); return t; }
+            if(t == -2) return -3;          /* a row of HOME's search (catalog.h) */
         }
         alpha = false;
     }

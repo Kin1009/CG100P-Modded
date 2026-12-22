@@ -84,7 +84,7 @@ CASES = [
   ['133.9791019', NLINE, 'so N=133'], ['First terms']),
  ('Old route: a whole n has no N line', AP + ' DOWN DOWN DOWN DOWN 2 EXE 3 EXE 1 0 EXE' + E(6), False, ['nth term', '29', 'Sum S', '155'], ['so N=']),
  ('UP from the top row wraps to Execute', AP + ' UP EXE', False, ['Arithmetic Series'], []),
- ('Geometric Series result: TOOLS EXE opens Show Working too', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(4) + W, False,
+ ('Geometric Series result: TOOLS EXE opens Show Working too', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(6) + W, False,
   ['Working: Geometric Series'], ['Assumptions']),
  ('Geometric Series result: the grey TOOLS: Working row', '1 ' + S('geometric') + ' EXE DOWN DOWN 2 EXE 3 EXE 5 EXE' + E(4), False,
   ['242'], []),

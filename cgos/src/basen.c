@@ -20,9 +20,9 @@
      FORMAT (also SHIFT FORMAT): the next number system, Decimal ->
      Hexadecimal -> Binary -> Octal; with an answer on show it also clears the
      line, otherwise the line stays.
-     EXE: the answer (EXE on an empty line: nothing). With an answer on show,
-     a typing key starts a new line (an operator too: no Ans), RIGHT edits the
-     line from its start, AC clears; LEFT, DEL, UP, DOWN do nothing.
+     EXE, OK: the answer (on an empty line: nothing). With an answer on show,
+     a typing key starts a new line (an operator too: no Ans), RIGHT, EXE and OK
+     edit the line from its start, AC clears; LEFT, DEL, UP, DOWN do nothing.
      AC on a line: clears it. BACK, UP, DOWN, TOOLS, SETTINGS, VARIABLE: nothing
      (CG100+: TOOLS opens the Computer Science tools, x_basen.c).
    Maths: 32-bit two's complement. Precedence: Neg( Not( and brackets, then
@@ -445,6 +445,38 @@ static uint16_t typed(int k, int mod)
     return 0;
 }
 
+/* V110AUDITMATHS: SHIFT . (PASTE): a whole number copied in any app, written in the base on show (12 is C in
+   Hexadecimal); a negative one as the OS writes it there, in two's complement. Anything else types nothing. */
+static void paste(void)
+{
+    expr_t const *e = clip_get();
+    char t[48];
+    if(!e) return;
+    m2_to_linear(e, t, sizeof t);
+    char const *p = t;
+    bool neg = *p == '-' || (unsigned char)*p == 0x87;
+    p += neg;
+    int64_t v = 0;
+    if(!*p) return;
+    for(; *p; p++) {
+        if(*p < '0' || *p > '9' || v > 0x7fffffff) return;
+        v = v * 10 + *p - '0';
+    }
+    if(neg) v = -v;
+    if(v > 0x7fffffffLL || v < -0x80000000LL) return;
+    if(shown) clear_line();
+    if(bn_base == 0) snprintf(t, sizeof t, "%lld", (long long)v);
+    else {
+        uint32_t u = (uint32_t)v;
+        int n = 0, b = radix_of[bn_base];
+        char r[40];
+        do { r[n++] = "0123456789ABCDEF"[u % b]; u /= b; } while(u);
+        for(int i = 0; i < n; i++) t[i] = r[n - 1 - i];
+        t[n] = 0;
+    }
+    for(p = t; *p; p++) m2_insert_char(&cur, *p >= 'A' && *p <= 'F' ? (uint16_t)(0x1a + *p - 'A') : (uint16_t)*p);
+}
+
 static bool go_home;
 
 static void key(int k)
@@ -465,6 +497,7 @@ static void key(int k)
         if(bn_tools(draw)) go_home = true;
         return;
     }
+    if(k == K_DOT && mod == MOD_SHIFT && os_extras) { paste(); return; }
     uint16_t code = typed(k, mod);
     if(code || k == K_CATALOG) {
         if(shown) clear_line();
@@ -482,14 +515,15 @@ static void key(int k)
     }
     switch(k) {
     case K_EXE:
-        if(!shown) execute();
-        break;
-    case K_AC:
-        clear_line();
-        break;
+    case K_OK:              /* (measured, V110AUDITMATHS: OK is EXE; on an answer either edits the line from its start) */
+        if(!shown) { execute(); break; }
+        /* fall through */
     case K_RIGHT:
         if(shown) { shown = false; cur = (cursor_t){ line, 0 }; scroll = 0; }
         else m2_right(&cur);
+        break;
+    case K_AC:
+        clear_line();
         break;
     case K_LEFT:
         if(!shown) m2_left(&cur);
@@ -510,12 +544,14 @@ os_next_t basen_run(void)
     if(bn_tool_harness()) return GO_QUIT;
 #endif
     if(!line) line = m2_new(NULL, 0, false);
-    clear_line();
-    bn_ans = 0;
+    /* V110AUDITMATHS (measured): HOME and Base-N again: the line and Ans are still there; after another app the OS
+       starts afresh, CG100+ keeps them there too, as every app's place */
+    if(!cur.e || os_from_search || (!os_extras && os_last_app != os_cur_app)) { clear_line(); bn_ans = 0; }
     key_wait_release();
     while(1) {
         draw();
         dupdate();
+        if(shown) clip_offer_num(answer);       /* SHIFT 0: Copy */
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK && os_from_search && m2_empty(line)) return GO_HOME;     /* V110SEARCH: opened from HOME's search: BACK here is the results again */

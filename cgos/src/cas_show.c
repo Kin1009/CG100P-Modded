@@ -184,9 +184,11 @@ static bool neg_exponent(cx e)
     return false;
 }
 
+bool (*cas_float_text)(double v, char *out, int size);     /* V110MATHS1: a form's answers in Casio's Fix or Sci; NULL: 10 digits */
 static void put_float(double v)
 {
     char b[40], *e;
+    if(cas_float_text && cas_float_text(v < 0 ? -v : v, b, sizeof b)) { if(v < 0) str("\x87"); str(b); return; }
     ev_num_text(v < 0 ? -v : v, 10, '-', b, sizeof b);
     if(v < 0) str("\x87");
     if((e = strchr(b, 'E'))) {
@@ -380,6 +382,23 @@ static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
         if(c_type(f[i]) == C_POW && c_rational(c_arg(f[i], 0), &bp, &bq) && c_rational(c_arg(f[i], 1), &p, &q)
            && p == 1 && q == 2 && bq == 1 && rad < 1000000) { rad *= bp; f[i] = 0; }
     if(rad > 1) { m2_insert_sqrt(C); put_int(rad); m2_right(C); }
+    /* and so are cube roots and on, when there are two or more: 2x the cube root of 15, not of 3 times of 5 */
+    for(int ix = 3; ix <= 6 && !cas_show_asis; ix++) {
+        int64_t in = 1;
+        int m = 0;
+        for(int pass = 0; pass < 2; pass++)
+            for(int i = 0; i < n; i++) {
+                if(!f[i] || c_type(f[i]) != C_POW || !c_rational(c_arg(f[i], 0), &bp, &bq) || !c_rational(c_arg(f[i], 1), &p, &q)
+                   || q != ix || p < 1 || p >= q || bq != 1 || bp < 2 || bp > 1000) continue;
+                if(pass) { if(m >= 2 && in < 1000000000) f[i] = 0; continue; }
+                for(int j = 0; j < p && in < 1000000000; j++) in *= bp;
+                m++;
+            }
+        if(m < 2 || in >= 1000000000) continue;
+        m2_insert_template(C, IT_NROOT); put_int(ix); m2_right(C);
+        put_int(in);
+        m2_right(C);
+    }
     for(int r = 0; r <= 6; r++) {
         if(r == 5) put_recips(rt, nrt);
         for(int i = 0; i < n; i++)

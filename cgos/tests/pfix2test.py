@@ -158,7 +158,7 @@ SCREENS = [  # (name, keys, vanilla, app, words drawn, words not drawn)
     ('search GF', 'SHIFT CATALOG ' + word('GF'), False, None, ['compose()  Composite gf(x)'], []),
     ('search FG', 'SHIFT CATALOG ' + word('FG'), False, None, ['compose()  Composite gf(x)'], []),
     ('search INVERSE', 'SHIFT CATALOG ' + word('INVERSE'), False, None, ['inverse()  Inverse Function'], []),
-    ('search RANGE', 'SHIFT CATALOG ' + word('RANGE'), False, None, ['fnrange()  Range on Interval', 'compose()'], []),
+    ('search RANGE', 'SHIFT CATALOG ' + word('RANGE'), False, None, ['fnrange()  Domain and Range', 'compose()'], []),
     ('search DOMAIN', 'SHIFT CATALOG ' + word('DOMAIN'), False, None, ['fnrange()', 'inverse()', 'compose()'], []),
     ('search ONETOONE', 'SHIFT CATALOG ' + word('ONETOONE'), False, None, ['inverse()  Inverse Function'], ['No Match']),
     ('search ONE', 'SHIFT CATALOG ' + word('ONE'), False, None, ['inverse()  Inverse Function'], []),

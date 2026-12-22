@@ -154,7 +154,7 @@ CASES = [
      ['SolveN()', 'solve()'], ['Trig Solve'], []),
     ('search "equation of the tangent": not Trig Solve', S('equation of the tangent'), False, ['Tangent to y=f(x)'], ['Trig Solve'], []),
     # rechecks
-    ('nov2 Q12b recheck: 135 deg (3pi/4 rad)', RECHECK[0], False, ['Smallest positive:', TH + '=135' + DEG + ' ((3' + PI + ')' + FR + '(4) rad)'], ['No Solution'], []),
+    ('nov2 Q12b recheck (EXE on past the new rows): 135 deg (3pi/4 rad)', RECHECK[0] + ' EXE EXE', False, ['Smallest positive:', TH + '=135' + DEG + ' ((3' + PI + ')' + FR + '(4) rad)'], ['No Solution'], []),
     ('nov2 Q9a recheck: x=5 (the only solution)', RECHECK[1], False, [], [], [r'\x90=5 (the only solution)']),
     ('nov2 Q9c recheck (EXE on past the new rows): N=133', RECHECK[2] + ' EXE EXE EXE', False, ['133.9791019', 'so N=133'], ['ERROR'], []),
     ('Sign Change: ends as typed, 1.5<x<1.6', SIGN, False, ['Sign change and f continuous,', r'so a root lies in 1.5<\x90<1.6'], ['3/2', '8/5'], []),

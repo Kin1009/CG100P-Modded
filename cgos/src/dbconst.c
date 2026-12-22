@@ -571,18 +571,22 @@ static void tools(void)
 
 /* a category's list: true for HOME */
 static int open_at = -1;        /* V110SEARCH: the row lit first (db_const_open) */
-static bool list_run(void)
+static bool in_list;            /* V110AUDITMATHS: HOME left it here (db_resume) */
+static bool list_run(bool resume)
 {
-    sel = open_at >= 0 ? open_at : 0;
-    top = sel >= 7 ? sel - 6 : 0;
+    if(!resume) {
+        sel = open_at >= 0 ? open_at : 0;
+        top = sel >= 7 ? sel - 6 : 0;
+    }
     open_at = -1;
+    in_list = true;
     while(1) {
         build_rows();
         draw_list();
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return true;
-        if(k == K_BACK) return false;
+        if(k == K_BACK) { in_list = false; return false; }
         if(!nrows) continue;
         if(k == K_UP) sel = (sel + nrows - 1) % nrows;
         if(k == K_DOWN) sel = (sel + 1) % nrows;
@@ -608,13 +612,17 @@ bool db_const_run(void)
     load();
     if(!value) return false;
     vars_app_hook(pack);
-    cat = 0;
+    bool resume = db_resume;
+    db_resume = false;
+    if(!resume) cat = 0;
     key_wait_release();
     if(one >= 0 && one < NCONST) {          /* V110SEARCH */
         while(cat < 4 && one >= cat_first[cat + 1]) cat++;
         open_at = one - cat_first[cat];
-        return list_run();
+        return list_run(false);
     }
+    if(resume && in_list && list_run(true)) return true;
+    in_list = false;
     while(1) {
         draw_cats();
         dupdate();
@@ -625,7 +633,7 @@ bool db_const_run(void)
         if(k == K_DOWN) cat = (cat + 1) % 6;
         cat = list_page(k, cat, 0, 6, 6);
         if(k == K_OK || k == K_RIGHT || k == K_EXE) {
-            if(list_run()) return true;
+            if(list_run(false)) return true;
             key_wait_release();
         }
     }

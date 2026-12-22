@@ -942,6 +942,21 @@ static cx p_primary(void)
         if(!F) { if(!cas_error) cas_error = CAS_MATH; return ZERO; }
         return c_sub(cas_subst(F, S_X, hi), cas_subst(F, S_X, lo));
     }
+    if(eat("sigma(") || eat("sumseries(")) {
+        /* V110MATHS1: a sum inside an expression or an equation, its limits letters too (AQA 7357/1 Jun19 Q8b: the
+           sum to n less the sum to n-1, = 1.25 x 10^8): its closed form */
+        cx e[4];
+        for(int i = 0; i < 4; i++) {
+            e[i] = p_rel();
+            if(i < 3) { if(*ps != ',') { syntax(); return ZERO; } ps++; }
+        }
+        close_paren();
+        if(cas_error || T(e[1]) != C_SYM) { if(!cas_error) cas_error = CAS_MATH; return ZERO; }
+        cx v = cas_sumseries(e[0], c_kind(e[1]), e[2], e[3]);
+        if(!v || cas_error) { cas_error = CAS_MATH; return ZERO; }
+        if(!c_free_of(e[3], S_X) || c_type(e[3]) != C_NUM) cas_work_text("Sum to", "\x06" "0: \x06" "1", (cx[]){ e[3], v }, 2);
+        return v;
+    }
     if(eat("mixed(")) {
         cx a = p_rel();
         if(*ps != ',') { syntax(); return ZERO; }

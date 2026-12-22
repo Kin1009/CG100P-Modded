@@ -72,7 +72,7 @@ diff()	Argument ERROR | diff needs 1 to 3 values: | diff(function,variable,order
 integrate(x,x,0,1,2)	Argument ERROR | integrate needs 1 to 4 values: | integrate(function,variable,from,to)
 solve()	Argument ERROR | solve needs 1 or 2 values: | solve(equation,variable)
 trap(x^(2),0,1)	Argument ERROR | trap needs 4 values: | trap(function,from,to,strips)
-showthat(x)	Argument ERROR | showthat needs 2 values: | showthat(start,target)
+showthat()	Argument ERROR | showthat needs 1 or 2 values: | showthat(start,target)
 statpts((1,2))	Argument ERROR | statpts: function is an expression, | not a list in brackets
 induct(R)	Argument ERROR | induct needs 2 values: | induct(r-th term,sum)
 compose(x)	Argument ERROR | compose needs 2 values: | compose(outer,inner)

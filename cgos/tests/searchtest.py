@@ -331,7 +331,7 @@ PCNT2, PCNT3 = 'P(A) = all of A %s total (everyone)' % DIV, 'P(A and B) = number
 ALO, LEASTN, INVERSE = 'At least 1 = 1 - P(none); same type', 'leastn()  Least n (At Least One)', 'inverse()  Inverse Function'
 ALO2, ALO3 = 'Same type: P(both A) + P(both B)', 'Put back: P(both A) = P(A) %s P(A)' % TIMES
 # Jun24 Q13, Q18(a): the symbols in words. Cap and cup are Casio's own codes (fx-9860G/fx-CG table: E6 C4, E6 C3)
-CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Range on Interval', 'binomtest()  Binomial Test'
+CAP, CUP, FNRANGE, BINOMT = '\xe6\xc4', '\xe6\xc3', 'fnrange()  Domain and Range', 'binomtest()  Binomial Test'
 VSYM = '%s %s \' |  Venn symbols' % (CAP, CUP)
 VSYM2, VSYM3 = 'A%sB: A and B (both);  A%sB: A or B' % (CAP, CUP), "A': not A;  P(A|B): P(A given B)"
 # Nov21 Q14, written from the mark scheme (P(A u B) = P(A) + P(B) - P(A n B), P(A u B) = 0.8 from P(A' n B') = 0.2): the
@@ -724,7 +724,7 @@ with ThreadPoolExecutor(16) as ex:
     lv_set_tools = [t for x, y, t in sorted(run(LVS + ' TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     lv_tools = [t for x, y, t in sorted(run(LVK + ' NEXTTAB TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     lv_ass = bw_flat(run(LVK + ' NEXTTAB TOOLS' + ' DOWN' * (lv_tools.index('Assumptions') if 'Assumptions' in lv_tools else 0) + ' OK PGDOWN'))
-    # (c) itself has no numbers: the default form run ("No data"); the place line 2 names on the Setup tab's TOOLS, by its
+    # (c) itself has no numbers: the default form run ("No Data"); the place line 2 names on the Setup tab's TOOLS, by its
     # text; its row for the question's "mean" (a row whose first word is a word of the question), by its text
     lv_nodata = said(run(LVS + ' NEXTTAB'))
     lv_q0 = 'Another test is performed to determine whether the mean amount of fat purchased per person has changed'
@@ -1872,7 +1872,7 @@ check('Jun19 Q16(c) from HOME as lines 1 and 2 say: Statistics, Setup tab, top r
       lv_lvl == Fraction(1, 10) and abs(float(lv_scr.get('z', 0)) - lv_z) < 5e-9 and abs(float(lv_scr.get('p', 1)) - lv_p) < 5e-9
       and lv_p < lv_lvl and 'Reject H0' in lv_res, '-> %r' % lv_res)
 check('Jun19 Q16(c): the place line 2 names, %s, is on the Setup tab\'s TOOLS (%r), where (c) has no numbers: the default form'
-      ' run gives "No data"' % (lv_place, lv_set_tools), lv_place and lv_place in lv_set_tools and 'No data' in lv_nodata,
+      ' run gives "No data"' % (lv_place, lv_set_tools), lv_place and lv_place in lv_set_tools and 'No Data' in lv_nodata,
       '-> %r' % lv_nodata)
 def lv_level_line(page):
     """the line after "Significance level:", joined up to the next numbered line or heading (it wraps after "when it is";
