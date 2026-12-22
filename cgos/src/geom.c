@@ -373,7 +373,8 @@ static void eval_once(void)
    the other end of a locked length or radius comes along the line to it, of a locked slope to the nearest place on
    the line of that slope, a locked angle's other arm turns about the corner, its length kept; a point whose
    coordinates are locked (F_LOCK) does not move at all. */
-static uint8_t held[GMAX];
+/* Working arrays, on the heap with the figure (geom_load): the giac build has 512 KiB of static RAM for everything */
+static struct { uint8_t held[GMAX]; int16_t xmemo[GMAX], map[GMAX], v2[VMAX]; int s[GMAX]; } *K;
 static bool free_pt(int i) { return i >= 0 && G->o[i].k == GK_PT && !(G->o[i].fl & F_LOCK); }
 static double lock_off;         /* how far a lock is from its value after the last solve */
 static bool lock_put(int i, double x, double y)
@@ -386,7 +387,7 @@ static bool lock_put(int i, double x, double y)
     return true;
 }
 /* which of p, q moves: the one not held (q first); -1 neither */
-static int lock_mover(int p, int q) { return free_pt(q) && !held[q] ? 1 : free_pt(p) && !held[p] ? 0 : -1; }
+static int lock_mover(int p, int q) { return free_pt(q) && !K->held[q] ? 1 : free_pt(p) && !K->held[p] ? 0 : -1; }
 /* the corner two lines share (else line b's first point), and the far end of each */
 static void lock_corner(gob_t const *p, gob_t const *q, int *vp, int *fp, int *vq, int *fq)
 {
@@ -406,8 +407,8 @@ static bool lock_solve(void)
             gob_t const *q = &G->o[L->b];
             int vp, fp, vq, fq;
             lock_corner(o, q, &vp, &fp, &vq, &fq);
-            bool turn = free_pt(fq) && !held[fq];
-            if(!turn && !(free_pt(fp) && !held[fp])) continue;
+            bool turn = free_pt(fq) && !K->held[fq];
+            if(!turn && !(free_pt(fp) && !K->held[fp])) continue;
             gob_t const *P = &G->o[fp], *Vp = &G->o[vp], *Q = &G->o[fq], *Vq = &G->o[vq];
             double a = atan2(P->y - Vp->y, P->x - Vp->x), b = atan2(Q->y - Vq->y, Q->x - Vq->x);
             double r = turn ? dist(Q->x, Q->y, Vq->x, Vq->y) : dist(P->x, P->y, Vp->x, Vp->y), w = turn ? a + L->t : b - L->t;
@@ -471,9 +472,8 @@ static void sweep(void)
         for(int j = i + 1; j < G->n; j++) if(uses(&G->o[j], i)) { if(G->o[j].fl & F_DEAD) was = true; else used = true; }
         if(was && !used) G->o[i].fl |= F_DEAD;
     }
-    static int16_t map[GMAX];
+    int16_t *map = K->map, *v2 = K->v2;
     int m = 0, nv = 0;
-    static int16_t v2[VMAX];
     for(int i = 0; i < G->n; i++) {
         if(G->o[i].fl & F_DEAD) { map[i] = -1; continue; }
         map[i] = m;
@@ -2070,10 +2070,9 @@ static bool construct(int t)
     return true;
 }
 
-static int16_t xmemo[GMAX];
 static int xmap(int i, int f)
 {
-    if(xmemo[i] >= 0) return xmemo[i];
+    if(K->xmemo[i] >= 0) return K->xmemo[i];
     gob_t o = G->o[i];
     int r;
     if(pt_kind(o.k)) {
@@ -2091,7 +2090,7 @@ static int xmap(int i, int f)
         r = add(o.k, a, b, c, o.t, o.u);
     }
     if(r < 0) return i;
-    xmemo[i] = r;
+    K->xmemo[i] = r;
     return r;
 }
 
@@ -2099,7 +2098,7 @@ static int xmap(int i, int f)
    Translation by (v1, v2)). False: nothing to move. */
 static bool transform(int t, int use, double v1, double v2)
 {
-    static int s[GMAX];
+    int *s = K->s;
     int n = sel_ordered(s, GMAX);
     if(n == 0 || (n == 1 && s[0] == use)) return false;
     static uint8_t const xk[6] = { XF_REFL, XF_TRS, XF_TRV, XF_ROT, XF_DIL, XF_PREF };
@@ -2107,13 +2106,13 @@ static bool transform(int t, int use, double v1, double v2)
     if(f < 0) return false;
     G->o[f].n = xk[t - T_REFL];
     G->o[f].lab = 0;
-    for(int k = 0; k < G->n; k++) xmemo[k] = -1;
+    for(int k = 0; k < G->n; k++) K->xmemo[k] = -1;
     for(int k = 0; k < n; k++) if(s[k] != use && !txt_kind(G->o[s[k]].k) && G->o[s[k]].k != GK_ANG) { int r = xmap(s[k], f); if(r != s[k]) G->o[r].fl |= F_GREEN; }
     for(int k = 0; k < n; k++) {        /* (cgemu) an endless line's copy: its two points are not shown (unless they were chosen too) */
         gob_t const *o = &G->o[s[k]];
-        if(o->k != GK_LINE || xmemo[s[k]] < 0) continue;
+        if(o->k != GK_LINE || K->xmemo[s[k]] < 0) continue;
         int p[2] = { o->a, o->b };
-        for(int j = 0; j < 2; j++) if(xmemo[p[j]] > f && !(G->o[p[j]].fl & F_SEL)) G->o[xmemo[p[j]]].fl |= F_HIDE;
+        for(int j = 0; j < 2; j++) if(K->xmemo[p[j]] > f && !(G->o[p[j]].fl & F_SEL)) G->o[K->xmemo[p[j]]].fl |= F_HIDE;
     }
     eval_all();
     return true;
@@ -3903,14 +3902,14 @@ static void grasp_done(void)
         for(int i = 0; i < G->n; i++) if(G->o[i].fl & F_SEL) grasp_mark(i);
         for(int i = 0; i < G->n; i++) {
             gob_t *o = &G->o[i];
-            held[i] = (o->fl & F_DEAD) != 0;
-            if(!held[i]) continue;
+            K->held[i] = (o->fl & F_DEAD) != 0;
+            if(!K->held[i]) continue;
             o->fl &= ~F_DEAD;
             if(o->k == GK_ON) o->t = on_t(&G->o[o->a], o->x + dx, o->y + dy);
             else { o->t += dx; o->u += dy; }
         }
         eval_all();
-        memset(held, 0, sizeof held);
+        memset(K->held, 0, sizeof K->held);
         if(lock_off > 1e-6 && U) memcpy(G, U, sizeof *G);       /* the locks cannot all hold there: nothing moves */
     }
     grasp = false;
@@ -4185,6 +4184,8 @@ static bool geom_load(void)     /* the drawing and the files, the first time (fa
 {
     vars_init();
     if(!G) G = malloc(sizeof *G);
+    if(!K) K = calloc(1, sizeof *K);
+    if(!K) return false;
     if(G && !inited) { memset(G, 0, sizeof *G); inited = true; geom_unpack(); eval_all(); }
     return G != NULL;
 }
