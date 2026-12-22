@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "math2d.h"
+#include "catalog.h"
 #include "osfont.h"
 #include "popup_assets.h"
 #include "popup_panel.h"
@@ -1060,7 +1061,7 @@ void popup_badge(int x, int y, int k, bool sel)
 bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
 {
     cursor_t c = { e, e->n };
-    if(first >= 0) keypad_type(&c, first);
+    if(first >= 0) flat_type(&c, first, NULL);          /* V110AUDITMATHS: one line */
     bool once = true, was_tall = false;
     int mod = -1;
     key_wait_release();
@@ -1083,7 +1084,7 @@ bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
         if(k == K_BACK || k == K_HOME) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        flat_type(&c, k, NULL);
     }
 }
 

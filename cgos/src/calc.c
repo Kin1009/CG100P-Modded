@@ -1157,9 +1157,19 @@ void clip_put(expr_t const *e)
     clip_gen++;
 }
 
+bool keypad_flat;
 static void clip_paste(cursor_t *c)
 {
-    if(clipboard && clipboard->n) m2_insert_expr(c, clipboard);
+    if(!clipboard || !clipboard->n) return;
+    /* V110AUDITMATHS: a copied fraction goes into a one-line field as 1â6: the template is taller than the row */
+    bool tall = false;
+    for(int i = 0; i < clipboard->n; i++) if(clipboard->it[i].kind != IT_CHAR) tall = true;
+    if(keypad_flat && tall) {
+        char t[300];
+        m2_to_label(clipboard, t, sizeof t);
+        m2_insert_string(c, t);
+    }
+    else m2_insert_expr(c, clipboard);
 }
 
 int keypad_clip_filter(int k)
@@ -3018,7 +3028,6 @@ os_next_t calc_run(void)
 /* Typing in another app's input line with Calculate's keys (SHIFT/ALPHA,
    templates, cursor keys, DEL). Returns true if the key was used. The
    status-bar indicator state is shared (keypad_mod). */
-bool keypad_flat;
 bool keypad_type(cursor_t *c, int k)
 {
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
@@ -3045,7 +3054,17 @@ bool keypad_type(cursor_t *c, int k)
         /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured);
            V110AUDITMATHS: its cells too, and the fraction mark, √( and e^( */
         undo_note(c, 1);
-        m2_insert_string(c, k == K_SQUARE ? "\xe5\xc2" : k == K_POW ? "^" : k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : "e^(");
+        if(k == K_SQRT || k == K_EXP) m2_insert_char(c, k == K_SQRT ? TOK_FSQRT : TOK_FEXP);
+        else m2_insert_string(c, k == K_SQUARE ? "\xe5\xc2" : k == K_POW ? "^" : "\xbb");
+        return true;
+    }
+    if(keypad_flat && (m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) && (k == K_POW || k == K_SQRT || k == K_FRAC)) {
+        /* logab( and the x-th root sign; the mixed number does nothing (measured) */
+        mod = m == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_NONE;
+        if(k == K_FRAC) return true;
+        undo_note(c, 1);
+        if(k == K_POW) m2_insert_char(c, TOK_FLOGB);
+        else m2_insert_string(c, "\xb8");
         return true;
     }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);
@@ -3067,6 +3086,17 @@ bool keypad_type(cursor_t *c, int k)
     }
     *c = cur;
     cur = save;
+    return used;
+}
+
+/* V110AUDITMATHS: a value typed on a row of a form is one line, as on the OS (1⌟6, √(2, 2^3): a template there was
+   drawn over the rows above and below. sh_ascii (sheet_calc.c) reads it */
+bool flat_type(cursor_t *c, int k, void (*behind)(void))
+{
+    bool was = keypad_flat;
+    keypad_flat = true;
+    bool used = behind ? field_type(c, k, behind) : keypad_type(c, k);
+    keypad_flat = was;
     return used;
 }
 

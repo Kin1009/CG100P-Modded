@@ -27,6 +27,7 @@
 #include "theme.h"
 #include "osfont.h"
 #include "math2d.h"
+#include "catalog.h"
 #include "eval.h"
 #include "distmath.h"
 #include "vars.h"
@@ -465,7 +466,7 @@ static int edit_line(int kind, int first)
     double *v = value_of(kind);
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    if(first >= 0) keypad_type(&c, first);
+    if(first >= 0) flat_type(&c, first, NULL);
     else {
         char t[32];
         num(*v, t, sizeof t);
@@ -477,9 +478,9 @@ static int edit_line(int kind, int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK || k == K_DOWN || k == K_UP) {
-            if(k != K_EXE && k != K_OK && keypad_type(&c, k)) continue;
+            if(k != K_EXE && k != K_OK && flat_type(&c, k, NULL)) continue;
             char ascii[160];
-            m2_to_ascii(e, ascii, sizeof ascii);
+            sh_ascii(e, ascii, sizeof ascii);
             double r;
             int step = k == K_UP ? -1 : 1;
             if(m2_empty(e)) { if(k == K_UP || k == K_DOWN) move = step; break; }
@@ -499,7 +500,7 @@ static int edit_line(int kind, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        flat_type(&c, k, NULL);
     }
     m2_free(e);
     return move;
@@ -542,7 +543,7 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
         int k = key_wait();
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
-        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
+        if(k == K_OK || k == K_EXE) break;             /* V110AUDITMATHS: LEFT and RIGHT do nothing (measured) */
         if(k == K_1) { sel = 0; break; }
         if(k == K_2) { sel = 1; break; }
         if(k == K_3 && n >= 3) { sel = 2; break; }
@@ -550,7 +551,7 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
         if(k == K_5 && n >= 5) { sel = 4; break; }
         if(k == K_6 && n >= 6) { sel = 5; break; }
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; break; }       /* (TOOLS: nothing, measured) */
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }       /* (TOOLS: nothing, measured) */
     }
     key_wait_release();
     return sel;
@@ -1275,7 +1276,7 @@ static void editor_enter(int first)
         varmenu_whole_frame = false;
         if(m2_empty(e)) { m2_free(e); return; }
     }
-    else if(first >= 0) keypad_type(&c, first);
+    else if(first >= 0) flat_type(&c, first, NULL);
     else if(erow < n) {
         char t[32];
         num(v[erow], t, sizeof t);
@@ -1291,7 +1292,7 @@ static void editor_enter(int first)
             if(m2_empty(e)) break;
             char ascii[160];
             double r;
-            m2_to_ascii(e, ascii, sizeof ascii);
+            sh_ascii(e, ascii, sizeof ascii);
             ed_e = NULL;
             if(!ev_value(ascii, &r)) { popup_message("Syntax ERROR", NULL, draw_editor); c.e = e; c.pos = 0; continue; }
             if(!vars_list_set(ecol, erow, r)) popup_message("Memory ERROR", NULL, draw_editor);
@@ -1307,7 +1308,7 @@ static void editor_enter(int first)
             varmenu_whole_frame = false;
             continue;
         }
-        keypad_type(&c, k);
+        flat_type(&c, k, NULL);
     }
     ed_e = NULL;
     m2_free(e);
@@ -1462,7 +1463,7 @@ static void edit_result(int first)
     expr_t *e = m2_new(NULL, 0, false);
     if(popup_value("Enter Value", e, behind_value, first) && !m2_empty(e)) {
         char ascii[160];
-        m2_to_ascii(e, ascii, sizeof ascii);
+        sh_ascii(e, ascii, sizeof ascii);
         double v;
         static char const *const ok[1] = { "OK" };
         if(!ev_value(ascii, &v))
@@ -1713,7 +1714,7 @@ static void key_select(int k)
     if(k == K_PGUP) cur = cur > 3 ? cur - 3 : 0;
     if(k == K_PGDOWN) cur = cur + 3 < n ? cur + 3 : n - 1;
     if(cur >= D_COUNT) xsel = cur - D_COUNT; else { xsel = -1; dsel = cur; }
-    if(k >= 0 && (k == K_OK || k == K_EXE || k == K_RIGHT || k == K_NEXTTAB)) {
+    if(k >= 0 && (k == K_OK || k == K_EXE || k == K_NEXTTAB)) {         /* (RIGHT: nothing, measured) */
         if(xsel >= 0) { if(xq_dist(xsel, draw_select)) go_home = true; key_wait_release(); }
         else enter_setup();
     }

@@ -381,7 +381,8 @@ static int labels_menu(char const *title, char const *const *l, int n, unsigned 
 
 //--- List Editor ---------------------------------------------------------------
 
-static void cell_text(double v, char *out, int size) { fit_text(v, 8, out, size); }
+/* V110AUDITMATHS: as every table cell of the OS (vars.c): 1.0905, 1.23E6. Eight characters ran out of the column */
+static void cell_text(double v, char *out, int size) { vars_element_text(v, out, size); }
 
 static void draw_list_at(expr_t const *e, cursor_t const *c)
 {
@@ -522,7 +523,7 @@ static void enter_cell(int first)
         field_type(&c, first == FIRST_VARIABLE ? K_VARIABLE : K_CATALOG, draw_list);
         if(m2_empty(e)) { m2_free(e); return; }
     }
-    else if(first >= 0) keypad_type(&c, first);
+    else if(first >= 0) flat_type(&c, first, NULL);
     else if(first == -1) {
         char t[32];
         fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);
@@ -538,7 +539,7 @@ static void enter_cell(int first)
             if(m2_empty(e)) break;
             char ascii[160];
             double v;
-            m2_to_ascii(e, ascii, sizeof ascii);
+            sh_ascii(e, ascii, sizeof ascii);
             char const *why = lrow < 0 ? enter_list(ascii) : ev_value(ascii, &v) ? NULL : "Syntax ERROR";
             if(why) {                           /* the line stays, a wrong one from its start (measured) */
                 m2_cursor_off = true;
@@ -556,7 +557,7 @@ static void enter_cell(int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        field_type(&c, k, draw_list_edit);      /* V110AUDITMATHS: CATALOG and VARIABLE too, as on the OS */
+        flat_type(&c, k, draw_list_edit);       /* V110AUDITMATHS: one line; CATALOG and VARIABLE too, as on the OS */
     }
     m2_free(e);
 }
@@ -657,19 +658,65 @@ static void list_delete_value(void)
     if(lrow == n && lrow > 1) lrow--;       /* INP2 (measured): the last value gone, the new last one is lit */
 }
 
+/* V110AUDITMATHS: "How Many Lists?" then each list, all sorted by the first, so a row's x and y stay together (measured, OS
+   02.20: one list "Select List", more "Select Base List", "Select Second List"...). Only the list the cursor was in used
+   to be sorted, without a word */
+static char const *lno_title, *lno_label;
+static void (*lno_behind)(void);
+static int lno_max;
+static char const *(*lno_check)(int l);
+static bool list_no(int *l, int first);
+static int sort_of[6], nsort_of;
+static char const *sort_check(int l)
+{
+    if(!vars_list_len(l)) return "No Data";
+    for(int i = 0; i < nsort_of; i++) if(sort_of[i] == l) return "Data is in use";
+    return nsort_of && vars_list_len(l) != vars_list_len(sort_of[0]) ? "Dimension ERROR" : NULL;
+}
+
+static bool sort_ask(bool down)
+{
+    static char const *const nth[6] = { "Select Base List", "Select Second List", "Select Third List", "Select Fourth List",
+        "Select Fifth List", "Select Sixth List" };
+    int many;
+    lno_title = down ? "Sort Lists Into Descending Order" : "Sort Lists Into Ascending Order";
+    lno_label = "How Many Lists?:";
+    lno_max = 6;
+    if(!list_no(&many, -1)) return false;
+    lno_label = "List No:";
+    lno_max = 0;
+    lno_check = sort_check;
+    for(nsort_of = 0; nsort_of <= many; nsort_of++) {
+        lno_title = many ? nth[nsort_of] : "Select List";
+        int l;
+        if(!list_no(&l, -1)) return false;
+        sort_of[nsort_of] = l;
+    }
+    return true;
+}
+
 static void sort_list(bool down)
 {
-    int n = vars_list_len(lcol);
+    lno_behind = draw_list;
+    bool go = sort_ask(down);
+    lno_behind = NULL;
+    lno_title = lno_label = NULL;
+    lno_max = 0;
+    lno_check = NULL;
+    if(!go) return;
+    int n = vars_list_len(sort_of[0]);
     undo_grid_save(&lists_undo);
-    double *v = vars_list_data(lcol);
+    double *v = vars_list_data(sort_of[0]), t[6];
     for(int i = 1; i < n; i++) {
-        double t = v[i];
         int j = i;
-        while(j > 0 && (down ? v[j - 1] < t : v[j - 1] > t)) {
-            v[j] = v[j - 1];
-            j--;
+        while(j > 0 && (down ? v[j - 1] < v[i] : v[j - 1] > v[i])) j--;
+        if(j == i) continue;
+        for(int k = 0; k < nsort_of; k++) {
+            double *w = vars_list_data(sort_of[k]);
+            t[k] = w[i];
+            memmove(w + j + 1, w + j, (i - j) * sizeof *w);
+            w[j] = t[k];
         }
-        v[j] = t;
     }
     vars_touch();
 }
@@ -1182,7 +1229,7 @@ static int edit_value(int f, int first)
         field_type(&c, first, draw_typing);
         if(m2_empty(e)) { m2_free(e); return 0; }
     }
-    else if(first >= 0) keypad_type(&c, first);
+    else if(first >= 0) flat_type(&c, first, NULL);
     else {
         char t[32];
         fit_text(*v, 10, t, sizeof t);
@@ -1194,12 +1241,12 @@ static int edit_value(int f, int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK || k == K_DOWN || k == K_UP) {
-            if(k != K_EXE && k != K_OK && keypad_type(&c, k)) continue;
+            if(k != K_EXE && k != K_OK && flat_type(&c, k, NULL)) continue;
             int step = k == K_UP ? -1 : 1;
             if(m2_empty(e)) { if(k == K_UP || k == K_DOWN) move = step; break; }
             char ascii[160];
             double r;
-            m2_to_ascii(e, ascii, sizeof ascii);
+            sh_ascii(e, ascii, sizeof ascii);
             if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_typing); c.e = e; c.pos = 0; continue; }
             *v = r;
             if(f >= ST_FIELD) st_value_set(f);
@@ -1209,8 +1256,7 @@ static int edit_value(int f, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(cg_form()) field_type(&c, k, draw_typing);
-        else keypad_type(&c, k);
+        flat_type(&c, k, cg_form() ? draw_typing : NULL);
     }
     m2_free(e);
     return move;
@@ -1223,6 +1269,11 @@ static int edit_value(int f, int first)
 static cursor_t lno;
 static char const *lno_title;           /* NULL: "Select List No." over the form */
 static void (*lno_behind)(void);
+/* V110AUDITMATHS: Tools > Sort's dialogs: another label, the largest number taken (0: a list's), and what is wrong with a
+   list named (NULL: nothing) */
+static char const *lno_label;
+static int lno_max;
+static char const *(*lno_check)(int l);
 static void draw_list_no(void)
 {
     if(lno_behind) lno_behind();
@@ -1231,8 +1282,10 @@ static void draw_list_no(void)
     popup_frame(53, 132);
     pop_text(48, 67, OSF_MENU, OS_BLACK, lno_title ? lno_title : "Select List No.");
     for(int x = 32; x <= 344; x += 2) pop_px(x, 108, OS_BLACK);
-    pop_text(48, 115, OSF_MENU, OS_BLACK, "List[1~26]:");
+    pop_text(48, 115, OSF_MENU, OS_BLACK, lno_label ? lno_label : "List[1~26]:");
+    m2_no_box = true;                       /* V110AUDITMATHS (measured): empty, the cursor and no box */
     m2_draw(lno.e, at_mid_x(288), at_mid_y(144), &lno);
+    m2_no_box = false;
     pop_bar(288, 168, 326, 169, OS_BLACK);
 }
 
@@ -1253,13 +1306,11 @@ static bool list_no(int *l, int first)
             char ascii[160];
             double r;
             m2_to_ascii(e, ascii, sizeof ascii);
-            if(m2_empty(e)) { if(stat_list_stay) continue; break; }
+            if(m2_empty(e)) { if(stat_list_stay || lno_label) continue; break; }
             if(!ev_value(ascii, &r)) { error_box("Syntax ERROR", draw_list_no); continue; }
             /* measured: 27 gives "Out of Domain" over the dimmed dialog */
-            if(r != floor(r) || r < 1 || r > NLIST) {
-                popup_message("Out of Domain", NULL, draw_list_no);
-                continue;
-            }
+            char const *no = r != floor(r) || r < 1 || r > (lno_max ? lno_max : NLIST) ? "Out of Domain" : lno_check ? lno_check((int)r - 1) : NULL;
+            if(no) { m2_cursor_off = true; popup_message(no, NULL, draw_list_no); m2_cursor_off = false; continue; }
             *l = (int)r - 1;
             ok = true;
             break;
@@ -1425,7 +1476,7 @@ static int gather(int xl, int yl, int fl, double *x, double *y, double *f, char 
         return n;
     }
     int n = vars_list_len(xl);
-    if(!n) { *why = "No data"; return 0; }
+    if(!n) { *why = "No Data"; return 0; }
     if((yl >= 0 && vars_list_len(yl) != n) || (fl >= 0 && vars_list_len(fl) != n)) {
         *why = "Dimension ERROR";
         return 0;
@@ -1461,6 +1512,13 @@ static char const *const formulas[REG_COUNT] = {
     Y_EQ "c\xb9(1+a" MID "e^(\x87" "b" VX "))",
 };
 
+/* sx or sy: nothing after = for one value (n-1 is 0), as on the OS (measured) */
+static void add_ssd(char const *name, sm_one_t const *o)
+{
+    add(name, o->ssd);
+    if(o->count <= 1 && nrl) { rl[nrl - 1].val[0] = 0; rl[nrl - 1].isnum = false; }
+}
+
 static char const *calculate(void)
 {
     char const *why = NULL;
@@ -1477,7 +1535,7 @@ static char const *calculate(void)
         add("\xe5\x51x", one.sum);
         add("\xe5\x51x\xe5\xc2", one.sum2);
         add("\xe6\x51x", one.sd);
-        add("sx", one.ssd);
+        add_ssd("sx", &one);
         add("n", one.count);
         add("minX", one.min);
         add("Q1", one.q1);
@@ -1501,13 +1559,13 @@ static char const *calculate(void)
         add("\xe5\x51x", one.sum);
         add("\xe5\x51x\xe5\xc2", one.sum2);
         add("\xe6\x51x", one.sd);
-        add("sx", one.ssd);
+        add_ssd("sx", &one);
         add("n", one.count);
         add("\xc3", two.mean);
         add("\xe5\x51y", two.sum);
         add("\xe5\x51y\xe5\xc2", two.sum2);
         add("\xe6\x51y", two.sd);
-        add("sy", two.ssd);
+        add_ssd("sy", &two);
         add("\xe5\x51xy", sxy);
         add("minX", one.min);
         add("maxX", one.max);

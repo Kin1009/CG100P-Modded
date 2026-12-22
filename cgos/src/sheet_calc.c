@@ -222,6 +222,7 @@ static int value_after(char const *t, int i)
     }
     return i;
 }
+static void roots_ascii(char *out, int size);
 void sh_ascii(expr_t const *e, char *out, int size)
 {
     m2_frac_mark = true;
@@ -229,6 +230,7 @@ void sh_ascii(expr_t const *e, char *out, int size)
     m2_frac_mark = false;
     char *m;
     while((m = strstr(out, "^-"))) m[1] = '~';      /* 2^-3 */
+    roots_ascii(out, size);
     while((m = strstr(out, "`/"))) {
         int at = m - out, a = value_before(out, at), b = value_after(out, at + 2), c = b;
         if(a == at || b == at + 2) { m[0] = ' '; continue; }       /* a side missing: Syntax ERROR */
@@ -249,6 +251,26 @@ void sh_ascii(expr_t const *e, char *out, int size)
         }
         out[n++] = ')'; out[n++] = ')';
         strcpy(out + n, t + (c - at - 2));
+    }
+}
+
+/* V110AUDITMATHS: 3 x-th root 8: the value on its left as for a fraction, one value on its right (2^3 root 8 is 8^(1/8), 3 root 2^3 is
+   (3 root 2)^3, measured) */
+static void roots_ascii(char *out, int size)
+{
+    char *m;
+    while((m = strstr(out, "`v"))) {
+        int at = m - out, a = value_before(out, at), b = value_after(out, at + 2), len = strlen(out);
+        char t[400];
+        if(a == at || b == at + 2 || len + 8 >= size || len >= (int)sizeof t) { m[0] = ' '; continue; }
+        memcpy(t, out, len + 1);
+        snprintf(out + a, size - a, "(root(");
+        int n = a + 6;
+        memcpy(out + n, t + a, at - a); n += at - a;
+        out[n++] = ',';
+        memcpy(out + n, t + at + 2, b - at - 2); n += b - at - 2;
+        out[n++] = ')'; out[n++] = ')';
+        strcpy(out + n, t + b);
     }
 }
 

@@ -1613,7 +1613,7 @@ static int select_type(void)
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
         if(k == K_1 || k == K_2) { sel = k == K_2; break; }
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
+        if(k == K_BACK || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
     }
     key_wait_release();
     return sel;
@@ -1661,6 +1661,15 @@ static void key_grid(int k)
     case K_RIGHT: keypad_mod_clear(); move(1, 0); return;
     case K_UP: keypad_mod_clear(); move(0, -1); return;
     case K_DOWN: keypad_mod_clear(); move(0, 1); return;
+    /* V110AUDITMATHS (measured): the last or first row in view, then a page on or back */
+    case K_PGDOWN:
+        keypad_mod_clear();
+        if(cr >= 0) cr = cr < top + VROWS - 1 ? top + VROWS - 1 : cr + VROWS < SH_ROWS ? cr + VROWS : SH_ROWS - 1;
+        return;
+    case K_PGUP:
+        keypad_mod_clear();
+        if(cr >= 0) cr = cr > top ? top : cr > VROWS ? cr - VROWS : 0;
+        return;
     case K_BACK:
         if(ranging) { ranging = false; return; }
         if(cc < 0 || cr < 0) { if(cc < 0) cc = left; if(cr < 0) cr = top; }
@@ -1671,7 +1680,7 @@ static void key_grid(int k)
         return;
     case K_AC:
         if(m) { keypad_mod_clear(); return; }
-        if(ask_delete_all()) { sh_erase_all(); nfmt = 0; ranging = false; }
+        if(ask_delete_all()) { sh_erase_all(); nfmt = 0; home_cursor(); }       /* (A1 lit after it: measured) */
         return;
     case K_DEL:
         if(m) { keypad_mod_clear(); return; }

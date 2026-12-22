@@ -29,6 +29,7 @@ enum {
     TOK_SIN = TOK_BASE, TOK_COS, TOK_TAN, TOK_ASIN, TOK_ACOS, TOK_ATAN,
     TOK_LOG, TOK_LN, TOK_ANS,
     TOK_LIST,               /* LST1: "List " (VARIABLE > List, Catalog > Statistics > List) */
+    TOK_FSQRT, TOK_FEXP, TOK_FLOGB,     /* V110AUDITMATHS: "\x86(", "e^(", "logab(" of a one-line field (calc.c keypad_flat) */
     TOK_COUNT_
 };
 

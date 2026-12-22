@@ -14,6 +14,7 @@
 #include "equation.h"
 #include "catalog.h"
 #include "eqapp.h"
+#include "gt.h"
 #include "cas.h"
 
 #include <math.h>
@@ -618,11 +619,13 @@ static int held_line;
 
 /* Type on a line; first: the key pressed, -1 to edit what is there, -2 to go on with the held line.
    True when EXE or OK accepted it */
+static expr_t *recalled;        /* V110AUDITMATHS: Tools > Recall's pick */
 static bool enter(int k_line, int first)
 {
-    expr_t *e = first == -2 ? held : (first < 0 && k_line == L_EQ && eqn) ? m2_copy(eqn, NULL, 0) : m2_new(NULL, 0, false);
+    expr_t *e = first == -2 ? held : first == -3 ? recalled : (first < 0 && k_line == L_EQ && eqn) ? m2_copy(eqn, NULL, 0) : m2_new(NULL, 0, false);
     cursor_t c = { e, e->n };
     if(first == -2) { c = held_c; held = NULL; }
+    if(first == -3) c.pos = 0;              /* (measured: the cursor before it) */
     typing_line = k_line;
     typing_e = e;
     typing_c = &c;
@@ -631,6 +634,7 @@ static bool enter(int k_line, int first)
         field_type(&c, first, solver_draw_setup);
         if(m2_empty(e)) { m2_free(e); return false; }
     }
+    else if(first >= 0 && k_line != L_EQ) flat_type(&c, first, NULL);       /* V110AUDITMATHS: a value is one line */
     else if(first >= 0) keypad_type(&c, first);
     else if(first == -1 && k_line != L_EQ) {
         int kd = kind_of(k_line);
@@ -640,14 +644,18 @@ static bool enter(int k_line, int first)
         if(!strchr(t, 'E')) m2_insert_string(&c, t);
     }
     char before[160] = "";
-    if(first == -1 && k_line != L_EQ) m2_to_ascii(e, before, sizeof before);
+    if(first == -1 && k_line != L_EQ) sh_ascii(e, before, sizeof before);
     bool done = false, keep = false;
     while(!done) {
         draw_setup_with(k_line, e, &c);
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) {
+                if(k_line != L_EQ) break;
+                eq_error("No Variable", NULL, draw_typing);     /* V110AUDITMATHS (measured) */
+                continue;
+            }
             if(k_line == L_EQ) {
                 if(eqn) m2_free(eqn);
                 eqn = e;
@@ -668,7 +676,7 @@ static bool enter(int k_line, int first)
                 return true;
             }
             char ascii[160];
-            m2_to_ascii(e, ascii, sizeof ascii);
+            sh_ascii(e, ascii, sizeof ascii);
             double r;
             if(before[0] && !strcmp(ascii, before)) {   /* unchanged: kept exactly */
                 if(line < line_count() - 1) line++;
@@ -691,7 +699,7 @@ static bool enter(int k_line, int first)
         if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         if(k_line == L_EQ) field_type(&c, k, draw_typing);      /* UX8: the one field editor */
-        else keypad_type(&c, k);
+        else flat_type(&c, k, NULL);
     }
     if(!keep) m2_free(e);
     return false;
@@ -724,14 +732,36 @@ static void solve_for_menu(void)
     if(r >= 0) { target = r; if(line < line_count() - 1) line++; }
 }
 
-/* Tools: Recall, Delete (as captured, on an empty line). Recall needs the
-   shared function memory (P2): it only closes. */
+/* V110AUDITMATHS: Tools > Recall: Graph&Table's functions, the one picked on the Eq line with the cursor before it (measured;
+   it did nothing) */
+static void recall_menu(void)
+{
+    struct { popitem_t it[NFUNC]; char name[NFUNC][64]; } *m = malloc(sizeof *m);
+    if(!m) return;
+    static char const *const letter[] = { "\xE6\xF1", "r", "Xt", "X", "Eq" };
+    for(int i = 0; i < NFUNC; i++) {
+        expr_t *f = gt_fn[i].e;
+        int n = snprintf(m->name[i], sizeof m->name[i], "%s%d: ", letter[gt_fn[i].type], i + 1);
+        if(f && !m2_empty(f)) m2_to_label(f, m->name[i] + n, sizeof m->name[i] - n);
+        m->it[i] = (popitem_t){ m->name[i], NULL, 0 };
+    }
+    popup_whole_frame = true;
+    int r = popup_list("Recall", m->it, NFUNC, 0, solver_draw_setup);
+    popup_whole_frame = false;
+    free(m);
+    if(r < 0) return;
+    recalled = gt_fn[r].e ? m2_copy(gt_fn[r].e, NULL, 0) : m2_new(NULL, 0, false);
+    line = 0;
+    enter(L_EQ, -3);
+}
+
 static void tools(void)
 {
     static popitem_t const it[2] = { { "Recall", NULL, 0 }, { "Delete", NULL, 0 } };
     popup_whole_frame = true;
     int r = popup_list("Tools", it, 2, 0, solver_draw_setup);
     popup_whole_frame = false;
+    if(r == 0) recall_menu();
     if(r == 1) delete_equation();
 }
 

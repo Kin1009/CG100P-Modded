@@ -48,10 +48,12 @@ static char const *const tokens[TOK_COUNT_ - TOK_BASE] = {
     [TOK_LOG - TOK_BASE]  = "log(",          [TOK_LN - TOK_BASE]   = "ln(",
     [TOK_ANS - TOK_BASE]  = "Ans",
     [TOK_LIST - TOK_BASE] = "List ",
+    [TOK_FSQRT - TOK_BASE] = "\x86(",       [TOK_FEXP - TOK_BASE] = "e^(",
+    [TOK_FLOGB - TOK_BASE] = "logab(",
 };
 static char const *const tok_ascii[TOK_COUNT_ - TOK_BASE] = {
     "sin(", "cos(", "tan(", "asin(", "acos(", "atan(", "log(", "ln(", "Ans",
-    "List",
+    "List", "sqrt(", "e^(", "logb(",
 };
 
 /* Is it one item typed as several characters (a key's token or the
@@ -182,6 +184,11 @@ static int glyph(int x, int y, uint16_t code, bool small)
         glyph1(x + adv, y, 0xB5, small);
         return 2 * adv;
     }
+    if(code == 0xB8 && !small) {        /* V110AUDITMATHS: the x-th root sign of a one-line field: a raised x, then the root (measured) */
+        glyph1(x, y, 0xE5DD, false);
+        glyph1(x + BIG_ADV, y, 0x86, false);
+        return 2 * BIG_ADV;
+    }
     if(is_token(code)) {
         unsigned char const *t = (unsigned char const *)tok_text(code);
         int x0 = x, len;
@@ -201,6 +208,7 @@ static int code_width(uint16_t code, bool small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV;
     if(code == 0x0F) return 2 * adv;    /* EZ1: drawn as ×10 */
+    if(code == 0xB8 && !small) return 2 * adv;
     if(!is_token(code))
         return adv;
     int n = 0, len;
@@ -1620,6 +1628,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             for(unsigned k = 0; !s && k < sizeof map / sizeof *map; k++)
                 if(map[k].code == it->code) s = map[k].ascii;
             if(it->code == 0xBB && m2_frac_mark) s = "`/";
+            if(it->code == 0xB8 && m2_frac_mark) s = "`v";     /* V110AUDITMATHS: the x-th root sign of a one-line field */
             if(s) n = put(out, n, size, s);
             else if(it->code < 0x80) { char t[2] = { (char)it->code, 0 }; n = put(out, n, size, t); }
             else n = put(out, n, size, "?");
