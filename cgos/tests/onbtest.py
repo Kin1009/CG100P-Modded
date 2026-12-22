@@ -23,7 +23,7 @@ simulator counts the tour as shown unless SIM_ONBOARD=1 (then it keeps what was 
 8. frames    every page and the Help page against tests/onb_ref/ (--update writes them)
 9. emulator the calculator builds in cgemu on Casio's OS: the first start's tour and last page pixel for pixel as the
              simulator's; Exit CG100+ and start again: HOME (the flag read back); the giac build's page 3
-    python3 tests/onbtest.py [-v] [--update] [--previews]   --previews: PNGs in shots/v1onb/"""
+    python3 tests/onbtest.py [-v] [--update] [--previews]   --previews: PNGs in docs/shots/v1onb/"""
 import os, re, sys, struct, subprocess, tempfile, shutil, io
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -378,13 +378,13 @@ for name, keys, app, extra in shots:
         png(out, f)
     check('frames: %s' % name, os.path.exists(f) and same_frame(f, out))
     if PREVIEWS:
-        d = os.path.join(ROOT, 'shots', 'v1onb')
+        d = os.path.join(ROOT, 'docs', 'shots', 'v1onb')
         os.makedirs(d, exist_ok=True)
         png(out, os.path.join(d, name + '.png'))
 if PREVIEWS and os.path.exists(SIMG):
     with tempfile.TemporaryDirectory() as st:
         out, _ = sim(TO[2], 'os', {'SIM_ONBOARD': '1', 'SIM_STORE': st}, SIMG)
-    png(out, os.path.join(ROOT, 'shots', 'v1onb', 'page3-giac-build.png'))
+    png(out, os.path.join(ROOT, 'docs', 'shots', 'v1onb', 'page3-giac-build.png'))
 
 
 # 10. emulator -------------------------------------------------------------------------------

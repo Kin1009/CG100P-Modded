@@ -15,7 +15,7 @@ find_package(Gint 2.11 REQUIRED)
 # Stock gint has no OS 02.20 table: require the CG100 fork.
 file(STRINGS "${GINT_CONFIG_PATH}" CG_HAS_FORK REGEX "^#define GINT_CG100_OS_COMPAT 1$")
 if(NOT CG_HAS_FORK)
-  message(FATAL_ERROR "Needs the CG100 gint fork: run tools/build-toolchain.sh sim gint in ~/dev/cgdoom-cg100")
+  message(FATAL_ERROR "Needs the CG100 gint fork: run tools/get-toolchain.sh, or see docs/DEVELOPING.md")
 endif()
 # V101TLB: lib keeps the add-in's code pages mapped with gint-cu's page-table miss handler
 # (lib/codemap.c), so the gint must be gint-cu with GINT_CU_FLASH. With another gint the add-in
@@ -26,7 +26,7 @@ if(EXISTS "${CG_GINT_INC}/cu.h")
   file(STRINGS "${CG_GINT_INC}/cu.h" CG_HAS_FLASH REGEX "^#define GINT_CU_FLASH ")
 endif()
 if(NOT CG_HAS_FLASH)
-  message(FATAL_ERROR "lib needs gint-cu with GINT_CU_FLASH (branch v1giac or later, ./cu-build.sh <toolchain>): CG_TOOLCHAIN=~/dev/cg100/toolchain-v1hw")
+  message(FATAL_ERROR "lib needs gint-cu with GINT_CU_FLASH (github.com/PointOfPressure/gint-cu, ./cu-build.sh <toolchain>): tools/get-toolchain.sh installs it")
 endif()
 
 set(CG_LIB_DIR "${CMAKE_CURRENT_LIST_DIR}")
@@ -50,7 +50,7 @@ cg_font(font_l    25x23 23)
 cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
-  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE" "SOURCES;ASSETS;COLD" ${ARGN})
+  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM" "SOURCES;ASSETS;COLD" ${ARGN})
   # V101TLB: lib/tlb (CGDoom's, GPL-2.0 only) is gone; lib/codemap.c and codemap.S do its job
   file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/*.S")
   if(A_ASSETS)
@@ -68,7 +68,9 @@ function(cg100_addin)
   # CAS core and its C interface (giac_cg.h), linked into an add-in that says GIAC (cgos, giactest).
   # Such a build is GPL-3.0-or-later as a whole, since giac is (REPORT-khicas1.md 1.1); without
   # CG_GIAC nothing changes (CG_GIAC is 0, giac_cg_*() are not called). giac makes the image larger
-  # than 2 MiB: CG_ROM_MIB defaults to 8 then, and over 3.4 MiB the add-in runs from flash.
+  # than the loader's RAM limit: CG_ROM_MIB defaults to 8 then, and the add-in runs from flash.
+  # ROM n: the add-in may be n MiB (CG100+: 3, 22 Dec). The Casio Unlocked loader copies up to 0x370000 bytes
+  # (3.4 MiB) to RAM; keep under 3 so there is room to spare. What the image takes, the heap loses.
   set(giac "$ENV{CG_GIAC}")
   set(rom "$ENV{CG_ROM_MIB}")
   if(A_GIAC AND giac)
@@ -85,23 +87,32 @@ function(cg100_addin)
       set(rom 8)
     endif()
   endif()
+  if(NOT rom)
+    set(rom "${A_ROM}")
+  endif()
   target_link_libraries(${A_TARGET} Gint::Gint)
-  # FLASH1: CG_ROM_MIB (environment, default 2): the add-in's rom region in MiB. gint's fxcg50.ld
+  # FLASH1: CG_ROM_MIB (environment), else ROM, else 2: the add-in's rom region in MiB. gint's fxcg50.ld
   # gives 2 MiB; a copy with more is used instead. Over 3.4 MiB of image the Casio Unlocked loader
   # runs the add-in from flash (cu-loader flash1), which needs gint-cu with GINT_CU_FLASH.
   if(rom AND rom GREATER 2)
     execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
     file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
-    string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom}M" ld "${ld}")
+    string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom}M" ld3 "${ld}")
+    if(ld3 STREQUAL ld)
+      message(FATAL_ERROR "ROM: fxcg50.ld has changed")
+    endif()
+    set(ld "${ld3}")
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/rom.ld" "${ld}")
     set_target_properties(Gint::Gint PROPERTIES INTERFACE_LINK_OPTIONS "-T;${CMAKE_CURRENT_BINARY_DIR}/rom.ld")
   endif()
-  # V110FIN: COLD file ...: source files whose string literals the add-in holds deflated (coldlink.py), for the 2 MiB; the
+  # V110FIN: COLD file ...: source files whose string literals the add-in holds deflated (coldlink.py), to save size; the
   # add-in says when they are unpacked (cgos/src/coldstr.c). DEFLATE: cgos/tools/deflate.py. Not in an add-in that runs
   # from flash (giac): there is room there, and its static RAM is short.
-  if(A_COLD AND NOT (rom AND rom GREATER 2))
-    execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
-    file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
+  if(A_COLD AND NOT (rom AND rom GREATER 3))
+    if(NOT (rom AND rom GREATER 2))     # (else: ld is the larger one, from above)
+      execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
+      file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
+    endif()
     set(cold "")
     foreach(f ${A_COLD})
       string(APPEND cold "\t\t*/${f}.obj(.rodata.str1.4 .rodata.*.str1.4)\n")
