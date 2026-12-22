@@ -104,6 +104,11 @@ void os_tabs(bopti_image_t const *img)
 //--- Popups ----------------------------------------------------------------------
 
 /* Popup coordinates: the OS's own, in the middle of the panel */
+/* v110g3d: a list drawn lower (3D Graph's "Enter Value" sits 26 down, measured) */
+int popup_drop;
+static int pop_dy;
+#undef OS_Y
+#define OS_Y ((DHEIGHT - OS_H) / 2 + pop_dy)
 static void px(int x, int y, uint16_t c)
 {
     if((unsigned)(OS_X + x) < DWIDTH && (unsigned)(OS_Y + y) < DHEIGHT)
@@ -230,6 +235,8 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 bool popup_whole_frame;
 int popup_fit;                  /* V101PROBSIM: see os.h */
 int popup_typed = -1;
+bool popup_right_picks = true;          /* v110g3d: off, RIGHT, LEFT and TOOLS do nothing (3D Graph's "Type:", measured) */
+bool popup_settings_key;                /* v110g3d: the SETTINGS key closes the list (Settings itself, measured) */
 int popup_from;
 int popup_ask_title_y = 45;
 bool popup_ask_stretched;       /* V101SHEET2: the stretched panel with another title row (Delete Sheet?) */
@@ -256,12 +263,12 @@ static uint32_t const toggle_sel_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0
    on the selected row the same picture inverted */
 static void badge_grey(int x, int y, int k, bool sel)
 {
-    if(k >= BADGES || !set_v[SI_OPTNUM]) return;
+    if(k >= BADGES + 6 || !set_v[SI_OPTNUM]) return;
     uint32_t on[24] = { 0 }, disc[24] = { 0 };
     for(int r = 0; r < 22; r++) {
         int first = -1, last = -1;
         for(int i = 0; i < 24; i++)
-            if((badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1) {
+            if(k < BADGES ? (badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1 : (badge_fk[k - BADGES][r] >> (23 - i)) & 1) {
                 on[r] |= 1u << i;
                 if(first < 0) first = i;
                 last = i;
@@ -359,9 +366,11 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
     if(rows != ROWS_ALL) goto list;
     if(!popup_keep_under || OS_SLOW) {
+        pop_dy = 0;
         if(behind) behind();
         popup_dim();
     }
+    pop_dy = popup_drop;
     if(popup_whole_frame) {
         popup_frame(POP_Y, popup_fit > 0 && popup_fit < POP_ROWS ? POP_H - PITCH * (POP_ROWS - popup_fit) : POP_H);
         if(sel != top) title_rule();   /* under the title */
@@ -427,6 +436,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
 
 list:;
+    pop_dy = popup_drop;
     popup_scrolls = n > POP_ROWS || popup_bar_short;       /* V101FIX */
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
@@ -455,7 +465,7 @@ list:;
                 uint16_t *p = gint_vram + DWIDTH * (OS_Y + r) + OS_X + 31;
                 for(int x = 31; x <= POP_BAR_END; x++) *p++ = OS_WHITE;
             }
-            if(k == 0 && popup_whole_frame && sel != top) title_rule();
+            if(k == 0 && popup_whole_frame && sel != top && !(it->flags & POP_PILL)) title_rule();      /* (measured: none over a button) */
         }
         bool s = (i == sel), lit = s;      /* lit: a pill row's button */
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
@@ -558,6 +568,7 @@ list:;
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
     popup_scrolls = false;
+    pop_dy = 0;
     if(!drawing_only) dupdate();
 }
 
@@ -651,7 +662,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         }
         else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
-        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
+        if(k == K_BACK || ((k == K_TOOLS || k == K_LEFT) && popup_right_picks) || k == K_AC || k == K_HOME || (k == K_SETTINGS && popup_settings_key)) { sel = -1; popup_exit_key = k; break; }
     }
 done:
     *at = top;
@@ -874,7 +885,15 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
             m2_draw(e, at_mid_x(x0), at_mid_y(120), &c);
             for(int x = x0; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         }
-        else m2_draw(e, at_mid_x(54), at_mid_y(120), &c);
+        else {
+            /* v110g3d: cut at the end of its line (measured); CG100+ keeps the end being typed in sight */
+            int y0_, y1_, x0_, x1_, over = 0;
+            if(os_extras && c.e == e && c.pos == e->n) { int w_, u_, d_; m2_measure(e, &w_, &u_, &d_); over = w_ > 270 ? w_ - 270 : 0; }
+            m2_clip_get(&y0_, &y1_, &x0_, &x1_);
+            m2_clip_x(at_mid_x(54), at_mid_x(326));
+            m2_draw(e, at_mid_x(54 - over), at_mid_y(120), &c);
+            m2_clip_x(x0_, x1_);
+        }
         if(!popup_input_right || (popup_whole_frame && m2_empty(e)))
             for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();
