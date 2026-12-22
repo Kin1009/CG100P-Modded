@@ -53,10 +53,11 @@ def one(job):
     return out
 
 forms = sciplay.load()
-jobs = []
+jobs, every = [], set()
 for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sci_*_cases.py'))):
     m = importlib.import_module(os.path.basename(f)[:-3])
     jobs += [(m.SUBJECT, c) for c in m.CASES]
+    if getattr(m, 'OPTIONS', False): every.add(m.SUBJECT)
 if only: jobs = [j for j in jobs if only[0] in j[1][0] or only[0] in j[1][3].get('paper', '')]
 with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
     for r in ex.map(one, jobs):
@@ -66,7 +67,19 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             mine = [c for q, c in jobs if q == s and c[0] == n]
             if f['page']: continue
             check('%s > %s has a case' % (s, n), mine)
-            check('%s > %s has a refusal' % (s, n), any(k in c[3] for c in mine for k in ('zero', 'miss', 'bad')))
+            if f['grid'] or any(not x['opts'] for x in f['f']): check('%s > %s has a refusal' % (s, n), any(k in c[3] for c in mine for k in ('zero', 'miss', 'bad')))
+            if s not in every: continue
+            seen = {i: set() for i, x in enumerate(f['f']) if x['opts']}
+            for c in mine:
+                v = {}
+                for a, b in values(c[1]):       # (the field that sciplay takes)
+                    at = [i for i, x in enumerate(f['f']) if x['name'] == a] or [i for i, x in enumerate(f['f']) if x['name'].startswith(a)]
+                    v[at[0]] = b
+                for i in seen:
+                    o = f['f'][i]['opts']
+                    seen[i].add(int(f['f'][i]['d']) if i not in v else ([q for q, w in enumerate(o) if w == v[i]] or [q for q, w in enumerate(o) if w.startswith(v[i])])[0])
+            left = [(f['f'][i]['name'], o) for i in seen for q, o in enumerate(f['f'][i]['opts']) if q not in seen[i]]
+            if seen: check('%s > %s: every option tried' % (s, n), not left, '-> %s' % left)
         # the search: a form's name's words find it; nothing it found before moves
         def search(f):
             w = ' '.join(re.findall(r'[A-Za-z]{2,}', f['name'].replace('D', '')))

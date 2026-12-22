@@ -289,7 +289,7 @@ static char const *const bar_e[] = { "M=b/L", "A=I/M", 0 };
 static sci_field_t const eye_f[] = {
     { 's', "One stage division", "stage division", U_MIC, SF_DEF | SF_EXACT | SF_POS, .def = 0.01 },
     { 'a', "Stage divisions", "stage divisions", NULL, SF_POS | SF_EXACT, .ph = "(that line up)" },
-    { 'b', "=eyepiece divisions", "eyepiece divisions", NULL, SF_POS | SF_EXACT },
+    { 'b', "Same, in eyepiece", "eyepiece divisions", NULL, SF_POS | SF_EXACT },
     { 'C', "One eyepiece division", "1 eyepiece division", U_MIC, SF_POS, 1 },
     { 'n', "Object, in eyepiece", "eyepiece divisions of it", NULL, SF_POS },
     { 'A', "Actual size", "actual size", U_MIC, SF_POS, 1 },
@@ -513,7 +513,7 @@ static bool diversity(void)
 static sci_field_t const chrom_f[] = {
     { 'D', "Diploid number, 2n", "2n", NULL, SF_POS | SF_EXACT | SF_CNT | SF_WHOLE },
     { 'n', "Homologous pairs, n", "n", NULL, SF_POS | SF_EXACT | SF_CNT | SF_WHOLE },
-    { 'G', "Different gametes, 2\xe5\xde", "combinations", NULL, SF_POS | SF_EXACT | SF_CNT },
+    { 'G', "Different gametes", "combinations", NULL, SF_POS | SF_EXACT | SF_CNT },
     { 'F', "After fertilisation", "combinations", NULL, SF_POS | SF_EXACT | SF_CNT },
 };
 static char const *const chrom_e[] = { "n=D/2", "G=2^n", "F=G^2", 0 };
@@ -547,20 +547,24 @@ static bool mean_sd(void)
     double n = ok ? o->count : 0;
     if(n < 2) { free(o); return sci_fail("Not enough values", "Fill in 2 values or more"); }
     double ss = o->ssd * o->ssd * (n - 1);
+    int d = 0, w = 1;                                   /* one more decimal place than the data have */
+    for(int i = 0; i < k; i++) for(; d < 5 && fabs(x[i] * pow(10, d) - floor(x[i] * pow(10, d) + 0.5)) > 1e-6; d++) { }
+    for(double a = fabs(o->mean); a >= 10; a /= 10) w++;
+    int sf = w + d + 1 < 3 ? 3 : w + d + 1 > 7 ? 7 : w + d + 1;
     sci_line("Mean " XBAR "=" SFRAC(SUM "x", "n") "=" SFRAC("%s", "%s") "=%s", sci_n(o->sum, -7), sci_n(n, 0), sci_n(o->mean, 0));
     sci_line(SUM "(x-" XBAR ")" S2 "=%s", sci_n(ss, 0));
     sci_line("s=\3" SFRAC(SUM "(x-" XBAR ")" S2, "n-1") "\2=\3" SFRAC("%s", "%s") "\2=%s", sci_n(ss, 0), sci_n(n - 1, 0), sci_n(o->ssd, 0));
     sci_line("Mean" PM "2 SD: %s to %s (over 95 %% of the data)", sci_n(o->mean - 2 * o->ssd, 0), sci_n(o->mean + 2 * o->ssd, 0));
-    sci_ans("Mean", o->mean, "", 0);
-    sci_ans("Standard deviation", o->ssd, "", 0);
-    sci_ans("Standard error", o->ssd / sqrt(n), "", 0);
-    sci_ans("Median", o->med, "", 0);
+    sci_ans("Mean", o->mean, "", sf);
+    sci_ans("Standard deviation", o->ssd, "", 3);
+    sci_ans("Standard error", o->ssd / sqrt(n), "", 3);
+    sci_ans("Median", o->med, "", sf);
     if(o->modef > 1 && o->nmode <= 3) {
         for(int i = 0; i < o->nmode; i++) snprintf(t + strlen(t), sizeof t - strlen(t), "%s%s", i ? ", " : "", sci_n(o->mode[i], 0));
         sci_ans_text("Mode", t);
     }
     else sci_ans_text("Mode", "none");
-    sci_ans("Range", o->max - o->min, "", 0);
+    sci_ans("Range", o->max - o->min, "", sf);
     free(o);
     return true;
 }
@@ -1429,7 +1433,7 @@ static sci_field_t const cmp_f[] = {
     { 'a', "Total of A", NULL, NULL, SF_POS },
     { 'p', "% of it", NULL, SU_PC, SF_PCT },
     { 'b', "Total of B", NULL, NULL, SF_POS },
-    { 'q', "% of it", NULL, SU_PC, SF_PCT },
+    { 'q', "% of that", NULL, SU_PC, SF_PCT },
     { 'W', "Totals are in", NULL, NULL, 0, .opts = "ones|thousands|millions" },
 };
 static bool compare(void)

@@ -115,7 +115,7 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
                 keys += num(v[1:])
                 opt[i] = o[0]
                 continue
-            o = [q for q, t in enumerate(x['opts']) if t.startswith(v)]
+            o = [q for q, t in enumerate(x['opts']) if t == v] or [q for q, t in enumerate(x['opts']) if t.startswith(v)]
             if not o: raise ValueError('%s: no option %r in %r' % (n, v, x['opts']))
             keys += ['RIGHT'] * ((o[0] - opt[i]) % len(x['opts']))
             opt[i] = o[0]
