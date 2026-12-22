@@ -112,19 +112,24 @@ int sim_sprintf(char *out, char const *fmt, ...)
    \xNN), and "KEY name" when a key is taken: tests/titletest.py reads what a
    popup's title row says. (os_text is wrapped by the linker: build.sh.) */
 static int textlog;
+/* (V200LANG: without LANG_ID's mark; text drawn as it is, os_text_raw, is logged here too) */
+void sim_raw_log(int x, int y, int font, char const *str)
+{
+    if(!textlog) return;
+    if(*str == LANG_MARK && strchr(str + 1, LANG_MARK)) str = strchr(str + 1, LANG_MARK) + 1;
+    fprintf(stderr, "TEXT %d %d ", x - OS_X, y - OS_Y);
+    for(unsigned char const *p = (unsigned char const *)str; *p; p++)
+        fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
+    fputc('\n', stderr);
+    static int tw = -1;          /* NOV1FIX2: SIM_TEXTW=1: and where it ends, "TEXTW x y right" */
+    if(tw < 0) tw = getenv("SIM_TEXTW") != NULL;
+    if(tw) fprintf(stderr, "TEXTW %d %d %d\n", x - OS_X, y - OS_Y, x - OS_X + os_text_raw_width(font, str));
+}
 #ifdef SIM_WRAP_TEXT      /* (build.sh; the harnesses that compile sim.c themselves leave it out) */
 int __real_os_text(int x, int y, osfont_t font, uint16_t color, char const *str);
 int __wrap_os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
 {
-    if(textlog) {
-        fprintf(stderr, "TEXT %d %d ", x - OS_X, y - OS_Y);
-        for(unsigned char const *p = (unsigned char const *)str; *p; p++)
-            fprintf(stderr, *p >= 0x20 && *p < 0x7f && *p != '\\' ? "%c" : "\\x%02x", *p);
-        fputc('\n', stderr);
-        static int tw = -1;          /* NOV1FIX2: SIM_TEXTW=1: and where it ends, "TEXTW x y right" */
-        if(tw < 0) tw = getenv("SIM_TEXTW") != NULL;
-        if(tw) fprintf(stderr, "TEXTW %d %d %d\n", x - OS_X, y - OS_Y, x - OS_X + os_text_width(font, str));
-    }
+    sim_raw_log(x, y, font, lang_cur ? lang_find(str) : str);
     return __real_os_text(x, y, font, color, str);
 }
 /* V101SHEET: the Spreadsheet's cells in view (small maths font, drawn a glyph at a

@@ -255,6 +255,8 @@ char const *lang_find(char const *s)
         while(*p >= '0' && *p <= '9') want = 10 * want + *p++ - '0';
         if(*p == LANG_MARK) s = p + 1; else want = 0;
     }
+    /* "ERROR" in a table's cell: the OS has words for it, and never draws them (measured in every table) */
+    if(s[0] == 'E' && !strcmp(s, "ERROR")) return s;
     /* a digit or a sign on its own, x, y: most of what is drawn */
     if(!lang_cur || !s[0] || (!s[1] && !want)) return s;
     int n = trimmed(s);
@@ -467,6 +469,10 @@ void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int
         os_text_raw(x + w / 2 - (raw_width(OSF_NARROW, t) + 1) / 2, y + 45, OSF_NARROW, OS_BLACK, t);
         return;
     }
+    if(img == &img_statusbar_home) {        /* (Full Screen draws the title's part, 130 on, again in the middle) */
+        if(left == (os_full_screen ? 130 : 0)) word(x + 170 - left, y + BAR_Y + 3, x + 192 - left, OSF_MENU, "HOME", OS_BLACK, OS_WHITE);
+        return;
+    }
     /* what follows has its words by the left edge of the whole picture's first columns */
     if(left) return;
     if(img == &img_gt_header || img == &img_gt_header_sel) {
@@ -482,7 +488,6 @@ void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int
         word(x + 199, y + HEAD_Y, -1, OSF_MENU, "Viewing Setup", bg, fg);
         return;
     }
-    if(img == &img_statusbar_home) { word(x + 170, y + BAR_Y + 3, x + 192, OSF_MENU, "HOME", OS_BLACK, OS_WHITE); return; }
     if(img == &img_dist_status_full || img == &img_dist_status_res)
         word(x + 40, y + BAR_Y, -1, OSF_MENU, "[TOOLS][OK]: Edit/View Value", OS_BLACK, OS_WHITE);
     else if(img == &img_gt_status_trace) word(x + 40, y + BAR_Y, -1, OSF_MENU, "[OK]: Show coordinates", OS_BLACK, OS_WHITE);

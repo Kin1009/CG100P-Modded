@@ -72,7 +72,7 @@ void db_status(char const *text)
     if(text && text[0]) {
         /* cut to the bar */
         char t[80];
-        int n = 0, w = 0;
+        int n = text[0] == LANG_MARK && text[1] == LANG_MARK ? 2 : 0, w = 0;     /* V200LANG: LANG_RAW: a file's own title */
         while(text[n] && n < (int)sizeof t - 1) {
             int k = cudb_char_len(text + n);
             char one[3] = { text[n], k > 1 ? text[n + 1] : 0, 0 };

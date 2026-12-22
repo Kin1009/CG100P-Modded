@@ -1252,7 +1252,7 @@ static int fn_width(char const *s, int n)
     if(n > 31) n = 31;
     memcpy(t, s, n);
     t[n] = 0;
-    return os_text_width(OSF_MATH, t);
+    return os_text_raw_width(OSF_MATH, t);
 }
 static void fn_panel(char const *title, char const *label, char const *name, int dy)
 {
@@ -1280,7 +1280,7 @@ static void fn_panel(char const *title, char const *label, char const *name, int
         plain_err_panel();
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
     }
-    os_text(OS_X + fn_x, OS_Y + FN_Y + dy, OSF_MATH, OS_BLACK, part);
+    os_text_raw(OS_X + fn_x, OS_Y + FN_Y + dy, OSF_MATH, OS_BLACK, part);
     for(int x = fn_x; x <= 326; x++) { px(x, 144 + dy, OS_BLACK); px(x, 145 + dy, OS_BLACK); }
 }
 void popup_filename_again(void)

@@ -398,8 +398,9 @@ static char const *vtitle;
 static void status_title(char const *more)
 {
     char t[96];
-    if(more && more[0]) snprintf(t, sizeof t, "%s  %s", vtitle, more);
-    else snprintf(t, sizeof t, "%s", vtitle);
+    int n = lang_cur ? snprintf(t, sizeof t, LANG_RAW("")) : 0;     /* V200LANG: (a file's own title) */
+    if(more && more[0]) snprintf(t + n, sizeof t - n, "%s  %s", vtitle, more);
+    else snprintf(t + n, sizeof t - n, "%s", vtitle);
     db_status(t);
 }
 

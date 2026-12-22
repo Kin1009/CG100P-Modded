@@ -233,6 +233,7 @@ static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int d
 
 #ifdef M2_HOST
 __attribute__((weak)) void sim_lang_log(int x, int y, int font, char const *en, char const *t);     /* sim.c: SIM_LANGLOG */
+__attribute__((weak)) void sim_raw_log(int x, int y, int font, char const *str);        /* sim.c: SIM_TEXTLOG */
 #endif
 int os_text(int x, int y, osfont_t font, uint16_t color, char const *str)
 {
@@ -250,6 +251,9 @@ int os_text_width(osfont_t font, char const *str)
 
 int os_text_raw(int x, int y, osfont_t font, uint16_t color, char const *str)
 {
+#ifdef M2_HOST
+    if(sim_raw_log) sim_raw_log(x, y, font, str);
+#endif
     return run(x, y, font, color, str, 1);
 }
 

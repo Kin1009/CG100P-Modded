@@ -185,6 +185,8 @@ def collect():
                     continue
                 p = pattern(re.sub(r'\x1d(\d+)?\x1d', '', p)) if re.search(r'printf|status_text|cat', ''.join(calls[:1])) or '%' in p else p
                 p = re.sub(r'\x1d(\d+)?\x1d', '', p)
+                if p[:1] == '=' and f == 'settings.c':       # an option's short name ("Normal=Norm"), cut off by LANG_ID
+                    p = p[1:]
                 if casio and (p.rstrip() in casio or composed(p, casio)):
                     continue
                 k, room = kind(p, calls, before, ' '.join(lines[line - 1:line + 1])[:240])

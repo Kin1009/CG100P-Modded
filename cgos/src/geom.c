@@ -65,6 +65,8 @@ static uint16_t getpx(int x, int y)
 }
 static void bar(int x0, int y0, int x1, int y1, uint16_t c) { drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, c); }
 static int put(int x, int y, osfont_t f, uint16_t c, char const *s) { return os_text(FR_X + x, FR_Y + y, f, c, s) - FR_X; }
+/* V200LANG: what the user wrote (a text, a point's name): never in another language */
+static int put_own(int x, int y, osfont_t f, uint16_t c, char const *s) { return os_text_raw(FR_X + x, FR_Y + y, f, c, s) - FR_X; }
 static void bits16(int x, int y, uint16_t const *r, int h, uint16_t c)
 {
     for(int j = 0; j < h; j++)
@@ -1392,7 +1394,7 @@ static int txt_box(gob_t const *o, char *s, int *x, int *y)
     txt_string(o, s);
     spt_xy(o->t, o->u, x, y);
     *x += 1; *y -= 16;
-    return os_text_width(OSF_MENU, s);
+    return os_text_raw_width(OSF_MENU, s);
 }
 static void txt_tag(int x, int y, char const *s)        /* an @ label, white on black, up to x */
 {
@@ -1409,7 +1411,7 @@ static void txt_draw(gob_t const *o, int style)        /* 0 plain, 1 under the p
     if(style == 3)
         for(int j = y - 3; j < y + TXT_H + 3; j++) for(int i = x - 3; i < x + w + 3; i++) if((i - x + j - y) & 1) px(i, j, getpx(i, j) == OS_BLACK ? OS_WHITE : OS_BLACK);
     bar(x, y, x + w - 1, y + TXT_H - 1, style >= 2 ? OS_BLACK : OS_WHITE);
-    put(x, y + 3, OSF_MENU, style & 1 && qlev == 2 ? YELLOW : style > 1 ? OS_WHITE : OS_BLACK, s);
+    put_own(x, y + 3, OSF_MENU, style & 1 && qlev == 2 ? YELLOW : style > 1 ? OS_WHITE : OS_BLACK, s);
 }
 static void txt_tags(gob_t const *o)
 {
@@ -1584,8 +1586,8 @@ static void draw_label(int i)
         char t[36];
         label_text(o, t);
         double sx, sy;
-        if(ln_kind(o->k)) { w2s((o->x + o->x2) / 2, (o->y + o->y2) / 2, &sx, &sy); put((int)floor(sx + .5) + ((o->x2 - o->x) * (o->y2 - o->y) > 1e-12 ? -os_text_width(OSF_MENU, t) : 3), (int)floor(sy + .5) - 15, OSF_MENU, OS_BLACK, t); }     /* (cgemu) on its upper side */
-        else if(rd_kind(o->k)) { w2s(o->x, o->y + o->r, &sx, &sy); put((int)floor(sx + .5) - os_text_width(OSF_MENU, t) / 2, (int)floor(sy + .5) + 1, OSF_MENU, OS_BLACK, t); }
+        if(ln_kind(o->k)) { w2s((o->x + o->x2) / 2, (o->y + o->y2) / 2, &sx, &sy); put_own((int)floor(sx + .5) + ((o->x2 - o->x) * (o->y2 - o->y) > 1e-12 ? -os_text_raw_width(OSF_MENU, t) : 3), (int)floor(sy + .5) - 15, OSF_MENU, OS_BLACK, t); }     /* (cgemu) on its upper side */
+        else if(rd_kind(o->k)) { w2s(o->x, o->y + o->r, &sx, &sy); put_own((int)floor(sx + .5) - os_text_raw_width(OSF_MENU, t) / 2, (int)floor(sy + .5) + 1, OSF_MENU, OS_BLACK, t); }
         return;
     }
     spt(o, &x, &y);
@@ -1596,10 +1598,10 @@ static void draw_label(int i)
     dx -= MIDX; dy += yoff - MIDY;
     char s[36];
     label_text(o, s);
-    int w = os_text_width(OSF_MENU, s);
+    int w = os_text_raw_width(OSF_MENU, s);
     int lx = dx > 0 ? x + 2 : x - w;
     int ly = dy < 1e-6 ? y - 14 : y + 2;
-    if(ly >= TOP - 1 && ly + 14 <= FR_H - yoff + 1) put(lx, ly, OSF_MENU, o->fl & F_GREEN ? 0x07e0 : OS_BLACK, s);     /* (cgemu) all of it or none */
+    if(ly >= TOP - 1 && ly + 14 <= FR_H - yoff + 1) put_own(lx, ly, OSF_MENU, o->fl & F_GREEN ? 0x07e0 : OS_BLACK, s);     /* (cgemu) all of it or none */
 }
 
 /* the first point of a figure being drawn: a small cross */
