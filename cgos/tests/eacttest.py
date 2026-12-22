@@ -260,6 +260,18 @@ def t_files():
     shutil.rmtree(st)
 
 
+def t_undo():
+    """SHIFT BACK and SHIFT OK in the page's lines: a run of letters is one step, a fraction another"""
+    st = new()
+    run(st, *PAGE, '~words', 'SHIFT BACK IDLE')
+    check('undo text', not any('ords' in x for x in show(st, 'TEST')), show(st, 'TEST'))
+    run(st, 'EXE SHIFT DOWN', '~more', 'SHIFT BACK SHIFT OK IDLE')
+    check('redo text', 'More' in show(st, 'TEST'), show(st, 'TEST'))
+    run(st, 'EXE SHIFT DOWN', 'ALPHA ALPHA 1 2 FRAC 5 SHIFT BACK SHIFT BACK IDLE')
+    check('undo fraction', '(' not in show(st, 'TEST')[-1], show(st, 'TEST'))
+    shutil.rmtree(st)
+
+
 def t_apart():
     """HOME in a strip is the page's again, from inside a menu too; Undo in a strip does not reach another strip"""
     st = new()
@@ -316,7 +328,7 @@ def t_fuzz():
     shutil.rmtree(st)
 
 
-tests = [t_text, t_calc, t_strips, t_lines, t_cut, t_damage, t_looks, t_files, t_apart, t_addin, t_fuzz]
+tests = [t_text, t_calc, t_strips, t_lines, t_cut, t_damage, t_looks, t_files, t_undo, t_apart, t_addin, t_fuzz]
 pick = [t for t in tests if not sys.argv[1:] or t.__name__[2:] in sys.argv[1:]]
 with ThreadPoolExecutor(4) as ex:
     for f in [ex.submit(t) for t in pick]:

@@ -809,6 +809,8 @@ void solver_load(void)
     if(vars_app_stale(VA_APP_SOLVER)) {         /* EACT1: another equation, or none */
         if(eqn) m2_free(eqn);
         eqn = NULL;
+        if(held) m2_free(held);                 /* (a line half typed was the other's too) */
+        held = NULL;
         nvars = target = line = off = 0;
         on_result = false;
     }

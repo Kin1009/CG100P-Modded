@@ -303,12 +303,13 @@ static bool text_key(cursor_t *c, int k, bool only, void (*behind)(void))
     if(k == K_VARIABLE && mod != MOD_SHIFT) { letter_case = (letter_case + 1) % 3; return true; }
     if(k == K_CATALOG) {
         int code = more_char(behind);
-        if(code) m2_insert_char(c, (uint16_t)code);
+        if(code) { calc_undo_note(c, 3); m2_insert_char(c, (uint16_t)code); }
         return true;
     }
     char l = mod == MOD_ALOCK || mod == MOD_ALPHA ? key_letter(k) : 0;
     if(l) {
         if(letter_case == CASE_LOWER || (letter_case == CASE_AUTO && !sentence_start(c->e, c->pos))) l += 32;
+        calc_undo_note(c, 1);
         m2_insert_char(c, (uint16_t)l);
         return true;
     }
@@ -323,6 +324,8 @@ static bool text_key(cursor_t *c, int k, bool only, void (*behind)(void))
     int s = c->pos;
     bool stop = k == K_FRAC || ((k == K_SQRT || k == K_POW) && (mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT));
     if(stop) {
+        calc_undo_note(c, 3);
+        calc_undo_off(true);                /* (the bracket is not a step) */
         while(s > 0 && e->it[s - 1].kind == IT_CHAR && (e->it[s - 1].code == '.' || (e->it[s - 1].code >= '0' && e->it[s - 1].code <= '9'))) s--;
         if(s == c->pos && s > 0 && e->it[s - 1].kind == IT_CHAR && (e->it[s - 1].code | 32) >= 'a' && (e->it[s - 1].code | 32) <= 'z'
            && (s == 1 || e->it[s - 2].kind != IT_CHAR || e->it[s - 2].code == ' ')) s--;
@@ -331,6 +334,7 @@ static bool text_key(cursor_t *c, int k, bool only, void (*behind)(void))
         c->pos++;
     }
     bool r = keypad_type(c, k);
+    calc_undo_off(false);
     if(stop && s < e->n && e->it[s].kind == IT_CHAR && e->it[s].code == '(') {
         m2_delete_range(e, s, s + 1);
         if(c->e == e && c->pos > s) c->pos--;

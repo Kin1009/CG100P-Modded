@@ -2913,6 +2913,9 @@ void calc_page_draw(expr_t *e, int y, int y0, int y1)
 /* The letters' lock put on (a text line) or every mode off (a calculation) */
 void keypad_mod_lock(bool on) { mod = on ? MOD_ALOCK : MOD_NONE; }
 
+void calc_undo_note(cursor_t const *c, int run) { undo_note(c, run); }
+void calc_undo_off(bool off) { u_busy = off; }
+
 /* A Calculate strip: the person's own history is set aside while the strip's is on the screen */
 static entry_t *strip_hist;
 static int strip_nhist;
@@ -2933,6 +2936,7 @@ bool calc_strip_begin(void)
     sel = -1;
     tab = 0;
     reset_line();
+    u_line_is(NULL);            /* (no Undo from one into the other) */
     return true;
 }
 /* (after vars_strip_begin: the strip's own lines) */
@@ -2941,6 +2945,7 @@ void calc_strip_end(void)
 {
     clear_history();
     reset_line();
+    u_line_is(NULL);
     memcpy(hist, strip_hist, sizeof hist);
     nhist = strip_nhist;
     free(strip_hist);
