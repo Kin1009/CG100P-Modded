@@ -613,6 +613,7 @@ static void convert_line(int i)                         /* a typed value in the 
     }
     if(!f->units) return;
     sci_unit_t const *u = &f->units[S->unit[i]], *b = f->units;
+    if(f->units == SU_TEMP && val[i] < 150) sci_line("Check the unit: %s K is %s \x9c" "C", sci_n(val[i], -7), sci_n(val[i] - 273, -7));
     if(u->k == 1 && !u->a) return;
     while(b->name && (b->k != 1 || b->a)) b++;
     typed_text(S->txt[i], t, sizeof t);
@@ -977,7 +978,9 @@ static void draw_form(void)
         if(lit) pencil(y);
         if(isnan(S->v[i])) { if(f->ph && x + os_text_width(OSF_MENU, f->ph) < ux - 6) eq_put(x, y + 3, OSF_MENU, lit ? fg : GREY, f->ph); continue; }
         if(mr[0]) sci_pretty(S->txt[i], t, sizeof t); else { typed_text(S->txt[i], t, sizeof t); neg(t); }
-        text_fit(x, y, (lit && many ? ux - 21 : ux - 6) - x, fg, t);
+        int room = lit && many ? ux - 21 : ux - 6, w = os_text_width(OSF_MENU, t), le = 18 + os_text_width(OSF_MENU, f->name) + 8;
+        if(x + w > room) x = room - w > le ? room - w : le;         /* a long one starts further left */
+        text_fit(x, y, room - x, fg, t);
     }
     if(ex >= 0) draw_edit(ex, ex1, ey, 24 + extra);
     if(typing_f && fp && isalpha((unsigned char)fs[fp - 1])) status_hint("[\xe6\x92][\xe6\x93]: Co or CO");
