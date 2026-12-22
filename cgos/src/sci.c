@@ -364,6 +364,13 @@ static int count(int n, char s)
     return nd[n].op == 's' ? nd[n].s == s : (k > 0 ? count(nd[n].a, s) : 0) + (k > 1 ? count(nd[n].b, s) : 0);
 }
 
+/* s is inside an abs(): either sign would do, so it is not worked out from it (a "?F:" equation can say which) */
+static bool in_abs(int n, char s)
+{
+    int k = kids(nd[n].op);
+    return k && ((nd[n].op == 'a' && count(n, s)) || in_abs(nd[n].a, s) || (k > 1 && in_abs(nd[n].b, s)));
+}
+
 /* angles are in degrees whatever the calculator's setting (sinr, cosr: radians, for x=A cos(wt)). Turned round: j k the
    inverses in radians, 1 2 3 those in degrees, always the first angle: a form with a second one says so itself */
 #define DEG (M_PI / 180)
@@ -647,7 +654,7 @@ static bool do_eq(int e, char const *body, uint32_t all)
     ps++;                                               /* = */
     int r = p_sum();
     char s = F->f[u].sym;
-    if(count(l, s) + count(r, s) != 1) return false;
+    if(count(l, s) + count(r, s) != 1 || in_abs(l, s) || in_abs(r, s)) return false;
     int t = count(l, s) ? turn(r, l, s) : turn(l, r, s);
     double v = value(t);
     if(v != 0 && fabs(v) < 1e-300) v = 0;
