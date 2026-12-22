@@ -154,7 +154,7 @@ for keys, name, page in (('1 SETTINGS UP OK SHIFT AC', 'Lowercase Letters', 0), 
         a = sim('HOME 1 SETTINGS UP', SIM_STORE=st)[0]
     check('settings: %s changed and switched off with the list open: kept' % name, ppm(a)[2] != ppm(sim('1 SETTINGS UP')[0])[2])
 enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
-SI = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE,', re.search(r'enum\s*\{', enum).end()):enum.index('SI_COUNT')])
+SI = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE,', re.search(r'enum\s*\{', enum).end()):enum.index('SI_COUNT\n')])
 PLACES = open('v110fix_places.txt').read().split()
 check('settings: CG100P.CFG: every value where 1.0.0 to 1.1.0 had it (%d of them)' % len(PLACES), SI[:len(PLACES)] == PLACES,
       [(a, b) for a, b in zip(SI, PLACES) if a != b][:4])
