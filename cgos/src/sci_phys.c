@@ -924,8 +924,8 @@ static bool emf(void)
 }
 
 static sci_field_t const emf2_f[] = {
-    { 'V', "Terminal pd, 1st", "V" s1_, U_VT, SF_GE0 }, { 'I', "Current, 1st", "I" s1_, U_A, SF_GE0 }, { 'R', "or resistance, 1st", "R" s1_, U_O, SF_POS | SF_IN },
-    { 'W', "Terminal pd, 2nd", "V" s2_, U_VT, SF_GE0 }, { 'J', "Current, 2nd", "I" s2_, U_A, SF_GE0 }, { 'S', "or resistance, 2nd", "R" s2_, U_O, SF_POS | SF_IN },
+    { 'V', "Terminal pd, 1st", "V" s1_, U_VT, SF_GE0 }, { 'I', "Current, 1st", "I" s1_, U_A, SF_GE0 }, { 'R', "External R, 1st", "R" s1_, U_O, SF_POS | SF_IN },
+    { 'W', "Terminal pd, 2nd", "V" s2_, U_VT, SF_GE0 }, { 'J', "Current, 2nd", "I" s2_, U_A, SF_GE0 }, { 'S', "External R, 2nd", "R" s2_, U_O, SF_POS | SF_IN },
     { 'r', "Internal resistance", "r", U_O, SF_GE0 }, { 'E', "Emf", ep_, U_VT, SF_POS },
 };
 static char const *const emf2_e[] = { "V=I*R", "W=J*S", "r=(V-W)/(J-I)", "r=(I*R-J*S)/(J-I)", "E=V+I*r", 0 };
@@ -1006,7 +1006,14 @@ static sci_field_t const heat_f[] = {
     { 'L', "Specific latent heat", "l", U_LH, SF_POS, .when = 'X', .on = 6 }, { 'Q', "Energy", "Q", U_J, SF_POS },
     { 'V', "Heater's voltage", "V", U_VT, SF_POS | SF_IN }, { 'I', "Heater's current", "I", U_A, SF_POS | SF_IN }, { 'P', "Power", "P", U_W, SF_POS }, { 't', "Time", "t", U_T, SF_POS }, { 'r', "Mass each second", "m/t", U_MR, SF_POS | SF_STEP },
 };
-static char const *const heat_e[] = { "P=V*I", "Q=P*t", "r=m/t", "D=abs(b-a)", "X0:Q=m*c*D", "X1:Q=m*L", "X2:Q=m*(c*D+L)", "X0:P=r*c*D", "X1:P=r*L", "X2:P=r*(c*D+L)", 0 };
+static char const *const heat_e[] = { "P=V*I", "Q=P*t", "r=m/t", "D=abs(b-a)", "X0:Q=m*c*D", "X1:Q=m*L", "X2:Q=m*(c*D+L)", "X0:P=r*c*D", "X1:P=r*L", "X2:P=r*(c*D+L)", "?b:b=a+D", "?a:a=b-D", 0 };
+static bool heating(void)
+{
+    bool one = sci_opt('X') != 1 && sci_has('a') != sci_has('b');
+    if(!sci_solve_eqs()) return false;
+    if(one && sci_has('a') && sci_has('b')) sci_line("It is heated, so " th_ s2_ " is the higher one. If it cools, swap them");
+    return true;
+}
 
 static sci_field_t const mixh_f[] = {
     { 'm', "Mass, hotter one", "m" s1_, SU_KG, SF_POS }, { 'c', "Heat capacity, hotter", "c" s1_, U_SH, SF_POS }, { 'a', "Temperature, hotter", th_ s1_, U_TC },
@@ -1245,7 +1252,17 @@ static sci_field_t const far_f[] = {
     { 'b', "Flux density", "B", U_B, SF_POS, .when = 'X', .on = 2 }, { 'l', "Length of wire", "l", SU_LEN, SF_POS, .when = 'X', .on = 2 }, { 'v', "Its speed", "v", U_V, SF_POS, .when = 'X', .on = 2 },
     { 'E', "Induced emf", ep_, U_VT, SF_POS }, { 'R', "Resistance", "R", U_O, SF_POS, .ph = "(of the circuit)" }, { 'I', "Induced current", "I", U_A, SF_POS },
 };
-static char const *const far_e[] = { "X0:f=A*abs(C-B)", "X0:E=N*f/t", "X1:E=b*l*v", "E=I*R", 0 };
+static char const *const far_e[] = { "X0:f=A*abs(C-B)", "X0:E=N*f/t", "X1:E=b*l*v", "E=I*R", "X0:?B:B=C+f/A", "X0:?C:C=B-f/A", 0 };
+static bool induced(void)
+{
+    /* from a change alone: only when it goes to 0 or comes from 0 is the direction known */
+    if(!sci_opt('X') && sci_has('A') && sci_has('B') != sci_has('C') && sci_v(sci_has('B') ? 'B' : 'C') != 0)
+        return sci_fail("Not enough values", "Fill in the flux density at the start and at the end: it may rise or fall");
+    bool c0 = !sci_opt('X') && sci_has('B') && !sci_has('C');
+    if(!sci_solve_eqs()) return false;
+    if(c0 && sci_has('C')) sci_line("(Its size: the direction isn't known)");
+    return true;
+}
 
 static sci_field_t const coil_f[] = {
     { 'B', "Flux density", "B", U_B, SF_POS }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, SF_POS | SF_EXACT }, { 'L', "Most flux linkage", "BAN", U_NWB, SF_POS },
@@ -1471,10 +1488,10 @@ static bool hubble(void)
 }
 
 static sci_field_t const bina_f[] = {
-    { 'L', "Wavelength in the lab", la_, SU_LEN, SF_POS, 4 }, { 'M', "Longest seen", la_ "(max)", SU_LEN, SF_POS, 4 }, { 'm', "Shortest seen", la_ "(min)", SU_LEN, SF_POS, 4 }, { 'D', "Greatest shift", D_ la_, SU_LEN, SF_POS, 4 },
+    { 'L', "Wavelength in the lab", la_, SU_LEN, SF_POS, 4, .ph = "(empty: the mean)" }, { 'M', "Longest seen", la_ "(max)", SU_LEN, SF_POS, 4 }, { 'm', "Shortest seen", la_ "(min)", SU_LEN, SF_POS, 4 }, { 'D', "Greatest shift", D_ la_, SU_LEN, SF_POS, 4 },
     { 'v', "Speed in the orbit", "v", U_V, SF_POS, 2 }, { 'T', "Period of the orbit", "T", U_T, SF_POS, 6 }, { 'r', "Radius of the orbit", "r", U_AS, SF_POS }, C_C,
 };
-static char const *const bina_e[] = { "D=(M-m)/2", "D/L=v/c", "v=2*pi*r/T", 0 };
+static char const *const bina_e[] = { "D=(M-m)/2", "D/L=v/c", "v=2*pi*r/T", "?L:v=c*D/((M+m)/2)", 0 };
 
 static sci_field_t const hole_f[] = {
     { 'M', "Mass", "M", U_MS, SF_POS, 1 }, { 'R', "Event horizon radius", "Rs", U_AS, SF_POS }, { 'D', "Average density in it", rh_, U_D, SF_POS }, C_G, C_C,
@@ -1823,7 +1840,7 @@ static sci_form_t const circular[] = {
     SCI_FORM("Pendulum, Spring Period", "pendulum mass spring period time oscillations frequency length stiffness", pend_f, pend_e, .note = "Small swings only."),
 };
 static sci_form_t const thermal[] = {
-    SCI_FORM("Heating, Melting", "specific heat capacity latent heat fusion vaporisation temperature energy melting boiling heater power steam ice water", heat_f, heat_e, .note = "Mass each second: for a continuous flow."),
+    SCI_FORM("Heating, Melting", "specific heat capacity latent heat fusion vaporisation temperature energy melting boiling heater power steam ice water", heat_f, heat_e, .calc = heating, .note = "Mass each second: for a continuous flow."),
     SCI_FORM("Mixing Hot and Cold", "mixing mixture final temperature specific heat capacity block water hot cold thermal equilibrium", mixh_f, mixh_e, .calc = mix_heat),
     SCI_FORM("Ideal Gas", "ideal gas law pressure volume temperature moles molecules density pv nrt nkt boltzmann molar", gas_f, gas_e),
     SCI_FORM("Gas Before and After", "gas law boyle charles pressure volume temperature before after compressed expands heated", gas2_f, gas2_e, .note = "The same gas, none lost."),
@@ -1850,7 +1867,7 @@ static sci_form_t const magnet[] = {
     SCI_FORM("Charge in a Field", "charge moving magnetic field circular path radius cyclotron mass spectrometer ion bqv particle", bqv_f, bqv_e, .calc = slow_eqs),
     SCI_FORM("Velocity Selector", "velocity selector crossed electric magnetic fields undeflected straight ions", sel_f, sel_e, .calc = selector),
     SCI_FORM("Flux and Linkage", "magnetic flux linkage coil turns area angle weber", flux_f, flux_e, .calc = flux, .note = "The angle is from the normal to the coil. Given to its plane: 90" DG "-it."),
-    SCI_FORM("Induced EMF", "induced emf induction faraday lenz law rate change flux coil moving wire conductor wing", far_f, far_e, .note = "Turned over: the flux changes from B to -B."),
+    SCI_FORM("Induced EMF", "induced emf induction faraday lenz law rate change flux coil moving wire conductor wing", far_f, far_e, .calc = induced, .note = "Turned over: the flux changes from B to -B."),
     SCI_FORM("Rotating Coil", "rotating coil generator alternator emf peak frequency flux linkage dynamo", coil_f, coil_e, .calc = coil, .note = ep_ "=BAN" om_ " sin " om_ "t. The emf is 0 when the linkage is greatest."),
     SCI_FORM("AC: rms, Oscilloscope", "ac alternating rms root mean square peak voltage current oscilloscope time base gain division trace power", ac_f, ac_e),
     SCI_FORM("Transformer", "transformer turns primary secondary voltage current efficiency step", tran_f, tran_e),

@@ -339,3 +339,7 @@ c('SHM', 'Amplitude=0.100; Displacement=-0.0600; Angular=5.00', {'Speed there': 
 c('Wave Speed and Phase', 'Wavelength=0.500; Points=0.750', {'Phase difference': '540 \xb0', 'less whole turns': '180 \xb0'})
 c("Hubble's Law", 'Distance=100', {'Speed away': '6500 km s-1'}, bad='Red shift=2')
 c('Relativity', 'Particle=electron; Kinetic=1000', {'Total energy': a(1000+Me*9e16/1.6e-13, 3, 'MeV')}, work=['always less than c'])
+c('Heating, Melting', 'Mass=0.500; Specific=4200; Temperature at start=20.0; Energy=42.0 kJ', {'Temperature at end': '40.0 \xb0C'}, work=['It is heated'])
+c('Induced EMF', 'Number=100; Area=2.00e-3; Flux density at end=0; Time=0.0500; Induced emf=2.00', {'Flux density at start': '0.500 T'}, bad='Number=100; Area=2e-3; Flux density at end=0.1; Time=0.05; Induced emf=2')
+p('J22-3BA 2.3', "Binary Star's Orbit", 'Longest=486.498; Shortest=485.672', {'Speed in the orbit': '255 km s-1'})
+c('% Uncertainty', 'Value=24.0; Uncertainty=0.5', {'Percentage uncertainty': '2.1 %'}, bad='Value=24; Percentage difference=4')
