@@ -1721,6 +1721,7 @@ void m2_to_ascii(expr_t const *e, char *out, int size)
    in linear form */
 static bool lin_shown;          /* EZ3: m2_to_shown: the letters as they are drawn */
 static bool lin_label;          /* V1GRAPH: m2_to_label: and a fraction as the graph label writes it */
+static bool lin_os;             /* V110DYNA: m2_to_os: as Dyna Graph writes a formula: x^(3), and a fraction among others in brackets */
 static int lin(expr_t const *e, char *out, int n, int size)
 {
     for(int i = 0; i < e->n && n < size - 8; i++) {
@@ -1732,7 +1733,7 @@ static int lin(expr_t const *e, char *out, int n, int size)
             continue;
         }
         if(it->kind == IT_POW && it->a->n == 1 && it->a->it[0].kind == IT_CHAR
-           && it->a->it[0].code >= '0' && it->a->it[0].code <= '9') {
+           && (lin_os ? it->a->it[0].code == '2' : it->a->it[0].code >= '0' && it->a->it[0].code <= '9')) {
             out[n++] = (char)0xE5; out[n++] = (char)(0xC0 + it->a->it[0].code - '0'); out[n] = 0;
             continue;
         }
@@ -1753,6 +1754,8 @@ static int lin(expr_t const *e, char *out, int n, int size)
             /* V1GRAPH: a fraction as the OS's graph label writes it: the parts either side of its own sign,
                a part in brackets unless it is one number or one letter (measured: 1/x "1⌟x", 60/(x-x^2)
                "60⌟(x-x²)", (x+1)/(x-1) "(x+1)⌟(x-1)", x/2 "x⌟2", 2/(3x) "2⌟(3x)") */
+            bool wrap = lin_os && e->n > 1;
+            if(wrap) n = put(out, n, size, "(");
             for(int j = 0; j < 2; j++) {
                 bool num = s[j]->n > 0, bare;
                 for(int q = 0; q < s[j]->n; q++) {
@@ -1765,6 +1768,7 @@ static int lin(expr_t const *e, char *out, int n, int size)
                 n = lin(s[j], out, n, size);
                 if(!bare) n = put(out, n, size, ")");
             }
+            if(wrap) n = put(out, n, size, ")");
             continue;
         }
         if(it->kind == IT_SQRT) n = put(out, n, size, "\x86(");
@@ -1790,6 +1794,13 @@ void m2_to_shown(expr_t const *e, char *out, int size)
     lin_shown = true;
     m2_to_linear(e, out, size);
     lin_shown = false;
+}
+
+void m2_to_os(expr_t const *e, char *out, int size)
+{
+    lin_label = lin_os = true;
+    m2_to_linear(e, out, size);
+    lin_label = lin_os = false;
 }
 
 void m2_to_label(expr_t const *e, char *out, int size)

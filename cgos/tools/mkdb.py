@@ -9,7 +9,7 @@ import os
 import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import zlib
+import zlib, deflate
 from PIL import Image
 ROOT = os.path.dirname(HERE)
 
@@ -44,7 +44,7 @@ for n in names:
             v = pal[px[y * w + x]]
             idx[y * stride + x // per] |= v << (8 - bpp - bpp * (x % per))
     idx = bytes(idx)
-    blocks = zlib.compress(idx, 9)
+    blocks = deflate.pack(idx)
     assert zlib.decompress(blocks) == idx
     pals = [c for c, _ in sorted(pal.items(), key=lambda kv: kv[1])]
     out.append('static uint16_t const pal_%s[%d] = {%s};' % (n, len(pals), ','.join('0x%04x' % c for c in pals)))

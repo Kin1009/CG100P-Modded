@@ -1,0 +1,914 @@
+{
+"b_chk_bar_0": {
+"png": "fbae2f2b",
+"sim": "5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE"
+},
+"b_fd5a_0": {
+"png": "aefd8e5a",
+"sim": "5 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE"
+},
+"b_fd5a_1": {
+"png": "403273df",
+"sim": "5 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN"
+},
+"b_fd5a_12": {
+"png": "62bfdb46",
+"sim": "5 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP UP"
+},
+"b_fd5a_2": {
+"png": "d80ab6e8",
+"sim": "5 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN"
+},
+"b_fd5a_3": {
+"png": "4d0f5c79",
+"sim": "5 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN"
+},
+"b_fd5a_8": {
+"png": "2a263000",
+"sim": "5 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN"
+},
+"b_fd5b_0": {
+"png": "90f7f052",
+"sim": "5 XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE"
+},
+"b_fd5b_2": {
+"png": "ece32e87",
+"sim": "5 XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE DOWN DOWN"
+},
+"b_fd5b_9": {
+"png": "d19693a4",
+"sim": "5 XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN"
+},
+"b_fd5d_0": {
+"png": "616e08c7",
+"sim": "5 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE"
+},
+"b_fd5d_13": {
+"png": "bfb5b9f2",
+"sim": "5 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP UP UP"
+},
+"b_fd5d_7": {
+"png": "924b8b9e",
+"sim": "5 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN"
+},
+"b_fd5f_0": {
+"png": "7b214ac2",
+"sim": "5 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE"
+},
+"b_fd5f_2": {
+"png": "6e7d33d0",
+"sim": "5 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE DOWN DOWN"
+},
+"b_fd5h_1": {
+"png": "a1e5d005",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN"
+},
+"b_fd5h_12": {
+"png": "297aa1b9",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP UP"
+},
+"b_fd5h_8": {
+"png": "f87e6cb6",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN"
+},
+"b_fd5i_0": {
+"png": "24c47abc",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE"
+},
+"b_fd5i_11": {
+"png": "4088a7f2",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP"
+},
+"b_fd5i_2": {
+"png": "f6d156e1",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN"
+},
+"b_fd6a_0": {
+"png": "b936b27b",
+"sim": "XTT 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE"
+},
+"b_fd6a_1": {
+"png": "324c80d2",
+"sim": "XTT 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN"
+},
+"b_fd6a_12": {
+"png": "4daceb68",
+"sim": "XTT 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP UP"
+},
+"b_fd6a_2": {
+"png": "1046e45b",
+"sim": "XTT 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN"
+},
+"b_fd6a_3": {
+"png": "da70e500",
+"sim": "XTT 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN"
+},
+"b_fd6a_8": {
+"png": "b936b27b",
+"sim": "XTT 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN"
+},
+"b_fd6b_0": {
+"png": "89228e78",
+"sim": "XTT XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE"
+},
+"b_fd6b_2": {
+"png": "be6cf0f6",
+"sim": "XTT XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE DOWN DOWN"
+},
+"b_fd6b_9": {
+"png": "be6cf0f6",
+"sim": "XTT XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE XTT SQUARE EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN"
+},
+"b_fd6d_0": {
+"png": "a3110965",
+"sim": "XTT 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE"
+},
+"b_fd6d_13": {
+"png": "c8a1aab6",
+"sim": "XTT 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP UP UP"
+},
+"b_fd6d_7": {
+"png": "a3110965",
+"sim": "XTT 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN"
+},
+"b_fd6f_0": {
+"png": "4e6c6392",
+"sim": "XTT 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE"
+},
+"b_fd6f_2": {
+"png": "fb17921a",
+"sim": "XTT 1 FRAC XTT RIGHT EXE 1 FRAC XTT RIGHT EXE DOWN DOWN"
+},
+"b_fd6h_1": {
+"png": "edbf9167",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN"
+},
+"b_fd6h_12": {
+"png": "a609415b",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP UP"
+},
+"b_fd6h_8": {
+"png": "a426f332",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN"
+},
+"b_fd6i_0": {
+"png": "5567d552",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE"
+},
+"b_fd6i_11": {
+"png": "ac3ec239",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN UP"
+},
+"b_fd6i_2": {
+"png": "f42edb7a",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN"
+},
+"b_pq5_1": {
+"png": "9277f878",
+"sim": "5 UP EXE EXE 3 BACK DOWN XTT EXE XTT EXE XTT EXE XTT EXE"
+},
+"b_pq5_10": {
+"png": "a7104824",
+"sim": "5 UP EXE EXE 3 BACK DOWN XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN UP UP UP UP UP UP"
+},
+"b_pq5_11": {
+"png": "c2a03579",
+"sim": "5 UP EXE EXE 3 BACK DOWN XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN UP UP UP UP UP UP UP"
+},
+"b_pq5_2": {
+"png": "61f5a5a6",
+"sim": "5 UP EXE EXE 3 BACK DOWN XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE"
+},
+"b_pq5_3": {
+"png": "7a7e21d1",
+"sim": "5 UP EXE EXE 3 BACK DOWN XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN"
+},
+"b_pq5_4": {
+"png": "1ee43a87",
+"sim": "5 UP EXE EXE 3 BACK DOWN XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE DOWN DOWN"
+},
+"e_63_0": {
+"png": "2819d03d",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN 6 3 EXE BACK 2 1 BACK NEXTTAB OK"
+},
+"e_inv_0": {
+"png": "3e02beb6",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN 0 EXE BACK BACK NEXTTAB OK"
+},
+"e_inv_1": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN 0 EXE BACK BACK NEXTTAB OK OK"
+},
+"e_inv_2": {
+"png": "c9deb5fe",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN 0 EXE BACK BACK NEXTTAB OK OK TOOLS 1 DOWN DOWN MINUS 1 EXE BACK BACK UP OK OK"
+},
+"e_mem_0": {
+"png": "ecd24e22",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN 6 4 EXE BACK 2 1 BACK NEXTTAB OK"
+},
+"e_mem_1": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN 6 4 EXE BACK 2 1 BACK NEXTTAB OK OK"
+},
+"e_syn_0": {
+"png": "975ab7a0",
+"sim": "XTT ALPHA XTT PLUS EXE"
+},
+"e_syn_1": {
+"png": "49287ae6",
+"sim": "XTT ALPHA XTT PLUS EXE NEXTTAB"
+},
+"e_syn_2": {
+"png": "d47c7e19",
+"sim": "XTT ALPHA XTT PLUS EXE NEXTTAB NEXTTAB OK"
+},
+"e_syn_3": {
+"png": "49287ae6",
+"sim": "XTT ALPHA XTT PLUS EXE NEXTTAB NEXTTAB OK OK"
+},
+"f_apps_0": {
+"png": "c43a3882",
+"sim": "5 ALPHA XTT XTT EXE HOME XTT"
+},
+"f_apps_1": {
+"png": "bcb47f05",
+"sim": "5 ALPHA XTT XTT EXE HOME XTT NEXTTAB"
+},
+"f_apps_2": {
+"png": "252ff33c",
+"sim": "5 ALPHA XTT XTT EXE HOME XTT NEXTTAB OK OK EXE"
+},
+"f_apps_3": {
+"png": "da76f8fe",
+"sim": "5 ALPHA XTT XTT EXE HOME XTT NEXTTAB OK OK EXE HOME 5"
+},
+"f_apps_4": {
+"png": "fae52b5a",
+"sim": "5 ALPHA XTT XTT EXE HOME XTT NEXTTAB OK OK EXE HOME 5 HOME XTT"
+},
+"f_builtin_0": {
+"png": "0ef1c0ee",
+"sim": "XTT TOOLS 1"
+},
+"f_builtin_1": {
+"png": "1f43d0f8",
+"sim": "XTT TOOLS 1 1"
+},
+"f_builtin_2": {
+"png": "ba709aab",
+"sim": "XTT TOOLS 1 1 TOOLS 1 2 TOOLS 1 3"
+},
+"f_builtin_3": {
+"png": "9ded06e5",
+"sim": "XTT TOOLS 1 1 TOOLS 1 2 TOOLS 1 3 TOOLS 1 4 TOOLS 1 5 TOOLS 1 6"
+},
+"f_builtin_4": {
+"png": "7fdcb556",
+"sim": "XTT TOOLS 1 1 TOOLS 1 2 TOOLS 1 3 TOOLS 1 4 TOOLS 1 5 TOOLS 1 6 TOOLS 1 7"
+},
+"f_colour_0": {
+"png": "ef380a9d",
+"sim": "XTT ALPHA XTT XTT EXE UP TOOLS 2"
+},
+"f_colour_1": {
+"png": "2804508f",
+"sim": "XTT ALPHA XTT XTT EXE UP TOOLS 2 3"
+},
+"f_colour_2": {
+"png": "d6b3f531",
+"sim": "XTT ALPHA XTT XTT EXE UP TOOLS 2 3 BACK"
+},
+"f_colour_3": {
+"png": "b219beda",
+"sim": "XTT ALPHA XTT XTT EXE UP TOOLS 2 3 BACK NEXTTAB TOOLS 2 1 BACK UP OK OK"
+},
+"f_empty_0": {
+"png": "8350b5d1",
+"sim": "XTT"
+},
+"f_empty_1": {
+"png": "a90d3d35",
+"sim": "XTT TOOLS"
+},
+"f_empty_10": {
+"png": "8847a0f9",
+"sim": "XTT TOOLS DOWN BACK DOWN NEXTTAB OK DOWN OK OK BACK 2"
+},
+"f_empty_2": {
+"png": "43e14f0a",
+"sim": "XTT TOOLS DOWN"
+},
+"f_empty_3": {
+"png": "5b24305e",
+"sim": "XTT TOOLS DOWN BACK DOWN"
+},
+"f_empty_4": {
+"png": "d979ebf6",
+"sim": "XTT TOOLS DOWN BACK DOWN NEXTTAB"
+},
+"f_empty_5": {
+"png": "5b24305e",
+"sim": "XTT TOOLS DOWN BACK DOWN NEXTTAB OK"
+},
+"f_empty_6": {
+"png": "86d097cb",
+"sim": "XTT TOOLS DOWN BACK DOWN NEXTTAB OK DOWN"
+},
+"f_empty_7": {
+"png": "ead996b2",
+"sim": "XTT TOOLS DOWN BACK DOWN NEXTTAB OK DOWN OK"
+},
+"f_empty_8": {
+"png": "3184c791",
+"sim": "XTT TOOLS DOWN BACK DOWN NEXTTAB OK DOWN OK OK"
+},
+"f_empty_9": {
+"png": "ead996b2",
+"sim": "XTT TOOLS DOWN BACK DOWN NEXTTAB OK DOWN OK OK BACK"
+},
+"f_gap_0": {
+"png": "2b86106b",
+"sim": "XTT XTT EXE 2 XTT EXE 3 XTT EXE UP UP DEL"
+},
+"f_gap_1": {
+"png": "0d45d028",
+"sim": "XTT XTT EXE 2 XTT EXE 3 XTT EXE UP UP DEL OK"
+},
+"f_gap_2": {
+"png": "035e5f57",
+"sim": "XTT XTT EXE 2 XTT EXE 3 XTT EXE UP UP DEL OK AC"
+},
+"f_gap_3": {
+"png": "8350b5d1",
+"sim": "XTT XTT EXE 2 XTT EXE 3 XTT EXE UP UP DEL OK AC OK"
+},
+"f_novar_0": {
+"png": "291d15dd",
+"sim": "XTT XTT EXE NEXTTAB"
+},
+"f_novar_1": {
+"png": "3dcfe013",
+"sim": "XTT XTT EXE NEXTTAB OK"
+},
+"f_novar_2": {
+"png": "e3de520c",
+"sim": "XTT XTT EXE NEXTTAB OK UP TOOLS 1"
+},
+"f_novar_3": {
+"png": "285b6c4f",
+"sim": "XTT XTT EXE NEXTTAB OK UP TOOLS 1 BACK"
+},
+"f_novar_4": {
+"png": "d103b7dc",
+"sim": "XTT XTT EXE NEXTTAB OK UP TOOLS 1 BACK NEXTTAB"
+},
+"f_other_0": {
+"png": "d90cc6ed",
+"sim": "5 UP OK 1 5 DOWN XTT EXE UP UP OK 1 4 DOWN DOWN 2 EXE"
+},
+"f_other_1": {
+"png": "1cf68643",
+"sim": "5 UP OK 1 5 DOWN XTT EXE UP UP OK 1 4 DOWN DOWN 2 EXE HOME XTT"
+},
+"f_other_2": {
+"png": "6513ff02",
+"sim": "5 UP OK 1 5 DOWN XTT EXE UP UP OK 1 4 DOWN DOWN 2 EXE HOME XTT TOOLS"
+},
+"f_other_3": {
+"png": "46eabba4",
+"sim": "5 UP OK 1 5 DOWN XTT EXE UP UP OK 1 4 DOWN DOWN 2 EXE HOME XTT TOOLS BACK DOWN"
+},
+"f_other_4": {
+"png": "2d6e448e",
+"sim": "5 UP OK 1 5 DOWN XTT EXE UP UP OK 1 4 DOWN DOWN 2 EXE HOME XTT TOOLS BACK DOWN TOOLS"
+},
+"f_other_5": {
+"png": "8e8cabf6",
+"sim": "5 UP OK 1 5 DOWN XTT EXE UP UP OK 1 4 DOWN DOWN 2 EXE HOME XTT TOOLS BACK DOWN TOOLS BACK UP UP OK 1"
+},
+"f_param_0": {
+"png": "8765aba0",
+"sim": "XTT UP OK 1 3"
+},
+"f_param_1": {
+"png": "6ab6091d",
+"sim": "XTT UP OK 1 3 DOWN"
+},
+"f_param_2": {
+"png": "681cfb14",
+"sim": "XTT UP OK 1 3 DOWN ALPHA XTT SIN XTT"
+},
+"f_param_3": {
+"png": "36c0c713",
+"sim": "XTT UP OK 1 3 DOWN ALPHA XTT SIN XTT EXE"
+},
+"f_param_4": {
+"png": "edaa12f1",
+"sim": "XTT UP OK 1 3 DOWN ALPHA XTT SIN XTT EXE ALPHA XTT COS XTT EXE"
+},
+"f_param_5": {
+"png": "5e3de7b2",
+"sim": "XTT UP OK 1 3 DOWN ALPHA XTT SIN XTT EXE ALPHA XTT COS XTT EXE UP TOOLS"
+},
+"f_param_6": {
+"png": "28e90d6e",
+"sim": "XTT UP OK 1 3 DOWN ALPHA XTT SIN XTT EXE ALPHA XTT COS XTT EXE UP TOOLS BACK NEXTTAB"
+},
+"f_param_7": {
+"png": "2e97763c",
+"sim": "XTT UP OK 1 3 DOWN ALPHA XTT SIN XTT EXE ALPHA XTT COS XTT EXE UP TOOLS BACK NEXTTAB TOOLS 2 1 BACK UP OK OK"
+},
+"f_param_8": {
+"png": "e87b177e",
+"sim": "XTT UP OK 1 3 DOWN ALPHA XTT SIN XTT EXE ALPHA XTT COS XTT EXE UP TOOLS BACK NEXTTAB TOOLS 2 1 BACK UP OK OK RIGHT"
+},
+"f_types_0": {
+"png": "14289d14",
+"sim": "XTT UP OK 1 2"
+},
+"f_types_1": {
+"png": "b1a6ac3d",
+"sim": "XTT UP OK 1 2 DOWN"
+},
+"f_types_2": {
+"png": "5ccd0209",
+"sim": "XTT UP OK 1 2 DOWN ALPHA XTT"
+},
+"f_types_3": {
+"png": "b923ebfa",
+"sim": "XTT UP OK 1 2 DOWN ALPHA XTT COS XTT"
+},
+"f_types_4": {
+"png": "d705c0d9",
+"sim": "XTT UP OK 1 2 DOWN ALPHA XTT COS XTT EXE"
+},
+"f_types_5": {
+"png": "7421563d",
+"sim": "XTT UP OK 1 2 DOWN ALPHA XTT COS XTT EXE UP TOOLS"
+},
+"f_var_0": {
+"png": "930077ea",
+"sim": "XTT VARIABLE"
+},
+"f_var_1": {
+"png": "44563de4",
+"sim": "XTT VARIABLE BACK CATALOG BACK SHIFT"
+},
+"f_var_2": {
+"png": "057c64c1",
+"sim": "XTT VARIABLE BACK CATALOG BACK SHIFT ALPHA"
+},
+"f_var_3": {
+"png": "37ed6f43",
+"sim": "XTT VARIABLE BACK CATALOG BACK SHIFT ALPHA XTT"
+},
+"f_var_4": {
+"png": "3815ec38",
+"sim": "XTT VARIABLE BACK CATALOG BACK SHIFT ALPHA XTT SIN"
+},
+"f_var_5": {
+"png": "8350b5d1",
+"sim": "XTT VARIABLE BACK CATALOG BACK SHIFT ALPHA XTT SIN BACK"
+},
+"g_calc_0": {
+"png": "201a69e1",
+"sim": "1 3 VARIABLE BACK AC HOME XTT TOOLS 1 1 NEXTTAB TOOLS 2 1 BACK NEXTTAB OK RIGHT BACK"
+},
+"g_calc_1": {
+"png": "97239388",
+"sim": "1 3 VARIABLE BACK AC HOME XTT TOOLS 1 1 NEXTTAB TOOLS 2 1 BACK NEXTTAB OK RIGHT BACK HOME 1 ALPHA XTT EXE"
+},
+"g_dec_0": {
+"png": "d9ee0dd3",
+"sim": "XTT ALPHA XTT XTT SQUARE PLUS ALPHA XTT EXE NEXTTAB TOOLS 1 MINUS DOT 3 EXE DOT 4 EXE DOT 1 EXE BACK 2 1 BACK NEXTTAB OK"
+},
+"g_dec_1": {
+"png": "05124eea",
+"sim": "XTT ALPHA XTT XTT SQUARE PLUS ALPHA XTT EXE NEXTTAB TOOLS 1 MINUS DOT 3 EXE DOT 4 EXE DOT 1 EXE BACK 2 1 BACK NEXTTAB OK RIGHT"
+},
+"g_dec_2": {
+"png": "b8f2f456",
+"sim": "XTT ALPHA XTT XTT SQUARE PLUS ALPHA XTT EXE NEXTTAB TOOLS 1 MINUS DOT 3 EXE DOT 4 EXE DOT 1 EXE BACK 2 1 BACK NEXTTAB OK RIGHT RIGHT RIGHT"
+},
+"g_dec_3": {
+"png": "15de50d1",
+"sim": "XTT ALPHA XTT XTT SQUARE PLUS ALPHA XTT EXE NEXTTAB TOOLS 1 MINUS DOT 3 EXE DOT 4 EXE DOT 1 EXE BACK 2 1 BACK NEXTTAB OK RIGHT RIGHT RIGHT RIGHT"
+},
+"g_down_0": {
+"png": "2c44c532",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 1 0 EXE 1 EXE MINUS 5 EXE BACK 2 1 BACK NEXTTAB OK"
+},
+"g_down_1": {
+"png": "cebd5e96",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 1 0 EXE 1 EXE MINUS 5 EXE BACK 2 1 BACK NEXTTAB OK RIGHT"
+},
+"g_down_2": {
+"png": "2c44c532",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 1 0 EXE 1 EXE MINUS 5 EXE BACK 2 1 BACK NEXTTAB OK RIGHT RIGHT"
+},
+"g_noeq_0": {
+"png": "1b5846c3",
+"sim": "XTT TOOLS 1 1 NEXTTAB SETTINGS UP UP UP UP UP UP UP UP UP"
+},
+"g_noeq_1": {
+"png": "2819d03d",
+"sim": "XTT TOOLS 1 1 NEXTTAB SETTINGS UP UP UP UP UP UP UP UP UP BACK TOOLS 2 1 BACK NEXTTAB OK"
+},
+"g_quad_0": {
+"png": "b9131547",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 1 EXE MINUS 1 EXE TOOLS 1 MINUS 2 EXE 2 EXE BACK 2 1 BACK UP DOWN OK OK"
+},
+"g_quad_1": {
+"png": "e5a6eb91",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 1 EXE MINUS 1 EXE TOOLS 1 MINUS 2 EXE 2 EXE BACK 2 1 BACK UP DOWN OK OK RIGHT"
+},
+"g_quad_2": {
+"png": "8f9f9d19",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 1 EXE MINUS 1 EXE TOOLS 1 MINUS 2 EXE 2 EXE BACK 2 1 BACK UP DOWN OK OK RIGHT RIGHT"
+},
+"g_quad_3": {
+"png": "bbeef603",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 1 EXE MINUS 1 EXE TOOLS 1 MINUS 2 EXE 2 EXE BACK 2 1 BACK UP DOWN OK OK RIGHT RIGHT LEFT LEFT LEFT"
+},
+"g_r_0": {
+"png": "e73d0532",
+"sim": "XTT UP OK 1 2 DOWN ALPHA XTT SIN 2 XTT EXE NEXTTAB SETTINGS 2 BACK"
+},
+"g_r_1": {
+"png": "33b87769",
+"sim": "XTT UP OK 1 2 DOWN ALPHA XTT SIN 2 XTT EXE NEXTTAB SETTINGS 2 BACK TOOLS 2 1 BACK NEXTTAB OK"
+},
+"g_r_2": {
+"png": "69d5d406",
+"sim": "XTT UP OK 1 2 DOWN ALPHA XTT SIN 2 XTT EXE NEXTTAB SETTINGS 2 BACK TOOLS 2 1 BACK NEXTTAB OK RIGHT"
+},
+"g_sinlocus_0": {
+"png": "45d0b6f0",
+"sim": "XTT ALPHA XTT SIN XTT EXE NEXTTAB SETTINGS 2 BACK TOOLS 2 1 BACK NEXTTAB 2 2 OK"
+},
+"g_sinlocus_1": {
+"png": "a094abcc",
+"sim": "XTT ALPHA XTT SIN XTT EXE NEXTTAB SETTINGS 2 BACK TOOLS 2 1 BACK NEXTTAB 2 2 OK RIGHT RIGHT"
+},
+"g_tan_0": {
+"png": "19221f84",
+"sim": "XTT TAN ALPHA XTT XTT EXE NEXTTAB TOOLS 2 1 BACK NEXTTAB OK"
+},
+"g_tan_1": {
+"png": "5414e3f6",
+"sim": "XTT TAN ALPHA XTT XTT EXE NEXTTAB TOOLS 2 1 BACK NEXTTAB OK RIGHT"
+},
+"g_third_0": {
+"png": "663c708e",
+"sim": "XTT ALPHA XTT XTT EXE NEXTTAB TOOLS 1 1 DIV 3 EXE DOWN 1 DIV 3 EXE BACK 2 1 BACK NEXTTAB OK"
+},
+"g_third_1": {
+"png": "ec18f020",
+"sim": "XTT ALPHA XTT XTT EXE NEXTTAB TOOLS 1 1 DIV 3 EXE DOWN 1 DIV 3 EXE BACK 2 1 BACK NEXTTAB OK RIGHT RIGHT"
+},
+"s_big_0": {
+"png": "12fe66e5",
+"sim": "XTT TOOLS 1 4 NEXTTAB DOWN 1 2 3 4 5 EXP10 1 3 EXE"
+},
+"s_big_1": {
+"png": "9809add0",
+"sim": "XTT TOOLS 1 4 NEXTTAB DOWN 1 2 3 4 5 EXP10 1 3 EXE UP DOT 0 0 1 2 3 EXE"
+},
+"s_big_2": {
+"png": "b1255a41",
+"sim": "XTT TOOLS 1 4 NEXTTAB DOWN 1 2 3 4 5 EXP10 1 3 EXE UP DOT 0 0 1 2 3 EXE DOWN 1 DIV 3 EXE"
+},
+"s_big_3": {
+"png": "6eee074e",
+"sim": "XTT TOOLS 1 4 NEXTTAB DOWN 1 2 3 4 5 EXP10 1 3 EXE UP DOT 0 0 1 2 3 EXE DOWN 1 DIV 3 EXE UP OK"
+},
+"s_big_4": {
+"png": "db28f4fc",
+"sim": "XTT TOOLS 1 4 NEXTTAB DOWN 1 2 3 4 5 EXP10 1 3 EXE UP DOT 0 0 1 2 3 EXE DOWN 1 DIV 3 EXE UP OK BACK MINUS 2 DIV 3 EXE"
+},
+"s_edit_0": {
+"png": "73339151",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN DOT 1 EXE"
+},
+"s_edit_1": {
+"png": "3a133108",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN DOT 1 EXE OK"
+},
+"s_edit_2": {
+"png": "6e881b24",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN DOT 1 EXE OK AC"
+},
+"s_edit_3": {
+"png": "6e881b24",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN DOT 1 EXE OK AC EXE"
+},
+"s_edit_4": {
+"png": "73339151",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN DOT 1 EXE OK AC EXE BACK"
+},
+"s_edit_5": {
+"png": "770a794c",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 DOWN DOWN DOT 1 EXE OK AC EXE BACK BACK"
+},
+"s_keys_0": {
+"png": "1877f7f4",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT"
+},
+"s_keys_1": {
+"png": "a3586d0e",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA"
+},
+"s_keys_10": {
+"png": "74228d9c",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL AC 5 NEXTTAB BACK PREVTAB NEXTTAB HOME XTT HOME 5 HOME XTT"
+},
+"s_keys_2": {
+"png": "a3586d0e",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL"
+},
+"s_keys_3": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL AC"
+},
+"s_keys_4": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL AC 5"
+},
+"s_keys_5": {
+"png": "8cadd43e",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL AC 5 NEXTTAB"
+},
+"s_keys_6": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL AC 5 NEXTTAB BACK"
+},
+"s_keys_7": {
+"png": "1f43d0f8",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL AC 5 NEXTTAB BACK PREVTAB"
+},
+"s_keys_8": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL AC 5 NEXTTAB BACK PREVTAB NEXTTAB"
+},
+"s_keys_9": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB SHIFT ALPHA DEL AC 5 NEXTTAB BACK PREVTAB NEXTTAB HOME XTT"
+},
+"s_long_0": {
+"png": "c0659100",
+"sim": "XTT TOOLS 1 4 UP OK PLUS SIN XTT RPAR PLUS COS XTT RPAR EXE"
+},
+"s_long_1": {
+"png": "dcbcbb39",
+"sim": "XTT TOOLS 1 4 UP OK PLUS SIN XTT RPAR PLUS COS XTT RPAR EXE NEXTTAB"
+},
+"s_tools_0": {
+"png": "770a794c",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS"
+},
+"s_tools_1": {
+"png": "d383a062",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1"
+},
+"s_tools_10": {
+"png": "d1a462ca",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK 2 3 OK"
+},
+"s_tools_11": {
+"png": "69565868",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK 2 3 OK BACK 3"
+},
+"s_tools_12": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK 2 3 OK BACK 3 BACK"
+},
+"s_tools_13": {
+"png": "5f79c12f",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK 2 3 OK BACK 3 BACK SETTINGS"
+},
+"s_tools_14": {
+"png": "fb9f3f1a",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK 2 3 OK BACK 3 BACK SETTINGS 1"
+},
+"s_tools_15": {
+"png": "201a69e1",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK 2 3 OK BACK 3 BACK SETTINGS 1 BACK"
+},
+"s_tools_2": {
+"png": "4c0246fe",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK"
+},
+"s_tools_3": {
+"png": "edbadb81",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2"
+},
+"s_tools_4": {
+"png": "4f4c2bf4",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE"
+},
+"s_tools_5": {
+"png": "8b33efac",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE"
+},
+"s_tools_6": {
+"png": "4f4c2bf4",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK"
+},
+"s_tools_7": {
+"png": "770a794c",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK"
+},
+"s_tools_8": {
+"png": "d1a462ca",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK 2"
+},
+"s_tools_9": {
+"png": "3304ce56",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 OK 2 EXE EXE BACK BACK 2 3"
+},
+"s_two_0": {
+"png": "c16655b3",
+"sim": "XTT TOOLS 1 1 TOOLS 1 5 NEXTTAB"
+},
+"s_two_1": {
+"png": "7c595f17",
+"sim": "XTT TOOLS 1 1 TOOLS 1 5 NEXTTAB OK"
+},
+"s_two_2": {
+"png": "26f9a9b0",
+"sim": "XTT TOOLS 1 1 TOOLS 1 5 NEXTTAB OK 3"
+},
+"s_two_3": {
+"png": "516fc5bb",
+"sim": "XTT TOOLS 1 1 TOOLS 1 5 NEXTTAB OK 3 OK"
+},
+"s_two_4": {
+"png": "26dc1cba",
+"sim": "XTT TOOLS 1 1 TOOLS 1 5 NEXTTAB OK 3 OK BACK UP"
+},
+"s_two_5": {
+"png": "b57b3070",
+"sim": "XTT TOOLS 1 1 TOOLS 1 5 NEXTTAB OK 3 OK BACK UP OK OK PAUSE=2500"
+},
+"s_vals_0": {
+"png": "7732d731",
+"sim": "XTT TOOLS 1 3 NEXTTAB"
+},
+"s_vals_1": {
+"png": "bf82a865",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN"
+},
+"s_vals_10": {
+"png": "d083a588",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK 1 DIV 0 EXE OK AC BACK"
+},
+"s_vals_11": {
+"png": "c0e30229",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK 1 DIV 0 EXE OK AC BACK UP OK"
+},
+"s_vals_12": {
+"png": "15c827c5",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK 1 DIV 0 EXE OK AC BACK UP OK 7 EXE"
+},
+"s_vals_13": {
+"png": "3102c726",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK 1 DIV 0 EXE OK AC BACK UP OK 7 EXE DOWN"
+},
+"s_vals_14": {
+"png": "cfbae42a",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK 1 DIV 0 EXE OK AC BACK UP OK 7 EXE DOWN DOWN"
+},
+"s_vals_2": {
+"png": "80665456",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2"
+},
+"s_vals_3": {
+"png": "c0e30229",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5"
+},
+"s_vals_4": {
+"png": "d083a588",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE"
+},
+"s_vals_5": {
+"png": "c0e30229",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK"
+},
+"s_vals_6": {
+"png": "d083a588",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK"
+},
+"s_vals_7": {
+"png": "2b8e263c",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK 1 DIV 0 EXE"
+},
+"s_vals_8": {
+"png": "60fe2adc",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK 1 DIV 0 EXE OK"
+},
+"s_vals_9": {
+"png": "1b6f2ed5",
+"sim": "XTT TOOLS 1 3 NEXTTAB DOWN 2 DOT 5 EXE OK BACK 1 DIV 0 EXE OK AC"
+},
+"x_autoend_0": {
+"png": "9911bc32",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 1 EXE 2 EXE BACK 2 4 BACK UP OK OK PAUSE=30000"
+},
+"x_autoend_1": {
+"png": "b8e706df",
+"sim": "XTT TOOLS 1 1 NEXTTAB TOOLS 1 1 EXE 2 EXE BACK 2 4 BACK UP OK OK PAUSE=30000 HOME 1 ALPHA XTT EXE"
+},
+"x_cube_0": {
+"png": "da490769",
+"sim": "XTT TOOLS 1 4 NEXTTAB TOOLS 2 1 BACK UP OK OK"
+},
+"x_dylist_0": {
+"png": "7fbb5487",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE"
+},
+"x_dylist_1": {
+"png": "6daa556f",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE UP"
+},
+"x_dylist_2": {
+"png": "95f92cd5",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE UP UP UP UP UP UP"
+},
+"x_dylist_3": {
+"png": "460c86d1",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE UP UP UP UP UP UP UP"
+},
+"x_dylist_4": {
+"png": "7c326312",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE UP UP UP UP UP UP UP UP"
+},
+"x_dylist_5": {
+"png": "b21d8a39",
+"sim": "XTT XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE UP UP UP UP UP UP UP UP UP"
+},
+"x_frac_0": {
+"png": "1e181d2d",
+"sim": "XTT FRAC ALPHA XTT DOWN XTT PLUS 1 RIGHT PLUS SQRT XTT RIGHT EXE"
+},
+"x_frac_1": {
+"png": "e057d77c",
+"sim": "XTT FRAC ALPHA XTT DOWN XTT PLUS 1 RIGHT PLUS SQRT XTT RIGHT EXE NEXTTAB"
+},
+"x_frac_2": {
+"png": "597a3036",
+"sim": "XTT FRAC ALPHA XTT DOWN XTT PLUS 1 RIGHT PLUS SQRT XTT RIGHT EXE NEXTTAB TOOLS 2 1 BACK UP OK OK"
+},
+"x_gtcol_0": {
+"png": "896fd6ae",
+"sim": "5 XTT EXE UP TOOLS 4 3"
+},
+"x_gtcol_1": {
+"png": "9e60d4ff",
+"sim": "5 XTT EXE UP TOOLS 4 3 BACK"
+},
+"x_gtlist_0": {
+"png": "9454f1dd",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE"
+},
+"x_gtlist_1": {
+"png": "46d2caf3",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE UP"
+},
+"x_gtlist_2": {
+"png": "15dfb782",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE UP UP UP UP UP UP"
+},
+"x_gtlist_3": {
+"png": "fa34ef8a",
+"sim": "5 XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE XTT EXE UP UP UP UP UP UP UP"
+},
+"x_lin2_0": {
+"png": "2417b866",
+"sim": "XTT FRAC 1 DOWN ALPHA XTT XTT RIGHT EXE NEXTTAB"
+},
+"x_lin3_0": {
+"png": "cfa53ef4",
+"sim": "XTT 3 FRAC ALPHA XTT DOWN 2 RIGHT SQRT ALPHA XTT XTT RIGHT EXE NEXTTAB"
+},
+"x_lin_0": {
+"png": "4b32a12f",
+"sim": "XTT XTT POW 2 RIGHT PLUS ALPHA XTT EXE"
+},
+"x_lin_1": {
+"png": "a4f0c8a9",
+"sim": "XTT XTT POW 2 RIGHT PLUS ALPHA XTT EXE NEXTTAB"
+},
+"x_vwempty_0": {
+"png": "faa73fe3",
+"sim": "5 XTT EXE UP UP OK 2 DOWN OK AC"
+},
+"x_vwempty_1": {
+"png": "faa73fe3",
+"sim": "5 XTT EXE UP UP OK 2 DOWN OK AC EXE"
+},
+"x_vwempty_2": {
+"png": "59a821a6",
+"sim": "5 XTT EXE UP UP OK 2 DOWN OK AC EXE BACK"
+}
+}

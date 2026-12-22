@@ -72,7 +72,7 @@ for w in ('reflection', 'construction', 'perpendicular'):
 rc, _, err = run(SEARCH + 'COMMA', SIM_SETLIST='1')     # (listed once search counts the settings)
 rows = re.findall(r'^SETROW (\d+)\|([^|]*)\|([^|]*)\|', err, re.M)
 geo = [int(i) for i, l, w in rows if w == 'Geometry Settings']
-other = [int(i) for i, l, w in rows if w not in ('Geometry Settings', 'Conic Graphs Settings')]     # (V110CONIC: Conic's rows come after these)
+other = [int(i) for i, l, w in rows if w not in ('Geometry Settings', 'Conic Graphs Settings', 'Dyna Graph Settings')]     # (V110CONIC, V110DYNA: theirs come after these)
 check('Settings search: Geometry\'s rows (%d) after every other (%d)' % (len(geo), len(other)),
       len(geo) >= 5 and other and min(geo) > max(other), (geo, max(other) if other else None))
 
@@ -99,6 +99,20 @@ with ThreadPoolExecutor(16) as ex:
 for t in range(1, NT):
     bad = [(n, rc, b[:160]) for tt, n, rc, b in res if tt == t and (rc or b)]
     check('theme %s: the measurement box and Animate screens run and read (%d)' % (names[t], len(SCR)), not bad, bad[:2])
+# V101GEOM3: Expression, Attached Angle, File > Open / Save As / Delete, the locks, the exact value (root, pi) in
+# the box, Memory's GEOM group
+SAVED = kj['g3_f_s3']['sim']
+kj['mem_geom'] = {'sim': SAVED + ' HOME COS UP'}
+kj['mem_geom_ok'] = {'sim': SAVED + ' HOME COS UP OK'}
+kj['mem_geom_tools'] = {'sim': SAVED + ' HOME COS UP OK TOOLS'}
+SCR3 = ['g3_ex_1', 'g3_ex_exe', 'g3_ex_two', 'g3_aa_0', 'g3_aa_ok', 'g3_aa_box', 'g3_nf_open', 'g3_lb_seg', 'g3_ps_len',
+        'g3_ps_rad', 'g3_ps_slope', 'g3_k4_b1', 'g3_k4_b4', 'g3_l_both', 'g3_f_o1', 'g3_f_o2', 'g3_f_o5', 'g3_f_s1', 'g3_f_s2',
+        'g3_f_x1', 'g3_f_d3', 'g3_f_d4', 'g3_f_d5', 'g3_op4', 'mem_geom', 'mem_geom_ok', 'mem_geom_tools']
+with ThreadPoolExecutor(16) as ex:
+    res = list(ex.map(one, [(t, n) for t in range(1, NT) for n in SCR3]))
+for t in range(1, NT):
+    bad = [(n, rc, b[:160]) for tt, n, rc, b in res if tt == t and (rc or b)]
+    check('theme %s: Expression, Attached Angle, File, locks, Memory GEOM run and read (%d)' % (names[t], len(SCR3)), not bad, bad[:2])
 def full(n):
     rc, o, _ = run(kj[n]['sim'], SIM_FULL='1')
     return n, rc, len(o)
@@ -106,6 +120,10 @@ with ThreadPoolExecutor(16) as ex:
     fres = list(ex.map(full, SCR))
 bad = [(n, rc) for n, rc, ln in fres if rc or not ln]
 check('Full Screen: the measurement box and Animate screens run (%d)' % len(SCR), not bad, bad[:3])
+with ThreadPoolExecutor(16) as ex:
+    fres = list(ex.map(full, SCR3))
+bad = [(n, rc) for n, rc, ln in fres if rc or not ln]
+check('Full Screen: Expression, Attached Angle, File, locks, Memory GEOM run (%d)' % len(SCR3), not bad, bad[:3])
 
 #--- 3. Key Help -------------------------------------------------------------------------------------
 def frame(keys, **kw):

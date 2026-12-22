@@ -3568,7 +3568,7 @@ static void mbox_draw(void)
     if(mmenu >= 0) {
         static int16_t const e[4][2] = { { 380, 189 }, { 381, 189 }, { 382, 190 }, { 383, 191 } };      /* (cgemu) the corner under it */
         mmenu_draw();
-        for(int i = 0; i < 4; i++) px(at_right(e[i][0]), at_bottom(e[i][1]), OS_BLACK);
+        for(int i = 0; i < 4 && !theme_cur; i++) px(at_right(e[i][0]), at_bottom(e[i][1]), OS_BLACK);
     }
 }
 

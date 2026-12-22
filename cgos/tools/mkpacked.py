@@ -6,7 +6,7 @@ Run after changing one of the PNGs:  python3 tools/mkpacked.py"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import lzpack, zlib
+import lzpack, zlib, deflate
 from PIL import Image
 
 # V110DAILY: images kept as one zlib stream instead of LZ blocks (the block's length has its top bit set;
@@ -99,7 +99,7 @@ for n in NAMES:
     blocks = b''
     nblk = 0
     if n in ZLIB:
-        z = zlib.compress(bytes(idx), 9)
+        z = deflate.pack(idx)
         assert zlib.decompress(z) == bytes(idx)
         blocks = (len(z) | 0x80000000).to_bytes(4, 'big') + len(idx).to_bytes(4, 'big') + z
     for i in range(0, len(idx) if n not in ZLIB else 0, 32768):
