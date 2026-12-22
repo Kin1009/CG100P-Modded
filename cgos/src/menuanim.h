@@ -18,6 +18,7 @@ void anim_ring(int x0, int y0, int x1, int y1, int px);     /* the lit cell's fr
 void anim_shake(void);                              /* the popup being drawn is an error */
 void anim_settle(int y0, int y1);                   /* rows y0-y1 have something new (an answer, search results) */
 void anim_tick(void);                   /* what this frame adds is a tick: drawn from left to right */
+void anim_back(void);                   /* OK, but it goes back a page: a choice was made */
 void anim_none(void);                               /* the next frame goes out as it is */
 
 /* before the frame f (as the panel shows it) goes out whole: the short way to it. True: a key ended a glide of

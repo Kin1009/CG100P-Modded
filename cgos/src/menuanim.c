@@ -36,7 +36,7 @@ static box_t ring, ring_was;            /* a frame round the cell that is lit */
 static box_t pan, pan_was, lit_box, home_box, tog, settle;       /* x1 = 0: none */
 static int8_t dims, dims_was, app_was = -2;
 static int16_t theme_was = -1;
-static bool shake, none, cleared, tog_on, tick;
+static bool shake, none, cleared, tog_on, tick, going_back;
 static uint16_t *was;                   /* the last frame, as the panel shows it */
 static bool was_ok, full_was;
 static uint16_t row_px[W] __attribute__((aligned(4)));
@@ -78,6 +78,7 @@ void anim_ring(int x0, int y0, int x1, int y1, int px) { ring = in_frame(x0, y0,
 void anim_shake(void) { shake = true; }
 void anim_settle(int y0, int y1) { settle = in_frame(0, FR_Y + y0, W - 1, FR_Y + y1); }
 void anim_tick(void) { tick = true; }
+void anim_back(void) { going_back = true; }
 void anim_none(void) { none = true; }
 void anim_forget(void) { was_ok = false; }
 
@@ -257,29 +258,40 @@ static void sel_draw(uint16_t const *f, sel_t const *g, box_t const *s, box_t co
     anim_end();
 }
 
-/* a's pixels mixed with b's: k eighths of b */
-__attribute__((optimize("O2")))
-static void mix_row(uint16_t *d, uint16_t const *a, uint16_t const *b, int x0, int x1, int k)
-{
+/* a's pixels mixed with b's: k eighths of b, two pixels at a time (each k its own loop: k is known in it) */
 #define AVG(p, q) (((p) & (q)) + ((((p) ^ (q)) & 0xf7def7deu) >> 1))
-    uint32_t const *p = (uint32_t const *)(a + (x0 & ~1)), *q = (uint32_t const *)(b + (x0 & ~1));
-    uint32_t *o = (uint32_t *)(d + (x0 & ~1));
-    for(int n = (x1 >> 1) - (x0 >> 1) + 1; n > 0; n--) {
+__attribute__((always_inline))
+static inline void mix_loop(uint32_t *o, uint32_t const *p, uint32_t const *q, int n, int k)
+{
+    for(; n > 0; n--) {
         uint32_t u = *p++, v = *q++;
         if(u != v) {
-            uint32_t m = AVG(u, v);
+            uint32_t m = AVG(u, v), e = k & 4 ? v : u;
             if(k != 4) {
-                uint32_t e = k & 4 ? v : u;
                 uint32_t h = AVG(m, e);             /* 2 or 6 eighths */
-                if(k == 2 || k == 6) m = h;
-                else if(k == 3 || k == 5) m = AVG(h, m);
-                else m = AVG(h, e);
+                m = k == 2 || k == 6 ? h : k == 3 || k == 5 ? AVG(h, m) : AVG(h, e);
             }
             u = m;
         }
         *o++ = u;
     }
+}
 #undef AVG
+__attribute__((optimize("O2")))
+static void mix_row(uint16_t *d, uint16_t const *a, uint16_t const *b, int x0, int x1, int k)
+{
+    uint32_t const *p = (uint32_t const *)(a + (x0 & ~1)), *q = (uint32_t const *)(b + (x0 & ~1));
+    uint32_t *o = (uint32_t *)(d + (x0 & ~1));
+    int n = (x1 >> 1) - (x0 >> 1) + 1;
+    switch(k) {
+    case 1: mix_loop(o, p, q, n, 1); break;
+    case 2: mix_loop(o, p, q, n, 2); break;
+    case 3: mix_loop(o, p, q, n, 3); break;
+    case 4: mix_loop(o, p, q, n, 4); break;
+    case 5: mix_loop(o, p, q, n, 5); break;
+    case 6: mix_loop(o, p, q, n, 6); break;
+    default: mix_loop(o, p, q, n, 7);
+    }
 }
 static void mix_box(uint16_t const *f, int x0, int y0, int x1, int y1, int k)
 {
@@ -360,15 +372,13 @@ static bool lit_rows(uint16_t const *f, bool now, uint16_t page, int y0, int y1,
         if(d1[y] > b->x1) b->x1 = d1[y];
     }
     if(n < 9 || 4 * n < 3 * (b->y1 - b->y0 + 1)) return false;
-    /* it is filled: nearly all of a row near its top or its bottom (a big digit is in one of them) */
-    for(int i = 0; i < 3; i++) {
-        int y = i == 2 ? b->y1 - 1 : b->y0 + 1 + i;
+    /* it is filled, and not a panel's frame */
+    int full = 0, all = 0;
+    for(int y = b->y0 + 2; y <= b->y1; y += 3) {
         uint16_t const *p = now ? anim_row(f, y) : was + W * y;
-        n = 0;
-        for(int x = b->x0; x <= b->x1; x++) n += p[x] == c;
-        if(8 * n >= 5 * (b->x1 - b->x0 + 1)) return true;
+        for(int x = b->x0; x <= b->x1; x += 2) { full += p[x] == c; all++; }
     }
-    return false;
+    return 5 * full >= 2 * all;
 }
 /* the same row or cells side by side: its left part was lit and its right part is, or the other way */
 static bool lit_beside(uint16_t const *f, uint16_t c, int y0, int y1, box_t *a, box_t *b)
@@ -613,6 +623,16 @@ static bool slide_switch(uint16_t const *f)
     uint16_t const *a = (on ? anim_row(f, my) : was + W * my) + tog.x0, *b = (on ? was + W * my : anim_row(f, my)) + tog.x0;
     for(int x = w / 2; x < w; x++) if(a[x] != b[x]) { if(h0 < 0) h0 = x; h1 = x; }
     int span = h0 - (w - 1 - h1);
+    if(w == 28) {                       /* (Calculate's menu: Casio's lit On is another picture, not the pill: a mix) */
+        for(uint32_t t = cg_ms(), prev = 0; ; ) {
+            uint32_t n = 2 + (cg_ms() - t) * 6 / all;
+            if(n >= 8) return false;
+            if(n != prev) mix_box(f, tog.x0, tog.y0, tog.x1, tog.y1, (int)n);
+            prev = n;
+            anim_step("switch", (int)n, 0);
+            if(key_fresh_down()) return false;
+        }
+    }
     if(h0 < 0 || span <= 0) return false;
     uint32_t t0 = cg_ms();
     while(1) {
@@ -1005,13 +1025,13 @@ static bool frame(uint16_t const *f, int r, box_t from, box_t was_lit)
         if(settle.x1 && !dims) return settle_in(f, &d);
         if(page && new_page()) {
             r = AN_PAGE;
-            g.left = k == K_BACK || k == K_LEFT;
+            g.left = going_back || k == K_BACK || k == K_LEFT;
             g.back = g.left;
             g.from = g.left ? lit_box : was_lit;
         }
         else if(dims && (ok || k == K_BACK) && new_sub()) {
             r = AN_PAGE;
-            g.left = g.back = k == K_BACK;
+            g.left = g.back = going_back || k == K_BACK;
             g.r = (box_t){ (int16_t)(pan.x0 + 5), (int16_t)(pan.y0 + 5), (int16_t)(pan.x1 - 6), (int16_t)(pan.y1 - 6) };
             g.from = g.left ? lit_box : was_lit;
             if(g.from.x0 < g.r.x0) g.from.x0 = g.r.x0;
@@ -1020,6 +1040,17 @@ static bool frame(uint16_t const *f, int r, box_t from, box_t was_lit)
         else if(tog.x1 && d.y0 >= tog.y0 && d.y1 <= tog.y1 && d.x0 >= tog.x0 && d.x1 <= tog.x1) return slide_switch(f);
         else if(ring_find(f, &s) || sel_find(f, lit_colour(), page_colour(), FR_Y, PY1, &s)) return glide(f, &s);
         else if(scroll(f, &d)) return false;
+        else if((k == K_UP || k == K_DOWN) && d.y1 - d.y0 > 60 && ((lit_box.x1 && was_lit.x1) || (os_cur_app < 0 && !dims))) {
+            /* from one end of a long list to the other: a short fade */
+            for(uint32_t t0 = cg_ms(), all = small_ms(), last = 0; ; ) {
+                uint32_t n = 2 + (cg_ms() - t0) * 8 / all;
+                if(n >= 8) return false;
+                if(n != last) mix_rest(f, 0, H - 1, (int)n);
+                last = n;
+                anim_step("wrap", (int)n, 0);
+                if(key_fresh_down()) return false;
+            }
+        }
         else if(ok && os_cur_app && d.y1 - d.y0 < 26 && d.x1 - d.x0 < 200 && d.y1 - d.y0 > 3 && d.x1 - d.x0 > 3) {
             if(d.x1 - d.x0 < 26) return pop_in(f, &d);
             return roll(f, &d);
@@ -1097,7 +1128,7 @@ bool anim_frame(uint16_t const *f)
     lit_was = lit_box;
     pan_was = pan;
     ring_was = ring;
-    none = cleared = shake = tick = false;
+    none = cleared = shake = tick = going_back = false;
     settle.x1 = lit_box.x1 = tog.x1 = 0;        /* (a popup draws its list again without dimming what is behind it again) */
     return cut;
 }

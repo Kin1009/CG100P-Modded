@@ -1,0 +1,111 @@
+"""V200ANIM: the calculator build with animations on in cgemu (v200animtest.py, v200animcost.py): Casio's OS 02.20, the
+loader and CGOS.g3a, as v101emu.py puts them together; the driver is v200snap_emu's, which logs the calculator's time at
+breakpoints. Every step of an animation ends in anim_step (theme.c): the times it is called at are the steps' times.
+
+cgemu runs 45 million instructions a second and has no caches or bus waits: a real calculator's times differ
+(~/dev/cg100/DEVICE-TODO.md has what to look at there)."""
+import os, re, struct, subprocess, threading
+from concurrent.futures import ThreadPoolExecutor
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOMED = os.path.expanduser('~')
+WORK = os.environ.get('CG_V200ANIM_WORK', os.path.join(HOMED, 'dev/cg100/v200anim/t'))
+os.environ.setdefault('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50-v200snap/emu_go'))
+os.environ['CG_V101_WORK'] = WORK + '/base'
+import v101emu as E                                     # noqa: E402
+from onbcfg import seen_cfg                             # noqa: E402
+ELF = os.path.join(HERE, '..', 'build-cg', 'cgos')
+NM = next((p for p in (os.path.join(HOMED, 'dev/cgdoom-cg100/toolchain/bin/sh-elf-nm'),) if os.path.exists(p)), 'sh-elf-nm')
+THEMES = {'Light': 0, 'Amber': 19, 'OLED': 22, 'Femboy Dark': 23}
+_sym = {}
+
+
+def missing():
+    return [p for p in E.missing() + [E.NORMAL, ELF] if not os.path.exists(p)]
+
+
+def sym(name):
+    if not _sym:
+        for l in subprocess.run([NM, ELF], capture_output=True, text=True).stdout.split('\n'):
+            p = l.split()
+            if len(p) == 3: _sym[p[2].lstrip('_')] = int(p[0], 16)
+    return _sym[name]
+
+
+def cstr(a):
+    """a string in the ELF, by its address"""
+    global _rodata
+    try: _rodata
+    except NameError:
+        b = open(ELF, 'rb').read()
+        sh, n = struct.unpack('>I', b[32:36])[0], struct.unpack('>H', b[48:50])[0]
+        _rodata = []
+        for i in range(n):
+            t = struct.unpack('>10I', b[sh + 40 * i:sh + 40 * i + 40])
+            if t[1] != 8 and t[3]: _rodata.append((t[3], b[t[4]:t[4] + t[5]]))
+    for base, d in _rodata:
+        if base <= a < base + len(d): return d[a - base:d.index(b'\0', a - base)].decode('latin-1')
+    return '%08x' % a
+
+
+def build():
+    os.makedirs(WORK + '/base', exist_ok=True)
+    os.chmod(WORK, 0o700)
+    E.build()
+    bd = os.path.join(WORK, 'drv-src')
+    os.makedirs(bd, exist_ok=True)
+    src = open(HERE + '/v200snap_emu/main.go').read()
+    mod = 'module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % E.EMU_GO
+    old = lambda f: open(os.path.join(bd, f)).read() if os.path.exists(os.path.join(bd, f)) else None
+    if old('main.go') != src or old('go.mod') != mod or not os.path.exists(WORK + '/drv'):
+        open(os.path.join(bd, 'main.go'), 'w').write(src)
+        open(os.path.join(bd, 'go.mod'), 'w').write(mod)
+        subprocess.run([E.GO, 'build', '-o', WORK + '/drv', '.'], cwd=bd, check=True)
+
+
+def drv(*steps):
+    p = subprocess.run([WORK + '/drv', E.FLASH] + [s for s in steps if s], capture_output=True, timeout=1800, cwd=WORK)
+    return p.stdout.decode('latin1') + p.stderr.decode('latin1')
+
+
+_lock, _seen = threading.Lock(), []
+
+
+def cfg(name, vals):
+    with _lock:
+        if not _seen: _seen.append(open(seen_cfg(), 'rb').read())
+    d = bytearray(_seen[0])
+    enum = re.sub(r'/\*.*?\*/', '', open(HERE + '/../src/settings.h').read(), flags=re.S)
+    si = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT')])
+    for k, v in vals.items():
+        if k == 'full': d[6] = v
+        else: d[12 + si.index('SI_' + k)] = v
+    s = 0x5a
+    for x in d[:92]: s = (s * 31 + x) & 0xffffffff
+    d[92:96] = struct.pack('>I', s)
+    p = os.path.join(WORK, name + '.cfg')
+    open(p, 'wb').write(d)
+    return p
+
+
+def installed(name, vals, g3a=None, files=()):
+    """CG100+'s HOME with those settings: a state"""
+    g3a = g3a or E.NORMAL
+    c = cfg(name, vals)
+    with _lock: b = E.base()
+    st, kf = WORK + '/' + name + '.state', WORK + '/' + name + '.key'
+    key = E.sha(b, g3a, c, WORK + '/drv', *[f for f, _ in files]) + repr(files)
+    if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
+        o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, *['put=%s:%s' % f for f in files], 'put=%s:CGOS.g3a' % g3a,
+                'launch=CGOS.g3a', 'wait=2500', 'save=' + st)
+        if 'launch CGOS.g3a settled true' in o: open(kf, 'w').write(key)
+        else: print('not installed: %s: %s' % (name, o[-300:]))
+    return st
+
+
+def anim(st, before, key, wait=700):
+    """before: keys; then key: (its steps [(what, ms after the key is down)], the frame's end ms, the log)"""
+    o = drv('load=' + st, *[x for k in before for x in ('press=' + k, 'wait=700')], 'slice=1', 'bpt=%x:400' % sym('anim_step'),
+            'bpt=%x:40' % sym('anim_frame'), 't0', 'down=' + key, 'wait=110', 'up=' + key, 'wait=%d' % wait)
+    a, f = '%x' % sym('anim_step'), '%x' % sym('anim_frame')
+    hits = re.findall(r'^BP (\w+) ([\d.]+) r4=(\w+) pr=(\w+)', ('\n' + o)[('\n' + o).rfind('\nt0\n'):], re.M)
+    return [(cstr(int(r, 16)), float(t)) for b, t, r, _ in hits if b == a], [float(t) for b, t, _, _ in hits if b == f], o

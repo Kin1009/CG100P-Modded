@@ -168,9 +168,9 @@ static uint16_t const doc_bits[13] = { 0xfe00, 0xff00, 0xc380, 0xc3c0, 0xc3e0, 0
 #define FN_X 180
 #define FN_Y 120
 /* The settings switch (26 x 15), on or off */
-static void toggle(int x, int y, bool on, uint16_t c)
+static void toggle(int x, int y, bool on, uint16_t c, bool named)
 {
-    anim_toggle(OS_X + x, OS_Y + y, OS_X + x + 25, OS_Y + y + 14, on);
+    if(named) anim_toggle(OS_X + x, OS_Y + y, OS_X + x + 25, OS_Y + y + 14, on);
     if(on) { bits1(x, y, toggle_on_bits, 15, 26, c); return; }
     uint32_t off[15];
     for(int r = 0; r < 15; r++) {
@@ -183,7 +183,7 @@ static void toggle(int x, int y, bool on, uint16_t c)
 
 void popup_toggle(int x, int y, bool on, uint16_t c)
 {
-    toggle(x - FR_DR / 2, y - FR_DB / 2, on, c);
+    toggle(x - FR_DR / 2, y - FR_DB / 2, on, c, true);
 }
 
 static void bits1(int x, int y, uint32_t const *rows, int h, int w, uint16_t c)
@@ -565,12 +565,14 @@ list:;
         }
         lang_last = false;
         lang_cur = lang;
+        if(popup_whole_frame && s && (it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)))
+            anim_toggle(OS_X + 296, OS_Y + y, OS_X + 323, OS_Y + y + 16, it->flags & POP_TOGGLE_ON);
         if(popup_whole_frame && s && (it->flags & POP_TOGGLE_ON))
             bits1(296, y, toggle_sel_bits, 17, 28, OS_WHITE);
         else if(popup_whole_frame && !s && (it->flags & POP_TOGGLE_OFF))
             bits1(296, y, toggle_off_bits, 17, 28, OS_BLACK);
         else if(it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF))
-            toggle(297, y + 1, it->flags & POP_TOGGLE_ON, fg);
+            toggle(297, y + 1, it->flags & POP_TOGGLE_ON, fg, !popup_whole_frame);
         if(it->flags & POP_CHEVRON)
             for(int r = 0; r < 10; r++)
                 for(int b = 0; b < 6; b++)
