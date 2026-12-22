@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # ./build.sh <addin-folder> [extra fxsdk args]     e.g. ./build.sh demo
-# Run on the Threadripper. Builds <folder>/<Name>.g3a.
+# Builds <folder>/<Name>.g3a.
+# The toolchain (sh-elf-gcc, fxSDK, gint-cu): $CG_TOOLCHAIN, else $CG100_TOOLCHAIN, else where tools/get-toolchain.sh
+# puts it (~/.local/share/cg100-toolchain). A build folder set up for another toolchain is started again (CMake keeps
+# the compiler's path). lib needs gint-cu's page-table miss handler (lib/codemap.c); any other gint is refused.
 set -e
-# GINT1: CG_TOOLCHAIN picks another toolchain. A build folder set up for another
-# toolchain is started again (CMake keeps the compiler's path).
-# V101TLB: the default is the giac build's, toolchain-v1hw (cgdoom-cg100's toolchain with
-# gint-cu v1hw installed by its cu-build.sh): lib needs gint-cu's page-table miss handler
-# (lib/codemap.c). The shared ~/dev/cgdoom-cg100/toolchain has no gint-cu and is refused.
-TC=${CG_TOOLCHAIN:-$HOME/dev/cg100/toolchain-v1hw}
+TC=${CG_TOOLCHAIN:-${CG100_TOOLCHAIN:-$HOME/.local/share/cg100-toolchain}}
+[ -x "$TC/bin/fxsdk" ] || { echo "build.sh: no toolchain in $TC. Get it with tools/get-toolchain.sh (Linux x86_64)," >&2
+  echo "or point CG_TOOLCHAIN at one (docs/DEVELOPING.md)." >&2; exit 1; }
+TC=$(cd "$TC" && pwd -P)
 export PATH=$TC/bin:$PATH
 cd "$(dirname "$0")/${1:?usage: ./build.sh <addin-folder>}"
 shift

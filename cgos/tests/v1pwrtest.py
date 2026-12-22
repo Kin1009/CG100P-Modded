@@ -25,7 +25,7 @@ third choice, Casio (TODO.md, Sayer 15 Dec: "Hand over to the OS's own off scree
            panel it leaves between frames is one of CG100+'s frames (the still first, rising
            in time, black last), the old panel's window put back, then PowerOff(0)
 6. src     the wiring: main.c syncs the file at start, the setting syncs it, keywait.c's Casio
-    python3 tests/v1pwrtest.py [-v] [--previews]   --previews: PNGs in shots/v1pwr/"""
+    python3 tests/v1pwrtest.py [-v] [--previews]   --previews: PNGs in docs/shots/v1pwr/"""
 import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util, zlib
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -114,7 +114,7 @@ else:
         check('hook: (not built)', False)
 
 # 2. build ------------------------------------------------------------------------------------
-TC = os.environ.get('TC', os.path.expanduser('~/dev/cgdoom-cg100/toolchain/bin/sh-elf-'))
+TC = os.environ.get('TC', os.path.expanduser('~/.local/share/cg100-toolchain/bin/sh-elf-'))
 src = open('../src/offhook_bin.c').read()
 payload = zlib.decompress(bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2}),', src[src.index('offhook_z['):])))
 
