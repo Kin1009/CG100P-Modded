@@ -110,12 +110,6 @@ static void px(int x, int y, uint16_t c)
         gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = c;
 }
 
-static void blit(int x, int y, uint16_t const *src, int w, int h)
-{
-    for(int r = 0; r < h; r++)
-        for(int c = 0; c < w; c++)
-            px(x + c, y + r, src[w * r + c]);
-}
 
 void popup_dim(void)
 {

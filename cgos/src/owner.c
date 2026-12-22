@@ -41,7 +41,7 @@ static bool cg_user_write(char const *name, char const *org) { (void)name; (void
 #include "osuser.h"
 #endif
 static bool from_old;
-void owner_read(char *name, char *org)
+void owner_read(char name[OWNER_MAX], char org[OWNER_MAX])
 {
     name[0] = org[0] = 0;
     from_old = false;

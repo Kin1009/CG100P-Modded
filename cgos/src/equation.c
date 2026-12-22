@@ -95,10 +95,6 @@ int eq_put(int x, int y, osfont_t f, uint16_t c, char const *s)
     return os_text(FR_X + x, FR_Y + y, f, c, s) - FR_X;
 }
 
-static void image(int x, int y, bopti_image_t const *img)
-{
-    dimage(FR_X + x, FR_Y + y, img);
-}
 
 static void part(int x, int y, bopti_image_t const *img, int left, int top, int w, int h)
 {
