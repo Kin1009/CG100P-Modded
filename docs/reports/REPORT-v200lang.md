@@ -117,6 +117,8 @@ Seen while comparing, not changed here:
 * The calculator builds (normal, giac, code map test, hwbig) have no errors. One new compiler warning, a real mistake in how
   an accented letter was read, was fixed.
 * Two suites were changed because they checked that only English did anything: `apps1test` and `v110edexceltest`.
+* `v1giactest`: one frame is taken after a 30 s wait, and the cursor was in the other half of its blink. The test now looks again
+  half a second later; that frame is identical to the reviewed one.
 
 ## 7. Other repos
 

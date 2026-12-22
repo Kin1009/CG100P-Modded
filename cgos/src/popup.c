@@ -694,7 +694,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         if(n == 0) {        /* V1APPS: "No Data": only leaving does anything */
             draw_rows(title, items, n, 0, 0, behind, ROWS_ALL);
             int k = key_wait();
-            if(k == K_BACK || (menu && k == menu) || (popup_whole_frame ? k == K_OK || k == K_EXE : k == K_LEFT)      /* (whole frame: Python's Variable, measured) */
+            if(k == K_BACK || (menu && k == menu) || (!strcmp(title, "Variable") ? k == K_OK || k == K_EXE : k == K_LEFT)      /* (Python's empty Variable, measured) */
                || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
             continue;
         }
