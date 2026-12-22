@@ -6,7 +6,8 @@ Colours: only the three icon families that theme.c's recolour() lets every theme
 orange (o, p), yellow (y, c), with black (k) and the page (bg). On a lit row black and the page swap, and strong and
 light swap; the solid accents L, O, Y keep the strong shade and K stays black.
 
-The file: 256 colours (big-endian RGB565; colour 0 is not drawn), then one byte a pixel: the menu's pictures, 84 x 42
+The file: 256 colours (big-endian RGB565; colour 0 is not drawn; 32 used: the edges' shades fall together, no
+difference to the eye, and it packs to 5.6 KB, not 9), then one byte a pixel: the menu's pictures, 84 x 42
 each, a row of two (normal, lit) for every item, then the pages' small ones, 48 x 24, one under the other."""
 import math, os, sys
 from collections import Counter
@@ -41,7 +42,6 @@ class C:
         for m, r in s.L: im.paste(COL[lit][r], (0, 0), m if w == 84 else m.resize((w, h), Image.LANCZOS))
         return im
 X=45
-LOCK=os.path.exists(os.path.join(ROOT,'src','lock.c'))      # User Name's picture: with the power-on password a padlock on it
 def reset():
     c=C(); c.arc(X,22,12,-125,165,'l',3.2); a=math.radians(-125); ex,ey=X+12*math.cos(a),22+12*math.sin(a)
     c.poly([(ex-7.5,ey+3.5),(ex+3.5,ey-6),(ex+4.5,ey+7)],'O'); return c
@@ -81,10 +81,6 @@ def user():
     c=C(); c.vec(lambda d,q:d.pieslice(((X-17)*q,21*q,(X+17)*q,55*q),180,360,fill=255),'l')
     c.vec(lambda d,q:d.pieslice(((X-14.4)*q,23.6*q,(X+14.4)*q,52.4*q),180,360,fill=255),'f'); c.rr(X-18,35.4,X+18,38,0,'l'); c.rr(X-18,38,X+18,42,0,'bg')
     c.dot(X,12,9.8,'bg'); c.dot(X,12,8.4,'o'); c.dot(X,12,5.9,'p')
-    if LOCK:                                    # a padlock over the shoulder
-        c.rr(53,22,73,41,3,'bg'); c.dot(63,21,8,'bg')
-        c.arc(63,21,4.4,180,360,'k',2.4); c.line([(58.6,21),(58.6,26)],'k',2.4); c.line([(67.4,21),(67.4,26)],'k',2.4)
-        c.rr(55,25,71,39,2,'Y'); c.dot(63,30.5,2,'K'); c.rr(62,31,64,35.5,0,'K')
     return c
 def cgp():
     c=C(); c.box(22,4,46,38,3,2.4,'k','bg'); c.box(26,8,42,18,0,2,'l','f')
@@ -115,7 +111,12 @@ for f in ITEMS:
 def dist(a, b):
     return sum(((a >> s & m) * k - (b >> s & m) * k) ** 2 for s, m, k in ((11, 31, 2), (5, 63, 1), (0, 31, 2)))
 n = Counter(p for p in px + spx if p is not None)
-pal = [c for c, _ in n.most_common(255)]
+use = [c for c, _ in n.most_common()]       # the commonest, then each time the one the most pixels miss the most
+pal, miss = use[:1], {c: dist(c, use[0]) for c in use}
+while len(pal) < min(32, len(use)):
+    pal.append(max(use, key=lambda c: miss[c] * n[c] ** .7))
+    miss = {c: min(miss[c], dist(c, pal[-1])) for c in use}
+pal.sort(key=lambda c: -n[c])
 idx = {c: 1 + (pal.index(c) if c in pal else min(range(len(pal)), key=lambda i: dist(pal[i], c))) for c in n}
 data = b''.join(c.to_bytes(2, 'big') for c in ([0] + pal + [0] * 255)[:256]) + bytes(idx[p] if p is not None else 0 for p in px + spx)
 open(os.path.join(ROOT, 'assets', 'raw', 'sys_pics.bin'), 'wb').write(data)

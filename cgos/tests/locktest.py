@@ -162,7 +162,7 @@ def screens(base):
     r = lock('1 2 3 4 5 7', 'st2')
     case('start/wrong', r.has('Locked', 'Wrong password. 4 tries left.'), r.last())
     for keys in ('HOME', 'BACK', 'OK', 'EXE', 'SETTINGS', 'CATALOG', 'SHIFT 0', 'SHIFT HOME', 'VARIABLE', 'SHIFT EXP10', 'ALPHA',
-                 'AC', 'DEL', '1 2 3 HOME', 'SHIFT 0 1', 'TOOLS BACK', 'TOOLS BACK', 'TOOLS HOME', 'ON', 'UP DOWN LEFT RIGHT'):
+                 'AC', 'DEL', '1 2 3 HOME', 'SHIFT 0 1', 'TOOLS BACK', 'TOOLS HOME', 'ON', 'UP DOWN LEFT RIGHT'):
         r = lock(keys, 'way ' + keys)
         case('start/no-way-round/' + keys.replace(' ', '-'), r.has('Locked') and 'LINK open' not in r.err, r.last())
     r = lock('1 2 DEL 2 3 4 5 AC 1 2 3 4 5 6', 'st3')
