@@ -36,6 +36,8 @@ void sh_erase_all(void);
 /* What was typed in cell (c, r): a constant (evaluated now), a formula (=...) or text ("...).
    EV_OK, or the error to show: a constant is then not stored; a formula is (it shows ERROR) */
 int sh_enter(int c, int r, expr_t const *e);
+void sh_err_cursor(cursor_t *c, expr_t *e);
+void sh_ascii(expr_t const *e, char *out, int size);     /* a typed line for the evaluator (m2_to_ascii, 1⌟2 a number) */
 /* Every formula worked out again */
 void sh_recalc(void);
 /* A formula's expression, a text's characters as typed, a constant's value as the edit box shows

@@ -6,7 +6,7 @@ angle typing 7450633637e00314
 angle setup filled 26abd843a67c4b26
 angle result 12f84ab0771baa7c
 angle result FORMAT ef81382041528ecf
-angle working 19c2bd53a40dd8ca
+angle working b739e439a5548053
 angle 2D perpendicular a6a4291f5de0a8ec
 angle missing value f0c09c8fd63293f3
 angle VARIABLE none stored 02a19387bc2f1485
@@ -22,8 +22,8 @@ plane setup a6c6950fe5c22d77
 plane result f59754fff2880006
 plane working 3c20db99c3c958e9
 distance setup d5d83d53242fba97
-distance result 57f096074c20e443
-distance result FORMAT 167aae37bb2fa28b
+distance result b8050c7d046479ff
+distance result FORMAT cd9f25c25ea15c55
 triangle setup e52219ca837df8c5
 triangle result 2d98ce69722f715e
 triangle working b85f97f4f9bd1cfb
@@ -61,7 +61,7 @@ root patterns popup 3e35487980a5b3e1
 roots k setup a48d565e20fb085b
 roots k descriptions 357b23c610ca7f1d
 roots 2 alpha f2577f5a937789c1
-roots 2 alpha working fef42fceb9004506
+roots 2 alpha working 5fdff6ec45164bcc
 roots alpha+1 703494c0ef67f2d6
 roots alpha-3 4fc82bca49fe8d23
 roots 1 over alpha 899df1848a06cd6c

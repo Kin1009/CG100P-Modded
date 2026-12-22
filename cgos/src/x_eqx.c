@@ -44,6 +44,7 @@ bool keypad_type(cursor_t *c, int k);
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
 #include "working.h"
 #include "homesearch.h"
+#include "numfmt.h"
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -63,7 +64,7 @@ extern char working_title[48];
 #define GA "\xe6\x42"
 #define DE "\xe6\x43"
 
-enum { F_EQ, F_EXPR, F_NUM, F_ANGLE, F_WHOLE,
+enum { F_EQ, F_EXPR, F_TEXPR /* in t: the x,THETA,T key types T, as in Graph&Table's parametric rows */, F_NUM, F_ANGLE, F_WHOLE,
        F_HEAD,                  /* HOMES2: a heading over the rows after it (a point, a vector): not a field */
        F_GIVEN,                 /* HOMES2: what was typed elsewhere (the Polynomial editor's f(x)): shown, not edited */
        F_CHOICE };              /* HOMES3: one of the options in tag ('|' between them), picked from a list */
@@ -115,8 +116,8 @@ enum { X_TRIG, X_SIMULT, X_CIRCLE3, X_CIRCLE, X_SIGN, X_NEWTON, X_FIXED, X_TRAP,
 #define LIMITS { "Limits (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL }, \
     { "From=", F_NUM, D_NONE, 1, "From, To: the limits, in x\n(both empty: no limits, +c)", NULL }, \
     { "To=", F_NUM, D_NONE, 1, NULL, NULL }
-#define PXY { "x=", F_EXPR, D_NONE, 0, "x, y: in T, as on the\nFunction tab", NULL }, \
-    { "y=", F_EXPR, D_NONE, 0, NULL, NULL }
+#define PXY { "x=", F_TEXPR, D_NONE, 0, "x, y: in T, as on the\nFunction tab", NULL }, \
+    { "y=", F_TEXPR, D_NONE, 0, NULL, NULL }
 #define FX { "f(x)=", F_GIVEN, D_NONE, 0, "f(x): the polynomial typed in\nthe Polynomial editor", NULL }
 
 #pragma GCC diagnostic push   /* V110SLIDER: rows leave tag out (NULL), as they did in f[MAXF] */
@@ -347,8 +348,8 @@ static form_t const forms[X_COUNT] = {
         { "b=", F_NUM, D_NONE, 0, NULL, NULL },
         { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question\nasks for (Best fit: " AL " acute)", "Best fit|R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" } } },
     [X_SHOW] = { "Show That", "Show That", 2, (field_t const[]){
-        { "Start:", F_EXPR, D_NONE, 0, "Start: what to begin with,\ne.g. sin 2x/(1+cos 2x)", NULL },
-        { "Target:", F_EXPR, D_NONE, 0, "Target: what to show it\nequals, e.g. tan x", NULL } } },
+        { "Start:", F_EXPR, D_NONE, 0, "Start: what to begin with,\ne.g. sin 2x/(1+cos 2x), or an\ninequality to prove", NULL },
+        { "Target:", F_EXPR, D_NONE, 1, "Target: what to show it\nequals, e.g. tan x (for an\ninequality: x>0, or empty)", NULL } } },
     [X_VERIFY] = { "Identity Check", "Identity Check", 2, (field_t const[]){
         { "Left side:", F_EXPR, D_NONE, 0, "Left side, Right side: is one\nequal to the other for every x?", NULL },
         { "Right side:", F_EXPR, D_NONE, 0, "e.g. sin" SQ "x+cos" SQ "x and 1", NULL } } },
@@ -432,10 +433,12 @@ static form_t const sforms[XS_N] = {
         { "From=", F_NUM, D_NONE, 1, "From, To: the limits for\nIntegrate (empty: +c)", "(empty: +c)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "Terms=", F_WHOLE, D_NONE, 1, "Terms: how many terms for\nBinomial expansion (empty: 3)", "(empty: 3)" } } },
-    [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 3, (field_t const[]){
+    [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 5, (field_t const[]){
         { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: as printed, with its\npower, e.g. (1+3x)" "\xe5\xc3", NULL },
         { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL },
-        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" } } },
+        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" },
+        { "Integral from=", F_NUM, D_NONE, 1, "Integral from, to: when the\nexpansion is integrated\n(empty: none)", "(empty: none)" },
+        { "Integral to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
     [XS_PARTS] = { "Integration by Parts", "By Parts", 5, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): what to integrate,\ne.g. x sin x or x" SQ "ln x", NULL },
         { "u=", F_EXPR, D_NONE, 1, "u: the part to differentiate\n(empty: chosen for you)", "(empty: chosen for you)" },
@@ -445,7 +448,7 @@ static form_t const sforms[XS_N] = {
         { "u=", F_EXPR, D_NONE, 0, "u: the substitution given,\ne.g. x" SQ "+1", NULL },
         LIMITS } },
     [XS_ROOT] = { "Root: Sign Change, Iteration", "Locate a Root", 9, (field_t const[]){
-        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the root is where f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5", NULL },
+        { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the root is where f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5", "(Iteration: g(x) is enough)" },
         { "From=", F_NUM, D_NONE, 1, "From, To: where the root lies\n(empty: no sign change)", "(empty: none)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Method:", F_CHOICE, D_NONE, 0, "Method: the one the question\nnames", "Newton-Raphson|Iteration x=g(x)" },
@@ -502,12 +505,12 @@ static form_t const sforms[XS_N] = {
         { "m=", F_NUM, D_NONE, 1, NULL, "kg" },
         { "g=", F_NUM, D_G98, 1, NULL, MS2 },
         { "\xe6\x4b=", F_NUM, D_NONE, 1, "\xe6\x4b: the coefficient of friction", "" },
-        { "P=", F_NUM, D_NONE, 1, "P: a pull along the slope\n(0: none)", "N" },
+        { "P=", F_NUM, D_NONE, 1, "P: a pull along the slope\n(empty: found, or none)", "N" },
         { "a=", F_NUM, D_NONE, 1, "a: up the slope (0: at rest)", MS2 },
         { "R=", F_NUM, D_NONE, 1, "R: the normal reaction", "N" },
         { "F=", F_NUM, D_NONE, 1, "F: the friction", "N" },
         { AL "=", F_NUM, D_NONE, 1, AL ": P's angle above the slope\n(empty: 0)", DEG },
-        { "Moving:", F_CHOICE, D_NONE, 0, "Moving: friction acts against it", "Up the slope|Down the slope" },
+        { "Moving:", F_CHOICE, D_NONE, 0, "Moving: friction acts against it.\nFrom rest: the way it goes is found", "From rest|Up the slope|Down the slope" },
         ACCROW } },
     [XS_MOMENTS] = { "Moments", "Moments", 11, (field_t const[]){
         { "Length L=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found", "m" },
@@ -541,14 +544,14 @@ static form_t const sforms[XS_N] = {
         { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" } } },
     [XS_PARAM] = { "Parametric Curve", "Parametric Curve", 4, (field_t const[]){
-        { "x=", F_EXPR, D_NONE, 0, "x, y: in terms of t (ALPHA T),\ne.g. x=t" SQ ", y=2t", NULL },
-        { "y=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "x=", F_TEXPR, D_NONE, 0, "x, y: in terms of t (x," THETA ",T key),\ne.g. x=t" SQ ", y=2t", NULL },
+        { "y=", F_TEXPR, D_NONE, 0, NULL, NULL },
         { "At t=", F_NUM, D_NONE, 1, "At t: the point's t, for its\ntangent and normal (empty: none)", "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dt=0", "Find them|Not asked" } } },
     [XS_RFORM] = { "R sin(x+" AL "), Max and Min", "R Form, Max, Min", 4, (field_t const[]){
         { "Expression=", F_EXPR, D_NONE, 0, "Expression: a sin x+b cos x,\ne.g. 2sin x+5cos x", NULL },
         { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question asks", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" },
-        { "Max, min of=", F_EXPR, D_NONE, 1, "Max, min of: made from it,\ne.g. 14.2-(2sin x+5cos x)\n(empty: the expression)", "(empty: the expression)" },
+        { "Max, min of=", F_EXPR, D_NONE, 1, "Max, min of: made from it,\ne.g. 14.2-(2sin x+5cos x)\n(empty: the expression)", "(empty: same)" },
         ACCROW } },
     [XS_TRIANGLE] = { "Triangle: Sine, Cosine Rule", "Triangle", 8, (field_t const[]){
         { "a=", F_NUM, D_NONE, 1, "Fill in the three given; the\nrest are found. a: the side\nopposite angle A", "" },
@@ -578,8 +581,8 @@ static form_t const sforms[XS_N] = {
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the rate the question\ngives", "dy/dt|dx/dt" },
         { "Rate=", F_EXPR, D_NONE, 0, "Rate: its value, e.g. 5", NULL },
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" } } },
-    [XS_MODEL] = { "Exponential Model", "Exponential Model", 12, (field_t const[]){
-        { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n" },
+    [XS_MODEL] = { "Exponential Model", "Exponential Model", 13, (field_t const[]){
+        { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
         { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept" },
         { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
         { "x" S1 "=", F_NUM, D_NONE, 1, "Two points (x, y) on the model", "(Two points)" },
@@ -590,7 +593,39 @@ static form_t const sforms[XS_N] = {
         { "Intercept=", F_NUM, D_NONE, 1, NULL, "(Line)" },
         { "Find y at x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Find x for y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "c=", F_NUM, D_NONE, 1, "c: the number added in the\nquestion's model, e.g. 21 in\n21+Ae^(-kt)", "(for y=c+Ae^(-kx))" },
         ACCROW } },
+    /* V110MATHS1 */
+    [XS_OPT] = { "Largest or Smallest: Area, Volume", "Largest or Smallest", 4, (field_t const[]){
+        { "Shape:", F_CHOICE, D_NONE, 0, "Shape: the one in the question\n(Other: its formulas in x and y)", "Rectangle in a circle|Rectangle in a semicircle|Rectangle, perimeter known|Cylinder, surface area known|Cylinder, volume known|Open cylinder, area known|Open cylinder, volume known|Square box, area known|Square box, volume known|Open box, area known|Open box, volume known|Other: x and y" },
+        { "Given=", F_NUM, D_NONE, 1, "What the question gives: a\nnumber, or a letter", "(a value)" },
+        { "Quantity=", F_EXPR, D_NONE, 1, "Quantity: to make largest or\nsmallest, in x and y, e.g. xy", "(for Shape: Other)" },
+        { "Rule:", F_EQ, D_NONE, 1, "Rule: what joins x and y,\ne.g. 2x+y=100", "(for Shape: Other)" } } },
+    [XS_CIRCLE] = { "Circle: Centre, Radius, Points", "Circle", 8, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 1, "Fill in what is given: the\nequation, or the centre and\nradius, or points on it", "(empty: found)" },
+        { "Centre=", F_EXPR, D_NONE, 1, "Centre: a point, e.g. (3,-2)", "(empty: found)" },
+        { "Radius=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "A=", F_EXPR, D_NONE, 1, "A, B, C: points on the circle,\ne.g. (1,4) (A and B only: the\nends of a diameter)", "(empty: none)" },
+        { "B=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "C=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
+        { "Point P=", F_EXPR, D_NONE, 1, "P: inside, on or outside it?\nOn it: the tangent there", "(empty: none)" },
+        { "Cuts:", F_CHOICE, D_NONE, 0, "Cuts: the axis it cuts at A, B:\nthe chord AB, its angle at the\ncentre and its segment", "Not asked|x-axis|y-axis" } } },
+    [XS_CHORD] = { "Gradient from First Principles", "First Principles", 2, (field_t const[]){
+        { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "-3x", NULL },
+        { "At x=", F_NUM, D_NONE, 1, "At x: A's x; B's is x+h\n(empty: any x, for dy/dx)", "(empty: any x)" } } },
+    [XS_PERR] = { "Percentage Error", "Percentage Error", 3, (field_t const[]){
+        { "Approximation=", F_NUM, D_NONE, 0, "Approximation: the value found\nby the model or method", NULL },
+        { "True value=", F_NUM, D_NONE, 0, "True value: the exact one", NULL },
+        ACCROW } },
+    [XS_SEQ] = { "Sequence: p and q, Limit, Sum S\xe5\xde", "Sequence", 8, (field_t const[]){
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: how the question gives\nthe sequence", "u\xe5\xde\xe5\xdb" "\xe5\xd1" "=pu\xe5\xde+q|Sum of n terms S\xe5\xde" },
+        { "p=", F_NUM, D_NONE, 1, "p, q: in the next term\npu\xe5\xde+q (empty: to be found)", "(empty: found)" },
+        { "q=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "u\xe5\xd1=", F_NUM, D_NONE, 1, "The terms given", "(empty: not given)" },
+        { "u\xe5\xd2=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
+        { "u\xe7" "3=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
+        { "u\xe7" "4=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
+        { "S\xe5\xde=", F_EXPR, D_NONE, 1, "S\xe5\xde: the sum's formula in n,\ne.g. n\xe5\xc2+2n (n: ALPHA 8)", "(Sum of n terms)" } } },
     [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 12, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p): n trials, p the\nprobability of each", NULL },
         { "p=", F_NUM, D_NONE, 0, NULL, NULL },
@@ -609,11 +644,11 @@ static form_t const sforms[XS_N] = {
         { "n=", F_WHOLE, D_NONE, 1, "n: the sample size (empty: the\ncritical value is given)", "(empty: none)" },
         { "H1: " RHO, F_CHOICE, D_NONE, 0, "H1: <0 negative, >0 positive,\n\x11" "0 any correlation", "<0|>0|\x11" "0" },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
-        { "Critical value=", F_NUM, D_NONE, 1, "Critical value: as the question\ngives it (empty: from n)", "(empty: from n)" } } },
+        { "Critical value=", F_NUM, D_NONE, 1, "Critical value: as the question\ngives it (empty: from n)", "(from n)" } } },
     [XS_VARACC] = { "Variable Acceleration", "Variable Acceleration", 10, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: what the question gives\nin terms of t", "s (displacement)|v (velocity)|a (acceleration)" },
-        { "s=", F_EXPR, D_NONE, 0, "In terms of t (ALPHA T); with\ni, j vectors, the i part", NULL },
-        { "j part=", F_EXPR, D_NONE, 1, "j part: with i, j vectors\n(empty: in a straight line)", "(empty: in a line)" },
+        { "s=", F_TEXPR, D_NONE, 0, "In terms of t (x," THETA ",T key); with\ni, j vectors, the i part", NULL },
+        { "j part=", F_TEXPR, D_NONE, 1, "j part: with i, j vectors\n(empty: in a straight line)", "(empty: in a line)" },
         { "Start t=", F_NUM, D_NONE, 1, "Start: the values given at a\ntime (empty: t=0)", "(empty: 0)" },
         { "Start v=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "Start v, j=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
@@ -1020,7 +1055,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) eq_bar(0, y - (rh - 24) / 2, list_end(row_y(nf + 1) > WINDOW), y - (rh - 24) / 2 + rh - 1, OS_BLACK);     /* V101FIX */
         int x = put_label(18, y, fname(f), fg);
-        if(f->kind == F_EQ || f->kind == F_EXPR) x += 6;
+        if(f->kind <= F_TEXPR) x += 6;
         if(edit && i == line) { edit_x = x; edit_y = y; edit_top = y - (rh - 24) / 2; edit_rh = rh; continue; }
         if(f->kind == F_CHOICE) {
             char t[40];
@@ -1160,6 +1195,12 @@ static expr_t const *typing_e;
 static cursor_t const *typing_c;
 static void draw_typing(void) { draw_setup_with(typing_e, typing_c); }
 
+static void type_in(field_t const *f, cursor_t *c, int k)
+{
+    if(f && f->kind == F_TEXPR && k == K_XTT && !keypad_mod()) m2_insert_string(c, "T");
+    else field_type(c, k, draw_typing);
+}
+
 /* Type on the lit line; first: the key pressed, or -1 to edit what is there (UX8: the value
    shown, a default too, with the cursor at the end). An empty line empties the field.
    Keys: field_type (catalog.h), the one field editor. True: HOME */
@@ -1178,7 +1219,7 @@ static bool enter(int first)
     typing_c = &c;
     field_printed = true;               /* NOV0FIX1: printed notation (printed.c) */
     if(first >= 0) {
-        field_type(&c, first, draw_typing);
+        type_in(f, &c, first);
         if(field_popup_key(first) && m2_empty(e)) { m2_free(e); field_printed = false; return false; }   /* nothing picked */
     }
     bool home = false;
@@ -1202,7 +1243,7 @@ static bool enter(int first)
         if(k == K_HOME) home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        field_type(&c, k, draw_typing);
+        type_in(f, &c, k);
     }
     field_printed = false;
     m2_free(e);
@@ -1258,6 +1299,14 @@ static void descriptions(void)
 //--- Execute -------------------------------------------------------------------------------
 
 static int show_taught = -1;                     /* NOV0FIX3: show() draws Working row show_taught's taught line */
+/* V110MATHS1: Settings > Display > Fix or Sci in a form's answers, as in Casio's own; false: not set, or a x10 form */
+static bool fix_text(double v, char *out, int size)
+{
+    if(!os_extras || set_v[SI_DISPLAY] >= SD_SCI) return false;
+    nf_text(v, out, size);
+    for(char const *p = out; *p; p++) if((*p < '0' || *p > '9') && *p != '.') return false;
+    return true;
+}
 static expr_t *show(cx a)
 {
     expr_t *e = m2_new(NULL, 0, false);
@@ -1276,7 +1325,7 @@ static expr_t *show(cx a)
     extern bool cas_show_tidy;
     cas_show_tidy = true;                          /* UX9 */
     if(show_taught >= 0) cas_work_row_expr(show_taught, e);
-    else cas_show(a, e);
+    else { cas_float_text = fix_text; cas_show(a, e); cas_float_text = NULL; }
     cas_show_posfirst = cas_show_work = cas_show_tidy = false;
     cas_show_asis = was_asis;
     cas_show_paren = was_paren;
@@ -1786,7 +1835,10 @@ static bool execute(void)
         if(!ch[which][3]) snprintf(cmd, sizeof cmd, "rform((%s)sin(x)+(%s)cos(x),x)", a[1], a[2]);
         else snprintf(cmd, sizeof cmd, "rform((%s)sin(x)+(%s)cos(x),x,%d)", a[1], a[2], ch[which][3]);
         break;
-    case X_SHOW: snprintf(cmd, sizeof cmd, "showthat(%s,%s)", a[0], a[1]); break;
+    case X_SHOW:
+        if(!a[1][0] && !strpbrk(a[0], "<>\x10\x12")) { line = 1; error("Missing Value", "Fill in Target:"); return false; }
+        snprintf(cmd, sizeof cmd, a[1][0] ? "showthat(%s,%s)" : "showthat(%s)", a[0], a[1]);
+        break;
     case X_CIS:
         if(a[2][0]) snprintf(cmd, sizeof cmd, "cis(%s,K,%s,%s)", a[0], a[1], a[2]);
         else snprintf(cmd, sizeof cmd, "cis(%s,K,%s)", a[0], a[1]);
@@ -2323,7 +2375,7 @@ static void trig_row(char const *lab, cx x)
     if(dec && !(c_type(x) == C_FLT || c_has_float(x))) {
         char t[24];
         size_t len = strlen(trig_digits);
-        ev_num_text(v, 10, '', t, sizeof t);
+        ev_num_text(v, 10, '\x87', t, sizeof t);
         if(len + strlen(t) + 3 < sizeof trig_digits) snprintf(trig_digits + len, sizeof trig_digits - len, "%s%s", len ? ", " : "", t);
     }
     char *u = trig_unit[nrows];
@@ -2442,23 +2494,30 @@ static bool run_cmd(char const *cmd)
                 if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
             }
             int sym = f ? cas_main_symbol(f) : -1;
-            int k = f && lo && hi && !cas_error ? cas_signchange(f, sym >= 0 ? sym : S_X, lo, hi, &fa, &fb, &jump) : -1;
+            int k = f && lo && hi && !cas_error ? cas_signchange_in(f, sym >= 0 ? sym : S_X, &lo, &hi, &fa, &fb, &jump) : -1;
             if(k >= 0) {
                 char xa[24], xb[24], na[24], nb[24];
+                cx lo0 = cas_parse(a[1]), hi0 = cas_parse(a[2]);
+                bool mvlo = c_cmp(lo0, lo) && fabs(cas_eval(lo0, NULL) - cas_eval(lo, NULL)) > 0, mvhi = c_cmp(hi0, hi) && fabs(cas_eval(hi0, NULL) - cas_eval(hi, NULL)) > 0;
                 ev_num_text(cas_eval(lo, NULL), 10, '-', xa, sizeof xa);
                 ev_num_text(cas_eval(hi, NULL), 10, '-', xb, sizeof xb);
                 ev_num_text(fa, 10, '\x87', na, sizeof na);
                 ev_num_text(fb, 10, '\x87', nb, sizeof nb);
                 snprintf(lab, sizeof lab, "f(%s)=%s", xa, na); add_text(lab, false);
                 snprintf(lab, sizeof lab, "f(%s)=%s", xb, nb); add_text(lab, false);
+                if(mvlo || mvhi) {      /* V110MATHS1 */
+                    char xo[24], tx[72];
+                    ev_num_text(cas_eval(mvlo ? lo0 : hi0, NULL), 10, '-', xo, sizeof xo);
+                    snprintf(tx, sizeof tx, "f(%s) has no value: %s is used", xo, mvlo ? xa : xb); add_text(tx, true);
+                }
                 if(jump) { add_text("f is not continuous between", true); add_text("them: no conclusion", true); }
                 else if(k) {
                     /* NOV2FIX1: the ends as typed and f's own letter: "a root lies in π/5 < θ < 2π/5" (AQA 7357/1 Jun22
                        Q10b: R1 needs π/5 and 2π/5 in the conclusion), never cut off */
                     add_text("Sign change and f continuous,", true);
                     /* NOV3FIX1: a decimal end stays a decimal (1.5<x<1.6 as typed, never 3/2<x<8/5) */
-                    cx dlo = strchr(a[1], '.') ? c_flt(cas_eval(lo, NULL)) : lo;
-                    cx dhi = strchr(a[2], '.') ? c_flt(cas_eval(hi, NULL)) : hi;
+                    cx dlo = strchr(a[1], '.') ? c_flt(cas_eval(lo, NULL)) : mvlo ? lo0 : lo;
+                    cx dhi = strchr(a[2], '.') ? c_flt(cas_eval(hi, NULL)) : mvhi ? hi0 : hi;
                     cx in = c_rel(R_LT, c_rel(R_LT, dlo, c_sym(sym >= 0 ? sym : S_X)), dhi);
                     add_row("so a root lies in ", in);
                     if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
@@ -4074,6 +4133,7 @@ bool xq_solve(void (*behind)(void))
     bool home = false;
     while(1) {
         int t = catalog_solve_pick(behind, solve_t);
+        if(t == -2) { calc_search(behind); home = true; break; }     /* V110MATHS1: what HOME's search opens */
         if(t < 0) break;
         if(xq_solve_form(t)) { home = true; break; }
     }

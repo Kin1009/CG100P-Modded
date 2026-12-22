@@ -130,7 +130,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 5. the pattern machine, with a table of its own
     shutil.copy('../src/lang_own.c', tmp)
     shutil.copy('../src/lang.h', tmp)
-    open(tmp + '/osfont.h', 'w').write('')
+    open(tmp + '/osfont.h', 'w').write('typedef int osfont_t;\n')
     open(tmp + '/lang_own.inc', 'w').write(
         '    { "%d files in %s", { "%s a %d", NULL, NULL, NULL, NULL } },\n'.replace('"%s a %d"', '"%d fichiers dans %s"') +
         '    { "Row %d of %d", { "Ligne %d sur %d", "Fila %d de %d", NULL, NULL, NULL } },\n'

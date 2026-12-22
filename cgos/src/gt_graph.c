@@ -2158,7 +2158,7 @@ void gt_angle_toggle(void)
 static bool preset_menu(void (*under)(void))
 {
     static popitem_t const pre[4] = { { "Initialize", NULL, 0 }, { "Trigonometric", NULL, 0 },
-                                      { "Standard", NULL, 0 }, { "Square", NULL, POP_CHEVRON } };
+                                      { LANG_ID(556, "Standard"), NULL, 0 }, { "Square", NULL, POP_CHEVRON } };
     static popitem_t const base[2] = { { "Y Base", NULL, 0 }, { "X Base", NULL, 0 } };
     int p = 0, b = 0;
     while(1) {

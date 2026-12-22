@@ -356,8 +356,8 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
     conic_edit_e = e; conic_edit_c = &c;
-    if(field_popup_key(first)) field_type(&c, first, behind_typing);
-    else if(first >= 0) keypad_type(&c, first);
+    if(field_popup_key(first)) flat_type(&c, first, behind_typing);          /* V110AUDITMATHS: one line */
+    else if(first >= 0) flat_type(&c, first, NULL);
     else edit_value(&c, *val);
     while(1) {
         behind_typing();
@@ -367,9 +367,10 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
             if(m2_empty(e)) continue;      /* (measured) */
             char a[160];
             double v;
-            m2_to_ascii(e, a, sizeof a);
+            sh_ascii(e, a, sizeof a);
             if(!ev_value(a, &v)) {
                 popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, behind_typing);
+                sh_err_cursor(&c, e);
                 continue;
             }
             char const *no = conic_check ? conic_check(v) : NULL;
@@ -383,7 +384,7 @@ bool conic_edit(double *val, int first, void (*behind_typing)(void))
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         if(k == K_UP || k == K_DOWN) continue;
         if(conic_dead && (field_popup_key(k) || k == K_FORMAT || k == K_SETTINGS || k == K_TOOLS)) { keypad_mod_clear(); continue; }
-        field_type(&c, k, behind_typing);
+        flat_type(&c, k, behind_typing);
     }
     m2_free(e);
     return ok;

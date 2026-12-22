@@ -214,7 +214,7 @@ static int run(int x, int y, osfont_t font, uint16_t color, char const *s, int d
         propfont_t const *pg = (font == OSF_MENU) ? page_of((unsigned char)*s) : NULL;
         if(font != OSF_MENU && ((unsigned char)*s == 0xE5 || (unsigned char)*s == 0xE6) && s[1] >= 1 && s[1] <= 0x25) {
             if(font == OSF_NARROW) pg = &narrow_pages[(unsigned char)*s - 0xE5];
-            else { x += accented(x, y, f, (unsigned char)*s == 0xE5, *++s, color, draw); continue; }
+            else { bool upper = (unsigned char)*s++ == 0xE5; x += accented(x, y, f, upper, *s, color, draw); continue; }
         }
         if(pg == &pages[3] && (unsigned char)s[1] == 0x53) {
             /* PFIX2: infinity (7F 53): the menu font's 7F page stops before it; drawn here */

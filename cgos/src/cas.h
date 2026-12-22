@@ -255,6 +255,11 @@ cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/root
 cx cas_eqwork(cx eq, int sym, char const *typed);
 extern bool cas_eqw_logs, cas_eqw_noreal;                                /* its lines show logs (as log_b) */
 cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
+extern bool (*cas_float_text)(double v, char *out, int size);
+struct expr;
+void cas_big_x(struct expr *e);
+cx cas_exp_collect(cx r);
+cx cas_inflect(cx f, int sym, bool said);                          /* points of inflection {x, y}, convex and concave in the Working (said: d2y/dx2 is there already); 0 nothing to say */
 cx cas_statpts_implicit(cx eq, int xs, int ys);         /* PFIX4: F(x, Y) = G(x, Y): dy/dx = 0, put into the curve, the points; nature by d2y/dx2 */
 cx cas_subst_raw(cx a, int sym, cx with);               /* PFIX4: sym replaced, nothing simplified (the line before tidying) */
 cx cas_poly_line(cx P, int sym);                        /* PFIX4: P = 0 as written: x^4 = 64 (two terms), else a positive lead */
@@ -262,6 +267,7 @@ int64_t cas_surd_whole(cx v);                           /* PFIX4: v = k sqrt(m),
 cx cas_top(cx a);
 int cas_tangent_lines(cx m, cx px, cx py, cx *out);     /* PFIX4: tangent, normal at (px, py), gradient m (0: upright): out[0..3], the count */                                       /* PFIX4: the top of a as one fraction, expanded */
 int cas_showthat(cx l, cx r, int sym, double *where);   /* lines from l to r: 1 shown, 2 only numerically, 0 not equal, -1 cannot */                              /* compound and multiple angles written out */
+int cas_prove_ineq(cx l, cx cond, char const **why);     /* V110MATHS1: by contradiction; 1: shown */
 cx cas_rationalise(cx f);
 extern char cas_statpts_kind[8];
 extern bool cas_show_logb;            /* PFIX4: ln a / ln b (b whole) shown as log_b a (logcombine / simplify on typed logs) */
@@ -270,6 +276,7 @@ extern bool cas_show_lower;           /* UX4: letters A-Z (not X, R) shown lower
 cx cas_tidy_surd(cx v);                               /* UX4: 15(1+sqrt(2))/32, not -30sqrt(2)/(-128+64sqrt(2)) */                             /* a surd bottom made rational */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
+int cas_signchange_in(cx f, int sym, cx *a, cx *b, double *fa, double *fb, bool *jump);   /* V110MATHS1: an end where f has no value moved in */
 cx cas_cis(cx term, int k, cx lo, cx hi, int binom);    /* C+iS: sum of w cos/sin(k theta), k = lo..hi (S_INF: to infinity); binom: with C(n,k) */
 cx cas_rootmap(cx p, int sym, int kind, cx k);         /* HOMES2: the equation in w for p's roots made k.a (1), a+k (2), 1/a (3), a^2 (4) */
 extern bool cas_show_paren;                            /* HOMES2: cas_show writes a list as (1, 2, 3) */

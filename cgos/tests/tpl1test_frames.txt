@@ -39,11 +39,11 @@ sign change none 25e4bf12dc793d5b
 newton setup 38cc6450651e6e27
 newton descriptions 00d388aeffaaa8c7
 newton result c686a4070789c949
-newton working a5d1ef7cdb28f0e8
+newton working c332a683e3bc6052
 newton steps out of range b691037a2ce24ba6
 fixed point result f6cce5984ee780c6
 fixed point descriptions 0289b24c2132964c
 trapezium setup 9b4c919eb74be7a4
 trapezium descriptions eb4039a2d3642d94
-trapezium result db0569c1218e1583
-trapezium result, scrolled 101936ce0c81ce13
+trapezium result 8ff5195d70c8ce47
+trapezium result, scrolled afeb2bf6ee73adcd

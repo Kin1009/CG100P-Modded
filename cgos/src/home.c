@@ -21,6 +21,7 @@
    hands it to the loader (exit code 0x40 + its place in the loader's list), which starts
    it and comes back to CG100+ when it ends. */
 #include "os.h"
+#include "catalog.h"
 #include "theme.h"
 #include "osfont.h"
 #include "website.h"
@@ -270,10 +271,12 @@ static int home_pick(void)
                 else draw();
             }
             os_home_nest(true);         /* V110DAILY: HOME from any of its screens */
+            catalog_solve_home = true;  /* V110MATHS1: its search lists what HOME's does, opened as from there */
+            catalog_home_exit = search_lit = -1;
             xq_solve(draw_screen);
+            catalog_solve_home = false;
             os_home_nest(false);
-            was = -1;
-            continue;
+            goto searched;
         }
         if(k == K_OK || k == K_EXE) {
             int it = cell_item(sel);
@@ -309,6 +312,7 @@ static int home_pick(void)
             os_home_nest(true);         /* V110DAILY: HOME from any of its screens (V110MERGE: and from what it opened) */
             calc_search(draw_screen);
             os_home_nest(false);
+        searched:
             /* System's exit picked there, or an add-in */
             if(catalog_home_exit == HOME_EXIT) return HOME_EXIT;
             if(catalog_home_exit >= HOME_ADDIN_PICK && catalog_home_exit - HOME_ADDIN_PICK < nadd)

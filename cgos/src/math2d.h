@@ -29,6 +29,7 @@ enum {
     TOK_SIN = TOK_BASE, TOK_COS, TOK_TAN, TOK_ASIN, TOK_ACOS, TOK_ATAN,
     TOK_LOG, TOK_LN, TOK_ANS,
     TOK_LIST,               /* LST1: "List " (VARIABLE > List, Catalog > Statistics > List) */
+    TOK_FSQRT, TOK_FEXP, TOK_FLOGB,     /* V110AUDITMATHS: "\x86(", "e^(", "logab(" of a one-line field (calc.c keypad_flat) */
     TOK_COUNT_
 };
 
@@ -133,6 +134,7 @@ void m2_delete_range(expr_t *e, int a, int b);
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
 void m2_to_ascii(expr_t const *e, char *out, int size);
+extern bool m2_frac_mark;
 /* One-line Casio text (labels): x² as a superscript digit, templates linear */
 void m2_to_linear(expr_t const *e, char *out, int size);
 /* EZ3: Settings > Lowercase Letters. m2_lower: on (settings.c keeps it); with CG100+'s extras
@@ -149,6 +151,7 @@ void m2_set_small(expr_t *e);                   /* UX4: all of it in the small s
 /* NOV0FIX1: set while a CG+ setup field drawn wholly small is measured or drawn: its own
    fractions sit with the bar at the middle of the line (not an exponent's, as Casio) */
 extern bool m2_small_mid;
+extern bool m2_small_line;              /* V110MATHS1: a Working line: fractions inside fractions level with their row */
 char const *m2_token_text(uint16_t code);
 int m2_small_ink(uint16_t code, int *x0);                         /* V101SHEET: a glyph's inked columns */
 void m2_small_char(int x, int y, uint16_t code, uint16_t c);     /* BASEN1: the small maths font, cell top left at x, y (frame) */        /* a token's letters (sin( ...) */

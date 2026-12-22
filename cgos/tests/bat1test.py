@@ -84,7 +84,7 @@ SCREENS = [            # name, app, keys to the screen, blinks
     ('calc-settings', 'calc', 'SETTINGS DOWN', False),
     ('equation-type', 'equation', 'DOWN', False),
     ('equation-poly', 'equation', 'DOWN OK OK 1 EXE', False),
-    ('equation-typing', 'equation', 'DOWN OK OK 1 2', False),   # (INP2, measured: no cursor in a cell's value)
+    ('equation-typing', 'equation', 'DOWN OK OK 1 2', True),    # (V110AUDITMATHS: a cell's value has a cursor, and it blinks: cgemu, two frames)
     ('equation-result', 'equation', 'DOWN OK OK 1 EXE MINUS 3 EXE 2 EXE EXE', False),
     ('solver', 'equation', 'DOWN DOWN OK XTT SHIFT LPAR 2 EXE', False),
     ('trig-solve', 'equation', 'DOWN DOWN DOWN EXE SIN XTT RPAR', False),

@@ -27,6 +27,7 @@
 #include "theme.h"
 #include "osfont.h"
 #include "math2d.h"
+#include "catalog.h"
 #include "eval.h"
 #include "distmath.h"
 #include "vars.h"
@@ -224,7 +225,7 @@ static void field_text(double v, int len, char *out, int size)
         if(fabs(m) >= 9.9999999995) { e++; ev_num_text(v < 0 ? -1.0 : 1.0, 10, NEG, t, sizeof t); }
         char ex[12];
         /* (\x0f: the OS's small capital E, measured on lists' results) */
-        snprintf(ex, sizeof ex, "\x0f%s%02d", e < 0 ? "\x87" : "+", e < 0 ? -e : e);
+        snprintf(ex, sizeof ex, "\x0f%s%d", e < 0 ? "\x87" : "+", e < 0 ? -e : e);       /* (V110AUDITMATHS: 9.11881965E-4, no 0: measured) */
         /* (the long field holds one more: the E is narrow; measured
            1.7764821E-33, and 8.3997960|64 shown without its 0) */
         int room = len - (int)strlen(ex) + (len == 12);
@@ -446,6 +447,11 @@ static void error_box(char const *title)
     popup_message(title, NULL, behind_setup);
 }
 
+/* V110AUDITMATHS: the line being typed, behind an error's box (measured) */
+static expr_t const *line_e;
+static cursor_t const *line_c;
+static void behind_line(void) { draw_setup(line_c, line_e); }
+
 static void draw_results(void);
 static void list_field(int kind);
 static void descriptions(void);
@@ -460,7 +466,7 @@ static int edit_line(int kind, int first)
     double *v = value_of(kind);
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    if(first >= 0) keypad_type(&c, first);
+    if(first >= 0) flat_type(&c, first, NULL);
     else {
         char t[32];
         num(*v, t, sizeof t);
@@ -472,13 +478,21 @@ static int edit_line(int kind, int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK || k == K_DOWN || k == K_UP) {
-            if(k != K_EXE && k != K_OK && keypad_type(&c, k)) continue;
+            if(k != K_EXE && k != K_OK && flat_type(&c, k, NULL)) continue;
             char ascii[160];
-            m2_to_ascii(e, ascii, sizeof ascii);
+            sh_ascii(e, ascii, sizeof ascii);
             double r;
             int step = k == K_UP ? -1 : 1;
             if(m2_empty(e)) { if(k == K_UP || k == K_DOWN) move = step; break; }
-            if(!ev_value(ascii, &r)) { error_box("Syntax ERROR"); continue; }
+            if(!ev_value(ascii, &r)) {
+                line_e = e;
+                line_c = &c;
+                m2_cursor_off = true;
+                popup_message("Syntax ERROR", NULL, behind_line);
+                m2_cursor_off = false;
+                sh_err_cursor(&c, e);
+                continue;
+            }
             *v = r;
             move = step;
             break;
@@ -486,7 +500,7 @@ static int edit_line(int kind, int first)
         if(k == K_HOME) go_home = true;
         if(k == K_BACK || k == K_HOME) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        keypad_type(&c, k);
+        flat_type(&c, k, NULL);
     }
     m2_free(e);
     return move;
@@ -528,8 +542,9 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
         dupdate();
         int k = key_wait();
         if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
         if(k == K_DOWN) sel = (sel + 1) % n;
-        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
+        if(k == K_OK || k == K_EXE) break;             /* V110AUDITMATHS: LEFT and RIGHT do nothing (measured) */
         if(k == K_1) { sel = 0; break; }
         if(k == K_2) { sel = 1; break; }
         if(k == K_3 && n >= 3) { sel = 2; break; }
@@ -537,7 +552,7 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
         if(k == K_5 && n >= 5) { sel = 4; break; }
         if(k == K_6 && n >= 6) { sel = 5; break; }
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS || k == K_HOME) { sel = -1; break; }
+        if(k == K_BACK || k == K_AC || k == K_HOME) { sel = -1; break; }       /* (TOOLS: nothing, measured) */
     }
     key_wait_release();
     return sel;
@@ -694,16 +709,17 @@ static win_t window(void)
             mean = D.a * D.b / D.c;
             sd = sqrt(mean * (1 - D.b / D.c));
         }
-        /* measured: lambda 3.5 gives 13.745, p 0.2 gives 25.473 */
-        if(dsel == D_POISSON) { N = D.a + 5.476 * sqrt(D.a); mean = D.a; sd = sqrt(D.a); }
+        /* V110AUDITMATHS (measured, lambda 0.5 to 100: 11.5 up to 2, 13, 16, 23.5, 38.5 ... 158.5) */
+        if(dsel == D_POISSON) { N = 1.5 * (D.a > 2 ? D.a : 2) + 8.5; mean = D.a; sd = sqrt(D.a); }
         if(dsel == D_GEOMETRIC) {
             mean = 1 / D.a; sd = sqrt(1 - D.a) / D.a;
-            /* the first x with P(X<=x) >= 0.99, and one deviation (measured:
-               p 0.2 gives 25.472135.., the View Window's -3.1840169) */
-            N = D.a < 1 ? ceil(log(0.01) / dm_log1p(-D.a)) + sd : 1;
+            /* four means and 1, and one deviation (measured: p 0.2 gives 25.472135.., the View Window's -3.1840169;
+               p 0.05, 0.5, 0.9 and 1 too) */
+            N = 4 * mean + 1 + sd;
         }
-        if(N > 60 && dsel != D_GEOMETRIC) {
-            /* many trials: the window follows the bulk of the distribution */
+        bool bulk = os_extras && N > 60 && dsel != D_GEOMETRIC;
+        if(bulk) {
+            /* CG100+, many trials: the window follows the bulk of the distribution (the OS shows 0 to n) */
             double a = floor(mean - 5 * sd) - 1, b = ceil(mean + 5 * sd) + 1;
             if(a > 0) lo = a;
             if(b < N) N = b;
@@ -726,8 +742,8 @@ static win_t window(void)
         w.scale = 104.633 / peak;
         w.peak = peak;
         w.xstep = floor((w.xmax - w.xmin) / 10);
-        if(w.xstep < 1) w.xstep = 1;
-        if(w.xstep > 5) w.xstep = ladder(w.xstep);
+        if(w.xstep < 1) w.xstep = dsel == D_GEOMETRIC ? floor(w.xmax - w.xmin) / 10 : 1;
+        if(bulk) w.xstep = ladder(w.xstep);
     }
     else if(dsel == D_NORMAL) {
         w.xmin = D.a - 4.4 * D.b;
@@ -771,7 +787,7 @@ static win_t window(void)
     }
     /* y gridlines: 0.1 apart when the top of the window is 0.2 to 0.5 */
     double top = (190 - 72) / w.scale;
-    w.ystep = (top >= 0.2 && top <= 0.5) ? 0.1 : ladder(top / 4.4);
+    w.ystep = (top >= 0.2 && top <= 0.5) || dm_discrete(dsel) ? 0.1 : ladder(top / 4.4);
     w.cmin = w.xmin; w.cmax = w.xmax; w.cscale = w.scale;
     if(dsel == D_CHI2 && D.a == 1) {
         /* measured: the curve's scale is a little above the grid's */
@@ -908,16 +924,17 @@ static void draw_graph(void)
                 if((c + y) & 1) gpx(&w, c, y, colour);
     }
 
-    /* gridlines */
+    /* gridlines (V110AUDITMATHS, measured: none, dots neither, when the y steps are close, and closer still no labels) */
+    double pitch = disc ? w.ystep * w.scale : 100;
     double first = ceil(gx0 / w.xstep);
-    for(int i = 0; i < 200 && grid_mode == 2; i++) {
+    for(int i = 0; i < 200 && grid_mode == 2 && pitch > 15; i++) {
         double g = (first + i) * w.xstep;
         if(g > gx1 + w.xstep) break;
         int c = gcol(&w, g);
         if(c < cl || c > cr) continue;
         for(int y = 72; y <= w.bottom; y++) gpx(&w, c, y, theme_grid_colour());
     }
-    for(int i = 1; i < 60 && grid_mode != 1; i++) {
+    for(int i = 1; i < 60 && grid_mode != 1 && pitch > 15; i++) {
         int r = grow(&w, i * w.ystep);
         if(r < 72) break;
         if(grid_mode == 2)
@@ -948,7 +965,7 @@ static void draw_graph(void)
     if(yaxis && axes_mode != 1) {
         for(int y = 72; y <= w.bottom; y++) gpx(&w, axis, y, OS_BLACK);
         /* y labels: they end 1 px left of the axis; rows above 72 are cut */
-        for(int i = 1; i < 60 && axes_mode == 2; i++) {
+        for(int i = 1; i < 60 && axes_mode == 2 && pitch > 12.5; i++) {
             int r = grow(&w, i * w.ystep);
             if(r < 72) break;
             char t[24];
@@ -1262,7 +1279,7 @@ static void editor_enter(int first)
         varmenu_whole_frame = false;
         if(m2_empty(e)) { m2_free(e); return; }
     }
-    else if(first >= 0) keypad_type(&c, first);
+    else if(first >= 0) flat_type(&c, first, NULL);
     else if(erow < n) {
         char t[32];
         num(v[erow], t, sizeof t);
@@ -1278,9 +1295,9 @@ static void editor_enter(int first)
             if(m2_empty(e)) break;
             char ascii[160];
             double r;
-            m2_to_ascii(e, ascii, sizeof ascii);
+            sh_ascii(e, ascii, sizeof ascii);
             ed_e = NULL;
-            if(!ev_value(ascii, &r)) { popup_message("Syntax ERROR", NULL, draw_editor); continue; }
+            if(!ev_value(ascii, &r)) { popup_message("Syntax ERROR", NULL, draw_editor); c.e = e; c.pos = 0; continue; }
             if(!vars_list_set(ecol, erow, r)) popup_message("Memory ERROR", NULL, draw_editor);
             else if(erow < VARS_LIST_MAX - 1) erow++;
             break;
@@ -1294,7 +1311,7 @@ static void editor_enter(int first)
             varmenu_whole_frame = false;
             continue;
         }
-        keypad_type(&c, k);
+        flat_type(&c, k, NULL);
     }
     ed_e = NULL;
     m2_free(e);
@@ -1452,13 +1469,22 @@ static void edit_result(int first)
     /* the inverse: not for X= (nor CG100+'s X<, X>), and for a range only Normal's central one */
     if(on_p && (s->tail == TAIL_EQ || s->tail >= TAIL_LT || (s->tail == TAIL_RANGE && dsel != D_NORMAL))) return;
     expr_t *e = m2_new(NULL, 0, false);
-    if(popup_value("Enter Value", e, behind_value, first) && !m2_empty(e)) {
-        char ascii[160];
-        m2_to_ascii(e, ascii, sizeof ascii);
+    /* V110AUDITMATHS: Edit/View Value shows the value, the cursor before it (measured) */
+    char ascii[160], was[160] = "";
+    if(first < 0) {
+        full = true;
+        field_text(on_p ? prob : vx(s->tail == TAIL_RANGE ? (focus ? s->hi : s->lo) : s->x), 12, ascii, sizeof ascii);
+        m2_insert_string(&(cursor_t){ e, 0 }, ascii);
+        sh_ascii(e, was, sizeof was);
+    }
+    bool ok = popup_value("Enter Value", e, behind_value, first) && !m2_empty(e);
+    full = true;
+    if(ok) sh_ascii(e, ascii, sizeof ascii);
+    if(ok && strcmp(ascii, was)) {          /* (left as it was: nothing to work out again) */
         double v;
-        static char const *const ok[1] = { "OK" };
+        static char const *const okb[1] = { "OK" };
         if(!ev_value(ascii, &v))
-            popup_ask("Syntax ERROR", ok, 1, draw_results);
+            popup_ask("Syntax ERROR", okb, 1, draw_results);
         else if(on_p) {
             dist_t D = params();
             double r;
@@ -1468,10 +1494,10 @@ static void edit_result(int first)
                     s->hi = rawx(D.a + r);
                     prob = v;
                 }
-                else popup_ask("Argument ERROR", ok, 1, draw_results);
+                else popup_ask("Argument ERROR", okb, 1, draw_results);
             }
             else if(dm_inverse(&D, s->tail, v, &r)) { s->x = rawx(r); prob = v; }
-            else popup_ask("Argument ERROR", ok, 1, draw_results);
+            else popup_ask("Argument ERROR", okb, 1, draw_results);
         }
         else {
             double *dst = s->tail == TAIL_RANGE ? (focus ? &s->hi : &s->lo) : &s->x;
@@ -1705,7 +1731,7 @@ static void key_select(int k)
     if(k == K_PGUP) cur = cur > 3 ? cur - 3 : 0;
     if(k == K_PGDOWN) cur = cur + 3 < n ? cur + 3 : n - 1;
     if(cur >= D_COUNT) xsel = cur - D_COUNT; else { xsel = -1; dsel = cur; }
-    if(k >= 0 && (k == K_OK || k == K_EXE || k == K_RIGHT || k == K_NEXTTAB)) {
+    if(k >= 0 && (k == K_OK || k == K_EXE || k == K_NEXTTAB)) {         /* (RIGHT: nothing, measured) */
         if(xsel >= 0) { if(xq_dist(xsel, draw_select)) go_home = true; key_wait_release(); }
         else enter_setup();
     }
@@ -1809,13 +1835,16 @@ static void key_results(int k)
     if(k == K_BACK || k == K_PREVTAB) { screen = 1; return; }
     if(st[dsel].list) { key_list_results(k); return; }
     /* (measured: moving the highlight also puts the tab bar away) */
-    if(k == K_LEFT && focus > 0) { focus--; full = true; }
-    if(k == K_RIGHT && focus < nfields() - 1) { focus++; full = true; }
-    if(k == K_OK) full = !full;
-    else if(k == K_NEXTTAB) full = true;
-    else if(k == K_TOOLS) results_tools();
-    else if(k == K_EXE) edit_result(-1);
+    /* V110AUDITMATHS (measured): any key does, and it stays away; LEFT and RIGHT go round. OK and EXE do nothing
+       more on the OS; CG100+ opens the value, as the bar at the top says ([OK]: Edit/View Value) */
+    if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); return; }
+    bool was_full = full;
+    if(k == K_LEFT) focus = (focus + nfields() - 1) % nfields();
+    if(k == K_RIGHT) focus = (focus + 1) % nfields();
+    if(k == K_TOOLS) results_tools();
+    else if(os_extras && (k == K_EXE || (k == K_OK && was_full))) edit_result(-1);
     else if(types_something(k)) edit_result(k);
+    full = true;
 }
 
 static void dist_pack(void), dist_unpack(void);     /* SAVE1: at the end of this file */

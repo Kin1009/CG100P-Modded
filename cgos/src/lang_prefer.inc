@@ -1,6 +1,5 @@
     { 0, 599 },                                 /* No Data */
     { 2, 551 }, { 3, 551 }, { 6, 551 }, { 7, 551 }, { 8, 551 }, { 9, 551 }, { 10, 551 },    /* View Window */
-    { 7, 556 }, { 8, 556 }, { 9, 556 },         /* Standard, one of its views */
     { 5, 1856 },                                /* Degree (of a polynomial) */
     { 10, 2383 }, { 10, 2339 },                 /* Fill, Clear */
     { 11, 3457 },                               /* Physical Constants, the page's title */

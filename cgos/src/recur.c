@@ -66,6 +66,7 @@ typedef struct {
     uint8_t refs[3];            /* bit 2s+off: formula refers to sequence s at offset off */
     bool frac[3];
     value_t saved[7];
+    bool rad;                   /* V110MATHS1: worked in radians */
 } prog_t;
 static prog_t *prog;
 
@@ -216,17 +217,22 @@ static char const *build_table(void)
         prog->letter[k] = 'A' + c;
         if(c < 25) c++;
     }
+    prog->rad = false;
     for(int i = 0; i < RC_NSEQ; i++) {
         prog->refs[i] = refs[i];
         prog->frac[i] = frac[i];
         if(need >> i & 1) prep_ascii(rc_seq[i].f, prog->ascii[i], sizeof prog->ascii[i]);
+        /* V110MATHS1: \xe6\x4f inside sin is in radians whatever the setting, as Calculate and the graphs have it */
+        if((need >> i & 1) && os_extras && ev_angle != ANGLE_RAD && fn_pi_trig(prog->ascii[i])) prog->rad = true;
     }
+    int was = ev_angle;
+    if(prog->rad) ev_angle = ANGLE_RAD;
 
     int rows = dom_end - dom_start + 1;
     if(rows > 999) rows = 999;
     free(cells);
     cells = calloc(rows * 6, sizeof *cells);
-    if(!cells) { have_table = false; return "Memory ERROR"; }
+    if(!cells) { have_table = false; ev_angle = was; return "Memory ERROR"; }
     rc_rows = rows; rc_n0 = dom_start;
 
     value_t keep[7];
@@ -271,6 +277,7 @@ static char const *build_table(void)
                 }
                 if(ok) {
                     ok = eval_line(prog->ascii[i], frac[i], &v);
+                    if(ok && prog->rad && fabs(v.d) < 1e-13) v = ev_real(0);     /* (sin 2\xe6\x4f is 0) */
                     if(!ok && step == K && bad_syntax(prog->ascii[i])) { err = "Syntax ERROR"; why = ev_reason; }
                 }
             }
@@ -293,6 +300,7 @@ static char const *build_table(void)
         /* sequences later in the order have not shifted yet this step */
     }
     for(int k = 0; k < 7; k++) ev_vars[prog->letter[k] - 'A'] = keep[k];
+    ev_angle = was;
     if(err) return err;
     have_table = true;
     return NULL;
@@ -308,7 +316,10 @@ double rc_formula(int seq, double n, double x, bool *ok)
     ev_vars[prog->letter[1 + 2 * seq] - 'A'] = ev_real(x);
     memcpy(ascii, prog->ascii[seq], sizeof ascii);
     double r;
+    int was = ev_angle;
+    if(prog->rad) ev_angle = ANGLE_RAD;
     *ok = ev_value(ascii, &r) && fabs(r) < 1e9;
+    ev_angle = was;
     for(int k = 0; k < 7; k++) ev_vars[prog->letter[k] - 'A'] = keep[k];
     return r;
 }
@@ -716,6 +727,17 @@ static bool has_x(expr_t const *e)
     return false;
 }
 
+/* V110MATHS1: n typed as ALPHA N is the sequence's n (it is drawn as n: sin(n\xe6\x4f/2) gave 0 in every row); U N
+   stays as typed (the table says where u\xe5\xde is) */
+static void letter_n(expr_t *e)
+{
+    for(int i = 0; e && i < e->n; i++) {
+        item_t *t = &e->it[i];
+        if(t->kind == IT_CHAR) { if(t->code == 'N' && !(i && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == 'U')) t->code = 'n'; continue; }
+        for(int k = 0; k < 4; k++) letter_n(*slot(t, k));
+    }
+}
+
 static void edit_row(int i, int first, expr_t const *with)
 {
     row_t r[9];
@@ -758,6 +780,7 @@ static void edit_row(int i, int first, expr_t const *with)
         return;
     }
     m2_free(keep);
+    if(os_extras && !r[i].part) letter_n(*pe);
     have_table = false;
     rg_reset();
     /* CG100+ (UX6): one line about x, as the formula is entered */
@@ -802,6 +825,8 @@ static void full_text(rc_cell_t c, char *out, int size)
     }
     ev_num_text(c.v, 10, (char)0x87, out, size);
 }
+
+static int period;              /* V110MATHS1: the first sequence shown repeats every this many terms (0: no) */
 
 /* split: Table with Graph, the table in the right half */
 static void table_screen(bool tabs)
@@ -890,6 +915,13 @@ static void table_screen(bool tabs)
         os_text(FR_X + at_right(381) - 18 * cellsn, FR_Y + at_bottom(168), OSF_MATH, OS_BLACK, big);
         /* NOV0FIX1: "u n" typed as ALPHA U ALPHA N is U×N: where uₙ is (one Casio-style line, + on only) */
         if(un_hint) os_text(FR_X + 6, FR_Y + at_bottom(168), OSF_MENU, OS_BLACK, "u" SUB_N ": CATALOG > Recursion");
+        else if(os_extras && !split) {
+            char t[48];
+            int p = period;
+            if(p > 1) snprintf(t, sizeof t, prog && prog->rad ? "Period %d (radians)" : "Period %d", p);
+            else snprintf(t, sizeof t, prog && prog->rad ? "\xe6\x4f inside sin: radians" : "");
+            os_text(FR_X + 6, FR_Y + at_bottom(168), OSF_MENU, 0x7bef, t);
+        }
     }
     if(tabs) rc_tabs(1);
 }
@@ -916,10 +948,32 @@ static void table_view(void)
 
 /* From the Sequence tab to the Table tab: the table is made if it is not
    there. False with the OS's message on show */
+/* V110MATHS1: the period, from 26 terms worked out aside (the table has 6 at first), then the table again
+   (AQA 7357/1 Jun18 Q3: u\xe5\xde=sin(n\xe6\x4f/2), "state the period"). NULL, or the table's error */
+static char const *build_with_period(void)
+{
+    period = 0;
+    int s0 = dom_start, e0 = dom_end;
+    if(os_extras && dom_start >= 0 && dom_end - dom_start < 60) {
+        dom_start = pure_general() ? 1 : rc_first;
+        dom_end = dom_start + 25;
+        bool ok = !build_table() && rc_ncol;
+        for(int p = 1; ok && p <= 12 && !period; p++) {
+            period = p;
+            for(int r = 0; r + p < rc_rows && period; r++) {
+                rc_cell_t a = rc_term(r, rc_cols[0], false), b = rc_term(r + p, rc_cols[0], false);
+                if(a.err || b.err || !(fabs(a.v - b.v) <= 1e-9 * (1 + fabs(a.v)))) period = 0;
+            }
+        }
+        dom_start = s0;
+        dom_end = e0;
+    }
+    return build_table();
+}
 static bool open_table(void)
 {
     if(!have_table) {
-        char const *err = build_table();
+        char const *err = build_with_period();
         if(err) {
             have_table = false;
             sequence_error(err);
