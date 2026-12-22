@@ -13,8 +13,8 @@ int cold_unpack(void)
     extern uint8_t cold_ram[];
     extern uint8_t const cold_z[];
     extern uint32_t const cold_len, cold_zlen;
-    static uint8_t done;
-    if(!done) done = zinflate(cold_ram, (int)cold_len, cold_z, (int)cold_zlen) == (int)cold_len;
+    static uint8_t done;     /* (no Adler-32 pass: coldlink.py checked it) */
+    if(!done) done = zinflate_packed(cold_ram, (int)cold_len, cold_z, (int)cold_zlen) == (int)cold_len;
     return done;
 #else
     return 1;
