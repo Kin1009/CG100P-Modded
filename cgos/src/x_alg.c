@@ -1021,7 +1021,7 @@ static bool t_recur(char const (*a)[200], uint8_t const *ch)
         char t[40];
         snprintf(t, sizeof t, "%s" R0 " = " R1, l);
         if(!g || i <= m) {
-            if(K < 0) W("", t, cas_subst_raw(fn, U, u[i - 1]), u[i]);
+            if(K < 0) W("", t, cas_subst_raw(cas_subst_raw(f, N, c_int(i - 1)), U, u[i - 1]), u[i]);
             else if(number(u[i - 1])) { snprintf(t, sizeof t, "%s" R0, l); W("", t, u[i]); }      /* (k6-5 reads as k6) */
             else W("", t, cas_subst_raw(fn, U, u[i - 1]), u[i]);
         }

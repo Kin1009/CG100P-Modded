@@ -921,6 +921,18 @@ static bool t_binom(A)
         cas_work_text("x =", "\x06" "0: \x06" "1", (cx[]){ X0, cas_subst_raw(E, S_X, X0) }, 2);
         cas_work_text("", "= \x06" "0", (cx[]){ c_flt(cas_eval(v, NULL)) }, 1);
         cas_work_text("Exact:", "\x06" "0 = \x06" "1", (cx[]){ cas_subst_raw(B, S_X, X0), c_flt(cas_eval(w, NULL)) }, 2);
+        /* EDXALG: too big or too small, with no decimals (9MA0/02 Jun22 Q7b): (a+bx)^p with p<1 and bx/a<0 has every
+           term after the first of one sign, p's sign turned round */
+        int64_t pn, pd;
+        if(board()->edx && c_type(B) == C_POW && c_rational(c_arg(B, 1), &pn, &pd) && pn < pd && pn != 0) {
+            cx L = c_arg(B, 0), c0 = cas_simplify(cas_subst(L, S_X, c_int(0))), c1 = cas_simplify(cas_diff(L, S_X));
+            double z = cas_eval(c1, NULL) * xv / cas_eval(c0, NULL);
+            if(!cas_error && c_free_of(c1, S_X) && z < 0 && z > -1 && cas_eval(c0, NULL) > 0) {
+                cas_work_text("", pn > 0 ? "Every term after the first is negative here, the ones left out too:" : "Every term is positive here, the ones left out too:", NULL, 0);
+                cas_work_text("", pn > 0 ? "so the estimate is too big (an overestimate)" : "so the estimate is too small (an underestimate)", NULL, 0);
+            }
+            cas_error = 0;
+        }
         take();
         S->value(lab("Estimate="), c_flt(cas_eval(v, NULL)));
         next_part();
@@ -3328,6 +3340,7 @@ static bool pt_of(char const *s, cx *o, int f)
 /* Circle: from its equation, its centre and radius, three points on it or the ends of a diameter; then a point:
    inside, on (the tangent there) or outside (AQA 7357/1 Jun18 Q7b: "Determine whether the point D (-8, -2) lies
    inside the circle, on the circle or outside the circle") */
+void x_to_X(char *s);                                       /* x_eqx.c */
 static bool t_circle(A, uint8_t const *ch)
 {
     cx X = c_sym(S_X), Y = c_sym(24), C[2], P[3][2], r2 = 0;
@@ -3336,7 +3349,7 @@ static bool t_circle(A, uint8_t const *ch)
     if(a[0][0]) {
         char c[260];
         snprintf(c, sizeof c, "circle(%s)", a[0]);
-        for(char *p = c + 7; *p; p++) if(*p == 'x' && !isalpha((unsigned char)p[-1]) && !isalpha((unsigned char)p[1])) *p = 'X';
+        x_to_X(c + 7);
         if(!cmd(c, 0)) return false;
         if(!cas_last || c_type(cas_last) != C_LIST || c_n(cas_last) != 2) return fail("Math ERROR", "Not a circle's equation", 0);
         head("Centre and radius from the equation");

@@ -143,6 +143,8 @@ Qs = [  # (question, keys, the answers the scheme wants, its method in the Worki
     ('Jun23 P1 Q11b', form('exponential model', 1, 2, 1, '0', '3', '10', '2.79', None, None, '24', None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
     ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 2, 0, '0', '2', '5', '4', None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
     ('Jun23 P1 Q10a', form('centre radius', 'x²+Y²+6Kx-2KY+7=0', None, None, None, None, None, None, 0), ['(-3k,k)', '√(10k²-7)'], []),
+    ('Jun22 P2 Q7b', form('expansion', 'sqrt{4-9x}', '4', 'frac{1}{9}', None, None), ['1.7'], ['Every term after the first is negative', 'an overestimate', '9×(1)÷(9)']),
+    ('1/sqrt(4-9x) at 1/9: every term positive', form('expansion', 'frac{1}{sqrt{4-9x}}', '4', 'frac{1}{9}', None, None), [], ['Every term is positive', 'an underestimate']),
     ]
 Qs = [q for q in Qs if ONLY.lower() in q[0].lower()]
 for (n, k, ans, wk), (a, w) in zip(Qs, par(lambda q: every(q[1]), Qs)):
@@ -150,4 +152,29 @@ for (n, k, ans, wk), (a, w) in zip(Qs, par(lambda q: every(q[1]), Qs)):
     a, w, ans, wk = [t.replace(' ', '').lower() for t in (a, w)] + [[s.replace(' ', '').lower() for s in t] for t in (ans, wk)]
     check(n + ': the answers', a and all(s in a for s in ans), ([s for s in ans if s not in a], a[:300]))
     if wk: check(n + ': the method', all(s in w for s in wk), ([s for s in wk if s not in w], w[:300]))
+
+#--- 2. commands typed in Calculate --------------------------------------------------------------------------------
+def cas(c, board=1):
+    e = dict(os.environ, SIM_BOARD=str(board), SIM_CASTEXT='1', SIM_WORK='1', SIM_REASON='1')
+    for k in ('SIM_VANILLA', 'SIM_RAD', 'SIM_LOWER'): e.pop(k, None)
+    p = subprocess.run([SIM, '--cas', c], capture_output=True, timeout=60, env=e)
+    return decode(p.stderr.decode('latin-1')).replace(' ', '')
+Cs = [  # (command, in its answer or lines, never there); by hand or the mark scheme
+    ('factorthm((X-4)(X^(2)-3X+K)-42,X+2)', ['K=-17'], ['NotaFactor']),
+    ('factorthm(X^(3)-5X^(2)+AX+6,X-2)', ['A=3'], ['NotaFactor']),
+    ('factorthm(X^(3)-7X+6,X-5)', ['96'], []),                      # no letter: 125-35+6=96, not a factor
+    ('fnrange(3+(x-2)^(1/2),x>2)', ['f(x)>3'], ['f(x)≥3']),
+    ('fnrange(3x/(2x-5),x>2)', ['f(x)<-6', 'f(x)>(3)÷(2)', 'Notinthedomain:x=2'], ['undefinedatx=2']),
+    ('inverse(3/(x-2),x>2)', ['x>0'], []),
+    ('transf(F(x),2F(x+3))', ['3totheleft', 'factor2'], ['vector']),
+    ('transf(F(x),F(2x))', ['x-axis'], ['Stretchparalleltothey-axis']),
+    ('circle(X^(2)+Y^(2)-10X+16Y=80)', ['13+√89'], []),
+    ('linmodel(2,(0,3),(10,2.79))', ['a=1000', 'b=0.9528'], []),
+    ]
+Cs = [q for q in Cs if ONLY.lower() in q[0].lower()]
+for (c, yes, no), t in zip(Cs, par(lambda q: cas(q[0]), Cs)):
+    if SHOW: print('====', c, '\n' + t)
+    check(c, all(s in t.replace('(', '').replace(')', '') for s in [y.replace('(', '').replace(')', '') for y in yes]) and not any(s in t for s in no), t[:500])
+t = cas('circle(X^(2)+Y^(2)-10X+16Y=80)', 0)
+check('AQA: circle() as it was', 'Furthest' not in t and '169' in t, t[:300])
 print('passed %d of %d' % (passed, total))

@@ -373,6 +373,7 @@ static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
     /* EDXALG: a number put in for a letter (as is): 9 x 1/9 and 3 x (-5), not 91 (its bottom lost) and 3-5 */
     for(int i = 0, any = k != 1; i < n; i++) {
         if(c_type(f[i]) != C_NUM || !c_rational(f[i], &p, &q)) continue;
+        if(!any && p == 1 && q == 1 && n > 1) { for(int j = i; j + 1 < n; j++) f[j] = f[j + 1]; n--; i--; any = 0; continue; }     /* cos(pi /2), not cos(1pi /2) */
         if(any) str("\xa9");
         any = 1;
         if(p < 0) str("(\x87");
