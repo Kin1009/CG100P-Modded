@@ -4807,7 +4807,7 @@ cx cas_rootmap(cx p, int s, int kind, cx k)
 cx cas_rootpat(cx p, int s, cx pat, cx cond)
 {
     static char const *const name[4] = { "Sum of roots:", "Sum of pairs:", "Sum of triples:", "Product of roots:" };
-    cx c[5], eq[4], val[26] = { 0 };
+    cx c[5], eq[4] = { 0 }, val[26] = { 0 };       /* (a cubic leaves eq[3]: 0, not what was there) */
     if(c_type(p) == C_REL) p = c_sub(c_arg(p, 0), c_arg(p, 1));
     if(c_type(pat) != C_LIST || !c_free_of(pat, s)) return 0;
     int n = c_n(pat);
