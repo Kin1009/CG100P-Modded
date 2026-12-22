@@ -89,7 +89,9 @@ int cg_power_dark_build(uint8_t *dst, uint32_t at, uint8_t const *rom)
     int const panel = lits + 12 * 4, ptramp = panel + (int)PANEL_LEN;
     static uint32_t const to_os[] = { 0x80075090u, 0x800747F6u, 0x80074E22u, 0x80073ED4u, 0x80075254u };
     enum { TO_OS = sizeof to_os / sizeof *to_os };
-    if(fnv1a(rom + (PANEL - 0x80000000u), PANEL_LEN) != 0xA44B7FC6u) return 0;
+    /* V200BOOT: or the Casio Unlocked 2.0.0 image's, whose own fill is black already (one byte: E4FF, E400) */
+    uint32_t pf = fnv1a(rom + (PANEL - 0x80000000u), PANEL_LEN);
+    if(pf != 0xA44B7FC6u && pf != 0x54588A8Bu) return 0;
     if(!dst) return ptramp + 12 * TO_OS;
     if(at & 3) return 0;
     memcpy(dst, src, PO_LEN);
