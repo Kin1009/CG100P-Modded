@@ -493,6 +493,7 @@ static void tri(s3_t const *a, s3_t const *b, s3_t const *c, uint16_t col)
 }
 
 static inline void dot(int x, int y, int w, uint16_t c, int a) { if(x >= bx0 && x <= bx1 && y >= by0 && y <= by1) put(x, y, w, c, a); }
+static bool on_top;                     /* a cross section's line: before everything (measured) */
 /* one pixel in each column (or row) whose middle it passes, so a curve in short pieces is as thin as in one */
 static void line2(s3_t const *a, s3_t const *b, uint16_t c, int cover, int wide)
 {
@@ -509,7 +510,7 @@ static void line2(s3_t const *a, s3_t const *b, uint16_t c, int cover, int wide)
     if(from < f0) from = f0;
     if(to > t1) to = t1;
     for(int m = from; m < to; m++) {
-        int d = 16 * m + 8 - m0, o = (o0 * 16384 + sl * d) >> 18, w = a->w + ((sw * d) >> 10) + near_px;
+        int d = 16 * m + 8 - m0, o = (o0 * 16384 + sl * d) >> 18, w = on_top ? 32000 : a->w + ((sw * d) >> 10) + near_px;
         for(int k = -wide; k <= wide; k++) if(flat) dot(m, o + k, w, c, cover); else dot(o + k, m, w, c, cover);
     }
 }
@@ -604,7 +605,9 @@ static void lattice(patch_t const *q, p3_t const *p, s3_t const *s, int nu, int 
         if(g3_cross >= 0) {
             int64_t f[4];
             for(int k = 0; k < 4; k++) f[k] = r[k]->c[g3_cross] - cross_n;
+            on_top = true;
             contour(f, r, q->edge, LINE | 32, 1);
+            on_top = false;
         }
     }
 }
@@ -773,7 +776,7 @@ static void ruled(p3_t a, p3_t b, uint16_t c, int cover)
         if((y > by1 && y + dy > by1) || (y < by0 && y + dy < by0)) continue;
         for(int i = 0; i <= n; i++) {
             int px = n ? (2 * i * abs(dx) + n) / (2 * n) : 0, py = n ? (2 * i * abs(dy) + n) / (2 * n) : 0;
-            dot(dx < 0 ? x - px : x + px, dy < 0 ? y - py : y + py, s[k].w + (n ? (s[k + 1].w - s[k].w) * i / n : 0), c, cover);
+            dot(dx < 0 ? x - px : x + px, dy < 0 ? y - py : y + py, s[k].w + (n ? (s[k + 1].w - s[k].w) * i / n : 0) - (cover == (LINE | 32) ? 60 : 0), c, cover);     /* (an axis in a face: under it) */
         }
     }
 }

@@ -227,6 +227,8 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 bool popup_whole_frame;
 int popup_fit;                  /* V101PROBSIM: see os.h */
 int popup_typed = -1;
+bool popup_right_picks = true;          /* v110g3d: off, RIGHT does nothing (3D Graph's "Type:", measured) */
+bool popup_settings_key;                /* v110g3d: the SETTINGS key closes the list (Settings itself, measured) */
 int popup_from;
 int popup_ask_title_y = 45;
 bool popup_ask_stretched;       /* V101SHEET2: the stretched panel with another title row (Delete Sheet?) */
@@ -629,14 +631,14 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         popup_from = sel;
-        if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
+        if(k == K_OK || k == K_EXE || (k == K_RIGHT && popup_right_picks)) break;
         if(items[sel].flags & POP_VALUE) {
             /* on a value the number keys type it (its badges are greyed) */
             if(k == K_0 || (k >= K_1 && k <= K_9) || k == K_MINUS || k == K_DOT) { popup_typed = k; break; }
         }
         else for(int i = 0; i < n && i < BADGES; i++)
             if(k == pick_key(i)) { sel = i; goto done; }
-        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
+        if(k == K_BACK || k == K_TOOLS || k == K_LEFT || k == K_AC || k == K_HOME || (k == K_SETTINGS && popup_settings_key)) { sel = -1; popup_exit_key = k; break; }
     }
 done:
     *at = top;
@@ -859,7 +861,15 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
             m2_draw(e, at_mid_x(x0), at_mid_y(120), &c);
             for(int x = x0; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         }
-        else m2_draw(e, at_mid_x(54), at_mid_y(120), &c);
+        else {
+            /* v110g3d: cut at the end of its line (measured); CG100+ keeps the end being typed in sight */
+            int y0_, y1_, x0_, x1_, over = 0;
+            if(os_extras && c.e == e && c.pos == e->n) { int w_, u_, d_; m2_measure(e, &w_, &u_, &d_); over = w_ > 270 ? w_ - 270 : 0; }
+            m2_clip_get(&y0_, &y1_, &x0_, &x1_);
+            m2_clip_x(at_mid_x(54), at_mid_x(326));
+            m2_draw(e, at_mid_x(54 - over), at_mid_y(120), &c);
+            m2_clip_x(x0_, x1_);
+        }
         if(!popup_input_right || (popup_whole_frame && m2_empty(e)))
             for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         dupdate();

@@ -478,7 +478,10 @@ static int list(char const *title, popitem_t const *items, int n, int sel, int *
     void (*saved)(int, int, bool) = popup_art;
     popup_art = art;
     int t0 = 0;
+    popup_settings_key = true;      /* v110g3d (measured, Graph and 3D Graph): SETTINGS closes them all */
     int r = popup_list_top(title, items, n, sel, top ? top : &t0, behind);
+    popup_settings_key = false;
+    if(r >= 0) popup_exit_key = 0;
     popup_art = saved;
     return r;
 }
@@ -564,6 +567,7 @@ static void display_menu(void (*behind)(void))
             f[i].flags = POP_CHECK_ANY | (d == base + i ? POP_CHECK : 0);
         }
         int c = list(titles[sel], f, n, 0, NULL, behind);
+        if(c < 0 && popup_exit_key == K_SETTINGS) return;
         if(c >= 0) set_v[SI_DISPLAY] = (uint8_t)(base + c);
     }
 }
@@ -633,8 +637,9 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
         int it = items[sel], t = defs[it].type;
         if(t == T_TOG) { set_v[it] = !set_v[it]; push(); continue; }    /* EZ3: push: the screen behind shows it at once */
         if(t == T_VALUE) continue;           /* Grid Space: typing it is not done yet */
-        if(t == T_DISP) { display_menu(behind); continue; }
+        if(t == T_DISP) { display_menu(behind); if(popup_exit_key == K_SETTINGS) break; continue; }
         int c = choose(it, behind);
+        if(c < 0 && popup_exit_key == K_SETTINGS) break;
         if(c >= 0) set_v[it] = (uint8_t)c;
         push();
     }

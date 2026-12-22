@@ -46,6 +46,11 @@ void g3_tabs(int lit)
 {
     int y0 = at_bottom(193), n = 192 * 2;
     static uint16_t left[23][192];
+    static uint16_t arrow[2][23][21];       /* both ends' arrows show whichever tab is lit (measured) */
+    conic_tabs(2);
+    for(int r = 0; r < 23; r++) memcpy(arrow[0][r], &gint_vram[DWIDTH * (FR_Y + y0 + r) + FR_X], sizeof arrow[0][r]);
+    conic_tabs(0);
+    for(int r = 0; r < 23; r++) memcpy(arrow[1][r], &gint_vram[DWIDTH * (FR_Y + y0 + r) + FR_X + FR_W - 21], sizeof arrow[1][r]);
     conic_tabs(lit ? 3 : 0);
     if(!lit) {
         for(int r = 0; r < 23; r++) memcpy(left[r], &gint_vram[DWIDTH * (FR_Y + y0 + r) + FR_X], n);
@@ -67,6 +72,10 @@ void g3_tabs(int lit)
         box(180, y0, 191, y0 + 21, OS_BLACK);
         box(192, y0, 200, y0 + 21, OS_WHITE);
     }
+    for(int r = 2; r < 21; r++) for(int x = 0; x < 21; x++) {
+        if(!lit) dpixel(FR_X + x, FR_Y + y0 + r, arrow[0][r][x]);
+        else dpixel(FR_X + at_right(363) + x, FR_Y + y0 + r, arrow[1][r][x]);
+    }
     uint16_t on = OS_WHITE, off = OS_BLACK;
     box(30, y0 + 2, 170, y0 + 19, lit ? off : on);
     box(212, y0 + 2, 340, y0 + 19, lit ? on : off);
@@ -74,7 +83,7 @@ void g3_tabs(int lit)
     put(274 - os_text_width(OSF_MENU, "Graph") / 2, y0 + 2, OSF_MENU, lit ? off : on, "Graph");
 }
 
-void g3_status(void) { conic_status(); keypad_mod_icon(FR_X + 16, FR_Y); }
+void g3_status(void) { os_status(&img_status_list); keypad_mod_icon(FR_X + 16, FR_Y); }
 
 //--- the pictures ---------------------------------------------------------------------------
 
@@ -241,7 +250,7 @@ static void template_row(int i, int L, uint16_t c)
     g3fn_t const *f = &g3_fn[i];
     double const *v = f->v;
     static word_t const w_sph[] = { { 43, 24, "(X-" }, { 147, 24, ")\xE5\xC2+(Y-" }, { 280, 24, ")\xE5\xC2" },
-        { 55, 44, "+(Z-" }, { 170, 44, ")\xE5\xC2=" }, { 272, 44, "\xE5\xC2" }, { 0, 0, NULL } },
+        { 55, 44, "+(Z-" }, { 170, 44, ")\xE5\xC2=" }, { 271, 44, "\xE5\xC2" }, { 0, 0, NULL } },
         w_gen[] = { { 43, 24, "X\xE5\xC2+Y\xE5\xC2+Z\xE5\xC2+" }, { 213, 24, "X+" }, { 309, 24, "Y" }, { 55, 44, "+" }, { 139, 44, "Z+" }, { 234, 44, "=0" }, { 0, 0, NULL } },
         w_pln[] = { { 115, 24, "X+" }, { 211, 24, "Y" }, { 67, 44, "+" }, { 151, 44, "Z+" }, { 246, 44, "= 0" }, { 0, 0, NULL } },
         w_two[] = { { 43, 24, "P1=(" }, { 163, 24, "," }, { 247, 24, "," }, { 331, 24, ")" }, { 43, 44, "P2=(" }, { 163, 44, "," }, { 247, 44, "," }, { 331, 44, ")" },
@@ -373,7 +382,7 @@ static void draw_function(void)
             }
             if(is_template(f->type)) template_row(i, L, c);
             else row_line(i, p, L, s, bot);
-            if(!p && filled(i) && i != edit_row) colour_box(i, named(i) ? T + 6 : L, s, bot);
+            if(!p && filled(i) && (i != edit_row || edit_part)) colour_box(i, named(i) ? L - 24 : L, s, bot);
             if(s) pixels(at_right(354), named(i) || is_template(f->type) ? T : L, more_icon, 25, 24, OS_WHITE, bot);
         }
     }
@@ -417,7 +426,7 @@ void g3_row_name(int i, char *out, int size, int line)
 /* CATALOG on a row (measured): its letters, Absolute Value and the hyperbolic functions only */
 static void row_catalog(cursor_t *c)
 {
-    int t = g3_fn[edit_row].type, one = t == G3_XROT || t == G3_YROT;
+    int t = g3_fn[fsel].type, one = t == G3_XROT || t == G3_YROT;
     popitem_t const all[4] = { { t == G3_PARAM ? "S" : "X", NULL, 0 }, { t == G3_PARAM ? "T" : "Y", NULL, 0 }, { "Absolute Value", NULL, 0 }, { "Hyperbolic Calc", NULL, POP_CHEVRON } };
     popitem_t it[4] = { all[0], all[1 + one], all[2 + one], all[3] };
     static popitem_t const hy[6] = { { "sinh", NULL, 0 }, { "cosh", NULL, 0 }, { "tanh", NULL, 0 }, { "sinh\xE5\xCA", NULL, 0 }, { "cosh\xE5\xCA", NULL, 0 }, { "tanh\xE5\xCA", NULL, 0 } };
@@ -483,8 +492,20 @@ static void type_line(int first)
     cursor_t c = { e, first == -2 ? e->n : 0 };
     char const *var = f->type == G3_PARAM ? "T" : "X";
     bool store = false;
-    edit_row = i; edit_part = p; edit_c = &c;
     int k = first;
+    if(k == K_VARIABLE || (k == K_CATALOG && !keypad_mod())) {
+        /* (measured: BACK out of either list leaves the row as it was) */
+        expr_t *n = m2_new(NULL, 0, false);
+        cursor_t nc = { n, 0 };
+        if(k == K_VARIABLE) row_variable(&nc);
+        else row_catalog(&nc);
+        if(m2_empty(n)) { m2_free(n); m2_free(old); return; }
+        m2_free(e);
+        f->e[p] = e = n;
+        c = nc;
+        k = -1;
+    }
+    edit_row = i; edit_part = p; edit_c = &c;
     if(k >= 0) { m2_clear(e); c = (cursor_t){ e, 0 }; }
     while(1) {
         if(k >= 0) {
@@ -579,7 +600,7 @@ static int pick_template(int which, int *sel, int *top)
 
 static g3fn_t form;                     /* the template being filled in */
 static int f_sel, f_top;
-static bool f_typing;
+static bool f_typing, f_blank;          /* f_blank: AC on typed text leaves the line empty until the next key */
 static expr_t const *typed_e;
 static cursor_t const *typed_c;
 
@@ -670,19 +691,26 @@ static void draw_form(void)
         for(int d = 0; d < g->down; d++) { char p[2] = { '1' + d, 0 }; put(2, g->y[d] + 3, OSF_MENU, OS_BLACK, "P"); put(4 + os_text_width(OSF_MENU, "P"), g->y[d] + 3, OSF_MENU, OS_BLACK, p); }
     }
     if(f_typing) field_line(typed_e, typed_c, 0, FR_W, at_bottom(168), 0, at_bottom(192));
-    else big_value(form.v[f_sel]);
+    else if(!f_blank) big_value(form.v[f_sel]);
     g3_status();
     g3_tabs(0);
 }
 
 /* a value typed in a cell; false: left */
+static bool eq_digit(uint16_t c) { return (c >= '0' && c <= '9') || c == '.'; }
+/* the Ã10 key types the small Ã10 on the line, whatever its setting (measured) */
+static void form_key(cursor_t *c, int k)
+{
+    if(k == K_EXP10 && !keypad_mod()) m2_insert_char(c, 0x0F);
+    else field_type(c, k, draw_form);
+}
 static bool type_cell(int first, double *out)
 {
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
     bool ok = false;
     typed_e = e; typed_c = &c;
-    field_type(&c, first, draw_form);
+    form_key(&c, first);
     while(!m2_empty(e)) {
         f_typing = true;
         draw_form();
@@ -693,12 +721,17 @@ static bool type_cell(int first, double *out)
             m2_to_ascii(e, a, sizeof a);
             if(ev_value(a, out)) { ok = true; break; }
             popup_message(ev_message(ev_value_err ? ev_value_err : EV_SYNTAX), NULL, draw_form);
+            /* the cursor (measured): 1Ã·0 before the 0, Ã·3 at the start */
+            if(ev_value_err && ev_value_err != EV_SYNTAX)
+                while(c.pos > 0 && e->it[c.pos - 1].kind == IT_CHAR && (eq_digit(e->it[c.pos - 1].code))) c.pos--;
+            else if(!eq_digit(e->it[0].code)) c = (cursor_t){ e, 0 };
             continue;
         }
+        if(k == K_AC) f_blank = true;
         if(k == K_AC || k == K_BACK) break;
         if(k == K_HOME) { g3_go_home = true; break; }
         if(k == K_UP || k == K_DOWN) continue;
-        field_type(&c, k, draw_form);
+        form_key(&c, k);
     }
     f_typing = false;
     typed_e = NULL;
@@ -712,10 +745,11 @@ static bool cells_form(void)
     grid_t const *g = form_grid();
     int n = form_n();
     f_sel = 0;
-    f_typing = false;
+    f_typing = f_blank = false;
     while(!g3_go_home) {
         draw_form();
         dupdate();
+        f_blank = false;
         int k = key_wait(), c = g->columns ? f_sel / 3 : f_sel % g->across, d = g->columns ? f_sel % 3 : f_sel / g->across;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         if(field_popup_key(k) || eq_types_something(k)) {
@@ -850,8 +884,10 @@ static void pick_type(void)
     popitem_t it[5];
     for(int i = 0; i < 5; i++) it[i] = (popitem_t){ nm[i], NULL, POP_CHECK_ANY | (i == cur ? POP_CHECK : 0) };
     popup_title_left = true;
+    popup_right_picks = false;
     int r = popup_list("Type:", it, 5, 0, draw_function);
     popup_title_left = false;
+    popup_right_picks = true;
     if(r < 0) { if(popup_exit_key == K_HOME) g3_go_home = true; return; }
     if(!r) { templates(); return; }
     if(f->type != r) {
@@ -870,7 +906,7 @@ static void pick_type(void)
 static void open_row(int first)
 {
     g3fn_t *f = &g3_fn[fsel];
-    if(!f->type) { if(first == -1) pick_type(); }
+    if(!f->type) pick_type();
     else if(!is_template(f->type)) type_line(first);
     else if(first == -1) {
         form = *f;
@@ -958,6 +994,19 @@ void g3_settings(void (*behind)(void))
 
 //--- the View Window -------------------------------------------------------------------------------
 
+/* (measured: a Grid becomes a whole number from 2 to 50, the angles -180 < theta <= 180 and 0 <= phi < 360) */
+static int vw_q;
+static char const *vw_check(double *v)
+{
+    int q = vw_q;
+    double x = *v;
+    if(q == VXG || q == VYG || q == VSG || q == VTG) { x = floor(x + 0.5); *v = x < 2 ? 2 : x > 50 ? 50 : x; return NULL; }
+    if(q == VTH) return x > -180 && x <= 180 ? NULL : "Out of Domain";
+    if(q == VPH) return x >= 0 && x < 360 ? NULL : "Out of Domain";
+    bool low = q == VX0 || q == VY0 || q == VZ0 || q == VS0 || q == VT0;
+    return (low ? x >= g3_vw[q + 1] : x <= g3_vw[q - 1]) ? "Invalid Setting" : NULL;
+}
+
 bool g3_view_window(void (*under)(void), bool with_draw, bool angles_now)
 {
     static char const *const nm[G3_VWN] = { "\x90 Minimum", "\x90 Maximum", "\x90 Grid", "\xE6\xF0 Minimum", "\xE6\xF0 Maximum", "\xE6\xF0 Grid",
@@ -986,12 +1035,11 @@ bool g3_view_window(void (*under)(void), bool with_draw, bool angles_now)
         char label[32];
         snprintf(label, sizeof label, "%s:", nm[q]);
         double x = g3_vw[q];
-        if(!gt_form_edit(label, &x)) continue;
-        bool grid = q == VXG || q == VYG || q == VSG || q == VTG;
-        if(grid && !(x >= 2 && x <= 50)) { popup_message("Out of Domain", NULL, gt_behind_form); continue; }
-        if(grid) x = floor(x);
-        int o = q >= VTH || grid ? -1 : q == VX0 || q == VY0 || q == VZ0 || q == VS0 || q == VT0 ? 1 : 0;
-        if((o == 1 && x >= g3_vw[q + 1]) || (o == 0 && x <= g3_vw[q - 1])) { popup_message("Invalid Setting", NULL, gt_behind_form); continue; }
+        vw_q = q;
+        gt_form_check = vw_check;
+        bool typed = gt_form_edit(label, &x);
+        gt_form_check = NULL;
+        if(!typed) continue;
         if(x != g3_vw[q] && !(angles_now && q >= VTH)) live = false;
         g3_vw[q] = x;
         if(sel < n - 1) sel++;
@@ -1159,11 +1207,12 @@ static void function_tab(void)
         else if(k == K_SETTINGS) g3_settings(draw_function);
         else if(k == K_DEL && row) delete_menu(0);
         else if(k == K_OK || k == K_EXE || k == K_RIGHT) {
-            if(fsel == -1) { if(k != K_RIGHT) g3_view_window(draw_function, false, false); }
+            if(fsel == -1) g3_view_window(draw_function, false, false);
             else if(!row) { if(k != K_RIGHT) go_graph(); }
-            else if(k != K_RIGHT || g3_part_count(g3_fn[fsel].type)) open_row(-1);
+            else if(k != K_RIGHT || !is_template(g3_fn[fsel].type)) open_row(-1);
         }
-        else if(k == K_LEFT && row && g3_part_count(g3_fn[fsel].type)) open_row(-2);
+        else if(k == K_LEFT && row && !is_template(g3_fn[fsel].type)) open_row(-2);
+        else if(k == K_AC && row) delete_menu(1);
     }
 }
 

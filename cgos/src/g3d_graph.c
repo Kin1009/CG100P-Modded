@@ -70,16 +70,18 @@ static void labels(void)
 {
     double s = 1024.0 / g3_zoom;
     int cx = at_mid_x(192), cy = at_mid_y(121), x, y;
-    if(g3_label) {
+    if(g3_label && (g3_box || g3_axes)) {
         char t[24];
         #define NUM(v) vars_element_text(v, t, sizeof t)
         #define W_ os_text_width(OSF_SMALL, t)
+        if(g3_box) {
         spot(1, -1, 1, s, cx, cy, &x, &y); NUM(hi_(2)); halo(x - 2 - W_, y - 12, OSF_SMALL, t, true);
         spot(1, -1, -1, s, cx, cy, &x, &y); NUM(lo_(2)); halo(x - 2 - W_, y - 12, OSF_SMALL, t, true);
         NUM(lo_(1)); halo(x - 2 - W_, y + 2, OSF_SMALL, t, true);
         spot(1, 1, -1, s, cx, cy, &x, &y); NUM(hi_(1)); halo(x - 2 - W_, y + 2, OSF_SMALL, t, true);
         NUM(hi_(0)); halo(x + 2, y + 2, OSF_SMALL, t, true);
         spot(-1, 1, -1, s, cx, cy, &x, &y); NUM(lo_(0)); halo(x + 2, y + 2, OSF_SMALL, t, true);
+        }
         double z[3];
         bool in[3];
         for(int a = 0; a < 3; a++) { z[a] = (-lo_(a) - hi_(a)) / (hi_(a) - lo_(a)); in[a] = z[a] >= -1 && z[a] <= 1; }
@@ -368,8 +370,10 @@ static void trace(void)
     while(!g3_go_home) {
         tool_screen();
         dupdate();
-        int k = key_wait(), n = g3_grid_steps(tr_i, k == K_UP || k == K_DOWN);
-        int *at = k == K_UP || k == K_DOWN ? &tr_b[tr_i] : &tr_a[tr_i];
+        int k = key_wait();
+        bool line = g3_fn[tr_i].type == G3_LINE, second = (k == K_UP || k == K_DOWN) && !line;
+        if(line && (k == K_LEFT || k == K_RIGHT)) continue;     /* a line's are \xe2\x96\xb2 and \xe2\x96\xbc alone (measured) */
+        int n = g3_grid_steps(tr_i, second), *at = second ? &tr_b[tr_i] : &tr_a[tr_i];
         if(k == K_BACK || k == K_AC || k == K_HOME) { home_key(k); break; }
         if(k == K_PGUP || k == K_PGDOWN) { do tr_i = (tr_i + (k == K_PGUP ? 1 : G3_N - 1)) % G3_N; while(!g3_drawn(tr_i)); trace_grid(); }
         if((k == K_RIGHT || k == K_UP) && *at < n) { ++*at; trace_grid(); }
@@ -424,7 +428,7 @@ static void cross_section(int a)
             double v = g3_cross_at;
             snprintf(l, sizeof l, "Enter %c-Value:", "XYZ"[a]);
             expr_t *e = m2_new(NULL, 0, false);
-            for(int first = k; popup_input(l, e, behind_tool, first); first = -1) {
+            for(int first = k; popup_input(l, e, behind_tool, first); first = -2) {
                 char s[128];
                 if(m2_empty(e)) continue;
                 m2_to_ascii(e, s, sizeof s);

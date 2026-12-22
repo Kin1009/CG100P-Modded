@@ -2080,6 +2080,7 @@ void gt_value_text(double v, char *out, int size)
 /* Edit a value in the entry dialog over the form: OK on the row shows the
    old value with the cursor before it; a typed key (popup_typed) starts
    afresh. True if *v was given a new number. */
+char const *(*gt_form_check)(double *v);    /* V110G3D: a value that can't be: its message, then back to what was typed; may round it */
 bool gt_form_edit(char const *label, double *v)
 {
     int first = popup_typed;
@@ -2089,7 +2090,7 @@ bool gt_form_edit(char const *label, double *v)
         char old[24];
         /* (GT5, measured: the line shows 13 digits, -9.424777960769) */
         if(gt_value_hook) gt_value_text(*v, old, sizeof old);
-        else ev_num_text(*v, 13, (char)0x87, old, sizeof old);
+        else ev_num_text(*v, *v < 0 ? 13 : 14, (char)0x87, old, sizeof old);     /* (V110G3D, measured: 3.1415926535898: 15 places) */
         m2_insert_string(&c, old);
         first = -2;
     }
@@ -2103,8 +2104,10 @@ bool gt_form_edit(char const *label, double *v)
         bool bad = false;
         for(char const *p = ascii; *p; p++)
             if(*p == '~' && p > ascii && ((p[-1] >= '0' && p[-1] <= '9') || p[-1] == '.')) bad = true;
-        if(!bad && ev_value(ascii, &val)) { *v = val; break; }
-        popup_message("Syntax ERROR", NULL, gt_behind_form);
+        bool good = !bad && ev_value(ascii, &val);
+        char const *no = good ? gt_form_check ? gt_form_check(&val) : NULL : "Syntax ERROR";
+        if(!no) { *v = val; break; }
+        popup_message(no, NULL, gt_behind_form);
         first = -1;          /* back to what was typed */
     }
     m2_free(e);

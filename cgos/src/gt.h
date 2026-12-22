@@ -156,6 +156,7 @@ void gt_pan(void);
 void gt_range_check(void);          /* "Out of Drawing Range" */
 int gt_range_warning(char const *const *labels, int n, void (*under)(void));     /* V110G3D: its popup; the row picked */
 extern void (*gt_form_art)(int i, int y, bool sel);     /* V110G3D: drawn on a value form's rows in place of its button */
+extern char const *(*gt_form_check)(double *v);    /* V110G3D: gt_form_edit's values (gt_graph.c) */
 void gt_dots_title(int x);          /* V110G3D: the next popup_list's title starts with "..." at x (0: as ever) */
 void gt_full_peek(void);
 void gt_graph_key(int k);          /* the keys of the Graph tab itself */
