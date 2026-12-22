@@ -75,7 +75,7 @@ palette_t const palettes[] = {
     /* V103THEME2 (Sayer 20 Dec 20:18: "dark femboy theme, more themes as well"). Femboy Dark: Femboy's
        extras (extras = 2: its own gradient, hearts and cursor, theme.c fbx) on a near-black plum page,
        soft pink-white text, hot-pink lit rows, deep rose-to-lavender bars, lilac / pink / baby-blue icons */
-    PALX("Femboy Dark",     0x1A1020, 0xF5E6F0, 0x6A2E68, 0xFFFFFF, 0xC8317A, 0xFFFFFF, 0x9DB4FF, 0xB8A2BC, 0x3E2250, 0x000000, 0x000000, 0xFF6FA8, 0x6EE0A0, 0xD08CFF, 0x7CD4FF, 0xFFD86A, 0xB48CFF, 0xFF7AB8, 0x8FB8FF, 2),
+    PALX("Femboy Dark",     0x1A1020, 0xF5E6F0, 0xA2489E, 0xFFFFFF, 0xC8317A, 0xFFFFFF, 0x9DB4FF, 0xB8A2BC, 0x3E2250, 0x000000, 0x000000, 0xFF6FA8, 0x6EE0A0, 0xD08CFF, 0x7CD4FF, 0xFFD86A, 0xB48CFF, 0xFF7AB8, 0x8FB8FF, 2),
     /* ... and five more, each unlike the 23 before: Ember (graphite page, a burning-orange lit row),
        Blueprint (a blue page, white lines, a pale lit row with dark text), Lemon (a pale yellow page,
        gold bars), Retro (a handheld's olive-green screen) and High Contrast Dark (black page, white
@@ -358,12 +358,12 @@ static uint16_t scale_lin(uint16_t c, uint16_t dark, uint16_t light)
     return pack8(v[0], v[1], v[2]);
 }
 /* A Casio dim icon may need a little more separation from its themed surface: towards the ink a step at a
-   time, so that it still looks dimmed (the ink itself is a button that works). 4.8: lin_tab's straight pieces
+   time, so that it still looks dimmed (the ink itself is a button that works). 5.0: lin_tab's straight pieces
    read a dark bar up to 0.3 too high, and 4.5 is wanted */
 static uint16_t readable_gray(uint16_t c, uint16_t bg, uint16_t ink)
 {
     uint16_t v = scale(c, bg, ink), w = v;
-    for(int k = 1; k <= 8 && !contrast_at_least(w, bg, 48); k++) w = mix(ink, v, k);
+    for(int k = 1; k <= 8 && !contrast_at_least(w, bg, 50); k++) w = mix(ink, v, k);
     return w;
 }
 /* V110FILES: System > CG100+ > Colour-blind Safe: the graph colours (Plot and Line
@@ -1019,7 +1019,12 @@ static void lit_grow(int x0, int y0, int x1, int y1, uint8_t *tagged)
         if(b > x1 && b - x1 <= GROW) any |= tag_run(y, x1 + 1, b);
         if(any && tagged) tagged[y] = 1;
     }
-    for(int dir = -1; dir <= 1; dir += 2)
+    for(int dir = -1; dir <= 1; dir += 2) {
+        /* (a box named with an empty row at its end: what comes after is another button's outline, not its edge) */
+        uint16_t const *e0 = gint_vram + DWIDTH * (dir < 0 ? y0 : y1);
+        bool lit = false;
+        for(int x = x0; x <= x1 && !lit; x++) lit = sel_dark(e0[x]);
+        if(!lit) continue;
         for(int k = 1, y = (dir < 0 ? y0 : y1) + dir; k <= 5 && y >= FR_Y && y < FR_Y + FR_H; k++, y += dir) {
             if(theme_bar_row(y) && !in_pop(x0, y)) break;
             uint16_t const *r = gint_vram + DWIDTH * y;
@@ -1033,6 +1038,7 @@ static void lit_grow(int x0, int y0, int x1, int y1, uint8_t *tagged)
             if((a > fx0 && r[a - 1] == 0x0000) || (b < fx1 && r[b + 1] == 0x0000) || 2 * (b - a + 1) < x1 - x0 + 1) break;
             if(tag_run(y, a, b) && tagged) tagged[y] = 1;
         }
+    }
 }
 /* (only rows with dirty[y] set are looked at, NULL: all; a box found from one is
    followed up and down past them, so a box whose text alone changed is whole;
