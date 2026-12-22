@@ -522,6 +522,25 @@ static bool ln_product(cx f, int s)
     return ln == 1 && sum;
 }
 
+/* V110MATHS1: a sum in x times e^(kx+c) or its sin, cos: by parts as a whole ((x+1)e^(x/2), AQA practice set 2 Paper 1
+   Q12d), not multiplied out */
+static bool sum_product(cx f, int s)
+{
+    if(c_type(f) != C_MUL) return false;
+    int fn = 0, sum = 0;
+    cx co[2];
+    for(int i = 0; i < c_n(f); i++) {
+        cx x = c_arg(f, i), in = 0;
+        if(c_free_of(x, s)) continue;
+        if(is_poly(x, s)) { sum += c_type(x) == C_ADD && cas_poly(x, s, co, 1) == 1; if(c_type(x) != C_ADD) return false; continue; }
+        if(c_type(x) == C_POW && c_free_of(c_arg(x, 0), s)) in = c_arg(x, 1);
+        else if(c_type(x) == C_FN && (c_kind(x) == F_SIN || c_kind(x) == F_COS)) in = c_arg(x, 0);
+        if(!in || cas_poly(in, s, co, 1) != 1) return false;
+        fn++;
+    }
+    return fn == 1 && sum == 1;
+}
+
 static cx by_parts(cx f, int s)
 {
     cx P = ONE, T = 0;
@@ -644,7 +663,7 @@ static cx integ(cx f, int s)
         if((r = by_substitution(f, s))) { if(!method) method = "Substitution"; break; }
         cas_error = e0;
         /* NOV2FIX2: a polynomial times ln (or an inverse trig): by parts, not expanded and term by term */
-        if(depth == 1 && ln_product(f, s) && (r = by_parts(f, s))) { if(!method) method = "Parts"; parts_top = true; break; }
+        if(depth == 1 && (ln_product(f, s) || sum_product(f, s)) && (r = by_parts(f, s))) { if(!method) method = "Parts"; parts_top = true; break; }
         cas_error = e0;
         cx g = cas_expand(f), nu_, de_;
         split_frac(f, &nu_, &de_);
@@ -1109,6 +1128,17 @@ static cx subst_shown(cx a, int s, cx w, bool *simple)
             for(int i = 0; i < m; i++) v[i] = t[i];
             n = m;
         }
+    }
+    if(c_type(a) == C_MUL && !all) {        /* V110MATHS1: 2 and e^0 in one number: 2(1+0), not "21(1+0)" */
+        int first = -1, m = 0;
+        for(int i = 0; i < n; i++) {
+            if(c_type(v[i]) != C_NUM) { v[m++] = v[i]; continue; }
+            if(first < 0) { first = m; v[m++] = v[i]; }
+            else v[first] = cas_simplify(c_mul(v[first], v[i]));
+        }
+        if(first >= 0 && m > 1 && c_is(v[first], 1)) { for(int i = first; i + 1 < m; i++) v[i] = v[i + 1]; m--; }
+        if(m == 1) return v[0];
+        n = m;
     }
     cx r = c_raw(c_type(a), v, n);
     if(c_type(a) == C_ADD) { *simple = false; return r; }
@@ -1588,6 +1618,16 @@ static cx area_between(cx top, cx bot, int s, cx lo, cx hi)
             if(p) a.neg = !a.neg;
             R[nr++] = a;
         }
+    }
+    {   /* V110MATHS1: like terms first: (12-2x)-(x\xe5\xc2-8x+12) = 6x-x\xe5\xc2 (AQA practice set 2 Paper 1 Q5b) */
+        cx H = cas_expand(c_sub(top, bot)), pc[13];
+        if(H && !cas_error && !c_is(bot, 0) && cas_poly(H, s, pc, 12) >= 0 && !cas_error && (c_type(H) == C_ADD ? c_n(H) : 1) < nr) {
+            cas_work_text("Top - bottom:", "\x06" "0 - (\x06" "1) = \x06" "2", (cx[]){ top, bot, H }, 3);
+            cx r = area_between(H, ZERO, s, lo, hi);
+            if(!r) { cas_error = e0; cas_work_trim(nw); }
+            return r;
+        }
+        cas_error = e0;
     }
     for(int pass = 0; pass < 2; pass++)             /* a positive term first, as sum_text */
         for(int i = 0; i < nr; i++) if(R[i].neg == pass) D[nd++] = R[i];

@@ -152,6 +152,7 @@ void m2_set_small(expr_t *e);                   /* UX4: all of it in the small s
 /* NOV0FIX1: set while a CG+ setup field drawn wholly small is measured or drawn: its own
    fractions sit with the bar at the middle of the line (not an exponent's, as Casio) */
 extern bool m2_small_mid;
+extern bool m2_small_line;              /* V110MATHS1: a Working line: fractions inside fractions level with their row */
 char const *m2_token_text(uint16_t code);
 int m2_small_ink(uint16_t code, int *x0);                         /* V101SHEET: a glyph's inked columns */
 void m2_small_char(int x, int y, uint16_t code, uint16_t c);     /* BASEN1: the small maths font, cell top left at x, y (frame) */        /* a token's letters (sin( ...) */

@@ -152,5 +152,6 @@ v1fintest 2155 2168
 v110colourtest 35 35
 v110audituitest 59 59
 v1g3dtest 465 465
+v110maths1test 118 118
 v101pythontest 1719 1719
 v110auditgraphtest 428 428

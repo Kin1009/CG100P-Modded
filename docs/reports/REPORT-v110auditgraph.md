@@ -1,6 +1,6 @@
 # v110auditgraph: the graph apps before 2.0.0 (Graph&Table, Geometry, Conic Graphs, Dyna Graph, 3D Graph)
 
-Branch `v110auditgraph`, from main, main merged back in (with v110python and v110colour). **It also carries v110g3d**: main
+Branch `v110auditgraph`, from main, main merged back in (with v110python, v110colour and v110maths1). **It also carries v110g3d**: main
 has no 3D Graph yet, so merging this branch brings that app with it (its report is `REPORT-v110g3d.md`). No other repo was
 changed. Nothing was flashed, copied to a calculator, published or pushed.
 
@@ -63,7 +63,7 @@ the real OS 02.20 (the emulator) that CG100+ did not match before (55 of them in
 ## 2. What was tried
 
 * Every screen, tab, list and tool of the five apps by keys from HOME, beside the real OS in the emulator: **1,611 steps in
-  145 walks**. Main matches 878, this branch 1,458. About 300 more single screens for the keys above.
+  145 walks**. Main matched 878 when the job began, this branch 1,497. About 300 more single screens for the keys above.
 * Awkward cases: empty, huge, tiny and wrong input; leaving half way and back; power off half way; + off; Full Screen; Light,
   OLED, Femboy Dark and a custom theme.
 * Where features meet: search into each app and BACK, HOME and back, Undo and Redo, power off in the middle, themes in Modify.
@@ -76,7 +76,7 @@ the real OS 02.20 (the emulator) that CG100+ did not match before (55 of them in
 
 ## 4. Left, and why
 
-* 153 of the 1,611 steps still differ: HOME's app order (UK and US), single dots of steep curves, frames caught while the
+* 114 of the 1,611 steps still differ: HOME's app order (UK and US), single dots of steep curves, frames caught while the
   emulator was busy, and the small things below.
 * The coordinates of a kept point can still be on another side than the OS's: 2 of the 64 points, on a steep falling curve,
   and one Intersection of three crowded graphs.
@@ -89,9 +89,6 @@ the real OS 02.20 (the emulator) that CG100+ did not match before (55 of them in
 * Modify > Copy with 2A in the row writes 2(3)x; the OS puts brackets round it. The same value.
 * Conic Graphs has no Undo (nothing happens); that would be a new feature.
 * The r= and parametric Graph Points were not compared with the OS.
-
-**Seen elsewhere:** v110filestest needs an installer with `fromcalc`, and no built one is left in the installer folders. It was built
-in /tmp from the v110files commit and given with `CU_INSTALLER`. Without it the suite scores 39, under its baseline of 42.
 
 **For Criftal:** nothing seen in those parts.
 
