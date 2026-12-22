@@ -36,7 +36,7 @@ Text, Colour-blind Safe, Menu Animations, custom themes, Edexcel, and PGUP and P
 
 - After Casio's apps come **Question**, **Link** and **eActivity**, then add-ins in storage.
 - `ALPHA` and a cell's letter opens it: `ALPHA 7` is Question (M).
-- Apps that are not built yet (3D Graph, Exam Mode, E-CON5) are grey. Opening one says so and stays on HOME.
+- Apps that are not built yet (Exam Mode, E-CON5) are grey. Opening one says so and stays on HOME.
 - `CATALOG` searches every app, tool, formula and setting.
 - With Country set to International, the apps are in the order of Casio's international models.
 

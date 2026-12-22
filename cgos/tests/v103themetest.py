@@ -107,7 +107,7 @@ DARK = [n for n in ORDER if lum(rgb(PAL[n]['bg'])) < lum(rgb(PAL[n]['ink']))]
 
 # --- the screens -------------------------------------------------------------------------------------
 W = lambda ms: 'wait=%d' % ms
-PT = ['SQRT', 'OK']
+PT = ['SQRT']                 # HOME's Periodic Table (the constants are in CATALOG, My Files in eActivity)
 FILES = tempfile.mkdtemp()
 
 
@@ -126,16 +126,14 @@ def my_files_store():
 
 
 my_files_store()
-MY = ['SQRT', 'DOWN', 'DOWN', 'OK']
+MY = ['UP', 'RIGHT', 'RIGHT', 'RIGHT', 'OK', 'OK']
+SC = ['OK', 'CATALOG', 'XTT']
 # name: (keys, extra env, store (None: none, '': empty, path), kinds)  kinds: pt = the table (no popup), pop = a popup is up
 S = {
     'home': (['wait=100'], {}, None, ''),
     'home_p2': (['PGDOWN'], {}, None, ''),
     'home_p3': (['PGDOWN', 'PGDOWN'], {}, None, ''),
     'home_us': (['wait=100'], {'SIM_HOMEQ': '0'}, None, ''),
-    'db': (['SQRT'], {}, None, ''),
-    'db_full': (['SQRT'], {'SIM_FULL': '1'}, None, 'full'),
-    'db_full2': (['SQRT', 'DOWN'], {'SIM_FULL': '1'}, None, 'full'),
     'pt': (PT, {}, None, 'pt'),
     'pt_full': (PT, {'SIM_FULL': '1'}, None, 'pt full'),
     'pt_move': (PT + ['RIGHT'] * 30, {}, None, 'pt'),
@@ -158,11 +156,9 @@ S = {
     'pt_detail_fe': (PT + ['RIGHT'] * 25 + ['OK'], {}, None, 'photo'),
     'pt_detail_tools': (PT + ['OK', 'TOOLS'], {}, None, 'pop photo'),
     'pt_detail_edit': (PT + ['OK', 'TOOLS', '1'], {}, None, 'photo'),
-    'consts': (['SQRT', 'DOWN', 'OK'], {}, None, ''),
-    'consts_list': (['SQRT', 'DOWN', 'OK', 'OK'], {}, None, ''),
-    'consts_list_full': (['SQRT', 'DOWN', 'OK', 'OK'], {'SIM_FULL': '1'}, None, 'full'),
-    'consts_tools': (['SQRT', 'DOWN', 'OK', 'OK', 'TOOLS'], {}, None, 'pop'),
-    'consts_detail': (['SQRT', 'DOWN', 'OK', 'OK', 'OK'], {}, None, ''),
+    'consts': (SC, {}, None, 'pop'),
+    'consts_list': (SC + ['OK'], {}, None, 'pop'),
+    'consts_list_full': (SC + ['OK'], {'SIM_FULL': '1'}, None, 'pop'),
     'myfiles_empty': (MY, {}, '', ''),
     'myfiles_list': (MY, {}, FILES, ''),
     'myfiles_list_full': (MY, {'SIM_FULL': '1'}, FILES, 'full'),

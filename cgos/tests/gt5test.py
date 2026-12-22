@@ -64,7 +64,7 @@ check('default/sim-rad', run('SIN XTT RPAR EXE'), 'gt5_ref/typed_rad_sin.png')
 #    a row being typed, Calculate; off in the stock (vanilla) mode
 check('toggle/graph-rad-to-deg', run('SIN XTT RPAR EXE NEXTTAB 2 2 1 SHIFT SETTINGS', vanilla=False), 'gt5_ref/g_deg_sin.png')
 check('toggle/graph-deg-to-rad', run('SIN XTT RPAR EXE NEXTTAB 2 2 1 SHIFT SETTINGS SHIFT SETTINGS', vanilla=False), 'gt5_ref/g_rad_sin.png')
-check('toggle/graph-vanilla-does-nothing', run('SIN XTT RPAR EXE NEXTTAB 2 2 1 SHIFT SETTINGS BACK BACK NEXTTAB 1'), 'gt5_ref/g_rad_sin.png')
+check('toggle/graph-vanilla-does-nothing', run('SIN XTT RPAR EXE NEXTTAB 2 2 1 SHIFT SETTINGS BACK NEXTTAB'), 'gt5_ref/g_rad_sin.png')      # (V110AUDITGRAPH: as the OS: no Settings, and straight back to the graph)
 deg_bar = np.asarray(Image.open('gt5_ref/typed_deg_tan.png').convert('RGB'), int)
 rad_bar = np.asarray(Image.open('gt5_ref/typed_rad_sin.png').convert('RGB'), int)
 check('toggle/table-status', run('SIN XTT RPAR EXE NEXTTAB 2 2 1 NEXTTAB SHIFT SETTINGS', vanilla=False), deg_bar, (0, 23))

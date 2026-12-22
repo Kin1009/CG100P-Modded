@@ -39,7 +39,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-static batlog_t ring[BATLOG_N];
+static batlog_t *ring;          /* V110G3D: on the heap, from the first entry (16 KiB of static RAM before) */
 static int head, count, unsaved;
 
 void batlog_thresholds(int type, int th[4])
@@ -54,6 +54,7 @@ batlog_t const *batlog_at(int i) { return i >= 0 && i < count ? &ring[(head + i)
 
 void batlog_push(batlog_t const *e)
 {
+    if(!ring && !(ring = malloc(BATLOG_N * sizeof *ring))) return;
     if(count < BATLOG_N) ring[(head + count++) % BATLOG_N] = *e;
     else { ring[head] = *e; head = (head + 1) % BATLOG_N; }
     if(unsaved < BATLOG_N) unsaved++;

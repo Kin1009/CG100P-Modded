@@ -449,7 +449,7 @@ def run_cable(name, turned, plug_at=0):
 
 for name in imgs if Cpu else ():
     r = run_cable(name, False)
-    case('cable %s: only the byte emptied: the first off after plugging in comes back (as on Kin\'s)' % name,
+    case('cable %s: only the byte emptied: the first off after plugging in comes back' % name,
          r == ['off', 'back on', 'off', 'off', 'off'], r)
     r = run_cable(name, True)
     case('cable %s: the sense turned around first: every off stays off, cable in or out' % name,

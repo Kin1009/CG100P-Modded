@@ -106,6 +106,7 @@ enum { M_NONE, M_XY, M_LEN, M_SLOPE, M_EQN, M_RAD, M_CIRC, M_AREA, M_ANGLE, M_PE
 
 #define GMAX 200
 #define VMAX 600
+#define GSTR 96                 /* V110AUDITGRAPH: a function up to 95 characters (31 drew nothing, or a cut one); the rest 31 */
 #define SMAX 40                 /* texts, functions, expressions and labels (16 up to V101GEOM2) */
 /* V101GEOM2: TOOLS > Animate. An animation moves a point along the curve it is on (from t0 to t1, the curve's
    length one unit); traces are points whose places are marked while it runs; the table's columns are
@@ -125,7 +126,7 @@ typedef struct {
     int n, nv, nlab, ids;       /* ids: the last @ number given */
     gob_t o[GMAX];
     int16_t v[VMAX];
-    char s[SMAX][32];
+    char s[SMAX][GSTR];
     ganims_t A;
 } gfig_t;
 static gfig_t *G, *U;           /* the figure, and the one Undo goes back to */
@@ -1636,7 +1637,20 @@ static void zoom_box(int *ax, int *ay, int *bx, int *by)
 static void inv_px(int x, int y) { px(x, y, getpx(x, y) == OS_BLACK ? OS_WHITE : OS_BLACK); }
 static gob_t att;               /* V101GEOM3: Attached Angle being placed */
 static bool msg3;               /* (cgemu) Animate > Table with none: no "Press [TOOLS]" behind the message */
+static void draw_all(void);
 static void draw_screen(void)
+{
+    if(tool != T_ZBOX) { draw_all(); return; }
+    /* V110AUDITGRAPH (cgemu): the zoom box is drawn with nothing lit; what was selected still is after it */
+    uint8_t was[GMAX];
+    int h = hv;
+    hv = -1;
+    for(int i = 0; i < G->n; i++) { was[i] = (G->o[i].fl & F_SEL) != 0; G->o[i].fl &= ~F_SEL; }
+    draw_all();
+    for(int i = 0; i < G->n; i++) if(was[i]) G->o[i].fl |= F_SEL;
+    hv = h;
+}
+static void draw_all(void)
 {
     yoff = mbox && mraise ? 14 : 0;
     os_clear();
@@ -1705,8 +1719,9 @@ static void draw_screen(void)
         put(at_right(236), at_bottom(189), OSF_MENU, OS_BLACK, "Press [TOOLS]");
         tools_key(at_right(359), at_bottom(189));
     }
-    if(grasp && tool != T_PAN) tool_tab(35);
-    else if(tool && tool <= T_PREF && tool != T_ATT) tool_tab(tool - 1);
+    /* (V110AUDITGRAPH, cgemu: no tool's picture under a list or a dialog) */
+    if(!in_popup && grasp && tool != T_PAN) tool_tab(35);
+    else if(!in_popup && tool && tool <= T_PREF && tool != T_ATT) tool_tab(tool - 1);
     if(tool == T_ZBOX && npick) {   /* the zoom box (pink) */
         int ax, ay, bx, by;
         zoom_box(&ax, &ay, &bx, &by);
@@ -2254,42 +2269,50 @@ static int ask_key = -1;        /* V101GEOM2: a key already typed (a digit on Ed
 static char const *ask_err;     /* ... and the error out of range ("Out of Domain"; else Range ERROR) */
 /* (cgemu) "Times(0=inf)": the dialog's title draws its infinity 18 px wide, bolder than the menu font's (7F 53) */
 static uint32_t const inf_big[8] = { 0x3c1e0000, 0x7f7f0000, 0xe7f38000, 0xc1c18000, 0xc1c18000, 0xe7f38000, 0x7f7f0000, 0x3c1e0000 };
-static void ask_title(char const *title)
+static void ask_title(char const *title, int mv)
 {
     char t[40];
     strncpy(t, title, sizeof t - 1); t[sizeof t - 1] = 0;
     char *b = strchr(t, 1);
     if(b) *b = 0;
-    int x = os_text(OS_X + 48, OS_Y + 67, OSF_MENU, OS_BLACK, t);
+    int x = os_text(OS_X + 48, OS_Y + 67 + mv, OSF_MENU, OS_BLACK, t);
     if(!b) return;
-    for(int j = 0; j < 8; j++) for(int i = 0; i < 18; i++) if((inf_big[j] >> (31 - i)) & 1) gint_vram[DWIDTH * (OS_Y + 71 + j) + x + 1 + i] = OS_BLACK;
-    os_text(x + 19, OS_Y + 67, OSF_MENU, OS_BLACK, b + 1);
+    for(int j = 0; j < 8; j++) for(int i = 0; i < 18; i++) if((inf_big[j] >> (31 - i)) & 1) gint_vram[DWIDTH * (OS_Y + 71 + mv + j) + x + 1 + i] = OS_BLACK;
+    os_text(x + 19, OS_Y + 67 + mv, OSF_MENU, OS_BLACK, b + 1);
 }
 static char const *ask_t, *ask_l;     /* the dialog an error shows over (ask_value) */
 static expr_t *ask_e;
 static bool ask_s;
+extern bool keypad_flat;        /* calc.c: x² and ^ as characters */
 static bool ask_3;              /* (cgemu) a whole number up to 3 digits ([2~100]): the line 18 px longer */
 static void ask_draw(cursor_t *c)
 {
-    popup_frame(53, 132);
-    ask_title(ask_t);
-    for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + 108) + OS_X + x] = OS_BLACK;
-    os_text(OS_X + 48, OS_Y + 115, OSF_MENU, OS_BLACK, ask_l);
-    int w, up, dn, x0 = ask_s ? ask_3 ? 270 : 288 : 54;
+    int w, up, dn, x0 = ask_s ? ask_3 ? 270 : 288 : 54, lim = ask_3 ? 3 : 2;
     m2_measure(ask_e, &w, &up, &dn);
+    /* V110AUDITGRAPH: a fraction or a root is taller than the line: the box grows down to hold it (it was
+       drawn over "f(x)=" and through the line). The OS's line is flat and never needs it */
+    int hi = up > 8 ? up - 6 : 0, lo = dn > 28 ? dn - 22 : 0;
+    if(ask_s || !ask_e->n) hi = lo = 0;
+    int mv = hi + lo > 24 ? 24 - hi - lo : 0;       /* ... then up, */
+    if(mv < -24) { mv = -24; if(lo > 48) lo = 48; hi = 48 - lo; }       /* and that is the screen's height */
+    popup_frame(53 + mv, 132 + hi + lo);
+    ask_title(ask_t, mv);
+    for(int x = 32; x <= 344; x += 2) gint_vram[DWIDTH * (OS_Y + 108 + mv) + OS_X + x] = OS_BLACK;
+    os_text(OS_X + 48, OS_Y + 115 + mv, OSF_MENU, OS_BLACK, ask_l);
     bool nb = m2_no_box;
     m2_no_box = true;           /* (cgemu) an empty value shows only the cursor */
     /* (cgemu, V101GEOM2) right-aligned with a cell for the cursor after it: "5" inked 291-303, the cursor 306-308;
        empty, no cursor at all; the cursor shows about 260 ms after a key there, here at once */
-    int cw = !w ? 0 : c ? 20 : 2;       /* (cgemu) under an error (no cursor) the cursor's cell goes: "55" ends at 322 */
-    m2_draw(ask_e, at_mid_x(ask_s ? 326 - (w + cw < 30 ? 30 : w + cw) : 54), at_mid_y(144), ask_s && !ask_e->n ? NULL : c);
+    bool full = ask_s && ask_e->n >= lim;       /* (V110AUDITGRAPH, cgemu: a full line has no cursor cell either) */
+    int cw = !w ? 0 : c && !full ? 20 : 2;       /* (cgemu) under an error (no cursor) the cursor's cell goes: "55" ends at 322 */
+    m2_draw(ask_e, at_mid_x(ask_s ? 326 - (w + cw < 30 ? 30 : w + cw) : 54), at_mid_y(144) + hi + mv, ask_s && (!ask_e->n || full) ? NULL : c);
     m2_no_box = nb;
-    for(int x = x0; x <= 326; x++) for(int y = 168; y <= 169; y++) gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = OS_BLACK;
+    for(int x = x0; x <= 326; x++) for(int y = 168 + mv + hi + lo; y <= 169 + mv + hi + lo; y++) gint_vram[DWIDTH * (OS_Y + y) + OS_X + x] = OS_BLACK;
 }
 static void ask_behind(void) { behind(); popup_dim(); ask_draw(NULL); }
 static bool ask(char const *title, char const *label, expr_t *e, bool shrt)
 {
-    cursor_t c = { e, e->n };
+    cursor_t c = { e, shrt ? 0 : e->n };       /* (V110AUDITGRAPH, measured: after an error the cursor is before the value) */
     bool first = true;
     key_wait_release();
     ask_t = title; ask_l = label; ask_e = e; ask_s = shrt;
@@ -2302,6 +2325,7 @@ static bool ask(char const *title, char const *label, expr_t *e, bool shrt)
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
         if(k == K_BACK || k == K_HOME) { if(k == K_HOME) go_home = true; key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        if(shrt && ((k >= K_1 && k <= K_9 && k != K_PLUS && k != K_MINUS) || k == K_0) && e->n >= (ask_3 ? 3 : 2)) continue;     /* (measured: the line is full) */
         keypad_type(&c, k);
     }
 }
@@ -2319,7 +2343,7 @@ static bool ask_value(char const *title, char const *range, double *v, double lo
         m2_to_ascii(e, a, sizeof a);
         if(!a[0]) continue;
         if(ev_value(a, &x) && fabs(x) >= lo && fabs(x) <= hi && (!whole || x == floor(x))) { *v = x; ok = true; break; }
-        popup_message(ev_value(a, &x) ? ask_err ? ask_err : "Range ERROR" : "Syntax ERROR", NULL, ask_err ? ask_behind : behind);
+        popup_message(ev_value(a, &x) ? ask_err ? ask_err : "Range ERROR" : "Syntax ERROR", NULL, ask_behind);
     }
     mdeg = false;
     m2_free(e);
@@ -2487,16 +2511,27 @@ static void add_func(void)
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return;
     say("Angle unit is Rad.");
+    keypad_flat = true;         /* V110AUDITGRAPH (cgemu): the OS's line is flat: x², x^3 */
     while(ask("Function", "f(\x90)=", e, false)) {
-        char a[32];
+        char a[300];
         m2_to_ascii(e, a, sizeof a);
-        int j = a[0] ? new_str() : -1;
-        if(j < 0) { if(a[0]) need("Memory ERROR", NULL); continue; }
+        /* V110AUDITGRAPH (cgemu): Syntax ERROR over the box, and back to what was typed */
+        double v;
+        ev_value_err = 0;
+        bool bad = !a[0] || (!ev_value(a, &v) && ev_value_err == EV_SYNTAX);
+        int j = bad || strlen(a) >= GSTR ? -1 : new_str();
+        if(j < 0) {
+            msg[0] = 0;
+            popup_message(bad ? "Syntax ERROR" : "Memory ERROR", NULL, ask_behind);
+            say("Angle unit is Rad.");
+            continue;
+        }
         remember();
         strcpy(G->s[j], a);
         add(GK_FUNC, -1, -1, j, 0, 0);
         break;
     }
+    keypad_flat = false;
     msg[0] = 0;
     m2_free(e);
 }
@@ -3185,10 +3220,10 @@ static void file_save(void);
 static void file_delete_(void);
 static void tools_menu(void)
 {
+    /* V110AUDITGRAPH (measured): TOOLS always opens on Draw; the row is kept only for BACK out of a list */
     static char const *const top[11] = { "Draw", "Draw Special", "Option", "Properties", "File", "View", "Edit",
         "Construct", "Transformations", "Animate", "Key Help" };
-    static int last;
-    int r, s = -1;
+    int last = 0, r, s = -1;
 again:
     r = menu_at("Tools", top, 11, 0x3ff, -1, 0, last);
     if(r < 0) return;
@@ -3208,7 +3243,10 @@ again:
         if(s <= 4) set_tool(T_TRI + s);
         else if(s == 5) {
             double v = ngon_n;
-            if(ask_value("Number of Sides", "[3~12]:", &v, 3, 12, true)) { ngon_n = (int)v; set_tool(T_NGON); }
+            ask_err = "Out of Domain";
+            bool ok = ask_value("Number of Sides", "[3~12]:", &v, 3, 12, true);
+            ask_err = NULL;
+            if(ok) { ngon_n = (int)v; set_tool(T_NGON); }
         }
         else add_func();
         break;
@@ -3242,7 +3280,8 @@ again:
     case 4: {
         static char const *const it[4] = { "New", "Open", "Save As", "Delete" };
         s = menu("Tools > File", it, 4, 0x0a, -1, 0);
-        if(s == 0) { if(ask_ok("Clear current image?")) { clear_all(); vcx = vcy = 0; vs = 25; } }
+        /* (V110AUDITGRAPH, measured: nothing drawn, nothing asked) */
+        if(s == 0) { if(!G->n || ask_ok("Clear current image?")) { clear_all(); vcx = vcy = 0; vs = 25; } }
         else if(s == 1) file_open();
         else if(s == 2) file_save();
         else if(s == 3) file_delete_();
@@ -4116,7 +4155,7 @@ static void fig_pack(vpack_t *wp, bool sel)
         vp_u8(&w, o->nf); vp_u8(&w, o->ls); vp_u16(&w, o->id);
     }
     for(int i = 0; i < G->nv; i++) vp_u16(&w, G->v[i]);
-    for(int i = 0; i < SMAX; i++) { int l = strnlen(G->s[i], 31); vp_u8(&w, l); vp_bytes(&w, (uint8_t const *)G->s[i], l); }
+    for(int i = 0; i < SMAX; i++) { int l = strnlen(G->s[i], GSTR - 1); vp_u8(&w, l); vp_bytes(&w, (uint8_t const *)G->s[i], l); }
     ganims_t const *A = &G->A;
     uint8_t h[5] = { A->na, A->ntr, A->ncol, A->times, A->steps };
     vp_bytes(&w, h, 5);
@@ -4211,7 +4250,7 @@ static bool fig_read(vread_t *rp, int ver, gfig_t *Fp, double *cx, double *cy, d
             F.o[F.n++] = (gob_t){ .k = GK_LOCK, .fl = F_HIDE, .mk = rd ? M_RAD : M_LEN, .a = i, .b = -1, .c = -1, .t = o->t };
     }
     for(int i = 0; i < nv; i++) { F.v[i] = vr_u16(&r); if(F.v[i] >= n) return false; }
-    for(int i = 0; i < (ver >= 4 ? SMAX : 16); i++) { int l = vr_u8(&r); if(l > 31) return false; vr_bytes(&r, (uint8_t *)F.s[i], l); F.s[i][l] = 0; }
+    for(int i = 0; i < (ver >= 4 ? SMAX : 16); i++) { int l = vr_u8(&r); if(l >= GSTR) return false; vr_bytes(&r, (uint8_t *)F.s[i], l); F.s[i][l] = 0; }
     if(ver >= 3) {
         ganims_t *A = &F.A;
         uint8_t h[5];

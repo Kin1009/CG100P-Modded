@@ -1,17 +1,20 @@
-/* CG100+ (V110FIN): the text of the files CMakeLists.txt lists as COLD (Formulas, Solve a Question, CATALOG...), 70 KB,
-   is in the add-in deflated, for its 2 MiB, and inflated once to where the code expects it (lib/coldlink.py). Called
-   with the apps' pictures (assets_unpack_rest): after HOME's first frame, or before an app or the tour that opens without
-   HOME. Nothing in those files runs before that. (Not in the simulator, nor in the giac build: there the text is as is.) */
+/* CG100+ (V110FIN, V110G3D): the text of nearly every file (those CMakeLists.txt lists as COLD and all that are link-time
+   optimised), 170 KB, is in the add-in deflated, for its 2 MiB, and inflated once to where the code expects it
+   (lib/coldlink.py): before main(), as a constructor, for main() starts with gint's and lib/'s own files and those are
+   optimised so too. Nothing before that reads a literal of theirs; this file and inflate.c are not among them. (In the simulator and the giac build the text is as is.) */
 #include "inflate.h"
 
+#ifdef CG_COLD
+__attribute__((constructor))
+#endif
 int cold_unpack(void)
 {
 #ifdef CG_COLD
     extern uint8_t cold_ram[];
     extern uint8_t const cold_z[];
     extern uint32_t const cold_len, cold_zlen;
-    static uint8_t done;
-    if(!done) done = zinflate(cold_ram, (int)cold_len, cold_z, (int)cold_zlen) == (int)cold_len;
+    static uint8_t done;     /* (no Adler-32 pass: coldlink.py checked it) */
+    if(!done) done = zinflate_packed(cold_ram, (int)cold_len, cold_z, (int)cold_zlen) == (int)cold_len;
     return done;
 #else
     return 1;

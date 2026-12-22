@@ -1,6 +1,6 @@
-int deg 4df0440eb78b2811
-int deg vanilla b3ad77b043dc3ad8
-int rad 7ba6ebbe149163ea
+int deg b3af30ed59e5da89
+int deg vanilla a7363e778f3a1de6
+int rad 2aa229dfa8699a10
 ddx deg 20bbe27f4a79b5ee
 ddx deg vanilla 80296396adf9daa0
 sin30 deg 9b9b6a918dadefcc
@@ -27,4 +27,4 @@ trace dy/dx deg b6d0104224a3f201
 trace dy/dx deg vanilla cedd0c5577935bc9
 graph solve integral deg d9372af4bc3c4f85
 graph solve integral deg vanilla 7fea4fef7f48341e
-graph solve integral rad c9205fdd4d792a7d
+graph solve integral rad f1fab27f353879c3

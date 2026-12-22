@@ -22,6 +22,9 @@
 #include "theme.h"
 #include "elog.h"
 #include "menuanim.h"
+bool eq_types_something(int k);         /* equation.c: a key that types */
+bool keypad_type(cursor_t *c, int k);
+extern bool keypad_flat, keypad_line;   /* calc.c */
 
 
 #define ITEM0   72
@@ -105,6 +108,11 @@ void os_tabs(bopti_image_t const *img)
 //--- Popups ----------------------------------------------------------------------
 
 /* Popup coordinates: the OS's own, in the middle of the panel */
+/* v110g3d: a list drawn lower (3D Graph's "Enter Value" sits 26 down, measured) */
+int popup_drop;
+static int pop_dy;
+#undef OS_Y
+#define OS_Y ((DHEIGHT - OS_H) / 2 + pop_dy)
 static void px(int x, int y, uint16_t c)
 {
     if((unsigned)(OS_X + x) < DWIDTH && (unsigned)(OS_Y + y) < DHEIGHT)
@@ -236,6 +244,8 @@ void popup_swatch(int x, int y, uint16_t fill, uint16_t edge)
 bool popup_whole_frame;
 int popup_fit;                  /* V101PROBSIM: see os.h */
 int popup_typed = -1;
+bool popup_right_picks = true;          /* v110g3d: off, RIGHT, LEFT and TOOLS do nothing (3D Graph's "Type:", measured) */
+bool popup_settings_key;                /* v110g3d: the SETTINGS key closes the list (Settings itself, measured) */
 int popup_from;
 int popup_ask_title_y = 45;
 bool popup_ask_stretched;       /* V101SHEET2: the stretched panel with another title row (Delete Sheet?) */
@@ -265,12 +275,12 @@ static uint32_t const toggle_sel_bits[17] = { 0x07fffe00, 0x1c000380, 0x300000c0
    on the selected row the same picture inverted */
 static void badge_grey(int x, int y, int k, bool sel)
 {
-    if(k >= BADGES || !set_v[SI_OPTNUM]) return;
+    if(k >= BADGES + 6 || !set_v[SI_OPTNUM]) return;
     uint32_t on[24] = { 0 }, disc[24] = { 0 };
     for(int r = 0; r < 22; r++) {
         int first = -1, last = -1;
         for(int i = 0; i < 24; i++)
-            if((badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1) {
+            if(k < BADGES ? (badge_bits[k][3 * r + i / 8] >> (7 - i % 8)) & 1 : (badge_fk[k - BADGES][r] >> (23 - i)) & 1) {
                 on[r] |= 1u << i;
                 if(first < 0) first = i;
                 last = i;
@@ -368,12 +378,14 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     /* The screen behind the popup (drawn without dupdate), dimmed, then the panel */
     if(rows != ROWS_ALL) goto list;
     if(!popup_keep_under || OS_SLOW) {
+        pop_dy = 0;
         if(behind) behind();
         popup_dim();
     }
+    pop_dy = popup_drop;
     if(popup_whole_frame) {
         popup_frame(POP_Y, popup_fit > 0 && popup_fit < POP_ROWS ? POP_H - PITCH * (POP_ROWS - popup_fit) : POP_H);
-        if(sel != top) title_rule();   /* under the title */
+        if(sel != top && !(items[top].flags & POP_PILL)) title_rule();   /* under the title (measured: none over a button) */
     }
     else {
         popup_surface(POP_X, POP_Y, POP_W, POP_H);
@@ -437,6 +449,7 @@ static void draw_rows(char const *title, popitem_t const *items, int n, int sel,
     }
 
 list:;
+    pop_dy = popup_drop;
     popup_scrolls = n > POP_ROWS || popup_bar_short;       /* V101FIX */
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
@@ -465,7 +478,7 @@ list:;
                 uint16_t *p = gint_vram + DWIDTH * (OS_Y + r) + OS_X + 31;
                 for(int x = 31; x <= POP_BAR_END; x++) *p++ = OS_WHITE;
             }
-            if(k == 0 && popup_whole_frame && sel != top) title_rule();
+            if(k == 0 && popup_whole_frame && sel != top && !(it->flags & POP_PILL)) title_rule();      /* (measured: none over a button) */
         }
         bool s = (i == sel), lit = s;      /* lit: a pill row's button */
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
@@ -568,6 +581,7 @@ list:;
         for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
     }
     popup_scrolls = false;
+    pop_dy = 0;
     if(!drawing_only) dupdate();
 }
 
@@ -611,6 +625,16 @@ int list_page(int k, int sel, int top, int vis, int n)
     return sel;
 }
 
+/* V110AUDITGRAPH (measured): a key where a number can be typed, before its box is open: 1 it starts the number
+   (every key that types: π, sin and √ too), -1 it was SHIFT or ALPHA (kept for the next key), 0 neither */
+int popup_value_key(int k)
+{
+    if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); return -1; }
+    if(k == K_COMMA && !keypad_mod()) return 0;
+    if(!os_extras && keypad_mod() && (k == K_POW || k == K_FRAC)) return 0;
+    return eq_types_something(k);
+}
+
 int popup_list(char const *title, popitem_t const *items, int n, int sel, void (*behind)(void))
 {
     int top = 0;
@@ -624,7 +648,7 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
 /* V110AUDITMATHS (measured in Calculate, Statistics, Spreadsheet and Financial): the key that opened a menu, and
    AC, close all of it from any depth ("Tools > Mode": back to the app, not to Tools); another menu's key does
    nothing in it. The menu is known by its title. */
-int popup_closing;                      /* the key of the menu being left whole; the next key ends it (os_key_filter) */
+int popup_closing;                      /* AC, or the key of the menu being left whole; the next key ends it (os_key_filter) */
 static int menu_key(char const *title)
 {
     static struct { char const *t; int k; } const m[5] = { { "Tools", K_TOOLS }, { "Settings", K_SETTINGS },
@@ -637,7 +661,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
 {
     static int closed;
     int menu = menu_key(title);
-    if(popup_closing && menu == popup_closing && closed++ < 8) { popup_exit_key = K_AC; return -1; }
+    if(popup_closing && (popup_closing == K_AC || menu == popup_closing) && closed++ < 8) { popup_exit_key = K_AC; return -1; }
     closed = 0;
     int top = *at, was = ROWS_ALL, was_top = 0;
     if(sel < 0 || sel >= n) sel = 0;
@@ -646,13 +670,14 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
     if(top < 0) top = 0;
     popup_typed = -1;
     key_wait_release();
+    bool after_mod = false, mod_was = false;    /* V110AUDITGRAPH (measured): a digit after SHIFT or ALPHA picks no row */
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
         if(n == 0) {        /* V1APPS: "No Data": only leaving does anything */
             draw_rows(title, items, n, 0, 0, behind, ROWS_ALL);
             int k = key_wait();
-            if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
+            if(k == K_BACK || (menu && k == menu) || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
             continue;
         }
         if(was >= 0 && (top != was_top || ((items[sel].flags ^ items[was].flags) & POP_VALUE))) was = ROWS_LIST;
@@ -662,6 +687,8 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         popup_keep_under = false;
         was = sel; was_top = top;
         int k = key_wait();
+        after_mod = mod_was;
+        mod_was = (k == K_SHIFT || k == K_ALPHA) && !mod_was;
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         /* V110FIN (measured in Calculate and Financial): the page keys go to the page's end, then a page on; RIGHT
@@ -673,8 +700,11 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         if(k == K_LEFT && !strstr(title, " > ") && (!os_extras || !strcmp(title, "Tools") || !strcmp(title, "Settings"))) continue;
         if(k == K_OK || k == K_EXE || k == K_RIGHT) break;
         if(items[sel].flags & POP_VALUE) {
-            /* on a value the number keys type it (its badges are greyed) */
-            if(k == K_0 || (k >= K_1 && k <= K_9) || k == K_MINUS || k == K_DOT) { popup_typed = k; break; }
+            /* on a value the number keys type it (its badges are greyed). V110AUDITGRAPH (measured): so does every
+               key that types, SHIFT's and ALPHA's too: π was a 7, sin and √ did nothing */
+            int t = popup_value_key(k);
+            if(t < 0) continue;
+            if(t) { popup_typed = k; break; }
         }
         else if(popup_key) {
             int i = popup_key(k);
@@ -685,10 +715,11 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
             }
         }
         else for(int i = 0; i < n && i < BADGES; i++)
-            if(k == pick_key(i)) { sel = i; goto done; }
+            if(k == pick_key(i) && !after_mod) { sel = i; goto done; }
         if(popup_exit_also && k == popup_exit_also) { sel = -1; popup_exit_key = k; break; }
-        if(menu && (k == menu || k == K_AC)) { popup_closing = menu; sel = -1; popup_exit_key = k; break; }
-        if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_HOME) { sel = -1; popup_exit_key = k; break; }
+        /* V110AUDITGRAPH: AC in a list with another title closes the ones it came from too */
+        if((menu && k == menu) || k == K_AC) { popup_closing = k; sel = -1; popup_exit_key = k; break; }
+        if(k == K_BACK || (k == K_LEFT && popup_right_picks) || k == K_HOME || (k == K_SETTINGS && popup_settings_key)) { sel = -1; popup_exit_key = k; break; }
     }
 done:
     *at = top;
@@ -933,12 +964,13 @@ int keypad_mod(void);
 bool popup_input_right;
 int popup_input_n;               /* V110AUDITMATHS: the old name's length: the underline is no shorter (measured) */
 int popup_input_x;
-bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
+int popup_input_pos;            /* V110AUDITGRAPH: where the cursor was when it returned: first -3 opens there again */
+static bool input_box(char const *label, expr_t *e, void (*behind)(void), int first)
 {
-    cursor_t c = { e, first == -2 ? 0 : e->n };   /* -2: cursor before the old value */
+    cursor_t c = { e, first == -2 ? 0 : first == -3 && popup_input_pos < e->n ? popup_input_pos : e->n };   /* -2: cursor before the old value */
     if(first >= 0) keypad_type(&c, first);
     bool once = true, was_tall = false;
-    int mod = -1;
+    int mod = -1, hi = 0, lo = 0;
     key_wait_release();
     while(1) {
         /* (the screen behind shows SHIFT and ALPHA in its status bar) */
@@ -948,8 +980,15 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
           m2_measure(e, &w_, &up_, &down_);
           bool tall = up_ + down_ > 21 || w_ > 260;
           if(tall || was_tall) once = true;
-          was_tall = tall; }
+          was_tall = tall;
+          /* V110AUDITGRAPH: a fraction or a tall root went through the line and out of the panel: it grows to hold it */
+          hi = lo = 0;
+          if(!popup_input_right && !m2_empty(e)) { hi = up_ > 8 ? up_ - 6 : 0; lo = down_ > 28 ? down_ - 22 : 0; }
+          if(lo > 56) lo = 56;
+          if(hi + lo > 56) hi = 56 - lo; }
         popup_under(behind, &once);
+        if(hi || lo) popup_frame(ERR_Y, ERR_H + hi + lo);
+        else {
         popup_surface(ERR_X, ERR_Y, ERR_W, ERR_H);
         for(int r = 0; r < ERR_H; r++)
             for(int cc = 0; cc < ERR_W; cc++) {
@@ -959,6 +998,7 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
                 if(v == 3 || (v == 2 && r > 20 && r < ERR_H - 14 && cc > 10 && cc < ERR_W - 15)) v = 1;
                 if(v) px(ERR_X + cc, ERR_Y + r, v == 1 ? OS_WHITE : OS_BLACK);
             }
+        }
         os_text(OS_X + 48, OS_Y + 86, OSF_MENU, OS_BLACK, label);
         if(popup_whole_frame && m2_empty(e))   /* measured: just the cursor */
             for(int y = 120; y < 142; y++) { px(54, y, OS_BLACK); px(55, y, OS_BLACK); px(56, y, OS_BLACK); }
@@ -979,16 +1019,33 @@ bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
             else m2_draw(e, at_mid_x(x0), at_mid_y(120), &c);
             for(int x = x0; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
         }
-        else m2_draw(e, at_mid_x(54), at_mid_y(120), &c);
+        else {
+            /* v110g3d: cut at the end of its line (measured); CG100+ keeps the end being typed in sight */
+            int y0_, y1_, x0_, x1_, over = 0;
+            if(os_extras && c.e == e && c.pos == e->n) { int w_, u_, d_; m2_measure(e, &w_, &u_, &d_); over = w_ > 270 ? w_ - 270 : 0; }
+            m2_clip_get(&y0_, &y1_, &x0_, &x1_);
+            m2_clip_x(at_mid_x(54), at_mid_x(326));
+            m2_draw(e, at_mid_x(54 - over), at_mid_y(120) + hi, &c);
+            m2_clip_x(x0_, x1_);
+        }
         if(!popup_input_right || (popup_whole_frame && m2_empty(e)))
-            for(int x = 54; x <= 326; x++) { px(x, 144, OS_BLACK); px(x, 145, OS_BLACK); }
+            for(int x = 54; x <= 326; x++) { px(x, 144 + hi + lo, OS_BLACK); px(x, 145 + hi + lo, OS_BLACK); }
         dupdate();
         int k = key_wait();
-        if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
+        if(k == K_EXE || k == K_OK) { popup_input_pos = c.e == e ? c.pos : e->n; key_wait_release(); return true; }
         if(k == K_BACK || k == K_HOME) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         keypad_type(&c, k);
     }
+}
+bool popup_input(char const *label, expr_t *e, void (*behind)(void), int first)
+{
+    bool flat = keypad_flat, line = keypad_line;
+    if(!os_extras) keypad_flat = keypad_line = true;
+    bool ok = input_box(label, e, behind, first);
+    keypad_flat = flat;
+    keypad_line = line;
+    return ok;
 }
 
 /* A message in the error panel (warning icon, or popup_complete's tick); any key closes it. One line at

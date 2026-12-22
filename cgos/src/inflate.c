@@ -10,12 +10,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define FASTB 9
+#define FASTB 10
+#define LITERAL 0x80       /* (the kind: a literal, or a code length's symbol) */
+#define ODD 0x40           /* the end of the block, or a symbol there is not: decode() takes it */
 
 typedef struct {
     uint16_t count[16];        /* codes of each length (1..15) */
     uint16_t sym[288];         /* symbols in code order */
-    uint16_t fast[1 << FASTB]; /* the next FASTB bits (first bit lowest): symbol << 4 | length, 0: longer */
+    uint32_t fast[1 << FASTB]; /* the next FASTB bits (first bit lowest): what << 16 | kind or extra bits << 8 | minus the
+                                  length (as SH's shld wants it), 0: a longer code. V110G3D: a length or distance is its
+                                  base and extra bits already (codes()) */
 } huff_t;
 
 typedef struct {
@@ -49,8 +53,27 @@ static inline unsigned getbits(zs_t *s, int n)
     return v;
 }
 
+static uint16_t const len_base[29] = { 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
+    35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258 };
+static uint8_t const len_extra[29] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+    3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0 };
+static uint16_t const dist_base[30] = { 1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129,
+    193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577 };
+static uint8_t const dist_extra[30] = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+    7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13 };
+
+/* one symbol as codes() wants it, but for its code's length */
+static uint32_t entry(int sym, bool dist)
+{
+    if(dist) return sym < 30 ? (uint32_t)dist_base[sym] << 16 | dist_extra[sym] << 8 : (uint32_t)sym << 16 | ODD << 8;
+    if(sym < 256) return (uint32_t)sym << 16 | LITERAL << 8;
+    if(sym == 256 || sym > 285) return (uint32_t)sym << 16 | ODD << 8;
+    return (uint32_t)len_base[sym - 257] << 16 | len_extra[sym - 257] << 8;
+}
+
 /* the code from lengths len[0..n); false if it is over-subscribed */
-static bool build(huff_t *h, uint8_t const *len, int n)
+__attribute__((optimize("O2")))
+static bool build(huff_t *h, uint8_t const *len, int n, bool dist)
 {
     uint16_t next[16];
     memset(h->count, 0, sizeof h->count);
@@ -67,17 +90,20 @@ static bool build(huff_t *h, uint8_t const *len, int n)
     /* the look-up table: each code bit-reversed (deflate sends a code's first bit first,
        the bit buffer has it lowest), every FASTB-bit pattern that starts with it */
     memset(h->fast, 0, sizeof h->fast);
-    unsigned code = 0;
-    for(int l = 1, k = 0; l <= FASTB; l++, code <<= 1)
-        for(int j = 0; j < h->count[l]; j++, k++, code++) {
-            unsigned r = 0;
-            for(int b = 0; b < l; b++) r |= ((code >> b) & 1) << (l - 1 - b);
-            for(unsigned x = r; x < (1u << FASTB); x += 1u << l) h->fast[x] = (uint16_t)(h->sym[k] << 4 | l);
+    unsigned r = 0;                  /* the code, reversed: a longer one starts the same, so it stays from length to length */
+    for(int l = 1, k = 0; l <= FASTB; l++)
+        for(int j = 0; j < h->count[l]; j++, k++) {
+            uint32_t e = entry(h->sym[k], dist) | (uint8_t)-l;
+            for(unsigned x = r; x < (1u << FASTB); x += 1u << l) h->fast[x] = e;
+            unsigned m = 1u << (l - 1);
+            while(r & m) { r ^= m; m >>= 1; }
+            r |= m;
         }
     return true;
 }
 
-__attribute__((optimize("O2")))           /* V110MERGE: the hot pair, as putrecv.c's LZ unpacker */
+/* one symbol: the code lengths and, a bit at a time, codes longer than FASTB bits and a block's last symbols */
+__attribute__((optimize("O2")))
 static int decode(zs_t *s, huff_t const *h)
 {
     /* whole bytes into the buffer while there is room, without running past the end
@@ -86,11 +112,11 @@ static int decode(zs_t *s, huff_t const *h)
         s->bitbuf |= (uint32_t)*s->in++ << s->bitcnt;
         s->bitcnt += 8;
     }
-    unsigned e = h->fast[s->bitbuf & ((1u << FASTB) - 1)];
-    if(e && (int)(e & 15) <= s->bitcnt) {
-        s->bitbuf >>= e & 15;
-        s->bitcnt -= e & 15;
-        return (int)(e >> 4);
+    uint32_t e = h->fast[s->bitbuf & ((1u << FASTB) - 1)];
+    if((uint8_t)(e >> 8) == LITERAL && -(int8_t)e <= s->bitcnt) {
+        s->bitbuf >>= -(int8_t)e;
+        s->bitcnt += (int8_t)e;
+        return (int)(e >> 16);
     }
     int code = 0, first = 0, index = 0;
     for(int l = 1; l < 16; l++) {
@@ -108,20 +134,49 @@ static int decode(zs_t *s, huff_t const *h)
     return -1;
 }
 
-static uint16_t const len_base[29] = { 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
-    35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258 };
-static uint8_t const len_extra[29] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
-    3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0 };
-static uint16_t const dist_base[30] = { 1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129,
-    193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577 };
-static uint8_t const dist_extra[30] = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
-    7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13 };
-
-/* the symbols of one Huffman block, up to its end code */
+/* the symbols of one Huffman block, up to its end code. V110G3D: while there is input and room for any symbol, with the
+   state in locals and no check inside (the text of every file is inflated at every start, coldstr.c); what that leaves,
+   a code longer than FASTB bits and the block's last symbols, one at a time below */
 __attribute__((optimize("O2")))
 static bool codes(zs_t *s)
 {
+    uint32_t const *lit = s->lit.fast, *dst = s->dist.fast;
     while(1) {
+        uint8_t const *in = s->in, *in_last = s->in_end - 12;
+        uint8_t *op = s->op, *op_last = s->out_end - 264, *out = s->out;
+        uint32_t buf = s->bitbuf;
+        int cnt = s->bitcnt;
+        while(in < in_last && op < op_last) {
+            if(cnt < 15) { buf |= (uint32_t)(in[0] | in[1] << 8) << cnt; in += 2; cnt += 16; }
+            uint32_t e = lit[buf & ((1u << FASTB) - 1)];
+            int n = (int8_t)e, x = (uint8_t)(e >> 8);         /* n: minus the code's length */
+            if(x == LITERAL) { buf >>= -n; cnt += n; *op++ = (uint8_t)(e >> 16); continue; }
+            if(!e || x == ODD) break;
+            /* a length and its distance: all of it, or nothing taken */
+            uint32_t b2 = buf >> -n;
+            int c2 = cnt + n, len = (int)(e >> 16);
+            if(x) { len += (int)(b2 & ((1u << x) - 1)); b2 >>= x; c2 -= x; }        /* (15 bits: 10 + 5 at most) */
+            uint8_t const *in2 = in;
+            if(c2 <= 16) { b2 |= (uint32_t)(in2[0] | in2[1] << 8) << c2; in2 += 2; c2 += 16; }
+            if(c2 < 23) { b2 |= (uint32_t)*in2++ << c2; c2 += 8; }
+            e = dst[b2 & ((1u << FASTB) - 1)];
+            n = (int8_t)e; x = (uint8_t)(e >> 8);
+            if(!e || x == ODD) break;
+            b2 >>= -n; c2 += n;                                                       /* (23 bits: 10 + 13 at most) */
+            int dist = (int)(e >> 16) + (int)(b2 & ((1u << x) - 1));
+            if(dist > op - out) return false;
+            buf = b2 >> x; cnt = c2 - x; in = in2;
+            uint8_t const *from = op - dist;
+            if(len >= 24 && dist == 1) { memset(op, *from, len); op += len; }         /* a run of one byte */
+            else if(len >= 24 && dist >= len) { memcpy(op, from, len); op += len; }   /* no overlap */
+            else {
+                if(len & 1) *op++ = *from++;
+                len >>= 1;
+                do { op[0] = *from++; op[1] = *from++; op += 2; } while(--len);
+            }
+        }
+        s->in = in; s->op = op; s->bitbuf = buf; s->bitcnt = cnt;
+
         int sym = decode(s, &s->lit);
         if(s->bad || sym < 0) return false;
         if(sym < 256) {
@@ -151,9 +206,9 @@ static bool fixed(zs_t *s)
     for(; i < 256; i++) s->lens[i] = 9;
     for(; i < 280; i++) s->lens[i] = 7;
     for(; i < 288; i++) s->lens[i] = 8;
-    build(&s->lit, s->lens, 288);
+    build(&s->lit, s->lens, 288, false);
     for(i = 0; i < 30; i++) s->lens[i] = 5;
-    build(&s->dist, s->lens, 30);
+    build(&s->dist, s->lens, 30, true);
     return codes(s);
 }
 
@@ -164,7 +219,7 @@ static bool dynamic(zs_t *s)
     if(nlen > 286 || ndist > 30) return false;
     memset(s->lens, 0, 19);
     for(int i = 0; i < ncode; i++) s->lens[order[i]] = (uint8_t)getbits(s, 3);
-    if(s->bad || !build(&s->lit, s->lens, 19)) return false;
+    if(s->bad || !build(&s->lit, s->lens, 19, false)) return false;
     int i = 0;
     while(i < nlen + ndist) {
         int sym = decode(s, &s->lit);
@@ -182,7 +237,7 @@ static bool dynamic(zs_t *s)
         while(rep--) s->lens[i++] = (uint8_t)val;
     }
     if(s->bad || !s->lens[256]) return false;
-    if(!build(&s->lit, s->lens, nlen) || !build(&s->dist, s->lens + nlen, ndist)) return false;
+    if(!build(&s->lit, s->lens, nlen, false) || !build(&s->dist, s->lens + nlen, ndist, true)) return false;
     return codes(s);
 }
 

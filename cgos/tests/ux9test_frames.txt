@@ -1,9 +1,9 @@
-second order shm result 15a6484198d55412
-second order shm result, right 15a6484198d55412
-second order shm result, right x3 15a6484198d55412
-second order shm result, down fd7981bb2afd6252
-second order y=x result c7528f7cb6e892bd
-second order complex roots c35060d51f21bc62
+second order shm result eaaeeb81a60ab605
+second order shm result, right eaaeeb81a60ab605
+second order shm result, right x3 eaaeeb81a60ab605
+second order shm result, down 1e5752635e5c8e6e
+second order y=x result 90e025b5cea22646
+second order complex roots 679faf9d9f28b65d
 r form sqrt17 result deg 8e3fbfb20c020223
 r form sqrt17 result deg, right 8e3fbfb20c020223
 r form sqrt17 result deg, FORMAT 7053758cfd094ebb
@@ -21,7 +21,7 @@ chi goodness of fit 828fcb0b73143b67
 chi two-way observed list, vanilla 9a043d80d50c7978
 moments setup, vanilla Equation f0678e61edd239ec
 binomial setup (1+x)^1/2 4ade83028fa79a06
-binomial result (1+x)^1/2 d76617c3326d0b3a
+binomial result (1+x)^1/2 6480315e39ed829c
 binomial setup 9b095b04769410e0
 binomial (2+3x)^5 result 454e66338f9a5526
 moments setup 9057b532cc507942
@@ -31,6 +31,6 @@ equation type list, vanilla f0678e61edd239ec
 chi two-way edit first row 4f9a4781a9ccf638
 chi two-way typed a9dce34d9f2284f8
 first order sqrt(4-x^2) 7a5bcca7944d045d
-calculate a+bi roots sqrt3+i 5207cbf7bce9d7d7
+calculate a+bi roots sqrt3+i f47f7d7052df33ca
 by substitution sqrt(4-x^2) d3c6c9caa3fa7955
 show that result 18db7b38e6b7d234

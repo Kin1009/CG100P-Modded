@@ -36,7 +36,7 @@ int main(void)
     settings_power_apply();
     assets_unpack();
     rawpack_init();
-    assets_unpack_rest();       /* the apps' pictures and the COLD files' text (CMakeLists.txt): no HOME to wait for */
+    assets_unpack_rest();       /* the apps' pictures: no HOME to wait for */
     if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
     batt_start();
     usb_start();

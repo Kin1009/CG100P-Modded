@@ -22,6 +22,7 @@ enum { HS_APP,          /* a: the app (apps.h, HOME order) */
        HS_FORM,         /* a: the Formula Solver's form (x_formula.h) */
        HS_FMENU,        /* the Formula Solver's menu */
        HS_FREEBODY,     /* the Formula Solver's Free Body */
+       HS_G3D,          /* V110G3D: 3D Graph, at a template (a: Line, Plane, Sphere, Cylinder, Cone) */
        HS_CALCF,        /* Calculate's TOOLS form a, row b (xq_calc_form; an answer OK'd goes to Calculate) */
        HS_DB,           /* a: 1 the Physical Constants, 2 eActivity (My files is a row of it) */
        HS_LINK,         /* Link */
