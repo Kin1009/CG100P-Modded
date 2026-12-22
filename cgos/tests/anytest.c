@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+void elog_error(char const *what) { (void)what; }      /* cas.c logs "no memory" there */
 static int looks;
 static bool stop(void) { return --looks == 0; }
 int main(void)
