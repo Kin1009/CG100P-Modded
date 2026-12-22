@@ -50,6 +50,7 @@ for name, p in P:
         h, s, v = colorsys.rgb_to_hsv(*[x / 255 for x in ch(ic)])
         amber = i == 2 and not re.match('Femboy', name) and not 25 <= h * 360 <= 65
         if amber: h = 40 / 360                   # (System's sun and battery: Casio's amber, not green till they are lit)
+        if i == 1 and 34 <= h * 360 <= 65: h = 22 / 360     # (Midnight's and Forest's orange is an amber: apart from the one above)
         top = .88 if amber else min(.88, max(.5, s * 1.3))         # (a quiet theme's icons stay quiet)
         apart = 2.1 if name == 'Midnight' and i == 1 else 1.8     # (the line from the fill it goes round)
         if dark:
