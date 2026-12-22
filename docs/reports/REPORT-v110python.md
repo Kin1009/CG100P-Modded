@@ -2,7 +2,8 @@
 
 Branch v110python (worktree ~/dev/cg100-addins-v110python), with main merged up to f1c773d3 (3 MiB for CG100+). No other repo was touched, so there are
 no v110python branches elsewhere. Nothing was flashed, copied to a calculator, pushed or published; the emulator (cgemu) was only run.
-Inbox: one note (22 Dec 12:45). Done: CGOS.g3a may be 3 MiB now, so Python is in the normal build too; report and pictures are under docs/.
+Inbox: two notes. 12:45: CGOS.g3a may be 3 MiB now, so Python is in the normal build too; report and pictures are under docs/. 13:36, Criftal's
+lanes: none of their work was touched (one line in homesearch.c, Python's search words). For Criftal: nothing seen.
 
 The whole app is built, in **both** builds (normal and giac); no follow-up brief is queued.
 
