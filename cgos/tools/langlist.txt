@@ -127,7 +127,7 @@ Working	wraps	146	cas_sim.c:194	From equation 1:
 Working	wraps	126	cas_tools.c:27	Turning point:
 Working	wraps	84	cas_tools.c:55	Quotient:
 Working	wraps	97	cas_tools.c:56	Remainder:
-Working	wraps	231	cas_tools.c:57 x_eqx.c:3560	Remainder 0: it is a factor
+Working	wraps	231	cas_tools.c:57 x_eqx.c:3574	Remainder 0: it is a factor
 Working	wraps	138	cas_tools.c:130 x_formula.c:3950	Sum to infinity:
 Working	wraps	130	cas_tools.c:135	Sum of n terms:
 Working	wraps	374	cas_tools.c:143	Standard results for the sums of r, r\xe5\xc2, r\xe5\xc3
@@ -238,7 +238,7 @@ Working	wraps	274	cas_tools.c:3093	A probability is outside 0 to 1:
 Working	wraps	157	cas_tools.c:3139	The total is not 1:
 Working	wraps	160	cas_tools.c:3154	Median: F(m)=1/2:
 Working	wraps	215	cas_tools.c:3204	Expand along the top row
-Working	wraps	40	cas_tools.c:3206 cas_tools.c:3229 x_eqx.c:3609	det=
+Working	wraps	40	cas_tools.c:3206 cas_tools.c:3229 x_eqx.c:3623	det=
 Working	wraps	294	cas_tools.c:3213	Singular (no inverse) when det=0:
 Working	wraps	239	cas_tools.c:3214	Otherwise it has an inverse
 Working	wraps	238	cas_tools.c:3218 cas_tools.c:3230	det=0: singular, no inverse
@@ -356,7 +356,7 @@ Working	wraps	95	cas_tools.c:4637	Power of x:
 Working	wraps	170	cas_tools.c:4639	No term: r not whole
 Working	wraps	48	cas_tools.c:4641 x_eqx.c:738 x_eqx.c:757 +1	Term:
 Working	wraps	155	cas_tools.c:4713	Times the bottom:
-Working	wraps	171	cas_tools.c:4823 x_eqx.c:3106	Auxiliary equation:
+Working	wraps	171	cas_tools.c:4823 x_eqx.c:3120	Auxiliary equation:
 Working	wraps	145	cas_tools.c:4828	Sign is not fixed
 Working	wraps	161	cas_tools.c:4896	PI (a constant): Y=
 Working	wraps	175	cas_tools.c:4898	General solution: Y=
@@ -603,27 +603,27 @@ Working	wraps	255	x_basen.c:1423	Lower case: add 32 (%s = %d)
 Working	wraps	262	x_basen.c:1424	Upper case: take 32 (%s = %d)
 Working	wraps	370	x_basen.c:1425	The digit's code is not its value: '%s' = %d
 Working	wraps	363	x_basen.c:1455	0-31 and 127: control codes, not printed
-Working	wraps	241	x_eqx.c:2958	f is not continuous between
-Working	wraps	171	x_eqx.c:2958	them: no conclusion
-Working	wraps	257	x_eqx.c:2962	Sign change and f continuous,
-Working	wraps	213	x_eqx.c:2970	Same sign: no root shown
-Working	wraps	259	x_eqx.c:2970	(there may be an even number)
-Working	wraps	42	x_eqx.c:2976	Skew
-Working	wraps	182	x_eqx.c:2977	The lines do not meet
-Working	wraps	270	x_eqx.c:3045	The two sides agree for every x
-Working	wraps	201	x_eqx.c:3124 x_solve.c:2307	Separate the variables
-Working	wraps	287	x_eqx.c:3127	Linear: the integrating factor is
-Working	wraps	290	x_eqx.c:3127	Linear: use an integrating factor
-Working	wraps	182	x_eqx.c:3130 x_solve.c:2311	Integrate both sides
-Working	wraps	233	x_eqx.c:3166	To solve it: TOOLS, Solve It
-Working	wraps	274	x_eqx.c:3167	Second order: use Second Order
-Working	wraps	236	x_eqx.c:3245	dx/dt=0 there: no gradient
-Working	wraps	210	x_eqx.c:3265	For these x, the range is
-Working	wraps	225	x_eqx.c:3265	For all real x, the range is
-Working	wraps	100	x_eqx.c:3435	Other form:
-Working	wraps	204	x_eqx.c:3501	Below the x-axis: Area=
-Working	wraps	78	x_eqx.c:3501	Estimate
-Working	wraps	231	x_eqx.c:3598	No inverse (singular) when
+Working	wraps	241	x_eqx.c:2972	f is not continuous between
+Working	wraps	171	x_eqx.c:2972	them: no conclusion
+Working	wraps	257	x_eqx.c:2976	Sign change and f continuous,
+Working	wraps	213	x_eqx.c:2984	Same sign: no root shown
+Working	wraps	259	x_eqx.c:2984	(there may be an even number)
+Working	wraps	42	x_eqx.c:2990	Skew
+Working	wraps	182	x_eqx.c:2991	The lines do not meet
+Working	wraps	270	x_eqx.c:3059	The two sides agree for every x
+Working	wraps	201	x_eqx.c:3138 x_solve.c:2307	Separate the variables
+Working	wraps	287	x_eqx.c:3141	Linear: the integrating factor is
+Working	wraps	290	x_eqx.c:3141	Linear: use an integrating factor
+Working	wraps	182	x_eqx.c:3144 x_solve.c:2311	Integrate both sides
+Working	wraps	233	x_eqx.c:3180	To solve it: TOOLS, Solve It
+Working	wraps	274	x_eqx.c:3181	Second order: use Second Order
+Working	wraps	236	x_eqx.c:3259	dx/dt=0 there: no gradient
+Working	wraps	210	x_eqx.c:3279	For these x, the range is
+Working	wraps	225	x_eqx.c:3279	For all real x, the range is
+Working	wraps	100	x_eqx.c:3449	Other form:
+Working	wraps	204	x_eqx.c:3515	Below the x-axis: Area=
+Working	wraps	78	x_eqx.c:3515	Estimate
+Working	wraps	231	x_eqx.c:3612	No inverse (singular) when
 Working	wraps	184	x_formula.c:2172	Equal for every value
 Working	wraps	224	x_formula.c:2175	No value makes them equal
 Working	wraps	191	x_formula.c:2184	\x060 (the only solution)
@@ -934,7 +934,6 @@ help	wraps	580	x_eqx.c:731	r: in  (SHIFT 2), e.g.\n1+cos ; or the equation in\nx
 help	wraps	551	x_eqx.c:809	Which of its letters are masses,\nlengths, ...: commas between
 help	wraps	554	x_eqx.c:823	No dimensions: letters that are\nnumbers (one left out is found)
 help	wraps	526	x_eqx.c:831	e: coefficient of restitution\n(join: 0, perfectly elastic: 1)
-help	wraps	543	x_eqx.c:862	Fill it in (9.8 too) for the times\nof the bounces until it stops
 help	wraps	558	x_eqx.c:885	Work done against the resistance\n(when it is not constant), in J
 help	wraps	506	x_eqx.c:897	Pull: a force in the direction\nit moves, or at an angle to it
 help	wraps	567	x_eqx.c:914	Outside a cone: a string from its\ntop. Ring: threaded on a string
@@ -1149,8 +1148,8 @@ message	wraps	221	cudb.c:1124	(40 characters at most).
 message	wraps	208	cudb.c:1125	Can't open: its name has
 message	wraps	256	cudb.c:1125	letters the calculator lacks.
 message	wraps	218	cudb.c:1125	Rename it on a computer.
-message	wraps	74	gt_func.c:784 x_eqx.c:4695	No Graph
-message	wraps	208	gt_func.c:784 x_eqx.c:4695	Type a y= function first
+message	wraps	74	gt_func.c:784 x_eqx.c:4709	No Graph
+message	wraps	208	gt_func.c:784 x_eqx.c:4709	Type a y= function first
 message	wraps	151	gt_func.c:1514	Cannot solve this
 message	wraps	160	gt_func.c:1514	equation exactly.
 message	wraps	228	gt_graph.c:4038	No maximum in this window
@@ -1187,10 +1186,10 @@ message	wraps	208	sysapp.c:1188	Menu Animations are off
 message	wraps	295	sysapp.c:1188	while Power Mode is Battery Saver
 message	wraps	145	x_eqx.c:1571	No Vector Stored
 message	wraps	233	x_eqx.c:1571	Store one in the Vector tab
-message	wraps	93	x_eqx.c:4002 x_formula.c:3333	No Working
-message	wraps	124	x_eqx.c:4174	No List Stored
-message	wraps	201	x_eqx.c:4174	Store one in Statistics
-message	wraps	286	x_eqx.c:4180	The Lists are not the same length
+message	wraps	93	x_eqx.c:4016 x_formula.c:3333	No Working
+message	wraps	124	x_eqx.c:4188	No List Stored
+message	wraps	201	x_eqx.c:4188	Store one in Statistics
+message	wraps	286	x_eqx.c:4194	The Lists are not the same length
 message	wraps	141	x_formula.c:3368 x_formula.c:3377	Nothing to solve
 message	wraps	281	x_formula.c:3368	[DEL] on a field: make it unknown
 message	wraps	154	x_formula.c:3373 x_formula.c:3377 x_formula.c:3755 +8	Not enough values
@@ -1224,10 +1223,10 @@ popup title	300	259	gt_graph.c:2284	\xe6\x9e > Pre-set Windows > Square
 popup title	300	105	onboard.c:303 sysapp.c:428	Power Mode:
 popup title	300	157	sysapp.c:1193	Power-off Effect:
 popup title	300	153	x_basen.c:1684	Computer Science
-popup title	300	71	x_eqx.c:4175	x values
-popup title	300	121	x_eqx.c:4177	Probabilities
-popup title	300	79	x_eqx.c:4306 x_eqx.c:4343	Form a DE
-popup title	300	85	x_eqx.c:4479	New Roots
+popup title	300	71	x_eqx.c:4189	x values
+popup title	300	121	x_eqx.c:4191	Probabilities
+popup title	300	79	x_eqx.c:4320 x_eqx.c:4357	Form a DE
+popup title	300	85	x_eqx.c:4493	New Roots
 popup title	300	80	x_freebody.c:2131 x_freebody.c:2396	Solve For
 popup title	300	137	x_statnotes.c:736 x_statnotes.c:742	Tools > Comment
 popup title	300	142	x_statnotes.c:950	Tools > Sampling
@@ -1440,12 +1439,12 @@ row	250	105	calc.c:2138 calc.c:2145	Tangent: %s
 row	250	190	calc.c:2191 cas_cmd.c:870	\xe6O inside %s: radians
 row	250	310	calc.c:2313	A \xa910 exponent has at most 2 digits
 row	250	115	calc.c:2880 calc.c:3025 fin.c:474 +6	Show Working
-row	250	179	calc.c:2884 x_eqx.c:4627	Integration Methods
-row	250	99	calc.c:2884 x_eqx.c:4627	Expansions
+row	250	179	calc.c:2884 x_eqx.c:4641	Integration Methods
+row	250	99	calc.c:2884 x_eqx.c:4641	Expansions
 row	250	143	calc.c:2884 catalog.c:1212 onboard.c:187	Solve a Question
 row	250	55	calc.c:2885 x_eqx.c:345 x_eqx.c:345	R Form
 row	250	85	calc.c:2885 catalog.c:1753 x_eqx.c:350 +3	Show That
-row	250	131	calc.c:2885 x_eqx.c:356 x_eqx.c:4650	Complex Series
+row	250	131	calc.c:2885 x_eqx.c:356 x_eqx.c:4664	Complex Series
 row	250	108	calc.c:2885	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
@@ -1544,11 +1543,11 @@ row	250	315	cas_cmd.c:1333	Cannot take t out / no exact integral
 row	250	297	cas_cmd.c:1341	vmeet(point1, dir1, point2, dir2)
 row	250	125	cas_cmd.c:1342	vplane(P, Q, R)
 row	250	343	cas_cmd.c:1342	vdist(point, line point, line direction)
-row	250	70	cas_cmd.c:1353 x_eqx.c:2976	Parallel
+row	250	70	cas_cmd.c:1353 x_eqx.c:2990	Parallel
 row	250	160	cas_cmd.c:1353	Skew (Do Not Meet)
 row	250	360	cas_cmd.c:1360	Give ((row),(row)): a square of up to 4 x 4
 row	250	280	cas_cmd.c:1364	Give ((row),(row)): 2 x 2 or 3 x 3
-row	250	154	cas_cmd.c:1365 x_eqx.c:2910	det=0: no inverse
+row	250	154	cas_cmd.c:1365 x_eqx.c:2924	det=0: no inverse
 row	250	309	cas_cmd.c:1369	dtable((x values), (probabilities))
 row	250	401	cas_cmd.c:1374	Two lists of the same length; at most 2 letters
 row	250	145	cas_cmd.c:1382	cpdf(f, from, to)
@@ -1603,7 +1602,7 @@ row	250	223	cas_cmd.c:1700	Infinitely Many Solutions
 row	250	184	cas_cmd.c:1720	Can't solve: %s of %s
 row	250	77	cas_cmd.c:1744	Diverges
 row	250	392	cas_cmd.c:1770 cas_cmd.c:1792	The function is undefined between the limits
-row	250	204	cas_cmd.c:1770 x_eqx.c:2696 x_solve.c:483 +2	No exact integral found
+row	250	204	cas_cmd.c:1770 x_eqx.c:2710 x_solve.c:483 +2	No exact integral found
 row	250	329	cas_cmd.c:1804	The expression is too large to work on
 row	250	36	cas_cmd.c:1836	max 
 row	250	95	cas_cmd.c:1836	inflection 
@@ -1832,7 +1831,7 @@ row	250	145	cas_tools.c:5472	Lower limit: %s=
 row	250	145	cas_tools.c:5473	Upper limit: %s=
 row	250	175	cas_tools.c:5513	(%s is not put back)
 row	250	98	cas_tools.c:5517	Back in %s:
-row	250	246	cas_tools.c:5790 x_eqx.c:3133	Solve with Y for %s, x for %s
+row	250	246	cas_tools.c:5790 x_eqx.c:3147	Solve with Y for %s, x for %s
 row	250	113	cas_tools.c:5814 x_eqx.c:262 x_eqx.c:264 +1	Proportional
 row	250	202	cas_tools.c:5814 x_eqx.c:264	Inversely proportional
 row	250	87	cas_tools.c:5932	Put in %s:
@@ -2275,14 +2274,14 @@ row	250	162	dblearn.c:660	Statistical Tables
 row	250	136	dbtable.c:321	[OK]:Jump to %s
 row	250	132	dist.c:376	(X<) fewer than
 row	250	123	dist.c:376	(X>) more than
-row	250	67	dist.c:1268 x_eqx.c:4170	List %d
+row	250	67	dist.c:1268 x_eqx.c:4184	List %d
 row	250	96	dist.c:1601 dist.c:1602 dist.c:1672	Conditions
 row	250	151	dist.c:1671 x_formula.c:497	Find x, P, \xe6K or \xe6Q
 row	250	123	dist.c:1671 x_formula.c:498	Find \xe6K and \xe6Q
 row	250	63	dist.c:1680 x_eqx.c:295 x_eqx.c:295	Least n
 row	250	112	dist.c:1681 x_eqx.c:298 x_eqx.c:298	r-th Success
 row	250	142	equation.c:926	(repeated, \xa9%d)
-row	250	57	equation.c:1113 x_eqx.c:4472	Divide
+row	250	57	equation.c:1113 x_eqx.c:4486	Divide
 row	250	133	equation.c:1113 x_eqx.c:232 x_eqx.c:232	Factor Theorem
 row	250	120	equation.c:1113	Root Patterns
 row	250	170	eval.c:256 fn_num.c:18 matrix.c:137	You divided by zero
@@ -2353,7 +2352,7 @@ row	250	63	geom.c:2896	 Traces
 row	250	93	geom.c:3023	Supp Angle
 row	250	91	gt_func.c:802	Key Points
 row	250	116	gt_graph.c:3217	Crosses at x=
-row	250	49	gt_graph.c:3230 x_eqx.c:563 x_eqx.c:3232 +5	Area=
+row	250	49	gt_graph.c:3230 x_eqx.c:563 x_eqx.c:3246 +5	Area=
 row	250	187	gt_graph.c:4036	(asymptote at x = %s)
 row	250	136	gt_setup.c:188 x_eqx.c:376 x_eqx.c:376	Transformation
 row	250	90	gt_setup.c:190 x_eqx.c:393	Composite
@@ -2435,7 +2434,7 @@ row	250	126	matrix_ui.c:621	kRow m\xe6\x91Row m
 row	250	180	matrix_ui.c:622	kRow m+Row n\xe6\x91Row n
 row	250	67	matrix_ui.c:907	Mat_%s
 row	250	72	matrix_ui.c:908	Mat_Ans
-row	250	125	matrix_ui.c:932 x_eqx.c:4441	Lines & Planes
+row	250	125	matrix_ui.c:932 x_eqx.c:4455	Lines & Planes
 row	250	122	memory.c:268 memory.c:526	%d Bytes Free
 row	250	132	memory.c:525	%d KBytes Free
 row	250	401	mytheme.c:21	# CG100+ themes. Colours: #rrggbb or r,g,b\n\n
@@ -2474,7 +2473,7 @@ row	250	89	mytheme.c:592	Don't Save
 row	250	105	mytheme.c:593	Save Theme?
 row	250	39	numineq.c:234 numineq.c:239 x_formula.c:4223	 and 
 row	250	227	numineq.c:552	A coefficient must be real
-row	250	224	numineq.c:694 x_eqx.c:4451	The first coefficient is 0
+row	250	224	numineq.c:694 x_eqx.c:4465	The first coefficient is 0
 row	250	222	numineq.c:694	The numbers are too large
 row	250	86	offfx.c:72 offfx.c:254 theme.c:1918	ocbp @%0
 row	250	86	offfx.c:171 offfx.c:174 offfx.c:189	off-black
@@ -2959,12 +2958,12 @@ row	250	179	x_eqx.c:144	Simultaneous Curves
 row	250	360	x_eqx.c:145	Eq1: an equation in x and Y,\ne.g. Y=2x+1
 row	250	165	x_eqx.c:146	Eq2: the other one,
 row	250	416	x_eqx.c:147	Eq3: only for three letters;\nelse leave it empty
-row	250	146	x_eqx.c:148 x_eqx.c:4384	Through 3 Points
+row	250	146	x_eqx.c:148 x_eqx.c:4398	Through 3 Points
 row	250	138	x_eqx.c:148	Circle: 3 Points
 row	250	171	x_eqx.c:149	x, y: the first point
 row	250	187	x_eqx.c:151	x, y: the second point
 row	250	173	x_eqx.c:153	x, y: the third point
-row	250	154	x_eqx.c:155 x_eqx.c:4384	From its Equation
+row	250	154	x_eqx.c:155 x_eqx.c:4398	From its Equation
 row	250	425	x_eqx.c:156	Eq: the circle, in x and Y,\ne.g. x+Y-6x+4Y-12=0
 row	250	385	x_eqx.c:158	f(x): a root is where f(x)=0,\ne.g. x\xe5\xc3-2x-5
 row	250	219	x_eqx.c:159	a: one end of the interval
@@ -2977,7 +2976,7 @@ row	250	219	x_eqx.c:168 x_eqx.c:173	The first value (named as
 row	250	123	x_eqx.c:168 x_eqx.c:173	Start as says)
 row	250	60	x_eqx.c:169 x_eqx.c:174 x_eqx.c:458	Steps=
 row	250	449	x_eqx.c:169 x_eqx.c:174	Steps: how many new values\nafter the first, 1 to 20
-row	250	193	x_eqx.c:170 x_eqx.c:4399	Fixed-Point Iteration
+row	250	193	x_eqx.c:170 x_eqx.c:4413	Fixed-Point Iteration
 row	250	106	x_eqx.c:170	Fixed-Point
 row	250	510	x_eqx.c:171	g(x): the equation as x=g(x),\ne.g. the cube root of (2x+5)
 row	250	435	x_eqx.c:178	f(x): the curve y=f(x)\n(empty: the y values below)
@@ -2989,11 +2988,11 @@ row	250	98	x_eqx.c:182	Ordinates=
 row	250	423	x_eqx.c:182	Ordinates: how many x values\n(y values), 2 to 51
 row	250	67	x_eqx.c:183	Strips=
 row	250	505	x_eqx.c:183	Strips: how many strips (n),\none fewer than the ordinates
-row	250	194	x_eqx.c:184 x_eqx.c:184 x_eqx.c:4437	Angle Between Vectors
+row	250	194	x_eqx.c:184 x_eqx.c:184 x_eqx.c:4451	Angle Between Vectors
 row	250	72	x_eqx.c:185 x_eqx.c:206	Vector a
 row	250	452	x_eqx.c:185	a: the first vector, its x, y, z\n(z empty: a 2D vector)
 row	250	73	x_eqx.c:186	Vector b
-row	250	102	x_eqx.c:187 x_eqx.c:187 x_eqx.c:4437	Lines Meet?
+row	250	102	x_eqx.c:187 x_eqx.c:187 x_eqx.c:4451	Lines Meet?
 row	250	127	x_eqx.c:188	Line 1: point a
 row	250	156	x_eqx.c:188	Line 1 is r=a+\xe6Jb:
 row	250	128	x_eqx.c:188	a: a point on it
@@ -3004,13 +3003,13 @@ row	250	157	x_eqx.c:190	Line 2 is r=c+\xe6Kd:
 row	250	128	x_eqx.c:190	c: a point on it
 row	250	165	x_eqx.c:191	Line 2: direction d
 row	250	531	x_eqx.c:191 x_eqx.c:199	d: its direction\nVARIABLE: a vector stored in\nthe Vector tab
-row	250	197	x_eqx.c:192 x_eqx.c:4438	Plane Through 3 Points
+row	250	197	x_eqx.c:192 x_eqx.c:4452	Plane Through 3 Points
 row	250	131	x_eqx.c:192	Plane: 3 Points
 row	250	61	x_eqx.c:193 x_eqx.c:197	Point P
 row	250	62	x_eqx.c:194	Point Q
 row	250	61	x_eqx.c:195	Point R
 row	250	382	x_eqx.c:195 x_eqx.c:203 x_eqx.c:210	VARIABLE: a vector stored in\nthe Vector tab
-row	250	193	x_eqx.c:196 x_eqx.c:4438	Point to Line Distance
+row	250	193	x_eqx.c:196 x_eqx.c:4452	Point to Line Distance
 row	250	156	x_eqx.c:196	Distance to a Line
 row	250	192	x_eqx.c:197	P: the point, its x, y, z
 row	250	136	x_eqx.c:197	(z empty: in 2D)
@@ -3018,27 +3017,27 @@ row	250	111	x_eqx.c:198	Line: point A
 row	250	171	x_eqx.c:198	The line is r=a+\xe6Jd:
 row	250	128	x_eqx.c:198	A: a point on it
 row	250	149	x_eqx.c:199	Line: direction d
-row	250	191	x_eqx.c:200 x_eqx.c:200 x_eqx.c:4438	Triangle From Vectors
+row	250	191	x_eqx.c:200 x_eqx.c:200 x_eqx.c:4452	Triangle From Vectors
 row	250	61	x_eqx.c:201 x_eqx.c:209 x_eqx.c:212 +2	Point A
 row	250	412	x_eqx.c:201	A, B, C: the corners, each\nx, y, z (z empty: in 2D)
 row	250	61	x_eqx.c:202 x_eqx.c:210 x_eqx.c:213 +2	Point B
 row	250	61	x_eqx.c:203 x_eqx.c:222	Point C
-row	250	199	x_eqx.c:205 x_eqx.c:205 x_eqx.c:4439	Magnitude, Unit Vector
+row	250	199	x_eqx.c:205 x_eqx.c:205 x_eqx.c:4453	Magnitude, Unit Vector
 row	250	403	x_eqx.c:206	a: the vector, its x, y, z\n(z empty: a 2D vector)
 row	250	69	x_eqx.c:207	Length=
 row	250	158	x_eqx.c:207	Length: empty for 
-row	250	101	x_eqx.c:208 x_eqx.c:208 x_eqx.c:4439	Distance AB
+row	250	101	x_eqx.c:208 x_eqx.c:208 x_eqx.c:4453	Distance AB
 row	250	417	x_eqx.c:209	A, B: the two points, each\nx, y, z (z empty: in 2D)
-row	250	136	x_eqx.c:211 x_eqx.c:211 x_eqx.c:4439	Divide AB in m:n
+row	250	136	x_eqx.c:211 x_eqx.c:211 x_eqx.c:4453	Divide AB in m:n
 row	250	460	x_eqx.c:212	A, B: the ends of the line,\neach x, y, z (z empty: in 2D)
 row	250	192	x_eqx.c:214	m, n: P divides AB with
-row	250	206	x_eqx.c:216 x_eqx.c:4440	Parallel Vectors: Find k
+row	250	206	x_eqx.c:216 x_eqx.c:4454	Parallel Vectors: Find k
 row	250	134	x_eqx.c:216	Parallel: Find k
 row	250	203	x_eqx.c:217	Vector u (with a letter)
 row	250	437	x_eqx.c:217	u: its parts with a letter,\ne.g. x=2, y=K (ALPHA K)
 row	250	72	x_eqx.c:218	Vector v
 row	250	246	x_eqx.c:218	v: the vector u is parallel to
-row	250	225	x_eqx.c:219 x_eqx.c:4440	Parallelogram: 4th Corner
+row	250	225	x_eqx.c:219 x_eqx.c:4454	Parallelogram: 4th Corner
 row	250	165	x_eqx.c:219	Parallelogram ABCD
 row	250	454	x_eqx.c:220	A, B, C: three corners of\nABCD, in order (z empty: 2D)
 row	250	86	x_eqx.c:222	D is found
@@ -3056,14 +3055,14 @@ row	250	109	x_eqx.c:236	New Roots +k
 row	250	421	x_eqx.c:237	k: each new root is an old\none plus k: +k, +k, ...
 row	250	110	x_eqx.c:238	New Roots 1/
 row	250	89	x_eqx.c:239	New Roots 
-row	250	100	x_eqx.c:242 x_eqx.c:4392	First Order
+row	250	100	x_eqx.c:242 x_eqx.c:4406	First Order
 row	250	124	x_eqx.c:242	First Order DE
 row	250	419	x_eqx.c:243	dy/dx: what it equals, in x\nand Y, e.g. xY or x+Y
 row	250	229	x_eqx.c:244	Starts at (empty: general)
 row	250	444	x_eqx.c:245	x, y: a point the curve goes\nthrough, e.g. x=0, y=2
 row	250	205	x_eqx.c:246 x_eqx.c:255 x_eqx.c:261	Both empty: the general
 row	250	219	x_eqx.c:246	solution, with a constant
-row	250	115	x_eqx.c:247 x_eqx.c:4392	Second Order
+row	250	115	x_eqx.c:247 x_eqx.c:4406	Second Order
 row	250	139	x_eqx.c:247	Second Order DE
 row	250	238	x_eqx.c:249	a: the number in front of y''
 row	250	233	x_eqx.c:250	b: the number in front of y'
@@ -3072,7 +3071,7 @@ row	250	449	x_eqx.c:252	f(x): the right-hand side,\ne.g. x or sin x; empty: 0
 row	250	227	x_eqx.c:253	When x=0 (empty: general)
 row	250	363	x_eqx.c:254	y, y': their values at x=0,\nboth or neither
 row	250	186	x_eqx.c:255 x_eqx.c:261	solution, with A and B
-row	250	124	x_eqx.c:256 x_eqx.c:256 x_eqx.c:4392	Two Equations
+row	250	124	x_eqx.c:256 x_eqx.c:256 x_eqx.c:4406	Two Equations
 row	250	378	x_eqx.c:257	dx/dT: in x and Y, e.g. x+2Y\n(T is the time)
 row	250	255	x_eqx.c:258	dy/dT: in x and Y, e.g. 3x+2Y
 row	250	227	x_eqx.c:259	When T=0 (empty: general)
@@ -3091,7 +3090,7 @@ row	250	71	x_eqx.c:268	Amount=
 row	250	464	x_eqx.c:268	Amount, Rate: an amount and\nhow fast it changes then
 row	250	49	x_eqx.c:269 x_eqx.c:582	Rate=
 row	250	258	x_eqx.c:269	(both empty: K stays a letter)
-row	250	40	x_eqx.c:270 x_eqx.c:4304	Tank
+row	250	40	x_eqx.c:270 x_eqx.c:4318	Tank
 row	250	71	x_eqx.c:270	DE: Tank
 row	250	143	x_eqx.c:271	Volume at start=
 row	250	419	x_eqx.c:271	Volume at start: the liquid\nin the tank when T=0
@@ -3100,13 +3099,13 @@ row	250	461	x_eqx.c:272	Flow in, Flow out: liquid in\nand out per unit of time T
 row	250	82	x_eqx.c:273	Flow out=
 row	250	68	x_eqx.c:274	Salt in=
 row	250	483	x_eqx.c:274	Salt in: salt in per unit of\ntime (x: the salt in the tank)
-row	250	105	x_eqx.c:275 x_eqx.c:4305	Forces F=ma
+row	250	105	x_eqx.c:275 x_eqx.c:4319	Forces F=ma
 row	250	136	x_eqx.c:275	DE: Forces F=ma
 row	250	52	x_eqx.c:276 x_eqx.c:854 x_eqx.c:865 +7	Mass=
 row	250	165	x_eqx.c:276	Mass: in kg, e.g. 2
 row	250	66	x_eqx.c:277	Forces:
 row	250	253	x_eqx.c:278	Write as: the acceleration as
-row	250	112	x_eqx.c:279 x_eqx.c:4305	Linked Rates
+row	250	112	x_eqx.c:279 x_eqx.c:4319	Linked Rates
 row	250	143	x_eqx.c:279	DE: Linked Rates
 row	250	485	x_eqx.c:280	Formula: one quantity from\nanother, e.g. V=H (letters)
 row	250	134	x_eqx.c:281	Rate known for:
@@ -3116,12 +3115,12 @@ row	250	426	x_eqx.c:282	Its rate: how fast it changes\nwith time T, e.g. 5
 row	250	49	x_eqx.c:283	When:
 row	250	204	x_eqx.c:283	When: a value, e.g. H=3
 row	250	167	x_eqx.c:283	(empty: in general)
-row	250	144	x_eqx.c:284 x_eqx.c:284 x_eqx.c:4408	Discrete (Table)
+row	250	144	x_eqx.c:284 x_eqx.c:284 x_eqx.c:4422	Discrete (Table)
 row	250	203	x_eqx.c:285	x: each value X can take
 row	250	46	x_eqx.c:288 x_eqx.c:694 x_eqx.c:773 +2	Find:
 row	250	473	x_eqx.c:288	Find: the probability, with <\nwhere the question has <
 row	250	511	x_eqx.c:289	From, To: its ends (empty: no\nend; both empty: none found)
-row	250	132	x_eqx.c:291 x_eqx.c:291 x_eqx.c:4408	Continuous pdf
+row	250	132	x_eqx.c:291 x_eqx.c:291 x_eqx.c:4422	Continuous pdf
 row	250	441	x_eqx.c:292	f(x): the pdf, e.g. Kx\n(a letter such as K is found)
 row	250	360	x_eqx.c:293	From, To: the interval where\nf(x) is not 0
 row	250	336	x_eqx.c:296 x_eqx.c:301	p: the chance of a success\nin one trial
@@ -3134,16 +3133,16 @@ row	250	307	x_eqx.c:305	u: the substitution, in x,\ne.g. x+1
 row	250	72	x_eqx.c:307 x_eqx.c:307 x_eqx.c:442 +1	By Parts
 row	250	176	x_eqx.c:308	e.g. x sin x or x ln x
 row	250	458	x_eqx.c:309 x_eqx.c:444	u: the part to differentiate\n(empty: chosen for you)
-row	250	110	x_eqx.c:311 x_eqx.c:311 x_eqx.c:4617	Match a Form
+row	250	110	x_eqx.c:311 x_eqx.c:311 x_eqx.c:4631	Match a Form
 row	250	199	x_eqx.c:312	f(x): what to integrate
 row	250	169	x_eqx.c:313	From, To: the limits
 row	250	48	x_eqx.c:315 x_eqx.c:349 x_eqx.c:553	Form:
-row	250	93	x_eqx.c:316 x_eqx.c:316 x_eqx.c:4618	Mean Value
+row	250	93	x_eqx.c:316 x_eqx.c:316 x_eqx.c:4632	Mean Value
 row	250	155	x_eqx.c:317 x_eqx.c:322	f(x): the function
 row	250	188	x_eqx.c:318 x_eqx.c:323	From, To: the interval
 row	250	95	x_eqx.c:320 x_eqx.c:325	Show it is=
 row	250	487	x_eqx.c:320 x_eqx.c:325	Show it is: the answer the\nquestion gives (empty: none)
-row	250	83	x_eqx.c:321 x_eqx.c:321 x_eqx.c:4618	RMS Value
+row	250	83	x_eqx.c:321 x_eqx.c:321 x_eqx.c:4632	RMS Value
 row	250	168	x_eqx.c:328 x_eqx.c:436 x_eqx.c:436	Binomial Expansion
 row	250	78	x_eqx.c:329 x_eqx.c:437	Bracket=
 row	250	452	x_eqx.c:329	Bracket: as printed, with its\npower, e.g. (2x-3)\xe5\xc7
@@ -3154,28 +3153,28 @@ row	250	98	x_eqx.c:332 x_eqx.c:335	Power of x=
 row	250	76	x_eqx.c:333 x_eqx.c:333	One Term
 row	250	386	x_eqx.c:334	f(x): a bracket to a power,\ne.g. (2x+1/x)\xe5\xc3
 row	250	438	x_eqx.c:335	Power of x: the term wanted,\ne.g. 2 for the x term
-row	250	86	x_eqx.c:336 x_eqx.c:4620	Maclaurin
+row	250	86	x_eqx.c:336 x_eqx.c:4634	Maclaurin
 row	250	147	x_eqx.c:336 x_eqx.c:764	Maclaurin Series
 row	250	161	x_eqx.c:337	f(x): the function,
 row	250	194	x_eqx.c:337	e.g. sin 3x or ln(1+x)
 row	250	110	x_eqx.c:338 x_eqx.c:341 x_eqx.c:766	Up to power=
 row	250	397	x_eqx.c:338	Up to power: the last power\nof x kept, 1 to 12
-row	250	167	x_eqx.c:339 x_eqx.c:339 x_eqx.c:4621	From Known Results
+row	250	167	x_eqx.c:339 x_eqx.c:339 x_eqx.c:4635	From Known Results
 row	250	502	x_eqx.c:340	f(x): built from known series,\ne.g. ln(1+2x) or 1/(1-2x)
 row	250	385	x_eqx.c:341	Up to power: the last power\nof x kept, 1 to 8
 row	250	125	x_eqx.c:342 x_eqx.c:439 x_eqx.c:767	Estimate at x=
 row	250	515	x_eqx.c:342	Estimate at x: a small x to put\nin, e.g. 0.02 (empty: none)
-row	250	107	x_eqx.c:343 x_eqx.c:343 x_eqx.c:4621	Small Angles
+row	250	107	x_eqx.c:343 x_eqx.c:343 x_eqx.c:4635	Small Angles
 row	250	125	x_eqx.c:346 x_eqx.c:347	a sin x+b cos x
 row	250	169	x_eqx.c:347	a, b: the numbers in
 row	250	466	x_eqx.c:349	Form: the one the question\nasks for (Best fit:  acute)
 row	250	69	x_eqx.c:349	Best fit
-row	250	78	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3308	R sin(x+)
-row	250	78	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3308	R sin(x-)
-row	250	80	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3308	R cos(x+)
-row	250	80	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3308	R cos(x-)
+row	250	78	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3322	R sin(x+)
+row	250	78	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3322	R sin(x-)
+row	250	80	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3322	R cos(x+)
+row	250	80	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3322	R cos(x-)
 row	250	65	x_eqx.c:352	Target:
-row	250	129	x_eqx.c:353 x_eqx.c:353 x_eqx.c:4622	Identity Check
+row	250	129	x_eqx.c:353 x_eqx.c:353 x_eqx.c:4636	Identity Check
 row	250	88	x_eqx.c:354	Left side:
 row	250	97	x_eqx.c:355	Right side:
 row	250	187	x_eqx.c:355	e.g. sinx+cosx and 1
@@ -3183,7 +3182,7 @@ row	250	51	x_eqx.c:357 x_eqx.c:361 x_eqx.c:364 +3	Term=
 row	250	65	x_eqx.c:358	From k=
 row	250	253	x_eqx.c:358	From k: the first k (empty: 0)
 row	250	446	x_eqx.c:359	To k: the last k, e.g. N\n(empty: it goes on for ever)
-row	250	72	x_eqx.c:360 x_eqx.c:4648	With nCr
+row	250	72	x_eqx.c:360 x_eqx.c:4662	With nCr
 row	250	171	x_eqx.c:360	Complex Series: nCr
 row	250	477	x_eqx.c:361	Term: what each nCk multiplies,\nin K and x, e.g. cos Kx
 row	250	178	x_eqx.c:362	n: k goes from 0 to n,
@@ -3240,7 +3239,7 @@ row	250	185	x_eqx.c:431	Fraction: as printed,
 row	250	47	x_eqx.c:432 x_eqx.c:1046	Then:
 row	250	210	x_eqx.c:432	Then: what part (b) asks
 row	250	112	x_eqx.c:432 x_eqx.c:941	Nothing more
-row	250	85	x_eqx.c:432 x_eqx.c:3130 x_solve.c:569	Integrate
+row	250	85	x_eqx.c:432 x_eqx.c:3144 x_solve.c:569	Integrate
 row	250	168	x_eqx.c:432 x_solve.c:577	Binomial expansion
 row	250	201	x_eqx.c:433	From, To: the limits for
 row	250	188	x_eqx.c:433	Integrate (empty: +c)
@@ -3426,7 +3425,7 @@ row	250	159	x_eqx.c:602 x_eqx.c:603	(for Shape: Other)
 row	250	44	x_eqx.c:603	Rule:
 row	250	209	x_eqx.c:603	Rule: what joins x and y,
 row	250	259	x_eqx.c:604	Circle: Centre, Radius, Points
-row	250	68	x_eqx.c:606 x_eqx.c:701 x_eqx.c:3479	Centre=
+row	250	68	x_eqx.c:606 x_eqx.c:701 x_eqx.c:3493	Centre=
 row	250	245	x_eqx.c:606	Centre: a point, e.g. (3,-2)
 row	250	69	x_eqx.c:607 x_eqx.c:920 x_eqx.c:931 +4	Radius=
 row	250	71	x_eqx.c:611	Point P=
@@ -3720,6 +3719,7 @@ row	250	138	x_eqx.c:860	Energy kept, %=
 row	250	366	x_eqx.c:860	Its kinetic energy after, as a %\nof before
 row	250	111	x_eqx.c:861	Stops after=
 row	250	427	x_eqx.c:861	Dropped, bouncing until it\nstops: the whole time
+row	250	518	x_eqx.c:862	Filled in (9.8 too): the times of\nthe bounces until it stops
 row	250	270	x_eqx.c:864	Further: Impulse and Momentum
 row	250	68	x_eqx.c:864	Impulse
 row	250	202	x_eqx.c:865	One particle: impulse =
@@ -3879,7 +3879,7 @@ row	250	480	x_eqx.c:970	To check a height asked about,\nor find the letter for i
 row	250	210	x_eqx.c:973	Further: Slide or Topple
 row	250	132	x_eqx.c:973 x_freebody.c:2037	Slide or Topple
 row	250	104	x_eqx.c:974	Base width=
-row	250	360	x_eqx.c:974	Along the slope (a circle: its\ndiameter).
+row	250	348	x_eqx.c:974	Along the slope (a circle: its\ndiameter)
 row	250	163	x_eqx.c:975	(empty: G is given)
 row	250	120	x_eqx.c:977	G above base=
 row	250	181	x_eqx.c:977	G: the centre of mass
@@ -3952,7 +3952,7 @@ row	250	150	x_eqx.c:1022	Projectile, Slope
 row	250	76	x_eqx.c:1023 x_eqx.c:1032	Speed U=
 row	250	121	x_eqx.c:1023	Letters too: U
 row	250	89	x_eqx.c:1023 x_eqx.c:1032	(empty: U)
-row	250	57	x_eqx.c:1024 x_eqx.c:3516	Angle=
+row	250	57	x_eqx.c:1024 x_eqx.c:3530	Angle=
 row	250	183	x_eqx.c:1026	Slope's angle: 20,  or
 row	250	95	x_eqx.c:1027	Projected:
 row	250	60	x_eqx.c:1029	Range=
@@ -4111,7 +4111,7 @@ row	250	463	x_eqx.c:1134	Load on the rod: 2 for 2M (in N\nif the rod's weight is
 row	250	120	x_eqx.c:1136	Rod's weight=
 row	250	361	x_eqx.c:1136	Rod's weight, in N (empty:\nanswers in Mg)
 row	250	101	x_eqx.c:1136	(empty: Mg)
-row	250	162	x_eqx.c:1162 x_eqx.c:4400	Numerical Methods
+row	250	162	x_eqx.c:1162 x_eqx.c:4414	Numerical Methods
 row	250	77	x_eqx.c:1236	(to find)
 row	250	60	x_eqx.c:1237	(a rod)
 row	250	111	x_eqx.c:1237	(not needed)
@@ -4119,87 +4119,87 @@ row	250	91	x_eqx.c:1238	(the same)
 row	250	77	x_eqx.c:1238	(a table)
 row	250	157	x_eqx.c:1531	(empty: all real x)
 row	250	54	x_eqx.c:1567	Vct%s
-row	250	133	x_eqx.c:1966	: any constants
-row	250	123	x_eqx.c:1966	: any constant
-row	250	128	x_eqx.c:2119	Fill in %s (%s)
-row	250	83	x_eqx.c:2120	Fill in %s
-row	250	119	x_eqx.c:2122 x_eqx.c:2161 x_eqx.c:2182 +58	Missing Value
-row	250	258	x_eqx.c:2161	Fill in both values, or neither
-row	250	260	x_eqx.c:2161 x_eqx.c:2190 x_solve.c:2004	Fill in both x and y, or neither
-row	250	143	x_eqx.c:2176 x_eqx.c:2688 x_eqx.c:2733 +13	Check each field
-row	250	266	x_eqx.c:2182	Fill in both y and y', or neither
-row	250	207	x_eqx.c:2205	Each must be like 2x+3Y
-row	250	228	x_eqx.c:2210	Amount: one letter, e.g. N
-row	250	197	x_eqx.c:2211	Fill in both, or neither
-row	250	138	x_eqx.c:2224	Fill in the table
-row	250	119	x_eqx.c:2229	Fill in row %d
-row	250	107	x_eqx.c:2244 x_solve.c:1452	To: a number
-row	250	128	x_eqx.c:2244 x_solve.c:1451	From: a number
-row	250	255	x_eqx.c:2257 x_solve.c:566 x_solve.c:805 +1	Fill in both limits, or neither
-row	250	123	x_eqx.c:2284	Fill in Target:
-row	250	171	x_eqx.c:2299	That graph is empty
-row	250	444	x_eqx.c:2307	y%d to y%d: Not Found. The other way, y%d to y%d:
-row	250	279	x_eqx.c:2317	Fill in both ends of T, or neither
-row	250	191	x_eqx.c:2343	Fill in f(x) or y values
-row	250	264	x_eqx.c:2351	Strips: a whole number 1 to 50
-row	250	257	x_eqx.c:2351 x_solve.c:986	Steps: a whole number 1 to 20
-row	250	258	x_eqx.c:2361 x_solve.c:804	Terms: a whole number 1 to 12
-row	250	295	x_eqx.c:2361	Up to power: a whole number 1 to 8
-row	250	307	x_eqx.c:2361	Up to power: a whole number 1 to 12
-row	250	34	x_eqx.c:2586	The 
-row	250	49	x_eqx.c:2586	Least
-row	250	77	x_eqx.c:2586	Greatest
-row	250	120	x_eqx.c:2677 x_solve.c:446	Fill in Line y=
-row	250	223	x_eqx.c:2688	Type the curve as printed
-row	250	209	x_eqx.c:2688 x_eqx.c:2724	Type the line as printed
-row	250	196	x_eqx.c:2724 x_solve.c:3136 x_solve.c:3150	Type the point as (x,y)
-row	250	45	x_eqx.c:2791	/%sd
-row	250	79	x_eqx.c:2827	 (%s rad)
-row	250	79	x_eqx.c:2827	 rad (%s)
-row	250	146	x_eqx.c:2909	Check each entry
-row	250	222	x_eqx.c:2909	f(x): a bracket to a power
-row	250	255	x_eqx.c:2909	Bracket: a bracket to a power
-row	250	262	x_eqx.c:2956	f(%s) has no value: %s is used
-row	250	141	x_eqx.c:2967	so a root lies in 
-row	250	221	x_eqx.c:2993	f(%s)=0: (%s) is a factor
-row	250	227	x_eqx.c:2994	Not 0: (%s) is not a factor
-row	250	100	x_eqx.c:2996 x_eqx.c:3559	Remainder=
-row	250	175	x_eqx.c:3113	Auxiliary equation: 
-row	250	79	x_eqx.c:3124	Separate
-row	250	164	x_eqx.c:3126	Integrating factor
-row	250	103	x_eqx.c:3174	Mean value=
-row	250	93	x_eqx.c:3174	RMS value=
-row	250	83	x_eqx.c:3174 x_solve.c:569	Integral=
-row	250	196	x_eqx.c:3188	%sthe answer given%s
-row	250	113	x_eqx.c:3203 x_eqx.c:3296	Coefficient=
-row	250	82	x_eqx.c:3226 x_solve.c:705 x_solve.c:856	Valid for 
-row	250	88	x_eqx.c:3227 x_eqx.c:3499 x_solve.c:917	Estimate=
-row	250	42	x_eqx.c:3232	Sum=
-row	250	510	x_eqx.c:3285	Positive root taken: the range of T decides (For T from, to)
-row	250	75	x_eqx.c:3286	Positive
-row	250	77	x_eqx.c:3286	Negative
-row	250	361	x_eqx.c:3288	Both roots: %s changes sign for %s\x10T\x10%s
-row	250	105	x_eqx.c:3310	Best fit: %s
-row	250	32	x_eqx.c:3321 x_solve.c:2207 x_solve.c:3772	Max
-row	250	30	x_eqx.c:3321 x_solve.c:3772	Min
-row	250	209	x_eqx.c:3347	P(at least one)>%s when
-row	250	233	x_eqx.c:3353	%d%s success on trial %d:
-row	250	221	x_eqx.c:3366	Every root in %s\x10%s\x10%s:
-row	250	104	x_eqx.c:3403	Solution %d
-row	250	229	x_eqx.c:3506	Ordinates: %d, Strips: %d
-row	250	68	x_eqx.c:3523	Meet at 
-row	250	82	x_eqx.c:3528	Normal n=
-row	250	68	x_eqx.c:3534	Vector=
-row	250	97	x_eqx.c:3553	right angle
-row	250	87	x_eqx.c:3558	Quotient=
-row	250	95	x_eqx.c:3566	New roots: 
-row	250	69	x_eqx.c:3586	det %s=
-row	250	74	x_eqx.c:3588	Singular
-row	250	68	x_eqx.c:4229	Solve It
-row	250	417	x_eqx.c:4289	The equation from Form a DE\n(you may change it)
-row	250	528	x_eqx.c:4291	A starting point: the time (or\ndistance) and the amount then
-row	250	128	x_eqx.c:4344	Fill From Lists
-row	250	117	x_eqx.c:4345	Swap From/To
+row	250	133	x_eqx.c:1980	: any constants
+row	250	123	x_eqx.c:1980	: any constant
+row	250	128	x_eqx.c:2133	Fill in %s (%s)
+row	250	83	x_eqx.c:2134	Fill in %s
+row	250	119	x_eqx.c:2136 x_eqx.c:2175 x_eqx.c:2196 +58	Missing Value
+row	250	258	x_eqx.c:2175	Fill in both values, or neither
+row	250	260	x_eqx.c:2175 x_eqx.c:2204 x_solve.c:2004	Fill in both x and y, or neither
+row	250	143	x_eqx.c:2190 x_eqx.c:2702 x_eqx.c:2747 +13	Check each field
+row	250	266	x_eqx.c:2196	Fill in both y and y', or neither
+row	250	207	x_eqx.c:2219	Each must be like 2x+3Y
+row	250	228	x_eqx.c:2224	Amount: one letter, e.g. N
+row	250	197	x_eqx.c:2225	Fill in both, or neither
+row	250	138	x_eqx.c:2238	Fill in the table
+row	250	119	x_eqx.c:2243	Fill in row %d
+row	250	107	x_eqx.c:2258 x_solve.c:1452	To: a number
+row	250	128	x_eqx.c:2258 x_solve.c:1451	From: a number
+row	250	255	x_eqx.c:2271 x_solve.c:566 x_solve.c:805 +1	Fill in both limits, or neither
+row	250	123	x_eqx.c:2298	Fill in Target:
+row	250	171	x_eqx.c:2313	That graph is empty
+row	250	444	x_eqx.c:2321	y%d to y%d: Not Found. The other way, y%d to y%d:
+row	250	279	x_eqx.c:2331	Fill in both ends of T, or neither
+row	250	191	x_eqx.c:2357	Fill in f(x) or y values
+row	250	264	x_eqx.c:2365	Strips: a whole number 1 to 50
+row	250	257	x_eqx.c:2365 x_solve.c:986	Steps: a whole number 1 to 20
+row	250	258	x_eqx.c:2375 x_solve.c:804	Terms: a whole number 1 to 12
+row	250	295	x_eqx.c:2375	Up to power: a whole number 1 to 8
+row	250	307	x_eqx.c:2375	Up to power: a whole number 1 to 12
+row	250	34	x_eqx.c:2600	The 
+row	250	49	x_eqx.c:2600	Least
+row	250	77	x_eqx.c:2600	Greatest
+row	250	120	x_eqx.c:2691 x_solve.c:446	Fill in Line y=
+row	250	223	x_eqx.c:2702	Type the curve as printed
+row	250	209	x_eqx.c:2702 x_eqx.c:2738	Type the line as printed
+row	250	196	x_eqx.c:2738 x_solve.c:3136 x_solve.c:3150	Type the point as (x,y)
+row	250	45	x_eqx.c:2805	/%sd
+row	250	79	x_eqx.c:2841	 (%s rad)
+row	250	79	x_eqx.c:2841	 rad (%s)
+row	250	146	x_eqx.c:2923	Check each entry
+row	250	222	x_eqx.c:2923	f(x): a bracket to a power
+row	250	255	x_eqx.c:2923	Bracket: a bracket to a power
+row	250	262	x_eqx.c:2970	f(%s) has no value: %s is used
+row	250	141	x_eqx.c:2981	so a root lies in 
+row	250	221	x_eqx.c:3007	f(%s)=0: (%s) is a factor
+row	250	227	x_eqx.c:3008	Not 0: (%s) is not a factor
+row	250	100	x_eqx.c:3010 x_eqx.c:3573	Remainder=
+row	250	175	x_eqx.c:3127	Auxiliary equation: 
+row	250	79	x_eqx.c:3138	Separate
+row	250	164	x_eqx.c:3140	Integrating factor
+row	250	103	x_eqx.c:3188	Mean value=
+row	250	93	x_eqx.c:3188	RMS value=
+row	250	83	x_eqx.c:3188 x_solve.c:569	Integral=
+row	250	196	x_eqx.c:3202	%sthe answer given%s
+row	250	113	x_eqx.c:3217 x_eqx.c:3310	Coefficient=
+row	250	82	x_eqx.c:3240 x_solve.c:705 x_solve.c:856	Valid for 
+row	250	88	x_eqx.c:3241 x_eqx.c:3513 x_solve.c:917	Estimate=
+row	250	42	x_eqx.c:3246	Sum=
+row	250	510	x_eqx.c:3299	Positive root taken: the range of T decides (For T from, to)
+row	250	75	x_eqx.c:3300	Positive
+row	250	77	x_eqx.c:3300	Negative
+row	250	361	x_eqx.c:3302	Both roots: %s changes sign for %s\x10T\x10%s
+row	250	105	x_eqx.c:3324	Best fit: %s
+row	250	32	x_eqx.c:3335 x_solve.c:2207 x_solve.c:3772	Max
+row	250	30	x_eqx.c:3335 x_solve.c:3772	Min
+row	250	209	x_eqx.c:3361	P(at least one)>%s when
+row	250	233	x_eqx.c:3367	%d%s success on trial %d:
+row	250	221	x_eqx.c:3380	Every root in %s\x10%s\x10%s:
+row	250	104	x_eqx.c:3417	Solution %d
+row	250	229	x_eqx.c:3520	Ordinates: %d, Strips: %d
+row	250	68	x_eqx.c:3537	Meet at 
+row	250	82	x_eqx.c:3542	Normal n=
+row	250	68	x_eqx.c:3548	Vector=
+row	250	97	x_eqx.c:3567	right angle
+row	250	87	x_eqx.c:3572	Quotient=
+row	250	95	x_eqx.c:3580	New roots: 
+row	250	69	x_eqx.c:3600	det %s=
+row	250	74	x_eqx.c:3602	Singular
+row	250	68	x_eqx.c:4243	Solve It
+row	250	417	x_eqx.c:4303	The equation from Form a DE\n(you may change it)
+row	250	528	x_eqx.c:4305	A starting point: the time (or\ndistance) and the amount then
+row	250	128	x_eqx.c:4358	Fill From Lists
+row	250	117	x_eqx.c:4359	Swap From/To
 row	250	40	x_formula.c:134 x_formula.c:363 x_formula.c:394	Loss
 row	250	59	x_formula.c:136 x_formula.c:395	Loss %
 row	250	49	x_formula.c:189 x_formula.c:213	rad/s
@@ -5112,7 +5112,7 @@ search words	-	121	x_eqx.c:784	y stays finite
 search words	-	139	x_eqx.c:786	dx/dt and dy/dt
 search words	-	171	x_eqx.c:865	change in momentum
 search words	-	126	x_eqx.c:939	measured from
-search words	-	125	x_eqx.c:3603	has an inverse
+search words	-	125	x_eqx.c:3617	has an inverse
 search words	-	73	x_formula.c:258 x_formula.c:261	nth term
 search words	-	108	x_formula.c:258 x_formula.c:3708	2nd series a
 search words	-	109	x_formula.c:258 x_formula.c:3708	2nd series d

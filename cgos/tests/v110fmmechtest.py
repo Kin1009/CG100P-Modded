@@ -287,6 +287,7 @@ BAD = [("e more than 1", "0 SQRT 9 RPAR RPAR COS MUL COS 9 8 EXE 2 EXE 3 EXE 4 E
        ("only one mass, two speeds missing", "0 SQRT 9 RPAR RPAR COS MUL COS 9 8 EXE DOWN DOWN 4 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE", "Fill in the masses"),
        ("a vector, but too little else", "0 COS 7 4 1 RPAR MUL SQUARE EXE 2 EXE LPAR 1 COMMA 2 COMMA 3 RPAR EXE DOWN 5 EXE DOWN DOWN DOWN EXE", "Fill in two")]
 for n, k, want in BAD: jobs[n] = (k, False)
+jobs['descriptions'] = ('0 ' + WORD('DIMENSIONAL') + ' EXE' + ' DOWN' * 14 + ' TOOLS EXE', False)
 jobs['vanilla'] = ('0 ' + WORD('MATRICES'), True)
 with ThreadPoolExecutor(os.cpu_count() or 4) as ex: R = dict(zip(jobs, ex.map(lambda j: run(*j), jobs.values())))
 for n, k, want in Q:
@@ -303,5 +304,7 @@ for q in ALEVEL:                            # (Further rows come after the A-lev
         got = rows(R[at + q][1][-1])
         check(at + 'search, A-level first: ' + q, got and not got[0].startswith('Further'), got[:3])
 for n, k, want in BAD: check(n, R[n][0] == 0 and any(want in t for x, y, t in R[n][1][-1]), [t for x, y, t in R[n][1][-1]][-4:])
+got = [t for x, y, t in R['descriptions'][1][-1]]
+check('Input Descriptions: at the field it is on, under its name', 'Mass÷length:' in got and any('I=ML²' in t for t in got), got[-8:])
 check('+ off: none of it', not any('Further' in t for s in R['vanilla'][1] for x, y, t in s))
 print('passed %d of %d' % (passed, total))

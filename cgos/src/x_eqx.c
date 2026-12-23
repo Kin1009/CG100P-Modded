@@ -859,7 +859,7 @@ static form_t const sforms[XS_N] = {
         { "Rises to h=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Energy kept, %=", F_EXPR, D_NONE, 1, "Its kinetic energy after, as a %\nof before", FNONE },
         { "Stops after=", F_EXPR, D_NONE, 1, "Dropped, bouncing until it\nstops: the whole time", FNONE },
-        { "g=", F_EXPR, D_NONE, 1, "Fill it in (9.8 too) for the times\nof the bounces until it stops", G98 },
+        { "g=", F_EXPR, D_NONE, 1, "Filled in (9.8 too): the times of\nthe bounces until it stops", G98 },
         ACCROW } },
     [XS_MIMP] = { "Further: Impulse and Momentum", "Impulse", 7, (field_t const[]){
         { "Mass=", F_EXPR, D_NONE, 1, "One particle: impulse =\nchange in momentum", FIND },
@@ -971,7 +971,7 @@ static form_t const sforms[XS_N] = {
         { "Hung from:", F_EXPR, D_NONE, 1, "Hung from: that point (x,y)", FNONE },
         ACCROW } },
     [XS_MTOP] = { "Further: Slide or Topple", "Slide or Topple", 7, (field_t const[]){
-        { "Base width=", F_EXPR, D_NONE, 1, "Along the slope (a circle: its\ndiameter).", "(empty: to find)" },
+        { "Base width=", F_EXPR, D_NONE, 1, "Along the slope (a circle: its\ndiameter)", "(empty: to find)" },
         { "Height=", F_EXPR, D_NONE, 1, NULL, "(empty: G is given)" },
         { MU "=", F_EXPR, D_NONE, 1, MU ": coefficient of friction", FNONE },
         { "G above base=", F_EXPR, D_NONE, 1, "G: the centre of mass", "(empty: half-way)" },
@@ -1700,14 +1700,26 @@ static bool enter(int first)
 /* Distribution's panel: five lines over an OK row; UP and DOWN move a line */
 static void descriptions(void)
 {
-    static char text[24][48];
+    enum { DLINES = 68 };                   /* (16 fields: a space, a name and two lines each) */
+    char (*text)[48] = malloc(DLINES * sizeof *text);
+    if(!text) return;
+    bool fur = which == X_SOLVE && solve_t >= XS_FZ && solve_t <= XS_MSAY;     /* V110FMMECH: each one under its field's name, from the field it is on */
     int n = 0, top = 0;
-    for(int i = 0; i < form->nf && n < 20; i++) {
+    for(int i = 0; i < form->nf && n < DLINES - 3; i++) {
         char const *d = form->f[i].desc;
         if(!d) continue;
         d = TR(d);
         if(n) text[n++][0] = 0;
-        while(*d && n < 24) {
+        if(fur) {
+            if(i <= line) top = n;
+            char const *l = TR(form->f[i].name);
+            int k = 0;
+            for(; l[k] && k < 46; k++) text[n][k] = l[k];
+            while(k && (text[n][k - 1] == '=' || text[n][k - 1] == ':')) k--;
+            text[n][k] = 0;
+            if(strncmp(d, text[n], k) || d[k] != ':') { strcpy(text[n] + k, ":"); n++; }
+        }
+        while(*d && n < DLINES) {
             char const *nl = lang_break(d);
             size_t len = nl ? (size_t)(nl - d) : strlen(d);
             if(len > 47) len = 47;
@@ -1717,6 +1729,7 @@ static void descriptions(void)
             if(!nl) break;
         }
     }
+    if(top > n - 5) top = n > 5 ? n - 5 : 0;
     key_wait_release();
     while(1) {
         draw_setup();
@@ -1738,6 +1751,7 @@ static void descriptions(void)
         if(k == K_DOWN && top + 5 < n) top++;
         if(k == K_OK || k == K_EXE || k == K_1 || k == K_BACK || k == K_AC || k == K_HOME) break;
     }
+    free(text);
     key_wait_release();
 }
 
