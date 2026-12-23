@@ -65,6 +65,9 @@ bool em_ladder(A, uint8_t const *ch);
 bool em_varacc(A, uint8_t const *ch);
 bool em_fma(A, uint8_t const *ch);
 bool em_stages(A);
-bool em_vect(A);
+bool em_vect(A, uint8_t const *ch);
 bool em_vline(A);
+
+/* x_alg.c */
+void xa_clear(cx e, int s);                             /* EDXFIX2: the line that multiplies e = 0 by its one bottom */
 #endif

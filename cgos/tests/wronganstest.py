@@ -120,10 +120,10 @@ F('R form: 12+2sin+5cos, x is 15t', *R, ['2sin(x)+5cos(x)', '', '12+2sin(x)+5cos
 #--- 11. A, B, C, D typed in the wrong order
 X = 'Vectors: Points A', 'vectors points'
 for p, w in ((('0,0', '4,4', '4,0', '0,4'), 'ACBD: a parallelogram'), (('0,0', '6,0', '1,2', '3,2'), 'ABDC: a trapezium')):
-    F('ABCD crosses itself', *X, sum([q.split(',') + [''] for q in p], []), [w[:4], 'crosses itself', w[6:]], ['ABCD: '], boards=(1,))
+    F('ABCD crosses itself', *X, [''] + sum([q.split(',') + [''] for q in p], []), [w[:4], 'crosses itself', w[6:]], ['ABCD: '], boards=(1,))
     F('ABCD crosses itself', *P, ['(%s)' % q for q in p], [w, 'crosses itself'], [], boards=(0,))
 F('ABCD in order', *P, ['(0,0)', '(4,0)', '(4,3)', '(1,3)'], ['A trapezium'], ['crosses'], boards=(0,))
-F('ABCD in order', *X, '0,0,,4,0,,4,3,,1,3,'.split(','), ['ABCD: a trapezium'], ['crosses'], boards=(1,))
+F('ABCD in order', *X, ',0,0,,4,0,,4,3,,1,3,'.split(','), ['ABCD: a trapezium'], ['crosses'], boards=(1,))
 F('ABCD on one line', *P, ['(0,0)', '(1,1)', '(2,2)', '(5,5)'], ['one line'], ['trapezium'], boards=(0,))
 #--- 4. an integral across an asymptote has no value; a removable or an integrable end has
 A = 'Area Between', 'area between'

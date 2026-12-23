@@ -2001,14 +2001,14 @@ bool em_stages(A)
 
 //--- Vectors: points A, B, C, D ---------------------------------------------------------------------------
 
-static bool vc_points(A, int n, cx P[][3], bool *three, bool *have)
+static bool vc_points(A, int at, int n, cx P[][3], bool *three, bool *have)       /* at: the first heading's field */
 {
     bool ok = true;
     *three = false;
     for(int k = 0; k < n; k++) {
         have[k] = false;
         for(int c = 0; c < 3; c++) {
-            int f = 4 * k + 1 + c;
+            int f = at + 4 * k + 1 + c;
             P[k][c] = a[f][0] ? parse(a[f], f, &ok) : c_int(0);
             if(!ok) return false;
             if(a[f][0]) { have[k] = true; if(c == 2) *three = true; }
@@ -2051,17 +2051,76 @@ static void vc_side(char const *nm, cx const *P, cx const *Q, cx *d, bool three)
     }
     next_part();
 }
-bool em_vect(A)
+/* EDXFIX2: AC=AB+BC, or a side as it was given */
+static void vc_given(char const *nm, cx const *d, cx const *u, cx const *v, int n)
+{
+    lb b;
+    char t[40];
+    snprintf(t, sizeof t, "%s and its length", nm);
+    head(t);
+    snprintf(t, sizeof t, "%s=", nm);
+    if(u) {
+        bool sum = !strcmp(nm, "AC");
+        line(sum ? "AC=AB+BC" : "BC=AC" MINUS "AB", false);
+        lb0(&b, "=("); lijk(&b, u, n); ls(&b, sum ? ")+(" : ")" MINUS "("); lijk(&b, v, n); ls(&b, ")"); le(&b);
+    }
+    lb0(&b, t); lijk(&b, d, n); le(&b);
+    if(u) { lb0(&b, ""); lijk(&b, d, n); lanswer(&b, t); }
+    cx L = vc_len2(d);
+    if(isnum(L)) {
+        snprintf(t, sizeof t, "|%s|=", nm);
+        lsize(&b, t, d, n);
+        out_(t, simp(c_pow(L, c_rat(1, 2))), "", true);
+    }
+    next_part();
+}
+/* cos of the angle at X from the sides beside it (b, c squared) and the one opposite (a squared), the cosine rule */
+static bool vc_angle(char const *nm, cx b2, cx c2, cx a2)
+{
+    cx root = simp(c_pow(c_mul(b2, c2), c_rat(1, 2))), cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_mul(c_int(2), root)));
+    if(cas_error) return false;
+    char t[80], n[40];
+    snprintf(t, sizeof t, "Angle %s: the cosine rule", nm);
+    head(t);
+    snprintf(t, sizeof t, "cos %c = \x01\x06" "0+\x06" "1" MINUS "\x06" "2\x02" "2" TIMES "\x06" "3\x03 = \x06" "4", nm[1]);
+    cas_work_text("", t, (cx[]){ c2, b2, a2, root, cs }, 5);         /* (cs exact: "show that cos ABC = 9/10") */
+    take();
+    snprintf(t, sizeof t, "cos %s=", nm);
+    S->value(plab(t), cs);
+    num(acos(fmax(-1, fmin(1, val(cs)))) * 180 / DM_PI, 6, n, sizeof n);
+    snprintf(t, sizeof t, "Angle %s=%s" DEG, nm, n); line(t, false); answer_text(plab(t));
+    next_part();
+    return true;
+}
+bool em_vect(A, uint8_t const *ch)
 {
     cx P[4][3], AB[3], AC[3], BC[3], CD[3], DA[3], DC[3];
     bool three, have[4];
-    if(!cas_ready() || !vc_points(a, 4, P, &three, have)) return false;
-    if(!have[1]) return fail("Missing Value", "Fill in B's x, y (and z)", 5);
-    if(have[3] && !have[2]) return fail("Missing Value", "Fill in C before D", 9);
-    vc_side("AB", P[0], P[1], AB, three);
-    if(!have[2]) return !cas_error || fail("Math ERROR", NULL, -1);
-    vc_side("AC", P[0], P[2], AC, three);
-    vc_side("BC", P[1], P[2], BC, three);
+    int sides = ch[0];                      /* 1: AB and BC typed, 2: AB and AC */
+    if(!cas_ready() || !vc_points(a, 1, sides ? 2 : 4, P, &three, have)) return false;
+    if(sides) {
+        if(!have[0]) return fail("Missing Value", "Fill in the vector AB", 2);
+        if(!have[1]) return fail("Missing Value", sides == 1 ? "Fill in the vector BC" : "Fill in the vector AC", 6);
+        int n = three ? 3 : 2;
+        have[2] = true;
+        have[3] = false;
+        for(int c = 0; c < 3; c++) {        /* (A at the origin) */
+            AB[c] = simp(P[0][c]);
+            BC[c] = sides == 1 ? simp(P[1][c]) : simp(c_sub(P[1][c], P[0][c]));
+            AC[c] = sides == 2 ? simp(P[1][c]) : simp(c_add(P[0][c], P[1][c]));
+        }
+        if(sides == 1) vc_given("AC", AC, AB, BC, n); else vc_given("BC", BC, AC, AB, n);
+        vc_given("AB", AB, NULL, NULL, n);
+        if(sides == 1) vc_given("BC", BC, NULL, NULL, n); else vc_given("AC", AC, NULL, NULL, n);
+    }
+    else {
+        if(!have[1]) return fail("Missing Value", "Fill in B's x, y (and z)", 6);
+        if(have[3] && !have[2]) return fail("Missing Value", "Fill in C before D", 10);
+        vc_side("AB", P[0], P[1], AB, three);
+        if(!have[2]) return !cas_error || fail("Math ERROR", NULL, -1);
+        vc_side("AC", P[0], P[2], AC, three);
+        vc_side("BC", P[1], P[2], BC, three);
+    }
     int l = -1, nl = 0;
     for(int c = 0; c < 3; c++) {
         int f, n = letters(AB[c], -1, &f);
@@ -2142,17 +2201,15 @@ bool em_vect(A)
     }
     if(!isfinite(r)) {
         /* cos A from the cosine rule (9MA0 has no scalar product), then 1/2 bc sin A */
-        cx b2 = vc_len2(AC), c2 = vc_len2(AB), a2 = vc_len2(BC), root = simp(c_pow(c_mul(b2, c2), c_rat(1, 2)));
-        cx cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_mul(c_int(2), root)));
+        cx b2 = vc_len2(AC), c2 = vc_len2(AB), a2 = vc_len2(BC);
+        cx cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_mul(c_int(2), simp(c_pow(c_mul(b2, c2), c_rat(1, 2))))));
         cx area = simp(c_mul(c_rat(1, 2), c_pow(simp(c_sub(c_mul(b2, c2), c_powi(c_div(c_sub(c_add(b2, c2), a2), c_int(2)), 2))), c_rat(1, 2))));
         if(cas_error) return fail("Math ERROR", NULL, -1);
-        head("Angle BAC: the cosine rule");
-        W("cos A = \x01\x06" "0+\x06" "1" MINUS "\x06" "2\x02" "2" TIMES "\x06" "3\x03 = \x06" "4", c2, b2, a2, root, cs);
-        double an = acos(fmax(-1, fmin(1, val(cs)))) * 180 / DM_PI;
-        char t[60], n[40];
-        num(an, 6, n, sizeof n);
-        snprintf(t, sizeof t, "Angle BAC=%s" DEG, n); line(t, false); answer_text(plab(t));
-        next_part();
+        /* EDXFIX2: every angle, the one between the two sides given first (AB and BC meet at B) */
+        for(int i = 0; i < 3; i++) {
+            int at = sides == 1 ? (i == 0 ? 1 : i == 1 ? 0 : 2) : i;
+            if(!(at == 0 ? vc_angle("BAC", b2, c2, a2) : at == 1 ? vc_angle("ABC", a2, c2, b2) : vc_angle("ACB", a2, b2, c2))) return fail("Math ERROR", NULL, -1);
+        }
         head("Area");
         line("Triangle: |AB||AC| sin A" DIV "2", false);
         W("sin A = " ROOT "(1" MINUS "cos" SQ "A) = \x06" "0", simp(c_pow(c_sub(c_int(1), c_mul(cs, cs)), c_rat(1, 2))));
@@ -2162,7 +2219,7 @@ bool em_vect(A)
         next_part();
     }
     if(have[3]) {
-        if(!vc_nums(P[3])) return fail("Math ERROR", "D: numbers only", 13);
+        if(!vc_nums(P[3])) return fail("Math ERROR", "D: numbers only", 14);
         vc_side("CD", P[2], P[3], CD, three);
         vc_side("DA", P[3], P[0], DA, three);
         cx half = c_rat(1, 2), len[4] = { vc_len2(AB), vc_len2(BC), vc_len2(CD), vc_len2(DA) }, per = c_int(0);
@@ -2208,7 +2265,7 @@ bool em_vline(A)
 {
     cx P[4][3], d[3], e[3];
     bool three, have[4];
-    if(!cas_ready() || !vc_points(a, 4, P, &three, have)) return false;
+    if(!cas_ready() || !vc_points(a, 0, 4, P, &three, have)) return false;
     if(!have[1]) return fail("Missing Value", "Fill in the line's 2nd point", 5);
     if(!have[3]) return fail("Missing Value", "Fill in the direction", 13);
     for(int i = 0; i < 4; i++) if(!vc_nums(P[i])) return fail("Math ERROR", "Numbers only: find the letter first\n(Vectors: Points A, B, C, D)", 4 * i + 1);
