@@ -204,3 +204,18 @@ Pictures: docs/shots/gcse/geo-*.png, Light and OLED. Size: 3,650,232 bytes, 6,62
   - A typed value that a rule can't meet at all was passed over in silence: now "The values don't agree".
 - Size: 3,661,708 bytes (ROM_K 3700, not committed), 3,064 of them the mends; fixed RAM 903,904.
 - Left: whether a "given" fact fits the student's diagram can't be checked.
+
+## Slimming (branch gcse-slim, from cea5effc)
+
+- **Size**: 3,650,824 bytes, 10,884 less (ROM_K 3700, not committed). Joined with size3 (9ae29a6f and its open changes), where packs hold code too: 3,594,576 instead of 3,613,444, 18,868 less.
+  Fixed RAM 905,040 (+1,136: the lines' buffers).
+- **How**: a calc of sci_gcse_geo.inc keeps its values by letter (g_get, g_let) and a line has its arithmetic in it: `gln("%c=\1%{a}×sin %{B}\2sin %{A}\2=%{b}", y)`. The rules' evaluator,
+  there already, works it out; the comment above g_e lists the marks. Circle theorems are one table of steps. langlist.py reads the marks as %s: the same texts as before, two fewer.
+- **sci_gcse.c**: three options for the whole file (`#pragma GCC optimize`). Its code is 0.3 % longer as it stands and 13 % shorter deflated.
+- **Check**: all 31 calculating forms with 40,000 random fillings each, old against new on the PC: answers, units, lines, refusals and what counts as used are the same.
+- **To save next**, not done here:
+  - sci_chem.c, sci_bio.c, sci_phys.c with `-fno-schedule-insns2 -fno-rename-registers` (or the pragma): 9,160 bytes in the joined file, measured.
+  - sci_gcse_num.inc (56 KB of code, 625 nn() calls) and sci_gcse_stat.inc (47 KB, 397 st_n() calls) with the same lines: geometry's code lost 26 % that way, so about 15,000 bytes, an estimate.
+    They need gln with their own number format (nn: 7 figures, st_n: 5). First triple (7.2 KB), counters (8.4 KB), growth, averages, bounds, priced.
+  - One nn/st_n/gn, one n_frac/st_ratio/ge_ratio, one n_gcd/st_gcd: about 1,000 bytes, an estimate; the figures shown must stay each area's own.
+  - sci_gcse_alg.inc has its own marks for trees (al_ln); its 140 sci_line calls could go through them.
