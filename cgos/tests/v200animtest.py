@@ -41,7 +41,7 @@ def px(ppm):
     return ppm[ppm.index(b'255\n') + 4:]
 
 
-THEMES = re.findall(r'^    \{ "([^"]+)"', open(SRC + 'theme.c').read(), re.M)
+THEMES = ['Light'] + [n for n in re.findall(r'^\s+PALX?\("([^"]+)"', open(SRC + 'theme.c').read(), re.M) if n != 'Light']
 if len(THEMES) < 20: THEMES = ['Light', 'Dark', 'Amber', 'OLED', 'Femboy Dark']
 
 # --- menus -----------------------------------------------------------------------------------------------------
@@ -119,6 +119,112 @@ if want('menus'):
 # (settings)
 enum = re.sub(r'/\*.*?\*/', '', open(SRC + 'settings.h').read(), flags=re.S)
 SI = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT')])
+
+
+# --- Sayer, 23 Dec: notches in HOME's sliding tile, and lists that glided a piece of a row's picture instead of scrolling
+def tile_holes(keys, theme):
+    """mid-glide pictures where the selector's own top row (or, going down, its left side) is broken by the page"""
+    r = run(keys, 1, theme, shots=True, SIM_ANIMMS='10')
+    n, bad = 0, 0
+    for (w, dx, dy, _, _), i in zip(r.steps[-1], r.pics[-1]):
+        if w not in ('sel', 'scroll') or (w == 'sel' and not dx and not dy): continue
+        d = px(r.shots[i])
+        at = lambda x, y: d[3 * (396 * y + x):3 * (396 * y + x) + 3]
+        n += 1
+        rows = []
+        for y in range(28, 222):
+            xs = [x for x in range(6, 386) if at(x, y) == LIT[theme]]
+            if len(xs) >= 40: rows.append((y, xs[0], xs[-1], [x for x in range(xs[0], xs[-1] + 1) if at(x, y) == PAGE[theme]]))
+        if len(rows) < 30: bad += 1; continue
+        edge = rows[:3] + rows[-3:]                # nothing of the icons is in them
+        if theme != 'Amber' or keys[-4:] != 'DOWN':      # (Amber's lit icons are in the page's colour and cross the tile's edge going down)
+            bad += any(len(h) for _, _, _, h in edge)
+        bad += rows[-1][0] - rows[0][0] + 1 != 38 and w == 'sel'
+    return n, bad
+
+
+if want('menus'):
+    LIT, PAGE = {}, {}
+    for th in ('OLED', 'Amber', 'Femboy Dark'):
+        r = run('RIGHT LEFT', 1, th, shots=True)
+        d = px(r.shots[r.pics[-1][-1]])
+        LIT[th], PAGE[th] = d[3 * (396 * 50 + 14):3 * (396 * 50 + 14) + 3], d[3 * (396 * 50 + 4):3 * (396 * 50 + 4) + 3]
+    J = [(k, th) for k in ('RIGHT', 'RIGHT RIGHT LEFT', 'RIGHT RIGHT RIGHT DOWN', 'DOWN UP') for th in LIT]
+    R3 = par(lambda j: tile_holes(*j), J)
+    check('HOME: the sliding tile is whole, its own height, no notch (%d pictures)' % sum(n for n, _ in R3), all(n >= 4 and not b for n, b in R3), [(j, r) for j, r in zip(J, R3) if r[0] < 4 or r[1]])
+    def early(j):
+        """pixels of the two tiles lit outside the moving box (Sayer: "the frame being built around the icons first")"""
+        th, k, bx, by = j
+        q = run('RIGHT RIGHT RIGHT', 1, th, shots=True)
+        base, r, out, n = px(q.shots[q.pics[-1][-1]]), run(k, 1, th, shots=True, SIM_ANIMMS='10'), 0, 0
+        for (w, dx, dy, _, _), i in zip(r.steps[-1], r.pics[-1]):
+            if w != 'sel': continue
+            d, n, x0, y0 = px(r.shots[i]), n + 1, bx + dx, by + dy
+            for tx, ty in ((6, 29), (bx, by)):
+                for y in range(ty, ty + 38):
+                    for a, b in ((tx, tx + 80),) if not y0 <= y <= y0 + 37 else ((tx, min(tx + 80, x0)), (max(tx, x0 + 80), tx + 80)):
+                        if a < b: out += d[3 * (396 * y + a):3 * (396 * y + b)] != base[3 * (396 * y + a):3 * (396 * y + b)]
+        return n, out
+    J = [(th, k, x, y) for th in THEMES for k, x, y in (('RIGHT', 102, 29), ('DOWN', 6, 97))]
+    R6 = par(early, J)
+    check('HOME, %d themes: nothing of the next tile is lit before the selector is there' % len(THEMES), all(n >= 5 and not o for n, o in R6), [(j[:2], r) for j, r in zip(J, R6) if r[0] < 5 or r[1]][:6])
+    def pill(j):
+        """a row's selector on its way to the round button: broken by the button's outline or its corners? """
+        th, keys = j
+        r = run(keys, 1, th, shots=True, SIM_ANIMMS='10')
+        at = lambda d, x, y: d[3 * (396 * y + x):3 * (396 * y + x) + 3]
+        if keys[-4:] == 'DOWN':
+            last, w = px(r.shots[r.pics[-1][-1]]), r.steps[-1]
+        else:                                   # (up from it: the button is where the key before ended)
+            last, w = px(r.shots[r.pics[-2][-1]]), r.steps[-1]
+        c = LIT[th]
+        ys = [y for y in range(80, 200) if sum(at(last, x, y) == c for x in range(270, 392)) > 60]
+        y0, x0 = ys[0], min(x for x in range(200, 392) if at(last, x, ys[len(ys) // 2]) == c)
+        n = bad = 0
+        for (what, dx, dy, _, _), i in zip(w, r.pics[-1]):
+            d = px(r.shots[i])
+            rows = [y for y in range(y0 - 30, y0 + 24) if sum(at(d, x, y) == c for x in range(200, 392)) > 60]
+            if what != 'sel' or not rows: continue
+            n += 1
+            for y in rows[1:-1]:
+                l = next(x for x in range(0, 392) if at(d, x, y) == c)
+                # (the row's own words are in it still: "Power of x=" ends under it)
+                if l > 140: bad += sum(at(d, x, y) != c for x in range(l, x0 + 9)) > (20 if keys.startswith(BINOM) else 0)
+        return n, bad
+    BINOM = '1 SHIFT CATALOG SQUARE PLUS 4 XTT 8 MUL COS 9 8 DOWN DOWN EXE LPAR 2 PLUS 3 XTT RPAR POW 5 RIGHT EXE'
+    J = [(th, k) for th in ('Amber', 'OLED', 'Femboy Dark') for k in ('5 XTT SQUARE EXE DOWN', '5 XTT SQUARE EXE DOWN UP',
+         BINOM + ' DOWN DOWN', '3 OK' + ' DOWN' * 6)]
+    R7 = par(pill, J)
+    check('a row to a round button and back: the selector changes shape, nothing of the button breaks it', all(n >= 5 and not b for n, b in R7), list(zip(J, R7)))
+    # a form's rows and its Execute: the lit button stands a pixel off the unlit one, or the rows scroll as it is reached
+    FORMS = [BINOM, '3 OK', '3 DOWN OK', '2 DOWN DOWN OK XTT SHIFT LPAR 2 EXE', '7', '3 OK TOOLS 4', '3 OK TOOLS 3', '9 1',
+             '4 NEXTTAB', 'XTT', '2 1 TOOLS 1 OK', '2 DOWN DOWN DOWN DOWN DOWN DOWN EXE EXE', 'SIN OK']
+    def form(j):
+        k, full = j
+        s = run(k + ' DOWN' * 9 + ' UP' * 10, 1, 'Light', full).steps[len(k.split()) + 1:]
+        there = sum(bool(x) and x[0][0] == 'sel' and x[0][1] <= -200 and len(x) >= 4 for x in s[:9])
+        back = sum(bool(x) and x[0][0] == 'sel' and x[0][1] >= 200 and len(x) >= 4 for x in s[9:])
+        return there, back, sum(not x for x in s)
+    J = [(k, f) for k in FORMS for f in (0, 1)]
+    R8 = par(form, J)
+    check('%d forms: the selector changes shape to Execute and back' % len(FORMS), all(a and b and n <= 3 for a, b, n in R8), [(j, r) for j, r in zip(J, R8) if not (r[0] and r[1] and r[2] <= 3)])
+    LISTS = ['1 CATALOG', '5 CATALOG', '7 CATALOG', 'POW CATALOG', 'CATALOG', '1 SETTINGS', '1 TOOLS', '2 1', '3', 'EXP']
+    def odd(k):
+        r = run(k + ' DOWN' * 16 + ' UP' * 18, 1)
+        s = [x[0] for x in r.steps[len(k.split()) + 1:]]
+        return r.rc, [(i, x[:2]) for i, x in enumerate(s) if x[0] == 'sel' and x[1]], sum(x[0] == 'scroll' for x in s)
+    R4 = par(odd, LISTS)
+    check('%d lists, down and up: rows glide or scroll, nothing goes sideways' % len(LISTS), all(rc == 0 and not o and n >= 4 for rc, o, n in R4), list(zip(LISTS, R4)))
+    def line(k):
+        """the line under a list's title is there in every step of a scroll"""
+        r = run(k, 1, shots=True, SIM_ANIMMS='10')
+        end = px(r.shots[r.pics[-1][-1]])
+        row = lambda d, y: d[3 * (396 * y + 44):3 * (396 * y + 340)]
+        y = next(y for y in range(50, 80) if 100 < row(end, y).count(bytes(3)) and row(end, y) == row(px(r.shots[r.pics[-2][-1]]), y))
+        p = [px(r.shots[i]) for i in r.pics[-1]]
+        return len(p) >= 5 and all(row(d, y) == row(end, y) for d in p)
+    R5 = par(line, ['1 CATALOG' + ' DOWN' * 5, '5 CATALOG' + ' DOWN' * 6, '1 SETTINGS' + ' DOWN' * 6])
+    check("a list scrolls: the line under its title stays", all(R5), R5)
 
 
 def cfgfile(st):
