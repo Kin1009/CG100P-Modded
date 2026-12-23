@@ -2,8 +2,10 @@
    A-level side does, in GCSE's words and by GCSE's methods. The engine is the sciences' (sci.h). A subject in four files, one
    for each area; a file with no group yet lists nothing. */
 #include "sci.h"
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "sci_gcse_num.inc"

@@ -9,7 +9,7 @@ import os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get('COST_SIM', HERE + '/../sim/build/sim')
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
-HIDE, MR = 1 << 10, 1 << 7
+HIDE, MR, EXPR, LETTER = 1 << 10, 1 << 7, 1 << 16, 1 << 17
 ELS = set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am'.split())
 USUAL = 'Cu Si Ni Pb Sn Bi In Nb Sb Yb Ac Pu'.split()
 
@@ -65,6 +65,33 @@ def formula(s):
             if auto(s[:i], C) != c: k.append('UP')
         else: k.append({'(': 'LPAR', ')': 'RPAR', '.': 'DOT', '^': 'POW', '+': 'PLUS', '-': 'MINUS'}.get(c, c))
     return k
+def expression(s):
+    """a formula's keys: 2a^2-b^2, {2e}/{f} a fraction, #{s} a root, ^{12} a power, 5.3e-4 is x10 to a power"""
+    k, ends = [], []
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c == '{': k += [] if ends and ends[-1] == 'open' else ['FRAC']; ends[-1:] = [ends[-1] + 'ed'] if ends and ends[-1] == 'open' else ends[-1:] + ['top']
+        elif c == '}':
+            if ends[-1] == 'top': k.append('DOWN'); ends[-1] = 'bottom'; i += 2         # }/{
+            else: k.append('RIGHT'); ends.pop()
+        elif c == '#': k.append('SQRT'); ends.append('open')
+        elif c == '^' and s[i + 1] == '{': k.append('POW'); ends.append('open')
+        elif c == '^': k += ['POW', s[i + 1], 'RIGHT']; i += 1
+        elif c == 'e' and i and s[i - 1].isdigit() and re.match(r'-?\d', s[i + 1:]):
+            m = re.match(r'-?\d+', s[i + 1:]).group(0)
+            k += ['EXP10'] + num(m) + ['RIGHT']
+            i += len(m)
+        elif c == 'x': k.append('XTT')
+        elif c.isalpha(): k += ['ALPHA', LET[c.upper()]]
+        else: k += num(c)
+        i += 1
+    return k
+def letters(s):
+    out = []
+    for m in re.finditer(r'[a-zA-Z]', re.sub(r'\de-?\d+', '', s)):
+        if m.group(0).upper() not in [o.upper() for o in out]: out.append(m.group(0))
+    return out
 numeric = lambda s: re.match(r'[-+.\d(]', s) is not None
 FREE = object()
 
@@ -74,6 +101,7 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
     keys = list(start) if start is not None else path(f)
     opt = [int(x['d']) for x in f['f']]
     line, gr = 0, 0
+    let = []
     if f['grid']:
         G = f['grid']
         kind, side, gr = G['kind'], 'R', G['rows'] if G['names'] else 1
@@ -99,13 +127,14 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
             r += 1
             if not G['names']: gr = min(G['rows'], r + 1)
         line = r if r < gr else gr              # (past the last row: the first field)
-    show = lambda: [i for i, x in enumerate(f['f']) if not x['flags'] & HIDE and (x['when'] < 0 or x['on'] >> opt[x['when']] & 1)]
+    show = lambda: [i for i, x in enumerate(f['f']) if not x['flags'] & HIDE and (x['when'] < 0 or x['on'] >> opt[x['when']] & 1) and (not x['flags'] & LETTER or x['on'] < len(let))]
+    called = lambda i: f['f'][i]['name'].replace('%c', let[f['f'][i]['on']]) if f['f'][i]['flags'] & LETTER else f['f'][i]['name']
     def go(to):
         nonlocal line
         keys.extend(['DOWN'] * (to - line) if to > line else ['UP'] * (line - to))
         line = to
     for n, v in values:
-        c = [i for i in show() if f['f'][i]['name'] == n] or [i for i in show() if f['f'][i]['name'].startswith(n)]
+        c = [i for i in show() if called(i) == n] or [i for i in show() if called(i).startswith(n)]
         if not c: raise ValueError('%s has no field %r (%s)' % (name, n, [f['f'][i]['name'] for i in show()]))
         i, x = c[0], f['f'][c[0]]
         go(gr + show().index(i))
@@ -119,6 +148,10 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
             if not o: raise ValueError('%s: no option %r in %r' % (n, v, x['opts']))
             keys += ['RIGHT'] * ((o[0] - opt[i]) % len(x['opts']))
             opt[i] = o[0]
+            continue
+        if x['flags'] & EXPR:
+            if v: keys += expression(v) + ['EXE']; line += 1
+            let = letters(v)
             continue
         v, _, u = v.partition(' ')
         if u:

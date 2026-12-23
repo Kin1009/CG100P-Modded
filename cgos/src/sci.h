@@ -32,6 +32,8 @@
    Starting values: SF_DEF with .def (a constant or a usual ratio: SF_EXACT, not counted in the significant figures);
    SF_SOFT with .def and .ph: left empty it counts as .def ("(empty: none)"), used last, never an answer.
 
+   A formula of the question's own (bounds of 2e/f): one SF_EXPR field, then SF_LETTER rows (sci_gcse_num.inc, Bounds).
+
    A form with more to it than equations has a calc: it reads the values (sci_has, sci_v, sci_opt, sci_num), writes the
    working (sci_line) and the answers (sci_ans) in mark-scheme order, or says in words why not (sci_fail), and may call
    sci_solve_eqs() for its equations. A form can have a table on top (grid); its cells: sci_cell, sci_num. See
@@ -84,13 +86,15 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_WHOLE = 512,     /* a whole number */
         SF_HIDE = 1024,     /* never on the form: a step of the working */
         SF_ASK = 16384,     /* a number from the question's equation: no answer until it is filled in, nothing is assumed */
-        SF_IN = 2048 };     /* only given, never an answer (the volume that a mass was worked out from) */
+        SF_IN = 2048,       /* only given, never an answer (the volume that a mass was worked out from) */
+        SF_EXPR = 65536,    /* a calculation or formula as the question prints it (one a form): sci_ex, sci_ex_value */
+        SF_LETTER = 131072 };   /* a row for letter number .on of that formula, shown once it has one; "%c" in its name is the letter */
 
 typedef struct {
     char sym;
     char const *name, *sh;          /* the row's name; as the working writes it */
     sci_unit_t const *units;        /* NULL: none */
-    uint16_t flags;
+    uint32_t flags;
     uint8_t unit;                   /* the unit it starts with */
     double def;
     char const *opts;               /* a choice: "One|Two" */
@@ -122,6 +126,7 @@ typedef struct sci_form {
     void (*graph)(void);            /* TOOLS > Graph, on the result: draws it */
     char const *const *page;        /* no form: a table to read ("a\tb"; "#heading"); ends with 0 */
     int8_t arg;                     /* the calc's own */
+    bool exact;                     /* its answers are not rounded: no row Accuracy */
 } sci_form_t;
 /* (fld no_f, an array of one empty field: a form with a table only) */
 #define SCI_FORM(n, k, fld, e, ...) { .name = n, .keys = k, .f = fld, .nf = sizeof fld / sizeof *fld, .eq = e, __VA_ARGS__ }
@@ -142,6 +147,10 @@ double sci_v(char sym);                     /* its value in the equations' unit;
 void sci_set(char sym, double v);           /* worked out: sci_solve_eqs goes on from it */
 int sci_opt(char sym);                      /* a choice */
 char const *sci_typed(char sym);            /* the field's text as typed (a formula) */
+char const *sci_sum(char sym);              /* what was typed, when it is a calculation (1000-700); else NULL */
+char const *sci_ex(void);                   /* the SF_EXPR field, coded as sci_line's text ("" empty) */
+int sci_letters(char *l);                   /* its letters in their order (l: 8 bytes, as drawn) */
+bool sci_ex_value(char const *coded, double const *v, double *out);     /* its value with the letters at v (NULL: none); false: none */
 char const *sci_unit(char sym);             /* the unit picked on its row */
 char const *sci_cell(int r, int c);         /* the table's cell as typed ("" empty); a side: "0" or "1" */
 double sci_num(int r, int c);               /* its number, NAN empty */
