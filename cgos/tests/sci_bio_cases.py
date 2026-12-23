@@ -40,6 +40,8 @@ CASES = [
  ('Magnification', 'Size of image=4.5; Magnification=500; Uncertainty, ruler=1', {'Actual size': '9.0 \xb5m', 'Uncertainty, size \xb1': '2.0 \xb5m'},
   dict(paper='Jun19 P1 01.3', marks=2, unit='Size of image=0.45 cm; Magnification=500; Uncertainty, ruler=1', zero='Magnification', miss='Size of image=4.5', bad='Size of image=-4.5; Magnification=500')),
  ('Magnification', 'Size of image=50; Actual size=2.5', {'Magnification': '20000'}, {}),
+ ('Magnification', 'Size of image=4.5; Actual size=30 mm', {}, dict(work=['Check the value: Magnification=0.15'])),
+ ('Water Potential', 'Solute=-0.42; Pressure=0.20', {}, dict(work=['Check the unit: Solute', 'Is it in MPa?'])),
  ('Scale Bar', 'Scale bar, m=20; Scale bar, its=10; Size of image=50', {'Magnification': '2000', 'Actual size': '25 \xb5m'}, dict(unit='Scale bar, m=2.0 cm; Scale bar, its=0.010 mm; Size of image=50', zero='Scale bar, its', miss='Scale bar, m=20', bad='Scale bar, m=-20; Scale bar, its=10')),
  ('Eyepiece Graticule', 'Stage divisions=10; Same=40; Object=24', {'One eyepiece division': '2.5 \xb5m', 'Actual size': '60 \xb5m'}, dict(unit='One stage=10 \xb5m; Stage divisions=10; Same=40; Object=24', zero='Same', miss='Object=24', bad='Stage divisions=-10; Same=40')),
  ('Mitotic Index', 'Cells in mitosis=12; Total=80; Length=24', {'Mitotic index': '0.15', 'Time in the stage': '3.6 h'}, dict(unit='Cells in mitosis=12; Total=80; Length=1440 min', zero='Total', miss='Total=80', bad='Cells in mitosis=90; Total=80')),
