@@ -540,7 +540,7 @@ static bool t_p3data(A, uint8_t const *ch)
     /* the data's quartiles, as Statistics' 1-Variable: each half's median */
     double Q[3] = { NAN, NAN, NAN };
     if(data && n >= 2 && n == floor(n)) {
-        double (*x)[2] = ML(M_C);
+        double (*x)[2] = (void *)ML(M_C);
         for(int i = 0; i < d.n; i++) { x[i][0] = d.x[i]; x[i][1] = w.n ? w.x[i] : 1; }
         qsort(x, d.n, sizeof *x, p3_cmp);
         double hf = floor(n / 2);
