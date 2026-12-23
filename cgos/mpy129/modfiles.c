@@ -218,7 +218,7 @@ static mp_obj_t mpy129_open(size_t na, mp_obj_t const *a, mp_map_t *kw)
     f->open = true;
     if(mpy_fs_closed(path)) fail(PYFS_PROTECTED, path);
     make_room();
-    if(how != 'w') settle(path, false, false);
+    settle(path, false, false);         /* (also before "w": if the new one does not fit, this one is there) */
     int size, r = mpy_fs_stat(path, &size);
     if(r == PYFS_FOLDER) fail(-MP_EISDIR, path);
     if(r < 0 && r != -MP_ENOENT) fail(r, path);
@@ -242,8 +242,6 @@ static mp_obj_t mpy129_open(size_t na, mp_obj_t const *a, mp_map_t *kw)
     else f->dirty = true;               /* a new or emptied file is there even with nothing written */
     if(f->wr) {
         if(!mpy_fs_key(path, f->key)) fail(-MP_EINVAL, path);
-        /* emptied: what another one had for this file is not written first */
-        if(how == 'w') for(file_t *o = FILES; o; o = o->next) if(!strcmp(o->key, f->key)) o->dirty = false;
         list(f);
     }
     return MP_OBJ_FROM_PTR(f);
