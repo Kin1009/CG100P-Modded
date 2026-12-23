@@ -2677,8 +2677,88 @@ then:
 
 /* the rows of the engine, then two lines it leaves out: r = arc/angle as a division, and what the angle leaves of a
    straight line ("two congruent triangles joined to a sector": each has half of it) */
+/* r, the angle or a length in letters ("find the area of the logo in terms of r and theta", 9MA0/02 Oct21 Q6): v holds the
+   rows as they were typed, v[7] the r of two equal sectors that fill the straight line beside it */
+static bool sector_letters(cx *v)
+{
+    static uint8_t const third[3] = { 2, 3, 6 };
+    cx r = v[0], th = v[1], two = c_int(2), half = c_rat(1, 2), pi = c_sym(S_PI);
+    char const *need = "In letters: r and " THETA ", or one of them and Arc, Sector or Perimeter";
+    char t[200], n[40];
+    int g = 0, k = 0;
+    for(int i = 0; i < 3; i++) if(v[third[i]]) { g = third[i]; k++; }
+    if(v[4] || v[5] || (r && th ? k : k != 1) || (!r && !th)) return fail("Math ERROR", need, v[4] ? 4 : v[5] ? 5 : r && th ? g : r ? 1 : 0);
+    head(r && th ? "Arc length" : th ? "Find r first" : "Find " THETA " first");
+    if(!r) {
+        r = cas_simplify(g == 2 ? c_div(v[2], th) : g == 3 ? c_pow(c_div(c_mul(two, v[3]), th), half) : c_div(v[6], c_add(two, th)));
+        WK(g == 2 ? "r" THETA " = \x06" "0, r = \x06" "1" : g == 3 ? "\x01" "1\x02" "2\x03r" SQ THETA " = \x06" "0, r = \x06" "1" : "2r+r" THETA " = \x06" "0, r = \x06" "1", v[g], r);
+        take(); S->value("r=", r);
+    }
+    if(!th) {
+        th = cas_simplify(g == 2 ? c_div(v[2], r) : g == 3 ? c_div(c_mul(two, v[3]), c_mul(r, r)) : c_div(c_sub(v[6], c_mul(two, r)), r));
+        WK(g == 2 ? "r" THETA " = \x06" "0, " THETA " = \x06" "1" : g == 3 ? "\x01" "1\x02" "2\x03r" SQ THETA " = \x06" "0, " THETA " = \x06" "1" : "2r+r" THETA " = \x06" "0, " THETA " = \x06" "1", v[g], th);
+        take(); S->value(THETA "=", th);
+    }
+    double rv = cas_has_letter(r) ? 1 : cas_eval(r, NULL), tv = cas_has_letter(th) ? 1 : cas_eval(th, NULL);
+    if(cas_error || !(rv > 0) || !(tv > 0) || tv > 2 * DM_PI) return fail("Range ERROR", rv > 0 ? THETA ": radians, 0 to 2" PI : "r: more than 0", rv > 0);
+    cx arc = cas_simplify(c_mul(r, th)), sec = cas_simplify(c_mul(half, c_mul(c_mul(r, r), th))), tri = cas_simplify(c_mul(half, c_mul(c_mul(r, r), c_fn(F_SIN, th))));
+    WK("Arc = r" THETA " = \x06" "0", arc); take();
+    S->value(plab("Arc="), arc);
+    next_part();
+    head("Sector's area");
+    WK("Sector = \x01" "1\x02" "2\x03r" SQ THETA " = \x06" "0", sec); take();
+    S->value(plab("Sector="), sec);
+    next_part();
+    head("Segment = sector - triangle");
+    WK("Triangle = \x01" "1\x02" "2\x03r" SQ "sin " THETA " = \x06" "0", tri); take();
+    S->value(plab("Segment="), cas_simplify(c_sub(sec, tri)));
+    next_part();
+    head("Chord, and the sector's perimeter");
+    cx ch = cas_simplify(c_mul(c_mul(two, r), c_fn(F_SIN, c_mul(half, th)))), per = cas_simplify(c_add(c_mul(two, r), arc));
+    WK("Chord = 2r sin \x01" THETA "\x02" "2\x03 = \x06" "0", ch);
+    WK("Perimeter = 2r+r" THETA " = \x06" "0", per); take();
+    S->value(plab("Chord="), ch);
+    S->value(plab("Perimeter="), per);
+    if(cas_error || tv >= DM_PI) return cas_error ? fail("Math ERROR", NULL, 0) : v[7] ? fail("Math ERROR", "Beside it: the angle must be less than " PI, 1) : true;
+    next_part();
+    head("Left over on a straight line");
+    cx left = cas_simplify(c_mul(half, c_sub(pi, th)));
+    WK("Two equal angles beside it: \x01" PI "-" THETA "\x02" "2\x03 = \x06" "0", left); take();
+    S->value(plab("Each angle beside it="), left);
+    if(!v[7]) return !cas_error;
+    cx s = v[7], each = cas_simplify(c_mul(half, c_mul(c_mul(s, s), left))), all = cas_simplify(c_add(sec, c_mul(two, each))), q = cas_simplify(c_div(c_mul(two, all), c_mul(s, s)));
+    cx ratio = cas_simplify(c_div(r, s)), arc2 = cas_simplify(c_mul(s, left));
+    if(!cas_has_letter(s) && !(cas_eval(s, NULL) > 0)) return fail("Range ERROR", "r: more than 0", 7);
+    next_part();
+    head("The three sectors together");
+    WK("Each beside it: \x01" "1\x02" "2\x03" "\xa9" "(\x06" "0)" SQ "\xa9" "(\x06" "1) = \x06" "2", s, left, each);
+    WK("Area = \x06" "0 + 2" "\xa9" "(\x06" "1) = \x06" "2", sec, each, all);
+    if(c_type(s) == C_SYM) WK("= \x01" "1\x02" "2\x03\x06" "0" SQ "(\x06" "1)", s, q);
+    take();
+    S->value(plab("Area of all three="), all);
+    if(!cas_has_letter(all)) { num(cas_eval(all, NULL), 10, n, sizeof n); snprintf(t, sizeof t, "= %s", n); line(t, false); }
+    if(cas_has_letter(ratio) || cas_error) { cas_error = 0; line("Perimeter: only when one r is a number times the other", false); return true; }
+    cx edge = cas_simplify(c_mul(two, cas_eval(ratio, NULL) >= 1 ? r : c_sub(c_mul(two, s), r))), P = cas_simplify(c_add(edge, c_add(arc, c_mul(two, arc2))));
+    next_part();
+    head("Perimeter of the three together");
+    WK("Arcs: \x06" "0 and 2" "\xa9" "(\x06" "1)", arc, arc2);
+    WK("Straight edges: the line 2" "\xa9" "(\x06" "0) and what is left of each side of the middle one: \x06" "1 in all", s, edge);
+    WK("Perimeter = \x06" "0", P); take();
+    S->value(plab("Perimeter of all three="), P);
+    if(!cas_has_letter(P)) { num(cas_eval(P, NULL), 10, n, sizeof n); snprintf(t, sizeof t, "= %s", n); line(t, false); }
+    return !cas_error || fail("Math ERROR", NULL, 0);
+}
 static bool e_sector(A)
 {
+    bool letters = a[7][0], ok = cas_ready();
+    cx v[8];
+    int ang = ev_angle;
+    ev_angle = ANGLE_RAD;
+    for(int i = 0; ok && i < 8; i++) if((v[i] = a[i][0] ? parse(a[i], i, &ok) : 0)) letters |= ok && cas_has_letter(v[i]);
+    bool done = ok && letters && sector_letters(v);
+    ev_angle = ang;
+    if(!ok) return false;
+    if(letters) return done;
     if(!t_mech(a, 16, map_arc, 7)) return false;
     double th, s, r;
     char t[160], n1[40], n2[40], n3[40];
