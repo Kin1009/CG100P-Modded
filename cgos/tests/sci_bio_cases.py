@@ -111,7 +111,7 @@ CASES = [
  ('Dose for Body Mass', 'Dose=35; Body mass in=g; Body mass=230.45', {'Mass of drug': '8.07x10-3 g'}, dict(paper='Jun22 P2 08.1', marks=2, acc=8, unit='Dose=35; Body mass in=kg; Body mass=0.23045', zero='Body mass', miss='Dose=35', bad='Dose=-35; Body mass in=g; Body mass=2')),
  # --- Genetics, Populations
  ('Hardy-Weinberg', 'Dominant=64', {'Aa, carriers: 2pq': '48 %', 'Allele a (recessive), q': '0.60'}, dict(paper='Jun19 P2 06.5', marks=2, unit='Dominant=0.64 (0 to 1)', miss='', bad='Dominant=164', zero='Number in population=0')),
- ('Hardy-Weinberg', 'aa, recessive=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
+ ('Hardy-Weinberg', 'Recessive feature=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
  ('Hardy-Weinberg', 'Number in population=400; Number with aa=36', {'Allele a (recessive), q': '0.300', 'Number with Aa': '168', 'Number with AA': '196'}, {}),    # q2 = .09; .42*400, .49*400
  ('Hardy-Weinberg', 'Aa, carriers=32', {'One allele': '0.8', 'The other allele': '0.2'}, dict(bad='Aa, carriers=60')),      # 2*.8*.2
  ('Allele Frequencies', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Allele a, q': '0.55', 'Expected AA': '20.25', 'Expected Aa': '49.5', 'Expected aa': '30.25'}, dict(zero='Number with AA=0; Number with Aa=0; Number with aa=0', miss='Number with AA=20', bad='Number with AA=2.5; Number with Aa=5; Number with aa=3')),
@@ -207,8 +207,8 @@ CASES = [
  ('Rate', 'Amount in=mm; or the change=(2e3+1e3)*2; Time=6 s; Rate per=s', {'Rate': '1000 mm s-1'}, {}),
  ('Compare % of Totals', 'Total of A=180; % of it=0.74 (0 to 1); Total of B=180; % of that=0.58 (0 to 1)', {'Difference': '28.8'}, dict(paper='Jun21 P2 06.4', marks=2)),
  ('Compare % of Totals', 'Total of A=180; % of it=0.74; Total of B=180; % of that=0.58', {'Difference': '0.288'}, dict(work=['% of it: 0.74 %. A proportion?', '% of that: 0.58 %. A proportion?'])),
- ('Hardy-Weinberg', 'aa, recessive=2/34 (0 to 1)', {'Aa, carriers: 2pq': '36.7 %'}, dict(bad='aa, recessive=2/34')),       # q=.2425, 2pq=.3674
- ('Hardy-Weinberg', 'aa, recessive=0.05', {'Allele a (recessive), q': '0.022'}, dict(work=['A proportion? Choose (0 to 1)'])),        # sqrt(.0005)
+ ('Hardy-Weinberg', 'Recessive feature=2/34 (0 to 1)', {'Aa, carriers: 2pq': '36.7 %'}, dict(bad='Recessive feature=2/34')),       # q=.2425, 2pq=.3674
+ ('Hardy-Weinberg', 'Recessive feature=0.05', {'Allele a (recessive), q': '0.022'}, dict(work=['A proportion? Choose (0 to 1)'])),        # sqrt(.0005)
  ('% of a % of a %', 'Starting=229e6; First %=94; Of the start=the rest; then this % of it=61', {'Answer': '8.38x106'}, dict(paper='Jun23 P1 03.4', marks=1, work=['The rest: 100-94=6 %'])),
  ('% of a % of a %', 'Starting=229e6; First %=94; then this % of it=61', {'Answer': '1.31x108'}, dict(work=['of the first part, not of the rest'])),
  ('% of a % of a %', 'Starting=800; First %=97+0.5; Of the start=the rest', {'Answer': '20'}, dict(paper='Jun24 P1 09.1', marks=1, bad='Starting=800; First %=120; Of the start=the rest', miss='Starting=800; First %=20; Of that=the rest')),
@@ -253,6 +253,31 @@ CASES = [
  ('Total=RatexAreaxTime', 'Amount in=mg; Rate for=g; and per=week; Rate=2.0; Mass=3.0; Time=14 days', {'Total': '12 mg'}, {}),
  ('Dose for Body Mass', 'Dose=5.0; Body mass in=kg; Body mass=82', {'Mass of drug': '0.41 g'}, {}),
  ('Sex-Linked Cross', 'Mother=X(a)X(a); Father=X(a)Y; Second gene=F-; Mother, gene F=ff; Father, gene F=ff', {'Phenotype ratio': '1 : 1', 'Son, with it': '1/2, 50 %'}, {}),
+ # --- The third round: June 2017 and 2018, and two others worked by hand for each
+ ('Population Growth', 'Number at the start=1; Time for=8 h; 1st division=24 h; Time=3 days; Volume of them=4.2e-3 mm3', {'Number at the end': '128', 'Mean volume of one': '3.3x10-5 mm3'}, dict(paper='Jun17 P1 02.4', marks=2)),        # 1+48/8=7
+ ('Population Growth', 'Number at the start=1; Time for=8 h; Time=3 days', {'Number at the end': '512'}, dict(work=['the first too'])),
+ ('Population Growth', 'Number at the start=10; Time for=20; 1st division=60; Time=3', {'Number at the end': '1280'}, dict(bad='Number at the start=10; Time for=20; 1st division=300; Time=3')),        # 1+120/20=7
+ ('Population Growth', 'Number at the start=1; Time for=12 h; 1st division=30 h; Time=54 h', {'Number at the end': '8'}, {}),         # 1+24/12=3
+ ('Genetic Cross', 'Parent 1, gene A=aa; Parent 2, gene A=Aa; Second gene=yes; Parent 1, gene B=bb; Parent 2, gene B=Bb; One gene=bb hides', {'Phenotype ratio': '1 : 2 : 1', 'Phenotype bb': '1/2, 50 %'}, dict(paper='Jun17 P2 07.4', marks=3)),
+ ('Genetic Cross', 'Second gene=yes; One gene=bb hides', {'Phenotype ratio': '9 : 4 : 3'}, dict(work=['added together'])),
+ ('Genetic Cross', 'Second gene=yes; One gene=B hides', {'Phenotype ratio': '12 : 3 : 1'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=aa hides', {'Phenotype ratio': '9 : 3 : 4'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=A hides', {'Phenotype ratio': '12 : 3 : 1'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=A and B', {'Phenotype ratio': '9 : 7'}, dict(bad='Second gene=yes; One gene=A and B; Alleles=codominant')),
+ ('Genetic Cross', 'Second gene=yes', {'Phenotype ratio': '9 : 3 : 3 : 1'}, dict(work=['neither gene hides the other'])),
+ ('Hardy-Weinberg', 'Dominant=36', {'Aa, carriers: 2pq': '32 %'}, dict(paper='Jun17 P2 07.5', marks=2, work=['taken as: dominant feature'])),        # q=.8
+ ('Hardy-Weinberg', 'Recessive feature=36', {'Aa, carriers: 2pq': '48 %'}, dict(work=['36 taken as: recessive feature'])),
+ ('Hardy-Weinberg', 'Dominant=75', {'Aa, carriers: 2pq': '50 %'}, {}),
+ ('Percentage Change', 'Original=5.4e6; One more every=30', {'Percentage change': '19 %'}, dict(paper='Jun17 P2 10.1', marks=2, acc=0, bad='Original=5.4e6; New=6e6; One more every=30')),       # 1051200/5.4e6
+ ('Percentage Change', 'Original=200; New=260; Years=5', {'Percentage change': '30 %', 'Mean % each year': '6.0 %'}, dict(acc=0)),
+ ('Percentage Change', 'Original=1000000; One more every=315.36', {'Percentage change': '10 %'}, dict(acc=0)),       # 100000 more
+ ('Rate', 'Amount in=µg; or the change=12; Time=4; Also for=mm2; Mass or=3', {'Rate for each': '1.0 µg mm-2 min-1'}, dict(acc=0)),
+ ('Potometer, Bubble', 'Diameter=1.0; Distance=50; Time=5; Also for=mm2; Mass or=10', {'Rate for each': '0.79 mm3 mm-2 min-1'}, dict(acc=0)),
+ ('Cardiac Output', 'Time of one beat=800', {'Heart rate': '0.0750 min-1'}, dict(work=['Check the unit: Time of one beat=800 s'])),
+ ('Potometer, Bubble', 'or its radius=0.50; Distance=50; Time=5', {'Volume': '39 mm3'}, {}),       # pi*.25*50
+ ('PCR: Copies of DNA', 'Number of cycles=10', {'Copies at the end': '1024'}, dict(bad='Number of cycles=20.5')),
+ ('Allele Frequencies', 'Number with AA=50; Number with Aa=10; Number with aa=40', {'Allele A, p': '0.55', 'Expected Aa': '49.5'}, dict(work=["don't fit Hardy-Weinberg"])),       # chi2 63.7
+ ('Allele Frequencies', 'Number with AA=38; Number with Aa=44; Number with aa=18', {'Allele A, p': '0.6', 'Expected Aa': '48'}, dict(work=['fit those expected'])),       # chi2 0.69
 ]
 # a question's words, and a form that they must find
 WORDS = {'pcr': 'PCR: Copies of DNA', 'amplified': 'PCR: Copies of DNA', 'polymerase chain reaction': 'PCR: Copies of DNA', 'cycles': 'PCR: Copies of DNA', 'copies': 'PCR: Copies of DNA',
@@ -260,3 +285,72 @@ WORDS = {'pcr': 'PCR: Copies of DNA', 'amplified': 'PCR: Copies of DNA', 'polyme
  'proportional': 'In Proportion', 'restriction': 'Restriction Fragments', 'fragments': 'Restriction Fragments', 'plasmid': 'Restriction Fragments', 'surviving': '% of a % of a %',
  'malaria': '% of a % of a %', 'undiluted': 'Dilution, Stock', 'depth of the well': 'Counting Cells', 'genetic diagram': 'Genetic Cross', 'lethal': 'Genetic Cross', 'offspring phenotypes': 'Sex-Linked Cross',
  'epistasis': 'Sex-Linked Cross', 'each generation': 'Generations, x Number', 'atp': 'How Long ATP Lasts', 'per week': 'Rate'}
+# the specification's calculation terms: each is among the first three science rows of HOME's search
+TERMS = '''Dilution, Stock: dilution, stock solution, dilute, distilled water, make up solution
+Serial Dilution: serial dilution, dilution series, tenfold dilution, tenfold
+Mass in a Solution: mass of solute, mass dissolved
+Rate: rate of reaction, enzyme rate, initial rate of enzyme, mean rate, rate of uptake, per hour, transpiration rate, rate of photosynthesis, rate of respiration, per kg of body mass, enzyme activity, growth rate, metabolic rate, rate of oxygen uptake
+Rate=1/Time: time taken for starch, reciprocal, decolourise
+Temperature, Q: temperature coefficient
+Rf Value: pigment, amino acid chromatography, rf
+DNA: % of Bases: adenine, guanine, cytosine, thymine, percentage of bases, complementary bases
+DNA to Amino Acids: codon, amino acids, mrna, number of amino acids, polypeptide, triplet, intron, gene length, number of bases
+Magnification: magnification, actual size, image size, real size, electron micrograph, drawing magnification
+Scale Bar: scale bar, scale
+Eyepiece Graticule: eyepiece graticule, stage micrometer, calibrate eyepiece, eyepiece
+Mitotic Index: mitotic index, mitosis, cells in mitosis, root tip, length of cell cycle, cell cycle
+Counting Cells: haemocytometer, colonies, agar plate, number of bacteria
+Water Potential: water potential, solute potential, pressure potential, osmosis direction, turgid
+Osmosis: Mass Change: osmosis, potato, sucrose solution, change in mass, isotonic
+Surface Area: surface area, surface area to volume ratio, sphere, spherical, cube, cylinder, cuboid, spherical cell
+Circle: Area: area of circle, zone of inhibition, clear zone, circular, field of view, cross sectional area, circumference
+Cardiac Output: cardiac output, heart rate, stroke volume, beats per minute, cardiac cycle
+Ejection Fraction: ejection fraction
+Pulmonary Ventilation: pulmonary ventilation, tidal volume, breathing rate, spirometer, ventilation rate
+Potometer, Bubble: potometer, transpiration, capillary tube, bubble, respirometer, water uptake
+Index of Diversity: index of diversity, diversity, species richness, biodiversity, simpson
+Meiosis: Combinations: meiosis, chromosome combinations, independent segregation, homologous chromosomes, random fertilisation, haploid
+Mean and SD: standard deviation, mean, mean and standard deviation, normal distribution, variation
+Do SD Bars Overlap?: error bars, overlap, sd bars
+Production: net primary production, gross primary production, npp, gpp, respiratory loss
+Consumers: net production of consumers, faeces, urine, secondary productivity, ingested food
+Transfer Efficiency: efficiency of energy transfer, trophic level, energy transfer, food chain, efficiency
+% of a %: percentage of a percentage, percentage of light
+Respiratory Quotient: respiratory quotient, rq
+Calorimeter: Energy: energy in biomass, calorimetry of biomass, chemical energy in biomass, dry mass energy
+Total=Rate: forest area, total uptake
+Light, Inverse Square: light intensity, inverse square, lamp distance
+Speed (Impulse): speed of impulse, conduction velocity, nerve impulse, speed of conductance, saltatory conduction
+Refractory Period: refractory period, frequency of impulses, action potential
+Dose for Body Mass: dose, body mass, drug, injected, mg per kg
+How Long ATP Lasts: atp, atp used, phosphocreatine
+Hardy-Weinberg: hardy weinberg, heterozygous frequency, recessive allele, carriers, allele frequency, recessive phenotype
+Allele Frequencies: gene pool, allele frequencies, genotype numbers
+Three Alleles, ABO: multiple alleles, three alleles
+Genetic Cross: genetic cross, monohybrid, dihybrid, dihybrid cross, punnett square, epistasis, phenotype ratio, expected ratio, codominant
+Sex-Linked Cross: sex linkage, sex linked, haemophilia, colour blind, x chromosome
+Blood Group Cross: blood group, abo
+Probability: Multiply: probability, probability of a son
+Mark and Recapture: mark release recapture, population size, recapture, marked
+Quadrats, Density: quadrat, population density, stomatal density, stomata, percentage cover, transect, random sampling
+Population Growth: population growth, cell divides, binary fission, doubling time, number of divisions, generation time, bacterial growth, how many times cell divides
+Generations, x Number: generations, number of offspring
+Growth Rate Constant: exponential growth, growth rate constant, exponential growth rate, log growth
+Log Scale: log scale, logarithmic scale
+PCR: pcr, polymerase chain reaction, copies of dna, dna amplification
+Restriction Fragments: restriction, restriction enzyme, restriction endonuclease, recognition site, plasmid, gel electrophoresis, vntr
+Which Test?: statistical test, null hypothesis, degrees of freedom
+Chi: chi squared, chi, expected, observed, goodness of fit
+t-Test: t test, student t test, two means, paired t test
+Correlation: correlation, correlation coefficient
+Spearman: spearman, spearman rank
+Critical Values: critical value, critical values
+What P Means: p value, probability due to chance, significant
+Percentage: percentage, percent
+Percentage Change: percentage change, percentage increase, percentage decrease, percentage difference, increase each year, mean increase per year
+How Many Times: how many times, how many times greater, times faster, times larger
+Total of Many: sarcomere, myofibril, seeds
+In Proportion: directly proportional, proportional
+Share in a Ratio: ratio
+Gradient: gradient, straight line, intercept, slope, calibration line
+Convert a Unit: convert units, nanometres, micrometres, unit conversion, standard form'''
