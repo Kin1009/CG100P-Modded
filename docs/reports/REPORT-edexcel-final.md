@@ -59,8 +59,8 @@ All of this is in main, or in the next PR where the table says so.
 | Pure tools, from a hunt | R Form with 2x, Discriminant, false statements beside right answers | 167 |
 | Shared with GCSE | A third Exam Board, GCSE, in Settings. For A-level too: solve( of a double inequality, Triangle from more sets of facts, letters found by Identity Check | 168 |
 | Mechanics (edx-fix7) | A typed value is used, refused or named as not used. Directions, friction at rest, "constant speed" | 169 |
-| October 2020, papers 2 and 31 (edx-fix8) | Ranges and the values left out, every case in Proof, Venn with "not", the sum line in Discrete X, a hint for the median, R Form's Working | PR: next |
-| Smaller tools, rounding of halves (edx-fix9) | Connected Rates in any letter, "No inverse" where there is none, solve( with a modulus, Sine Model in radians. Halves round up | PR: next |
+| October 2020, papers 2 and 31 (edx-fix8) | Ranges and the values left out, every case in Proof, Venn with "not", the sum line in Discrete X, a hint for the median, R Form's Working | 170 |
+| Smaller tools, rounding of halves (edx-fix9) | Connected Rates in any letter, "No inverse" where there is none, solve( with a modulus, Sine Model in radians. Halves round up | the one after 170, with this report |
 
 PRs 160, 162 and 164 are about the sciences, 161 and 165 about room. PR 150 put 141 to 148 back into main after a merge had lost them.
 
