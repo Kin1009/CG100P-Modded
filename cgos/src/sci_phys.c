@@ -883,8 +883,8 @@ static sci_field_t const suvat_f[] = {
     { 'D', "or: driving force", "driving", U_F, SF_GE0 | SF_IN }, { 'k', "and braking force, drag", "braking", U_F, SF_GE0 | SF_IN }, { 'b', "Average speed", "average", U_V, SF_STEP },
 };
 static sci_field_t const spin_f[] = {
-    { 's', "Angle turned", th_, U_RAD }, { 'u', "Angular speed at start", om_ s1_, U_OM }, { 'v', "Angular speed at end", om_ s2_, U_OM },
-    { 'a', "Angular acceleration", al_, U_AL, .ph = "(constant)" }, { 't', "Time", "t", U_T, SF_GE0 }, { 'm', "Moment of inertia", "I", U_I, SF_POS }, { 'F', "Resultant torque", "T", U_NM },
+    { 's', "Angle turned", th_, U_RAD }, { 'u', "Angular speed at start", om_ s1_, U_OM }, { 'v', "Angular speed at end", om_ s2_, U_OM, .ph = "(other way: -)" },
+    { 'a', "Angular acceleration", al_, U_AL, .ph = "(slowing down: -)" }, { 't', "Time", "t", U_T, SF_GE0 }, { 'm', "Moment of inertia", "I", U_I, SF_POS }, { 'F', "Resultant torque", "T", U_NM },
     { 'D', "or: driving torque", "driving", U_NM, SF_GE0 | SF_IN }, { 'k', "and friction torque", "friction", U_NM, SF_GE0 | SF_IN }, { 'b', "Average angular speed", "average", U_OM, SF_STEP },
 };
 static char const *const suvat_e[] = { "F=m*a", "v=u+a*t", "s=(u+v)*t/2", "s=u*t+a*t^2/2", "v^2=u^2+2*a*s", "b=s/t", 0 };
@@ -1750,7 +1750,7 @@ static bool power_line(void)
     O /= e;
     if(sci_has('O') && !sci_has('P') && !sci_has('I') && none && (q || !isnan(V * R))) {
         double P = q ? O / (1 - sci_v('q') / 100) : O;
-        for(int i = 0; i < 99 && !q; i++) P = O + P * P * R / V / V;        /* what arrives and what the line then takes */
+        for(int i = 0; i < 9999 && !q; i++) P = O + P * P * R / V / V;      /* what arrives and what the line then takes (slow near the most it can carry) */
         if(!q && P > 2.01 * O) return sci_fail("Check the values:", "Too much for this line");
         sci_conv(q ? "O" : "OVR");
         sci_line(q ? "P=%s+%% lost" S_X "P=%s W" : "P=%s+(" SFRAC("P", "V") ")\4" "2\2R, P=%s W", sci_n(O, 0), sci_n(P, 0));
@@ -2217,7 +2217,7 @@ static bool millikan(void)
             double x = f == 'm' ? Q * V / d / g : f == 'd' ? Q * V / m / g : f == 'V' ? m * g * d / Q : m * g * d / V;
             sci_line(f == 'm' ? "m=" SFRAC("QV", "gd") "=%s kg" : f == 'd' ? "d=" SFRAC("QV", "mg") "=%s m" : f == 'V' ? "V=" SFRAC("mgd", "Q") "=%s V" : "Q=" SFRAC("mgd", "V") "=%s C", sci_n(x, 0));
             sci_ans_in(f, NULL, x);
-            if(f == 'Q') sci_ans("Charge in e", x / 1.6e-19, "", 0);
+            if(f == 'Q') { sci_ans("Charge in e", x / 1.6e-19, "", 0); sci_check("The nearest whole number of e: %s", sci_n(round(x / 1.6e-19), 0)); }
             return true;
         }
     }

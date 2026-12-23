@@ -62,6 +62,11 @@ names it above the answer, with what a formula with log10 and 0.301 would give.
 Also: Change, %, Ratio finds the first value; Gravity says whether a typed g agrees with the mass and radius; Hardy-Weinberg takes three counted genotypes.
 Spearman's table still ends at 15 pairs, and says so.
 
+**The sweep.** In every case of the tests each typed number was changed (2,332 of them): the answer changed, or the value rightly doesn't count (the
+one in excess, order 0, a move of 0). Way of the motion is now on the row for constant and angular acceleration ("other way: -", "slowing down: -").
+A count that comes out not whole is refused when all else was typed, or said above the answer (turns, nucleons); Millikan's drop names the nearest
+whole number of e. The 25 forms with fewer than 5 cases, and "x mol of B, D or E" in Kc and Kp, have 5 or more each, worked out with scipy or by hand.
+
 ## Round 4: June 2017
 
 A third independent check, on June 2017, gave **112 of 166** (148 with plain own steps). June 2018 gave **121 of 191**. Both are blind: played
