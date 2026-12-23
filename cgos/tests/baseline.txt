@@ -166,3 +166,4 @@ edxmechtest 132 132
 scitest 593 593
 lettertest 2108 2108
 edxalgebratest 85 85
+edxcalctest 59 59
