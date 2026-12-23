@@ -2012,6 +2012,13 @@ void anim_step(char const *what, int dx, int dy)
     while(cg_ms() - last < 8 && !key_fresh_down()) {}
     last = cg_ms();
 }
+__attribute__((noinline))
+void anim_until(char const *what, int dx, int dy, uint32_t t)
+{
+    bool held = key_repeat_left() >= 0;
+    (void)what; (void)dx; (void)dy;
+    do { if(key_fresh_down() || (held && key_repeat_left() < 0)) return; } while((int32_t)(t - cg_ms()) > 0);
+}
 
 /* ... and the frame kept for the next one's animation while it is on its way to the panel */
 static void send_keep(uint16_t const *f)
@@ -2058,7 +2065,10 @@ void __wrap_dupdate(void)
         if(theme_cur) theme_present(fbuf);
         if(start_due) start_play(f);        /* V200ANIM: Start-up: the first screen out of the black */
         /* V110MYTHEME, V200ANIM: menuanim.c. A key cut the selector's glide short: the panel keeps it there */
-        if(anim_frame(f)) anim_keep(f);
+        int r = anim_frame(f, 0, DHEIGHT - 1);
+        if(r == ANIM_CUT) anim_keep(f);
+        else if(r == ANIM_DONE) return;
+        else if(r == ANIM_LATER) send_frame();
         else if(anim_on()) send_keep(f);
         else { anim_keep(f); send_frame(); }
         return;
@@ -2095,10 +2105,12 @@ void os_update_rows(int y0, int y1, int x0, int x1)
     if((theme_cur && !get_fbuf()) || start_due || !anim_rows_ok()) { dupdate(); return; }
     uint16_t *f = theme_cur ? fbuf : gint_vram;
     if(theme_cur) theme_present_in(fbuf, y0, y1, x0, x1);
+    int r = anim_frame(f, y0 < 0 ? 0 : y0, y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1);     /* (V200GLIDE: a held key's glide) */
+    if(r == ANIM_DONE) return;
+    if(r == ANIM_CUT) { anim_keep(f); return; }
     y0 = y0 < 0 ? 0 : y0 & ~7;
     y1 = y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1 | 7;
     if(y1 < y0) return;
-    anim_frame(f);              /* (nothing to play: anim_rows_ok; it notes what is lit now, and the frame below is kept) */
     if(anim_on()) for(int y = y0; y <= y1; y++) anim_keep_box(0, y, DWIDTH - 1, y, anim_row(f, y), 0);
     if(!off_panel_take()) return;
     r61524_display(f, y0, y1 - y0 + 1, theme_cur ? R61524_DMA_WAIT : R61524_DMA);

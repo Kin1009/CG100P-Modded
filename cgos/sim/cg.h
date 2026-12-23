@@ -48,6 +48,7 @@ static inline int key_repeat_gap(int held_ms, bool accel)
 void key_hold_on(void);
 extern bool key_del_repeats;     /* KEYS1 (lib/keys.c): DEL repeats too */
 int key_held_ms(void);
+int key_repeat_left(void);      /* V200GLIDE: as lib/cg.h */
 extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: none) */
 void key_wait_release(void);
 bool cg_remote_connected(void);

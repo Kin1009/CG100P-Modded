@@ -4,7 +4,9 @@ styles and effects, Start-up Animation, animations from a file.
 
  menus   every style and place ends on the very frame it has with animations Off, in every theme, Full Screen or not; is
          ended by a key, which then does its job; sends no more than its budget and lasts no longer than its time
- none    Off, the + off, SIM_VANILLA, Battery Saver, held keys and typing: no step at all
+ none    Off, the + off, SIM_VANILLA, Battery Saver and typing: no step at all
+ hold    (REPORT-v200glide.md) a held arrow: the selector and the list go on in even steps, over before the next repeat is due, as many
+         rows as with animations Off; let go it stops on the row it is going to, slowing down; the last frame is the one without
  saved   a new CG100+ and one from before the setting have Slide, a saved Off stays; the other settings stay as they are
  off     each style and effect: it ends in black, a key ends it, the right one is shown when a choice can't be
  start   each start: out of black, under 700 ms, ends on the first screen, a key ends it and is kept
@@ -267,11 +269,80 @@ if want('none'):
     check('typing, DEL and the cursor in Calculate: no step after the app has opened', not any(typed.steps[2:]), [len(x) for x in typed.steps])
     typed = run('OK FRAC 1 DOWN 2 RIGHT SQRT 3', 2)
     check('... in fractions and roots', not any(typed.steps[2:]), [len(x) for x in typed.steps])
-    h = run('DOWN:1500', 1)
-    first = len(h.steps[1])
-    check('held arrow: only the first press glides', first and not any(h.steps[2:]) and len(h.steps) > 6, [len(x) for x in h.steps][:12])
-    check('held arrow: where it is without', h.raw == run('DOWN:1500', 0).raw)
+    check('held: Off, SIM_VANILLA, Battery Saver: no step', not any(n(r) for r in (run('RIGHT:1500', 0), run('RIGHT:1500', 1, SIM_VANILLA='1'),
+          run('RIGHT:1500', 0, files=saver(SI_MENUANIM=1)))))
     check('Battery Saver: no step', n(run(T, 0, files=saver(SI_MENUANIM=1))) == 0 and n(run(T, 0, files=saver(SI_MENUANIM=1, SI_POWERMODE=1))) > 20)
+
+# --- hold ------------------------------------------------------------------------------------------------------
+# (the simulator's clock: 5 ms to draw a frame, 9000 pixels a ms to the panel: near cgemu's in Light)
+QUEST = 'CATALOG 5 1 SQUARE MUL DIV COS 9 8 EXE '
+CELLS9 = '4 ' + ' '.join('%d EXE' % i for i in range(1, 10)) + ' '
+HOLDS = [('a short list', '7 ', 'DOWN'), ('Catalog', '1 CATALOG UP OK ', 'DOWN'), ('the Question list', QUEST, 'DOWN'), ('HOME', '', 'RIGHT'),
+         ('a form', '2 DOWN OK ', 'DOWN'), ('a table', CELLS9, 'UP')]
+CLK = dict(SIM_DRAWMS='5', SIM_PUTPX='9000')
+if want('hold'):
+    reps = lambda r: [k for k in r.keys if k.startswith('(repeat')]
+    held = lambda r: [(k, s) for k, s in zip(r.keys, r.steps) if k.startswith('(repeat') and s]
+    late = lambda r: sum(l.startswith('LATE') for l in r.err.split('\n'))
+    def both(j):
+        return run(j[0], j[1], **dict(CLK, **j[2])), run(j[0], 0, **dict(CLK, **j[2]))
+    long = par(both, [(p + k + ':2600', 1, {}) for _, p, k in HOLDS])
+    for (what, p, k), (a, b) in zip(HOLDS, long):
+        check('held, %s: the last frame is the one without' % what, a.rc == b.rc == 0 and a.raw == b.raw)
+        check('held, %s: %d repeats, each when it is without, and %d of them glide' % (what, len(reps(b)), len(held(a))),
+              reps(a) == reps(b) and len(reps(b)) > 40 and late(a) <= 2 and len(held(a)) >= (1 if what in ('a short list', 'a form') else 6), (late(a), len(reps(a)), len(held(a))))
+    def even(r):
+        """the rows on the way (not the first, where it still learns what a step costs, nor the last, which slows down)"""
+        bad, n = [], 0
+        for k, s in held(r)[2:-1]:
+            d = [max(abs(x[1]), abs(x[2])) for x in s]
+            t = [x[3] for x in s]
+            dd, dt = [a - b for a, b in zip(d, d[1:])], [b - a for a, b in zip(t, t[1:])]
+            n += 1
+            if len(s) < 2 or d[-1] or max(dd) - min(dd) > 1 or max(dt) - min(dt) > 2: bad.append((k, s))
+        return n, bad
+    # (one row at a time in HOME: at the end of a row of icons it jumps)
+    for what, i in (('Catalog', 1), ('the Question list', 2), ('HOME', 3)):
+        n, bad = even(long[i][0])
+        check('held, %s: even steps on %d rows, each ending on its row' % (what, n), n >= 8 and not bad, bad[:2])
+    s = held(long[2][0])
+    slow, fast = [len(x) for k, x in s if 600 < int(k.split()[1]) < 1400], [len(x) for k, x in s if int(k.split()[1]) > 2520][:-1]
+    # (at the end of a list nothing comes after: only there may the next repeat, which moves nothing, wait for the slowing down)
+    check('held: no repeat late but at a list\'s end', late(long[1][0]) <= 2 and late(long[2][0]) == late(long[3][0]) == 0, [late(a) for a, b in long])
+    check('held, the Question list: %d steps a row at 50 ms, %d at 30 ms' % (min(slow or [0]), min(fast or [0])), slow and fast and min(slow) >= 4 and min(fast) >= 2, (slow, fast))
+    # let go anywhere between two repeats: no row more, and it slows down on its way to the row
+    J = [(p + '%s:%d' % (k, ms), 1, {}) for _, p, k in HOLDS[2:4] for ms in range(850, 900, 6)]
+    R1 = par(both, J)
+    bad = [j[0] for j, (a, b) in zip(J, R1) if a.raw != b.raw or reps(a) != reps(b)]
+    check('let go at any moment: the row it is without (%d)' % len(J), not bad, bad)
+    def slows(r):
+        s = held(r)[-1][1]
+        d = [max(abs(x[1]), abs(x[2])) for x in s]
+        dd = [a - b for a, b in zip(d, d[1:])]
+        return d[-1] == 0 and s[-1][3] - s[0][3] <= 110 and dd[-1] <= max(dd) // 2
+    got = [slows(a) for (a, b) in R1[:4]]
+    check('... slowing down, on it in 110 ms', all(got), [held(a)[-1] for a, b in R1[:2]])
+    a = run('7 DOWN:3000', 1, **CLK)
+    s = held(a)[-1][1]
+    d = [abs(x[2]) for x in s]
+    check('the last row of a list: it slows down on its way there', len(d) >= 5 and d[-1] == 0 and d[0] - d[1] > 2 * (d[-3] - d[-2]), d)
+    # every style, theme, Full Screen or not, slow and quick drawing: the last frame, the repeats, and all of the panel sent
+    rnd = random.Random(23)
+    PRE = [p for _, p, _ in HOLDS] + ['1 SETTINGS ', '3 ', '5 ', '6 ', '8 ', '9 ', 'EXP ', 'COS ', 'POW ', 'TAN ', '1 TOOLS ', 'CATALOG ', '5 XTT SQUARE EXE NEXTTAB ', '2 1 ']
+    J = [(rnd.choice(PRE) + '%s:%d' % (rnd.choice(['DOWN', 'DOWN', 'UP', 'RIGHT', 'LEFT']), rnd.randrange(560, 2700)), rnd.randrange(1, 6),
+          dict(SIM_THEME=rnd.choice(THEMES), SIM_FULL=rnd.choice(['1', None]), SIM_DRAWMS=rnd.choice('0 5 12 25'.split()), SIM_PUTPX=rnd.choice(['0', '4000', '9000']))) for _ in range(160)]
+    R2 = par(both, J)
+    bad = [j for j, (a, b) in zip(J, R2) if a.rc or b.rc or a.raw != b.raw or reps(a) != reps(b)]
+    check('%d holds anywhere, any style and theme: the last frame and the repeats as without' % len(J), not bad and sum(len(held(a)) for a, b in R2) > 400, bad[:3])
+    bad = [j for j, (a, b) in zip(J, R2) if 'FRAME MISSED' in a.err]
+    n = sum(a.err.count(' done') for a, b in R2)
+    check('... after the last step the panel shows the frame, every pixel (%d rows)' % n, n > 400 and not bad, bad[:3])
+    a, b = both((QUEST + 'DOWN:2600', 1, dict(SIM_DRAWMS='45')))
+    check('a screen slow to draw: no later than without (%d late)' % late(b), a.raw == b.raw and reps(a) == reps(b) and late(a) == late(b) > 5 and len(held(a)) < 8, (late(a), late(b), len(held(a))))
+    R3 = par(both, [(p + k + ':1500', 1, dict(SIM_ANIMKEY=str(n))) for _, p, k in HOLDS for n in (1, 2, 3)])
+    check('another key goes down on the way: the same frame', all(a.rc == 0 and a.raw == b.raw for a, b in R3))
+    a = run(QUEST + 'PGDOWN:1500', 1, **CLK)
+    check('a held page key: no step after the first press', len(reps(a)) > 5 and not held(a), held(a)[:1])
 
 # --- saved -----------------------------------------------------------------------------------------------------
 DISP = 'TAN DOWN DOWN DOWN DOWN OK '            # System > Display Settings
@@ -581,6 +652,28 @@ if want('emu'):
                 t = [x[1] for x in steps if x[0] != 'lift']
                 g = gaps(t)
                 check('emu: %s, %s: %d steps, %.0f ms apart at most (%.0f allowed)' % (STYLES[s], what, len(t), max(g or [0]), most), len(t) >= 3 and max(g) <= most, steps or o[-300:])
+
+        # V200GLIDE: rows in a 3 s hold, animations On and Off, in both builds (giac's runs from flash)
+        T = lambda *k: [x for q in k for x in ('press=' + q, 'wait=900')]
+        HK = [('a short list', T('7'), 'DOWN'), ('Catalog', T('1', 'CATALOG', 'UP', 'OK'), 'DOWN'),
+              ('the Question list', [x for q in QUEST.split() for x in ('press=' + q, 'wait=1200')], 'DOWN'), ('HOME', [], 'RIGHT'),
+              ('a form', T('2', 'DOWN', 'OK'), 'DOWN'), ('a table', T(*CELLS9.split()), 'UP')]
+        BUILDS = [('', A.E.NORMAL, A.ELF), (', giac', A.E.GIAC, A.GIAC_ELF)]
+        def pace(j):
+            (_, g3a, elf), (_, pre, k), on = j
+            if not os.path.exists(g3a) or not os.path.exists(elf): return [], [], [], 'no ' + g3a
+            f, s, o = A.hold(A.installed('t_h%d%s' % (on, 'g' if elf == A.GIAC_ELF else ''), dict(MENUANIM=on, THEME=0), g3a), pre, k, 3000, elf)
+            one = lambda t: [x for i, x in enumerate(t) if not i or x - t[i - 1] > 2]       # (a page of flash not yet mapped: the same call twice)
+            f = one(f)
+            return [t for t in f if t <= 3002], [t for t in f if t > 3002], s, o[-200:]
+        for bld in BUILDS:
+            par(lambda on: pace((bld, HK[3], on)), (0, 1))
+        J = [(b, h, on) for b in BUILDS for h in HK for on in (0, 1)]
+        R4 = par(pace, J)
+        for i in range(0, len(J), 2):
+            (b0, _, _, e0), (b1, more, s, e1) = R4[i], R4[i + 1]
+            check('emu%s: %s, held 3 s: %d frames, %d without animations; %d steps; none after it is let go' % (J[i][0][0], J[i][1][0], len(b1), len(b0), len(s)),
+                  len(b0) > 20 and abs(len(b1) - len(b0)) <= max(1, .02 * len(b0)) and len(s) >= 8 and not more, (b1[-4:], more, e0, e1))
 
         TR = lambda o: [(float(a), int(b)) for a, b in re.findall(r'^T ([\d.]+) lit (\d) fnv \w+', ('\n' + o)[('\n' + o).rfind('\nt0\n'):], re.M)]
         SUM = ['press=1', 'wait=300', 'press=EXE', 'wait=8000', 'press=SHIFT', 'wait=400']
