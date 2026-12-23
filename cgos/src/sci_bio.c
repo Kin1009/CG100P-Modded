@@ -625,7 +625,7 @@ static bool overlap(void)
     sci_line("B: %s" PM "%s: from %s to %s", sci_n(sci_v('M'), 0), sci_n(k * sci_v('S'), 0), sci_n(b0, 0), sci_n(b1, 0));
     double gap = fmax(a0 - b1, b0 - a1), z = sci_z(gap, fabs(a1) + fabs(b1));
     bool o = z <= 0;
-    if(z == 0) sci_check("!The bars just touch: counted as an overlap");
+    if(z == 0) sci_check("!They just touch: counted as an overlap");
     sci_line(o ? "The bars overlap: the difference is not likely to be significant, it could be due to chance"
                : "The bars do not overlap: the difference is likely to be significant, not due to chance");
     sci_line("Only a statistical test (a t-test) can show whether it is significant");
@@ -833,8 +833,8 @@ static bool hardy(void)
 {
     if(sci_has('g') && sci_has('h') && sci_has('r')) {      /* all three were counted: nothing is taken from Hardy-Weinberg */
         double n = sci_v('g') + sci_v('h') + sci_v('r');
-        for(char const *s = "QDHPqpd"; *s; s++) if(sci_has(*s)) return sci_fail("All three were counted", "Clear the other rows: p and q come from the counts");
-        if(sci_has('N') && sci_v('N') != n) return sci_fail("The values don't agree", "The three numbers don't add up to the population");
+        for(char const *s = "QDHPqpd"; *s; s++) if(sci_has(*s)) return sci_fail("All three were counted", "Clear the other rows");
+        if(sci_has('N') && sci_v('N') != n) return sci_fail("The values don't agree", "Check the population");
         return alleles();
     }
     double H = sci_has('H') ? sci_v('H') : sci_has('h') && sci_has('N') ? 100 * sci_v('h') / sci_v('N') : NAN;
@@ -1242,9 +1242,9 @@ static void kgrow_sync(void)                /* one choice for both, so that they
     UN(1, "%s", p[sci_opt('U')]);
 }
 static char const *const kgrow_e[] = { "k=(ln(N)-ln(A))/t", 0 };
-static bool kgrow(void)                     /* AQA's specification names no formula */
+static bool kgrow(void)                     /* AQA: natural logs (June 2021 paper 3, question 4) */
 {
-    sci_check("!Formula: k=(ln N-ln N0)/t. One with log\xe5\xd1\xe5\xd0 and 0.301 has a k 1.44 times this one");
+    sci_check("!k=(ln N-ln N0)/t. With log\xe5\xd1\xe5\xd0 and 0.301 instead k is 1.44 times this");
     return sci_solve_eqs();
 }
 

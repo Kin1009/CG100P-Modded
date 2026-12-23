@@ -121,6 +121,10 @@ CASES = [
  ('Hardy-Weinberg', 'Recessive feature=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
  ('Hardy-Weinberg', 'Number in population=400; Number with aa=36', {'Allele a (recessive), q': '0.300', 'Number with Aa': '168', 'Number with AA': '196'}, {}),    # q2 = .09; .42*400, .49*400
  ('Hardy-Weinberg', 'Aa, carriers=32', {'One allele': '0.8', 'The other allele': '0.2'}, dict(bad='Aa, carriers=60')),      # 2*.8*.2
+ ('Hardy-Weinberg', 'Recessive=0.04', {'Dominant feature': '99.96 %'}, {}),
+ ('Hardy-Weinberg', 'Number with aa=1; Number in=2500', {'Dominant feature': '99.96 %'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Expected Aa': '49.5'}, dict(bad='Number with AA=20; Number with Aa=50; Number with aa=30; Number in=110')),
+ ('Growth Rate Constant', 'Number at the start=100; Number at the end=800; Time between=3', {'Growth rate constant': '0.693 h-1'}, dict(work=['k=(ln N-ln N0)/t'])),
  ('Allele Frequencies', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Allele a, q': '0.55', 'Expected AA': '20.25', 'Expected Aa': '49.5', 'Expected aa': '30.25'}, dict(zero='Number with AA=0; Number with Aa=0; Number with aa=0', miss='Number with AA=20', bad='Number with AA=2.5; Number with Aa=5; Number with aa=3')),
  ('Three Alleles, ABO', 'Allele I(A)=0.15; Allele I(O)=0.65', {'Allele I(B), q': '0.20', 'Group O': '42 %'}, dict(paper='Jun22 P2 06.4', marks=1, miss='Allele I(A)=0.15', bad='Allele I(A)=0.75; Allele I(O)=0.65')),
  ('Three Alleles, ABO', 'Group A=45; Group O=36', {'Allele I(O), r': '0.60', 'Allele I(A), p': '0.30', 'Allele I(B), q': '0.10'}, {}),      # sqrt .81 - .6
