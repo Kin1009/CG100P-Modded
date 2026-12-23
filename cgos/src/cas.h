@@ -299,6 +299,7 @@ extern bool cas_show_logb;            /* PFIX4: ln a / ln b (b whole) shown as l
 extern int cas_log_groups;
 extern bool cas_show_lower;           /* UX4: letters A-Z (not X, R) shown lowercase (the Formula Solver's results) */      /* UX4: cas_statpts' points: 'M' max, 'm' min, 'i' inflection, '?' */
 cx cas_tidy_surd(cx v);                               /* UX4: 15(1+sqrt(2))/32, not -30sqrt(2)/(-128+64sqrt(2)) */                             /* a surd bottom made rational */
+extern bool cas_log_one;                /* logcombine(: ln(49/36) as it is, not 2ln(7/6) */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
 int cas_signchange_in(cx f, int sym, cx *a, cx *b, double *fa, double *fb, bool *jump);   /* V110MATHS1: an end where f has no value moved in */

@@ -1959,7 +1959,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { cas_work("No surd left in the bottom", 0); r = cas_simplify(a); }
             break;
         case OP_LOGCOMBINE:
+            cas_log_one = true;
             r = cas_logcombine(a);
+            cas_log_one = false;
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = typed_logs ? "No two logs of one base to combine" : "No ln terms to combine"; return true; }
             break;
         case OP_SIGNCHANGE: {
