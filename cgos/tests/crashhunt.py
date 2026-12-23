@@ -2,20 +2,21 @@
 """V200CRASH: the crash hunt. Not in run.sh: it needs its own build of the simulator (AddressSanitizer,
 UndefinedBehaviorSanitizer and a record of the code each run reached), which it makes itself.
 
-    tests/crashhunt.py                    the tour, then 5 minutes of random keys (about 15 minutes on 8 threads)
+    tests/crashhunt.py                    the tour, 5 minutes of random keys, 2 of damaged save files (--files)
     tests/crashhunt.py --minutes 60 --jobs 8 --seed 7
     tests/crashhunt.py --no-tour | --no-build | --keys "SIM_APP=stat SIM_FULL=1 | HOME 4 OK"
 
 The tour: every line of crashhunt_routes.txt ("SIM_X=1 ... | KEY KEY ..."), which together reach nearly all the
 code any test's keys reach, each as it is, in other settings (Full Screen, a theme, the + off, a language, large text)
 and broken off (HOME, AC, BACK in the middle; the animations played). Then random keys: a route cut short, joined to
-another or with keys put in, changed or taken out; what reaches new code is kept and built on. The seed is fixed: the same
+another or with keys put in, changed or taken out; what reaches new code is kept and built on. Then what a route saved is damaged
+(cut short, zeroed, bytes changed) and a route runs on it. The seed is fixed: the same
 seed starts the same runs (which run finds new code first depends on the PC).
 
 A finding is a memory error, undefined behaviour, a crash, or a run that does not end; each place in the source is told
 once, with its keys cut down to the fewest that still show it. Exit code 1 when there is any. Results: out/crashhunt/.
 
-What this cannot show, as a PC is not a calculator: too deep a stack (stackcheck.py), byte order, reads from odd
+What this cannot show, as a PC is not a calculator: too deep a stack, byte order, reads from odd
 addresses that the compiler does not see, too little memory, and the time things take."""
 import argparse, array, json, os, random, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -46,8 +47,8 @@ def build():
                    env=dict(os.environ, SIM_OUT='build-hunt', SIM_LINK='build-hunt/crashcov.o', SIM_GIAC=''))
 
 
-def run(env, keys, limit=40, cov=False):
-    """(return code or 'hang', stderr, places reached)"""
+def run(env, keys, limit=40, cov=False, keep=None):
+    """(return code or 'hang', stderr, places reached); keep: a folder for what the run left in the storage"""
     me = os.path.join(STORES, '%d-%d' % (threading.get_ident(), random.getrandbits(40)))
     os.makedirs(me + '/s')
     e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
@@ -68,6 +69,7 @@ def run(env, keys, limit=40, cov=False):
         if cov and os.path.exists(me + '/cov'): places.frombytes(open(me + '/cov', 'rb').read())
         return rc, err, places
     finally:
+        if keep and seed != 'none': shutil.copytree(me + '/s', keep, dirs_exist_ok=True)
         shutil.rmtree(me, ignore_errors=True)
 
 
@@ -196,11 +198,36 @@ class Hunt:
             elif keys: keys[min(at, len(keys) - 1)] = r.choices(KEYS, WEIGHT)[0]
         return env, keys[:400]
 
-    def rand(self, minutes):
+    def damaged(self, r):
+        """what a route saved, damaged, and a route on it: a file cut short, zeroed, 0xff (erased flash) or with bytes changed"""
+        with self.lock: env, keys = r.choice(self.known); env2, keys2 = r.choice(self.known)
+        if r.random() < .6: env2, keys2 = env, keys
+        store = os.path.join(self.out, 'stores', '%d-%d' % (os.getpid(), r.getrandbits(40)))
+        rc, err, _ = run(env, keys + ['IDLE', 'HOME', 'PAUSE=3000'], keep=store)
+        files = sorted(os.path.join(d, f) for d, _, fs in os.walk(store) for f in fs)
+        if rc == 'hang' or not files: shutil.rmtree(store, ignore_errors=True); return
+        for f in r.sample(files, min(len(files), r.choice([1, 1, 2]))):
+            b = bytearray(open(f, 'rb').read())
+            if not b: continue
+            how, at = r.random(), r.randrange(len(b))
+            if how < .2: b = b[:at]
+            elif how < .3: b[at:] = bytes(len(b) - at)
+            elif how < .4: b[at:] = b'\xff' * (len(b) - at)
+            elif how < .5: b[at:at] = bytes(r.randrange(256) for _ in range(r.randrange(1, 40)))
+            else:
+                for _ in range(r.choice([1, 1, 3, 10, 50])): b[min(len(b) - 1, int(len(b) * r.random() ** r.choice([1, 4])))] = r.choice([0, 1, 0x7f, 0x80, 0xff, r.randrange(256)])
+            open(f, 'wb').write(b)
+        before = len(self.found)
+        self.try_(dict(env2, SIM_STORE=store), keys2, cov=False)
+        if len(self.found) == before: shutil.rmtree(store, ignore_errors=True)     # (else the finding's line names it)
+
+    def rand(self, minutes, files=False):
         end, n = time.time() + 60 * minutes, [0]
         def lane(i):
-            r = random.Random('%s-%d' % (self.a.seed, i))
-            while time.time() < end: self.try_(*self.change(r), how='r')
+            r = random.Random('%s-%s%d' % (self.a.seed, 'f' if files else '', i))
+            while time.time() < end:
+                if files: self.damaged(r)
+                else: self.try_(*self.change(r), how='r')
         def say():
             while time.time() < end:
                 time.sleep(60); print('%5.1f min: %d runs, %d places in the code, %d routes, %d findings' % (
@@ -212,6 +239,7 @@ class Hunt:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--minutes', type=float, default=5); p.add_argument('--jobs', type=int, default=8)
+    p.add_argument('--files', type=float, default=2, help='minutes of damaged save files')
     p.add_argument('--seed', default='200'); p.add_argument('--no-build', action='store_true'); p.add_argument('--no-tour', action='store_true')
     p.add_argument('--keys', help='one run: "SIM_APP=stat | HOME 4 OK": its findings, whole'); p.add_argument('--shrink', action='store_true')
     a = p.parse_args()
@@ -232,6 +260,7 @@ def main():
         if a.no_tour: h.known = routes
         else: h.tour(routes)
         if a.minutes: h.rand(a.minutes)
+        if a.files: print('damaged files', flush=True); h.rand(a.files, True)
         h.write()
         print('%d runs in %.0f min, %d places in the code reached: %d findings%s' % (h.runs, (time.time() - h.t0) / 60, len(h.seen), len(h.found),
               ', in ' + os.path.join(h.out, 'findings.md') if h.found else ''))
