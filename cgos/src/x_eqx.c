@@ -1473,7 +1473,7 @@ static form_t const sforms[XS_N] = {
     { "End speed=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, { "a=", F_NUM, D_NONE, 1, NULL, "(0: constant speed)" }
 #define YGIVEN { "Typed is:", F_CHOICE, D_NONE, 0, "Typed is: the curve's y, or its\ndy/dx when only that is given", "y|dy/dx" }
 static form_t const eforms[] = {
-    [XS_SECTOR] = { "Arc and Sector", "Arc and Sector", 9, (field_t const[]){       /* (r, theta in letters) */
+    [XS_SECTOR] = { "Arc and Sector", "Arc and Sector", 11, (field_t const[]){       /* (r, theta in letters) */
         { "r=", F_EXPR, D_NONE, 1, "Fill in what is given (letters\ntoo); the rest are found", "" },
         { THETA "=", F_EXPR, D_NONE, 1, THETA ": in radians", "rad" },
         { "Arc=", F_EXPR, D_NONE, 1, NULL, "" },
@@ -1482,6 +1482,8 @@ static form_t const eforms[] = {
         { "Chord=", F_EXPR, D_NONE, 1, NULL, "" },
         { "Perimeter=", F_EXPR, D_NONE, 1, "Perimeter: the sector's", "" },
         { "Pair beside=", F_EXPR, D_NONE, 1, "Pair beside: two equal sectors\nthat fill the straight line with\nit: their r", "(empty: none)" },
+        { "Other circle r=", F_EXPR, D_NONE, 1, "Other circle: two circles that\ncross, for the perimeter of both\ntogether (give r, not " THETA ")", "(empty: none)" },
+        { "Centres apart=", F_EXPR, D_NONE, 1, "Centres apart: from one centre to\nthe other", "(empty: none)" },
         ACCROW } },
     [XS_VECT] = { "Vectors: Points A, B, C, D", "Vectors A, B, C, D", 16, (field_t const[]){
         PT("A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
@@ -1626,8 +1628,8 @@ static form_t const eforms[] = {
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" } } },
     [XS_EPROOF] = { "Proof: Sums, No Solutions", "Proof: Sums", 4, (field_t const[]){
         { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another|Two curves meet at x=" },
-        { "Bracket 1=", F_EXPR, D_NONE, 1, "(3x+2Y)(2x-5Y)=28: its brackets\nand its number", "(not for this one)" },
-        { "Bracket 2=", F_EXPR, D_NONE, 1, NULL, "(not for this one)" },
+        { "Bracket 1=", F_EXPR, D_NONE, 1, "(3x+2Y)(2x-5Y)=28: its brackets\nand number. 4P" SQ "-Q" SQ "=25: all of the\nleft side in Bracket 1", "(not for this one)" },
+        { "Bracket 2=", F_EXPR, D_NONE, 1, NULL, "(empty: factorise 1)" },
         { "Number=", F_NUM, D_NONE, 1, NULL, "(not for this one)" } } },
     /* EDXCALC: x_ecalc.inc (what the papers give and ask for, in the types both boards have, and one of its own) */
     [XS_STAT] = { "Stationary Points", "Stationary Points", 8, (field_t const[]){

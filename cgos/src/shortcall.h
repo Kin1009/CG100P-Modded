@@ -14,6 +14,9 @@ bool c_isi(cx a, int n);
 double cas_val(cx a);
 void xsi_num_k(double v, char *out, int k);             /* k: the size/8, then the figures in 4 bits */
 void xsi_line0(char const *t);
+cx c_times(int n, cx a), simp_div(cx a, cx b), simp_sub(cx a, int s, cx v), c_ratn(int p, int q);      /* n a; a/b, a at s = v, simplified */
+bool fail_m(char const *why, int field), fail_v(char const *why, int field), fail_r(char const *why, int field), fail_s(char const *why, int field);
+void work_t(char const *t, cx const *ref, int n);
 
 #pragma GCC diagnostic ignored "-Waddress"              /* (cas_eval(a, sv): sv is an array) */
 #define SC_IS(n, k) (__builtin_constant_p(n) && (n) == (k))
@@ -25,10 +28,18 @@ void xsi_line0(char const *t);
 #define c_int(n) (SC_SMALL(n) ? c_i((int)(n)) : (c_int)(n))
 #define c_is(a, n) (SC_SMALL(n) ? c_isi(a, (int)(n)) : (c_is)(a, n))
 #define cas_eval(a, v) (__builtin_constant_p(!(v)) && !(v) ? cas_val(a) : (cas_eval)(a, v))
+#define c_rat(p, q) (SC_SMALL(p) && SC_SMALL(q) ? c_ratn((int)(p), (int)(q)) : (c_rat)(p, q))
 #undef num
 #undef line
 #define num(v, s, o, n) \
     (__builtin_constant_p(n) && __builtin_constant_p(s) && (n) % 8 == 0 && (n) <= 56 && (s) >= 0 && (s) < 16 ? xsi_num_k(v, o, (n) * 2 + (s)) \
      : xsi_num(v, s, o, n))
 #define line(t, b) (SC_IS(b, 0) ? xsi_line0(t) : xsi_line(t, b))
+#define SC_STR(a, b) (__builtin_constant_p(__builtin_strcmp(a, b)) && !__builtin_strcmp(a, b))
+#undef fail
+#define fail(t, w, f) ({ SC_STR(t, "Math ERROR") ? fail_m(w, f) : SC_STR(t, "Missing Value") ? fail_v(w, f) : SC_STR(t, "Range ERROR") ? fail_r(w, f) \
+                         : SC_STR(t, "Syntax ERROR") ? fail_s(w, f) : xsi_fail(t, w, f); })
+#define cas_work_text(l, t, ...) (SC_STR(l, "") ? work_t(t, __VA_ARGS__) : (cas_work_text)(l, t, __VA_ARGS__))
+#undef fabs
+#define fabs(x) __builtin_fabs(x)                       /* (its sign bit: shorter than the call) */
 #endif

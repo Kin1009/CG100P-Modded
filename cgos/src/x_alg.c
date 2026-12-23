@@ -373,21 +373,31 @@ static bool t_func(char const (*a)[200], uint8_t const *ch)
         cx in = x;
         xa_head(gf ? "Work out f first, then g" : two ? "Work out g first, then f" : "Put the value in");
         if(two) {
-            in = cas_simplify(cas_subst(g, v, x));
+            in = simp_sub(g, v, x);
             if(cas_error || !number(in)) return no(gf ? "f has no value there" : "g has no value there", 5);
             W("", gf ? "f(" R0 ") = " R1 " = " R2 : "g(" R0 ") = " R1 " = " R2, x, cas_subst_raw(g, v, x), in);
         }
-        cx r = cas_simplify(cas_subst(f, v, in));
+        cx r = simp_sub(f, v, in);
         if(cas_error || !number(r)) return no(gf ? "g has no value there" : "f has no value there", 5);
         W("", gf ? "g(" R0 ") = " R1 " = " R2 : "f(" R0 ") = " R1 " = " R2, in, cas_subst_raw(f, v, in), r);
         xa_ans(gf ? "gf= " : two ? "fg= " : "f= ", r);
         return true;
     }
     if(find == FN_FG) {
-        cx r = cas_simplify(cas_subst(f, v, g));
+        cx r = simp_sub(f, v, g);
         if(cas_error || !r) return no(gf ? "Can't put f into g" : "Can't put g into f", 3);
         xa_head(gf ? "gf(x): f goes in place of x in g" : "fg(x): g goes in place of x in f");
         W("", gf ? "gf(x) = " R0 : "fg(x) = " R0, cas_subst_raw(f, v, g));
+        /* EDXFIX5: (3(3x-7)-7(x-2))/((3x-7)-2(x-2)), the line the scheme marks */
+        cx P[4] = { cas_top(f), 0, cas_top(g), 0 }, t[2], pc[2];
+        P[1] = simp_div(P[0], f); P[3] = simp_div(P[2], g);
+        bool line = !cas_error && !c_free_of(P[3], v);
+        for(int i = 0; i < 2 && line; i++) {
+            line = cas_poly(P[i], v, pc, 1) >= 0;
+            if(line) t[i] = cas_poly(P[i], v, pc, 1) ? c_raw(C_ADD, (cx[]){ c_raw(C_MUL, (cx[]){ pc[1], P[2] }, 2), c_raw(C_MUL, (cx[]){ pc[0], P[3] }, 2) }, 2) : c_mul(pc[0], P[3]);
+        }
+        cas_error = 0;
+        if(line) W("Every term \xa9 the small bottom:", "= \x01" R0 "\x02" R1 "\x03", t[0], t[1]);
         W("", "= " R0, r);
         xa_ans(gf ? "gf(x)= " : "fg(x)= ", r);
         return true;
@@ -523,7 +533,7 @@ static bool fit_solve(fit_t *F)
                 if(F->v[k] || c_free_of(e[i], F->u[k]) || cas_poly(cas_expand(e[i]), F->u[k], c, 1) != 1) continue;
                 int sc = left * 4 + (c_type(c[1]) == C_NUM || c_type(c[1]) == C_FLT ? 0 : 2);
                 if(cas_error || sc >= best) continue;
-                best = sc; bi = i; bu = k; bv = cas_simplify(c_div(c_neg(c[0]), c[1]));
+                best = sc; bi = i; bu = k; bv = simp_div(c_neg(c[0]), c[1]);
             }
             if(left == 1 && best > 5) {                     /* not linear: b^8 = 5.2: its one positive root */
                 cx r[8], pos = 0;
@@ -537,10 +547,10 @@ static bool fit_solve(fit_t *F)
         used[bi] = true;
         F->v[bu] = bv;
         order[no_++] = bu;
-        for(int i = 0; i < F->n; i++) if(!used[i]) e[i] = cas_simplify(cas_subst(e[i], F->u[bu], bv));
+        for(int i = 0; i < F->n; i++) if(!used[i]) e[i] = simp_sub(e[i], F->u[bu], bv);
         if(cas_error) return false;
     }
-    for(int k = no_ - 1; k >= 0; k--) for(int j = no_ - 1; j > k; j--) F->v[order[k]] = cas_simplify(cas_subst(F->v[order[k]], F->u[order[j]], F->v[order[j]]));
+    for(int k = no_ - 1; k >= 0; k--) for(int j = no_ - 1; j > k; j--) F->v[order[k]] = simp_sub(F->v[order[k]], F->u[order[j]], F->v[order[j]]);
     if(cas_error) return false;
     for(int k = 0; k < F->nu; k++) if(!number(F->v[k])) return false;
     for(int i = 0; i < F->n; i++) {                          /* every equation holds */
@@ -601,17 +611,17 @@ static bool t_fit(char const (*a)[200], uint8_t const *ch)
         if(!given(a[i], i, ind, dep, &x, &y)) return false;
         if(!turn && !y) return no("Type both values: (2,2.6)", i);
         if(y) {
-            cx l = cas_simplify(cas_subst(cas_subst(c_arg(eq, 0), ind, x), dep, y)), r = cas_simplify(cas_subst(cas_subst(c_arg(eq, 1), ind, x), dep, y));
+            cx l = simp_sub(cas_subst(c_arg(eq, 0), ind, x), dep, y), r = simp_sub(cas_subst(c_arg(eq, 1), ind, x), dep, y);
             if(dec) l = cas_to_decimal(l);
             W("", "(" R0 ", " R1 "): " R2 " = " R3, dec ? cas_to_decimal(x) : x, dec ? cas_to_decimal(y) : y, l, dec ? cas_to_decimal(r) : r);
-            cx z = cas_simplify(cas_subst(cas_subst(f, ind, x), dep, y));
+            cx z = simp_sub(cas_subst(f, ind, x), dep, y);
             if(F.n < 8 && !c_is(z, 0)) F.e[F.n++] = z;
         }
         npts++;
         if(turn) {
             if(!rhs) return no("A turning point needs y=...", i);
             if(!d1) { d1 = cas_simplify(cas_diff(rhs, ind)); W("Turning point: gradient 0.", FR "d" R0 DN "d" R1 OUT " = " R2, c_sym(dep), c_sym(ind), d1); }
-            cx z = cas_simplify(cas_subst(d1, ind, x));
+            cx z = simp_sub(d1, ind, x);
             W("", "at " R0 " = " R1 ": " R2 " = 0", c_sym(ind), x, z);
             if(!c_is(z, 0) && number(z)) return no("It can't turn there", i);
             if(F.n < 8 && !c_is(z, 0)) F.e[F.n++] = z;
@@ -654,7 +664,7 @@ static bool t_fit(char const (*a)[200], uint8_t const *ch)
     if(mf && cas_poly(mf, ind, qc, 2) == 2 && number(qc[0]) && number(qc[1]) && number(qc[2])) {
         /* EDXFIX2: a height's or a path's greatest value, and where it is 0: the ground (9MA0/01 Oct21 Q12b) */
         bool mx = val(qc[2]) < 0, fl = dec || c_has_float(mf);
-        cx x0 = cas_simplify(c_div(c_neg(qc[1]), c_mul(c_int(2), qc[2]))), y0 = cas_simplify(cas_subst(mf, ind, x0)), z[4];
+        cx x0 = simp_div(c_neg(qc[1]), c_times(2, qc[2])), y0 = simp_sub(mf, ind, x0), z[4];
         if(fl) { x0 = c_flt(val(x0)); y0 = c_flt(val(y0)); }
         xa_head(mx ? "Its greatest value, and where it is 0" : "Its least value, and where it is 0");
         W("At the turning point", FR "d" R0 DN "d" R1 OUT " = " R2 " = 0", c_sym(dep), c_sym(ind), cas_simplify(cas_diff(mf, ind)));
@@ -762,8 +772,8 @@ static bool circle_of(cx e, cx *h, cx *k, cx *r2)
 {
     cx f = cas_expand(sides(e)), c[3], d[3];
     if(cas_poly(f, S_X, c, 2) != 2 || cas_poly(c[0], Y_, d, 2) != 2 || c_cmp(c[2], d[2]) || !c_free_of(c[1], Y_) || !c_free_of(c[2], Y_)) { cas_error = 0; return false; }
-    *h = cas_simplify(c_div(c_neg(c[1]), c_mul(c_int(2), c[2])));
-    *k = cas_simplify(c_div(c_neg(d[1]), c_mul(c_int(2), c[2])));
+    *h = simp_div(c_neg(c[1]), c_times(2, c[2]));
+    *k = simp_div(c_neg(d[1]), c_times(2, c[2]));
     *r2 = cas_simplify(c_sub(c_add(c_powi(*h, 2), c_powi(*k, 2)), c_div(d[0], c[2])));
     return !cas_error;
 }
@@ -828,7 +838,7 @@ int xa_lead(cx const *c, int v, int K, int how, cx *r, cx *ne)
     int n0 = c_free_of(c[2], K) ? 0 : roots_of(c[2], K, k0, 2), n = 0;
     for(int i = 0; i < n0; i++) {
         double k = val(k0[i]);
-        cx b = cas_simplify(cas_subst(c[1], K, k0[i])), c0 = cas_simplify(cas_subst(c[0], K, k0[i]));
+        cx b = simp_sub(c[1], K, k0[i]), c0 = simp_sub(c[0], K, k0[i]);
         bool hit = false;
         if(!c_is(b, 0)) {
             if(how == 3) W("", R0 " = " R1 ": " R2 " = 0, one root, so it counts", c_sym(K), k0[i], c_add(c_mul(b, c_sym(v)), c0));
@@ -874,7 +884,7 @@ static bool t_cross(char const (*a)[200], uint8_t const *ch)
         cx E[2] = { e1, e2 }, c[2];
         for(int i = 0; i < 2 && !G; i++) {
             if(cas_poly(cas_expand(sides(E[i])), Y_, c, 1) != 1 || c_type(c[1]) != C_NUM) continue;
-            cx y = cas_simplify(c_div(c_neg(c[0]), c[1]));
+            cx y = simp_div(c_neg(c[0]), c[1]);
             xa_head("Put one equation into the other");
             cas_work("", eq_of(c_sym(Y_), y));
             cx o = E[1 - i];
@@ -908,13 +918,13 @@ static bool t_cross(char const (*a)[200], uint8_t const *ch)
         if(!lo && !hi) W("", "a = " R0 ", b = " R1 ", c = " R2, c[2], c[1], c[0]);
     }
     if(deg == 2 && !lo && !hi) {
-        cx D = cas_expand(c_sub(c_powi(c[1], 2), c_mul(c_int(4), c_mul(c[2], c[0]))));
+        cx D = cas_expand(c_sub(c_powi(c[1], 2), c_times(4, c_mul(c[2], c[0]))));
         static char const *const cond[] = { "Two points: b" SQ "-4ac>0", "One point: b" SQ "-4ac=0", "No points: b" SQ "-4ac<0", "At least one: b" SQ "-4ac" GE "0" };
         static int const kd[] = { R_GT, R_EQ, R_LT, R_GE };
         T(cond[how]);
         W("", "b" SQ "-4ac = (" R0 ")" PW "2" OUT "-4(" R1 ")(" R2 ")", c[1], c[2], c[0]);
         cx nd = neat(D, K);
-        bool flip = val(cas_simplify(c_div(nd, D))) < 0;
+        bool flip = val(simp_div(nd, D)) < 0;
         cas_work("", c_rel(kd[how], D, ZERO));
         if(c_cmp(nd, D)) cas_work("", c_rel(!flip || how == 1 ? kd[how] : how == 0 ? R_LT : how == 2 ? R_GT : R_LE, nd, ZERO));
         cx z[8];
@@ -939,7 +949,7 @@ static bool t_cross(char const (*a)[200], uint8_t const *ch)
     /* the letter made the subject: k = g(x), a horizontal line against y = g(x) */
     cx kc[2];
     if(cas_poly(cas_expand(G), K, kc, 1) != 1) { cas_error = 0; return no("Can't work this one out:\nthe letter comes in squared", 0); }
-    cx g = cas_simplify(c_div(c_neg(kc[0]), kc[1]));
+    cx g = simp_div(c_neg(kc[0]), kc[1]);
     if(cas_error || !g) return no("Can't make the letter the subject", 0);
     cas_work("Make it the subject:", eq_of(c_sym(K), g));
     T("Count where the horizontal line y=k meets this graph:");
@@ -988,13 +998,13 @@ static bool has_trig(cx e)
 /* the sum to infinity (geometric) and the sum of n terms, for first terms t1, t2 in numbers */
 static bool sums(cx t1, cx t2, bool geo, cx n)
 {
-    cx r = geo ? cas_tidy_surd(cas_simplify(c_div(t2, t1))) : cas_simplify(c_sub(t2, t1));
+    cx r = geo ? cas_tidy_surd(simp_div(t2, t1)) : cas_simplify(c_sub(t2, t1));
     if(cas_error || !number(r)) return no("Check each field", 1);
     if(geo) {
         double rv = val(r);
         W("", "a = " R0 ", r = " R1 " " "\xb9" " " R0 " = " R2, t1, t2, r);
         if(fabs(rv) < 1 - 1e-12) {
-            cx S = cas_tidy_surd(cas_simplify(c_div(t1, c_sub(ONE, r))));
+            cx S = cas_tidy_surd(simp_div(t1, c_sub(ONE, r)));
             if(!S || cas_error || fabs(val(S) - val(t1) / (1 - rv)) > 1e-7 * (1 + fabs(val(S)))) { cas_error = 0; S = c_flt(val(t1) / (1 - rv)); }
             T("-1<r<1, so it converges");
             W("", "S = " FR "a" DN "1-r" OUT " = " FR R0 DN "1-(" R1 ")" OUT " = " R2, t1, r, S);
@@ -1014,8 +1024,8 @@ static bool sums(cx t1, cx t2, bool geo, cx n)
     }
     else { W("", "a = " R0 ", d = " R1 "-" R0 " = " R2, t1, t2, r); xa_ans("d= ", r); }
     if(n) {
-        cx S = geo ? cas_simplify(c_div(c_mul(t1, c_sub(ONE, c_pow(r, n))), c_sub(ONE, r)))
-                   : cas_simplify(c_mul(c_div(n, c_int(2)), c_add(c_mul(c_int(2), t1), c_mul(c_sub(n, ONE), r))));
+        cx S = geo ? simp_div(c_mul(t1, c_sub(ONE, c_pow(r, n))), c_sub(ONE, r))
+                   : cas_simplify(c_mul(c_div(n, c_int(2)), c_add(c_times(2, t1), c_mul(c_sub(n, ONE), r))));
         if(cas_error || !S) { cas_error = 0; return true; }
         cas_work(geo ? "Sum=a(1-r^n)/(1-r)=" : "Sum=n/2(2a+(n-1)d)=", S);
         xa_ans("Sum of n terms= ", S);
@@ -1040,7 +1050,7 @@ static bool t_terms(char const (*a)[200], uint8_t const *ch)
     bool trig = has_trig(t[0]) || has_trig(t[1]) || has_trig(t[2]);
     cx sol[8];
     int ns = 0;
-    cx E = geo ? c_sub(c_powi(t[1], 2), c_mul(t[0], t[2])) : c_sub(c_mul(c_int(2), t[1]), c_add(t[0], t[2]));
+    cx E = geo ? c_sub(c_powi(t[1], 2), c_mul(t[0], t[2])) : c_sub(c_times(2, t[1]), c_add(t[0], t[2]));
     cx z0 = trig ? trig_free(E) : cas_simplify(E);
     if(cas_error || !z0) return no("Check each field", 1);
     if(c_is(z0, 0)) {
@@ -1050,7 +1060,7 @@ static bool t_terms(char const (*a)[200], uint8_t const *ch)
         W("", geo ? "r = (" R1 ") \xb9 (" R0 ") = " R2 : "d = (" R1 ") - (" R0 ") = " R2, t[0], t[1], d);
         xa_ans(geo ? "r= " : "d= ", d);
         if(geo || !n) return n ? no("Sum: for arithmetic terms only", 5) : true;
-        cx in = cas_expand(c_add(c_mul(c_int(2), t[0]), c_mul(c_sub(n, ONE), d))), S = cas_expand(c_mul(c_div(n, c_int(2)), in));
+        cx in = cas_expand(c_add(c_times(2, t[0]), c_mul(c_sub(n, ONE), d))), S = cas_expand(c_mul(c_div(n, c_int(2)), in));
         xa_head("The sum of the first n terms");
         W("", "S = " FR "n" DN "2" OUT "(2a+(n-1)d)", ZERO);
         W("", "= " FR R0 DN "2" OUT "(" R1 ") = " R2, n, in, S);
@@ -1088,7 +1098,7 @@ static bool t_terms(char const (*a)[200], uint8_t const *ch)
         W("As powers of one number:", R0 ", " R1 ", " R2, t2[0], t2[1], t2[2]);
         W("", FR "u" "\xe5\xd2" DN "u" "\xe5\xd1" OUT " = " FR "u" "\xe5\xd3" DN "u" "\xe5\xd2" OUT ": subtract the powers", P);
         W("", R0 "-(" R1 ") = " R2 "-(" R0 ")", ex[1], ex[0], ex[2]);
-        E = cas_expand(c_sub(c_sub(c_mul(c_int(2), ex[1]), ex[0]), ex[2]));
+        E = cas_expand(c_sub(c_sub(c_times(2, ex[1]), ex[0]), ex[2]));
     }
     if(!pw) {
         if(geo) {
@@ -1135,10 +1145,10 @@ static bool t_terms(char const (*a)[200], uint8_t const *ch)
         bool match = false;
         for(int i = 0; i < ok; i++) if(fabs(fv - val(rt[i])) < 1e-6) match = true;
         if(!match) return no(cas_angle_unit == 1 ? "That angle does not solve it\n(degrees: SETTINGS)" : "That angle does not solve it\n(radians: SETTINGS)", 4);
-        cx rad = cas_angle_unit == 1 ? cas_simplify(c_div(c_mul(given_v, c_sym(S_PI)), c_int(180))) : given_v;
+        cx rad = cas_angle_unit == 1 ? simp_div(c_mul(given_v, c_sym(S_PI)), c_int(180)) : given_v;
         cx v[3];
         xa_head("The terms with that angle put in");
-        for(int i = 0; i < 3; i++) { v[i] = cas_simplify(cas_subst(t[i], K, rad)); if(cas_error || !number(v[i])) return no("Check each field", 4); }
+        for(int i = 0; i < 3; i++) { v[i] = simp_sub(t[i], K, rad); if(cas_error || !number(v[i])) return no("Check each field", 4); }
         W("", R0 " = " R1 ": " R2 ", " R3 ", " R4, c_sym(K), given_v, v[0], v[1], v[2]);
         return sums(v[0], v[1], geo, n);
     }
@@ -1159,7 +1169,7 @@ static bool t_terms(char const (*a)[200], uint8_t const *ch)
         char h[40];
         snprintf(h, sizeof h, ns > 1 ? "Value %d of the letter" : "The terms", i + 1);
         xa_head(h);
-        for(int j = 0; j < 3; j++) v[j] = cas_simplify(cas_subst(t[j], K, sol[i]));
+        for(int j = 0; j < 3; j++) v[j] = simp_sub(t[j], K, sol[i]);
         if(cas_error) return no("Check each field", 1);
         W("", R0 " = " R1 ": " R2 ", " R3 ", " R4, c_sym(K), sol[i], v[0], v[1], v[2]);
         xa_ans("", eq_of(c_sym(K), sol[i]));
@@ -1225,7 +1235,10 @@ static bool t_recur(char const (*a)[200], uint8_t const *ch)
         if(g && i == m) { E = tot ? S : u[i]; break; }
         if(!g && i <= 4) { snprintf(t, sizeof t, "%s", l); xa_ans(t, u[i]); }
     }
+    if(!g && K >= 0) T("Of order 2: u\xe5\xd3=u\xe5\xd1. Of order 3: u\xe5\xd4=u\xe5\xd1. Give that term u\xe5\xd1's value to find the letter");
     if(!g) return true;                     /* EDXFIX2: "(empty: just the terms)", in the letter too */
+    bool again = !eq && !tot && m > 2 && !c_cmp(cas_simplify(g), cas_simplify(u1));       /* EDXFIX5: periodic (9MA0/01 Oct20 Q13) */
+    if(again) T(m == 4 ? "It repeats every 3 terms (order 3): u\xe5\xd4 = u\xe5\xd1" : "It repeats every 2 terms (order 2): u\xe5\xd3 = u\xe5\xd1");
     if(eq) W("", R0 " = 0", E);
     else if(tot) W("Their sum:", R0 " = " R1, E, g); else W("", R0 " = " R1, E, g);
     xa_clear(cas_expand(c_sub(E, g)), K);
@@ -1245,13 +1258,14 @@ static bool t_recur(char const (*a)[200], uint8_t const *ch)
         cx v[4], s = ZERO;
         char t[60];
         for(int j = 0; j < 4; j++) {
-            v[j] = j ? cas_simplify(cas_subst(cas_subst(cas_subst(f, N, c_int(j)), K, r[i]), U, v[j - 1])) : cas_simplify(cas_subst(u1, K, r[i]));
+            v[j] = j ? simp_sub(cas_subst(cas_subst(f, N, c_int(j)), K, r[i]), U, v[j - 1]) : simp_sub(u1, K, r[i]);
             s = cas_simplify(c_add(s, v[j]));
             snprintf(t, sizeof t, "u\xe5%c = " R0 ", sum so far " R1, 0xd1 + j);
             W("", t, v[j], s);
             if(j == 1 || j == 2) { snprintf(t, sizeof t, "u\xe5%c = ", 0xd1 + j); xa_ans(t, v[j]); }       /* EDXFIX2: "find u3" once k is known */
             if(j == 2) xa_ans("u\xe5\xd1+u\xe5\xd2+u\xe5\xd3= ", s);
         }
+        if(again && !c_cmp(v[0], v[1])) { T("Every term is the same: order 1, so not this value"); answer_text("(order 1: every term the same)"); }
     }
     return !cas_error;
 }
@@ -1413,7 +1427,7 @@ static bool t_proof(char const (*a)[200], uint8_t const *ch)
         int v = S_X;
         if(!number(x)) return no("x: a number", 3);
         if(only_letter(f, &v, 1) != -1 || only_letter(g, &v, 1) != -1) return no("Curves: y= in x only", only_letter(f, &v, 1) != -1 ? 1 : 2);
-        cx p = cas_simplify(cas_subst(f, v, x)), q = cas_simplify(cas_subst(g, v, x));
+        cx p = simp_sub(f, v, x), q = simp_sub(g, v, x);
         if(cas_error || !number(p) || !number(q)) return no("A curve has no value there", 3);
         xa_head("Put x into each curve");
         W("Curve 1:", "y = " R0 " = " R1, cas_subst_raw(f, v, x), p);
@@ -1424,10 +1438,17 @@ static bool t_proof(char const (*a)[200], uint8_t const *ch)
         return true;
     }
     /* (3x+2y)(2x-5y)=28 has no positive whole-number solutions (9MA0/01 Jun24 Q15ii): every pair of factors */
-    if(!a[1][0] || !a[2][0] || !a[3][0]) return no("Fill in both brackets and\nthe number", !a[1][0] ? 1 : !a[2][0] ? 2 : 3);
-    cx p = rd(a[1], 1), q = p ? rd(a[2], 2) : 0, N = q ? nd(a[3], 3) : 0;
+    if(!a[1][0] || !a[3][0]) return no("Fill in the left side and\nthe number", !a[1][0] ? 1 : 3);
+    cx p = rd(a[1], 1), q = p && a[2][0] ? rd(a[2], 2) : 0, N = nd(a[3], 3);
     int64_t n;
-    if(!p || !q || !N) return false;
+    if(!p || (a[2][0] && !q) || !N) return false;
+    if(!q) {                                /* EDXFIX5: 4p\xe5\xc2-q\xe5\xc2=25 (9MA0/01 Oct20 Q16): factorised here */
+        q = cas_factor_letters(p);
+        if(!q || c_type(q) != C_MUL || c_n(q) != 2 || !cas_has_letter(c_arg(q, 0))) return no("Not two brackets: factorise it\nas (3x+2Y)(2x-5Y)", 1);
+        xa_head("Factorise the left side");
+        cas_work("", eq_of(p, q));
+        p = c_arg(q, 0); q = c_arg(q, 1);
+    }
     if(!c_integer(N, &n) || n < 1 || n > 200) return no("The number: 1 to 200", 3);
     int v[2], nv = 0;
     cx all = c_list((cx[]){ p, q }, 2);
