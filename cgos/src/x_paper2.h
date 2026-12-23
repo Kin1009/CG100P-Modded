@@ -1054,6 +1054,7 @@ static void ft_put(char const *s, cx p, cx r)
     for(; *s && n < (int)sizeof o - 44; s++) {
         if(*s == 'x') n += snprintf(o + n, sizeof o - n, "%s", rt);
         else if(*s == '^' && s[1] >= '0' && s[1] <= '9') { o[n++] = '\xe5'; o[n++] = (char)(0xc0 + *++s - '0'); }
+        else if(*s == '^' && s[1] == '(' && isdigit((unsigned char)s[2]) && s[3] == ')') { o[n++] = '\xe5'; o[n++] = (char)(0xc0 + s[2] - '0'); s += 3; }
         else if(*s == '*') n += snprintf(o + n, sizeof o - n, MTM);
         else if(isalpha((unsigned char)*s)) o[n++] = (char)tolower((unsigned char)*s);
         else if(isdigit((unsigned char)*s) || strchr("+-(). ", *s)) o[n++] = *s;
@@ -1184,6 +1185,168 @@ static bool t_factor(A)
     for(int i = 0; i < nr; i++) fw("x = " R0, vs[i]);
     if(nr == 1) line("Only one real root", false);
     S->value(plab(nr > 1 ? "Roots " : "Only real root="), nr > 1 ? c_list(vs, nr) : vs[0]);
+    return !cas_error || fail("Math ERROR", NULL, -1);
+}
+
+//--- Constant velocity or acceleration as vectors, i and j ----------------------------------------------------
+
+/* 3i+4j (or (3,4)) into its two parts */
+static bool ij_of(char const *s, cx *o, int fld)
+{
+    if(s[0] == '(' && strchr(s, ',')) return pt_of(s, o, fld);
+    bool ok = true;
+    cx e = parse(s, fld, &ok);
+    if(!ok) return false;
+    e = cas_expand(e);
+    o[0] = sm(cas_diff(e, 'I' - 'A')); o[1] = sm(cas_diff(e, 'J' - 'A'));
+    cx c0 = sm(cas_subst(cas_subst(e, 'I' - 'A', c_int(0)), 'J' - 'A', c_int(0)));
+    if(cas_error || !c_is(c0, 0) || !isfinite(cas_eval(o[0], NULL)) || !isfinite(cas_eval(o[1], NULL))) return fail("Math ERROR", "A vector: like 3i+4j or (3,4)", fld);
+    return true;
+}
+static char const *vij(cx const *v)
+{
+    static char b[3][90];
+    static int k;
+    k = (k + 1) % 3;
+    char x[40], y[40];
+    snprintf(x, sizeof x, "%s", mt(v[0]));
+    snprintf(y, sizeof y, "%s", mt(v[1]));
+    if(!strcmp(y + 1, "1") && (y[0] == '-' || y[0] == '\x87')) y[1] = 0;
+    if(!strcmp(x + 1, "1") && (x[0] == '-' || x[0] == '\x87')) x[1] = 0;
+    bool z0 = c_is(v[0], 0), z1 = c_is(v[1], 0), ng = y[0] == '-' || y[0] == '\x87';
+    snprintf(b[k], sizeof b[k], z0 && z1 ? "0" : "%s%s%s%s%s", z0 ? "" : !strcmp(x, "1") ? "" : x, z0 ? "" : "i", z0 || z1 || ng ? "" : "+", z1 || !strcmp(y, "1") ? "" : y, z1 ? "" : "j");
+    return b[k];
+}
+/* v=3i-2\x86(3)j with its surds kept: as a line, and as an answer (lb 0: a line only) */
+static void ij_put(char const *nm, char const *lb, cx const *v)
+{
+    char t[60];
+    bool z0 = c_is(v[0], 0), z1 = c_is(v[1], 0), ng = cas_eval(v[1], NULL) < 0, u0 = c_is(v[0], 1), u1 = c_is(v[1], 1) || c_is(v[1], -1);
+    cx w[2] = { v[0], ng && !z0 ? sm(c_neg(v[1])) : v[1] };
+    if(z0 && z1) snprintf(t, sizeof t, "%s=0", nm);
+    else snprintf(t, sizeof t, "%s=%s%s%s%s", nm, z0 ? "" : u0 ? "i" : R0 "i", z0 || z1 ? "" : ng ? "-" : "+", z1 ? "" : u1 && !(ng && z0) ? "" : R1, z1 ? "" : "j");
+    fw(t, w[0], w[1]);
+    if(lb) fa(lb, t, w[0], w[1]);
+}
+static cx ij_len(cx const *v) { return sm(c_sqrt(sm(c_add(c_powi(v[0], 2), c_powi(v[1], 2))))); }
+static void vspeed(char const *what, char const *lb, cx const *v)
+{
+    char t[60];
+    cx l = ij_len(v);
+    snprintf(t, sizeof t, "%s = \x05(" R0 ")\x04" "2\x03 + (" R1 ")\x04" "2\x03\x03 = " R2, what);
+    fw(t, v[0], v[1], l);
+    S->value(lb, l);
+}
+/* its direction: the angle with i, and the bearing (i east, j north) */
+static void vdirect(cx const *v)
+{
+    double x = cas_eval(v[0], NULL), y = cas_eval(v[1], NULL);
+    if(!(hypot(x, y) > 0)) return;
+    double an1 = atan2(y, x) * 180 / DM_PI, b = fmod(450 - an1, 360);
+    if(x != 0 && y != 0) sy("Angle with %si: tan\xe5\xca(%s" DIV "%s)=%s" DEG " %s", x < 0 ? "-" : "", g5(fabs(y)), g5(fabs(x)), g5(atan2(fabs(y), fabs(x)) * 180 / DM_PI), y > 0 ? "above" : "below");
+    sy("Bearing (i east, j north): %s%s" DEG, b < 9.95 ? "00" : b < 99.95 ? "0" : "", g5(b));
+}
+static bool t_vmove(A)
+{
+    enum { R, U, AC, T, E, V };
+    cx r0[2] = { c_int(0), c_int(0) }, u[2], ac[2] = { c_int(0), c_int(0) }, e[2], v[2], tm = 0;
+    bool gu = a[U][0], ga = a[AC][0], gt = a[T][0], ge = a[E][0], gv = a[V][0], ok = true;
+    if(a[R][0] && !ij_of(a[R], r0, R)) return false;
+    if(gu && !ij_of(a[U], u, U)) return false;
+    if(ga && !ij_of(a[AC], ac, AC)) return false;
+    if(ge && !ij_of(a[E], e, E)) return false;
+    if(gv && !ij_of(a[V], v, V)) return false;
+    if(gt) { tm = parse(a[T], T, &ok); if(!ok) return false; if(!(cas_eval(tm, NULL) > 0)) return fail("Range ERROR", "Time: a number above 0", T); }
+    if(!gu && !ge && !gv) return fail("Missing Value", "Fill in the velocity, or the end position and the time", U);
+    if(gu) {
+        head("Speed: the size of the velocity");
+        vspeed("Speed", plab("Speed="), u);
+        vdirect(u);
+    }
+    if(!gu) {
+        if(!gt && ge) return fail("Missing Value", "Time: from the start to the end position", T);
+        if(ge) {
+            cx d[2] = { sm(c_sub(e[0], r0[0])), sm(c_sub(e[1], r0[1])) };
+            head("Displacement: end - start");
+            sy("(%s)-(%s)", vij(e), vij(r0));
+            sy("=%s", vij(d));
+            vspeed("Distance", plab("Distance="), d);
+            next_part();
+            if(!ga) {
+                for(int i = 0; i < 2; i++) u[i] = sm(c_div(d[i], tm));
+                head("Constant velocity: displacement" DIV "time");
+                sy("v=(%s)" DIV "%s", vij(d), mt(tm));
+                ij_put("v", plab(""), u);
+                vspeed("Speed", "Speed=", u);
+                vdirect(u);
+                return !cas_error || fail("Math ERROR", NULL, -1);
+            }
+            for(int i = 0; i < 2; i++) u[i] = sm(c_sub(c_div(d[i], tm), c_div(c_mul(ac[i], tm), c_int(2))));
+            head("s=ut+at" SQ DIV "2, so u=s" DIV "t-at" DIV "2");
+            ij_put("u", plab(""), u);
+        }
+        else {
+            if(!ga || !gt) return fail("Missing Value", "Fill in the velocity at the start", U);
+            for(int i = 0; i < 2; i++) u[i] = sm(c_sub(v[i], c_mul(ac[i], tm)));
+            head("v=u+at, so u=v-at");
+            ij_put("u", plab(""), u);
+        }
+        vspeed("Speed", "Speed at the start=", u);
+        gu = true;
+    }
+    if(!ga && gv && gt) {
+        next_part();
+        for(int i = 0; i < 2; i++) ac[i] = sm(c_div(c_sub(v[i], u[i]), tm));
+        head("a=(v-u)" DIV "t");
+        sy("a=(%s-(%s))" DIV "%s", vij(v), vij(u), mt(tm));
+        ij_put("a", plab(""), ac);
+        vspeed("Size", "Size of a=", ac);
+        ga = true;
+    }
+    else if(!ga && ge && gt) {
+        cx d[2] = { sm(c_sub(e[0], r0[0])), sm(c_sub(e[1], r0[1])) };
+        next_part();
+        for(int i = 0; i < 2; i++) ac[i] = sm(c_div(c_mul(c_int(2), c_sub(d[i], c_mul(u[i], tm))), c_powi(tm, 2)));
+        head("s=ut+at" SQ DIV "2, so a=2(s-ut)" DIV "t" SQ);
+        sy("s=(%s)-(%s)=%s", vij(e), vij(r0), vij(d));
+        ij_put("a", plab(""), ac);
+        vspeed("Size", "Size of a=", ac);
+        ga = true;
+    }
+    if(gv && !gt && !ga) {                  /* two directions: 7357/2 Jun23 Q18b */
+        next_part();
+        head("Angle between the two velocities");
+        cx dt = sm(c_add(c_mul(u[0], v[0]), c_mul(u[1], v[1]))), l1 = ij_len(u), l2 = ij_len(v);
+        double g = cas_eval(dt, NULL) / (cas_eval(l1, NULL) * cas_eval(l2, NULL)), th = acos(g > 1 ? 1 : g < -1 ? -1 : g) * 180 / DM_PI;
+        if(!isfinite(th)) return fail("Math ERROR", "A velocity of 0 has no direction", V);
+        fw("cos " THETA " = " "\x01" R0 " \xa9 " R1 " + " R2 " \xa9 " R3 "\x02" R4 " \xa9 " R5 "\x03", u[0], v[0], u[1], v[1], l1, l2);
+        sy(THETA "=%s" DEG ": the direction turns by this", g5(th));
+        ans_num("Turns by=", th, DEG);
+        sy("Angle between the two paths, where it turns: 180" DEG "-%s" DEG "=%s" DEG, g5(th), g5(180 - th));
+        ans_num("Angle of the paths=", 180 - th, DEG);
+        vspeed("The other speed", "Other speed=", v);
+        if(!a[R][0]) return !cas_error || fail("Math ERROR", NULL, -1);
+    }
+    /* at time t (empty: in terms of t) */
+    next_part();
+    cx tt = gt ? tm : c_sym('T' - 'A'), w[2], p[2];
+    char ts[32];
+    snprintf(ts, sizeof ts, "%s", gt ? mt(tm) : "t");
+    if(ga) {
+        for(int i = 0; i < 2; i++) w[i] = sm(cas_expand(c_add(u[i], c_mul(ac[i], tt))));
+        head("Velocity: v=u+at");
+        if(gt) { sy("v=%s+%s(%s)", vij(u), ts, vij(ac)); ij_put("v", plab(""), w); vspeed("Speed", "Speed then=", w); vdirect(w); }
+        else { fw("v = (" R0 ")i + (" R1 ")j", w[0], w[1]); fa(plab(""), "v=(" R0 ")i+(" R1 ")j", w[0], w[1]); }
+        next_part();
+    }
+    for(int i = 0; i < 2; i++) p[i] = sm(cas_expand(c_add(c_add(r0[i], c_mul(u[i], tt)), c_div(c_mul(ac[i], c_powi(tt, 2)), c_int(2)))));
+    head(ga ? "Position: start+ut+at" SQ DIV "2" : "Position: start+velocity" MTM "time");
+    if(gt) {
+        if(ga) sy("r=%s+%s(%s)+%s" SQ "(%s)" DIV "2", vij(r0), ts, vij(u), ts, vij(ac)); else sy("r=%s+%s(%s)", vij(r0), ts, vij(u));
+        ij_put("r", plab(""), p);
+        vspeed("Distance from O", "Distance from O=", p);
+    }
+    else { fw("r = (" R0 ")i + (" R1 ")j", p[0], p[1]); fa(plab(""), "r=(" R0 ")i+(" R1 ")j", p[0], p[1]); }
     return !cas_error || fail("Math ERROR", NULL, -1);
 }
 

@@ -543,7 +543,7 @@ static form_t const sforms[XS_N] = {
         { "V=", F_NUM, D_NONE, 1, "V: the landing speed", "m/s" },
         { "Lands at height=", F_NUM, D_NONE, 1, "Caught, or lands, at a height\nabove the ground (h: the\nheight it starts at)", "m" },
         { "At t=", F_NUM, D_NONE, 1, "At t: where it is then, and\nhow fast (empty: none)", "(empty: none)" },
-        { "Catcher leaves at t=", F_NUM, D_NONE, 1, "Someone runs from rest to\ncatch it: when they set off", "(empty: none)" },
+        { "Catcher from t=", F_NUM, D_NONE, 1, "Someone runs from rest to\ncatch it: when they set off", "(empty: none)" },
         ACCROW } },
 
     /* V1SOLVE2: the new types */
@@ -737,6 +737,13 @@ static form_t const sforms[XS_N] = {
         { "k=", F_NUM, D_NONE, 1, "k, c: to find the integral of\nkf(x)+c, e.g. 3f(x)+2: k=3, c=2", "(empty: 1)" },
         { "c=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
         ACCROW } },
+    [XS_VMOVE] = { "Motion with Vectors i, j", "Motion with i and j", 6, (field_t const[]){
+        { "Start=", F_EXPR, D_NONE, 1, "Start: its position vector, as\nprinted, e.g. 3i+4j or (3,4)", "(empty: at O)" },
+        { "Velocity=", F_EXPR, D_NONE, 1, "Velocity: at the start, or the\nconstant one", "(empty: found)" },
+        { "Acceleration=", F_EXPR, D_NONE, 1, "Acceleration: a constant one", "(empty: none)" },
+        { "Time=", F_NUM, D_NONE, 1, "Time: how long it moves\n(empty: in terms of t)", "(empty: t)" },
+        { "End=", F_EXPR, D_NONE, 1, "End: its position vector after\nthe time", "(empty: found)" },
+        { "Later velocity=", F_EXPR, D_NONE, 1, "Later velocity: after the time;\nno time: the angle between the\ntwo directions", "(if given)" } } },
     [XS_FACTOR] = { "Factor Theorem", "Factor Theorem", 3, (field_t const[]){
         { "p(x)=", F_EXPR, D_NONE, 0, "p(x): as printed, with its\nletters, e.g. x" CUBE "-7x+k", NULL },
         { "Factor=", F_EXPR, D_NONE, 0, "Factor: the one the question\nnames, e.g. x-3 or 2x+1", NULL },
