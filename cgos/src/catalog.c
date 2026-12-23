@@ -2407,11 +2407,11 @@ static bool named_so(int it, char const *q)
 }
 static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, int n)
 {
-    uint8_t sc[256];
+    uint8_t sc[320];                        /* (252 forms and 4 sciences now) */
     char q[80] = "", w[72];
     int all = sci_count() + sci_subjects(), at = 0, low = 255;
     if(!os_extras || !sci_subjects()) return n;
-    if(all > 256) all = 256;
+    if(all > (int)sizeof sc) all = sizeof sc;
     for(char const *p = raw; next_word(&p, w); ) {
         bool known = strlen(w) < 5 || stop_word(w);
         for(int i = 0; i < all && !known; i++) known = sci_score1(i, w) != 255;

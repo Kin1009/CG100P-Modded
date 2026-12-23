@@ -1,5 +1,47 @@
 # gcse-all: gcse-board and gcse-algebra together
 
+## On the repaired main, with the search built
+
+edx-search3 (64817ffa: main 561f78b1 and Edexcel's search) and gcse-fix (4918bc2b) are merged in. From "The merge" on, this file is the report before that.
+
+**The add-in does not link: fixed RAM is 158,640 bytes over** (156,432 before the search was built, so the search costs 2,208). No form was cut. So nothing here ran
+from a CGOS.g3a, and its size is not known: all numbers are the simulator's. addin-ram2 makes the room.
+
+**Conflicts**: sci.c (the pack of the science texts is unpacked at GCSE's ways in too), stat.c, and Triangle in x_solve.c. Main had made its own form for two sides and the area.
+AQA and Edexcel have main's; with GCSE it is GCSE's, which goes on to every side and angle of both triangles.
+
+### The search with GCSE
+
+1. `home_sci()`: GCSE Maths' forms that match go over the other rows. Above them stays only what was typed by its name (an app, a setting, an element, a constant, a file),
+   unless a form has that very name (Histogram). A form that misses a word goes up only when no other row has every word.
+2. The word table of `homesearch.c` is one for both boards. A line starts with its board's number; `edx_first()` is now `board_first()` and passes over the other board's lines,
+   and so does the misspelling check. GCSE has 51 lines. A row there is a form by its name, or a label as Edexcel's. With GCSE it runs after home_sci(), so a form
+   can't stand twice. With AQA nothing of it is read.
+
+| Words | How many | Before (first, in three) | The forms first | With the table |
+|---|---|---|---|---|
+| The papers' | 545 | 71, 185 | 333, 464 | 356, **516** |
+| Others for the same questions | 92 | 3, 12 | 55, 72 | 67, 89 |
+| The reports' | 74 | 4, 16 | 60, 72 | 62, 74 |
+| Parts with a word in three | 216 | 123 | 209 | **214** |
+
+"Before" is this branch after the merge, without the search. Before the merge it was 233 words and 152 parts: V110MATHS2's and 3's new rows came above the forms.
+
+**I chose the words and the right rows**, and wrote the 51 lines from the words that still missed, in all three lists. So the last column flatters; "the forms first" was built before a miss was
+looked at and is the fairer number. Words by somebody else would do worse.
+The two parts without a word: 23 June paper 2 of AQA, question 9 (parallelogram, centre, diagonals), and Edexcel's 24 June paper 2, question 21 (graph, draw graph).
+
+**Boards 0 and 1**: 3,566 searches on each, the list after every letter and the last page, against this branch before the search: 0 differ. Against edx-search3 3 differ, all with the word "gcse",
+which finds the Exam Board setting.
+
+**Tests**: gcseboardtest 233 (66 new: every line of the table, what stays on top, the numbers above). scitest 3168: with GCSE a form's name now has to give a GCSE form first, not last.
+38 suites were asked for, one of a name that does not exist. None is worse than main but v101pythontest, one short because it reads CGOS.g3a and there is no new one. Short of baseline, for files or
+counters this PC lacks: v110searchtest, v200langtest, onbtest, v200countrytest, v200boottest, v200snaptest. Not the full run.
+
+New compiler warning, from gcse-fix: sci_gcse_alg.inc:2407, `a` may be used unset. It can't be: the one case that leaves it unset (Pythagoras) is kept out by `ka != 6`.
+
+HOME's search holds the forms' scores in a table of 320 now; it was 256, and with GCSE's forms there are 252 forms and the sciences' own rows.
+
 Branch `gcse-all`, from gcse-board 9eb136ed with gcse-algebra 462f3d6b merged in. "Main" is 9522766b.
 
 ## The merge
@@ -67,7 +109,7 @@ The last two columns are the right form's place among the GCSE forms alone, from
 
 **So the order does most of it, not a word table**: the forms' own words already rank them well, but home_sci() lists them under the A-level tools.
 
-## How Edexcel's word table works (branch edx-search2)
+## How Edexcel's word table works (branch edx-search2; what was built is at the top)
 
 - `homesearch.c`, `EDX(E)`: one line for each group of words, `E("words|not;words", row, row, row)`, expanded twice: into one string of words (`hs_edx_words`) and
   into rows of three bytes (`hs_edx_rows`). A row is a type of Solve a Question or, from HS_EDX_LABEL up, a label (`hs_edx_label`) that `row_by_label()` finds.

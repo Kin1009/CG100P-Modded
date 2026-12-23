@@ -531,7 +531,7 @@ enum { G_PCHANGE, G_PAMOUNT, G_REPEAT, G_SHARE, G_SIMPRATIO, G_COMBINE, G_FRACRA
     E("even number", G_ALGPROOF, G_PAIRS, G_SPECIAL) \
     E("=estimate", G_ESTROUND, G_RELFREQ, G_SAMPLES) \
     E("=constant", G_IDENT, G_DIRECT, G_GRMEAN) \
-    E("=term;term sequence", G_SEQLET, G_NTH, G_SPECIAL) \
+    E("=term;term sequence", G_NTH, G_SEQLET, G_SPECIAL) \
     E("term b", G_VECAB, G_SUBJECT, NONE) \
     E("find f", G_FUNC, NONE, NONE) \
     E("=root", G_QUADGR, G_ROOTBET, G_GRMEAN) \

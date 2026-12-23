@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """HOME's search with Exam Board: GCSE: how many of gcsesearch_words.txt's words have the right row among the first three. A measurement,
-not a suite: the words' table for GCSE is not made yet (docs/reports/REPORT-gcse-all.md).
+not a suite; gcseboardtest holds its numbers (docs/reports/REPORT-gcse-all.md).
     tests/gcsesearch.py [-v] [--board N] [--sim SIM]        -v: each word that is not there, and what is"""
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
