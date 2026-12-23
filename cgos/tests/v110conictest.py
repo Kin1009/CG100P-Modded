@@ -115,8 +115,8 @@ mk, hm, mn, ob = (open('../' + f).read() for f in ('tools/mkpacked.py', 'src/hom
 pa = open('../src/packed_assets.c').read()
 rest = pa[:pa.index('#define NPACKED')].count('{ &img_') and [m for m in re.findall(r'\{ &img_(\w+), lz_', pa)]
 cut = len(rest) - sum(int(re.search(r'#define %s (\d+)' % n, pa).group(1)) for n in ('NLAZY', 'NONE', 'NREST'))
-check('start: only LZ pictures and HOME\'s first screen are unpacked before HOME (home_u0, u1, sel, solve zlib)',
-      {'home_u0', 'home_u1', 'home_sel', 'home_solve'} <= set(rest[:cut]) and 'home_u2' in rest[cut:] and 'stat_tabs' in rest[cut:], rest[:cut])
+check('start: only LZ pictures and HOME\'s first screen are unpacked before HOME (home_u0, u1, lit, solve zlib)',
+      {'home_u0', 'home_u1', 'home_lit', 'home_solve'} <= set(rest[:cut]) and {'home_u2', 'home_sel'} <= set(rest[cut:]) and 'stat_tabs' in rest[cut:], rest[:cut])
 loop = hm[hm.index('static int home_pick(void)'):]        # (V110PYTHON: home_run calls it)
 check('start: ... the rest once HOME is drawn, before its first key; before a resumed app; before the tour; before cells 17-22',
       loop.index('else draw();') < loop.index('assets_unpack_rest();') < loop.index('key_wait();') and 'if(i >= 16) assets_unpack_rest();' in hm

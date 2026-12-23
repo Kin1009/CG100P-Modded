@@ -906,20 +906,27 @@ static int stem_len(char const *w, int n)
    1: inside a word; 2: at a word's start (or the same stem); 3: the first word.
    NOV0FIX2: in keywords (kw) only a whole word, the same stem, or the start of a word when q has
    5 letters or more (sign is not significance, sec not second or intersect) */
+/* OPT1: the query's words, split and checked against the filler list once per query (words_score was
+   asked for every item and screen, and split the query twice each time). V110FMMECH: and each one's length and stem */
+static struct { char q[80]; int n; char w[40][32]; int8_t len[40], stem[40]; } wq;      /* (zero: the query "", which has no words) */
 static int find_in(char const *s, int n, char const *q, bool kw)
 {
-    int ql = (int)strlen(q), qs = stem_len(q, ql), best = 0;
+    uintptr_t at = ((uintptr_t)q - (uintptr_t)wq.w) / 32;
+    bool own = at < (uintptr_t)wq.n;      /* one of those words (never the inside of one) */
+    int ql = own ? wq.len[at] : (int)strlen(q), qs = own ? wq.stem[at] : stem_len(q, ql), best = 0;
+    int q0 = ql && qs ? q[0] | 32 : -1;     /* V110FMMECH: most words fail at their first letter: nothing more of them is looked at */
     for(int i = 0; i < n && best < 3; ) {
         if(!word_char(s[i])) { i++; continue; }
         int j = i;
         while(j < n && word_char(s[j])) j++;
         int wl = j - i;
-        bool hit = wl >= ql && same(s + i, q, ql) && (!kw || wl == ql || ql >= 5);
+        bool may = q0 < 0 || (s[i] | 32) == q0;
+        bool hit = may && wl >= ql && same(s + i, q, ql) && (!kw || wl == ql || ql >= 5);
         /* OPT1: the cheap test first (the stem is never longer than the word): the same answer */
-        if(!hit) hit = wl >= qs && same(s + i, q, qs) && stem_len(s + i, wl) == qs;
+        if(may && !hit) hit = wl >= qs && same(s + i, q, qs) && stem_len(s + i, wl) == qs;
         if(hit) { int v = i == 0 ? 3 : 2; if(v > best) best = v; }
         else if(!kw && best < 1 && ql < 4)      /* NOV3FIX3: a word of 4 letters or more never inside another (term: deTERMinant) */
-            for(int k = i + 1; k + ql <= j; k++) if(same(s + k, q, ql)) { best = 1; break; }
+            for(int k = i + 1; k + ql <= j; k++) if((q0 < 0 || (s[k] | 32) == q0) && same(s + k, q, ql)) { best = 1; break; }
         i = j;
     }
     return best;
@@ -946,9 +953,6 @@ static bool stop_word(char const *w)
    ("equation of the tangent"): each one missing puts the item a step (MISS) lower */
 #define MISS 8
 #define MISSES 6
-/* OPT1: the query's words, split and checked against the filler list once per query (words_score was
-   asked for every item and screen, and split the query twice each time) */
-static struct { char q[80]; int n; char w[40][32]; } wq;   /* (zero: the query "", which has no words) */
 static void words_split(char const *q)
 {
     if(!strcmp(wq.q, q)) return;
@@ -968,7 +972,12 @@ static void words_split(char const *q)
     }
     wq.n = 0;
     for(int j = 0; j < k; j++)
-        if(!named || !stop[j]) memcpy(wq.w[wq.n++], w[j], 32);
+        if(!named || !stop[j]) {
+            memcpy(wq.w[wq.n], w[j], 32);
+            wq.len[wq.n] = (int8_t)strlen(w[j]);
+            wq.stem[wq.n] = (int8_t)stem_len(w[j], wq.len[wq.n]);
+            wq.n++;
+        }
     snprintf(wq.q, sizeof wq.q, "%s", q);
 }
 static __attribute__((noinline)) int lang_score(int (*one)(int, char const *), int i, char const *q);
@@ -1490,9 +1499,26 @@ static int name_score(char const *l, int ln, char const *k, char const *q, bool 
     int v = k ? find_in(k, (int)strlen(k), q, true) : 0, w = find_in(l, ln, q, false);
     return w == 3 ? 0 : w >= 2 ? 1 : v >= 2 ? KEY4 : inside && (v || w) ? 5 : 255;
 }
+/* V110FMMECH: a bit for each letter a word of s starts with. A row none of whose words starts as q does needs no
+   find_in (but 3 letters or fewer may be inside a word of its name) */
+static uint32_t firsts(char const *s)
+{
+    uint32_t m = 0;
+    for(bool in = false; s && *s; s++) {
+        bool w = word_char(*s);
+        if(w && !in) m |= 1u << (*s & 31);
+        in = w;
+    }
+    return m;
+}
 static int hrow_score1(int r, char const *q)
 {
+    static uint32_t first[256];             /* (worked out once; a row past them is looked at in full) */
     if(hs_rows[r].flags & HSF_OVERRIDE) return 255;
+    if(r < 256 && q[0] && q[1] && q[2] && q[3]) {
+        if(!first[r]) first[r] = firsts(hs_rows[r].label) | firsts(hs_rows[r].keys);
+        if(!(first[r] & 1u << (*q & 31))) return 255;
+    }
     char const *l = hs_rows[r].label, *cat = strstr(l, "  ");
     return name_score(l, cat ? (int)(cat - l) : (int)strlen(l), hs_rows[r].keys, q, true);
 }
@@ -1566,7 +1592,7 @@ static int lang_score(int (*one)(int, char const *), int i, char const *q)
    index (and is not a stem of one) is read as the nearest word that does, one letter off (two from 7
    letters), its first letter kept: CHIAN is CHAIN, STASTICS STATISTICS, HYPOTHISIS HYPOTHESIS, IORN IRON.
    The index's words are read where they are (no copy in RAM). */
-typedef struct { char w[32]; int n; bool hit; int best; char to[32]; } typo_t;
+typedef struct { char w[32]; int n, stem; bool hit; int best; char to[32]; } typo_t;
 static typo_t *typo_w;
 static int typo_n;
 /* a[0..n) (lower case) and b[0..m) at most cap edits apart: a letter missing, one too many, two swapped, or (sub) one wrong */
@@ -1589,7 +1615,9 @@ static int typo_dist(char const *a, int n, char const *b, int m, int cap)
 }
 static void typo_text(char const *s)
 {
-    if(!s) return;
+    int open = 0;                           /* V110FMMECH: every word found in the index: nothing more to look for */
+    for(int k = 0; k < typo_n; k++) open += !typo_w[k].hit;
+    if(!s || !open) return;
     for(char const *p = s; *p; ) {
         if(!word_char(*p)) { p++; continue; }
         char const *e = p;
@@ -1598,7 +1626,7 @@ static void typo_text(char const *s)
         for(int k = 0; k < typo_n; k++) {
             typo_t *t = &typo_w[k];
             if(t->hit || lower(*p) != lower(t->w[0])) continue;
-            int qs = stem_len(t->w, t->n);
+            int qs = t->stem;
             if((dl >= t->n && same(p, t->w, t->n)) || (dl >= qs && same(p, t->w, qs) && stem_len(p, dl) == qs)) { t->hit = true; continue; }
             int cap = t->n >= 7 ? 2 : 1;
             int d = typo_dist(t->w, t->n, p, dl, cap);     /* (a word typed so far: against the start of a longer one too) */
@@ -1730,7 +1758,7 @@ static void home_query(char const *q, char *out, int size)
         typo_t *e = &tw[typo_n];
         bool alpha = k >= 4 && k < 32;
         for(int i = 0; i < k && alpha; i++) if(w[i] < 'a' || w[i] > 'z') alpha = false;
-        if(alpha && !stop_word(w)) { strcpy(e->w, w); e->n = k; e->hit = false; e->best = 99; e->to[0] = 0; typo_n++; }
+        if(alpha && !stop_word(w)) { strcpy(e->w, w); e->n = k; e->stem = stem_len(w, k); e->hit = false; e->best = 99; e->to[0] = 0; typo_n++; }
     }
     if(typo_n) typo_scan();
     out[0] = 0;
@@ -1851,7 +1879,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "temperature", "correlation normal standard hypothesis", 0, XS_P3MODEL },
     { "modelled equation", "distribution differential", 0, XS_P3MODEL },
     { "model", "modelled formula equation temperature normal binomial distribution probability", 0, XS_MODEL },
-    { "circle", "unit sector arc segment theorem quadrant", 0, XS_CIRCLE },
+    { "circle", "unit sector arc segment theorem quadrant horizontal vertical", 0, XS_CIRCLE },
     { "chord", "sector arc gradient", 0, XS_CIRCLE },
     { "cuts axis", "area", 0, XS_CIRCLE },
     { "contradiction", "", "Show That", 0 },
@@ -1927,6 +1955,89 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "equidistant", "argand complex", 0, XS_FVEC },
     { "vector product", "", 0, XS_FCROSS },
     { "cross product", "", 0, XS_FCROSS },
+    /* V110FMMECH: Further mechanics */
+    { "dimension", "3 three", 0, XS_MDIM },
+    { "collision", "line centres oblique", 0, XS_MCOL },
+    { "collide", "line centres oblique", 0, XS_MCOL },
+    { "restitution", "line centres oblique wall floor plane rebound bounce", 0, XS_MCOL },
+    { "line centres", "", 0, XS_MOBL },
+    { "oblique", "", 0, XS_MOBL },
+    { "rebound", "", 0, XS_MWALL },
+    { "bounce", "slope plane inclined", 0, XS_MWALL },
+    { "impulse", "sphere spheres collision wall floor", 0, XS_MIMP },
+    { "driving force", "tow trailer", 0, XS_MPOW },
+    { "engine", "tow trailer", 0, XS_MPOW },
+    { "work energy", "pulley", 0, XS_MWE },
+    { "work done", "string rope pulley", 0, XS_MWE },
+    { "energy method", "pulley", 0, XS_MWE },
+    { "ring threaded", "wire", 0, XS_MHC },
+    { "platform", "", 0, XS_MSHM },
+    { "kinetic energy", "collision sphere spheres vector", 0, XS_MWE },
+    { "energy pulley", "", 0, XS_MBLK },
+    { "work ramp", "", 0, XS_MBLK },
+    { "work rope", "", 0, XS_MBLK },
+    { "position vector parallel", "", 0, XS_MVEC },
+    { "velocity parallel vector", "", 0, XS_MVEC },
+    { "vector motion", "", 0, XS_MVEC },
+    { "vector kinetic", "", 0, XS_MVEC },
+    { "vector impulse", "", 0, XS_MIMP },
+    { "variable force", "", 0, XS_MVF },
+    { "resistance proportional", "", 0, XS_MVF },
+    { "energy blocks", "", 0, XS_MBLK },
+    { "conical", "", 0, XS_MHC },
+    { "angular speed", "", 0, XS_MHC },
+    { "horizontal circle", "", 0, XS_MHC },
+    { "circular motion", "vertical", 0, XS_MHC },
+    { "bowl", "vertical height leaves", 0, XS_MHC },
+    { "vertical circle", "", 0, XS_MVC },
+    { "complete circle", "", 0, XS_MVC },
+    { "complete revolution", "", 0, XS_MVC },
+    { "contact surface", "", 0, XS_MVC },
+    { "slack", "elastic extension", 0, XS_MVC },
+    { "solid revolution", "centre mass uniform", 0, XS_FINT },
+    { "centre mass", "curve revolution region bounded", 0, XS_MCOMP },
+    { "centre mass", "", 0, XS_MCOMC },     /* (second: the entry above goes over it) */
+    { "centre mass curve", "", 0, XS_MCOMC },
+    { "centre mass region", "", 0, XS_MCOMC },
+    { "centre mass bounded", "", 0, XS_MCOMC },
+    { "centre mass revolution", "", 0, XS_MCOMC },
+    { "topple", "", 0, XS_MTOP },
+    { "toppling", "", 0, XS_MTOP },
+    { "triangle force", "", 0, XS_MPT },
+    { "forces point", "moment moments", 0, XS_MPT },
+    { "couple", "", 0, XS_MCPL },
+    { "prism", "volume planes", 0, XS_MROD },
+    { "trajectory", "inclined plane slope", 0, XS_MTRJ },
+    { "bounds region", "", 0, XS_MTRJ },
+    { "projected inclined", "", 0, XS_MIPL },
+    { "projected plane", "", 0, XS_MIPL },
+    { "projectile plane", "", 0, XS_MIPL },
+    { "projectile slope", "", 0, XS_MIPL },
+    { "elastic", "perfectly", 0, XS_MSPR },
+    { "spring", "", 0, XS_MSPR },
+    { "modulus elasticity", "", 0, XS_MSPR },
+    { "hooke", "", 0, XS_MSPR },
+    { "amplitude", "sin cos", 0, XS_MSHM },
+    { "simple harmonic", "", 0, XS_MSHM },
+    { "peg", "", 0, XS_MPEG },
+    { "hinge", "", 0, XS_MPEG },
+    { "smoothly hinged", "", 0, XS_MPEG },
+    { "released same instant", "", 0, XS_MAIR },
+    { "vertically above collide", "", 0, XS_MAIR },
+    { "conical shell", "", 0, XS_MHC },
+    { "stiffness", "dimension", 0, XS_MSPR },
+    { "string breaks", "", 0, XS_MVC },
+    { "tangential acceleration", "", 0, XS_MVC },
+    { "tow rope tightens", "", 0, XS_MCOL },
+    { "explain model", "", 0, XS_MSAY },
+    { "explain impulse", "", 0, XS_MSAY },
+    { "explain collision", "", 0, XS_MSAY },
+    { "explain smooth", "", 0, XS_MSAY },
+    { "explain sphere", "", 0, XS_MSAY },
+    { "explain string", "", 0, XS_MSAY },
+    { "improve", "", 0, XS_MSAY },
+    { "assumption", "normal binomial sample", 0, XS_MSAY },
+    { "inextensible", "pulley", 0, XS_MSAY },
     /* V110FMSTATS: Further statistics; and "successful", which found nothing: the binomial */
     { "successful", "first fifth fourth third second until", 0, XS_BDIST },
     { "first time", "people", 0, XS_FGEO },
@@ -1966,6 +2077,11 @@ static struct { char const *words, *not; } const further_words[] = {
     { "harmonic motion", "" }, { "oscillat", "" }, { "coupled", "" }, { "species", "" }, { "equidistant", "" }, { "hyperbolic", "" }, { "cosh", "" }, { "sinh", "" }, { "tanh", "" },
     { "arsinh", "" }, { "arcosh", "" }, { "artanh", "" }, { "arcsin integ", "" }, { "arctan integ", "" }, { "improper", "" }, { "revolution", "" }, { "rms", "" },
     { "root mean", "" }, { "moivre", "" }, { "multiple angle", "" },
+    /* V110FMMECH */
+    { "dimension", "3 three" }, { "collision", "" }, { "collide", "" }, { "restitution", "" }, { "oblique", "" }, { "rebound", "" }, { "bounce", "" }, { "impulse", "" },
+    { "power", "series expansion ascending index indices" }, { "engine", "tow trailer" }, { "work", "" }, { "energy", "" }, { "conical", "" }, { "angular", "" }, { "horizontal circle", "" }, { "vertical circle", "" }, { "circular", "" }, { "bowl", "" }, { "loses contact", "" },
+    { "centre mass", "" }, { "centre gravity", "" }, { "topple", "" }, { "toppling", "" }, { "couple", "" }, { "lamina", "" }, { "prism", "volume" }, { "projected plane", "" },
+    { "elastic", "" }, { "elasticity", "" }, { "spring", "" }, { "hooke", "" }, { "triangle forces", "" }, { "amplitude", "sin cos" }, { "simple harmonic", "" }, { "improve", "" }, { "assumption", "normal binomial sample" },
     { "poisson", "" }, { "confidence", "" }, { "wilcoxon", "" }, { "spearman", "" }, { "rank", "" }, { "association", "" }, { "contingency", "" }, { "goodness", "" },
     { "chi", "" }, { "uniform", "rod beam plank ladder lamina" }, { "density function", "" }, { "probability density", "" }, { "central limit", "" }, { "unbiased", "" },
     { "geometric distribution", "" }, { "first time", "" }, { "fifth time", "" }, { "kolmogorov", "" }, { "normality", "" }, { "probability plot", "" }, { "residual", "" }, { "summary statistic", "" },
@@ -1994,7 +2110,7 @@ static bool has_words(char const *q, char const *words, char const *not)
     for(char const *p = not; next_word(&p, w); ) if(q_word(q, w)) return false;
     return true;
 }
-#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_FSAY)
+#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_MSAY)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
 static void further_after(char const *q, uint16_t *found, int n)
 {
@@ -2642,7 +2758,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_P3PICK] = "picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability",
     [XS_P3VENN] = "venn diagram sets events regions only at least two none given not probability independent independence circles survey own",
     [XS_P3DATA] = "mean standard deviation variance outlier outliers sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample",
-    [XS_P3MODEL] = "model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population height mass predicted",
+    [XS_P3MODEL] = "model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population predicted",
     [XS_P3LDS] = "large data set cars car make region emissions co2 knowledge claim error extract missing",
     /* V110FMPURE */
     [XS_FZ] = "complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand",
@@ -2668,6 +2784,32 @@ static char const *const solve_keys[XS_N] = {
     [XS_FINT] = "integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square",
     [XS_FDM] = "de moivre theorem powers multiple angles express sin cos tan",
     [XS_FHYP] = "hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove",
+    /* V110FMMECH */
+    [XS_MDIM] = "dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity",
+    [XS_MCOL] = "collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk",
+    [XS_MOBL] = "oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform snooker pool table balls",
+    [XS_MWALL] = "bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped",
+    [XS_MIMP] = "impulse momentum change variable force newton seconds kick struck velocity average constant acts time",
+    [XS_MPOW] = "power engine driving force resistance car tractor train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops ascends ascend top bottom steady work done against",
+    [XS_MWE] = "work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient",
+    [XS_MBLK] = "blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total",
+    [XS_MHC] = "horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend conical shell outside table hole hangs greatest depth ring threaded passing",
+    [XS_MVC] = "vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut",
+    [XS_MCOMP] = "centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined disc circular cut removed remainder",
+    [XS_MCOMC] = "centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular",
+    [XS_MTOP] = "topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium",
+    [XS_MPT] = "triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest",
+    [XS_MCPL] = "couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices",
+    [XS_MROD] = "rod ladder prism wall floor rough rests equilibrium cross section triangular limiting friction coefficient slipping vertical horizontal leaning moments angle uniform force weight",
+    [XS_MIPL] = "projectile projected inclined plane slope range greatest maximum particle angle up down strikes point bounce coefficient restitution line greatest",
+    [XS_MTRJ] = "trajectory equation projectile projected cartesian bounding region reach reached points two distinct real roots tan angle range maximum speed fired hit target machine launch launched ball balls bounds pass freely gravity",
+    [XS_MSPR] = "spring springs elastic string strings modulus elasticity extension natural length hooke law elastic energy hangs hanging equilibrium oscillate oscillates stretched ceiling damped stiffness oscillations harmonic pulled released slack shortest",
+    [XS_MSHM] = "simple harmonic motion amplitude period angular frequency oscillates oscillation greatest maximum speed centre platform box contact",
+    [XS_MVEC] = "vector vectors motion position velocity acceleration force time parallel direction particle kinetic energy cartesian path speed magnitude function acts mass kg given displacement perpendicular equation",
+    [XS_MVF] = "variable force resistance proportional speed velocity differential equation terminal motion particle v dv dx falls falling vertically upwards work done against air",
+    [XS_MPEG] = "rod peg hinge hinged smoothly rests equilibrium rough ground string tension uniform beam bar moments friction coefficient contact force normal horizontal inclined attached load resultant range possible",
+    [XS_MAIR] = "two particles vertically upwards projected released rest instant collide collision time ground subsequently coefficient restitution above drop throw meet",
+    [XS_MSAY] = "explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation",
     /* V110FMSTATS */
     [XS_FCI] = "confidence interval sample mean estimate population t distribution width software support unbiased variance",
     [XS_FMEAN] = "hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample",
@@ -2691,8 +2833,12 @@ static char const *const solve_keys[XS_N] = {
 };
 static int solve_score1(int t, char const *q)
 {
+    static uint32_t first[XS_N][2];         /* (worked out once: the names and the key words stay as they are) */
     char const *l = xq_solve_name(t), *k = solve_keys[t];
-    int v = find_in(k, (int)strlen(k), q, true), w = find_in(l, (int)strlen(l), q, false);
+    if(!first[t][1]) { first[t][0] = firsts(k); first[t][1] = firsts(l); }
+    uint32_t b = 1u << (*q & 31);
+    int v = first[t][0] & b ? find_in(k, (int)strlen(k), q, true) : 0;
+    int w = (first[t][1] & b) || !q[1] || !q[2] || !q[3] ? find_in(l, (int)strlen(l), q, false) : 0;
     return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;
 }
 /* V1SOLVE2: HOME's search, where nothing else matched: a type only by its whole words (PULLEY, SECTOR), not

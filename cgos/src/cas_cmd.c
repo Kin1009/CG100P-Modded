@@ -688,6 +688,7 @@ static bool args_check(int h, char const *name, char const *s)
 }
 
 static bool work_ascending;      /* the Working of a series is written in rising powers too */
+bool cas_rows_posfirst;                 /* V110FMMECH: the same for rows a type of Solve a Question writes itself */
 static bool work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
 static bool pf_ans;              /* NOV1FIX2: A=1/8, B=1/8 (the letters of a partial-fraction identity) */
 
@@ -1996,7 +1997,7 @@ void cas_work_row_text(int i, char *out, int size)
     if(!row) return;
     bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;      /* PFIX1: as cas_render_work shows it */
     cas_show_work = true;
-    cas_show_posfirst = work_posfirst;
+    cas_show_posfirst = work_posfirst || cas_rows_posfirst;
     cas_show_recip = row_recip(i);      /* V1TRIG */
     cursor_t c = { row, 0 };
     put_taught(&c, i);
@@ -2012,7 +2013,7 @@ void cas_render_work(void)
 {
     bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;
     cas_show_work = true;
-    cas_show_posfirst = work_posfirst;
+    cas_show_posfirst = work_posfirst || cas_rows_posfirst;
     render_work_();
     cas_show_work = w0;
     cas_show_posfirst = p0;

@@ -454,7 +454,7 @@ void lang_button(int x, int y, int w, int h, char const *en)
 }
 
 extern bopti_image_t img_dist_execute, img_eq_execute, img_recur_execute, img_eq_continue, img_gt_buttons,
-    img_gt_buttons_draw, img_gt_buttons_table, img_gt_header, img_gt_header_sel, img_home_sel, img_home_u0, img_home_u1,
+    img_gt_buttons_draw, img_gt_buttons_table, img_gt_header, img_gt_header_sel, img_home_sel, img_home_lit, img_home_u0, img_home_u1,
     img_home_u2, img_statusbar_home, img_sys_lang_art, img_calc_status, img_calc_status_deg, img_calc_status_gra,
     img_status_list, img_stat_status, img_sheet_status, img_dist_status_full, img_dist_status_res, img_gt_status_trace,
     img_gt_status_select;
@@ -474,7 +474,7 @@ void lang_picture(int x, int y, bopti_image_t const *img, int left, int top, int
         lang_word(cx - raw_width(OSF_MENU, "Hello") / 2, y + 17, cx, OSF_MENU, "Hello", gint_vram[DWIDTH * (y + 25) + cx - 30], OS_BLACK);
         return;
     }
-    if(h == 64 && (img == &img_home_sel || img == &img_home_u0 || img == &img_home_u1 || img == &img_home_u2)) {
+    if(h == 64 && (img == &img_home_sel || img == &img_home_lit || img == &img_home_u0 || img == &img_home_u1 || img == &img_home_u2)) {
         int i = left / w + (img == &img_home_u1 ? 8 : img == &img_home_u2 ? 16 : 0);
         char const *t = i < APP_COUNT ? lang_find(app_names[i]) : NULL;
         if(!t || t == app_names[i]) return;

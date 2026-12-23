@@ -48,9 +48,12 @@ ZLIB |= {'home_u0', 'home_u1', 'home_u2', 'home_solve', 'stat_status', 'dist_sta
 # V110CONIC: every other zlib picture that HOME does not draw is unpacked right after HOME's first frame, while it
 # waits for a key, or before a resumed app or the welcome tour (assets_unpack_rest: home.c, main.c, onboard.c):
 # at start only HOME's first screen (home_u2, its last cells, is drawn after a scroll) and the LZ ones
-REST = ZLIB - ONE - LAZY - {'home_sel', 'home_u0', 'home_u1', 'home_solve'}
+# V110FMMECH: and of the lit cells (home_sel, 129 KB) only the one HOME opens on: home_lit.png is home_sel.png's first
+# cell, Calculate's (home.c)
+ZLIB |= {'home_lit'}
+REST = ZLIB - ONE - LAZY - {'home_lit', 'home_u0', 'home_u1', 'home_solve'}
 
-NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_sel', 'dist_icons',
+NAMES = ['home_u0', 'home_u1', 'home_u2', 'home_lit', 'home_sel', 'dist_icons',
          'statusbar_home', 'calc_status', 'calc_tabs', 'mod_shift', 'mod_alpha', 'mod_alock',
          'calc_status_deg', 'calc_status_gra', 'tabs_vec', 'tabs_mat', 'status_list',
          'gt_header', 'gt_tabs_func', 'gt_tabs_graph', 'gt_buttons', 'gt_style_blue',
@@ -174,7 +177,12 @@ static int unpack_range(int k0, int k1)
 int assets_unpack(void) { return unpack_range(0, NPACKED - NLAZY - NONE - NREST); }
 /* V110CONIC: ... and the apps' zlib ones, once HOME is on the screen (or before an app that opens without it) */
 int cold_unpack(void);      /* coldstr.c (V110FIN) */
-int assets_unpack_rest(void) { return cold_unpack() & unpack_range(NPACKED - NLAZY - NONE - NREST, NPACKED - NLAZY - NONE); }
+void rawpack_init(void);    /* rawpack.c */
+int assets_unpack_rest(void)
+{
+    rawpack_init();         /* V110FMMECH: the popups' panels and System's icons (once): HOME's first frame has none */
+    return cold_unpack() & unpack_range(NPACKED - NLAZY - NONE - NREST, NPACKED - NLAZY - NONE);
+}
 /* V101GEOM2: one of the ONE ones, when it is first drawn (nothing for the others) */
 int assets_unpack_img(bopti_image_t const *img)
 {
