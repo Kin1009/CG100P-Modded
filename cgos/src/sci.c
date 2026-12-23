@@ -1490,9 +1490,9 @@ static char f_letter(int k)
     return l;
 }
 
-/* a key typed on a row of choices: the one that starts with that digit (2: order 2), or the 2nd as OK's list numbers them;
-   -1: none */
-static int typed_choice(char const *o, int k)
+/* a key typed on a row of choices: the one that starts with that digit (2: order 2) or its word (Two); on a table's side the
+   2nd. -1: none (2 on "one battery|equal, in series" is a number meant for another row: it would change the rows under it) */
+static int typed_choice(char const *o, int k, bool side)
 {
     static int const key[] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 };
     int d = 0, n = nopts(o);
@@ -1501,11 +1501,12 @@ static int typed_choice(char const *o, int k)
     if(d == 10) return -1;
     for(int j = 0; j < n; j++) {
         char const *t = opt_at(o, j);
+        if(d && d < 4 && !strncmp(t, d == 1 ? "One" : d == 2 ? "Two" : "Three", 3)) return j;
         if(!isdigit((unsigned char)t[0])) continue;
         num = true;
         if(atoi(t) == d) return j;
     }
-    return !num && d >= 1 && d <= n ? d - 1 : -1;
+    return side && !num && d >= 1 && d <= n ? d - 1 : -1;
 }
 static bool types(int k) { return is_digit_key(k) || eq_types_something(k) || field_starts(k); }
 
@@ -1784,9 +1785,9 @@ static bool run_form(sci_form_t const *f)
             else if(k == K_LEFT) now = (now + n - 1) % n;
             else if(k == K_RIGHT) now = (now + 1) % n;
             else if(types(k)) {
-                int r = typed_choice(o, k);
+                int r = typed_choice(o, k, false);
                 if(r >= 0) now = r;
-                else eq_error("That is not a choice", "Use LEFT, RIGHT or OK", draw_form);
+                else eq_error("That is not a choice", "Not a row for numbers: LEFT, RIGHT or OK", draw_form);
             }
             if(opt) S->v[i] = now; else S->acc = (uint8_t)now;
         }
@@ -1805,7 +1806,7 @@ static bool run_form(sci_form_t const *f)
             else if(k == K_EXE) { if(!F->grid->names && !row_filled(i)) { while(it[line].t == I_GRID) line++; } else next_cell(); }
             else if(k == K_DEL || k == K_AC) { if(!side) { S->cell[i][col][0] = 0; S->cv[i][col] = NAN; S->csf[i][col] = 0; drop_row(i); } }
             else if(side) {
-                int r = types(k) ? typed_choice(F->grid->sides, k) : -1;
+                int r = types(k) ? typed_choice(F->grid->sides, k, true) : -1;
                 if(r >= 0) { S->cell[i][col][0] = (char)('0' + r); S->cell[i][col][1] = 0; }
                 else if(types(k)) eq_error("That is not a choice", "OK changes the side", draw_form);
             }
