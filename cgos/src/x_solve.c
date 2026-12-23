@@ -4126,9 +4126,7 @@ static bool t_corr(A, uint8_t const *ch)
         if(!dm_inverse(&T, TAIL_LE, 1 - tail, &tv)) return fail("Math ERROR", NULL, 1);
         cv = tv / sqrt(n - 2 + tv * tv);
         nb(cv, 4, cs);
-        char nn[24];
-        nb(n, 10, nn);
-        sy("Critical value (n=%s, %J%%, %s): %s", nn, lv * 100, h == 2 ? "2-tailed" : "1-tailed", cs);
+        sy("Critical value (n=%J, %J%%, %s): %s", n, lv * 100, h == 2 ? "2-tailed" : "1-tailed", cs);
     }
     double sr = h == 0 ? -r : h == 1 ? r : fabs(r);
     bool same = fabs(sr - cv) < 1e-9, reject = !same && sr > cv;     /* (0.9, n=4, 10%: the critical value is 0.9 exactly) */
